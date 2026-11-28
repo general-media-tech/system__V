@@ -292,6 +292,27 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     });
     return r;
   }
+  /* (TASK-A0594 · المالك seq A1147 «تعفيس بالحساب … حتى كلفة الشراء») «الحدّ الأدنى للبيع» (net_cost) الشاذّ: أكبر من سعر المبيع
+     (لا يُباع أبداً بسعره) أو أقلّ من الكلفة (يسمح بالبيع بخسارة) — كلّ سطرٍ بزرّ تعديل · لا تعديل تلقائي */
+  async function minOdd() {
+    var r = { id: 'mp', title: '«الحدّ الأدنى للبيع» شاذّ (أكبر من المبيع · أقلّ من الكلفة)',
+      what: 'الحدّ الأدنى هو أقلّ سعر يُسمح بالبيع به في نقطة البيع. إذا كان أكبر من سعر المبيع فالمنتج لا يُباع بسعره، وإذا كان أقلّ من الكلفة يُسمح بالبيع بخسارة.',
+      impact: 'منع بيعٍ صحيح أو السماح ببيعٍ خاسر · وكانت شاشاتٌ تعرضه «كلفة» فتضخّمت القيم (أُصلح seq A1147).',
+      fix: 'اضغط «تعديل ←» وصحّح «الحدّ الأدنى للبيع» (بين الكلفة والمبيع).',
+      actions: [], lines: [], count: 0 };
+    try { await stockData(); } catch (e) { r.err = e; return r; }
+    var o = prods.map(function (p) {
+      var m = num(p.net_cost), pr = num(p.price), c = num(p.cost_price), why = '';
+      if (!(m > 0)) return null;
+      if (pr > 0 && m > pr) why = 'أكبر من المبيع (' + pr + '$)';
+      else if (c > 0 && m < c) why = 'أقلّ من الكلفة (' + c + '$)';
+      return why ? { p: p, m: m, why: why } : null;
+    }).filter(Boolean).sort(function (a, b) { return b.m - a.m; });
+    r.count = o.length; r.shown = o.length;
+    r.lines = o.map(function (x) { return esc(x.p.name) + ' — الحدّ الأدنى <b style="color:#b91c1c">' + x.m + '$</b> ' + esc(x.why) +
+      ' <a href="inventory.html?pid=' + encodeURIComponent(x.p.id) + '&view=edit" target="_blank" rel="noopener" style="font-weight:900;color:#D5001C;white-space:nowrap">تعديل ←</a>'; });
+    return r;
+  }
   async function unbilled() {
     var r = { id: 'ub', title: 'أوردرات متقدّمة بلا فاتورة', what: 'أوردر وصل إلى «محضّرة / في الطريق / بانتظار التحصيل / تم التحصيل» دون أن يكون مرتبطاً بفاتورة بيع.',
       impact: 'مبيعٌ بلا قيدٍ مالي ولا خصمٍ مضمونٍ من المخزون ولا عمولة — ويظهر نقصٌ في الصندوق والأرباح. (قفل الأوردرات يمنع تكرار ذلك عند تفعيله.)',
@@ -333,7 +354,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     if (!db()) { $('list').innerHTML = '<div class="warn">إعدادات القاعدة غير محمّلة.</div>'; return; }
     inv = null; prods = null; $('list').innerHTML = '<div class="em">جارٍ الفحص…</div>'; $('sum').innerHTML = '';
     var SEV = { tr: 'r', sh: 'o', se: 'r', pg: 'o', np: 'o', du: 'o', su: 'o', or: 'o', ub: 'o', ex: 'o' };
-    var jobs = [transfers, shortages, sealed, purGaps, noPrice, dups, surplus, orphans, unbilled, expenses];
+    var jobs = [transfers, shortages, sealed, purGaps, noPrice, minOdd, dups, surplus, orphans, unbilled, expenses];
     rep = [];
     for (var i = 0; i < jobs.length; i++) {            // بالتتابع: الفواتير والمنتجات تُجلب مرّةً وتُشارَك
       var r; try { r = await jobs[i](); } catch (e) { r = { id: 'x' + i, title: 'حالة', err: e, count: 0, lines: [], actions: [] }; }
