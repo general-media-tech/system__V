@@ -77,7 +77,7 @@
     async function liveQty(ids) {
       for (var k = 0; k < ids.length; k += 60) {
         var part = ids.slice(k, k + 60);
-        var r = await sb('GET', '/rest/v1/products?id=in.(' + part.map(encodeURIComponent).join(',') + ')&select=id,name,barcode,image_url,price,wholesale_price,' + bk);
+        var r = await sb('GET', '/rest/v1/products?id=in.(' + part.map(encodeURIComponent).join(',') + ')&select=id,name,barcode,image_url,price,wholesale_price,cost_price,' + bk);
         (r && Array.isArray(r.data) ? r.data : []).forEach(function (p) { S.live[String(p.id)] = p; });
       }
     }
@@ -98,7 +98,7 @@
     }
     /* ما في الفرع الآن (كمّية ≠ 0) ولا سطر له في الجرد ⇐ «لم يُعدّ» — يصير 0 عند «تصفير الفرع» */
     async function loadRest() {
-      var path = '/rest/v1/products?' + bk + '=neq.0&select=id,name,barcode,image_url,price,wholesale_price,' + bk;
+      var path = '/rest/v1/products?' + bk + '=neq.0&select=id,name,barcode,image_url,price,wholesale_price,cost_price,' + bk;
       /* (ARC-MD-06#19) كلّ ما في الفرع صفحةً صفحة — كان limit=5000 يُقطع عند 1000 فيُستثنى الباقي من «تصفير الفرع» */
       var r = window.GMTFetchAll
         ? await GMTFetchAll(function (p) { return sb('GET', p).then(function (x) { if (!x || x.error) throw new Error((x && x.error) || 'err'); return x.data; }); }, path)
@@ -215,7 +215,7 @@
       var h = await sb('POST', '/rest/v1/branch_stock_transfers?select=*', { transfer_number: num, from_branch: 'rebuild', from_branch_name: 'تسوية من الجرد', to_branch: bk, to_branch_name: bn, status: 'pending', is_locked: true,
         title: title, created_by: by, note: note }, { Prefer: 'return=representation' });
       var hd = h && Array.isArray(h.data) && h.data[0]; if (!hd) return { error: 'تعذّر إنشاء الفاتورة' };
-      var r = await sb('POST', '/rest/v1/stock_transfer_items?select=id', rows.map(function (x) { var L = S.live[x.id] || {}; return { transfer_id: hd.id, product_id: x.id, product_name: x.name || L.name || '', barcode: L.barcode || null, image_url: (L.image_url && !/^data:/.test(L.image_url)) ? L.image_url : null, qty: x.qty, requested_qty: x.qty, unit_cost: Number(L.wholesale_price) || 0, sale_price: Number(L.price) || 0, notes: x.note || ('+' + x.qty) }; }), { Prefer: 'return=representation' });
+      var r = await sb('POST', '/rest/v1/stock_transfer_items?select=id', rows.map(function (x) { var L = S.live[x.id] || {}; return { transfer_id: hd.id, product_id: x.id, product_name: x.name || L.name || '', barcode: L.barcode || null, image_url: (L.image_url && !/^data:/.test(L.image_url)) ? L.image_url : null, qty: x.qty, requested_qty: x.qty, unit_cost: Number(L.cost_price) || 0 /* (د١) الكلفة الواصلة */, sale_price: Number(L.price) || 0, notes: x.note || ('+' + x.qty) }; }), { Prefer: 'return=representation' });
       if (!(r && Array.isArray(r.data) && r.data.length === rows.length)) { await sb('DELETE', '/rest/v1/branch_stock_transfers?id=eq.' + encodeURIComponent(hd.id)); return { error: 'تعذّر كتابة البنود — أُلغيت' }; }
       return { num: num, id: hd.id };
     }
@@ -297,7 +297,7 @@
       say(nums.length ? '✅ صدرت فاتورة التسوية: ' + nums.join(' + ') + ' · طُبّق ' + R.applied + (R.failed.length ? ' · تعذّر ' + R.failed.length : '') : '❌ ' + ((R && R.error) || 'لم تُطبَّق'));
       if (ctx.onApplied) try { ctx.onApplied(R); } catch (_) {}
     };
-    function lineOf(pid, name, after) { var L = S.live[pid] || {}; return { product_id: pid, name: name || L.name || '', barcode: L.barcode || '', image_url: (L.image_url && !/^data:/.test(L.image_url)) ? L.image_url : '', after: after, unit_cost: Number(L.wholesale_price) || 0, sale_price: Number(L.price) || 0 }; }
+    function lineOf(pid, name, after) { var L = S.live[pid] || {}; return { product_id: pid, name: name || L.name || '', barcode: L.barcode || '', image_url: (L.image_url && !/^data:/.test(L.image_url)) ? L.image_url : '', after: after, unit_cost: Number(L.cost_price) || 0 /* (د١) الكلفة الواصلة */, sale_price: Number(L.price) || 0 }; }
     /* ↩️ الرجوع إلى النسخة الاحتياطية: كلّ منتجٍ لمسته التسوية يعود لكمّيته قبلها — بفاتورة تسويةٍ عكسية */
     $('[data-revert]').onclick = async function () {
       var det = S.rec.details || {}, bkp = det.backup || {}, ids = Object.keys(bkp); if (!ids.length) return;

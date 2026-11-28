@@ -104,7 +104,7 @@
     if (_prods) return _prods;
     var d = db(), all = [];
     for (var off = 0; off < 20000; off += 1000) {
-      var r = await fetch(d.url + '/rest/v1/products?select=id,name,price,image_url,net_cost,wholesale_price,barcode&order=name.asc&limit=1000&offset=' + off, { headers: H() });
+      var r = await fetch(d.url + '/rest/v1/products?select=id,name,price,image_url,net_cost,cost_price,wholesale_price,barcode&order=name.asc&limit=1000&offset=' + off, { headers: H() });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       var rows = await r.json(); all = all.concat(rows || []); if (!rows || rows.length < 1000) break;
     }
@@ -196,8 +196,8 @@
       $('[data-catsbox]').style.display = $('[data-store]').checked ? '' : 'none';
     }
     $('[data-store]').addEventListener('change', paintCats);
-    products().then(function (a) { PR = a; S.items.forEach(function (x) { var p = PR.find(function (y) { return String(y.id) === x.id; }); if (p) { x.cost = Number(p.net_cost) || 0; if (!x.image_url) x.image_url = p.image_url || ''; } }); paint(); }).catch(function (e) { $('[data-err]').textContent = 'تعذّر تحميل المنتجات: ' + e.message; });
-    (opts.preselect || []).forEach(function (p) { if (!S.items.some(function (x) { return x.id === String(p.id); })) S.items.push({ id: String(p.id), name: p.name, qty: Math.max(1, Number(p.qty) || 1), price: Number(p.price) || 0, image_url: p.image_url || '', cost: Number(p.net_cost) || 0 }); });
+    products().then(function (a) { PR = a; S.items.forEach(function (x) { var p = PR.find(function (y) { return String(y.id) === x.id; }); if (p) { x.cost = Number(p.cost_price) || 0;   /* (د١) الكلفة الواصلة لا الحدّ الأدنى */ if (!x.image_url) x.image_url = p.image_url || ''; } }); paint(); }).catch(function (e) { $('[data-err]').textContent = 'تعذّر تحميل المنتجات: ' + e.message; });
+    (opts.preselect || []).forEach(function (p) { if (!S.items.some(function (x) { return x.id === String(p.id); })) S.items.push({ id: String(p.id), name: p.name, qty: Math.max(1, Number(p.qty) || 1), price: Number(p.price) || 0, image_url: p.image_url || '', cost: Number(p.cost_price) || 0 }); });
     if (!S.images.length && S.items[0] && S.items[0].image_url) S.images.push(S.items[0].image_url);
     function paint() {
       var box = $('[data-items]');
@@ -257,7 +257,7 @@
       if ((el = e.target.closest('[data-add]'))) {
         var p = PR.find(function (y) { return String(y.id) === el.getAttribute('data-add'); }); if (!p) return;
         var ex = S.items.find(function (x) { return x.id === String(p.id); });
-        if (ex) ex.qty++; else S.items.push({ id: String(p.id), name: p.name, qty: 1, price: Number(p.price) || 0, image_url: p.image_url || '', cost: Number(p.net_cost) || 0 });
+        if (ex) ex.qty++; else S.items.push({ id: String(p.id), name: p.name, qty: 1, price: Number(p.price) || 0, image_url: p.image_url || '', cost: Number(p.cost_price) || 0 });
         if (!S.images.length && p.image_url) S.images.push(p.image_url);
         $('[data-q]').value = ''; $('[data-res]').innerHTML = ''; paint(); return;
       }

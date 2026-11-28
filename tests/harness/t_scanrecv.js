@@ -12,6 +12,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(s.ok === 1 && s.short.join() === 'b' && s.over.join() === 'c' && s.scanned === 7 && s.need === 8, 'ملخّص: كامل · ناقص · زيادة');
   // الواجهة + الترحيل الحقيقي
   await H.seed();
+  await H.call('/__opts', { transit_trigger: true });   /* (د١) العبور مشتقّ من الفواتير كالقاعدة الحيّة */
   const [A, B] = await H.call('/rest/v1/products', [{ name: 'منتج المسح أ', barcode: 'SCAN-A', price: 10, china: 2, haleb: 0 }, { name: 'منتج المسح ب', barcode: 'SCAN-B', price: 10, china: 3, haleb: 0 }]);
   await H.call('/rest/v1/import_log', [{ id: 951, inv_number: 'IMP-SCAN-1', inv_type: 'china', status: 'transit', supplier: 'م', total_amount: 50, cash_payment: 0, transferred: false,
     items_snapshot: [{ id: A.id, name: A.name, barcode: 'SCAN-A', qty: 2, unit_price: 10 }, { id: B.id, name: B.name, qty: 3, unit_price: 10 }] }]);

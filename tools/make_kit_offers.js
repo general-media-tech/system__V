@@ -47,7 +47,7 @@ function kindOf(p) {
   const store = (await (await fetch(SU + '/rest/v1/gmt_store?id=eq.1&select=*', { headers: hdr(SK) })).json())[0];
   const inv = await (await fetch(U + '/rest/v1/products?select=id,store_url,net_cost,cost_price&limit=5000', { headers: hdr(K) })).json();
   const costOf = {};
-  inv.forEach(r => { const m = String(r.store_url || '').match(/#product=([^&]+)/); const c = Number(r.net_cost) > 0 ? Number(r.net_cost) : Number(r.cost_price); if (m && c > 0) costOf[decodeURIComponent(m[1])] = c; });
+  inv.forEach(r => { const m = String(r.store_url || '').match(/#product=([^&]+)/); const c = Number(r.cost_price);   /* (د١) الكلفة = cost_price — net_cost هو الحدّ الأدنى للبيع */ if (m && c > 0) costOf[decodeURIComponent(m[1])] = c; });
   const b = await chromium.launch(); const ctx = await b.newContext();
   await ctx.addInitScript(() => { try { localStorage.setItem('gmt_intro_seen_build', 'x'); } catch (e) {} });
   const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };   // بدونه يحجب المتصفّح الردّ المعترَض (طلبٌ لأصلٍ آخر)

@@ -1,4 +1,5 @@
 // (TASK-0321 · المالك seq 514) الباقات: إنشاء من الأدمن (منتجات بكمّيات · خصم %) ⇒ تظهر في نقطة البيع وتُباع (مخزون كلّ مكوّن)
+// (د١ · A1168) كلفة المكوّنات = cost_price (الكلفة الواصلة) — net_cost هو الحدّ الأدنى للبيع
 // ⇒ تظهر في المتجر وتُضاف للسلّة ⇒ الطلب يُكتب بمكوّناتها بأسعارٍ مجموعها سعر الباقة · «للمتجر وحده» لا تظهر في نقطة البيع.
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
@@ -7,9 +8,9 @@ const near = (a, b) => Math.abs(Number(a) - Number(b)) < 0.011;
 (async () => {
   await H.seed();
   const [CAM, LENS, BAT] = await H.call('/rest/v1/products', [
-    { name: 'كاميرا Canon EOS R50 باقة', barcode: 'PK-R50', price: 700, wholesale_price: 600, net_cost: 550, daraa: 4, image_url: 'https://x.example/r50.jpg' },
-    { name: 'عدسة RF 50mm باقة', barcode: 'PK-RF50', price: 200, wholesale_price: 160, net_cost: 140, daraa: 5, image_url: 'https://x.example/rf50.jpg' },
-    { name: 'بطارية LP-E17 باقة', barcode: 'PK-E17', price: 30, net_cost: 15, daraa: 10 }]);
+    { name: 'كاميرا Canon EOS R50 باقة', barcode: 'PK-R50', price: 700, wholesale_price: 600, net_cost: 560, cost_price: 550, daraa: 4, image_url: 'https://x.example/r50.jpg' },
+    { name: 'عدسة RF 50mm باقة', barcode: 'PK-RF50', price: 200, wholesale_price: 160, net_cost: 150, cost_price: 140, daraa: 5, image_url: 'https://x.example/rf50.jpg' },
+    { name: 'بطارية LP-E17 باقة', barcode: 'PK-E17', price: 30, net_cost: 18, cost_price: 15, daraa: 10 }]);
   await H.call('/rest/v1/gmt_store', [{ id: 1, categories: [{ id: 'c_bundles', name: 'باقات وعروض', icon: 'ph-package' }, { id: 'c1', name: 'كاميرات' }, { id: 'c_ex', name: 'العروض الحصرية' }], products: [
     { id: 's1', name: 'منتج متجر', price: 10, category_ids: ['c1'], images: [] },
     { id: 's_cam', name: 'كاميرا R50 في المتجر', price: 700, category_ids: ['c1'], images: ['https://x.example/r50-poster.jpg'], inv_id: CAM.id, specs: [{ label: 'الدقة', value: '24MP' }, { label: 'الحربة', value: 'RF' }], description: 'كاميرا خفيفة للمبتدئين — https://evil.example/x' },

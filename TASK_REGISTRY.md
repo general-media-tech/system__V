@@ -15,6 +15,12 @@
 
 ## ١) المهام النشطة وغير المنتهية — بالتفصيل
 
+### TASK-A0595 — الخطّة الرئيسية د١: «قيمة واحدة لكلّ معنى» — بالطريق من الفواتير بالقاعدة · الكلفة = cost_price بكلّ مكان (المالك seq A1157–A1168) · P0
+- **المالك:** `session_01MWfC494J8Ayokvio9Ve6C9` · **الحالة:** `COMPLETED` (`gmt-v20261128a9`) — الخطّة: [`docs/الخطط/README.md`](docs/الخطط/README.md).
+- **بالطريق:** هجرة `a1168_transit_from_invoices` ([`tools/sql/a1168_transit_from_invoices.sql`](tools/sql/a1168_transit_from_invoices.sql)): `products.china/germany` مشتقّان من فواتير `import_log` المفتوحة (`gmt_transit_open`) — كتابة يدويّة تُستبدل · أيّ تغيير بالفاتورة يعيد الحساب. `purchase.html`: الترحيل يكتب الوجهة فقط · `syncTransitToInv` تحقّق بلا كتابة. نافذة «تعديل الكميات» بلا خانات العبور.
+- **الكلفة:** رجوع `net_cost` (الحدّ الأدنى) حين تغيب الكلفة أُزيل من `inventory` · `pos` · `admin_pos` · `sales_log` · `gmt-staff` · `gmt-packages` · `tools/make_kit_offers.js` · كلفة بند النقل/التسوية = `cost_price` لا الجملة (٧ مواضع + `gmt-reconcile`) · حقل `nest_price` المغلوط. **الحارس:** `t_fields_no_raw_cost.js` (بلا خوادم). المكوّن `GMTFields` نفسه مؤجَّل لـد٧/د٢٥ (القاعدة محروسة بالاختبار).
+- **قبلها a8 (seq A1163–A1166):** AY-49U ⇐ AY-49 (TRF بفاتورتي تسوية) · حركة المنتج بالمعرّف · أداة التسويات · نوافذ `GMTAsk` بتمرير وأزرار ثابتة · مراسلة الفرع المُرسِل (حوالة · تعديل · حالة). اختبارات: `t_a1164_movement_modal` · `t_a1163_sender_branch` · `t_transit_from_invoices` · `t_scanrecv` (العبور مشتقّ).
+
 ### TASK-A0594 — إصلاحات عاجلة: الكلفة الحقيقية (cost_price لا «الحدّ الأدنى») · سجلّ حركة الكمّيات وقيد السالب · تزامن سات · كوراني · بلاغ المتجر الكاذب (المالك seq A1145–A1150) · P0
 - **المالك:** `session_01MWfC494J8Ayokvio9Ve6C9` · **الحالة:** `COMPLETED` (`gmt-v20261128a3`) — الطابور بخططه: [`handoffs/PLAN-B.md`](handoffs/PLAN-B.md) §«🅰️ طابور الجلسة A».
 - **الكلفة:** `net_cost` = الحدّ الأدنى للبيع (`purchase.html` يكتب `minPrice` · `gmt-pricereview.js` يوثّقه) — A0588 قدّمه كـ«كلفة واصلة» خطأً ⇐ `cost_price` أوّلاً في `gmt-dist.js` · `inventory.html` (بطاقة المنتج · الهامش · وسم العمود «الحد الأدنى للبيع») · `أداة_التسويات.html` · `admin_pos.html`/`sales_log.html` (الربح) · `pos.html` (تنبيه تحت الكلفة · كلفة بنود الفاتورة · بطاقة المنتج) · `gmt-browser.js` · محفّز `gmt_sti_fill_price` · تصحيح ٢٥٢ بنداً (`gmt_audit` unit_cost_fix) وملاحظات TRF-00018…23 بالقيمة الصحيحة. `t_dist_panel` 31 · `t_adv_pos_money` · `t_adv_pos_limits` · `t_acting_admin` · `t_adv_commission_matrix` · `t_browser` · `t_inv_costs_view` ✅.

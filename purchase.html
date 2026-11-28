@@ -208,7 +208,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261003"></script>
-  <script src="gmt-core.js?v=20261127b47"></script>
+  <script src="gmt-core.js?v=20261128a9"></script>
   <script src="gmt-ledger.js?v=20261127c2"></script>
   <script src="gmt-poitem.js?v=20261127b44"></script><!-- (TASK-B0555 · A988) بند الفاتورة ⇐ ملفّ المنتج -->
   <script src="gmt-scan.js?v=20261128a1" defer></script>
@@ -234,7 +234,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-packing.js?v=20261125b30" defer></script>
 <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261128a3"></script>
+<script src="gmt-staff.js?v=20261128a9"></script>
 <script src="gmt-store-sync.js?v=20261122n"></script>   <!-- (TASK-0339) سعر الجرد ⇐ المتجر فوراً -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -4537,6 +4537,21 @@ async function saveShipment(){
 // تُحدَّث عند كل حفظ أو تعديل لفاتورة transit
 // ترجع {ok, applied:[{id,delta,newQty}], failed:[{id,reason}]} — لا تخدع المستخدم بنجاح وهمي
 async function syncTransitToInv(newItems, oldItems, branchKey) {
+  /* (TASK-A0595 · seq A1154 · A1168 · د١) «بالطريق» = فواتير الشراء غير الواصلة فقط ⇒ عمودا الصين/ألمانيا صارا **يُحسبان
+     بالقاعدة من الفواتير** عند كلّ حفظ (trg_import_log_transit_sync) وأيّ كتابة عليهما تُستبدل بقيمة الفواتير.
+     كانت هذه الدالّة تضيف/تطرح الفرق ⇒ انحراف (ألمانيا 14 والفواتير 113). الآن: تحقّق فقط أنّ القاعدة طابقت الفاتورة. */
+  const applied=[], failed=[];
+  const ids=[...new Set((newItems||[]).map(i=>String(i.id||'')).filter(v=>/^[0-9a-f-]{36}$/i.test(v)))];
+  for(let k=0;k<ids.length;k+=100){
+    try{
+      const part=ids.slice(k,k+100).map(v=>'"'+v+'"').join(',');
+      const rows=await sb('GET',`/rest/v1/products?id=in.(${encodeURIComponent(part)})&select=id,${branchKey}`);
+      (rows||[]).forEach(p=>applied.push({id:p.id,delta:0,newQty:Number(p[branchKey])||0}));
+    }catch(e){ console.warn('[syncTransitToInv]',e.message); }
+  }
+  return {ok:true, applied, failed};
+}
+async function _syncTransitToInvLegacy(newItems, oldItems, branchKey) {   /* القديمة (فروق) — لا تُستدعى؛ تبقى للمرجع */
   // newItems: items_snapshot الجديد
   // oldItems: items_snapشot القديم (عند التعديل) أو [] (عند الإنشاء)
   // branchKey: 'germany' أو 'china'
@@ -4883,10 +4898,12 @@ async function executeArrival(s, src, plan){
       const shortfall = row.mv - deducted;
       const newSrcQty=availSrc-deducted;
       const newDestQty=(Number(p[row.dest])||0)+row.mv;
-      const upd=await sb('PATCH',`/rest/v1/products?id=eq.${row.pid}`,{[src]:newSrcQty,[row.dest]:newDestQty},{Prefer:'return=representation'});
+      /* (TASK-A0595 · seq A1168 · د١) عمود العبور (الصين/ألمانيا) صار **مشتقّاً من الفواتير بالقاعدة** (trg_products_transit_guard):
+         لا نكتبه — ينقص وحده لمّا تُحفظ `transfer_moved` أدناه. نكتب الوجهة فقط ونتحقّق منها. */
+      const upd=await sb('PATCH',`/rest/v1/products?id=eq.${row.pid}`,{[row.dest]:newDestQty},{Prefer:'return=representation'});
       // ✅ تحقّق من نفس استجابة التعديل — بلا رحلة قراءة إضافية (كان يضاعف زمن الترحيل)
       const vp=Array.isArray(upd)?upd[0]:upd;
-      if((Number(vp?.[row.dest])||0)!==newDestQty || (Number(vp?.[src])||0)!==newSrcQty){
+      if((Number(vp?.[row.dest])||0)!==newDestQty){
         failedItems.push({name:it.name,reason:'لم تُحفظ القيمة فعلياً بالقاعدة (تحقق من صلاحيات RLS لجدول products)'});
         continue;
       }

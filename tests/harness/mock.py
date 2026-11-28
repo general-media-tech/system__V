@@ -9,7 +9,7 @@ SCHEMA = {'gmt_orders': ('id,name,phone,address,product,qty,price,branch,status,
                          'invoice_number,tg_msg_id,tg_chat_id,created_by,updated_by,deleted_by,deleted_at,is_deleted,coupon,items,order_number,'
                          'receipt_img,receipt_at,collect_amount,notified_new_at,notified_ship_at,notified_arrival_at,ship_from_office,transfer_state,'
                          'transfer_at,transfer_invoice_no,delivered_at,receipt_meta,frozen_at,freeze_info,notified_goods_at').split(',')}   # (TASK-0316) أعمدة التجميد
-OPTS = {'unique_invoices': True, 'drop_reply': [], 'fail_post': [], 'block_delete': [], 'unique_order_invoice': True, 'old_rpc_false': False, 'reject_cols': [], 'rls_block': [], 'no_pos_fn': False, 'sov': '2003', 'pos_protected': True, 'pos_locked': False, 'pur_guard': False}
+OPTS = {'unique_invoices': True, 'drop_reply': [], 'fail_post': [], 'block_delete': [], 'unique_order_invoice': True, 'old_rpc_false': False, 'reject_cols': [], 'rls_block': [], 'no_pos_fn': False, 'sov': '2003', 'pos_protected': True, 'pos_locked': False, 'pur_guard': False, 'transit_trigger': False}
 def tbl(t): return DB.setdefault(t, [])
 def cmp_val(v, raw):
     if raw == 'null': return v is None
@@ -65,6 +65,39 @@ def match(row, k, expr):
             return str(a) == str(b)
         return sub(want, v)
     return True
+# (TASK-A0595 · د١) كمشغّلَي القاعدة trg_products_transit_guard + trg_import_log_transit_sync: عمودا الصين/ألمانيا = فواتير الشراء المفتوحة
+def _transit_open(pid, col):
+    tot = 0
+    for il in tbl('import_log'):
+        if il.get('status') in ('arrived', 'cancelled') or il.get('inv_type') != col: continue
+        snap = il.get('items_snapshot') or []
+        if isinstance(snap, str):
+            try: snap = json.loads(snap)
+            except Exception: snap = []
+        tm = il.get('transfer_moved') or {}
+        if isinstance(tm, str):
+            try: tm = json.loads(tm)
+            except Exception: tm = {}
+        for it in snap:
+            if str((it or {}).get('id')) == str(pid):
+                tot += max(float(it.get('qty') or 0) - float(tm.get(str(pid)) or 0), 0)
+    return int(tot)
+def _transit_fix(pids=None):
+    if not OPTS.get('transit_trigger'): return
+    for p in tbl('products'):
+        if pids is None or str(p.get('id')) in pids:
+            p['china'] = _transit_open(p.get('id'), 'china'); p['germany'] = _transit_open(p.get('id'), 'germany')
+def _snap_ids(rows):
+    out = set()
+    for r in rows or []:
+        snap = (r or {}).get('items_snapshot') or []
+        if isinstance(snap, str):
+            try: snap = json.loads(snap)
+            except Exception: snap = []
+        for it in snap:
+            if (it or {}).get('id') is not None: out.add(str(it.get('id')))
+    return out
+
 class H(BaseHTTPRequestHandler):
     def log_message(self,*a): pass
     def cors(self):
@@ -165,6 +198,7 @@ class H(BaseHTTPRequestHandler):
                 # (TASK-0149) كالقاعدة الآن: الخصم فوق الرصيد يُرفض (false) ولا يتغيّر شيء · الإضافة بفرقٍ سالب تتوقّف عند الصفر
                 if fn=='deduct_branch_stock' and cur + delta < 0: return self.reply(200, False)
                 r[br] = max(0, cur + delta)
+                if br in ('china', 'germany'): _transit_fix({str(pid)})
                 return self.reply(200, r[br])
             if fn == 'next_stock_transfer_number':      # كالقاعدة: TRF-00011 (أكبر رقمٍ بخمس خانات + 1)
                 nums = [int(m2.group(1)) for r in tbl('branch_stock_transfers') for m2 in [re.match(r'^TRF-(\d{5})$', str(r.get('transfer_number') or ''))] if m2]
@@ -222,6 +256,8 @@ class H(BaseHTTPRequestHandler):
                 if 'id' not in r: r['id'] = str(uuid.uuid4()) if t == 'products' else next(SEQ)
                 r.setdefault('created_at','2026-10-07T00:00:00Z')
                 tbl(t).append(r); out.append(r)
+            if t == 'products': _transit_fix({str(x.get('id')) for x in out})
+            if t == 'import_log': _transit_fix(_snap_ids(out))
             if t in OPTS['drop_reply']:                # (TASK-0010) أُدرج فعلاً ثمّ ضاع الردّ (انقطاع) — لا يُرسَل شيء
                 OPTS['drop_reply'].remove(t); self.close_connection = True; return
             return self.reply(201, out)
@@ -232,12 +268,16 @@ class H(BaseHTTPRequestHandler):
                     if any(o is not r and o.get('invoice_id') == body['invoice_id'] for o in tbl(t)):
                         return self.reply(409, {'code':'23505','message':'duplicate key value violates unique constraint "gmt_orders_one_order_per_invoice"'})
             if t in OPTS['rls_block']: rows = []
+            _old_ids = _snap_ids(rows) if t == 'import_log' else set()
             for r in rows: r.update(body or {})
+            if t == 'products' and any(k in (body or {}) for k in ('china', 'germany')): _transit_fix({str(x.get('id')) for x in rows})
+            if t == 'import_log': _transit_fix(_old_ids | _snap_ids(rows))
             return self.mut_reply(rows)
         if method == 'DELETE':
             rows = self.filt(t, q)
             if t in OPTS['rls_block'] or t in OPTS['block_delete']: rows = []
             DB[t] = [r for r in tbl(t) if r not in rows]
+            if t == 'import_log': _transit_fix(_snap_ids(rows))
             return self.mut_reply(rows)
     # (TASK-A0548) كمشغّل القاعدة import_log_guard: سببٌ إجباري لتعديل الكميات/الأسعار/البنود/المجموع والحذف · لا حذف لمُرحَّلة · لا رقم مكرَّر · سجلّ بـ«من/الصفحة/السبب»
     def pur_guard(self, method, q, body):

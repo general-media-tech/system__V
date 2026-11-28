@@ -101,7 +101,7 @@ window.GMT_INTERNAL = 1;</script>
 </div>
 
 <script src="gmt-config.js?v=20261124b1"></script>
-<script src="gmt-core.js?v=20261127b47"></script>  <!-- (REQ-0327) الحارس GMTBug وGMTUI كبقية الصفحات الداخلية -->
+<script src="gmt-core.js?v=20261128a9"></script>  <!-- (REQ-0327) الحارس GMTBug وGMTUI كبقية الصفحات الداخلية -->
 <script src="gmt-ask.js?v=20261128a8" defer></script>
 <script src="gmt-share.js?v=20261125b12" defer></script>
 <script src="gmt-notify.js?v=20261125b32" defer></script>
@@ -170,7 +170,7 @@ async function load(){
     (br||[]).forEach(b => BR[b.key_name] = b.display_name);
     if (!_adm) INV = INV.filter(i => i.branch_key === _myBr);
     prods.forEach(p => {
-      const c = Number(p.cost_price) || Number(p.net_cost) || 0;   /* (TASK-A0594 · المالك seq A1147) الكلفة = cost_price (الشراء + التكاليف الموزّعة) — net_cost هو «الحدّ الأدنى للبيع» لا الكلفة */
+      const c = Number(p.cost_price) || 0;   /* (TASK-A0594 · المالك seq A1147) الكلفة = cost_price (الشراء + التكاليف الموزّعة) — net_cost هو «الحدّ الأدنى للبيع» لا الكلفة */
       if (c > 0) { if (p.id) COST['id:' + p.id] = c; if (p.name) COST['n:' + String(p.name).trim()] = c; }
     });
     // البنود: بدفعات حسب معرّفات الفواتير

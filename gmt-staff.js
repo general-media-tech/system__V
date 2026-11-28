@@ -1809,7 +1809,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
   function checkCommission(item) {
     if (!item || item.commission == null) return true;
     var sale = +item.sale || +item.unit_price || +item.actual_price || 0;
-    var cost = +item.cost || +item.purchase_price || +item.net_cost || 0;
+    var cost = +item.cost || +item.purchase_price || 0;   /* (د١) net_cost = الحدّ الأدنى للبيع لا الكلفة */
     var qty = +item.qty || 1;
     var got = +item.commission || 0;
 
@@ -1833,7 +1833,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
   // ── ② تحقّق من البيع تحت التكلفة ──
   function checkBelowCost(item, role) {
     var sale = +item.sale || +item.unit_price || +item.actual_price || 0;
-    var cost = +item.cost || +item.purchase_price || +item.net_cost || 0;
+    var cost = +item.cost || +item.purchase_price || 0;   /* (د١) net_cost = الحدّ الأدنى للبيع لا الكلفة */
     if (cost > 0 && sale < cost - RULES.tolerance) {
       var allowed = RULES.allowBelowCostRoles.indexOf((role || '').toLowerCase()) >= 0;
       if (!allowed && RULES.blockBelowCost) {
@@ -3243,7 +3243,8 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       barcode: it.barcode,
       price: it.salePrice || 0,
       wholesale_price: it.wholePrice || 0,
-      net_cost: it.unitPrice || 0,
+      cost_price: it.unitPrice || 0,   /* (د١) سعر الشراء ⇐ الكلفة · الحدّ الأدنى من البند إن وُجد */
+      net_cost: it.minPrice || 0,
       image_url: it.image_url || null,
     };
     branchCols.forEach((k) => { np[k] = 0; });   // تُرحَّل الكميات بالترحيل لا هنا
@@ -3276,7 +3277,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       return {
         id: p.id, name: p.name, barcode: p.barcode || '',
         qty: total,   // (2026-08-15) الكمية الفعلية تبرّر المخزون (كانت 0 فتبقى «زيادة غير مبرّرة»)
-        unit_price: Number(p.net_cost || p.cost_price || 0) || 0,
+        unit_price: Number(p.cost_price || 0) || 0,   /* (د١) */
         sale_price: Number(p.price || 0) || 0,
         whole_price: Number(p.wholesale_price || 0) || 0,
         min_price: 0, image_url: p.image_url || '',
