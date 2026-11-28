@@ -2321,7 +2321,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261124b2"></script>
   <script src="gmt-scan.js?v=20261128a1"></script>
-  <script src="gmt-dist.js?v=20261128a3"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
+  <script src="gmt-dist.js?v=20261128a5"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
   <script src="gmt-longpress.js?v=20261004" defer></script>
 <script src="gmt-enrich.js?v=20261127b45"></script>
 <script src="gmt-specs.js?v=20261103a"></script>
@@ -6406,6 +6406,28 @@ function invAnimNum(el, to) {
   };
   el._raf = requestAnimationFrame(step);
 }
+/* (TASK-A0594 · المالك seq A1152) «بالطريق» من فواتير الشراء المفتوحة نفسها: لكلّ بند الكمّية − ما وصل (transfer_moved) ·
+   الكلفة = سعر الشراء + حصّته من تكاليف الفاتورة (شحن · جمارك · تحويل · نقل) بنسبة قيمته · المبيع = سعر المنتج الحاليّ */
+async function invLoadTransitInvoices() {
+  try {
+    const rows = await sbFetch('GET', '/rest/v1/import_log?status=not.in.(arrived,cancelled)&select=inv_number,inv_type,items_snapshot,transfer_moved,total_amount,cost_shipping,cost_customs,cost_transfer,cost_local,cost_transport,eta_date');
+    const list = Array.isArray(rows) ? rows : (rows && Array.isArray(rows.data) ? rows.data : []);
+    const byId = {}; (allProducts || []).forEach(p => { byId[String(p.id)] = p; });
+    return list.filter(v => v && (v.inv_type === 'china' || v.inv_type === 'germany')).map(v => {
+      const items = Array.isArray(v.items_snapshot) ? v.items_snapshot : [], moved = v.transfer_moved || {};
+      const goodsAll = items.reduce((s, x) => s + (Number(x.qty) || 0) * (Number(x.unit_price) || 0), 0);
+      const extra = ['cost_shipping', 'cost_customs', 'cost_transfer', 'cost_local', 'cost_transport'].reduce((s, k) => s + (Number(v[k]) || 0), 0);
+      let qty = 0, goods = 0, sale = 0, lines = 0, noCost = 0;
+      items.forEach(x => {
+        const open = Math.max(0, (Number(x.qty) || 0) - (Number(moved[String(x.id)]) || 0)); if (!open) return;
+        const p = byId[String(x.id)] || {}, up = Number(x.unit_price) || 0;
+        qty += open; lines++; goods += open * up; sale += open * (Number(p.price) || Number(x.sale_price) || 0); if (!up) noCost++;
+      });
+      const cost = goods + (goodsAll > 0 ? extra * goods / goodsAll : 0);
+      return { key: v.inv_type, number: v.inv_number, qty, cost, sale, lines, noCost, eta: v.eta_date || '' };
+    }).filter(v => v.qty > 0);
+  } catch (e) { try { console.warn('transit invoices', e); } catch (_) {} return null; }
+}
 function updateStats() {
   invAnimNum(document.getElementById('stat-total-products'), allProducts.length);
   const totalQty = allProducts.reduce((s, p) => s + getTotal(p), 0);
@@ -6422,8 +6444,10 @@ function updateStats() {
       branches: dcols.map(c => ({ key: c.key, name: c.displayName })),
       transitKeys: dcols.filter(c => c.isTransit).map(c => c.key),
       selected: currentBranchFilter, onFilter: k => setBranchFilter(k),
-      noCostActive: !!window.invNoCostOnly, onNoCost: () => { window.invNoCostOnly = !window.invNoCostOnly; currentPage = 1; renderAll(); }
+      noCostActive: !!window.invNoCostOnly, onNoCost: () => { window.invNoCostOnly = !window.invNoCostOnly; currentPage = 1; renderAll(); },
+      transitInvoices: window._invTransitInv || undefined
     });
+    if (!window._invTransitInv && !window._invTransitP) window._invTransitP = invLoadTransitInvoices().then(v => { window._invTransitInv = v; if (v) updateStats(); });
   } catch (e) { try { console.warn('GMTDist', e); } catch (_) {} }
 
   /* طلبك ٦٨: سطر الملخّص المطويّ يتبع الأرقام الجديدة */
@@ -16974,7 +16998,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261128a3"></script>
+<script src="gmt-whatsnew.js?v=20261128a5"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261127b45" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

@@ -55,7 +55,8 @@
       '.gd-qty small{font-size:11px;font-weight:700;color:#64748b;margin-inline-start:4px}',
       '.gd-sub{font-size:11px;font-weight:700;color:#64748b}',
       '.gd-mini{height:5px;border-radius:99px;background:#eef1f5;overflow:hidden}.gd-mini i{display:block;height:100%}',
-      '.gd-val{font-size:11px;font-weight:800;color:#334155;font-variant-numeric:tabular-nums}',
+      '.gd-val{font-size:11px;font-weight:700;color:#475569;font-variant-numeric:tabular-nums}.gd-val b{color:#0f172a}',
+      '.gd-warn{font-size:11px;font-weight:800;color:#b45309;background:#fef3c7;border-radius:6px;padding:2px 6px;align-self:flex-start}',
       '.gd-valrow{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12px;font-weight:800;color:#334155}',
       '.gd-valrow small{font-size:10.5px;color:#64748b;font-weight:700}',
       '.gd-nocost{all:unset;cursor:pointer;font-size:11px;font-weight:800;color:#b45309;border:1px solid #fcd34d;background:#fffbeb;border-radius:99px;padding:1px 9px}',
@@ -92,7 +93,22 @@
       products.forEach(function (p) { var s = 0; keys.forEach(function (k) { s += q(p, k); }); if (s > 0) { tot.prods++; if (!cost(p)) tot.noCost++; } });
       return { per: per, tot: tot };
     }
-    return { on: agg(onKeys), tr: agg(trKeys) };
+    var on = agg(onKeys), tr = agg(trKeys);
+    /* (TASK-A0594 · المالك seq A1152 «في الطريق DE 14 … ومنتجات أوروبا لحالها أكثر من هالمبلغ بالفاتورة — صيد النمط»)
+       «بالطريق» الحقيقيّ = فواتير الشراء المفتوحة نفسها (الكمّية − ما وصل · الكلفة مع الشحن والجمارك المكتوبة عليها) — لا عمود الجرد
+       (المالك seq A1153: «بالطريق هن بس فواتير الشراء اللي ما وصلت لساتها») — عمود الجرد لا يدخل الحساب ولا يُقارَن. */
+    if (Array.isArray(o.transitInvoices)) {
+      tr.per.forEach(function (x) {
+        var inv = o.transitInvoices.filter(function (v) { return v.key === x.key; });
+        x.colN = x.n; x.colCost = x.atCost;
+        x.n = 0; x.atCost = 0; x.atSale = 0; x.prods = 0; x.invs = inv;
+        inv.forEach(function (v) { x.n += v.qty; x.atCost += v.cost; x.atSale += v.sale; x.prods += v.lines; });
+      });
+      tr.tot = { n: 0, prods: 0, atCost: 0, atSale: 0, noCost: 0, fromInv: true };
+      tr.per.forEach(function (x) { tr.tot.n += x.n; tr.tot.prods += x.prods; tr.tot.atCost += x.atCost; tr.tot.atSale += x.atSale; });
+      o.transitInvoices.forEach(function (v) { tr.tot.noCost += v.noCost || 0; });
+    }
+    return { on: on, tr: tr };
   }
 
   function card(x, share, o, withVal) {
@@ -103,7 +119,8 @@
       '<span class="gd-qty">' + num(x.n) + '<small>قطعة</small></span>' +
       '<span class="gd-sub">' + num(x.prods) + ' منتج · ' + share + '%</span>' +
       '<span class="gd-mini"><i style="width:' + share + '%;background:' + x.color + '"></i></span>' +
-      (withVal ? '<span class="gd-val" dir="ltr" title="بالكلفة الواصلة / بسعر البيع">' + usd(x.atCost) + ' / ' + usd(x.atSale) + '</span>' : '') +
+      (withVal ? '<span class="gd-val" title="للإدارة فقط">كلفة <b dir="ltr">' + usd(x.atCost) + '</b> · مبيع <b dir="ltr">' + usd(x.atSale) + '</b></span>' : '') +   /* (seq A1152) بالكلمات لا «/» */
+      (x.invs ? '<span class="gd-sub">' + (x.invs.length ? x.invs.map(function (v) { return esc(v.number) + ' (' + num(v.qty) + ')'; }).join(' · ') : 'لا فاتورة مفتوحة') + '</span>' : '') +
       '</' + (click ? 'button' : 'div') + '>';
   }
   function pct(n, t) { return t ? Math.round(n / t * 100) : 0; }
@@ -111,7 +128,7 @@
   function valueRow(t, o, label) {
     if (!o.isAdmin) return '';
     var nc = t.noCost ? '<button type="button" class="gd-nocost' + (o.noCostActive ? ' on' : '') + '" data-nocost="1" title="اعرض المنتجات التي لا كلفة لها">' + num(t.noCost) + ' بلا كلفة</button>' : '';
-    return '<div class="gd-valrow" title="للإدارة فقط"><span dir="ltr">' + usd(t.atCost) + ' <small>بالكلفة الواصلة</small></span><span dir="ltr">' + usd(t.atSale) + ' <small>بسعر البيع</small></span>' + nc + '</div>';
+    return '<div class="gd-valrow" title="للإدارة فقط"><span>الكلفة <b dir="ltr">' + usd(t.atCost) + '</b>' + (t.fromInv ? ' <small>(شراء + شحن وجمارك الفاتورة)</small>' : ' <small>(شراء + تكاليف موزّعة)</small>') + '</span><span>المبيع <b dir="ltr">' + usd(t.atSale) + '</b></span>' + (t.atSale > 0 && t.atCost > 0 ? '<span>الربح المتوقّع <b dir="ltr">' + usd(t.atSale - t.atCost) + '</b></span>' : '') + nc + '</div>';
   }
 
   function section(title, grp, o, kind) {
@@ -120,6 +137,7 @@
     var h = '<div class="gd-sec" data-sec="' + kind + '"><div class="gd-head"><span>' + title + ': ' + num(t.n) + ' قطعة · ' + num(t.prods) + ' منتج</span>';
     var meta = (o.transitMeta && kind === 'transit') ? Object.keys(o.transitMeta).reduce(function (s, k) { return s + (+(o.transitMeta[k] || {}).invoices || 0); }, 0) : 0;
     if (meta) h += '<small>' + num(meta) + ' فاتورة مفتوحة</small>';
+    if (kind === 'transit' && t.fromInv) h += '<small>حسب فواتير الشراء المفتوحة</small>';
     if (kind === 'onhand' && o.selected) h += '<button type="button" class="gd-clear" data-clear="1">إلغاء الفلتر ✕</button>';
     h += '</div>';
     if (live.length) {

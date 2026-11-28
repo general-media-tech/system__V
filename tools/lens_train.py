@@ -150,6 +150,7 @@ def report_views(tag, mu, P, protos_fn, strict=False):
         if not sub: continue
         pr = protos_fn() if protos_fn else None
         for vn, vs in (('٣ تأطيرات (الجهاز الحاليّ)', OLD_V), ('٥ تأطيرات (+دوران ٩٠/٢٧٠)', NEW_V), ('٧ تأطيرات', ALL_V)):
+            if not all(v in sub[0][2] for v in vs): continue
             r = eval_views(mu, P, mask, sub, vs, pr)
             print(f'    {tag:34s} {kind:4s} {vn:28s} أوّل {r[0]:5.1%} · ٣ {r[1]:5.1%} · ٥ {r[2]:5.1%} (n={len(sub)})')
 

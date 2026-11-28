@@ -10,6 +10,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     { name: 'منتج توزيع أ', barcode: 'DS0001', price: 100, net_cost: 40, cost_price: 10, haleb: 5, daraa: 3, china: 50, group_name: 'ز', category: 'ت' },
     { name: 'منتج توزيع ب', barcode: 'DS0002', price: 60, net_cost: 0, cost_price: 20, haleb: 2, china: 7, group_name: 'ز', category: 'ت' },
     { name: 'منتج توزيع بلا كلفة', barcode: 'DS0003', price: 30, haleb: 1, group_name: 'ز', category: 'ت' }]);
+  /* (seq A1152) «بالطريق» من فواتير الشراء المفتوحة: فاتورة صينية مفتوحة تطابق عمود الصين (50 + 7) */
+  { const D0 = await H.call('/__dump', undefined, 'GET'); const P = D0.products || [], id = b => (P.find(x => x.barcode === b) || {}).id;
+    await H.call('/rest/v1/import_log', [{ inv_number: 'CN-T01', inv_type: 'china', status: 'transit', total_amount: 640, cost_shipping: 64, transfer_moved: {},
+      items_snapshot: [{ id: id('DS0001'), name: 'أ', qty: 50, unit_price: 10 }, { id: id('DS0002'), name: 'ب', qty: 7, unit_price: 20 }] }]); }
   for (const adm of [true, false]) {
     const o = await H.open('inventory.html', { w: 360, h: 800, mobile: true, wait: 5000, init: adm ? H.ADMIN_INIT : H.STAFF_INIT });
     const pg = o.pg, tag = adm ? '[أدمن] ' : '[موظف] ';
@@ -35,7 +39,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     ok(!st.ovf, tag + 'بلا طفح أفقي على 360px');
     ok(st.oldChipRow === 'none', tag + 'صفّ الفلتر المكرَّر مخفيّ والبطاقات بدله');
     if (adm) {
-      ok(/بالكلفة الواصلة/.test(st.text) && /بسعر البيع/.test(st.text), tag + 'تسميات «بالكلفة الواصلة» و«بسعر البيع»');
+      ok(/الكلفة/.test(st.text) && /المبيع/.test(st.text) && /CN-T01 \(57\)/.test(st.text) && /حسب فواتير الشراء المفتوحة/.test(st.text), tag + 'تسميات «الكلفة» و«المبيع» بالكلمات + «بالطريق» من الفاتورة المفتوحة CN-T01 (57)');
       const v = await pg.evaluate(() => { const r = document.querySelector('#branch-stats [data-sec="onhand"] .gd-valrow span'); return r ? r.textContent.replace(/[^0-9$]/g, '') : ''; });
       // (seq A1147) الكلفة = cost_price — net_cost «الحدّ الأدنى للبيع» لا يدخل: أ: (5+3)*10 ؛ ب: 2*20 ؛ seed: 12*(6+2)*60
       ok(v === '$' + (80 + 40 + 5760), tag + 'القيمة بالكلفة = cost_price (لا الحدّ الأدنى net_cost): ' + v);
@@ -45,7 +49,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       ok(nm.length === 1 && /بلا كلفة/.test(nm[0]), tag + '«بلا كلفة» يفلتر القائمة: ' + nm.join('|'));
       await pg.click('#branch-stats [data-sec="onhand"] [data-nocost]'); await sleep(400);
     } else {
-      ok(!/\$|بالكلفة الواصلة|بلا كلفة/.test(st.text) && !st.nocost, tag + 'غير الأدمن: لا قيم ولا كلفة');
+      ok(!/\$|الكلفة|بلا كلفة/.test(st.text) && !st.nocost, tag + 'غير الأدمن: لا قيم ولا كلفة');
     }
     await pg.click('#branch-stats .gd-card[data-key="daraa"]'); await sleep(500);
     const f = await pg.evaluate(() => ({ cur: currentBranchFilter, on: document.querySelector('#branch-stats .gd-card.on') && document.querySelector('#branch-stats .gd-card.on').dataset.key,
