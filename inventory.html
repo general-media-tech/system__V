@@ -6428,6 +6428,39 @@ async function invLoadTransitInvoices() {
     }).filter(v => v.qty > 0);
   } catch (e) { try { console.warn('transit invoices', e); } catch (_) {} return null; }
 }
+/* (TASK-A0593 · المالك seq A1155 «يتحدّث مع كلّ تغيير: سعر · بيع · فاتورة شراء · وصول») تحديثٌ حيّ للوحة التوزيع:
+   كلّ ٤٥ث (والصفحة ظاهرة) سؤالٌ صغير «هل تغيّر شيء؟» (آخر تعديل منتج · آخر حركة مخزون · آخر تعديل فاتورة شراء) ⇒ إن تغيّر:
+   تُجلب الأسعار والكلفة والكمّيات فقط وتُدمج في allProducts + فواتير «بالطريق» ⇒ تُعاد اللوحة وحدها (لا الجدول — ولا أثناء التعديل). */
+let _invLiveSig = '', _invLiveBusy = false;
+async function invDistLive(force) {
+  if (_invLiveBusy || isDemo || document.hidden || !Array.isArray(allProducts) || !allProducts.length) return;
+  _invLiveBusy = true;
+  try {
+    const one = async (path) => { const r = await sbFetch('GET', path); const a = Array.isArray(r) ? r : (r && Array.isArray(r.data) ? r.data : []); return a[0] || {}; };
+    const [pu, sm, il] = await Promise.all([
+      one('/rest/v1/products?select=updated_at&order=updated_at.desc.nullslast&limit=1'),
+      one('/rest/v1/stock_moves?select=id&order=id.desc&limit=1'),
+      one('/rest/v1/import_log?select=updated_at&order=updated_at.desc.nullslast&limit=1')]);
+    const sig = [pu.updated_at, sm.id, il.updated_at].join('|');
+    if (!force && sig === _invLiveSig) return;
+    const first = !_invLiveSig; _invLiveSig = sig; if (first && !force) return;   /* أوّل قراءة = خطّ الأساس (البيانات حمّلناها للتوّ) */
+    const keys = columns.filter(c => c.type === 'number' && /^[a-z_][a-z0-9_]*$/.test(c.key)).map(c => c.key);
+    const fields = ['id', 'price', 'cost_price', 'net_cost', 'wholesale_price'].concat(keys).filter((v, i, a) => a.indexOf(v) === i).join(',');
+    const rows = [];
+    for (let off = 0; off < 6000; off += 1000) { const r = await sbFetch('GET', '/rest/v1/products?select=' + fields + '&order=id&limit=1000&offset=' + off); const a = Array.isArray(r) ? r : (r && r.data) || []; rows.push(...a); if (a.length < 1000) break; }
+    const byId = {}; rows.forEach(r => { byId[String(r.id)] = r; });
+    allProducts.forEach(p => { const r = byId[String(p.id)]; if (r) Object.keys(r).forEach(k => { if (k !== 'id') p[k] = r[k]; }); });
+    window._invTransitInv = await invLoadTransitInvoices() || window._invTransitInv;
+    const editing = document.querySelector('.inv-cell-editing, td[contenteditable="true"], .editing-cell input');
+    updateStats();
+    if (!editing) { try { const el = document.getElementById('branch-stats'); if (el) { el.setAttribute('data-live', new Date().toLocaleTimeString('ar')); } } catch (_) {} }
+  } catch (e) { try { console.warn('invDistLive', e); } catch (_) {} }
+  finally { _invLiveBusy = false; }
+}
+setInterval(() => invDistLive(false), 45000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) invDistLive(false); });
+window.addEventListener('focus', () => invDistLive(false));
+window.invDistLive = invDistLive;
 function updateStats() {
   invAnimNum(document.getElementById('stat-total-products'), allProducts.length);
   const totalQty = allProducts.reduce((s, p) => s + getTotal(p), 0);
@@ -16998,7 +17031,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261128a6"></script>
+<script src="gmt-whatsnew.js?v=20261128a7"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261127b45" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

@@ -63,6 +63,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     ok(/بالطريق: 50/.test(d.tr || '') && /حلب/.test(d.hint || ''), tag + 'المنتج: الطريق منفصل + أوفر فرع للتحويل ' + d.hint);
     const je = o.errs.filter(e => !/Failed to load resource/.test(e));   // 400 من مسبار أعمدة القاعدة الوهمية (قديم ولا علاقة له باللوحة)
     ok(!d.ovf && je.length === 0, tag + 'بلا طفح ولا أخطاء JS ' + JSON.stringify(je));
+    if (adm) {   /* (seq A1155) تتحدّث مع كلّ تغيير: بيعٌ/وصول يغيّر كمّية حلب في القاعدة ⇒ اللوحة تتبعه بلا إعادة تحميل */
+      await pg.evaluate(() => { try { closeModal('detail-modal'); } catch (_) {} });
+      const D3 = await H.call('/__dump', undefined, 'GET'); const pa = (D3.products || []).find(x => x.barcode === 'DS0001');
+      await H.call('/rest/v1/products?id=eq.' + pa.id, { haleb: 15, updated_at: new Date().toISOString() }, 'PATCH');
+      const lv = await pg.evaluate(async () => { await invDistLive(true); const c = document.querySelector('#branch-stats .gd-card[data-key="haleb"] .gd-qty'); return c ? c.innerText.replace(/\s+/g, ' ') : ''; });
+      ok(/^90/.test(lv), tag + 'التحديث الحيّ: حلب 80 ⇐ 90 بعد تغيير كمّية منتج في القاعدة (بلا إعادة تحميل): ' + lv);
+      await H.call('/rest/v1/products?id=eq.' + pa.id, { haleb: 5 }, 'PATCH');
+    }
     await o.browser.close();
   }
   console.log(`\n${pass} نجح · ${fails} فشل`); process.exit(fails ? 1 : 0);
