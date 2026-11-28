@@ -170,6 +170,24 @@
 
     var raised = 0;
     if (available !== null && qty > available) {
+      /* (TASK-A0594 · المالك seq A1151 «صيد النمط اللي خلّى 600SS يتضاعف») جذر التضاعف: إعادة إرسال فاتورة النقل نفسها ⇒ المصدر صار صفراً
+         ⇒ «ارفع المصدر وأتمّ» خلق بضاعةً من لا شيء ونقلها مرّة ثانية (TRF-00005⊂06⊂07 · TRF-00009⊂10). قبل الرفع: هل نُقل هذا الصنف
+         بين الفرعين نفسيهما خلال ١٤ يوماً؟ ⇒ إيقاف، ولا رفع إلّا بكلمة السرّ السيادية. */
+      try {
+        var since = new Date(Date.now() - 14 * 864e5).toISOString();
+        var ri = await rest('GET', 'stock_transfer_items?product_id=eq.' + encodeURIComponent(productId) + '&created_at=gte.' + encodeURIComponent(since) + '&select=transfer_id,qty');
+        var tids = (ri.ok && Array.isArray(ri.data)) ? ri.data.map(function (x) { return x.transfer_id; }).filter(Boolean) : [];
+        if (tids.length) {
+          var rt = await rest('GET', 'branch_stock_transfers?id=in.(' + tids.map(encodeURIComponent).join(',') + ')&from_branch=eq.' + encodeURIComponent(from) + '&to_branch=eq.' + encodeURIComponent(to) + '&status=neq.cancelled&select=transfer_number,created_at');
+          var prev = (rt.ok && Array.isArray(rt.data)) ? rt.data : [];
+          if (prev.length) {
+            var pm = '«' + name + '» نُقل من نفس الفرع لنفس الوجهة قبل أيّام بفاتورة ' + prev.map(function (x) { return x.transfer_number; }).join(' · ') +
+                     '\nوالمصدر فيه الآن ' + available + ' فقط — هذه غالباً **إعادة إرسال** لنفس الفاتورة.\nرفع المصدر هنا يخلق بضاعة من لا شيء ويضاعف الكمّية في الوجهة.';
+            var ok2 = global.GMTAuth && GMTAuth.ask ? await GMTAuth.ask('sovereign', '🔒 تكرار نقل محتمل — رفع المصدر يحتاج كلمة السرّ السيادية\n' + pm) : false;
+            if (!ok2) return { ok: false, cancelled: true, duplicate: prev, available: available, error: 'أُوقف: تكرار نقل محتمل (' + prev.map(function (x) { return x.transfer_number; }).join(', ') + ')' };
+          }
+        }
+      } catch (_) {}
       /* ن٩ — نسأل بنافذة النظام لا بنافذة المتصفّح */
       var msg = '«' + name + '»\n' +
                 'الموجود في المصدر: ' + available + '\n' +
