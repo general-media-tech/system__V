@@ -2313,7 +2313,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261124b3" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
-  <script src="gmt-ask.js?v=20261121b" defer></script>
+  <script src="gmt-ask.js?v=20261128a8" defer></script>
   <script src="gmt-oplog.js?v=20261127b45" defer></script>
   <script src="gmt-stock.js?v=20261128a6" defer></script>
   <script src="gmt-share.js?v=20261125b12" defer></script>
@@ -7606,20 +7606,37 @@ async function openProductMovement(productId, barcode) {
     try {
       const r = await sbFetch('GET', `/rest/v1/stock_transfer_items?product_id=eq.${encodeURIComponent(productId)}&select=transfer_id,qty,created_at&order=created_at.desc&limit=100`);
       const items = (r?.data || r || []);
+      /* (seq A1164) رقم الفاتورة (TRF-…) والاتّجاه بدل المعرّف الطويل · الإشارة: من التسوية + · إلى التسوية − · بين فرعين ⇄ */
+      let hd = {};
+      if (Array.isArray(items) && items.length) {
+        try {
+          const ids = [...new Set(items.map(it => it.transfer_id).filter(Boolean))].map(encodeURIComponent).join(',');
+          const h = await sbFetch('GET', `/rest/v1/branch_stock_transfers?id=in.(${ids})&select=id,transfer_number,from_branch,to_branch,from_branch_name,to_branch_name,status`);
+          (h?.data || h || []).forEach(x => { hd[String(x.id)] = x; });
+        } catch(_) {}
+      }
       if (Array.isArray(items)) items.forEach(it => {
-        events.push({ type:'transfer', date: it.created_at, qty: Number(it.qty)||0, note: `فاتورة نقل #${it.transfer_id||'—'}` });
+        const t = hd[String(it.transfer_id)] || {}, q = Number(it.qty)||0;
+        if (/cancel/i.test(t.status || '')) return;
+        const rb = k => k === 'rebuild';
+        const sign = rb(t.from_branch) ? 1 : rb(t.to_branch) ? -1 : 0;
+        const fromN = t.from_branch_name || t.from_branch || '—', toN = t.to_branch_name || t.to_branch || '—';
+        events.push({ type: sign ? 'adjust' : 'transfer', date: it.created_at, qty: sign ? sign*q : q, swap: !sign,
+          note: `${t.transfer_number ? 'فاتورة ' + t.transfer_number : 'فاتورة نقل'} · ${fromN} ⇐ ${toN}${/pending/i.test(t.status||'') ? ' · بانتظار الاستلام' : ''}` });
       });
     } catch(e) {}
 
     // 3. الشراء من import_log (بحث بالباركود ضمن items_snapshot — غير مفهرس، نجلب الأحدث)
-    if (barcode) {
+    {
       try {
-        const r = await sbFetch('GET', `/rest/v1/import_log?select=inv_number,supplier,items_snapshot,created_at&order=created_at.desc&limit=100`);
+        const r = await sbFetch('GET', `/rest/v1/import_log?select=inv_number,supplier,items_snapshot,created_at,status&order=created_at.desc&limit=400`);
         const logs = (r?.data || r || []);
         if (Array.isArray(logs)) logs.forEach(lg => {
           let snap = [];
           try { snap = typeof lg.items_snapshot==='string' ? JSON.parse(lg.items_snapshot) : (lg.items_snapshot||[]); } catch(_) {}
-          const match = (snap||[]).find(s => String(s.barcode||'') === String(barcode));
+          /* (seq A1164) البند المربوط بمعرّف يُطابَق بالمعرّف فقط — الباركود فقط لبندٍ بلا ربط (كان AY-49U يأخذ شراء AY-49 لأنّ سطره بقي بباركوده) */
+          if (/cancel/i.test(lg.status || '')) return;
+          const match = (snap||[]).find(s => s && (s.id ? String(s.id) === String(productId) : (barcode && String(s.barcode||'') === String(barcode))));
           if (match) events.push({ type:'purchase', date: lg.created_at, qty: Number(match.qty)||0, note: `شراء #${lg.inv_number||'—'}${lg.supplier?' · '+lg.supplier:''}` });
         });
       } catch(e) {}
@@ -7638,6 +7655,7 @@ async function openProductMovement(productId, barcode) {
       return:   { icon:'↩️', label:'إرجاع', color:'#dc2626', bg:'#fee2e2' },
       transfer: { icon:'🚚', label:'نقل',   color:'#D5001C', bg:'#ede9fe' },
       purchase: { icon:'🛳️', label:'شراء',  color:'#0369a1', bg:'#e0f2fe' },
+      adjust:   { icon:'🧾', label:'تسوية', color:'#b45309', bg:'#fef3c7' },
     };
 
     body.innerHTML = `<div style="font-size:11px;color:var(--text3);margin-bottom:12px;">إجمالي ${events.length} حركة — الأحدث أولاً:</div>` +
@@ -7645,7 +7663,7 @@ async function openProductMovement(productId, barcode) {
         const m = meta[ev.type] || meta.sale;
         const d = ev.date ? new Date(ev.date) : null;
         const dateStr = d ? `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}` : '—';
-        const qtyStr = ev.qty > 0 ? `+${ev.qty}` : `${ev.qty}`;
+        const qtyStr = ev.swap ? `⇄ ${ev.qty}` : ev.qty > 0 ? `+${ev.qty}` : `${ev.qty}`;
         return `<div style="display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--border);">
           <div style="width:34px;height:34px;border-radius:9px;background:${m.bg};display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">${m.icon}</div>
           <div style="flex:1;min-width:0;">

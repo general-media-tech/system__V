@@ -46,12 +46,14 @@
     if (styled) return; styled = true;
     var css = [
       '.gmtask-ov{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(2px);',
-      'display:flex;align-items:center;justify-content:center;padding:20px;z-index:' + Z + ';',
+      'display:flex;align-items:center;justify-content:center;padding:12px;z-index:' + Z + ';',
       'opacity:0;transition:opacity .16s ease;font-family:Cairo,Tajawal,system-ui,sans-serif;}',
       '.gmtask-ov.in{opacity:1}',
       '.gmtask-bx{background:#fff;border-radius:18px;max-width:420px;width:100%;',
       'box-shadow:0 24px 60px rgba(2,6,23,.32);transform:translateY(10px) scale(.985);',
-      'transition:transform .18s cubic-bezier(.2,.9,.3,1);overflow:hidden;direction:rtl;text-align:right}',
+      'transition:transform .18s cubic-bezier(.2,.9,.3,1);overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;direction:rtl;text-align:right;',
+      /* (seq A1165) نموذج طويل (كمّيات الفروع) على الموبايل كان يتجاوز الشاشة بلا تمرير ⇒ لا زرّ حفظ: حدّ ارتفاع + تمرير + أزرار ثابتة أسفل */
+      'max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}',
       '.gmtask-ov.in .gmtask-bx{transform:none}',
       '.gmtask-hd{padding:16px 20px 0;font-weight:800;font-size:16px;color:#0f172a;display:flex;gap:9px;align-items:center}',
       '.gmtask-ic{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex:0 0 auto}',
@@ -61,7 +63,7 @@
       '.gmtask-in:focus{border-color:' + BRAND + ';background:#fff}',
       '.gmtask-lb{margin:12px 20px -6px;font-size:12px;font-weight:800;color:#475569}',
       '.gmtask-er{margin:8px 20px 0;min-height:1.2em;font-size:12.5px;font-weight:700;color:#b91c1c;line-height:1.6}',
-      '.gmtask-ft{display:flex;gap:9px;padding:16px 20px 18px;justify-content:flex-start}',
+      '.gmtask-ft{display:flex;gap:9px;padding:16px 20px 18px;justify-content:flex-start;position:sticky;bottom:0;background:#fff;box-shadow:0 -8px 14px -10px rgba(2,6,23,.18);z-index:1}',
       '.gmtask-b{flex:1;padding:11px 14px;border:0;border-radius:11px;font-size:14px;font-weight:800;',
       'font-family:inherit;cursor:pointer;transition:filter .12s}',
       '.gmtask-b:hover{filter:brightness(.94)}',

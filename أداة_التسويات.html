@@ -14,7 +14,7 @@
 <script src="gmt-tools.js?v=20261127b45"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261119j"></script>
-<script src="gmt-ask.js?v=20261121b"></script>
+<script src="gmt-ask.js?v=20261128a8"></script>
 <script src="gmt-oplog.js?v=20261127b45"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261124b3" defer></script>
@@ -249,7 +249,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
       actions: [['افتح تدقيق الفواتير والجرد', 'inventory.html?audit=1', 1]], lines: [], count: 0 };
     var rows; try { rows = await invoices(); await stockData(); } catch (e) { r.err = e; return r; }
     var hasId = {}, hasBc = {};
-    rows.forEach(function (v) { if (/cancel/i.test(v.status || '')) return; jparse(v.items_snapshot, []).forEach(function (x) { if (!x) return; if (x.id) hasId[String(x.id)] = 1; if (x.barcode) hasBc[nz(x.barcode)] = 1; }); });
+    rows.forEach(function (v) { if (/cancel/i.test(v.status || '')) return; jparse(v.items_snapshot, []).forEach(function (x) { if (!x) return; if (x.id) hasId[String(x.id)] = 1; else if (x.barcode) hasBc[nz(x.barcode)] = 1; /* (seq A1164) البند المربوط بمعرّف لا يُنسب لمنتجٍ آخر بباركوده */ }); });
     var tot = cols.filter(function (c) { return c.include_in_total; }).map(function (c) { return c.key_name; });
     var o = prods.map(function (p) { return { p: p, q: tot.reduce(function (s, k) { return s + (Number(p[k]) || 0); }, 0) }; })
       .filter(function (x) { return x.q > 0 && !hasId[String(x.p.id)] && !(x.p.barcode && hasBc[nz(x.p.barcode)]); })
@@ -274,7 +274,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
       actions: [['مراجعة الأسعار والمشتريات', 'مراجعة_الأسعار_والمشتريات.html', 0]], lines: [], count: 0 };
     var rows; try { rows = await invoices(); await stockData(); } catch (e) { r.err = e; return r; }
     var hasId = {}, hasBc = {};
-    rows.forEach(function (v) { if (/cancel/i.test(v.status || '')) return; jparse(v.items_snapshot, []).forEach(function (x) { if (!x) return; if (x.id) hasId[String(x.id)] = 1; if (x.barcode) hasBc[nz(x.barcode)] = 1; }); });
+    rows.forEach(function (v) { if (/cancel/i.test(v.status || '')) return; jparse(v.items_snapshot, []).forEach(function (x) { if (!x) return; if (x.id) hasId[String(x.id)] = 1; else if (x.barcode) hasBc[nz(x.barcode)] = 1; /* (seq A1164) البند المربوط بمعرّف لا يُنسب لمنتجٍ آخر بباركوده */ }); });
     var tot = cols.filter(function (c) { return c.include_in_total; }).map(function (c) { return c.key_name; });
     var o = prods.map(function (p) {
       var q = tot.reduce(function (s, k) { return s + (Number(p[k]) || 0); }, 0), inv = !!(hasId[String(p.id)] || (p.barcode && hasBc[nz(p.barcode)]));

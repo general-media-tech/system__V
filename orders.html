@@ -133,7 +133,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-sound.js?v=20261124b3" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-longpress.js?v=20261004" defer></script>
-  <script src="gmt-ask.js?v=20261121b" defer></script>
+  <script src="gmt-ask.js?v=20261128a8" defer></script>
   <script src="gmt-stock.js?v=20261128a6" defer></script>
   <script src="gmt-share.js?v=20261125b12" defer></script>
   <script src="gmt-render.js?v=20261025t" defer></script><!-- (TASK-0105) المُصيِّر الداخلي لصورة/PDF الأوردر (بلا خدمة خارجية) -->
@@ -2461,7 +2461,9 @@ function cardMoreItems(o) {
     /* (وثيقة الطلبات §٢) الفرع المُرسِل وحالة الحوالة + البحث برقم التتبّع/قراءة الإيصال (نافذة «التحقق» القديمة بقيت قابلةً للوصول
        بعد أن صار زرّ الأعلى يفتح موقع المفتي مباشرةً) — لشحنات المفتي */
     if (hasSenderInfo(o)) {
-        items.push({ ic: '💸', t: 'الفرع المُرسِل وحالة الحوالة', off: shipFromLabel(shipFromOf(o)) + ' · ' + transferLabel(transferStateOf(o)), on: 'openTransferState(' + o.id + ')' });
+        /* (seq A1163 «الفرع المرسل لازم يكون عندي خيار لمراسلته سواء للتعديل او للحوالة — الزر مو نظامي») كان البند منتقي حالة فقط
+           ولا يراسل أحداً ⇒ الآن: مراسلة للحوالة · مراسلة لتعديل · تغيير الحالة — من مكانٍ واحد */
+        items.push({ ic: '💬', t: 'مراسلة الفرع المُرسِل (الحوالة · تعديل)', off: shipFromLabel(shipFromOf(o)) + ' · الحوالة: ' + transferLabel(transferStateOf(o)), on: 'openSenderBranch(' + o.id + ')' });
         if (o.shipping_company === MUFTI_CO) items.push({ ic: '📷', t: 'بحث برقم التتبّع أو قراءته من إيصال (المفتي)', on: 'openVerifyShipment()' });
     }
     if (hasRcpt(o)) items.push({ ic: '📦', t: 'عرض إيصال الشحن', on: 'viewReceipt(' + o.id + ')' });   // (TASK-0152) لا 🧾 (توحي بفاتورة)
@@ -7494,7 +7496,34 @@ function buildSendingBranchText(o) {
         '🔖 رقم التتبّع: ' + (o.tracking_number || '—') + '\n' +
         'شكراً لكم.';
 }
-window.contactSendingBranch = (id) => {
+/* (seq A1163) كليشة «تعديل» للفرع المُرسِل — نفس بيانات الشحنة + المطلوب بكلام المالك */
+function buildSenderEditText(o, ask) {
+    return 'مرحباً، معكم أ. محمد من مجموعة ميديا تك التجارية.\n' +
+        'بخصوص هذه الشحنة، بدنا تعديل:\n' +
+        '🔖 رقم التتبّع: ' + (o.tracking_number || '—') + '\n' +
+        '📅 مبعوثة بتاريخ: ' + shipDateText(o) + '\n' +
+        '📍 الوجهة: ' + (orderDestination(o) || '—') + '\n' +
+        '👤 اسم المستلم: ' + (o.name || '—') + '\n' +
+        '✏️ المطلوب: ' + ask + '\n' +
+        'شكراً لكم.';
+}
+window.openSenderBranch = async (id) => {
+    const o = orders.find(x => x.id == id); if (!o) return;
+    const cur = transferStateOf(o);
+    const k = await GMTAsk.choose('🏢 الفرع المُرسِل: ' + shipFromLabel(shipFromOf(o)) + '\n💸 الحوالة: ' + transferLabel(cur) + '\n\nشو بدك؟', {
+        title: 'مراسلة الفرع المُرسِل', icon: 'ask',
+        choices: [{ k: 'money', t: '💸 راسله بخصوص الحوالة', pri: 1 }, { k: 'edit', t: '✏️ راسله بخصوص تعديل على الشحنة' }, { k: 'state', t: '🔁 غيّر حالة الحوالة (' + transferLabel(cur) + ')' }]
+    });
+    if (!k) return;
+    if (k === 'state') return window.openTransferState(id);
+    if (k === 'edit') {
+        const ask = await GMTAsk.prompt('شو التعديل المطلوب من الفرع؟ (مثلاً: تغيير رقم المستلم · تغيير العنوان · تعديل المبلغ)', { title: 'تعديل على الشحنة', okText: 'افتح واتساب' });
+        if (!ask || !String(ask).trim()) return;
+        return window.contactSendingBranch(id, buildSenderEditText(o, String(ask).trim()));
+    }
+    return window.contactSendingBranch(id);
+};
+window.contactSendingBranch = async (id, customText) => {
     const o = orders.find(x => x.id == id); if (!o) return;
     if (o.shipping_company && TRANSFER_COS.indexOf(o.shipping_company) === -1) { showToast('مراسلة الفرع المُرسِل لشحنات المفتي والقدموس ومسارات', 'err'); return; }
     const key = shipFromOf(o), of = coOfficeByKey(o.shipping_company || MUFTI_CO, key);   // (TASK-0163) هاتف الفرع من بنك شركته
@@ -7504,11 +7533,13 @@ window.contactSendingBranch = (id) => {
             { title: 'لا رقم للفرع المُرسِل', icon: 'danger' });
         return;
     }
-    const txt = buildSendingBranchText(o);
+    const txt = customText || buildSendingBranchText(o);
     copyToClipboard(txt);
     const win = openWhatsAppChat(of.phone, txt);
     if (!win) { showToast('منع المتصفّح فتح واتساب — النصّ منسوخ، الصقه في محادثة ' + shipFromLabel(key), 'err'); return; }
-    showToast('📤 فُتحت محادثة الفرع المُرسِل: ' + shipFromLabel(key) + ' — الكليشة جاهزة', 'ok');
+    /* (seq A1163) مراسلة الحوالة تسجّل الحالة «رُوسِل» تلقائياً (كانت ٠ من ١٧٠ أوردراً مسجَّلة) — لا تنزل عن «وصلت» */
+    if (!customText && transferStateOf(o) === 'none') { try { await saveTransferState(id, 'asked'); render(); } catch (_) {} }
+    showToast('📤 فُتحت محادثة الفرع المُرسِل: ' + shipFromLabel(key) + ' — الكليشة جاهزة' + (!customText ? ' · الحوالة: «' + transferLabel(transferStateOf(o)) + '»' : ''), 'ok');
 };
 window.setShipFrom = async (id, key) => {
     const ok = await saveShipFrom(id, key);

@@ -39,7 +39,7 @@ const SHOT = '/tmp/claude-0/-home-user-system--V/dfe65fb9-bcc1-5e5a-be94-906828e
     await pg.evaluate((id) => openCardMore(id), S);
     await pg.waitForTimeout(250);
     let m = await pg.evaluate(() => [...document.querySelectorAll('#card-more-ov [data-i]')].map(b => b.textContent.replace(/\s+/g, ' ').trim()));
-    ok(m.some(t => /التحقق من الشحنة/.test(t)) && m.some(t => /فرع الوجهة/.test(t)) && m.some(t => /الفرع المُرسِل وحالة الحوالة/.test(t)) && m.some(t => /بحث برقم التتبّع/.test(t)) && m.some(t => /إيصال/.test(t)) && m.some(t => /ربط فاتورة نقل/.test(t)), '⋮ (مفتي في الطريق): ' + m.join(' | '));
+    ok(m.some(t => /التحقق من الشحنة/.test(t)) && m.some(t => /فرع الوجهة/.test(t)) && m.some(t => /مراسلة الفرع المُرسِل \(الحوالة · تعديل\)/.test(t)) && m.some(t => /بحث برقم التتبّع/.test(t)) && m.some(t => /إيصال/.test(t)) && m.some(t => /ربط فاتورة نقل/.test(t)), '⋮ (مفتي في الطريق): ' + m.join(' | '));
     await pg.evaluate(() => document.querySelector('#card-more-ov [data-x]').click());
     // ⋮ لقيد التجهيز: لا تتبّع ولا مراسلة فرع، لكن ربط فاتورة نقل موجود
     await pg.evaluate((id) => openCardMore(id), P);
