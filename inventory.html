@@ -2302,7 +2302,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-sync.js?v=20261003"></script>
   <script src="gmt-core.js?v=20261127b47"></script>
   <script src="gmt-packages.js?v=20261127b45" defer></script>
-  <script src="gmt-browser.js?v=20261104l" defer></script>
+  <script src="gmt-browser.js?v=20261128a3" defer></script>
   <script src="gmt-reconcile.js?v=20261127b47" defer></script>
   <script src="gmt-lens.js?v=20261128a2" defer></script>
   <script src="gmt-suggest.js?v=20261127c5"></script>
@@ -2321,7 +2321,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261124b2"></script>
   <script src="gmt-scan.js?v=20261128a1"></script>
-  <script src="gmt-dist.js?v=20261128a2"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
+  <script src="gmt-dist.js?v=20261128a3"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
   <script src="gmt-longpress.js?v=20261004" defer></script>
 <script src="gmt-enrich.js?v=20261127b45"></script>
 <script src="gmt-specs.js?v=20261103a"></script>
@@ -2330,7 +2330,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-enrich-queue.js?v=20261124b3"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261127c1"></script>
+<script src="gmt-staff.js?v=20261128a3"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
      index.html**. أي: كلفةٌ بلا مقابل. (تأكّدتُ: لا نداءَ له في هذا الملفّ.) -->
@@ -3336,7 +3336,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 function pm2Sync(){
   try{
     const v=id=>Number((document.getElementById(id)||{}).value)||0;
-    const price=v('f-price'), ws=v('f-wholesale-price'), cost=v('f-net-cost')||v('f-cost-price');
+    const price=v('f-price'), ws=v('f-wholesale-price'), cost=v('f-cost-price')||v('f-net-cost');   /* (TASK-A0594 · المالك seq A1147) الكلفة = cost_price (الشراء + التكاليف الموزّعة) — net_cost هو «الحدّ الأدنى للبيع» لا الكلفة */
     const m=document.getElementById('pm2-margins');
     if(m){
       const chip=(t,val,base)=>{ if(!(val>0)||!(base>0)) return ''; const d=val-base, pc=Math.round(d/base*100);
@@ -5295,7 +5295,7 @@ function gmtBuyList() {
       const per = brs.map(b => (Number(p[b.key]) || 0) ? `${escHtml(b.displayName)} ${p[b.key]}` : null).filter(Boolean).join(' · ');
       html += `<div style="display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:13px"><b style="flex:1">${escHtml(p.name)}</b>` +
         `<span style="color:${getTotal(p) ? '#b45309' : '#b91c1c'};font-weight:900">${getTotal(p)}</span><span style="color:#526077;font-size:11.5px;min-width:120px">${per || 'نافد بكل الفروع'}</span>` +
-        `<span style="font-size:11.5px;color:#526077" dir="ltr">${(_bAdm && (Number(p.net_cost) || Number(p.cost_price))) ? '$' + (Number(p.net_cost) || Number(p.cost_price)) : ''}</span></div>`;
+        `<span style="font-size:11.5px;color:#526077" dir="ltr">${(_bAdm && (Number(p.cost_price) || Number(p.net_cost))) ? '$' + (Number(p.cost_price) || Number(p.nest_price)) : ''}</span></div>`;
     });
     w.querySelector('#gbl-body').innerHTML = (list.length ? `<div style="font-size:12.5px;color:#526077;margin:4px 0">${list.length} منتجاً</div>` : '') + (html || '<div style="padding:20px;text-align:center;color:#526077">لا شيء تحت هذا الحدّ 👌</div>');
   };
@@ -5364,7 +5364,7 @@ window.gmtSyncRename = gmtSyncRename;
 (function () {
   var LS_U = 'gmt_inv_undo_v1', LS_L = 'gmt_inv_log_v1', MAXU = 10, MAXL = 60;
   var LBL = { name: 'الاسم', short: 'الاسم المختصر', price: 'السعر', wholesale_price: 'سعر الجملة', cost_price: 'الكلفة',
-              net_cost: 'الكلفة الصافية', barcode: 'الباركود', group_name: 'المجموعة', category: 'التصنيف',
+              net_cost: 'الحد الأدنى للبيع', barcode: 'الباركود', group_name: 'المجموعة', category: 'التصنيف',
               store_url: 'رابط المتجر', store_link: 'رابط المتجر', image_url: 'الصورة' };
   var bypass = false, lastAt = 0, burst = 0;
   function rd(k) { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (_) { return []; } }
@@ -7405,7 +7405,7 @@ function openDetailModal(id) {
      ويرى **لماذا** — لا فراغاً يظنّه عطلاً. */
   var _isAdm = false;
   try { _isAdm = !!(window.GMTRole && GMTRole.isAdmin()); } catch (_) {}
-  var _landed = Number(p.net_cost) > 0 ? Number(p.net_cost) : (Number(p.cost_price) || 0); /* (TASK-A0588 · المالك seq A1141) الكلفة الواصلة لا سعر الشراء */
+  var _landed = Number(p.cost_price) || 0; /* (TASK-A0594 · المالك seq A1147) الكلفة = cost_price (الشراء + التكاليف الموزّعة) — net_cost هو «الحدّ الأدنى للبيع» لا الكلفة */ /* (TASK-A0588 · المالك seq A1141) الكلفة الواصلة لا سعر الشراء */
   var _mask = function (v) { return _isAdm ? v : '<span style="letter-spacing:2px;color:var(--text3);" title="للأدمن فقط">•••</span>'; };
 
   html += `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:16px;">
@@ -16974,7 +16974,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261128a2"></script>
+<script src="gmt-whatsnew.js?v=20261128a3"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261127b45" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

@@ -28,7 +28,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(n) { return (Number(n) || 0).toLocaleString('en-US'); }
   function usd(n) { return '$' + Math.round(Number(n) || 0).toLocaleString('en-US'); }
-  function cost(p) { return Number(p.net_cost) > 0 ? Number(p.net_cost) : (Number(p.cost_price) > 0 ? Number(p.cost_price) : 0); }   /* الكلفة الواصلة أوّلاً */
+  function cost(p) { return Number(p.cost_price) > 0 ? Number(p.cost_price) : 0; }   /* (TASK-A0594 · المالك seq A1147) الكلفة = cost_price (الشراء + التكاليف الموزّعة) — net_cost هو «الحدّ الأدنى للبيع» لا الكلفة */   /* الكلفة الواصلة أوّلاً */
   function q(p, k) { return Number(p[k]) || 0; }
 
   function css() {

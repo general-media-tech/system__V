@@ -100,7 +100,7 @@
         '<div class="chips">' + (why.length ? why.map(function (k) { return '<span class="chip">' + esc(lbl(k)) + '</span>'; }).join('') : '<span class="chip ok">✓ بياناته مكتملة</span>') + '</div>' +
         '<div class="kv"><span>الماركة</span><b>' + esc(p.brand || '—') + '</b><span>التصنيف</span><b>' + esc(p.category || '—') + '</b><span>المجموعة</span><b>' + esc(p.group_name || '—') + '</b>' +
         '<span>الباركود</span><b dir="ltr" style="text-align:right">' + esc(p.barcode || '—') + '</b><span>سعر المبيع</span><b style="color:#D5001C">' + money(p.price) + '</b>' +
-        '<span>الجملة</span><b>' + money(p.wholesale_price) + '</b><span>الكلفة</span><b>' + money(p.net_cost) + '</b>' +
+        '<span>الجملة</span><b>' + money(p.wholesale_price) + '</b><span>الكلفة</span><b>' + money(p.cost_price) + '</b><span>الحد الأدنى</span><b>' + money(p.net_cost) + '</b>' +   /* (TASK-A0594 · seq A1147) net_cost = الحدّ الأدنى للبيع لا الكلفة */
         '<span>المخزون</span><b>' + total + (brs.length ? ' <small style="color:#64748b;font-weight:700">(' + brs.filter(function (b) { return b.q; }).map(function (b) { return esc(b.n) + ' ' + b.q; }).join(' · ') + ')</small>' : '') + '</b></div>' +
         '<div class="sec">📋 المواصفات (' + keys.length + ')</div>' + (keys.length ? '<table>' + keys.map(function (k) { return '<tr><td>' + esc(k) + '</td><td>' + esc(sp[k]) + '</td></tr>'; }).join('') + '</table>' : '<div class="chip">لا مواصفات</div>') +
         '<div class="sec">📝 الوصف</div>' + (String(sp.__desc || '').trim() ? '<div class="desc">' + esc(sp.__desc) + '</div>' : '<div class="chip">لا وصف</div>') +

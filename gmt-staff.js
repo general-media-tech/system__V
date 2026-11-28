@@ -403,7 +403,10 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     recentWrites = recentWrites.filter(function (w) { return now - w.t < 3000; });
     /* (TASK-A0530) مضاعفةٌ حقيقية = الكتابتان **نجحتا**. إعادة المحاولة بعد انقطاع تُرفض بالمفتاح الثابت (قيود دفتر المشتريات
        [PO:…] لها id محسوب) ⇒ ليست مضاعفة بل حماية — كانت تُبلَّغ «خطأً حرجاً» (بلاغ ٢٠ ت2: POST gmt_expenses) */
-    var dup = res && res.ok ? recentWrites.filter(function (w) { return w.sig === sig && w.ok; }).length : 0;
+    /* (TASK-A0594 · المالك seq A1146 — بلاغ «كتابة مزدوجة» gmt_store#1) كتابةٌ بشرط تزامن (updated_at=eq./is.null) لا تتضاعف بطبيعتها:
+       الثانية بنفس الشرط تُطابق 0 صفّاً (200 بقائمة فارغة) ثمّ تُعاد بقراءة جديدة — كانت تُبلَّغ خطأً حرجاً كاذباً */
+    var guarded = /[?&]updated_at=(eq\.|is\.null)/.test(url);
+    var dup = res && res.ok && !guarded ? recentWrites.filter(function (w) { return w.sig === sig && w.ok; }).length : 0;
     recentWrites.push({ sig: sig, t: now, ok: !!(res && res.ok) });
     if (dup >= 1) {
       var dmsg = '⚠️ كتابة مزدوجة: نفس ' + method + ' على نفس الصف مرتين خلال 3 ثوانٍ — هذه بصمة المضاعفة (PUR-1).';

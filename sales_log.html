@@ -170,7 +170,7 @@ async function load(){
     (br||[]).forEach(b => BR[b.key_name] = b.display_name);
     if (!_adm) INV = INV.filter(i => i.branch_key === _myBr);
     prods.forEach(p => {
-      const c = Number(p.net_cost) || Number(p.cost_price) || 0;
+      const c = Number(p.cost_price) || Number(p.net_cost) || 0;   /* (TASK-A0594 · المالك seq A1147) الكلفة = cost_price (الشراء + التكاليف الموزّعة) — net_cost هو «الحدّ الأدنى للبيع» لا الكلفة */
       if (c > 0) { if (p.id) COST['id:' + p.id] = c; if (p.name) COST['n:' + String(p.name).trim()] = c; }
     });
     // البنود: بدفعات حسب معرّفات الفواتير
@@ -320,7 +320,7 @@ load();
 </script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261128a2"></script>
+<script src="gmt-whatsnew.js?v=20261128a3"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

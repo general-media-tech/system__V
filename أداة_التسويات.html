@@ -149,7 +149,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   function num(v) { var n = parseFloat(v); return isFinite(n) ? n : 0; }
   /* (TASK-A0588 · المالك seq A1141 «انسى سعر الشراء الأساسي … اعرض لي التكلفة بعد الجمارك وأجور الشحن» · «أشياء ما لها سعر مع أنها مسعّرة»)
      الكلفة = الواصلة (net_cost) أوّلاً ثمّ سعر الشراء — كانت سعر الشراء وحده ⇒ ٣٧ منتجاً كلفتها الواصلة معروفة ظهرت «بلا كلفة» */
-  function costOf(p) { return num(p && p.net_cost) > 0 ? Math.round(num(p.net_cost) * 100) / 100 : num(p && p.cost_price); }
+  function costOf(p) { return Math.round(num(p && p.cost_price) * 100) / 100; }   /* (TASK-A0594 · المالك seq A1147) الكلفة = cost_price (الشراء + التكاليف الموزّعة) — net_cost هو «الحدّ الأدنى للبيع» لا الكلفة */
   async function purGaps() {
     var r = { id: 'pg', title: 'فواتير شراء فيها نقص (سعر · ربط · كمية · مورّد · مجموع)',
       what: 'فاتورة شراء في أحد بنودها نقص: سعر شراء 0، أو بندٌ غير مربوط بمنتجٍ في الجرد، أو كمية 0 — أو ينقصها المورّد أو التاريخ، أو مجموعها لا يساوي مجموع بنودها.',
@@ -352,7 +352,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261125b32" defer></script>
 <script src="gmt-pwa.js?v=20261112f"></script>
-<script src="gmt-whatsnew.js?v=20261128a2"></script>
+<script src="gmt-whatsnew.js?v=20261128a3"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

@@ -546,7 +546,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-popay.js?v=20261127b47"></script><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261127b46"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261127b47"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
-  <script src="gmt-staff.js?v=20261127c1"></script>
+  <script src="gmt-staff.js?v=20261128a3"></script>
   <script src="gmt-custledger.js?v=20261127b47"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -699,7 +699,7 @@ async function loadCostData() {
   try {
     const prods = await _sbAll('/rest/v1/products?select=id,name,net_cost,cost_price');
     _costById = {}; _costByName = {};
-    prods.forEach(p => { const c = Number(p.net_cost) || Number(p.cost_price) || 0; if (c > 0) { _costById[String(p.id)] = c; if (p.name) _costByName[String(p.name).trim()] = c; } });
+    prods.forEach(p => { const c = Number(p.cost_price) || Number(p.net_cost) || 0;   /* (TASK-A0594 · المالك seq A1147) الكلفة = cost_price (الشراء + التكاليف الموزّعة) — net_cost هو «الحدّ الأدنى للبيع» لا الكلفة */ if (c > 0) { _costById[String(p.id)] = c; if (p.name) _costByName[String(p.name).trim()] = c; } });
     const items = await _sbAll('/rest/v1/invoice_items?select=invoice_id,product_id,product_name,qty,unit_price,total');
     _itemsByInv = {};
     items.forEach(it => { (_itemsByInv[String(it.invoice_id)] = _itemsByInv[String(it.invoice_id)] || []).push(it); });
@@ -7297,7 +7297,7 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261128a2"></script>
+<script src="gmt-whatsnew.js?v=20261128a3"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

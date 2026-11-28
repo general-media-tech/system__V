@@ -1,5 +1,5 @@
 // (TASK-A0593 · المالك seq A1144) لوحة «توزيع المخزون» (gmt-dist.js) في الجرد + وضع المنتج في ورقة التفاصيل
-//  المخزن ≠ الطريق · ألوان مميّزة · فروع فارغة مطويّة · البطاقة = الفلتر · الكلفة الواصلة (net_cost) · إخفاء القيم عن غير الأدمن · 360px بلا طفح
+//  المخزن ≠ الطريق · ألوان مميّزة · فروع فارغة مطويّة · البطاقة = الفلتر · الكلفة (cost_price — net_cost هو الحدّ الأدنى) · إخفاء القيم عن غير الأدمن · 360px بلا طفح
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -37,8 +37,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     if (adm) {
       ok(/بالكلفة الواصلة/.test(st.text) && /بسعر البيع/.test(st.text), tag + 'تسميات «بالكلفة الواصلة» و«بسعر البيع»');
       const v = await pg.evaluate(() => { const r = document.querySelector('#branch-stats [data-sec="onhand"] .gd-valrow span'); return r ? r.textContent.replace(/[^0-9$]/g, '') : ''; });
-      // أ: (5+3)*40 (net_cost يتقدّم على cost_price=10) ؛ ب: 2*20 (net_cost=0 ⇒ cost_price) ؛ بلا كلفة: 0 ؛ seed: 12*(6+2)*60
-      ok(v === '$' + (320 + 40 + 5760), tag + 'القيمة بالكلفة الواصلة تستعمل net_cost أولاً: ' + v);
+      // (seq A1147) الكلفة = cost_price — net_cost «الحدّ الأدنى للبيع» لا يدخل: أ: (5+3)*10 ؛ ب: 2*20 ؛ seed: 12*(6+2)*60
+      ok(v === '$' + (80 + 40 + 5760), tag + 'القيمة بالكلفة = cost_price (لا الحدّ الأدنى net_cost): ' + v);
       ok(st.nocost, tag + 'زرّ «N بلا كلفة» موجود');
       await pg.click('#branch-stats [data-sec="onhand"] [data-nocost]'); await sleep(500);
       const nm = await pg.evaluate(() => filteredProducts.map(p => p.name));
