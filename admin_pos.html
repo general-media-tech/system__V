@@ -543,7 +543,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-ledger.js?v=20261129a7"></script>
-  <script src="gmt-debts.js?v=20261129a7"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
+  <script src="gmt-debts.js?v=20261129a8"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
   <script src="gmt-popay.js?v=20261127b47"></script><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261127b46"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261129a7"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
@@ -3559,11 +3559,45 @@ async function loadManualDebts() {
   } catch(e) { allManualDebts = []; }
   /* (F2) الباقي من سجلّ الدفعات — الدفعة الجزئية بتنقص الدين (مو «تمّت التسوية» كلّ أو لا شي) */
   if (window.GMTDebts) {
-    await GMTDebts.loadEvents();
+    await Promise.all([GMTDebts.loadEvents(), window.GMTPoPay ? GMTPoPay.loadAll().catch(() => null) : null]);
     GMTDebts.enrich(allManualDebts, GMTDebts.events());
     GMTDebts.init({ debts: () => allManualDebts, customers: () => allCustomers || [],
+      invoiceDebts: debtInvoiceRows, openInvoice: openDebtInvoice,
       rerender: () => { if (activeTab === 'debts') renderDebts(); } });
   }
+}
+/* (seq A1197) «مو بس الديون اليدوية — فواتير بيع أو شراء بالدين» ⇐ نفس التبويب:
+   فواتير البيع غير المحصَّلة (allDebts) = إلي عنده · فواتير الشراء اللي باقي عليها (GMTPoPay.summary — نفس الميزانية) = إلو عندي.
+   مستثنى: الملغاة · الأرشيفيّة · فواتير التسوية (كمّيات بس — ما إلها دين). */
+function debtInvoiceRows() {
+  const out = [];
+  (allDebts || []).forEach(i => { if (isOpenDebt(i)) out.push(GMTDebts.fromSale(i)); });
+  if (window.GMTPoPay && GMTPoPay.summary) (allPurchases || []).forEach(p => {
+    if (!p || /cancel/i.test(String(p.status || ''))) return;
+    if (window.GMTLedger && GMTLedger.isArchival && GMTLedger.isArchival(p)) return;
+    if (/تسوية/.test(String(p.supplier || '') + ' ' + String(p.shipping_notes || ''))) return;
+    const S = GMTPoPay.summary(p, GMTPoPay.of(p.id));
+    if (S.totalRemaining > 0.005) out.push(GMTDebts.fromPurchase(p, S));
+  });
+  return out;
+}
+async function openDebtInvoice(r) {
+  if (r.src === 'sale') { openBranchDebtsModal(r.branch_key || 'unknown'); return; }
+  const p = (allPurchases || []).find(x => String(x.id) === String(r.poId)); if (!p || !window.GMTPoPay) return;
+  GMTPoPay.open(p, { onChange: async (pid, info) => {
+    try {
+      const rows = await sb('GET', '/rest/v1/import_log?id=eq.' + encodeURIComponent(pid) + '&select=*');
+      const fresh = Array.isArray(rows) && rows[0]; if (!fresh) return;
+      const ix = allPurchases.findIndex(x => String(x.id) === String(pid)); if (ix >= 0) allPurchases[ix] = fresh;
+      await GMTPoPay.loadAll();
+      const last = GMTPoPay.of(pid).filter(x => !x.voided).slice(-1)[0];
+      const payer = (info && info.payer) || (last && last.paid_by) || ((window.GMTRole && GMTRole.name && GMTRole.name()) || 'الإدارة');
+      const res = await GMTLedger.syncPurchase({ sb: (m, pp, b, x) => sb(m, pp, b, x) }, fresh, { payer, allowReduce: true });   /* دفعة صريحة من تبويب الديون ⇐ الدفتر */
+      if (res && res.error) showToast('⚠️ الدفعة انسجّلت بس قيد المحاسبة تعذّر: ' + res.error, 'err');
+      await loadExpenses();
+    } catch (e) { showToast('⚠️ ' + e.message, 'err'); }
+    if (activeTab === 'debts') renderDebts();
+  } });
 }
 
 function renderDebts() {
@@ -7363,7 +7397,7 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261129a7"></script>
+<script src="gmt-whatsnew.js?v=20261129a8"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

@@ -31,17 +31,31 @@ const D = window.GMTDebts;
       { direction: 'i_owe', person_name: 'هادي', amount: 2300, note: 'ايداع', settled: false, created_at: '2026-11-28T10:00:00Z' },
       { direction: 'owed_to_me', person_name: 'صفاء شيخ محمد', amount: 70, note: 'كمالة حساب', settled: false, created_at: '2026-11-28T11:00:00Z' }]);
     const safa = rows.find(r => r.person_name === 'صفاء شيخ محمد');
+    /* (seq A1197) فواتير بالدين بنفس التبويب: شراء مو مدفوع (إلو عندي) + بيع آجل غير محصَّل (إلي عنده) + تسوية (مستثناة) */
+    await H.call('/rest/v1/import_log', [
+      { id: 9301, inv_number: 'PO-2026-9301', inv_type: 'instant', status: 'arrived', supplier: 'مورّد بالدين', total_amount: 100, cash_payment: 0, items_snapshot: [], inv_date: '2026-11-20', created_at: '2026-11-20T10:00:00Z' },
+      { id: 9302, inv_number: 'PO-2026-9302', inv_type: 'instant', status: 'arrived', supplier: 'تسوية حلب — قائمة', total_amount: 500, cash_payment: 0, items_snapshot: [], created_at: '2026-11-21T10:00:00Z' }]);
+    await H.call('/rest/v1/invoices', [{ inv_number: 'S-777', branch_key: 'haleb', branch_name: 'حلب', total: 50, remaining_amount: 50, payment_status: 'partial', sale_type: 'آجل (شحن)', customer_name: 'زبون آجل', created_at: '2026-11-25T10:00:00Z' }]);
     const { browser, pg, errs } = await H.open('admin_pos.html', { init: H.ADMIN_INIT, w: W, h: W < 500 ? 844 : 900, mobile: W < 500, wait: 6000 });
     await pg.evaluate(() => switchTab('debts')); await pg.waitForTimeout(700);
     const t0 = await pg.evaluate(() => ({ owed: (document.querySelector('[data-gd-tot-owed]') || {}).textContent, iowe: (document.querySelector('[data-gd-tot-iowe]') || {}).textContent, n: document.querySelectorAll('[data-debt-row]').length }));
-    ok(t0.owed === '70.00$' && t0.iowe === '2300.00$' && t0.n === 2, W + ': التبويب: إلي عندن 70 · إلن عندي 2300 · سجلّين: ' + JSON.stringify(t0));
+    ok(t0.owed === '120.00$' && t0.iowe === '2400.00$' && t0.n === 4, W + ': التبويب: إلي عندن 70 + فاتورة بيع آجل 50 · إلن عندي 2300 + فاتورة شراء 100 (التسوية مستثناة) · ٤ سطور: ' + JSON.stringify(t0));
+    const srcs = await pg.evaluate(() => [...document.querySelectorAll('[data-debt-row]')].map(r => r.getAttribute('data-debt-src') || 'manual').sort().join(','));
+    ok(srcs === 'manual,manual,purchase,sale', W + ': (A1197) فواتير البيع والشراء بالدين بنفس التبويب: ' + srcs);
+    await pg.selectOption('[data-gd-src]', 'purchase'); await pg.waitForTimeout(250);
+    const fp = await pg.evaluate(() => [...document.querySelectorAll('[data-debt-row]')].map(r => r.innerText.replace(/\s+/g, ' ')));
+    ok(fp.length === 1 && /مورّد بالدين/.test(fp[0]) && /PO-2026-9301/.test(fp[0]) && /دفعة للمورّد/.test(fp[0]), W + ': فلتر «فواتير شراء» ⇐ الفاتورة بزرّ دفعة للمورّد');
+    await pg.click('[data-debt-src="purchase"] [data-gd-inv]'); await pg.waitForTimeout(500);
+    ok(await pg.evaluate(() => !!document.getElementById('gmt-popay')), W + ': زرّ الدفعة بيفتح نافذة دفعات الفاتورة نفسها (GMTPoPay)');
+    await pg.evaluate(() => { const w = document.getElementById('gmt-popay'); w && w.remove(); });
+    await pg.selectOption('[data-gd-src]', 'all'); await pg.waitForTimeout(250);
     // دفعة جزئية 30 من صفاء
     await pg.click(`[data-gd-pay="${safa.id}"]`);
     await pg.waitForSelector('.gmtask-ov .gmtask-in', { timeout: 5000 });
     const ins = await pg.$$('.gmtask-ov .gmtask-in'); await ins[1].fill('30');
     await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForTimeout(1500);
     const t1 = await pg.evaluate(id => ({ owed: (document.querySelector('[data-gd-tot-owed]') || {}).textContent, rem: (document.querySelector(`[data-debt-row="${id}"] [data-debt-remain]`) || {}).textContent }), safa.id);
-    ok(t1.owed === '40.00$' && t1.rem === '40.00$', W + ': دفعة جزئية 30 ⇒ الباقي 40 (مو «تمّت التسوية» كلّ أو لا شي): ' + JSON.stringify(t1));
+    ok(t1.owed === '90.00$' && t1.rem === '40.00$', W + ': دفعة جزئية 30 ⇒ الباقي 40 (مو «تمّت التسوية» كلّ أو لا شي): ' + JSON.stringify(t1));
     const evs = await H.call('/rest/v1/gmt_debt_events?debt_id=eq.' + safa.id, undefined, 'GET');
     ok(Array.isArray(evs) && evs.some(e => e.kind === 'payment' && Number(e.amount) === 30 && e.cash_box === 'admin'), W + ': الدفعة انكتبت بسجلّ الأحداث (مع صندوق الإدارة)');
     // دفعة أكبر من الباقي ⇒ ترفض داخل النافذة
@@ -64,7 +78,7 @@ const D = window.GMTDebts;
     await pg.fill('#gd-name', 'رؤى'); await pg.fill('#gd-amount', '10'); await pg.selectOption('#gd-cash', '');
     await pg.click('#gdebt-ov [data-gd-save]'); await pg.waitForTimeout(1200);
     const t2 = await pg.evaluate(() => ({ iowe: (document.querySelector('[data-gd-tot-iowe]') || {}).textContent, ov: !!document.getElementById('gdebt-ov') }));
-    ok(t2.iowe === '2310.00$' && !t2.ov, W + ': دين جديد «إلو عندي» 10 ⇒ المجموع 2310: ' + JSON.stringify(t2));
+    ok(t2.iowe === '2410.00$' && !t2.ov, W + ': دين جديد «إلو عندي» 10 ⇒ المجموع 2410: ' + JSON.stringify(t2));
     // البحث والفلتر
     await pg.fill('[data-gd-q]', 'هادي'); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => document.querySelectorAll('[data-debt-row]').length) === 1, W + ': بحث واحد بالاسم');
