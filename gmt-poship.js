@@ -34,7 +34,8 @@
   /* فواتير استيراد لسّا ما وصلت وما إلها شحنة فعّالة ⇒ «بلا شحنة» */
   function unshipped(invoices, list) {
     var used = {}; (list || []).forEach(function (s) { if (s.status !== 'cancelled') ids(s).forEach(function (i) { used[i] = 1; }); });
-    return (invoices || []).filter(function (x) { return x && x.inv_type !== 'instant' && x.status !== 'arrived' && !/cancel/i.test(x.status || '') && !used[String(x.id)]; });
+    /* (seq A1211) فوري «لسّا ما استلمت» (transit) ممكن ينحطّ بشحنة قادمة */
+    return (invoices || []).filter(function (x) { return x && (x.inv_type !== 'instant' || x.status === 'transit') && x.status !== 'arrived' && !/cancel/i.test(x.status || '') && !used[String(x.id)]; });
   }
 
   /* ── القاعدة ── */
@@ -92,7 +93,7 @@
   function form(s, invoices, list) {
     s = s || {}; var sel = ids(s), carriers = {};
     (list || []).forEach(function (x) { if (x.carrier) carriers[x.carrier] = 1; }); (invoices || []).forEach(function (x) { if (x.shipping_company) carriers[String(x.shipping_company).trim()] = 1; });
-    var pick = (invoices || []).filter(function (x) { return x.inv_type !== 'instant' && (x.status !== 'arrived' || sel.indexOf(String(x.id)) >= 0) && !/cancel/i.test(x.status || ''); });
+    var pick = (invoices || []).filter(function (x) { return (x.inv_type !== 'instant' || x.status === 'transit' || sel.indexOf(String(x.id)) >= 0) && (x.status !== 'arrived' || sel.indexOf(String(x.id)) >= 0) && !/cancel/i.test(x.status || ''); });
     var other = {}; (list || []).forEach(function (x) { if (String(x.id) !== String(s.id) && x.status !== 'cancelled') ids(x).forEach(function (i) { (other[i] = other[i] || []).push(x.ref); }); });
     return '<div data-ship-form style="border:1.5px solid #1f348f;border-radius:14px;padding:12px;margin-bottom:10px;background:#f8fafc">' +
       '<div style="font-weight:900;margin-bottom:8px">' + (s.id ? '✏️ تعديل ' + esc(s.ref) : '➕ شحنة جديدة') + '</div>' +
