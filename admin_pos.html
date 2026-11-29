@@ -7003,7 +7003,8 @@ async function loadAdminStNotifications() {
       "/rest/v1/branch_notifications?type=eq.new_transfer&order=created_at.desc&limit=20"
     );
     if (!Array.isArray(rows)) return;
-    _adminUnreadNotifs = rows.filter(n => !n.read_at);
+    /* (seq A1177 · 29 ت2) الجدول عموده is_read لا read_at ⇒ كلّ إشعار كان «غير مقروء» للأبد (الشارة 12 لا تنطفئ) */
+    _adminUnreadNotifs = rows.filter(n => !n.is_read);
     updateAdminStBadge();
   } catch(e) {}
 }
@@ -7011,7 +7012,7 @@ async function loadAdminStNotifications() {
 async function markAdminNotifRead(notifId) {
   try {
     await sb('PATCH', `/rest/v1/branch_notifications?id=eq.${notifId}`,
-      { read_at: new Date().toISOString() }, { Prefer: 'return=minimal' });
+      { is_read: true }, { Prefer: 'return=minimal' });
     _adminUnreadNotifs = _adminUnreadNotifs.filter(n => n.id !== notifId);
     updateAdminStBadge();
   } catch(e) {}
