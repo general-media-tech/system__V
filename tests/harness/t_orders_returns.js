@@ -45,7 +45,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
       return { co: s.value, hidden: document.getElementById('edit-sender-wrap').classList.contains('hidden') }; }, pick);
     let sc = await setCo("v === 'القدموس'");
     ok(sc.co === 'القدموس' && !sc.hidden, 'القدموس ⇐ حقل الفرع المُرسِل يبقى (فروعها من بنكها — TASK-0163): ' + JSON.stringify(sc));
-    sc = await setCo("v && TRANSFER_COS.indexOf(v) === -1");
+    sc = await setCo("v && transferCos().indexOf(v) === -1");   // (ORD-F07) شركات المكاتب صارت من الدليل ⇐ «بلا بنك» = برّا transferCos()
     ok(sc.co && sc.hidden, 'شركةٌ بلا بنك فروع ⇐ حقل الفرع المُرسِل يختفي: ' + JSON.stringify(sc));
     const real = errs.filter(e => !/Failed to load resource/.test(e)); ok(!real.length, 'لا أخطاء JS ' + real.slice(0, 2).join(' / '));
     await browser.close();
