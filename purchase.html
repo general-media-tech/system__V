@@ -793,6 +793,14 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
       <option value="">اختر نقطة البيع...</option>
     </select>
     <p id="ins-branch-hint" class="text-[10px] text-yellow-600 font-bold mt-2">💡 سيتم إضافة المنتجات مباشرة لمخزون النقطة المختارة عند التأكيد</p>
+    <!-- (seq A1195 «اشتري وما استلم لبين ما ادفع» · A1196/A1199 «لحين نخلص الجرد الفورية بتدخل مع التسوية الجارية») -->
+    <label class="block text-[10px] font-black text-yellow-700 mt-3 mb-1">📦 الاستلام</label>
+    <select id="ins-receive" data-receive-sel class="w-full p-2.5 bg-white rounded-xl outline-none text-sm font-bold border border-yellow-300 text-gray-800">
+      <option value="now">✅ استلمتها هلّق — بتزيد مخزون النقطة</option>
+      <option value="settle">📋 ضمّها لفاتورة التسوية الجارية (لحين خلاص الجرد)</option>
+      <option value="pending">🕓 لسّا ما استلمت — عند المورّد (ما بتزيد المخزون)</option>
+    </select>
+    <p id="ins-receive-hint" class="text-[10px] text-yellow-700 font-bold mt-1"></p>
   </div>
 
   <!-- المنتجات الفورية -->
@@ -1576,6 +1584,7 @@ function render(){
           <p class="text-[10px] text-yellow-600 font-bold mt-1">🏪 ${eh(branchName)}</p>
           ${purGapChips(s)}
           ${window.GMTPoPay?'<div class="mt-1">'+GMTPoPay.chip(s,GMTPoPay.of(s.id))+'</div>':''}
+          ${(s.inv_type==='instant'&&s.status==='transit')?`<div class="mt-1 flex items-center gap-2 flex-wrap"><span data-pending-receipt="${s.id}" class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full text-[10.5px] font-black">🕓 عند المورّد — لسّا ما استلمت</span><button onclick="receivePendingInstant('${s.id}')" data-receive-btn="${s.id}" class="bg-gray-900 text-white px-3 py-1 rounded-lg text-[11px] font-black">📦 استلمت</button></div>`:''}
         </div>
         <div class="flex flex-col items-end gap-2">
           <span class="text-sm font-black text-emerald-600">$ ${Number(s.total_amount||0).toFixed(2)}</span>
@@ -1680,6 +1689,7 @@ function resetForm(){
 // ── INSTANT MODAL ────────────────────────────────────────
 function openInstantModal(){
   insCart=[];insEditId=null;
+  { const rs=document.getElementById('ins-receive'); if(rs){ delete rs.dataset.touched; if(!rs.__gmtw){ rs.__gmtw=1; rs.addEventListener('change',()=>{rs.dataset.touched='1';refreshReceiveDefault();}); } } setTimeout(()=>{try{refreshReceiveDefault();}catch(_){}},0); }
   ['ins-date','ins-sup-inv','ins-supplier','ins-sup-phone','ins-sup-address','ins-sup-contact','ins-sector','ins-notes','ins-cash-payment'].forEach(id=>{
     const el=document.getElementById(id);if(el)el.value='';
   });
@@ -1696,7 +1706,41 @@ function closeInstantModal(){
   document.getElementById('instantModal').classList.remove('open');
   insCart=[];
 }
-function updateInstantBranchDisplay(){}
+/* (A1199) فاتورة التسوية المعلّقة لنقطة (rebuild ⇐ النقطة · لسّا ما انستلمت) */
+async function pendingSettlementFor(branch){
+  try{const r=await sb('GET','/rest/v1/branch_stock_transfers?to_branch=eq.'+encodeURIComponent(branch)+'&from_branch=eq.rebuild&status=eq.pending&order=created_at.desc&limit=1&select=id,transfer_number,title');
+    return (Array.isArray(r)?r:[])[0]||null;}catch(_){return null;}
+}
+async function refreshReceiveDefault(){
+  const sel=document.getElementById('ins-receive'),hint=document.getElementById('ins-receive-hint');if(!sel)return;
+  const br=(document.getElementById('ins-branch')||{}).value||BR_DEST;const st=await pendingSettlementFor(br);
+  const opt=sel.querySelector('option[value="settle"]');if(opt){opt.disabled=!st;opt.textContent='📋 ضمّها لفاتورة التسوية الجارية'+(st?' '+st.transfer_number:' (ما في تسوية جارية)');}
+  if(!sel.dataset.touched)sel.value=st?'settle':'now';
+  if(hint)hint.textContent=sel.value==='settle'?'لحين خلاص الجرد: الكمّيات بتدخل مع التسوية (باركودات سوا) — الفاتورة سجلّ شراء ودين':sel.value==='pending'?'الفاتورة بتنحفظ والدين للمورّد بيبدأ — المخزون بيزيد لمّا تضغط «📦 استلمت»':'';
+}
+function updateInstantBranchDisplay(){try{refreshReceiveDefault();}catch(_){}}
+/* (A1195) «📦 استلمت» لفاتورة «لسّا ما استلمت» ⇒ الكمّيات بتدخل المخزون مرّة وحدة */
+async function receivePendingInstant(id){
+  const s=ships.find(x=>String(x.id)===String(id));if(!s||!(s.inv_type==='instant'&&s.status==='transit'))return;
+  const br=s.dest_branch||BR_DEST, bn=(allBranches.find(b=>b.key_name===br)||{}).display_name||br;
+  const st=await pendingSettlementFor(br);
+  let how='now';
+  if(st&&window.GMTAsk&&GMTAsk.choose){how=await GMTAsk.choose('استلمت بضاعة '+s.inv_number+' ('+(s.supplier||'')+')؟\nلحين خلاص الجرد الكمّيات بتدخل مع التسوية الجارية '+st.transfer_number+'.',{title:'📦 استلمت',choices:[{k:'settle',t:'📋 ضمّها للتسوية '+st.transfer_number,pri:1},{k:'now',t:'✅ زيدها على مخزون '+bn+' هلّق'}]});if(!how)return;}
+  else if(window.GMTAsk&&!await GMTAsk.confirm('استلمت بضاعة '+s.inv_number+'؟ الكمّيات بتنضاف لمخزون '+bn+'.'))return;
+  // قفل ذرّي: الحالة لسّا transit (عند المورّد)
+  const lk=await sb('PATCH','/rest/v1/import_log?id=eq.'+encodeURIComponent(id)+'&status=eq.transit',{status:'arrived',arrived_at:new Date().toISOString()},{Prefer:'return=representation'}).catch(()=>[]);
+  if(!(Array.isArray(lk)&&lk.length)){toast('⛔ هالفاتورة انستلمت من قبل','err');return;}
+  const items=(s.items_snapshot||[]).filter(i=>i&&i.id&&Number(i.qty)>0);
+  if(how==='settle'&&st){
+    await sb('POST','/rest/v1/stock_transfer_items',items.map(i=>({transfer_id:st.id,product_id:String(i.id),product_name:i.name,barcode:i.barcode||null,image_url:i.image_url||null,qty:Number(i.qty),requested_qty:Number(i.qty),waived_qty:0,unit_cost:Number(i.unit_price)||0,sale_price:Number(i.sale_price)||0,notes:'استلام '+s.inv_number+' — ضُمّ للتسوية الجارية (seq A1199)'})),{Prefer:'return=minimal'});
+  }else{
+    const rc=[];for(const i of items){const ok=await sb('POST','/rest/v1/rpc/add_branch_stock',{p_product_id:i.id,p_branch_key:br,p_qty:Number(i.qty)}).then(()=>true).catch(()=>false);if(ok)rc.push({product_id:String(i.id),branch_key:br,qty:Number(i.qty)});}
+    if(rc.length){try{await sb('POST','/rest/v1/stock_receipts',rc.map(r=>({...r,import_id:s.id,kind:'instant',note:'استلام '+s.inv_number+' (كان «لسّا ما استلمت»)'})));}catch(_){}}
+  }
+  try{window.GMTAudit&&GMTAudit.log({action:'instant_received',entity:'import_log',entityId:String(id),entityName:s.inv_number,newValue:how==='settle'?'⇒ '+st.transfer_number:'⇒ مخزون '+bn});}catch(_){}
+  Object.assign(s,lk[0]||{status:'arrived'});toast('✅ انستلمت '+s.inv_number+(how==='settle'?' — بالتسوية '+st.transfer_number:' — زادت مخزون '+bn),'ok');try{render();}catch(_){}
+}
+window.receivePendingInstant=receivePendingInstant;
 function updateInstantRemaining(){
   const total=insCart.reduce((s,c)=>s+(c.qty*c.unitPrice),0);
   const cashEl=document.getElementById('ins-cash-payment');
@@ -1821,6 +1865,10 @@ async function saveInstantPurchase(){
   }
   if(!insCart.length){toast('أضف منتجات أولاً','err');return;}
   if(!(await purConfirmZero(insCart))) return;   /* (TASK-A0549) بندٌ بسعر شراء 0 ⇒ تأكيد */
+  /* (A1195 · A1199) طريقة الاستلام — قبل القفل (رجوع بلا قفل عالق) */
+  const _insRecv=(document.getElementById('ins-receive')||{}).value||'now';
+  const _insSettle=_insRecv==='settle'?await pendingSettlementFor(branch):null;
+  if(_insRecv==='settle'&&!_insSettle){toast('ما في فاتورة تسوية جارية لهالنقطة — اختار «استلمتها هلّق» أو «لسّا ما استلمت»','err');return;}
   // منع التنفيذ المزدوج
   _saveLock=true;
   btnInstLoad('جارٍ الإنزال الفوري...');
@@ -1886,6 +1934,8 @@ async function saveInstantPurchase(){
              ⇒ أي بيع يحدث أثناء الحوار يُمحى. الآن: الكمية بفرق ذرّي على القاعدة،
              والأسعار وحدها تُكتب مطلقةً (وهي مقصودة كذلك). */
           delete finalPayload[branch];
+          /* (A1195 · A1199) «لسّا ما استلمت» أو «ضمّها للتسوية الجارية» ⇒ الأسعار بتتحدّث بس الكمّية لأ */
+          if(_insRecv!=='now'){ if(Object.keys(finalPayload).length){ await sb('PATCH',`/rest/v1/products?id=eq.${item.product.id}`,finalPayload,{Prefer:'return=minimal'}); const idx=prods.findIndex(x=>String(x.id)===String(item.product.id));if(idx>=0)Object.assign(prods[idx],finalPayload);} continue; }
           const _rq = await sb('POST','/rest/v1/rpc/add_branch_stock',
             { p_product_id:item.product.id, p_branch_key:branch, p_qty:item.qty }).then(()=>true).catch(e=>{
               console.warn('[GMT] فشل إضافة الكمية ذرّياً:',item.product.id,e&&e.message); return false;
@@ -1940,8 +1990,10 @@ async function saveInstantPurchase(){
       sector:document.getElementById('ins-sector').value.trim()||null,
       shipping_notes:document.getElementById('ins-notes').value.trim()||null,
       dest_branch:branch,
-      status:'arrived',
-      arrived_at:new Date().toISOString(),
+      /* (A1195) «لسّا ما استلمت» ⇒ transit (فوري + transit = عند المورّد · زرّ «📦 استلمت» بيزيد المخزون بعدين) · «تسوية» ⇒ arrived والكمّية بالتسوية */
+      status:_insRecv==='pending'?'transit':'arrived',   /* القاعدة بتقبل transit|arrived بس ⇒ فوري transit = «عند المورّد» */
+      arrived_at:_insRecv==='pending'?null:new Date().toISOString(),
+      shipping_notes:[document.getElementById('ins-notes').value.trim(),_insRecv==='settle'&&_insSettle?('(A1199) الكمّيات دخلت عبر فاتورة التسوية '+_insSettle.transfer_number+' — مو من هالفاتورة'):''].filter(Boolean).join(' · ')||null,
       total_amount:insCart.reduce((s,c)=>s+(c.qty*c.unitPrice),0),
       items_count:insCart.length,
       total_qty:insCart.reduce((s,c)=>s+c.qty,0),
@@ -1963,6 +2015,14 @@ async function saveInstantPurchase(){
     const saved=Array.isArray(res)?res[0]:res;
     if(saved)ships.unshift(saved);
     /* (seq B1043) الشراء الفوريّ مصدرُ مخزونٍ كالترحيل ⇒ يُسجَّل في دفتر الاستلام (stock_receipts) وإلّا يراه الفحص «مخزوناً من عدم» */
+    /* (A1199) «ضمّها للتسوية الجارية» ⇒ سطور بالتسوية المعلّقة (بتنطبع باركوداتها وبتدخل المخزون لمّا تنستلم) */
+    if(_insRecv==='settle'&&_insSettle){
+      try{ await sb('POST','/rest/v1/stock_transfer_items',insCart.map(c=>({transfer_id:_insSettle.id,product_id:String(c.product.id),product_name:c.product.name,barcode:c.product.barcode||null,image_url:c.product.image_url||null,
+          qty:c.qty,requested_qty:c.qty,waived_qty:0,unit_cost:c.unitPrice||0,sale_price:c.salePrice||0,notes:'شراء فوري '+num+' ('+(entry.supplier||'مورّد')+') — ضُمّ للتسوية الجارية (seq A1199)'})),{Prefer:'return=minimal'});
+        try{window.GMTAudit&&GMTAudit.log({action:'settlement_merge_purchase',entity:'import_log',entityId:saved&&saved.id,entityName:num,newValue:insCart.length+' سطر ⇒ '+_insSettle.transfer_number});}catch(_){}
+        toast('📋 السطور انضافت لفاتورة التسوية '+_insSettle.transfer_number+' — اطبع باركوداتها منها','ok');
+      }catch(eS){alert('⚠️ الفاتورة انحفظت بس السطور ما انضافت للتسوية '+_insSettle.transfer_number+': '+eS.message+'\nضيفها يدوياً أو بلّغ.');}
+    }
     if(instantRcpt.length){
       try{ await sb('POST','/rest/v1/stock_receipts',instantRcpt.map(r=>({...r,import_id:saved&&saved.id!=null?saved.id:null,kind:'instant',note:'شراء فوري '+num+' ← '+(entry.supplier||'مورّد'),created_by:'purchases'})),{Prefer:'return=minimal'}); }
       catch(re){ console.warn('[دفتر الاستلام · فوري]',re&&re.message); }
@@ -7007,7 +7067,7 @@ try {
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261129a13"></script>
+<script src="gmt-whatsnew.js?v=20261129a14"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

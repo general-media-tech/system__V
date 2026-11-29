@@ -2265,6 +2265,18 @@ window.GMT_FEATURES = [
         </div>
       </div>
 
+      <!-- (seq A1208–A1209) «المرتجع بيتسجّل خسارة أو مصروف» — حالة القطع المرتجعة -->
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-title">حالة القطع المرتجعة</div>
+        <div class="card-body">
+          <select id="refund-condition" onchange="document.getElementById('refund-cond-hint').textContent=this.value==='damaged'?'❌ التالف ما بيرجع للمخزون — بينسجّل «خسارة» بكلفته (بموافقة الإدارة)':'✅ سليمة — بترجع للمخزون'" style="width:100%;border:1.5px solid var(--border);border-radius:8px;padding:9px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:800;">
+            <option value="ok" selected>✅ سليمة — بترجع للمخزون</option>
+            <option value="damaged">❌ تالفة — ما بترجع للمخزون (خسارة)</option>
+          </select>
+          <div id="refund-cond-hint" style="font-size:10.5px;font-weight:700;color:var(--text3);margin-top:5px">✅ سليمة — بترجع للمخزون</div>
+        </div>
+      </div>
+
       <!-- سبب المرتجع -->
       <div class="card" style="margin-bottom:12px;">
         <div class="card-title">سبب الإرجاع</div>
@@ -6521,6 +6533,7 @@ let refundType      = 'full'; // 'full' | 'partial'
 let refundSelections= {};    // { product_id: qty }
 
 async function openRefundView(invoice, items) {
+  try { const _c = document.getElementById('refund-condition'); if (_c) { _c.value = 'ok'; if (_c.onchange) _c.onchange(); } } catch (_) {}   /* (A1209) كلّ مرتجع بيبدأ «سليمة» */
   refundInvoice    = invoice;
   refundItems      = items;
   refundType       = 'full';
@@ -6818,7 +6831,24 @@ async function _confirmRefundInner() {
     if (rit.error) _refundIssues.push('تعذّر حفظ بنود المرتجع (' + String(rit.error).slice(0, 70) + ')');
 
     // ─── ٣. إعادة المخزون — فرقٌ نسبيّ ذرّي على رصيد القاعدة الحالي (لا على كاش الجهاز) ───
-    for (const item of refundedItems) {
+    /* (seq A1208–A1209) تالفة ⇒ ما بترجع للمخزون · خسارة «خسائر» بكلفتها (cost_price) — بموافقة الإدارة إذا مو أدمن */
+    const _damaged = (document.getElementById('refund-condition') || {}).value === 'damaged';
+    if (_damaged) {
+      let _lossUsd = 0; const _noCost = [];
+      refundedItems.forEach(it => { const p = allProducts.find(x => String(x.id) === String(it.product_id)); const c = Number(p && p.cost_price) || 0;
+        if (c > 0) _lossUsd += c * (Number(it.refundQty) || 0); else _noCost.push(it.product_name || it.name || '?'); });
+      _lossUsd = round2(_lossUsd);
+      const _isAdm = (() => { try { return !!(window.GMTRole && GMTRole.isAdmin()); } catch (_) { return false; } })();
+      try {
+        const lr = await sbPostAdaptive('/rest/v1/gmt_expenses', [{ title: 'خسارة مرتجع تالف — فاتورة #' + (refundInvoice.inv_number || refundInvoice.id), amount: _lossUsd, currency: 'usd',
+          note: refundedItems.map(i => (i.product_name || i.name || '') + ' ×' + i.refundQty).join(' · ') + (_noCost.length ? ' · بلا كلفة معروفة (ما انحسبت): ' + _noCost.join('، ') : '') + ' · ' + (document.getElementById('refund-reason')?.value || ''),
+          is_general: true, approved: _isAdm, approved_at: _isAdm ? new Date().toISOString() : null, kind: 'خسائر', category: 'مرتجع تالف', branch_key: null,
+          requested_by: (typeof getOperatorName === 'function' && getOperatorName()) || branch.name || 'نقطة البيع' }], { keep: ['title', 'amount', 'currency'] });
+        if (lr.error) _refundIssues.push('تعذّر تسجيل خسارة التالف (' + String(lr.error).slice(0, 60) + ')');
+        else if (_noCost.length) _refundIssues.push('خسارة التالف انسجّلت ' + _lossUsd.toFixed(2) + '$ — بس ' + _noCost.join('، ') + ' بلا كلفة معروفة (ما انحسب)');
+      } catch (eL) { _refundIssues.push('تعذّر تسجيل خسارة التالف: ' + ((eL && eL.message) || eL)); }
+    }
+    for (const item of (_damaged ? [] : refundedItems)) {
       const pid = item.product_id || null;
       if (!pid) { _refundIssues.push('«' + (item.product_name || item.name || 'بند') + '» بلا منتج معروف (بنود الفاتورة ما انقرت) — المخزون ما رجع، رجّعه يدوياً من الجرد'); continue; }
       const res = await adjustBranchStockAtomic(pid, _bk, item.refundQty, 'inc', NaN);
@@ -11779,7 +11809,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261129a13"></script>
+<script src="gmt-whatsnew.js?v=20261129a14"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
