@@ -25,11 +25,12 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(Math.abs(sum - 2308) < 0.01, 'الدفتر صار = المدفوع فعلاً (2308) — كان عالق على 3999.20: ' + sum);
   /* (B1099) «تكاليف الشحن في الصين بتندفع مع الفاتورة» */
   const CN = { inv_type: 'china', total_amount: 1000, cost_shipping: 200, cost_customs: 50, cost_transport: 10, cost_local: 5 }, DE = Object.assign({}, CN, { inv_type: 'germany' });
-  ok(L.supplierDue(CN) === 1200 && L.supplierDue(DE) === 1000, 'مستحقّ المورّد: الصين = البضاعة + الشحن (1200) · أوروبا = البضاعة (1000)');
-  ok(L.costsTotal(CN) === 65 && L.costsTotal(DE) === 265, 'التكاليف المؤجَّلة: الصين بلا الشحن (65) — ما بينعدّ مرّتين · أوروبا كلّها (265)');
-  ok(L.paidGoods(Object.assign({ cash_payment: null }, CN)) === 1200, 'فاتورة صينية قديمة «مدفوعة كاملة» = مع الشحن');
+  /* (TASK-0378 · المالك C1121–C1122) الشحن لسوريا صار «عند الوصول» ⇒ مستحقّ مورّد الصين = البضاعة + نقل/تحويل الصين فقط */
+  ok(L.supplierDue(CN) === 1010 && L.supplierDue(DE) === 1000, 'مستحقّ المورّد: الصين = البضاعة + نقل الصين (1010) · أوروبا = البضاعة (1000)');
+  ok(L.costsTotal(CN) === 255 && L.costsTotal(DE) === 265, 'تكاليف الوصول: الصين = شحن + جمارك + محلّي (255) · أوروبا كلّها (265)');
+  ok(L.paidGoods(Object.assign({ cash_payment: null }, CN)) === 1010, 'فاتورة صينية قديمة «مدفوعة كاملة» = البضاعة + نقل الصين (1010)');
   global.document = undefined; const PP = require('../../gmt-popay.js');
   const S1 = PP.summary(Object.assign({ cash_payment: 700 }, CN), []);
-  ok(S1.value === 1200 && S1.goods === 1000 && S1.ship === 200 && S1.remaining === 500, 'الدفعات: الفاتورة + الشحن 1200 · دفعت 700 ⇐ باقي 500');
+  ok(S1.value === 1010 && S1.goods === 1000 && S1.ship === 0 && S1.remaining === 310 && S1.costsDue === 255, 'الدفعات: الفاتورة + نقل الصين 1010 · دفعت 700 ⇐ باقي 310 · وتكاليف الوصول 255 لحالها (TASK-0378)');
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

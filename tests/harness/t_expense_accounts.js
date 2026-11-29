@@ -58,6 +58,7 @@ const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
     await pg.evaluate(() => switchTab('accounting')); await pg.waitForTimeout(500);
     const acc = await pg.evaluate(() => document.getElementById('app-content').innerText);
     ok(/−\s*المسحوبات الشخصية للمدير\s*25\.00\$/.test(acc) && /−\s*مصاريف الإدارة \(عامّة \/ دفعتَها أنت\)\s*10\.00\$/.test(acc), W + ': المحاسبة: صندوق الإدارة — المسحوبات 25$ في سطرها والمصاريف العامة 10$ في سطرها');
+    ok(/حساب المالك/.test(acc) && /ما بينطرح من الصندوق/.test(acc), W + ': (F1) بطاقة «💼 حساب المالك» وقسم «ما بينطرح من الصندوق» ظاهرين');
     // ⑥ الأصول
     await pg.evaluate(() => switchTab('assets')); await pg.waitForTimeout(800);
     const a = await pg.evaluate(() => ({ rows: [...document.querySelectorAll('[data-asset-row]')].map(r => r.innerText.replace(/\s+/g, ' ')), tot: (document.querySelector('[data-assets-total]') || {}).textContent }));

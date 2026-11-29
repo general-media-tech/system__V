@@ -542,7 +542,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-suggest.js?v=20261127c5"></script>
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-ledger.js?v=20261129a4"></script>
+  <script src="gmt-ledger.js?v=20261129a5"></script>
   <script src="gmt-popay.js?v=20261127b47"></script><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261127b46"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261127b47"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
@@ -6294,7 +6294,31 @@ async function accLoadOpening() {
     const row = (Array.isArray(r) ? r : (r && r.data) || [])[0];
     accOpeningBalance = row ? (parseFloat(row.value) || 0) : 0;
   } catch (e) { accOpeningBalance = 0; }
+  /* (F1) إعداد «مصدر المال»: أسماء المالك (دفعها من جيبه = تمويل) وتاريخ البداية النظيفة — gmt_settings.fin_cfg */
+  try {
+    const f = await sb('GET', '/rest/v1/gmt_settings?key=eq.fin_cfg&select=value');
+    const fr = (Array.isArray(f) ? f : (f && f.data) || [])[0];
+    if (fr && fr.value) { try { window.GMT_FIN = JSON.parse(fr.value); } catch (_) {} }
+  } catch (_) {}
 }
+async function accEditFinCfg() {
+  const c = GMTLedger.finCfg();
+  const v = await GMTAsk.form('مين بيدفع من جيبه للمشروع؟ الدفعة اللي «دفعها» واحد من هالأسماء بتنحسب **تمويل من المالك** (مو طالعة من الصندوق).\nودفعات «الإدارة» قبل تاريخ البداية النظيفة = مصدر غير معروف (قرار المالك A1183).', {
+    title: '⚙️ مصدر المال', okText: 'حفظ',
+    fields: [{ k: 'owners', label: 'أسماء المالك (افصل بفاصلة)', value: c.ownerNames.join('، ') },
+             { k: 'cutover', label: 'تاريخ البداية النظيفة', value: c.cutover, dir: 'ltr' }],
+    submit: x => /^\d{4}-\d{2}-\d{2}$/.test(String(x.cutover || '').trim()) ? { result: x } : { error: 'التاريخ بالشكل 2026-12-01', field: 'cutover' } });
+  const x = v && (v.result || v); if (!x) return;
+  const cfg = { ownerNames: String(x.owners || '').split(/[،,]/).map(t => t.trim()).filter(Boolean), unknownPayers: c.unknownPayers, cutover: String(x.cutover).trim() };
+  const val = JSON.stringify(cfg);
+  try { await sb('POST', '/rest/v1/gmt_settings?on_conflict=key', { key: 'fin_cfg', value: val }, { Prefer: 'resolution=merge-duplicates,return=minimal' }); }
+  catch (e1) { await sb('PATCH', '/rest/v1/gmt_settings?key=eq.fin_cfg', { value: val }, { Prefer: 'return=minimal' }); }
+  window.GMT_FIN = cfg;
+  try { window.GMTAudit && GMTAudit.log({ action: 'fin_cfg', entity: 'gmt_settings', entityId: 'fin_cfg', newValue: val }); } catch (_) {}
+  showToast('✅ حُفظ مصدر المال', 'ok');
+  try { renderAccounting(); } catch (_) {}
+}
+window.accEditFinCfg = accEditFinCfg;
 async function accEditOpening() {
   const v = await GMTAsk.prompt('الرصيد الافتتاحيّ للصندوق المركزي بالدولار — ما كان معك قبل أوّل حركةٍ في النظام (أو رأس المال الذي وضعتَه):', { title: 'رصيد افتتاحيّ', value: String(accOpeningBalance || 0), inputType: 'number', dir: 'ltr' });
   if (v === null) return;
@@ -6688,8 +6712,12 @@ function renderAccounting() {
         ${_row('مصاريف الإدارة (عامّة / دفعتَها أنت)', LC.lines.expCentral, '−')}
         ${_row('مشتريات رأسماليّة', LC.lines.capitalCentral, '−')}
         ${_row('المسحوبات الشخصية للمدير', LC.lines.drawingsCentral, '−')}
-        ${_row('دفعات فواتير الشراء', LC.lines.purchasesPaid, '−')}
+        ${_row('دفعات فواتير الشراء (من الصندوق)', LC.lines.purchasesPaid, '−')}
         ${_row('جمارك وشحن مدفوعة', LC.lines.importPaid, '−')}
+        <div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.35);opacity:.92">ما بينطرح من الصندوق (F1):</div>
+        ${_row('💼 دفعها المالك من جيبه (تمويل منه)', LC.lines.ownerFunded, '·')}
+        ${_row('❔ مصدر غير موثَّق قبل البداية النظيفة', LC.lines.unknownFunded, '·')}
+        <div style="margin-top:4px"><button onclick="accEditFinCfg()" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:4px 9px;font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer">⚙️ مصدر المال</button></div>
       </div>
       ${LC.total < 0 ? '<div style="margin-top:8px;font-size:10.5px;font-weight:700;background:rgba(0,0,0,.25);border-radius:8px;padding:6px 9px;line-height:1.8;">ℹ️ هاد <b>رصيد دفتري مو جرد نقدي</b>: الدفتر بيسجّل كلّ المصاري اللي طلعت على المشتريات، بس لسّا ما فيه من وين إجت — الرصيد الافتتاحي وضخّ المالك والدفعات اللي دفعها المالك من جيبه (≈ ٢٥٬٥٦٦$ مكتوبة «دفعها المالك» وعم تنحسب من الصندوق) ودفعات «الإدارة» مصدرها غير معروف. بيتصحّح بالمرحلة F1 من دراسة المركز المالي (تصنيف مصدر كلّ دفعة + بداية نظيفة ١ ك١) — ما في مصاري ضايعة.</div>' : ''}
       ${LCm ? `<div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.25);font-size:11px;font-weight:800;display:flex;justify-content:space-between;"><span>حركة ${_periodLbl} (دخل − خرج)</span><span dir="ltr">${_m(LCm.total)}</span></div>` : ''}
@@ -6698,6 +6726,23 @@ function renderAccounting() {
         المصروف الذي خرج من <b>درج فرعٍ آخر</b> لا يُنقَص هنا ثانيةً (نقص من ذلك الدرج فوصل إليك أقلّ). فواتير [تدريب] وفرع العبور مستثناة.</div>
       </details>
     </div>
+
+    <!-- (المركز المالي F1 · seq A1179) حساب المالك: شو دفع من جيبه للمشروع وشو سحب — بالشهر · «لحتى نعرف النمو الحقيقي» -->
+    ${(() => { const OA = GMTLedger.ownerAccount(_lctx); if (!OA.months.length) return '';
+      return `<div style="background:#fff;border:1.5px solid #e2e8f0;border-radius:16px;padding:14px 16px;margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div style="font-size:13px;font-weight:900;color:#0f172a">💼 حساب المالك — ${escHtml(GMTLedger.finCfg().ownerNames.join('، '))}</div>
+          <button onclick="accEditFinCfg()" style="border:1px solid #e2e8f0;background:#f8fafc;border-radius:8px;padding:4px 9px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer">⚙️ مصدر المال</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+          ${[['دفعه للمشروع من جيبه', OA.funded, '#15803d'], ['سحوباته', OA.drawings, '#b91c1c'], ['الصافي اللي ضخّه', OA.net, '#0f172a'], ['مصدر غير موثَّق (قبل البداية)', OA.unknown, '#92400e']]
+            .map(([k, v, c]) => `<div style="flex:1;min-width:120px;background:#f8fafc;border-radius:10px;padding:8px 10px"><div style="font-size:10.5px;font-weight:800;color:#64748b">${k}</div><div style="font-size:16px;font-weight:900;color:${c}" dir="ltr">${_m(v)}</div></div>`).join('')}
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:11.5px"><tr style="color:#64748b;font-weight:800"><td>الشهر</td><td>من جيبه</td><td>سحب</td><td>الصافي</td><td>غير موثَّق</td></tr>
+          ${OA.months.slice(0, 12).map(m => `<tr style="border-top:1px solid #f1f5f9"><td dir="ltr">${m.ym}</td><td dir="ltr">${_m(m.funded)}</td><td dir="ltr">${_m(m.drawings)}</td><td dir="ltr" style="font-weight:900">${_m(m.net)}</td><td dir="ltr">${_m(m.unknown)}</td></tr>`).join('')}
+        </table>
+        <div style="font-size:10.5px;color:#64748b;margin-top:6px;line-height:1.7">النموّ الحقيقي = ربح الشغل بلا ما يدخل فيه ضخّ المالك · الإيداعات والسحوبات المفصّلة والودائع والجمعية بالمراحل الجاية (F3–F4).</div>
+      </div>`; })()}
 
     <!-- الربح — على الفواتير معروفة الكلفة فقط -->
     <div style="background:${LP.profit >= 0 ? 'linear-gradient(135deg,#15803d,#166534)' : 'linear-gradient(135deg,#b91c1c,#7f1d1d)'};border-radius:16px;padding:18px;margin-bottom:16px;color:#fff;">
@@ -7303,7 +7348,7 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261128a7"></script>
+<script src="gmt-whatsnew.js?v=20261129a5"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
