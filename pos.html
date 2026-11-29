@@ -7637,7 +7637,7 @@ function renderCart() {
       <div id="cart-hint-${item.prod.id}" style="grid-column:1/-1;">
       ${blockedByNetCost ? `
         <div class="pt-ws-hint" style="background:#fef2f2;border-color:#fca5a5;color:#991b1b;font-weight:900;">
-          البيع ممنوع — السعر ($${price.toFixed(2)}) أقل من أو يساوي التكلفة الصافية ($${netCost.toFixed(2)})
+          البيع ممنوع — السعر ($${price.toFixed(2)}) أقل من أو يساوي الحدّ الأدنى للبيع ($${netCost.toFixed(2)})
         </div>` : ''}
       ${warnNoCommission ? `
         <div class="pt-ws-hint warn" style="background:#fff7ed;border-color:#f97316;color:#9a3412;">
@@ -7872,7 +7872,7 @@ function validateCheckout() {
       if(_sb){_sb.disabled=false;_sb.innerHTML='✅ حفظ الفاتورة نهائياً';}
       if(_cb){_cb.disabled=false;_cb.innerHTML='✅ تأكيد';}
       hideLoad();
-      showToast(`🚫 ${item.prod.name}: البيع ممنوع — السعر ($${item.price.toFixed(2)}) أقل من التكلفة الصافية ($${_nc.toFixed(2)})`, 'err');
+      showToast(`🚫 ${item.prod.name}: البيع ممنوع — السعر ($${item.price.toFixed(2)}) أقل من الحدّ الأدنى للبيع ($${_nc.toFixed(2)})`, 'err');
       return;
     }
   }
@@ -8974,7 +8974,7 @@ async function _saveAndFinishInner() {
       if (_sb) { _sb.disabled = false; _sb.innerHTML = '✅ حفظ الفاتورة نهائياً'; }
       if (_cb) { _cb.disabled = false; _cb.innerHTML = '✅ تأكيد'; }
       hideLoad();
-      showToast(`🚫 ${item.prod.name}: البيع ممنوع — السعر ($${item.price.toFixed(2)}) أقل من التكلفة الصافية ($${_nc.toFixed(2)})`, 'err');
+      showToast(`🚫 ${item.prod.name}: البيع ممنوع — السعر ($${item.price.toFixed(2)}) أقل من الحدّ الأدنى للبيع ($${_nc.toFixed(2)})`, 'err');
       return;
     }
   }

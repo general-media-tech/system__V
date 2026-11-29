@@ -139,8 +139,8 @@ const counts = () => ({
       ok(after.blocked === false, `${w}: بعد التحديث تعود الكتابة مسموحة`);
       ok(after.sw <= after.cw + 1, `${w}: لا طفح أفقي`);
       // الطريقة الظاهرة وحدها تُرسم
-      if (w < 700) ok(after.counts.list === N && after.counts.table === 0 && after.counts.cards === 0, `${w} هاتف: القائمة وحدها مرسومة (${N}) — لا جدول ولا بطاقات مخفيّة (${JSON.stringify(after.counts)})`);
-      else ok(after.counts.table === N && after.counts.cards === 0 && after.counts.list === 0, `${w}: الجدول وحده مرسوم (${N}) — لا بطاقات مخفيّة (${JSON.stringify(after.counts)})`);
+      /* (seq A1174) العرض الافتراضي صار «البطاقات/القائمة» للكلّ (كان الجدول للأدمن على الكمبيوتر) */
+      ok(after.counts.list === N && after.counts.table === 0 && after.counts.cards === 0, `${w}: القائمة (الافتراضيّة) وحدها مرسومة (${N}) — لا جدول ولا بطاقات مخفيّة (${JSON.stringify(after.counts)})`);
       // تبديل الطريقة يرسم الجديدة بكاملها
       if (w >= 700) {
         await pg.evaluate(() => setView('cards', null));

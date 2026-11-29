@@ -2556,9 +2556,10 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   </div>
 
   <style>
-    #inv-more-flt{display:none}
-    @media (max-width:760px){ #inv-more-flt{display:inline-flex}
-      body:not(.inv-flt-open) #branch-filter-row, body:not(.inv-flt-open) #spec-store-row{display:none!important} }
+    /* (seq A1174) «خطّ الفرع ما في داعي — في فلتر فرع فوق · لتخفيف الزحمة» ⇐ صفّ الفروع والمواصفات/المتجر تحت «فلاتر إضافية» بكلّ الشاشات */
+    #inv-more-flt{display:inline-flex}
+    body:not(.inv-flt-open) #branch-filter-row, body:not(.inv-flt-open) #spec-store-row{display:none!important}
+    .sl-xp{display:block;font-size:11.5px;font-weight:800;color:#475569;margin-top:1px}
   </style>
   <script>
   function invMoreFilters(force) {
@@ -3233,11 +3234,11 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
             </div>
             <div class="form-row">
               <div class="form-group">
-                <label class="form-label">التكلفة <span class="pm2-lock" title="تُعدَّل من فاتورة الشراء فقط">🔒</span></label>
+                <label class="form-label">الكلفة الواصلة <span class="pm2-lock" title="تُعدَّل من فاتورة الشراء فقط">🔒</span></label>
                 <input type="number" id="f-cost-price" class="form-input pm2-ro" placeholder="0" min="0" step="0.01" readonly disabled>
               </div>
               <div class="form-group">
-                <label class="form-label">التكلفة الصافية</label>
+                <label class="form-label">الحدّ الأدنى للبيع</label>
                 <input type="number" id="f-net-cost" class="form-input" placeholder="0" min="0" step="0.01" inputmode="decimal" oninput="pm2Sync()">
               </div>
             </div>
@@ -4170,7 +4171,7 @@ let sortDir = 'asc';
 /* (11 ت١ · طلب المالك) «طريقة العرض اللي بختارها مرّة وحدة تبقى تلقائيّة لحتى أغيّرها» — تُحفظ على الجهاز. */
 let currentView = (function () {
   try { var sv = localStorage.getItem('gmt_inv_view'); if (sv === 'table' || sv === 'list' || sv === 'cards') return sv; } catch (_) {}
-  try { return (window.GMTRole && GMTRole.isAdmin()) ? 'table' : 'list'; } catch (_) { return 'table'; }
+  return 'list';   /* (seq A1174) «طريقة العرض هي (البطاقات بالصورة) تكون الافتراضية إذا ما غيّرتها» — للكلّ */
 })();
 let editingProductId = null;
 let deletingProductId = null;
@@ -6366,11 +6367,16 @@ function renderList() {
     const img = p.image_url
       ? `<img src="${escHtml(p.image_url)}" data-orig-src="${escHtml(p.image_url)}" loading="lazy" decoding="async" alt="" onerror="this.style.display='none'">`
       : `<div class="card-img-placeholder" aria-hidden="true"></div>`;
-    const sub = [p.group_name, p.barcode].filter(Boolean).map(escHtml).join(' · ');
+    /* (seq A1174) «يطلع لي مع السعر … بدلاً من رقم الباركود … السعر · التكلفة الحقيقية · سعر الجملة — بالبطاقة فوراً»:
+       الباركود يُشال من البطاقة (بيضلّ بالتفاصيل والبحث) · الكلفة الواصلة (cost_price) والجملة للأدمن فقط */
+    const sub = [p.group_name].filter(Boolean).map(escHtml).join(' · ');
+    const _adm = (() => { try { return !!(window.GMTRole && GMTRole.isAdmin()); } catch (_) { return false; } })();
+    const _w = Number(p.wholesale_price) || 0, _c = Number(p.cost_price) || 0;
+    const extra = _adm ? `<span class="sl-xp">${_w > 0 ? 'جملة $' + formatNum(_w) : ''}${_w > 0 && _c > 0 ? ' · ' : ''}${_c > 0 ? 'كلفة $' + formatNum(_c) : '<span style="color:#b91c1c">بلا كلفة</span>'}</span>` : '';
     return `<div class="sl-row" data-id="${p.id}" data-longpress="openDetailModal('${p.id}')" onclick="openDetailModal('${p.id}')" title="اضغط أو اضغط طويلاً: التفاصيل">
       <div class="sl-img">${img}</div>
       <div class="sl-mid"><div class="sl-name">${escHtml(p.name)}</div>${sub ? `<div class="sl-sub" dir="auto">${sub}</div>` : ''}
-        <div class="sl-price" dir="ltr">${Number(p.price) > 0 ? '$' + formatNum(p.price) : '—'}</div></div>
+        <div class="sl-price" dir="ltr">${Number(p.price) > 0 ? '$' + formatNum(p.price) : '—'}${extra}</div></div>
       <div class="sl-qty ${cls}"><b>${n}</b><span>${escHtml(lbl)}</span></div>
     </div>`;
   }).join('');
@@ -8048,7 +8054,8 @@ function toggleEditMode() {
     bar.classList.add('visible');
     if (btn) { btn.style.background = 'var(--red)'; btn.style.color = 'white'; btn.style.borderColor = 'var(--red)'; }
     if (tableWrap) tableWrap.classList.add('edit-mode-active');
-    renderTableBody(); // إعادة رسم لتفعيل data-attributes
+    /* (seq A1174) العرض الافتراضي صار «البطاقات» ⇒ وضع التعديل لازم يفتح الجدول بنفسه (invUseList يرجع false بوضع التعديل) */
+    try { _applyViewDisplay(); renderAll(); } catch (_) { renderTableBody(); }
     buildEditModeCells();
     if (editModeCells.length) jumpToCell(0);
   } else {
@@ -8057,7 +8064,7 @@ function toggleEditMode() {
     if (tableWrap) tableWrap.classList.remove('edit-mode-active');
     editModeCursor = -1;
     editModeCells = [];
-    renderTableBody();
+    try { _applyViewDisplay(); renderAll(); } catch (_) { renderTableBody(); }
   }
 }
 
@@ -11890,14 +11897,14 @@ function bulkBuildPriceModal(t) {
       <div style="font-size:11px;color:#5b6472;margin-bottom:10px;font-weight:600;">اترك أي حقل فارغاً لعدم تغييره. القيمة السالبة تعني تخفيض (مثال: -10).</div>
       <div class="form-group"><label class="form-label">سعر المفرد (البيع) — نسبة %</label><input id="bprice-pct-retail" type="number" class="form-input" placeholder="مثال: 10 أو -10" step="0.1"></div>
       <div class="form-group"><label class="form-label">سعر الجملة — نسبة %</label><input id="bprice-pct-wholesale" type="number" class="form-input" placeholder="فارغ = بدون تغيير" step="0.1"></div>
-      <div class="form-group"><label class="form-label">التكلفة الصافية (حد أدنى للبيع) — نسبة %</label><input id="bprice-pct-netcost" type="number" class="form-input" placeholder="فارغ = بدون تغيير" step="0.1"></div>
+      <div class="form-group"><label class="form-label">الحدّ الأدنى للبيع — نسبة %</label><input id="bprice-pct-netcost" type="number" class="form-input" placeholder="فارغ = بدون تغيير" step="0.1"></div>
     </div>
 
     <div id="bp-fixed-sec" style="display:none;">
       <div style="font-size:11px;color:#5b6472;margin-bottom:10px;font-weight:600;">اترك أي حقل فارغاً لعدم تغييره. القيمة صفر لا تُطبَّق (لحماية الأسعار من التصفير بالغلط).</div>
       <div class="form-group"><label class="form-label">سعر المفرد (البيع) $</label><input id="bprice-fixed-retail" type="number" class="form-input" placeholder="فارغ = بدون تغيير" min="0" step="0.01"></div>
       <div class="form-group"><label class="form-label">سعر الجملة $</label><input id="bprice-fixed-wholesale" type="number" class="form-input" placeholder="فارغ = بدون تغيير" min="0" step="0.01"></div>
-      <div class="form-group"><label class="form-label">التكلفة الصافية (حد أدنى للبيع) $</label><input id="bprice-fixed-netcost" type="number" class="form-input" placeholder="فارغ = بدون تغيير" min="0" step="0.01"></div>
+      <div class="form-group"><label class="form-label">الحدّ الأدنى للبيع $</label><input id="bprice-fixed-netcost" type="number" class="form-input" placeholder="فارغ = بدون تغيير" min="0" step="0.01"></div>
     </div>
 
     <!-- (2026-10-05 ش) البند ١٠٨: «أداة تسعيرٍ سياديّة: سعرٌ دائم أو تخفيضٌ مؤقّت بمدّة» -->

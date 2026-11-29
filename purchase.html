@@ -215,7 +215,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-scanrecv.js?v=20261125b22"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
   <script src="gmt-back.js?v=20261127b46"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-suppliers.js?v=20261127b47"></script><!-- (TASK-B0548 · A1004 P3) الموردون -->
-  <script src="gmt-poreports.js?v=20261127b47"></script><!-- (TASK-B0558 · A1004 P6) تقارير المشتريات -->
+  <script src="gmt-poreports.js?v=20261129a3"></script><!-- (TASK-B0558 · A1004 P6) تقارير المشتريات -->
   <script src="gmt-poship.js?v=20261127b47"></script><!-- (TASK-B0559 · A1004 P6) شحنات المشتريات N↔N -->
   <script src="gmt-podocs.js?v=20261127b47"></script>
   <script src="gmt-xlmap.js?v=20261125b37"></script><!-- (TASK-B0564 · A989–A991) النظام يتعلّم شكل ملف كلّ مورّد --><!-- (TASK-B0560 · A1004 P6) أرشيف المستندات الخاصّ -->
@@ -1822,10 +1822,14 @@ async function saveInstantPurchase(){
         const fresh=await sb('GET',`/rest/v1/products?id=eq.${item.product.id}&select=id,${branch},price,net_cost,wholesale_price,cost_price`);
         const p=Array.isArray(fresh)?fresh[0]:fresh;
         const payload={[branch]:(Number(p?.[branch])||0)+item.qty};
+        /* (seq A1189 «التسوية هي فقط تسوية مخزون وكميات — المفروض ما إلها تأثير على السعر») فاتورة «تسوية» ما بتكتب سعر ولا كلفة */
+        const _settleI=/تسوية/.test(String((document.getElementById('ins-supplier')||{}).value||''));
+        if(!_settleI){
         if(item.salePrice>0)payload.price=item.salePrice;
         if(item.wholePrice>0)payload.wholesale_price=item.wholePrice;
         if(item.minPrice>0)payload.net_cost=item.minPrice;
         if(item.unitPrice>0)payload.cost_price=item.unitPrice;
+        }
         instPayloads.push({item,p,payload,branch});
         // فحص تعارض الأسعار
         const hasConflict=p&&(['price','net_cost','wholesale_price','cost_price'].some(f=>
@@ -4064,10 +4068,14 @@ async function saveInvEdits(){
       pendingCreates.push({idx, tempId:prodId, name:newName||d_items_ref[idx].name});
     } else if(prodId){
       const upd={};
+      /* (seq A1189) تعديل فاتورة «تسوية» (قائمة غيث PO-2026-0057 كتبت كلفة ٢٥ منتجاً بـ٢٦ ت٢ — V40 12.30⇐50) ⇒ لا سعر ولا كلفة */
+      const _settleE=(()=>{try{const r=_invOpenRow();return /تسوية/.test(String((r&&r.supplier)||'')+' '+String(getF('supplier')||''));}catch(_){return false;}})();
+      if(!_settleE){
       if(d_items_ref[idx].salePrice>0)upd.price=d_items_ref[idx].salePrice;
       if(d_items_ref[idx].wholePrice>0)upd.wholesale_price=d_items_ref[idx].wholePrice;
       if(d_items_ref[idx].minPrice>0)upd.net_cost=d_items_ref[idx].minPrice;
       if(d_items_ref[idx].unitPrice>0)upd.cost_price=d_items_ref[idx].unitPrice;
+      }
       if(newName&&newName!==oldName)upd.name=newName;
       if(Object.keys(upd).length)productUpdates.push({id:prodId,upd,idx});
     }else if((d_items_ref[idx].salePrice||d_items_ref[idx].wholePrice||d_items_ref[idx].minPrice)>0){
@@ -4076,7 +4084,7 @@ async function saveInvEdits(){
   });
   if(_noLink.length) setTimeout(()=>toast('⚠️ '+_noLink.length+' بنداً غير مربوط بمنتج — أسعاره حُفظت في الفاتورة ولم تصل للجرد: '+_noLink.slice(0,3).join('، ')+(_noLink.length>3?' …':''),'err'),1200);
   /* (TASK-0338) التكلفة الواصلة للمنتج = السعر الأصلي + حصّته من تكاليف الفاتورة (كما في حفظ الشحنة PUR-7) */
-  if(currentInvModal!=='instant'){
+  if(currentInvModal!=='instant' && !/تسوية/.test(String((_invOpenRow()||{}).supplier||''))){   /* (seq A1189) لا كلفة من فاتورة تسوية */
     const _f=_invCostFactor();
     productUpdates.forEach(pu=>{ const it=d_items_ref[pu.idx]; if(!(it&&it.unitPrice>0)) return; const a=_allocOf(it); pu.upd.cost_price=a!=null?+a.toFixed(4):+(it.unitPrice*_f).toFixed(4); });   /* (TASK-B0519) التوزيع الحقيقيّ إن وُجد */
   }

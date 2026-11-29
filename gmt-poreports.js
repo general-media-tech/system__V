@@ -54,12 +54,19 @@
       var cs = canonSup(inv), sk = supKey(cs) || '—', ss = S[sk] || (S[sk] = { name: cs || 'بلا مورّد', n: 0, value: 0, costs: 0, last: '' });
       ss.n++; ss.value += v; ss.costs += c; if (d > ss.last) ss.last = d;
       var tk = inv.inv_type || 'other', tt = T[tk] || (T[tk] = { type: tk, label: TYPE[tk] || tk, n: 0, value: 0, costs: 0 }); tt.n++; tt.value += v; tt.costs += c;
-      arr(inv.items_snapshot).forEach(function (it) {
+      /* (seq A1176 «تقرير ارتفاع الأسعار — طلبنا نظرة وإصلاح»: +1841% لأنّ EU-2026-0003 فيها بنود بسعر 1.03 = سعرٌ لم يُعرف، وفواتير التسوية
+         (قائمة غيث…) كلفتها تقديرية) ⇐ لا تدخل مقارنة الأسعار: فاتورة تسوية · وسعرٌ صغير (≤1.5) مكرّر بـ٣ بنود فأكثر بنفس الفاتورة = قيمة مؤقّتة */
+      /* (seq A1189) الأسعار الوهمية بالفاتورة نفسها انصلحت (EU-2026-0003: 1.03 ⇐ «غير معروف» = 0 — والصفر لا يدخل المقارنة) ·
+         لا تخمين بالشكل (أغطية العدسات الصينية 0.71$ أسعار حقيقية) · بند مكتوب عليه «مؤقّت» لا يدخل */
+      var _items = arr(inv.items_snapshot), _settle = /تسوية|settlement/i.test(String(inv.supplier || '') + ' ' + String(inv.shipping_notes || ''));
+      _items.forEach(function (it) {
         if (!it) return; var q = Number(it.qty) || 0, u = unitOf(it); kpi.units += q;
+        var _ph = _settle || /مؤقّت|مؤقت|placeholder/i.test(String(it.notes || ''));
         var k = it.id != null && it.id !== '' ? 'p:' + it.id : 'n:' + String(it.name || '').trim().toLowerCase(); if (k === 'n:') return;
         var p = P[k] || (P[k] = { id: it.id != null ? it.id : null, name: it.name || '', qty: 0, spend: 0, n: 0, buys: [] });
         p.qty += q; p.spend += u * q; p.n++; if (it.name) p.name = it.name;
-        if (u > 0) p.buys.push({ at: d, u: u, inv: inv.inv_number || '#' + inv.id, sup: canonSup(inv) });
+        if (u > 0 && !_ph) p.buys.push({ at: d, u: u, inv: inv.inv_number || '#' + inv.id, sup: canonSup(inv) });
+        else if (_ph) kpi.skipped = (kpi.skipped || 0) + 1;
       });
     });
     kpi.value = r2(kpi.value); kpi.costs = r2(kpi.costs); kpi.landed = r2(kpi.value + kpi.costs);
@@ -129,7 +136,7 @@
         '<div style="font-size:11px;color:#64748b;margin-top:4px">اضغط اسم المورّد لتصفية التقرير عليه.</div>';
     if (st.tab === 'prod') body = table(['المنتج', 'كمّية', 'الصرف', 'مرّات', 'أوّل سعر', 'آخر سعر', 'التغيّر'], R.products.slice(0, 200).map(function (x) { return '<tr><td ' + TD + '>' + esc(x.name) + '</td><td ' + TD + '>' + x.qty + '</td><td ' + TD + '>' + fmt(x.spend) + '</td><td ' + TD + '>' + x.n + '</td><td ' + TD + '>' + (x.first == null ? '—' : x.first) + '</td><td ' + TD + '>' + (x.last == null ? '—' : x.last) + '</td><td style="padding:5px 6px;border-bottom:1px solid #f1f5f9;font-weight:900;color:' + (x.change > 0 ? '#b91c1c' : x.change < 0 ? '#15803d' : '#64748b') + '">' + (x.change == null ? '—' : (x.change > 0 ? '+' : '') + x.change + '%') + '</td></tr>'; })) +
         (R.products.length > 200 ? '<div style="font-size:11px;color:#64748b">أوّل 200 حسب الصرف — الكلّ بملف CSV.</div>' : '');
-    if (st.tab === 'rise') body = '<div style="font-size:11.5px;color:#475569;margin-bottom:6px">منتجات آخر سعر شراء أصلي إلها أعلى بـ5% أو أكتر من الشراء اللي قبله — راجع المورّد أو قارن بغيره (ℹ️ بالفاتورة ⇐ 🏆 مقارنة الموردين).</div>' +
+    if (st.tab === 'rise') body = '<div style="font-size:11.5px;color:#475569;margin-bottom:6px">منتجات آخر سعر شراء أصلي إلها أعلى بـ5% أو أكتر من الشراء اللي قبله — راجع المورّد أو قارن بغيره (ℹ️ بالفاتورة ⇐ 🏆 مقارنة الموردين).' + (R.kpi.skipped ? ' · <b>ما دخلت المقارنة ' + R.kpi.skipped + ' بنداً</b> (فواتير تسوية · أسعار مؤقّتة)' : '') + '</div>' +
         table(['المنتج', 'كان', 'صار', 'الزيادة', 'من ⇐ إلى'], R.rises.map(function (x) { return '<tr><td ' + TD + '>' + esc(x.name) + '</td><td ' + TD + '>' + x.prev + '</td><td style="padding:5px 6px;border-bottom:1px solid #f1f5f9;font-weight:900">' + x.last + '</td><td style="padding:5px 6px;border-bottom:1px solid #f1f5f9;font-weight:900;color:#b91c1c">+' + x.pct + '%</td><td style="padding:5px 6px;border-bottom:1px solid #f1f5f9;font-size:11px;color:#475569">' + esc(x.prevInv) + (x.prevSup && x.prevSup !== x.lastSup ? ' (' + esc(x.prevSup) + ')' : '') + ' ⇐ ' + esc(x.lastInv) + (x.lastSup ? ' (' + esc(x.lastSup) + ')' : '') + '</td></tr>'; }));
     var sel = function (name, opts, val) { return '<select data-pr-f="' + name + '" style="border:1.5px solid #e5e7eb;border-radius:10px;padding:6px 8px;font:inherit;font-size:12.5px;font-weight:800;background:#fff">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(val || '') ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
     return '<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><div style="flex:1;font-weight:900;font-size:16px">📈 تقارير المشتريات</div>' +
