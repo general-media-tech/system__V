@@ -147,7 +147,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-mufti-bank.js?v=20261127b45"></script>
 <script src="gmt-mufti-live.js?v=20261029z4" defer></script><!-- (TASK-0223) قراءة المفتي الحيّة + الشريط والمستطيل — مشتركة مع موقع التتبّع -->
 <script src="gmt-mufti-review.js?v=20261121b" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
-<script src="gmt-carrierstmt.js?v=20261127b47" defer></script><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
+<script src="gmt-carrierstmt.js?v=20261130a21" defer></script><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
 <script src="gmt-serial.js?v=20261125b16" defer></script>
 <script src="gmt-refund.js?v=20261127b46" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
@@ -8103,10 +8103,10 @@ function miniStatusHTML(o) {
 function carrierChipHTML(o) {
     if (!o || (o.status !== 'shipped' && o.status !== 'delivered')) return '';
     const c = carrierOf(o), due = collectOf(o);
-    /* (ORD-D01 · seq A1149 «قسم المال») جنب الحوالة: أجور الشحن (من الملاحظات — بلا عمود) · وحال الحوالة عند الشركة (للشركات اللي إلها فرع مُرسِل) */
+    /* (ORD-D01 · seq A1149 «قسم المال») جنب الحوالة: «الزيادة» (seq A1224: ما منعدفع أجار شحن — الزيادة احتياط بيغطّي خسائر المرتجعات · من الملاحظات — بلا عمود) · وحال الحوالة عند الشركة (للشركات اللي إلها فرع مُرسِل) */
     let _fee = 0; try { _fee = window.GMTCarrierStmt ? GMTCarrierStmt.feeOf(o) : 0; } catch (_) {}
     let _tst = ''; try { if (due > 0 && hasSenderInfo(o)) _tst = transferLabel(transferStateOf(o)); } catch (_) {}
-    const money = `<span class="inline-block bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg px-2 py-0.5 text-[11px] font-black" data-hawala>💵 الحوالة $${Number(due).toLocaleString()}${due ? '' : ' (مدفوع)'}${_fee ? ' · منها شحن $' + _fee : ''}${_tst ? ' · ' + escH(_tst) : ''}</span>`;
+    const money = `<span class="inline-block bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg px-2 py-0.5 text-[11px] font-black" data-hawala>💵 الحوالة $${Number(due).toLocaleString()}${due ? '' : ' (مدفوع)'}${_fee ? ' · منها زيادة $' + _fee + ' (احتياط مرتجعات)' : ''}${_tst ? ' · ' + escH(_tst) : ''}</span>`;
     if (!c) return o.status === 'shipped' ? `<div class="mb-2 flex flex-wrap gap-1.5">${money}</div>` : '';
     const d = _daysSince(c.changed_at), ago = d ? ' منذ ' + d + (d === 1 ? ' يوم' : ' أيام') : ' اليوم';
     const map = { road: ['🚚 على الطريق', 'bg-yellow-50 border-yellow-200 text-yellow-800'], branch: [(carrierProvider(o) && carrierProvider(o) !== 'mufti' ? '📍 وصلت مدينة الوجهة' : '📍 في فرع الوجهة') + ago, 'bg-red-50 border-red-200 text-red-700'],   /* سات وبابل توصيلٌ للباب لا فرع */
@@ -11589,7 +11589,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261130a20"></script>
+<script src="gmt-whatsnew.js?v=20261130a21"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

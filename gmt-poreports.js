@@ -66,6 +66,11 @@
         var p = P[k] || (P[k] = { id: it.id != null ? it.id : null, name: it.name || '', qty: 0, spend: 0, n: 0, buys: [] });
         p.qty += q; p.spend += u * q; p.n++; if (it.name) p.name = it.name;
         if (u > 0 && !_ph) p.buys.push({ at: d, u: u, inv: inv.inv_number || '#' + inv.id, sup: canonSup(inv) });
+        /* (PUR-D01 · seq 1176 «قارن سعر الشراء بسوريا والصين وأوروبا … وقارن التكلفة») آخر شراء من كلّ مصدر: السعر + الكلفة الواصلة
+           (= السعر × (1 + تكاليف الفاتورة ÷ بضاعتها) — بسوريا التكاليف محلّية بس، بلا جمارك) */
+        if (u > 0 && !_ph) { var _src = inv.inv_type === 'instant' ? 'sy' : inv.inv_type === 'china' ? 'cn' : inv.inv_type === 'germany' ? 'eu' : '';
+          if (_src) { p.src = p.src || {}; var _v = valueOf(inv), _r = _v > 0 ? costsOf(inv) / _v : 0, _o = p.src[_src];
+            if (!_o || d >= _o.at) p.src[_src] = { at: d, u: r2(u), landed: r2(u * (1 + _r)), inv: inv.inv_number || '#' + inv.id }; } }
         else if (_ph) kpi.skipped = (kpi.skipped || 0) + 1;
       });
     });
@@ -87,10 +92,14 @@
       if (p.buys.length > 1) { var pv = p.buys[p.buys.length - 2]; var pct = pv.u > 0 ? (l.u - pv.u) / pv.u * 100 : 0;
         if (pct >= 5) rises.push({ id: p.id, name: p.name, prev: r2(pv.u), last: r2(l.u), pct: Math.round(pct * 10) / 10, prevInv: pv.inv, lastInv: l.inv, prevSup: pv.sup, lastSup: l.sup, at: l.at }); }
     });
+    var sources = Object.keys(P).map(function (k) { var p = P[k]; return { id: p.id, name: p.name, src: p.src || {} }; })
+      .filter(function (x) { return Object.keys(x.src).length >= 2; })
+      .map(function (x) { var best = null; Object.keys(x.src).forEach(function (k) { if (!best || x.src[k].landed < x.src[best].landed) best = k; }); x.best = best; return x; })
+      .sort(function (a, b) { return a.name < b.name ? -1 : 1; });
     products.sort(function (a, b) { return b.spend - a.spend; });
     rises.sort(function (a, b) { return b.pct - a.pct; });
     return { cur: cur, from: from, others: Object.keys(others).map(function (k) { var x = others[k]; return { cur: x.cur, n: x.n, value: r2(x.value) }; }),
-      kpi: kpi, months: months, suppliers: suppliers, types: types, products: products, rises: rises };
+      kpi: kpi, months: months, suppliers: suppliers, types: types, products: products, rises: rises, sources: sources };
   }
 
   function csv(R) {
@@ -124,7 +133,7 @@
   function table(head, rows) { return '<div style="max-height:320px;overflow:auto;border:1px solid #eef1f5;border-radius:10px"><table data-gmt-nocsv style="width:100%;border-collapse:collapse;font-size:12px"><tr>' + head.map(function (h) { return '<th ' + TH + '>' + h + '</th>'; }).join('') + '</tr>' + (rows.join('') || '<tr><td ' + TD + ' colspan="' + head.length + '">ما في بيانات بهالفترة.</td></tr>') + '</table></div>'; }
   function render(R, st, sups) {
     var k = R.kpi, c = ' ' + R.cur;
-    var tabs = [['sum', '📊 الملخّص'], ['sup', '🏭 الموردون'], ['prod', '📦 المنتجات'], ['rise', '📈 ارتفاع الأسعار (' + R.rises.length + ')']];
+    var tabs = [['sum', '📊 الملخّص'], ['sup', '🏭 الموردون'], ['prod', '📦 المنتجات'], ['rise', '📈 ارتفاع الأسعار (' + R.rises.length + ')'], ['src', '🌍 مقارنة المصادر (' + (R.sources || []).length + ')']];
     var body = '';
     if (st.tab === 'sum') body = '<div style="display:flex;gap:6px;flex-wrap:wrap">' + tile('البضاعة (الأصلي)', fmt(k.value) + c, k.n + ' فاتورة · ' + fmt(k.units) + ' قطعة') + tile('التكاليف', fmt(k.costs) + c, 'شحن · جمارك · نقل · داخلي · تحويل') +
         tile('نسبة التكاليف', k.overhead + '%', 'فوق سعر البضاعة') + tile('الكلفة الواصلة', fmt(k.landed) + c, k.suppliers + ' مورّد') + '</div>' +
@@ -138,6 +147,9 @@
         (R.products.length > 200 ? '<div style="font-size:11px;color:#64748b">أوّل 200 حسب الصرف — الكلّ بملف CSV.</div>' : '');
     if (st.tab === 'rise') body = '<div style="font-size:11.5px;color:#475569;margin-bottom:6px">منتجات آخر سعر شراء أصلي إلها أعلى بـ5% أو أكتر من الشراء اللي قبله — راجع المورّد أو قارن بغيره (ℹ️ بالفاتورة ⇐ 🏆 مقارنة الموردين).' + (R.kpi.skipped ? ' · <b>ما دخلت المقارنة ' + R.kpi.skipped + ' بنداً</b> (فواتير تسوية · أسعار مؤقّتة)' : '') + '</div>' +
         table(['المنتج', 'كان', 'صار', 'الزيادة', 'من ⇐ إلى'], R.rises.map(function (x) { return '<tr><td ' + TD + '>' + esc(x.name) + '</td><td ' + TD + '>' + x.prev + '</td><td style="padding:5px 6px;border-bottom:1px solid #f1f5f9;font-weight:900">' + x.last + '</td><td style="padding:5px 6px;border-bottom:1px solid #f1f5f9;font-weight:900;color:#b91c1c">+' + x.pct + '%</td><td style="padding:5px 6px;border-bottom:1px solid #f1f5f9;font-size:11px;color:#475569">' + esc(x.prevInv) + (x.prevSup && x.prevSup !== x.lastSup ? ' (' + esc(x.prevSup) + ')' : '') + ' ⇐ ' + esc(x.lastInv) + (x.lastSup ? ' (' + esc(x.lastSup) + ')' : '') + '</td></tr>'; }));
+    if (st.tab === 'src') { var SL = { sy: '🇸🇾 سوريا', cn: '🇨🇳 الصين', eu: '🇪🇺 أوروبا' }, cell = function (x, k) { var v = x.src[k]; return v ? '<td ' + TD + (x.best === k ? ' data-src-best' : '') + '>' + (x.best === k ? '<b style="color:#047857">' : '') + v.u + ' ⇐ ' + v.landed + (x.best === k ? ' ✅</b>' : '') + '<div style="font-size:10px;color:#94a3b8">' + esc(v.inv) + ' · ' + esc(v.at) + '</div></td>' : '<td ' + TD + ' style="color:#cbd5e1">—</td>'; };
+      body = '<div style="font-size:11.5px;color:#475569;margin-bottom:6px">منتجات انشرت من مصدرين أو أكتر: <b>آخر سعر شراء ⇐ الكلفة الواصلة</b> (مع حصّة الشحن والجمارك والمحلّي من فاتورتها — سوريا محلّي بس) · ✅ الأرخص واصل. بعملة التقرير بس (ما منخلط عملات بلا سعر صرف).</div>' +
+        (R.sources && R.sources.length ? table(['المنتج', SL.sy, SL.cn, SL.eu], R.sources.map(function (x) { return '<tr data-src-row><td ' + TD + '>' + esc(x.name) + '</td>' + cell(x, 'sy') + cell(x, 'cn') + cell(x, 'eu') + '</tr>'; })) : '<div style="color:#64748b;font-size:12px;padding:10px">ما في منتج انشرى من أكتر من مصدر بهالفترة.</div>'); }
     var sel = function (name, opts, val) { return '<select data-pr-f="' + name + '" style="border:1.5px solid #e5e7eb;border-radius:10px;padding:6px 8px;font:inherit;font-size:12.5px;font-weight:800;background:#fff">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(val || '') ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; };
     return '<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><div style="flex:1;font-weight:900;font-size:16px">📈 تقارير المشتريات</div>' +
       '<button data-pr-csv style="border:1.5px solid #e5e7eb;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">⬇️ CSV</button><button data-pr-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-weight:900;cursor:pointer">✕</button></div>' +

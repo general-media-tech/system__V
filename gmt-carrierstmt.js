@@ -51,7 +51,7 @@
     return { companies: companies, totals: totals };
   }
   function csv(c) {
-    var head = ['الأوردر', 'الزبون', 'رقم التتبّع', 'تاريخ الشحن', 'المبلغ $', 'أجور الشحن $', 'أجور المرتجع $', 'الحالة'];
+    var head = ['الأوردر', 'الزبون', 'رقم التتبّع', 'تاريخ الشحن', 'المبلغ $', 'الزيادة (احتياط مرتجعات) $', 'أجور المرتجع $', 'الحالة'];
     return '﻿' + [head.join(',')].concat(c.rows.map(function (r) { return [r.serial, r.name, r.tracking, r.at, r.amount, r.fee, r.retFee, BL[r.bucket]].map(function (v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); })).join('\n');
   }
   function period(k) {
@@ -77,7 +77,7 @@
         '<div style="display:flex;gap:6px;flex-wrap:wrap">' + chip('data-cs-co', '', 'كلّ الشركات', !st.company) + all.map(function (n) { return chip('data-cs-co', n, n, st.company === n); }).join('') + '</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + [['all', 'الكلّ'], ['this', 'هالشهر'], ['last', 'الشهر الماضي']].map(function (x) { return chip('data-cs-per', x[0], x[1], st.per === x[0]); }).join('') + '</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">' + card('💰 عند الشركة إلنا (وصل — بانتظار التحصيل)', (T.awaiting || 0).toFixed(2) + '$', '#b45309') + card('🚚 بالطريق', (T.transit || 0).toFixed(2) + '$') + card('✅ تمّ التحصيل', (T.collected || 0).toFixed(2) + '$', '#15803d') +
-          card('↩️ مرتجعات · أجورها', (T.returned || 0) + ' · ' + (T.retFees || 0).toFixed(2) + '$', '#b91c1c') + card('🚚 أجور الشحن المضافة', (T.fees || 0).toFixed(2) + '$') + card('📦 أوردرات', (T.n || 0) + ' · ' + (T.amount || 0).toFixed(2) + '$') + '</div>' +
+          card('↩️ مرتجعات · أجورها', (T.returned || 0) + ' · ' + (T.retFees || 0).toFixed(2) + '$', '#b91c1c') + card('🛡️ زيادة احتياط المرتجعات', (T.fees || 0).toFixed(2) + '$') + card('📦 أوردرات', (T.n || 0) + ' · ' + (T.amount || 0).toFixed(2) + '$') + '</div>' +
         (R.companies.length ? R.companies.map(function (c) {
           return '<div style="border:1px solid #e5e7eb;border-radius:14px;padding:10px;margin-top:8px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="flex:1;font-size:14.5px">🚚 ' + esc(c.name) + '</b>' +
             '<span style="font-size:12px;font-weight:800;color:#b45309">عندهم إلنا ' + c.awaiting.toFixed(2) + '$</span><button type="button" data-cs-print="' + esc(c.name) + '" style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:4px 9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">🖨️</button><button type="button" data-cs-csv="' + esc(c.name) + '" style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:4px 9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">⬇️ Excel</button></div>' +

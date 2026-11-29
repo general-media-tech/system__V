@@ -15,11 +15,13 @@ const inv = id => H.call('/rest/v1/products?id=eq.' + id + '&select=*', undefine
     const res = await pg.evaluate(async (ids) => syncTransitToInv([{ id: ids[0], qty: 10 }, { id: ids[1], qty: 5 }], [], 'china'), [A.id, B.id]);
     const a = await inv(A.id), b = await inv(B.id);
     ok(res && res.ok && !res.failed.length, mode + ': المزامنة نجحت بلا فشل: ' + JSON.stringify(res && res.failed));
-    ok(Number(a.china) === 12 && Number(b.china) === 5, mode + ': مخزون العبور (الصين) = 2+10 و 0+5: ' + a.china + ' · ' + b.china);
+    /* (TASK-A0595 · seq A1154) «بالطريق» صار يُحسب بالقاعدة من الفواتير (trg_import_log_transit_sync — مغطّى بـt_transit_from_invoices)
+       ⇒ الصفحة ما عادت تضيف/تطرح (كانت تسبّب انحراف) — بتقرأ وتتحقّق بس: ما في كتابة من هون */
+    ok(Number(a.china) === 2 && Number(b.china) === 0 && res.applied.length === 2 && res.applied.every(x => x.delta === 0), mode + ': الصفحة ما بتكتب العبور (القاعدة بتحسبه من الفواتير) — قراءة بس: ' + a.china + ' · ' + b.china);
     // تعديل الفاتورة: إنقاص كمية A من 10 إلى 4 ⇒ ينقص 6
     const res2 = await pg.evaluate(async (ids) => syncTransitToInv([{ id: ids[0], qty: 4 }, { id: ids[1], qty: 5 }], [{ id: ids[0], qty: 10 }, { id: ids[1], qty: 5 }], 'china'), [A.id, B.id]);
     const a2 = await inv(A.id);
-    ok(res2.ok && Number(a2.china) === 6, mode + ': تعديل الكمية 10⇐4 يُنقص مخزون العبور: ' + a2.china);
+    ok(res2.ok && Number(a2.china) === 2, mode + ': تعديل الكمية من الصفحة ما بيكتب فرق (القاعدة بتعيد الحساب من الفاتورة): ' + a2.china);
     const real = errs.filter(e => !/status of (300|400|401|404|406|503)|Failed to load resource|نسخٌ متضاربة/.test(e));  // (TASK-0149) الفحص الذاتي يبلّغ عن 300 المحاكى — مقصود
     ok(!real.length, mode + ': لا أخطاء JS: ' + JSON.stringify(real.slice(0, 2)));
     await browser.close();
