@@ -45,36 +45,37 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     await pg.evaluate(async () => { const p = allPurchases.find(x => String(x.id) === '9401'); await GMTPoPay.open(p, {}); });
     await pg.waitForSelector('[data-popay-add]', { timeout: 5000 }); await pg.click('[data-popay-add]');
     await pg.waitForSelector('.gmtask-ov .gmtask-in', { timeout: 5000 });
-    const sels = await pg.$$('.gmtask-ov select.gmtask-in'); const lab = await pg.evaluate(() => [...document.querySelectorAll('.gmtask-ov .gmtask-lb')].map(x => x.textContent));
-    ok(lab.some(t => /من وين/.test(t)), '(A1201) نافذة دفعة المورّد فيها «من وين انْدفعت؟»');
-    await pg.evaluate(() => { const sel = [...document.querySelectorAll('.gmtask-ov select.gmtask-in')].find(x => [...x.options].some(o => o.value === 'owner')); sel.value = 'owner'; sel.dispatchEvent(new Event('change')); });
+    const lab = await pg.evaluate(() => [...document.querySelectorAll('.gmtask-ov .gmtask-lb')].map(x => x.textContent));
+    ok(!lab.some(t => /من وين/.test(t)), '(A1215) نافذة الدفعة ما فيها «من وين؟» دايماً — بيسأل بس لمّا الكاش ما بيكفّي');
+    /* الكاش ما بيكفّي (50 < 300) ⇒ السؤال ⇒ «💼 ضخّ منّي» */
+    await pg.evaluate(() => { window.GMT_BOX = { cash: 50, from: '2026-11-29' }; window.__q = ''; const C = GMTAsk.choose; GMTAsk.choose = async (m, o) => { window.__q = m; GMTAsk.choose = C; return 'owner'; }; });
     await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForTimeout(1500);
+    ok(/الكاش الفعلي بالصندوق 50\.00\$ بس/.test(await pg.evaluate(() => window.__q)), '(A1215) الكاش 50 والدفعة 300 ⇐ سؤال «من وين المصاري؟»');
     let fm = await H.call('/rest/v1/gmt_fin_moves', undefined, 'GET'); const pays = await H.call('/rest/v1/gmt_po_payments', undefined, 'GET');
     ok(fm.length === 1 && fm[0].kind === 'owner_in' && Number(fm[0].amount) === 300 && fm[0].ref === 'po_pay:' + pays[0].id, '«من جيبي» ⇐ دفعة 300 + ضخّ مالك 300 مربوط بالدفعة: ' + JSON.stringify(fm.map(f => [f.kind, f.amount, f.ref])));
     await pg.click('[data-popay-void]'); await pg.waitForSelector('.gmtask-ov .gmtask-in', { timeout: 5000 });
     await (await pg.$('.gmtask-ov .gmtask-in')).fill('غلط'); await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForTimeout(1200);
     fm = await H.call('/rest/v1/gmt_fin_moves', undefined, 'GET');
     ok(fm[0].voided === true, 'إلغاء الدفعة ⇐ الضخّ المربوط انلغى معها');
-    // (A1203) «🤝 دين من شخص» + الكاش ما بيكفّي ⇐ سؤال
-    await pg.evaluate(() => { window.GMT_BOX = { cash: 50, from: '2026-11-29' }; });
+    // (A1203 · A1215) الكاش ما بيكفّي ⇐ «🤝 دين من شخص» + اسمه
+    await pg.evaluate(() => { window.GMT_BOX = { cash: 50, from: '2026-11-29' }; const C = GMTAsk.choose, P = GMTAsk.prompt; GMTAsk.choose = async () => { GMTAsk.choose = C; return 'loan'; }; GMTAsk.prompt = async () => { GMTAsk.prompt = P; return 'أبو سامر'; }; });
     await pg.click('[data-popay-add]'); await pg.waitForSelector('.gmtask-ov .gmtask-in', { timeout: 5000 });
-    await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForTimeout(500);
-    const er1 = await pg.evaluate(() => (document.querySelector('.gmtask-er') || {}).textContent || '');
-    ok(/الكاش الفعلي بالصندوق 50\.00\$ بس/.test(er1) && /دين من شخص/.test(er1), '(A1203) الدفعة أكبر من الكاش ⇐ «من وين المصاري؟ ضخّ منّي أو دين من شخص»: ' + er1.slice(0, 60));
-    await pg.evaluate(() => { const sel = [...document.querySelectorAll('.gmtask-ov select.gmtask-in')].find(x => [...x.options].some(o => o.value === 'loan')); sel.value = 'loan'; sel.dispatchEvent(new Event('change'));
-      const inp = [...document.querySelectorAll('.gmtask-ov input.gmtask-in')].find(x => /سلّفك/.test(x.placeholder || '')); inp.value = 'أبو سامر'; inp.dispatchEvent(new Event('input')); });
     await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForTimeout(1600);
+    // والكاش بيكفّي ⇐ ما في سؤال أبداً
+    await pg.evaluate(() => { window.GMT_BOX = { cash: 1e6, from: '2026-11-29' }; window.__asked2 = 0; const C = GMTAsk.choose; GMTAsk.choose = async (...a) => { window.__asked2++; return C(...a); }; });
     const dd = (await H.call('/rest/v1/gmt_manual_debts', undefined, 'GET')).filter(d => d.person_name === 'أبو سامر');
     const de = (await H.call('/rest/v1/gmt_debt_events', undefined, 'GET')).filter(e => dd[0] && String(e.debt_id) === String(dd[0].id));
     ok(dd.length === 1 && dd[0].direction === 'i_owe' && Number(dd[0].amount) === 300 && de.length === 1 && de[0].cash_box === 'admin' && de[0].kind === 'create',
       '«🤝 دين من شخص» ⇐ دين «إلو عندي» 300 لأبو سامر + دخل لصندوق الإدارة');
     const C3 = await pg.evaluate(async () => { await loadManualDebts(); return GMTDebts.cashMoves(GMTDebts.events()).in; });
     ok(C3 === 300, 'الصندوق شاف السلفة داخلة 300 (والدفعة بتطلع منه ⇐ صافي صفر)');
-    await pg.evaluate(() => { const w = document.getElementById('gmt-popay'); w && w.remove(); window.GMT_BOX = null; });
-    // مصروف عام «من جيبي»
+    await pg.evaluate(() => { const w = document.getElementById('gmt-popay'); w && w.remove(); });
+    // مصروف عام: الكاش ما بيكفّي ⇐ «💼 ضخّ منّي»
+    await pg.evaluate(() => { window.GMT_BOX = { cash: 5, from: '2026-11-29' }; const C = GMTAsk.choose; GMTAsk.choose = async () => { GMTAsk.choose = C; return 'owner'; }; });
     await pg.evaluate(() => openAddExpenseModal(true)); await pg.waitForTimeout(300);
-    await pg.fill('#exp-title', 'اشتراك انستغرام'); await pg.selectOption('#exp-currency', 'usd'); await pg.fill('#exp-amount', '20'); await pg.selectOption('#exp-src', 'owner');
-    await pg.evaluate(() => saveExpense(true)); await pg.waitForTimeout(1200);
+    ok(!(await pg.$('#exp-src')), '(A1215) نافذة المصروف ما فيها خانة «من وين؟» دايمة');
+    await pg.fill('#exp-title', 'اشتراك انستغرام'); await pg.selectOption('#exp-currency', 'usd'); await pg.fill('#exp-amount', '20');
+    await pg.evaluate(() => saveExpense(true)); await pg.waitForTimeout(1200); await pg.evaluate(() => { window.GMT_BOX = null; });
     fm = await H.call('/rest/v1/gmt_fin_moves?voided=eq.false', undefined, 'GET');
     const exp = (await H.call('/rest/v1/gmt_expenses', undefined, 'GET')).find(e => e.title === 'اشتراك انستغرام');
     ok(exp && fm.length === 1 && Number(fm[0].amount) === 20 && fm[0].ref === 'exp:' + exp.id, 'مصروف «من جيبي» 20$ ⇐ ضخّ 20 مربوط بالمصروف');

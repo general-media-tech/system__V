@@ -544,7 +544,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-ledger.js?v=20261129a11"></script>
   <script src="gmt-debts.js?v=20261129a17"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
-  <script src="gmt-popay.js?v=20261129a17"></script><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
+  <script src="gmt-popay.js?v=20261129a18"></script><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261127b46"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261129a12"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
   <script src="gmt-staff.js?v=20261129a11"></script>
@@ -4287,11 +4287,7 @@ function openAddExpenseModal(isGeneral) {
       <div id="exp-kind-hint" style="display:none;font-size:10.5px;font-weight:800;color:#0f1219;margin-top:5px;">🏢 يُسجَّل أيضاً في «سجلّ الأصول» باسمه وقيمته وتاريخه (عند اعتماده) — ولا يُطرح من الربح.</div>
       </div>`}
 
-${acct === 'general' ? `<div style="margin-bottom:12px;">
-      <!-- (seq A1196 · A1201) «الدفعات لازم تتاخد من الكاش اللي بالصندوق … أو ينعرف من وين اندفع» -->
-      <label style="font-size:11px;font-weight:800;color:var(--text2);display:block;margin-bottom:5px;">من وين المصاري؟</label>
-      ${window.GMTPoPay && GMTPoPay.srcSelectHTML ? GMTPoPay.srcSelectHTML('exp-src', 'exp-lender') : '<select id="exp-src"><option value="box">🏦 من صندوق الإدارة</option></select>'}   <!-- (A1213 ب٣) نفس مكوّن نوافذ الدفع -->
-    </div>` : ''}
+<!-- (seq A1215) «من وين المصاري؟» ما عاد خانة دايمة — بيسأل بس لمّا الكاش ما بيكفّي (عند الحفظ) -->
 <div style="margin-bottom:16px;">
       <label style="font-size:11px;font-weight:800;color:var(--text2);display:block;margin-bottom:5px;">ملاحظة (اختياري)</label>
       <input type="text" id="exp-note" placeholder="تفاصيل إضافية..."
@@ -4351,11 +4347,11 @@ async function saveExpense(isGeneral) {
   if (isNaN(amount) || amount <= 0) { showToast('أدخل مبلغاً صحيحاً', 'err'); return; }
   if (currency === 'syp' && (isNaN(exchangeRate) || exchangeRate <= 0)) { showToast('أدخل سعر الصرف', 'err'); return; }
   /* (A1203) «من وين؟» — الكاش ما بيكفّي ⇐ لازم ضخّ أو دين */
-  const _src = isGeneral && !isDrawing ? (document.getElementById('exp-src')?.value || 'box') : 'box';
-  const _lender = (document.getElementById('exp-lender')?.value || '').trim();
+  let _src = 'box', _lender = '';
   const _usdNow = currency === 'usd' ? amount : (exchangeRate > 0 ? amount / exchangeRate : 0);
-  { const _e = (isGeneral && !isDrawing && autoApprove && window.GMTPoPay && GMTPoPay.srcCheck) ? GMTPoPay.srcCheck(_src, _lender, _usdNow) : '';   /* (A1213 ب٣) نفس الفحص */
-    if (_e) { showToast(_e, 'err'); document.getElementById(_src === 'loan' && !_lender ? 'exp-lender' : 'exp-src')?.focus(); return; } }
+  if (isGeneral && !isDrawing && autoApprove && window.GMTPoPay && GMTPoPay.askSrcIfShort) {   /* (A1215) بيسأل بس إذا الكاش ما بيكفّي */
+    const _sr = await GMTPoPay.askSrcIfShort(_usdNow); if (!_sr) return; _src = _sr.src; _lender = _sr.lender;
+  }
 
   try {
     const _row = {

@@ -140,6 +140,17 @@
     if (src === 'loan') return loanIn(lender, usd, at, 'سلفة ل' + (note || 'دفعة'), ref);
     return null;
   }
+  /* (seq A1215) «إذا في مصاري بالكاش ما في داعي يسألني» ⇐ السؤال بس لمّا الكاش الفعلي ما بيكفّي · بيرجّع {src, lender} أو null (لغى) */
+  async function askSrcIfShort(usd) {
+    var e = srcCheck('box', '', usd);
+    if (!e || !g.GMTAsk || !GMTAsk.choose) return { src: 'box', lender: '' };
+    var k = await GMTAsk.choose(e, { title: '💵 من وين المصاري؟', choices: [{ k: 'owner', t: SRC_OPTS[1].t, pri: 1 }, { k: 'loan', t: SRC_OPTS[2].t }, { k: 'box', t: SRC_OPTS[0].t + ' متل ما هو' }] });
+    if (!k) return null;
+    if (k !== 'loan') return { src: k, lender: '' };
+    var nm = await GMTAsk.prompt('🤝 اسم الشخص اللي سلّفك:', { title: 'دين من شخص' });
+    if (!nm || !String(nm).trim()) return null;
+    return { src: 'loan', lender: String(nm).trim() };
+  }
   async function srcVoid(ref, why) {
     if (!ref) return;
     try { await req('PATCH', 'gmt_fin_moves?ref=eq.' + encodeURIComponent(ref) + '&voided=is.false', { voided: true, voided_at: new Date().toISOString(), voided_by: who() || null, void_reason: why || 'إلغاء المصدر' }, 'return=minimal'); } catch (_) {}
@@ -219,17 +230,19 @@
               { k: 'ref_no', label: 'رقم الإيصال/الحوالة', placeholder: 'اختياري' },
               { k: 'paid_at', label: 'تاريخ الدفع', type: 'date', value: today() },
               { k: 'due_at', label: 'استحقاق الباقي (إن بقي شي)', type: 'date' },
-              srcFields()[0], srcFields()[1],
+
               { k: 'paid_by', label: 'مين سجّل/دفع', value: who() },
               { k: 'note', label: 'ملاحظة', placeholder: 'اختياري' }],
             submit: function (x) {
               if (!(num(x.amount) > 0)) return { error: 'اكتب مبلغاً أكبر من صفر', field: 'amount' };
               if (x.currency !== 'USD' && !(num(x.fx_rate) > 0)) return { error: 'اكتب سعر الصرف (لا جمع عملات بلا سعر صرف)', field: 'fx_rate' };
-              var _u = usdOf({ amount: x.amount, currency: x.currency, fx_rate: x.currency === 'USD' ? null : num(x.fx_rate) }), _e = srcCheck(x.src, x.lender, _u);
-              if (_e) return { error: _e, field: x.src === 'loan' && !String(x.lender || '').trim() ? 'lender' : 'src' };
+
               return true;
             } });
           if (!v) return;
+          /* (A1215) «من وين؟» بس إذا الكاش ما بيكفّي */
+          var _sr = await askSrcIfShort(usdOf({ amount: v.amount, currency: v.currency, fx_rate: v.currency === 'USD' ? null : num(v.fx_rate) }));
+          if (!_sr) return; v.src = _sr.src; v.lender = _sr.lender;
           await add(p, v);
         } else {
           var why = await GMTAsk.prompt('سبب إلغاء الدفعة (بتضلّ مسجّلة للتدقيق ولا بتنحذف):', { title: 'إلغاء دفعة' });
@@ -274,6 +287,6 @@
     });
     return w;
   }
-  g.GMTPoPay = { aging: aging, openAging: openAging, summary: summary, chip: chip, usdOf: usdOf, loadAll: loadAll, of: of, open: open, add: add, voidPay: voidPay, loanIn: loanIn, boxNow: boxNow, SRC_OPTS: SRC_OPTS, srcFields: srcFields, srcCheck: srcCheck, srcSelectHTML: srcSelectHTML, srcApply: srcApply, srcVoid: srcVoid, dueList: dueList, ST: ST, _cache: function () { return CACHE; } };
+  g.GMTPoPay = { aging: aging, openAging: openAging, summary: summary, chip: chip, usdOf: usdOf, loadAll: loadAll, of: of, open: open, add: add, voidPay: voidPay, loanIn: loanIn, boxNow: boxNow, SRC_OPTS: SRC_OPTS, srcFields: srcFields, srcCheck: srcCheck, askSrcIfShort: askSrcIfShort, srcSelectHTML: srcSelectHTML, srcApply: srcApply, srcVoid: srcVoid, dueList: dueList, ST: ST, _cache: function () { return CACHE; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTPoPay;
 })(typeof window !== 'undefined' ? window : globalThis);

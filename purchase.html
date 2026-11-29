@@ -220,7 +220,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-podocs.js?v=20261127b47"></script>
   <script src="gmt-xlmap.js?v=20261125b37"></script><!-- (TASK-B0564 · A989–A991) النظام يتعلّم شكل ملف كلّ مورّد --><!-- (TASK-B0560 · A1004 P6) أرشيف المستندات الخاصّ -->
   <script src="gmt-porecords.js?v=20261125b20"></script><!-- (TASK-B0547 · A1004 P2) سجلّات موحّدة -->
-  <script src="gmt-popay.js?v=20261129a17"></script><!-- (TASK-B0545 · A1004 P1) دفعات متعدّدة لفاتورة الشراء -->
+  <script src="gmt-popay.js?v=20261129a18"></script><!-- (TASK-B0545 · A1004 P1) دفعات متعدّدة لفاتورة الشراء -->
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261124b3" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
@@ -1870,12 +1870,11 @@ async function saveInstantPurchase(){
   { const _py=purchasePayer(); const _cp=cashOrNull(document.getElementById('ins-cash-payment').value)||0;
     if(_py&&_py.loanFrom!==undefined&&!String(_py.loanFrom||'').trim()){toast('اكتب اسم الشخص اللي سلّفك (جنب «من دفع؟»)','err');return;}
     const _sv=document.getElementById('ins-payer')?.value||'';
-    const _ce=(_cp>0&&_sv===''&&window.GMTPoPay&&GMTPoPay.srcCheck)?GMTPoPay.srcCheck('box','',_cp):'';   /* (A1213 ب٣) نفس الفحص */
-    if(_ce){
-      const _k=window.GMTAsk&&GMTAsk.choose?await GMTAsk.choose(_ce+'\nالدفعة '+_cp.toFixed(2)+'$.',{title:'من وين المصاري؟',choices:[{k:'pocket',t:'💼 ضخّ منّي (من جيبي)',pri:1},{k:'loan',t:'🤝 دين من شخص (سلفة)'},{k:'box',t:'🏦 من صندوق الإدارة متل ما هو'}]}):'box';
-      if(!_k)return;
-      if(_k!=='box'){const sel=document.getElementById('ins-payer');sel.value=_k;if(sel.onchange)sel.onchange();
-        if(_k==='loan'){const nm=sel.closest('[data-payer-box]').querySelector('[data-payer-name]');const who=await GMTAsk.prompt('اسم الشخص اللي سلّفك:');if(!who||!String(who).trim())return;if(nm)nm.value=String(who).trim();}}
+    /* (A1215) بيسأل بس إذا الكاش ما بيكفّي — نفس سؤال كلّ النوافذ */
+    if(_cp>0&&_sv===''&&window.GMTPoPay&&GMTPoPay.askSrcIfShort){
+      const _sr=await GMTPoPay.askSrcIfShort(_cp); if(!_sr)return;
+      if(_sr.src!=='box'){const sel=document.getElementById('ins-payer');sel.value=_sr.src==='owner'?'pocket':'loan';if(sel.onchange)sel.onchange();
+        if(_sr.src==='loan'){const nm=sel.closest('[data-payer-box]').querySelector('[data-payer-name]');if(nm)nm.value=_sr.lender;}}
     } }
 /* PUR-5 (2026-07-13): الشراء الفوري كان يرفض العمل بلا اختيار فرع.
      القرار المعتمد: **الافتراضي حلب** — لا نعطّل العملية بلا داعٍ. */

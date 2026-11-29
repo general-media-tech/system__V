@@ -20,10 +20,11 @@ const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
     const { browser, pg, errs } = await H.open('admin_pos.html?tab=expenses&add=general', { init: H.ADMIN_INIT, w: W, h: W < 500 ? 844 : 900, mobile: W < 500, wait: 6000 });
     /* (seq A1203) المصروف من الصندوق بيتطلّب كاش كافي ⇐ ① الكاش ما بيكفّي ⇒ «من وين المصاري؟» · بعدها كاش كافي لباقي الفحوص */
     await pg.evaluate(() => { window.GMT_BOX = { cash: 5, from: '2026-11-29' }; });
-    await pg.waitForSelector('#exp-src', { timeout: 6000 }).catch(() => {});
+    await pg.waitForSelector('#exp-title', { timeout: 6000 }).catch(() => {});
+    await pg.evaluate(() => { window.__q = ''; GMTAsk.choose = async (m) => { window.__q = m; return null; }; });   /* (A1215) السؤال بس لمّا الكاش ما بيكفّي — نلغيه هون */
     await pg.evaluate(() => { document.getElementById('exp-title').value = 'فحص الكاش'; document.getElementById('exp-currency').value = 'usd'; document.getElementById('exp-amount').value = '10'; });
     await pg.evaluate(() => document.querySelector('#modal-body button[onclick^="saveExpense"]').click()); await pg.waitForTimeout(700);
-    const _blocked = await pg.evaluate(() => ({ t: [...document.querySelectorAll('.toast,#toast,[class*=toast]')].map(x => x.textContent).join(' | '), n: allExpenses.filter(e => e.title === 'فحص الكاش').length }));
+    const _blocked = await pg.evaluate(() => ({ t: window.__q || '', n: allExpenses.filter(e => e.title === 'فحص الكاش').length }));
     ok(_blocked.n === 0 && /من وين المصاري/.test(_blocked.t), W + ': (A1203) مصروف 10$ والكاش الفعلي 5$ ⇒ ما بينحفظ وبيسأل «من وين المصاري؟»');
     await pg.evaluate(() => { window.GMT_BOX = { cash: 1e6, from: '2026-11-29' }; window.gmtRefreshBox = () => null; });
     await pg.waitForSelector('#exp-acct', { timeout: 8000 }).catch(() => {});
