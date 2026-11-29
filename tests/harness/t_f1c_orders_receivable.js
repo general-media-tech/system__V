@@ -23,6 +23,12 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   await pg.evaluate(() => switchTab('accounting')); await pg.waitForTimeout(700);
   const acc = await pg.evaluate(() => document.getElementById('app-content').innerText);
   ok(/3,?087/.test(acc), 'المحاسبة: «المعلّق عند شركات الشحن» = 3087 (المراد تحصيله · بلا المحذوف)');
+  // (A1213 ب٦ · ب٨) بطاقة المعلّق ⇐ رابط لتبويب الديون مفلتر · الكاش الفعلي الرقم الوحيد الكبير والدفتري منطوي
+  const card = await pg.evaluate(() => ({ live: !!document.querySelector('[data-live-cash]'), bookClosed: (document.querySelector('[data-book-balance]') || {}).open === false, finIn: !!document.querySelector('[data-fin-in]') && document.querySelector('[data-fin-in]').offsetParent !== null }));
+  ok(card.live && card.bookClosed && card.finIn, '(ب٨) «💵 الكاش الفعلي» فوق · «📚 الدفتري» منطوي · «💵 دخل مال» ظاهر: ' + JSON.stringify(card));
+  await pg.click('[data-acc-ship-pending]'); await pg.waitForTimeout(700);
+  const af = await pg.evaluate(() => ({ src: (document.querySelector('[data-gd-src]') || {}).value, n: document.querySelectorAll('[data-debt-src="order"]').length, other: document.querySelectorAll('[data-debt-row]:not([data-debt-src="order"])').length }));
+  ok(af.src === 'order' && af.n === 2 && af.other === 0, '(ب٦) بطاقة «🚚 معلّق عند شركات الشحن» ⇐ تبويب الديون مفلتر عالأوردرات: ' + JSON.stringify(af));
   const real = errs.filter(e => !/status of (400|401|404|406|503)|Failed to load resource|favicon/.test(e));
   ok(!real.length, 'لا أخطاء JS ' + real.slice(0, 2).join(' / '));
   await browser.close();

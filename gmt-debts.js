@@ -183,8 +183,11 @@
         (rem > 0.005 ? '<button class="gd-btn" data-gd-pay="' + esc(d.id) + '" style="background:#dcfce7;color:#15803d;flex:1">💵 ' + (d.direction === 'owed_to_me' ? 'أخذت منه دفعة' : 'دفعتله دفعة') + '</button>' : '') +
         '<button class="gd-btn" data-gd-edit="' + esc(d.id) + '">✏️ تعديل</button>' +
         '<button class="gd-btn" data-gd-log="' + esc(d.id) + '">📜 السجلّ' + ((d._events || []).length ? ' (' + d._events.length + ')' : '') + '</button>' +
-        '<a class="gd-btn" href="orders.html?fromdoc=debt:' + esc(d.id) + '" title="📦 أوردر شحن من هالدين (seq A1212)" style="text-decoration:none">📦 أوردر</a>' +
-        '<button class="gd-btn" data-gd-void="' + esc(d.id) + '" style="background:#fef2f2;color:#b91c1c" title="إبطال بسبب — ما بينحذف">🗑</button>' +
+        /* (A1213 ب٧) زحمة أزرار ⇐ «🚚 أوردر» و«🗑 إبطال» تحت «⋯» */
+        '<details class="gd-more" style="display:inline-block;position:relative"><summary class="gd-btn" style="list-style:none;cursor:pointer" title="المزيد">⋯</summary>' +
+          '<div style="position:absolute;inset-inline-end:0;top:110%;z-index:5;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:150px;box-shadow:0 8px 24px rgba(2,6,23,.15)">' +
+          '<a class="gd-btn" href="orders.html?fromdoc=debt:' + esc(d.id) + '" title="أوردر شحن من هالدين (seq A1212)" style="text-decoration:none">🚚 أوردر شحن</a>' +
+          '<button class="gd-btn" data-gd-void="' + esc(d.id) + '" style="background:#fef2f2;color:#b91c1c" title="إبطال بسبب — ما بينحذف">🗑 إبطال</button></div></details>' +
       '</div></div>';
   }
   function invCard(d, D, rem, od) {
@@ -544,5 +547,5 @@
   }
   global.GMTDebts = { normName: normName, summarize: summarize, enrich: enrich, persons: persons, cashMoves: cashMoves, isOpen: isOpen, remainOf: remainOf, overdue: overdue,
     loadEvents: loadEvents, events: function () { return EVENTS; }, setEvents: function (e) { EVENTS = e || []; },
-    init: function (ctx) { CTX = ctx; }, fromSale: fromSale, fromPurchase: fromPurchase, fromOrder: fromOrder, openOrders: openOrders, orderDue: orderDue, SRC: SRC, renderSection: renderSection, openNew: openNew, openPerson: openPerson, openLog: openLog, pay: pay, edit: edit, DIR: DIR };
+    init: function (ctx) { CTX = ctx; }, setFilter: function (f) { f = f || {}; ['q', 'dir', 'status', 'view', 'src'].forEach(function (k) { if (f[k] != null) ST[k] = f[k]; }); if (f.src) { ST.view = 'debts'; ST.dir = 'all'; } }, fromSale: fromSale, fromPurchase: fromPurchase, fromOrder: fromOrder, openOrders: openOrders, orderDue: orderDue, SRC: SRC, renderSection: renderSection, openNew: openNew, openPerson: openPerson, openLog: openLog, pay: pay, edit: edit, DIR: DIR };
 })(typeof window !== 'undefined' ? window : globalThis);

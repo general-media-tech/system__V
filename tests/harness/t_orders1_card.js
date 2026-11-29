@@ -61,16 +61,16 @@ const SHOT = '/tmp/claude-0/-home-user-system--V/dfe65fb9-bcc1-5e5a-be94-906828e
 
     // ═══ ربط فاتورة نقل ═══
     await pg.evaluate((id) => openLinkTransferInvoice(id), S);
-    await pg.waitForSelector('#trf-link-ov [data-i]');
-    const lst = await pg.evaluate(() => [...document.querySelectorAll('#trf-link-ov [data-i]')].map(b => b.textContent.replace(/\s+/g, ' ').trim()));
+    await pg.waitForSelector('#doc-link-ov [data-i]');
+    const lst = await pg.evaluate(() => [...document.querySelectorAll('#doc-link-ov [data-i]')].map(b => b.textContent.replace(/\s+/g, ' ').trim()));
     ok(lst.length === 2 && /TRF-20261005-0930/.test(lst[0]) && /دمشق/.test(lst[0]) && /في الطريق/.test(lst[0]),'المنتقي يعرض فواتير النقل الموجودة (الأحدث أولاً): ' + lst.join(' || '));
-    await pg.fill('#trf-link-ov [data-q]', '1010'); await pg.waitForTimeout(600);
-    const lst2 = await pg.evaluate(() => [...document.querySelectorAll('#trf-link-ov [data-i]')].map(b => b.textContent.replace(/\s+/g, ' ').trim()));
+    await pg.fill('#doc-link-ov [data-q]', '1010'); await pg.waitForTimeout(600);
+    const lst2 = await pg.evaluate(() => [...document.querySelectorAll('#doc-link-ov [data-i]')].map(b => b.textContent.replace(/\s+/g, ' ').trim()));
     ok(lst2.length === 1 && /TRF-20261001-1010/.test(lst2[0]), 'البحث برقم الفاتورة: ' + lst2.join(' || '));
-    const ovBox = await pg.evaluate(() => { const b = document.querySelector('#trf-link-ov > div').getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), vw: innerWidth, vh: innerHeight }; });
+    const ovBox = await pg.evaluate(() => { const b = document.querySelector('#doc-link-ov > div').getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), vw: innerWidth, vh: innerHeight }; });
     ok(ovBox.l >= 0 && ovBox.r <= ovBox.vw && ovBox.t >= 0 && ovBox.b <= ovBox.vh + 1, 'نافذة المنتقي داخل الشاشة ' + JSON.stringify(ovBox));
     await pg.screenshot({ path: SHOT + 'orders1_trf_picker_' + w + '.png' });
-    await pg.evaluate(() => document.querySelector('#trf-link-ov [data-i]').click());
+    await pg.evaluate(() => document.querySelector('#doc-link-ov [data-i]').click());
     await pg.waitForTimeout(900);
     let db = await H.call('/rest/v1/gmt_orders?id=eq.' + S, undefined, 'GET');
     ok(db[0].transfer_invoice_no === 'TRF-20261001-1010', 'الرابط محفوظ على الأوردر في القاعدة: ' + db[0].transfer_invoice_no);
@@ -78,16 +78,16 @@ const SHOT = '/tmp/claude-0/-home-user-system--V/dfe65fb9-bcc1-5e5a-be94-906828e
     ok(/TRF-20261001-1010/.test(line || ''), 'سطر «🔗 فاتورة نقل» على البطاقة: ' + (line || '').trim());
     // ⋮ الآن يقول «تغيير أو فكّ»، والفكّ يمسح الرابط
     await pg.evaluate((id) => openLinkTransferInvoice(id), S);
-    await pg.waitForSelector('#trf-link-ov [data-unlink]');
-    await pg.evaluate(() => document.querySelector('#trf-link-ov [data-unlink]').click());
+    await pg.waitForSelector('#doc-link-ov [data-unlink]');
+    await pg.evaluate(() => document.querySelector('#doc-link-ov [data-unlink]').click());
     await pg.waitForTimeout(900);
     db = await H.call('/rest/v1/gmt_orders?id=eq.' + S, undefined, 'GET');
     ok(db[0].transfer_invoice_no === null, 'فكّ الارتباط يمسح المرجع من القاعدة');
     // العمود غير موجود ⇒ يُحفَظ على الجهاز ويُقال صراحةً
     await H.call('/__opts', { reject_cols: ['transfer_invoice_no'] });
     await pg.evaluate((id) => openLinkTransferInvoice(id), S);
-    await pg.waitForSelector('#trf-link-ov [data-i]');
-    await pg.evaluate(() => document.querySelector('#trf-link-ov [data-i]').click());
+    await pg.waitForSelector('#doc-link-ov [data-i]');
+    await pg.evaluate(() => document.querySelector('#doc-link-ov [data-i]').click());
     await pg.waitForTimeout(900);
     const toast = await pg.evaluate(() => [...document.querySelectorAll('#toast-wrap > div')].map(d => d.textContent).join(' | '));
     const loc = await pg.evaluate(() => localStorage.getItem('gmt_transfer_link'));
@@ -100,10 +100,10 @@ const SHOT = '/tmp/claude-0/-home-user-system--V/dfe65fb9-bcc1-5e5a-be94-906828e
     await H.call('/__reset', {});
     await pg.evaluate((id) => openLinkTransferInvoice(id), P);
     await pg.waitForTimeout(700);
-    const empty = await pg.evaluate(() => (document.querySelector('#trf-link-ov [data-list]') || {}).textContent);
+    const empty = await pg.evaluate(() => (document.querySelector('#doc-link-ov [data-list]') || {}).textContent);
     ok(/لا توجد فواتير نقل/.test(empty || ''), 'لا فواتير نقل ⇒ رسالة صريحة: ' + (empty || '').trim());
     if (w !== 1366) {
-      await pg.evaluate(() => document.getElementById('trf-link-ov') && document.getElementById('trf-link-ov').remove());
+      await pg.evaluate(() => document.getElementById('doc-link-ov') && document.getElementById('doc-link-ov').remove());
     }
     const real = errs.filter(e => !/404|400|favicon|Failed to load/.test(e));
     ok(real.length === 0, 'لا أخطاء JS ' + real.slice(0, 2).join(' | '));

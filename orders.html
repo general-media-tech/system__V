@@ -127,7 +127,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261003"></script>
-  <script src="gmt-core.js?v=20261128a9"></script>
+  <script src="gmt-core.js?v=20261129a17"></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261124b3" defer></script>
@@ -2493,8 +2493,9 @@ const DOC_KINDS = [
       url: q => 'invoices?select=id,inv_number,customer_name,customer_phone,total,branch_name,created_at,is_refund&is_refund=not.is.true&order=created_at.desc&limit=40' + (q ? '&or=(inv_number.ilike.*' + encodeURIComponent(q) + '*,customer_name.ilike.*' + encodeURIComponent(q) + '*,customer_phone.ilike.*' + encodeURIComponent(q) + '*)' : ''),
       map: r => ({ id: r.id, ref: r.inv_number || r.id, name: r.customer_name || '', phone: r.customer_phone || '', amount: Number(r.total) || 0, sub: (r.branch_name || '') + ' · ' + String(r.created_at || '').slice(0, 10) }) },
     { k: 'transfer', t: '🔁 نقل', ph: 'رقم فاتورة النقل',
-      url: q => 'branch_stock_transfers?select=id,transfer_number,from_branch_name,to_branch_name,title,status,created_at&order=created_at.desc&limit=40' + (q ? '&transfer_number=ilike.*' + encodeURIComponent(q) + '*' : ''),
-      map: r => ({ id: r.id, ref: r.transfer_number || r.id, name: r.to_branch_name || '', phone: '', amount: 0, sub: (r.from_branch_name || '—') + ' ← ' + (r.to_branch_name || '—') + ' · ' + String(r.created_at || '').slice(0, 10) + (r.title ? ' · ' + r.title : '') }) },
+      url: q => 'branch_stock_transfers?select=id,transfer_number,from_branch,from_branch_name,to_branch,to_branch_name,title,status,created_at&order=created_at.desc&limit=40' + (q ? '&transfer_number=ilike.*' + encodeURIComponent(q) + '*' : ''),
+      map: r => ({ id: r.id, ref: r.transfer_number || r.id, name: r.to_branch_name || '', phone: '', amount: 0, sub: (r.from_branch_name || r.from_branch || '—') + ' ← ' + (r.to_branch_name || r.to_branch || '—') + ' · ' + String(r.created_at || '').slice(0, 10) + ' · ' + ((typeof TRF_STATUS_AR !== 'undefined' && TRF_STATUS_AR[r.status]) || r.status || '') + (r.title ? ' · ' + r.title : '') }),
+      empty: q => q ? 'لا فاتورة نقل بهذا الرقم.' : 'لا توجد فواتير نقل في النظام بعد.' },
     { k: 'purchase', t: '🛒 شراء فوري', ph: 'رقم الفاتورة · المورّد',
       url: q => 'import_log?select=id,inv_number,supplier,supplier_phone,total_amount,inv_date,status&inv_type=eq.instant&order=created_at.desc&limit=40' + (q ? '&or=(inv_number.ilike.*' + encodeURIComponent(q) + '*,supplier.ilike.*' + encodeURIComponent(q) + '*)' : ''),
       map: r => ({ id: r.id, ref: r.inv_number || ('#' + r.id), name: r.supplier || '', phone: r.supplier_phone || '', amount: Number(r.total_amount) || 0, sub: String(r.inv_date || '') + (r.status === 'transit' ? ' · 🕓 لسّا ما استلمت' : '') }) },
@@ -2524,7 +2525,7 @@ async function applyDocLink(id, kind, d) {
         if (o.invoice_id && String(o.invoice_id) !== String(d.id)) { showToast('⛔ الأوردر مربوط بفاتورة مبيع #' + (o.invoice_number || o.invoice_id) + ' — «مرتجع الفاتورة / فكّ الارتباط» أوّل', 'err'); return; }
         Object.assign(patch, { invoice_id: d.id, invoice_number: String(d.ref), linked_invoice_id: String(d.id), is_locked: true });
     } else if (kind === 'transfer') {
-        const r0 = await saveTransferInvoice(id, String(d.ref)); if (!r0.ok) { showToast('⛔ ' + (r0.error || 'ما انحفظ'), 'err'); return; }
+        const r0 = await saveTransferInvoice(id, String(d.ref)); const m0 = savedMsg('ربط فاتورة النقل #' + d.ref, r0); if (!r0.ok || r0.queued || /الجهاز/.test(m0.t)) { showToast(m0.t, m0.type); }
     } else Object.assign(patch, { doc_type: kind, doc_id: String(d.id), doc_ref: String(d.ref) });
     if (Object.keys(patch).length) {
         const r = await orderPatchChecked(id, patch);
@@ -2536,6 +2537,13 @@ async function applyDocLink(id, kind, d) {
     try { window.GMTAudit && GMTAudit.log({ action: 'order_doc_link', entity: 'gmt_orders', entityId: String(id), entityName: o.name || '', newValue: kind + ' ' + d.ref }); } catch (_) {}
     render();
 }
+async function unlinkDoc(id) {
+    const o = orders.find(x => x.id == id); if (!o) return;
+    if (transferInvoiceOf(o)) { const r = await saveTransferInvoice(id, null); const m = savedMsg('فكّ ارتباط فاتورة النقل', r); showToast(m.t, m.type); }
+    if (o.doc_type) { const r = await orderPatchChecked(id, { doc_type: null, doc_id: null, doc_ref: null }); if (r.ok) { o.doc_type = o.doc_id = o.doc_ref = null; showToast('✅ انفكّ الارتباط', 'ok'); } else showToast('⛔ ' + (r.error || ''), 'err'); }
+    try { window.GMTAudit && GMTAudit.log({ action: 'order_doc_unlink', entity: 'gmt_orders', entityId: String(id) }); } catch (_) {}
+    render();
+}
 window.openLinkDoc = (id, presetKind) => {
     const o = id != null ? orders.find(x => x.id == id) : null;
     const old = document.getElementById('doc-link-ov'); if (old) old.remove();
@@ -2545,7 +2553,8 @@ window.openLinkDoc = (id, presetKind) => {
     ov.innerHTML = '<div class="bg-white w-full sm:w-[520px] rounded-t-3xl sm:rounded-3xl p-4 pb-6 max-h-[88vh] flex flex-col" role="dialog" aria-label="ربط بمستند">' +
         '<div class="flex items-center justify-between mb-2"><p class="font-black text-gray-800 text-sm">🔗 ' + (o ? 'ربط بمستند — ' + escH(o.name || '') : 'أوردر جديد من مستند') + '</p>' +
         '<button type="button" data-x data-gmt-close class="w-9 h-9 rounded-xl bg-gray-100 text-gray-600 font-black">✕</button></div>' +
-        (o && docLinkLabel(o) ? '<div class="text-[12px] font-black text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-2xl p-2 mb-2">المرتبط الآن: ' + escH(docLinkLabel(o)) + '</div>' : '') +
+        (o && docLinkLabel(o) ? '<div class="flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-2xl p-2 mb-2"><span class="text-[12px] font-black text-emerald-800">المرتبط الآن: ' + escH(docLinkLabel(o)) + '</span>' +
+            ((o.invoice_number || o.invoice_id) ? '<span class="text-[10.5px] font-bold text-gray-500">فكّ المبيع من ⋮ «مرتجع الفاتورة / فكّ الارتباط»</span>' : '<button type="button" data-unlink class="px-3 py-1.5 rounded-xl bg-white border border-red-200 text-red-700 text-[11px] font-black">فكّ الارتباط</button>') + '</div>' : '') +
         '<div data-tabs class="flex gap-1 mb-2 overflow-x-auto">' + DOC_KINDS.map(k => '<button type="button" data-k="' + k.k + '" aria-pressed="' + (k.k === kind) + '" class="shrink-0 px-3 py-1.5 rounded-xl text-[12px] font-black border">' + k.t + '</button>').join('') + '</div>' +
         '<input type="search" data-q class="w-full p-3 mb-2 bg-gray-50 rounded-xl text-sm font-bold border border-gray-200">' +
         '<p class="text-[10.5px] font-bold text-gray-500 mb-1">الاستيراد إله شحنات لحاله (🚢 الشحنات بالمشتريات) — مو هون.</p>' +
@@ -2564,11 +2573,12 @@ window.openLinkDoc = (id, presetKind) => {
             list.innerHTML = rows.length ? rows.map((d, i) => '<button type="button" data-i="' + i + '" class="w-full text-right p-3 rounded-2xl border border-gray-200 bg-gray-50">' +
                 '<span class="block text-[13px] font-black text-gray-800">' + escH(d.ref) + (d.amount ? ' · $' + d.amount.toFixed(2) : '') + '</span>' +
                 '<span class="block text-[11px] font-bold text-gray-500 mt-0.5">' + escH([d.name, d.phone].filter(Boolean).join(' · ')) + (d.sub ? ' · ' + escH(d.sub) : '') + '</span></button>').join('')
-                : '<p class="text-center text-gray-500 text-xs font-bold py-6">ما في نتائج</p>';
+                : '<p class="text-center text-gray-500 text-xs font-bold py-6">' + escH(K.empty ? K.empty(qi.value.trim()) : 'ما في نتائج') + '</p>';
         } catch (e) { if (my === seq) list.innerHTML = '<p class="text-center text-red-600 text-xs font-bold py-6">تعذّر التحميل: ' + escH(e.message || '') + '</p>'; }
     };
     ov.addEventListener('click', async e => {
         if (e.target === ov || e.target.closest('[data-x]')) { ov.remove(); return; }
+        if (o && e.target.closest('[data-unlink]')) { ov.remove(); await unlinkDoc(o.id); return; }
         const t = e.target.closest('[data-k]'); if (t) { kind = t.getAttribute('data-k'); tabs(); load(); return; }
         const b = e.target.closest('[data-i]'); if (!b) return;
         const d = rows[+b.getAttribute('data-i')]; ov.remove();
@@ -2643,61 +2653,8 @@ async function loadTransferInvoices(q) {
     list.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
     return { rows: list };
 }
-window.openLinkTransferInvoice = (id) => {
-    const o = orders.find(x => x.id == id); if (!o) return;
-    const cur = transferInvoiceOf(o);
-    const old = document.getElementById('trf-link-ov'); if (old) old.remove();
-    const ov = document.createElement('div');
-    ov.id = 'trf-link-ov';
-    ov.className = 'fixed inset-0 z-[9000] bg-black/50 flex items-end sm:items-center justify-center';
-    ov.innerHTML = '<div class="bg-white w-full sm:w-[460px] rounded-t-3xl sm:rounded-3xl p-4 pb-6 max-h-[88vh] flex flex-col" role="dialog" aria-label="ربط فاتورة نقل">' +
-        '<div class="flex items-center justify-between mb-2"><p class="font-black text-gray-800 text-sm">🔗 ربط فاتورة نقل — ' + escH(o.name || '') + '</p>' +
-        '<button type="button" data-x class="w-9 h-9 rounded-xl bg-gray-100 text-gray-600 font-black">✕</button></div>' +
-        (cur ? '<div class="flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-2xl p-3 mb-2"><span class="text-[12px] font-black text-emerald-800">المرتبطة الآن: <span dir="ltr">#' + escH(cur) + '</span></span>' +
-               '<button type="button" data-unlink class="px-3 py-1.5 rounded-xl bg-white border border-red-200 text-red-700 text-[11px] font-black">فكّ الارتباط</button></div>' : '') +
-        '<input type="search" data-q placeholder="ابحث برقم فاتورة النقل…" dir="ltr" class="w-full p-3 mb-2 bg-gray-50 rounded-xl text-sm font-bold border border-gray-200 text-center">' +
-        '<div data-list class="overflow-y-auto flex-1 space-y-2"><p class="text-center text-gray-400 text-xs font-bold py-6">جارٍ تحميل فواتير النقل…</p></div></div>';
-    document.body.appendChild(ov);
-    const list = ov.querySelector('[data-list]'), qi = ov.querySelector('[data-q]');
-    let rowsNow = [], tmr = null, seq = 0;
-    const paint = (msg) => {
-        if (msg) { list.innerHTML = '<p class="text-center text-gray-500 text-xs font-bold py-6">' + escH(msg) + '</p>'; return; }
-        list.innerHTML = rowsNow.map((t, i) => {
-            const no = String(t.transfer_number || t.id);
-            const d = String(t.created_at || '').replace('T', ' ').slice(0, 10);
-            return '<button type="button" data-i="' + i + '" class="w-full text-right p-3 rounded-2xl border ' + (no === cur ? 'border-emerald-400 bg-emerald-50' : 'border-gray-200 bg-gray-50') + '">' +
-                '<span class="block text-[13px] font-black text-gray-800" dir="ltr" style="text-align:right">#' + escH(no) + '</span>' +
-                '<span class="block text-[11px] font-bold text-gray-500 mt-0.5">' + escH((t.from_branch_name || t.from_branch || '—') + ' ← ' + (t.to_branch_name || t.to_branch || '—')) +
-                ' · ' + escH(d) + ' · ' + escH(TRF_STATUS_AR[t.status] || t.status || '') + '</span></button>';
-        }).join('');
-    };
-    const load = async (q) => {
-        const my = ++seq;
-        try {
-            const r = await loadTransferInvoices(q);
-            if (my !== seq) return;
-            rowsNow = r.rows;
-            if (r.missing) paint('جدول فواتير النقل غير موجود في القاعدة — لا فواتير نقل لتربطها.');
-            else if (!rowsNow.length) paint(q ? 'لا فاتورة نقل بهذا الرقم.' : 'لا توجد فواتير نقل في النظام بعد.');
-            else paint();
-        } catch (e) { if (my === seq) paint('تعذّر تحميل فواتير النقل: ' + (e && e.message || 'خطأ')); }
-    };
-    const apply = async (no) => {
-        ov.remove();
-        const r = await saveTransferInvoice(id, no);
-        const m = savedMsg(no ? 'ربط فاتورة النقل #' + no : 'فكّ ارتباط فاتورة النقل', r);
-        showToast(m.t, m.type);
-        render();
-    };
-    ov.addEventListener('click', (e) => {
-        if (e.target === ov || e.target.closest('[data-x]')) { ov.remove(); return; }
-        if (e.target.closest('[data-unlink]')) { apply(''); return; }
-        const b = e.target.closest('[data-i]'); if (!b) return;
-        const t = rowsNow[+b.getAttribute('data-i')]; if (t) apply(String(t.transfer_number || t.id));
-    });
-    qi.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(() => load(qi.value.trim()), 250); });
-    load('');
-};
+/* (seq A1213 · ب٢) نافذة ربط فاتورة النقل القديمة اندمجت بـ«🔗 ربط بمستند» (تبويب نقل) — نفس الحفظ (saveTransferInvoice + الذاكرة المحلية) والفكّ والحالات */
+window.openLinkTransferInvoice = (id) => openLinkDoc(id, 'transfer');
 function deliveredButtonsHTML(o, c) {
     const isM = hasSenderInfo(o);   // (TASK-0163) «💸 الحوالة» للمفتي والقدموس ومسارات
     const big = 'flex-1 min-w-0 py-3.5 rounded-xl text-[13px] font-black whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors';
@@ -10478,9 +10435,8 @@ window.returnReceive = async (id) => {
     /* ③ (seq A1208) تالفة/ناقصة بقيمة ⇒ خسارة («خسائر» — بتنقص الربح) · الكمّية بتنصلح بالجرد/التسوية (التالف ما بينباع) */
     if (f.loss > 0) {
         const ref = (o.serial_code || ('#' + o.id));
-        const lrow = { title: 'خسارة مرتجع ' + f.condition + ' ' + ref + ' — ' + (o.name || ''), amount: f.loss, currency: 'usd',
-            note: [f.condition_note, o.product, 'استلمه ' + f.by + ' (' + bName + ')', 'الكمّية التالفة/الناقصة بتنشال من المخزون بالجرد/التسوية'].filter(Boolean).join(' · '),
-            is_general: true, approved: true, approved_at: at, kind: 'خسائر', category: 'مرتجع ' + f.condition, requested_by: op || 'الأوردرات', created_by: op };
+        const lrow = GMTUtil.returnLossRow({ ref: ref + ' — ' + (o.name || ''), condition: f.condition, amount: f.loss, approved: true, by: op || 'الأوردرات',
+            note: [f.condition_note, o.product, 'استلمه ' + f.by + ' (' + bName + ')'].filter(Boolean).join(' · ') });   /* (A1213 ب٥) نفس قاعدة نقطة البيع */
         try {
             const rs = await fetch(`${SUPA_URL}/rest/v1/gmt_expenses`, { method: 'POST', headers: Object.assign({}, SB_HEADERS, { 'Content-Type': 'application/json', Prefer: 'return=representation' }), body: JSON.stringify(lrow) });
             const j = rs.ok ? await rs.json() : null; if (!rs.ok || !Array.isArray(j) || !j[0]) throw new Error('HTTP ' + rs.status);
@@ -11609,7 +11565,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261129a16"></script>
+<script src="gmt-whatsnew.js?v=20261129a17"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

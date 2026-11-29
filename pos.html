@@ -1241,7 +1241,7 @@ window.GMT_FEATURES = [
 </script>
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261128a9"></script>
+  <script src="gmt-core.js?v=20261129a17"></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
   <script src="gmt-invoice-tpl.js?v=20261121k"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
@@ -6840,10 +6840,9 @@ async function _confirmRefundInner() {
       _lossUsd = round2(_lossUsd);
       const _isAdm = (() => { try { return !!(window.GMTRole && GMTRole.isAdmin()); } catch (_) { return false; } })();
       try {
-        const lr = await sbPostAdaptive('/rest/v1/gmt_expenses', [{ title: 'خسارة مرتجع تالف — فاتورة #' + (refundInvoice.inv_number || refundInvoice.id), amount: _lossUsd, currency: 'usd',
-          note: refundedItems.map(i => (i.product_name || i.name || '') + ' ×' + i.refundQty).join(' · ') + (_noCost.length ? ' · بلا كلفة معروفة (ما انحسبت): ' + _noCost.join('، ') : '') + ' · ' + (document.getElementById('refund-reason')?.value || ''),
-          is_general: true, approved: _isAdm, approved_at: _isAdm ? new Date().toISOString() : null, kind: 'خسائر', category: 'مرتجع تالف', branch_key: null,
-          requested_by: (typeof getOperatorName === 'function' && getOperatorName()) || branch.name || 'نقطة البيع' }], { keep: ['title', 'amount', 'currency'] });
+        const lr = await sbPostAdaptive('/rest/v1/gmt_expenses', [GMTUtil.returnLossRow({ ref: 'فاتورة #' + (refundInvoice.inv_number || refundInvoice.id), condition: 'تالف', amount: _lossUsd, approved: _isAdm,
+          by: (typeof getOperatorName === 'function' && getOperatorName()) || branch.name || 'نقطة البيع',
+          note: refundedItems.map(i => (i.product_name || i.name || '') + ' ×' + i.refundQty).join(' · ') + (_noCost.length ? ' · بلا كلفة معروفة (ما انحسبت): ' + _noCost.join('، ') : '') + ' · ' + (document.getElementById('refund-reason')?.value || '') })], { keep: ['title', 'amount', 'currency'] });   /* (A1213 ب٥) نفس قاعدة الأوردرات */
         if (lr.error) _refundIssues.push('تعذّر تسجيل خسارة التالف (' + String(lr.error).slice(0, 60) + ')');
         else if (_noCost.length) _refundIssues.push('خسارة التالف انسجّلت ' + _lossUsd.toFixed(2) + '$ — بس ' + _noCost.join('، ') + ' بلا كلفة معروفة (ما انحسب)');
       } catch (eL) { _refundIssues.push('تعذّر تسجيل خسارة التالف: ' + ((eL && eL.message) || eL)); }
@@ -11809,7 +11808,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261129a16"></script>
+<script src="gmt-whatsnew.js?v=20261129a17"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

@@ -520,7 +520,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261128a9"></script>
+  <script src="gmt-core.js?v=20261129a17"></script>
 <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
   <script src="gmt-packages.js?v=20261128a9" defer></script>
@@ -543,8 +543,8 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-ledger.js?v=20261129a11"></script>
-  <script src="gmt-debts.js?v=20261129a16"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
-  <script src="gmt-popay.js?v=20261129a11"></script><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
+  <script src="gmt-debts.js?v=20261129a17"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
+  <script src="gmt-popay.js?v=20261129a17"></script><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261127b46"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261129a12"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
   <script src="gmt-staff.js?v=20261129a11"></script>
@@ -4289,13 +4289,8 @@ function openAddExpenseModal(isGeneral) {
 
 ${acct === 'general' ? `<div style="margin-bottom:12px;">
       <!-- (seq A1196 · A1201) «الدفعات لازم تتاخد من الكاش اللي بالصندوق … أو ينعرف من وين اندفع» -->
-      <label style="font-size:11px;font-weight:800;color:var(--text2);display:block;margin-bottom:5px;">من وين انْدفع؟</label>
-      <select id="exp-src" style="width:100%;border:2px solid var(--border);border-radius:10px;padding:10px 14px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;outline:none;box-sizing:border-box;">
-        <option value="box" selected>🏦 من صندوق الإدارة${window.GMT_BOX ? ' (الكاش الفعلي ' + GMT_BOX.cash.toFixed(2) + '$)' : ''}</option>
-        <option value="owner">💼 ضخّ منّي (من جيبي — الصندوق ما بيتأثّر)</option>
-        <option value="loan">🤝 دين من شخص (سلفة — بينسجّل بالديون)</option>
-      </select>
-      <input type="text" id="exp-lender" placeholder="اسم الشخص اللي سلّفك (إذا دين)" style="margin-top:6px;width:100%;border:2px solid var(--border);border-radius:10px;padding:9px 14px;font-family:'Cairo',sans-serif;font-size:12.5px;font-weight:700;outline:none;box-sizing:border-box;">
+      <label style="font-size:11px;font-weight:800;color:var(--text2);display:block;margin-bottom:5px;">من وين المصاري؟</label>
+      ${window.GMTPoPay && GMTPoPay.srcSelectHTML ? GMTPoPay.srcSelectHTML('exp-src', 'exp-lender') : '<select id="exp-src"><option value="box">🏦 من صندوق الإدارة</option></select>'}   <!-- (A1213 ب٣) نفس مكوّن نوافذ الدفع -->
     </div>` : ''}
 <div style="margin-bottom:16px;">
       <label style="font-size:11px;font-weight:800;color:var(--text2);display:block;margin-bottom:5px;">ملاحظة (اختياري)</label>
@@ -4359,10 +4354,8 @@ async function saveExpense(isGeneral) {
   const _src = isGeneral && !isDrawing ? (document.getElementById('exp-src')?.value || 'box') : 'box';
   const _lender = (document.getElementById('exp-lender')?.value || '').trim();
   const _usdNow = currency === 'usd' ? amount : (exchangeRate > 0 ? amount / exchangeRate : 0);
-  if (_src === 'loan' && !_lender) { showToast('اكتب اسم الشخص اللي سلّفك', 'err'); document.getElementById('exp-lender')?.focus(); return; }
-  if (_src === 'box' && isGeneral && !isDrawing && autoApprove && window.GMT_BOX && _usdNow > GMT_BOX.cash + 0.005) {
-    showToast('الكاش الفعلي ' + GMT_BOX.cash.toFixed(2) + '$ بس — من وين المصاري؟ اختار «💼 ضخّ منّي» أو «🤝 دين من شخص»', 'err'); document.getElementById('exp-src')?.focus(); return;
-  }
+  { const _e = (isGeneral && !isDrawing && autoApprove && window.GMTPoPay && GMTPoPay.srcCheck) ? GMTPoPay.srcCheck(_src, _lender, _usdNow) : '';   /* (A1213 ب٣) نفس الفحص */
+    if (_e) { showToast(_e, 'err'); document.getElementById(_src === 'loan' && !_lender ? 'exp-lender' : 'exp-src')?.focus(); return; } }
 
   try {
     const _row = {
@@ -4383,18 +4376,10 @@ async function saveExpense(isGeneral) {
     const rec = Array.isArray(res) ? res[0] : res;
     if (rec) allExpenses.unshift(rec);
     /* (A1201) «من جيبي» ⇐ ضخّ المالك مربوط بالمصروف (ref exp:id) — الصندوق صافيه صفر وحساب المالك بيزيد */
-    if (rec && rec.id && _src === 'loan' && window.GMTPoPay && GMTPoPay.loanIn) {
-      try { await GMTPoPay.loanIn(_lender, Math.round(_usdNow * 100) / 100, (createdAt || '').slice(0, 10), 'سلفة لمصروف «' + title + '»', 'exp:' + rec.id); await loadManualDebts(); }
-      catch (eL) { showToast('⚠️ المصروف انحفظ بس الدين ما انكتب: ' + eL.message + ' — سجّله من تبويب الديون', 'err'); }
-    }
-    if (rec && rec.id && isGeneral && !isDrawing && _src === 'owner') {
-      const usdAmt = currency === 'usd' ? amount : (exchangeRate > 0 ? amount / exchangeRate : 0);
-      try {
-        const fm = await sb('POST', '/rest/v1/gmt_fin_moves', { kind: 'owner_in', amount: Math.round(usdAmt * 100) / 100, box: 'admin', at: (createdAt || '').slice(0, 10) || _today,
-          ref: 'exp:' + rec.id, note: 'ضخّ لمصروف «' + title + '» (من جيب المالك)', party: GMTLedger.finCfg().ownerNames[0] || null,
-          created_by: (window.GMTRole && GMTRole.name && GMTRole.name()) || 'admin', voided: false }, { Prefer: 'return=representation' });
-        const fr = (Array.isArray(fm) ? fm : ((fm && fm.data) || [fm]))[0]; if (fr) allFinMoves.unshift(fr);
-      } catch (eF) { showToast('⚠️ المصروف انحفظ بس ضخّ المالك ما انكتب: ' + eF.message + ' — سجّله من «💵 دخل مال»', 'err'); }
+    if (rec && rec.id && isGeneral && !isDrawing && (_src === 'owner' || _src === 'loan') && window.GMTPoPay && GMTPoPay.srcApply) {   /* (A1213 ب٣) نفس التسجيل */
+      try { const fr = await GMTPoPay.srcApply(_src, _lender, _usdNow, (createdAt || '').slice(0, 10) || _today, 'مصروف «' + title + '»', 'exp:' + rec.id);
+            const f0 = Array.isArray(fr) ? fr[0] : null; if (f0 && f0.kind) allFinMoves.unshift(f0); if (_src === 'loan') await loadManualDebts(); }
+      catch (eF) { showToast('⚠️ المصروف انحفظ بس ' + (_src === 'loan' ? 'الدين' : 'ضخّ المالك') + ' ما انكتب: ' + eF.message, 'err'); }
     }
     const _asset = rec ? await assetFromExpense(rec) : null;   // (TASK-0210) رأسماليّ معتمد ⇒ سجلّ الأصول
 
@@ -4506,7 +4491,7 @@ async function deleteExpense(id) {
     try {
       const _fm = allFinMoves.filter(f => f.ref === 'exp:' + id && !f.voided);
       if (_fm.length) {
-        await sb('PATCH', '/rest/v1/gmt_fin_moves?ref=eq.' + encodeURIComponent('exp:' + id) + '&voided=is.false', { voided: true, voided_at: new Date().toISOString(), voided_by: 'admin', void_reason: 'إبطال المصروف: ' + reason.trim() }, { Prefer: 'return=minimal' });
+        if (window.GMTPoPay && GMTPoPay.srcVoid) await GMTPoPay.srcVoid('exp:' + id, 'إبطال المصروف: ' + reason.trim());   /* (A1213 ب٣) */
         _fm.forEach(f => { f.voided = true; f.void_reason = 'إبطال المصروف'; });
         _reverted += ' · وانلغى ضخّه المربوط';
       }
@@ -6861,15 +6846,16 @@ function renderAccounting() {
     <div style="background:linear-gradient(135deg,#7c2d12,#991b1b);border-radius:16px;padding:18px;margin-bottom:16px;color:#fff;">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
         <div>
-          <div style="font-size:11px;font-weight:800;opacity:0.85;margin-bottom:4px;">🏛️ صندوق الإدارة المركزي — رصيدٌ متراكم${_firstDate ? ' منذ ' + _firstDate : ''}</div>
-          <div style="font-size:30px;font-weight:900;" dir="ltr">${_m(LC.total)}</div>
+          <!-- (A1213 ب٨) رقم وحيد كبير = الكاش الفعلي · الدفتري المتراكم منطوي تحت «للموازنة القديمة» -->
+          ${(() => { const B = gmtRefreshBox(); return B
+            ? `<div style="font-size:11px;font-weight:800;opacity:0.85;margin-bottom:4px;">💵 الكاش الفعلي بصندوق الإدارة هلّق <span style="opacity:.8;font-weight:700">(جرد ${escHtml(B.from)}: ${B.opening.toFixed(2)}$ + الحركات بعده)</span></div><div data-live-cash style="font-size:30px;font-weight:900;" dir="ltr">${B.cash.toFixed(2)}$</div>`
+            : `<div style="font-size:11px;font-weight:800;opacity:0.85;margin-bottom:4px;">🏛️ صندوق الإدارة المركزي — رصيدٌ متراكم${_firstDate ? ' منذ ' + _firstDate : ''}</div><div style="font-size:30px;font-weight:900;" dir="ltr">${_m(LC.total)}</div>`; })()}
         </div>
         <button onclick="accEditOpening()" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:9px;padding:6px 10px;font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;">✏️ رصيد افتتاحيّ</button>
       </div>
-      ${(() => { const B = gmtRefreshBox(); if (!B) return ''; return `<div data-live-cash style="margin-top:10px;background:rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800">
-        <span style="font-size:11px">💵 الكاش الفعلي هلّق <span style="opacity:.8;font-weight:700">(جرد ${escHtml(B.from)}: ${B.opening.toFixed(2)}$ + الحركات بعده)</span></span><span dir="ltr" style="font-size:17px;font-weight:900">${B.cash.toFixed(2)}$</span></div>`; })()}
-      <div style="margin-top:10px;font-size:11px;font-weight:700;line-height:1.9;">
-        <div style="opacity:.85;margin-bottom:2px">الرصيد الدفتري المتراكم (للموازنة القديمة):</div>
+      <div style="margin:10px 0 2px;display:flex;gap:6px;flex-wrap:wrap"><button onclick="accFinMove('in')" data-fin-in style="background:#fff;color:#7c2d12;border:0;border-radius:8px;padding:5px 10px;font-family:inherit;font-size:11px;font-weight:900;cursor:pointer">💵 دخل مال للصندوق</button><button onclick="accFinMove('out')" data-fin-out style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:5px 10px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer">➖ طلع مال</button>${allFinMoves.filter(f => !f.voided).length ? `<button onclick="accFinMovesList()" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:5px 10px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer">📜 حركات الصندوق (${allFinMoves.filter(f => !f.voided).length})</button>` : ''}</div>
+      <details data-book-balance style="margin-top:10px;font-size:11px;font-weight:700;line-height:1.9;">
+        <summary style="cursor:pointer;opacity:.9;font-weight:800">📚 الرصيد الدفتري المتراكم (للموازنة القديمة): <span dir="ltr">${_m(LC.total)}</span></summary>
         ${_row('رصيد افتتاحيّ', LC.lines.opening, '+', true)}
         ${_row('مقبوض مبيعات المقرّ (حلب)', LC.lines.salesCash, '+')}
         ${_row('تحصيلات الشحن في درج المقرّ', LC.lines.collections, '+')}
@@ -6887,12 +6873,11 @@ function renderAccounting() {
         ${LC.lines.ownerOut ? _row('💼 سحب المالك من الصندوق', LC.lines.ownerOut, '−') : ''}
         ${LC.lines.otherIn ? _row('➕ مال دخل من مصدر تاني', LC.lines.otherIn, '+') : ''}
         ${LC.lines.otherOut ? _row('➖ مال طلع (غير مصروف)', LC.lines.otherOut, '−') : ''}
-        <div style="margin:6px 0 2px;display:flex;gap:6px;flex-wrap:wrap"><button onclick="accFinMove('in')" data-fin-in style="background:#fff;color:#7c2d12;border:0;border-radius:8px;padding:5px 10px;font-family:inherit;font-size:11px;font-weight:900;cursor:pointer">💵 دخل مال للصندوق</button><button onclick="accFinMove('out')" data-fin-out style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:5px 10px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer">➖ طلع مال</button>${allFinMoves.filter(f => !f.voided).length ? `<button onclick="accFinMovesList()" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:5px 10px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer">📜 حركات الصندوق (${allFinMoves.filter(f => !f.voided).length})</button>` : ''}</div>
         <div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.35);opacity:.92">ما بينطرح من الصندوق (F1):</div>
         ${_row('💼 دفعها المالك من جيبه (تمويل منه)', LC.lines.ownerFunded, '·')}
         ${_row('❔ مصدر غير موثَّق قبل البداية النظيفة', LC.lines.unknownFunded, '·')}
         <div style="margin-top:4px"><button onclick="accEditFinCfg()" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:4px 9px;font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer">⚙️ مصدر المال</button></div>
-      </div>
+      </details>
       ${LC.total < 0 ? '<div style="margin-top:8px;font-size:10.5px;font-weight:700;background:rgba(0,0,0,.25);border-radius:8px;padding:6px 9px;line-height:1.8;">ℹ️ هاد <b>رصيد دفتري مو جرد نقدي</b>: الدفتر بيسجّل كلّ المصاري اللي طلعت على المشتريات، بس لسّا ما فيه من وين إجت — الرصيد الافتتاحي وضخّ المالك والدفعات اللي دفعها المالك من جيبه (≈ ٢٥٬٥٦٦$ مكتوبة «دفعها المالك» وعم تنحسب من الصندوق) ودفعات «الإدارة» مصدرها غير معروف. بيتصحّح بالمرحلة F1 من دراسة المركز المالي (تصنيف مصدر كلّ دفعة + بداية نظيفة ١ ك١) — ما في مصاري ضايعة.</div>' : ''}
       ${LCm ? `<div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.25);font-size:11px;font-weight:800;display:flex;justify-content:space-between;"><span>حركة ${_periodLbl} (دخل − خرج)</span><span dir="ltr">${_m(LCm.total)}</span></div>` : ''}
       <details style="margin-top:8px;font-size:10.5px;opacity:.92;"><summary style="cursor:pointer;font-weight:800;">كيف يُحسب؟</summary>
@@ -6957,8 +6942,8 @@ function renderAccounting() {
         <div class="acc-card-val" style="color:#dc2626;">${totalUnpaidInvoices.toFixed(2)}$</div>
       </div>
 
-      <div class="acc-card" style="border-right:4px solid #D5001C;">
-        <div class="acc-card-lbl">🚚 معلّق عند شركات الشحن</div>
+      <div class="acc-card" data-acc-ship-pending role="button" tabindex="0" onclick="if(window.GMTDebts&&GMTDebts.setFilter)GMTDebts.setFilter({src:'order',status:'open'});switchTab('debts')" style="border-right:4px solid #D5001C;cursor:pointer" title="التفصيل بتبويب الديون — «📦 أوردرات بانتظار التحصيل» (A1213 ب٦: مكان وحيد للتفصيل)">
+        <div class="acc-card-lbl">🚚 معلّق عند شركات الشحن ←</div>
         <div class="acc-card-val" style="color:#D5001C;">${totalShippingPending.toFixed(2)}$</div>
       </div>
 
@@ -7522,7 +7507,7 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261129a16"></script>
+<script src="gmt-whatsnew.js?v=20261129a17"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

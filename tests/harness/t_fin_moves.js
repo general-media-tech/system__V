@@ -11,7 +11,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     await pg.click('[data-fin-in]'); await pg.waitForSelector('.gmtask-ov .gmtask-in', { timeout: 5000 });
     let ins = await pg.$$('.gmtask-ov .gmtask-in'); await ins[1].fill('500'); await ins[3].fill('تسكير فاتورة الصين');
     await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForTimeout(1200);
-    const a = await pg.evaluate(() => ({ txt: document.getElementById('app-content').innerText, n: allFinMoves.length,
+    const a = await pg.evaluate(() => ({ txt: (() => { const d = document.querySelector('[data-book-balance]'); if (d) d.open = true; return document.getElementById('app-content').innerText; })(), n: allFinMoves.length,
       total: GMTLedger.centralCash({ invoices: allInvoices, transfers: allTransfers, comm: allComm, expenses: allExpenses, isMgmt: isHalebBranch, opening: accOpeningBalance, finMoves: allFinMoves }, null).total }));
     ok(a.n === 1 && Math.abs(a.total - before - 500) < 0.01 && /ضخّ المالك للصندوق/.test(a.txt), W + ': «💵 دخل مال» ضخّ 500 ⇐ الصندوق +500 بسطر «ضخّ المالك»: ' + (a.total - before));
     ok(/حساب المالك/.test(a.txt) && /500\.00/.test(a.txt), W + ': حساب المالك بيبيّن الضخّ');

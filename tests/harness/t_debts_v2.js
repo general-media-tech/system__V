@@ -98,7 +98,7 @@ const D = window.GMTDebts;
     ok(await pg.evaluate(() => document.querySelectorAll('[data-debt-row]').length) === 1, W + ': بحث واحد بالاسم');
     // المحاسبة: الملخّص بيقرأ الباقي
     await pg.evaluate(() => switchTab('accounting')); await pg.waitForTimeout(600);
-    const acc = await pg.evaluate(() => document.getElementById('app-content').innerText);
+    const acc = await pg.evaluate(() => { const d = document.querySelector('[data-book-balance]'); if (d) d.open = true; return document.getElementById('app-content').innerText; });   /* (A1213 ب٨) الدفتري منطوي — منفتحه للقراءة */
     ok(/ديون رجعت للصندوق/.test(acc), W + ': المحاسبة: الدفعة اللي دخلت صندوق الإدارة بسطر بالصندوق');
     const hscroll = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     ok(hscroll <= 1, W + ': لا تمرير أفقي');

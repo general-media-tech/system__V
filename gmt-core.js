@@ -199,7 +199,16 @@
     }
     return u;
   }
-  g.GMTUtil = { esc: esc, tg: tg, storeLink: storeLink, shareStore: shareStore, imgUrl: imgUrl };
+  /* (seq A1208 · A1213 ب٥) خسارة المرتجع التالف/الناقص — قاعدة وحدة للأوردرات ونقطة البيع: مصروف «خسائر» (ينقص الربح) ·
+     الأدمن ⇐ معتمد فوراً · غيره ⇐ بانتظار موافقة الإدارة · الكمّية بتنصلح بالجرد/التسوية (التالف ما بيرجع للمخزون) */
+  function returnLossRow(o) {
+    o = o || {};
+    return { title: 'خسارة مرتجع ' + (o.condition || 'تالف') + ' — ' + (o.ref || ''), amount: Math.round((Number(o.amount) || 0) * 100) / 100, currency: 'usd',
+      note: (o.note || '') + ' · الكمّية التالفة/الناقصة بتنصلح بالجرد/التسوية', is_general: true, branch_key: null,
+      approved: !!o.approved, approved_at: o.approved ? new Date().toISOString() : null, kind: 'خسائر', category: 'مرتجع ' + (o.condition || 'تالف'),
+      requested_by: o.by || 'النظام', created_by: o.by || null };
+  }
+  g.GMTUtil = { esc: esc, tg: tg, storeLink: storeLink, shareStore: shareStore, imgUrl: imgUrl, returnLossRow: returnLossRow };
 })(typeof window !== 'undefined' ? window : this);
 
 /* ── gmt-brand.js ── */

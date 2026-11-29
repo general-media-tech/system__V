@@ -95,14 +95,9 @@
     var ins = await req('POST', 'gmt_po_payments', row, 'return=representation');
     var rec = (Array.isArray(ins) ? ins[0] : ins) || {};
     /* (seq A1196 · A1201) «من وين؟» — «من جيبي» = ضخّ المالك للصندوق مربوط بالدفعة (ref) ثمّ الدفعة من الصندوق: الصندوق صافيه صفر وحساب المالك بيزيد */
-    if (v.src === 'loan' && rec.id) {
-      try { await loanIn(v.lender, row.usd, row.paid_at, 'سلفة لدفعة فاتورة ' + (p.inv_number || pid), 'po_pay:' + rec.id); }
-      catch (eL) { if (typeof g.toast === 'function') g.toast('⚠️ الدفعة انسجّلت بس الدين ما انكتب: ' + eL.message + ' — سجّله من تبويب الديون', 'err'); }
-    }
-    if (v.src === 'owner' && rec.id) {
-      try { await req('POST', 'gmt_fin_moves', { kind: 'owner_in', amount: r2(row.usd), box: 'admin', at: row.paid_at, party: row.paid_by || null, ref: 'po_pay:' + rec.id,
-                                                 note: 'ضخّ لدفعة فاتورة ' + (p.inv_number || pid) + ' (من جيب المالك)', created_by: who() || null, voided: false }, 'return=minimal'); }
-      catch (eF) { if (typeof g.toast === 'function') g.toast('⚠️ الدفعة انسجّلت بس ضخّ المالك ما انكتب: ' + eF.message + ' — سجّله من المحاسبة «💵 دخل مال»', 'err'); }
+    if ((v.src === 'owner' || v.src === 'loan') && rec.id) {
+      try { await srcApply(v.src, v.lender, row.usd, row.paid_at, 'دفعة فاتورة ' + (p.inv_number || pid), 'po_pay:' + rec.id); }
+      catch (eF) { if (typeof g.toast === 'function') g.toast('⚠️ الدفعة انسجّلت بس ' + (v.src === 'loan' ? 'الدين' : 'ضخّ المالك') + ' ما انكتب: ' + eF.message, 'err'); }
     }
     var sum = await writeCash(pid);
     try { g.GMTAudit && GMTAudit.log({ action: 'po_payment_add', entity: 'import_log', entityId: String(pid), entityName: p.inv_number || '', newValue: row.amount + ' ' + cur + ' = ' + row.usd + '$' }); } catch (_) {}
@@ -123,10 +118,36 @@
   }
   /* الكاش الفعلي المعروف (الإدارة بتحسبه — g.GMT_BOX) ⇐ null = ما منعرفه بهالصفحة */
   function boxNow() { var b = g.GMT_BOX; return (b && typeof b.cash === 'number') ? b : null; }
+  /* ═══ (seq A1213 · ب٣) «من وين المصاري؟» — مكوّن وحيد لكلّ نوافذ الدفع (المورّد · المصروف · الشراء الفوري)
+     نفس الخيارات · نفس فحص الكاش · نفس التسجيل: ضخّ = gmt_fin_moves.owner_in مربوط (ref) · دين = loanIn · والإلغاء بيلغي المربوط ═══ */
+  var SRC_OPTS = [{ v: 'box', t: '🏦 من صندوق الإدارة' }, { v: 'owner', t: '💼 ضخّ منّي (من جيبي)' }, { v: 'loan', t: '🤝 دين من شخص (سلفة)' }];
+  function srcLabel() { var b = boxNow(); return 'من وين المصاري؟' + (b ? ' (الكاش الفعلي: ' + b.cash.toFixed(2) + '$)' : ''); }
+  function srcFields() { return [{ k: 'src', label: srcLabel(), options: SRC_OPTS, value: 'box' }, { k: 'lender', label: 'اسم الشخص (إذا دين)', placeholder: 'مين سلّفك؟' }]; }
+  function srcCheck(src, lender, usd) {
+    if (src === 'loan' && !String(lender || '').trim()) return 'اكتب اسم الشخص اللي سلّفك';
+    var b = boxNow();
+    if ((src || 'box') === 'box' && b && num(usd) > b.cash + 0.005) return 'الكاش الفعلي بالصندوق ' + b.cash.toFixed(2) + '$ بس' + (b.cached ? ' (حسب آخر حساب بالمحاسبة)' : '') + ' — من وين المصاري؟ اختار «💼 ضخّ منّي» أو «🤝 دين من شخص»';
+    return '';
+  }
+  function srcSelectHTML(idSel, idLender, style) {
+    style = style || 'width:100%;border:2px solid #e5e7eb;border-radius:10px;padding:9px 12px;font-family:inherit;font-size:13px;font-weight:700;box-sizing:border-box';
+    return '<select id="' + idSel + '" data-paysrc style="' + style + '">' + SRC_OPTS.map(function (o) { return '<option value="' + o.v + '">' + o.t + (o.v === 'box' && boxNow() ? ' (الكاش الفعلي ' + boxNow().cash.toFixed(2) + '$)' : '') + '</option>'; }).join('') + '</select>' +
+      '<input type="text" id="' + idLender + '" data-paysrc-lender placeholder="اسم الشخص اللي سلّفك (إذا دين)" style="' + style + ';margin-top:6px">';
+  }
+  async function srcApply(src, lender, usd, at, note, ref) {
+    usd = r2(usd); if (!(usd > 0)) return null;
+    if (src === 'owner') return req('POST', 'gmt_fin_moves', { kind: 'owner_in', amount: usd, box: 'admin', at: at || today(), party: null, ref: ref || null, note: 'ضخّ ل' + (note || 'دفعة') + ' (من جيب المالك)', created_by: who() || null, voided: false }, 'return=representation');
+    if (src === 'loan') return loanIn(lender, usd, at, 'سلفة ل' + (note || 'دفعة'), ref);
+    return null;
+  }
+  async function srcVoid(ref, why) {
+    if (!ref) return;
+    try { await req('PATCH', 'gmt_fin_moves?ref=eq.' + encodeURIComponent(ref) + '&voided=is.false', { voided: true, voided_at: new Date().toISOString(), voided_by: who() || null, void_reason: why || 'إلغاء المصدر' }, 'return=minimal'); } catch (_) {}
+  }
   async function voidPay(p, id, why) {
     await req('PATCH', 'gmt_po_payments?id=eq.' + encodeURIComponent(id) + '&voided=is.false', { voided: true, voided_at: new Date().toISOString(), voided_by: who() || null, void_reason: why }, 'return=minimal');
     /* (A1201) دفعة «من جيبي» انلغت ⇐ ضخّها المربوط بينلغي معها */
-    try { await req('PATCH', 'gmt_fin_moves?ref=eq.' + encodeURIComponent('po_pay:' + id) + '&voided=is.false', { voided: true, voided_at: new Date().toISOString(), voided_by: who() || null, void_reason: 'إلغاء الدفعة: ' + why }, 'return=minimal'); } catch (_) {}
+    await srcVoid('po_pay:' + id, 'إلغاء الدفعة: ' + why);
     var sum = await writeCash(p.id);
     try { g.GMTAudit && GMTAudit.log({ action: 'po_payment_void', entity: 'import_log', entityId: String(p.id), reason: why }); } catch (_) {}
     return sum;
@@ -198,16 +219,14 @@
               { k: 'ref_no', label: 'رقم الإيصال/الحوالة', placeholder: 'اختياري' },
               { k: 'paid_at', label: 'تاريخ الدفع', type: 'date', value: today() },
               { k: 'due_at', label: 'استحقاق الباقي (إن بقي شي)', type: 'date' },
-              { k: 'src', label: 'من وين انْدفعت؟' + (boxNow() ? ' (الكاش الفعلي: ' + boxNow().cash.toFixed(2) + '$)' : ''), options: [{ v: 'box', t: '🏦 من صندوق الإدارة' }, { v: 'owner', t: '💼 ضخّ منّي (من جيبي)' }, { v: 'loan', t: '🤝 دين من شخص (سلفة)' }], value: 'box' },
-              { k: 'lender', label: 'اسم الشخص (إذا دين)', placeholder: 'مين سلّفك؟' },
+              srcFields()[0], srcFields()[1],
               { k: 'paid_by', label: 'مين سجّل/دفع', value: who() },
               { k: 'note', label: 'ملاحظة', placeholder: 'اختياري' }],
             submit: function (x) {
               if (!(num(x.amount) > 0)) return { error: 'اكتب مبلغاً أكبر من صفر', field: 'amount' };
               if (x.currency !== 'USD' && !(num(x.fx_rate) > 0)) return { error: 'اكتب سعر الصرف (لا جمع عملات بلا سعر صرف)', field: 'fx_rate' };
-              if (x.src === 'loan' && !String(x.lender || '').trim()) return { error: 'اكتب اسم الشخص اللي سلّفك', field: 'lender' };
-              var _b = boxNow(), _u = usdOf({ amount: x.amount, currency: x.currency, fx_rate: x.currency === 'USD' ? null : num(x.fx_rate) });
-              if (x.src === 'box' && _b && _u > _b.cash + 0.005) return { error: 'الكاش الفعلي بالصندوق ' + _b.cash.toFixed(2) + '$ بس — من وين المصاري؟ اختار «💼 ضخّ منّي» أو «🤝 دين من شخص»', field: 'src' };
+              var _u = usdOf({ amount: x.amount, currency: x.currency, fx_rate: x.currency === 'USD' ? null : num(x.fx_rate) }), _e = srcCheck(x.src, x.lender, _u);
+              if (_e) return { error: _e, field: x.src === 'loan' && !String(x.lender || '').trim() ? 'lender' : 'src' };
               return true;
             } });
           if (!v) return;
@@ -255,6 +274,6 @@
     });
     return w;
   }
-  g.GMTPoPay = { aging: aging, openAging: openAging, summary: summary, chip: chip, usdOf: usdOf, loadAll: loadAll, of: of, open: open, add: add, voidPay: voidPay, loanIn: loanIn, boxNow: boxNow, dueList: dueList, ST: ST, _cache: function () { return CACHE; } };
+  g.GMTPoPay = { aging: aging, openAging: openAging, summary: summary, chip: chip, usdOf: usdOf, loadAll: loadAll, of: of, open: open, add: add, voidPay: voidPay, loanIn: loanIn, boxNow: boxNow, SRC_OPTS: SRC_OPTS, srcFields: srcFields, srcCheck: srcCheck, srcSelectHTML: srcSelectHTML, srcApply: srcApply, srcVoid: srcVoid, dueList: dueList, ST: ST, _cache: function () { return CACHE; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTPoPay;
 })(typeof window !== 'undefined' ? window : globalThis);

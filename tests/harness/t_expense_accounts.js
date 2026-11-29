@@ -64,7 +64,7 @@ const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
       const p = GMTLedger.profit(ctx, null, () => ({ known: true, cost: 0 })), c = GMTLedger.centralCash(ctx, null); return { exp: p.expenses, dr: p.drawings, profit: p.profit, cDr: c.lines.drawingsCentral, cExp: c.lines.expCentral, total: c.total }; });
     ok(L.exp === 10 && L.dr === 25 && L.profit === -10 && L.cDr === 25 && L.cExp === 10 && L.total === 65, W + ': الربح −10 (بلا المسحوبات) · الصندوق 100−10−25=65 بسطرٍ للمسحوبات: ' + JSON.stringify(L));
     await pg.evaluate(() => switchTab('accounting')); await pg.waitForTimeout(500);
-    const acc = await pg.evaluate(() => document.getElementById('app-content').innerText);
+    const acc = await pg.evaluate(() => { const d = document.querySelector('[data-book-balance]'); if (d) d.open = true; return document.getElementById('app-content').innerText; });   /* (A1213 ب٨) الدفتري منطوي — منفتحه للقراءة */
     ok(/−\s*المسحوبات الشخصية للمدير\s*25\.00\$/.test(acc) && /−\s*مصاريف الإدارة \(عامّة \/ دفعتَها أنت\)\s*10\.00\$/.test(acc), W + ': المحاسبة: صندوق الإدارة — المسحوبات 25$ في سطرها والمصاريف العامة 10$ في سطرها');
     ok(/حساب المالك/.test(acc) && /ما بينطرح من الصندوق/.test(acc), W + ': (F1) بطاقة «💼 حساب المالك» وقسم «ما بينطرح من الصندوق» ظاهرين');
     // ⑥ الأصول
