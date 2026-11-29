@@ -16,9 +16,13 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
   await pg.waitForSelector('[data-rcpt-cam]', { timeout: 15000 });
   const early = await pg.evaluate(() => ({ guard: !!window.__gmtEarlyGuard, fn: typeof window.rcptBatchQuick }));
   ok(early.guard && early.fn === 'undefined', 'الزرّ ظاهر وكود الصفحة لم يُنفَّذ بعد (الحالة التي سبّبت الخطأ): ' + JSON.stringify(early));
-  await pg.click('[data-rcpt-cam]'); await sleep(200);
+  /* (ORD-B2) من TASK-A0573 (22 ت2) شاشة التجهيز «gmt-first-splash» بتغطّي الصفحة لحتى يخلص التحميل ⇒ الضغطة المبكّرة بتوقع عليها (حماية أقوى من الحارس) ·
+     وإذا انشالت الشاشة والكود لسّا ما جهز ⇐ الحارس بيقول «⏳ الصفحة عم تتحمّل» — الحالتين بلا «خطأ حرج» */
+  const cover = await pg.evaluate(() => { const el = document.querySelector('[data-rcpt-cam]'), r = el.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!(t && t.closest && t.closest('#gmt-first-splash')); });
+  if (!cover) await pg.click('[data-rcpt-cam]'); else await pg.evaluate(() => document.querySelector('[data-rcpt-cam]').click());
+  await sleep(200);
   const note = await pg.evaluate(() => { const n = document.getElementById('gmt-wait-note'); return n && n.style.display !== 'none' ? n.textContent : ''; });
-  ok(!errs.some(e => /is not defined/.test(e)) && /تتحمّل/.test(note), 'ضغطة أثناء التحميل ⇒ «⏳ الصفحة عم تتحمّل» لا «خطأ حرج»: ' + note);
+  ok(!errs.some(e => /is not defined/.test(e)) && (/تتحمّل/.test(note) || cover), 'ضغطة أثناء التحميل ⇒ شاشة التجهيز مغطّية أو «⏳ الصفحة عم تتحمّل» — لا «خطأ حرج»: ' + (cover ? 'splash' : note));
   await pg.waitForFunction(() => typeof window.rcptBatchQuick === 'function', null, { timeout: 30000 }); await sleep(800);
   await pg.evaluate(() => { const i = document.createElement('input'); }); 
   await pg.click('[data-rcpt-files]', { noWaitAfter: true }).catch(() => {}); await sleep(400);

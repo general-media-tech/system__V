@@ -61,6 +61,11 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const au = (d.gmt_audit || []).find(a => a.action === 'tracking_fix');
   ok(au && au.old_value === '7001' && au.new_value === '7999', 'السجلّ: tracking_fix من 7001 إلى 7999 ' + JSON.stringify(au && { o: au.old_value, n: au.new_value }));
 
+  // ⑥ ORD-B2: ملفّ الشركة (شركات المكاتب) + سطر المال على البطاقة
+  const b2 = await pg.evaluate(() => ({ cos: transferCos(), chip: (() => { const o = { id: 1, status: 'shipped', price: 100, notes: 'أجور شحن مضافة على التحصيل: $5', shipping_company: 'مسارات' }; return carrierChipHTML(o); })() }));
+  ok(b2.cos.indexOf('بابل') !== -1 && b2.cos.indexOf('المفتي') !== -1 && b2.cos.indexOf('شوفير') === -1, 'شركات الفرع المُرسِل من دليل المكاتب (بابل صارت فيها): ' + b2.cos.join('·'));
+  ok(/منها شحن \$5/.test(b2.chip), 'بطاقة الأوردر: «💵 الحوالة … · منها شحن $5»');
+
   const real = errs.filter(e => !/Failed to load resource/.test(e)); ok(!real.length, 'لا أخطاء JS: ' + JSON.stringify(real.slice(0, 3)));
   await browser.close();
   console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')');

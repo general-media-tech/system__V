@@ -4142,7 +4142,7 @@ document.getElementById('formEdit').onsubmit = async (e) => {
         if (idx >= 0) orders[idx] = { ...orders[idx], ...data };
 
         /* (وثيقة الطلبات §٢ · «أثناء تعديل الطلب ممكن نعدّل الفرع المُرسِل») حفظٌ منفصل لا يكسر تعديل الطلب إن غاب العمود */
-        if (TRANSFER_COS.indexOf(data.shipping_company) !== -1) {   // (TASK-0163) والقدموس ومسارات
+        if (transferCos().indexOf(data.shipping_company) !== -1) {   // (TASK-0163) والقدموس ومسارات
             const _sf = document.getElementById('edit-ship-from'), _ts = document.getElementById('edit-transfer-state');
             const _tsVisible = !document.getElementById('edit-transfer-wrap').classList.contains('hidden');
             if (_sf && _sf.value && _sf.value !== _prevFrom) {
@@ -7439,14 +7439,20 @@ function transferStateOf(o) {
 /* (25 ت1 · TASK-0163 · المالك seq 75 «ضع لهم فلترة حسب الفرع للحوالات — كل شركة إلها فلتر فروع للحوالات بالأوردرات») — القدموس
    ومسارات مثل المفتي: الفرع المُرسِل وحالة الحوالة بعد الشحن — متى حُفظ فرعها (من الإيصال أو اختيارك؛ لا افتراضيّ قديم لهما) */
 const TRANSFER_COS = [MUFTI_CO, 'القدموس', 'مسارات'];
+/* (ORD-F07 · ملفّ الشركة) شركات الحوالة/الفرع المُرسِل = الأساسيّة + أيّ شركة إلها مكاتب بدليل المكاتب (بابل…) —
+   بدل قائمة ثابتة بتخبّي الشركات الجديدة · سات بلا مكاتب بالدليل ⇐ بتنضاف لحالها لمّا ينضاف دليلها */
+function transferCos() {
+    const D = (window.GMTOffices && GMTOffices.data) || {};
+    return TRANSFER_COS.concat(Object.keys(D).filter(co => TRANSFER_COS.indexOf(co) === -1 && co !== 'شوفير' && Object.keys(D[co] || {}).length));
+}
 function hasSenderInfo(o) {
     if (!o || SHIPPED_OR_LATER.indexOf(o.status) === -1) return false;
     if (o.shipping_company === MUFTI_CO) return true;
-    return TRANSFER_COS.indexOf(o.shipping_company) !== -1 && !!shipFromExplicit(o);
+    return transferCos().indexOf(o.shipping_company) !== -1 && !!shipFromExplicit(o);
 }
 /* مفتاح الفرع المُرسِل لغرض الفلترة/العرض: المحدَّد صراحةً، وإلا الافتراضي «السريان» للمشحون فقط (قبل الشحن لا فرعَ بعد) */
 function senderKeyOf(o) {
-    if (o && TRANSFER_COS.indexOf(o.shipping_company) !== -1 && o.shipping_company !== MUFTI_CO) return shipFromExplicit(o);   // (TASK-0163)
+    if (o && transferCos().indexOf(o.shipping_company) !== -1 && o.shipping_company !== MUFTI_CO) return shipFromExplicit(o);   // (TASK-0163)
     if (!o || o.shipping_company !== MUFTI_CO) return null;
     return shipFromExplicit(o) || (SHIPPED_OR_LATER.indexOf(o.status) !== -1 ? MUFTI_LEGACY_FROM : null);
 }
@@ -7466,7 +7472,7 @@ function syncSenderFilter() {
     const keys = [];
     (typeof orders !== 'undefined' ? orders : []).forEach(o => { const k = senderFilterKey(o); if (k && keys.indexOf(k) === -1) keys.push(k); });
     if (cur && keys.indexOf(cur) === -1) keys.push(cur);
-    const cos = TRANSFER_COS.filter(co => (!fCo || fCo === co) && keys.some(k => k.indexOf(co + '::') === 0));
+    const cos = transferCos().filter(co => (!fCo || fCo === co) && keys.some(k => k.indexOf(co + '::') === 0));
     const sig = fCo + '#' + keys.slice().sort().join('~');
     if (sel.getAttribute('data-sig') === sig) return;          // لا نُعيد بناء قائمةٍ قد تكون مفتوحةً أمام المستخدم
     sel.setAttribute('data-sig', sig);
@@ -7558,7 +7564,7 @@ window.syncEditSender = function (o) {
     const tw = document.getElementById('edit-transfer-wrap'), ts = document.getElementById('edit-transfer-state');
     if (!wrap || !sel) return;
     /* (TASK-0163) والقدموس ومسارات: فرعها من بنك أفرعها وحالة الحوالة */
-    const co = (document.getElementById('edit-company') || {}).value || '', isM = TRANSFER_COS.indexOf(co) !== -1;
+    const co = (document.getElementById('edit-company') || {}).value || '', isM = transferCos().indexOf(co) !== -1;
     wrap.classList.toggle('hidden', !isM);
     if (!isM) return;
     const lab = wrap.querySelector('label[for="edit-ship-from"]');
@@ -7624,7 +7630,7 @@ window.openSenderBranch = async (id) => {
 };
 window.contactSendingBranch = async (id, customText) => {
     const o = orders.find(x => x.id == id); if (!o) return;
-    if (o.shipping_company && TRANSFER_COS.indexOf(o.shipping_company) === -1) { showToast('مراسلة الفرع المُرسِل لشحنات المفتي والقدموس ومسارات', 'err'); return; }
+    if (o.shipping_company && transferCos().indexOf(o.shipping_company) === -1) { showToast('مراسلة الفرع المُرسِل للشركات اللي إلها مكاتب بالدليل (' + transferCos().join(' · ') + ')', 'err'); return; }
     const key = shipFromOf(o), of = coOfficeByKey(o.shipping_company || MUFTI_CO, key);   // (TASK-0163) هاتف الفرع من بنك شركته
     if (!of || !of.phone) {
         /* (١٨ ت١) زرّ «🔎 التحقق من الشحنة» بالأعلى صار يفتح موقع المفتي مباشرةً — فتغيير الفرع صار من «تعديل» الأوردر أو من ⋮ */
@@ -8097,7 +8103,10 @@ function miniStatusHTML(o) {
 function carrierChipHTML(o) {
     if (!o || (o.status !== 'shipped' && o.status !== 'delivered')) return '';
     const c = carrierOf(o), due = collectOf(o);
-    const money = `<span class="inline-block bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg px-2 py-0.5 text-[11px] font-black" data-hawala>💵 الحوالة $${Number(due).toLocaleString()}${due ? '' : ' (مدفوع)'}</span>`;
+    /* (ORD-D01 · seq A1149 «قسم المال») جنب الحوالة: أجور الشحن (من الملاحظات — بلا عمود) · وحال الحوالة عند الشركة (للشركات اللي إلها فرع مُرسِل) */
+    let _fee = 0; try { _fee = window.GMTCarrierStmt ? GMTCarrierStmt.feeOf(o) : 0; } catch (_) {}
+    let _tst = ''; try { if (due > 0 && hasSenderInfo(o)) _tst = transferLabel(transferStateOf(o)); } catch (_) {}
+    const money = `<span class="inline-block bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg px-2 py-0.5 text-[11px] font-black" data-hawala>💵 الحوالة $${Number(due).toLocaleString()}${due ? '' : ' (مدفوع)'}${_fee ? ' · منها شحن $' + _fee : ''}${_tst ? ' · ' + escH(_tst) : ''}</span>`;
     if (!c) return o.status === 'shipped' ? `<div class="mb-2 flex flex-wrap gap-1.5">${money}</div>` : '';
     const d = _daysSince(c.changed_at), ago = d ? ' منذ ' + d + (d === 1 ? ' يوم' : ' أيام') : ' اليوم';
     const map = { road: ['🚚 على الطريق', 'bg-yellow-50 border-yellow-200 text-yellow-800'], branch: [(carrierProvider(o) && carrierProvider(o) !== 'mufti' ? '📍 وصلت مدينة الوجهة' : '📍 في فرع الوجهة') + ago, 'bg-red-50 border-red-200 text-red-700'],   /* سات وبابل توصيلٌ للباب لا فرع */
@@ -11580,7 +11589,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261130a19"></script>
+<script src="gmt-whatsnew.js?v=20261130a20"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
