@@ -6311,7 +6311,7 @@ function renderCards() {
     }).join('');
 
     const imgHtml = p.image_url
-      ? `<img src="${p.image_url}" data-orig-src="${escHtml(p.image_url)}" alt="${escHtml(p.name)}" onclick="openLightbox('${p.image_url}')" onerror="this.style.display='none'">`
+      ? `<img src="${p.image_url}" data-orig-src="${escHtml(p.image_url)}" alt="${escHtml(p.name)}" title="تكبير الصورة" onclick="openLightbox('${p.image_url}')" onerror="this.style.display='none'">`
       : `<div class="card-img-placeholder" aria-hidden="true"></div>`;   /* (ش) البند ٦٩: لا إيموجي */
 
     return `<div class="product-card">
@@ -7431,12 +7431,12 @@ function openDetailModal(id) {
   const _dImgs = [...new Set([...(Array.isArray(p.images) ? p.images : []), p.image_url].filter(u => u && typeof u === 'string'))];
   if (_dImgs.length === 1) {
     html += `<div class="detail-img-wrap" data-gal-wrap>
-      <img src="${IMG_PLACEHOLDER}" loading="lazy" decoding="async" data-orig-src="${_dImgs[0]}" alt="${escHtml(p.name)}" onclick="invOpenGallery('${escHtml(String(p.id))}')" style="cursor:zoom-in">
+      <img src="${IMG_PLACEHOLDER}" loading="lazy" decoding="async" data-orig-src="${_dImgs[0]}" alt="${escHtml(p.name)}" title="تكبير الصورة" onclick="invOpenGallery('${escHtml(String(p.id))}', this.getAttribute('data-orig-src'))" style="cursor:zoom-in">
     </div>`;
   } else if (_dImgs.length > 1) {
     html += `<div class="detail-img-wrap" data-gal-wrap data-swipe style="position:relative">
       <div data-swipe-row style="display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;direction:ltr" onscroll="var c=this.nextElementSibling;if(c){var i=Math.round(this.scrollLeft/Math.max(1,this.clientWidth));c.textContent=(Math.abs(i)+1)+' / ${_dImgs.length}';}">
-        ${_dImgs.map(u => `<img src="${IMG_PLACEHOLDER}" loading="lazy" decoding="async" data-orig-src="${escHtml(u)}" alt="${escHtml(p.name)}" onclick="invOpenGallery('${escHtml(String(p.id))}')" style="flex:0 0 100%;width:100%;scroll-snap-align:center;cursor:zoom-in;object-fit:contain">`).join('')}
+        ${_dImgs.map(u => `<img src="${IMG_PLACEHOLDER}" loading="lazy" decoding="async" data-orig-src="${escHtml(u)}" alt="${escHtml(p.name)}" title="تكبير الصورة" onclick="invOpenGallery('${escHtml(String(p.id))}', this.getAttribute('data-orig-src'))" style="flex:0 0 100%;width:100%;scroll-snap-align:center;cursor:zoom-in;object-fit:contain">`).join('')}
       </div>
       <span data-swipe-count style="position:absolute;bottom:8px;left:8px;background:rgba(15,18,25,.7);color:#fff;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:800">1 / ${_dImgs.length}</span>
       <button type="button" aria-label="السابقة" onclick="event.stopPropagation();var r=this.parentNode.querySelector('[data-swipe-row]');r.scrollBy({left:-r.clientWidth,behavior:'smooth'})" style="position:absolute;top:50%;right:6px;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer;font-size:16px">›</button>
@@ -8878,9 +8878,14 @@ function pm2AutoBrand() {
 }
 window.pm2AutoBrand = pm2AutoBrand;
 /* (TASK-0197) عارض صور المنتج: صورة الجرد ثمّ صور منتج المتجر المربوط (gmt-gallery.js) — وإلّا المكبّر القديم بصورةٍ واحدة */
-function invOpenGallery(id) {
-  const p = allProducts.find(x => String(x.id) === String(id)); if (!p) return;
-  if (window.GMTGallery) GMTGallery.openFor(p, p.name); else openLightbox(p.image_url);
+function invOpenGallery(id, url) {
+  /* (seq A1229 · بلاغ «dead_click: (زر بلا نص)» بالجرد) صورة تفاصيل المنتج: إذا المنتج مو بالقائمة المحمّلة (فلتر/بحث/فرع تاني)
+     كانت ترجع بصمت ⇒ ضغطة بلا أثر · هلّق: الصورة المضغوطة نفسها بتنفتح احتياطاً · والمعرض إذا رجّع فاضي/فشل ⇐ نفس الاحتياط */
+  const p = allProducts.find(x => String(x.id) === String(id));
+  const fb = url || (p && p.image_url) || '';
+  if (!p) { if (fb) openLightbox(fb); else showToast('ما في صورة لهالمنتج', 'warning'); return; }
+  if (window.GMTGallery) Promise.resolve(GMTGallery.openFor(p, p.name)).then(() => { if (!document.getElementById('gmt-gal') && fb) openLightbox(fb); }, () => { if (fb) openLightbox(fb); });
+  else openLightbox(fb);
 }
 window.invOpenGallery = invOpenGallery;
 /* (TASK-0197 · «اذا كان صورتها في الجرد غير في المتجر فتنتقل للصورة اللي في الجرد للمتجر … تصير بين مجموعة الصور») صورةٌ جديدة لمنتجٍ مربوط ⇒ تُضاف لصور منتجه في المتجر */
@@ -17064,7 +17069,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261130a25"></script>
+<script src="gmt-whatsnew.js?v=20261130a26"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261127b45" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

@@ -9667,8 +9667,11 @@ ${escH(offerShortageNote)}
 // PRODUCT DETAIL OVERLAY
 // ══════════════════════════════════════════════
 /* (TASK-0197 · المالك seq 133 «او في نقطه البيع تعرض لي باقي الصور يعني عرض في المتجر») النقر على صورة المنتج في تفاصيله ⇒ كلّ صوره */
-function posOpenGallery(id) {
-  const p = allProducts.find(x => String(x.id) === String(id)); if (!p || !window.GMTGallery) return;
+function posOpenGallery(id, url) {
+  /* (seq A1229 · نمط بلاغ الجرد) كانت ترجع بصمت لو المنتج مو بالقائمة أو عارض الصور لسّا ما تحمّل ⇒ «زر بلا أثر» */
+  const p = allProducts.find(x => String(x.id) === String(id));
+  if (!window.GMTGallery) { showToast('⏳ عارض الصور عم يتحمّل — اضغط كمان مرّة', 'inf'); return; }
+  if (!p) { if (url) GMTGallery.open([url], 0, ''); else showToast('ما في صورة لهالمنتج', 'inf'); return; }
   GMTGallery.openFor(Object.assign({}, p, { image_url: imgSrc(p) || p.image_url }), p.name);
 }
 window.posOpenGallery = posOpenGallery;
@@ -9714,7 +9717,7 @@ function posOfferBodyHTML(p) {
 }
 function openProductDetail(id) {
   const p = allProducts.find(x => x.id === id || String(x.id) === String(id));
-  if (!p) return;
+  if (!p) { showToast('هالمنتج مو بالقائمة المحمّلة حالياً — حدّث الصفحة أو ابحث عنه', 'inf'); return; }   /* (P10 · seq A1229) ما في رجوع صامت */
   setTimeout(() => { const gw = document.querySelector('#pd-content [data-gal-wrap]'); if (gw && window.GMTGallery) (GMTGallery.inline || GMTGallery.badge)(gw, Object.assign({}, p, { image_url: imgSrc(p) || p.image_url }), p.name); }, 0);   // (TASK-0208) التقليب داخل الصورة   // (TASK-0197) «🖼️ N صور»
   const qty       = Number(p[branch.key]) || 0;
   const totalQty  = getTotalStock(p);
@@ -9734,7 +9737,7 @@ function openProductDetail(id) {
   document.getElementById('pd-content').innerHTML = `
     ${p._is_offer ? posOfferGalleryHTML(p) : `    <div class="pd-img-wrap" data-gal-wrap>
       ${imgSrc(p)
-        ? `<img src="${escH(imgSrc(p))}" onclick="posOpenGallery('${escH(String(p.id))}')" style="cursor:zoom-in" alt="${escH(p.name)}" onerror="this.outerHTML='<div class=pd-img-ph>📷</div>'">`
+        ? `<img src="${escH(imgSrc(p))}" onclick="posOpenGallery('${escH(String(p.id))}', this.getAttribute('src'))" title="تكبير الصورة" style="cursor:zoom-in" alt="${escH(p.name)}" onerror="this.outerHTML='<div class=pd-img-ph>📷</div>'">`
         : '<div class="pd-img-ph"><span class="ph-cam"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><small>مكان الصورة</small></span></div>'}
       <button class="pd-close-btn" onclick="closeProductDetail()">✕</button>
     </div>`}
@@ -11808,7 +11811,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261130a25"></script>
+<script src="gmt-whatsnew.js?v=20261130a26"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

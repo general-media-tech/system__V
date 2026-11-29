@@ -57,4 +57,9 @@ const adm = read('admin_pos.html');
 ok(!/&&\s*!p\.costs_paid\)/.test(adm), 'P9: لوحة المحاسبة ما بتفلتر «تكاليف غير مدفوعة» بـcosts_paid القديم (لازم حالة كلّ تكلفة — seq A1228)');
 ok(/GMTPoPay\.setCostState/.test(adm), 'P9: «✅ تسجيل الدفع» بالمحاسبة بيمرق من نفس دالّة «💳 الدفعات» (setCostState)');
 
+/* ── P10: ضغطة بترجع بصمت ── */
+const silent = [];
+['inventory.html', 'pos.html', 'orders.html', 'purchase.html'].forEach(f => { const s = read(f); const re = /function (\w*[Oo]pen\w*)\([^)]*\)\s*\{\s*\n?\s*const p = [^;]+;\s*if \(!p[^)]*\) return;/g; let m; while ((m = re.exec(s))) silent.push(f + ':' + m[1]); });
+ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّا ما تلاقي المنتج (لازم احتياط أو رسالة — seq A1229) ' + silent.join(' · '));
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
