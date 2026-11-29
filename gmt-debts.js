@@ -1,0 +1,496 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   gmt-debts.js — الديون v2 (المركز المالي F2 · seq A1175 · A1178 · A1191–A1193)
+   «ما فيها اشخاص … ما في سجل ما في فوتره ما في فلتره … ولا تاريخ» · «تسجيل دفعات من ديون سواء اخذت منه او اخذ مني … سجل تعديل الديون»
+
+   النموذج: الدين = صفّ بـgmt_manual_debts (المبلغ الأصلي) + أحداث بـgmt_debt_events (إلحاق فقط):
+     create · payment (دفعة) · writeoff (شطب/مسامحة) · reverse (عكس حدث بسبب) · edit (من/إلى) · void (إبطال)
+   الباقي = الأصل − الدفعات − الشطب + المعكوس ⇐ يُحسب دائماً من الأحداث (مو خانة بتتعدّل بالإيد).
+   الصندوق: الحدث اللي «تحرّك فيه مال» (cash_box='admin') بس هو اللي بيمسّ صندوق الإدارة — الدين القديم بلا حركة ما بيمسّه.
+   الأشخاص: تجميع بالاسم الموحَّد (بلا دمج تلقائي لأسماء مختلفة) ⇐ كشف شخص: إلي عنده · إلو عندي · الصافي.
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function (global) {
+  'use strict';
+  var doc = global.document;
+  var num = function (v) { var n = Number(v); return isFinite(n) ? n : 0; };
+  var r2 = function (v) { return Math.round(num(v) * 100) / 100; };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var today = function () { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  var DIR = { owed_to_me: { t: 'إلي عنده', s: 'هو بيدفعلي', ico: '💰', clr: '#b91c1c', bg: '#fef2f2' },
+              i_owe: { t: 'إلو عندي', s: 'أنا بدفعله', ico: '💸', clr: '#334155', bg: '#f1f5f9' } };
+  var KIND = { create: 'تسجيل الدين', payment: 'دفعة', writeoff: 'شطب (مسامحة)', reverse: 'عكس حدث', edit: 'تعديل', void: 'إبطال' };
+
+  /* ═════════ منطق صافٍ (بلا شبكة — مختبَر بـt_debts_v2) ═════════ */
+  function normName(s) {
+    return String(s || '').trim().replace(/\s+/g, ' ').replace(/[أإآ]/g, 'ا').replace(/ة(?=\s|$)/g, 'ه').replace(/ى(?=\s|$)/g, 'ي').toLowerCase();
+  }
+  function byDebt(events) {
+    var m = {};
+    (events || []).forEach(function (e) { if (!e || !e.debt_id) return; (m[String(e.debt_id)] = m[String(e.debt_id)] || []).push(e); });
+    return m;
+  }
+  /* الأحداث المعكوسة (ref_event) ما بتنحسب — والعكس نفسه ما إله مبلغ */
+  function summarize(d, evs) {
+    evs = evs || [];
+    var rev = {}; evs.forEach(function (e) { if (e.kind === 'reverse' && e.ref_event) rev[String(e.ref_event)] = 1; });
+    var paid = 0, wo = 0, n = 0, last = null;
+    evs.forEach(function (e) {
+      if (rev[String(e.id)]) return;
+      if (e.kind === 'payment') { paid += num(e.amount); n++; if (!last || String(e.at || e.created_at) > last) last = String(e.at || e.created_at); }
+      else if (e.kind === 'writeoff') wo += num(e.amount);
+    });
+    var orig = num(d && d.amount);
+    /* الدين القديم «✅ تمت التسوية» بلا أحداث دفع = مسدَّد كامل (كانت التسوية كلّية) */
+    var legacySettled = d && d.settled && !evs.some(function (e) { return e.kind === 'payment' || e.kind === 'writeoff'; });
+    var remain = legacySettled ? 0 : r2(Math.max(0, orig - paid - wo));
+    return { orig: r2(orig), paid: r2(legacySettled ? orig : paid), writeoff: r2(wo), remain: remain, open: !(d && d.voided) && remain > 0.005, payCount: n, lastPay: last, legacySettled: !!legacySettled };
+  }
+  function enrich(debts, events) {
+    var m = byDebt(events);
+    (debts || []).forEach(function (d) {
+      var S = summarize(d, m[String(d.id)]);
+      d.remaining = S.remain; d._paid = S.paid; d._wo = S.writeoff; d._open = S.open; d._lastPay = S.lastPay; d._events = (m[String(d.id)] || []).slice().sort(newest);
+    });
+    return debts;
+  }
+  function newest(a, b) { return String(b.created_at || b.at || '').localeCompare(String(a.created_at || a.at || '')); }
+  function isOpen(d) { return !!d && !d.voided && (d.remaining != null ? num(d.remaining) > 0.005 : (!d.settled && num(d.amount) > 0.005)); }
+  function remainOf(d) { return d ? (d.remaining != null ? num(d.remaining) : (d.settled ? 0 : num(d.amount))) : 0; }
+  function overdue(d, ref) { return isOpen(d) && d.due_date && String(d.due_date) < (ref || today()); }
+  function persons(debts) {
+    var m = {};
+    (debts || []).forEach(function (d) {
+      if (!d || d.voided) return;
+      var k = normName(d.person_name); if (!k) return;
+      var p = m[k] || (m[k] = { key: k, name: String(d.person_name).trim(), owedMe: 0, iOwe: 0, open: 0, count: 0, last: '' });
+      var rem = remainOf(d);
+      if (d.direction === 'owed_to_me') p.owedMe += rem; else p.iOwe += rem;
+      if (rem > 0.005) p.open++;
+      p.count++;
+      if (String(d.created_at || '') > p.last) { p.last = String(d.created_at || ''); p.name = String(d.person_name).trim(); }
+    });
+    return Object.keys(m).map(function (k) { var p = m[k]; p.owedMe = r2(p.owedMe); p.iOwe = r2(p.iOwe); p.net = r2(p.owedMe - p.iOwe); return p; })
+      .sort(function (a, b) { return (b.open - a.open) || b.last.localeCompare(a.last); });
+  }
+  /* حركات صندوق الإدارة من الديون: + داخل · − طالع */
+  function cashMoves(events, range, inRange) {
+    var byId = {}; (events || []).forEach(function (e) { if (e && e.id) byId[String(e.id)] = e; });
+    var sign = function (e) {
+      if (!e || e.cash_box !== 'admin') return 0;
+      if (e.kind === 'create') return e.direction === 'owed_to_me' ? -1 : 1;     /* عطيته مصاري ⇒ طلعت · استلفت ⇒ دخلت */
+      if (e.kind === 'payment') return e.direction === 'owed_to_me' ? 1 : -1;    /* رجّعلي ⇒ دخلت · رجّعتله ⇒ طلعت */
+      return 0;
+    };
+    var out = { in: 0, out: 0, rows: [] };
+    (events || []).forEach(function (e) {
+      if (!e) return;
+      var s, a = num(e.amount), rev = e.kind === 'reverse';
+      if (rev) { var base = byId[String(e.ref_event)]; s = sign(base); a = num(base && base.amount); }
+      else s = sign(e);
+      if (!s || !a) return;
+      var at = e.at || e.created_at;
+      if (inRange && !inRange(at, range)) return;
+      /* العكس بينقص نفس الجهة اللي انحسب فيها الأصل (مو حركة معاكسة جديدة) */
+      if (s > 0) out.in += rev ? -a : a; else out.out += rev ? -a : a;
+      out.rows.push({ at: at, amount: (rev ? -s : s) * a, person: e.person_name, kind: e.kind });
+    });
+    out.in = r2(out.in); out.out = r2(out.out); out.net = r2(out.in - out.out);
+    return out;
+  }
+
+  /* ═════════ الشبكة (صفحة الإدارة: sb · _sbAll) ═════════ */
+  var EVENTS = [], _evOk = true;
+  function rows(x) { return Array.isArray(x) ? x : (x && Array.isArray(x.data) ? x.data : (x ? [x] : [])); }
+  async function loadEvents() {
+    try {
+      var r = global._sbAll ? await global._sbAll('/rest/v1/gmt_debt_events?order=created_at.desc')
+                            : await global.sb('GET', '/rest/v1/gmt_debt_events?order=created_at.desc&limit=5000');
+      EVENTS = rows(r); _evOk = true;
+    } catch (e) { EVENTS = []; _evOk = false; try { console.warn('[GMTDebts] سجلّ أحداث الديون ما تحمّل:', e && e.message); } catch (_) {} }
+    return EVENTS;
+  }
+  async function addEvent(d, kind, ex) {
+    ex = ex || {};
+    var body = { debt_id: d.id, direction: d.direction, person_name: d.person_name, kind: kind, amount: r2(ex.amount || 0),
+                 cash_box: ex.cash_box || null, ref_event: ex.ref_event || null, at: ex.at || today(), note: ex.note || null,
+                 before: ex.before || null, after: ex.after || null, created_by: who(), created_at: new Date().toISOString() };
+    var r = rows(await global.sb('POST', '/rest/v1/gmt_debt_events', body, { Prefer: 'return=representation' }))[0] || body;
+    EVENTS.unshift(r);
+    return r;
+  }
+  function who() { try { return (global.GMTAuth && GMTAuth.user && GMTAuth.user().name) || global.currentUserName || 'admin'; } catch (_) { return 'admin'; } }
+  function audit(action, d, extra) {
+    try { global.GMTAudit && GMTAudit.log(Object.assign({ action: action, entity: 'gmt_manual_debts', entityId: d && d.id, entityName: (d && d.person_name) || '' }, extra || {})); } catch (_) {}
+  }
+  function toast(m, k) { try { (global.showToast || global.toast || function () {})(m, k); } catch (_) {} }
+  async function patchDebt(id, body, guard) {
+    var r = await global.sb('PATCH', '/rest/v1/gmt_manual_debts?id=eq.' + encodeURIComponent(id) + (guard || ''), body, { Prefer: 'return=representation' });
+    return rows(r);
+  }
+  /* بعد أيّ دفعة/عكس/تعديل: خانة settled تلحق الباقي (لقرّاء قدامى: الملخّص · الميزانية) */
+  async function syncSettled(d) {
+    var S = summarize(d, byDebt(EVENTS)[String(d.id)]);
+    var want = S.remain <= 0.005;
+    if (!!d.settled === want) return;
+    try { await patchDebt(d.id, { settled: want, settled_at: want ? new Date().toISOString() : null, updated_at: new Date().toISOString() }); d.settled = want; } catch (_) {}
+  }
+
+  /* ═════════ الواجهة ═════════ */
+  var CSS = '#gdebt-ov{position:fixed;inset:0;z-index:9200;background:rgba(15,18,25,.6);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;direction:rtl;font-family:Cairo,sans-serif}' +
+    '#gdebt-ov .bx{background:#fff;border-radius:18px;width:100%;max-width:900px;margin:auto;overflow:hidden;box-shadow:0 24px 60px rgba(2,6,23,.3)}' +
+    '#gdebt-ov .hd{background:#0f1219;color:#fff;padding:12px 14px;border-bottom:3px solid #D5001C;display:flex;gap:10px;align-items:center}' +
+    '#gdebt-ov .bd{padding:12px 14px}' +
+    '.gd-btn{border:0;border-radius:9px;padding:7px 11px;font-family:Cairo,sans-serif;font-weight:800;font-size:12px;cursor:pointer;background:#f1f5f9;color:#0f172a}' +
+    '.gd-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px}.gd-k>div{border-radius:12px;padding:10px;text-align:center;border:1.5px solid #e2e8f0;background:#f8fafc}' +
+    '.gd-k b{display:block;font-size:19px;font-weight:900}.gd-k span{font-size:10.5px;font-weight:800;color:#64748b}' +
+    '.gd-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-bottom:8px}' +
+    '.gd-row{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}' +
+    '.gd-tag{display:inline-block;font-size:10px;font-weight:900;border-radius:6px;padding:1px 7px}' +
+    '.gd-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid #f1f5f9}' +
+    '.gd-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.gd-bar input,.gd-bar select{border:1.5px solid #e2e8f0;border-radius:9px;padding:7px 10px;font-family:Cairo,sans-serif;font-size:12px;font-weight:700}' +
+    '.gd-bar input{flex:1;min-width:170px}' +
+    '.gd-ev{font-size:11.5px;padding:6px 0;border-bottom:1px dashed #e2e8f0}' +
+    '.gd-f label{display:block;font-size:11px;font-weight:800;color:#475569;margin:10px 0 4px}.gd-f input,.gd-f select{width:100%;box-sizing:border-box;border:2px solid #e2e8f0;border-radius:10px;padding:9px 12px;font-family:Cairo,sans-serif;font-size:13px;font-weight:700}' +
+    '.gd-dir{display:flex;gap:6px}.gd-dir button{flex:1;border:2px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px 6px;font-family:Cairo,sans-serif;font-weight:900;font-size:13px;cursor:pointer;line-height:1.5}' +
+    '.gd-dir button small{display:block;font-size:10.5px;font-weight:700;color:#64748b}' +
+    '.gd-dir button[aria-pressed="true"]{border-color:#0f172a;background:#0f172a;color:#fff}.gd-dir button[aria-pressed="true"] small{color:#cbd5e1}';
+  function ensureCss() { if (!doc || doc.getElementById('gdebt-css')) return; var s = doc.createElement('style'); s.id = 'gdebt-css'; s.textContent = CSS; doc.head.appendChild(s); }
+  function money(v) { return r2(v).toFixed(2) + '$'; }
+  function fmtD(s) { if (!s) return ''; var d = new Date(String(s).length <= 10 ? s + 'T12:00:00' : s); return isNaN(d) ? String(s) : d.toLocaleDateString('ar-SY', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+
+  var ST = { q: '', dir: 'all', status: 'open', view: 'debts' };
+  var CTX = null;   /* { debts: () => allManualDebts, reload: async fn, rerender: fn, customers: () => [] } */
+
+  function debtCard(d) {
+    var D = DIR[d.direction] || DIR.owed_to_me, rem = remainOf(d), od = overdue(d);
+    return '<div class="gd-card" data-debt-row="' + esc(d.id) + '" style="border-right:4px solid ' + D.clr + '">' +
+      '<div class="gd-row"><div style="min-width:0;flex:1">' +
+        '<div style="font-size:13.5px;font-weight:900"><a href="#" data-gd-person="' + esc(normName(d.person_name)) + '" style="color:#0f172a;text-decoration:none">👤 ' + esc(d.person_name || '—') + '</a></div>' +
+        '<div style="font-size:11px;color:#64748b;font-weight:700">' + fmtD(d.created_at) + (d.note ? ' · ' + esc(d.note) : '') + '</div>' +
+        (d.linked_invoice_number ? '<div style="font-size:10.5px;color:#D5001C;font-weight:800">🔗 فاتورة #' + esc(d.linked_invoice_number) + '</div>' : '') +
+        (d.due_date ? '<div style="font-size:10.5px;font-weight:800;color:' + (od ? '#b91c1c' : '#64748b') + '">' + (od ? '⏰ متأخّر — كان موعده ' : '📅 الموعد ') + fmtD(d.due_date) + '</div>' : '') +
+      '</div><div style="text-align:left">' +
+        '<div style="font-size:17px;font-weight:900;color:' + (rem > 0.005 ? D.clr : '#15803d') + '" data-debt-remain>' + money(rem) + '</div>' +
+        '<span class="gd-tag" style="background:' + D.bg + ';color:' + D.clr + '">' + D.ico + ' ' + D.t + '</span>' +
+        (num(d._paid) > 0.005 || num(d._wo) > 0.005 ? '<div style="font-size:10px;color:#64748b;font-weight:700;margin-top:2px">من ' + money(d.amount) + ' · دُفع ' + money(d._paid) + (num(d._wo) > 0.005 ? ' · شُطب ' + money(d._wo) : '') + '</div>' : '') +
+        (rem <= 0.005 ? '<div class="gd-tag" style="background:#dcfce7;color:#15803d;margin-top:2px">✅ مسدَّد</div>' : '') +
+      '</div></div>' +
+      '<div class="gd-acts">' +
+        (rem > 0.005 ? '<button class="gd-btn" data-gd-pay="' + esc(d.id) + '" style="background:#dcfce7;color:#15803d;flex:1">💵 ' + (d.direction === 'owed_to_me' ? 'أخذت منه دفعة' : 'دفعتله دفعة') + '</button>' : '') +
+        '<button class="gd-btn" data-gd-edit="' + esc(d.id) + '">✏️ تعديل</button>' +
+        '<button class="gd-btn" data-gd-log="' + esc(d.id) + '">📜 السجلّ' + ((d._events || []).length ? ' (' + d._events.length + ')' : '') + '</button>' +
+        '<button class="gd-btn" data-gd-void="' + esc(d.id) + '" style="background:#fef2f2;color:#b91c1c" title="إبطال بسبب — ما بينحذف">🗑</button>' +
+      '</div></div>';
+  }
+  function filtered(list) {
+    var q = normName(ST.q);
+    return (list || []).filter(function (d) {
+      if (!d || d.voided) return false;
+      if (ST.dir !== 'all' && d.direction !== ST.dir) return false;
+      var o = isOpen(d);
+      if (ST.status === 'open' && !o) return false;
+      if (ST.status === 'paid' && o) return false;
+      if (ST.status === 'late' && !overdue(d)) return false;
+      if (!q) return true;
+      return normName([d.person_name, d.note, d.linked_invoice_number, d.amount, fmtD(d.created_at)].join(' ')).indexOf(q) >= 0;
+    }).sort(newest);
+  }
+  /* القسم بتبويب الديون — c = حاوية */
+  function renderSection(el) {
+    if (!el || !CTX) return;
+    ensureCss();
+    var all = (CTX.debts() || []).filter(function (d) { return d && !d.voided; });
+    var owedMe = all.filter(function (d) { return d.direction === 'owed_to_me' && isOpen(d); }), iOwe = all.filter(function (d) { return d.direction === 'i_owe' && isOpen(d); });
+    var tot = function (a) { return a.reduce(function (s, d) { return s + remainOf(d); }, 0); };
+    var late = all.filter(function (d) { return overdue(d); });
+    var P = persons(all);
+    var list = filtered(all);
+    var body = ST.view === 'persons'
+      ? (P.filter(function (p) { var q = normName(ST.q); return !q || p.key.indexOf(q) >= 0; }).map(function (p) {
+          return '<div class="gd-card" data-gd-person="' + esc(p.key) + '" style="cursor:pointer"><div class="gd-row"><div><div style="font-size:13.5px;font-weight:900">👤 ' + esc(p.name) + '</div>' +
+            '<div style="font-size:11px;color:#64748b;font-weight:700">' + p.count + ' سجلّ · ' + p.open + ' مفتوح · آخر شي ' + fmtD(p.last) + '</div></div>' +
+            '<div style="text-align:left;font-size:12px;font-weight:800">' + (p.owedMe > 0.005 ? '<div style="color:#b91c1c">إلي عنده ' + money(p.owedMe) + '</div>' : '') + (p.iOwe > 0.005 ? '<div style="color:#334155">إلو عندي ' + money(p.iOwe) + '</div>' : '') +
+            (p.owedMe > 0.005 && p.iOwe > 0.005 ? '<div style="color:#0f172a">الصافي ' + (p.net >= 0 ? 'إلي ' : 'إلو ') + money(Math.abs(p.net)) + '</div>' : '') + (p.open ? '' : '<div style="color:#15803d">✅ خالص</div>') + '</div></div></div>';
+        }).join('') || '<div style="color:#64748b;font-weight:700;font-size:12px;padding:10px">ما في أشخاص بهالبحث</div>')
+      : (list.map(debtCard).join('') || '<div style="color:#64748b;font-weight:700;font-size:12px;padding:10px">ما في ديون بهالفلتر' + (ST.status === 'open' ? ' — جرّب «الكلّ»' : '') + '</div>');
+    el.innerHTML =
+      '<div class="gd-k">' +
+        '<div style="background:#fef2f2;border-color:#fecaca"><span>💰 إلي عند الناس (بيدفعولي)</span><b style="color:#b91c1c" data-gd-tot-owed>' + money(tot(owedMe)) + '</b><span>' + owedMe.length + ' دين مفتوح</span></div>' +
+        '<div><span>💸 إلن عندي (بدفعلن)</span><b style="color:#334155" data-gd-tot-iowe>' + money(tot(iOwe)) + '</b><span>' + iOwe.length + ' دين مفتوح</span></div>' +
+        '<div style="' + (late.length ? 'background:#fff7ed;border-color:#fed7aa' : '') + '"><span>⏰ متأخّر عن موعده</span><b style="color:' + (late.length ? '#c2410c' : '#64748b') + '">' + late.length + '</b><span>' + P.length + ' شخص</span></div>' +
+      '</div>' +
+      (_evOk ? '' : '<div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 10px;font-size:11.5px;font-weight:800;color:#9a3412;margin-bottom:8px">⚠️ سجلّ الدفعات ما تحمّل — الأرقام هي المبالغ الأصلية. حدّث الصفحة.</div>') +
+      '<div class="gd-bar">' +
+        '<input data-gd-q placeholder="🔎 دوّر بالاسم · الملاحظة · رقم الفاتورة · المبلغ…" value="' + esc(ST.q) + '">' +
+        '<select data-gd-dir><option value="all">الاتجاهين</option><option value="owed_to_me">💰 إلي عندن</option><option value="i_owe">💸 إلن عندي</option></select>' +
+        '<select data-gd-status><option value="open">المفتوحة</option><option value="late">المتأخّرة</option><option value="paid">المسدَّدة</option><option value="all">الكلّ</option></select>' +
+        '<button class="gd-btn" data-gd-view aria-pressed="' + (ST.view === 'persons') + '">' + (ST.view === 'persons' ? '📋 الديون' : '👥 الأشخاص') + '</button>' +
+        '<button class="gd-btn" data-gd-print>🖨️ طباعة</button><button class="gd-btn" data-gd-csv>⬇️ Excel</button>' +
+      '</div><div data-gd-list>' + body + '</div>';
+    el.querySelector('[data-gd-dir]').value = ST.dir; el.querySelector('[data-gd-status]').value = ST.status;
+    if (!el.__gdWired) { wire(el); el.__gdWired = 1; }
+  }
+  function wire(el) {
+    el.addEventListener('input', function (e) {
+      if (e.target.matches('[data-gd-q]')) { ST.q = e.target.value; var pos = e.target.selectionStart; renderSection(el); var i = el.querySelector('[data-gd-q]'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (_) {} } }
+    });
+    el.addEventListener('change', function (e) {
+      if (e.target.matches('[data-gd-dir]')) { ST.dir = e.target.value; renderSection(el); }
+      if (e.target.matches('[data-gd-status]')) { ST.status = e.target.value; renderSection(el); }
+    });
+    el.addEventListener('click', function (e) { onAction(e, function () { renderSection(el); }); });
+  }
+  async function onAction(e, after) {
+    var t = e.target.closest('[data-gd-pay],[data-gd-edit],[data-gd-log],[data-gd-void],[data-gd-person],[data-gd-view],[data-gd-print],[data-gd-csv],[data-gd-rev]');
+    if (!t) return;
+    e.preventDefault();
+    var get = function (a) { return t.getAttribute(a); };
+    try {
+      if (t.hasAttribute('data-gd-view')) { ST.view = ST.view === 'persons' ? 'debts' : 'persons'; after(); return; }
+      if (t.hasAttribute('data-gd-print')) { printList(filtered(CTX.debts())); return; }
+      if (t.hasAttribute('data-gd-csv')) { csvList(filtered(CTX.debts())); return; }
+      if (t.hasAttribute('data-gd-person')) { openPerson(get('data-gd-person')); return; }
+      var d = find(get('data-gd-pay') || get('data-gd-edit') || get('data-gd-log') || get('data-gd-void') || get('data-gd-rev-debt'));
+      var changed = false;
+      if (t.hasAttribute('data-gd-pay')) changed = await pay(d);
+      else if (t.hasAttribute('data-gd-edit')) changed = await edit(d);
+      else if (t.hasAttribute('data-gd-log')) { openLog(d); return; }
+      else if (t.hasAttribute('data-gd-void')) changed = await voidDebt(d);
+      else if (t.hasAttribute('data-gd-rev')) changed = await reverse(find(get('data-gd-rev-debt')), get('data-gd-rev'));
+      if (changed) { enrich(CTX.debts(), EVENTS); after(); refreshOpen(); if (CTX.rerender) CTX.rerender(); }
+    } catch (err) { (global.GMTAsk ? GMTAsk.alert('تعذّر: ' + (err && err.message || err)) : toast('تعذّر: ' + (err && err.message), 'err')); }
+  }
+  function find(id) { return (CTX.debts() || []).find(function (x) { return String(x.id) === String(id); }); }
+
+  /* ── دين جديد ── */
+  function knownNames() {
+    var s = {}; (CTX && CTX.debts() || []).forEach(function (d) { if (d && d.person_name) s[String(d.person_name).trim()] = 1; });
+    try { (CTX.customers ? CTX.customers() : []).forEach(function (c) { if (c && c.name) s[String(c.name).trim()] = 1; }); } catch (_) {}
+    return Object.keys(s).slice(0, 800);
+  }
+  function overlay(title, html) {
+    ensureCss();
+    var old = doc.getElementById('gdebt-ov'); if (old) old.remove();
+    var ov = doc.createElement('div'); ov.id = 'gdebt-ov'; ov.setAttribute('data-gmt-modal', '');
+    ov.innerHTML = '<div class="bx"><div class="hd"><div style="flex:1;font-size:15px;font-weight:900">' + title + '</div><button class="gd-btn" data-gmt-close data-gd-close style="background:rgba(255,255,255,.15);color:#fff">→ رجوع</button></div><div class="bd">' + html + '</div></div>';
+    doc.body.appendChild(ov);
+    ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('[data-gd-close]')) ov.remove(); });
+    return ov;
+  }
+  function openNew(pre) {
+    pre = pre || {};
+    var dir = pre.direction || 'owed_to_me';
+    var ov = overlay('➕ دين جديد',
+      '<div class="gd-f">' +
+      '<div style="font-size:11.5px;color:#475569;font-weight:700;margin-bottom:6px">مين لازم يدفع لمين؟</div>' +
+      '<div class="gd-dir"><button data-gd-d="owed_to_me" aria-pressed="' + (dir === 'owed_to_me') + '">💰 إلي عنده<small>هو بيدفعلي (بعته بالدين · سلّفته)</small></button>' +
+        '<button data-gd-d="i_owe" aria-pressed="' + (dir === 'i_owe') + '">💸 إلو عندي<small>أنا بدفعله (أخدت منه بالدين · استلفت)</small></button></div>' +
+      '<label>اسم الشخص/الجهة *</label><input id="gd-name" list="gd-names" autocomplete="off" value="' + esc(pre.person_name || '') + '" placeholder="اكتب أو اختار من الموجودين"><datalist id="gd-names">' + knownNames().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
+      '<div data-gd-hint style="font-size:11px;font-weight:800;color:#0369a1;margin-top:3px"></div>' +
+      '<label>المبلغ $ *</label><input id="gd-amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="' + esc(pre.amount || '') + '">' +
+      '<label>هل تحرّك مال هلّق؟</label><select id="gd-cash"><option value="">لا — دين بلا كاش (قديم · بضاعة · حساب)</option><option value="admin">نعم — طلع/دخل من صندوق الإدارة</option></select>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>تاريخ الدين</label><input id="gd-at" type="date" value="' + today() + '"></div><div><label>موعد الدفع (اختياري)</label><input id="gd-due" type="date"></div></div>' +
+      '<label>ربط بفاتورة/أوردر (اختياري)</label><input id="gd-inv" dir="ltr" value="' + esc(pre.linked_invoice_number || '') + '" placeholder="رقم الفاتورة">' +
+      '<label>ملاحظة</label><input id="gd-note" value="' + esc(pre.note || '') + '" placeholder="سبب الدين…">' +
+      '<div data-gd-err style="color:#b91c1c;font-weight:800;font-size:12px;margin-top:8px"></div>' +
+      '<button class="gd-btn" data-gd-save style="width:100%;margin-top:12px;padding:12px;background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;font-size:14px">💾 حفظ الدين</button></div>');
+    var hint = function () {
+      var k = normName(ov.querySelector('#gd-name').value), p = k && persons(CTX.debts()).find(function (x) { return x.key === k; });
+      ov.querySelector('[data-gd-hint]').textContent = p ? ('👤 موجود: ' + (p.owedMe > 0.005 ? 'إلي عنده ' + money(p.owedMe) + ' ' : '') + (p.iOwe > 0.005 ? 'إلو عندي ' + money(p.iOwe) : '') + (p.open ? '' : 'خالص')) : '';
+    };
+    ov.querySelector('#gd-name').addEventListener('input', hint); hint();
+    ov.addEventListener('click', async function (e) {
+      var b = e.target.closest('[data-gd-d]');
+      if (b) { dir = b.getAttribute('data-gd-d'); ov.querySelectorAll('[data-gd-d]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); return; }
+      if (!e.target.closest('[data-gd-save]')) return;
+      var sv = e.target.closest('[data-gd-save]'); if (sv.disabled) return;
+      var v = function (id) { return (ov.querySelector('#' + id).value || '').trim(); };
+      var err = ov.querySelector('[data-gd-err]'), amount = parseFloat(v('gd-amount'));
+      if (!v('gd-name')) { err.textContent = 'اكتب اسم الشخص'; ov.querySelector('#gd-name').focus(); return; }
+      if (!(amount > 0)) { err.textContent = 'اكتب مبلغ أكبر من صفر'; ov.querySelector('#gd-amount').focus(); return; }
+      sv.disabled = true; sv.textContent = '⏳ عم يحفظ…';
+      try {
+        var at = v('gd-at') || today();
+        var row = { direction: dir, person_name: v('gd-name'), amount: r2(amount), note: v('gd-note') || null, linked_invoice_number: v('gd-inv') || null,
+                    due_date: v('gd-due') || null, cash_box: v('gd-cash') || null, settled: false, created_by: who(),
+                    created_at: at === today() ? new Date().toISOString() : new Date(at + 'T12:00:00').toISOString() };
+        var rec = rows(await global.sb('POST', '/rest/v1/gmt_manual_debts', row, { Prefer: 'return=representation' }))[0];
+        if (!rec || !rec.id) throw new Error('القاعدة ما رجّعت الدين المحفوظ');
+        CTX.debts().unshift(rec);
+        try { await addEvent(rec, 'create', { amount: rec.amount, cash_box: row.cash_box, at: at, note: row.note }); }
+        catch (e2) { toast('⚠️ الدين انحفظ بس حدث السجلّ ما انكتب: ' + e2.message, 'warn'); }
+        audit('debt_create', rec, { newValue: (DIR[dir].t) + ' ' + money(rec.amount) + (row.cash_box ? ' · من/إلى صندوق الإدارة' : ' · بلا حركة كاش') });
+        enrich(CTX.debts(), EVENTS);
+        ov.remove(); toast('✅ انحفظ الدين — ' + DIR[dir].t + ' ' + money(rec.amount), 'ok');
+        if (CTX.rerender) CTX.rerender();
+      } catch (e3) { err.textContent = 'ما انحفظ: ' + (e3.message || e3) + ' — جرّب مرّة تانية'; sv.disabled = false; sv.textContent = '💾 حفظ الدين'; }
+    });
+    setTimeout(function () { var i = ov.querySelector(pre.person_name ? '#gd-amount' : '#gd-name'); if (i) i.focus(); }, 30);
+  }
+
+  /* ── دفعة / شطب ── */
+  async function pay(d) {
+    if (!d) return false;
+    var rem = remainOf(d), D = DIR[d.direction] || DIR.owed_to_me;
+    var v = await GMTAsk.form((d.direction === 'owed_to_me' ? '💵 أخدت من ' : '💵 دفعت لـ') + d.person_name + '\nالباقي: ' + money(rem) + ' (' + D.t + ')', {
+      title: '💵 دفعة دين', okText: 'سجّل',
+      fields: [{ k: 'kind', label: 'نوعها', options: [{ v: 'payment', t: 'دفعة (مصاري)' }, { v: 'writeoff', t: 'شطب — مسامحة بلا مصاري' }], value: 'payment' },
+               { k: 'amount', label: 'المبلغ $ (الباقي كلّه مكتوب — غيّره للدفعة الجزئية)', type: 'number', value: rem.toFixed(2), dir: 'ltr' },
+               { k: 'cash', label: 'المصاري دخلت/طلعت من صندوق الإدارة؟', options: [{ v: 'admin', t: 'نعم — صندوق الإدارة' }, { v: '', t: 'لا — مقاصّة/حساب تاني/شخصي' }], value: 'admin' },
+               { k: 'at', label: 'التاريخ', type: 'date', value: today() },
+               { k: 'note', label: 'ملاحظة (اختياري)', value: '' }],
+      submit: function (x) {
+        var a = parseFloat(x.amount);
+        if (!(a > 0)) return { error: 'اكتب مبلغ أكبر من صفر', field: 'amount' };
+        if (a > rem + 0.005) return { error: 'أكبر من الباقي (' + money(rem) + ') — إذا دفع زيادة سجّل الزيادة دين جديد بالاتجاه المعاكس', field: 'amount' };
+        return { result: x };
+      } });
+    var x = v && (v.result || v); if (!x) return false;
+    var a = r2(parseFloat(x.amount)), kind = x.kind === 'writeoff' ? 'writeoff' : 'payment';
+    await addEvent(d, kind, { amount: a, cash_box: kind === 'payment' ? (x.cash || null) : null, at: x.at || today(), note: x.note || null, before: { remaining: rem }, after: { remaining: r2(rem - a) } });
+    await syncSettled(d);
+    audit(kind === 'payment' ? 'debt_payment' : 'debt_writeoff', d, { oldValue: money(rem), newValue: money(rem - a), reason: x.note || '' });
+    toast('✅ ' + KIND[kind] + ' ' + money(a) + ' — الباقي ' + money(Math.max(0, rem - a)), 'ok');
+    return true;
+  }
+  async function reverse(d, evId) {
+    var ev = EVENTS.find(function (e) { return String(e.id) === String(evId); });
+    if (!d || !ev) return false;
+    var why = await GMTAsk.prompt('↩️ عكس «' + KIND[ev.kind] + ' ' + money(ev.amount) + '» تاريخ ' + fmtD(ev.at || ev.created_at) + '\nالحدث ما بينمسح — بينكتب حدث عكس فوقه.\nليش؟ (إجباري)');
+    if (why == null) return false;
+    if (!String(why).trim()) { toast('السبب إجباري', 'err'); return false; }
+    var before = remainOf(d);
+    await addEvent(d, 'reverse', { amount: ev.amount, ref_event: ev.id, cash_box: ev.cash_box || null, note: String(why).trim(), before: { remaining: before } });
+    await syncSettled(d);
+    audit('debt_reverse', d, { oldValue: KIND[ev.kind] + ' ' + money(ev.amount), reason: String(why).trim() });
+    return true;
+  }
+  /* ── تعديل (من/إلى بالسجلّ) ── */
+  async function edit(d) {
+    if (!d) return false;
+    var S = summarize(d, byDebt(EVENTS)[String(d.id)]);
+    var v = await GMTAsk.form('✏️ تعديل دين ' + d.person_name + (S.paid > 0 ? '\nمدفوع منه ' + money(S.paid) + ' — المبلغ ما بيصير أقلّ من هيك' : ''), {
+      title: '✏️ تعديل الدين', okText: 'حفظ التعديل',
+      fields: [{ k: 'person_name', label: 'الاسم', value: d.person_name || '' },
+               { k: 'direction', label: 'الاتجاه', options: [{ v: 'owed_to_me', t: '💰 إلي عنده (هو بيدفعلي)' }, { v: 'i_owe', t: '💸 إلو عندي (أنا بدفعله)' }], value: d.direction },
+               { k: 'amount', label: 'المبلغ الأصلي $', type: 'number', value: num(d.amount).toFixed(2), dir: 'ltr' },
+               { k: 'due_date', label: 'موعد الدفع', type: 'date', value: d.due_date || '' },
+               { k: 'note', label: 'ملاحظة', value: d.note || '' },
+               { k: 'why', label: 'سبب التعديل (بينكتب بالسجلّ)', value: '' }],
+      submit: function (x) {
+        var a = parseFloat(x.amount);
+        if (!String(x.person_name || '').trim()) return { error: 'الاسم فاضي', field: 'person_name' };
+        if (!(a > 0)) return { error: 'المبلغ لازم أكبر من صفر', field: 'amount' };
+        if (a + 0.005 < S.paid + S.writeoff) return { error: 'المدفوع والمشطوب ' + money(S.paid + S.writeoff) + ' — المبلغ ما بيصير أقلّ', field: 'amount' };
+        if (x.direction !== d.direction && (S.paid > 0 || S.writeoff > 0)) return { error: 'عليه دفعات — ما بيتقلب اتجاهه. اعكس الدفعات أوّل أو سجّل دين جديد', field: 'direction' };
+        return { result: x };
+      } });
+    var x = v && (v.result || v); if (!x) return false;
+    var keys = ['person_name', 'direction', 'amount', 'due_date', 'note'], before = {}, after = {}, ch = 0;
+    keys.forEach(function (k) {
+      var nv = k === 'amount' ? r2(parseFloat(x[k])) : (String(x[k] || '').trim() || null), ov = k === 'amount' ? r2(d[k]) : (d[k] == null || d[k] === '' ? null : d[k]);
+      if (String(nv) !== String(ov)) { before[k] = ov; after[k] = nv; ch++; }
+    });
+    if (!ch) { toast('ما تغيّر شي', 'info'); return false; }
+    after.updated_at = new Date().toISOString();
+    var r = await patchDebt(d.id, after);
+    if (!r.length) throw new Error('التعديل ما وصل للقاعدة');
+    delete after.updated_at;
+    Object.keys(after).forEach(function (k) { d[k] = after[k]; });
+    await addEvent(d, 'edit', { before: before, after: after, note: String(x.why || '').trim() || null });
+    await syncSettled(d);
+    audit('debt_edit', d, { oldValue: JSON.stringify(before), newValue: JSON.stringify(after), reason: String(x.why || '').trim() });
+    toast('✅ انحفظ التعديل', 'ok');
+    return true;
+  }
+  async function voidDebt(d) {
+    if (!d) return false;
+    var S = summarize(d, byDebt(EVENTS)[String(d.id)]);
+    var why = await GMTAsk.prompt('🗑 إبطال دين ' + d.person_name + ' ' + money(d.amount) + '\nما بينحذف — بيختفي من القائمة وبيضل بالسجلّ.' + (S.paid > 0 ? '\n⚠️ عليه دفعات ' + money(S.paid) + ' — إذا انسجّل غلط، سجّله صحّ بعدين.' : '') + '\nليش؟ (إجباري)');
+    if (why == null) return false;
+    if (!String(why).trim()) { toast('سبب الإبطال إجباري', 'err'); return false; }
+    await patchDebt(d.id, { voided: true, voided_at: new Date().toISOString(), voided_by: who(), void_reason: String(why).trim(), updated_at: new Date().toISOString() });
+    d.voided = true;
+    try { await addEvent(d, 'void', { note: String(why).trim(), before: { amount: d.amount, remaining: S.remain } }); } catch (_) {}
+    audit('debt_void', d, { oldValue: money(d.amount), reason: String(why).trim() });
+    toast('✅ انبطل (محفوظ للتدقيق)', 'ok');
+    return true;
+  }
+
+  /* ── السجلّ · كشف الشخص · الطباعة ── */
+  function evLine(e, d) {
+    var undone = EVENTS.some(function (x) { return x.kind === 'reverse' && String(x.ref_event) === String(e.id); });
+    var txt = KIND[e.kind] || e.kind;
+    if (e.kind === 'edit') txt += ': ' + Object.keys(e.after || {}).map(function (k) { return k + ' ' + esc((e.before || {})[k]) + ' ⇐ ' + esc((e.after || {})[k]); }).join(' · ');
+    return '<div class="gd-ev" data-ev-kind="' + esc(e.kind) + '"' + (undone ? ' style="opacity:.55;text-decoration:line-through"' : '') + '><b>' + fmtD(e.at || e.created_at) + '</b> · ' + txt +
+      (num(e.amount) && e.kind !== 'edit' ? ' <b dir="ltr">' + money(e.amount) + '</b>' : '') + (e.cash_box === 'admin' ? ' · 🏦 صندوق الإدارة' : '') +
+      (e.note ? ' · ' + esc(e.note) : '') + ' <span style="color:#94a3b8">(' + esc(e.created_by || '') + ')</span>' +
+      ((e.kind === 'payment' || e.kind === 'writeoff') && !undone && d ? ' <button class="gd-btn" data-gd-rev="' + esc(e.id) + '" data-gd-rev-debt="' + esc(d.id) + '" style="padding:2px 8px;font-size:10.5px;background:#fef2f2;color:#b91c1c">↩️ عكس</button>' : '') + '</div>';
+  }
+  function openLog(d) {
+    if (!d) return;
+    var evs = (byDebt(EVENTS)[String(d.id)] || []).slice().sort(newest);
+    var ov = overlay('📜 سجلّ دين ' + esc(d.person_name),
+      '<div style="font-size:12px;font-weight:800;margin-bottom:8px">' + (DIR[d.direction] || DIR.owed_to_me).t + ' · الأصل ' + money(d.amount) + ' · الباقي <b>' + money(remainOf(d)) + '</b></div>' +
+      (evs.length ? evs.map(function (e) { return evLine(e, d); }).join('') : '<div style="color:#64748b;font-size:12px">ما في أحداث — دين قديم قبل السجلّ (سُجّل ' + fmtD(d.created_at) + ')</div>'));
+    ov.setAttribute('data-gd-open', 'log:' + d.id);
+    ov.addEventListener('click', function (e) { onAction(e, function () {}); });   /* refreshOpen بيعيد فتحها */
+  }
+  function personData(key) {
+    var ds = (CTX.debts() || []).filter(function (d) { return d && !d.voided && normName(d.person_name) === key; }).sort(newest);
+    var p = persons(ds)[0] || { name: key, owedMe: 0, iOwe: 0, net: 0 };
+    var evs = []; ds.forEach(function (d) { (byDebt(EVENTS)[String(d.id)] || []).forEach(function (e) { evs.push({ e: e, d: d }); }); });
+    evs.sort(function (a, b) { return newest(a.e, b.e); });
+    return { ds: ds, p: p, evs: evs };
+  }
+  function openPerson(key) {
+    var X = personData(key);
+    var ov = overlay('👤 ' + esc(X.p.name) + ' — كشف حساب',
+      '<div class="gd-k"><div style="background:#fef2f2;border-color:#fecaca"><span>💰 إلي عنده</span><b style="color:#b91c1c">' + money(X.p.owedMe) + '</b></div>' +
+        '<div><span>💸 إلو عندي</span><b>' + money(X.p.iOwe) + '</b></div>' +
+        '<div><span>الصافي</span><b style="color:' + (X.p.net >= 0 ? '#b91c1c' : '#334155') + '">' + (Math.abs(X.p.net) < 0.005 ? 'خالص ✅' : (X.p.net > 0 ? 'إلي ' : 'إلو ') + money(Math.abs(X.p.net))) + '</b></div></div>' +
+      '<div class="gd-bar"><button class="gd-btn" data-gd-new-for style="background:#0f172a;color:#fff">➕ دين جديد لإلو</button><button class="gd-btn" data-gd-pprint>🖨️ طباعة الكشف</button></div>' +
+      '<div style="font-size:13px;font-weight:900;margin:4px 0 6px">الديون (' + X.ds.length + ') — الأحدث فوق</div>' + X.ds.map(debtCard).join('') +
+      '<div style="font-size:13px;font-weight:900;margin:12px 0 6px">📜 كلّ الحركات — الأحدث فوق</div>' +
+      (X.evs.length ? X.evs.map(function (x) { return evLine(x.e, x.d); }).join('') : '<div style="color:#64748b;font-size:12px">ما في حركات مسجّلة بعد</div>'));
+    ov.setAttribute('data-gd-open', 'person:' + key);
+    ov.addEventListener('click', function (e) {
+      if (e.target.closest('[data-gd-new-for]')) { openNew({ person_name: X.p.name }); return; }
+      if (e.target.closest('[data-gd-pprint]')) { printPerson(X); return; }
+      if (e.target.closest('[data-gd-person]')) { e.preventDefault(); return; }
+      onAction(e, function () {});
+    });
+  }
+  function refreshOpen() {
+    var ov = doc && doc.getElementById('gdebt-ov'); if (!ov) return;
+    var k = ov.getAttribute('data-gd-open') || '';
+    if (k.indexOf('person:') === 0) openPerson(k.slice(7)); else if (k.indexOf('log:') === 0) openLog(find(k.slice(4)));
+  }
+  function tableOf(list) {
+    return '<table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;width:100%;font-size:12px"><thead><tr><th>التاريخ</th><th>الشخص</th><th>الاتجاه</th><th>الأصل</th><th>المدفوع</th><th>الباقي</th><th>الموعد</th><th>ملاحظة</th></tr></thead><tbody>' +
+      list.map(function (d) { return '<tr><td>' + fmtD(d.created_at) + '</td><td>' + esc(d.person_name) + '</td><td>' + (DIR[d.direction] || DIR.owed_to_me).t + '</td><td>' + money(d.amount) + '</td><td>' + money(d._paid || 0) + '</td><td><b>' + money(remainOf(d)) + '</b></td><td>' + fmtD(d.due_date) + '</td><td>' + esc(d.note || '') + '</td></tr>'; }).join('') + '</tbody></table>';
+  }
+  function printWin(title, html) {
+    var w = global.open('', '_blank'); if (!w) { toast('المتصفّح منع نافذة الطباعة', 'err'); return; }
+    w.document.write('<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>body{font-family:Cairo,Tahoma,sans-serif;padding:16px}th{background:#f1f5f9}h2{margin:0 0 6px}</style></head><body>' +
+      '<h2>' + esc(title) + '</h2><div style="font-size:11px;color:#64748b;margin-bottom:10px">' + new Date().toLocaleString('ar-SY') + '</div>' + html + '<script>setTimeout(function(){print()},300)<\/script></body></html>');
+    w.document.close();
+  }
+  function printList(list) { printWin('💳 الديون', tableOf(list)); }
+  function printPerson(X) {
+    printWin('كشف حساب — ' + X.p.name, '<p><b>إلي عنده:</b> ' + money(X.p.owedMe) + ' · <b>إلو عندي:</b> ' + money(X.p.iOwe) + ' · <b>الصافي:</b> ' + (X.p.net >= 0 ? 'إلي ' : 'إلو ') + money(Math.abs(X.p.net)) + '</p>' + tableOf(X.ds) +
+      '<h3>الحركات</h3><table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;width:100%;font-size:12px"><tr><th>التاريخ</th><th>الحركة</th><th>المبلغ</th><th>ملاحظة</th></tr>' +
+      X.evs.map(function (x) { return '<tr><td>' + fmtD(x.e.at || x.e.created_at) + '</td><td>' + (KIND[x.e.kind] || x.e.kind) + '</td><td>' + (x.e.kind === 'edit' ? '' : money(x.e.amount)) + '</td><td>' + esc(x.e.note || '') + '</td></tr>'; }).join('') + '</table>');
+  }
+  function csvList(list) {
+    var q = function (s) { return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; };
+    var lines = [['التاريخ', 'الشخص', 'الاتجاه', 'الأصل', 'المدفوع', 'المشطوب', 'الباقي', 'الموعد', 'فاتورة', 'ملاحظة'].map(q).join(',')].concat(list.map(function (d) {
+      return [String(d.created_at || '').slice(0, 10), d.person_name, (DIR[d.direction] || DIR.owed_to_me).t, r2(d.amount), r2(d._paid || 0), r2(d._wo || 0), r2(remainOf(d)), d.due_date || '', d.linked_invoice_number || '', d.note || ''].map(q).join(',');
+    }));
+    var a = doc.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' })); a.download = 'ديون_' + today() + '.csv';
+    doc.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 500);
+  }
+
+  global.GMTDebts = { normName: normName, summarize: summarize, enrich: enrich, persons: persons, cashMoves: cashMoves, isOpen: isOpen, remainOf: remainOf, overdue: overdue,
+    loadEvents: loadEvents, events: function () { return EVENTS; }, setEvents: function (e) { EVENTS = e || []; },
+    init: function (ctx) { CTX = ctx; }, renderSection: renderSection, openNew: openNew, openPerson: openPerson, openLog: openLog, pay: pay, edit: edit, DIR: DIR };
+})(typeof window !== 'undefined' ? window : globalThis);

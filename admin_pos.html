@@ -542,10 +542,11 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-suggest.js?v=20261127c5"></script>
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-ledger.js?v=20261129a5"></script>
+  <script src="gmt-ledger.js?v=20261129a7"></script>
+  <script src="gmt-debts.js?v=20261129a7"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
   <script src="gmt-popay.js?v=20261127b47"></script><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261127b46"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
-  <script src="gmt-books.js?v=20261127b47"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
+  <script src="gmt-books.js?v=20261129a7"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
   <script src="gmt-staff.js?v=20261129a1"></script>
   <script src="gmt-custledger.js?v=20261127b47"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
@@ -3556,6 +3557,13 @@ async function loadManualDebts() {
     const rows = await _sbAll('/rest/v1/gmt_manual_debts?order=created_at.desc');
     allManualDebts = (Array.isArray(rows) ? rows : []).filter(r => !r.voided);   // إخفاء المُبطَل (يبقى بالقاعدة للتدقيق)
   } catch(e) { allManualDebts = []; }
+  /* (F2) الباقي من سجلّ الدفعات — الدفعة الجزئية بتنقص الدين (مو «تمّت التسوية» كلّ أو لا شي) */
+  if (window.GMTDebts) {
+    await GMTDebts.loadEvents();
+    GMTDebts.enrich(allManualDebts, GMTDebts.events());
+    GMTDebts.init({ debts: () => allManualDebts, customers: () => allCustomers || [],
+      rerender: () => { if (activeTab === 'debts') renderDebts(); } });
+  }
 }
 
 function renderDebts() {
@@ -3588,7 +3596,8 @@ function renderDebts() {
     </div>`;
   }).join('');
 
-  // ── الديون اليدوية ──
+  // ── الديون اليدوية (F2: الأشخاص · الدفعات · السجلّ · الفلاتر — gmt-debts.js) ──
+  const _gd = !!window.GMTDebts;
   const manualOwedToMe   = allManualDebts.filter(d => d.direction === 'owed_to_me'   && !d.settled);
   const manualIOwe       = allManualDebts.filter(d => d.direction === 'i_owe'        && !d.settled);
   const totalOwedToMe    = manualOwedToMe.reduce((s,d)=>s+(Number(d.amount)||0),0);
@@ -3597,13 +3606,13 @@ function renderDebts() {
   c.innerHTML = `
     <div class="sec-head">
       <div class="sec-title">💳 إدارة الديون</div>
-      <button onclick="openAddManualDebtModal()"
+      <button onclick="window.GMTDebts ? GMTDebts.openNew() : openAddManualDebtModal()" data-gd-newbtn
         style="background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;border:none;border-radius:8px;
                padding:7px 14px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;">
         ➕ تسجيل دين جديد
       </button>
     </div>
-
+    ${_gd ? `<div style="font-size:11.5px;color:var(--text3);font-weight:700;margin:-4px 0 10px">مين إلي عنده ومين إلو عندي — كلّ دين بدفعاته وسجلّه، وكلّ شخص بكشف حسابه. «✅ تمت التسوية» صارت «💵 دفعة» (جزئية أو كاملة).</div><div id="gd-sec"></div>` : `
     <!-- ملخص الديون اليدوية -->
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;">
       <div style="background:#fef2f2;border:1.5px solid #fecaca;border-radius:12px;padding:12px;text-align:center;">
@@ -3624,7 +3633,7 @@ function renderDebts() {
     </div>
     <div style="margin-bottom:16px;">
       ${[...manualOwedToMe, ...manualIOwe].map(d => manualDebtCardHtml(d)).join('')}
-    </div>` : ''}
+    </div>` : ''}`}
 
     <div class="sec-head">
       <div class="sec-title">🏪 فواتير غير محصَّلة حسب الفرع</div>
@@ -3636,6 +3645,7 @@ function renderDebts() {
     </div>
     ${branchCards || '<div class="empty-state"><div class="ico">✅</div><div style="font-weight:700;">لا توجد فواتير غير محصَّلة</div></div>'}
   `;
+  if (_gd) GMTDebts.renderSection(document.getElementById('gd-sec'));
 }
 
 function manualDebtCardHtml(d) {
@@ -6557,7 +6567,7 @@ function openBooks(){
   if(!window.GMTBooks){ toast('وحدة السجلّ المالي غير محمّلة','err'); return; }
   GMTBooks.open(()=>({ invoices: allInvoices, transfers: allTransfers, comm: allComm, expenses: allExpenses, purchases: allPurchases,
     debts: allDebts, manualDebts: allManualDebts, reservations: allReservationsAcc, isMgmt: isHalebBranch, isExcluded: isExcludedBranch,
-    opening: accOpeningBalance, costFn: invCost }));
+    opening: accOpeningBalance, costFn: invCost, debtEvents: window.GMTDebts ? GMTDebts.events() : null }));
 }
 window.openBooks=openBooks;
 try{ if(new URLSearchParams(location.search).get('books')==='1'){ const _t=setInterval(()=>{ if(document.querySelector('[data-books-open]')){ clearInterval(_t); openBooks(); } },500); setTimeout(()=>clearInterval(_t),25000); } }catch(_){}
@@ -6627,8 +6637,10 @@ function renderAccounting() {
   }, 0);
 
   // ════════ 8) الديون اليدوية ════════
-  const manualOwedToMe = allManualDebts.filter(d => d.direction === 'owed_to_me' && !d.settled).reduce((s,d)=>s+(Number(d.amount)||0),0);
-  const manualIOwe     = allManualDebts.filter(d => d.direction === 'i_owe'      && !d.settled).reduce((s,d)=>s+(Number(d.amount)||0),0);
+  /* (F2) الباقي بعد الدفعات الجزئية — مو المبلغ الأصلي */
+  const _remD = d => window.GMTDebts ? GMTDebts.remainOf(d) : (d.settled ? 0 : (Number(d.amount)||0));
+  const manualOwedToMe = allManualDebts.filter(d => d.direction === 'owed_to_me' && !d.voided).reduce((s,d)=>s+_remD(d),0);
+  const manualIOwe     = allManualDebts.filter(d => d.direction === 'i_owe'      && !d.voided).reduce((s,d)=>s+_remD(d),0);
 
   // ════════ 9) ديون فواتير غير محصَّلة (آجل) ════════
   const totalUnpaidInvoices = allDebts.reduce((s,d)=>s+(Number(d.remaining_amount ?? d.total)||0),0);
@@ -6638,7 +6650,8 @@ function renderAccounting() {
      والربح يعدّ فواتير بلا كلفة معروفة كأنّ كلفتها صفر. الآن: الصندوق منذ البداية (+ حركة الفترة)، والربح على معروفة الكلفة
      مع عدّ ما لا كلفة له وقوله، ودفعات فواتير الشراء والجمارك خروجُ نقدٍ لا مصروفُ ربح (كلفتُها داخل net_cost). */
   const _lctx = { invoices: allInvoices, transfers: allTransfers, comm: allComm, expenses: allExpenses,
-                  isMgmt: isHalebBranch, isExcluded: isExcludedBranch, opening: accOpeningBalance };
+                  isMgmt: isHalebBranch, isExcluded: isExcludedBranch, opening: accOpeningBalance,
+                  debtEvents: window.GMTDebts ? GMTDebts.events() : null };
   const _range = ym === 'all' ? null : { ym };
   const LC  = GMTLedger.centralCash(_lctx, null);              // منذ البداية
   const LCm = _range ? GMTLedger.centralCash(_lctx, _range) : null;   // حركة الفترة
@@ -6714,6 +6727,8 @@ function renderAccounting() {
         ${_row('المسحوبات الشخصية للمدير', LC.lines.drawingsCentral, '−')}
         ${_row('دفعات فواتير الشراء (من الصندوق)', LC.lines.purchasesPaid, '−')}
         ${_row('جمارك وشحن مدفوعة', LC.lines.importPaid, '−')}
+        ${LC.lines.debtIn ? _row('ديون رجعت للصندوق / استلفتها نقداً', LC.lines.debtIn, '+') : ''}
+        ${LC.lines.debtOut ? _row('ديون طلعت من الصندوق (سلّفت / سدّدت)', LC.lines.debtOut, '−') : ''}
         <div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.35);opacity:.92">ما بينطرح من الصندوق (F1):</div>
         ${_row('💼 دفعها المالك من جيبه (تمويل منه)', LC.lines.ownerFunded, '·')}
         ${_row('❔ مصدر غير موثَّق قبل البداية النظيفة', LC.lines.unknownFunded, '·')}
@@ -7348,7 +7363,7 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261129a6"></script>
+<script src="gmt-whatsnew.js?v=20261129a7"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

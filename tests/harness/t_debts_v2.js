@@ -1,0 +1,83 @@
+// (المركز المالي F2 · المالك seq A1175 · A1178 · A1193) الديون v2: الباقي من الدفعات · الأشخاص · الصندوق · الواجهة
+//  «ما فيها اشخاص … ما في سجل … ما في فلتره … ولا تاريخ» · «تسجيل دفعات من ديون سواء اخذت منه او اخذ مني … سجل تعديل الديون»
+const H = require('./h.js');
+let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
+global.window = globalThis; require('../../gmt-debts.js');
+const D = window.GMTDebts;
+(async () => {
+  // ── أ) المنطق (بلا متصفّح) ──
+  const d1 = { id: 'a', direction: 'owed_to_me', person_name: 'صفاء  شيخ محمد', amount: 70, created_at: '2026-11-28T10:00:00Z' };
+  const d2 = { id: 'b', direction: 'i_owe', person_name: 'صفاء شيخ محمد', amount: 20, created_at: '2026-11-29T10:00:00Z' };
+  const d3 = { id: 'c', direction: 'i_owe', person_name: 'قديم', amount: 50, settled: true, created_at: '2026-01-01T10:00:00Z' };
+  const ev = [{ id: 'e1', debt_id: 'a', direction: 'owed_to_me', kind: 'payment', amount: 30, cash_box: 'admin', at: '2026-11-29', created_at: '2026-11-29T11:00:00Z' },
+              { id: 'e2', debt_id: 'a', direction: 'owed_to_me', kind: 'payment', amount: 10, cash_box: 'admin', at: '2026-11-29', created_at: '2026-11-29T12:00:00Z' },
+              { id: 'e3', debt_id: 'a', direction: 'owed_to_me', kind: 'reverse', ref_event: 'e2', amount: 10, cash_box: 'admin', at: '2026-11-29', created_at: '2026-11-29T13:00:00Z' },
+              { id: 'e4', debt_id: 'b', direction: 'i_owe', kind: 'create', amount: 20, cash_box: 'admin', at: '2026-11-29', created_at: '2026-11-29T10:00:00Z' }];
+  D.enrich([d1, d2, d3], ev);
+  ok(d1.remaining === 40 && d1._paid === 30, 'دفعة جزئية 30 + دفعة 10 معكوسة ⇒ الباقي 40: ' + d1.remaining);
+  ok(d3.remaining === 0 && !D.isOpen(d3), 'دين قديم «تمّت التسوية» بلا أحداث = مسدَّد');
+  const P = D.persons([d1, d2, d3]);
+  const s = P.find(p => p.key === D.normName('صفاء شيخ محمد'));
+  ok(s && s.owedMe === 40 && s.iOwe === 20 && s.net === 20 && s.count === 2, 'نفس الشخص بمسافة زايدة = شخص واحد: إلي 40 · إلو 20 · صافي 20');
+  const C = D.cashMoves(ev);
+  ok(C.in === 50 && C.out === 0 && C.net === 50, 'الصندوق: رجّعلي 30 (+) · 10 معكوسة (0) · استلفت 20 نقداً (+) ⇒ +50: ' + JSON.stringify(C));
+  ok(D.cashMoves([{ id: 'x', debt_id: 'z', direction: 'owed_to_me', kind: 'create', amount: 100, cash_box: null }]).out === 0, 'دين بلا حركة كاش ما بيمسّ الصندوق');
+  ok(D.overdue({ remaining: 5, due_date: '2026-01-01' }, '2026-11-29') && !D.overdue({ remaining: 0, due_date: '2026-01-01' }, '2026-11-29'), 'متأخّر = مفتوح وفات موعده');
+
+  // ── ب) الواجهة (390 و1366) ──
+  for (const W of [390, 1366]) {
+    await H.seed();
+    const rows = await H.call('/rest/v1/gmt_manual_debts', [
+      { direction: 'i_owe', person_name: 'هادي', amount: 2300, note: 'ايداع', settled: false, created_at: '2026-11-28T10:00:00Z' },
+      { direction: 'owed_to_me', person_name: 'صفاء شيخ محمد', amount: 70, note: 'كمالة حساب', settled: false, created_at: '2026-11-28T11:00:00Z' }]);
+    const safa = rows.find(r => r.person_name === 'صفاء شيخ محمد');
+    const { browser, pg, errs } = await H.open('admin_pos.html', { init: H.ADMIN_INIT, w: W, h: W < 500 ? 844 : 900, mobile: W < 500, wait: 6000 });
+    await pg.evaluate(() => switchTab('debts')); await pg.waitForTimeout(700);
+    const t0 = await pg.evaluate(() => ({ owed: (document.querySelector('[data-gd-tot-owed]') || {}).textContent, iowe: (document.querySelector('[data-gd-tot-iowe]') || {}).textContent, n: document.querySelectorAll('[data-debt-row]').length }));
+    ok(t0.owed === '70.00$' && t0.iowe === '2300.00$' && t0.n === 2, W + ': التبويب: إلي عندن 70 · إلن عندي 2300 · سجلّين: ' + JSON.stringify(t0));
+    // دفعة جزئية 30 من صفاء
+    await pg.click(`[data-gd-pay="${safa.id}"]`);
+    await pg.waitForSelector('.gmtask-ov .gmtask-in', { timeout: 5000 });
+    const ins = await pg.$$('.gmtask-ov .gmtask-in'); await ins[1].fill('30');
+    await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForTimeout(1500);
+    const t1 = await pg.evaluate(id => ({ owed: (document.querySelector('[data-gd-tot-owed]') || {}).textContent, rem: (document.querySelector(`[data-debt-row="${id}"] [data-debt-remain]`) || {}).textContent }), safa.id);
+    ok(t1.owed === '40.00$' && t1.rem === '40.00$', W + ': دفعة جزئية 30 ⇒ الباقي 40 (مو «تمّت التسوية» كلّ أو لا شي): ' + JSON.stringify(t1));
+    const evs = await H.call('/rest/v1/gmt_debt_events?debt_id=eq.' + safa.id, undefined, 'GET');
+    ok(Array.isArray(evs) && evs.some(e => e.kind === 'payment' && Number(e.amount) === 30 && e.cash_box === 'admin'), W + ': الدفعة انكتبت بسجلّ الأحداث (مع صندوق الإدارة)');
+    // دفعة أكبر من الباقي ⇒ ترفض داخل النافذة
+    await pg.click(`[data-gd-pay="${safa.id}"]`); await pg.waitForSelector('.gmtask-ov .gmtask-in', { timeout: 5000 });
+    const ins2 = await pg.$$('.gmtask-ov .gmtask-in'); await ins2[1].fill('500');
+    await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForTimeout(600);
+    const er = await pg.evaluate(() => (document.querySelector('.gmtask-er') || {}).textContent || '');
+    ok(/أكبر من الباقي/.test(er), W + ': دفعة أكبر من الباقي ⇒ رسالة واضحة بالنافذة: ' + er.slice(0, 50));
+    await pg.evaluate(() => { const c = [...document.querySelectorAll('.gmtask-ov .gmtask-b')].find(b => !b.classList.contains('pri')); c && c.click(); }); await pg.waitForTimeout(300);
+    // كشف الشخص
+    await pg.evaluate(() => { const a = document.querySelector('[data-gd-person]'); a && a.click(); }); await pg.waitForTimeout(500);
+    const ps = await pg.evaluate(() => { const o = document.getElementById('gdebt-ov'); return o ? { modal: o.hasAttribute('data-gmt-modal'), txt: o.innerText } : null; });
+    ok(ps && ps.modal && /كشف حساب/.test(ps.txt) && /الأحدث فوق/.test(ps.txt), W + ': كشف الشخص بنافذة برجوع (data-gmt-modal) والحركات الأحدث فوق');
+    await pg.evaluate(() => { const o = document.getElementById('gdebt-ov'); o && o.remove(); });
+    // دين جديد: الاتجاه بكلام واضح + اسم موجود بيقترح رصيده
+    await pg.click('[data-gd-newbtn]'); await pg.waitForTimeout(300);
+    const nw = await pg.evaluate(() => [...document.querySelectorAll('#gdebt-ov [data-gd-d]')].map(b => b.innerText.replace(/\s+/g, ' ')));
+    ok(nw.length === 2 && /إلي عنده.*بيدفعلي/.test(nw[0]) && /إلو عندي.*بدفعله/.test(nw[1]), W + ': اتجاه الدين بكلام واضح (كانت «مدين لي (دائن)» وانعكست ٣ مرّات): ' + nw.join(' | '));
+    await pg.click('#gdebt-ov [data-gd-d="i_owe"]');
+    await pg.fill('#gd-name', 'رؤى'); await pg.fill('#gd-amount', '10'); await pg.selectOption('#gd-cash', '');
+    await pg.click('#gdebt-ov [data-gd-save]'); await pg.waitForTimeout(1200);
+    const t2 = await pg.evaluate(() => ({ iowe: (document.querySelector('[data-gd-tot-iowe]') || {}).textContent, ov: !!document.getElementById('gdebt-ov') }));
+    ok(t2.iowe === '2310.00$' && !t2.ov, W + ': دين جديد «إلو عندي» 10 ⇒ المجموع 2310: ' + JSON.stringify(t2));
+    // البحث والفلتر
+    await pg.fill('[data-gd-q]', 'هادي'); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => document.querySelectorAll('[data-debt-row]').length) === 1, W + ': بحث واحد بالاسم');
+    // المحاسبة: الملخّص بيقرأ الباقي
+    await pg.evaluate(() => switchTab('accounting')); await pg.waitForTimeout(600);
+    const acc = await pg.evaluate(() => document.getElementById('app-content').innerText);
+    ok(/ديون رجعت للصندوق/.test(acc), W + ': المحاسبة: الدفعة اللي دخلت صندوق الإدارة بسطر بالصندوق');
+    const hscroll = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    ok(hscroll <= 1, W + ': لا تمرير أفقي');
+    const real = errs.filter(e => !/status of (400|401|404|406|503)|Failed to load resource|favicon/.test(e));
+    ok(!real.length, W + ': لا أخطاء JS ' + real.slice(0, 2).join(' / '));
+    await browser.close();
+  }
+  console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`);
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

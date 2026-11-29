@@ -116,8 +116,10 @@
       if (S.costsDue > 0.005) costsDue.push({ id: p.id, inv: p.inv_number || '#' + p.id, amount: r2(S.costsDue) });
     });
     var commDue = (ctx.comm || []).filter(function (c) { return c && !c.paid && !c.zeroed && c.approved !== false; });
-    var iOwe = (ctx.manualDebts || []).filter(function (d) { return d && !d.voided && !d.settled && d.direction === 'i_owe'; });
-    var owedMe = (ctx.manualDebts || []).filter(function (d) { return d && !d.voided && !d.settled && d.direction === 'owed_to_me'; });
+    /* (F2) الباقي من سجلّ الدفعات (GMTDebts.enrich ⇒ d.remaining) — الدفعة الجزئية بتنقص الذمّة */
+    var remD = function (d) { return d.remaining != null ? num(d.remaining) : (d.settled ? 0 : num(d.amount)); };
+    var iOwe = (ctx.manualDebts || []).filter(function (d) { return d && !d.voided && d.direction === 'i_owe' && remD(d) > 0.005; }).map(function (d) { return Object.assign({}, d, { amount: r2(remD(d)), original: d.amount }); });
+    var owedMe = (ctx.manualDebts || []).filter(function (d) { return d && !d.voided && d.direction === 'owed_to_me' && remD(d) > 0.005; }).map(function (d) { return Object.assign({}, d, { amount: r2(remD(d)), original: d.amount }); });
     var deps = (ctx.reservations || []).filter(function (r) { return r && r.status !== 'completed' && r.status !== 'cancelled' && num(r.deposit) > 0; });
     var debts = (ctx.debts || []).filter(function (d) { return d && num(d.remaining_amount != null ? d.remaining_amount : d.total) > 0.005; });
     var sum = function (a, f) { return r2(a.reduce(function (s, x) { return s + num(f(x)); }, 0)); };

@@ -210,7 +210,7 @@
   function centralCash(ctx, range) {
     var isMgmt = ctx.isMgmt || function () { return false; };
     var L = { opening: 0, salesCash: 0, collections: 0, branchIn: 0, drawerExp: 0, commPaid: 0,
-              expCentral: 0, capitalCentral: 0, drawingsCentral: 0, purchasesPaid: 0, importPaid: 0, ownerFunded: 0, unknownFunded: 0 };
+              expCentral: 0, capitalCentral: 0, drawingsCentral: 0, purchasesPaid: 0, importPaid: 0, ownerFunded: 0, unknownFunded: 0, debtIn: 0, debtOut: 0 };
     var full = !range || (!range.ym && !range.from && !range.to);
     if (full) L.opening = r2(num(ctx.opening));
 
@@ -243,9 +243,14 @@
       else if (isDrawing(e)) L.drawingsCentral += a;
       else L.expCentral += a;
     });
+    /* (F2 · A1178) الديون اللي «تحرّك فيها مال» من/إلى صندوق الإدارة بس — الدين القديم بلا حركة ما بيمسّ الصندوق */
+    if (ctx.debtEvents && window.GMTDebts && GMTDebts.cashMoves) {
+      var DM = GMTDebts.cashMoves(ctx.debtEvents, range, inRange);
+      L.debtIn += DM.in; L.debtOut += DM.out;
+    }
     Object.keys(L).forEach(function (k) { L[k] = r2(L[k]); });
     var total = r2(L.opening + L.salesCash + L.collections + L.branchIn - L.drawerExp - L.commPaid
-                   - L.expCentral - L.capitalCentral - L.drawingsCentral - L.purchasesPaid - L.importPaid);
+                   - L.expCentral - L.capitalCentral - L.drawingsCentral - L.purchasesPaid - L.importPaid + L.debtIn - L.debtOut);
     return { lines: L, total: total, full: full };
   }
   /* كل المصاريف مع إسقاط التكرار في صفوف الدفتر (سباق مزامنتين) */
