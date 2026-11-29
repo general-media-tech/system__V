@@ -1748,7 +1748,7 @@ async function receivePendingInstant(id){
   const st=(await countModeOn())?await pendingSettlementFor(br):null;   /* (A1211) التسوية خيار مؤقّت وقت الجرد بس */
   let how='now';
   if(st&&window.GMTAsk&&GMTAsk.choose){how=await GMTAsk.choose('استلمت بضاعة '+s.inv_number+' ('+(s.supplier||'')+')؟\nلحين خلاص الجرد الكمّيات بتدخل مع التسوية الجارية '+st.transfer_number+'.',{title:'📦 استلمت',choices:[{k:'settle',t:'📋 ضمّها للتسوية '+st.transfer_number,pri:1},{k:'now',t:'✅ زيدها على مخزون '+bn+' هلّق'}]});if(!how)return;}
-  else if(window.GMTAsk&&!await GMTAsk.confirm('استلمت بضاعة '+s.inv_number+'؟ الكمّيات بتنضاف لمخزون '+bn+'.'))return;
+  /* (PUR-F13) بلا تأكيد زايد: الزرّ نفسه «📦 استلمت» قرار صريح · القفل الذرّي بيمنع التكرار */
   // قفل ذرّي: الحالة لسّا transit (عند المورّد)
   const lk=await sb('PATCH','/rest/v1/import_log?id=eq.'+encodeURIComponent(id)+'&status=eq.transit',{status:'arrived',arrived_at:new Date().toISOString()},{Prefer:'return=representation'}).catch(()=>[]);
   if(!(Array.isArray(lk)&&lk.length)){toast('⛔ هالفاتورة انستلمت من قبل','err');return;}
@@ -1777,7 +1777,7 @@ async function remindOnReceipt(id){
 window.remindOnReceipt=remindOnReceipt;
 { const _ma=markArrived; markArrived=async function(id){ const r=await _ma.apply(this,arguments); try{await remindOnReceipt(id);}catch(_){} return r; }; window.markArrived=markArrived; }
 function updateInstantRemaining(){
-  const total=insCart.reduce((s,c)=>s+(c.qty*c.unitPrice),0);
+  const total=insCart.reduce((s,c)=>s+(c.qty*(c.origUnitPrice!=null?c.origUnitPrice:c.unitPrice)),0);   /* (PUR-F08) الباقي للمورّد = البضاعة بس */
   const cashEl=document.getElementById('ins-cash-payment');
   const cash=(cashEl&&cashEl.value!=='')?parseFloat(cashEl.value)||0:0;   /* (D-٤) فاضي = غير مدفوع */
   document.getElementById('ins-remaining-display').textContent='$ '+(total-cash).toFixed(2);
@@ -1900,6 +1900,11 @@ async function saveInstantPurchase(){
   }
   if(!insCart.length){toast('أضف منتجات أولاً','err');return;}
   if(!(await purConfirmZero(insCart))) return;   /* (TASK-A0549) بندٌ بسعر شراء 0 ⇒ تأكيد */
+  /* (PUR-F08) «المصاريف الإضافية» كانت بتضيع إذا ما انضغط «توزيع» ⇒ التوزيع تلقائي عند الحفظ (من السعر الأصلي — ما بيتضاعف) */
+  { const _ex=parseFloat((document.getElementById('ins-expenses')||{}).value)||0;
+    if(_ex>0&&insCart.length){ insCart.forEach(c=>{ if(c.origUnitPrice==null) c.origUnitPrice=c.unitPrice; });
+      const _tot=insCart.reduce((a,c)=>a+(c.qty*c.origUnitPrice),0);
+      if(_tot>0) insCart.forEach(c=>{ c.unitPrice=parseFloat((c.origUnitPrice+(_ex*((c.qty*c.origUnitPrice)/_tot))/c.qty).toFixed(4)); }); } }
   /* (A1195 · A1199) طريقة الاستلام — قبل القفل (رجوع بلا قفل عالق) */
   const _insRecv=(document.getElementById('ins-receive')||{}).value||'now';
   const _insSettle=_insRecv==='settle'?await pendingSettlementFor(branch):null;
@@ -2029,7 +2034,11 @@ async function saveInstantPurchase(){
       status:_insRecv==='pending'?'transit':'arrived',   /* القاعدة بتقبل transit|arrived بس ⇒ فوري transit = «عند المورّد» */
       arrived_at:_insRecv==='pending'?null:new Date().toISOString(),
       shipping_notes:[document.getElementById('ins-notes').value.trim(),_insRecv==='settle'&&_insSettle?('(A1199) الكمّيات دخلت عبر فاتورة التسوية '+_insSettle.transfer_number+' — مو من هالفاتورة'):''].filter(Boolean).join(' · ')||null,
-      total_amount:insCart.reduce((s,c)=>s+(c.qty*c.unitPrice),0),
+      /* (PUR-F08) الإجمالي = البضاعة (للمورّد) — المصاريف لحالها بـcost_local (إلها حالة دفع — PUR-F15) متل فاتورة الاستيراد */
+      total_amount:insCart.reduce((s,c)=>s+(c.qty*(c.origUnitPrice!=null?c.origUnitPrice:c.unitPrice)),0),
+      cost_local:(parseFloat((document.getElementById('ins-expenses')||{}).value)||0)||null,
+      /* (PUR-F08 · F15) المصاريف: إذا البضاعة اندفعت كاملة هلّق ⇐ المصاريف اندفعت معها · غير هيك ⇐ «⏳ غير مدفوع» لحين تعلّمها */
+      cost_status:(parseFloat((document.getElementById('ins-expenses')||{}).value)||0)>0?{cost_local:((cashOrNull(document.getElementById('ins-cash-payment').value)||0)>=insCart.reduce((s,c)=>s+(c.qty*(c.origUnitPrice!=null?c.origUnitPrice:c.unitPrice)),0)-0.005)?{state:'paid',paid_at:new Date().toISOString().slice(0,10),paid_by:(window.GMTRole&&GMTRole.name&&GMTRole.name())||null}:{state:'unpaid'}}:null,
       items_count:insCart.length,
       total_qty:insCart.reduce((s,c)=>s+c.qty,0),
       /* (D-٤ · seq A1196 · A1201) الخانة الفاضية = «غير مدفوعة» (كانت «مدفوعة كلها» ⇒ الكروما PO-0058 انكتبت مدفوعة بلا ما حدا يكتب) */
@@ -2044,7 +2053,7 @@ async function saveInstantPurchase(){
     };
     const res=await sb('POST','/rest/v1/import_log',entry).catch(async e=>{
       // fallback without extended cols
-      const core={inv_number:num,inv_type:'instant',source_branch:branch,supplier:entry.supplier,inv_date:entry.inv_date,dest_branch:branch,status:'arrived',arrived_at:entry.arrived_at,total_amount:entry.total_amount,items_count:entry.items_count,total_qty:entry.total_qty,items_snapshot:entry.items_snapshot};
+      const core={inv_number:num,inv_type:'instant',source_branch:branch,supplier:entry.supplier,inv_date:entry.inv_date,dest_branch:branch,status:entry.status,arrived_at:entry.arrived_at,total_amount:entry.total_amount,cost_local:entry.cost_local,cost_status:entry.cost_status,items_count:entry.items_count,total_qty:entry.total_qty,items_snapshot:entry.items_snapshot};
       return sb('POST','/rest/v1/import_log',core);
     });
     const saved=Array.isArray(res)?res[0]:res;
@@ -6047,7 +6056,8 @@ async function changeInvCurrency(cur){
 /* حقول الرأس التي تُعاد بعد الحذف كما كُتبت (لا المجاميع ولا العملة ولا خانات البنود) */
 const _INV_HDR_F=/^(supplier|supplierPhone|supplierContact|supplierAddress|sector|invNum|invNum2|invDate|eta|userName|branchNote|ct|cs|cc|cl|cx)$/;
 async function deleteInvItem(idx){
-  if(!await GMTAsk.confirm('حذف هذا المنتج من الفاتورة؟'))return;
+  /* (PUR-F13) بلا تأكيد: الحذف هون بالشاشة بس — ما بيوصل القاعدة إلّا بـ«حفظ» (والإغلاق بلا حفظ = تراجع) */
+  setTimeout(()=>{try{toast('🗑️ انشال من الفاتورة — بيتثبّت بـ«حفظ» · سكّر بلا حفظ للتراجع','info');}catch(_){}},50);
   /* (seq B1030) المكتوب في الجدول وحقول الرأس يُحفظ قبل إعادة الرسم، ونبقى في وضع التعديل */
   const _wasEditMode=invEditMode, _hdrVals={};
   if(_wasEditMode){
