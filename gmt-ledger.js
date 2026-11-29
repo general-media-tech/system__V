@@ -110,9 +110,19 @@
   }
   /* تكاليف الوصول الباقية بعد ما غطّته دفعة المورّد */
   function costsDue(p) { return r2(Math.max(0, costsTotal(p) - coveredByInvoice(p))); }
+  /* (PUR-F15 · seq A1195) حالة دفع لكلّ مصروف: cost_status = { cost_shipping: {state:'paid'|'on_receipt'|'unpaid'}, … } · غايب ⇐ costs_paid القديم */
+  function costKeys(p) { return isChina(p) ? ['cost_shipping', 'cost_customs', 'cost_local'] : ['cost_customs', 'cost_shipping', 'cost_transport', 'cost_local']; }
+  function costStatusOf(p) { var c = p && p.cost_status; if (typeof c === 'string') { try { c = JSON.parse(c); } catch (_) { c = null; } } return (c && typeof c === 'object') ? c : null; }
+  function paidCosts(p) {
+    if (!p || isArchival(p)) return 0;
+    var st = costStatusOf(p);
+    if (!st) return p.costs_paid ? costsDue(p) : 0;
+    var paid = costKeys(p).reduce(function (s, k) { return s + ((st[k] && st[k].state === 'paid') ? num(p[k]) : 0); }, 0);
+    return r2(Math.min(costsDue(p), paid));
+  }
   function desired(p) {
     if (!p || isArchival(p)) return { g: 0, c: 0 };
-    return { g: paidGoods(p), c: (p.costs_paid ? costsDue(p) : 0) };
+    return { g: paidGoods(p), c: paidCosts(p) };
   }
   /* الفرق بين المطلوب والمسجَّل — لإظهار «N فاتورة تحتاج ربطاً» دون كتابة.
      transfers (اختياريّ): صفوف branch_transfers — يُكتشف بها صفّ دفتر لفرعٍ بلا حركة درج (فشلٌ جزئيّ سابق).
@@ -482,7 +492,7 @@
 
   window.GMTLedger = {
     centralCash: centralCash, profit: profit, supplierPayable: supplierPayable,
-    syncPurchase: syncPurchase, reversePurchase: reversePurchase, drift: drift, fundSource: fundSource, sourcesOf: sourcesOf, liveCash: liveCash, ownerAccount: ownerAccount, finCfg: finCfg, payerOf: payerOf,
+    syncPurchase: syncPurchase, reversePurchase: reversePurchase, drift: drift, fundSource: fundSource, sourcesOf: sourcesOf, liveCash: liveCash, costKeys: costKeys, costStatusOf: costStatusOf, paidCosts: paidCosts, ownerAccount: ownerAccount, finCfg: finCfg, payerOf: payerOf,
     desired: desired, paidGoods: paidGoods, isArchival: isArchival, costsTotal: costsTotal, supplierDue: supplierDue, shipWithInvoice: shipWithInvoice, isChina: isChina, coveredByInvoice: coveredByInvoice, costsDue: costsDue, ledgerRows: ledgerRows, poInfo: poInfo,
     expClass: expClass, isDrawing: isDrawing, isCapital: isCapital, cashSource: cashSource, usd: usd, inRange: inRange, localYMD: localYMD
   };

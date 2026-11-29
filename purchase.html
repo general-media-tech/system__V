@@ -209,7 +209,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261003"></script>
   <script src="gmt-core.js?v=20261129a17"></script>
-  <script src="gmt-ledger.js?v=20261129a11"></script>
+  <script src="gmt-ledger.js?v=20261130a18"></script>
   <script src="gmt-poitem.js?v=20261127b44"></script><!-- (TASK-B0555 · A988) بند الفاتورة ⇐ ملفّ المنتج -->
   <script src="gmt-scan.js?v=20261128a1" defer></script>
   <script src="gmt-scanrecv.js?v=20261125b22"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
@@ -220,7 +220,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-podocs.js?v=20261127b47"></script>
   <script src="gmt-xlmap.js?v=20261125b37"></script><!-- (TASK-B0564 · A989–A991) النظام يتعلّم شكل ملف كلّ مورّد --><!-- (TASK-B0560 · A1004 P6) أرشيف المستندات الخاصّ -->
   <script src="gmt-porecords.js?v=20261125b20"></script><!-- (TASK-B0547 · A1004 P2) سجلّات موحّدة -->
-  <script src="gmt-popay.js?v=20261129a18"></script><!-- (TASK-B0545 · A1004 P1) دفعات متعدّدة لفاتورة الشراء -->
+  <script src="gmt-popay.js?v=20261130a18"></script><!-- (TASK-B0545 · A1004 P1) دفعات متعدّدة لفاتورة الشراء -->
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261124b3" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
@@ -1761,8 +1761,21 @@ async function receivePendingInstant(id){
   }
   try{window.GMTAudit&&GMTAudit.log({action:'instant_received',entity:'import_log',entityId:String(id),entityName:s.inv_number,newValue:how==='settle'?'⇒ '+st.transfer_number:'⇒ مخزون '+bn});}catch(_){}
   Object.assign(s,lk[0]||{status:'arrived'});toast('✅ انستلمت '+s.inv_number+(how==='settle'?' — بالتسوية '+st.transfer_number:' — زادت مخزون '+bn),'ok');try{render();}catch(_){}
+  try{await remindOnReceipt(id);}catch(_){}   /* (PUR-F15) */
 }
 window.receivePendingInstant=receivePendingInstant;
+/* (PUR-F15 · seq A1195 «ممكن اسجّل الدفع عند الاستلام») لمّا تنستلم فاتورة وفيها مصاريف «📦 عند الاستلام» ⇐ تذكير مع فتح الدفعات */
+async function remindOnReceipt(id){
+  try{
+    const s=ships.find(x=>String(x.id)===String(id));if(!s||s.status!=='arrived'||!window.GMTPoPay)return;
+    const S=GMTPoPay.summary(s,GMTPoPay.of(s.id));if(!S.onReceipt||!S.onReceipt.length)return;
+    const txt=S.onReceipt.map(c=>c.label+' '+c.amount.toFixed(2)+'$').join(' · ');
+    const k=window.GMTAsk&&GMTAsk.choose?await GMTAsk.choose('📦 '+(s.inv_number||'')+' انستلمت — وعليك تدفع «عند الاستلام»: '+txt,{title:'تذكير دفع عند الاستلام',choices:[{k:'open',t:'💳 سجّلها هلّق',pri:1},{k:'later',t:'بعدين'}]}):null;
+    if(k==='open')openPoPay(s.id);
+  }catch(_){}
+}
+window.remindOnReceipt=remindOnReceipt;
+{ const _ma=markArrived; markArrived=async function(id){ const r=await _ma.apply(this,arguments); try{await remindOnReceipt(id);}catch(_){} return r; }; window.markArrived=markArrived; }
 function updateInstantRemaining(){
   const total=insCart.reduce((s,c)=>s+(c.qty*c.unitPrice),0);
   const cashEl=document.getElementById('ins-cash-payment');

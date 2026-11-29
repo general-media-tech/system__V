@@ -38,17 +38,22 @@
     else { var raw = p.cash_payment; paid = (raw == null || raw === '') ? value : Math.max(0, r2(raw)); source = (raw == null || raw === '') ? 'legacy-full' : 'legacy'; }
     var remaining = r2(Math.max(0, value - paid));
     var cparts = china
-      ? [['شحن لسوريا', r2(p.cost_shipping)], ['جمارك', r2(p.cost_customs)], ['داخل سوريا', r2(p.cost_local)]]
-      : [['جمارك', r2(p.cost_customs)], ['شحن', r2(p.cost_shipping)], ['نقل', r2(p.cost_transport)], ['داخلي', r2(p.cost_local)]];
+      ? [['شحن لسوريا', r2(p.cost_shipping), 'cost_shipping'], ['جمارك', r2(p.cost_customs), 'cost_customs'], ['داخل سوريا', r2(p.cost_local), 'cost_local']]
+      : [['جمارك', r2(p.cost_customs), 'cost_customs'], ['شحن', r2(p.cost_shipping), 'cost_shipping'], ['نقل', r2(p.cost_transport), 'cost_transport'], ['داخلي', r2(p.cost_local), 'cost_local']];
     cparts = cparts.filter(function (x) { return x[1] > 0; });
-    var costs = r2(cparts.reduce(function (a, x) { return a + x[1]; }, 0)), costsPaid = !!p.costs_paid;
+    /* (PUR-F15 · seq A1195) حالة لكلّ مصروف (cost_status) — غايب ⇐ costs_paid القديم (كلّها أو لأ) */
+    var cst = p.cost_status; if (typeof cst === 'string') { try { cst = JSON.parse(cst); } catch (_) { cst = null; } } if (!cst || typeof cst !== 'object') cst = null;
+    var costStates = cparts.map(function (x) { var i = cst && cst[x[2]]; return { label: x[0], amount: x[1], key: x[2], state: cst ? ((i && i.state) || 'unpaid') : (p.costs_paid ? 'paid' : 'unpaid'), info: i || null }; });
+    var paidParts = r2(costStates.reduce(function (a, c) { return a + (c.state === 'paid' ? c.amount : 0); }, 0));
+    var costs = r2(cparts.reduce(function (a, x) { return a + x[1]; }, 0)), costsPaid = cst ? (costStates.length > 0 && costStates.every(function (c) { return c.state === 'paid'; })) : !!p.costs_paid;
     var covered = china ? r2(Math.min(costs, Math.max(0, paid - value))) : 0;
-    var costsDue = costsPaid ? 0 : r2(Math.max(0, costs - covered));
+    var costsDue = costsPaid ? 0 : r2(Math.max(0, costs - covered - paidParts));
+    var onReceipt = costStates.filter(function (c) { return c.state === 'on_receipt'; });
     var status = paid > value + covered + 0.005 ? 'over' : (remaining <= 0.005 ? 'paid' : (paid > 0.005 ? 'partial' : 'unpaid'));
     var dues = live.map(function (x) { return x.due_at; }).filter(Boolean).sort();
     var nextDue = remaining > 0.005 && dues.length ? String(dues[dues.length - 1]).slice(0, 10) : '';
     var chinaParts = china ? [['الفاتورة', goods], ['شحن داخلي', trans], ['أجور تحويل', xfer]].filter(function (x) { return x[1] > 0; }) : [];
-    return { costs: costs, costParts: cparts, costsPaid: costsPaid, costsDue: costsDue, covered: covered, china: china, chinaParts: chinaParts,
+    return { costs: costs, costParts: cparts, costStates: costStates, onReceipt: onReceipt, costsPaid: costsPaid, costsDue: costsDue, covered: covered, china: china, chinaParts: chinaParts,
              totalRemaining: r2(remaining + costsDue), goods: goods, ship: ship, value: value, paid: paid, remaining: remaining, status: status, source: source, nextDue: nextDue,
              overdue: !!(nextDue && nextDue < today()), qty: qty, items: it.length };   /* items رجع (انشال بـTASK-0378 بالغلط — t_popay) */
   }
@@ -190,8 +195,18 @@
         (s.nextDue ? cell('موعد دفع الباقي', s.nextDue + (s.overdue ? ' ⏰ فات' : ''), s.overdue ? '#b91c1c' : '') : '') + '</div>' +
         (s.costs > 0.005 ? '<div data-popay-costbox style="margin-top:8px;border-radius:12px;padding:8px 11px;font-size:12.5px;font-weight:800;background:' + (s.costsDue <= 0.005 ? '#f0fdf4;border:1px solid #bbf7d0' : '#fef2f2;border:1px solid #fecaca') + '">' +
           '<div style="display:flex;gap:8px;align-items:center"><span style="flex:1">🧾 ' + (s.china ? 'عند الوصول' : 'الشحن والجمارك') + ' (' + esc(s.costParts.map(function (x) { return x[0] + ' ' + x[1].toFixed(2); }).join(' · ')) + ') = <b dir="ltr">' + s.costs.toFixed(2) + '$</b>' +
-          '<div style="font-size:11.5px;color:' + (s.costsDue <= 0.005 ? '#166534' : '#991b1b') + '">' + (s.costsPaid ? '✅ اندفعت' : (s.costsDue <= 0.005 ? '✅ اندفعت مع دفعة المورّد' : '⏳ لسّا عليها دفع ' + s.costsDue.toFixed(2) + '$')) + '</div></span>' +
-          (s.costsPaid || s.costsDue <= 0.005 ? '' : '<button type="button" data-popay-costs-paid style="border:0;background:#15803d;color:#fff;border-radius:10px;padding:7px 11px;font:inherit;font-size:12px;font-weight:900;cursor:pointer">✅ اندفعت</button>') + '</div>' +
+          '<div style="font-size:11.5px;color:' + (s.costsDue <= 0.005 ? '#166534' : '#991b1b') + '">' + (s.costsPaid ? '✅ اندفعت كلّها' : (s.costsDue <= 0.005 ? '✅ اندفعت مع دفعة المورّد' : '⏳ لسّا عليها دفع ' + s.costsDue.toFixed(2) + '$')) + '</div></span>' +
+          (s.costsPaid || s.costsDue <= 0.005 || s.costStates.filter(function (c) { return c.state !== 'paid'; }).length < 2 ? '' : '<button type="button" data-popay-costs-paid style="border:0;background:#15803d;color:#fff;border-radius:10px;padding:7px 11px;font:inherit;font-size:12px;font-weight:900;cursor:pointer">✅ كلّها اندفعت</button>') + '</div>' +
+          /* (PUR-F15) كلّ مصروف لحاله: ✅ مدفوع · 📦 عند الاستلام · ⏳ غير مدفوع */
+          '<div data-popay-cparts style="margin-top:6px;display:flex;flex-direction:column;gap:5px">' + s.costStates.map(function (c) {
+            var ST2 = { paid: ['✅ مدفوع', '#dcfce7', '#166534'], on_receipt: ['📦 عند الاستلام', '#fef3c7', '#92400e'], unpaid: ['⏳ غير مدفوع', '#fee2e2', '#991b1b'] }[c.state] || ['?', '#f1f5f9', '#334155'];
+            var btn = function (st, t) { return c.state === st ? '' : '<button type="button" data-popay-cst="' + esc(c.key) + ':' + st + '" style="border:1px solid #e5e7eb;background:#fff;border-radius:8px;padding:2px 8px;font:inherit;font-size:11px;font-weight:800;cursor:pointer">' + t + '</button>'; };
+            return '<div data-cpart="' + esc(c.key) + '" data-cstate="' + c.state + '" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid #eef2f7;border-radius:9px;padding:5px 8px">' +
+              '<span style="flex:1;min-width:110px">' + esc(c.label) + ' <b dir="ltr">' + c.amount.toFixed(2) + '$</b></span>' +
+              '<span style="border-radius:99px;padding:1px 8px;font-size:10.5px;font-weight:900;background:' + ST2[1] + ';color:' + ST2[2] + '">' + ST2[0] + '</span>' +
+              (c.info && c.info.paid_at && c.state === 'paid' ? '<span style="font-size:10.5px;color:#64748b">' + esc(c.info.paid_at) + (c.info.paid_by ? ' · ' + esc(c.info.paid_by) : '') + '</span>' : '') +
+              btn('paid', '✅ دفعتها') + btn('on_receipt', '📦 عند الاستلام') + btn('unpaid', '⏳ غير مدفوع') + '</div>';
+          }).join('') + '</div>' +
           (s.covered > 0.005 ? '<div style="font-size:11px;color:#64748b;margin-top:2px">' + s.covered.toFixed(2) + '$ منها اندفعت مع دفعة المورّد (فوق حصّة الصين)</div>' : '') + '</div>' : '') +
         '</div><div style="padding:10px 14px 14px">' +
         '<button type="button" data-popay-add style="width:100%;border:0;background:#0f1219;color:#fff;border-radius:12px;padding:11px;font:inherit;font-weight:900;cursor:pointer">➕ دفعة جديدة</button>' +
@@ -207,14 +222,26 @@
     }
     w.addEventListener('click', async function (e) {
       if (e.target === w || e.target.closest('[data-popay-x]')) { w.remove(); return; }
-      if (e.target.closest('[data-popay-costs-paid]') && g.GMTAsk) {
-        var sc = summary(p, of(p.id));
-        var who2 = await GMTAsk.prompt('تأكيد دفع ' + (sc.china ? 'تكاليف الوصول' : 'الشحن والجمارك') + ' (' + sc.costsDue.toFixed(2) + '$) لفاتورة ' + (p.inv_number || '') + '.\nمين دفعها؟', { title: '🧾 دفع التكاليف', value: who() });
-        if (who2 === null || who2 === undefined) return;
+      var cb = e.target.closest('[data-popay-cst],[data-popay-costs-paid]');
+      if (cb && g.GMTAsk) {
+        /* (PUR-F15) حالة مصروف (أو كلّها) — «دفعتها» بتسأل «من وين؟» بس إذا الكاش ما بيكفّي · الرجوع عن «مدفوع» = إلغاء دفع (الدفتر بينزل بسببه) */
+        var sc = summary(p, of(p.id)), all = cb.hasAttribute('data-popay-costs-paid');
+        var parts = all ? sc.costStates.filter(function (c) { return c.state !== 'paid'; }) : sc.costStates.filter(function (c) { return c.key === cb.getAttribute('data-popay-cst').split(':')[0]; });
+        var to = all ? 'paid' : cb.getAttribute('data-popay-cst').split(':')[1];
+        if (!parts.length) return;
+        var amt = r2(parts.reduce(function (a, c) { return a + c.amount; }, 0)), wasPaid = parts.some(function (c) { return c.state === 'paid'; });
+        var sr = { src: 'box', lender: '' };
+        if (to === 'paid') { sr = await askSrcIfShort(amt); if (!sr) return; }
         try {
-          await req('PATCH', 'import_log?id=eq.' + encodeURIComponent(p.id), { costs_paid: true }, 'return=minimal');
-          try { g.GMTAudit && GMTAudit.log({ action: 'po_costs_paid', entity: 'import_log', entityId: String(p.id), entityName: p.inv_number || '', newValue: sc.costsDue + '$ · ' + (String(who2).trim() || 'الإدارة') }); } catch (_) {}
-          p = Object.assign({}, p, { costs_paid: true }); await paint(); if (opt.onChange) opt.onChange(p.id, { payer: String(who2).trim() || 'الإدارة' });
+          var st = {}; sc.costStates.forEach(function (c) { st[c.key] = c.info ? Object.assign({}, c.info, { state: c.state }) : { state: c.state }; });
+          parts.forEach(function (c) { st[c.key] = to === 'paid' ? { state: 'paid', paid_at: today(), paid_by: who() || null, src: sr.src } : { state: to }; });
+          var allPaid = sc.costStates.every(function (c) { return st[c.key].state === 'paid'; });
+          await req('PATCH', 'import_log?id=eq.' + encodeURIComponent(p.id), { cost_status: st, costs_paid: allPaid }, 'return=minimal');
+          if (to === 'paid' && sr.src !== 'box') { try { await srcApply(sr.src, sr.lender, amt, today(), 'تكاليف فاتورة ' + (p.inv_number || p.id), 'po_cost:' + p.id + ':' + parts.map(function (c) { return c.key; }).join('+')); } catch (_) {} }
+          if (wasPaid && to !== 'paid') { try { await srcVoid('po_cost:' + p.id + ':' + parts.map(function (c) { return c.key; }).join('+'), 'إلغاء دفع ' + parts.map(function (c) { return c.label; }).join('+')); } catch (_) {} }
+          try { g.GMTAudit && GMTAudit.log({ action: 'po_cost_status', entity: 'import_log', entityId: String(p.id), entityName: p.inv_number || '', newValue: parts.map(function (c) { return c.label + ' ⇐ ' + to; }).join(' · ') + ' · ' + amt + '$' }); } catch (_) {}
+          p = Object.assign({}, p, { cost_status: st, costs_paid: allPaid }); await paint();
+          if (opt.onChange) opt.onChange(p.id, wasPaid && to !== 'paid' ? { kind: 'void', reason: 'إلغاء دفع ' + parts.map(function (c) { return c.label; }).join('+') } : { kind: to === 'paid' ? 'add' : 'none', payer: who() || 'الإدارة' });
         } catch (er) { if (typeof g.toast === 'function') g.toast('تعذّر: ' + er.message, 'err'); }
         return;
       }

@@ -29,7 +29,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const d = await H.call('/__dump', undefined, 'GET');
   const inv = d.import_log.find(x => x.id === 997), led = (d.gmt_expenses || []).filter(x => /\[PO:997:c:/.test(x.note || ''));
   ok(inv.costs_paid === true, 'انعلّمت «اندفعت» (costs_paid)');
-  ok(led.length === 1 && Math.abs(Number(led[0].amount) - 60) < 0.01 && /أبو خالد/.test(led[0].note), 'قيد الدفتر للتكاليف 60$ باسم الدافع (بلا الشحن — ما بينعدّ مرّتين): ' + JSON.stringify(led.map(x => [x.amount, x.note])));
+  ok(led.length === 1 && Math.abs(Number(led[0].amount) - 60) < 0.01 && /فاحص النظام/.test(led[0].note), 'قيد الدفتر للتكاليف 60$ باسم مين سجّل (A1200: «دفعها» = المسجِّل · بلا سؤال زايد) — بلا الشحن ما بينعدّ مرّتين: ' + JSON.stringify(led.map(x => [x.amount, x.note])));
   t = await pg.evaluate(() => (document.querySelector('[data-popay-costbox]') || {}).textContent || '');
   ok(/اندفعت/.test(t) && !/لسّا عليها دفع/.test(t), 'الصندوق صار «✅ اندفعت»');
   ok(!errs.filter(e => !/favicon|404|400|406|status of 503/.test(e)).length, 'لا أخطاء JS: ' + JSON.stringify(errs.filter(e => !/favicon|404|400|406|status of 503/.test(e)).slice(0, 2)));
