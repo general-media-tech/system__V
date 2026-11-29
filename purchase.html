@@ -1952,7 +1952,7 @@ async function saveInstantPurchase(){
     }
     toast('✅ تم الإنزال الفوري على '+branchName,'ok');
     // Show invoice preview then close modal
-    _currentInstantInvData={...entry,items_snapshot:insCart.map(c=>({...c,name:c.product.name,barcode:c.product.barcode,image_url:c.product.image_url,unit_price:c.unitPrice,orig_unit_price:(c.origUnitPrice!=null?c.origUnitPrice:c.unitPrice),min_price:c.minPrice,whole_price:c.wholePrice,sale_price:c.salePrice,total:c.qty*c.unitPrice}))};
+    _currentInstantInvData={...entry,items_snapshot:insCart.map(c=>({...c,id:c.product.id,name:c.product.name,barcode:c.product.barcode,image_url:c.product.image_url,unit_price:c.unitPrice,orig_unit_price:(c.origUnitPrice!=null?c.origUnitPrice:c.unitPrice),min_price:c.minPrice,whole_price:c.wholePrice,sale_price:c.salePrice,total:c.qty*c.unitPrice}))};
     closeInstantModal();
     render();
     switchTab('instant');
@@ -1982,8 +1982,9 @@ function openInstantInvModal(){
     shipping_notes:document.getElementById('ins-notes').value.trim(),
     dest_branch:branch,
     cash_payment:cashOrNull(document.getElementById('ins-cash-payment').value),
-    items_snapshot:insCart.map(c=>({name:c.product.name,barcode:c.product.barcode,image_url:c.product.image_url,qty:c.qty,unit_price:c.unitPrice,orig_unit_price:(c.origUnitPrice!=null?c.origUnitPrice:c.unitPrice),min_price:c.minPrice,whole_price:c.wholePrice,sale_price:c.salePrice,total:c.qty*c.unitPrice,notes:c.notes||'',is_new:c.isNew}))
+    items_snapshot:insCart.map(c=>({id:c.product.id,name:c.product.name,barcode:c.product.barcode,image_url:c.product.image_url,qty:c.qty,unit_price:c.unitPrice,orig_unit_price:(c.origUnitPrice!=null?c.origUnitPrice:c.unitPrice),min_price:c.minPrice,whole_price:c.wholePrice,sale_price:c.salePrice,total:c.qty*c.unitPrice,notes:c.notes||'',is_new:c.isNew}))
   };
+  fakeData._draft=true;
   openInstantInvData(fakeData,'مسودة',branchName);
   window._invOpen={draft:true,kind:'instant'};
 }
@@ -2008,9 +2009,10 @@ function openInstantInvData(s,invNum,branchName){
     qty:i.qty||0,isNew:i.is_new||false,
     unitPrice:i.unit_price||0,origUnitPrice:(i.orig_unit_price!=null?i.orig_unit_price:null),_origUnitPrice:(i.orig_unit_price!=null?i.orig_unit_price:undefined),
     /* (المالك seq 579) «منتجات مسعّرة في المتجر أو الجرد — ليش ما نحطّ سعر المبيع في الفاتورة» ⇒ من المنتج الحيّ أوّلاً (سعر الشراء وحده يخصّ الفاتورة) */
-    minPrice:(lp&&Number(lp.net_cost))||i.min_price||0,
-    wholePrice:(lp&&Number(lp.wholesale_price))||i.whole_price||0,salePrice:(lp&&Number(lp.price))||i.sale_price||0,notes:i.notes||'',
-    unlinked:!!(i.unlinked||!i.id)   /* (المالك seq 386) بندٌ لم يُربط بمنتج ⇐ خطّ أحمر للمراجعة والربط اليدوي */
+    /* (A1194) المسودّة (قبل التأكيد) بتعرض اللي انكتب بالسلّة — المنتج الحيّ لسّا ما تحدّث */
+    minPrice:(!s._draft&&lp&&Number(lp.net_cost))||i.min_price||0,
+    wholePrice:(!s._draft&&lp&&Number(lp.wholesale_price))||i.whole_price||0,salePrice:(!s._draft&&lp&&Number(lp.price))||i.sale_price||0,notes:i.notes||'',
+    unlinked:!!(i.unlinked||!(i.id||(i.product&&i.product.id)))   /* (المالك seq 386) بندٌ لم يُربط بمنتج ⇐ خطّ أحمر · (A1194) المعرّف من id أو product.id — معاينة المسودّة كانت تطلع «غير مربوط» لكلّ بند مختار */
   });});
   const origTotal=items.reduce((a,i)=>a+(i.qty*i.unitPrice),0);
   const cashRaw=s.cash_payment!=null?Number(s.cash_payment):null;
@@ -6984,7 +6986,7 @@ try {
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261129a5"></script>
+<script src="gmt-whatsnew.js?v=20261129a6"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
