@@ -81,6 +81,7 @@
   function isChina(p) { return String((p && p.inv_type) || '') === 'china'; }
   function shipWithInvoice(p) { return false; }   /* (TASK-0378) أُلغي: الشحن لسوريا صار عند الوصول — يبقى الاسم للتوافق */
   function supplierDue(p) {
+    if (p && p.parent_po) return 0;   /* (seq A1236) وصول جزئي من فاتورة أمّ ⇐ البضاعة مدفوعة ضمن الأمّ */
     return r2(num(p && p.total_amount) + (isChina(p) ? num(p && p.cost_transport) + num(p && p.cost_transfer) : 0));
   }
   function costsTotal(p) {
@@ -97,7 +98,7 @@
        • رقمٌ صريح (ومنه 0 = «آجل: لم يُدفع شيء») = ذلك الرقم
      purchase.html يحفظ الفراغ null والصفر 0 صراحةً (كانا يُحفظان null كلاهما فتعذّر تسجيل فاتورة غير مدفوعة). */
   function paidGoods(p) {
-    if (!p || isArchival(p)) return 0;
+    if (!p || isArchival(p) || p.parent_po) return 0;   /* (seq A1236) وصول جزئي ⇐ البضاعة بقيد الأمّ — ما بتنحسب مرّتين */
     var raw = p.cash_payment;
     if (raw == null || raw === '') return Math.max(0, supplierDue(p));   /* فاتورة قديمة بلا مبلغ دفع = مدفوعة كاملة (مع شحن الصين) */
     return Math.max(0, r2(num(raw)));

@@ -10688,6 +10688,9 @@ window.addEventListener('load', function () {
 
 /* (TASK-0242 · seq 164) من ملف العميل: ?order=<id>&do=print|receipt|open ⇒ الأوردر نفسه (يُجلب ولو كان مؤرشفاً خارج الأشهر الثلاثة)
    في تبويبه مُبرَزاً · «print» ⇐ الملصق/ورقة الأوردر للطباعة · «receipt» ⇐ إيصال الشحن */
+/* (seq A1235) ?stmt=1 ⇐ «📑 كشف شركات الشحن» (من بطاقة «معلّق عند شركات الشحن» بالمحاسبة) */
+(function () { let st = null; try { st = new URLSearchParams(location.search).get('stmt'); } catch (_) {} if (!st) return; let n = 0;
+    const t = setInterval(() => { n++; if (window.GMTCarrierStmt && typeof orders !== 'undefined' && orders.length) { clearInterval(t); try { history.replaceState(null, '', location.pathname); } catch (_) {} GMTCarrierStmt.open(orders); } else if (n > 60) clearInterval(t); }, 500); })();
 (function () {
     let id = null, act = 'open';
     try { const q = new URLSearchParams(location.search); id = q.get('order'); act = q.get('do') || 'open'; } catch (_) {}
@@ -11589,7 +11592,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261130a28"></script>
+<script src="gmt-whatsnew.js?v=20261130a29"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

@@ -108,12 +108,13 @@
   function position(ctx) {
     var Lg = L(), pays = {};
     (ctx.poPays || []).forEach(function (x) { if (x && !x.voided) (pays[String(x.purchase_id)] = pays[String(x.purchase_id)] || []).push(x); });
-    var sup = [], costsDue = [];
+    var sup = [], costsDue = [], arrival = [];
     (ctx.purchases || []).forEach(function (p) {
       if (!p || /cancel/i.test(String(p.status || '')) || (Lg && Lg.isArchival(p))) return;
       var S = g.GMTPoPay && GMTPoPay.summary ? GMTPoPay.summary(p, pays[String(p.id)] || []) : { remaining: Math.max(0, (Lg ? Lg.supplierDue(p) : num(p.total_amount)) - (Lg ? Lg.paidGoods(p) : num(p.cash_payment))), costsDue: p.costs_paid ? 0 : (Lg ? Lg.costsTotal(p) : 0) };
       if (S.remaining > 0.005) sup.push({ id: p.id, inv: p.inv_number || '#' + p.id, supplier: p.supplier || '', amount: r2(S.remaining), due: S.nextDue || '' });
-      if (S.costsDue > 0.005) costsDue.push({ id: p.id, inv: p.inv_number || '#' + p.id, amount: r2(S.costsDue) });
+      /* (seq A1236) فاتورة بالطريق: تكاليف الوصول بتندفع عند الوصول ⇐ مو «علينا» هلّق — سطر لحاله برّا المجموع */
+      if (S.costsDue > 0.005) (String(p.status || '') === 'transit' ? arrival : costsDue).push({ id: p.id, inv: p.inv_number || '#' + p.id, amount: r2(S.costsDue) });
     });
     var commDue = (ctx.comm || []).filter(function (c) { return c && !c.paid && !c.zeroed && c.approved !== false; });
     /* (F2) الباقي من سجلّ الدفعات (GMTDebts.enrich ⇒ d.remaining) — الدفعة الجزئية بتنقص الذمّة */
@@ -123,7 +124,7 @@
     var deps = (ctx.reservations || []).filter(function (r) { return r && r.status !== 'completed' && r.status !== 'cancelled' && num(r.deposit) > 0; });
     var debts = (ctx.debts || []).filter(function (d) { return d && num(d.remaining_amount != null ? d.remaining_amount : d.total) > 0.005; });
     var sum = function (a, f) { return r2(a.reduce(function (s, x) { return s + num(f(x)); }, 0)); };
-    var pay = { suppliers: sum(sup, function (x) { return x.amount; }), costs: sum(costsDue, function (x) { return x.amount; }), commissions: sum(commDue, function (x) { return x.amount; }), manual: sum(iOwe, function (x) { return x.amount; }), deposits: sum(deps, function (x) { return x.deposit; }) };
+    var pay = { arrival: sum(arrival, function (x) { return x.amount; }), suppliers: sum(sup, function (x) { return x.amount; }), costs: sum(costsDue, function (x) { return x.amount; }), commissions: sum(commDue, function (x) { return x.amount; }), manual: sum(iOwe, function (x) { return x.amount; }), deposits: sum(deps, function (x) { return x.deposit; }) };
     pay.total = r2(pay.suppliers + pay.costs + pay.commissions + pay.manual + pay.deposits);
     /* (F1ج · seq A1196) أوردرات الشحن المشحونة/الواصلة اللي لسّا ما تحصّلت = لنا عند شركات الشحن */
     var ordOpen = (g.GMTDebts && GMTDebts.openOrders) ? GMTDebts.openOrders(ctx.orders || []) : [];
@@ -212,7 +213,7 @@
           '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px">' +
           '<div style="background:#fff;border:1px solid #bbf7d0;border-radius:12px;padding:8px 12px"><div style="font-weight:900;color:#15803d;margin-bottom:4px">✅ ما لنا</div>' + line('💰 الصندوق المركزي', P.cash) + line('🧾 ديون الزبائن (آجل)', P.receivables.customers, null, P.lists.debts + ' فاتورة') + line('📝 ديون يدوية لنا', P.receivables.manual) + (P.receivables.orders ? line('📦 أوردرات شحن بانتظار التحصيل', P.receivables.orders) : '') +
           line('📦 البضاعة بالمخزون (بالكلفة)', P.stock.value, null, P.stock.noCost ? P.stock.noCost + ' قطعة بلا كلفة ما انحسبت' : '') + line('🏗️ الأصول (معدّات/تجهيز)', P.assets) + '</div>' +
-          '<div style="background:#fff;border:1px solid #fecaca;border-radius:12px;padding:8px 12px"><div style="font-weight:900;color:#b91c1c;margin-bottom:4px">⏳ علينا (مترتّب)</div>' + line('🏭 للمورّدين', P.payables.suppliers, '#b91c1c', P.lists.suppliers.length + ' فاتورة') + line('🛃 شحن وجمارك لسّا عليها', P.payables.costs, '#b91c1c', P.lists.costs.length + ' فاتورة') +
+          '<div style="background:#fff;border:1px solid #fecaca;border-radius:12px;padding:8px 12px"><div style="font-weight:900;color:#b91c1c;margin-bottom:4px">⏳ علينا (مترتّب)</div>' + line('🏭 للمورّدين', P.payables.suppliers, '#b91c1c', P.lists.suppliers.length + ' فاتورة') + line('🛃 شحن وجمارك لسّا عليها', P.payables.costs, '#b91c1c', P.lists.costs.length + ' فاتورة') + (P.payables.arrival > 0.005 ? line('🚢 تكاليف شحنات بالطريق (عند الوصول — برّا المجموع)', P.payables.arrival, '#64748b') : '') +
           line('🤝 عمولات ما اندفعت', P.payables.commissions, '#b91c1c') + line('📝 ديون يدوية علينا', P.payables.manual, '#b91c1c') + line('🎟️ عرابين زبائن (بضاعة لازم نسلّمها)', P.payables.deposits, '#b91c1c', P.lists.deposits + ' حجز') + '</div></div>' +
           '<div style="background:#0f1219;color:#fff;border-radius:12px;padding:10px 12px;margin-top:10px;display:flex;align-items:center"><span style="flex:1;font-weight:900">الصافي التقديري (ما لنا − ما علينا)</span><b dir="ltr" style="font-size:18px">' + fmt(P.net) + '$</b></div>' +
           (P.lists.suppliers.length ? '<div style="font-weight:900;margin:12px 0 4px">🏭 الدفعات المترتّبة للمورّدين</div><div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:4px 12px">' + P.lists.suppliers.map(function (x) { return line(esc(x.inv) + ' · ' + esc(x.supplier), x.amount, '#b91c1c', x.due ? '📅 ' + x.due : ''); }).join('') + '</div>' : '') +

@@ -542,12 +542,12 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-suggest.js?v=20261127c5"></script>
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-ledger.js?v=20261130a18"></script>
-  <script src="gmt-debts.js?v=20261129a17"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
-  <script src="gmt-popay.js?v=20261130a23"></script>
+  <script src="gmt-ledger.js?v=20261130a29"></script>
+  <script src="gmt-debts.js?v=20261130a29"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
+  <script src="gmt-popay.js?v=20261130a29"></script>
   <script src="gmt-carrierstmt.js?v=20261130a27" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261127b46"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
-  <script src="gmt-books.js?v=20261129a12"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
+  <script src="gmt-books.js?v=20261130a29"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
   <script src="gmt-staff.js?v=20261130a24"></script>
   <script src="gmt-custledger.js?v=20261127b47"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
@@ -3573,15 +3573,15 @@ async function loadManualDebts() {
    مستثنى: الملغاة · الأرشيفيّة · فواتير التسوية (كمّيات بس — ما إلها دين). */
 function debtInvoiceRows() {
   const out = [];
-  /* (F1ج) أوردرات الشحن المشحونة/الواصلة اللي لسّا ما تحصّلت ⇐ «إلي عند شركة الشحن» — «💰 تم التحصيل» بالأوردرات بيدخّلها الصندوق وبيسكّرها */
-  if (window.GMTDebts && GMTDebts.openOrders) GMTDebts.openOrders(allOrdersAcc).forEach(o => out.push(GMTDebts.fromOrder(o)));
+  /* (seq A1235 «المفتي ليش حاطط إنّو إلي عنده بالدين … سات: هاد أوردر ما لازم ينحطّ هيك») أوردرات الزباين بالطريق مو ديون على شركة الشحن
+     ⇐ انشالت من تبويب الديون · مكانها: بطاقة «🚚 معلّق عند شركات الشحن» ⇐ «📑 كشف شركات الشحن» بالأوردرات */
   (allDebts || []).forEach(i => { if (isOpenDebt(i)) out.push(GMTDebts.fromSale(i)); });
   if (window.GMTPoPay && GMTPoPay.summary) (allPurchases || []).forEach(p => {
     if (!p || /cancel/i.test(String(p.status || ''))) return;
     if (window.GMTLedger && GMTLedger.isArchival && GMTLedger.isArchival(p)) return;
     if (/تسوية/.test(String(p.supplier || '') + ' ' + String(p.shipping_notes || ''))) return;
-    const S = GMTPoPay.summary(p, GMTPoPay.of(p.id));
-    if (S.totalRemaining > 0.005) out.push(GMTDebts.fromPurchase(p, S));
+    const S = GMTPoPay.summary(p, GMTPoPay.of(p.id)), r = GMTDebts.fromPurchase(p, S);
+    if (r.remaining > 0.005) out.push(r);   /* (seq A1236) بالطريق ⇐ باقي البضاعة بس (التكاليف عند الوصول مو دين هلّق) */
   });
   return out;
 }
@@ -6946,7 +6946,7 @@ function renderAccounting() {
         <div class="acc-card-val" style="color:#dc2626;">${totalUnpaidInvoices.toFixed(2)}$</div>
       </div>
 
-      <div class="acc-card" data-acc-ship-pending role="button" tabindex="0" onclick="if(window.GMTDebts&&GMTDebts.setFilter)GMTDebts.setFilter({src:'order',status:'open'});switchTab('debts')" style="border-right:4px solid #D5001C;cursor:pointer" title="التفصيل بتبويب الديون — «📦 أوردرات بانتظار التحصيل» (A1213 ب٦: مكان وحيد للتفصيل)">
+      <div class="acc-card" data-acc-ship-pending role="button" tabindex="0" onclick="location.href='orders.html?stmt=1'" style="border-right:4px solid #D5001C;cursor:pointer" title="التفصيل بتبويب الديون — «📦 أوردرات بانتظار التحصيل» (A1213 ب٦: مكان وحيد للتفصيل)">
         <div class="acc-card-lbl">🚚 معلّق عند شركات الشحن ←</div>
         <div class="acc-card-val" style="color:#D5001C;">${totalShippingPending.toFixed(2)}$</div>
       </div>
@@ -7545,7 +7545,7 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261130a28"></script>
+<script src="gmt-whatsnew.js?v=20261130a29"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

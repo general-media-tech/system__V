@@ -30,7 +30,8 @@
     /* (TASK-0378 · المالك C1121) الصينية: «باقي بالصين» = الفاتورة + النقل الداخلي + التحويل (قبل ما تنشحن) · «عند الوصول» = شحن لسوريا + جمارك + داخل سوريا
        — نفس GMTLedger.supplierDue/costsTotal/coveredByInvoice. الفائض المدفوع للمورّد فوق حصّة الصين يُحسب من تكاليف الوصول. */
     var china = String(p.inv_type || '') === 'china';
-    var goods = r2(p.total_amount), trans = china ? r2(p.cost_transport) : 0, xfer = china ? r2(p.cost_transfer) : 0, ship = 0;
+    /* (seq A1236) فاتورة وصول جزئي من فاتورة أمّ (parent_po) ⇐ البضاعة مدفوعة ضمن الأمّ — الباقي عليها تكاليفها بس */
+    var goods = p.parent_po ? 0 : r2(p.total_amount), trans = china && !p.parent_po ? r2(p.cost_transport) : 0, xfer = china && !p.parent_po ? r2(p.cost_transfer) : 0, ship = 0;
     var value = r2(goods + trans + xfer), live = (pays || []).filter(function (x) { return x && !x.voided; });
     var it = arr(p.items_snapshot), qty = it.reduce(function (s, x) { return s + num(x && x.qty); }, 0);
     var paid, source;

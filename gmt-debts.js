@@ -528,10 +528,14 @@
              amount: r2(i.total), remaining: r2(rem), _paid: r2(Math.max(0, num(i.total) - rem)), created_at: i.created_at, ref: '#' + (i.inv_number || i.id), branch: i.branch_name || i.branch_key || '', branch_key: i.branch_key, note: i.customer_phone ? '📞 ' + i.customer_phone : '' };
   }
   function fromPurchase(p, S) {
-    return { src: 'purchase', id: 'po:' + p.id, poId: p.id, direction: 'i_owe', person_name: String(p.supplier || '').trim() || 'مورّد',
-             amount: r2(num(S.value) + num(S.costs)), remaining: r2(S.totalRemaining), _paid: r2(Math.max(0, num(S.value) + num(S.costs) - num(S.totalRemaining))),
+    /* (seq A1235–A1236 «ديون شينزن ما عرفتها» · «إذا لسّا على الطريق ما في شي مدفوع») فاتورة بالطريق: تكاليف الوصول (شحن لسوريا · جمارك · داخلي)
+       بتندفع عند الوصول ⇐ مو دين هلّق — الدين الحالي = باقي البضاعة بس، والتكاليف بتنكتب «عند الوصول» */
+    var transit = String(p.status || '') === 'transit', arrival = transit ? r2(S.costsDue) : 0, rem = transit ? r2(S.remaining) : r2(S.totalRemaining);
+    return { src: 'purchase', id: 'po:' + p.id, poId: p.id, direction: 'i_owe', person_name: String(p.supplier || '').trim() || 'مورّد', arrivalCosts: arrival,
+             amount: r2(num(S.value) + (transit ? 0 : num(S.costs))), remaining: rem, _paid: r2(Math.max(0, num(S.value) + (transit ? 0 : num(S.costs)) - rem)),
              created_at: p.inv_date ? p.inv_date + 'T12:00:00' : p.created_at, ref: p.inv_number || ('#' + p.id), due_date: S.nextDue || null,
-             note: S.remaining > 0.005 && S.costsDue > 0.005 ? 'للمورّد ' + money(S.remaining) + ' + تكاليف ' + money(S.costsDue) : (S.costsDue > 0.005 ? 'تكاليف (شحن/جمارك) ' + money(S.costsDue) : '') };
+             note: (p.parent_po ? '📦 وصول جزئي من ' + p.parent_po + ' (البضاعة مدفوعة هناك) · ' : '') + (transit ? '🚢 بالطريق' + (arrival > 0.005 ? ' · تكاليف عند الوصول ' + money(arrival) + ' (مو دين هلّق)' : '') :
+               (S.remaining > 0.005 && S.costsDue > 0.005 ? 'للمورّد ' + money(S.remaining) + ' + تكاليف ' + money(S.costsDue) : (S.costsDue > 0.005 ? 'تكاليف (شحن/جمارك) ' + money(S.costsDue) : ''))) };
   }
   /* (F1ج · seq A1196) أوردرات الشحن المشحونة/الواصلة اللي لسّا ما تحصّلت — المبلغ = «المراد تحصيله» (collect_amount وإلّا السعر) */
   function orderDue(o) { var c = o && o.collect_amount; return (c === null || c === undefined || c === '') ? num(o && o.price) : num(c); }
