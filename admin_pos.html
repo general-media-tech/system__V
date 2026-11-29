@@ -4050,6 +4050,8 @@ async function loadPurchases() {
     const rows = await sb('GET', '/rest/v1/import_log?order=created_at.desc&limit=1000');
     allPurchases = Array.isArray(rows) ? rows : [];
   } catch(e) { allPurchases = []; }
+  /* (seq A1228) دفعات المورّد لازمة لحساب «التكاليف الباقية» (الصينية: دفعة المورّد بتغطّي جزء) */
+  try { if (window.GMTPoPay && GMTPoPay.loadAll) await GMTPoPay.loadAll(); } catch (_) {}
 }
 
 async function loadExpenses() {
@@ -6745,8 +6747,9 @@ function renderAccounting() {
   /* (seq B1099) شحن الصين بيندفع مع الفاتورة (ضمن دفعات المورّد) ⇒ مو من «التكاليف المؤجَّلة» — القاعدة وحدة: GMTLedger.costsTotal */
   /* (TASK-0378 · المالك C1121) الصينية: تكاليف الوصول (شحن لسوريا · جمارك · داخل سوريا) ناقص ما غطّته دفعة المورّد */
   const _costsOf = p => (window.GMTLedger && GMTLedger.costsDue) ? GMTLedger.costsDue(p) : (window.GMTLedger && GMTLedger.costsTotal) ? GMTLedger.costsTotal(p) : (Number(p.cost_customs)||0) + (Number(p.cost_shipping)||0) + (Number(p.cost_transport)||0) + (Number(p.cost_local)||0);
-  const unpaidCostsShipments = allPurchases.filter(p => _costsOf(p) > 0 && !p.costs_paid);
-  const totalUnpaidCosts = unpaidCostsShipments.reduce((s,p) => s + _costsOf(p), 0);
+  /* (seq A1228 · دراسة تأثير ACC #١) الباقي من التكاليف حسب حالة كلّ تكلفة (cost_status) — مو «الفاتورة كلّها مدفوعة ولا لأ» */
+  const unpaidCostsShipments = allPurchases.filter(p => _costsDueOf(p) > 0.005);
+  const totalUnpaidCosts = unpaidCostsShipments.reduce((s,p) => s + _costsDueOf(p), 0);
 
   // البضائع قيد الاستيراد (لم تصل بعد)
   const inTransitShipments = allPurchases.filter(p => p.status && p.status !== 'arrived');
@@ -7026,8 +7029,18 @@ function renderAccounting() {
   `;
 }
 
+/* (seq A1228) التكاليف الباقية على فاتورة = نفس حساب نافذة «💳 الدفعات» (حالة كلّ تكلفة · الصينية: ناقص ما غطّته دفعة المورّد) */
+function _costsDueOf(p) {
+  try { if (window.GMTPoPay && GMTPoPay.summary) return GMTPoPay.summary(p, GMTPoPay.of ? GMTPoPay.of(p.id) : []).costsDue; } catch (_) {}
+  if (p.costs_paid) return 0;
+  return (window.GMTLedger && GMTLedger.costsDue) ? GMTLedger.costsDue(p) : (Number(p.cost_customs)||0) + (Number(p.cost_shipping)||0) + (Number(p.cost_transport)||0) + (Number(p.cost_local)||0);
+}
+function _costStatesHtml(p) {
+  try { const S = GMTPoPay.summary(p, GMTPoPay.of ? GMTPoPay.of(p.id) : []); const L = { paid: '✅', on_receipt: '📦 عند الاستلام', unpaid: '⏳' };
+    return S.costStates.map(c => `<span data-acc-cst="${escH(c.key)}" style="display:inline-block;margin:2px 2px 0 0;padding:1px 6px;border-radius:6px;background:${c.state==='paid'?'#dcfce7':c.state==='on_receipt'?'#fef3c7':'#fee2e2'};font-size:10px;font-weight:800">${escH(c.label)} ${Number(c.amount).toFixed(2)}$ ${L[c.state]||''}</span>`).join(''); } catch (_) { return ''; }
+}
 function purchaseCostsPendingRowHtml(p) {
-  const totalCosts = (window.GMTLedger && GMTLedger.costsDue) ? GMTLedger.costsDue(p) : (Number(p.cost_customs)||0) + (Number(p.cost_shipping)||0) + (Number(p.cost_transport)||0) + (Number(p.cost_local)||0);
+  const totalCosts = _costsDueOf(p);
   const _cn = !!(window.GMTLedger && GMTLedger.isChina && GMTLedger.isChina(p));   /* (TASK-0378) الصينية: النقل الداخلي بالصين مع الفاتورة لا عند الوصول */
   const _shipWithInv = !!(window.GMTLedger && GMTLedger.shipWithInvoice && GMTLedger.shipWithInvoice(p));   /* (B1099) شحن الصين مع الفاتورة */
   const dateStr = new Date(p.created_at || p.inv_date).toLocaleDateString('ar-SY',{day:'2-digit',month:'2-digit',year:'numeric'});
@@ -7048,6 +7061,7 @@ function purchaseCostsPendingRowHtml(p) {
         <div style="font-size:17px;font-weight:900;color:#be123c;">${totalCosts.toFixed(2)}$</div>
       </div>
     </div>
+    <div data-acc-cst-row>${_costStatesHtml(p)}</div>
     <button onclick="markPurchaseCostsPaid('${p.id}')"
       style="width:100%;margin-top:8px;background:#dcfce7;color:#15803d;border:1.5px solid #86efac;border-radius:8px;
              padding:8px;font-family:'Cairo',sans-serif;font-size:11px;font-weight:800;cursor:pointer;">
@@ -7059,6 +7073,19 @@ function purchaseCostsPendingRowHtml(p) {
 async function markPurchaseCostsPaid(purchaseId) {
   const p = allPurchases.find(x => String(x.id) === String(purchaseId));
   if (!p) return;
+  /* (seq A1228) فاتورة إلها حالة لكلّ تكلفة ⇐ نفس دالّة «💳 الدفعات»: الباقي بس بيصير ✅ · «من وين» لو الكاش ما بيكفّي · الدفتر */
+  if (window.GMTPoPay && GMTPoPay.setCostState) {
+    try {
+      let fresh = p; try { const rows = await sb('GET', `/rest/v1/import_log?id=eq.${encodeURIComponent(purchaseId)}&select=*`); if (Array.isArray(rows) && rows[0]) fresh = rows[0]; } catch (_) {}
+      const keys = GMTPoPay.summary(fresh, GMTPoPay.of ? GMTPoPay.of(fresh.id) : []).costStates.filter(c => c.state !== 'paid').map(c => c.key);
+      const R = await GMTPoPay.setCostState(fresh, keys, 'paid'); if (!R.changed) return;
+      Object.assign(p, { cost_status: R.p.cost_status, costs_paid: R.p.costs_paid });
+      const r = await GMTLedger.syncPurchase({ sb: (m, pp, b, x) => sb(m, pp, b, x) }, R.p, { payer: (R.change && R.change.payer) || 'الإدارة' });
+      showToast(r && r.error ? '⚠️ انعلّمت مدفوعة بس تعذّر قيد المحاسبة: ' + r.error : '✅ التكاليف انعلّمت مدفوعة ودخلت المحاسبة', r && r.error ? 'err' : 'ok');
+      await loadExpenses(); renderAccounting(); try { gmtRefreshBox(); } catch (_) {}
+    } catch (e) { showToast('خطأ: ' + e.message, 'err'); }
+    return;
+  }
   const totalCosts = GMTLedger.costsDue ? GMTLedger.costsDue(p) : GMTLedger.costsTotal(p);   /* (TASK-0378) */
   const payer = await GMTAsk.prompt(`تأكيد دفع تكاليف الجمارك/الشحن (${totalCosts.toFixed(2)}$) لفاتورة #${p.inv_number||p.id}.\nمن دفعها؟ (يُحفظ اسمه على القيد)`, { title: 'من دفع الجمارك والشحن؟', value: (window.GMTRole && GMTRole.name && GMTRole.name()) || 'الإدارة' });
   if (payer === null) return;
@@ -7507,7 +7534,7 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261130a24"></script>
+<script src="gmt-whatsnew.js?v=20261130a25"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

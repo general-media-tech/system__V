@@ -52,4 +52,9 @@ ok(!/executeExport\(true\)/.test(read('orders.html')) && !/أرشفة نهائي
 ok(!/منها شحن \$/.test(read('orders.html')), 'P3: «الزيادة» عالأوردر = احتياط مرتجعات (مو «منها شحن») — seq A1224');
 ok(!/currency[^;\n]{0,30}!==\s*cur\b/.test(read('gmt-poreports.js')), 'P3: التقارير ما بتستثني فواتير حسب العملة (اليورو بس للإدخال — seq A1225)');
 
+/* ── P9: أثر التغيير — مكان بيقرا الحالة القديمة مباشرة بدل الدالّة الموحّدة ── */
+const adm = read('admin_pos.html');
+ok(!/&&\s*!p\.costs_paid\)/.test(adm), 'P9: لوحة المحاسبة ما بتفلتر «تكاليف غير مدفوعة» بـcosts_paid القديم (لازم حالة كلّ تكلفة — seq A1228)');
+ok(/GMTPoPay\.setCostState/.test(adm), 'P9: «✅ تسجيل الدفع» بالمحاسبة بيمرق من نفس دالّة «💳 الدفعات» (setCostState)');
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
