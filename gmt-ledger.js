@@ -440,7 +440,7 @@
           var row = {
             id: detUuid('PO:' + pid + ':' + part + ':' + seq),
             branch_key: branch || null, title: title, amount: delta, currency: 'usd', exchange_rate: null,
-            note: tag + ' دفعها: ' + payer + (delta < 0 ? ' · تصحيح قيد (مو دفعة)' : ''),   /* (seq A1202) «ما في دفعة عليها تخفيض» — الفرق السالب = تصحيح حساب (قاعدة/تعديل)، مو دفعة انخفضت */
+            note: tag + ' دفعها: ' + payer + (delta < 0 ? (opts.reduceReason ? ' · ' + String(opts.reduceReason).trim() : ' · تصحيح قيد (مو دفعة)') : ''),   /* (PUR-F16) إلغاء دفعة حقيقي ⇐ سببه */   /* (seq A1202) «ما في دفعة عليها تخفيض» — الفرق السالب = تصحيح حساب (قاعدة/تعديل)، مو دفعة انخفضت */
             is_general: !branch, approved: true, approved_at: nowIso,
             created_at: (!rows.length && opts.backdate) ? opts.backdate : nowIso,
             kind: parts[i][2], requested_by: payer, created_by: payer     /* created_by موجودٌ في قاعدتك؛ kind/requested_by تُسقَط إن غابت */
@@ -477,7 +477,7 @@
   }
   /* يُنادى عند حذف فاتورة شراء: يعكس كل دفعاتها (دفتر إضافيّ، لا حذف) — يتبع أيّ مزامنةٍ جارية لنفس الفاتورة */
   function reversePurchase(api, p, opts) {
-    return syncPurchase(api, Object.assign({}, p, { cash_payment: 0, costs_paid: false }), Object.assign({}, opts || {}, { allowReduce: true }));   /* حذف فاتورة = عكس صريح */
+    return syncPurchase(api, Object.assign({}, p, { cash_payment: 0, costs_paid: false }), Object.assign({ reduceReason: 'حذف الفاتورة' }, opts || {}, { allowReduce: true }));   /* حذف فاتورة = عكس صريح */
   }
 
   window.GMTLedger = {

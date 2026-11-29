@@ -3596,7 +3596,8 @@ async function openDebtInvoice(r) {
       await GMTPoPay.loadAll();
       const last = GMTPoPay.of(pid).filter(x => !x.voided).slice(-1)[0];
       const payer = (info && info.payer) || (last && last.paid_by) || ((window.GMTRole && GMTRole.name && GMTRole.name()) || 'الإدارة');
-      const res = await GMTLedger.syncPurchase({ sb: (m, pp, b, x) => sb(m, pp, b, x) }, fresh, { payer, allowReduce: true });   /* دفعة صريحة من تبويب الديون ⇐ الدفتر */
+      const _void = info && info.kind === 'void';   /* (PUR-F16) الدفتر بينزل بس بإلغاء دفعة */
+      const res = await GMTLedger.syncPurchase({ sb: (m, pp, b, x) => sb(m, pp, b, x) }, fresh, { payer, allowReduce: _void, reduceReason: _void ? 'إلغاء دفعة: ' + (info.reason || '') : undefined });   /* دفعة صريحة من تبويب الديون ⇐ الدفتر */
       if (res && res.error) showToast('⚠️ الدفعة انسجّلت بس قيد المحاسبة تعذّر: ' + res.error, 'err');
       await loadExpenses(); await loadManualDebts(); try { gmtRefreshBox(); } catch (_) {}
     } catch (e) { showToast('⚠️ ' + e.message, 'err'); }
@@ -6503,7 +6504,8 @@ async function accLinkPurchases() {
         const rows = await sb('GET', '/rest/v1/import_log?id=eq.' + encodeURIComponent(d.purchase.id) + '&select=*');
         fresh = (Array.isArray(rows) && rows[0]) || { id: d.purchase.id, inv_number: d.purchase.inv_number, cash_payment: 0, costs_paid: false };
       } catch (e) { failed++; firstErr = firstErr || (e && e.message) || 'تعذّرت قراءة الفاتورة'; continue; }
-      const r = await GMTLedger.syncPurchase(api, fresh, { payer, backdate: fresh.created_at || fresh.inv_date || undefined, allowReduce: true });   /* ربط صريح من المحاسبة */
+      const _gone = fresh.cash_payment === 0 && fresh.costs_paid === false && !fresh.inv_type;   /* فاتورة انحذفت ⇐ عكس قيودها اليتيمة */
+      const r = await GMTLedger.syncPurchase(api, fresh, { payer, backdate: fresh.created_at || fresh.inv_date || undefined, allowReduce: _gone, reduceReason: _gone ? 'حذف الفاتورة' : undefined });   /* (PUR-F16) الربط ما بيكتب «تخفيض» */   /* ربط صريح من المحاسبة */
       posted += (r.posted || []).length; if (r.error) { failed++; firstErr = firstErr || r.error; }
     }
     await loadExpenses();
@@ -6793,7 +6795,9 @@ function renderAccounting() {
   /* (F0 · seq A1177 «صندوق الإدارة −41379$ خربطة») ربط الفواتير الفوريّة القديمة (قبل ١ ت٢) بالدفتر الآن بيكبّر السالب ~١٠٧٠٥$ بلا ما نعرف
      مين دفعها (المالك من جيبه؟) ⇒ تتأجّل لـF1 (تصنيف مصدر المال) — ما بتنعرض بزرّ «اربطها الآن» */
   const _driftList = GMTLedger.drift(allPurchases, allExpenses, allTransfers)
-    .filter(d => !(d.purchase && d.purchase.inv_type === 'instant' && String(d.purchase.inv_date || d.purchase.created_at || '') < '2026-11-01' && d.dg > 0));
+    .filter(d => !(d.purchase && d.purchase.inv_type === 'instant' && String(d.purchase.inv_date || d.purchase.created_at || '') < '2026-11-01' && d.dg > 0))
+    /* (PUR-F16 · A1202) الفرق السالب من تغيّر قاعدة الحساب مو دفعة ناقصة ⇒ ما بينعرض «اربطها» (الربط ما بيكتب تخفيض) — بس المحذوفة (يتيمة) والزيادات */
+    .filter(d => d.orphan || d.dg > 0.004 || d.dc > 0.004);
   const _legacyList = legacyBranchExpenses();
   const _driftSum = _driftList.reduce((s, d) => s + Math.abs(d.dg) + Math.abs(d.dc), 0);
   const _firstDate = [...allInvoices.map(i => i.created_at), ...allTransfers.map(t => t.created_at), ...allExpenses.map(e => e.created_at)]
@@ -7065,7 +7069,7 @@ async function markPurchaseCostsPaid(purchaseId) {
     /* (مراجعة I-03) الصفّ الطازج لا المخبَّأ: الدفعة على الفاتورة قد تكون عُدّلت من شاشة الشراء بعد فتح هذه الصفحة */
     let fresh = p;
     try { const rows = await sb('GET', `/rest/v1/import_log?id=eq.${encodeURIComponent(purchaseId)}&select=*`); if (Array.isArray(rows) && rows[0]) { fresh = rows[0]; const ix = allPurchases.findIndex(x => String(x.id) === String(purchaseId)); if (ix >= 0) allPurchases[ix] = fresh; } } catch (_) {}
-    const r = await GMTLedger.syncPurchase({ sb: (m, pp, b, x) => sb(m, pp, b, x) }, fresh, { payer: String(payer).trim() || 'الإدارة', allowReduce: true });   /* ربط صريح */
+    const r = await GMTLedger.syncPurchase({ sb: (m, pp, b, x) => sb(m, pp, b, x) }, fresh, { payer: String(payer).trim() || 'الإدارة' });   /* (PUR-F16) تسجيل تكاليف = زيادة بس */   /* ربط صريح */
     if (r.error) {
       showToast('⚠️ سُجّل «تُدفع» لكن تعذّر قيد المحاسبة: ' + r.error + ' — اضغط «اربطها الآن»', 'err');
     } else {

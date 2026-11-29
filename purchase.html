@@ -1270,7 +1270,8 @@ async function openPoPay(id){
   if(!window.GMTPoPay){toast('وحدة الدفعات غير محمّلة','err');return;}
   const s=(ships||[]).find(x=>String(x.id)===String(id));if(!s){toast('الفاتورة غير موجودة','err');return;}
   GMTPoPay.open(s,{onChange:async (pid,info)=>{if(info&&info.payer)_ledgerPayer[pid]={payer:info.payer,explicit:true,branch:null};   /* (B1100) دفع التكاليف ⇐ قيد الدفتر باسم الدافع */
-    try{await ledgerSyncId(pid,{allowReduce:true});}catch(_){}
+    /* (PUR-F16 · seq A1202 «ما في دفعة عليها تخفيض») الدفتر بينزل بس لمّا انلغت دفعة فعلاً — مو عند أيّ تغيير */
+    try{await ledgerSyncId(pid,(info&&info.kind==='void')?{allowReduce:true,reduceReason:'إلغاء دفعة: '+(info.reason||'')}:{});}catch(_){}
     try{const rows=await sb('GET','/rest/v1/import_log?id=eq.'+encodeURIComponent(pid)+'&select=*');const row=Array.isArray(rows)?rows[0]:null;if(row){const k=(ships||[]).findIndex(x=>String(x.id)===String(pid));if(k>=0)ships[k]=Object.assign({},ships[k],row);}}catch(_){}
     try{await GMTPoPay.loadAll();render();}catch(_){} }});
 }
@@ -1325,14 +1326,14 @@ async function ledgerSyncId(id,extra){
     const row=Array.isArray(rows)?rows[0]:null;if(!row)return;
     const o={payer:pp.explicit?pp.payer:'',payerDefault:(window.GMTRole&&GMTRole.name&&GMTRole.name())||''};
     if(pp.explicit){o.payerBranch=pp.branch||null;o.branchName=pp.branchName;}     /* null = الإدارة صراحةً */
-    if(extra&&extra.allowReduce)o.allowReduce=true;   /* (F0) إلغاء دفعة صريح من نافذة 💳 (سببه مسجّل هناك) */
+    if(extra&&extra.allowReduce){o.allowReduce=true;if(extra.reduceReason)o.reduceReason=extra.reduceReason;}   /* (F0 · PUR-F16) إلغاء دفعة صريح من نافذة 💳 (سببه مسجّل هناك) */
     let r=await GMTLedger.syncPurchase(_ledgerApi,row,o);
     /* (F0 · seq A1171) تخفيض دفعات مسجّلة ⇒ ما بيصير بصمت: سؤال بسبب + سجلّ */
     if(r.blocked&&r.blocked.length&&window.GMTAsk){
       const tot=r.blocked.reduce((a,b)=>a+Math.abs(b.delta),0);
       const why=await GMTAsk.prompt('⚠️ فاتورة '+(row.inv_number||'#'+row.id)+': الحفظ رح يلغي '+tot.toFixed(2)+'$ من الدفعات المسجّلة بالمحاسبة (المسجّل '+r.blocked.map(b=>b.recorded.toFixed(2)).join(' + ')+'$ ⇐ '+r.blocked.map(b=>b.want.toFixed(2)).join(' + ')+'$).\nإذا هاد صحيح اكتب السبب، وإلّا اضغط إلغاء (ما بيتغيّر شي).',{title:'تخفيض دفعات فاتورة شراء',okText:'تخفيض بالسبب'});
       if(why&&String(why).trim()){
-        r=await GMTLedger.syncPurchase(_ledgerApi,row,Object.assign({},o,{allowReduce:true}));
+        r=await GMTLedger.syncPurchase(_ledgerApi,row,Object.assign({},o,{allowReduce:true,reduceReason:'تصحيح قيد: '+String(why).trim()}));
         try{window.GMTAudit&&GMTAudit.log({action:'po_payment_reduce',entity:'import_log',entityId:String(row.id),entityName:row.inv_number||'',reason:String(why).trim(),newValue:String(tot)});}catch(_){}
       }else{ toast('ما تغيّر شي بالمحاسبة — دفعات الفاتورة المسجّلة باقية','info'); }
     }

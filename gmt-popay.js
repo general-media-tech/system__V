@@ -243,14 +243,15 @@
           /* (A1215) «من وين؟» بس إذا الكاش ما بيكفّي */
           var _sr = await askSrcIfShort(usdOf({ amount: v.amount, currency: v.currency, fx_rate: v.currency === 'USD' ? null : num(v.fx_rate) }));
           if (!_sr) return; v.src = _sr.src; v.lender = _sr.lender;
-          await add(p, v);
+          await add(p, v); var _act = { kind: 'add' };
         } else {
           var why = await GMTAsk.prompt('سبب إلغاء الدفعة (بتضلّ مسجّلة للتدقيق ولا بتنحذف):', { title: 'إلغاء دفعة' });
           if (!why || !String(why).trim()) return;
           await voidPay(p, b.getAttribute('data-popay-void'), String(why).trim());
+          _act = { kind: 'void', reason: String(why).trim() };   /* (PUR-F16 · A1202) الدفتر بينزل بس بإلغاء دفعة حقيقي */
         }
         var fresh = ((await req('GET', 'import_log?id=eq.' + encodeURIComponent(p.id) + '&select=*')) || [])[0]; if (fresh) p = fresh;
-        await paint(); if (opt.onChange) opt.onChange(p.id);
+        await paint(); if (opt.onChange) opt.onChange(p.id, _act);
       } catch (er) { GMTAsk.alert('تعذّر: ' + (er && er.message || er), { title: 'الدفعات' }); }
     });
     try { await paint(); } catch (er) { w.innerHTML = '<div style="background:#fff;border-radius:14px;padding:16px">تعذّر تحميل الدفعات: ' + esc(er.message) + '</div>'; }
