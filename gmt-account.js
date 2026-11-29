@@ -824,7 +824,9 @@
         try {
           var d = db(); var s = session();
           var who = isAdmin() ? 'الإدارة' : ((s && (s.display_name || s.username)) || '');
-          var payload = rows.slice(0, 200).map(function (r) { return { tbl: m[1], db: dbNameOf(url), row_id: String(r.id == null ? '' : r.id), label: labelOf(r), data: r, deleted_by: who, page: currentFile() }; });
+          /* (seq A1221) سبب الحذف (إن طلبته الصفحة) بيضلّ مع النسخة بالسلّة */
+          var why = String(global.__gmtTrashReason || '').slice(0, 200); global.__gmtTrashReason = '';
+          var payload = rows.slice(0, 200).map(function (r) { return { tbl: m[1], db: dbNameOf(url), row_id: String(r.id == null ? '' : r.id), label: labelOf(r) + (why ? ' — سبب: ' + why : ''), data: r, deleted_by: who, page: currentFile() }; });
           if (d) {
             var tr = await _tf(d.url + '/rest/v1/gmt_trash', { method: 'POST', headers: { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(payload) });
             if (!tr.ok && (tr.status === 404 || tr.status === 400)) _trashOff = true;   // SQL ٢٧ لم يُشغَّل

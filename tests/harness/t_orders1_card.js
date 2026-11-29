@@ -20,7 +20,8 @@ const SHOT = '/tmp/claude-0/-home-user-system--V/dfe65fb9-bcc1-5e5a-be94-906828e
     const geo = (id) => pg.evaluate((id) => {
       const card = document.getElementById('card-' + id); if (!card) return null;
       const btns = [...card.querySelectorAll('button')];
-      const prim = btns.find(b => /إرسال للشحن|تأكيد الاستلام|أرشفة نهائية/.test(b.textContent));
+      /* (seq A1221) المكتمل: بدل «🗂 أرشفة نهائية» (كانت بتحذف) ⇐ لافتة «✅ مكتمل ومحصَّل» */
+      const prim = btns.find(b => /إرسال للشحن|تأكيد الاستلام/.test(b.textContent)) || card.querySelector('[data-done-label]');
       const more = btns.find(b => /openCardMore/.test(b.getAttribute('onclick') || ''));
       const pr = prim && prim.getBoundingClientRect(), mr = more && more.getBoundingClientRect();
       const cardR = card.getBoundingClientRect();

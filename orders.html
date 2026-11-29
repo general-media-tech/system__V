@@ -221,6 +221,10 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             <button onclick="openExportModal()" class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
                 <i data-lucide="download" class="w-4 h-4 text-emerald-600"></i> تصدير
             </button>
+            <!-- (seq A1221 «خلي كلش موجود وبسجل ما بيصير ينقص») الأوردر المحذوف ما بيختفي: نسخته بسلّة المحذوفات وبيرجع بنقرة -->
+            <a href="سلة_المحذوفات.html?tbl=gmt_orders" target="_blank" rel="noopener" data-orders-trash data-hint="كلّ أوردر انحذف — بسببه ومين وإيمتى — وبيرجع «↺ استرجاع» كما كان." class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
+                🗑️ الأوردرات المحذوفة
+            </a>
             <button onclick="openMonthlyReport()" data-hint="ملخّص كل شهر: عدد الطلبات والمجموع والمحصَّل والباقي — واضغط شهراً لتصديره." class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
                 <i data-lucide="calendar-days" class="w-4 h-4 text-emerald-600"></i> الملخّص الشهري
             </button>
@@ -783,7 +787,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             <textarea id="edit-notes" placeholder="ملاحظات..." rows="2" class="w-full p-4 bg-gray-50 rounded-xl text-sm font-bold resize-none border border-transparent"></textarea>
             <button type="submit" id="saveEditBtn" class="w-full bg-orange-500 text-white py-4 rounded-xl font-black text-base shadow-md active:scale-95 transition-transform">حفظ التعديلات</button>
             <button type="button" onclick="triggerDelete()" data-hint="حذف الطلب — يُسجَّل تنبيه على تيليجرام مع السبب." class="w-full bg-red-600 text-white py-4 rounded-xl font-black text-base shadow-md active:scale-95 transition-transform flex items-center justify-center gap-2">
-                <i data-lucide="trash-2" class="w-5 h-5"></i> حذف الطلب نهائياً
+                <i data-lucide="trash-2" class="w-5 h-5"></i> حذف الطلب (لسلّة المحذوفات)
             </button>
         </form>
     </div>
@@ -1028,7 +1032,6 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
         </div>
         <div class="space-y-3">
             <button onclick="executeExport(false)" class="w-full bg-emerald-600 text-white py-4 rounded-xl font-black text-sm shadow-md active:scale-95 transition-transform">تصدير CSV فقط</button>
-            <button onclick="executeExport(true)"  class="w-full bg-red text-white py-4 rounded-xl font-black text-sm shadow-md active:scale-95 transition-transform">تصدير + حذف المكتملة</button>
             <button onclick="closeModal('exportModal')" class="w-full bg-gray-100 text-gray-600 py-3.5 rounded-xl font-black text-sm active:scale-95 transition-transform">إلغاء</button>
         </div>
     </div>
@@ -1874,9 +1877,9 @@ function render() {
         /* (TASK-0260 · seq 187 «عندما يتم … تاكيد استلامه حصرا … يؤثر على … المجموع الكلي»): المرتجع قبل تأكيد استلامنا يبقى في المجموع الكلي */
         if (o.status==='returned' && returnStageOf(o) !== 'received') sumR += p;      // مرتجعٌ قديم (قبل TASK-0261)
         if (_retA) sumRA += p;                                                       // (TASK-A0532) ضمن المجموع الكلي حتى «✅ استلمناه»
-        if (o.status==='shipped' || o.status==='delivered')
+        if ((o.status==='shipped' || o.status==='delivered') && !_retA)   // (ORD-F01) المرتجع القائم خارج مجموع الفرع والشركة
             branchTot[o.branch] = (branchTot[o.branch]||0) + p;
-        if ((o.status==='shipped' || o.status==='delivered') && o.shipping_company) {
+        if ((o.status==='shipped' || o.status==='delivered') && !_retA && o.shipping_company) {
             companyTot[o.shipping_company] = (companyTot[o.shipping_company]||0) + p;
             const fk = senderFilterKey(o) || '', cf = companyFrom[o.shipping_company] = companyFrom[o.shipping_company] || {};
             cf[fk] = cf[fk] || { v: 0, n: 0 }; cf[fk].v += p; cf[fk].n++;
@@ -1898,7 +1901,13 @@ function render() {
             const ref = (_retA && (returnInfoOf(o) || {}).at) || (o.status === 'returned' && o.returned_at) || o.shipped_at || o.created_at;
             const age = ref ? now - new Date(ref).getTime() : 0;
             const limit = (o.status === 'delivered') ? LATE_DELIVERED : LATE_ANY;
-            if (age > limit) {
+            /* (ORD-F02 · R3 · seq 1149) رقم التتبّع ما تحرّك ٤٨ ساعة والأوردر بالطريق ⇐ احتمال رقم غلط — تنبيه قبل ما يصير «متأخّر» */
+            const _cl = (o.status === 'shipped' && !_retA) ? carrierOf(o) : null;
+            const _stAge = _cl && (_cl.cls === 'road' || _cl.cls === 'nf') ? now - new Date(_cl.changed_at || o.shipped_at || 0).getTime() : 0;
+            if (_stAge > 2 * 86400000 && !(age > limit)) {
+                lateOrders.push({ o, days: Math.floor(_stAge / 86400000), type: 'stale',
+                    reason: _cl.cls === 'nf' ? 'رقم التتبّع مو موجود عند الشركة من ٤٨ ساعة — تأكّد من الرقم' : 'التتبّع ما تحرّك من ٤٨ ساعة — تأكّد من الرقم أو اسأل الشركة' });
+            } else if (age > limit) {
                 lateOrders.push({
                     o,
                     days: Math.floor(age / 86400000),
@@ -1966,8 +1975,8 @@ function render() {
     const lateList  = document.getElementById('late-list');
     if (lateOrders.length > 0 && lateList) {
         /* ORD-6: يعرض كل الحالات غير المكتملة + سبب الدخول للمتابعة */
-        const ICON = { pending:'⏳', prepared:'📦', shipped:'🚚', delivered:'💵', returned:'↩️', frozen:'❄️' };
-        const COL  = { pending:'text-gray-600', prepared:'text-blue-600', shipped:'text-yellow-700', delivered:'text-red', returned:'text-orange-700', frozen:'text-sky-700' };
+        const ICON = { pending:'⏳', prepared:'📦', shipped:'🚚', delivered:'💵', returned:'↩️', frozen:'❄️', stale:'🔎' };
+        const COL  = { pending:'text-gray-600', prepared:'text-blue-600', shipped:'text-yellow-700', delivered:'text-red', returned:'text-orange-700', frozen:'text-sky-700', stale:'text-red' };
         lateOrders.sort((a,b)=>b.days-a.days);
         lateList.innerHTML = lateOrders.map(({o, days, type, reason}) => `
             <div class="flex justify-between items-center bg-white rounded-xl px-3 py-2 border border-amber-100 cursor-pointer hover:border-amber-300 transition-colors" onclick="closeModal('followUpModal'); openEditModal(${o.id})">
@@ -2289,7 +2298,8 @@ function cardHTML(o) {
                    ? `<button onclick="orderMarkReturned(${o.id})" class="flex-1 bg-red-600 hover:bg-red-700 text-white py-3 rounded-xl text-xs font-black transition-colors" data-ret-btn>↩️ أعادتها الشركة — أنشئ مرتجعاً</button>`
                    : `<button onclick="requestConfirm(${o.id},'delivered')" class="flex-1 ${c.btn} text-white py-3 rounded-xl text-xs font-black transition-colors">✅ تأكيد الاستلام</button>`,
         delivered: `<button onclick="requestConfirm(${o.id},'completed')" class="flex-1 ${c.btn} text-white py-3 rounded-xl text-xs font-black transition-colors">💰 تم التحصيل</button>`,
-        completed: `<button onclick="requestConfirm(${o.id},'delete')"    class="flex-1 ${c.btn} py-3 rounded-xl text-xs font-black transition-colors">🗂 أرشفة نهائية</button>`,
+        /* (seq A1221 «ما بيصير ينقص») «🗂 أرشفة نهائية» كانت بتحذف المكتمل ⇐ انشالت: المكتمل سجلّ (الزبون · الشهر · الكشف) */
+        completed: `<span class="flex-1 text-center py-3 rounded-xl text-xs font-black text-emerald-700 bg-emerald-50" data-done-label>✅ مكتمل ومحصَّل</span>`,
         returned:  returnActionBtn(o, c),   // (TASK-0260) بالطريق ⇐ وصل ⇐ استلمناه ⇐ إعادة الشحن
     }[o.status] || '';
     const _cnf = needsConfirm(o);
@@ -2459,7 +2469,7 @@ function cardMoreItems(o) {
         /* (TASK-A0532) البدائل في القائمة أيضاً */
         if (_ra && o.status !== 'returned') items.push({ ic: '🔁', t: 'أعِد إرسالها للزبون (لم تصلنا)', off: 'يعود «في الطريق» برقم تتبّعٍ جديد إن وُجد', on: 'returnResend(' + o.id + ')' });
         if (rs === 'received' && !returnClosed(o)) items.push({ ic: '🏁', t: 'إغلاق المرتجع نهائياً', off: 'انتهى — لا إعادة شحن · يبقى في «مغلقة» وفي التقرير', on: 'returnClose(' + o.id + ')' });
-        if (returnClosed(o)) { items.push({ ic: '↺', t: 'إعادة فتح المرتجع', on: 'returnReopen(' + o.id + ')' }); items.push({ ic: '🗑', t: 'حذف الأوردر نهائياً', off: 'بسبب إلزامي — لا يُسترجع', on: "requestConfirm(" + o.id + ",'delete')" }); }
+        if (returnClosed(o)) { items.push({ ic: '↺', t: 'إعادة فتح المرتجع', on: 'returnReopen(' + o.id + ')' }); items.push({ ic: '🗑', t: 'حذف الأوردر (لسلّة المحذوفات)', off: 'بسبب إلزامي — لا يُسترجع', on: "requestConfirm(" + o.id + ",'delete')" }); }
     }
     /* (وثيقة الطلبات §٢) الفرع المُرسِل وحالة الحوالة + البحث برقم التتبّع/قراءة الإيصال (نافذة «التحقق» القديمة بقيت قابلةً للوصول
        بعد أن صار زرّ الأعلى يفتح موقع المفتي مباشرةً) — لشحنات المفتي */
@@ -3865,7 +3875,7 @@ function blockIfUnconfirmed(mode) {
 window.pendingProdRows = pendingProdRows;
 window.blockIfUnconfirmed = blockIfUnconfirmed;
 
-document.getElementById('formAdd').onsubmit = async (e) => {
+const _formAddSubmit = async (e) => {
     e.preventDefault();
     if (blockIfUnconfirmed('add')) return;
     const btn = document.getElementById('saveBtn');
@@ -3960,6 +3970,13 @@ document.getElementById('formAdd').onsubmit = async (e) => {
     } finally {
         btn.disabled = false; btn.textContent = 'حفظ الطلب';
     }
+};
+/* (ORD-F05 · seq 1161) نقرتين عالحفظ ⇐ أوردر واحد: الحارس من أوّل نقرة (قبل أسئلة العنوان/القيمة الصفرية اللي بتاخد وقت) */
+document.getElementById('formAdd').onsubmit = async (e) => {
+    e.preventDefault();
+    if (window.__ordAdding) { showToast('⏳ عم ينحفظ الطلب…', 'ok'); return; }
+    window.__ordAdding = true;
+    try { await _formAddSubmit(e); } finally { window.__ordAdding = false; }
 };
 
 // ══ Edit Order ══
@@ -4114,9 +4131,13 @@ document.getElementById('formEdit').onsubmit = async (e) => {
     const _wasNotified  = !!(_prevOrder.notified_new_at || _prevOrder.notified_ship_at || _prevOrder.notified_arrival_at);
     const _prevFrom = shipFromOf(_prevOrder), _prevTransfer = transferStateOf(_prevOrder);
     const _secWarn = [];                                  // تنبيهات الحقول الثانوية (الفرع المُرسِل/الحوالة/تاريخ الاستلام) — تُقال ولا تُخفى
+    /* (ORD-F02 · R3) تبديل رقم التتبّع ⇐ التتبّع الحيّ القديم بينمسح (البوت بيفحص الرقم الجديد) + سطر بالسجلّ: من/إلى */
+    const _oldTn = String(_prevOrder.tracking_number || '').trim(), _tnFix = !!(_oldTn && data.tracking_number && data.tracking_number !== _oldTn);
+    if (_tnFix) data.carrier_live = null;
 
     try {
         await sbUpdateOrThrow(id, data);                  // (وثيقة الطلبات §٢) صفٌّ لم يتغيّر ⇒ خطأ صريح لا «تم تعديل الطلب»
+        if (_tnFix) { try { window.GMTAudit && GMTAudit.log({ action: 'tracking_fix', entity: 'gmt_orders', entityId: String(id), entityName: data.name || '', field: 'tracking_number', oldValue: _oldTn, newValue: data.tracking_number, reason: 'تبديل رقم التتبّع' }); } catch (_) {} }
         const idx = orders.findIndex(o => o.id == id);
         if (idx >= 0) orders[idx] = { ...orders[idx], ...data };
 
@@ -5085,21 +5106,17 @@ async function confirmShippingRun() {
             console.warn('[GMT] صورة الإيصال كبيرة بعد الضغط — لن تُحفظ محلياً (تبقى في تيليجرام)');
         }
     }
+    /* (ORD-F03 · seq 1138 «كتابة مزدوجة على نفس السجل») الفرع المُرسِل/المصدر بينكتب بنفس طلب «اعتماد الشحن» — مو PATCH تاني بعده */
+    const _sfKey0 = (document.getElementById('ship-from') || {}).value || '';
+    if (_sfKey0 && (company === MUFTI_CO || OTHER_READ_CO.indexOf(company) !== -1)) data.ship_from_office = _sfKey0;
     try {
         await sbUpdateOrThrow(shipOrderId, data);        // صفٌّ لم يتغيّر ⇒ خطأ صريح، لا «تم اعتماد الشحن» كاذبة
         orders[idx] = { ...orders[idx], ...data };
         try { if (isStoreOrder(orders[idx])) upsertCustomerFromOrder(orders[idx]).catch(() => {}); } catch (_) {}   // (TASK-B0415) زبون المتجر يُحفظ باسمه عند الشحن أيضاً
         try { storeStockToast(await deductStoreOrderStock(orders[idx])); } catch (e) { showToast('⚠️ تعذّر خصم المخزون: ' + ((e && e.message) || e), 'err'); }   // (TASK-B0414)
         /* الفرع المُرسِل (المفتي فقط) — حفظٌ منفصل لا يكسر الشحن إن غاب العمود */
-        if (company === MUFTI_CO) {
-            const _sfKey = (document.getElementById('ship-from') || {}).value;
-            const _sfm = savedMsg('الفرع المُرسِل «' + shipFromLabel(_sfKey) + '»', await saveShipFromR(shipOrderId, _sfKey));
-            if (_sfm.type !== 'ok') showToast(_sfm.t, _sfm.type);     // «على هذا الجهاز فقط» تُقال صراحةً ولا تُخفى
-        } else if (OTHER_READ_CO.indexOf(company) !== -1) {
-            /* (TASK-0159) القدموس/مسارات: الفرع المصدر (من الإيصال أو اختيارك) يُحفظ إن حُدِّد — ليس شرطاً للشحن */
-            const _sfKey = (document.getElementById('ship-from') || {}).value;
-            if (_sfKey) { const _sfm = savedMsg('الفرع المصدر «' + shipFromLabel(_sfKey) + '»', await saveShipFromR(shipOrderId, _sfKey)); if (_sfm.type !== 'ok') showToast(_sfm.t, _sfm.type); }
-        }
+        /* (ORD-F03) انحفظ مع الشحن نفسه ⇐ بس النسخة المحلية الاحتياطية (TASK-0159: القدموس/مسارات اختياري) */
+        if (data.ship_from_office) { try { const _m = shipFromLocal(); _m[shipOrderId] = data.ship_from_office; localStorage.setItem(SHIPFROM_LS, JSON.stringify(_m)); } catch (_) {} }
         closeModal('shipModal');
         render();
         const _id = shipOrderId, _o = { ...orders[idx], ...data, tracking_number: tracking || orders[idx].tracking_number };
@@ -5501,6 +5518,7 @@ window.executeDeleteWithReason = async () => {
     if (!id) return;
     const deletedOrder = orders.find(o => o.id == id);
     try {
+        window.__gmtTrashReason = reason;   /* (seq A1221) السبب بيضلّ مع نسخته بسلّة المحذوفات */
         await sbDelete(id);
         orders = orders.filter(o => o.id != id);
         showToast('🗑 تم حذف الطلب', 'ok');
@@ -5618,22 +5636,8 @@ window.executeExport = async (delCompleted) => {
     const mk = (document.getElementById('exportMonth') || {}).value || '';
     closeModal('exportModal');
     exportCSV(mk);
-    if (delCompleted) {
-        const toDelete = orders.filter(o => o.status === 'completed');
-        const deletedIds = [];
-        let failCount = 0;
-        for (const o of toDelete) {
-            try { await sbDelete(o.id); deletedIds.push(o.id); }
-            catch(e) { failCount++; }
-        }
-        orders = orders.filter(o => !deletedIds.includes(o.id));
-        render();
-        if (failCount === 0) {
-            showToast(`🗑 حُذفت ${deletedIds.length} طلبات مكتملة`, 'ok');
-        } else {
-            showToast(`⚠️ حُذف ${deletedIds.length} — فشل حذف ${failCount} (تحقق من الاتصال وحاول مجدداً)`, 'err');
-        }
-    }
+    /* (seq A1221 «ما بيصير ينقص») «تصدير + حذف المكتملة» انشال: المكتمل سجلّ (الزبون · الشهر · الكشف) — ما بينحذف بالجملة */
+    if (delCompleted) showToast('المكتملة بتضلّ بالسجلّ — ما في حذف بالجملة', 'ok');
 };
 
 /* (2026-08-26 · طلب المالك) دُمج التصدير مع الأرشيف الشهري: يمكن تصدير **كل الطلبات**
@@ -5711,7 +5715,9 @@ function buildMonthlyReport() {
         /* (TASK-0166 · seq 82) مبيعات الشحن للشهر = قيمة كل أوردر كاملة (والمحصَّل مسبقاً منها) · مبالغ الحالات الجارية = ما بقي للتحصيل */
         const v = orderValue(o), s = o.status;
         m.count++; m.total += v;
-        if (m[s] !== undefined) { m[s]++; m[s + 'Amt'] += (s === 'completed' ? v : orderDue(o)); }
+        /* (ORD-F01 · seq 1047 «المرتجع ما نزل من المجموع») المرتجع القائم ما بيدخل مبلغ «بالطريق/بانتظار التحصيل» بالشهر */
+        const _retA = s !== 'returned' && (typeof returnActive === 'function') && returnActive(o);
+        if (m[s] !== undefined) { m[s]++; if (!_retA) m[s + 'Amt'] += (s === 'completed' ? v : orderDue(o)); }
     });
     return [...map.values()].sort((a, b) => b.key.localeCompare(a.key));   // الأحدث أولاً
 }
@@ -6400,7 +6406,7 @@ async function sendDeleteAlert(o, reason) {
             `━━━━━━━━━━━━━━━━━━\n` +
             `🗑 *سبب الحذف:* ${reason || '—'}\n` +
             `━━━━━━━━━━━━━━━━━━\n` +
-            `⚠️ هذا الطلب تم حذفه نهائياً من النظام`;
+            `🗑 انحذف من القائمة — نسخته بسلّة المحذوفات وبيرجع بنقرة`;
 
         await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
             method: 'POST',
@@ -9973,6 +9979,9 @@ window.confirmResArrived = async (id) => {
 window.convertToOrder = async (id) => {
     const r = reservations.find(x => x.id == id);
     if (!r) return;
+    /* (ORD-F05 نمط) نقرتين ⇐ أوردر واحد من الحجز */
+    window.__convBusy = window.__convBusy || {}; if (window.__convBusy[id]) return; window.__convBusy[id] = 1;
+    setTimeout(() => { try { delete window.__convBusy[id]; } catch (_) {} }, 15000);
     try {
         let items = [];
         if (r.items_json) { try { items = JSON.parse(r.items_json); } catch(e){} }
@@ -10289,7 +10298,7 @@ function returnActionBtn(o, c) {
     const wrap = (main, alts) => `<div class="flex-1 flex flex-col gap-1.5" data-ret-actions>${main}${alts.length ? '<div class="flex gap-1.5">' + alts.join('') + '</div>' : ''}</div>`;
     const resend = `<button onclick="returnResend(${o.id})" data-ret-resend class="${sub}">🔁 أعِد إرسالها للزبون</button>`;
     if (returnClosed(o)) return wrap(`<button onclick="returnReopen(${o.id})" data-ret-reopen class="w-full bg-gray-100 text-gray-700 py-3 rounded-xl text-xs font-black">↺ إعادة فتح المرتجع</button>`,
-        [`<button onclick="requestConfirm(${o.id},'delete')" data-ret-delete class="flex-1 bg-white border border-red-200 text-red-700 hover:bg-red-50 py-2 rounded-lg text-[11px] font-black">🗑 حذف الأوردر نهائياً</button>`]);
+        [`<button onclick="requestConfirm(${o.id},'delete')" data-ret-delete class="flex-1 bg-white border border-red-200 text-red-700 hover:bg-red-50 py-2 rounded-lg text-[11px] font-black">🗑 حذف الأوردر (للسلّة)</button>`]);
     if (st === 'transit') return wrap(`<button onclick="returnArrived(${o.id})" data-ret-arrived class="${cls}">📍 وصل لمكتب الشحن</button>`,
         [`<button onclick="returnReceive(${o.id})" data-ret-receive class="${sub}">✅ استلمناه مباشرة</button>`, o.status !== 'returned' ? resend : '',
          o.status !== 'returned' ? `<button onclick="returnCancel(${o.id})" data-ret-cancel class="${sub}">✕ ليس مرتجعاً</button>` : ''].filter(Boolean));
