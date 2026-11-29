@@ -487,7 +487,7 @@
   }
   /* يُنادى عند حذف فاتورة شراء: يعكس كل دفعاتها (دفتر إضافيّ، لا حذف) — يتبع أيّ مزامنةٍ جارية لنفس الفاتورة */
   function reversePurchase(api, p, opts) {
-    return syncPurchase(api, Object.assign({}, p, { cash_payment: 0, costs_paid: false }), Object.assign({ reduceReason: 'حذف الفاتورة' }, opts || {}, { allowReduce: true }));   /* حذف فاتورة = عكس صريح */
+    return syncPurchase(api, Object.assign({}, p, { cash_payment: 0, costs_paid: false, cost_status: null }), Object.assign({ reduceReason: 'حذف الفاتورة' }, opts || {}, { allowReduce: true }));   /* حذف فاتورة = عكس صريح */
   }
 
   window.GMTLedger = {
