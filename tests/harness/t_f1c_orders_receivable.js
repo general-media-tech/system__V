@@ -21,6 +21,8 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const tot = await pg.evaluate(() => (document.querySelector('[data-gd-tot-owed]') || {}).textContent);
   ok(tot === '3087.00$', '«إلي عند الناس» بيجمعهم: ' + tot);
   await pg.evaluate(() => switchTab('accounting')); await pg.waitForTimeout(700);
+  /* (ACC-D13 · seq A1232) بطاقة «🛡️ احتياط المرتجعات» بالمحاسبة */
+  { const rv = await pg.evaluate(() => { const c = document.querySelector('[data-acc-reserve]'); return c ? c.innerText.replace(/\s+/g, ' ') : ''; }); ok(/احتياط المرتجعات/.test(rv) && /زيادة/.test(rv), '(ACC-D13) بطاقة «🛡️ احتياط المرتجعات» ظاهرة: ' + rv.slice(0, 90)); }
   const acc = await pg.evaluate(() => document.getElementById('app-content').innerText);
   ok(/3,?087/.test(acc), 'المحاسبة: «المعلّق عند شركات الشحن» = 3087 (المراد تحصيله · بلا المحذوف)');
   // (A1213 ب٦ · ب٨) بطاقة المعلّق ⇐ رابط لتبويب الديون مفلتر · الكاش الفعلي الرقم الوحيد الكبير والدفتري منطوي

@@ -544,7 +544,8 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-ledger.js?v=20261130a18"></script>
   <script src="gmt-debts.js?v=20261129a17"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
-  <script src="gmt-popay.js?v=20261130a23"></script><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
+  <script src="gmt-popay.js?v=20261130a23"></script>
+  <script src="gmt-carrierstmt.js?v=20261130a27" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261127b46"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261129a12"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
   <script src="gmt-staff.js?v=20261130a24"></script>
@@ -6321,7 +6322,7 @@ let allReservationsAcc = [];   // gmt_reservations — العرابين والم
 
 async function loadOrdersForAccounting() {
   try {
-    allOrdersAcc = await _sbAll('/rest/v1/gmt_orders?select=id,branch,status,price,collect_amount,shipping_company,ship_from_office,transfer_state,name,serial_code,order_number,shipped_at,created_at,is_deleted');
+    allOrdersAcc = await _sbAll('/rest/v1/gmt_orders?select=id,branch,status,price,collect_amount,shipping_company,ship_from_office,transfer_state,name,serial_code,order_number,shipped_at,created_at,is_deleted,notes,delivered_at');
     if (!Array.isArray(allOrdersAcc)) allOrdersAcc = [];
   } catch(e) { allOrdersAcc = []; }
 }
@@ -6950,6 +6951,16 @@ function renderAccounting() {
         <div class="acc-card-val" style="color:#D5001C;">${totalShippingPending.toFixed(2)}$</div>
       </div>
 
+      ${(() => { /* (ACC-D13 · seq A1224) «الزيادة» = احتياط مرتجعات: المحصَّل − خسائر المرتجعات */
+        if (!window.GMTCarrierStmt || !GMTCarrierStmt.reserve) return '';
+        const _d = new Date(), _m0 = new Date(_d.getFullYear(), _d.getMonth(), 1).toISOString();
+        const M = GMTCarrierStmt.reserve(allOrdersAcc, allExpenses, { from: _m0 }), A = GMTCarrierStmt.reserve(allOrdersAcc, allExpenses, {});
+        return `<div class="acc-card" data-acc-reserve style="border-right:4px solid #0d9488;" title="الزيادة اللي منضيفها أحياناً عالتحصيل (ما منعدفع أجار شحن) = احتياط بيغطّي خسائر المرتجعات">
+        <div class="acc-card-lbl">🛡️ احتياط المرتجعات (هالشهر)</div>
+        <div class="acc-card-val" style="color:${M.net >= 0 ? '#0d9488' : '#dc2626'};">${M.net.toFixed(2)}$</div>
+        <div style="font-size:10.5px;color:var(--text3);font-weight:700;margin-top:2px">زيادة ${M.extra.toFixed(2)}$ (${M.nExtra}) − مرتجعات ${M.losses.toFixed(2)}$ (${M.nLoss}) · من الأوّل: ${A.net.toFixed(2)}$</div>
+      </div>`; })()}
+
       <div class="acc-card" style="border-right:4px solid #334155;">
         <div class="acc-card-lbl">📦 عرابين حجوزات (مستلمة)</div>
         <div class="acc-card-val" style="color:#334155;">${totalDeposits.toFixed(2)}$</div>
@@ -7534,7 +7545,7 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261130a26"></script>
+<script src="gmt-whatsnew.js?v=20261130a27"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

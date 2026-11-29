@@ -101,6 +101,21 @@
     paint();
     return w;
   }
-  g.GMTCarrierStmt = { build: build, feeOf: feeOf, retFeesOf: retFeesOf, bucket: bucket, csv: csv, open: open };
+  /* (ACC-D13 · seq A1224 · A1232) «الزيادة» عالأوردر = احتياط مرتجعات (ما منعدفع أجار شحن): المحصَّل منها (أوردرات مكتملة) −
+     خسائر المرتجعات (أجور المرتجع + المرتجع التالف — مصاريف غير ملغاة) = صافي الاحتياط · range {from,to} اختياري (ISO) */
+  function reserve(orders, expenses, range) {
+    range = range || {}; var from = range.from ? new Date(range.from).getTime() : -Infinity, to = range.to ? new Date(range.to).getTime() : Infinity;
+    var inR = function (t) { t = new Date(t || 0).getTime(); return t >= from && t <= to; };
+    var R = { extra: 0, nExtra: 0, losses: 0, nLoss: 0, net: 0 };
+    (orders || []).forEach(function (o) { if (!o || o.is_deleted || o.status !== 'completed') return; var f = feeOf(o); if (!(f > 0) || !inR(o.delivered_at || o.shipped_at || o.created_at)) return; R.extra = r2(R.extra + f); R.nExtra++; });
+    (expenses || []).forEach(function (e) {
+      if (!e || e.voided) return; var k = String(e.kind || ''), c = String(e.category || '');
+      if (!(k === 'مصاريف الأوردرات المرتجعة' || (k === 'خسائر' && /^مرتجع/.test(c)))) return;
+      if (!inR(e.created_at)) return; var a = Number(e.amount) || 0; if (String(e.currency || 'usd').toLowerCase() === 'syp') { var fx = Number(e.exchange_rate) || 0; a = fx > 0 ? a / fx : 0; }
+      R.losses = r2(R.losses + a); R.nLoss++;
+    });
+    R.net = r2(R.extra - R.losses); return R;
+  }
+  g.GMTCarrierStmt = { reserve: reserve, build: build, feeOf: feeOf, retFeesOf: retFeesOf, bucket: bucket, csv: csv, open: open };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTCarrierStmt;
 })(typeof window !== 'undefined' ? window : globalThis);
