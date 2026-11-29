@@ -59,7 +59,7 @@
       rows.push({ at: at, kind: 'inv', ref: p.inv_number || '#' + p.id, text: 'فاتورة شراء' + (p.inv_type === 'instant' ? ' فورية' : '') + (s.ship ? ' (بضاعة ' + r2(s.goods).toFixed(2) + ' + شحن ' + r2(s.ship).toFixed(2) + ')' : ''), debit: s.value, credit: 0, id: p.id });
       var pays = (payOf ? payOf(p.id) : []).filter(function (x) { return x && !x.voided; });
       if (pays.length) pays.forEach(function (x) { rows.push({ at: String(x.paid_at || x.created_at || at).slice(0, 10), kind: 'pay', ref: p.inv_number || '', text: (x.kind === 'opening' ? 'دفعة قديمة' : 'دفعة') + (x.ref_no ? ' · إيصال ' + x.ref_no : '') + (String(x.currency || 'USD').toUpperCase() !== 'USD' ? ' · ' + x.amount + ' ' + x.currency : ''), debit: 0, credit: r2(x.usd), id: p.id }); });
-      else if (s.paid > 0.004) rows.push({ at: at, kind: 'pay', ref: p.inv_number || '', text: 'دفعة قديمة (مسجّلة على الفاتورة)', debit: 0, credit: s.paid, id: p.id });
+      else if (s.paid > 0.004) rows.push({ at: at, kind: 'pay', ref: p.inv_number || '', text: 'دفعة مسجّلة على الفاتورة (بلا سجلّ دفعة بتاريخها — تاريخ الفاتورة)', debit: 0, credit: s.paid, id: p.id });
     });
     rows.sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : (a.kind === 'inv' ? -1 : 1); });
     var bal = 0; rows.forEach(function (r) { bal = r2(bal + r.debit - r.credit); r.balance = bal; });

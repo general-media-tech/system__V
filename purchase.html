@@ -209,12 +209,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261003"></script>
   <script src="gmt-core.js?v=20261128a9"></script>
-  <script src="gmt-ledger.js?v=20261127c2"></script>
+  <script src="gmt-ledger.js?v=20261129a4"></script>
   <script src="gmt-poitem.js?v=20261127b44"></script><!-- (TASK-B0555 · A988) بند الفاتورة ⇐ ملفّ المنتج -->
   <script src="gmt-scan.js?v=20261128a1" defer></script>
   <script src="gmt-scanrecv.js?v=20261125b22"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
   <script src="gmt-back.js?v=20261127b46"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
-  <script src="gmt-suppliers.js?v=20261127b47"></script><!-- (TASK-B0548 · A1004 P3) الموردون -->
+  <script src="gmt-suppliers.js?v=20261129a4"></script><!-- (TASK-B0548 · A1004 P3) الموردون -->
   <script src="gmt-poreports.js?v=20261129a3"></script><!-- (TASK-B0558 · A1004 P6) تقارير المشتريات -->
   <script src="gmt-poship.js?v=20261127b47"></script><!-- (TASK-B0559 · A1004 P6) شحنات المشتريات N↔N -->
   <script src="gmt-podocs.js?v=20261127b47"></script>
@@ -1257,7 +1257,7 @@ async function openPoPay(id){
   if(!window.GMTPoPay){toast('وحدة الدفعات غير محمّلة','err');return;}
   const s=(ships||[]).find(x=>String(x.id)===String(id));if(!s){toast('الفاتورة غير موجودة','err');return;}
   GMTPoPay.open(s,{onChange:async (pid,info)=>{if(info&&info.payer)_ledgerPayer[pid]={payer:info.payer,explicit:true,branch:null};   /* (B1100) دفع التكاليف ⇐ قيد الدفتر باسم الدافع */
-    try{await ledgerSyncId(pid);}catch(_){}
+    try{await ledgerSyncId(pid,{allowReduce:true});}catch(_){}
     try{const rows=await sb('GET','/rest/v1/import_log?id=eq.'+encodeURIComponent(pid)+'&select=*');const row=Array.isArray(rows)?rows[0]:null;if(row){const k=(ships||[]).findIndex(x=>String(x.id)===String(pid));if(k>=0)ships[k]=Object.assign({},ships[k],row);}}catch(_){}
     try{await GMTPoPay.loadAll();render();}catch(_){} }});
 }
@@ -1305,14 +1305,24 @@ try{if(new URLSearchParams(location.search).get('ships')==='1'){const _t=setInte
 try{if(new URLSearchParams(location.search).get('reports')==='1'){const _t=setInterval(()=>{if(window._shipsLoaded){clearInterval(_t);openPoReports();}},400);setTimeout(()=>clearInterval(_t),20000);}}catch(_){}
 document.addEventListener('input',e=>{const el=e.target&&e.target.closest&&e.target.closest('#invPage .inv-field[data-field="cash"]');if(el)el.dataset.touched='1';},true);
 try{if(new URLSearchParams(location.search).get('aging')==='1'){const _t=setInterval(()=>{if(ships&&ships.length){clearInterval(_t);openPoAging();}},400);setTimeout(()=>clearInterval(_t),20000);}}catch(_){}
-async function ledgerSyncId(id){
+async function ledgerSyncId(id,extra){
   try{
     const pp=_ledgerPayer[id]||{payer:'',explicit:false};delete _ledgerPayer[id];
     const rows=await sb('GET','/rest/v1/import_log?id=eq.'+encodeURIComponent(id)+'&select=*');
     const row=Array.isArray(rows)?rows[0]:null;if(!row)return;
     const o={payer:pp.explicit?pp.payer:'',payerDefault:(window.GMTRole&&GMTRole.name&&GMTRole.name())||''};
     if(pp.explicit){o.payerBranch=pp.branch||null;o.branchName=pp.branchName;}     /* null = الإدارة صراحةً */
-    const r=await GMTLedger.syncPurchase(_ledgerApi,row,o);
+    if(extra&&extra.allowReduce)o.allowReduce=true;   /* (F0) إلغاء دفعة صريح من نافذة 💳 (سببه مسجّل هناك) */
+    let r=await GMTLedger.syncPurchase(_ledgerApi,row,o);
+    /* (F0 · seq A1171) تخفيض دفعات مسجّلة ⇒ ما بيصير بصمت: سؤال بسبب + سجلّ */
+    if(r.blocked&&r.blocked.length&&window.GMTAsk){
+      const tot=r.blocked.reduce((a,b)=>a+Math.abs(b.delta),0);
+      const why=await GMTAsk.prompt('⚠️ فاتورة '+(row.inv_number||'#'+row.id)+': الحفظ رح يلغي '+tot.toFixed(2)+'$ من الدفعات المسجّلة بالمحاسبة (المسجّل '+r.blocked.map(b=>b.recorded.toFixed(2)).join(' + ')+'$ ⇐ '+r.blocked.map(b=>b.want.toFixed(2)).join(' + ')+'$).\nإذا هاد صحيح اكتب السبب، وإلّا اضغط إلغاء (ما بيتغيّر شي).',{title:'تخفيض دفعات فاتورة شراء',okText:'تخفيض بالسبب'});
+      if(why&&String(why).trim()){
+        r=await GMTLedger.syncPurchase(_ledgerApi,row,Object.assign({},o,{allowReduce:true}));
+        try{window.GMTAudit&&GMTAudit.log({action:'po_payment_reduce',entity:'import_log',entityId:String(row.id),entityName:row.inv_number||'',reason:String(why).trim(),newValue:String(tot)});}catch(_){}
+      }else{ toast('ما تغيّر شي بالمحاسبة — دفعات الفاتورة المسجّلة باقية','info'); }
+    }
     if(r.error){toast('⚠️ تعذّر ربط الدفعة بالمحاسبة: '+r.error+' — تُربط لاحقاً من لوحة المحاسبة','err');return;}
     if((r.posted||[]).length){await loadPoRows();render();toast('🔗 دُوّن في المحاسبة: '+r.posted.map(x=>(x.part==='c'?'جمارك/شحن ':'دفعة ')+(x.delta>0?'+':'')+x.delta.toFixed(2)+'$').join(' · ')+' — دافعها: '+(pp.explicit?pp.payer:'كما سبق'),'ok');}
   }catch(e){console.warn('[ledger]',e&&e.message);}
@@ -4123,6 +4133,11 @@ async function saveInvEdits(){
   const origTotal=d_items_ref.reduce((s,i)=>s+(i.qty*(i.unitPrice||0)),0);
   const grandTotal=origTotal+totalCosts;
   const cashVal=cashOrNull(getF('cash'));
+  /* (F0 · seq A1171 «اخر فاتوره اوروبيه مدفوعه كلها … عم تطلع جزئية») الجذر: EU-2026-0001 انكتب عليها cash_payment=5045 = رقم EU-2026-0009
+     اللي انفتحت قبلها بنفس الصفحة ⇒ قيد «تخفيض −11439.25». القاعدة: حفظ الفاتورة **ما بيلمس المدفوع** إلّا إذا كُتبت خانته بإيدك
+     (data-touched) — والدفعات من نافذة 💳 فقط. */
+  const _cashEl0=document.querySelector('#invPage .inv-field[data-field="cash"]');
+  const _cashTouched=!!(_cashEl0&&_cashEl0.dataset&&_cashEl0.dataset.touched==='1');
 
   // ── 4. حدّث نموذج الإدخال (الخلفية) ──
   const si=(id,v)=>{const el=document.getElementById(id);if(el&&v!==undefined&&v!=='')el.value=v;};
@@ -4192,7 +4207,7 @@ async function saveInvEdits(){
     cost_customs:cc||null,
     cost_local:cl||null,
     cost_transfer:cx||null,
-    cash_payment:cashVal,
+    cash_payment:_cashTouched?cashVal:(()=>{const r=_invOpenRow();return r?r.cash_payment:cashVal;})(),   /* (F0) */
     costs_paid:false,
     // items من d_items_ref مباشرة
     items_snapshot:d_items_ref.map(i=>({
@@ -4253,7 +4268,7 @@ async function saveInvEdits(){
   }else if(fromListForSave?.id){
     const costPayload={
       cost_transport:ct||null,cost_shipping:cs||null,cost_customs:cc||null,cost_local:cl||null,cost_transfer:cx||null,
-      cash_payment:cashVal,
+      ...(_cashTouched?{cash_payment:cashVal}:{}),
       total_amount:d_items_ref.reduce((s,i)=>s+(i.qty*(i.unitPrice||0)),0),
       items_count:d_items_ref.length,
       sector:autoSector(d_items_ref)||getF('sector')||null,

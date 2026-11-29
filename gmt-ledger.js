@@ -348,6 +348,9 @@
           var cur = sumRows(rows, part);
           var delta = r2(want[part] - cur);
           if (Math.abs(delta) < 0.005) break;
+          /* (F0 · seq A1171) «تخفيض» دفعات مسجّلة ما بينكتب بصمت من حفظ فاتورة (EU-2026-0001: −11439.25 من رقم دخيل):
+             بيرجع «blocked» والصفحة بتسأل بسبب — بيمرق بس مع opts.allowReduce (إلغاء دفعة صريح · حذف فاتورة · ربط من المحاسبة) */
+          if (delta < 0 && !opts.allowReduce) { (opts._blocked || (opts._blocked = [])).push({ part: part, delta: delta, recorded: cur, want: want[part] }); break; }
           var seq = raw.concat(existing).reduce(function (m, e) { var t = poInfo(e); return t && String(t.pid) === pid && t.part === part ? Math.max(m, t.seq) : m; }, 0) + 1;
           var last = rows.slice().sort(function (a, b) { return poInfo(a).seq - poInfo(b).seq; }).pop();
           var payer = String(opts.payer || '').trim() ||
@@ -381,7 +384,7 @@
       }
       /* حركات الدرج لقيود الفروع — دائماً (تُصلح فشلاً جزئيّاً سابقاً حتى بلا فرق جديد) */
       await ensureDrawerMoves(api, pid, existing, opts);
-      return { posted: posted };
+      return opts._blocked && opts._blocked.length ? { posted: posted, blocked: opts._blocked } : { posted: posted };
     } catch (e) {
       return { posted: posted, error: String((e && e.message) || e) };
     }
@@ -397,7 +400,7 @@
   }
   /* يُنادى عند حذف فاتورة شراء: يعكس كل دفعاتها (دفتر إضافيّ، لا حذف) — يتبع أيّ مزامنةٍ جارية لنفس الفاتورة */
   function reversePurchase(api, p, opts) {
-    return syncPurchase(api, Object.assign({}, p, { cash_payment: 0, costs_paid: false }), opts);
+    return syncPurchase(api, Object.assign({}, p, { cash_payment: 0, costs_paid: false }), Object.assign({}, opts || {}, { allowReduce: true }));   /* حذف فاتورة = عكس صريح */
   }
 
   window.GMTLedger = {

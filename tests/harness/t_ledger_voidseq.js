@@ -15,7 +15,10 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     return [];
   } };
   const P = { id: 99, inv_number: 'CN-2026-0008', supplier: 'Shenzhen', total_amount: 3999.2, cash_payment: 2308, costs_paid: false, inv_type: 'china' };
-  const res = await L.syncPurchase(api, P, { payer: 'الإدارة' });
+  /* (F0 · A1171) التخفيض ما بينكتب بصمت: بلا allowReduce ⇒ blocked · هون تصحيح صريح (الصفحة بتسأل السبب) ⇒ allowReduce */
+  const blk = await L.syncPurchase(api, P, { payer: 'الإدارة' });
+  ok(blk.blocked && blk.blocked.length === 1 && blk.posted.length === 0, 'بلا سماح صريح ⇒ التخفيض محجوب ولا قيد');
+  const res = await L.syncPurchase(api, P, { payer: 'الإدارة', allowReduce: true });
   const live = DB.filter(x => !x.voided && /\[PO:99:g:/.test(x.note)), sum = Math.round(live.reduce((s, x) => s + Number(x.amount), 0) * 100) / 100;
   ok(!res.error && conflicts === 0, 'بلا تعارض 409 (كان يعيد الرقم 2 تبع القيد الملغى) ' + JSON.stringify({ err: res.error, conflicts, posts }));
   ok(live.some(x => /\[PO:99:g:3\]/.test(x.note) && Math.abs(Number(x.amount) + 1691.2) < 0.01), 'التصحيح انكتب بالرقم 3: −1691.20');
