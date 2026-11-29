@@ -93,7 +93,7 @@ window.GMT_INTERNAL = 1;</script>
   <script src="gmt-share.js?v=20261125b12" defer></script>
   <script src="gmt-notify.js?v=20261125b32" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
-  <script src="gmt-staff.js?v=20261128a9"></script>
+  <script src="gmt-staff.js?v=20261129a1"></script>
 
 <header>
   <h1>📚 مركز معرفة GMT</h1>
@@ -336,7 +336,6 @@ window.GMT_INTERNAL = 1;</script>
     <button class="btn ghost docbtn" data-doc="دليل_المحادثة_الجديدة.md">🧭 دليل المحادثة الجديدة</button>
     <button class="btn ghost docbtn" data-doc="دليل_النشر_والتحديث_2026-07-24.md">🚀 دليل النشر والتحديث</button>
     <button class="btn ghost docbtn" data-doc="ملاحظات_وخطة_التعديل_القادم.md">📝 ملاحظات وخطة التعديل</button>
-    <button class="btn ghost docbtn" data-doc="كلمات_السر_والوصول.md">🔑 كلمات السر والوصول</button>
     <div id="changelog-out" class="card" style="margin-top:10px"><p class="row">اضغط الزر لقراءة سجل التعديلات، أو شاهد آخر التعديلات أدناه.</p></div>
   </div>
 
@@ -362,7 +361,7 @@ window.GMT_INTERNAL = 1;</script>
       <h3>🔵 تُدار من لوحة Supabase (بصراحة، مو من هون)</h3>
       <p class="row"><b>الأدمن السيادي</b> و<b>أدمن الموقع</b> — عبر Supabase Auth: <code>Authentication → Users → Update password</code>.</p>
     </div>
-    <button class="btn ghost docbtn" data-doc="كلمات_السر_والوصول.md" style="margin-top:8px">📄 المرجع الكامل (كلمات السر والوصول)</button>
+    <p class="row" style="margin-top:8px">🔒 كلمات السرّ نفسها ما بتنكتب بأيّ ملف منشور (المستودع عامّ) — بتنعدّل من صفحة الإدارة أو لوحة Supabase بس.</p>
     <div id="passwords-out"></div>
   </div>
 
@@ -551,8 +550,27 @@ window.GMT_INTERNAL = 1;</script>
     var out=document.getElementById(target);
     out.innerHTML='<div class="card"><p class="row">⏳ جارٍ تحميل '+name+'...</p></div>';
     // نجرّب عدّة مسارات (المركز قد يُنشر بمجلد منفصل)
-    var paths=[name,'06_التوثيق/'+name,'06_التوثيق/'+name,
-               '06_التوثيق/تقارير_التدقيق_2026-07-16/'+name,'06_التوثيق/تقارير_التدقيق_2026-07-16/'+name];
+    /* (seq A1180 · 29 ت2) أزرار المركز كانت تشير لملفّات حزمة تمّوز (06_التوثيق) غير المنشورة ⇒ HTTP 404 لكلّ الـ١٦ زرّاً.
+       كلّ زرّ يُقرأ الآن من الوثيقة الحاليّة المقابلة بالمستودع (t_center_docs.js يفشل إن غاب ملفّ). */
+    var DOC_MAP={
+      'تقرير_المالك_بلغة_واضحة.md':'docs/الخطط/README.md',
+      'سجل_أخطاء_SQL_الخفية.md':'docs/المشاكل_المعروفة.md',
+      'خطة_الصيانة.md':'docs/خطة_الإصلاح.md',
+      'سجل_التعديلات.md':'docs/سجل_المهام.md',
+      'خطة_إعادة_التأهيل_الشاملة.md':'docs/التدقيق_الشامل/H_خطة_التنفيذ.md',
+      'دليل_المحادثة_الجديدة.md':'handoffs/README.md',
+      'دليل_النشر_والتحديث_2026-07-24.md':'CLAUDE.md',
+      'ملاحظات_وخطة_التعديل_القادم.md':'docs/خطة_العمل_الحالية.md',
+      '📌_ملخص_الجلسة_الكامل_2026-08-03.md':'docs/التسليم_الشامل.md',
+      'خطة_الأسئلة_والنقاش.md':'docs/أسئلة_مؤجلة_للمالك.md',
+      'سجل_النواقص_وسجل_القرارات.md':'docs/التدقيق_الشامل/D_غير_المنفذ.md',
+      'التدقيق_الشامل_2026-08-03.md':'docs/التدقيق_الشامل/00_الفهرس.md',
+      'التدقيق_الشامل_كل_الملفات.md':'docs/التدقيق_الشامل/00_الفهرس.md',
+      'ملخص_تسليم_الجلسة_2026-08-03.md':'handoffs/SESSION_LOG.md',
+      'سجل_الجلسة_الكامل_2026-07-16.md':'handoffs/SESSION_LOG.md'
+    };
+    var paths=(DOC_MAP[name]?[DOC_MAP[name]]:[]).concat([name,'docs/'+name,'06_التوثيق/'+name,
+               '06_التوثيق/تقارير_التدقيق_2026-07-16/'+name]);
     for(var i=0;i<paths.length;i++){
       try{
         var r=await fetch(paths[i]);

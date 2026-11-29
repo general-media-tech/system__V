@@ -27,6 +27,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.evaluate(() => new Promise(res => { let last = performance.getEntriesByType('resource').length, quiet = 0; const t = setInterval(() => { const n = performance.getEntriesByType('resource').length; quiet = n === last ? quiet + 250 : 0; last = n; if (quiet >= 2500) { clearInterval(t); res(); } }, 250); setTimeout(() => { clearInterval(t); res(); }, 20000); }));   /* (TASK-0377) هدوء الشبكة قبل الضغط */
   await pg.click('#b2'); await sleep(2600);
   ok(await n('زر ميّت') === 1, '② الزرّ الميّت فعلاً ما زال يُبلَّغ');
+  /* (seq A1178) الضغط على فراغ داخل نافذة غلافها [onclick] (إغلاق عند الضغط خارجها) ليس «زرّاً ميّتاً» */
+  await pg.evaluate(() => { const ov = document.createElement('div'); ov.id = 'ovx'; ov.setAttribute('onclick', 'if(event.target===this)this.remove()');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.3)';
+    ov.innerHTML = '<div id="bx" style="margin:200px 20px;background:#fff;padding:40px"><h3>تسجيل دين جديد</h3><button type="button">مدين لي</button><button type="button">أنا مدين</button><div id="blank" style="height:80px"></div></div>';
+    document.body.appendChild(ov); });
+  await pg.click('#blank'); await sleep(2600);
+  ok(await nd('تسجيل دين جديد') === 0, '③ فراغ داخل نافذة (غلاف [onclick]) ليس «زرّاً ميّتاً» (A1178)');
   await browser.close();
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`);
   process.exit(fails ? 1 : 0);

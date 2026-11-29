@@ -546,7 +546,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-popay.js?v=20261127b47"></script><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261127b46"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261127b47"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
-  <script src="gmt-staff.js?v=20261128a9"></script>
+  <script src="gmt-staff.js?v=20261129a1"></script>
   <script src="gmt-custledger.js?v=20261127b47"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -3676,7 +3676,7 @@ function openAddManualDebtModal() {
   document.getElementById('modal-title').textContent = '➕ تسجيل دين جديد';
   document.getElementById('modal-body').innerHTML = `
     <div style="display:flex;gap:6px;margin-bottom:14px;">
-      <button id="mdebt-dir-owed" class="btn btn-sm" onclick="setManualDebtDirection('owed_to_me')"
+      <button id="mdebt-dir-owed" class="btn btn-sm" aria-pressed="true" onclick="setManualDebtDirection('owed_to_me')"
         style="flex:1;background:#fef2f2;border:2px solid #dc2626;color:#dc2626;border-radius:10px;
                padding:10px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;">
         💰 مدين لي (دائن)
@@ -3729,6 +3729,8 @@ function setManualDebtDirection(dir) {
   document.getElementById('mdebt-direction').value = dir;
   const owedBtn = document.getElementById('mdebt-dir-owed');
   const ioweBtn = document.getElementById('mdebt-dir-iowe');
+  /* (seq A1178) زرّ اتّجاه مختار أصلاً ⇒ ضغطه بلا تغيّر طبيعي — aria-pressed يعرّف المراقب أنّه ليس «زرّاً ميّتاً» */
+  owedBtn.setAttribute('aria-pressed', dir === 'owed_to_me' ? 'true' : 'false'); ioweBtn.setAttribute('aria-pressed', dir === 'owed_to_me' ? 'false' : 'true');
   if (dir === 'owed_to_me') {
     owedBtn.style.background = '#fef2f2'; owedBtn.style.borderColor = '#dc2626'; owedBtn.style.color = '#dc2626';
     ioweBtn.style.background = 'var(--surface2)'; ioweBtn.style.borderColor = 'var(--border)'; ioweBtn.style.color = 'var(--text2)';

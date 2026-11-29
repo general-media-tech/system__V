@@ -308,6 +308,9 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     if (!b) return;
     if (b.closest('.gg4,.gg4-idx,#gmt-bug-panel,#gmt-inspect-panel')) return;
     if (b.disabled) return;
+    /* (seq A1178) بلاغ «تسجيل دين جديد مدين لي (دائن) أنا مدين…» كاذب: الضغط على فراغ داخل نافذة ⇒ أقرب [onclick] هو غلاف النافذة
+       (يُغلق عند الضغط خارجها) لا زرّ ⇒ لا تغيّر ⇒ «زر ميّت». الحاوية التي فيها أزرار ليست زرّاً — نمطٌ يمسّ كلّ النوافذ. */
+    if (b !== e.target.closest('button,[role=button]') && b.querySelector && b.querySelector('button,[role=button],input,select,textarea')) return;
     var _a = e.target.closest('a[href]');
     if (_a && (_a.target === '_blank' || /^(https?:|tel:|mailto:|whatsapp:|sms:)/i.test(_a.getAttribute('href') || ''))) return;   /* رابطٌ يفتح خارج الصفحة ⇒ ليس زرّاً ميّتاً */
     if (_a && !/^(#|javascript:)/i.test(_a.getAttribute('href') || '#')) return;   /* (TASK-0377) رابطٌ لصفحةٍ أخرى بالنظام ⇒ الانتقال أثر */
