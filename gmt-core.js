@@ -389,6 +389,52 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
   } catch (_) {}
 })();
 
+/* ═══ (INV-F01 · seq A1233) «من وين إجت كلّ حركة مخزون؟» ═══
+   كلّ كتابة كمّية (PATCH products · rpc add/deduct_branch_stock …) بتحمل: الصفحة · مين · المصدر التجاري · رقم المستند
+   ⇐ المشغّل gmt_products_stock_log بيكتبهم بـstock_moves (tools/sql/a1233_stock_move_source.sql). كانت كلّ الحركات «products_update» بلا مصدر
+   والصفحة «/» (المتصفّح بيشيل اسم الصفحة من referer). المصدر: GMTStockCtx(src, ref) صريح (دقيقة) ⇐ وإلّا افتراضي حسب الصفحة والعمليّة. */
+(function () {
+  try {
+    if (window.__gmtStockHdr || typeof window.fetch !== 'function') return;
+    window.__gmtStockHdr = true;
+    var orig = window.fetch.bind(window);
+    var RE = /\/rest\/v1\/(products(\?|$)|rpc\/(add_branch_stock|deduct_branch_stock|[a-z_]*(?:stock|transfer|receive)[a-z_]*))/;
+    var DEF = {   /* الصفحة ⇐ { add · deduct · patch } */
+      'pos.html': { add: 'return', deduct: 'sale' }, 'purchase.html': { add: 'purchase', deduct: 'purchase' },
+      'admin_pos.html': { add: 'transfer_in', deduct: 'admin_invoice' }, 'inventory.html': { add: 'transfer_in', deduct: 'transfer_out', patch: 'correction' },
+      'orders.html': { add: 'return', deduct: 'store_order' }, 'أداة_التسويات.html': { add: 'count', deduct: 'count', patch: 'count' },
+      'مستودع.html': { add: 'purchase', deduct: 'purchase' }, 'المنتجات.html': { patch: 'correction' }
+    };
+    window.GMTStockCtx = function (src, ref) { window.__gmtStockCtx = { src: src || '', ref: ref == null ? '' : String(ref), t: Date.now() }; };
+    var actor = function () {
+      try { if (sessionStorage.getItem('gmt_admin_mode') === '1') { var n = sessionStorage.getItem('gmt_admin_name') || ''; return n ? 'الأدمن ' + n : 'الأدمن'; } } catch (_) {}
+      try { var u = JSON.parse(localStorage.getItem('gmt_session') || localStorage.getItem('gmt_user') || 'null'); if (u && (u.display_name || u.username || u.name)) return u.display_name || u.username || u.name; } catch (_) {}
+      try { var op = localStorage.getItem('gmt_operator_name'); if (op) return op; } catch (_) {}
+      return '';
+    };
+    window.fetch = function (input, init) {
+      var url = '', method = 'GET';
+      try { url = typeof input === 'string' ? input : (input && input.url) || ''; method = String((init && init.method) || (input && typeof input !== 'string' && input.method) || 'GET').toUpperCase(); } catch (_) {}
+      if (method === 'GET' || method === 'HEAD' || !RE.test(url)) return orig.apply(window, arguments);
+      try {
+        var o = Object.assign({}, init || {}), h = {};
+        try { h = (typeof Headers !== 'undefined' && o.headers instanceof Headers) ? Object.fromEntries(o.headers.entries()) : Object.assign({}, o.headers || {}); } catch (_) { h = Object.assign({}, o.headers || {}); }
+        var page = ''; try { page = decodeURIComponent((location.pathname.split('/').pop() || 'index.html')); } catch (_) {}
+        var op = /rpc\/add_branch_stock/.test(url) ? 'add' : /rpc\/deduct_branch_stock/.test(url) ? 'deduct' : /\/products(\?|$)/.test(url) ? 'patch' : '';
+        var c = window.__gmtStockCtx; if (c && Date.now() - c.t > 60000) c = null;
+        var src = (c && c.src) || ((DEF[page] || {})[op]) || '';
+        if (!h['x-gmt-page']) h['x-gmt-page'] = encodeURIComponent(page.slice(0, 60));
+        var a = actor(); if (a && !h['x-gmt-actor']) h['x-gmt-actor'] = encodeURIComponent(String(a).slice(0, 80));
+        if (src && !h['x-gmt-src']) h['x-gmt-src'] = src;
+        if (c && c.ref && !h['x-gmt-ref']) h['x-gmt-ref'] = encodeURIComponent(c.ref.slice(0, 80));
+        o.headers = h;
+        if (typeof input !== 'string') return orig.apply(window, arguments);   /* Request كامل (نادر) ⇐ ما منلمسه */
+        return orig(input, o);
+      } catch (_) { return orig.apply(window, arguments); }
+    };
+  } catch (_) {}
+})();
+
 /* ═══ (VER-4#REQ-0432) المفتّش يرصد فشل تيليغرام ═══
    كل طلبٍ إلى api.telegram.org (إرسال/تعديل/صورة، من tg() أو الأوردرات أو أي صفحة) يمرّ من fetch ⇒ نراقبه هنا مرّةً واحدة
    بدل ٨ مواضع: ردٌّ غير ناجح أو انقطاع ⇒ GMTBug.log('warn', …, {type:'tg_fail'}). لا نغيّر الردّ ولا نُفشل العملية، وبحدٍّ

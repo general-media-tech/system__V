@@ -2302,7 +2302,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261003"></script>
-  <script src="gmt-core.js?v=20261129a17"></script>
+  <script src="gmt-core.js?v=20261130a28"></script>
   <script src="gmt-packages.js?v=20261128a9" defer></script>
   <script src="gmt-browser.js?v=20261128a3" defer></script>
   <script src="gmt-reconcile.js?v=20261128a9" defer></script>
@@ -2317,7 +2317,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-ask.js?v=20261128a8" defer></script>
   <script src="gmt-oplog.js?v=20261127b45" defer></script>
-  <script src="gmt-stock.js?v=20261128a6" defer></script>
+  <script src="gmt-stock.js?v=20261130a28" defer></script>
   <script src="gmt-share.js?v=20261125b12" defer></script>
   <script src="gmt-notify.js?v=20261125b32" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
@@ -7656,7 +7656,19 @@ async function openProductMovement(productId, barcode) {
     // ترتيب زمني تنازلي
     events.sort((a,b) => new Date(b.date||0) - new Date(a.date||0));
 
-    if (!events.length) {
+    /* (INV-D01 · seq A1233) سجلّ الكمّيات من القاعدة (stock_moves): كلّ تغيير كمّية بأيّ فرع — قبل/بعد · السبب · مين · من أيّ صفحة · رقم المستند */
+    let moves = [];
+    try { const r = await sbFetch('GET', `/rest/v1/stock_moves?item_id=eq.${encodeURIComponent(productId)}&select=created_at,branch_key,delta,qty_before,qty_after,reason,ref_type,ref_id,user_name,actor,note&order=created_at.desc&limit=200`); moves = (r?.data || r || []); if (!Array.isArray(moves)) moves = []; } catch (_) {}
+    const _mvBr = k => { try { const c = (columns || []).find(x => x.key === k); if (c) return c.label || c.title || c.name || c.displayName || k; } catch (_) {} return k; };
+    const RSN = { sale: '🛒 بيع', return: '↩️ إرجاع', purchase: '🛳️ شراء', transfer_in: '🚚 نقل داخل', transfer_out: '🚚 نقل طالع', correction: '✏️ تصحيح يدوي', count: '🧮 جرد/تسوية', rebuild: '🧾 إعادة إنشاء', admin_invoice: '🧾 فاتورة إدارة', store_order: '🛍️ أوردر', damage: '💥 تالف', adjust_up: '⬆️ زيادة (بلا مصدر)', adjust_down: '⬇️ نقص (بلا مصدر)' };
+    const movesHtml = moves.length ? `<div data-stock-moves style="margin-top:14px;border-top:2px solid var(--border);padding-top:10px"><div style="font-size:12px;font-weight:900;margin-bottom:6px">📊 سجلّ الكمّيات بالقاعدة (${moves.length}) — كلّ تغيير بأيّ فرع</div>` +
+      moves.map(m => { const d = new Date(m.created_at), dl = Number(m.delta) || 0;
+        return `<div data-stock-move style="display:flex;gap:8px;align-items:center;padding:6px 2px;border-bottom:1px solid var(--border);font-size:11px">
+          <b style="min-width:44px;color:${dl >= 0 ? '#15803d' : '#dc2626'}" dir="ltr">${dl > 0 ? '+' : ''}${dl}</b>
+          <div style="flex:1;min-width:0"><div style="font-weight:800">${escHtml(RSN[m.reason] || m.reason || '')} · ${escHtml(_mvBr(m.branch_key))} <span style="color:var(--text3)">(${Number(m.qty_before) || 0} ⇐ ${Number(m.qty_after) || 0})</span></div>
+          <div style="color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}${m.user_name ? ' · ' + escHtml(m.user_name) : ''}${m.note ? ' · ' + escHtml(m.note) : ''}${m.ref_id ? ' · ' + escHtml(m.ref_id) : ''}</div></div></div>`; }).join('') + '</div>' : '';
+
+    if (!events.length && !moves.length) {
       body.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text3);font-size:13px;">لا توجد حركة مسجّلة لهذا المنتج بعد.<br><span style="font-size:11px;">(الحركات تُسجّل من الفواتير والنقل والمشتريات)</span></div>';
       return;
     }
@@ -7683,7 +7695,7 @@ async function openProductMovement(productId, barcode) {
           </div>
           <div style="font-size:15px;font-weight:900;color:${m.color};flex-shrink:0;">${qtyStr}</div>
         </div>`;
-      }).join('');
+      }).join('') + movesHtml;
   } catch(e) {
     body.innerHTML = `<div style="text-align:center;padding:40px;color:var(--danger);">خطأ: ${escHtml(e.message)}</div>`;
   }
@@ -17069,7 +17081,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261130a27"></script>
+<script src="gmt-whatsnew.js?v=20261130a28"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261127b45" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

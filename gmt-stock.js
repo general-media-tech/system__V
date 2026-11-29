@@ -119,12 +119,16 @@
   }
 
   /* ── الحركةُ الواحدة: خصمٌ أو إضافة ───────────────────────────────────── */
+  var FLOW = null;   /* (INV-F01) سياق العمليّة الجارية: { src, ref } */
   async function move(kind, productId, branchKey, qty) {
     qty = Number(qty) || 0;
     if (!productId || !branchKey || qty <= 0) return { ok: false, error: 'مُدخَلٌ ناقص' };
 
     var fn = (kind === 'deduct') ? 'deduct_branch_stock' : 'add_branch_stock';
+    /* (INV-F01 · seq A1233) مصدر الحركة بسجلّ المخزون: نقل طالع/داخل · إعادة إنشاء — بيتمسح بعد الطلب */
+    try { if (FLOW && global.GMTStockCtx) GMTStockCtx(typeof FLOW.src === 'object' ? FLOW.src[kind] : FLOW.src, FLOW.ref); } catch (_) {}
     var res = await rpc(fn, { p_product_id: productId, p_branch_key: branchKey, p_qty: qty });
+    try { global.__gmtStockCtx = null; } catch (_) {}
     if (res.ok) { rpcMissing = false; return { ok: true, path: 'rpc' }; }
     if (res.refused) { rpcMissing = false; return { ok: false, refused: true, error: res.error, path: 'rpc' }; }
     /* (2026-10-06 · صورتك «تعذّر خصم ٣٧ صنف») — كل عطلٍ في الدالّة نفسها (نسخةٌ قديمة · نسختان متضاربتان ·
@@ -164,6 +168,7 @@
     var qty = Number(opts.qty) || 0;
     var name = opts.productName || 'المنتج';
     if (!productId || !from || !to || qty <= 0) return { ok: false, error: 'مُدخَلٌ ناقص' };
+    FLOW = { src: { deduct: 'transfer_out', add: 'transfer_in' }, ref: opts.ref || '' };
 
     var available = null;
     try { available = await readQty(productId, from); } catch (e) { available = null; }
@@ -291,6 +296,7 @@
     var id = opts.transferId, to = opts.toBranch;
     var res = { ok: false, added: [], failed: [], skipped: [], waiting: [], unmarked: [] };
     if (!id || !to) { res.error = 'مُدخَلٌ ناقص'; return res; }
+    FLOW = { src: 'transfer_in', ref: opts.transferNumber || id };
     var r = await rest('GET', 'stock_transfer_items?transfer_id=eq.' + encodeURIComponent(id) + '&select=*');
     if (!r.ok || !Array.isArray(r.data)) { res.error = 'تعذّر جلب البنود (HTTP ' + r.status + ')'; return res; }
     if (!r.data.length) { res.error = 'الفاتورة بلا بنود'; return res; }
@@ -388,6 +394,7 @@
     var out = { ok: false, numbers: [], applied: 0, failed: [], skipped: 0, error: '' };
     if (!br.key || !/^[a-z_][a-z0-9_]*$/.test(br.key)) { out.error = 'نقطة البيع غير محدّدة'; return out; }
     if (opts.mode === 'move' && (!other || !other.key || other.key === br.key)) { out.error = 'اختر الفرع الآخر'; return out; }
+    FLOW = { src: 'rebuild', ref: '' };
     var lines = (opts.lines || []).filter(function (l) { return l && l.product_id && isFinite(Number(l.after)) && Number(l.after) >= 0; });
     if (!lines.length) { out.error = 'لا بنود'; return out; }
     /* قراءةٌ حديثة للكمّيات الحاليّة (دفعات) */
