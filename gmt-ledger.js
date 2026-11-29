@@ -182,23 +182,47 @@
      (ما بتنطرح من الصندوق — بتنقفل مع الافتتاحي F8). الإعداد: window.GMT_FIN (gmt_settings.fin_cfg) — أسماء المالك وتاريخ البداية. */
   function finCfg() {
     var c = (typeof window !== 'undefined' && window.GMT_FIN) || {};
-    return { ownerNames: c.ownerNames || ['محمد خير'], unknownPayers: c.unknownPayers || ['الإدارة'], cutover: c.cutover || '2026-12-01' };
+    return { ownerNames: c.ownerNames || ['محمد خير'], unknownPayers: c.unknownPayers || ['الإدارة'], cutover: c.cutover || '2026-12-01', explicitFrom: c.explicitFrom || '2026-11-29' };
   }
   function payerOf(e) { var m = /دفعها:\s*([^·\]]+)/.exec(String((e && e.note) || '')); return m ? m[1].trim() : ''; }
   function fundSource(e) {
     if (!e || !poInfo(e)) return 'cash';
-    var c = finCfg(), who = payerOf(e);
-    if (/^تصحيح بأمر المالك/.test(who) || c.ownerNames.some(function (n) { return n && who === String(n).trim(); })) return 'owner';
+    var c = finCfg(), who = payerOf(e), note = String(e.note || '');
+    /* (A1200) «دفعها: X» = مين كان فاتح النظام، مو من وين المال (الكروما 180$ انكتب «محمد خير» وهي من الكاش) ⇐
+       ① علامة صريحة «من: الصندوق / من: جيب المالك» بتغلب · ② من explicitFrom وطالع: بلا علامة = من الصندوق (A1196 «الدفعات تتاخد من الكاش») · ③ الأقدم: الاستنتاج القديم بالاسم */
+    if (/من:\s*(صندوق|الصندوق|الكاش)/.test(note)) return 'cash';
+    if (/من:\s*جيب/.test(note)) return 'owner';
+    if (/^تصحيح بأمر المالك/.test(who)) return 'owner';
+    if (String(e.created_at || '') >= c.explicitFrom) return 'cash';
+    if ( c.ownerNames.some(function (n) { return n && who === String(n).trim(); })) return 'owner';
     if (c.unknownPayers.indexOf(who) >= 0 && String(e.created_at || '') < c.cutover) return 'unknown';
     return 'cash';
+  }
+  /* (A1200) التخفيض (مبلغ سالب) بيورث مصدر آخر دفعة موجبة لنفس الفاتورة والجزء — وإلّا تخفيض دفعة «من الجيب» بينحسب «رجع للصندوق» (CN-0007 −400) */
+  function sourcesOf(list) {
+    var last = {}, map = new Map();
+    ledgerAll(list).filter(function (e) { return e && poInfo(e); }).sort(function (a, b) { return String(a.created_at || '').localeCompare(String(b.created_at || '')); })
+      .forEach(function (e) {
+        var t = poInfo(e), k = t.pid + ':' + t.part, fs = (num(e.amount) < 0 && last[k]) ? last[k] : fundSource(e);
+        if (num(e.amount) > 0 && !e.voided) last[k] = fs;
+        map.set(e, fs);
+      });
+    return function (e) { return map.has(e) ? map.get(e) : fundSource(e); };
   }
   /* حساب المالك بالشهر: دفعه من جيبه للمشروع (مشتريات/جمارك) · مسحوباته · الصافي (ضخّ − سحب) */
   function ownerAccount(ctx) {
     var M = {}, T = { funded: 0, drawings: 0, unknown: 0 };
+    /* (A1200) ضخّ/سحب المالك المسجّل صراحةً (gmt_fin_moves) */
+    (ctx.finMoves || []).forEach(function (f) {
+      if (!f || f.voided || (f.kind !== 'owner_in' && f.kind !== 'owner_out')) return;
+      var ym = String(f.at || f.created_at || '').slice(0, 7) || '—', m = M[ym] || (M[ym] = { ym: ym, funded: 0, drawings: 0, unknown: 0 }), a = num(f.amount);
+      if (f.kind === 'owner_in') { m.funded += a; T.funded += a; } else { m.drawings += a; T.drawings += a; }
+    });
+    var srcOf = sourcesOf(ctx.expenses);
     ledgerAll(ctx.expenses).forEach(function (e) {
       if (!e || !e.approved || e.voided) return;
       var ym = String(e.created_at || '').slice(0, 7) || '—', m = M[ym] || (M[ym] = { ym: ym, funded: 0, drawings: 0, unknown: 0 }), a = usd(e);
-      var fs = fundSource(e);
+      var fs = srcOf(e);
       if (fs === 'owner') { m.funded += a; T.funded += a; }
       else if (fs === 'unknown') { m.unknown += a; T.unknown += a; }
       else if (!poInfo(e) && isDrawing(e)) { m.drawings += a; T.drawings += a; }
@@ -210,7 +234,7 @@
   function centralCash(ctx, range) {
     var isMgmt = ctx.isMgmt || function () { return false; };
     var L = { opening: 0, salesCash: 0, collections: 0, branchIn: 0, drawerExp: 0, commPaid: 0,
-              expCentral: 0, capitalCentral: 0, drawingsCentral: 0, purchasesPaid: 0, importPaid: 0, ownerFunded: 0, unknownFunded: 0, debtIn: 0, debtOut: 0 };
+              expCentral: 0, capitalCentral: 0, drawingsCentral: 0, purchasesPaid: 0, importPaid: 0, ownerFunded: 0, unknownFunded: 0, debtIn: 0, debtOut: 0, ownerIn: 0, ownerOut: 0, otherIn: 0, otherOut: 0 };
     var full = !range || (!range.ym && !range.from && !range.to);
     if (full) L.opening = r2(num(ctx.opening));
 
@@ -232,10 +256,11 @@
       if (!inRange(c.paid_at || c.created_at, range)) return;
       L.commPaid += num(c.amount);
     });
+    var srcOf = sourcesOf(ctx.expenses);
     ledgerAll(ctx.expenses).forEach(function (e) {
       if (!e.approved || e.voided || !inRange(e.created_at, range)) return;
       if (cashSource(e) !== 'central') return;
-      var a = usd(e), t = poInfo(e), fs = fundSource(e);
+      var a = usd(e), t = poInfo(e), fs = srcOf(e);
       if (fs === 'owner') { L.ownerFunded += a; return; }        /* (F1) من جيب المالك ⇒ تمويل — ما نقص من الصندوق */
       if (fs === 'unknown') { L.unknownFunded += a; return; }    /* (F1 · A1183) مصدر غير موثَّق قبل البداية النظيفة */
       if (t) { if (t.part === 'c') L.importPaid += a; else L.purchasesPaid += a; }
@@ -248,9 +273,16 @@
       var DM = GMTDebts.cashMoves(ctx.debtEvents, range, inRange);
       L.debtIn += DM.in; L.debtOut += DM.out;
     }
+    /* (A1200) مال دخل/طلع من الصندوق برّا البيع والشراء: ضخّ المالك · سحبه · إضافات تانية */
+    (ctx.finMoves || []).forEach(function (f) {
+      if (!f || f.voided || (f.box || 'admin') !== 'admin' || !inRange(f.at || f.created_at, range)) return;
+      var a = num(f.amount), k = { owner_in: 'ownerIn', owner_out: 'ownerOut', other_in: 'otherIn', other_out: 'otherOut' }[f.kind];
+      if (k) L[k] += a;
+    });
     Object.keys(L).forEach(function (k) { L[k] = r2(L[k]); });
     var total = r2(L.opening + L.salesCash + L.collections + L.branchIn - L.drawerExp - L.commPaid
-                   - L.expCentral - L.capitalCentral - L.drawingsCentral - L.purchasesPaid - L.importPaid + L.debtIn - L.debtOut);
+                   - L.expCentral - L.capitalCentral - L.drawingsCentral - L.purchasesPaid - L.importPaid + L.debtIn - L.debtOut
+                   + L.ownerIn - L.ownerOut + L.otherIn - L.otherOut);
     return { lines: L, total: total, full: full };
   }
   /* كل المصاريف مع إسقاط التكرار في صفوف الدفتر (سباق مزامنتين) */
@@ -443,7 +475,7 @@
 
   window.GMTLedger = {
     centralCash: centralCash, profit: profit, supplierPayable: supplierPayable,
-    syncPurchase: syncPurchase, reversePurchase: reversePurchase, drift: drift, fundSource: fundSource, ownerAccount: ownerAccount, finCfg: finCfg, payerOf: payerOf,
+    syncPurchase: syncPurchase, reversePurchase: reversePurchase, drift: drift, fundSource: fundSource, sourcesOf: sourcesOf, ownerAccount: ownerAccount, finCfg: finCfg, payerOf: payerOf,
     desired: desired, paidGoods: paidGoods, isArchival: isArchival, costsTotal: costsTotal, supplierDue: supplierDue, shipWithInvoice: shipWithInvoice, isChina: isChina, coveredByInvoice: coveredByInvoice, costsDue: costsDue, ledgerRows: ledgerRows, poInfo: poInfo,
     expClass: expClass, isDrawing: isDrawing, isCapital: isCapital, cashSource: cashSource, usd: usd, inRange: inRange, localYMD: localYMD
   };

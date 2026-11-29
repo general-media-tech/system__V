@@ -323,6 +323,7 @@
       var k = normName(ov.querySelector('#gd-name').value), p = k && persons(allRows()).find(function (x) { return x.key === k; });
       ov.querySelector('[data-gd-hint]').textContent = p ? ('👤 موجود: ' + (p.owedMe > 0.005 ? 'إلي عنده ' + money(p.owedMe) + ' ' : '') + (p.iOwe > 0.005 ? 'إلو عندي ' + money(p.iOwe) : '') + (p.open ? '' : 'خالص')) : '';
     };
+    if (pre.cash_box) ov.querySelector('#gd-cash').value = pre.cash_box;   /* (A1200) «دين/سلفة استلمتها نقداً» من زرّ «دخل مال للصندوق» */
     ov.querySelector('#gd-name').addEventListener('input', hint); hint();
     ov.addEventListener('click', async function (e) {
       var b = e.target.closest('[data-gd-d]');

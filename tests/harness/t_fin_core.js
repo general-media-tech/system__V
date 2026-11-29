@@ -15,6 +15,18 @@ ok(C.total === -380, 'الرصيد = −300 (مشتريات من الصندوق)
 const OA = L.ownerAccount({ expenses: exp });
 ok(OA.funded === 900 && OA.drawings === 80 && OA.net === 820 && OA.unknown === 500, 'حساب المالك: ضخّ 900 · سحب 80 · صافي 820 · غير موثَّق 500');
 ok(OA.months[0].ym >= OA.months[OA.months.length - 1].ym, 'الأشهر: الأحدث أوّلاً');
+// (A1200) «دفعها: X» = اسم الفاتح للنظام مو مصدر المال: علامة «من:» بتغلب · من explicitFrom وطالع بلا علامة = الصندوق · التخفيض بيورث مصدر الدفعة
+const e5 = E(5, 1, 180, 'محمد خير', '2026-11-29T08:15:00Z'), e6 = { ...E(6, 1, 100, 'محمد خير', '2026-11-29T09:00:00Z') }; e6.note += ' · من: جيب المالك';
+const e7 = { ...E(5, 2, 50, 'محمد خير', '2026-11-20T09:00:00Z') }; e7.note += ' · من: الصندوق';
+ok(L.fundSource(e5) === 'cash' && L.fundSource(e6) === 'owner' && L.fundSource(e7) === 'cash', 'A1200: بعد 29 ت2 بلا علامة = الصندوق · «من: جيب» = المالك · «من: الصندوق» بتغلب الاسم القديم');
+const red = [E(8, 1, 400, 'محمد خير', '2026-11-07T10:00:00Z'), { ...E(8, 2, -100, 'محمد خير · تخفيض', '2026-11-29T08:13:00Z') }];
+const srcOf = L.sourcesOf(red);
+ok(srcOf(red[1]) === 'owner', 'التخفيض بيورث مصدر الدفعة الأصلية (CN-0007 −400) — ما بينحسب «رجع للصندوق»');
+const FM = [{ kind: 'owner_in', amount: 500, at: '2026-11-29' }, { kind: 'owner_out', amount: 50, at: '2026-11-29' }, { kind: 'other_in', amount: 20, at: '2026-11-29' }, { kind: 'owner_in', amount: 999, at: '2026-11-29', voided: true }];
+const C2 = L.centralCash({ invoices: [], transfers: [], comm: [], expenses: [], finMoves: FM, isMgmt: () => true, opening: 0 }, null);
+ok(C2.total === 470 && C2.lines.ownerIn === 500 && C2.lines.ownerOut === 50 && C2.lines.otherIn === 20, 'الصندوق: ضخّ 500 − سحب 50 + دخل 20 = 470 (الملغاة ما بتنحسب): ' + C2.total);
+const OA2 = L.ownerAccount({ expenses: [], finMoves: FM });
+ok(OA2.funded === 500 && OA2.drawings === 50 && OA2.net === 450, 'حساب المالك: الضخّ المسجّل 500 · السحب 50 · صافي 450');
 window.GMT_FIN = { ownerNames: ['شخص آخر'], cutover: '2026-01-01' };
 ok(L.fundSource(exp[0]) === 'cash' && L.fundSource(exp[2]) === 'cash', 'الإعداد (fin_cfg) بيغيّر التصنيف');
 console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);

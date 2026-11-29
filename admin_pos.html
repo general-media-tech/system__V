@@ -542,8 +542,8 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-suggest.js?v=20261127c5"></script>
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-ledger.js?v=20261129a7"></script>
-  <script src="gmt-debts.js?v=20261129a8"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
+  <script src="gmt-ledger.js?v=20261129a9"></script>
+  <script src="gmt-debts.js?v=20261129a9"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
   <script src="gmt-popay.js?v=20261127b47"></script><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261127b46"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261129a7"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
@@ -6332,7 +6332,9 @@ function accInMonth(dateStr, ym) {
    الصندوق المتراكم = افتتاحي + كل ما دخل − كل ما خرج منذ أوّل حركةٍ مسجَّلة. من دون افتتاحيّ يبدأ من الصفر
    (ويُظهر سالباً إن صُرف أكثر مما سُجّل دخوله — كمشتريات دفعتَها من مالٍ سابق للنظام). */
 let accOpeningBalance = 0;
+let allFinMoves = [];   /* (A1200) مال دخل/طلع من الصندوق برّا البيع والشراء: ضخّ المالك · سحبه · إضافات */
 async function accLoadOpening() {
+  try { const fm = await sb('GET', '/rest/v1/gmt_fin_moves?order=at.desc,created_at.desc&limit=2000'); allFinMoves = Array.isArray(fm) ? fm : ((fm && fm.data) || []); } catch (_) { allFinMoves = []; }
   try {
     const r = await sb('GET', '/rest/v1/gmt_settings?key=eq.acc_opening_balance&select=value');
     const row = (Array.isArray(r) ? r : (r && r.data) || [])[0];
@@ -6345,6 +6347,57 @@ async function accLoadOpening() {
     if (fr && fr.value) { try { window.GMT_FIN = JSON.parse(fr.value); } catch (_) {} }
   } catch (_) {}
 }
+/* (A1200) «علّمني الطريقة: لمّا يدخل مال للكاش — ضخّ · دين · إضافات — لحتى الدفع ما يكون برّا الكاش أو ينعرف من وين اندفع» */
+async function accFinMove(dir) {
+  const isIn = dir === 'in';
+  const opts = isIn
+    ? [{ v: 'owner_in', t: '💼 ضخّ من المالك (من جيبي للصندوق)' }, { v: 'loan', t: '🤝 دين/سلفة استلمتها نقداً (بيفتح الديون)' }, { v: 'other_in', t: '➕ مصدر تاني (اكتبه بالملاحظة)' }]
+    : [{ v: 'owner_out', t: '💼 سحب المالك من الصندوق' }, { v: 'other_out', t: '➖ طلع لسبب تاني (مو مصروف — اكتبه)' }];
+  const v = await GMTAsk.form(isIn ? '💵 مال دخل لصندوق الإدارة — الدفعات بعدها بتطلع منه.\n(المصروف والدفعات للمورّد بتنسجّل من نوافذها — هون بس الدخل/الطلوع اللي مو بيع ولا شراء.)' : '➖ مال طلع من صندوق الإدارة لغير مصروف أو شراء', {
+    title: isIn ? '💵 دخل مال للصندوق' : '➖ طلع مال من الصندوق', okText: 'سجّل',
+    fields: [{ k: 'kind', label: 'شو هو؟', options: opts, value: opts[0].v },
+             { k: 'amount', label: 'المبلغ $', type: 'number', value: '', dir: 'ltr' },
+             { k: 'at', label: 'التاريخ', type: 'date', value: new Date().toISOString().slice(0, 10) },
+             { k: 'note', label: 'ملاحظة (لشو / من مين)', value: '' }],
+    submit: x => {
+      if (x.kind === 'loan') return { result: x };
+      if (!(parseFloat(x.amount) > 0)) return { error: 'اكتب مبلغ أكبر من صفر', field: 'amount' };
+      if (/^other_/.test(x.kind) && !String(x.note || '').trim()) return { error: 'اكتب شو هالمبلغ بالملاحظة', field: 'note' };
+      return { result: x };
+    } });
+  const x = v && (v.result || v); if (!x) return;
+  if (x.kind === 'loan') { if (window.GMTDebts) GMTDebts.openNew({ direction: 'i_owe', amount: x.amount, cash_box: 'admin', note: x.note }); return; }
+  const row = { kind: x.kind, amount: Math.round(parseFloat(x.amount) * 100) / 100, box: 'admin', at: x.at || new Date().toISOString().slice(0, 10),
+    party: /^owner_/.test(x.kind) ? (GMTLedger.finCfg().ownerNames[0] || 'المالك') : null, note: String(x.note || '').trim() || null,
+    created_by: (window.GMTRole && GMTRole.name && GMTRole.name()) || 'admin' };
+  try {
+    const r = await sb('POST', '/rest/v1/gmt_fin_moves', row, { Prefer: 'return=representation' });
+    const rec = (Array.isArray(r) ? r : ((r && r.data) || [r]))[0] || row; allFinMoves.unshift(rec);
+    try { window.GMTAudit && GMTAudit.log({ action: 'fin_move_' + x.kind, entity: 'gmt_fin_moves', entityId: rec.id, newValue: row.amount + '$ · ' + (row.note || '') }); } catch (_) {}
+    showToast('✅ انسجّل — ' + ({ owner_in: 'ضخّ المالك', owner_out: 'سحب المالك', other_in: 'دخل', other_out: 'طلع' }[x.kind]) + ' ' + row.amount.toFixed(2) + '$', 'ok');
+    renderAccounting();
+  } catch (e) { showToast('ما انسجّل: ' + e.message, 'err'); }
+}
+function accFinMovesList() {
+  const L = { owner_in: '💼 ضخّ المالك', owner_out: '💼 سحب المالك', other_in: '➕ دخل', other_out: '➖ طلع' };
+  document.getElementById('modal-title').textContent = '📜 حركات الصندوق (ضخّ · سحب · إضافات) — الأحدث فوق';
+  document.getElementById('modal-body').innerHTML = allFinMoves.map(f => `<div data-fin-row="${escHtml(f.id)}" style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:12px;font-weight:700;${f.voided ? 'opacity:.5;text-decoration:line-through' : ''}">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b>${L[f.kind] || f.kind}</b><b dir="ltr" style="color:${/_in$/.test(f.kind) ? '#15803d' : '#b91c1c'}">${/_in$/.test(f.kind) ? '+' : '−'}${Number(f.amount).toFixed(2)}$</b></div>
+      <div style="color:var(--text3);font-size:11px">${escHtml(f.at || '')} · ${escHtml(f.note || '')} · ${escHtml(f.created_by || '')}${f.voided ? ' · ملغاة: ' + escHtml(f.void_reason || '') : ''}</div>
+      ${f.voided ? '' : `<button onclick="accFinMoveVoid('${escHtml(f.id)}')" style="margin-top:5px;border:1px solid #fecaca;background:#fff;color:#b91c1c;border-radius:8px;padding:3px 9px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer">إلغاء بسبب</button>`}</div>`).join('') || '<div style="color:var(--text3)">ما في حركات</div>';
+  document.getElementById('modal').style.display = 'flex';
+}
+async function accFinMoveVoid(id) {
+  const why = await GMTAsk.prompt('إلغاء هالحركة — ما بتنحذف، بتضلّ بالسجلّ. ليش؟ (إجباري)');
+  if (why == null) return; if (!String(why).trim()) { showToast('السبب إجباري', 'err'); return; }
+  try {
+    await sb('PATCH', '/rest/v1/gmt_fin_moves?id=eq.' + encodeURIComponent(id) + '&voided=is.false', { voided: true, voided_at: new Date().toISOString(), voided_by: (window.GMTRole && GMTRole.name && GMTRole.name()) || 'admin', void_reason: String(why).trim() }, { Prefer: 'return=minimal' });
+    const f = allFinMoves.find(x => String(x.id) === String(id)); if (f) { f.voided = true; f.void_reason = String(why).trim(); }
+    try { window.GMTAudit && GMTAudit.log({ action: 'fin_move_void', entity: 'gmt_fin_moves', entityId: id, reason: String(why).trim() }); } catch (_) {}
+    accFinMovesList(); renderAccounting();
+  } catch (e) { showToast('تعذّر: ' + e.message, 'err'); }
+}
+window.accFinMove = accFinMove; window.accFinMovesList = accFinMovesList; window.accFinMoveVoid = accFinMoveVoid;
 async function accEditFinCfg() {
   const c = GMTLedger.finCfg();
   const v = await GMTAsk.form('مين بيدفع من جيبه للمشروع؟ الدفعة اللي «دفعها» واحد من هالأسماء بتنحسب **تمويل من المالك** (مو طالعة من الصندوق).\nودفعات «الإدارة» قبل تاريخ البداية النظيفة = مصدر غير معروف (قرار المالك A1183).', {
@@ -6601,7 +6654,7 @@ function openBooks(){
   if(!window.GMTBooks){ toast('وحدة السجلّ المالي غير محمّلة','err'); return; }
   GMTBooks.open(()=>({ invoices: allInvoices, transfers: allTransfers, comm: allComm, expenses: allExpenses, purchases: allPurchases,
     debts: allDebts, manualDebts: allManualDebts, reservations: allReservationsAcc, isMgmt: isHalebBranch, isExcluded: isExcludedBranch,
-    opening: accOpeningBalance, costFn: invCost, debtEvents: window.GMTDebts ? GMTDebts.events() : null }));
+    opening: accOpeningBalance, costFn: invCost, debtEvents: window.GMTDebts ? GMTDebts.events() : null, finMoves: allFinMoves }));
 }
 window.openBooks=openBooks;
 try{ if(new URLSearchParams(location.search).get('books')==='1'){ const _t=setInterval(()=>{ if(document.querySelector('[data-books-open]')){ clearInterval(_t); openBooks(); } },500); setTimeout(()=>clearInterval(_t),25000); } }catch(_){}
@@ -6685,7 +6738,7 @@ function renderAccounting() {
      مع عدّ ما لا كلفة له وقوله، ودفعات فواتير الشراء والجمارك خروجُ نقدٍ لا مصروفُ ربح (كلفتُها داخل net_cost). */
   const _lctx = { invoices: allInvoices, transfers: allTransfers, comm: allComm, expenses: allExpenses,
                   isMgmt: isHalebBranch, isExcluded: isExcludedBranch, opening: accOpeningBalance,
-                  debtEvents: window.GMTDebts ? GMTDebts.events() : null };
+                  debtEvents: window.GMTDebts ? GMTDebts.events() : null, finMoves: allFinMoves };
   const _range = ym === 'all' ? null : { ym };
   const LC  = GMTLedger.centralCash(_lctx, null);              // منذ البداية
   const LCm = _range ? GMTLedger.centralCash(_lctx, _range) : null;   // حركة الفترة
@@ -6763,6 +6816,11 @@ function renderAccounting() {
         ${_row('جمارك وشحن مدفوعة', LC.lines.importPaid, '−')}
         ${LC.lines.debtIn ? _row('ديون رجعت للصندوق / استلفتها نقداً', LC.lines.debtIn, '+') : ''}
         ${LC.lines.debtOut ? _row('ديون طلعت من الصندوق (سلّفت / سدّدت)', LC.lines.debtOut, '−') : ''}
+        ${LC.lines.ownerIn ? _row('💼 ضخّ المالك للصندوق', LC.lines.ownerIn, '+') : ''}
+        ${LC.lines.ownerOut ? _row('💼 سحب المالك من الصندوق', LC.lines.ownerOut, '−') : ''}
+        ${LC.lines.otherIn ? _row('➕ مال دخل من مصدر تاني', LC.lines.otherIn, '+') : ''}
+        ${LC.lines.otherOut ? _row('➖ مال طلع (غير مصروف)', LC.lines.otherOut, '−') : ''}
+        <div style="margin:6px 0 2px;display:flex;gap:6px;flex-wrap:wrap"><button onclick="accFinMove('in')" data-fin-in style="background:#fff;color:#7c2d12;border:0;border-radius:8px;padding:5px 10px;font-family:inherit;font-size:11px;font-weight:900;cursor:pointer">💵 دخل مال للصندوق</button><button onclick="accFinMove('out')" data-fin-out style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:5px 10px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer">➖ طلع مال</button>${allFinMoves.filter(f => !f.voided).length ? `<button onclick="accFinMovesList()" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:5px 10px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer">📜 حركات الصندوق (${allFinMoves.filter(f => !f.voided).length})</button>` : ''}</div>
         <div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.35);opacity:.92">ما بينطرح من الصندوق (F1):</div>
         ${_row('💼 دفعها المالك من جيبه (تمويل منه)', LC.lines.ownerFunded, '·')}
         ${_row('❔ مصدر غير موثَّق قبل البداية النظيفة', LC.lines.unknownFunded, '·')}
@@ -6784,7 +6842,7 @@ function renderAccounting() {
           <button onclick="accEditFinCfg()" style="border:1px solid #e2e8f0;background:#f8fafc;border-radius:8px;padding:4px 9px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer">⚙️ مصدر المال</button>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
-          ${[['دفعه للمشروع من جيبه', OA.funded, '#15803d'], ['سحوباته', OA.drawings, '#b91c1c'], ['الصافي اللي ضخّه', OA.net, '#0f172a'], ['مصدر غير موثَّق (قبل البداية)', OA.unknown, '#92400e']]
+          ${[['ضخّه للمشروع (من جيبه)', OA.funded, '#15803d'], ['سحوباته', OA.drawings, '#b91c1c'], ['الصافي اللي ضخّه', OA.net, '#0f172a'], ['مصدر غير موثَّق (قبل البداية)', OA.unknown, '#92400e']]
             .map(([k, v, c]) => `<div style="flex:1;min-width:120px;background:#f8fafc;border-radius:10px;padding:8px 10px"><div style="font-size:10.5px;font-weight:800;color:#64748b">${k}</div><div style="font-size:16px;font-weight:900;color:${c}" dir="ltr">${_m(v)}</div></div>`).join('')}
         </div>
         <table style="width:100%;border-collapse:collapse;font-size:11.5px"><tr style="color:#64748b;font-weight:800"><td>الشهر</td><td>من جيبه</td><td>سحب</td><td>الصافي</td><td>غير موثَّق</td></tr>
@@ -7397,7 +7455,7 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261129a8"></script>
+<script src="gmt-whatsnew.js?v=20261129a9"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
