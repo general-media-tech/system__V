@@ -183,6 +183,7 @@
         (rem > 0.005 ? '<button class="gd-btn" data-gd-pay="' + esc(d.id) + '" style="background:#dcfce7;color:#15803d;flex:1">💵 ' + (d.direction === 'owed_to_me' ? 'أخذت منه دفعة' : 'دفعتله دفعة') + '</button>' : '') +
         '<button class="gd-btn" data-gd-edit="' + esc(d.id) + '">✏️ تعديل</button>' +
         '<button class="gd-btn" data-gd-log="' + esc(d.id) + '">📜 السجلّ' + ((d._events || []).length ? ' (' + d._events.length + ')' : '') + '</button>' +
+        '<a class="gd-btn" href="orders.html?fromdoc=debt:' + esc(d.id) + '" title="📦 أوردر شحن من هالدين (seq A1212)" style="text-decoration:none">📦 أوردر</a>' +
         '<button class="gd-btn" data-gd-void="' + esc(d.id) + '" style="background:#fef2f2;color:#b91c1c" title="إبطال بسبب — ما بينحذف">🗑</button>' +
       '</div></div>';
   }
