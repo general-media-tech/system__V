@@ -1,0 +1,55 @@
+// (seq A1227 «ليش ما تعرف هذا النمط وتتدرب عليه لحتى … ما ترجع لنفس الغلط») — فحص آلي لأنماط تصحيحات المالك
+// الجدول والشرح: docs/أنماط_تصحيحات_المالك.md · يشتغل بلا متصفّح ولا قاعدة (ثواني) — إلزامي قبل كلّ نشر (CLAUDE.md 6ن)
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..', '..');
+let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
+const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const uiFiles = fs.readdirSync(ROOT).filter(f => (/\.html$/.test(f) || /^gmt-.*\.js$/.test(f)) && f !== 'gmt-whatsnew.js');   /* «شو الجديد» = تاريخ (بيحكي شو كان) */
+
+/* ── P1: كلّ خانة مبلغ إلها آليّة «مدفوع ولا لأ» مسجّلة — خانة جديدة بلا تسجيل ⇐ فشل (القرار لازم ينكتب) ── */
+const MONEY_INPUTS = {
+  'cost-transport': { how: 'cst-row', key: 'cost_transport' }, 'cost-shipping': { how: 'cst-row', key: 'cost_shipping' },
+  'cost-customs': { how: 'cst-row', key: 'cost_customs' }, 'cost-local': { how: 'cst-row', key: 'cost_local' }, 'cost-transfer': { how: 'cst-row', key: 'cost_transfer' },
+  'exp-amount': { how: 'sibling', sel: 'id="exp-auto-approve"', why: '«✅ اندفع هلّق» — بلا صحّ ⇐ ⏳ غير مدفوع' },
+  'in-cash-payment': { how: 'paid', why: 'الخانة نفسها = المدفوع للمورّد (+ «من وين»)' },
+  'ins-cash-payment': { how: 'paid', why: 'الخانة نفسها = المدفوع للمورّد (+ «من وين»)' },
+  'approve-amount': { how: 'paid', why: 'عمولة ⇐ بتندفع بتسوية الفرع (حركة صندوق)' },
+  'comm-amount-${inv.id}': { how: 'paid', why: 'عمولة ⇐ تسوية الفرع' }, 'comm-edit-amount-${comm.id}': { how: 'paid', why: 'عمولة ⇐ تسوية الفرع' },
+  'col-amount': { how: 'paid', why: 'استلام تحصيل = مال داخل' }, 'tr-amount': { how: 'paid', why: 'حركة صندوق' },
+  'mdebt-amount': { how: 'paid', why: 'دين ⇐ حالته «مسدّد/لأ» بالديون' },
+  'f-cost-price': { how: 'none', why: 'كلفة منتج — مو دفعة' }, 'f-net-cost': { how: 'none', why: 'كلفة منتج — مو دفعة' },
+  'np-price': { how: 'none', why: 'سعر بيع منتج — مو دفعة' }, 'f-price': { how: 'none', why: 'سعر بيع' }, 'f-wholesale-price': { how: 'none', why: 'سعر جملة' },
+  'ins-expenses': { how: 'sibling', sel: 'data-cst-src="ins-expenses"', why: 'ACC #٣: ⏳/📦/✅ جنب مصاريف الشراء الفوري' },
+};
+const MONEY_RE = /<input[^>]*type="number"[^>]*id="([^"]*(?:cost|fee|expense|amount|cash|pay|paid|salary|price)[^"]*)"/g;
+const found = {};
+['purchase.html', 'admin_pos.html', 'inventory.html', 'orders.html', 'pos.html'].forEach(f => { const s = read(f); let m; while ((m = MONEY_RE.exec(s))) (found[m[1]] = found[m[1]] || []).push(f); });
+const unknown = Object.keys(found).filter(id => !MONEY_INPUTS[id]);
+ok(!unknown.length, 'P1: كلّ خانة مبلغ إلها قرار «مدفوع ولا لأ» مسجّل' + (unknown.length ? ' — جديدة بلا قرار: ' + unknown.map(i => i + ' (' + found[i].join(',') + ')').join(' · ') : ''));
+const pur = read('purchase.html');
+const badCst = Object.keys(MONEY_INPUTS).filter(id => MONEY_INPUTS[id].how === 'cst-row' && pur.indexOf('data-cst-row="' + MONEY_INPUTS[id].key + '"') === -1);
+ok(!badCst.length, 'P1/P5: خانات تكاليف الفاتورة جنبها ⏳/📦/✅ بنفس المكان (data-cst-row) ' + badCst.join(' '));
+const badSib = Object.keys(MONEY_INPUTS).filter(id => MONEY_INPUTS[id].how === 'sibling' && !(found[id] || []).some(f => read(f).indexOf(MONEY_INPUTS[id].sel) !== -1));
+ok(!badSib.length, 'P1: المصروف جنبه «✅ اندفع هلّق» ' + badSib.join(' '));
+const gaps = Object.keys(MONEY_INPUTS).filter(id => MONEY_INPUTS[id].how === 'gap');
+if (gaps.length) console.log('  ⚠️ دَين P1 مسجّل (لازم يتسكّر): ' + gaps.map(g => g + ' — ' + MONEY_INPUTS[g].why).join(' · '));
+
+/* ── P2: ما في «حذف نهائي» بالواجهة — الحذف بيروح لسلّة المحذوفات (إلّا جملة «لا حذف نهائي») ── */
+const DEL_RE = /(?:حذف نهائي|حذف نهائياً|احذف نهائياً|حذفٌ نهائيّ|حذف نهائيّ|حُذف نهائياً|تم حذفه نهائياً)/g;
+const delHits = [];
+uiFiles.forEach(f => { const s = read(f); let m; while ((m = DEL_RE.exec(s))) { const before = s.slice(Math.max(0, m.index - 14), m.index); if (/(^|[\s«("'>])لا(\s|$)/.test(before)) continue;   /* «لا شيء يُحذف نهائياً» · «لا تُحذف نهائياً» = القاعدة نفسها */ delHits.push(f + ':' + (s.slice(0, m.index).split('\n').length)); } });
+/* نفس النمط مقسوم: «حُذف الحساب «x» نهائياً» · «حذف «x» نهائياً؟» */
+uiFiles.forEach(f => { const s = read(f); const re = /نهائياً|نهائيّاً/g; let m; while ((m = re.exec(s))) { const b = s.slice(Math.max(0, m.index - 60), m.index);
+  const ln = s.slice(s.lastIndexOf('\n', m.index) + 1, m.index).trim(); if (/^(\/\/|\*|\/\*|<!--)/.test(ln)) continue; if (s.lastIndexOf('/*', m.index) > s.lastIndexOf('*/', m.index)) continue;   /* جوّا تعليق /* … */   /* تعليق بالكود — مو نصّ للمستخدم */
+  if (/(?:^|[^ا-ي])(?:حُذف|حذف|احذف|يُحذف|تُحذف)(?:[^ا-ي]|$)/.test(b) && !/(^|[\s«("'>])لا(\s|$)|إغلاق|أغلق/.test(b)) { const h = f + ':' + (s.slice(0, m.index).split('\n').length); if (delHits.indexOf(h) === -1) delHits.push(h); } } });
+uiFiles.forEach(f => { const s = read(f); const re = /لا يمكن التراجع|لا يمكن استرجاع|لا رجعة فيه|بشكل نهائي/g; let m; while ((m = re.exec(s))) { const b = s.slice(Math.max(0, m.index - 80), m.index); if (/حذف|يُحذف/.test(b)) delHits.push(f + ':' + (s.slice(0, m.index).split('\n').length) + '(لا رجعة)'); } });
+ok(!delHits.length, 'P2: ولا مكان بيقول «حذف نهائي» (الحذف ⇐ سلّة المحذوفات) ' + delHits.join(' · '));
+const trash = read('سلة_المحذوفات.html');
+ok(!/data-a="purge"/.test(trash), 'P2: سلّة المحذوفات بلا زرّ حذف نهائي');
+ok(!/executeExport\(true\)/.test(read('orders.html')) && !/أرشفة نهائية<\/button>/.test(read('orders.html')), 'P2: الأوردرات بلا «حذف المكتملة» ولا «أرشفة نهائية» بتحذف');
+
+/* ── P3: ما في افتراض معنى تجاري ── */
+ok(!/منها شحن \$/.test(read('orders.html')), 'P3: «الزيادة» عالأوردر = احتياط مرتجعات (مو «منها شحن») — seq A1224');
+ok(!/currency[^;\n]{0,30}!==\s*cur\b/.test(read('gmt-poreports.js')), 'P3: التقارير ما بتستثني فواتير حسب العملة (اليورو بس للإدخال — seq A1225)');
+
+console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

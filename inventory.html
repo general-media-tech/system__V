@@ -2238,7 +2238,7 @@ tr.inv-grp-sep span,.inv-grp-sep-card span{display:inline-block;font-size:12px;f
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="gmt-tools.js?v=20261127b45"></script>
+<script src="gmt-tools.js?v=20261130a24"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261130a19"></script>
 <style id="gmt-cv-grid">
@@ -2332,7 +2332,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-enrich-queue.js?v=20261124b3"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261129a11"></script>
+<script src="gmt-staff.js?v=20261130a24"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
      index.html**. أي: كلفةٌ بلا مقابل. (تأكّدتُ: لا نداءَ له في هذا الملفّ.) -->
@@ -3652,12 +3652,12 @@ window.pm2Sync=pm2Sync;
       <button class="btn-icon" onclick="closeModal('delete-modal')">✕</button>
     </div>
     <div class="modal-body">
-      <p style="color:var(--text2);font-size:15px;">هل أنت متأكد من حذف هذا المنتج؟ لا يمكن التراجع عن هذا الإجراء.</p>
+      <p style="color:var(--text2);font-size:15px;">حذف هذا المنتج؟ نسخته بتضلّ بسلّة المحذوفات وبيرجع بنقرة.</p>
       <p style="color:var(--text3);font-size:13px;margin-top:8px;" id="delete-product-name"></p>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('delete-modal')">إلغاء</button>
-      <button class="btn btn-danger" onclick="confirmDelete()" data-hint="حذف المنتج — يتحقّق أولاً إن كان مرتبطاً بفاتورة (خصوصاً شحنة في الطريق) ويحذّرك قبل الحذف.">🗑️ حذف نهائياً</button>
+      <button class="btn btn-danger" onclick="confirmDelete()" data-hint="حذف المنتج — يتحقّق أولاً إن كان مرتبطاً بفاتورة (خصوصاً شحنة في الطريق) ويحذّرك قبل الحذف — ونسخته بتضلّ بسلّة المحذوفات.">🗑️ حذف (للسلّة)</button>
     </div>
   </div>
 </div>
@@ -12191,10 +12191,10 @@ window.bulkDoGenBarcodes = bulkDoGenBarcodes;
 function bulkBuildDeleteModal(t) {
   return `<div style="background:#fee2e2;border:1.5px solid #fca5a5;border-radius:12px;padding:14px;margin-bottom:14px;">
     <div style="font-size:14px;font-weight:900;color:#dc2626;margin-bottom:6px;">⚠️ تأكيد الحذف الجماعي</div>
-    <div style="font-size:13px;color:#dc2626;">حذف <b>${t.length} منتج</b> بشكل نهائي — <b>لا يمكن التراجع</b></div>
+    <div style="font-size:13px;color:#dc2626;">حذف <b>${t.length} منتج</b> — <b>نسختهم بتضلّ بسلّة المحذوفات</b> وبيرجعوا بنقرة</div>
   </div>${bulkTargetsPreview(t)}
   <div class="form-group"><label class="form-label">اكتب "حذف" للتأكيد</label><input id="bulk-del-confirm" type="text" class="form-input" placeholder='اكتب "حذف"...' oninput="bulkChkDel()"></div>
-  <button id="bulk-del-btn" onclick="bulkDoDelete()" disabled style="width:100%;padding:14px;background:#9CA3AF;color:white;border:none;border-radius:13px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:800;cursor:not-allowed;">🗑️ حذف ${t.length} منتج نهائياً</button>`;
+  <button id="bulk-del-btn" onclick="bulkDoDelete()" disabled style="width:100%;padding:14px;background:#9CA3AF;color:white;border:none;border-radius:13px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:800;cursor:not-allowed;">🗑️ حذف ${t.length} منتج (للسلّة)</button>`;
 }
 
 function bulkChkDel() {
@@ -17064,7 +17064,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261130a23"></script>
+<script src="gmt-whatsnew.js?v=20261130a24"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261127b45" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

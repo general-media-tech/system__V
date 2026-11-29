@@ -596,7 +596,7 @@ window.GMT_INTERNAL = 1;</script>
   <link rel="manifest" href="manifest.json">
   <script src="gmt-brand.js?v=20261029z4"></script>
 <!-- (2026-10-04 ي) حارسُ الصلاحيات: الأداة تُفتح للأدمن ولمن مُنح صلاحيتها بالاسم -->
-<script src="gmt-tools.js?v=20261127b45"></script>
+<script src="gmt-tools.js?v=20261130a24"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261130a19"></script>
 </head>
@@ -629,7 +629,7 @@ window.GMT_INTERNAL = 1;</script>
   <script src="gmt-share.js?v=20261125b12" defer></script>
   <script src="gmt-notify.js?v=20261125b32" defer></script>
   <script src="gmt-auth.js?v=20261124b2"></script>
-  <script src="gmt-staff.js?v=20261129a11"></script>
+  <script src="gmt-staff.js?v=20261130a24"></script>
   <script src="gmt-store-sync.js?v=20261122n" defer></script>
 
 
@@ -733,7 +733,7 @@ window.GMT_INTERNAL = 1;</script>
                 <h2 class="font-bold text-base">تقييمات الزبائن</h2>
                 <button onclick="renderReviewsAdmin()" class="bg-gray-100 text-gray-600 text-sm px-4 py-2 rounded-[10px] hover:bg-gray-200 transition-colors">تحديث</button>
             </div>
-            <p class="text-xs text-gray-400 mb-4">ما يكتبه الزبائن في المتجر. الحذف نهائيٌّ ويُؤكَّد قبل التنفيذ.</p>
+            <p class="text-xs text-gray-400 mb-4">ما يكتبه الزبائن في المتجر. الحذف بيروح لسلّة المحذوفات (بيرجع بنقرة) ويُؤكَّد قبل التنفيذ.</p>
             <div id="reviews-list"></div>
         </div>
 
@@ -1097,7 +1097,7 @@ window.GMT_INTERNAL = 1;</script>
     <div class="modal-box text-center">
         <i class="ph ph-trash text-4xl text-red-400 block mb-3"></i>
         <h3 class="font-bold text-base mb-2">تأكيد الحذف</h3>
-        <p class="text-sm text-gray-500 mb-5">هل أنت متأكد؟ لا يمكن التراجع.</p>
+        <p class="text-sm text-gray-500 mb-5">حذف؟ النسخة بتضلّ بسلّة المحذوفات وبترجع بنقرة.</p>
         <div class="flex gap-2">
             <button id="confirm-delete-btn" class="flex-1 bg-red-500 text-white rounded-[10px] py-3 font-bold hover:bg-red-600">حذف</button>
             <button onclick="closeModal('confirm-modal')" class="flex-1 bg-light text-gray-600 rounded-[10px] py-3 font-medium">إلغاء</button>
@@ -1522,9 +1522,9 @@ function escAdm(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){
 
 async function deleteReview(id){
     const okAsk = window.GMTAsk
-        ? await window.GMTAsk.confirm('يُحذف هذا التقييم نهائياً ولا يمكن استرجاعه. متابعة؟',
+        ? await window.GMTAsk.confirm('يُحذف هذا التقييم (نسخته بتضلّ بسلّة المحذوفات وبيرجع بنقرة). متابعة؟',
             { title: 'حذف تقييم', danger: true, okText: 'احذف' })
-        : await GMTAsk.confirm('حذف هذا التقييم نهائياً؟');
+        : await GMTAsk.confirm('حذف هذا التقييم؟ (نسخته بتضلّ بسلّة المحذوفات)');
     if(!okAsk) return;
     try{
         const {error} = await _sb.from(CONFIG.TABLE_COMMENTS).delete().eq('id', id);
@@ -2831,7 +2831,7 @@ function _veBindProductForm(prod, isMobile=false) {
 
     // Delete
     document.getElementById('ve-prod-delete').onclick = async () => {
-        if (!await GMTAsk.confirm(`حذف "${prod.name}" نهائياً؟`)) return;
+        if (!await GMTAsk.confirm(`حذف "${prod.name}"؟ (نسخته بتضلّ بسلّة المحذوفات)`)) return;
         confirmDelete('prod', prod.id);
         _afterDelete();
         _veResetPanel();
@@ -3673,7 +3673,7 @@ renderOffersAdmin = function(){ GMTOffersTool.mount('gmt-offers-mount-store'); }
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261130a23"></script>
+<script src="gmt-whatsnew.js?v=20261130a24"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

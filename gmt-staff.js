@@ -4757,7 +4757,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
 
   async function del(id) {
     const o = _offers.find((x) => String(x.id) === String(id)); if (!o) return;
-    if (!await (window.GMTAsk ? GMTAsk.confirm : function (m) { return Promise.resolve(window.confirm(m)); })(`حذف العرض "${o.name}" نهائياً من كل الأسطح؟`)) return;
+    if (!await (window.GMTAsk ? GMTAsk.confirm : function (m) { return Promise.resolve(window.confirm(m)); })(`حذف العرض "${o.name}" (نسخته بسلّة المحذوفات) من كل الأسطح؟`)) return;
     try {
       try { await syncStore({ ...o, is_active: false }, false); } catch (_) {}
       try { await syncSite({ ...o, is_active: false }, false); } catch (_) {}

@@ -179,7 +179,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <link rel="stylesheet" href="gmt-theme.css?v=20261007z5">
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
 <!-- (2026-10-04 ي) حارسُ الصلاحيات: الأداة تُفتح للأدمن ولمن مُنح صلاحيتها بالاسم -->
-<script src="gmt-tools.js?v=20261127b45"></script>
+<script src="gmt-tools.js?v=20261130a24"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261130a19"></script>
 </head>
@@ -234,7 +234,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-packing.js?v=20261125b30" defer></script>
 <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261129a11"></script>
+<script src="gmt-staff.js?v=20261130a24"></script>
 <script src="gmt-store-sync.js?v=20261122n"></script>   <!-- (TASK-0339) سعر الجرد ⇐ المتجر فوراً -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -849,7 +849,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
     <div>
       <label class="block text-[10px] font-bold text-gray-500 mb-1">إجمالي المصاريف $</label>
       <input type="number" id="ins-expenses" min="0" step="0.01" placeholder="0.00" oninput="updateInstantRemaining()"
-        class="w-full p-2.5 bg-white rounded-xl outline-none text-sm font-bold border-2 border-orange-300">
+        class="w-full p-2.5 bg-white rounded-xl outline-none text-sm font-bold border-2 border-orange-300"><div class="cst-row" data-cst-row="cost_local" data-cst-src="ins-expenses" data-cst-ins></div>
     </div>
     <p class="text-[10px] text-orange-600 font-bold mt-2">💡 يوزع المصاريف على سعر شراء كل منتج بنسبة قيمته</p>
   </div>
@@ -1694,7 +1694,7 @@ function resetForm(){
 
 // ── INSTANT MODAL ────────────────────────────────────────
 function openInstantModal(){
-  insCart=[];insEditId=null;
+  insCart=[];insEditId=null;window.__insCst={};
   { const rs=document.getElementById('ins-receive'); if(rs){ delete rs.dataset.touched; if(!rs.__gmtw){ rs.__gmtw=1; rs.addEventListener('change',()=>{rs.dataset.touched='1';refreshReceiveDefault();}); } } setTimeout(()=>{try{refreshReceiveDefault();}catch(_){}},0); }
   ['ins-date','ins-sup-inv','ins-supplier','ins-sup-phone','ins-sup-address','ins-sup-contact','ins-sector','ins-notes','ins-cash-payment'].forEach(id=>{
     const el=document.getElementById(id);if(el)el.value='';
@@ -1780,6 +1780,7 @@ async function remindOnReceipt(id){
 window.remindOnReceipt=remindOnReceipt;
 { const _ma=markArrived; markArrived=async function(id){ const r=await _ma.apply(this,arguments); try{await remindOnReceipt(id);}catch(_){} return r; }; window.markArrived=markArrived; }
 function updateInstantRemaining(){
+  try{setTimeout(paintFormCst,0);}catch(_){}
   const total=insCart.reduce((s,c)=>s+(c.qty*(c.origUnitPrice!=null?c.origUnitPrice:c.unitPrice)),0);   /* (PUR-F08) الباقي للمورّد = البضاعة بس */
   const cashEl=document.getElementById('ins-cash-payment');
   const cash=(cashEl&&cashEl.value!=='')?parseFloat(cashEl.value)||0:0;   /* (D-٤) فاضي = غير مدفوع */
@@ -2041,7 +2042,7 @@ async function saveInstantPurchase(){
       total_amount:insCart.reduce((s,c)=>s+(c.qty*(c.origUnitPrice!=null?c.origUnitPrice:c.unitPrice)),0),
       cost_local:(parseFloat((document.getElementById('ins-expenses')||{}).value)||0)||null,
       /* (PUR-F08 · F15) المصاريف: إذا البضاعة اندفعت كاملة هلّق ⇐ المصاريف اندفعت معها · غير هيك ⇐ «⏳ غير مدفوع» لحين تعلّمها */
-      cost_status:(parseFloat((document.getElementById('ins-expenses')||{}).value)||0)>0?{cost_local:((cashOrNull(document.getElementById('ins-cash-payment').value)||0)>=insCart.reduce((s,c)=>s+(c.qty*(c.origUnitPrice!=null?c.origUnitPrice:c.unitPrice)),0)-0.005)?{state:'paid',paid_at:new Date().toISOString().slice(0,10),paid_by:(window.GMTRole&&GMTRole.name&&GMTRole.name())||null}:{state:'unpaid'}}:null,
+      cost_status:insCostStatus(),   /* (ACC #٣ · seq A1226) حالة المصاريف من الأزرار جنب الخانة (الافتراضي قاعدة F08) */
       items_count:insCart.length,
       total_qty:insCart.reduce((s,c)=>s+c.qty,0),
       /* (D-٤ · seq A1196 · A1201) الخانة الفاضية = «غير مدفوعة» (كانت «مدفوعة كلها» ⇒ الكروما PO-0058 انكتبت مدفوعة بلا ما حدا يكتب) */
@@ -2455,13 +2456,20 @@ window.__formCst = window.__formCst || {};
 const CST_LBL={unpaid:'⏳ غير مدفوع',on_receipt:'📦 عند الاستلام',paid:'✅ مدفوع'};
 function paintFormCst(){
   document.querySelectorAll('[data-cst-row]').forEach(row=>{
-    const k=row.getAttribute('data-cst-row'), v=gv(k.replace('_','-'));
+    const k=row.getAttribute('data-cst-row'), ins=row.hasAttribute('data-cst-ins'), v=gv(row.getAttribute('data-cst-src')||k.replace('_','-'));
     if(!(v>0)){row.innerHTML='';return;}
-    const cur=window.__formCst[k]||'unpaid';
-    row.innerHTML='<div class="flex gap-1 mt-1">'+['unpaid','on_receipt','paid'].map(st=>'<button type="button" data-cst-set="'+k+':'+st+'" class="flex-1 rounded-lg px-1 py-0.5 text-[10px] font-black border '+(cur===st?(st==='paid'?'bg-emerald-600 text-white border-emerald-600':st==='on_receipt'?'bg-amber-500 text-white border-amber-500':'bg-red-600 text-white border-red-600'):'bg-white text-gray-500 border-gray-200')+'">'+CST_LBL[st]+'</button>').join('')+'</div>';
+    const store=ins?(window.__insCst=window.__insCst||{}):window.__formCst;
+    const cur=store[k]||(ins?insCstDefault():'unpaid');
+    row.innerHTML='<div class="flex gap-1 mt-1">'+['unpaid','on_receipt','paid'].map(st=>'<button type="button" data-cst-set="'+(ins?'ins|':'')+k+':'+st+'" class="flex-1 rounded-lg px-1 py-0.5 text-[10px] font-black border '+(cur===st?(st==='paid'?'bg-emerald-600 text-white border-emerald-600':st==='on_receipt'?'bg-amber-500 text-white border-amber-500':'bg-red-600 text-white border-red-600'):'bg-white text-gray-500 border-gray-200')+'">'+CST_LBL[st]+'</button>').join('')+'</div>';
   });
 }
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cst-set]');if(!b)return;const a=b.getAttribute('data-cst-set').split(':');window.__formCst[a[0]]=a[1];paintFormCst();});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cst-set]');if(!b)return;const a=b.getAttribute('data-cst-set').split(':');
+  if(a[0].indexOf('ins|')===0){(window.__insCst=window.__insCst||{})[a[0].slice(4)]=a[1];}else window.__formCst[a[0]]=a[1];paintFormCst();});
+/* (ACC #٣) الشراء الفوري: افتراضي المصاريف = مدفوعة إذا الفاتورة مدفوعة كاملة (قاعدة F08) — وبتتغيّر بالأزرار */
+function insCstDefault(){ try{ const paid=cashOrNull(document.getElementById('ins-cash-payment').value)||0, goods=insCart.reduce((s,c)=>s+(c.qty*(c.origUnitPrice!=null?c.origUnitPrice:c.unitPrice)),0); return paid>=goods-0.005&&goods>0?'paid':'unpaid'; }catch(_){return 'unpaid';} }
+function insCostStatus(){ if(!((parseFloat((document.getElementById('ins-expenses')||{}).value)||0)>0)) return null;
+  const st=(window.__insCst&&window.__insCst.cost_local)||insCstDefault();
+  return {cost_local: st==='paid'?{state:'paid',paid_at:new Date().toISOString().slice(0,10),paid_by:(window.GMTRole&&GMTRole.name&&GMTRole.name())||null}:{state:st}}; }
 /* بعد الحفظ: كلّ خانة حالتها متل ما اخترت (نفس دالّة نافذة الدفعات ⇒ الدفتر و«من وين» والسجلّ) */
 async function applyFormCst(row){
   if(!row||row.id==null||!window.GMTPoPay||!GMTPoPay.setCostState)return;
@@ -5166,7 +5174,7 @@ async function delShip(id){
   const s=ships.find(x=>String(x.id)===String(id));if(!s)return;
   /* (VER-2#REQ-0139) «لا تُحذف فاتورة مُرحَّلة» — الكميات دخلت المخزون؛ الحذف يترك مخزوناً بلا فاتورة. فكّ الختم (بسببٍ مسجَّل) أوّلاً. */
   if(s.transferred){toast('🔒 الفاتورة مُرحَّلة للمخزون — لا تُحذف. فُكّ الختم أولاً (بسببٍ مسجَّل) ثمّ احذفها.','err');return;}
-  if(!await GMTAsk.confirm('حذف هذه الفاتورة نهائياً؟\n\nسيتم تنزيل نسخة احتياطية JSON تلقائياً قبل الحذف.'))return;
+  if(!await GMTAsk.confirm('حذف هذه الفاتورة؟ (نسخته بتضلّ بسلّة المحذوفات)\n\nسيتم تنزيل نسخة احتياطية JSON تلقائياً قبل الحذف.'))return;
   try{
     // نسخة احتياطية تلقائية
     try{
@@ -7132,7 +7140,7 @@ try {
 <!-- 🔧 (2026-08-18) أُزيلت بقايا كتلة PWA مبتورة: كانت تحوي `catch (_) {} }` بلا try
      ⇒ SyntaxError يوقف تنفيذ **كل** السكربتات التالية في الصفحة (زر الحذف · البوتات ·
      التدريب · إعادة الشاشات). نمط P7: بقايا حذف ناقص. -->
-  <script src="gmt-guide-purchases.js?v=20261003"></script>
+  <script src="gmt-guide-purchases.js?v=20261130a24"></script>
 <script src="gmt-hints.js?v=20261122g"></script>
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
@@ -7143,7 +7151,7 @@ try {
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261130a23"></script>
+<script src="gmt-whatsnew.js?v=20261130a24"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

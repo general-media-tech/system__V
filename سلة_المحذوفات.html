@@ -11,7 +11,7 @@
 <script src="gmt-core.js?v=20261129a17"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261124b2"></script>
-<script src="gmt-tools.js?v=20261127b45"></script>
+<script src="gmt-tools.js?v=20261130a24"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261130a19"></script>
 <script src="gmt-ask.js?v=20261128a8"></script>
@@ -65,7 +65,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:#f8fafc;border-radius:1
     var r;
     try { r = await fetch(d.url + '/rest/v1/gmt_trash?select=*&restored_at=is.null&order=deleted_at.desc&limit=500', { headers: H(d) }); }
     catch (e) { $('box').innerHTML = '<div class="warn">لا اتصال بالقاعدة الآن — أعد المحاولة بزرّ «تحديث».</div>'; return; }
-    if (!r.ok) { $('box').innerHTML = '<div class="warn">السلّة غير مفعّلة بعد — شغّل ملف <b>SQL ٢٧</b> (سلة المحذوفات). حتى ذلك الحين يبقى الحذف نهائياً كما كان.</div>'; return; }
+    if (!r.ok) { $('box').innerHTML = '<div class="warn">السلّة غير مفعّلة بعد — شغّل ملف <b>SQL ٢٧</b> (سلة المحذوفات). حتى ذلك الحين ما في نسخة للمحذوف كما كان.</div>'; return; }
     rows = await r.json();
     var tbls = {}; rows.forEach(function (x) { tbls[x.tbl] = 1; });
     $('f-tbl').innerHTML = '<option value="">كل الأنواع (' + rows.length + ')</option>' + Object.keys(tbls).map(function (t) { return '<option value="' + esc(t) + '">' + esc(NAMES[t] || t) + '</option>'; }).join('');
@@ -79,7 +79,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:#f8fafc;border-radius:1
     if (!list.length) { $('box').innerHTML = '<div class="empty">السلّة فارغة' + (t || q ? ' لهذا البحث' : '') + '.</div>'; return; }
     $('box').innerHTML = list.map(function (x) {
       return '<div class="it" data-id="' + x.id + '"><div class="row"><span class="chip">' + esc(NAMES[x.tbl] || x.tbl) + '</span><b style="flex:1">' + esc(x.label || x.row_id) + '</b>' +
-        '<button class="btn ok" data-a="restore">↺ استرجاع</button><button class="btn" data-a="show">التفاصيل</button></div>' +   /* (seq A1221 «ما بيصير ينقص») ما في «حذف نهائي» */
+        '<button class="btn ok" data-a="restore">↺ استرجاع</button><button class="btn" data-a="show">التفاصيل</button></div>' +   /* (seq A1221 «ما بيصير ينقص») السلّة سجلّ دائم — زرّ الاسترجاع بس */
         '<div class="mu">حذفه: ' + esc(x.deleted_by || '—') + ' · من ' + esc(x.page || '—') + ' · ' + new Date(x.deleted_at).toLocaleString('ar-SY') + (x.db && x.db !== 'MAIN' ? ' · قاعدة ' + esc(x.db) : '') + '</div>' +
         '<pre hidden>' + esc(JSON.stringify(x.data, null, 2)) + '</pre></div>';
     }).join('');
@@ -109,7 +109,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:#f8fafc;border-radius:1
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261125b32" defer></script>
 <script src="gmt-pwa.js?v=20261112f"></script>
-<script src="gmt-whatsnew.js?v=20261130a23"></script>
+<script src="gmt-whatsnew.js?v=20261130a24"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

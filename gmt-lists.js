@@ -138,7 +138,7 @@
       h += all.length ? all.map(function (L) {
         t = totals(L.items);
         return '<div class="row" data-list="' + esc(L.id) + '"><div class="nm">' + esc(L.name) + '</div><div class="sub">' + L.items.length + ' منتج · المجموع الحالي ' + esc(money(t.total)) + (t.bad ? ' · ' + t.bad + ' غير متوفّر/بلا سعر' : '') + '</div>' +
-          (V.confirm === L.id ? '<div class="btns"><span class="sub" style="align-self:center">حذف «' + esc(L.name) + '» نهائياً؟</span><button type="button" class="b d" data-act="delyes" data-id="' + esc(L.id) + '">نعم، احذف</button><button type="button" class="b" data-act="delno">تراجع</button></div>' :
+          (V.confirm === L.id ? '<div class="btns"><span class="sub" style="align-self:center">حذف «' + esc(L.name) + '»؟ (نسخته بتضلّ بسلّة المحذوفات)</span><button type="button" class="b d" data-act="delyes" data-id="' + esc(L.id) + '">نعم، احذف</button><button type="button" class="b" data-act="delno">تراجع</button></div>' :
           '<div class="btns"><button type="button" class="b" data-act="open" data-id="' + esc(L.id) + '">فتح</button><button type="button" class="b p" data-act="cartall" data-id="' + esc(L.id) + '">أضف الكلّ للسلّة</button><button type="button" class="b" data-act="share" data-id="' + esc(L.id) + '">شارك</button><button type="button" class="b d" data-act="del" data-id="' + esc(L.id) + '">حذف</button></div>') + '</div>';
       }).join('') : '<div class="empty">ما عندك قوائم بعد — اكتب اسماً فوق لإنشاء أولى قوائمك</div>';
     } else if (V.view === 'detail') {

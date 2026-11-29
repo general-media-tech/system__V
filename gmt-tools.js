@@ -180,7 +180,7 @@
       k: 'سجل عمليات تدقيق من فعل متى تتبع audit log تاريخ تعديلات' },
     { f: 'home.html?sounds=1', t: 'معرض الأصوات', d: 'اسمع كل أصوات النظام · كتم أو تشغيل (أو اضغط مطوّلاً على زرّ الصوت في الشريط)', ic: 'volume', g: 'team', a: 'staff',
       k: 'صوت اصوات معرض كتم تشغيل نغمة رنين sound sounds mute' },
-    { f: 'سلة_المحذوفات.html', t: 'سلّة المحذوفات', d: 'كل ما حُذف في النظام — استرجاع أو حذف نهائي', ic: 'layers', g: 'team', a: 'admin',
+    { f: 'سلة_المحذوفات.html', t: 'سلّة المحذوفات', d: 'كل ما حُذف في النظام — سجلّ دائم واسترجاع بنقرة', ic: 'layers', g: 'team', a: 'admin',
       k: 'سلة محذوفات حذف استرجاع ارجاع محذوف trash' },
     { f: 'passwords.html', t: 'كلمات السر', d: 'كلّ كلمات سرّ النظام في مكانٍ واحد', ic: 'key', g: 'team', a: 'admin',
       k: 'كلمة سر كلمات السر باسورد password' },
@@ -340,7 +340,7 @@
     if (global.GMT_BTN_INDEX) { IDX = global.GMT_BTN_INDEX; return Promise.resolve(IDX); }
     if (IDX_LOADING) return IDX_LOADING;
     IDX_LOADING = new Promise(function (res) {
-      var sc = document.createElement('script'); sc.src = 'gmt-btnindex.js?v=' + (global.GMT_BTNIDX_V || '20261125b26');
+      var sc = document.createElement('script'); sc.src = 'gmt-btnindex.js?v=' + (global.GMT_BTNIDX_V || '20261130a24');
       sc.onload = function () { IDX = global.GMT_BTN_INDEX || []; res(IDX); }; sc.onerror = function () { IDX = []; res(IDX); };
       document.head.appendChild(sc);
     });
