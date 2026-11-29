@@ -55,7 +55,22 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     await (await pg.$('.gmtask-ov .gmtask-in')).fill('غلط'); await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForTimeout(1200);
     fm = await H.call('/rest/v1/gmt_fin_moves', undefined, 'GET');
     ok(fm[0].voided === true, 'إلغاء الدفعة ⇐ الضخّ المربوط انلغى معها');
-    await pg.evaluate(() => { const w = document.getElementById('gmt-popay'); w && w.remove(); });
+    // (A1203) «🤝 دين من شخص» + الكاش ما بيكفّي ⇐ سؤال
+    await pg.evaluate(() => { window.GMT_BOX = { cash: 50, from: '2026-11-29' }; });
+    await pg.click('[data-popay-add]'); await pg.waitForSelector('.gmtask-ov .gmtask-in', { timeout: 5000 });
+    await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForTimeout(500);
+    const er1 = await pg.evaluate(() => (document.querySelector('.gmtask-er') || {}).textContent || '');
+    ok(/الكاش الفعلي بالصندوق 50\.00\$ بس/.test(er1) && /دين من شخص/.test(er1), '(A1203) الدفعة أكبر من الكاش ⇐ «من وين المصاري؟ ضخّ منّي أو دين من شخص»: ' + er1.slice(0, 60));
+    await pg.evaluate(() => { const sel = [...document.querySelectorAll('.gmtask-ov select.gmtask-in')].find(x => [...x.options].some(o => o.value === 'loan')); sel.value = 'loan'; sel.dispatchEvent(new Event('change'));
+      const inp = [...document.querySelectorAll('.gmtask-ov input.gmtask-in')].find(x => /سلّفك/.test(x.placeholder || '')); inp.value = 'أبو سامر'; inp.dispatchEvent(new Event('input')); });
+    await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForTimeout(1600);
+    const dd = (await H.call('/rest/v1/gmt_manual_debts', undefined, 'GET')).filter(d => d.person_name === 'أبو سامر');
+    const de = (await H.call('/rest/v1/gmt_debt_events', undefined, 'GET')).filter(e => dd[0] && String(e.debt_id) === String(dd[0].id));
+    ok(dd.length === 1 && dd[0].direction === 'i_owe' && Number(dd[0].amount) === 300 && de.length === 1 && de[0].cash_box === 'admin' && de[0].kind === 'create',
+      '«🤝 دين من شخص» ⇐ دين «إلو عندي» 300 لأبو سامر + دخل لصندوق الإدارة');
+    const C3 = await pg.evaluate(async () => { await loadManualDebts(); return GMTDebts.cashMoves(GMTDebts.events()).in; });
+    ok(C3 === 300, 'الصندوق شاف السلفة داخلة 300 (والدفعة بتطلع منه ⇐ صافي صفر)');
+    await pg.evaluate(() => { const w = document.getElementById('gmt-popay'); w && w.remove(); window.GMT_BOX = null; });
     // مصروف عام «من جيبي»
     await pg.evaluate(() => openAddExpenseModal(true)); await pg.waitForTimeout(300);
     await pg.fill('#exp-title', 'اشتراك انستغرام'); await pg.selectOption('#exp-currency', 'usd'); await pg.fill('#exp-amount', '20'); await pg.selectOption('#exp-src', 'owner');

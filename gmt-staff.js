@@ -342,7 +342,8 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       if (!changed && !wasActive) {
         // استثناء: أزرار النسخ للحافظة والتحديث لا تُغيّر الشاشة لكنها تعمل فعلاً
         var lbl = (label || '').trim();
-        var isClipboardOrRefresh = /نسخ|copy|📋|تحديث|refresh|🔄|إعادة|طباعة|طباعه|print|🖨|A4|حرارية|إغلاق|close|✕|رجوع|السابق/i.test(lbl);
+        /* (seq A1204) «مشاركة رابطه على المتجر» بلاغ كاذب: المشاركة بتفتح قائمة الموبايل الأصلية (navigator.share) — برّا الصفحة، ما بتغيّر DOM ولا طلب ⇒ نفس النسخ للحافظة */
+        var isClipboardOrRefresh = /نسخ|copy|📋|تحديث|refresh|🔄|إعادة|طباعة|طباعه|print|🖨|A4|حرارية|إغلاق|close|✕|رجوع|السابق|مشاركة|شارك|share|📤/i.test(lbl) || (b.hasAttribute && b.hasAttribute('data-store-share'));
         if (isClipboardOrRefresh) return; // ليست ميتة — لها أثر غير مرئي (حافظة/إعادة رسم)
         var msg = 'زر بلا أثر: «' + label + '» — لا طلب، لا تغيّر بالشاشة، لا نافذة.';
         S.silent.push({ t: Date.now(), kind: 'dead_click', msg: msg, el: b.id || b.className || '' });

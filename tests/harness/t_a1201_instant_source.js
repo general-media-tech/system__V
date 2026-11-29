@@ -39,6 +39,23 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(e3 && /من: جيب المالك/.test(e3.note), '③ «من جيبي» ⇐ قيد عليه «من: جيب المالك»: ' + (e3 && e3.note));
   const src = await pg.evaluate(([n2, n3]) => [GMTLedger.fundSource({ note: n2, amount: 100, created_at: new Date().toISOString() }), GMTLedger.fundSource({ note: n3, amount: 100, created_at: new Date().toISOString() })], [e2 && e2.note, e3 && e3.note]);
   ok(src[0] === 'cash' && src[1] === 'owner', '②③ المحاسبة: الأولى من الصندوق · التانية تمويل من المالك: ' + src.join(','));
+  // (A1203) «🤝 دين من شخص» بالشراء الفوري ⇐ دين + دخل للصندوق
+  await pg.evaluate(([a]) => { openInstantModal(); insCart = []; insAddToCart(a); const c = insCart[0]; c.qty = 1; c.unitPrice = 70;
+    document.getElementById('ins-supplier').value = 'مورّد سلفة'; document.getElementById('ins-cash-payment').value = '70';
+    const sel = document.getElementById('ins-payer'); sel.value = 'loan'; if (sel.onchange) sel.onchange();
+    sel.closest('[data-payer-box]').querySelector('[data-payer-name]').value = 'خالد'; return saveInstantPurchase(); }, [A.id]);
+  await sleep(3500);
+  D = await H.call('/__dump', undefined, 'GET');
+  const dl = (D.gmt_manual_debts || []).find(d => d.person_name === 'خالد'), ev = dl && (D.gmt_debt_events || []).find(e => String(e.debt_id) === String(dl.id));
+  ok(dl && dl.direction === 'i_owe' && Number(dl.amount) === 70 && ev && ev.cash_box === 'admin', '④ «🤝 دين من شخص» ⇐ دين «إلو عندي» 70 لخالد + دخل لصندوق الإدارة');
+  // الكاش ما بيكفّي ⇐ سؤال «من وين؟»
+  let asked = '';
+  await pg.evaluate(() => { window.GMT_BOX = { cash: 10, from: '2026-11-29', cached: true }; window.__asked = ''; GMTAsk.choose = async (m) => { window.__asked = m; return null; }; });
+  await pg.evaluate(([a]) => { openInstantModal(); insCart = []; insAddToCart(a); insCart[0].qty = 1; insCart[0].unitPrice = 90; document.getElementById('ins-supplier').value = 'مورّد كاش';
+    document.getElementById('ins-cash-payment').value = '90'; const sel = document.getElementById('ins-payer'); sel.value = ''; if (sel.onchange) sel.onchange(); return saveInstantPurchase(); }, [A.id]);
+  await sleep(800); asked = await pg.evaluate(() => window.__asked);
+  D = await H.call('/__dump', undefined, 'GET');
+  ok(/الكاش الفعلي بالصندوق 10\.00\$/.test(asked) && /من وين المصاري/.test(asked) && !(D.import_log || []).some(x => x.supplier === 'مورّد كاش'), '⑤ الدفعة أكبر من الكاش ⇐ بيسأل «من وين؟» (وإلغاء السؤال ما بيحفظ)');
   const real = errs.filter(e => !/status of (400|401|404|406|503)|Failed to load resource|favicon/.test(e));
   ok(!real.length, 'لا أخطاء JS ' + real.slice(0, 2).join(' / '));
   await browser.close();

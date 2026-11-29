@@ -209,7 +209,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261003"></script>
   <script src="gmt-core.js?v=20261128a9"></script>
-  <script src="gmt-ledger.js?v=20261129a10"></script>
+  <script src="gmt-ledger.js?v=20261129a11"></script>
   <script src="gmt-poitem.js?v=20261127b44"></script><!-- (TASK-B0555 · A988) بند الفاتورة ⇐ ملفّ المنتج -->
   <script src="gmt-scan.js?v=20261128a1" defer></script>
   <script src="gmt-scanrecv.js?v=20261125b22"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
@@ -220,7 +220,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-podocs.js?v=20261127b47"></script>
   <script src="gmt-xlmap.js?v=20261125b37"></script><!-- (TASK-B0564 · A989–A991) النظام يتعلّم شكل ملف كلّ مورّد --><!-- (TASK-B0560 · A1004 P6) أرشيف المستندات الخاصّ -->
   <script src="gmt-porecords.js?v=20261125b20"></script><!-- (TASK-B0547 · A1004 P2) سجلّات موحّدة -->
-  <script src="gmt-popay.js?v=20261129a10"></script><!-- (TASK-B0545 · A1004 P1) دفعات متعدّدة لفاتورة الشراء -->
+  <script src="gmt-popay.js?v=20261129a11"></script><!-- (TASK-B0545 · A1004 P1) دفعات متعدّدة لفاتورة الشراء -->
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261124b3" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
@@ -234,7 +234,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-packing.js?v=20261125b30" defer></script>
 <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261129a1"></script>
+<script src="gmt-staff.js?v=20261129a11"></script>
 <script src="gmt-store-sync.js?v=20261122n"></script>   <!-- (TASK-0339) سعر الجرد ⇐ المتجر فوراً -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -1200,6 +1200,8 @@ function purchasePayer(){
   if(v==='other')return{payer:typed||'آخر',branch:null,explicit:true};
   /* (seq A1196 · A1201) «من وين؟» — «دفعها» = مين سجّل، والمصدر علامة صريحة بالقيد: من جيبي ⇐ تمويل من المالك (ما بينقص الصندوق · بيزيد حساب المالك) */
   if(v==='pocket')return{payer:(who||'المالك')+' · من: جيب المالك',branch:null,explicit:true};
+  /* (seq A1203) «دين من شخص» ⇐ المال دخل الصندوق كسلفة (دين «إلو عندي») ثمّ انْدفع منه */
+  if(v==='loan')return{payer:(who||'الإدارة')+' · من: الصندوق (سلفة من '+(typed||'شخص')+')',branch:null,explicit:true,loanFrom:typed};
   return{payer:(who||'الإدارة')+' · من: الصندوق',branch:null,explicit:true};
 }
 /* قيمة الدافع الافتراضيّة عند فتح نافذة: الإدارة؛ وعند تعديل فاتورةٍ دُفع بعضها من درج فرعٍ ⇒ ذلك الفرع (فلا يتبدّل الدافع بصمت) */
@@ -1218,11 +1220,11 @@ function resetPayer(selId,pid){
 function initPayerUI(){
   document.querySelectorAll('[data-payer-sel]').forEach(sel=>{
     const keep=sel.value;
-    sel.innerHTML='<option value="">🏦 صندوق الإدارة'+((window.GMTRole&&GMTRole.name&&GMTRole.name())?' ('+eh(GMTRole.name())+')':'')+'</option><option value="pocket">💼 من جيبي (تمويل من المالك)</option>'+
+    sel.innerHTML='<option value="">🏦 صندوق الإدارة'+((window.GMTRole&&GMTRole.name&&GMTRole.name())?' ('+eh(GMTRole.name())+')':'')+'</option><option value="pocket">💼 من جيبي (تمويل من المالك)</option><option value="loan">🤝 دين من شخص — اكتب اسمه جنب</option>'+
       (allBranches||[]).filter(b=>b.key_name&&!/germany|china/i.test(b.key_name)).map(b=>'<option value="branch:'+eh(b.key_name)+'">صندوق '+eh(b.display_name||b.key_name)+'</option>').join('')+
       '<option value="other">شخصٌ آخر…</option>';
     if(keep)sel.value=keep;
-    sel.onchange=()=>{const nm=sel.closest('[data-payer-box]').querySelector('[data-payer-name]');if(nm)nm.style.opacity=sel.value==='other'?'1':'.45';};
+    sel.onchange=()=>{const nm=sel.closest('[data-payer-box]').querySelector('[data-payer-name]');if(nm)nm.style.opacity=(sel.value==='other'||sel.value==='loan')?'1':'.45';};
     sel.onchange();
   });
 }
@@ -1387,6 +1389,8 @@ async function _waitForGMTCache(maxMs){
     ships=Array.isArray(s)?s:[]; window._shipsLoaded=true;   /* (TASK-0338) لبوت المسودة: يتحقّق أن فاتورة المسودة ما زالت موجودة */
     allBranches=Array.isArray(cols)?cols:[];
     try{initPayerUI();}catch(_){} loadPoRows().then(()=>{try{render();}catch(_){}});
+    /* (A1203) الكاش الفعلي حسب آخر حساب بالمحاسبة (gmt_settings.cash_live) ⇐ نوافذ الدفع بتسأل «من وين؟» إذا ما بيكفّي */
+    sb('GET','/rest/v1/gmt_settings?key=eq.cash_live&select=value').then(r=>{const row=(Array.isArray(r)?r:[])[0];if(row&&row.value){try{const v=JSON.parse(row.value);if(typeof v.cash==='number')window.GMT_BOX={cash:v.cash,from:v.from,at:v.at,cached:true};}catch(_){}}}).catch(()=>{});
     try{if(window.GMTPoPay)GMTPoPay.loadAll().then(()=>{try{render();}catch(_){}});}catch(_){}
     try{if(window.GMTPoShip)GMTPoShip.loadAll().then(()=>{try{render();}catch(_){}});}catch(_){}   /* (TASK-B0559) شارة الشحنة على البطاقة */
     try{if(window.GMTSuppliers&&GMTSuppliers.load)GMTSuppliers.load();}catch(_){}
@@ -1797,6 +1801,16 @@ function doInsAC(q){
 async function saveInstantPurchase(){
   if(_saveLock){toast('⏳ انتظر...','err');return;}
   if(gmtBlockIfUploading())return;   /* (2026-07-24) لا حفظ قبل انتهاء رفع الصورة */
+  /* (seq A1203) «من وين؟» — دين بلا اسم ⇐ لأ · الكاش ما بيكفّي ⇐ سؤال */
+  { const _py=purchasePayer(); const _cp=cashOrNull(document.getElementById('ins-cash-payment').value)||0;
+    if(_py&&_py.loanFrom!==undefined&&!String(_py.loanFrom||'').trim()){toast('اكتب اسم الشخص اللي سلّفك (جنب «من دفع؟»)','err');return;}
+    const _sv=document.getElementById('ins-payer')?.value||'';
+    if(_cp>0&&_sv===''&&window.GMT_BOX&&_cp>GMT_BOX.cash+0.005){
+      const _k=window.GMTAsk&&GMTAsk.choose?await GMTAsk.choose('الكاش الفعلي بالصندوق '+GMT_BOX.cash.toFixed(2)+'$'+(GMT_BOX.cached?' (حسب آخر حساب بالمحاسبة)':'')+' والدفعة '+_cp.toFixed(2)+'$.\nمن وين المصاري؟',{title:'من وين المصاري؟',choices:[{k:'pocket',t:'💼 ضخّ منّي (من جيبي)',pri:1},{k:'loan',t:'🤝 دين من شخص'},{k:'box',t:'🏦 من الصندوق متل ما هو'}]}):'box';
+      if(!_k)return;
+      if(_k!=='box'){const sel=document.getElementById('ins-payer');sel.value=_k;if(sel.onchange)sel.onchange();
+        if(_k==='loan'){const nm=sel.closest('[data-payer-box]').querySelector('[data-payer-name]');const who=await GMTAsk.prompt('اسم الشخص اللي سلّفك:');if(!who||!String(who).trim())return;if(nm)nm.value=String(who).trim();}}
+    } }
 /* PUR-5 (2026-07-13): الشراء الفوري كان يرفض العمل بلا اختيار فرع.
      القرار المعتمد: **الافتراضي حلب** — لا نعطّل العملية بلا داعٍ. */
   let branch=document.getElementById('ins-branch').value;
@@ -1953,6 +1967,10 @@ async function saveInstantPurchase(){
       try{ await sb('POST','/rest/v1/stock_receipts',instantRcpt.map(r=>({...r,import_id:saved&&saved.id!=null?saved.id:null,kind:'instant',note:'شراء فوري '+num+' ← '+(entry.supplier||'مورّد'),created_by:'purchases'})),{Prefer:'return=minimal'}); }
       catch(re){ console.warn('[دفتر الاستلام · فوري]',re&&re.message); }
     }
+    /* (A1203) «🤝 دين من شخص» ⇐ دين «إلو عندي» + دخل للصندوق بنفس المبلغ المدفوع */
+    try{const _py=purchasePayer();const _cp=Number(entry.cash_payment)||0;
+      if(_py&&_py.loanFrom!==undefined&&_cp>0&&window.GMTPoPay&&GMTPoPay.loanIn)await GMTPoPay.loanIn(_py.loanFrom||'شخص',_cp,entry.inv_date||undefined,'سلفة لشراء فوري '+num,'po:'+(saved&&saved.id));}
+    catch(eL){toast('⚠️ الفاتورة انحفظت بس الدين ما انكتب: '+eL.message+' — سجّله من تبويب الديون','err');}
     toast('✅ تم الإنزال الفوري على '+branchName,'ok');
     // Show invoice preview then close modal
     _currentInstantInvData={...entry,items_snapshot:insCart.map(c=>({...c,id:c.product.id,name:c.product.name,barcode:c.product.barcode,image_url:c.product.image_url,unit_price:c.unitPrice,orig_unit_price:(c.origUnitPrice!=null?c.origUnitPrice:c.unitPrice),min_price:c.minPrice,whole_price:c.wholePrice,sale_price:c.salePrice,total:c.qty*c.unitPrice}))};
@@ -6989,7 +7007,7 @@ try {
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261129a10"></script>
+<script src="gmt-whatsnew.js?v=20261129a11"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

@@ -2223,6 +2223,8 @@ tr.branch-highlight td { background: rgba(213,0,28,0.04); }
 tr.inv-grp-sep td{background:#f8fafc;padding:8px 12px!important;border-top:2px solid #e2e8f0}
 tr.inv-grp-sep span,.inv-grp-sep-card span{display:inline-block;font-size:12px;font-weight:900;color:#0f172a;background:#f1f5f9;border-radius:999px;padding:3px 12px}
 .inv-grp-sep-card{grid-column:1/-1;padding:6px 2px 0;border-top:2px solid #e2e8f0;margin-top:4px}
+/* (seq A1204) أسعار خاصّة (الكلفة · الجملة · الهامش) مموّهة لحين «👁️ أظهر» — لسكرين الزبون */
+.gmt-priv-on .gmt-priv{filter:blur(7px);user-select:none;pointer-events:none}
 </style>
   <!-- ═══ PWA خفيفة (أُضيفت 2026-07-10 — م14): أيقونة + ملء شاشة + كاش الملفات ═══ -->
   <link rel="manifest" href="manifest.json">
@@ -2330,7 +2332,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-enrich-queue.js?v=20261124b3"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261129a1"></script>
+<script src="gmt-staff.js?v=20261129a11"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
      index.html**. أي: كلفةٌ بلا مقابل. (تأكّدتُ: لا نداءَ له في هذا الملفّ.) -->
@@ -7471,19 +7473,22 @@ function openDetailModal(id) {
   var _landed = Number(p.cost_price) || 0; /* (TASK-A0594 · المالك seq A1147) الكلفة = cost_price (الشراء + التكاليف الموزّعة) — net_cost هو «الحدّ الأدنى للبيع» لا الكلفة */ /* (TASK-A0588 · المالك seq A1141) الكلفة الواصلة لا سعر الشراء */
   var _mask = function (v) { return _isAdm ? v : '<span style="letter-spacing:2px;color:var(--text3);" title="للأدمن فقط">•••</span>'; };
 
-  html += `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:16px;">
+  /* (seq A1204) «بصوّر سكرين لمنتج لابعته لزبون … بيبيّن سعر الجملة — لازم ينحذف/يتموّه أو زرّ بيبيّنه»
+     ⇐ الكلفة والجملة والهامش **مموّهة افتراضياً لكلّ الأدوار** (حتى الأدمن) · زرّ «👁️ أظهر» بيكشفها · سعر المستهلك ظاهر دايماً */
+  html += `<div data-priv-box class="gmt-priv-on" style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:16px;">
     <div style="font-size:13px;font-weight:700;color:var(--text2);margin-bottom:10px;">💰 تفاصيل الأسعار
+      <button type="button" data-priv-toggle aria-pressed="false" onclick="const bx=this.closest('[data-priv-box]');const on=bx.classList.toggle('gmt-priv-on');this.setAttribute('aria-pressed',String(!on));this.textContent=on?'👁️ أظهر الجملة والكلفة':'🙈 خبّيهم';" style="float:left;margin-inline-start:6px;background:#0f1219;color:#fff;border:0;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer;font-family:'Cairo',sans-serif;font-weight:800">👁️ أظهر الجملة والكلفة</button>
       <button onclick="closeModal('detail-modal');invGuardedEdit('${p.id}')" style="float:left;background:none;border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-size:11px;color:var(--text2);cursor:pointer;font-family:'Cairo',sans-serif;">✏️ تعديل</button>
     </div>
     <!-- (TASK-A0588 · المالك seq A1141 «انسى سعر الشراء الأساسي … اعرض التكلفة بعد الجمارك وأجور الشحن») بطاقة واحدة = net_cost وإلا cost_price -->
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
       <div onclick="goToPurchaseInvoice('${String(p.barcode||'').replace(/['\\]/g,'')}','${String(p.name||'').replace(/['\\]/g,'')}')" title="الكلفة الواصلة (بعد الجمارك والشحن) — اضغط للانتقال لفاتورة المشتريات" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center;cursor:pointer;">
         <div style="font-size:9px;color:var(--text3);margin-bottom:3px;font-weight:600;">الكلفة الواصلة 🔗</div>
-        <div style="font-size:14px;font-weight:800;color:var(--danger);">${_mask(_landed > 0 ? '$ ' + formatNum(_landed) : '—')}</div>
+        <div class="gmt-priv" style="font-size:14px;font-weight:800;color:var(--danger);">${_mask(_landed > 0 ? '$ ' + formatNum(_landed) : '—')}</div>
       </div>
       <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center;">
         <div style="font-size:9px;color:var(--text3);margin-bottom:3px;font-weight:600;">سعر الجملة</div>
-        <div style="font-size:14px;font-weight:800;color:var(--warning);">${p.wholesale_price > 0 ? '$ ' + formatNum(p.wholesale_price) : '—'}</div>
+        <div class="gmt-priv" style="font-size:14px;font-weight:800;color:var(--warning);">${p.wholesale_price > 0 ? '$ ' + formatNum(p.wholesale_price) : '—'}</div>
       </div>
       <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center;">
         <div style="font-size:9px;color:var(--text3);margin-bottom:3px;font-weight:600;">سعر المستهلك</div>
@@ -7491,7 +7496,7 @@ function openDetailModal(id) {
       </div>
     </div>
     ${_isAdm
-        ? (_landed > 0 && p.price > 0 ? `<div style="margin-top:8px;text-align:center;font-size:11px;color:var(--text3);">هامش الربح (على الكلفة الواصلة): <strong style="color:var(--success);">$ ${formatNum(p.price - _landed)} (${Math.round(((p.price - _landed) / p.price) * 100)}%)</strong></div>` : '')
+        ? (_landed > 0 && p.price > 0 ? `<div class="gmt-priv" style="margin-top:8px;text-align:center;font-size:11px;color:var(--text3);">هامش الربح (على الكلفة الواصلة): <strong style="color:var(--success);">$ ${formatNum(p.price - _landed)} (${Math.round(((p.price - _landed) / p.price) * 100)}%)</strong></div>` : '')
         : `<div style="margin-top:8px;text-align:center;font-size:11px;color:var(--text3);">🔒 الكلفة الواصلة وهامشُ الربح يظهران لحساب الإدارة فقط.</div>`}
   </div>`;
 
@@ -17059,7 +17064,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261129a10"></script>
+<script src="gmt-whatsnew.js?v=20261129a11"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261127b45" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

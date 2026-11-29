@@ -182,7 +182,8 @@
      (ما بتنطرح من الصندوق — بتنقفل مع الافتتاحي F8). الإعداد: window.GMT_FIN (gmt_settings.fin_cfg) — أسماء المالك وتاريخ البداية. */
   function finCfg() {
     var c = (typeof window !== 'undefined' && window.GMT_FIN) || {};
-    return { ownerNames: c.ownerNames || ['محمد خير'], unknownPayers: c.unknownPayers || ['الإدارة'], cutover: c.cutover || '2026-12-01', explicitFrom: c.explicitFrom || '2026-11-29' };
+    return { ownerNames: c.ownerNames || ['محمد خير'], unknownPayers: c.unknownPayers || ['الإدارة'], cutover: c.cutover || '2026-12-01', explicitFrom: c.explicitFrom || '2026-11-29',
+             /* (seq A1196 «السيولة صفر» · A1203) الكاش الفعلي: جرد نقدي بتاريخ + حركات بعده */ cashFrom: c.cashFrom || '2026-11-29', cashOpening: (c.cashOpening != null ? Number(c.cashOpening) : 0) };
   }
   function payerOf(e) { var m = /دفعها:\s*([^·\]]+)/.exec(String((e && e.note) || '')); return m ? m[1].trim() : ''; }
   function fundSource(e) {
@@ -284,6 +285,12 @@
                    - L.expCentral - L.capitalCentral - L.drawingsCentral - L.purchasesPaid - L.importPaid + L.debtIn - L.debtOut
                    + L.ownerIn - L.ownerOut + L.otherIn - L.otherOut);
     return { lines: L, total: total, full: full };
+  }
+  /* (A1203) الكاش الفعلي = الجرد النقدي بتاريخ cashFrom (المالك: «السيولة صفر») + كلّ حركات الصندوق من هاليوم وطالع.
+     الرصيد الدفتري المتراكم (centralCash بلا مدى) بيضلّ للموازنة القديمة. */
+  function liveCash(ctx) {
+    var c = finCfg(), R = centralCash(ctx, { from: c.cashFrom });
+    return { cash: r2(num(c.cashOpening) + R.total), from: c.cashFrom, opening: r2(num(c.cashOpening)), lines: R.lines };
   }
   /* كل المصاريف مع إسقاط التكرار في صفوف الدفتر (سباق مزامنتين) */
   function ledgerAll(expenses) {
@@ -429,11 +436,11 @@
           /* صراحةً: null/'' = الإدارة (لا يرث درج فرعٍ سبق) · غائب = ورِث من آخر قيد (إعادة تلقائية بلا واجهة) */
           var branch = explicitBranch ? (opts.payerBranch || null) : ((last && last.branch_key) || null);
           var tag = '[PO:' + pid + ':' + part + ':' + seq + ']';
-          var title = parts[i][1] + label + (delta < 0 ? ' — تخفيض/تصحيح' : '');
+          var title = parts[i][1] + label + (delta < 0 ? ' — تصحيح قيد' : '');
           var row = {
             id: detUuid('PO:' + pid + ':' + part + ':' + seq),
             branch_key: branch || null, title: title, amount: delta, currency: 'usd', exchange_rate: null,
-            note: tag + ' دفعها: ' + payer + (delta < 0 ? ' · تخفيض' : ''),
+            note: tag + ' دفعها: ' + payer + (delta < 0 ? ' · تصحيح قيد (مو دفعة)' : ''),   /* (seq A1202) «ما في دفعة عليها تخفيض» — الفرق السالب = تصحيح حساب (قاعدة/تعديل)، مو دفعة انخفضت */
             is_general: !branch, approved: true, approved_at: nowIso,
             created_at: (!rows.length && opts.backdate) ? opts.backdate : nowIso,
             kind: parts[i][2], requested_by: payer, created_by: payer     /* created_by موجودٌ في قاعدتك؛ kind/requested_by تُسقَط إن غابت */
@@ -475,7 +482,7 @@
 
   window.GMTLedger = {
     centralCash: centralCash, profit: profit, supplierPayable: supplierPayable,
-    syncPurchase: syncPurchase, reversePurchase: reversePurchase, drift: drift, fundSource: fundSource, sourcesOf: sourcesOf, ownerAccount: ownerAccount, finCfg: finCfg, payerOf: payerOf,
+    syncPurchase: syncPurchase, reversePurchase: reversePurchase, drift: drift, fundSource: fundSource, sourcesOf: sourcesOf, liveCash: liveCash, ownerAccount: ownerAccount, finCfg: finCfg, payerOf: payerOf,
     desired: desired, paidGoods: paidGoods, isArchival: isArchival, costsTotal: costsTotal, supplierDue: supplierDue, shipWithInvoice: shipWithInvoice, isChina: isChina, coveredByInvoice: coveredByInvoice, costsDue: costsDue, ledgerRows: ledgerRows, poInfo: poInfo,
     expClass: expClass, isDrawing: isDrawing, isCapital: isCapital, cashSource: cashSource, usd: usd, inRange: inRange, localYMD: localYMD
   };
