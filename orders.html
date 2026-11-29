@@ -100,7 +100,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
 <script src="gmt-tools.js?v=20261127b45"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261119j"></script>
+<script src="gmt-account.js?v=20261130a19"></script>
 <style>/* (TASK-B0509) على الهاتف: الأدوات الأقلّ استعمالاً خلف «المزيد من الأدوات» */@media (max-width:1023px){#ord-tools:not(.ord-open) .ord-x{display:none!important}}/* (seq B1047 «زرّ المزيد من الأدوات على الكمبيوتر ما عم يغيّر شي») lg:hidden غير موجود في CSS المبنيّ ⇒ الزرّ ظهر على الكمبيوتر بلا عمل (الأدوات كلّها ظاهرة هناك) */@media (min-width:1024px){#ord-more-btn{display:none!important}}/* صيد النمط: أصنافٌ مستعملة هنا وغير موجودة في lib/tailwind.css المبنيّ ⇒ النوافذ لا تأخذ عرضها المقصود على الكمبيوتر */@media (min-width:640px){.sm\:max-w-md{max-width:28rem}.sm\:rounded-3xl{border-radius:1.5rem}.sm\:w-\[420px\]{width:420px}.sm\:w-\[460px\]{width:460px}}@media (min-width:768px){.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (min-width:1024px){.lg\:hidden{display:none!important}}</style>
 </head>
 <body class="pb-28">
@@ -5427,6 +5427,12 @@ function ordersLockShow(msg, order) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 
+/* (ORD-F10 · قاعدة المالك «الأدمن ما بيواجه تأكيدات بلا داعي») خطوة بترجع (تجميد · مراحل المرتجع · تأكيد الزبون):
+   الأدمن ⇐ بلا سؤال · الموظّف ⇐ نفس التأكيد */
+function _ordAdmOk(msg, opts) {
+    try { if (window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()) return Promise.resolve(true); } catch (_) {}
+    return GMTAsk.confirm(msg, opts);
+}
 window.requestConfirm = (id, type) => {
     pendingAction = { id, type };
     // حذف → نعرض modal سبب الحذف
@@ -10209,7 +10215,7 @@ window.freezeOrder = async (id) => {
 };
 window.thawOrder = async (id) => {
     const o = orders.find(x => x.id == id); if (!o || !isFrozen(o)) return;
-    const ok = await GMTAsk.confirm('فكّ تجميد أوردر «' + (o.name || '') + '»؟\nسيعود إلى «' + (o.status === 'prepared' ? 'محضّرة' : 'قيد التجهيز') + '» ويصبح قابلاً للتجهيز والشحن.', { title: '☀️ فكّ التجميد', okText: 'فكّ التجميد' });
+    const ok = await _ordAdmOk('فكّ تجميد أوردر «' + (o.name || '') + '»؟\nسيعود إلى «' + (o.status === 'prepared' ? 'محضّرة' : 'قيد التجهيز') + '» ويصبح قابلاً للتجهيز والشحن.', { title: '☀️ فكّ التجميد', okText: 'فكّ التجميد' });
     if (!ok) return;
     const f = freezeInfoOf(o), now = new Date().toISOString();
     try {
@@ -10347,7 +10353,7 @@ window.orderMarkReturned = async (id, opts) => {
 window.returnArrived = async (id) => {
     const o = orders.find(x => x.id == id); if (!o || !returnActive(o)) return;
     const r = returnInfoOf(o) || {};
-    const ok = await GMTAsk.confirm('مرتجع «' + (o.name || '') + '» وصل لمكتب ' + (r.ret_company || o.shipping_company || 'الشحن') + '؟', { title: '📍 وصل لمكتب الشحن', okText: 'نعم وصل' });
+    const ok = await _ordAdmOk('مرتجع «' + (o.name || '') + '» وصل لمكتب ' + (r.ret_company || o.shipping_company || 'الشحن') + '؟', { title: '📍 وصل لمكتب الشحن', okText: 'نعم وصل' });
     if (!ok) return;
     const info = Object.assign({}, r, { stage: 'arrived', arrived_at: new Date().toISOString(), arrived_by: getOperatorName() || null });
     try { await retPatch(o, info); } catch (e) { showToast('تعذّر: ' + ((e && e.message) || e), 'err'); return; }
@@ -10470,7 +10476,7 @@ window.returnReceive = async (id) => {
 window.returnCancel = async (id) => {
     const o = orders.find(x => x.id == id); if (!o || !returnActive(o) || o.status === 'returned') return;
     const r = returnInfoOf(o) || {};
-    if (!(await GMTAsk.confirm('ليس مرتجعاً (أُنشئ بالخطأ)؟ الأوردر يعود إلى «' + (o.status === 'delivered' ? 'بانتظار التحصيل' : 'في الطريق') + '» كما كان.', { title: '✕ إلغاء المرتجع', okText: 'ألغِه' }))) return;
+    if (!(await _ordAdmOk('ليس مرتجعاً (أُنشئ بالخطأ)؟ الأوردر يعود إلى «' + (o.status === 'delivered' ? 'بانتظار التحصيل' : 'في الطريق') + '» كما كان.', { title: '✕ إلغاء المرتجع', okText: 'ألغِه' }))) return;
     const hist = (Array.isArray(r.history) ? r.history : []).concat([Object.assign({}, r, { history: undefined, cancelled_at: new Date().toISOString(), cancelled_by: getOperatorName() || null })]);
     try { await retPatch(o, { history: hist }); } catch (e) { showToast('تعذّر: ' + ((e && e.message) || e), 'err'); return; }
     render(); showToast('✕ أُلغي المرتجع', 'ok');
@@ -10521,7 +10527,7 @@ window.orderReship = async (id) => {
     const o = orders.find(x => x.id == id); if (!o || o.status !== 'returned' || returnClosed(o)) return;
     const r = returnInfoOf(o) || {};
     if (r.stage !== 'received' && !(await GMTAsk.confirm('المرتجع لم يُؤكَّد استلامه بعد. تعيده للتجهيز على كل حال؟', { title: '🔁 إعادة الشحن', okText: 'نعم' }))) return;
-    const ok = await GMTAsk.confirm('«' + (o.name || '') + '» يعود إلى «قيد التجهيز» ليُشحن من جديد (رقم تتبّعٍ وإيصالٌ جديدان).\nسجلّ المرتجع وتكاليفه يبقى على الأوردر.', { title: '🔁 إعادة الشحن', okText: 'أعِده للتجهيز' });
+    const ok = await _ordAdmOk('«' + (o.name || '') + '» يعود إلى «قيد التجهيز» ليُشحن من جديد (رقم تتبّعٍ وإيصالٌ جديدان).\nسجلّ المرتجع وتكاليفه يبقى على الأوردر.', { title: '🔁 إعادة الشحن', okText: 'أعِده للتجهيز' });
     if (!ok) return;
     const hist = (Array.isArray(r.history) ? r.history : []).concat([Object.assign({}, r, { history: undefined, reshipped_at: new Date().toISOString(), reshipped_by: getOperatorName() || null })]);
     const info = { history: hist };
@@ -10614,7 +10620,7 @@ window.confirmContact = async (id) => {
 };
 window.confirmDone = async (id) => {
     const o = orders.find(x => x.id == id); if (!o) return;
-    const ok = await GMTAsk.confirm('هل أكّد «' + (o.name || 'الزبون') + '» طلبه؟\nسينتقل الأوردر إلى «قيد التجهيز».', { title: '✅ تأكيد الزبون', okText: 'نعم، أكّد' });
+    const ok = await _ordAdmOk('هل أكّد «' + (o.name || 'الزبون') + '» طلبه؟\nسينتقل الأوردر إلى «قيد التجهيز».', { title: '✅ تأكيد الزبون', okText: 'نعم، أكّد' });
     if (!ok) return;
     const by = (typeof getOperatorName === 'function' && getOperatorName()) || '';
     const r = await _confirmPatch(o, Object.assign({}, o.confirmation || {}, { confirmed_at: new Date().toISOString(), confirmed_by: by }));
@@ -11574,7 +11580,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261130a18"></script>
+<script src="gmt-whatsnew.js?v=20261130a19"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
