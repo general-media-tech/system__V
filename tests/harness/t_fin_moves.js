@@ -37,6 +37,41 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     ok(!real.length, W + ': لا أخطاء JS ' + real.slice(0, 2).join(' / '));
     await browser.close();
   }
+  // (A1201) «من وين؟» داخل نافذة دفعة المورّد والمصروف: «من جيبي» = ضخّ مربوط (ref) + الدفعة · إلغاء الدفعة/المصروف بيلغي الضخّ
+  {
+    await H.seed();
+    await H.call('/rest/v1/import_log', [{ id: 9401, inv_number: 'CN-2026-9401', inv_type: 'instant', status: 'arrived', supplier: 'مورّد الصين', total_amount: 300, cash_payment: 0, items_snapshot: [], created_at: '2026-11-20T10:00:00Z' }]);
+    const { browser, pg, errs } = await H.open('admin_pos.html', { init: H.ADMIN_INIT, w: 390, h: 844, mobile: true, wait: 6000 });
+    await pg.evaluate(async () => { const p = allPurchases.find(x => String(x.id) === '9401'); await GMTPoPay.open(p, {}); });
+    await pg.waitForSelector('[data-popay-add]', { timeout: 5000 }); await pg.click('[data-popay-add]');
+    await pg.waitForSelector('.gmtask-ov .gmtask-in', { timeout: 5000 });
+    const sels = await pg.$$('.gmtask-ov select.gmtask-in'); const lab = await pg.evaluate(() => [...document.querySelectorAll('.gmtask-ov .gmtask-lb')].map(x => x.textContent));
+    ok(lab.some(t => /من وين/.test(t)), '(A1201) نافذة دفعة المورّد فيها «من وين انْدفعت؟»');
+    await pg.evaluate(() => { const sel = [...document.querySelectorAll('.gmtask-ov select.gmtask-in')].find(x => [...x.options].some(o => o.value === 'owner')); sel.value = 'owner'; sel.dispatchEvent(new Event('change')); });
+    await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForTimeout(1500);
+    let fm = await H.call('/rest/v1/gmt_fin_moves', undefined, 'GET'); const pays = await H.call('/rest/v1/gmt_po_payments', undefined, 'GET');
+    ok(fm.length === 1 && fm[0].kind === 'owner_in' && Number(fm[0].amount) === 300 && fm[0].ref === 'po_pay:' + pays[0].id, '«من جيبي» ⇐ دفعة 300 + ضخّ مالك 300 مربوط بالدفعة: ' + JSON.stringify(fm.map(f => [f.kind, f.amount, f.ref])));
+    await pg.click('[data-popay-void]'); await pg.waitForSelector('.gmtask-ov .gmtask-in', { timeout: 5000 });
+    await (await pg.$('.gmtask-ov .gmtask-in')).fill('غلط'); await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForTimeout(1200);
+    fm = await H.call('/rest/v1/gmt_fin_moves', undefined, 'GET');
+    ok(fm[0].voided === true, 'إلغاء الدفعة ⇐ الضخّ المربوط انلغى معها');
+    await pg.evaluate(() => { const w = document.getElementById('gmt-popay'); w && w.remove(); });
+    // مصروف عام «من جيبي»
+    await pg.evaluate(() => openAddExpenseModal(true)); await pg.waitForTimeout(300);
+    await pg.fill('#exp-title', 'اشتراك انستغرام'); await pg.selectOption('#exp-currency', 'usd'); await pg.fill('#exp-amount', '20'); await pg.selectOption('#exp-src', 'owner');
+    await pg.evaluate(() => saveExpense(true)); await pg.waitForTimeout(1200);
+    fm = await H.call('/rest/v1/gmt_fin_moves?voided=eq.false', undefined, 'GET');
+    const exp = (await H.call('/rest/v1/gmt_expenses', undefined, 'GET')).find(e => e.title === 'اشتراك انستغرام');
+    ok(exp && fm.length === 1 && Number(fm[0].amount) === 20 && fm[0].ref === 'exp:' + exp.id, 'مصروف «من جيبي» 20$ ⇐ ضخّ 20 مربوط بالمصروف');
+    const box = await pg.evaluate(() => { const c = GMTLedger.centralCash({ invoices: [], transfers: [], comm: [], expenses: allExpenses, isMgmt: isHalebBranch, opening: 0, finMoves: allFinMoves }, null); return { t: c.total, oi: c.lines.ownerIn, ex: c.lines.expCentral }; });
+    ok(Math.abs(box.t) < 0.01 && box.oi === 20 && box.ex === 20, 'الصندوق: ضخّ 20 − مصروف 20 = 0 (ما بيتأثّر): ' + JSON.stringify(box));
+    await pg.evaluate(id => { window.GMTAsk.prompt = async () => 'غلط'; return deleteExpense(id); }, exp.id); await pg.waitForTimeout(1000);
+    fm = await H.call('/rest/v1/gmt_fin_moves?voided=eq.false', undefined, 'GET');
+    ok(fm.length === 0, 'إبطال المصروف ⇐ ضخّه المربوط انبطل');
+    const real = errs.filter(e => !/status of (400|401|404|406|503)|Failed to load resource|favicon/.test(e));
+    ok(!real.length, 'لا أخطاء JS ' + real.slice(0, 2).join(' / '));
+    await browser.close();
+  }
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

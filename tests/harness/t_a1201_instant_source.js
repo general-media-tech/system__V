@@ -1,0 +1,46 @@
+// (المالك seq A1196 · A1200 · A1201) الشراء الفوري: «من وين؟» + الخانة الفاضية = غير مدفوعة
+//  ① دفعة فاضية ⇐ cash_payment = 0 (كانت «مدفوعة كلها» ⇐ الكروما PO-0058 انكتبت مدفوعة 180$ «دفعها: محمد خير» بلا ما حدا يكتب)
+//  ② «🏦 صندوق الإدارة» ⇐ قيد الدفتر عليه «من: الصندوق» ⇐ بينقص الصندوق
+//  ③ «💼 من جيبي» ⇐ «من: جيب المالك» ⇐ تمويل من المالك (ما بينقص الصندوق)
+const H = require('./h.js');
+let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  await H.seed();
+  const [A] = await H.call('/rest/v1/products', [{ name: 'كروما تجربة', barcode: 'KR-T1', price: 80, wholesale_price: 65, net_cost: 24, cost_price: 18, haleb: 0 }]);
+  const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 390, h: 844, mobile: true, wait: 7000 });
+  await pg.evaluate(() => { GMTAsk.confirm = async () => true; GMTAsk.choose = async (m, o) => (o.choices && o.choices[0] && o.choices[0].k) || null; });
+  const save = async (cash, payer, sup) => {
+    await pg.evaluate(([a, cash, payer, sup]) => {
+      openInstantModal(); insCart = []; insAddToCart(a); const c = insCart[0]; c.qty = 2; c.unitPrice = 50;
+      document.getElementById('ins-supplier').value = sup; document.getElementById('ins-cash-payment').value = cash;
+      const sel = document.getElementById('ins-payer'); sel.value = payer; if (sel.onchange) sel.onchange();
+      return saveInstantPurchase();
+    }, [A.id, cash, payer, sup]);
+    await sleep(3500);
+  };
+  const lab = await pg.evaluate(() => { openInstantModal(); return { opts: [...document.querySelectorAll('#ins-payer option')].map(o => o.value + '=' + o.textContent), ph: document.getElementById('ins-cash-payment').placeholder }; });
+  ok(lab.opts.some(o => /^pocket=.*من جيبي/.test(o)) && lab.opts.some(o => /^=.*صندوق الإدارة/.test(o)), '«من دفع؟» فيها 🏦 صندوق الإدارة و💼 من جيبي: ' + lab.opts.slice(0, 2).join(' | '));
+  await pg.evaluate(() => { const m = document.getElementById('instantModal'); m && m.classList.remove('open'); });
+  await save('', '', 'مورّد فاضي');
+  let D = await H.call('/__dump', undefined, 'GET');
+  const i1 = (D.import_log || []).find(x => x.supplier === 'مورّد فاضي');
+  ok(i1 && Number(i1.cash_payment) === 0, '① الخانة الفاضية ⇐ غير مدفوعة (cash_payment 0): ' + (i1 && i1.cash_payment));
+  ok(!(D.gmt_expenses || []).some(e => i1 && new RegExp('\\[PO:' + i1.id + ':').test(e.note || '') && Number(e.amount) > 0), '① وما في قيد دفع بالدفتر');
+  await save('100', '', 'مورّد صندوق');
+  D = await H.call('/__dump', undefined, 'GET');
+  const i2 = (D.import_log || []).find(x => x.supplier === 'مورّد صندوق');
+  const e2 = (D.gmt_expenses || []).find(e => i2 && new RegExp('\\[PO:' + i2.id + ':g').test(e.note || ''));
+  ok(e2 && /من: الصندوق/.test(e2.note) && Number(e2.amount) === 100, '② «صندوق الإدارة» ⇐ قيد 100 عليه «من: الصندوق»: ' + (e2 && e2.note));
+  await save('100', 'pocket', 'مورّد جيب');
+  D = await H.call('/__dump', undefined, 'GET');
+  const i3 = (D.import_log || []).find(x => x.supplier === 'مورّد جيب');
+  const e3 = (D.gmt_expenses || []).find(e => i3 && new RegExp('\\[PO:' + i3.id + ':g').test(e.note || ''));
+  ok(e3 && /من: جيب المالك/.test(e3.note), '③ «من جيبي» ⇐ قيد عليه «من: جيب المالك»: ' + (e3 && e3.note));
+  const src = await pg.evaluate(([n2, n3]) => [GMTLedger.fundSource({ note: n2, amount: 100, created_at: new Date().toISOString() }), GMTLedger.fundSource({ note: n3, amount: 100, created_at: new Date().toISOString() })], [e2 && e2.note, e3 && e3.note]);
+  ok(src[0] === 'cash' && src[1] === 'owner', '②③ المحاسبة: الأولى من الصندوق · التانية تمويل من المالك: ' + src.join(','));
+  const real = errs.filter(e => !/status of (400|401|404|406|503)|Failed to load resource|favicon/.test(e));
+  ok(!real.length, 'لا أخطاء JS ' + real.slice(0, 2).join(' / '));
+  await browser.close();
+  console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

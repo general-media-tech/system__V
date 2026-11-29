@@ -92,13 +92,22 @@
     var _usd = usdOf({ amount: v.amount, currency: cur, fx_rate: fx }), _rem = summary(p, of(pid)).remaining;
     var row = { purchase_id: pid, kind: v.kind || (_usd >= _rem - 0.005 && _rem > 0 ? 'final' : 'partial'), amount: r2(v.amount), currency: cur, fx_rate: fx, usd: usdOf({ amount: v.amount, currency: cur, fx_rate: fx }),
       method: v.method || null, ref_no: v.ref_no || null, paid_at: v.paid_at || today(), due_at: v.due_at || null, paid_by: v.paid_by || who() || null, note: v.note || null, created_by: who() || null, voided: false };
-    await req('POST', 'gmt_po_payments', row, 'return=minimal');
+    var ins = await req('POST', 'gmt_po_payments', row, 'return=representation');
+    var rec = (Array.isArray(ins) ? ins[0] : ins) || {};
+    /* (seq A1196 · A1201) «من وين؟» — «من جيبي» = ضخّ المالك للصندوق مربوط بالدفعة (ref) ثمّ الدفعة من الصندوق: الصندوق صافيه صفر وحساب المالك بيزيد */
+    if (v.src === 'owner' && rec.id) {
+      try { await req('POST', 'gmt_fin_moves', { kind: 'owner_in', amount: r2(row.usd), box: 'admin', at: row.paid_at, party: row.paid_by || null, ref: 'po_pay:' + rec.id,
+                                                 note: 'ضخّ لدفعة فاتورة ' + (p.inv_number || pid) + ' (من جيب المالك)', created_by: who() || null, voided: false }, 'return=minimal'); }
+      catch (eF) { if (typeof g.toast === 'function') g.toast('⚠️ الدفعة انسجّلت بس ضخّ المالك ما انكتب: ' + eF.message + ' — سجّله من المحاسبة «💵 دخل مال»', 'err'); }
+    }
     var sum = await writeCash(pid);
     try { g.GMTAudit && GMTAudit.log({ action: 'po_payment_add', entity: 'import_log', entityId: String(pid), entityName: p.inv_number || '', newValue: row.amount + ' ' + cur + ' = ' + row.usd + '$' }); } catch (_) {}
     return sum;
   }
   async function voidPay(p, id, why) {
     await req('PATCH', 'gmt_po_payments?id=eq.' + encodeURIComponent(id) + '&voided=is.false', { voided: true, voided_at: new Date().toISOString(), voided_by: who() || null, void_reason: why }, 'return=minimal');
+    /* (A1201) دفعة «من جيبي» انلغت ⇐ ضخّها المربوط بينلغي معها */
+    try { await req('PATCH', 'gmt_fin_moves?ref=eq.' + encodeURIComponent('po_pay:' + id) + '&voided=is.false', { voided: true, voided_at: new Date().toISOString(), voided_by: who() || null, void_reason: 'إلغاء الدفعة: ' + why }, 'return=minimal'); } catch (_) {}
     var sum = await writeCash(p.id);
     try { g.GMTAudit && GMTAudit.log({ action: 'po_payment_void', entity: 'import_log', entityId: String(p.id), reason: why }); } catch (_) {}
     return sum;
@@ -170,7 +179,8 @@
               { k: 'ref_no', label: 'رقم الإيصال/الحوالة', placeholder: 'اختياري' },
               { k: 'paid_at', label: 'تاريخ الدفع', type: 'date', value: today() },
               { k: 'due_at', label: 'استحقاق الباقي (إن بقي شي)', type: 'date' },
-              { k: 'paid_by', label: 'مين دفع', value: who() },
+              { k: 'src', label: 'من وين انْدفعت؟', options: [{ v: 'box', t: '🏦 من صندوق الإدارة' }, { v: 'owner', t: '💼 من جيبي (ضخّ للصندوق + دفعة)' }], value: 'box' },
+              { k: 'paid_by', label: 'مين سجّل/دفع', value: who() },
               { k: 'note', label: 'ملاحظة', placeholder: 'اختياري' }],
             submit: function (x) {
               if (!(num(x.amount) > 0)) return { error: 'اكتب مبلغاً أكبر من صفر', field: 'amount' };

@@ -23,3 +23,7 @@ alter table public.gmt_fin_moves enable row level security;
 create policy gmt_fin_moves_select on public.gmt_fin_moves for select using (true);
 create policy gmt_fin_moves_insert on public.gmt_fin_moves for insert with check (true);
 create policy gmt_fin_moves_update on public.gmt_fin_moves for update using (true);
+
+-- (seq A1201) ربط الضخّ التلقائي بمصدره: «من جيبي» بنافذة الدفعة ⇐ ref = 'po_pay:<id>' · 'exp:<id>' (إلغاء الدفعة بيلغي الضخّ)
+alter table public.gmt_fin_moves add column if not exists ref text;
+create index if not exists gmt_fin_moves_ref_idx on public.gmt_fin_moves (ref);

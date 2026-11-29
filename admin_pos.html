@@ -542,9 +542,9 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-suggest.js?v=20261127c5"></script>
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-ledger.js?v=20261129a9"></script>
+  <script src="gmt-ledger.js?v=20261129a10"></script>
   <script src="gmt-debts.js?v=20261129a9"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
-  <script src="gmt-popay.js?v=20261127b47"></script><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
+  <script src="gmt-popay.js?v=20261129a10"></script><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261127b46"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261129a7"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
   <script src="gmt-staff.js?v=20261129a1"></script>
@@ -4283,6 +4283,14 @@ function openAddExpenseModal(isGeneral) {
       <div id="exp-kind-hint" style="display:none;font-size:10.5px;font-weight:800;color:#0f1219;margin-top:5px;">🏢 يُسجَّل أيضاً في «سجلّ الأصول» باسمه وقيمته وتاريخه (عند اعتماده) — ولا يُطرح من الربح.</div>
       </div>`}
 
+${acct === 'general' ? `<div style="margin-bottom:12px;">
+      <!-- (seq A1196 · A1201) «الدفعات لازم تتاخد من الكاش اللي بالصندوق … أو ينعرف من وين اندفع» -->
+      <label style="font-size:11px;font-weight:800;color:var(--text2);display:block;margin-bottom:5px;">من وين انْدفع؟</label>
+      <select id="exp-src" style="width:100%;border:2px solid var(--border);border-radius:10px;padding:10px 14px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;outline:none;box-sizing:border-box;">
+        <option value="box" selected>🏦 من صندوق الإدارة</option>
+        <option value="owner">💼 من جيبي (ضخّ للصندوق + مصروف — الصندوق ما بيتأثّر)</option>
+      </select>
+    </div>` : ''}
 <div style="margin-bottom:16px;">
       <label style="font-size:11px;font-weight:800;color:var(--text2);display:block;margin-bottom:5px;">ملاحظة (اختياري)</label>
       <input type="text" id="exp-note" placeholder="تفاصيل إضافية..."
@@ -4360,6 +4368,16 @@ async function saveExpense(isGeneral) {
     }
     const rec = Array.isArray(res) ? res[0] : res;
     if (rec) allExpenses.unshift(rec);
+    /* (A1201) «من جيبي» ⇐ ضخّ المالك مربوط بالمصروف (ref exp:id) — الصندوق صافيه صفر وحساب المالك بيزيد */
+    if (rec && rec.id && isGeneral && !isDrawing && document.getElementById('exp-src')?.value === 'owner') {
+      const usdAmt = currency === 'usd' ? amount : (exchangeRate > 0 ? amount / exchangeRate : 0);
+      try {
+        const fm = await sb('POST', '/rest/v1/gmt_fin_moves', { kind: 'owner_in', amount: Math.round(usdAmt * 100) / 100, box: 'admin', at: (createdAt || '').slice(0, 10) || _today,
+          ref: 'exp:' + rec.id, note: 'ضخّ لمصروف «' + title + '» (من جيب المالك)', party: GMTLedger.finCfg().ownerNames[0] || null,
+          created_by: (window.GMTRole && GMTRole.name && GMTRole.name()) || 'admin', voided: false }, { Prefer: 'return=representation' });
+        const fr = (Array.isArray(fm) ? fm : ((fm && fm.data) || [fm]))[0]; if (fr) allFinMoves.unshift(fr);
+      } catch (eF) { showToast('⚠️ المصروف انحفظ بس ضخّ المالك ما انكتب: ' + eF.message + ' — سجّله من «💵 دخل مال»', 'err'); }
+    }
     const _asset = rec ? await assetFromExpense(rec) : null;   // (TASK-0210) رأسماليّ معتمد ⇒ سجلّ الأصول
 
     // إذا فرع ومُعتمد فوراً — ينقص من صندوق الفرع
@@ -4465,6 +4483,15 @@ async function deleteExpense(id) {
         _reverted = ' · أُعيد ' + usdAmt.toFixed(2) + '$ لصندوق الفرع';
       } catch (e2) { _reverted = ' · ⚠️ تعذّر عكس خصم الصندوق: ' + ((e2 && e2.message) || e2); }
     }
+    /* (A1201) مصروف «من جيبي» انبطل ⇐ ضخّه المربوط بينبطل معه */
+    try {
+      const _fm = allFinMoves.filter(f => f.ref === 'exp:' + id && !f.voided);
+      if (_fm.length) {
+        await sb('PATCH', '/rest/v1/gmt_fin_moves?ref=eq.' + encodeURIComponent('exp:' + id) + '&voided=is.false', { voided: true, voided_at: new Date().toISOString(), voided_by: 'admin', void_reason: 'إبطال المصروف: ' + reason.trim() }, { Prefer: 'return=minimal' });
+        _fm.forEach(f => { f.voided = true; f.void_reason = 'إبطال المصروف'; });
+        _reverted += ' · وانلغى ضخّه المربوط';
+      }
+    } catch (_) {}
     const _av = _e ? await voidAssetOfExpense(_e, reason.trim()) : 0;   // (TASK-0210) وأصله
     showToast('✅ أُبطل المصروف (محفوظ للتدقيق)' + _reverted + (_av ? ' · وأُبطل أصله من السجلّ' : ''), _reverted.indexOf('⚠️') >= 0 ? 'err' : 'ok');
     renderExpenses();
@@ -6369,7 +6396,7 @@ async function accFinMove(dir) {
   if (x.kind === 'loan') { if (window.GMTDebts) GMTDebts.openNew({ direction: 'i_owe', amount: x.amount, cash_box: 'admin', note: x.note }); return; }
   const row = { kind: x.kind, amount: Math.round(parseFloat(x.amount) * 100) / 100, box: 'admin', at: x.at || new Date().toISOString().slice(0, 10),
     party: /^owner_/.test(x.kind) ? (GMTLedger.finCfg().ownerNames[0] || 'المالك') : null, note: String(x.note || '').trim() || null,
-    created_by: (window.GMTRole && GMTRole.name && GMTRole.name()) || 'admin' };
+    created_by: (window.GMTRole && GMTRole.name && GMTRole.name()) || 'admin', voided: false };
   try {
     const r = await sb('POST', '/rest/v1/gmt_fin_moves', row, { Prefer: 'return=representation' });
     const rec = (Array.isArray(r) ? r : ((r && r.data) || [r]))[0] || row; allFinMoves.unshift(rec);
@@ -7455,7 +7482,7 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261129a9"></script>
+<script src="gmt-whatsnew.js?v=20261129a10"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
