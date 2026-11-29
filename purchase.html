@@ -220,7 +220,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-podocs.js?v=20261127b47"></script>
   <script src="gmt-xlmap.js?v=20261125b37"></script><!-- (TASK-B0564 · A989–A991) النظام يتعلّم شكل ملف كلّ مورّد --><!-- (TASK-B0560 · A1004 P6) أرشيف المستندات الخاصّ -->
   <script src="gmt-porecords.js?v=20261125b20"></script><!-- (TASK-B0547 · A1004 P2) سجلّات موحّدة -->
-  <script src="gmt-popay.js?v=20261130a18"></script><!-- (TASK-B0545 · A1004 P1) دفعات متعدّدة لفاتورة الشراء -->
+  <script src="gmt-popay.js?v=20261130a23"></script><!-- (TASK-B0545 · A1004 P1) دفعات متعدّدة لفاتورة الشراء -->
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261124b3" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
@@ -668,10 +668,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
     <div class="grid grid-cols-2 gap-3">
       <div><label class="block text-[10px] font-bold text-gray-500 mb-1">تكاليف نقل $</label>
         <input type="number" id="cost-transport" min="0" step="0.01" placeholder="0.00" oninput="updateTotalCosts()"
-          class="w-full p-2.5 bg-white rounded-xl outline-none text-sm font-bold border border-gray-200"></div>
+          class="w-full p-2.5 bg-white rounded-xl outline-none text-sm font-bold border border-gray-200"><div class="cst-row" data-cst-row="cost_transport"></div></div>
       <div><label class="block text-[10px] font-bold text-gray-500 mb-1">شحن إلى سوريا $</label>
         <input type="number" id="cost-shipping" min="0" step="0.01" placeholder="0.00" oninput="updateTotalCosts()"
-          class="w-full p-2.5 bg-white rounded-xl outline-none text-sm font-bold border border-gray-200">
+          class="w-full p-2.5 bg-white rounded-xl outline-none text-sm font-bold border border-gray-200"><div class="cst-row" data-cst-row="cost_shipping"></div>
         <!-- (seq B1045 «الاوربية مندفع على الوزن مو على الحجم») حاسبة الشحن الأوروبي: كغ × سعر الكيلو ⇒ تملأ خانة الشحن -->
         <div id="ship-kg-box" class="flex items-center gap-1 mt-1 text-[10px] font-bold text-gray-500">
           <input type="number" id="ship-kg" min="0" step="0.01" placeholder="كغ" oninput="shipByKg()" class="w-14 p-1 border rounded-lg text-[11px]">
@@ -679,13 +679,13 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
           <span id="ship-kg-note">الشحن الأوروبي بالوزن</span></div></div>
       <div><label class="block text-[10px] font-bold text-gray-500 mb-1">جمارك $</label>
         <input type="number" id="cost-customs" min="0" step="0.01" placeholder="0.00" oninput="updateTotalCosts()"
-          class="w-full p-2.5 bg-white rounded-xl outline-none text-sm font-bold border border-gray-200"></div>
+          class="w-full p-2.5 bg-white rounded-xl outline-none text-sm font-bold border border-gray-200"><div class="cst-row" data-cst-row="cost_customs"></div></div>
       <div><label class="block text-[10px] font-bold text-gray-500 mb-1">داخل سوريا $</label>
         <input type="number" id="cost-local" min="0" step="0.01" placeholder="0.00" oninput="updateTotalCosts()"
-          class="w-full p-2.5 bg-white rounded-xl outline-none text-sm font-bold border border-gray-200"></div>
+          class="w-full p-2.5 bg-white rounded-xl outline-none text-sm font-bold border border-gray-200"><div class="cst-row" data-cst-row="cost_local"></div></div>
       <div><label class="block text-[10px] font-bold text-gray-500 mb-1">أجور تحويل وأخرى $</label>
         <input type="number" id="cost-transfer" min="0" step="0.01" placeholder="0.00" oninput="updateTotalCosts()"
-          class="w-full p-2.5 bg-white rounded-xl outline-none text-sm font-bold border border-gray-200"></div>
+          class="w-full p-2.5 bg-white rounded-xl outline-none text-sm font-bold border border-gray-200"><div class="cst-row" data-cst-row="cost_transfer"></div></div>
     </div>
     <div class="flex items-center justify-between pt-2 border-t border-blue-200">
       <span class="text-[11px] font-bold text-gray-500">إجمالي التكاليف:</span>
@@ -1624,7 +1624,7 @@ function render(){
 
 // ── ADD/EDIT IMPORT MODAL ────────────────────────────────
 function openAddModal(){
-  editId=null; cart=[]; exRows=[]; fileUrl=''; imgUrl='';
+  editId=null; cart=[]; exRows=[]; fileUrl=''; imgUrl=''; window.__formCst={};
   document.getElementById('modal-title').textContent='تسجيل شحنة استيراد جديدة';
   resetForm();
   document.getElementById('addModal').classList.remove('hidden');
@@ -1657,6 +1657,9 @@ function openEdit(id){
   document.getElementById('cost-customs').value=s.cost_customs||'';
   document.getElementById('cost-local').value=s.cost_local||'';
   document.getElementById('cost-transfer').value=s.cost_transfer||'';
+  /* (ACC #١) حالة كلّ تكلفة من الفاتورة (cost_status — وإلّا costs_paid القديم) */
+  { window.__formCst={}; let _cs=s.cost_status; if(typeof _cs==='string'){try{_cs=JSON.parse(_cs);}catch(_){_cs=null;}}
+    ['cost_transport','cost_shipping','cost_customs','cost_local','cost_transfer'].forEach(k=>{ if(Number(s[k])>0) window.__formCst[k]=(_cs&&_cs[k]&&_cs[k].state)||(_cs?'unpaid':(s.costs_paid?'paid':'unpaid')); }); }
   document.getElementById('in-cash-payment').value=(s.cash_payment!=null?s.cash_payment:'');
   document.getElementById('file-hint').classList.toggle('hidden',!fileUrl);
   document.getElementById('file-prev').classList.add('hidden');
@@ -2444,6 +2447,32 @@ function updateTotalCosts(){
   const t=gv('cost-transport')+gv('cost-shipping')+gv('cost-customs')+gv('cost-local')+gv('cost-transfer');
   document.getElementById('total-costs-display').textContent='$ '+t.toFixed(2);
   updateRemaining();
+  try{paintFormCst();}catch(_){}
+}
+/* (ACC #١ · seq A1226 «كتبت تكاليف … منين بسجّل إنّه دفعتها أو لا؟») جنب كلّ خانة تكلفة: ⏳ غير مدفوع · 📦 عند الاستلام · ✅ مدفوع —
+   نفس الحالة اللي بنافذة «💳 الدفعات» (cost_status) · بتنحفظ مع الفاتورة · «✅ مدفوع» بيسأل «من وين؟» بس إذا الكاش ما بيكفّي */
+window.__formCst = window.__formCst || {};
+const CST_LBL={unpaid:'⏳ غير مدفوع',on_receipt:'📦 عند الاستلام',paid:'✅ مدفوع'};
+function paintFormCst(){
+  document.querySelectorAll('[data-cst-row]').forEach(row=>{
+    const k=row.getAttribute('data-cst-row'), v=gv(k.replace('_','-'));
+    if(!(v>0)){row.innerHTML='';return;}
+    const cur=window.__formCst[k]||'unpaid';
+    row.innerHTML='<div class="flex gap-1 mt-1">'+['unpaid','on_receipt','paid'].map(st=>'<button type="button" data-cst-set="'+k+':'+st+'" class="flex-1 rounded-lg px-1 py-0.5 text-[10px] font-black border '+(cur===st?(st==='paid'?'bg-emerald-600 text-white border-emerald-600':st==='on_receipt'?'bg-amber-500 text-white border-amber-500':'bg-red-600 text-white border-red-600'):'bg-white text-gray-500 border-gray-200')+'">'+CST_LBL[st]+'</button>').join('')+'</div>';
+  });
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cst-set]');if(!b)return;const a=b.getAttribute('data-cst-set').split(':');window.__formCst[a[0]]=a[1];paintFormCst();});
+/* بعد الحفظ: كلّ خانة حالتها متل ما اخترت (نفس دالّة نافذة الدفعات ⇒ الدفتر و«من وين» والسجلّ) */
+async function applyFormCst(row){
+  if(!row||row.id==null||!window.GMTPoPay||!GMTPoPay.setCostState)return;
+  const want={}; Object.keys(window.__formCst||{}).forEach(k=>{ if(Number(row[k])>0) (want[window.__formCst[k]]=want[window.__formCst[k]]||[]).push(k); });
+  let p=row;
+  for(const st of ['unpaid','on_receipt','paid']){
+    if(!want[st])continue;
+    try{ const R=await GMTPoPay.setCostState(p,want[st],st); if(R&&R.changed){ p=R.p; const i=ships.findIndex(x=>String(x.id)===String(p.id)); if(i>=0) ships[i]={...ships[i],cost_status:p.cost_status,costs_paid:p.costs_paid};
+      try{ await ledgerSyncId(p.id, R.change&&R.change.kind==='void'?{allowReduce:true,reduceReason:R.change.reason}:{}); }catch(_){} } }
+    catch(e){ toast('⚠️ انحفظت الفاتورة بس ما انحفظت حالة دفع التكاليف: '+e.message,'err'); }
+  }
 }
 function calcCosts(){
   const tc=gv('cost-transport')+gv('cost-shipping')+gv('cost-customs')+gv('cost-local')+gv('cost-transfer');
@@ -4677,6 +4706,8 @@ async function saveShipment(){
         });
       }
     }
+    /* (ACC #١) حالة دفع كلّ تكلفة متل ما انختارت جنب خانتها */
+    { const _row=editId?ships.find(x=>String(x.id)===String(editId)):ships[0]; await applyFormCst(_row); }
     closeAddModal();render();switchTab(editId?_activeTab:'transit');
     try{ if(window.GMTStoreSync&&GMTStoreSync.refreshIncoming) GMTStoreSync.refreshIncoming(); }catch(_){}   /* «على الطريق» في المتجر (seq 775) */
   }catch(e){toast('خطأ: '+e.message,'err');}
@@ -7112,7 +7143,7 @@ try {
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261130a22"></script>
+<script src="gmt-whatsnew.js?v=20261130a23"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
