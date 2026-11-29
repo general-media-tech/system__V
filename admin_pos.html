@@ -543,10 +543,10 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-ledger.js?v=20261129a11"></script>
-  <script src="gmt-debts.js?v=20261129a9"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
+  <script src="gmt-debts.js?v=20261129a12"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
   <script src="gmt-popay.js?v=20261129a11"></script><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261127b46"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
-  <script src="gmt-books.js?v=20261129a7"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
+  <script src="gmt-books.js?v=20261129a12"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
   <script src="gmt-staff.js?v=20261129a11"></script>
   <script src="gmt-custledger.js?v=20261127b47"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
@@ -3572,6 +3572,8 @@ async function loadManualDebts() {
    مستثنى: الملغاة · الأرشيفيّة · فواتير التسوية (كمّيات بس — ما إلها دين). */
 function debtInvoiceRows() {
   const out = [];
+  /* (F1ج) أوردرات الشحن المشحونة/الواصلة اللي لسّا ما تحصّلت ⇐ «إلي عند شركة الشحن» — «💰 تم التحصيل» بالأوردرات بيدخّلها الصندوق وبيسكّرها */
+  if (window.GMTDebts && GMTDebts.openOrders) GMTDebts.openOrders(allOrdersAcc).forEach(o => out.push(GMTDebts.fromOrder(o)));
   (allDebts || []).forEach(i => { if (isOpenDebt(i)) out.push(GMTDebts.fromSale(i)); });
   if (window.GMTPoPay && GMTPoPay.summary) (allPurchases || []).forEach(p => {
     if (!p || /cancel/i.test(String(p.status || ''))) return;
@@ -3584,6 +3586,7 @@ function debtInvoiceRows() {
 }
 async function openDebtInvoice(r) {
   if (r.src === 'sale') { openBranchDebtsModal(r.branch_key || 'unknown'); return; }
+  if (r.src === 'order') { location.href = 'orders.html?order=' + encodeURIComponent(r.orderId) + '&do=open'; return; }   /* الأوردر نفسه مُبرَزاً (TASK-0242) ⇐ «💰 تم التحصيل» */
   const p = (allPurchases || []).find(x => String(x.id) === String(r.poId)); if (!p || !window.GMTPoPay) return;
   GMTPoPay.open(p, { onChange: async (pid, info) => {
     try {
@@ -6334,7 +6337,7 @@ let allReservationsAcc = [];   // gmt_reservations — العرابين والم
 
 async function loadOrdersForAccounting() {
   try {
-    allOrdersAcc = await _sbAll('/rest/v1/gmt_orders?select=id,branch,status,price,shipping_company,created_at');
+    allOrdersAcc = await _sbAll('/rest/v1/gmt_orders?select=id,branch,status,price,collect_amount,shipping_company,ship_from_office,transfer_state,name,serial_code,order_number,shipped_at,created_at,is_deleted');
     if (!Array.isArray(allOrdersAcc)) allOrdersAcc = [];
   } catch(e) { allOrdersAcc = []; }
 }
@@ -6710,11 +6713,12 @@ ${expHtml}${poHtml}
 window.openStatement = openStatement;
 
 /* (TASK-B0563 · seq B1101) السجلّ المالي الكامل — نفس بيانات لوحة المحاسبة وقواعد gmt-ledger */
-function openBooks(){
+async function openBooks(){
   if(!window.GMTBooks){ toast('وحدة السجلّ المالي غير محمّلة','err'); return; }
-  GMTBooks.open(()=>({ invoices: allInvoices, transfers: allTransfers, comm: allComm, expenses: allExpenses, purchases: allPurchases,
+  if (allAssets === null) { try { await loadAssets(); } catch (_) {} }   /* (A1207) الأصول من سجلّها (gmt_assets) */
+  GMTBooks.open(()=>({ assetsList: Array.isArray(allAssets) ? allAssets : null, invoices: allInvoices, transfers: allTransfers, comm: allComm, expenses: allExpenses, purchases: allPurchases,
     debts: allDebts, manualDebts: allManualDebts, reservations: allReservationsAcc, isMgmt: isHalebBranch, isExcluded: isExcludedBranch,
-    opening: accOpeningBalance, costFn: invCost, debtEvents: window.GMTDebts ? GMTDebts.events() : null, finMoves: allFinMoves }));
+    opening: accOpeningBalance, costFn: invCost, debtEvents: window.GMTDebts ? GMTDebts.events() : null, finMoves: allFinMoves, orders: allOrdersAcc }));
 }
 window.openBooks=openBooks;
 try{ if(new URLSearchParams(location.search).get('books')==='1'){ const _t=setInterval(()=>{ if(document.querySelector('[data-books-open]')){ clearInterval(_t); openBooks(); } },500); setTimeout(()=>clearInterval(_t),25000); } }catch(_){}
@@ -6766,11 +6770,11 @@ function renderAccounting() {
   const inTransitValue = inTransitShipments.reduce((s,p) => s + (Number(p.total_amount)||0), 0);
 
   // ════════ 6) المعلّق عند شركات الشحن (من الأوردرات) ════════
+  /* (F1ج · seq A1196 «عم نستنى اوردرات الشحن لتحصيلها») المعلّق = «المراد تحصيله» (collect_amount — المدفوع مسبقاً ما بيتحصّل) ·
+     بلا المحذوفة · الأوردر بلا شركة بينحسب «بلا شركة» (كان بيسقط) — نفس GMTDebts.openOrders */
   const shippingPending = {};
-  allOrdersAcc.forEach(o => {
-    if ((o.status === 'shipped' || o.status === 'delivered') && o.shipping_company) {
-      shippingPending[o.shipping_company] = (shippingPending[o.shipping_company]||0) + (Number(o.price)||0);
-    }
+  (window.GMTDebts && GMTDebts.openOrders ? GMTDebts.openOrders(allOrdersAcc) : []).forEach(o => {
+    const k = o.shipping_company || 'بلا شركة'; shippingPending[k] = (shippingPending[k]||0) + o._due;
   });
   const totalShippingPending = Object.values(shippingPending).reduce((s,v)=>s+v,0);
 
@@ -7518,7 +7522,7 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261129a11"></script>
+<script src="gmt-whatsnew.js?v=20261129a12"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

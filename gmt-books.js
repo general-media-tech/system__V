@@ -125,10 +125,15 @@
     var sum = function (a, f) { return r2(a.reduce(function (s, x) { return s + num(f(x)); }, 0)); };
     var pay = { suppliers: sum(sup, function (x) { return x.amount; }), costs: sum(costsDue, function (x) { return x.amount; }), commissions: sum(commDue, function (x) { return x.amount; }), manual: sum(iOwe, function (x) { return x.amount; }), deposits: sum(deps, function (x) { return x.deposit; }) };
     pay.total = r2(pay.suppliers + pay.costs + pay.commissions + pay.manual + pay.deposits);
-    var rec = { customers: sum(debts, function (x) { return x.remaining_amount != null ? x.remaining_amount : x.total; }), manual: sum(owedMe, function (x) { return x.amount; }) };
-    rec.total = r2(rec.customers + rec.manual);
+    /* (F1ج · seq A1196) أوردرات الشحن المشحونة/الواصلة اللي لسّا ما تحصّلت = لنا عند شركات الشحن */
+    var ordOpen = (g.GMTDebts && GMTDebts.openOrders) ? GMTDebts.openOrders(ctx.orders || []) : [];
+    var rec = { customers: sum(debts, function (x) { return x.remaining_amount != null ? x.remaining_amount : x.total; }), manual: sum(owedMe, function (x) { return x.amount; }), orders: sum(ordOpen, function (x) { return x._due; }) };
+    rec.total = r2(rec.customers + rec.manual + rec.orders);
     var cash = Lg && Lg.centralCash ? Lg.centralCash(ctx, null).total : 0;
-    var assets = r2((ctx.expenses || []).filter(function (e) { return e && !e.voided && e.approved !== false && Lg && !Lg.poInfo(e) && Lg.isCapital(e); }).reduce(function (s, e) { return s + Lg.usd(e); }, 0));
+    /* (seq A1206–A1207) الأصول = سجلّ «🏢 الأصول» (gmt_assets — الفان 6000 · لابتوبات · …) إذا انمرّر؛ المصاريف الرأسمالية بتنسخ له تلقائياً ⇒ ما في عدّ مرّتين */
+    var assets = Array.isArray(ctx.assetsList)
+      ? r2(ctx.assetsList.filter(function (a) { return a && !a.voided && String(a.currency || 'usd') !== 'syp'; }).reduce(function (s, a) { return s + num(a.value); }, 0))
+      : r2((ctx.expenses || []).filter(function (e) { return e && !e.voided && e.approved !== false && Lg && !Lg.poInfo(e) && Lg.isCapital(e); }).reduce(function (s, e) { return s + Lg.usd(e); }, 0));
     var stock = ctx.stock || { value: 0, units: 0, noCost: 0 };
     return { cash: r2(cash), receivables: rec, payables: pay, stock: stock, assets: assets, net: r2(cash + rec.total + num(stock.value) + assets - pay.total),
       lists: { suppliers: sup.sort(function (a, b) { return b.amount - a.amount; }), costs: costsDue, commissions: commDue.length, manualIOwe: iOwe, manualOwedMe: owedMe, deposits: deps.length, debts: debts.length } };
@@ -205,7 +210,7 @@
       if (st.tab === 'pos') {
         body = '<div style="font-size:11.5px;color:#64748b;margin-bottom:8px">هلّق (' + ymd(new Date().toISOString()) + ') — من كلّ السنين</div>' +
           '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px">' +
-          '<div style="background:#fff;border:1px solid #bbf7d0;border-radius:12px;padding:8px 12px"><div style="font-weight:900;color:#15803d;margin-bottom:4px">✅ ما لنا</div>' + line('💰 الصندوق المركزي', P.cash) + line('🧾 ديون الزبائن (آجل)', P.receivables.customers, null, P.lists.debts + ' فاتورة') + line('📝 ديون يدوية لنا', P.receivables.manual) +
+          '<div style="background:#fff;border:1px solid #bbf7d0;border-radius:12px;padding:8px 12px"><div style="font-weight:900;color:#15803d;margin-bottom:4px">✅ ما لنا</div>' + line('💰 الصندوق المركزي', P.cash) + line('🧾 ديون الزبائن (آجل)', P.receivables.customers, null, P.lists.debts + ' فاتورة') + line('📝 ديون يدوية لنا', P.receivables.manual) + (P.receivables.orders ? line('📦 أوردرات شحن بانتظار التحصيل', P.receivables.orders) : '') +
           line('📦 البضاعة بالمخزون (بالكلفة)', P.stock.value, null, P.stock.noCost ? P.stock.noCost + ' قطعة بلا كلفة ما انحسبت' : '') + line('🏗️ الأصول (معدّات/تجهيز)', P.assets) + '</div>' +
           '<div style="background:#fff;border:1px solid #fecaca;border-radius:12px;padding:8px 12px"><div style="font-weight:900;color:#b91c1c;margin-bottom:4px">⏳ علينا (مترتّب)</div>' + line('🏭 للمورّدين', P.payables.suppliers, '#b91c1c', P.lists.suppliers.length + ' فاتورة') + line('🛃 شحن وجمارك لسّا عليها', P.payables.costs, '#b91c1c', P.lists.costs.length + ' فاتورة') +
           line('🤝 عمولات ما اندفعت', P.payables.commissions, '#b91c1c') + line('📝 ديون يدوية علينا', P.payables.manual, '#b91c1c') + line('🎟️ عرابين زبائن (بضاعة لازم نسلّمها)', P.payables.deposits, '#b91c1c', P.lists.deposits + ' حجز') + '</div></div>' +

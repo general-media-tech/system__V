@@ -24,6 +24,20 @@ const D = window.GMTDebts;
   ok(D.cashMoves([{ id: 'x', debt_id: 'z', direction: 'owed_to_me', kind: 'create', amount: 100, cash_box: null }]).out === 0, 'دين بلا حركة كاش ما بيمسّ الصندوق');
   ok(D.overdue({ remaining: 5, due_date: '2026-01-01' }, '2026-11-29') && !D.overdue({ remaining: 0, due_date: '2026-01-01' }, '2026-11-29'), 'متأخّر = مفتوح وفات موعده');
 
+  // (F1ج · A1196) أوردرات الشحن بانتظار التحصيل: المشحونة/الواصلة بس · المبلغ = المراد تحصيله · بلا المحذوفة
+  const ORD = [{ id: 1, status: 'shipped', price: 100, collect_amount: 87, shipping_company: 'الحضارة', serial_code: 'S-1', name: 'زبون' },
+               { id: 2, status: 'delivered', price: 3000, collect_amount: null, shipping_company: '', ship_from_office: 'المفتي', transfer_state: 'asked' },
+               { id: 3, status: 'completed', price: 50 }, { id: 4, status: 'shipped', price: 40, is_deleted: true }, { id: 5, status: 'returned', price: 60 }, { id: 6, status: 'pending', price: 70 },
+               { id: 7, status: 'shipped', price: 30, collect_amount: 0 }];
+  const OO = D.openOrders(ORD);
+  ok(OO.length === 2 && OO[0]._due === 87 && OO[1]._due === 3000, 'أوردرات بانتظار التحصيل: المشحون (87 = المراد تحصيله) + الواصل (3000) · بلا المحصَّل/المحذوف/المرتجع/المعلّق/المدفوع مسبقاً');
+  const R2 = D.fromOrder(OO[1]);
+  ok(R2.src === 'order' && R2.direction === 'owed_to_me' && R2.person_name === 'المفتي' && R2.remaining === 3000 && /انطلبت الحوالة/.test(R2.note), 'صفّ الأوردر: «إلي عند» المكتب/الشركة · الباقي 3000 · «انطلبت الحوالة»');
+  window.GMTDebts = D; require('../../gmt-ledger.js'); require('../../gmt-books.js');
+  const PB = window.GMTBooks.position({ invoices: [], transfers: [], comm: [], expenses: [], purchases: [], manualDebts: [], debts: [], reservations: [], orders: ORD,
+    assetsList: [{ name: 'فان', value: 6000 }, { name: 'لابتوبات', value: 300 }, { name: 'قديم', value: 999, voided: true }], isMgmt: () => true, opening: 0 });
+  ok(PB.receivables.orders === 3087 && PB.assets === 6300, 'الميزانية: «لنا» فيها الأوردرات 3087 · الأصول من سجلّها 6300 (بلا الملغى): ' + JSON.stringify({ o: PB.receivables.orders, a: PB.assets }));
+
   // ── ب) الواجهة (390 و1366) ──
   for (const W of [390, 1366]) {
     await H.seed();

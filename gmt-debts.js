@@ -18,7 +18,7 @@
   var DIR = { owed_to_me: { t: 'إلي عنده', s: 'هو بيدفعلي', ico: '💰', clr: '#b91c1c', bg: '#fef2f2' },
               i_owe: { t: 'إلو عندي', s: 'أنا بدفعله', ico: '💸', clr: '#334155', bg: '#f1f5f9' } };
   /* (seq A1197) «مو بس الديون اليدوية — فواتير بيع أو شراء بالدين» ⇐ نفس التبويب بيجمع ٣ مصادر */
-  var SRC = { manual: { t: 'دين يدوي', ico: '✍️' }, sale: { t: 'فاتورة بيع بالدين', ico: '🧾' }, purchase: { t: 'فاتورة شراء مو مدفوعة', ico: '🛒' } };
+  var SRC = { manual: { t: 'دين يدوي', ico: '✍️' }, sale: { t: 'فاتورة بيع بالدين', ico: '🧾' }, purchase: { t: 'فاتورة شراء مو مدفوعة', ico: '🛒' }, order: { t: 'أوردر شحن بانتظار التحصيل', ico: '📦' } };
   var KIND = { create: 'تسجيل الدين', payment: 'دفعة', writeoff: 'شطب (مسامحة)', reverse: 'عكس حدث', edit: 'تعديل', void: 'إبطال' };
 
   /* ═════════ منطق صافٍ (بلا شبكة — مختبَر بـt_debts_v2) ═════════ */
@@ -200,7 +200,7 @@
         (num(d._paid) > 0.005 ? '<div style="font-size:10px;color:#64748b;font-weight:700;margin-top:2px">من ' + money(d.amount) + ' · دُفع ' + money(d._paid) + '</div>' : '') +
       '</div></div>' +
       '<div class="gd-acts"><button class="gd-btn" data-gd-inv="' + esc(d.id) + '" style="background:#dcfce7;color:#15803d;flex:1">' +
-        (d.src === 'purchase' ? '💵 دفعة للمورّد · الدفعات' : '💵 تحصيل · فتح الفاتورة') + '</button></div></div>';
+        (d.src === 'purchase' ? '💵 دفعة للمورّد · الدفعات' : d.src === 'order' ? '📦 فتح الأوردر (💰 تم التحصيل منه)' : '💵 تحصيل · فتح الفاتورة') + '</button></div></div>';
   }
   function filtered(list) {
     var q = normName(ST.q);
@@ -245,7 +245,7 @@
       '<div class="gd-bar">' +
         '<input data-gd-q placeholder="🔎 دوّر بالاسم · الملاحظة · رقم الفاتورة · المبلغ…" value="' + esc(ST.q) + '">' +
         '<select data-gd-dir><option value="all">الاتجاهين</option><option value="owed_to_me">💰 إلي عندن</option><option value="i_owe">💸 إلن عندي</option></select>' +
-        '<select data-gd-src><option value="all">كلّ المصادر</option><option value="manual">✍️ ديون يدوية (' + bySrc('manual').length + ')</option><option value="sale">🧾 فواتير بيع بالدين (' + bySrc('sale').length + ')</option><option value="purchase">🛒 فواتير شراء مو مدفوعة (' + bySrc('purchase').length + ')</option></select>' +
+        '<select data-gd-src><option value="all">كلّ المصادر</option><option value="manual">✍️ ديون يدوية (' + bySrc('manual').length + ')</option><option value="sale">🧾 فواتير بيع بالدين (' + bySrc('sale').length + ')</option><option value="purchase">🛒 فواتير شراء مو مدفوعة (' + bySrc('purchase').length + ')</option><option value="order">📦 أوردرات بانتظار التحصيل (' + bySrc('order').length + ')</option></select>' +
         '<select data-gd-status><option value="open">المفتوحة</option><option value="late">المتأخّرة</option><option value="paid">المسدَّدة</option><option value="all">الكلّ</option></select>' +
         '<button class="gd-btn" data-gd-view aria-pressed="' + (ST.view === 'persons') + '">' + (ST.view === 'persons' ? '📋 الديون' : '👥 الأشخاص') + '</button>' +
         '<button class="gd-btn" data-gd-print>🖨️ طباعة</button><button class="gd-btn" data-gd-csv>⬇️ Excel</button>' +
@@ -529,7 +529,19 @@
              created_at: p.inv_date ? p.inv_date + 'T12:00:00' : p.created_at, ref: p.inv_number || ('#' + p.id), due_date: S.nextDue || null,
              note: S.remaining > 0.005 && S.costsDue > 0.005 ? 'للمورّد ' + money(S.remaining) + ' + تكاليف ' + money(S.costsDue) : (S.costsDue > 0.005 ? 'تكاليف (شحن/جمارك) ' + money(S.costsDue) : '') };
   }
+  /* (F1ج · seq A1196) أوردرات الشحن المشحونة/الواصلة اللي لسّا ما تحصّلت — المبلغ = «المراد تحصيله» (collect_amount وإلّا السعر) */
+  function orderDue(o) { var c = o && o.collect_amount; return (c === null || c === undefined || c === '') ? num(o && o.price) : num(c); }
+  function openOrders(list) {
+    return (list || []).filter(function (o) { return o && !o.is_deleted && (o.status === 'shipped' || o.status === 'delivered') && orderDue(o) > 0.005; })
+      .map(function (o) { return Object.assign({}, o, { _due: r2(orderDue(o)) }); });
+  }
+  function fromOrder(o) {
+    var due = r2(orderDue(o)), ref = o.serial_code || o.order_number || ('#' + o.id);
+    return { src: 'order', id: 'ord:' + o.id, orderId: o.id, direction: 'owed_to_me', person_name: String(o.shipping_company || o.ship_from_office || 'شركة الشحن').trim(),
+             amount: due, remaining: due, _paid: 0, created_at: o.shipped_at || o.created_at, ref: ref, ref_q: o.serial_code || o.order_number || String(o.id),
+             note: (o.name ? 'الزبون: ' + o.name : '') + (o.status === 'delivered' ? ' · ✅ وصل للزبون' : ' · 🚚 بالطريق') + (o.transfer_state === 'asked' ? ' · 📨 انطلبت الحوالة' : '') };
+  }
   global.GMTDebts = { normName: normName, summarize: summarize, enrich: enrich, persons: persons, cashMoves: cashMoves, isOpen: isOpen, remainOf: remainOf, overdue: overdue,
     loadEvents: loadEvents, events: function () { return EVENTS; }, setEvents: function (e) { EVENTS = e || []; },
-    init: function (ctx) { CTX = ctx; }, fromSale: fromSale, fromPurchase: fromPurchase, SRC: SRC, renderSection: renderSection, openNew: openNew, openPerson: openPerson, openLog: openLog, pay: pay, edit: edit, DIR: DIR };
+    init: function (ctx) { CTX = ctx; }, fromSale: fromSale, fromPurchase: fromPurchase, fromOrder: fromOrder, openOrders: openOrders, orderDue: orderDue, SRC: SRC, renderSection: renderSection, openNew: openNew, openPerson: openPerson, openLog: openLog, pay: pay, edit: edit, DIR: DIR };
 })(typeof window !== 'undefined' ? window : globalThis);
