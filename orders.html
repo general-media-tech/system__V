@@ -10282,6 +10282,8 @@ window.returnReceive = async (id) => {
         fields: [{ k: 'by', label: 'مين استلمه *', value: getOperatorName() || '' },
                  { k: 'condition', label: 'حالة البضاعة', value: 'سليمة', options: [{ v: 'سليمة', t: 'سليمة' }, { v: 'تالفة', t: 'تالفة' }, { v: 'ناقصة', t: 'ناقصة' }] },
                  { k: 'condition_note', label: 'ملاحظة على البضاعة (اختياري)' },
+                 /* (seq A1208) «المرتجع بيتسجّل خسارة أو مصروف» — البضاعة التالفة/الناقصة كانت بترجع للمخزون كأنها سليمة وبلا خسارة */
+                 { k: 'loss', label: 'إذا تالفة/ناقصة: قيمة الخسارة بالكلفة $ (0 إذا ما في)', dir: 'ltr', value: '0' },
                  { k: 'cost', label: 'أجور المرتجع المدفوعة (0 إن لم ندفع)', dir: 'ltr', value: '0' },
                  { k: 'currency', label: 'العملة', value: 'syp', options: [{ v: 'syp', t: 'ليرة سورية' }, { v: 'usd', t: 'دولار $' }] },
                  { k: 'rate', label: 'سعر الصرف (للّيرة)', dir: 'ltr', value: String(rate0) }],
@@ -10290,7 +10292,9 @@ window.returnReceive = async (id) => {
             const cost = num(x.cost); if (isNaN(cost)) return { error: 'رقمٌ ٠ أو أكثر', field: 'cost' };
             const cur = x.currency === 'usd' ? 'usd' : 'syp', rate = num(x.rate);
             if (cost > 0 && cur === 'syp' && !(rate > 0)) return { error: 'اكتب سعر الصرف', field: 'rate' };
-            return { result: { by, condition: x.condition || 'سليمة', condition_note: String(x.condition_note || '').trim(), cost, currency: cur, rate: cur === 'syp' ? rate : null } };
+            const loss = (x.loss == null || String(x.loss).trim() === '') ? 0 : num(x.loss); if (isNaN(loss)) return { error: 'رقمٌ ٠ أو أكثر', field: 'loss' };
+            if (loss > 0 && (x.condition || 'سليمة') === 'سليمة') return { error: 'البضاعة «سليمة» — غيّر الحالة لـ«تالفة» أو «ناقصة» إذا في خسارة', field: 'condition' };
+            return { result: { by, condition: x.condition || 'سليمة', condition_note: String(x.condition_note || '').trim(), cost, currency: cur, rate: cur === 'syp' ? rate : null, loss } };
         } });
     const f = v && (v.result || v); if (!f || !f.by) return;
     const bk = await GMTAsk.choose('نقطة البيع المستلمة — وين صار المرتجع؟', { title: '🏪 الاستلام', cancelText: 'رجوع',
@@ -10339,6 +10343,18 @@ window.returnReceive = async (id) => {
             const j = rs.ok ? await rs.json() : null; if (!rs.ok || !Array.isArray(j) || !j[0]) throw new Error('HTTP ' + rs.status);
             info.expense_id = j[0].id;
         } catch (e) { await GMTAsk.alert('تعذّر تسجيل أجور المرتجع (' + ((e && e.message) || e) + ') — لم يُؤكَّد الاستلام. أعد المحاولة.', { title: 'المرتجع' }); return; }
+    }
+    /* ③ (seq A1208) تالفة/ناقصة بقيمة ⇒ خسارة («خسائر» — بتنقص الربح) · الكمّية بتنصلح بالجرد/التسوية (التالف ما بينباع) */
+    if (f.loss > 0) {
+        const ref = (o.serial_code || ('#' + o.id));
+        const lrow = { title: 'خسارة مرتجع ' + f.condition + ' ' + ref + ' — ' + (o.name || ''), amount: f.loss, currency: 'usd',
+            note: [f.condition_note, o.product, 'استلمه ' + f.by + ' (' + bName + ')', 'الكمّية التالفة/الناقصة بتنشال من المخزون بالجرد/التسوية'].filter(Boolean).join(' · '),
+            is_general: true, approved: true, approved_at: at, kind: 'خسائر', category: 'مرتجع ' + f.condition, requested_by: op || 'الأوردرات', created_by: op };
+        try {
+            const rs = await fetch(`${SUPA_URL}/rest/v1/gmt_expenses`, { method: 'POST', headers: Object.assign({}, SB_HEADERS, { 'Content-Type': 'application/json', Prefer: 'return=representation' }), body: JSON.stringify(lrow) });
+            const j = rs.ok ? await rs.json() : null; if (!rs.ok || !Array.isArray(j) || !j[0]) throw new Error('HTTP ' + rs.status);
+            Object.assign(info, { loss_usd: f.loss, loss_expense_id: j[0].id });
+        } catch (e) { await GMTAsk.alert('تعذّر تسجيل خسارة المرتجع (' + ((e && e.message) || e) + ') — لم يُؤكَّد الاستلام. أعد المحاولة.', { title: 'المرتجع' }); return; }
     }
     try { if (o.stock_deducted) storeStockToast(await restoreStoreOrderStock(o)); } catch (_) {}   // (TASK-B0414) المرتجع المستلَم ⇒ تُعاد كمّيات الأوردر
     try { await retPatch(o, info, { status: 'returned', returned_at: at }); }
@@ -11462,7 +11478,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261129a12"></script>
+<script src="gmt-whatsnew.js?v=20261129a13"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

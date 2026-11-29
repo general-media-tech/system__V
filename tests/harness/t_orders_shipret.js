@@ -62,11 +62,13 @@ const RI = o => typeof o.return_info === 'string' ? JSON.parse(o.return_info) : 
   card = await pg.evaluate(id => { const c = document.querySelector('#section-returned #card-' + id); return { inA: !!c.closest('#list-ret-arrived'), btn: !!c.querySelector('[data-ret-receive]') }; }, idOf('زبون رفض'));
   ok(card.inA && card.btn, 'قسم «وصل لمكتب الشحن — بانتظار استلامنا» · زرّ «✅ تأكيد استلامنا»');
   // ④ تأكيد الاستلام: ليرة سورية · على الشركة (تلقائي)
-  await ans({ by: 'سامر', condition: 'تالفة', condition_note: 'كسر بالعلبة', cost: '25,000', currency: 'syp', rate: '125' }, ['haleb', '__co']);
+  await ans({ by: 'سامر', condition: 'تالفة', condition_note: 'كسر بالعلبة', cost: '25,000', currency: 'syp', rate: '125', loss: '40' }, ['haleb', '__co']);   /* (seq A1208) تالفة بقيمة 40$ ⇒ خسارة */
   await pg.evaluate(id => returnReceive(id), idOf('زبون رفض')); await sleep(900);
   q = await pg.evaluate(() => window.__asked);
   d = await dump(); r1 = RI(d.gmt_orders.find(o => o.id === idOf('زبون رفض')));
-  const e1 = (d.gmt_expenses || []).find(e => /ORD-1/.test(e.title || ''));
+  const e1 = (d.gmt_expenses || []).find(e => /ORD-1/.test(e.title || '') && /أجور/.test(e.title || ''));
+  const L1 = (d.gmt_expenses || []).find(e => /ORD-1/.test(e.title || '') && /خسارة مرتجع/.test(e.title || ''));
+  ok(L1 && Number(L1.amount) === 40 && L1.kind === 'خسائر' && L1.approved && L1.is_general, '(seq A1208) مرتجع «تالفة» بقيمة 40$ ⇒ خسارة «خسائر» 40$ (بتنقص الربح) — مع الأجور كمصروف');
   ok(q[0].f.some(x => x === 'currency=syp') && q[1].c.includes('haleb') && q[1].c.includes('daraa') && q[2].c.join() === '__co,haleb,__buyer',
     'الاستلام يسأل: مين استلم · الحالة · الأجور وعملتها · نقطة البيع المستلمة · ومين دفع (الشركة تلقائياً · نقطة البيع المستلمة · المشتري): ' + JSON.stringify(q[2] && q[2].c));
   ok(d.gmt_orders.find(o => o.id === idOf('زبون رفض')).status === 'returned' && r1.stage === 'received' && r1.received_by === 'سامر' && r1.received_branch === 'haleb' && r1.condition === 'تالفة' && r1.cost === 25000 && r1.currency === 'syp' && r1.cost_usd === 200 && r1.payer_kind === 'company',
