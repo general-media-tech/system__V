@@ -311,3 +311,10 @@
 - **⛔ المالك seq 952:** «لا تسألني عن أيّ شيء — الأسئلة أجّلها» ⇒ كلّ المعلّق في [`docs/أسئلة_مؤجلة_للمالك.md`](../docs/أسئلة_مؤجلة_للمالك.md) (وسطرٌ في CLAUDE.md 6هـ).
 - **اختبارات جديدة:** t_pur_rules (15) · t_pur_gaps (9) · t_err_fixes2 (5) · t_orders_poll (8) · t_freeze (4) · t_site_banner (4) · t_noeffect (2) · t_openext (2) · t_orders_restore (4) · t_settle (+3) · mock.py: `pur_guard` (GMT_PUR_GUARD=1) و`col->>key`.
 - **ملاحظة تشغيل:** خادم mock قديم قد يبقى حيّاً من جلسةٍ سابقة (pid منخفض) فيخدم كوداً قديماً — اقتله قبل الاختبار: `for p in $(pgrep -f "tests/harness/mock\.py"); do kill $p; done`.
+
+## 30 ت2 2026 · الجلسة A (`session_01MWfC494J8Ayokvio9Ve6C9`) — seq A1213–A1234 · آخر نشر `gmt-v20261130a28`
+- **طريقة الشغل الجديدة (المالك):** 6ك الطلب للخطّة أوّلاً · 6ل نشر واحد لكلّ خطّة · 6م أداة وحدة بالمرّة · 6ن أنماط التصحيحات + فحص آلي + خريطة الأثر.
+- **الدورات:** PUR (a18 · a21 · a22) · ORD (a19 · a20) · ACC (a23 · a25 · a27) · INV-B1 (a28) · إصلاحات (a24 · a26). التفاصيل بـ`PLAN-B.md` «⏩ ابدأ هون» وبأقسام الأدوات بـ`حسب_الأداة.md`.
+- **قاعدة البيانات (كلّها بملفّات `tools/sql/`):** a1216 `cost_status` · a1221 (مشغّلات الإشعار تتجاهل المحذوف · قفل `gmt_trash_no_delete`) · a0548 قواعد تعديل فواتير الشراء (انطبّق أخيراً) · a1233 مصدر حركة المخزون. TRF-00011 رجعت «ملغاة» · CN-2026-0004 عملتها صُحّحت لدولار (بسبب مسجّل).
+- **اختبارات جديدة:** t_pur_adversarial · t_ord_cycle · t_acc_cost_chips · t_acc_impact_costs · t_acc_reserve · t_owner_patterns · t_dead_lightbox · t_inv_f01_source · t_pur_d01_sources (+ تحديث اختبارات قديمة كانت أقدم من الكود: transit_sync · early_click · poreports · orders_returns).
+- **التسليم:** الموديل التاني يبدأ من `handoffs/PLAN-B.md` القسم الأوّل.
