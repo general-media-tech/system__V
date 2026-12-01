@@ -41,7 +41,7 @@ const fs = require('fs'), path = require('path');
   await pg.waitForFunction(() => !document.getElementById('shipModal').classList.contains('hidden'), null, { timeout: 3000 });
   let t = await T();
   ok(/أتعرّف على صاحبه/.test(t.title) && /أتعرّف على صاحب الإيصال/.test(t.banner) && t.dis && (await pg.evaluate(() => __scan[0])) === 'a.png', 'رفعتُ الإيصالات ⇒ شاشة المراجعة تُفتح **فوراً** (الماسح والقراءة فيها) و«🔎 أتعرّف على صاحبه…» · الاعتماد مقفل: ' + JSON.stringify(t));
-  await pg.waitForFunction(() => /الاقتراح/.test(document.getElementById('rb-banner').innerText), null, { timeout: 8000 });
+  await pg.waitForFunction(() => /هذا الإيصال لـ/.test(document.getElementById('rb-banner').innerText), null, { timeout: 8000 });
   t = await T();
   ok(/محمد خالد العلي/.test(t.title) && /هاتفه مكتوب/.test(t.banner) && !t.dis, 'خلال ثوانٍ في الشاشة نفسها: «📌 الاقتراح» (بالهاتف) والعنوان باسمه والاعتماد مفعَّل');
   ok(await pg.evaluate(id => orders.find(o => o.id == id).status, idOf('محمد خالد العلي')) === 'pending', 'لا شحن قبل اعتمادك');
