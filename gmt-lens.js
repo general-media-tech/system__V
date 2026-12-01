@@ -37,6 +37,34 @@
       im.src = u;
     });
   }
+  /* ══ (LNS-B1 · المالك seq B1248 «تدرب العدسه بالنسبه للكاميرات اللي مصوره كبدي فقط فضيفها على انها open بوكس»)
+     الكاميرا من صورة ⇐ سؤال واحد: «📦 جديدة بعلبتها» ولا «🔓 بودي بلا علبة = أوبن بوكس» ⇐ العيّنة بتنحفظ عالمنتج المختار
+     ⇐ العدسة بتتعلّم إنّ صورة البودي = أوبن بوكس. النسخة بتنلاقى بالموديل (250D · R6 مارك 2 …) بفئة «أوبن بوكس ومستعمل» ══ */
+  var OB_CAT = 'الكاميرات › أوبن بوكس ومستعمل';
+  function camText(p) { return String((p && p.name) || '') ; }
+  function isOB(p) { return !!p && (/أوبن بوكس|مستعمل/.test(String(p.category || '')) || /open\s*[bp]ox|اوبن|أوبن|مستعمل|\bused\b/i.test(camText(p))); }
+  function camKey(p) {
+    var n = camText(p).toLowerCase().split(/\bwith\b|\sمع\s|\+/)[0]
+      .replace(/canon|eos|كانون|body only|body|new|open\s*[bp]ox|kit/g, ' ')
+      .replace(/mark\s*iii|mark\s*3|mk\s*iii|مارك\s*3/g, ' m3 ').replace(/mark\s*ii|mark\s*2|mk\s*ii|مارك\s*2/g, ' m2 ');
+    var m = n.match(/(^|[^a-z0-9])(r\s?\d{1,3}\s?c?|rp|r|m\s?\d{2}|c\s?\d{2,3}|\d{1,4}\s?d?)(?=$|[^a-z0-9])/);
+    if (!m) return '';
+    var k = m[2].replace(/\s+/g, '').replace(/^(\d+)d$/, '$1');
+    var mk = / m3(\s|$)/.test(n) ? 'm3' : / m2(\s|$)/.test(n) ? 'm2' : '';
+    return k + mk;
+  }
+  function isCam(p) {
+    if (!p) return false;
+    var c = String(p.category || '');
+    if (c) return c.indexOf('الكاميرات') === 0 && !/أكشن|جيب/.test(c);
+    var n = camText(p);
+    return /\b(canon|eos|nikon|sony|fuji)\b|كانون|نيكون|سوني/i.test(n) && !/mm\b|عدسة|lens|بطاري|battery|شاحن|charger|فلاش|flash|\d{2,3}-\d{2,3}|adapter|ادابتر|strap|حقيبة|bag/i.test(n) && !!camKey(p);
+  }
+  function obVariant(p, list) {
+    var k = camKey(p); if (!k) return null;
+    var all = (list || []).filter(function (x) { return x !== p && isOB(x) && camKey(x) === k; });
+    return all[0] || null;
+  }
   /* ── العقل (اختياري): يقرأ ما على المنتج ── */
   var RSYS = 'أنت تقرأ صورة منتجٍ من محلّ تصوير (كاميرا · عدسة · درون · بطارية · شاحن · إضاءة · مايك · ستاند · حقيبة · كفر · فلتر · إكسسوار) أو صورة علبته. ' +
     'اقرأ **كلّ ما هو مكتوب** على المنتج أو العلبة حرفياً (الماركة · اسم المنتج · رقم الموديل · السعة · المقاس · التوافق) وصف نوع المنتج. لا تخترع ما لا يظهر.';
@@ -340,9 +368,8 @@
       }).join('') + (!live && ctx.learn && (S.read || modelWords(S.words, null).length) ? '<label class="lrn"><input type="checkbox" data-learn' + (S.read ? ' checked' : '') + '> أضف ما على العلبة (' + esc((S.read ? [S.read.name_on_box, S.read.model] : modelWords(S.words)).filter(Boolean).join(' · ').slice(0, 80)) + ') إلى أسمائه البديلة</label>' : '');
       /* (TASK-A0580 · المالك seq A1139 «لما بيعرض لي المنتجات في قائمة الخيارات … فيني ادخل على المنتج اتصفّح صوره الأخرى») */
       root.querySelectorAll('[data-gal]').forEach(function (g) { g.onclick = function () { gallery(R[+g.getAttribute('data-gal')].item, +g.getAttribute('data-gal')); }; g.onkeydown = function (e) { if (e.key === 'Enter') g.onclick(); }; });
-      root.querySelectorAll('[data-pick]').forEach(function (b) {
-        b.onclick = async function () {
-          var p = R[+b.getAttribute('data-pick')].item, learned = false, sampled = false;
+      async function finishPick(p, rank, ob) {
+          var learned = false, sampled = false;
           var lr = $('[data-learn]');
           if (ctx.learn && lr && lr.checked) {
             var names = S.read ? [S.read.name_on_box, S.read.model, S.read.arabic_name] : modelWords(S.words, p);
@@ -354,16 +381,59 @@
             try { sampled = await GMTLensLocal.addSample(p, S.vec, { admin: true, by: ctx.by || null, source: ctx.source || location.pathname.split('/').pop(), words: S.words, canvas: S.shot, fromAI: !!S.read, names: S.read ? [S.read.name_on_box, S.read.model].filter(function (x) { return x && String(x).trim().length > 1; }) : modelWords(S.words, p) }); } catch (_) {}
           }
           try {
-            var rank = R.indexOf(R[+b.getAttribute('data-pick')]) + 1, lp = S.logP;
+            var lp = S.logP;
             var upd = { picked_id: String(p.id), picked_name: String(p.name || '').slice(0, 120), picked_rank: rank, used_ai: !!S.read, ai_read: S.read ? [S.read.brand, S.read.name_on_box, S.read.model].filter(Boolean).join(' · ').slice(0, 200) : null };
             if (lp) lp.then(function (id) { if (id) GMTLensLocal.logPatch(id, upd); });
             else if (global.GMTLensLocal && S.shot) GMTLensLocal.logSearch(Object.assign({ page: ctx.source || location.pathname.split('/').pop(), typed: S.typed || null, canvas: S.shot }, upd));
           } catch (_) {}
           close();
           try { if (global.GMTSound && GMTSound.cue) GMTSound.cue('scan'); } catch (_) {}
-          if (ctx.onPick) ctx.onPick(p, { read: S.read, learned: learned, sampled: sampled, words: S.words });
+          if (ctx.onPick) ctx.onPick(p, { read: S.read, learned: learned, sampled: sampled, words: S.words, openBox: !!ob });
+      }
+      root.querySelectorAll('[data-pick]').forEach(function (b) {
+        b.onclick = function () {
+          var i = +b.getAttribute('data-pick'), p0 = R[i].item;
+          /* (LNS-B1) كاميرا جديدة من صورة ⇐ «بعلبتها ولا بودي بلا علبة؟» */
+          if (S.shot && isCam(p0) && !isOB(p0)) return askOB(p0, function (p, ob) { finishPick(p, i + 1, ob); });
+          finishPick(p0, i + 1, isOB(p0));
         };
       });
+    }
+    /* (LNS-B1 · seq B1248) سؤال واحد للكاميرا: جديدة بعلبتها ولا بودي بلا علبة (أوبن بوكس) — العيّنة بتنحفظ عالمختار فالعدسة بتتعلّم */
+    function askOB(p0, done) {
+      var v = obVariant(p0, list), adm = false;
+      try { adm = !!(ctx.isAdmin || (global.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin())); } catch (_) {}
+      var BT = 'display:block;width:100%;text-align:right;border:2px solid #e2e8f0;background:#fff;border-radius:14px;padding:12px;margin:6px 0;font:inherit;font-weight:900;font-size:14px;cursor:pointer;color:#0f172a';
+      $('[data-res]').innerHTML = '<div data-ob-ask style="margin:6px 0"><div style="font-size:13px;font-weight:900;color:#334155;margin-bottom:4px">📷 الكاميرا اللي بالصورة كيف؟</div>' +
+        '<button type="button" data-ob="new" style="' + BT + '">📦 جديدة بعلبتها<div style="font-size:12px;color:#64748b;font-weight:700">' + esc(p0.name || '') + (p0.price ? ' · $' + esc(p0.price) : '') + '</div></button>' +
+        (v ? '<button type="button" data-ob="ob" style="' + BT + ';border-color:#f59e0b;background:#fffbeb">🔓 بودي بلا علبة = أوبن بوكس<div style="font-size:12px;color:#92400e;font-weight:700">' + esc(v.name || '') + (v.price ? ' · $' + esc(v.price) : '') + '</div></button>'
+           : adm ? '<button type="button" data-ob="mk" style="' + BT + ';border-color:#f59e0b;background:#fffbeb">🔓 بودي بلا علبة = أوبن بوكس<div style="font-size:12px;color:#92400e;font-weight:700">ما إلها نسخة أوبن بوكس لهالموديل ⇐ ➕ أنشئها (بتسألك السعر)</div></button>'
+           : '<div style="' + BT + ';cursor:default;border-style:dashed;color:#64748b">🔓 بودي بلا علبة = أوبن بوكس<div style="font-size:12px;font-weight:700">ما إلها نسخة أوبن بوكس لهالموديل — المسؤول بيضيفها من العدسة</div></div>') +
+        '<button type="button" data-ob="back" style="border:0;background:none;color:#475569;font:inherit;font-weight:800;font-size:13px;cursor:pointer;padding:6px">↩ رجوع للاقتراحات</button></div>';
+      root.querySelector('[data-ob="new"]').onclick = function () { done(p0, false); };
+      root.querySelector('[data-ob="back"]').onclick = function () { paint(false); };
+      var ob = root.querySelector('[data-ob="ob"]'); if (ob) ob.onclick = function () { done(v, true); };
+      var mk = root.querySelector('[data-ob="mk"]'); if (mk) mk.onclick = async function () {
+        mk.disabled = true;
+        try { var np = await createOB(p0); if (np) { list.push(np); done(np, true); } else mk.disabled = false; }
+        catch (e) { mk.disabled = false; st('⚠️ ما انضافت نسخة الأوبن بوكس: ' + (e && e.message || e)); }
+      };
+    }
+    /* إنشاء نسخة أوبن بوكس (أدمن): نفس الاسم + «open box» · فئة «أوبن بوكس ومستعمل» · السعر بيسألك (ما منخترع سعر) · كمّيات صفر */
+    async function createOB(p0) {
+      var pr = null, nm = String(p0.name || '').replace(/\s*(new\s*)?body only\s*$/i, '').trim() + ' open box';
+      var ask = global.GMTAsk && GMTAsk.prompt ? GMTAsk.prompt : null;
+      var raw = ask ? await ask('سعر «' + nm + '» بالدولار؟ (الجديدة: $' + (p0.price || '—') + ')', { title: '🔓 نسخة أوبن بوكس جديدة', inputType: 'number', dir: 'ltr' }) : global.prompt('سعر «' + nm + '» بالدولار؟');
+      if (raw == null || String(raw).trim() === '') return null;
+      pr = parseFloat(String(raw).replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }));
+      if (!(pr > 0)) throw new Error('السعر لازم يكون رقم أكبر من صفر');
+      var M = global.GMT_DB && GMT_DB.MAIN; if (!M) throw new Error('ما في اتصال بالقاعدة');
+      var H = Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, GMT_DB.headers ? GMT_DB.headers(M) : { apikey: M.key, Authorization: 'Bearer ' + M.key });
+      var alt = [p0.name, camKey(p0) + ' open box', 'أوبن بوكس'].map(function (x) { return String(x || '').trim(); }).filter(Boolean).join('، ');
+      var row = { name: nm, category: OB_CAT, price: pr, alt_names: alt, brand: p0.brand || null, image_url: p0.image_url || null };
+      var r = await fetch(M.url + '/rest/v1/products', { method: 'POST', headers: H, body: JSON.stringify(row) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      var out = await r.json(); return Array.isArray(out) ? out[0] : out;
     }
     function paint(live) { paintRead(); if (!live) paintType(); paintRes(combined(), S.aiPick || null, live); }
 
@@ -545,5 +615,5 @@
     (names || []).forEach(function (n) { n = String(n || '').trim(); if (n && low.indexOf(n.toLowerCase()) < 0) { add.push(n); low.push(n.toLowerCase()); } });
     return { value: have.concat(add).join('، '), added: add };
   }
-  global.GMTLens = { open: open, close: close, readImage: readImage, rankBy: rankBy, mergeAlt: mergeAlt };
+  global.GMTLens = { open: open, close: close, readImage: readImage, rankBy: rankBy, mergeAlt: mergeAlt, camKey: camKey, isCam: isCam, isOB: isOB, obVariant: obVariant, OB_CAT: OB_CAT };
 })(window);
