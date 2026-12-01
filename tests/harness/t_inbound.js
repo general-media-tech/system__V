@@ -10,6 +10,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await H.call('/rest/v1/import_log', [
     Object.assign({}, base, { id: 7101, inv_number: 'PO-T-1', supplier: 'صالة عالم الإكسسوار', inv_date: '2026-11-30', total_amount: 100, cash_payment: 0, total_qty: 20, shipping_company: 'المفتي', tracking_number: '259214' }),
     Object.assign({}, base, { id: 7102, inv_number: 'PO-T-2', supplier: 'شركة مدى', inv_date: '2026-10-13', total_amount: 60, cash_payment: 0, total_qty: 52, shipping_company: 'المفتي', tracking_number: '259999' }),
+    Object.assign({}, base, { id: 7105, inv_type: 'china', inv_number: 'CN-T-1', supplier: 'مورّد استيراد', inv_date: '2026-11-15', total_amount: 3999, cash_payment: 0, total_qty: 1095 }),
     Object.assign({}, base, { id: 7103, inv_number: 'PO-T-3', supplier: 'مورّد قديم', inv_date: '2026-09-01', total_amount: 10, cash_payment: 10, total_qty: 1, status: 'arrived' })]);
   const { browser, ctx, pg, errs } = await H.open('orders.html', { init: H.ADMIN_INIT, w: 390, h: 900, wait: 100 });
   await pg.route('**/functions/v1/gmt-mufti', r => {
@@ -20,9 +21,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   });
   await pg.reload(); await sleep(9000);
   const st = await pg.evaluate(() => (document.getElementById('inbound-strip') || {}).innerText || '');
-  ok(/2 شحنة لازم نستلمها/.test(st) && /1 وصلت/.test(st), '① الشريط: «2 شحنة لازم نستلمها · 🔴 1 وصلت» (المستلمة ما بتنعدّ): ' + st.replace(/\s+/g, ' '));
-  await pg.evaluate(() => document.querySelector('[data-inbound-open]').click()); await sleep(3000);
+  ok(/1 شحنة مشتريات وصلت/.test(st) && /1 شحنة مشتريات بالطريق/.test(st) && !/مورّد قديم/.test(st), '① المربّع «📥 لازم نستلم»: 🔴 1 وصلت · 1 بالطريق (المستلمة ما بتنعدّ): ' + st.replace(/\s+/g, ' '));
+  await pg.evaluate(() => document.querySelector('#inbound-strip [data-inbound-k="po_arr"]').click()); await sleep(3000);
   const rows = await pg.evaluate(() => [...document.querySelectorAll('#gmt-inbound [data-inbound-row]')].map(r => ({ id: r.getAttribute('data-inbound-row'), st: (r.querySelector('[data-inbound-stage]') || {}).getAttribute ? r.querySelector('[data-inbound-stage]').getAttribute('data-inbound-stage') : '', t: r.innerText.replace(/\s+/g, ' ') })));
+  ok(!rows.some(r => r.id === '7105'), '(seq B1268) فاتورة الاستيراد ما بتطلع بالأوردرات (مكانها المشتريات)');
   ok(rows.length === 2 && rows[0].id === '7102' && rows[0].st === 'branch' && /روح استلمها/.test(rows[0].t), '② اللي وصلت فوق بالأحمر «روح استلمها»: ' + JSON.stringify(rows.map(r => r.id + ':' + r.st)));
   ok(/صالة عالم الإكسسوار/.test(rows[1].t) && /259214/.test(rows[1].t) && /تسيير الشحنات/.test(rows[1].t) && /علينا 100/.test(rows[1].t), '② المورّد · الرقم · الحالة من موقع المفتي · «علينا 100$»');
   const href = await pg.evaluate(() => [...document.querySelectorAll('#gmt-inbound [data-inbound-row="7101"] a[href^="purchase.html"]')].map(a => a.getAttribute('href')));

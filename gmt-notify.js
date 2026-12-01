@@ -129,6 +129,24 @@
       },
       tone: 'warn'
     },
+    /* (ORD-F16 · seq B1267 «المربع اللي فوق يصير فيه اشعارات … الفواتير المشتريه وصلت بانتظار الاستلام … والمرتجعات») */
+    {
+      id: 'po_inbound_arrived',
+      admin: true,   /* المشتريات (import_log) للأدمن بس — t_notify_perm */
+      title: '📦 شحنات مشتريات وصلت فرع شركة الشحن — روح استلمها',
+      why: 'مشترياتنا وصلت عند المفتي/سات/بابل (حسب موقعهن — الفحص كلّ ١٥ د) ولسّا ما استلمناها — بعد الاستلام «📦 استلمتها» بتدخل المخزون.',
+      go: { label: 'الأوردرات ⇐ 📥 لازم نستلم', href: 'orders.html' },
+      run: function () { return countOf('import_log', 'status=eq.transit&inv_type=eq.instant&carrier_live->>cls=in.(branch,got)'); },
+      tone: 'warn'
+    },
+    {
+      id: 'returns_at_office',
+      title: '↩️ مرتجعات وصلت لمكتب الشحن — روح استلمها',
+      why: 'مرتجع وصل لمكتب شركة الشحن ولسّا ما أكّدنا استلامه — بيضلّ بالمجموع لحين «✅ استلمناه».',
+      go: { label: 'الأوردرات ⇐ ↩️ المرتجعات', href: 'orders.html' },
+      run: function () { return countOf('gmt_orders', 'return_info->>stage=eq.arrived&status=neq.returned'); },
+      tone: 'warn'
+    },
     {
       id: 'po_payments_due',
       admin: true,

@@ -2,6 +2,7 @@
    gmt-inbound.js — 📥 «الشحنات اللي لازم نستلمها» بصفحة الأوردرات (ORD-F16 · المالك seq B1265)
    «هي ايصال الشحن تبعها لحتى نتابعها من الاوردرات في الشحنات اللي لازم نحن نستلمها»
    الأوردرات = شحنات طالعة للزبون · هون: مشترياتنا الجاية إلنا (فاتورة شراء «لسّا ما استلمت» + استيراد بالطريق).
+   - (المالك seq B1268 «فواتير الاستيراد ما لازم تدخل في الاوردرات لا تخبّص») ⇐ مشتريات محلّية بس (inv_type=instant) — الاستيراد (الصين/أوروبا) مكانه المشتريات ⇐ «🚢 الشحنات»
    - المصدر: import_log status=transit (ما في جدول جديد) · الشركة والرقم من الفاتورة (shipping_company · tracking_number).
    - الحالة الحيّة من موقع الشركة (المفتي · سات · بابل) بنفس قارئ الأوردرات (carrierFetch) — بلا تخزين.
    - الاستلام نفسه بيضلّ بالمشتريات («📦 استلمت» ⇐ المخزون مرّة وحدة) — هون عرض وربط بس.
@@ -23,6 +24,7 @@
   /* المرحلة من ردّ الشركة: road بالطريق · branch وصلت فرع الوجهة (روح استلمها) · got انسلّمت · ret مرتجع · nf الرقم مو موجود */
   function stageOf(r) {
     if (!r) return null;
+    if (r.cls && !r.steps && r.provider) return r.cls;   /* محفوظة من الفحص الدوري */
     try { if (g.GMTMuftiLive && GMTMuftiLive.cls) return GMTMuftiLive.cls(r); } catch (_) {}
     var lv = Number(r.level) || 0; return !r.found ? 'nf' : lv >= 4 ? 'got' : lv === 3 ? 'branch' : 'road';
   }
@@ -33,7 +35,7 @@
   function hdr(M) { return g.GMT_DB && GMT_DB.headers ? GMT_DB.headers(M) : { apikey: M.key, Authorization: 'Bearer ' + M.key }; }
   async function load() {
     var M = db();
-    var r = await fetch(M.url + '/rest/v1/import_log?status=eq.transit&select=id,inv_number,inv_type,supplier,inv_date,eta_date,total_amount,cash_payment,currency,shipping_company,tracking_number,dest_branch,items_count,total_qty&order=inv_date.desc&limit=200', { headers: hdr(M), cache: 'no-store' });
+    var r = await fetch(M.url + '/rest/v1/import_log?status=eq.transit&inv_type=eq.instant&select=id,inv_number,inv_type,supplier,inv_date,eta_date,total_amount,cash_payment,currency,shipping_company,tracking_number,dest_branch,items_count,total_qty,carrier_live&order=inv_date.desc&limit=200', { headers: hdr(M), cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     ROWS = (await r.json()) || []; return ROWS;
   }
@@ -50,7 +52,7 @@
       }
     }
   }
-  function liveOf(x) { var pv = providerOf(x.shipping_company), n = String(x.tracking_number || '').trim(); if (!pv || !n) return null; return LIVE[pv + ':' + n] || LIVE[pv + ':' + n.replace(/\D/g, '')] || null; }
+  function liveOf(x) { var pv = providerOf(x.shipping_company), n = String(x.tracking_number || '').trim(), st = x.carrier_live && x.carrier_live.cls ? x.carrier_live : null; var fresh = pv && n ? (LIVE[pv + ':' + n] || LIVE[pv + ':' + n.replace(/\D/g, '')] || null) : null; if (fresh && !fresh.__err) return fresh; return st || fresh; }   /* (B1267) القراءة الحيّة أوّلاً · فشلت أو ما في ⇐ آخر حالة حفظها الفحص الدوري (gmt_inbound_sweep كلّ ١٥ د) */
   function dig(n) { return String(n || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/\D/g, ''); }
   /* (seq B1266) «اذا ما حطينا ايصال شحن معناها لسه ما انشحنت» ⇐ بلا رقم = لسّا ما انشحنت · الرقم بينحطّ من هون أو من الماسح */
   function byTracking(n) { var d = dig(n); if (d.length < 4) return null; return ROWS.find(function (x) { return dig(x.tracking_number) === d; }) || null; }
@@ -114,14 +116,41 @@
     var n = ROWS.length, arrived = ROWS.filter(function (x) { var st = stageOf(liveOf(x)); return st === 'branch' || st === 'got'; }).length;
     return { n: n, arrived: arrived };
   }
-  /* الشريط فوق تبويبات الأوردرات — بيطلع بس إذا في شي جاي */
+  /* ══ (seq B1267 «المربع اللي فوق يصير فيه اشعارات — اللي وصلت ولسّه بدنا ننقله … والمرتجعات او الفواتير المشتريه وصلت بانتظار الاستلام»)
+     المربّع فوق التبويبات = «📥 لازم نستلم»: كلّ شي جاي إلنا — مشتريات ومرتجعات — بسطور إشعار:
+     🔴 أحمر = شغلة عليك هلّق (وصلت ⇐ روح استلمها) · رمادي = للعلم (بالطريق · لسّا ما انشحنت). الضغط بياخدك لمكانها. ══ */
+  function returnsNow() {
+    var O = (typeof g.orders !== 'undefined' && Array.isArray(g.orders)) ? g.orders : (function () { try { return orders; } catch (_) { return []; } })();
+    var act = function (o) { try { return o.status !== 'returned' && returnActive(o); } catch (_) { return false; } }, st = function (o) { try { return returnStageOf(o); } catch (_) { return 'transit'; } };
+    var R = (O || []).filter(function (o) { return o && !o.is_deleted && act(o); });
+    return { atOffice: R.filter(function (o) { return st(o) === 'arrived'; }).length, onWay: R.filter(function (o) { return st(o) === 'transit'; }).length };
+  }
+  function lines() {
+    var L = [], arr = 0, road = 0, unshipped = 0;
+    ROWS.forEach(function (x) { var st = stageOf(liveOf(x)); if (st === 'branch' || st === 'got') arr++; else if (String(x.tracking_number || '').trim()) road++; else unshipped++; });
+    var R = returnsNow();
+    if (arr) L.push({ red: 1, k: 'po_arr', ic: '📦', t: arr + ' شحنة مشتريات وصلت فرع الشركة — روح استلمها', go: 'inbound' });
+    if (R.atOffice) L.push({ red: 1, k: 'ret_arr', ic: '↩️', t: R.atOffice + ' مرتجع وصل لمكتب الشحن — روح استلمه', go: 'returned' });
+    if (road) L.push({ k: 'po_road', ic: '🚚', t: road + ' شحنة مشتريات بالطريق إلنا', go: 'inbound' });
+    if (R.onWay) L.push({ k: 'ret_road', ic: '↩️', t: R.onWay + ' مرتجع بالطريق إلنا', go: 'returned' });
+    if (unshipped) L.push({ k: 'po_wait', ic: '🕓', t: unshipped + ' فاتورة شراء لسّا ما انشحنت (بلا إيصال)', go: 'inbound' });
+    return L;
+  }
+  function summary() {
+    var n = ROWS.length, arrived = ROWS.filter(function (x) { var st = stageOf(liveOf(x)); return st === 'branch' || st === 'got'; }).length;
+    var R = returnsNow(); return { n: n, arrived: arrived, retArrived: R.atOffice, retOnWay: R.onWay };
+  }
   function strip(el) {
-    if (!el) return; var s = summary();
-    if (!s.n) { el.innerHTML = ''; el.style.display = 'none'; return; }
+    if (!el) return; var L = lines();
+    if (!L.length) { el.innerHTML = ''; el.style.display = 'none'; return; }
+    var red = L.filter(function (x) { return x.red; }).length;
     el.style.display = '';
-    el.innerHTML = '<button type="button" data-inbound-open style="width:100%;display:flex;align-items:center;gap:8px;border:1.5px solid ' + (s.arrived ? '#fca5a5' : '#c7d2fe') + ';background:' + (s.arrived ? '#fef2f2' : '#eef2ff') + ';color:' + (s.arrived ? '#b91c1c' : '#3730a3') + ';border-radius:14px;padding:9px 12px;font:inherit;font-size:13px;font-weight:900;cursor:pointer;text-align:right">' +
-      '<span style="font-size:18px">📥</span><span style="flex:1">' + s.n + ' شحنة لازم نستلمها (مشترياتنا الجاية)' + (s.arrived ? ' · 🔴 ' + s.arrived + ' وصلت — روح استلمها' : '') + '</span><span style="opacity:.6">‹</span></button>';
-    el.querySelector('[data-inbound-open]').onclick = open;
+    el.innerHTML = '<div data-inbound-box style="border:1.5px solid ' + (red ? '#fca5a5' : '#c7d2fe') + ';background:' + (red ? '#fef2f2' : '#eef2ff') + ';border-radius:14px;padding:8px 10px">' +
+      '<div style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:900;color:' + (red ? '#b91c1c' : '#3730a3') + ';margin-bottom:4px"><span style="font-size:17px">📥</span><span style="flex:1">لازم نستلم</span>' +
+      (red ? '<span style="background:#dc2626;color:#fff;border-radius:999px;min-width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;padding:0 6px">' + red + '</span>' : '') + '</div>' +
+      L.map(function (x) { return '<button type="button" data-inbound-go="' + x.go + '" data-inbound-k="' + x.k + '" style="display:flex;width:100%;align-items:center;gap:6px;border:0;background:' + (x.red ? '#fff' : 'transparent') + ';border-radius:10px;padding:6px 8px;margin-top:3px;font:inherit;font-size:12.5px;font-weight:' + (x.red ? 900 : 700) + ';color:' + (x.red ? '#b91c1c' : '#475569') + ';cursor:pointer;text-align:right">' +
+        (x.red ? '🔴 ' : '') + x.ic + ' <span style="flex:1">' + esc(x.t) + '</span><span style="opacity:.5">‹</span></button>'; }).join('') + '</div>';
+    [].forEach.call(el.querySelectorAll('[data-inbound-go]'), function (b) { b.onclick = function () { var go = b.getAttribute('data-inbound-go'); if (go === 'returned') { try { switchTab('returned'); var t = doc.getElementById('tab-returned'); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'nearest' }); } catch (_) {} } else open(); }; });
   }
   function rowHTML(x) {
     var pv = providerOf(x.shipping_company), L = liveOf(x), st = pv && x.tracking_number ? (L ? (L.__err ? 'err' : stageOf(L)) : 'wait') : null, S = st ? (STAGE[st] || STAGE.err) : null;
@@ -169,6 +198,6 @@
   }
   /* تشغيل تلقائي بصفحة الأوردرات: الشريط بعد التحميل ⇐ الحالة الحيّة */
   async function boot() { var el = doc.getElementById('inbound-strip'); if (!el) return; try { await load(); strip(el); await liveAll(); strip(el); } catch (_) {} }
-  g.GMTInbound = { load: load, open: open, strip: strip, refresh: refresh, providerOf: providerOf, stageOf: stageOf, summary: summary, rows: function () { return ROWS; }, boot: boot, byTracking: byTracking, pendingShip: pendingShip, attach: attach, linkFile: linkFile, linkFromBatch: linkFromBatch, _setLive: function (k, v) { LIVE[k] = v; } };
+  g.GMTInbound = { load: load, open: open, strip: strip, lines: lines, refresh: refresh, providerOf: providerOf, stageOf: stageOf, summary: summary, rows: function () { return ROWS; }, boot: boot, byTracking: byTracking, pendingShip: pendingShip, attach: attach, linkFile: linkFile, linkFromBatch: linkFromBatch, _setLive: function (k, v) { LIVE[k] = v; } };
   if (doc.readyState === 'complete') setTimeout(boot, 1500); else g.addEventListener('load', function () { setTimeout(boot, 1500); });
 })(typeof window !== 'undefined' ? window : globalThis);

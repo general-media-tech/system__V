@@ -138,7 +138,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-share.js?v=20261125b12" defer></script>
   <script src="gmt-render.js?v=20261025t" defer></script><!-- (TASK-0105) المُصيِّر الداخلي لصورة/PDF الأوردر (بلا خدمة خارجية) -->
   <script src="gmt-orders-lock.js?v=20261024e" defer></script><!-- (TASK-0105) شارة «قفل الأوردرات» في الترويسة + أزرار رسالة الحجب -->
-  <script src="gmt-notify.js?v=20261125b32" defer></script>
+  <script src="gmt-notify.js?v=20261202b60" defer></script>
   <script src="gmt-push.js?v=20261122t" defer></script>
   <script src="gmt-inbox.js?v=20261127b45" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
@@ -148,7 +148,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-mufti-live.js?v=20261029z4" defer></script><!-- (TASK-0223) قراءة المفتي الحيّة + الشريط والمستطيل — مشتركة مع موقع التتبّع -->
 <script src="gmt-mufti-review.js?v=20261121b" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
 <script src="gmt-carrierstmt.js?v=20261130a27" defer></script>
-<script src="gmt-inbound.js?v=20261202b59" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
+<script src="gmt-inbound.js?v=20261202b60" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
 <script src="gmt-serial.js?v=20261125b16" defer></script>
 <script src="gmt-refund.js?v=20261127b46" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
@@ -1795,7 +1795,7 @@ loadOrders();
 setTimeout(() => { try { carrierCheckNow(false); } catch (_) {} }, 2500);
 window.addEventListener('load', () => { try { render(); } catch (_) {} });
 /* (ORD-F17) الآذان بعد كلّ رسم — نفس الأوردرات اللي رسمها */
-{ const _r0 = render; render = function () { const out = _r0.apply(this, arguments); try { paintEars(); } catch (_) {} return out; }; }   /* شريط المفتي على البطاقات يحتاج gmt-mufti-live.js المؤجَّل */
+{ const _r0 = render; render = function () { const out = _r0.apply(this, arguments); try { paintEars(); } catch (_) {} try { if (window.GMTInbound) GMTInbound.strip(document.getElementById('inbound-strip')); } catch (_) {} return out; }; }   /* (B1267) مربّع «📥 لازم نستلم» بيتحدّث مع كلّ رسم (المرتجعات بتتغيّر هون) */   /* شريط المفتي على البطاقات يحتاج gmt-mufti-live.js المؤجَّل */
 document.addEventListener('visibilitychange', () => { if (!document.hidden) try { carrierCheckNow(false); } catch (_) {} });
 /* ذاكرة أسماء الزبائن المحلية (ملاحظات ١٢ ت١): نحفظ زبائن الأوردرات المحمّلة الآن ثم نملأ الباقي بالخلفية (مرّة كل ٦ ساعات) */
 setTimeout(() => { try {
@@ -11719,7 +11719,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261202b59"></script>
+<script src="gmt-whatsnew.js?v=20261202b60"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

@@ -69,6 +69,10 @@ ok(/GMTPoPay\.setCostState/.test(adm), 'P9: «✅ تسجيل الدفع» بال
   const led = window.GMTLedger.costsTotal(p); require(path.join(ROOT, 'gmt-popay.js')); const pay = window.GMTPoPay.summary(p, []).costs;
   ok(led === 15 && pay === 15, 'P12: التكاليف بالدفتر = بنافذة الدفعات = الفاتورة (كلّ الخانات مع التحويل): ' + led + ' / ' + pay);
   ok(/kind: 'opening', amount: r2\(full\)/.test(read('gmt-popay.js')), 'P12: أوّل دفعة على فاتورة قديمة «مدفوعة بلا مبلغ» ⇐ افتتاحية بقيمتها (ما بتمحي «مدفوعة»)'); }
+/* ── P13 (B1268): خلط أدوات — «📥 لازم نستلم» بالأوردرات = مشتريات محلّية بس (الاستيراد مكانه المشتريات) ── */
+{ const ib = read('gmt-inbound.js'), nt = read('gmt-notify.js'), sw = read('tools/orders/inbound_sweep.sql');
+  ok(/import_log\?status=eq\.transit&inv_type=eq\.instant/.test(ib) && /status=eq\.transit&inv_type=eq\.instant&carrier_live/.test(nt) && /status = 'transit' and inv_type = 'instant'/.test(sw),
+    'P13: الأوردرات ⇐ «📥 لازم نستلم» والإشعار والفحص الدوري = مشتريات محلّية (instant) بس — بلا استيراد (seq B1268)'); }
 /* ── P10: ضغطة بترجع بصمت ── */
 const silent = [];
 ['inventory.html', 'pos.html', 'orders.html', 'purchase.html'].forEach(f => { const s = read(f); const re = /function (\w*[Oo]pen\w*)\([^)]*\)\s*\{\s*\n?\s*const p = [^;]+;\s*if \(!p[^)]*\) return;/g; let m; while ((m = re.exec(s))) silent.push(f + ':' + m[1]); });

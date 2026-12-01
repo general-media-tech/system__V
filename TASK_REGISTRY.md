@@ -3358,6 +3358,15 @@
 - اختبار `t_poitem` ١٠/١٠ · تحقّق بصري.
 - ⏳ م٢ (A988 §4–6): البند الجمركي ونتيجة التدقيق · اختلاف الوزن عن الباكينج · منتج مكرّر محتمل — مع البيان الجمركي (P5).
 
+### TASK-B0589 — ORD-F16 م٣ إشعارات «📥 لازم نستلم» + الفحص الدوري للمشتريات + الاستيراد برّا الأوردرات + دراسة سات وبابل ٢ (seq B1267 · B1268) — ✅ gmt-v20261202b60
+- `gmt-inbound.js`: المربّع = سطور إشعار (🔴 مشتريات وصلت · 🔴 مرتجع وصل لمكتب الشحن · بالطريق · لسّا ما انشحنت) · المرتجعات من `returnActive`/`returnStageOf` · `liveOf` الحيّة أوّلاً وإلّا `carrier_live` المحفوظة · **مشتريات محلّية بس** (`inv_type=eq.instant` — B1268).
+- القاعدة: `import_log.carrier_live` · `gmt_inbound_sweep` (دالّة لحالها · cron `7-59/15`) · إشعار هاتف `po_arrived` · `tools/orders/inbound_sweep.sql`.
+- `gmt-notify.js`: «📦 مشتريات وصلت» (أدمن) · «↩️ مرتجعات وصلت لمكتب الشحن».
+- `orders.html`: المربّع بيتحدّث مع كلّ رسم.
+- الدراسة: `docs/دراسة_SAT_والشحنات.md` §٥ ⇐ ORD-S1…S6 بالخطّة · سؤال مؤجّل عملة التحصيل.
+- النمط P13 «خلط أدوات» + فحصه بـ`t_owner_patterns` (١٦).
+- `t_inbound` ١١ · `t_inbound_box` ٧ · `t_notify_perm` ٢٠ · `t_notify_admin` ٩ · `t_orders_ears` ٧ · `t_ord_cycle` ١٢ · `t_orders_card` ٢٤ · `t_orders_returns` ٢٨ · `t_orders1_filter` ٤٠.
+
 ### TASK-B0588 — ORD-F16 م٢ ربط إيصال الشحن بفاتورة الشراء + ORD-F17 آذان التبويبات + gmt-back التبديل (seq B1266) — ✅ gmt-v20261202b59
 - بيانات: PO-2026-0059 مدفوعة (`gmt_po_payments` 100$ «المالك» · `cash_payment` 100).
 - `gmt-inbound.js`: بلا رقم = «لسّا ما انشحنت» · «📷 إيصال الشحن» (`GMTReceipt.readMufti` ⇐ تأكيد) · «✏️ رقم يدوي» · `attach` (import_log + مستند po-docs + gmt_audit `po_ship_link`) · `byTracking` · `linkFromBatch` · `open()` المفتوحة ⇐ تحديث (بلا شيل وحطّ).

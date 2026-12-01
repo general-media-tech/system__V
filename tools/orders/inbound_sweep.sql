@@ -1,0 +1,72 @@
+-- (ORD-F16 م٣ · المالك seq B1267 «المربع اللي فوق يصير فيه اشعارات … الفواتير المشتريه وصلت بانتظار الاستلام») · مطبَّق
+-- فحص دوري لشحنات المشتريات الجاية إلنا (import_log status=transit مع شركة لها تتبّع حيّ + رقم) — كلّ ١٥ د، دالّة لحالها
+-- (ما بتلمس gmt_carrier_sweep تبع الأوردرات). الحالة بتنحفظ بـimport_log.carrier_live (نفس شكل gmt_orders.carrier_live)
+-- ولمّا تصير «وصلت الفرع» ⇐ إشعار هاتف واحد بالدورة (po_arrived) — رقم الفاتورة والمورّد والشركة (بلا مبالغ).
+alter table public.import_log add column if not exists carrier_live jsonb;
+alter table public.gmt_push_queue drop constraint gmt_push_queue_kind_check, add constraint gmt_push_queue_kind_check check (kind = any (array['order','order_new','order_confirmed','order_shipped','order_delivered','order_completed','order_returned','sale','refund','transfer','transfer_received','transfer_aging','stock_in','stock_count','product_new','offer','price','expense','expense_approved','cash_transfer','daily_close','settlement','chat','review','reservation','job','warranty_on','version','stock_low','stock_out','order_late','sales_low','escalate','carrier_arrived','carrier_got','carrier_returned','po_arrived']));
+
+create or replace function public.gmt_inbound_sweep(p_source text default 'cron') returns jsonb language plpgsql security definer set search_path = public, extensions as $f$
+declare
+  k text; base text := 'https://ysawzwtmodkqqbqoiojj.supabase.co/functions/v1/';
+  o record; x jsonb; d jsonb; m jsonb := '{}'::jsonb; resp record; part text[]; pv_ text;
+  nums text[] := '{}'; ids bigint[] := '{}'; provs text[] := '{}'; prevs jsonb[] := '{}';
+  i int; j int; c text; pv jsonb; nv jsonb; n text; body jsonb; fn text;
+  v_checked int := 0; v_changed int := 0; v_err int := 0; v_note text := null; a_arr bigint[] := '{}'; s_list text; s_n int;
+begin
+  select key into k from public.gmt_keepalive_targets where project = 'ysawzwtmodkqqbqoiojj';
+  if k is null then raise exception 'no main key'; end if;
+  for o in
+    select id, carrier_live, public.gmt_carrier_provider(shipping_company) pr, public.gmt_carrier_num(shipping_company, tracking_number) num
+    from public.import_log where status = 'transit' and inv_type = 'instant' and public.gmt_carrier_provider(shipping_company) is not null
+  loop
+    if coalesce(o.num, '') <> '' then nums := nums || o.num; ids := ids || o.id; provs := provs || o.pr; prevs := prevs || coalesce(o.carrier_live, 'null'::jsonb); end if;
+  end loop;
+  if coalesce(array_length(ids, 1), 0) = 0 then return jsonb_build_object('checked', 0); end if;
+  perform extensions.http_set_curlopt('CURLOPT_TIMEOUT', '120');
+  foreach pv_ in array array['mufti', 'sat', 'babel'] loop
+    select array_agg(distinct nums[q]) into part from generate_subscripts(nums, 1) q where provs[q] = pv_;
+    continue when part is null;
+    i := 1;
+    while i <= array_length(part, 1) loop
+      fn := case pv_ when 'mufti' then 'gmt-mufti' else 'gmt-carrier' end;
+      body := case pv_ when 'mufti' then jsonb_build_object('nums', to_jsonb(part[i:i + 9])) else jsonb_build_object('company', pv_, 'nums', to_jsonb(part[i:i + 9])) end;
+      begin
+        select * into resp from extensions.http(('POST', base || fn,
+          array[extensions.http_header('apikey', k), extensions.http_header('Authorization', 'Bearer ' || k)],
+          'application/json', body::text)::extensions.http_request);
+        d := case when resp.status = 200 then resp.content::jsonb else null end;
+        if d is null or coalesce((d->>'ok')::boolean, false) = false then v_note := pv_ || ': ' || coalesce(d->>'error', 'http ' || resp.status); v_err := v_err + 1;
+        else for x in select value from jsonb_array_elements(d->'out') loop m := m || jsonb_build_object(pv_ || ':' || (x->>'n'), x); end loop; end if;
+      exception when others then v_note := pv_ || ': ' || left(sqlerrm, 180); v_err := v_err + 1;
+      end;
+      i := i + 10;
+    end loop;
+  end loop;
+  for j in 1 .. array_length(ids, 1) loop
+    n := nums[j]; x := m->(provs[j] || ':' || n); pv := prevs[j];
+    continue when x is null;
+    c := public.gmt_carrier_cls(x); v_checked := v_checked + 1;
+    if c = 'err' then v_err := v_err + 1; continue; end if;
+    if pv is not null and pv <> 'null'::jsonb and pv->>'cls' = c and coalesce(pv->>'status','') = coalesce(x->>'status','') then continue; end if;
+    nv := jsonb_build_object('cls', c, 'provider', provs[j], 'level', coalesce((x->>'level')::int, 0), 'status', coalesce(x->>'status', ''), 'status_at', coalesce(x->>'status_at', ''),
+      'checked_at', now(), 'changed_at', case when pv is not null and pv <> 'null'::jsonb and pv->>'cls' = c then pv->'changed_at' else to_jsonb(now()) end, 'src', p_source);
+    update public.import_log set carrier_live = nv where id = ids[j];
+    v_changed := v_changed + 1;
+    if (pv is null or pv = 'null'::jsonb or pv->>'cls' <> c) and c in ('branch', 'got') then a_arr := a_arr || ids[j]; end if;
+  end loop;
+  begin
+    if array_length(a_arr, 1) > 0 then
+      select string_agg(coalesce(inv_number, '#' || id::text) || ' · ' || coalesce(supplier, '') || ' · ' || coalesce(shipping_company, ''), '  ·  '), count(*) into s_list, s_n
+        from public.import_log where id = any(a_arr) and status = 'transit';
+      if s_n > 0 then insert into public.gmt_push_queue(kind, topic, data, dedupe_key, send_after) values ('po_arrived', 'admin',
+        jsonb_build_object('t', case when s_n = 1 then '📦 وصلت شحنة مشتريات — روح استلمها' else '📦 وصلت ' || s_n || ' شحنات مشتريات — روح استلمها' end, 'b', s_list, 'u', 'orders.html'),
+        'po_arrived:' || md5(array_to_string(a_arr, ',')), now()) on conflict do nothing; end if;
+    end if;
+  exception when others then v_note := coalesce(v_note || ' · ', '') || 'notify: ' || left(sqlerrm, 120);
+  end;
+  return jsonb_build_object('checked', v_checked, 'changed', v_changed, 'errors', v_err, 'arrived', coalesce(array_length(a_arr, 1), 0), 'note', v_note);
+end $f$;
+revoke all on function public.gmt_inbound_sweep(text) from public, anon, authenticated;
+select cron.schedule('gmt_inbound_sweep_15min', '7-59/15 * * * *', $$select public.gmt_inbound_sweep('cron')$$);
+
+-- (المالك seq B1268 «فواتير الاستيراد ما لازم تدخل في الاوردرات») ⇐ inv_type = 'instant' بس (طُبّق بـb1268_inbound_instant_only)
