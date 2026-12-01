@@ -33,24 +33,15 @@ const FLT = x => !/status of (400|401|404|406|409|500|503)|Failed to load resour
   await o.pg.click(`#gmt-lens [data-pick="${Math.max(0, idx)}"]`); await o.pg.waitForTimeout(1800);
   let D = await H.call('/__dump', undefined, 'GET');
   const sm = (D.gmt_lens_samples || []).filter(s => String(s.product_id) === String(YM.id));
-  ok(sm.length === 1 && sm[0].from_ai === true && sm[0].approved === false && /YM-600-SS/.test(sm[0].names || ''), '① عيّنة شكل من تجربة العقل + أسماؤه بانتظار الاعتماد: ' + (sm[0] && sm[0].names));
+  ok(sm.length === 1 && sm[0].from_ai === true && sm[0].approved === true && /YM-600-SS/.test(sm[0].names || ''), '① عيّنة شكل من تجربة العقل + أسماؤه — معتمدة فوراً (B1249): ' + (sm[0] && sm[0].names));
   const lg = (D.gmt_lens_log || []).slice(-1)[0] || {};
   ok(lg.used_ai === true && /YM-600-SS/.test(lg.ai_read || '') && String(lg.picked_id) === String(YM.id), '① سجلّ البحث: استُعمل العقل وما قرأه وما اختير');
   ok(!o.errs.filter(FLT).length, 'لا أخطاء JS: ' + JSON.stringify(o.errs.filter(FLT).slice(0, 2)));
   await o.browser.close();
-  // ② الأدمن يعتمد
-  o = await H.open('pos.html', { init: H.ADMIN_INIT, w: 390, mobile: true, wait: 7000 });
-  await o.pg.evaluate(() => { try { GMTRole.grant('المالك'); } catch (_) {} try { localStorage.removeItem('gmt_lens_samples_local'); } catch (_) {} openStockCount(); }); await o.pg.waitForTimeout(1200);
-  await o.pg.waitForFunction(() => !!window.GMTLens, null, { timeout: 8000 });
-  await o.pg.evaluate(() => scOpenLens());
-  await o.pg.waitForSelector('#gmt-lens [data-learnq]:not([hidden])', { timeout: 90000 });
-  await o.pg.click('#gmt-lens [data-learnq]'); await o.pg.waitForTimeout(300);
-  const pend = await o.pg.evaluate(() => (document.querySelector('#gmt-lens [data-lq] [data-from-ai]') ? '🤖 ' : '') + document.querySelector('#gmt-lens [data-lq]').innerText);
-  ok(/🤖/.test(pend) && /YM-600-SS/.test(pend), '② الأدمن يرى تجربة العقل (🤖 + الأسماء): ' + pend.replace(/\s+/g, ' ').slice(0, 90));
-  await o.pg.click('#gmt-lens [data-lok]'); await o.pg.waitForTimeout(1500);
+  // ② (seq B1249) ما في اعتماد أدمن: العيّنة معتمدة فوراً وأسماء العقل بتنضاف للأسماء البديلة بنفس اللحظة
   D = await H.call('/__dump', undefined, 'GET');
   const p2 = D.products.find(p => p.id === YM.id), s2 = (D.gmt_lens_samples || []).find(s => String(s.product_id) === String(YM.id));
-  ok(s2 && s2.approved === true, '② العيّنة معتمدة');
+  ok(s2 && s2.approved === true, '② العيّنة معتمدة بلا انتظار');
   ok(/YM-600-SS/.test(p2.alt_names) && /رأس إضاءة/.test(p2.alt_names) && (p2.alt_names.match(/رأس إضاءة/g) || []).length === 1, '② أسماء العقل أُضيفت للأسماء البديلة بلا تكرار: ' + p2.alt_names);
   await o.browser.close();
   o = await H.open('pos.html', { init: H.STAFF_INIT, w: 390, mobile: true, wait: 7000 });

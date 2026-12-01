@@ -24,7 +24,7 @@
     return new Promise(function (res) { var s = doc.createElement('script'); s.src = src; s.onload = function () { res(!!global[name]); }; s.onerror = function () { res(false); }; doc.head.appendChild(s); });
   }
   function needMatch() { return loadOnce('GMTMatch', 'gmt-match.js?v=20261122y'); }
-  function needLocal() { loadOnce('GMTSuggest', 'gmt-suggest.js?v=20261123e'); return loadOnce('GMTLensLocal', 'gmt-lens-local.js?v=20261128a1'); }   /* البحث بخوارزمية النظام نفسها (seq A1009) */
+  function needLocal() { loadOnce('GMTSuggest', 'gmt-suggest.js?v=20261123e'); return loadOnce('GMTLensLocal', 'gmt-lens-local.js?v=20261201b49'); }   /* البحث بخوارزمية النظام نفسها (seq A1009) */
   function fileToCanvas(file) {
     return new Promise(function (res) {
       var u = URL.createObjectURL(file), im = new Image();
@@ -140,7 +140,7 @@
       '<div class="row"><input type="text" data-q placeholder="أو اكتب ما على العلبة (اسم · موديل · باركود)…"><button type="button" data-find>بحث</button></div>' +
       '<div class="st" data-st></div><div data-read></div><div data-type></div><div data-res></div>' +
       '<div class="tools" data-tools hidden><button type="button" data-region>✂️ حدّد جزءاً من الصورة</button><button type="button" data-whole hidden>↩️ الصورة كاملة</button><button type="button" data-ai>🤖 اسأل العقل (اختياري)</button></div>' +
-      '<div class="tools"><button type="button" data-learnq hidden>🧠 تعلّمات الموظّفين تنتظر اعتمادك</button></div><div data-lq></div></div>';
+      '</div>';
     root.setAttribute('data-gmt-modal', ''); root._gmtClose = close;   /* زرّ رجوع الهاتف بيسكّرها (الملحق «ح» ١ · seq B1117) */
     doc.body.appendChild(root);
     var $ = function (s) { return root.querySelector(s); };
@@ -350,8 +350,8 @@
             try { learned = names.length ? await ctx.learn(p, names) : false; } catch (_) { learned = false; }
           }
           if (S.vec && global.GMTLensLocal) {
-            var adm = typeof ctx.isAdmin === 'function' ? !!ctx.isAdmin() : (global.GMTRole && GMTRole.isAdmin ? !!GMTRole.isAdmin() : false);
-            try { sampled = await GMTLensLocal.addSample(p, S.vec, { admin: adm, by: ctx.by || null, source: ctx.source || location.pathname.split('/').pop(), words: S.words, canvas: S.shot, fromAI: !!S.read, names: S.read ? [S.read.name_on_box, S.read.model].filter(function (x) { return x && String(x).trim().length > 1; }) : modelWords(S.words, p) }); } catch (_) {}
+            /* (seq B1249 «ألغِ إضافة عيّنة بإذن المسؤول — كلّ عيّنة بيحدّدها أيّ موظّف صح وتنحفظ لحالها») ⇐ معتمدة فوراً لكلّ الأجهزة */
+            try { sampled = await GMTLensLocal.addSample(p, S.vec, { admin: true, by: ctx.by || null, source: ctx.source || location.pathname.split('/').pop(), words: S.words, canvas: S.shot, fromAI: !!S.read, names: S.read ? [S.read.name_on_box, S.read.model].filter(function (x) { return x && String(x).trim().length > 1; }) : modelWords(S.words, p) }); } catch (_) {}
           }
           try {
             var rank = R.indexOf(R[+b.getAttribute('data-pick')]) + 1, lp = S.logP;
@@ -534,28 +534,7 @@
       await needMatch(); S.frozen = true; paint(false); st(combined().length ? 'اختر المنتج — الأعلى هو الأقرب' : '');
     };
     $('[data-q]').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); $('[data-find]').click(); } };
-    /* ── الأدمن: تعلّمات الموظّفين ⇒ اعتماد/رفض (اللقطة المصغّرة + المنتج الذي اختاروه) ── */
-    var isAdm = typeof ctx.isAdmin === 'function' ? !!ctx.isAdmin() : (global.GMTRole && GMTRole.isAdmin ? !!GMTRole.isAdmin() : false);
-    if (isAdm) prepP.then(function () { return L.pending(); }).then(function (rows) {
-      var b = $('[data-learnq]'); if (!b || !rows || !rows.length) return;
-      b.hidden = false; b.textContent = '🧠 تعلّمات الموظّفين تنتظر اعتمادك (' + rows.length + ')';
-      b.onclick = function () {
-        var box = $('[data-lq]');
-        box.innerHTML = rows.map(function (r) {
-          return '<div class="it" data-lr="' + r.id + '"' + (r.from_ai ? ' data-from-ai="1" title="تجربة العقل"' : '') + '>' + (r.thumb ? '<img src="' + esc(r.thumb) + '" alt="">' : '<span style="width:58px;text-align:center">📷</span>') +
-            '<div style="min-width:0"><div class="nm">' + (r.from_ai ? '🤖 ' : '') + esc(r.product_name || r.product_id) + '</div><div class="mt">' + esc([r.by_name, r.source, String(r.created_at || '').slice(0, 16).replace('T', ' ')].filter(Boolean).join(' · ')) + '</div>' + (r.names ? '<div class="why">+ أسماء: ' + esc(r.names) + '</div>' : '') + '</div>' +
-            '<button type="button" class="go" data-lok="' + r.id + '">✔ صحيح</button><button type="button" data-lno="' + r.id + '">✕</button></div>';
-        }).join('');
-        box.querySelectorAll('[data-lok],[data-lno]').forEach(function (x) {
-          x.onclick = async function () {
-            var id = x.getAttribute('data-lok') || x.getAttribute('data-lno'), ok = x.hasAttribute('data-lok');
-            x.disabled = true; var done = await L.review(id, ok, ctx.by || null);
-            if (done) { var rw = box.querySelector('[data-lr="' + id + '"]'); if (rw) rw.remove(); rows = rows.filter(function (r) { return String(r.id) !== String(id); }); b.textContent = '🧠 تعلّمات الموظّفين تنتظر اعتمادك (' + rows.length + ')'; if (!rows.length) b.hidden = true; }
-            else x.disabled = false;
-          };
-        });
-      };
-    }).catch(function () {});
+    /* (seq B1249) أُلغيت «تعلّمات الموظّفين تنتظر اعتمادك» — العيّنة معتمدة فوراً (المراجعة الإلغائية من «سجلّ العدسة» إذا لزم) */
     startCam();
     return root;
   }

@@ -2,7 +2,7 @@
 //  ① صورة هود على خلفية عشوائية ⇒ الهود الصحيح ضمن أوّل ٥ (والأوّل غالباً) — بلا أيّ نداء لـ gmt-vision
 //  ② بلا كاميرا (المتصفّح الآليّ) ⇒ «🖼️ صورة من الجهاز» تعمل · النتائج «👁️ xx%»
 //  ③ «📂 النوع المحتمل» ⇒ كلّ منتجات النوع   ④ «🔗 متوافق مع R50» ⇒ كفر R50 وشاحن LP-E17 (لا كفر R5 ولا 250D)
-//  ⑤ «هذا هو» ⇒ عيّنة تعلّم في gmt_lens_samples (للموظّف: بانتظار الاعتماد + صورة مصغّرة) ⇒ المرّة القادمة «مُتعلَّم»
+//  ⑤ «هذا هو» ⇒ عيّنة تعلّم في gmt_lens_samples (للموظّف: معتمدة فوراً B1249 + صورة مصغّرة) ⇒ المرّة القادمة «مُتعلَّم»
 //  ⑥ «🤖 اسأل العقل» اختياري فقط
 const H = require('./h.js'), path = require('path');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
@@ -66,7 +66,7 @@ const I = {
   await pg.click(`#gmt-lens [data-pick="${Math.max(0, idx)}"]`); await sleep(1200);
   const D = await H.call('/__dump', undefined, 'GET');
   const smp = (D.gmt_lens_samples || []).filter(s => String(s.product_id) === String(HOOD.id));
-  ok(smp.length === 1 && smp[0].approved === false && /^3:/.test(smp[0].vec) && /^data:image\/jpeg/.test(smp[0].thumb || ''), '⑤ اختيار الموظّف ⇒ عيّنة تعلّم بانتظار اعتماد الأدمن (مع صورة مصغّرة)');
+  ok(smp.length === 1 && smp[0].approved === true && /^3:/.test(smp[0].vec) && /^data:image\/jpeg/.test(smp[0].thumb || ''), '⑤ اختيار الموظّف ⇒ عيّنة تعلّم معتمدة فوراً — seq B1249 «ألغِ بإذن المسؤول» (مع صورة مصغّرة)');
   const loc = await pg.evaluate(() => JSON.parse(localStorage.getItem('gmt_lens_samples_local') || '[]').length);
   ok(loc === 1, '⑤ وتعمل على جهازه فوراً (' + loc + ')');
   // ⑤ المرّة القادمة: اللقطة نفسها ⇒ «مُتعلَّم» أعلى

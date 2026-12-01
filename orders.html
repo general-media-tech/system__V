@@ -151,7 +151,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-serial.js?v=20261125b16" defer></script>
 <script src="gmt-refund.js?v=20261127b46" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
-<script src="gmt-receipt.js?v=20261201b48" defer></script>
+<script src="gmt-receipt.js?v=20261201b49" defer></script>
 <script src="gmt-docscan.js?v=20261128a2" defer></script><!-- (19 ت1) الماسح الضوئي الداخلي لإشعارات الشحن -->
 <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custsync.js?v=20261118f"></script><!-- (TASK-B0511) سجلّ الزبون الواحد: الناقص يُحفظ والمختلف يُسأل عنه -->
@@ -4739,7 +4739,9 @@ function shipIsMufti() { return ((document.getElementById('ship-company') || {})
    ما لم تكن اخترتها بيدك. تغييرك للشركة يُلغي القراءة الجارية (_shipCoGen) كما كان. */
 let _shipCoGen = 0;
 function shipCoByUser() { const s = document.getElementById('ship-company'); return !!s && s.dataset.auto !== '1' && s.dataset.auto !== 'saved'; }
-function shipCanRead() { return !shipIsDriver() && (shipIsMufti() || !!shipOtherCo() || !shipCoByUser()); }   // (TASK-0159) والقدموس/مسارات · (TASK-0230) لا إيصال للشوفير
+/* (seq B1249 «هافال والرافدين ما في داعي نقرا شي — بس نضيف الإيصال ونعمل له مسح وقصّ») ⇐ بلا قراءة أبداً (حتى لو الشركة جاية تلقائياً) — المسح والقصّ والإرفاق متل ما هم */
+const SHIP_NO_READ_CO = ['هافال', 'الرافدين'];
+function shipCanRead() { return !shipIsDriver() && SHIP_NO_READ_CO.indexOf(shipCurCo()) === -1 && (shipIsMufti() || !!shipOtherCo() || !shipCoByUser()); }   // (TASK-0159) والقدموس/مسارات · (TASK-0230) لا إيصال للشوفير
 /* ══ (TASK-0230 · المالك seq 160) «ما بين شركه شحن اترك لي خيار اسمه شوفير … بدل كلمه رقم تتبع اذا اخترنا الشركه شوفير ينكتب رقم اتصال الشوفير
    ونحن بنعطيك صوره السياره او السرفيس بدل صوره ايصال تستخرج منها رقم النمره او رقم الفانوس … تكتبهم ايضا في الملاحظات»:
    رقم الاتصال يُحفظ في خانة رقم التتبّع (tracking_number) ويُعرض «📞 الشوفير» · الصورة بلا ماسح الورق وبلا قارئ الإيصال ⇒
@@ -11592,7 +11594,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261201b48"></script>
+<script src="gmt-whatsnew.js?v=20261201b49"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

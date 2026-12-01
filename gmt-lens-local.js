@@ -10,7 +10,7 @@
      ② الباركود في اللقطة نفسها (BarcodeDetector المدمج · وإلّا ZXing المحلّيّ lib/zxing.min.js)
      ③ قراءة الكتابة (OCR) بـ Tesseract المستضاف عندنا lib/ocr — بالخلفية، تُعيد الترتيب حين تنتهي
      ④ التعلّم: «هذا هو» ⇒ بصمة اللقطة عيّنةٌ للمنتج (gmt_lens_samples) ⇒ العلبة الحقيقيّة تُعرف مباشرةً المرّة القادمة
-        عيّنة الأدمن معتمدة فوراً · عيّنة الموظّف تعمل على جهازه وتنتظر اعتماد الأدمن
+        (seq B1249) كلّ عيّنة — أدمن أو موظّف — معتمدة فوراً وبتشتغل على كلّ الأجهزة (أُلغي «بإذن المسؤول»)
    GMTLensLocal.embed(src, mode) · .search(q, products, k) · .barcode(canvas) · .ocr(canvas) · .loadIndex() · .addSample(...)
    ═══════════════════════════════════════════════════════════════════════════ */
 (function (global) {
@@ -366,6 +366,16 @@
     try { if (!c || !c.width) return null; var s = 112 / Math.max(c.width, c.height), t = doc.createElement('canvas'); t.width = Math.round(c.width * s); t.height = Math.round(c.height * s);
       t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); var u = t.toDataURL('image/jpeg', 0.6); return u.length <= 16000 ? u : null; } catch (_) { return null; }
   }
+  /* (seq A1010 · B1249) ما قرأه العقل على العلبة يُضاف لأسماء المنتج البديلة بلا تكرار — بالاعتماد (الآن: فوراً مع كلّ عيّنة) */
+  async function addAltNames(pid, names, k) {
+    k = k || sbKey(); if (!k || !pid || !names || !names.length) return;
+    try {
+      var g = await fetch(sbBase() + '/rest/v1/products?id=eq.' + encodeURIComponent(pid) + '&select=alt_names', { headers: { apikey: k, Authorization: 'Bearer ' + k } });
+      var cur = g.ok ? ((await g.json())[0] || {}).alt_names : null;
+      var have = String(cur || '').split(/[،,]\s*/).map(function (x) { return x.trim(); }).filter(Boolean), low = have.map(function (x) { return x.toLowerCase(); }), add = names.filter(function (n) { return low.indexOf(n.trim().toLowerCase()) < 0; });
+      if (add.length) await fetch(sbBase() + '/rest/v1/products?id=eq.' + encodeURIComponent(pid), { method: 'PATCH', headers: { apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ alt_names: have.concat(add).join('، ') }) });
+    } catch (_) {}
+  }
   async function addSample(p, v, opts) {
     opts = opts || {};
     var packed = pack(v), admin = !!opts.admin, pid = String(p.id);
@@ -382,6 +392,7 @@
           by_name: opts.by || null, source: opts.source || null, ocr: (opts.words || []).join(' ').slice(0, 400) || null, photo_url: opts.photo || null, thumb: thumbOfCanvas(opts.canvas),
           names: (opts.names || []).filter(Boolean).join('، ').slice(0, 400) || null, from_ai: !!opts.fromAI })
       });
+      if (r.ok && admin && opts.names && opts.names.length) await addAltNames(pid, opts.names.filter(Boolean).map(function (x) { return String(x).trim(); }).filter(function (x) { return x.length > 1; }), k);   /* (B1249) معتمدة فوراً ⇐ الأسماء كمان */
       return r.ok;
     } catch (_) { return false; }
   }
@@ -414,12 +425,7 @@
     if (r.ok && ok) {
       try {
         var row = (await r.json())[0] || {}, names = String(row.names || '').split(/،\s*/).filter(function (x) { return x.trim().length > 1; });
-        if (names.length && row.product_id) {
-          var g = await fetch(sbBase() + '/rest/v1/products?id=eq.' + encodeURIComponent(row.product_id) + '&select=alt_names', { headers: { apikey: k, Authorization: 'Bearer ' + k } });
-          var cur = g.ok ? ((await g.json())[0] || {}).alt_names : null;
-          var have = String(cur || '').split(/[،,]\s*/).map(function (x) { return x.trim(); }).filter(Boolean), low = have.map(function (x) { return x.toLowerCase(); }), add = names.filter(function (n) { return low.indexOf(n.trim().toLowerCase()) < 0; });
-          if (add.length) await fetch(sbBase() + '/rest/v1/products?id=eq.' + encodeURIComponent(row.product_id), { method: 'PATCH', headers: { apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ alt_names: have.concat(add).join('، ') }) });
-        }
+        if (names.length && row.product_id) await addAltNames(row.product_id, names, k);
       } catch (_) {}
     }
     return r.ok;
