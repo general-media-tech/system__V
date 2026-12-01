@@ -8136,8 +8136,12 @@ function carrierChipHTML(o) {
     const _nm = String(o.name || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').split(/\s+/).filter(w => w.length >= 3);
     const _rc = String(c.receiver || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
     const _diff = o.status === 'shipped' && _rc && _nm.length && !_nm.some(w => _rc.indexOf(w) !== -1);
-    const _st = arrivalStageOf(o), _red = _st === 'notify' ? '🔴 جديد — بلّغ الزبون' : _st === 'got' ? '🔴 استلمها — أكّد الاستلام' : carrierReturned(o) ? '🔴 مرتجع عند الشركة — انقله للمرتجعات' : '';
-    return `${_red ? `<div class="mb-1.5"><span class="inline-block bg-red-600 text-white rounded-lg px-2 py-1 text-[11.5px] font-black shadow-sm" data-red-ribbon>${escH(_red)}</span></div>` : ''}<div class="mb-2 flex flex-wrap gap-1.5" data-carrier="${escH(c.cls)}">${_diff ? `<span class="inline-block bg-orange-50 border border-orange-200 text-orange-700 rounded-lg px-2 py-0.5 text-[11px] font-black" title="المستلم عند الشركة: ${escH(c.receiver)}" data-name-diff>⚠️ الاسم عندهم: ${escH(c.receiver)}</span>` : ''}<span class="inline-block border rounded-lg px-2 py-0.5 text-[11px] font-black ${m[1]}" title="${escH((c.status || '') + (c.status_at ? ' · ' + c.status_at : ''))}">${escH(m[0])}</span>${o.status === 'shipped' ? money : ''}</div>`;
+    /* (ORD-B3 · seq B1242 «السطر تبع الحاله اللي بتقراها من متجر سات نفسه اقراه من المفتي او من بابل») — نصّ الحالة من موقع الشركة
+       كان بس عالطريق (الشريط الكامل) وبعد الوصول صار مخفي بـtitle ⇐ سطر واحد صغير بنصّ الشركة بكلّ المراحل ولكلّ شركة إلها تتبّع (المفتي · سات · بابل) — بلا عجقة (seq 884) */
+    const _pv = carrierProvider(o), _coN = String(o.shipping_company || '').trim() || 'شركة الشحن';
+    const _line = _pv && c.status ? `<div class="w-full text-[11px] font-bold text-gray-600 leading-snug" data-carrier-line="${escH(_pv)}">حالة الشحنة عند ${escH(_coN)}: <b class="text-gray-800">${escH(c.status)}</b>${c.status_at ? ` <span class="text-gray-400" dir="ltr">${escH(c.status_at)}</span>` : ''}</div>` : '';
+    const _st = arrivalStageOf(o), _red =_st === 'notify' ? '🔴 جديد — بلّغ الزبون' : _st === 'got' ? '🔴 استلمها — أكّد الاستلام' : carrierReturned(o) ? '🔴 مرتجع عند الشركة — انقله للمرتجعات' : '';
+    return `${_red ? `<div class="mb-1.5"><span class="inline-block bg-red-600 text-white rounded-lg px-2 py-1 text-[11.5px] font-black shadow-sm" data-red-ribbon>${escH(_red)}</span></div>` : ''}<div class="mb-2 flex flex-wrap gap-1.5" data-carrier="${escH(c.cls)}">${_diff ? `<span class="inline-block bg-orange-50 border border-orange-200 text-orange-700 rounded-lg px-2 py-0.5 text-[11px] font-black" title="المستلم عند الشركة: ${escH(c.receiver)}" data-name-diff>⚠️ الاسم عندهم: ${escH(c.receiver)}</span>` : ''}<span class="inline-block border rounded-lg px-2 py-0.5 text-[11px] font-black ${m[1]}" title="${escH((c.status || '') + (c.status_at ? ' · ' + c.status_at : ''))}">${escH(m[0])}</span>${o.status === 'shipped' ? money : ''}${_line}</div>`;
 }
 /* ══ (المالك seq 892) «ما عم بعرف كيف أعرف إنّ الزبون استلم … لازم لما توصل وحدة جديدة وما تبلّغ يعطيني شعار أحمر، ولما يستلموا (الحوالة) شعار أحمر»
    الأحمر = عملٌ ينتظرك: وصلت ولم يُبلَّغ الزبون · استلمها الزبون ولم تؤكّد · مرتجعٌ عند شركة الشحن · حوالةٌ بانتظار التحصيل. الرماديّ = عددٌ للعلم. ══ */
@@ -11594,7 +11598,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261202b51"></script>
+<script src="gmt-whatsnew.js?v=20261202b52"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
