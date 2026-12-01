@@ -4135,8 +4135,20 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
       if (_bg || navigator.onLine === false) throw err;
       /* (seq B1043) «أكثر ١٥ خطأ» كانت كلّها تقريباً قراءاتٍ فشلت لضعف الإنترنت مسجّلةً «حرجة». القراءة تُعاد ولا يضيع بها شيء ⇒ تحذير؛
          الكتابة قد تضيع ⇒ تبقى حرجة. */
-      add(isWrite ? 'crit' : 'warn', 'شبكة', method + ' ' + redact(url),
-        aborted ? `انقطع الطلب بعد ${(isAsset(url) ? 60000 : REQ_TIMEOUT) / 1000} ثانية (مهلة) — السيرفر لم يردّ. الصفحة لم تتجمّد.` : ((err && err.message) || 'فشل الاتصال'));
+      const _why = aborted ? `انقطع الطلب بعد ${(isAsset(url) ? 60000 : REQ_TIMEOUT) / 1000} ثانية (مهلة) — السيرفر لم يردّ. الصفحة لم تتجمّد.` : ((err && err.message) || 'فشل الاتصال');
+      /* (seq B1261 · سجلّ الأخطاء: المشتريات ٨٢٥ «Failed to fetch» بـ٦٨ دفعة × ~١٢) — كلّ دفعة = تحميل الصفحة انقطع كلّه (طلعت من الصفحة/حدّثتها/
+         الموبايل وقّف التبويب أو النت فصل) ⇐ كلّ طلب قراءة كان سطر لحاله. القراءة بتنعاد ولا بيضيع شي ⇒
+         ① أثناء مغادرة الصفحة أو والتبويب بالخلفية ⇐ ما بينسجّل · ② الباقي ⇐ سطر واحد لكلّ دفعة (٤ ث) بعدد الطلبات. الكتابة بتضلّ حرجة ولحالها. */
+      if (!isWrite) {
+        if (window.__gmtLeaving || document.hidden) throw err;
+        const B = window.__gmtNetBurst || (window.__gmtNetBurst = { list: [], t: 0 });
+        B.list.push(method + ' ' + redact(url));
+        if (!B.t) B.t = setTimeout(() => { const L = B.list.splice(0); B.t = 0; if (window.__gmtLeaving) return;
+          if (L.length === 1) add('warn', 'شبكة', L[0], _why);
+          else add('warn', 'شبكة', 'تعذّر ' + L.length + ' طلب قراءة دفعة وحدة (ضعف أو انقطاع إنترنت)', _why + ' · ' + L.slice(0, 3).join(' · ')); }, 4000);
+        throw err;
+      }
+      add('crit', 'شبكة', method + ' ' + redact(url), _why);
       throw err;
     }
   };
@@ -4157,7 +4169,9 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
      أثرٌ لا يغيّر الصفحة ولا يطلب شبكة: ① التمرير (أزرار الأقسام · «للأعلى») ② بدء مغادرة الصفحة (رابطٌ عاديّ على شبكةٍ بطيئة) */
   let __gmtScrolls = 0;
   try { document.addEventListener('scroll', () => { __gmtScrolls++; }, { capture: true, passive: true }); } catch (_) {}
-  window.addEventListener('beforeunload', () => { __gmtAway++; });
+  window.addEventListener('beforeunload', () => { __gmtAway++; window.__gmtLeaving = true; setTimeout(() => { if (!document.hidden) window.__gmtLeaving = false; }, 3000); });   /* رابط whatsapp:/tel: بيطلق beforeunload والصفحة باقية ⇐ نرجّعها */
+  window.addEventListener('pagehide', () => { window.__gmtLeaving = true; });
+  window.addEventListener('pageshow', () => { window.__gmtLeaving = false; });   /* رجوع من ذاكرة المتصفّح (bfcache) */
   try { new MutationObserver(() => { domDirty = true; }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, characterData: true }); } catch (_) {}
 
   document.addEventListener('click', (e) => {
