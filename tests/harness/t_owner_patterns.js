@@ -57,6 +57,18 @@ const adm = read('admin_pos.html');
 ok(!/&&\s*!p\.costs_paid\)/.test(adm), 'P9: لوحة المحاسبة ما بتفلتر «تكاليف غير مدفوعة» بـcosts_paid القديم (لازم حالة كلّ تكلفة — seq A1228)');
 ok(/GMTPoPay\.setCostState/.test(adm), 'P9: «✅ تسجيل الدفع» بالمحاسبة بيمرق من نفس دالّة «💳 الدفعات» (setCostState)');
 
+/* ── P11 (B1238 · B1244): أسعار المنتج بس من آخر شراء حقيقي ── */
+{ const ph = read('purchase.html');
+  const fnBody = n => { const i = ph.indexOf(n); if (i < 0) return ''; const r = ph.slice(i + n.length); const e = r.search(/\n(?:async )?function [A-Za-z_]/); return e < 0 ? r : r.slice(0, e); };
+  ok(/function _purGuardPrices/.test(ph) && /_purGuardPrices\(/.test(fnBody('async function _pushShipPrices')) && /_purGuardPrices\(/.test(fnBody('async function saveInvEdits')),
+    'P11: حفظ الشحنة وتعديل الفاتورة بيمرقوا من «آخر شراء حقيقي» (_purGuardPrices) — فاتورة قديمة/تسوية/بند صفر ما بتكتب سعر');
+  ok(/prevLines\.length > 1/.test(read('gmt-poitem.js')), 'P11: «آخر مرّة اشتريته» ما بياخد رقم من فاتورة فيها سطرين مختلفين لنفس المنتج'); }
+/* ── P12 (B1240 · B1241): قائمة وحدة لخانات التكاليف ── */
+{ global.window = global.window || globalThis; delete require.cache[require.resolve(path.join(ROOT, 'gmt-ledger.js'))]; require(path.join(ROOT, 'gmt-ledger.js'));
+  const p = { inv_type: 'germany', total_amount: 100, cost_customs: 1, cost_shipping: 2, cost_transport: 3, cost_local: 4, cost_transfer: 5 };
+  const led = window.GMTLedger.costsTotal(p); require(path.join(ROOT, 'gmt-popay.js')); const pay = window.GMTPoPay.summary(p, []).costs;
+  ok(led === 15 && pay === 15, 'P12: التكاليف بالدفتر = بنافذة الدفعات = الفاتورة (كلّ الخانات مع التحويل): ' + led + ' / ' + pay);
+  ok(/kind: 'opening', amount: r2\(full\)/.test(read('gmt-popay.js')), 'P12: أوّل دفعة على فاتورة قديمة «مدفوعة بلا مبلغ» ⇐ افتتاحية بقيمتها (ما بتمحي «مدفوعة»)'); }
 /* ── P10: ضغطة بترجع بصمت ── */
 const silent = [];
 ['inventory.html', 'pos.html', 'orders.html', 'purchase.html'].forEach(f => { const s = read(f); const re = /function (\w*[Oo]pen\w*)\([^)]*\)\s*\{\s*\n?\s*const p = [^;]+;\s*if \(!p[^)]*\) return;/g; let m; while ((m = re.exec(s))) silent.push(f + ':' + m[1]); });
