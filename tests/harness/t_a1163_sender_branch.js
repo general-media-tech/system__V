@@ -11,6 +11,8 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const id = await pg.evaluate(() => orders[0].id);
   await pg.evaluate(() => { window.__wa = []; window.openWhatsAppChat = (ph, t) => { window.__wa.push({ ph, t }); return {}; }; });
   // ② تعديل
+  /* (ORD-F04) بلا فرع صريح ⇐ بيسأل «من أيّ مكتب سلّمنا؟» مرّة — منجاوب أوّل مكتب */
+  await pg.evaluate(() => { window.GMTAsk.form = async (q, o) => ({ of: o.fields[0].options[0].v }); });
   await pg.evaluate(() => { window.GMTAsk.choose = async () => 'edit'; window.GMTAsk.prompt = async () => 'تغيير رقم المستلم إلى 0999'; });
   await pg.evaluate(id => openSenderBranch(id), id); await pg.waitForTimeout(500);
   const w1 = await pg.evaluate(() => window.__wa.slice());

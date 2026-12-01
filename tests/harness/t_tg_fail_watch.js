@@ -14,7 +14,8 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const st = await call('https://api.telegram.org/botX/editMessageText');
   await call('https://api.telegram.org/botX/editMessageText');   // تكرار ⇒ لا يُغرق السجلّ
   await pg.waitForTimeout(1500);
-  const b = (await bugs()).filter(x => /tg_fail/.test(x));
+  /* بلاغات طلبات تانية من الصفحة نفسها (sendMessage بالتحميل) مو موضوع هالفحص — منعدّ بس طلبَي editMessageText */
+  const b = (await bugs()).filter(x => /tg_fail/.test(x) && /editMessageText/.test(x));
   ok(st === 500, 'الردّ يصل للمستدعي كما هو (500)');
   ok(b.length === 1 && /تيليغرام ردّ 500 \(editMessageText\)/.test(b[0]), 'بلاغ tg_fail واحد (مع كبح التكرار): ' + JSON.stringify(b));
   await pg.unroute('https://api.telegram.org/**');
