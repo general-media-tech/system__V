@@ -3358,6 +3358,11 @@
 - اختبار `t_poitem` ١٠/١٠ · تحقّق بصري.
 - ⏳ م٢ (A988 §4–6): البند الجمركي ونتيجة التدقيق · اختلاف الوزن عن الباكينج · منتج مكرّر محتمل — مع البيان الجمركي (P5).
 
+### TASK-B0580 — PUR-B3 حساب جهات الشحن والتكاليف (seq B1237 · B1255) — ✅ gmt-v20261202b51
+- `gmt-popay.js`: `payee` بـ`summary().costStates` (افتراضي `DEFAULT_CN_PAYEE` = «كيو كارجو» لشحن وجمارك الصين) · زرّ «لمين؟ ✏️» + `setCostPayee` (بلا تغيير حالة ولا دفتر · `onChange` ⇐ الصفحة) · `setCostState` بيحافظ عالجهة.
+- `gmt-suppliers.js`: `payees()` + قسم «🚚 جهات الشحن والتكاليف» (كلّها · دفعنا · باقي · السطور ⇐ `onPay`).
+- `t_cost_payees` ٦/٦ · `t_popay` ١٦ · `t_popay_legacy` ٨ · `t_pocosts` ١١ · `t_sup_statement` ٨ · `t_suppliers` ١٣ · `t_owner_patterns` ١٥.
+
 ### TASK-B0579 — PUR-B: كشف حساب المورّد الشامل + «بلا أساس شراء» (seq B1238 · B1254) — ✅ gmt-v20261202b50
 - دورة أداة (6م) بالتوازي (B1254 — B = PUR-B · التاني = INV-B2): الدراسة بقسم المشتريات بـ`حسب_الأداة.md`.
 - `gmt-suppliers.js`: `x.credit` (دفع زيادة) ⇐ بطاقة «إلنا عنده» · صفّ الفاتورة فيه `st/costsDue` ⇐ حالة + «تكاليف لسّا» · `statement().year(y)` + أزرار السنين + «رصيد سابق» · `data-sp-pay` ⇐ `o.onPay` (نافذة الدفعات) · `noBasis()` + زرّ/قائمة «بلا أساس شراء» (`o.products` · `o.branchKeys`).
