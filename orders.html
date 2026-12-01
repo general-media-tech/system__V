@@ -645,6 +645,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                     class="w-full p-4 bg-gray-50 rounded-xl text-sm font-bold border border-transparent text-gray-700">
                 <option value="">🚚 شركة الشحن (اختياري — يحدّدها من يعتمد الشحن)</option>
             </select>
+            <div id="in-cov" data-cov-hint class="hidden"></div>
             <!-- (2026-09-26 · طلب المالك) «خلي فرع الشحن يلي رح نشحن منه فرع الإرسال دوماً
                  حلب — دوماً، وإذا عندنا شحن من غيره فمنغيّر يدوياً». -->
             <input required id="in-branch" placeholder="فرع الشحن" list="branchesList" value="حلب"
@@ -786,6 +787,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             <select id="edit-company" class="w-full p-4 bg-gray-50 rounded-xl text-sm font-bold border border-transparent text-gray-700">
                 <option value="">شركة الشحن (اختياري)</option>
             </select>
+            <div id="edit-cov" data-cov-hint class="hidden"></div>
             <!-- (وثيقة الطلبات §٢ · «أثناء تعديل الطلب ممكن نعدّل الفرع المُرسِل يعني تكون خانة موجودة… والفرع ممكن يكون تلقائياً السريان
                  وممكن تعديله») يظهر لشركة المفتي فقط؛ وحالة مراسلة الفرع (الحوالة) بعد الشحن فقط. -->
             <div id="edit-sender-wrap" class="hidden space-y-2 p-3 rounded-2xl border border-gray-200 bg-gray-50/70">
@@ -878,6 +880,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                 <option value="سات">سات</option>
                 <option value="شوفير">🚐 شوفير (سيارة · سرفيس)</option>
             </select>
+            <div id="ship-cov" data-cov-hint class="hidden"></div>
         </div>
 
         <!-- (TASK-0230 · المالك seq 160) «شوفير»: رقم اتصاله بدل رقم التتبّع · صورة السيارة/السرفيس بدل الإيصال ⇒ رقم النمرة/الفانوس في الملاحظات -->
@@ -4093,6 +4096,7 @@ window.openEditModal = async (id) => {
     initEditModal(o);
     try { window.syncEditSender(o); } catch (_) {}       // الفرع المُرسِل + حالة الحوالة (المفتي فقط) — وثيقة الطلبات §٢
     document.getElementById('editModal').classList.remove('hidden');
+    try { gmtCovHint('edit'); } catch (_) {}
 };
 
 document.getElementById('formEdit').onsubmit = async (e) => {
@@ -4312,6 +4316,7 @@ window.openShipModal = (id, mode) => {
     document.getElementById('shipModal').classList.remove('hidden');
     /* (TASK-0122) شحنٌ عبر المفتي ⇒ يبدأ تحميل قارئ الإيصال الآن (من كاش الجهاز بعد أوّل مرّة) */
     if (shipCanRead() && window.GMTReceipt && GMTReceipt.warm) setTimeout(() => GMTReceipt.warm(), 600);
+    try { gmtCovHint('ship'); } catch (_) {}
 };
 
 function resetShipPreview() {
@@ -7931,6 +7936,7 @@ function gmtSetCompany(pfx, company, byUser) {
     sel.value = company;
     sel.classList.add('ring-2', 'ring-emerald-300'); setTimeout(() => sel.classList.remove('ring-2', 'ring-emerald-300'), 1600);
     if (pfx === 'edit') { try { window.syncEditSender(); } catch (_) {} }   // تحديد الشركة تلقائياً من العنوان لا يُطلق حدث change
+    try { gmtCovHint(pfx === 'edit' ? 'edit' : 'in'); } catch (_) {}
 }
 function gmtCompanyFromRegion(pfx) {
     if (!window.GMTOffices) return;
@@ -7944,6 +7950,27 @@ function gmtCompanyFromRegion(pfx) {
     else if (cos.length > 1) showToast('🚚 في «' + q + '» مكاتب لـ: ' + cos.join(' · ') + ' — اختر الشركة', 'ok');
 }
 window.gmtSetCompany = gmtSetCompany; window.gmtCompanyFromRegion = gmtCompanyFromRegion;
+
+/* (ORD-S6 · seq B1267 دراسة سات وبابل «التغطية» · نُفّذ B1275) اخترت شركة ما إلها مكتب مسجّل عنّا بمدينة الزبون ⇐ تنبيه تحت الشركة
+   مع الشركات اللي إلها مكتب هونيك. تنبيه بس — ما بيمنع ولا بيغيّر الشركة (يمكن الشركة فتحت مكتب جديد). منطقة ما منعرفها ⇐ ولا تنبيه. */
+function gmtCovHint(pfx) {
+    const box = document.getElementById(pfx + '-cov'); if (!box) return null;
+    let co = '', addr = '';
+    if (pfx === 'ship') { co = (document.getElementById('ship-company') || {}).value || ''; const o = (typeof orders !== 'undefined' && orders.find(x => x.id == shipOrderId)) || null; addr = o ? (o.address || '') : ''; }
+    else { co = (document.getElementById(pfx + '-company') || {}).value || ''; addr = (document.getElementById(pfx + '-addr') || {}).value || ''; }
+    let c = null;
+    try { const reg = (co && addr) ? detectRegion(addr) : ''; c = (reg && window.GMTOffices && GMTOffices.coverage) ? GMTOffices.coverage(co, reg) : null; } catch (_) {}
+    if (!c || c.covered) { box.innerHTML = ''; box.classList.add('hidden'); return c; }
+    box.innerHTML = '<div style="margin-top:6px;border-radius:12px;padding:7px 11px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:12px;font-weight:800;line-height:1.6">⚠️ ' + escH(c.company) + ' ما إلها مكتب مسجّل عنّا بـ«' + escH(c.city) + '»' +
+        (c.others.length ? '<br>اللي بتوصل لهونيك: <b>' + c.others.map(escH).join(' · ') + '</b>' : '') + '<br><span style="font-weight:700;color:#b45309">إذا متأكّد إنها صارت بتوصل كمّل عادي</span></div>';
+    box.classList.remove('hidden'); return c;
+}
+window.gmtCovHint = gmtCovHint;
+document.addEventListener('change', (e) => {
+    const id = e.target && e.target.id; if (!id) return;
+    const pfx = (id === 'ship-company') ? 'ship' : (id === 'in-company' || id === 'in-addr') ? 'in' : (id === 'edit-company' || id === 'edit-addr') ? 'edit' : '';
+    if (pfx) setTimeout(() => gmtCovHint(pfx), pfx === 'ship' ? 0 : 400);   /* بعد اكتمال العنوان (autoExpandAddr ١٨٠ms) */
+});
 
 function hideOfficeSug(which) {
     const pfx = (which === 'edit') ? 'edit' : 'in';
@@ -10873,6 +10900,13 @@ window.addEventListener('load', function () {
         if (iv && /^(all|po|trf|ret)$/.test(iv)) window.__inSub = iv; if (sg && /^(all|arr|road|wait)$/.test(sg)) window.__inStage = sg;
         try { const u = new URLSearchParams(location.search); ['tab', 'in', 'stage'].forEach(k => u.delete(k)); history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u : '')); } catch (_) {}
         switchTab(tb); } else if (n > 60) clearInterval(t); }, 300); })();
+/* (ORD-S2 · B1275) فتح أوردر من أيّ مكان بالصفحة (سطر بكشف الشركة …): تبويبه ⇐ البطاقة بالنصّ وإطار أصفر */
+window.gmtFocusOrder = (id) => {
+    const o = (typeof orders !== 'undefined' ? orders : []).find(x => String(x.id) === String(id));
+    if (!o) { location.href = 'orders.html?order=' + encodeURIComponent(id); return; }
+    try { switchTab(typeof needsConfirm === 'function' && needsConfirm(o) ? 'confirm' : (o.status && document.getElementById('tab-' + o.status) ? o.status : 'all')); } catch (_) {}
+    setTimeout(() => { const c = document.getElementById('card-' + o.id); if (c) { c.scrollIntoView({ block: 'center' }); c.style.outline = '3px solid #f59e0b'; c.style.outlineOffset = '2px'; setTimeout(() => { c.style.outline = ''; }, 4000); } }, 300);
+};
 /* (seq A1235) ?stmt=1 ⇐ «📑 كشف شركات الشحن» (من بطاقة «معلّق عند شركات الشحن» بالمحاسبة) */
 (function () { let st = null; try { st = new URLSearchParams(location.search).get('stmt'); } catch (_) {} if (!st) return; let n = 0;
     const t = setInterval(() => { n++; if (window.GMTCarrierStmt && typeof orders !== 'undefined' && orders.length) { clearInterval(t); try { history.replaceState(null, '', location.pathname); } catch (_) {} GMTCarrierStmt.open(orders); } else if (n > 60) clearInterval(t); }, 500); })();

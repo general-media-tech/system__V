@@ -73,7 +73,7 @@
       var chip = function (attr, val, label, on) { return '<button type="button" ' + attr + '="' + esc(val) + '" style="border:1.5px solid ' + (on ? '#0f1219' : '#e5e7eb') + ';background:' + (on ? '#0f1219' : '#fff') + ';color:' + (on ? '#fff' : '#0f1219') + ';border-radius:99px;padding:5px 11px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">' + esc(label) + '</button>'; };
       w.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:900px;padding:14px">' +
         '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:16px">📑 كشف شركات الشحن</b><button type="button" data-cs-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:5px 10px;font:inherit;font-weight:800;cursor:pointer">✕</button></div>' +
-        '<div style="font-size:12px;color:#64748b;margin:2px 0 8px">«شو عند الشركة إلنا؟» — قراءة فقط، ما بيغيّر شي. قارنه بكشف الشركة.</div>' +
+        '<div style="font-size:12px;color:#64748b;margin:2px 0 8px">«شو عند الشركة إلنا؟» — قراءة فقط، ما بيغيّر شي. قارنه بكشف الشركة · <b>اضغط أيّ سطر بيفتحلك الأوردر</b>.</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap">' + chip('data-cs-co', '', 'كلّ الشركات', !st.company) + all.map(function (n) { return chip('data-cs-co', n, n, st.company === n); }).join('') + '</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + [['all', 'الكلّ'], ['this', 'هالشهر'], ['last', 'الشهر الماضي']].map(function (x) { return chip('data-cs-per', x[0], x[1], st.per === x[0]); }).join('') + '</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">' + card('💰 عند الشركة إلنا (وصل — بانتظار التحصيل)', (T.awaiting || 0).toFixed(2) + '$', '#b45309') + card('🚚 بالطريق', (T.transit || 0).toFixed(2) + '$') + card('✅ تمّ التحصيل', (T.collected || 0).toFixed(2) + '$', '#15803d') +
@@ -83,13 +83,16 @@
             '<span style="font-size:12px;font-weight:800;color:#b45309">عندهم إلنا ' + c.awaiting.toFixed(2) + '$</span><button type="button" data-cs-print="' + esc(c.name) + '" style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:4px 9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">🖨️</button><button type="button" data-cs-csv="' + esc(c.name) + '" style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:4px 9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">⬇️ Excel</button></div>' +
             '<div style="font-size:12px;color:#475569;margin-top:2px">' + c.n + ' أوردر · بالطريق ' + c.transit.toFixed(2) + '$ · تمّ التحصيل ' + c.collected.toFixed(2) + '$ · مرتجع ' + c.returned + ' (أجور ' + c.retFees.toFixed(2) + '$) · أجور شحن ' + c.fees.toFixed(2) + '$</div>' +
             '<div style="max-height:260px;overflow:auto;margin-top:6px"><table data-gmt-noprint data-gmt-nocsv style="width:100%;border-collapse:collapse;font-size:12px"><tr style="background:#f1f5f9"><th style="padding:4px;text-align:right">الأوردر</th><th style="text-align:right">الزبون</th><th>الشحن</th><th>المبلغ</th><th>الحالة</th></tr>' +
-            c.rows.map(function (r) { return '<tr data-cs-row="' + esc(r.id) + '" style="border-bottom:1px solid #f1f5f9"><td style="padding:4px" dir="ltr">' + esc(r.serial) + '</td><td>' + esc(r.name) + '</td><td style="text-align:center">' + esc(r.at) + '</td><td style="text-align:center">' + r.amount.toFixed(2) + (r.fee ? ' <span style="color:#64748b">(+' + r.fee + ')</span>' : '') + '</td><td style="text-align:center">' + BL[r.bucket] + '</td></tr>'; }).join('') + '</table></div></div>';
+            c.rows.map(function (r) { return '<tr data-cs-row="' + esc(r.id) + '" title="افتح الأوردر" style="border-bottom:1px solid #f1f5f9;cursor:pointer"><td style="padding:4px" dir="ltr">' + esc(r.serial) + '</td><td>' + esc(r.name) + '</td><td style="text-align:center">' + esc(r.at) + '</td><td style="text-align:center">' + r.amount.toFixed(2) + (r.fee ? ' <span style="color:#64748b">(+' + r.fee + ')</span>' : '') + '</td><td style="text-align:center">' + BL[r.bucket] + '</td></tr>'; }).join('') + '</table></div></div>';
         }).join('') : '<div style="text-align:center;color:#64748b;padding:18px">ما في أوردرات مشحونة بهالفترة.</div>') + '</div>';
       w._R = R;
     }
     w.addEventListener('click', function (e) {
       if (e.target === w || e.target.closest('[data-cs-x]')) { w.remove(); return; }
       var b;
+      /* (ORD-S2 · seq B1267 «كلّ رقم بالكشف بينضغط» متل سات · نُفّذ B1275) السطر ⇐ بطاقة الأوردر نفسها */
+      if ((b = e.target.closest('[data-cs-row]'))) { var oid = b.getAttribute('data-cs-row'); w.remove();
+        if (typeof g.gmtFocusOrder === 'function') g.gmtFocusOrder(oid); else location.href = 'orders.html?order=' + encodeURIComponent(oid); return; }
       if ((b = e.target.closest('[data-cs-co]'))) { st.company = b.getAttribute('data-cs-co'); paint(); return; }
       if ((b = e.target.closest('[data-cs-per]'))) { st.per = b.getAttribute('data-cs-per'); paint(); return; }
       var co = function (attr) { var n = b.getAttribute(attr); return (w._R.companies || []).find(function (c) { return c.name === n; }); };

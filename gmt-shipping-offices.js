@@ -605,6 +605,22 @@
     return null;
   }
 
+  /* (ORD-S6 · دراسة سات وبابل seq B1267 «التغطية» · نُفّذ seq B1275) هل للشركة مكتب مسجّل عنّا بمدينة/منطقة العنوان؟
+     null = ما منعرف (شركة ما عنّا مكاتبها · أو منطقة ما بتطابق ولا شركة) ⇒ ما منحذّر بالغلط.
+     على مستوى المدينة: «السليمانية» مكتب للمفتي بحلب ⇐ القدموس إلها مكتب بحلب ⇐ مغطّاة. */
+  function coverage(company, region) {
+    var co = canonCompany(company); if (!co || !OFFICES[co] || !region) return null;
+    var cos = Object.keys(OFFICES), hits = {};
+    cos.forEach(function (c) { var h = pickWithin(region, c); if (h) hits[c] = h; });
+    var cityNs = {}; Object.keys(hits).forEach(function (c) { cityNs[norm(hits[c].city)] = 1; });
+    if (!Object.keys(cityNs).length) return null;
+    var has = function (c) { return !!hits[c] || Object.keys(OFFICES[c] || {}).some(function (k) { return cityNs[norm(k)]; }); };
+    var covered = has(co);
+    var others = covered ? [] : cos.filter(function (c) { return c !== co && has(c); }).sort(function (a, b) { return coRank(a, region) - coRank(b, region); });
+    var anyHit = hits[Object.keys(hits)[0]];
+    return { company: co, region: region, city: anyHit ? anyHit.city : region, covered: covered, others: others };
+  }
+
   function cities(company) {
     var co = company && OFFICES[company] ? company : Object.keys(OFFICES)[0];
     return Object.keys(OFFICES[co] || {});
@@ -662,5 +678,5 @@
     trackUrlOf: function (c, n) { var k = canonCompany(c), t = TRACK_BY_NUM[k], num = String(n == null ? '' : n).trim(); return (t && num) ? t.replace('{n}', encodeURIComponent(num)) : (TRACK_URLS[k] || null); },
     trackOpensNumber: function (c) { return !!TRACK_BY_NUM[canonCompany(c)]; },
     noTracking: NO_TRACKING,
-    noTrackingWhy: function (c) { return NO_TRACKING[canonCompany(c)] || null; }, all: all, search: search, cities: cities, companies: companies, norm: norm };
+    noTrackingWhy: function (c) { return NO_TRACKING[canonCompany(c)] || null; }, all: all, search: search, cities: cities, coverage: coverage, companies: companies, norm: norm };
 })(window);
