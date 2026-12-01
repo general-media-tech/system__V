@@ -40,7 +40,7 @@
     var remaining = r2(Math.max(0, value - paid));
     var cparts = china
       ? [['شحن لسوريا', r2(p.cost_shipping), 'cost_shipping'], ['جمارك', r2(p.cost_customs), 'cost_customs'], ['داخل سوريا', r2(p.cost_local), 'cost_local']]
-      : [['جمارك', r2(p.cost_customs), 'cost_customs'], ['شحن', r2(p.cost_shipping), 'cost_shipping'], ['نقل', r2(p.cost_transport), 'cost_transport'], ['داخلي', r2(p.cost_local), 'cost_local']];
+      : [['جمارك', r2(p.cost_customs), 'cost_customs'], ['شحن', r2(p.cost_shipping), 'cost_shipping'], ['نقل', r2(p.cost_transport), 'cost_transport'], ['داخلي', r2(p.cost_local), 'cost_local'], ['تحويل', r2(p.cost_transfer), 'cost_transfer']];   /* (B1240) نفس GMTLedger.costKeys */
     cparts = cparts.filter(function (x) { return x[1] > 0; });
     /* (PUR-F15 · seq A1195) حالة لكلّ مصروف (cost_status) — غايب ⇐ costs_paid القديم (كلّها أو لأ) */
     var cst = p.cost_status; if (typeof cst === 'string') { try { cst = JSON.parse(cst); } catch (_) { cst = null; } } if (!cst || typeof cst !== 'object') cst = null;
@@ -91,7 +91,13 @@
     var pid = p.id, cur = String(v.currency || 'USD').toUpperCase(), fx = cur === 'USD' ? null : num(v.fx_rate);
     var existing = ((await req('GET', 'gmt_po_payments?purchase_id=eq.' + encodeURIComponent(pid) + '&voided=is.false&select=id')) || []).length;
     /* أوّل دفعة على فاتورة قديمة فيها مبلغ مسجَّل ⇒ يُحفظ كـ«دفعة افتتاحية» أوّلاً كي لا يضيع */
-    if (!existing && p.cash_payment != null && p.cash_payment !== '' && num(p.cash_payment) > 0.004) {
+    /* (seq B1240 · الجذر) فاتورة قديمة «مدفوعة كاملة» بلا مبلغ (cash_payment فاضي) ⇐ أوّل دفعة كانت تحسب المدفوع = الدفعة الجديدة بس
+       (EU-0009: دفعة 35$ ⇐ «باقي 4947$» + قيد دفتر −4947.54) ⇐ هلّق بتنحفظ «دفعة افتتاحية» بقيمتها الكاملة أوّلاً */
+    if (!existing && (p.cash_payment == null || p.cash_payment === '')) {
+      var full = summary(p, []).value;
+      if (full > 0.004) await req('POST', 'gmt_po_payments', { purchase_id: pid, kind: 'opening', amount: r2(full), currency: 'USD', usd: r2(full), note: 'فاتورة قديمة محسوبة مدفوعة كاملة (بلا مبلغ مسجّل)', created_by: who(), voided: false, paid_at: (p.inv_date ? String(p.inv_date).slice(0, 10) : today()) }, 'return=minimal');
+    }
+    else if (!existing && p.cash_payment != null && p.cash_payment !== '' && num(p.cash_payment) > 0.004) {
       await req('POST', 'gmt_po_payments', { purchase_id: pid, kind: 'opening', amount: r2(p.cash_payment), currency: 'USD', usd: r2(p.cash_payment), note: 'مسجّلة على الفاتورة من قبل', created_by: who(), voided: false, paid_at: (p.inv_date || '').slice(0, 10) || null }, 'return=minimal');
     }
     /* (seq B1096) نوع الدفعة تلقائي (ما عاد سؤال بالنموذج): بتسكّر الباقي ⇒ نهائية · غير هيك جزئية */
@@ -240,6 +246,12 @@
       try {
         if (b.hasAttribute('data-popay-add')) {
           var s = summary(p, of(p.id));
+          /* (seq B1240 «دفعت 35$ من المصروف فطلع عليّ 4947$») بضاعة الفاتورة مدفوعة ⇐ «دفعة جديدة» للمورّد مو مكان التكاليف */
+          if (s.remaining <= 0.005 && s.value > 0.005 || s.goods <= 0.005 && s.costs > 0.005) {
+            var why = s.goods <= 0.005 ? 'بضاعة هالفاتورة مدفوعة ضمن الفاتورة الأمّ (' + (p.parent_po || '') + ')' : 'بضاعة هالفاتورة مدفوعة كاملة للمورّد';
+            var goOn = await GMTAsk.confirm(why + '.\n\nإذا هالمبلغ للتكاليف (شحن · جمارك · نقل · تحويل…) ⇐ علّم التكلفة ✅ «اندفعت» جنبها بنفس النافذة — مو دفعة للمورّد.\n\nبدّك تسجّلها دفعة إضافية للمورّد رغم هيك؟', { title: '💳 الفاتورة مدفوعة', okText: 'إي، دفعة للمورّد', cancelText: 'لا — للتكاليف' });
+            if (!goOn) return;
+          }
           var v = await GMTAsk.form('دفعة للمورّد على ' + (p.inv_number || '') + ' — الباقي ' + s.remaining.toFixed(2) + '$', { title: '💳 دفعة جديدة', okText: 'سجّل الدفعة',
             fields: [{ k: 'amount', label: 'المبلغ', type: 'number', value: s.remaining > 0 ? s.remaining : '' },
               { k: 'currency', label: 'العملة', options: [{ v: 'USD', t: 'دولار $' }, { v: 'EUR', t: 'يورو €' }, { v: 'CNY', t: 'يوان ¥' }, { v: 'SYP', t: 'ليرة سورية' }] },

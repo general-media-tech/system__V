@@ -77,7 +77,7 @@
        ② عند الوصول: الشحن إلى سوريا + الجمارك + داخل سوريا
      ⇒ supplierDue = ① · costsTotal = ② . فواتير قديمة اندفع فيها الشحن مع الفاتورة (CN-0004/5/6: الدفعة = الفاتورة + الشحن بالضبط)
        ⇒ الفائض فوق ① يُحسب مدفوعاً من ② (coveredByInvoice) — لا يُعدّ مرّتين ولا يظهر «مدفوع أكثر».
-     غير الصين بلا تغيير: المورّد = البضاعة · التكاليف = جمارك + شحن + نقل + داخلي. */
+     غير الصين بلا تغيير: المورّد = البضاعة · التكاليف = جمارك + شحن + نقل + داخلي + تحويل (B1240). */
   function isChina(p) { return String((p && p.inv_type) || '') === 'china'; }
   function shipWithInvoice(p) { return false; }   /* (TASK-0378) أُلغي: الشحن لسوريا صار عند الوصول — يبقى الاسم للتوافق */
   function supplierDue(p) {
@@ -86,7 +86,7 @@
   }
   function costsTotal(p) {
     return isChina(p) ? r2(num(p && p.cost_shipping) + num(p && p.cost_customs) + num(p && p.cost_local))
-                      : r2(num(p && p.cost_customs) + num(p && p.cost_shipping) + num(p && p.cost_transport) + num(p && p.cost_local));
+                      : r2(num(p && p.cost_customs) + num(p && p.cost_shipping) + num(p && p.cost_transport) + num(p && p.cost_local) + num(p && p.cost_transfer));   /* (seq B1240) أجور التحويل كانت برّا الدفتر لغير الصين — الفاتورة بتعدّها (EU-0009: 215 مقابل 200) */
   }
   /* فواتير الأرشفة (جرد أثري ARC- · جرد تدقيق AUDIT-) ليست مشتريات من مورد: لا دفعة ولا دَين */
   function isArchival(p) {
@@ -112,7 +112,7 @@
   /* تكاليف الوصول الباقية بعد ما غطّته دفعة المورّد */
   function costsDue(p) { return r2(Math.max(0, costsTotal(p) - coveredByInvoice(p))); }
   /* (PUR-F15 · seq A1195) حالة دفع لكلّ مصروف: cost_status = { cost_shipping: {state:'paid'|'on_receipt'|'unpaid'}, … } · غايب ⇐ costs_paid القديم */
-  function costKeys(p) { return isChina(p) ? ['cost_shipping', 'cost_customs', 'cost_local'] : ['cost_customs', 'cost_shipping', 'cost_transport', 'cost_local']; }
+  function costKeys(p) { return isChina(p) ? ['cost_shipping', 'cost_customs', 'cost_local'] : ['cost_customs', 'cost_shipping', 'cost_transport', 'cost_local', 'cost_transfer']; }
   function costStatusOf(p) { var c = p && p.cost_status; if (typeof c === 'string') { try { c = JSON.parse(c); } catch (_) { c = null; } } return (c && typeof c === 'object') ? c : null; }
   function paidCosts(p) {
     if (!p || isArchival(p)) return 0;
