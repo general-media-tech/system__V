@@ -2479,6 +2479,8 @@ function cardMoreItems(o) {
         items.push({ ic: '💬', t: 'مراسلة الفرع المُرسِل (الحوالة · تعديل)', off: shipFromLabel(shipFromOf(o)) + ' · الحوالة: ' + transferLabel(transferStateOf(o)), on: 'openSenderBranch(' + o.id + ')' });
         if (o.shipping_company === MUFTI_CO) items.push({ ic: '📷', t: 'بحث برقم التتبّع أو قراءته من إيصال (المفتي)', on: 'openVerifyShipment()' });
     }
+    /* (ORD-F04 · A1163 «تبليغ بلا أثر») كلّ مراسلة (المُرسِل · مكتب الوجهة · الزبون · المرتجع) بتنسجّل ⇐ مين · إيمتى · لمين · شو */
+    if (later) items.push({ ic: '📜', t: 'سجلّ المراسلات', off: 'مين راسل مين وإيمتى — المُرسِل · مكتب الوجهة · الزبون', on: 'openContactLog(' + o.id + ')' });
     if (hasRcpt(o)) items.push({ ic: '📦', t: 'عرض إيصال الشحن', on: 'viewReceipt(' + o.id + ')' });   // (TASK-0152) لا 🧾 (توحي بفاتورة)
     /* (برومبت «الماسح الضوئي الذكي» خامساً) مسح/إرفاق إيصالٍ لأوردرٍ موجود — لا يغيّر حالته. للمشحون فما بعد
        (قبل الشحن يُرفق الإيصال من «تأكيد الشحن» نفسه، وقائمة «قيد التجهيز» تبقى كما طلبتَ: ربط فاتورة النقل فقط) */
@@ -4197,7 +4199,7 @@ document.getElementById('formEdit').onsubmit = async (e) => {
                 if (k !== 'go') return;
                 const _o = orders.find(x => x.id == id); if (!_o) return;
                 if (_mode === 'new') notifyOrderReceived(_o); else shareOrder(_o.id, _mode);
-            });
+            }).then(() => askSenderAfterEdit(_prevOrder, id));   /* (ORD-F04) بعد سؤال الزبون: المُرسِل */
         }
 
         /* ═══ إشعار التعديل — 2026-07-12 (طلب المالك) ═══
@@ -6990,6 +6992,7 @@ window.contactCustomerArrival = (id) => {
         ? 'intent://send/?phone=' + d + '&text=' + encodeURIComponent(msg) + '#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=' + encodeURIComponent(web) + ';end'
         : web;
     window.open(url, '_blank');
+    logContact(o, 'cust_arrival', (o.name || '') + ' · ' + (o.phone || ''), msg);
 };
 
 /* (2026-10-06 ش) البند ١٠١: «تبليغ الشحن: نفس الزرّ يتواصل مع فرع شركة الشحن». على الأوردر المشحون زرّ 🏢
@@ -7024,6 +7027,7 @@ window.contactShipOffice = (id) => {
         ? 'intent://send/?phone=' + d + '&text=' + encodeURIComponent(msg) + '#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=' + encodeURIComponent(web) + ';end'
         : web;
     window.open(url, '_blank');
+    logContact(o, 'office', (office ? (office.city || '') + ' ' + (office.name || '') + ' · ' : '') + phone, msg);
 };
 
 /* ═════════════════════════════════════════════════════════════════════
@@ -7504,6 +7508,8 @@ function senderInfoHTML(o) {
         <button type="button" data-transfer-chip="${escH(st)}" onclick="openTransferState(${o.id})"
             data-hint="حالة مراسلة الفرع المُرسِل بخصوص الحوالة — اضغط لتغييرها (لم تُراسَل · رُوسِل · وصلت الحوالة)."
             class="px-2.5 py-1 rounded-lg border text-[10.5px] font-black ${cls}" title="حالة مراسلة الفرع المُرسِل (الحوالة) — اضغط لتغييرها">💸 ${escH(transferLabel(st))}</button>
+        <button type="button" data-sender-msg onclick="openSenderBranch(${o.id})" data-hint="راسل الفرع المُرسِل: الحوالة أو تعديل على الشحنة — وبتنسجّل بسجلّ المراسلات"
+            class="px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-700 text-[10.5px] font-black">📤 راسل</button>
     </div>`;
 }
 
@@ -7595,6 +7601,37 @@ document.addEventListener('change', (e) => { if (e.target && (e.target.id === 'e
 function orderDestination(o) {
     return String(o.address || '').split('·')[0].replace(/☎.*$/, '').trim();
 }
+/* ══ (ORD-F04 · المالك seq A1163 «الزرّ موجود بس مو نظامي») — «تبليغ بلا أثر»: كلّ مراسلة كانت بتفتح واتساب وبتخلص بلا سجلّ.
+   هلّق كلّ مراسلة ⇐ سطر بـgmt_audit (action=order_contact): مين · إيمتى · لمين · شو النوع · أوّل النصّ ⇐ ⋮ «📜 سجلّ المراسلات» ══ */
+const CONTACT_KINDS = { sender_money: '💸 الفرع المُرسِل — الحوالة', sender_edit: '✏️ الفرع المُرسِل — تعديل', office: '🏢 مكتب الوجهة', cust_arrival: '📍 الزبون — وصلت شحنته', cust_pending: '💬 الزبون — بخصوص طلبه', return_office: '↩️ مرتجع — مكتب الشحن' };
+function logContact(o, kind, to, text) {
+    try { window.GMTAudit && GMTAudit.log({ action: 'order_contact', entity: 'gmt_orders', entityId: String(o.id), entityName: o.name || '', field: kind, newValue: String(to || '').slice(0, 160), reason: String(text || '').slice(0, 300), sovereign: false }); } catch (_) {}
+}
+window.logContact = logContact;
+window.openContactLog = async (id) => {
+    const o = orders.find(x => x.id == id); if (!o) return;
+    const M = GMT_DB.MAIN; let rows = [];
+    try { const r = await fetch(M.url + '/rest/v1/gmt_audit?select=at,actor,field,new_value,reason&entity=eq.gmt_orders&action=eq.order_contact&entity_id=eq.' + encodeURIComponent(String(id)) + '&order=at.desc&limit=100', { headers: GMT_DB.headers ? GMT_DB.headers(M) : { apikey: M.key, Authorization: 'Bearer ' + M.key } }); if (r.ok) rows = await r.json(); } catch (_) {}
+    const extra = [];
+    if (o.notified_new_at) extra.push('📲 تبليغ استلام الطلب للزبون · ' + new Date(o.notified_new_at).toLocaleString('ar'));
+    if (o.notified_ship_at) extra.push('🚚 تبليغ الشحن للزبون · ' + new Date(o.notified_ship_at).toLocaleString('ar'));
+    if (o.notified_arrival_at) extra.push('📍 تبليغ الوصول للزبون · ' + new Date(o.notified_arrival_at).toLocaleString('ar'));
+    const lines = rows.map(r => (CONTACT_KINDS[r.field] || r.field || 'مراسلة') + '\n   ⇐ ' + (r.new_value || '—') + ' · ' + new Date(r.at).toLocaleString('ar') + (r.actor ? ' · ' + r.actor : ''));
+    GMTAsk.alert((lines.length || extra.length) ? lines.concat(extra).join('\n\n') : 'ما في ولا مراسلة مسجّلة لهالأوردر لسّا (المراسلات بتنسجّل من ٢ ك١ ٢٠٢٦).', { title: '📜 سجلّ المراسلات — ' + (o.name || '#' + o.id) });
+};
+/* (ORD-F04) تعديل أوردر مشحون إله فرع مُرسِل ⇐ «نبلّغ المُرسِل؟» بنصّ التعديل جاهز (الاسم · الرقم · الوجهة · مبلغ الحوالة) */
+function senderEditSummary(a, b) {
+    const ch = [], t = (l, x, y) => { x = String(x == null ? '' : x).trim(); y = String(y == null ? '' : y).trim(); if (x !== y) ch.push(l + ': «' + (x || '—') + '» ⇐ «' + (y || '—') + '»'); };
+    t('اسم المستلم', a.name, b.name); t('رقم المستلم', a.phone, b.phone); t('الوجهة', orderDestination(a), orderDestination(b));
+    if (collectOf(a) !== collectOf(b)) ch.push('مبلغ الحوالة: $' + collectOf(a) + ' ⇐ $' + collectOf(b));
+    return ch.join(' · ');
+}
+async function askSenderAfterEdit(prev, id) {
+    const o = orders.find(x => x.id == id); if (!o || !prev || !hasSenderInfo(prev) || ['shipped', 'delivered'].indexOf(prev.status) === -1) return;
+    const sum = senderEditSummary(prev, o); if (!sum) return;
+    const k = await GMTAsk.choose('عدّلت أوردر مشحون — نبلّغ الفرع المُرسِل (' + shipFromLabel(shipFromOf(o)) + ')؟\n' + sum, { title: '🏢 نبلّغ المُرسِل؟', choices: [{ k: 'go', t: '📤 بلّغه بالتعديل', pri: 1 }, { k: 'no', t: 'لا' }] });
+    if (k === 'go') return window.contactSendingBranch(id, buildSenderEditText(o, sum));
+}
 /* الكليشة — نصّ المالك حرفياً بترتيبٍ مقروء. أ.محمد ثابتٌ في الكليشة (لا اسم الموظّف). */
 function buildSendingBranchText(o) {
     const d = shipDateText(o);
@@ -7640,6 +7677,15 @@ window.openSenderBranch = async (id) => {
 window.contactSendingBranch = async (id, customText) => {
     const o = orders.find(x => x.id == id); if (!o) return;
     if (o.shipping_company && transferCos().indexOf(o.shipping_company) === -1) { showToast('مراسلة الفرع المُرسِل للشركات اللي إلها مكاتب بالدليل (' + transferCos().join(' · ') + ')', 'err'); return; }
+    /* (ORD-F04 · A1163) ١٢٧ أوردر مفتي بلا فرع صريح ⇐ كانت الكليشة تروح لـ«السريان» الافتراضي (غالباً مو هو اللي سلّم) ⇐ نسأل مرّة ونحفظ */
+    if (!shipFromExplicit(o)) {
+        const _co = o.shipping_company || MUFTI_CO, _ofs = coOffices(_co).filter(x => x.phone);
+        if (!_ofs.length) { showToast('ما في مكاتب بأرقام لـ' + _co + ' بالدليل', 'err'); return; }
+        const _v = await GMTAsk.form('ما في فرع مُرسِل محفوظ على هالأوردر — من أيّ مكتب سلّمنا الشحنة؟ (بينحفظ عالأوردر)', { title: '🏢 الفرع المُرسِل', okText: 'احفظ وكمّل',
+            fields: [{ k: 'of', label: 'المكتب', options: _ofs.map(x => ({ v: x.key, t: x.city + ' – ' + x.name })) }] });
+        if (!_v || !_v.of) return;
+        await saveShipFrom(id, _v.of);
+    }
     const key = shipFromOf(o), of = coOfficeByKey(o.shipping_company || MUFTI_CO, key);   // (TASK-0163) هاتف الفرع من بنك شركته
     if (!of || !of.phone) {
         /* (١٨ ت١) زرّ «🔎 التحقق من الشحنة» بالأعلى صار يفتح موقع المفتي مباشرةً — فتغيير الفرع صار من «تعديل» الأوردر أو من ⋮ */
@@ -7653,6 +7699,7 @@ window.contactSendingBranch = async (id, customText) => {
     if (!win) { showToast('منع المتصفّح فتح واتساب — النصّ منسوخ، الصقه في محادثة ' + shipFromLabel(key), 'err'); return; }
     /* (seq A1163) مراسلة الحوالة تسجّل الحالة «رُوسِل» تلقائياً (كانت ٠ من ١٧٠ أوردراً مسجَّلة) — لا تنزل عن «وصلت» */
     if (!customText && transferStateOf(o) === 'none') { try { await saveTransferState(id, 'asked'); render(); } catch (_) {} }
+    logContact(o, customText ? 'sender_edit' : 'sender_money', shipFromLabel(key) + ' · ' + of.phone, txt);
     showToast('📤 فُتحت محادثة الفرع المُرسِل: ' + shipFromLabel(key) + ' — الكليشة جاهزة' + (!customText ? ' · الحوالة: «' + transferLabel(transferStateOf(o)) + '»' : ''), 'ok');
 };
 window.setShipFrom = async (id, key) => {
@@ -8363,6 +8410,7 @@ window.contactCustomerPending = (id) => {
         ? 'intent://send/?phone=' + d + '&text=' + encodeURIComponent(msg) + '#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=' + encodeURIComponent(web) + ';end'
         : web;
     window.open(url, '_blank');
+    logContact(o, 'cust_pending', (o.name || '') + ' · ' + (o.phone || ''), msg);
 };
 function syncCollect() {                      // ما دام لم يُعدَّل يدوياً يتبع المبلغ الكامل
     if (!_collectEdited) {
@@ -10391,6 +10439,7 @@ window.returnNotify = async (id) => {
         '\nالأوردر: ' + (o.serial_code || ('#' + o.id)) + (r.ret_tracking || o.tracking_number ? '\nرقم التتبّع: ' + (r.ret_tracking || o.tracking_number) : '') +
         (o.product ? '\nالبضاعة: ' + o.product : '') + '\nالسبب: ' + (r.reason || '') + '\nيرجى استلامه وتأكيد الاستلام في صفحة الأوردرات.';
     try { window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); } catch (_) {}
+    logContact(o, 'return_office', r.ret_company || o.shipping_company || 'الشحن', t);
     const info = Object.assign({}, r, { notified_at: new Date().toISOString() });
     try { await retPatch(o, info); render(); } catch (_) {}
 };
@@ -11605,7 +11654,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261202b56"></script>
+<script src="gmt-whatsnew.js?v=20261202b57"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
