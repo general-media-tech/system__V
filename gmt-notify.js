@@ -135,15 +135,36 @@
       admin: true,   /* المشتريات (import_log) للأدمن بس — t_notify_perm */
       title: '📦 شحنات مشتريات وصلت فرع شركة الشحن — روح استلمها',
       why: 'مشترياتنا وصلت عند المفتي/سات/بابل (حسب موقعهن — الفحص كلّ ١٥ د) ولسّا ما استلمناها — بعد الاستلام «📦 استلمتها» بتدخل المخزون.',
-      go: { label: 'الأوردرات ⇐ 📥 لازم نستلم', href: 'orders.html' },
+      go: { label: 'الأوردرات ⇐ 📥 لازم نستلم ⇐ وصلت', href: 'orders.html?tab=inbound&in=po&stage=arr' },
       run: function () { return countOf('import_log', 'status=eq.transit&inv_type=eq.instant&carrier_live->>cls=in.(branch,got)'); },
+      tone: 'warn'
+    },
+    /* (ORD-F24 · seq B1274 «كمل» — شبكة مركز الشحن: النقل الجاي اللي وصل مكتب الشركة ما كان إلو سطر) */
+    {
+      id: 'trf_inbound_arrived',
+      title: '🔁 بضاعة نقل وصلت مكتب شركة الشحن — روح استلمها',
+      why: 'فاتورة نقل بين الفروع انشحنت ووصلت مكتب الشركة بمدينة الفرع المستلِم (الفحص كلّ ١٥ د) — بعد الاستلام أكّدها من البطاقة.',
+      go: { label: 'الأوردرات ⇐ 📥 لازم نستلم ⇐ نقل', href: 'orders.html?tab=inbound&in=trf&stage=arr' },
+      run: async function () {
+        var d = db(); if (!d) return { err: 'لا مفاتيح قاعدة في هذه الصفحة' };
+        var H = { apikey: d.key, Authorization: 'Bearer ' + d.key };
+        try {
+          var r = await fetch(d.url + '/rest/v1/gmt_shipments?ref_type=eq.transfer&voided=is.false&carrier_live->>cls=in.(branch,got)&select=ref_id&limit=500', { headers: H });
+          if (!r.ok) return { err: 'HTTP ' + r.status };
+          var ids = (await r.json()).map(function (x) { return x.ref_id; }).filter(Boolean);
+          if (!ids.length) return { n: 0 };
+          var t = await fetch(d.url + '/rest/v1/branch_stock_transfers?status=eq.pending&id=in.(' + ids.map(encodeURIComponent).join(',') + ')&select=id&limit=500', { headers: H });
+          if (!t.ok) return { err: 'HTTP ' + t.status };
+          return { n: (await t.json()).length };
+        } catch (e) { return { err: (e && e.message) || 'تعذّر الاتصال' }; }
+      },
       tone: 'warn'
     },
     {
       id: 'returns_at_office',
       title: '↩️ مرتجعات وصلت لمكتب الشحن — روح استلمها',
       why: 'مرتجع وصل لمكتب شركة الشحن ولسّا ما أكّدنا استلامه — بيضلّ بالمجموع لحين «✅ استلمناه».',
-      go: { label: 'الأوردرات ⇐ ↩️ المرتجعات', href: 'orders.html' },
+      go: { label: 'الأوردرات ⇐ 📥 لازم نستلم ⇐ مرتجعات', href: 'orders.html?tab=inbound&in=ret&stage=arr' },
       run: function () { return countOf('gmt_orders', 'return_info->>stage=eq.arrived&status=neq.returned'); },
       tone: 'warn'
     },

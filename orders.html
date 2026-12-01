@@ -138,7 +138,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-share.js?v=20261125b12" defer></script>
   <script src="gmt-render.js?v=20261025t" defer></script><!-- (TASK-0105) المُصيِّر الداخلي لصورة/PDF الأوردر (بلا خدمة خارجية) -->
   <script src="gmt-orders-lock.js?v=20261024e" defer></script><!-- (TASK-0105) شارة «قفل الأوردرات» في الترويسة + أزرار رسالة الحجب -->
-  <script src="gmt-notify.js?v=20261202b60" defer></script>
+  <script src="gmt-notify.js?v=20261202b67" defer></script>
   <script src="gmt-push.js?v=20261122t" defer></script>
   <script src="gmt-inbox.js?v=20261127b45" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
@@ -10866,6 +10866,13 @@ window.addEventListener('load', function () {
 
 /* (TASK-0242 · seq 164) من ملف العميل: ?order=<id>&do=print|receipt|open ⇒ الأوردر نفسه (يُجلب ولو كان مؤرشفاً خارج الأشهر الثلاثة)
    في تبويبه مُبرَزاً · «print» ⇐ الملصق/ورقة الأوردر للطباعة · «receipt» ⇐ إيصال الشحن */
+/* (ORD-F24 · seq B1274) ?tab=inbound&in=po|trf|ret&stage=arr|road|wait ⇐ التبويب نفسه مفتوح (من «ينتظرك الآن» بالرئيسية والإشعارات) */
+(function () { let q = null; try { q = new URLSearchParams(location.search); } catch (_) {} const tb = q && q.get('tab'); if (!tb || !/^[a-z]+$/.test(tb)) return; let n = 0;
+    const iv = q.get('in'), sg = q.get('stage');
+    const t = setInterval(() => { n++; if (typeof switchTab === 'function' && typeof orders !== 'undefined' && document.getElementById('tab-' + tb)) { clearInterval(t);
+        if (iv && /^(all|po|trf|ret)$/.test(iv)) window.__inSub = iv; if (sg && /^(all|arr|road|wait)$/.test(sg)) window.__inStage = sg;
+        try { const u = new URLSearchParams(location.search); ['tab', 'in', 'stage'].forEach(k => u.delete(k)); history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u : '')); } catch (_) {}
+        switchTab(tb); } else if (n > 60) clearInterval(t); }, 300); })();
 /* (seq A1235) ?stmt=1 ⇐ «📑 كشف شركات الشحن» (من بطاقة «معلّق عند شركات الشحن» بالمحاسبة) */
 (function () { let st = null; try { st = new URLSearchParams(location.search).get('stmt'); } catch (_) {} if (!st) return; let n = 0;
     const t = setInterval(() => { n++; if (window.GMTCarrierStmt && typeof orders !== 'undefined' && orders.length) { clearInterval(t); try { history.replaceState(null, '', location.pathname); } catch (_) {} GMTCarrierStmt.open(orders); } else if (n > 60) clearInterval(t); }, 500); })();
@@ -11770,7 +11777,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261202b66"></script>
+<script src="gmt-whatsnew.js?v=20261202b67"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
