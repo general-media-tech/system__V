@@ -6,7 +6,8 @@
 
    GMTSuppliers.groups(ships, sups) ⇒ [{ key, name, sup, names[], invs[], value, paid, remaining, last, phone, address }]   (صافٍ)
    GMTSuppliers.statement(group, payOf) ⇒ { rows:[{at, kind, ref, debit, credit, balance}], balance }   (صافٍ)
-   GMTSuppliers.open(ships, { onOpenInv(id, kind), onPay(id), onChange() })   — نافذة «🏭 الموردون»
+   GMTSuppliers.open(ships, { onOpenInv(id, kind, {addProduct}), onPay(id), onChange(), products(), branchKeys() })   — نافذة «🏭 الموردون»
+   (PUR-B2 م٢) منتج بلا فاتورة ⇐ «🔗 اربط»: بفاتورة موجودة (تنفتح ومعها المنتج) أو «بضاعة قديمة» ⇐ gmt_product_basis
    ═════════════════════════════════════════════════════════════════════ */
 (function (g) {
   'use strict';
@@ -82,7 +83,12 @@
   }
   function who() { try { return (g.GMTRole && GMTRole.name && GMTRole.name()) || ''; } catch (_) { return ''; } }
   var SUPS = [];
-  async function load() { SUPS = (await req('GET', 'gmt_suppliers?select=*&order=name.asc&limit=1000').catch(function () { return null; })) || SUPS; return SUPS; }
+  var BASIS = [];   /* (PUR-B2 م٢) ربط منتج بلا فاتورة بمورّد كـ«بضاعة قديمة قبل النظام» — gmt_product_basis */
+  async function load() {
+    SUPS = (await req('GET', 'gmt_suppliers?select=*&order=name.asc&limit=1000').catch(function () { return null; })) || SUPS;
+    BASIS = (await req('GET', 'gmt_product_basis?select=*&voided=eq.false&order=created_at.desc&limit=5000').catch(function () { return null; })) || BASIS;
+    return SUPS;
+  }
   async function register(grp) {
     var row = { name: grp.name, aliases: [], phone: grp.phone || null, address: grp.address || null, created_by: who() || null };
     var out = await req('POST', 'gmt_suppliers', row, 'return=representation');
@@ -146,7 +152,49 @@
       var seen = {}; (ships() || []).forEach(function (p) { if (/cancel|ملغ/i.test(String(p.status || ''))) return; (p.items_snapshot || []).forEach(function (it) { if (it && it.id) seen[String(it.id)] = 1; }); });
       var keys = o.branchKeys ? o.branchKeys() : ['daraa', 'haleb'];
       return (o.products() || []).map(function (pr) { var q = keys.reduce(function (t, k) { return t + (Number(pr[k]) || 0); }, 0); return { p: pr, q: q }; })
-        .filter(function (r) { return r.q > 0 && !seen[String(r.p.id)]; }).sort(function (a, b) { return b.q - a.q; });
+        .filter(function (r) { return r.q > 0 && !seen[String(r.p.id)] && !basisOf(r.p.id); }).sort(function (a, b) { return b.q - a.q; });
+    }
+    function basisOf(pid) { return BASIS.find(function (b) { return String(b.product_id) === String(pid) && !b.voided; }) || null; }
+    /* (PUR-B2 م٢ · seq B1238 «نضبطه ونربطه مع مورّد») 🔗 اربط: ① بفاتورة موجودة ⇐ تنفتح الفاتورة وبتضيف السطر (بيتغيّر حسابها متل أيّ تعديل)
+       ② بضاعة قديمة قبل النظام ⇐ سطر بـgmt_product_basis (المورّد · الكمّية · الكلفة إذا معروفة) — بلا ما يتغيّر أيّ مبلغ أو فاتورة */
+    async function linkFlow(pid) {
+      var r = noBasis().find(function (x) { return String(x.p.id) === String(pid); }); if (!r || !g.GMTAsk) return;
+      var G = groups(ships(), SUPS, payOf).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); });
+      if (!G.length) { await GMTAsk.alert('ما في موردين بعد — سجّل فاتورة شراء أوّلاً.'); return; }
+      var v = await GMTAsk.form('«' + (r.p.name || '') + '» — ' + r.q + ' قطعة بالمخزون بلا فاتورة شراء. من مين اشتريناه؟', { title: '🔗 اربط المنتج بمورّد', icon: 'link', okText: 'التالي', fields: [
+        { k: 'sup', label: 'المورّد', options: G.map(function (x) { return { v: x.key, t: x.name + ' (' + x.invs.length + ' فاتورة)' }; }) },
+        { k: 'how', label: 'كيف؟', options: [{ v: 'inv', t: '🧾 موجود بفاتورة من فواتيره — افتحها وضيفه' }, { v: 'old', t: '📦 بضاعة قديمة من قبل النظام (بلا فاتورة)' }] }] });
+      if (!v) return;
+      var x = G.find(function (y) { return y.key === v.sup; }); if (!x) return;
+      if (v.how === 'inv') {
+        var invs = x.invs.slice().sort(function (a, b) { return String(b.inv_date || '').localeCompare(String(a.inv_date || '')); });
+        var v2 = await GMTAsk.form('اختار الفاتورة ⇐ بتنفتح ⇐ ضيف «' + (r.p.name || '') + '» بكمّيتها وسعرها واحفظ.', { title: '🧾 فواتير ' + x.name, icon: 'link', okText: 'افتح الفاتورة', fields: [
+          { k: 'inv', label: 'الفاتورة', options: invs.map(function (p) { return { v: p.id, t: (p.inv_number || '#' + p.id) + ' · ' + String(p.inv_date || '').slice(0, 10) + ' · ' + r2(p.total_amount).toFixed(2) + '$' }; }) }] });
+        if (!v2) return;
+        var p = invs.find(function (y) { return String(y.id) === String(v2.inv); }); if (!p || !o.onOpenInv) return;
+        w.remove(); o.onOpenInv(p.id, p.inv_type, { addProduct: r.p }); return;
+      }
+      var v3 = await GMTAsk.form('بضاعة قديمة من «' + x.name + '» — ما بيتغيّر أيّ مبلغ ولا فاتورة، بس بينسجّل أساس الشراء.', { title: '📦 بضاعة قديمة', icon: 'link', okText: '✅ اربط', fields: [
+        { k: 'qty', label: 'الكمّية', type: 'number', value: String(r.q), dir: 'ltr' },
+        { k: 'cost', label: 'كلفة القطعة $ (إذا بتعرفها — وإلّا فاضي)', type: 'number', placeholder: 'فاضي = ما منعرفها', dir: 'ltr' },
+        { k: 'note', label: 'ملاحظة', placeholder: 'مثلاً: من شحنة ٢٠٢٥' }] });
+      if (!v3) return;
+      var qn = Number(v3.qty), cn = v3.cost === '' || v3.cost == null ? null : Number(v3.cost);
+      if (!(qn > 0)) { await GMTAsk.alert('الكمّية لازم تكون أكبر من صفر.'); return; }
+      if (cn != null && !(cn >= 0)) { await GMTAsk.alert('الكلفة لازم تكون رقم.'); return; }
+      var row = { product_id: String(r.p.id), product_name: String(r.p.name || '').slice(0, 200), supplier_id: x.sup ? x.sup.id : null, supplier_name: x.name, kind: 'old', qty: qn, unit_cost: cn, note: String(v3.note || '').trim() || null, created_by: who() || null };
+      var out = await req('POST', 'gmt_product_basis', row, 'return=representation');
+      if (out && out[0]) BASIS.unshift(out[0]);
+      try { g.GMTAudit && GMTAudit.log({ action: 'product_basis_add', entity: 'gmt_product_basis', entityId: out && out[0] && out[0].id, entityName: row.product_name, newValue: x.name + ' · ' + qn + (cn != null ? ' × ' + cn + '$' : '') }); } catch (_) {}
+      list();
+    }
+    async function unlinkBasis(id) {
+      var b = BASIS.find(function (y) { return String(y.id) === String(id); }); if (!b) return;
+      if (!(await GMTAsk.confirm('تفكّ ربط «' + (b.product_name || '') + '» عن «' + b.supplier_name + '»؟ (بيضلّ بالسجلّ ملغى)'))) return;
+      await req('PATCH', 'gmt_product_basis?id=eq.' + encodeURIComponent(b.id), { voided: true, voided_by: who() || null, voided_at: new Date().toISOString() }, 'return=minimal');
+      b.voided = true; BASIS = BASIS.filter(function (y) { return !y.voided; });
+      try { g.GMTAudit && GMTAudit.log({ action: 'product_basis_void', entity: 'gmt_product_basis', entityId: b.id, entityName: b.product_name, oldValue: b.supplier_name }); } catch (_) {}
+      list();
     }
     var showNB = false, showPY = false, openPY = '';
     /* (seq B1237 · خطّة PUR-B3) حساب جهات التكاليف: شحن الصين⇐سوريا بيندفع لكيو كارجو مو للمورّد ⇐ لكلّ جهة: المجموع · المدفوع · الباقي · سطورها */
@@ -186,9 +234,11 @@
                 (op ? '<div data-gmt-list data-gmt-title="' + esc('حساب ' + x.name) + '">' + x.rows.map(function (r) { return '<div data-sp-pay="' + esc(r.id) + '" style="display:flex;gap:8px;padding:6px 10px;border-top:1px solid #eef2ff;font-size:12.5px;cursor:pointer"><span style="flex:1">' + esc(r.label) + ' · ' + esc(r.inv) + ' <span dir="ltr" style="color:#64748b">' + esc(r.at) + '</span></span><b dir="ltr">' + r.amount.toFixed(2) + '$</b><span style="font-weight:900;color:' + (r.paid ? '#15803d' : '#b91c1c') + '">' + (r.paid ? 'مدفوع' : (r.state === 'on_receipt' ? 'عند الاستلام' : 'مو مدفوع')) + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
             }).join('') + '<div style="font-size:11px;color:#64748b">جهة كلّ تكلفة بتتعدّل من 💳 الدفعات ⇐ «لمين؟ ✏️» · شحن وجمارك الصين ⇐ كيو كارجو افتراضياً</div></div>' : '');
         })() +
-        (NB.length ? '<button type="button" data-sp-nb style="width:100%;border:1.5px dashed #f59e0b;background:#fffbeb;color:#92400e;border-radius:12px;padding:8px 12px;font:inherit;font-size:13px;font-weight:900;cursor:pointer;margin-bottom:8px;text-align:right">⚠️ ' + NB.length + ' منتج بالمخزون بلا أساس شراء (بلا مورّد ولا فاتورة) ' + (showNB ? '▾' : '◂') + '</button>' +
-          (showNB ? '<div data-sp-nbbox style="border:1px solid #fde68a;border-radius:12px;padding:8px;margin-bottom:10px"><div style="font-size:12px;color:#92400e;margin-bottom:6px">«ما في شي اسمه بلا مورّد» — هدول بالمخزون وما إلهم فاتورة شراء: اربطهم بفاتورة (عدّل فاتورة المورّد وضيفهم) أو بتسوية قبل الموازنة.</div><div data-gmt-list data-gmt-title="منتجات بلا أساس شراء">' +
-            NB.map(function (r) { return '<div style="display:flex;gap:8px;padding:5px 2px;border-bottom:1px solid #fef3c7;font-size:12.5px"><span style="flex:1;font-weight:800">' + esc(r.p.name || '') + '</span><span dir="ltr" style="color:#64748b">' + esc(r.p.barcode || '') + '</span><b>' + r.q + ' قطعة</b></div>'; }).join('') + '</div></div>' : '') : '') +
+        (NB.length || BASIS.length ? '<button type="button" data-sp-nb style="width:100%;border:1.5px dashed #f59e0b;background:#fffbeb;color:#92400e;border-radius:12px;padding:8px 12px;font:inherit;font-size:13px;font-weight:900;cursor:pointer;margin-bottom:8px;text-align:right">⚠️ ' + (NB.length ? NB.length + ' منتج بالمخزون بلا أساس شراء (بلا مورّد ولا فاتورة)' : 'كلّ المنتجات إلها أساس شراء') + (BASIS.length ? ' · ✅ ' + BASIS.length + ' انربطوا' : '') + ' ' + (showNB ? '▾' : '◂') + '</button>' +
+          (showNB ? '<div data-sp-nbbox style="border:1px solid #fde68a;border-radius:12px;padding:8px;margin-bottom:10px"><div style="font-size:12px;color:#92400e;margin-bottom:6px">«ما في شي اسمه بلا مورّد» — هدول بالمخزون وما إلهم فاتورة شراء ⇐ اضغط «🔗 اربط» جنب كلّ واحد: إمّا بفاتورة من فواتير مورّده (بتنفتح وبينضاف سطر)، أو «بضاعة قديمة من قبل النظام» (بينسجّل المورّد بلا ما يتغيّر أيّ مبلغ).</div><div data-gmt-list data-gmt-title="منتجات بلا أساس شراء">' +
+            NB.map(function (r) { return '<div style="display:flex;gap:8px;align-items:center;padding:5px 2px;border-bottom:1px solid #fef3c7;font-size:12.5px"><span style="flex:1;font-weight:800">' + esc(r.p.name || '') + '</span><span dir="ltr" style="color:#64748b">' + esc(r.p.barcode || '') + '</span><b>' + r.q + ' قطعة</b><button type="button" data-sp-nblink="' + esc(r.p.id) + '" style="border:1.5px solid #f59e0b;background:#fff;color:#92400e;border-radius:9px;padding:3px 9px;font:inherit;font-size:12px;font-weight:900;cursor:pointer">🔗 اربط</button></div>'; }).join('') + '</div>' +
+            (BASIS.length ? '<div style="font-size:12px;font-weight:900;color:#166534;margin:10px 0 4px">✅ انربطوا بمورّد كبضاعة قديمة (' + BASIS.length + ')</div><div data-gmt-list data-gmt-title="منتجات مربوطة كبضاعة قديمة">' +
+              BASIS.map(function (b) { return '<div style="display:flex;gap:8px;align-items:center;padding:5px 2px;border-bottom:1px solid #dcfce7;font-size:12.5px"><span style="flex:1;font-weight:800">' + esc(b.product_name || '') + '</span><span>🏭 ' + esc(b.supplier_name) + '</span><b dir="ltr">' + esc(b.qty) + (b.unit_cost != null ? ' × ' + r2(b.unit_cost).toFixed(2) + '$' : '') + '</b><span style="color:#94a3b8;font-size:11px">' + esc(String(b.created_at || '').slice(0, 10)) + (b.created_by ? ' · ' + esc(b.created_by) : '') + '</span><button type="button" data-sp-nbun="' + esc(b.id) + '" title="فكّ الربط (بيضلّ بالسجلّ)" style="border:1px solid #e5e7eb;background:#fff;border-radius:8px;padding:2px 7px;font:inherit;font-size:11.5px;cursor:pointer">↩ فكّ</button></div>'; }).join('') + '</div>' : '') + '</div>' : '') : '') +
         '<input data-sp-q value="' + esc(q) + '" placeholder="🔎 ابحث عن مورّد…" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:12px;padding:9px 12px;font:inherit;font-size:14px;margin-bottom:6px">' +
         (sim.length ? '<div data-sp-sim style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:8px 10px;margin-bottom:8px;font-size:12.5px;font-weight:700">🔗 أسماء متشابهة — يمكن نفس المورّد؟ ' + sim.map(function (pr) { return '<div style="margin-top:4px">«' + esc(pr[0].name) + '» و«' + esc(pr[1].name) + '»</div>'; }).join('') + '<div style="font-weight:600;color:#64748b;margin-top:4px">إذا نفسه: افتح واحد منهم ⇐ «🔗 ضمّ اسم»</div></div>' : '') +
         (F.length ? '<div data-gmt-list data-gmt-nosearch data-gmt-title="الموردين — الباقي علينا">' + F.map(function (x) {
@@ -242,6 +292,8 @@
         if (e.target === w || e.target.closest('[data-sp-x]')) { w.remove(); return; }
         if (e.target.closest('[data-sp-back]')) { cur = null; list(); return; }
         var k = e.target.closest('[data-sp-key]'); if (k) { var G = groups(ships(), SUPS, payOf), x = G.find(function (y) { return y.key === k.getAttribute('data-sp-key'); }); if (x) profile(x); return; }
+        var nbl = e.target.closest('[data-sp-nblink]'); if (nbl) { await linkFlow(nbl.getAttribute('data-sp-nblink')); return; }
+        var nbu = e.target.closest('[data-sp-nbun]'); if (nbu) { await unlinkBasis(nbu.getAttribute('data-sp-nbun')); return; }
         if (e.target.closest('[data-sp-nb]')) { showNB = !showNB; list(); return; }
         if (e.target.closest('[data-sp-py]')) { showPY = !showPY; list(); return; }
         var pk = e.target.closest('[data-sp-pyk]'); if (pk) { openPY = openPY === pk.getAttribute('data-sp-pyk') ? '' : pk.getAttribute('data-sp-pyk'); list(); return; }
