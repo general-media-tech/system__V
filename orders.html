@@ -5111,14 +5111,21 @@ async function confirmShippingRun() {
     /* (ORD-F03 · seq 1138 «كتابة مزدوجة على نفس السجل») الفرع المُرسِل/المصدر بينكتب بنفس طلب «اعتماد الشحن» — مو PATCH تاني بعده */
     const _sfKey0 = (document.getElementById('ship-from') || {}).value || '';
     if (_sfKey0 && (company === MUFTI_CO || OTHER_READ_CO.indexOf(company) !== -1)) data.ship_from_office = _sfKey0;
+    const _sfKeep = data.ship_from_office || '';
     try {
-        await sbUpdateOrThrow(shipOrderId, data);        // صفٌّ لم يتغيّر ⇒ خطأ صريح، لا «تم اعتماد الشحن» كاذبة
+        /* (t_mufti2 · ORD-F03 كسرها) دمج الفرع بنفس الطلب ⇐ إذا القاعدة ما فيها العمود الطلب كلّه بيفشل والشحن ما بينعتمد.
+           الإصلاح: فشل بسبب العمود ⇐ نعيد الطلب بلاه (طلب واحد بالحالة العادية) والفرع بيضلّ محفوظ محلياً تحت */
+        try { await sbUpdateOrThrow(shipOrderId, data); }   // صفٌّ لم يتغيّر ⇒ خطأ صريح، لا «تم اعتماد الشحن» كاذبة
+        catch (e1) {
+            if (!_sfKeep || !/ship_from_office|PGRST204|column|400/i.test(String((e1 && e1.message) || e1))) throw e1;
+            delete data.ship_from_office; await sbUpdateOrThrow(shipOrderId, data);
+        }
         orders[idx] = { ...orders[idx], ...data };
         try { if (isStoreOrder(orders[idx])) upsertCustomerFromOrder(orders[idx]).catch(() => {}); } catch (_) {}   // (TASK-B0415) زبون المتجر يُحفظ باسمه عند الشحن أيضاً
         try { storeStockToast(await deductStoreOrderStock(orders[idx])); } catch (e) { showToast('⚠️ تعذّر خصم المخزون: ' + ((e && e.message) || e), 'err'); }   // (TASK-B0414)
         /* الفرع المُرسِل (المفتي فقط) — حفظٌ منفصل لا يكسر الشحن إن غاب العمود */
         /* (ORD-F03) انحفظ مع الشحن نفسه ⇐ بس النسخة المحلية الاحتياطية (TASK-0159: القدموس/مسارات اختياري) */
-        if (data.ship_from_office) { try { const _m = shipFromLocal(); _m[shipOrderId] = data.ship_from_office; localStorage.setItem(SHIPFROM_LS, JSON.stringify(_m)); } catch (_) {} }
+        if (_sfKeep) { try { const _m = shipFromLocal(); _m[shipOrderId] = _sfKeep; localStorage.setItem(SHIPFROM_LS, JSON.stringify(_m)); } catch (_) {} }
         closeModal('shipModal');
         render();
         const _id = shipOrderId, _o = { ...orders[idx], ...data, tracking_number: tracking || orders[idx].tracking_number };
@@ -11598,7 +11605,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261202b54"></script>
+<script src="gmt-whatsnew.js?v=20261202b55"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
