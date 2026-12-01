@@ -4249,6 +4249,7 @@ async function saveInvEdits(){
       if(d_items_ref[idx].wholePrice>0)upd.wholesale_price=d_items_ref[idx].wholePrice;
       if(d_items_ref[idx].minPrice>0)upd.net_cost=d_items_ref[idx].minPrice;
       if(d_items_ref[idx].unitPrice>0)upd.cost_price=d_items_ref[idx].unitPrice;
+      { const _r=_invOpenRow(); const nw=_purGuardPrices(prodId, upd, _r&&_r.id, getF('invDate')||(_r&&_r.inv_date), d_items_ref[idx].unitPrice); if(nw) (window.__purKept=window.__purKept||[]).push((d_items_ref[idx].name||'')+' ⇐ '+nw); }   /* (B1238) آخر شراء بس */
       }
       if(newName&&newName!==oldName)upd.name=newName;
       if(Object.keys(upd).length)productUpdates.push({id:prodId,upd,idx});
@@ -4590,9 +4591,33 @@ function _expensesTotal(){
    حفظ الشحنة كان يرسل تحديث الأسعار لكلّ **بند** والمنتج نفسه في عدّة بنود (ألوان/موديلات) ⇒ نفس الطلب يتكرّر.
    لا مضاعفة كمّيات (الكمّيات من syncTransitToInv وحدها — PUR-1) لكنّه هدرٌ على شبكةٍ بطيئة وإنذارٌ أحمر.
    الآن: تحديثٌ واحد لكلّ منتج — نفس قاعدة TASK-A0530 في المسار الآخر: آخر بندٍ يحدّد أسعار البيع · التكلفة الواصلة لكلّ منتج (PUR-7). */
+/* (seq B1238 · B1244 — الجذر) أسعار المنتج (الكلفة · المبيع · الجملة · الحدّ الأدنى) بتنكتب بس من «آخر شراء حقيقي»:
+   كانت أيّ فاتورة بتنحفظ (حتى قديمة من أيار) تكتب أسعارها فوق الأحدث — EU-2026-0003 انحفظت ٢٨ ت٢ ⇐ ٦٩ منتج رجعوا لأسعار أيار
+   (Mini 2 ⇐ 128 · الشاحن الثلاثي ⇐ 1.06 = بند بسعر 0 + حصّته من الشحن) · وفاتورة «تسوية» (جرد) ما بتغيّر سعر أبداً (A1189). */
+function _purIsSettle(s){ return /تسوية/.test(String((s&&s.supplier)||'')+' '+String((s&&s.inv_number)||'')+' '+String((s&&s.notes)||'')); }
+function _purNewerFor(pid, invId, invDate){
+  const d=String(invDate||'').slice(0,10); if(!d) return null;
+  for(const s of (ships||[])){
+    if(!s||String(s.id)===String(invId)||/cancel|ملغ/i.test(String(s.status||''))||_purIsSettle(s))continue;
+    const sd=String(s.inv_date||'').slice(0,10); if(!sd||sd<=d)continue;
+    if((s.items_snapshot||[]).some(it=>it&&String(it.id)===String(pid)&&Number(it.orig_unit_price||it.unit_price)>0)) return s;
+  }
+  return null;
+}
+/* بيشيل الأسعار من التحديث إذا الفاتورة مو آخر شراء للمنتج · وبيرجّع اسم الفاتورة الأحدث للتنبيه */
+function _purGuardPrices(pid, upd, invId, invDate, unitPrice){
+  if(!(Number(unitPrice)>0)) delete upd.cost_price;   /* بند بسعر 0 (هدية/ضمن باقة) ⇐ ما في كلفة شراء — ولا «حصّة شحن» لحالها */
+  const nw=_purNewerFor(pid, invId, invDate);
+  if(nw){ ['price','wholesale_price','net_cost','cost_price'].forEach(f=>delete upd[f]); return nw.inv_number||('#'+nw.id); }
+  return '';
+}
 async function _pushShipPrices(cart){
   const _landed=computeLandedCosts(cart);
   const byId=new Map();
+  const _row=editId!=null?(ships||[]).find(x=>String(x.id)===String(editId)):null;
+  const _invDate=_cleanDate((document.getElementById('in-date')||{}).value)||(_row&&_row.inv_date)||'';
+  if(_purIsSettle({supplier:(document.getElementById('in-supplier')||{}).value||(_row&&_row.supplier),inv_number:_row&&_row.inv_number})) return [];
+  const _kept=[];
   for(const item of cart){
     if(!item||!item.product||item.product.id==null)continue;
     const k=String(item.product.id);
@@ -4602,12 +4627,16 @@ async function _pushShipPrices(cart){
     if(item.minPrice>0)upd.net_cost=item.minPrice;
     const lc=_landed[item.product.id];   // PUR-7: سعر الوحدة + حصتها من المصاريف
     if(lc>0)upd.cost_price=lc;
+    const nw=_purGuardPrices(item.product.id, upd, editId, _invDate, item.unitPrice);
+    if(nw) _kept.push((item.product.name||'')+' ⇐ '+nw);
     byId.set(k,upd);
   }
   for(const [id,upd] of byId){
     if(!Object.keys(upd).length)continue;
     try{await sb('PATCH',`/rest/v1/products?id=eq.${id}`,upd,{Prefer:'return=minimal'});}catch(e){console.warn(e);}
   }
+  if(_kept.length) try{toast('ℹ️ أسعار '+_kept.length+' منتج ما تغيّرت — إلهم فاتورة شراء أحدث ('+_kept.slice(0,2).join(' · ')+(_kept.length>2?' …':'')+')','inf');}catch(_){}
+  return _kept;
 }
 function computeLandedCosts(cartArr){
   const exp=_expensesTotal();
@@ -5660,6 +5689,7 @@ async function importToSystem(){
         const upd={[src]:(Number(exists[src])||0)+Number(item.qty||0)};
         if(item.sale_price>0)upd.price=item.sale_price;if(item.whole_price>0)upd.wholesale_price=item.whole_price;
         if(item.min_price>0)upd.net_cost=item.min_price;if(item.unit_price>0)upd.cost_price=item.unit_price;
+        if(_purIsSettle(BD)){['price','wholesale_price','net_cost','cost_price'].forEach(f=>delete upd[f]);} else _purGuardPrices(pid, upd, null, BD.inv_date||BD.date, item.unit_price);   /* (B1238) آخر شراء بس · التسوية ما بتغيّر سعر */
         if(imgUrl&&!imgUrl.startsWith('data:'))upd.image_url=imgUrl;
         await sbCall('PATCH','/rest/v1/products?id=eq.'+pid,upd);
         finalSnapshot.push({...item,id:pid,image_url:imgUrl||item.image_url});updated++;

@@ -75,7 +75,7 @@
       arr(inv.items_snapshot).forEach(function (it) {
         if (!it || String(it.id || '') !== String(p.id)) return;
         var u = Number(it.orig_unit_price) > 0 ? Number(it.orig_unit_price) : Number(it.unit_price) || 0;
-        history.push({ invId: inv.id, inv: inv.inv_number || '#' + inv.id, supplier: canonSup(inv), at: String(inv.inv_date || inv.created_at || '').slice(0, 10), qty: Number(it.qty) || 0, unit: r2(u), hs: (it.alloc && it.alloc.codes) || [], kg: it.alloc && it.alloc.kg && Number(it.qty) ? r2(it.alloc.kg / Number(it.qty) * 1000) / 1000 : null, cbm: it.alloc && it.alloc.cbm && Number(it.qty) ? Math.round(it.alloc.cbm / Number(it.qty) * 1e5) / 1e5 : null,
+        history.push({ invId: inv.id, inv: inv.inv_number || '#' + inv.id, name: String(it.name || '').trim(), supplier: canonSup(inv), at: String(inv.inv_date || inv.created_at || '').slice(0, 10), qty: Number(it.qty) || 0, unit: r2(u), hs: (it.alloc && it.alloc.codes) || [], kg: it.alloc && it.alloc.kg && Number(it.qty) ? r2(it.alloc.kg / Number(it.qty) * 1000) / 1000 : null, cbm: it.alloc && it.alloc.cbm && Number(it.qty) ? Math.round(it.alloc.cbm / Number(it.qty) * 1e5) / 1e5 : null,
           arrived: inv.inv_type === 'instant' || inv.status === 'arrived', type: inv.inv_type || '' });
       });
     });
@@ -86,6 +86,7 @@
       if (!p.id) alerts.push({ k: 'unlinked', t: '🔗 البند مو مربوط بمنتج بالجرد', fix: 'اربطه من «تدقيق الفواتير والجرد» أو عدّل الفاتورة واختر المنتج' });
       if (!(lu > 0) && !/هدية|كومبو|مجان/i.test(String(line.notes || ''))) alerts.push({ k: 'zero', t: '0️⃣ سعر الشراء 0', fix: 'اكتب سعر الشراء الحقيقي — أو اكتب «هدية» بملاحظة البند' });
       var prev = history.filter(function (h) { return String(h.invId) !== String(opt.invId) && h.unit > 0 && (!opt.at || h.at <= opt.at); })[0];
+      if (prev) { var _pl = history.filter(function (h) { return String(h.invId) === String(prev.invId) && h.unit > 0; }); if (_pl.length > 1 && _pl.some(function (h) { return Math.abs(h.unit - _pl[0].unit) > 0.01; })) prev = null; }   /* (B1244) سطور مختلطة ⇐ بلا مقارنة */
       if (prev && lu > 0 && lu > prev.unit * 1.05) alerts.push({ k: 'pricier', t: '📈 السعر أعلى من آخر شراء (' + prev.unit + ' بـ' + prev.inv + ' ⇐ ' + r2(lu) + ')', fix: 'تأكّد من السعر مع المورّد — أو هيك صار السعر فعلاً' });
     }
     /* (TASK-B0556 · A988 §6) «بند جمركي يحتاج مراجعة»: مختلف عن آخر شراء · ووزن القطعة بعيد عن آخر مرّة (>25%) */
@@ -141,6 +142,11 @@
         (function () {   /* (seq B1096 «خلّي الموضوع أسهل») بالمختصر — جمل بسيطة قبل التفاصيل */
           var L = [], H = A.history, prev = H.filter(function (h) { return String(h.invId) !== String(o.invId) && h.unit > 0; })[0], best = A.suppliers && A.suppliers[0];
           if (line && lu) L.push('🧾 هالمرّة: <b>' + esc(line.qty) + '</b> قطعة بـ<b>' + lu.toFixed(2) + '$</b> للقطعة');
+          /* (seq B1244 «آخر مرّة اشتريته بـ11.37 — ولا مرّة اشتريته بـ11») الفاتورة السابقة فيها أكتر من سطر لنفس المنتج (منتجين انربطوا ببعض:
+             CN-0001 «T602» 9.95 و«BD-600X» 11.37) ⇐ ما منقارن برقم واحد غلط — منعرض السطرين ومنقول إنّهم يمكن منتجين */
+          var prevLines = prev ? H.filter(function (h) { return String(h.invId) === String(prev.invId) && h.unit > 0; }) : [];
+          var mixed = prevLines.length > 1 && prevLines.some(function (h) { return Math.abs(h.unit - prevLines[0].unit) > 0.01; });
+          if (prev && lu && mixed) { L.push('↔️ آخر فاتورة (' + esc(prev.inv) + ') فيها <b>' + prevLines.length + ' سطور</b> لهالمنتج بأسعار مختلفة: ' + prevLines.map(function (h) { return '<b>' + h.unit.toFixed(2) + '$</b>' + (h.name ? ' «' + esc(h.name) + '»' : ''); }).join(' · ') + ' — <span style="color:#b45309">يمكن منتجين مختلفين انربطوا بنفس المنتج ⇐ راجع الربط</span>'); prev = null; }
           if (prev && lu) { var d = r2(lu - prev.unit); L.push('↔️ آخر مرّة اشتريته بـ<b>' + prev.unit.toFixed(2) + '$</b> (' + esc(prev.inv) + ') ⇐ ' + (Math.abs(d) < 0.01 ? 'نفس السعر' : d > 0 ? '<b style="color:#b91c1c">أغلى بـ' + d.toFixed(2) + '$</b>' : '<b style="color:#15803d">أرخص بـ' + (-d).toFixed(2) + '$</b>')); }
           if (best && A.suppliers.length > 1) L.push('🏆 أرخص سعر أخدته: <b>' + best.best.toFixed(2) + '$</b> من ' + esc(best.name));
           if (H.length) L.push('🛒 اشتريته <b>' + H.length + '</b> مرّة' + (A.suppliers && A.suppliers.length > 1 ? ' من ' + A.suppliers.length + ' موردين' : ''));
