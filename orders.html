@@ -148,9 +148,9 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-mufti-live.js?v=20261029z4" defer></script><!-- (TASK-0223) قراءة المفتي الحيّة + الشريط والمستطيل — مشتركة مع موقع التتبّع -->
 <script src="gmt-mufti-review.js?v=20261121b" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
 <script src="gmt-carrierstmt.js?v=20261130a27" defer></script>
-<script src="gmt-podocs.js?v=20261127b47" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
+<script src="gmt-podocs.js?v=20261202b65" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
 <script src="gmt-poreceive.js?v=20261202b64" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
-<script src="gmt-inbound.js?v=20261202b64" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
+<script src="gmt-inbound.js?v=20261202b65" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
 <script src="gmt-serial.js?v=20261125b16" defer></script>
 <script src="gmt-refund.js?v=20261127b46" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
@@ -298,26 +298,26 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
         <!-- (2026-08-26) بطاقة الشهر الكبيرة أُزيلت — صار لها زر «الملخّص الشهري» ضمن الأزرار العلوية -->
         <div id="stats-detail" class="hidden space-y-3">
             <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
-                <div class="bg-white p-4 rounded-2xl card-shadow border-r-4 border-gray-300 flex justify-between items-center">
+                <button type="button" data-stat-tab="pending" class="bg-white p-4 rounded-2xl card-shadow border-r-4 border-gray-300 flex justify-between items-center w-full text-right" title="اضغط ⇐ أوردرات هالمرحلة">
                     <div><p class="text-[10px] font-bold text-gray-400">قيد التجهيز</p></div>
                     <p id="sumPending" class="text-xl font-black text-gray-600">$0</p>
-                </div>
-                <div class="bg-white p-4 rounded-2xl card-shadow border-r-4 border-yellow-400 flex justify-between items-center">
+                </button>
+                <button type="button" data-stat-tab="shipped" class="bg-white p-4 rounded-2xl card-shadow border-r-4 border-yellow-400 flex justify-between items-center w-full text-right" title="اضغط ⇐ أوردرات هالمرحلة">
                     <div><p class="text-[10px] font-bold text-gray-400">في الطريق</p></div>
                     <p id="sumShipped" class="text-xl font-black text-yellow-700">$0</p>
-                </div>
-                <div class="bg-white p-4 rounded-2xl card-shadow border-r-4 border-red flex justify-between items-center">
+                </button>
+                <button type="button" data-stat-tab="delivered" class="bg-white p-4 rounded-2xl card-shadow border-r-4 border-red flex justify-between items-center w-full text-right" title="اضغط ⇐ أوردرات هالمرحلة">
                     <div><p class="text-[10px] font-bold text-gray-400">بانتظار التحصيل</p></div>
                     <p id="sumDelivered" class="text-xl font-black text-red">$0</p>
-                </div>
-                <div class="bg-white p-4 rounded-2xl card-shadow border-r-4 border-emerald-500 flex justify-between items-center">
+                </button>
+                <button type="button" data-stat-tab="completed" class="bg-white p-4 rounded-2xl card-shadow border-r-4 border-emerald-500 flex justify-between items-center w-full text-right" title="اضغط ⇐ أوردرات هالمرحلة">
                     <div><p class="text-[10px] font-bold text-gray-400">تم التحصيل</p></div>
                     <p id="sumCompleted" class="text-xl font-black text-emerald-600">$0</p>
-                </div>
-                <div class="bg-white p-4 rounded-2xl card-shadow border-r-4 border-orange-400 flex justify-between items-center"><!-- (TASK-0260) -->
+                </button>
+                <button type="button" data-stat-tab="returned" class="bg-white p-4 rounded-2xl card-shadow border-r-4 border-orange-400 flex justify-between items-center w-full text-right" title="اضغط ⇐ أوردرات هالمرحلة"><!-- (TASK-0260) -->
                     <div><p class="text-[10px] font-bold text-gray-400">مرتجع لم يُستلم</p></div>
                     <p id="sumReturning" class="text-xl font-black text-orange-700">$0</p>
-                </div>
+                </button>
             </div>
             <div id="branch-totals" class="grid grid-cols-2 md:grid-cols-5 gap-2"></div>
             <div id="company-totals-wrap" class="hidden">
@@ -1970,11 +1970,15 @@ function render() {
     setText('sumCompleted','$' + sumC.toLocaleString());
     setText('sumReturning','$' + (sumR + sumRA).toLocaleString());
 
-    document.getElementById('branch-totals').innerHTML = Object.entries(branchTot).map(([b,v]) => `
-        <div class="bg-white p-3 rounded-xl border border-gray-100 card-shadow text-center">
+    /* (seq B1272 «هذول اللي قصدت عليهم يكونوا مثل الجرد — من اكبس على تم التحصيل · بانتظار التحصيل · في الطريق …») المربّعات صارت أزرار:
+       المرحلة ⇐ تبويبها · الفرع ⇐ فلتر الفرع (ضغطة تانية بترجّع الكلّ) — نفس الفلاتر تحت (ما في منطق تاني) */
+    { const _fb = (document.getElementById('filter-branch') || {}).value || '';
+      document.getElementById('branch-totals').innerHTML = Object.entries(branchTot).map(([b,v]) => `
+        <button type="button" data-stat-br="${escH(b||'')}" class="bg-white p-3 rounded-xl border ${_fb && _fb === b ? 'border-dark ring-2 ring-gray-300' : 'border-gray-100'} card-shadow text-center w-full" title="اضغط ⇐ أوردرات ${escH(b||'—')} بس">
             <p class="text-[8px] text-gray-400 font-bold mb-1">${escH(b||'—')}</p>
             <p class="text-sm font-black text-gray-700">$${v.toLocaleString()}</p>
-        </div>`).join('');
+        </button>`).join('');
+      document.querySelectorAll('[data-stat-tab]').forEach(el => { const on = currentTab === el.getAttribute('data-stat-tab'); el.classList.toggle('ring-2', on); el.classList.toggle('ring-gray-800', on); }); }
 
     const compEntries = Object.entries(companyTot);
     const compWrap = document.getElementById('company-totals-wrap');
@@ -5900,6 +5904,16 @@ window.openMonthlyReport = () => {
 function toggleStats() { document.getElementById('stats-detail').classList.toggle('hidden'); }
 
 function switchTab(t) { currentTab = t; render(); }
+/* (seq B1272) ضغط مربّع المرحلة/الفرع فوق ⇐ متل الجرد */
+document.addEventListener('click', e => {
+    const st = e.target.closest && e.target.closest('[data-stat-tab]');
+    if (st) { const t = st.getAttribute('data-stat-tab'); switchTab(currentTab === t ? 'all' : t);
+        const L = document.getElementById('section-' + t); if (L && currentTab === t && L.scrollIntoView) setTimeout(() => L.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); return; }
+    const sb = e.target.closest && e.target.closest('[data-stat-br]');
+    if (sb) { const sel = document.getElementById('filter-branch'), v = sb.getAttribute('data-stat-br') || ''; if (!sel || !v) return;
+        if (![...sel.options].some(o => o.value === v)) { const op = document.createElement('option'); op.value = v; op.textContent = v; sel.appendChild(op); }
+        sel.value = sel.value === v ? '' : v; render(); }
+});
 /* ══ (ORD-F17 · المالك seq B1266) «هذول الكبسات (قيد التجهيز · على الطريق · بانتظار التحصيل · وصلت) لما اكبس عليهم من الاعلى يصير
    يفتحوا لي الفلاتر اللي تحت — مثل الاذان اللي حطيناها بالجرد: لما اكبس حلب بيفتح مخزون حلب»
    ⇐ تحت التبويب المفتوح: «آذان» بعدّاداتها من أوردرات هالتبويب بس — الشركة · الفرع · (المشحون:) الفرع المُرسِل · (التحصيل:) الحوالة.
@@ -11756,7 +11770,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261202b64"></script>
+<script src="gmt-whatsnew.js?v=20261202b65"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

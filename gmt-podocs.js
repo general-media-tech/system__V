@@ -65,8 +65,12 @@
   }
   /* الفتح: نافذة فاضية فوراً (كي ما يمنعها المتصفّح) ⇒ رابط موقَّع من الخادم ⇒ تنفتح عليه */
   async function openDoc(doc) {
-    var tok = ''; try { tok = g.GMTAuth && GMTAuth.token ? GMTAuth.token() : ''; } catch (_) {}
-    if (!tok) { toast('🔒 المستندات خاصّة — ادخل الإدارة باسمك وكلمة سرّك أوّلاً', 'err'); return null; }
+    /* (seq B1272 «شو هالتخبيص … انا هون ادمن») الرمز مكانه GMTAuth.admin.token (كان GMTAuth.token — مو موجود ⇒ دايماً فاضي ⇒ «ادخل الإدارة» حتى للأدمن).
+       وإذا الجلسة انتهت فعلاً ⇐ نافذة الدخول نفسها (مو تنبيه بيوقفك) ⇐ بعد الدخول بيكمّل لحاله */
+    var getTok = function () { try { return (g.GMTAuth && GMTAuth.admin && GMTAuth.admin.token) ? GMTAuth.admin.token() : (g.GMTAuth && GMTAuth.token ? GMTAuth.token() : ''); } catch (_) { return ''; } };
+    var tok = getTok();
+    if (!tok && g.GMTAuth && GMTAuth.admin && GMTAuth.admin.login) { var nm = await GMTAuth.admin.login('📄 فتح الإيصال والمستندات'); if (!nm) return null; tok = getTok(); }
+    if (!tok) { toast('🔒 ما انفتحت جلسة الإدارة — جرّب مرّة تانية', 'err'); return null; }
     var win = null; try { win = g.open('', '_blank'); if (win && win.document) win.document.write('<p dir="rtl" style="font-family:sans-serif;padding:20px">⏳ عم يفتح المستند…</p>'); } catch (_) {}
     try {
       var M = db(), r = await fetch(M.url + '/functions/v1/gmt-admin', { method: 'POST', cache: 'no-store', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'doc_url', path: doc.path, token: tok }) });

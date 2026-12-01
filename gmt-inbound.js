@@ -266,6 +266,16 @@
     var sub = g.__inSub || 'all', R = activeReturns(), fb = curBranch();
     var n = { po: ROWS.length, trf: TRF.length, ret: R.length }; n.all = n.po + n.trf + n.ret;
     var tabs = [['all', '📥 الكلّ'], ['po', '📦 مشتريات'], ['trf', '🔁 نقل'], ['ret', '↩️ مرتجعات']];
+    /* (seq B1272 «تبويباته مثل الاوردرات … تصنيفات وصلت او على الطريق …») صفّ تاني: المرحلة — نفس شكل تبويبات الأوردرات */
+    var stg = g.__inStage || 'all', retSt = function (o) { try { return returnStageOf(o); } catch (_) { return 'transit'; } };
+    var inType = function (t) { return sub === 'all' || sub === t; };
+    var cnt = { arr: 0, road: 0, wait: 0 };
+    if (inType('po')) ROWS.forEach(function (x) { cnt[bucketOf(x)]++; });
+    if (inType('trf')) TRF.forEach(function (x) { cnt[trfBucket(x)]++; });
+    if (inType('ret')) R.forEach(function (o) { var r = retSt(o); if (r === 'arrived') cnt.arr++; else if (r === 'transit') cnt.road++; });
+    cnt.all = cnt.arr + cnt.road + cnt.wait;
+    var stages = [['all', 'كلّ المراحل'], ['arr', '📍 وصلت — لازم نستلمها'], ['road', '🚚 على الطريق'], ['wait', '🕓 بانتظار الشحن']];
+    var TABC = function (on) { return 'snap-start shrink-0 px-5 py-2.5 rounded-xl text-sm ' + (on ? 'font-black bg-dark text-white shadow-md' : 'font-bold bg-white text-gray-500 border border-gray-200'); };
     var B = {};
     var add = function (nm, red) { if (!nm) return; var b = B[nm] || (B[nm] = { n: 0, red: 0 }); b.n++; if (red) b.red++; };
     if (sub === 'all' || sub === 'po') ROWS.forEach(function (x) { add(brName(x.dest_branch), bucketOf(x) === 'arr'); });
@@ -277,14 +287,17 @@
     var tile = function (k, lbl, v, on) { return '<button type="button" data-in-br="' + esc(k) + '" class="shrink-0 rounded-2xl border-2 px-3 py-2 text-right ' + (on ? 'bg-dark text-white border-dark' : 'bg-white border-gray-200') + '" style="min-width:92px">' +
       '<div class="text-[11px] font-black ' + (on ? 'text-gray-300' : 'text-gray-500') + '">' + esc(lbl) + '</div><div class="text-lg font-black leading-tight">' + (v ? v.n : 0) + '</div>' +
       (v && v.red ? '<div class="text-[10.5px] font-black ' + (on ? 'text-red-300' : 'text-red-600') + '">🔴 ' + v.red + ' وصلت</div>' : '<div class="text-[10.5px] font-bold ' + (on ? 'text-gray-400' : 'text-gray-400') + '">جاية</div>') + '</button>'; };
-    el.innerHTML = '<div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" data-in-tabs>' + tabs.map(function (t) { var on = sub === t[0];
-        return '<button type="button" data-in-sub="' + t[0] + '" class="shrink-0 px-4 py-2 rounded-xl text-xs font-black border ' + (on ? 'bg-blue-700 text-white border-blue-700' : 'bg-white text-gray-600 border-gray-200') + '">' + t[1] + ' <span class="' + (on ? 'text-blue-200' : 'text-gray-400') + '">' + n[t[0]] + '</span></button>'; }).join('') + '</div>' +
+    el.innerHTML = '<div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 snap-x" data-in-tabs>' + tabs.map(function (t) { var on = sub === t[0];
+        return '<button type="button" data-in-sub="' + t[0] + '" class="' + TABC(on) + '">' + t[1] + ' <span class="inline-block ' + (on ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-500') + ' px-2 py-0.5 rounded-full text-xs mr-1">' + n[t[0]] + '</span></button>'; }).join('') + '</div>' +
+      '<div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 snap-x" data-in-stages>' + stages.map(function (t) { var on = stg === t[0], red = t[0] === 'arr' && cnt.arr > 0;
+        return '<button type="button" data-in-stage="' + t[0] + '" class="' + TABC(on) + '">' + t[1] + ' <span class="inline-block ' + (red ? 'bg-red-600 text-white animate-pulse' : on ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-500') + ' px-2 py-0.5 rounded-full text-xs mr-1">' + cnt[t[0]] + '</span></button>'; }).join('') + '</div>' +
       '<div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" data-in-tiles>' + tile('', 'كلّ الفروع', { n: tot, red: totRed }, !fb) + names.map(function (k) { return tile(k, k, B[k], fb === k); }).join('') + '</div>';
   }
   doc.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t || !t.closest('#inbound-head')) return;
     var b;
     if ((b = t.closest('[data-in-sub]'))) { g.__inSub = b.getAttribute('data-in-sub'); try { render(); } catch (_) {} return; }
+    if ((b = t.closest('[data-in-stage]'))) { g.__inStage = b.getAttribute('data-in-stage'); try { render(); } catch (_) {} return; }
     if ((b = t.closest('[data-in-br]'))) { var sel = doc.getElementById('filter-branch'), v = b.getAttribute('data-in-br') || ''; if (!sel) return;
       if (v && ![].some.call(sel.options, function (o) { return o.value === v; })) { var op = doc.createElement('option'); op.value = v; op.textContent = v; sel.appendChild(op); }
       sel.value = sel.value === v ? '' : v; try { render(); } catch (_) {} }
@@ -327,12 +340,15 @@
   function renderCards() {
     var lists = { arr: doc.getElementById('list-in-arr'), road: doc.getElementById('list-in-road'), wait: doc.getElementById('list-in-wait') };
     if (!lists.arr) return;
-    var by = { arr: [], road: [], wait: [] }, fb = curBranch();
+    var by = { arr: [], road: [], wait: [] }, fb = curBranch(), stg = g.__inStage || 'all';
     ROWS.forEach(function (x) { if (fb && brName(x.dest_branch) !== fb) return; by[bucketOf(x)].push(x); });
     var lt = doc.getElementById('list-in-trf');
-    if (lt) { var T = TRF.filter(function (x) { return !fb || brName(x.to_branch, x.to_branch_name) === fb; }); T.sort(function (a, b) { var o = { arr: 0, road: 1, wait: 2 }; return o[trfBucket(a)] - o[trfBucket(b)]; }); lt.innerHTML = T.length ? T.map(trfCardHTML).join('') : '<p style="font-size:11.5px;color:#94a3b8;font-weight:700;padding:4px 2px">ما في نقل جاي لسّا ما انستلم.</p>'; }
+    if (lt) { var T = TRF.filter(function (x) { return (!fb || brName(x.to_branch, x.to_branch_name) === fb) && (stg === 'all' || trfBucket(x) === stg); }); T.sort(function (a, b) { var o = { arr: 0, road: 1, wait: 2 }; return o[trfBucket(a)] - o[trfBucket(b)]; }); lt.innerHTML = T.length ? T.map(trfCardHTML).join('') : '<p style="font-size:11.5px;color:#94a3b8;font-weight:700;padding:4px 2px">ما في نقل جاي لسّا ما انستلم.</p>'; }
+    var showGrp = function (el, on) { if (!el) return; el.style.display = on ? '' : 'none'; var h = el.previousElementSibling; if (h && /^H3$/i.test(h.tagName)) h.style.display = on ? '' : 'none'; };
+    ['transit', 'arrived', 'received'].forEach(function (k) { var map = { transit: 'road', arrived: 'arr', received: 'done' }; showGrp(doc.getElementById('list-ret-' + k), stg === 'all' || stg === map[k]); });
     Object.keys(by).forEach(function (k) {
       var el = lists[k]; if (!el) return;
+      showGrp(el, stg === 'all' || stg === k);
       var bd = doc.getElementById('badge-in-' + k); if (bd) bd.textContent = by[k].length;
       el.innerHTML = by[k].length ? by[k].map(cardHTML).join('') : '<p style="font-size:11.5px;color:#94a3b8;font-weight:700;padding:4px 2px">—</p>';
     });
@@ -425,7 +441,20 @@
     if (w) paint(w); strip(doc.getElementById('inbound-strip')); try { renderCards(); } catch (_) {} try { var bi = doc.getElementById('badge-inbound'); if (bi && typeof render === 'function') render(); } catch (_) {}
   }
   /* تشغيل تلقائي بصفحة الأوردرات: الشريط بعد التحميل ⇐ الحالة الحيّة */
-  async function boot() { var el = doc.getElementById('inbound-strip'); if (!el) return; try { await load(); strip(el); try { render(); } catch (_) {} await liveAll(); strip(el); try { render(); } catch (_) {} } catch (_) {} }
-  g.GMTInbound = { load: load, open: open, strip: strip, lines: lines, renderCards: renderCards, renderHead: renderHead, transfers: function () { return TRF; }, shipments: function () { return SHP; }, trfBucket: trfBucket, attachTrf: attachTrf, linkTrf: linkTrf, cardHTML: cardHTML, bucketOf: bucketOf, contactOffice: contactOffice, recvPurchase: recvPurchase, refresh: refresh, providerOf: providerOf, stageOf: stageOf, summary: summary, rows: function () { return ROWS; }, boot: boot, byTracking: byTracking, pendingShip: pendingShip, attach: attach, linkFile: linkFile, linkFromBatch: linkFromBatch, _setLive: function (k, v) { LIVE[k] = v; } };
+  /* (seq B1272 «الشحنة لما توصل يعطينا اشعار انه لازم نستلمها») — غير إشعار الموبايل: بالصفحة نفسها لمّا يوصل شي جديد ⇐ تنبيه + صوت (مرّة لكلّ شحنة بكلّ جهاز) */
+  var SEEN_K = 'gmt_inbound_arrived_seen';
+  function notifyNew() {
+    var seen = {}; try { seen = JSON.parse(localStorage.getItem(SEEN_K) || '{}') || {}; } catch (_) {}
+    var fresh = [];
+    ROWS.forEach(function (x) { if (bucketOf(x) === 'arr' && !seen['po:' + x.id]) { fresh.push('📦 ' + (x.inv_number || '') + ' · ' + (x.supplier || '')); seen['po:' + x.id] = 1; } });
+    TRF.forEach(function (x) { if (trfBucket(x) === 'arr' && !seen['trf:' + x.id]) { fresh.push('🔁 ' + (x.transfer_number || '') + ' ⇐ ' + brName(x.to_branch, x.to_branch_name)); seen['trf:' + x.id] = 1; } });
+    if (!fresh.length) return 0;
+    try { localStorage.setItem(SEEN_K, JSON.stringify(seen)); } catch (_) {}
+    try { showToast('📍 وصلت ' + (fresh.length === 1 ? 'شحنة' : fresh.length + ' شحنات') + ' — لازم نستلمها: ' + fresh.slice(0, 3).join(' · '), 'ok'); } catch (_) {}
+    try { if (g.GMTSound && GMTSound.cue) GMTSound.cue('notify'); } catch (_) {}
+    return fresh.length;
+  }
+  async function boot() { var el = doc.getElementById('inbound-strip'); if (!el) return; try { await load(); strip(el); try { render(); } catch (_) {} await liveAll(); strip(el); try { render(); } catch (_) {} notifyNew(); } catch (_) {} }
+  g.GMTInbound = { load: load, open: open, strip: strip, lines: lines, renderCards: renderCards, renderHead: renderHead, transfers: function () { return TRF; }, shipments: function () { return SHP; }, trfBucket: trfBucket, attachTrf: attachTrf, linkTrf: linkTrf, cardHTML: cardHTML, bucketOf: bucketOf, contactOffice: contactOffice, recvPurchase: recvPurchase, refresh: refresh, providerOf: providerOf, stageOf: stageOf, summary: summary, rows: function () { return ROWS; }, boot: boot, notifyNew: notifyNew, byTracking: byTracking, pendingShip: pendingShip, attach: attach, linkFile: linkFile, linkFromBatch: linkFromBatch, _setLive: function (k, v) { LIVE[k] = v; } };
   if (doc.readyState === 'complete') setTimeout(boot, 1500); else g.addEventListener('load', function () { setTimeout(boot, 1500); });
 })(typeof window !== 'undefined' ? window : globalThis);
