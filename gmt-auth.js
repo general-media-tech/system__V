@@ -144,7 +144,7 @@
         var r = await fetch(d.url + '/functions/v1/gmt-admin', { method: 'POST', cache: 'no-store',
             headers: { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         var j = null; try { j = await r.json(); } catch (e) {}
-        if (r.status === 401 || (j && j.error === 'auth')) throw new Error('انتهت جلسة الإدارة — ادخل الإدارة من جديد');
+        if (r.status === 401 || (j && j.error === 'auth')) { setToken(''); setSess(''); throw new Error('انتهت جلسة الإدارة — ادخل الإدارة من جديد'); }   /* (B1245) الرمز المنتهي بينمسح ⇐ الطلب الجاي بيطلب الدخول بدل ما يرجع يفشل */
         if (!r.ok || !j) throw new Error('تعذّر الاتصال بالخادم (HTTP ' + r.status + ')');
         return j;
     }

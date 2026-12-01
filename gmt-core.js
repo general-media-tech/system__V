@@ -4110,6 +4110,9 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
         try { body = (await res.clone().text()).slice(0, 300); } catch (_) {}
         /* (seq B1029 «HTTP 502: Gemini 503 — high demand» خطأ حرج للموظّف) خدمة ذكاء خارجيّة مزدحمة مؤقّتاً ليست عطلاً في النظام ⇒ تحذير */
         const _aiBusy = res.status >= 500 && /\/functions\/v1\/gmt-(vision|brain|ai)/.test(url) && /busy|high demand|UNAVAILABLE|overloaded|مزدحمة/i.test(body);
+        /* (seq B1245 «🚨 خطأ حرج · الأمان والمستخدمون · HTTP 401 gmt-admin {"error":"auth"}») جلسة الإدارة (١٢ ساعة) انتهت — مو عطل:
+           gmt-auth بيطلب الدخول من جديد ⇒ تحذير بلا تنبيه تيليغرام */
+        if (res.status === 401 && /\/functions\/v1\/gmt-admin/.test(url) && /"error"\s*:\s*"auth"/.test(body)) { add('warn', 'جلسة الإدارة انتهت', 'ادخل الإدارة من جديد (الجلسة ١٢ ساعة)', method + ' ' + redact(url)); return res; }
         add(_aiBusy ? 'warn' : 'crit', _aiBusy ? 'خدمة الذكاء مزدحمة' : 'HTTP ' + res.status, _aiBusy ? 'خدمة الذكاء الخارجيّة مزدحمة مؤقّتاً — تُعاد المحاولة بعد دقيقة' : explainDb(body), method + ' ' + redact(url) + '\n' + body);
         return res;
       }

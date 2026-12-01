@@ -68,7 +68,12 @@
       'font-family:inherit;cursor:pointer;transition:filter .12s}',
       '.gmtask-b:hover{filter:brightness(.94)}',
       '.gmtask-b.pri{background:' + BRAND + ';color:#fff}',
-      '.gmtask-b.sec{background:#f1f5f9;color:#475569}'
+      '.gmtask-b.sec{background:#f1f5f9;color:#475569}',
+      /* (seq B1239 «كتير نازل وواجهة هاتف» — نموذج الدفعة باللابتوب عرض موبايل وعمود واحد طويل) نموذج فيه ٥ خانات أو أكتر:
+         على الشاشة العريضة ⇐ أعرض وعمودين (الملاحظة والطويل بعرض كامل) · على الموبايل متل ما هو */
+      '.gmtask-grid{display:grid;grid-template-columns:1fr}',
+      '.gmtask-cell{min-width:0;display:flex;flex-direction:column}',
+      '@media (min-width:760px){.gmtask-bx.wide{max-width:720px}.gmtask-bx.wide .gmtask-grid{grid-template-columns:1fr 1fr}.gmtask-cell.full{grid-column:1/-1}}'
       /* (TASK-0143) أُزيلت قاعدة الوضع الداكن: كانت تجعل النوافذ داكنةً فوق صفحاتٍ فاتحة على هاتفٍ بالوضع الليليّ */
     ].join('');
     var st = document.createElement('style');
@@ -242,7 +247,12 @@
 
       bx.appendChild(hd); bx.appendChild(bd);
       if (input) bx.appendChild(input);
-      if (fields) { fields.forEach(function (f) { bx.appendChild(f.lb); bx.appendChild(f.el); }); bx.appendChild(errEl); }
+      if (fields && fields.length >= 5) {
+        bx.classList.add('wide'); var grid = document.createElement('div'); grid.className = 'gmtask-grid';
+        fields.forEach(function (f) { var c = document.createElement('div'); c.className = 'gmtask-cell' + ((f.full || f.el.tagName === 'TEXTAREA' || /note|ملاحظ/i.test(String(f.k || ''))) ? ' full' : ''); c.appendChild(f.lb); c.appendChild(f.el); grid.appendChild(c); });
+        bx.appendChild(grid); bx.appendChild(errEl);
+      }
+      else if (fields) { fields.forEach(function (f) { bx.appendChild(f.lb); bx.appendChild(f.el); }); bx.appendChild(errEl); }
       bx.appendChild(ft);
       ov.appendChild(bx);
       (document.body || document.documentElement).appendChild(ov);
