@@ -81,6 +81,17 @@ begin
         jsonb_build_object('t', case when s_n = 1 then '🔁 وصلت شحنة نقل لفرع الشركة — روح استلمها' else '🔁 وصلت ' || s_n || ' شحنات نقل — روح استلمها' end, 'b', s_list, 'u', 'orders.html'),
         'trf_arrived:' || md5(array_to_string(a_tr, ',')), now()) on conflict do nothing; end if;
     end if;
+    /* (B1273 · شبكة التأثيرات) نفس الإشعار للفرع اللي رح يستلم (topic pos + branch_key) — مو بس الأدمن */
+    insert into public.gmt_push_queue(kind, topic, branch_key, data, dedupe_key, send_after)
+      select 'po_arrived', 'pos', l.dest_branch, jsonb_build_object('t', '📦 وصلت شحنة مشتريات لفرعكم — روحوا استلموها', 'b', coalesce(l.inv_number, '') || ' · ' || coalesce(l.shipping_company, ''), 'u', 'orders.html'),
+             'po_arrived_br:' || l.id::text, now()
+      from public.import_log l where l.id::text = any(a_po) and l.status = 'transit' and l.dest_branch is not null
+      on conflict do nothing;
+    insert into public.gmt_push_queue(kind, topic, branch_key, data, dedupe_key, send_after)
+      select 'po_arrived', 'pos', t.to_branch, jsonb_build_object('t', '🔁 وصلت شحنة نقل لفرعكم — روحوا استلموها', 'b', coalesce(t.transfer_number, '') || ' · ' || coalesce(s2.shipping_company, ''), 'u', 'pos.html?go=incoming'),
+             'trf_arrived_br:' || s2.id::text, now()
+      from public.gmt_shipments s2 join public.branch_stock_transfers t on t.id::text = s2.ref_id where s2.id::text = any(a_tr)
+      on conflict do nothing;
   exception when others then v_note := coalesce(v_note || ' · ', '') || 'notify: ' || left(sqlerrm, 120);
   end;
   return jsonb_build_object('checked', v_checked, 'changed', v_changed, 'errors', v_err, 'arrived', coalesce(array_length(a_po, 1), 0) + coalesce(array_length(a_tr, 1), 0), 'note', v_note);
@@ -91,3 +102,4 @@ select cron.schedule('gmt_inbound_sweep_15min', '7-59/15 * * * *', $$select publ
 -- (المالك seq B1268 «فواتير الاستيراد ما لازم تدخل في الاوردرات») ⇐ inv_type = 'instant' بس (طُبّق بـb1268_inbound_instant_only)
 -- (ORD-F18 · seq B1269) carrier_live فيه sender/receiver (من وين ⇐ لوين) للبطاقة ومراسلة مكتب الوجهة (طُبّق بـb1269_inbound_sender)
 -- (ORD-F20 · seq B1271) + شحنات النقل من gmt_shipments (طُبّق بـb1271_inbound_transfers)
+-- (B1273) + إشعار الفرع المستلِم (topic pos + branch_key) — طُبّق بـb1273_inbound_branch_notify

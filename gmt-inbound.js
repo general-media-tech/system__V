@@ -167,6 +167,11 @@
     var R = (O || []).filter(function (o) { return o && !o.is_deleted && act(o); });
     return { atOffice: R.filter(function (o) { return st(o) === 'arrived'; }).length, onWay: R.filter(function (o) { return st(o) === 'transit'; }).length };
   }
+  /* (B1273 · شبكة التأثيرات ⑤ «الراكد ٤٨ س» متل الأوردرات R3) شحنة جاية بالطريق وحالتها عند الشركة ما تغيّرت من ٤٨ ساعة ⇐ تنبيه «تابع مع الشركة» */
+  var STALE_MS = 48 * 3600 * 1000;
+  function staleL(L, bucket) { if (bucket !== 'road' || !L || !L.changed_at) return 0; var a = Date.now() - new Date(L.changed_at).getTime(); return a > STALE_MS ? Math.floor(a / 86400000) : 0; }
+  function poStale(x) { return staleL(liveOf(x), bucketOf(x)); }
+  function trStale(x) { return staleL(trfLive(x), trfBucket(x)); }
   function lines() {
     var L = [], arr = 0, road = 0, unshipped = 0;
     ROWS.forEach(function (x) { var st = stageOf(liveOf(x)); if (st === 'branch' || st === 'got') arr++; else if (String(x.tracking_number || '').trim()) road++; else unshipped++; });
@@ -178,6 +183,8 @@
     var tArr = TRF.filter(function (x) { return trfBucket(x) === 'arr'; }).length;
     if (tArr) L.push({ red: 1, k: 'trf_arr', ic: '🔁', t: tArr + ' نقل وصل فرع شركة الشحن — روح استلمه', go: 'inbound' });
     if (TRF.length - tArr) L.push({ k: 'trf', ic: '🔁', t: (TRF.length - tArr) + ' نقل بين الفروع جاي', go: 'inbound' });
+    var stale = ROWS.filter(poStale).length + TRF.filter(trStale).length;
+    if (stale) L.push({ red: 1, k: 'stale', ic: '⚠️', t: stale + ' شحنة جاية ما تحرّكت عند الشركة من ٤٨ ساعة — تابع معهن', go: 'inbound' });
     if (unshipped) L.push({ k: 'po_wait', ic: '🕓', t: unshipped + ' فاتورة شراء لسّا ما انشحنت (بلا إيصال)', go: 'inbound' });
     return L;
   }
@@ -246,6 +253,7 @@
       '</div></div>' +
       (x.tracking_number ? '<div style="margin-top:6px;font-size:12.5px;font-weight:800">🚚 ' + esc(x.shipping_company || 'شركة؟') + ' · 🔖 <b dir="ltr">' + esc(x.tracking_number) + '</b>' + (snd ? '<div style="font-size:11.5px;color:#64748b;font-weight:700">من: ' + esc(snd) + (rcv ? ' ⇐ إلى: ' + esc(rcv) : '') + '</div>' : '') + '</div>'
         : '<div style="margin-top:6px;font-size:12px;font-weight:800;color:#b45309">🕓 بانتظار الشحن — لمّا يبعتها المورّد حطّ إيصال الشحن (الماسح بيقرا الرقم)</div>') +
+      (poStale(x) ? '<div data-inbound-stale style="margin-top:6px;border-radius:10px;padding:5px 10px;background:#fff7ed;color:#c2410c;font-size:12px;font-weight:900">⚠️ ما تحرّكت عند الشركة من ' + poStale(x) + ' يوم — راسل مكتب الوجهة أو تأكّد من الرقم</div>' : '') +
       (L && L.status && !L.__err ? '<div style="margin-top:6px;border-radius:10px;padding:6px 10px;background:' + (b === 'arr' ? '#fee2e2' : '#eef2ff') + ';color:' + (b === 'arr' ? '#b91c1c' : '#1f348f') + ';font-size:12px;font-weight:800">حالة الشحنة عند ' + esc(x.shipping_company || 'الشركة') + ': <b>' + esc(L.status) + '</b>' + (L.status_at ? ' <span dir="ltr" style="opacity:.7">' + esc(L.status_at) + '</span>' : '') + (b === 'arr' ? '<div style="font-weight:900">📍 وصلت — روح استلمها</div>' : '') + '</div>' : '') +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' +
         (!x.tracking_number ? '<label style="' + BT + ';border-color:#fcd34d;background:#fffbeb;color:#92400e">📷 إيصال الشحن<input type="file" accept="image/*" data-inbound-file="' + esc(x.id) + '" style="display:none"></label><button type="button" data-inbound-num="' + esc(x.id) + '" style="' + BT + '">✏️ رقم يدوي</button>' : '') +
@@ -314,6 +322,7 @@
       ((x.title || x.note) ? '<div style="font-size:12px;color:#475569;margin-top:2px">' + esc(String(x.title || x.note).slice(0, 140)) + '</div>' : '') +
       (sh && sh.tracking_number ? '<div style="margin-top:6px;font-size:12.5px;font-weight:800">🚚 ' + esc(sh.shipping_company || '') + ' · 🔖 <b dir="ltr">' + esc(sh.tracking_number) + '</b>' + (snd || rcv ? '<div style="font-size:11.5px;color:#64748b;font-weight:700">' + esc(snd) + (rcv ? ' ⇐ ' + esc(rcv) : '') + '</div>' : '') + '</div>'
         : '<div style="margin-top:6px;font-size:12px;font-weight:800;color:#b45309">🕓 بانتظار الشحن — إذا انبعت مع شركة شحن حطّ الإيصال (الماسح بيقرا الرقم)' + (x.created_by ? ' · بعتها ' + esc(x.created_by) : '') + '</div>') +
+      (trStale(x) ? '<div data-inbound-stale style="margin-top:6px;border-radius:10px;padding:5px 10px;background:#fff7ed;color:#c2410c;font-size:12px;font-weight:900">⚠️ ما تحرّكت عند الشركة من ' + trStale(x) + ' يوم — راسل مكتب الوجهة</div>' : '') +
       (L && L.status && !L.__err ? '<div style="margin-top:6px;border-radius:10px;padding:6px 10px;background:' + (b === 'arr' ? '#fee2e2' : '#f5f3ff') + ';color:' + (b === 'arr' ? '#b91c1c' : '#5b21b6') + ';font-size:12px;font-weight:800">حالة الشحنة عند ' + esc(sh.shipping_company || '') + ': <b>' + esc(L.status) + '</b>' + (b === 'arr' ? '<div style="font-weight:900">📍 وصلت — روح استلمها</div>' : '') + '</div>' : '') +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' +
         (!(sh && sh.tracking_number) ? '<label style="' + BT + ';border-color:#fcd34d;background:#fffbeb;color:#92400e">📷 إيصال الشحن<input type="file" accept="image/*" data-trf-file="' + esc(x.id) + '" style="display:none"></label><button type="button" data-trf-num="' + esc(x.id) + '" style="' + BT + '">✏️ رقم يدوي</button>' : '') +
@@ -455,6 +464,6 @@
     return fresh.length;
   }
   async function boot() { var el = doc.getElementById('inbound-strip'); if (!el) return; try { await load(); strip(el); try { render(); } catch (_) {} await liveAll(); strip(el); try { render(); } catch (_) {} notifyNew(); } catch (_) {} }
-  g.GMTInbound = { load: load, open: open, strip: strip, lines: lines, renderCards: renderCards, renderHead: renderHead, transfers: function () { return TRF; }, shipments: function () { return SHP; }, trfBucket: trfBucket, attachTrf: attachTrf, linkTrf: linkTrf, cardHTML: cardHTML, bucketOf: bucketOf, contactOffice: contactOffice, recvPurchase: recvPurchase, refresh: refresh, providerOf: providerOf, stageOf: stageOf, summary: summary, rows: function () { return ROWS; }, boot: boot, notifyNew: notifyNew, byTracking: byTracking, pendingShip: pendingShip, attach: attach, linkFile: linkFile, linkFromBatch: linkFromBatch, _setLive: function (k, v) { LIVE[k] = v; } };
+  g.GMTInbound = { load: load, open: open, strip: strip, lines: lines, renderCards: renderCards, renderHead: renderHead, transfers: function () { return TRF; }, shipments: function () { return SHP; }, trfBucket: trfBucket, attachTrf: attachTrf, linkTrf: linkTrf, cardHTML: cardHTML, bucketOf: bucketOf, contactOffice: contactOffice, recvPurchase: recvPurchase, refresh: refresh, providerOf: providerOf, stageOf: stageOf, summary: summary, rows: function () { return ROWS; }, boot: boot, poStale: poStale, trStale: trStale, notifyNew: notifyNew, byTracking: byTracking, pendingShip: pendingShip, attach: attach, linkFile: linkFile, linkFromBatch: linkFromBatch, _setLive: function (k, v) { LIVE[k] = v; } };
   if (doc.readyState === 'complete') setTimeout(boot, 1500); else g.addEventListener('load', function () { setTimeout(boot, 1500); });
 })(typeof window !== 'undefined' ? window : globalThis);
