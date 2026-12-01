@@ -147,7 +147,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-mufti-bank.js?v=20261127b45"></script>
 <script src="gmt-mufti-live.js?v=20261029z4" defer></script><!-- (TASK-0223) قراءة المفتي الحيّة + الشريط والمستطيل — مشتركة مع موقع التتبّع -->
 <script src="gmt-mufti-review.js?v=20261121b" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
-<script src="gmt-carrierstmt.js?v=20261130a27" defer></script><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
+<script src="gmt-carrierstmt.js?v=20261130a27" defer></script>
+<script src="gmt-inbound.js?v=20261202b58" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
 <script src="gmt-serial.js?v=20261125b16" defer></script>
 <script src="gmt-refund.js?v=20261127b46" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
@@ -333,6 +334,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
     </div>
 
     <div id="appContent" class="hidden space-y-6">
+        <!-- (ORD-F16 · seq B1265) 📥 مشترياتنا الجاية — «الشحنات اللي لازم نحن نستلمها» -->
+        <div id="inbound-strip" style="display:none"></div>
         <!-- تبويبات -->
         <div class="flex overflow-x-auto gap-2 pb-2 -mx-4 px-4 no-scrollbar snap-x">
             <button onclick="switchTab('all')"       id="tab-all"       class="snap-start shrink-0 px-5 py-2.5 rounded-xl text-sm font-black bg-dark text-white shadow-md">الكل</button>
@@ -11654,7 +11657,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261202b57"></script>
+<script src="gmt-whatsnew.js?v=20261202b58"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

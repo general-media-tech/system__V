@@ -801,6 +801,14 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
       <option value="settle">⏳ مؤقّت لحين خلاص الجرد: ضمّها لفاتورة التسوية الجارية</option>
     </select>
     <p id="ins-receive-hint" class="text-[10px] text-yellow-700 font-bold mt-1"></p>
+    <!-- (ORD-F16 · seq B1265 «هي ايصال الشحن تبعها لحتى نتابعها من الاوردرات») «لسّا ما استلمت» ⇐ شركة الشحن ورقم الإيصال ⇐ بتنشاف بالأوردرات «📥 شحنات لازم نستلمها» بحالتها الحيّة -->
+    <div id="ins-ship-wrap" style="display:none" class="mt-2 grid grid-cols-2 gap-2">
+      <select id="ins-ship-co" class="p-2.5 bg-white rounded-xl outline-none text-sm font-bold border border-yellow-300 text-gray-800">
+        <option value="">🚚 شركة الشحن (إذا مبعوثة)</option><option>المفتي</option><option>سات</option><option>بابل</option><option>القدموس</option><option>مسارات</option><option>هافال</option><option>الرافدين</option><option>شوفير</option>
+      </select>
+      <input id="ins-ship-tn" inputmode="numeric" dir="ltr" placeholder="رقم الإيصال / التتبّع" class="p-2.5 bg-white rounded-xl outline-none text-sm font-bold border border-yellow-300 text-gray-800">
+      <p class="col-span-2 text-[10px] text-yellow-700 font-bold">بتطلع بالأوردرات ⇐ «📥 شحنات لازم نستلمها» مع حالتها من موقع الشركة · الاستلام بعدين بـ«📦 استلمت»</p>
+    </div>
     <button type="button" id="ins-count-off" onclick="countModeOff()" style="display:none" class="mt-1 text-[10px] font-black text-gray-500 underline">✅ خلص الجرد؟ شيل خيار «التسوية» المؤقّت</button>
   </div>
 
@@ -1467,7 +1475,10 @@ function _openFromInventoryParam(){
     const p = new URLSearchParams(location.search);
     /* (TASK-0312 · seq 399) «سجلّ أسعار الشراء» في صفحة المنتج ⇐ ?inv=<id> يفتح تلك الفاتورة نفسها */
     const iv = p.get('inv');
-    if(iv && (ships||[]).some(s => String(s.id)===String(iv))){ openInvFromList(String(iv)); return; }
+    if(iv && (ships||[]).some(s => String(s.id)===String(iv))){ openInvFromList(String(iv));
+      /* (ORD-F16 · seq B1265) «📦 استلمت» من «📥 شحنات لازم نستلمها» بالأوردرات ⇐ نفس زرّ الاستلام هون (المخزون مرّة وحدة · القفل الذرّي) */
+      if(p.get('take')==='1'){ const _s=(ships||[]).find(s=>String(s.id)===String(iv)); if(_s&&_s.inv_type==='instant'&&_s.status==='transit') setTimeout(()=>{ try{ receivePendingInstant(String(iv)); }catch(_){} },700); }
+      return; }
     const bc = p.get('product'); const pn = p.get('pname');
     if(!bc && !pn) return;
     const match = (ships||[]).filter(s => {
@@ -1733,6 +1744,8 @@ async function countModeOff(){
   toast('✅ وضع الجرد انطفى','ok');refreshReceiveDefault();
 }
 window.countModeOff=countModeOff;
+function insShipToggle(){ const w=document.getElementById('ins-ship-wrap'),sel=document.getElementById('ins-receive'); if(w&&sel) w.style.display=sel.value==='pending'?'':'none'; }
+document.addEventListener('change',e=>{ if(e.target&&e.target.id==='ins-receive') insShipToggle(); },true);   /* capture: حتى التغيير من الكود (بلا bubbles) */
 async function refreshReceiveDefault(){
   const sel=document.getElementById('ins-receive'),hint=document.getElementById('ins-receive-hint');if(!sel)return;
   const br=(document.getElementById('ins-branch')||{}).value||BR_DEST;const st=await pendingSettlementFor(br);
@@ -1740,6 +1753,7 @@ async function refreshReceiveDefault(){
   const cm=await countModeOn();
   const opt=sel.querySelector('option[value="settle"]');if(opt){opt.hidden=!cm;opt.disabled=!(cm&&st);opt.textContent='⏳ مؤقّت لحين خلاص الجرد: ضمّها لفاتورة التسوية'+(st?' '+st.transfer_number:' (ما في تسوية جارية)');}
   if(!sel.dataset.touched)sel.value=(cm&&st)?'settle':'now';
+  insShipToggle();
   const off=document.getElementById('ins-count-off');if(off)off.style.display=cm?'':'none';
   if(hint)hint.textContent=sel.value==='settle'?'⏳ مؤقّت لحين خلاص الجرد: الكمّيات بتدخل مع التسوية (باركودات سوا) — الفاتورة سجلّ شراء ودين':sel.value==='pending'?'الفاتورة بتنحفظ والدين للمورّد بيبدأ — المخزون بيزيد لمّا تضغط «📦 استلمت» (أو من الشحنة القادمة لمّا توصل)':'';
 }
@@ -2037,6 +2051,8 @@ async function saveInstantPurchase(){
       /* (A1195) «لسّا ما استلمت» ⇒ transit (فوري + transit = عند المورّد · زرّ «📦 استلمت» بيزيد المخزون بعدين) · «تسوية» ⇒ arrived والكمّية بالتسوية */
       status:_insRecv==='pending'?'transit':'arrived',   /* القاعدة بتقبل transit|arrived بس ⇒ فوري transit = «عند المورّد» */
       arrived_at:_insRecv==='pending'?null:new Date().toISOString(),
+      shipping_company:_insRecv==='pending'?(((document.getElementById('ins-ship-co')||{}).value||'').trim()||null):null,
+      tracking_number:_insRecv==='pending'?(((document.getElementById('ins-ship-tn')||{}).value||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim()||null):null,
       shipping_notes:[document.getElementById('ins-notes').value.trim(),_insRecv==='settle'&&_insSettle?('(A1199) الكمّيات دخلت عبر فاتورة التسوية '+_insSettle.transfer_number+' — مو من هالفاتورة'):''].filter(Boolean).join(' · ')||null,
       /* (PUR-F08) الإجمالي = البضاعة (للمورّد) — المصاريف لحالها بـcost_local (إلها حالة دفع — PUR-F15) متل فاتورة الاستيراد */
       total_amount:insCart.reduce((s,c)=>s+(c.qty*(c.origUnitPrice!=null?c.origUnitPrice:c.unitPrice)),0),
@@ -7181,7 +7197,7 @@ try {
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261202b57"></script>
+<script src="gmt-whatsnew.js?v=20261202b58"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

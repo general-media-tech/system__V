@@ -15,6 +15,7 @@ const dump = () => H.call('/__dump', undefined, 'GET');
       openInstantModal(); await new Promise(r => setTimeout(r, 400)); insCart = []; insAddToCart(a); insCart[0].qty = 10; insCart[0].unitPrice = 18;
       document.getElementById('ins-branch').value = 'haleb'; document.getElementById('ins-supplier').value = sup;
       if (mode) { const sel = document.getElementById('ins-receive'); sel.value = mode; sel.dispatchEvent(new Event('change')); }
+      if (mode === 'pending') { window.__shipVis = document.getElementById('ins-ship-wrap').style.display !== 'none'; document.getElementById('ins-ship-co').value = 'المفتي'; document.getElementById('ins-ship-tn').value = '٢٥٩٢١٤'; }
       return saveInstantPurchase();
     }, [A.id, mode, sup]);
     await sleep(3500);
@@ -26,6 +27,7 @@ const dump = () => H.call('/__dump', undefined, 'GET');
   // ② «🕓 لسّا ما استلمت» ⇐ المخزون ما تغيّر · الحالة pending_receipt · بعدين «📦 استلمت» ⇐ +10 مرّة وحدة
   await save('pending', 'مورّد عند المورّد');
   let D = await dump(); const I2 = (D.import_log || []).find(x => x.supplier === 'مورّد عند المورّد');
+  ok(await pg.evaluate(() => window.__shipVis) && I2 && I2.shipping_company === 'المفتي' && I2.tracking_number === '259214', '② (ORD-F16 · B1265) «لسّا ما استلمت» ⇐ خانتا شركة الشحن ورقم الإيصال بيطلعوا وبينحفظوا (والأرقام العربية بتتحوّل): ' + (I2 && I2.shipping_company + ' ' + I2.tracking_number));
   ok(I2 && I2.status === 'transit' && await haleb() === 0, '② «لسّا ما استلمت» ⇐ الفاتورة «عند المورّد» (transit) والمخزون ما زاد: ' + (I2 && I2.status));
   await pg.evaluate(() => { try { switchTab('instant'); } catch (_) {} try { render(); } catch (_) {} }); await sleep(600);
   ok(await pg.evaluate(id => !!document.querySelector('[data-pending-receipt="' + id + '"]') && !!document.querySelector('[data-receive-btn="' + id + '"]'), I2.id), '② البطاقة: «🕓 عند المورّد» + زرّ «📦 استلمت»');

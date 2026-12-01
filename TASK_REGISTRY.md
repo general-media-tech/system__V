@@ -3358,6 +3358,12 @@
 - اختبار `t_poitem` ١٠/١٠ · تحقّق بصري.
 - ⏳ م٢ (A988 §4–6): البند الجمركي ونتيجة التدقيق · اختلاف الوزن عن الباكينج · منتج مكرّر محتمل — مع البيان الجمركي (P5).
 
+### TASK-B0587 — ORD-F16 📥 «شحنات لازم نستلمها» + فاتورة عالم الإكسسوار PO-2026-0059 (seq B1265) — ✅ gmt-v20261202b58
+- بيانات: `import_log#108` PO-2026-0059 فوري «عند المورّد» (transit) · صالة عالم الإكسسوار · 30-11-2026 · ستاند 8806 × 20 × 5$ = 100$ · غير مدفوعة · المفتي 259214 · المستندان (الإيصال + الفاتورة) بـ`gmt_po_docs` (الدلو الخاصّ po-docs) · المنتج `cost_price` 0 ⇐ 5 (نسخة بـgmt_audit) + `invoice_names`.
+- `gmt-inbound.js` (جديد · ORD): شريط + نافذة (`data-gmt-modal`) لفواتير الشراء transit مع الحالة الحيّة (`gmt-mufti` · `carrierFetch`) · «🧾 الفاتورة» · «📦 استلمتها» (`purchase.html?inv=ID&take=1` ⇐ `receivePendingInstant`).
+- `purchase.html`: خانتا `ins-ship-co` · `ins-ship-tn` لـ«لسّا ما استلمت» ⇐ `shipping_company` · `tracking_number` · `?take=1`.
+- `t_inbound` ٧ · `t_inbound_take` ٣ · `t_a1195_instant_receive` ١١ · `t_pur_f08_instant_costs` ١٥ · `t_instant_pay` ٧ · `t_orders_card` ٢٤ · `t_ord_cycle` ١٢ · `t_tool_charter` ١٥.
+
 ### TASK-B0586 — ORD-F04 مراسلة الفرع المُرسِل نظامية + سجلّ المراسلات (seq A1163 · B1262) — ✅ gmt-v20261202b57
 - `orders.html`: `logContact` (gmt_audit `order_contact`: النوع · لمين · أوّل النصّ) بـ`contactSendingBranch` · `contactShipOffice` · `contactCustomerArrival` · `contactCustomerPending` · `returnNotify` ⇐ ⋮ «📜 سجلّ المراسلات» (`openContactLog` + علامات التبليغ للزبون).
 - البطاقة: «📤 راسل» ⇐ `openSenderBranch` · بلا فرع صريح ⇐ سؤال المكتب وحفظه (ما في إرسال للافتراضي) · تعديل مشحون ⇐ `askSenderAfterEdit` بملخّص التغييرات.
