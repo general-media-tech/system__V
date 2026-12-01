@@ -19,7 +19,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const b0 = await pg.evaluate(() => [...document.querySelectorAll('#list-in-trf [data-inbound-trf]')].map(c => c.getAttribute('data-inbound-trf').slice(0, 4) + ':' + c.getAttribute('data-trf-bucket')));
   ok(b0[0] === '4444:arr' && b0[1] === '3333:wait', '③ «وصلت» فوق بالأحمر · التاني «بانتظار الشحن»: ' + JSON.stringify(b0));
   const c2 = await pg.evaluate(id => document.querySelector('[data-inbound-trf="' + id + '"]').innerText.replace(/\s+/g, ' '), T2);
-  ok(/270002/.test(c2) && /روح استلمها/.test(c2) && /راسل مكتب الوجهة/.test(c2) && /استلمها بنقطة البيع/.test(c2), '③ بطاقة النقل الواصل: الرقم · «روح استلمها» · مراسلة · استلام بنقطة البيع');
+  ok(/270002/.test(c2) && /روح استلمها/.test(c2) && /راسل مكتب الوجهة/.test(c2) && /تأكيد الاستلام/.test(c2), '③ بطاقة النقل الواصل: الرقم · «روح استلمها» · مراسلة · استلام بنقطة البيع');
   ok(await pg.evaluate(() => /نقل وصل فرع شركة الشحن/.test(document.getElementById('inbound-strip').innerText)), '③ بالمربّع فوق: 🔴 نقل وصل — روح استلمه');
   await pg.evaluate(() => { window.GMTAsk.form = async () => ({ company: 'المفتي', number: '270001' }); });
   await pg.evaluate(id => document.querySelector('[data-inbound-trf="' + id + '"] [data-trf-num]').click(), T1); await sleep(2500);

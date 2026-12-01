@@ -218,6 +218,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-poreports.js?v=20261130a22"></script><!-- (TASK-B0558 · A1004 P6) تقارير المشتريات -->
   <script src="gmt-poship.js?v=20261129a15"></script><!-- (TASK-B0559 · A1004 P6) شحنات المشتريات N↔N -->
   <script src="gmt-podocs.js?v=20261127b47"></script>
+  <script src="gmt-poreceive.js?v=20261202b64"></script><!-- (ORD-F21) «📦 استلمت» نسخة وحدة مع الأوردرات -->
   <script src="gmt-xlmap.js?v=20261125b37"></script><!-- (TASK-B0564 · A989–A991) النظام يتعلّم شكل ملف كلّ مورّد --><!-- (TASK-B0560 · A1004 P6) أرشيف المستندات الخاصّ -->
   <script src="gmt-porecords.js?v=20261125b20"></script><!-- (TASK-B0547 · A1004 P2) سجلّات موحّدة -->
   <script src="gmt-popay.js?v=20261202b51"></script><!-- (TASK-B0545 · A1004 P1) دفعات متعدّدة لفاتورة الشراء -->
@@ -1760,24 +1761,14 @@ async function refreshReceiveDefault(){
 function updateInstantBranchDisplay(){try{refreshReceiveDefault();}catch(_){}}
 /* (A1195) «📦 استلمت» لفاتورة «لسّا ما استلمت» ⇒ الكمّيات بتدخل المخزون مرّة وحدة */
 async function receivePendingInstant(id){
+  /* (ORD-F21 · seq B1272 «تأكيد الاستلام من الاوردر نفسه») المنطق صار بـgmt-poreceive.js — نسخة وحدة للمشتريات والأوردرات (A1195 · A1199 · A1211 · PUR-F13 كما هي) */
   const s=ships.find(x=>String(x.id)===String(id));if(!s||!(s.inv_type==='instant'&&s.status==='transit'))return;
   const br=s.dest_branch||BR_DEST, bn=(allBranches.find(b=>b.key_name===br)||{}).display_name||br;
-  const st=(await countModeOn())?await pendingSettlementFor(br):null;   /* (A1211) التسوية خيار مؤقّت وقت الجرد بس */
-  let how='now';
-  if(st&&window.GMTAsk&&GMTAsk.choose){how=await GMTAsk.choose('استلمت بضاعة '+s.inv_number+' ('+(s.supplier||'')+')؟\nلحين خلاص الجرد الكمّيات بتدخل مع التسوية الجارية '+st.transfer_number+'.',{title:'📦 استلمت',choices:[{k:'settle',t:'📋 ضمّها للتسوية '+st.transfer_number,pri:1},{k:'now',t:'✅ زيدها على مخزون '+bn+' هلّق'}]});if(!how)return;}
-  /* (PUR-F13) بلا تأكيد زايد: الزرّ نفسه «📦 استلمت» قرار صريح · القفل الذرّي بيمنع التكرار */
-  // قفل ذرّي: الحالة لسّا transit (عند المورّد)
-  const lk=await sb('PATCH','/rest/v1/import_log?id=eq.'+encodeURIComponent(id)+'&status=eq.transit',{status:'arrived',arrived_at:new Date().toISOString()},{Prefer:'return=representation'}).catch(()=>[]);
-  if(!(Array.isArray(lk)&&lk.length)){toast('⛔ هالفاتورة انستلمت من قبل','err');return;}
-  const items=(s.items_snapshot||[]).filter(i=>i&&i.id&&Number(i.qty)>0);
-  if(how==='settle'&&st){
-    await sb('POST','/rest/v1/stock_transfer_items',items.map(i=>({transfer_id:st.id,product_id:String(i.id),product_name:i.name,barcode:i.barcode||null,image_url:i.image_url||null,qty:Number(i.qty),requested_qty:Number(i.qty),waived_qty:0,unit_cost:Number(i.unit_price)||0,sale_price:Number(i.sale_price)||0,notes:'استلام '+s.inv_number+' — ضُمّ للتسوية الجارية (seq A1199)'})),{Prefer:'return=minimal'});
-  }else{
-    const rc=[];for(const i of items){const ok=await sb('POST','/rest/v1/rpc/add_branch_stock',{p_product_id:i.id,p_branch_key:br,p_qty:Number(i.qty)}).then(()=>true).catch(()=>false);if(ok)rc.push({product_id:String(i.id),branch_key:br,qty:Number(i.qty)});}
-    if(rc.length){try{await sb('POST','/rest/v1/stock_receipts',rc.map(r=>({...r,import_id:s.id,kind:'instant',note:'استلام '+s.inv_number+' (كان «لسّا ما استلمت»)'})));}catch(_){}}
-  }
-  try{window.GMTAudit&&GMTAudit.log({action:'instant_received',entity:'import_log',entityId:String(id),entityName:s.inv_number,newValue:how==='settle'?'⇒ '+st.transfer_number:'⇒ مخزون '+bn});}catch(_){}
-  Object.assign(s,lk[0]||{status:'arrived'});toast('✅ انستلمت '+s.inv_number+(how==='settle'?' — بالتسوية '+st.transfer_number:' — زادت مخزون '+bn),'ok');try{render();}catch(_){}
+  if(!window.GMTPoReceive){toast('وحدة الاستلام ما انحمّلت — حدّث الصفحة','err');return;}
+  const R=await GMTPoReceive.receive(s,{branchName:bn});
+  if(!R)return;
+  if(R.error){toast('⛔ '+R.error,'err');return;}
+  Object.assign(s,R.row||{status:'arrived'});toast('✅ انستلمت '+s.inv_number+(R.how==='settle'?' — بالتسوية '+R.settlement.transfer_number:' — زادت مخزون '+bn),'ok');try{render();}catch(_){}
   try{await remindOnReceipt(id);}catch(_){}   /* (PUR-F15) */
 }
 window.receivePendingInstant=receivePendingInstant;
@@ -7197,7 +7188,7 @@ try {
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261202b63"></script>
+<script src="gmt-whatsnew.js?v=20261202b64"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

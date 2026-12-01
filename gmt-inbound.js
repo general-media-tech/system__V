@@ -254,7 +254,7 @@
         '<button type="button" data-inbound-log="' + esc(x.id) + '" style="' + BT + '">📜 المراسلات</button>' +
         (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener" style="' + BT + ';border-color:#c7d2fe;color:#3730a3">🔗 تتبّع</a>' : '') +
         '<a href="purchase.html?inv=' + encodeURIComponent(x.id) + '" style="' + BT + '">🧾 فاتورة الشراء</a>' +
-        '<a href="purchase.html?inv=' + encodeURIComponent(x.id) + '&take=1" data-inbound-take style="' + BT + ';border-color:#86efac;background:#f0fdf4;color:#166534">📦 استلمتها</a>' +
+        '<button type="button" data-inbound-recv="' + esc(x.id) + '" style="' + BT + ';border-color:#16a34a;background:#16a34a;color:#fff">✅ تأكيد الاستلام</button>' +
       '</div></div>';
   }
   /* ══ (ORD-F19 · المالك seq B1270 «تبويب مشتريات والنقل وتبويب لحاله للمرتجعات وتبويب يجمع كلّ الشحنات … ومربعات فوق متل الجرد: حلب · حمص …»)
@@ -307,7 +307,7 @@
         (sh && sh.doc_path ? '<button type="button" data-trf-doc="' + esc(x.id) + '" style="' + BT + '">📄 الإيصال</button>' : '') +
         (sh && sh.tracking_number ? '<button type="button" data-trf-msg="' + esc(x.id) + '" style="' + BT + '">💬 راسل مكتب الوجهة</button>' : '') +
         (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener" style="' + BT + ';border-color:#c7d2fe;color:#3730a3">🔗 تتبّع</a>' : '') +
-        '<a href="pos.html" style="' + BT + ';border-color:#86efac;background:#f0fdf4;color:#166534">📥 استلمها بنقطة البيع (' + esc(to) + ')</a>' +
+        '<a href="pos.html?go=incoming" data-trf-recv style="' + BT + ';border-color:#16a34a;background:#16a34a;color:#fff">✅ تأكيد الاستلام (' + esc(to) + ')</a>' +
       '</div></div>';
   }
   /* مراسلة مكتب الوجهة لشحنة نقل (نفس مراسلة المشتريات) */
@@ -352,6 +352,21 @@
     try { g.GMTAudit && GMTAudit.log({ action: 'order_contact', entity: 'import_log', entityId: String(x.id), entityName: x.inv_number || '', field: 'office', newValue: ((of.city || '') + ' ' + (of.name || '') + ' · ' + phone).trim(), reason: txt.slice(0, 300), sovereign: false }); } catch (_) {}
     try { showToast('📤 فُتحت محادثة مكتب ' + ((of.city || '') + ' ' + (of.name || '')).trim() + ' — الرسالة جاهزة', 'ok'); } catch (_) {}
   }
+  /* (ORD-F21 · seq B1272 «تأكيد الاستلام من الاوردر نفسه») — نفس «📦 استلمت» تبع المشتريات (gmt-poreceive.js) من البطاقة هون */
+  async function recvPurchase(id, btn) {
+    if (!g.GMTPoReceive) { try { showToast('وحدة الاستلام ما انحمّلت — حدّث الصفحة', 'err'); } catch (_) {} return; }
+    if (btn) btn.disabled = true;
+    try {
+      var M = db(), r = await fetch(M.url + '/rest/v1/import_log?id=eq.' + encodeURIComponent(id) + '&select=*', { headers: hdr(M), cache: 'no-store' });
+      var s = r.ok ? ((await r.json()) || [])[0] : null; if (!s) throw new Error('الفاتورة مو موجودة');
+      var R = await GMTPoReceive.receive(s, { branchName: brName(s.dest_branch), from: 'الأوردرات' });
+      if (!R) return;
+      if (R.error) { try { showToast('⛔ ' + R.error, 'err'); } catch (_) {} return; }
+      try { showToast('✅ انستلمت ' + (s.inv_number || '') + (R.how === 'settle' ? ' — انضمّت للتسوية ' + R.settlement.transfer_number : ' — زادت مخزون ' + brName(s.dest_branch) + ' (' + R.added + ' صنف)'), 'ok'); } catch (_) {}
+      await refresh(null, true);
+    } catch (e) { try { showToast('⚠️ ' + ((e && e.message) || e), 'err'); } catch (_) {} }
+    finally { if (btn) btn.disabled = false; }
+  }
   async function contactLog(id) {
     var x = ROWS.find(function (y) { return String(y.id) === String(id); }); if (!x) return;
     var M = db(), rows = [];
@@ -374,6 +389,7 @@
     if ((b = t.closest('[data-inbound-msg]'))) { contactOffice(b.getAttribute('data-inbound-msg')); return; }
     if ((b = t.closest('[data-inbound-log]'))) { contactLog(b.getAttribute('data-inbound-log')); return; }
     if ((b = t.closest('[data-inbound-docs]'))) { showDocs(b.getAttribute('data-inbound-docs')); return; }
+    if ((b = t.closest('[data-inbound-recv]'))) { recvPurchase(b.getAttribute('data-inbound-recv'), b); return; }
   });
   doc.addEventListener('click', async function (e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t || !t.closest('#section-intrf')) return; var b;
@@ -410,6 +426,6 @@
   }
   /* تشغيل تلقائي بصفحة الأوردرات: الشريط بعد التحميل ⇐ الحالة الحيّة */
   async function boot() { var el = doc.getElementById('inbound-strip'); if (!el) return; try { await load(); strip(el); try { render(); } catch (_) {} await liveAll(); strip(el); try { render(); } catch (_) {} } catch (_) {} }
-  g.GMTInbound = { load: load, open: open, strip: strip, lines: lines, renderCards: renderCards, renderHead: renderHead, transfers: function () { return TRF; }, shipments: function () { return SHP; }, trfBucket: trfBucket, attachTrf: attachTrf, linkTrf: linkTrf, cardHTML: cardHTML, bucketOf: bucketOf, contactOffice: contactOffice, refresh: refresh, providerOf: providerOf, stageOf: stageOf, summary: summary, rows: function () { return ROWS; }, boot: boot, byTracking: byTracking, pendingShip: pendingShip, attach: attach, linkFile: linkFile, linkFromBatch: linkFromBatch, _setLive: function (k, v) { LIVE[k] = v; } };
+  g.GMTInbound = { load: load, open: open, strip: strip, lines: lines, renderCards: renderCards, renderHead: renderHead, transfers: function () { return TRF; }, shipments: function () { return SHP; }, trfBucket: trfBucket, attachTrf: attachTrf, linkTrf: linkTrf, cardHTML: cardHTML, bucketOf: bucketOf, contactOffice: contactOffice, recvPurchase: recvPurchase, refresh: refresh, providerOf: providerOf, stageOf: stageOf, summary: summary, rows: function () { return ROWS; }, boot: boot, byTracking: byTracking, pendingShip: pendingShip, attach: attach, linkFile: linkFile, linkFromBatch: linkFromBatch, _setLive: function (k, v) { LIVE[k] = v; } };
   if (doc.readyState === 'complete') setTimeout(boot, 1500); else g.addEventListener('load', function () { setTimeout(boot, 1500); });
 })(typeof window !== 'undefined' ? window : globalThis);

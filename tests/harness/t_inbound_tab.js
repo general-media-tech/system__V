@@ -32,7 +32,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(r.badge === '4', '⑤ عدّاد التبويب = 3 مشتريات + 1 مرتجع: ' + r.badge);
   const c = await pg.evaluate(() => document.querySelector('[data-inbound-card="7401"]').innerText.replace(/\s+/g, ' '));
   ok(/مشتريات جاية/.test(c) && /بانتظار الشحن/.test(c) && /بالطريق/.test(c) && /259214/.test(c) && /تسيير الشحنات/.test(c) && /دمشق - فكتوريا/.test(c) && /حلب - الفرقان/.test(c), '② البطاقة: الشارة · المراحل · الرقم · حالة الشركة (المحفوظة) · من ⇐ إلى');
-  ok(/راسل مكتب الوجهة/.test(c) && /المراسلات/.test(c) && /فاتورة الشراء/.test(c) && /استلمتها/.test(c), '② الأزرار: مراسلة · المراسلات · الفاتورة · استلمتها');
+  ok(/راسل مكتب الوجهة/.test(c) && /المراسلات/.test(c) && /فاتورة الشراء/.test(c) && /تأكيد الاستلام/.test(c), '② الأزرار: مراسلة · المراسلات · الفاتورة · ✅ تأكيد الاستلام');
   const w = await pg.evaluate(() => document.querySelector('[data-inbound-card="7403"]').innerText);
   ok(/إيصال الشحن/.test(w) && /رقم يدوي/.test(w), '② «بانتظار الشحن» ⇐ 📷 إيصال الشحن + ✏️ رقم يدوي');
   await pg.evaluate(() => { window.__wa = null; window.openWhatsAppChat = (p, t) => { window.__wa = { p, t }; return {}; }; window.copyToClipboard = async () => true; });
