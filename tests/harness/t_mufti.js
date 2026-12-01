@@ -27,6 +27,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m)
   ok(/على شركة «مسارات» لا المفتي/.test(h2) && /مسارات/.test(h2), 'أوردر شركةٍ غير المفتي يُحذَّر منه');
   ok(await pg.evaluate(() => !document.querySelector('#vs-result select')), 'لا فرع مُرسِل لغير المفتي');
   // ٣) مراسلة الفرع المُرسِل: رقم السريان + الكليشة
+  /* (ORD-F04 · A1163) أوردر بلا فرع صريح ⇐ بيسأل مرّة «من أيّ مكتب سلّمنا؟» وبيحفظ — منجاوب السريان */
+  await pg.evaluate(() => { window.GMTAsk.form = async () => ({ of: 'حلب|السريان' }); });
   await pg.evaluate((id) => contactSendingBranch(id), rows[0].id);
   const url = decodeURIComponent(await pg.evaluate(() => window.__opened.slice(-1)[0] || ''));
   ok(/963965112165/.test(url), 'الرقم هو مكتب السريان (0965112165): ' + (url.match(/phone=\d+/) || [''])[0]);
