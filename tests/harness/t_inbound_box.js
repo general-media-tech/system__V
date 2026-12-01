@@ -25,7 +25,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.evaluate(() => document.querySelector('#inbound-strip [data-inbound-k="ret_arr"]').click()); await sleep(500);
   ok(await pg.evaluate(() => currentTab === 'returned'), '② «مرتجع وصل» ⇐ تبويب المرتجعات');
   await pg.evaluate(() => document.querySelector('#inbound-strip [data-inbound-k="po_arr"]').click()); await sleep(1500);
-  ok(await pg.evaluate(() => !!document.getElementById('gmt-inbound')), '② «مشتريات وصلت» ⇐ نافذة 📥');
+  ok(await pg.evaluate(() => currentTab === 'inbound'), '② «مشتريات وصلت» ⇐ تبويب «📥 لازم نستلمها» (ORD-F18)');
   ok(!errs.filter(e => !/favicon|404|400|406|status of 503/.test(e)).length, 'لا أخطاء JS: ' + JSON.stringify(errs.filter(e => !/favicon|404|400|406|status of 503/.test(e)).slice(0, 2)));
   await browser.close();
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);

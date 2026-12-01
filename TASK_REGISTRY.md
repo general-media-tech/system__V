@@ -3358,6 +3358,15 @@
 - اختبار `t_poitem` ١٠/١٠ · تحقّق بصري.
 - ⏳ م٢ (A988 §4–6): البند الجمركي ونتيجة التدقيق · اختلاف الوزن عن الباكينج · منتج مكرّر محتمل — مع البيان الجمركي (P5).
 
+### TASK-B0590 — ORD-F18 تبويب «📥 لازم نستلمها»: شحنات المشتريات = أوردرات جاية إلنا + المرتجعات معها (seq B1269) — ✅ gmt-v20261202b61
+- تصحيح فهم (b58–b60 كانت نافذة + مربّع): المالك بدّه **أوردر شحن جاي إلنا** متل المرتجع بس مربوط بفاتورة شراء.
+- قرار الدراسة: البيانات بتضلّ بـ`import_log` (مو `gmt_orders` — ٣٠+ قارئ مبيعات · P13) · الواجهة متل الأوردر.
+- `orders.html`: تبويب `tab-inbound` + `section-inbound` (وصلت · بالطريق · بانتظار الشحن) + `section-returned` بيطلع بنفس التبويب · عدّاد = مشتريات + مرتجعات · `gmt-podocs.js` محمّل (عرض الإيصال).
+- `gmt-inbound.js`: `cardHTML` (شارة · مراحل · رقم · من⇐إلى · حالة الشركة · الأزرار) · `renderCards` · `contactOffice` (مكتب الوجهة من `receiver.info` ⇐ `GMTOffices` + gmt_audit) · `contactLog` · `showDocs` · المربّع ⇐ التبويب.
+- القاعدة: `gmt_inbound_sweep` بيحفظ `sender`/`receiver` (`b1269_inbound_sender`).
+- `purchase.html`: «🚚 بالشحن — لسّا ما استلمت».
+- `t_inbound_tab` ٩ · `t_inbound` ١١ · `t_inbound_box` ٧ · `t_inbound_take` ٣ · `t_tool_charter` ١٥ (الرقم من gmt-core) · ٨ اختبارات أوردرات ✅.
+
 ### TASK-B0589 — ORD-F16 م٣ إشعارات «📥 لازم نستلم» + الفحص الدوري للمشتريات + الاستيراد برّا الأوردرات + دراسة سات وبابل ٢ (seq B1267 · B1268) — ✅ gmt-v20261202b60
 - `gmt-inbound.js`: المربّع = سطور إشعار (🔴 مشتريات وصلت · 🔴 مرتجع وصل لمكتب الشحن · بالطريق · لسّا ما انشحنت) · المرتجعات من `returnActive`/`returnStageOf` · `liveOf` الحيّة أوّلاً وإلّا `carrier_live` المحفوظة · **مشتريات محلّية بس** (`inv_type=eq.instant` — B1268).
 - القاعدة: `import_log.carrier_live` · `gmt_inbound_sweep` (دالّة لحالها · cron `7-59/15`) · إشعار هاتف `po_arrived` · `tools/orders/inbound_sweep.sql`.

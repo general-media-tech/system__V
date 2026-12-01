@@ -148,7 +148,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-mufti-live.js?v=20261029z4" defer></script><!-- (TASK-0223) قراءة المفتي الحيّة + الشريط والمستطيل — مشتركة مع موقع التتبّع -->
 <script src="gmt-mufti-review.js?v=20261121b" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
 <script src="gmt-carrierstmt.js?v=20261130a27" defer></script>
-<script src="gmt-inbound.js?v=20261202b60" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
+<script src="gmt-podocs.js?v=20261127b47" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
+<script src="gmt-inbound.js?v=20261202b61" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
 <script src="gmt-serial.js?v=20261125b16" defer></script>
 <script src="gmt-refund.js?v=20261127b46" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
@@ -349,6 +350,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             <button onclick="switchTab('arrived')"  id="tab-arrived"   class="snap-start shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold bg-white text-gray-500 border border-gray-200" data-hint="وصلت فرع/مدينة الوجهة (يُفحص كلّ ربع ساعة): الأحمر = لم يُبلَّغ الزبون بعد">📍 وصلت <span id="badge-arrived" class="mr-1 inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded-full bg-gray-100 text-gray-500 text-[10px] font-black">0</span></button>
             <button onclick="switchTab('got')"  id="tab-got"   class="snap-start shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold bg-white text-gray-500 border border-gray-200" data-hint="الزبون استلم شحنته عند شركة الشحن — أكّد الاستلام فتنتقل إلى «بانتظار التحصيل»">✅ استلمها الزبون <span id="badge-got" class="mr-1 inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded-full bg-gray-100 text-gray-500 text-[10px] font-black">0</span></button>
             <button onclick="switchTab('delivered')" id="tab-delivered" class="snap-start shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold bg-white text-gray-500 border border-gray-200">بانتظار التحصيل <span data-status="delivered" id="badge-delivered" class="inline-block bg-red-50 text-red-600 px-2 py-0.5 rounded-full text-xs mr-1 font-black">0</span></button>
+            <!-- (ORD-F18 · seq B1269) «📥 لازم نستلمها»: أوردرات شحن جاية إلنا — مشتريات (مربوطة بفاتورة شراء) + المرتجعات بقسمها -->
+            <button onclick="switchTab('inbound')" id="tab-inbound" class="snap-start shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold bg-white text-gray-500 border border-gray-200" data-hint="شحنات جاية إلنا: مشترياتنا (بانتظار الشحن ⇐ بالطريق ⇐ وصلت) والمرتجعات — كلّ وحدة متل أوردر">📥 لازم نستلمها <span id="badge-inbound" class="inline-block bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full text-xs mr-1">0</span></button>
             <button onclick="switchTab('returned')" id="tab-returned" class="snap-start shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold bg-white text-gray-500 border border-gray-200">↩️ المرتجعات <span id="badge-returned" class="inline-block bg-orange-50 text-orange-700 px-2 py-0.5 rounded-full text-xs mr-1 font-black">0</span></button><!-- (TASK-0240) -->
             <button onclick="switchTab('completed')" id="tab-completed" class="snap-start shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold bg-white text-gray-500 border border-gray-200">تم التحصيل <span id="badge-completed" class="inline-block bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded-full text-xs mr-1 font-black">0</span></button>
         </div>
@@ -479,6 +482,21 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
         </section>
 
         <!-- (TASK-0240 → TASK-0260 · المالك seq 186–187) المرتجعات كأوردر: بالطريق ⇐ وصل لمكتب الشحن ⇐ استلمناه (تأكيد استلامنا) -->
+        <!-- (ORD-F18 · seq B1269) مشتريات جاية إلنا — بطاقات أوردر (مربوطة بفاتورة شراء بدل فاتورة مبيع) -->
+        <section id="section-inbound" class="hidden">
+            <div class="flex items-center gap-2 mb-2 px-1 border-b border-blue-100 pb-2">
+                <span class="text-lg">📦</span>
+                <h2 class="text-xs font-black text-blue-700 uppercase tracking-wider flex-1">مشترياتنا الجاية — بانتظار الشحن ⇐ بالطريق ⇐ وصلت الفرع ⇐ استلمناها</h2>
+                <button type="button" onclick="GMTInbound && GMTInbound.refresh(null, true)" class="text-[11px] font-black text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-2.5 py-1">⟳ حدّث الحالة</button>
+            </div>
+            <p class="text-[11px] font-bold text-gray-500 px-1 mb-3">كلّ فاتورة شراء «بالشحن» بتنزل هون متل أوردر · بلا إيصال = بانتظار الشحن · حطّ الإيصال ⇐ بيتعرّف عليه وبيتابعه · «📦 استلمتها» ⇐ المخزون</p>
+            <h3 class="text-[11px] font-black text-red-700 px-1 mb-2">📍 وصلت فرع الشركة — روح استلمها <span id="badge-in-arr" class="text-gray-400">0</span></h3>
+            <div id="list-in-arr" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5"></div>
+            <h3 class="text-[11px] font-black text-blue-700 px-1 mb-2">🚚 بالطريق إلنا <span id="badge-in-road" class="text-gray-400">0</span></h3>
+            <div id="list-in-road" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5"></div>
+            <h3 class="text-[11px] font-black text-amber-700 px-1 mb-2">🕓 بانتظار الشحن (المورّد لسّا ما بعتها) <span id="badge-in-wait" class="text-gray-400">0</span></h3>
+            <div id="list-in-wait" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-2"></div>
+        </section>
         <section id="section-returned">
             <div class="flex items-center gap-2 mb-2 px-1 border-b border-orange-100 pb-2">
                 <i data-lucide="undo-2" class="w-5 h-5 text-orange-600"></i>
@@ -2015,7 +2033,7 @@ function render() {
     setText('badge-returned',  groups.returned.length);
 
     // تبويبات
-    ['all','confirm','pending','frozen','prepared','shipped','arrived','got','delivered','returned','completed'].forEach(t => {
+    ['all','confirm','pending','frozen','prepared','shipped','arrived','got','delivered','inbound','returned','completed'].forEach(t => {
         const btn = document.getElementById('tab-' + t);
         if (!btn) return;
         btn.className = currentTab === t
@@ -2032,7 +2050,7 @@ function render() {
         const sec = document.getElementById('section-' + st);
         if (!sec) return;
         /* (المالك seq 884 · 892 «فراغات … الأوردرات بعيدة عن بعضها») في «الكل» القسم الفارغ لا يُعرض — كانت كتلة «لا توجد طلبات» لكلّ قسمٍ فارغ تدفع الأوردرات للأسفل */
-        const show = (currentTab === 'all' || currentTab === st) && !(currentTab === 'all' && !(groups[st] || []).length);
+        const show = (currentTab === 'all' || currentTab === st || (currentTab === 'inbound' && st === 'returned')) && !(currentTab === 'all' && !(groups[st] || []).length);   /* (ORD-F18 · B1269) المرتجعات كمان تحت «📥 لازم نستلمها» */
         sec.classList.toggle('hidden', !show);
         if (show && st === 'arrived') {   /* (TASK-A0527) ثلاثة أقسام + مجموع الحوالات */
             let tot = 0;
@@ -2058,6 +2076,10 @@ function render() {
             if (_cl) { if (_cw && _cw.open) renderCardsChunked(_cl, groups.retClosed, seq, CARD_CHUNK); else _cl.innerHTML = ''; }
         } else if (show) renderCardsChunked(document.getElementById('list-' + st), groups[st], seq, currentTab === 'all' ? 12 : CARD_CHUNK);   // «الكل» يجمع خمسة أقسام ⇒ دفعةٌ أصغر لكلٍّ منها
     });
+    /* (ORD-F18 · seq B1269) «📥 لازم نستلمها»: بطاقات المشتريات الجاية (من gmt-inbound.js) + عدّاد التبويب = مشتريات + مرتجعات قائمة */
+    { const _si = document.getElementById('section-inbound'); if (_si) _si.classList.toggle('hidden', currentTab !== 'inbound');
+      try { const _n = (window.GMTInbound ? GMTInbound.rows().length : 0) + groups.returned.length; setText('badge-inbound', _n); } catch (_) {}
+      if (currentTab === 'inbound' && window.GMTInbound && GMTInbound.renderCards) { try { GMTInbound.renderCards(); } catch (e) { console.warn('[inbound]', e); } } }
 
     lucide.createIcons();
     updateFollowUpBadge();
@@ -11719,7 +11741,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261202b60"></script>
+<script src="gmt-whatsnew.js?v=20261202b61"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

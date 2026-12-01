@@ -22,7 +22,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.reload(); await sleep(9000);
   const st = await pg.evaluate(() => (document.getElementById('inbound-strip') || {}).innerText || '');
   ok(/1 شحنة مشتريات وصلت/.test(st) && /1 شحنة مشتريات بالطريق/.test(st) && !/مورّد قديم/.test(st), '① المربّع «📥 لازم نستلم»: 🔴 1 وصلت · 1 بالطريق (المستلمة ما بتنعدّ): ' + st.replace(/\s+/g, ' '));
-  await pg.evaluate(() => document.querySelector('#inbound-strip [data-inbound-k="po_arr"]').click()); await sleep(3000);
+  await pg.evaluate(() => GMTInbound.open()); await sleep(3000);
   const rows = await pg.evaluate(() => [...document.querySelectorAll('#gmt-inbound [data-inbound-row]')].map(r => ({ id: r.getAttribute('data-inbound-row'), st: (r.querySelector('[data-inbound-stage]') || {}).getAttribute ? r.querySelector('[data-inbound-stage]').getAttribute('data-inbound-stage') : '', t: r.innerText.replace(/\s+/g, ' ') })));
   ok(!rows.some(r => r.id === '7105'), '(seq B1268) فاتورة الاستيراد ما بتطلع بالأوردرات (مكانها المشتريات)');
   ok(rows.length === 2 && rows[0].id === '7102' && rows[0].st === 'branch' && /روح استلمها/.test(rows[0].t), '② اللي وصلت فوق بالأحمر «روح استلمها»: ' + JSON.stringify(rows.map(r => r.id + ':' + r.st)));

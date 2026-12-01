@@ -47,8 +47,9 @@ begin
     continue when x is null;
     c := public.gmt_carrier_cls(x); v_checked := v_checked + 1;
     if c = 'err' then v_err := v_err + 1; continue; end if;
-    if pv is not null and pv <> 'null'::jsonb and pv->>'cls' = c and coalesce(pv->>'status','') = coalesce(x->>'status','') then continue; end if;
+    if pv is not null and pv <> 'null'::jsonb and pv ? 'sender' and pv->>'cls' = c and coalesce(pv->>'status','') = coalesce(x->>'status','') then continue; end if;
     nv := jsonb_build_object('cls', c, 'provider', provs[j], 'level', coalesce((x->>'level')::int, 0), 'status', coalesce(x->>'status', ''), 'status_at', coalesce(x->>'status_at', ''),
+      'sender', coalesce(x->'sender', 'null'::jsonb), 'receiver', coalesce(x->'receiver', 'null'::jsonb),
       'checked_at', now(), 'changed_at', case when pv is not null and pv <> 'null'::jsonb and pv->>'cls' = c then pv->'changed_at' else to_jsonb(now()) end, 'src', p_source);
     update public.import_log set carrier_live = nv where id = ids[j];
     v_changed := v_changed + 1;
@@ -70,3 +71,4 @@ revoke all on function public.gmt_inbound_sweep(text) from public, anon, authent
 select cron.schedule('gmt_inbound_sweep_15min', '7-59/15 * * * *', $$select public.gmt_inbound_sweep('cron')$$);
 
 -- (المالك seq B1268 «فواتير الاستيراد ما لازم تدخل في الاوردرات») ⇐ inv_type = 'instant' بس (طُبّق بـb1268_inbound_instant_only)
+-- (ORD-F18 · seq B1269) carrier_live فيه sender/receiver (من وين ⇐ لوين) للبطاقة ومراسلة مكتب الوجهة (طُبّق بـb1269_inbound_sender)
