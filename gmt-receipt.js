@@ -1039,7 +1039,9 @@
         return { rot: r, cands: rk0 };
       })().catch(function () { return null; });
       /* (TASK-0126) opts.cancel() ⇒ تتوقّف القراءة عند الخطوة التالية وتُعيد ما وجدته (قراءةٌ مبكرة لم تنتهِ والماسح أُغلق) */
-      var cancelled = function () { return !!(opts.cancel && opts.cancel()) || !!(opts.stopOnOther && out.other); };   // قُرئ الرقم المطبوع ⇒ تتوقّف محاولات الباركود البطيئة
+      /* (seq B1242 «هافال والرافدين تخطّى قراءة رقم الإيصال نهائياً») التوقّف بس إذا للشركة قارئ خاصّ (القدموس · مسارات) —
+         هافال/الرافدين/غيرهم ما إلهم قارئ ⇒ كانت القراءة تتوقّف وما حدا يقرأ الرقم ⇒ هلّق بيكمل يقرأ الرقم (الفرع ما بينحسب للمفتي) */
+      var cancelled = function () { return !!(opts.cancel && opts.cancel()) || !!(opts.stopOnOther && out.other && OTHER_CO[out.other.company]); };   // قُرئ الرقم المطبوع ⇒ تتوقّف محاولات الباركود البطيئة
       bcP.then(function (x) { bcDone = x; }, function () { fastDone(null); });
       var textP = (async function () {
         if (opts.lite && !opts.lite.text) return [];               // الفرع وُجد في القراءة المبكرة
