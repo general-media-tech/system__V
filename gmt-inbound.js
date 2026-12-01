@@ -51,6 +51,64 @@
     }
   }
   function liveOf(x) { var pv = providerOf(x.shipping_company), n = String(x.tracking_number || '').trim(); if (!pv || !n) return null; return LIVE[pv + ':' + n] || LIVE[pv + ':' + n.replace(/\D/g, '')] || null; }
+  function dig(n) { return String(n || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/\D/g, ''); }
+  /* (seq B1266) «اذا ما حطينا ايصال شحن معناها لسه ما انشحنت» ⇐ بلا رقم = لسّا ما انشحنت · الرقم بينحطّ من هون أو من الماسح */
+  function byTracking(n) { var d = dig(n); if (d.length < 4) return null; return ROWS.find(function (x) { return dig(x.tracking_number) === d; }) || null; }
+  function pendingShip() { return ROWS.filter(function (x) { return !String(x.tracking_number || '').trim(); }); }
+  async function uploadDoc(invId, file, note) {
+    var M = db(), ext = ((String(file.name || '').match(/\.([a-z0-9]{1,5})$/i) || [])[1] || 'jpg').toLowerCase();
+    var path = 'po/inv-' + String(invId).replace(/[^0-9]/g, '') + '/' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+    var r = await fetch(M.url + '/storage/v1/object/po-docs/' + path, { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'false' }, body: file });
+    if (!r.ok) throw new Error('رفع الصورة HTTP ' + r.status);
+    var who = ''; try { who = (g.GMTRole && GMTRole.name && GMTRole.name()) || localStorage.getItem('gmt_operator_name') || ''; } catch (_) {}
+    await fetch(M.url + '/rest/v1/gmt_po_docs', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }, hdr(M)), body: JSON.stringify({ invoice_id: invId, kind: 'receipt', name: String(file.name || 'إيصال الشحن').slice(0, 200), path: path, size: file.size || null, mime: file.type || null, note: note || null, uploaded_by: who || null }) });
+  }
+  /* ربط إيصال شحن بفاتورة شراء: الشركة + الرقم (+ الصورة بمستندات الفاتورة — الدلو الخاصّ) */
+  async function attach(invId, v) {
+    var M = db(), num = dig(v.number) || String(v.number || '').trim(), co = String(v.company || '').trim() || 'المفتي';
+    if (!num) throw new Error('ما في رقم إيصال');
+    var r = await fetch(M.url + '/rest/v1/import_log?id=eq.' + encodeURIComponent(invId), { method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, hdr(M)), body: JSON.stringify({ shipping_company: co, tracking_number: num, updated_at: new Date().toISOString() }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var x = ROWS.find(function (y) { return String(y.id) === String(invId); }); if (x) { x.shipping_company = co; x.tracking_number = num; }
+    if (v.file) { try { await uploadDoc(invId, v.file, 'إيصال شحن ' + co + ' ' + num + ' (من الأوردرات)'); } catch (e) { try { g.showToast && showToast('⚠️ الرقم انربط بس الصورة ما انرفعت: ' + e.message, 'err'); } catch (_) {} } }
+    try { g.GMTAudit && GMTAudit.log({ action: 'po_ship_link', entity: 'import_log', entityId: String(invId), entityName: x ? x.inv_number : '', newValue: co + ' ' + num, sovereign: false }); } catch (_) {}
+    return { company: co, number: num };
+  }
+  /* الماسح: قراءة رقم الإيصال (المفتي · القدموس · مسارات) — الرقم من القراءة بس إذا مؤكّد، وإلّا بيسألك */
+  async function readFile(file) {
+    var out = { number: '', company: '' };
+    try { if (g.GMTReceipt && GMTReceipt.readMufti) { var r = await GMTReceipt.readMufti(file, {}); var T = r.tracking || {}; out.number = T.number || ''; out.company = (r.other && r.other.company) || (r.company && r.company !== 'المفتي' ? r.company : '') || (out.number ? 'المفتي' : ''); } } catch (_) {}
+    return out;
+  }
+  async function askNumber(def, title) {
+    if (!g.GMTAsk || !GMTAsk.form) return null;
+    return GMTAsk.form(title || 'رقم إيصال الشحن', { title: '🚚 إيصال الشحن', okText: '✅ اربط', fields: [
+      { k: 'company', label: 'شركة الشحن', options: ['المفتي', 'سات', 'بابل', 'القدموس', 'مسارات', 'هافال', 'الرافدين', 'شوفير'].map(function (c) { return { v: c, t: c }; }), value: (def && def.company) || 'المفتي' },
+      { k: 'number', label: 'رقم الإيصال / التتبّع', value: (def && def.number) || '', dir: 'ltr' }] });
+  }
+  async function linkFile(invId, file) {
+    var got = file ? await readFile(file) : { number: '', company: '' };
+    var v = await askNumber(got, got.number ? 'الماسح قرا الرقم ' + got.number + ' — صح؟ (عدّله إذا لزم)' : (file ? 'ما قدرت إقرا الرقم من الصورة — اكتبه' : 'اكتب شركة الشحن ورقم الإيصال'));
+    if (!v || !String(v.number || '').trim()) return null;
+    var dupO = byTracking(v.number); if (dupO && String(dupO.id) !== String(invId)) { try { GMTAsk.alert('الرقم ' + v.number + ' مربوط أصلاً بفاتورة ' + (dupO.inv_number || '#' + dupO.id)); } catch (_) {} return null; }
+    var res = await attach(invId, { company: v.company, number: v.number, file: file });
+    try { g.showToast && showToast('🔗 انربط إيصال ' + res.company + ' ' + res.number + ' بالفاتورة — صار بالطريق ومتابَع', 'ok'); } catch (_) {}
+    return res;
+  }
+  /* من «📥 إدخال الإيصالات» بالأوردرات: إيصال مو لزبون ⇐ «📥 شحنة جاية إلنا» ⇐ اختار الفاتورة */
+  async function linkFromBatch(file, read) {
+    await load(); var P = pendingShip();
+    if (!P.length) { try { GMTAsk.alert('ما في فاتورة شراء «لسّا ما انشحنت» — سجّل الفاتورة بالمشتريات أوّلاً («🕓 لسّا ما استلمت»)'); } catch (_) {} return null; }
+    var num = (read && (read.number || (read.tracking && read.tracking.number))) || '';
+    var v = await GMTAsk.form('هاد إيصال شحنة جاية إلنا — لأيّ فاتورة شراء؟', { title: '📥 شحنة جاية إلنا', okText: '✅ اربط', fields: [
+      { k: 'inv', label: 'فاتورة الشراء', options: P.map(function (x) { return { v: x.id, t: (x.inv_number || '#' + x.id) + ' · ' + (x.supplier || '') + ' · ' + String(x.inv_date || '').slice(0, 10) + ' · ' + r2(x.total_amount) + '$' }; }) },
+      { k: 'company', label: 'شركة الشحن', options: ['المفتي', 'سات', 'بابل', 'القدموس', 'مسارات', 'هافال', 'الرافدين', 'شوفير'].map(function (c) { return { v: c, t: c }; }), value: (read && read.company) || 'المفتي' },
+      { k: 'number', label: 'رقم الإيصال', value: num, dir: 'ltr' }] });
+    if (!v || !v.inv || !String(v.number || '').trim()) return null;
+    var res = await attach(v.inv, { company: v.company, number: v.number, file: file });
+    var x = ROWS.find(function (y) { return String(y.id) === String(v.inv); });
+    return { inv: x, company: res.company, number: res.number };
+  }
   function kindLbl(x) { return x.inv_type === 'instant' ? 'شراء محلّي' : x.inv_type === 'china' ? 'استيراد الصين' : x.inv_type === 'germany' ? 'استيراد أوروبا' : 'شراء'; }
   function summary() {
     var n = ROWS.length, arrived = ROWS.filter(function (x) { var st = stageOf(liveOf(x)); return st === 'branch' || st === 'got'; }).length;
@@ -73,12 +131,14 @@
       '<div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><div style="font-weight:900;font-size:14px">🏭 ' + esc(x.supplier || 'مورّد') + '</div>' +
       '<div style="font-size:12px;color:#64748b;margin-top:2px">' + esc(kindLbl(x)) + ' · ' + esc(x.inv_number || '#' + x.id) + ' · ' + esc(String(x.inv_date || '').slice(0, 10)) + ' · ' + (Number(x.total_qty) || 0) + ' قطعة · ' + r2(x.total_amount).toFixed(2) + '$' + (due > 0.005 ? ' · <b style="color:#b91c1c">علينا ' + due.toFixed(2) + '$</b>' : '') + '</div>' +
       (x.shipping_company || x.tracking_number ? '<div style="font-size:12.5px;margin-top:4px">🚚 ' + esc(x.shipping_company || 'شركة؟') + (x.tracking_number ? ' · رقم <b dir="ltr">' + esc(x.tracking_number) + '</b>' : ' · <span style="color:#b45309">بلا رقم تتبّع</span>') + '</div>'
-        : '<div style="font-size:12px;color:#b45309;margin-top:4px">' + (x.inv_type === 'instant' ? '🕓 عند المورّد — ما في شركة شحن ولا رقم على الفاتورة' : (x.eta_date ? '📅 الوصول المتوقّع ' + esc(x.eta_date) : '🚢 بالطريق (شحنات الاستيراد بالمشتريات)')) + '</div>') +
+        : '<div style="font-size:12px;color:#b45309;margin-top:4px">' + (x.inv_type === 'instant' ? '🕓 لسّا ما انشحنت — ما في إيصال شحن (حطّه لمّا يبعتوها)' : (x.eta_date ? '📅 الوصول المتوقّع ' + esc(x.eta_date) : '🚢 بالطريق (شحنات الاستيراد بالمشتريات)')) + '</div>') +
       '</div></div>' +
       (S ? '<div data-inbound-stage="' + esc(st) + '" style="margin-top:6px;border-radius:10px;padding:6px 10px;background:' + S[1] + ';color:' + S[2] + ';font-size:12.5px;font-weight:900">' + S[0] + (L && L.status ? '<div style="font-weight:700;font-size:12px;margin-top:2px">' + esc(L.status) + (L.status_at ? ' <span dir="ltr" style="opacity:.7">' + esc(L.status_at) + '</span>' : '') + '</div>' : '') + '</div>' : '') +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' +
       '<a href="purchase.html?inv=' + encodeURIComponent(x.id) + '" style="text-decoration:none;border:1.5px solid #e5e7eb;border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:900;color:#0f172a">🧾 الفاتورة</a>' +
       (x.inv_type === 'instant' ? '<a href="purchase.html?inv=' + encodeURIComponent(x.id) + '&take=1" data-inbound-take style="text-decoration:none;border:1.5px solid #86efac;background:#f0fdf4;border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:900;color:#166534">📦 استلمتها</a>' : '') +
+      (!String(x.tracking_number || '').trim() ? '<label style="border:1.5px solid #fcd34d;background:#fffbeb;border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:900;color:#92400e;cursor:pointer">📷 إيصال الشحن<input type="file" accept="image/*" data-inbound-file="' + esc(x.id) + '" style="display:none"></label>' +
+        '<button type="button" data-inbound-num="' + esc(x.id) + '" style="border:1.5px solid #e5e7eb;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer">✏️ رقم يدوي</button>' : '') +
       (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener" data-inbound-track="' + esc(x.tracking_number) + '" style="text-decoration:none;border:1.5px solid #c7d2fe;border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:900;color:#3730a3">🔗 تتبّع عند ' + esc(x.shipping_company) + '</a>' : '') +
       '</div></div>';
   }
@@ -88,7 +148,7 @@
     box.innerHTML = L.length ? L.map(rowHTML).join('') : '<div style="text-align:center;color:#64748b;padding:18px">ما في ولا شحنة جاية — كلّ المشتريات مستلمة ✅</div>';
   }
   async function open() {
-    var old = doc.getElementById('gmt-inbound'); if (old) old.remove();
+    var old = doc.getElementById('gmt-inbound'); if (old) { refresh(old, true); return; }   /* مفتوحة ⇐ بس حدّثها (ما في شيل وحطّ) */
     var w = doc.createElement('div'); w.id = 'gmt-inbound'; w.setAttribute('data-gmt-modal', '');
     w.style.cssText = 'position:fixed;inset:0;z-index:9640;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';
     w.innerHTML = '<div style="background:#f8fafc;border-radius:18px;width:100%;max-width:720px;padding:14px">' +
@@ -96,7 +156,10 @@
       '<div style="font-size:12px;color:#64748b;margin:8px 2px">مشترياتنا اللي لسّا ما استلمناها — الحالة من موقع شركة الشحن نفسه. الاستلام من «🧾 الفاتورة» ⇐ «📦 استلمت» (المخزون بيزيد وقتها مرّة وحدة).</div>' +
       '<div data-inbound-list data-gmt-list data-gmt-title="شحنات لازم نستلمها"></div></div>';
     doc.body.appendChild(w);
-    w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('[data-inbound-x]')) { w.remove(); return; } if (e.target.closest('[data-inbound-re]')) refresh(w, true); });
+    w.addEventListener('click', async function (e) { if (e.target === w || e.target.closest('[data-inbound-x]')) { w.remove(); return; } if (e.target.closest('[data-inbound-re]')) { refresh(w, true); return; }
+      var nb = e.target.closest('[data-inbound-num]'); if (nb) { try { if (await linkFile(nb.getAttribute('data-inbound-num'), null)) refresh(w, true); } catch (er) { try { showToast('⚠️ ' + er.message, 'err'); } catch (_) {} } } });
+    w.addEventListener('change', async function (e) { var f = e.target.closest && e.target.closest('[data-inbound-file]'); if (!f || !f.files || !f.files[0]) return; var file = f.files[0]; f.value = '';
+      try { if (await linkFile(f.getAttribute('data-inbound-file'), file)) refresh(w, true); } catch (er) { try { showToast('⚠️ ' + er.message, 'err'); } catch (_) {} } });
     paint(w); refresh(w, false);
   }
   async function refresh(w, force) {
@@ -106,6 +169,6 @@
   }
   /* تشغيل تلقائي بصفحة الأوردرات: الشريط بعد التحميل ⇐ الحالة الحيّة */
   async function boot() { var el = doc.getElementById('inbound-strip'); if (!el) return; try { await load(); strip(el); await liveAll(); strip(el); } catch (_) {} }
-  g.GMTInbound = { load: load, open: open, strip: strip, refresh: refresh, providerOf: providerOf, stageOf: stageOf, summary: summary, rows: function () { return ROWS; }, boot: boot, _setLive: function (k, v) { LIVE[k] = v; } };
+  g.GMTInbound = { load: load, open: open, strip: strip, refresh: refresh, providerOf: providerOf, stageOf: stageOf, summary: summary, rows: function () { return ROWS; }, boot: boot, byTracking: byTracking, pendingShip: pendingShip, attach: attach, linkFile: linkFile, linkFromBatch: linkFromBatch, _setLive: function (k, v) { LIVE[k] = v; } };
   if (doc.readyState === 'complete') setTimeout(boot, 1500); else g.addEventListener('load', function () { setTimeout(boot, 1500); });
 })(typeof window !== 'undefined' ? window : globalThis);

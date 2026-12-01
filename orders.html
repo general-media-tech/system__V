@@ -148,7 +148,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-mufti-live.js?v=20261029z4" defer></script><!-- (TASK-0223) قراءة المفتي الحيّة + الشريط والمستطيل — مشتركة مع موقع التتبّع -->
 <script src="gmt-mufti-review.js?v=20261121b" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
 <script src="gmt-carrierstmt.js?v=20261130a27" defer></script>
-<script src="gmt-inbound.js?v=20261202b58" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
+<script src="gmt-inbound.js?v=20261202b59" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
 <script src="gmt-serial.js?v=20261125b16" defer></script>
 <script src="gmt-refund.js?v=20261127b46" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
@@ -353,6 +353,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             <button onclick="switchTab('completed')" id="tab-completed" class="snap-start shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold bg-white text-gray-500 border border-gray-200">تم التحصيل <span id="badge-completed" class="inline-block bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded-full text-xs mr-1 font-black">0</span></button>
         </div>
 
+        <!-- (ORD-F17 · seq B1266 «لما اكبس على التبويب من الاعلى يفتحلي الفلاتر اللي تحت مثل الاذان بالجرد») فلاتر التبويب المفتوح بعدّاداتها -->
+        <div id="tab-ears" data-tab-ears style="display:none" class="-mt-3"></div>
         <!-- (seq 892) «المطلوب منك الآن» — كلّ ما ينتظرك بالأحمر، والضغط يأخذك إليه -->
         <div id="action-bar" class="hidden rounded-2xl border-2 border-red-200 bg-red-50 px-3 py-2.5" data-action-bar></div>
         <!-- فلتر سريع: شركة الشحن + الفرع -->
@@ -1791,7 +1793,9 @@ loadBranchesFromDB();
 loadOrders();
 /* (TASK-A0527) «بينفحص كلّ ما أدخل على صفحة الأوردرات» — بعد التحميل الأوّل، وعند العودة للصفحة؛ مهلة 30 د بين الفحوص (البوت كلّ ٤ ساعات والصفحة مغلقة) */
 setTimeout(() => { try { carrierCheckNow(false); } catch (_) {} }, 2500);
-window.addEventListener('load', () => { try { render(); } catch (_) {} });   /* شريط المفتي على البطاقات يحتاج gmt-mufti-live.js المؤجَّل */
+window.addEventListener('load', () => { try { render(); } catch (_) {} });
+/* (ORD-F17) الآذان بعد كلّ رسم — نفس الأوردرات اللي رسمها */
+{ const _r0 = render; render = function () { const out = _r0.apply(this, arguments); try { paintEars(); } catch (_) {} return out; }; }   /* شريط المفتي على البطاقات يحتاج gmt-mufti-live.js المؤجَّل */
 document.addEventListener('visibilitychange', () => { if (!document.hidden) try { carrierCheckNow(false); } catch (_) {} });
 /* ذاكرة أسماء الزبائن المحلية (ملاحظات ١٢ ت١): نحفظ زبائن الأوردرات المحمّلة الآن ثم نملأ الباقي بالخلفية (مرّة كل ٦ ساعات) */
 setTimeout(() => { try {
@@ -5249,6 +5253,8 @@ async function rbRun() {
             else {
                 const dup = r.number ? await trackingTakenBy(r.number, -1) : [];
                 if (dup.length) { it.st = 'dup'; it.why = 'الرقم ' + r.number + ' مسجَّل على ' + dup.map(x => (x.serial_code || '#' + x.id) + ' ' + (x.name || '')).join('، '); }
+                /* (ORD-F16 · seq B1266 «يتعرف عليها الماسح تلقائي … اذا رفعنا ايصالها») رقم مربوط بفاتورة شراء جاية إلنا ⇐ مو أوردر زبون */
+                else if (r.number && window.GMTInbound && GMTInbound.byTracking(r.number)) { const _iv = GMTInbound.byTracking(r.number); it.st = 'inbound'; it.why = '📥 شحنة جاية إلنا — ' + (_iv.inv_number || '#' + _iv.id) + ' من ' + (_iv.supplier || 'مورّد') + ' (مربوطة · تتابعها من «📥 شحنات لازم نستلمها»)'; }
                 else {
                     const taken = new Set(_rb.items.filter(x => x !== it && x.order && (x.st === 'ready' || x.st === 'shipped')).map(x => String(x.order.id)));
                     const m = rbMatch(r, taken); it.match = m;
@@ -5298,6 +5304,7 @@ function rbBanner(it) {
     const skip = `<button type="button" onclick="rbSkip('${it.k}')" style="margin-top:6px;border:0;background:none;color:#64748b;font-weight:800;font-family:inherit;font-size:12px">تخطَّ هذا الإيصال ⇐ التالي</button>`;
     if (btn) btn.disabled = !it.order;
     if (it.st === 'wait' || it.st === 'read') { B.innerHTML = `<div data-rb-wait style="font-size:13px;font-weight:900;color:#1d4ed8">🔎 أتعرّف على صاحب الإيصال…</div><div style="font-size:11.5px;font-weight:700;color:#64748b">اقرأ الإيصال وصحّح الرقم إن لزم — الاقتراح يظهر هنا خلال ثوانٍ</div>${skip}`; return; }
+    if (it.st === 'inbound') { B.className = 'mb-4 text-right rounded-2xl border-2 border-blue-200 bg-blue-50 p-3'; B.innerHTML = `<div style="font-size:13px;font-weight:900;color:#1d4ed8">${esc(it.why || '📥 شحنة جاية إلنا')}</div>${skip}`; if (btn) btn.disabled = true; return; }
     if (it.st === 'dup' || it.st === 'other' || it.st === 'err') { B.className = 'mb-4 text-right rounded-2xl border-2 border-red-200 bg-red-50 p-3'; B.innerHTML = `<div style="font-size:13px;font-weight:900;color:#b91c1c">⛔ ${esc(it.why || 'لا يُشحن من هنا')}</div>${skip}`; if (btn) btn.disabled = true; return; }
     if (it.order) {
         const o = orders.find(x => String(x.id) === String(it.order.id)) || it.order;
@@ -5319,8 +5326,19 @@ function rbBanner(it) {
       ${top ? `<div style="font-size:11.5px;font-weight:900;color:#166534;margin-bottom:3px">📌 الأقرب — صح؟</div>${cb(top, true)}` : ''}
       ${cs.length > 1 ? `<div style="display:flex;flex-direction:column;gap:4px;margin-top:5px">${cs.slice(1).map(c => cb(c, false)).join('')}</div>` : ''}
       <input type="search" data-rb-search placeholder="🔎 ابحث بالاسم أو الهاتف…" oninput="rbSearch('${it.k}', this.value, this)" style="width:100%;margin-top:7px;border:1.5px solid #e5e7eb;border-radius:10px;padding:7px 9px;font-family:inherit;font-weight:700;font-size:13px">
-      <div data-rb-found style="display:flex;flex-direction:column;gap:4px;margin-top:4px"></div>${skip}`;
+      <div data-rb-found style="display:flex;flex-direction:column;gap:4px;margin-top:4px"></div>
+      ${window.GMTInbound ? `<button type="button" data-rb-inbound onclick="rbInbound('${it.k}')" style="width:100%;margin-top:7px;text-align:right;border:1.5px dashed #93c5fd;background:#eff6ff;color:#1d4ed8;border-radius:10px;padding:8px 10px;font-weight:900;font-family:inherit;font-size:12.5px">📥 مو لزبون — شحنة جاية إلنا (فاتورة شراء)</button>` : ''}${skip}`;
 }
+/* (ORD-F16 · seq B1266) إيصال شحنة جاية إلنا ⇐ بينربط بفاتورة الشراء (الرقم + الصورة) ⇐ بيطلع بـ«📥 شحنات لازم نستلمها» */
+window.rbInbound = async (k) => {
+    const it = _rb.items.find(x => x.k === k); if (!it || !window.GMTInbound) return;
+    let res = null; try { res = await GMTInbound.linkFromBatch(it.file, it.read); } catch (e) { showToast('⚠️ ' + ((e && e.message) || e), 'err'); return; }
+    if (!res) return;
+    it.st = 'inbound'; it.why = '📥 انربط بـ' + ((res.inv && res.inv.inv_number) || 'فاتورة الشراء') + ' — ' + res.company + ' ' + res.number;
+    if (it === _rb.cur) { _rb.cur = null; shipOrderId = null; document.getElementById('shipModal').classList.add('hidden'); }
+    try { GMTInbound.strip(document.getElementById('inbound-strip')); } catch (_) {}
+    showToast(it.why, 'ok'); rbPaint(); rbNextReview();
+};
 window.rbYes = () => { const it = _rb.cur; if (!it) return; it.ok = true; rbBanner(it); };
 /* «✖ لا»: داخل الشاشة نفسها ⇒ «لمن؟» بلا المقترح الخاطئ + بحث — لا إغلاق */
 window.rbWrong = () => {
@@ -5398,7 +5416,7 @@ function rbPaint() {
     const ov = document.getElementById('rb-ov'); if (!ov) return;
     const L = ov.querySelector('[data-rb-list]'), esc = s => escH(String(s == null ? '' : s));
     const lab = { wait: ['⏳', 'بالدور', '#64748b'], read: ['🔎', 'يقرأ ويطابق…', '#D5001C'], ready: ['🧾', 'جاهز للمراجعة', '#15803d'], review: ['🧾', 'في شاشة الشحن', '#D5001C'], shipped: ['✅', 'شُحن', '#15803d'],
-                  pick: ['👆', 'لمن؟', '#b45309'], dup: ['⛔', 'رقمٌ مكرَّر', '#b91c1c'], other: ['ℹ️', 'شركةٌ أخرى', '#475569'], err: ['⚠️', 'تعذّر', '#b91c1c'], skipped: ['⏭', 'تُرك', '#64748b'] };
+                  pick: ['👆', 'لمن؟', '#b45309'], dup: ['⛔', 'رقمٌ مكرَّر', '#b91c1c'], other: ['ℹ️', 'شركةٌ أخرى', '#475569'], inbound: ['📥', 'شحنة جاية إلنا', '#1d4ed8'], err: ['⚠️', 'تعذّر', '#b91c1c'], skipped: ['⏭', 'تُرك', '#64748b'] };
     L.innerHTML = _rb.items.map((it, n) => { const r = it.read || {}, l = lab[it.st] || lab.wait, o = it.order;
         return `<div data-rb-item="${it.st}" style="border:1.5px solid #e5e7eb;border-radius:12px;padding:8px 10px;font-size:12px">
           <div style="display:flex;justify-content:space-between;gap:6px;font-weight:900"><span>${n + 1}. ${l[0]} <span style="color:${l[2]}">${l[1]}</span>${o ? ' ⇐ ' + esc(o.name || '') : ''}</span><span dir="ltr" style="color:#334155">${esc(r.number || '')}</span></div>
@@ -5845,6 +5863,50 @@ window.openMonthlyReport = () => {
 function toggleStats() { document.getElementById('stats-detail').classList.toggle('hidden'); }
 
 function switchTab(t) { currentTab = t; render(); }
+/* ══ (ORD-F17 · المالك seq B1266) «هذول الكبسات (قيد التجهيز · على الطريق · بانتظار التحصيل · وصلت) لما اكبس عليهم من الاعلى يصير
+   يفتحوا لي الفلاتر اللي تحت — مثل الاذان اللي حطيناها بالجرد: لما اكبس حلب بيفتح مخزون حلب»
+   ⇐ تحت التبويب المفتوح: «آذان» بعدّاداتها من أوردرات هالتبويب بس — الشركة · الفرع · (المشحون:) الفرع المُرسِل · (التحصيل:) الحوالة.
+   الأذن = نفس الفلاتر تحت (filter-company · filter-branch · filter-sendbranch · filter-transfer) — ما في فلتر تاني ولا منطق تاني (ممنوع بحثين B1083). ══ */
+function tabOf(o) {
+    if (isFrozen(o)) return 'frozen';
+    if (needsConfirm(o)) return 'confirm';
+    const ra = o.status !== 'returned' && returnActive(o);
+    if (ra) return 'returned';
+    if (o.status === 'returned' && returnClosed(o)) return 'retClosed';
+    const st = arrivalStageOf(o); if (st === 'got') return 'got'; if (st) return 'arrived';
+    return o.status;
+}
+const EAR_DEFS = [
+    { sel: 'filter-company', ic: '🚚', of: o => o.shipping_company || '', lbl: v => v || 'بلا شركة', tabs: null },
+    { sel: 'filter-branch', ic: '🏭', of: o => o.branch || '', lbl: v => v || 'بلا فرع', tabs: null },
+    { sel: 'filter-sendbranch', ic: '🏢', of: o => senderFilterKey(o) || '', lbl: v => v ? (v.split('::')[0] + ' · ' + shipFromLabel(v.split('::')[1])) : '', tabs: ['shipped', 'arrived', 'got', 'delivered', 'completed'] },
+    { sel: 'filter-transfer', ic: '💸', of: o => transferFilterOf(o) || '', lbl: v => transferLabel(v), tabs: ['delivered', 'got', 'completed'] }
+];
+function paintEars() {
+    const box = document.getElementById('tab-ears'); if (!box) return;
+    const tab = typeof currentTab !== 'undefined' ? currentTab : 'all';
+    if (!tab || tab === 'all') { box.style.display = 'none'; box.innerHTML = ''; return; }
+    const q = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
+    const base = orders.filter(o => !o.is_deleted && tabOf(o) === tab && (!q || (o.name || '').toLowerCase().includes(q) || (o.phone || '').includes(q) || (o.product || '').toLowerCase().includes(q)));
+    const rows = EAR_DEFS.filter(d => !d.tabs || d.tabs.indexOf(tab) !== -1).map(d => {
+        const el = document.getElementById(d.sel), cur = el ? el.value : '', cnt = {};
+        base.forEach(o => { const v = d.of(o); if (v) cnt[v] = (cnt[v] || 0) + 1; });
+        const keys = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
+        if (keys.length < 2 && !cur) return '';
+        if (cur && keys.indexOf(cur) === -1) keys.unshift(cur);
+        return '<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1" data-ear-row="' + d.sel + '"><span class="shrink-0 text-[11px] font-black text-gray-400 self-center">' + d.ic + '</span>' +
+            keys.map(v => { const on = cur === v; return '<button type="button" data-ear="' + escH(d.sel) + '" data-ear-v="' + escH(v) + '" class="shrink-0 px-3 py-1.5 rounded-full text-[11.5px] font-black border ' +
+                (on ? 'bg-dark text-white border-dark' : 'bg-white text-gray-600 border-gray-200') + '">' + escH(d.lbl(v)) + ' <span class="' + (on ? 'text-gray-300' : 'text-gray-400') + '">' + (cnt[v] || 0) + '</span></button>'; }).join('') + '</div>';
+    }).filter(Boolean);
+    box.style.display = rows.length ? '' : 'none';
+    box.innerHTML = rows.length ? '<div class="bg-gray-50 border border-gray-200 rounded-2xl px-2.5 py-2 space-y-1">' + rows.join('') + '</div>' : '';
+}
+document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-ear]'); if (!b) return;
+    const sel = document.getElementById(b.getAttribute('data-ear')), v = b.getAttribute('data-ear-v') || ''; if (!sel) return;
+    if (v && ![...sel.options].some(o => o.value === v)) { const op = document.createElement('option'); op.value = v; op.textContent = v; sel.appendChild(op); }
+    sel.value = sel.value === v ? '' : v; render();
+});
 
 function clearFilters() {
     const fc = document.getElementById('filter-company');
@@ -11657,7 +11719,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261202b58"></script>
+<script src="gmt-whatsnew.js?v=20261202b59"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

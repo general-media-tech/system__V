@@ -3358,6 +3358,13 @@
 - اختبار `t_poitem` ١٠/١٠ · تحقّق بصري.
 - ⏳ م٢ (A988 §4–6): البند الجمركي ونتيجة التدقيق · اختلاف الوزن عن الباكينج · منتج مكرّر محتمل — مع البيان الجمركي (P5).
 
+### TASK-B0588 — ORD-F16 م٢ ربط إيصال الشحن بفاتورة الشراء + ORD-F17 آذان التبويبات + gmt-back التبديل (seq B1266) — ✅ gmt-v20261202b59
+- بيانات: PO-2026-0059 مدفوعة (`gmt_po_payments` 100$ «المالك» · `cash_payment` 100).
+- `gmt-inbound.js`: بلا رقم = «لسّا ما انشحنت» · «📷 إيصال الشحن» (`GMTReceipt.readMufti` ⇐ تأكيد) · «✏️ رقم يدوي» · `attach` (import_log + مستند po-docs + gmt_audit `po_ship_link`) · `byTracking` · `linkFromBatch` · `open()` المفتوحة ⇐ تحديث (بلا شيل وحطّ).
+- `orders.html`: «📥 إدخال الإيصالات» ⇐ st `inbound` (رقم مربوط) + زرّ «📥 مو لزبون — شحنة جاية إلنا» (`rbInbound`) · **ORD-F17 آذان**: `tabOf` · `EAR_DEFS` · `paintEars` (نفس الفلاتر تحت — ما في منطق تاني).
+- `gmt-back.js`: نافذة بتنشال وبتنحطّ بدالها بنفس الدفعة ⇐ الجديدة بتاخد خطوة القديمة (كان back + pushState ⇐ رجوع زايد بيطلّع من الصفحة).
+- `t_inbound` ١٠ · `t_orders_ears` ٧ · `t_back_swap` ٤ · ١٢ اختبار أوردرات ✅ · `t_pos_back` · `t_backbtn` · `t_tool_charter` · `t_back_btn_all_internal` ✅ · ⚠️ `t_rcpt_batch` فاشل **قبل** هالدفعة (كمان على b58) ⇐ بخطّة ORD.
+
 ### TASK-B0587 — ORD-F16 📥 «شحنات لازم نستلمها» + فاتورة عالم الإكسسوار PO-2026-0059 (seq B1265) — ✅ gmt-v20261202b58
 - بيانات: `import_log#108` PO-2026-0059 فوري «عند المورّد» (transit) · صالة عالم الإكسسوار · 30-11-2026 · ستاند 8806 × 20 × 5$ = 100$ · غير مدفوعة · المفتي 259214 · المستندان (الإيصال + الفاتورة) بـ`gmt_po_docs` (الدلو الخاصّ po-docs) · المنتج `cost_price` 0 ⇐ 5 (نسخة بـgmt_audit) + `invoice_names`.
 - `gmt-inbound.js` (جديد · ORD): شريط + نافذة (`data-gmt-modal`) لفواتير الشراء transit مع الحالة الحيّة (`gmt-mufti` · `carrierFetch`) · «🧾 الفاتورة» · «📦 استلمتها» (`purchase.html?inv=ID&take=1` ⇐ `receivePendingInstant`).

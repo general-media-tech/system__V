@@ -28,6 +28,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const href = await pg.evaluate(() => [...document.querySelectorAll('#gmt-inbound [data-inbound-row="7101"] a[href^="purchase.html"]')].map(a => a.getAttribute('href')));
   ok(href[0] === 'purchase.html?inv=7101' && href[1] === 'purchase.html?inv=7101&take=1', '③ «🧾 الفاتورة» و«📦 استلمتها» ⇐ ' + JSON.stringify(href));
   ok(await pg.evaluate(() => !!document.querySelector('#gmt-inbound[data-gmt-modal]')), 'النافذة إلها رجوع آمن (data-gmt-modal)');
+  // ⑤ (seq B1266) بلا إيصال ⇐ «لسّا ما انشحنت» + «✏️ رقم يدوي» ⇐ بينربط وبيصير متابَع · الماسح بيعرف الرقم المربوط
+  await H.call('/rest/v1/import_log', [Object.assign({}, base, { id: 7104, inv_number: 'PO-T-4', supplier: 'مورّد بلا إيصال', inv_date: '2026-12-01', total_amount: 30, cash_payment: 30, total_qty: 3 })]);
+  await pg.evaluate(() => GMTInbound.open()); await sleep(2500);
+  const t5 = await pg.evaluate(() => (document.querySelector('#gmt-inbound [data-inbound-row="7104"]') || {}).innerText || '');
+  ok(/لسّا ما انشحنت/.test(t5) && /إيصال الشحن/.test(t5) && /رقم يدوي/.test(t5), '⑤ فاتورة بلا إيصال ⇐ «🕓 لسّا ما انشحنت» + «📷 إيصال الشحن» + «✏️ رقم يدوي»');
+  await pg.evaluate(() => { window.GMTAsk.form = async () => ({ company: 'المفتي', number: '٢٦٠١٠٠' }); });
+  await pg.evaluate(() => document.querySelector('#gmt-inbound [data-inbound-num="7104"]').click()); await sleep(2500);
+  let D5 = await H.call('/__dump', undefined, 'GET'); const i5 = D5.import_log.find(x => x.id === 7104);
+  ok(i5.shipping_company === 'المفتي' && i5.tracking_number === '260100', '⑤ «✏️ رقم يدوي» ⇐ انربط (المفتي 260100 — الأرقام العربية تحوّلت)');
+  ok(await pg.evaluate(() => !!GMTInbound.byTracking('260100') && !GMTInbound.byTracking('999')), '⑥ الماسح: رقم مربوط بفاتورة شراء بينعرف (byTracking) ⇐ «📥 شحنة جاية إلنا» مو أوردر');
+  await pg.evaluate(() => { const w = document.getElementById('gmt-inbound'); if (w) w.remove(); });
+  await H.call('/rest/v1/import_log?id=eq.7104', { status: 'arrived' }, 'PATCH');
   // ④
   await H.call('/rest/v1/import_log?id=eq.7101', { status: 'arrived' }, 'PATCH'); await H.call('/rest/v1/import_log?id=eq.7102', { status: 'arrived' }, 'PATCH');
   await pg.evaluate(() => { const w = document.getElementById('gmt-inbound'); if (w) w.remove(); return GMTInbound.refresh(null, true); }); await sleep(1500);

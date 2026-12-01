@@ -37,17 +37,19 @@
     stack.pop();
     closeEl(el);
   }, true);
-  new MutationObserver(function (ms) {
+  /* (seq B1266 · t_inbound) نافذة بتنشال وبتنحطّ بدالها بنفس اللحظة (open() بيشيل القديمة ويحطّ الجديدة) ⇐ كان history.back() للقديمة
+     ثمّ pushState للجديدة ⇐ التاريخ بيخرب ورجوع تاني بيطلّعك من الصفحة. هلّق: بنفس الدفعة ⇐ الجديدة بتاخد خطوة القديمة بلا لمس التاريخ */
+  function batch(ms) {
+    var rem = [], add = [];
     ms.forEach(function (m) {
-      [].forEach.call(m.addedNodes || [], function (n) { if (isModal(n)) push(n); });
-      [].forEach.call(m.removedNodes || [], function (n) { if (isModal(n) && !n.__gmtBackClosing) gone(n); });
+      [].forEach.call(m.removedNodes || [], function (n) { if (isModal(n) && !n.__gmtBackClosing && stack.indexOf(n) >= 0 && !n.isConnected) rem.push(n); });
+      [].forEach.call(m.addedNodes || [], function (n) { if (isModal(n) && n.isConnected && stack.indexOf(n) < 0) add.push(n); });
     });
-  }).observe(doc.documentElement, { childList: true, subtree: false });
-  function watchBody() { if (!doc.body) return setTimeout(watchBody, 50); new MutationObserver(function (ms) {
-    ms.forEach(function (m) {
-      [].forEach.call(m.addedNodes || [], function (n) { if (isModal(n)) push(n); });
-      [].forEach.call(m.removedNodes || [], function (n) { if (isModal(n) && !n.__gmtBackClosing) gone(n); });
-    }); }).observe(doc.body, { childList: true }); }
+    while (rem.length && add.length) { var o = rem.shift(), nw = add.shift(), i = stack.indexOf(o); if (i >= 0) { nw.__gmtBackClosing = false; stack[i] = nw; } else push(nw); }
+    rem.forEach(gone); add.forEach(push);
+  }
+  new MutationObserver(batch).observe(doc.documentElement, { childList: true, subtree: false });
+  function watchBody() { if (!doc.body) return setTimeout(watchBody, 50); new MutationObserver(batch).observe(doc.body, { childList: true }); }
   watchBody();
   /* النوافذ الثابتة: نراقب إظهارها/إخفاءها (class · style · hidden) */
   function scanStatic(el) {
