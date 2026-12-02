@@ -26,10 +26,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const L = await pg.evaluate(() => ({ n: document.querySelectorAll('[data-pd-doc]').length, has: [...document.querySelectorAll('[data-pd-has]')].map(x => x.getAttribute('data-pd-has')).join(), txt: document.querySelector('[data-podocs]').textContent }));
   ok(L.n === 2 && /Packing List\.xlsx/.test(L.txt) && /فاتورة PI\.pdf/.test(L.txt) && L.has === 'pi:1,packing:1,customs:0,bl:0', 'القائمة بعد الرفع (2) + «✓» على PI والباكينج · الباقي ناقص: ' + L.has);
   /* الفتح بلا دخول الإدارة ⇒ ممنوع · مع رمز ⇒ رابط موقَّع */
-  await pg.evaluate(() => { try { sessionStorage.removeItem('gmt_adm_tok'); } catch (_) {} window.GMTAuth = Object.assign(window.GMTAuth || {}, { token: () => '' }); window._toasts = []; const o = window.toast; window.toast = (m, k) => { window._toasts.push(m); }; window.open = () => null; });
+  await pg.evaluate(() => { try { sessionStorage.removeItem('gmt_adm_tok'); } catch (_) {} window.__lg = 0; window.GMTAuth = Object.assign(window.GMTAuth || {}, { token: () => '', admin: Object.assign({}, (window.GMTAuth || {}).admin, { token: () => '', login: async () => { window.__lg++; return null; } }) }); window._toasts = []; const o = window.toast; window.toast = (m, k) => { window._toasts.push(m); }; window.open = () => null; });
   await pg.click('[data-pd-open]'); await sleep(300);
-  ok(sign.length === 0 && await pg.evaluate(() => window._toasts.some(m => /ادخل الإدارة/.test(m))), 'بلا دخول الإدارة: ما بيطلب رابط · رسالة «ادخل الإدارة باسمك»');
-  await pg.evaluate(() => { window.GMTAuth.token = () => 'TOK123'; window._opened = []; window.open = (u) => { window._opened.push(u); return { document: { write() {} }, location: { set href(v) { window._opened.push(v); } }, close() {} }; }; });
+  ok(sign.length === 0 && await pg.evaluate(() => window.__lg === 1), 'بلا دخول الإدارة: ما بيطلب رابط · بتطلع نافذة دخول الإدارة (b65 · B1272) — ولغيتها ⇐ ما انفتح شي');
+  await pg.evaluate(() => { window.GMTAuth.token = () => 'TOK123'; window.GMTAuth.admin.token = () => 'TOK123'; window._opened = []; window.open = (u) => { window._opened.push(u); return { document: { write() {} }, location: { set href(v) { window._opened.push(v); } }, close() {} }; }; });
   await pg.click('[data-pd-open]'); await sleep(500);
   ok(sign.length === 1 && sign[0].a === 'doc_url' && sign[0].token === 'TOK123' && /^po\/inv-995\//.test(sign[0].path) && await pg.evaluate(() => window._opened.includes('about:blank#signed')), 'مع الدخول: doc_url بالرمز ⇒ ينفتح الرابط الموقَّع');
   /* الإلغاء بسبب (ما في حذف) */

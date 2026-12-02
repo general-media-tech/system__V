@@ -37,6 +37,9 @@
     var it = arr(p.items_snapshot), qty = it.reduce(function (s, x) { return s + num(x && x.qty); }, 0);
     var paid, source;
     if (live.length) { paid = r2(live.reduce(function (s, x) { return s + (x.usd != null ? num(x.usd) : usdOf(x)); }, 0)); source = 'payments'; }
+    /* (PUR-F01 · seq A1171 «مدفوعة كلها … هي ونمطها وشبيهاتها» · B1282) وصول جزئي من فاتورة أمّ: البضاعة مدفوعة بالأمّ ⇐ مبلغ قديم مسجَّل عليها (EU-0009: 5045)
+       كان يطلع «دفعت زيادة» (قيمتها ٠) ⇐ ما بينحسب هون — تكاليفها بس (cost_status) */
+    else if (p.parent_po) { paid = value; source = 'parent'; }
     else { var raw = p.cash_payment; paid = (raw == null || raw === '') ? value : Math.max(0, r2(raw)); source = (raw == null || raw === '') ? 'legacy-full' : 'legacy'; }
     var remaining = r2(Math.max(0, value - paid));
     var cparts = china

@@ -23,7 +23,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.evaluate(() => document.querySelector('[data-in-sub="trf"]').click()); await sleep(500);
   ok(await vis() === '010', '② «نقل» ⇐ قسم النقل بس');
   const t = await pg.evaluate(() => document.getElementById('list-in-trf').innerText.replace(/\s+/g, ' '));
-  ok(/TRF-Y-1/.test(t) && /حلب ⇐ درعا/.test(t) && /تأكيد الاستلام/.test(t) && !/TRF-Y-2/.test(t), '④ بطاقة النقل: الرقم · حلب ⇐ درعا · «استلمها بنقطة البيع» · بلا التسوية');
+  ok(/TRF-Y-1/.test(t) && /حلب ⇐ درعا/.test(t) && /(تأكيد الاستلام|استلمناها)/.test(t) && !/TRF-Y-2/.test(t), '④ بطاقة النقل: الرقم · حلب ⇐ درعا · «استلمها بنقطة البيع» · بلا التسوية');
   await pg.evaluate(() => document.querySelector('[data-in-sub="ret"]').click()); await sleep(500);
   ok(await vis() === '001', '② «مرتجعات» ⇐ المرتجعات بس');
   await pg.evaluate(() => document.querySelector('[data-in-sub="all"]').click()); await sleep(500);

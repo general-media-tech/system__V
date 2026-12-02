@@ -37,7 +37,7 @@
   function hdr(M) { return g.GMT_DB && GMT_DB.headers ? GMT_DB.headers(M) : { apikey: M.key, Authorization: 'Bearer ' + M.key }; }
   async function load() {
     var M = db();
-    var r = await fetch(M.url + '/rest/v1/import_log?status=eq.transit&inv_type=eq.instant&select=id,inv_number,inv_type,supplier,inv_date,eta_date,total_amount,cash_payment,currency,shipping_company,tracking_number,dest_branch,items_count,total_qty,carrier_live&order=inv_date.desc&limit=200', { headers: hdr(M), cache: 'no-store' });
+    var r = await fetch(M.url + '/rest/v1/import_log?status=eq.transit&inv_type=eq.instant&select=id,inv_number,inv_type,supplier,inv_date,eta_date,total_amount,cash_payment,currency,shipping_company,tracking_number,dest_branch,items_count,total_qty,items_snapshot,shipping_notes,carrier_live&order=inv_date.desc&limit=200', { headers: hdr(M), cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     ROWS = (await r.json()) || [];
     /* (ORD-F19 · seq B1270) النقل بين الفروع اللي لسّا ما انستلم — عرض بس (الاستلام بنقطة البيع) · التسويات (rebuild) والعجز مو شحنات */
@@ -236,34 +236,65 @@
     return '<div class="ord-mini" data-mini-level="' + lv + '" style="margin-bottom:8px">' + STEPS.map(function (l, i) { var k = (i + 1 < lv) ? 'p' : (i + 1 === lv ? 'c' : 't'); return '<span class="om-' + k + '"><i></i>' + esc(l) + '</span>'; }).join('') + '</div>';
   }
   function docsN(x) { try { return g.GMTPoDocs && GMTPoDocs.countOf ? GMTPoDocs.countOf(x.id) : 0; } catch (_) { return 0; } }
+  /* ══ (ORD-F27 · seq B1283 «ليش لسه اوردر اللي جاي لعندنا لسه مختلف عن الاوردرات العاديه … طريقه الازرار او طريقه عرض الايصال او حتى الفاتوره المرتبطه»)
+     البطاقة الجاية = نفس بطاقة الأوردر حرفياً (P14): نفس الإطار (order-card) · رقم بشريحة · شريط المراحل · شريحة حالة الشركة · «🔗 مرتبط» + زرّ الفاتورة ·
+     الاسم والمبلغ · سطور 📍 🏭 🔖 🕒 📝 · زرّ رئيسي كبير + أيقونات ٤٠px (تتبّع · 🏢 المكتب · إيصال الشحن بنفس أيقونته · ⋮). ══ */
+  var IB = 'w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors';
+  function icoBtn(attr, id, cls, title, inner) { return '<button type="button" ' + attr + '="' + esc(id) + '" class="' + IB + ' ' + cls + '" title="' + esc(title) + '">' + inner + '</button>'; }
+  function rcptI() { try { return typeof rcptIcon === 'function' ? rcptIcon() : '🧾'; } catch (_) { return '🧾'; } }
+  function lucI(n) { return '<i data-lucide="' + n + '" class="w-4 h-4"></i>'; }
+  function rowOf(primary, icons) {   /* نفس otherButtonsHTML: لحدّ ٣ أيقونات جنب الزرّ الكبير — الزيادة لسطر تاني */
+    var html = icons.filter(Boolean).join(''), n = icons.filter(Boolean).length;
+    return n <= 3 ? '<div class="flex gap-2">' + primary + html + '</div>' : '<div class="flex gap-2">' + primary + '</div><div class="flex gap-1.5 mt-2 justify-end flex-nowrap overflow-x-auto" data-card-icons>' + html + '</div>';
+  }
+  function liveChip(L, b, co) {
+    if (!L || !L.status || L.__err) return '';
+    var m = b === 'arr' ? ['📍 وصلت — روح استلمها', 'bg-red-50 border-red-300 text-red-700'] : ['🚚 على الطريق', 'bg-yellow-50 border-yellow-200 text-yellow-800'];
+    return '<div class="mb-2 flex flex-wrap gap-1.5 items-center"><span class="inline-block border rounded-lg px-2 py-0.5 text-[11px] font-black ' + m[1] + '">' + m[0] + '</span>' +
+      '<span class="text-[11px] font-bold text-gray-500">' + esc(co || 'الشركة') + ': ' + esc(L.status) + (L.status_at ? ' <span dir="ltr">' + esc(L.status_at) + '</span>' : '') + '</span></div>';
+  }
+  var LINKBTN = 'background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:8px;padding:2px 9px;font-size:10px;font-weight:900;color:#15803d;cursor:pointer;font-family:inherit;text-decoration:none';
+  function itemsLine(x) {
+    var it = []; try { it = typeof x.items_snapshot === 'string' ? JSON.parse(x.items_snapshot) : (x.items_snapshot || []); } catch (_) {}
+    var names = (Array.isArray(it) ? it : []).filter(Boolean).slice(0, 3).map(function (i) { return (i.name || '') + (Number(i.qty) > 1 ? ' ×' + i.qty : ''); }).join(' · ');
+    var more = Array.isArray(it) && it.length > 3 ? ' +' + (it.length - 3) : '';
+    return names ? names + more : ((Number(x.items_count) || 0) + ' صنف · ' + (Number(x.total_qty) || 0) + ' قطعة');
+  }
   function cardHTML(x) {
-    var b = bucketOf(x), L = liveOf(x), lv = b === 'wait' ? 1 : b === 'road' ? 2 : 3, pv = providerOf(x.shipping_company);
+    var b = bucketOf(x), L = liveOf(x), lv = b === 'wait' ? 1 : b === 'road' ? 2 : 3;
     var url = null; try { if (x.tracking_number && g.GMTOffices && GMTOffices.trackUrlOf) url = GMTOffices.trackUrlOf(x.shipping_company, x.tracking_number); } catch (_) {}
-    var due = r2((Number(x.total_amount) || 0) - (Number(x.cash_payment) || 0)), nd = docsN(x);
-    var BT = 'border:1.5px solid #e5e7eb;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;font-weight:900;cursor:pointer;color:#0f172a;text-decoration:none;display:inline-flex;align-items:center;gap:4px';
+    var due = r2((Number(x.total_amount) || 0) - (Number(x.cash_payment) || 0)), nd = docsN(x), id = x.id;
     var rcv = L && L.receiver && typeof L.receiver === 'object' ? L.receiver.info : (L && L.receiver_info) || '';
     var snd = L && L.sender && typeof L.sender === 'object' ? (L.sender.desc + (L.sender.info ? ' · ' + L.sender.info : '')) : (L && L.sender) || '';
-    return '<div class="bg-white rounded-2xl border ' + (b === 'arr' ? 'border-red-300' : 'border-gray-200') + ' p-4 shadow-sm" data-inbound-card="' + esc(x.id) + '" data-inbound-bucket="' + b + '">' +
-      miniBar(lv) +
-      '<div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0">' +
-        '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="background:#dbeafe;color:#1e40af;border-radius:999px;padding:1px 8px;font-size:10.5px;font-weight:900">📦 مشتريات جاية</span>' +
-        '<span style="font-size:11px;color:#64748b;font-weight:800">' + esc(x.inv_number || '#' + x.id) + ' · ' + esc(String(x.inv_date || '').slice(0, 10)) + '</span></div>' +
-        '<div style="font-weight:900;font-size:15px;margin-top:4px">🏭 ' + esc(x.supplier || 'مورّد') + '</div>' +
-        '<div style="font-size:12px;color:#475569;margin-top:2px">' + (Number(x.total_qty) || 0) + ' قطعة · ' + (Number(x.items_count) || 0) + ' صنف · ' + r2(x.total_amount).toFixed(2) + '$' + (due > 0.005 ? ' · <b style="color:#b91c1c">علينا ' + due.toFixed(2) + '$</b>' : ' · <b style="color:#15803d">مدفوعة</b>') + '</div>' +
-      '</div></div>' +
-      (x.tracking_number ? '<div style="margin-top:6px;font-size:12.5px;font-weight:800">🚚 ' + esc(x.shipping_company || 'شركة؟') + ' · 🔖 <b dir="ltr">' + esc(x.tracking_number) + '</b>' + (snd ? '<div style="font-size:11.5px;color:#64748b;font-weight:700">من: ' + esc(snd) + (rcv ? ' ⇐ إلى: ' + esc(rcv) : '') + '</div>' : '') + '</div>'
-        : '<div style="margin-top:6px;font-size:12px;font-weight:800;color:#b45309">🕓 بانتظار الشحن — لمّا يبعتها المورّد حطّ إيصال الشحن (الماسح بيقرا الرقم)</div>') +
-      (poStale(x) ? '<div data-inbound-stale style="margin-top:6px;border-radius:10px;padding:5px 10px;background:#fff7ed;color:#c2410c;font-size:12px;font-weight:900">⚠️ ما تحرّكت عند الشركة من ' + poStale(x) + ' يوم — راسل مكتب الوجهة أو تأكّد من الرقم</div>' : '') +
-      (L && L.status && !L.__err ? '<div style="margin-top:6px;border-radius:10px;padding:6px 10px;background:' + (b === 'arr' ? '#fee2e2' : '#eef2ff') + ';color:' + (b === 'arr' ? '#b91c1c' : '#1f348f') + ';font-size:12px;font-weight:800">حالة الشحنة عند ' + esc(x.shipping_company || 'الشركة') + ': <b>' + esc(L.status) + '</b>' + (L.status_at ? ' <span dir="ltr" style="opacity:.7">' + esc(L.status_at) + '</span>' : '') + (b === 'arr' ? '<div style="font-weight:900">📍 وصلت — روح استلمها</div>' : '') + '</div>' : '') +
-      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' +
-        (!x.tracking_number ? '<label style="' + BT + ';border-color:#fcd34d;background:#fffbeb;color:#92400e">📷 إيصال الشحن<input type="file" accept="image/*" data-inbound-file="' + esc(x.id) + '" style="display:none"></label><button type="button" data-inbound-num="' + esc(x.id) + '" style="' + BT + '">✏️ رقم يدوي</button>' : '') +
-        (nd ? '<button type="button" data-inbound-docs="' + esc(x.id) + '" style="' + BT + '">📄 الإيصال والمستندات (' + nd + ')</button>' : '') +
-        (x.tracking_number ? '<button type="button" data-inbound-msg="' + esc(x.id) + '" style="' + BT + '">💬 راسل مكتب الوجهة</button>' : '') +
-        '<button type="button" data-inbound-log="' + esc(x.id) + '" style="' + BT + '">📜 المراسلات</button>' +
-        (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener" style="' + BT + ';border-color:#c7d2fe;color:#3730a3">🔗 تتبّع</a>' : '') +
-        '<a href="purchase.html?inv=' + encodeURIComponent(x.id) + '" style="' + BT + '">🧾 فاتورة الشراء</a>' +
-        '<button type="button" data-inbound-recv="' + esc(x.id) + '" style="' + BT + ';border-color:#16a34a;background:#16a34a;color:#fff">✅ تأكيد الاستلام</button>' +
-      '</div></div>';
+    var primary = b === 'wait'
+      ? '<label class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl text-xs font-black transition-colors text-center cursor-pointer">📷 حطّ إيصال الشحن<input type="file" accept="image/*" data-inbound-file="' + esc(id) + '" style="display:none"></label>'
+      : '<button type="button" data-inbound-recv="' + esc(id) + '" class="flex-1 ' + (b === 'arr' ? 'bg-red hover:bg-red-800 text-white' : 'bg-yellow-400 hover:bg-yellow-500 !text-gray-900') + ' py-3 rounded-xl text-xs font-black transition-colors">✅ تأكيد الاستلام</button>';
+    var icons = [
+      x.tracking_number ? (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener" class="' + IB + ' bg-white border border-gray-200 text-gray-700 hover:bg-gray-50" title="تتبّع الشحنة بموقع الشركة">' + lucI('map-pin') + '</a>' : '')
+        : icoBtn('data-inbound-num', id, 'bg-amber-50 border border-amber-200 text-amber-600 hover:bg-amber-100', 'بلا رقم تتبّع — اكتبه بإيدك', lucI('search-x')),
+      x.tracking_number ? icoBtn('data-inbound-msg', id, 'bg-white border border-gray-200 text-gray-600 hover:text-red-600', 'فرع شركة الشحن (الوجهة)', '🏢') : '',
+      nd ? icoBtn('data-inbound-docs', id, 'bg-amber-50 border border-amber-200 text-amber-600 hover:bg-amber-100', 'عرض إيصال الشحن والمستندات (' + nd + ')', rcptI()) : '',
+      b === 'wait' ? '<button type="button" data-inbound-recv="' + esc(id) + '" class="h-10 px-2.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-center text-emerald-700 text-[11px] font-black shrink-0" title="وصلت بدون شركة شحن (باليد) — تأكيد الاستلام">✅ استلمناها</button>' : '',
+      icoBtn('data-inbound-more', id, 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-lg font-black leading-none', 'خيارات أخرى: المراسلات · تغيير الرقم · الفاتورة', '⋮')
+    ];
+    return '<div class="order-card card-shadow relative mb-3' + (b === 'arr' ? ' ring-2 ring-red-200' : '') + '" data-inbound-card="' + esc(id) + '" data-inbound-bucket="' + b + '" data-status="shipped">' +
+      '<div class="mb-2 flex items-center gap-2 flex-wrap" dir="ltr"><span class="inline-block bg-gray-100 text-gray-600 font-black font-mono text-xs px-3 py-1 rounded-lg tracking-wider">' + esc(x.inv_number || '#' + id) + '</span></div>' +
+      miniBar(lv) + liveChip(L, b, x.shipping_company) +
+      '<div class="mb-2 flex items-center gap-2 flex-wrap"><span class="order-linked-badge">🔗 فاتورة شراء ' + esc(x.inv_number || '') + '</span>' +
+        '<a href="purchase.html?inv=' + encodeURIComponent(id) + '" data-inbound-inv style="' + LINKBTN + '" title="بطاقة فاتورة الشراء: بنودها ودفعها">🧾 الفاتورة</a></div>' +
+      '<div class="mb-1"><span style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:2px 7px;font-size:9px;font-weight:900;color:#1e3a8a;">📥 مشتريات جاية إلنا</span></div>' +
+      '<div class="flex justify-between items-start mb-3"><div><h4 class="font-black text-gray-800 text-sm">' + esc(x.supplier || 'مورّد') + '</h4>' +
+        '<p class="text-[10px] text-gray-400 font-bold">' + esc(String(x.inv_date || '').slice(0, 10)) + '</p></div>' +
+        '<span class="text-left leading-tight shrink-0"><span class="text-yellow-700 font-black text-lg">$' + r2(x.total_amount).toLocaleString() + '</span>' +
+        (due > 0.005 ? '<span class="block text-[10px] font-black text-red-700">علينا $' + due.toFixed(2) + '</span>' : '<span class="block text-[10px] font-black text-emerald-700">مدفوعة</span>') + '</span></div>' +
+      '<div class="text-[11px] text-gray-500 mb-4 pt-3 border-t border-gray-50 space-y-1">' +
+        '<div class="font-bold">' + esc(itemsLine(x)) + '</div>' +
+        '<p>📍 الوجهة: <span style="font-weight:900">' + esc(brName(x.dest_branch)) + '</span>' + (rcv ? ' — ' + esc(rcv) : '') + '</p>' +
+        (x.shipping_company ? '<p>🏭 ' + (snd ? 'من: ' + esc(snd) + ' — ' : '') + '<span class="text-orange-500">' + esc(x.shipping_company) + '</span></p>' : '') +
+        (x.tracking_number ? '<p class="text-yellow-700 font-black" dir="rtl">🔖 <span dir="ltr">' + esc(x.tracking_number) + '</span></p>' : '<p class="text-amber-700 font-black">🕓 بانتظار الشحن — لمّا يبعتها المورّد حطّ إيصال الشحن (الماسح بيقرا الرقم)</p>') +
+        (poStale(x) ? '<p data-inbound-stale class="text-orange-700 font-black">⚠️ ما تحرّكت عند الشركة من ' + poStale(x) + ' يوم — راسل مكتب الوجهة أو تأكّد من الرقم</p>' : '') +
+        (x.shipping_notes ? '<p class="text-gray-600">📝 ' + esc(String(x.shipping_notes).slice(0, 160)) + '</p>' : '') +
+      '</div>' + rowOf(primary, icons) + '</div>';
   }
   /* ══ (ORD-F19 · المالك seq B1270 «تبويب مشتريات والنقل وتبويب لحاله للمرتجعات وتبويب يجمع كلّ الشحنات … ومربعات فوق متل الجرد: حلب · حمص …»)
      فوق «لازم نستلمها»: تبويبات بعدّاداتها + مربّع لكلّ فرع وجهة (كم جاي · كم وصل). مربّع الفرع = نفس فلتر الفرع تحت (filter-branch) ══ */
@@ -311,28 +342,54 @@
       sel.value = sel.value === v ? '' : v; try { render(); } catch (_) {} }
   });
   function trfCardHTML(x) {
-    var BT = 'border:1.5px solid #e5e7eb;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;font-weight:900;cursor:pointer;color:#0f172a;text-decoration:none;display:inline-flex;align-items:center;gap:4px';
-    var sh = trfShip(x), L = trfLive(x), b = trfBucket(x), lv = b === 'wait' ? 1 : b === 'road' ? 2 : 3, to = brName(x.to_branch, x.to_branch_name);
+    var sh = trfShip(x), L = trfLive(x), b = trfBucket(x), lv = b === 'wait' ? 1 : b === 'road' ? 2 : 3, to = brName(x.to_branch, x.to_branch_name), id = x.id;
     var url = null; try { if (sh && sh.tracking_number && g.GMTOffices && GMTOffices.trackUrlOf) url = GMTOffices.trackUrlOf(sh.shipping_company, sh.tracking_number); } catch (_) {}
     var rcv = L && L.receiver && typeof L.receiver === 'object' ? L.receiver.info : '', snd = L && L.sender && typeof L.sender === 'object' ? L.sender.info : '';
-    return '<div class="bg-white rounded-2xl border ' + (b === 'arr' ? 'border-red-300' : 'border-violet-200') + ' p-4 shadow-sm" data-inbound-trf="' + esc(x.id) + '" data-trf-bucket="' + b + '">' + miniBar(lv) +
-      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="background:#ede9fe;color:#5b21b6;border-radius:999px;padding:1px 8px;font-size:10.5px;font-weight:900">🔁 نقل</span>' +
-      '<span style="font-size:11px;color:#64748b;font-weight:800">' + esc(x.transfer_number || '') + ' · ' + esc(String(x.sent_at || x.created_at || '').slice(0, 10)) + '</span></div>' +
-      '<div style="font-weight:900;font-size:15px;margin-top:4px">' + esc(brName(x.from_branch, x.from_branch_name)) + ' ⇐ ' + esc(to) + '</div>' +
-      ((x.title || x.note) ? '<div style="font-size:12px;color:#475569;margin-top:2px">' + esc(String(x.title || x.note).slice(0, 140)) + '</div>' : '') +
-      (sh && sh.tracking_number ? '<div style="margin-top:6px;font-size:12.5px;font-weight:800">🚚 ' + esc(sh.shipping_company || '') + ' · 🔖 <b dir="ltr">' + esc(sh.tracking_number) + '</b>' + (snd || rcv ? '<div style="font-size:11.5px;color:#64748b;font-weight:700">' + esc(snd) + (rcv ? ' ⇐ ' + esc(rcv) : '') + '</div>' : '') + '</div>'
-        : '<div style="margin-top:6px;font-size:12px;font-weight:800;color:#b45309">🕓 بانتظار الشحن — إذا انبعت مع شركة شحن حطّ الإيصال (الماسح بيقرا الرقم)' + (x.created_by ? ' · بعتها ' + esc(x.created_by) : '') + '</div>') +
-      (trStale(x) ? '<div data-inbound-stale style="margin-top:6px;border-radius:10px;padding:5px 10px;background:#fff7ed;color:#c2410c;font-size:12px;font-weight:900">⚠️ ما تحرّكت عند الشركة من ' + trStale(x) + ' يوم — راسل مكتب الوجهة</div>' : '') +
-      (L && L.status && !L.__err ? '<div style="margin-top:6px;border-radius:10px;padding:6px 10px;background:' + (b === 'arr' ? '#fee2e2' : '#f5f3ff') + ';color:' + (b === 'arr' ? '#b91c1c' : '#5b21b6') + ';font-size:12px;font-weight:800">حالة الشحنة عند ' + esc(sh.shipping_company || '') + ': <b>' + esc(L.status) + '</b>' + (b === 'arr' ? '<div style="font-weight:900">📍 وصلت — روح استلمها</div>' : '') + '</div>' : '') +
-      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' +
-        (!(sh && sh.tracking_number) ? '<label style="' + BT + ';border-color:#fcd34d;background:#fffbeb;color:#92400e">📷 إيصال الشحن<input type="file" accept="image/*" data-trf-file="' + esc(x.id) + '" style="display:none"></label><button type="button" data-trf-num="' + esc(x.id) + '" style="' + BT + '">✏️ رقم يدوي</button>' : '') +
-        (sh && sh.doc_path ? '<button type="button" data-trf-doc="' + esc(x.id) + '" style="' + BT + '">📄 الإيصال</button>' : '') +
-        (sh && sh.tracking_number ? '<button type="button" data-trf-msg="' + esc(x.id) + '" style="' + BT + '">💬 راسل مكتب الوجهة</button>' : '') +
-        (sh && sh.tracking_number ? (Number(sh.fee_usd) > 0 ? '<span data-trf-fee-done style="' + BT + ';border-color:#bbf7d0;background:#f0fdf4;color:#166534;cursor:default">💵 أجرة ' + esc(Number(sh.fee_usd)) + '$ ⇐ مصروف ' + esc(to) + '</span>'
-          : '<button type="button" data-trf-fee="' + esc(x.id) + '" style="' + BT + ';border-color:#fde68a;color:#92400e">💵 أجرة الشحن</button>') : '') +
-        (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener" style="' + BT + ';border-color:#c7d2fe;color:#3730a3">🔗 تتبّع</a>' : '') +
-        '<a href="pos.html?go=incoming" data-trf-recv style="' + BT + ';border-color:#16a34a;background:#16a34a;color:#fff">✅ تأكيد الاستلام (' + esc(to) + ')</a>' +
-      '</div></div>';
+    var hasN = !!(sh && sh.tracking_number), fee = sh && Number(sh.fee_usd) > 0 ? Number(sh.fee_usd) : 0;
+    var primary = !hasN
+      ? '<label class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl text-xs font-black transition-colors text-center cursor-pointer">📷 حطّ إيصال الشحن<input type="file" accept="image/*" data-trf-file="' + esc(id) + '" style="display:none"></label>'
+      : '<a href="pos.html?go=incoming" data-trf-recv class="flex-1 text-center ' + (b === 'arr' ? 'bg-red hover:bg-red-800 text-white' : 'bg-yellow-400 hover:bg-yellow-500 !text-gray-900') + ' py-3 rounded-xl text-xs font-black transition-colors" title="استلام النقل بالتوقيع بنقطة البيع">✅ تأكيد الاستلام (' + esc(to) + ')</a>';
+    var icons = [
+      hasN ? (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener" class="' + IB + ' bg-white border border-gray-200 text-gray-700 hover:bg-gray-50" title="تتبّع الشحنة بموقع الشركة">' + lucI('map-pin') + '</a>' : '')
+        : icoBtn('data-trf-num', id, 'bg-amber-50 border border-amber-200 text-amber-600 hover:bg-amber-100', 'بلا رقم تتبّع — اكتبه بإيدك', lucI('search-x')),
+      !hasN ? '<a href="pos.html?go=incoming" data-trf-recv class="h-10 px-2.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-center text-emerald-700 text-[11px] font-black shrink-0" title="وصلت بدون شركة شحن (باليد) — تأكيد الاستلام بنقطة البيع">✅ استلمناها</a>' : '',
+      hasN ? icoBtn('data-trf-msg', id, 'bg-white border border-gray-200 text-gray-600 hover:text-red-600', 'فرع شركة الشحن (الوجهة)', '🏢') : '',
+      sh && sh.doc_path ? icoBtn('data-trf-doc', id, 'bg-amber-50 border border-amber-200 text-amber-600 hover:bg-amber-100', 'عرض إيصال الشحن', rcptI()) : '',
+      hasN ? (fee ? '<span data-trf-fee-done class="h-10 px-2.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-center text-emerald-700 text-[11px] font-black shrink-0" title="أجرة الشحن مسجّلة مصروف على ' + esc(to) + '">💵 أجرة ' + esc(fee) + '$ ⇐ مصروف ' + esc(to) + '</span>'
+        : '<button type="button" data-trf-fee="' + esc(id) + '" class="h-10 px-2.5 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-center text-amber-800 text-[11px] font-black shrink-0" title="أجرة الشحن ⇐ مصروف على ' + esc(to) + '">💵 أجرة الشحن</button>') : '',
+      icoBtn('data-trf-more', id, 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-lg font-black leading-none', 'خيارات أخرى: المراسلات · تغيير الرقم', '⋮')
+    ];
+    return '<div class="order-card card-shadow relative mb-3' + (b === 'arr' ? ' ring-2 ring-red-200' : '') + '" data-inbound-trf="' + esc(id) + '" data-trf-bucket="' + b + '" data-status="shipped">' +
+      '<div class="mb-2 flex items-center gap-2 flex-wrap" dir="ltr"><span class="inline-block bg-gray-100 text-gray-600 font-black font-mono text-xs px-3 py-1 rounded-lg tracking-wider">' + esc(x.transfer_number || '') + '</span></div>' +
+      miniBar(lv) + liveChip(L, b, sh && sh.shipping_company) +
+      '<div class="mb-2 flex items-center gap-2 flex-wrap"><span class="order-linked-badge">🔗 فاتورة نقل ' + esc(x.transfer_number || '') + '</span></div>' +
+      '<div class="mb-1"><span style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:2px 7px;font-size:9px;font-weight:900;color:#1e3a8a;">🚚 نقلٌ بين الفروع — جاي إلنا</span></div>' +
+      '<div class="flex justify-between items-start mb-3"><div><h4 class="font-black text-gray-800 text-sm">' + esc(brName(x.from_branch, x.from_branch_name)) + ' ⇐ ' + esc(to) + '</h4>' +
+        '<p class="text-[10px] text-gray-400 font-bold">' + esc(String(x.sent_at || x.created_at || '').slice(0, 10)) + (x.created_by ? ' · بعتها ' + esc(x.created_by) : '') + '</p></div></div>' +
+      '<div class="text-[11px] text-gray-500 mb-4 pt-3 border-t border-gray-50 space-y-1">' +
+        ((x.title || x.note) ? '<div class="font-bold">' + esc(String(x.title || x.note).slice(0, 140)) + '</div>' : '') +
+        '<p>📍 الوجهة: <span style="font-weight:900">' + esc(to) + '</span>' + (rcv ? ' — ' + esc(rcv) : '') + '</p>' +
+        (sh && sh.shipping_company ? '<p>🏭 ' + (snd ? 'من: ' + esc(snd) + ' — ' : '') + '<span class="text-orange-500">' + esc(sh.shipping_company) + '</span></p>' : '') +
+        (hasN ? '<p class="text-yellow-700 font-black">🔖 <span dir="ltr">' + esc(sh.tracking_number) + '</span></p>' : '<p class="text-amber-700 font-black">🕓 بانتظار الشحن — إذا انبعت مع شركة شحن حطّ الإيصال (الماسح بيقرا الرقم)</p>') +
+        (trStale(x) ? '<p data-inbound-stale class="text-orange-700 font-black">⚠️ ما تحرّكت عند الشركة من ' + trStale(x) + ' يوم — راسل مكتب الوجهة</p>' : '') +
+      '</div>' + rowOf(primary, icons) + '</div>';
+  }
+  /* ⋮ — نفس فكرة «خيارات أخرى» بالأوردر: كلّ اللي ما إلو مكان بالسطر */
+  async function moreMenu(kind, id) {
+    var ch = kind === 'po'
+      ? [{ k: 'log', t: '📜 المراسلات' }, { k: 'num', t: '✏️ تغيير رقم التتبّع / الشركة' }, { k: 'inv', t: '🧾 فتح فاتورة الشراء' }, { k: 'recv', t: '✅ تأكيد الاستلام' }]
+      : [{ k: 'num', t: '✏️ تغيير رقم التتبّع / الشركة' }, { k: 'recv', t: '✅ تأكيد الاستلام (نقطة البيع)' }];
+    var k = g.GMTAsk && GMTAsk.choose ? await GMTAsk.choose('خيارات الشحنة', { title: '⋮ خيارات', choices: ch }) : null;
+    if (!k) return;
+    if (kind === 'po') {
+      if (k === 'log') return contactLog(id);
+      if (k === 'num') { try { if (await linkFile(id, null)) refresh(null, true); } catch (er) { try { showToast('⚠️ ' + er.message, 'err'); } catch (_) {} } return; }
+      if (k === 'inv') { location.href = 'purchase.html?inv=' + encodeURIComponent(id); return; }
+      if (k === 'recv') return recvPurchase(id, null);
+    } else {
+      if (k === 'num') { try { if (await linkTrf(id, null)) refresh(null, true); } catch (er) { try { showToast('⚠️ ' + er.message, 'err'); } catch (_) {} } return; }
+      if (k === 'recv') { location.href = 'pos.html?go=incoming'; }
+    }
   }
   /* (ORD-F26 · seq B1280 «فاتورة النقل اجور شحنها مصروف من المستلم» · «كله بالدولار») أجرة شحن النقل ⇐ مصروف على الفرع المستلِم:
      سطر gmt_expenses (فرع الوجهة · تشغيلي · «أجور شحن نقل») — الأدمن بيختار «انخصمت هلّق» (معتمد) أو «للموافقة» · الموظّف ⇐ للموافقة متل مصروف نقطة البيع
@@ -392,6 +449,7 @@
       var bd = doc.getElementById('badge-in-' + k); if (bd) bd.textContent = by[k].length;
       el.innerHTML = by[k].length ? by[k].map(cardHTML).join('') : '<p style="font-size:11.5px;color:#94a3b8;font-weight:700;padding:4px 2px">—</p>';
     });
+    try { if (g.lucide && lucide.createIcons) lucide.createIcons(); } catch (_) {}
     if (!_cardsBusy && g.GMTPoDocs && GMTPoDocs.loadCounts && !renderCards._docs) { renderCards._docs = 1; _cardsBusy = true; GMTPoDocs.loadCounts().then(function () { _cardsBusy = false; renderCards(); }).catch(function () { _cardsBusy = false; }); }
   }
   /* مراسلة مكتب الوجهة (وين بدنا نستلمها) — من اللي قرأناه عند الشركة (المرسل إليه · الفرع) أو بتختار المكتب · بتنسجّل */
@@ -452,6 +510,8 @@
     if ((b = t.closest('[data-trf-num]'))) { try { if (await linkTrf(b.getAttribute('data-trf-num'), null)) refresh(null, true); } catch (er) { try { showToast('⚠️ ' + er.message, 'err'); } catch (_) {} } return; }
     if ((b = t.closest('[data-trf-msg]'))) { contactTrfOffice(b.getAttribute('data-trf-msg')); return; }
     if ((b = t.closest('[data-trf-fee]'))) { feeTrf(b.getAttribute('data-trf-fee')); return; }
+    if ((b = t.closest('[data-inbound-more]'))) { moreMenu('po', b.getAttribute('data-inbound-more')); return; }
+    if ((b = t.closest('[data-trf-more]'))) { moreMenu('trf', b.getAttribute('data-trf-more')); return; }
     if ((b = t.closest('[data-trf-doc]'))) { var sh = SHP[b.getAttribute('data-trf-doc')]; if (sh && sh.doc_path && g.GMTPoDocs) GMTPoDocs.openDoc({ path: sh.doc_path }); return; }
   });
   doc.addEventListener('change', async function (e) {

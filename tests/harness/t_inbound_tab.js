@@ -32,9 +32,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(r.badge === '4', '⑤ عدّاد التبويب = 3 مشتريات + 1 مرتجع: ' + r.badge);
   const c = await pg.evaluate(() => document.querySelector('[data-inbound-card="7401"]').innerText.replace(/\s+/g, ' '));
   ok(/مشتريات جاية/.test(c) && /بانتظار الشحن/.test(c) && /بالطريق/.test(c) && /259214/.test(c) && /تسيير الشحنات/.test(c) && /دمشق - فكتوريا/.test(c) && /حلب - الفرقان/.test(c), '② البطاقة: الشارة · المراحل · الرقم · حالة الشركة (المحفوظة) · من ⇐ إلى');
-  ok(/راسل مكتب الوجهة/.test(c) && /المراسلات/.test(c) && /فاتورة الشراء/.test(c) && /تأكيد الاستلام/.test(c), '② الأزرار: مراسلة · المراسلات · الفاتورة · ✅ تأكيد الاستلام');
+  /* (ORD-F27 · B1283) نفس بطاقة الأوردر: زرّ كبير + أيقونات (🏢 مكتب · ⋮ فيها المراسلات) + «🔗 فاتورة شراء» بزرّ «🧾 الفاتورة» */
+  const ch = await pg.evaluate(() => (document.querySelector('[data-inbound-card="7401"]') || {}).outerHTML || '');
+  ok(/data-inbound-msg/.test(ch) && /data-inbound-more/.test(ch) && /data-inbound-inv/.test(ch) && /فاتورة شراء/.test(c) && /تأكيد الاستلام/.test(c) && /order-card/.test(ch), '② نفس بطاقة الأوردر: 🏢 مراسلة · ⋮ (المراسلات) · 🔗 فاتورة شراء + 🧾 الفاتورة · ✅ تأكيد الاستلام');
   const w = await pg.evaluate(() => document.querySelector('[data-inbound-card="7403"]').innerText);
-  ok(/إيصال الشحن/.test(w) && /رقم يدوي/.test(w), '② «بانتظار الشحن» ⇐ 📷 إيصال الشحن + ✏️ رقم يدوي');
+  ok(/إيصال الشحن/.test(w) && /استلمناها/.test(w) && await pg.evaluate(() => !!document.querySelector('[data-inbound-bucket="wait"] [data-inbound-num]')), '② «بانتظار الشحن» ⇐ 📷 حطّ إيصال الشحن (الزرّ الكبير) + ✏️ رقم + ✅ استلمناها');
   await pg.evaluate(() => { window.__wa = null; window.openWhatsAppChat = (p, t) => { window.__wa = { p, t }; return {}; }; window.copyToClipboard = async () => true; });
   await pg.evaluate(() => document.querySelector('[data-inbound-card="7401"] [data-inbound-msg]').click()); await sleep(1500);
   const wa = await pg.evaluate(() => window.__wa);

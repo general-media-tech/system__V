@@ -160,6 +160,15 @@
     paint(); refresh();
     return w;
   }
-  g.GMTPoDocs = { guessKind: guessKind, pathFor: pathFor, sizeTxt: sizeTxt, loadCounts: loadCounts, countOf: countOf, list: list, upload: upload, openDoc: openDoc, voidDoc: voidDoc, panel: panel, KIND: KIND };
+  /* (seq B1284) محتوى ملفّ (للقراءة بالنظام — الباكينج ليست للشحنة) — نفس رابط الخادم الموقَّع تبع openDoc · بلا نافذة */
+  async function blobOf(doc) {
+    var tok = ''; try { tok = (g.GMTAuth && GMTAuth.admin && GMTAuth.admin.token) ? GMTAuth.admin.token() : ''; } catch (_) {}
+    if (!tok || !doc || !doc.path) return null;
+    var M = db(), r = await fetch(M.url + '/functions/v1/gmt-admin', { method: 'POST', cache: 'no-store', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'doc_url', path: doc.path, token: tok }) });
+    var j = null; try { j = await r.json(); } catch (_) {}
+    if (!r.ok || !j || !j.url) return null;
+    var f = await fetch(j.url); return f.ok ? await f.blob() : null;
+  }
+  g.GMTPoDocs = { blobOf: blobOf, guessKind: guessKind, pathFor: pathFor, sizeTxt: sizeTxt, loadCounts: loadCounts, countOf: countOf, list: list, upload: upload, openDoc: openDoc, voidDoc: voidDoc, panel: panel, KIND: KIND };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTPoDocs;
 })(typeof window !== 'undefined' ? window : globalThis);

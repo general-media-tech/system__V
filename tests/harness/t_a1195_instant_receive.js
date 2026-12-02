@@ -54,7 +54,7 @@ const dump = () => H.call('/__dump', undefined, 'GET');
   await pg.evaluate(() => { const m = document.getElementById('instantModal'); m && m.classList.remove('open'); });
   const [I5] = await H.call('/rest/v1/import_log', [{ id: 9501, inv_number: 'PO-T-9501', inv_type: 'instant', status: 'transit', supplier: 'مورّد شحنة', dest_branch: 'haleb', total_amount: 50, cash_payment: 0, items_snapshot: [{ id: A.id, name: A.name, qty: 2, unit_price: 25 }] }]);
   const un = await pg.evaluate(() => { ships.push({ id: 9501, inv_number: 'PO-T-9501', inv_type: 'instant', status: 'transit' }, { id: 9502, inv_number: 'PO-T-9502', inv_type: 'instant', status: 'arrived' }); return GMTPoShip.unshipped(ships, []).map(x => x.inv_number); });
-  ok(un.includes('PO-T-9501') && !un.includes('PO-T-9502'), '④ فوري «لسّا ما استلمت» بيطلع بفواتير «بلا شحنة» (ممكن ينحطّ بشحنة قادمة) — والواصل لأ');
+  ok(!un.includes('PO-T-9501') && !un.includes('PO-T-9502'), '④ (seq B1283 بدل A1211) الفوري = شراء محلّي ⇐ ما بيطلع بفواتير الاستيراد «بلا شحنة» (شحنته بـ«📥 لازم نستلمها» بالأوردرات)');
   const real = errs.filter(e => !/status of (400|401|404|406|503)|Failed to load resource|favicon/.test(e));
   ok(!real.length, 'لا أخطاء JS ' + real.slice(0, 2).join(' / '));
   await browser.close();

@@ -1,5 +1,6 @@
 // (ORD-F15 · seq A1177/A1178 «اوردرات احيانا انا بشحنها بدون دفع بتكون في الدين» · B1281)
 //  ① «المراد تحصيله ٠» ⇐ خيار جديد «🤝 دين على الزبون — بيدفع بعدين» (وما بيطلع إذا قيمة الطلب نفسها ٠)
+//  ③ (ORD-F10 · seq 1160) الجهاز أدمن ⇐ ما في طلب كلمة سرّ مرّة تانية
 //  ② بعد الحفظ ⇐ دين «إلي عنده» على الزبون بقيمة الطلب بتبويب الديون + حدث «تسجيل الدين» بلا حركة كاش + الأوردر مربوط بالدين (🔗 دين)
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
@@ -11,7 +12,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     window.__ch = [];
     GMTAsk.choose = async (m, o) => { const ks = (o.choices || []).map(c => c.k); window.__ch.push({ m, ks }); if (/لا قيمة صفر/.test(m)) return ks.indexOf('debt') >= 0 ? 'debt' : null; return ks[0]; };
     GMTAsk.confirm = async () => false;
-    GMTAuth.admin.login = async () => 'المالك';
+    window.__login = 0; GMTAuth.admin.login = async () => { window.__login++; return 'المالك'; };
     window.blockIfUnconfirmed = () => false;
   });
   const fill = (price, collect) => pg.evaluate(({ price, collect }) => {
@@ -43,6 +44,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(ev && ev.kind === 'create' && Number(ev.amount) === 40 && !ev.cash_box, '② حدث «تسجيل الدين» بسجلّ الديون');
   ok(o && o.doc_type === 'debt' && o.doc_id === String(d.id), '② الأوردر مربوط بالدين (🔗 دين)');
   ok((D.gmt_audit || []).some(a => a.action === 'order_debt'), '② بالسجلّ (order_debt)');
+  ok(await pg.evaluate(() => window.__login === 0 && GMTRole.isAdmin()), '③ (ORD-F10) الجهاز أدمن ⇐ ما رجع طلب كلمة السرّ للقيمة صفر');
   ok(!errs.filter(e => !/favicon|404|400|406|503/.test(e)).length, 'لا أخطاء JS: ' + JSON.stringify(errs.filter(e => !/favicon|404|400|406|503/.test(e)).slice(0, 2)));
   await browser.close();
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);

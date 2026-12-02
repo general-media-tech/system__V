@@ -34,8 +34,9 @@
   /* فواتير استيراد لسّا ما وصلت وما إلها شحنة فعّالة ⇒ «بلا شحنة» */
   function unshipped(invoices, list) {
     var used = {}; (list || []).forEach(function (s) { if (s.status !== 'cancelled') ids(s).forEach(function (i) { used[i] = 1; }); });
-    /* (seq A1211) فوري «لسّا ما استلمت» (transit) ممكن ينحطّ بشحنة قادمة */
-    return (invoices || []).filter(function (x) { return x && (x.inv_type !== 'instant' || x.status === 'transit') && x.status !== 'arrived' && !/cancel/i.test(x.status || '') && !used[String(x.id)]; });
+    /* (seq B1283 · بدل A1211) الشراء الفوري = شراء محلّي من سوريا ⇐ شحنته محلّية بالأوردرات («📥 لازم نستلمها» · شركات الشحن السورية) — مو شحنة استيراد.
+       «مدى وعالم الاكسسوار … شحن محلي في سوريا يعني مشتريات فوريه من سوريا وليست مع من ربط شحنه» ⇐ ما بتطلع هون أبداً */
+    return (invoices || []).filter(function (x) { return x && x.inv_type !== 'instant' && x.status !== 'arrived' && !/cancel/i.test(x.status || '') && !used[String(x.id)]; });
   }
 
   /* ── القاعدة ── */
@@ -90,10 +91,50 @@
         FLOW.slice(FLOW.indexOf(s.status) + 1).map(function (k) { return '<button data-ship-st="' + k + '" data-id="' + esc(s.id) + '" style="' + BTN + '">' + STATUS[k][0] + '</button>'; }).join('') +
         '<button data-ship-st="cancelled" data-id="' + esc(s.id) + '" style="' + BTN + ';color:#991b1b">✖ إلغاء</button></div>' : '') + '</div>';
   }
+  /* (PUR-F19 · seq B1284 «لما بنشيء شحنة خاصة الصينية لحالك عبّي بيانات من البكينج ليست الشحنة … وحط تاريخ وصول متوقع بعد 40 يوم تقريبا»)
+     ① الكراتين/الوزن/الحجم = مجموع الباكينج ليست للفواتير المختارة (البيان المحفوظ customs_decl.totals ⇐ وإلّا ملفّ «📦 باكينج ليست» المرفوع على الفاتورة بيتقرا)
+     ② الصينية ⇐ الوصول المتوقّع = الانطلاق (أو اليوم) + ٤٠ يوم — بس للخانة الفاضية أو اللي عبّيناها نحن (data-auto) · اللي بتكتبه بإيدك ما بينلمس */
+  var CN_DAYS = 40;
+  function addDays(d, n) { var x = d ? new Date(d + 'T12:00:00') : new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); }
+  function declTotals(x) { var d = x && x.customs_decl; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_) { d = null; } } return d && d.totals ? d.totals : null; }
+  var PACK = {};   /* invoice id ⇒ {cartons,kg,cbm} من ملفّ الباكينج (بعد أوّل قراءة) */
+  async function packOf(x) {
+    var k = String(x.id); if (PACK[k] !== undefined) return PACK[k];
+    var t = declTotals(x); if (t) return (PACK[k] = { cartons: t.cartons || 0, kg: t.kg || 0, cbm: t.cbm || 0, src: 'decl' });
+    PACK[k] = null;
+    if (!g.GMTPoDocs || !GMTPoDocs.list || !GMTPoDocs.blobOf || !g.GMTPacking || !g.GMTLazyLib) return null;
+    try {
+      var docs = (await GMTPoDocs.list({ invoice_id: x.id })).filter(function (d) { return !d.voided && d.kind === 'packing' && /\.(xlsx|xls|csv)$/i.test(d.name || ''); });
+      if (!docs.length) return null;
+      var b = await GMTPoDocs.blobOf(docs[0]); if (!b) return null;
+      await GMTLazyLib.need('xlsx');
+      var wb = XLSX.read(await b.arrayBuffer(), { type: 'array' }), best = null;
+      wb.SheetNames.forEach(function (n) { var ws = wb.Sheets[n], rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }), mg = (ws['!merges'] || []).map(function (m) { return { r1: m.s.r, c1: m.s.c, r2: m.e.r, c2: m.e.c }; });
+        var P = GMTPacking.parse(rows, mg); if (P.ok && (!best || P.lines.length > best.lines.length)) best = P; });
+      if (best) PACK[k] = { cartons: best.totals.cartons || 0, kg: best.totals.kg || 0, cbm: best.totals.cbm || 0, src: 'file', file: docs[0].name };
+    } catch (_) {}
+    return PACK[k];
+  }
+  async function autoFill(f, invoices) {
+    if (!f) return;
+    var byId = {}; (invoices || []).forEach(function (x) { byId[String(x.id)] = x; });
+    var sel = [].slice.call(f.querySelectorAll('[data-sf-inv]:checked')).map(function (el) { return byId[el.getAttribute('data-sf-inv')]; }).filter(Boolean);
+    var put = function (k, v) { var el = f.querySelector('[data-sf="' + k + '"]'); if (!el) return; if (el.value && el.getAttribute('data-auto') !== '1') return; el.value = v == null || v === '' ? '' : v; el.setAttribute('data-auto', '1'); };
+    var china = sel.some(function (x) { return x.inv_type === 'china'; }), etd = (f.querySelector('[data-sf="etd"]') || {}).value || '';
+    if (china) put('eta', addDays(etd, CN_DAYS));
+    var note = f.querySelector('[data-sf-pack]');
+    if (!sel.length) { if (note) note.textContent = ''; return; }
+    if (note) note.textContent = '⏳ عم اقرا الباكينج ليست…';
+    var T = { cartons: 0, kg: 0, cbm: 0 }, got = 0, miss = [];
+    for (var i = 0; i < sel.length; i++) { var P = await packOf(sel[i]); if (P) { got++; T.cartons += P.cartons; T.kg += P.kg; T.cbm += P.cbm; } else miss.push(sel[i].inv_number || ('#' + sel[i].id)); }
+    if (got) { put('cartons', T.cartons || ''); put('kg', Math.round(T.kg * 100) / 100 || ''); put('cbm', Math.round(T.cbm * 1000) / 1000 || ''); }
+    if (note) note.textContent = got ? '📦 الكراتين والوزن والحجم من الباكينج ليست' + (miss.length ? ' · ما في باكينج لـ' + miss.join('، ') : '') + (china ? ' · الوصول المتوقّع بعد ' + CN_DAYS + ' يوم' : '')
+      : (miss.length ? '📦 ما في باكينج ليست مرفوع لـ' + miss.join('، ') + ' — ارفعه من 📎 المستندات بالفاتورة' : '') + (china ? (miss.length ? ' · ' : '') + 'الوصول المتوقّع بعد ' + CN_DAYS + ' يوم' : '');
+  }
   function form(s, invoices, list) {
     s = s || {}; var sel = ids(s), carriers = {};
     (list || []).forEach(function (x) { if (x.carrier) carriers[x.carrier] = 1; }); (invoices || []).forEach(function (x) { if (x.shipping_company) carriers[String(x.shipping_company).trim()] = 1; });
-    var pick = (invoices || []).filter(function (x) { return (x.inv_type !== 'instant' || x.status === 'transit' || sel.indexOf(String(x.id)) >= 0) && (x.status !== 'arrived' || sel.indexOf(String(x.id)) >= 0) && !/cancel/i.test(x.status || ''); });
+    var pick = (invoices || []).filter(function (x) { return (x.inv_type !== 'instant' || sel.indexOf(String(x.id)) >= 0) && (x.status !== 'arrived' || sel.indexOf(String(x.id)) >= 0) && !/cancel/i.test(x.status || ''); });
     var other = {}; (list || []).forEach(function (x) { if (String(x.id) !== String(s.id) && x.status !== 'cancelled') ids(x).forEach(function (i) { (other[i] = other[i] || []).push(x.ref); }); });
     return '<div data-ship-form style="border:1.5px solid #1f348f;border-radius:14px;padding:12px;margin-bottom:10px;background:#f8fafc">' +
       '<div style="font-weight:900;margin-bottom:8px">' + (s.id ? '✏️ تعديل ' + esc(s.ref) : '➕ شحنة جديدة') + '</div>' +
@@ -107,6 +148,7 @@
       '<label style="font-size:11.5px;font-weight:800">الوزن كغ<input data-sf="kg" type="number" min="0" step="any" value="' + esc(s.kg || '') + '" style="' + INP + '"></label>' +
       '<label style="font-size:11.5px;font-weight:800">الحجم م³<input data-sf="cbm" type="number" min="0" step="any" value="' + esc(s.cbm || '') + '" style="' + INP + '"></label></div>' +
       '<datalist id="poship-carriers">' + Object.keys(carriers).map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>' +
+      '<div data-sf-pack style="font-size:11.5px;font-weight:800;color:#1f348f;margin-top:6px"></div>' +
       '<label style="display:block;font-size:11.5px;font-weight:800;margin-top:8px">ملاحظة<input data-sf="note" value="' + esc(s.note || '') + '" style="' + INP + '"></label>' +
       '<div style="font-size:12px;font-weight:900;margin:10px 0 4px">الفواتير بهالشحنة <span style="font-weight:700;color:#64748b">(فاتورة ممكن تكون بأكتر من شحنة إذا انقسمت)</span></div>' +
       '<div style="max-height:200px;overflow:auto;border:1px solid #e5e7eb;border-radius:10px;background:#fff">' + (pick.length ? pick.map(function (x) { var on = sel.indexOf(String(x.id)) >= 0;
@@ -170,10 +212,15 @@
         catch (err) { toast('تعذّر التحديث: ' + err.message, 'err'); }
       }
     });
+    w.addEventListener('change', function (e) {
+      var t = e.target; if (!t || !t.closest) return;
+      if (t.matches('[data-sf]')) t.removeAttribute('data-auto');   /* كتبتها بإيدك ⇐ ما منغيّرها */
+      if (t.matches('[data-sf-inv]') || t.matches('[data-sf="etd"]')) autoFill(box.querySelector('[data-ship-form]'), inv());
+    });
     loadAll().then(function () { if (o.focus === 'new') st.edit = 'new'; paint(); });
     paint();
     return w;
   }
-  g.GMTPoShip = { nextRef: nextRef, stateOf: stateOf, forInvoice: forInvoice, unshipped: unshipped, progress: progress, loadAll: loadAll, of: of, chipFor: chipFor, save: save, open: open, STATUS: STATUS };
+  g.GMTPoShip = { addDays: addDays, autoFill: autoFill, packOf: packOf, CN_DAYS: CN_DAYS, nextRef: nextRef, stateOf: stateOf, forInvoice: forInvoice, unshipped: unshipped, progress: progress, loadAll: loadAll, of: of, chipFor: chipFor, save: save, open: open, STATUS: STATUS };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTPoShip;
 })(typeof window !== 'undefined' ? window : globalThis);
