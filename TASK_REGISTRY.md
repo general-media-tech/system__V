@@ -3358,6 +3358,11 @@
 - اختبار `t_poitem` ١٠/١٠ · تحقّق بصري.
 - ⏳ م٢ (A988 §4–6): البند الجمركي ونتيجة التدقيق · اختلاف الوزن عن الباكينج · منتج مكرّر محتمل — مع البيان الجمركي (P5).
 
+### TASK-B0607 — LNS-D01 العدسة بالأوردرات والمشتريات (A977 · A1137 · B1290) — ✅ gmt-v20261202b78
+- `gmtLensOpen` (تحميل `gmt-lens.js` عند الطلب) · `orders.html orderRowLens` (زرّ 📷 بكلّ سطر منتج ⇐ الاسم + `confirmRowProduct`) · `purchase.html purLens('cart'|'ins')` ⇐ `addToCart`/`insAddToCart`.
+- جانبي: بطاقة «شو الجديد» v378 كان فيها `workspace.html` (انحذفت) ⇐ انشال (`t_all_buttons` ✅).
+- `t_lens_everywhere` ٥ (+ الأوردرات والمشتريات) · ١٦ اختبار إدخال أوردر/مشتريات ✅.
+
 ### TASK-B0606 — LNS-F01 «📜 سجلّ بحوث العدسة» (seq A1008 · B1289) — ✅ gmt-v20261202b77
 - دورة العدسة (6م) بعد تدقيق بوكيل Sonnet: F01 الطبقة جاهزة (`GMTLensLocal.pending/review` · `gmt_lens_log` ٣٨ بحث) وما في شاشة.
 - `gmt-lens-review.js` (جديد · بيتحمّل لمّا ينطلب): البحوث الأحدث فوق + الدقّة (أوّل اقتراح · أوّل ٣ · الذكاء · الوقت) + فلاتر + بحث واحد · ✅ صحّ / ❌ غلط ⇐ المنتج الصحّ ⇐ `addSample` معتمدة من نفس الصورة (`teach`) · `gmt_lens_log.review` JSON + `reviewed_by/at` · تبويب بانتظار الاعتماد · `data-gmt-modal` · `gmt_audit lens_review`.

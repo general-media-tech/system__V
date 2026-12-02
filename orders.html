@@ -8087,6 +8087,17 @@ function pickProd(btn, jsonName) {
     if (row) confirmRowProduct(row, name, 'dropdown');
 }
 window.prodSuggest = prodSuggest; window.hideProdSug = hideProdSug; window.pickProd = pickProd;
+/* (LNS-D01 · «العدسة بكلّ مكان» A977 · A1137 · B1290) العدسة بتتحمّل لمّا تنطلب بس (الصفحة ما بتتقل) */
+function gmtLensOpen(opts){ const go=()=>{ try{ GMTLens.open(opts); }catch(e){ (window.showToast||window.toast||alert)('تعذّر فتح العدسة: '+(e.message||e),'err'); } };
+  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261202b78'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
+window.gmtLensOpen=gmtLensOpen;
+async function orderRowLens(btn) {
+    const row = btn.closest('.item-row'), inp = row && row.querySelector('[data-field="name"]'); if (!inp) return;
+    let cat = []; try { cat = await loadProductCatalog(); } catch (_) {}
+    gmtLensOpen({ products: () => cat || [], isAdmin: !!(window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()), by: (window.GMTRole && GMTRole.name && GMTRole.name()) || '',
+        onPick: (p) => { inp.value = p.name; const cf = row.querySelector('[data-field="confirm"]'); if (cf) cf.remove(); try { confirmRowProduct(row, p.name, 'lens'); } catch (_) {} showToast('🔍 ' + p.name, 'ok'); } });
+}
+window.orderRowLens = orderRowLens;
 
 /* ينقل السطور المجهولة حيث يقرّر الموظّف — نسخ · ملاحظات · عنوان */
 /* ══════════════════════════════════════════════════════════════════════════
@@ -9493,6 +9504,8 @@ function addItemRow(mode, name='', qty=1, opts=null) {
                    class="w-full p-3 bg-gray-50 rounded-xl text-sm font-bold border border-transparent focus:border-red-400 transition-all">
             <div data-field="sug" class="hidden absolute z-30 top-full mt-1 inset-x-0 bg-white rounded-xl shadow-2xl border-2 border-gray-200 max-h-72 overflow-y-auto"></div>
         </div>
+        <button type="button" onclick="orderRowLens(this)" data-row-lens title="🔍 العدسة: صوّر المنتج أو علبته"
+                class="w-9 h-9 flex items-center justify-center rounded-xl bg-gray-50 border border-gray-200 text-gray-600 hover:bg-gray-100 transition-colors shrink-0">📷</button>
         <input type="number" data-field="qty" placeholder="الكمية" value="${qty}" min="1"
                class="w-20 p-3 bg-gray-50 rounded-xl text-sm font-bold border border-transparent text-center focus:border-red-400 transition-all">
         <button type="button" onclick="removeItemRow(this, '${mode}')"
@@ -11847,7 +11860,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261202b77"></script>
+<script src="gmt-whatsnew.js?v=20261202b78"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

@@ -611,6 +611,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
     <div class="relative mb-3">
       <input type="text" id="prod-search" autocomplete="off" placeholder="ابحث بالاسم أو الباركود..."
         class="w-full p-2.5 bg-white rounded-xl outline-none text-sm font-bold border border-gray-200 pr-9">
+      <button type="button" onclick="purLens('cart')" data-pur-lens="cart" title="🔍 العدسة: صوّر المنتج أو علبته" class="absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-gray-50 border border-gray-200 text-sm">📷</button>
       <i data-lucide="search" class="w-4 h-4 text-gray-300 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
       <div id="ac-list"></div>
     </div>
@@ -828,6 +829,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
     <div class="relative mb-3">
       <input type="text" id="ins-prod-search" autocomplete="off" placeholder="ابحث بالاسم أو الباركود..."
         class="w-full p-2.5 bg-white rounded-xl outline-none text-sm font-bold border border-gray-200 pr-9">
+      <button type="button" onclick="purLens('ins')" data-pur-lens="ins" title="🔍 العدسة: صوّر المنتج أو علبته" class="absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-gray-50 border border-gray-200 text-sm">📷</button>
       <i data-lucide="search" class="w-4 h-4 text-gray-300 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
       <div id="ins-ac-list" style="position:absolute;top:100%;right:0;left:0;background:#fff;border:1px solid #e5e7eb;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.12);z-index:600;max-height:250px;overflow-y:auto;display:none;margin-top:4px;"></div>
     </div>
@@ -2633,6 +2635,15 @@ function addToCart(id){
   toast('✅ أُضيف: '+p.name,'ok');
 }
 function rmCart(i){cart.splice(i,1);renderCart();updateSum();}
+/* (LNS-D01 · «العدسة بكلّ مكان» A977 · A1137 · B1290) العدسة بتتحمّل لمّا تنطلب بس (الصفحة ما بتتقل) */
+function gmtLensOpen(opts){ const go=()=>{ try{ GMTLens.open(opts); }catch(e){ (window.showToast||window.toast||alert)('تعذّر فتح العدسة: '+(e.message||e),'err'); } };
+  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261202b78'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
+window.gmtLensOpen=gmtLensOpen;
+function purLens(where){
+  gmtLensOpen({ products:()=>prods||[], isAdmin:!!(window.GMTRole&&GMTRole.isAdmin&&GMTRole.isAdmin()), by:(window.GMTRole&&GMTRole.name&&GMTRole.name())||'',
+    onPick:(p)=>{ if(where==='ins') insAddToCart(p.id); else addToCart(p.id); } });
+}
+window.purLens=purLens;
 function updQ(i,v){cart[i].qty=Math.max(1,parseInt(v)||1);updRT(i);updateSum();}
 function updP(i,v,field){
   let val=Math.max(0,parseFloat(v)||0);
@@ -7217,7 +7228,7 @@ try {
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261202b77"></script>
+<script src="gmt-whatsnew.js?v=20261202b78"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

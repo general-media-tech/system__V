@@ -27,5 +27,24 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const real = o.errs.filter(x => !/status of (400|401|404|406|409|503)|Failed to load resource/.test(x));
   ok(!real.length, 'لا أخطاء JS: ' + JSON.stringify(real.slice(0, 2)));
   await o.browser.close();
+  // ③ (LNS-D01 · B1290) الأوردرات: زرّ 📷 بكلّ سطر منتج ⇒ «هذا هو» بيعبّي الاسم
+  o = await H.open('orders.html', { init: H.ADMIN_INIT, w: 390, mobile: true, wait: 7000 });
+  await o.pg.evaluate(() => { initAddModal(); });
+  await o.pg.evaluate(() => document.querySelector('#add-items-container [data-row-lens]').click());
+  await o.pg.waitForFunction(() => !!document.querySelector('#gmt-lens [data-q]'), null, { timeout: 10000 });
+  await o.pg.fill('#gmt-lens [data-q]', 'BWX169'); await o.pg.click('#gmt-lens [data-find]'); await sleep(900);
+  await o.pg.click('#gmt-lens [data-pick="0"]'); await sleep(600);
+  const s3 = await o.pg.evaluate(() => document.querySelector('#add-items-container [data-field="name"]').value);
+  ok(/BWX169/.test(s3), '③ الأوردرات: 📷 بسطر المنتج ⇒ اسم المنتج انكتب: ' + s3);
+  await o.browser.close();
+  // ④ المشتريات: 📷 جنب «ابحث بالاسم» ⇒ بينضاف للفاتورة
+  o = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 390, mobile: true, wait: 8000 });
+  await o.pg.evaluate(() => purLens('ins'));
+  await o.pg.waitForFunction(() => !!document.querySelector('#gmt-lens [data-q]'), null, { timeout: 10000 });
+  await o.pg.fill('#gmt-lens [data-q]', 'BWX169'); await o.pg.click('#gmt-lens [data-find]'); await sleep(900);
+  await o.pg.click('#gmt-lens [data-pick="0"]'); await sleep(600);
+  const s4 = await o.pg.evaluate(() => ({ n: insCart.length, nm: insCart[0] && insCart[0].product.name, btns: document.querySelectorAll('[data-pur-lens]').length }));
+  ok(s4.n === 1 && /BWX169/.test(s4.nm) && s4.btns === 2, '④ المشتريات: 📷 (الاستيراد والفوري) ⇒ المنتج انضاف للفاتورة: ' + JSON.stringify(s4));
+  await o.browser.close();
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
