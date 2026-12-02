@@ -1,7 +1,0 @@
-task: TASK-0383
-session: session_012mdFKkM4fy6ac1SEVVfNqp
-branch: claude/tender-tesla-1x135d
-files: gmt-product-edit.js inventory.html sw.js
-claimed_at: 2026-12-02T19:27:27Z
-status: ACTIVE
-release: scripts/gov.sh release TASK-0383

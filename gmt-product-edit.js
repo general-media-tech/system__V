@@ -53,6 +53,26 @@
     return '';
   }
   /* كتابةٌ مشروطة على الكتالوج الطازج (updated_at) — كالجسر: mut(products) ⇒ مصفوفةٌ جديدة أو null (لا كتابة) */
+  /* (TASK-0383 · المالك seq C1314 — بعد دمج #28 جهازٌ بكاش قديم أعاد قائمة متجر «ترايبود3366_s» لمنتجٍ انحذف من الجرد)
+     كلّ inv_id جديد أو متغيّر بالكتالوج يُتأكَّد وجوده بالجرد قبل الكتابة — منتجٌ محذوف ⇒ لا قائمة يتيمة. */
+  function invIdsOf(arr) {
+    var m = {};
+    (arr || []).forEach(function (x) {
+      if (!x) return; if (x.inv_id != null && x.inv_id !== '') m[String(x.inv_id)] = 1;
+      (Array.isArray(x.options) ? x.options : []).forEach(function (o) { ((o && o.values) || []).forEach(function (v) { if (v && typeof v === 'object' && v.inv_id != null && v.inv_id !== '') m[String(v.inv_id)] = 1; }); });
+    });
+    return m;
+  }
+  async function invMissing(ids) {
+    ids = (ids || []).filter(function (x) { return /^[0-9a-f-]{36}$/i.test(String(x)); }); if (!ids.length) return [];
+    var D = (global.GMT_DB && GMT_DB.MAIN) || ((global.GMT_CONFIG || {}).DATABASES || {}).MAIN; if (!D) return [];
+    try {
+      var r = await fetch(D.url + '/rest/v1/products?select=id&id=in.(' + ids.join(',') + ')', { headers: { apikey: D.key, Authorization: 'Bearer ' + D.key }, cache: 'no-store' });
+      if (!r.ok) return [];   /* تعذّر الفحص (انقطاع) ⇒ لا نمنع الحفظ — الحارس للمحذوف فعلاً لا للشبكة */
+      var have = {}; ((await r.json()) || []).forEach(function (x) { have[String(x.id)] = 1; });
+      return ids.filter(function (x) { return !have[x]; });
+    } catch (_) { return []; }
+  }
   async function storeWrite(mut) {
     var D = storeDb(); if (!D) throw new Error('قاعدة المتجر غير مهيّأة');
     var H = { apikey: D.key, Authorization: 'Bearer ' + D.key };
@@ -60,7 +80,10 @@
       var r = await fetch(D.url + '/rest/v1/gmt_store?id=eq.1&select=id,products,updated_at', { headers: H });
       if (!r.ok) throw new Error('المتجر HTTP ' + r.status);
       var rec = (await r.json())[0]; if (!rec) throw new Error('سجلّ المتجر غير موجود');
-      var next = mut((Array.isArray(rec.products) ? rec.products : []).slice()); if (!next) return null;
+      var prev = (Array.isArray(rec.products) ? rec.products : []);
+      var next = mut(prev.slice()); if (!next) return null;
+      var before = invIdsOf(prev), after = invIdsOf(next), fresh = Object.keys(after).filter(function (k) { return !before[k]; });
+      if (fresh.length) { var gone = await invMissing(fresh); if (gone.length) throw new Error('هذا المنتج انحذف من الجرد (أو دُمج بغيره) — حدّث الصفحة. لم يُكتب شيء بالمتجر'); }
       var u = D.url + '/rest/v1/gmt_store?id=eq.1&select=id', body = { products: next };
       if ('updated_at' in rec) { u += rec.updated_at ? '&updated_at=eq.' + encodeURIComponent(rec.updated_at) : '&updated_at=is.null'; body.updated_at = new Date().toISOString(); }
       var w = await fetch(u, { method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, H), body: JSON.stringify(body) });
