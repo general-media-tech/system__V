@@ -150,7 +150,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-carrierstmt.js?v=20261202b68" defer></script>
 <script src="gmt-podocs.js?v=20261202b65" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
 <script src="gmt-poreceive.js?v=20261202b69" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
-<script src="gmt-inbound.js?v=20261202b69" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
+<script src="gmt-inbound.js?v=20261202b70" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
 <script src="gmt-serial.js?v=20261125b16" defer></script>
 <script src="gmt-refund.js?v=20261127b46" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
@@ -5132,6 +5132,12 @@ async function confirmShippingRun() {
     const idx = orders.findIndex(o => o.id == shipOrderId);
     if (idx < 0) return;
     const _file = shipReceiptFile(), _hadOrig = !!shipPickedFiles();
+    /* (ORD-F09 · seq B1280 «مافي داعي تقترح. للقدام») ٧٠ أوردر قديم انشحنوا بلا رقم ولا إيصال ⇐ من هلّق: سؤال مرّة وحدة قبل ما ينشحن بلا رقم (مو منع — توصيل باليد مثلاً) */
+    if (!_driver && !tracking && !_file && _shipMode !== 'attach' && window.GMTAsk && GMTAsk.choose) {
+        const _k = await GMTAsk.choose('ما في رقم تتبّع ولا صورة إيصال لهالشحنة — بلا رقم ما بتنتابع ولا بتطلع صحّ بكشف الشركة.', { title: '🔖 بلا رقم تتبّع',
+            choices: [{ k: 'num', t: '✏️ رح حطّ الرقم أو الإيصال', pri: 1 }, { k: 'go', t: '🚚 كمّل بلا رقم (توصيل/بلا إيصال)' }] });
+        if (_k !== 'go') { const ti = document.getElementById('ship-tracking'); if (ti) ti.focus(); return; }
+    }
     /* (TASK-0179) فحص القفل وفحص تكرار الرقم وضغط الصورة **معاً** لا واحداً بعد الآخر (كانت ثوانٍ متتالية على شبكة الهاتف) */
     const _newNum = !_driver && !!tracking && tracking !== String(orders[idx].tracking_number || '').trim();   // رقم الشوفير يتكرّر بين الأوردرات طبيعياً
     const _hitsP = _newNum ? trackingTakenBy(tracking, shipOrderId) : null, _durlP = _file ? compressReceipt(_file) : null;
@@ -11811,7 +11817,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261202b69"></script>
+<script src="gmt-whatsnew.js?v=20261202b70"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

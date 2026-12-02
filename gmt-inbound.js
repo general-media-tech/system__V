@@ -328,9 +328,40 @@
         (!(sh && sh.tracking_number) ? '<label style="' + BT + ';border-color:#fcd34d;background:#fffbeb;color:#92400e">📷 إيصال الشحن<input type="file" accept="image/*" data-trf-file="' + esc(x.id) + '" style="display:none"></label><button type="button" data-trf-num="' + esc(x.id) + '" style="' + BT + '">✏️ رقم يدوي</button>' : '') +
         (sh && sh.doc_path ? '<button type="button" data-trf-doc="' + esc(x.id) + '" style="' + BT + '">📄 الإيصال</button>' : '') +
         (sh && sh.tracking_number ? '<button type="button" data-trf-msg="' + esc(x.id) + '" style="' + BT + '">💬 راسل مكتب الوجهة</button>' : '') +
+        (sh && sh.tracking_number ? (Number(sh.fee_usd) > 0 ? '<span data-trf-fee-done style="' + BT + ';border-color:#bbf7d0;background:#f0fdf4;color:#166534;cursor:default">💵 أجرة ' + esc(Number(sh.fee_usd)) + '$ ⇐ مصروف ' + esc(to) + '</span>'
+          : '<button type="button" data-trf-fee="' + esc(x.id) + '" style="' + BT + ';border-color:#fde68a;color:#92400e">💵 أجرة الشحن</button>') : '') +
         (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener" style="' + BT + ';border-color:#c7d2fe;color:#3730a3">🔗 تتبّع</a>' : '') +
         '<a href="pos.html?go=incoming" data-trf-recv style="' + BT + ';border-color:#16a34a;background:#16a34a;color:#fff">✅ تأكيد الاستلام (' + esc(to) + ')</a>' +
       '</div></div>';
+  }
+  /* (ORD-F26 · seq B1280 «فاتورة النقل اجور شحنها مصروف من المستلم» · «كله بالدولار») أجرة شحن النقل ⇐ مصروف على الفرع المستلِم:
+     سطر gmt_expenses (فرع الوجهة · تشغيلي · «أجور شحن نقل») — الأدمن بيختار «انخصمت هلّق» (معتمد) أو «للموافقة» · الموظّف ⇐ للموافقة متل مصروف نقطة البيع
+     + gmt_shipments.fee_usd/fee_expense_id (ما بتنسجّل مرّتين) + gmt_audit trf_ship_fee */
+  async function feeTrf(id) {
+    var x = TRF.find(function (y) { return String(y.id) === String(id); }), sh = x && trfShip(x);
+    if (!x || !sh) return;
+    if (Number(sh.fee_usd) > 0) { try { showToast('الأجرة مسجّلة من قبل (' + sh.fee_usd + '$)', 'ok'); } catch (_) {} return; }
+    var to = brName(x.to_branch, x.to_branch_name), adm = false; try { adm = !!(g.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()); } catch (_) {}
+    var fields = [{ k: 'fee', label: 'أجرة الشحن $', type: 'number', placeholder: '0' }];
+    if (adm) fields.push({ k: 'ap', label: 'من صندوق ' + to, options: [{ v: 'yes', t: '✅ انخصمت من صندوق ' + to + ' هلّق' }, { v: 'no', t: '⏳ لسّا — للموافقة' }], value: 'yes' });
+    var v = g.GMTAsk && GMTAsk.form ? await GMTAsk.form('أجرة شحن ' + (x.transfer_number || 'النقل') + ' (' + (sh.shipping_company || '') + ' ' + (sh.tracking_number || '') + ')\nبتنسجّل مصروف على ' + to + ' (الفرع المستلِم) · بالدولار', { title: '💵 أجرة شحن النقل', okText: 'سجّل', fields: fields }) : null;
+    if (!v) return;
+    var fee = Math.round((parseFloat(String(v.fee == null ? '' : v.fee).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(',', '.')) || 0) * 100) / 100;
+    if (!(fee > 0)) { try { showToast('اكتب مبلغ الأجرة', 'err'); } catch (_) {} return; }
+    var who = ''; try { who = (g.GMTRole && GMTRole.name && GMTRole.name()) || ''; } catch (_) {}
+    var ap = adm && v.ap !== 'no', at = new Date().toISOString(), M = db(), H = Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, hdr(M));
+    var row = { branch_key: x.to_branch, title: 'أجور شحن نقل ' + (x.transfer_number || '') + ' — ' + brName(x.from_branch, x.from_branch_name) + ' ⇐ ' + to, amount: fee, currency: 'usd', exchange_rate: null,
+      note: [sh.shipping_company, sh.tracking_number ? 'تتبّع ' + sh.tracking_number : '', 'من الأوردرات ⇐ لازم نستلم'].filter(Boolean).join(' · '),
+      is_general: false, approved: ap, approved_at: ap ? at : null, kind: 'تشغيلي', category: 'أجور شحن نقل', requested_by: who || 'الأوردرات', created_by: who || null, voided: false };
+    try {
+      var r = await fetch(M.url + '/rest/v1/gmt_expenses', { method: 'POST', headers: H, body: JSON.stringify(row) });
+      var j = r.ok ? await r.json() : null; if (!r.ok || !Array.isArray(j) || !j[0]) throw new Error('HTTP ' + r.status);
+      var r2 = await fetch(M.url + '/rest/v1/gmt_shipments?id=eq.' + encodeURIComponent(sh.id), { method: 'PATCH', headers: H, body: JSON.stringify({ fee_usd: fee, fee_expense_id: j[0].id, updated_at: at }) });
+      if (r2.ok) { sh.fee_usd = fee; sh.fee_expense_id = j[0].id; }
+      try { g.GMTAudit && GMTAudit.log({ action: 'trf_ship_fee', entity: 'branch_stock_transfers', entityId: String(x.id), entityName: x.transfer_number || '', newValue: fee + '$ ⇐ مصروف ' + to + (ap ? ' (معتمد)' : ' (للموافقة)'), sovereign: false }); } catch (_) {}
+      try { showToast('💵 انسجّلت أجرة ' + fee + '$ مصروف على ' + to + (ap ? ' — انخصمت من صندوقه' : ' — بانتظار الموافقة'), 'ok'); } catch (_) {}
+      try { render(); } catch (_) {}
+    } catch (e) { try { showToast('⚠️ ما انسجّلت الأجرة: ' + ((e && e.message) || e), 'err'); } catch (_) {} }
   }
   /* مراسلة مكتب الوجهة لشحنة نقل (نفس مراسلة المشتريات) */
   async function contactTrfOffice(id) {
@@ -420,6 +451,7 @@
     var t = e.target && e.target.closest ? e.target : null; if (!t || !t.closest('#section-intrf')) return; var b;
     if ((b = t.closest('[data-trf-num]'))) { try { if (await linkTrf(b.getAttribute('data-trf-num'), null)) refresh(null, true); } catch (er) { try { showToast('⚠️ ' + er.message, 'err'); } catch (_) {} } return; }
     if ((b = t.closest('[data-trf-msg]'))) { contactTrfOffice(b.getAttribute('data-trf-msg')); return; }
+    if ((b = t.closest('[data-trf-fee]'))) { feeTrf(b.getAttribute('data-trf-fee')); return; }
     if ((b = t.closest('[data-trf-doc]'))) { var sh = SHP[b.getAttribute('data-trf-doc')]; if (sh && sh.doc_path && g.GMTPoDocs) GMTPoDocs.openDoc({ path: sh.doc_path }); return; }
   });
   doc.addEventListener('change', async function (e) {
@@ -464,6 +496,6 @@
     return fresh.length;
   }
   async function boot() { var el = doc.getElementById('inbound-strip'); if (!el) return; try { await load(); strip(el); try { render(); } catch (_) {} await liveAll(); strip(el); try { render(); } catch (_) {} notifyNew(); } catch (_) {} }
-  g.GMTInbound = { load: load, open: open, strip: strip, lines: lines, renderCards: renderCards, renderHead: renderHead, transfers: function () { return TRF; }, shipments: function () { return SHP; }, trfBucket: trfBucket, attachTrf: attachTrf, linkTrf: linkTrf, cardHTML: cardHTML, bucketOf: bucketOf, contactOffice: contactOffice, recvPurchase: recvPurchase, refresh: refresh, providerOf: providerOf, stageOf: stageOf, summary: summary, rows: function () { return ROWS; }, boot: boot, poStale: poStale, trStale: trStale, notifyNew: notifyNew, byTracking: byTracking, pendingShip: pendingShip, attach: attach, linkFile: linkFile, linkFromBatch: linkFromBatch, _setLive: function (k, v) { LIVE[k] = v; } };
+  g.GMTInbound = { load: load, open: open, strip: strip, lines: lines, renderCards: renderCards, renderHead: renderHead, transfers: function () { return TRF; }, shipments: function () { return SHP; }, trfBucket: trfBucket, attachTrf: attachTrf, linkTrf: linkTrf, cardHTML: cardHTML, bucketOf: bucketOf, contactOffice: contactOffice, recvPurchase: recvPurchase, refresh: refresh, providerOf: providerOf, stageOf: stageOf, summary: summary, rows: function () { return ROWS; }, boot: boot, feeTrf: feeTrf, poStale: poStale, trStale: trStale, notifyNew: notifyNew, byTracking: byTracking, pendingShip: pendingShip, attach: attach, linkFile: linkFile, linkFromBatch: linkFromBatch, _setLive: function (k, v) { LIVE[k] = v; } };
   if (doc.readyState === 'complete') setTimeout(boot, 1500); else g.addEventListener('load', function () { setTimeout(boot, 1500); });
 })(typeof window !== 'undefined' ? window : globalThis);

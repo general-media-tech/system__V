@@ -12,3 +12,6 @@ alter table public.gmt_shipments enable row level security;
 create policy gmt_shipments_select on public.gmt_shipments for select using (true);
 create policy gmt_shipments_insert on public.gmt_shipments for insert with check (true);
 create policy gmt_shipments_update on public.gmt_shipments for update using (true);
+
+-- (ORD-F26 · seq B1280 «فاتورة النقل اجور شحنها مصروف من المستلم») · مطبَّق (b1280_shipment_fee_expense)
+alter table public.gmt_shipments add column if not exists fee_usd numeric, add column if not exists fee_expense_id uuid;
