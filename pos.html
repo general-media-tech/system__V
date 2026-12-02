@@ -1271,7 +1271,7 @@ window.GMT_FEATURES = [
   <script src="gmt-cat.js?v=20261019a"></script>
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-lens.js?v=20261202b78" defer></script>
+  <script src="gmt-lens.js?v=20261202b79" defer></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
 <script src="gmt-staff.js?v=20261130a24"></script>
 <script src="gmt-custledger.js?v=20261127b47"></script>
@@ -1550,14 +1550,8 @@ window.GMT_FEATURES = [
           <input type="text" id="searchInput" placeholder="ابحث بالاسم أو الباركود..." autocomplete="off" oninput="renderProds()">
         </div>
         <!-- (TASK-A0579 · المالك seq 977 «العدسة … تتعرّف على المنتج وتكون موجودة في كلّ مكان») -->
-        <button class="btn-scan" data-hint="عدسة GMT — صوّر المنتج أو علبته فيظهر اسمه عندنا (بلا باركود)." onclick="posOpenLens()" title="عدسة GMT — صوّر المنتج" aria-label="عدسة GMT — صوّر المنتج" style="font-size:20px">📷</button>
-        <button class="btn-scan" data-hint="افتح الكاميرا لمسح باركود المنتج — يُضاف للسلّة مباشرةً." onclick="openScanner()" title="مسح باركود">
-          <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/>
-            <line x1="8" y1="12" x2="8" y2="12"/><line x1="12" y1="8" x2="12" y2="16"/>
-            <line x1="16" y1="12" x2="16" y2="12"/>
-          </svg>
-        </button>
+        <button class="btn-scan" data-hint="📷 الكاميرا: وجّهها على باركود المنتج (بيفتحه فوراً) أو على المنتج/علبته (بيتعرّف عليه بالصورة)." data-pos-camera onclick="posOpenLens()" title="عدسة GMT — صوّر المنتج" aria-label="عدسة GMT — صوّر المنتج" style="font-size:20px">📷</button>
+        <!-- (LNS-D02 · seq 1048 «زر الكاميرا بيعطيك الباركود وزر البحث بيفتح لها العدسه … غلط») زرّ كاميرا واحد: العدسة بتقرا الباركود كمان (openScanner بيضلّ للاستعمال الداخلي) -->
       </div>
 
       <!-- Filter chips (stock) -->
@@ -5629,7 +5623,9 @@ window.scOpenLens = scOpenLens;
 function posOpenLens() {
   if (!window.GMTLens) { showToast('العدسة لم تُحمَّل بعد — أعد المحاولة بعد ثانية', 'err'); return; }
   GMTLens.open({ products: () => allProducts.filter(p => !p._is_offer), branchKey: branch && branch.key, learn: _scLensLearn,
-    onPick: p => { const s = document.getElementById('searchInput'); if (s) s.value = p.barcode || p.name; try { renderProds(); } catch (_) {} showToast('🔍 ' + p.name, 'ok'); } });
+    onPick: p => { const s = document.getElementById('searchInput'); if (s) s.value = p.barcode || p.name; try { renderProds(); } catch (_) {} showToast('🔍 ' + p.name, 'ok'); },
+    /* (LNS-D02) باركود منتج عندنا ⇐ نفس الماسح القديم (تفاصيل المنتج) */
+    onBarcode: p => { setTimeout(() => openProductDetail(p.id), 150); } });
 }
 window.posOpenLens = posOpenLens;
 /* (دستور الأداة الجديدة ١ · Q4 · seq B1117) زرّ رجوع الهاتف بيسكّر نوافذ نقطة البيع بدل ما يطلّع الكاشير من الصفحة نصّ البيعة */
@@ -11811,7 +11807,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261202b78"></script>
+<script src="gmt-whatsnew.js?v=20261202b79"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

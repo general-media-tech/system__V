@@ -486,11 +486,21 @@
         var n = 0; for (var i2 = 0; i2 < avg.length; i2++) n += avg[i2] * avg[i2]; n = Math.sqrt(n) || 1; for (i2 = 0; i2 < avg.length; i2++) avg[i2] /= n;
         S.vec = avg; S.vis = L.search(avg, list, 8);
         if ('BarcodeDetector' in global) { try { var c0 = await L.barcode(video); if (c0) S.code = c0; } catch (_) {} }
+        if (bcHit()) return;
         var R0 = combined(), top = R0[0], gap = R0[1] ? top.score - R0[1].score : 1;
         if (top && (top.bc || (top.vis >= LIVE_MIN && gap >= 0.02))) { paint(true); cmsg(top.bc ? '🏷️ ' + top.item.name : 'ثبّت الكاميرا لحظة — أو «📸 التقط»'); }
         else { $('[data-res]').innerHTML = ''; cmsg(LIVE.hist.length < 2 ? '…' : 'قرّب المنتج/العلبة من الإطار'); }
         if (LIVE.steady >= 3 && !LIVE.auto) { LIVE.auto = true; cmsg('📸 التقطت تلقائياً'); analyse(frameCanvas()); }
       } catch (_) {} finally { if (LIVE) LIVE.busy = false; }
+    }
+    /* (LNS-D02 · seq 1048 «زر الكاميرا بيعطيك الباركود وزر البحث بيفتح لها العدسه شيء مخجل بصراحه وغلط») زرّ كاميرا واحد:
+       باركود منتج عندنا ⇐ ctx.onBarcode فوراً (متل الماسح) · بلا باركود ⇐ التعرّف بالصورة كالعادة */
+    function bcHit() {
+      if (!S.code || !ctx.onBarcode || S.bcDone) return false;
+      var c = String(S.code).trim(), hit = freshList().find(function (p) { return p && p.barcode && String(p.barcode).trim() === c; });
+      if (!hit) return false;
+      S.bcDone = true; try { if (navigator.vibrate) navigator.vibrate(60); } catch (_) {}
+      close(); try { ctx.onBarcode(hit, c); } catch (_) {} return true;
     }
     function frameCanvas() {
       var c = doc.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight;
@@ -526,7 +536,7 @@
           top: R.map(function (x) { return { id: String(x.item.id), name: String(x.item.name || '').slice(0, 80), s: Math.round(x.score * 100) / 100, v: Math.round(x.vis * 100) / 100, t: Math.round(x.txt * 100) / 100, bc: !!x.bc }; }), canvas: canvas });
       };
       st('🔎 أقرأ الباركود والكتابة وأقارن الصورة…');
-      L.barcode(canvas).then(function (c) { if (stale()) return; if (c) { S.code = c; paint(false); } }, function () {}).then(done);
+      L.barcode(canvas).then(function (c) { if (stale()) return; if (c) { S.code = c; if (bcHit()) return; paint(false); } }, function () {}).then(done);
       (L.ocrPasses ? L.ocrPasses(canvas, function (w) {
         if (stale()) return true;
         S.words = w || []; paint(false);

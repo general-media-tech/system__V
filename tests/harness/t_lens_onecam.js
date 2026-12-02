@@ -1,0 +1,25 @@
+// (LNS-D02 · seq 1048 «زر الكاميرا بيعطيك الباركود وزر البحث بيفتح لها العدسه شيء مخجل بصراحه وغلط»)
+//  ① نقطة البيع: زرّ كاميرا واحد بس جنب البحث · ② العدسة لقت باركود منتج عندنا ⇐ بتسكّر وبتفتح تفاصيله فوراً (متل الماسح القديم)
+const H = require('./h.js'), path = require('path');
+let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  await H.seed();
+  await H.call('/rest/v1/products', [{ name: 'Avata Battery BWX169 بطارية', barcode: 'LE77', price: 78, daraa: 2 }]);
+  const { browser, pg, errs } = await H.open('pos.html', { init: H.STAFF_INIT, w: 390, mobile: true, wait: 7000 });
+  await pg.waitForFunction(() => !!window.GMTLens, null, { timeout: 8000 });
+  const n = await pg.evaluate(() => document.querySelectorAll('.search-row .btn-scan').length);
+  ok(n === 1 && await pg.evaluate(() => !!document.querySelector('[data-pos-camera]')), '① زرّ كاميرا واحد بس جنب البحث: ' + n);
+  await pg.evaluate(() => { window.__pd = null; window.openProductDetail = (id) => { window.__pd = id; }; posOpenLens(); });
+  await pg.waitForFunction(() => !!document.querySelector('#gmt-lens [data-file]'), null, { timeout: 8000 });
+  await pg.waitForFunction(() => !!window.GMTLensLocal, null, { timeout: 15000 }).catch(() => {});
+  await pg.evaluate(() => { if (window.GMTLensLocal) GMTLensLocal.barcode = async () => 'LE77'; });
+  await (await pg.$('#gmt-lens [data-file]')).setInputFiles(path.join(__dirname, '_rb', 'a.png'));
+  await sleep(4000);
+  const r = await pg.evaluate(() => ({ pd: window.__pd, open: !!document.getElementById('gmt-lens') }));
+  const pid = await pg.evaluate(() => (allProducts.find(p => p.barcode === 'LE77') || {}).id);
+  ok(r.pd != null && String(r.pd) === String(pid) && !r.open, '② باركود منتج عندنا ⇐ العدسة سكّرت وانفتحت تفاصيله: ' + JSON.stringify(r));
+  ok(!errs.filter(e => !/favicon|404|400|406|503|Failed to load/.test(e)).length, 'لا أخطاء JS: ' + JSON.stringify(errs.filter(e => !/favicon|404|400|406|503|Failed to load/.test(e)).slice(0, 2)));
+  await browser.close();
+  console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

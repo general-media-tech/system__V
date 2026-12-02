@@ -3358,6 +3358,12 @@
 - اختبار `t_poitem` ١٠/١٠ · تحقّق بصري.
 - ⏳ م٢ (A988 §4–6): البند الجمركي ونتيجة التدقيق · اختلاف الوزن عن الباكينج · منتج مكرّر محتمل — مع البيان الجمركي (P5).
 
+### TASK-B0608 — LNS-D02 زرّ كاميرا واحد بنقطة البيع (seq 1048 · B1291) — ✅ gmt-v20261202b79
+- المالك: «زر الكاميرا بيعطيك الباركود وزر البحث بيفتح لها العدسه شيء مخجل بصراحه وغلط».
+- `gmt-lens.js bcHit` + خيار `onBarcode`: العدسة لقت باركود منتج عندنا (حيّ BarcodeDetector أو باللقطة ZXing) ⇐ بتسكّر وبتنادي onBarcode · `pos.html`: زرّ الماسح انشال (openScanner بيضلّ) · `posOpenLens onBarcode ⇒ openProductDetail`.
+- باقي من D02: كاميرا وحدة `GMTCamera` بصفحات الجرد (inventory — الموديل التاني) ⇐ تنسيق.
+- `t_lens_onecam` ٣ · ٤٣ اختبار عدسة/مسح/نقطة بيع ✅.
+
 ### TASK-B0607 — LNS-D01 العدسة بالأوردرات والمشتريات (A977 · A1137 · B1290) — ✅ gmt-v20261202b78
 - `gmtLensOpen` (تحميل `gmt-lens.js` عند الطلب) · `orders.html orderRowLens` (زرّ 📷 بكلّ سطر منتج ⇐ الاسم + `confirmRowProduct`) · `purchase.html purLens('cart'|'ins')` ⇐ `addToCart`/`insAddToCart`.
 - جانبي: بطاقة «شو الجديد» v378 كان فيها `workspace.html` (انحذفت) ⇐ انشال (`t_all_buttons` ✅).
