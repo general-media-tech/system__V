@@ -29,7 +29,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(ui && /فهمت/.test(ui.txt) && /الميزانية ≤ 100\$/.test(ui.txt) && /~50 واط/.test(ui.txt), '«🧩 فهمت: …» ظاهر بأوّل الجواب: ' + (ui && ui.txt.split('\n')[0]));
   ok(ui && !ui.raw, 'الجواب معروض بتنسيقه — بلا <br><span> كنصّ');
   ok(ui && ['copy1', 'quote', 'open', 'copyAll', 'ask', 'llm'].every(x => ui.btns.includes(x)), 'أزرار شغل: 📋 للزبون · 🧾 عرض سعر · 🔎 فتح · 💬 رسالة بالخيارات · فلاتر · 🧠 بالتفصيل');
-  ok(ui && /60 واط ✓/.test(ui.txt) && /القوّة مو مذكورة/.test(ui.txt), 'سبب الاختيار لكلّ منتج (60 واط ✓ · القوّة مو مذكورة)');
+  ok(ui && /60 واط ✓/.test(ui.txt) && /القوّة مو مذكورة/.test(ui.txt), 'سبب الاختيار لكلّ منتج (60 واط ✓ · القوّة مو مذكورة): ' + (ui && ui.txt.replace(/\s+/g, ' ').slice(0, 600)));
   await pg.evaluate(() => [...document.querySelectorAll('[data-ga-act="ask"]')].find(b => /أرخص/.test(b.textContent)).click());
   await pg.waitForFunction(() => document.querySelectorAll('[data-ga-adv]').length >= 2, null, { timeout: 15000 }).catch(() => {});
   ok(await pg.evaluate(() => document.querySelectorAll('[data-ga-adv]').length >= 2), '«⬇️ أرخص» بيعيد الترشيح فوراً');

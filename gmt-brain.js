@@ -997,18 +997,105 @@
   }
 
   /* (المالك seq 209) سؤالٌ مباشر بنظامه ⇒ JSON (مطابقة المتجر بالجرد في الجسر · gmt-match.js) — لا سياق ولا سجلّ */
+  /* للأدمن: الأسئلة اللي ما عرف يجاوبها (ما لقيت · خطأ · راحت للذكاء) ⇐ ✍️ علّمه (جواب مشترك) · ✅ جوابه صحّ (بيحفظه) · 🙈 تجاهل */
+  function toast(m) { try { if (typeof global.showToast === 'function') return global.showToast(m, /⚠️/.test(m) ? 'err' : 'ok'); if (typeof global.toast === 'function') return global.toast(m, /⚠️/.test(m) ? 'err' : 'ok'); } catch (_) {} }
+  async function brainLogPanel() {
+    var d = db('MAIN'); if (!d) return;
+    var H = { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json', Prefer: 'return=representation' };
+    var w = document.createElement('div'); w.id = 'gb-blog'; w.setAttribute('data-gmt-modal', '');
+    w.style.cssText = 'position:fixed;inset:0;z-index:2147483300;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;direction:rtl;font-family:inherit';
+    w.innerHTML = '<div style="background:#f8fafc;border-radius:16px;width:100%;max-width:760px;padding:12px"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1;font-size:15px">📜 أسئلة ما عرف يجاوبها</b><button type="button" data-bl-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:4px 10px;font:inherit;font-weight:800;cursor:pointer">✕</button></div>' +
+      '<input type="search" data-bl-q placeholder="🔎 بحث بالسؤال أو الصفحة…" style="width:100%;box-sizing:border-box;margin-top:8px;border:1.5px solid #e5e7eb;border-radius:10px;padding:8px 10px;font:inherit"><div data-bl-body style="padding:14px;color:#64748b">⏳ عم يحمّل…</div></div>';
+    document.body.appendChild(w); w._gmtClose = function () { w.remove(); };
+    var rows = [], qq = '';
+    try { var r = await fetch(d.url + '/rest/v1/gmt_brain_log?select=*&src=in.(nf,err,llm)&reviewed=is.null&order=id.desc&limit=200', { headers: H }); rows = r.ok ? await r.json() : []; } catch (_) {}
+    var SRC = { nf: ['❓ ما لقى', '#b91c1c'], err: ['⚠️ خطأ', '#b45309'], llm: ['🧠 من الذكاء', '#1f348f'] };
+    function paint() {
+      var b = w.querySelector('[data-bl-body]'), k = qq.toLowerCase(), L = rows.filter(function (r) { return !k || (String(r.q) + ' ' + String(r.page || '')).toLowerCase().indexOf(k) >= 0; });
+      b.style.padding = '0'; b.innerHTML = L.length ? L.map(function (r) { var s = SRC[r.src] || ['', '#334155'];
+        return '<div data-bl-row="' + esc(r.id) + '" style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:9px;margin-top:8px"><div style="font-size:11.5px;color:#64748b;font-weight:800">' + esc(String(r.created_at || '').slice(0, 16).replace('T', ' ')) + ' · ' + esc(r.by_name || '—') + ' · ' + esc(r.page || '') + ' · <span style="color:' + s[1] + '">' + s[0] + '</span></div>' +
+          '<div style="font-weight:900;margin-top:3px">' + esc(r.q) + '</div>' + (r.answer ? '<div style="font-size:12px;color:#475569;margin-top:3px">جاوب: ' + esc(String(r.answer).slice(0, 240)) + '</div>' : '') +
+          '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button type="button" data-bl-teach="' + esc(r.id) + '" style="border:0;background:#0f1219;color:#fff;border-radius:9px;padding:5px 10px;font:inherit;font-size:12px;font-weight:900;cursor:pointer">✍️ علّمه الجواب</button>' +
+          (r.src === 'llm' && r.answer ? '<button type="button" data-bl-keep="' + esc(r.id) + '" style="border:1.5px solid #bbf7d0;background:#f0fdf4;color:#166534;border-radius:9px;padding:5px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">✅ جوابه صحّ — احفظه</button>' : '') +
+          '<button type="button" data-bl-skip="' + esc(r.id) + '" style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:5px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">🙈 تجاهل</button></div></div>'; }).join('')
+        : '<div style="padding:16px;text-align:center;color:#64748b">ما في أسئلة معلّقة ✅</div>';
+    }
+    async function mark(r, how) { try { await fetch(d.url + '/rest/v1/gmt_brain_log?id=eq.' + encodeURIComponent(r.id), { method: 'PATCH', headers: H, body: JSON.stringify({ reviewed: how, reviewed_by: (global.GMTRole && GMTRole.name && GMTRole.name()) || 'الأدمن', reviewed_at: new Date().toISOString() }) }); } catch (_) {} rows = rows.filter(function (x) { return x !== r; }); paint(); }
+    async function teach(r, ans) {
+      var by = ''; try { by = (global.GMTRole && GMTRole.name && GMTRole.name()) || 'الأدمن'; } catch (_) {}
+      var res = await fetch(d.url + '/rest/v1/gmt_brain_answers', { method: 'POST', headers: H, body: JSON.stringify({ q: r.q, q_norm: kbNorm(r.q), answer: String(ans).slice(0, 4000), by_name: by, from_log: r.id, voided: false }) });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      SHARED = null; try { global.GMTAudit && GMTAudit.log({ action: 'brain_teach', entity: 'gmt_brain_answers', entityId: String(r.id), newValue: String(r.q).slice(0, 120), sovereign: false }); } catch (_) {}
+      await mark(r, 'taught');
+    }
+    w.addEventListener('input', function (e) { if (e.target.matches('[data-bl-q]')) { qq = e.target.value; paint(); } });
+    w.addEventListener('click', async function (e) {
+      var t = e.target, b; if (t === w || t.closest('[data-bl-x]')) { w.remove(); return; }
+      var row = function (id) { return rows.find(function (x) { return String(x.id) === String(id); }); };
+      if ((b = t.closest('[data-bl-teach]'))) { var r = row(b.getAttribute('data-bl-teach')); if (!r) return;
+        var ans = global.GMTAsk && GMTAsk.prompt ? await GMTAsk.prompt('السؤال: «' + r.q + '»\nاكتب الجواب الصحّ (العقل رح يجاوب فيه لحاله بعدين — لكلّ الأجهزة):', { title: '✍️ علّم العقل' }) : null;
+        if (!ans || !String(ans).trim()) return; try { await teach(r, String(ans).trim()); toast('🧠 تعلّم — المرّة الجاية بيجاوبها لحاله'); } catch (er) { toast('⚠️ ' + er.message); } return; }
+      if ((b = t.closest('[data-bl-keep]'))) { var r2 = row(b.getAttribute('data-bl-keep')); if (!r2) return; try { await teach(r2, r2.answer); toast('✅ انحفظ جوابه'); } catch (er) { toast('⚠️ ' + er.message); } return; }
+      if ((b = t.closest('[data-bl-skip]'))) { var r3 = row(b.getAttribute('data-bl-skip')); if (r3) await mark(r3, 'ignored'); }
+    });
+    paint();
+  }
   async function askJSON(question, system) {
     var url = endpoint(); if (!url) throw new Error('رابط عقل النظام غير مضبوط');
     var j = await postJSON(url, { question: String(question || '').slice(0, 6000), system: String(system || '').slice(0, 4000), context: {} });
     return j ? looseJSON(j.answer || j.reply || j.text || '') : null;
   }
+  /* ══ (BRAIN-D02 · «سجلّ الأسئلة الفاشلة» · 6و «درّب النظام … جدول gmt_playbook يقرؤه العقل» · seq B1297)
+     ① كلّ سؤال بينسجّل (gmt_brain_log: السؤال · الصفحة · مين · منين إجا الجواب: local · shared · kb · llm · nf · err)
+     ② العقل بيقرا «دليل العمليات» (gmt_playbook) + الأجوبة اللي علّمها الأدمن (gmt_brain_answers) — مشتركة لكلّ الأجهزة
+     ③ للأدمن «📜 أسئلة ما عرف يجاوبها» ⇐ «✍️ علّمه» ⇐ المرّة الجاية بيجاوبها لحاله ══ */
+  var SHARED = null, SHARED_AT = 0, LAST_SRC = '';
+  async function sharedLoad() {
+    if (SHARED && Date.now() - SHARED_AT < 600000) return SHARED;
+    var a = [], pb = [];
+    try { a = (await q('MAIN', 'gmt_brain_answers?select=id,q,q_norm,answer&voided=eq.false&order=id.desc&limit=500')) || []; } catch (_) {}
+    try { pb = (await q('MAIN', 'gmt_playbook?select=key,title,say,tool,steps,rules')) || []; } catch (_) {}
+    SHARED = { a: Array.isArray(a) ? a : [], pb: Array.isArray(pb) ? pb : [] }; SHARED_AT = Date.now(); return SHARED;
+  }
+  function sharedFind(question, S) {
+    var k = kbNorm(question); if (!k || !S) return null;
+    var hit = S.a.find(function (x) { return x.q_norm === k; });
+    if (hit) return { src: 'shared', strong: true, html: fmt(hit.answer) + '<br><span style="font-size:11px;color:#526077">✍️ علّمها الأدمن — بلا استهلاك</span>' };
+    var words = k.split(' ').filter(function (w) { return w.length > 2; });
+    var best = null, bs = 0;
+    S.pb.forEach(function (p) {
+      var says = (Array.isArray(p.say) ? p.say : []).concat(p.title ? [p.title] : []);
+      says.forEach(function (ph) {
+        var n = kbNorm(ph); if (!n) return;
+        var sc = k.indexOf(n) >= 0 || n.indexOf(k) >= 0 ? 1 : (function () { var pw = n.split(' ').filter(function (w) { return w.length > 2; }); if (!pw.length || !words.length) return 0; var m = pw.filter(function (w) { return words.indexOf(w) >= 0; }).length; return m / Math.max(pw.length, words.length); })();
+        if (sc > bs) { bs = sc; best = p; }
+      });
+    });
+    if (!best || bs < 0.6) return null;
+    var html = '<b>📘 ' + esc(best.title || '') + '</b>' + (best.steps ? '<br>' + fmt(best.steps) : '') + (best.rules ? '<br><span style="font-size:12px;color:#475569">⚖️ ' + fmt(best.rules) + '</span>' : '') +
+      (best.tool ? '<br><span style="font-size:12px">🧰 ' + esc(best.tool) + '</span>' : '') + '<br><span style="font-size:11px;color:#526077">📘 من دليل العمليات (' + esc(best.key || '') + ') — بلا استهلاك</span>';
+    return { src: 'shared', strong: bs >= 0.99, html: html };
+  }
+  function brainLog(question, src, ans) {
+    var d = db('MAIN'); if (!d) return;
+    var by = ''; try { by = (global.GMTRole && GMTRole.name && GMTRole.name()) || ''; } catch (_) {}
+    var txt = String(ans == null ? '' : ans).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (src === 'llm' && /ما لقيت|ما عندي معلوم|لا أعرف|ما بعرف|لا تتوفّر|غير متوفّرة بالسياق/.test(txt)) src = 'nf';
+    try { fetch(d.url + '/rest/v1/gmt_brain_log', { method: 'POST', headers: { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ page: (location.pathname.split('/').pop() || '').slice(0, 80), by_name: by || null, q: String(question).replace(/^__LLM__/, '').slice(0, 1000), src: src, answer: txt.slice(0, 1200) }) }).catch(function () {}); } catch (_) {}
+  }
   async function ask(question) {
     /* (TASK-B0552 · B1086) الجواب المحلّي ومن السجلّ HTML موثوق مبنيّ عندنا ⇒ يُعلَّم (__html) فاللوحة تعرضه بتنسيقه — كان fmt() يهرّبه فيظهر <br><span> كنصّ */
     var asHtml = function (x) { var o = new String(x); o.__html = true; return o; };
     if (!/^__LLM__/.test(question)) {
-      try { var loc = await localAnswer(question); if (loc) { HIST.push({ q: question, a: loc.replace(/<[^>]+>/g, ' ') }); return asHtml(loc); } } catch (_) {}
-      try { var kb = kbFind(question); if (kb) return asHtml(fmt(String(kb.a).replace(/<br\s*\/?>[\s\S]*$/i, '')) + '<br><span style="font-size:11px;color:#526077">📚 من سجلّ المعرفة — بلا استهلاك رصيد</span>'); } catch (_) {}
+      /* اللي علّمه الأدمن أو مطابق حرفياً بدليل العمليات ⇐ قبل الأجوبة العامّة (الأحدث والأدقّ بيغلب) */
+      var sh = null; try { sh = sharedFind(question, await sharedLoad()); } catch (_) {}
+      if (sh && sh.strong) { LAST_SRC = 'shared'; return asHtml(sh.html); }
+      try { var loc = await localAnswer(question); if (loc) { LAST_SRC = 'local'; HIST.push({ q: question, a: loc.replace(/<[^>]+>/g, ' ') }); return asHtml(loc); } } catch (_) {}
+      if (sh) { LAST_SRC = 'shared'; return asHtml(sh.html); }
+      try { var kb = kbFind(question); if (kb) LAST_SRC = 'kb'; if (kb) return asHtml(fmt(String(kb.a).replace(/<br\s*\/?>[\s\S]*$/i, '')) + '<br><span style="font-size:11px;color:#526077">📚 من سجلّ المعرفة — بلا استهلاك رصيد</span>'); } catch (_) {}
     } else question = question.replace(/^__LLM__/, '');
+    LAST_SRC = 'llm';
     var url = endpoint();
     if (!url) throw new Error('not-configured');
     try { var pb = global.GMTEndpoint && GMTEndpoint.problem && GMTEndpoint.problem(url); if (pb) { var e0 = new Error('رابط الوسيط المضبوط لا يصلح: ' + pb + '. صحّحه من «أدخل رابط الوسيط».'); e0.fixEndpoint = true; throw e0; } } catch (e1) { if (e1 && e1.fixEndpoint) throw e1; }
@@ -1120,12 +1207,13 @@
       /* (ف) منتجٌ من علي بابا */
       ['🔎 منتج من علي بابا', '__ALIBABA__'],
       ['📚 ما تعلّمه العقل', '__KB__'],
+      ['📜 أسئلة ما عرف يجاوبها', '__BRAINLOG__'],
       /* (ش) البند ٢١٣: كليشة البوست الدائمة — بصياغة العقل */
       ['📣 بوست عرض', 'اكتب بوست عرض لإنستغرام وفيسبوك لمنتج (اكتب اسمه وسعره بدل هالجملة). ابدأ دائماً بـ«احصل من مجموعة ميديا تيك التجارية على العرض…» واختم بـ«الحساب الرسمي بوكالة كانون — ميديا تيك». قصير، ٤–٦ أسطر، بلا مبالغة ولا وعود غير صحيحة، مع ٣ هاشتاغات.'],
     ];
     var chipBox = p.querySelector('#gb-chips');
     var _admChip = false; try { _admChip = !!(global.GMTRole && GMTRole.isAdmin()); } catch (_) {}
-    chips = chips.filter(function (c) { return (c[1] !== '__AUTOTEST__' || (_admChip && global.GMTAutoTest && typeof GMTAutoTest.run === 'function')) && (c[1] !== '__SELFTEST__' || _admChip); });
+    chips = chips.filter(function (c) { return (c[1] !== '__AUTOTEST__' || (_admChip && global.GMTAutoTest && typeof GMTAutoTest.run === 'function')) && (c[1] !== '__SELFTEST__' || _admChip) && (c[1] !== '__BRAINLOG__' || _admChip); });
     chips.forEach(function (c) {
       var b = document.createElement('button');
       b.textContent = c[0];
@@ -1139,6 +1227,7 @@
       q = (q || input.value || '').trim();
       if (q === '__ALIBABA__') { productImportDialog(null); return; }
       if (q === '__KB__') { kbPanel(); return; }
+      if (q === '__BRAINLOG__') { brainLogPanel(); return; }
       if (q === '__SELFTEST__') {
         add('me', '🎯 علامة العقل');
         var st0 = add('bot', '<span style="opacity:.5">عم جرّب بنك الأسئلة…</span>');
@@ -1185,9 +1274,12 @@
       add('me', esc(q.replace(/^__LLM__/, '🧠 ')));
       var t = add('bot', '<span style="opacity:.5">جارٍ التفكير…</span>');
       try {
+        LAST_SRC = '';
         var a = await ask(q);
         t.querySelector('div').innerHTML = (a && a.__html) ? String(a) : fmt(a);
+        brainLog(q, LAST_SRC || 'local', a);
       } catch (e) {
+        brainLog(q, 'err', e && e.message);
         if (String(e.message) === 'not-configured') {
           t.querySelector('div').innerHTML =
             '<b>لم يُفعَّل بعد</b><br>عقل النظام يحتاج وسيطاً آمناً (Edge Function) — المفتاح لا يوضع في الكود.<br>' +
