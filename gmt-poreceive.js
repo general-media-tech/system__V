@@ -36,31 +36,36 @@
     });
   }
   function isSettle(x) { return /تسوية/.test(String((x && x.supplier) || '') + ' ' + String((x && x.inv_number) || '') + ' ' + String((x && x.notes) || '')); }
-  async function askFee(s) {
+  async function askFee(s, opt0) {
     if (!g.GMTAsk || !GMTAsk.form) return { fee: 0 };
-    var v = await GMTAsk.form('في أجرة شحن دفعناها (أو رح ندفعها) لشركة الشحن على ' + (s.inv_number || 'هالبضاعة') + '؟\nبتتقسم على المنتجات كتكاليف حسب قيمة كلّ منتج · بالدولار · فاضي = ما في أجرة', {
-      title: '🚚 أجرة الشحن', okText: 'كمّل الاستلام', fields: [
-        { k: 'fee', label: 'أجرة الشحن $', type: 'number', placeholder: '0' },
+    var cur0 = r2(s.ship_fee_usd), edit = opt0 && opt0.edit;
+    var v = await GMTAsk.form((cur0 > 0 ? 'أجرة الشحن المسجّلة: ' + cur0 + '$ — عدّلها إذا لازم.\n' : 'في أجرة شحن دفعناها (أو رح ندفعها) لشركة الشحن على ' + (s.inv_number || 'هالبضاعة') + '؟\n') + 'بتتقسم على المنتجات كتكاليف حسب قيمة كلّ منتج · بالدولار · فاضي = ما في أجرة', {
+      title: '🚚 أجرة الشحن', okText: edit ? 'احفظ' : 'كمّل الاستلام', fields: [
+        { k: 'fee', label: 'أجرة الشحن $', type: 'number', placeholder: '0', value: cur0 > 0 ? cur0 : '' },
         { k: 'st', label: 'دفعناها؟', options: [{ v: 'paid', t: '✅ دفعناها هلّق' }, { v: 'unpaid', t: '⏳ لسّا ما دفعناها' }], value: 'paid' }] });
     if (!v) return null;
     var f = r2(String(v.fee == null ? '' : v.fee).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(',', '.'));
     return { fee: f > 0 ? f : 0, state: v.st === 'unpaid' ? 'unpaid' : 'paid' };
   }
-  /* الأجرة ⇐ cost_local + إعادة توزيع + cost_price (آخر شراء بس) + حالة الدفع · ⇒ { ok, cost_local, prices, kept, conflict } */
-  async function addFee(s, fee, state) {
-    fee = r2(fee); if (!(fee > 0) || !s || s.id == null) return { skipped: true };
+  /* (ORD-F28 · seq B1285 «فيني اكتب فيها كتابة يدوية شقد اجور الشحن وفيها تعديل») الأجرة بخانتها (import_log.ship_fee_usd) وجزء من cost_local:
+     setFee(s, الأجرة الجديدة الكاملة) ⇐ الفرق بس بينضاف/بينطرح من cost_local (تعديل ٥ ⇐ ٣ = −٢ — ما بتتكرّر) ⇐ إعادة توزيع + cost_price + حالة الدفع
+     ⇒ { ok, cost_local, fee, prices, kept, conflict } */
+  async function setFee(s, fee, state) {
+    fee = Math.max(0, r2(fee)); if (!s || s.id == null) return { skipped: true };
     var cur = ((await req('GET', 'import_log?id=eq.' + encodeURIComponent(s.id) + '&select=*')) || [])[0] || s;
-    var oldCL = r2(cur.cost_local), newCL = r2(oldCL + fee), items0 = raw(cur), items1 = distribute(items0, newCL);
+    var oldFee = r2(cur.ship_fee_usd); if (Math.abs(fee - oldFee) < 0.005) return { skipped: true, same: true, fee: fee };
+    var oldCL = r2(cur.cost_local), newCL = r2(Math.max(0, oldCL + fee - oldFee)), items0 = raw(cur), items1 = distribute(items0, newCL);
     var cs = cur.cost_status; if (typeof cs === 'string') { try { cs = JSON.parse(cs); } catch (_) { cs = null; } } cs = Object.assign({}, cs || {});
-    var oldSt = cs.cost_local && cs.cost_local.state, conflict = oldCL > 0 && oldSt && oldSt !== state;
-    var direct = !conflict && state === 'paid' && oldCL > 0;   /* المصاريف القديمة مدفوعة وهي كمان ⇐ بتضلّ «مدفوعة» */
-    if (!conflict) cs.cost_local = direct ? Object.assign({}, cs.cost_local, { state: 'paid' }) : { state: 'unpaid' };
-    var note = 'أجرة شحن ' + fee + '$ عند الاستلام (' + new Date().toISOString().slice(0, 10) + ')';
-    var upd = { cost_local: newCL, items_snapshot: items1, cost_status: cs, shipping_notes: [cur.shipping_notes, note].filter(Boolean).join(' · '), updated_at: new Date().toISOString() };
+    var base = r2(oldCL - oldFee), oldSt = cs.cost_local && cs.cost_local.state, conflict = base > 0.005 && oldSt && oldSt !== state;   /* مصاريف تانية غير الأجرة حالتها غير */
+    var direct = !conflict && state === 'paid' && (base > 0.005 || oldSt === 'paid');   /* المصاريف كانت مدفوعة وهي كمان ⇐ بتضلّ «مدفوعة» */
+    if (!(newCL > 0.005)) delete cs.cost_local;
+    else if (!conflict) cs.cost_local = direct ? Object.assign({}, cs.cost_local, { state: 'paid' }) : { state: 'unpaid' };
+    var note = (oldFee > 0 ? 'أجرة الشحن ' + oldFee + '$ ⇐ ' + fee + '$' : 'أجرة شحن ' + fee + '$') + ' (' + new Date().toISOString().slice(0, 10) + ')';
+    var upd = { cost_local: newCL > 0.005 ? newCL : null, ship_fee_usd: fee > 0 ? fee : null, items_snapshot: items1, cost_status: cs, shipping_notes: [cur.shipping_notes, note].filter(Boolean).join(' · '), updated_at: new Date().toISOString() };
     await req('PATCH', 'import_log?id=eq.' + encodeURIComponent(s.id), upd, 'return=minimal');
-    try { g.GMTAudit && GMTAudit.log({ action: 'po_ship_fee', entity: 'import_log', entityId: String(s.id), entityName: cur.inv_number || '', oldValue: JSON.stringify({ cost_local: oldCL, cost_status: cur.cost_status || null, items: items0.map(function (i) { return [i.id, i.unit_price]; }) }).slice(0, 4000), newValue: '+' + fee + '$ ⇐ المصاريف ' + newCL + '$ · ' + (state === 'paid' ? 'مدفوعة' : 'غير مدفوعة') }); } catch (_) {}
+    try { g.GMTAudit && GMTAudit.log({ action: 'po_ship_fee', entity: 'import_log', entityId: String(s.id), entityName: cur.inv_number || '', oldValue: JSON.stringify({ cost_local: oldCL, cost_status: cur.cost_status || null, items: items0.map(function (i) { return [i.id, i.unit_price]; }) }).slice(0, 4000), newValue: (oldFee > 0 ? oldFee + '$ ⇐ ' : '+') + fee + '$ ⇐ المصاريف ' + newCL + '$ · ' + (state === 'paid' ? 'مدفوعة' : 'غير مدفوعة') }); } catch (_) {}
     var row = Object.assign({}, cur, upd);
-    if (!conflict && state === 'paid' && !direct) {
+    if (!conflict && state === 'paid' && !direct && newCL > 0.005) {
       if (g.GMTPoPay && GMTPoPay.setCostState) { try { var rs = await GMTPoPay.setCostState(row, ['cost_local'], 'paid'); if (rs && rs.p) row = rs.p; } catch (_) {} }
       else { cs.cost_local = { state: 'paid', paid_at: new Date().toISOString().slice(0, 10), paid_by: (g.GMTRole && GMTRole.name && GMTRole.name()) || null, src: 'box' }; await req('PATCH', 'import_log?id=eq.' + encodeURIComponent(s.id), { cost_status: cs, costs_paid: true }, 'return=minimal'); }
     }
@@ -77,12 +82,15 @@
         try { await req('PATCH', 'products?id=eq.' + encodeURIComponent(pid), { cost_price: +(by[pid].w / by[pid].q).toFixed(4) }, 'return=minimal'); prices++; } catch (_) {}
       }
     }
-    return { ok: true, cost_local: newCL, prices: prices, kept: kept, conflict: conflict ? oldSt : null, row: row };
+    return { ok: true, cost_local: newCL, fee: fee, oldFee: oldFee, prices: prices, kept: kept, conflict: conflict ? oldSt : null, row: row };
   }
+  async function addFee(s, fee, state) { var c = s && s.id != null ? ((await req('GET', 'import_log?id=eq.' + encodeURIComponent(s.id) + '&select=ship_fee_usd')) || [])[0] : null; return setFee(s, r2(fee) + r2(c && c.ship_fee_usd), state); }
+  /* من البطاقة بأيّ وقت (قبل/بعد الاستلام) — نفس السؤال معبّى بالمسجّل */
+  async function editFee(s) { var v = await askFee(s, { edit: true }); if (!v) return null; var F = await setFee(s, v.fee, v.state); return Object.assign({ asked: v }, F); }
   async function receive(s, opt) {
     opt = opt || {};
     if (!s || !(s.inv_type === 'instant' && s.status === 'transit')) return { error: 'الفاتورة مو «بالشحن»' };
-    var fee = opt.noFee ? { fee: 0 } : await askFee(s);
+    var fee = opt.noFee ? { fee: r2(s.ship_fee_usd) } : await askFee(s);
     if (!fee) return null;
     var br = s.dest_branch || 'haleb', bn = opt.branchName || br;
     var st = (await countModeOn()) ? await pendingSettlementFor(br) : null, how = 'now';
@@ -106,14 +114,14 @@
     }
     try { g.GMTAudit && GMTAudit.log({ action: 'instant_received', entity: 'import_log', entityId: String(s.id), entityName: s.inv_number, newValue: how === 'settle' ? '⇒ ' + st.transfer_number : '⇒ مخزون ' + bn + (opt.from ? ' (' + opt.from + ')' : '') }); } catch (_) {}
     var F = null;
-    if (fee.fee > 0) { try { F = await addFee(lk[0], fee.fee, fee.state); } catch (e) { F = { error: (e && e.message) || String(e) }; } }
+    if (fee.fee > 0 || r2(s.ship_fee_usd) > 0) { try { F = await setFee(lk[0], fee.fee, fee.state); if (F && F.skipped) F = null; } catch (e) { F = { error: (e && e.message) || String(e) }; } }
     return { ok: true, how: how, added: added, total: L.length, settlement: how === 'settle' ? st : null, row: (F && F.row) || lk[0], fee: F, feeText: feeText(fee.fee, F) };
   }
   function feeText(fee, F) {
     if (!(fee > 0) || !F) return '';
     if (F.error) return ' · ⚠️ الأجرة ما انسجّلت: ' + F.error;
-    return ' · 🚚 أجرة ' + fee + '$ انقسمت عالمنتجات (المصاريف صارت ' + F.cost_local + '$)' + (F.kept && F.kept.length ? ' · كلفة ' + F.kept.length + ' منتج ما تغيّرت (في شراء أحدث)' : '') +
+    return ' · 🚚 أجرة ' + (F.fee != null ? F.fee : fee) + '$ انقسمت عالمنتجات (المصاريف صارت ' + F.cost_local + '$)' + (F.kept && F.kept.length ? ' · كلفة ' + F.kept.length + ' منتج ما تغيّرت (في شراء أحدث)' : '') +
       (F.conflict ? ' · حالة دفع المصاريف القديمة «' + F.conflict + '» ما تغيّرت — عدّلها من 💳 الدفعات' : '');
   }
-  g.GMTPoReceive = { receive: receive, countModeOn: countModeOn, pendingSettlementFor: pendingSettlementFor, addFee: addFee, askFee: askFee, distribute: distribute };
+  g.GMTPoReceive = { receive: receive, countModeOn: countModeOn, pendingSettlementFor: pendingSettlementFor, addFee: addFee, setFee: setFee, editFee: editFee, askFee: askFee, distribute: distribute };
 })(typeof window !== 'undefined' ? window : globalThis);

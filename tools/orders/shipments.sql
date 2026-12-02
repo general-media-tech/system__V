@@ -15,3 +15,6 @@ create policy gmt_shipments_update on public.gmt_shipments for update using (tru
 
 -- (ORD-F26 · seq B1280 «فاتورة النقل اجور شحنها مصروف من المستلم») · مطبَّق (b1280_shipment_fee_expense)
 alter table public.gmt_shipments add column if not exists fee_usd numeric, add column if not exists fee_expense_id uuid;
+
+-- (ORD-F28 · seq B1285 «فيني اكتب فيها كتابة يدوية شقد اجور الشحن وفيها تعديل») · مطبَّق (b1285_import_ship_fee)
+alter table public.import_log add column if not exists ship_fee_usd numeric;

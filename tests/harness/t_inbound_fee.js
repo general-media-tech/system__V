@@ -34,6 +34,28 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   D = await H.call('/__dump', undefined, 'GET');
   const i3 = D.import_log.find(x => x.id === 7903), pa2 = D.products.find(x => x.id === A.id);
   ok(Number(pa2.cost_price) === 12 && i3.items_snapshot[0].unit_price === 12 && i3.cost_status.cost_local.state === 'unpaid', '③④ آخر شراء لـA ⇐ كلفته صارت الواصلة 12 · «لسّا ما دفعناها» ⇐ غير مدفوعة: ' + pa2.cost_price);
+  // ⑦ (ORD-F28 · B1285) من البطاقة بأيّ وقت + تعديل: فاتورة جاية لسّا ما انستلمت ⇐ «💵 أجرة الشحن» 4 ⇐ تعديل لـ2 ⇐ المصاريف 2 (مو 6)
+  await H.call('/rest/v1/import_log', [Object.assign({}, base, { id: 7905, inv_number: 'PO-FEE-EDIT', inv_date: '2026-12-02', total_qty: 2, total_amount: 20, items_snapshot: [{ id: A.id, name: A.name, qty: 2, unit_price: 10 }] })]);
+  await pg.evaluate(async () => { await GMTInbound.refresh(null, true); }); await sleep(800);
+  await pg.evaluate(() => { window.GMTAsk.form = async (m, o) => ({ fee: '4', st: 'unpaid' }); });
+  await pg.evaluate(() => document.querySelector('[data-inbound-card="7905"] [data-inbound-fee]').click()); await sleep(2500);
+  let E = (await H.call('/__dump', undefined, 'GET')).import_log.find(x => x.id === 7905);
+  const card1 = await pg.evaluate(() => (document.querySelector('[data-inbound-card="7905"] [data-inbound-fee]') || {}).innerText || '');
+  ok(Number(E.ship_fee_usd) === 4 && Number(E.cost_local) === 4 && E.items_snapshot[0].unit_price === 12 && E.status === 'transit' && /أجرة 4\$/.test(card1), '⑦ من البطاقة قبل الاستلام: أجرة 4$ ⇐ المصاريف 4 · السعر 10 ⇐ 12 · ما انستلمت · الزرّ «💵 أجرة 4$ ✏️»: ' + card1);
+  await pg.evaluate(() => { window.GMTAsk.form = async (m, o) => { window.__pre = o.fields[0].value; return { fee: '2', st: 'unpaid' }; }; });
+  await pg.evaluate(() => document.querySelector('[data-inbound-card="7905"] [data-inbound-fee]').click()); await sleep(2500);
+  E = (await H.call('/__dump', undefined, 'GET')).import_log.find(x => x.id === 7905);
+  ok(Number(await pg.evaluate(() => window.__pre)) === 4 && Number(E.ship_fee_usd) === 2 && Number(E.cost_local) === 2 && E.items_snapshot[0].unit_price === 11, '⑦ تعديل 4 ⇐ 2: النافذة معبّاة بـ4 · المصاريف 2 (مو 6) · السعر 11');
+  await pg.evaluate(() => { window.GMTAsk.form = async (m, o) => { window.__pre2 = o.fields[0].value; return { fee: '2', st: 'unpaid' }; }; });
+  await pg.evaluate(() => document.querySelector('[data-inbound-card="7905"] [data-inbound-recv]').click()); await sleep(3000);
+  E = (await H.call('/__dump', undefined, 'GET')).import_log.find(x => x.id === 7905);
+  ok(E.status === 'arrived' && Number(await pg.evaluate(() => window.__pre2)) === 2 && Number(E.cost_local) === 2, '⑦ الاستلام بعدين: السؤال معبّى بـ2 · ما تكرّرت (المصاريف 2)');
+  // ⋮ بالبطاقة بيفتح الخيارات (كان ما بيشتغل على بطاقة المشتريات)
+  await H.call('/rest/v1/import_log', [Object.assign({}, base, { id: 7906, inv_number: 'PO-FEE-MORE', inv_date: '2026-12-02', total_qty: 1, total_amount: 10, items_snapshot: [{ id: A.id, name: A.name, qty: 1, unit_price: 10 }] })]);
+  await pg.evaluate(async () => { await GMTInbound.refresh(null, true); }); await sleep(800);
+  await pg.evaluate(() => { window.__mm = null; window.GMTAsk.choose = async (m, o) => { window.__mm = o.choices.map(c => c.k); return null; }; });
+  await pg.evaluate(() => document.querySelector('[data-inbound-card="7906"] [data-inbound-more]').click()); await sleep(500);
+  ok(JSON.stringify(await pg.evaluate(() => window.__mm)) === '["log","num","inv","recv"]', '⋮ بطاقة المشتريات ⇐ المراسلات · تغيير الرقم · الفاتورة · الاستلام');
   // ⑥ فاضي ⇐ ولا شي (دالّة الاستلام مباشرة على فاتورة جديدة)
   await H.call('/rest/v1/import_log', [Object.assign({}, base, { id: 7904, inv_number: 'PO-FEE-NONE', inv_date: '2026-12-01', total_qty: 1, total_amount: 30, items_snapshot: [{ id: B.id, name: B.name, qty: 1, unit_price: 30 }] })]);
   await pg.evaluate(async () => { window.GMTAsk.form = async () => ({ fee: '', st: 'paid' }); const r = await fetch(GMT_DB.MAIN.url + '/rest/v1/import_log?id=eq.7904&select=*', { headers: { apikey: GMT_DB.MAIN.key } }); return GMTPoReceive.receive((await r.json())[0], {}); });
