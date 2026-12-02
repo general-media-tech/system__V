@@ -27,11 +27,12 @@
   function raw(s) { var it = s && s.items_snapshot; if (typeof it === 'string') { try { it = JSON.parse(it); } catch (_) { it = []; } } return Array.isArray(it) ? it : []; }
   function origOf(i) { return Number(i.orig_unit_price != null ? i.orig_unit_price : i.unit_price) || 0; }
   /* نفس معادلة calcInstantCosts: سعر الوحدة = الأصلي + (المصاريف × حصّة قيمة السطر) ÷ الكمّية */
+  /* (PUR-D03 · seq 832 «الاصول لا تشملها التكاليف ولا توزع عليها») بند «أصل للمحل» (asset) برّا القاعدة وبسعره */
   function distribute(list, costs) {
-    var goods = list.reduce(function (a, i) { return a + (Number(i.qty) || 0) * origOf(i); }, 0);
+    var goods = list.reduce(function (a, i) { return a + (i && i.asset ? 0 : (Number(i.qty) || 0) * origOf(i)); }, 0);
     return list.map(function (i) {
       var q = Number(i.qty) || 0, o = origOf(i), u = o;
-      if (goods > 0 && q > 0) u = +(o + (costs * ((q * o) / goods)) / q).toFixed(4);
+      if (goods > 0 && q > 0 && !i.asset) u = +(o + (costs * ((q * o) / goods)) / q).toFixed(4);
       return Object.assign({}, i, { orig_unit_price: o, unit_price: u, total: +(q * u).toFixed(4) });
     });
   }

@@ -224,7 +224,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-poreports.js?v=20261130a22"></script><!-- (TASK-B0558 · A1004 P6) تقارير المشتريات -->
   <script src="gmt-poship.js?v=20261202b72"></script><!-- (TASK-B0559 · A1004 P6) شحنات المشتريات N↔N -->
   <script src="gmt-podocs.js?v=20261202b72"></script>
-  <script src="gmt-poreceive.js?v=20261202b73"></script><!-- (ORD-F21) «📦 استلمت» نسخة وحدة مع الأوردرات -->
+  <script src="gmt-poreceive.js?v=20261202b75"></script><!-- (ORD-F21) «📦 استلمت» نسخة وحدة مع الأوردرات -->
   <script src="gmt-xlmap.js?v=20261125b37"></script><!-- (TASK-B0564 · A989–A991) النظام يتعلّم شكل ملف كلّ مورّد --><!-- (TASK-B0560 · A1004 P6) أرشيف المستندات الخاصّ -->
   <script src="gmt-porecords.js?v=20261125b20"></script><!-- (TASK-B0547 · A1004 P2) سجلّات موحّدة -->
   <script src="gmt-popay.js?v=20261202b72"></script><!-- (TASK-B0545 · A1004 P1) دفعات متعدّدة لفاتورة الشراء -->
@@ -4516,7 +4516,8 @@ function _invCostsTotal(){
 }
 function _invCostFactor(){
   const costs=_invCostsTotal();
-  const base=(d_items_ref||[]).reduce((s,it)=>s+(Number(it.qty)||0)*_origOf(it),0);
+  /* (PUR-D03 · seq 832 «الاصول لا تشملها التكاليف ولا توزع عليها») الأصل برّا قاعدة التوزيع — التكاليف على البضاعة بس */
+  const base=(d_items_ref||[]).reduce((s,it)=>s+(((it&&it._raw)||{}).asset?0:(Number(it.qty)||0)*_origOf(it)),0);
   return (costs>0&&base>0)?(1+costs/base):1;
 }
 /* (TASK-B0519 · المالك seq 832/840) توزيعٌ يدويّ حقيقيّ لفاتورةٍ بعينها من الباكينج ليست:
@@ -4531,7 +4532,7 @@ function _allocOf(it){
   if(Math.abs(Number(r.alloc_tot)-_invCostsTotal())>0.01) return null;
   return Number(r.alloc_unit);
 }
-function _costedOf(it){ const a=_allocOf(it); if(a!=null) return +a.toFixed(4); return +(_origOf(it)*_invCostFactor()).toFixed(4); }
+function _costedOf(it){ const a=_allocOf(it); if(a!=null) return +a.toFixed(4); if(((it&&it._raw)||{}).asset) return +_origOf(it).toFixed(4); /* (PUR-D03) الأصل بسعره */ return +(_origOf(it)*_invCostFactor()).toFixed(4); }
 /* يكتب خانة سعر الشراء لكل بند حسب العرض المختار — في وضع التعديل دائماً الأصلي (هو ما يُعدَّل ويُحفظ) */
 function _applyPriceView(){
   if(currentInvModal==='instant') return;
@@ -7216,7 +7217,7 @@ try {
 <script src="gmt-brain.js?v=20261125b26"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261202b74"></script>
+<script src="gmt-whatsnew.js?v=20261202b75"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

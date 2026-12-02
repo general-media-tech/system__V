@@ -3358,6 +3358,12 @@
 - اختبار `t_poitem` ١٠/١٠ · تحقّق بصري.
 - ⏳ م٢ (A988 §4–6): البند الجمركي ونتيجة التدقيق · اختلاف الوزن عن الباكينج · منتج مكرّر محتمل — مع البيان الجمركي (P5).
 
+### TASK-B0604 — PUR-D03 الأصول برّا توزيع التكاليف (seq 832 · B1288) — ✅ gmt-v20261202b75
+- الدراسة: الباركود ✅ قبل (`purchase.html:5424`) · الباكينج ✅ (الأصل جمارك بس — 840) · سجلّ الأصول ✅ (`gmt_assets` · ١٦ أصل منهم ٥ من CN-0007) · **الثغرة:** التوزيع بالقيمة (`_invCostFactor`/`_costedOf`) و`GMTPoReceive.distribute` (b69) كانوا يحطّوا تكاليف على الأصل.
+- الإصلاح: الأصل برّا القاعدة وبسعره بالمكانين (`t_po_asset_costs` ٤ · `t_po_adv_receive` ٣٠ · ٧ اختبارات مشتريات ✅).
+- الإهلاك/تقرير الأصول: سجلّ `gmt_assets` بلوحة الإدارة (المحاسبة — مو B).
+- جانبي: `bridge.html` نسخة `gmt-match.js` موحّدة (`t_assets_versions`).
+
 ### TASK-B0603 — دورة المشتريات م١: شريط المراحل + لا فاتورة فاضية + ٨١ اختبار عدائي (seq B1287) — ✅ gmt-v20261202b74
 - PUR-D06 (seq 1096 «خلي الموضوع اسهل»): `purchase.html purStageHTML` على البطاقتين (فوري من `carrier_live`/الرقم · استيراد من `GMTPoShip.of`) + CSS `ord-mini` (`t_pur_stages` ٤).
 - PUR-F09 (وكيل Sonnet · 6س): `purNoItems` بـ`saveInstantPurchase` · `saveShipment` · `saveInvEdits` · `saveInvCloud` (كان بيسمح بعد تأكيد) (`t_po_empty_save` ٧).
