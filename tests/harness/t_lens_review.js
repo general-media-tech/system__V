@@ -12,7 +12,9 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   await H.call('/rest/v1/gmt_lens_log', [
     { id: 1, created_at: '2026-11-25T10:00:00Z', page: 'pos.html', by_name: 'محمد', ms: 1200, top, picked_id: 'a', picked_name: 'MM4028 RGB', picked_rank: 1, used_ai: false, thumb: PNG },
     { id: 2, created_at: '2026-11-26T10:00:00Z', page: 'pos.html', by_name: 'محمد', ms: 3000, top, picked_id: 'b', picked_name: 'Q9 USB مايك', picked_rank: 5, used_ai: true, ocr: 'Lavalier', thumb: PNG },
-    { id: 3, created_at: '2026-11-27T10:00:00Z', page: 'inventory.html', by_name: 'خالد', ms: 2000, top, used_ai: false, thumb: PNG }]);
+    { id: 3, created_at: '2026-11-27T10:00:00Z', page: 'inventory.html', by_name: 'خالد', ms: 2000, top, used_ai: false, thumb: PNG },
+    { id: 4, created_at: '2026-11-17T10:00:00Z', page: 'pos.html', by_name: 'محمد', ms: 1000, top, picked_id: 'b', picked_name: 'Q9 USB مايك', picked_rank: 5, used_ai: true, thumb: PNG },
+    { id: 5, created_at: '2026-11-18T10:00:00Z', page: 'pos.html', by_name: 'محمد', ms: 1000, top, used_ai: false, thumb: PNG }]);
   const { browser, pg, errs } = await H.open('orders.html', { init: H.ADMIN_INIT, w: 390, h: 900, wait: 6000 });
   await pg.addScriptTag({ url: H.BASE + 'gmt-lens-review.js' });
   await pg.evaluate(() => { window.__learn = []; window.__rv = [];
@@ -22,8 +24,14 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     GMTLensReview.open(); });
   await sleep(1500);
   const r1 = await pg.evaluate(() => ({ ids: [...document.querySelectorAll('[data-lr-row]')].map(x => x.getAttribute('data-lr-row')), st: document.querySelector('[data-lr-stats]').innerText.replace(/\s+/g, ' ') }));
-  ok(r1.ids.join() === '3,2,1', '① الأحدث فوق: ' + r1.ids);
-  ok(/من أوّل اقتراح 50%/.test(r1.st) && /من أوّل ٣ 50%/.test(r1.st) && /احتاجت الذكاء 33%/.test(r1.st), '① الدقّة: أوّل اقتراح 50% · أوّل ٣ 50% · الذكاء 33%: ' + r1.st);
+  ok(r1.ids.join() === '5,4,3,2,1', '① الأحدث فوق: ' + r1.ids);
+  ok(/من أوّل اقتراح 33%/.test(r1.st) && /من أوّل ٣ 33%/.test(r1.st) && /احتاجت الذكاء 40%/.test(r1.st), '① الدقّة (٥ بحوث): أوّل اقتراح 33% · أوّل ٣ 33% · الذكاء 40%: ' + r1.st);
+  const wk = await pg.evaluate(() => ({ f: GMTLensReview.weekly([
+      { created_at: '2026-11-25T10:00:00', picked_id: 'a', picked_rank: 1, ms: 1000 }, { created_at: '2026-11-27T10:00:00', used_ai: true },
+      { created_at: '2026-11-17T10:00:00', picked_id: 'b', picked_rank: 5, used_ai: true }, { created_at: '2026-11-22T10:00:00' }]),
+    rows: [...document.querySelectorAll('[data-lr-weekly] [data-lr-week]')].map(x => x.getAttribute('data-lr-week')), has: !!document.querySelector('[data-lr-weekly]') }));
+  ok(wk.f.map(w => w.week).join() === '2026-11-23,2026-11-16' && wk.f[0].n === 2 && wk.f[0].r1 === 100 && wk.f[0].ai === 50 && wk.f[1].n === 2 && wk.f[1].r1 === 0 && wk.f[1].r3 === 0 && wk.f[1].ai === 50, '(LNS-F03) weekly(): أسبوعين الأحدث فوق + نسب صحيحة: ' + JSON.stringify(wk.f.map(w => [w.week, w.n, w.r1, w.ai])));
+  ok(wk.has && wk.rows.join() === '2026-11-23,2026-11-16', '(LNS-F03) [data-lr-weekly] فيه سطرين: ' + wk.rows);
   await pg.evaluate(() => document.querySelector('[data-lr-ok="1"]').click()); await sleep(600);
   let D = await H.call('/__dump', undefined, 'GET'), L1 = D.gmt_lens_log.find(x => x.id === 1);
   ok(L1.review && JSON.parse(L1.review).ok === true && L1.reviewed_by, '② ✅ صحّ ⇐ انسجّلت المراجعة ومين راجع');

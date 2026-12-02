@@ -33,6 +33,18 @@
     return { n: n, picked: picked.length, r1: pct(r1, picked.length), r3: pct(r3, picked.length), ai: pct(ai, n), ms: ms.length ? Math.round(ms.reduce(function (s, r) { return s + Number(r.ms); }, 0) / ms.length / 100) / 10 : 0,
       reviewed: rv.length, ok: rv.filter(function (v) { return v.ok; }).length };
   }
+  /* كلّ أسبوع (LNS-F03): تجميع حسب يوم الاثنين (تاريخ محلّي) · الأحدث فوق · آخر ٨ أسابيع · نفس تعريفات stats */
+  function weekStart(v) {
+    var d = new Date(v); if (isNaN(d.getTime())) return null;
+    d = new Date(d.getFullYear(), d.getMonth(), d.getDate()); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    var z = function (x) { return (x < 10 ? '0' : '') + x; };
+    return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
+  }
+  function weekly(L) {
+    var m = {};
+    (L || []).forEach(function (r) { var k = weekStart(r.created_at); if (k) (m[k] = m[k] || []).push(r); });
+    return Object.keys(m).sort().reverse().slice(0, 8).map(function (k) { var o = stats(m[k]); o.week = k; return o; });
+  }
   async function pickProduct(title) {
     if (!g.GMTAsk || !GMTAsk.prompt) return null;
     var q = await GMTAsk.prompt(title + '\nاكتب اسم المنتج الصحّ (أو جزء منه / الموديل):', { title: '🎯 شو المنتج الصحّ؟' });
@@ -78,7 +90,12 @@
       b.style.cssText = ''; b.innerHTML =
         '<div class="k" data-lr-stats><div><span>بحوث</span><b>' + T.n + '</b></div><div><span>انختار منها</span><b>' + T.picked + '</b></div><div><span>من أوّل اقتراح</span><b>' + T.r1 + '%</b></div>' +
           '<div><span>من أوّل ٣</span><b>' + T.r3 + '%</b></div><div><span>احتاجت الذكاء</span><b>' + T.ai + '%</b></div><div><span>الوقت الوسطي</span><b>' + T.ms + ' ث</b></div><div><span>راجعتها</span><b>' + T.reviewed + (T.reviewed ? ' (' + T.ok + ' صحّ)' : '') + '</b></div></div>' +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap">' + chip('log', '🔎 البحوث (' + S.L.length + ')', S.tab === 'log', 'data-lr-tab') + chip('pend', '🧪 بانتظار الاعتماد (' + S.P.length + ')', S.tab === 'pend', 'data-lr-tab') + '</div>' +
+        (function () {
+          var W = weekly(S.L); if (!W.length) return '';
+          return '<div data-lr-weekly style="margin-top:8px;font-size:12px;font-weight:800;background:#fff;border:1.5px solid #e5e7eb;border-radius:10px;padding:6px 8px"><div style="color:#64748b;margin-bottom:4px">📅 كلّ أسبوع</div>' +
+            W.map(function (w) { return '<div data-lr-week="' + w.week + '" style="display:flex;gap:8px;flex-wrap:wrap;padding:3px 0;border-top:1px solid #f1f5f9"><span>' + w.week + '</span><span>' + w.n + ' بحوث</span><span>من أوّل اقتراح ' + w.r1 + '%</span><span>من أوّل ٣ ' + w.r3 + '%</span><span>الذكاء ' + w.ai + '%</span><span>راجعتها ' + w.reviewed + '</span></div>'; }).join('') + '</div>';
+        })() +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + chip('log', '🔎 البحوث (' + S.L.length + ')', S.tab === 'log', 'data-lr-tab') + chip('pend', '🧪 بانتظار الاعتماد (' + S.P.length + ')', S.tab === 'pend', 'data-lr-tab') + '</div>' +
         (S.tab === 'log' ? '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">' + [['all', 'الكلّ'], ['todo', 'ما راجعتها'], ['none', 'ما انختار شي'], ['late', 'انختار متأخّر (بعد ٣)'], ['wrong', '❌ غلط']].map(function (x) { return chip(x[0], x[1], S.f === x[0], 'data-lr-f'); }).join('') + '</div>' : '') +
         '<input type="search" data-lr-q value="' + esc(S.q) + '" placeholder="🔎 بحث: منتج · موظّف · المقروء…" style="width:100%;box-sizing:border-box;margin-top:8px;border:1.5px solid #e5e7eb;border-radius:10px;padding:8px 10px;font:inherit">' +
         (rows.length ? rows.map(S.tab === 'log' ? logRow : pendRow).join('') : '<div style="text-align:center;color:#64748b;padding:18px">ما في شي هون.</div>');
@@ -125,5 +142,5 @@
     load();
     return w;
   }
-  g.GMTLensReview = { open: open, stats: stats, revOf: revOf };
+  g.GMTLensReview = { open: open, stats: stats, weekly: weekly, revOf: revOf };
 })(typeof window !== 'undefined' ? window : globalThis);

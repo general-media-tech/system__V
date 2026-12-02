@@ -176,7 +176,7 @@
     root._S = S;   /* للفحص الآليّ */
     $('[data-x]').onclick = close;
     /* (LNS-F01 · seq A1008) «سجلّ البحوث لحتى يتدرّب منها ولحتى تراجعها وتصلحها» — للأدمن من نافذة العدسة نفسها */
-    var _rv = $('[data-lens-review]'); if (_rv) _rv.onclick = function () { loadOnce('GMTLensReview', 'gmt-lens-review.js?v=20261202b77').then(function (ok) { if (ok) GMTLensReview.open(); }); };
+    var _rv = $('[data-lens-review]'); if (_rv) _rv.onclick = function () { loadOnce('GMTLensReview', 'gmt-lens-review.js?v=20261202b80').then(function (ok) { if (ok) GMTLensReview.open(); }); };
     root.addEventListener('click', function (e) { if (e.target === root) close(); });
     $('[data-shot]').onclick = function () { $('[data-file]').click(); };
     function st(t) { $('[data-st]').textContent = t || ''; }
