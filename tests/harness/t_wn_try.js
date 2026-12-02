@@ -65,4 +65,6 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓', m); } else { fail++
     await browser.close();
   }
   console.log(`PASS=${pass} FAIL=${fail}`);
+  const fails = fail;
+  console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
 })();

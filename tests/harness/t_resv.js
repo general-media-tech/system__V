@@ -38,5 +38,6 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     ok(!errs.filter(e => !/favicon|net::ERR|Failed to load resource/.test(e)).length, 'لا أخطاء JS: ' + errs.slice(0, 3).join(' | '));
     await browser.close();
   }
-  console.log('\n' + pass + ' ✔ · ' + fails + ' ✘'); process.exit(fails ? 1 : 0);
+  console.log('\n' + pass + ' ✔ · ' + fails + ' ✘');
+  console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

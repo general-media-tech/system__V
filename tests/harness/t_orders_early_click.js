@@ -12,7 +12,7 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
   /* محاكاة هاتفٍ بطيء: سكربتٌ يتأخّر 4ث يُحقن مباشرةً قبل كود الصفحة الكبير — الأزرار ظاهرة والكود لم يُنفَّذ (فجوة القراءة على الهاتف) */
   await pg.route('**/__slow.js', async r => { await sleep(4000); r.fulfill({ contentType: 'application/javascript', body: '/* slow */' }); });
   await pg.route(/\/orders\.html(\?|$)/, async r => { const res = await r.fetch(); let body = await res.text(); const lines = body.split('\n'), i = lines.findIndex((l, k) => k > 1000 && l.trim() === '<script>'); lines.splice(i, 0, '<script src="/__slow.js"></script>'); r.fulfill({ response: res, body: lines.join('\n'), headers: Object.assign({}, res.headers(), { 'content-type': 'text/html; charset=utf-8' }) }); });
-  pg.goto('http://127.0.0.1:8765/orders.html?new=1').catch(() => {});
+  pg.goto('http://127.0.0.1:' + (process.env.BASE_PORT || 8765) + '/orders.html?new=1').catch(() => {});
   await pg.waitForSelector('[data-rcpt-cam]', { timeout: 15000 });
   const early = await pg.evaluate(() => ({ guard: !!window.__gmtEarlyGuard, fn: typeof window.rcptBatchQuick }));
   ok(early.guard && early.fn === 'undefined', 'الزرّ ظاهر وكود الصفحة لم يُنفَّذ بعد (الحالة التي سبّبت الخطأ): ' + JSON.stringify(early));
@@ -31,7 +31,7 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
   const p2 = await ctx.newPage(); const e2 = []; p2.on('pageerror', e => e2.push(e.message));
   await p2.route('**/__slow2.js', async r => { await sleep(4000); r.fulfill({ contentType: 'application/javascript', body: '/* slow */' }); });
   await p2.route(u => /الأمان_والمستخدمون\.html/.test(decodeURIComponent(u.href || String(u))), async r => { const res = await r.fetch(); const body = (await res.text()).replace('<script src="gmt-core.js', '<script src="/__slow2.js"></script><script src="gmt-core.js'); r.fulfill({ response: res, body, headers: Object.assign({}, res.headers(), { 'content-type': 'text/html; charset=utf-8' }) }); });
-  p2.goto('http://127.0.0.1:8765/' + encodeURIComponent('الأمان_والمستخدمون.html')).catch(() => {});
+  p2.goto('http://127.0.0.1:' + (process.env.BASE_PORT || 8765) + '/' + encodeURIComponent('الأمان_والمستخدمون.html')).catch(() => {});
   await p2.waitForSelector('#gate button', { timeout: 15000 }); await sleep(300);
   const u0 = await p2.evaluate(() => typeof window.unlock);
   await p2.click('#gate button'); await sleep(200);

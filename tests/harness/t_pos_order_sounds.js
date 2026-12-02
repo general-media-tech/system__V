@@ -40,5 +40,6 @@ const FAKE = `
   const real = errs.filter(e => !/status of (400|401|404|406)|Failed to load resource|favicon|vibrate/.test(e));
   ok(!real.length, 'لا أخطاء JS ' + real.slice(0, 2).join(' / '));
   await browser.close();
-  console.log(pass + ' ✔ / ' + fails + ' ✘'); process.exit(fails ? 1 : 0);
+  console.log(pass + ' ✔ / ' + fails + ' ✘');
+  console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
 })();

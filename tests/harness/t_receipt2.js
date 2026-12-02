@@ -1,7 +1,7 @@
 // طبقات القراءة الجديدة: صور باهتة/ضبابية/مائلة (تحسين التباين) + إيصال بلا باركود (OCR) + لا نتيجة كاذبة
 const H = require('./h.js'); const fs = require('fs');
 if (!require('fs').existsSync('/tmp/gmt-receipt-old.js')) { console.log('SKIP — مقارنةٌ لمرّةٍ واحدة: تحتاج نسخة gmt-receipt.js القديمة في /tmp/gmt-receipt-old.js (git show <commit>:gmt-receipt.js)'); process.exit(0); }
-let fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) fails++; };
+let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 (async () => {
   await H.seed();
   const { browser, pg, errs } = await H.open('orders.html', { init: H.ADMIN_INIT, w: 390, h: 800, wait: 4000 });
@@ -54,5 +54,6 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m)
   const rk = await pg.evaluate(() => GMTReceipt._rank([{ text: '0933111222', bbox: { y0: 10, y1: 30 }, confidence: 90 }, { text: '20261016', bbox: { y0: 10, y1: 30 }, confidence: 90 }, { text: '1966820', bbox: { y0: 20, y1: 80 }, confidence: 80 }, { text: 'l966B20', bbox: { y0: 700, y1: 720 }, confidence: 60 }], 1000).map(x => x.number));
   ok(rk[0] === '1966820' && !rk.includes('0933111222') && !rk.includes('20261016'), 'ترتيب المرشّحين يستبعد الهاتف والتاريخ: ' + JSON.stringify(rk));
   console.log('errors:', errs.filter(e => !/400|404|Failed|resolution/.test(e)).slice(0, 4));
-  await browser.close(); console.log(fails ? 'FAILS=' + fails : 'ALL PASS'); process.exit(fails ? 1 : 0);
+  await browser.close(); console.log(fails ? 'FAILS=' + fails : 'ALL PASS');
+  console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
 })();

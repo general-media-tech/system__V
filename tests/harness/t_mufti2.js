@@ -16,4 +16,6 @@ const H = require('./h.js');
   console.log('status=', db[0].status, 'tracking=', db[0].tracking_number, 'local=', loc, 'resolved=', cur);
   console.log((db[0].status === 'shipped' && /جورة/.test(loc || '') && cur === 'حمص|جورة الشياح') ? 'PASS: الشحن لم ينكسر والفرع حُفظ محلياً' : 'FAIL');
   await browser.close();
+  const fails = (db[0].status === 'shipped' && /جورة/.test(loc || '') && cur === 'حمص|جورة الشياح') ? 0 : 1, pass = 1 - fails;
+  console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
 })();

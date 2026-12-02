@@ -3,7 +3,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); return !!c; };
 (async () => {
   await H.seed();
   const prods = await H.call('/rest/v1/products', [{ name: 'منتج بصورة', barcode: 'IMG1', price: 50, wholesale_price: 30, haleb: 3, daraa: 1, group_name: 'g', category: 'c',
-    image_url: 'http://127.0.0.1:8765/logo.png', store_url: 'https://example.com/p/1' }]);
+    image_url: H.BASE + 'logo.png', store_url: 'https://example.com/p/1' }]);
   const { browser, ctx, pg, errs } = await H.open('inventory.html', { init: H.ADMIN_INIT + "if(!sessionStorage.getItem('__once')){localStorage.removeItem('gmt_inv_view');sessionStorage.setItem('__once','1');}", w: 1366, h: 900, mobile: false, wait: 4500 });
   // 1) view persistence
   const v0 = await pg.evaluate(() => currentView);
@@ -42,7 +42,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); return !!c; };
   let sent = null;
   await ctx.route('**/functions/v1/gmt-brain**', async r => { try { const b = JSON.parse(r.request().postData() || '{}'); if (b.mode === 'product' || !sent) sent = b; } catch (_) { sent = { bad: 1 }; }   /* طلب المواصفات (لا طلب الإكمال الذي يليه) */
     await r.fulfill({ status: 200, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ product: { name_ar: 'منتج', specs: [{ k: 'اللون', v: 'أسود' }], confidence: 'high' } }) }); });
-  await ctx.route('http://127.0.0.1:8765/logo.png', r => r.fulfill({ status: 200, contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64') }));
+  await ctx.route(H.BASE + 'logo.png', r => r.fulfill({ status: 200, contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64') }));
   const cfg = await pg.evaluate(() => ({ ep: (GMTEndpoint.get && GMTEndpoint.get('brain')) || null, e: window.__e || null }));
   console.log('endpoint', JSON.stringify(cfg));
   await pg.evaluate((id) => { window.__sp = gmtSpecsFromAlibaba(id); }, id); await pg.waitForTimeout(500);

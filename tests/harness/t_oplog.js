@@ -1,7 +1,7 @@
 const H = require('./h.js');
 const OUT = __dirname + '/';
 const INIT = H.ADMIN_INIT + " sessionStorage.setItem('gmt_admin_name','محمد خير');";
-const ok = (c, m) => console.log((c ? '✔ ' : '✘ ') + m);
+let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ') + m); if (c) pass++; else fails++; };
 const audit = async () => ((await H.call('/__dump', undefined, 'GET')).gmt_audit || []);
 (async () => {
   const { prods } = await H.seed();
@@ -51,4 +51,5 @@ const audit = async () => ((await H.call('/__dump', undefined, 'GET')).gmt_audit
   await pg.fill('.ol-q', ''); await pg.screenshot({ path: OUT + 'oplog_page.png' });
   console.log('errors:', errs.filter(e => !/404|400|Failed|favicon/.test(e)).slice(0, 4));
   await browser.close();
+  console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
 })();
