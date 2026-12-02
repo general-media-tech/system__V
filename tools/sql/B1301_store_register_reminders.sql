@@ -135,5 +135,5 @@ begin
   return jsonb_build_object('ok', true, 'created', n);
 end $$;
 revoke all on function gmt_mk_reminders(), gmt_mk_camp(text, text, text, text[], text[], text) from public, anon, authenticated;
--- ⏸️ الجدولة لسّا مو مفعّلة (المالك رفض تجربة على القاعدة الحيّة قبلها) — للتشغيل بعد موافقته:
--- select cron.schedule('gmt_mk_reminders_hourly', '3 * * * *', 'select public.gmt_mk_reminders()');
+-- ✅ مجدولة (seq B1310 المالك: «نعم انا موافق كمل»):
+select cron.schedule('gmt_mk_reminders_hourly', '3 * * * *', 'select public.gmt_mk_reminders()');

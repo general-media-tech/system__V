@@ -50,7 +50,12 @@
     var cst = p.cost_status; if (typeof cst === 'string') { try { cst = JSON.parse(cst); } catch (_) { cst = null; } } if (!cst || typeof cst !== 'object') cst = null;
     /* (seq B1237 «أجور الشحن والتكاليف من الصين لسوريا ما بتندفع للمورّد — الدفع لشركة كيو كارجو» · خطّة PUR-B3) جهة الدفع لكلّ تكلفة */
     var payeeOf = function (key, i) { if (i && i.payee) return String(i.payee); return china && (key === 'cost_shipping' || key === 'cost_customs') ? DEFAULT_CN_PAYEE : ''; };
-    var costStates = cparts.map(function (x) { var i = cst && cst[x[2]]; return { payee: payeeOf(x[2], i), label: x[0], amount: x[1], key: x[2], state: cst ? ((i && i.state) || 'unpaid') : (p.costs_paid ? 'paid' : 'unpaid'), info: i || null }; });
+    /* (seq B1309 · المالك عن EU-0009: «تكاليف شحنها الى سوريا مع الجمارك 155 ولكن باقي التكاليف موزعه مثلا داخل سوريا وداخل اوروبا»)
+       فاتورة وصول جزئي من أمّ (parent_po): التكلفة اللي ما إلها حالة صريحة ⇐ موزّعة مع الأمّ (مو دين عليها) — الدين بس اللي مكتوب «مو مدفوع» */
+    var costStates = cparts.map(function (x) { var i = cst && cst[x[2]];
+      var st = cst ? ((i && i.state) || (p.parent_po ? 'paid' : 'unpaid')) : (p.costs_paid ? 'paid' : 'unpaid');
+      if (p.parent_po && !(i && i.state) && !i) i = { state: 'paid', src: 'parent', note: 'موزّعة مع الفاتورة الأمّ ' + p.parent_po };
+      return { payee: payeeOf(x[2], i), label: x[0], amount: x[1], key: x[2], state: st, info: i || null }; });
     var paidParts = r2(costStates.reduce(function (a, c) { return a + (c.state === 'paid' ? c.amount : 0); }, 0));
     var costs = r2(cparts.reduce(function (a, x) { return a + x[1]; }, 0)), costsPaid = cst ? (costStates.length > 0 && costStates.every(function (c) { return c.state === 'paid'; })) : !!p.costs_paid;
     var covered = china ? r2(Math.min(costs, Math.max(0, paid - value))) : 0;
