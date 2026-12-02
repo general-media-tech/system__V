@@ -1305,6 +1305,18 @@ function gmtIncomingText(p,short){
     if(g.days<=1) return '🚢 على الطريق · يتوفّر قريباً';
     return short ? '🚢 يتوفّر <bdi dir="ltr">'+g.dm+'</bdi>' : '🚢 على الطريق · يتوفّر بتاريخ <bdi dir="ltr">'+g.dmy+'</bdi> تقريباً';
 }
+/* (seq B1312 · المالك: «اذا في منها باقي مثلا ثلاث قطع يكتب له … فقط المخزون قليل · ما يكتب الاعداد القطع بس كل شيء تحت الثلاث قطع
+   يكتب مخزون قليل سواء فارغ او سواء في اقل من ثلاث قطع لحتى يلحق حاله ويشتري») الكمّية من الجرد لحظة العرض (_invOverlay) ⇐ ≤ ٣ (حتى الصفر) = «مخزون قليل» · بلا أرقام أبداً */
+const GMT_LOW_STOCK = 3;
+function gmtLowStock(p){
+    if(!p || p.inv_id == null || p.stock === undefined || p.stock === null || p.stock === '') return false;
+    if(Array.isArray(p.options) && p.options.length) return false;          /* القائمة بخيارات: كمّيتها من خياراتها */
+    const q = parseInt(p.stock); return isFinite(q) && q <= GMT_LOW_STOCK;
+}
+function gmtLowStockBadge(p,short){
+    if(!gmtLowStock(p)) return '';
+    return '<span class="gmt-lowstock" data-lowstock="1" style="display:inline-flex;align-items:center;gap:4px;align-self:flex-start;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;border-radius:8px;padding:1px 7px;font-size:'+(short?'10.5px':'13px')+';font-weight:800;line-height:1.7"><i class="ph ph-warning-circle"></i>مخزون قليل</span>';
+}
 function gmtIncomingBadge(p,short){
     const t=gmtIncomingText(p,short); if(!t) return '';
     return '<span class="gmt-incoming" data-incoming="1" style="display:inline-block;align-self:flex-start;background:#e8eefb;color:#1e3a8a;border-radius:8px;padding:2px 7px;font-size:'+(short?'10.5px':'13px')+';font-weight:800;line-height:1.6">'+t+'</span>';
@@ -1408,6 +1420,7 @@ function _buildProductCard(prod) {
         : '';
     info.innerHTML = `<h4 class="text-[13px] font-medium text-dark leading-snug line-clamp-2">${displayName}</h4>${barcodeHtml}${parseFloat(prod.price||0)>0?`<span class="mt-1" dir="ltr" style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="text-primary font-bold text-[15px]">${CONFIG.CURRENCY}${parseFloat(prod.price||0).toFixed(2)}</span>${_off?`<s class="pc-old">${CONFIG.CURRENCY}${_off.old.toFixed(2)}</s>`:''}</span>`:`<span class="font-bold text-[13px] mt-1" style="color:#5b6472">السعر عند الطلب</span>`}`;   /* (المالك seq 262) «ضعها الآن بدون سعر» ⇒ لا «0.00» */
     { const ib = gmtIncomingBadge(prod, true); if (ib) info.insertAdjacentHTML('beforeend', ib); }
+    { const lb = gmtLowStockBadge(prod, true); if (lb) info.insertAdjacentHTML('beforeend', lb); }   /* (seq B1312) مخزون قليل */
     { const cb = window.GMTCamFinder && GMTCamFinder.badge ? GMTCamFinder.badge(prod) : ''; if (cb) info.insertAdjacentHTML('beforeend', cb); }   /* (TASK-A0519) ✓ يناسب كاميرتك */
     card.appendChild(info);
 
@@ -2634,7 +2647,10 @@ function openProductModal(productId, opt){
     { /* (seq 775) «على الطريق · يتوفّر بتاريخ …» تحت السعر */
       let ie=document.getElementById('pm-incoming'); const t=gmtIncomingText(prod,false);
       if(!ie){ ie=document.createElement('div'); ie.id='pm-incoming'; ie.style.cssText='margin:6px 0 10px;padding:8px 12px;border-radius:12px;background:#e8eefb;color:#1e3a8a;font-size:13.5px;font-weight:800;line-height:1.6'; const v=document.getElementById('product-modal-variants'); if(v) v.insertAdjacentElement('beforebegin',ie); }
-      ie.innerHTML=t; ie.style.display=t?'':'none'; }
+      ie.innerHTML=t; ie.style.display=t?'':'none';
+      /* (seq B1312) «مخزون قليل» بصفحة المنتج — بلا عدد */
+      let le=document.getElementById('pm-lowstock'); if(!le){ le=document.createElement('div'); le.id='pm-lowstock'; le.setAttribute('data-lowstock','1'); le.style.cssText='margin:6px 0 10px;padding:8px 12px;border-radius:12px;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font-size:13.5px;font-weight:800;line-height:1.6'; ie.insertAdjacentElement('afterend',le); }
+      const low=gmtLowStock(prod); le.innerHTML=low?'<i class="ph ph-warning-circle"></i> مخزون قليل — اطلبه قبل نفاده':''; le.style.display=low?'':'none'; }
     { const _o=gmtProdOffer(prod); let oe=document.getElementById('pm-oldprice'); if(!oe){ oe=document.createElement('s'); oe.id='pm-oldprice'; priceEl.insertAdjacentElement('afterend',oe); } oe.textContent=_o?`${CONFIG.CURRENCY}${_o.old.toFixed(2)}`:''; oe.style.display=_o?'':'none'; }
 
     const descEl=document.getElementById('product-modal-description');
