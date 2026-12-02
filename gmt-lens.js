@@ -159,7 +159,7 @@
     function freshList() { var a = []; try { a = (typeof ctx.products === 'function' ? ctx.products() : ctx.products) || []; } catch (_) { a = []; } return ctx.includeTransit ? a : a.filter(function (p) { return !transitOnly(p); }); }
     var list = freshList();   /* يُعاد قراءتها عند كلّ لقطة — المنتجات قد تكتمل بعد فتح العدسة */
     var root = doc.createElement('div'); root.id = 'gmt-lens'; root.setAttribute('role', 'dialog'); root.setAttribute('data-keep-fab', '1');
-    root.innerHTML = '<div class="bx"><div style="display:flex;align-items:center;gap:8px"><h3 style="flex:1">🔍 عدسة GMT — ما هذا المنتج عندنا؟</h3><button type="button" data-x aria-label="إغلاق">✕</button></div>' +
+    root.innerHTML = '<div class="bx"><div style="display:flex;align-items:center;gap:8px"><h3 style="flex:1">🔍 عدسة GMT — ما هذا المنتج عندنا؟</h3>' + (function () { try { return (ctx.isAdmin || (global.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin())) ? '<button type="button" data-lens-review title="سجلّ البحوث: راجع وصحّح وعلّم العدسة (للأدمن)">📜 السجلّ</button>' : ''; } catch (_) { return ''; } })() + '<button type="button" data-x aria-label="إغلاق">✕</button></div>' +
       '<div class="sub">وجّه الكاميرا على المنتج أو علبته داخل الإطار — الاقتراحات من <b>صور منتجاتنا نحن</b> على الجهاز مباشرةً (بلا إنترنت ولا ذكاء اصطناعي).</div>' +
       '<div class="cam" data-cam><div class="guide"></div><div class="msg" data-cmsg>…</div></div>' +
       '<div class="row"><button type="button" class="p shut" data-snap>📸 التقط</button></div>' +
@@ -175,6 +175,8 @@
     var S = { read: null, shot: null, typed: '', vec: null, words: [], code: '', vis: [], frozen: false, scope: null };
     root._S = S;   /* للفحص الآليّ */
     $('[data-x]').onclick = close;
+    /* (LNS-F01 · seq A1008) «سجلّ البحوث لحتى يتدرّب منها ولحتى تراجعها وتصلحها» — للأدمن من نافذة العدسة نفسها */
+    var _rv = $('[data-lens-review]'); if (_rv) _rv.onclick = function () { loadOnce('GMTLensReview', 'gmt-lens-review.js?v=20261202b77').then(function (ok) { if (ok) GMTLensReview.open(); }); };
     root.addEventListener('click', function (e) { if (e.target === root) close(); });
     $('[data-shot]').onclick = function () { $('[data-file]').click(); };
     function st(t) { $('[data-st]').textContent = t || ''; }
