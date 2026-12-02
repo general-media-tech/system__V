@@ -1886,7 +1886,11 @@ function doInsAC(q){
 }
 
 // ── SAVE INSTANT PURCHASE ────────────────────────────────
+/* (PUR-F09) لا فاتورة فاضية */
+function purNoItems(list){ const e=!(list||[]).some(c=>(Number(c&&c.qty)||0)>0); if(e) toast('⛔ ما في ولا بند بالفاتورة — ضيف منتج قبل الحفظ','err'); return e; }
 async function saveInstantPurchase(){
+  /* (PUR-F09) لا فاتورة فاضية */
+  if(purNoItems(insCart))return;
   if(_saveLock){toast('⏳ انتظر...','err');return;}
   if(gmtBlockIfUploading())return;   /* (2026-07-24) لا حفظ قبل انتهاء رفع الصورة */
   /* (seq A1203) «من وين؟» — دين بلا اسم ⇐ لأ · الكاش ما بيكفّي ⇐ سؤال */
@@ -4174,6 +4178,8 @@ function _invApplyRows(vals){
 async function saveInvEdits(){
   if(Array.isArray(d_items_ref)){
     const _v=_invReadRows();
+    /* (PUR-F09) لا فاتورة فاضية — على ما كُتب الآن (حذف كلّ السطور أو كلّ الكمّيات 0) */
+    if(purNoItems(d_items_ref.map((it,i)=>({qty:(_v[i]&&_v[i].q!=null)?_v[i].q:it.qty}))))return;
     const _peek=d_items_ref.map((it,i)=>Object.assign({},it,{ qty:(_v[i]&&_v[i].q!=null)?_v[i].q:it.qty, unitPrice:(_v[i]&&_v[i].unit>0)?_v[i].unit:it.unitPrice }));
     if(!(await purConfirmZero(_peek))) return;   /* (TASK-A0549) بندٌ بسعر شراء 0 ⇒ تأكيد — على ما كتبته الآن (seq B1030) */
   }
@@ -4660,6 +4666,8 @@ function computeLandedCosts(cartArr){
 }
 
 async function saveShipment(){
+  /* (PUR-F09) لا فاتورة فاضية */
+  if(purNoItems(cart))return;
   if(_saveLock){toast('⏳ انتظر 30 ثانية بين كل حفظ','err');return;}
   if(gmtBlockIfUploading())return;   /* (2026-07-24) لا حفظ قبل انتهاء رفع الصورة */
   if(!(await purConfirmZero(cart))) return;   /* (TASK-A0549) بندٌ بسعر شراء 0 ⇒ تأكيد */
@@ -5825,11 +5833,8 @@ async function saveInvCloud(){
   /* 🔧 (2026-08-18) كان يرفض الحفظ إذا فرغت القائمة ⇒ لو حذف المستخدم **كل** البنود
      لا يُحفظ الحذف أبداً وتعود البنود عند إعادة الفتح. الآن: نسمح بحفظ فاتورة مُفرَّغة
      بعد تأكيد صريح (الحذف قرار مقصود ويجب أن يصل القاعدة). */
-  if(!d_items_ref.length){
-    const _fl=_invOpenRow();
-    if(!_fl?.id){ toast('لا توجد بيانات للحفظ','err'); return; }
-    if(!await GMTAsk.confirm('⚠️ حذفتَ كل بنود هذه الفاتورة.\n\nالحفظ الآن سيجعلها فارغة في القاعدة.\nهل تريد المتابعة؟')) return;
-  }
+  /* (PUR-F09) لا فاتورة فاضية — كان يسمح بحفظ فاتورة مُفرَّغة بعد تأكيد */
+  if(purNoItems(d_items_ref))return;
   // إذا كان وضع التعديل مفعلاً، اقرأ التعديلات من DOM أولاً
   if(invEditMode){
     const rows=document.querySelectorAll('#inv-items-tbl tbody tr');
