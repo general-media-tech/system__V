@@ -1,4 +1,4 @@
-// (المالك seq 775 «المنتجات اللي بالمانيا أو الصين حط أنها على الطريق · الأشياء اللي لساتها قادمة يكتب أنه تتوفر في تاريخ كذا»)
+// (seq B1316: الشارة انشالت من المتجر بطلب المالك — الاختبار بيتأكّد إنّها ما بتطلع · وكانت: المالك seq 775 «المنتجات اللي بالمانيا أو الصين حط أنها على الطريق · الأشياء اللي لساتها قادمة يكتب أنه تتوفر في تاريخ كذا»)
 // ① منتج بلا مخزون + incoming بعد 30 يوماً ⇒ شارة «يتوفّر d/m» على البطاقة وفي النافذة «على الطريق · يتوفّر بتاريخ d/m/yyyy تقريباً»
 // ② منتج متوفّر (stock>0) وله incoming ⇒ لا شارة ③ تاريخ فات ⇒ «يتوفّر قريباً» ④ بلا incoming ⇒ لا شيء ⑤ بطاقة نتائج البحث
 // ⑥ GMTStoreSync.refreshIncoming على القاعدة الوهمية: بند في فاتورة transit ⇒ الحقل يُكتب · صارت arrived ⇒ يُحذف · بلا تغيير ⇒ لا كتابة
@@ -24,33 +24,17 @@ const d30 = plus(30);
   await o.pg.goto(H.BASE + 'store.html', { waitUntil: 'domcontentloaded' });
   await o.pg.waitForFunction(() => typeof store !== 'undefined' && store.products && store.products.length >= 4 && document.querySelectorAll('h4').length >= 4, null, { timeout: 20000 });
   await o.pg.waitForTimeout(1500);
-  const cardBadge = name => o.pg.evaluate(n => { const h = [...document.querySelectorAll('h4')].find(x => x.textContent.trim() === n); if (!h) return null; const b = h.parentElement.querySelector('.gmt-incoming'); return b ? b.textContent.replace(/‎|‏/g, '').trim() : ''; }, name);
-  const a = await cardBadge('درون قادم ثلاثين');
-  ok(a === '🚢 يتوفّر ' + dm(d30), '① البطاقة: «' + a + '» (المتوقّع 🚢 يتوفّر ' + dm(d30) + ')');
-  ok(!/على الطريق/.test(a || ''), '① البطاقة الصغيرة بلا «على الطريق» (مساحة ضيّقة) ولا ذكر لبلد');
-  await o.pg.evaluate(() => openProductModal('s_a')); await o.pg.waitForTimeout(800);
-  const m = await o.pg.evaluate(() => { const e = document.getElementById('pm-incoming'); return e ? { t: e.textContent.replace(/‎|‏/g, '').trim(), shown: getComputedStyle(e).display !== 'none', ltr: !!e.querySelector('bdi[dir="ltr"]'), country: /ألمانيا|الصين|germany|china/i.test(e.textContent) } : null; });
-  ok(m && m.shown && m.t === '🚢 على الطريق · يتوفّر بتاريخ ' + dmy(d30) + ' تقريباً', '① النافذة: «' + (m && m.t) + '»');
-  ok(m && m.ltr && !m.country, '① التاريخ داخل bdi dir=ltr ولا يُذكر البلد');
-  await o.pg.evaluate(() => openProductModal('s_b')); await o.pg.waitForTimeout(600);
-  const mb = await o.pg.evaluate(() => { const e = document.getElementById('pm-incoming'); return !e || getComputedStyle(e).display === 'none' || !e.textContent.trim(); });
-  ok(mb, '② منتج متوفّر (stock=5) ⇒ لا سطر «على الطريق» في النافذة');
-  ok(await cardBadge('منتج متوفّر وقادم') === '', '② منتج متوفّر ⇒ لا شارة على البطاقة');
-  const c = await cardBadge('منتج تاريخه فات');
-  ok(c === '🚢 على الطريق · يتوفّر قريباً' || c === '🚢 يتوفّر قريباً', '③ تاريخ فات ⇒ «' + c + '» (لا رقم سالب)');
-  await o.pg.evaluate(() => openProductModal('s_c')); await o.pg.waitForTimeout(600);
-  const mc = await o.pg.evaluate(() => document.getElementById('pm-incoming').textContent.trim());
-  ok(mc === '🚢 على الطريق · يتوفّر قريباً', '③ النافذة: «' + mc + '»');
-  ok(await cardBadge('منتج عادي بلا قدوم') === '', '④ بلا incoming ⇒ لا شيء');
-  await o.pg.evaluate(() => openProductModal('s_d')); await o.pg.waitForTimeout(600);
-  ok(await o.pg.evaluate(() => { const e = document.getElementById('pm-incoming'); return !e || !e.textContent.trim(); }), '④ النافذة بلا incoming ⇒ لا سطر');
-  const tot = await o.pg.evaluate(() => ({ g: gmtIncoming({ stock: 0, incoming: { eta: '2026-12-15', from: 'x' } }), none: gmtIncoming({ stock: 0 }), inStock: gmtIncoming({ stock: '3', incoming: { eta: '2026-12-15' } }) }));
-  ok(tot.g && tot.g.dmy === '15/12/2026' && tot.g.dm === '15/12' && !tot.none && !tot.inStock, '⑤ gmtIncoming: صيغة 15/12/2026 · 15/12 · بلا incoming أو بمخزون ⇒ null');
-  // بطاقة نتائج البحث
-  await o.pg.evaluate(() => { const i = document.querySelector('input[type=search], #search-input, input[placeholder*="بحث"]'); if (i) { i.value = 'درون قادم'; i.dispatchEvent(new Event('input', { bubbles: true })); } if (window.performSearch) window.performSearch('درون قادم'); });
+  /* (seq B1316 · المالك «شيل … مخزون قليل شيله وايضا على الطريق شيله») ⇐ ولا شارة «على الطريق»/«مخزون قليل» بأيّ مكان بالمتجر
+     — بيانات القدوم (incoming) بتضلّ تتزامن (⑥) بس ما بتنعرض للزبون */
+  const anyBadge = () => o.pg.evaluate(() => document.querySelectorAll('.gmt-incoming, [data-incoming], .gmt-lowstock, [data-lowstock]').length);
+  ok(await anyBadge() === 0, '① البطاقات: ما في شارة «على الطريق» ولا «مخزون قليل» (حتى للمنتج القادم والفارغ)');
+  for (const id of ['s_a', 's_c', 's_d']) {
+    await o.pg.evaluate(i => openProductModal(i), id); await o.pg.waitForTimeout(500);
+    ok(await o.pg.evaluate(() => { const a = document.getElementById('pm-incoming'), b = document.getElementById('pm-lowstock'); return (!a || !a.textContent.trim() || getComputedStyle(a).display === 'none') && (!b || getComputedStyle(b).display === 'none'); }), '② صفحة المنتج ' + id + ': بلا «على الطريق» وبلا «مخزون قليل»');
+  }
+  await o.pg.evaluate(() => { const i = document.querySelector('input[type=search], #search-input, input[placeholder*="بحث"]'); if (i) { i.value = 'درون قادم'; i.dispatchEvent(new Event('input', { bubbles: true })); } });
   await o.pg.waitForTimeout(1500);
-  const sr = await o.pg.evaluate(() => { const c = document.querySelector('#search-results-section [data-sr-id="s_a"]'); const b = c && c.querySelector('.gmt-incoming'); return b ? b.textContent.replace(/‎|‏/g, '').trim() : (c ? '' : null); });
-  ok(sr === '🚢 يتوفّر ' + dm(d30), '⑤ بطاقة نتيجة البحث: «' + sr + '»');
+  ok(await anyBadge() === 0, '③ نتائج البحث: بلا شارة «على الطريق»');
 
   // ⑥ refreshIncoming
   const P = await H.call('/rest/v1/products', [
