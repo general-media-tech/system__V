@@ -48,9 +48,12 @@
     if (isIOS()) return 'ios';
     return 'manual';
   }
+  /* (seq B1301) «الترحيب خلاص لاول مره … لازم يسجل … معلوماته ويفعل الاشعارات · بيتسجل عندنا كزبون … ومعه الكوبون لمدة اسبوع» */
+  function regd() { try { return JSON.parse(ls('gmt_store_reg') || 'null'); } catch (_) { return null; } }
+  function savedCoupon() { try { var c = JSON.parse(ls('gmt_store_wcoupon') || 'null'); if (c && c.code && (!c.expires_at || Date.parse(c.expires_at) > Date.now())) return c; } catch (_) {} return null; }
   function pending() {
     var n = notifState(), i = installState();
-    return !((n === 'on' || n === 'unsupported') && i === 'done');
+    return !regd() || !((n === 'on' || n === 'unsupported') && i === 'done');
   }
 
   /* ── الإشعارات: اشتراك حقيقي ── */
@@ -77,7 +80,7 @@
       var sub = await r.pushManager.getSubscription(); if (!sub) sub = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(k.key) });
       var res = await call({ action: 'sub_set', sub: sub.toJSON(), topics: TOPICS, source: 'store_onboard' });
       if (!res.ok) return { ok: false, why: 'net', msg: res.msg };
-      ls('gmt_store_push_on', '1');
+      ls('gmt_store_push_on', '1'); ls('gmt_store_push_ep', sub.toJSON().endpoint || '');
       try { var d = db(); (r.active || {}).postMessage && r.active.postMessage({ type: 'store-push-cfg', cfg: { fn: d.url + '/functions/v1/marketing', anon: d.key, vapid: k.key, topics: TOPICS } }); } catch (_) {}
       return { ok: true };
     } catch (e) { return { ok: false, why: 'net', msg: e && e.message }; }
@@ -135,6 +138,27 @@
       .then(function (r) { return r.ok ? r.json() : { ok: false, why: 'net' }; }).catch(function () { return { ok: false, why: 'net' }; });
   }
 
+  /* ── التسجيل: زبون جديد ⇐ كوبون شخصي لمدّة أسبوع (gmt_store_register) ── */
+  function digits(s) { return String(s || '').replace(/[^0-9٠-٩]/g, '').replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 1632); }); }
+  async function register(name, phone) {
+    name = String(name || '').trim(); var d = digits(phone);
+    if (name.length < 2) return { ok: false, why: 'name' };
+    if (d.length < 9) return { ok: false, why: 'phone' };
+    var ns = notifState(), n = { ok: ns === 'on' || ns === 'unsupported' };
+    if (ns === 'ios_install_first') return { ok: false, why: 'ios_install_first' };
+    if (!n.ok) { n = await enableNotif(); if (!n.ok) return { ok: false, why: n.why === 'net' ? 'net' : 'notif', msg: n.msg }; }
+    var D = db(); if (!D) return { ok: false, why: 'net' };
+    var r = await fetch(D.url + '/rest/v1/rpc/gmt_store_register', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: D.key, Authorization: 'Bearer ' + D.key },
+      body: JSON.stringify({ p_name: name, p_phone: d, p_endpoint: ls('gmt_store_push_ep') || '' }) }).then(function (x) { return x.ok ? x.json() : null; }).catch(function () { return null; });
+    if (!r || !r.ok) return { ok: false, why: (r && r.why) || 'net' };
+    ls('gmt_store_reg', JSON.stringify({ name: name, at: Date.now(), isNew: !!r.new }));
+    if (r.coupon && r.coupon.code) ls('gmt_store_wcoupon', JSON.stringify(r.coupon));
+    if (r.new) { try { if (global.gmtSaveStoreCustomer) global.gmtSaveStoreCustomer(D.url, D.key, name, d); } catch (_) {} }
+    try { global.dispatchEvent(new CustomEvent('gmt-store-coupon', { detail: r.coupon || null })); } catch (_) {}
+    return { ok: true, isNew: !!r.new, coupon: r.coupon || null, why: r.why || '' };
+  }
+  function fmtDate(iso) { try { return new Date(iso).toLocaleDateString('ar-SY-u-nu-latn', { year: 'numeric', month: '2-digit', day: '2-digit' }); } catch (_) { return ''; } }
+
   /* ── الواجهة — (seq B1300) «اعملها رسميه اكثر وتتلعب مع هويتنا بصريه … مو كرتونيه»:
         شعار الشركة · خطّ المتجر · أبيض/أسود مع أحمر الهويّة · أيقونات خطّية (Phosphor) بدل الإيموجي · بلا تدرّجات ولا رسوم ── */
   var CSS = '#gmt-ob{position:fixed;inset:0;z-index:2147482000;background:rgba(17,17,17,.5);display:flex;align-items:flex-end;justify-content:center;font-family:Tajawal,Cairo,system-ui,sans-serif;direction:rtl;color:#111}' +
@@ -159,6 +183,10 @@
     '#gmt-ob .ob-help ol{margin:4px 18px 0 0;padding:0}#gmt-ob .ob-help li{margin:2px 0}' +
     '#gmt-ob .ob-foot{display:flex;gap:8px;margin-top:4px}#gmt-ob .ob-foot button{flex:1;padding:11px}' +
     '#gmt-ob-arrow{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482001;pointer-events:none;background:#111;color:#fff;border-radius:999px;padding:7px 14px;font:700 12px Tajawal,Cairo,sans-serif;display:flex;align-items:center;gap:6px;direction:rtl;animation:obP 1.6s ease-in-out infinite;box-shadow:0 4px 14px rgba(0,0,0,.25)}' +
+    '#gmt-ob .ob-f{display:grid;gap:8px;margin:8px 0 2px}#gmt-ob .ob-f input{width:100%;box-sizing:border-box;border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font:600 14px Tajawal,Cairo,sans-serif;color:#111;background:#fff}' +
+    '#gmt-ob .ob-f input:focus{outline:none;border-color:#111}#gmt-ob .ob-err{color:#b91c1c;font-size:12px;min-height:16px}' +
+    '#gmt-ob .ob-cp{border:1.5px dashed #D5001C;border-radius:12px;padding:12px;text-align:center;margin:6px 0 12px}#gmt-ob .ob-cp code{display:block;font:800 22px/1.3 Inter,monospace;letter-spacing:2px;color:#111;direction:ltr}' +
+    '#gmt-ob .ob-cp small{color:#374151;font-size:12px;line-height:1.6}' +
     '@keyframes obP{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,4px)}}';
   function css() { if (doc.getElementById('gmt-ob-css')) return; var s = doc.createElement('style'); s.id = 'gmt-ob-css'; s.textContent = CSS; doc.head.appendChild(s); }
 
@@ -180,6 +208,24 @@
     if (s === 'denied') t += '<div class="ob-help"><b>طريقة التفعيل:</b><ol>' + deniedHelp().map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol></div>';
     return t;
   }
+  function regRow(n, w) {
+    var R = regd(), cp = savedCoupon(), ns = notifState();
+    if (R) {
+      var t = stepHTML(n, true, 'data-ob-reg', 'ph-user-circle', 'التسجيل', 'مسجَّل باسم ' + esc(R.name) + (ns === 'on' ? ' · الإشعارات مفعّلة' : ''), '');
+      if (cp) t += '<div class="ob-cp" data-ob-coupon><small>كوبون الترحيب الخاصّ بك</small><code>' + esc(cp.code) + '</code><small>' + esc(offerText(Object.assign({ on: true }, cp))) + '<br>صالح حتى ' + fmtDate(cp.expires_at) + ' — يُطبَّق تلقائياً في سلّتك</small></div>';
+      if (ns === 'denied' || ns === 'off') t += notifRow(n);
+      return t;
+    }
+    var blocked = ns === 'ios_install_first';
+    var desc = (w && w.on ? 'سجّل وفعّل الإشعارات لتحصل على كوبون الترحيب، صالح لمدّة أسبوع' : 'سجّل وفعّل الإشعارات لتصلك العروض الحصرية') +
+      (blocked ? ' — على iPhone: ثبّت التطبيق أولاً ثم سجّل من داخله' : '');
+    var t2 = stepHTML(n, false, 'data-ob-reg', 'ph-user-circle', 'التسجيل وتفعيل الإشعارات', desc, '');
+    t2 += '<div class="ob-f" data-ob-form><input type="text" data-ob-name autocomplete="name" placeholder="الاسم الكامل" ' + (blocked ? 'disabled' : '') + '>' +
+      '<input type="tel" data-ob-phone inputmode="tel" autocomplete="tel" dir="ltr" placeholder="رقم الموبايل — 09xxxxxxxx" ' + (blocked ? 'disabled' : '') + '>' +
+      '<div class="ob-err" data-ob-err></div><button type="button" class="ob-btn" data-ob-act="register" ' + (blocked ? 'disabled style="opacity:.5"' : '') + '>' + (w && w.on ? 'تسجيل واستلام الكوبون' : 'تسجيل وتفعيل الإشعارات') + '</button></div>';
+    if (ns === 'denied') t2 += '<div class="ob-help"><b>الإشعارات موقوفة — طريقة التفعيل:</b><ol>' + deniedHelp().map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol></div>';
+    return t2;
+  }
   function installRow(n) {
     var s = installState(), d, b;
     if (s === 'done') d = 'مثبّت — افتح المتجر من أيقونته على شاشتك';
@@ -195,12 +241,16 @@
   function render(box, w) {
     var gift = (w && w.on) ? '<div class="ob-gift" data-ob-gift><i class="ph ph-gift"></i><div><b>' + esc(w.title || 'عرض الترحيب') + '</b><small>' + esc(w.text || offerText(w)) + ' — يُطبَّق تلقائياً عند الطلب</small></div></div>' : '';
     var all = !pending(), iosFirst = isIOS() && !standalone();
+    if (regd()) gift = '';
+    var keep = {}; try { var q = box.querySelector('[data-ob-name]'), p = box.querySelector('[data-ob-phone]'); if (q) keep.n = q.value; if (p) keep.p = p.value; } catch (_) {}
     box.innerHTML = '<div class="ob-s" role="dialog" aria-modal="true" aria-label="مرحباً بك">' +
       '<div class="ob-brand"><img src="logo.jpg" alt="" onerror="this.src=\'gmt-icon-192.png\'"><div><b>General Media Tech</b><small>الوكيل الرسمي لـ Canon</small></div></div>' +
       '<h3>' + (all ? 'تمّ الإعداد بنجاح' : 'مرحباً بك') + '</h3>' +
-      '<div class="ob-sub">' + (all ? 'ستصلك العروض والمستجدّات مباشرةً على جهازك.' : 'فعّل الخدمتين التاليتين لتصلك العروض الحصرية والمنتجات الجديدة أولاً بأول.') + '</div>' + gift +
-      (iosFirst ? installRow(1) + notifRow(2) : notifRow(1) + installRow(2)) +
-      '<div class="ob-foot">' + (all ? '<button type="button" class="ob-btn" data-ob-act="close">متابعة التسوّق</button>' : '<button type="button" class="ob-btn g" data-ob-act="later">لاحقاً</button>') + '</div></div>';
+      '<div class="ob-sub">' + (all ? 'ستصلك العروض والمستجدّات مباشرةً على جهازك.' : 'سجّل مرّة واحدة لتصلك العروض الحصرية والمنتجات الجديدة أولاً بأول.') + '</div>' + gift +
+      (iosFirst ? installRow(1) + regRow(2, w) : regRow(1, w) + installRow(2)) +
+      '<div class="ob-foot">' + (all || regd() ? '<button type="button" class="ob-btn" data-ob-act="close">متابعة التسوّق</button>' : '<button type="button" class="ob-btn g" data-ob-act="later">لاحقاً</button>') + '</div></div>';
+    if (keep.n) { var q2 = box.querySelector('[data-ob-name]'); if (q2) q2.value = keep.n; }
+    if (keep.p) { var p2 = box.querySelector('[data-ob-phone]'); if (p2) p2.value = keep.p; }
   }
   var _box = null;
   function refresh() { if (_box && _box.isConnected) welcome().then(function (w) { render(_box, w); }); try { if (global._notifPlace) global._notifPlace(doc.getElementById('notif-slot')); } catch (_) {} }
@@ -224,6 +274,17 @@
       if (act === 'close') return close(false);
       if (act === 'copy') return copyLink(b);
       if (act === 'browser') return openInBrowser();
+      if (act === 'register') {
+        var err = _box.querySelector('[data-ob-err]'), nm = (_box.querySelector('[data-ob-name]') || {}).value, ph = (_box.querySelector('[data-ob-phone]') || {}).value;
+        b.disabled = true; var lbl = b.textContent; b.textContent = '…';
+        var rr = await register(nm, ph);
+        var MSG = { name: 'اكتب اسمك الكامل', phone: 'اكتب رقم موبايل صحيح', notif: 'يلزم السماح بالإشعارات لإتمام التسجيل', net: 'تعذّر الاتصال — حاول مجدداً', ios_install_first: 'على iPhone: ثبّت التطبيق أولاً ثم سجّل من داخله' };
+        if (!rr.ok) { b.disabled = false; b.textContent = lbl; if (err) err.textContent = MSG[rr.why] || MSG.net; return; }
+        if (rr.coupon) toast('تمّ تسجيلك — كوبون الترحيب ' + rr.coupon.code + ' جاهز في سلّتك', 'success');
+        else if (rr.why === 'old_customer' || rr.why === 'had_welcome') toast('أهلاً بعودتك — عرض الترحيب مخصّص للزبائن الجدد، وستصلك عروضنا القادمة', 'success');
+        else toast('تمّ تسجيلك بنجاح', 'success');
+        return refresh();
+      }
       if (act === 'notif') {
         b.disabled = true; b.textContent = '…';
         var r = await enableNotif();
@@ -251,10 +312,10 @@
   function shouldAuto() {
     if (/[?&]onboard=1/.test(location.search)) return true;
     if (nav.webdriver && !ls('gmt_ob_force')) return false;            // الاختبارات الآلية: ما بتطلع لحالها
-    if (!pending()) return false;
+    if (regd()) return false;                  // (seq B1301) «لاول مره»: بعد التسجيل ما بتطلع لحالها أبداً
     var o = st();
     /* أوّل فتحة من التطبيق المثبَّت (خصوصاً الآيفون) ⇐ هلّق صار يقدر يفعّل الإشعارات ⇐ تطلع مرّة حتى لو قال «لاحقاً» قبل */
-    if (standalone() && notifState() === 'off' && !o.appAsked) return true;
+    if (standalone() && !o.appAsked) return true;
     if ((o.later || 0) >= 3) return false;
     if (o.nextAt && Date.now() < o.nextAt) return false;
     return true;
@@ -269,11 +330,14 @@
   }
   /* البطاقة الصغيرة بالقائمة (مكان «هل تريد إشعارات العروض؟» القديمة — كانت إذناً محلّياً بلا اشتراك) */
   function miniHTML() {
+    if (!regd()) return '<div style="display:flex;gap:12px;align-items:center;font-family:Tajawal,Cairo,sans-serif"><i class="ph ph-gift" style="font-size:22px;color:#D5001C;flex-shrink:0"></i>' +
+      '<div style="flex:1"><div style="font-size:14px;font-weight:800;color:#111">سجّل واحصل على كوبون الترحيب</div><div style="font-size:12px;color:#6b7280;line-height:1.5">للزبائن الجدد — صالح لمدّة أسبوع، مع إشعارات العروض</div></div>' +
+      '<button type="button" onclick="GMTStoreOnboard.open()" style="background:#D5001C;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit">تسجيل</button></div>';
     return '<div style="display:flex;gap:12px;align-items:center;font-family:Tajawal,Cairo,sans-serif"><i class="ph ph-bell-simple" style="font-size:22px;color:#111;flex-shrink:0"></i>' +
       '<div style="flex:1"><div style="font-size:14px;font-weight:800;color:#111">ابقَ على اطلاع بالعروض الحصرية</div><div style="font-size:12px;color:#6b7280;line-height:1.5">إشعارات فورية وتطبيق على شاشتك الرئيسية</div></div>' +
       '<button type="button" onclick="GMTStoreOnboard.open()" style="background:#D5001C;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit">تفعيل</button></div>';
   }
 
   global.GMTStoreOnboard = { open: open, close: close, auto: auto, pending: pending, notifState: notifState, installState: installState,
-    enableNotif: enableNotif, welcome: welcome, offerText: offerText, claim: claim, miniHTML: miniHTML, TOPICS: TOPICS };
+    enableNotif: enableNotif, welcome: welcome, offerText: offerText, claim: claim, register: register, savedCoupon: savedCoupon, registered: regd, miniHTML: miniHTML, TOPICS: TOPICS };
 })(window);

@@ -2,7 +2,7 @@
 // «اول ما يفتحه الشخص فورا يطلب منه تفعيل اشعارات ويطلب منه تثبيت التطبيق … بكبسه زر» + «ملفات ترحيبيه مثل تيمو»
 // ① شاشة «أهلاً فيك» (data-gmt-modal) · لاحقاً ⇐ ترجع بعد أيام · ② آيفون: التثبيت أوّل + ٣ خطوات + سهم · إنستغرام ⇐ «افتح بالمتصفّح»
 // ③ مرفوضة ⇐ خطوات الإعدادات · ④ أندرويد: نافذة التثبيت الأصلية بكبسة · ⑤ الإشعارات: اشتراك حقيقي بالأنواع الأربعة
-// ⑥ الكوبون من القاعدة الرئيسية (كان «غير موجود» دايماً) + ختم عند الإرسال (مرّة وحدة) · ⑦ هديّة الترحيب: أوّل طلب للرقم فقط
+// ⑥ الكوبون من القاعدة الرئيسية (كان «غير موجود» دايماً) + ختم عند الإرسال (مرّة وحدة) · ⑦ (B1301) تسجيل + إشعارات ⇐ زبون جديد + كوبون شخصي أسبوع بينطبق لحالو
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const GUEST = `try{ localStorage.removeItem('gmt_session'); }catch(e){}`;
@@ -15,7 +15,7 @@ const PUSH = perm => `;(function(){ window.__subs=[]; window.Notification = func
   window.PushManager = function(){};
   const reg = { active: { postMessage(){} }, pushManager: { getSubscription: async () => null, subscribe: async () => ({ toJSON: () => ({ endpoint: 'https://push.example/e1', keys: { p256dh: 'p', auth: 'a' } }) }) } };
   try { Object.defineProperty(navigator, 'serviceWorker', { get: () => ({ getRegistration: async () => reg, register: async () => reg, ready: Promise.resolve(reg), getRegistrations: async () => [], addEventListener(){}, controller: null }) }); } catch(_) {} })();`;
-const sheet = pg => pg.evaluate(() => { const b = document.getElementById('gmt-ob'); return b ? { modal: b.getAttribute('data-gmt-modal'), txt: b.innerText, gift: !!b.querySelector('[data-ob-gift]'), order: [...b.querySelectorAll('[data-ob-notif],[data-ob-install]')].map(x => x.hasAttribute('data-ob-notif') ? 'n' : 'i').join('') } : null; });
+const sheet = pg => pg.evaluate(() => { const b = document.getElementById('gmt-ob'); return b ? { modal: b.getAttribute('data-gmt-modal'), txt: b.innerText, gift: !!b.querySelector('[data-ob-gift]'), order: [...b.querySelectorAll('[data-ob-reg],[data-ob-install]')].map(x => x.hasAttribute('data-ob-reg') ? 'r' : 'i').join('') } : null; });
 
 (async () => {
   await H.seed();
@@ -23,44 +23,68 @@ const sheet = pg => pg.evaluate(() => { const b = document.getElementById('gmt-o
   await H.call('/rest/v1/gmt_settings', [{ key: 'store_welcome', value: JSON.stringify({ on: true, title: 'هديّة أهلاً وسهلاً', discount_type: 'percent', discount_value: 10, min_purchase: 20, max_uses: 0 }) }]);
   await H.call('/rest/v1/gmt_coupons', [{ id: 1, code: 'SAVE5', discount_type: 'fixed', discount_value: 5, is_used: false }]);
 
-  console.log('— ① أوّل فتح (أندرويد) + لاحقاً');
+  const MK = async pg => { const subs = []; await pg.route('**/functions/v1/marketing', async r => { const b = JSON.parse(r.request().postData() || '{}'); subs.push(b); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b.action === 'key' ? { ok: true, key: 'BAAA' } : { ok: true }) }); }); return subs; };
+  const regIn = (pg, n, p) => pg.evaluate(([n, p]) => GMTStoreOnboard.register(n, p), [n, p]);
+  const lastOrder = async () => ((await H.call('/__dump')).gmt_orders || []).slice(-1)[0] || {};
+
+  console.log('— ① أوّل فتح (أندرويد): تسجيل + إشعارات ⇐ زبون جديد + كوبون أسبوع (seq B1301)');
   let { browser, pg, errs } = await H.open('store.html?onboard=1', { init: GUEST + UA(ANDROID) + PUSH('default'), wait: 6500 });
   let s = await sheet(pg);
-  ok(!!s && s.modal === 'store-onboard', 'شاشة «أهلاً فيك» طلعت لحالها أوّل ما فتح المتجر (data-gmt-modal)');
-  ok(s && /تفعيل الإشعارات/.test(s.txt) && /تثبيت التطبيق/.test(s.txt) && /General Media Tech/.test(s.txt), 'فيها الخطوتين (تفعيل الإشعارات · تثبيت التطبيق) تحت شعار الشركة');
-  ok(s && s.gift && /10%/.test(s.txt) && /الإكسسوارات/.test(s.txt), 'عرض الترحيب ظاهر: «خصم 10% على الإكسسوارات في أوّل طلب»: ' + (s && (s.txt.match(/خصم[^\n]*/) || [''])[0]));
-  ok(await pg.evaluate(() => /ابقَ على اطلاع بالعروض/.test((document.getElementById('notif-prompt') || {}).innerHTML || '')), 'البطاقة القديمة «هل تريد إشعارات العروض؟» (إذن محلّي بلا اشتراك) صارت مدخل الشاشة الجديدة');
-  /* ⑤ الإشعارات بكبسة: اشتراك حقيقي */
-  const subs = [];
-  await pg.route('**/functions/v1/marketing', async r => { const b = JSON.parse(r.request().postData() || '{}'); subs.push(b); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b.action === 'key' ? { ok: true, key: 'BAAA' } : { ok: true }) }); });
-  await pg.click('#gmt-ob [data-ob-act="notif"]'); await pg.waitForTimeout(900);
+  ok(!!s && s.modal === 'store-onboard', 'شاشة «مرحباً بك» طلعت لحالها أوّل ما فتح المتجر (data-gmt-modal)');
+  ok(s && /التسجيل وتفعيل الإشعارات/.test(s.txt) && /تثبيت التطبيق/.test(s.txt) && /General Media Tech/.test(s.txt), 'فيها: التسجيل وتفعيل الإشعارات · تثبيت التطبيق — تحت شعار الشركة');
+  ok(s && s.gift && /10%/.test(s.txt) && /الإكسسوارات/.test(s.txt) && /أسبوع/.test(s.txt), 'عرض الترحيب ظاهر: «خصم 10% على الإكسسوارات … صالح لمدّة أسبوع»');
+  ok(await pg.evaluate(() => /سجّل واحصل على كوبون الترحيب/.test((document.getElementById('notif-prompt') || {}).innerHTML || '')), 'البطاقة الصغيرة بالقائمة: «سجّل واحصل على كوبون الترحيب»');
+  const subs = await MK(pg);
+  await pg.click('#gmt-ob [data-ob-act="register"]'); await pg.waitForTimeout(400);
+  ok(/اسمك/.test(await pg.evaluate(() => document.querySelector('#gmt-ob [data-ob-err]').textContent)), 'بلا اسم ⇐ «اكتب اسمك الكامل» (ما بيتسجّل)');
+  await pg.fill('#gmt-ob [data-ob-name]', 'رنا الأحمد'); await pg.fill('#gmt-ob [data-ob-phone]', '0966 111 222');
+  await pg.click('#gmt-ob [data-ob-act="register"]'); await pg.waitForTimeout(1500);
   const set = subs.find(b => b.action === 'sub_set');
-  ok(!!set && JSON.stringify(set.topics) === JSON.stringify(['offers', 'new_products', 'discounts', 'restock']) && set.source === 'store_onboard', 'كبسة «فعّل» ⇐ اشتراك حقيقي بالخادم: العروض · الجديد · التخفيضات · وصول البضاعة');
+  ok(!!set && JSON.stringify(set.topics) === JSON.stringify(['offers', 'new_products', 'discounts', 'restock']), 'التسجيل ⇐ اشتراك إشعارات حقيقي: العروض · الجديد · التخفيضات · وصول البضاعة');
+  let db = await H.call('/__dump');
+  const wc = (db.gmt_coupons || []).filter(c => c.kind === 'welcome');
+  const days = wc[0] ? (Date.parse(wc[0].expires_at + (/Z$/.test(wc[0].expires_at) ? '' : 'Z')) - Date.now()) / 864e5 : 0;
+  ok(wc.length === 1 && !wc[0].is_used && days > 6.9 && days < 7.1, 'زبون جديد ⇐ كوبون شخصي ' + (wc[0] || {}).code + ' صالح ٧ أيام (مو مستعمل)');
+  ok((db.gmt_customers || []).some(c => /966111222/.test(String(c.phone || '').replace(/\D/g, ''))), 'انسجّل عندنا كزبون (سجلّ الزبائن)');
   s = await sheet(pg);
-  ok(s && /مفعّلة —/.test(s.txt), 'بعد التفعيل الخطوة صارت ✓ «مفعّلة»');
-  /* ④ أندرويد: نافذة التثبيت الأصلية */
+  ok(s && /كوبون الترحيب الخاصّ بك/.test(s.txt) && s.txt.indexOf((wc[0] || {}).code) !== -1 && /صالح حتى/.test(s.txt), 'الشاشة بتعرض الكوبون وتاريخ انتهائه: «يُطبَّق تلقائياً في سلّتك»');
   await pg.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = () => { window.__prompted = 1; }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); });
   await pg.waitForTimeout(300);
   await pg.click('#gmt-ob [data-ob-act="install"]'); await pg.waitForTimeout(600);
-  ok(await pg.evaluate(() => window.__prompted === 1), 'أندرويد: «ثبّت» ⇐ نافذة التثبيت الأصلية بكبسة');
+  ok(await pg.evaluate(() => window.__prompted === 1), 'أندرويد: «تثبيت» ⇐ نافذة التثبيت الأصلية بكبسة');
   s = await sheet(pg);
-  ok(s && /تمّ الإعداد بنجاح/.test(s.txt) && /متابعة التسوّق/.test(s.txt), 'الخطوتين ✓ ⇐ «تمّ الإعداد بنجاح» وزرّ «متابعة التسوّق»');
+  ok(s && /تمّ الإعداد بنجاح/.test(s.txt) && /متابعة التسوّق/.test(s.txt), 'كلّو ✓ ⇐ «تمّ الإعداد بنجاح» وزرّ «متابعة التسوّق»');
+  /* ⑦ الكوبون الشخصي بينطبق لحالو بالسلّة ⇐ بينختم بالطلب */
+  await pg.click('#gmt-ob [data-ob-act="close"]');
+  await pg.evaluate(() => { store.cart = [{ id: 's3', name: 'حقيبة صغيرة', price: 40, qty: 1, category_ids: ['c2'] }]; renderCartItems(); }); await pg.waitForTimeout(1200);
+  ok(await pg.evaluate(() => /✅/.test(document.getElementById('store-coupon-status').textContent) && /^W-/.test(document.getElementById('store-coupon-code').value)), 'السلّة: كوبون الترحيب انطبق لحالو (' + await pg.evaluate(() => document.getElementById('store-coupon-code').value) + ')');
+  await pg.evaluate(() => submitOrder('رنا الأحمد', '0966111222', 'حلب', '', 'cod')); await pg.waitForTimeout(1500);
+  db = await H.call('/__dump'); let o = await lastOrder();
+  ok(Math.abs(Number(o.price) - 37) < 0.01 && /🎁 هديّة الترحيب W-/.test(o.notes || '') && (db.gmt_coupons || []).find(c => c.kind === 'welcome').is_used === true, 'الطلب: 40 − 10% + 1 = 37$ · الكوبون انختم · ملاحظة الأوردر «🎁 هديّة الترحيب»: ' + o.price);
+  ok(await pg.evaluate(() => !localStorage.getItem('gmt_store_wcoupon')), 'بعد الطلب الكوبون انشال من الجهاز');
+  const again = await regIn(pg, 'رنا الأحمد', '+963 966 111 222');
+  ok(again.ok && !again.coupon && again.why === 'had_welcome', 'نفس الرقم (بصيغة ثانية) بيسجّل مرّة ثانية ⇐ ما في كوبون ثاني');
   await browser.close();
 
   ({ browser, pg } = await H.open('store.html?onboard=1', { init: GUEST + UA(ANDROID) + PUSH('default'), wait: 6000 }));
   await pg.click('#gmt-ob [data-ob-act="later"]'); await pg.waitForTimeout(300);
   const st = await pg.evaluate(() => JSON.parse(localStorage.getItem('gmt_store_ob_v1') || '{}'));
   ok(!(await sheet(pg)) && st.later === 1 && st.nextAt > Date.now() + 2 * 864e5, '«لاحقاً» ⇐ بتسكر وبترجع بعد ٣ أيام (مو كلّ فتحة)');
-  ok(await pg.evaluate(() => { GMTStoreOnboard.open(); return !!document.getElementById('gmt-ob'); }), 'البطاقة الصغيرة بالقائمة بتفتحها بأيّ وقت');
+  await browser.close();
+  ({ browser, pg } = await H.open('store.html', { init: GUEST + UA(ANDROID) + PUSH('default') + `;localStorage.setItem('gmt_ob_force','1');`, wait: 9000 }));
+  ok(!!(await sheet(pg)), 'زائر أوّل مرّة ⇐ الشاشة بتطلع لحالها');
+  await browser.close();
+  ({ browser, pg } = await H.open('store.html', { init: GUEST + UA(ANDROID) + PUSH('default') + `;localStorage.setItem('gmt_ob_force','1');localStorage.setItem('gmt_store_reg','{"name":"س","at":1}');`, wait: 9000 }));
+  ok(!(await sheet(pg)), 'مسجَّل قبل ⇐ ما بتطلع لحالها مرّة ثانية («لاول مره» بس)');
   await browser.close();
 
   console.log('— ② آيفون (سفاري بلا تثبيت)');
   ({ browser, pg } = await H.open('store.html?onboard=1', { init: GUEST + UA(IPHONE), wait: 6000 }));
   s = await sheet(pg);
-  ok(s && s.order === 'in', 'آيفون: «ثبّت» أوّل وبعدين الإشعارات (الإشعارات ما بتشتغل إلّا من التطبيق المثبَّت): ' + (s && s.order));
-  ok(s && /ثبّت التطبيق أولاً/.test(s.txt), 'خطوة الإشعارات بتقول «ثبّت أوّل وبعدين فعّل من جوّا التطبيق»');
+  ok(s && s.order === 'ir', 'آيفون: «تثبيت» أوّل وبعدين التسجيل (الإشعارات ما بتشتغل إلّا من التطبيق المثبَّت): ' + (s && s.order));
+  ok(s && /ثبّت التطبيق أولاً/.test(s.txt) && await pg.evaluate(() => document.querySelector('#gmt-ob [data-ob-act="register"]').disabled), 'التسجيل مقفول لحتى يثبّت ويفتح من التطبيق');
   await pg.click('#gmt-ob [data-ob-act="install"]'); await pg.waitForTimeout(400);
-  ok(await pg.evaluate(() => !!document.querySelector('[data-ob-ioshelp]') && /إضافة إلى الشاشة الرئيسية/.test(document.querySelector('[data-ob-ioshelp]').innerText) && !!document.getElementById('gmt-ob-arrow')), '«ثبّت» ⇐ ٣ خطوات سفاري + سهم بيأشّر على زرّ المشاركة');
+  ok(await pg.evaluate(() => !!document.querySelector('[data-ob-ioshelp]') && /إضافة إلى الشاشة الرئيسية/.test(document.querySelector('[data-ob-ioshelp]').innerText) && !!document.getElementById('gmt-ob-arrow')), '«تثبيت» ⇐ ٣ خطوات Safari + مؤشّر لزرّ المشاركة');
   await browser.close();
 
   console.log('— ③ متصفّح إنستغرام + إشعارات مرفوضة');
@@ -70,62 +94,46 @@ const sheet = pg => pg.evaluate(() => { const b = document.getElementById('gmt-o
   ok(s && /طريقة التفعيل/.test(s.txt) && /الأذونات/.test(s.txt), 'الإشعارات مرفوضة قبل ⇐ خطوات الإعدادات لأندرويد بالضبط');
   await browser.close();
 
-  console.log('— ⑥ الكوبون + ⑦ هديّة الترحيب');
-  ({ browser, pg, errs } = await H.open('store.html', { init: GUEST + UA(ANDROID), wait: 6000 }));
+  console.log('— ⑥ كوبون عادي من المتجر + زبون قديم');
+  ({ browser, pg, errs } = await H.open('store.html', { init: GUEST + UA(ANDROID) + PUSH('default'), wait: 6000 }));
   ok(!(await sheet(pg)), 'الاختبارات الآلية (webdriver) بلا ?onboard=1 ⇐ ما بتطلع لحالها (ما بتغطّي اختبارات المتجر)');
   const cart = async items => pg.evaluate(it => { store.cart = it; try { renderCartItems(); } catch (_) {} }, items);
   await cart([{ id: 's1', name: 'منتج 1', price: 31, qty: 1 }]);
-  await pg.waitForTimeout(500);
-  ok(await pg.evaluate(() => /10%/.test((document.getElementById('store-welcome-hint') || {}).innerText || '')), 'السلّة: سطر «🎁 هديّة الترحيب» ظاهر');
+  await pg.waitForTimeout(600);
+  ok(await pg.evaluate(() => /سجّل واحصل على الكوبون/.test((document.getElementById('store-welcome-hint') || {}).innerText || '')), 'السلّة لغير المسجَّل: «عرض الترحيب … سجّل واحصل على الكوبون»');
   await pg.evaluate(() => { document.getElementById('store-coupon-code').value = 'SAVE5'; return validateStoreCoupon(); }); await pg.waitForTimeout(400);
   ok(/✅/.test(await pg.evaluate(() => document.getElementById('store-coupon-status').textContent)), 'الكوبون SAVE5 انقبل (كان «❌ غير موجود» لأنّو بيسأل قاعدة المتجر)');
   await pg.evaluate(() => submitOrder('زبون', '0933000111', 'دمشق', '', 'cod')); await pg.waitForTimeout(1500);
-  let db = await H.call('/__dump');
+  db = await H.call('/__dump');
   const cp = (db.gmt_coupons || []).find(c => c.code === 'SAVE5');
-  const o1 = (db.gmt_orders || []).slice(-1)[0] || {};
+  const o1 = await lastOrder();
   ok(cp && cp.is_used === true && /^ORD-/.test(cp.order_ref || ''), 'إرسال الطلب ⇐ الكوبون انختم بالقاعدة بمرجع الطلب (ما بينستعمل مرّة ثانية)');
   ok(Math.abs(Number(o1.price) - 27) < 0.01 && /🎟️ كوبون SAVE5/.test(o1.notes || ''), 'الأوردر: 31 − 5 + 1 توصيل = 27$ وملاحظته فيها «🎟️ كوبون SAVE5» للموظّف: ' + o1.price);
   await cart([{ id: 's2', name: 'منتج 2', price: 32, qty: 1 }]);
   await pg.evaluate(() => { document.getElementById('store-coupon-code').value = 'SAVE5'; return validateStoreCoupon(); }); await pg.waitForTimeout(400);
   ok(/مستخدَم/.test(await pg.evaluate(() => document.getElementById('store-coupon-status').textContent)), 'نفس الكوبون مرّة ثانية ⇐ «❌ مستخدَم مسبقاً»');
-  /* ⑦ هديّة الترحيب: رقم جديد */
-  await pg.evaluate(() => { document.getElementById('store-coupon-code').value = ''; return validateStoreCoupon(); });
-  await cart([{ id: 's3', name: 'منتج 3', price: 40, qty: 1 }]);
-  await pg.evaluate(() => submitOrder('زبونة جديدة', '0944000222', 'حلب', '', 'cod')); await pg.waitForTimeout(1500);
-  db = await H.call('/__dump');
-  const o2 = (db.gmt_orders || []).slice(-1)[0] || {};
-  const w = (db.gmt_coupons || []).filter(c => c.kind === 'welcome');
-  ok(w.length === 1 && Math.abs(Number(o2.price) - 37) < 0.01 && /🎁 هديّة الترحيب W-/.test(o2.notes || ''), 'رقم جديد ⇐ الهديّة انطبقت تلقائياً: 40 − 10% + 1 = 37$ وانسجّلت كوبون W-…: ' + o2.price);
-  await cart([{ id: 's4', name: 'منتج 4', price: 34, qty: 1 }]);
-  await pg.evaluate(() => submitOrder('زبونة جديدة', '+963 944 000 222', 'حلب', '', 'cod')); await pg.waitForTimeout(1500);
-  db = await H.call('/__dump');
-  const o3 = (db.gmt_orders || []).slice(-1)[0] || {};
-  ok(Math.abs(Number(o3.price) - 35) < 0.01 && (db.gmt_coupons || []).filter(c => c.kind === 'welcome').length === 1, 'نفس الرقم (بصيغة ثانية) ⇐ ما في هديّة ثانية: 34 + 1 = 35$');
-  await cart([{ id: 's5', name: 'منتج 5', price: 35, qty: 1 }]);
-  await pg.evaluate(() => submitOrder('زبون قديم', '0933000111', 'دمشق', '', 'cod')); await pg.waitForTimeout(1500);
-  db = await H.call('/__dump');
-  ok((db.gmt_coupons || []).filter(c => c.kind === 'welcome').length === 1, 'زبون إله طلب قبل ⇐ ما بياخد هديّة الترحيب');
+  await MK(pg);
+  const oldc = await regIn(pg, 'زبون قديم', '0933000111');
+  ok(oldc.ok && !oldc.coupon && oldc.why === 'old_customer', 'زبون إله طلب قبل بيسجّل ⇐ ما بياخد كوبون الترحيب («فقط الزبون الاول مره»)');
   ok(!errs.filter(e => !/favicon|404|Failed to load resource|net::/i.test(e)).length, 'بلا أخطاء صفحة: ' + errs.slice(0, 2).join(' | '));
   await browser.close();
 
   console.log('— ⑨ نطاق الخصم (seq B1300): الإكسسوارات بس · أو الأجهزة بحدّ أقصى 25$');
-  ({ browser, pg, errs } = await H.open('store.html', { init: GUEST + UA(ANDROID), wait: 6000 }));
   const CAM = { id: 'cam1', name: 'كاميرا R50', price: 300, qty: 1, category_ids: ['c1'] }, BAG = { id: 'bag1', name: 'حقيبة', price: 40, qty: 1, category_ids: ['c2'] };
-  await pg.evaluate(it => { store.cart = it; renderCartItems(); }, [CAM, BAG]); await pg.waitForTimeout(500);
-  ok(await pg.evaluate(() => storeIsMainDevice(store.cart[0]) && !storeIsMainDevice(store.cart[1])), 'الكاميرا = جهاز رئيسي (قسم «كاميرات») · الحقيبة = إكسسوار');
-  await pg.evaluate(() => submitOrder('زبون كاميرا', '0955000333', 'حمص', '', 'cod')); await pg.waitForTimeout(1500);
-  db = await H.call('/__dump');
-  let o4 = (db.gmt_orders || []).slice(-1)[0] || {};
-  ok(Math.abs(Number(o4.price) - 337) < 0.01, '«الإكسسوارات بس»: كاميرا 300 + حقيبة 40 ⇐ الخصم 10% على الحقيبة بس (4$) ⇐ 337$: ' + o4.price);
-  await browser.close();
+  const scoped = async (name, phone) => {
+    const r = await H.open('store.html', { init: GUEST + UA(ANDROID) + PUSH('default'), wait: 6000 }); await MK(r.pg);
+    await regIn(r.pg, name, phone);
+    await r.pg.evaluate(it => { store.cart = it; renderCartItems(); }, [CAM, BAG]); await r.pg.waitForTimeout(1200);
+    const main = await r.pg.evaluate(() => storeIsMainDevice(store.cart[0]) && !storeIsMainDevice(store.cart[1]));
+    await r.pg.evaluate(([n, p]) => submitOrder(n, p, 'حمص', '', 'cod'), [name, phone]); await r.pg.waitForTimeout(1500);
+    await r.browser.close(); return { main, o: await lastOrder() };
+  };
+  let sc = await scoped('زبون كاميرا', '0955000333');
+  ok(sc.main, 'الكاميرا = جهاز رئيسي (قسم «كاميرات») · الحقيبة = إكسسوار');
+  ok(Math.abs(Number(sc.o.price) - 337) < 0.01, '«الإكسسوارات بس»: كاميرا 300 + حقيبة 40 ⇐ الخصم 10% على الحقيبة بس (4$) ⇐ 337$: ' + sc.o.price);
   await H.call('/rest/v1/gmt_settings?key=eq.store_welcome', { value: JSON.stringify({ on: true, title: 'عرض الترحيب', discount_type: 'percent', discount_value: 10, min_purchase: 20, scope: 'cap', main_cap: 25 }) }, 'PATCH');
-  ({ browser, pg, errs } = await H.open('store.html', { init: GUEST + UA(ANDROID), wait: 6000 }));
-  await pg.evaluate(it => { store.cart = it; renderCartItems(); }, [CAM, BAG]); await pg.waitForTimeout(500);
-  await pg.evaluate(() => submitOrder('زبون كاميرا ٢', '0955000444', 'حمص', '', 'cod')); await pg.waitForTimeout(1500);
-  db = await H.call('/__dump');
-  o4 = (db.gmt_orders || []).slice(-1)[0] || {};
-  ok(Math.abs(Number(o4.price) - 312) < 0.01, '«الكلّ والأجهزة ≤ 25$»: الكاميرا 10% = 30 ⇐ 25 + الحقيبة 4 = 29$ ⇐ 312$: ' + o4.price);
-  await browser.close();
+  sc = await scoped('زبون كاميرا ٢', '0955000444');
+  ok(Math.abs(Number(sc.o.price) - 312) < 0.01, '«الكلّ والأجهزة ≤ 25$»: الكاميرا 10% = 30 ⇐ 25 + الحقيبة 4 = 29$ ⇐ 312$: ' + sc.o.price);
 
   console.log('— ⑩ تطبيق المتجر مستقلّ + الدومين الجديد');
   ({ browser, pg } = await H.open('home.html?app=store', { init: GUEST, wait: 3000 }));
@@ -145,11 +153,11 @@ const sheet = pg => pg.evaluate(() => { const b = document.getElementById('gmt-o
   await pg.evaluate(() => { try { renderCoupons(); } catch (_) {} }); await pg.waitForTimeout(1200);
   ok(await pg.evaluate(() => !!document.querySelector('[data-welcome-open]')), 'تبويب الكوبونات فيه زرّ «🎁 عرض الترحيب بالمتجر»');
   await pg.click('[data-welcome-open]'); await pg.waitForTimeout(800);
-  await pg.evaluate(() => { document.getElementById('sw-on').checked = true; document.getElementById('sw-type').value = 'fixed'; document.getElementById('sw-val').value = '7'; document.getElementById('sw-min').value = '60'; document.getElementById('sw-uses').value = '200'; });
+  await pg.evaluate(() => { document.getElementById('sw-on').checked = true; document.getElementById('sw-type').value = 'fixed'; document.getElementById('sw-val').value = '7'; document.getElementById('sw-min').value = '60'; document.getElementById('sw-uses').value = '200'; document.getElementById('sw-days').value = '10'; });
   await pg.click('[data-welcome-save]'); await pg.waitForTimeout(1000);
   db = await H.call('/__dump');
   const cfg = JSON.parse(((db.gmt_settings || []).find(r => r.key === 'store_welcome') || {}).value || '{}');
-  ok(cfg.on === true && cfg.discount_type === 'fixed' && cfg.discount_value === 7 && cfg.min_purchase === 60 && cfg.max_uses === 200, 'الحفظ ⇐ gmt_settings.store_welcome: 7$ فوق 60$ لأوّل 200 زبون');
+  ok(cfg.on === true && cfg.discount_type === 'fixed' && cfg.discount_value === 7 && cfg.min_purchase === 60 && cfg.max_uses === 200 && cfg.days === 10 && cfg.scope === 'acc', 'الحفظ ⇐ gmt_settings.store_welcome: 7$ فوق 60$ لأوّل 200 زبون · صلاحية 10 أيام · الإكسسوارات بس');
   ok((db.gmt_audit || []).some(a => a.action === 'store_welcome_set'), 'التعديل بينسجّل بسجلّ التدقيق');
   await browser.close();
 

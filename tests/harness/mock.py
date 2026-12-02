@@ -163,7 +163,7 @@ class H(BaseHTTPRequestHandler):
             c = f[0]
             if c.get('is_used'): return {'ok': False, 'why': 'used'}
             if expired(c): return {'ok': False, 'why': 'expired'}
-            return {'ok': True, **{k: c.get(k) for k in ('code','discount_type','discount_value','min_purchase','max_discount','expires_at')}}
+            return {'ok': True, **{k: c.get(k) for k in ('code','discount_type','discount_value','min_purchase','max_discount','expires_at','scope','main_cap','kind')}}
         if fn == 'gmt_coupon_redeem':
             for c in find(b.get('p_code')):
                 if not c.get('is_used') and not expired(c):
@@ -183,6 +183,30 @@ class H(BaseHTTPRequestHandler):
                     'max_discount': float(cfg.get('max_discount') or 0), 'ends_at': cfg.get('ends_at') or None, 'left': (mx - used) if mx > 0 else None,
                     'scope': 'cap' if cfg.get('scope') == 'cap' else 'acc', 'main_cap': float(cfg.get('main_cap') or 25)}
         if fn == 'gmt_welcome_info': return info()
+        if fn == 'gmt_store_register':   # (seq B1301) كالقاعدة: زبون جديد ⇐ كوبون شخصي لأيام · القديم لا · نفس الرقم ⇐ نفس الكوبون
+            d = re.sub(r'\D', '', str(b.get('p_phone') or ''))[-9:]
+            if len(d) < 8: return {'ok': False, 'why': 'phone'}
+            if len(str(b.get('p_name') or '').strip()) < 2: return {'ok': False, 'why': 'name'}
+            k = hashlib.md5(('gmt-welcome|' + d).encode()).hexdigest()
+            for sb_ in tbl('gmt_subscribers'):
+                if b.get('p_endpoint') and sb_.get('endpoint') == b.get('p_endpoint'): sb_['phone_key'] = k; sb_['customer_name'] = b.get('p_name')
+            pick = lambda c: {x: c.get(x) for x in ('code','expires_at','discount_type','discount_value','min_purchase','max_discount','scope','main_cap')}
+            ex = [c for c in cps if c.get('kind') == 'welcome' and c.get('phone_key') == k]
+            if ex:
+                c = ex[-1]
+                if not c.get('is_used') and not expired(c): return {'ok': True, 'new': False, 'coupon': pick(c)}
+                return {'ok': True, 'new': False, 'why': 'had_welcome'}
+            old = [x for x in tbl('gmt_customers') if re.sub(r'\D', '', str(x.get('phone') or ''))[-9:] == d] or [o for o in tbl('gmt_orders') if re.sub(r'\D', '', str(o.get('phone') or ''))[-9:] == d and not o.get('is_deleted')]
+            if old: return {'ok': True, 'new': False, 'why': 'old_customer'}
+            i = info()
+            if not i.get('on'): return {'ok': True, 'new': True, 'why': i.get('why') or 'off'}
+            days = int(cfg.get('days') or 7)
+            exp = (datetime.datetime.utcnow() + datetime.timedelta(days=days)).isoformat()
+            c = {'id': len(cps) + 2000, 'code': 'W-' + ''.join(random.choice('ABCDEF0123456789') for _ in range(6)), 'customer_name': 'ترحيب المتجر — ' + str(b.get('p_name')),
+                 'discount_type': i['discount_type'], 'discount_value': i['discount_value'], 'min_purchase': i['min_purchase'] or None, 'max_discount': i['max_discount'] or None,
+                 'is_used': False, 'expires_at': exp, 'kind': 'welcome', 'phone_key': k, 'scope': i['scope'], 'main_cap': i['main_cap'], 'reminded': 0, 'created_at': now}
+            cps.append(c)
+            return {'ok': True, 'new': True, 'coupon': pick(c)}
         if fn == 'gmt_welcome_claim':
             d = re.sub(r'\D', '', str(b.get('p_phone') or ''))[-9:]
             if len(d) < 8: return {'ok': False, 'why': 'phone'}
@@ -252,7 +276,7 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(200, 'TRF-%05d' % ((max(nums) if nums else 0) + 1))
             if fn in ('gmt_pw_check','gmt_pw_change','gmt_pw_set') and not OPTS.get('no_pw_fn'):
                 return self.reply(200, self.pw_rpc(fn, body or {}))
-            if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim') and not OPTS.get('no_coupon_fn'):
+            if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register') and not OPTS.get('no_coupon_fn'):
                 return self.reply(200, self.coupon_rpc(fn, body or {}))
             if fn in ('gmt_create_pos','gmt_retire_pos','gmt_pos_status','gmt_pos_change_secret') and not OPTS.get('no_pos_fn'):
                 return self.reply(200, self.pos_rpc(fn, body or {}))

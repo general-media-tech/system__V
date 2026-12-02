@@ -6362,13 +6362,15 @@ async function validateCoupon() {
       statusEl.textContent=`⚠️ الحد الأدنى للشراء $${Number(cp.min_purchase).toFixed(2)} — إجمالي سلتك $${cartTotal.toFixed(2)}`; return;
     }
     _activeCoupon = cp;
+    /* (seq B1300) كوبون الترحيب بنطاق: الكاشير بيعرف إنّو على الإكسسوارات بس (أو الأجهزة ≤ سقف) */
+    const _scopeNote = cp.scope === 'acc' ? ' · ⚠️ كوبون ترحيب: على الإكسسوارات بس (مو الكاميرات والعدسات والدرونات)' : cp.scope === 'cap' ? ' · ⚠️ كوبون ترحيب: الكاميرات والعدسات بخصم أقصاه ' + (Number(cp.main_cap) || 25) + '$' : '';
     /* (TASK-A0503) الرقم المعروض = رقم الحفظ نفسه (computeOrderLinkedTotal): على البنود غير المعروضة فقط، ويُقال السبب */
     const _cv = computeOrderLinkedTotal();
     const disc = _cv.couponDiscount;
     statusEl.style.color = disc > 0 ? '#15803d' : '#b45309';
     statusEl.textContent = (disc > 0
       ? `✅ كوبون نشط — خصم ${cp.discount_type==='percent'?cp.discount_value+'%':'$'+Number(cp.discount_value).toFixed(2)} = خصم $${disc.toFixed(2)}`
-      : '⚠️ الكوبون صالح لكن لا خصم الآن') + (_cv.couponNote ? ' · ' + _cv.couponNote : '');
+      : '⚠️ الكوبون صالح لكن لا خصم الآن') + (_cv.couponNote ? ' · ' + _cv.couponNote : '') + _scopeNote;
     try { updateRemainingDisplay(); } catch (_) {}
   } catch(e) {
     _activeCoupon=null; statusEl.style.color='#dc2626';

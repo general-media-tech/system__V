@@ -6078,7 +6078,7 @@ async function openStoreWelcomeModal() {
   document.getElementById('modal-title').textContent = '🎁 عرض الترحيب بالمتجر';
   document.getElementById('modal-body').innerHTML = `
     <div style="display:flex;flex-direction:column;gap:10px;" data-welcome-form>
-      <div style="font-size:12px;color:var(--text3);line-height:1.7">بيطلع لكلّ زائر جديد بشاشة «أهلاً فيك» وبالسلّة، وبينطبق <b>تلقائياً على أوّل طلب</b> لكلّ رقم موبايل (اللي إله طلب قبل ما بياخده). انعطى لحدّ هلّق: <b>${used}</b> زبون.</div>
+      <div style="font-size:12px;color:var(--text3);line-height:1.7">أوّل مرّة بيفتح فيها الزائر المتجر: <b>بيسجّل اسمه ورقمه ويفعّل الإشعارات</b> ⇐ بينضاف زبون عندنا وبياخد <b>كوبون شخصي صالح لمدّة محدّدة</b> (بينطبق تلقائياً بسلّته · الزبون القديم ما بياخده) + تذكيرات تلقائية بالكوبون. انعطى لحدّ هلّق: <b>${used}</b> زبون. (seq B1301)</div>
       <label style="display:flex;gap:8px;align-items:center;font-weight:800"><input type="checkbox" id="sw-on" ${cfg.on ? 'checked' : ''} style="width:20px;height:20px"> العرض شغّال</label>
       <div><label class="form-label">عنوان العرض (بيشوفه الزبون)</label><input id="sw-title" class="form-input" value="${escH(v('title','هديّة أهلاً وسهلاً'))}"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -6087,7 +6087,8 @@ async function openStoreWelcomeModal() {
         <div><label class="form-label">الحدّ الأدنى للطلب $</label><input id="sw-min" type="number" min="0" step="0.01" class="form-input" value="${v('min_purchase',0)}" placeholder="0 = بلا حدّ"></div>
         <div><label class="form-label">سقف الخصم $ (للنسبة)</label><input id="sw-max" type="number" min="0" step="0.01" class="form-input" value="${v('max_discount',0)}" placeholder="0 = بلا سقف"></div>
         <div><label class="form-label">أقصى عدد زبائن</label><input id="sw-uses" type="number" min="0" step="1" class="form-input" value="${v('max_uses',0)}" placeholder="0 = بلا حدّ"></div>
-        <div><label class="form-label">ينتهي بتاريخ</label><input id="sw-end" type="date" class="form-input" value="${String(v('ends_at','')).slice(0,10)}"></div>
+        <div><label class="form-label">صلاحية الكوبون (أيام)</label><input id="sw-days" type="number" min="1" max="60" step="1" class="form-input" value="${v('days',7)}"></div>
+        <div><label class="form-label">ينتهي العرض بتاريخ</label><input id="sw-end" type="date" class="form-input" value="${String(v('ends_at','')).slice(0,10)}"></div>
       </div>
       <div style="border:1px solid var(--border,#e5e7eb);border-radius:10px;padding:8px 10px" data-welcome-scope>
         <div class="form-label" style="margin-bottom:4px">على شو بينطبق؟ (seq B1300)</div>
@@ -6106,6 +6107,7 @@ async function saveStoreWelcome() {
   if (type === 'percent' && val > 100) { showToast('النسبة ما بتتجاوز 100%', 'err'); return; }
   const end = g('sw-end').value;
   const cfg = { on: g('sw-on').checked, title: g('sw-title').value.trim(), text: g('sw-text').value.trim(), discount_type: type, discount_value: val,
+    days: Math.max(1, Math.min(60, parseInt(g('sw-days').value || 7, 10) || 7)),
     scope: (document.querySelector('input[name="sw-scope"]:checked') || {}).value === 'cap' ? 'cap' : 'acc', main_cap: parseFloat(g('sw-maincap').value || 25) || 25,
     min_purchase: parseFloat(g('sw-min').value || 0) || 0, max_discount: parseFloat(g('sw-max').value || 0) || 0, max_uses: parseInt(g('sw-uses').value || 0, 10) || 0,
     ends_at: end ? new Date(end + 'T23:59:59').toISOString() : '', by: (window.currentUser && (currentUser.display_name || currentUser.username)) || '', at: new Date().toISOString() };

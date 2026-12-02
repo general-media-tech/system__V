@@ -42,8 +42,13 @@ async function sendCampaign(c: any) {
     if (pub && priv) {
       webpush.setVapidDetails(site, pub, priv);
       let q = sb.from('gmt_subscribers').select('*').is('unsubscribed_at', null).limit(5000);
-      if ((c.topics || []).length) q = q.overlaps('topics', c.topics);
-      const { data: subs } = await q;
+      /* (seq B1301 · TASK-B0613) تذكير شخصي (كوبون الترحيب) ⇐ لأجهزة صاحب الرقم بس · ما في target_keys ⇐ حسب الأنواع كما كان */
+      const personal = Array.isArray(c.target_keys) && c.target_keys.length > 0;
+      if (personal) q = q.in('phone_key', c.target_keys);
+      else if ((c.topics || []).length) q = q.overlaps('topics', c.topics);
+      let { data: subs } = await q;
+      /* الحملات التلقائية العامّة (وصول شحنة · تخفيض · جديد الأسبوع): ما بتوصل نفس الجهاز أكتر من مرّة بالـ٢٠ ساعة — ما منزعج الزبون */
+      if (!personal && /^auto_/.test(String(c.source || ''))) { const cut = Date.now() - 20 * 3600000; subs = (subs || []).filter((s: any) => !s.last_sent_at || Date.parse(s.last_sent_at) < cut); }
       const payload = JSON.stringify({ t: c.title, b: c.body, u: /^https:/.test(link) ? link : './' + link, k: 'mk', tag: 'mk-' + c.id, img: c.image_url || undefined });
       stats.push.targets = (subs || []).length;
       for (let i = 0; i < (subs || []).length; i += 20) {
