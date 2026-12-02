@@ -4001,6 +4001,7 @@ const _formAddSubmit = async (e) => {
         initAddModal();
         showToast(_frzNow ? '✅ تم حفظ الطلب — مجمَّد ❄️ بانتظار الدفعة' : '✅ تم حفظ الطلب', 'ok');
         const savedOrder = Array.isArray(result) ? result[0] : result;
+        if (_zg.debt > 0 && savedOrder && savedOrder.id != null) { try { await createOrderDebt(orders.find(x => x.id == savedOrder.id) || savedOrder, _zg.debt, _zg.by); render(); } catch (_) {} }
         /* (٨ ث — تدقيق المطابقة) «التبليغ بطيء»: كان تبليغ الزبون ينتظر بناء صورة التيليغرام ورفعها كاملاً
            (ثوانٍ على شبكةٍ ضعيفة) — وبعدها تكون «ضغطة» الموظّف قد انتهت فيرفض الهاتف فتح المشاركة.
            الآن الإشعار الداخلي يجري بالخلفيّة، وتبليغ الزبون يبدأ فوراً. */
@@ -4191,6 +4192,7 @@ document.getElementById('formEdit').onsubmit = async (e) => {
 
     try {
         await sbUpdateOrThrow(id, data);                  // (وثيقة الطلبات §٢) صفٌّ لم يتغيّر ⇒ خطأ صريح لا «تم تعديل الطلب»
+        if (_zg.debt > 0) { const _od = orders.find(o => o.id == id); if (_od) { try { await createOrderDebt(Object.assign(_od, data), _zg.debt, _zg.by); } catch (_) {} } }   /* (ORD-F15) */
         if (_tnFix) { try { window.GMTAudit && GMTAudit.log({ action: 'tracking_fix', entity: 'gmt_orders', entityId: String(id), entityName: data.name || '', field: 'tracking_number', oldValue: _oldTn, newValue: data.tracking_number, reason: 'تبديل رقم التتبّع' }); } catch (_) {} }
         const idx = orders.findIndex(o => o.id == id);
         if (idx >= 0) orders[idx] = { ...orders[idx], ...data };
@@ -8498,9 +8500,9 @@ async function zeroValueGuard(price, collect, prev) {
     const what = zP ? 'قيمة الطلب ٠' : 'المراد تحصيله ٠ (قيمة الطلب $' + Number(price).toLocaleString() + ')';
     const k = await GMTAsk.choose('⚠️ ' + what + ' — لا قيمة صفر بلا سبب وكلمة سرّ الأدمن. ما السبب؟',
         { title: 'قيمة صفر', cancelText: 'رجوع — أعدّل المبلغ',
-          choices: [{ k: 'kamala', t: 'كمالة أوردر' }, { k: 'shamcash', t: 'مدفوع شام كاش' }, { k: 'other', t: 'سببٌ آخر…' }] });
+          choices: [{ k: 'kamala', t: 'كمالة أوردر' }, { k: 'shamcash', t: 'مدفوع شام كاش' }].concat(!zP ? [{ k: 'debt', t: '🤝 دين على الزبون — بيدفع بعدين' }] : []).concat([{ k: 'other', t: 'سببٌ آخر…' }]) });
     if (!k) return { ok: false };
-    let why = k === 'kamala' ? 'كمالة أوردر' : k === 'shamcash' ? 'مدفوع شام كاش' : '';
+    let why = k === 'kamala' ? 'كمالة أوردر' : k === 'shamcash' ? 'مدفوع شام كاش' : k === 'debt' ? 'دين على الزبون (بيدفع بعدين)' : '';
     if (k === 'other') {
         const t = await GMTAsk.prompt('اكتب سبب القيمة صفر:', { title: 'السبب' });
         if (t === null || !String(t).trim()) { showToast('⛔ السبب إجباري — لم يُحفظ شيء', 'err'); return { ok: false }; }
@@ -8516,9 +8518,34 @@ async function zeroValueGuard(price, collect, prev) {
         if (!(await GMTRole.requireAdmin('قيمة صفر في أوردر'))) return { ok: false };
         who = (GMTRole.name && GMTRole.name()) || 'الأدمن';
     }
-    return { ok: true, note: '💲 ' + what + ' — السبب: ' + why + (who ? ' · أذن: ' + who : '') };
+    return { ok: true, note: '💲 ' + what + ' — السبب: ' + why + (who ? ' · أذن: ' + who : ''), debt: k === 'debt' ? Math.round((Number(price) - (Number(collect) || 0)) * 100) / 100 : 0, by: who };
 }
 window.zeroValueGuard = zeroValueGuard;
+
+/* (ORD-F15 · seq A1177/A1178 «اوردرات احيانا انا بشحنها بدون دفع بتكون في الدين» · B1281) أوردر «المراد تحصيله ٠ — دين على الزبون» ⇐
+   دين «إلي عنده» على الزبون نفسه بتبويب الديون (gmt_manual_debts + حدث create بلا حركة كاش — نفس شكل gmt-debts.js) + الأوردر مربوط فيه
+   (doc_type=debt — «🔗 ربط بمستند» A1212) ⇐ الدفعات بتنسجّل من الديون. الأوردر اللي الشركة بتحصّله أصلاً بيطلع لحاله «📦 أوردر بانتظار التحصيل» (A1196). */
+async function createOrderDebt(o, amount, by) {
+    amount = Math.round((Number(amount) || 0) * 100) / 100;
+    if (!o || !(amount > 0) || o.doc_type === 'debt') return null;
+    const ref = o.serial_code || ('#' + o.id), at = new Date().toISOString(), today = at.slice(0, 10);
+    const H = Object.assign({}, SB_HEADERS, { 'Content-Type': 'application/json', Prefer: 'return=representation' });
+    try {
+        const row = { direction: 'owed_to_me', person_name: String(o.name || 'زبون').trim(), phone: o.phone || null, amount: amount,
+            note: 'أوردر شحن ' + ref + ' — انشحن بلا دفع (بيدفع بعدين)' + (o.product ? ' · ' + String(o.product).slice(0, 80) : ''), linked_invoice_number: null,
+            due_date: null, cash_box: null, settled: false, created_by: by || null, created_at: at };
+        const r = await fetch(`${SUPA_URL}/rest/v1/gmt_manual_debts`, { method: 'POST', headers: H, body: JSON.stringify(row) });
+        const j = r.ok ? await r.json() : null; const d = Array.isArray(j) ? j[0] : null;
+        if (!d || !d.id) throw new Error('HTTP ' + r.status);
+        try { await fetch(`${SUPA_URL}/rest/v1/gmt_debt_events`, { method: 'POST', headers: H, body: JSON.stringify({ debt_id: d.id, direction: 'owed_to_me', person_name: row.person_name, kind: 'create', amount: amount, cash_box: null, ref_event: null, at: today, note: row.note, before: null, after: null, created_by: by || null, created_at: at }) }); } catch (_) {}
+        const lk = { doc_type: 'debt', doc_id: String(d.id), doc_ref: 'دين ' + row.person_name };
+        const pr = await orderPatchChecked(o.id, lk); if (pr.ok) Object.assign(o, lk);
+        try { window.GMTAudit && GMTAudit.log({ action: 'order_debt', entity: 'gmt_orders', entityId: String(o.id), entityName: o.name || '', newValue: 'دين إلي عنده ' + amount + '$ ⇐ ' + row.person_name + ' (' + ref + ')' }); } catch (_) {}
+        showToast('🤝 انسجّل دين ' + amount + '$ على ' + row.person_name + ' بتبويب الديون (مربوط بالأوردر)', 'ok');
+        return d;
+    } catch (e) { showToast('⚠️ الأوردر انحفظ بس الدين ما انسجّل (' + ((e && e.message) || e) + ') — سجّله من الديون', 'err'); return null; }
+}
+window.createOrderDebt = createOrderDebt;
 
 /* (TASK-0152 · seq 57) حقول المبالغ (data-amt): أرقام عربية/فارسية ⇒ لاتينية · الفاصلة العشرية (٫ , ،) ⇒ نقطة · لا شيء غير الأرقام —
    قبل أيّ معالجٍ آخر للحقل (طور الالتقاط) فيقرأ الجميع رقماً صحيحاً. data-amt="int" ⇒ أعداد صحيحة فقط. */
@@ -11817,7 +11844,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261202b70"></script>
+<script src="gmt-whatsnew.js?v=20261202b71"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
