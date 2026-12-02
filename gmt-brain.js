@@ -1303,7 +1303,8 @@
       var a = b.getAttribute('data-ga-act'), d = function (k) { return b.getAttribute('data-' + k) || ''; };
       if (a === 'copy1' || a === 'copyAll') {
         var txt = d('t'), done = function () { var o = b.textContent; b.textContent = '✓ نُسخ — الصقه للزبون'; setTimeout(function () { b.textContent = o; }, 1800); };
-        try { navigator.clipboard.writeText(txt).then(done, function () { window.prompt('انسخ:', txt); }); } catch (_) { window.prompt('انسخ:', txt); }
+        var manual = function () { try { if (window.GMTAsk && GMTAsk.prompt) GMTAsk.prompt('انسخ النصّ:', { title: 'نسخ', value: txt, okText: 'تمّ' }); } catch (_) {} };   /* (t_no_native_dialogs) بلا prompt المتصفّح */
+        try { navigator.clipboard.writeText(txt).then(done, manual); } catch (_) { manual(); }
         return;
       }
       if (a === 'quote') { location.href = 'quote.html?add=' + encodeURIComponent(d('ids')); return; }

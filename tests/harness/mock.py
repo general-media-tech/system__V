@@ -180,7 +180,8 @@ class H(BaseHTTPRequestHandler):
             if mx > 0 and used >= mx: return {'on': False, 'why': 'full'}
             return {'on': True, 'title': cfg.get('title'), 'text': cfg.get('text'), 'discount_type': cfg.get('discount_type') or 'percent',
                     'discount_value': float(cfg.get('discount_value') or 0), 'min_purchase': float(cfg.get('min_purchase') or 0),
-                    'max_discount': float(cfg.get('max_discount') or 0), 'ends_at': cfg.get('ends_at') or None, 'left': (mx - used) if mx > 0 else None}
+                    'max_discount': float(cfg.get('max_discount') or 0), 'ends_at': cfg.get('ends_at') or None, 'left': (mx - used) if mx > 0 else None,
+                    'scope': 'cap' if cfg.get('scope') == 'cap' else 'acc', 'main_cap': float(cfg.get('main_cap') or 25)}
         if fn == 'gmt_welcome_info': return info()
         if fn == 'gmt_welcome_claim':
             d = re.sub(r'\D', '', str(b.get('p_phone') or ''))[-9:]
@@ -195,7 +196,7 @@ class H(BaseHTTPRequestHandler):
             cd = 'W-' + ''.join(random.choice('ABCDEF0123456789') for _ in range(6))
             cps.append({'id': len(cps) + 1000, 'code': cd, 'customer_name': 'هديّة الترحيب — المتجر', 'discount_type': i['discount_type'], 'discount_value': i['discount_value'],
                         'min_purchase': i['min_purchase'] or None, 'max_discount': i['max_discount'] or None, 'is_used': True, 'used_at': now, 'kind': 'welcome', 'phone_key': k, 'order_ref': b.get('p_ref'), 'created_at': now})
-            return {'ok': True, 'code': cd, 'discount_type': i['discount_type'], 'discount_value': i['discount_value'], 'min_purchase': i['min_purchase'], 'max_discount': i['max_discount']}
+            return {'ok': True, 'code': cd, 'discount_type': i['discount_type'], 'discount_value': i['discount_value'], 'min_purchase': i['min_purchase'], 'max_discount': i['max_discount'], 'scope': i['scope'], 'main_cap': i['main_cap']}
     def pw_rpc(self, fn, b):
         # (20 ت1 · TASK-0112) كالدوال الحقيقية: الكلمة في «جدولٍ مغلق» (_secrets — لا يُقرأ عبر REST) والقديمة تُرحَّل عند أوّل نجاح
         import hashlib, base64

@@ -83,3 +83,7 @@ grant execute on function gmt_coupon_check(text), gmt_coupon_redeem(text, text),
 
 -- (نفس اليوم · b1298_store_coupon_retry) الزبون بيعيد الإرسال بعد فشل الشبكة: الختم السابق (خلال ساعتين · بلا أوردر بمرجعه)
 -- بينتقل للمحاولة الجديدة بدل «مستعمل». gmt_coupon_redeem وgmt_welcome_claim النسخة الحيّة = بالقاعدة (انظر الهجرة).
+
+-- (seq B1300 · b1300_welcome_scope) المالك: «الخصم فقط يشمل الاكسسوارات … وممكن يشملهم ولكن التخفيض كحد اقصى 25 دولار»
+-- store_welcome.scope: 'acc' (الإكسسوارات بس — الافتراضي) | 'cap' (الكلّ، والكاميرات/العدسات/الدرونات بخصم أقصاه main_cap = 25$)
+-- gmt_welcome_info/gmt_welcome_claim بيرجّعوا scope + main_cap · الحساب بالمتجر (storeCouponDiscount) حسب أقسام المنتج.

@@ -3363,7 +3363,12 @@
 - `store.webmanifest` + `store-sw.js` (إشعارات فقط بلا كاش) · `gmt-pwa.js` ما بيلغي عامل الزبون + تطبيق المتجر مو «جهاز موظّف» · «ابقَ على اطلاع» و`gmt-cust-push.js` عليه.
 - `gmt-store-onboard.js`: شاشة «أهلاً فيك» (اشتراك حقيقي بـ٤ أنواع · تثبيت أندرويد/آيفون/إنستغرام · خطوات الإعدادات · لاحقاً ٣ أيام) · `store.html`: الكوبون من الرئيسية (كان «غير موجود» دايماً) + ختم + ملاحظة الأوردر + هديّة الترحيب بالسلّة والإرسال.
 - `admin_pos.html` الكوبونات: «🎁 عرض الترحيب بالمتجر» (`gmt_settings.store_welcome` + تدقيق) · `gmt-config.js`: روابط الزبائن من `public_site_base`.
-- الدراسة `docs/دراسة_حملة_المتجر.md` (D03–D09) · `t_store_onboard` ٢٨ ✅ · PB-21.
+- (seq B1300 قبل النشر) حارس «تطبيق المتجر مستقلّ» + تحويل الدومين بـ`gmt-core.js`/`gmt-config.js` · الشاشة رسمية بهويّة الشركة (نمط P15 + فحص) · نطاق الخصم: الإكسسوارات بس / الأجهزة ≤ 25$ (`b1300_welcome_scope` · `storeIsMainDevice`).
+- الدراسة `docs/دراسة_حملة_المتجر.md` (D03–D09) · `t_store_onboard` ٣٥ ✅ · PB-21.
+
+### TASK-B0614 — «اعتمد اسعار الصين للموجود باكثر من مكان» (seq B1299) — ✅ قاعدة
+- هجرة `b1299_china_cost_rule` (`tools/sql/B1299_china_cost.sql`): `gmt_china_cost(pid)` · trigger `products_china_cost` (أيّ تعديل كلفة لمنتج صين + مكان ثاني ⇐ بيرجع لكلفة الصين) · `v_product_avg_cost.avg_cost` = كلفة الصين لهالمنتجات (+ عمود `china_cost`).
+- ١٦ منتج انعدّلوا (من ١٨ — ٢ كانوا أصلاً عليها) · نسخة قبل بـ`gmt_audit` (`cost_fix`) · منهم الـ٣ المشكوكين: مراوح Mini 10⇐1.20 · Avata 10⇐2.83 · Ym-600ss 12.79⇐14.67.
 
 ### TASK-B0612 — BRAIN-D02 سجلّ أسئلة العقل + «✍️ علّمه» + دليل العمليات (seq B1297) — ✅ gmt-v20261202b81
 - هجرة `b1297_brain_log_answers`: `gmt_brain_log` (السؤال · الصفحة · مين · المصدر local/shared/kb/llm/nf/err) + `gmt_brain_answers` (أجوبة مشتركة بدل localStorage).

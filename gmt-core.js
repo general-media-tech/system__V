@@ -1,4 +1,37 @@
 /* gmt-core.js — النواة المشتركة · دُمج 2026-07-24 · يشمل التحكّم بالظهور + تذكير التحديث */
+/* ═══ (seq B1300 · TASK-B0613) تطبيق المتجر مستقلّ + تحويل الدومين — نسخة مطابقة في gmt-config.js وgmt-core.js (تعمل مرّة) ═══
+   المالك: «تثبيته ما يفتح رئيسيه النظام وما يدخل طاول على النظام ليكون مستقل … صفحات الزبون · وايضا بدي لما يثبته يدخل على الموقع الالكتروني اللي راح نشتغل عليه»
+   ① التطبيق المثبَّت (?app=store) = صفحات الزبون بس: أيّ صفحة نظام ⇐ بترجع للمتجر
+   ② gmt_settings.public_site_base لعنوان ثاني (يوم الدومين) ⇐ صفحات الزبون على العنوان القديم بتتحوّل للموقع الجديد */
+(function (g) {
+  'use strict';
+  if (g.__gmtAppGuard) return; g.__gmtAppGuard = 1;
+  try {
+    var L = g.location, pth = decodeURIComponent(L.pathname || '');
+    if (!/^https?:$/.test(L.protocol)) return;
+    var CUST = /(^|\/)(store|site|search|track_order|guarantee|أماكن_الوصول|ابق_على_اطلاع)\.html$/i;
+    var appQ = /[?&]app=store\b/.test(L.search);
+    if (appQ) g.sessionStorage.setItem('gmt_store_app', '1');
+    if (g.sessionStorage.getItem('gmt_store_app') === '1' && !CUST.test(pth)) { L.replace('store.html' + (appQ ? '?app=store' : '')); return; }
+    /* الإعداد من القاعدة (كلّ ٣٠ دقيقة) — بعد ما تتحمّل GMT_DB */
+    g.setTimeout(function () {
+      try {
+        var at = +g.localStorage.getItem('gmt_public_site_base_at') || 0, D = g.GMT_DB && g.GMT_DB.MAIN;
+        if (Date.now() - at < 30 * 60 * 1000 || !D || !D.url || !g.fetch) return;
+        g.localStorage.setItem('gmt_public_site_base_at', String(Date.now()));
+        g.fetch(D.url + '/rest/v1/gmt_settings?key=eq.public_site_base&select=value', { headers: { apikey: D.key, Authorization: 'Bearer ' + D.key } })
+          .then(function (r) { return r.ok ? r.json() : null; }).then(function (rows) {
+            if (!Array.isArray(rows)) return;
+            var v = String((rows[0] && rows[0].value) || '').trim(); if (v && !/\/$/.test(v)) v += '/';
+            g.localStorage.setItem('gmt_public_site_base', /^https:\/\//.test(v) ? v : '');
+          }).catch(function () {});
+      } catch (_) {}
+    }, 2500);
+    var site = g.localStorage.getItem('gmt_public_site_base') || '';
+    if (CUST.test(pth) && /^https:\/\/[^\s]+\/$/.test(site) && site.indexOf(L.origin + '/') !== 0)
+      L.replace(site + pth.replace(/^.*\//, '') + L.search + L.hash);
+  } catch (_) {}
+})(typeof window !== 'undefined' ? window : this);
 
 /* ═══ (17 ت1 2026) الوسيط — مفاتيح البوت وJSONBin لا تُكتب في الصفحات العامّة ═══
    بلاغك (17 ت1): «كان هناك وصول غريب إلى البوت… غيّر اسمه إلى اسمٍ روسي وجعله يعمل لصالحه، فحذفته تيليغرام. السبب المرجّح

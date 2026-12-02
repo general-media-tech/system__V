@@ -83,9 +83,9 @@
     } catch (e) { return { ok: false, why: 'net', msg: e && e.message }; }
   }
   function deniedHelp() {
-    if (isIOS()) return ['افتح <b>الإعدادات</b> بالآيفون', 'انزل لـ<b>الإشعارات</b> ⇐ اختار <b>GMT Shop</b>', 'شغّل <b>السماح بالإشعارات</b> وارجع لهون'];
-    if (isAndroid()) return ['اضغط <b>🔒</b> جنب عنوان الموقع فوق (أو ⋮ ⇐ <b>معلومات الموقع</b>)', 'اختار <b>الأذونات</b> ⇐ <b>الإشعارات</b>', 'اختار <b>سماح</b> وارجع اضغط «فعّل» مرّة ثانية'];
-    return ['اضغط <b>🔒</b> جنب عنوان الموقع', 'الإشعارات ⇐ <b>سماح</b>', 'حدّث الصفحة واضغط «فعّل» مرّة ثانية'];
+    if (isIOS()) return ['افتح <b>الإعدادات</b> في جهاز iPhone', 'اختر <b>الإشعارات</b> ثم <b>GMT Shop</b>', 'فعّل <b>السماح بالإشعارات</b> ثم عُد إلى المتجر'];
+    if (isAndroid()) return ['اضغط رمز القفل بجانب عنوان الموقع (أو ⋮ ثم <b>معلومات الموقع</b>)', 'اختر <b>الأذونات</b> ثم <b>الإشعارات</b>', 'اختر <b>السماح</b> ثم اضغط «إعادة المحاولة»'];
+    return ['اضغط رمز القفل بجانب عنوان الموقع', 'الإشعارات ثم <b>السماح</b>', 'حدّث الصفحة واضغط «إعادة المحاولة»'];
   }
 
   /* ── التثبيت ── */
@@ -105,7 +105,7 @@
   }
   function copyLink(btn) {
     var u = location.origin + location.pathname;
-    var done = function () { if (btn) { btn.textContent = '✅ انسخ الرابط — الصقه بسفاري'; } };
+    var done = function () { if (btn) { btn.textContent = 'تمّ نسخ الرابط — الصقه في Safari'; } };
     try { nav.clipboard.writeText(u).then(done, done); } catch (_) { done(); }
   }
 
@@ -122,7 +122,11 @@
   function offerText(w) {
     if (!w || !w.on) return '';
     var v = w.discount_type === 'fixed' ? num(w.discount_value) + '$' : num(w.discount_value) + '%';
-    return 'خصم ' + v + ' على أوّل طلب إلك' + (Number(w.min_purchase) > 0 ? ' فوق ' + num(w.min_purchase) + '$' : '') + (Number(w.max_discount) > 0 && w.discount_type !== 'fixed' ? ' (لحدّ ' + num(w.max_discount) + '$)' : '');
+    var t = 'خصم ' + v + ' على الإكسسوارات في أوّل طلب';
+    if (w.scope === 'cap') t = 'خصم ' + v + ' على أوّل طلب، وحتى ' + num(w.main_cap || 25) + '$ على الكاميرات والعدسات';
+    if (Number(w.max_discount) > 0 && w.discount_type !== 'fixed') t += ' (بحدّ أقصى ' + num(w.max_discount) + '$)';
+    if (Number(w.min_purchase) > 0) t += ' — للطلبات من ' + num(w.min_purchase) + '$';
+    return t;
   }
   function claim(phone, ref, subtotal) {
     var d = db(); if (!d) return Promise.resolve({ ok: false, why: 'net' });
@@ -131,67 +135,72 @@
       .then(function (r) { return r.ok ? r.json() : { ok: false, why: 'net' }; }).catch(function () { return { ok: false, why: 'net' }; });
   }
 
-  /* ── الواجهة ── */
-  var CSS = '#gmt-ob{position:fixed;inset:0;z-index:2147482000;background:rgba(17,17,17,.55);display:flex;align-items:flex-end;justify-content:center;font-family:Cairo,Tajawal,sans-serif;direction:rtl}' +
-    '#gmt-ob .ob-s{background:#fff;width:100%;max-width:480px;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:obUp .28s ease-out}' +
-    '@media(min-width:700px){#gmt-ob{align-items:center}#gmt-ob .ob-s{border-radius:24px}}' +
-    '@keyframes obUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}' +
-    '#gmt-ob h3{margin:0;font-size:19px;font-weight:900;color:#111}#gmt-ob .ob-sub{color:#5b6472;font-size:13px;margin:2px 0 12px}' +
-    '#gmt-ob .ob-gift{background:linear-gradient(135deg,#D5001C,#ff4d5e);color:#fff;border-radius:16px;padding:12px 14px;margin-bottom:12px}' +
-    '#gmt-ob .ob-gift b{font-size:15px;display:block}#gmt-ob .ob-gift small{opacity:.9;font-size:12px}' +
-    '#gmt-ob .ob-step{display:flex;gap:12px;align-items:center;border:1.5px solid #eee;border-radius:16px;padding:12px;margin-bottom:10px}' +
-    '#gmt-ob .ob-step.ok{border-color:#86efac;background:#f0fdf4}' +
-    '#gmt-ob .ob-ic{width:44px;height:44px;border-radius:12px;background:#fff1f2;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}' +
-    '#gmt-ob .ob-t{flex:1;min-width:0}#gmt-ob .ob-t b{font-size:14.5px;display:block;color:#111}#gmt-ob .ob-t small{color:#5b6472;font-size:12px;line-height:1.5;display:block}' +
-    '#gmt-ob .ob-btn{border:0;border-radius:12px;padding:10px 14px;font:800 13.5px Cairo,sans-serif;cursor:pointer;background:#D5001C;color:#fff;white-space:nowrap}' +
-    '#gmt-ob .ob-btn.g{background:#f3f4f6;color:#111}#gmt-ob .ob-done{color:#15803d;font-weight:900;font-size:13px;white-space:nowrap}' +
-    '#gmt-ob .ob-help{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px;font-size:12.5px;color:#713f12;margin:-4px 0 10px}' +
-    '#gmt-ob .ob-help ol{margin:4px 18px 0 0;padding:0}#gmt-ob .ob-help li{margin:3px 0}' +
-    '#gmt-ob .ob-foot{display:flex;gap:8px;margin-top:6px}#gmt-ob .ob-foot button{flex:1}' +
-    '#gmt-ob-arrow{position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482001;font-size:44px;animation:obB 1s infinite;pointer-events:none}' +
-    '@keyframes obB{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,10px)}}';
+  /* ── الواجهة — (seq B1300) «اعملها رسميه اكثر وتتلعب مع هويتنا بصريه … مو كرتونيه»:
+        شعار الشركة · خطّ المتجر · أبيض/أسود مع أحمر الهويّة · أيقونات خطّية (Phosphor) بدل الإيموجي · بلا تدرّجات ولا رسوم ── */
+  var CSS = '#gmt-ob{position:fixed;inset:0;z-index:2147482000;background:rgba(17,17,17,.5);display:flex;align-items:flex-end;justify-content:center;font-family:Tajawal,Cairo,system-ui,sans-serif;direction:rtl;color:#111}' +
+    '#gmt-ob .ob-s{background:#fff;width:100%;max-width:460px;border-radius:18px 18px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:obUp .25s ease-out;box-shadow:0 -8px 30px rgba(0,0,0,.12)}' +
+    '@media(min-width:700px){#gmt-ob{align-items:center}#gmt-ob .ob-s{border-radius:18px}}' +
+    '@keyframes obUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}' +
+    '#gmt-ob .ob-brand{display:flex;align-items:center;gap:10px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid #eef0f2}' +
+    '#gmt-ob .ob-brand img{width:40px;height:40px;border-radius:10px;object-fit:contain;border:1px solid #eef0f2;background:#fff}' +
+    '#gmt-ob .ob-brand b{display:block;font-size:14px;letter-spacing:.3px;font-family:Inter,Tajawal,sans-serif;direction:ltr;text-align:right}#gmt-ob .ob-brand small{color:#6b7280;font-size:11.5px}' +
+    '#gmt-ob h3{margin:0;font-size:18px;font-weight:800}#gmt-ob .ob-sub{color:#6b7280;font-size:13px;line-height:1.7;margin:4px 0 14px}' +
+    '#gmt-ob .ob-gift{display:flex;gap:10px;align-items:flex-start;border:1px solid #e5e7eb;border-inline-start:3px solid #D5001C;border-radius:10px;padding:10px 12px;margin-bottom:12px}' +
+    '#gmt-ob .ob-gift i{color:#D5001C;font-size:20px;margin-top:2px}#gmt-ob .ob-gift b{display:block;font-size:13.5px}#gmt-ob .ob-gift small{color:#374151;font-size:12.5px;line-height:1.6}' +
+    '#gmt-ob .ob-step{display:flex;gap:12px;align-items:center;border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-bottom:10px}' +
+    '#gmt-ob .ob-step.ok{background:#fafafa}' +
+    '#gmt-ob .ob-n{width:26px;height:26px;border-radius:50%;border:1.5px solid #111;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:800;flex:none}' +
+    '#gmt-ob .ob-step.ok .ob-n{border-color:#15803d;color:#fff;background:#15803d}' +
+    '#gmt-ob .ob-ic{font-size:22px;color:#111;flex:none}' +
+    '#gmt-ob .ob-t{flex:1;min-width:0}#gmt-ob .ob-t b{font-size:14px;display:block}#gmt-ob .ob-t small{color:#6b7280;font-size:12px;line-height:1.55;display:block;margin-top:1px}' +
+    '#gmt-ob .ob-btn{border:0;border-radius:10px;padding:9px 16px;font:700 13px Tajawal,Cairo,sans-serif;cursor:pointer;background:#D5001C;color:#fff;white-space:nowrap}' +
+    '#gmt-ob .ob-btn.g{background:#fff;color:#111;border:1px solid #d1d5db}#gmt-ob .ob-done{color:#15803d;font-size:20px}' +
+    '#gmt-ob .ob-help{border:1px solid #e5e7eb;background:#f9fafb;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#374151;margin:-4px 0 10px;line-height:1.7}' +
+    '#gmt-ob .ob-help ol{margin:4px 18px 0 0;padding:0}#gmt-ob .ob-help li{margin:2px 0}' +
+    '#gmt-ob .ob-foot{display:flex;gap:8px;margin-top:4px}#gmt-ob .ob-foot button{flex:1;padding:11px}' +
+    '#gmt-ob-arrow{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482001;pointer-events:none;background:#111;color:#fff;border-radius:999px;padding:7px 14px;font:700 12px Tajawal,Cairo,sans-serif;display:flex;align-items:center;gap:6px;direction:rtl;animation:obP 1.6s ease-in-out infinite;box-shadow:0 4px 14px rgba(0,0,0,.25)}' +
+    '@keyframes obP{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,4px)}}';
   function css() { if (doc.getElementById('gmt-ob-css')) return; var s = doc.createElement('style'); s.id = 'gmt-ob-css'; s.textContent = CSS; doc.head.appendChild(s); }
 
-  var SHARE_SVG = '<svg width="16" height="18" viewBox="0 0 16 20" style="vertical-align:-3px"><path d="M8 1v12M4 5l4-4 4 4M2 9v9h12V9" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-  function notifRow() {
-    var s = notifState();
-    var t = '<div class="ob-step' + (s === 'on' ? ' ok' : '') + '" data-ob-notif><div class="ob-ic">🔔</div><div class="ob-t"><b>فعّل الإشعارات</b><small>';
-    if (s === 'on') t += 'مفعّلة ✓ — بيوصلك كلّ عرض وجديد ووصول بضاعة';
-    else if (s === 'ios_install_first') t += 'على الآيفون: ثبّت التطبيق أوّل (الخطوة الجاية) وافتحه من الشاشة الرئيسية — بعدها بتفعّل من جوّاه';
-    else if (s === 'unsupported') t += 'جهازك/متصفّحك ما بيدعم الإشعارات — تابعنا على تيليغرام أو ارجع من كروم/سفاري';
-    else if (s === 'denied') t += 'الإشعارات مسكّرة من إعدادات الجهاز — شوف الخطوات تحت';
-    else t += 'العروض · الجديد · تغيير الأسعار · وصول البضاعة — أوّل بأوّل';
-    t += '</small></div>';
-    if (s === 'on') t += '<span class="ob-done">✓</span>';
-    else if (s === 'off' || s === 'denied') t += '<button type="button" class="ob-btn" data-ob-act="notif">' + (s === 'denied' ? 'جرّب ثاني' : 'فعّل') + '</button>';
-    t += '</div>';
-    if (s === 'denied') t += '<div class="ob-help"><b>⚙️ كيف تفتحها:</b><ol>' + deniedHelp().map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol></div>';
+  var SHARE_SVG = '<svg width="14" height="17" viewBox="0 0 16 20" style="display:inline-block;vertical-align:-3px"><path d="M8 1v12M4 5l4-4 4 4M2 9v9h12V9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var DOWN_SVG = '<svg width="12" height="12" viewBox="0 0 12 12" style="display:inline-block"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  function stepHTML(n, done, attr, icon, title, desc, btn) {
+    return '<div class="ob-step' + (done ? ' ok' : '') + '" ' + attr + '><span class="ob-n">' + (done ? '<i class="ph-bold ph-check"></i>' : n) + '</span><i class="ph ' + icon + ' ob-ic"></i>' +
+      '<div class="ob-t"><b>' + title + '</b><small>' + desc + '</small></div>' + (btn || '') + '</div>';
+  }
+  function notifRow(n) {
+    var s = notifState(), d, b = '';
+    if (s === 'on') d = 'مفعّلة — ستصلك المستجدّات فور صدورها';
+    else if (s === 'ios_install_first') d = 'على iPhone: ثبّت التطبيق أولاً، ثم افتحه من الشاشة الرئيسية لتفعيل الإشعارات';
+    else if (s === 'unsupported') d = 'متصفّحك لا يدعم الإشعارات — استخدم Chrome أو Safari';
+    else if (s === 'denied') d = 'الإشعارات موقوفة من إعدادات الجهاز — اتّبع الخطوات أدناه';
+    else d = 'العروض الحصرية · المنتجات الجديدة · تغيّر الأسعار · وصول البضائع';
+    if (s === 'off' || s === 'denied') b = '<button type="button" class="ob-btn" data-ob-act="notif">' + (s === 'denied' ? 'إعادة المحاولة' : 'تفعيل') + '</button>';
+    var t = stepHTML(n, s === 'on', 'data-ob-notif', 'ph-bell-simple', 'تفعيل الإشعارات', d, b);
+    if (s === 'denied') t += '<div class="ob-help"><b>طريقة التفعيل:</b><ol>' + deniedHelp().map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol></div>';
     return t;
   }
-  function installRow() {
-    var s = installState();
-    var t = '<div class="ob-step' + (s === 'done' ? ' ok' : '') + '" data-ob-install><div class="ob-ic">📲</div><div class="ob-t"><b>ثبّت التطبيق على شاشتك</b><small>';
-    if (s === 'done') t += 'مثبّت ✓ — افتح المتجر من أيقونته متل أيّ تطبيق';
-    else if (s === 'inapp') t += 'إنت فاتح من جوّا تطبيق (إنستغرام/فيسبوك) — افتح المتجر بالمتصفّح لتقدر تثبّته';
-    else t += 'أيقونة على شاشتك متل أيّ تطبيق — بلا متجر تطبيقات وبلا مساحة';
-    t += '</small></div>';
-    if (s === 'done') t += '<span class="ob-done">✓</span>';
-    else if (s === 'inapp') t += '<button type="button" class="ob-btn" data-ob-act="browser">افتح بالمتصفّح</button>';
-    else t += '<button type="button" class="ob-btn" data-ob-act="install">ثبّت</button>';
-    t += '</div>';
-    if (s === 'inapp' && isIOS()) t += '<div class="ob-help">إذا ما انفتح: اضغط <b>⋯</b> فوق ⇐ <b>افتح في Safari</b> — أو <button type="button" class="ob-btn g" data-ob-act="copy" style="padding:4px 10px;font-size:12px">انسخ الرابط</button></div>';
-    if (s === 'ios' && st().iosHelp) t += '<div class="ob-help" data-ob-ioshelp><b>٣ خطوات بسفاري:</b><ol><li>اضغط زرّ المشاركة ' + SHARE_SVG + ' (تحت بالآيفون · فوق بالآيباد)</li><li>انزل واختار <b>«إضافة إلى الشاشة الرئيسية»</b> ➕</li><li>اضغط <b>«إضافة»</b> — وافتح المتجر من الأيقونة وفعّل الإشعارات</li></ol></div>';
-    if (s === 'manual' && st().manHelp) t += '<div class="ob-help"><b>من قائمة المتصفّح:</b><ol><li>اضغط <b>⋮</b> فوق</li><li>اختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b></li></ol></div>';
+  function installRow(n) {
+    var s = installState(), d, b;
+    if (s === 'done') d = 'مثبّت — افتح المتجر من أيقونته على شاشتك';
+    else if (s === 'inapp') d = 'أنت داخل تطبيق آخر (Instagram / Facebook) — افتح المتجر في المتصفّح لتتمكّن من التثبيت';
+    else d = 'أضِف المتجر إلى شاشتك الرئيسية للوصول السريع — دون متجر تطبيقات';
+    b = s === 'done' ? '' : s === 'inapp' ? '<button type="button" class="ob-btn" data-ob-act="browser">فتح في المتصفّح</button>' : '<button type="button" class="ob-btn" data-ob-act="install">تثبيت</button>';
+    var t = stepHTML(n, s === 'done', 'data-ob-install', 'ph-device-mobile', 'تثبيت التطبيق', d, b);
+    if (s === 'inapp' && isIOS()) t += '<div class="ob-help">إن لم يُفتح: اضغط <b>⋯</b> في الأعلى ثم <b>Open in Safari</b> — أو <button type="button" class="ob-btn g" data-ob-act="copy" style="padding:3px 10px;font-size:12px">نسخ الرابط</button></div>';
+    if (s === 'ios' && st().iosHelp) t += '<div class="ob-help" data-ob-ioshelp><b>التثبيت من Safari:</b><ol><li>اضغط زرّ المشاركة ' + SHARE_SVG + ' في الشريط السفلي (أعلى الشاشة في iPad)</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b></li><li>اضغط <b>«إضافة»</b>، ثم افتح المتجر من الأيقونة وفعّل الإشعارات</li></ol></div>';
+    if (s === 'manual' && st().manHelp) t += '<div class="ob-help"><b>من قائمة المتصفّح:</b><ol><li>اضغط <b>⋮</b> في الأعلى</li><li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b></li></ol></div>';
     return t;
   }
   function render(box, w) {
-    var gift = (w && w.on) ? '<div class="ob-gift" data-ob-gift><b>🎁 ' + esc(w.title || 'هديّة الترحيب') + '</b><small>' + esc(w.text || offerText(w)) + (w.text ? ' — على أوّل طلب إلك' : '') + ' · بتنطبق تلقائياً لمّا تطلب</small></div>' : '';
-    var all = !pending();
-    box.innerHTML = '<div class="ob-s" role="dialog" aria-modal="true" aria-label="أهلاً فيك"><h3>' + (all ? 'كلّو جاهز 🎉' : 'أهلاً فيك 👋') + '</h3>' +
-      '<div class="ob-sub">' + (all ? 'رح يوصلك كلّ جديد أوّل بأوّل — تسوّق مبسوط' : 'خطوتين بكبسة زرّ — وبتصير أوّل واحد بيعرف بالعروض') + '</div>' + gift +
-      (isIOS() && !standalone() ? installRow() + notifRow() : notifRow() + installRow()) +
-      '<div class="ob-foot">' + (all ? '<button type="button" class="ob-btn" data-ob-act="close">يلّا نتسوّق</button>' : '<button type="button" class="ob-btn g" data-ob-act="later">لاحقاً</button>') + '</div></div>';
+    var gift = (w && w.on) ? '<div class="ob-gift" data-ob-gift><i class="ph ph-gift"></i><div><b>' + esc(w.title || 'عرض الترحيب') + '</b><small>' + esc(w.text || offerText(w)) + ' — يُطبَّق تلقائياً عند الطلب</small></div></div>' : '';
+    var all = !pending(), iosFirst = isIOS() && !standalone();
+    box.innerHTML = '<div class="ob-s" role="dialog" aria-modal="true" aria-label="مرحباً بك">' +
+      '<div class="ob-brand"><img src="logo.jpg" alt="" onerror="this.src=\'gmt-icon-192.png\'"><div><b>General Media Tech</b><small>الوكيل الرسمي لـ Canon</small></div></div>' +
+      '<h3>' + (all ? 'تمّ الإعداد بنجاح' : 'مرحباً بك') + '</h3>' +
+      '<div class="ob-sub">' + (all ? 'ستصلك العروض والمستجدّات مباشرةً على جهازك.' : 'فعّل الخدمتين التاليتين لتصلك العروض الحصرية والمنتجات الجديدة أولاً بأول.') + '</div>' + gift +
+      (iosFirst ? installRow(1) + notifRow(2) : notifRow(1) + installRow(2)) +
+      '<div class="ob-foot">' + (all ? '<button type="button" class="ob-btn" data-ob-act="close">متابعة التسوّق</button>' : '<button type="button" class="ob-btn g" data-ob-act="later">لاحقاً</button>') + '</div></div>';
   }
   var _box = null;
   function refresh() { if (_box && _box.isConnected) welcome().then(function (w) { render(_box, w); }); try { if (global._notifPlace) global._notifPlace(doc.getElementById('notif-slot')); } catch (_) {} }
@@ -202,6 +211,7 @@
     doc.removeEventListener('keydown', onKey);
   }
   function onKey(e) { if (e.key === 'Escape') close(true); }
+  function toast(m, t) { try { global.showToast && global.showToast(m, t); } catch (_) {} }
   function open() {
     css();
     if (_box && _box.isConnected) return _box;
@@ -215,10 +225,10 @@
       if (act === 'copy') return copyLink(b);
       if (act === 'browser') return openInBrowser();
       if (act === 'notif') {
-        b.disabled = true; b.textContent = '⏳';
+        b.disabled = true; b.textContent = '…';
         var r = await enableNotif();
-        if (!r.ok && r.why === 'net') { try { global.showToast && global.showToast('تعذّر التفعيل — ' + (r.msg || 'جرّب بعد شوي'), 'error'); } catch (_) {} }
-        if (r.ok) { try { global.showToast && global.showToast('🔔 تمام — رح يوصلك كلّ جديد', 'success'); } catch (_) {} }
+        if (!r.ok && r.why === 'net') toast('تعذّر التفعيل — ' + (r.msg || 'حاول مجدداً بعد قليل'), 'error');
+        if (r.ok) toast('تمّ تفعيل الإشعارات', 'success');
         return refresh();
       }
       if (act === 'install') {
@@ -226,7 +236,7 @@
         if (s === 'prompt') { await install(); return refresh(); }
         if (s === 'ios') {
           st({ iosHelp: 1 }); refresh();
-          if (!doc.getElementById('gmt-ob-arrow')) { var a = doc.createElement('div'); a.id = 'gmt-ob-arrow'; a.textContent = '⬇️'; doc.body.appendChild(a); setTimeout(function () { a.remove(); }, 9000); }
+          if (!doc.getElementById('gmt-ob-arrow')) { var a = doc.createElement('div'); a.id = 'gmt-ob-arrow'; a.innerHTML = SHARE_SVG + '<span>زرّ المشاركة في الأسفل</span>' + DOWN_SVG; doc.body.appendChild(a); setTimeout(function () { a.remove(); }, 9000); }
           return;
         }
         st({ manHelp: 1 }); return refresh();
@@ -259,9 +269,9 @@
   }
   /* البطاقة الصغيرة بالقائمة (مكان «هل تريد إشعارات العروض؟» القديمة — كانت إذناً محلّياً بلا اشتراك) */
   function miniHTML() {
-    return '<div style="display:flex;gap:12px;align-items:center"><div style="width:40px;height:40px;background:#D5001C;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px">🔔</div>' +
-      '<div style="flex:1"><div style="font-size:14px;font-weight:800;color:#111">خلّيك أوّل واحد بيعرف بالعروض</div><div style="font-size:12px;color:#666;line-height:1.5">إشعارات + تطبيق على شاشتك — بكبسة زرّ</div></div>' +
-      '<button type="button" onclick="GMTStoreOnboard.open()" style="background:#D5001C;color:#fff;border:0;border-radius:9px;padding:9px 12px;font-weight:800;font-size:12.5px;cursor:pointer;font-family:inherit">يلّا</button></div>';
+    return '<div style="display:flex;gap:12px;align-items:center;font-family:Tajawal,Cairo,sans-serif"><i class="ph ph-bell-simple" style="font-size:22px;color:#111;flex-shrink:0"></i>' +
+      '<div style="flex:1"><div style="font-size:14px;font-weight:800;color:#111">ابقَ على اطلاع بالعروض الحصرية</div><div style="font-size:12px;color:#6b7280;line-height:1.5">إشعارات فورية وتطبيق على شاشتك الرئيسية</div></div>' +
+      '<button type="button" onclick="GMTStoreOnboard.open()" style="background:#D5001C;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit">تفعيل</button></div>';
   }
 
   global.GMTStoreOnboard = { open: open, close: close, auto: auto, pending: pending, notifState: notifState, installState: installState,

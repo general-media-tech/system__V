@@ -3492,7 +3492,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       if (S.busy) return;
       const e = S.report.orphanItems[i]; if (!e) return;
       const ask = window.GMTAsk;
-      const q = ask ? await ask.prompt('ابحث عن القطعة في الجرد لربط «' + (e.item.name || '') + '» (فاتورة ' + (e.inv.inv_number || '') + '):', { title: '🔗 ربط بند المشتريات', value: String(e.item.name || '').split(/[\s—-]+/).filter((w) => w.length > 1).slice(-2).join(' '), okText: 'ابحث' }) : window.prompt('اسم القطعة');
+      const q = ask ? await ask.prompt('ابحث عن القطعة في الجرد لربط «' + (e.item.name || '') + '» (فاتورة ' + (e.inv.inv_number || '') + '):', { title: '🔗 ربط بند المشتريات', value: String(e.item.name || '').split(/[\s—-]+/).filter((w) => w.length > 1).slice(-2).join(' '), okText: 'ابحث' }) : null;   /* (t_no_native_dialogs) بلا prompt المتصفّح */
       if (q == null || !String(q).trim()) return;
       const words = String(q).toLowerCase().split(/\s+/).filter(Boolean);
       const hits = S.products.filter((p) => { const t = (String(p.name || '') + ' ' + String(p.barcode || '')).toLowerCase(); return words.every((w) => t.indexOf(w) >= 0); }).slice(0, 8);

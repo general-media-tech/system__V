@@ -73,6 +73,10 @@ ok(/GMTPoPay\.setCostState/.test(adm), 'P9: «✅ تسجيل الدفع» بال
 { const ib = read('gmt-inbound.js'), nt = read('gmt-notify.js'), sw = read('tools/orders/inbound_sweep.sql');
   ok(/import_log\?status=eq\.transit&inv_type=eq\.instant/.test(ib) && /status=eq\.transit&inv_type=eq\.instant&carrier_live/.test(nt) && /status = 'transit' and inv_type = 'instant'/.test(sw),
     'P13: الأوردرات ⇐ «📥 لازم نستلم» والإشعار والفحص الدوري = مشتريات محلّية (instant) بس — بلا استيراد (seq B1268)'); }
+/* ── P15 (B1300): واجهة الزبون رسمية بهويّة الشركة — مو كرتونية ── */
+{ const ob = read('gmt-store-onboard.js'), ui = ob.slice(ob.indexOf('/* ── الواجهة'));
+  const emo = ui.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) || [];
+  ok(!emo.length && !/linear-gradient/.test(ui) && /logo\.jpg/.test(ui) && /#D5001C/.test(ui), 'P15: شاشة «مرحباً بك» للزبون: بلا إيموجي ولا تدرّجات · فيها الشعار ولون الهويّة (seq B1300)' + (emo.length ? ' — ' + emo.slice(0, 5).join(' ') : '')); }
 /* ── P10: ضغطة بترجع بصمت ── */
 const silent = [];
 ['inventory.html', 'pos.html', 'orders.html', 'purchase.html'].forEach(f => { const s = read(f); const re = /function (\w*[Oo]pen\w*)\([^)]*\)\s*\{\s*\n?\s*const p = [^;]+;\s*if \(!p[^)]*\) return;/g; let m; while ((m = re.exec(s))) silent.push(f + ':' + m[1]); });

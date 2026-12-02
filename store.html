@@ -308,7 +308,7 @@ window.GMT_PUBLIC = 1;</script>
 <body class="bg-white font-sans text-dark pb-24 antialiased selection:bg-primary selection:text-white">
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261202b56"></script>
+  <script src="gmt-core.js?v=20261202b82"></script>
   <script src="gmt-packages.js?v=20261128a9"></script>
   <script src="gmt-store-sync.js?v=20261122n" defer></script>
   <script src="gmt-invoice-tpl.js?v=20261121k"></script>
@@ -633,10 +633,11 @@ async function _storeWelcomeHint() {
   const el = document.getElementById('store-welcome-hint'); if (!el || !window.GMTStoreOnboard) return;
   const w = await GMTStoreOnboard.welcome();
   if (!w || !w.on || _storeCoupon || !store.cart.length) { el.style.display = 'none'; return; }
-  const sub = store.cart.reduce((s,i)=>s+(parseFloat(i.price)||0)*(i.qty||1),0), min = Number(w.min_purchase) || 0;
+  const sub = storeWelcomeBase(w), min = Number(w.min_purchase) || 0;
+  if (sub <= 0) { el.style.display = 'none'; return; }
   el.style.display = 'block';
-  el.innerHTML = '🎁 <b>' + escHtml(w.title || 'هديّة الترحيب') + '</b> — ' + escHtml(GMTStoreOnboard.offerText(w)) +
-    (sub < min ? ' · <span style="color:#b45309">ضيف ' + (min - sub).toFixed(2) + ' ' + CONFIG.CURRENCY + ' لتاخدها</span>' : ' · <span style="color:#15803d">بتنطبق تلقائياً لمّا تأكّد (إذا أوّل طلب لرقمك)</span>');
+  el.innerHTML = '<i class="ph ph-gift" style="color:#D5001C;font-size:14px;vertical-align:-2px"></i> <b>' + escHtml(w.title || 'عرض الترحيب') + '</b> — ' + escHtml(GMTStoreOnboard.offerText(w)) +
+    (sub < min ? ' · <span style="color:#b45309">أضف ' + (min - sub).toFixed(2) + ' ' + CONFIG.CURRENCY + ' للاستفادة منه</span>' : ' · <span style="color:#15803d">يُطبَّق تلقائياً عند تأكيد الطلب إن كان أوّل طلب لرقمك (≈ ' + storeScopedDiscount(w).toFixed(2) + ' ' + CONFIG.CURRENCY + ')</span>');
 }
 async function validateStoreCoupon() {
   const code = (document.getElementById('store-coupon-code')?.value || '').trim().toUpperCase();
@@ -705,8 +706,34 @@ function storeCouponableBase() {
   }, 0);
 }
 
+/* (seq B1300) «الخصم فقط يشمل الاكسسوارات … وممكن يشملهم ولكن التخفيض كحد اقصى 25 دولار»
+   «جهاز رئيسي» = منتج بقسم كاميرات · عدسات · درونات (بأقسام المتجر نفسها) — الباقي إكسسوارات. */
+const _MAIN_CAT_RE = /^(كاميرات|كاميرات كانون|عدسات|عدسات كانون|العدسات|درونات)$/;
+function storeIsMainDevice(it) {
+  const cats = (typeof store !== 'undefined' && Array.isArray(store.categories)) ? store.categories : [];
+  if (!it || !cats.length) return false;
+  const byId = {}; cats.forEach(c => { byId[c.id] = c; });
+  const ids = [].concat(it.category_ids || [], it.category_id ? [it.category_id] : []);
+  return ids.some(id => { let c = byId[id], n = 0; while (c && n++ < 4) { if (_MAIN_CAT_RE.test(String(c.name || '').trim())) return true; c = byId[c.parent_id]; } return false; });
+}
+/* الأساس القابل للخصم مقسوم: إكسسوارات / أجهزة رئيسية (بلا البنود اللي عليها عرض — ق١٦) */
+function storeCouponSplit() {
+  const cart = (typeof store !== 'undefined' && Array.isArray(store.cart)) ? store.cart : [];
+  return cart.reduce((o, it) => { if (storeItemOnOffer(it)) return o; const v = (Number(it.price) || 0) * (Number(it.qty) || 1); if (storeIsMainDevice(it)) o.main += v; else o.acc += v; return o; }, { acc: 0, main: 0 });
+}
+/* خصم هديّة الترحيب حسب نطاقها: acc ⇐ الإكسسوارات بس · cap ⇐ الكلّ والأجهزة بحدّ أقصى main_cap */
+function storeScopedDiscount(cp) {
+  const sp = storeCouponSplit(), cap = Number(cp.main_cap) || 25, p = Number(cp.discount_value) || 0;
+  let d;
+  if (cp.discount_type === 'percent') d = sp.acc * p / 100 + (cp.scope === 'cap' ? Math.min(sp.main * p / 100, cap) : 0);
+  else d = Math.min(p, sp.acc + (cp.scope === 'cap' ? Math.min(sp.main, cap) : 0));
+  if (Number(cp.max_discount) > 0) d = Math.min(d, Number(cp.max_discount));
+  return Math.max(0, Math.round(d * 100) / 100);
+}
+function storeWelcomeBase(cp) { const sp = storeCouponSplit(); return sp.acc + (cp && cp.scope === 'cap' ? sp.main : 0); }
 function storeCouponDiscount(subtotal) {
   if (!_storeCoupon) return 0;
+  if (_storeCoupon.scope) return Math.min(storeScopedDiscount(_storeCoupon), Number(subtotal) || 0);
   /* الأساس هو ما لا عرضَ عليه — لا المجموع كلّه (ق١٦) */
   const base = Math.min(storeCouponableBase(), Number(subtotal) || 0);
   if (base <= 0) return 0;
@@ -1627,9 +1654,9 @@ async function submitOrder(name, phone, address, notes, payment) {
         }
     } else if (!_storeCoupon && window.GMTStoreOnboard) {
         const w = await GMTStoreOnboard.welcome();
-        if (w && w.on && storeCouponableBase() > 0) {
-            const c = await GMTStoreOnboard.claim(phone, orderId, subtotal);
-            if (c && c.ok) { _storeCoupon = { code: c.code, discount_type: c.discount_type, discount_value: c.discount_value, min_purchase: c.min_purchase, max_discount: c.max_discount, _welcome: true }; showToast('🎁 انطبقت هديّة الترحيب على طلبك','success'); }
+        if (w && w.on && storeWelcomeBase(w) > 0) {
+            const c = await GMTStoreOnboard.claim(phone, orderId, storeWelcomeBase(w));
+            if (c && c.ok) { _storeCoupon = { code: c.code, discount_type: c.discount_type, discount_value: c.discount_value, min_purchase: c.min_purchase, max_discount: c.max_discount, scope: c.scope || w.scope || 'acc', main_cap: c.main_cap || w.main_cap, _welcome: true }; showToast('تمّ تطبيق عرض الترحيب على طلبك','success'); }
         }
     }
     const couponDisc = storeCouponDiscount(subtotal);   // خصم الكوبون (إن وُجد)
@@ -2149,7 +2176,7 @@ function createModals(){
                 <span class="font-medium" id="cart-coupon-amount"></span>
                 <span id="cart-coupon-label">🎟️ خصم الكوبون</span>
             </div>
-            <div id="store-welcome-hint" style="display:none;background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;padding:8px 11px;margin-bottom:8px;font-size:11.5px;color:#9f1239;line-height:1.6"></div>   <!-- (seq B1298) 🎁 هديّة الترحيب -->
+            <div id="store-welcome-hint" style="display:none;background:#fff;border:1px solid #e5e7eb;border-inline-start:3px solid #D5001C;border-radius:8px;padding:8px 11px;margin-bottom:8px;font-size:11.5px;color:#111;line-height:1.6"></div>   <!-- (seq B1298) 🎁 هديّة الترحيب -->
             <!-- 🎟️ كوبون الحسم (2026-07-17) -->
             <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:9px 11px;margin-bottom:10px;">
                 <div style="font-size:11px;font-weight:800;color:#166534;margin-bottom:6px;">🎟️ كوبون حسم (اختياري)</div>

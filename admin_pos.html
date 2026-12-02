@@ -520,7 +520,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261202b56"></script>
+  <script src="gmt-core.js?v=20261202b82"></script>
 <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
   <script src="gmt-packages.js?v=20261128a9" defer></script>
@@ -548,7 +548,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-carrierstmt.js?v=20261202b68" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261202b59"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261130a29"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
-  <script src="gmt-staff.js?v=20261130a24"></script>
+  <script src="gmt-staff.js?v=20261202b82"></script>
   <script src="gmt-custledger.js?v=20261127b47"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -6089,6 +6089,11 @@ async function openStoreWelcomeModal() {
         <div><label class="form-label">أقصى عدد زبائن</label><input id="sw-uses" type="number" min="0" step="1" class="form-input" value="${v('max_uses',0)}" placeholder="0 = بلا حدّ"></div>
         <div><label class="form-label">ينتهي بتاريخ</label><input id="sw-end" type="date" class="form-input" value="${String(v('ends_at','')).slice(0,10)}"></div>
       </div>
+      <div style="border:1px solid var(--border,#e5e7eb);border-radius:10px;padding:8px 10px" data-welcome-scope>
+        <div class="form-label" style="margin-bottom:4px">على شو بينطبق؟ (seq B1300)</div>
+        <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:3px 0"><input type="radio" name="sw-scope" value="acc" ${v('scope','acc')!=='cap'?'checked':''}> الإكسسوارات بس (بدون الكاميرات والعدسات والدرونات)</label>
+        <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:3px 0;flex-wrap:wrap"><input type="radio" name="sw-scope" value="cap" ${v('scope')==='cap'?'checked':''}> الكلّ — والكاميرات والعدسات والدرونات بخصم أقصاه <input id="sw-maincap" type="number" min="0" step="1" class="form-input" style="width:70px;padding:3px 6px" value="${v('main_cap',25)}"> $</label>
+      </div>
       <div><label class="form-label">نصّ إضافي (اختياري — بدل النصّ التلقائي)</label><input id="sw-text" class="form-input" value="${escH(v('text',''))}" placeholder="مثلاً: اشتري بـ50$ وخذ 10% خصم"></div>
       <button class="btn btn-red" data-welcome-save onclick="saveStoreWelcome()">💾 حفظ العرض</button>
     </div>`;
@@ -6101,6 +6106,7 @@ async function saveStoreWelcome() {
   if (type === 'percent' && val > 100) { showToast('النسبة ما بتتجاوز 100%', 'err'); return; }
   const end = g('sw-end').value;
   const cfg = { on: g('sw-on').checked, title: g('sw-title').value.trim(), text: g('sw-text').value.trim(), discount_type: type, discount_value: val,
+    scope: (document.querySelector('input[name="sw-scope"]:checked') || {}).value === 'cap' ? 'cap' : 'acc', main_cap: parseFloat(g('sw-maincap').value || 25) || 25,
     min_purchase: parseFloat(g('sw-min').value || 0) || 0, max_discount: parseFloat(g('sw-max').value || 0) || 0, max_uses: parseInt(g('sw-uses').value || 0, 10) || 0,
     ends_at: end ? new Date(end + 'T23:59:59').toISOString() : '', by: (window.currentUser && (currentUser.display_name || currentUser.username)) || '', at: new Date().toISOString() };
   try {
@@ -7590,7 +7596,7 @@ renderOffers = function(){
 <script src="gmt-pwa.js?v=20261202b82"></script>
 <script src="gmt-selfcheck.js?v=20261124b8"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261202b81"></script>
+<script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-whatsnew.js?v=20261202b82"></script>
