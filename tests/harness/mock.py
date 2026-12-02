@@ -150,6 +150,52 @@ class H(BaseHTTPRequestHandler):
         if not sel or sel == '*': return rows
         cols = [c for c in sel.split(',') if c]
         return [{c: r.get(c) for c in cols} for r in rows]
+    def coupon_rpc(self, fn, b):
+        # (seq B1298 · TASK-B0613) كدوال القاعدة tools/sql/B1298_store_welcome.sql — نفس القواعد بالضبط
+        import json as _j, hashlib, random, datetime
+        now = datetime.datetime.utcnow().isoformat()
+        cps = tbl('gmt_coupons')
+        def find(code): return [c for c in cps if str(c.get('code') or '').upper() == str(code or '').strip().upper()]
+        def expired(c): return bool(c.get('expires_at')) and str(c['expires_at']) < now
+        if fn == 'gmt_coupon_check':
+            f = find(b.get('p_code'))
+            if not f: return {'ok': False, 'why': 'missing'}
+            c = f[0]
+            if c.get('is_used'): return {'ok': False, 'why': 'used'}
+            if expired(c): return {'ok': False, 'why': 'expired'}
+            return {'ok': True, **{k: c.get(k) for k in ('code','discount_type','discount_value','min_purchase','max_discount','expires_at')}}
+        if fn == 'gmt_coupon_redeem':
+            for c in find(b.get('p_code')):
+                if not c.get('is_used') and not expired(c):
+                    c['is_used'] = True; c['used_at'] = now; c['order_ref'] = b.get('p_ref'); return {'ok': True, 'code': c['code']}
+            return {'ok': False, 'why': 'used'}
+        rows = [r for r in tbl('gmt_settings') if r.get('key') == 'store_welcome']
+        try: cfg = _j.loads(rows[0].get('value') or '{}') if rows else {}
+        except Exception: cfg = {}
+        used = len([c for c in cps if c.get('kind') == 'welcome'])
+        mx = int(cfg.get('max_uses') or 0)
+        def info():
+            if not cfg.get('on'): return {'on': False}
+            if cfg.get('ends_at') and str(cfg['ends_at']) < now: return {'on': False, 'why': 'ended'}
+            if mx > 0 and used >= mx: return {'on': False, 'why': 'full'}
+            return {'on': True, 'title': cfg.get('title'), 'text': cfg.get('text'), 'discount_type': cfg.get('discount_type') or 'percent',
+                    'discount_value': float(cfg.get('discount_value') or 0), 'min_purchase': float(cfg.get('min_purchase') or 0),
+                    'max_discount': float(cfg.get('max_discount') or 0), 'ends_at': cfg.get('ends_at') or None, 'left': (mx - used) if mx > 0 else None}
+        if fn == 'gmt_welcome_info': return info()
+        if fn == 'gmt_welcome_claim':
+            d = re.sub(r'\D', '', str(b.get('p_phone') or ''))[-9:]
+            if len(d) < 8: return {'ok': False, 'why': 'phone'}
+            k = hashlib.md5(('gmt-welcome|' + d).encode()).hexdigest()
+            if [c for c in cps if c.get('kind') == 'welcome' and c.get('phone_key') == k]: return {'ok': False, 'why': 'used'}
+            i = info()
+            if not i.get('on'): return {'ok': False, 'why': i.get('why') or 'off'}
+            if [o for o in tbl('gmt_orders') if re.sub(r'\D', '', str(o.get('phone') or ''))[-9:] == d and not o.get('is_deleted') and o.get('order_number') != b.get('p_ref')]:
+                return {'ok': False, 'why': 'old_customer'}
+            if float(b.get('p_subtotal') or 0) < i['min_purchase']: return {'ok': False, 'why': 'min', 'min': i['min_purchase']}
+            cd = 'W-' + ''.join(random.choice('ABCDEF0123456789') for _ in range(6))
+            cps.append({'id': len(cps) + 1000, 'code': cd, 'customer_name': 'هديّة الترحيب — المتجر', 'discount_type': i['discount_type'], 'discount_value': i['discount_value'],
+                        'min_purchase': i['min_purchase'] or None, 'max_discount': i['max_discount'] or None, 'is_used': True, 'used_at': now, 'kind': 'welcome', 'phone_key': k, 'order_ref': b.get('p_ref'), 'created_at': now})
+            return {'ok': True, 'code': cd, 'discount_type': i['discount_type'], 'discount_value': i['discount_value'], 'min_purchase': i['min_purchase'], 'max_discount': i['max_discount']}
     def pw_rpc(self, fn, b):
         # (20 ت1 · TASK-0112) كالدوال الحقيقية: الكلمة في «جدولٍ مغلق» (_secrets — لا يُقرأ عبر REST) والقديمة تُرحَّل عند أوّل نجاح
         import hashlib, base64
@@ -205,6 +251,8 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(200, 'TRF-%05d' % ((max(nums) if nums else 0) + 1))
             if fn in ('gmt_pw_check','gmt_pw_change','gmt_pw_set') and not OPTS.get('no_pw_fn'):
                 return self.reply(200, self.pw_rpc(fn, body or {}))
+            if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim') and not OPTS.get('no_coupon_fn'):
+                return self.reply(200, self.coupon_rpc(fn, body or {}))
             if fn in ('gmt_create_pos','gmt_retire_pos','gmt_pos_status','gmt_pos_change_secret') and not OPTS.get('no_pos_fn'):
                 return self.reply(200, self.pos_rpc(fn, body or {}))
             return self.reply(404, {'code':'PGRST202','message':'Could not find the function'})

@@ -3358,6 +3358,13 @@
 - اختبار `t_poitem` ١٠/١٠ · تحقّق بصري.
 - ⏳ م٢ (A988 §4–6): البند الجمركي ونتيجة التدقيق · اختلاف الوزن عن الباكينج · منتج مكرّر محتمل — مع البيان الجمركي (P5).
 
+### TASK-B0613 — حملة المتجر م١: «أهلاً فيك» + تطبيق مستقلّ + هديّة الترحيب + الكوبونات + جاهزية الدومين (seq B1298) — ✅ gmt-v20261202b82
+- هجرتان `b1298_store_welcome_coupons` · `b1298_store_coupon_retry` (`tools/sql/B1298_store_welcome.sql`): أعمدة `gmt_coupons.kind/phone_key/order_ref` · `gmt_coupon_check` · `gmt_coupon_redeem` (ختم ذرّي — STO-F01) · `gmt_welcome_info` · `gmt_welcome_claim` (رقم = مرّة · زبون قديم لا · سقف · حدّ أدنى · إعادة الإرسال بعد فشل).
+- `store.webmanifest` + `store-sw.js` (إشعارات فقط بلا كاش) · `gmt-pwa.js` ما بيلغي عامل الزبون + تطبيق المتجر مو «جهاز موظّف» · «ابقَ على اطلاع» و`gmt-cust-push.js` عليه.
+- `gmt-store-onboard.js`: شاشة «أهلاً فيك» (اشتراك حقيقي بـ٤ أنواع · تثبيت أندرويد/آيفون/إنستغرام · خطوات الإعدادات · لاحقاً ٣ أيام) · `store.html`: الكوبون من الرئيسية (كان «غير موجود» دايماً) + ختم + ملاحظة الأوردر + هديّة الترحيب بالسلّة والإرسال.
+- `admin_pos.html` الكوبونات: «🎁 عرض الترحيب بالمتجر» (`gmt_settings.store_welcome` + تدقيق) · `gmt-config.js`: روابط الزبائن من `public_site_base`.
+- الدراسة `docs/دراسة_حملة_المتجر.md` (D03–D09) · `t_store_onboard` ٢٨ ✅ · PB-21.
+
 ### TASK-B0612 — BRAIN-D02 سجلّ أسئلة العقل + «✍️ علّمه» + دليل العمليات (seq B1297) — ✅ gmt-v20261202b81
 - هجرة `b1297_brain_log_answers`: `gmt_brain_log` (السؤال · الصفحة · مين · المصدر local/shared/kb/llm/nf/err) + `gmt_brain_answers` (أجوبة مشتركة بدل localStorage).
 - `gmt-brain.js`: `brainLog` بكلّ سؤال · `sharedLoad/sharedFind` (الأجوبة المعلَّمة + `gmt_playbook` — ما كان العقل يقراه أبداً) · القويّ قبل الجواب العام · `brainLogPanel` للأدمن (✍️ علّمه · ✅ احفظ جوابه · 🙈 تجاهل · بحث · `data-gmt-modal`).

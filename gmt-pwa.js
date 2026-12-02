@@ -21,10 +21,13 @@
      التخزين على الجهاز وُضع لتخفيف سحب القاعدة؛ وصور المتجر اليوم ملفّات موقع لا تمرّ بالقاعدة. فصفحة الزبون على جهازٍ
      ليس جهاز موظّف: لا يُسجَّل عامل الخدمة (لا قشرة تطبيق ولا صور تُحفظ)، وما خُزّن سابقاً يُحرَّر مرّةً واحدة.
      جهاز الموظّف (جلسة · تطبيق مثبَّت · تجهيز سابق) لا يُمسّ — عمله بلا إنترنت يبقى كما هو. الشكّ ⇒ يُعامل كموظّف (لا حذف). */
+  /* (seq B1298 · TASK-B0613) تطبيق المتجر المثبَّت (store.webmanifest ⇐ ?app=store) ليس جهاز موظّف — كان «مثبَّت ⇒ موظّف» يسجّل sw.js بكاشه */
+  try { if (/[?&]app=store\b/.test(location.search)) sessionStorage.setItem('gmt_store_app', '1'); } catch (_) {}
+  function storeApp() { try { return sessionStorage.getItem('gmt_store_app') === '1'; } catch (_) { return false; } }
   function staffDevice() {
     try {
-      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
-      if (navigator.standalone) return true;
+      if (!storeApp() && window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+      if (!storeApp() && navigator.standalone) return true;
       var ks = ['gmt_session', 'gmt_admin_last', 'gmt_data_warm_v1', 'gmt_images_done_v2', 'gmt_warmup_done_v1', 'gmt_app_installed'];
       for (var i = 0; i < ks.length; i++) if (localStorage.getItem(ks[i])) return true;
       return false;
@@ -32,7 +35,8 @@
   }
   if (PUBLIC && !staffDevice()) {
     try {
-      navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister().catch(function () {}); }); }).catch(function () {});
+      /* (seq B1298) عامل إشعارات الزبون store-sw.js يبقى — كان يُلغى مع غيره فتضيع اشتراكات «ابقَ على اطلاع» وإشعارات الطلب بأوّل زيارة للمتجر */
+      navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { var w = r.active || r.waiting || r.installing; if (w && /store-sw\.js/.test(w.scriptURL || '')) return; r.unregister().catch(function () {}); }); }).catch(function () {});
       if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { if (/^gmt-/.test(k)) caches.delete(k).catch(function () {}); }); }).catch(function () {});
     } catch (_) {}
     window.__gmtCheckVer = function () {};      // لا عامل خدمة ⇒ لا فحص نسخة ولا شريط

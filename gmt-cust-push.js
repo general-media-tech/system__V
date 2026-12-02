@@ -27,7 +27,7 @@
   async function subscribe(o, phone) {
     if (!supported()) return { ok: false, msg: isIOS() && !standalone() ? 'على الآيفون: أضف هذه الصفحة إلى الشاشة الرئيسية (مشاركة ⇐ «إضافة إلى الشاشة الرئيسية») ثمّ افتحها منها وفعّل' : 'متصفّحك لا يدعم الإشعارات' };
     var perm = await Notification.requestPermission(); if (perm !== 'granted') return { ok: false, msg: 'لم يُسمح بالإشعارات — اسمح بها من إعدادات المتصفّح ثمّ أعد المحاولة' };
-    var reg = await navigator.serviceWorker.getRegistration(); if (!reg) reg = await navigator.serviceWorker.register('sw.js');
+    var reg = await navigator.serviceWorker.getRegistration(); if (!reg) reg = await navigator.serviceWorker.register('store-sw.js');
     reg = await navigator.serviceWorker.ready;
     var k = await call({ action: 'key' }); if (!k.ok) return k;
     var sub = await reg.pushManager.getSubscription();

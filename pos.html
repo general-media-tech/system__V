@@ -22,7 +22,7 @@ const CONFIG = {
   SUPABASE_KEY : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlzYXd6d3Rtb2RrcXFicW9pb2pqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0NjI0OTUsImV4cCI6MjA5MjAzODQ5NX0.g-dBDpHzMsP_0IQAKFxzWkKzc_I13bGUMeYNgcUmrKQ',
   COMPANY_NAME : 'General Media Tech',
   COMPANY_PHONE: '+963 939773715',
-  STORE_URL    : ((window.GMT_LINKS && GMT_LINKS.store) || 'https://general-media-tech.github.io/rebrand_system/store.html'),   // (٦) مكان النشر الحاليّ
+  STORE_URL    : ((window.GMT_LINKS && GMT_LINKS.store) || 'https://general-media-tech.github.io/system__V/store.html'),   // (٦) مكان النشر الحاليّ
 };
 // ── تيليجرام — مُعرَّف هنا أعلى الكود قبل أي استخدام
 const TG_BOT_TOKEN = 'gmt-relay';   // (17 ت1) علامة الوسيط لا مفتاح — المفتاح الحقيقي سرّ TG_BOT_TOKEN في gmt-tg (المستودع عامّ)
@@ -4212,7 +4212,7 @@ function gmtPublicBase() {
     if (/^https?:/.test(u) && !/localhost|127\.0\.0\.1/.test(u)) { try { localStorage.setItem('gmt_public_base', u); } catch (_) {} return u; }
     var sv = localStorage.getItem('gmt_public_base'); if (sv) return sv;
   } catch (_) {}
-  return 'https://general-media-tech.github.io/rebrand_system/';
+  return 'https://general-media-tech.github.io/system__V/';
 }
 var QR_COUPON_URL    = gmtPublicBase() + 'store.html#coupon';   // الكوبون يُستعمل في المتجر
 var QR_STORE_URL     = gmtPublicBase() + 'store.html';
@@ -11800,14 +11800,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261112f"></script>
+<script src="gmt-pwa.js?v=20261202b82"></script>
 <script src="gmt-selfcheck.js?v=20261124b8"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261202b81"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261202b81"></script>
+<script src="gmt-whatsnew.js?v=20261202b82"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

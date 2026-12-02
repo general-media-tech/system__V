@@ -79,16 +79,37 @@
       if (/^https?:/.test(u) && !/localhost|127\.0\.0\.1/.test(u)) { try { localStorage.setItem('gmt_public_base', u); } catch (_) {} return u; }
       var sv = localStorage.getItem('gmt_public_base'); if (sv) return sv;
     } catch (_) {}
-    return 'https://general-media-tech.github.io/rebrand_system/';
+    return 'https://general-media-tech.github.io/system__V/';
   })();
+  /* (seq B1298 · TASK-B0613 · STO-D05 «جهز حالك لانه راح نحط دومين للمتجر يمكن نغير الاستضافه»)
+     روابط الزبائن (المتجر · التتبّع · الكوبون) من إعداد واحد بالقاعدة: gmt_settings.public_site_base
+     (مثلاً https://shop.example.com/) ⇐ يوم ينتقل المتجر لدومين جديد بيتغيّر سطر واحد وكلّ رسائل الزبائن بتمشي عليه،
+     حتى لو ضلّ النظام الداخلي على العنوان القديم. فاضي ⇐ مكان النشر الحاليّ كما كان. */
+  var _site = (function () {
+    try { var v = localStorage.getItem('gmt_public_site_base') || ''; if (/^https:\/\/[^\s]+\/$/.test(v)) return v; } catch (_) {}
+    return _pub;
+  })();
+  try {
+    var _at = +localStorage.getItem('gmt_public_site_base_at') || 0;
+    if (Date.now() - _at > 30 * 60 * 1000 && GMT_DB.MAIN && GMT_DB.MAIN.url && global.fetch) {
+      global.fetch(GMT_DB.MAIN.url + '/rest/v1/gmt_settings?key=eq.public_site_base&select=value', { headers: { apikey: GMT_DB.MAIN.key, Authorization: 'Bearer ' + GMT_DB.MAIN.key } })
+        .then(function (r) { return r.ok ? r.json() : null; }).then(function (rows) {
+          if (!Array.isArray(rows)) return;
+          var v = String((rows[0] && rows[0].value) || '').trim(); if (v && !/\/$/.test(v)) v += '/';
+          localStorage.setItem('gmt_public_site_base', /^https:\/\//.test(v) ? v : '');
+          localStorage.setItem('gmt_public_site_base_at', String(Date.now()));
+        }).catch(function () {});
+    }
+  } catch (_) {}
   global.GMT_LINKS = global.GMT_LINKS || {
-    base:  _pub,
-    track: _pub + 'track_order.html',
-    store: _pub + 'store.html',
+    base:  _site,
+    sys:   _pub,
+    track: _site + 'track_order.html',
+    store: _site + 'store.html',
     /* (2026-09-26) رابط «كيف تحصل على كوبون» — يُرسل في كليشة استلام الطلب.
        إن تغيّر النطاق بعد النشر: عدّله هنا فقط (مصدر واحد)، أو من الأوردرات
        بـ setCouponUrl('...') وتُحفظ محلياً بلا تعديل ملف. */
-    coupon: _pub + 'site.html#coupons'
+    coupon: _site + 'site.html#coupons'
   };
 
   global.GMT_DB = GMT_DB;

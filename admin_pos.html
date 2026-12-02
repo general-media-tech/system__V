@@ -5926,7 +5926,10 @@ async function renderCoupons() {
   c.innerHTML = `
     <div class="sec-head">
       <div class="sec-title">🎟️ كوبونات الخصم</div>
-      <button class="btn btn-red btn-sm" onclick="openCreateCouponModal()">＋ إنشاء كوبون</button>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" data-welcome-open onclick="openStoreWelcomeModal()">🎁 عرض الترحيب بالمتجر</button>
+        <button class="btn btn-red btn-sm" onclick="openCreateCouponModal()">＋ إنشاء كوبون</button>
+      </div>
     </div>
 
     <!-- إحصائيات مختصرة -->
@@ -6061,6 +6064,51 @@ function openCreateCouponModal(opts) {
   loadProductsForAdmin().then(prods => {
     renderProductSelector('cp-prods-list', 'cp-prod-check', prods);
   });
+}
+
+/* ═══ 🎁 عرض الترحيب بالمتجر (seq B1298 · TASK-B0613 · STO-F06) ═══
+   المالك: «ملفات ترحيبيه مثل تيمو وعلي اكسبريس … نشتري مثلا بقيمه كذا وخذ عرض كذا»
+   إعداد واحد (gmt_settings.store_welcome) ⇐ بيبيّن للزبون بشاشة «أهلاً فيك» وبالسلّة، وبينطبق تلقائياً على **أوّل طلب** لكلّ رقم
+   (الخادم: رقم واحد = مرّة · الزبون اللي إله طلب قبل ما بياخده · سقف عدد · حدّ أدنى). كلّ هديّة بتنسجّل كوبون W-xxxx مستعمل. */
+async function openStoreWelcomeModal() {
+  let cfg = {}, used = 0;
+  try { const r = await sb('GET', '/rest/v1/gmt_settings?key=eq.store_welcome&select=value'); const rows = Array.isArray(r?.data) ? r.data : (Array.isArray(r) ? r : []); cfg = rows[0] ? JSON.parse(rows[0].value || '{}') : {}; } catch (_) { cfg = {}; }
+  try { const r = await sb('GET', '/rest/v1/gmt_coupons?kind=eq.welcome&select=id'); const rows = Array.isArray(r?.data) ? r.data : (Array.isArray(r) ? r : []); used = rows.length; } catch (_) {}
+  const v = (k, d) => (cfg[k] == null || cfg[k] === '') ? (d == null ? '' : d) : cfg[k];
+  document.getElementById('modal-title').textContent = '🎁 عرض الترحيب بالمتجر';
+  document.getElementById('modal-body').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:10px;" data-welcome-form>
+      <div style="font-size:12px;color:var(--text3);line-height:1.7">بيطلع لكلّ زائر جديد بشاشة «أهلاً فيك» وبالسلّة، وبينطبق <b>تلقائياً على أوّل طلب</b> لكلّ رقم موبايل (اللي إله طلب قبل ما بياخده). انعطى لحدّ هلّق: <b>${used}</b> زبون.</div>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:800"><input type="checkbox" id="sw-on" ${cfg.on ? 'checked' : ''} style="width:20px;height:20px"> العرض شغّال</label>
+      <div><label class="form-label">عنوان العرض (بيشوفه الزبون)</label><input id="sw-title" class="form-input" value="${escH(v('title','هديّة أهلاً وسهلاً'))}"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><label class="form-label">نوع الخصم</label><select id="sw-type" class="form-input"><option value="percent" ${v('discount_type','percent')==='percent'?'selected':''}>% نسبة</option><option value="fixed" ${v('discount_type')==='fixed'?'selected':''}>$ مبلغ</option></select></div>
+        <div><label class="form-label">القيمة</label><input id="sw-val" type="number" min="0" step="0.01" class="form-input" value="${v('discount_value',10)}"></div>
+        <div><label class="form-label">الحدّ الأدنى للطلب $</label><input id="sw-min" type="number" min="0" step="0.01" class="form-input" value="${v('min_purchase',0)}" placeholder="0 = بلا حدّ"></div>
+        <div><label class="form-label">سقف الخصم $ (للنسبة)</label><input id="sw-max" type="number" min="0" step="0.01" class="form-input" value="${v('max_discount',0)}" placeholder="0 = بلا سقف"></div>
+        <div><label class="form-label">أقصى عدد زبائن</label><input id="sw-uses" type="number" min="0" step="1" class="form-input" value="${v('max_uses',0)}" placeholder="0 = بلا حدّ"></div>
+        <div><label class="form-label">ينتهي بتاريخ</label><input id="sw-end" type="date" class="form-input" value="${String(v('ends_at','')).slice(0,10)}"></div>
+      </div>
+      <div><label class="form-label">نصّ إضافي (اختياري — بدل النصّ التلقائي)</label><input id="sw-text" class="form-input" value="${escH(v('text',''))}" placeholder="مثلاً: اشتري بـ50$ وخذ 10% خصم"></div>
+      <button class="btn btn-red" data-welcome-save onclick="saveStoreWelcome()">💾 حفظ العرض</button>
+    </div>`;
+  document.getElementById('modal').style.display = 'flex';
+}
+async function saveStoreWelcome() {
+  const g = id => document.getElementById(id);
+  const type = g('sw-type').value, val = parseFloat(g('sw-val').value || 0);
+  if (g('sw-on').checked && !(val > 0)) { showToast('أدخل قيمة الخصم', 'err'); return; }
+  if (type === 'percent' && val > 100) { showToast('النسبة ما بتتجاوز 100%', 'err'); return; }
+  const end = g('sw-end').value;
+  const cfg = { on: g('sw-on').checked, title: g('sw-title').value.trim(), text: g('sw-text').value.trim(), discount_type: type, discount_value: val,
+    min_purchase: parseFloat(g('sw-min').value || 0) || 0, max_discount: parseFloat(g('sw-max').value || 0) || 0, max_uses: parseInt(g('sw-uses').value || 0, 10) || 0,
+    ends_at: end ? new Date(end + 'T23:59:59').toISOString() : '', by: (window.currentUser && (currentUser.display_name || currentUser.username)) || '', at: new Date().toISOString() };
+  try {
+    const r = await sb('POST', '/rest/v1/gmt_settings?on_conflict=key', { key: 'store_welcome', value: JSON.stringify(cfg) }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
+    if (r && r.error) throw new Error(r.error.message || r.error);
+    try { await GMTAudit?.log?.({ action: 'store_welcome_set', entity: 'gmt_settings', entityId: 'store_welcome', reason: (cfg.on ? 'تشغيل' : 'إيقاف') + ' عرض الترحيب · ' + val + (type === 'percent' ? '%' : '$') }); } catch (_) {}
+    showToast(cfg.on ? '✅ عرض الترحيب شغّال بالمتجر' : '⏸️ عرض الترحيب موقوف', 'ok'); closeModal();
+  } catch (e) { showToast('⛔ ما انحفظ: ' + e.message, 'err'); }
 }
 
 let _cpType = 'percent';
@@ -7539,13 +7587,13 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261112f"></script>
+<script src="gmt-pwa.js?v=20261202b82"></script>
 <script src="gmt-selfcheck.js?v=20261124b8"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261202b81"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261202b81"></script>
+<script src="gmt-whatsnew.js?v=20261202b82"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

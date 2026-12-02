@@ -6,9 +6,9 @@
 <title>ابقَ على اطلاع — General Media Tech</title>
 <meta name="description" content="اشترك في عروض General Media Tech الحصرية والمنتجات الجديدة وأخبار Canon — إشعاراتٌ على جهازك، وإلغاء بضغطة.">
 <link rel="icon" href="favicon.ico">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="store.webmanifest">
 <script>window.GMT_PUBLIC = 1;</script>
-<script src="gmt-config.js?v=20261124b1"></script>
+<script src="gmt-config.js?v=20261202b82"></script>
 <!-- (TASK-B0424 · المرحلة ٧ · المالك seq 803 §تاسعاً) «ابقَ على اطلاع»: موافقة منفصلة لكل نوع · إنشاء حساب ليس موافقة تسويقية · إلغاء بسهولة -->
 <style>
 :root{color-scheme:light;--red:#D5001C;--ink:#111;--mu:#5b6472;--line:rgba(17,17,17,.09)}
@@ -68,7 +68,7 @@ h1{font-size:24px;margin:0 0 4px}
     this.disabled = true; msg('جارٍ التفعيل…');
     try {
       if ((await Notification.requestPermission()) !== 'granted') { this.disabled = false; return msg('لم يُسمح بالإشعارات — اسمح بها من إعدادات المتصفّح', true); }
-      var reg = await navigator.serviceWorker.getRegistration(); if (!reg) reg = await navigator.serviceWorker.register('sw.js');
+      var reg = await navigator.serviceWorker.getRegistration(); if (!reg) reg = await navigator.serviceWorker.register('store-sw.js');
       reg = await navigator.serviceWorker.ready;
       var k = await call({ action: 'key' }); if (!k.ok) throw new Error(k.msg);
       var sub = await reg.pushManager.getSubscription(); if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(k.key) });

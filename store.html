@@ -14,8 +14,8 @@ window.GMT_PUBLIC = 1;</script>
 <meta property="og:locale" content="ar_AR">
 <meta property="og:title" content="General Media Tech - Store">
 <meta property="og:description" content="متجر جنرال ميديا تك: كاميرات وعدسات وطابعات وملحقات Canon الأصلية، تصفّح المنتجات والعروض واطلب بسهولة.">
-<meta property="og:url" content="https://general-media-tech.github.io/rebrand_system/store.html">
-<meta property="og:image" content="https://general-media-tech.github.io/rebrand_system/gmt-icon-512.png">
+<meta property="og:url" content="https://general-media-tech.github.io/system__V/store.html">
+<meta property="og:image" content="https://general-media-tech.github.io/system__V/gmt-icon-512.png">
 <meta name="twitter:card" content="summary">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -265,7 +265,9 @@ window.GMT_PUBLIC = 1;</script>
   <!-- 🎨 الهوية البصرية الموحّدة (2026-07-12) — مصدر الحقيقة الوحيد للألوان والخط -->
   <link rel="stylesheet" href="gmt-theme.css?v=20261007z5">
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
-  <link rel="manifest" href="manifest.json">
+  <link rel="manifest" href="store.webmanifest">
+  <link rel="apple-touch-icon" href="gmt-icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GMT Shop"><meta name="apple-mobile-web-app-status-bar-style" content="default">   <!-- (B1298) أيقونة واسم التطبيق على شاشة الآيفون -->   <!-- (seq B1298 · TASK-B0613) تطبيق المتجر مستقلّ: كان manifest.json ⇐ التثبيت بيفتح «الرئيسية» تبع النظام -->
+  <script>/* (B1298) نافذة التثبيت الأصلية بتنطلق باكراً — نلتقطها قبل ما يحمّل gmt-store-onboard.js */window.addEventListener('beforeinstallprompt',function(e){try{e.preventDefault();}catch(_){}window.__gmtBIP=e;});</script>
   <script src="gmt-brand.js?v=20261029z4"></script>
 <script>
 /* (TASK-0255 · المالك seq 174) «من داخل التطبيق … ما في داعي تاخذني على متجر وتفتح لي … دخلني مباشره الى المنتج»:
@@ -618,6 +620,24 @@ function _refreshCartView(){
   try { if (typeof updateCartBadge  === 'function') updateCartBadge();  } catch(_){}
 }
 
+/* (seq B1298) دوال الكوبون والترحيب بالقاعدة الرئيسية — null = ما وصل الطلب (شبكة) */
+async function _storeMainRpc(fn, body) {
+  try {
+    const M = (window.GMT_DB && GMT_DB.MAIN) || {}; if (!M.url) return null;
+    const r = await fetch(`${M.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    return r.ok ? await r.json() : null;
+  } catch (_) { return null; }
+}
+/* 🎁 سطر هديّة الترحيب بالسلّة (يختفي لو في كوبون — ما بيجتمعوا) */
+async function _storeWelcomeHint() {
+  const el = document.getElementById('store-welcome-hint'); if (!el || !window.GMTStoreOnboard) return;
+  const w = await GMTStoreOnboard.welcome();
+  if (!w || !w.on || _storeCoupon || !store.cart.length) { el.style.display = 'none'; return; }
+  const sub = store.cart.reduce((s,i)=>s+(parseFloat(i.price)||0)*(i.qty||1),0), min = Number(w.min_purchase) || 0;
+  el.style.display = 'block';
+  el.innerHTML = '🎁 <b>' + escHtml(w.title || 'هديّة الترحيب') + '</b> — ' + escHtml(GMTStoreOnboard.offerText(w)) +
+    (sub < min ? ' · <span style="color:#b45309">ضيف ' + (min - sub).toFixed(2) + ' ' + CONFIG.CURRENCY + ' لتاخدها</span>' : ' · <span style="color:#15803d">بتنطبق تلقائياً لمّا تأكّد (إذا أوّل طلب لرقمك)</span>');
+}
 async function validateStoreCoupon() {
   const code = (document.getElementById('store-coupon-code')?.value || '').trim().toUpperCase();
   const st = document.getElementById('store-coupon-status');
@@ -625,13 +645,17 @@ async function validateStoreCoupon() {
   if (!code) { _storeCoupon = null; st.style.display = 'none'; _refreshCartView(); return; }
   st.style.display = 'block'; st.style.color = '#888'; st.textContent = '⏳ جارٍ التحقق...';
   try {
-    const r = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/gmt_coupons?code=eq.${encodeURIComponent(code)}&select=*&limit=1`,
-      { headers: { apikey: CONFIG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + CONFIG.SUPABASE_ANON_KEY } });
-    const rows = await r.json();
-    const cp = Array.isArray(rows) ? rows[0] : null;
+    /* 🔴 (seq B1298 · TASK-B0613) كان يسأل **قاعدة المتجر** (CONFIG.SUPABASE_URL) وجدول الكوبونات بالقاعدة الرئيسية
+       ⇒ ردّ «الجدول غير موجود» ⇒ كلّ كوبون بالمتجر «❌ غير موجود». صار يسأل الرئيسية بدالّة تحقّق (حقول الكوبون فقط). */
+    const _M = (window.GMT_DB && GMT_DB.MAIN) || {};
+    const r = await fetch(`${_M.url}/rest/v1/rpc/gmt_coupon_check`,
+      { method: 'POST', headers: { apikey: _M.key, Authorization: 'Bearer ' + _M.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const res = await r.json();
+    const cp = (res && res.ok) ? res : null;
+    if (!cp && res && res.why === 'used')    { _storeCoupon=null; st.style.color='#dc2626'; st.textContent='❌ كوبون مستخدَم مسبقاً'; return; }
+    if (!cp && res && res.why === 'expired') { _storeCoupon=null; st.style.color='#dc2626'; st.textContent='❌ انتهت صلاحية الكوبون'; return; }
     if (!cp)          { _storeCoupon=null; st.style.color='#dc2626'; st.textContent='❌ الكوبون غير موجود'; return; }
-    if (cp.is_used)   { _storeCoupon=null; st.style.color='#dc2626'; st.textContent='❌ كوبون مستخدَم مسبقاً'; return; }
-    if (cp.expires_at && new Date(cp.expires_at) < new Date()) { _storeCoupon=null; st.style.color='#dc2626'; st.textContent='❌ انتهت صلاحية الكوبون'; return; }
     const subtotal = store.cart.reduce((s,i)=>s+(parseFloat(i.price)||0)*(i.qty||1),0);
     if (cp.min_purchase && subtotal < Number(cp.min_purchase)) {
       _storeCoupon=null; st.style.color='#b45309';
@@ -842,7 +866,7 @@ async function insertOrderToSupabase(orderData) {
             status:          'pending',
             branch:          orderData.branch || 'المتجر الإلكتروني',
             shipping_company:'',
-            notes:           orderData.notes || '',
+            notes:           (orderData.notes || '') + (orderData.coupon ? ((orderData.notes ? '\n' : '') + (/^W-/.test(orderData.coupon.code || '') ? '🎁 هديّة الترحيب ' : '🎟️ كوبون ') + orderData.coupon.code + ' − ' + orderData.coupon.discount + '$') : ''),   // (seq B1298) الكوبون بيبيّن للموظّف بالأوردر
             items_json:      JSON.stringify(itemsForJson),
         };
         const r = await fetch(SUPA_URL + '/rest/v1/gmt_orders', {
@@ -1562,6 +1586,7 @@ function renderCartItems() {
         }
     }
     if(tot) tot.textContent = `${totalWithDelivery.toFixed(2)} ${CONFIG.CURRENCY}`;
+    try { _storeWelcomeHint(); } catch(_){}
 }
 
 const DELIVERY_FEE = 1; // أجور التوصيل
@@ -1590,9 +1615,25 @@ async function submitOrder(name, phone, address, notes, payment) {
         if (changed) { updateCartBadge(); renderCartItems(); showToast(changed + ' — راجع السلّة ثمّ أكّد الطلب', 'error'); return; }
     }
     const subtotal = store.cart.reduce((s,i)=>s+(parseFloat(i.price)||0)*(i.qty||1),0);
+    const orderId = 'ORD-' + Date.now();
+    /* (seq B1298 · TASK-B0613 · STO-F01) الكوبون بينختم بالقاعدة **لحظة الإرسال** (كان ما بينختم أبداً من المتجر ⇒ نفس الكوبون لطلبات كتير)
+       · ما في كوبون ⇐ هديّة الترحيب (أوّل طلب لهالرقم) بتنطبق تلقائياً إذا مفعّلة */
+    if (_storeCoupon && !_storeCoupon._welcome) {
+        const rr = await _storeMainRpc('gmt_coupon_redeem', { p_code: _storeCoupon.code, p_ref: orderId });
+        if (rr && rr.ok === false) {
+            _storeCoupon = null; const ci = document.getElementById('store-coupon-code'); if (ci) ci.value = '';
+            const cs = document.getElementById('store-coupon-status'); if (cs) { cs.style.display='block'; cs.style.color='#dc2626'; cs.textContent='❌ الكوبون انستعمل قبل'; }
+            renderCartItems(); showToast('❌ الكوبون انستعمل قبل — شلناه، راجع المجموع وأكّد الطلب','error'); return;
+        }
+    } else if (!_storeCoupon && window.GMTStoreOnboard) {
+        const w = await GMTStoreOnboard.welcome();
+        if (w && w.on && storeCouponableBase() > 0) {
+            const c = await GMTStoreOnboard.claim(phone, orderId, subtotal);
+            if (c && c.ok) { _storeCoupon = { code: c.code, discount_type: c.discount_type, discount_value: c.discount_value, min_purchase: c.min_purchase, max_discount: c.max_discount, _welcome: true }; showToast('🎁 انطبقت هديّة الترحيب على طلبك','success'); }
+        }
+    }
     const couponDisc = storeCouponDiscount(subtotal);   // خصم الكوبون (إن وُجد)
     const total = Math.max(0, subtotal - couponDisc) + DELIVERY_FEE;
-    const orderId = 'ORD-' + Date.now();
     // بيانات الكوبون تُحفظ بالأوردر لتنتقل لفاتورة الكاشير عند التحويل (ثمّ يُختم هناك)
     const couponInfo = _storeCoupon ? { code: _storeCoupon.code, discount: couponDisc.toFixed(2), type: _storeCoupon.discount_type, value: _storeCoupon.discount_value } : null;
     const productLines = store.cart.map(item => {
@@ -1620,7 +1661,7 @@ async function submitOrder(name, phone, address, notes, payment) {
             return;
         }
         const cartSnapshot=[...store.cart];
-        store.cart=[]; updateCartBadge(); closeModal('cart-modal');
+        store.cart=[]; _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
         showToast((supaRes==='ok'||supaRes==='dup') ? 'تم إرسال طلبك بنجاح! ✓' : 'تم استلام طلبك ✓','success');
         // Show invoice for COD
         setTimeout(()=>showInvoice({orderId,name,phone,address,notes,payment,items:cartSnapshot,subtotal,total}),600);
@@ -1632,7 +1673,7 @@ async function submitOrder(name, phone, address, notes, payment) {
         let waText=`مرحباً، ${payment==='shamcash'?'أود إكمال الدفع عبر شام كاش':'اكمال الطلب عبر واتساب'} للطلب التالي:\n\nرقم الطلب: ${orderId}\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${address}\n\nالمنتجات:\n`;
         store.cart.forEach(i=>{const vs=i.selectedVariants?.map(v=>(v.name||v.value||'')+(v.barcode?' ‹'+v.barcode+'›':'')).filter(Boolean).join(', ')||'';waText+=`- ${i.name}${_pkgText(i)}${vs?` (${vs})`:''} (الكمية: ${i.qty}) — ${(parseFloat(i.price)*i.qty).toFixed(2)} ${CONFIG.CURRENCY}\n`;});
         waText+=`\n🚚 التوصيل: ${DELIVERY_FEE.toFixed(2)} ${CONFIG.CURRENCY}\n💰 الإجمالي: ${total.toFixed(2)} ${CONFIG.CURRENCY}\n\nملاحظات: ${notes||'لا يوجد'}`;
-        store.cart=[]; updateCartBadge(); closeModal('cart-modal');
+        store.cart=[]; _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
         showToast('جاري تحويلك إلى واتساب...','success');
         setTimeout(()=>GMTOpenExt(`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`),1000);   /* (TASK-A0555) بعد الحفظ بلا لمسة ⇒ تُمنع النافذة غالباً ⇒ الصفحة نفسها */
     }
@@ -2108,6 +2149,7 @@ function createModals(){
                 <span class="font-medium" id="cart-coupon-amount"></span>
                 <span id="cart-coupon-label">🎟️ خصم الكوبون</span>
             </div>
+            <div id="store-welcome-hint" style="display:none;background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;padding:8px 11px;margin-bottom:8px;font-size:11.5px;color:#9f1239;line-height:1.6"></div>   <!-- (seq B1298) 🎁 هديّة الترحيب -->
             <!-- 🎟️ كوبون الحسم (2026-07-17) -->
             <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:9px 11px;margin-bottom:10px;">
                 <div style="font-size:11px;font-weight:800;color:#166534;margin-bottom:6px;">🎟️ كوبون حسم (اختياري)</div>
@@ -3432,6 +3474,8 @@ function _doCloseIntro(){
 // ══════════════════════════════════════════════
 function initNotifications(){ _notifPlace(document.getElementById('notif-slot')); }
 function _notifEligible(){
+    /* (seq B1298) البطاقة صارت مدخل «أهلاً فيك» (اشتراك حقيقي + تثبيت) — كانت إذناً محلّياً بلا اشتراك فما بيوصل شي */
+    try { if (window.GMTStoreOnboard) return GMTStoreOnboard.pending(); } catch(_){}
     try {
         if(!('Notification' in window) || !('serviceWorker' in navigator)) return false;
         if(Notification.permission!=='default') return false;      // منحه أو رفضه من قبل — لا نسأل ثانيةً
@@ -3442,11 +3486,13 @@ function _notifPlace(content){
     // مرجعٌ محفوظ: إعادة رسم القائمة (innerHTML) تفصل البطاقة عن الصفحة، فلا يجدها getElementById في المرّة التالية
     const prompt = window._notifEl = window._notifEl || document.getElementById('notif-prompt');
     if(!prompt || !content) return;
+    try { if (window.GMTStoreOnboard && !prompt.dataset.ob) { prompt.innerHTML = GMTStoreOnboard.miniHTML(); prompt.dataset.ob = '1'; } } catch(_){}
     if(!_notifEligible()){ prompt.classList.remove('show'); return; }
     content.prepend(prompt); prompt.classList.add('show');
 }
 
 window.requestNotifPermission = async function(){
+    if (window.GMTStoreOnboard) { GMTStoreOnboard.open(); return; }
     dismissNotifPrompt();
     if(!('Notification' in window)) return;
     try {
@@ -3491,6 +3537,7 @@ async function initStore(){
     setTimeout(_closeIntro,_INTRO_MAX_MS);
     setTimeout(_storeStallGuard,12000);
     createModals(); updateCartBadge(); setupEventHandlers(); initNotifications();
+    try { window._notifPlace = _notifPlace; if (window.GMTStoreOnboard) { GMTStoreOnboard.auto(); GMTStoreOnboard.welcome().then(()=>{ try{ renderCartItems(); }catch(_){} }); } } catch(_){}
 
     const cached=_cache.get('store');
     if(cached){ _applyRecord(cached); renderAll(); _contentReady=true;_storeStallClear(); _tryCloseIntro(); if(!window._deepLinkApplied) setTimeout(_applyDeepLink, window.__gmtDirect?0:500); _refreshBackground(); return; }
@@ -4026,7 +4073,8 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261103a"></script>
 <script src="gmt-hints.js?v=20261122g"></script>
-<script src="gmt-pwa.js?v=20261112f"></script>
+<script src="gmt-pwa.js?v=20261202b82"></script>
+<script src="gmt-store-onboard.js?v=20261202b82"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261124b8"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
