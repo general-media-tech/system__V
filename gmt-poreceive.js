@@ -5,6 +5,9 @@
    ② قفل ذرّي: import_log status=transit ⇐ arrived (اللي بيربح القفل بس بيكمّل ⇒ ما في استلام مرّتين)
    ③ «هلّق» ⇐ add_branch_stock لكلّ بند + stock_receipts · «التسوية» ⇐ سطور بالتسوية (المخزون بيدخل لمّا تنستلم التسوية)
    ④ gmt_audit instant_received
+   ⑤ (ORD-F25 · seq B1277 «بتتقسم على المنتجات ك تكاليف · كله بالدولار») قبل القفل: «أجرة الشحن $؟» ⇐ بعد الاستلام addFee:
+      بتنضاف على «المصاريف» (cost_local) نفسها ⇐ unit_price لكلّ بند بينعاد توزيعه (نفس calcInstantCosts بـpurchase.html: من orig_unit_price
+      حسب قيمة السطر) ⇐ cost_price للمنتج بس إذا هالفاتورة آخر شراء إلو (حماية B1238) · حالة الدفع: GMTPoPay.setCostState (بيسأل «من وين» إذا الكاش ما بيكفّي)
    GMTPoReceive.receive(inv, { branchName }) ⇒ { ok, how, added, row } | { error } | null (إلغاء)
    ═════════════════════════════════════════════════════════════════════ */
 (function (g) {
@@ -20,9 +23,67 @@
   async function countModeOn() { try { var r = await req('GET', 'gmt_settings?key=eq.count_mode&select=value'); var row = (r || [])[0]; return !row || String(row.value) !== 'off'; } catch (_) { return true; } }
   async function pendingSettlementFor(branch) { try { var r = await req('GET', 'branch_stock_transfers?to_branch=eq.' + encodeURIComponent(branch) + '&from_branch=eq.rebuild&status=eq.pending&order=created_at.desc&limit=1&select=id,transfer_number,title'); return (r || [])[0] || null; } catch (_) { return null; } }
   function items(s) { var it = s.items_snapshot; if (typeof it === 'string') { try { it = JSON.parse(it); } catch (_) { it = []; } } return (Array.isArray(it) ? it : []).filter(function (i) { return i && i.id && Number(i.qty) > 0; }); }
+  var r2 = function (n) { return Math.round((Number(n) || 0) * 100) / 100; };
+  function raw(s) { var it = s && s.items_snapshot; if (typeof it === 'string') { try { it = JSON.parse(it); } catch (_) { it = []; } } return Array.isArray(it) ? it : []; }
+  function origOf(i) { return Number(i.orig_unit_price != null ? i.orig_unit_price : i.unit_price) || 0; }
+  /* نفس معادلة calcInstantCosts: سعر الوحدة = الأصلي + (المصاريف × حصّة قيمة السطر) ÷ الكمّية */
+  function distribute(list, costs) {
+    var goods = list.reduce(function (a, i) { return a + (Number(i.qty) || 0) * origOf(i); }, 0);
+    return list.map(function (i) {
+      var q = Number(i.qty) || 0, o = origOf(i), u = o;
+      if (goods > 0 && q > 0) u = +(o + (costs * ((q * o) / goods)) / q).toFixed(4);
+      return Object.assign({}, i, { orig_unit_price: o, unit_price: u, total: +(q * u).toFixed(4) });
+    });
+  }
+  function isSettle(x) { return /تسوية/.test(String((x && x.supplier) || '') + ' ' + String((x && x.inv_number) || '') + ' ' + String((x && x.notes) || '')); }
+  async function askFee(s) {
+    if (!g.GMTAsk || !GMTAsk.form) return { fee: 0 };
+    var v = await GMTAsk.form('في أجرة شحن دفعناها (أو رح ندفعها) لشركة الشحن على ' + (s.inv_number || 'هالبضاعة') + '؟\nبتتقسم على المنتجات كتكاليف حسب قيمة كلّ منتج · بالدولار · فاضي = ما في أجرة', {
+      title: '🚚 أجرة الشحن', okText: 'كمّل الاستلام', fields: [
+        { k: 'fee', label: 'أجرة الشحن $', type: 'number', placeholder: '0' },
+        { k: 'st', label: 'دفعناها؟', options: [{ v: 'paid', t: '✅ دفعناها هلّق' }, { v: 'unpaid', t: '⏳ لسّا ما دفعناها' }], value: 'paid' }] });
+    if (!v) return null;
+    var f = r2(String(v.fee == null ? '' : v.fee).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(',', '.'));
+    return { fee: f > 0 ? f : 0, state: v.st === 'unpaid' ? 'unpaid' : 'paid' };
+  }
+  /* الأجرة ⇐ cost_local + إعادة توزيع + cost_price (آخر شراء بس) + حالة الدفع · ⇒ { ok, cost_local, prices, kept, conflict } */
+  async function addFee(s, fee, state) {
+    fee = r2(fee); if (!(fee > 0) || !s || s.id == null) return { skipped: true };
+    var cur = ((await req('GET', 'import_log?id=eq.' + encodeURIComponent(s.id) + '&select=*')) || [])[0] || s;
+    var oldCL = r2(cur.cost_local), newCL = r2(oldCL + fee), items0 = raw(cur), items1 = distribute(items0, newCL);
+    var cs = cur.cost_status; if (typeof cs === 'string') { try { cs = JSON.parse(cs); } catch (_) { cs = null; } } cs = Object.assign({}, cs || {});
+    var oldSt = cs.cost_local && cs.cost_local.state, conflict = oldCL > 0 && oldSt && oldSt !== state;
+    var direct = !conflict && state === 'paid' && oldCL > 0;   /* المصاريف القديمة مدفوعة وهي كمان ⇐ بتضلّ «مدفوعة» */
+    if (!conflict) cs.cost_local = direct ? Object.assign({}, cs.cost_local, { state: 'paid' }) : { state: 'unpaid' };
+    var note = 'أجرة شحن ' + fee + '$ عند الاستلام (' + new Date().toISOString().slice(0, 10) + ')';
+    var upd = { cost_local: newCL, items_snapshot: items1, cost_status: cs, shipping_notes: [cur.shipping_notes, note].filter(Boolean).join(' · '), updated_at: new Date().toISOString() };
+    await req('PATCH', 'import_log?id=eq.' + encodeURIComponent(s.id), upd, 'return=minimal');
+    try { g.GMTAudit && GMTAudit.log({ action: 'po_ship_fee', entity: 'import_log', entityId: String(s.id), entityName: cur.inv_number || '', oldValue: JSON.stringify({ cost_local: oldCL, cost_status: cur.cost_status || null, items: items0.map(function (i) { return [i.id, i.unit_price]; }) }).slice(0, 4000), newValue: '+' + fee + '$ ⇐ المصاريف ' + newCL + '$ · ' + (state === 'paid' ? 'مدفوعة' : 'غير مدفوعة') }); } catch (_) {}
+    var row = Object.assign({}, cur, upd);
+    if (!conflict && state === 'paid' && !direct) {
+      if (g.GMTPoPay && GMTPoPay.setCostState) { try { var rs = await GMTPoPay.setCostState(row, ['cost_local'], 'paid'); if (rs && rs.p) row = rs.p; } catch (_) {} }
+      else { cs.cost_local = { state: 'paid', paid_at: new Date().toISOString().slice(0, 10), paid_by: (g.GMTRole && GMTRole.name && GMTRole.name()) || null, src: 'box' }; await req('PATCH', 'import_log?id=eq.' + encodeURIComponent(s.id), { cost_status: cs, costs_paid: true }, 'return=minimal'); }
+    }
+    /* كلفة المنتج: متوسّط موزون لسطوره بهالفاتورة · بس بسعر شراء > 0 · وبس إذا ما في فاتورة أحدث فيها نفس المنتج (B1238) */
+    var by = {}; items1.forEach(function (i) { if (!i.id || !(origOf(i) > 0) || !(Number(i.qty) > 0)) return; var k = String(i.id), b = by[k] || (by[k] = { q: 0, w: 0 }); b.q += Number(i.qty); b.w += Number(i.qty) * i.unit_price; });
+    var ids = Object.keys(by), prices = 0, kept = [];
+    if (ids.length && !isSettle(cur)) {
+      var d = String(cur.inv_date || '').slice(0, 10), newer = [];
+      if (d) { try { newer = (await req('GET', 'import_log?inv_date=gt.' + d + '&select=id,inv_number,supplier,notes,status,items_snapshot&limit=1000')) || []; } catch (_) { newer = []; } }
+      newer = newer.filter(function (x) { return String(x.id) !== String(cur.id) && !/cancel|ملغ/i.test(String(x.status || '')) && !isSettle(x); });
+      for (var n = 0; n < ids.length; n++) {
+        var pid = ids[n], nw = newer.find(function (x) { return raw(x).some(function (i) { return i && String(i.id) === pid && origOf(i) > 0; }); });
+        if (nw) { kept.push(nw.inv_number || ('#' + nw.id)); continue; }
+        try { await req('PATCH', 'products?id=eq.' + encodeURIComponent(pid), { cost_price: +(by[pid].w / by[pid].q).toFixed(4) }, 'return=minimal'); prices++; } catch (_) {}
+      }
+    }
+    return { ok: true, cost_local: newCL, prices: prices, kept: kept, conflict: conflict ? oldSt : null, row: row };
+  }
   async function receive(s, opt) {
     opt = opt || {};
     if (!s || !(s.inv_type === 'instant' && s.status === 'transit')) return { error: 'الفاتورة مو «بالشحن»' };
+    var fee = opt.noFee ? { fee: 0 } : await askFee(s);
+    if (!fee) return null;
     var br = s.dest_branch || 'haleb', bn = opt.branchName || br;
     var st = (await countModeOn()) ? await pendingSettlementFor(br) : null, how = 'now';
     if (st && g.GMTAsk && GMTAsk.choose) {
@@ -44,7 +105,15 @@
       added = rc.length;
     }
     try { g.GMTAudit && GMTAudit.log({ action: 'instant_received', entity: 'import_log', entityId: String(s.id), entityName: s.inv_number, newValue: how === 'settle' ? '⇒ ' + st.transfer_number : '⇒ مخزون ' + bn + (opt.from ? ' (' + opt.from + ')' : '') }); } catch (_) {}
-    return { ok: true, how: how, added: added, total: L.length, settlement: how === 'settle' ? st : null, row: lk[0] };
+    var F = null;
+    if (fee.fee > 0) { try { F = await addFee(lk[0], fee.fee, fee.state); } catch (e) { F = { error: (e && e.message) || String(e) }; } }
+    return { ok: true, how: how, added: added, total: L.length, settlement: how === 'settle' ? st : null, row: (F && F.row) || lk[0], fee: F, feeText: feeText(fee.fee, F) };
   }
-  g.GMTPoReceive = { receive: receive, countModeOn: countModeOn, pendingSettlementFor: pendingSettlementFor };
+  function feeText(fee, F) {
+    if (!(fee > 0) || !F) return '';
+    if (F.error) return ' · ⚠️ الأجرة ما انسجّلت: ' + F.error;
+    return ' · 🚚 أجرة ' + fee + '$ انقسمت عالمنتجات (المصاريف صارت ' + F.cost_local + '$)' + (F.kept && F.kept.length ? ' · كلفة ' + F.kept.length + ' منتج ما تغيّرت (في شراء أحدث)' : '') +
+      (F.conflict ? ' · حالة دفع المصاريف القديمة «' + F.conflict + '» ما تغيّرت — عدّلها من 💳 الدفعات' : '');
+  }
+  g.GMTPoReceive = { receive: receive, countModeOn: countModeOn, pendingSettlementFor: pendingSettlementFor, addFee: addFee, askFee: askFee, distribute: distribute };
 })(typeof window !== 'undefined' ? window : globalThis);

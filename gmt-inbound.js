@@ -387,7 +387,7 @@
       var R = await GMTPoReceive.receive(s, { branchName: brName(s.dest_branch), from: 'الأوردرات' });
       if (!R) return;
       if (R.error) { try { showToast('⛔ ' + R.error, 'err'); } catch (_) {} return; }
-      try { showToast('✅ انستلمت ' + (s.inv_number || '') + (R.how === 'settle' ? ' — انضمّت للتسوية ' + R.settlement.transfer_number : ' — زادت مخزون ' + brName(s.dest_branch) + ' (' + R.added + ' صنف)'), 'ok'); } catch (_) {}
+      try { showToast('✅ انستلمت ' + (s.inv_number || '') + (R.how === 'settle' ? ' — انضمّت للتسوية ' + R.settlement.transfer_number : ' — زادت مخزون ' + brName(s.dest_branch) + ' (' + R.added + ' صنف)') + (R.feeText || ''), (R.fee && R.fee.error) ? 'err' : 'ok'); } catch (_) {}
       await refresh(null, true);
     } catch (e) { try { showToast('⚠️ ' + ((e && e.message) || e), 'err'); } catch (_) {} }
     finally { if (btn) btn.disabled = false; }

@@ -15,6 +15,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const T = '55555555-5555-4555-8555-555555555555';
   await H.call('/rest/v1/branch_stock_transfers', [{ id: T, transfer_number: 'TRF-R-1', from_branch: 'haleb', from_branch_name: 'حلب', to_branch: 'daraa', to_branch_name: 'درعا', status: 'pending', created_at: new Date().toISOString() }]);
   const { browser, pg, errs } = await H.open('orders.html', { init: H.ADMIN_INIT, w: 390, h: 900, wait: 10000 });
+  await pg.evaluate(() => { window.GMTAsk.form = async () => ({ fee: '', st: 'paid' }); });   /* (ORD-F25) سؤال «أجرة الشحن» ⇐ فاضي = ما في */
   await pg.evaluate(() => switchTab('inbound')); await sleep(800);
   const stock = async (k) => Number(((await H.call('/__dump', undefined, 'GET')).products || []).find(x => x.id === P.id)[k]);
   await pg.evaluate(() => document.querySelector('[data-inbound-card="7601"] [data-inbound-recv]').click()); await sleep(3000);

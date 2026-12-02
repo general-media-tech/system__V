@@ -8,6 +8,7 @@ const dump = () => H.call('/__dump', undefined, 'GET');
   await H.seed();
   const [A] = await H.call('/rest/v1/products', [{ name: 'كروما استلام', barcode: 'KR-R1', price: 80, wholesale_price: 65, net_cost: 24, cost_price: 18, haleb: 0 }]);
   const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 390, h: 844, mobile: true, wait: 7000 });
+  await pg.evaluate(() => { window.GMTAsk.form = async () => ({ fee: '', st: 'paid' }); });   /* (ORD-F25) سؤال «أجرة الشحن» ⇐ فاضي = ما في */
   await pg.evaluate(() => { GMTAsk.confirm = async () => true; window.__ch = []; GMTAsk.choose = async (m, o) => { window.__ch.push(m); return (o.choices && o.choices[0] && o.choices[0].k) || null; }; });
   const haleb = async () => Number(((await dump()).products || []).find(p => String(p.id) === String(A.id)).haleb);
   const save = async (mode, sup) => {
