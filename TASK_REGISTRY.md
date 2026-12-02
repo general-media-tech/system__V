@@ -3358,6 +3358,12 @@
 - اختبار `t_poitem` ١٠/١٠ · تحقّق بصري.
 - ⏳ م٢ (A988 §4–6): البند الجمركي ونتيجة التدقيق · اختلاف الوزن عن الباكينج · منتج مكرّر محتمل — مع البيان الجمركي (P5).
 
+### TASK-B0603 — دورة المشتريات م١: شريط المراحل + لا فاتورة فاضية + ٨١ اختبار عدائي (seq B1287) — ✅ gmt-v20261202b74
+- PUR-D06 (seq 1096 «خلي الموضوع اسهل»): `purchase.html purStageHTML` على البطاقتين (فوري من `carrier_live`/الرقم · استيراد من `GMTPoShip.of`) + CSS `ord-mini` (`t_pur_stages` ٤).
+- PUR-F09 (وكيل Sonnet · 6س): `purNoItems` بـ`saveInstantPurchase` · `saveShipment` · `saveInvEdits` · `saveInvCloud` (كان بيسمح بعد تأكيد) (`t_po_empty_save` ٧).
+- PUR-F07 (وكيل Sonnet): `t_po_adv_pay` ٥١ · `t_po_adv_receive` ٣٠ — ما في أخطاء.
+- تدقيق: F05 · F13 ✅ · D01 الباقي = قرار المالك (س١) · ٣٠ اختبار مشتريات ✅.
+
 ### TASK-B0602 — ORD-F28 أجرة الشحن من بطاقة «لازم نستلمها» بأيّ وقت + تعديل (seq B1285) — ✅ gmt-v20261202b73
 - جواب المالك (سؤال): «ببطاقة لازم نستلمها».
 - `import_log.ship_fee_usd` (هجرة `b1285_import_ship_fee`) · `gmt-poreceive.js setFee` (الفرق بس على `cost_local` + توزيع + كلفة آخر شراء) · `editFee` · الاستلام بيسأل معبّى · `addFee` = setFee(مسجّل + جديد).
