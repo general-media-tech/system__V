@@ -165,6 +165,15 @@ class H(BaseHTTPRequestHandler):
             if expired(k): return 'expired'
             if int(k.get('max_uses') or 0) > 0 and int(k.get('used_count') or 0) >= int(k['max_uses']): return 'full'
             return None
+        if fn == 'gmt_store_tiers':   # (seq B1325) كـtools/sql/B1325_store_tiers.sql
+            rows = [r for r in tbl('gmt_settings') if r.get('key') == 'store_tiers']
+            try: j = _j.loads(rows[0].get('value') or '{}') if rows else {}
+            except Exception: j = {}
+            if not j.get('on'): return {'on': False}
+            if j.get('ends_at') and str(j['ends_at']) < now: return {'on': False, 'why': 'ended'}
+            t = sorted([x for x in (j.get('tiers') or []) if float(x.get('min') or 0) > 0 and 0 < float(x.get('off') or 0) < float(x.get('min') or 0)], key=lambda x: float(x['min']))
+            if not t: return {'on': False}
+            return {'on': True, 'title': j.get('title') or '', 'tiers': t, 'scope': 'acc' if j.get('scope') == 'acc' else 'all', 'ends_at': j.get('ends_at') or None}
         if fn == 'gmt_store_track':
             if b.get('p_kind') in ('open','install','push','signup','order','coupon') and 8 <= len(str(b.get('p_dev') or '')) <= 64:
                 src = re.sub(r'[^A-Za-z0-9_-]', '', str(b.get('p_src') or '')).lower()[:24]
@@ -322,7 +331,7 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(200, 'TRF-%05d' % ((max(nums) if nums else 0) + 1))
             if fn in ('gmt_pw_check','gmt_pw_change','gmt_pw_set') and not OPTS.get('no_pw_fn'):
                 return self.reply(200, self.pw_rpc(fn, body or {}))
-            if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum') and not OPTS.get('no_coupon_fn'):
+            if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum','gmt_store_tiers') and not OPTS.get('no_coupon_fn'):
                 return self.reply(200, self.coupon_rpc(fn, body or {}))
             if fn in ('gmt_create_pos','gmt_retire_pos','gmt_pos_status','gmt_pos_change_secret') and not OPTS.get('no_pos_fn'):
                 return self.reply(200, self.pos_rpc(fn, body or {}))

@@ -648,6 +648,8 @@ setTimeout(() => {
   try { if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) gmtStoreTrack('install'); } catch (_) {}
 }, 1500);
 window.addEventListener('appinstalled', () => gmtStoreTrack('install'));
+/* (B1325) عرض الدرجات بينحمّل بالبداية ⇐ شريط التقدّم جاهز بالسلّة */
+setTimeout(() => { storeLoadTiers().then(() => { try { if (store.cart && store.cart.length) renderCartItems(); } catch (_) {} }).catch(() => {}); }, 800);
 /* (seq B1301) كوبون الترحيب الشخصي: بعد التسجيل بينحفظ على الجهاز ⇐ بينطبق تلقائياً بالسلّة · بعد الطلب بينشال */
 function _storeSavedCoupon() { try { const c = JSON.parse(localStorage.getItem('gmt_store_wcoupon') || 'null'); return c && c.code && (!c.expires_at || Date.parse(c.expires_at) > Date.now()) ? c : null; } catch (_) { return null; } }
 function _storeUsedSaved() { try { const c = _storeSavedCoupon(); if (c && _storeCoupon && c.code === _storeCoupon.code) localStorage.removeItem('gmt_store_wcoupon'); } catch (_) {} }
@@ -788,6 +790,43 @@ function storeCouponDiscount(subtotal) {
   return Math.min(disc, base);
 }
 
+/* ══ (seq B1325 · STO-D05) «اشتري بـX خذ Y» بدرجات — للكلّ (مو بس أوّل طلب) · الإعداد من الكوبونات ⇐ «🪜 عرض الدرجات»
+   الأساس = البنود بلا عرض (ق١٦) — و«الإكسسوارات بس» إذا النطاق acc · **ما بينجمع مع كوبون**: الأكبر بينطبق،
+   وإذا الدرجة أكبر الكوبون **ما بينختم** (بيضلّ للزبون لطلب تاني). ══ */
+let _storeTiers = null, _storeTiersAt = 0;
+async function storeLoadTiers() {
+  if (_storeTiers && Date.now() - _storeTiersAt < 10 * 60000) return _storeTiers;
+  const r = await _storeMainRpc('gmt_store_tiers', {});
+  _storeTiers = (r && r.on && Array.isArray(r.tiers) && r.tiers.length) ? r : { on: false }; _storeTiersAt = Date.now();
+  return _storeTiers;
+}
+function storeTierInfo() {
+  const T = _storeTiers; if (!T || !T.on) return null;
+  const base = T.scope === 'acc' ? storeCouponSplit().acc : storeCouponableBase();
+  const tiers = T.tiers.map(x => ({ min: Number(x.min) || 0, off: Number(x.off) || 0 })).filter(x => x.min > 0 && x.off > 0).sort((a, b) => a.min - b.min);
+  let cur = null, next = null;
+  tiers.forEach(x => { if (base + 0.004 >= x.min) cur = x; else if (!next) next = x; });
+  return { base, cur, next, off: cur ? Math.min(cur.off, base) : 0, need: next ? Math.max(0, next.min - base) : 0, title: T.title || '', scope: T.scope };
+}
+/* الخصم النهائي للطلب: الكوبون أو الدرجة — الأكبر (ما بينجمعوا) */
+function storeOrderDiscount(subtotal) {
+  const c = storeCouponDiscount(subtotal), ti = storeTierInfo(), t = ti ? Math.min(ti.off, Number(subtotal) || 0) : 0;
+  if (t > c + 0.004) return { disc: t, by: 'tier', tier: ti, coupon: c };
+  return { disc: c, by: c > 0.004 ? 'coupon' : '', tier: ti, coupon: c };
+}
+function _storeTierBar() {
+  const el = document.getElementById('store-tier-bar'); if (!el) return;
+  const ti = store.cart.length ? storeTierInfo() : null;
+  if (!ti || (!ti.cur && !ti.next)) { el.style.display = 'none'; return; }
+  const goal = ti.next ? ti.next.min : ti.cur.min, pct = Math.max(4, Math.min(100, Math.round(ti.base / goal * 100)));
+  const scope = ti.scope === 'acc' ? ' (على الإكسسوارات)' : '';
+  const txt = ti.next ? (ti.cur ? `وفّرت ${ti.cur.off.toFixed(2)} ${CONFIG.CURRENCY} — ضيف <b>${ti.need.toFixed(2)} ${CONFIG.CURRENCY}</b> وخذ <b>${ti.next.off.toFixed(2)} ${CONFIG.CURRENCY}</b> خصم${scope}`
+                                    : `ضيف <b>${ti.need.toFixed(2)} ${CONFIG.CURRENCY}</b> وخذ <b>${ti.next.off.toFixed(2)} ${CONFIG.CURRENCY}</b> خصم${scope}`)
+                       : `وصلت لأعلى درجة — خصم <b>${ti.cur.off.toFixed(2)} ${CONFIG.CURRENCY}</b>${scope}`;
+  el.style.display = 'block';
+  el.innerHTML = `<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><i class="ph ph-trend-up" style="color:#D5001C;font-size:15px"></i><span>${ti.title ? '<b>' + escHtml(ti.title) + '</b> · ' : ''}${txt}</span></div>
+    <div style="height:6px;background:#f1f1f1;border-radius:99px;overflow:hidden"><div data-tier-fill style="height:100%;width:${pct}%;background:#D5001C;border-radius:99px;transition:width .3s"></div></div>`;
+}
 /* سببٌ يُعرَض للزبون حين يكون الخصم صفراً مع كوبونٍ صالح */
 function storeCouponNote() {
   if (!_storeCoupon) return '';
@@ -938,7 +977,8 @@ async function insertOrderToSupabase(orderData) {
             status:          'pending',
             branch:          orderData.branch || 'المتجر الإلكتروني',
             shipping_company:'',
-            notes:           (orderData.notes || '') + (orderData.coupon ? ((orderData.notes ? '\n' : '') + (/^W-/.test(orderData.coupon.code || '') ? '🎁 هديّة الترحيب ' : '🎟️ كوبون ') + orderData.coupon.code + ' − ' + orderData.coupon.discount + '$') : ''),   // (seq B1298) الكوبون بيبيّن للموظّف بالأوردر
+            notes:           (orderData.notes || '') + (orderData.coupon ? ((orderData.notes ? '\n' : '') + (/^W-/.test(orderData.coupon.code || '') ? '🎁 هديّة الترحيب ' : '🎟️ كوبون ') + orderData.coupon.code + ' − ' + orderData.coupon.discount + '$') : '')
+                             + (orderData.tier ? (((orderData.notes || orderData.coupon) ? '\n' : '') + '🪜 خصم الدرجات (فوق ' + orderData.tier.min + '$) − ' + orderData.tier.off + '$') : ''),   // (seq B1298 · B1325) الكوبون/الدرجة بيبيّنوا للموظّف بالأوردر
             items_json:      JSON.stringify(itemsForJson),
         };
         const r = await fetch(SUPA_URL + '/rest/v1/gmt_orders', {
@@ -1623,8 +1663,10 @@ function renderCartItems() {
        «المجموع ناقص خصم الكوبون زائد التوصيل». فالزبون يقرأ «كوبون نشط — خصم كذا»
        ثمّ يرى رقماً أكبر ممّا سيُحاسَب عليه. نستعمل المعادلة نفسها هنا كي لا
        يفترقا مرّةً أخرى عند أي تعديل مستقبلي. */
-    const couponDisc = (typeof storeCouponDiscount === 'function') ? storeCouponDiscount(total) : 0;
+    const _od = storeOrderDiscount(total);   /* (B1325) الكوبون أو الدرجة — الأكبر */
+    const couponDisc = _od.disc;
     const totalWithDelivery = Math.max(0, total - couponDisc) + DELIVERY_FEE;
+    try { _storeTierBar(); } catch (_) {}
     const summaryWrap = document.getElementById('cart-summary-wrap');
     const deliveryDisplay = document.getElementById('cart-delivery-display');
     const subtotalEl = document.getElementById('cart-subtotal-display');
@@ -1645,11 +1687,15 @@ function renderCartItems() {
            فيحسبها عطلاً ويُعيد المحاولة. الآن: إن وُجد كوبونٌ وكان الخصم صفراً
            بسبب العروض، يبقى الصفُّ ويقول السبب. */
         const _note = (typeof storeCouponNote === 'function') ? storeCouponNote() : '';
-        if(couponDisc > 0.004 && store.cart.length){
+        if(couponDisc > 0.004 && store.cart.length && _od.by === 'tier'){
+            couponRow.style.display='flex';
+            if(couponAmt) couponAmt.textContent = `− ${couponDisc.toFixed(2)} ${CONFIG.CURRENCY}`;
+            if(couponLbl) couponLbl.textContent = '🪜 خصم الدرجات' + (_storeCoupon ? ' — أكبر من الكوبون، والكوبون بيضلّ إلك لطلب تاني' : '');
+        } else if(couponDisc > 0.004 && store.cart.length){
             couponRow.style.display='flex';
             if(couponAmt) couponAmt.textContent = `− ${couponDisc.toFixed(2)} ${CONFIG.CURRENCY}`;
             if(couponLbl && _storeCoupon) couponLbl.textContent =
-                `🎟️ خصم الكوبون ${_storeCoupon.code || ''}` + (_note ? ' · لا يُجمع مع العروض' : '');
+                `🎟️ خصم الكوبون ${_storeCoupon.code || ''}` + (_note ? ' · لا يُجمع مع العروض' : '') + (_od.tier && _od.tier.off > 0.004 ? ' · أكبر من خصم الدرجات' : '');
         } else if(_storeCoupon && _note && store.cart.length){
             couponRow.style.display='flex';
             if(couponAmt) couponAmt.textContent = `− 0.00 ${CONFIG.CURRENCY}`;
@@ -1691,6 +1737,9 @@ async function submitOrder(name, phone, address, notes, payment) {
     const orderId = 'ORD-' + Date.now();
     /* (seq B1298 · TASK-B0613 · STO-F01) الكوبون بينختم بالقاعدة **لحظة الإرسال** (كان ما بينختم أبداً من المتجر ⇒ نفس الكوبون لطلبات كتير)
        · ما في كوبون ⇐ هديّة الترحيب (أوّل طلب لهالرقم) بتنطبق تلقائياً إذا مفعّلة */
+    try { await storeLoadTiers(); } catch (_) {}
+    const _od0 = storeOrderDiscount(subtotal);   /* (B1325) الدرجة أكبر ⇐ الكوبون ما بينختم وبيضلّ للزبون */
+    if (_storeCoupon && _od0.by === 'tier') { _storeCoupon = null; }
     if (_storeCoupon && !_storeCoupon._welcome) {
         const rr = await _storeMainRpc('gmt_coupon_redeem', { p_code: _storeCoupon.code, p_ref: orderId, p_phone: phone, p_discount: storeCouponDiscount(subtotal) });
         if (rr && rr.ok === false) {
@@ -1702,21 +1751,24 @@ async function submitOrder(name, phone, address, notes, payment) {
         }
     }
     /* (seq B1301) كوبون الترحيب صار شخصي (بالتسجيل) ومطبَّق بالسلّة متل أيّ كوبون ⇐ بينختم فوق · بعد الطلب بينشال من الجهاز */
-    const couponDisc = storeCouponDiscount(subtotal);   // خصم الكوبون (إن وُجد)
+    const _od = storeOrderDiscount(subtotal);   // (B1325) خصم الكوبون أو الدرجة — الأكبر
+    const couponDisc = _od.disc;
     const total = Math.max(0, subtotal - couponDisc) + DELIVERY_FEE;
+    const tierInfo = _od.by === 'tier' ? { min: _od.tier.cur.min, off: couponDisc.toFixed(2) } : null;
     // بيانات الكوبون تُحفظ بالأوردر لتنتقل لفاتورة الكاشير عند التحويل (ثمّ يُختم هناك)
-    const couponInfo = _storeCoupon ? { code: _storeCoupon.code, discount: couponDisc.toFixed(2), type: _storeCoupon.discount_type, value: _storeCoupon.discount_value } : null;
+    const couponInfo = (_storeCoupon && _od.by !== 'tier') ? { code: _storeCoupon.code, discount: couponDisc.toFixed(2), type: _storeCoupon.discount_type, value: _storeCoupon.discount_value } : null;
     const productLines = store.cart.map(item => {
         let line = `${item.name}${item.qty>1?` x${item.qty}`:''}${_pkgText(item)}`;
         if (item.selectedVariants?.length) { const vs=item.selectedVariants.map(v=>(v.name||v.value||'')+(v.barcode?' ‹'+v.barcode+'›':'')).filter(Boolean).join(', '); if(vs) line+=` (${vs})`; }
         return line;
     }).join(' + ');
-    const orderData = {id:orderId,name,phone,address,product:productLines,price:total.toFixed(2),subtotal:subtotal.toFixed(2),delivery:DELIVERY_FEE.toFixed(2),branch:'المتجر الإلكتروني',notes:notes||'',status:'pending',payment,items:[...store.cart],coupon:couponInfo};
+    const orderData = {id:orderId,name,phone,address,product:productLines,price:total.toFixed(2),subtotal:subtotal.toFixed(2),delivery:DELIVERY_FEE.toFixed(2),branch:'المتجر الإلكتروني',notes:notes||'',status:'pending',payment,items:[...store.cart],coupon:couponInfo,tier:tierInfo};
     /* (17 ت1) ما يكتبه الزبون يُهرَّب قبل وضعه في رسالة HTML — كان يستطيع حقن رابطٍ في قناة الطلبات */
     const _e = (window.GMTUtil && GMTUtil.esc) ? GMTUtil.esc : (x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
     let msg = `🛍️ <b>طلب جديد! ${_e(orderId)}</b>\n👤 ${_e(name)}\n📱 ${_e(phone)}\n📍 ${_e(address)}\n━━━━━━━━\n`;
     store.cart.forEach(i=>{const vs=i.selectedVariants?.map(v=>(v.name||v.value||'')+(v.barcode?' ‹'+v.barcode+'›':'')).filter(Boolean).join(', ')||'';msg+=`• ${_e(i.name + _pkgText(i))}${vs?` [${_e(vs)}]`:''} x${i.qty} — ${parseFloat(i.price).toFixed(2)} ${CONFIG.CURRENCY}\n`;});
     if(couponInfo) msg+=`━━━━━━━━\n🎟️ كوبون: ${_e(couponInfo.code)} — خصم ${couponInfo.discount} ${CONFIG.CURRENCY}\n`;
+    if(tierInfo) msg+=`━━━━━━━━\n🪜 خصم الدرجات (فوق ${tierInfo.min} ${CONFIG.CURRENCY}) — ${tierInfo.off} ${CONFIG.CURRENCY}\n`;
     msg += `━━━━━━━━\n🚚 التوصيل: ${DELIVERY_FEE.toFixed(2)} ${CONFIG.CURRENCY}\n💰 <b>الإجمالي: ${total.toFixed(2)} ${CONFIG.CURRENCY}</b>\n💳 ${payment==='cod'?'عند الاستلام':payment==='whatsapp'?'واتساب':'شام كاش'}`;
     if(notes) msg+=`\n📝 ${_e(notes)}`;
     if(payment==='cod') {
@@ -2221,6 +2273,7 @@ function createModals(){
                 <span class="font-medium" id="cart-coupon-amount"></span>
                 <span id="cart-coupon-label">🎟️ خصم الكوبون</span>
             </div>
+            <div id="store-tier-bar" data-tier-bar style="display:none;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 11px;margin-bottom:8px;font-size:12px;line-height:1.6;color:#1f2937"></div>
             <div id="store-welcome-hint" style="display:none;background:#fff;border:1px solid #e5e7eb;border-inline-start:3px solid #D5001C;border-radius:8px;padding:8px 11px;margin-bottom:8px;font-size:11.5px;color:#111;line-height:1.6"></div>   <!-- (seq B1298) 🎁 هديّة الترحيب -->
             <!-- 🎟️ كوبون الحسم (2026-07-17) -->
             <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:9px 11px;margin-bottom:10px;">
