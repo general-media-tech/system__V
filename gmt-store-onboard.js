@@ -140,20 +140,20 @@
 
   /* ── التسجيل: زبون جديد ⇐ كوبون شخصي لمدّة أسبوع (gmt_store_register) ── */
   function digits(s) { return String(s || '').replace(/[^0-9٠-٩]/g, '').replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 1632); }); }
-  async function register(name, phone) {
+  /* (seq B1317 «تسجيل الدخول خليه نظامي اكثر») إنشاء حساب (اسم + رقم + مدينة) أو «لديّ حساب» (الرقم بس) — الخادم بيسجّله بسجلّ الزبائن */
+  async function register(name, phone, city, login) {
     name = String(name || '').trim(); var d = digits(phone);
-    if (name.length < 2) return { ok: false, why: 'name' };
+    if (!login && name.length < 2) return { ok: false, why: 'name' };
     if (d.length < 9) return { ok: false, why: 'phone' };
     var ns = notifState(), n = { ok: ns === 'on' || ns === 'unsupported' };
     if (ns === 'ios_install_first') return { ok: false, why: 'ios_install_first' };
     if (!n.ok) { n = await enableNotif(); if (!n.ok) return { ok: false, why: n.why === 'net' ? 'net' : 'notif', msg: n.msg }; }
     var D = db(); if (!D) return { ok: false, why: 'net' };
     var r = await fetch(D.url + '/rest/v1/rpc/gmt_store_register', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: D.key, Authorization: 'Bearer ' + D.key },
-      body: JSON.stringify({ p_name: name, p_phone: d, p_endpoint: ls('gmt_store_push_ep') || '' }) }).then(function (x) { return x.ok ? x.json() : null; }).catch(function () { return null; });
+      body: JSON.stringify({ p_name: login ? '' : name, p_phone: d, p_endpoint: ls('gmt_store_push_ep') || '', p_city: String(city || ''), p_login: !!login }) }).then(function (x) { return x.ok ? x.json() : null; }).catch(function () { return null; });
     if (!r || !r.ok) return { ok: false, why: (r && r.why) || 'net' };
-    ls('gmt_store_reg', JSON.stringify({ name: name, at: Date.now(), isNew: !!r.new }));
+    ls('gmt_store_reg', JSON.stringify({ name: r.name || name, at: Date.now(), isNew: !!r.new }));
     if (r.coupon && r.coupon.code) ls('gmt_store_wcoupon', JSON.stringify(r.coupon));
-    if (r.new) { try { if (global.gmtSaveStoreCustomer) global.gmtSaveStoreCustomer(D.url, D.key, name, d); } catch (_) {} }
     try { global.dispatchEvent(new CustomEvent('gmt-store-coupon', { detail: r.coupon || null })); } catch (_) {}
     return { ok: true, isNew: !!r.new, coupon: r.coupon || null, why: r.why || '' };
   }
@@ -184,6 +184,10 @@
     '#gmt-ob .ob-foot{display:flex;gap:8px;margin-top:4px}#gmt-ob .ob-foot button{flex:1;padding:11px}' +
     '#gmt-ob-arrow{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482001;pointer-events:none;background:#111;color:#fff;border-radius:999px;padding:7px 14px;font:700 12px Tajawal,Cairo,sans-serif;display:flex;align-items:center;gap:6px;direction:rtl;animation:obP 1.6s ease-in-out infinite;box-shadow:0 4px 14px rgba(0,0,0,.25)}' +
     '#gmt-ob .ob-f{display:grid;gap:8px;margin:8px 0 2px}#gmt-ob .ob-f input{width:100%;box-sizing:border-box;border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font:600 14px Tajawal,Cairo,sans-serif;color:#111;background:#fff}' +
+    '#gmt-ob .ob-tabs{display:flex;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;margin:2px 0 8px}#gmt-ob .ob-tabs button{flex:1;border:0;background:#fff;padding:8px;font:700 13px Tajawal,Cairo,sans-serif;color:#6b7280;cursor:pointer}#gmt-ob .ob-tabs button.on{background:#111;color:#fff}' +
+    '#gmt-ob .ob-l{display:grid;gap:4px;font-size:12px;font-weight:700;color:#374151}#gmt-ob .ob-f select{width:100%;border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font:600 14px Tajawal,Cairo,sans-serif;background:#fff}' +
+    '#gmt-ob .ob-ph{display:flex;border:1px solid #d1d5db;border-radius:10px;overflow:hidden}#gmt-ob .ob-ph>span{padding:10px;background:#f3f4f6;font:700 14px Inter,sans-serif;color:#374151}#gmt-ob .ob-ph input{border:0!important;border-radius:0!important}' +
+    '#gmt-ob .ob-chk{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:#374151;line-height:1.6}#gmt-ob .ob-chk input{width:auto;margin-top:3px}' +
     '#gmt-ob .ob-f input:focus{outline:none;border-color:#111}#gmt-ob .ob-err{color:#b91c1c;font-size:12px;min-height:16px}' +
     '#gmt-ob .ob-cp{border:1.5px dashed #D5001C;border-radius:12px;padding:12px;text-align:center;margin:6px 0 12px}#gmt-ob .ob-cp code{display:block;font:800 22px/1.3 Inter,monospace;letter-spacing:2px;color:#111;direction:ltr}' +
     '#gmt-ob .ob-cp small{color:#374151;font-size:12px;line-height:1.6}' +
@@ -219,10 +223,16 @@
     var blocked = ns === 'ios_install_first';
     var desc = (w && w.on ? 'سجّل وفعّل الإشعارات لتحصل على كوبون الترحيب، صالح لمدّة أسبوع' : 'سجّل وفعّل الإشعارات لتصلك العروض الحصرية') +
       (blocked ? ' — على iPhone: ثبّت التطبيق أولاً ثم سجّل من داخله' : '');
-    var t2 = stepHTML(n, false, 'data-ob-reg', 'ph-user-circle', 'التسجيل وتفعيل الإشعارات', desc, '');
-    t2 += '<div class="ob-f" data-ob-form><input type="text" data-ob-name autocomplete="name" placeholder="الاسم الكامل" ' + (blocked ? 'disabled' : '') + '>' +
-      '<input type="tel" data-ob-phone inputmode="tel" autocomplete="tel" dir="ltr" placeholder="رقم الموبايل — 09xxxxxxxx" ' + (blocked ? 'disabled' : '') + '>' +
-      '<div class="ob-err" data-ob-err></div><button type="button" class="ob-btn" data-ob-act="register" ' + (blocked ? 'disabled style="opacity:.5"' : '') + '>' + (w && w.on ? 'تسجيل واستلام الكوبون' : 'تسجيل وتفعيل الإشعارات') + '</button></div>';
+    var login = st().mode === 'login', dis = blocked ? ' disabled' : '';
+    var t2 = stepHTML(n, false, 'data-ob-reg', 'ph-user-circle', login ? 'تسجيل الدخول' : 'إنشاء حساب', login ? 'أدخل رقم الموبايل المسجَّل لدينا' : desc, '');
+    var CITIES = ['حلب', 'دمشق', 'ريف دمشق', 'حمص', 'حماة', 'اللاذقية', 'طرطوس', 'إدلب', 'درعا', 'السويداء', 'القنيطرة', 'دير الزور', 'الرقة', 'الحسكة', 'خارج سوريا'];
+    t2 += '<div class="ob-tabs" data-ob-tabs><button type="button" data-ob-act="mode-new" class="' + (login ? '' : 'on') + '">إنشاء حساب</button><button type="button" data-ob-act="mode-login" class="' + (login ? 'on' : '') + '">لديّ حساب</button></div>' +
+      '<div class="ob-f" data-ob-form>' +
+      (login ? '' : '<label class="ob-l">الاسم الكامل<input type="text" data-ob-name autocomplete="name" placeholder="الاسم والكنية"' + dis + '></label>') +
+      '<label class="ob-l">رقم الموبايل<span class="ob-ph"><span dir="ltr">+963</span><input type="tel" data-ob-phone inputmode="tel" autocomplete="tel" dir="ltr" placeholder="9xx xxx xxx"' + dis + '></span></label>' +
+      (login ? '' : '<label class="ob-l">المدينة<select data-ob-city' + dis + '><option value="">— اختر —</option>' + CITIES.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></label>' +
+        '<label class="ob-chk"><input type="checkbox" data-ob-consent checked' + dis + '> أوافق على استلام العروض والإشعارات من General Media Tech</label>') +
+      '<div class="ob-err" data-ob-err></div><button type="button" class="ob-btn" data-ob-act="register"' + (blocked ? ' disabled style="opacity:.5"' : '') + '>' + (login ? 'تسجيل الدخول' : (w && w.on ? 'إنشاء الحساب واستلام الكوبون' : 'إنشاء الحساب')) + '</button></div>';
     if (ns === 'denied') t2 += '<div class="ob-help"><b>الإشعارات موقوفة — طريقة التفعيل:</b><ol>' + deniedHelp().map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol></div>';
     return t2;
   }
@@ -242,15 +252,16 @@
     var gift = (w && w.on) ? '<div class="ob-gift" data-ob-gift><i class="ph ph-gift"></i><div><b>' + esc(w.title || 'عرض الترحيب') + '</b><small>' + esc(w.text || offerText(w)) + ' — يُطبَّق تلقائياً عند الطلب</small></div></div>' : '';
     var all = !pending(), iosFirst = isIOS() && !standalone();
     if (regd()) gift = '';
-    var keep = {}; try { var q = box.querySelector('[data-ob-name]'), p = box.querySelector('[data-ob-phone]'); if (q) keep.n = q.value; if (p) keep.p = p.value; } catch (_) {}
+    var keep = {}; try { var q = box.querySelector('[data-ob-name]'), p = box.querySelector('[data-ob-phone]'), c = box.querySelector('[data-ob-city]'); if (q) keep.n = q.value; if (p) keep.p = p.value; if (c) keep.c = c.value; } catch (_) {}
     box.innerHTML = '<div class="ob-s" role="dialog" aria-modal="true" aria-label="مرحباً بك">' +
       '<div class="ob-brand"><img src="logo.jpg" alt="" onerror="this.src=\'gmt-icon-192.png\'"><div><b>General Media Tech</b><small>الوكيل الرسمي لـ Canon</small></div></div>' +
-      '<h3>' + (all ? 'تمّ الإعداد بنجاح' : 'مرحباً بك') + '</h3>' +
+      '<h3>' + (all ? 'تمّ الإعداد بنجاح' : (regd() ? 'مرحباً ' + esc(regd().name) : (w && w.on ? 'سجّل واحصل على كوبون خصم' : 'مرحباً بك'))) + '</h3>' +
       '<div class="ob-sub">' + (all ? 'ستصلك العروض والمستجدّات مباشرةً على جهازك.' : 'سجّل مرّة واحدة لتصلك العروض الحصرية والمنتجات الجديدة أولاً بأول.') + '</div>' + gift +
       (iosFirst ? installRow(1) + regRow(2, w) : regRow(1, w) + installRow(2)) +
       '<div class="ob-foot">' + (all || regd() ? '<button type="button" class="ob-btn" data-ob-act="close">متابعة التسوّق</button>' : '<button type="button" class="ob-btn g" data-ob-act="later">لاحقاً</button>') + '</div></div>';
     if (keep.n) { var q2 = box.querySelector('[data-ob-name]'); if (q2) q2.value = keep.n; }
     if (keep.p) { var p2 = box.querySelector('[data-ob-phone]'); if (p2) p2.value = keep.p; }
+    if (keep.c) { var c2 = box.querySelector('[data-ob-city]'); if (c2) c2.value = keep.c; }
   }
   var _box = null;
   function refresh() { if (_box && _box.isConnected) welcome().then(function (w) { render(_box, w); }); try { if (global._notifPlace) global._notifPlace(doc.getElementById('notif-slot')); } catch (_) {} }
@@ -274,13 +285,17 @@
       if (act === 'close') return close(false);
       if (act === 'copy') return copyLink(b);
       if (act === 'browser') return openInBrowser();
+      if (act === 'mode-new' || act === 'mode-login') { st({ mode: act === 'mode-login' ? 'login' : 'new' }); return refresh(); }
       if (act === 'register') {
-        var err = _box.querySelector('[data-ob-err]'), nm = (_box.querySelector('[data-ob-name]') || {}).value, ph = (_box.querySelector('[data-ob-phone]') || {}).value;
+        var err = _box.querySelector('[data-ob-err]'), nm = (_box.querySelector('[data-ob-name]') || {}).value, ph = (_box.querySelector('[data-ob-phone]') || {}).value,
+          city = (_box.querySelector('[data-ob-city]') || {}).value || '', cons = _box.querySelector('[data-ob-consent]'), isLogin = st().mode === 'login';
+        if (cons && !cons.checked) { if (err) err.textContent = 'يلزم الموافقة على استلام العروض والإشعارات لإنشاء الحساب'; return; }
         b.disabled = true; var lbl = b.textContent; b.textContent = '…';
-        var rr = await register(nm, ph);
-        var MSG = { name: 'اكتب اسمك الكامل', phone: 'اكتب رقم موبايل صحيح', notif: 'يلزم السماح بالإشعارات لإتمام التسجيل', net: 'تعذّر الاتصال — حاول مجدداً', ios_install_first: 'على iPhone: ثبّت التطبيق أولاً ثم سجّل من داخله' };
+        var rr = await register(nm, ph, city, isLogin);
+        var MSG = { name: 'اكتب اسمك الكامل', phone: 'اكتب رقم موبايل صحيح', notif: 'يلزم السماح بالإشعارات لإتمام التسجيل', net: 'تعذّر الاتصال — حاول مجدداً', ios_install_first: 'على iPhone: ثبّت التطبيق أولاً ثم سجّل من داخله', not_found: 'هذا الرقم غير مسجَّل لدينا — أنشئ حساباً جديداً' };
         if (!rr.ok) { b.disabled = false; b.textContent = lbl; if (err) err.textContent = MSG[rr.why] || MSG.net; return; }
         if (rr.coupon) toast('تمّ تسجيلك — كوبون الترحيب ' + rr.coupon.code + ' جاهز في سلّتك', 'success');
+        else if (isLogin) toast('أهلاً بعودتك، ' + (regd() || {}).name, 'success');
         else if (rr.why === 'old_customer' || rr.why === 'had_welcome') toast('أهلاً بعودتك — عرض الترحيب مخصّص للزبائن الجدد، وستصلك عروضنا القادمة', 'success');
         else toast('تمّ تسجيلك بنجاح', 'success');
         return refresh();
@@ -305,7 +320,7 @@
     });
     doc.addEventListener('keydown', onKey);
     doc.body.appendChild(_box);
-    st({ seen: (st().seen || 0) + 1, lastAt: Date.now(), nextAt: Math.max(st().nextAt || 0, Date.now() + 864e5), appAsked: standalone() ? 1 : (st().appAsked || 0) });
+    st({ seen: (st().seen || 0) + 1, lastAt: Date.now(), appAsked: standalone() ? 1 : (st().appAsked || 0) });
     refresh();
     return _box;
   }
@@ -325,7 +340,8 @@
     var t0 = Date.now();
     (function wait() {
       if (doc.getElementById('intro-screen') && Date.now() - t0 < 8000) return setTimeout(wait, 300);
-      setTimeout(function () { if (!doc.querySelector('[data-gmt-modal]:not(#gmt-ob)') || Date.now() - t0 > 20000) open(); else setTimeout(wait, 1500); }, 1500);
+      /* (seq B1318 «اول ما يدخل فورا تنبثق») مباشرةً بعد الانترو */
+      setTimeout(function () { if (!doc.querySelector('[data-gmt-modal]:not(#gmt-ob)') || Date.now() - t0 > 20000) open(); else setTimeout(wait, 800); }, 250);
     })();
   }
   /* البطاقة الصغيرة بالقائمة (مكان «هل تريد إشعارات العروض؟» القديمة — كانت إذناً محلّياً بلا اشتراك) */

@@ -31,13 +31,14 @@ const sheet = pg => pg.evaluate(() => { const b = document.getElementById('gmt-o
   let { browser, pg, errs } = await H.open('store.html?onboard=1', { init: GUEST + UA(ANDROID) + PUSH('default'), wait: 6500 });
   let s = await sheet(pg);
   ok(!!s && s.modal === 'store-onboard', 'شاشة «مرحباً بك» طلعت لحالها أوّل ما فتح المتجر (data-gmt-modal)');
-  ok(s && /التسجيل وتفعيل الإشعارات/.test(s.txt) && /تثبيت التطبيق/.test(s.txt) && /General Media Tech/.test(s.txt), 'فيها: التسجيل وتفعيل الإشعارات · تثبيت التطبيق — تحت شعار الشركة');
+  ok(s && /إنشاء حساب/.test(s.txt) && /لديّ حساب/.test(s.txt) && /تثبيت التطبيق/.test(s.txt) && /General Media Tech/.test(s.txt) && /سجّل واحصل على كوبون خصم/.test(s.txt), 'نموذج رسمي (B1317): «سجّل واحصل على كوبون خصم» · إنشاء حساب / لديّ حساب · تثبيت التطبيق — تحت شعار الشركة');
+  ok(await pg.evaluate(() => !!document.querySelector('#gmt-ob [data-ob-city]') && document.querySelector('#gmt-ob [data-ob-consent]').checked && /\+963/.test(document.querySelector('#gmt-ob .ob-ph').textContent)), 'الحقول: الاسم · الموبايل (+963) · المدينة · موافقة العروض');
   ok(s && s.gift && /10%/.test(s.txt) && /الإكسسوارات/.test(s.txt) && /أسبوع/.test(s.txt), 'عرض الترحيب ظاهر: «خصم 10% على الإكسسوارات … صالح لمدّة أسبوع»');
   ok(await pg.evaluate(() => /سجّل واحصل على كوبون الترحيب/.test((document.getElementById('notif-prompt') || {}).innerHTML || '')), 'البطاقة الصغيرة بالقائمة: «سجّل واحصل على كوبون الترحيب»');
   const subs = await MK(pg);
   await pg.click('#gmt-ob [data-ob-act="register"]'); await pg.waitForTimeout(400);
   ok(/اسمك/.test(await pg.evaluate(() => document.querySelector('#gmt-ob [data-ob-err]').textContent)), 'بلا اسم ⇐ «اكتب اسمك الكامل» (ما بيتسجّل)');
-  await pg.fill('#gmt-ob [data-ob-name]', 'رنا الأحمد'); await pg.fill('#gmt-ob [data-ob-phone]', '0966 111 222');
+  await pg.fill('#gmt-ob [data-ob-name]', 'رنا الأحمد'); await pg.fill('#gmt-ob [data-ob-phone]', '0966 111 222'); await pg.selectOption('#gmt-ob [data-ob-city]', 'حلب');
   await pg.click('#gmt-ob [data-ob-act="register"]'); await pg.waitForTimeout(1500);
   const set = subs.find(b => b.action === 'sub_set');
   ok(!!set && JSON.stringify(set.topics) === JSON.stringify(['offers', 'new_products', 'discounts', 'restock']), 'التسجيل ⇐ اشتراك إشعارات حقيقي: العروض · الجديد · التخفيضات · وصول البضاعة');
@@ -45,7 +46,8 @@ const sheet = pg => pg.evaluate(() => { const b = document.getElementById('gmt-o
   const wc = (db.gmt_coupons || []).filter(c => c.kind === 'welcome');
   const days = wc[0] ? (Date.parse(wc[0].expires_at + (/Z$/.test(wc[0].expires_at) ? '' : 'Z')) - Date.now()) / 864e5 : 0;
   ok(wc.length === 1 && !wc[0].is_used && days > 6.9 && days < 7.1, 'زبون جديد ⇐ كوبون شخصي ' + (wc[0] || {}).code + ' صالح ٧ أيام (مو مستعمل)');
-  ok((db.gmt_customers || []).some(c => /966111222/.test(String(c.phone || '').replace(/\D/g, ''))), 'انسجّل عندنا كزبون (سجلّ الزبائن)');
+  const cu = (db.gmt_customers || []).find(c => /966111222/.test(String(c.phone || '').replace(/\D/g, '')));
+  ok(cu && cu.signup_at && cu.city === 'حلب' && cu.source === 'store_signup' && cu.signup_coupon === (wc[0] || {}).code, 'انسجّل عندنا كزبون: سجلّ الزبائن + المدينة + وقت التسجيل + كوبونه (لشاشة «زبائن المتجر»)');
   s = await sheet(pg);
   ok(s && /كوبون الترحيب الخاصّ بك/.test(s.txt) && s.txt.indexOf((wc[0] || {}).code) !== -1 && /صالح حتى/.test(s.txt), 'الشاشة بتعرض الكوبون وتاريخ انتهائه: «يُطبَّق تلقائياً في سلّتك»');
   await pg.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = () => { window.__prompted = 1; }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); });
@@ -64,6 +66,17 @@ const sheet = pg => pg.evaluate(() => { const b = document.getElementById('gmt-o
   ok(await pg.evaluate(() => !localStorage.getItem('gmt_store_wcoupon')), 'بعد الطلب الكوبون انشال من الجهاز');
   const again = await regIn(pg, 'رنا الأحمد', '+963 966 111 222');
   ok(again.ok && !again.coupon && again.why === 'had_welcome', 'نفس الرقم (بصيغة ثانية) بيسجّل مرّة ثانية ⇐ ما في كوبون ثاني');
+  await browser.close();
+
+  /* «لديّ حساب»: جهاز ثاني بنفس الرقم ⇐ دخول بالرقم بس */
+  ({ browser, pg } = await H.open('store.html?onboard=1', { init: GUEST + UA(ANDROID) + PUSH('granted') + ";localStorage.setItem('gmt_store_push_on','1');", wait: 6000 }));
+  await MK(pg);
+  await pg.click('#gmt-ob [data-ob-act="mode-login"]'); await pg.waitForTimeout(300);
+  ok(await pg.evaluate(() => !document.querySelector('#gmt-ob [data-ob-name]') && !!document.querySelector('#gmt-ob [data-ob-phone]') && /تسجيل الدخول/.test(document.querySelector('#gmt-ob [data-ob-act="register"]').textContent)), '«لديّ حساب» ⇐ الرقم بس وزرّ «تسجيل الدخول»');
+  await pg.fill('#gmt-ob [data-ob-phone]', '0999 000 111'); await pg.click('#gmt-ob [data-ob-act="register"]'); await pg.waitForTimeout(900);
+  ok(/غير مسجَّل/.test(await pg.evaluate(() => document.querySelector('#gmt-ob [data-ob-err]').textContent)), 'رقم مو مسجّل ⇐ «هذا الرقم غير مسجَّل لدينا — أنشئ حساباً جديداً»');
+  await pg.fill('#gmt-ob [data-ob-phone]', '966111222'); await pg.click('#gmt-ob [data-ob-act="register"]'); await pg.waitForTimeout(1200);
+  ok(await pg.evaluate(() => /مرحباً رنا الأحمد/.test(document.getElementById('gmt-ob').innerText)), 'الدخول بالرقم ⇐ «مرحباً رنا الأحمد» (اسمه من سجلّ الزبائن)');
   await browser.close();
 
   ({ browser, pg } = await H.open('store.html?onboard=1', { init: GUEST + UA(ANDROID) + PUSH('default'), wait: 6000 }));

@@ -183,30 +183,41 @@ class H(BaseHTTPRequestHandler):
                     'max_discount': float(cfg.get('max_discount') or 0), 'ends_at': cfg.get('ends_at') or None, 'left': (mx - used) if mx > 0 else None,
                     'scope': 'cap' if cfg.get('scope') == 'cap' else 'acc', 'main_cap': float(cfg.get('main_cap') or 25)}
         if fn == 'gmt_welcome_info': return info()
-        if fn == 'gmt_store_register':   # (seq B1301) كالقاعدة: زبون جديد ⇐ كوبون شخصي لأيام · القديم لا · نفس الرقم ⇐ نفس الكوبون
+        if fn == 'gmt_store_register':   # (seq B1301 · B1317) كالقاعدة: إنشاء حساب/دخول · سجلّ الزبائن · زبون جديد ⇐ كوبون شخصي
             d = re.sub(r'\D', '', str(b.get('p_phone') or ''))[-9:]
-            if len(d) < 8: return {'ok': False, 'why': 'phone'}
-            if len(str(b.get('p_name') or '').strip()) < 2: return {'ok': False, 'why': 'name'}
+            if len(d) < 9: return {'ok': False, 'why': 'phone'}
+            custs = tbl('gmt_customers'); cust = [x for x in custs if re.sub(r'\D', '', str(x.get('phone') or ''))[-9:] == d]
+            nm = str(b.get('p_name') or '').strip()
+            if b.get('p_login'):
+                if not cust: return {'ok': False, 'why': 'not_found'}
+                nm = cust[0].get('name') or 'زبون'
+            elif len(nm) < 2: return {'ok': False, 'why': 'name'}
             k = hashlib.md5(('gmt-welcome|' + d).encode()).hexdigest()
             for sb_ in tbl('gmt_subscribers'):
-                if b.get('p_endpoint') and sb_.get('endpoint') == b.get('p_endpoint'): sb_['phone_key'] = k; sb_['customer_name'] = b.get('p_name')
+                if b.get('p_endpoint') and sb_.get('endpoint') == b.get('p_endpoint'): sb_['phone_key'] = k; sb_['customer_name'] = nm
+            old = bool(cust) or bool([o for o in tbl('gmt_orders') if re.sub(r'\D', '', str(o.get('phone') or ''))[-9:] == d and not o.get('is_deleted')])
+            city = str(b.get('p_city') or '').strip() or None
+            if not cust:
+                c0 = {'id': len(custs) + 5000, 'name': nm, 'phone': '0' + d, 'branch_name': 'المتجر الإلكتروني', 'source': 'store_signup', 'signup_at': now, 'city': city, 'created_at': now}
+                custs.append(c0); cust = [c0]
+            else:
+                c0 = cust[0]; c0['signup_at'] = c0.get('signup_at') or now; c0['city'] = city or c0.get('city'); c0['name'] = c0.get('name') or nm; c0['source'] = c0.get('source') or 'store_signup'
             pick = lambda c: {x: c.get(x) for x in ('code','expires_at','discount_type','discount_value','min_purchase','max_discount','scope','main_cap')}
             ex = [c for c in cps if c.get('kind') == 'welcome' and c.get('phone_key') == k]
             if ex:
                 c = ex[-1]
-                if not c.get('is_used') and not expired(c): return {'ok': True, 'new': False, 'coupon': pick(c)}
-                return {'ok': True, 'new': False, 'why': 'had_welcome'}
-            old = [x for x in tbl('gmt_customers') if re.sub(r'\D', '', str(x.get('phone') or ''))[-9:] == d] or [o for o in tbl('gmt_orders') if re.sub(r'\D', '', str(o.get('phone') or ''))[-9:] == d and not o.get('is_deleted')]
-            if old: return {'ok': True, 'new': False, 'why': 'old_customer'}
+                if not c.get('is_used') and not expired(c): return {'ok': True, 'new': False, 'name': nm, 'coupon': pick(c)}
+                return {'ok': True, 'new': False, 'name': nm, 'why': 'had_welcome'}
+            if old: return {'ok': True, 'new': False, 'name': nm, 'why': 'old_customer'}
             i = info()
-            if not i.get('on'): return {'ok': True, 'new': True, 'why': i.get('why') or 'off'}
+            if not i.get('on'): return {'ok': True, 'new': True, 'name': nm, 'why': i.get('why') or 'off'}
             days = int(cfg.get('days') or 7)
             exp = (datetime.datetime.utcnow() + datetime.timedelta(days=days)).isoformat()
             c = {'id': len(cps) + 2000, 'code': 'W-' + ''.join(random.choice('ABCDEF0123456789') for _ in range(6)), 'customer_name': 'ترحيب المتجر — ' + str(b.get('p_name')),
                  'discount_type': i['discount_type'], 'discount_value': i['discount_value'], 'min_purchase': i['min_purchase'] or None, 'max_discount': i['max_discount'] or None,
                  'is_used': False, 'expires_at': exp, 'kind': 'welcome', 'phone_key': k, 'scope': i['scope'], 'main_cap': i['main_cap'], 'reminded': 0, 'created_at': now}
-            cps.append(c)
-            return {'ok': True, 'new': True, 'coupon': pick(c)}
+            cps.append(c); cust[0]['signup_coupon'] = c['code']
+            return {'ok': True, 'new': True, 'name': nm, 'coupon': pick(c)}
         if fn == 'gmt_welcome_claim':
             d = re.sub(r'\D', '', str(b.get('p_phone') or ''))[-9:]
             if len(d) < 8: return {'ok': False, 'why': 'phone'}
