@@ -77,6 +77,10 @@ ok(/GMTPoPay\.setCostState/.test(adm), 'P9: «✅ تسجيل الدفع» بال
 { const ob = read('gmt-store-onboard.js'), ui = ob.slice(ob.indexOf('/* ── الواجهة'));
   const emo = ui.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) || [];
   ok(!emo.length && !/linear-gradient/.test(ui) && /logo\.jpg/.test(ui) && /#D5001C/.test(ui), 'P15: شاشة «مرحباً بك» للزبون: بلا إيموجي ولا تدرّجات · فيها الشعار ولون الهويّة (seq B1300)' + (emo.length ? ' — ' + emo.slice(0, 5).join(' ') : '')); }
+/* ── P16 (B1319 · B1321): «ممنوع شي بلا صور او بلا سعر او حتى بلا مواصفات» — بوّابة الاكتمال على كلّ منتجات المتجر ── */
+{ const st = read('store.html');
+  ok(/store\.products\s*=\s*_gmtGate\(/.test(st) && /function gmtIncomplete\(/.test(st) && /miss\.push\('صور'\)/.test(st) && /miss\.push\('سعر'\)/.test(st) && /miss\.push\('مواصفات'\)/.test(st),
+    'P16: المتجر بيمرّق كلّ المنتجات من بوّابة الاكتمال (صور · سعر · مواصفات) قبل العرض للزبون (seq B1321)'); }
 /* ── P10: ضغطة بترجع بصمت ── */
 const silent = [];
 ['inventory.html', 'pos.html', 'orders.html', 'purchase.html'].forEach(f => { const s = read(f); const re = /function (\w*[Oo]pen\w*)\([^)]*\)\s*\{\s*\n?\s*const p = [^;]+;\s*if \(!p[^)]*\) return;/g; let m; while ((m = re.exec(s))) silent.push(f + ':' + m[1]); });

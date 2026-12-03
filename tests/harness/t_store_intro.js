@@ -9,6 +9,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 async function probe({ storeDelay = 0, cached = false } = {}) {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  await ctx.addInitScript("try{localStorage.setItem('gmt_store_gate_off','1')}catch(_){}");   // (seq B1321) تجهيزات مبسّطة — بوّابة الاكتمال لها اختبارها t_store_gate
   const pg = await ctx.newPage(); const errs = [];
   pg.on('pageerror', e => errs.push(String(e).slice(0, 200)));
   await ctx.route(/^https:\/\/(?!127)/, r => r.fulfill({ status: 404, body: '' }));
