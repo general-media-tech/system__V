@@ -47,7 +47,7 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:15px/1.7 'Segoe UI',Tahoma
     <div class="bar" style="margin:8px 0 0"><button class="btn p" type="button" data-sg-tpl-save>💾 حفظ الكليشة</button><button class="btn" type="button" data-sg-tpl-reset>↩️ الافتراضية</button><button class="btn" type="button" data-sg-tpl-close>إغلاق</button></div>
   </div>
   <div class="bar">
-    <div class="seg" id="seg"><button type="button" data-f="new" class="on">ما تواصلنا معهم</button><button type="button" data-f="all">الكلّ</button></div>
+    <div class="seg" id="seg"><button type="button" data-f="new" class="on">ما تواصلنا معهم</button><button type="button" data-f="all">الكلّ</button><button type="button" data-f="story" data-st-tab>📸 طلبات الستوري <span id="st-n"></span></button></div>
     <input id="q" type="search" placeholder="ابحث بالاسم أو الرقم أو المدينة">
   </div>
   <div class="msg" id="msg"></div>
@@ -60,7 +60,7 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:15px/1.7 'Segoe UI',Tahoma
   var $ = function (id) { return document.getElementById(id); };
   var KEY = 'store_signup_msg';
   var DEF = 'مرحباً {الاسم}،\nشكراً لتسجيلك في متجر General Media Tech — الوكيل الرسمي لـ Canon.\n{الكوبون}\nتصفّح أحدث المنتجات والعروض: {الرابط}\nنحن في خدمتك لأيّ استفسار.';
-  var rows = [], coupons = {}, F = 'new', TPL = DEF;
+  var rows = [], coupons = {}, F = /^#story/.test(location.hash) ? 'story' : 'new', TPL = DEF, claims = [];
   function db() { return (window.GMT_DB && GMT_DB.MAIN) || null; }
   function H(extra) { var d = db(); return Object.assign({ apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json' }, extra || {}); }
   function get(p) { var d = db(); return fetch(d.url + '/rest/v1/' + p, { headers: H() }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }); }
@@ -78,7 +78,43 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:15px/1.7 'Segoe UI',Tahoma
     var cl = cp && !cp.is_used && (!cp.expires_at || Date.parse(cp.expires_at) > Date.now()) ? 'كوبون الترحيب الخاصّ بك: ' + cp.code + (cp.expires_at ? ' (صالح حتى ' + new Date(cp.expires_at).toLocaleDateString('ar-SY-u-nu-latn') + ')' : '') + ' — يُطبَّق تلقائياً في سلّتك.' : '';
     return TPL.replace(/\{الاسم\}/g, r.name || '').replace(/\{المدينة\}/g, r.city || '').replace(/\{الرابط\}/g, site()).replace(/\{الكوبون\}/g, cl).replace(/\n{3,}/g, '\n\n').replace(/^\s*\n/gm, function (m) { return m; }).trim();
   }
+  /* (seq B1328 · STO-D12) 📸 طلبات «شارك ستوري وخذ كوبون»: افتح حسابه بإنستغرام ⇐ تأكّد إنّو الستوري منشور وذاكرنا ⇐ ✅ موافقة (كوبون S- لحسابه + إشعار)
+     أو ❌ رفض بسبب (إشعار) · القرار من دالّة القاعدة بس وللموظّف بس (جلسة الخادم) · الأحدث فوق · سجلّ التدقيق */
+  var ST = { pending: ['tag new', 'بانتظار المراجعة'], approved: ['tag done', '✓ انعطى كوبون'], rejected: ['tag cp', 'مرفوض'] };
+  function paintStory() {
+    var q = ($('q').value || '').trim().toLowerCase();
+    var list = claims.filter(function (c) { return !q || [c.customer_name, c.handle].join(' ').toLowerCase().indexOf(q) !== -1; });
+    $('msg').textContent = 'طلبات الستوري: ' + claims.length + ' · بالانتظار: ' + claims.filter(function (c) { return c.status === 'pending'; }).length;
+    $('list').innerHTML = list.length ? list.map(function (c) {
+      var t = ST[c.status] || ST.pending;
+      return '<div class="card" data-st-row="' + esc(c.id) + '"><div class="who"><b>' + esc(c.customer_name || '—') + '</b><span class="' + t[0] + '">' + t[1] + '</span>' +
+        (c.coupon_code ? '<span class="tag cp">' + esc(c.coupon_code) + '</span>' : '') +
+        '<div class="s"><a href="https://instagram.com/' + encodeURIComponent(c.handle) + '" target="_blank" rel="noopener" dir="ltr" style="color:var(--red);font-weight:800">@' + esc(c.handle) + '</a> · طلب ' + esc(fmt(c.created_at)) +
+        (c.decided_at ? ' · ' + esc(c.decided_by || '') + ' ' + esc(fmt(c.decided_at)) : '') + (c.note ? ' · السبب: ' + esc(c.note) : '') + '</div></div>' +
+        (c.status === 'pending' ? '<a class="btn" href="https://instagram.com/' + encodeURIComponent(c.handle) + '" target="_blank" rel="noopener">📷 افتح حسابه</a>' +
+          '<button class="btn p" type="button" data-st-ok="' + esc(c.id) + '">✅ موافقة — أعطه الكوبون</button>' +
+          '<input data-st-note="' + esc(c.id) + '" placeholder="سبب الرفض (اختياري)" style="padding:7px 10px;border:1.5px solid var(--ln);border-radius:11px;font:inherit;font-size:13px;min-width:150px">' +
+          '<button class="btn" type="button" data-st-no="' + esc(c.id) + '">❌ رفض</button>' : '') + '</div>';
+    }).join('') : '<div class="s" style="color:var(--mu);padding:14px">' + (claims.length ? 'ما في نتائج' : 'لسّا ما في طلبات ستوري — الإعداد من نقطة البيع ⇐ الكوبونات ⇐ 📸 ستوري وخذ كوبون') + '</div>';
+  }
+  async function loadStory() {
+    claims = await get('gmt_story_claims?select=*&order=created_at.desc&limit=300') || [];
+    var n = claims.filter(function (c) { return c.status === 'pending'; }).length; $('st-n').textContent = n ? '(' + n + ')' : '';
+    if (F === 'story') paintStory();
+  }
+  async function decide(id, ok, note, b) {
+    var d = db(); b.disabled = true;
+    var r = await fetch(d.url + '/rest/v1/rpc/gmt_story_decide', { method: 'POST', headers: H(), body: JSON.stringify({ p_id: Number(id), p_ok: ok, p_by: who(), p_note: note || null }) })
+      .then(function (x) { return x.ok ? x.json() : null; }).catch(function () { return null; });
+    b.disabled = false;
+    var c = claims.filter(function (x) { return String(x.id) === String(id); })[0] || {};
+    if (!r || !r.ok) { $('msg').textContent = '⛔ ما انحفظ القرار: ' + (r && r.why === 'staff_only' ? 'ادخل بحسابك (جلسة الموظّف) وجرّب من جديد' : r && r.why === 'no_reward' ? 'ما في قيمة كوبون بإعداد الستوري' : r && r.why === 'done' ? 'انحسم قبل' : 'تحقّق من الاتصال'); return loadStory(); }
+    audit(ok ? 'story_approve' : 'story_reject', id, c.customer_name, (ok ? 'موافقة · كوبون ' + (r.code || '') : 'رفض' + (note ? ' · ' + note : '')) + ' · @' + (c.handle || ''));
+    $('msg').textContent = ok ? '✅ انعطى ' + (c.customer_name || '') + ' كوبون ' + (r.code || '') + ' ووصله إشعار' : '❌ انرفض الطلب ووصله إشعار';
+    await loadStory();
+  }
   function paint() {
+    if (F === 'story') return paintStory();
     var q = ($('q').value || '').trim().toLowerCase();
     var list = rows.filter(function (r) { return (F === 'all' || !r.contacted_at) && (!q || [r.name, r.phone, r.city].join(' ').toLowerCase().indexOf(q) !== -1); });
     $('msg').textContent = rows.length ? ('المسجّلين: ' + rows.length + ' · ما تواصلنا معهم: ' + rows.filter(function (r) { return !r.contacted_at; }).length) : '';
@@ -106,6 +142,8 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:15px/1.7 'Segoe UI',Tahoma
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-st-ok')) return decide(b.getAttribute('data-st-ok'), true, '', b);
+    if (b.hasAttribute('data-st-no')) { var ni = document.querySelector('[data-st-note="' + b.getAttribute('data-st-no') + '"]'); return decide(b.getAttribute('data-st-no'), false, ni ? ni.value.trim() : '', b); }
     var id = b.getAttribute('data-sg-wa') || b.getAttribute('data-sg-copy') || b.getAttribute('data-sg-done');
     var r = id && rows.filter(function (x) { return String(x.id) === String(id); })[0];
     if (b.hasAttribute('data-sg-wa') && r) { var n = wa(r.phone); if (!n) { $('msg').textContent = 'رقم غير صالح'; return; } window.open('https://wa.me/' + n + '?text=' + encodeURIComponent(fill(r)), '_blank'); markDone(r, 'واتساب بالكليشة'); }
@@ -122,14 +160,15 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:15px/1.7 'Segoe UI',Tahoma
     }
   });
   $('q').addEventListener('input', paint);
-  load();
+  if (F === 'story') [].forEach.call(document.querySelectorAll('#seg button'), function (x) { x.classList.toggle('on', x.getAttribute('data-f') === 'story'); });
+  load(); loadStory();
 })();
 </script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261202b67" defer></script>
 <script src="gmt-pwa.js?v=20261202b82"></script>
-<script src="gmt-whatsnew.js?v=20261203b92"></script>
+<script src="gmt-whatsnew.js?v=20261203b93"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

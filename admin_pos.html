@@ -4764,7 +4764,7 @@ function renderCustomerList(searchId) {
         <button class="btn btn-ghost btn-sm" onclick="viewCustomerInvoices('${escH(cust.phone)}','${escH(cust.name)}')">📋 فواتيره</button>
         <button class="btn btn-ghost btn-sm" onclick="editCustomerInfo('${escH(String(cust.id))}')">✏️ الاسم والعنوان</button>
         <button class="btn btn-ghost btn-sm" onclick="editCustomerNote('${escH(String(cust.id))}')">📝 ملاحظة</button>
-        ${isBlocked ? '' : `<button class="btn btn-sm" data-cust-coupon style="background:#fef2f2;color:#b91c1c;border:1.5px solid #fecaca;" onclick="openCouponForCustomer('${escH(cust.name)}')">🎟️ كوبون خصم</button>`}
+        ${isBlocked ? '' : `<button class="btn btn-sm" data-cust-coupon style="background:#fef2f2;color:#b91c1c;border:1.5px solid #fecaca;" onclick="openCouponForCustomer('${escH(cust.name)}','${escH(String(cust.phone||'').replace(/[^\d+]/g,''))}')">🎟️ كوبون خصم</button>`}
         <button class="btn btn-sm" style="background:#0f172a;color:#fff;border:0;" onclick="openCustomerProfile('${escH(cust.phone)}','${escH(cust.name)}')">👤 الملف الكامل</button>
         <button class="btn btn-sm" data-cust-ledger style="background:#15803d;color:#fff;border:0;" onclick="openCustLedger('${escH(String(cust.id))}')">📒 الحساب والدين</button>
       </div>
@@ -5931,6 +5931,7 @@ async function renderCoupons() {
         <button class="btn btn-ghost btn-sm" data-camp-open onclick="openCampaignCodes()">📣 أكواد الحملات</button>
         <button class="btn btn-ghost btn-sm" data-tiers-open onclick="openStoreTiers()">🪜 عرض الدرجات</button>
         <button class="btn btn-ghost btn-sm" data-ref-cfg-open onclick="openStoreReferral()">👥 رشّح لصديق</button>
+        <button class="btn btn-ghost btn-sm" data-story-cfg-open onclick="openStoreStory()">📸 ستوري وخذ كوبون</button>
         <button class="btn btn-red btn-sm" onclick="openCreateCouponModal()">＋ إنشاء كوبون</button>
       </div>
     </div>
@@ -5999,12 +6000,14 @@ async function renderCoupons() {
 
 /* (TASK-A0536 · المالك seq 874) «كوبون/خصم من إدارة العميل مباشرة»: زرّ «🎟️ كوبون خصم» في بطاقة العميل يفتح نافذة الكوبون نفسها
    باسمه وكودٍ مولَّد — لا نسخ ولا بحث عن الاسم من جديد. (المحظور بلا زرّ) */
-function openCouponForCustomer(name) {
-  openCreateCouponModal({ customer: name });
+function openCouponForCustomer(name, phone) {
+  openCreateCouponModal({ customer: name, phone: phone || '' });
 }
 window.openCouponForCustomer = openCouponForCustomer;
+let _cpPhone = '';
 function openCreateCouponModal(opts) {
   opts = opts || {};
+  _cpPhone = String(opts.phone || '').replace(/[^\d+]/g, '');
   document.getElementById('modal-title').textContent = opts.customer ? '🎟️ كوبون خصم لـ«' + opts.customer + '»' : '🎟️ إنشاء كوبون خصم';
   document.getElementById('modal-body').innerHTML = `
     <div style="display:flex;flex-direction:column;gap:12px;">
@@ -6022,6 +6025,9 @@ function openCreateCouponModal(opts) {
         <label class="form-label">اسم العميل (اختياري)</label>
         <input id="cp-cust" type="text" class="form-input" placeholder="يمكن تركه فارغاً للعموم — أو اكتب واختر من السجلّ" data-cust-pick>
       </div>
+      ${_cpPhone.replace(/\D/g, '').length >= 9 ? `<label data-cp-attach-wrap style="display:flex;gap:8px;align-items:flex-start;border:1.5px solid #fecaca;background:#fef2f2;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:700;line-height:1.6">
+        <input type="checkbox" id="cp-attach" checked style="width:18px;height:18px;margin-top:3px">
+        <span>📲 أضفه لحسابه بالمتجر وابعتله إشعار<br><small style="font-weight:600;color:var(--text3)">(seq B1328) بيشوفه بـ«حسابي» بالمتجر مع زرّ «استعمله» — وإذا لسّا ما سجّل بالمتجر بيلاقيه أوّل ما يسجّل برقمه</small></span></label>` : ''}
       <div>
         <label class="form-label">نوع الخصم</label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -6219,6 +6225,64 @@ async function saveStoreReferral() {
     showToast(cfg.on ? '✅ «رشّح لصديق» شغّال بالمتجر' : '⏸️ «رشّح لصديق» موقوف', 'ok'); closeModal();
   } catch (e) { showToast('⛔ ما انحفظ: ' + e.message, 'err'); }
 }
+/* ══ (seq B1328 · STO-D12) 📸 «شارك ستوري وخذ كوبون» — الزبون المسجّل بينشر صورة المتجر على ستوري إنستغرام وبيذكر حسابنا
+   ⇐ طلب ⇐ الموظّف بيتأكّد من «زبائن المتجر» ⇐ موافقة: كوبون S- لحسابه + إشعار · رفض: إشعار · gmt_settings.store_story
+   اسم الحساب الافتراضي من رابط إنستغرام الشركة الموجود بالنظام (gmt-invoice-tpl.js — الفواتير) ══ */
+const STORY_HANDLE_DEFAULT = 'canon_general_media_tech963';
+function _storyLink() {
+  let b = (window.GMT_LINKS && GMT_LINKS.base) || '';
+  if (!/^https?:\/\//.test(b)) b = location.origin + location.pathname.replace(/[^/]*$/, '');
+  return b.replace(/\/?$/, '/') + 'store.html?story=1&src=story';
+}
+async function openStoreStory() {
+  let cfg = {};
+  try { const r = await sb('GET', '/rest/v1/gmt_settings?key=eq.store_story&select=value'); cfg = (Array.isArray(r) && r[0]) ? JSON.parse(r[0].value || '{}') : {}; } catch (_) { cfg = {}; }
+  const v = (k, d) => cfg[k] == null || cfg[k] === '' ? d : cfg[k];
+  document.getElementById('modal-title').textContent = '📸 شارك ستوري وخذ كوبون';
+  document.getElementById('modal-body').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:10px" data-story-form>
+      <div style="font-size:12px;color:var(--text3);line-height:1.7">الزبون المسجّل بالمتجر بيفتح «حسابي» أو <b>الرابط اللي بتبعتله</b> ⇐ بياخد صورة ستوري جاهزة بشعارنا ⇐ بينشرها وبيذكر حسابنا ⇐ بيكتب اسم حسابه ⇐ بيوصلكم طلب (تيليغرام + <a href="زبائن_المتجر.html#story" style="color:var(--red);font-weight:800">👥 زبائن المتجر ⇐ 📸 طلبات الستوري</a>) ⇐ <b>بتتأكّدوا وبتوافقوا</b> ⇐ الكوبون بينضاف لحسابه بإشعار. ما في فحص آلي للستوري.</div>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:800"><input type="checkbox" id="st-on" ${cfg.on ? 'checked' : ''} style="width:20px;height:20px"> العرض شغّال</label>
+      <div><label class="form-label">حسابنا على إنستغرام (اللي لازم يذكره)</label><input id="st-handle" class="form-input" dir="ltr" value="${escH(v('handle', STORY_HANDLE_DEFAULT))}"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><label class="form-label">الكوبون — النوع</label><select id="st-type" class="form-input"><option value="fixed" ${v('discount_type', 'fixed') !== 'percent' ? 'selected' : ''}>$ مبلغ</option><option value="percent" ${v('discount_type') === 'percent' ? 'selected' : ''}>% نسبة</option></select></div>
+        <div><label class="form-label">القيمة</label><input id="st-val" type="number" min="0" step="0.5" class="form-input" value="${v('discount_value', '')}" placeholder="3"></div>
+        <div><label class="form-label">الحدّ الأدنى للطلب $</label><input id="st-min" type="number" min="0" step="1" class="form-input" value="${v('min_purchase', '')}" placeholder="0 = بلا حدّ"></div>
+        <div><label class="form-label">صالح كم يوم</label><input id="st-days" type="number" min="1" max="180" step="1" class="form-input" value="${v('days', 14)}"></div>
+        <div><label class="form-label">أقصى خصم $ (للنسبة)</label><input id="st-max" type="number" min="0" step="1" class="form-input" value="${v('max_discount', '')}" placeholder="0 = بلا حدّ"></div>
+        <div><label class="form-label">مرّة كلّ كم يوم للزبون</label><input id="st-every" type="number" min="1" max="365" step="1" class="form-input" value="${v('every_days', 30)}"></div>
+      </div>
+      <div style="border:1px solid var(--border,#e5e7eb);border-radius:10px;padding:8px 10px">
+        <div class="form-label" style="margin-bottom:4px">الكوبون على شو؟</div>
+        <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:3px 0"><input type="radio" name="st-scope" value="acc" ${v('scope', 'acc') !== 'cap' ? 'checked' : ''}> الإكسسوارات بس (بدون الكاميرات والعدسات والدرونات)</label>
+        <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:3px 0;flex-wrap:wrap"><input type="radio" name="st-scope" value="cap" ${v('scope') === 'cap' ? 'checked' : ''}> الكلّ — والكاميرات والعدسات والدرونات بخصم أقصاه <input id="st-maincap" type="number" min="0" step="1" class="form-input" style="width:70px;padding:3px 6px" value="${v('main_cap', 25)}"> $</label>
+      </div>
+      <div style="border:1.5px dashed var(--border,#d1d5db);border-radius:10px;padding:8px 10px">
+        <div class="form-label" style="margin-bottom:4px">🔗 الرابط اللي بتبعته للزبون</div>
+        <div style="display:flex;gap:6px"><input readonly id="st-link" class="form-input" dir="ltr" value="${escH(_storyLink())}" style="flex:1;font-size:12px">
+        <button class="btn btn-ghost btn-sm" data-story-copy onclick="try{navigator.clipboard.writeText(document.getElementById('st-link').value);showToast('انتسخ الرابط','ok')}catch(_){}">نسخ</button></div>
+      </div>
+      <button class="btn btn-red" data-story-save onclick="saveStoreStory()">💾 حفظ</button>
+    </div>`;
+  document.getElementById('modal').style.display = 'flex';
+}
+async function saveStoreStory() {
+  const g = id => document.getElementById(id), num = id => parseFloat(g(id).value || 0) || 0;
+  const handle = g('st-handle').value.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '');
+  const cfg = { on: g('st-on').checked, handle, discount_type: g('st-type').value === 'percent' ? 'percent' : 'fixed', discount_value: num('st-val'), min_purchase: num('st-min'),
+    max_discount: num('st-max'), days: Math.max(1, Math.min(180, Math.round(num('st-days')) || 14)), every_days: Math.max(1, Math.min(365, Math.round(num('st-every')) || 30)),
+    scope: (document.querySelector('input[name="st-scope"]:checked') || {}).value === 'cap' ? 'cap' : 'acc', main_cap: num('st-maincap') || 25,
+    by: (window.currentUser && (currentUser.display_name || currentUser.username)) || '', at: new Date().toISOString() };
+  if (handle && !/^[A-Za-z0-9._]{2,30}$/.test(handle)) { showToast('اسم حساب إنستغرام غلط — أحرف إنكليزية وأرقام ونقطة وشحطة سفلية بس', 'err'); return; }
+  if (cfg.on && !handle) { showToast('اكتب حسابنا على إنستغرام', 'err'); return; }
+  if (cfg.on && !(cfg.discount_value > 0)) { showToast('حطّ قيمة الكوبون أكبر من صفر', 'err'); return; }
+  if (cfg.discount_type === 'percent' && cfg.discount_value > 100) { showToast('النسبة لازم تكون 100% أو أقلّ', 'err'); return; }
+  try {
+    await sb('POST', '/rest/v1/gmt_settings?on_conflict=key', { key: 'store_story', value: JSON.stringify(cfg) }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
+    try { await GMTAudit?.log?.({ action: 'store_story_set', entity: 'gmt_settings', entityId: 'store_story', reason: (cfg.on ? 'تشغيل' : 'إيقاف') + ' ستوري وخذ كوبون · @' + handle + ' · ' + cfg.discount_value + (cfg.discount_type === 'percent' ? '%' : '$') }); } catch (_) {}
+    showToast(cfg.on ? '✅ «ستوري وخذ كوبون» شغّال' : '⏸️ «ستوري وخذ كوبون» موقوف', 'ok'); closeModal();
+  } catch (e) { showToast('⛔ ما انحفظ: ' + e.message, 'err'); }
+}
 let _campCats = null;
 async function _campStoreCats() {
   if (_campCats) return _campCats;
@@ -6372,7 +6436,16 @@ async function saveCoupon() {
     });
     /* 🛡️ لا رسالة نجاح بلا تحقّق — الحفظ الصامت يوهم بوجود كوبون غير موجود */
     if (_res && _res.error) { showToast('⛔ لم يُحفظ الكوبون: ' + (_res.error.message||_res.error), 'err'); return; }
-    showToast('✅ تم إنشاء الكوبون: ' + code, 'ok');
+    /* (seq B1328 · STO-D11) من ملفّ العميل: الكوبون لحسابه بالمتجر + إشعار — الربط للموظّف بس (جلسة الخادم) */
+    let _att = '';
+    if (_cpPhone && document.getElementById('cp-attach')?.checked) {
+      try {
+        const a = await sb('POST', '/rest/v1/rpc/gmt_coupon_attach', { p_code: code, p_phone: _cpPhone, p_notify: true });
+        _att = a && a.ok ? (a.registered ? ' · انضاف لحسابه بالمتجر ووصله إشعار' : ' · انضاف لحسابه — بيلاقيه أوّل ما يسجّل بالمتجر برقمه')
+             : ' · ⚠️ ما انربط بحسابه' + (a && a.why === 'staff_only' ? ' (ادخل بحسابك وجرّب من جديد)' : '');
+      } catch (e) { _att = ' · ⚠️ ما انربط بحسابه: ' + e.message; }
+    }
+    showToast('✅ تم إنشاء الكوبون: ' + code + _att, _att.includes('⚠️') ? 'err' : 'ok');
     closeModal();
     renderCoupons();
   } catch(e) {
@@ -7787,7 +7860,7 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261203b92"></script>
+<script src="gmt-whatsnew.js?v=20261203b93"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

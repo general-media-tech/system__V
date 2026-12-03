@@ -49,7 +49,7 @@
   }
   function base() {
     var b = '';
-    try { b = (global.GMT_LINKS && global.GMT_LINKS.publicBase) || ''; } catch (_) {}
+    try { b = (global.GMT_LINKS && global.GMT_LINKS.base) || ''; if (!/^https?:\/\//.test(b)) b = ''; } catch (_) {}   /* (B1328) كان publicBase (مو موجود) ⇐ بعد الدومين كان الرابط بيضلّ عالعنوان القديم */
     if (!b) b = global.location.origin + global.location.pathname.replace(/[^/]*$/, '');
     return b.replace(/\/?$/, '/');
   }

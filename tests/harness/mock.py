@@ -174,6 +174,69 @@ class H(BaseHTTPRequestHandler):
             t = sorted([x for x in (j.get('tiers') or []) if float(x.get('min') or 0) > 0 and 0 < float(x.get('off') or 0) < float(x.get('min') or 0)], key=lambda x: float(x['min']))
             if not t: return {'on': False}
             return {'on': True, 'title': j.get('title') or '', 'tiers': t, 'scope': 'acc' if j.get('scope') == 'acc' else 'all', 'ends_at': j.get('ends_at') or None}
+        if fn in ('gmt_store_me', 'gmt_coupon_attach', 'gmt_story_claim', 'gmt_story_decide'):   # (seq B1328) كـtools/sql/B1328_store_account.sql
+            rows = [r for r in tbl('gmt_settings') if r.get('key') == 'store_story']
+            try: j = _j.loads(rows[0].get('value') or '{}') if rows else {}
+            except Exception: j = {}
+            claims = tbl('gmt_story_claims'); nowd = datetime.datetime.utcnow()
+            def sub(ep): return next((x for x in tbl('gmt_subscribers') if x.get('endpoint') == ep and x.get('phone_key') and not x.get('unsubscribed_at')), None)
+            every = max(1, min(int(j.get('every_days') or 30), 365))
+            def last_ok(k):
+                d = [str(c.get('decided_at')) for c in claims if c['phone_key'] == k and c['status'] == 'approved']
+                return max(d) if d else None
+            def nxt(k):
+                l = last_ok(k)
+                if l and l > (nowd - datetime.timedelta(days=every)).isoformat(): return (datetime.datetime.fromisoformat(l[:26]) + datetime.timedelta(days=every)).isoformat()
+                return None
+            sess = not OPTS.get('no_session')
+            if fn == 'gmt_store_me':
+                sb_ = sub(b.get('p_endpoint'))
+                if not sb_: return {'ok': False, 'why': 'not_registered'}
+                k = sb_['phone_key']
+                mine = [c for c in cps if c.get('phone_key') == k and not c.get('is_used') and not expired(c)]
+                mine.sort(key=lambda c: (c.get('expires_at') is None, str(c.get('expires_at') or '')))
+                return {'ok': True, 'name': sb_.get('customer_name'), 'used': len([c for c in cps if c.get('phone_key') == k and c.get('is_used')]),
+                        'coupons': [dict({x: c.get(x) for x in ('code','discount_type','discount_value','min_purchase','max_discount','expires_at','scope','main_cap')}, kind=c.get('kind') or 'gift') for c in mine],
+                        'story': {'on': bool(j.get('on')) and bool(j.get('handle')) and float(j.get('discount_value') or 0) > 0, 'handle': j.get('handle'), 'discount_type': j.get('discount_type') or 'fixed',
+                                  'discount_value': float(j.get('discount_value') or 0), 'pending': bool([c for c in claims if c['phone_key'] == k and c['status'] == 'pending']), 'next_at': nxt(k)}}
+            if fn == 'gmt_coupon_attach':
+                if not sess: return {'ok': False, 'why': 'staff_only'}
+                d = re.sub(r'\D', '', str(b.get('p_phone') or ''))[-9:]
+                if len(d) < 9: return {'ok': False, 'why': 'phone'}
+                k = hashlib.md5(('gmt-welcome|' + d).encode()).hexdigest(); c = (find(b.get('p_code')) or [None])[0]
+                if not c: return {'ok': False, 'why': 'missing'}
+                if c.get('phone_key') and c['phone_key'] != k: return {'ok': False, 'why': 'owned'}
+                c['phone_key'] = k; c['kind'] = c.get('kind') or 'gift'
+                if b.get('p_notify', True): tbl('gmt_mk_camps').append({'title': 'لديك كوبون خصم جديد', 'target_keys': [k], 'source': 'gift', 'url': 'store.html?open=account', 'created_at': now})
+                return {'ok': True, 'registered': bool([x for x in tbl('gmt_subscribers') if x.get('phone_key') == k])}
+            if fn == 'gmt_story_claim':
+                if not (j.get('on') and j.get('handle')): return {'ok': False, 'why': 'off'}
+                sb_ = sub(b.get('p_endpoint'))
+                if not sb_: return {'ok': False, 'why': 'not_registered'}
+                h = re.sub(r'[^A-Za-z0-9._]', '', str(b.get('p_handle') or '')).lower()
+                if not 2 <= len(h) <= 30: return {'ok': False, 'why': 'handle'}
+                k = sb_['phone_key']
+                if [c for c in claims if c['phone_key'] == k and c['status'] == 'pending']: return {'ok': False, 'why': 'pending'}
+                if nxt(k): return {'ok': False, 'why': 'wait', 'next_at': nxt(k)}
+                claims.append({'id': len(claims) + 1, 'phone_key': k, 'customer_name': sb_.get('customer_name'), 'handle': h, 'status': 'pending', 'coupon_code': None, 'note': None, 'decided_by': None, 'created_at': now, 'decided_at': None})
+                return {'ok': True}
+            if not sess: return {'ok': False, 'why': 'staff_only'}
+            r = next((c for c in claims if str(c['id']) == str(b.get('p_id'))), None)
+            if not r: return {'ok': False, 'why': 'missing'}
+            if r['status'] != 'pending': return {'ok': False, 'why': 'done', 'status': r['status']}
+            if not b.get('p_ok'):
+                r.update(status='rejected', decided_at=now, decided_by=str(b.get('p_by') or '')[:80], note=str(b.get('p_note') or '')[:200])
+                tbl('gmt_mk_camps').append({'title': 'بخصوص طلب الستوري', 'target_keys': [r['phone_key']], 'source': 'story', 'created_at': now})
+                return {'ok': True, 'status': 'rejected'}
+            dv = float(j.get('discount_value') or 0)
+            if dv <= 0: return {'ok': False, 'why': 'no_reward'}
+            cd = 'S-' + ''.join(random.choice('ABCDEF0123456789') for _ in range(6)); days = max(1, min(int(j.get('days') or 14), 180))
+            cps.append({'id': len(cps) + 4000, 'code': cd, 'customer_name': 'ستوري — ' + str(r.get('customer_name') or '') + ' @' + r['handle'], 'discount_type': 'percent' if j.get('discount_type') == 'percent' else 'fixed',
+                        'discount_value': dv, 'min_purchase': float(j.get('min_purchase') or 0), 'max_discount': float(j.get('max_discount') or 0) or None, 'is_used': False,
+                        'expires_at': (nowd + datetime.timedelta(days=days)).isoformat(), 'kind': 'story', 'phone_key': r['phone_key'], 'scope': j.get('scope') or None, 'main_cap': float(j.get('main_cap') or 25), 'created_at': now})
+            r.update(status='approved', coupon_code=cd, decided_at=now, decided_by=str(b.get('p_by') or '')[:80])
+            tbl('gmt_mk_camps').append({'title': 'شكراً لمشاركتك — كوبونك جاهز', 'target_keys': [r['phone_key']], 'source': 'story', 'created_at': now})
+            return {'ok': True, 'status': 'approved', 'code': cd}
         if fn in ('gmt_cart_ping', 'gmt_cart_reminders'):   # (seq B1327) كـtools/sql/B1327_cart_reminder.sql
             pings = tbl('gmt_cart_pings')
             if fn == 'gmt_cart_ping':
@@ -409,7 +472,7 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(200, 'TRF-%05d' % ((max(nums) if nums else 0) + 1))
             if fn in ('gmt_pw_check','gmt_pw_change','gmt_pw_set') and not OPTS.get('no_pw_fn'):
                 return self.reply(200, self.pw_rpc(fn, body or {}))
-            if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum','gmt_store_tiers','gmt_ref_mine','gmt_ref_claim','gmt_ref_rewards','gmt_cart_ping','gmt_cart_reminders') and not OPTS.get('no_coupon_fn'):
+            if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum','gmt_store_tiers','gmt_ref_mine','gmt_ref_claim','gmt_ref_rewards','gmt_cart_ping','gmt_cart_reminders','gmt_store_me','gmt_coupon_attach','gmt_story_claim','gmt_story_decide') and not OPTS.get('no_coupon_fn'):
                 return self.reply(200, self.coupon_rpc(fn, body or {}))
             if fn in ('gmt_create_pos','gmt_retire_pos','gmt_pos_status','gmt_pos_change_secret') and not OPTS.get('no_pos_fn'):
                 return self.reply(200, self.pos_rpc(fn, body or {}))
