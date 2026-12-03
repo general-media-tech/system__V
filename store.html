@@ -1612,6 +1612,27 @@ function updateCartBadge() {
     else badge.classList.add('hidden');
     localStorage.setItem('gmt_cart', JSON.stringify(store.cart));
     _refreshAllCartBtns();
+    _storeCartPing();
+}
+/* (seq B1327) «سلّتك بانتظارك»: الزبون المسجّل بجهاز مفعّل الإشعارات ⇐ حالة السلّة (عدد · مجموع · أوّل منتج) بتنبعت بعد ٤ ثواني من آخر تعديل
+   فضيت أو انبعت الطلب ⇐ بتنمسح · بعد X ساعة بلا طلب ⇐ إشعار تذكير واحد (gmt_cart_reminders بالقاعدة) · الموظّف ما بينحسب */
+let _cartPingT = null, _cartPingSig = null;
+function _storeCartPing() {
+    try {
+        if (typeof _gmtStaffView === 'function' && _gmtStaffView()) return;
+        const ep = localStorage.getItem('gmt_store_push_ep'); if (!ep || !localStorage.getItem('gmt_store_reg')) return;
+        clearTimeout(_cartPingT);
+        _cartPingT = setTimeout(() => {
+            const n = store.cart.length, tot = store.cart.reduce((t, i) => t + (parseFloat(i.price) || 0) * (i.qty || 1), 0);
+            const nm = n ? String(store.cart[0].name || '').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 80) : '';
+            const sig = n + '|' + tot.toFixed(2) + '|' + nm;
+            if (sig === _cartPingSig) return;
+            if (_cartPingSig === null && !n && !localStorage.getItem('gmt_cart_pinged')) { _cartPingSig = sig; return; }   // أوّل فتح بسلّة فاضية وما في شي مبلّغ ⇐ ما في داعي
+            _cartPingSig = sig;
+            _storeMainRpc('gmt_cart_ping', { p_endpoint: ep, p_n: n, p_total: Math.round(tot * 100) / 100, p_name: nm });
+            try { if (n) localStorage.setItem('gmt_cart_pinged', '1'); else localStorage.removeItem('gmt_cart_pinged'); } catch (_) {}
+        }, 4000);
+    } catch (_) {}
 }
 
 function _refreshAllCartBtns() {
@@ -2486,6 +2507,8 @@ window.openModal=openModal; window.closeModal=closeModal;
 // ══════════════════════════════════════════════
 function _applyDeepLink() {
     const hash = window.location.hash; // e.g. #product=p123
+    /* (seq B1327) إشعار «سلّتك بانتظارك» ⇐ store.html?open=cart بيفتح السلّة (مو # — المرسل بيضيف ?gmt_c= للرابط) */
+    try { if (new URLSearchParams(location.search).get('open') === 'cart' && !window._cartLinkDone) { window._cartLinkDone = 1; setTimeout(() => { try { renderCartItems(); openModal('cart-modal'); } catch (_) {} }, 400); return; } } catch (_) {}
     if (!hash) return;
     /* (٧ ي-٤) 🔍 في رأس الموقع يفتح «ابحث عن منتج» هنا مباشرةً */
     if (hash === '#search') { history.replaceState(null, '', location.pathname + location.search); setTimeout(openSearchBar, 300); return; }
@@ -4240,7 +4263,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-hints.js?v=20261122g"></script>
 <script src="gmt-pwa.js?v=20261202b82"></script>
 <script src="gmt-store-onboard.js?v=20261203b89"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
-<script src="gmt-store-ref.js?v=20261203b91"></script>   <!-- (seq B1326 · STO-D04/D06) «رشّح لصديق» -->
+<script src="gmt-store-ref.js?v=20261203b92"></script>   <!-- (seq B1326 · STO-D04/D06) «رشّح لصديق» -->
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261124b8"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

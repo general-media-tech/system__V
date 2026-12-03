@@ -77,6 +77,13 @@ ok(/GMTPoPay\.setCostState/.test(adm), 'P9: «✅ تسجيل الدفع» بال
 { const ob = read('gmt-store-onboard.js'), ui = ob.slice(ob.indexOf('/* ── الواجهة'));
   const emo = ui.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) || [];
   ok(!emo.length && !/linear-gradient/.test(ui) && /logo\.jpg/.test(ui) && /#D5001C/.test(ui), 'P15: شاشة «مرحباً بك» للزبون: بلا إيموجي ولا تدرّجات · فيها الشعار ولون الهويّة (seq B1300)' + (emo.length ? ' — ' + emo.slice(0, 5).join(' ') : '')); }
+/* P15 (B1327): شاشات الزبون الجديدة كمان (رشّح لصديق) — بلا إيموجي · ولون الهويّة · ونصوصها فصحى (اللهجة للموظّفين بس) */
+{ const DIA = /(^|[\s'(«])(بي[ء-ي]{2,}|لمّا|لما|هلّق|هلق|شو|منشان|بدّك|صاحبك|أصحابك|بتوصل|انتسخ|إلهم)(?=[\s.،:)»']|$)/;
+  for (const f of ['gmt-store-ref.js']) {
+    const src = read(f), strs = (src.match(/'(?:[^'\\\n]|\\.)*'/g) || []).filter(x => /[ء-ي]/.test(x));
+    const emo = strs.join(' ').match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) || [], dia = strs.filter(x => DIA.test(x));
+    ok(!emo.length && !dia.length && /#D5001C/.test(src) && !/linear-gradient/.test(src), 'P15: ' + f + ' (شاشة للزبون): فصحى رسمية بلا إيموجي (seq B1300 · B1327)' + (dia.length ? ' — لهجة: ' + dia.slice(0, 3).join(' | ') : '') + (emo.length ? ' — ' + emo.join(' ') : ''));
+  } }
 /* ── P16 (B1319 · B1321): «ممنوع شي بلا صور او بلا سعر او حتى بلا مواصفات» — بوّابة الاكتمال على كلّ منتجات المتجر ── */
 { const st = read('store.html');
   ok(/store\.products\s*=\s*_gmtGate\(/.test(st) && /function gmtIncomplete\(/.test(st) && /miss\.push\('صور'\)/.test(st) && /miss\.push\('سعر'\)/.test(st) && /miss\.push\('مواصفات'\)/.test(st) && /GMT_GATE_HIDE\s*=\s*\[[^\]]*'صور'[^\]]*'مواصفات'/.test(st),

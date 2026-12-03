@@ -174,6 +174,33 @@ class H(BaseHTTPRequestHandler):
             t = sorted([x for x in (j.get('tiers') or []) if float(x.get('min') or 0) > 0 and 0 < float(x.get('off') or 0) < float(x.get('min') or 0)], key=lambda x: float(x['min']))
             if not t: return {'on': False}
             return {'on': True, 'title': j.get('title') or '', 'tiers': t, 'scope': 'acc' if j.get('scope') == 'acc' else 'all', 'ends_at': j.get('ends_at') or None}
+        if fn in ('gmt_cart_ping', 'gmt_cart_reminders'):   # (seq B1327) كـtools/sql/B1327_cart_reminder.sql
+            pings = tbl('gmt_cart_pings')
+            if fn == 'gmt_cart_ping':
+                k = next((x.get('phone_key') for x in tbl('gmt_subscribers') if x.get('endpoint') == b.get('p_endpoint') and x.get('phone_key') and not x.get('unsubscribed_at')), None)
+                if not k: return {'ok': False, 'why': 'not_registered'}
+                pings[:] = [x for x in pings if x['phone_key'] != k] + ([] if int(b.get('p_n') or 0) <= 0 else
+                    [{'phone_key': k, 'n': min(int(b['p_n']), 999), 'total': b.get('p_total'), 'first_name': str(b.get('p_name') or '')[:80], 'updated_at': now,
+                      'reminded_at': next((x.get('reminded_at') for x in pings if x['phone_key'] == k), None)}])
+                return {'ok': True, 'cleared': True} if int(b.get('p_n') or 0) <= 0 else {'ok': True}
+            rows = [r for r in tbl('gmt_settings') if r.get('key') == 'store_cart_remind']
+            try: j = _j.loads(rows[0].get('value') or '{}') if rows else {}
+            except Exception: j = {}
+            if not j.get('on'): return 0
+            h = max(2, min(int(j.get('hours') or 24), 72)); nowd = datetime.datetime.utcnow(); n = 0
+            ago = lambda x, **kw: str(x or '') < (nowd - datetime.timedelta(**kw)).isoformat()
+            for p_ in list(pings):
+                if p_['n'] <= 0 or not ago(p_['updated_at'], hours=h) or ago(p_['updated_at'], days=7): continue
+                if p_.get('reminded_at') and not (str(p_['reminded_at']) < str(p_['updated_at']) and ago(p_['reminded_at'], days=3)): continue
+                if [o for o in tbl('gmt_orders') if not o.get('is_deleted') and str(o.get('created_at') or now) > str(p_['updated_at']) and
+                    hashlib.md5(('gmt-welcome|' + re.sub(r'\D', '', str(o.get('phone') or ''))[-9:]).encode()).hexdigest() == p_['phone_key']]:
+                    pings.remove(p_); continue
+                m = p_['n'] - 1
+                more = '' if m == 0 else ' ومنتج آخر' if m == 1 else ' ومنتجان آخران' if m == 2 else ' و' + str(m) + (' منتجات أخرى' if m <= 10 else ' منتجاً آخر')
+                tbl('gmt_mk_camps').append({'title': 'سلّتك بانتظارك', 'body': 'لا تزال منتجاتك في السلّة: ' + (p_['first_name'] or 'منتجاتك') + more + ' — أكمل طلبك متى شئت.',
+                                            'url': 'store.html?open=cart', 'target_keys': [p_['phone_key']], 'source': 'auto_cart', 'created_at': now})
+                p_['reminded_at'] = now; n += 1
+            return n
         if fn in ('gmt_ref_mine', 'gmt_ref_claim', 'gmt_ref_rewards'):   # (seq B1326) كـtools/sql/B1326_store_referral.sql
             rows = [r for r in tbl('gmt_settings') if r.get('key') == 'store_referral']
             try: j = _j.loads(rows[0].get('value') or '{}') if rows else {}
@@ -382,7 +409,7 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(200, 'TRF-%05d' % ((max(nums) if nums else 0) + 1))
             if fn in ('gmt_pw_check','gmt_pw_change','gmt_pw_set') and not OPTS.get('no_pw_fn'):
                 return self.reply(200, self.pw_rpc(fn, body or {}))
-            if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum','gmt_store_tiers','gmt_ref_mine','gmt_ref_claim','gmt_ref_rewards') and not OPTS.get('no_coupon_fn'):
+            if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum','gmt_store_tiers','gmt_ref_mine','gmt_ref_claim','gmt_ref_rewards','gmt_cart_ping','gmt_cart_reminders') and not OPTS.get('no_coupon_fn'):
                 return self.reply(200, self.coupon_rpc(fn, body or {}))
             if fn in ('gmt_create_pos','gmt_retire_pos','gmt_pos_status','gmt_pos_change_secret') and not OPTS.get('no_pos_fn'):
                 return self.reply(200, self.pos_rpc(fn, body or {}))

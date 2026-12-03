@@ -84,7 +84,7 @@
       if (a === 'reg') { close(); if (global.GMTStoreOnboard) global.GMTStoreOnboard.open(); return; }
       var txt = 'تسوّق من GMT Shop — منتجات تصوير أصلية، وخذ هديّة ترحيب بأوّل طلب: ' + u;
       if (a === 'share') { if (navigator.share) navigator.share({ title: 'GMT Shop', text: txt }).catch(function () {}); else a = 'copy'; }
-      if (a === 'copy') { try { navigator.clipboard.writeText(u); toast('انتسخ الرابط', 'success'); } catch (_) { var i = _box.querySelector('[data-rf-link]'); i.select(); } }
+      if (a === 'copy') { try { navigator.clipboard.writeText(u); toast('تمّ نسخ الرابط', 'success'); } catch (_) { var i = _box.querySelector('[data-rf-link]'); i.select(); } }
       if (a === 'wa') { var w = 'https://wa.me/?text=' + encodeURIComponent(txt); if (global.GMTOpenExt) global.GMTOpenExt(w); else global.open(w, '_blank'); }
     });
     doc.body.appendChild(_box);
@@ -96,25 +96,25 @@
       if (!_box) return;
       if (r && r.on === false) { sheet('<h3>رشّح لصديق</h3><p class="rf-sub">العرض غير متاح حالياً.</p>'); return; }
       if (!r || !r.ok) {
-        sheet('<h3>رشّح لصديق واحصل على هديّة</h3><p class="rf-sub">سجّل حسابك وفعّل الإشعارات أوّلاً — بعدها بيطلعلك رابطك الخاصّ.</p>' +
+        sheet('<h3>رشّح لصديق واحصل على هديّة</h3><p class="rf-sub">سجّل حسابك وفعّل الإشعارات أوّلاً، ليظهر لك رابطك الخاصّ.</p>' +
           '<button type="button" class="rf-b" style="width:100%" data-rf="reg"><i class="ph ph-user-plus"></i> تسجيل</button>');
         return;
       }
       var cps = (r.coupons || []).map(function (c) {
         return '<div class="rf-cp" data-rf-coupon><code>' + esc(c.code) + '</code><small>خصم ' + (c.discount_type === 'percent' ? Math.round(c.discount_value) + '%' : c.discount_value + '$') +
-          (c.expires_at ? ' — صالح حتى ' + esc(String(c.expires_at).slice(0, 10)) : '') + ' · اكتبه بخانة الكوبون بالسلّة</small></div>';
+          (c.expires_at ? ' — صالح حتى ' + esc(String(c.expires_at).slice(0, 10)) : '') + ' · أدخله في خانة الكوبون في السلّة</small></div>';
       }).join('');
       sheet('<h3>رشّح لصديق واحصل على ' + esc(reward(r)) + '</h3>' +
-        '<p class="rf-sub">شارك رابطك الخاصّ — لمّا صاحبك يطلب أوّل مرّة ويستلم طلبه، بيوصلك كوبون خصم ' + esc(reward(r)) + (r.min_purchase > 0 ? ' (على طلب من ' + r.min_purchase + '$)' : '') + '.</p>' +
-        '<div class="rf-steps"><div class="rf-st"><i class="ph ph-share-network"></i><span>شارك الرابط مع أصحابك</span></div>' +
-        '<div class="rf-st"><i class="ph ph-shopping-bag"></i><span>صاحبك بيسجّل وبياخد هديّة الترحيب وبيطلب</span></div>' +
-        '<div class="rf-st"><i class="ph ph-gift"></i><span>لمّا يستلم طلبه — بيوصلك كوبونك بإشعار</span></div></div>' +
+        '<p class="rf-sub">شارك رابطك الخاصّ — عندما يطلب صديقك لأوّل مرّة ويستلم طلبه، يصلك كوبون خصم ' + esc(reward(r)) + (r.min_purchase > 0 ? ' (على طلب بقيمة ' + r.min_purchase + '$ أو أكثر)' : '') + '.</p>' +
+        '<div class="rf-steps"><div class="rf-st"><i class="ph ph-share-network"></i><span>شارك الرابط مع أصدقائك</span></div>' +
+        '<div class="rf-st"><i class="ph ph-shopping-bag"></i><span>يسجّل صديقك ويحصل على هديّة الترحيب ثمّ يطلب</span></div>' +
+        '<div class="rf-st"><i class="ph ph-gift"></i><span>عند استلامه طلبه — يصلك كوبونك بإشعار</span></div></div>' +
         '<div class="rf-link"><input readonly data-rf-link value="' + esc(link(r.code)) + '" aria-label="رابطك الخاصّ"></div>' +
         '<div class="rf-btns"><button type="button" class="rf-b" data-rf="share"><i class="ph ph-share-network"></i> مشاركة</button>' +
         '<button type="button" class="rf-b g" data-rf="wa"><i class="ph ph-whatsapp-logo"></i> واتساب</button>' +
         '<button type="button" class="rf-b g" data-rf="copy"><i class="ph ph-copy"></i> نسخ</button></div>' +
-        '<div class="rf-kpi"><div><b data-rf-pending>' + (r.pending || 0) + '</b><small>بالانتظار</small></div><div><b data-rf-done>' + (r.rewarded || 0) + '</b><small>هدايا وصلتك</small></div></div>' +
-        cps + '<div class="rf-note">المكافأة لأصحاب جدد (أوّل طلب إلهم) — مرّة لكلّ صاحب · بتوصل بعد الاستلام، والطلب المرتجع ما بينحسب.</div>');
+        '<div class="rf-kpi"><div><b data-rf-pending>' + (r.pending || 0) + '</b><small>بالانتظار</small></div><div><b data-rf-done>' + (r.rewarded || 0) + '</b><small>هدايا حصلت عليها</small></div></div>' +
+        cps + '<div class="rf-note">المكافأة عن الأصدقاء الجدد (أوّل طلب لهم) — مرّة واحدة لكلّ صديق · تصل بعد الاستلام، ولا يُحتسب الطلب المرتجع.</div>');
     });
   }
 
@@ -134,7 +134,7 @@
         var el = _cardEl = doc.createElement('div'); el.id = 'gmt-ref-card'; el.setAttribute('data-ref-card', '1');
         el.style.cssText = 'margin-bottom:14px;padding:11px 12px;border:1px solid #e5e7eb;border-inline-start:3px solid #D5001C;border-radius:12px;background:#fff;display:flex;gap:10px;align-items:center;font-family:Tajawal,Cairo,sans-serif';
         el.innerHTML = '<i class="ph ph-users-three" style="font-size:22px;color:#D5001C;flex:none"></i><div style="flex:1;min-width:0"><b style="font-size:13.5px;display:block">رشّح لصديق واحصل على ' + esc(reward(r)) + '</b>' +
-          '<small style="color:#6b7280;font-size:12px">لمّا صاحبك يطلب أوّل مرّة ويستلم</small></div>' +
+          '<small style="color:#6b7280;font-size:12px">عندما يطلب صديقك لأوّل مرّة ويستلم طلبه</small></div>' +
           '<button type="button" data-ref-open style="background:#D5001C;color:#fff;border:0;border-radius:10px;padding:8px 12px;font:700 12.5px Tajawal,Cairo,sans-serif;cursor:pointer">رابطي</button>' +
           '<button type="button" data-ref-later aria-label="لاحقاً" style="border:0;background:none;color:#9ca3af;font-size:18px;cursor:pointer"><i class="ph ph-x"></i></button>';
         el.querySelector('[data-ref-open]').onclick = open;
