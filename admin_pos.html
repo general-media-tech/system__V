@@ -5930,6 +5930,7 @@ async function renderCoupons() {
         <button class="btn btn-ghost btn-sm" data-welcome-open onclick="openStoreWelcomeModal()">🎁 عرض الترحيب بالمتجر</button>
         <button class="btn btn-ghost btn-sm" data-camp-open onclick="openCampaignCodes()">📣 أكواد الحملات</button>
         <button class="btn btn-ghost btn-sm" data-tiers-open onclick="openStoreTiers()">🪜 عرض الدرجات</button>
+        <button class="btn btn-ghost btn-sm" data-ref-cfg-open onclick="openStoreReferral()">👥 رشّح لصديق</button>
         <button class="btn btn-red btn-sm" onclick="openCreateCouponModal()">＋ إنشاء كوبون</button>
       </div>
     </div>
@@ -6167,6 +6168,55 @@ async function saveStoreTiers() {
     await sb('POST', '/rest/v1/gmt_settings?on_conflict=key', { key: 'store_tiers', value: JSON.stringify(cfg) }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
     try { await GMTAudit?.log?.({ action: 'store_tiers_set', entity: 'gmt_settings', entityId: 'store_tiers', reason: (cfg.on ? 'تشغيل' : 'إيقاف') + ' عرض الدرجات · ' + tiers.map(t => t.min + '$⇐' + t.off + '$').join(' · ') }); } catch (_) {}
     showToast(cfg.on ? '✅ عرض الدرجات شغّال بالمتجر' : '⏸️ عرض الدرجات موقوف', 'ok'); closeModal();
+  } catch (e) { showToast('⛔ ما انحفظ: ' + e.message, 'err'); }
+}
+/* ══ (seq B1326 · STO-D04 + STO-D06) 👥 «رشّح لصديق» — كلّ زبون مسجّل إله رابط شخصي بالمتجر
+   الصديق الجديد بيطلب من الرابط ⇐ «بالانتظار» · لمّا يتسلّم ⇐ اللي رشّح بياخد كوبون شخصي + إشعار (مهمّة ساعيّة)
+   مرتجع/محذوف ⇐ بيتلغى · مرّة لكلّ صديق · سقف شهري اختياري · gmt_settings.store_referral ══ */
+async function openStoreReferral() {
+  let cfg = {}, refs = [];
+  try { const r = await sb('GET', '/rest/v1/gmt_settings?key=eq.store_referral&select=value'); cfg = (Array.isArray(r) && r[0]) ? JSON.parse(r[0].value || '{}') : {}; } catch (_) { cfg = {}; }
+  try { const r = await sb('GET', '/rest/v1/gmt_referrals?select=status,reward_code,created_at,done_at&order=created_at.desc&limit=1000'); refs = Array.isArray(r) ? r : []; } catch (_) { refs = []; }
+  const n = st => refs.filter(x => x.status === st).length;
+  const v = (k, d) => cfg[k] == null || cfg[k] === '' ? d : cfg[k];
+  document.getElementById('modal-title').textContent = '👥 رشّح لصديق';
+  document.getElementById('modal-body').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:10px" data-ref-form>
+      <div style="font-size:12px;color:var(--text3);line-height:1.7">كلّ زبون مسجّل بالمتجر بيطلعله <b>رابط شخصي</b> يشاركه. صاحبه <b>الجديد</b> (ما إله طلب قبل) بيفوت منه وبيطلب ⇐ بيتسجّل «بالانتظار». <b>لمّا يتسلّم طلبه</b> ⇐ اللي رشّح بياخد <b>كوبون شخصي</b> بإشعار. المرتجع أو المحذوف ما بينحسب. الصديق نفسه بياخد هديّة الترحيب العاديّة.</div>
+      <div data-ref-sum style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:12px">
+        <div style="border:1px solid var(--border,#e5e7eb);border-radius:10px;padding:6px"><b style="font-size:18px;display:block" data-ref-n="pending">${n('pending')}</b>بالانتظار</div>
+        <div style="border:1px solid var(--border,#e5e7eb);border-radius:10px;padding:6px"><b style="font-size:18px;display:block" data-ref-n="rewarded">${n('rewarded')}</b>انعطوا كوبون</div>
+        <div style="border:1px solid var(--border,#e5e7eb);border-radius:10px;padding:6px"><b style="font-size:18px;display:block" data-ref-n="void">${n('void')}</b>انلغوا</div></div>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:800"><input type="checkbox" id="rf-on" ${cfg.on ? 'checked' : ''} style="width:20px;height:20px"> العرض شغّال</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><label class="form-label">مكافأة اللي رشّح — النوع</label><select id="rf-type" class="form-input"><option value="fixed" ${v('discount_type', 'fixed') !== 'percent' ? 'selected' : ''}>$ مبلغ</option><option value="percent" ${v('discount_type') === 'percent' ? 'selected' : ''}>% نسبة</option></select></div>
+        <div><label class="form-label">القيمة</label><input id="rf-val" type="number" min="0" step="0.5" class="form-input" value="${v('discount_value', '')}" placeholder="5"></div>
+        <div><label class="form-label">الحدّ الأدنى لطلبه $</label><input id="rf-min" type="number" min="0" step="1" class="form-input" value="${v('min_purchase', '')}" placeholder="0 = بلا حدّ"></div>
+        <div><label class="form-label">صالح كم يوم</label><input id="rf-days" type="number" min="1" max="180" step="1" class="form-input" value="${v('days', 30)}"></div>
+        <div><label class="form-label">أقصى خصم $ (للنسبة)</label><input id="rf-max" type="number" min="0" step="1" class="form-input" value="${v('max_discount', '')}" placeholder="0 = بلا حدّ"></div>
+        <div><label class="form-label">أقصى مكافآت بالشهر للزبون</label><input id="rf-month" type="number" min="0" step="1" class="form-input" value="${v('max_month', 5)}" placeholder="0 = بلا حدّ"></div>
+      </div>
+      <div style="border:1px solid var(--border,#e5e7eb);border-radius:10px;padding:8px 10px">
+        <div class="form-label" style="margin-bottom:4px">كوبون المكافأة على شو؟</div>
+        <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:3px 0"><input type="radio" name="rf-scope" value="acc" ${v('scope', 'acc') !== 'cap' ? 'checked' : ''}> الإكسسوارات بس (بدون الكاميرات والعدسات والدرونات)</label>
+        <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:3px 0;flex-wrap:wrap"><input type="radio" name="rf-scope" value="cap" ${v('scope') === 'cap' ? 'checked' : ''}> الكلّ — والكاميرات والعدسات والدرونات بخصم أقصاه <input id="rf-maincap" type="number" min="0" step="1" class="form-input" style="width:70px;padding:3px 6px" value="${v('main_cap', 25)}"> $</label>
+      </div>
+      <button class="btn btn-red" data-ref-save onclick="saveStoreReferral()">💾 حفظ</button>
+    </div>`;
+  document.getElementById('modal').style.display = 'flex';
+}
+async function saveStoreReferral() {
+  const g = id => document.getElementById(id), num = id => parseFloat(g(id).value || 0) || 0;
+  const cfg = { on: g('rf-on').checked, discount_type: g('rf-type').value === 'percent' ? 'percent' : 'fixed', discount_value: num('rf-val'), min_purchase: num('rf-min'),
+    max_discount: num('rf-max'), days: Math.max(1, Math.min(180, Math.round(num('rf-days')) || 30)), max_month: Math.max(0, Math.round(num('rf-month'))),
+    scope: (document.querySelector('input[name="rf-scope"]:checked') || {}).value === 'cap' ? 'cap' : 'acc', main_cap: num('rf-maincap') || 25,
+    by: (window.currentUser && (currentUser.display_name || currentUser.username)) || '', at: new Date().toISOString() };
+  if (cfg.on && !(cfg.discount_value > 0)) { showToast('حطّ قيمة المكافأة أكبر من صفر', 'err'); return; }
+  if (cfg.discount_type === 'percent' && cfg.discount_value > 100) { showToast('النسبة لازم تكون 100% أو أقلّ', 'err'); return; }
+  try {
+    await sb('POST', '/rest/v1/gmt_settings?on_conflict=key', { key: 'store_referral', value: JSON.stringify(cfg) }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
+    try { await GMTAudit?.log?.({ action: 'store_referral_set', entity: 'gmt_settings', entityId: 'store_referral', reason: (cfg.on ? 'تشغيل' : 'إيقاف') + ' رشّح لصديق · ' + cfg.discount_value + (cfg.discount_type === 'percent' ? '%' : '$') + ' · ' + cfg.days + ' يوم' }); } catch (_) {}
+    showToast(cfg.on ? '✅ «رشّح لصديق» شغّال بالمتجر' : '⏸️ «رشّح لصديق» موقوف', 'ok'); closeModal();
   } catch (e) { showToast('⛔ ما انحفظ: ' + e.message, 'err'); }
 }
 let _campCats = null;
@@ -7737,7 +7787,7 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261203b90"></script>
+<script src="gmt-whatsnew.js?v=20261203b91"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

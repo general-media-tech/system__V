@@ -1784,6 +1784,7 @@ async function submitOrder(name, phone, address, notes, payment) {
         }
         const cartSnapshot=[...store.cart];
         gmtStoreTrack('order'); if (_storeCoupon && _storeCoupon.kind === 'campaign') gmtStoreTrack('coupon');   /* (B1324) قياس الحملة */
+        try { window.GMTStoreRef && GMTStoreRef.claim(phone, orderId); } catch(_){}   /* (seq B1326) جاي من رابط ترشيح ⇐ ترشيح «بالانتظار» */
         store.cart=[]; _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
         showToast((supaRes==='ok'||supaRes==='dup') ? 'تم إرسال طلبك بنجاح! ✓' : 'تم استلام طلبك ✓','success');
         // Show invoice for COD
@@ -1797,6 +1798,7 @@ async function submitOrder(name, phone, address, notes, payment) {
         store.cart.forEach(i=>{const vs=i.selectedVariants?.map(v=>(v.name||v.value||'')+(v.barcode?' ‹'+v.barcode+'›':'')).filter(Boolean).join(', ')||'';waText+=`- ${i.name}${_pkgText(i)}${vs?` (${vs})`:''} (الكمية: ${i.qty}) — ${(parseFloat(i.price)*i.qty).toFixed(2)} ${CONFIG.CURRENCY}\n`;});
         waText+=`\n🚚 التوصيل: ${DELIVERY_FEE.toFixed(2)} ${CONFIG.CURRENCY}\n💰 الإجمالي: ${total.toFixed(2)} ${CONFIG.CURRENCY}\n\nملاحظات: ${notes||'لا يوجد'}`;
         gmtStoreTrack('order'); if (_storeCoupon && _storeCoupon.kind === 'campaign') gmtStoreTrack('coupon');   /* (B1324) قياس الحملة */
+        try { window.GMTStoreRef && GMTStoreRef.claim(phone, orderId); } catch(_){}   /* (seq B1326) جاي من رابط ترشيح ⇐ ترشيح «بالانتظار» */
         store.cart=[]; _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
         showToast('جاري تحويلك إلى واتساب...','success');
         setTimeout(()=>GMTOpenExt(`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`),1000);   /* (TASK-A0555) بعد الحفظ بلا لمسة ⇒ تُمنع النافذة غالباً ⇒ الصفحة نفسها */
@@ -3609,6 +3611,7 @@ function _notifPlace(content){
     const prompt = window._notifEl = window._notifEl || document.getElementById('notif-prompt');
     if(!prompt || !content) return;
     try { if (window.GMTStoreOnboard && !prompt.dataset.ob) { prompt.innerHTML = GMTStoreOnboard.miniHTML(); prompt.dataset.ob = '1'; } } catch(_){}
+    try { window.GMTStoreRef && GMTStoreRef.card(content); } catch(_){}   /* (seq B1326) «رشّح لصديق» للمسجّل — تحت بطاقة الإشعارات إن وُجدت */
     if(!_notifEligible()){ prompt.classList.remove('show'); return; }
     content.prepend(prompt); prompt.classList.add('show');
 }
@@ -4237,6 +4240,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-hints.js?v=20261122g"></script>
 <script src="gmt-pwa.js?v=20261202b82"></script>
 <script src="gmt-store-onboard.js?v=20261203b89"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
+<script src="gmt-store-ref.js?v=20261203b91"></script>   <!-- (seq B1326 · STO-D04/D06) «رشّح لصديق» -->
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261124b8"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

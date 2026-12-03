@@ -174,6 +174,57 @@ class H(BaseHTTPRequestHandler):
             t = sorted([x for x in (j.get('tiers') or []) if float(x.get('min') or 0) > 0 and 0 < float(x.get('off') or 0) < float(x.get('min') or 0)], key=lambda x: float(x['min']))
             if not t: return {'on': False}
             return {'on': True, 'title': j.get('title') or '', 'tiers': t, 'scope': 'acc' if j.get('scope') == 'acc' else 'all', 'ends_at': j.get('ends_at') or None}
+        if fn in ('gmt_ref_mine', 'gmt_ref_claim', 'gmt_ref_rewards'):   # (seq B1326) كـtools/sql/B1326_store_referral.sql
+            rows = [r for r in tbl('gmt_settings') if r.get('key') == 'store_referral']
+            try: j = _j.loads(rows[0].get('value') or '{}') if rows else {}
+            except Exception: j = {}
+            codes, refs, orders = tbl('gmt_ref_codes'), tbl('gmt_referrals'), tbl('gmt_orders')
+            dig = lambda x: re.sub(r'\D', '', str(x or ''))[-9:]
+            if fn == 'gmt_ref_mine':
+                if not j.get('on'): return {'on': False}
+                k = next((x.get('phone_key') for x in tbl('gmt_subscribers') if x.get('endpoint') == b.get('p_endpoint') and x.get('phone_key')), None)
+                if not k: return {'on': True, 'ok': False, 'why': 'not_registered'}
+                c = next((x['code'] for x in codes if x['phone_key'] == k), None)
+                if not c:
+                    c = 'F' + ''.join(random.choice('ABCDEF0123456789') for _ in range(6)); codes.append({'phone_key': k, 'code': c, 'created_at': now})
+                return {'on': True, 'ok': True, 'code': c, 'discount_type': j.get('discount_type') or 'fixed', 'discount_value': float(j.get('discount_value') or 0),
+                        'min_purchase': float(j.get('min_purchase') or 0), 'days': int(j.get('days') or 30),
+                        'pending': len([x for x in refs if x['referrer_key'] == k and x['status'] == 'pending']),
+                        'rewarded': len([x for x in refs if x['referrer_key'] == k and x['status'] == 'rewarded']),
+                        'coupons': [{x2: c2.get(x2) for x2 in ('code', 'expires_at', 'discount_type', 'discount_value')} for c2 in cps
+                                    if c2.get('kind') == 'referral' and c2.get('phone_key') == k and not c2.get('is_used') and not expired(c2)]}
+            if fn == 'gmt_ref_claim':
+                if not j.get('on'): return {'ok': False, 'why': 'off'}
+                r = next((x for x in codes if x['code'] == str(b.get('p_code') or '').strip().upper()), None)
+                if not r: return {'ok': False, 'why': 'missing'}
+                d = dig(b.get('p_phone'))
+                if len(d) < 9: return {'ok': False, 'why': 'phone'}
+                fk = hashlib.md5(('gmt-welcome|' + d).encode()).hexdigest()
+                if fk == r['phone_key']: return {'ok': False, 'why': 'self'}
+                if [x for x in refs if x['friend_key'] == fk]: return {'ok': False, 'why': 'already'}
+                if [o for o in orders if dig(o.get('phone')) == d and not o.get('is_deleted') and (o.get('order_number') or '') != (b.get('p_ref') or '')]: return {'ok': False, 'why': 'old_customer'}
+                refs.append({'id': len(refs) + 1, 'ref_code': r['code'], 'referrer_key': r['phone_key'], 'friend_key': fk, 'order_ref': str(b.get('p_ref') or '')[:80], 'status': 'pending', 'reward_code': None, 'created_at': now, 'done_at': None})
+                return {'ok': True}
+            # gmt_ref_rewards — بالقاعدة مهمّة ساعيّة (مو للعموم) · هون للاختبار بس
+            n = 0
+            for f in refs:
+                o = next((o for o in orders if o.get('order_number') == f.get('order_ref')), None)
+                if f['status'] == 'pending' and o and (o.get('is_deleted') or o.get('status') == 'returned' or o.get('returned_at')): f['status'] = 'void'; f['done_at'] = now
+            dv = float(j.get('discount_value') or 0)
+            if not j.get('on') or dv <= 0: return 0
+            mx = int(j.get('max_month') or 0); days = max(1, min(int(j.get('days') or 30), 180))
+            for f in refs:
+                o = next((o for o in orders if o.get('order_number') == f.get('order_ref')), None)
+                if f['status'] != 'pending' or not o or o.get('is_deleted') or o.get('returned_at') or not (o.get('delivered_at') or o.get('status') in ('delivered', 'completed')): continue
+                if mx > 0 and len([x for x in refs if x['referrer_key'] == f['referrer_key'] and x['status'] == 'rewarded' and str(x.get('done_at') or '')[:7] == now[:7]]) >= mx: continue
+                cd = 'R-' + ''.join(random.choice('ABCDEF0123456789') for _ in range(6))
+                cps.append({'id': len(cps) + 3000, 'code': cd, 'customer_name': 'مكافأة ترشيح', 'discount_type': 'percent' if j.get('discount_type') == 'percent' else 'fixed', 'discount_value': dv,
+                            'min_purchase': float(j.get('min_purchase') or 0), 'max_discount': float(j.get('max_discount') or 0) or None, 'is_used': False,
+                            'expires_at': (datetime.datetime.utcnow() + datetime.timedelta(days=days)).isoformat(), 'kind': 'referral', 'phone_key': f['referrer_key'],
+                            'scope': j.get('scope') or None, 'main_cap': float(j.get('main_cap') or 25), 'created_at': now})
+                f['status'] = 'rewarded'; f['reward_code'] = cd; f['done_at'] = now
+                tbl('gmt_mk_camps').append({'title': 'صاحبك استلم طلبه — هديّتك جاهزة', 'target_keys': [f['referrer_key']], 'source': 'auto_ref', 'created_at': now}); n += 1
+            return n
         if fn == 'gmt_store_track':
             if b.get('p_kind') in ('open','install','push','signup','order','coupon') and 8 <= len(str(b.get('p_dev') or '')) <= 64:
                 src = re.sub(r'[^A-Za-z0-9_-]', '', str(b.get('p_src') or '')).lower()[:24]
@@ -331,7 +382,7 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(200, 'TRF-%05d' % ((max(nums) if nums else 0) + 1))
             if fn in ('gmt_pw_check','gmt_pw_change','gmt_pw_set') and not OPTS.get('no_pw_fn'):
                 return self.reply(200, self.pw_rpc(fn, body or {}))
-            if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum','gmt_store_tiers') and not OPTS.get('no_coupon_fn'):
+            if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum','gmt_store_tiers','gmt_ref_mine','gmt_ref_claim','gmt_ref_rewards') and not OPTS.get('no_coupon_fn'):
                 return self.reply(200, self.coupon_rpc(fn, body or {}))
             if fn in ('gmt_create_pos','gmt_retire_pos','gmt_pos_status','gmt_pos_change_secret') and not OPTS.get('no_pos_fn'):
                 return self.reply(200, self.pos_rpc(fn, body or {}))
