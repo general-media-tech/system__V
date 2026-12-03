@@ -4071,7 +4071,8 @@ function _gmtIncompleteNote(){
         if (!_gmtStaffView() || !(n + np)) { if (el) el.remove(); return; }
         const host = document.querySelector('[data-container="products-area"]'); if (!host) return;
         if (!el) { el = document.createElement('div'); el.id = 'gmt-incomplete-note'; el.setAttribute('data-incomplete-note', '1'); el.style.cssText = 'margin:10px 16px;padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-weight:800;font-size:13px;line-height:1.7'; host.parentNode.insertBefore(el, host); }
-        el.innerHTML = (n ? '⚠️ ' + n + ' منتج <b>مخفي عن الزبائن</b> لأنّه ناقص (صور أو مواصفات)' : '') + (n && np ? ' · ' : '') + (np ? '💬 ' + np + ' منتج بلا سعر — ظاهر «السعر عند الطلب»' : '') + ' — بيبيّن عليهم «⚠️ ناقص»، كمّلهم بالقلم ✏️.';
+        el.innerHTML = (n ? '⚠️ ' + n + ' منتج <b>مخفي عن الزبائن</b> لأنّه ناقص (صور أو مواصفات)' : '') + (n && np ? ' · ' : '') + (np ? '💬 ' + np + ' منتج بلا سعر — ظاهر «السعر عند الطلب»' : '') + ' — بيبيّن عليهم «⚠️ ناقص»، كمّلهم بالقلم ✏️.'
+            + (np ? ' <a data-price-tool href="inventory.html?check=no_price" style="display:inline-block;margin-top:4px;background:#fff;border:1.5px solid #fecaca;color:#b91c1c;border-radius:9px;padding:3px 10px;text-decoration:none">💲 سعّرهم كلّهم من أداة التسعير</a>' : '');   /* (seq B1323) الأداة موجودة من TASK-0288 — رابط بس، بلا صفحة مكرّرة */
     } catch (_) {}
 }
 function renderAll(){

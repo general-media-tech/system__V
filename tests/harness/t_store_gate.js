@@ -28,6 +28,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(badges.length === 3 && badges.some(b => /صور.*مخفي/.test(b)) && badges.some(b => /سعر.*السعر عند الطلب/.test(b)) && badges.some(b => /مواصفات.*مخفي/.test(b)), 'شارة «⚠️ ناقص: …» على التلاتة · بلا سعر «ظاهر السعر عند الطلب» · الباقي «مخفي»: ' + badges.join(' | ').slice(0, 200));
   const note = await pg.evaluate(() => (document.getElementById('gmt-incomplete-note') || {}).textContent || '');
   ok(/2 منتج مخفي/.test(note) && /1 منتج بلا سعر/.test(note), 'عدّاد للموظّف: «2 مخفي · 1 بلا سعر ظاهر»: ' + note.slice(0, 120));
+  ok(await pg.evaluate(() => { const a = document.querySelector('#gmt-incomplete-note [data-price-tool]'); return !!a && /inventory\.html\?check=no_price$/.test(a.getAttribute('href')); }), 'رابط «💲 سعّرهم كلّهم» ⇐ أداة التسعير الموجودة بالجرد (B1323 · TASK-0288)');
   ok(!errs.filter(e => !/favicon|404|Failed to load resource|net::/i.test(e)).length, 'بلا أخطاء صفحة: ' + errs.slice(0, 2).join(' | '));
   await browser.close();
   console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')');
