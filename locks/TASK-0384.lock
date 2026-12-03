@@ -1,7 +1,0 @@
-task: TASK-0384
-session: session_012mdFKkM4fy6ac1SEVVfNqp
-branch: claude/tender-tesla-1x135d
-files: labels.html bridge.html gmt-product-edit.js gmt-suggest.js tests/harness docs/الخطط/حسب_الأداة.md sw.js
-claimed_at: 2026-12-03T00:13:01Z
-status: ACTIVE
-release: scripts/gov.sh release TASK-0384

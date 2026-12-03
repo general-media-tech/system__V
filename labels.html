@@ -12,6 +12,7 @@ window.GMT_INTERNAL = 1;</script>
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
 <script src="lib/JsBarcode.all.min.js?v=20261003"></script>
 <script src="gmt-labels.js?v=20261128a1"></script>
+<script src="gmt-suggest.js?v=20261203c2"></script>
 <script src="gmt-sticker.js?v=20261029z4" defer></script>
 <style>
   :root{ --gmt-red:#D5001C; --gmt-ink:#111; --gmt-muted:#5b6472; --gmt-line:#e5e7eb; }
@@ -188,7 +189,9 @@ async function load(){
   try{
     const H = { headers:{ apikey:KEY, Authorization:'Bearer '+KEY } };
     /* (VER-3#REQ-0282 · VER-1#REQ-0066) image_url للمصغّرات وstore_url لرمز QR — وإن غاب عمودٌ في القاعدة نرجع للاستعلام الأدنى */
-    let r = await fetch(`${SB}/rest/v1/products?select=id,name,barcode,price,short,image_url,store_url&order=name.asc&limit=2000`, H);
+    /* (TASK-0384 · CAT-F02 · المالك C1125) الأسماء البديلة والمجموعة والماركة ⇐ البحث المشترك بالعربي («ترايبود» يلاقي Tripod) */
+    let r = await fetch(`${SB}/rest/v1/products?select=id,name,barcode,price,short,image_url,store_url,alt_names,search_terms,group_name,brand&order=name.asc&limit=2000`, H);
+    if(!r.ok) r = await fetch(`${SB}/rest/v1/products?select=id,name,barcode,price,short,image_url,store_url&order=name.asc&limit=2000`, H);
     if(!r.ok) r = await fetch(`${SB}/rest/v1/products?select=id,name,barcode,price,short&order=name.asc&limit=2000`, H);
     if(!r.ok) throw new Error('HTTP '+r.status);
     products = await r.json();
@@ -202,8 +205,10 @@ async function load(){
 function shown(){
   const q = (document.getElementById('q').value||'').trim().toLowerCase();
   if(!q) return products;
+  /* (TASK-0384 · CAT-F02) البحث المشترك: الاسم أوّلاً ثمّ البديل والماركة · المجموعة احتياط (TASK-0381) */
+  if(window.GMTSuggest && GMTSuggest.filterProducts) return GMTSuggest.filterProducts(q, products);
   return products.filter(p =>
-    (p.name||'').toLowerCase().includes(q) || String(p.barcode||'').includes(q));
+    (p.name||'').toLowerCase().includes(q) || String(p.barcode||'').includes(q) || (p.alt_names||'').toLowerCase().includes(q));
 }
 
 function renderTable(){

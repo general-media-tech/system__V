@@ -827,6 +827,12 @@
       if (!inv.name) { say('❌ الاسم مطلوب', true); return; }
       if (!(inv.price >= 0)) { say('❌ السعر غير صحيح', true); return; }
       var patch = changed(inv), sp = S.sp, sUpd = null;
+      /* (TASK-0384 · CAT-F03/F04 · المالك س1170 «الاشياء اللي مكتوبه باسمها الصريح بدون تعريف … فقط ارقام وحروف … عرّفها»)
+         لا حرف عربي بالاسم ولا بالأسماء البديلة ⇒ تغيير الاسم يُمنع حتى ينكتب اسم/تعريف عربي · وغير ذلك تنبيه بلا منع (تعديل السعر ما بيوقف) */
+      var _ar = /[\u0600-\u06FF]/;
+      var _noAr = !_ar.test(String(inv.name || '')) && !_ar.test(String(inv.alt_names || ''));
+      if (_noAr && 'name' in patch) { say('❌ أضف اسماً عربياً أو تعريف استخدام (مثلاً «هولدر موبايل» · «حامل كاميرا») بالاسم أو بالأسماء الأخرى — الاسم بحروف وأرقام بس ما بيبيّن شو هو', true); return; }
+      var _arWarn = _noAr ? ' · ⚠️ المنتج بلا اسم عربي — أضف تعريف استخدام بالأسماء الأخرى' : '';
       /* (TASK-0298 · المالك seq 315) منتجٌ من عائلة (قيمة في خيارات قائمة: فلتر 58mm من «فلتر UV») ⇒ سعره ومواصفاته لقيمته لا للعائلة كلّها */
       var fam = !!(sp && global.GMTStoreSync && GMTStoreSync.famIds && String(sp.inv_id || '') !== String(p.id) && GMTStoreSync.famIds(sp).indexOf(String(p.id)) !== -1);
       /* (seq 223) والخيار المربوط بالباركود وحده (لا inv_id) ⇐ قيمته عبر GMTSpecs · واسم الخيار كما يراه الزبون */
@@ -874,7 +880,7 @@
           if (Object.keys(vf).length) { var vr = await GMTStoreSync.setValueFields(p.id, vf); if (vr && vr.changed) st = st || { id: vr.sid }; }
           if (sUpd && sUpd.images) await GMTStoreSync.listingImagesToInv(sp, Object.assign({}, sp, { images: sUpd.images }), { skip: p.id });
         }
-        say('✅ حُفظ' + (Object.keys(patch).length ? ' في الجرد' : '') + (st ? (Object.keys(patch).length ? ' والمتجر' : ' في المتجر') : ''));
+        say('✅ حُفظ' + (Object.keys(patch).length ? ' في الجرد' : '') + (st ? (Object.keys(patch).length ? ' والمتجر' : ' في المتجر') : '') + _arWarn);
         if (ctx.onSaved) try { ctx.onSaved(p, { inv: patch, store: sUpd }); } catch (_) {}
         if (sp && sUpd) Object.assign(sp, sUpd);
         if (S.op && oUpd) Object.assign(S.op.v, oUpd);
