@@ -1408,7 +1408,7 @@ function _buildProductCard(prod) {
         : '';
     info.innerHTML = `<h4 class="text-[13px] font-medium text-dark leading-snug line-clamp-2">${displayName}</h4>${barcodeHtml}${parseFloat(prod.price||0)>0?`<span class="mt-1" dir="ltr" style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="text-primary font-bold text-[15px]">${CONFIG.CURRENCY}${parseFloat(prod.price||0).toFixed(2)}</span>${_off?`<s class="pc-old">${CONFIG.CURRENCY}${_off.old.toFixed(2)}</s>`:''}</span>`:`<span class="font-bold text-[13px] mt-1" style="color:#5b6472">السعر عند الطلب</span>`}`;   /* (المالك seq 262) «ضعها الآن بدون سعر» ⇒ لا «0.00» */
     /* (seq B1316 · المالك «شيل … مخزون قليل شيله وايضا على الطريق شيله») ما في شارة كمّية ولا «على الطريق» بالبطاقة */
-    if (prod._incomplete && prod._incomplete.length) info.insertAdjacentHTML('beforeend', '<span data-incomplete="1" style="align-self:flex-start;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:8px;padding:1px 7px;font-size:10.5px;font-weight:800">⚠️ ناقص: ' + prod._incomplete.join(' · ') + ' — مخفي عن الزبائن</span>');   /* (seq B1321) للموظّف بس */
+    if (prod._incomplete && prod._incomplete.length) { const hid = (prod._hidden || []).length; info.insertAdjacentHTML('beforeend', '<span data-incomplete="' + (hid ? 'hidden' : 'shown') + '" style="align-self:flex-start;background:' + (hid ? '#fef2f2;color:#b91c1c;border:1px solid #fecaca' : '#fffbeb;color:#92400e;border:1px solid #fde68a') + ';border-radius:8px;padding:1px 7px;font-size:10.5px;font-weight:800">⚠️ ناقص: ' + prod._incomplete.join(' · ') + (hid ? ' — مخفي عن الزبائن' : ' — ظاهر «السعر عند الطلب»') + '</span>'); }   /* (seq B1321) للموظّف بس */
     { const cb = window.GMTCamFinder && GMTCamFinder.badge ? GMTCamFinder.badge(prod) : ''; if (cb) info.insertAdjacentHTML('beforeend', cb); }   /* (TASK-A0519) ✓ يناسب كاميرتك */
     card.appendChild(info);
 
@@ -3723,7 +3723,7 @@ async function _invRefresh(){
     return _invLoading;
 }
 /* ══ (seq B1321 · المالك «شوف هذا الخطا منين صار وامنع تكراره … ممنوع شي بلا صور او بلا سعر او حتى بلا مواصفات») ══
-   بوّابة الاكتمال: الزبون ما بيشوف أيّ منتج ناقص — صورة واحدة على الأقلّ · سعر > 0 (بعد سعر الجرد الحيّ، أو خيار بسعر) · مواصفات أو وصف.
+   بوّابة الاكتمال: الزبون ما بيشوف منتج ناقصه صورة أو مواصفات/وصف · السعر 0 ⇐ «السعر عند الطلب» حالياً (B1322 — شوف GMT_GATE_HIDE).
    ما بيهمّ كيف انخلقت القائمة (يدوي · المصالِح الدوري · قائمة يتيمة) — البوّابة هون بالعرض نفسه ⇐ ما بيتكرّر.
    الموظّف بيشوف الكلّ مع شارة «⚠️ ناقص: …» وعدّاد فوق لحتى يكمّلهم من القلم. */
 function gmtIncomplete(p){
@@ -3738,10 +3738,14 @@ function gmtIncomplete(p){
     return miss;
 }
 function _gmtStaffView(){ try { return !!localStorage.getItem('gmt_session') || sessionStorage.getItem('gmt_admin_mode') === '1'; } catch (_) { return false; } }
+/* (seq B1322 · المالك «عيفه السعر عند الطلب حاليا»): المنتج بلا سعر بيظهر «السعر عند الطلب» حالياً — الإخفاء بس للناقص صور أو مواصفات.
+   لمّا المالك يقول «خلص أخفي بلا سعر» ⇐ ضيف 'سعر' لهالقائمة بس. */
+const GMT_GATE_HIDE = ['صور', 'مواصفات'];
+function gmtGateHidden(p){ return gmtIncomplete(p).filter(m => GMT_GATE_HIDE.includes(m)); }
 function _gmtGate(prods){
     try { if (localStorage.getItem('gmt_store_gate_off') === '1') return prods; } catch (_) {}   /* مفتاح الاختبارات الآلية بس (h.js) — ما بيكشف شي سرّي */
-    if(_gmtStaffView()) return prods.map(p => { const m = gmtIncomplete(p); return m.length ? Object.assign({}, p, { _incomplete: m }) : p; });
-    return prods.filter(p => !gmtIncomplete(p).length);
+    if(_gmtStaffView()) return prods.map(p => { const m = gmtIncomplete(p); return m.length ? Object.assign({}, p, { _incomplete: m, _hidden: m.filter(x => GMT_GATE_HIDE.includes(x)) }) : p; });
+    return prods.filter(p => !gmtGateHidden(p).length);
 }
 let _lastRec = null;
 function _applyRecord(rec, fromInv){
@@ -4062,11 +4066,12 @@ if (window.GMTCamFinder) GMTCamFinder.onCam = () => { try { renderProducts(); } 
 function _gmtIncompleteNote(){
     try {
         let el = document.getElementById('gmt-incomplete-note');
-        const n = (store.products || []).filter(p => p._incomplete && p._incomplete.length).length;
-        if (!_gmtStaffView() || !n) { if (el) el.remove(); return; }
+        const n = (store.products || []).filter(p => p._hidden && p._hidden.length).length;
+        const np = (store.products || []).filter(p => p._incomplete && p._incomplete.length && !(p._hidden && p._hidden.length)).length;
+        if (!_gmtStaffView() || !(n + np)) { if (el) el.remove(); return; }
         const host = document.querySelector('[data-container="products-area"]'); if (!host) return;
         if (!el) { el = document.createElement('div'); el.id = 'gmt-incomplete-note'; el.setAttribute('data-incomplete-note', '1'); el.style.cssText = 'margin:10px 16px;padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-weight:800;font-size:13px;line-height:1.7'; host.parentNode.insertBefore(el, host); }
-        el.innerHTML = '⚠️ ' + n + ' منتج <b>مخفي عن الزبائن</b> لأنّه ناقص (صور أو سعر أو مواصفات) — بيبيّن عليهم «⚠️ ناقص»، كمّلهم بالقلم ✏️ وبيظهروا لحالهم.';
+        el.innerHTML = (n ? '⚠️ ' + n + ' منتج <b>مخفي عن الزبائن</b> لأنّه ناقص (صور أو مواصفات)' : '') + (n && np ? ' · ' : '') + (np ? '💬 ' + np + ' منتج بلا سعر — ظاهر «السعر عند الطلب»' : '') + ' — بيبيّن عليهم «⚠️ ناقص»، كمّلهم بالقلم ✏️.';
     } catch (_) {}
 }
 function renderAll(){
