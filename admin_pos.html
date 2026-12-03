@@ -5928,6 +5928,7 @@ async function renderCoupons() {
       <div class="sec-title">🎟️ كوبونات الخصم</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn btn-ghost btn-sm" data-welcome-open onclick="openStoreWelcomeModal()">🎁 عرض الترحيب بالمتجر</button>
+        <button class="btn btn-ghost btn-sm" data-camp-open onclick="openCampaignCodes()">📣 أكواد الحملات</button>
         <button class="btn btn-red btn-sm" onclick="openCreateCouponModal()">＋ إنشاء كوبون</button>
       </div>
     </div>
@@ -6117,6 +6118,95 @@ async function saveStoreWelcome() {
     try { await GMTAudit?.log?.({ action: 'store_welcome_set', entity: 'gmt_settings', entityId: 'store_welcome', reason: (cfg.on ? 'تشغيل' : 'إيقاف') + ' عرض الترحيب · ' + val + (type === 'percent' ? '%' : '$') }); } catch (_) {}
     showToast(cfg.on ? '✅ عرض الترحيب شغّال بالمتجر' : '⏸️ عرض الترحيب موقوف', 'ok'); closeModal();
   } catch (e) { showToast('⛔ ما انحفظ: ' + e.message, 'err'); }
+}
+
+/* ══ (seq B1324 · STO-D07) 📣 أكواد الحملات — «كود عامّ بعدد استعمالات · مرّة لكلّ رقم · محصور بقسم/ماركة»
+   كود واحد بتنشره بإعلان (مثلاً INSTA10): بيشتغل بالمتجر الإلكتروني · بينعدّ كلّ استعمال (مين · أيّ أوردر) · بيوقف لحاله لمّا تخلص الاستعمالات
+   بيتوقّف بلا حذف · كلّ إنشاء/إيقاف بسجلّ التدقيق · الأقسام من أقسام المتجر نفسها. القياس: إدارة الإشعارات ⇐ 📊 (مصدر الإعلان ?src=) ══ */
+let _campCats = null;
+async function _campStoreCats() {
+  if (_campCats) return _campCats;
+  try {
+    const S = (window.GMT_DB && GMT_DB.STORE) || null; if (!S) return (_campCats = []);
+    const r = await fetch(S.url + '/rest/v1/gmt_store?id=eq.1&select=categories', { headers: { apikey: S.key, Authorization: 'Bearer ' + S.key } });
+    const rows = r.ok ? await r.json() : [];
+    _campCats = ((rows[0] || {}).categories || []).filter(c => c && c.name && !/مخفي/.test(c.name) && !c.parent_id).map(c => String(c.name).trim());
+  } catch (_) { _campCats = []; }
+  return _campCats;
+}
+async function openCampaignCodes() {
+  let rows = [];
+  try { const r = await sb('GET', '/rest/v1/gmt_campaign_codes?select=*&order=created_at.desc&limit=200'); rows = Array.isArray(r) ? r : []; } catch (_) { rows = []; }
+  const cats = await _campStoreCats();
+  const now = Date.now();
+  const st = k => !k.active ? ['⏸️ موقوف', '#6b7280'] : (k.expires_at && Date.parse(k.expires_at) < now) ? ['⌛ منتهي', '#b45309'] : (Number(k.max_uses) > 0 && (Number(k.used_count) || 0) >= Number(k.max_uses)) ? ['✅ خلصت', '#2563eb'] : ['🟢 شغّال', '#15803d'];
+  document.getElementById('modal-title').textContent = '📣 أكواد الحملات';
+  document.getElementById('modal-body').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:10px" data-camp-wrap>
+      <div style="font-size:12px;color:var(--text3);line-height:1.7">كود واحد بتنشره بالإعلان (مثلاً <b dir="ltr">INSTA10</b>) — بيشتغل <b>بالمتجر الإلكتروني</b> · بتحدّد كم زبون بيستعمله · مرّة لكلّ رقم · وعلى أيّ أقسام. لتعرف أيّ إعلان جاب زبائن حطّ برابط الإعلان <b dir="ltr">?src=insta</b> وشوف <a href="إدارة_الإشعارات.html#stats" style="color:var(--red);font-weight:800">📊 قياس الحملة</a>.</div>
+      <details data-camp-new style="border:1.5px solid var(--border,#e5e7eb);border-radius:12px;padding:8px 10px" ${rows.length ? '' : 'open'}>
+        <summary style="font-weight:900;cursor:pointer">＋ كود حملة جديد</summary>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+          <div><label class="form-label">الكود</label><input id="kc-code" class="form-input" dir="ltr" placeholder="INSTA10" style="text-transform:uppercase"></div>
+          <div><label class="form-label">اسم الحملة (بيشوفه الزبون)</label><input id="kc-title" class="form-input" placeholder="حملة إنستغرام"></div>
+          <div><label class="form-label">نوع الخصم</label><select id="kc-type" class="form-input"><option value="percent">% نسبة</option><option value="fixed">$ مبلغ</option></select></div>
+          <div><label class="form-label">القيمة</label><input id="kc-val" type="number" min="0" step="0.01" class="form-input" placeholder="10"></div>
+          <div><label class="form-label">الحدّ الأدنى للطلب $</label><input id="kc-min" type="number" min="0" step="0.01" class="form-input" placeholder="0 = بلا حدّ"></div>
+          <div><label class="form-label">سقف الخصم $</label><input id="kc-max" type="number" min="0" step="0.01" class="form-input" placeholder="0 = بلا سقف"></div>
+          <div><label class="form-label">كم زبون بيستعمله؟</label><input id="kc-uses" type="number" min="0" step="1" class="form-input" placeholder="0 = بلا حدّ"></div>
+          <div><label class="form-label">ينتهي بتاريخ</label><input id="kc-end" type="date" class="form-input"></div>
+          <div><label class="form-label">مصدر الإعلان (اختياري)</label><input id="kc-src" class="form-input" dir="ltr" placeholder="insta"></div>
+          <label style="display:flex;gap:8px;align-items:center;font-weight:800;font-size:13px;align-self:end"><input type="checkbox" id="kc-once" checked style="width:20px;height:20px"> مرّة وحدة لكلّ رقم</label>
+        </div>
+        <div style="margin-top:8px"><div class="form-label">على أيّ أقسام؟ (ولا شي = كلّ المتجر)</div>
+          <div data-camp-cats style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${cats.length ? cats.map(c => `<label style="display:inline-flex;gap:5px;align-items:center;border:1px solid var(--border,#e5e7eb);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700"><input type="checkbox" value="${escH(c)}" data-camp-cat> ${escH(c)}</label>`).join('') : '<span style="font-size:12px;color:var(--text3)">ما قدرت أجيب أقسام المتجر — بينطبق على الكلّ</span>'}</div></div>
+        <button class="btn btn-red" style="margin-top:10px;width:100%" data-camp-save onclick="saveCampaignCode()">💾 إنشاء الكود</button>
+      </details>
+      <div data-camp-list style="display:flex;flex-direction:column;gap:8px">${rows.length ? rows.map(k => { const [t, col] = st(k); return `
+        <div data-camp-row="${escH(k.code)}" style="border:1.5px solid var(--border,#e5e7eb);border-radius:12px;padding:9px 11px">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b dir="ltr" style="font-size:15px">${escH(k.code)}</b><span style="color:${col};font-weight:800;font-size:12px">${t}</span>
+            <span style="margin-inline-start:auto;font-weight:900">${Number(k.discount_value)}${k.discount_type === 'percent' ? '%' : '$'}</span></div>
+          <div style="font-size:12px;color:var(--text3);line-height:1.8">${escH(k.title || '')}${k.title ? ' · ' : ''}استُعمل <b>${Number(k.used_count) || 0}</b>${Number(k.max_uses) > 0 ? ' من ' + k.max_uses : ''} · ${k.per_phone ? 'مرّة لكلّ رقم' : 'بلا حدّ للرقم'}${Number(k.min_purchase) > 0 ? ' · الحدّ الأدنى $' + Number(k.min_purchase) : ''}${(k.cats || []).length ? ' · على: ' + k.cats.map(escH).join('، ') : ' · كلّ المتجر'}${k.expires_at ? ' · لحدّ ' + String(k.expires_at).slice(0, 10) : ''}${k.src ? ' · المصدر <span dir="ltr">' + escH(k.src) + '</span>' : ''}</div>
+          <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" data-camp-copy onclick="navigator.clipboard&&navigator.clipboard.writeText('${escH(k.code)}');showToast('📋 انتسخ الكود','ok')">📋 نسخ</button>
+            <button class="btn btn-ghost btn-sm" data-camp-toggle="${escH(k.code)}" onclick="toggleCampaignCode('${escH(k.code)}', ${k.active ? 'false' : 'true'})">${k.active ? '⏸️ إيقاف' : '▶️ تشغيل'}</button>
+          </div>
+        </div>`; }).join('') : '<div style="text-align:center;color:var(--text3);font-size:13px;padding:14px">لسّا ما في أكواد حملات</div>'}</div>
+    </div>`;
+  document.getElementById('modal').style.display = 'flex';
+}
+async function saveCampaignCode() {
+  const g = id => document.getElementById(id);
+  const code = (g('kc-code').value || '').trim().toUpperCase().replace(/\s+/g, '');
+  const type = g('kc-type').value, val = parseFloat(g('kc-val').value || 0);
+  if (!/^[A-Z0-9_-]{3,24}$/.test(code)) { showToast('الكود: ٣–٢٤ حرف/رقم إنكليزي بلا فراغات', 'err'); g('kc-code').focus(); return; }
+  if (!(val > 0)) { showToast('أدخل قيمة الخصم', 'err'); g('kc-val').focus(); return; }
+  if (type === 'percent' && val > 100) { showToast('النسبة ما بتتجاوز 100%', 'err'); return; }
+  try {
+    const d1 = await sb('GET', '/rest/v1/gmt_coupons?code=eq.' + encodeURIComponent(code) + '&select=id&limit=1');
+    const d2 = await sb('GET', '/rest/v1/gmt_campaign_codes?code=eq.' + encodeURIComponent(code) + '&select=code&limit=1');
+    if ((Array.isArray(d1) && d1.length) || (Array.isArray(d2) && d2.length)) { showToast('⛔ هالكود موجود — اختار كود تاني', 'err'); return; }
+  } catch (_) {}
+  const end = g('kc-end').value;
+  const row = { code, title: g('kc-title').value.trim() || null, discount_type: type, discount_value: val,
+    min_purchase: parseFloat(g('kc-min').value || 0) || 0, max_discount: parseFloat(g('kc-max').value || 0) || 0, max_uses: parseInt(g('kc-uses').value || 0, 10) || 0,
+    used_count: 0, per_phone: g('kc-once').checked, cats: [...document.querySelectorAll('[data-camp-cat]:checked')].map(x => x.value),
+    src: (g('kc-src').value || '').replace(/[^A-Za-z0-9_-]/g, '').toLowerCase() || null, active: true,
+    expires_at: end ? new Date(end + 'T23:59:59').toISOString() : null, created_by: (window.currentUser && (currentUser.display_name || currentUser.username)) || null };
+  const btn = document.querySelector('[data-camp-save]'); if (btn) { btn.disabled = true; btn.textContent = '…'; }
+  try {
+    await sb('POST', '/rest/v1/gmt_campaign_codes', row);
+    try { await GMTAudit?.log?.({ action: 'campaign_code_create', entity: 'gmt_campaign_codes', entityId: code, reason: 'كود حملة ' + val + (type === 'percent' ? '%' : '$') + (row.max_uses ? ' · ' + row.max_uses + ' زبون' : '') + (row.cats.length ? ' · ' + row.cats.join('، ') : '') }); } catch (_) {}
+    showToast('✅ انعمل الكود ' + code, 'ok'); openCampaignCodes();
+  } catch (e) { if (btn) { btn.disabled = false; btn.textContent = '💾 إنشاء الكود'; } showToast('⛔ ما انحفظ: ' + e.message, 'err'); }
+}
+async function toggleCampaignCode(code, on) {
+  if (!on && !(await GMTAsk.confirm('توقيف الكود ' + code + '؟ الزبائن ما عاد بيقدروا يستعملوه (فيك ترجّعه).', { title: 'إيقاف كود الحملة', okText: 'أوقفه' }))) return;
+  try {
+    await sb('PATCH', '/rest/v1/gmt_campaign_codes?code=eq.' + encodeURIComponent(code), { active: !!on, updated_at: new Date().toISOString() });
+    try { await GMTAudit?.log?.({ action: on ? 'campaign_code_on' : 'campaign_code_off', entity: 'gmt_campaign_codes', entityId: code, reason: on ? 'تشغيل كود الحملة' : 'إيقاف كود الحملة' }); } catch (_) {}
+    showToast(on ? '▶️ الكود رجع شغّال' : '⏸️ الكود موقوف', 'ok'); openCampaignCodes();
+  } catch (e) { showToast('⛔ ' + e.message, 'err'); }
 }
 
 let _cpType = 'percent';
@@ -7601,7 +7691,7 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261203b88"></script>
+<script src="gmt-whatsnew.js?v=20261203b89"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

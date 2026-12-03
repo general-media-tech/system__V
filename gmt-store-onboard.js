@@ -81,6 +81,7 @@
       var res = await call({ action: 'sub_set', sub: sub.toJSON(), topics: TOPICS, source: 'store_onboard' });
       if (!res.ok) return { ok: false, why: 'net', msg: res.msg };
       ls('gmt_store_push_on', '1'); ls('gmt_store_push_ep', sub.toJSON().endpoint || '');
+      try { global.gmtStoreTrack && global.gmtStoreTrack('push'); } catch (_) {}   /* (seq B1324 · STO-D08) قياس الحملة */
       try { var d = db(); (r.active || {}).postMessage && r.active.postMessage({ type: 'store-push-cfg', cfg: { fn: d.url + '/functions/v1/marketing', anon: d.key, vapid: k.key, topics: TOPICS } }); } catch (_) {}
       return { ok: true };
     } catch (e) { return { ok: false, why: 'net', msg: e && e.message }; }
@@ -153,6 +154,7 @@
       body: JSON.stringify({ p_name: login ? '' : name, p_phone: d, p_endpoint: ls('gmt_store_push_ep') || '', p_city: String(city || ''), p_login: !!login }) }).then(function (x) { return x.ok ? x.json() : null; }).catch(function () { return null; });
     if (!r || !r.ok) return { ok: false, why: (r && r.why) || 'net' };
     ls('gmt_store_reg', JSON.stringify({ name: r.name || name, at: Date.now(), isNew: !!r.new }));
+    try { if (!login && global.gmtStoreTrack) global.gmtStoreTrack('signup'); } catch (_) {}
     if (r.coupon && r.coupon.code) ls('gmt_store_wcoupon', JSON.stringify(r.coupon));
     try { global.dispatchEvent(new CustomEvent('gmt-store-coupon', { detail: r.coupon || null })); } catch (_) {}
     return { ok: true, isNew: !!r.new, coupon: r.coupon || null, why: r.why || '' };

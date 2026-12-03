@@ -157,6 +157,41 @@ class H(BaseHTTPRequestHandler):
         cps = tbl('gmt_coupons')
         def find(code): return [c for c in cps if str(c.get('code') or '').upper() == str(code or '').strip().upper()]
         def expired(c): return bool(c.get('expires_at')) and str(c['expires_at']) < now
+        # (seq B1324 · STO-D07) أكواد الحملات — كدوال tools/sql/B1324_campaign_codes.sql
+        kcs = tbl('gmt_campaign_codes')
+        def kfind(code): return [k for k in kcs if str(k.get('code') or '').upper() == str(code or '').strip().upper()]
+        def kbad(k):
+            if k.get('active') is False: return 'stopped'
+            if expired(k): return 'expired'
+            if int(k.get('max_uses') or 0) > 0 and int(k.get('used_count') or 0) >= int(k['max_uses']): return 'full'
+            return None
+        if fn == 'gmt_store_track':
+            if b.get('p_kind') in ('open','install','push','signup','order','coupon') and 8 <= len(str(b.get('p_dev') or '')) <= 64:
+                src = re.sub(r'[^A-Za-z0-9_-]', '', str(b.get('p_src') or '')).lower()[:24]
+                st = tbl('gmt_store_stats'); key = (now[:10], b['p_kind'], b['p_dev'], src)
+                if not [x for x in st if (x['day'], x['kind'], x['dev'], x['src']) == key]: st.append({'day': key[0], 'kind': key[1], 'dev': key[2], 'src': key[3]})
+            return None
+        if fn == 'gmt_store_stats_sum':
+            agg = {}
+            for x in tbl('gmt_store_stats'): agg.setdefault((x['src'], x['kind']), set()).add(x['dev'])
+            return [{'src': k[0], 'kind': k[1], 'n': len(v)} for k, v in sorted(agg.items())]
+        if fn == 'gmt_coupon_check' and not find(b.get('p_code')) and kfind(b.get('p_code')):
+            k = kfind(b.get('p_code'))[0]; w = kbad(k)
+            if w: return {'ok': False, 'why': w}
+            mx = int(k.get('max_uses') or 0)
+            return {'ok': True, 'kind': 'campaign', 'cats': k.get('cats') or [], 'per_phone': k.get('per_phone', True), 'left': (mx - int(k.get('used_count') or 0)) if mx else None,
+                    **{x: k.get(x) for x in ('code','title','discount_type','discount_value','min_purchase','max_discount','expires_at')}}
+        if fn == 'gmt_coupon_redeem' and not find(b.get('p_code')) and kfind(b.get('p_code')):
+            k = kfind(b.get('p_code'))[0]
+            d = re.sub(r'\D', '', str(b.get('p_phone') or ''))[-9:]
+            if len(d) < 9: return {'ok': False, 'why': 'phone'}
+            pk = hashlib.md5(('gmt-welcome|' + d).encode()).hexdigest(); uses = tbl('gmt_campaign_uses')
+            w = kbad(k)
+            if w: return {'ok': False, 'why': w}
+            if k.get('per_phone', True) and [u for u in uses if u['code'] == k['code'] and u['phone_key'] == pk]: return {'ok': False, 'why': 'phone_used'}
+            k['used_count'] = int(k.get('used_count') or 0) + 1
+            uses.append({'code': k['code'], 'phone_key': pk, 'order_ref': b.get('p_ref'), 'discount': b.get('p_discount'), 'at': now})
+            return {'ok': True, 'code': k['code'], 'kind': 'campaign'}
         if fn == 'gmt_coupon_check':
             f = find(b.get('p_code'))
             if not f: return {'ok': False, 'why': 'missing'}
@@ -287,7 +322,7 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(200, 'TRF-%05d' % ((max(nums) if nums else 0) + 1))
             if fn in ('gmt_pw_check','gmt_pw_change','gmt_pw_set') and not OPTS.get('no_pw_fn'):
                 return self.reply(200, self.pw_rpc(fn, body or {}))
-            if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register') and not OPTS.get('no_coupon_fn'):
+            if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum') and not OPTS.get('no_coupon_fn'):
                 return self.reply(200, self.coupon_rpc(fn, body or {}))
             if fn in ('gmt_create_pos','gmt_retire_pos','gmt_pos_status','gmt_pos_change_secret') and not OPTS.get('no_pos_fn'):
                 return self.reply(200, self.pos_rpc(fn, body or {}))

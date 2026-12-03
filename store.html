@@ -628,6 +628,26 @@ async function _storeMainRpc(fn, body) {
     return r.ok ? await r.json() : null;
   } catch (_) { return null; }
 }
+/* (seq B1324 · STO-D08) قياس الحملة — «لتعرف أيّ إعلان جاب زبائن»: رابط الإعلان بـ?src=insta ⇐ المصدر بينحفظ ٣٠ يوم
+   كلّ جهاز بينعدّ مرّة باليوم لكلّ نوع (فتح · تثبيت · إشعارات · تسجيل · طلب · كود حملة) — أعداد بس بلا أسماء · الموظّف ما بينعدّ */
+function _gmtDev() { try { let d = localStorage.getItem('gmt_store_dev'); if (!d) { d = 'd' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem('gmt_store_dev', d); } return d; } catch (_) { return ''; } }
+function _gmtSrc() {
+  try {
+    const q = (new URLSearchParams(location.search).get('src') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24).toLowerCase();
+    if (q) { localStorage.setItem('gmt_store_src', JSON.stringify({ s: q, at: Date.now() })); return q; }
+    const o = JSON.parse(localStorage.getItem('gmt_store_src') || 'null'); return o && o.s && Date.now() - o.at < 30 * 864e5 ? o.s : '';
+  } catch (_) { return ''; }
+}
+window.gmtStoreTrack = function (kind) {
+  try { if (typeof _gmtStaffView === 'function' && _gmtStaffView()) return; } catch (_) {}
+  const d = _gmtDev(); if (!d) return;
+  _storeMainRpc('gmt_store_track', { p_kind: kind, p_dev: d, p_src: _gmtSrc() });
+};
+setTimeout(() => {
+  gmtStoreTrack('open');
+  try { if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) gmtStoreTrack('install'); } catch (_) {}
+}, 1500);
+window.addEventListener('appinstalled', () => gmtStoreTrack('install'));
 /* (seq B1301) كوبون الترحيب الشخصي: بعد التسجيل بينحفظ على الجهاز ⇐ بينطبق تلقائياً بالسلّة · بعد الطلب بينشال */
 function _storeSavedCoupon() { try { const c = JSON.parse(localStorage.getItem('gmt_store_wcoupon') || 'null'); return c && c.code && (!c.expires_at || Date.parse(c.expires_at) > Date.now()) ? c : null; } catch (_) { return null; } }
 function _storeUsedSaved() { try { const c = _storeSavedCoupon(); if (c && _storeCoupon && c.code === _storeCoupon.code) localStorage.removeItem('gmt_store_wcoupon'); } catch (_) {} }
@@ -664,8 +684,12 @@ async function validateStoreCoupon() {
     const cp = (res && res.ok) ? res : null;
     if (!cp && res && res.why === 'used')    { _storeCoupon=null; st.style.color='#dc2626'; st.textContent='❌ كوبون مستخدَم مسبقاً'; return; }
     if (!cp && res && res.why === 'expired') { _storeCoupon=null; st.style.color='#dc2626'; st.textContent='❌ انتهت صلاحية الكوبون'; return; }
+    if (!cp && res && res.why === 'full')    { _storeCoupon=null; st.style.color='#dc2626'; st.textContent='❌ خلصت استعمالات هالكود'; return; }   // (B1324) كود حملة
+    if (!cp && res && res.why === 'stopped') { _storeCoupon=null; st.style.color='#dc2626'; st.textContent='❌ هالكود موقوف'; return; }
     if (!cp)          { _storeCoupon=null; st.style.color='#dc2626'; st.textContent='❌ الكوبون غير موجود'; return; }
-    const subtotal = cp.scope ? storeWelcomeBase(cp) : store.cart.reduce((s,i)=>s+(parseFloat(i.price)||0)*(i.qty||1),0);   // (B1300) كوبون بنطاق ⇐ الحدّ الأدنى على المشمول بس
+    const _cats = Array.isArray(cp.cats) ? cp.cats.filter(Boolean) : [];
+    const subtotal = cp.scope ? storeWelcomeBase(cp) : _cats.length ? storeCatsBase(_cats) : store.cart.reduce((s,i)=>s+(parseFloat(i.price)||0)*(i.qty||1),0);   // (B1300 · B1324) كوبون بنطاق/أقسام ⇐ الحدّ الأدنى على المشمول بس
+    if (_cats.length && !(subtotal > 0)) { _storeCoupon=null; st.style.color='#b45309'; st.textContent='⚠️ هالكود على: ' + _cats.join('، ') + ' — ضيف منتج منهم للسلّة'; return; }
     if (cp.min_purchase && subtotal < Number(cp.min_purchase)) {
       _storeCoupon=null; st.style.color='#b45309';
       st.textContent=`⚠️ الحد الأدنى للشراء ${Number(cp.min_purchase).toFixed(2)} ${CONFIG.CURRENCY}`; return;
@@ -673,7 +697,7 @@ async function validateStoreCoupon() {
     _storeCoupon = cp;
     const disc = storeCouponDiscount(subtotal);
     st.style.color='#15803d';
-    st.textContent=`✅ كوبون نشط — خصم ${disc.toFixed(2)} ${CONFIG.CURRENCY}`;
+    st.textContent=`✅ ${cp.kind==='campaign'&&cp.title?cp.title+' — ':'كوبون نشط — '}خصم ${disc.toFixed(2)} ${CONFIG.CURRENCY}${_cats.length?' (على '+_cats.join('، ')+')':''}`;
     _refreshCartView();
   } catch(e) { _storeCoupon=null; st.style.color='#dc2626'; st.textContent='⚠️ تعذّر التحقق'; }
 }
@@ -738,12 +762,25 @@ function storeScopedDiscount(cp) {
   if (Number(cp.max_discount) > 0) d = Math.min(d, Number(cp.max_discount));
   return Math.max(0, Math.round(d * 100) / 100);
 }
+/* (seq B1324 · STO-D07) كود حملة محصور بأقسام (بأسماء أقسام المتجر — والقسم الأب بيشمل أولاده) — بلا البنود اللي عليها عرض (ق١٦) */
+function storeInCats(it, cats) {
+  const all = (typeof store !== 'undefined' && Array.isArray(store.categories)) ? store.categories : [];
+  if (!it || !all.length || !cats || !cats.length) return false;
+  const want = new Set(cats.map(x => String(x).trim())), byId = {}; all.forEach(c => { byId[c.id] = c; });
+  const ids = [].concat(it.category_ids || [], it.category_id ? [it.category_id] : []);
+  return ids.some(id => { let c = byId[id], n = 0; while (c && n++ < 5) { if (want.has(String(c.name || '').trim())) return true; c = byId[c.parent_id]; } return false; });
+}
+function storeCatsBase(cats) {
+  const cart = (typeof store !== 'undefined' && Array.isArray(store.cart)) ? store.cart : [];
+  return cart.reduce((s, it) => (!storeItemOnOffer(it) && storeInCats(it, cats)) ? s + (Number(it.price) || 0) * (Number(it.qty) || 1) : s, 0);
+}
 function storeWelcomeBase(cp) { const sp = storeCouponSplit(); return sp.acc + (cp && cp.scope === 'cap' ? sp.main : 0); }
 function storeCouponDiscount(subtotal) {
   if (!_storeCoupon) return 0;
   if (_storeCoupon.scope) return Math.min(storeScopedDiscount(_storeCoupon), Number(subtotal) || 0);
-  /* الأساس هو ما لا عرضَ عليه — لا المجموع كلّه (ق١٦) */
-  const base = Math.min(storeCouponableBase(), Number(subtotal) || 0);
+  /* الأساس هو ما لا عرضَ عليه — لا المجموع كلّه (ق١٦) · كود حملة بأقسام ⇐ بنود هالأقسام بس (B1324) */
+  const _cs = Array.isArray(_storeCoupon.cats) ? _storeCoupon.cats.filter(Boolean) : [];
+  const base = Math.min(_cs.length ? storeCatsBase(_cs) : storeCouponableBase(), Number(subtotal) || 0);
   if (base <= 0) return 0;
   let disc = _storeCoupon.discount_type==='percent'
     ? base*(Number(_storeCoupon.discount_value)/100) : Number(_storeCoupon.discount_value);
@@ -1655,12 +1692,13 @@ async function submitOrder(name, phone, address, notes, payment) {
     /* (seq B1298 · TASK-B0613 · STO-F01) الكوبون بينختم بالقاعدة **لحظة الإرسال** (كان ما بينختم أبداً من المتجر ⇒ نفس الكوبون لطلبات كتير)
        · ما في كوبون ⇐ هديّة الترحيب (أوّل طلب لهالرقم) بتنطبق تلقائياً إذا مفعّلة */
     if (_storeCoupon && !_storeCoupon._welcome) {
-        const rr = await _storeMainRpc('gmt_coupon_redeem', { p_code: _storeCoupon.code, p_ref: orderId });
+        const rr = await _storeMainRpc('gmt_coupon_redeem', { p_code: _storeCoupon.code, p_ref: orderId, p_phone: phone, p_discount: storeCouponDiscount(subtotal) });
         if (rr && rr.ok === false) {
+            const _why = { phone_used: 'هالكود انستعمل قبل لهالرقم', full: 'خلصت استعمالات هالكود', stopped: 'هالكود موقوف', expired: 'انتهت صلاحية الكوبون', phone: 'رقم الهاتف ناقص' }[rr.why] || 'الكوبون انستعمل قبل';
             try { const sc = JSON.parse(localStorage.getItem('gmt_store_wcoupon') || 'null'); if (sc && sc.code === _storeCoupon.code) localStorage.removeItem('gmt_store_wcoupon'); } catch(_){}
             _storeCoupon = null; const ci = document.getElementById('store-coupon-code'); if (ci) ci.value = '';
-            const cs = document.getElementById('store-coupon-status'); if (cs) { cs.style.display='block'; cs.style.color='#dc2626'; cs.textContent='❌ الكوبون انستعمل قبل'; }
-            renderCartItems(); showToast('❌ الكوبون انستعمل قبل — شلناه، راجع المجموع وأكّد الطلب','error'); return;
+            const cs = document.getElementById('store-coupon-status'); if (cs) { cs.style.display='block'; cs.style.color='#dc2626'; cs.textContent='❌ ' + _why; }
+            renderCartItems(); showToast('❌ ' + _why + ' — شلناه، راجع المجموع وأكّد الطلب','error'); return;
         }
     }
     /* (seq B1301) كوبون الترحيب صار شخصي (بالتسجيل) ومطبَّق بالسلّة متل أيّ كوبون ⇐ بينختم فوق · بعد الطلب بينشال من الجهاز */
@@ -1693,6 +1731,7 @@ async function submitOrder(name, phone, address, notes, payment) {
             return;
         }
         const cartSnapshot=[...store.cart];
+        gmtStoreTrack('order'); if (_storeCoupon && _storeCoupon.kind === 'campaign') gmtStoreTrack('coupon');   /* (B1324) قياس الحملة */
         store.cart=[]; _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
         showToast((supaRes==='ok'||supaRes==='dup') ? 'تم إرسال طلبك بنجاح! ✓' : 'تم استلام طلبك ✓','success');
         // Show invoice for COD
@@ -1705,6 +1744,7 @@ async function submitOrder(name, phone, address, notes, payment) {
         let waText=`مرحباً، ${payment==='shamcash'?'أود إكمال الدفع عبر شام كاش':'اكمال الطلب عبر واتساب'} للطلب التالي:\n\nرقم الطلب: ${orderId}\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${address}\n\nالمنتجات:\n`;
         store.cart.forEach(i=>{const vs=i.selectedVariants?.map(v=>(v.name||v.value||'')+(v.barcode?' ‹'+v.barcode+'›':'')).filter(Boolean).join(', ')||'';waText+=`- ${i.name}${_pkgText(i)}${vs?` (${vs})`:''} (الكمية: ${i.qty}) — ${(parseFloat(i.price)*i.qty).toFixed(2)} ${CONFIG.CURRENCY}\n`;});
         waText+=`\n🚚 التوصيل: ${DELIVERY_FEE.toFixed(2)} ${CONFIG.CURRENCY}\n💰 الإجمالي: ${total.toFixed(2)} ${CONFIG.CURRENCY}\n\nملاحظات: ${notes||'لا يوجد'}`;
+        gmtStoreTrack('order'); if (_storeCoupon && _storeCoupon.kind === 'campaign') gmtStoreTrack('coupon');   /* (B1324) قياس الحملة */
         store.cart=[]; _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
         showToast('جاري تحويلك إلى واتساب...','success');
         setTimeout(()=>GMTOpenExt(`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`),1000);   /* (TASK-A0555) بعد الحفظ بلا لمسة ⇒ تُمنع النافذة غالباً ⇒ الصفحة نفسها */
@@ -4143,7 +4183,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261103a"></script>
 <script src="gmt-hints.js?v=20261122g"></script>
 <script src="gmt-pwa.js?v=20261202b82"></script>
-<script src="gmt-store-onboard.js?v=20261202b86"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
+<script src="gmt-store-onboard.js?v=20261203b89"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261124b8"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

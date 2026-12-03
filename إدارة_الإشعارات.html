@@ -20,7 +20,7 @@
 <script src="gmt-inbox.js?v=20261127b45" defer></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-pwa.js?v=20261202b82"></script>
-<script src="gmt-whatsnew.js?v=20261203b88"></script>
+<script src="gmt-whatsnew.js?v=20261203b89"></script>
 <script src="gmt-refresh.js?v=20261124b2" defer></script>
 <!-- (TASK-B0424 · المرحلة ٤ · المالك seq 803 §١١ و§١٣) لوحة إدارة الإشعارات: الإحصائيات · قواعد الإرسال لكل نوع (بلا كود) · مجموعات المستلمين. للإدارة وحدها. -->
 <style>
@@ -80,6 +80,9 @@ select{border:1px solid var(--line);border-radius:10px;padding:5px 8px;font:inhe
       <div id="kpis" class="kpis"></div>
       <div class="card"><b>حسب النوع</b><div id="by-kind"></div></div>
       <div class="card"><b>حسب المستلم</b><div id="by-rcpt"></div></div>
+      <div class="card" id="stats" data-store-stats><b>📊 قياس حملة المتجر — حسب مصدر الإعلان</b>
+        <div class="mu" style="margin:4px 0 6px">حطّ برابط الإعلان <b dir="ltr">?src=insta</b> (أو fb · tiktok · wa…) ⇐ كلّ جهاز بينعدّ مرّة باليوم لكلّ خطوة. أكواد الحملات: الكوبونات ⇐ 📣 أكواد الحملات.</div>
+        <div id="store-src"></div></div>
     </section>
     <section id="t-rules" hidden>
       <p class="mu">لكلّ نوع: تشغيل/إيقاف · المستوى (عادي · مهم · حرج) · من يستلمه (الإدارة · موظّفو فرع الحدث · مجموعات) · «نافذة إجراء» تظهر ولا تختفي قبل الفتح أو التأجيل. التغيير يسري على الإشعارات الجديدة فوراً — بلا كود.</p>
@@ -146,6 +149,21 @@ select{border:1px solid var(--line);border-radius:10px;padding:5px 8px;font:inhe
       var br = Object.keys(s.by_recipient || {});
       $('by-rcpt').innerHTML = br.length ? '<table><tr><th>المستلم</th><th>الكل</th><th>غير مقروء</th></tr>' + br.map(function (x) { var v = s.by_recipient[x]; return '<tr><td>' + esc(userName(x)) + '</td><td>' + v.all + '</td><td>' + v.unread + '</td></tr>'; }).join('') + '</table>' : '<p class="mu">لا شيء بعد.</p>';
     } catch (e) { $('kpis').innerHTML = '<div class="mu">تعذّر الحساب: ' + esc(e.message) + '</div>'; }
+  }
+  /* (seq B1324 · STO-D08) قياس الحملة: فتح ⇐ تثبيت ⇐ إشعارات ⇐ تسجيل ⇐ طلب ⇐ كود حملة — لكلّ مصدر إعلان (أجهزة مختلفة) */
+  var SK = [['open', 'فتحوا المتجر'], ['install', 'ثبّتوا التطبيق'], ['push', 'فعّلوا الإشعارات'], ['signup', 'سجّلوا'], ['order', 'طلبوا'], ['coupon', 'استعملوا كود حملة']];
+  async function loadStoreSrc() {
+    var el = $('store-src'); if (!el) return;
+    el.innerHTML = '<div class="mu">جارٍ الحساب…</div>';
+    try {
+      var rows = await rest('POST', 'rpc/gmt_store_stats_sum', { p_days: Number($('days').value) || 7 });
+      var by = {}; (rows || []).forEach(function (r) { var k = r.src || ''; (by[k] = by[k] || {})[r.kind] = r.n; });
+      var srcs = Object.keys(by).sort(function (a, b) { return (by[b].open || 0) - (by[a].open || 0); });
+      el.innerHTML = srcs.length ? '<table><tr><th>المصدر</th>' + SK.map(function (x) { return '<th>' + x[1] + '</th>'; }).join('') + '</tr>' +
+        srcs.map(function (k) { return '<tr data-src-row="' + esc(k) + '"><td dir="ltr">' + (k ? esc(k) : '<span dir="rtl">مباشر (بلا مصدر)</span>') + '</td>' +
+          SK.map(function (x) { return '<td>' + (by[k][x[0]] || 0) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>'
+        : '<p class="mu">لسّا ما في زيارات بهالفترة.</p>';
+    } catch (e) { el.innerHTML = '<div class="mu">تعذّر الحساب: ' + esc(e.message) + '</div>'; }
   }
   function ruleRow(r) {
     var g = GROUPS.map(function (x) { return '<label><input type="checkbox" data-g="' + esc(x.key) + '"' + ((r.groups || []).indexOf(x.key) !== -1 ? ' checked' : '') + '>' + esc(x.name) + '</label>'; }).join('');
@@ -237,7 +255,7 @@ select{border:1px solid var(--line);border-radius:10px;padding:5px 8px;font:inhe
   $('mk-ch-save').onclick = async function () { var r = await mk({ action: 'settings', channel: $('mk-channel').value.trim(), auto: $('mk-auto').checked }); $('mk-ch-msg').textContent = r.ok ? '✓ حُفظ' : (r.msg || 'تعذّر'); };
   $('mk-auto').onchange = function () { $('mk-ch-save').click(); };
   $('mk-ch-test').onclick = async function () { $('mk-ch-msg').textContent = 'جارٍ الفحص…'; var r = await mk({ action: 'tg_test' }); $('mk-ch-msg').textContent = r.ok ? '✓ البوت مشرف في «' + r.title + '» وجاهز للنشر' : (r.msg || 'تعذّر'); };
-  $('days').addEventListener('change', loadStats);
+  $('days').addEventListener('change', function () { loadStats(); loadStoreSrc(); });
 
   (async function boot() {
     var ok = !!(window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin());
@@ -248,7 +266,7 @@ select{border:1px solid var(--line);border-radius:10px;padding:5px 8px;font:inhe
       var r = await Promise.all([rest('GET', 'gmt_notify_rules?select=*&order=label'), rest('GET', 'gmt_notify_groups?select=*&order=name'), rest('GET', 'gmt_users?select=id,username,display_name,branch_key,is_active&order=display_name')]);
       RULES = r[0] || []; GROUPS = r[1] || []; USERS = r[2] || [];
     } catch (e) { alertMsg('تعذّر التحميل: ' + e.message); }
-    renderRules(); loadStats();
+    renderRules(); loadStats(); loadStoreSrc();
   })();
 })();
 </script>
