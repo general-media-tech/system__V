@@ -180,7 +180,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-stock.js?v=20261130a28" defer></script>
   <script src="gmt-share.js?v=20261125b12" defer></script>
   <script src="gmt-notify.js?v=20261202b67" defer></script>
-  <script src="gmt-suggest.js?v=20261127c5"></script>
+  <script src="gmt-suggest.js?v=20261203c2"></script>
   <script src="gmt-match.js?v=20261122y"></script>
   <script src="gmt-enrich.js?v=20261127b45"></script>
   <script src="gmt-specs.js?v=20261103a"></script>
@@ -1268,7 +1268,7 @@ function mlRender(){
   if(mlDir==='inv_to_store'){
     // نبحث في المتجر
     list=storeProds.filter(sp=>{
-      if(q && !(sp.name||'').toLowerCase().includes(q) && !(sp.barcode||'').includes(q) && !_mlDeep(q, sp)) return false;
+      if(q && !(sp.name||'').toLowerCase().includes(q) && !(sp.barcode||'').includes(q) && !(window.GMTSuggest && GMTSuggest.hitsOwnName && GMTSuggest.hitsOwnName(q, sp)) && !_mlDeep(q, sp)) return false;   /* (TASK-0384 · CAT-F02) + الأسماء البديلة/الماركة (بلا المجموعة) */
       if(mlGroupFilter){
         const cat=storeCats.find(c=>c.id===(sp.category_ids?.[0]||sp.category_id));
         if((cat?.name||'')!==mlGroupFilter) return false;
@@ -1278,7 +1278,7 @@ function mlRender(){
   } else {
     // نبحث في الجرد
     list=invProds.filter(p=>{
-      if(q && !(p.name||'').toLowerCase().includes(q) && !(p.barcode||'').includes(q) && !_mlDeep(q, p)) return false;
+      if(q && !(p.name||'').toLowerCase().includes(q) && !(p.barcode||'').includes(q) && !(window.GMTSuggest && GMTSuggest.hitsOwnName && GMTSuggest.hitsOwnName(q, p)) && !_mlDeep(q, p)) return false;   /* (TASK-0384 · CAT-F02) + الأسماء البديلة/الماركة (بلا المجموعة) */
       if(mlGroupFilter && (p.group_name||'')!==mlGroupFilter) return false;
       return true;
     });
