@@ -474,8 +474,9 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(200, self.pw_rpc(fn, body or {}))
             if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum','gmt_store_tiers','gmt_ref_mine','gmt_ref_claim','gmt_ref_rewards','gmt_cart_ping','gmt_cart_reminders','gmt_store_me','gmt_coupon_attach','gmt_story_claim','gmt_story_decide') and not OPTS.get('no_coupon_fn'):
                 return self.reply(200, self.coupon_rpc(fn, body or {}))
-            if fn in ('gmt_stock_snapshot','gmt_stock_snapshot_void','gmt_stock_balance','gmt_stock_moves_list','gmt_stock_loss_classify') and not OPTS.get('no_bal_fn'):
-                return self.reply(200, self.bal_rpc(fn, body or {}))
+            if fn in ('gmt_stock_snapshot','gmt_stock_snapshot_void','gmt_stock_balance','gmt_stock_moves_list','gmt_stock_loss_classify','gmt_stock_pending_transfers','gmt_stock_close') and not OPTS.get('no_bal_fn'):
+                try: return self.reply(200, self.bal_rpc(fn, body or {}))
+                except ValueError as e: return self.reply(400, {'code': 'P0001', 'message': str(e)})
             if fn in ('gmt_create_pos','gmt_retire_pos','gmt_pos_status','gmt_pos_change_secret') and not OPTS.get('no_pos_fn'):
                 return self.reply(200, self.pos_rpc(fn, body or {}))
             return self.reply(404, {'code':'PGRST202','message':'Could not find the function'})
@@ -586,7 +587,7 @@ class H(BaseHTTPRequestHandler):
         snaps, lines = tbl('gmt_stock_snapshots'), tbl('gmt_stock_snapshot_lines')
         if fn == 'gmt_stock_snapshot':
             sid = max([int(s['id']) for s in snaps] or [0]) + 1
-            now = datetime.datetime.utcnow().isoformat() + '+00:00'
+            now = OPTS.get('bal_now') or (datetime.datetime.utcnow().isoformat() + '+00:00')
             s = {'id': sid, 'taken_at': now, 'label': b.get('p_label'), 'kind': b.get('p_kind') or 'manual', 'taken_by': b.get('p_by'), 'note': b.get('p_note'), 'voided_at': None, 'voided_by': None, 'void_reason': None}
             tot, hs = {}, []
             for k in BRS:
@@ -600,6 +601,7 @@ class H(BaseHTTPRequestHandler):
             s['totals'] = tot; s['hash'] = hashlib.md5(','.join(hs).encode()).hexdigest(); snaps.append(s)
             return {'id': sid, 'totals': tot, 'hash': s['hash']}
         if fn == 'gmt_stock_snapshot_void':
+            if any(str(b.get('p_id')) in (str(c['from_snapshot']), str(c['to_snapshot'])) for c in tbl('gmt_stock_closings')): raise ValueError('closed')
             for s in snaps:
                 if str(s['id']) == str(b.get('p_id')) and not s.get('voided_at'):
                     s['voided_at'] = '2026-12-05T00:00:00+00:00'; s['voided_by'] = b.get('p_by'); s['void_reason'] = b.get('p_reason'); return True
@@ -615,6 +617,28 @@ class H(BaseHTTPRequestHandler):
                 if int(m['id']) in ids and float(m.get('delta') or 0) < 0:
                     tbl('gmt_stock_loss_reasons').append({'id': len(tbl('gmt_stock_loss_reasons')) + 1, 'move_id': int(m['id']), 'reason': b.get('p_reason'), 'note': b.get('p_note'), 'by_name': b.get('p_by')}); k += 1
             return k
+        if fn == 'gmt_stock_pending_transfers':
+            out = []
+            for t in tbl('branch_stock_transfers'):
+                if t.get('status') not in ('pending', 'sent', 'shortage') or t.get('from_branch') in ('rebuild', 'count') or t.get('to_branch') in ('rebuild', 'count'): continue
+                it = [i for i in tbl('stock_transfer_items') if str(i.get('transfer_id')) == str(t['id'])]
+                out.append({'id': str(t['id']), 'transfer_number': t.get('transfer_number'), 'from_branch': t.get('from_branch'), 'to_branch': t.get('to_branch'), 'status': t.get('status'), 'created_at': t.get('created_at'), 'created_by': t.get('created_by'),
+                            'items': len(it), 'qty': sum(float(i.get('qty') or 0) for i in it), 'value': sum(float(i.get('qty') or 0) * float(i.get('unit_cost') or 0) for i in it)})
+            return out
+        if fn == 'gmt_stock_close':
+            cl = tbl('gmt_stock_closings'); fs = next((x for x in snaps if str(x['id']) == str(b.get('p_snapshot'))), None)
+            if not fs or fs.get('voided_at') or any(str(c['from_snapshot']) == str(fs['id']) for c in cl): raise ValueError('close refused')
+            to = self.bal_rpc('gmt_stock_snapshot', {'p_label': b.get('p_label'), 'p_kind': 'closing', 'p_by': b.get('p_by')})
+            tsnap = next(x for x in snaps if x['id'] == to['id'])
+            rows = self.bal_rpc('gmt_stock_balance', {'p_snapshot': fs['id'], 'p_to': tsnap['taken_at']})
+            loss = self.bal_rpc('gmt_stock_moves_list', {'p_snapshot': fs['id'], 'p_to': tsnap['taken_at'], 'p_kind': 'loss'})
+            pend = self.bal_rpc('gmt_stock_pending_transfers', {})
+            sm = {'from': {'id': fs['id'], 'label': fs['label'], 'at': fs['taken_at']}, 'to': {'id': to['id'], 'at': tsnap['taken_at']}, 'opening_value': sum(r['opening'] * float(r['cost_price'] or 0) for r in rows),
+                  'closing_value': sum(r['expected'] * float(r['cost_price'] or 0) for r in rows), 'short_qty': -sum(r['settle_down'] for r in rows), 'short_value': -sum(r['settle_down'] * float(r['cost_price'] or 0) for r in rows),
+                  'over_qty': sum(r['settle_up'] for r in rows), 'over_value': sum(r['settle_up'] * float(r['cost_price'] or 0) for r in rows), 'manual_qty': sum(r['manual'] for r in rows), 'rows': len(rows),
+                  'unclassified': len([x for x in loss if not x['loss_reason']]), 'pending_transfers': len(pend)}
+            c = {'id': len(cl) + 1, 'closed_at': tsnap['taken_at'], 'label': b.get('p_label'), 'from_snapshot': fs['id'], 'to_snapshot': to['id'], 'closed_by': b.get('p_by'), 'note': b.get('p_note'), 'summary': sm, 'rows': rows, 'losses': loss, 'pending': pend, 'hash': 'abcdef1234'}
+            cl.append(c); return {'id': c['id'], 'to_snapshot': to['id'], 'hash': c['hash'], 'summary': sm}
         sid = str(b.get('p_snapshot')); s = next((x for x in snaps if str(x['id']) == sid), None)
         if not s: return []
         to = b.get('p_to') or '9999'

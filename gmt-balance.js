@@ -4,6 +4,9 @@
    القاعدة: gmt_stock_snapshot · gmt_stock_balance · gmt_stock_snapshot_void (tools/sql/a1342_bal_snapshots.sql) — اللقطة إضافة فقط، الغلط ⇐ «إلغاء بسبب».
    (BAL-B2 · F03/F04 · D01 · seq A1344) تبويبات: 📋 الورقة · 🗂️ الأقسام · 🔻 العجز وأسبابه (تصنيف جماعي — gmt_stock_loss_classify) · ❔ بلا مستند
    + «حتى تاريخ» (ورقة شهريّة). التسوية بتنعرف من مصدرها (gmt_stock_move_kind) حتى لو انستلمت بنقطة البيع كنقل وارد.
+   (BAL-B4 · F07/F11 · seq A1345) «🔒 إقفال الموازنة» (gmt_stock_close): لقطة ختامي + تجميد الورقة والعجز بأسبابه والنقل المعلّق (بصمة)
+   ⇐ اللقطة الختاميّة بداية الفترة الجاية (افتتاحي ٢٠٢٧) · تبويب «🗄️ الإقفالات» (JSON/Excel للأرشيف) · «🚚 نقل معلّق» (طلع ولسّا ما وصل).
+   إقفال المخزون هون — إقفال المال (السنة) بـgmt-books.js.
    GMTBalance.open({ operator }) */
 (function (global) {
   'use strict';
@@ -57,16 +60,16 @@
     var root = doc.createElement('div'); root.id = 'gmt-bal'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true');
     root.setAttribute('data-gmt-modal', ''); root.setAttribute('data-keep-fab', '1'); root._gmtClose = close;   /* زرّ رجوع الهاتف بيسكّرها (الملحق «ح» ١) */
     root.innerHTML = '<div class="top"><button type="button" data-x aria-label="رجوع">→ رجوع</button><b>📊 الموازنة — من اللقطة لهلّق</b>' +
-      '<button type="button" class="g" data-snap>📸 لقطة جديدة…</button><button type="button" data-csv>⬇️ Excel</button><button type="button" data-print>🖨️ طباعة</button></div>' +
+      '<button type="button" class="g" data-snap>📸 لقطة جديدة…</button><button type="button" class="p" data-close hidden>🔒 إقفال الموازنة…</button><button type="button" data-csv>⬇️ Excel</button><button type="button" data-print>🖨️ طباعة</button></div>' +
       '<div class="bar"><select data-s aria-label="اللقطة"></select><select data-b aria-label="الفرع"><option value="">كلّ الفروع</option></select>' +
       '<input type="search" data-q placeholder="بحث: اسم · باركود"><div class="chips" data-f>' +
       '<button type="button" data-k="moved" class="on">فيه حركة</button><button type="button" data-k="short">🔻 عجز</button><button type="button" data-k="over">🔺 زيادة</button><button type="button" data-k="gap">⚠️ فرق بالسجلّ</button><button type="button" data-k="all">الكلّ</button></div>' +
       '<label class="sub" title="فارغ = لهلّق · تاريخ = ورقة لحدّ هاليوم (شهريّة)">حتى <input type="date" data-to></label><button type="button" data-void hidden>🚫 إلغاء اللقطة…</button></div>' +
-      '<div class="tabs" data-t><button type="button" data-tab="sheet" class="on">📋 الورقة</button><button type="button" data-tab="cats">🗂️ الأقسام</button><button type="button" data-tab="loss">🔻 العجز وأسبابه <span data-nl></span></button><button type="button" data-tab="unsrc">❔ بلا مستند <span data-nu></span></button></div>' +
+      '<div class="tabs" data-t><button type="button" data-tab="sheet" class="on">📋 الورقة</button><button type="button" data-tab="cats">🗂️ الأقسام</button><button type="button" data-tab="loss">🔻 العجز وأسبابه <span data-nl></span></button><button type="button" data-tab="unsrc">❔ بلا مستند <span data-nu></span></button><button type="button" data-tab="pend">🚚 نقل معلّق <span data-np></span></button><button type="button" data-tab="arch">🗄️ الإقفالات <span data-na></span></button></div>' +
       '<div class="msg" data-msg></div><div class="body" data-body><div class="em">⏳ جارٍ التحميل…</div></div>';
     doc.body.appendChild(root);
     var $ = function (s) { return root.querySelector(s); };
-    var S = { snaps: [], snap: null, rows: [], f: 'moved', q: '', b: '', tab: 'sheet', to: '', mv: {}, sel: {} };
+    var S = { closings: [], closedFrom: {}, pend: null, snaps: [], snap: null, rows: [], f: 'moved', q: '', b: '', tab: 'sheet', to: '', mv: {}, sel: {} };
     var busy = false;
     function guard(fn) { return async function () { if (busy) return; busy = true; root.setAttribute('aria-busy', 'true'); try { return await fn.apply(this, arguments); } catch (e) { say('❌ ' + (e && e.message || e)); } finally { busy = false; root.removeAttribute('aria-busy'); } }; }
     function say(t) { $('[data-msg]').textContent = t || ''; }
@@ -76,10 +79,13 @@
 
     async function loadSnaps(pick) {
       S.snaps = (await rest('GET', 'gmt_stock_snapshots?select=*&order=taken_at.desc&limit=100')) || [];
+      S.closings = (await rest('GET', 'gmt_stock_closings?select=id,closed_at,label,from_snapshot,to_snapshot,closed_by,note,summary,hash&order=closed_at.desc&limit=50')) || [];
+      S.closedFrom = {}; S.closings.forEach(function (c) { S.closedFrom[c.from_snapshot] = c; });
+      $('[data-na]').textContent = S.closings.length ? '(' + S.closings.length + ')' : '';
       var live = S.snaps.filter(function (s) { return !s.voided_at; });
       $('[data-s]').innerHTML = S.snaps.length ? S.snaps.map(function (s) {
-        return '<option value="' + s.id + '">' + (s.voided_at ? '🚫 ' : '') + esc(KIND[s.kind] || s.kind) + ' · ' + esc(s.label) + ' · ' + esc(String(s.taken_at).slice(0, 16).replace('T', ' ')) + '</option>'; }).join('') : '<option value="">— ما في لقطات —</option>';
-      var s = (pick && S.snaps.find(function (x) { return String(x.id) === String(pick); })) || live.find(function (x) { return x.kind === 'opening'; }) || live[0] || null;
+        return '<option value="' + s.id + '">' + (s.voided_at ? '🚫 ملغاة · ' : S.closedFrom[s.id] ? '🔒 مقفولة · ' : '') + esc(KIND[s.kind] || s.kind) + ' · ' + esc(s.label) + ' · ' + esc(String(s.taken_at).slice(0, 16).replace('T', ' ')) + '</option>'; }).join('') : '<option value="">— ما في لقطات —</option>';
+      var s = (pick && S.snaps.find(function (x) { return String(x.id) === String(pick); })) || live.find(function (x) { return (x.kind === 'opening' || x.kind === 'closing') && !S.closedFrom[x.id]; }) || live[0] || null;   /* بداية الفترة المفتوحة */
       S.snap = s; if (s) $('[data-s]').value = String(s.id);
     }
     async function loadBal() {
@@ -89,6 +95,8 @@
       S.rows = Array.isArray(r) ? r : [];
       var bs = {}; S.rows.forEach(function (x) { bs[x.branch_key] = 1; }); Object.keys(S.snap.totals || {}).forEach(function (k) { bs[k] = 1; });
       $('[data-b]').innerHTML = '<option value="">كلّ الفروع</option>' + Object.keys(bs).sort().map(function (k) { return '<option value="' + esc(k) + '"' + (S.b === k ? ' selected' : '') + '>' + esc(brName(k)) + '</option>'; }).join('');
+      try { S.pend = (await rest('POST', 'rpc/gmt_stock_pending_transfers', {})) || []; } catch (_) { S.pend = S.pend || []; }
+      $('[data-np]').textContent = S.pend.length ? '(' + S.pend.length + ')' : '';
       say(''); if (S.tab === 'loss' || S.tab === 'unsrc') await loadMoves(S.tab === 'loss' ? 'loss' : 'unsourced'); paint();
       loadMoves('loss').then(function () { counts(); }).catch(function () {}); loadMoves('unsourced').then(function () { counts(); }).catch(function () {});
     }
@@ -124,7 +132,9 @@
     function cell(k, v) { if (v == null && (k === 'current_qty' || k === 'gap')) return '<td class="sub">—</td>'; v = n(v); var c = k === 'gap' && v ? 'bad' : (k === 'settle_down' || k === 'transfer_out' || k === 'sales') && v < 0 ? 'm' : (k === 'settle_up' || k === 'purchase' || k === 'transfer_in') && v > 0 ? 'pl' : ''; return '<td class="' + c + '">' + (k === 'opening' || k === 'expected' || k === 'current_qty' ? fmt(v) : (v ? sg(v) : '·')) + '</td>'; }
     function paint() {
       var det = S.snap;
-      $('[data-void]').hidden = !det || !!det.voided_at;
+      $('[data-void]').hidden = !det || !!det.voided_at || !!S.closedFrom[det.id] || S.closings.some(function (c) { return String(c.to_snapshot) === String(det.id) && S.closedFrom[det.id]; });
+      $('[data-close]').hidden = !det || !!det.voided_at || !!S.closedFrom[det.id] || !!S.to;
+      if (!det && S.tab === 'arch') { $('[data-body]').innerHTML = archHtml(); return; }
       if (!det) {
         $('[data-body]').innerHTML = '<div class="em">ما في لقطة مخزون لسّا.<br>بعد ما تخلص تسويات الفروع (حمص · درعا · حلب) خذ <b>«🟢 لقطة افتتاحي»</b> — هيّ نقطة البداية (طلبك: «فواتير التسوية هي الإدخالات الحاليّة»).<br>من بعدها كلّ شراء ونقل وبيع وجرد بينحسب لحالو، وآخر السنة <b>«🔴 لقطة ختامي»</b> بتطلّع العجز والزيادة.<br><br><button type="button" class="g" data-snap2>📸 خذ لقطة هلّق…</button></div>';
         var b2 = $('[data-snap2]'); if (b2) b2.onclick = $('[data-snap]').onclick; return;
@@ -138,9 +148,11 @@
               : '<div class="cd"><small>الحالي</small><b>' + fmt(sum(all, 'current_qty')) + '</b> قطعة · ' + money(val(all, 'current_qty')) + '</div>') +
         '<div class="cd r"><small>🔻 عجز الجرد</small><b>' + fmt(shortQ) + '</b> قطعة · ' + money(shortV) + '</div>' +
         '<div class="cd k"><small>🔺 زيادة الجرد</small><b>' + fmt(overQ) + '</b> قطعة · ' + money(overV) + '</div>' +
+        (S.pend && S.pend.length ? '<div class="cd o"><small>🚚 طلع ولسّا ما وصل</small><b>' + fmt(S.pend.reduce(function (s, x) { return s + n(x.qty); }, 0)) + '</b> قطعة · ' + S.pend.length + ' نقل</div>' : '') +
         (S.to ? '' : '<div class="cd ' + (gaps ? 'r' : 'k') + '"><small>سلامة السجلّ</small><b>' + (gaps ? '⚠️ ' + gaps : '✅') + '</b> ' + (gaps ? 'منتج تغيّر بلا سطر' : 'كلّ تغيير مسجّل') + '</div>') + '</div>';
       var ex = '<div class="ex"><b>شو هاد؟</b> لكلّ منتج بكلّ فرع: البداية من اللقطة «' + esc(det.label) + '» + الشراء والنقل الوارد والمرتجع − النقل الصادر والمبيعات ± فواتير التسوية (الجرد) ± التعديلات اليدويّة = المتوقَّع. ' +
         'العجز والزيادة = فواتير التسوية من الجرد بعد اللقطة · القيمة بالكلفة. «فرق السجلّ» لازم يكون صفر — غيره يعني كمّية تغيّرت بلا أثر (بلّغ).' +
+        (S.closedFrom[det.id] ? '<div class="vd" style="color:#1d4ed8">🔒 هالفترة انقفلت «' + esc(S.closedFrom[det.id].label) + '» (' + when(S.closedFrom[det.id].closed_at) + ') — الأرقام المحفوظة بتبويب «🗄️ الإقفالات»، والفترة الجاية بتبلش من لقطتها الختاميّة.</div>' : '') +
         (det.voided_at ? '<div class="vd">🚫 هاللقطة ملغاة: ' + esc(det.void_reason || '') + ' — ' + esc(det.voided_by || '') + '</div>' : '') +
         '<div style="color:#64748b">📸 ' + esc(KIND[det.kind] || det.kind) + ' · أخدها ' + esc(det.taken_by || '—') + ' · ' + esc(String(det.taken_at).slice(0, 16).replace('T', ' ')) + ' · بصمة ' + esc(String(det.hash || '').slice(0, 8)) + (det.note ? ' · ' + esc(det.note) : '') + '</div></div>';
       /* ملخّص الفروع */
@@ -151,7 +163,7 @@
         rows.slice(0, 600).map(function (x) { return '<tr><td class="nm">' + esc(x.product_name) + '</td><td>' + esc(brName(x.branch_key)) + '</td>' + COLS.map(function (c) { return cell(c[0], x[c[0]]); }).join('') + '</tr>'; }).join('') +
         (rows.length ? '' : '<tr><td colspan="14" class="em">ما في شي بهالفلتر.</td></tr>') + '</table></div>' + (rows.length > 600 ? '<div class="msg">عرض أوّل ٦٠٠ من ' + rows.length + ' — استعمل البحث أو الفرع أو ⬇️ Excel للكلّ</div>' : '');
       $('[data-f]').style.display = S.tab === 'sheet' ? '' : 'none';
-      var main = S.tab === 'cats' ? catsHtml(all) : S.tab === 'loss' ? lossHtml() : S.tab === 'unsrc' ? unsHtml() : bt + pt;
+      var main = S.tab === 'pend' ? pendHtml() : S.tab === 'arch' ? archHtml() : S.tab === 'cats' ? catsHtml(all) : S.tab === 'loss' ? lossHtml() : S.tab === 'unsrc' ? unsHtml() : bt + pt;
       $('[data-body]').innerHTML = cards + (S.tab === 'sheet' ? ex : '') + main;
     }
     /* 🗂️ الأقسام: فرع × قسم — القيمة بالبداية والمتوقَّع والعجز والزيادة (BAL-F04 ملخّص الفرع/الفئة) */
@@ -182,6 +194,25 @@
         (rows.length > 800 ? '<div class="msg">عرض أوّل ٨٠٠ من ' + rows.length + ' — ⬇️ Excel للكلّ</div>' : '');
       return '<div class="ex">كلّ نقص بعد اللقطة (فواتير التسوية والتعديلات اليدويّة). حدّد الحركات واختار السبب ⇐ بينحسب بالملخّص. التصنيف ما بيمحي القديم — بيضلّ محفوظ، والجديد هو المعتمد.</div>' + sumT + (rows.length ? bulk + list : '');
     }
+    /* 🚚 نقل معلّق (BAL-F11): نقل انخصم من فرع ولسّا ما انستلم ⇐ قطع بين الفروع — لازم تنستلم أو تنلغى قبل الإقفال */
+    function pendHtml() {
+      var P = (S.pend || []).filter(function (x) { return !S.b || x.from_branch === S.b || x.to_branch === S.b; });
+      return '<div class="ex">نقل طلع من فرع ولسّا ما انستلم بالتاني — القطع مو بأيّ فرع هلّق. استلمه أو ألغيه من «النقل بين الفروع» قبل الإقفال.</div><div class="tw"><table data-pend-rows><tr><th>الرقم</th><th>من</th><th>لـ</th><th>الحالة</th><th>التاريخ</th><th>مين</th><th>أصناف</th><th>قطع</th><th>القيمة</th></tr>' +
+        P.map(function (x) { return '<tr><td>' + esc(x.transfer_number) + '</td><td>' + esc(brName(x.from_branch)) + '</td><td>' + esc(brName(x.to_branch)) + '</td><td>' + esc(({ pending: '⏳ بالطريق', sent: '🚚 انبعت', shortage: '⚠️ نقص بالاستلام' })[x.status] || x.status) + '</td><td>' + when(x.created_at) + '</td><td>' + esc(x.created_by || '—') + '</td><td>' + x.items + '</td><td class="m">' + fmt(x.qty) + '</td><td>' + money(x.value) + '</td></tr>'; }).join('') +
+        (P.length ? '' : '<tr><td colspan="9" class="em">ما في نقل معلّق 👍</td></tr>') + '</table></div>';
+    }
+    /* 🗄️ الإقفالات (BAL-F07): نتيجة كلّ فترة محفوظة متل ما كانت ساعة الإقفال (ما بتتغيّر لو تعدّل شي بعدين) */
+    function archHtml() {
+      if (!S.closings.length) return '<div class="em">ما في إقفال لسّا.<br>آخر الفترة (آخر السنة): اختار لقطة البداية ⇐ «🔒 إقفال الموازنة» ⇐ بتنحفظ النتيجة هون، والختاميّة بتصير بداية الفترة الجاية.</div>';
+      return S.closings.map(function (c) { var m = c.summary || {}, f = m.from || {};
+        return '<div class="cd" style="margin-bottom:8px" data-arch="' + c.id + '"><small>🔒 ' + esc(c.label) + ' · ' + when(c.closed_at) + ' · ' + esc(c.closed_by || '—') + ' · بصمة ' + esc(String(c.hash || '').slice(0, 8)) + '</small>' +
+          '<div style="font-size:12.5px;line-height:1.9">من «' + esc(f.label || '') + '» (' + when(f.at) + ') ⇐ ' + when((m.to || {}).at) + '<br>' +
+          'قيمة البداية <b>' + money(m.opening_value) + '</b> · قيمة النهاية <b>' + money(m.closing_value) + '</b><br>' +
+          '<span class="m">🔻 عجز ' + fmt(m.short_qty) + ' قطعة · ' + money(m.short_value) + '</span> · <span class="pl">🔺 زيادة ' + fmt(m.over_qty) + ' · ' + money(m.over_value) + '</span> · ± يدوي ' + sg(m.manual_qty) + '<br>' +
+          (n(m.unclassified) ? '<span class="rs no">❔ ' + m.unclassified + ' عجز بلا سبب ساعة الإقفال</span> ' : '<span class="rs">✓ كلّ عجز إله سبب</span> ') + (n(m.pending_transfers) ? '<span class="rs no">🚚 ' + m.pending_transfers + ' نقل معلّق</span>' : '') + '</div>' +
+          '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button type="button" data-arx="' + c.id + '">⬇️ Excel</button><button type="button" data-arj="' + c.id + '">⬇️ نسخة أرشيف (JSON)</button></div></div>'; }).join('');
+    }
+    function dl(name, text, type) { try { var a = doc.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type })); a.download = name; doc.body.appendChild(a); a.click(); a.remove(); } catch (_) {} root._lastDl = { name: name, text: text }; }
     /* ❔ بلا مستند (ADJ-D01 · BAL-F04 «بلا فاتورة»): تغيير كمّية مو من شراء/نقل/بيع/مرتجع/تسوية ⇐ مين ومن وين */
     function unsHtml() {
       var U = S.mv.unsourced; if (!U) return '<div class="em">⏳ جارٍ التحميل…</div>';
@@ -198,6 +229,7 @@
         var M = (S.mv[S.tab === 'loss' ? 'loss' : 'unsourced'] || []).filter(mpass);
         return out([['التاريخ', 'الفرع', 'المنتج', 'الكمّية', 'الكلفة', 'القيمة', 'المصدر', 'مين', 'السبب', 'ملاحظة']].concat(M.map(function (x) { return [String(x.created_at).slice(0, 16).replace('T', ' '), brName(x.branch_key), x.item_name, n(x.delta), n(x.cost_price), Math.round(n(x.delta) * n(x.cost_price) * 100) / 100, x.kind === 'settle' ? 'تسوية ' + (x.ref_label || '') : 'تعديل يدوي', x.user_name || '', x.loss_reason ? lossName(x.loss_reason) : '', x.loss_note || '']; })));
       }
+      if (S.tab === 'pend') return out([['الرقم', 'من', 'لـ', 'الحالة', 'التاريخ', 'مين', 'أصناف', 'قطع', 'القيمة']].concat((S.pend || []).map(function (x) { return [x.transfer_number, brName(x.from_branch), brName(x.to_branch), x.status, String(x.created_at).slice(0, 16).replace('T', ' '), x.created_by || '', x.items, n(x.qty), Math.round(n(x.value))]; })));
       if (S.tab === 'cats') {
         var all = S.rows.filter(function (x) { return !S.b || x.branch_key === S.b; }), g = {};
         all.forEach(function (x) { var k = x.branch_key + '\u0001' + x.category; (g[k] = g[k] || []).push(x); });
@@ -230,6 +262,24 @@
       await loadSnaps(id); await loadBal();
       var t = r && r.totals || {}; say('✅ انأخدت «' + lbl + '» (' + (KIND[kind] || kind) + '): ' + Object.keys(t).map(function (k) { return brName(k) + ' ' + fmt(t[k].qty); }).join(' · ') + ' قطعة');
     });
+    $('[data-close]').onclick = guard(async function () {
+      if (!S.snap || S.snap.voided_at || S.closedFrom[S.snap.id]) return;
+      if (global.GMTRole && GMTRole.isAdmin && !GMTRole.isAdmin()) { say('🔒 للأدمن بس'); return; }
+      var L = await loadMoves('loss'), U = await loadMoves('unsourced'), un = L.filter(function (x) { return !x.loss_reason; }).length, gp = S.rows.filter(function (x) { return n(x.gap); }).length, pd = (S.pend || []).length;
+      var warn = [un ? '❔ ' + un + ' عجز بلا سبب' : '', gp ? '⚠️ ' + gp + ' فرق بالسجلّ' : '', pd ? '🚚 ' + pd + ' نقل لسّا ما وصل' : '', U.length ? '✏️ ' + U.length + ' تعديل يدوي بلا مستند' : ''].filter(Boolean);
+      var msg = 'رح تنقفل الفترة من «' + S.snap.label + '» لهلّق:\n• بتنأخد لقطة «ختامي» لكلّ الفروع\n• الورقة والعجز بأسبابه بينحفظوا ثابتين (ما بيتغيّروا بعدين)\n• الختاميّة بتصير بداية الفترة الجاية\n' +
+        (warn.length ? '\n⚠️ لسّا في:\n' + warn.join('\n') + '\n(الأفضل تخلّصهم قبل — بينحفظوا متل ما هنّي)' : '\n✅ كلّ شي نظيف');
+      var ok = global.GMTAsk && GMTAsk.confirm ? await GMTAsk.confirm(msg, { title: '🔒 إقفال الموازنة', okText: 'كمّل للإقفال' }) : global.confirm(msg);
+      if (!ok) return;
+      var lbl = global.GMTAsk && GMTAsk.prompt ? await GMTAsk.prompt('اسم الإقفال', { title: '🔒 إقفال الموازنة', okText: 'اقفل', suggest: ['ختامي ٢٠٢٦', 'نهاية الشهر', 'ختامي بعد الجرد'] }) : global.prompt('اسم الإقفال');
+      if (lbl == null || !String(lbl).trim()) return; lbl = String(lbl).trim();
+      say('⏳ عم ينقفل…');
+      var r = await rest('POST', 'rpc/gmt_stock_close', { p_snapshot: S.snap.id, p_label: lbl, p_by: ctx.operator || 'الأدمن', p_note: warn.length ? 'ساعة الإقفال: ' + warn.join(' · ') : null });
+      audit('stock_close', lbl + ' · من «' + S.snap.label + '»' + (warn.length ? ' · ' + warn.join(' · ') : ''));
+      await loadSnaps(r && r.to_snapshot); S.tab = 'arch'; root.querySelectorAll('[data-t] [data-tab]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-tab') === 'arch'); });
+      await loadBal(); var m = r && r.summary || {};
+      say('🔒 انقفلت «' + lbl + '»: عجز ' + fmt(m.short_qty) + ' قطعة (' + money(m.short_value) + ') · زيادة ' + fmt(m.over_qty) + ' — والفترة الجاية بلشت من الختاميّة');
+    });
     $('[data-void]').onclick = guard(async function () {
       if (!S.snap) return;
       var why = global.GMTAsk && GMTAsk.prompt ? await GMTAsk.prompt('ليش بدّك تلغيها؟ (بتضلّ محفوظة ومعلَّمة ملغاة)', { title: '🚫 إلغاء اللقطة «' + S.snap.label + '»', okText: 'إلغاء اللقطة', suggest: ['انأخدت قبل ما تخلص التسويات', 'لقطة تجريبية', 'انأخدت بالغلط'] }) : global.prompt('سبب الإلغاء');
@@ -250,7 +300,20 @@
       var c = e.target.closest('[data-ck]'); if (!c) return; var id = c.getAttribute('data-ck');
       if (c.checked) S.sel[id] = 1; else delete S.sel[id]; var t = $('[data-nsel]'); if (t) t.textContent = 'محدَّد: ' + Object.keys(S.sel).length;
     });
+    function closingCsv(c) {
+      var q0 = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      var H = ['المنتج', 'المعرّف', 'الفرع', 'القسم'].concat(COLS.filter(function (x) { return x[0] !== 'current_qty' && x[0] !== 'gap'; }).map(function (x) { return x[1]; })).concat(['الكلفة']);
+      return '\ufeff' + [H].concat((c.rows || []).map(function (x) { return [x.product_name, x.product_id, brName(x.branch_key), x.category].concat(COLS.filter(function (k) { return k[0] !== 'current_qty' && k[0] !== 'gap'; }).map(function (k) { return n(x[k[0]]); })).concat([n(x.cost_price)]); })).map(function (r) { return r.map(q0).join(','); }).join('\n');
+    }
     $('[data-body]').addEventListener('click', guard(async function (e) {
+      var ax = e.target.closest('[data-arx],[data-arj]');
+      if (ax) {
+        var id = ax.getAttribute('data-arx') || ax.getAttribute('data-arj'), full = ((await rest('GET', 'gmt_stock_closings?select=*&id=eq.' + encodeURIComponent(id))) || [])[0];
+        if (!full) { say('❌ ما لقيت الإقفال'); return; }
+        var nm = 'إقفال-' + String(full.label).replace(/[\\/:*?"<>|]/g, '_');
+        if (ax.hasAttribute('data-arx')) dl(nm + '.csv', closingCsv(full), 'text/csv;charset=utf-8'); else dl(nm + '.json', JSON.stringify(full, null, 1), 'application/json');
+        say('⬇️ انحفظ «' + full.label + '» — احفظه بمكان آمن (بصمة ' + String(full.hash || '').slice(0, 8) + ')'); return;
+      }
       if (e.target.closest('[data-allun]')) { (S.mv.loss || []).filter(mpass).forEach(function (x) { if (!x.loss_reason) S.sel[x.id] = 1; }); paint(); return; }
       if (e.target.closest('[data-none]')) { S.sel = {}; paint(); return; }
       if (!e.target.closest('[data-cls]')) return;

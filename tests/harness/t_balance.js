@@ -97,6 +97,47 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(s2.gmt_stock_snapshots.length === 1 && s2.gmt_stock_snapshots[0].void_reason === 'لقطة تجريبية', 'الإلغاء بسبب — اللقطة ما انحذفت');
   ok(/هاللقطة ملغاة: لقطة تجريبية/.test(await pg.evaluate(() => document.getElementById('gmt-bal').innerText)) && await pg.evaluate(() => document.querySelector('#gmt-bal [data-void]').hidden), 'معلَّمة ملغاة + زرّ الإلغاء اختفى');
 
+  /* ٤ب) BAL-B4 (seq A1345): نقل معلّق + 🔒 إقفال الموازنة ⇐ لقطة ختامي + نتيجة ثابتة + بداية الفترة الجاية */
+  await H.call('/__opts', { bal_now: '2099-02-01T00:00:00+00:00' });
+  await pg.evaluate(() => { GMTAsk.prompt = async () => 'افتتاحي ٢٠٩٩'; });
+  await pg.click('#gmt-bal [data-snap]'); await pg.waitForTimeout(1200);
+  await H.call('/rest/v1/branch_stock_transfers', { id: 'trf-p1', transfer_number: 'TRF-00100', from_branch: 'haleb', to_branch: 'daraa', status: 'pending', created_by: 'سامر', created_at: '2099-02-10T00:00:00+00:00' });
+  await H.call('/rest/v1/stock_transfer_items', { transfer_id: 'trf-p1', product_id: P[6], qty: 3, unit_cost: 60 });
+  await H.call('/rest/v1/stock_moves', { branch_key: 'haleb', item_id: P[5], delta: -2, reason: 'adjust_down', ref_type: 'rebuild', created_at: '2099-03-01T00:00:00+00:00' });
+  await H.call('/rest/v1/products?id=eq.' + P[5], { haleb: 4 }, 'PATCH');
+  const op2 = (await H.call('/__dump', undefined, 'GET')).gmt_stock_snapshots.find(s => s.label === 'افتتاحي ٢٠٩٩');
+  await pg.selectOption('#gmt-bal [data-s]', String(op2.id)); await pg.waitForTimeout(1200);
+  ok(/طلع ولسّا ما وصل\s*3 قطعة · 1 نقل/.test(await pg.evaluate(() => document.querySelector('#gmt-bal .cards').innerText)), 'بطاقة «🚚 طلع ولسّا ما وصل»: 3 قطع · نقل واحد');
+  await pg.click('#gmt-bal [data-tab="pend"]'); await pg.waitForTimeout(300);
+  const pr = await pg.evaluate(() => [...document.querySelectorAll('#gmt-bal [data-pend-rows] tr')].slice(1).map(r => [...r.cells].map(c => c.textContent.trim())));
+  ok(pr.length === 1 && pr[0][0] === 'TRF-00100' && pr[0][1] === 'حلب' && pr[0][2] === 'درعا' && pr[0][5] === 'سامر' && pr[0][7] === '3', '🚚 نقل معلّق: الرقم · من/لـ · مين · القطع: ' + JSON.stringify(pr[0]));
+  ok(await pg.evaluate(() => !document.querySelector('#gmt-bal [data-close]').hidden && document.querySelector('#gmt-bal [data-void]').hidden === false), 'زرّ «🔒 إقفال الموازنة» ظاهر للفترة المفتوحة');
+  await H.call('/__opts', { bal_now: '2099-04-01T00:00:00+00:00' });
+  await pg.evaluate(() => { window.__cf = []; GMTAsk.confirm = async (m) => { window.__cf.push(m); return true; }; GMTAsk.prompt = async () => 'ختامي ٢٠٩٩'; });
+  await pg.click('#gmt-bal [data-close]'); await pg.waitForTimeout(1800);
+  const cf = await pg.evaluate(() => window.__cf[0] || '');
+  ok(/1 عجز بلا سبب/.test(cf) && /1 نقل لسّا ما وصل/.test(cf) && /بداية الفترة الجاية/.test(cf), 'قبل الإقفال: تنبيه بالناقص (عجز بلا سبب · نقل معلّق) + شو رح يصير');
+  let d4 = await H.call('/__dump', undefined, 'GET');
+  const cl = (d4.gmt_stock_closings || [])[0] || {}, cs = d4.gmt_stock_snapshots.find(s => s.id === cl.to_snapshot) || {};
+  ok(cl.label === 'ختامي ٢٠٩٩' && cl.from_snapshot === op2.id && cs.kind === 'closing' && cl.closed_by === 'فاحص النظام', 'الإقفال انحفظ: من الافتتاحي ⇐ لقطة «ختامي» جديدة + اسم المشغّل');
+  ok(cl.summary && cl.summary.short_qty === 2 && cl.summary.unclassified === 1 && cl.summary.pending_transfers === 1 && /عجز بلا سبب/.test(cl.note || ''), 'النتيجة الثابتة: عجز 2 · 1 بلا سبب · 1 نقل معلّق (ومكتوبة بملاحظة الإقفال)');
+  const after = await pg.evaluate(() => ({ sel: document.querySelector('#gmt-bal [data-s]').value, tab: document.querySelector('#gmt-bal [data-tab].on').getAttribute('data-tab'), t: document.getElementById('gmt-bal').innerText, msg: document.querySelector('#gmt-bal [data-msg]').textContent }));
+  ok(after.sel === String(cl.to_snapshot) && after.tab === 'arch' && /انقفلت «ختامي ٢٠٩٩»/.test(after.msg), 'بعد الإقفال: الموازنة صارت من الختاميّة (بداية الفترة الجاية) + تبويب الإقفالات + رسالة');
+  ok(/عجز 2 قطعة · 120\$/.test(after.t) && /1 عجز بلا سبب ساعة الإقفال/.test(after.t), '🗄️ بطاقة الإقفال: العجز بالقيمة + اللي كان ناقص ساعتها');
+  await pg.click('#gmt-bal [data-arx]'); await pg.waitForTimeout(500);
+  let dlf = await pg.evaluate(() => document.getElementById('gmt-bal')._lastDl || {});
+  ok(/^إقفال-ختامي ٢٠٩٩\.csv$/.test(dlf.name) && /كاميرا تجربة 5/.test(dlf.text) && !/الحالي/.test(dlf.text.split('\n')[0]), '⬇️ Excel الإقفال من النسخة المحفوظة (بلا «الحالي»)');
+  await pg.click('#gmt-bal [data-arj]'); await pg.waitForTimeout(500);
+  dlf = await pg.evaluate(() => document.getElementById('gmt-bal')._lastDl || {});
+  ok(/\.json$/.test(dlf.name) && JSON.parse(dlf.text).hash === 'abcdef1234' && JSON.parse(dlf.text).rows.length > 0, '⬇️ نسخة الأرشيف JSON فيها البصمة والأسطر');
+  await pg.selectOption('#gmt-bal [data-s]', String(op2.id)); await pg.waitForTimeout(1000);
+  const cl2 = await pg.evaluate(() => ({ c: document.querySelector('#gmt-bal [data-close]').hidden, v: document.querySelector('#gmt-bal [data-void]').hidden, o: document.querySelector('#gmt-bal [data-s] option[selected], #gmt-bal [data-s]').selectedOptions[0].textContent }));
+  ok(cl2.c && cl2.v && /^\S*\s*مقفولة/.test(cl2.o), 'الفترة المقفولة: لا إقفال تاني ولا إلغاء · معلَّمة 🔒 بالقائمة: ' + JSON.stringify(cl2));
+  const v1 = await fetch(H.M + '/rest/v1/rpc/gmt_stock_snapshot_void', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: op2.id, p_reason: 'x' }) });
+  const c2 = await fetch(H.M + '/rest/v1/rpc/gmt_stock_close', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_snapshot: op2.id, p_label: 'تاني' }) });
+  ok(v1.status === 400 && c2.status === 400, 'القاعدة كمان بترفض: إلغاء لقطة مقفولة · إقفال نفس الفترة مرّتين');
+  await H.call('/__opts', { bal_now: null });
+
   /* ٥) موبايل + رجوع */
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'موبايل 390: بلا تمرير أفقي للصفحة');
   await pg.click('#gmt-bal [data-x]'); await pg.waitForTimeout(200);
