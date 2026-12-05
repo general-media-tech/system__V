@@ -213,10 +213,15 @@ window.gmtInternalUI = window.gmtInternalUI || function (who) {
   /* ⑤ التطبيق والاستقلال عن CDN */
   async function checkApp() {
     var res = [];
-    if ('serviceWorker' in navigator) {
+    /* (SH-F03 · A1148) كلّ فحص بيصرّح بشروطه: عامل الخدمة needs:https — على file:// أو http غير محلّي ما بينفحص (كان بلاغ كاذب «غير مسجَّل»)،
+       وأوّل فتح للصفحة بيستنّى التسجيل لحظة (ready ≤٣ث) بدل ما يحكم فوراً */
+    var secure = (typeof isSecureContext === 'boolean' ? isSecureContext : location.protocol === 'https:') && location.protocol !== 'file:';
+    if (!secure) res.push(info('عامل الخدمة: ما بينفحص هون (بيحتاج https)', 'الفحص بيصير على الموقع الحقيقي — مو على ملفّ من الجهاز'));
+    else if ('serviceWorker' in navigator) {
       try {
         var reg = await navigator.serviceWorker.getRegistration();
-        res.push(reg ? ok('عامل الخدمة مسجَّل (يعمل بلا إنترنت)') : warn('عامل الخدمة غير مسجَّل', 'افتح الصفحة عبر https وليس file://'));
+        if (!reg && navigator.serviceWorker.ready) reg = await Promise.race([navigator.serviceWorker.ready, new Promise(function (r) { setTimeout(function () { r(null); }, 3000); })]);
+        res.push(reg ? ok('عامل الخدمة مسجَّل (يعمل بلا إنترنت)') : warn('عامل الخدمة غير مسجَّل', 'حدّث الصفحة مرّة — إذا ضلّ: امسح بيانات الموقع وافتحه من جديد'));
       } catch (e) { res.push(warn('تعذّر فحص عامل الخدمة', e.message)); }
     }
     var cdn = [];

@@ -34,6 +34,10 @@
      v (رقم الدفعة) · t (العنوان) · d (شو صار) · w (ليش — العطل الذي أُصلح)
      pages (الصفحات المعنيّة · فارغة = الكلّ) · tag (نوع البند) */
   var NEWS = [
+    /* دفعة gmt-v20261205a47 (الجلسة A · SH-B1 · seq A1364) */
+    { v: 719, tag: 'إصلاح', at: '2026-12-06T14:00:00Z', t: '🧩 إصلاحات عامّة: «جرّبها» بيلاقي الميزة حتى لو مخبّاية · التطبيق المثبّت بكلّ الصفحات · فحص الصحّة بلا تنبيه كاذب',
+      d: '• 🆕 «جرّبها» بـ«شو الجديد»: إذا الميزة مخبّاية ورا «المزيد من الأدوات» عالموبايل، بيفتحها ويدلّك عليها (كان يقول ما لقاها)\n• 📱 ٣٧ صفحة داخليّة صارت تنفتح كجزء من التطبيق المثبّت (نفس الأيقونة والشكل)\n• 🩺 فحص الصحّة ما عاد يقول «عامل الخدمة غير مسجَّل» لمّا الصفحة مفتوحة كملفّ من الجهاز — بيقول إنّه ما بينفحص هون',
+      w: 'خطّة المكوّنات المشتركة SH-B1', go: [{ p: 'orders.html', l: '🆕 شو الجديد ⇐ «جرّبها»' }] },
     /* دفعة gmt-v20261205a46 (الجلسة A · ORD-D10 · INV-D04 · seq A1361–A1363) */
     { v: 718, tag: 'إصلاح', at: '2026-12-06T12:00:00Z', t: '🐞 زرّ الرجوع بإيصالات الشحن ما عاد يطلّعك · 🖼️ صورة المنتج بملفّ فروق الجرد', pages: ['orders.html', 'inventory.html', 'admin_pos.html'],
       d: '• 🧾 «إدخال الإيصالات» بالأوردرات: لمّا تعتمد إيصال وتنفتح شاشة اللي بعده، كان زرّ الرجوع بالموبايل أحياناً يطلّعك من الصفحة — انصلح، وبيسكّر النافذة اللي قدّامك بس (والإصلاح بكلّ الصفحات)\n• 📦 ملفّ «⬇️ الفروق» بمراجعة الجرد: صار فيه عمود «الصورة» — رابط صورة المنتج بتفتحه من Excel',
@@ -3026,7 +3030,21 @@
   }
 
   /* أوّل عنصرٍ ظاهر من بدائل sel (مفصولة بـ «||») */
-  function findTarget(sel) {
+  /* (SH-F14 · t_wn_try) الميزة مخبّاية ورا «المزيد من الأدوات» أو <details> مسكّرة (الهاتف) ⇒ «جرّبها» بيفتحها هي بدل ما يقول «ما لقيتها»:
+     كلّ أب عليه data-wn-reveal="صنف" بياخد الصنف · وكلّ <details> مسكّرة بتنفتح (مو data-wn-open — هيداك زرّ فتح «شو الجديد») */
+  function reveal(sel) {
+    String(sel || '').split('||').forEach(function (a) {
+      var els; try { els = document.querySelectorAll(a.trim()); } catch (e) { return; }
+      [].forEach.call(els, function (el) {
+        for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+          if (p.tagName === 'DETAILS' && !p.open) p.open = true;
+          var c = p.getAttribute && p.getAttribute('data-wn-reveal'); if (c) p.classList.add(c);
+        }
+      });
+    });
+  }
+  function findTarget(sel, open) {
+    if (open) { var f = findTarget(sel); if (f) return f; reveal(sel); }
     var alts = String(sel || '').split('||');
     for (var i = 0; i < alts.length; i++) {
       var els; try { els = document.querySelectorAll(alts[i].trim()); } catch (e) { continue; }
@@ -3116,7 +3134,7 @@
     if (!g) return;
     var tries = 0;
     var t = setInterval(function () {
-      var el = g.sel ? findTarget(g.sel) : null;
+      var el = g.sel ? findTarget(g.sel, tries >= 2) : null;   /* بعد محاولتين: افتح المخبّى */
       if (el || !g.sel || ++tries > 25) {
         clearInterval(t);
         if (el) {
