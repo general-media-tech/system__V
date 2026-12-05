@@ -247,6 +247,18 @@
 
       bx.appendChild(hd); bx.appendChild(bd);
       if (input) bx.appendChild(input);
+      /* (INV-F11 · seq A1160 «أشياء سخيفة») opts.suggest:['سبب',…] ⇐ أزرار أسباب جاهزة تحت الخانة: نقرة بتعبّيها (وبتقدر تعدّلها) — بدل الكتابة كلّ مرّة */
+      if (input && Array.isArray(opts.suggest) && opts.suggest.length) {
+        var sg = document.createElement('div'); sg.setAttribute('data-gmtask-suggest', '1');
+        sg.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:8px 20px 0';
+        opts.suggest.forEach(function (t) {
+          var c = document.createElement('button'); c.type = 'button'; c.textContent = t;
+          c.style.cssText = 'border:1px solid #e2e8f0;background:#f8fafc;border-radius:99px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:700;color:#334155;cursor:pointer';
+          c.onclick = function () { input.value = t; try { input.focus(); } catch (_) {} };
+          sg.appendChild(c);
+        });
+        bx.appendChild(sg);
+      }
       if (fields && fields.length >= 5) {
         bx.classList.add('wide'); var grid = document.createElement('div'); grid.className = 'gmtask-grid';
         fields.forEach(function (f) { var c = document.createElement('div'); c.className = 'gmtask-cell' + ((f.full || f.el.tagName === 'TEXTAREA' || /note|ملاحظ/i.test(String(f.k || ''))) ? ' full' : ''); c.appendChild(f.lb); c.appendChild(f.el); grid.appendChild(c); });
@@ -295,7 +307,7 @@
       return dialog({ kind: 'prompt', message: message,
         title: opts.title || 'إدخال', icon: opts.icon || 'edit',
         value: opts.value, placeholder: opts.placeholder,
-        inputType: opts.inputType, dir: opts.dir,
+        inputType: opts.inputType, dir: opts.dir, suggest: opts.suggest,
         okText: opts.okText, cancelText: opts.cancelText });
     }
   };

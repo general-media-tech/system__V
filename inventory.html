@@ -7020,7 +7020,7 @@ async function unlockQtyFields() {
   }
   /* احتياطي: إن لم يُحمَّل GMTAudit (صفحة قديمة) */
   if (!(await GMTAuth.gate('sovereign', '🔓 تعديل الكميات يدوياً (بلا فاتورة شراء) — استثناء يُسجَّل بالكامل'))) return;   /* (seq B1048) حساب الأدمن لا يُسأل */
-  const reason = await GMTAsk.prompt('سبب التعديل اليدوي (إجباري — يُحفظ بسجل التدقيق):');
+  const reason = await GMTAsk.prompt('سبب التعديل اليدوي (إجباري — يُحفظ بسجل التدقيق):', { suggest: INV_REASONS.manual });
   if (!reason || !reason.trim()) { alert('⛔ السبب إجباري.'); return; }
   invQtyUnlockSet(reason.trim());
   buildDynamicFormFields();
@@ -12217,16 +12217,38 @@ function bulkBuildDeleteModal(t) {
     <div style="font-size:14px;font-weight:900;color:#dc2626;margin-bottom:6px;">⚠️ تأكيد الحذف الجماعي</div>
     <div style="font-size:13px;color:#dc2626;">حذف <b>${t.length} منتج</b> — <b>نسختهم بتضلّ بسلّة المحذوفات</b> وبيرجعوا بنقرة</div>
   </div>${bulkTargetsPreview(t)}
-  <div class="form-group"><label class="form-label">اكتب "حذف" للتأكيد</label><input id="bulk-del-confirm" type="text" class="form-input" placeholder='اكتب "حذف"...' oninput="bulkChkDel()"></div>
-  <button id="bulk-del-btn" onclick="bulkDoDelete()" disabled style="width:100%;padding:14px;background:#9CA3AF;color:white;border:none;border-radius:13px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:800;cursor:not-allowed;">🗑️ حذف ${t.length} منتج (للسلّة)</button>`;
+  <div style="font-size:12px;color:#64748b;margin:-4px 0 10px">بعد الحذف بيطلعلك زرّ <b>«↺ تراجع»</b> — وكمان بترجّعهم من <a href="سلة_المحذوفات.html?tbl=products" target="_blank">سلّة المحذوفات</a> بأيّ وقت.</div>
+  <button id="bulk-del-btn" onclick="bulkDoDelete()" style="width:100%;padding:14px;background:#dc2626;color:white;border:none;border-radius:13px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:800;cursor:pointer;">🗑️ حذف ${t.length} منتج (للسلّة)</button>`;
+  /* (INV-F12 · seq A1160 «أشياء سخيفة») كان لازم تكتب كلمة الحذف بإيدك للتأكيد — المعاينة فوق (العدد + الأسماء) + السلّة + زرّ التراجع أأمن من الكتابة */
 }
 
-function bulkChkDel() {
-  const v=document.getElementById('bulk-del-confirm')?.value;
-  const btn=document.getElementById('bulk-del-btn');
-  if(btn){ btn.disabled=v!=='حذف'; btn.style.background=v==='حذف'?'#dc2626':'#9CA3AF'; btn.style.cursor=v==='حذف'?'pointer':'not-allowed'; }
+/* (INV-F12) زرّ «تراجع» بعد الحذف الجماعي: الصفوف الكاملة محفوظة قبل الحذف ⇐ ترجع كما كانت + تنعلّم «مسترجَعة» بالسلّة */
+let _bulkUndoRows = null;
+function bulkShowUndo(n){
+  let bar=document.getElementById('bulk-undo-bar'); if(bar) bar.remove();
+  bar=document.createElement('div'); bar.id='bulk-undo-bar'; bar.setAttribute('role','status'); bar.setAttribute('data-keep-fab','1');
+  bar.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;background:#0f172a;color:#fff;border-radius:14px;padding:10px 14px;display:flex;gap:12px;align-items:center;font:700 14px Cairo,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:calc(100vw - 32px)';
+  bar.innerHTML='<span>🗑️ انحذف '+n+' منتج (بالسلّة)</span><button type="button" id="bulk-undo-btn" style="background:#fff;color:#0f172a;border:0;border-radius:10px;padding:6px 12px;font:inherit;cursor:pointer">↺ تراجع</button>';
+  document.body.appendChild(bar);
+  document.getElementById('bulk-undo-btn').onclick=bulkUndoDelete;
+  clearTimeout(bulkShowUndo._t); bulkShowUndo._t=setTimeout(()=>{ try{ bar.remove(); }catch(_){} },20000);
 }
-window.bulkChkDel = bulkChkDel;
+async function bulkUndoDelete(){
+  const rows=_bulkUndoRows; _bulkUndoRows=null; const bar=document.getElementById('bulk-undo-bar'); if(bar) bar.remove();
+  if(!rows||!rows.length) return;
+  const {url,key}=getMainSBConfig(); if(!url||!key) return;
+  const H={apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'};
+  showLoading('↺ جارٍ إرجاع '+rows.length+' منتج…'); let ok=0;
+  try{
+    for(const r of rows){ try{ const x=await fetch(url+'/rest/v1/products',{method:'POST',headers:Object.assign({Prefer:'return=minimal'},H),body:JSON.stringify(r)}); if(x.ok) ok++; }catch(_){} }
+    const ids=rows.map(r=>encodeURIComponent(String(r.id))).join(',');
+    try{ await fetch(url+'/rest/v1/gmt_trash?tbl=eq.products&restored_at=is.null&row_id=in.('+ids+')',{method:'PATCH',headers:Object.assign({Prefer:'return=minimal'},H),body:JSON.stringify({restored_at:new Date().toISOString()})}); }catch(_){}
+  } finally { hideLoading(); }
+  try{ if(typeof loadProducts==='function') await loadProducts(); if(typeof renderAll==='function') renderAll(); }catch(_){}
+  try{ if(typeof allProducts!=='undefined' && allProducts.length) bulkAllProducts=JSON.parse(JSON.stringify(allProducts)); else await bulkLoad(); bulkUpdateStats(); bulkRenderList(); }catch(_){}
+  showToast(ok===rows.length?'↺ رجعوا '+ok+' منتج كما كانوا':'⚠️ رجع '+ok+' من '+rows.length+' — الباقي من سلّة المحذوفات', ok===rows.length?'success':'warning');
+}
+window.bulkUndoDelete = bulkUndoDelete;
 
 async function bulkDoDelete() {
   const targets=bulkGetSelectedProducts();
@@ -12247,15 +12269,21 @@ async function bulkDoDelete() {
   }catch(e){ /* الفحص اختياري */ }
   bulkCloseModal(); showLoading(`جارٍ حذف ${targets.length} منتج...`);
   const {url,key}=getMainSBConfig(); let ok=0,fail=0;
+  /* (INV-F12) نسخة كاملة قبل الحذف ⇐ زرّ «تراجع» */
+  let _full=[]; try{ if(url&&key){ const _ids=targets.map(p=>encodeURIComponent(String(p.id))).join(','); const _g=await fetch(`${url}/rest/v1/products?select=*&id=in.(${_ids})`,{headers:{apikey:key,Authorization:'Bearer '+key}}); if(_g.ok) _full=await _g.json(); } }catch(_){}
+  const _gone=[];
   for(const p of targets){
     try{
-      if(url&&key){ const r=await fetch(`${url}/rest/v1/products?id=eq.${encodeURIComponent(p.id)}`,{method:'DELETE',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=minimal'}}); if(r.ok){const i=bulkAllProducts.findIndex(x=>String(x.id) === String(p.id));if(i>=0) bulkAllProducts.splice(i,1);bulkSelectedIds.delete(p.id);ok++;}else fail++; }
+      if(url&&key){ const r=await fetch(`${url}/rest/v1/products?id=eq.${encodeURIComponent(p.id)}`,{method:'DELETE',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=minimal'}}); if(r.ok){const i=bulkAllProducts.findIndex(x=>String(x.id) === String(p.id));if(i>=0) bulkAllProducts.splice(i,1);bulkSelectedIds.delete(p.id);_gone.push(String(p.id));ok++;}else fail++; }
       else{ fail++; }
     }catch{fail++;}
   }
   hideLoading(); bulkUpdateBulkBar(); bulkUpdateStats(); bulkRenderList();
   if(typeof allProducts!=='undefined'){ const deletedIds=new Set(targets.filter(p=>!bulkAllProducts.find(x=>String(x.id) === String(p.id))).map(p=>p.id)); deletedIds.forEach(id=>{ const i=allProducts.findIndex(x=>String(x.id) === String(id));if(i>=0) allProducts.splice(i,1); }); if(typeof renderTable==='function') renderTable(); }
-  showToast(fail===0?`🗑️ تم حذف ${ok} منتج`:(ok===0?`❌ فشل الاتصال — لم يُحذف أي منتج فعلياً`:`⚠️ حُذف ${ok} — فشل ${fail}`));
+  _bulkUndoRows=(_full||[]).filter(r=>_gone.indexOf(String(r.id))>=0);
+  if(ok && _bulkUndoRows.length) bulkShowUndo(ok);
+  if(fail) showToast(ok===0?`❌ فشل الاتصال — لم يُحذف أي منتج فعلياً`:`⚠️ حُذف ${ok} — فشل ${fail}`, ok===0?'error':'warning');
+  else if(!_bulkUndoRows.length) showToast(`🗑️ تم حذف ${ok} منتج`);
 }
 window.bulkDoDelete = bulkDoDelete;
 
@@ -13793,7 +13821,7 @@ async function stRecountApply(mode){
       const lines=raises.slice(0,8).map(p=>'• '+p.r.name+': +'+p.by+' (من '+p.r.have+' إلى '+p.target+')').join('\n');
       const why=await GMTAsk.prompt('سيُرفع مخزون المصدر لـ '+raises.length+' صنف (+'+raises.reduce((q,p)=>q+p.by,0)+' قطعة):\n'+lines
         +(raises.length>8?('\n… و'+(raises.length-8)+' غيرها'):'')+'\n\nثم يُكمل '+planItems+' بنداً في '+planInv.size+' فاتورة.\nاكتب السبب (إجباري — يُسجَّل باسمك):',
-        {title:'ارفع الناقص وأكمل الكل',value:'إكمال فواتير النقل المعلّقة بعد إعادة العدّ',okText:'ارفع وأكمل'});
+        {title:'ارفع الناقص وأكمل الكل',value:'إكمال فواتير النقل المعلّقة بعد إعادة العدّ',okText:'ارفع وأكمل',suggest:INV_REASONS.transfer});
       if(why===null) return {ok:false,cancelled:true};
       if(!String(why).trim()){ showToast('السبب إجباري','error'); return {ok:false}; }
       reason=String(why).trim();
@@ -14088,7 +14116,7 @@ async function stFill(itemId, transferId, mode, opts){
       const have=await GMTStock.readQty(v.product_id, t.from_branch);
       if(have<v.open){
         if(!(await GMTRole.requireAdmin('رفع مخزون الفرع المصدر لإكمال فاتورة نقل'))) return {ok:false,cancelled:true};
-        const why=await GMTAsk.prompt('رفع مخزون «'+v.name+'» في المصدر من '+have+' إلى '+v.open+' (+'+(v.open-have)+')\n\nاكتب السبب (إجباري — يُسجَّل باسمك):',{title:'رفع مخزون المصدر',okText:'ارفع وأضِف'});
+        const why=await GMTAsk.prompt('رفع مخزون «'+v.name+'» في المصدر من '+have+' إلى '+v.open+' (+'+(v.open-have)+')\n\nاكتب السبب (إجباري — يُسجَّل باسمك):',{title:'رفع مخزون المصدر',okText:'ارفع وأضِف',suggest:INV_REASONS.transfer});
         if(why===null) return {ok:false,cancelled:true};
         if(!String(why).trim()){ showToast('السبب إجباري','error'); return {ok:false}; }
         const up=await GMTStock.move('add', v.product_id, t.from_branch, v.open-have);
@@ -14124,7 +14152,7 @@ async function stUnstick(transferId){
     if(t.status!=='receiving' && t.status!=='reopening'){ showToast('الفاتورة ليست عالقة (حالتها: '+t.status+')','info'); await stOpenSettlements(window.__stOnly); return; }
     const hasFail = stNamesFromNote(t).length>0;
     const target = hasFail ? 'needs_settlement' : 'pending';
-    const why=await GMTAsk.prompt('فكّ الفاتورة «'+(t.transfer_number||t.id)+'» العالقة على «'+(t.status==='receiving'?'قيد الاستلام':'قيد التعديل')+'» وإعادتها إلى «'+(hasFail?'تحتاج تسوية':'معلّقة (بانتظار الاستلام)')+'».\n\nتأكّد أنّ لا أحد يستلمها أو يعدّلها الآن. ما استُلم سابقاً موسومٌ ولا يُضاف مرّتين.\nاكتب السبب (إجباري):',{title:'فكّ فاتورة عالقة',okText:'فكّ'});
+    const why=await GMTAsk.prompt('فكّ الفاتورة «'+(t.transfer_number||t.id)+'» العالقة على «'+(t.status==='receiving'?'قيد الاستلام':'قيد التعديل')+'» وإعادتها إلى «'+(hasFail?'تحتاج تسوية':'معلّقة (بانتظار الاستلام)')+'».\n\nتأكّد أنّ لا أحد يستلمها أو يعدّلها الآن. ما استُلم سابقاً موسومٌ ولا يُضاف مرّتين.\nاكتب السبب (إجباري):',{title:'فكّ فاتورة عالقة',okText:'فكّ',suggest:INV_REASONS.unstick});
     if(why===null) return;
     if(!String(why).trim()){ showToast('السبب إجباري','error'); return; }
     const r=await sbFetch('PATCH','/rest/v1/branch_stock_transfers?id=eq.'+transferId+'&status=in.(receiving,reopening)',{status:target},{Prefer:'return=representation'});
@@ -14156,7 +14184,7 @@ async function stEditSource(itemId, transferId){
     const n=Math.round(parseFloat(String(val).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))));
     if(!isFinite(n)||n<0){ showToast('أدخل رقماً صحيحاً (٠ أو أكثر)','error'); return; }
     if(n===have){ showToast('الرصيد كما هو — لم يتغيّر شيء','info'); return; }
-    const why=await GMTAsk.prompt('تعديل رصيد «'+v.name+'» في '+bname+' من '+have+' إلى '+n+' ('+(n>have?'+':'')+(n-have)+')\n\nاكتب السبب (إجباري — يُسجَّل باسمك):',{title:'سبب التعديل',okText:'حفظ'});
+    const why=await GMTAsk.prompt('تعديل رصيد «'+v.name+'» في '+bname+' من '+have+' إلى '+n+' ('+(n>have?'+':'')+(n-have)+')\n\nاكتب السبب (إجباري — يُسجَّل باسمك):',{title:'سبب التعديل',okText:'حفظ',suggest:INV_REASONS.count});
     if(why===null) return;
     if(!String(why).trim()){ showToast('السبب إجباري','error'); return; }
     const mv=await GMTStock.move(n>have?'add':'deduct', v.product_id, t.from_branch, Math.abs(n-have));
@@ -14206,7 +14234,7 @@ async function stWaive(itemId, transferId){
     const rt=await sbFetch('GET','/rest/v1/branch_stock_transfers?id=eq.'+transferId+'&select=*'); const t=stRows(rt)[0]; if(!t) throw new Error('الفاتورة غير موجودة');
     const ri=await sbFetch('GET','/rest/v1/stock_transfer_items?id=eq.'+itemId+'&select=*'); const it=stRows(ri)[0]; if(!it) throw new Error('البند غير موجود');
     const v=stView(it,t); if(v.open<=0){ showToast('لا ناقص في هذا البند','info'); return; }
-    const reason=await GMTAsk.prompt('«'+v.name+'»: لم تُنقل '+v.open+' قطعة (تبقى في المصدر) — لا تعديل على المخزون.\n\nسبب الشطب (إجباري):',{title:'شطب كمية لم تُنقل',okText:'اشطب'});
+    const reason=await GMTAsk.prompt('«'+v.name+'»: لم تُنقل '+v.open+' قطعة (تبقى في المصدر) — لا تعديل على المخزون.\n\nسبب الشطب (إجباري):',{title:'شطب كمية لم تُنقل',okText:'اشطب',suggest:INV_REASONS.writeoff});
     if(reason===null) return;
     if(!String(reason).trim()){ showToast('السبب إجباري','error'); return; }
     const body={ qty:v.legacy?0:v.moved };
@@ -15692,6 +15720,15 @@ async function stSendToBranch(transferId) {
 }
 window.stSendToBranch = stSendToBranch;
 
+/* (INV-F11/F12 · seq A1160 «أشياء سخيفة») أسباب جاهزة لنوافذ «اكتب السبب» — نقرة بدل كتابة (بتنعدّل إذا بدّك) */
+const INV_REASONS = {
+  count:    ['إعادة عدّ فعلي', 'خطأ إدخال سابق', 'قطعة تالفة', 'قطعة ضايعة', 'تسوية بعد الجرد'],
+  transfer: ['إكمال فواتير النقل المعلّقة بعد إعادة العدّ', 'الفرع أكّد الاستلام بالتلفون', 'إعادة العدّ بالمصدر', 'خطأ إدخال سابق'],
+  unstick:  ['انقطع النت بمنتصف الاستلام', 'الجهاز سكّر بمنتصف العملية', 'ما حدا عم يستلمها هلّق'],
+  writeoff: ['ما انبعتت فعلياً', 'بقيت بالمصدر', 'خطأ بالفاتورة'],
+  confirm:  ['الفرع أكّد الاستلام بالتلفون', 'استلمتها أنا شخصياً', 'صورة التوقيع وصلت عالواتس'],
+  manual:   ['تصحيح خطأ إدخال', 'إعادة عدّ فعلي', 'منتج جديد بلا فاتورة شراء']
+};
 /* ══════════════════════════════════════════════════════════════════════════
    👑 تأكيد الاستلام إدارياً — (2026-09-27 · طلب المالك)
    «ما فيها تأكيد الاستلام من عندي من الأدمن… أو أؤكّد أنا إنّه هو استلمها،
@@ -15708,9 +15745,11 @@ window.stSendToBranch = stSendToBranch;
    ══════════════════════════════════════════════════════════════════════════ */
 async function stAdminConfirm(transferId) {
   if (!(await GMTAuth.gate('sovereign', '👑 تأكيد إداري للاستلام بلا صورة توقيع'))) return;   /* (seq B1048) */
-  const who = (await GMTAsk.prompt('اسمك (يُسجَّل على الفاتورة):', { value: (typeof getOperatorName === 'function' ? getOperatorName() : '') || '' }) || '').trim();
+  /* (INV-F11 · seq A1160) أدمن داخل بحسابه ⇐ اسمه من الجلسة، ما في «اكتب اسمك» */
+  const _acc = (window.GMTAuth && GMTAuth.accountAdmin && GMTAuth.accountAdmin()) || '';
+  const who = _acc || ((await GMTAsk.prompt('اسمك (يُسجَّل على الفاتورة):', { value: (typeof getOperatorName === 'function' ? getOperatorName() : '') || '' }) || '').trim());
   if (!who) { showToast('الاسم مطلوب', 'error'); return; }
-  const why = (await GMTAsk.prompt('لماذا تؤكّد بلا صورة؟ (يُسجَّل — مثال: اتّصلتُ بالفرع وأكّد الاستلام)') || '').trim();
+  const why = (await GMTAsk.prompt('لماذا تؤكّد بلا صورة؟ (يُسجَّل)', { suggest: INV_REASONS.confirm }) || '').trim();
   if (!why) { showToast('السبب مطلوب', 'error'); return; }
 
   const el = document.getElementById('st-received-by');
