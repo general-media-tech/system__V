@@ -208,7 +208,7 @@
           cell(s.china ? 'المطلوب بالصين' : 'قيمة الفاتورة', s.value.toFixed(2) + '$' + (s.china && s.chinaParts.length > 1 ? '<div style="font-size:10px;font-weight:700;color:#64748b">' + esc(s.chinaParts.map(function (x) { return x[0] + ' ' + x[1].toFixed(2); }).join(' + ')) + '</div>' : '')) +
           cell('دفعت', s.paid.toFixed(2) + '$', '#166534') +
           cell(s.china ? 'باقي عليك بالصين' : 'باقي عليك', s.remaining.toFixed(2) + '$', s.remaining > 0.005 ? '#b91c1c' : '#166534') +
-          (s.china && s.costs > 0.005 ? cell('باقي عند الوصول', s.costsDue.toFixed(2) + '$', s.costsDue > 0.005 ? '#b91c1c' : '#166534') : '') +
+          (s.china && s.costs > 0.005 ? cell('باقي عند الوصول (لكيو كارجو)', s.costsDue.toFixed(2) + '$', s.costsDue > 0.005 ? '#b91c1c' : '#166534') : '') +
           (s.china ? '<div data-popay-total style="flex:1;min-width:92px;background:#0f1219;color:#fff;border-radius:12px;padding:6px 9px"><div style="font-size:10.5px;font-weight:800;opacity:.75">باقي ككلّ</div><div style="font-weight:900;font-size:14px" dir="ltr">' + s.totalRemaining.toFixed(2) + '$</div></div>' : '') +
         (s.nextDue ? cell('موعد دفع الباقي', s.nextDue + (s.overdue ? ' ⏰ فات' : ''), s.overdue ? '#b91c1c' : '') : '') + '</div>' +
         (s.costs > 0.005 ? '<div data-popay-costbox style="margin-top:8px;border-radius:12px;padding:8px 11px;font-size:12.5px;font-weight:800;background:' + (s.costsDue <= 0.005 ? '#f0fdf4;border:1px solid #bbf7d0' : '#fef2f2;border:1px solid #fecaca') + '">' +

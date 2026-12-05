@@ -17,6 +17,9 @@ ok(/عند الوصول/.test(D8.note) && /مو دين هلّق/.test(D8.note), 
 const CN7 = { id: 98, inv_number: 'CN-2026-0007', inv_type: 'china', status: 'transit', supplier: 'Shenzhen Shixin Trading Co., Ltd', total_amount: 4217.14, cash_payment: null, cost_transport: 35, cost_transfer: 15, cost_shipping: 450, cost_customs: 321, cost_local: 20 };
 const D7 = GMTDebts.fromPurchase(CN7, GMTPoPay.summary(CN7, []));
 ok(D7.remaining === 0, 'CN-0007 بالطريق وبضاعتها مدفوعة ⇐ مو دين هلّق (التكاليف بتندفع لمّا توصل): ' + D7.remaining);
-const ARR = Object.assign({}, CN7, { status: 'arrived' }), DA = GMTDebts.fromPurchase(ARR, GMTPoPay.summary(ARR, []));
-ok(DA.remaining === 791, 'لمّا توصل ⇐ التكاليف (450 + 321 + 20 = 791) بتصير دين: ' + DA.remaining);
+const ARR = Object.assign({}, CN7, { status: 'arrived' }), SA = GMTPoPay.summary(ARR, []), DA = GMTDebts.fromPurchase(ARR, SA), FW = GMTDebts.forwarderRow(ARR, SA);
+ok(DA.remaining === 0 && FW && FW.person_name === 'كيو كارجو' && FW.remaining === 791, '(seq A1237) لمّا توصل ⇐ تكاليف الصين ⇐ سوريا (450 + 321 + 20 = 791) دين لـ«كيو كارجو» — مو على المورّد شينزن: ' + JSON.stringify({ sup: DA.remaining, fw: FW && [FW.person_name, FW.remaining] }));
+ok(GMTDebts.forwarderRow(CN7, GMTPoPay.summary(CN7, [])) === null, 'بالطريق ⇐ ولا سطر لكيو كارجو (عند الوصول)');
+ok(/كيو كارجو/.test(D8.note), 'ملاحظة CN-0008 بالطريق: «تكاليف عند الوصول لـ«كيو كارجو»»');
+ok(GMTDebts.forwarderRow(EU9, S9) === null, 'أوروبا ما إلها سطر كيو كارجو');
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

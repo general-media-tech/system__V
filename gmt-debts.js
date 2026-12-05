@@ -531,11 +531,23 @@
     /* (seq A1235–A1236 «ديون شينزن ما عرفتها» · «إذا لسّا على الطريق ما في شي مدفوع») فاتورة بالطريق: تكاليف الوصول (شحن لسوريا · جمارك · داخلي)
        بتندفع عند الوصول ⇐ مو دين هلّق — الدين الحالي = باقي البضاعة بس، والتكاليف بتنكتب «عند الوصول» */
     var transit = String(p.status || '') === 'transit', arrival = transit ? r2(S.costsDue) : 0, rem = transit ? r2(S.remaining) : r2(S.totalRemaining);
+    /* (seq A1237 «الشحن والتكاليف من الصين لسوريا … ما نفس المورد · الدفع لشركة كيو كارجو») الصينية: الشحن لسوريا والجمارك والداخلي ⇐ دين لكيو كارجو
+       (سطر لحاله — forwarderRow) · المورّد إله باقي البضاعة + النقل الداخلي بالصين + التحويل بس */
+    var cn = String(p.inv_type || '') === 'china';
+    if (cn && !transit) rem = r2(S.remaining);
+    var withCosts = !transit && !cn;
     return { src: 'purchase', id: 'po:' + p.id, poId: p.id, direction: 'i_owe', person_name: String(p.supplier || '').trim() || 'مورّد', arrivalCosts: arrival,
-             amount: r2(num(S.value) + (transit ? 0 : num(S.costs))), remaining: rem, _paid: r2(Math.max(0, num(S.value) + (transit ? 0 : num(S.costs)) - rem)),
+             amount: r2(num(S.value) + (withCosts ? num(S.costs) : 0)), remaining: rem, _paid: r2(Math.max(0, num(S.value) + (withCosts ? num(S.costs) : 0) - rem)),
              created_at: p.inv_date ? p.inv_date + 'T12:00:00' : p.created_at, ref: p.inv_number || ('#' + p.id), due_date: S.nextDue || null,
-             note: (p.parent_po ? '📦 وصول جزئي من ' + p.parent_po + ' (البضاعة مدفوعة هناك) · ' : '') + (transit ? '🚢 بالطريق' + (arrival > 0.005 ? ' · تكاليف عند الوصول ' + money(arrival) + ' (مو دين هلّق)' : '') :
+             note: (p.parent_po ? '📦 وصول جزئي من ' + p.parent_po + ' (البضاعة مدفوعة هناك) · ' : '') + (transit ? '🚢 بالطريق' + (arrival > 0.005 ? ' · تكاليف عند الوصول ' + money(arrival) + (cn ? ' لـ«' + FORWARDER + '»' : '') + ' (مو دين هلّق)' : '') : cn ? (S.costsDue > 0.005 ? 'الشحن لسوريا والجمارك (' + money(S.costsDue) + ') دين لـ«' + FORWARDER + '» — سطر لحاله' : '') :
                (S.remaining > 0.005 && S.costsDue > 0.005 ? 'للمورّد ' + money(S.remaining) + ' + تكاليف ' + money(S.costsDue) : (S.costsDue > 0.005 ? 'تكاليف (شحن/جمارك) ' + money(S.costsDue) : ''))) };
+  }
+  /* (seq A1237) شركة شحن الصين ⇐ سوريا — الدائن بتكاليف الوصول للفواتير الصينية */
+  var FORWARDER = 'كيو كارجو';
+  function forwarderRow(p, S) {
+    if (String(p.inv_type || '') !== 'china' || String(p.status || '') === 'transit' || !(num(S.costsDue) > 0.005)) return null;
+    return { src: 'purchase', id: 'pofw:' + p.id, poId: p.id, direction: 'i_owe', person_name: FORWARDER, amount: r2(S.costs), remaining: r2(S.costsDue), _paid: r2(Math.max(0, num(S.costs) - num(S.costsDue))),
+             created_at: p.arrived_at || (p.inv_date ? p.inv_date + 'T12:00:00' : p.created_at), ref: p.inv_number || ('#' + p.id), note: 'شحن الصين ⇐ سوريا + جمارك + داخلي · فاتورة ' + (p.inv_number || '') + ' (' + String(p.supplier || '') + ')' };
   }
   /* (F1ج · seq A1196) أوردرات الشحن المشحونة/الواصلة اللي لسّا ما تحصّلت — المبلغ = «المراد تحصيله» (collect_amount وإلّا السعر) */
   function orderDue(o) { var c = o && o.collect_amount; return (c === null || c === undefined || c === '') ? num(o && o.price) : num(c); }
@@ -551,5 +563,5 @@
   }
   global.GMTDebts = { normName: normName, summarize: summarize, enrich: enrich, persons: persons, cashMoves: cashMoves, isOpen: isOpen, remainOf: remainOf, overdue: overdue,
     loadEvents: loadEvents, events: function () { return EVENTS; }, setEvents: function (e) { EVENTS = e || []; },
-    init: function (ctx) { CTX = ctx; }, setFilter: function (f) { f = f || {}; ['q', 'dir', 'status', 'view', 'src'].forEach(function (k) { if (f[k] != null) ST[k] = f[k]; }); if (f.src) { ST.view = 'debts'; ST.dir = 'all'; } }, fromSale: fromSale, fromPurchase: fromPurchase, fromOrder: fromOrder, openOrders: openOrders, orderDue: orderDue, SRC: SRC, renderSection: renderSection, openNew: openNew, openPerson: openPerson, openLog: openLog, pay: pay, edit: edit, DIR: DIR };
+    init: function (ctx) { CTX = ctx; }, setFilter: function (f) { f = f || {}; ['q', 'dir', 'status', 'view', 'src'].forEach(function (k) { if (f[k] != null) ST[k] = f[k]; }); if (f.src) { ST.view = 'debts'; ST.dir = 'all'; } }, fromSale: fromSale, fromPurchase: fromPurchase, forwarderRow: forwarderRow, FORWARDER: FORWARDER, fromOrder: fromOrder, openOrders: openOrders, orderDue: orderDue, SRC: SRC, renderSection: renderSection, openNew: openNew, openPerson: openPerson, openLog: openLog, pay: pay, edit: edit, DIR: DIR };
 })(typeof window !== 'undefined' ? window : globalThis);
