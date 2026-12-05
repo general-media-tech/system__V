@@ -3676,6 +3676,26 @@ window.smartFillFromPaste = async () => {
 };
 
 /* يقسّم نصّ المنتجات إلى بنود ويطابق كلّاً منها بالجرد */
+/* (seq A1358) يفصل ذيلاً مو منتج عن سطر المنتج: الذيل بيبدأ بكلمة ملاحظة/عنوان (SP_NOTE_RE · SP_ADDR_RE) وما فيه أرقام ولا لاتيني،
+   والجزء الباقي بيطابق منتج بنفس القوّة (أو أقوى) ⇐ { prod, extra } · وإلّا null */
+function spSplitTail(text, catalog) {
+    const ws = String(text || '').trim().split(/\s+/);
+    if (ws.length < 2 || !catalog || !catalog.length || !window.GMTSuggest) return null;
+    const sc = t => { const c = GMTSuggest.suggest(t, catalog, 1, 0.35); return c.length ? c[0].score : 0; };
+    let full = null;
+    for (let k = 1; k < ws.length; k++) {
+        const tail = ws.slice(k).join(' ');
+        if (/[0-9٠-٩A-Za-z]/.test(tail)) continue;
+        const w0 = ws[k].replace(/^و(?=\p{L}{2})/u, '');
+        const head2 = w0 + (ws[k + 1] ? ' ' + ws[k + 1] : '');   /* بداية الكلمة بس (SP_NOTE_RE مو مثبّت: «رن» جوّا «فرن») */
+        if (!SP_ADDR_RE.test(head2) && !new RegExp('^(?:' + SP_NOTE_RE.source + ')').test(head2)) continue;
+        const prod = ws.slice(0, k).join(' '), ps = sc(prod);
+        if (full === null) full = sc(ws.join(' '));
+        if (ps >= 0.45 && ps >= full - 0.02) return { prod, extra: tail };
+    }
+    return null;
+}
+window.spSplitTail = spSplitTail;
 async function fillProductsFromText(raw) {
     const lines = [];
     /* 🔧 التصفير أوّل شيء في الدالّة — لا بعد فحوصاتٍ قد تعود مبكّراً.
@@ -3817,10 +3837,14 @@ async function fillProductsFromText(raw) {
     let matched = 0, needPick = 0, notUnderstood = 0;
     const unmatched = [];                     // ما لم يُفهَم ⇒ للكتلة السفلية فقط
 
+    const tails = [];                         // (seq A1358) كلامٌ زائد فُصل عن سطر المنتج ⇒ للمربّع الأصفر
     parts.forEach(part => {
         const _q   = qtyRead(part);
         const qty  = _q.qty;
-        const text = _q.clean || part;
+        let text = _q.clean || part;
+        /* (seq A1358 «انت افصلهم») سطر منتج بذيله كلامٌ مو منتج («كانون 250D والدفع عند الاستلام») ⇐ المنتج لحاله والذيل للمربّع الأصفر
+           (بيتوزّع تلقائياً: ملاحظة/عنوان) — فقط إذا المطابقة بلا الذيل ما بتضعف (الموسوم بـ# قرار الإنسان ما بيتقصّ) */
+        if (!forcedSet.has(part)) { const cut = spSplitTail(text, catalog); if (cut) { tails.push(cut.extra); text = cut.prod; const pi = part.indexOf(cut.extra); if (pi > 0) part = part.slice(0, pi).trim(); } }
         /* (20 ت1 · TASK-0114) «ما يُعرف أنّه منتج يُضاف، وما لا يُعرف أمنتجٌ أم ملاحظةٌ أم عنوان يُترك لي»:
            الموسوم بـ# منتجٌ قطعاً (قرار الإنسان) — يُكتب كما هو في الوضعين. */
         if (forcedSet.has(part)) {
@@ -3913,7 +3937,8 @@ async function fillProductsFromText(raw) {
        ══════════════════════════════════════════════════════════════════════ */
     /* dropped صارت تحوي: سطور العنوان + ما لم يُفهَم. لا نُعيد المطابقة هنا:
        إعادة الحساب مصدرُ تضارب — الصفوف والكتلة يجب أن تتّفقا دائماً. */
-    unmatched.push(..._left);                // (TASK-0182) القصير جداً وما زاد عن ١٢ بنداً
+    if (tails.length) lines.push(`<div class="text-sky-700">✂️ فصلت عن المنتج (مو جزء من اسمه): ${escH(tails.join(' · '))}</div>`);
+    unmatched.push(..._left, ...tails);      // (TASK-0182) القصير جداً وما زاد عن ١٢ بنداً · (A1358) ذيول المنتجات
     if (unmatched.length) {
         /* النصّ يُعرَض **قابلاً للتعديل**: المالك يقسّمه أسطراً كما يريد، ثمّ
            يحدّد لكل سطر ما هو. نُخزّنه ونبني اللوحة بعد إدراج التقرير. */
@@ -12022,7 +12047,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261205a43"></script>
+<script src="gmt-whatsnew.js?v=20261205a44"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
