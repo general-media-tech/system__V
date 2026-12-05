@@ -137,17 +137,31 @@
       throw Object.assign(new Error('pending-parent'), { retry: true });
     }
     let url = op.base + '/rest/v1/' + op.table;
-    if (op.method !== 'POST') url += '?id=eq.' + encodeURIComponent(id);
+    if (op.method !== 'POST') url += '?id=eq.' + encodeURIComponent(id) + (op.cond || '');
     const init = { method: op.method, headers: op.headers };
     if (op.method !== 'DELETE') init.body = JSON.stringify(op.body);
     if (op.method === 'DELETE') init.headers = Object.assign({}, op.headers, { Prefer: 'return=minimal' });
+    if (op.method === 'PATCH' && op.cond) init.headers = Object.assign({}, op.headers, { Prefer: 'return=representation' });
     const r = await fetch(url, init);
+    /* (SH-F12 · seq 1138/1099) إعادة إرسال إنشاءٍ بمعرّف ثابت بعد انقطاع: الأولى وصلت فعلاً ⇒ 409 = «موجود» لا فشل */
+    if (!r.ok && r.status === 409 && op.method === 'POST' && op.body && !Array.isArray(op.body) && op.body.id != null) {
+      const ex = await readRow(op.base, op.table, op.headers, op.body.id);
+      if (sameRow(op.body, ex)) { if (op.tmpId) mapId(op.tmpId, op.body.id); return true; }
+    }
     if (!r.ok) {
       const txt = await r.text().catch(() => '');
       const err = new Error('HTTP ' + r.status + ' ' + txt.slice(0, 120));
       // 4xx (عدا 408/429) = خطأ دائم: لا فائدة من إعادة المحاولة إلى ما لا نهاية
       err.permanent = r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429;
       throw err;
+    }
+    /* (SH-F12) تعديلٌ شرطيّ وصل بعد ما سبقه جهاز تاني ⇒ ما بنكتب فوقه ولا بنضيّعه بصمت: يضلّ بالطابور «تعارض» ظاهراً للمالك */
+    if (op.method === 'PATCH' && op.cond) {
+      let rows = null; try { rows = await r.clone().json(); } catch (_) {}
+      if (Array.isArray(rows) && !rows.length) {
+        emit('gmt-sync-conflict', { table: op.table, id });
+        throw Object.assign(new Error(CONFLICT_MSG), { permanent: true, conflict: true });
+      }
     }
     if (op.method === 'POST' && op.tmpId) {
       try {
@@ -217,6 +231,43 @@
     try { return await _flushing; } finally { _flushing = null; _flushOnline = false; }
   }
 
+  /* ══ (SH-F12 · seq 1138 «كتابة مزدوجة على gmt_orders#296» · seq 1099 «HTTP 409 قيمة مكرّرة gmt_expenses») ══
+     الكتابة الشرطيّة: «جهازان بنفس الكتابة ⇒ واحدة تنجح».
+     • cond({ifUpdatedAt, ifMatch}) ⇐ شرطٌ يُضاف لرابط PATCH: النسخة اللي شفتها (updated_at) أو قيمة عمود (الحالة قبل التغيير).
+     • التعديل اللي ما طابق شرطه بيرجع [] ⇐ منقرأ الصفّ: موجود ⇐ «تعارض» (سبقك جهاز تاني) مع الصفّ الجديد · مو موجود ⇐ «انحذف».
+     • الإنشاء بمعرّف ثابت (مفتاح فريد) ⇐ 409 = موجود مسبقاً ⇐ منرجّع الموجود بدل الخطأ (إعادة الطلب ما بتعمل نسختين). */
+  const CONFLICT_MSG = 'سبقك جهاز تاني وغيّر هالسجلّ — ما كتبنا فوقه. حدّث وشوف التغيير، ورجاع جرّب إذا لسّا لازم';
+  function condVal(v) { return v == null ? 'is.null' : (typeof v === 'boolean' ? 'is.' + v : 'eq.' + encodeURIComponent(String(v))); }
+  function cond(opt) {
+    if (!opt) return '';
+    let q = '';
+    if ('ifUpdatedAt' in opt) q += '&updated_at=' + condVal(opt.ifUpdatedAt || null);
+    const m = opt.ifMatch || {};
+    Object.keys(m).forEach((k) => { if (/^[a-z_][a-z0-9_]*$/i.test(k)) q += '&' + k + '=' + condVal(m[k]); });
+    return q;
+  }
+  async function readRow(base, table, headers, id) {
+    try {
+      const r = await fetch(base + '/rest/v1/' + table + '?id=eq.' + encodeURIComponent(id) + '&select=*', { headers });
+      if (!r.ok) return undefined;
+      const j = await r.json(); return Array.isArray(j) ? (j[0] || null) : null;
+    } catch (_) { return undefined; }
+  }
+  /* 409 بمعرّف ثابت = «نفس الإنشاء وصل قبل» **بس** إذا الموجود هو نفسه اللي بعتناه — معرّف تصادف مع سجلّ تاني مختلف ⇒ خطأ حقيقي مو نجاح */
+  function sameRow(body, row) {
+    if (!row || !body) return false;
+    const n = (v) => (v == null || v === '' ? null : (typeof v === 'object' ? JSON.stringify(v) : String(v)));
+    return Object.keys(body).every((k) => /^(created_at|updated_at)$/.test(k) || !(k in row) || n(body[k]) === n(row[k]));
+  }
+  /* نتيجة تعديلٍ شرطيّ ما انطبق: مصفوفة فاضية (نفس شكل «ما تغيّر صفّ» القديم) عليها conflict/missing + الصفّ الحالي */
+  async function condMiss(base, table, headers, id) {
+    const row = await readRow(base, table, headers, id);
+    const out = [];
+    if (row) { out.conflict = true; out.row = row; out.message = CONFLICT_MSG; }
+    else if (row === null) { out.missing = true; out.message = 'السجلّ مو موجود (انحذف أو ما عندك صلاحية)'; }
+    return out;
+  }
+
   /* ── الغلاف: يُستعمل بدل fetch المباشر ── */
   function wrap(cfg) {
     const base = cfg.base, table = cfg.table, headers = cfg.headers;
@@ -226,6 +277,11 @@
           try {
             const r = await fetch(base + '/rest/v1/' + table, { method: 'POST', headers, body: JSON.stringify(data) });
             if (r.ok) return r.json();
+            /* (SH-F12) مفتاح فريد: نفس الإنشاء وصل قبل (إعادة طلب/نقرتين/جهازين) ⇒ الموجود هو النتيجة، مو «خطأ حرج» */
+            if (r.status === 409 && data && !Array.isArray(data) && data.id != null) {
+              const ex = await readRow(base, table, headers, data.id);
+              if (sameRow(data, ex)) { const out = [ex]; out.dup = true; return out; }
+            }
             const t = await r.text().catch(() => '');
             if (r.status >= 400 && r.status < 500) throw new Error(t || ('HTTP ' + r.status));
           } catch (e) { if (online() && !/Failed to fetch|NetworkError/i.test(e.message)) throw e; }
@@ -234,17 +290,24 @@
         await enqueue({ method: 'POST', table, base, headers, body: data, tmpId: tmp });
         return [Object.assign({}, data, { id: tmp, _pendingSync: true })];
       },
-      async update(id, data) {
+      /* opt (اختياري · SH-F12): { ifUpdatedAt, ifMatch:{عمود:القيمة المتوقّعة} } ⇐ ما بيكتب إلّا إذا السجلّ لسّا متل ما شفته */
+      async update(id, data, opt) {
+        const c = cond(opt);
         if (online()) {
           try {
-            const r = await fetch(base + '/rest/v1/' + table + '?id=eq.' + encodeURIComponent(realId(id)),
-              { method: 'PATCH', headers, body: JSON.stringify(data) });
-            if (r.ok) return r.json();
+            const rid = realId(id);
+            const r = await fetch(base + '/rest/v1/' + table + '?id=eq.' + encodeURIComponent(rid) + c,
+              { method: 'PATCH', headers: c ? Object.assign({}, headers, { Prefer: 'return=representation' }) : headers, body: JSON.stringify(data) });
+            if (r.ok) {
+              const j = await r.json();
+              if (c && Array.isArray(j) && !j.length && !isTemp(rid)) return condMiss(base, table, headers, rid);
+              return j;
+            }
             const t = await r.text().catch(() => '');
             if (r.status >= 400 && r.status < 500) throw new Error(t || ('HTTP ' + r.status));
           } catch (e) { if (online() && !/Failed to fetch|NetworkError/i.test(e.message)) throw e; }
         }
-        await enqueue({ method: 'PATCH', table, base, headers, id, body: data });
+        await enqueue(Object.assign({ method: 'PATCH', table, base, headers, id, body: data }, c ? { cond: c } : {}));
         return [Object.assign({}, data, { id, _pendingSync: true })];
       },
       async remove(id) {
@@ -278,7 +341,28 @@
     emit('gmt-sync-change', { pending: (await qAll()).length });
   }
 
-  global.GMTSync = { wrap, flush, status, retryFailed, clearFailed, isTemp, realId, online };
+  /* (SH-F12) واجهة الكتابة الموحّدة للأدوات الجديدة — نفس الطابور والشروط:
+     GMTApi.write({ base, headers, table, id, patch, ifUpdatedAt, ifMatch })  ⇐ تعديل شرطيّ
+     GMTApi.write({ base, headers, table, row })                              ⇐ إنشاء (row.id ثابت ⇒ إعادة الطلب ما بتكرّر)
+     ⇐ { ok, row, conflict, missing, dup, queued, error } */
+  async function write(o) {
+    o = o || {};
+    const api = wrap({ table: o.table, base: o.base, headers: o.headers });
+    try {
+      if (o.id != null) {
+        const opt = {}; if ('ifUpdatedAt' in o) opt.ifUpdatedAt = o.ifUpdatedAt; if (o.ifMatch) opt.ifMatch = o.ifMatch;
+        const r = await api.update(o.id, o.patch || {}, opt);
+        if (Array.isArray(r) && r.length) return { ok: true, row: r[0], queued: !!r[0]._pendingSync };
+        return { ok: false, conflict: !!(r && r.conflict), missing: !!(r && r.missing), row: r && r.row, error: (r && r.message) || 'ما تغيّر أيّ صفّ' };
+      }
+      const r = await api.insert(o.row || {});
+      const row = Array.isArray(r) ? r[0] : r;
+      return { ok: true, row, dup: !!(r && r.dup), queued: !!(row && row._pendingSync) };
+    } catch (e) { return { ok: false, error: (e && e.message) || String(e) }; }
+  }
+
+  global.GMTSync = { wrap, flush, status, retryFailed, clearFailed, isTemp, realId, online, cond, CONFLICT_MSG };
+  global.GMTApi = { write, CONFLICT_MSG };
 
   /* مزامنة تلقائية عند عودة الاتصال، وعند العودة للتبويب، ودورياً */
   try {

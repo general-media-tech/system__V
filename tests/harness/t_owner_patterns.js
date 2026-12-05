@@ -117,4 +117,12 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
       if (!/GMTScan\.camera/.test(body) && name !== 'openScanner') bad.push(f + ':' + name); } });
   ok(!bad.length && /decodeDeep/.test(read('gmt-lens.js')), 'P24: كلّ ماسح باركود بيجرّب GMTScan.camera (فيه «📸 صوّر الباركود») · والعدسة بتفكّ الصورة عميقاً (seq A1357) ' + bad.join(' · ')); }
 
+/* ── P25 (A1365 · س1138 «كتابة مزدوجة على gmt_orders#296»): انتقال حالة فيه مال/شحن من جهازين ⇐ لازم كتابة شرطيّة ── */
+{ const o = read('orders.html'), sy = read('gmt-sync.js');
+  const confirmOk = /sbUpdateOrThrow\(id, patch, o && o\.status \? \{ ifMatch: \{ status: o\.status \} \}/.test(o);
+  const shipOk = /_shOpt = orders\[idx\]\.status \? \{ ifMatch: \{ status:/.test(o) && /sbUpdateOrThrow\(shipOrderId, data, _shOpt\)/.test(o);
+  const editOk = /await ordSaveEditMerged\(id, data\)/.test(o) && !/await sbUpdateOrThrow\(id, data\);\s*\/\/ \(وثيقة الطلبات §٢\)/.test(o);
+  const apiOk = /global\.GMTApi = \{ write/.test(sy) && /ifUpdatedAt/.test(sy) && /status === 409 && op\.method === 'POST'/.test(sy);
+  ok(confirmOk && shipOk && editOk && apiOk, 'P25: التحصيل/الاستلام والشحن بشرط الحالة · تعديل الأوردر بدمج ثلاثي · GMTApi.write الشرطيّ والإنشاء بلا تكرار: ' + JSON.stringify({ confirmOk, shipOk, editOk, apiOk })); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

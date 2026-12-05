@@ -128,7 +128,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-config.js?v=20261202b82"></script>
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-sync.js?v=20261003"></script>
+  <script src="gmt-sync.js?v=20261205a48"></script>
   <script src="gmt-core.js?v=20261205a46"></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
 <script src="gmt-bidi.js?v=20261007z"></script>
@@ -1714,14 +1714,16 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     _ouApply(z && !e.shiftKey ? 'undo' : 'redo').then(r => showToast(r.msg, 'ok'), err => showToast('تعذّر: ' + err.message, 'err'));
 });
-async function sbUpdate(id, data) {
+async function sbUpdate(id, data, opt) {
     _ouRecord(id, data);
-    return _sbUpdateRaw(id, data);
+    return _sbUpdateRaw(id, data, opt);
 }
-async function _sbUpdateRaw(id, data) {
+/* opt (SH-F12): { ifUpdatedAt, ifMatch:{status:…} } ⇐ كتابة شرطيّة — جهازين بنفس الكتابة ⇒ واحدة بتنجح */
+async function _sbUpdateRaw(id, data, opt) {
     const api = _ordersSync();
-    if (api) return api.update(id, data);
-    const r = await fetch(`${SUPA_URL}/rest/v1/${TABLE}?id=eq.${id}`, {
+    if (api) return api.update(id, data, opt);
+    const c = (window.GMTSync && opt) ? GMTSync.cond(opt) : '';
+    const r = await fetch(`${SUPA_URL}/rest/v1/${TABLE}?id=eq.${id}${c}`, {
         method: 'PATCH', headers: SB_HEADERS, body: JSON.stringify(data)
     });
     if (!r.ok) { const e = await r.json(); throw new Error(e.message || r.status); }
@@ -4167,6 +4169,7 @@ window.openEditModal = async (id) => {
     } catch (_) {}
     initEditModal(o);
     try { window.syncEditSender(o); } catch (_) {}       // الفرع المُرسِل + حالة الحوالة (المفتي فقط) — وثيقة الطلبات §٢
+    window.__editBase = { id: String(o.id), snap: JSON.parse(JSON.stringify(o)) };   /* (SH-F12) أساس الدمج الثلاثي عند الحفظ */
     document.getElementById('editModal').classList.remove('hidden');
     try { gmtCovHint('edit'); } catch (_) {}
 };
@@ -4262,7 +4265,7 @@ document.getElementById('formEdit').onsubmit = async (e) => {
     if (_tnFix) data.carrier_live = null;
 
     try {
-        await sbUpdateOrThrow(id, data);                  // (وثيقة الطلبات §٢) صفٌّ لم يتغيّر ⇒ خطأ صريح لا «تم تعديل الطلب»
+        await ordSaveEditMerged(id, data);                // (وثيقة الطلبات §٢) صفٌّ لم يتغيّر ⇒ خطأ صريح · (SH-F12) دمج ثلاثي مع جهاز تاني
         if (_zg.debt > 0) { const _od = orders.find(o => o.id == id); if (_od) { try { await createOrderDebt(Object.assign(_od, data), _zg.debt, _zg.by); } catch (_) {} } }   /* (ORD-F15) */
         if (_tnFix) { try { window.GMTAudit && GMTAudit.log({ action: 'tracking_fix', entity: 'gmt_orders', entityId: String(id), entityName: data.name || '', field: 'tracking_number', oldValue: _oldTn, newValue: data.tracking_number, reason: 'تبديل رقم التتبّع' }); } catch (_) {} }
         const idx = orders.findIndex(o => o.id == id);
@@ -5249,10 +5252,13 @@ async function confirmShippingRun() {
     try {
         /* (t_mufti2 · ORD-F03 كسرها) دمج الفرع بنفس الطلب ⇐ إذا القاعدة ما فيها العمود الطلب كلّه بيفشل والشحن ما بينعتمد.
            الإصلاح: فشل بسبب العمود ⇐ نعيد الطلب بلاه (طلب واحد بالحالة العادية) والفرع بيضلّ محفوظ محلياً تحت */
-        try { await sbUpdateOrThrow(shipOrderId, data); }   // صفٌّ لم يتغيّر ⇒ خطأ صريح، لا «تم اعتماد الشحن» كاذبة
+        /* (SH-F12) جهازين بيعتمدوا شحن نفس الأوردر ⇒ واحد بس (الحالة لسّا متل ما شفتها) */
+        const _shOpt = orders[idx].status ? { ifMatch: { status: orders[idx].status } } : undefined;
+        try { await sbUpdateOrThrow(shipOrderId, data, _shOpt); }   // صفٌّ لم يتغيّر ⇒ خطأ صريح، لا «تم اعتماد الشحن» كاذبة
         catch (e1) {
+            if (e1 && e1.conflict) throw e1;
             if (!_sfKeep || !/ship_from_office|PGRST204|column|400/i.test(String((e1 && e1.message) || e1))) throw e1;
-            delete data.ship_from_office; await sbUpdateOrThrow(shipOrderId, data);
+            delete data.ship_from_office; await sbUpdateOrThrow(shipOrderId, data, _shOpt);
         }
         orders[idx] = { ...orders[idx], ...data };
         try { if (isStoreOrder(orders[idx])) upsertCustomerFromOrder(orders[idx]).catch(() => {}); } catch (_) {}   // (TASK-B0415) زبون المتجر يُحفظ باسمه عند الشحن أيضاً
@@ -5638,7 +5644,8 @@ window.executeConfirm = async () => {
             patch.receipt_meta = { ...o.receipt_meta, prev: o.receipt_meta.prev.map(p => ({ ...p, img: null })), cleared_at: new Date().toISOString() };
     }
     try {
-        await sbUpdateOrThrow(id, patch);                // صفٌّ لم يتغيّر في القاعدة ⇒ لا «تم تحديث الحالة» كاذبة
+        /* (SH-F12) جهازين بيأكّدوا الاستلام/التحصيل لنفس الأوردر ⇒ واحد بس (الحالة لازم تكون لسّا متل ما شفتها) ⇐ التحصيل ما بينضاف للصندوق مرّتين */
+        await sbUpdateOrThrow(id, patch, o && o.status ? { ifMatch: { status: o.status } } : undefined);   // صفٌّ لم يتغيّر ⇒ لا «تم تحديث الحالة» كاذبة
         if (idx >= 0) Object.assign(orders[idx], patch);
         /* (وثيقة الطلبات §٥) تاريخ استلام الزبون — لرسالة شركة الشحن. حفظٌ ثانويّ منفصل: لا يكسر التأكيد إن غاب العمود */
         if (type === 'delivered') saveDeliveredAt(id).then(r => { const w = deliveredSaveWarn(r); if (w) showToast(w, 'err'); }).catch(() => {});
@@ -7538,19 +7545,55 @@ loadShipFromSetting();
 /* كتابةٌ على الأوردر **مع فحص الاستجابة** — لا «نجاح كاذب»:
    ① خطأ القاعدة (عمود ناقص · صلاحية) ⇒ ok:false مع السبب  ② PostgREST يُرجع [] حين لم يتغيّر أيّ صفّ (RLS أو معرّف غير موجود)
    ⇒ فشل  ③ بلا إنترنت تدخل طابور GMTSync ⇒ ok:true, queued:true (ويُنبَّه المستخدم أنها لم تصل بعد). */
-async function orderPatchChecked(id, patch) {
+async function orderPatchChecked(id, patch, opt) {
     try {
-        const r = await sbUpdate(id, patch);
+        const r = await sbUpdate(id, patch, opt);
+        /* (SH-F12) سبقنا جهاز تاني ⇐ ما كتبنا فوقه: منحدّث نسختنا من الصفّ الجديد ومنقول السبب صراحةً */
+        if (Array.isArray(r) && r.conflict) {
+            const o = orders.find(x => String(x.id) === String(id));
+            if (o && r.row) { Object.assign(o, r.row); try { render(); } catch (_) {} }
+            return { ok: false, conflict: true, row: r.row, error: r.message };
+        }
         if (Array.isArray(r) && r.length === 0) return { ok: false, error: 'لم يتغيّر أيّ صفّ في القاعدة (صلاحية أو الأوردر غير موجود)' };
+        /* نسخة الصفّ (updated_at) بتتحدّث بعد كلّ كتابة ⇐ الكتابة الشرطيّة الجاية من هالجهاز ما بتتعارض مع حالها */
+        if (Array.isArray(r) && r[0] && r[0].updated_at && !r[0]._pendingSync) { const o = orders.find(x => String(x.id) === String(id)); if (o) o.updated_at = r[0].updated_at; }
         if (patch && patch.status) { try { window.GMTAudio && GMTAudio.emit('order.status.' + patch.status); } catch (_) {} }   /* (OWN-12#12) صوتٌ لكل حالة */
         return { ok: true, queued: !!(Array.isArray(r) && r[0] && r[0]._pendingSync) };
     } catch (e) { return { ok: false, error: (e && e.message) || 'تعذّر الاتصال بالقاعدة' }; }
 }
 /* نسخةٌ ترمي عند الفشل — لمسارات الحفظ الأساسية (استلام/تحصيل/شحن/تعديل) التي تعرض «خطأ: …»: صفٌّ لم يتغيّر ليس نجاحاً */
-async function sbUpdateOrThrow(id, data) {
-    const r = await orderPatchChecked(id, data);
-    if (!r.ok) throw new Error(r.error);
+async function sbUpdateOrThrow(id, data, opt) {
+    const r = await orderPatchChecked(id, data, opt);
+    if (!r.ok) throw Object.assign(new Error(r.error), { conflict: !!r.conflict });
     return r;
+}
+/* ══ (SH-F12 · seq 1138 «كتابة مزدوجة على نفس السجل») حفظ «تعديل الطلب» بدمج ثلاثي ══
+   الأساس = الأوردر لحظة فتح نافذة التعديل. إذا جهاز تاني (أو بوت التتبّع) غيّر الأوردر بالنص:
+   • حقل ما لمسته أنت وتغيّر هناك ⇐ منحافظ على قيمته الجديدة (ما منمسحها بقيمة النموذج القديمة)
+   • حقل غيّرته أنت وما تغيّر هناك ⇐ بيتكتب تعديلك
+   • نفس الحقل تغيّر عندك وعندو لقيمتين مختلفتين ⇐ ما منكتب فوقه: رسالة بأسماء الحقول + الأوردر بيتحدّث */
+function ordMergeEdit(base, now, data) {
+    const clash = [];
+    Object.keys(data).forEach(k => {
+        if (k === 'updated_at' || _ouSame(base[k], now[k])) return;       // ما حدا غيّره
+        if (_ouSame(data[k], base[k])) data[k] = now[k];                 // أنت ما لمسته ⇐ قيمته الجديدة
+        else if (!_ouSame(data[k], now[k])) clash.push(OU_LBL[k] || k);  // الاتنين غيّروه لشي مختلف
+    });
+    return clash;
+}
+async function ordSaveEditMerged(id, data) {
+    const B = window.__editBase, base = B && String(B.id) === String(id) ? B.snap : null;
+    if (!base || !base.updated_at) return sbUpdateOrThrow(id, data);
+    let ver = base.updated_at;
+    for (let i = 0; i < 3; i++) {
+        const r = await orderPatchChecked(id, data, { ifUpdatedAt: ver });
+        if (r.ok) return r;
+        if (!r.conflict || !r.row) throw new Error(r.error);
+        const clash = ordMergeEdit(base, r.row, data);
+        if (clash.length) throw Object.assign(new Error('✋ سبقك جهاز تاني وعدّل: ' + [...new Set(clash)].join('، ') + ' — ما كتبنا فوق تعديله. سكّر وافتح التعديل من جديد'), { conflict: true });
+        ver = r.row.updated_at;
+    }
+    throw Object.assign(new Error(GMTSync.CONFLICT_MSG), { conflict: true });
 }
 /* ══ (TASK-B0414 · المالك seq 727) «إذا تأكّد الأوردر وتنفّذ ينخصم من المخزون — الأوردر اللي فيه فاتورة من المتجر — فوراً بعد تنفيذه أو شحنه،
    وممكن نعدّل الفاتورة قبل الشحن». أوردر المتجر غير المربوط بفاتورة نقطة بيع لم يكن يخصم شيئاً (الخصم كان بالفاتورة وحدها).
@@ -12056,7 +12099,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261205a47"></script>
+<script src="gmt-whatsnew.js?v=20261205a48"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

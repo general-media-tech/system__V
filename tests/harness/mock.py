@@ -9,7 +9,7 @@ SCHEMA = {'gmt_orders': ('id,name,phone,address,product,qty,price,branch,status,
                          'invoice_number,tg_msg_id,tg_chat_id,created_by,updated_by,deleted_by,deleted_at,is_deleted,coupon,items,order_number,'
                          'receipt_img,receipt_at,collect_amount,notified_new_at,notified_ship_at,notified_arrival_at,ship_from_office,transfer_state,'
                          'transfer_at,transfer_invoice_no,delivered_at,receipt_meta,frozen_at,freeze_info,notified_goods_at').split(',')}   # (TASK-0316) أعمدة التجميد
-OPTS = {'unique_invoices': True, 'drop_reply': [], 'fail_post': [], 'block_delete': [], 'unique_order_invoice': True, 'old_rpc_false': False, 'reject_cols': [], 'rls_block': [], 'no_pos_fn': False, 'sov': '2003', 'pos_protected': True, 'pos_locked': False, 'pur_guard': False, 'transit_trigger': False}
+OPTS = {'unique_invoices': True, 'drop_reply': [], 'fail_post': [], 'block_delete': [], 'unique_order_invoice': True, 'old_rpc_false': False, 'reject_cols': [], 'rls_block': [], 'no_pos_fn': False, 'sov': '2003', 'pos_protected': True, 'pos_locked': False, 'pur_guard': False, 'transit_trigger': False, 'touch_updated': [], 'pk_unique': []}
 def tbl(t): return DB.setdefault(t, [])
 def cmp_val(v, raw):
     if raw == 'null': return v is None
@@ -536,6 +536,8 @@ class H(BaseHTTPRequestHandler):
                     ex = [x for x in tbl(t) if all(x.get(c) == r.get(c) for c in ocs)]
                     if ex: ex[0].update(r); out.append(ex[0]); continue
                 if oc and ignore and any(x.get(oc) == r.get(oc) for x in tbl(t)): continue   # (TASK-0187) ON CONFLICT DO NOTHING: لا يُعاد في الردّ
+                if t in OPTS.get('pk_unique', []) and r.get('id') is not None and any(str(x.get('id')) == str(r['id']) for x in tbl(t)):   # (SH-F12) كالقاعدة: المفتاح الأساسي فريد
+                    return self.reply(409, {'code': '23505', 'message': 'duplicate key value violates unique constraint "%s_pkey"' % t})
                 if 'id' not in r: r['id'] = str(uuid.uuid4()) if t == 'products' else next(SEQ)
                 r.setdefault('created_at','2026-10-07T00:00:00Z')
                 tbl(t).append(r); out.append(r)
@@ -552,6 +554,8 @@ class H(BaseHTTPRequestHandler):
                         return self.reply(409, {'code':'23505','message':'duplicate key value violates unique constraint "gmt_orders_one_order_per_invoice"'})
             if t in OPTS['rls_block']: rows = []
             _old_ids = _snap_ids(rows) if t == 'import_log' else set()
+            if t in OPTS.get('touch_updated', []) and not (body or {}).get('updated_at'):   # (SH-F12) كتريغر القاعدة: كلّ تعديل بيجدّد updated_at
+                body = dict(body or {}); body['updated_at'] = __import__('datetime').datetime.utcnow().isoformat() + '+00:00'
             for r in rows: r.update(body or {})
             if t == 'products' and any(k in (body or {}) for k in ('china', 'germany')): _transit_fix({str(x.get('id')) for x in rows})
             if t == 'import_log': _transit_fix(_old_ids | _snap_ids(rows))
