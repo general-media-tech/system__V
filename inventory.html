@@ -2315,9 +2315,9 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261124b3" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
-  <script src="gmt-ask.js?v=20261201b48" defer></script>
+  <script src="gmt-ask.js?v=20261205a32" defer></script>
   <script src="gmt-oplog.js?v=20261127b45" defer></script>
-  <script src="gmt-stock.js?v=20261130a28" defer></script>
+  <script src="gmt-stock.js?v=20261205a32" defer></script>
   <script src="gmt-share.js?v=20261125b12" defer></script>
   <script src="gmt-notify.js?v=20261202b67" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
@@ -8772,6 +8772,12 @@ window.invOpenFullEdit = invOpenFullEdit;
    الكمّية المكتوبة **مطلقة** (ما في الفرع الآن) · الفرق يُحسب من قراءةٍ حديثة لحظة الاعتماد · كلّ فرعٍ تغيّر ⇐ فاتورة تسوية مستلَمة مقفلة
    (GMTStock.rebuild — المسار نفسه لفاتورة التسوية في «جرد المخزون» بنقطة البيع) تظهر في سجلّ الفرع · بالكلمة السيادية. ══ */
 async function invQtyAdjust(id) {
+  /* (INV-F13) كبستين على «اعتماد» كانت تطلّع فاتورتين وتضاعف الفرق */
+  if (invQtyAdjust._busy) { showToast('عم ينحفظ التعديل السابق…', 'info'); return; }
+  invQtyAdjust._busy = true;
+  try { return await _invQtyAdjust(id); } finally { invQtyAdjust._busy = false; }
+}
+async function _invQtyAdjust(id) {
   const p = allProducts.find(x => String(x.id) === String(id)); if (!p) return;
   if (window.GMTRole && GMTRole.requireAdmin && !(await GMTRole.requireAdmin('تعديل الكميات'))) return;
   if (!window.GMTStock || !GMTStock.rebuild) { showToast('وحدة المخزون لم تُحمَّل بعد — أعد المحاولة بعد ثانية', 'error'); return; }
@@ -8782,13 +8788,14 @@ async function invQtyAdjust(id) {
   const g = await sbFetch('GET', `/rest/v1/products?id=eq.${encodeURIComponent(p.id)}&select=id,${brs0.map(b => b.key).join(',')}`);
   const fresh = (g && Array.isArray(g.data) && g.data[0]) || p;
   const brs = brs0.filter(b => b.showTable !== false || (Number(fresh[b.key]) || 0) !== 0);
-  const toN = v => parseInt(String(v == null ? '' : v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim(), 10);
+  /* (INV-F13) صارم: أرقام بس (عربي أو إنكليزي) — «12abc» و«1e5» و«2.9» كانت تنقبل بصمت (parseInt) · وسقف معقول */
+  const toN = v => { const t = String(v == null ? '' : v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim(); return /^\d{1,6}$/.test(t) ? parseInt(t, 10) : NaN; };
   const v = await GMTAsk.form('اكتب الكمّية **الموجودة الآن** في كلّ فرع/نقطة بيع. كلّ فرعٍ تتغيّر كمّيته تُصدَر له «فاتورة تسوية» (إضافة أو خصم) تظهر في سجلّ نقطة البيع.', {
     title: '📦 تعديل الكميات — ' + (p.name || ''), okText: 'متابعة',
     fields: brs.map(b => ({ k: b.key, label: (b.icon ? b.icon + ' ' : '') + (b.displayName || b.key) + ' (الآن ' + (Number(fresh[b.key]) || 0) + ')', dir: 'ltr', value: String(Number(fresh[b.key]) || 0) }))
       .concat([{ k: '__why', label: 'السبب (يُكتب على الفاتورة · اختياري)', placeholder: 'مثال: جرد يدوي · قطعة تالفة' }]),
     submit: x => {
-      for (const b of brs) { const q = toN(x[b.key]); if (!(q >= 0)) return { error: 'الكمّية رقمٌ ٠ أو أكثر', field: b.key }; }
+      for (const b of brs) { const q = toN(x[b.key]); if (!(q >= 0)) return { error: 'الكمّية لازم تكون رقم صحيح (٠ لـ ٩٩٩٩٩٩) — بلا كسور ولا أحرف', field: b.key }; }
       return { result: x };
     }
   });
@@ -15106,6 +15113,7 @@ function stUpdateField(id, field, val) {
     const max = stState.items[id].maxAvail || 0;
     if (v > max) { showToast(`الكمية المتاحة فقط ${max}`, 'warning'); v = max; }
     if (v < 1) v = 1;
+    v = Math.floor(v);   /* (INV-F13) القطع عدد صحيح — 3.7 كانت تروح للخصم كسر */
   }
   stState.items[id][field] = v;
   recalcStSummary();
@@ -17127,7 +17135,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261205a31"></script>
+<script src="gmt-whatsnew.js?v=20261205a32"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261127b45" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

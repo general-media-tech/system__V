@@ -118,6 +118,27 @@
     return back;
   }
 
+  /* ── (INV-F13) كتابة شرطيّة: PATCH products?id=eq.X&<فرع>=eq.<قبل> ⇐ صف واحد = تمّ · صفر = تغيّر من جهاز تاني ──
+     ذرّية بالقاعدة (WHERE) — ومُشغّل سجلّ المخزون بيكتب الحركة متل أيّ تعديل (المصدر من FLOW) */
+  async function casQty(productId, branchKey, before, after) {
+    var c = creds(), patch = {}; patch[branchKey] = after;
+    try { if (FLOW && global.GMTStockCtx) GMTStockCtx(typeof FLOW.src === 'object' ? FLOW.src[after > before ? 'add' : 'deduct'] : FLOW.src, FLOW.ref); } catch (_) {}
+    try {
+      var r = await fetch(c.url + '/rest/v1/products?id=eq.' + encodeURIComponent(productId) + '&' + branchKey + '=eq.' + encodeURIComponent(before) + '&select=id,' + branchKey,
+        { method: 'PATCH', headers: headers({ Prefer: 'return=representation' }), body: JSON.stringify(patch) });
+      try { global.__gmtStockCtx = null; } catch (_) {}
+      if (!r.ok) return { ok: false };                       /* صلاحيّة/عطل ⇐ المسار القديم (الدالّة) */
+      var rows = await r.json().catch(function () { return null; });
+      if (Array.isArray(rows) && rows.length === 1 && Number(rows[0][branchKey]) === Number(after)) return { ok: true };
+      if (Array.isArray(rows) && rows.length === 0) {
+        var now = null; try { now = await readQty(productId, branchKey); } catch (_) {}
+        if (now !== null && Number(now) === Number(before)) return { ok: false };   /* ما تغيّر شي بس الكتابة انبلعت (صلاحيّات) ⇐ المسار القديم */
+        return { ok: false, conflict: true, now: now };
+      }
+      return { ok: false };
+    } catch (e) { try { global.__gmtStockCtx = null; } catch (_) {} return { ok: false }; }
+  }
+
   /* ── الحركةُ الواحدة: خصمٌ أو إضافة ───────────────────────────────────── */
   var FLOW = null;   /* (INV-F01) سياق العمليّة الجارية: { src, ref } */
   async function move(kind, productId, branchKey, qty) {
@@ -138,7 +159,8 @@
       try {
         var cur0 = await readQty(productId, branchKey);
         var next0 = (kind === 'deduct') ? (cur0 - qty) : (cur0 + qty);
-        if (next0 < 0) next0 = 0;
+        /* (INV-F13) متل الدالّة بالقاعدة: الرصيد ما بيكفّي ⇐ رفض، مو قصّ عند الصفر (كان النقل يضيف للوجهة الكمّية كاملة والمصدر ما نقص غير الموجود ⇐ بضاعة من لا شي) */
+        if (next0 < 0) return { ok: false, refused: true, error: 'الرصيد غير كافٍ (الموجود ' + cur0 + ' والمطلوب ' + qty + ')', path: 'fallback' };
         await writeQty(productId, branchKey, next0);
         usedFallback = true;
         return { ok: true, path: 'fallback', before: cur0, after: next0, rpcError: res.error };
@@ -152,7 +174,7 @@
     try {
       var cur = await readQty(productId, branchKey);
       var next = (kind === 'deduct') ? (cur - qty) : (cur + qty);
-      if (next < 0) next = 0;                       /* لا كميّةَ سالبة في الجرد */
+      if (next < 0) return { ok: false, refused: true, error: 'الرصيد غير كافٍ (الموجود ' + cur + ' والمطلوب ' + qty + ')', path: 'fallback' };   /* (INV-F13) لا قصّ صامت */
       await writeQty(productId, branchKey, next);
       usedFallback = true;
       return { ok: true, path: 'fallback', before: cur, after: next };
@@ -168,6 +190,8 @@
     var qty = Number(opts.qty) || 0;
     var name = opts.productName || 'المنتج';
     if (!productId || !from || !to || qty <= 0) return { ok: false, error: 'مُدخَلٌ ناقص' };
+    if (String(from) === String(to)) return { ok: false, error: 'ما بينفع النقل لنفس الفرع' };   /* (INV-F02 · hny⇒hny) الواجهة بتمنعه — وهون كمان */
+    if (qty !== Math.floor(qty)) return { ok: false, error: 'الكمّية لازم تكون رقم صحيح' };
     FLOW = { src: { deduct: 'transfer_out', add: 'transfer_in' }, ref: opts.ref || '' };
 
     var available = null;
@@ -451,20 +475,29 @@
     var all = [].concat.apply([], groups.map(function (g) { return g.w; })), n = all.length;
     for (var i = 0; i < n; i++) {
       var x = all[i], qty = Math.abs(x.d), why = '';
+      FLOW = { src: 'rebuild', ref: (x.g && x.g.num) || '' };   /* (INV-F13) الحركة بتحمل رقم فاتورة التسوية */
       try { if (typeof opts.onProgress === 'function') opts.onProgress(i + 1, n, x.l.name || ''); } catch (_) {}
       if (!other) {
-        var r1 = await move(x.d > 0 ? 'add' : 'deduct', x.pid, br.key, qty);
-        if (!r1.ok) why = r1.error || 'تعذّر';
+        /* (INV-F13 · جهازين/كبستين) كتابة شرطيّة: «إذا لسّا ${before} ⇐ صير ${after}» — إذا تغيّر من جهاز تاني ما بنضيف الفرق فوقه */
+        var cs = await casQty(x.pid, br.key, x.before, x.after);
+        if (cs.conflict) why = 'الكمّية تغيّرت من جهاز تاني (كانت ' + x.before + ' وصارت ' + cs.now + ') — ما انطبّق شي، أعد الجرد';
+        else if (!cs.ok) { var r1 = await move(x.d > 0 ? 'add' : 'deduct', x.pid, br.key, qty); if (!r1.ok) why = r1.error || 'تعذّر'; }
       } else if (x.d > 0) {                                  // الزيادة تُخصم من الفرع المختار ثمّ تُضاف للنقطة
         /* رصيد الفرع الآخر يُفحص أوّلاً: المسار الاحتياطي يقصّ الخصم عند الصفر (لا سالب) فيبدو ناجحاً وتُخلق بضاعةٌ من لا شيء */
         var av = null; try { av = await readQty(x.pid, other.key); } catch (_) {}
-        var a1 = (av !== null && av < qty) ? { ok: false, error: 'الرصيد فيه ' + av + ' أقلّ من ' + qty } : await move('deduct', x.pid, other.key, qty);
+        var nowU = null; try { nowU = await readQty(x.pid, br.key); } catch (_) {}
+        if (nowU !== null && Number(nowU) !== x.before) av = -1;   /* تغيّرت من جهاز تاني ⇐ ما منطبّق */
+        var a1 = av === -1 ? { ok: false, error: 'الكمّية تغيّرت من جهاز تاني — أعد الجرد' } : (av !== null && av < qty) ? { ok: false, error: 'الرصيد فيه ' + av + ' أقلّ من ' + qty } : await move('deduct', x.pid, other.key, qty);
         if (!a1.ok) why = 'لم يُخصم من «' + (other.name || other.key) + '»: ' + (a1.error || '');
         else { var a2 = await move('add', x.pid, br.key, qty); if (!a2.ok) { await move('add', x.pid, other.key, qty); why = a2.error || 'تعذّرت الإضافة'; } }
       } else {                                                // النقص يُخصم من النقطة ويُعاد للفرع المختار
+        var nowB = null; try { nowB = await readQty(x.pid, br.key); } catch (_) {}
+        if (nowB !== null && Number(nowB) !== x.before) { why = 'الكمّية تغيّرت من جهاز تاني (كانت ' + x.before + ' وصارت ' + nowB + ') — ما انطبّق شي، أعد الجرد'; }
+        else {
         var b1 = await move('deduct', x.pid, br.key, qty);
         if (!b1.ok) why = b1.error || 'تعذّر الخصم';
         else { var b2 = await move('add', x.pid, other.key, qty); if (!b2.ok) { await move('add', x.pid, br.key, qty); why = 'لم يُعَد إلى «' + (other.name || other.key) + '»: ' + (b2.error || ''); } }
+        }
       }
       if (why) {
         out.failed.push({ name: x.l.name || x.pid, why: friendly(why) });
@@ -489,12 +522,14 @@
     return out;
   }
 
+  /* (INV-F13) سياق المصدر (FLOW) بينمسح بآخر كلّ عمليّة — كان يضلّ ويوسم حركة «إضافة» عاديّة بعدها بـ«نقل داخل» ورقم فاتورة النقل */
+  function flowed(fn) { return async function () { try { return await fn.apply(this, arguments); } finally { FLOW = null; } }; }
   global.GMTStock = {
-    move: move,
-    transfer: transfer,
-    receiveTransfer: receiveTransfer,
-    splitFailed: splitFailed,
-    rebuild: rebuild,
+    move: function (k, p, b, q) { FLOW = null; return move(k, p, b, q); },
+    transfer: flowed(transfer),
+    receiveTransfer: flowed(receiveTransfer),
+    splitFailed: flowed(splitFailed),
+    rebuild: flowed(rebuild),
     isRebuild: isRebuild,
     REBUILD_TITLE: REBUILD_TITLE,
     itemReceived: itemReceived,

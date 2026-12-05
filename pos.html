@@ -1250,10 +1250,10 @@ window.GMT_FEATURES = [
   <script src="gmt-longpress.js?v=20261004" defer></script>
   <script src="gmt-gallery.js?v=20261127b45" defer></script>
   <script src="gmt-specs.js?v=20261103a" defer></script><!-- (TASK-0236) جدول المواصفات في تفاصيل المنتج -->
-  <script src="gmt-ask.js?v=20261201b48" defer></script>
+  <script src="gmt-ask.js?v=20261205a32" defer></script>
   <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custsync.js?v=20261118f"></script><!-- (TASK-B0511) سجلّ الزبون الواحد -->
-  <script src="gmt-stock.js?v=20261130a28" defer></script>
+  <script src="gmt-stock.js?v=20261205a32" defer></script>
 <script src="gmt-signpad.js?v=20261124b1" defer></script><!-- (TASK-0237) تأكيد وتوقيع فواتير النقل والتسوية والجرد -->
 <script src="gmt-scan.js?v=20261128a1" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="gmt-share.js?v=20261125b12" defer></script>
@@ -5724,9 +5724,11 @@ function scRenderList() {
 }
 
 function scSetCount(id, val) {
-  const v = val.trim();
+  const v = String(val == null ? '' : val).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
   if (v === '') { delete _scCounts[id]; }
-  else { _scCounts[id] = Math.max(0, parseInt(v) || 0); }
+  /* (INV-F13) «-3» كانت تنحفظ 0 (يعني «عدّيته صفر» ⇐ نقص كامل) · «abc»⇐0 · «12abc»⇐12 · بلا سقف — هلّق: رقم صحيح بس وإلّا بنرفض وبنرجّع الخانة */
+  else if (!/^\d{1,6}$/.test(v)) { try { showToast('العدد لازم يكون رقم صحيح ٠ أو أكثر', 'err'); } catch (_) {} scRenderList(); return; }
+  else { _scCounts[id] = parseInt(v, 10); }
   // حفظ تلقائي محلي بعد كل إدخال
   _scPersist();
   scRenderList();
@@ -5834,6 +5836,12 @@ function scResume(id) {
 }
 window.scResume = scResume;
 async function scFinishAndReport() {
+  /* (INV-F13) كبستين على «إنهاء» كانت تكتب تقريرين */
+  if (scFinishAndReport._busy) return;
+  scFinishAndReport._busy = true;
+  try { return await _scFinishAndReport(); } finally { scFinishAndReport._busy = false; }
+}
+async function _scFinishAndReport() {
   /* (TASK-A0572) الفروق على كمّيات الخادم الآن (بيعٌ أثناء الجرد يغيّرها) */
   if (!(await _scRefreshLive())) {
     if (!(await GMTAsk.confirm('تعذّرت قراءة الكمّيات الحاليّة من الخادم.\nالفروق ستُحسب على آخر كمّيات معروفة على هذا الجهاز وقد لا تكون دقيقة.\n\nمتابعة رغم ذلك؟', { title: 'تقرير الجرد', okText: 'متابعة', cancelText: 'رجوع' }))) return;
@@ -11809,7 +11817,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261205a31"></script>
+<script src="gmt-whatsnew.js?v=20261205a32"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
