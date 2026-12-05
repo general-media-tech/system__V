@@ -3469,6 +3469,35 @@ function spParseLabels(text) {
     return out;
 }
 window.spParseLabels = spParseLabels;
+/* ══ 🐞 (seq A1357 «في بيانات احيانا اذا ما عرفها لا يتركها، يعمل لي سطر ثاني تحت المربع فيه الاشياء اللي ما فهمها … بحيث ما يضيع اي نص
+   من اللي انا بعته · عملناها قبل وكانت شغالة») — السبب الجذري: المربّع الأصفر كان بيستقبل بس اللي كلّ مرحلة «بتتذكّر» تبعته
+   (اسم زائد · سعر تاني · بند قصير…) · بس في مسارات بتشيل نصّ بصمت: ما قبل رقم الهاتف بسطر المنتجات · «استُبعد (عنوان)» وهو ما دخل خانة
+   العنوان · ذيل العنوان · سطر انفهم اسم وهو أطول… ⇒ حارس أخير واحد بدل ترقيع كلّ مسار: كلّ كلمة من الرسالة لازم تكون بمكان
+   (الاسم · الهاتف · العنوان · الشركة · الملاحظات · السعر · بنود المنتجات بنصّها الأصلي · المربّع الأصفر · تحيّة/علامة) — والباقي بينزل
+   بالمربّع الأصفر سطر لكلّ سطر من رسالتك. */
+const SP_STOP = new Set(['في', 'على', 'علي', 'الى', 'إلى', 'الي', 'عن', 'مع', 'او', 'أو', 'ثم', 'كمان', 'لي', 'يلي', 'اللي', 'الذي', 'تبع', 'عدد', 'قطعه', 'قطعة', 'قطع', 'حبه', 'حبة',
+    'دولار', 'ليره', 'ليرة', 'ل.س', 'سوري', 'سعر', 'السعر', 'المبلغ', 'usd', 'بس', 'لا', 'نعم', 'اوكي', 'ok', 'مكتب', 'شركه', 'شركة', 'شحن', 'الشحن', 'توصيل', 'التوصيل', 'عبر', 'طريق',
+    'هاد', 'هذا', 'هذه', 'هي', 'هو', 'انا', 'أنا', 'كل', 'كلها', 'منها', 'فيها', 'عليها', 'قديش', 'كم', 'x', 'اكس', 'ضرب']);
+function spLostFragments(raw0, have) {
+    const norm = t => spKey(spDigits(t).replace(/[^\p{L}\p{N}\s]/gu, ' '));   /* الرموز أوّلاً: «ملاحظة:» ⇐ «ملاحظه» متل العلامة */
+    const corpus = ' ' + have.map(norm).join(' ') + ' ';
+    const digits = have.join(' ').replace(/[^0-9]/g, ' ');
+    const lbl = new Set(); Object.keys(SP_LABELS).forEach(k => SP_LABELS[k].forEach(w => norm(w).split(' ').forEach(x => lbl.add(x))));
+    const covered = w => {
+        if (w.length < 2 || SP_STOP.has(w) || lbl.has(w) || SP_FILLER.has(w)) return true;
+        if (/^\d+$/.test(w)) return w.length <= 1 || digits.indexOf(w) !== -1 || digits.replace(/\s/g, '').indexOf(w) !== -1;
+        const vs = [w, w.replace(/^و(?=\p{L}{2})/u, ''), w.replace(/^(وال|بال|لل|فال|ال|و|ب|ل)(?=\p{L}{2})/u, '')];
+        return vs.some(v => v.length >= 2 && corpus.indexOf(v) !== -1);
+    };
+    const out = [];
+    String(raw0 || '').split('\n').forEach(line => {
+        const ws = norm(line).split(' ').filter(Boolean);
+        const lost = ws.filter(w => !covered(w));
+        if (lost.some(w => /\p{L}/u.test(w) || w.length >= 3)) out.push(lost.join(' '));
+    });
+    return out;
+}
+window.spLostFragments = spLostFragments;
 /* مفتاح «تعرّف تلقائي على المنتجات» — يُحفظ على هذا الجهاز */
 const SP_PROD_LS = 'gmt_sp_products';
 function spProductsOn() { try { return localStorage.getItem(SP_PROD_LS) !== 'off'; } catch (_) { return true; } }
@@ -3624,6 +3653,19 @@ window.smartFillFromPaste = async () => {
             }
         }
     } catch (_) {}
+    /* 🐞 (seq A1357) الحارس الأخير: ولا كلمة من رسالتك بتضيع — اللي ما إلها مكان بتنزل بالمربّع الأصفر */
+    try {
+        const val = id => ((document.getElementById(id) || {}).value || '');
+        const have = [val('in-name'), _spNameLine || '', val('in-phone'), val('in-addr'), val('in-company'), val('in-notes'), val('in-price'), _spUnknownText || '', LB.fillers.join(' '),
+            (LB.phone || ''), (_priceInfo && _priceInfo.phrase) || '', ((raw0.match(SY_PHONE_RE) || [''])[0])];
+        document.querySelectorAll('#add-items-container [data-item-row], #add-items-container > *').forEach(r => { have.push(r.dataset ? (r.dataset.raw || '') : ''); r.querySelectorAll('input,select,textarea').forEach(i => have.push(i.value || '')); });
+        const lost = spLostFragments(raw0, have);
+        if (lost.length) {
+            _spUnknownText = (_spUnknownText ? _spUnknownText + '\n' : '') + lost.join('\n');
+            if (!lines.some(l => /sp-unknown-host/.test(l))) lines.push('<div id="sp-unknown-host"></div>');
+            lines.push('<div class="text-amber-700" data-sp-lost>⚠️ في كلام من رسالتك ما انفهم — نزل تحت بالمربّع الأصفر، حدّد شو هو</div>');
+        }
+    } catch (e) { try { console.warn('[smart-paste] الحارس', e && e.message); } catch (_) {} }
     if (out) out.innerHTML = lines.join('');
     /* اللوحة تُبنى **بعد** إدراج التقرير: قبله لا يوجد العنصر المُستهدَف */
     try { mountUnknownPanel(); } catch (_) {}
@@ -8093,7 +8135,7 @@ function pickProd(btn, jsonName) {
 window.prodSuggest = prodSuggest; window.hideProdSug = hideProdSug; window.pickProd = pickProd;
 /* (LNS-D01 · «العدسة بكلّ مكان» A977 · A1137 · B1290) العدسة بتتحمّل لمّا تنطلب بس (الصفحة ما بتتقل) */
 function gmtLensOpen(opts){ const go=()=>{ try{ GMTLens.open(opts); }catch(e){ (window.showToast||window.toast||alert)('تعذّر فتح العدسة: '+(e.message||e),'err'); } };
-  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261202b80'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
+  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261205a43'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
 window.gmtLensOpen=gmtLensOpen;
 async function orderRowLens(btn) {
     const row = btn.closest('.item-row'), inp = row && row.querySelector('[data-field="name"]'); if (!inp) return;
@@ -11980,7 +12022,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261205a42"></script>
+<script src="gmt-whatsnew.js?v=20261205a43"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

@@ -23,6 +23,7 @@
     if (global[name]) return Promise.resolve(true);
     return new Promise(function (res) { var s = doc.createElement('script'); s.src = src; s.onload = function () { res(!!global[name]); }; s.onerror = function () { res(false); }; doc.head.appendChild(s); });
   }
+  function loadScan() { return loadOnce('GMTScan', 'gmt-scan.js?v=20261128a1').then(function () { return global.GMTScan || null; }); }   /* (seq A1357) القارئ العميق للصورة */
   function needMatch() { return loadOnce('GMTMatch', 'gmt-match.js?v=20261122y'); }
   function needLocal() { loadOnce('GMTSuggest', 'gmt-suggest.js?v=20261123e'); return loadOnce('GMTLensLocal', 'gmt-lens-local.js?v=20261201b49'); }   /* البحث بخوارزمية النظام نفسها (seq A1009) */
   function fileToCanvas(file) {
@@ -495,6 +496,10 @@
     }
     /* (LNS-D02 · seq 1048 «زر الكاميرا بيعطيك الباركود وزر البحث بيفتح لها العدسه شيء مخجل بصراحه وغلط») زرّ كاميرا واحد:
        باركود منتج عندنا ⇐ ctx.onBarcode فوراً (متل الماسح) · بلا باركود ⇐ التعرّف بالصورة كالعادة */
+    function deepBarcode(canvas) {
+      return loadScan().then(function (G) { return G && G.decodeDeep ? G.decodeDeep(canvas, { timeout: 9000 }) : null; })
+        .then(function (r) { return String((r && r.code) || '').trim(); }, function () { return ''; });
+    }
     function bcHit() {
       if (!S.code || !ctx.onBarcode || S.bcDone) return false;
       var c = String(S.code).trim(), hit = freshList().find(function (p) { return p && p.barcode && String(p.barcode).trim() === c; });
@@ -536,7 +541,10 @@
           top: R.map(function (x) { return { id: String(x.item.id), name: String(x.item.name || '').slice(0, 80), s: Math.round(x.score * 100) / 100, v: Math.round(x.vis * 100) / 100, t: Math.round(x.txt * 100) / 100, bc: !!x.bc }; }), canvas: canvas });
       };
       st('🔎 أقرأ الباركود والكتابة وأقارن الصورة…');
-      L.barcode(canvas).then(function (c) { if (stale()) return; if (c) { S.code = c; if (bcHit()) return; paint(false); } }, function () {}).then(done);
+      /* (seq A1357 «إذا ما عرفوا ممكن يصوروا ويعمل له مسح مثل اللي بنعمله للاوردرات») القراءة السريعة فشلت على اللقطة/الصورة ⇒
+         فكٌّ عميق للصورة نفسها (GMTScan.decodeDeep: تكبير/قصّ/تدوير + خطوط المسح) — نفس قارئ «📸 صوّر الباركود» */
+      L.barcode(canvas).then(function (c) { return c || (stale() ? '' : deepBarcode(canvas)); }, function () { return stale() ? '' : deepBarcode(canvas); })
+        .then(function (c) { if (stale()) return; if (c) { S.code = c; if (bcHit()) return; paint(false); } }, function () {}).then(done);
       (L.ocrPasses ? L.ocrPasses(canvas, function (w) {
         if (stale()) return true;
         S.words = w || []; paint(false);

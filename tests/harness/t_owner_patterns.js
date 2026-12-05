@@ -108,4 +108,13 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
     JSONB.forEach(c => { if (new RegExp('[?&]' + c + '=i?like\\.').test(s)) hits.push(f + ':' + c); }); });
   ok(!hits.length, 'P23: ما في ilike/like على عمود jsonb (products · items_snapshot) — استعمل cs أو فلتر محلّي (seq A1350) ' + hits.join(' · ')); }
 
+/* ── P24 (A1357): ماسح خاصّ بلا «صوّره» — كلّ ماسح بصفحة بيجرّب الماسح المشترك أوّلاً · والعدسة بتفكّ الصورة عميقاً ── */
+{ const bad = [];
+  ['inventory.html', 'pos.html', 'المنتجات.html', 'orders.html', 'purchase.html', 'guarantee.html'].forEach(f => { const s = read(f);
+    const re = /new (window\.)?BarcodeDetector\(|new ZXing\.BrowserMultiFormatReader\(/g; let m;
+    while ((m = re.exec(s))) { const head = s.slice(0, m.index), fr = /function\s+([A-Za-z_$][\w$]*)\s*\(/g; let fm, at = 0, name = ''; while ((fm = fr.exec(head))) { at = fm.index; name = fm[1]; }
+      const body = s.slice(at, m.index);   /* openScanner بنقطة البيع: داخلي بلا زرّ (الكاميرا = العدسة) */
+      if (!/GMTScan\.camera/.test(body) && name !== 'openScanner') bad.push(f + ':' + name); } });
+  ok(!bad.length && /decodeDeep/.test(read('gmt-lens.js')), 'P24: كلّ ماسح باركود بيجرّب GMTScan.camera (فيه «📸 صوّر الباركود») · والعدسة بتفكّ الصورة عميقاً (seq A1357) ' + bad.join(' · ')); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

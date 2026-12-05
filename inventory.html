@@ -2307,7 +2307,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-browser.js?v=20261128a3" defer></script>
   <script src="gmt-reconcile.js?v=20261205a34" defer></script>
   <script src="gmt-balance.js?v=20261205a37" defer></script>
-  <script src="gmt-lens.js?v=20261202b80" defer></script>
+  <script src="gmt-lens.js?v=20261205a43" defer></script>
   <script src="gmt-suggest.js?v=20261203c2"></script>
   <script src="gmt-match.js?v=20261122y"></script>
   <script src="gmt-compat-kb.js?v=20261116d"></script>
@@ -13405,6 +13405,8 @@ function stScanAdd(code){
 }
 let _stCamStream=null, _stCamTimer=null;
 async function stOpenScanner(){
+  /* (seq A1357 · صيد النمط) الماسح المشترك فيه «📸 صوّر الباركود» و«🖼️ من الصور» حين لا تُقرأ الكاميرا الحيّة — ويعمل بلا BarcodeDetector */
+  if(window.GMTScan && GMTScan.camera){ GMTScan.camera(function(code){ stScanAdd(code); return code; }, { continuous:true, title:'📷 جرد — امسح كلّ قطعة' }); return; }
   const ov=document.getElementById('st-scan-ov'); if(!ov) return;
   if(!('BarcodeDetector' in window)){
     alert('📷 كاميرا المتصفّح لا تدعم قراءة الباركود هنا.\n\nاستعمل **جهاز السكان (USB)**: وجّهه إلى حقل البحث وامسح — يعمل مباشرةً.\n(متصفّح Chrome على أندرويد يدعم الكاميرا.)');
@@ -17029,7 +17031,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261205a42"></script>
+<script src="gmt-whatsnew.js?v=20261205a43"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261127b45" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
