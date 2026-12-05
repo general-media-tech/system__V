@@ -29,6 +29,7 @@ const RI = o => typeof o.return_info === 'string' ? JSON.parse(o.return_info) : 
     window.__asked = []; window.__opened = []; window.open = u => { window.__opened.push(u); return null; };
     GMTAsk.form = async (m, o) => { window.__asked.push({ form: o.title, f: (o.fields || []).map(x => x.k + '=' + (x.value == null ? '' : x.value)) }); const r = await o.submit(Object.assign({}, form)); return r.result || r; };
     GMTAsk.choose = async (m, o) => { window.__asked.push({ m: String(m).slice(0, 220), c: (o.choices || []).map(x => x.k) }); return choose.shift(); };
+    GMTAsk.prompt = async () => null;   /* (ORD-D03) «🔑 كود الإغلاق» عند الوصول — فاضي */
     GMTAsk.confirm = async () => confirm !== false; GMTAsk.alert = async m => { window.__asked.push('alert:' + String(m).slice(0, 600)); };
   }, [form, choose, confirm]);
   const grand = () => pg.evaluate(() => ({ g: document.getElementById('grandTotal').textContent, r: document.getElementById('sumReturning').textContent }));
@@ -122,8 +123,11 @@ const RI = o => typeof o.return_info === 'string' ? JSON.parse(o.return_info) : 
   ok(card.inT && /أجور المرتجع: \$2\.00 \(الشركة\)/.test(card.t), 'مرتجعٌ قديم (قبل المراحل) ⇐ «بالطريق إلينا» بأجوره المسجّلة: ' + JSON.stringify(card).slice(0, 300));
   // ⑧ التقرير
   await ans({}, []); await pg.evaluate(() => returnsReport()); await sleep(200);
-  const rep = await pg.evaluate(() => (window.__asked.find(x => typeof x === 'string' && /^alert:/.test(x)) || ''));
-  ok(/المرتجعات: 5/.test(rep) && /حسب المرحلة/.test(rep) && /✅ استلمناه: 4/.test(rep) && /\$206\.00/.test(rep) && /درعا: 1/.test(rep), '«📊 تقرير المرتجعات»: المراحل والأجور (بالدولار المكافئ) ومن دفع: ' + rep.slice(6, 120));
+  /* (ORD-D03) التقرير صار نافذة (data-gmt-modal) بدل رسالة — نفس الأرقام */
+  const rep = await pg.evaluate(() => { const w = document.getElementById('ret-report'); if (!w) return null; w.querySelectorAll('details').forEach(d => d.open = true);
+    const row = (g, k) => { const b = [...w.querySelectorAll('[data-rr-g="' + g + '"]')].find(x => x.getAttribute('data-rr-k') === k); return b ? b.innerText.replace(/\s+/g, ' ') : ''; };
+    const r = { modal: w.hasAttribute('data-gmt-modal'), sum: w.querySelector('[data-rr-sum]').innerText, recv: row('stage', '✅ استلمناه'), daraa: row('payer', 'درعا'), t: w.innerText }; w.remove(); return r; });
+  ok(rep && rep.modal && /^5 مرتجع/.test(rep.sum) && /حسب المرحلة/.test(rep.t) && /استلمناه 4 مرتجع/.test(rep.recv) && /\$246\.00/.test(rep.sum) /* الأجور 206 + خسارة التالف 40 (A1208) */ && /^درعا 1 مرتجع/.test(rep.daraa), '«📊 تقرير المرتجعات» (نافذة): المراحل والأجور+الخسائر (بالدولار) ومن دفع: ' + JSON.stringify(rep && { s: rep.sum, r: rep.recv, d: rep.daraa }));
   // ⑨ إعادة الشحن
   await ans({}, []); await pg.evaluate(id => orderReship(id), idOf('زبون رفض')); await sleep(600);
   d = await dump(); o1 = d.gmt_orders.find(o => o.id === idOf('زبون رفض')); r1 = RI(o1);

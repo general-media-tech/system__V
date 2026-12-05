@@ -10569,9 +10569,11 @@ function returnInfoHTML(o) {
             ${returnStripHTML(o)}
             <p class="font-black text-orange-700">${returnClosed(o) ? '🏁 مرتجع مُغلَق نهائياً' : RET_STAGES[st]}${r.reason ? ' — ' + escH(r.reason) : ''}</p>
             <p class="text-gray-600 font-bold">أُنشئ${d(r.at)}${r.by ? ' · ' + escH(r.by) : ''}${r.ret_company ? ' · ' + escH(r.ret_company) : ''}${r.ret_tracking ? ' · تتبّع المرتجع ' + escH(r.ret_tracking) : ''}${(r.invoice_no || o.invoice_number) ? ' · الفاتورة #' + escH(r.invoice_no || o.invoice_number) : ''}</p>
+            ${r.close_code && !r.received_at ? `<p class="font-black text-gray-800" data-ret-code>🔑 كود الإغلاق: <span dir="ltr" class="font-mono bg-white border border-orange-200 rounded px-1.5">${escH(r.close_code)}</span></p>` : ''}
             ${r.arrived_at ? `<p class="text-gray-600 font-bold">📍 وصل للمكتب${d(r.arrived_at)}${r.notified_at ? ' · بُلِّغ ✓' : ''}</p>` : ''}
             ${r.received_at ? `<p class="text-emerald-700 font-black">✅ استلمه ${escH(r.received_by || '')}${r.received_branch_name ? ' (' + escH(r.received_branch_name) + ')' : ''}${d(r.received_at)} · البضاعة ${escH(r.condition || '')}${r.condition_note ? ' — ' + escH(r.condition_note) : ''}</p>` : ''}
             ${c ? `<p class="text-gray-700 font-bold">أجور المرتجع: ${escH(c)}</p>` : ''}
+            ${r.photo_tg ? `<p class="text-gray-600 font-bold" data-ret-photo-ok>📷 صورة البضاعة محفوظة بتيليغرام${d(r.photo_at)}${r.photo_by ? ' · ' + escH(r.photo_by) : ''}</p>` : ''}
             ${r.refund_done ? `<p class="text-emerald-700 font-bold">🧾 مرتجع الفاتورة نُفّذ${r.refund_inv ? ' — ' + escH(r.refund_inv) : ''}${Number(r.refund_total) ? ' · $' + Number(r.refund_total).toFixed(2) + (Number(r.refund_cash) ? ' (من الصندوق $' + Number(r.refund_cash).toFixed(2) + ')' : ' (من الدين)') : ''}</p>` : ''}
             ${(r.refund_issues || []).length ? `<p class="text-red font-bold">⚠️ ${escH(r.refund_issues.join(' · '))}</p>` : ''}
             ${r.closed_at ? `<p class="text-gray-700 font-black">🏁 أُغلق${d(r.closed_at)}${r.closed_by ? ' · ' + escH(r.closed_by) : ''}${r.close_note ? ' — ' + escH(r.close_note) : ''}</p>` : ''}
@@ -10599,7 +10601,8 @@ function returnActionBtn(o, c) {
     if (st === 'arrived') return wrap(`<button onclick="returnReceive(${o.id})" data-ret-receive class="${cls}">✅ استلمناه</button>`,
         [o.status !== 'returned' ? resend : '', `<button onclick="returnNotify(${o.id})" data-ret-notify class="${sub}">📣 بلّغ من سيستلمه</button>`].filter(Boolean));
     return wrap(`<button onclick="orderReship(${o.id})" data-reship class="${cls}">🔁 إعادة الشحن (للتجهيز من جديد)</button>`,
-        [`<button onclick="returnClose(${o.id})" data-ret-close class="flex-1 bg-gray-800 hover:bg-gray-900 text-white py-2 rounded-lg text-[11px] font-black">🏁 إغلاق نهائي — انتهى</button>`]);
+        [`<button onclick="returnClose(${o.id})" data-ret-close class="flex-1 bg-gray-800 hover:bg-gray-900 text-white py-2 rounded-lg text-[11px] font-black">🏁 إغلاق نهائي — انتهى</button>`,
+         `<button onclick="returnPhoto(${o.id})" data-ret-photo class="${sub}">📷 ${(returnInfoOf(o) || {}).photo_tg ? 'صورة تانية' : 'صورة'}</button>`]);
 }
 async function retPatch(o, info, extra) {
     const patch = Object.assign({ return_info: info }, extra || {});
@@ -10619,15 +10622,16 @@ window.orderMarkReturned = async (id, opts) => {
         fields: [{ k: 'reason', label: 'سبب الإرجاع *', value: 'رفض الزبون الاستلام', placeholder: 'رفض الاستلام · لم يُرَد على الهاتف · عنوان خاطئ…' },
                  { k: 'ret_company', label: 'شركة شحن المرتجع', value: o.shipping_company || '' },
                  { k: 'ret_tracking', label: 'رقم تتبّع المرتجع (إن وُجد)', dir: 'ltr', value: '' },
+                 { k: 'close_code', label: 'كود إغلاق المرتجع (بتعطيك ياه شركة الشحن لتستلمه — إن وُجد)', dir: 'ltr', value: '' },
                  { k: 'invoice_no', label: 'الفاتورة المرتبطة (رقمها — للربط)', dir: 'ltr', value: invNo },
                  { k: 'note', label: 'ملاحظة (اختياري)' }],
         submit: async (x) => {
             const reason = String(x.reason || '').trim(); if (!reason) return { error: 'اكتب سبب الإرجاع', field: 'reason' };
-            return { result: { reason, ret_company: String(x.ret_company || '').trim(), ret_tracking: String(x.ret_tracking || '').trim(), invoice_no: String(x.invoice_no || '').trim().replace(/^#/, ''), note: String(x.note || '').trim() } };
+            return { result: { reason, ret_company: String(x.ret_company || '').trim(), ret_tracking: String(x.ret_tracking || '').trim(), close_code: String(x.close_code || '').trim(), invoice_no: String(x.invoice_no || '').trim().replace(/^#/, ''), note: String(x.note || '').trim() } };
         } });
     const f = v && (v.result || v); if (!f || !f.reason) return;
     const by = getOperatorName() || null, at = new Date().toISOString(), prev = returnInfoOf(o) || {};
-    const info = { stage: 'transit', reason: f.reason, ret_company: f.ret_company || null, ret_tracking: f.ret_tracking || null,
+    const info = { stage: 'transit', reason: f.reason, ret_company: f.ret_company || null, ret_tracking: f.ret_tracking || null, close_code: f.close_code || null,
                    invoice_no: f.invoice_no || null, invoice_id: (f.invoice_no && f.invoice_no === String(o.invoice_number || '')) ? (o.invoice_id || null) : (opts.invoiceId || null),
                    note: f.note || null, by, at, prev_status: o.status, history: Array.isArray(prev.history) ? prev.history : [] };
     try { await retPatch(o, info); }
@@ -10643,7 +10647,10 @@ window.returnArrived = async (id) => {
     const r = returnInfoOf(o) || {};
     const ok = await _ordAdmOk('مرتجع «' + (o.name || '') + '» وصل لمكتب ' + (r.ret_company || o.shipping_company || 'الشحن') + '؟', { title: '📍 وصل لمكتب الشحن', okText: 'نعم وصل' });
     if (!ok) return;
-    const info = Object.assign({}, r, { stage: 'arrived', arrived_at: new Date().toISOString(), arrived_by: getOperatorName() || null });
+    /* (ORD-D03 · دراسة SAT «يصل التاجرَ كود إغلاق المرتجع ⇐ يُسلَّم بالكود») — بلا كود ما بيسلّموه ⇐ منسأل عنه هون إذا ما انكتب (اختياري) */
+    let code = r.close_code || null;
+    if (!code) { const c = await GMTAsk.prompt('كود إغلاق المرتجع من ' + (r.ret_company || o.shipping_company || 'شركة الشحن') + ' (اللي بيسلّموه فيه) — اتركه فاضي إذا ما في:', { title: '🔑 كود الإغلاق', value: '', okText: 'تمام' }); if (c) code = String(c).trim() || null; }
+    const info = Object.assign({}, r, { stage: 'arrived', arrived_at: new Date().toISOString(), arrived_by: getOperatorName() || null, close_code: code });
     try { await retPatch(o, info); } catch (e) { showToast('تعذّر: ' + ((e && e.message) || e), 'err'); return; }
     render();
     const k = await GMTAsk.choose('📍 صار «وصل لمكتب الشحن». تبلّغ من سيستلمه؟', { title: '📣 تبليغ', cancelText: 'لاحقاً',
@@ -10654,7 +10661,7 @@ window.returnNotify = async (id) => {
     const o = orders.find(x => x.id == id); if (!o) return;
     const r = returnInfoOf(o) || {};
     const t = '↩️ مرتجع وصل لمكتب ' + (r.ret_company || o.shipping_company || 'الشحن') + '\nالزبون: ' + (o.name || '') + (o.phone ? ' · ' + o.phone : '') +
-        '\nالأوردر: ' + (o.serial_code || ('#' + o.id)) + (r.ret_tracking || o.tracking_number ? '\nرقم التتبّع: ' + (r.ret_tracking || o.tracking_number) : '') +
+        '\nالأوردر: ' + (o.serial_code || ('#' + o.id)) + (r.ret_tracking || o.tracking_number ? '\nرقم التتبّع: ' + (r.ret_tracking || o.tracking_number) : '') + (r.close_code ? '\nكود إغلاق المرتجع: ' + r.close_code : '') +
         (o.product ? '\nالبضاعة: ' + o.product : '') + '\nالسبب: ' + (r.reason || '') + '\nيرجى استلامه وتأكيد الاستلام في صفحة الأوردرات.';
     try { window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); } catch (_) {}
     logContact(o, 'return_office', r.ret_company || o.shipping_company || 'الشحن', t);
@@ -10760,6 +10767,43 @@ window.returnReceive = async (id) => {
         if ((info.refund_issues || []).length) lines.push('', '⚠️ يحتاج مراجعة:\n• ' + info.refund_issues.join('\n• '));
         await GMTAsk.alert(lines.join('\n'), { title: '✅ تأكيد الاستلام' });
     } else showToast(msg + ' — بلا فاتورة مرتبطة', 'ok');
+    /* (ORD-D03 · دراسة SAT «صورة الحالة عند الاستلام») — اختياري · بتنحفظ بمجموعة الإدارة بتيليغرام (فيها ملصق الزبون ⇐ مو بتخزين عامّ) */
+    const ph = await GMTAsk.choose('صوّر البضاعة المرتجعة؟ (بتنحفظ مع المرتجع — مفيدة إذا تالفة أو ناقصة)', { title: '📷 صورة المرتجع', cancelText: 'بلا صورة',
+        choices: [{ k: 'go', t: '📷 صوّر هلّق', pri: f.condition !== 'سليمة' ? 1 : 0 }] });
+    if (ph === 'go') window.returnPhoto(o.id);
+};
+/* 📷 صورة المرتجع: تُضغط وتُرسل لمجموعة الإدارة (نفس مسار الإيصالات) ويُحفظ مكانها على المرتجع — بلا تخزين عامّ */
+function _pickReturnPhoto() {
+    return new Promise((resolve) => {
+        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment'); inp.style.display = 'none';
+        let done = false; const fin = v => { if (done) return; done = true; try { inp.remove(); } catch (_) {} resolve(v); };
+        inp.onchange = () => fin(inp.files && inp.files[0] || null);
+        window.addEventListener('focus', () => setTimeout(() => fin(inp.files && inp.files[0] || null), 1500), { once: true });
+        document.body.appendChild(inp); inp.click();
+    });
+}
+window.returnPhoto = async (id, file) => {
+    const o = orders.find(x => x.id == id); if (!o) return;
+    const r = returnInfoOf(o); if (!r) return;
+    file = file || await _pickReturnPhoto(); if (!file) return;
+    let blob = file;
+    try { const du = await compressReceipt(file, 1280, 0.72); if (du) blob = await (await fetch(du)).blob(); } catch (_) {}
+    showToast('⏳ عم تنحفظ الصورة…', 'ok');
+    let mid = null;
+    try {
+        const fd = new FormData();
+        fd.append('chat_id', TELEGRAM_CHAT_ID);
+        fd.append('photo', blob, 'return_' + o.id + '.jpg');
+        fd.append('caption', '↩️ صورة مرتجع مستلَم\n' + (o.serial_code ? '🔢 ' + o.serial_code + '\n' : '') + '👤 ' + (o.name || '—') + '\n📦 ' + String(o.product || '').slice(0, 120) +
+            '\nالحالة: ' + (r.condition || '—') + (r.condition_note ? ' — ' + r.condition_note : '') + '\nالسبب: ' + (r.reason || '—') + '\n🆔 #' + o.id);
+        const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendPhoto`, { method: 'POST', body: fd });
+        const d = await res.json().catch(() => ({}));
+        mid = (res.ok && d && d.result && d.result.message_id) || null;
+    } catch (_) {}
+    if (!mid) { showToast('⚠️ ما انحفظت الصورة (الشبكة؟) — جرّب كمان مرّة من زرّ «📷 صورة»', 'err'); return; }
+    const info = Object.assign({}, r, { photo_tg: { chat: TELEGRAM_CHAT_ID, msg: mid }, photo_at: new Date().toISOString(), photo_by: getOperatorName() || null });
+    try { await retPatch(o, info); } catch (e) { showToast('الصورة انبعتت بس ما انسجّلت عالمرتجع: ' + ((e && e.message) || e), 'err'); return; }
+    render(); showToast('📷 انحفظت صورة المرتجع', 'ok');
 };
 /* (TASK-0261) مرتجعٌ أُنشئ بالخطأ ⇒ يُلغى قبل الاستلام (الأوردر بحالته أصلاً) ويبقى في السجلّ */
 window.returnCancel = async (id) => {
@@ -10818,25 +10862,75 @@ window.orderReship = async (id) => {
     if (r.stage !== 'received' && !(await GMTAsk.confirm('المرتجع لم يُؤكَّد استلامه بعد. تعيده للتجهيز على كل حال؟', { title: '🔁 إعادة الشحن', okText: 'نعم' }))) return;
     const ok = await _ordAdmOk('«' + (o.name || '') + '» يعود إلى «قيد التجهيز» ليُشحن من جديد (رقم تتبّعٍ وإيصالٌ جديدان).\nسجلّ المرتجع وتكاليفه يبقى على الأوردر.', { title: '🔁 إعادة الشحن', okText: 'أعِده للتجهيز' });
     if (!ok) return;
-    const hist = (Array.isArray(r.history) ? r.history : []).concat([Object.assign({}, r, { history: undefined, reshipped_at: new Date().toISOString(), reshipped_by: getOperatorName() || null })]);
+    /* 🐞 (ORD-D03 · seq A1356 «المخزون مرّة واحدة») — كان بعد «استلمناه» (المخزون رجع: مرتجع الفاتورة أو إرجاع أوردر المتجر) وإعادة الشحن
+       البضاعة بتطلع كمان مرّة بلا خصم: `stock_deducted` بيضلّ معبّى ⇐ «إرسال للشحن» ما بيخصم · والفاتورة المرتبطة صار إلها مرتجع كامل ⇐ لا مبيع ولا خصم.
+       الحلّ: الخصم القديم المُرجَع والفاتورة المُرجَعة بيروحوا لسجلّ المرتجع ⇐ الشحنة الجديدة بتنخصم من جديد (المتجر) أو بتحتاج فاتورة بيع جديدة. */
+    const sd = o.stock_deducted, stockBack = !!(sd && sd.restored_at), invBack = !!(r.refund_done && (o.invoice_number || o.invoice_id || o.linked_invoice_id));
+    const hist = (Array.isArray(r.history) ? r.history : []).concat([Object.assign({}, r, { history: undefined, reshipped_at: new Date().toISOString(), reshipped_by: getOperatorName() || null },
+        stockBack ? { stock_prev: sd } : {}, invBack ? { prev_invoice: { no: o.invoice_number || null, id: o.invoice_id || o.linked_invoice_id || null } } : {})]);
     const info = { history: hist };
-    const patch = { status: 'pending', return_info: info, tracking_number: null, shipped_at: null, delivered_at: null, notified_ship_at: null, notified_arrival_at: null };
+    /* (نفس النمط) حالة الشحنة القديمة (تتبّع الشركة «مرتجع») ومراسلة الفرع («وصلت الحوالة») كانت بتضلّ على الشحنة الجديدة ⇐ «حال المال» بيقول «استلمناه» غلط */
+    const patch = { status: 'pending', return_info: info, tracking_number: null, shipped_at: null, delivered_at: null, notified_ship_at: null, notified_arrival_at: null, carrier_live: null, transfer_state: null, transfer_at: null };
+    if (stockBack) patch.stock_deducted = null;
+    if (invBack) Object.assign(patch, { invoice_id: null, invoice_number: null, linked_invoice_id: null, is_locked: false });
     try { await sbUpdateOrThrow(o.id, patch); } catch (e) { showToast('تعذّر: ' + ((e && e.message) || e), 'err'); return; }
     Object.assign(o, patch);
+    try { lsMapSet(TRANSFER_LS, o.id, null); } catch (_) {}   /* نسخة الجهاز القديمة من «مراسلة الفرع» */
     try { window.GMTAudit && GMTAudit.log({ action: 'order_reship', entity: 'gmt_orders', entityId: String(o.id), entityName: o.name || '', reason: 'إعادة شحن بعد مرتجع' }); } catch (_) {}
-    render(); showToast('🔁 «' + (o.name || '') + '» عاد إلى «قيد التجهيز»', 'ok');
+    render(); showToast('🔁 «' + (o.name || '') + '» عاد إلى «قيد التجهيز»' + (stockBack ? ' — المخزون بينخصم من جديد لمّا تشحنه' : ''), 'ok');
+    if (invBack) await GMTAsk.alert('فاتورته القديمة #' + ((patch.invoice_number === null && hist[hist.length - 1].prev_invoice.no) || '') + ' انعمل إلها مرتجع كامل (البضاعة رجعت للمخزون والمبلغ انرجع).\nلحتى تنشحن كمان مرّة لازم فاتورة بيع جديدة واربطها بالأوردر — وإلّا البضاعة بتطلع بلا خصم ولا مبيع.', { title: '🔁 إعادة الشحن — فاتورة جديدة' });
 };
-window.returnsReport = async () => {
-    const all = orders.filter(o => returnInfoOf(o));
+/* (ORD-D03 · دراسة SAT ج «تقرير المرتجعات لكلّ منتج/زبون/شركة») — نافذة بدل رسالة: حسب المنتج (بالكمّية) · الزبون · الشركة · السبب · المرحلة ·
+   من دفع · الشهر — كلّ سطر بعدده وأجوره · كبسة على زبون/منتج بتفلتر القائمة · Excel · رجوع/Esc */
+function returnRecords() {
     const recs = [];
-    all.forEach(o => { const r = returnInfoOf(o); if (o.status === 'returned' || returnActive(o)) recs.push(Object.assign({ o, st: returnStageOf(o) }, r)); (r.history || []).filter(h => !h.cancelled_at).forEach(h => recs.push(Object.assign({ o, again: true, st: 'received' }, h))); });
+    orders.filter(o => returnInfoOf(o)).forEach(o => { const r = returnInfoOf(o);
+        if (o.status === 'returned' || returnActive(o)) recs.push(Object.assign({ o, st: returnClosed(o) ? 'closed' : returnStageOf(o) }, r));
+        (r.history || []).filter(h => !h.cancelled_at).forEach(h => recs.push(Object.assign({ o, again: true, st: h.resent_at ? 'resent' : 'reshipped' }, h))); });
+    return recs;
+}
+const RET_ST_AR = Object.assign({}, RET_STAGES, { closed: '🏁 مغلق', resent: '🔁 أُعيد إرساله للزبون', reshipped: '🔁 أُعيد شحنه' });
+window.returnsReport = async () => {
+    const recs = returnRecords();
     if (!recs.length) { await GMTAsk.alert('لا مرتجعات مسجّلة بعد.', { title: '📊 تقرير المرتجعات' }); return; }
-    const f2 = n => '$' + (Number(n) || 0).toFixed(2), sum = a => a.reduce((t, x) => t + retCostUSD(x), 0);
-    const by = (key) => { const m = {}; recs.forEach(x => { const k = key(x) || '—'; (m[k] = m[k] || []).push(x); }); return Object.keys(m).sort((a, b) => m[b].length - m[a].length).map(k => '• ' + k + ': ' + m[k].length + ' · ' + f2(sum(m[k]))).join('\n'); };
-    await GMTAsk.alert('المرتجعات: ' + recs.length + ' (أُعيد شحن ' + recs.filter(x => x.again).length + ') · الأجور ≈ ' + f2(sum(recs)) +
-        '\n\nحسب المرحلة:\n' + by(x => RET_STAGES[x.st] || x.st) +
-        '\n\nحسب السبب:\n' + by(x => x.reason) + '\n\nحسب شركة الشحن:\n' + by(x => x.ret_company || x.o.shipping_company) + '\n\nمن دفع:\n' + by(x => retCostUSD(x) ? (x.payer_name || 'الشركة') : 'بلا أجور') +
-        '\n\nحسب الشهر:\n' + by(x => String(x.at || '').slice(0, 7)), { title: '📊 تقرير المرتجعات' });
+    const old = document.getElementById('ret-report'); if (old) old.remove();
+    const w = document.createElement('div'); w.id = 'ret-report'; w.setAttribute('data-gmt-modal', ''); w.setAttribute('data-keep-fab', '1');
+    w.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';
+    const st = { f: null };
+    const f2 = n => '$' + (Number(n) || 0).toFixed(2), cost = a => a.reduce((t, x) => t + retCostUSD(x) + (Number(x.loss_usd) || 0), 0);
+    const prodsOf = x => { try { return parseItemsFromOrder(x.o); } catch (_) { return [{ name: x.o.product || '—', qty: 1 }]; } };
+    const custOf = x => (x.o.name || '—') + (x.o.phone ? ' · ' + x.o.phone : '');
+    const groups = {
+        product: { t: '📦 حسب المنتج', key: x => prodsOf(x).map(p => p.name || '—'), qty: (x, k) => prodsOf(x).filter(p => (p.name || '—') === k).reduce((t, p) => t + (Number(p.qty) || 1), 0) },
+        customer: { t: '👤 حسب الزبون', key: x => [custOf(x)] },
+        company: { t: '🚚 حسب شركة الشحن', key: x => [x.ret_company || x.o.shipping_company || '—'] },
+        reason: { t: '❓ حسب السبب', key: x => [x.reason || '—'] },
+        stage: { t: '📍 حسب المرحلة', key: x => [RET_ST_AR[x.st] || x.st] },
+        payer: { t: '💸 مين دفع الأجور', key: x => [retCostUSD(x) ? (x.payer_name || 'الشركة') : (x.payer_kind === 'buyer' ? 'المشتري (لا خسارة)' : 'بلا أجور')] },
+        month: { t: '🗓️ حسب الشهر', key: x => [String(x.at || '').slice(0, 7) || '—'] } };
+    const grp = (g, list) => { const m = {}; list.forEach(x => g.key(x).forEach(k => { const e = m[k] || (m[k] = { k, n: 0, q: 0, a: [] }); e.n++; e.q += g.qty ? g.qty(x, k) : 1; e.a.push(x); })); return Object.values(m).sort((a, b) => b.n - a.n || b.q - a.q); };
+    const csvOf = list => '﻿' + [['الأوردر', 'الزبون', 'الهاتف', 'المنتجات', 'الشركة', 'السبب', 'المرحلة', 'كود الإغلاق', 'التاريخ', 'الحالة', 'الأجور $', 'الخسارة $', 'مين دفع'].join(',')].concat(list.map(x => [x.o.serial_code || ('#' + x.o.id), x.o.name || '', x.o.phone || '', prodsOf(x).map(p => p.name + '×' + (p.qty || 1)).join(' + '), x.ret_company || x.o.shipping_company || '', x.reason || '', RET_ST_AR[x.st] || x.st, x.close_code || '', String(x.at || '').slice(0, 10), x.condition || '', retCostUSD(x), Number(x.loss_usd) || 0, retCostUSD(x) ? (x.payer_name || 'الشركة') : (x.payer_kind === 'buyer' ? 'المشتري' : '')].map(v => { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','))).join('\n');
+    function paint() {
+        const list = st.f ? recs.filter(x => groups[st.f.g].key(x).indexOf(st.f.k) !== -1) : recs;
+        w._csv = csvOf(list);
+        const sec = (gk) => { const g = groups[gk], rows = grp(g, list); return '<details' + (gk === 'product' || gk === 'customer' ? ' open' : '') + ' style="border:1px solid #e5e7eb;border-radius:12px;padding:8px 10px;margin-top:8px"><summary style="font-weight:900;font-size:13px;cursor:pointer">' + g.t + ' <span style="color:#64748b;font-weight:700">(' + rows.length + ')</span></summary>' +
+            rows.map(e => '<button type="button" data-rr-g="' + gk + '" data-rr-k="' + escH(e.k) + '" style="display:flex;width:100%;gap:8px;align-items:center;border:0;border-bottom:1px solid #f1f5f9;background:' + (st.f && st.f.g === gk && st.f.k === e.k ? '#fff7ed' : 'none') + ';padding:5px 2px;font:inherit;font-size:12px;cursor:pointer;text-align:right"><b style="flex:1">' + escH(e.k) + '</b><span>' + e.n + ' مرتجع' + (g.qty ? ' · ' + e.q + ' قطعة' : '') + '</span><span dir="ltr" style="color:#b91c1c;font-weight:800;min-width:58px">' + f2(cost(e.a)) + '</span></button>').join('') + '</details>'; };
+        w.innerHTML = '<div style="background:#fff;border-radius:18px;max-width:640px;width:100%;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.25)">' +
+            '<div style="display:flex;align-items:center;gap:8px"><button type="button" data-rr-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:10px;padding:5px 10px;font:inherit;font-weight:800;cursor:pointer">→ رجوع</button><b style="flex:1;font-size:15px">📊 تقرير المرتجعات</b><button type="button" data-rr-csv style="border:1.5px solid #e5e7eb;background:#fff;border-radius:10px;padding:5px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">⬇️ Excel</button></div>' +
+            '<p data-rr-sum style="font-size:12.5px;font-weight:800;color:#334155;margin:8px 0 0">' + list.length + ' مرتجع' + (list.filter(x => x.again).length ? ' (منها ' + list.filter(x => x.again).length + ' انعاد إرسالها/شحنها)' : '') + ' · الأجور والخسائر ≈ <span dir="ltr" style="color:#b91c1c">' + f2(cost(list)) + '</span></p>' +
+            (st.f ? '<p style="margin:6px 0 0"><button type="button" data-rr-clear style="border:1.5px solid #fdba74;background:#fff7ed;border-radius:99px;padding:3px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">✕ ' + escH(st.f.k) + '</button></p>' : '') +
+            Object.keys(groups).map(sec).join('') + '</div>';
+    }
+    w.addEventListener('click', e => {
+        let b;
+        if (e.target === w || e.target.closest('[data-rr-x]')) { w.remove(); return; }
+        if (e.target.closest('[data-rr-clear]')) { st.f = null; paint(); return; }
+        if ((b = e.target.closest('[data-rr-g]'))) { const g = b.getAttribute('data-rr-g'), k = b.getAttribute('data-rr-k'); st.f = (st.f && st.f.g === g && st.f.k === k) ? null : { g, k }; paint(); return; }
+        if (e.target.closest('[data-rr-csv]')) { const bl = new Blob([w._csv], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'تقرير-المرتجعات-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); a.remove(); }
+    });
+    const esc = e => { if (e.key === 'Escape' && document.getElementById('ret-report')) { w.remove(); document.removeEventListener('keydown', esc); } };
+    document.addEventListener('keydown', esc);
+    document.body.appendChild(w); paint();
 };
 /* ══ (2026-10-06) البند ١٩: «أوردر المتجر: لا رقمَ على نظامنا + زرّ عرض فاتورته + فوترة تلقائية».
    • رقمُه رقمُ المتجر (store_order_id/store_ref) — لا رقمٌ تسلسليّ من نظامنا يُخلط به.
@@ -11886,7 +11980,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261205a41"></script>
+<script src="gmt-whatsnew.js?v=20261205a42"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
