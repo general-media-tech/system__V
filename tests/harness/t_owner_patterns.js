@@ -102,4 +102,10 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 { const pos = read('pos.html'); const bad = pos.split('\n').filter(l => /\b(\w+_at|close_date|last_login)\s*:\s*new Date\(/.test(l)).length;
   ok(!bad && /GMTClock/.test(read('gmt-core.js')), 'P22: نقطة البيع ما بتكتب «xxx_at: new Date()» — من GMTClock (ساعة الخادم · seq A1348) ' + bad); }
 
+/* ── P23 (A1350): فلتر نصّي (ilike/like) على عمود jsonb ⇐ 400 دايماً وبيفشل بصمت ── */
+{ const JSONB = ['products', 'items_snapshot'], hits = [];
+  ['inventory.html', 'pos.html', 'orders.html', 'purchase.html', 'gmt-staff.js', 'gmt-core.js', 'gmt-prodmoves.js'].forEach(f => { const s = read(f);
+    JSONB.forEach(c => { if (new RegExp('[?&]' + c + '=i?like\\.').test(s)) hits.push(f + ':' + c); }); });
+  ok(!hits.length, 'P23: ما في ilike/like على عمود jsonb (products · items_snapshot) — استعمل cs أو فلتر محلّي (seq A1350) ' + hits.join(' · ')); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

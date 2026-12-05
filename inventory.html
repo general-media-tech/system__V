@@ -2333,7 +2333,8 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-enrich-queue.js?v=20261124b3"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261205a39"></script>
+<script src="gmt-staff.js?v=20261205a40"></script>
+<script src="gmt-prodmoves.js?v=20261205a40"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
      index.html**. أي: كلفةٌ بلا مقابل. (تأكّدتُ: لا نداءَ له في هذا الملفّ.) -->
@@ -7577,133 +7578,11 @@ function openDetailModal(id) {
 // ══════════════════════════════════════════════
 // كشف حركة المنتج — تجميع من invoice_items + stock_transfer_items + import_log
 // ══════════════════════════════════════════════
-async function openProductMovement(productId, barcode) {
-  let modal = document.getElementById('movement-modal');
-  if (!modal) {
-    modal = document.createElement('div');
-    modal.id = 'movement-modal';
-    modal.className = 'modal-overlay';
-    modal.style.cssText = 'display:none;';
-    modal.innerHTML = `
-      <div class="modal" style="max-width:600px;">
-        <div class="modal-header">
-          <h2 class="modal-title">📜 حركة المنتج</h2>
-          <button class="btn-icon" onclick="closeModal('movement-modal')">✕</button>
-        </div>
-        <div class="modal-body" id="movement-body" style="max-height:70vh;overflow-y:auto;"></div>
-        <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('movement-modal')">إغلاق</button></div>
-      </div>`;
-    document.body.appendChild(modal);
-  }
-  modal.style.display = 'flex';
-  const body = document.getElementById('movement-body');
-  body.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text3);">جارٍ تجميع حركة المنتج...</div>';
-
-  const cfg = getMainSBConfig();
-  const events = [];
-
-  try {
-    // 1. البيع والإرجاع من invoice_items (بالـ product_id)
-    try {
-      const r = await sbFetch('GET', `/rest/v1/invoice_items?product_id=eq.${encodeURIComponent(productId)}&select=invoice_id,qty,unit_price,total,created_at&order=created_at.desc&limit=200`);
-      const items = (r?.data || r || []);
-      if (Array.isArray(items)) items.forEach(it => {
-        const q = Number(it.qty) || 0;
-        events.push({
-          type: q < 0 ? 'return' : 'sale',
-          date: it.created_at,
-          qty: q,
-          note: `فاتورة #${it.invoice_id || '—'} · $${Number(it.unit_price||0).toFixed(2)}`,
-        });
-      });
-    } catch(e) {}
-
-    // 2. النقل من stock_transfer_items
-    try {
-      const r = await sbFetch('GET', `/rest/v1/stock_transfer_items?product_id=eq.${encodeURIComponent(productId)}&select=transfer_id,qty,created_at&order=created_at.desc&limit=100`);
-      const items = (r?.data || r || []);
-      /* (seq A1164) رقم الفاتورة (TRF-…) والاتّجاه بدل المعرّف الطويل · الإشارة: من التسوية + · إلى التسوية − · بين فرعين ⇄ */
-      let hd = {};
-      if (Array.isArray(items) && items.length) {
-        try {
-          const ids = [...new Set(items.map(it => it.transfer_id).filter(Boolean))].map(encodeURIComponent).join(',');
-          const h = await sbFetch('GET', `/rest/v1/branch_stock_transfers?id=in.(${ids})&select=id,transfer_number,from_branch,to_branch,from_branch_name,to_branch_name,status`);
-          (h?.data || h || []).forEach(x => { hd[String(x.id)] = x; });
-        } catch(_) {}
-      }
-      if (Array.isArray(items)) items.forEach(it => {
-        const t = hd[String(it.transfer_id)] || {}, q = Number(it.qty)||0;
-        if (/cancel/i.test(t.status || '')) return;
-        const rb = k => k === 'rebuild';
-        const sign = rb(t.from_branch) ? 1 : rb(t.to_branch) ? -1 : 0;
-        const fromN = t.from_branch_name || t.from_branch || '—', toN = t.to_branch_name || t.to_branch || '—';
-        events.push({ type: sign ? 'adjust' : 'transfer', date: it.created_at, qty: sign ? sign*q : q, swap: !sign,
-          note: `${t.transfer_number ? 'فاتورة ' + t.transfer_number : 'فاتورة نقل'} · ${fromN} ⇐ ${toN}${/pending/i.test(t.status||'') ? ' · بانتظار الاستلام' : ''}` });
-      });
-    } catch(e) {}
-
-    // 3. الشراء من import_log (بحث بالباركود ضمن items_snapshot — غير مفهرس، نجلب الأحدث)
-    {
-      try {
-        const r = await sbFetch('GET', `/rest/v1/import_log?select=inv_number,supplier,items_snapshot,created_at,status&order=created_at.desc&limit=400`);
-        const logs = (r?.data || r || []);
-        if (Array.isArray(logs)) logs.forEach(lg => {
-          let snap = [];
-          try { snap = typeof lg.items_snapshot==='string' ? JSON.parse(lg.items_snapshot) : (lg.items_snapshot||[]); } catch(_) {}
-          /* (seq A1164) البند المربوط بمعرّف يُطابَق بالمعرّف فقط — الباركود فقط لبندٍ بلا ربط (كان AY-49U يأخذ شراء AY-49 لأنّ سطره بقي بباركوده) */
-          if (/cancel/i.test(lg.status || '')) return;
-          const match = (snap||[]).find(s => s && (s.id ? String(s.id) === String(productId) : (barcode && String(s.barcode||'') === String(barcode))));
-          if (match) events.push({ type:'purchase', date: lg.created_at, qty: Number(match.qty)||0, note: `شراء #${lg.inv_number||'—'}${lg.supplier?' · '+lg.supplier:''}` });
-        });
-      } catch(e) {}
-    }
-
-    // ترتيب زمني تنازلي
-    events.sort((a,b) => new Date(b.date||0) - new Date(a.date||0));
-
-    /* (INV-D01 · seq A1233) سجلّ الكمّيات من القاعدة (stock_moves): كلّ تغيير كمّية بأيّ فرع — قبل/بعد · السبب · مين · من أيّ صفحة · رقم المستند */
-    let moves = [];
-    try { const r = await sbFetch('GET', `/rest/v1/stock_moves?item_id=eq.${encodeURIComponent(productId)}&select=created_at,branch_key,delta,qty_before,qty_after,reason,ref_type,ref_id,user_name,actor,note&order=created_at.desc&limit=200`); moves = (r?.data || r || []); if (!Array.isArray(moves)) moves = []; } catch (_) {}
-    const _mvBr = k => { try { const c = (columns || []).find(x => x.key === k); if (c) return c.label || c.title || c.name || c.displayName || k; } catch (_) {} return k; };
-    const RSN = { sale: '🛒 بيع', return: '↩️ إرجاع', purchase: '🛳️ شراء', transfer_in: '🚚 نقل داخل', transfer_out: '🚚 نقل طالع', correction: '✏️ تصحيح يدوي', count: '🧮 جرد/تسوية', rebuild: '🧾 إعادة إنشاء', admin_invoice: '🧾 فاتورة إدارة', store_order: '🛍️ أوردر', damage: '💥 تالف', adjust_up: '⬆️ زيادة (بلا مصدر)', adjust_down: '⬇️ نقص (بلا مصدر)' };
-    const movesHtml = moves.length ? `<div data-stock-moves style="margin-top:14px;border-top:2px solid var(--border);padding-top:10px"><div style="font-size:12px;font-weight:900;margin-bottom:6px">📊 سجلّ الكمّيات بالقاعدة (${moves.length}) — كلّ تغيير بأيّ فرع</div>` +
-      moves.map(m => { const d = new Date(m.created_at), dl = Number(m.delta) || 0;
-        return `<div data-stock-move style="display:flex;gap:8px;align-items:center;padding:6px 2px;border-bottom:1px solid var(--border);font-size:11px">
-          <b style="min-width:44px;color:${dl >= 0 ? '#15803d' : '#dc2626'}" dir="ltr">${dl > 0 ? '+' : ''}${dl}</b>
-          <div style="flex:1;min-width:0"><div style="font-weight:800">${escHtml(RSN[m.reason] || m.reason || '')} · ${escHtml(_mvBr(m.branch_key))} <span style="color:var(--text3)">(${Number(m.qty_before) || 0} ⇐ ${Number(m.qty_after) || 0})</span></div>
-          <div style="color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}${m.user_name ? ' · ' + escHtml(m.user_name) : ''}${m.note ? ' · ' + escHtml(m.note) : ''}${m.ref_id ? ' · ' + escHtml(m.ref_id) : ''}</div></div></div>`; }).join('') + '</div>' : '';
-
-    if (!events.length && !moves.length) {
-      body.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text3);font-size:13px;">لا توجد حركة مسجّلة لهذا المنتج بعد.<br><span style="font-size:11px;">(الحركات تُسجّل من الفواتير والنقل والمشتريات)</span></div>';
-      return;
-    }
-
-    const meta = {
-      sale:     { icon:'🛒', label:'بيع',   color:'#15803d', bg:'#dcfce7' },
-      return:   { icon:'↩️', label:'إرجاع', color:'#dc2626', bg:'#fee2e2' },
-      transfer: { icon:'🚚', label:'نقل',   color:'#D5001C', bg:'#ede9fe' },
-      purchase: { icon:'🛳️', label:'شراء',  color:'#0369a1', bg:'#e0f2fe' },
-      adjust:   { icon:'🧾', label:'تسوية', color:'#b45309', bg:'#fef3c7' },
-    };
-
-    body.innerHTML = `<div style="font-size:11px;color:var(--text3);margin-bottom:12px;">إجمالي ${events.length} حركة — الأحدث أولاً:</div>` +
-      events.map(ev => {
-        const m = meta[ev.type] || meta.sale;
-        const d = ev.date ? new Date(ev.date) : null;
-        const dateStr = d ? `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}` : '—';
-        const qtyStr = ev.swap ? `⇄ ${ev.qty}` : ev.qty > 0 ? `+${ev.qty}` : `${ev.qty}`;
-        return `<div style="display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--border);">
-          <div style="width:34px;height:34px;border-radius:9px;background:${m.bg};display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">${m.icon}</div>
-          <div style="flex:1;min-width:0;">
-            <div style="font-size:12px;font-weight:800;color:${m.color};">${m.label}</div>
-            <div style="font-size:10px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(ev.note)} · ${dateStr}</div>
-          </div>
-          <div style="font-size:15px;font-weight:900;color:${m.color};flex-shrink:0;">${qtyStr}</div>
-        </div>`;
-      }).join('') + movesHtml;
-  } catch(e) {
-    body.innerHTML = `<div style="text-align:center;padding:40px;color:var(--danger);">خطأ: ${escHtml(e.message)}</div>`;
-  }
+/* (INV-B4 · INV-D01/D03 · seq A1350) حركة المنتج صارت مكوّن مشترك `gmt-prodmoves.js` (كلّ حركة بمستندها · الكمّية بكلّ فرع · من وين أجا · تنبيه التغيير بلا سجلّ) */
+async function openProductMovement(productId, barcode, name) {
+  const p = (allProducts || []).find(x => String(x.id) === String(productId)) || {};
+  if (window.GMTProdMoves) return GMTProdMoves.open(String(productId), { barcode: barcode || p.barcode || '', name: name || p.name || '' });
+  showToast('مكوّن «حركة المنتج» ما انحمّل — حدّث الصفحة', 'error');
 }
 
 // ============================================
@@ -15548,8 +15427,10 @@ async function _saveStockTransferInner() {
 // تفاصيل فاتورة النقل + تأكيد الاستلام
 // ─────────────────────────────────────────────
 async function openStockTransferDetail(id) {
-  const t = allStockTransfers.find(x => String(x.id) === String(id));
-  if (!t) return;
+  let t = allStockTransfers.find(x => String(x.id) === String(id));
+  /* (seq A1350 · P10) كانت ترجع بصمت إذا قائمة النقل لسّا ما انحمّلت (فتح من «حركة المنتج» أو رابط) ⇐ منجيبها من القاعدة */
+  if (!t) { try { const r = await sbFetch('GET', `/rest/v1/branch_stock_transfers?id=eq.${encodeURIComponent(id)}&select=*&limit=1`); t = (r?.data || r || [])[0]; if (t) allStockTransfers.push(t); } catch (_) {} }
+  if (!t) { showToast('فاتورة النقل مو موجودة', 'error'); return; }
   stCurrentDetail = t;
   const { data: items } = await sbFetch('GET', `/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=*`);
   const list = Array.isArray(items) ? items : [];
@@ -17148,7 +17029,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261205a39"></script>
+<script src="gmt-whatsnew.js?v=20261205a40"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261127b45" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

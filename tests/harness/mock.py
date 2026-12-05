@@ -20,7 +20,15 @@ def match(row, k, expr):
     if k in ('select','limit','order','offset'): return True
     if k == 'or':
         inner = expr[1:-1]
-        return any(match(row, *c.split('.',1)) for c in inner.split(','))
+        parts, depth, q, cur = [], 0, False, ''     # (seq A1350) تقسيم بالفواصل العليا بس — كـPostgREST: in.(a,b) و cs.[{…}] جوّا or
+        for ch in inner:
+            if ch == '"': q = not q
+            elif not q and ch in '([{': depth += 1
+            elif not q and ch in ')]}': depth -= 1
+            if ch == ',' and depth == 0 and not q: parts.append(cur); cur = ''; continue
+            cur += ch
+        parts.append(cur)
+        return any(match(row, *c.split('.',1)) for c in parts if '.' in c)
     op, _, val = expr.partition('.')
     if len(val) >= 2 and val[0] == '"' and val[-1] == '"': val = val[1:-1]   # كـPostgREST: قيمةٌ بين علامتي تنصيص (داخل or=…)
     if '->>' in k:                              # (TASK-A0556) كـPostgREST: حقلٌ داخل JSON — col->>key

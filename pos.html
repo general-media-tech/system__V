@@ -1242,6 +1242,7 @@ window.GMT_FEATURES = [
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261205a39"></script>
+  <script src="gmt-prodmoves.js?v=20261205a40" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
   <script src="gmt-invoice-tpl.js?v=20261121k"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
@@ -1273,7 +1274,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261202b80" defer></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261205a39"></script>
+<script src="gmt-staff.js?v=20261205a40"></script>
 <script src="gmt-custledger.js?v=20261127b47"></script>
 <script src="gmt-quotes.js?v=20261125b13"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
@@ -5761,8 +5762,11 @@ async function scWhere(id) {
     '<div style="font-weight:800;color:#0f172a;margin-bottom:4px">آخر حركاته بـ' + escH(branch.name || branch.key) + ':</div>' +
     (moves.length ? '<div data-where-moves>' + moves.map(m => '<div style="display:flex;gap:8px;justify-content:space-between;border-bottom:1px solid #f1f5f9;padding:5px 0"><span>' + escH(_SC_MV[m.reason] || m.reason || '') + (m.ref_type === 'rebuild' || m.ref_type === 'count' ? ' (جرد/تسوية)' : '') + '</span><b style="color:' + (Number(m.delta) < 0 ? '#b91c1c' : '#047857') + '">' + (Number(m.delta) > 0 ? '+' : '') + Number(m.delta) + '</b><span>⇐ ' + Number(m.qty_after) + '</span><span style="color:#94a3b8">' + escH(String(m.created_at || '').slice(0, 10)) + (m.user_name ? ' · ' + escH(m.user_name) : '') + '</span></div>').join('') + '</div>'
       : '<div style="color:#94a3b8">ما في حركات مسجّلة لهالمنتج بهالفرع (السجلّ بلّش من ٢٨ ت٢).</div>') +
-    '<button type="button" data-sc-brain style="margin-top:12px;width:100%;padding:10px;border-radius:10px;border:1.5px solid #7c3aed;background:#f5f3ff;color:#6d28d9;font:800 12.5px Cairo,sans-serif;cursor:pointer">🧠 اسأل العقل عن هالمنتج</button>';
+    (window.GMTProdMoves ? '<button type="button" data-sc-allmoves style="margin-top:12px;width:100%;padding:10px;border-radius:10px;border:1.5px solid #0f766e;background:#f0fdfa;color:#0f766e;font:800 12.5px Cairo,sans-serif;cursor:pointer">📜 كلّ حركته بمستنداتها</button>' : '') +
+    '<button type="button" data-sc-brain style="margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1.5px solid #7c3aed;background:#f5f3ff;color:#6d28d9;font:800 12.5px Cairo,sans-serif;cursor:pointer">🧠 اسأل العقل عن هالمنتج</button>';
   body.querySelector('[data-sc-brain]').onclick = () => { box.remove(); scAskBrain('وين كمّية ' + (p.name || '') + '؟'); };
+  /* (INV-B4 · seq A1350) نفس «حركة المنتج» تبع الجرد — مكوّن واحد بكلّ مكان */
+  const _am = body.querySelector('[data-sc-allmoves]'); if (_am) _am.onclick = () => { box.remove(); GMTProdMoves.open(String(p.id), { barcode: p.barcode || '', name: p.name || '' }); };
 }
 function scAskBrain(q) {
   q = q || ('وين ' + (document.getElementById('sc-search')?.value || '').trim() + '؟ شو اسمه بالجرد؟');
@@ -11884,7 +11888,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261205a39"></script>
+<script src="gmt-whatsnew.js?v=20261205a40"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
