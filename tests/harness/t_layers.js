@@ -49,7 +49,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     ok(await pg.evaluate(() => /غير محفوظة/.test((document.querySelector('.gmtask-ov') || {}).innerText || '')), W + ': إغلاقها يسأل أوّلاً');
     await pg.evaluate(() => { const b = [...document.querySelectorAll('.gmtask-ov button')].find(x => !/أغلق/.test(x.textContent)); if (b) b.click(); });
     // ٧) زرّ الرجوع ⇒ الرئيسيّة
-    await sleep(300); await pg.goBack().catch(() => {}); await sleep(500);
+    /* (ORD-D10 · دستور «ح» ١) نافذة «إضافة أوردر» مفتوحة جوّا الطبقة ⇐ أوّل رجوع بيسكّرها هي (والكتابة بتضلّ) ⇐ الرجوع التاني ⇐ الرئيسيّة */
+    await sleep(300);
+    if (await fr('orders.html').evaluate(() => !document.getElementById('addModal').classList.contains('hidden')).catch(() => false)) {
+      await pg.goBack().catch(() => {}); await sleep(500);
+      ok(await fr('orders.html').evaluate(() => document.getElementById('addModal').classList.contains('hidden') && document.getElementById('in-name').value === 'زبون'), W + ': أوّل رجوع سكّر نافذة الإضافة والكتابة باقية');
+    }
+    await pg.goBack().catch(() => {}); await sleep(500);
     ok(await pg.evaluate(() => GMTLayers.active() === null && location.pathname.endsWith('home.html')), W + ': زرّ الرجوع ⇒ الرئيسيّة (لا خروج من التطبيق)');
     /* (المالك seq B864 «تشوّه بصري») إعادة فتح التطبيق ⇒ «تكمل» مُنسَّق (لا روابط زرقاء خام) وفي سطرٍ واحد لا يغطّي البطاقة */
     await pg.evaluate(() => { try { GMTLayers.list(); } catch (_) {} }); await pg.reload().catch(() => {}); await sleep(3500);
