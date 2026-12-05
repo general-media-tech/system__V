@@ -51,9 +51,14 @@
     return { companies: companies, totals: totals };
   }
   function csv(c) {
-    var head = ['الأوردر', 'الزبون', 'رقم التتبّع', 'تاريخ الشحن', 'المبلغ $', 'الزيادة (احتياط مرتجعات) $', 'أجور المرتجع $', 'الحالة'];
-    return '﻿' + [head.join(',')].concat(c.rows.map(function (r) { return [r.serial, r.name, r.tracking, r.at, r.amount, r.fee, r.retFee, BL[r.bucket]].map(function (v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); })).join('\n');
+    /* (ORD-D02 · seq A1149 «كشفي») «المستلَم فعلاً» و«الباقي عندهم» لكلّ سطر — لتطابقه مع كشف الشركة سطر بسطر */
+    var head = ['الأوردر', 'الزبون', 'رقم التتبّع', 'تاريخ الشحن', 'المبلغ $', 'المستلَم فعلاً $', 'الباقي عندهم $', 'الزيادة (احتياط مرتجعات) $', 'أجور المرتجع $', 'الحالة'];
+    var tot = c.rows.reduce(function (t, r) { t[0] = r2(t[0] + r.amount); t[1] = r2(t[1] + recvOf(r)); t[2] = r2(t[2] + dueOf(r)); return t; }, [0, 0, 0]);
+    return '﻿' + [head.join(',')].concat(c.rows.map(function (r) { return [r.serial, r.name, r.tracking, r.at, r.amount, recvOf(r), dueOf(r), r.fee, r.retFee, BL[r.bucket]].map(function (v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); })).concat([['المجموع', '', '', '', tot[0], tot[1], tot[2], '', '', ''].join(',')]).join('\n');
   }
+  /* المستلَم = اللي وصلنا (تمّ التحصيل) · الباقي عندهم = بالطريق أو وصل وبانتظار التحصيل · المرتجع ما إله مبلغ عندهم */
+  function recvOf(r) { return r.bucket === 'collected' ? r.amount : 0; }
+  function dueOf(r) { return (r.bucket === 'transit' || r.bucket === 'awaiting') ? r.amount : 0; }
   function period(k) {
     var d = new Date(), y = d.getFullYear(), m = d.getMonth();
     if (k === 'this') return { from: new Date(y, m, 1).toISOString(), to: null };
@@ -81,7 +86,7 @@
         (R.companies.length ? R.companies.map(function (c) {
           return '<div style="border:1px solid #e5e7eb;border-radius:14px;padding:10px;margin-top:8px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="flex:1;font-size:14.5px">🚚 ' + esc(c.name) + '</b>' +
             '<span style="font-size:12px;font-weight:800;color:#b45309">عندهم إلنا ' + c.awaiting.toFixed(2) + '$</span><button type="button" data-cs-print="' + esc(c.name) + '" style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:4px 9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">🖨️</button><button type="button" data-cs-csv="' + esc(c.name) + '" style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:4px 9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">⬇️ Excel</button></div>' +
-            '<div style="font-size:12px;color:#475569;margin-top:2px">' + c.n + ' أوردر · بالطريق ' + c.transit.toFixed(2) + '$ · تمّ التحصيل ' + c.collected.toFixed(2) + '$ · مرتجع ' + c.returned + ' (أجور ' + c.retFees.toFixed(2) + '$) · أجور شحن ' + c.fees.toFixed(2) + '$</div>' +
+            '<div style="font-size:12px;color:#475569;margin-top:2px">' + c.n + ' أوردر · المستلَم فعلاً ' + c.collected.toFixed(2) + '$ · الباقي عندهم ' + r2(c.transit + c.awaiting).toFixed(2) + '$ (بالطريق ' + c.transit.toFixed(2) + '$) · مرتجع ' + c.returned + ' (أجور ' + c.retFees.toFixed(2) + '$) · زيادة احتياط ' + c.fees.toFixed(2) + '$</div>' +
             '<div style="max-height:260px;overflow:auto;margin-top:6px"><table data-gmt-noprint data-gmt-nocsv style="width:100%;border-collapse:collapse;font-size:12px"><tr style="background:#f1f5f9"><th style="padding:4px;text-align:right">الأوردر</th><th style="text-align:right">الزبون</th><th>الشحن</th><th>المبلغ</th><th>الحالة</th></tr>' +
             c.rows.map(function (r) { return '<tr data-cs-row="' + esc(r.id) + '" title="افتح الأوردر" style="border-bottom:1px solid #f1f5f9;cursor:pointer"><td style="padding:4px" dir="ltr">' + esc(r.serial) + '</td><td>' + esc(r.name) + '</td><td style="text-align:center">' + esc(r.at) + '</td><td style="text-align:center">' + r.amount.toFixed(2) + (r.fee ? ' <span style="color:#64748b">(+' + r.fee + ')</span>' : '') + '</td><td style="text-align:center">' + BL[r.bucket] + '</td></tr>'; }).join('') + '</table></div></div>';
         }).join('') : '<div style="text-align:center;color:#64748b;padding:18px">ما في أوردرات مشحونة بهالفترة.</div>') + '</div>';
@@ -98,8 +103,8 @@
       var co = function (attr) { var n = b.getAttribute(attr); return (w._R.companies || []).find(function (c) { return c.name === n; }); };
       if ((b = e.target.closest('[data-cs-csv]'))) { var c = co('data-cs-csv'); if (!c) return; var bl = new Blob([csv(c)], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'كشف-' + c.name + '-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); a.remove(); return; }
       if ((b = e.target.closest('[data-cs-print]'))) { var c2 = co('data-cs-print'); if (!c2) return; var ww = window.open('', '_blank'); if (!ww) return;
-        ww.document.write('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>كشف ' + esc(c2.name) + '</title><style>body{font-family:Tahoma,sans-serif;padding:18px}table{width:100%;border-collapse:collapse;font-size:12px}td,th{border:1px solid #ddd;padding:5px}</style></head><body><h2>كشف شركة الشحن: ' + esc(c2.name) + '</h2><p>' + new Date().toLocaleDateString('ar-SY') + ' · ' + c2.n + ' أوردر · عندهم إلنا ' + c2.awaiting.toFixed(2) + '$ · بالطريق ' + c2.transit.toFixed(2) + '$ · تمّ التحصيل ' + c2.collected.toFixed(2) + '$ · مرتجع ' + c2.returned + '</p><table data-gmt-noprint data-gmt-nocsv><tr><th>الأوردر</th><th>الزبون</th><th>التتبّع</th><th>الشحن</th><th>المبلغ</th><th>أجور</th><th>الحالة</th></tr>' +
-          c2.rows.map(function (r) { return '<tr><td>' + esc(r.serial) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.tracking) + '</td><td>' + esc(r.at) + '</td><td>' + r.amount.toFixed(2) + '</td><td>' + (r.fee || '') + '</td><td>' + BL[r.bucket] + '</td></tr>'; }).join('') + '</table><script>print()<\/script></body></html>'); ww.document.close(); return; }
+        ww.document.write('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>كشف ' + esc(c2.name) + '</title><style>body{font-family:Tahoma,sans-serif;padding:18px}table{width:100%;border-collapse:collapse;font-size:12px}td,th{border:1px solid #ddd;padding:5px}</style></head><body><h2>كشف شركة الشحن: ' + esc(c2.name) + '</h2><p>' + new Date().toLocaleDateString('ar-SY') + ' · ' + c2.n + ' أوردر · عندهم إلنا ' + c2.awaiting.toFixed(2) + '$ · بالطريق ' + c2.transit.toFixed(2) + '$ · تمّ التحصيل ' + c2.collected.toFixed(2) + '$ · مرتجع ' + c2.returned + '</p><table data-gmt-noprint data-gmt-nocsv><tr><th>الأوردر</th><th>الزبون</th><th>التتبّع</th><th>الشحن</th><th>المبلغ</th><th>المستلَم فعلاً</th><th>الباقي عندهم</th><th>أجور</th><th>الحالة</th></tr>' +
+          c2.rows.map(function (r) { return '<tr><td>' + esc(r.serial) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.tracking) + '</td><td>' + esc(r.at) + '</td><td>' + r.amount.toFixed(2) + '</td><td>' + (recvOf(r) ? recvOf(r).toFixed(2) : '') + '</td><td>' + (dueOf(r) ? dueOf(r).toFixed(2) : '') + '</td><td>' + (r.fee || '') + '</td><td>' + BL[r.bucket] + '</td></tr>'; }).join('') + '</table><script>print()<\/script></body></html>'); ww.document.close(); return; }
     });
     paint();
     return w;
@@ -119,6 +124,6 @@
     });
     R.net = r2(R.extra - R.losses); return R;
   }
-  g.GMTCarrierStmt = { reserve: reserve, build: build, feeOf: feeOf, retFeesOf: retFeesOf, bucket: bucket, csv: csv, open: open };
+  g.GMTCarrierStmt = { recvOf: recvOf, dueOf: dueOf, reserve: reserve, build: build, feeOf: feeOf, retFeesOf: retFeesOf, bucket: bucket, csv: csv, open: open };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTCarrierStmt;
 })(typeof window !== 'undefined' ? window : globalThis);

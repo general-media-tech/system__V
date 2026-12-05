@@ -82,6 +82,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 .ord-mini span i{display:block;height:5px;border-radius:5px;background:#e5e7eb;margin-bottom:3px}
 .ord-mini .om-p{color:#111}.ord-mini .om-p i{background:#111}
 .ord-mini .om-c{color:#D5001C;font-weight:900}.ord-mini .om-c i{background:#D5001C}
+.ord-money{align-items:flex-end}.ord-money>b{font-size:11px;line-height:1;padding-bottom:2px}   /* (ORD-D01) حال المال */
+.ord-money .om-c{color:#047857}.ord-money .om-c i{background:#059669}.ord-money[data-money-state="3"] .om-c{color:#111}.ord-money[data-money-state="3"] .om-c i{background:#111}
 </style>
   <!-- ═══ PWA خفيفة (أُضيفت 2026-07-10 — م14): أيقونة + ملء شاشة + كاش الملفات ═══ -->
   <link rel="manifest" href="manifest.json">
@@ -147,7 +149,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-mufti-bank.js?v=20261127b45"></script>
 <script src="gmt-mufti-live.js?v=20261029z4" defer></script><!-- (TASK-0223) قراءة المفتي الحيّة + الشريط والمستطيل — مشتركة مع موقع التتبّع -->
 <script src="gmt-mufti-review.js?v=20261121b" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
-<script src="gmt-carrierstmt.js?v=20261202b68" defer></script>
+<script src="gmt-carrierstmt.js?v=20261205a41" defer></script>
 <script src="gmt-podocs.js?v=20261202b72" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
 <script src="gmt-poreceive.js?v=20261202b76" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
 <script src="gmt-inbound.js?v=20261202b73" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
@@ -2374,6 +2376,7 @@ function cardHTML(o) {
         ${getOrderSerial(o) ? `<div class="mb-2" dir="ltr"><span class="inline-block bg-gray-100 text-gray-600 font-black font-mono text-xs px-3 py-1 rounded-lg tracking-wider">${escH(getOrderSerial(o))}</span></div>` : ''}
         ${miniStatusHTML(o)}
         ${carrierChipHTML(o)}
+        ${moneyStateHTML(o)}
         ${isLinked ? `<div class="mb-2 flex items-center gap-2 flex-wrap">
             <span class="order-linked-badge">🔗 مرتبط — جاهز للشحن</span>
             <button type="button" onclick="openLinkedInvoice('${escH(String(o.id))}')" data-hint="بطاقة الفاتورة المرتبطة: بنودها ودفعها — ومنها تفتحها في نقطة البيع للطباعة أو الكفالة أو المرتجع" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:8px;padding:2px 9px;font-size:10px;font-weight:900;color:#15803d;cursor:pointer;font-family:inherit">🧾 فاتورة #${escH(String(o.invoice_number || o.invoice_id || ''))} ↗</button>
@@ -8360,6 +8363,28 @@ function carrierChipHTML(o) {
     const _st = arrivalStageOf(o), _red =_st === 'notify' ? '🔴 جديد — بلّغ الزبون' : _st === 'got' ? '🔴 استلمها — أكّد الاستلام' : carrierReturned(o) ? '🔴 مرتجع عند الشركة — انقله للمرتجعات' : '';
     return `${_red ? `<div class="mb-1.5"><span class="inline-block bg-red-600 text-white rounded-lg px-2 py-1 text-[11.5px] font-black shadow-sm" data-red-ribbon>${escH(_red)}</span></div>` : ''}<div class="mb-2 flex flex-wrap gap-1.5" data-carrier="${escH(c.cls)}">${_diff ? `<span class="inline-block bg-orange-50 border border-orange-200 text-orange-700 rounded-lg px-2 py-0.5 text-[11px] font-black" title="المستلم عند الشركة: ${escH(c.receiver)}" data-name-diff>⚠️ الاسم عندهم: ${escH(c.receiver)}</span>` : ''}<span class="inline-block border rounded-lg px-2 py-0.5 text-[11px] font-black ${m[1]}" title="${escH((c.status || '') + (c.status_at ? ' · ' + c.status_at : ''))}">${escH(m[0])}</span>${o.status === 'shipped' ? money : ''}${_line}</div>`;
 }
+/* ══ (ORD-D01 · ORD-B3 · seq A1149 «ادرس تطبيقهم … قسم المال» · صور SAT م-A: «لم يُحصَّل») «حال المال» — ثلاث خطوات صغيرة على البطاقة:
+   لم يُحصَّل (مع الشركة/بالطريق) ⇐ حصّلته الشركة (الزبون استلم — المال عندهم) ⇐ استلمناه (تم التحصيل أو «وصلت الحوالة»).
+   من حالتنا + تتبّع الشركة + مراسلة الفرع — بلا أعمدة جديدة. أجرة التحصيل: ما إلها مصدر بالقاعدة ⇐ ما منخترعها (سؤال مؤجَّل). ══ */
+const MONEY_STEPS = ['لم يُحصَّل', 'حصّلته الشركة', 'استلمناه'];
+function moneyStateOf(o) {
+    if (!o || o.is_deleted || ['shipped', 'delivered', 'completed'].indexOf(o.status) === -1) return 0;
+    try { if (isBranchTransferOrder(o) || returnActive(o) || carrierReturned(o)) return 0; } catch (_) {}
+    if (!(collectOf(o) > 0)) return 0;                                   /* مدفوع مسبقاً كلّه ⇐ ما في مال عند الشركة */
+    let tst = 'none'; try { tst = transferStateOf(o); } catch (_) {}
+    if (o.status === 'completed' || tst === 'received') return 3;
+    const c = carrierOf(o);
+    if (o.status === 'delivered' || (c && c.cls === 'got')) return 2;
+    return 1;
+}
+function moneyStateHTML(o) {
+    const lv = moneyStateOf(o); if (!lv) return '';
+    let tst = ''; try { if (lv === 2 && hasSenderInfo(o)) tst = transferStateOf(o) === 'asked' ? ' · رُوسِل الفرع' : ''; } catch (_) {}
+    return '<div class="ord-mini ord-money" data-money-state="' + lv + '" title="حال المال: ' + escH(MONEY_STEPS[lv - 1]) + '"><b>💰</b>' + MONEY_STEPS.map((l, i) => {
+        const k = (i + 1 < lv) ? 'p' : (i + 1 === lv ? 'c' : 't');
+        return '<span class="om-' + k + '"><i></i>' + escH(l) + (i + 1 === lv ? escH(tst) : '') + '</span>';
+    }).join('') + '</div>';
+}
 /* ══ (المالك seq 892) «ما عم بعرف كيف أعرف إنّ الزبون استلم … لازم لما توصل وحدة جديدة وما تبلّغ يعطيني شعار أحمر، ولما يستلموا (الحوالة) شعار أحمر»
    الأحمر = عملٌ ينتظرك: وصلت ولم يُبلَّغ الزبون · استلمها الزبون ولم تؤكّد · مرتجعٌ عند شركة الشحن · حوالةٌ بانتظار التحصيل. الرماديّ = عددٌ للعلم. ══ */
 const _BADGE_RED = 'mr-1 inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-[10px] font-black animate-pulse';
@@ -11861,7 +11886,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261205a40"></script>
+<script src="gmt-whatsnew.js?v=20261205a41"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
