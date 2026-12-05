@@ -6383,15 +6383,25 @@ function setCpType(type) {
   if (maxEl) maxEl.style.display = type === 'percent' ? 'block' : 'none';
 }
 
-function generateCouponCode() {
+/* (seq A1338 · بلاغ البوت «توليد تلقائي — زرّ بلا أثر») الكود كان ينكتب بالخانة بصمت (value ما بيبيّن تغيّر) ⇐
+   هلّق: الكود بينكتب + الخانة بتلمع + رسالة · وما منعطي كود موجود بالقاعدة */
+async function generateCouponCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let code = '';
-  for (let i = 0; i < 8; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  const gen = () => { let c = ''; for (let i = 0; i < 8; i++) c += chars[Math.floor(Math.random() * chars.length)]; return c; };
   const el = document.getElementById('cp-code');
-  if (el) el.value = code;
+  let code = gen();
+  try { for (let t = 0; t < 3; t++) { const d = await sb('GET', `/rest/v1/gmt_coupons?code=eq.${encodeURIComponent(code)}&select=id&limit=1`); const rows = Array.isArray(d?.data) ? d.data : (Array.isArray(d) ? d : []); if (!rows.length) break; code = gen(); } } catch (_) {}
+  if (el) { el.value = code; el.setAttribute('data-cp-gen', code); el.style.transition = 'background .4s'; el.style.background = '#dcfce7'; setTimeout(() => { el.style.background = ''; }, 900); try { el.focus(); } catch (_) {} }
+  showToast('🎲 كود جديد: ' + code, 'ok');
 }
 
+/* (seq A1338 · بلاغ البوت HTTP 409 «CPBFNGFJ موجود») كبستين على «حفظ» ⇐ الاتنين بيفحصوا «مو موجود» سوا ⇐ التاني بيرجع 409 — قفل */
 async function saveCoupon() {
+  if (saveCoupon._busy) return;
+  saveCoupon._busy = true;
+  try { return await _saveCoupon(); } finally { saveCoupon._busy = false; }
+}
+async function _saveCoupon() {
   const code   = document.getElementById('cp-code')?.value.trim().toUpperCase();
   const cust   = document.getElementById('cp-cust')?.value.trim();
   const val    = parseFloat(document.getElementById('cp-val')?.value || 0);
