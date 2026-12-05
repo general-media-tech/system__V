@@ -555,7 +555,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 </main>
 
 <!-- ════════ MODAL: إضافة طلب ════════ -->
-<div id="addModal" class="fixed inset-0 bg-black/60 hidden z-[100] p-4 flex items-center justify-center backdrop-blur-sm">
+<div id="addModal" data-gmt-modal="static" class="fixed inset-0 bg-black/60 hidden z-[100] p-4 flex items-center justify-center backdrop-blur-sm">
     <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl max-h-[92vh] overflow-y-auto custom-scroll">
         <div class="flex justify-between items-center mb-5 border-b border-gray-50 pb-4">
             <h3 class="font-black text-xl text-gray-800">إضافة طلب جديد</h3>
@@ -729,7 +729,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 </div>
 
 <!-- ════════ MODAL: اختيار طلب للتعديل ════════ -->
-<div id="selectEditModal" class="fixed inset-0 bg-black/60 hidden z-[100] p-4 flex items-center justify-center backdrop-blur-sm">
+<div id="selectEditModal" data-gmt-modal="static" class="fixed inset-0 bg-black/60 hidden z-[100] p-4 flex items-center justify-center backdrop-blur-sm">
     <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl max-h-[85vh] flex flex-col">
         <div class="flex justify-between items-center mb-4 border-b border-gray-50 pb-4 shrink-0">
             <h3 class="font-black text-xl text-gray-800">اختر طلباً للتعديل</h3>
@@ -741,7 +741,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 </div>
 
 <!-- ════════ MODAL: تعديل طلب ════════ -->
-<div id="editModal" class="fixed inset-0 bg-black/60 hidden z-[105] p-4 flex items-center justify-center backdrop-blur-sm">
+<div id="editModal" data-gmt-modal="static" class="fixed inset-0 bg-black/60 hidden z-[105] p-4 flex items-center justify-center backdrop-blur-sm">
     <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl max-h-[92vh] overflow-y-auto custom-scroll">
         <div class="flex justify-between items-center mb-5 border-b border-gray-50 pb-4">
             <h3 class="font-black text-xl text-gray-800 flex items-center gap-2"><i data-lucide="edit" class="w-5 h-5 text-orange-500"></i> تعديل الطلب</h3>
@@ -836,7 +836,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <!-- ════════ MODAL: شحن ════════ -->
 <!-- (22 ت1 · TASK-0119) «النافذة معلّقة وما بتتحرّك لحتى أعطيه إرسال»: كانت مثبّتةً في الوسط بلا تمرير، فإذا طالت (صورة الإيصال)
      خرج أعلاها وأسفلها — وزرّ الإرسال — من الشاشة. الآن تتمرّر، و margin:auto يُبقيها في الوسط حين تتّسع لها الشاشة. -->
-<div id="shipModal" class="fixed inset-0 bg-black/60 hidden z-[110] p-4 flex overflow-y-auto backdrop-blur-sm">
+<div id="shipModal" data-gmt-modal="static" class="fixed inset-0 bg-black/60 hidden z-[110] p-4 flex overflow-y-auto backdrop-blur-sm">
     <div class="bg-white rounded-3xl w-full max-w-sm p-8 shadow-2xl text-center" style="margin:auto">
         <i data-lucide="truck" class="w-12 h-12 text-red mx-auto mb-4"></i>
         <h3 id="ship-title" class="font-black text-xl mb-5 text-gray-800">تأكيد الشحن</h3>
@@ -908,7 +908,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 </div>
 
 <!-- ════════ MODAL: التحقق من الشحنة (المفتي فقط) — ملاحظات ١٣ ت١ ════════ -->
-<div id="verifyShipModal" class="fixed inset-0 bg-black/60 hidden z-[112] p-4 flex items-center justify-center backdrop-blur-sm">
+<div id="verifyShipModal" data-gmt-modal="static" class="fixed inset-0 bg-black/60 hidden z-[112] p-4 flex items-center justify-center backdrop-blur-sm">
     <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl max-h-[92vh] flex flex-col">
         <div class="flex justify-between items-center px-6 pt-5 pb-3 border-b border-gray-100 shrink-0">
             <h3 class="font-black text-lg text-gray-800">🔎 التحقق من شحنة المفتي</h3>
@@ -934,7 +934,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 </div>
 
 <!-- ════════ MODAL: طلبات المتابعة (القائمة) ════════ -->
-<div id="followUpModal" class="fixed inset-0 bg-black/60 hidden z-[108] p-4 flex items-center justify-center backdrop-blur-sm">
+<div id="followUpModal" data-gmt-modal="static" class="fixed inset-0 bg-black/60 hidden z-[108] p-4 flex items-center justify-center backdrop-blur-sm">
     <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl max-h-[85vh] flex flex-col">
         <div class="flex justify-between items-center mb-4 border-b border-gray-50 pb-4 shrink-0">
             <div class="flex items-center gap-2">
@@ -958,7 +958,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 </div>
 
 <!-- ════════ MODAL: تفاصيل طلب المتابعة ════════ -->
-<div id="followUpDetailModal" class="fixed inset-0 bg-black/60 hidden z-[112] p-4 flex items-center justify-center backdrop-blur-sm">
+<div id="followUpDetailModal" data-gmt-modal="static" class="fixed inset-0 bg-black/60 hidden z-[112] p-4 flex items-center justify-center backdrop-blur-sm">
     <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl max-h-[92vh] overflow-y-auto custom-scroll">
         <div class="bg-red px-6 pt-6 pb-4 rounded-t-3xl">
             <div class="flex justify-between items-start">
@@ -1029,7 +1029,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 </div>
 
 <!-- ════════ MODAL: تأكيد عام ════════ -->
-<div id="confirmModal" class="fixed inset-0 bg-black/60 hidden z-[120] p-4 flex items-center justify-center backdrop-blur-sm">
+<div id="confirmModal" data-gmt-modal="static" class="fixed inset-0 bg-black/60 hidden z-[120] p-4 flex items-center justify-center backdrop-blur-sm">
     <div class="bg-white rounded-3xl w-full max-w-sm p-8 shadow-2xl text-center">
         <i id="confirmIcon" data-lucide="alert-triangle" class="w-12 h-12 text-yellow-500 mx-auto mb-4"></i>
         <h3 id="confirmTitle" class="font-black text-xl mb-3 text-gray-800">تأكيد الإجراء</h3>
@@ -1042,7 +1042,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 </div>
 
 <!-- ════════ MODAL: سبب الحذف ════════ -->
-<div id="deleteReasonModal" class="fixed inset-0 bg-black/60 hidden z-[130] p-4 flex items-center justify-center backdrop-blur-sm">
+<div id="deleteReasonModal" data-gmt-modal="static" class="fixed inset-0 bg-black/60 hidden z-[130] p-4 flex items-center justify-center backdrop-blur-sm">
     <div class="bg-white rounded-3xl w-full max-w-sm p-8 shadow-2xl text-center">
         <i data-lucide="trash-2" class="w-12 h-12 text-red-500 mx-auto mb-4"></i>
         <h3 class="font-black text-xl mb-2 text-gray-800">سبب الحذف</h3>
@@ -1060,7 +1060,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 </div>
 
 <!-- ════════ MODAL: تصدير ════════ -->
-<div id="exportModal" class="fixed inset-0 bg-black/60 hidden z-[130] p-4 flex items-center justify-center backdrop-blur-sm">
+<div id="exportModal" data-gmt-modal="static" class="fixed inset-0 bg-black/60 hidden z-[130] p-4 flex items-center justify-center backdrop-blur-sm">
     <div class="bg-white rounded-3xl w-full max-w-sm p-8 shadow-2xl text-center">
         <i data-lucide="download-cloud" class="w-12 h-12 text-emerald-600 mx-auto mb-4"></i>
         <h3 class="font-black text-xl mb-5 text-gray-800">تصدير البيانات</h3>
@@ -1079,7 +1079,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 </div>
 
 <!-- ════════ PANEL: الحجوزات المسبقة ════════ -->
-<div id="reservationsPanel" class="fixed inset-0 bg-black/60 hidden z-[115] flex items-stretch justify-end backdrop-blur-sm">
+<div id="reservationsPanel" data-gmt-modal="static" class="fixed inset-0 bg-black/60 hidden z-[115] flex items-stretch justify-end backdrop-blur-sm">
     <div class="bg-gray-50 w-full max-w-lg flex flex-col h-full overflow-hidden shadow-2xl">
         <!-- رأس البانيل -->
         <div class="bg-white border-b border-gray-100 px-5 py-4 flex items-center justify-between shrink-0">
@@ -1126,7 +1126,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 </div>
 
 <!-- ════════ MODAL: إضافة حجز ════════ -->
-<div id="addReservationModal" class="fixed inset-0 bg-black/60 hidden z-[120] p-4 flex items-center justify-center backdrop-blur-sm">
+<div id="addReservationModal" data-gmt-modal="static" class="fixed inset-0 bg-black/60 hidden z-[120] p-4 flex items-center justify-center backdrop-blur-sm">
     <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl max-h-[92vh] overflow-y-auto custom-scroll">
         <div class="flex justify-between items-center mb-5 border-b border-gray-50 pb-4">
             <h3 class="font-black text-xl text-gray-800 flex items-center gap-2">
@@ -1174,7 +1174,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 </div>
 
 <!-- ════════ MODAL: تعديل حجز ════════ -->
-<div id="editReservationModal" class="fixed inset-0 bg-black/60 hidden z-[125] p-4 flex items-center justify-center backdrop-blur-sm">
+<div id="editReservationModal" data-gmt-modal="static" class="fixed inset-0 bg-black/60 hidden z-[125] p-4 flex items-center justify-center backdrop-blur-sm">
     <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl max-h-[92vh] overflow-y-auto custom-scroll">
         <div class="flex justify-between items-center mb-5 border-b border-gray-50 pb-4">
             <h3 class="font-black text-xl text-gray-800 flex items-center gap-2">
@@ -2217,7 +2217,7 @@ function openOfficesFor(orderId) {
     };
 
     const ov = document.createElement('div');
-    ov.id = 'officesPanel';
+    ov.id = 'officesPanel'; ov.setAttribute('data-gmt-modal', '');
     ov.setAttribute('data-keep-fab', '1');
     ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);'
         + 'display:flex;align-items:flex-end;justify-content:center;padding:0';
@@ -2747,7 +2747,7 @@ window.openCardMore = (id) => {
     const o = orders.find(x => x.id == id); if (!o) return;
     const old = document.getElementById('card-more-ov'); if (old) old.remove();
     const ov = document.createElement('div');
-    ov.id = 'card-more-ov';
+    ov.id = 'card-more-ov'; ov.setAttribute('data-gmt-modal', '');
     ov.className = 'fixed inset-0 z-[9000] bg-black/50 flex items-end sm:items-center justify-center';
     ov.innerHTML = '<div class="bg-white w-full sm:w-[420px] rounded-t-3xl sm:rounded-3xl p-4 pb-6" role="dialog" aria-label="خيارات الأوردر">' +
         '<div class="flex items-center justify-between mb-3"><p class="font-black text-gray-800 text-sm">' + escH(o.name || '') + ' — خيارات</p>' +
@@ -5333,7 +5333,7 @@ async function rbRead(file) {
    الملتبس ⇒ «لمن هذا الإيصال؟» بضغطة ثمّ شاشته · إغلاق الشاشة بلا شحن ⇒ يبقى بانتظارك («🧾 افتح شاشة الشحن»). لا شحن بلا مراجعتك. */
 window.rcptBatchOpen = () => {
     const old = document.getElementById('rb-ov'); if (old) { old.style.display = 'flex'; rbPaint(); return; }
-    const ov = document.createElement('div'); ov.id = 'rb-ov';
+    const ov = document.createElement('div'); ov.id = 'rb-ov'; ov.setAttribute('data-gmt-modal', '');
     ov.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto';
     ov.innerHTML = `<div style="background:#fff;border-radius:18px;max-width:640px;width:100%;margin:auto;overflow:hidden;font-family:Cairo,sans-serif;direction:rtl">
       <div style="background:#111827;color:#fff;padding:13px 16px;display:flex;align-items:center;gap:10px"><div style="flex:1"><div style="font-size:15px;font-weight:900">📥 إدخال إيصالات المفتي</div>
@@ -5848,6 +5848,15 @@ function setText(id, val) {
     if (el) el.textContent = val;
 }
 
+/* (ORD-D10 · دستور الأداة «ح» ١ · seq B1117) زرّ رجوع الهاتف بيسكّر نافذة الأوردرات المفتوحة بدل ما يطلّعك من الصفحة:
+   النوافذ الثابتة (بتنخفى بـhidden) معلَّمة data-gmt-modal="static" وتسكيرها بنفس دالّتها (closeModal مع آثارها) */
+(function () {
+    const bind = () => document.querySelectorAll('[data-gmt-modal="static"][id]').forEach(el => {
+        if (el._gmtClose) return;
+        el._gmtClose = () => { try { if (el.id === 'reservationsPanel' && window.closeReservationsPanel) closeReservationsPanel(); else closeModal(el.id); } catch (_) { el.classList.add('hidden'); } };
+    });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
+})();
 function closeModal(id) {
     document.getElementById(id).classList.add('hidden');
     /* (TASK-A0540) شاشة شحنٍ فُتحت من «إدخال الإيصالات» وأُغلقت بلا اعتماد ⇒ يبقى الإيصال بانتظارك (بعد الحلقة: الاعتماد يسبق هذا) */
@@ -5949,7 +5958,7 @@ window.openMonthlyReport = () => {
     }), { count: 0, total: 0, done: 0, open: 0 });
 
     const w = document.createElement('div');
-    w.id = 'monthlyReport';
+    w.id = 'monthlyReport'; w.setAttribute('data-gmt-modal', '');
     w.className = 'fixed inset-0 z-[125] bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-3';
     w.onclick = e => { if (e.target === w) w.remove(); };
     w.innerHTML = `
@@ -7007,7 +7016,7 @@ window.resetTrackUrl = () => {
 window.openHelpMenu = () => {
     const old = document.getElementById('helpMenu'); if (old) old.remove();
     const w = document.createElement('div');
-    w.id = 'helpMenu';
+    w.id = 'helpMenu'; w.setAttribute('data-gmt-modal', '');
     w.className = 'fixed inset-0 z-[140] bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4';
     w.onclick = e => { if (e.target === w) w.remove(); };
     const item = (icon, title, desc, fn) =>
@@ -7090,7 +7099,7 @@ window.viewReceipt = async (id) => {
     const age = o.receipt_at ? Math.max(0, Math.round((Date.now() - new Date(o.receipt_at)) / 86400000)) : null;
     const old = document.getElementById('receiptViewer'); if (old) old.remove();
     const w = document.createElement('div');
-    w.id = 'receiptViewer';
+    w.id = 'receiptViewer'; w.setAttribute('data-gmt-modal', '');
     w.className = 'fixed inset-0 z-[130] bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center p-4';
     w.onclick = (e) => { if (e.target === w) w.remove(); };
     w.innerHTML = `
@@ -7457,7 +7466,7 @@ window.openOrdersSettings = async function () {
     await loadShipFromSetting();
     const cur = shipFromSetting, d = shipFromDefault(), curCo = Object.assign({}, shipFromCoSet);
     const ov = document.createElement('div');
-    ov.id = 'orders-settings';
+    ov.id = 'orders-settings'; ov.setAttribute('data-gmt-modal', '');
     ov.className = 'fixed inset-0 z-[200] bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4';
     ov.innerHTML = '<div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 text-right max-h-[90vh] overflow-auto" role="dialog" aria-modal="true">' +
         '<h3 class="text-lg font-black mb-1">⚙️ إعدادات الأوردرات</h3>' +
@@ -10472,7 +10481,7 @@ window.openLinkedActions = (id) => {
     };
     const old = document.getElementById('gmt-linked-sheet'); if (old) old.remove();
     const w = document.createElement('div');
-    w.id = 'gmt-linked-sheet'; w.setAttribute('data-keep-fab', '1');
+    w.id = 'gmt-linked-sheet'; w.setAttribute('data-gmt-modal', ''); w.setAttribute('data-keep-fab', '1');
     w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:end center;padding:0;direction:rtl';
     const btn = (k, t, d) => `<button data-k="${k}" style="display:block;width:100%;text-align:start;padding:13px 14px;margin:6px 0;border:1px solid rgba(15,18,25,.1);border-radius:14px;background:#fff;cursor:pointer;font:inherit"><b style="display:block;font-size:14.5px;color:#0f1219">${t}</b><small style="display:block;color:#5b6472;font-size:12px;margin-top:2px">${d}</small></button>`;
     w.innerHTML = `<div style="width:100%;max-width:520px;background:#fff;border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -14px 44px rgba(2,6,23,.2)">
@@ -11673,7 +11682,7 @@ window.openBulkPrint = () => {
     var list = unshippedOrders();
     var old = document.getElementById('bulkPrint'); if (old) old.remove();
     var w = document.createElement('div');
-    w.id = 'bulkPrint';
+    w.id = 'bulkPrint'; w.setAttribute('data-gmt-modal', '');
     w.className = 'fixed inset-0 z-[128] bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-3';
     w.onclick = function (e) { if (e.target === w) w.remove(); };
     if (!list.length) {
@@ -12047,7 +12056,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261205a44"></script>
+<script src="gmt-whatsnew.js?v=20261205a45"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
