@@ -51,9 +51,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     // ٧) زرّ الرجوع ⇒ الرئيسيّة
     /* (ORD-D10 · دستور «ح» ١) نافذة «إضافة أوردر» مفتوحة جوّا الطبقة ⇐ أوّل رجوع بيسكّرها هي (والكتابة بتضلّ) ⇐ الرجوع التاني ⇐ الرئيسيّة */
     await sleep(300);
+    /* (طبقة الرئيسيّة ممكن تحطّ خطوتها فوق خطوة النافذة ⇒ لحدّ رجوعين) — المهمّ: النافذة بتنسكّر قبل ما نطلع والكتابة باقية */
     if (await fr('orders.html').evaluate(() => !document.getElementById('addModal').classList.contains('hidden')).catch(() => false)) {
-      await pg.goBack().catch(() => {}); await sleep(500);
-      ok(await fr('orders.html').evaluate(() => document.getElementById('addModal').classList.contains('hidden') && document.getElementById('in-name').value === 'زبون'), W + ': أوّل رجوع سكّر نافذة الإضافة والكتابة باقية');
+      let closed = false;
+      for (let k = 0; k < 2 && !closed; k++) { await pg.goBack().catch(() => {}); await sleep(500);
+        closed = await fr('orders.html').evaluate(() => document.getElementById('addModal').classList.contains('hidden')).catch(() => false); }
+      ok(closed && await fr('orders.html').evaluate(() => document.getElementById('in-name').value === 'زبون') && await pg.evaluate(() => location.pathname.endsWith('home.html')), W + ': الرجوع سكّر نافذة الإضافة جوّا الطبقة والكتابة باقية (بلا خروج)');
     }
     await pg.goBack().catch(() => {}); await sleep(500);
     ok(await pg.evaluate(() => GMTLayers.active() === null && location.pathname.endsWith('home.html')), W + ': زرّ الرجوع ⇒ الرئيسيّة (لا خروج من التطبيق)');

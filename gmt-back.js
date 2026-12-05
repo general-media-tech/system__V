@@ -16,9 +16,18 @@
   function isStatic(el) { return el.getAttribute && el.getAttribute('data-gmt-modal') === 'static'; }
   function shown(el) { try { return el.isConnected && getComputedStyle(el).display !== 'none'; } catch (_) { return false; } }
   function alive(el) { return doc.body.contains(el) && (!isStatic(el) || shown(el)); }
-  function push(el) { if (stack.indexOf(el) >= 0) return; el.__gmtBackClosing = false; stack.push(el); try { history.pushState({ gmtModal: stack.length }, ''); } catch (_) {} }
+  /* (ORD-D10 · t_rcpt_batch) خطوات التاريخ = النوافذ المفتوحة + «owe» (خطوات نوافذ انسكّرت لسّا ما انشالت).
+     history.back() بطيء (غير متزامن) وpushState فوري ⇒ نافذة بتنسكّر وتانية بتنفتح وراها كان الرجوع بيشيل خطوة الجديدة ⇒ رجوع تاني
+     بيطلّع من الصفحة. هلّق: النافذة الجديدة بتاخد خطوة مسكّرة لسّا موجودة، والباقي بينشال دفعة وحدة (history.go(-n)) بعد لحظة،
+     وأيّ pushState وقت الرجوع الجاري بيستنّى لحتى يخلص */
+  var owe = 0, owT = null, moving = false, queued = 0;
+  function pushState() { try { history.pushState({ gmtModal: stack.length }, ''); } catch (_) {} }
+  function push(el) { if (stack.indexOf(el) >= 0) return; el.__gmtBackClosing = false; stack.push(el);
+    if (owe > 0) { owe--; return; } if (moving) { queued++; return; } pushState(); }
+  function flush() { owT = null; var n = owe; owe = 0; if (!n) return; moving = true; silent++; try { history.go(-n); } catch (_) { silent--; moving = false; } }
+  function owed() { owe++; if (!owT) owT = setTimeout(flush, 150); }
   /* نافذة انسكّرت من جوّا (✕) ⇒ نشيل خطوتها من التاريخ بلا ما نسكّر شي تاني */
-  function gone(el) { var i = stack.indexOf(el); if (i < 0) return; stack.splice(i, 1); silent++; try { history.back(); } catch (_) { silent--; } }
+  function gone(el) { var i = stack.indexOf(el); if (i < 0) return; stack.splice(i, 1); owed(); }
   function closeEl(el) {
     el.__gmtBackClosing = true;
     try { if (typeof el._gmtClose === 'function') { el._gmtClose(); if (!alive(el)) return; } } catch (_) {}
@@ -28,9 +37,11 @@
   }
   /* بمرحلة الالتقاط ⇒ قبل مستمعي الصفحة (طبقات الرئيسيّة · gmt-layers) — وإذا الحدث إلنا بنوقفه عنهم */
   g.addEventListener('popstate', function (e) {
-    if (silent > 0) { silent--; e.stopImmediatePropagation(); return; }
-    while (stack.length && !alive(stack[stack.length - 1])) stack.pop();
-    var el = stack[stack.length - 1]; if (!el) return;
+    if (silent > 0) { silent--; moving = false; while (queued > 0) { queued--; pushState(); } e.stopImmediatePropagation(); return; }
+    while (stack.length && !alive(stack[stack.length - 1])) { stack.pop(); owe++; }   /* خطوتها لسّا بالتاريخ */
+    var el = stack[stack.length - 1];
+    if (!el) { if (owe > 0) { owe--; e.stopImmediatePropagation(); if (owe > 0 && !owT) owT = setTimeout(flush, 150); } return; }   /* الرجوع شال خطوة نافذة مسكّرة */
+    if (owe > 0 && !owT) owT = setTimeout(flush, 150);
     e.stopImmediatePropagation();
     /* ملفّ داخلي (مثلاً ملفّ المورّد) ⇐ رجوع لخطوة جوّا النافذة وبتضلّ مفتوحة */
     if (typeof el._gmtBack === 'function' && el._gmtBack() === true) { try { history.pushState({ gmtModal: stack.length }, ''); } catch (_) {} return; }
@@ -52,17 +63,19 @@
   function watchBody() { if (!doc.body) return setTimeout(watchBody, 50); new MutationObserver(batch).observe(doc.body, { childList: true }); }
   watchBody();
   /* النوافذ الثابتة: نراقب إظهارها/إخفاءها (class · style · hidden) */
-  function scanStatic(el) {
-    var v = shown(el), was = stack.indexOf(el) >= 0;
-    if (v && !was) push(el);
-    else if (!v && was && !el.__gmtBackClosing) gone(el);
-  }
   function watchStatic() {
     if (!doc.body) return setTimeout(watchStatic, 50);
+    /* (ORD-D10 · t_rcpt_batch) نافذة ثابتة بتنخفى وتانية بتنظهر بنفس اللحظة (إيصالات الشحن: القائمة ⇐ شاشة الشحن) ⇒ الجديدة بتاخد
+       خطوة القديمة بلا لمس التاريخ — كان history.back() للقديمة بيوصل بعد pushState للجديدة فبيشيل خطوتها ⇒ رجوع تاني بيطلّع من الصفحة */
     new MutationObserver(function (ms) {
-      ms.forEach(function (m) { var t = m.target; if (t && t.nodeType === 1 && isStatic(t)) scanStatic(t); });
+      var seen = [], hide = [], show = [];
+      ms.forEach(function (m) { var t = m.target; if (t && t.nodeType === 1 && isStatic(t) && seen.indexOf(t) < 0) seen.push(t); });
+      seen.forEach(function (el) { var v = shown(el), was = stack.indexOf(el) >= 0;
+        if (v && !was) show.push(el); else if (!v && was && !el.__gmtBackClosing) hide.push(el); });
+      while (hide.length && show.length) { var o = hide.shift(), nw = show.shift(), i = stack.indexOf(o); nw.__gmtBackClosing = false; if (i >= 0) stack[i] = nw; else push(nw); }
+      hide.forEach(gone); show.forEach(push);
     }).observe(doc.body, { attributes: true, subtree: true, attributeFilter: ['class', 'style', 'hidden'] });
   }
   watchStatic();
-  g.GMTBack = { _stack: stack, CLOSE: CLOSE, isStatic: isStatic };
+  g.GMTBack = { _stack: stack, CLOSE: CLOSE, isStatic: isStatic, _state: function () { return { owe: owe, moving: moving, queued: queued, silent: silent }; } };
 })(typeof window !== 'undefined' ? window : globalThis);

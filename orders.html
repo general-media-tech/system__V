@@ -129,7 +129,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261003"></script>
-  <script src="gmt-core.js?v=20261205a39"></script>
+  <script src="gmt-core.js?v=20261205a46"></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261124b3" defer></script>
@@ -5333,7 +5333,7 @@ async function rbRead(file) {
    الملتبس ⇒ «لمن هذا الإيصال؟» بضغطة ثمّ شاشته · إغلاق الشاشة بلا شحن ⇒ يبقى بانتظارك («🧾 افتح شاشة الشحن»). لا شحن بلا مراجعتك. */
 window.rcptBatchOpen = () => {
     const old = document.getElementById('rb-ov'); if (old) { old.style.display = 'flex'; rbPaint(); return; }
-    const ov = document.createElement('div'); ov.id = 'rb-ov'; ov.setAttribute('data-gmt-modal', '');
+    const ov = document.createElement('div'); ov.id = 'rb-ov'; ov.setAttribute('data-gmt-modal', 'static'); ov._gmtClose = () => window.rbClose && rbClose();   /* (ORD-D10) بتنخفى بالـstyle مو بتنشال ⇒ ثابتة */
     ov.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto';
     ov.innerHTML = `<div style="background:#fff;border-radius:18px;max-width:640px;width:100%;margin:auto;overflow:hidden;font-family:Cairo,sans-serif;direction:rtl">
       <div style="background:#111827;color:#fff;padding:13px 16px;display:flex;align-items:center;gap:10px"><div style="flex:1"><div style="font-size:15px;font-weight:900">📥 إدخال إيصالات المفتي</div>
@@ -12056,7 +12056,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261205a45"></script>
+<script src="gmt-whatsnew.js?v=20261205a46"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
