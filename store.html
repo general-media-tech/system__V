@@ -2906,10 +2906,15 @@ function _renderSimilarProducts(prod){
     let simWrap = document.getElementById('similar-products-wrap');
     if(!simWrap) return;
     
-    const catIds = prod.category_ids || (prod.category_id ? [prod.category_id] : []);
-    const similar = store.products.filter(p => 
-        p.id !== prod.id && (p.category_ids||[p.category_id]||[]).some(cid=>catIds.includes(cid))
-    ).slice(0,6);
+    /* (seq A1330 «منتجات من نفس القسم غلط»: رأس إضاءة YM-S100 كان يقترح أنابيب RGB) — كانت المطابقة بأيّ قسم (حتى القسم الأب «الإضاءة»)
+       ⇐ هلّق: أدقّ قسم أوّلاً (القسم الفرعي «هيد لايت»)، والأب بس إذا ما في منتجات كفاية بالفرعي */
+    const catIds = (prod.category_ids || (prod.category_id ? [prod.category_id] : [])).map(String);
+    const _cats = store.categories || [], _isParent = id => _cats.some(c => String(c.parent_id || '') === String(id));
+    const leaf = catIds.filter(id => !_isParent(id)), useIds = leaf.length ? leaf : catIds;
+    const _ids = p => (p.category_ids || (p.category_id ? [p.category_id] : [])).map(String);
+    let similar = store.products.filter(p => p.id !== prod.id && _ids(p).some(cid => useIds.includes(cid)));
+    if (!similar.length && leaf.length && leaf.length < catIds.length) similar = similar.concat(store.products.filter(p => p.id !== prod.id && similar.indexOf(p) === -1 && _ids(p).some(cid => catIds.includes(cid))));
+    similar = similar.slice(0,6);
     
     if(!similar.length){ simWrap.style.display='none'; return; }
     simWrap.style.display='block';
