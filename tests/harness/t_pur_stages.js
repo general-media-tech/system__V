@@ -22,7 +22,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const st = await pg.evaluate(() => { const o = {}; document.querySelectorAll('[data-pur-stage]').forEach(el => { const c = el.closest('.card-shadow') || el.parentElement; const m = (c.innerText.match(/(PO|CN|EU)-S-[A-Z]+/) || [])[0]; if (m && !o[m]) o[m] = { lv: el.getAttribute('data-pur-stage'), t: el.getAttribute('title') }; }); return o; });
   const lv = k => st[k] && st[k].lv;
   ok(lv('PO-S-WAIT') === '1' && lv('PO-S-ROAD') === '2' && lv('PO-S-ARR') === '3' && lv('PO-S-DONE') === '4', 'فوري: بلا رقم ⇐ اشتريناها · برقم ⇐ بالطريق · الشركة قالت وصلت ⇐ وصلت الفرع · استلمناها: ' + JSON.stringify(['PO-S-WAIT', 'PO-S-ROAD', 'PO-S-ARR', 'PO-S-DONE'].map(lv)));
-  ok(lv('CN-S-ORD') === '1' && lv('CN-S-SHIP') === '2' && lv('EU-S-CUS') === '3', 'استيراد من شحنته: بلا شحنة ⇐ انطلبت · بالطريق ⇐ انشحنت · بالجمارك: ' + JSON.stringify(['CN-S-ORD', 'CN-S-SHIP', 'EU-S-CUS'].map(lv)));
+  /* (PUR-D12 · seq A1336) الصين ٨ مراحل بكلام المالك: انطلبت ⇐ جاهزة للإرسال (= مدفوعة) ⇐ بمستودع الشاحن ⇐ تحمّلت ⇐ انشحنت ⇐ وصلت سوريا ⇐ بالتخليص ⇐ بمستودعنا */
+  ok(lv('CN-S-ORD') === '2' && lv('CN-S-SHIP') === '5' && lv('EU-S-CUS') === '3', 'استيراد من شحنته: صيني مدفوع بلا شحنة ⇐ جاهزة للإرسال · بالطريق ⇐ انشحنت (٥ من ٨) · أوروبي بالجمارك: ' + JSON.stringify(['CN-S-ORD', 'CN-S-SHIP', 'EU-S-CUS'].map(lv)));
   ok(!st['EU-S-DONE'] || lv('EU-S-DONE') === '5', 'المستلمة ⇐ استلمناها (إذا معروضة): ' + JSON.stringify(st['EU-S-DONE'] || null));
   ok(!errs.filter(e => !/favicon|404|400|406|503/.test(e)).length, 'لا أخطاء JS: ' + JSON.stringify(errs.filter(e => !/favicon|404|400|406|503/.test(e)).slice(0, 2)));
   await browser.close();
