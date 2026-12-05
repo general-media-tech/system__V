@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+/* (seq A1340 · المالك: «لما برشارك رابط منتج يتشارك صورته ما يطلع صوره المتجر»)
+   الجذر: رابط المشاركة كان store.html#product=<id> — واتساب/فيسبوك/تيليغرام ما بيشغّلوا جافاسكربت ولا بيقروا ما بعد «#»
+   ⇐ بيقروا وسوم og:image الثابتة بـstore.html (شعار المتجر) لكلّ منتج.
+   الحلّ (موقع ثابت بلا خادم): لكلّ منتج صفحة صغيرة p/<المعرّف>.html فيها og:title/og:image للمنتج نفسه، وبتحوّل الزبون فوراً للمتجر
+   على المنتج. p/index.json = قائمة المعرّفات اللي إلها صفحة ⇐ المتجر بيشارك p/… بس إذا الصفحة موجودة (غير هيك الرابط القديم).
+   التشغيل:  node tools/make_share_pages.js [ملفّ home.json]   (بلا ملفّ ⇐ بينزّل store/home.json العامّ) — يُعاد مع كلّ نشر للمتجر. */
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'p');
+const SITE = 'https://general-media-tech.github.io/system__V/';
+const safe = id => String(id).replace(/[^A-Za-z0-9_-]/g, '_');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* واتساب ما بيعرض معاينة لصورة أكبر من ~٦٠٠ ك.ب ⇐ صورة المنتج الكبيرة بتنعمل نسخة jpg خفيفة img/share/<المعرّف>.jpg (١٢٠٠ بكسل) */
+const SHARE_IMG = path.join(ROOT, 'img', 'share'), BIG = 300 * 1024, usedImg = new Set();
+function light(id, url) {
+  if (url.indexOf(SITE) !== 0) return url;
+  const local = path.join(ROOT, decodeURIComponent(url.slice(SITE.length).split('?')[0]));
+  if (!fs.existsSync(local) || fs.statSync(local).size <= BIG) return url;
+  const name = safe(id) + '.jpg', out = path.join(SHARE_IMG, name); usedImg.add(name);
+  if (!fs.existsSync(out) || fs.statSync(out).mtimeMs < fs.statSync(local).mtimeMs) {
+    fs.mkdirSync(SHARE_IMG, { recursive: true });
+    require('child_process').execFileSync('python3', ['-I', '-c', 'import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1])\nif im.mode in ("RGBA","LA","P"):\n  im=im.convert("RGBA");bg=Image.new("RGB",im.size,(255,255,255));bg.paste(im,mask=im.split()[-1]);im=bg\nelse: im=im.convert("RGB")\nim.thumbnail((1200,1200))\nim.save(sys.argv[2],"JPEG",quality=80,optimize=True)', local, out]);
+  }
+  return SITE + 'img/share/' + name;
+}
+function page(p) {
+  const id = String(p.id), name = String(p.name || 'منتج').trim(), img = light(id, (Array.isArray(p.images) ? p.images : []).find(u => /^https:\/\//.test(String(u || ''))) || (SITE + 'gmt-icon-512.png'));
+  const target = '../store.html#product=' + encodeURIComponent(id), abs = SITE + 'p/' + safe(id) + '.html';
+  const desc = (p.description ? String(p.description).replace(/\s+/g, ' ').slice(0, 150) + ' · ' : '') + 'متجر General Media Tech';
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n' +
+    '<title>' + esc(name) + ' — General Media Tech</title>\n' +
+    '<meta property="og:type" content="product"><meta property="og:site_name" content="General Media Tech">\n' +
+    '<meta property="og:title" content="' + esc(name) + '">\n<meta property="og:description" content="' + esc(desc) + '">\n' +
+    '<meta property="og:image" content="' + esc(img) + '"><meta property="og:image:alt" content="' + esc(name) + '">\n' +
+    '<meta property="og:url" content="' + esc(abs) + '"><meta name="twitter:card" content="summary_large_image">\n' +
+    '<meta name="twitter:title" content="' + esc(name) + '"><meta name="twitter:image" content="' + esc(img) + '">\n' +
+    '<meta http-equiv="refresh" content="0;url=' + esc(target) + '"><meta name="robots" content="noindex">\n' +
+    '<script>location.replace(' + JSON.stringify(target) + ');</script></head>\n' +
+    '<body style="font-family:Tahoma,sans-serif;text-align:center;padding:40px"><a href="' + esc(target) + '">' + esc(name) + '</a></body></html>\n';
+}
+(async () => {
+  let src;
+  if (process.argv[2]) src = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+  else { const r = await fetch('https://ysawzwtmodkqqbqoiojj.supabase.co/storage/v1/object/public/products-images/store/home.json'); if (!r.ok) throw new Error('home.json HTTP ' + r.status); src = await r.json(); }
+  const prods = (src.products || src).filter(p => p && p.id && p.name);
+  fs.mkdirSync(OUT, { recursive: true });
+  const ids = [], keep = new Set(); let made = 0, same = 0;
+  for (const p of prods) {
+    const f = path.join(OUT, safe(p.id) + '.html'), h = page(p); keep.add(path.basename(f)); ids.push(String(p.id));
+    if (fs.existsSync(f) && fs.readFileSync(f, 'utf8') === h) { same++; continue; }
+    fs.writeFileSync(f, h); made++;
+  }
+  let gone = 0; for (const f of fs.readdirSync(OUT)) if (/\.html$/.test(f) && !keep.has(f)) { fs.unlinkSync(path.join(OUT, f)); gone++; }   // منتج انشال من المتجر
+  if (fs.existsSync(SHARE_IMG)) for (const f of fs.readdirSync(SHARE_IMG)) if (!usedImg.has(f)) fs.unlinkSync(path.join(SHARE_IMG, f));
+  fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify({ v: 1, ids }));
+  console.log('صفحات المشاركة: ' + ids.length + ' (جديد/متغيّر ' + made + ' · نفسه ' + same + ' · انحذف ' + gone + ') · صور خفيفة ' + usedImg.size);
+})().catch(e => { console.error(e); process.exit(1); });

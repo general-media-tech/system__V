@@ -308,7 +308,7 @@ window.GMT_PUBLIC = 1;</script>
 <body class="bg-white font-sans text-dark pb-24 antialiased selection:bg-primary selection:text-white">
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261202b82"></script>
+  <script src="gmt-core.js?v=20261205a34"></script>
   <script src="gmt-packages.js?v=20261128a9"></script>
   <script src="gmt-store-sync.js?v=20261122n" defer></script>
   <script src="gmt-invoice-tpl.js?v=20261121k"></script>
@@ -3348,9 +3348,20 @@ window.gmtGoogleLens = async function(){
     if (w) w.location.href = u; else window.open(u, '_blank', 'noopener');
 };
 
+/* (seq A1340 «لما برشارك رابط منتج … ما يطلع صوره المتجر») واتساب/فيسبوك ما بيقروا ما بعد «#» ⇐ كانت المعاينة دايماً شعار المتجر.
+   صار الرابط p/<المعرّف>.html (صفحة صغيرة فيها صورة المنتج واسمه وبتفتح المنتج بالمتجر) — إذا إله صفحة (p/index.json)، وإلّا الرابط القديم. */
+let _shareIdx = null;
+function gmtShareIndex() { return _shareIdx || (_shareIdx = fetch('p/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => new Set((j && j.ids) || [])).catch(() => new Set())); }
+let _shareIds = null; try { setTimeout(() => gmtShareIndex().then(x => { _shareIds = x; }), 3000); } catch (_) {}
+function gmtProductShareUrl(id) {
+    const dir = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
+    if (_shareIds && _shareIds.has(String(id))) return dir + 'p/' + String(id).replace(/[^A-Za-z0-9_-]/g, '_') + '.html';
+    return window.location.origin + window.location.pathname + '#product=' + encodeURIComponent(id);
+}
+window.gmtProductShareUrl = gmtProductShareUrl;
 window.shareProduct = function() {
     if (!_pmId) return;
-    const url = window.location.origin + window.location.pathname + '#product=' + encodeURIComponent(_pmId);
+    const url = gmtProductShareUrl(_pmId);
     if (navigator.share) {
         const prod = store.products.find(p => String(p.id) === String(_pmId));
         navigator.share({

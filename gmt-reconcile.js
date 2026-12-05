@@ -12,7 +12,8 @@
   'use strict';
   var doc = global.document;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function num(v) { if (v === '' || v == null) return null; var n = parseInt(String(v).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }), 10); return isFinite(n) && n >= 0 ? n : null; }
+  /* (ADJ-F03 · P17) رقم صحيح بس: «12abc» أو «-3» أو «2.5» ما بينقروا «12» بصمت */
+  function num(v) { if (v === '' || v == null) return null; var t = String(v).trim().replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }); return /^\d{1,6}$/.test(t) ? parseInt(t, 10) : null; }
   function css() {
     if (doc.getElementById('gmt-rc-css')) return;
     var s = doc.createElement('style'); s.id = 'gmt-rc-css';
@@ -35,7 +36,8 @@
       '#gmt-rc .act input{width:100%;text-align:center;font-weight:900}#gmt-rc .d{text-align:center;font-weight:900;font-size:14px;border-radius:8px;padding:4px 0}' +
       '#gmt-rc .d.m{background:#fee2e2;color:#b91c1c}#gmt-rc .d.p{background:#dbeafe;color:#1d4ed8}#gmt-rc .d.z{background:#dcfce7;color:#047857}' +
       '#gmt-rc .foot{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;background:#fff;border-top:1px solid #e5e7eb;z-index:2}' +
-      '#gmt-rc .msg{font-size:12px;font-weight:800;color:#374151}' +
+      '#gmt-rc .msg{font-size:12px;font-weight:800;color:#374151}#gmt-rc[aria-busy=true] .foot button,#gmt-rc[aria-busy=true] .top button{opacity:.55;cursor:progress}' +
+      '#gmt-rc details.lg{font-size:11.5px}#gmt-rc details.lg summary{cursor:pointer;font-weight:800}#gmt-rc details.lg div{color:#374151;padding:1px 0}' +
       '#gmt-rc-lb{position:fixed;inset:0;z-index:2147483100;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;cursor:zoom-out}#gmt-rc-lb img{max-width:96vw;max-height:94vh;border-radius:8px;background:#fff}' +
       '@media (max-width:820px){#gmt-rc .row{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:auto;row-gap:6px}#gmt-rc .row.hd{display:none}' +
       '#gmt-rc .row>input[data-inc]{grid-column:1/2;justify-self:start}#gmt-rc .ph{grid-column:2/6}#gmt-rc .cnt{grid-column:1/6}#gmt-rc .pr{grid-column:1/6}#gmt-rc .top input[data-q]{flex:1 1 100%;width:auto!important}}';
@@ -55,10 +57,10 @@
       '<select data-f aria-label="الفلتر"><option value="all">الكلّ</option><option value="minus">نقص</option><option value="plus">زيادة</option><option value="eq">مطابق</option><option value="nocount">بلا عدد</option><option value="unlinked">غير مربوط بالجرد</option><option value="off">مستثنى</option><option value="rest">في النظام ولم يُعدّ</option></select>' +
       '<input data-q type="search" placeholder="بحث…" style="width:150px"></div>' +
       '<div class="sum" data-sum></div><div class="body" data-body><div class="msg" style="padding:20px">⏳ جارٍ التحميل…</div></div>' +
-      '<div class="foot"><span class="msg" data-msg></span><span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" data-print>🖨️ فاتورة التسوية</button><button type="button" data-labels>🏷️ باركودات (العدد الكلّي)</button><button type="button" data-save>💾 حفظ المسودة</button>' +
-      '<label style="font-size:12px;font-weight:800;display:flex;gap:4px;align-items:center" title="ما في النظام ولم يُعدّ يصير 0 — مع نسخة احتياط للرجوع"><input type="checkbox" data-zero checked> تصفير الفرع</label><button type="button" data-return hidden title="إرجاع الجرد لنقطة البيع بملاحظة — لا شيء يتغيّر في المخزون">↩️ إرجاع للفرع…</button><button type="button" class="g" data-apply>✅ اعتماد التسوية…</button><button type="button" data-revert hidden>↩️ استرجاع النسخة الاحتياطية…</button></span></div>' +
+      '<div class="foot"><span class="msg" data-msg></span><span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" data-print>🖨️ فاتورة التسوية</button><button type="button" data-labels>🏷️ باركودات (العدد الكلّي)</button><button type="button" data-csv title="الفروق بملف Excel/CSV">⬇️ الفروق</button><button type="button" data-save>💾 حفظ المسودة</button>' +
+      '<label style="font-size:12px;font-weight:800;display:flex;gap:4px;align-items:center" title="ما في النظام ولم يُعدّ يصير 0 — مع نسخة احتياط للرجوع"><input type="checkbox" data-zero checked> تصفير الفرع</label><button type="button" data-return hidden title="إرجاع الجرد لنقطة البيع بملاحظة — لا شيء يتغيّر في المخزون">↩️ إرجاع للفرع…</button><button type="button" data-reopen hidden title="الجرد مرجوع للفرع — كمّله إنت بدل ما تستنّى">🔓 إعادة فتح…</button><button type="button" class="g" data-apply>✅ اعتماد التسوية…</button><button type="button" data-revert hidden>↩️ استرجاع النسخة الاحتياطية…</button></span></div>' +
       '<datalist id="gmt-rc-dl"></datalist>';
-    root.setAttribute('data-gmt-modal', ''); root._gmtClose = close;   /* زرّ رجوع الهاتف بيسكّرها (الملحق «ح» ١ · seq B1117) */
+    root.setAttribute('data-gmt-modal', '');   /* زرّ رجوع الهاتف بيسكّرها (الملحق «ح» ١ · seq B1117) — بالحفظ التلقائي تحت (safeClose) */
     doc.body.appendChild(root);
     var $ = function (s) { return root.querySelector(s); };
     var S = { rec: null, items: [], live: {}, rest: [], f: 'all', q: '', dirty: false };
@@ -66,13 +68,26 @@
     var byName = {}; prods.forEach(function (p) { if (p && p.name) byName[String(p.name).trim()] = p; });
     $('#gmt-rc-dl').innerHTML = prods.slice(0, 4000).map(function (p) { return '<option value="' + esc(p.name) + '">'; }).join('');
     function say(t) { $('[data-msg]').textContent = t || ''; }
-    $('[data-x]').onclick = function () { if (S.dirty && !global.confirm('تعديلاتٌ لم تُحفظ على المسودة — إغلاق دون حفظ؟')) return; close(); if (ctx.onClose) ctx.onClose(); };
+    /* (ADJ-F03 · P17) كلّ زرّ بيكتب = عمليّة وحدة: الكبسة التانية وهو شغّال ما بتعمل شي (كانت كبستين «اعتماد» ⇐ فاتورتين تسوية) */
+    var busy = false;
+    function guard(fn) { return async function () { if (busy) return; busy = true; root.setAttribute('aria-busy', 'true'); try { return await fn.apply(this, arguments); } finally { busy = false; root.removeAttribute('aria-busy'); } }; }
+    function locked() { var st = S.rec && S.rec.details && S.rec.details.status; return st === 'applied' || st === 'returned'; }
+    /* (ADJ-F03 · seq 1160 «الأدمن ما في داعي يعمل شي») الإغلاق ⇐ المسودة بتنحفظ لحالها بدل سؤال «إغلاق دون حفظ؟» — وزرّ رجوع الهاتف كمان (كان بيسكّر وبيضيّع التعديل) */
+    async function autoSave(why) { if (!S.dirty || !S.rec || locked()) return true; say('⏳ حفظ المسودة…'); var okS = await save(null, why || 'حفظ تلقائي'); if (okS) say('💾 انحفظت المسودة لحالها — المخزون ما تغيّر'); return okS; }
+    var safeClose = guard(async function () { if (!(await autoSave('حفظ تلقائي عند الإغلاق'))) return; close(); if (ctx.onClose) ctx.onClose(); });
+    root._gmtClose = function () { safeClose(); };
+    $('[data-x]').onclick = safeClose;
 
     var lr = await sb('GET', '/rest/v1/stock_counts?select=id,branch_key,branch_name,counted_by,created_at,details&order=id.desc&limit=30');
     var recs = (lr && Array.isArray(lr.data) ? lr.data : []).filter(function (r) { return r && r.details && Array.isArray(r.details.items); });
     if (!recs.length) { $('[data-body]').innerHTML = '<div class="msg" style="padding:20px">لا مسودات جرد بعد.</div>'; return; }
     $('[data-draft]').innerHTML = recs.map(function (r) { var st = ST_LBL[r.details.status] || '📝 مسودة'; return '<option value="' + r.id + '">' + st + ' · #' + r.id + ' · ' + esc(r.branch_name || r.branch_key) + ' · ' + esc(String(r.created_at || '').slice(0, 10)) + '</option>'; }).join('');
-    $('[data-draft]').onchange = function () { load(recs.find(function (r) { return String(r.id) === this.value; }, this)); };
+    /* (ADJ-F03) تبديل المسودة كان بيمسح التعديل غير المحفوظ بصمت ⇐ بتنحفظ أوّلاً */
+    $('[data-draft]').onchange = guard(async function () {
+      var v = this.value, sel = this;
+      if (!(await autoSave('حفظ تلقائي عند تبديل المسودة'))) { sel.value = String(S.rec.id); return; }
+      await load(recs.find(function (r) { return String(r.id) === v; }));
+    });
 
     async function liveQty(ids) {
       for (var k = 0; k < ids.length; k += 60) {
@@ -133,19 +148,26 @@
         '<span class="chip r">نقص ' + mi.length + ' بنداً (−' + sm(mi) + ' قطعة)</span><span class="chip b">زيادة ' + pl.length + ' بنداً (+' + sm(pl) + ' قطعة)</span>' +
         '<span class="chip r" title="في النظام ولم يُعدّ — يصير 0 عند «تصفير الفرع»">لم يُعدّ ' + S.rest.length + ' (−' + S.rest.reduce(function (s, p) { return s + Math.max(0, Number(p[bk]) || 0); }, 0) + ' قطعة)</span>' +
         '<span class="chip">غير مربوط ' + S.items.filter(function (i) { return !i.id; }).length + '</span><span class="chip">مستثنى ' + S.items.filter(function (i) { return !i.include; }).length + '</span>' +
-        (S.rec.details.sources ? '<span class="chip">' + S.rec.details.sources.map(function (s) { return esc(s.label); }).join(' · ') + '</span>' : '');
+        (S.rec.details.sources ? '<span class="chip">' + S.rec.details.sources.map(function (s) { return esc(s.label); }).join(' · ') + '</span>' : '') +
+        logHtml();
     }
+    /* (ADJ-D02 · الملحق «ح» ٦) سجلّ المسودة: مين · إيمتى · شو — الأحدث فوق */
+    function logHtml() {
+      var L = (S.rec.details.log || []).slice().reverse(); if (!L.length) return '';
+      return '<details class="lg" data-log><summary>🕓 السجلّ (' + L.length + ')</summary>' + L.slice(0, 30).map(function (x) { return '<div>' + esc(String(x.at || '').slice(0, 16).replace('T', ' ')) + ' · ' + esc(x.by || '—') + ' · ' + esc(x.act || '') + (x.note ? ' — ' + esc(x.note) : '') + '</div>'; }).join('') + '</details>';
+    }
+    function audit(action, reason) { try { if (global.GMTAudit && GMTAudit.log) GMTAudit.log({ action: action, entity: 'stock_counts', entityId: S.rec.id, entityName: bn, reason: reason }); } catch (_) {} }
     function rowHtml(i, ix) {
-      var d = diffOf(i), photos = (i.photos || []).slice(0, 3).map(function (u) { return '<img src="' + esc(u) + '" loading="lazy" data-lb="' + esc(u) + '" alt="">'; }).join('') +
+      var lk = locked() ? ' disabled' : '', d = diffOf(i), photos = (i.photos || []).slice(0, 3).map(function (u) { return '<img src="' + esc(u) + '" loading="lazy" data-lb="' + esc(u) + '" alt="">'; }).join('') +
         (i.pages || []).map(function (u) { var m = /page-(\d+)/.exec(u); return '<span class="pg" data-lb="' + esc(u) + '">مستودع ص' + (m ? +m[1] : '') + '</span>'; }).join('');
       return '<div class="row' + (i.include ? '' : ' off') + '" data-ix="' + ix + '">' +
-        '<input type="checkbox" data-inc ' + (i.include ? 'checked' : '') + ' ' + (i.id ? '' : 'disabled') + ' title="داخل التسوية">' +
+        '<input type="checkbox" data-inc ' + (i.include ? 'checked' : '') + ' ' + (i.id && !lk ? '' : 'disabled') + ' title="داخل التسوية">' +
         '<div class="ph">' + (photos || '<span style="font-size:11px;color:#9ca3af">—</span>') + '</div>' +
         '<div class="cnt"><div class="lbl">' + esc(i.counted_as) + '</div>' + (i.note ? '<div class="note">' + esc(i.note) + '</div>' : '') + '</div>' +
-        '<div class="pr"><div class="nm' + (i.id ? '' : ' none') + '">' + (i.id ? esc(i.name) : '— غير مربوط بالجرد —') + '</div><input list="gmt-rc-dl" data-link placeholder="' + (i.id ? 'تغيير المنتج…' : 'اربطه بمنتج…') + '"></div>' +
+        '<div class="pr"><div class="nm' + (i.id ? '' : ' none') + '">' + (i.id ? esc(i.name) : '— غير مربوط بالجرد —') + '</div><input list="gmt-rc-dl" data-link' + lk + ' placeholder="' + (i.id ? 'تغيير المنتج…' : 'اربطه بمنتج…') + '"></div>' +
         '<div class="n">' + (i.shop == null ? '—' : i.shop) + '<small>المحلّ</small></div>' +
         '<div class="n">' + (i.store == null ? '—' : i.store) + '<small>المستودع</small></div>' +
-        '<div class="act"><input data-act inputmode="numeric" value="' + (i.actual == null ? '' : i.actual) + '" aria-label="الفعلي"><small style="display:block;text-align:center;font-size:10px;color:#6b7280;font-weight:700">الفعلي</small></div>' +
+        '<div class="act"><input data-act' + lk + ' inputmode="numeric" value="' + (i.actual == null ? '' : i.actual) + '" aria-label="الفعلي"><small style="display:block;text-align:center;font-size:10px;color:#6b7280;font-weight:700">الفعلي</small></div>' +
         '<div class="n">' + (i.sys_at != null ? i.sys_at : (i.system == null ? '—' : i.system)) + '<small>' + (i.sys_at != null ? 'المسجّل عند العدّ' : 'النظام') + '</small>' +
           (i.sys_at != null && i.system != null && i.system !== i.sys_at ? '<small style="color:#b45309" title="تغيّر بعد العدّ (بيع/نقل) — التسوية تطبّق الفرق على الحاليّ">الآن ' + i.system + '</small>' : '') + '</div>' +
         '<div class="d ' + cls(i) + '">' + (d == null ? '—' : (d > 0 ? '+' : '') + d) + '</div></div>';
@@ -164,6 +186,7 @@
       var det = S.rec.details || {};
       $('[data-revert]').hidden = !(det.status === 'applied' && det.backup && !det.reverted_at);
       $('[data-return]').hidden = !(det.status === 'submitted' || det.status === 'resubmitted');
+      $('[data-reopen]').hidden = det.status !== 'returned';
       var isAdd = det.mode === 'add'; $('[data-zero]').parentNode.hidden = isAdd; $('[data-apply]').textContent = isAdd ? '➕ إصدار فاتورة إضافية…' : '✅ اعتماد التسوية…';
       if (S.f === 'rest') { $('[data-body]').innerHTML = restHtml() || '<div class="msg" style="padding:20px">كلّ ما في الفرع معدود.</div>'; $('[data-apply]').disabled = det.status === 'applied'; $('[data-save]').disabled = det.status === 'applied'; return; }
       var idx = S.items.map(function (i, ix) { return ix; }).filter(function (ix) { return pass(S.items[ix]); });
@@ -176,9 +199,14 @@
     function lightbox(u) { var lb = doc.createElement('div'); lb.id = 'gmt-rc-lb'; lb.innerHTML = '<img src="' + esc(u) + '" alt="">'; lb.onclick = function () { lb.remove(); }; doc.body.appendChild(lb); }
     $('[data-body]').addEventListener('click', function (e) { var t = e.target.closest('[data-lb]'); if (t) lightbox(t.getAttribute('data-lb')); });
     $('[data-body]').addEventListener('change', async function (e) {
-      var row = e.target.closest('[data-ix]'); if (!row) return; var i = S.items[+row.getAttribute('data-ix')]; S.dirty = true;
+      var row = e.target.closest('[data-ix]'); if (!row || locked()) return; var i = S.items[+row.getAttribute('data-ix')];
+      if (e.target.matches('[data-act]')) {
+        var raw = String(e.target.value || '').trim(), v = num(raw);
+        if (raw !== '' && v == null) { e.target.value = i.actual == null ? '' : i.actual; say('⚠️ «' + raw + '» مو عدد — اكتب أرقام بس (0 أو أكتر)'); return; }
+        S.dirty = true; i.actual = v; if (v == null) i.include = false; paint(); return;
+      }
+      S.dirty = true;
       if (e.target.matches('[data-inc]')) { i.include = e.target.checked; paint(); return; }
-      if (e.target.matches('[data-act]')) { var v = num(e.target.value); i.actual = v; if (v == null) i.include = false; paint(); return; }
       if (e.target.matches('[data-link]')) {
         var p = byName[String(e.target.value || '').trim()]; if (!p) { say('⚠️ اختر اسم منتجٍ من القائمة كما هو'); return; }
         i.id = String(p.id); i.name = p.name; await liveQty([i.id]); i.system = Number((S.live[i.id] || {})[bk]) || 0; if (i.actual != null) i.include = true;
@@ -187,23 +215,47 @@
     });
     $('[data-f]').onchange = function () { S.f = this.value; paint(); };
     $('[data-q]').oninput = function () { S.q = this.value.trim(); paint(); };
-    async function save(extra) {
-      var det = Object.assign({}, S.rec.details, { items: S.items, edited_at: new Date().toISOString(), edited_by: ctx.operator || null }, extra || {});
+    async function save(extra, act, note) {
+      var now = new Date().toISOString(), log = (S.rec.details.log || []).slice(-199);
+      if (act) log.push({ at: now, by: ctx.operator || 'الأدمن', act: act, note: note || undefined });
+      var det = Object.assign({}, S.rec.details, { items: S.items, edited_at: now, edited_by: ctx.operator || null, log: log }, extra || {});
       var r = await sb('PATCH', '/rest/v1/stock_counts?id=eq.' + encodeURIComponent(S.rec.id), { details: det }, { Prefer: 'return=representation' });
       if (r && !r.error && Array.isArray(r.data) && r.data[0]) { S.rec.details = r.data[0].details; S.dirty = false; return true; }
       say('❌ لم تُحفظ المسودة: ' + ((r && r.error && (r.error.message || r.error)) || 'تعذّر')); return false;
     }
-    $('[data-save]').onclick = async function () { say('⏳ حفظ…'); if (await save()) say('💾 حُفظت المسودة — المخزون لم يتغيّر'); };
+    $('[data-save]').onclick = guard(async function () { say('⏳ حفظ…'); if (await save(null, 'حفظ المسودة')) say('💾 حُفظت المسودة — المخزون لم يتغيّر'); });
     /* (TASK-A0574) «أو تراجعني»: إرجاع الجرد لنقطة البيع بملاحظة — تراه عند فتح الجرد وتعيد عدّ ما طُلب ثمّ ترسل من جديد */
-    $('[data-return]').onclick = async function () {
+    $('[data-return]').onclick = guard(async function () {
       var note = global.GMTAsk && GMTAsk.prompt ? await GMTAsk.prompt('ماذا يعيد الفرع؟ (مثال: أعد عدّ العدسات — الفرق كبير)', { title: '↩️ إرجاع الجرد لـ«' + bn + '»', okText: 'إرجاع' }) : global.prompt('ملاحظة للفرع');
       if (note == null) return;
       note = String(note).trim() || 'راجع العدّ وأعد الإرسال';
       var flagged = S.items.filter(function (i) { return i.include === false || (diffOf(i) || 0) !== 0; }).map(function (i) { return i.id; }).filter(Boolean);
-      if (!(await save({ status: 'returned', returned_note: note, returned_at: new Date().toISOString(), returned_by: ctx.operator || 'الأدمن', returned_items: flagged }))) return;
-      try { if (global.GMTAudit && GMTAudit.log) GMTAudit.log({ action: 'stock_count_return', entity: 'stock_counts', entityId: S.rec.id, entityName: bn, reason: note }); } catch (_) {}
+      if (!(await save({ status: 'returned', returned_note: note, returned_at: new Date().toISOString(), returned_by: ctx.operator || 'الأدمن', returned_items: flagged }, 'إرجاع للفرع', note))) return;
+      audit('stock_count_return', note);
       paint(); say('↩️ أُرجع الجرد #' + S.rec.id + ' لـ«' + bn + '»: ' + note + ' — المخزون لم يتغيّر');
-      var o = $('[data-draft] option[value="' + S.rec.id + '"]'); if (o) o.textContent = ST_LBL.returned + ' · #' + S.rec.id + ' · ' + bn;
+      optLabel();
+    });
+    function optLabel() { var o = $('[data-draft] option[value="' + S.rec.id + '"]'); if (o) o.textContent = (ST_LBL[S.rec.details.status] || ST_LBL.draft) + ' · #' + S.rec.id + ' · ' + bn + ' · ' + String(S.rec.created_at || '').slice(0, 10); }
+    /* (ADJ-D01) «إعادة فتح بسبب»: الجرد المرجوع للفرع ⇐ الأدمن بيكمّله هوّ (بلا ما يستنّى إعادة الإرسال) — السبب بالسجلّ */
+    $('[data-reopen]').onclick = guard(async function () {
+      var why = global.GMTAsk && GMTAsk.prompt ? await GMTAsk.prompt('ليش عم تفتحها؟', { title: '🔓 إعادة فتح الجرد #' + S.rec.id, okText: 'افتح', suggest: ['بكمّل المراجعة أنا', 'الفرع ما رح يعيد العدّ', 'تصحيح ربط منتجات'] }) : global.prompt('ليش عم تفتحها؟');
+      if (why == null) return; why = String(why).trim() || 'إعادة فتح من الإدارة';
+      if (!(await save({ status: 'draft', reopened_at: new Date().toISOString(), reopened_by: ctx.operator || 'الأدمن', reopened_note: why }, 'إعادة فتح', why))) return;
+      audit('stock_count_reopen', why); paint(); optLabel(); say('🔓 انفتحت المسودة #' + S.rec.id + ' — عدّل واعتمد (المخزون ما تغيّر)');
+    });
+    /* (ADJ-D01 · الملحق «ح» ١١) ⬇️ الفروق CSV: كلّ سطر فيه فرق + غير المربوط + ما لم يُعدّ */
+    function csvRows() {
+      var out = [['المعدود', 'المنتج', 'الباركود', 'المحلّ', 'المستودع', 'الفعلي', 'النظام', 'الفرق', 'داخل التسوية', 'ملاحظة']];
+      S.items.forEach(function (i) { var d = diffOf(i); if (i.id && d === 0) return; var L = S.live[i.id] || {}; out.push([i.counted_as, i.name || 'غير مربوط', L.barcode || '', i.shop, i.store, i.actual, i.sys_at != null ? i.sys_at : i.system, d, i.include ? 'نعم' : 'لا', i.note || '']); });
+      S.rest.forEach(function (p) { var v = Number(p[bk]) || 0; out.push(['لم يُعدّ', p.name, p.barcode || '', '', '', 0, v, -v, $('[data-zero]').checked ? 'تصفير' : 'لا', '']); });
+      return out;
+    }
+    $('[data-csv]').onclick = function () {
+      var rows = csvRows(); if (rows.length < 2) { say('ما في فروق'); return; }
+      var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      var txt = '\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\n');
+      try { var a = doc.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = 'فروق-الجرد-' + bn + '-' + S.rec.id + '.csv'; doc.body.appendChild(a); a.click(); a.remove(); } catch (_) {}
+      root._lastCsv = txt; say('⬇️ ' + (rows.length - 1) + ' سطر فروق');
     };
     /* (seq 540) «ممكن يطلع عندي أشياء لسه ما مجرودة … فاتورة تسوية أخرى ولكن إضافة فوقها وباركوداتها» — مسودة mode=add:
        الاعتماد ⇐ فاتورةٌ واردة إلى الفرع (بانتظار «استلام» نقطة البيع) بكمّية كلّ سطرٍ مربوط — تُضاف فوق الموجود · لا تصفير */
@@ -232,10 +284,11 @@
         'فاتورة تسوية من الجرد — ' + bn + ' · إضافة', 'إضافة فوق الموجود — مطابقة الجرد #' + S.rec.id + ' · تُضاف عند «استلام» الفاتورة في نقطة البيع');
       if (ps.error) { say('❌ ' + ps.error); return; }
       var num = ps.num;
-      await save({ status: 'applied', applied_at: new Date().toISOString(), applied_by: by, numbers: [num], settle_status: 'pending_receive' });
+      await save({ status: 'applied', applied_at: new Date().toISOString(), applied_by: by, numbers: [num], settle_status: 'pending_receive' }, 'إصدار فاتورة إضافية', num); audit('stock_count_apply', num);
       paint(); say('✅ صدرت ' + num + ' — بانتظار «استلامها» في نقطة بيع «' + bn + '» (ومنها «🏷️ باركودات الفاتورة»)');
     }
-    $('[data-apply]').onclick = async function () {
+    $('[data-apply]').onclick = guard(async function () {
+      if (locked()) return;
       if ((S.rec.details || {}).mode === 'add') return applyAdd();
       var zero = $('[data-zero]').checked;
       await loadRest();
@@ -243,10 +296,11 @@
       var zr = zero ? S.rest.filter(function (p) { return (Number(p[bk]) || 0) !== 0; }) : [];
       if (!on.length && !zr.length) { snd('countMatch'); say('لا فروقات داخل التسوية'); return; }
       var mi = on.filter(function (i) { return diffOf(i) < 0; }), pl = on.filter(function (i) { return diffOf(i) > 0; });
-      var txt = 'فاتورة تسوية «' + bn + '» من الجرد:\n• نقص ' + mi.length + ' بنداً (−' + mi.reduce(function (s, i) { return s - diffOf(i); }, 0) + ')\n• زيادة ' + pl.length + ' بنداً (+' + pl.reduce(function (s, i) { return s + diffOf(i); }, 0) + ')\n\n' +
-        (S.items.some(function (i) { return i.sys_at != null; }) ? 'جرد نقطة البيع ⇐ فاتورتان:\n🔻 «فاتورة عجز» بالنقص — يُخصم الآن\n🔺 «فاتورة تسوية جديدة» بالزيادة — تصل نقطة البيع بانتظار «استلامها» (ومنها الباركودات)\nالفرق = فرق العدّ (ما بيع أو نُقل بعد العدّ يبقى محسوباً).\n' : 'تصير كمّية كلّ بندٍ في «' + bn + '» = «الفعلي» (الفرق يُحسب من قراءةٍ حيّة لحظة الاعتماد).\n') +
-        (zero ? '• تصفير الفرع: ' + zr.length + ' منتجاً في النظام لم يُعدّ ⇐ 0 (−' + zr.reduce(function (s, p) { return s + (Number(p[bk]) || 0); }, 0) + ' قطعة)\n' : '') +
-        'الأسطر المستثناة وغير المربوطة لا تُلمس.\n\n💾 تُحفظ قبل التطبيق نسخةٌ احتياطية بكمّيات «' + bn + '» الحاليّة كلّها — للرجوع إليها بزرّ «↩️ استرجاع».';
+      /* (ADJ-F03) ملخّص أرقام بس — بلا شرح طويل */
+      var txt = '🔻 نقص: ' + mi.length + ' بند (−' + mi.reduce(function (s, i) { return s - diffOf(i); }, 0) + ' قطعة)\n🔺 زيادة: ' + pl.length + ' بند (+' + pl.reduce(function (s, i) { return s + diffOf(i); }, 0) + ' قطعة)\n' +
+        (zero ? '⓪ تصفير ما لم يُعدّ: ' + zr.length + ' بند (−' + zr.reduce(function (s, p) { return s + (Number(p[bk]) || 0); }, 0) + ' قطعة)\n' : '') +
+        (S.items.some(function (i) { return i.sys_at != null; }) ? '⇐ فاتورة عجز (بتنخصم هلّق) + فاتورة زيادة (بتستنّى استلام «' + bn + '»)\n' : '') +
+        '💾 نسخة احتياطية تلقائية · ↩️ فيك ترجع.';
       var ok = global.GMTAsk && GMTAsk.confirm ? await GMTAsk.confirm(txt, { title: '✅ اعتماد التسوية', okText: 'اعتماد' }) : global.confirm(txt);
       if (!ok) return;
       var pw = global.GMTAuth && GMTAuth.ask ? await GMTAuth.ask('sovereign', '🔒 اعتماد فاتورة تسوية «' + bn + '» من الجرد') : true;
@@ -276,7 +330,9 @@
         }
         if (nums2.length) snd('countMismatch');
         await save({ status: nums2.length ? 'applied' : S.rec.details.status, applied_at: nums2.length ? new Date().toISOString() : null, applied_by: by, numbers: nums2,
-          deficit_number: dNum, surplus_number: sNum, settle_status: sNum ? 'pending_receive' : null, failed: R2.failed || [] });
+          deficit_number: dNum, surplus_number: sNum, settle_status: sNum ? 'pending_receive' : null, failed: R2.failed || [] }, nums2.length ? 'اعتماد التسوية' : null, nums2.join(' + '));
+        if (nums2.length) audit('stock_count_apply', nums2.join(' + '));
+        optLabel();
         await liveQty(S.items.filter(function (i) { return i.id; }).map(function (i) { return String(i.id); }));
         S.items.forEach(function (i) { if (i.id && S.live[i.id]) i.system = Number(S.live[i.id][bk]) || 0; });
         await loadRest(); paint();
@@ -290,16 +346,17 @@
         onProgress: function (k, n, name) { say('🧾 ' + k + ' / ' + n + ' — ' + name); } });
       var nums = (R && R.numbers) || [];
       if (nums.length) snd('countMismatch');   /* (OWN-12#13) اعتُمدت تسويةٌ بفروقات ⇒ «الجرد غير مطابق» */
-      await save({ status: nums.length ? 'applied' : S.rec.details.status, applied_at: nums.length ? new Date().toISOString() : null, applied_by: by, numbers: nums, failed: (R && R.failed) || [] });
+      await save({ status: nums.length ? 'applied' : S.rec.details.status, applied_at: nums.length ? new Date().toISOString() : null, applied_by: by, numbers: nums, failed: (R && R.failed) || [] }, nums.length ? 'اعتماد التسوية' : null, nums.join(' + '));
+      if (nums.length) audit('stock_count_apply', nums.join(' + ')); optLabel();
       await liveQty(S.items.filter(function (i) { return i.id; }).map(function (i) { return String(i.id); }));
       S.items.forEach(function (i) { if (i.id && S.live[i.id]) i.system = Number(S.live[i.id][bk]) || 0; });
       await loadRest(); paint();
       say(nums.length ? '✅ صدرت فاتورة التسوية: ' + nums.join(' + ') + ' · طُبّق ' + R.applied + (R.failed.length ? ' · تعذّر ' + R.failed.length : '') : '❌ ' + ((R && R.error) || 'لم تُطبَّق'));
       if (ctx.onApplied) try { ctx.onApplied(R); } catch (_) {}
-    };
+    });
     function lineOf(pid, name, after) { var L = S.live[pid] || {}; return { product_id: pid, name: name || L.name || '', barcode: L.barcode || '', image_url: (L.image_url && !/^data:/.test(L.image_url)) ? L.image_url : '', after: after, unit_cost: Number(L.cost_price) || 0 /* (د١) الكلفة الواصلة */, sale_price: Number(L.price) || 0 }; }
     /* ↩️ الرجوع إلى النسخة الاحتياطية: كلّ منتجٍ لمسته التسوية يعود لكمّيته قبلها — بفاتورة تسويةٍ عكسية */
-    $('[data-revert]').onclick = async function () {
+    $('[data-revert]').onclick = guard(async function () {
       var det = S.rec.details || {}, bkp = det.backup || {}, ids = Object.keys(bkp); if (!ids.length) return;
       var t = 'استرجاع كمّيات «' + bn + '» كما كانت قبل التسوية (' + String(det.backup_at || '').slice(0, 16).replace('T', ' ') + '):\n' + ids.length + ' منتجاً — بفاتورة تسويةٍ عكسية.';
       var ok = global.GMTAsk && GMTAsk.confirm ? await GMTAsk.confirm(t, { title: '↩️ استرجاع النسخة الاحتياطية', okText: 'استرجاع' }) : global.confirm(t);
@@ -310,12 +367,12 @@
       var R = await GMTStock.rebuild({ branch: { key: bk, name: bn }, mode: 'local', by: by, receivedBy: by, titleTag: 'استرجاع ما قبل التسوية', kind: 'استرجاع النسخة الاحتياطية — مطابقة #' + S.rec.id,
         lines: ids.map(function (pid) { return lineOf(pid, '', Number(bkp[pid]) || 0); }), onProgress: function (k, n, name) { say('↩️ ' + k + ' / ' + n + ' — ' + name); } });
       var nums = (R && R.numbers) || [];
-      if (nums.length || (R && R.ok)) await save({ reverted_at: new Date().toISOString(), reverted_by: by, revert_numbers: nums, status: 'draft' });
+      if (nums.length || (R && R.ok)) { await save({ reverted_at: new Date().toISOString(), reverted_by: by, revert_numbers: nums, status: 'draft' }, 'استرجاع النسخة الاحتياطية', nums.join(' + ')); audit('stock_count_revert', nums.join(' + ')); optLabel(); }
       await liveQty(S.items.filter(function (i) { return i.id; }).map(function (i) { return String(i.id); }));
       S.items.forEach(function (i) { if (i.id && S.live[i.id]) i.system = Number(S.live[i.id][bk]) || 0; });
       await loadRest(); paint();
       say(R && R.ok ? '↩️ عادت الكمّيات كما كانت — ' + (nums.join(' + ') || 'لا فرق') : '❌ ' + ((R && (R.error || (R.failed[0] && R.failed[0].why))) || 'تعذّر'));
-    };
+    });
     /* 🏷️ باركودات الفاتورة: كلّ منتجٍ مربوط بعدده الكلّي (المحلّ + المستودع) */
     $('[data-labels]').onclick = function () {
       var it = S.items.filter(function (i) { return i.id && i.actual > 0; }).map(function (i) { var L = S.live[i.id] || {}; return { name: i.name || L.name || '', barcode: L.barcode || '', qty: i.actual }; }).filter(function (x) { return x.barcode; });

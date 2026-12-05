@@ -194,8 +194,23 @@
   /* (TASK-0286 · المالك seq 227 «من داخل نقطه البيع او الجرد يصير في عندي مشاركه رابطه على المتجر بدلا من العرض في المتجر ثم ندخل عليه
      ثم ننسخ الرابط») رابط الزبون (بلا ?direct=1) ⇒ قائمة المشاركة في الهاتف فوراً (ضمن ضغطة الزرّ نفسها — سفاري يرفضها بعد انتظار)،
      وإن لم تتوفّر أو فشلت ⇒ يُنسخ الرابط للحافظة ويُقال ذلك. */
+  /* (seq A1340 «لما برشارك رابط منتج … ما يطلع صوره المتجر») واتساب ما بيقرا ما بعد «#» ⇐ رابط المشاركة للزبون = p/<المعرّف>.html
+     (صفحة فيها صورة المنتج واسمه وبتفتحه بالمتجر — tools/make_share_pages.js) إذا إلها صفحة بـp/index.json، وإلّا الرابط القديم */
+  var _shareIds = null;
+  function shareIdsLoad() {
+    if (_shareIds) return; _shareIds = {};
+    try { g.fetch(new URL('p/index.json', g.location.href).href, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { ((j && j.ids) || []).forEach(function (i) { _shareIds[String(i)] = 1; }); }).catch(function () {}); } catch (_) {}
+  }
+  try { if (g.fetch && g.setTimeout) g.setTimeout(shareIdsLoad, 4000); } catch (_) {}
+  function sharePageUrl(url) {
+    try {
+      var x = new URL(url, g.location.href), m = /^#product=([^&]+)/.exec(x.hash), id = m ? decodeURIComponent(m[1]) : '';
+      if (!id || !/\/store\.html$/i.test(x.pathname) || !_shareIds || !_shareIds[id]) return url;
+      return new URL('p/' + id.replace(/[^A-Za-z0-9_-]/g, '_') + '.html', x.href).href;
+    } catch (_) { return url; }
+  }
   function shareStore(u, name) {
-    var url = storeLink(u, true);
+    var url = sharePageUrl(storeLink(u, true));
     var say = function (m, t) { try { if (g.showToast) g.showToast(m, t); } catch (_) {} };
     if (!url) { say('لا يوجد رابط متجر لهذا المنتج حالياً', 'inf'); return Promise.resolve(false); }
     var copy = function () {
