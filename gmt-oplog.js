@@ -87,6 +87,7 @@
 
   function actor() {
     try { if (global.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()) { var n = GMTRole.name && GMTRole.name(); return n ? 'الأدمن ' + n : 'الأدمن'; } } catch (_) {}
+    try { var cu = global.currentUser; if (cu && (cu.display_name || cu.username)) return cu.display_name || cu.username; } catch (_) {}   /* (seq A1348) موظّف نقطة البيع المسجَّل */
     try { var s = JSON.parse(ls('gmt_session') || 'null'); if (s && (s.display_name || s.username)) return s.display_name || s.username; } catch (_) {}
     var op = ls('gmt_operator_name'); if (op) return op;
     return 'غير معروف';

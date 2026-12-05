@@ -467,6 +467,9 @@ class H(BaseHTTPRequestHandler):
                 r[br] = max(0, cur + delta)
                 if br in ('china', 'germany'): _transit_fix({str(pid)})
                 return self.reply(200, r[br])
+            if fn == 'gmt_server_now':                  # (POS-F05) ساعة الخادم — OPTS srv_now يزيّفها
+                import datetime as _dt
+                return self.reply(200, OPTS.get('srv_now') or _dt.datetime.now(_dt.timezone.utc).isoformat())
             if fn == 'next_stock_transfer_number':      # كالقاعدة: TRF-00011 (أكبر رقمٍ بخمس خانات + 1)
                 nums = [int(m2.group(1)) for r in tbl('branch_stock_transfers') for m2 in [re.match(r'^TRF-(\d{5})$', str(r.get('transfer_number') or ''))] if m2]
                 return self.reply(200, 'TRF-%05d' % ((max(nums) if nums else 0) + 1))

@@ -93,4 +93,13 @@ const silent = [];
 ['inventory.html', 'pos.html', 'orders.html', 'purchase.html'].forEach(f => { const s = read(f); const re = /function (\w*[Oo]pen\w*)\([^)]*\)\s*\{\s*\n?\s*const p = [^;]+;\s*if \(!p[^)]*\) return;/g; let m; while ((m = re.exec(s))) silent.push(f + ':' + m[1]); });
 ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّا ما تلاقي المنتج (لازم احتياط أو رسالة — seq A1229) ' + silent.join(' · '));
 
+/* ── P21 (A1348): «مين عمل» بالسجلّ لازم يكون إنسان — مو اسم الفرع ولا «غير معروف» لمّا الموظّف مسجَّل ── */
+{ const st = read('gmt-staff.js'), ol = read('gmt-oplog.js');
+  const a = (st.match(/function actor\(\) \{[\s\S]*?\n  \}/) || [''])[0], b = (ol.match(/function actor\(\) \{[\s\S]*?\n  \}/) || [''])[0];
+  ok(/currentUser/.test(a) && /currentUser/.test(b) && !/\|\| localStorage\.getItem\('gmt_branch'\) \|\|/.test(a),
+    'P21: فاعل السجلّ (GMTAudit + GMTOpLog) بيقرا الموظّف المسجَّل أوّلاً — ما بيكتب اسم الفرع كأنه شخص (seq A1348)'); }
+/* ── P22 (A1348): كلّ وقت بينكتب بالقاعدة من نقطة البيع من ساعة الخادم ── */
+{ const pos = read('pos.html'); const bad = pos.split('\n').filter(l => /\b(\w+_at|close_date|last_login)\s*:\s*new Date\(/.test(l)).length;
+  ok(!bad && /GMTClock/.test(read('gmt-core.js')), 'P22: نقطة البيع ما بتكتب «xxx_at: new Date()» — من GMTClock (ساعة الخادم · seq A1348) ' + bad); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

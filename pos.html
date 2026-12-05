@@ -1241,7 +1241,7 @@ window.GMT_FEATURES = [
 </script>
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261205a34"></script>
+  <script src="gmt-core.js?v=20261205a39"></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
   <script src="gmt-invoice-tpl.js?v=20261121k"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
@@ -1273,7 +1273,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261202b80" defer></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261202b82"></script>
+<script src="gmt-staff.js?v=20261205a39"></script>
 <script src="gmt-custledger.js?v=20261127b47"></script>
 <script src="gmt-quotes.js?v=20261125b13"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
@@ -2607,6 +2607,11 @@ function showLoading(msg){ return showLoad(msg); }
 function hideLoading(){ return hideLoad(); }
 function sbFetch(url, opts){ return sbFetchTimeout(url, opts); }
 
+/* ⏱️ (POS-F05 · seq A1348) ساعة الخادم لكلّ وقت/تاريخ بينكتب بالقاعدة — الجهاز بساعة غلط ما بيأثّر (GMTClock بـgmt-core) */
+const _srvIso = () => (window.GMTClock ? GMTClock.iso() : new Date().toISOString());
+const _srvToday = () => (window.GMTClock ? GMTClock.today() : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10));
+const _srvDayStart = () => { if (window.GMTClock) return GMTClock.dayStart(); const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+try { window.GMTClock && GMTClock.sync(); } catch (_) {}
 function showToast(msg, type = 'inf') {
   const t = document.createElement('div');
   t.className = 'toast ' + type;
@@ -3471,7 +3476,7 @@ async function _confirmIncomingTransfer(id) {
   /* الحالة النهائية: تُعاد المحاولة ٣ مرّات عند انقطاعٍ عابر أو خطأ خادم (5xx) — كان طلباً واحداً يضيع مع أوّل انقطاع */
   let statusSaved = false;
   const _final = JSON.stringify(allOk
-    ? Object.assign({ status: 'received', received_at: new Date().toISOString(), received_by: _who }, _photoUrl ? { signature_url: _photoUrl } : {},
+    ? Object.assign({ status: 'received', received_at: _srvIso(), received_by: _who }, _photoUrl ? { signature_url: _photoUrl } : {},
                     _splitOk ? { note: (t.note ? t.note + ' | ' : '') + 'فُصل ' + _hard.length + ' بند إلى ' + _split.number + ': ' + _hard.map(f => f.name).join('، ') } : {})
     : { status: prevStatus, note: (t.note ? t.note + ' | ' : '') + 'تعذّرت إضافة: ' + R.failed.map(f => f.name).join('، ') });
   for (let _a = 0; _a < 3 && !statusSaved; _a++) {
@@ -4731,7 +4736,7 @@ async function executeAdminInvoice(invId) {
       body: JSON.stringify({
         admin_exec_status: 'executed',
         admin_exec_by: currentUser?.display_name || (branch ? branch.name : 'فرع'),
-        admin_exec_at: new Date().toISOString(),
+        admin_exec_at: _srvIso(),
       })
     }, 10000);
     if (!_er.ok) throw new Error('HTTP ' + _er.status);
@@ -4795,7 +4800,7 @@ function toggleInvHistDetail(id) {
         const r0 = await fetch(u + '&select=id,status,return_info', { headers: sbHeaders() }); const rows = r0.ok ? await r0.json() : [];
         const o = rows && rows[0]; let ri = o && o.return_info; if (typeof ri === 'string') { try { ri = JSON.parse(ri); } catch (_) { ri = null; } }
         if (o && o.status === 'returned' && ri) await fetch(u, { method: 'PATCH', headers: { ...sbHeaders(), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-          body: JSON.stringify({ return_info: Object.assign({}, ri, { refund_done: true, refund_type: type || null, refund_inv_id: inv && inv.id || null, refund_at: new Date().toISOString() }) }) });
+          body: JSON.stringify({ return_info: Object.assign({}, ri, { refund_done: true, refund_type: type || null, refund_inv_id: inv && inv.id || null, refund_at: _srvIso() }) }) });
       } catch (_e) { window.gmtSwallow && gmtSwallow('وسم الأوردر المرتجع «تمّ الاسترداد»', _e); }
     }
     if (P.then === 'none' || P.then === 'view') return;   /* العرض لا يفكّ ارتباطاً أبداً */
@@ -4880,7 +4885,7 @@ async function openExpenseRequest() {
     if (cur === 'syp' && !(rateV > 0)) { $('ex-err').textContent = 'اكتب سعر الصرف'; return; }
     const who = (currentUser && (currentUser.display_name || currentUser.username)) || '';
     const row = { branch_key: branch.key, title, amount, currency: cur, exchange_rate: rateV, note: note || null,
-                  approved: false, approved_at: null, is_general: false, created_at: new Date().toISOString(), kind, requested_by: who };
+                  approved: false, approved_at: null, is_general: false, created_at: _srvIso(), kind, requested_by: who };
     $('ex-save').disabled = true; $('ex-save').textContent = 'لحظة…';
     let res = await sbPost('/rest/v1/gmt_expenses', row);
     if (res.error && /kind|requested_by/i.test(res.error)) {
@@ -5495,7 +5500,7 @@ const _scKey = () => 'gmt_stockcount_' + (branch?.key || 'x');
 const _scWipKey = () => 'gmt_stockcount_wip_' + (branch?.key || 'x');
 let _scWipTimer = null, _scWipBusy = null;
 function _scPersist() {
-  try { localStorage.setItem(_scKey(), JSON.stringify(_scCounts)); localStorage.setItem(_scKey() + '_at', new Date().toISOString()); } catch (_) {}
+  try { localStorage.setItem(_scKey(), JSON.stringify(_scCounts)); localStorage.setItem(_scKey() + '_at', _srvIso()); } catch (_) {}
   clearTimeout(_scWipTimer); _scWipTimer = setTimeout(() => { _scWipSave().catch(() => {}); }, 4000);
 }
 async function _scWipSave() {
@@ -5503,14 +5508,14 @@ async function _scWipSave() {
   clearTimeout(_scWipTimer);
   if (_scWipBusy) { try { await _scWipBusy; } catch (_) {} }
   const n = Object.keys(_scCounts).length; if (!n && !localStorage.getItem(_scWipKey())) return true;
-  const det = { source: 'pos_wip', status: 'wip', counts: _scCounts, n, updated_at: new Date().toISOString(), by: currentUser?.display_name || null, resubmit_of: _scResubmitOf || null };
+  const det = { source: 'pos_wip', status: 'wip', counts: _scCounts, n, updated_at: _srvIso(), by: currentUser?.display_name || null, resubmit_of: _scResubmitOf || null };
   _scWipBusy = (async () => {
     let id = null; try { id = localStorage.getItem(_scWipKey()); } catch (_) {}
     if (id) {
       const r = await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/stock_counts?id=eq.${encodeURIComponent(id)}&details->>source=eq.pos_wip`, { method: 'PATCH', headers: { ...sbHeaders(), 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify({ details: det, counted_by: det.by, total_counted: n }) }, 10000);
       if (r.ok && (await r.json()).length) return true;
     }
-    const ins = await sbPost('/rest/v1/stock_counts', [{ branch_key: branch.key, branch_name: branch.name, counted_by: det.by, user_id: currentUser?.id != null ? String(currentUser.id) : null, total_counted: n, details: det, created_at: new Date().toISOString() }]);
+    const ins = await sbPost('/rest/v1/stock_counts', [{ branch_key: branch.key, branch_name: branch.name, counted_by: det.by, user_id: currentUser?.id != null ? String(currentUser.id) : null, total_counted: n, details: det, created_at: _srvIso() }]);
     const nid = ins && !ins.error && ins.data && ins.data[0] && ins.data[0].id;
     if (nid) { try { localStorage.setItem(_scWipKey(), String(nid)); } catch (_) {} return true; }
     return false;
@@ -5534,7 +5539,7 @@ async function _scWipLoad() {
 async function _scWipDone() {
   let id = null; try { id = localStorage.getItem(_scWipKey()); localStorage.removeItem(_scWipKey()); localStorage.removeItem(_scKey() + '_at'); } catch (_) {}
   if (!id) return;
-  try { await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/stock_counts?id=eq.${encodeURIComponent(id)}&details->>source=eq.pos_wip`, { method: 'PATCH', headers: { ...sbHeaders(), 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ details: { source: 'pos_wip', status: 'done', done_at: new Date().toISOString() } }) }, 8000); } catch (_) {}
+  try { await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/stock_counts?id=eq.${encodeURIComponent(id)}&details->>source=eq.pos_wip`, { method: 'PATCH', headers: { ...sbHeaders(), 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ details: { source: 'pos_wip', status: 'done', done_at: _srvIso() } }) }, 8000); } catch (_) {}
 }
 
 function openStockCount() {
@@ -5913,7 +5918,7 @@ async function _scFinishAndReport() {
   showLoad('جارٍ إرسال التقرير للإدارة...');
 
   // بناء تقرير تيليجرام
-  const now = new Date();
+  const now = window.GMTClock ? GMTClock.now() : new Date();   // (POS-F05) تاريخ الجرد من ساعة الخادم
   let tg = `<b>📋 تقرير جرد مخزون — GMT</b>\n━━━━━━━━━━━━━━━\n`;
   tg += `<b>الفرع:</b> ${branch.name}\n`;
   tg += `<b>القائم بالجرد:</b> ${currentUser?.display_name || '—'}\n`;
@@ -5957,6 +5962,9 @@ async function _scFinishAndReport() {
   const newId = ins.data && ins.data[0] && ins.data[0].id;
   if (_scResubmitOf) { try { await _scPatchCount(_scResubmitOf, { status: 'resubmitted', resubmitted_as: newId || null, resubmitted_at: now.toISOString() }); } catch (_) {} }
   _scResubmitOf = null;
+  /* (POS-F06) كلّ جرد مُرسَل ⇐ سطر بسجلّ العمليات */
+  try { window.GMTAudit && GMTAudit.log({ action: 'pos_count_submit', entity: 'stock_counts', entityId: newId, entityName: 'جرد ' + branch.name, sovereign: false,
+    reason: countedItems.length + ' منتج معدود · نقص ' + shortages.length + ' · زيادة ' + surplus.length + (_sig ? ' · موقَّع: ' + _sig.name : ''), meta: { branch: branch.key } }); } catch (_) {}
   /* التبليغ بعد الحفظ (والرقم معه) — لا ننتظره */
   sendTelegram(tg + (newId ? `\n📥 بانتظار المراجعة في «مطابقة الجرد» — #${newId}` : '')).catch(function () {});
 
@@ -6435,7 +6443,7 @@ async function validateCoupon() {
 async function claimOrder(orderId) {
   const r = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/gmt_orders?id=eq.${encodeURIComponent(orderId)}&or=(is_locked.is.false,is_locked.is.null)`, {
     method: 'PATCH', headers: { ...sbHeaders(), 'Content-Type': 'application/json', Prefer: 'return=representation' },
-    body: JSON.stringify({ is_locked: true, prepared_by: currentUser?.display_name || null, prepared_at: new Date().toISOString() })
+    body: JSON.stringify({ is_locked: true, prepared_by: currentUser?.display_name || null, prepared_at: _srvIso() })
   });
   if (!r.ok) return 'HTTP ' + r.status;
   const rows = await r.json().catch(() => null);
@@ -6483,7 +6491,7 @@ async function claimCoupon(code) {
     const r = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/gmt_coupons?code=eq.${encodeURIComponent(code)}&or=(is_used.is.false,is_used.is.null)`, {
       method: 'PATCH',
       headers: { ...sbHeaders(), 'Content-Type': 'application/json', Prefer: 'return=representation' },
-      body: JSON.stringify({ is_used: true, used_at: new Date().toISOString() })
+      body: JSON.stringify({ is_used: true, used_at: _srvIso() })
     });
     if (!r.ok) return 'HTTP ' + r.status;
     const rows = await r.json().catch(() => null);
@@ -6519,7 +6527,7 @@ async function markCouponUsedInPOS(code) {
     const r = await fetch(`${SB_URL}/rest/v1/gmt_coupons?code=eq.${encodeURIComponent(code)}&or=(is_used.is.false,is_used.is.null)`, {
       method: 'PATCH',
       headers: { 'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Prefer':'return=representation' },
-      body: JSON.stringify({ is_used:true, used_at:new Date().toISOString() })
+      body: JSON.stringify({ is_used:true, used_at:_srvIso() })
     });
     let rows = [];
     let parseErr = null;
@@ -6865,6 +6873,11 @@ async function _confirmRefundInner() {
     }
     const savedRefundInv = refundRes.data[0];
     const _refundIssues = [];
+    /* (POS-F06) كلّ مرتجع ⇐ سطر بسجلّ العمليات (الفاتورة الأصليّة · القطع · الجهاز) */
+    try { window.GMTAudit && GMTAudit.log({ action: 'pos_refund', entity: 'invoices', entityId: savedRefundInv && savedRefundInv.id,
+      entityName: 'مرتجع من #' + (refundInvoice.inv_number || refundInvoice.id) + ' · ' + (branch && branch.name || _bk), sovereign: false,
+      reason: refundedItems.map(i => (i.product_name || i.name || '—') + ' ×' + i.refundQty).join('، ').slice(0, 300),
+      meta: { branch: _bk, original_invoice: refundInvoice.id } }); } catch (_) {}
 
     // ─── ٢. بنود الإرجاع — يُتحقَّق من النتيجة ───
     const refundItemsPayload = refundedItems.map(item => ({
@@ -8183,7 +8196,7 @@ function posSerialOpen(pid) {
 }
 /* بعد حفظ البنود: كلّ رقم ⇒ سجلّ الجهاز «مبيع» (موجودٌ «بالمخزون» يُحدَّث · غيره يُنشأ) */
 async function posSerialRegister(items, inv) {
-  const H = { ...sbHeaders(), 'Content-Type': 'application/json' }, now = new Date().toISOString(), by = (currentUser && (currentUser.display_name || currentUser.username)) || '';
+  const H = { ...sbHeaders(), 'Content-Type': 'application/json' }, now = _srvIso(), by = (currentUser && (currentUser.display_name || currentUser.username)) || '';
   for (const i of items) {
     for (const s of (i.serials || [])) {
       const ev = { at: now, ev: 'sold', by, ref: inv.inv_number };
@@ -8871,7 +8884,7 @@ async function linkExistingOrderToInvoice(orderId, invoiceId, invNumber) {
         status: 'prepared',
         is_locked: true,
         prepared_by: currentUser?.display_name || null,
-        prepared_at: new Date().toISOString(),
+        prepared_at: _srvIso(),
         prepared_branch: branch?.key || null,
       })
     });
@@ -8914,7 +8927,7 @@ async function createOrderFromInvoice(invoice, items, total) {
       linked_invoice_id: invoice.id,
       is_locked: true,
       prepared_by: currentUser?.display_name || null,
-      prepared_at: new Date().toISOString(),
+      prepared_at: _srvIso(),
       prepared_branch: branch?.key || null,
       /* ══ طلبك ن٤ (2026-10-03): «…ولكن **تنكتب إنّه تم الإنشاء بواسطة
          فاتورة**» ══
@@ -9604,6 +9617,12 @@ ${escH(offerShortageNote)}
       );
     }
 
+    /* (POS-F06 · seq A1160 «نقطة البيع كمان + سجلّ كامل») كلّ فاتورة بيع ⇐ سطر بسجلّ العمليات (مين · أيّ فرع · أيّ جهاز · المبلغ · تحت السعر) */
+    try { window.GMTAudit && GMTAudit.log({ action: 'pos_invoice', entity: 'invoices', entityId: invoice.id, entityName: '#' + invNum + ' · ' + branch.name,
+      newValue: grandTotal, sovereign: false,
+      reason: (saleType || 'بيع') + ' · ' + itemsCount + ' قطعة · ' + grandTotal.toFixed(2) + '$' + (_totalDiscount > 0 ? ' · خصم ' + _totalDiscount.toFixed(2) : '') + (hasBelowWholesale ? ' · ⚠️ تحت سعر الجملة' : ''),
+      meta: { branch: branch.key, client_ref: _saleRef, below_wholesale: !!hasBelowWholesale, coupon: _couponCode || null } }); } catch (_) {}
+
     // ─── ٧. نجاح ───
     gmtSnapshotLastInvoice(); // POS-5: لقطة القطع للكفالة
     isSaved = true;
@@ -10018,7 +10037,7 @@ async function openDailyClose() {
       : { cashReceived:0, transferred:0, cashExpenses:0, expected:0 };
 
     // ② ملخّص «اليوم» فقط
-    const start = new Date(); start.setHours(0,0,0,0);
+    const start = _srvDayStart();   // (POS-F05) أوّل اليوم من ساعة الخادم — جهاز بتاريخ غلط ما بيخرب ملخّص اليوم
     const isToday = (r) => r.created_at && new Date(r.created_at) >= start;
     const notTrain = (r) => !String(r.customer_name||'').startsWith('[تدريب]');
     const invToday = invAll.filter(i => isToday(i) && notTrain(i));
@@ -10121,7 +10140,7 @@ async function saveDailyClose() {
   const counted = Number(raw);
   const payload = {
     branch_key: _dcData.branchKey, branch_name: _dcData.branchName,
-    close_date: new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10),
+    close_date: _srvToday(),
     cash_received: box.cashReceived, transferred: box.transferred, cash_expenses: box.cashExpenses,
     expected_cash: box.expected, counted_cash: counted, variance: +(counted - box.expected).toFixed(2),
     sales_total: S.salesTotal, invoices_count: S.invCount, cash_sales: S.cashSales, credit_sales: S.creditSales,
@@ -10813,7 +10832,7 @@ async function doLogin() {
           last_ip       : dev.ip,
           last_lat      : dev.lat,
           last_lng      : dev.lng,
-          last_login    : new Date().toISOString(),
+          last_login    : _srvIso(),
           last_ua       : dev.ua,
         }),
       }, 8000
@@ -11749,6 +11768,10 @@ async function _syncPendingInner() {
 
       await deletePendingInvoice(inv._localId);
       synced++;
+      /* (POS-F06) فاتورة الأوفلاين لمّا تتزامن ⇐ سطر بالسجلّ (بيبيّن إنها انعملت بلا نت ووقت انعملت على الجهاز) */
+      try { window.GMTAudit && GMTAudit.log({ action: 'pos_invoice', entity: 'invoices', entityId: savedInv.id, entityName: '#' + (savedInv.inv_number || idata.inv_number || '') + ' · ' + (idata.branch_name || ''),
+        newValue: idata.total || 0, sovereign: false, reason: 'فاتورة بلا نت — تزامنت · ' + (itemRows.length || 0) + ' بند' + (notes.length ? ' · ' + notes.join('، ').slice(0, 120) : ''),
+        meta: { branch: idata.branch_key, offline: true, device_time: inv._savedAt ? new Date(inv._savedAt).toISOString() : null, client_ref: idata.client_ref || null } }); } catch (_) {}
       try { await notifyNewInvoice(savedInv, idata.total || 0, itemRows.length || 0); } catch (_) {}
     } catch(e) {
       /* تبقى في الطابور (لا تُحذف) كي لا يضيع البيع؛ ما أُنجز من مراحلها محفوظ فلا يتكرّر عند الإعادة. */
@@ -11831,7 +11854,7 @@ async function openWarrantyForInvoice(){
     name:   window.__lastInvName || '',
     phone:  window.__lastInvPhone || '',
     inv:    window.__lastInvNo != null ? String(window.__lastInvNo) : '',
-    date:   window.__lastInvDate || new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10),
+    date:   window.__lastInvDate || _srvToday(),
     product: first.name || '',
     /* (TASK-0320) الرقم التسلسلي رقم القطعة نفسها — لا باركود الصنف (واحدٌ لكل قطع الموديل) ⇒ يُكتب في صفحة الكفالة */
     serial:  first.serial || '',
@@ -11861,7 +11884,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261205a38"></script>
+<script src="gmt-whatsnew.js?v=20261205a39"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

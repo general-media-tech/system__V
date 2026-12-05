@@ -1172,6 +1172,47 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     }
   };
 
+  /* ⏱️ GMTClock — ساعة الخادم (POS-F05 · seq A1348): الجهاز بساعة/تاريخ غلط ما بيأثّر على اللي بينكتب بالقاعدة
+     (إقفال اليوم · الاستلام · الكوبون · التجهيز). sync() مرّة بالبداية ⇒ الفرق بين الجهاز والخادم؛ now()/iso()/today() بتصحّحه.
+     تعذّر الاتصال ⇒ ساعة الجهاز (متل قبل) — ما منوقّف الشغل. today() بتوقيت دمشق (توقيت الشركة). */
+  window.GMTClock = window.GMTClock || (function () {
+    var C = { offset: 0, synced: false, warned: false };
+    try { var s = JSON.parse(sessionStorage.getItem('gmt_clock') || 'null'); if (s && Date.now() - s.t < 3600e3) { C.offset = s.o; C.synced = true; } } catch (_) {}
+    C.now = function () { return new Date(Date.now() + C.offset); };
+    C.iso = function () { return C.now().toISOString(); };
+    C.today = function () {
+      var d = C.now();
+      try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); }
+      catch (_) { return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+    };
+    C.dayStart = function () { return new Date(C.today() + 'T00:00:00+03:00'); };   /* أوّل اليوم بتوقيت دمشق (+3 ثابت من ٢٠٢٢) */
+    C.sync = function (force) {
+      if (C._p && !force) return C._p;
+      C._p = (async function () {
+        try {
+          var db = (window.GMT_DB && window.GMT_DB.MAIN) || {}, url = db.url || (window.GMTCreds && GMTCreds().url), key = db.key || (window.GMTCreds && GMTCreds().key);
+          if (!url || !key) return C;
+          var t0 = Date.now();
+          var r = await fetch(url + '/rest/v1/rpc/gmt_server_now', { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: '{}' });
+          var t1 = Date.now(); if (!r.ok) return C;
+          var srv = Date.parse(String(await r.json()).replace(' ', 'T')); if (!isFinite(srv)) return C;
+          C.offset = Math.round(srv - (t0 + t1) / 2); C.synced = true;
+          try { sessionStorage.setItem('gmt_clock', JSON.stringify({ o: C.offset, t: Date.now() })); } catch (_) {}
+          if (Math.abs(C.offset) > 5 * 60e3 && !C.warned) {
+            C.warned = true;
+            var m = Math.round(Math.abs(C.offset) / 60e3), txt = m >= 1440 ? Math.round(m / 1440) + ' يوم' : m >= 60 ? Math.round(m / 60) + ' ساعة' : m + ' دقيقة';
+            var msg = '⏱️ ساعة هالجهاز ' + (C.offset > 0 ? 'متأخّرة' : 'مقدّمة') + ' ' + txt + ' — النظام عم يعتمد ساعة الخادم، بس صلّح ساعة الجهاز';
+            try { (window.showToast || function () {})(msg, 'warn'); } catch (_) {}
+            try { window.GMTBug && GMTBug.log && GMTBug.log('warn', msg, { type: 'clock_skew', offset_ms: C.offset }); } catch (_) {}
+          }
+        } catch (_) {}
+        return C;
+      })();
+      return C._p;
+    };
+    return C;
+  })();
+
   window.GMTCreds = function () {
     var g = window;
     var url = g.SB || g.SUPABASE_URL || (g.GMT_DB && g.GMT_DB.MAIN && g.GMT_DB.MAIN.url) || '';

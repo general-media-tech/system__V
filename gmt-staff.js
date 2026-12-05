@@ -6536,10 +6536,18 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
      نصّاً في ملفّات منشورة. والافتراضية الآن 0000 حتى تُضبط من «الأمان والمستخدمون». */
   function pw() { return global.GMT_SOVEREIGN_PW || (global.GMTAuth && GMTAuth.DEFAULT) || '2003'; }
   function page() { try { return (location.pathname.split('/').pop() || 'unknown'); } catch (_) { return 'unknown'; } }
+  /* (POS-F06 · seq A1348) كان بنقطة البيع بيكتب اسم الفرع («haleb») أو «غير معروف» بدل الموظّف (٦٩ سطر بالقاعدة) ⇐
+     الترتيب: الأدمن باسمه ⇐ موظّف نقطة البيع المسجَّل (currentUser) ⇐ الجلسة ⇐ «فرع X» (مو اسم الفرع لحاله كأنه شخص) */
   function actor() {
     try {
+      const adm = global.GMTRole && GMTRole.name && GMTRole.name();
+      if (adm) return /^الأدمن/.test(adm) ? adm : 'الأدمن ' + adm;
+      const cu = global.currentUser || (typeof currentUser !== 'undefined' ? currentUser : null);
+      if (cu && (cu.display_name || cu.username)) return cu.display_name || cu.username;
       const u = JSON.parse((localStorage.getItem('gmt_session') || localStorage.getItem('gmt_user')) || '{}');
-      return u.name || u.role || localStorage.getItem('gmt_branch') || 'غير معروف';
+      if (u.name || u.display_name) return u.name || u.display_name;
+      const br = localStorage.getItem('gmt_branch');
+      return u.role || (br ? 'جهاز فرع ' + br : 'غير معروف');
     } catch (_) { return 'غير معروف'; }
   }
   function creds() {
@@ -6554,7 +6562,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
   /* كتابة السجل — لا تُبتلع الأخطاء بصمت (نمط P4) */
   async function log(e) {
     const row = {
-      at: new Date().toISOString(), actor: actor(), page: page(),
+      at: (global.GMTClock && global.GMTClock.iso) ? global.GMTClock.iso() : new Date().toISOString(), actor: actor(), page: page(),
       action: e.action || 'manual_edit', entity: e.entity || null,
       entity_id: e.entityId != null ? String(e.entityId) : null,
       entity_name: e.entityName || null, field: e.field || null,
@@ -6563,6 +6571,12 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       reason: e.reason || null, sovereign: e.sovereign !== false,
       meta: e.meta || null
     };
+    /* (POS-F06 · seq A1160/A1348) «عمود الجهاز»: كلّ سطر بالسجلّ بيعرف من أيّ جهاز انعمل (بصمة الجهاز + نوعه) */
+    try {
+      var _dv = localStorage.getItem('gmt_device_fp') || localStorage.getItem('gmt_device_id') || null;
+      var _ua = navigator.userAgent || '', _kind = /iphone|ipad/i.test(_ua) ? 'iOS' : /android/i.test(_ua) ? 'Android' : /windows/i.test(_ua) ? 'Windows' : /mac os/i.test(_ua) ? 'Mac' : 'جهاز';
+      row.meta = Object.assign({ device: _dv ? String(_dv).slice(0, 40) : null, device_kind: _kind }, row.meta || {});
+    } catch (_) {}
     const { url, key } = creds();
     if (!url || !key) { console.error('[GMTAudit] لا مفاتيح قاعدة — لم يُسجَّل:', row); return false; }
     try {
