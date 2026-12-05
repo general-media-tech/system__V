@@ -16,6 +16,7 @@
 <script src="gmt-account.js?v=20261130a19"></script>
 <script src="gmt-ask.js?v=20261205a32"></script>
 <script src="gmt-oplog.js?v=20261127b45"></script>
+<script src="gmt-balance.js?v=20261205a35"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261124b3" defer></script>
 <!-- ══ (١١ ت١ — Notes ٩ ت١ ٦:٣٦ ص) «اجمع كل شيء يحتاج إلى تسوية: فواتير النقل · البيع · الشراء · أيّ فاتورة · حتى هذه الأغلاط (لوحة التدقيق) — في أداة واحدة
@@ -49,7 +50,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><a class="btn" href="home.html">→ الرئيسيّة</a><h1>أداة التسويات</h1><button class="btn" id="rl">فحصٌ جديد</button><button class="btn" id="cp">نسخ التقرير</button></div>
+  <div class="top"><a class="btn" href="home.html">→ الرئيسيّة</a><h1>أداة التسويات</h1><button class="btn" id="rl">فحصٌ جديد</button><button class="btn" id="cp">نسخ التقرير</button><button class="btn" id="bal" onclick="GMTBalance.open({operator:(window.GMTRole&&GMTRole.name&&GMTRole.name())||localStorage.getItem('gmt_operator_name')||'الأدمن'})" style="background:#1d4ed8;color:#fff">📊 الموازنة</button></div>
   <p class="sub">كل ما يحتاج تسوية في النظام، في مكانٍ واحد: ما هو · ما أثره · ما التصرّف الصحيح — ثمّ زرٌّ يفتح الشاشة التي تُنفَّذ منها التسوية. <span id="at"></span></p>
   <div class="sum" id="sum"></div>
   <div id="list"><div class="em">جارٍ الفحص…</div></div>
@@ -373,7 +374,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261205a33" defer></script>
 <script src="gmt-pwa.js?v=20261202b82"></script>
-<script src="gmt-whatsnew.js?v=20261205a34"></script>
+<script src="gmt-whatsnew.js?v=20261205a35"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

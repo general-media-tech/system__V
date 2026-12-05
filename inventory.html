@@ -2306,6 +2306,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-packages.js?v=20261128a9" defer></script>
   <script src="gmt-browser.js?v=20261128a3" defer></script>
   <script src="gmt-reconcile.js?v=20261205a34" defer></script>
+  <script src="gmt-balance.js?v=20261205a35" defer></script>
   <script src="gmt-lens.js?v=20261202b80" defer></script>
   <script src="gmt-suggest.js?v=20261203c2"></script>
   <script src="gmt-match.js?v=20261122y"></script>
@@ -2679,6 +2680,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
       🔎 متصفّح المنتجات
     </button>
     <button class="btn btn-sm" id="reconcile-btn" onclick="openReconcile()" style="display:none;background:#ecfdf5;color:#047857;border:1.5px solid #6ee7b7;font-weight:800;" title="مطابقة الجرد: مسودة الجرد مقابل مخزون النظام — مراجعة الفرق والنقص ثمّ فاتورة تسوية">🧾 مطابقة الجرد</button>
+    <button class="btn btn-sm" id="balance-btn" onclick="openBalance()" style="display:none;background:#eff6ff;color:#1d4ed8;border:1.5px solid #93c5fd;font-weight:800;" title="الموازنة: لقطة المخزون (افتتاحي/ختامي) + شراء ونقل ومبيعات وتسويات الجرد ⇐ العجز والزيادة لكلّ فرع">📊 الموازنة</button>
 
     <div class="sep"></div>
 
@@ -8526,6 +8528,7 @@ function paintReviewBtn() {
   b.style.display = on ? '' : 'none';
   const bb = document.getElementById('browser-btn'); if (bb) bb.style.display = on && window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin() ? '' : 'none';
   const rcb = document.getElementById('reconcile-btn'); if (rcb) rcb.style.display = on && window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin() ? '' : 'none';
+  const blb = document.getElementById('balance-btn'); if (blb) blb.style.display = rcb ? rcb.style.display : 'none';
   if (!on) return;
   const n = reviewList(_rvBuy).length, el = document.getElementById('review-n'); if (el) el.textContent = n ? '(' + n + ')' : '✓';
   if (!_rvBuy) reviewBuyMap().then(() => { const k = reviewList(_rvBuy).length; if (el) el.textContent = k ? '(' + k + ')' : '✓'; });
@@ -8698,6 +8701,13 @@ async function openReconcile() {
   });
 }
 window.openReconcile = openReconcile;
+/* (BAL-B1 · seq A1177/A1342) 📊 الموازنة — gmt-balance.js */
+async function openBalance() {
+  if (window.GMTRole && GMTRole.requireAdmin && !(await GMTRole.requireAdmin('الموازنة'))) return;
+  if (!window.GMTBalance) { showToast('الموازنة لم تُحمَّل بعد — أعد المحاولة بعد ثانية', 'error'); return; }
+  GMTBalance.open({ operator: (window.GMTRole && GMTRole.name && GMTRole.name()) || localStorage.getItem('gmt_operator_name') || 'الأدمن' });
+}
+window.openBalance = openBalance;
 
 /* (TASK-A0576 · المالك seq 974) «عدسة GMT» — صوّر المنتج أو علبته ⇒ أقرب منتجاتنا · الأدمن: ما على العلبة يُضاف لأسمائه البديلة */
 async function invLensLearn(p, names) {
@@ -17135,7 +17145,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261205a34"></script>
+<script src="gmt-whatsnew.js?v=20261205a35"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261127b45" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

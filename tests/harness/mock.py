@@ -474,6 +474,8 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(200, self.pw_rpc(fn, body or {}))
             if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum','gmt_store_tiers','gmt_ref_mine','gmt_ref_claim','gmt_ref_rewards','gmt_cart_ping','gmt_cart_reminders','gmt_store_me','gmt_coupon_attach','gmt_story_claim','gmt_story_decide') and not OPTS.get('no_coupon_fn'):
                 return self.reply(200, self.coupon_rpc(fn, body or {}))
+            if fn in ('gmt_stock_snapshot','gmt_stock_snapshot_void','gmt_stock_balance') and not OPTS.get('no_bal_fn'):
+                return self.reply(200, self.bal_rpc(fn, body or {}))
             if fn in ('gmt_create_pos','gmt_retire_pos','gmt_pos_status','gmt_pos_change_secret') and not OPTS.get('no_pos_fn'):
                 return self.reply(200, self.pos_rpc(fn, body or {}))
             return self.reply(404, {'code':'PGRST202','message':'Could not find the function'})
@@ -577,6 +579,52 @@ class H(BaseHTTPRequestHandler):
             if sens and not why: return err('GMT_REASON_REQUIRED: تعديل كميات أو أسعار أو بنود أو مجموع فاتورة الشراء %s يحتاج سبباً مكتوباً' % r.get('inv_number'))
             if json.dumps(nw, sort_keys=True, default=str) != json.dumps(r, sort_keys=True, default=str): hist(r.get('id'), 'UPDATE', r)
         return None
+    def bal_rpc(self, fn, b):
+        """(BAL-B1 · seq A1342) كالقاعدة tools/sql/a1342_bal_snapshots.sql — لقطة المخزون والموازنة."""
+        import hashlib, datetime
+        BRS = ['china', 'daraa', 'fakhouri', 'germany', 'haleb', 'hny_sbyl', 'homs', 'kurani', 'sarmada']
+        snaps, lines = tbl('gmt_stock_snapshots'), tbl('gmt_stock_snapshot_lines')
+        if fn == 'gmt_stock_snapshot':
+            sid = max([int(s['id']) for s in snaps] or [0]) + 1
+            now = datetime.datetime.utcnow().isoformat() + '+00:00'
+            s = {'id': sid, 'taken_at': now, 'label': b.get('p_label'), 'kind': b.get('p_kind') or 'manual', 'taken_by': b.get('p_by'), 'note': b.get('p_note'), 'voided_at': None, 'voided_by': None, 'void_reason': None}
+            tot, hs = {}, []
+            for k in BRS:
+                n = q = v = 0
+                for p in tbl('products'):
+                    x = float(p.get(k) or 0)
+                    if not x: continue
+                    lines.append({'snapshot_id': sid, 'branch_key': k, 'product_id': str(p['id']), 'product_name': p.get('name'), 'barcode': p.get('barcode'), 'qty': x, 'cost_price': p.get('cost_price')})
+                    n += 1; q += x; v += x * float(p.get('cost_price') or 0); hs.append('%s|%s|%s' % (k, p['id'], x))
+                if n: tot[k] = {'items': n, 'qty': q, 'value': round(v, 2)}
+            s['totals'] = tot; s['hash'] = hashlib.md5(','.join(hs).encode()).hexdigest(); snaps.append(s)
+            return {'id': sid, 'totals': tot, 'hash': s['hash']}
+        if fn == 'gmt_stock_snapshot_void':
+            for s in snaps:
+                if str(s['id']) == str(b.get('p_id')) and not s.get('voided_at'):
+                    s['voided_at'] = '2026-12-05T00:00:00+00:00'; s['voided_by'] = b.get('p_by'); s['void_reason'] = b.get('p_reason'); return True
+            return False
+        sid = str(b.get('p_snapshot')); s = next((x for x in snaps if str(x['id']) == sid), None)
+        if not s: return []
+        acc = {}
+        for l in lines:
+            if str(l['snapshot_id']) == sid: acc[(l['branch_key'], l['product_id'])] = {'opening': float(l['qty']), 'name': l.get('product_name'), 'cost': l.get('cost_price')}
+        mv = {}
+        for m in tbl('stock_moves'):
+            if str(m.get('created_at') or '') <= s['taken_at']: continue
+            key = (m.get('branch_key'), str(m.get('item_id'))); d = mv.setdefault(key, {}); r = m.get('reason'); rt = m.get('ref_type'); dl = float(m.get('delta') or 0)
+            col = 'settle_up' if rt in ('rebuild', 'count') and dl > 0 else 'settle_down' if rt in ('rebuild', 'count') else {'purchase': 'purchase', 'transfer_in': 'transfer_in', 'transfer_out': 'transfer_out', 'sale': 'sales', 'store_order': 'sales', 'admin_invoice': 'sales', 'return': 'returns'}.get(r, 'manual')
+            d[col] = d.get(col, 0) + dl; d['tot'] = d.get('tot', 0) + dl
+        prods = {str(p['id']): p for p in tbl('products')}; out = []
+        for key in set(acc) | set(mv):
+            k, pid = key; o = acc.get(key, {}); d = mv.get(key, {}); p = prods.get(pid, {})
+            exp = o.get('opening', 0) + d.get('tot', 0); cur = float(p.get(k) or 0)
+            out.append({'branch_key': k, 'product_id': pid, 'product_name': p.get('name') or o.get('name') or '(منتج محذوف)', 'opening': o.get('opening', 0),
+                        'purchase': d.get('purchase', 0), 'transfer_in': d.get('transfer_in', 0), 'transfer_out': d.get('transfer_out', 0), 'sales': d.get('sales', 0), 'returns': d.get('returns', 0),
+                        'settle_up': d.get('settle_up', 0), 'settle_down': d.get('settle_down', 0), 'manual': d.get('manual', 0), 'expected': exp, 'current_qty': cur, 'gap': cur - exp,
+                        'cost_price': p.get('cost_price') or o.get('cost') or 0})
+        return out
+
     def pos_rpc(self, fn, b):
         import re as _re, time as _t
         if fn == 'gmt_pos_status': return {'protected': bool(OPTS.get('pos_protected', True))}
