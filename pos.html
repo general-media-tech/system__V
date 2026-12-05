@@ -5689,7 +5689,9 @@ function scRenderList() {
   const _lim = window._scLimit || 100;
 
   const el = document.getElementById('sc-list');
-  if (!list.length) { el.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text3);font-size:13px;">لا نتائج</div>'; return; }
+  if (!list.length) { el.innerHTML = '<div style="text-align:center;padding:30px 10px;color:var(--text3);font-size:13px;">لا نتائج' +
+    (q ? '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button type="button" data-sc-brain onclick="scAskBrain()" style="padding:9px 14px;border-radius:10px;border:1.5px solid #7c3aed;background:#f5f3ff;color:#6d28d9;font:800 12.5px Cairo,sans-serif;cursor:pointer">🧠 اسأل العقل عن «' + escH(q.slice(0, 30)) + '»</button>' +
+      '<button type="button" onclick="scOpenLens()" style="padding:9px 14px;border-radius:10px;border:1.5px solid #D5001C;background:#fff;color:#D5001C;font:800 12.5px Cairo,sans-serif;cursor:pointer">📷 صوّره بالعدسة</button></div>' : '') + '</div>'; return; }
 
   const _inStock = list.filter(p => (Number(p[branch.key]) || 0) > 0).length;
   const _foot = '<div style="text-align:center;padding:12px 6px;font-size:12px;font-weight:700;color:var(--text3)">يُعرض ' + Math.min(_lim, list.length) + ' من ' + list.length + ' منتجاً' + (q ? '' : ' (' + _inStock + ' مسجّلٌ له مخزونٌ في الفرع — في الأعلى)') +
@@ -5717,11 +5719,53 @@ function scRenderList() {
       <input type="number" inputmode="numeric" min="0" step="1" value="${hasCount?counted:''}" placeholder="العدد" data-sc-id="${escH(String(p.id))}"
         onchange="scSetCount('${escH(String(p.id))}', this.value)" onkeydown="scCountKey(event, '${escH(String(p.id))}')" title="اكتب العدد الحقيقيّ + Enter · Enter على خانةٍ فارغة = «نعم» (مطابق للمسجّل)"
         style="width:70px;padding:8px;border:1.5px solid ${hasCount?(diff===0?'#15803d':'#dc2626'):'var(--border)'};border-radius:8px;text-align:center;font-size:14px;font-weight:800;font-family:'Cairo',sans-serif;">
+      <button type="button" data-sc-where="${escH(String(p.id))}" onclick="scWhere('${escH(String(p.id))}')" title="وين أعداده؟ — الكمّية بكلّ فرع وآخر حركاته" aria-label="وين أعداده؟"
+        style="flex-shrink:0;padding:8px 7px;border-radius:8px;border:1.5px solid #cbd5e1;background:#fff;font-size:13px;cursor:pointer">🔎</button>
       <button type="button" data-sc-yes="${escH(String(p.id))}" onclick="scYes('${escH(String(p.id))}')" title="العدد الحقيقيّ = المسجّل (${sys})"
         style="flex-shrink:0;padding:8px 9px;border-radius:8px;border:1.5px solid ${hasCount&&diff===0?'#15803d':'#a7f3d0'};background:${hasCount&&diff===0?'#15803d':'#ecfdf5'};color:${hasCount&&diff===0?'#fff':'#047857'};font-family:'Cairo',sans-serif;font-size:12px;font-weight:900;cursor:pointer">✅ نعم ${sys}</button>
     </div>`;
   }).join('') + _foot;
 }
+
+/* (POS-F11 · المالك س1137 «حط زر لحث عن اعداد. او اسال العقل» · س1044 «منتجات موجودة بس أرقامها صفر») 🔎 وين أعداده؟
+   الكمّية بكلّ فرع (من الخادم هلّق) + آخر حركاته بهالفرع (stock_moves: شراء/نقل/بيع/تسوية) ⇐ ليش المسجّل هيك. ومن «لا نتائج» ⇐ 🧠 اسأل العقل. */
+const _SC_MV = { purchase: '🛒 شراء', transfer_in: '📥 نقل وارد', transfer_out: '📤 نقل صادر', sale: '💰 بيع', store_order: '🛍️ أوردر متجر', admin_invoice: '🧾 فاتورة إدارة', return: '↩️ مرتجع', adjust_up: '✏️ تعديل +', adjust_down: '✏️ تعديل −', correction: '🔧 تصحيح', damage: '💥 تالف' };
+async function scWhere(id) {
+  const p = allProducts.find(x => String(x.id) === String(id)); if (!p) return;
+  const old = document.getElementById('sc-where'); if (old) old.remove();
+  const box = document.createElement('div'); box.id = 'sc-where'; box.setAttribute('data-gmt-modal', ''); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+  box._gmtClose = () => box.remove();
+  box.style.cssText = 'position:fixed;inset:0;z-index:100050;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;direction:rtl;font-family:Cairo,sans-serif';
+  box.onclick = e => { if (e.target === box) box.remove(); };
+  box.innerHTML = '<div style="background:#fff;width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 16px 22px">' +
+    '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><button type="button" data-x style="border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;padding:6px 10px;font:800 12px Cairo,sans-serif;cursor:pointer">→ رجوع</button><b style="flex:1;font-size:14px">🔎 وين أعداده؟</b></div>' +
+    '<div style="font-weight:800;font-size:13px;margin-bottom:6px">' + escH(p.name || '') + ' <span style="color:#64748b;font-weight:600">' + escH(p.barcode || '') + '</span></div><div data-body style="font-size:12.5px;color:#475569">⏳ جارٍ القراءة من الخادم…</div></div>';
+  document.body.appendChild(box);
+  box.querySelector('[data-x]').onclick = () => box.remove();
+  const body = box.querySelector('[data-body]');
+  let row = p, moves = [];
+  try { const r = await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/products?id=eq.${encodeURIComponent(id)}&select=*`, { headers: sbHeaders() }, 8000); const j = r.ok ? await r.json() : []; if (j && j[0]) row = j[0]; } catch (_) {}
+  try { const r = await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/stock_moves?item_id=eq.${encodeURIComponent(id)}&branch_key=eq.${encodeURIComponent(branch.key)}&select=created_at,delta,qty_after,reason,ref_type,user_name&order=created_at.desc&limit=8`, { headers: sbHeaders() }, 8000); moves = r.ok ? await r.json() : []; } catch (_) {}
+  let brs = (typeof branches !== 'undefined' && Array.isArray(branches)) ? branches : [];
+  if (brs.length < 2) { try { const r = await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/inv_columns?select=key_name,display_name&is_branch=eq.true&order=sort_order.asc`, { headers: sbHeaders() }, 8000); const j = r.ok ? await r.json() : []; if (Array.isArray(j) && j.length) brs = j.map(d => ({ key: d.key_name, name: d.display_name })); } catch (_) {} }
+  if (!brs.some(b => b.key === branch.key)) brs = [{ key: branch.key, name: branch.name }].concat(brs);
+  const qty = brs.map(b => ({ b, n: Number(row[b.key]) || 0 })).filter(x => x.n || x.b.key === branch.key).sort((a, b) => (b.b.key === branch.key) - (a.b.key === branch.key) || b.n - a.n);
+  const tot = qty.reduce((s, x) => s + x.n, 0);
+  body.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px">' + qty.map(x => '<span data-where-br="' + escH(x.b.key) + '" style="border:1.5px solid ' + (x.b.key === branch.key ? '#0f766e' : '#e2e8f0') + ';border-radius:10px;padding:5px 10px;font-weight:800;color:#0f172a;background:' + (x.b.key === branch.key ? '#f0fdfa' : '#f8fafc') + '">' + escH(x.b.name || x.b.key) + ': ' + x.n + '</span>').join('') + '</div>' +
+    '<div style="font-weight:700;margin-bottom:10px">المجموع بكلّ الفروع: <b>' + tot + '</b>' + (tot && !(Number(row[branch.key]) || 0) ? ' — <span style="color:#b45309">بهالفرع صفر، بس موجود بغيره</span>' : '') + '</div>' +
+    '<div style="font-weight:800;color:#0f172a;margin-bottom:4px">آخر حركاته بـ' + escH(branch.name || branch.key) + ':</div>' +
+    (moves.length ? '<div data-where-moves>' + moves.map(m => '<div style="display:flex;gap:8px;justify-content:space-between;border-bottom:1px solid #f1f5f9;padding:5px 0"><span>' + escH(_SC_MV[m.reason] || m.reason || '') + (m.ref_type === 'rebuild' || m.ref_type === 'count' ? ' (جرد/تسوية)' : '') + '</span><b style="color:' + (Number(m.delta) < 0 ? '#b91c1c' : '#047857') + '">' + (Number(m.delta) > 0 ? '+' : '') + Number(m.delta) + '</b><span>⇐ ' + Number(m.qty_after) + '</span><span style="color:#94a3b8">' + escH(String(m.created_at || '').slice(0, 10)) + (m.user_name ? ' · ' + escH(m.user_name) : '') + '</span></div>').join('') + '</div>'
+      : '<div style="color:#94a3b8">ما في حركات مسجّلة لهالمنتج بهالفرع (السجلّ بلّش من ٢٨ ت٢).</div>') +
+    '<button type="button" data-sc-brain style="margin-top:12px;width:100%;padding:10px;border-radius:10px;border:1.5px solid #7c3aed;background:#f5f3ff;color:#6d28d9;font:800 12.5px Cairo,sans-serif;cursor:pointer">🧠 اسأل العقل عن هالمنتج</button>';
+  body.querySelector('[data-sc-brain]').onclick = () => { box.remove(); scAskBrain('وين كمّية ' + (p.name || '') + '؟'); };
+}
+function scAskBrain(q) {
+  q = q || ('وين ' + (document.getElementById('sc-search')?.value || '').trim() + '؟ شو اسمه بالجرد؟');
+  if (!window.GMTBrain || !GMTBrain.open) { showToast('عقل النظام غير محمّل', 'err'); return; }
+  GMTBrain.open();
+  setTimeout(() => { const i = document.getElementById('gb-in'); if (i) { i.value = q; try { i.focus(); } catch (_) {} } }, 60);
+}
+window.scWhere = scWhere; window.scAskBrain = scAskBrain;
 
 function scSetCount(id, val) {
   const v = String(val == null ? '' : val).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
@@ -11817,7 +11861,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261205a37"></script>
+<script src="gmt-whatsnew.js?v=20261205a38"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

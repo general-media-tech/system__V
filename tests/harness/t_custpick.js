@@ -36,13 +36,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     ok(v[0] === 'لانا الحسن' && v[1] === '0944333444', 'فاتورة الإدارة: الاسم والهاتف معاً: ' + JSON.stringify(v));
   }
   // ٤) (TASK-A0536 · seq 874) «كوبون من إدارة العميل مباشرة»: زرّ في بطاقة العميل يفتح الكوبون باسمه وبكودٍ جاهز
-  const cc = await pg.evaluate(() => {
+  const cc = await pg.evaluate(async () => {
     let box = document.getElementById('cust-list'); if (!box) { box = document.createElement('div'); box.id = 'cust-list'; document.body.appendChild(box); }
     allCustomers = [{ id: 901, name: 'لانا مجدمي', phone: '0944111222' }, { id: 902, name: 'لانا محظورة', phone: '0944555666', is_blocked: true }];
     renderCustomerList('__none__');
     const cards = [...box.children], btn = box.querySelector('[data-cust-coupon]');
     const n = box.querySelectorAll('[data-cust-coupon]').length;
     btn && btn.click();
+    /* (A1346) التوليد صار بيتأكّد إنّ الكود مو مكرّر بالقاعدة (async) ⇐ ننطر لحدّ ما يطلع */
+    for (let i = 0; i < 30 && !((document.getElementById('cp-code') || {}).value); i++) await new Promise(r => setTimeout(r, 100));
     return { n, title: document.getElementById('modal-title').textContent, cust: (document.getElementById('cp-cust') || {}).value, code: (document.getElementById('cp-code') || {}).value };
   });
   ok(cc.n === 1 && /لانا مجدمي/.test(cc.title) && cc.cust === 'لانا مجدمي' && /^[A-Z0-9]{8}$/.test(cc.code || ''), 'بطاقة العميل: «🎟️ كوبون خصم» (لا يظهر للمحظور) يفتح الكوبون باسمه وبكودٍ مولَّد: ' + JSON.stringify(cc));
