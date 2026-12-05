@@ -66,6 +66,7 @@ const setAct = (pg, re, v) => pg.evaluate(([re, v]) => { const r = [...document.
   const csv = await pg.evaluate(() => document.getElementById('gmt-rc')._lastCsv || '');
   ok(/^﻿/.test(csv) && /LED/.test(csv) && /شي مو معروف/.test(csv) && !/ستاند,/.test(csv.split('\n').find(l => /تسوية ب/.test(l) && /,0,/.test(l)) || ''), '«⬇️ الفروق»: CSV فيه سطر الفرق وغير المربوط (والمطابق لأ)');
 
+  ok(/,الصورة\r?\n/.test(csv) || /,الصورة$/m.test(csv.split('\n')[0]), '«⬇️ الفروق»: عمود «الصورة» (رابط صورة المنتج — INV-D04)');
   /* ٧) كبستين «اعتماد» بنفس اللحظة ⇐ تسوية وحدة */
   await pg.evaluate(() => { window.GMTAuth = Object.assign(window.GMTAuth || {}, { ask: async () => true }); window.__cm = []; GMTAsk.confirm = async m => { window.__cm.push(m); await new Promise(r => setTimeout(r, 150)); return true; }; });
   const n0 = ((await dump()).branch_stock_transfers || []).length;

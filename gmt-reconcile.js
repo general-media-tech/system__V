@@ -245,9 +245,11 @@
     });
     /* (ADJ-D01 · الملحق «ح» ١١) ⬇️ الفروق CSV: كلّ سطر فيه فرق + غير المربوط + ما لم يُعدّ */
     function csvRows() {
-      var out = [['المعدود', 'المنتج', 'الباركود', 'المحلّ', 'المستودع', 'الفعلي', 'النظام', 'الفرق', 'داخل التسوية', 'ملاحظة']];
-      S.items.forEach(function (i) { var d = diffOf(i); if (i.id && d === 0) return; var L = S.live[i.id] || {}; out.push([i.counted_as, i.name || 'غير مربوط', L.barcode || '', i.shop, i.store, i.actual, i.sys_at != null ? i.sys_at : i.system, d, i.include ? 'نعم' : 'لا', i.note || '']); });
-      S.rest.forEach(function (p) { var v = Number(p[bk]) || 0; out.push(['لم يُعدّ', p.name, p.barcode || '', '', '', 0, v, -v, $('[data-zero]').checked ? 'تصفير' : 'لا', '']); });
+      /* (INV-D04 · seq B1034 «الصورة · الاسم · الحاليّ · السابق · الفرق») عمود «الصورة»: رابط صورة المنتج (أو صورة العدّ) — بيفتح من Excel */
+      var abs = function (u) { if (!u) return ''; try { return new URL(u, location.href).href; } catch (_) { return String(u); } };
+      var out = [['المعدود', 'المنتج', 'الباركود', 'المحلّ', 'المستودع', 'الفعلي', 'النظام', 'الفرق', 'داخل التسوية', 'ملاحظة', 'الصورة']];
+      S.items.forEach(function (i) { var d = diffOf(i); if (i.id && d === 0) return; var L = S.live[i.id] || {}; out.push([i.counted_as, i.name || 'غير مربوط', L.barcode || '', i.shop, i.store, i.actual, i.sys_at != null ? i.sys_at : i.system, d, i.include ? 'نعم' : 'لا', i.note || '', abs(L.image_url || (i.photos || [])[0])]); });
+      S.rest.forEach(function (p) { var v = Number(p[bk]) || 0; out.push(['لم يُعدّ', p.name, p.barcode || '', '', '', 0, v, -v, $('[data-zero]').checked ? 'تصفير' : 'لا', '', abs(p.image_url)]); });
       return out;
     }
     $('[data-csv]').onclick = function () {
