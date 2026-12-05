@@ -3558,8 +3558,11 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
            الآن: ترشيح على الخادم بالباركود داخل النص، وجلب الحمولة للمطابقات فقط. */
         let hit = null;
         try {
-          const enc  = encodeURIComponent('*' + bc + '*');
-          const cand = await rest('GET', `import_log?items_snapshot=ilike.${enc}&select=inv_number,status,items_snapshot&limit=20`);
+          /* (seq A1350) `items_snapshot` jsonb ⇐ `ilike` كان يرجع 400 دايماً فيروح للاحتياطي الثقيل (١٠٠٠ فاتورة) بكلّ حذف ⇐
+             «يحتوي» (cs) على مصفوفة البنود بالباركود (كما هو · كبير · صغير) */
+          const raw = String(p && p.barcode || '').trim(), vars = [...new Set([raw, raw.toUpperCase(), raw.toLowerCase()])].filter(Boolean);
+          const orq = vars.map(v => 'items_snapshot.cs.' + JSON.stringify([{ barcode: v }])).join(',');
+          const cand = await rest('GET', `import_log?or=(${encodeURIComponent(orq)})&select=inv_number,status,items_snapshot&limit=20`);
           hit = (cand || []).find((inv) => invItems(inv).some((it) => norm(it.barcode) === bc)) || null;
         } catch (e) {
           // احتياطي: النسخة القديمة إن لم يدعم العمود الترشيح النصّي

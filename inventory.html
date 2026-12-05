@@ -5339,8 +5339,11 @@ async function gmtSyncRename(id, oldName, newName) {
     const H = { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', Prefer: 'return=minimal' };
     let n = 0;
     // ١) العروض
-    const ro = await fetch(`${url}/rest/v1/gmt_offers?select=id,products&products=ilike.*${encodeURIComponent(String(id))}*`, { headers: H });
-    if (ro.ok) for (const o of await ro.json()) {
+    /* (seq A1350 · بلاغ «operator does not exist: jsonb ~~* unknown») `products` صار jsonb ⇐ `ilike` عليه 400 وكانت المزامنة تفشل بصمت ⇐
+       العروض قليلة: نجيبها كلّها ونفلتر هون (نصّ القائمة فيه رقم المنتج) — الشكل المخزَّن (نصّ JSON) ما تغيّر */
+    const ro = await fetch(`${url}/rest/v1/gmt_offers?select=id,products&limit=1000`, { headers: H });
+    if (!ro.ok) console.warn('[gmtSyncRename] تعذّر قراءة العروض: HTTP ' + ro.status);
+    if (ro.ok) for (const o of (await ro.json()).filter(o => (typeof o.products === 'string' ? o.products : JSON.stringify(o.products || '')).includes(String(id)))) {
       let arr; try { arr = typeof o.products === 'string' ? JSON.parse(o.products) : o.products; } catch (_) { continue; }
       if (!Array.isArray(arr)) continue;
       let ch = false; arr.forEach(x => { if (x && String(x.id) === String(id) && x.name !== newName) { x.name = newName; ch = true; } });
