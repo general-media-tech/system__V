@@ -48,6 +48,48 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const csv = await pg.evaluate(() => document.getElementById('gmt-bal')._lastCsv || '');
   ok(csv.charCodeAt(0) === 0xfeff && csv.split('\n').length === 25 && /فرق السجلّ/.test(csv), 'Excel: BOM + عنوان + 24 سطر بالأعمدة');
 
+  /* ٣ب) BAL-B2 (seq A1344): فاتورة تسوية انستلمت بنقطة البيع كـ«نقل وارد» ⇐ تنحسب تسوية · تعديل يدوي ⇐ «بلا مستند» · أسباب العجز */
+  await H.call('/rest/v1/branch_stock_transfers', { id: 'trf-rb-1', transfer_number: 'TRF-00099', from_branch: 'rebuild', to_branch: 'haleb', status: 'received' });
+  await H.call('/rest/v1/stock_moves', [
+    { branch_key: 'haleb', item_id: P[3], delta: 2, reason: 'transfer_in', ref_type: 'transfer_in', ref_id: 'trf-rb-1', created_at: at },
+    { branch_key: 'haleb', item_id: P[4], delta: -1, reason: 'adjust_down', ref_type: 'products_update', user_name: 'سامر', detail: { page: '/inventory.html' }, created_at: at }]);
+  await H.call('/rest/v1/products?id=eq.' + P[3], { haleb: 8 }, 'PATCH');
+  await H.call('/rest/v1/products?id=eq.' + P[4], { haleb: 5 }, 'PATCH');
+  await pg.fill('#gmt-bal [data-q]', ''); await pg.click('#gmt-bal [data-f] [data-k="moved"]');
+  await pg.selectOption('#gmt-bal [data-s]', String(snap.id)); await pg.waitForTimeout(1200);
+  const r3 = await pg.evaluate(() => [...document.querySelectorAll('#gmt-bal [data-bal-rows] tr')].slice(1).map(r => [...r.cells].map(c => c.textContent.trim())).find(r => r[0] === 'كاميرا تجربة 3'));
+  ok(r3 && r3[4] === '·' && r3[9] === '+2' && r3[13] === '·', 'فاتورة تسوية مستلَمة بنقطة البيع ⇐ «🔺 زيادة الجرد» مو «نقل وارد»: ' + JSON.stringify(r3));
+  await pg.click('#gmt-bal [data-tab="cats"]'); await pg.waitForTimeout(400);
+  const cats = await pg.evaluate(() => [...document.querySelectorAll('#gmt-bal [data-bal-cats] tr')].slice(1).map(r => r.cells[0].textContent + '/' + r.cells[1].textContent));
+  ok(cats.length === 4 && cats.includes('حلب/كاميرات') && cats.includes('درعا/إضاءة'), '🗂️ الأقسام: فرع × قسم (4): ' + JSON.stringify(cats));
+  await pg.click('#gmt-bal [data-tab="loss"]'); await pg.waitForTimeout(800);
+  let L = await pg.evaluate(() => ({ n: document.querySelectorAll('#gmt-bal [data-loss-rows] [data-ck]').length, lbl: document.querySelector('#gmt-bal [data-nl]').textContent, t: document.getElementById('gmt-bal').innerText }));
+  ok(L.n === 2 && /2 بلا سبب/.test(L.lbl) && /تسوية TRF|تسوية/.test(L.t) && /تعديل يدوي — سامر/.test(L.t), '🔻 العجز: حركتين (تسوية + تعديل سامر) · التبويب «(2 بلا سبب)»: ' + L.n + ' ' + L.lbl);
+  await pg.click('#gmt-bal [data-cls]'); await pg.waitForTimeout(300);
+  ok(/حدّد حركة/.test(await pg.locator('#gmt-bal [data-msg]').innerText()), 'بلا تحديد ⇐ رسالة واضحة، ما بيصير شي');
+  await pg.click('#gmt-bal [data-allun]'); await pg.waitForTimeout(200);
+  await pg.click('#gmt-bal [data-cls]'); await pg.waitForTimeout(300);
+  ok(/اختار السبب/.test(await pg.locator('#gmt-bal [data-msg]').innerText()), 'بلا سبب ⇐ «اختار السبب»');
+  await pg.selectOption('#gmt-bal [data-lr]', 'damaged'); await pg.fill('#gmt-bal [data-ln]', 'انكسرت بالرفّ'); await pg.click('#gmt-bal [data-cls]'); await pg.waitForTimeout(900);
+  L = await pg.evaluate(() => ({ t: document.getElementById('gmt-bal').innerText, lbl: document.querySelector('#gmt-bal [data-nl]').textContent }));
+  let d = await H.call('/__dump', undefined, 'GET');
+  ok((d.gmt_stock_loss_reasons || []).length === 2 && d.gmt_stock_loss_reasons.every(r => r.reason === 'damaged' && r.by_name === 'فاحص النظام' && r.note === 'انكسرت بالرفّ'), 'صنّف الاتنين «تالف» + الملاحظة + اسم المشغّل');
+  ok(/انصنّف 2 حركة: تالف/.test(L.t) && !/بلا سبب/.test(L.lbl), 'رسالة ✅ + التبويب ما عاد فيه «بلا سبب»: ' + L.lbl);
+  await pg.locator('#gmt-bal [data-loss-rows] [data-ck]').first().check(); await pg.selectOption('#gmt-bal [data-lr]', 'gift'); await pg.click('#gmt-bal [data-cls]'); await pg.waitForTimeout(900);
+  d = await H.call('/__dump', undefined, 'GET');
+  const sumT = await pg.evaluate(() => [...document.querySelectorAll('#gmt-bal [data-loss-sum] tr')].slice(1).map(r => r.cells[0].textContent.trim() + ':' + r.cells[1].textContent));
+  ok(d.gmt_stock_loss_reasons.length === 3 && sumT.length === 2 && sumT.some(x => /هديّة/.test(x)) && sumT.some(x => /تالف:1/.test(x)), 'إعادة التصنيف: الجديد بيغلب والقديم محفوظ (3 أسطر) · الملخّص حسب السبب: ' + JSON.stringify(sumT));
+  await pg.click('#gmt-bal [data-csv]'); await pg.waitForTimeout(200);
+  const lcsv = await pg.evaluate(() => document.getElementById('gmt-bal')._lastCsv || '');
+  ok(/^﻿التاريخ,الفرع/.test(lcsv) && lcsv.split('\n').length === 3 && /تالف|هديّة/.test(lcsv), 'Excel من تبويب العجز ⇐ الحركات بأسبابها');
+  await pg.click('#gmt-bal [data-tab="unsrc"]'); await pg.waitForTimeout(800);
+  const un = await pg.evaluate(() => [...document.querySelectorAll('#gmt-bal [data-uns-rows] tr')].slice(1).map(r => [...r.cells].map(c => c.textContent.trim())));
+  ok(un.length === 1 && un[0][2] === 'كاميرا تجربة 4' && un[0][4] === 'سامر' && /inventory/.test(un[0][5]), '❔ بلا مستند: التعديل اليدوي بس (مين ومن وين): ' + JSON.stringify(un[0]));
+  await pg.click('#gmt-bal [data-tab="sheet"]'); await pg.fill('#gmt-bal [data-to]', '2098-12-31'); await pg.dispatchEvent('#gmt-bal [data-to]', 'change'); await pg.waitForTimeout(1000);
+  const dt = await pg.evaluate(() => ({ rows: document.querySelectorAll('#gmt-bal [data-bal-rows] tr').length, t: document.getElementById('gmt-bal').innerText }));
+  ok(/المتوقَّع بـ2098-12-31/.test(dt.t) && !/سلامة السجلّ/.test(dt.t), '«حتى تاريخ» (ورقة شهريّة): الحركات بعده ما بتنحسب · بلا «الحالي» ولا فرق السجلّ');
+  await pg.fill('#gmt-bal [data-to]', ''); await pg.dispatchEvent('#gmt-bal [data-to]', 'change'); await pg.waitForTimeout(800);
+
   /* ٤) إلغاء اللقطة بسبب ⇐ بتضلّ معلَّمة */
   await pg.evaluate(() => { GMTAsk.prompt = async () => 'لقطة تجريبية'; });
   await pg.click('#gmt-bal [data-void]'); await pg.waitForTimeout(1000);

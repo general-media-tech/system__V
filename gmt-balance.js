@@ -2,11 +2,15 @@
    📊 الموازنة: لقطة مخزون (افتتاحي/ختامي/يدوي) ⇐ لكلّ فرع ومنتج: البداية + شراء ± نقل − مبيعات + مرتجعات ± تسويات الجرد ± تعديلات = المتوقَّع
    مقابل الحالي. «فرق السجلّ» ≠ 0 ⇐ كمّية تغيّرت بلا سطر بسجلّ الحركة (خلل لازم ينفحص).
    القاعدة: gmt_stock_snapshot · gmt_stock_balance · gmt_stock_snapshot_void (tools/sql/a1342_bal_snapshots.sql) — اللقطة إضافة فقط، الغلط ⇐ «إلغاء بسبب».
-   GMTBalance.open({ operator, branches:[{key,name}] }) */
+   (BAL-B2 · F03/F04 · D01 · seq A1344) تبويبات: 📋 الورقة · 🗂️ الأقسام · 🔻 العجز وأسبابه (تصنيف جماعي — gmt_stock_loss_classify) · ❔ بلا مستند
+   + «حتى تاريخ» (ورقة شهريّة). التسوية بتنعرف من مصدرها (gmt_stock_move_kind) حتى لو انستلمت بنقطة البيع كنقل وارد.
+   GMTBalance.open({ operator }) */
 (function (global) {
   'use strict';
   var doc = global.document;
   var BR = { haleb: 'حلب', homs: 'حمص', daraa: 'درعا', china: 'بالطريق — الصين', germany: 'بالطريق — ألمانيا', fakhouri: 'الفاخوري', hny_sbyl: 'هاني سبيل', sarmada: 'سرمدا', kurani: 'الكوراني' };
+  var LOSS = [['damaged', 'تالف'], ['ship_break', 'كسر بالشحن'], ['transfer_loss', 'ضياع بالنقل'], ['personal', 'استخدام شخصي'], ['gift', 'هديّة / عيّنة'], ['entry_error', 'خطأ عدّ أو إدخال'], ['unknown', 'غير معروف']];
+  function lossName(k) { var f = LOSS.find(function (x) { return x[0] === k; }); return f ? f[1] : (k ? k : '❔ بلا سبب'); }
   var KIND = { opening: '🟢 افتتاحي', closing: '🔴 ختامي', manual: '📸 يدوي', monthly: '🗓️ شهري' };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function n(v) { var x = Number(v); return isFinite(x) ? x : 0; }
@@ -39,7 +43,11 @@
       '#gmt-bal td.nm{text-align:right;white-space:normal;min-width:150px;font-weight:700}#gmt-bal td.m{color:#b91c1c;font-weight:800}#gmt-bal td.pl{color:#1d4ed8;font-weight:800}#gmt-bal td.bad{background:#fef2f2;color:#b91c1c;font-weight:900}#gmt-bal tr.tot td{font-weight:900;background:#f8fafc}' +
       '#gmt-bal .chips{display:flex;gap:6px;flex-wrap:wrap}#gmt-bal .chips button{border-radius:999px;padding:4px 10px}#gmt-bal .chips button.on{background:#0f172a;color:#fff;border-color:#0f172a}' +
       '#gmt-bal .msg{font-size:12px;font-weight:800;color:#374151;padding:2px 12px}#gmt-bal .em{padding:30px 10px;text-align:center;color:#475569;line-height:2}' +
-      '#gmt-bal .vd{font-size:11px;color:#b91c1c;font-weight:800}';
+      '#gmt-bal .vd{font-size:11px;color:#b91c1c;font-weight:800}' +
+      '#gmt-bal .tabs{display:flex;gap:4px;flex-wrap:wrap;padding:6px 12px 0;background:#fff;border-bottom:1px solid #e5e7eb}#gmt-bal .tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:7px 10px;color:#475569}#gmt-bal .tabs button.on{border-bottom-color:#1d4ed8;color:#1d4ed8}' +
+      '#gmt-bal .bulk{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:8px 10px;margin-bottom:10px;font-size:12px;font-weight:700}' +
+      '#gmt-bal .rs{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;background:#f1f5f9;color:#334155}#gmt-bal .rs.no{background:#fef2f2;color:#b91c1c}' +
+      '#gmt-bal td.ck{width:28px}#gmt-bal td.ck input{width:18px;height:18px}#gmt-bal .sub{font-size:11px;color:#64748b;font-weight:600}';
     doc.head.appendChild(s);
   }
   function close() { var o = doc.getElementById('gmt-bal'); if (o) o.remove(); }
@@ -53,11 +61,12 @@
       '<div class="bar"><select data-s aria-label="اللقطة"></select><select data-b aria-label="الفرع"><option value="">كلّ الفروع</option></select>' +
       '<input type="search" data-q placeholder="بحث: اسم · باركود"><div class="chips" data-f>' +
       '<button type="button" data-k="moved" class="on">فيه حركة</button><button type="button" data-k="short">🔻 عجز</button><button type="button" data-k="over">🔺 زيادة</button><button type="button" data-k="gap">⚠️ فرق بالسجلّ</button><button type="button" data-k="all">الكلّ</button></div>' +
-      '<button type="button" data-void hidden>🚫 إلغاء اللقطة…</button></div>' +
+      '<label class="sub" title="فارغ = لهلّق · تاريخ = ورقة لحدّ هاليوم (شهريّة)">حتى <input type="date" data-to></label><button type="button" data-void hidden>🚫 إلغاء اللقطة…</button></div>' +
+      '<div class="tabs" data-t><button type="button" data-tab="sheet" class="on">📋 الورقة</button><button type="button" data-tab="cats">🗂️ الأقسام</button><button type="button" data-tab="loss">🔻 العجز وأسبابه <span data-nl></span></button><button type="button" data-tab="unsrc">❔ بلا مستند <span data-nu></span></button></div>' +
       '<div class="msg" data-msg></div><div class="body" data-body><div class="em">⏳ جارٍ التحميل…</div></div>';
     doc.body.appendChild(root);
     var $ = function (s) { return root.querySelector(s); };
-    var S = { snaps: [], snap: null, rows: [], f: 'moved', q: '', b: '' };
+    var S = { snaps: [], snap: null, rows: [], f: 'moved', q: '', b: '', tab: 'sheet', to: '', mv: {}, sel: {} };
     var busy = false;
     function guard(fn) { return async function () { if (busy) return; busy = true; root.setAttribute('aria-busy', 'true'); try { return await fn.apply(this, arguments); } catch (e) { say('❌ ' + (e && e.message || e)); } finally { busy = false; root.removeAttribute('aria-busy'); } }; }
     function say(t) { $('[data-msg]').textContent = t || ''; }
@@ -76,12 +85,32 @@
     async function loadBal() {
       if (!S.snap) { S.rows = []; paint(); return; }
       say('⏳ حساب الموازنة…');
-      var r = await rest('POST', 'rpc/gmt_stock_balance', { p_snapshot: S.snap.id, p_to: null, p_branch: null });
+      var r = await rest('POST', 'rpc/gmt_stock_balance', { p_snapshot: S.snap.id, p_to: pto(), p_branch: null }); S.mv = {}; S.sel = {};
       S.rows = Array.isArray(r) ? r : [];
       var bs = {}; S.rows.forEach(function (x) { bs[x.branch_key] = 1; }); Object.keys(S.snap.totals || {}).forEach(function (k) { bs[k] = 1; });
       $('[data-b]').innerHTML = '<option value="">كلّ الفروع</option>' + Object.keys(bs).sort().map(function (k) { return '<option value="' + esc(k) + '"' + (S.b === k ? ' selected' : '') + '>' + esc(brName(k)) + '</option>'; }).join('');
-      say(''); paint();
+      say(''); if (S.tab === 'loss' || S.tab === 'unsrc') await loadMoves(S.tab === 'loss' ? 'loss' : 'unsourced'); paint();
+      loadMoves('loss').then(function () { counts(); }).catch(function () {}); loadMoves('unsourced').then(function () { counts(); }).catch(function () {});
     }
+    function pto() { return S.to ? S.to + 'T23:59:59' : null; }
+    async function loadMoves(kind, force) {
+      if (!S.snap) return [];
+      if (!force && S.mv[kind]) return S.mv[kind];
+      var r = await rest('POST', 'rpc/gmt_stock_moves_list', { p_snapshot: S.snap.id, p_to: pto(), p_branch: null, p_kind: kind });
+      S.mv[kind] = Array.isArray(r) ? r : []; return S.mv[kind];
+    }
+    function counts() {
+      var l = (S.mv.loss || []).filter(function (x) { return !x.loss_reason; }).length, u = (S.mv.unsourced || []).length;
+      $('[data-nl]').textContent = S.mv.loss ? (l ? '(' + l + ' بلا سبب)' : '✓') : '';
+      $('[data-nu]').textContent = S.mv.unsourced ? '(' + u + ')' : '';
+    }
+    function mpass(x) {
+      if (S.b && x.branch_key !== S.b) return false;
+      if (S.q) { var t = (String(x.item_name || '') + ' ' + String(x.item_id || '') + ' ' + String(x.ref_label || '') + ' ' + String(x.user_name || '')).toLowerCase(); if (t.indexOf(S.q.toLowerCase()) < 0) return false; }
+      return true;
+    }
+    function when(t) { return esc(String(t || '').slice(0, 16).replace('T', ' ')); }
+    function src(x) { return x.kind === 'settle' ? '🧾 تسوية ' + esc(x.ref_label || '') : '✏️ تعديل يدوي' + (x.user_name ? ' — ' + esc(x.user_name) : ''); }
     function moved(x) { return n(x.purchase) || n(x.transfer_in) || n(x.transfer_out) || n(x.sales) || n(x.returns) || n(x.settle_up) || n(x.settle_down) || n(x.manual) || n(x.gap); }
     function pass(x) {
       if (S.b && x.branch_key !== S.b) return false;
@@ -92,7 +121,7 @@
     function sum(rows, k) { return rows.reduce(function (s, x) { return s + n(x[k]); }, 0); }
     function val(rows, k) { return rows.reduce(function (s, x) { return s + n(x[k]) * n(x.cost_price); }, 0); }
     var COLS = [['opening', 'البداية'], ['purchase', '+ شراء'], ['transfer_in', '+ نقل وارد'], ['transfer_out', '− نقل صادر'], ['sales', '− مبيعات'], ['returns', '+ مرتجع'], ['settle_down', '🔻 عجز الجرد'], ['settle_up', '🔺 زيادة الجرد'], ['manual', '± تعديل'], ['expected', '= المتوقَّع'], ['current_qty', 'الحالي'], ['gap', '⚠️ فرق السجلّ']];
-    function cell(k, v) { v = n(v); var c = k === 'gap' && v ? 'bad' : (k === 'settle_down' || k === 'transfer_out' || k === 'sales') && v < 0 ? 'm' : (k === 'settle_up' || k === 'purchase' || k === 'transfer_in') && v > 0 ? 'pl' : ''; return '<td class="' + c + '">' + (k === 'opening' || k === 'expected' || k === 'current_qty' ? fmt(v) : (v ? sg(v) : '·')) + '</td>'; }
+    function cell(k, v) { if (v == null && (k === 'current_qty' || k === 'gap')) return '<td class="sub">—</td>'; v = n(v); var c = k === 'gap' && v ? 'bad' : (k === 'settle_down' || k === 'transfer_out' || k === 'sales') && v < 0 ? 'm' : (k === 'settle_up' || k === 'purchase' || k === 'transfer_in') && v > 0 ? 'pl' : ''; return '<td class="' + c + '">' + (k === 'opening' || k === 'expected' || k === 'current_qty' ? fmt(v) : (v ? sg(v) : '·')) + '</td>'; }
     function paint() {
       var det = S.snap;
       $('[data-void]').hidden = !det || !!det.voided_at;
@@ -105,10 +134,11 @@
       var shortQ = -sum(all, 'settle_down'), shortV = -val(all, 'settle_down'), overQ = sum(all, 'settle_up'), overV = val(all, 'settle_up'), gaps = all.filter(function (x) { return n(x.gap); }).length;
       var cards = '<div class="cards">' +
         '<div class="cd"><small>البداية (' + esc(String(det.taken_at).slice(0, 10)) + ')</small><b>' + fmt(sum(all, 'opening')) + '</b> قطعة · ' + money(val(all, 'opening')) + '</div>' +
-        '<div class="cd"><small>الحالي</small><b>' + fmt(sum(all, 'current_qty')) + '</b> قطعة · ' + money(val(all, 'current_qty')) + '</div>' +
+        (S.to ? '<div class="cd"><small>المتوقَّع بـ' + esc(S.to) + '</small><b>' + fmt(sum(all, 'expected')) + '</b> قطعة · ' + money(val(all, 'expected')) + '</div>'
+              : '<div class="cd"><small>الحالي</small><b>' + fmt(sum(all, 'current_qty')) + '</b> قطعة · ' + money(val(all, 'current_qty')) + '</div>') +
         '<div class="cd r"><small>🔻 عجز الجرد</small><b>' + fmt(shortQ) + '</b> قطعة · ' + money(shortV) + '</div>' +
         '<div class="cd k"><small>🔺 زيادة الجرد</small><b>' + fmt(overQ) + '</b> قطعة · ' + money(overV) + '</div>' +
-        '<div class="cd ' + (gaps ? 'r' : 'k') + '"><small>سلامة السجلّ</small><b>' + (gaps ? '⚠️ ' + gaps : '✅') + '</b> ' + (gaps ? 'منتج تغيّر بلا سطر' : 'كلّ تغيير مسجّل') + '</div></div>';
+        (S.to ? '' : '<div class="cd ' + (gaps ? 'r' : 'k') + '"><small>سلامة السجلّ</small><b>' + (gaps ? '⚠️ ' + gaps : '✅') + '</b> ' + (gaps ? 'منتج تغيّر بلا سطر' : 'كلّ تغيير مسجّل') + '</div>') + '</div>';
       var ex = '<div class="ex"><b>شو هاد؟</b> لكلّ منتج بكلّ فرع: البداية من اللقطة «' + esc(det.label) + '» + الشراء والنقل الوارد والمرتجع − النقل الصادر والمبيعات ± فواتير التسوية (الجرد) ± التعديلات اليدويّة = المتوقَّع. ' +
         'العجز والزيادة = فواتير التسوية من الجرد بعد اللقطة · القيمة بالكلفة. «فرق السجلّ» لازم يكون صفر — غيره يعني كمّية تغيّرت بلا أثر (بلّغ).' +
         (det.voided_at ? '<div class="vd">🚫 هاللقطة ملغاة: ' + esc(det.void_reason || '') + ' — ' + esc(det.voided_by || '') + '</div>' : '') +
@@ -120,9 +150,59 @@
       var pt = '<div class="tw"><table data-bal-rows><tr><th>المنتج</th><th>الفرع</th>' + COLS.map(function (c) { return '<th>' + c[1] + '</th>'; }).join('') + '</tr>' +
         rows.slice(0, 600).map(function (x) { return '<tr><td class="nm">' + esc(x.product_name) + '</td><td>' + esc(brName(x.branch_key)) + '</td>' + COLS.map(function (c) { return cell(c[0], x[c[0]]); }).join('') + '</tr>'; }).join('') +
         (rows.length ? '' : '<tr><td colspan="14" class="em">ما في شي بهالفلتر.</td></tr>') + '</table></div>' + (rows.length > 600 ? '<div class="msg">عرض أوّل ٦٠٠ من ' + rows.length + ' — استعمل البحث أو الفرع أو ⬇️ Excel للكلّ</div>' : '');
-      $('[data-body]').innerHTML = cards + ex + bt + pt;
+      $('[data-f]').style.display = S.tab === 'sheet' ? '' : 'none';
+      var main = S.tab === 'cats' ? catsHtml(all) : S.tab === 'loss' ? lossHtml() : S.tab === 'unsrc' ? unsHtml() : bt + pt;
+      $('[data-body]').innerHTML = cards + (S.tab === 'sheet' ? ex : '') + main;
+    }
+    /* 🗂️ الأقسام: فرع × قسم — القيمة بالبداية والمتوقَّع والعجز والزيادة (BAL-F04 ملخّص الفرع/الفئة) */
+    function catsHtml(all) {
+      var g = {}; all.filter(function (x) { return !S.q || String(x.category).toLowerCase().indexOf(S.q.toLowerCase()) >= 0 || String(x.product_name).toLowerCase().indexOf(S.q.toLowerCase()) >= 0; })
+        .forEach(function (x) { var k = x.branch_key + '\u0001' + x.category; (g[k] = g[k] || []).push(x); });
+      var ks = Object.keys(g).sort(function (a, b) { return val(g[a], 'settle_down') - val(g[b], 'settle_down') || a.localeCompare(b, 'ar'); });
+      return '<div class="ex">لكلّ قسم بكلّ فرع: قيمة البداية والمتوقَّع بالكلفة، والعجز والزيادة من فواتير التسوية. الأكبر عجزاً فوق.</div><div class="tw"><table data-bal-cats><tr><th>الفرع</th><th>القسم</th><th>منتجات</th><th>قيمة البداية</th><th>قيمة المتوقَّع</th><th>🔻 عجز (قطعة)</th><th>قيمة العجز</th><th>🔺 زيادة (قطعة)</th><th>قيمة الزيادة</th><th>± تعديل يدوي</th></tr>' +
+        ks.map(function (k) { var r = g[k], p = k.split('\u0001'); return '<tr><td>' + esc(brName(p[0])) + '</td><td class="nm">' + esc(p[1]) + '</td><td>' + r.length + '</td><td>' + money(val(r, 'opening')) + '</td><td>' + money(val(r, 'expected')) + '</td>' +
+          cell('settle_down', sum(r, 'settle_down')) + '<td class="m">' + (val(r, 'settle_down') ? money(-val(r, 'settle_down')) : '·') + '</td>' + cell('settle_up', sum(r, 'settle_up')) + '<td class="pl">' + (val(r, 'settle_up') ? money(val(r, 'settle_up')) : '·') + '</td>' + cell('manual', sum(r, 'manual')) + '</tr>'; }).join('') +
+        (ks.length ? '' : '<tr><td colspan="10" class="em">ما في شي.</td></tr>') + '</table></div>';
+    }
+    /* 🔻 العجز وأسبابه (BAL-F03): كلّ حركة ناقصة (تسوية أو تعديل يدوي) ⇐ سبب — تصنيف جماعي، والتصنيف الجديد بيغلب القديم (القديم محفوظ) */
+    function lossHtml() {
+      var L = S.mv.loss; if (!L) return '<div class="em">⏳ جارٍ تحميل حركات العجز…</div>';
+      var rows = L.filter(mpass), by = {};
+      rows.forEach(function (x) { var k = x.loss_reason || ''; var o = by[k] = by[k] || { q: 0, v: 0, n: 0 }; o.q += -n(x.delta); o.v += -n(x.delta) * n(x.cost_price); o.n++; });
+      var sumT = '<div class="tw"><table data-loss-sum><tr><th>السبب</th><th>حركات</th><th>قطع</th><th>القيمة بالكلفة</th></tr>' +
+        Object.keys(by).sort(function (a, b) { return by[b].v - by[a].v; }).map(function (k) { return '<tr><td class="nm">' + (k ? esc(lossName(k)) : '<span class="rs no">❔ بلا سبب</span>') + '</td><td>' + by[k].n + '</td><td class="m">' + fmt(by[k].q) + '</td><td class="m">' + money(by[k].v) + '</td></tr>'; }).join('') +
+        (rows.length ? '' : '<tr><td colspan="4" class="em">ما في عجز بعد هاللقطة 👍</td></tr>') + '</table></div>';
+      var nsel = Object.keys(S.sel).length;
+      var bulk = '<div class="bulk"><span data-nsel>محدَّد: ' + nsel + '</span><button type="button" data-allun>☑️ حدّد اللي بلا سبب</button><button type="button" data-none>✖ إلغاء التحديد</button>' +
+        '<select data-lr aria-label="السبب"><option value="">— السبب —</option>' + LOSS.map(function (x) { return '<option value="' + x[0] + '">' + esc(x[1]) + '</option>'; }).join('') + '</select>' +
+        '<input data-ln placeholder="ملاحظة (اختياري)" style="flex:1 1 140px"><button type="button" class="p" data-cls>✅ صنّف المحدَّد</button></div>';
+      var list = '<div class="tw"><table data-loss-rows><tr><th></th><th>التاريخ</th><th>الفرع</th><th>المنتج</th><th>الكمّية</th><th>القيمة</th><th>المصدر</th><th>السبب</th></tr>' +
+        rows.slice(0, 800).map(function (x) { return '<tr><td class="ck"><input type="checkbox" data-ck="' + x.id + '"' + (S.sel[x.id] ? ' checked' : '') + ' aria-label="تحديد"></td><td>' + when(x.created_at) + '</td><td>' + esc(brName(x.branch_key)) + '</td><td class="nm">' + esc(x.item_name) + '</td><td class="m">' + sg(x.delta) + '</td><td class="m">' + money(-n(x.delta) * n(x.cost_price)) + '</td><td class="sub">' + src(x) + '</td><td>' +
+          (x.loss_reason ? '<span class="rs">' + esc(lossName(x.loss_reason)) + '</span>' + (x.loss_note ? '<div class="sub">' + esc(x.loss_note) + '</div>' : '') + (x.loss_by ? '<div class="sub">— ' + esc(x.loss_by) + '</div>' : '') : '<span class="rs no">❔ بلا سبب</span>') + '</td></tr>'; }).join('') + '</table></div>' +
+        (rows.length > 800 ? '<div class="msg">عرض أوّل ٨٠٠ من ' + rows.length + ' — ⬇️ Excel للكلّ</div>' : '');
+      return '<div class="ex">كلّ نقص بعد اللقطة (فواتير التسوية والتعديلات اليدويّة). حدّد الحركات واختار السبب ⇐ بينحسب بالملخّص. التصنيف ما بيمحي القديم — بيضلّ محفوظ، والجديد هو المعتمد.</div>' + sumT + (rows.length ? bulk + list : '');
+    }
+    /* ❔ بلا مستند (ADJ-D01 · BAL-F04 «بلا فاتورة»): تغيير كمّية مو من شراء/نقل/بيع/مرتجع/تسوية ⇐ مين ومن وين */
+    function unsHtml() {
+      var U = S.mv.unsourced; if (!U) return '<div class="em">⏳ جارٍ التحميل…</div>';
+      var rows = U.filter(mpass), up = rows.filter(function (x) { return n(x.delta) > 0; }), dn = rows.filter(function (x) { return n(x.delta) < 0; });
+      return '<div class="ex">تغييرات كمّية انعملت يدويّاً (تعديل بالجرد أو مصدر ما بينعرف) — بلا فاتورة شراء ولا نقل ولا بيع ولا تسوية. ' +
+        '<b>' + up.length + '</b> زيادة (+' + fmt(up.reduce(function (s, x) { return s + n(x.delta); }, 0)) + ') · <b>' + dn.length + '</b> نقص (' + sg(dn.reduce(function (s, x) { return s + n(x.delta); }, 0)) + '). النقص منها بيظهر كمان بتبويب «العجز وأسبابه» لتصنّفه.</div>' +
+        '<div class="tw"><table data-uns-rows><tr><th>التاريخ</th><th>الفرع</th><th>المنتج</th><th>الكمّية</th><th>مين</th><th>من وين</th><th>النوع</th></tr>' +
+        rows.slice(0, 800).map(function (x) { return '<tr><td>' + when(x.created_at) + '</td><td>' + esc(brName(x.branch_key)) + '</td><td class="nm">' + esc(x.item_name) + '</td><td class="' + (n(x.delta) < 0 ? 'm' : 'pl') + '">' + sg(x.delta) + '</td><td>' + esc(x.user_name || '—') + '</td><td class="sub">' + esc(String(x.page || '—').slice(0, 40)) + '</td><td class="sub">' + esc(x.reason || '') + (x.ref_type && x.ref_type !== 'products_update' ? ' · ' + esc(x.ref_type) : '') + '</td></tr>'; }).join('') +
+        (rows.length ? '' : '<tr><td colspan="7" class="em">ما في تعديل يدوي بعد اللقطة 👍</td></tr>') + '</table></div>';
     }
     function csv() {
+      var q0 = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }, out = function (A) { return '\ufeff' + A.map(function (r) { return r.map(q0).join(','); }).join('\n'); };
+      if (S.tab === 'loss' || S.tab === 'unsrc') {
+        var M = (S.mv[S.tab === 'loss' ? 'loss' : 'unsourced'] || []).filter(mpass);
+        return out([['التاريخ', 'الفرع', 'المنتج', 'الكمّية', 'الكلفة', 'القيمة', 'المصدر', 'مين', 'السبب', 'ملاحظة']].concat(M.map(function (x) { return [String(x.created_at).slice(0, 16).replace('T', ' '), brName(x.branch_key), x.item_name, n(x.delta), n(x.cost_price), Math.round(n(x.delta) * n(x.cost_price) * 100) / 100, x.kind === 'settle' ? 'تسوية ' + (x.ref_label || '') : 'تعديل يدوي', x.user_name || '', x.loss_reason ? lossName(x.loss_reason) : '', x.loss_note || '']; })));
+      }
+      if (S.tab === 'cats') {
+        var all = S.rows.filter(function (x) { return !S.b || x.branch_key === S.b; }), g = {};
+        all.forEach(function (x) { var k = x.branch_key + '\u0001' + x.category; (g[k] = g[k] || []).push(x); });
+        return out([['الفرع', 'القسم', 'منتجات', 'قيمة البداية', 'قيمة المتوقَّع', 'عجز قطع', 'قيمة العجز', 'زيادة قطع', 'قيمة الزيادة', 'تعديل يدوي']].concat(Object.keys(g).map(function (k) { var r = g[k], p = k.split('\u0001'); return [brName(p[0]), p[1], r.length, Math.round(val(r, 'opening')), Math.round(val(r, 'expected')), sum(r, 'settle_down'), Math.round(-val(r, 'settle_down')), sum(r, 'settle_up'), Math.round(val(r, 'settle_up')), sum(r, 'manual')]; })));
+      }
       var rows = S.rows.filter(pass), H = ['المنتج', 'المعرّف', 'الفرع'].concat(COLS.map(function (c) { return c[1]; })).concat(['الكلفة', 'قيمة العجز']);
       var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
       return '﻿' + [H].concat(rows.map(function (x) { return [x.product_name, x.product_id, brName(x.branch_key)].concat(COLS.map(function (c) { return n(x[c[0]]); })).concat([n(x.cost_price), Math.round(-n(x.settle_down) * n(x.cost_price) * 100) / 100]); })).map(function (r) { return r.map(q).join(','); }).join('\n');
@@ -130,13 +210,13 @@
     $('[data-csv]').onclick = function () {
       if (!S.snap) { say('ما في لقطة'); return; }
       var t = csv(); root._lastCsv = t;
-      try { var a = doc.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/csv;charset=utf-8' })); a.download = 'الموازنة-' + String(S.snap.label).replace(/[\\/:*?"<>|]/g, '_') + '.csv'; doc.body.appendChild(a); a.click(); a.remove(); } catch (_) {}
-      say('⬇️ انحفظ ملف Excel (' + S.rows.filter(pass).length + ' سطر)');
+      try { var a = doc.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/csv;charset=utf-8' })); a.download = 'الموازنة-' + ({ sheet: '', cats: 'الأقسام-', loss: 'العجز-', unsrc: 'بلا-مستند-' })[S.tab] + String(S.snap.label).replace(/[\\/:*?"<>|]/g, '_') + '.csv'; doc.body.appendChild(a); a.click(); a.remove(); } catch (_) {}
+      say('⬇️ انحفظ ملف Excel (' + (t.split('\n').length - 1) + ' سطر)');
     };
     $('[data-print]').onclick = function () {
       if (!S.snap) return; var w = global.open('', '_blank'); if (!w) { say('⚠️ اسمح بالنوافذ المنبثقة للطباعة'); return; }
       var body = $('[data-body]').innerHTML;
-      w.document.write('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>الموازنة — ' + esc(S.snap.label) + '</title><style>body{font-family:Cairo,Tahoma,sans-serif;margin:12px;color:#111}table{border-collapse:collapse;width:100%;font-size:10.5px;margin-bottom:12px}th,td{border:1px solid #ccc;padding:3px 5px;text-align:center}td.nm{text-align:right}.cards{display:flex;gap:8px;flex-wrap:wrap}.cd{border:1px solid #ccc;border-radius:8px;padding:6px 10px}.cd small{display:block;color:#555}.m,.bad{color:#b91c1c;font-weight:800}.pl{color:#1d4ed8}.ex{font-size:11px;margin:8px 0}button{display:none}@media print{tr{page-break-inside:avoid}}</style></head><body><h2>📊 الموازنة — ' + esc(S.snap.label) + (S.b ? ' · ' + esc(brName(S.b)) : '') + '</h2><div>' + new Date().toLocaleString('ar-SY') + '</div>' + body + '<script>print()<\/script></body></html>');
+      w.document.write('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>الموازنة — ' + esc(S.snap.label) + '</title><style>body{font-family:Cairo,Tahoma,sans-serif;margin:12px;color:#111}table{border-collapse:collapse;width:100%;font-size:10.5px;margin-bottom:12px}th,td{border:1px solid #ccc;padding:3px 5px;text-align:center}td.nm{text-align:right}.cards{display:flex;gap:8px;flex-wrap:wrap}.cd{border:1px solid #ccc;border-radius:8px;padding:6px 10px}.cd small{display:block;color:#555}.m,.bad{color:#b91c1c;font-weight:800}.pl{color:#1d4ed8}.ex{font-size:11px;margin:8px 0}button,input,select{display:none}@media print{tr{page-break-inside:avoid}}</style></head><body><h2>📊 الموازنة — ' + esc(S.snap.label) + (S.b ? ' · ' + esc(brName(S.b)) : '') + '</h2><div>' + new Date().toLocaleString('ar-SY') + '</div>' + body + '<script>print()<\/script></body></html>');
       w.document.close();
     };
     $('[data-snap]').onclick = guard(async function () {
@@ -160,6 +240,27 @@
     });
     $('[data-s]').onchange = guard(async function () { var v = this.value; S.snap = S.snaps.find(function (x) { return String(x.id) === v; }) || null; await loadBal(); });
     $('[data-b]').onchange = function () { S.b = this.value; paint(); };
+    $('[data-to]').onchange = guard(async function () { S.to = this.value || ''; await loadBal(); });
+    $('[data-t]').onclick = guard(async function (e) {
+      var b = e.target.closest('[data-tab]'); if (!b) return; S.tab = b.getAttribute('data-tab');
+      root.querySelectorAll('[data-t] [data-tab]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      paint(); if (S.tab === 'loss' || S.tab === 'unsrc') { await loadMoves(S.tab === 'loss' ? 'loss' : 'unsourced'); counts(); paint(); }
+    });
+    $('[data-body]').addEventListener('change', function (e) {
+      var c = e.target.closest('[data-ck]'); if (!c) return; var id = c.getAttribute('data-ck');
+      if (c.checked) S.sel[id] = 1; else delete S.sel[id]; var t = $('[data-nsel]'); if (t) t.textContent = 'محدَّد: ' + Object.keys(S.sel).length;
+    });
+    $('[data-body]').addEventListener('click', guard(async function (e) {
+      if (e.target.closest('[data-allun]')) { (S.mv.loss || []).filter(mpass).forEach(function (x) { if (!x.loss_reason) S.sel[x.id] = 1; }); paint(); return; }
+      if (e.target.closest('[data-none]')) { S.sel = {}; paint(); return; }
+      if (!e.target.closest('[data-cls]')) return;
+      var ids = Object.keys(S.sel).map(Number), r = $('[data-lr]').value, note = $('[data-ln]').value.trim();
+      if (!ids.length) { say('⚠️ حدّد حركة وحدة عالأقل'); return; }
+      if (!r) { say('⚠️ اختار السبب'); $('[data-lr]').focus(); return; }
+      var k = await rest('POST', 'rpc/gmt_stock_loss_classify', { p_ids: ids, p_reason: r, p_note: note || null, p_by: ctx.operator || 'الأدمن' });
+      audit('stock_loss_classify', lossName(r) + ' × ' + ids.length + (note ? ' — ' + note : ''));
+      S.sel = {}; await loadMoves('loss', true); counts(); paint(); say('✅ انصنّف ' + (k || ids.length) + ' حركة: ' + lossName(r));
+    }));
     $('[data-q]').oninput = function () { S.q = this.value.trim(); paint(); };
     $('[data-f]').onclick = function (e) { var b = e.target.closest('[data-k]'); if (!b) return; S.f = b.getAttribute('data-k'); root.querySelectorAll('[data-f] [data-k]').forEach(function (x) { x.classList.toggle('on', x === b); }); paint(); };
     try { await loadSnaps(ctx.pick); await loadBal(); } catch (e) { $('[data-body]').innerHTML = '<div class="em">❌ تعذّر التحميل: ' + esc(e && e.message || e) + '</div>'; }

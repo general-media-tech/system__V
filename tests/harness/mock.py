@@ -474,7 +474,7 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(200, self.pw_rpc(fn, body or {}))
             if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum','gmt_store_tiers','gmt_ref_mine','gmt_ref_claim','gmt_ref_rewards','gmt_cart_ping','gmt_cart_reminders','gmt_store_me','gmt_coupon_attach','gmt_story_claim','gmt_story_decide') and not OPTS.get('no_coupon_fn'):
                 return self.reply(200, self.coupon_rpc(fn, body or {}))
-            if fn in ('gmt_stock_snapshot','gmt_stock_snapshot_void','gmt_stock_balance') and not OPTS.get('no_bal_fn'):
+            if fn in ('gmt_stock_snapshot','gmt_stock_snapshot_void','gmt_stock_balance','gmt_stock_moves_list','gmt_stock_loss_classify') and not OPTS.get('no_bal_fn'):
                 return self.reply(200, self.bal_rpc(fn, body or {}))
             if fn in ('gmt_create_pos','gmt_retire_pos','gmt_pos_status','gmt_pos_change_secret') and not OPTS.get('no_pos_fn'):
                 return self.reply(200, self.pos_rpc(fn, body or {}))
@@ -604,24 +604,52 @@ class H(BaseHTTPRequestHandler):
                 if str(s['id']) == str(b.get('p_id')) and not s.get('voided_at'):
                     s['voided_at'] = '2026-12-05T00:00:00+00:00'; s['voided_by'] = b.get('p_by'); s['void_reason'] = b.get('p_reason'); return True
             return False
+        def kind(m):
+            rt, ri, r = m.get('ref_type'), m.get('ref_id'), m.get('reason')
+            if rt in ('rebuild', 'count'): return 'settle'
+            if ri and any((str(t.get('id')) == str(ri) or t.get('transfer_number') == ri) and t.get('from_branch') in ('rebuild', 'count') for t in tbl('branch_stock_transfers')): return 'settle'
+            return {'purchase': 'purchase', 'transfer_in': 'transfer_in', 'transfer_out': 'transfer_out', 'sale': 'sales', 'store_order': 'sales', 'admin_invoice': 'sales', 'return': 'returns'}.get(r, 'manual')
+        if fn == 'gmt_stock_loss_classify':
+            ids = [int(i) for i in (b.get('p_ids') or [])]; k = 0
+            for m in tbl('stock_moves'):
+                if int(m['id']) in ids and float(m.get('delta') or 0) < 0:
+                    tbl('gmt_stock_loss_reasons').append({'id': len(tbl('gmt_stock_loss_reasons')) + 1, 'move_id': int(m['id']), 'reason': b.get('p_reason'), 'note': b.get('p_note'), 'by_name': b.get('p_by')}); k += 1
+            return k
         sid = str(b.get('p_snapshot')); s = next((x for x in snaps if str(x['id']) == sid), None)
         if not s: return []
+        to = b.get('p_to') or '9999'
+        prods = {str(p['id']): p for p in tbl('products')}
+        cat = lambda p: p.get('group_name') or p.get('category') or 'بلا قسم'
+        if fn == 'gmt_stock_moves_list':
+            out = []
+            for m in sorted(tbl('stock_moves'), key=lambda m: (str(m.get('created_at')), int(m['id'])), reverse=True):
+                if not (s['taken_at'] < str(m.get('created_at') or '') <= to): continue
+                if b.get('p_branch') and m.get('branch_key') != b['p_branch']: continue
+                kd = kind(m); dl = float(m.get('delta') or 0)
+                if b.get('p_kind') == 'loss' and not (dl < 0 and kd in ('settle', 'manual')): continue
+                if b.get('p_kind') == 'unsourced' and kd != 'manual': continue
+                p = prods.get(str(m.get('item_id')), {}); lr = [r for r in tbl('gmt_stock_loss_reasons') if r['move_id'] == int(m['id'])]; lr = lr[-1] if lr else {}
+                tr = next((t for t in tbl('branch_stock_transfers') if m.get('ref_id') and (str(t.get('id')) == str(m['ref_id']) or t.get('transfer_number') == m['ref_id'])), {})
+                out.append({'id': int(m['id']), 'created_at': m.get('created_at'), 'branch_key': m.get('branch_key'), 'item_id': str(m.get('item_id')), 'item_name': p.get('name') or m.get('item_name'), 'delta': dl, 'kind': kd, 'reason': m.get('reason'), 'ref_type': m.get('ref_type'),
+                            'ref_label': tr.get('transfer_number') or m.get('ref_id'), 'user_name': m.get('user_name') or m.get('actor'), 'page': (m.get('detail') or {}).get('page') or m.get('note'), 'cost_price': p.get('cost_price') or 0, 'category': cat(p),
+                            'loss_reason': lr.get('reason'), 'loss_note': lr.get('note'), 'loss_by': lr.get('by_name')})
+            return out
         acc = {}
         for l in lines:
             if str(l['snapshot_id']) == sid: acc[(l['branch_key'], l['product_id'])] = {'opening': float(l['qty']), 'name': l.get('product_name'), 'cost': l.get('cost_price')}
         mv = {}
         for m in tbl('stock_moves'):
-            if str(m.get('created_at') or '') <= s['taken_at']: continue
-            key = (m.get('branch_key'), str(m.get('item_id'))); d = mv.setdefault(key, {}); r = m.get('reason'); rt = m.get('ref_type'); dl = float(m.get('delta') or 0)
-            col = 'settle_up' if rt in ('rebuild', 'count') and dl > 0 else 'settle_down' if rt in ('rebuild', 'count') else {'purchase': 'purchase', 'transfer_in': 'transfer_in', 'transfer_out': 'transfer_out', 'sale': 'sales', 'store_order': 'sales', 'admin_invoice': 'sales', 'return': 'returns'}.get(r, 'manual')
+            if not (s['taken_at'] < str(m.get('created_at') or '') <= to): continue
+            key = (m.get('branch_key'), str(m.get('item_id'))); d = mv.setdefault(key, {}); dl = float(m.get('delta') or 0); kd = kind(m)
+            col = ('settle_up' if dl > 0 else 'settle_down') if kd == 'settle' else kd
             d[col] = d.get(col, 0) + dl; d['tot'] = d.get('tot', 0) + dl
-        prods = {str(p['id']): p for p in tbl('products')}; out = []
+        out = []
         for key in set(acc) | set(mv):
             k, pid = key; o = acc.get(key, {}); d = mv.get(key, {}); p = prods.get(pid, {})
-            exp = o.get('opening', 0) + d.get('tot', 0); cur = float(p.get(k) or 0)
-            out.append({'branch_key': k, 'product_id': pid, 'product_name': p.get('name') or o.get('name') or '(منتج محذوف)', 'opening': o.get('opening', 0),
+            exp = o.get('opening', 0) + d.get('tot', 0); cur = float(p.get(k) or 0) if not b.get('p_to') else None
+            out.append({'branch_key': k, 'product_id': pid, 'product_name': p.get('name') or o.get('name') or '(منتج محذوف)', 'category': cat(p), 'opening': o.get('opening', 0),
                         'purchase': d.get('purchase', 0), 'transfer_in': d.get('transfer_in', 0), 'transfer_out': d.get('transfer_out', 0), 'sales': d.get('sales', 0), 'returns': d.get('returns', 0),
-                        'settle_up': d.get('settle_up', 0), 'settle_down': d.get('settle_down', 0), 'manual': d.get('manual', 0), 'expected': exp, 'current_qty': cur, 'gap': cur - exp,
+                        'settle_up': d.get('settle_up', 0), 'settle_down': d.get('settle_down', 0), 'manual': d.get('manual', 0), 'expected': exp, 'current_qty': cur, 'gap': None if cur is None else cur - exp,
                         'cost_price': p.get('cost_price') or o.get('cost') or 0})
         return out
 
