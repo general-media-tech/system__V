@@ -1279,6 +1279,7 @@ window.GMT_FEATURES = [
 <script src="gmt-custledger.js?v=20261127b47"></script>
 <script src="gmt-quotes.js?v=20261207a56"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
+<script src="gmt-exchange.js?v=20261207a63"></script><!-- (POS-D01 · seq A1390) 🔁 الاستبدال: مرتجع + بيع بالفرق -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
      index.html**. أي: كلفةٌ بلا مقابل. (تأكّدتُ: لا نداءَ له في هذا الملفّ.) -->
@@ -2284,6 +2285,9 @@ window.GMT_FEATURES = [
     </div>
     <div class="bottom-bar">
       <button class="btn btn-ghost" onclick="closeRefundView()">إلغاء</button>
+      <!-- (POS-D01 · seq A1390) 🔁 استبدال = نفس الإرجاع ⇐ الرصيد بينحسب من الفاتورة الجديدة (الفرق بس بيتقبض/بيرجع) -->
+      <button class="btn btn-full" id="btn-exchange" style="background:#0891b2;border-color:#0891b2;color:#fff;"
+        data-hint="رجّع القطع وخلّي قيمتها رصيد للزبون يشتري فيه غيرها — بتقبض أو بترجّع الفرق بس." onclick="startExchange()">🔁 استبدال</button>
       <button class="btn btn-primary btn-full" id="btn-confirm-refund"
         style="background:#dc2626;border-color:#dc2626;"
         data-hint="نفّذ المرتجع: يُعاد المبلغ والكمية وتُعكس العمولة." onclick="confirmRefund()">
@@ -7006,6 +7010,10 @@ async function _confirmRefundInner() {
     }
 
     hideLoad();
+    /* (POS-D01) نتيجة المرتجع لـ«🔁 استبدال» — الرصيد = النقد الراجع فعلاً (اللي انلغى من الدين ما بيصير رصيد) */
+    window.__lastRefund = { at: Date.now(), refundNo: (savedRefundInv && savedRefundInv.inv_number) || '', refundId: savedRefundInv && savedRefundInv.id, origNo: refundInvoice.inv_number || refundInvoice.id,
+      origId: refundInvoice.id, credit: cashBack, debt: debtCancelled, total: totalRefund, customer: refundInvoice.customer_name || '', phone: refundInvoice.customer_phone || '',
+      items: refundedItems.map(i => (i.product_name || i.name || '—') + ' ×' + i.refundQty), damaged: _damaged };
     showToast('✅ تم تنفيذ الإرجاع بنجاح — المبلغ: $' + totalRefund.toFixed(2), 'ok');
     /* (2026-10-04 ن) جاء المرتجع من خيارات الأوردر المرتبط؟ ⇒ الفكّ والمتابعة */
     try { if (window.__gmtAfterRefund) window.__gmtAfterRefund(refundInvoice, refundType, totalRefund); } catch (_) {}
@@ -7050,6 +7058,18 @@ ${refundItemsText}
     if (btn) { btn.disabled = false; btn.textContent = 'تأكيد الإرجاع'; }
   }
 }
+/* ══ (POS-D01 · الخطّ٢ م٥ · seq A1390) 🔁 الاستبدال: نفس «تأكيد الإرجاع» ⇐ GMTExchange بيمسك الرصيد للفاتورة الجديدة (gmt-exchange.js) ══ */
+async function startExchange() {
+  if (!window.GMTExchange) { showToast('الاستبدال لسّا عم يتحمّل — جرّب بعد ثانية', 'err'); return; }
+  if (GMTExchange.active()) { showToast('🔁 في استبدال مفتوح — خلّصه أو ألغيه أوّل', 'err'); return; }
+  const t0 = Date.now();
+  await confirmRefund();
+  const r = window.__lastRefund;
+  if (!r || r.at < t0) return;                                   /* الإرجاع ما تمّ ⇐ ولا شي */
+  try { if (Object.keys(cart || {}).length && typeof newInvoice === 'function') newInvoice(); } catch (_) {}
+  GMTExchange.begin(r);
+}
+window.startExchange = startExchange;
 // ══════════════════════════════════════════════
 // GUARANTEE SYSTEM
 // ══════════════════════════════════════════════
@@ -7098,6 +7118,7 @@ function goTo(viewId) {
   if (viewId === 'v-cart')     renderCart();
   if (viewId === 'v-checkout') { renderCheckout(); updateCurrencyUI(); }
   if (viewId === 'v-print')    { renderPrint(); setTimeout(scaleA4Invoice, 100); }
+  if (viewId === 'v-success' && isSaved && window.GMTExchange && GMTExchange.active()) { try { GMTExchange.done(); } catch (_) {} }   /* (POS-D01) الفاتورة الجديدة انحفظت ⇐ الاستبدال خلص */
 }
 
 function newInvoice() {
@@ -9217,13 +9238,16 @@ async function _saveAndFinishInner() {
       ? round2(Math.max(0, parseFloat(document.getElementById('actingCommAmt')?.value || '0') || 0)) : 0;
     const _actNote = (currentUser && currentUser.acting_admin) ? ('أنشأها الأدمن ' + (currentUser.acting_admin_name || '') + ' نيابةً عن نقطة «' + (branch ? branch.name : '') + '»' +
       (_actCommAmt > 0 ? ' · بعمولة $' + _actCommAmt.toFixed(2) + ' حدّدها الأدمن' : '')) : null;
-    const _notesParts = [_custNotesRaw, _prepaidNote, offerShortageNote, _actNote].filter(Boolean);
+    const _exchNote = (window.GMTExchange && GMTExchange.active()) ? GMTExchange.note(grandTotal) : '';   /* (POS-D01) 🔁 الاستبدال */
+    const _notesParts = [_custNotesRaw, _prepaidNote, offerShortageNote, _actNote, _exchNote].filter(Boolean);
     const _notesWithOfferFlag = _notesParts.length ? _notesParts.join(' | ') : null;
 
     // ─── حساب حقول الدفع (مقرَّبة للسنت، والدفعة محصورة بين 0 والإجمالي) ───
     var _partialPaid = saleType === 'آجل (شحن)'
       ? round2(Math.min(Math.max(0, parseFloat(document.getElementById('partialPaymentAmount')?.value || '0') || 0), grandTotal))
       : grandTotal;
+    /* (POS-D01) استبدال بفاتورة آجل: رصيد الزبون (النقد اللي ما رجعله) مدفوع فعلاً ⇐ أقلّه بيتسجّل مدفوع */
+    if (saleType === 'آجل (شحن)' && window.GMTExchange && GMTExchange.credit() > 0) _partialPaid = round2(Math.min(grandTotal, Math.max(_partialPaid, GMTExchange.credit())));
     var _remaining   = saleType === 'آجل (شحن)' ? round2(Math.max(0, grandTotal - _partialPaid)) : 0;
     var _payStatus   = 'paid';
     if (saleType === 'آجل (شحن)') {
@@ -11903,7 +11927,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261207a62"></script>
+<script src="gmt-whatsnew.js?v=20261207a63"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
