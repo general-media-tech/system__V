@@ -136,4 +136,11 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   try { const B = require('../../tools/btn_snapshot.js'); gone = B.diff(B.load(B.SNAP, {}), B.current(), B.load(B.LEDGER, [])).gone; } catch (e) { err = String(e.message || e).slice(0, 120); }
   ok(!err && !gone.length, 'P27: ولا زرّ غاب عن النشر السابق بلا سطر بـbtn_removed.json (السبب + seq): ' + (err || JSON.stringify(gone.slice(0, 5)))); }
 
+/* ── P28 (A1382 · 🐞 «gmt_shipments_ref_type_check» حيّاً والاختبارات خضرا): قيمة جديدة لعمود مقيّد بالقاعدة ⇐ الترحيل + db_checks.json (الـmock بيطبّقها) ── */
+{ let C = {}; try { C = JSON.parse(read('tests/harness/db_checks.json')).checks || {}; } catch (_) {}
+  const m = read('tests/harness/mock.py'), inb = read('gmt-inbound.js');
+  const used = [...new Set((inb.match(/ref_type: '([a-z_]+)'/g) || []).map(x => x.slice(11, -1)))];
+  ok(Object.keys(C).length > 20 && /DB_CHECKS\.get\(t\)/.test(m) && /23514/.test(m) && used.every(v => (C.gmt_shipments || {}).ref_type && C.gmt_shipments.ref_type.includes(v)),
+    'P28: الـmock بيطبّق قيود CHECK تبع القاعدة (db_checks.json · ' + Object.keys(C).length + ' جدول) · وكلّ ref_type للشحنات مسموح: ' + JSON.stringify(used)); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

@@ -9,6 +9,10 @@ SCHEMA = {'gmt_orders': ('id,name,phone,address,product,qty,price,branch,status,
                          'invoice_number,tg_msg_id,tg_chat_id,created_by,updated_by,deleted_by,deleted_at,is_deleted,coupon,items,order_number,'
                          'receipt_img,receipt_at,collect_amount,notified_new_at,notified_ship_at,notified_arrival_at,ship_from_office,transfer_state,'
                          'transfer_at,transfer_invoice_no,delivered_at,receipt_meta,frozen_at,freeze_info,notified_goods_at').split(',')}   # (TASK-0316) أعمدة التجميد
+try:
+    DB_CHECKS = __import__('json').load(open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'db_checks.json'), encoding='utf-8')).get('checks', {})
+except Exception:
+    DB_CHECKS = {}
 OPTS = {'unique_invoices': True, 'drop_reply': [], 'fail_post': [], 'block_delete': [], 'unique_order_invoice': True, 'old_rpc_false': False, 'reject_cols': [], 'rls_block': [], 'no_pos_fn': False, 'sov': '2003', 'pos_protected': True, 'pos_locked': False, 'pur_guard': False, 'transit_trigger': False, 'touch_updated': [], 'pk_unique': [], 'unique_cols': {}}
 def tbl(t): return DB.setdefault(t, [])
 def cmp_val(v, raw):
@@ -511,6 +515,14 @@ class H(BaseHTTPRequestHandler):
             for c in OPTS['reject_cols']:
                 if any(c in (x or {}) for x in rr):
                     return self.reply(400, {'code':'PGRST204','message':"Could not find the '%s' column of '%s' in the schema cache" % (c, t)})
+            # (A1382) قيود CHECK «قيمة من قائمة» متل القاعدة الحيّة (db_checks.json) — «شحنة جاية إلي» انرفضت حيّاً والـmock كان بيقبلها
+            for col, allowed in (DB_CHECKS.get(t) or {}).items():
+                if t in OPTS.get('no_checks', []): break
+                for x in rr:
+                    if col in (x or {}) and (x or {}).get(col) is not None and str(x[col]) not in allowed:
+                        if __import__('os').environ.get('CHECK_LOG'):
+                            open(__import__('os').environ['CHECK_LOG'], 'a', encoding='utf-8').write('%s.%s=%s ref=%s\n' % (t, col, x[col], self.headers.get('Referer') or '-'))
+                        return self.reply(400, {'code':'23514','details':None,'hint':None,'message':'new row for relation "%s" violates check constraint "%s_%s_check"' % (t, t, col)})
             # (TASK-A0534) كالقاعدة الحيّة: stock_transfer_items_qty_check = qty >= 0 (كان qty > 0 فرُفض وسم البند الفاشل qty=0 دون أن تراه الاختبارات)
             if t == 'stock_transfer_items' and any((x or {}).get('qty') is not None and float((x or {}).get('qty')) < float(OPTS.get('transfer_qty_min', 0)) for x in rr):
                 return self.reply(400, {'code':'23514','message':'new row for relation "stock_transfer_items" violates check constraint "stock_transfer_items_qty_check"'})

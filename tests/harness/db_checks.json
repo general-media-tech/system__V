@@ -1,0 +1,290 @@
+{
+ "_": "(A1382) نسخة من قيود CHECK بالقاعدة الحيّة (قيم مسموحة لعمود) — الـmock بيطبّقها بكلّ POST/PATCH متل القاعدة. حدّثها بعد أيّ ترحيل بيغيّر قيد: tools/sql/db_checks_dump.sql",
+ "checks": {
+  "branch_notifications": {
+   "type": [
+    "new_transfer",
+    "transfer_received",
+    "transfer_cancelled"
+   ]
+  },
+  "branch_transfers": {
+   "status": [
+    "pending",
+    "received",
+    "cancelled"
+   ]
+  },
+  "gmt_campaign_codes": {
+   "discount_type": [
+    "percent",
+    "fixed"
+   ]
+  },
+  "gmt_campaigns": {
+   "status": [
+    "draft",
+    "scheduled",
+    "sending",
+    "sent",
+    "cancelled",
+    "expired"
+   ]
+  },
+  "gmt_catalog_audit": {
+   "status": [
+    "pending",
+    "reviewed",
+    "needs_owner",
+    "done"
+   ],
+   "source": [
+    "inv",
+    "store"
+   ]
+  },
+  "gmt_customer_events": {
+   "kind": [
+    "confirmed",
+    "shipped",
+    "delivered",
+    "msg"
+   ]
+  },
+  "gmt_debt_events": {
+   "kind": [
+    "create",
+    "payment",
+    "writeoff",
+    "reverse",
+    "edit",
+    "void"
+   ]
+  },
+  "gmt_fin_moves": {
+   "kind": [
+    "owner_in",
+    "owner_out",
+    "other_in",
+    "other_out"
+   ]
+  },
+  "gmt_merge_review": {
+   "kind": [
+    "merge",
+    "link",
+    "pick",
+    "bulk"
+   ],
+   "status": [
+    "pending",
+    "done",
+    "rejected",
+    "error"
+   ]
+  },
+  "gmt_orders": {
+   "status": [
+    "pending",
+    "prepared",
+    "shipped",
+    "delivered",
+    "completed",
+    "returned"
+   ]
+  },
+  "gmt_owner_log": {
+   "kind": [
+    "request",
+    "answer",
+    "image",
+    "note"
+   ]
+  },
+  "gmt_po_docs": {
+   "kind": [
+    "pi",
+    "invoice",
+    "packing",
+    "customs",
+    "bl",
+    "receipt",
+    "photo",
+    "other"
+   ]
+  },
+  "gmt_po_payments": {
+   "kind": [
+    "opening",
+    "advance",
+    "partial",
+    "final"
+   ]
+  },
+  "gmt_po_shipments": {
+   "status": [
+    "booked",
+    "warehouse",
+    "loaded",
+    "transit",
+    "syria",
+    "customs",
+    "arrived",
+    "cancelled"
+   ],
+   "mode": [
+    "sea",
+    "air",
+    "land",
+    "express"
+   ]
+  },
+  "gmt_product_basis": {
+   "kind": [
+    "old"
+   ]
+  },
+  "gmt_push_queue": {
+   "status": [
+    "pending",
+    "sending",
+    "sent",
+    "skipped",
+    "failed"
+   ],
+   "kind": [
+    "order",
+    "order_new",
+    "order_confirmed",
+    "order_shipped",
+    "order_delivered",
+    "order_completed",
+    "order_returned",
+    "sale",
+    "refund",
+    "transfer",
+    "transfer_received",
+    "transfer_aging",
+    "stock_in",
+    "stock_count",
+    "product_new",
+    "offer",
+    "price",
+    "expense",
+    "expense_approved",
+    "cash_transfer",
+    "daily_close",
+    "settlement",
+    "chat",
+    "review",
+    "reservation",
+    "job",
+    "warranty_on",
+    "version",
+    "stock_low",
+    "stock_out",
+    "order_late",
+    "sales_low",
+    "escalate",
+    "carrier_arrived",
+    "carrier_got",
+    "carrier_returned",
+    "po_arrived"
+   ]
+  },
+  "gmt_quotes": {
+   "status": [
+    "open",
+    "sent",
+    "converted",
+    "lost"
+   ]
+  },
+  "gmt_referrals": {
+   "status": [
+    "pending",
+    "rewarded",
+    "void"
+   ]
+  },
+  "gmt_reservations": {
+   "status": [
+    "reserved",
+    "arrived"
+   ]
+  },
+  "gmt_shipments": {
+   "ref_type": [
+    "transfer",
+    "inbound"
+   ]
+  },
+  "gmt_stock_loss_reasons": {
+   "reason": [
+    "damaged",
+    "ship_break",
+    "transfer_loss",
+    "personal",
+    "gift",
+    "entry_error",
+    "unknown"
+   ]
+  },
+  "gmt_stock_snapshots": {
+   "kind": [
+    "opening",
+    "closing",
+    "manual",
+    "monthly"
+   ]
+  },
+  "gmt_story_claims": {
+   "status": [
+    "pending",
+    "approved",
+    "rejected"
+   ]
+  },
+  "gmt_users": {
+   "role": [
+    "cashier",
+    "manager",
+    "admin"
+   ]
+  },
+  "import_log": {
+   "inv_type": [
+    "germany",
+    "china",
+    "instant"
+   ],
+   "status": [
+    "transit",
+    "arrived"
+   ]
+  },
+  "shop_chats": {
+   "status": [
+    "new",
+    "taken",
+    "done",
+    "spam"
+   ]
+  },
+  "stock_moves": {
+   "reason": [
+    "sale",
+    "return",
+    "purchase",
+    "transfer_in",
+    "transfer_out",
+    "adjust_up",
+    "adjust_down",
+    "damage",
+    "admin_invoice",
+    "store_order",
+    "correction"
+   ]
+  }
+ }
+}
