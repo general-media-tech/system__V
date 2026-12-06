@@ -2324,7 +2324,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261201b48"></script>
   <script src="gmt-scan.js?v=20261128a1"></script>
-  <script src="gmt-dist.js?v=20261128a5"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
+  <script src="gmt-dist.js?v=20261207a59"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
   <script src="gmt-longpress.js?v=20261004" defer></script>
 <script src="gmt-enrich.js?v=20261127b45"></script>
 <script src="gmt-specs.js?v=20261103a"></script>
@@ -6422,6 +6422,19 @@ function invAnimNum(el, to) {
 }
 /* (TASK-A0594 · المالك seq A1152) «بالطريق» من فواتير الشراء المفتوحة نفسها: لكلّ بند الكمّية − ما وصل (transfer_moved) ·
    الكلفة = سعر الشراء + حصّته من تكاليف الفاتورة (شحن · جمارك · تحويل · نقل) بنسبة قيمته · المبيع = سعر المنتج الحاليّ */
+/* (INV-D02 ④ · A1384) حركة كلّ فرع آخر ٧ أيام من سجلّ الحركة: داخل (delta>0) · طالع (delta<0) · منه مبيع (reason=sale) — جلب واحد مخزّن ٥ دقايق */
+async function invLoadMoves7() {
+  try {
+    const since = new Date(Date.now() - 7 * 86400000).toISOString();
+    const get = path => sbFetch('GET', path);
+    const q = `/rest/v1/stock_moves?select=branch_key,delta,reason&created_at=gte.${encodeURIComponent(since)}&order=id.asc`;
+    const rows = window.GMTFetchAll ? await GMTFetchAll(x => get(x).then(r => { if (!r || r.error) throw new Error((r && r.error) || 'err'); return r.data; }), q) : ((await get(q + '&limit=5000')).data || []);
+    const m = {};
+    (rows || []).forEach(r => { const k = String(r.branch_key || ''); if (!k) return; const d = Number(r.delta) || 0, x = m[k] || (m[k] = { in: 0, out: 0, sold: 0 });
+      if (d > 0) x.in += d; else if (d < 0) { x.out += -d; if (r.reason === 'sale') x.sold += -d; } });
+    return m;
+  } catch (e) { try { console.warn('moves7', e); } catch (_) {} return null; }
+}
 async function invLoadTransitInvoices() {
   try {
     const rows = await sbFetch('GET', '/rest/v1/import_log?status=not.in.(arrived,cancelled)&select=inv_number,inv_type,items_snapshot,transfer_moved,total_amount,cost_shipping,cost_customs,cost_transfer,cost_local,cost_transport,eta_date');
@@ -6492,9 +6505,16 @@ function updateStats() {
       transitKeys: dcols.filter(c => c.isTransit).map(c => c.key),
       selected: currentBranchFilter, onFilter: k => setBranchFilter(k),
       noCostActive: !!window.invNoCostOnly, onNoCost: () => { window.invNoCostOnly = !window.invNoCostOnly; currentPage = 1; renderAll(); },
-      transitInvoices: window._invTransitInv || undefined
+      transitInvoices: window._invTransitInv || undefined,
+      /* (INV-D02 · A1384) حركة كلّ فرع آخر ٧ أيام · أقسام الفرع المختار (الضغط = فلتر القسم الموجود) · Excel بالمعروض */
+      moves: window._invMoves7 || undefined,
+      catOf: p => ((window.GMTCat && GMTCat.parts) ? (GMTCat.parts(p.category || '')[0] || '') : String(p.category || '').split('/')[0].trim()),
+      section: currentCategory ? ((window.GMTCat && GMTCat.parts) ? (GMTCat.parts(currentCategory)[0] || '') : currentCategory) : '',
+      onSection: c => { if (!c) return; setCategory(c); },
+      onExport: () => { try { exportExcel('filtered'); } catch (e) { try { openExportModal(); } catch (_) {} } }
     });
     if (!window._invTransitInv && !window._invTransitP) window._invTransitP = invLoadTransitInvoices().then(v => { window._invTransitInv = v; if (v) updateStats(); });
+    if (!window._invMovesP || Date.now() - (window._invMovesAt || 0) > 300000) { window._invMovesAt = Date.now(); window._invMovesP = invLoadMoves7().then(v => { if (v) { window._invMoves7 = v; updateStats(); } }); }
   } catch (e) { try { console.warn('GMTDist', e); } catch (_) {} }
 
   /* طلبك ٦٨: سطر الملخّص المطويّ يتبع الأرقام الجديدة */
@@ -17032,7 +17052,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261207a58"></script>
+<script src="gmt-whatsnew.js?v=20261207a59"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261127b45" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

@@ -1270,6 +1270,7 @@ window.GMT_FEATURES = [
   <script src="gmt-kit.js?v=20261121a"></script><!-- (TASK-B0570 · 3.1) نفس منطق «كمّل طقمك» تبع المتجر -->
   <script src="gmt-poskit.js?v=20261125b43"></script>
   <script src="gmt-cat.js?v=20261019a"></script>
+  <script src="gmt-dist.js?v=20261207a59" defer></script>
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261205a43" defer></script>
@@ -5770,7 +5771,7 @@ async function scWhere(id) {
   if (!brs.some(b => b.key === branch.key)) brs = [{ key: branch.key, name: branch.name }].concat(brs);
   const qty = brs.map(b => ({ b, n: Number(row[b.key]) || 0 })).filter(x => x.n || x.b.key === branch.key).sort((a, b) => (b.b.key === branch.key) - (a.b.key === branch.key) || b.n - a.n);
   const tot = qty.reduce((s, x) => s + x.n, 0);
-  body.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px">' + qty.map(x => '<span data-where-br="' + escH(x.b.key) + '" style="border:1.5px solid ' + (x.b.key === branch.key ? '#0f766e' : '#e2e8f0') + ';border-radius:10px;padding:5px 10px;font-weight:800;color:#0f172a;background:' + (x.b.key === branch.key ? '#f0fdfa' : '#f8fafc') + '">' + escH(x.b.name || x.b.key) + ': ' + x.n + '</span>').join('') + '</div>' +
+  body.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px">' + qty.map(x => '<span data-where-br="' + escH(x.b.key) + '" style="border:1.5px solid ' + (x.b.key === branch.key ? '#0f766e' : '#e2e8f0') + ';border-radius:10px;padding:5px 10px;font-weight:800;color:#0f172a;background:' + (x.b.key === branch.key ? '#f0fdfa' : '#f8fafc') + '">' + (window.GMTDist ? '<i style="display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:5px;vertical-align:middle;background:' + GMTDist.color(x.b.key) + '"></i>' : '') + escH(x.b.name || x.b.key) + ': ' + x.n + '</span>').join('') + '</div>' +   /* (INV-D02 ⑥) نفس لون الفرع بالجرد */
     '<div style="font-weight:700;margin-bottom:10px">المجموع بكلّ الفروع: <b>' + tot + '</b>' + (tot && !(Number(row[branch.key]) || 0) ? ' — <span style="color:#b45309">بهالفرع صفر، بس موجود بغيره</span>' : '') + '</div>' +
     '<div style="font-weight:800;color:#0f172a;margin-bottom:4px">آخر حركاته بـ' + escH(branch.name || branch.key) + ':</div>' +
     (moves.length ? '<div data-where-moves>' + moves.map(m => '<div style="display:flex;gap:8px;justify-content:space-between;border-bottom:1px solid #f1f5f9;padding:5px 0"><span>' + escH(_SC_MV[m.reason] || m.reason || '') + (m.ref_type === 'rebuild' || m.ref_type === 'count' ? ' (جرد/تسوية)' : '') + '</span><b style="color:' + (Number(m.delta) < 0 ? '#b91c1c' : '#047857') + '">' + (Number(m.delta) > 0 ? '+' : '') + Number(m.delta) + '</b><span>⇐ ' + Number(m.qty_after) + '</span><span style="color:#94a3b8">' + escH(String(m.created_at || '').slice(0, 10)) + (m.user_name ? ' · ' + escH(m.user_name) : '') + '</span></div>').join('') + '</div>'
@@ -11902,7 +11903,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261207a58"></script>
+<script src="gmt-whatsnew.js?v=20261207a59"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

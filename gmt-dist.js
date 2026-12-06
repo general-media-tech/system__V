@@ -37,6 +37,11 @@
     s.textContent = [
       '.gd{display:flex;flex-direction:column;gap:10px;min-width:0;max-width:100%;direction:rtl;font-family:inherit;color:#0f172a}',
       '.gd *{box-sizing:border-box}',
+      '.gd-drill{display:flex;flex-direction:column;gap:5px;border-top:1px dashed #e2e8f0;padding-top:6px}',
+      '.gd-chips{display:flex;flex-wrap:wrap;gap:6px}',
+      '.gd-chip{border:1.5px solid #e2e8f0;background:#fff;border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;color:#334155;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.gd-chip.on{border-color:#0f766e;background:#f0fdfa;color:#0f766e}',
+      '.gd-mv b{font-weight:800}',
       '.gd-sec{display:flex;flex-direction:column;gap:7px;min-width:0}',
       '.gd-sec+.gd-sec{border-top:1px dashed #e2e8f0;padding-top:10px}',
       '.gd-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px;font-size:13px;font-weight:900}',
@@ -84,12 +89,12 @@
     (o.transitKeys || []).forEach(function (k) { if (trKeys.indexOf(k) < 0 && names[k] !== undefined) trKeys.push(k); });
     function agg(keys) {
       var per = keys.map(function (k) {
-        var n = 0, prods = 0, atCost = 0, atSale = 0;
-        products.forEach(function (p) { var v = q(p, k); if (v > 0) { n += v; prods++; atCost += v * cost(p); atSale += v * (Number(p.price) || 0); } });
-        return { key: k, name: names[k] || k, n: n, prods: prods, atCost: atCost, atSale: atSale, color: colorOf(k) };
+        var n = 0, prods = 0, atCost = 0, atSale = 0, saleC = 0;
+        products.forEach(function (p) { var v = q(p, k); if (v > 0) { n += v; prods++; atCost += v * cost(p); atSale += v * (Number(p.price) || 0); if (cost(p)) saleC += v * (Number(p.price) || 0); } });
+        return { key: k, name: names[k] || k, n: n, prods: prods, atCost: atCost, atSale: atSale, saleC: saleC, color: colorOf(k) };
       });
-      var tot = { n: 0, prods: 0, atCost: 0, atSale: 0, noCost: 0 };
-      per.forEach(function (x) { tot.n += x.n; tot.atCost += x.atCost; tot.atSale += x.atSale; });
+      var tot = { n: 0, prods: 0, atCost: 0, atSale: 0, saleC: 0, noCost: 0 };
+      per.forEach(function (x) { tot.n += x.n; tot.atCost += x.atCost; tot.atSale += x.atSale; tot.saleC += x.saleC; });
       products.forEach(function (p) { var s = 0; keys.forEach(function (k) { s += q(p, k); }); if (s > 0) { tot.prods++; if (!cost(p)) tot.noCost++; } });
       return { per: per, tot: tot };
     }
@@ -120,15 +125,45 @@
       '<span class="gd-sub">' + num(x.prods) + ' منتج · ' + share + '%</span>' +
       '<span class="gd-mini"><i style="width:' + share + '%;background:' + x.color + '"></i></span>' +
       (withVal ? '<span class="gd-val" title="للإدارة فقط">كلفة <b dir="ltr">' + usd(x.atCost) + '</b> · مبيع <b dir="ltr">' + usd(x.atSale) + '</b></span>' : '') +   /* (seq A1152) بالكلمات لا «/» */
+      (o.moves && o.moves[x.key] ? moveLine(o.moves[x.key]) : '') +
+      (x.invs && etaOf(x.invs) ? '<span class="gd-sub" data-eta>⏱️ أقرب وصول ' + esc(etaOf(x.invs)) + '</span>' : '') +
       (x.invs ? '<span class="gd-sub">' + (x.invs.length ? x.invs.map(function (v) { return esc(v.number) + ' (' + num(v.qty) + ')'; }).join(' · ') : 'لا فاتورة مفتوحة') + '</span>' : '') +
       '</' + (click ? 'button' : 'div') + '>';
   }
   function pct(n, t) { return t ? Math.round(n / t * 100) : 0; }
+  /* (INV-D02 · A1384) حركة الفرع آخر ٧ أيام (stock_moves): داخل · طالع · منها مبيع */
+  function moveLine(m) {
+    if (!m || !(m['in'] || m.out)) return '<span class="gd-sub gd-mv" data-mv>٧ أيام: ما في حركة</span>';
+    return '<span class="gd-sub gd-mv" data-mv title="آخر ٧ أيام من سجلّ الحركة">٧ أيام: <b style="color:#15803d">⬆️' + num(m['in'] || 0) + '</b> · <b style="color:#b91c1c">⬇️' + num(m.out || 0) + '</b>' + (m.sold ? ' (مبيع ' + num(m.sold) + ')' : '') + '</span>';
+  }
+  /* (INV-D02) أقرب موعد وصول مكتوب على فواتير الشراء المفتوحة (eta_date) */
+  function etaOf(invs) { var d = (invs || []).map(function (v) { return String(v.eta || '').slice(0, 10); }).filter(Boolean).sort()[0]; return d || ''; }
+  /* (INV-D02 ①) «شو بهالفرع حسب القسم»: بعد اختيار الفرع ⇐ أقسامه (قطع · منتجات · قيمة للأدمن) — الضغط = فلتر القسم الموجود بالصفحة */
+  function sectionsOf(o, key) {
+    var catOf = typeof o.catOf === 'function' ? o.catOf : function (p) { return String(p.category || '').split('/')[0].trim(); };
+    var m = {};
+    (o.products || []).forEach(function (p) { var v = q(p, key); if (v <= 0) return; var c = catOf(p) || ''; var x = m[c] || (m[c] = { cat: c, n: 0, prods: 0, atCost: 0, atSale: 0 });
+      x.n += v; x.prods++; x.atCost += v * cost(p); x.atSale += v * (Number(p.price) || 0); });
+    return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.n - a.n; });
+  }
+  function drill(o, grp) {
+    var key = String(o.selected || ''); if (!key) return '';
+    var x = grp.per.filter(function (y) { return y.key === key; })[0]; if (!x || !x.n) return '';
+    var L = sectionsOf(o, key); if (!L.length) return '';
+    var click = typeof o.onSection === 'function', cur = String(o.section || '');
+    var chip = function (c) { var on = cur && cur === c.cat; return '<' + (click ? 'button type="button"' : 'span') + ' class="gd-chip' + (on ? ' on' : '') + '" data-sec-cat="' + esc(c.cat) + '"' + (click ? ' aria-pressed="' + (on ? 'true' : 'false') + '"' : '') + '>' +
+      '<b>' + esc(c.cat || 'بلا قسم') + '</b> ' + num(c.n) + ' قطعة · ' + num(c.prods) + ' منتج' + (o.isAdmin ? ' · <span dir="ltr">' + usd(c.atCost) + '</span>' : '') + '</' + (click ? 'button' : 'span') + '>'; };
+    var top = L.slice(0, 8), more = L.slice(8);
+    return '<div class="gd-drill" data-drill="' + esc(key) + '"><div class="gd-sub"><b>📂 ' + esc(x.name) + ' حسب القسم</b> (' + L.length + ' قسم)' + (click ? ' — اضغط قسم لتشوف منتجاته' : '') + '</div><div class="gd-chips">' +
+      top.map(chip).join('') + (more.length ? '<details><summary>+' + more.length + ' قسم</summary><div class="gd-chips">' + more.map(chip).join('') + '</div></details>' : '') + '</div></div>';
+  }
 
+  /* (INV-D02 ③ · A1384) الربح المتوقّع = مبيع القطع اللي إلها كلفة − كلفتها (كان مبيع الكلّ − كلفة البعض ⇐ ربح منفوخ بقدّ المنتجات بلا كلفة) */
+  function marginBase(t) { return t.fromInv ? t.atSale : (t.saleC != null ? t.saleC : t.atSale); }
   function valueRow(t, o, label) {
     if (!o.isAdmin) return '';
     var nc = t.noCost ? '<button type="button" class="gd-nocost' + (o.noCostActive ? ' on' : '') + '" data-nocost="1" title="اعرض المنتجات التي لا كلفة لها">' + num(t.noCost) + ' بلا كلفة</button>' : '';
-    return '<div class="gd-valrow" title="للإدارة فقط"><span>الكلفة <b dir="ltr">' + usd(t.atCost) + '</b>' + (t.fromInv ? ' <small>(شراء + شحن وجمارك الفاتورة)</small>' : ' <small>(شراء + تكاليف موزّعة)</small>') + '</span><span>المبيع <b dir="ltr">' + usd(t.atSale) + '</b></span>' + (t.atSale > 0 && t.atCost > 0 ? '<span>الربح المتوقّع <b dir="ltr">' + usd(t.atSale - t.atCost) + '</b></span>' : '') + nc + '</div>';
+    return '<div class="gd-valrow" title="للإدارة فقط"><span>الكلفة <b dir="ltr">' + usd(t.atCost) + '</b>' + (t.fromInv ? ' <small>(شراء + شحن وجمارك الفاتورة)</small>' : ' <small>(شراء + تكاليف موزّعة)</small>') + '</span><span>المبيع <b dir="ltr">' + usd(t.atSale) + '</b></span>' + (t.atCost > 0 && marginBase(t) > 0 ? '<span data-margin title="محسوب بس على القطع اللي إلها كلفة — اللي بلا كلفة ما بتنفخ الربح">الربح المتوقّع <b dir="ltr">' + usd(marginBase(t) - t.atCost) + '</b> <small>(' + Math.round((marginBase(t) - t.atCost) / marginBase(t) * 100) + '٪ من المبيع)</small></span>' : '') + nc + '</div>';
   }
 
   function section(title, grp, o, kind) {
@@ -139,12 +174,14 @@
     if (meta) h += '<small>' + num(meta) + ' فاتورة مفتوحة</small>';
     if (kind === 'transit' && t.fromInv) h += '<small>حسب فواتير الشراء المفتوحة</small>';
     if (kind === 'onhand' && o.selected) h += '<button type="button" class="gd-clear" data-clear="1">إلغاء الفلتر ✕</button>';
+    if (kind === 'onhand' && typeof o.onExport === 'function') h += '<button type="button" class="gd-clear" data-gd-export="1" title="Excel بالمعروض هلّق (بعد فلتر الفرع/القسم)">⬇️ Excel</button>';
     h += '</div>';
     if (live.length) {
       h += '<div class="gd-bar" role="img" aria-label="' + esc(title) + '">' + live.map(function (x) { return '<i style="width:' + (x.n / t.n * 100).toFixed(2) + '%;background:' + x.color + '" title="' + esc(x.name) + ': ' + x.n + '"></i>'; }).join('') + '</div>';
       h += '<div class="gd-cards">' + live.map(function (x) { return card(x, pct(x.n, t.n), o, o.isAdmin); }).join('') + '</div>';
     } else h += '<div class="gd-sub">لا قطع هنا حالياً</div>';
     if (dead.length) h += '<details class="gd-empty"><summary>' + dead.length + (kind === 'onhand' ? ' فروع فارغة' : ' مواقع فارغة') + '</summary><div>' + dead.map(function (x) { return '<span><i></i>' + esc(x.name) + '</span>'; }).join('') + '</div></details>';
+    if (kind === 'onhand') h += drill(o, grp);
     h += valueRow(t, o);
     if (meta === 0 && o.transitMeta) { /* لا شيء */ }
     return h + '</div>';
@@ -183,8 +220,10 @@
       var cl = el.querySelector('[data-clear]'); if (cl) cl.addEventListener('click', function () { o.onFilter(''); });
     }
     var nc = el.querySelector('[data-nocost]'); if (nc && typeof o.onNoCost === 'function') nc.addEventListener('click', function () { o.onNoCost(); });
+    if (typeof o.onSection === 'function') el.querySelectorAll('[data-sec-cat]').forEach(function (b) { b.addEventListener('click', function () { o.onSection(b.getAttribute('data-sec-cat')); }); });
+    var ex = el.querySelector('[data-gd-export]'); if (ex && typeof o.onExport === 'function') ex.addEventListener('click', function () { o.onExport(); });
     return c;
   }
 
-  global.GMTDist = { render: render, color: colorOf, cost: cost, compute: compute };
+  global.GMTDist = { render: render, color: colorOf, cost: cost, compute: compute, sectionsOf: sectionsOf, marginBase: marginBase };
 })(typeof window !== 'undefined' ? window : this);
