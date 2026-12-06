@@ -17,7 +17,10 @@
     ['gmt_orders', '&created_at=gte.' + since(150)], ['branch_stock_transfers', '&created_at=gte.' + since(150)],
     ['branch_transfers', '&created_at=gte.' + since(120)],
     /* (VER-3#REQ-0326) توحيد القائمة مع backup.html: السجل وسلة المحذوفات والإقفال اليومي */
-    ['gmt_audit', '&at=gte.' + since(90)], ['gmt_trash', '&deleted_at=gte.' + since(90)], ['gmt_daily_closes', '']
+    ['gmt_audit', '&at=gte.' + since(90)], ['gmt_trash', '&deleted_at=gte.' + since(90)], ['gmt_daily_closes', ''],
+    /* (P0-أ · seq A1371–A1372) المال كلّه — جداول صغيرة بتنسخ كاملة: الدفعات · الضخّ/السحب · الديون وأحداثها · الأصول · الإقفال · الموردين · فواتير الشراء · العمولات */
+    ['gmt_po_payments', ''], ['gmt_fin_moves', ''], ['gmt_manual_debts', ''], ['gmt_debt_events', ''], ['gmt_assets', ''], ['gmt_fiscal_years', ''],
+    ['gmt_suppliers', ''], ['import_log', ''], ['invoice_commissions', ''], ['gmt_shipments', '']
   ];
   function isAdmin() { try { return !!(global.GMTRole && GMTRole.isAdmin()); } catch (_) { return false; } }
   function db() { var D = global.GMT_DB && global.GMT_DB.MAIN; return D && D.url && D.key ? D : null; }

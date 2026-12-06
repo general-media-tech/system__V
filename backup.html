@@ -148,7 +148,9 @@ input[type=file]{width:100%;background:#f8fafc;border:1px dashed var(--line);bor
 const DBS = {
   main: { name:'الرئيسية', url:(window.GMT_DB && GMT_DB.MAIN && GMT_DB.MAIN.url) || 'https://ysawzwtmodkqqbqoiojj.supabase.co',
     key:(window.GMT_DB && GMT_DB.MAIN && GMT_DB.MAIN.key) || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlzYXd6d3Rtb2RrcXFicW9pb2pqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0NjI0OTUsImV4cCI6MjA5MjAzODQ5NX0.g-dBDpHzMsP_0IQAKFxzWkKzc_I13bGUMeYNgcUmrKQ',
-    tables:['products','inv_columns','inventory','invoices','invoice_items','invoice_commissions','gmt_settlements','shipments','stock_receipts','stock_moves','stock_counts','branch_transfers','branch_stock_transfers','stock_transfer_items','gmt_orders','gmt_offers','gmt_coupons','gmt_users','gmt_customers','gmt_expenses','gmt_manual_debts','gmt_settings','import_log','period_locks','agents','gmt_audit','gmt_trash','gmt_daily_closes'] },
+    tables:['products','inv_columns','inventory','invoices','invoice_items','invoice_commissions','gmt_settlements','shipments','stock_receipts','stock_moves','stock_counts','branch_transfers','branch_stock_transfers','stock_transfer_items','gmt_orders','gmt_offers','gmt_coupons','gmt_users','gmt_customers','gmt_expenses','gmt_manual_debts','gmt_settings','import_log','period_locks','agents','gmt_audit','gmt_trash','gmt_daily_closes',
+      /* (P0-أ · seq A1371–A1372) الجداول الماليّة اللي كانت ناقصة من النسخ */
+      'gmt_po_payments','gmt_fin_moves','gmt_debt_events','gmt_assets','gmt_po_docs','gmt_po_shipments','gmt_fiscal_years','gmt_suppliers','import_log_history','branch_cash_transfers','gmt_serials','gmt_quotes','gmt_shipments'] },
   store:{ name:'المتجر', url:(window.GMT_DB && GMT_DB.STORE && GMT_DB.STORE.url) || 'https://tupldwylzrkjzqtaiscv.supabase.co',
     key:(window.GMT_DB && GMT_DB.STORE && GMT_DB.STORE.key) || '',
     tables:['gmt_store'], bucket:'gmt-images' },
@@ -423,7 +425,7 @@ async function doRestore(dbKey, fname, table) {
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261206a49"></script>
+<script src="gmt-whatsnew.js?v=20261206a50"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
@@ -471,6 +473,6 @@ async function doRestore(dbKey, fname, table) {
   setTimeout(paint, 300);
 })();
 </script>
-<script src="gmt-autobackup.js?v=20261117h"></script>
+<script src="gmt-autobackup.js?v=20261206a50"></script>
 </body>
 </html>

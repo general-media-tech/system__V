@@ -85,6 +85,25 @@
     if (!r.ok) { var t = ''; try { t = await r.text(); } catch (_) {} throw new Error('HTTP ' + r.status + (t ? ' · ' + t.slice(0, 160) : '')); }
     var s = await r.text(); return s ? JSON.parse(s) : null;
   }
+  /* (P0-أ · seq A1371–A1372 «إعادة إرسال دفعة تقنياً لا تنشئ حركة مكررة») معرّف من الجهاز ⇐ الردّ ضاع أو انضغط مرّتين ⇐ صفّ واحد */
+  function uid() {
+    try { if (g.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (_) {}
+    var h = '0123456789abcdef', s = ''; for (var i = 0; i < 36; i++) s += (i === 8 || i === 13 || i === 18 || i === 23) ? '-' : (i === 14 ? '4' : h[Math.floor(Math.random() * 16)]);
+    return s;
+  }
+  async function byId(table, id) { try { return ((await req('GET', table + '?id=eq.' + encodeURIComponent(id) + '&select=*&limit=1')) || [])[0] || null; } catch (_) { return null; } }
+  /* إنشاء مرّة وحدة: 409 أو انقطاع ⇐ نقرا بالمعرّف · موجود = نجاح (dup) · 409 على مفتاح تاني (افتتاحيّة/مرجع) ⇐ { conflict } */
+  async function postOnce(table, row) {
+    row = Object.assign({ id: uid() }, row);
+    try { var ins = await req('POST', table, row, 'return=representation'); return (Array.isArray(ins) ? ins[0] : ins) || row; }
+    catch (e) {
+      var ex = await byId(table, row.id);
+      if (ex) { ex.dup = true; return ex; }
+      if (/HTTP 409/.test(String(e && e.message))) return { conflict: true, error: e };
+      throw e;
+    }
+  }
+  var INFLIGHT = {};
   var CACHE = {};
   async function loadAll() {
     var rows = await req('GET', 'gmt_po_payments?select=*&order=created_at.asc&limit=5000').catch(function () { return null; });
@@ -99,6 +118,12 @@
     return sum;
   }
   async function add(p, v) {
+    /* (P0-أ) نفس الفاتورة عم تنسجّل دفعتها هلّق ⇐ ما منبعت التانية فوقها */
+    if (INFLIGHT[String(p.id)]) throw new Error('في دفعة لهالفاتورة عم تنسجّل هلّق — استنّى ثانية وشوف القائمة');
+    INFLIGHT[String(p.id)] = 1;
+    try { return await addInner(p, v); } finally { delete INFLIGHT[String(p.id)]; }
+  }
+  async function addInner(p, v) {
     var pid = p.id, cur = String(v.currency || 'USD').toUpperCase(), fx = cur === 'USD' ? null : num(v.fx_rate);
     var existing = ((await req('GET', 'gmt_po_payments?purchase_id=eq.' + encodeURIComponent(pid) + '&voided=is.false&select=id')) || []).length;
     /* أوّل دفعة على فاتورة قديمة فيها مبلغ مسجَّل ⇒ يُحفظ كـ«دفعة افتتاحية» أوّلاً كي لا يضيع */
@@ -106,17 +131,19 @@
        (EU-0009: دفعة 35$ ⇐ «باقي 4947$» + قيد دفتر −4947.54) ⇐ هلّق بتنحفظ «دفعة افتتاحية» بقيمتها الكاملة أوّلاً */
     if (!existing && (p.cash_payment == null || p.cash_payment === '')) {
       var full = summary(p, []).value;
-      if (full > 0.004) await req('POST', 'gmt_po_payments', { purchase_id: pid, kind: 'opening', amount: r2(full), currency: 'USD', usd: r2(full), note: 'فاتورة قديمة محسوبة مدفوعة كاملة (بلا مبلغ مسجّل)', created_by: who(), voided: false, paid_at: (p.inv_date ? String(p.inv_date).slice(0, 10) : today()) }, 'return=minimal');
+      if (full > 0.004) await postOnce('gmt_po_payments', { purchase_id: pid, kind: 'opening', amount: r2(full), currency: 'USD', usd: r2(full), note: 'فاتورة قديمة محسوبة مدفوعة كاملة (بلا مبلغ مسجّل)', created_by: who(), voided: false, paid_at: (p.inv_date ? String(p.inv_date).slice(0, 10) : today()) }, 'return=minimal');
     }
     else if (!existing && p.cash_payment != null && p.cash_payment !== '' && num(p.cash_payment) > 0.004) {
-      await req('POST', 'gmt_po_payments', { purchase_id: pid, kind: 'opening', amount: r2(p.cash_payment), currency: 'USD', usd: r2(p.cash_payment), note: 'مسجّلة على الفاتورة من قبل', created_by: who(), voided: false, paid_at: (p.inv_date || '').slice(0, 10) || null }, 'return=minimal');
+      await postOnce('gmt_po_payments', { purchase_id: pid, kind: 'opening', amount: r2(p.cash_payment), currency: 'USD', usd: r2(p.cash_payment), note: 'مسجّلة على الفاتورة من قبل', created_by: who(), voided: false, paid_at: (p.inv_date || '').slice(0, 10) || null }, 'return=minimal');
     }
     /* (seq B1096) نوع الدفعة تلقائي (ما عاد سؤال بالنموذج): بتسكّر الباقي ⇒ نهائية · غير هيك جزئية */
     var _usd = usdOf({ amount: v.amount, currency: cur, fx_rate: fx }), _rem = summary(p, of(pid)).remaining;
     var row = { purchase_id: pid, kind: v.kind || (_usd >= _rem - 0.005 && _rem > 0 ? 'final' : 'partial'), amount: r2(v.amount), currency: cur, fx_rate: fx, usd: usdOf({ amount: v.amount, currency: cur, fx_rate: fx }),
       method: v.method || null, ref_no: v.ref_no || null, paid_at: v.paid_at || today(), due_at: v.due_at || null, paid_by: v.paid_by || who() || null, note: v.note || null, created_by: who() || null, voided: false };
-    var ins = await req('POST', 'gmt_po_payments', row, 'return=representation');
-    var rec = (Array.isArray(ins) ? ins[0] : ins) || {};
+    if (v.client_id) row.id = v.client_id;
+    var rec = await postOnce('gmt_po_payments', row);
+    if (rec.conflict) throw rec.error;
+    if (rec.dup) { var sum0 = await writeCash(pid); return sum0; }   /* انسجّلت قبل (الردّ ضاع) ⇐ لا ضخّ تاني ولا تدقيق مكرّر */
     /* (seq A1196 · A1201) «من وين؟» — «من جيبي» = ضخّ المالك للصندوق مربوط بالدفعة (ref) ثمّ الدفعة من الصندوق: الصندوق صافيه صفر وحساب المالك بيزيد */
     if ((v.src === 'owner' || v.src === 'loan') && rec.id) {
       try { await srcApply(v.src, v.lender, row.usd, row.paid_at, 'دفعة فاتورة ' + (p.inv_number || pid), 'po_pay:' + rec.id); }
@@ -157,9 +184,17 @@
     return '<select id="' + idSel + '" data-paysrc style="' + style + '">' + SRC_OPTS.map(function (o) { return '<option value="' + o.v + '">' + o.t + (o.v === 'box' && boxNow() ? ' (الكاش الفعلي ' + boxNow().cash.toFixed(2) + '$)' : '') + '</option>'; }).join('') + '</select>' +
       '<input type="text" id="' + idLender + '" data-paysrc-lender placeholder="اسم الشخص اللي سلّفك (إذا دين)" style="' + style + ';margin-top:6px">';
   }
+  /* (P0-أ) ضخّ مربوط بمرجع ⇐ مرّة وحدة لكلّ مرجع فعّال (فهرس uq_gmt_fin_moves_ref_live): موجود ⇐ نرجّعه بلا ضخّ تاني */
+  async function liveByRef(ref) { try { return ((await req('GET', 'gmt_fin_moves?ref=eq.' + encodeURIComponent(ref) + '&voided=is.false&select=*&limit=1')) || [])[0] || null; } catch (_) { return null; } }
+  async function ownerIn(ref, row) {
+    if (ref) { var ex = await liveByRef(ref); if (ex) { ex.dup = true; return [ex]; } }
+    var r = await postOnce('gmt_fin_moves', row);
+    if (r.conflict) { var ex2 = ref && await liveByRef(ref); if (ex2) { ex2.dup = true; return [ex2]; } throw r.error; }
+    return [r];
+  }
   async function srcApply(src, lender, usd, at, note, ref) {
     usd = r2(usd); if (!(usd > 0)) return null;
-    if (src === 'owner') return req('POST', 'gmt_fin_moves', { kind: 'owner_in', amount: usd, box: 'admin', at: at || today(), party: null, ref: ref || null, note: 'ضخّ ل' + (note || 'دفعة') + ' (من جيب المالك)', created_by: who() || null, voided: false }, 'return=representation');
+    if (src === 'owner') return ownerIn(ref, { kind: 'owner_in', amount: usd, box: 'admin', at: at || today(), party: null, ref: ref || null, note: 'ضخّ ل' + (note || 'دفعة') + ' (من جيب المالك)', created_by: who() || null, voided: false });
     if (src === 'loan') return loanIn(lender, usd, at, 'سلفة ل' + (note || 'دفعة'), ref);
     return null;
   }

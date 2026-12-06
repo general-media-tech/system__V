@@ -115,7 +115,14 @@
     var body = { debt_id: d.id, direction: d.direction, person_name: d.person_name, kind: kind, amount: r2(ex.amount || 0),
                  cash_box: ex.cash_box || null, ref_event: ex.ref_event || null, at: ex.at || today(), note: ex.note || null,
                  before: ex.before || null, after: ex.after || null, created_by: who(), created_at: new Date().toISOString() };
-    var r = rows(await global.sb('POST', '/rest/v1/gmt_debt_events', body, { Prefer: 'return=representation' }))[0] || body;
+    /* (P0-أ · seq A1372) معرّف من الجهاز ⇐ الردّ ضاع ⇐ منقرا بالمعرّف بدل ما يصير الحدث مرّتين */
+    body.id = (global.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); });
+    var r;
+    try { r = rows(await global.sb('POST', '/rest/v1/gmt_debt_events', body, { Prefer: 'return=representation' }))[0] || body; }
+    catch (e) {
+      var ex = null; try { ex = rows(await global.sb('GET', '/rest/v1/gmt_debt_events?id=eq.' + body.id + '&select=*'))[0]; } catch (_) {}
+      if (!ex) throw e; r = ex;
+    }
     EVENTS.unshift(r);
     return r;
   }
