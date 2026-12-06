@@ -1274,7 +1274,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261205a43" defer></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261205a40"></script>
+<script src="gmt-staff.js?v=20261206a53"></script>
 <script src="gmt-custledger.js?v=20261127b47"></script>
 <script src="gmt-quotes.js?v=20261125b13"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
@@ -2681,6 +2681,19 @@ function itemNetRatio(ct, i) {
 
 /* إدراج صفوف مع **إسقاط دقيق للعمود الناقص وحده** (PGRST204 «Could not find the 'X' column»)، بدل إسقاط الحمولة كلها.
    `keep`: أعمدة لا يجوز إسقاطها (فيُعاد الخطأ). تُرجع {data, error, dropped:[…]}. */
+/* (الخطّة الماليّة P0-أ · seq A1376) سطور العمولة بمفتاح مصدر (origin_key) فريد بالقاعدة:
+   الردّ ضاع/النت قطع ⇐ منعيد نفس الطلب مرّة ⇐ 409 «مكرّر» = انسجّلت من قبل (نجاح) — ما في عمولة مرّتين ولا عمولة ضايعة */
+function gmtIsDupErr(e) { return /23505|duplicate key|HTTP 409/i.test(String((e && e.message) || e || '')); }
+async function postCommOnce(rows, keep) {
+  var res = null;
+  for (var k = 0; k < 2; k++) {
+    try { res = await sbPostAdaptive('/rest/v1/invoice_commissions', rows, { keep: keep }); } catch (e) { res = { error: (e && e.message) || String(e) }; }
+    if (!res.error) return { ok: true };
+    if (gmtIsDupErr(res.error)) return { ok: true, dup: true };
+    if (k === 0) await new Promise(function (r) { setTimeout(r, 900); });
+  }
+  return { ok: false, error: res && res.error };
+}
 async function sbPostAdaptive(path, rows, opt) {
   opt = opt || {};
   var keep = opt.keep || [], dropped = [];
@@ -6969,7 +6982,8 @@ async function _confirmRefundInner() {
           if (reversal > 0.004) {
             const orig = (rows || []).find(r => r.cashier_name) || {};
             const allApproved = (rows || []).length > 0 && (rows || []).every(r => r.approved === true);
-            const cm = await sbPostAdaptive('/rest/v1/invoice_commissions', [{
+            const cm = await postCommOnce([{
+              origin_key: 'refund:' + refundInvoice.id + ':' + round2(netCur).toFixed(2),   /* (A1376) نفس العكس مرّتين ⇐ مرفوض · مرتجع تاني شرعي ⇐ الصافي تغيّر ⇐ مفتاح جديد */
               invoice_id: refundInvoice.id,
               branch_key: _bk,
               cashier_name: orig.cashier_name || refundInvoice.cashier_name || null,
@@ -6978,8 +6992,8 @@ async function _confirmRefundInner() {
               paid      : false,
               approved  : allApproved,
               created_by: 'auto_refund_reversal',
-            }], { keep: ['invoice_id', 'amount'] });
-            if (cm.error) _refundIssues.push('تعذّر تسجيل عكس العمولة (' + String(cm.error).slice(0, 60) + ')');
+            }], ['invoice_id', 'amount']);
+            if (!cm.ok) _refundIssues.push('تعذّر تسجيل عكس العمولة (' + String(cm.error).slice(0, 60) + ')');
           }
         } else _refundIssues.push('تعذّر قراءة عمولة الفاتورة الأصلية لعكسها');
       } catch (e) { _refundIssues.push('تعذّر عكس العمولة: ' + ((e && e.message) || e)); }
@@ -9483,9 +9497,9 @@ async function _saveAndFinishInner() {
     }
     if (!_orderLinked && _commRows0.length) {
       try {
-        const cRes = await sbPostAdaptive('/rest/v1/invoice_commissions', _commRows0.map(r => ({ invoice_id: invoice.id, ...r })),
-          { keep: _awaiting ? ['awaiting_collection', 'invoice_id', 'amount'] : ['invoice_id', 'amount'] });
-        if (cRes.error) _issues.push('تعذّر تسجيل عمولة هذه الفاتورة (' + String(cRes.error).slice(0, 80) + ') — أضفها من «أدمن نقاط البيع ← الفواتير»');
+        const cRes = await postCommOnce(_commRows0.map((r, i) => ({ invoice_id: invoice.id, ...r, origin_key: (r.created_by === 'admin' ? 'sale_admin:' + invoice.id : 'sale:' + invoice.id + ':' + i) })),
+          _awaiting ? ['awaiting_collection', 'invoice_id', 'amount'] : ['invoice_id', 'amount']);
+        if (!cRes.ok) _issues.push('تعذّر تسجيل عمولة هذه الفاتورة (' + String(cRes.error).slice(0, 80) + ') — أضفها من «أدمن نقاط البيع ← الفواتير»');
         else _progress.commDone = true;
       } catch(ce) { _issues.push('تعذّر تسجيل عمولة هذه الفاتورة: ' + ((ce && ce.message) || ce)); }
     } else _progress.commDone = true;
@@ -11759,8 +11773,8 @@ async function _syncPendingInner() {
             if (hr.ok) have = (await hr.json()).length;
           } catch (_) {}
           if (!have) {
-            const cr = await sbPostAdaptive('/rest/v1/invoice_commissions', commRows.map(r => ({ ...r, invoice_id: savedInv.id })), { keep: ['invoice_id', 'amount'] });
-            if (cr.error) throw new Error('العمولة: ' + cr.error);
+            const cr = await postCommOnce(commRows.map((r, i) => ({ ...r, invoice_id: savedInv.id, origin_key: (r.created_by === 'admin' ? 'sale_admin:' + savedInv.id : 'sale:' + savedInv.id + ':' + i) })), ['invoice_id', 'amount']);
+            if (!cr.ok) throw new Error('العمولة: ' + cr.error);
           }
         }
         P.commDone = true; await persist();
@@ -11888,7 +11902,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261206a52"></script>
+<script src="gmt-whatsnew.js?v=20261206a53"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

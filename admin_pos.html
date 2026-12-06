@@ -548,7 +548,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-carrierstmt.js?v=20261205a41" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261202b59"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261205a30"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
-  <script src="gmt-staff.js?v=20261205a40"></script>
+  <script src="gmt-staff.js?v=20261206a53"></script>
   <script src="gmt-custledger.js?v=20261127b47"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -2256,7 +2256,9 @@ async function saveCommission(invId, branchKey) {
 
     /* (١١ ت١ — Notes ٨ ت١ ٨:٥٧م) «أثناء مراجعة الفواتير عندما أدخل عمولة جديدة وأكبس حفظ لازم خلاص تتسيف… وليس أنني أرجع أضطر أعمل لها موافقة
        على هذه العمولة — هذا غلط». الأدمن الذي يكتب العمولة بيده ويحفظها هو من وافق عليها: تُحفَظ معتمَدةً ولا تدخل قائمة «بانتظار الموافقة». */
-    const res = await sb('POST', '/rest/v1/invoice_commissions', {
+    let res;
+    try { res = await sb('POST', '/rest/v1/invoice_commissions', {
+      origin_key: 'manual:' + invId,   /* (P0-أ · A1376) ضغطتين أو جهازين ⇐ وحدة بس */
       invoice_id: invId,
       branch_key: branchKey,
       amount,
@@ -2265,7 +2267,11 @@ async function saveCommission(invId, branchKey) {
       approved: true,
       approved_at: new Date().toISOString(),
       created_by: 'admin'
-    });
+    }); } catch (e1) {
+      if (!/23505|duplicate key/i.test(String(e1 && e1.message))) throw e1;
+      showToast('⛔ عمولة هالفاتورة انسجّلت من قبل (ضغطتين أو من جهاز تاني) — ما انضافت مرّة تانية', 'err');
+      try { await loadCommissions(); } catch (_) {} closeModal(); return;
+    }
     const newComm = Array.isArray(res) ? res[0] : res;
     if (newComm) allComm.push(newComm);
     showToast('تم حفظ العمولة', 'ok');
@@ -2709,7 +2715,8 @@ async function _cv3_saveComm() {
       if (!mr.length) throw new Error('لم تُحدَّث العمولة (دُفعت أو حُذفت من جهاز آخر)');
       _cv3_sel._comm_id = main.id;
     } else {
-      const res = await sb('POST', '/rest/v1/invoice_commissions', {...payload, paid:false, approved:false});
+      let res; try { res = await sb('POST', '/rest/v1/invoice_commissions', {...payload, origin_key: 'manual:' + _cv3_sel.id, paid:false, approved:false}); }
+      catch (e1) { if (/23505|duplicate key/i.test(String(e1 && e1.message))) throw new Error('عمولة هالفاتورة انسجّلت من قبل من جهاز تاني — حدّث الصفحة وعدّلها'); throw e1; }   /* (P0-أ · A1376) */
       const rec = Array.isArray(res)?res[0]:res;
       if (rec?.id) _cv3_sel._comm_id = rec.id;
     }
@@ -5486,6 +5493,7 @@ async function _aiCreateInvoiceInner() {
         const _ratio = subtotal > 0 ? Math.max(0, Math.min(1, total / subtotal)) : 1;
         const _cAmt = Math.round(_aiCart.reduce((t, it) => { const ws = _wsMap[String(it.id)] || 0; return ws > 0 ? t + (it.price * _ratio - ws) * _rate * it.qty : t; }, 0) * 100) / 100;
         await sb('POST', '/rest/v1/invoice_commissions', {
+          origin_key: 'sale_admin:' + invId,   /* (P0-أ · A1376) */
           invoice_id: invId, branch_key: branchKey, amount: _cAmt, approved: false, paid: false, created_at: now,
           cashier_name: 'الأدمن ' + _admName, note: 'عمولة فاتورة إدارة — محسوبة تلقائياً (راجعها وعدّل)', created_by: 'admin',
         });
@@ -7870,7 +7878,7 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261206a52"></script>
+<script src="gmt-whatsnew.js?v=20261206a53"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

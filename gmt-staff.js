@@ -4014,6 +4014,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
         if (plan.split) {
           const o = plan.split.row;
           const ins = await window.sb('POST', '/rest/v1/invoice_commissions', {
+            origin_key: 'split:' + o.id + ':' + rec.settlement_no,   /* (P0-أ · A1376) نفس التقسيم مرّتين ⇐ مرفوض */
             invoice_id: o.invoice_id, branch_key: o.branch_key, cashier_name: o.cashier_name || null,
             amount: plan.split.rest, paid: false, approved: false,
             note: 'رصيد مرحَّل من التسوية ' + rec.settlement_no + ' (جزء من عمولة دُفع بعضها)', created_by: 'auto_split',

@@ -9,7 +9,7 @@ SCHEMA = {'gmt_orders': ('id,name,phone,address,product,qty,price,branch,status,
                          'invoice_number,tg_msg_id,tg_chat_id,created_by,updated_by,deleted_by,deleted_at,is_deleted,coupon,items,order_number,'
                          'receipt_img,receipt_at,collect_amount,notified_new_at,notified_ship_at,notified_arrival_at,ship_from_office,transfer_state,'
                          'transfer_at,transfer_invoice_no,delivered_at,receipt_meta,frozen_at,freeze_info,notified_goods_at').split(',')}   # (TASK-0316) أعمدة التجميد
-OPTS = {'unique_invoices': True, 'drop_reply': [], 'fail_post': [], 'block_delete': [], 'unique_order_invoice': True, 'old_rpc_false': False, 'reject_cols': [], 'rls_block': [], 'no_pos_fn': False, 'sov': '2003', 'pos_protected': True, 'pos_locked': False, 'pur_guard': False, 'transit_trigger': False, 'touch_updated': [], 'pk_unique': []}
+OPTS = {'unique_invoices': True, 'drop_reply': [], 'fail_post': [], 'block_delete': [], 'unique_order_invoice': True, 'old_rpc_false': False, 'reject_cols': [], 'rls_block': [], 'no_pos_fn': False, 'sov': '2003', 'pos_protected': True, 'pos_locked': False, 'pur_guard': False, 'transit_trigger': False, 'touch_updated': [], 'pk_unique': [], 'unique_cols': {}}
 def tbl(t): return DB.setdefault(t, [])
 def cmp_val(v, raw):
     if raw == 'null': return v is None
@@ -527,6 +527,10 @@ class H(BaseHTTPRequestHandler):
                         v = (r or {}).get(col)
                         if v is not None and any(x.get(col) == v for x in tbl(t)):
                             return self.reply(409, {'code': '23505', 'message': 'duplicate key value violates unique constraint "%s"' % idx})
+            for col in (OPTS.get('unique_cols') or {}).get(t, []):   # (P0-أ · A1376) فهرس فريد جزئي (القيمة مو null) — ذرّي للدفعة كلّها متل القاعدة
+                vs = [(r or {}).get(col) for r in rows if (r or {}).get(col) is not None]
+                if len(vs) != len(set(map(str, vs))) or any(str(x.get(col)) in set(map(str, vs)) for x in tbl(t) if x.get(col) is not None):
+                    return self.reply(409, {'code': '23505', 'message': 'duplicate key value violates unique constraint "uq_%s_%s"' % (t, col)})
             out = []
             oc = dict(q).get('on_conflict'); merge = 'merge-duplicates' in (self.headers.get('Prefer') or ''); ignore = 'ignore-duplicates' in (self.headers.get('Prefer') or '')
             for r in rows:

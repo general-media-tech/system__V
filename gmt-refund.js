@@ -138,9 +138,9 @@
         var net = (cm || []).reduce(function (s, x) { return s + (Number(x.amount) || 0); }, 0);
         if (net > 0.004) {
           var orig = (cm || []).find(function (x) { return x.cashier_name; }) || {};
-          var cr = await postAdaptive(o, '/rest/v1/invoice_commissions', [{ invoice_id: inv.id, branch_key: bk, cashier_name: orig.cashier_name || inv.cashier_name || null, amount: -r2(net),
+          var cr = await postAdaptive(o, '/rest/v1/invoice_commissions', [{ origin_key: 'refund:' + inv.id + ':' + r2(net).toFixed(2), invoice_id: inv.id, branch_key: bk, cashier_name: orig.cashier_name || inv.cashier_name || null, amount: -r2(net),
             note: 'عكس عمولة تلقائي — مرتجع كامل (من الأوردرات)', paid: false, approved: (cm || []).length > 0 && cm.every(function (x) { return x.approved === true; }), created_by: 'auto_refund_reversal' }], ['invoice_id', 'amount']);
-          if (cr.error) issues.push('تعذّر تسجيل عكس العمولة');
+          if (cr.error && !/23505|duplicate key|HTTP 409/i.test(String(cr.error))) issues.push('تعذّر تسجيل عكس العمولة');   /* (A1376) مكرّر = انعكست من قبل */
         }
       } catch (e) { issues.push('تعذّر عكس العمولة'); }
     }
