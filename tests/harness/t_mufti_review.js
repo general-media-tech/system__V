@@ -30,7 +30,7 @@ const FAKE = {
     await pg.route('**/functions/v1/gmt-mufti', async route => {
       const req = route.request();
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, body: 'ok' });
-      const b = JSON.parse(req.postData() || '{}'); calls.push({ nums: b.nums, auth: /^Bearer /.test(req.headers()['authorization'] || '') });
+      const b = JSON.parse(req.postData() || '{}'); b.ph4 = (b.nums || []).map(x => x && typeof x === 'object' ? (x.phone4 || '') : ''); b.nums = (b.nums || []).map(x => x && typeof x === 'object' ? x.n : x);   /* (A1392) {n, phone4} */ calls.push({ nums: b.nums, auth: /^Bearer /.test(req.headers()['authorization'] || '') });
       await new Promise(r => setTimeout(r, 250));
       if (failNext > 0) { failNext--; return route.fulfill({ status: 500, contentType: 'application/json', body: '{"ok":false}' }); }
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, out: b.nums.map(n => FAKE[n] || { n, ok: true, found: false, steps: [], level: 0 }) }) });

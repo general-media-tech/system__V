@@ -147,12 +147,12 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-auth.js?v=20261201b48"></script>
 <script src="gmt-shipping-offices.js?v=20261202b68"></script>
 <script src="gmt-mufti-bank.js?v=20261127b45"></script>
-<script src="gmt-mufti-live.js?v=20261029z4" defer></script><!-- (TASK-0223) قراءة المفتي الحيّة + الشريط والمستطيل — مشتركة مع موقع التتبّع -->
+<script src="gmt-mufti-live.js?v=20261207a64" defer></script><!-- (TASK-0223) قراءة المفتي الحيّة + الشريط والمستطيل — مشتركة مع موقع التتبّع -->
 <script src="gmt-mufti-review.js?v=20261121b" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
 <script src="gmt-carrierstmt.js?v=20261205a41" defer></script>
 <script src="gmt-podocs.js?v=20261202b72" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
 <script src="gmt-poreceive.js?v=20261202b76" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
-<script src="gmt-inbound.js?v=20261207a61" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
+<script src="gmt-inbound.js?v=20261207a64" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
 <script src="gmt-serial.js?v=20261125b16" defer></script>
 <script src="gmt-refund.js?v=20261206a53" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
@@ -4614,7 +4614,8 @@ function shipReadHooks(isMine, typed, force) {
         num = String(num || '').trim();
         if (!num || siteAsked[num] || shipCurCo() !== MUFTI_CO || !window.GMTMuftiLive || !window.GMTReceipt || !GMTReceipt._matchBranch) return;
         siteAsked[num] = 1;
-        GMTMuftiLive.fetch([num], { timeoutMs: 25000 }).then(m => {
+        const _so = orders.find(x => x.id == shipOrderId);   /* (🐞 A1392) المفتي بدّه آخر ٤ أرقام من جوال المستلم = الزبون */
+        GMTMuftiLive.fetch([{ n: num, phone4: (_so && _so.phone) || '' }], { timeoutMs: 25000 }).then(m => {
             const r = m && m[num], info = r && r.found && r.sender && r.sender.info;
             if (!info || !isMine() || String(inp.value).trim() !== num) return;
             const mb = GMTReceipt._matchBranch(String(info).replace(/\s*-\s*/g, '-'));
@@ -8575,6 +8576,8 @@ function carrierNum(o) {
     const t = String((o && o.tracking_number) || '').replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0));
     return carrierProvider(o) === 'mufti' ? t.replace(/[^0-9]/g, '') : t.replace(/[^0-9A-Za-z-]/g, '').toUpperCase();
 }
+/* (🐞 A1392 · ٦ ك١) المفتي صار بيطلب آخر ٤ أرقام من جوال المرسل إليه ⇐ للأوردرات = جوال الزبون (gmt-mufti-live بيسأل هون) */
+window.__muftiPhoneOf = function (n) { n = String(n || ''); const o = orders.find(x => carrierProvider(x) === 'mufti' && carrierNum(x) === n); return (o && o.phone) || ''; };
 async function carrierFetch(provider, nums) {
     if (provider === 'mufti') return GMTMuftiLive.fetch(nums);
     const M = GMT_DB.MAIN;
@@ -12113,7 +12116,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261207a63"></script>
+<script src="gmt-whatsnew.js?v=20261207a64"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

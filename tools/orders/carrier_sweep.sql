@@ -50,7 +50,7 @@ create or replace function public.gmt_carrier_sweep(p_source text default 'cron'
 language plpgsql security definer set search_path = public, extensions as $f$
 declare
   k text; base text := 'https://ysawzwtmodkqqbqoiojj.supabase.co/functions/v1/';
-  o record; pv_ text; nums text[]; ids bigint[]; provs text[]; prevs jsonb[];
+  o record; pv_ text; nums text[]; phs text[]; ids bigint[]; provs text[]; prevs jsonb[]; pj jsonb;
   part text[]; resp extensions.http_response; d jsonb; m jsonb := '{}'::jsonb; x jsonb;
   i int; j int; c text; pv jsonb; nv jsonb; n text; body jsonb; fn text;
   v_checked int := 0; v_changed int := 0; v_err int := 0; v_note text := null; v_arr int;
@@ -58,13 +58,14 @@ declare
 begin
   select key into k from public.gmt_keepalive_targets where project = 'ysawzwtmodkqqbqoiojj';
   if k is null then raise exception 'no main key'; end if;
-  nums := '{}'; ids := '{}'; provs := '{}'; prevs := '{}';
+  nums := '{}'; phs := '{}'; ids := '{}'; provs := '{}'; prevs := '{}';
   for o in
-    select id, carrier_live, public.gmt_carrier_provider(shipping_company) pr, public.gmt_carrier_num(shipping_company, tracking_number) num
+    select id, carrier_live, public.gmt_carrier_provider(shipping_company) pr, public.gmt_carrier_num(shipping_company, tracking_number) num,
+           right(regexp_replace(translate(coalesce(phone, ''), '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', '01234567890123456789'), '[^0-9]', '', 'g'), 4) p4
     from public.gmt_orders
     where status in ('shipped', 'delivered') and coalesce(is_deleted, false) = false and public.gmt_carrier_provider(shipping_company) is not null
   loop
-    if o.num <> '' then nums := nums || o.num; ids := ids || o.id; provs := provs || o.pr; prevs := prevs || coalesce(o.carrier_live, 'null'::jsonb); end if;
+    if o.num <> '' then nums := nums || o.num; phs := phs || coalesce(o.p4, ''); ids := ids || o.id; provs := provs || o.pr; prevs := prevs || coalesce(o.carrier_live, 'null'::jsonb); end if;
   end loop;
   perform extensions.http_set_curlopt('CURLOPT_TIMEOUT', '120');
   foreach pv_ in array array['mufti', 'sat', 'babel'] loop
@@ -73,7 +74,9 @@ begin
     i := 1;
     while i <= array_length(part, 1) loop
       fn := case pv_ when 'mufti' then 'gmt-mufti' else 'gmt-carrier' end;
-      body := case pv_ when 'mufti' then jsonb_build_object('nums', to_jsonb(part[i:i + 9])) else jsonb_build_object('company', pv_, 'nums', to_jsonb(part[i:i + 9])) end;
+      /* (🐞 A1392 · ٦ ك١) المفتي صار بيطلب آخر ٤ أرقام من جوال المرسل إليه (= الزبون) مع كلّ رقم ⇐ {n, phone4} */
+      select jsonb_agg(jsonb_build_object('n', pn, 'phone4', coalesce((select phs[q] from generate_subscripts(nums, 1) q where nums[q] = pn and provs[q] = 'mufti' and phs[q] <> '' limit 1), ''))) into pj from unnest(part[i:i + 9]) pn;
+      body := case pv_ when 'mufti' then jsonb_build_object('nums', pj) else jsonb_build_object('company', pv_, 'nums', to_jsonb(part[i:i + 9])) end;
       begin
         select * into resp from extensions.http(('POST', base || fn,
           array[extensions.http_header('apikey', k), extensions.http_header('Authorization', 'Bearer ' || k)],
@@ -140,6 +143,13 @@ begin
   end;
   select count(*) into v_arr from public.gmt_orders
    where status = 'shipped' and coalesce(is_deleted, false) = false and notified_arrival_at is null and carrier_live->>'cls' = 'branch';
+  /* (🐞 A1392 · السبب الجذري) البوت ضلّ واقف ٤ أيام (page_changed) بلا ما حدا يعرف ⇐ إشعار للأدمن مرّة باليوم لمّا كلّ القراءات تفشل (طُبّق: a1392_carrier_broken_alert) */
+  if v_note like '%page_changed%' or (v_err > 0 and v_err >= v_checked) then
+    begin insert into public.gmt_push_queue(kind, topic, data, dedupe_key, send_after) values ('escalate', 'admin',
+      jsonb_build_object('t', '🛑 بوت تتبّع الشحن واقف', 'b', 'كلّ قراءات شركة الشحن فشلت (' || coalesce(v_note, v_err || ' خطأ') || ') — الإشعارات ما رح توصل لحدّ ما ينصلح', 'u', 'orders.html'),
+      'carrier_broken:' || current_date, now()) on conflict do nothing;
+    exception when others then null; end;
+  end if;
   insert into public.gmt_carrier_log(source, checked, changed, errors, arrived_unnotified, note)
   values (p_source, v_checked, v_changed, v_err, v_arr, v_note);
   return jsonb_build_object('checked', v_checked, 'changed', v_changed, 'errors', v_err, 'arrived_unnotified', v_arr, 'note', v_note);

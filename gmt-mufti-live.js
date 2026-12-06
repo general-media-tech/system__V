@@ -21,9 +21,19 @@
     return /مفت/.test(c);
   }
 
-  /* نداء الخادم: أرقام ⇒ {n: نتيجة}. db = {url,key} (افتراضياً قاعدة النظام الرئيسية في الصفحة) */
+  /* (🐞 A1392 · ٦ ك١) من ٢ ك١ المفتي بيطلب «آخر ٤ أرقام من جوال المرسل إليه» مع رقم الشحنة — بلاها بيقول «ما لقينا» دايماً.
+     كلّ رقم بينبعت {n, phone4}: إمّا من النداء نفسه، أو من g.__muftiPhoneOf(n) (الأوردرات: جوال الزبون)، وإلّا فاضي
+     ⇐ الخادم بيرجّع need_phone (خطأ، مو «ما لقينا») فما في إشعار كاذب. */
+  function withPhone(x) {
+    if (x && typeof x === 'object') return { n: digits(x.n) || String(x.n || ''), phone4: digits(x.phone4 || x.phone).slice(-4) };
+    var n = String(x == null ? '' : x), p = '';
+    try { if (typeof g.__muftiPhoneOf === 'function') p = g.__muftiPhoneOf(n) || ''; } catch (_) {}
+    return { n: n, phone4: digits(p).slice(-4) };
+  }
+  /* نداء الخادم: أرقام (أو {n, phone4}) ⇒ {n: نتيجة}. db = {url,key} (افتراضياً قاعدة النظام الرئيسية في الصفحة) */
   function fetchNums(nums, opt) {
     opt = opt || {};
+    nums = (nums || []).map(withPhone);
     var db = opt.db || (g.GMT_DB && g.GMT_DB.MAIN);
     if (!db || !db.url || !db.key) return Promise.reject(new Error('لا اتصال بالقاعدة في هذه الصفحة'));
     var ac = typeof AbortController === 'function' ? new AbortController() : null;
@@ -38,7 +48,7 @@
       return r.json();
     }).then(function (d) {
       if (!d || !d.ok) throw new Error(d && d.error === 'page_changed' ? 'تغيّر شكل صفحة المفتي — بلّغ المطوّر' : 'تعذّرت القراءة' + (d && d.error ? ' (' + d.error + ')' : ''));
-      var m = {}; (d.out || []).forEach(function (x) { m[x.n] = x; }); return m;
+      var m = {}; (d.out || []).forEach(function (x) { if (x && x.error === 'need_phone') x.why = 'المفتي بدّه آخر ٤ أرقام من جوال المستلم'; m[x.n] = x; }); return m;
     }, function (e) { if (tm) clearTimeout(tm); throw e; });
   }
 

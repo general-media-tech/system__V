@@ -31,6 +31,15 @@
   var STAGE = { road: ['🚚 بالطريق', '#e0e7ff', '#1f348f'], branch: ['📍 وصلت فرع الوجهة — روح استلمها', '#fee2e2', '#b91c1c'], got: ['✅ انسلّمت (حسب الشركة) — أكّد الاستلام', '#dcfce7', '#166534'],
     ret: ['⚠️ مرتجع عند الشركة', '#ffedd5', '#9a3412'], nf: ['❔ الرقم مو موجود عند الشركة', '#f1f5f9', '#475569'], err: ['⚠️ ما قدرنا نقرا الحالة هلّق', '#f1f5f9', '#475569'], wait: ['⏳ عم نقرا…', '#f1f5f9', '#475569'] };
   var ROWS = [], TRF = [], SHP = {}, FREE = [], LIVE = {}, BUSY = false;
+  /* (🐞 A1392 · ٦ ك١) المفتي صار بيطلب «آخر ٤ أرقام من جوال المرسل إليه» مع رقم الشحنة. الشحنات الجاية إلنا: المستلم = إحنا
+     ⇐ رقمنا محفوظ مرّة وحدة بـgmt_settings.mufti_phone4 (البوت بيقراه كمان) · وكلّ شحنة فيها phone4 لحالها إذا المستلم غير */
+  var US4 = '';
+  function p4(v) { return dig(v).slice(-4); }
+  async function own4(v) { var x = p4(v); if (x.length !== 4) return null; if (!US4) await saveUs4(x); return x !== US4 ? x : null; }   /* رقمنا ⇐ الإعداد · رقم غير ⇐ مع الشحنة */
+  async function loadUs4() { try { var M = db(), r = await fetch(M.url + '/rest/v1/gmt_settings?key=eq.mufti_phone4&select=value', { headers: hdr(M), cache: 'no-store' }); if (r.ok) { var a = await r.json(); US4 = p4(a && a[0] && a[0].value); } } catch (_) {} return US4; }
+  async function saveUs4(v) { v = p4(v); if (v.length !== 4 || v === US4) return; try { var M = db(); await fetch(M.url + '/rest/v1/gmt_settings', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, hdr(M)), body: JSON.stringify({ key: 'mufti_phone4', value: v, updated_at: new Date().toISOString() }) }); US4 = v;
+    try { g.GMTAudit && GMTAudit.log({ action: 'settings_edit', entity: 'gmt_settings', entityId: 'mufti_phone4', entityName: 'آخر ٤ أرقام جوالنا (المفتي)', newValue: '••' + v.slice(2), sovereign: false }); } catch (_) {} } catch (_) {} }
+  var P4_FIELD = function (v) { return { k: 'phone4', label: 'آخر ٤ أرقام من جوال المستلم (المفتي بيطلبها — رقمنا إذا جاية إلنا)', dir: 'ltr', placeholder: '1234', value: v || US4 || '' }; };
   var BRN = { haleb: 'حلب', aleppo: 'حلب', daraa: 'درعا', homs: 'حمص', hama: 'حماة', damascus: 'دمشق', dimashq: 'دمشق', latakia: 'اللاذقية' };
   function brName(k, nm) { return nm || BRN[String(k || '').toLowerCase()] || k || '—'; }
   function db() { var M = g.GMT_DB && g.GMT_DB.MAIN; if (M && M.url) return M; throw new Error('إعدادات القاعدة غير محمّلة'); }
@@ -50,18 +59,21 @@
     /* (ORD-F30 · seq A1373) شحنة جاية إلنا من شخص بلا فاتورة (مرتجع · شي بعتلي · صيانة) — لسّا ما انستلمت */
     try { var fr = await fetch(M.url + '/rest/v1/gmt_shipments?ref_type=eq.inbound&voided=eq.false&received_at=is.null&select=*&order=created_at.desc', { headers: hdr(M), cache: 'no-store' });
       FREE = fr.ok ? ((await fr.json()) || []) : FREE; } catch (_) {}
+    if (!US4) await loadUs4();
     return ROWS;
   }
   /* الحالة الحيّة: رقم واحد لكلّ شركة بطلب (١٠ بالدفعة) — نفس قارئ الأوردرات */
   async function liveAll() {
-    var by = {}; ROWS.forEach(function (x) { var pv = providerOf(x.shipping_company), n = String(x.tracking_number || '').trim(); if (pv && n) (by[pv] = by[pv] || []).push(n); });
-    TRF.forEach(function (x) { var sh = SHP[String(x.id)]; if (!sh) return; var pv = providerOf(sh.shipping_company), n = String(sh.tracking_number || '').trim(); if (pv && n) (by[pv] = by[pv] || []).push(n); });
-    FREE.forEach(function (x) { var pv = providerOf(x.shipping_company), n = String(x.tracking_number || '').trim(); if (pv && n) (by[pv] = by[pv] || []).push(n); });
+    /* (🐞 A1392) المفتي بدّه آخر ٤ أرقام من جوال المستلم ⇐ phone4 المحفوظ بالفاتورة/الشحنة بيروح مع الرقم */
+    var by = {}, ph = {}; function add(pv, n, p4) { if (!pv || !n) return; (by[pv] = by[pv] || []).push(n); if (p4 && !ph[n]) ph[n] = String(p4); }
+    ROWS.forEach(function (x) { add(providerOf(x.shipping_company), String(x.tracking_number || '').trim(), x.phone4); });
+    TRF.forEach(function (x) { var sh = SHP[String(x.id)]; if (!sh) return; add(providerOf(sh.shipping_company), String(sh.tracking_number || '').trim(), sh.phone4); });
+    FREE.forEach(function (x) { add(providerOf(x.shipping_company), String(x.tracking_number || '').trim(), x.phone4); });
     for (var pv in by) {
       var nums = by[pv].filter(function (n, i, a) { return a.indexOf(n) === i; });
       for (var i = 0; i < nums.length; i += 10) {
         try {
-          var m = pv === 'mufti' && g.GMTMuftiLive ? await GMTMuftiLive.fetch(nums.slice(i, i + 10)) : (typeof g.carrierFetch === 'function' ? await g.carrierFetch(pv, nums.slice(i, i + 10)) : {});
+          var m = pv === 'mufti' && g.GMTMuftiLive ? await GMTMuftiLive.fetch(nums.slice(i, i + 10).map(function (n) { return { n: n, phone4: p4(ph[n]) || US4 }; })) : (typeof g.carrierFetch === 'function' ? await g.carrierFetch(pv, nums.slice(i, i + 10)) : {});
           Object.keys(m || {}).forEach(function (k) { LIVE[pv + ':' + String(k).replace(/\D/g, '') ] = m[k]; LIVE[pv + ':' + k] = m[k]; });
         } catch (_) { nums.slice(i, i + 10).forEach(function (n) { LIVE[pv + ':' + n] = { __err: 1 }; }); }
       }
@@ -90,11 +102,11 @@
   function whoNow() { try { return (g.GMTRole && GMTRole.name && GMTRole.name()) || localStorage.getItem('gmt_operator_name') || ''; } catch (_) { return ''; } }
   var CO_LIST = ['المفتي', 'سات', 'بابل', 'القدموس', 'مسارات', 'هافال', 'الرافدين', 'شوفير'];
   /* (ORD-F31) سؤال الشركة بالرقم — المفتي بيرجّع المرسل (desc) ومكتبه (info) ومكتب الوجهة (receiver.info) · نفس GMTMuftiLive تبع إدخال الأوردر */
-  async function lookupSender(num, company) {
+  async function lookupSender(num, company, ph4) {
     try {
       var ML = g.GMTMuftiLive; num = dig(num) || String(num || '').trim();
       if (!ML || !num || (company && company !== 'المفتي')) return null;
-      var m = await ML.fetch([num], { timeoutMs: 20000 }), r = m && (m[num] || m['mufti:' + num]);
+      if (!US4) await loadUs4(); var m = await ML.fetch([{ n: num, phone4: p4(ph4) || US4 }], { timeoutMs: 20000 }), r = m && (m[num] || m['mufti:' + num]);
       if (!r || !r.found) return { found: false };
       var S = r.sender && typeof r.sender === 'object' ? r.sender : {}, R = r.receiver && typeof r.receiver === 'object' ? r.receiver : {};
       var cls = ML.cls ? ML.cls(r) : '';
@@ -129,6 +141,7 @@
       { k: 'sender_phone', label: 'رقمه (اختياري)', dir: 'ltr', placeholder: '09…' },
       { k: 'company', label: 'شركة الشحن', options: CO_LIST.map(function (c) { return { v: c, t: c }; }), value: got.company || 'المفتي' },
       { k: 'number', label: 'رقم الإيصال / التتبّع (فاضي إذا لسّا ما بعتها)', value: got.number || '', dir: 'ltr' },
+      P4_FIELD(''),
       { k: 'dest_branch', label: 'لأيّ فرع جاية؟', options: brs, value: dKey || defBr || (brs[0] && brs[0].v) },
       { k: 'link_ref', label: 'رقم أوردر أو فاتورة مربوطة (اختياري)', dir: 'ltr' },
       { k: 'note', label: 'شو فيها؟ (اختياري)', placeholder: 'مثلاً: كيس بحري درون', value: lk && lk.from ? 'من مكتب ' + lk.from : '' }],
@@ -141,6 +154,7 @@
     var row = { id: id, ref_type: 'inbound', ref_id: id, ref_no: num || null, shipping_company: v.company || null, tracking_number: num || null, doc_path: docPath, note: String(v.note || '').trim() || null,
       sender_name: String(v.sender_name || '').trim(), sender_phone: String(v.sender_phone || '').replace(/[^0-9+]/g, '') || null, reason: v.reason || 'other', dest_branch: v.dest_branch || null,
       link_ref: String(v.link_ref || '').trim() || null, created_by: whoNow() || null, voided: false };
+    if (p4(v.phone4).length === 4) { if (!US4) await saveUs4(v.phone4); if (p4(v.phone4) !== US4) row.phone4 = p4(v.phone4); }   /* رقم غير رقمنا ⇐ بينحفظ مع الشحنة */
     if (lk && lk.found && lk.live && num && dig(num) === dig(got.number)) row.carrier_live = lk.live;   /* حالة الشركة من أوّل لحظة (السحب الدوري بيكمّل) */
     var r = await fetch(M.url + '/rest/v1/gmt_shipments', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, hdr(M)), body: JSON.stringify(row) });
     if (!r.ok) throw new Error('ما انسجّلت الشحنة (HTTP ' + r.status + ')');
@@ -170,7 +184,7 @@
     var v = await askNumber(got, got.number ? 'رقم الإيصال ' + got.number + ' — صح؟' : 'اكتب شركة الشحن ورقم الإيصال');
     if (!v || !String(v.number || '').trim()) return null;
     var dp = byTracking(v.number); if (dp && String(dp.id) !== String(id)) { try { GMTAsk.alert('الرقم ' + v.number + ' مسجّل أصلاً (' + (dp.inv_number || '') + ')'); } catch (_) {} return null; }
-    var body = { shipping_company: v.company, tracking_number: dig(v.number) || String(v.number).trim(), ref_no: dig(v.number) || String(v.number).trim(), carrier_live: null };
+    var body = { shipping_company: v.company, tracking_number: dig(v.number) || String(v.number).trim(), ref_no: dig(v.number) || String(v.number).trim(), carrier_live: null, phone4: await own4(v.phone4) };
     if (file) { try { var M = db(), ext = ((String(file.name || '').match(/\.([a-z0-9]{1,5})$/i) || [])[1] || 'jpg').toLowerCase(), pth = 'po/in-' + String(id).slice(0, 8) + '/' + Date.now().toString(36) + '.' + ext;
       var up = await fetch(M.url + '/storage/v1/object/po-docs/' + pth, { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'false' }, body: file }); if (up.ok) body.doc_path = pth; } catch (_) {} }
     var o = await patchFree(id, body); Object.assign(x, o || body);
@@ -234,7 +248,7 @@
     var docPath = null;
     if (v.file) { try { var ext = ((String(v.file.name || '').match(/\.([a-z0-9]{1,5})$/i) || [])[1] || 'jpg').toLowerCase(); docPath = 'po/trf-' + String(trfId).replace(/[^0-9a-z]/gi, '').slice(0, 24) + '/' + Date.now().toString(36) + '.' + ext;
       var up = await fetch(M.url + '/storage/v1/object/po-docs/' + docPath, { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': v.file.type || 'image/jpeg', 'x-upsert': 'false' }, body: v.file }); if (!up.ok) docPath = null; } catch (_) { docPath = null; } }
-    var cur = SHP[String(trfId)], body = { shipping_company: co, tracking_number: num, carrier_live: null, updated_at: new Date().toISOString() }; if (docPath) body.doc_path = docPath;
+    var cur = SHP[String(trfId)], body = { shipping_company: co, tracking_number: num, carrier_live: null, updated_at: new Date().toISOString(), phone4: await own4(v.phone4) }; if (docPath) body.doc_path = docPath;
     var r = cur ? await fetch(M.url + '/rest/v1/gmt_shipments?id=eq.' + encodeURIComponent(cur.id), { method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, hdr(M)), body: JSON.stringify(body) })
       : await fetch(M.url + '/rest/v1/gmt_shipments', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, hdr(M)), body: JSON.stringify(Object.assign({ ref_type: 'transfer', ref_id: String(trfId), ref_no: x.transfer_number || null, created_by: who || null, voided: false }, body)) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -247,7 +261,7 @@
     var v = await askNumber(got, got.number ? 'الماسح قرا الرقم ' + got.number + ' — صح؟' : (file ? 'ما قدرت إقرا الرقم من الصورة — اكتبه' : 'شركة الشحن ورقم الإيصال تبع النقل'));
     if (!v || !String(v.number || '').trim()) return null;
     var dupO = byTracking(v.number); if (dupO && String(dupO.id) !== String(trfId)) { try { GMTAsk.alert('الرقم ' + v.number + ' مربوط أصلاً بـ' + (dupO.inv_number || '')); } catch (_) {} return null; }
-    var res = await attachTrf(trfId, { company: v.company, number: v.number, file: file });
+    var res = await attachTrf(trfId, { company: v.company, number: v.number, file: file, phone4: v.phone4 });
     try { showToast('🔗 انربط إيصال ' + res.company + ' ' + res.number + ' بالنقل — صار بالطريق ومتابَع', 'ok'); } catch (_) {}
     return res;
   }
@@ -264,7 +278,7 @@
   async function attach(invId, v) {
     var M = db(), num = dig(v.number) || String(v.number || '').trim(), co = String(v.company || '').trim() || 'المفتي';
     if (!num) throw new Error('ما في رقم إيصال');
-    var r = await fetch(M.url + '/rest/v1/import_log?id=eq.' + encodeURIComponent(invId), { method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, hdr(M)), body: JSON.stringify({ shipping_company: co, tracking_number: num, updated_at: new Date().toISOString() }) });
+    var r = await fetch(M.url + '/rest/v1/import_log?id=eq.' + encodeURIComponent(invId), { method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, hdr(M)), body: JSON.stringify({ shipping_company: co, tracking_number: num, updated_at: new Date().toISOString(), phone4: await own4(v.phone4) }) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     var x = ROWS.find(function (y) { return String(y.id) === String(invId); }); if (x) { x.shipping_company = co; x.tracking_number = num; }
     if (v.file) { try { await uploadDoc(invId, v.file, 'إيصال شحن ' + co + ' ' + num + ' (من الأوردرات)'); } catch (e) { try { g.showToast && showToast('⚠️ الرقم انربط بس الصورة ما انرفعت: ' + e.message, 'err'); } catch (_) {} } }
@@ -297,14 +311,14 @@
     if (!g.GMTAsk || !GMTAsk.form) return null;
     return GMTAsk.form(title || 'رقم إيصال الشحن', { title: '🚚 إيصال الشحن', okText: '✅ اربط', fields: [
       { k: 'company', label: 'شركة الشحن', options: ['المفتي', 'سات', 'بابل', 'القدموس', 'مسارات', 'هافال', 'الرافدين', 'شوفير'].map(function (c) { return { v: c, t: c }; }), value: (def && def.company) || 'المفتي' },
-      { k: 'number', label: 'رقم الإيصال / التتبّع', value: (def && def.number) || '', dir: 'ltr' }] });
+      { k: 'number', label: 'رقم الإيصال / التتبّع', value: (def && def.number) || '', dir: 'ltr' }, P4_FIELD(def && def.phone4)] });
   }
   async function linkFile(invId, file) {
     var got = file ? await readFile(file) : { number: '', company: '' };
     var v = await askNumber(got, got.number ? 'الماسح قرا الرقم ' + got.number + ' — صح؟ (عدّله إذا لزم)' : (file ? 'ما قدرت إقرا الرقم من الصورة — اكتبه' : 'اكتب شركة الشحن ورقم الإيصال'));
     if (!v || !String(v.number || '').trim()) return null;
     var dupO = byTracking(v.number); if (dupO && String(dupO.id) !== String(invId)) { try { GMTAsk.alert('الرقم ' + v.number + ' مربوط أصلاً بفاتورة ' + (dupO.inv_number || '#' + dupO.id)); } catch (_) {} return null; }
-    var res = await attach(invId, { company: v.company, number: v.number, file: file });
+    var res = await attach(invId, { company: v.company, number: v.number, file: file, phone4: v.phone4 });
     try { g.showToast && showToast('🔗 انربط إيصال ' + res.company + ' ' + res.number + ' بالفاتورة — صار بالطريق ومتابَع', 'ok'); } catch (_) {}
     return res;
   }

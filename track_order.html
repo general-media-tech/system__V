@@ -206,7 +206,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-share.js?v=20261206a49" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
 <script src="gmt-shipping-offices.js?v=20261202b68"></script>
-<script src="gmt-mufti-live.js?v=20261029z4"></script><!-- (TASK-0223) حالة شحنة المفتي الحيّة -->
+<script src="gmt-mufti-live.js?v=20261207a64"></script><!-- (TASK-0223) حالة شحنة المفتي الحيّة -->
   <script src="gmt-staff.js?v=20261206a53"></script>
 
 
@@ -611,7 +611,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             const ML = window.GMTMuftiLive;
             if (!ML || !o || o.status === 'completed' || !ML.isMufti(o)) return null;
             const n = ML.digits(o.tracking_number); if (!n) return null;
-            return ML.fetch([n], { db: { url: SUPA_URL, key: SUPA_KEY }, timeoutMs: 20000 }).then(m => m[n] || null, () => null);
+            return ML.fetch([{ n: n, phone4: o.phone || '' }], { db: { url: SUPA_URL, key: SUPA_KEY }, timeoutMs: 20000 })   /* (🐞 A1392) المفتي بدّه آخر ٤ أرقام من جوال المستلم */.then(m => m[n] || null, () => null);
         }
 
         async function searchOrder() {

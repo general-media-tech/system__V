@@ -14,7 +14,7 @@ const get = async (t, q) => (await fetch(H.M + '/rest/v1/' + t + '?' + q)).json(
     GMTAsk.choose = async () => window.__choose;
     const st = window.showToast; window.showToast = (m, k) => { window.__toasts.push(m); try { st && st(m, k); } catch (_) {} };
     window.__read = {}; GMTReceipt.readMufti = async () => window.__read;
-    window.__live = {}; GMTMuftiLive.fetch = async (nums) => { const o = {}; nums.forEach(n => { if (window.__live[n]) o[n] = window.__live[n]; }); return o; };
+    window.__live = {}; GMTMuftiLive.fetch = async (nums) => { const o = {}; nums.forEach(n => { n = n && typeof n === 'object' ? n.n : n;   /* (A1392) {n, phone4} */ if (window.__live[n]) o[n] = window.__live[n]; }); return o; };
     window.__file = new File([new Uint8Array([1, 2, 3])], 'r.jpg', { type: 'image/jpeg' }); });
   await pg.evaluate(() => switchTab('inbound')); await sleep(1200);
   /* ① كلّ شي واضح */

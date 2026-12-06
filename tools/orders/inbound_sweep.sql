@@ -3,40 +3,45 @@
 -- (ما بتلمس gmt_carrier_sweep تبع الأوردرات). الحالة بتنحفظ بـimport_log.carrier_live (نفس شكل gmt_orders.carrier_live)
 -- ولمّا تصير «وصلت الفرع» ⇐ إشعار هاتف واحد بالدورة (po_arrived) — رقم الفاتورة والمورّد والشركة (بلا مبالغ).
 alter table public.import_log add column if not exists carrier_live jsonb;
+-- (🐞 A1392 · ٦ ك١) آخر ٤ أرقام من جوال المستلم (إحنا) — المفتي صار بيطلبها مع رقم الشحنة
+alter table public.import_log add column if not exists phone4 text;
+alter table public.gmt_shipments add column if not exists phone4 text;
 alter table public.gmt_push_queue drop constraint gmt_push_queue_kind_check, add constraint gmt_push_queue_kind_check check (kind = any (array['order','order_new','order_confirmed','order_shipped','order_delivered','order_completed','order_returned','sale','refund','transfer','transfer_received','transfer_aging','stock_in','stock_count','product_new','offer','price','expense','expense_approved','cash_transfer','daily_close','settlement','chat','review','reservation','job','warranty_on','version','stock_low','stock_out','order_late','sales_low','escalate','carrier_arrived','carrier_got','carrier_returned','po_arrived']));
 
 create or replace function public.gmt_inbound_sweep(p_source text default 'cron') returns jsonb language plpgsql security definer set search_path = public, extensions as $f$
 declare
   k text; base text := 'https://ysawzwtmodkqqbqoiojj.supabase.co/functions/v1/';
   o record; x jsonb; d jsonb; m jsonb := '{}'::jsonb; resp record; part text[]; pv_ text;
-  nums text[] := '{}'; ids text[] := '{}'; tbls text[] := '{}'; provs text[] := '{}'; prevs jsonb[] := '{}';
+  nums text[] := '{}'; phs text[] := '{}'; pj jsonb; v_us text; ids text[] := '{}'; tbls text[] := '{}'; provs text[] := '{}'; prevs jsonb[] := '{}';
   i int; j int; c text; pv jsonb; nv jsonb; n text; body jsonb; fn text;
   v_checked int := 0; v_changed int := 0; v_err int := 0; v_note text := null; a_po text[] := '{}'; a_tr text[] := '{}'; a_in text[] := '{}'; s_list text; s_n int;
 begin
   select key into k from public.gmt_keepalive_targets where project = 'ysawzwtmodkqqbqoiojj';
   if k is null then raise exception 'no main key'; end if;
+  /* (🐞 A1392) الشحنات الجاية إلنا: المستلم = إحنا ⇐ آخر ٤ أرقام من جوالنا (gmt_settings.mufti_phone4) إذا الشحنة ما فيها رقم لحالها */
+  select nullif(right(regexp_replace(coalesce(value, ''), '[^0-9]', '', 'g'), 4), '') into v_us from public.gmt_settings where key = 'mufti_phone4';
   /* ① مشتريات محلّية بالشحن (B1268: بلا استيراد) */
   for o in
-    select id::text id, carrier_live, public.gmt_carrier_provider(shipping_company) pr, public.gmt_carrier_num(shipping_company, tracking_number) num
+    select id::text id, carrier_live, public.gmt_carrier_provider(shipping_company) pr, public.gmt_carrier_num(shipping_company, tracking_number) num, phone4 p4
     from public.import_log where status = 'transit' and inv_type = 'instant' and public.gmt_carrier_provider(shipping_company) is not null
   loop
-    if coalesce(o.num, '') <> '' then nums := nums || o.num; ids := ids || o.id; tbls := tbls || 'po'::text; provs := provs || o.pr; prevs := prevs || coalesce(o.carrier_live, 'null'::jsonb); end if;
+    if coalesce(o.num, '') <> '' then nums := nums || o.num; phs := phs || coalesce(nullif(right(regexp_replace(coalesce(o.p4, ''), '[^0-9]', '', 'g'), 4), ''), v_us, ''); ids := ids || o.id; tbls := tbls || 'po'::text; provs := provs || o.pr; prevs := prevs || coalesce(o.carrier_live, 'null'::jsonb); end if;
   end loop;
   /* ② (ORD-F20 · B1271) شحنات النقل (gmt_shipments) — والنقل نفسه لسّا ما انستلم */
   for o in
-    select s.id::text id, s.carrier_live, public.gmt_carrier_provider(s.shipping_company) pr, public.gmt_carrier_num(s.shipping_company, s.tracking_number) num
+    select s.id::text id, s.carrier_live, public.gmt_carrier_provider(s.shipping_company) pr, public.gmt_carrier_num(s.shipping_company, s.tracking_number) num, s.phone4 p4
     from public.gmt_shipments s join public.branch_stock_transfers t on t.id::text = s.ref_id
     where not s.voided and s.ref_type = 'transfer' and t.status = 'pending' and public.gmt_carrier_provider(s.shipping_company) is not null
   loop
-    if coalesce(o.num, '') <> '' then nums := nums || o.num; ids := ids || o.id; tbls := tbls || 'shp'::text; provs := provs || o.pr; prevs := prevs || coalesce(o.carrier_live, 'null'::jsonb); end if;
+    if coalesce(o.num, '') <> '' then nums := nums || o.num; phs := phs || coalesce(nullif(right(regexp_replace(coalesce(o.p4, ''), '[^0-9]', '', 'g'), 4), ''), v_us, ''); ids := ids || o.id; tbls := tbls || 'shp'::text; provs := provs || o.pr; prevs := prevs || coalesce(o.carrier_live, 'null'::jsonb); end if;
   end loop;
   /* ③ (ORD-F30 · A1373) شحنات جاية من أشخاص بلا فاتورة (gmt_shipments inbound) — لسّا ما انستلمت */
   for o in
-    select s.id::text id, s.carrier_live, public.gmt_carrier_provider(s.shipping_company) pr, public.gmt_carrier_num(s.shipping_company, s.tracking_number) num
+    select s.id::text id, s.carrier_live, public.gmt_carrier_provider(s.shipping_company) pr, public.gmt_carrier_num(s.shipping_company, s.tracking_number) num, s.phone4 p4
     from public.gmt_shipments s
     where not s.voided and s.ref_type = 'inbound' and s.received_at is null and public.gmt_carrier_provider(s.shipping_company) is not null
   loop
-    if coalesce(o.num, '') <> '' then nums := nums || o.num; ids := ids || o.id; tbls := tbls || 'inb'::text; provs := provs || o.pr; prevs := prevs || coalesce(o.carrier_live, 'null'::jsonb); end if;
+    if coalesce(o.num, '') <> '' then nums := nums || o.num; phs := phs || coalesce(nullif(right(regexp_replace(coalesce(o.p4, ''), '[^0-9]', '', 'g'), 4), ''), v_us, ''); ids := ids || o.id; tbls := tbls || 'inb'::text; provs := provs || o.pr; prevs := prevs || coalesce(o.carrier_live, 'null'::jsonb); end if;
   end loop;
   if coalesce(array_length(ids, 1), 0) = 0 then return jsonb_build_object('checked', 0); end if;
   perform extensions.http_set_curlopt('CURLOPT_TIMEOUT', '120');
@@ -46,7 +51,9 @@ begin
     i := 1;
     while i <= array_length(part, 1) loop
       fn := case pv_ when 'mufti' then 'gmt-mufti' else 'gmt-carrier' end;
-      body := case pv_ when 'mufti' then jsonb_build_object('nums', to_jsonb(part[i:i + 9])) else jsonb_build_object('company', pv_, 'nums', to_jsonb(part[i:i + 9])) end;
+      /* (🐞 A1392) المفتي بدّه آخر ٤ أرقام من جوال المرسل إليه (= إحنا: phone4 المحفوظ بالشحنة/الفاتورة) ⇐ بلاه need_phone (خطأ، مو nf) */
+      select jsonb_agg(jsonb_build_object('n', pn, 'phone4', coalesce((select phs[q] from generate_subscripts(nums, 1) q where nums[q] = pn and provs[q] = 'mufti' and phs[q] <> '' limit 1), ''))) into pj from unnest(part[i:i + 9]) pn;
+      body := case pv_ when 'mufti' then jsonb_build_object('nums', pj) else jsonb_build_object('company', pv_, 'nums', to_jsonb(part[i:i + 9])) end;
       begin
         select * into resp from extensions.http(('POST', base || fn,
           array[extensions.http_header('apikey', k), extensions.http_header('Authorization', 'Bearer ' || k)],
@@ -114,6 +121,13 @@ begin
     end if;
   exception when others then v_note := coalesce(v_note || ' · ', '') || 'notify: ' || left(sqlerrm, 120);
   end;
+  /* (🐞 A1392) كلّ القراءات فشلت ⇐ إشعار للأدمن مرّة باليوم (طُبّق: a1392_carrier_broken_alert · وa1392_mufti_phone4 · a1392_inbound_us_phone4) */
+  if v_note like '%page_changed%' or (v_err > 0 and v_err >= v_checked) then
+    begin insert into public.gmt_push_queue(kind, topic, data, dedupe_key, send_after) values ('escalate', 'admin',
+      jsonb_build_object('t', '🛑 تتبّع الشحنات الجاية إلنا واقف', 'b', case when v_us is null then 'المفتي صار بيطلب آخر ٤ أرقام من جوال المستلم — اكتبها مرّة بشحنة جاية (الأوردرات ⇐ 📥)' else 'كلّ القراءات فشلت (' || coalesce(v_note, v_err || ' خطأ') || ')' end, 'u', 'orders.html?tab=inbound'),
+      'inbound_broken:' || current_date, now()) on conflict do nothing;
+    exception when others then null; end;
+  end if;
   return jsonb_build_object('checked', v_checked, 'changed', v_changed, 'errors', v_err, 'arrived', coalesce(array_length(a_po, 1), 0) + coalesce(array_length(a_tr, 1), 0) + coalesce(array_length(a_in, 1), 0), 'note', v_note);
 end $f$;
 revoke all on function public.gmt_inbound_sweep(text) from public, anon, authenticated;

@@ -66,7 +66,7 @@ const CL = (cls, extra) => Object.assign({ cls, level: { road: 2, branch: 3, got
   const carrierCalls = [];
   await pg.route('**/functions/v1/gmt-carrier', async route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, body: 'ok' });
-    const b = JSON.parse(route.request().postData() || '{}'); carrierCalls.push(b.company + ':' + b.nums.join(','));
+    const b = JSON.parse(route.request().postData() || '{}'); b.ph4 = (b.nums || []).map(x => x && typeof x === 'object' ? (x.phone4 || '') : ''); b.nums = (b.nums || []).map(x => x && typeof x === 'object' ? x.n : x);   /* (A1392) {n, phone4} */ carrierCalls.push(b.company + ':' + b.nums.join(','));
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, out: b.nums.map(n => b.company === 'babel' ? { n, ok: true, found: true, level: 3, status: 'خرجت للتسليم', steps: ['تكوين الشحنة', 'ضمن النقل', 'خرجت للتسليم', 'تم التسليم'].map((l, i) => ({ label: l, active: i === 2 })) } : { n, ok: true, found: true, level: 3, status: 'وصل طردك إلى دمشق', steps: [] }) }) });
   });
   // ٣) «افحص الآن»: يحفظ ما تغيّر فقط، بلا سجلّ تراجع
@@ -74,7 +74,7 @@ const CL = (cls, extra) => Object.assign({ cls, level: { road: 2, branch: 3, got
   pg.on('request', r => { if (r.method() === 'PATCH' && /gmt_orders/.test(r.url())) patches.push(r.url()); });
   await pg.route('**/functions/v1/gmt-mufti', async route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, body: 'ok' });
-    const b = JSON.parse(route.request().postData() || '{}');
+    const b = JSON.parse(route.request().postData() || '{}'); b.ph4 = (b.nums || []).map(x => x && typeof x === 'object' ? (x.phone4 || '') : ''); b.nums = (b.nums || []).map(x => x && typeof x === 'object' ? x.n : x);   /* (A1392) {n, phone4} */
     const st = { '1000004': { level: 3, status: 'تم وصول الشحنة إلى الفرع الوجهة' }, '1000007': { level: 2, status: 'على الطريق' } };
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, out: b.nums.map(n => {
       const cur = { '1000001': [3, 'تم وصول الشحنة إلى الفرع الوجهة'], '1000002': [3, 'حالة'], '1000003': [4, 'حالة'], '1000005': [3, 'تمت إعادة التوجيه'] }[n];

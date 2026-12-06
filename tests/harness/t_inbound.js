@@ -14,7 +14,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     Object.assign({}, base, { id: 7103, inv_number: 'PO-T-3', supplier: 'مورّد قديم', inv_date: '2026-09-01', total_amount: 10, cash_payment: 10, total_qty: 1, status: 'arrived' })]);
   const { browser, ctx, pg, errs } = await H.open('orders.html', { init: H.ADMIN_INIT, w: 390, h: 900, wait: 100 });
   await pg.route('**/functions/v1/gmt-mufti', r => {
-    const b = JSON.parse(r.request().postData() || '{}');
+    const b = JSON.parse(r.request().postData() || '{}'); b.nums = (b.nums || []).map(x => x && typeof x === 'object' ? x.n : x);   /* (A1392) {n, phone4} */
     const out = (b.nums || []).map(n => n === '259214' ? { n, ok: true, found: true, level: 2, status: 'تم ارسالها إلى مركز تسيير الشحنات', status_at: '01-12-2026 00:00', steps: [] }
       : { n, ok: true, found: true, level: 3, status: 'تم وصول الشحنة إلى الفرع الوجهة', status_at: '02-12-2026 00:00', steps: [] });
     r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, out }) });

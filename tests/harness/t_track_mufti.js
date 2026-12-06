@@ -31,7 +31,7 @@ const FAKE = {
     const calls = [];
     await pg.route('**/functions/v1/gmt-mufti', async route => {
       const req = route.request(); if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, body: 'ok' });
-      const b = JSON.parse(req.postData() || '{}'); calls.push(b.nums.join(','));
+      const b = JSON.parse(req.postData() || '{}'); b.ph4 = (b.nums || []).map(x => x && typeof x === 'object' ? (x.phone4 || '') : ''); b.nums = (b.nums || []).map(x => x && typeof x === 'object' ? x.n : x);   /* (A1392) {n, phone4} */ calls.push(b.nums.join(','));
       await sleep(b.nums[0] === '210063' ? 9500 : 1200);       // 210063: أبطأ من مهلة الانتظار ⇒ النتيجة تظهر ثمّ تتحدّث
       route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, out: b.nums.map(n => FAKE[n] || { n, ok: true, found: false }) }) });
     });
