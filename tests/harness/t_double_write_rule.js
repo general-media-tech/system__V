@@ -16,7 +16,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   }, steps);
   let r = await run([['PATCH', '/rest/v1/gmt_orders?id=eq.' + O.id, { status: 'shipped' }], ['PATCH', '/rest/v1/gmt_orders?id=eq.' + O.id, { notified_ship_at: new Date().toISOString() }]]);
   ok(!r.some(x => /^crit/.test(x)) && !r.length, 'أوردر: الحالة ثمّ وقت التبليغ (حقلان مختلفان) ⇒ لا تنبيه: ' + JSON.stringify(r));
-  r = await run([['PATCH', '/rest/v1/gmt_orders?id=eq.' + O.id, { status: 'done' }], ['PATCH', '/rest/v1/gmt_orders?id=eq.' + O.id, { status: 'done' }]]);
+  r = await run([['PATCH', '/rest/v1/gmt_orders?id=eq.' + O.id, { status: 'completed' }], ['PATCH', '/rest/v1/gmt_orders?id=eq.' + O.id, { status: 'completed' }]]);
   ok(!r.some(x => /^crit/.test(x)), 'أوردر: القيمة نفسها مرّتين ⇒ تحذير لا حرج: ' + JSON.stringify(r));
   r = await run([['PATCH', '/rest/v1/products?id=eq.' + P.id, { daraa: 3 }], ['PATCH', '/rest/v1/products?id=eq.' + P.id, { daraa: 5 }]]);
   ok(r.some(x => /^crit:كتابة مزدوجة/.test(x)), 'مخزون: الحقل نفسه بقيمتين خلال ثانيتين ⇒ حرج (قد يكون حساباً من قراءةٍ قديمة): ' + JSON.stringify(r));

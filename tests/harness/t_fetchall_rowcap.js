@@ -5,7 +5,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   await H.seed();
   const N = 2500, now = Date.now();
   await H.call('/rest/v1/gmt_manual_debts', Array.from({ length: N }, (_, i) => ({ person_name: 'دين ' + i, amount: 1, created_at: new Date(now - i * 1000).toISOString() })));
-  await H.call('/rest/v1/gmt_orders', Array.from({ length: N }, (_, i) => ({ name: 'زبون ' + i, phone: '09' + String(i).padStart(8, '0'), status: 'new', price: 1, branch: 'حلب', created_at: new Date(now - i * 1000).toISOString() })));
+  await H.call('/rest/v1/gmt_orders', Array.from({ length: N }, (_, i) => ({ name: 'زبون ' + i, phone: '09' + String(i).padStart(8, '0'), status: 'pending', price: 1, branch: 'حلب', created_at: new Date(now - i * 1000).toISOString() })));
   await H.call('/rest/v1/products', Array.from({ length: 1500 }, (_, i) => ({ name: 'منتج سقف ' + i, barcode: 'RC' + String(i).padStart(5, '0'), price: 10, haleb: 1 })));
   await H.call('/__opts', { max_rows: 1000 });
 

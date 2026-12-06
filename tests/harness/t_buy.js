@@ -17,8 +17,11 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9A
     { inv_number: 'IMP-2026-0001', inv_type: 'china', supplier: 'Shenzhen Co', inv_date: '2026-01-10', status: 'arrived', created_at: '2026-01-10T00:00:00Z', items_snapshot: [it(3, 12.5), it(4, 8), it(7, 5)] },
     { inv_number: 'IMP-2026-0002', inv_type: 'germany', supplier: 'Berlin GmbH', inv_date: '2026-02-10', status: 'arrived', created_at: '2026-02-10T00:00:00Z', items_snapshot: [it(5, 40)] },
     { inv_number: 'INS-2026-0003', inv_type: 'instant', supplier: 'محلّي دمشق', inv_date: '2026-03-10', status: 'arrived', created_at: '2026-03-10T00:00:00Z', items_snapshot: [it(6, 3), it(8, 9)] },
-    { inv_number: 'IMP-2026-0004', inv_type: 'china', supplier: 'Shenzhen Co 2', inv_date: '2026-04-10', status: 'arrived', created_at: '2026-04-10T00:00:00Z', items_snapshot: [it(6, 3.5)] },
-    { inv_number: 'IMP-2026-0005', inv_type: 'china', supplier: 'ملغاة', inv_date: '2025-12-10', status: 'cancelled', created_at: '2025-12-10T00:00:00Z', items_snapshot: [it(9, 1)] }]);
+    { inv_number: 'IMP-2026-0004', inv_type: 'china', supplier: 'Shenzhen Co 2', inv_date: '2026-04-10', status: 'arrived', created_at: '2026-04-10T00:00:00Z', items_snapshot: [it(6, 3.5)] }]);
+  /* (A1382) قيد القاعدة import_log_status_check = transit/arrived بس ⇒ «cancelled» حالة قديمة ما بتنكتب اليوم — الصفحة لسّا بتتجاهلها احتياطاً؛ منزرعها والقيد مطفي لهالسطر بس */
+  await H.call('/__opts', { no_checks: ['import_log'] });
+  await H.call('/rest/v1/import_log', [{ inv_number: 'IMP-2026-0005', inv_type: 'china', supplier: 'ملغاة', inv_date: '2025-12-10', status: 'cancelled', created_at: '2025-12-10T00:00:00Z', items_snapshot: [it(9, 1)] }]);
+  await H.call('/__opts', { no_checks: [] });
   let { browser, ctx, pg, errs } = await H.open('ما_يجب_شراؤه.html', { init: H.ADMIN_INIT, w: 1100, h: 900, wait: 6000, mobile: false });
   await pg.waitForSelector('.row', { timeout: 10000 });
   const cnt = async () => pg.evaluate(() => document.querySelectorAll('.row').length);
