@@ -295,15 +295,31 @@
     var r2 = await rest('PATCH', q, { failed_reason: RECV_MARK + ' ' + iso }, 'return=minimal');
     return r2.ok;
   }
+  /* ══ (INV-F05 · SH-F12 · seq A1366) «بالطريق» (in_transit) — المسار الوحيد للكتابة ══
+     كان كلّ مكان (إرسال النقل · تعبئة التسوية · الاستلام · إلغاء النقل بنقطة البيع) يقرا الـJSON ويكتبو كلّو من جديد —
+     ومكان منهم كان يقرا من نسخة الصفحة القديمة. نقلتين لنفس المنتج بنفس اللحظة ⇐ وحدة بتمسح التانية (بالطريق بيطلع غلط).
+     هلّق: قراءة مع updated_at ⇐ كتابة **شرطيّة** على نفس النسخة ⇐ إذا تغيّر المنتج بالنص (بيع/نقل تاني) منعيد القراءة ونجمع فوقه.
+     delta موجب = طالع عالطريق · سالب = وصل/انلغى. ما بينزل تحت الصفر. */
+  async function transit(productId, branchKey, delta) {
+    var pid = encodeURIComponent(productId), last = '';
+    for (var i = 0; i < 6; i++) {
+      var r = await rest('GET', 'products?id=eq.' + pid + '&select=in_transit,updated_at&limit=1');
+      if (!r.ok) return { ok: false, error: friendly(r.text) };
+      if (!Array.isArray(r.data) || !r.data.length) return { ok: false, error: friendly('غير موجود') };
+      var row = r.data[0], cur = row.in_transit || {};
+      if (typeof cur === 'string') { try { cur = JSON.parse(cur); } catch (_) { cur = {}; } }
+      var nx = Object.assign({}, cur);
+      nx[branchKey] = Math.max(0, (Number(cur[branchKey]) || 0) + (Number(delta) || 0));
+      var q = 'products?id=eq.' + pid + '&select=id&updated_at=' + (row.updated_at ? 'eq.' + encodeURIComponent(row.updated_at) : 'is.null');
+      var w = await rest('PATCH', q, { in_transit: nx }, 'return=representation');
+      if (!w.ok) return { ok: false, error: friendly(w.text) };
+      if (Array.isArray(w.data) && w.data.length) return { ok: true, in_transit: nx, tries: i + 1 };
+      last = 'تغيّر بالنص';   /* سبقنا تعديل تاني على نفس المنتج ⇐ نقرا من جديد */
+    }
+    return { ok: false, error: 'المنتج عم يتعدّل من أكتر من مكان بنفس اللحظة — جرّب كمان شوي (' + last + ')' };
+  }
   async function decTransit(productId, branchKey, qty) {
-    var r = await rest('GET', 'products?id=eq.' + encodeURIComponent(productId) + '&select=in_transit&limit=1');
-    if (!r.ok || !Array.isArray(r.data) || !r.data.length) return false;
-    var cur = r.data[0].in_transit || {};
-    if (typeof cur === 'string') { try { cur = JSON.parse(cur); } catch (_) { cur = {}; } }
-    var nx = Object.assign({}, cur);
-    nx[branchKey] = Math.max(0, (Number(cur[branchKey]) || 0) - qty);
-    var w = await rest('PATCH', 'products?id=eq.' + encodeURIComponent(productId), { in_transit: nx }, 'return=minimal');
-    return w.ok;
+    return (await transit(productId, branchKey, -(Number(qty) || 0))).ok;
   }
   /* رسالةٌ يفهمها الموظّف بدل «HTTP 400 {code…}» — والنصّ الخام يبقى في الكونسول */
   function friendly(err) {
@@ -534,6 +550,7 @@
     REBUILD_TITLE: REBUILD_TITLE,
     itemReceived: itemReceived,
     readQty: readQty,
+    transit: transit,   /* (INV-F05) «بالطريق» بكتابة شرطيّة — لا تكتب in_transit إلّا من هون */
     /* هل تعمل الدالّةُ الذرّية؟ null = لم نعرف بعد */
     rpcMissing: function () { return rpcMissing; },
     usedFallback: function () { return usedFallback; },

@@ -125,4 +125,10 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   const apiOk = /global\.GMTApi = \{ write/.test(sy) && /ifUpdatedAt/.test(sy) && /status === 409 && op\.method === 'POST'/.test(sy);
   ok(confirmOk && shipOk && editOk && apiOk, 'P25: التحصيل/الاستلام والشحن بشرط الحالة · تعديل الأوردر بدمج ثلاثي · GMTApi.write الشرطيّ والإنشاء بلا تكرار: ' + JSON.stringify({ confirmOk, shipOk, editOk, apiOk })); }
 
+/* ── P26 (A1366 · INV-F05): «بالطريق» قراءة-ثمّ-كتابة من كذا مكان ⇐ نقلتين بيمسحوا بعض — المسار الوحيد GMTStock.transit الشرطيّ ── */
+{ const st = read('gmt-stock.js'), bad = [];
+  ['inventory.html', 'admin_pos.html', 'pos.html', 'purchase.html', 'orders.html'].forEach(f => { const s = read(f);
+    if (/['"`]PATCH['"`][^\n]*in_transit/.test(s)) bad.push(f); });
+  ok(!bad.length && /function transit\(productId, branchKey, delta\)/.test(st) && /&updated_at=' \+ \(row\.updated_at/.test(st), 'P26: «بالطريق» بينكتب بس من GMTStock.transit بشرط النسخة: ' + bad.join(',')); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

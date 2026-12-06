@@ -2318,7 +2318,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-ask.js?v=20261205a32" defer></script>
   <script src="gmt-oplog.js?v=20261205a39" defer></script>
-  <script src="gmt-stock.js?v=20261205a32" defer></script>
+  <script src="gmt-stock.js?v=20261206a49" defer></script>
   <script src="gmt-share.js?v=20261125b12" defer></script>
   <script src="gmt-notify.js?v=20261205a33" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
@@ -13979,12 +13979,9 @@ async function stFillCore(t, it, o){
     }
   }else{
     try{                                  // in_transit للعرض فقط — يُفحَص ويُنبَّه عليه ولا يُسقط التسوية
-      const pr=await sbFetch('GET','/rest/v1/products?id=eq.'+v.product_id+'&select=in_transit');
-      if(pr.error) throw new Error(pr.error);
-      const cur=(stRows(pr)[0]||{}).in_transit||{};
-      const nt=Object.assign({},cur,{[t.to_branch]:(Number(cur[t.to_branch])||0)+take});
-      const pw=await sbFetch('PATCH','/rest/v1/products?id=eq.'+v.product_id,{in_transit:nt});
-      if(pw.error) throw new Error(pw.error);
+      /* (INV-F05) كتابة شرطيّة من المسار الواحد — نقلتين بنفس اللحظة ما بيمسحوا بعض */
+      const tr=await GMTStock.transit(v.product_id, t.to_branch, take);
+      if(!tr.ok) throw new Error(tr.error);
     }catch(_){ warn='in_transit'; }
   }
   /* سجلّ العمليات: يُنتظَر هنا (أعِد المحاولة) أو يُسلَّم وعداً للمُنادي (o.deferLog — إعادة العدّ) كي لا يقف بندٌ خلف كتابة سطر سجلّ؛ يتحقّق منه المُنادي في النهاية */
@@ -15268,10 +15265,12 @@ async function _saveStockTransferInner() {
       }
 
       // تحديث in_transit (للعرض فقط — لا يؤثر على الكميات الحقيقية)
+      /* (INV-F05) كان يبني «بالطريق» من نسخة الصفحة (ممكن تكون قديمة) ويكتبها كلّها ⇐ هلّق من القاعدة وبشرط النسخة */
       const prodRow = (allProducts || []).find(p => String(p.id) === String(it.id));
       const curTransit = (prodRow?.in_transit) || {};
-      const newTransit = { ...curTransit, [toKey]: (Number(curTransit[toKey]) || 0) + _take };
-      await sbFetch('PATCH', `/rest/v1/products?id=eq.${it.id}`, { in_transit: newTransit });
+      const _tr = await GMTStock.transit(it.id, toKey, _take);
+      const newTransit = _tr.ok ? _tr.in_transit : { ...curTransit, [toKey]: (Number(curTransit[toKey]) || 0) + _take };
+      if (!_tr.ok) (window.__stTransitFail = window.__stTransitFail || []).push(it.name);
 
       const idx = allProducts.findIndex(p => String(p.id) === String(it.id));
       if (idx >= 0) {
@@ -15280,6 +15279,8 @@ async function _saveStockTransferInner() {
         if (window.GMTCache) GMTCache.bulkPut('inv_products', [allProducts[idx]]).catch(() => {});
       }
     }
+    { const _tf = window.__stTransitFail || []; window.__stTransitFail = [];   /* (INV-F05) ما منسكت: الكمّيات انخصمت صح، بس «بالطريق» (عرض) ما انكتب */
+      if (_tf.length) setTimeout(() => showToast('⚠️ النقل تمّ، بس «بالطريق» ما انكتب لـ' + _tf.length + ' منتج (عرض بس): ' + _tf.slice(0, 3).join('، '), 'error'), 2500); }
     /* 🔧 (2026-08-23) [T8] بلاغ المالك: «في أشياء تعذّر خصمها أثناء النقل، أعطوني
        إشعار بس بقيت صامتة… لما يتكرّر هيك شيء فيبقى عالق يحتاج تسوية، ما يبقى
        خطأ صامت — تمشي الفاتورة ويبقى عندي هدول راحوا لهنيك».
@@ -17031,7 +17032,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261205a48"></script>
+<script src="gmt-whatsnew.js?v=20261206a49"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261127b45" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

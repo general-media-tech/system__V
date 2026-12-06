@@ -529,7 +529,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-longpress.js?v=20261004" defer></script>
   <script src="gmt-ask.js?v=20261205a32" defer></script>
-  <script src="gmt-stock.js?v=20261205a32" defer></script>
+  <script src="gmt-stock.js?v=20261206a49" defer></script>
   <script src="gmt-reconcile.js?v=20261205a46" defer></script><!-- (TASK-A0574) مراجعة جرود نقاط البيع -->
   <script src="gmt-share.js?v=20261125b12" defer></script>
   <script src="gmt-notify.js?v=20261205a33" defer></script>
@@ -7717,10 +7717,9 @@ async function cancelStockTransferAdmin(id) {
     const transitFails = [];
     for (const d of done) {
       try {
-        const prod = await sb('GET', `/rest/v1/products?id=eq.${d.pid}&select=in_transit`);
-        const cur = (prod[0] && prod[0].in_transit) || {};
-        const newQty = Math.max(0, (Number(cur[t.to_branch]) || 0) - d.q);
-        await sb('PATCH', `/rest/v1/products?id=eq.${d.pid}`, { in_transit: { ...cur, [t.to_branch]: newQty } }, { Prefer: 'return=minimal' });
+        /* (INV-F05) كتابة شرطيّة من المسار الواحد (gmt-stock.js) */
+        const tr = await GMTStock.transit(d.pid, t.to_branch, -d.q);
+        if (!tr.ok) throw new Error(tr.error);
       } catch (e) { transitFails.push(d.pid); }
     }
     if (transitFails.length) showToast('⚠️ أُعيدت الكميات لكن تعذّر تصفير العبور لـ' + transitFails.length + ' منتج (عرضٌ فقط) — راجعه', 'err');
@@ -7871,7 +7870,7 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261205a48"></script>
+<script src="gmt-whatsnew.js?v=20261206a49"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
