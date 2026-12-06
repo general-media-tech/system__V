@@ -2,8 +2,11 @@
 # TASK-B0550 · المالك seq B1083 «بدّي البحث لكلّ الأزرار — الفرعية والموجودة والداخلية (تعديل فاتورة مشتريات · إنشاء عرض سعر…)»
 # يولّد gmt-btnindex.js: فهرس كلّ أزرار الصفحات الداخلية — الثابتة بالـHTML **والمبنيّة بالجافاسكربت** (قوالب النوافذ) — نصّها + title + data-hint.
 # التشغيل: python3 tools/gen_btn_index.py  (يُعاد مع كلّ نشر يغيّر أزراراً)
-import re, json, glob, os, html as H
+import re, json, glob, os, sys, html as H
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# (SH-F13 · seq A1381) --root <dir> يقرأ نسخة تانية (نشر قديم) · --json يطبع الفهرس بلا ما يكتب الملفّ (لـt_btnindex_diff)
+if '--root' in sys.argv: ROOT = sys.argv[sys.argv.index('--root') + 1]
+JSON_ONLY = '--json' in sys.argv
 SKIP = {'store.html', 'track_order.html', 'index.html', 'offline.html'}   # صفحات الزبون العامّة
 BTN = re.compile(r'<(button|a)\b([^>]*)>(.*?)</\1>', re.S | re.I)
 ATTR = lambda n: re.compile(n + r'\s*=\s*(["\'])(.*?)\1', re.S | re.I)
@@ -39,6 +42,8 @@ for f in sorted(glob.glob(os.path.join(ROOT, '*.html'))):
         k = label + '|' + desc
         if k in seen: continue
         seen.add(k); out.append([name, label, desc[:120]])
+if JSON_ONLY:
+    print(json.dumps(out, ensure_ascii=False)); sys.exit(0)
 js = ('/* مولَّد آلياً بـ tools/gen_btn_index.py — لا تعدّله يدوياً (TASK-B0550 · seq B1083) */\n'
       'window.GMT_BTN_INDEX = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')
 open(os.path.join(ROOT, 'gmt-btnindex.js'), 'w', encoding='utf-8').write(js)

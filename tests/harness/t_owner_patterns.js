@@ -131,4 +131,9 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
     if (/['"`]PATCH['"`][^\n]*in_transit/.test(s)) bad.push(f); });
   ok(!bad.length && /function transit\(productId, branchKey, delta\)/.test(st) && /&updated_at=' \+ \(row\.updated_at/.test(st), 'P26: «بالطريق» بينكتب بس من GMTStock.transit بشرط النسخة: ' + bad.join(',')); }
 
+/* ── P27 (A1381 · SH-F13 · B1069/B1085 «ميزة موجودة ورجعت مرّة تانية بغير شكل» · س1134): زرّ كان بالنشر السابق وغاب بلا سبب مكتوب ⇐ فشل ── */
+{ let gone = [], err = '';
+  try { const B = require('../../tools/btn_snapshot.js'); gone = B.diff(B.load(B.SNAP, {}), B.current(), B.load(B.LEDGER, [])).gone; } catch (e) { err = String(e.message || e).slice(0, 120); }
+  ok(!err && !gone.length, 'P27: ولا زرّ غاب عن النشر السابق بلا سطر بـbtn_removed.json (السبب + seq): ' + (err || JSON.stringify(gone.slice(0, 5)))); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
