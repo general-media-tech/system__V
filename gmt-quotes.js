@@ -67,6 +67,20 @@
   }
   function today() { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
   function due(rows) { var t = today(); return (rows || []).filter(function (r) { return (r.status === 'open' || r.status === 'sent') && r.follow_up_at && String(r.follow_up_at).slice(0, 10) <= t; }); }
+  /* (POS-D04 · seq A1380) لوحة «المطلوب منك»: العرض المفتوح اللي خلصت صلاحيته (تاريخه + valid_days < اليوم) · ونسبة التحويل لفاتورة بفترة */
+  function isOpen(r) { return r && (r.status === 'open' || r.status === 'sent'); }
+  function endsOn(r) { var d = new Date(r.created_at || Date.now()); d.setDate(d.getDate() + (Number(r.valid_days) || 7)); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
+  function expired(rows) { var t = today(); return (rows || []).filter(function (r) { return isOpen(r) && endsOn(r) < t; }); }
+  function daysSince(iso) { var a = new Date(String(iso).slice(0, 10) + 'T00:00:00'), b = new Date(today() + 'T00:00:00'); return Math.max(0, Math.round((b - a) / 864e5)); }
+  function stats(rows, days) {
+    days = days || 30; var from = new Date(); from.setDate(from.getDate() - days); var f = from.toISOString();
+    var inWin = (rows || []).filter(function (r) { return String(r.created_at || '') >= f; });
+    var conv = inWin.filter(function (r) { return r.status === 'converted'; }), lost = inWin.filter(function (r) { return r.status === 'lost'; });
+    return { days: days, created: inWin.length, converted: conv.length, lost: lost.length, open: (rows || []).filter(isOpen).length,
+      due: due(rows).length, expired: expired(rows).length,
+      rate: inWin.length ? Math.round(conv.length * 100 / inWin.length) : null,
+      convValue: Math.round(conv.reduce(function (t, r) { return t + (Number(r.total) || 0); }, 0) * 100) / 100 };
+  }
   /* من صفّ القاعدة ⇒ شكل المحرّر في quote.html */
   function toDraft(r) {
     return { ref: r.ref, created_at: r.created_at, name: r.customer_name || '', phone: r.customer_phone || '', items: (r.items || []).map(function (x) { return Object.assign({}, x); }),
@@ -74,5 +88,5 @@
       follow_up_at: r.follow_up_at || '', status: r.status, invoice_number: r.invoice_number || '' };
   }
   var ST = { open: 'مفتوح', sent: 'انبعت', converted: 'صار فاتورة', lost: 'ما تمّ' };
-  g.GMTQuotes = { save: save, list: list, get: get, mark: mark, due: due, total: total, toDraft: toDraft, saveCustomer: saveCustomer, phone09: phone09, today: today, ST: ST };
+  g.GMTQuotes = { save: save, list: list, get: get, mark: mark, due: due, total: total, toDraft: toDraft, saveCustomer: saveCustomer, phone09: phone09, today: today, ST: ST, expired: expired, endsOn: endsOn, daysSince: daysSince, stats: stats };
 })(typeof window !== 'undefined' ? window : globalThis);

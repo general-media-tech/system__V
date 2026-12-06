@@ -97,7 +97,8 @@
 <div class="ql" id="q-list"><div class="box">
   <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">📂 عروض الأسعار المحفوظة</b><button type="button" class="btn ghost sm" id="q-list-x">✕ إغلاق</button></div>
   <input id="q-list-s" placeholder="🔍 ابحث بالاسم أو الرقم أو رقم العرض أو المنتج" style="margin-top:8px">
-  <div class="chips" id="q-list-f"><button type="button" class="chip on" data-f="active">المفتوحة</button><button type="button" class="chip" data-f="due">📅 بدها متابعة</button><button type="button" class="chip" data-f="converted">صارت فاتورة</button><button type="button" class="chip" data-f="lost">ما تمّت</button><button type="button" class="chip" data-f="all">الكلّ</button></div>
+  <div class="chips" id="q-list-f"><button type="button" class="chip on" data-f="active">المفتوحة</button><button type="button" class="chip" data-f="due">📅 بدها متابعة</button><button type="button" class="chip" data-f="expired">⏰ خلصت صلاحيتها</button><button type="button" class="chip" data-f="converted">صارت فاتورة</button><button type="button" class="chip" data-f="lost">ما تمّت</button><button type="button" class="chip" data-f="all">الكلّ</button></div>
+  <div id="q-stats" data-q-stats style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px;font-size:12px"></div>
   <div id="q-list-b"><div class="hint" style="padding:14px 0">جارٍ التحميل…</div></div>
 </div></div>
 <script src="gmt-config.js?v=20261202b82"></script>
@@ -110,7 +111,7 @@
 <script src="gmt-share.js?v=20261206a49"></script>
 <script src="gmt-ask.js?v=20261205a32"></script>
 <script src="gmt-invoice-tpl.js?v=20261121k"></script>
-<script src="gmt-quotes.js?v=20261125b13"></script>
+<script src="gmt-quotes.js?v=20261207a56"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -230,22 +231,26 @@
     if (!hasQ()) return;
     try { ALL = await GMTQuotes.list({}); } catch (_) { return; }
     var d = GMTQuotes.due(ALL), b = $('q-due');
-    b.style.display = d.length ? '' : 'none'; b.textContent = '📅 ' + d.length + ' عرض بدّو متابعة';
+    var ex = GMTQuotes.expired ? GMTQuotes.expired(ALL) : [];   /* (POS-D04) «المطلوب منك» = متابعة اليوم + اللي خلصت صلاحيته */
+    b.style.display = (d.length || ex.length) ? '' : 'none'; b.textContent = [d.length ? '📅 ' + d.length + ' عرض بدّو متابعة' : '', ex.length ? '⏰ ' + ex.length + ' عرض خلصت صلاحيته' : ''].filter(Boolean).join(' · ');
   }
   var LF = 'active';
   function paintList() {
     var s = String($('q-list-s').value || '').trim().toLowerCase(), dueSet = {};
     GMTQuotes.due(ALL).forEach(function (r) { dueSet[r.ref] = 1; });
+    var expSet = {}; (GMTQuotes.expired ? GMTQuotes.expired(ALL) : []).forEach(function (r) { expSet[r.ref] = 1; });
+    paintStats();
     var rows = ALL.filter(function (r) {
       if (LF === 'active' && !(r.status === 'open' || r.status === 'sent')) return false;
       if (LF === 'due' && !dueSet[r.ref]) return false;
+      if (LF === 'expired' && !expSet[r.ref]) return false;
       if ((LF === 'converted' || LF === 'lost') && r.status !== LF) return false;
       if (!s) return true;
       return [r.ref, r.customer_name, r.customer_phone].concat((r.items || []).map(function (x) { return x.name; })).join(' ').toLowerCase().indexOf(s) >= 0;
-    }).sort(function (a, b) { return (dueSet[b.ref] ? 1 : 0) - (dueSet[a.ref] ? 1 : 0); });
+    }).sort(function (a, b) { var w = function (r) { return (dueSet[r.ref] ? 2 : 0) + (expSet[r.ref] ? 1 : 0); }; return w(b) - w(a); });   /* (POS-D04) «المطلوب منك» أوّلاً: متابعة اليوم ⇐ خلصت صلاحيتها */
     $('q-list-b').innerHTML = rows.length ? rows.map(function (r) {
       var cur = r.currency === 'syp' && r.rate;
-      return '<div class="qr ' + esc(r.status) + (dueSet[r.ref] ? ' due' : '') + '" data-qref="' + esc(r.ref) + '"><b dir="ltr">' + esc(r.ref) + '</b> · ' + esc(GMTQuotes.ST[r.status] || r.status) +
+      return '<div class="qr ' + esc(r.status) + (dueSet[r.ref] ? ' due' : '') + (expSet[r.ref] ? ' exp' : '') + '" data-qref="' + esc(r.ref) + '">' + (expSet[r.ref] ? '<div data-q-exp style="color:#b91c1c;font-weight:800">⏰ خلصت صلاحيته من ' + GMTQuotes.daysSince(GMTQuotes.endsOn(r)) + ' يوم — كلّم الزبون: جدّده («📄 نسخة جديدة» بالسعر اليوم) أو «ما تمّ»</div>' : '') + '<b dir="ltr">' + esc(r.ref) + '</b> · ' + esc(GMTQuotes.ST[r.status] || r.status) +
         ' · ' + esc(r.customer_name || 'بلا اسم') + (r.customer_phone ? ' <span dir="ltr">' + esc(r.customer_phone) + '</span>' : '') +
         ' · <b>' + (cur ? Math.round(Number(r.total) * r.rate).toLocaleString('en-US') + ' ل.س' : '$' + Number(r.total || 0).toFixed(2)) + '</b>' +
         '<div style="color:#64748b">' + esc((r.items || []).map(function (x) { return x.name + ' ×' + x.qty; }).join(' · ')) + '</div>' +
@@ -254,6 +259,13 @@
         (r.status === 'converted' ? '' : '<button type="button" class="btn dark sm" data-qa="inv">🧾 حوّل لفاتورة</button><button type="button" class="btn ghost sm" data-qa="fu">📅 تذكير بكرا</button><button type="button" class="btn ghost sm" data-qa="lost">❌ ما تمّ</button>') +
         '<button type="button" class="btn ghost sm" data-qa="dup">📄 نسخة جديدة</button></div></div>';
     }).join('') : '<div class="hint" style="padding:14px 0">ما في عروض بهالتصنيف.</div>';
+  }
+  /* (POS-D04 · seq A1380) شريط «المطلوب منك» + نسبة التحويل (آخر ٣٠ يوم) — كلّ رقم بيفتح فلتره */
+  function paintStats() {
+    var el = $('q-stats'); if (!el || !GMTQuotes.stats) return;
+    var st = GMTQuotes.stats(ALL, 30), pill = function (f, t, red) { return '<button type="button" class="chip' + (red ? '' : '') + '" data-qs="' + f + '" style="' + (red ? 'border-color:#fca5a5;color:#b91c1c;font-weight:800' : '') + '">' + t + '</button>'; };
+    el.innerHTML = pill('active', 'مفتوحة ' + st.open) + pill('due', '📅 بدها متابعة ' + st.due, st.due > 0) + pill('expired', '⏰ خلصت صلاحيتها ' + st.expired, st.expired > 0) +
+      '<span data-q-rate style="align-self:center;color:#334155;font-weight:700">📈 تحويل آخر ٣٠ يوم: ' + (st.rate == null ? '—' : st.rate + '٪') + ' (' + st.converted + ' من ' + st.created + (st.convValue ? ' · $' + st.convValue.toFixed(2) : '') + ')</span>';
   }
   async function openList() { $('q-list').style.display = 'flex'; $('q-list-b').innerHTML = '<div class="hint" style="padding:14px 0">جارٍ التحميل…</div>'; await refreshDue(); paintList(); }
   function fillFrom(d) { localStorage.setItem(LS, JSON.stringify(d)); load(); paintItems(); render(); }
@@ -285,10 +297,11 @@
     var el = e.target, id = el.id;
     if (id === 'q-save') { saveDb(null, false); return; }
     if (id === 'q-list-btn') { openList(); return; }
-    if (id === 'q-due') { LF = 'due'; [].forEach.call(document.querySelectorAll('#q-list-f .chip'), function (c) { c.classList.toggle('on', c.dataset.f === 'due'); }); openList(); return; }
+    if (id === 'q-due') { LF = GMTQuotes.due(ALL).length ? 'due' : 'expired'; [].forEach.call(document.querySelectorAll('#q-list-f .chip'), function (c) { c.classList.toggle('on', c.dataset.f === LF); }); openList(); return; }
     if (id === 'q-list-x' || id === 'q-list') { $('q-list').style.display = 'none'; return; }
     if (id === 'q-inv') { if (!collect().items.length) { GMTAsk.alert('العرض بلا منتجات.', { title: 'تحويل لفاتورة' }); return; } toInvoice(collect().ref); return; }
     if (el.dataset && el.dataset.fu != null && el.closest('.card')) { var n = +el.dataset.fu; if (!n) $('q-follow').value = ''; else { var d = new Date(); d.setDate(d.getDate() + n); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); $('q-follow').value = d.toISOString().slice(0, 10); } render(); return; }
+    var qs = el.closest('[data-qs]'); if (qs) { LF = qs.getAttribute('data-qs'); [].forEach.call(document.querySelectorAll('#q-list-f .chip'), function (c) { c.classList.toggle('on', c.dataset.f === LF); }); paintList(); return; }
     var chip = el.closest('#q-list-f .chip'); if (chip) { LF = chip.dataset.f; [].forEach.call(document.querySelectorAll('#q-list-f .chip'), function (c) { c.classList.toggle('on', c === chip); }); paintList(); return; }
     var qa = el.closest('[data-qa]'); if (qa) {
       var ref = qa.closest('[data-qref]').dataset.qref, r = ALL.find(function (x) { return x.ref === ref; }); if (!r) return; var a = qa.dataset.qa;
@@ -316,6 +329,6 @@
   if (qp && hasQ()) GMTQuotes.get(qp).then(function (r) { if (r) { fillFrom(GMTQuotes.toDraft(r)); $('q-saved').textContent = '📂 مفتوح من النظام: ' + r.ref; } }).catch(function () {});
 })();
 </script>
-<script src="gmt-whatsnew.js?v=20261206a55"></script>
+<script src="gmt-whatsnew.js?v=20261207a56"></script>
 </body>
 </html>
