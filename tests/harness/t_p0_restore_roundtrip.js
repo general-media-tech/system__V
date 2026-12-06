@@ -10,10 +10,10 @@ const norm = rows => JSON.stringify((rows || []).map(r => JSON.stringify(Object.
 async function seedFin() {
   await H.seed();
   await H.call('/rest/v1/import_log', [{ id: 501, inv_number: 'IMP-RS-1', inv_type: 'china', supplier: 'مورد', status: 'transit', total_amount: 1234.56, cash_payment: 200 }]);
-  await H.call('/rest/v1/gmt_po_payments', Array.from({ length: 230 }, (_, i) => ({ id: 'p0000000-0000-4000-8000-' + String(i).padStart(12, '0'), purchase_id: 501, usd: 1 + i / 100, amount: 1 + i / 100, currency: 'USD', kind: i ? 'payment' : 'opening', voided: false })));
+  await H.call('/rest/v1/gmt_po_payments', Array.from({ length: 230 }, (_, i) => ({ id: 'p0000000-0000-4000-8000-' + String(i).padStart(12, '0'), purchase_id: 501, usd: 1 + i / 100, amount: 1 + i / 100, currency: 'USD', kind: i ? 'partial' : 'opening', voided: false })));
   await H.call('/rest/v1/gmt_fin_moves', [{ id: 'f0000000-0000-4000-8000-000000000001', kind: 'owner_in', amount: 300, ref: 'po_pay:x1', voided: false }, { id: 'f0000000-0000-4000-8000-000000000002', kind: 'owner_out', amount: -45.5, ref: null, voided: false }]);
   await H.call('/rest/v1/gmt_manual_debts', [{ id: 801, person_name: 'دين أ', amount: 150, direction: 'owed_to_us' }, { id: 802, person_name: 'دين ب', amount: 75.25, direction: 'we_owe' }]);
-  await H.call('/rest/v1/gmt_debt_events', [{ id: 'e0000000-0000-4000-8000-000000000001', debt_id: 801, kind: 'pay', amount: 50 }]);
+  await H.call('/rest/v1/gmt_debt_events', [{ id: 'e0000000-0000-4000-8000-000000000001', debt_id: 801, kind: 'payment', amount: 50 }]);
   await H.call('/rest/v1/invoice_commissions', [{ id: 'c0000000-0000-4000-8000-000000000001', invoice_id: 'i1', amount: 20, origin_key: 'sale:i1:0' }, { id: 'c0000000-0000-4000-8000-000000000002', invoice_id: 'i1', amount: -10, origin_key: 'refund:i1:20.00' }]);
   await H.call('/rest/v1/gmt_expenses', [{ id: 901, title: 'إيجار', amount: 250, currency: 'usd', approved: true, voided: false }]);
   await H.call('/rest/v1/gmt_shipments', [{ id: 's0000000-0000-4000-8000-000000000001', ref_type: 'inbound', sender_name: 'مرسل', fee_usd: 7, voided: false }]);

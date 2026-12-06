@@ -46,7 +46,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(arc.length === 1 && inv.items_snapshot.length === 3, 'فاتورة واحدة لكلّ المحدَّد (لا فاتورة لكلّ منتج): ' + arc.length + ' · بنود ' + (inv.items_snapshot || []).length);
   ok(inv.supplier === 'مورد الفرز' && inv.supplier_address === 'حلب — السريان', 'باسم المورّد والمكان');
   const a = (inv.items_snapshot || []).find(x => String(x.id) === String(P[0].id)) || {};
-  ok(a.qty === 4 && a.unit_price === 125 && a.sale_price === 200 && a.wholesale_price === 180, 'الكلفة والأسعار من المنتج تلقائياً: ' + JSON.stringify(a).slice(0, 120));
+  ok(a.qty === 4 && a.unit_price === 120 && a.sale_price === 200 && a.wholesale_price === 180, 'الكلفة (cost_price مو net_cost — SH-F15) والأسعار من المنتج تلقائياً: ' + JSON.stringify({ q: a.qty, u: a.unit_price, s: a.sale_price, w: a.wholesale_price }));
   ok(inv.transferred === true && inv.transfer_moved && inv.transfer_moved[P[0].id] === 4, 'الكميات مغطّاة (لا تُنقل مرّة أخرى)');
   const pA = (d.products || []).find(x => x.id === P[0].id);
   ok(pA.haleb === 3 && pA.daraa === 1, 'كمية المنتج في المخزون لم تتغيّر');

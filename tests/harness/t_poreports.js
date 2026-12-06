@@ -23,7 +23,10 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(/^﻿/.test(PR.csv(R)) && /ارتفاع سعر/.test(PR.csv(R)), 'CSV (مع BOM للإكسل)');
   /* الواجهة */
   await H.seed();
+  /* (A1382) «cancelled» مو مسموح بقيد القاعدة (transit/arrived) — حالة قديمة بيتجاهلها التقرير احتياطاً ⇒ منزرعها والقيد مطفي لهالجدول بس */
+  await H.call('/__opts', { no_checks: ['import_log'] });
   await H.call('/rest/v1/import_log', INV.map(x => Object.assign({ created_at: x.inv_date + 'T00:00:00Z' }, x)));
+  await H.call('/__opts', { no_checks: [] });
   const { browser, pg, errs } = await H.open('purchase.html?reports=1', { init: H.ADMIN_INIT, w: 1366, h: 900, mobile: false, wait: 7000 });
   await pg.waitForSelector('[data-poreports]', { timeout: 12000 }).catch(() => {});
   let t = await pg.evaluate(() => (document.querySelector('[data-poreports]') || {}).innerText || '');

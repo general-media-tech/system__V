@@ -7,7 +7,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   await H.seed();
   const [A, B, C] = await H.call('/rest/v1/products', [{ name: 'منتج بفاتورة', barcode: 'BS1', price: 10, daraa: 3 }, { name: 'منتج قديم بلا فاتورة', barcode: 'BS2', price: 20, daraa: 4 }, { name: 'منتج نسيناه بالفاتورة', barcode: 'BS3', price: 30, haleb: 2 }]);
-  const base = { inv_type: 'import', supplier: 'مورد الربط', status: 'arrived', dest_branch: 'daraa', cost_shipping: 0 };
+  const base = { inv_type: 'china', supplier: 'مورد الربط', status: 'arrived', dest_branch: 'daraa', cost_shipping: 0 };
   await H.call('/rest/v1/import_log', [Object.assign({ id: 991, inv_number: 'PO-L-1', inv_date: '2026-05-10', total_amount: 300, cash_payment: 300, items_snapshot: [{ id: A.id, name: 'منتج بفاتورة', qty: 3, unit_price: 100 }], created_at: '2026-05-10T00:00:00Z' }, base)]);
   const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 1280, h: 900, wait: 7000 });
   const answers = async a => pg.evaluate(a => { window.__ans = a.slice(); window.GMTAsk.form = async () => window.__ans.shift() || null; window.GMTAsk.confirm = async () => true; }, a);

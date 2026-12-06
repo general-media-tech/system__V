@@ -10,8 +10,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const [P] = await H.call('/rest/v1/products', [{ name: 'منتج إرجاع', barcode: 'RS0001', price: 10, haleb: 5 }]);
   const sd = { at: '2026-11-22T10:00:00Z', branch: 'haleb', by: 'x', state: 'done', lines: [{ pid: P.id, name: P.name, qty: 2, ok: true }] };
   await H.call('/rest/v1/gmt_orders', [
-    { id: 9501, name: 'زبون ١', phone: '0933', status: 'cancelled', product: 'x', qty: 2, price: 20, branch: 'المتجر الإلكتروني', stock_deducted: sd },
-    { id: 9502, name: 'زبون ٢', phone: '0934', status: 'cancelled', product: 'x', qty: 2, price: 20, branch: 'المتجر الإلكتروني', stock_deducted: Object.assign({}, sd, { restoring_at: '2026-11-22T10:01:00Z' }) }]);
+    { id: 9501, name: 'زبون ١', phone: '0933', status: 'returned', product: 'x', qty: 2, price: 20, branch: 'المتجر الإلكتروني', stock_deducted: sd },
+    { id: 9502, name: 'زبون ٢', phone: '0934', status: 'returned', product: 'x', qty: 2, price: 20, branch: 'المتجر الإلكتروني', stock_deducted: Object.assign({}, sd, { restoring_at: '2026-11-22T10:01:00Z' }) }]);
   const { browser, pg } = await H.open('orders.html', { w: 1280, h: 900, mobile: false, wait: 6000 });
   const stock = async () => (await H.call('/__dump', undefined, 'GET')).products.find(p => p.id === P.id).haleb;
   // ①
