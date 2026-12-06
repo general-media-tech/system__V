@@ -272,11 +272,27 @@
     return { company: co, number: num };
   }
   /* الماسح: قراءة رقم الإيصال (المفتي · القدموس · مسارات) — الرقم من القراءة بس إذا مؤكّد، وإلّا بيسألك */
+  /* (🐞 seq A1388 «حط ايصال الشحن بالاوردرات مو شغال»): كانت تستنّى القراءة الكاملة (باركود + نصّ الفرع + تحميل مكتبة القراءة) بلا ولا إشارة —
+     ٢٢ث وأكتر عالموبايل أو بتعلق إذا المكتبة ما انحمّلت ⇐ بتبيّن «ما صار شي». هلّق: إشارة فورية · بنرجع أوّل ما يطلع رقم الباركود (ما بدنا الفرع هون) ·
+     وبعد READ_MS بنوقّف وبنفتح الخانة لتكتب الرقم (الصورة بتنحفظ بكلّ الأحوال) */
+  var READ_MS = 15000;
   async function readFile(file) {
     var out = { number: '', company: '' };
-    try { if (g.GMTReceipt && GMTReceipt.readMufti) { var r = await GMTReceipt.readMufti(file, {}); var T = r.tracking || {}; out.number = T.number || ''; out.sure = T.status === 'match' || T.status === 'barcode'; out.company = (r.other && r.other.company) || (r.company && r.company !== 'المفتي' ? r.company : '') || (out.number ? 'المفتي' : ''); } } catch (_) {}
+    if (!g.GMTReceipt || !GMTReceipt.readMufti) return out;
+    try { showToast('📷 عم إقرا رقم الإيصال… ثواني', 'info'); } catch (_) {}
+    var stop = false, early = null, timer = null;
+    try {
+      var r = await Promise.race([
+        GMTReceipt.readMufti(file, { cancel: function () { return stop; }, onTracking: function (T) { if (T && T.number && !early) { early = T; stop = true; } } }),
+        new Promise(function (ok) { var iv = setInterval(function () { if (early) { clearInterval(iv); ok({ tracking: early }); } }, 150); timer = setTimeout(function () { clearInterval(iv); ok(early ? { tracking: early } : { timeout: true }); }, READ_MS); })]);
+      stop = true; clearTimeout(timer);
+      if (r && r.timeout) { try { showToast('⏱️ ما قدرت إقرا الرقم بسرعة — اكتبه بالخانة (الصورة رح تنحفظ)', 'warning'); } catch (_) {} return out; }
+      var T = (r && r.tracking) || {}; out.number = T.number || ''; out.sure = T.status === 'match' || T.status === 'barcode';
+      out.company = (r && r.other && r.other.company) || (r && r.company && r.company !== 'المفتي' ? r.company : '') || (out.number ? 'المفتي' : '');
+    } catch (_) { stop = true; clearTimeout(timer); }
     return out;
   }
+  g.__gmtInboundReadMs = function (ms) { READ_MS = ms; };   /* للاختبار */
   async function askNumber(def, title) {
     if (!g.GMTAsk || !GMTAsk.form) return null;
     return GMTAsk.form(title || 'رقم إيصال الشحن', { title: '🚚 إيصال الشحن', okText: '✅ اربط', fields: [

@@ -152,7 +152,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-carrierstmt.js?v=20261205a41" defer></script>
 <script src="gmt-podocs.js?v=20261202b72" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
 <script src="gmt-poreceive.js?v=20261202b76" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
-<script src="gmt-inbound.js?v=20261207a58" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
+<script src="gmt-inbound.js?v=20261207a61" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
 <script src="gmt-serial.js?v=20261125b16" defer></script>
 <script src="gmt-refund.js?v=20261206a53" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
@@ -5335,7 +5335,11 @@ function rbMatch(read, taken) {
 }
 async function rbRead(file) {
     if (!window.GMTReceipt || !GMTReceipt.readMufti) throw new Error('وحدة قراءة الإيصالات لم تُحمَّل');
-    const r = await GMTReceipt.readMufti(file, {});
+    /* (🐞 seq A1388 — صيد النمط: قراءة بلا سقف وقت بتعلق عالموبايل) سقف ٤٥ث ⇐ «تعذّرت القراءة» بدل «🔎 أتعرّف…» للأبد (بتختار صاحبه بإيدك أو تتخطّى) */
+    let _stop = false, _tm = null;
+    const r = await Promise.race([GMTReceipt.readMufti(file, { cancel: () => _stop }),
+        new Promise((_, no) => { _tm = setTimeout(() => { _stop = true; no(new Error('⏱️ القراءة طوّلت كتير — اختار صاحبه بإيدك أو تخطّاه')); }, window.__rbReadMs || 45000); })])
+        .finally(() => { _stop = true; clearTimeout(_tm); });
     const T = r.tracking || {};
     r.number = T.number || (T.status === 'differ' ? T.barcode : '') || '';
     let rec = ''; try { rec = (GMTReceipt._receiverOf && GMTReceipt._receiverOf(r.text || '')) || ''; } catch (_) {}
@@ -12109,7 +12113,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261207a60"></script>
+<script src="gmt-whatsnew.js?v=20261207a61"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

@@ -9,6 +9,7 @@ const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'p');
 const SITE = 'https://general-media-tech.github.io/system__V/';
 const safe = id => String(id).replace(/[^A-Za-z0-9_-]/g, '_');
+const noImg = [];   /* (🐞 A1388) منتجات بلا صورة بالنسخة الخفيفة ⇐ رابطها بيطلع بشعار المتجر */
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* واتساب ما بيعرض معاينة لصورة أكبر من ~٦٠٠ ك.ب ⇐ صورة المنتج الكبيرة بتنعمل نسخة jpg خفيفة img/share/<المعرّف>.jpg (١٢٠٠ بكسل) */
 const SHARE_IMG = path.join(ROOT, 'img', 'share'), BIG = 300 * 1024, usedImg = new Set();
@@ -24,6 +25,7 @@ function light(id, url) {
   return SITE + 'img/share/' + name;
 }
 function page(p) {
+  if (!(Array.isArray(p.images) ? p.images : []).some(u => /^https:\/\//.test(String(u || '')))) noImg.push(String(p.name || p.id));   /* (🐞 A1388) */
   const id = String(p.id), name = String(p.name || 'منتج').trim(), img = light(id, (Array.isArray(p.images) ? p.images : []).find(u => /^https:\/\//.test(String(u || ''))) || (SITE + 'gmt-icon-512.png'));
   const target = '../store.html#product=' + encodeURIComponent(id), abs = SITE + 'p/' + safe(id) + '.html';
   const desc = (p.description ? String(p.description).replace(/\s+/g, ' ').slice(0, 150) + ' · ' : '') + 'متجر General Media Tech';
@@ -53,5 +55,6 @@ function page(p) {
   let gone = 0; for (const f of fs.readdirSync(OUT)) if (/\.html$/.test(f) && !keep.has(f)) { fs.unlinkSync(path.join(OUT, f)); gone++; }   // منتج انشال من المتجر
   if (fs.existsSync(SHARE_IMG)) for (const f of fs.readdirSync(SHARE_IMG)) if (!usedImg.has(f)) fs.unlinkSync(path.join(SHARE_IMG, f));
   fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify({ v: 1, ids }));
+  if (noImg.length) console.log('⚠️ (A1388) ' + noImg.length + ' منتج رابطه بيطلع بشعار المتجر لأنّه بلا صورة بالنسخة الخفيفة (home.json) — إذا ضفت صوره هلّق: gmt_catalog_sync ثمّ home_publish.sql ثمّ شغّلني كمان مرّة: ' + noImg.slice(0, 8).join('، '));
   console.log('صفحات المشاركة: ' + ids.length + ' (جديد/متغيّر ' + made + ' · نفسه ' + same + ' · انحذف ' + gone + ') · صور خفيفة ' + usedImg.size);
 })().catch(e => { console.error(e); process.exit(1); });

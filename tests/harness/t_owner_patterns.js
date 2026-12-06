@@ -143,4 +143,11 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   ok(Object.keys(C).length > 20 && /DB_CHECKS\.get\(t\)/.test(m) && /23514/.test(m) && used.every(v => (C.gmt_shipments || {}).ref_type && C.gmt_shipments.ref_type.includes(v)),
     'P28: الـmock بيطبّق قيود CHECK تبع القاعدة (db_checks.json · ' + Object.keys(C).length + ' جدول) · وكلّ ref_type للشحنات مسموح: ' + JSON.stringify(used)); }
 
+/* ── P29 (A1388 · 🐞 «حط ايصال الشحن بالاوردرات مو شغال»): قراءة صورة بلا سقف وقت ولا إشارة ⇐ عالموبايل بتعلق وبتبيّن «ما صار شي».
+   كلّ نداء GMTReceipt.readMufti( برّا gmt-receipt.js لازم يمرّر cancel: (يوقّف لمّا ينتهي الوقت أو تتسكّر الشاشة) ── */
+{ const bad = [];
+  ['orders.html', 'gmt-inbound.js', 'purchase.html', 'pos.html', 'inventory.html'].forEach(f => { let s = ''; try { s = read(f); } catch (_) { return; }
+    let i = -1; while ((i = s.indexOf('GMTReceipt.readMufti(', i + 1)) >= 0) { const call = s.slice(i, i + 400); if (!/[{,\s]cancel\s*[:,}]/.test(call)) bad.push(f + '@' + s.slice(0, i).split('\n').length); } });
+  ok(!bad.length, 'P29: كلّ قراءة إيصال إلها cancel/سقف وقت (ما بتعلق بلا إشارة): ' + (bad.join(' · ') || 'تمام')); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
