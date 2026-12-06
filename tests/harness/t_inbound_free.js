@@ -44,10 +44,25 @@ const get = async (t, q) => (await fetch(H.M + '/rest/v1/' + t + '?' + q)).json(
   rows = await get('gmt_shipments', 'id=eq.' + id);
   const still = await pg.evaluate(id => !!document.querySelector('[data-inbound-free="' + id + '"]'), id);
   ok(rows[0].received_at && !still, '④ «✅ استلمتها» ⇐ انسجّل وقت الاستلام والبطاقة راحت');
+  /* ⑦ (A1375) أجرة دفعناها نحنا ⇐ مصروف على فرع الوجهة · تعديلها ⇐ القديم بيتلغى بسبب */
+  const SID = 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa';
+  await pg.evaluate(id => { window.__choose = 'fee'; window.__ans.push({ fee: '٧', ap: 'yes' }); document.querySelector('[data-free-more="' + id + '"]').click(); }, SID); await sleep(1500);
+  let ex = (await get('gmt_expenses', 'category=eq.' + encodeURIComponent('أجور شحن واردة'))).filter(e => !e.voided);
+  let sh = (await get('gmt_shipments', 'id=eq.' + SID))[0];
+  const chip = await pg.evaluate(id => { const b = document.querySelector('[data-free-fee="' + id + '"]'); return b ? b.textContent : ''; }, SID);
+  ok(ex.length === 1 && Number(ex[0].amount) === 7 && ex[0].branch_key === 'haleb' && ex[0].approved === true && Number(sh.fee_usd) === 7 && String(sh.fee_expense_id) === String(ex[0].id) && /7\$/.test(chip),
+    '⑦ أجرة دفعناها ٧$ ⇐ مصروف معتمد على حلب + مربوط بالشحنة + زرّ أخضر: ' + JSON.stringify({ n: ex.length, chip }));
+  await pg.evaluate(id => { window.__ans.push({ fee: '5', ap: 'no' }); document.querySelector('[data-free-fee="' + id + '"]').click(); }, SID); await sleep(1500);
+  const all = await get('gmt_expenses', 'category=eq.' + encodeURIComponent('أجور شحن واردة'));
+  ex = all.filter(e => !e.voided); sh = (await get('gmt_shipments', 'id=eq.' + SID))[0];
+  ok(all.length === 2 && ex.length === 1 && Number(ex[0].amount) === 5 && ex[0].approved === false && /تعديل أجرة/.test((all.find(e => e.voided) || {}).void_reason || '') && Number(sh.fee_usd) === 5,
+    '⑦ تعديل ٧ ⇐ ٥ للموافقة ⇐ القديم ملغى بسبب (ما في حذف) والجديد مربوط: ' + JSON.stringify({ all: all.length, live: ex.length }));
   /* ⑤ إلغاء بسبب */
   await pg.evaluate(() => { window.__choose = 'void'; document.querySelector('[data-free-more="aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa"]').click(); }); await sleep(1500);
   rows = await get('gmt_shipments', 'id=eq.aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa');
   ok(rows.length === 1 && rows[0].voided === true && /انسجّلت غلط/.test(rows[0].note || ''), '⑤ إلغاء ⇐ voided + السبب (السطر باقي للسجلّ)');
+  const ex5 = (await get('gmt_expenses', 'category=eq.' + encodeURIComponent('أجور شحن واردة'))).filter(e => !e.voided);
+  ok(!ex5.length, '⑤ إلغاء الشحنة ⇐ مصروف أجرتها انلغى معها (ما في مصروف يتيم): ' + ex5.length);
   /* ⑥ إيصال من «إدخال الإيصالات» وما في فاتورة ناطرة */
   const r6 = await pg.evaluate(async () => { window.__ans.push({ reason: 'sent', sender_name: 'مرسل الدفعة', company: 'المفتي', number: '777123', dest_branch: 'daraa' });
     const r = await GMTInbound.linkFromBatch(null, { number: '777123', company: 'المفتي' }); return r && r.inv && r.inv.inv_number; });
