@@ -1690,8 +1690,10 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
   window.GMTWhatsApp = {
     /* يُطبّع رقماً سورياً لصيغة واتساب الدولية بلا `+`. يُرجع '' إن لم يبقَ رقم. */
     digits: function (phone) {
-      var d = String(phone == null ? '' : phone).replace(/[^0-9]/g, '');
+      var raw = String(phone == null ? '' : phone).trim(), d = raw.replace(/[^0-9]/g, '');
       if (!d) return '';
+      /* (A1369) رقم دولي غير سوري (+971… / 00971…) بيضلّ متل ما هو — كان يصير 963+0971… فتنفتح محادثة غلط */
+      if ((/^\+/.test(raw) || /^00/.test(d)) && !/^(00)?963/.test(d)) return d.replace(/^00/, '');
       d = d.replace(/^(00963|963|0)/, '');
       if (!d) return '';
       return '963' + d;

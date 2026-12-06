@@ -1,4 +1,5 @@
 // (INV-F01 · seq A1233) «من وين إجت كلّ حركة مخزون؟» — كلّ كتابة كمّية بتحمل الصفحة · مين · المصدر · رقم المستند (المشغّل بيكتبهم بـstock_moves)
+// (نُقل جزء «حركة المنتج» لمكوّن gmt-prodmoves.js: القائمة [data-pm-list] · «نقل صادر» · (5 ⇐ 3) · الرقم TRF-… بخانة المرجع)
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 (async () => {
@@ -26,8 +27,8 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   await H.call('/rest/v1/stock_moves', [{ item_id: String(prods[0].id), item_name: 'x', branch_key: 'haleb', delta: -2, qty_before: 5, qty_after: 3, reason: 'transfer_out', ref_type: 'transfer_out', ref_id: 'TRF-00099', user_name: 'سامر', note: 'inventory.html', created_at: new Date().toISOString() }]);
   { const { browser, pg } = await H.open('inventory.html', { init: H.ADMIN_INIT, w: 1366, h: 900, mobile: false, wait: 5000 });
     await pg.evaluate(id => openProductMovement(String(id), '', 'x'), prods[0].id); await pg.waitForTimeout(2500);
-    const t = await pg.evaluate(() => { const b = document.querySelector('[data-stock-moves]'); return b ? b.innerText.replace(/\s+/g, ' ') : ''; });
-    ok(/نقل طالع/.test(t) && /TRF-00099/.test(t) && /سامر/.test(t) && /5 ⇐ 3/.test(t), 'حركة المنتج ⇐ «📊 سجلّ الكمّيات»: نقل طالع · 5 ⇐ 3 · سامر · TRF-00099: ' + t.slice(0, 120));
+    const t = await pg.evaluate(() => { const b = document.querySelector('#movement-modal [data-pm-row]'); return b ? b.innerText.replace(/\s+/g, ' ') : ''; });
+    ok(/نقل صادر/.test(t) && /TRF-00099/.test(t) && /سامر/.test(t) && /5 ⇐ 3/.test(t), 'حركة المنتج ⇐ القائمة: نقل صادر · 5 ⇐ 3 · سامر · TRF-00099: ' + t.slice(0, 120));
     await browser.close(); }
   console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

@@ -300,6 +300,7 @@
     /* مكشوفةٌ للفحص */
     _wrap: wrap,
     _buildPdf: buildPdf,
+    _buildImage: buildImage,   /* (A1369) عرض السعر: صورة ⇐ نسخ ⇐ واتساب بزنس مباشرة على محادثة الزبون */
     _buildImage: buildImage
   };
 })(window);

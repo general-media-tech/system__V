@@ -101,13 +101,13 @@
   <div id="q-list-b"><div class="hint" style="padding:14px 0">جارٍ التحميل…</div></div>
 </div></div>
 <script src="gmt-config.js?v=20261202b82"></script>
-<script src="gmt-core.js?v=20261205a46"></script>
+<script src="gmt-core.js?v=20261206a49"></script>
 <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->  <!-- (REQ-0327) الحارس GMTBug وGMTUI كبقية الصفحات الداخلية -->
 <script src="gmt-brand.js?v=20261029z4"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="lib/zxing.min.js?v=20261017a" defer></script>
-<script src="gmt-share.js?v=20261125b12"></script>
+<script src="gmt-share.js?v=20261206a49"></script>
 <script src="gmt-ask.js?v=20261205a32"></script>
 <script src="gmt-invoice-tpl.js?v=20261121k"></script>
 <script src="gmt-quotes.js?v=20261125b13"></script>
@@ -188,16 +188,30 @@
       var sub = q.items.reduce(function (t2, x) { return t2 + (Number(x.price) || 0) * (Number(x.qty) || 1); }, 0);
       var txt = '🧾 عرض سعر ' + q.ref + (q.name ? '\nإلى: ' + q.name : '') + '\n\n' + q.items.map(function (x) { return '• ' + (x.name || '—') + ' × ' + x.qty + ' = ' + m((Number(x.price) || 0) * (Number(x.qty) || 1)); }).join('\n') +
         (q.discount ? '\nخصم: ' + m(q.discount) : '') + '\nالإجمالي: ' + m(Math.max(0, sub - q.discount)) + '\nصالح ' + q.valid_days + ' أيام · لا يُعدّ فاتورة رسمية' + (q.notes ? '\n' + q.notes : '') + '\n\nGeneral Media Tech';
-      var ph = String(q.phone || '').replace(/\D/g, ''); if (/^09\d{8}$/.test(ph)) ph = '963' + ph.slice(1);
-      /* (المالك seq B1068 «عرض سعر لازم المشاركة على وتس اب مع الصورة والوتس اب بزنس») صورة العرض + نصّه عبر نافذة المشاركة
-         (الهاتف: تظهر واتساب وواتساب بزنس معاً) — وإلّا (كمبيوتر/متصفّح لا يشارك ملفّات) تُحفَظ/تُنسخ الصورة ثمّ يُفتح واتساب بالنصّ */
-      if (window.GMTShare && GMTShare.image && window.GMTInvoiceTpl && GMTInvoiceTpl.quoteHTML) {
-        GMTShare.image(GMTInvoiceTpl.quoteHTML(q), 'عرض سعر ' + (q.ref || ''), { text: txt }).then(function (r) {
-          if (r !== 'shared') window.open('https://wa.me/' + (ph || '') + '?text=' + encodeURIComponent(txt), '_blank');
-        });
-        return;
-      }
-      window.open('https://wa.me/' + (ph || '') + '?text=' + encodeURIComponent(txt), '_blank'); return; }
+      var ph = window.GMTWhatsApp ? GMTWhatsApp.digits(q.phone) : String(q.phone || '').replace(/\D/g, '');
+      if (!window.GMTWhatsApp && /^09\d{8}$/.test(ph)) ph = '963' + ph.slice(1);
+      /* (المالك seq A1369 «هون ياخد وتس اب اعمال مباشرة · واذا ادخلت رقم زبون مباشرة ياخدني لمحادثته» — كان (B1068) يفتح نافذة المشاركة
+         ويختار الموظّف التطبيق والزبون كلّ مرّة) ⇐ الصورة بتتجهّز وبتنسخ ⇐ واتساب **بزنس** مباشرة على محادثة الرقم (بلا رقم ⇐ «أرسل لمين»)
+         ⇐ بالمحادثة: ضغطة مطوّلة ⇐ لصق. ما انتسخت ⇐ بتنزل وبترفقها. تأخّر التجهيز (التنشيط انتهى) ⇐ زرّ واحد «افتح المحادثة». */
+      var go = function () { if (window.GMTWhatsApp) GMTWhatsApp.open(ph, txt); else window.open('https://wa.me/' + (ph || '') + '?text=' + encodeURIComponent(txt), '_blank'); };
+      var build = window.GMTShare && GMTShare._buildImage && window.GMTInvoiceTpl && GMTInvoiceTpl.quoteHTML;
+      if (!build) { go(); return; }
+      var btn = e.target, label = btn.textContent, t0 = Date.now();
+      btn.disabled = true; btn.textContent = '⏳ عم جهّز صورة العرض…';
+      GMTShare._buildImage(GMTInvoiceTpl.quoteHTML(q)).then(function (blob) {
+        return GMTShare.copyImage(blob).then(function (c) { return { blob: blob, copied: c }; });
+      }).catch(function () { return {}; }).then(function (r) {
+        btn.disabled = false; btn.textContent = label;
+        var note = r.copied ? '📋 صورة العرض منسوخة — بالمحادثة اضغط مطوّل ⇐ لصق' : '';
+        if (!r.copied && r.blob) { GMTShare.download(r.blob, 'عرض سعر ' + (q.ref || '') + (r.blob.type === 'image/png' ? '.png' : '.jpg')); note = '⬇️ صورة العرض نزلت على جهازك — أرفقها بالمحادثة'; }
+        window.__qWaNote = note;
+        if (note && typeof window.showToast === 'function') showToast(note, 'ok');
+        var fresh = (Date.now() - t0 < 3500) && !(navigator.userActivation && navigator.userActivation.isActive === false);
+        if (fresh || !(window.GMTAsk && GMTAsk.choose)) { go(); return; }
+        GMTAsk.choose((note ? note + '\n\n' : '') + 'افتح المحادثة:', { title: 'واتساب بزنس', icon: 'info',
+          choices: [{ k: 'go', t: '💬 افتح واتساب بزنس' + (ph ? ' — ' + ph : ''), pri: 1 }] }).then(function (k) { if (k === 'go') go(); });
+      });
+      return; }
   });
   /* ══ (TASK-B0541 · المالك seq B1073) الحفظ بالنظام · القائمة · التذكير · التحويل لفاتورة · اقتراح المنتجات على سطر البند ══ */
   function hasQ() { return !!window.GMTQuotes; }
