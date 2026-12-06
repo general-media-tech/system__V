@@ -305,7 +305,8 @@ $('restore-file').onchange = async (e) => {
       const dbKey = fname.split('_')[0];
       const db = DBS[dbKey];
       if (!db) continue;
-      html += `<div style="font-size:12px;font-weight:900;margin:12px 0 6px;">📁 ${db.name}</div>`;
+      html += `<div style="display:flex;align-items:center;gap:8px;margin:12px 0 6px;"><div style="flex:1;font-size:12px;font-weight:900;">📁 ${db.name}</div>
+        <button data-restore-all="${dbKey}" onclick="doRestoreAll('${dbKey}','${fname}')" style="background:#7f1d1d;color:#fff;border:1px solid #b91c1c;border-radius:8px;padding:7px 12px;font-family:inherit;font-size:11px;font-weight:900;cursor:pointer;" title="(P0-أ) كلّ جداول هالقاعدة بالترتيب + مطابقة المجاميع بعدها">♻️ استعادة كلّ الجداول</button></div>`;
       for (const [t, rows] of Object.entries(bag)) {
         if (!Array.isArray(rows) || !rows.length) continue;
         html += `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:9px;margin-bottom:6px;">
@@ -370,6 +371,26 @@ async function doRestore(dbKey, fname, table) {
   if (!await GMTAsk.confirm(`استعادة ${rows.length} سجل إلى «${table}» بقاعدة ${db.name}؟\n\n${keyNote}`)) return;
   if (!await GMTAsk.confirm('تأكيد أخير — هذه العملية تكتب بقاعدة البيانات الحقيقية. متابعة؟')) return;
   try {
+    const R = await restoreTable(db, table, rows, ckey);
+    const { ok, failedRows, errs, v } = R;
+    const vLine = v.checked
+      ? `\n\nالتحقّق من القاعدة: المتوقّع ${v.expected} · الموجود فعلاً ${v.found}` + (v.missing ? ` · ❌ ناقص ${v.missing}` + (v.sample.length ? ` (مثل ${ckey}: ${v.sample.join('، ')})` : '') : ' ✓')
+      : (v.reason ? `\n\nالتحقّق من القاعدة: ${v.reason}` : '');
+    lastRestoreReport = { table, expected: v.expected, found: v.found, missing: v.missing, failedRows, checked: v.checked };
+    if (failedRows === 0 && !v.missing) {
+      alert(`✅ استُعيد ${ok} من ${rows.length} سجل إلى ${table}` + vLine);
+    } else {
+      alert(`⚠️ استعادة غير مكتملة لـ «${table}»\n\n` +
+            `نجح الإرسال: ${ok} سجل · فشل: ${failedRows} سجل` +
+            (errs.length ? `\n\nسبب الفشل:\n• ${errs.join('\n• ')}` : '') + vLine + `\n\n` +
+            `لم تُستعَد كل البيانات — راجع الرسالة أعلاه قبل إعادة المحاولة.`);
+    }
+    await selfCheckAfter();
+  } catch (e) { alert('تعذّرت الاستعادة: ' + e.message); }
+}
+/* إرسال جدول واحد على دفعات (دمج على مفتاحه) + التحقّق صفّاً صفّاً — مشترك بين استعادة جدول واستعادة الكلّ */
+async function restoreTable(db, table, rows, ckey) {
+  {
     let ok = 0, failedRows = 0;
     const errs = [];
     const path = ckey
@@ -390,21 +411,11 @@ async function doRestore(dbKey, fname, table) {
         console.warn('[GMT] فشل جزء من الاستعادة:', table, r.status, txt);
       }
     }
-    /* (VER-4#REQ-0439) «نجح الإرسال» ليس «اكتملت الاستعادة»: نعيد قراءة القاعدة ونقارن بالنسخة صفّاً صفّاً */
     const v = await verifyRestore(db, table, rows, ckey);
-    const vLine = v.checked
-      ? `\n\nالتحقّق من القاعدة: المتوقّع ${v.expected} · الموجود فعلاً ${v.found}` + (v.missing ? ` · ❌ ناقص ${v.missing}` + (v.sample.length ? ` (مثل ${ckey}: ${v.sample.join('، ')})` : '') : ' ✓')
-      : (v.reason ? `\n\nالتحقّق من القاعدة: ${v.reason}` : '');
-    lastRestoreReport = { table, expected: v.expected, found: v.found, missing: v.missing, failedRows, checked: v.checked };
-    // لا رسالة نجاح مع إخفاق جزئي — نُظهر الفقد بوضوح
-    if (failedRows === 0 && !v.missing) {
-      alert(`✅ استُعيد ${ok} من ${rows.length} سجل إلى ${table}` + vLine);
-    } else {
-      alert(`⚠️ استعادة غير مكتملة لـ «${table}»\n\n` +
-            `نجح الإرسال: ${ok} سجل · فشل: ${failedRows} سجل` +
-            (errs.length ? `\n\nسبب الفشل:\n• ${errs.join('\n• ')}` : '') + vLine + `\n\n` +
-            `لم تُستعَد كل البيانات — راجع الرسالة أعلاه قبل إعادة المحاولة.`);
-    }
+    return { ok, failedRows, errs, v };
+  }
+}
+async function selfCheckAfter() {
     /* الفاحص الذاتي: الجداول الحرجة موجودة بعد الاستعادة (قراءة فقط) */
     try {
       if (window.GMTSelfCheck && GMTSelfCheck.checkDatabase) {
@@ -413,7 +424,46 @@ async function doRestore(dbKey, fname, table) {
         else if (sc) log('🩺 الفاحص بعد الاستعادة: ' + (sc.title || 'كل الجداول الحرجة موجودة'), 'ok');
       }
     } catch (_) {}
-  } catch (e) { alert('تعذّرت الاستعادة: ' + e.message); }
+}
+/* (الخطّة الماليّة P0-أ · seq A1377 · اختبار القبول «النسخ والاستعادة») استعادة كلّ جداول القاعدة من النسخة بضغطة وحدة:
+   بترتيب قائمة النسخ (الأصل قبل الفرع) ⇐ كلّ جدول يُدمج على مفتاحه ويُتحقَّق صفّاً صفّاً ⇐ بعدها «المجاميع الماليّة»:
+   مجموع كلّ عمود مبلغ بالنسخة = مجموعه بالقاعدة (الأرصدة رجعت نفسها) — أيّ فرق بيطلع صريح */
+const MONEY_COLS = ['amount', 'usd', 'total', 'total_amount', 'cash_payment', 'paid_amount', 'fee_usd', 'remaining'];
+function moneySums(rows) { const o = {}; (rows || []).forEach(r => MONEY_COLS.forEach(c => { if (r && r[c] != null && isFinite(Number(r[c]))) o[c] = Math.round(((o[c] || 0) + Number(r[c])) * 100) / 100; })); return o; }
+let lastRestoreAll = null;
+async function doRestoreAll(dbKey, fname) {
+  const bag = restoreData[fname] || {}, db = DBS[dbKey];
+  const order = db.tables.filter(t => Array.isArray(bag[t]) && bag[t].length).concat(Object.keys(bag).filter(t => db.tables.indexOf(t) < 0 && Array.isArray(bag[t]) && bag[t].length));
+  if (!order.length) { alert('ما في جداول فيها بيانات بهالملف'); return; }
+  const n = order.reduce((t, k) => t + bag[k].length, 0);
+  if (!await GMTAsk.confirm(`استعادة كلّ الجداول (${order.length} جدول · ${n} سجل) إلى قاعدة ${db.name}؟\n\nالموجود بنفس المفتاح بيتحدّث والناقص بينضاف — ما في شي بينحذف.`)) return;
+  if (!await GMTAsk.confirm('تأكيد أخير — هذه العملية تكتب بقاعدة البيانات الحقيقية. متابعة؟')) return;
+  const rep = [], bad = [];
+  for (let i = 0; i < order.length; i++) {
+    const t = order[i], rows = bag[t], ckey = pickConflictKey(t, rows);
+    prog(Math.round((i / order.length) * 100));
+    try {
+      const R = await restoreTable(db, t, rows, ckey);
+      let sumBad = null;
+      const want = moneySums(rows);
+      if (Object.keys(want).length && ckey) {
+        const keys = new Set(rows.map(r => String(r[ckey])));
+        const got = moneySums((await fetchTable(db, t)).filter(r => keys.has(String(r[ckey]))));
+        const diff = Object.keys(want).filter(c => Math.abs((got[c] || 0) - want[c]) > 0.004).map(c => c + ': بالنسخة ' + want[c] + ' · بالقاعدة ' + (got[c] || 0));
+        if (diff.length) sumBad = diff.join(' · ');
+      }
+      const line = { table: t, rows: rows.length, found: R.v.found, missing: R.v.missing, failed: R.failedRows, sums: sumBad };
+      rep.push(line);
+      if (R.failedRows || R.v.missing || sumBad) { bad.push(line); log(`   ✗ ${t}: ` + (R.failedRows ? `فشل ${R.failedRows} · ` : '') + (R.v.missing ? `ناقص ${R.v.missing} · ` : '') + (sumBad ? `المجاميع: ${sumBad}` : ''), 'err'); }
+      else log(`   ✓ ${t}: ${rows.length} سجل` + (Object.keys(want).length ? ' · المجاميع مطابقة' : ''), 'ok');
+    } catch (e) { const line = { table: t, rows: rows.length, error: e.message }; rep.push(line); bad.push(line); log(`   ✗ ${t}: ${e.message}`, 'err'); }
+  }
+  prog(100);
+  lastRestoreAll = { tables: rep.length, rows: n, bad: bad.length, report: rep };
+  alert(bad.length
+    ? `⚠️ الاستعادة خلصت بس في ${bad.length} جدول ما رجع كامل:\n• ` + bad.map(b => b.table + (b.error ? ' — ' + b.error : (b.failed ? ' — فشل ' + b.failed : '') + (b.missing ? ' — ناقص ' + b.missing : '') + (b.sums ? ' — ' + b.sums : ''))).join('\n• ') + '\n\nراجع السجلّ تحت قبل ما تعتمد عالأرقام.'
+    : `✅ رجعت كلّ الجداول (${rep.length} جدول · ${n} سجل) — وكلّ المجاميع الماليّة مطابقة للنسخة`);
+  await selfCheckAfter();
 }
 </script><!-- 🎓 النظام التعليمي (يستبدل gmt-tour) -->
   <script src="gmt-guide-backup.js?v=20261003"></script>
@@ -425,7 +475,7 @@ async function doRestore(dbKey, fname, table) {
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261206a53"></script>
+<script src="gmt-whatsnew.js?v=20261206a54"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
