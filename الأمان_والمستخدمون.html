@@ -777,9 +777,8 @@ window.GMT_INTERNAL = 1;</script>
       } else {
         /* الحذف يحتاج تأكيداً باسم المستخدم نفسه: زرّ حذفٍ بضغطة واحدة بجانب
            زرّ «إيقاف» وصفةٌ لحذف حساب بالخطأ. والإيقاف يكفي في أغلب الحالات. */
-        var typed = await GMTAsk.prompt('حذف الحساب (نسخته بتضلّ بسلّة المحذوفات). اكتب اسم المستخدم للتأكيد: ' + (u.username || ''), { title: 'حذف حساب', danger: true, icon: 'danger', okText: 'حذف الحساب' });
-        if (typed === null) return;
-        if (String(typed).trim() !== String(u.username || '').trim()) { await GMTAsk.alert('لم يطابق — لم يُحذف شيء.'); return; }
+        /* (ADMIN-F03 · seq A1379) كان لازم يكتب اسم الحساب بإيده للتأكيد — احتكاك للأدمن؛ النسخة بسلّة المحذوفات ⇐ تأكيد واحد واضح باسم الحساب */
+        if (!(await GMTAsk.confirm('حذف الحساب «' + (u.username || '') + '»' + (u.display_name && u.display_name !== u.username ? ' (' + u.display_name + ')' : '') + '؟\n\nنسخته بتضلّ بسلّة المحذوفات — و«⏸️ إيقاف» بيكفي إذا بدّك ترجّعه بعدين.', { title: 'حذف حساب', danger: true, icon: 'danger', okText: '🗑️ احذف' }))) return;
         await sbChecked('DELETE', '/rest/v1/gmt_users?id=eq.' + encodeURIComponent(id), null, 'الحذف');
         /* تأكيدٌ ثانٍ: نقرأ السجلّ — يجب ألّا يوجد. */
         var still = await sb('GET', '/rest/v1/gmt_users?id=eq.' + encodeURIComponent(id) + '&select=id', null, {});
@@ -893,7 +892,7 @@ window.GMT_INTERNAL = 1;</script>
 })();
 </script>
 <!-- 🆕 «شو الجديد» — أخبار داخلية، لا تُحمَّل على صفحات الزبون -->
-<script src="gmt-whatsnew.js?v=20261206a54"></script>
+<script src="gmt-whatsnew.js?v=20261206a55"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

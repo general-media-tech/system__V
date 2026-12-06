@@ -10,8 +10,9 @@ const H = require('./h.js');
   const clickDelFor = async (username) => {
     const ids = (await H.call('/__dump', undefined, 'GET')).gmt_users;
     const row = ids.find(u => u.username === username);
-    await pg.click(`[data-u-del="${row.id}"]`); await pg.waitForSelector('.gmtask-ov input', { timeout: 4000 });
-    await pg.fill('.gmtask-ov input', username); await pg.keyboard.press('Enter'); await pg.waitForTimeout(1500);
+    /* (ADMIN-F03 · A1379) تأكيد واحد بدل «اكتب اسم المستخدم» */
+    await pg.click(`[data-u-del="${row.id}"]`); await pg.waitForSelector('.gmtask-ov .gmtask-b.pri', { timeout: 4000 });
+    await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForTimeout(1500);
   };
   // ١) حذف سليم
   await clickDelFor('ahmad');

@@ -266,6 +266,20 @@ async function unlock(){
   }catch(e){ m.className='msg bad'; m.textContent='🔴 تعذّر الاتصال: '+e.message; }
 }
 </script>
+<script>
+/* (ADMIN-F05 · seq A1379 «كمل شغلك») دخولٌ واحد: حساب أدمن داخل من الرئيسيّة ما بينسأل كلمة السرّ مرّة تانية هون (متل admin_pos) —
+   الانتظار حتى تحمّل gmt-core (GMTRole) · غير الأدمن ⇐ البوّابة متل ما هي */
+(function () {
+  var n = 0;
+  (function tryOpen() {
+    var adm = false;
+    try { adm = !!((window.GMTAccount && GMTAccount.isAdmin && GMTAccount.isAdmin()) || (window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin())); } catch (_) {}
+    var gate = document.getElementById('gate');
+    if (adm && gate && !gate.classList.contains('hide')) { gate.classList.add('hide'); document.getElementById('app').classList.remove('hide'); try { loadReport(); } catch (_) {} return; }
+    if (!adm && ++n < 20 && !window.GMTRole) setTimeout(tryOpen, 150);
+  })();
+})();
+</script>
 <script src="gmt-pwa.js?v=20261202b82"></script>
 <script>
 /* (TASK-0218) تقرير الحارس لهذا الجهاز — من GMTBug (gmt-core.js) بعد تحميله */
@@ -305,7 +319,7 @@ async function unlock(){
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261206a54"></script>
+<script src="gmt-whatsnew.js?v=20261206a55"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
