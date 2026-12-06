@@ -2335,6 +2335,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-labels.js?v=20261128a1"></script>
 <script src="gmt-staff.js?v=20261206a53"></script>
 <script src="gmt-prodmoves.js?v=20261205a40"></script>
+<script src="gmt-photoboard.js?v=20261207a60"></script><!-- (INV-D05) لوحة التصوير -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
      index.html**. أي: كلفةٌ بلا مقابل. (تأكّدتُ: لا نداءَ له في هذا الملفّ.) -->
@@ -2676,6 +2677,10 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
     <!-- (TASK-0151 · المالك seq 54) «منتجات بحاجة مراجعة» — في «إدارة المنتجات» -->
     <button class="btn btn-sm" id="review-btn" onclick="openReviewList()" style="display:none;background:#fff7ed;color:#c2410c;border:1.5px solid #fdba74;font-weight:800;" title="منتجاتٌ ناقصة البيانات (والجديدة من فواتير الشراء أوّلاً) — راجِعها واحداً تلو الآخر">
       🧐 بحاجة مراجعة <b id="review-n"></b>
+    </button>
+    <!-- (INV-D05 · المالك seq 993/994) 📸 لوحة التصوير: المنتجات اللي بدها تصوير + نوع كلّ صورة ونسبة اكتمال الأرشيف البصري -->
+    <button class="btn btn-sm" id="photo-btn" onclick="openPhotoBoard()" style="display:none;background:#ecfdf5;color:#047857;border:1.5px solid #6ee7b7;font-weight:800;" title="لوحة التصوير: المنتجات اللي ما إلها صورة فعلية صوّرناها نحن (والواصلة بفاتورة أوّلاً) — صوّر وارفع وحدّد نوع الصورة">
+      📸 التصوير <b id="photo-n"></b>
     </button>
     <button class="btn btn-sm" id="browser-btn" onclick="openProductBrowser()" style="display:none;background:#eff6ff;color:#1d4ed8;border:1.5px solid #93c5fd;font-weight:800;" title="كلّ منتجٍ وحده: صفحته في المتجر وبطاقته في الجرد — راجِعه واختمه «رُوجع» وانتقل للتالي">
       🔎 متصفّح المنتجات
@@ -3106,6 +3111,12 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
     <button class="more-action-btn" onclick="closeMoreSheet(); gmtBuyList();">
       <div class="more-action-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M3 4h2l2.4 11h11l2-8H6.2"/></svg></div>
       <span class="more-action-label">قائمة الشراء</span>
+    </button>
+
+    <!-- (INV-D05) 📸 لوحة التصوير من الموبايل -->
+    <button class="more-action-btn" onclick="closeMoreSheet(); openPhotoBoard();">
+      <div class="more-action-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
+      <span class="more-action-label">التصوير</span>
     </button>
 
     <button class="more-action-btn" onclick="closeMoreSheet(); openMissingReport();">
@@ -5630,6 +5641,8 @@ function normalizeProduct(p) {
     /* (المالك seq 210) صور المنتج كلّها — كان المُطبِّع يُسقطها فلا يرى «صورة واحدة فقط» ولا «الصورة الموحّدة» إلّا الرئيسية */
     images: Array.isArray(p.images) ? p.images : null,
     images_hidden: Array.isArray(p.images_hidden) ? p.images_hidden : null,
+    /* (INV-D05 · seq 993/994) نوع كلّ صورة ومصدرها (لوحة التصوير) — كان المُطبِّع رح يُسقطها متل باقي الأعمدة الجديدة */
+    image_meta: (p.image_meta && typeof p.image_meta === 'object') ? p.image_meta : null,
     group_name: p.group_name || '',
     extra_groups: p.extra_groups || '',   /* (٨ ت) ازدواجيّة المجموعة — SQL ٣٢ */
     store_url: p.store_url || '',
@@ -7579,6 +7592,7 @@ function openDetailModal(id) {
   // زر كشف حركة المنتج (بيع/إرجاع/نقل/شراء)
   html += `<button onclick="gmtManageProduct('${escHtml(String(p.id))}')" style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:12px 0 8px;background:#D5001C;color:#fff;border:0;border-radius:12px;padding:12px;font-family:inherit;font-weight:900;font-size:14px;cursor:pointer;">إدارة هذا المنتج — الوصف · المتجر · التصنيف · المواصفات</button>
   <button data-admin="مواصفات من علي بابا" onclick="gmtSpecsFromAlibaba('${escHtml(String(p.id))}')" style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:8px 0;background:#0f1219;color:#fff;border:0;border-radius:12px;padding:10px;font-family:inherit;font-weight:900;font-size:13px;cursor:pointer;">مواصفات تلقائية من علي بابا — بصورة المنتج واسمه</button>
+  ${(window.GMTPhotoBoard && GMTPhotoBoard.needsPhoto(p)) ? `<button data-photo-need onclick="closeModal('detail-modal');openPhotoBoard('${escHtml(String(p.id))}')" style="width:100%;margin-top:10px;background:#fffbeb;color:#92400e;border:1.5px dashed #f59e0b;border-radius:11px;padding:9px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit">📸 يحتاج تصوير — ${escHtml(GMTPhotoBoard.statusName(GMTPhotoBoard.statusOf(p)))} · صوّره الآن</button>` : ''}
   <button onclick="openProductMovement('${escHtml(String(p.id))}','${escHtml((p.barcode||'').replace(/'/g,''))}')" style="width:100%;margin-top:14px;background:linear-gradient(135deg,#0369a1,#0ea5e9);color:#fff;border:none;border-radius:11px;padding:12px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;">
     <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 8v4l3 3M3 12a9 9 0 1018 0 9 9 0 00-18 0z"/></svg>
     كشف حركة المنتج (بيع · إرجاع · نقل · شراء)
@@ -8419,7 +8433,9 @@ async function reviewBuyMap() {
   } catch (_) {}
   _rvBuy = m; _rvBuyAt = Date.now(); return m;
 }
+window.reviewBuyMap = reviewBuyMap;
 function reviewBuyOf(p, m) { if (!m) return ''; return m.id[String(p.id)] || (p.barcode && m.bc[String(p.barcode).trim()]) || m.nm[String(p.name || '').trim().toLowerCase()] || ''; }
+window.reviewBuyOf = reviewBuyOf;
 function reviewList(m) {
   return (allProducts || []).filter(p => p && !p._is_offer).map(p => ({ p, why: reviewReasons(p), buy: reviewBuyOf(p, m) }))
     .filter(x => x.why.length).sort((a, b) => (!!b.buy - !!a.buy) || (b.why.length - a.why.length) || String(a.p.name || '').localeCompare(String(b.p.name || ''), 'ar'));
@@ -8429,6 +8445,7 @@ function paintReviewBtn() {
   const on = typeof currentAppMode !== 'undefined' && currentAppMode === 'products';
   b.style.display = on ? '' : 'none';
   const bb = document.getElementById('browser-btn'); if (bb) bb.style.display = on && window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin() ? '' : 'none';
+  const phb = document.getElementById('photo-btn'); if (phb) { phb.style.display = on ? '' : 'none'; paintPhotoN(); }
   const rcb = document.getElementById('reconcile-btn'); if (rcb) rcb.style.display = on && window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin() ? '' : 'none';
   const blb = document.getElementById('balance-btn'); if (blb) blb.style.display = rcb ? rcb.style.display : 'none';
   if (!on) return;
@@ -8436,6 +8453,25 @@ function paintReviewBtn() {
   if (!_rvBuy) reviewBuyMap().then(() => { const k = reviewList(_rvBuy).length; if (el) el.textContent = k ? '(' + k + ')' : '✓'; });
 }
 window.paintReviewBtn = paintReviewBtn;
+/* ══ (INV-D05 · المالك seq 993 · 994) 📸 لوحة التصوير — المكوّن المشترك gmt-photoboard.js ══ */
+function _invPhotoBranches() { return columns.filter(c => c.includeInTotal && c.isBranch && !c.isTransit).map(c => ({ key: c.key, name: c.displayName })); }
+function paintPhotoN() {
+  const el = document.getElementById('photo-n'); if (!el || !window.GMTPhotoBoard) return;
+  const keys = _invPhotoBranches().map(b => b.key);
+  const n = (allProducts || []).filter(p => p && !p._is_offer && keys.some(k => Number(p[k]) > 0) && GMTPhotoBoard.needsPhoto(p)).length;
+  el.textContent = n ? '(' + n + ')' : '✓';
+}
+window.paintPhotoN = paintPhotoN;
+function openPhotoBoard(onlyId) {
+  if (!window.GMTPhotoBoard) { showToast('لوحة التصوير لسّا عم تتحمّل — جرّب بعد ثانية', 'warning'); return; }
+  GMTPhotoBoard.open({
+    products: () => allProducts, branches: _invPhotoBranches(), only: onlyId || '',
+    buyMap: reviewBuyMap, buyOf: reviewBuyOf, who: () => posWho(),
+    onSaved: p => { try { if (window.GMTCache && GMTCache.invalidate) GMTCache.invalidate('inv_products'); } catch (_) {} try { renderAll(); } catch (_) {} paintPhotoN(); },
+    onOpenProduct: p => { try { openDetailModal(p.id); } catch (_) {} }
+  });
+}
+window.openPhotoBoard = openPhotoBoard;
 /* ══ (المالك seq 207 · 208) «منتجات كثيرة تحمل نفس الصورة ونفس التصنيف (الأغطية · الكفرات) — ما في داعي نرفع لكل واحدة صور جديدة،
    كلهم يكونوا نفس الصورة أو نفس الصور لتخفيف استهلاك القاعدة والرفع اليدوي» · «الأساسية الأحمر والصور الأخرى تُعرض — لكلٍّ أكثر من صورة».
    الصور المتطابقة المحتوى (المرفوعة مرّةً لكل منتج) تُجمع ببصمتها ⇒ تختار الأساسية (والمشتركة معها) ⇒ تصير **رابطاً واحداً** لكل المنتجات،
@@ -17052,7 +17088,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261207a59"></script>
+<script src="gmt-whatsnew.js?v=20261207a60"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261127b45" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
