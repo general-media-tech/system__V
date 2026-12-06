@@ -30,7 +30,7 @@
   }
   var STAGE = { road: ['🚚 بالطريق', '#e0e7ff', '#1f348f'], branch: ['📍 وصلت فرع الوجهة — روح استلمها', '#fee2e2', '#b91c1c'], got: ['✅ انسلّمت (حسب الشركة) — أكّد الاستلام', '#dcfce7', '#166534'],
     ret: ['⚠️ مرتجع عند الشركة', '#ffedd5', '#9a3412'], nf: ['❔ الرقم مو موجود عند الشركة', '#f1f5f9', '#475569'], err: ['⚠️ ما قدرنا نقرا الحالة هلّق', '#f1f5f9', '#475569'], wait: ['⏳ عم نقرا…', '#f1f5f9', '#475569'] };
-  var ROWS = [], TRF = [], SHP = {}, LIVE = {}, BUSY = false;
+  var ROWS = [], TRF = [], SHP = {}, FREE = [], LIVE = {}, BUSY = false;
   var BRN = { haleb: 'حلب', aleppo: 'حلب', daraa: 'درعا', homs: 'حمص', hama: 'حماة', damascus: 'دمشق', dimashq: 'دمشق', latakia: 'اللاذقية' };
   function brName(k, nm) { return nm || BRN[String(k || '').toLowerCase()] || k || '—'; }
   function db() { var M = g.GMT_DB && g.GMT_DB.MAIN; if (M && M.url) return M; throw new Error('إعدادات القاعدة غير محمّلة'); }
@@ -47,12 +47,16 @@
     SHP = {};
     if (TRF.length) { try { var sh = await fetch(M.url + '/rest/v1/gmt_shipments?ref_type=eq.transfer&voided=eq.false&ref_id=in.(' + TRF.map(function (x) { return x.id; }).join(',') + ')&select=*', { headers: hdr(M), cache: 'no-store' });
       if (sh.ok) ((await sh.json()) || []).forEach(function (r) { SHP[String(r.ref_id)] = r; }); } catch (_) {} }
+    /* (ORD-F30 · seq A1373) شحنة جاية إلنا من شخص بلا فاتورة (مرتجع · شي بعتلي · صيانة) — لسّا ما انستلمت */
+    try { var fr = await fetch(M.url + '/rest/v1/gmt_shipments?ref_type=eq.inbound&voided=eq.false&received_at=is.null&select=*&order=created_at.desc', { headers: hdr(M), cache: 'no-store' });
+      FREE = fr.ok ? ((await fr.json()) || []) : FREE; } catch (_) {}
     return ROWS;
   }
   /* الحالة الحيّة: رقم واحد لكلّ شركة بطلب (١٠ بالدفعة) — نفس قارئ الأوردرات */
   async function liveAll() {
     var by = {}; ROWS.forEach(function (x) { var pv = providerOf(x.shipping_company), n = String(x.tracking_number || '').trim(); if (pv && n) (by[pv] = by[pv] || []).push(n); });
     TRF.forEach(function (x) { var sh = SHP[String(x.id)]; if (!sh) return; var pv = providerOf(sh.shipping_company), n = String(sh.tracking_number || '').trim(); if (pv && n) (by[pv] = by[pv] || []).push(n); });
+    FREE.forEach(function (x) { var pv = providerOf(x.shipping_company), n = String(x.tracking_number || '').trim(); if (pv && n) (by[pv] = by[pv] || []).push(n); });
     for (var pv in by) {
       var nums = by[pv].filter(function (n, i, a) { return a.indexOf(n) === i; });
       for (var i = 0; i < nums.length; i += 10) {
@@ -68,10 +72,103 @@
   /* (seq B1266) «اذا ما حطينا ايصال شحن معناها لسه ما انشحنت» ⇐ بلا رقم = لسّا ما انشحنت · الرقم بينحطّ من هون أو من الماسح */
   function byTracking(n) { var d = dig(n); if (d.length < 4) return null; var po = ROWS.find(function (x) { return dig(x.tracking_number) === d; }); if (po) return po;
     var t = TRF.find(function (x) { var s = SHP[String(x.id)]; return s && dig(s.tracking_number) === d; });
-    return t ? { id: t.id, kind: 'trf', inv_number: t.transfer_number, supplier: 'نقل ' + brName(t.from_branch, t.from_branch_name) + ' ⇐ ' + brName(t.to_branch, t.to_branch_name) } : null; }
+    if (t) return { id: t.id, kind: 'trf', inv_number: t.transfer_number, supplier: 'نقل ' + brName(t.from_branch, t.from_branch_name) + ' ⇐ ' + brName(t.to_branch, t.to_branch_name) };
+    var f = FREE.find(function (x) { return dig(x.tracking_number) === d; });
+    return f ? { id: f.id, kind: 'free', inv_number: 'شحنة من ' + (f.sender_name || 'شخص'), supplier: f.sender_name || '' } : null; }
   function trfShip(x) { return SHP[String(x.id)] || null; }
   function trfLive(x) { var sh = trfShip(x); if (!sh) return null; var pv = providerOf(sh.shipping_company), n = String(sh.tracking_number || '').trim(); var fr = pv && n ? (LIVE[pv + ':' + n] || LIVE[pv + ':' + n.replace(/\D/g, '')]) : null; if (fr && !fr.__err) return fr; return sh.carrier_live && sh.carrier_live.cls ? sh.carrier_live : fr; }
   function trfBucket(x) { var sh = trfShip(x); if (!sh || !String(sh.tracking_number || '').trim()) return 'wait'; var st = stageOf(trfLive(x)); return (st === 'branch' || st === 'got') ? 'arr' : 'road'; }
+  /* ══ (ORD-F30 · seq A1373) «اذا بعث لي شخص شحنه واعطاني الايصال او مرتجع كيف بسجله عشان اراقب الشحنات ؟ … لازم عندي اضافه شحنه عكسيه شحنه قادمه»
+     شحنة جاية إلنا بلا فاتورة ⇐ سطر gmt_shipments (ref_type='inbound') بنفس طبقة الشحن (الحالة الحيّة · الإيصال بالدلو الخاصّ · مراسلة المكتب)
+     الاستلام هون = «وصلتنا» بس (ما بيمسّ المخزون ولا المال لحالو) — مرتجع أوردر بالنظام ⇐ استلامه من بطاقة المرتجع (gmt-refund) ══ */
+  var REASONS = { ret: '↩️ مرتجع زبون', sent: '📨 شي بعتلي ياه شخص', repair: '🔧 صيانة راجعة', other: '📦 غيره' };
+  function freeLive(x) { var pv = providerOf(x.shipping_company), n = String(x.tracking_number || '').trim(); var fr = pv && n ? (LIVE[pv + ':' + n] || LIVE[pv + ':' + n.replace(/\D/g, '')]) : null;
+    if (fr && !fr.__err) return fr; return x.carrier_live && x.carrier_live.cls ? x.carrier_live : fr; }
+  function freeBucket(x) { if (!String(x.tracking_number || '').trim()) return 'wait'; var st = stageOf(freeLive(x)); return (st === 'branch' || st === 'got') ? 'arr' : 'road'; }
+  function freeStale(x) { return staleL(freeLive(x), freeBucket(x)); }
+  function uid() { try { if (g.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (_) {} return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
+  function whoNow() { try { return (g.GMTRole && GMTRole.name && GMTRole.name()) || localStorage.getItem('gmt_operator_name') || ''; } catch (_) { return ''; } }
+  var CO_LIST = ['المفتي', 'سات', 'بابل', 'القدموس', 'مسارات', 'هافال', 'الرافدين', 'شوفير'];
+  async function addFree(file, read) {
+    if (!g.GMTAsk || !GMTAsk.form) return null;
+    var got = read ? { number: (read.number || (read.tracking && read.tracking.number) || ''), company: read.company || '' } : (file ? await readFile(file) : { number: '', company: '' });
+    var brs = [], seen = {}; Object.keys(BRN).forEach(function (k) { var n = BRN[k]; if (!seen[n]) { seen[n] = 1; brs.push({ v: k, t: n }); } });
+    var fb = curBranch(), defBr = ''; brs.forEach(function (b) { if (b.t === fb) defBr = b.v; });
+    var v = await GMTAsk.form(got.number ? 'الماسح قرا الرقم ' + got.number + ' — تأكّد وكمّل' : 'شحنة جاية إلك من شخص (بلا فاتورة شراء) — بتنتابع متل الأوردر لحدّ ما تستلمها', { title: '📨 شحنة جاية إلي', okText: '✅ سجّلها', fields: [
+      { k: 'reason', label: 'شو هي؟', options: Object.keys(REASONS).map(function (k) { return { v: k, t: REASONS[k] }; }), value: 'sent' },
+      { k: 'sender_name', label: 'مين باعتها؟', placeholder: 'اسم المرسل' },
+      { k: 'sender_phone', label: 'رقمه (اختياري)', dir: 'ltr', placeholder: '09…' },
+      { k: 'company', label: 'شركة الشحن', options: CO_LIST.map(function (c) { return { v: c, t: c }; }), value: got.company || 'المفتي' },
+      { k: 'number', label: 'رقم الإيصال / التتبّع (فاضي إذا لسّا ما بعتها)', value: got.number || '', dir: 'ltr' },
+      { k: 'dest_branch', label: 'لأيّ فرع جاية؟', options: brs, value: defBr || (brs[0] && brs[0].v) },
+      { k: 'link_ref', label: 'رقم أوردر أو فاتورة مربوطة (اختياري)', dir: 'ltr' },
+      { k: 'note', label: 'شو فيها؟ (اختياري)', placeholder: 'مثلاً: كيس بحري درون' }],
+      submit: function (x) { if (!String(x.sender_name || '').trim()) return { error: 'اكتب مين باعتها', field: 'sender_name' };
+        var dp = x.number && byTracking(x.number); if (dp) return { error: 'الرقم ' + x.number + ' مسجّل أصلاً (' + (dp.inv_number || '') + ')', field: 'number' }; return true; } });
+    if (!v) return null;
+    var M = db(), id = uid(), num = dig(v.number) || String(v.number || '').trim(), docPath = null;
+    if (file) { try { var ext = ((String(file.name || '').match(/\.([a-z0-9]{1,5})$/i) || [])[1] || 'jpg').toLowerCase(); var pth = 'po/in-' + id.slice(0, 8) + '/' + Date.now().toString(36) + '.' + ext;
+      var up = await fetch(M.url + '/storage/v1/object/po-docs/' + pth, { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'false' }, body: file }); if (up.ok) docPath = pth; } catch (_) {} }
+    var row = { id: id, ref_type: 'inbound', ref_id: id, ref_no: num || null, shipping_company: v.company || null, tracking_number: num || null, doc_path: docPath, note: String(v.note || '').trim() || null,
+      sender_name: String(v.sender_name || '').trim(), sender_phone: String(v.sender_phone || '').replace(/[^0-9+]/g, '') || null, reason: v.reason || 'other', dest_branch: v.dest_branch || null,
+      link_ref: String(v.link_ref || '').trim() || null, created_by: whoNow() || null, voided: false };
+    var r = await fetch(M.url + '/rest/v1/gmt_shipments', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, hdr(M)), body: JSON.stringify(row) });
+    if (!r.ok) throw new Error('ما انسجّلت الشحنة (HTTP ' + r.status + ')');
+    var out = await r.json(); out = Array.isArray(out) ? out[0] : out; FREE.unshift(out || row);
+    try { g.GMTAudit && GMTAudit.log({ action: 'inbound_add', entity: 'gmt_shipments', entityId: id, entityName: row.sender_name, newValue: REASONS[row.reason] + ' · ' + (row.shipping_company || '') + ' ' + (num || 'بلا رقم'), sovereign: false }); } catch (_) {}
+    try { showToast('📨 انسجّلت شحنة جاية من ' + row.sender_name + (num ? ' — رقم ' + num + ' ومتابَعة من موقع الشركة' : ' — حطّ الإيصال لمّا يبعتها'), 'ok'); } catch (_) {}
+    return out || row;
+  }
+  function freeOf(id) { return FREE.find(function (x) { return String(x.id) === String(id); }); }
+  async function patchFree(id, body) {
+    var M = db(), r = await fetch(M.url + '/rest/v1/gmt_shipments?id=eq.' + encodeURIComponent(id), { method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, hdr(M)), body: JSON.stringify(Object.assign({ updated_at: new Date().toISOString() }, body)) });
+    if (!r.ok) throw new Error('HTTP ' + r.status); var o = await r.json(); return Array.isArray(o) ? o[0] : o;
+  }
+  async function recvFree(id) {
+    var x = freeOf(id); if (!x) return;
+    var msg = 'استلمت شحنة ' + (x.sender_name || '') + (x.tracking_number ? ' (' + x.tracking_number + ')' : '') + '؟' + (x.reason === 'ret' ? '\n\n↩️ إذا هي مرتجع أوردر مسجّل بالنظام: رجّعها للمخزون من بطاقة الأوردر («استلمنا المرتجع») — هون بس بتتعلّم إنها وصلت.' : '');
+    if (!(await GMTAsk.confirm(msg, { title: '✅ وصلتنا', okText: '✅ استلمتها' }))) return;
+    try { await patchFree(id, { received_at: new Date().toISOString(), received_by: whoNow() || null }); FREE = FREE.filter(function (y) { return String(y.id) !== String(id); });
+      try { g.GMTAudit && GMTAudit.log({ action: 'inbound_received', entity: 'gmt_shipments', entityId: String(id), entityName: x.sender_name || '', newValue: 'استلمناها', sovereign: false }); } catch (_) {}
+      try { showToast('✅ انستلمت شحنة ' + (x.sender_name || ''), 'ok'); } catch (_) {} refresh(null, false);
+    } catch (e) { try { showToast('⚠️ ' + ((e && e.message) || e), 'err'); } catch (_) {} }
+  }
+  async function numFree(id, file) {
+    var x = freeOf(id); if (!x) return null;
+    var got = file ? await readFile(file) : { number: x.tracking_number || '', company: x.shipping_company || '' };
+    var v = await askNumber(got, got.number ? 'رقم الإيصال ' + got.number + ' — صح؟' : 'اكتب شركة الشحن ورقم الإيصال');
+    if (!v || !String(v.number || '').trim()) return null;
+    var dp = byTracking(v.number); if (dp && String(dp.id) !== String(id)) { try { GMTAsk.alert('الرقم ' + v.number + ' مسجّل أصلاً (' + (dp.inv_number || '') + ')'); } catch (_) {} return null; }
+    var body = { shipping_company: v.company, tracking_number: dig(v.number) || String(v.number).trim(), ref_no: dig(v.number) || String(v.number).trim(), carrier_live: null };
+    if (file) { try { var M = db(), ext = ((String(file.name || '').match(/\.([a-z0-9]{1,5})$/i) || [])[1] || 'jpg').toLowerCase(), pth = 'po/in-' + String(id).slice(0, 8) + '/' + Date.now().toString(36) + '.' + ext;
+      var up = await fetch(M.url + '/storage/v1/object/po-docs/' + pth, { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'false' }, body: file }); if (up.ok) body.doc_path = pth; } catch (_) {} }
+    var o = await patchFree(id, body); Object.assign(x, o || body);
+    try { g.GMTAudit && GMTAudit.log({ action: 'po_ship_link', entity: 'gmt_shipments', entityId: String(id), entityName: x.sender_name || '', newValue: body.shipping_company + ' ' + body.tracking_number, sovereign: false }); } catch (_) {}
+    return x;
+  }
+  async function moreFree(id) {
+    var x = freeOf(id); if (!x) return;
+    var k = await GMTAsk.choose('خيارات الشحنة', { title: '⋮ خيارات', choices: [{ k: 'num', t: '✏️ تغيير رقم التتبّع / الشركة' }, { k: 'recv', t: '✅ استلمتها' }, { k: 'void', t: '🗑️ إلغاء (انسجّلت غلط)' }] });
+    if (k === 'num') { try { if (await numFree(id, null)) refresh(null, true); } catch (e) { try { showToast('⚠️ ' + e.message, 'err'); } catch (_) {} } return; }
+    if (k === 'recv') return recvFree(id);
+    if (k === 'void') { var why = await GMTAsk.prompt('ليش بدّك تلغيها؟ (بتضلّ بالسجلّ)', { title: 'إلغاء شحنة جاية' }); if (!why || !String(why).trim()) return;
+      try { await patchFree(id, { voided: true, voided_at: new Date().toISOString(), voided_by: whoNow() || null, note: ((x.note ? x.note + ' · ' : '') + 'أُلغيت: ' + String(why).trim()) });
+        FREE = FREE.filter(function (y) { return String(y.id) !== String(id); });
+        try { g.GMTAudit && GMTAudit.log({ action: 'inbound_void', entity: 'gmt_shipments', entityId: String(id), entityName: x.sender_name || '', newValue: String(why).trim(), sovereign: false }); } catch (_) {}
+        refresh(null, false); } catch (e) { try { showToast('⚠️ ' + e.message, 'err'); } catch (_) {} } }
+  }
+  async function contactFreeOffice(id) {
+    var x = freeOf(id); if (!x || !x.tracking_number) return;
+    var L = freeLive(x) || {}, info = (L.receiver && typeof L.receiver === 'object' ? L.receiver.info : L.receiver_info) || brName(x.dest_branch), of = null;
+    try { if (g.GMTOffices && GMTOffices.resolve) of = GMTOffices.resolve(info, x.shipping_company, info); } catch (_) {}
+    if (!of) { try { of = (GMTOffices.search(String(info).split(/[-–]/)[0].trim(), x.shipping_company || null, 1) || [])[0]; } catch (_) {} }
+    var phone = of && of.phone ? String(of.phone).replace(/\s+/g, '') : '';
+    if (!phone) { try { GMTAsk.alert('ما لقيت رقم مكتب الوجهة («' + info + '») بدليل المكاتب.'); } catch (_) {} return; }
+    var txt = 'مرحباً، معكم من مجموعة ميديا تيك التجارية.\nبخصوص شحنة جاية إلنا:\n🔖 رقم الإيصال: ' + x.tracking_number + (x.sender_name ? '\n👤 من: ' + x.sender_name : '') + (L.status ? '\n📍 حالتها عندكم: ' + L.status : '') + '\nوين صارت ومتى فينا نستلمها؟ وشكراً';
+    try { if (typeof copyToClipboard === 'function') copyToClipboard(txt); } catch (_) {}
+    try { if (typeof openWhatsAppChat === 'function') openWhatsAppChat(phone, txt); } catch (_) {}
+    try { g.GMTAudit && GMTAudit.log({ action: 'order_contact', entity: 'gmt_shipments', entityId: String(x.id), entityName: x.sender_name || '', field: 'office', newValue: ((of.city || '') + ' ' + (of.name || '') + ' · ' + phone).trim(), sovereign: false }); } catch (_) {}
+  }
   /* ربط شحنة نقل: سطر بـgmt_shipments (أوّل مرّة) أو تعديله + صورة الإيصال بالدلو الخاصّ */
   async function attachTrf(trfId, v) {
     var M = db(), x = TRF.find(function (y) { return String(y.id) === String(trfId); }); if (!x) throw new Error('النقل مو موجود');
@@ -141,12 +238,14 @@
   /* من «📥 إدخال الإيصالات» بالأوردرات: إيصال مو لزبون ⇐ «📥 شحنة جاية إلنا» ⇐ اختار الفاتورة */
   async function linkFromBatch(file, read) {
     await load(); var P = pendingShip(), TP = TRF.filter(function (x) { var sh = SHP[String(x.id)]; return !sh || !String(sh.tracking_number || '').trim(); });
-    if (!P.length && !TP.length) { try { GMTAsk.alert('ما في فاتورة شراء «لسّا ما انشحنت» — سجّل الفاتورة بالمشتريات أوّلاً («🕓 لسّا ما استلمت»)'); } catch (_) {} return null; }
+    /* (ORD-F30 · A1373) ما في فاتورة شراء ولا نقل ناطر ⇐ شحنة من شخص (مرتجع · شي بعتلي) مباشرة */
+    if (!P.length && !TP.length) { var fr0 = await addFree(file, read); return fr0 ? { inv: { inv_number: 'شحنة من ' + (fr0.sender_name || 'شخص') }, company: fr0.shipping_company || '', number: fr0.tracking_number || '' } : null; }
     var num = (read && (read.number || (read.tracking && read.tracking.number))) || '';
     var v = await GMTAsk.form('هاد إيصال شحنة جاية إلنا — لأيّ فاتورة شراء؟', { title: '📥 شحنة جاية إلنا', okText: '✅ اربط', fields: [
-      { k: 'inv', label: 'لأيّ شحنة جاية؟', options: P.map(function (x) { return { v: x.id, t: '📦 ' + (x.inv_number || '#' + x.id) + ' · ' + (x.supplier || '') + ' · ' + String(x.inv_date || '').slice(0, 10) + ' · ' + r2(x.total_amount) + '$' }; }).concat(TP.map(function (x) { return { v: 'trf:' + x.id, t: '🔁 ' + (x.transfer_number || '') + ' · نقل ' + brName(x.from_branch, x.from_branch_name) + ' ⇐ ' + brName(x.to_branch, x.to_branch_name) }; })) },
+      { k: 'inv', label: 'لأيّ شحنة جاية؟', options: P.map(function (x) { return { v: x.id, t: '📦 ' + (x.inv_number || '#' + x.id) + ' · ' + (x.supplier || '') + ' · ' + String(x.inv_date || '').slice(0, 10) + ' · ' + r2(x.total_amount) + '$' }; }).concat(TP.map(function (x) { return { v: 'trf:' + x.id, t: '🔁 ' + (x.transfer_number || '') + ' · نقل ' + brName(x.from_branch, x.from_branch_name) + ' ⇐ ' + brName(x.to_branch, x.to_branch_name) }; })).concat([{ v: 'free', t: '📨 شحنة من شخص (مرتجع · شي بعتلي — بلا فاتورة)' }]) },
       { k: 'company', label: 'شركة الشحن', options: ['المفتي', 'سات', 'بابل', 'القدموس', 'مسارات', 'هافال', 'الرافدين', 'شوفير'].map(function (c) { return { v: c, t: c }; }), value: (read && read.company) || 'المفتي' },
       { k: 'number', label: 'رقم الإيصال', value: num, dir: 'ltr' }] });
+    if (v && v.inv === 'free') { var fr1 = await addFree(file, { number: v.number, company: v.company }); return fr1 ? { inv: { inv_number: 'شحنة من ' + (fr1.sender_name || 'شخص') }, company: fr1.shipping_company || '', number: fr1.tracking_number || '' } : null; }
     if (!v || !v.inv || !String(v.number || '').trim()) return null;
     if (String(v.inv).indexOf('trf:') === 0) { var tid = String(v.inv).slice(4), rt = await attachTrf(tid, { company: v.company, number: v.number, file: file }), tx = TRF.find(function (y) { return String(y.id) === tid; }); return { inv: { inv_number: tx ? tx.transfer_number : '' }, company: rt.company, number: rt.number }; }
     var res = await attach(v.inv, { company: v.company, number: v.number, file: file });
@@ -183,7 +282,10 @@
     var tArr = TRF.filter(function (x) { return trfBucket(x) === 'arr'; }).length;
     if (tArr) L.push({ red: 1, k: 'trf_arr', ic: '🔁', t: tArr + ' نقل وصل فرع شركة الشحن — روح استلمه', go: 'inbound' });
     if (TRF.length - tArr) L.push({ k: 'trf', ic: '🔁', t: (TRF.length - tArr) + ' نقل بين الفروع جاي', go: 'inbound' });
-    var stale = ROWS.filter(poStale).length + TRF.filter(trStale).length;
+    var fArr = FREE.filter(function (x) { return freeBucket(x) === 'arr'; }).length;
+    if (fArr) L.push({ red: 1, k: 'free_arr', ic: '📨', t: fArr + ' شحنة من أشخاص وصلت فرع شركة الشحن — روح استلمها', go: 'inbound' });
+    if (FREE.length - fArr) L.push({ k: 'free', ic: '📨', t: (FREE.length - fArr) + ' شحنة جاية من أشخاص', go: 'inbound' });
+    var stale = ROWS.filter(poStale).length + TRF.filter(trStale).length + FREE.filter(freeStale).length;
     if (stale) L.push({ red: 1, k: 'stale', ic: '⚠️', t: stale + ' شحنة جاية ما تحرّكت عند الشركة من ٤٨ ساعة — تابع معهن', go: 'inbound' });
     if (unshipped) L.push({ k: 'po_wait', ic: '🕓', t: unshipped + ' فاتورة شراء لسّا ما انشحنت (بلا إيصال)', go: 'inbound' });
     return L;
@@ -304,14 +406,15 @@
   function renderHead() {
     var el = doc.getElementById('inbound-head'); if (!el) return;
     var sub = g.__inSub || 'all', R = activeReturns(), fb = curBranch();
-    var n = { po: ROWS.length, trf: TRF.length, ret: R.length }; n.all = n.po + n.trf + n.ret;
-    var tabs = [['all', '📥 الكلّ'], ['po', '📦 مشتريات'], ['trf', '🔁 نقل'], ['ret', '↩️ مرتجعات']];
+    var n = { po: ROWS.length, trf: TRF.length, ret: R.length, in: FREE.length }; n.all = n.po + n.trf + n.ret + n.in;
+    var tabs = [['all', '📥 الكلّ'], ['po', '📦 مشتريات'], ['trf', '🔁 نقل'], ['ret', '↩️ مرتجعات'], ['in', '📨 من أشخاص']];
     /* (seq B1272 «تبويباته مثل الاوردرات … تصنيفات وصلت او على الطريق …») صفّ تاني: المرحلة — نفس شكل تبويبات الأوردرات */
     var stg = g.__inStage || 'all', retSt = function (o) { try { return returnStageOf(o); } catch (_) { return 'transit'; } };
     var inType = function (t) { return sub === 'all' || sub === t; };
     var cnt = { arr: 0, road: 0, wait: 0 };
     if (inType('po')) ROWS.forEach(function (x) { cnt[bucketOf(x)]++; });
     if (inType('trf')) TRF.forEach(function (x) { cnt[trfBucket(x)]++; });
+    if (inType('in')) FREE.forEach(function (x) { cnt[freeBucket(x)]++; });
     if (inType('ret')) R.forEach(function (o) { var r = retSt(o); if (r === 'arrived') cnt.arr++; else if (r === 'transit') cnt.road++; });
     cnt.all = cnt.arr + cnt.road + cnt.wait;
     var stages = [['all', 'كلّ المراحل'], ['arr', '📍 وصلت — لازم نستلمها'], ['road', '🚚 على الطريق'], ['wait', '🕓 بانتظار الشحن']];
@@ -320,6 +423,7 @@
     var add = function (nm, red) { if (!nm) return; var b = B[nm] || (B[nm] = { n: 0, red: 0 }); b.n++; if (red) b.red++; };
     if (sub === 'all' || sub === 'po') ROWS.forEach(function (x) { add(brName(x.dest_branch), bucketOf(x) === 'arr'); });
     if (sub === 'all' || sub === 'trf') TRF.forEach(function (x) { add(brName(x.to_branch, x.to_branch_name), trfBucket(x) === 'arr'); });
+    if (sub === 'all' || sub === 'in') FREE.forEach(function (x) { add(brName(x.dest_branch), freeBucket(x) === 'arr'); });
     if (sub === 'all' || sub === 'ret') R.forEach(function (o) { var st = 'transit'; try { st = returnStageOf(o); } catch (_) {} add(o.branch || '—', st === 'arrived'); });
     var names = Object.keys(B).sort(function (a, b) { return B[b].n - B[a].n; });
     if (fb && names.indexOf(fb) === -1) names.unshift(fb);
@@ -331,11 +435,15 @@
         return '<button type="button" data-in-sub="' + t[0] + '" class="' + TABC(on) + '">' + t[1] + ' <span class="inline-block ' + (on ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-500') + ' px-2 py-0.5 rounded-full text-xs mr-1">' + n[t[0]] + '</span></button>'; }).join('') + '</div>' +
       '<div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 snap-x" data-in-stages>' + stages.map(function (t) { var on = stg === t[0], red = t[0] === 'arr' && cnt.arr > 0;
         return '<button type="button" data-in-stage="' + t[0] + '" class="' + TABC(on) + '">' + t[1] + ' <span class="inline-block ' + (red ? 'bg-red-600 text-white animate-pulse' : on ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-500') + ' px-2 py-0.5 rounded-full text-xs mr-1">' + cnt[t[0]] + '</span></button>'; }).join('') + '</div>' +
-      '<div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" data-in-tiles>' + tile('', 'كلّ الفروع', { n: tot, red: totRed }, !fb) + names.map(function (k) { return tile(k, k, B[k], fb === k); }).join('') + '</div>';
+      '<div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" data-in-tiles>' + tile('', 'كلّ الفروع', { n: tot, red: totRed }, !fb) + names.map(function (k) { return tile(k, k, B[k], fb === k); }).join('') + '</div>' +
+      /* (ORD-F30 · A1373) «لازم عندي اضافه شحنه عكسيه شحنه قادمه» */
+      '<div class="flex gap-2"><button type="button" data-in-add class="flex-1 rounded-xl border-2 border-dashed border-blue-300 bg-blue-50 text-blue-700 font-black text-sm py-2.5">➕ شحنة جاية إلي (من شخص · مرتجع · صيانة)</button>' +
+      '<label class="rounded-xl border-2 border-blue-300 bg-white text-blue-700 font-black text-sm py-2.5 px-3 cursor-pointer" title="صوّر إيصال الشحن ⇐ الرقم بينقرا لحالو">📷<input type="file" accept="image/*" data-in-add-file style="display:none"></label></div>';
   }
   doc.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t || !t.closest('#inbound-head')) return;
     var b;
+    if ((b = t.closest('[data-in-add]'))) { addFree(null).then(function (r) { if (r) refresh(null, true); }, function (er) { try { showToast('⚠️ ' + er.message, 'err'); } catch (_) {} }); return; }
     if ((b = t.closest('[data-in-sub]'))) { g.__inSub = b.getAttribute('data-in-sub'); try { render(); } catch (_) {} return; }
     if ((b = t.closest('[data-in-stage]'))) { g.__inStage = b.getAttribute('data-in-stage'); try { render(); } catch (_) {} return; }
     if ((b = t.closest('[data-in-br]'))) { var sel = doc.getElementById('filter-branch'), v = b.getAttribute('data-in-br') || ''; if (!sel) return;
@@ -373,6 +481,37 @@
         (sh && sh.shipping_company ? '<p>🏭 ' + (snd ? 'من: ' + esc(snd) + ' — ' : '') + '<span class="text-orange-500">' + esc(sh.shipping_company) + '</span></p>' : '') +
         (hasN ? '<p class="text-yellow-700 font-black">🔖 <span dir="ltr">' + esc(sh.tracking_number) + '</span></p>' : '<p class="text-amber-700 font-black">🕓 بانتظار الشحن — إذا انبعت مع شركة شحن حطّ الإيصال (الماسح بيقرا الرقم)</p>') +
         (trStale(x) ? '<p data-inbound-stale class="text-orange-700 font-black">⚠️ ما تحرّكت عند الشركة من ' + trStale(x) + ' يوم — راسل مكتب الوجهة</p>' : '') +
+      '</div>' + rowOf(primary, icons) + '</div>';
+  }
+  /* (ORD-F30) بطاقة الشحنة الجاية من شخص — نفس إطار بطاقة النقل/الأوردر (P14) */
+  function freeCardHTML(x) {
+    var L = freeLive(x), b = freeBucket(x), lv = b === 'wait' ? 1 : b === 'road' ? 2 : 3, id = x.id, hasN = !!String(x.tracking_number || '').trim();
+    var url = null; try { if (hasN && g.GMTOffices && GMTOffices.trackUrlOf) url = GMTOffices.trackUrlOf(x.shipping_company, x.tracking_number); } catch (_) {}
+    var rcv = L && L.receiver && typeof L.receiver === 'object' ? L.receiver.info : '', st = freeStale(x);
+    var primary = !hasN
+      ? '<label class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl text-xs font-black transition-colors text-center cursor-pointer">📷 حطّ إيصال الشحن<input type="file" accept="image/*" data-free-file="' + esc(id) + '" style="display:none"></label>'
+      : '<button type="button" data-free-recv="' + esc(id) + '" class="flex-1 ' + (b === 'arr' ? 'bg-red hover:bg-red-800 text-white' : 'bg-yellow-400 hover:bg-yellow-500 !text-gray-900') + ' py-3 rounded-xl text-xs font-black transition-colors">✅ استلمتها</button>';
+    var icons = [
+      hasN ? (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener" class="' + IB + ' bg-white border border-gray-200 text-gray-700 hover:bg-gray-50" title="تتبّع الشحنة بموقع الشركة">' + lucI('map-pin') + '</a>' : '')
+        : icoBtn('data-free-num', id, 'bg-amber-50 border border-amber-200 text-amber-600 hover:bg-amber-100', 'بلا رقم تتبّع — اكتبه بإيدك', lucI('search-x')),
+      hasN ? icoBtn('data-free-msg', id, 'bg-white border border-gray-200 text-gray-600 hover:text-red-600', 'فرع شركة الشحن (الوجهة)', '🏢') : '',
+      x.doc_path ? icoBtn('data-free-doc', id, 'bg-amber-50 border border-amber-200 text-amber-600 hover:bg-amber-100', 'عرض إيصال الشحن', rcptI()) : '',
+      x.sender_phone ? '<a href="tel:' + esc(x.sender_phone) + '" class="' + IB + ' bg-white border border-gray-200 text-gray-700 hover:bg-gray-50" title="اتّصل بالمرسل">📞</a>' : '',
+      icoBtn('data-free-more', id, 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-lg font-black leading-none', 'خيارات أخرى: تغيير الرقم · استلمتها · إلغاء', '⋮')
+    ];
+    return '<div class="order-card card-shadow relative mb-3' + (b === 'arr' ? ' ring-2 ring-red-200' : '') + '" data-inbound-free="' + esc(id) + '" data-free-bucket="' + b + '" data-status="shipped">' +
+      (hasN ? '<div class="mb-2 flex items-center gap-2 flex-wrap" dir="ltr"><span class="inline-block bg-gray-100 text-gray-600 font-black font-mono text-xs px-3 py-1 rounded-lg tracking-wider">' + esc(x.tracking_number) + '</span></div>' : '') +
+      miniBar(lv) + liveChip(L, b, x.shipping_company) +
+      '<div class="mb-1"><span style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:2px 7px;font-size:9px;font-weight:900;color:#1e3a8a;">' + esc(REASONS[x.reason] || REASONS.other) + ' — جاية إلنا</span>' +
+        (x.link_ref ? ' <span class="order-linked-badge">🔗 ' + esc(x.link_ref) + '</span>' : '') + '</div>' +
+      '<div class="flex justify-between items-start mb-3"><div><h4 class="font-black text-gray-800 text-sm">👤 ' + esc(x.sender_name || 'مرسل') + '</h4>' +
+        '<p class="text-[10px] text-gray-400 font-bold">' + esc(String(x.created_at || '').slice(0, 10)) + (x.created_by ? ' · سجّلها ' + esc(x.created_by) : '') + '</p></div></div>' +
+      '<div class="text-[11px] text-gray-500 mb-4 pt-3 border-t border-gray-50 space-y-1">' +
+        (x.note ? '<div class="font-bold">' + esc(String(x.note).slice(0, 140)) + '</div>' : '') +
+        '<p>📍 الوجهة: <span style="font-weight:900">' + esc(brName(x.dest_branch)) + '</span>' + (rcv ? ' — ' + esc(rcv) : '') + '</p>' +
+        (x.shipping_company ? '<p>🏭 <span class="text-orange-500">' + esc(x.shipping_company) + '</span></p>' : '') +
+        (!hasN ? '<p class="text-amber-700 font-black">🕓 بانتظار الشحن — لمّا يبعتها حطّ الإيصال</p>' : '') +
+        (st ? '<p data-inbound-stale class="text-orange-700 font-black">⚠️ ما تحرّكت عند الشركة من ' + st + ' يوم — راسل مكتب الوجهة</p>' : '') +
       '</div>' + rowOf(primary, icons) + '</div>';
   }
   /* ⋮ — نفس فكرة «خيارات أخرى» بالأوردر: كلّ اللي ما إلو مكان بالسطر */
@@ -456,6 +595,9 @@
     ROWS.forEach(function (x) { if (fb && brName(x.dest_branch) !== fb) return; by[bucketOf(x)].push(x); });
     var lt = doc.getElementById('list-in-trf');
     if (lt) { var T = TRF.filter(function (x) { return (!fb || brName(x.to_branch, x.to_branch_name) === fb) && (stg === 'all' || trfBucket(x) === stg); }); T.sort(function (a, b) { var o = { arr: 0, road: 1, wait: 2 }; return o[trfBucket(a)] - o[trfBucket(b)]; }); lt.innerHTML = T.length ? T.map(trfCardHTML).join('') : '<p style="font-size:11.5px;color:#94a3b8;font-weight:700;padding:4px 2px">ما في نقل جاي لسّا ما انستلم.</p>'; }
+    var lf = doc.getElementById('list-in-free');
+    if (lf) { var F = FREE.filter(function (x) { return (!fb || brName(x.dest_branch) === fb) && (stg === 'all' || freeBucket(x) === stg); }); F.sort(function (a, b) { var o = { arr: 0, road: 1, wait: 2 }; return o[freeBucket(a)] - o[freeBucket(b)]; });
+      lf.innerHTML = F.length ? F.map(freeCardHTML).join('') : '<p style="font-size:11.5px;color:#94a3b8;font-weight:700;padding:4px 2px">ما في شحنات جاية من أشخاص — «➕ شحنة جاية إلي» فوق</p>'; }
     var showGrp = function (el, on) { if (!el) return; el.style.display = on ? '' : 'none'; var h = el.previousElementSibling; if (h && /^H3$/i.test(h.tagName)) h.style.display = on ? '' : 'none'; };
     ['transit', 'arrived', 'received'].forEach(function (k) { var map = { transit: 'road', arrived: 'arr', received: 'done' }; showGrp(doc.getElementById('list-ret-' + k), stg === 'all' || stg === map[k]); });
     Object.keys(by).forEach(function (k) {
@@ -530,7 +672,19 @@
     if ((b = t.closest('[data-trf-more]'))) { moreMenu('trf', b.getAttribute('data-trf-more')); return; }
     if ((b = t.closest('[data-trf-doc]'))) { var sh = SHP[b.getAttribute('data-trf-doc')]; if (sh && sh.doc_path && g.GMTPoDocs) GMTPoDocs.openDoc({ path: sh.doc_path }); return; }
   });
+  doc.addEventListener('click', async function (e) {
+    var t = e.target && e.target.closest ? e.target : null; if (!t || !t.closest('#section-infree')) return; var b;
+    if ((b = t.closest('[data-free-recv]'))) { recvFree(b.getAttribute('data-free-recv')); return; }
+    if ((b = t.closest('[data-free-num]'))) { try { if (await numFree(b.getAttribute('data-free-num'), null)) refresh(null, true); } catch (er) { try { showToast('⚠️ ' + er.message, 'err'); } catch (_) {} } return; }
+    if ((b = t.closest('[data-free-msg]'))) { contactFreeOffice(b.getAttribute('data-free-msg')); return; }
+    if ((b = t.closest('[data-free-more]'))) { moreFree(b.getAttribute('data-free-more')); return; }
+    if ((b = t.closest('[data-free-doc]'))) { var fx = freeOf(b.getAttribute('data-free-doc')); if (fx && fx.doc_path && g.GMTPoDocs) GMTPoDocs.openDoc({ path: fx.doc_path }); return; }
+  });
   doc.addEventListener('change', async function (e) {
+    var af = e.target && e.target.closest && e.target.closest('#inbound-head [data-in-add-file]');
+    if (af && af.files && af.files[0]) { var afile = af.files[0]; af.value = ''; try { if (await addFree(afile)) refresh(null, true); } catch (er) { try { showToast('⚠️ ' + er.message, 'err'); } catch (_) {} } return; }
+    var ff = e.target && e.target.closest && e.target.closest('#section-infree [data-free-file]');
+    if (ff && ff.files && ff.files[0]) { var ffile = ff.files[0]; ff.value = ''; try { if (await numFree(ff.getAttribute('data-free-file'), ffile)) refresh(null, true); } catch (er) { try { showToast('⚠️ ' + er.message, 'err'); } catch (_) {} } return; }
     var tf = e.target && e.target.closest && e.target.closest('#section-intrf [data-trf-file]');
     if (tf && tf.files && tf.files[0]) { var tfile = tf.files[0]; tf.value = ''; try { if (await linkTrf(tf.getAttribute('data-trf-file'), tfile)) refresh(null, true); } catch (er) { try { showToast('⚠️ ' + er.message, 'err'); } catch (_) {} } return; }
     var f = e.target && e.target.closest && e.target.closest('#section-inbound [data-inbound-file]'); if (!f || !f.files || !f.files[0]) return;
@@ -565,6 +719,7 @@
     var fresh = [];
     ROWS.forEach(function (x) { if (bucketOf(x) === 'arr' && !seen['po:' + x.id]) { fresh.push('📦 ' + (x.inv_number || '') + ' · ' + (x.supplier || '')); seen['po:' + x.id] = 1; } });
     TRF.forEach(function (x) { if (trfBucket(x) === 'arr' && !seen['trf:' + x.id]) { fresh.push('🔁 ' + (x.transfer_number || '') + ' ⇐ ' + brName(x.to_branch, x.to_branch_name)); seen['trf:' + x.id] = 1; } });
+    FREE.forEach(function (x) { if (freeBucket(x) === 'arr' && !seen['free:' + x.id]) { fresh.push('📨 ' + (x.sender_name || '') + ' ⇐ ' + brName(x.dest_branch)); seen['free:' + x.id] = 1; } });
     if (!fresh.length) return 0;
     try { localStorage.setItem(SEEN_K, JSON.stringify(seen)); } catch (_) {}
     try { showToast('📍 وصلت ' + (fresh.length === 1 ? 'شحنة' : fresh.length + ' شحنات') + ' — لازم نستلمها: ' + fresh.slice(0, 3).join(' · '), 'ok'); } catch (_) {}
@@ -572,6 +727,6 @@
     return fresh.length;
   }
   async function boot() { var el = doc.getElementById('inbound-strip'); if (!el) return; try { await load(); strip(el); try { render(); } catch (_) {} await liveAll(); strip(el); try { render(); } catch (_) {} notifyNew(); } catch (_) {} }
-  g.GMTInbound = { load: load, open: open, strip: strip, lines: lines, renderCards: renderCards, renderHead: renderHead, transfers: function () { return TRF; }, shipments: function () { return SHP; }, trfBucket: trfBucket, attachTrf: attachTrf, linkTrf: linkTrf, cardHTML: cardHTML, bucketOf: bucketOf, contactOffice: contactOffice, recvPurchase: recvPurchase, refresh: refresh, providerOf: providerOf, stageOf: stageOf, summary: summary, rows: function () { return ROWS; }, boot: boot, feeTrf: feeTrf, poStale: poStale, trStale: trStale, notifyNew: notifyNew, byTracking: byTracking, pendingShip: pendingShip, attach: attach, linkFile: linkFile, linkFromBatch: linkFromBatch, _setLive: function (k, v) { LIVE[k] = v; } };
+  g.GMTInbound = { addFree: addFree, recvFree: recvFree, free: function () { return FREE; }, freeBucket: freeBucket, REASONS: REASONS, load: load, open: open, strip: strip, lines: lines, renderCards: renderCards, renderHead: renderHead, transfers: function () { return TRF; }, shipments: function () { return SHP; }, trfBucket: trfBucket, attachTrf: attachTrf, linkTrf: linkTrf, cardHTML: cardHTML, bucketOf: bucketOf, contactOffice: contactOffice, recvPurchase: recvPurchase, refresh: refresh, providerOf: providerOf, stageOf: stageOf, summary: summary, rows: function () { return ROWS; }, boot: boot, feeTrf: feeTrf, poStale: poStale, trStale: trStale, notifyNew: notifyNew, byTracking: byTracking, pendingShip: pendingShip, attach: attach, linkFile: linkFile, linkFromBatch: linkFromBatch, _setLive: function (k, v) { LIVE[k] = v; } };
   if (doc.readyState === 'complete') setTimeout(boot, 1500); else g.addEventListener('load', function () { setTimeout(boot, 1500); });
 })(typeof window !== 'undefined' ? window : globalThis);

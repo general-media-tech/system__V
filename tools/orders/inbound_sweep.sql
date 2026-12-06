@@ -11,7 +11,7 @@ declare
   o record; x jsonb; d jsonb; m jsonb := '{}'::jsonb; resp record; part text[]; pv_ text;
   nums text[] := '{}'; ids text[] := '{}'; tbls text[] := '{}'; provs text[] := '{}'; prevs jsonb[] := '{}';
   i int; j int; c text; pv jsonb; nv jsonb; n text; body jsonb; fn text;
-  v_checked int := 0; v_changed int := 0; v_err int := 0; v_note text := null; a_po text[] := '{}'; a_tr text[] := '{}'; s_list text; s_n int;
+  v_checked int := 0; v_changed int := 0; v_err int := 0; v_note text := null; a_po text[] := '{}'; a_tr text[] := '{}'; a_in text[] := '{}'; s_list text; s_n int;
 begin
   select key into k from public.gmt_keepalive_targets where project = 'ysawzwtmodkqqbqoiojj';
   if k is null then raise exception 'no main key'; end if;
@@ -29,6 +29,14 @@ begin
     where not s.voided and s.ref_type = 'transfer' and t.status = 'pending' and public.gmt_carrier_provider(s.shipping_company) is not null
   loop
     if coalesce(o.num, '') <> '' then nums := nums || o.num; ids := ids || o.id; tbls := tbls || 'shp'::text; provs := provs || o.pr; prevs := prevs || coalesce(o.carrier_live, 'null'::jsonb); end if;
+  end loop;
+  /* ③ (ORD-F30 · A1373) شحنات جاية من أشخاص بلا فاتورة (gmt_shipments inbound) — لسّا ما انستلمت */
+  for o in
+    select s.id::text id, s.carrier_live, public.gmt_carrier_provider(s.shipping_company) pr, public.gmt_carrier_num(s.shipping_company, s.tracking_number) num
+    from public.gmt_shipments s
+    where not s.voided and s.ref_type = 'inbound' and s.received_at is null and public.gmt_carrier_provider(s.shipping_company) is not null
+  loop
+    if coalesce(o.num, '') <> '' then nums := nums || o.num; ids := ids || o.id; tbls := tbls || 'inb'::text; provs := provs || o.pr; prevs := prevs || coalesce(o.carrier_live, 'null'::jsonb); end if;
   end loop;
   if coalesce(array_length(ids, 1), 0) = 0 then return jsonb_build_object('checked', 0); end if;
   perform extensions.http_set_curlopt('CURLOPT_TIMEOUT', '120');
@@ -64,7 +72,7 @@ begin
     else update public.gmt_shipments set carrier_live = nv, updated_at = now() where id = ids[j]::uuid; end if;
     v_changed := v_changed + 1;
     if (pv is null or pv = 'null'::jsonb or pv->>'cls' <> c) and c in ('branch', 'got') then
-      if tbls[j] = 'po' then a_po := a_po || ids[j]; else a_tr := a_tr || ids[j]; end if;
+      if tbls[j] = 'po' then a_po := a_po || ids[j]; elsif tbls[j] = 'inb' then a_in := a_in || ids[j]; else a_tr := a_tr || ids[j]; end if;
     end if;
   end loop;
   begin
@@ -92,9 +100,21 @@ begin
              'trf_arrived_br:' || s2.id::text, now()
       from public.gmt_shipments s2 join public.branch_stock_transfers t on t.id::text = s2.ref_id where s2.id::text = any(a_tr)
       on conflict do nothing;
+    /* (ORD-F30) شحنة جاية من شخص وصلت فرع الشركة ⇐ الأدمن + الفرع اللي جاية إلو */
+    if array_length(a_in, 1) > 0 then
+      select string_agg(coalesce(sender_name, '') || ' · ' || coalesce(ref_no, '') || ' · ' || coalesce(shipping_company, ''), '  ·  '), count(*) into s_list, s_n from public.gmt_shipments where id::text = any(a_in);
+      if s_n > 0 then insert into public.gmt_push_queue(kind, topic, data, dedupe_key, send_after) values ('po_arrived', 'admin',
+        jsonb_build_object('t', case when s_n = 1 then '📨 وصلت شحنة جاية إلك لفرع الشركة — روح استلمها' else '📨 وصلت ' || s_n || ' شحنات جاية إلك — روح استلمها' end, 'b', s_list, 'u', 'orders.html?tab=inbound&in=in&stage=arr'),
+        'in_arrived:' || md5(array_to_string(a_in, ',')), now()) on conflict do nothing; end if;
+      insert into public.gmt_push_queue(kind, topic, branch_key, data, dedupe_key, send_after)
+        select 'po_arrived', 'pos', s3.dest_branch, jsonb_build_object('t', '📨 وصلت شحنة جاية لفرعكم — روحوا استلموها', 'b', coalesce(s3.sender_name, '') || ' · ' || coalesce(s3.ref_no, '') || ' · ' || coalesce(s3.shipping_company, ''), 'u', 'orders.html?tab=inbound&in=in&stage=arr'),
+               'in_arrived_br:' || s3.id::text, now()
+        from public.gmt_shipments s3 where s3.id::text = any(a_in) and s3.dest_branch is not null
+        on conflict do nothing;
+    end if;
   exception when others then v_note := coalesce(v_note || ' · ', '') || 'notify: ' || left(sqlerrm, 120);
   end;
-  return jsonb_build_object('checked', v_checked, 'changed', v_changed, 'errors', v_err, 'arrived', coalesce(array_length(a_po, 1), 0) + coalesce(array_length(a_tr, 1), 0), 'note', v_note);
+  return jsonb_build_object('checked', v_checked, 'changed', v_changed, 'errors', v_err, 'arrived', coalesce(array_length(a_po, 1), 0) + coalesce(array_length(a_tr, 1), 0) + coalesce(array_length(a_in, 1), 0), 'note', v_note);
 end $f$;
 revoke all on function public.gmt_inbound_sweep(text) from public, anon, authenticated;
 select cron.schedule('gmt_inbound_sweep_15min', '7-59/15 * * * *', $$select public.gmt_inbound_sweep('cron')$$);

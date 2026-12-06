@@ -17,7 +17,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const { browser, pg, errs } = await H.open('orders.html', { init: H.ADMIN_INIT, w: 390, h: 900, wait: 10000 });
   await pg.evaluate(() => switchTab('inbound')); await sleep(1200);
   const tabs = await pg.evaluate(() => [...document.querySelectorAll('#inbound-head [data-in-sub]')].map(b => b.getAttribute('data-in-sub') + ':' + b.textContent.replace(/\s+/g, ' ').trim()));
-  ok(tabs.length === 4 && /all:.*الكلّ 4/.test(tabs[0]) && /po:.*مشتريات 2/.test(tabs[1]) && /trf:.*نقل 1/.test(tabs[2]) && /ret:.*مرتجعات 1/.test(tabs[3]), '① التبويبات بعدّاداتها (التسوية مو نقل): ' + JSON.stringify(tabs));
+  ok(tabs.length === 5 && /in:.*من أشخاص 0/.test(tabs[4]) && /all:.*الكلّ 4/.test(tabs[0]) && /po:.*مشتريات 2/.test(tabs[1]) && /trf:.*نقل 1/.test(tabs[2]) && /ret:.*مرتجعات 1/.test(tabs[3]), '① التبويبات بعدّاداتها (التسوية مو نقل): ' + JSON.stringify(tabs));
   const vis = () => pg.evaluate(() => ['section-inbound', 'section-intrf', 'section-returned'].map(id => !document.getElementById(id).classList.contains('hidden') ? 1 : 0).join(''));
   ok(await vis() === '111', '② «الكلّ» ⇐ مشتريات + نقل + مرتجعات');
   await pg.evaluate(() => document.querySelector('[data-in-sub="trf"]').click()); await sleep(500);

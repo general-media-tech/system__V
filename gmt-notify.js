@@ -160,6 +160,15 @@
       },
       tone: 'warn'
     },
+    /* (ORD-F30 · seq A1373) شحنة جاية من شخص (بلا فاتورة) وصلت مكتب الشركة */
+    {
+      id: 'free_inbound_arrived',
+      title: '📨 شحنة جاية إلك من شخص وصلت مكتب شركة الشحن — روح استلمها',
+      why: 'شحنة سجّلتها من «➕ شحنة جاية إلي» (مرتجع/شي بعتلك ياه شخص) وصلت مكتب الشركة (الفحص كلّ ١٥ د) — بعد ما تستلمها اضغط «✅ استلمتها».',
+      go: { label: 'الأوردرات ⇐ 📥 لازم نستلم ⇐ من أشخاص', href: 'orders.html?tab=inbound&in=in&stage=arr' },
+      run: function () { return countOf('gmt_shipments', 'ref_type=eq.inbound&voided=is.false&received_at=is.null&carrier_live->>cls=in.(branch,got)'); },
+      tone: 'warn'
+    },
     {
       id: 'returns_at_office',
       title: '↩️ مرتجعات وصلت لمكتب الشحن — روح استلمها',
