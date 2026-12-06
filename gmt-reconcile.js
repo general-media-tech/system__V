@@ -103,12 +103,12 @@
       await liveQty(S.items.filter(function (i) { return i.id; }).map(function (i) { return String(i.id); }));
       S.items.forEach(function (i) { if (i.id && S.live[i.id]) i.system = Number(S.live[i.id][bk]) || 0; });
       await loadRest();
-      var _d = rec.details, _who = _d.source === 'pos' ? ' · جرد نقطة البيع «' + (rec.branch_name || rec.branch_key) + '» بواسطة ' + (rec.counted_by || '—') + ' · ' + String(rec.created_at || '').slice(0, 16).replace('T', ' ') : '';
+      var _d = rec.details, _who = (_d.source === 'pos' || _d.source === 'cycle') ? (_d.source === 'cycle' ? ' · 🔄 العدّ الدوّار «' : ' · جرد نقطة البيع «') + (rec.branch_name || rec.branch_key) + '» بواسطة ' + (rec.counted_by || '—') + ' · ' + String(rec.created_at || '').slice(0, 16).replace('T', ' ') : '';
       say(_d.status === 'applied' ? '✅ طُبّقت هذه التسوية ' + (_d.applied_at || '').slice(0, 16).replace('T', ' ') + ' — ' + (_d.numbers || []).join(' + ')
         : _d.status === 'returned' ? '↩️ أُرجعت للفرع: ' + (_d.returned_note || '') + _who
         : _d.status === 'submitted' ? '📥 بانتظار مراجعتك' + _who + ' — لا شيء يُكتب على المخزون قبل «اعتماد التسوية»'
         : '📝 مسودة — لا شيء يُكتب على المخزون قبل «اعتماد التسوية»');
-      var _z = $('[data-zero]'); if (_z) _z.checked = _d.source !== 'pos';   /* جرد نقطة البيع جزئيّ ⇒ لا تصفير افتراضياً */
+      var _z = $('[data-zero]'); if (_z) _z.checked = _d.source !== 'pos' && _d.source !== 'cycle';   /* جرد نقطة البيع والعدّ الدوّار (INV-D06 ②) جزئيّين ⇒ لا تصفير افتراضياً */
       paint();
     }
     /* ما في الفرع الآن (كمّية ≠ 0) ولا سطر له في الجرد ⇐ «لم يُعدّ» — يصير 0 عند «تصفير الفرع» */
@@ -185,7 +185,7 @@
       summary();
       var det = S.rec.details || {};
       $('[data-revert]').hidden = !(det.status === 'applied' && det.backup && !det.reverted_at);
-      $('[data-return]').hidden = !(det.status === 'submitted' || det.status === 'resubmitted');
+      $('[data-return]').hidden = !(det.status === 'submitted' || det.status === 'resubmitted') || det.source === 'cycle';   /* العدّ الدوّار من الجرد مو من نقطة بيع ⇐ ما في «إرجاع للفرع» (عدّل الرقم هون واعتمد) */
       $('[data-reopen]').hidden = det.status !== 'returned';
       var isAdd = det.mode === 'add'; $('[data-zero]').parentNode.hidden = isAdd; $('[data-apply]').textContent = isAdd ? '➕ إصدار فاتورة إضافية…' : '✅ اعتماد التسوية…';
       if (S.f === 'rest') { $('[data-body]').innerHTML = restHtml() || '<div class="msg" style="padding:20px">كلّ ما في الفرع معدود.</div>'; $('[data-apply]').disabled = det.status === 'applied'; $('[data-save]').disabled = det.status === 'applied'; return; }

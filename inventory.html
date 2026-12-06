@@ -2305,7 +2305,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-core.js?v=20261206a49"></script>
   <script src="gmt-packages.js?v=20261128a9" defer></script>
   <script src="gmt-browser.js?v=20261128a3" defer></script>
-  <script src="gmt-reconcile.js?v=20261205a46" defer></script>
+  <script src="gmt-reconcile.js?v=20261207a62" defer></script>
   <script src="gmt-balance.js?v=20261205a37" defer></script>
   <script src="gmt-lens.js?v=20261205a43" defer></script>
   <script src="gmt-suggest.js?v=20261203c2"></script>
@@ -2336,6 +2336,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-staff.js?v=20261206a53"></script>
 <script src="gmt-prodmoves.js?v=20261205a40"></script>
 <script src="gmt-photoboard.js?v=20261207a60"></script><!-- (INV-D05) لوحة التصوير -->
+<script src="gmt-trust.js?v=20261207a62"></script><!-- (INV-D06 ⑧②) ثقة الرقم + العدّ الدوّار -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
      index.html**. أي: كلفةٌ بلا مقابل. (تأكّدتُ: لا نداءَ له في هذا الملفّ.) -->
@@ -2681,6 +2682,10 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
     <!-- (INV-D05 · المالك seq 993/994) 📸 لوحة التصوير: المنتجات اللي بدها تصوير + نوع كلّ صورة ونسبة اكتمال الأرشيف البصري -->
     <button class="btn btn-sm" id="photo-btn" onclick="openPhotoBoard()" style="display:none;background:#ecfdf5;color:#047857;border:1.5px solid #6ee7b7;font-weight:800;" title="لوحة التصوير: المنتجات اللي ما إلها صورة فعلية صوّرناها نحن (والواصلة بفاتورة أوّلاً) — صوّر وارفع وحدّد نوع الصورة">
       📸 التصوير <b id="photo-n"></b>
+    </button>
+    <!-- (INV-D06 ⑧② · seq A1389) 🔄 العدّ الدوّار الأسبوعي (عدّ أعمى ⇐ مطابقة الجرد) + 🎯 ثقة الرقم لكلّ منتج -->
+    <button class="btn btn-sm" id="cycle-btn" onclick="openCycleCount()" style="display:none;background:#f5f3ff;color:#6d28d9;border:1.5px solid #c4b5fd;font-weight:800;" title="العدّ الدوّار: كلّ أسبوع الأعلى قيمة وحركة اللي ما انعدّت آخر ٤ أسابيع — عدّ أعمى بيروح لمطابقة الجرد · وثقة الرقم لكلّ منتج">
+      🔄 العدّ الدوّار <b id="cycle-n"></b>
     </button>
     <button class="btn btn-sm" id="browser-btn" onclick="openProductBrowser()" style="display:none;background:#eff6ff;color:#1d4ed8;border:1.5px solid #93c5fd;font-weight:800;" title="كلّ منتجٍ وحده: صفحته في المتجر وبطاقته في الجرد — راجِعه واختمه «رُوجع» وانتقل للتالي">
       🔎 متصفّح المنتجات
@@ -3117,6 +3122,12 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
     <button class="more-action-btn" onclick="closeMoreSheet(); openPhotoBoard();">
       <div class="more-action-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
       <span class="more-action-label">التصوير</span>
+    </button>
+
+    <!-- (INV-D06 ⑧②) 🔄 العدّ الدوّار من الموبايل -->
+    <button class="more-action-btn" id="cycle-more" onclick="closeMoreSheet(); openCycleCount();">
+      <div class="more-action-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/><path d="M9 12l2 2 4-4"/></svg></div>
+      <span class="more-action-label">العدّ الدوّار</span>
     </button>
 
     <button class="more-action-btn" onclick="closeMoreSheet(); openMissingReport();">
@@ -7592,6 +7603,7 @@ function openDetailModal(id) {
   // زر كشف حركة المنتج (بيع/إرجاع/نقل/شراء)
   html += `<button onclick="gmtManageProduct('${escHtml(String(p.id))}')" style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:12px 0 8px;background:#D5001C;color:#fff;border:0;border-radius:12px;padding:12px;font-family:inherit;font-weight:900;font-size:14px;cursor:pointer;">إدارة هذا المنتج — الوصف · المتجر · التصنيف · المواصفات</button>
   <button data-admin="مواصفات من علي بابا" onclick="gmtSpecsFromAlibaba('${escHtml(String(p.id))}')" style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:8px 0;background:#0f1219;color:#fff;border:0;border-radius:12px;padding:10px;font-family:inherit;font-weight:900;font-size:13px;cursor:pointer;">مواصفات تلقائية من علي بابا — بصورة المنتج واسمه</button>
+  ${(window.GMTTrust && _invIsAdmin()) ? GMTTrust.detailHtml(p, _invPhotoBranches()) : ''}
   ${(window.GMTPhotoBoard && GMTPhotoBoard.needsPhoto(p)) ? `<button data-photo-need onclick="closeModal('detail-modal');openPhotoBoard('${escHtml(String(p.id))}')" style="width:100%;margin-top:10px;background:#fffbeb;color:#92400e;border:1.5px dashed #f59e0b;border-radius:11px;padding:9px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit">📸 يحتاج تصوير — ${escHtml(GMTPhotoBoard.statusName(GMTPhotoBoard.statusOf(p)))} · صوّره الآن</button>` : ''}
   <button onclick="openProductMovement('${escHtml(String(p.id))}','${escHtml((p.barcode||'').replace(/'/g,''))}')" style="width:100%;margin-top:14px;background:linear-gradient(135deg,#0369a1,#0ea5e9);color:#fff;border:none;border-radius:11px;padding:12px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;">
     <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 8v4l3 3M3 12a9 9 0 1018 0 9 9 0 00-18 0z"/></svg>
@@ -8446,6 +8458,8 @@ function paintReviewBtn() {
   b.style.display = on ? '' : 'none';
   const bb = document.getElementById('browser-btn'); if (bb) bb.style.display = on && window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin() ? '' : 'none';
   const phb = document.getElementById('photo-btn'); if (phb) { phb.style.display = on ? '' : 'none'; paintPhotoN(); }
+  const cyb = document.getElementById('cycle-btn'); if (cyb) { cyb.style.display = on && _invIsAdmin() ? '' : 'none'; if (on && _invIsAdmin()) paintCycleN(); }
+  const cym = document.getElementById('cycle-more'); if (cym) cym.style.display = _invIsAdmin() ? '' : 'none';
   const rcb = document.getElementById('reconcile-btn'); if (rcb) rcb.style.display = on && window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin() ? '' : 'none';
   const blb = document.getElementById('balance-btn'); if (blb) blb.style.display = rcb ? rcb.style.display : 'none';
   if (!on) return;
@@ -8472,6 +8486,25 @@ function openPhotoBoard(onlyId) {
   });
 }
 window.openPhotoBoard = openPhotoBoard;
+/* ══ (INV-D06 ⑧ «ثقة الرقم» + ② «العدّ الدوّار» · الخطّ٤ §٦ · seq A1389) — المكوّن المشترك gmt-trust.js ══ */
+function _invIsAdmin() { try { return !!(window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()); } catch (_) { return false; } }
+function paintCycleN() {
+  const el = document.getElementById('cycle-n'); if (!el || !window.GMTTrust) return;
+  GMTTrust.load().then(() => {
+    const n = _invPhotoBranches().reduce((s, b) => s + GMTTrust.cycleList(allProducts, b).due.length, 0);
+    el.textContent = n ? '(' + n + ')' : '✓';
+  }).catch(() => {});
+}
+window.paintCycleN = paintCycleN;
+function openCycleCount(tab) {
+  if (!window.GMTTrust) { showToast('العدّ الدوّار لسّا عم يتحمّل — جرّب بعد ثانية', 'warning'); return; }
+  GMTTrust.open({
+    products: () => allProducts, branches: _invPhotoBranches(), who: () => posWho(), tab: tab || 'cycle',
+    onOpenProduct: p => { try { openDetailModal(p.id); } catch (_) {} },
+    onSubmitted: () => { paintCycleN(); try { if (typeof paintReconcileN === 'function') paintReconcileN(); } catch (_) {} }
+  });
+}
+window.openCycleCount = openCycleCount;
 /* ══ (المالك seq 207 · 208) «منتجات كثيرة تحمل نفس الصورة ونفس التصنيف (الأغطية · الكفرات) — ما في داعي نرفع لكل واحدة صور جديدة،
    كلهم يكونوا نفس الصورة أو نفس الصور لتخفيف استهلاك القاعدة والرفع اليدوي» · «الأساسية الأحمر والصور الأخرى تُعرض — لكلٍّ أكثر من صورة».
    الصور المتطابقة المحتوى (المرفوعة مرّةً لكل منتج) تُجمع ببصمتها ⇒ تختار الأساسية (والمشتركة معها) ⇒ تصير **رابطاً واحداً** لكل المنتجات،
@@ -17088,7 +17121,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261207a61"></script>
+<script src="gmt-whatsnew.js?v=20261207a62"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261127b45" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
