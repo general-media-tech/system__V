@@ -14,7 +14,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.waitForFunction(() => !!document.querySelector('#gmt-lens [data-file]'), null, { timeout: 8000 });
   await pg.waitForFunction(() => !!window.GMTLensLocal, null, { timeout: 15000 }).catch(() => {});
   await pg.evaluate(() => { if (window.GMTLensLocal) GMTLensLocal.barcode = async () => 'LE77'; });
-  await (await pg.$('#gmt-lens [data-file]')).setInputFiles(path.join(__dirname, '_rb', 'a.png'));
+  /* الصورة نفسها ما بتفرق (GMTLensLocal.barcode مزيّفة) — صورة ١×١ بالذاكرة بدل ملفّ _rb/a.png اللي ما كان بالمستودع */
+  await (await pg.$('#gmt-lens [data-file]')).setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==', 'base64') });
   await sleep(4000);
   const r = await pg.evaluate(() => ({ pd: window.__pd, open: !!document.getElementById('gmt-lens') }));
   const pid = await pg.evaluate(() => (allProducts.find(p => p.barcode === 'LE77') || {}).id);
