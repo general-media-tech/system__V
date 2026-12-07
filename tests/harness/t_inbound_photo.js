@@ -11,6 +11,8 @@ const get = async (t, q) => (await fetch(H.M + '/rest/v1/' + t + '?' + q)).json(
   const { browser, pg, errs } = await H.open('orders.html', { init: H.ADMIN_INIT, w: 390, h: 900, wait: 10000 });
   await pg.evaluate(() => { window.__forms = []; window.__ans = []; window.__toasts = [];
     GMTAsk.form = async (m, o) => { window.__forms.push({ m, f: o.fields.map(x => [x.k, x.value]) }); const v = window.__ans.shift(); if (!v) return null; if (o.submit) { const r = o.submit(v); if (r !== true) return null; } return v; };
+    /* (ORD-F32) «شحنة جاية إلي» صارت نافذة لحالها (GMTInbound.ui.free) */
+    GMTInbound.ui.free = async (o) => { window.__forms.push({ m: o.msg, f: Object.entries(o.values || {}) }); const v = window.__ans.shift(); if (!v) return null; if (o.submit) { const r = o.submit(v); if (r !== true) return null; } return v; };
     GMTAsk.choose = async () => window.__choose;
     const st = window.showToast; window.showToast = (m, k) => { window.__toasts.push(m); try { st && st(m, k); } catch (_) {} };
     window.__read = {}; GMTReceipt.readMufti = async () => window.__read;

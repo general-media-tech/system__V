@@ -13,6 +13,8 @@ const get = async (t, q) => (await fetch(H.M + '/rest/v1/' + t + '?' + q)).json(
   const { browser, pg, errs } = await H.open('orders.html', { init: H.ADMIN_INIT, w: 390, h: 900, wait: 10000 });
   await pg.evaluate(() => { window.__ans = []; window.__err = [];
     GMTAsk.form = async (m, o) => { const v = window.__ans.shift(); if (!v) return null; if (o.submit) { const r = o.submit(v); if (r !== true) { window.__err.push(r && r.error); return null; } } return v; };
+    /* (ORD-F32) «شحنة جاية إلي» صارت نافذة لحالها (GMTInbound.ui.free) — نفس الأجوبة */
+    GMTInbound.ui.free = async (o) => { const v = window.__ans.shift(); if (!v) return null; if (o.submit) { const r = o.submit(v); if (r !== true) { window.__err.push(r && r.error); return null; } } return v; };
     GMTAsk.confirm = async () => true; GMTAsk.prompt = async () => 'انسجّلت غلط'; GMTAsk.choose = async () => window.__choose; });
   await pg.evaluate(() => switchTab('inbound')); await sleep(1500);
   /* ③ الواصلة ⇐ أحمر */

@@ -64,6 +64,18 @@
     return c && c[0];
   }
   /* الفتح: نافذة فاضية فوراً (كي ما يمنعها المتصفّح) ⇒ رابط موقَّع من الخادم ⇒ تنفتح عليه */
+  /* (ORD-F32 · A1392 «عرض ايصال الشحن ما عم يطلع مثل الاوردرات») الرابط الموقَّع لحاله ⇐ نافذة الإيصال جوّا الصفحة (مو تبويب جديد) */
+  async function urlOf(path) {
+    var getTok = function () { try { return (g.GMTAuth && GMTAuth.admin && GMTAuth.admin.token) ? GMTAuth.admin.token() : (g.GMTAuth && GMTAuth.token ? GMTAuth.token() : ''); } catch (_) { return ''; } };
+    var tok = getTok();
+    if (!tok && g.GMTAuth && GMTAuth.admin && GMTAuth.admin.login) { var nm = await GMTAuth.admin.login('📄 فتح الإيصال والمستندات'); if (!nm) return null; tok = getTok(); }
+    if (!tok) throw new Error('🔒 ما انفتحت جلسة الإدارة — جرّب مرّة تانية');
+    var M = db(), r = await fetch(M.url + '/functions/v1/gmt-admin', { method: 'POST', cache: 'no-store', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 'doc_url', path: path, token: tok }) });
+    var j = null; try { j = await r.json(); } catch (_) {}
+    if (r.status === 401 || (j && j.error === 'auth')) throw new Error('انتهت جلسة الإدارة — ادخل الإدارة من جديد');
+    if (!r.ok || !j || !j.url) throw new Error(r.status === 404 ? 'الملف مو موجود بالتخزين' : 'تعذّر فتح المستند (HTTP ' + r.status + ')');
+    return j.url;
+  }
   async function openDoc(doc) {
     /* (seq B1272 «شو هالتخبيص … انا هون ادمن») الرمز مكانه GMTAuth.admin.token (كان GMTAuth.token — مو موجود ⇒ دايماً فاضي ⇒ «ادخل الإدارة» حتى للأدمن).
        وإذا الجلسة انتهت فعلاً ⇐ نافذة الدخول نفسها (مو تنبيه بيوقفك) ⇐ بعد الدخول بيكمّل لحاله */
@@ -169,6 +181,6 @@
     if (!r.ok || !j || !j.url) return null;
     var f = await fetch(j.url); return f.ok ? await f.blob() : null;
   }
-  g.GMTPoDocs = { blobOf: blobOf, guessKind: guessKind, pathFor: pathFor, sizeTxt: sizeTxt, loadCounts: loadCounts, countOf: countOf, list: list, upload: upload, openDoc: openDoc, voidDoc: voidDoc, panel: panel, KIND: KIND };
+  g.GMTPoDocs = { blobOf: blobOf, guessKind: guessKind, pathFor: pathFor, sizeTxt: sizeTxt, loadCounts: loadCounts, countOf: countOf, list: list, upload: upload, openDoc: openDoc, urlOf: urlOf, voidDoc: voidDoc, panel: panel, KIND: KIND };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTPoDocs;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -14,7 +14,7 @@ declare
   o record; x jsonb; d jsonb; m jsonb := '{}'::jsonb; resp record; part text[]; pv_ text;
   nums text[] := '{}'; phs text[] := '{}'; pj jsonb; v_us text; ids text[] := '{}'; tbls text[] := '{}'; provs text[] := '{}'; prevs jsonb[] := '{}';
   i int; j int; c text; pv jsonb; nv jsonb; n text; body jsonb; fn text;
-  v_checked int := 0; v_changed int := 0; v_err int := 0; v_note text := null; a_po text[] := '{}'; a_tr text[] := '{}'; a_in text[] := '{}'; s_list text; s_n int;
+  v_checked int := 0; v_changed int := 0; v_err int := 0; v_note text := null; a_po text[] := '{}'; a_tr text[] := '{}'; a_in text[] := '{}'; a_ret text[] := '{}'; s_list text; s_n int;
 begin
   select key into k from public.gmt_keepalive_targets where project = 'ysawzwtmodkqqbqoiojj';
   if k is null then raise exception 'no main key'; end if;
@@ -78,6 +78,8 @@ begin
     if tbls[j] = 'po' then update public.import_log set carrier_live = nv where id = ids[j]::bigint;
     else update public.gmt_shipments set carrier_live = nv, updated_at = now() where id = ids[j]::uuid; end if;
     v_changed := v_changed + 1;
+    /* (ORD-F32 · A1391 «بيعطيني اشعارات على تغيير الحالي» — متل الأوردرات: مرتجع عند الشركة كمان) */
+    if (pv is null or pv = 'null'::jsonb or pv->>'cls' <> c) and c = 'ret' then a_ret := a_ret || (tbls[j] || ':' || ids[j]); end if;
     if (pv is null or pv = 'null'::jsonb or pv->>'cls' <> c) and c in ('branch', 'got') then
       if tbls[j] = 'po' then a_po := a_po || ids[j]; elsif tbls[j] = 'inb' then a_in := a_in || ids[j]; else a_tr := a_tr || ids[j]; end if;
     end if;
@@ -119,13 +121,33 @@ begin
         from public.gmt_shipments s3 where s3.id::text = any(a_in) and s3.dest_branch is not null
         on conflict do nothing;
     end if;
+    /* (ORD-F32) شحنة جاية صارت «مرتجع عند الشركة» ⇐ الأدمن فوراً */
+    if array_length(a_ret, 1) > 0 then
+      insert into public.gmt_push_queue(kind, topic, data, dedupe_key, send_after) values ('po_arrived', 'admin',
+        jsonb_build_object('t', '⚠️ ' || array_length(a_ret, 1) || ' شحنة جاية إلنا صارت «مرتجع» عند شركة الشحن — تابع معهن', 'b', 'افتح الأوردرات ⇐ 📥 لازم نستلم', 'u', 'orders.html?tab=inbound'),
+        'in_ret:' || md5(array_to_string(a_ret, ',')), now()) on conflict do nothing;
+    end if;
   exception when others then v_note := coalesce(v_note || ' · ', '') || 'notify: ' || left(sqlerrm, 120);
+  end;
+  /* (ORD-F32 · «وبيضل عم يراجعهم بوت» — متل الأوردرات R3) مراجعة يوميّة: شحنة جاية بالطريق وحالتها ما تغيّرت ٤٨ س ⇐ إشعار واحد باليوم (gmt_push_daily_once) */
+  begin
+    select string_agg(t, '  ·  '), count(*) into s_list, s_n from (
+      select coalesce(l.inv_number, '#' || l.id::text) || ' · ' || coalesce(l.supplier, '') t from public.import_log l
+        where l.status = 'transit' and l.inv_type = 'instant' and l.carrier_live->>'cls' = 'road' and (l.carrier_live->>'changed_at')::timestamptz < now() - interval '48 hours'
+      union all select coalesce(s.ref_no, '') || ' · نقل' from public.gmt_shipments s join public.branch_stock_transfers t on t.id::text = s.ref_id
+        where not s.voided and s.ref_type = 'transfer' and t.status = 'pending' and s.carrier_live->>'cls' = 'road' and (s.carrier_live->>'changed_at')::timestamptz < now() - interval '48 hours'
+      union all select coalesce(s.sender_name, '') || ' · ' || coalesce(s.ref_no, '') from public.gmt_shipments s
+        where not s.voided and s.ref_type = 'inbound' and s.received_at is null and s.carrier_live->>'cls' = 'road' and (s.carrier_live->>'changed_at')::timestamptz < now() - interval '48 hours') z;
+    if s_n > 0 then insert into public.gmt_push_queue(kind, topic, data, dedupe_key, send_after) values ('po_arrived', 'admin',
+      jsonb_build_object('t', '⚠️ ' || s_n || ' شحنة جاية ما تحرّكت عند الشركة من ٤٨ ساعة — تابع معهن', 'b', s_list, 'u', 'orders.html?tab=inbound'),
+      'in_stale:' || current_date, now()) on conflict do nothing; end if;
+  exception when others then v_note := coalesce(v_note || ' · ', '') || 'stale: ' || left(sqlerrm, 120);
   end;
   /* (🐞 A1392) كلّ القراءات فشلت ⇐ إشعار للأدمن مرّة باليوم (طُبّق: a1392_carrier_broken_alert · وa1392_mufti_phone4 · a1392_inbound_us_phone4) */
   if v_note like '%page_changed%' or (v_err > 0 and v_err >= v_checked) then
     begin insert into public.gmt_push_queue(kind, topic, data, dedupe_key, send_after) values ('escalate', 'admin',
-      jsonb_build_object('t', '🛑 تتبّع الشحنات الجاية إلنا واقف', 'b', case when v_us is null then 'المفتي صار بيطلب آخر ٤ أرقام من جوال المستلم — اكتبها مرّة بشحنة جاية (الأوردرات ⇐ 📥)' else 'كلّ القراءات فشلت (' || coalesce(v_note, v_err || ' خطأ') || ')' end, 'u', 'orders.html?tab=inbound'),
-      'inbound_broken:' || current_date, now()) on conflict do nothing;
+      jsonb_build_object('t', '🛑 تتبّع الشحنات الجاية إلنا واقف', 'b', case when v_us is null then 'المفتي صار بيطلب آخر ٤ أرقام من جوال المستلم — افتح الأوردرات ⇐ 📥 ⇐ الشريط الأحمر 🛑 واكتبها مرّة وحدة' else 'كلّ القراءات فشلت (' || coalesce(v_note, v_err || ' خطأ') || ')' end, 'u', 'orders.html?tab=inbound'),
+      'inbound_broken:' || current_date, now()) on conflict do nothing;   -- (🐞 A1399) «مرّة باليوم» صارت مضمونة بتريغر gmt_push_daily_once (فهرس التكرار كان pending بس)
     exception when others then null; end;
   end if;
   return jsonb_build_object('checked', v_checked, 'changed', v_changed, 'errors', v_err, 'arrived', coalesce(array_length(a_po, 1), 0) + coalesce(array_length(a_tr, 1), 0) + coalesce(array_length(a_in, 1), 0), 'note', v_note);
