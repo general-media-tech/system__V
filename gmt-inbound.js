@@ -59,7 +59,7 @@
     /* (ORD-F30 · seq A1373) شحنة جاية إلنا من شخص بلا فاتورة (مرتجع · شي بعتلي · صيانة) — لسّا ما انستلمت */
     try { var fr = await fetch(M.url + '/rest/v1/gmt_shipments?ref_type=eq.inbound&voided=eq.false&received_at=is.null&select=*&order=created_at.desc', { headers: hdr(M), cache: 'no-store' });
       FREE = fr.ok ? ((await fr.json()) || []) : FREE; } catch (_) {}
-    dedupFree();
+    dedupFree(); autoGotFree();
     if (!US4) await loadUs4();
     return ROWS;
   }
@@ -300,6 +300,17 @@
     if (p) return p.inv_number || ('#' + p.id);
     for (var k in SHP) { var sh = SHP[k]; if (sh && dig(sh.tracking_number) === n && same(sh.shipping_company)) { var t = TRF.find(function (y) { return String(y.id) === String(k); }); return (t && t.transfer_number) || sh.ref_no || 'نقل'; } }
     return null;
+  }
+  /* (ORD-F37 · seq A1413 «يقول لي هاي انتم استلمتوها وهو استلم — افتح التطبيق لحتى تحدث حالتها») شحنة من شخص (بلا فاتورة ولا مخزون)
+     والشركة بتقول «انسلّمت للمرسل إليه» ⇐ بتنسجّل مستلمة لحالها (السيرفر كمان بيعملها كلّ ربع ساعة — gmt_inbound_sweep) · المشتريات والنقل لأ: فيها مخزون ⇐ بتضلّ «أكّد» */
+  function autoGotFree() {
+    var keep = [];
+    FREE.forEach(function (x) {
+      if (stageOf(freeLive(x)) !== 'got') { keep.push(x); return; }
+      patchFree(x.id, { received_at: new Date().toISOString(), received_by: 'تلقائي — ' + (x.shipping_company || 'شركة الشحن') + ' سلّمتها' }).catch(function () {});
+      try { showToast('✅ ' + (x.sender_name || 'شحنة') + (x.tracking_number ? ' (' + x.tracking_number + ')' : '') + ' — الشركة سلّمتها ⇐ انسجّلت «استلمناها»' + (x.reason === 'ret' ? ' · ↩️ إذا مرتجع أوردر: رجّعه للمخزون من بطاقة الأوردر' : ''), 'ok'); } catch (_) {}
+    });
+    FREE = keep;
   }
   function dedupFree() {
     var keep = [];
@@ -575,6 +586,13 @@
   var IB = 'w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors';
   function icoBtn(attr, id, cls, title, inner) { return '<button type="button" ' + attr + '="' + esc(id) + '" class="' + IB + ' ' + cls + '" title="' + esc(title) + '">' + inner + '</button>'; }
   function rcptI() { try { return typeof rcptIcon === 'function' ? rcptIcon() : '🧾'; } catch (_) { return '🧾'; } }
+  function waOf(ph, txt) { var d = String(ph || '').replace(/\D/g, ''); if (/^0/.test(d)) d = '963' + d.slice(1); else if (/^9\d{8}$/.test(d)) d = '963' + d; return 'https://wa.me/' + d + (txt ? '?text=' + encodeURIComponent(txt) : ''); }
+  /* (ORD-F39 · A1413 + دستور الأداة: بحث واحد) «بحث سريع» فوق صار يفلتر الشحنات الجاية كمان: رقم الفاتورة/النقل · المورّد/المرسل · رقم الإيصال · القطع */
+  function qNow() { var e = doc.getElementById('searchInput'); return e ? String(e.value || '').toLowerCase().trim() : ''; }
+  function hit(q, parts) { if (!q) return true; var t = parts.filter(Boolean).join(' ').toLowerCase(); return q.split(/\s+/).every(function (w) { return t.indexOf(w) !== -1; }); }
+  function qPo(q, x) { return hit(q, [x.inv_number, x.supplier, x.tracking_number, x.shipping_company, brName(x.dest_branch), itemsLine(x)]); }
+  function qTrf(q, x) { var sh = trfShip(x); return hit(q, [x.transfer_number, x.title, x.note, brName(x.from_branch, x.from_branch_name), brName(x.to_branch, x.to_branch_name), sh && sh.tracking_number, sh && sh.shipping_company]); }
+  function qFree(q, x) { return hit(q, [x.sender_name, x.sender_phone, x.tracking_number, x.shipping_company, x.link_ref, x.note, brName(x.dest_branch)]); }
   function lucI(n) { return '<i data-lucide="' + n + '" class="w-4 h-4"></i>'; }
   function rowOf(primary, icons) {   /* نفس otherButtonsHTML: لحدّ ٣ أيقونات جنب الزرّ الكبير — الزيادة لسطر تاني */
     var html = icons.filter(Boolean).join(''), n = icons.filter(Boolean).length;
@@ -582,7 +600,9 @@
   }
   function liveChip(L, b, co) {
     if (!L || !L.status || L.__err) return '';
-    var m = b === 'arr' ? ['📍 وصلت — روح استلمها', 'bg-red-50 border-red-300 text-red-700'] : ['🚚 على الطريق', 'bg-yellow-50 border-yellow-200 text-yellow-800'];
+    /* (ORD-F37 · seq A1413) «انتم استلمتوها» عند الشركة ⇐ مو «روح استلمها» — أخضر «سلّمتها إلنا — أكّد» */
+    var m = stageOf(L) === 'got' ? ['✅ الشركة سلّمتها إلنا — أكّد الاستلام', 'bg-emerald-50 border-emerald-300 text-emerald-800']
+      : b === 'arr' ? ['📍 وصلت — روح استلمها', 'bg-red-50 border-red-300 text-red-700'] : ['🚚 على الطريق', 'bg-yellow-50 border-yellow-200 text-yellow-800'];
     return '<div class="mb-2 flex flex-wrap gap-1.5 items-center"><span class="inline-block border rounded-lg px-2 py-0.5 text-[11px] font-black ' + m[1] + '">' + m[0] + '</span>' +
       '<span class="text-[11px] font-bold text-gray-500">' + esc(co || 'الشركة') + ': ' + esc(L.status) + (L.status_at ? ' <span dir="ltr">' + esc(L.status_at) + '</span>' : '') + '</span></div>';
   }
@@ -730,6 +750,8 @@
       hasN ? icoBtn('data-free-msg', id, 'bg-white border border-gray-200 text-gray-600 hover:text-red-600', 'فرع شركة الشحن (الوجهة)', '🏢') : '',
       x.doc_path ? icoBtn('data-free-doc', id, 'bg-amber-50 border border-amber-200 text-amber-600 hover:bg-amber-100', 'عرض إيصال الشحن', rcptI()) : '',
       x.sender_phone ? '<a href="tel:' + esc(x.sender_phone) + '" class="' + IB + ' bg-white border border-gray-200 text-gray-700 hover:bg-gray-50" title="اتّصل بالمرسل">📞</a>' : '',
+      /* (ORD-F39 · A1413 «شو في شغلات موجوده في الاوردرات … نحتاجه») واتساب للمرسل — متل زرّ الزبون بالأوردر */
+      x.sender_phone ? '<a href="' + esc(waOf(x.sender_phone, 'مرحباً، معكم من مجموعة ميديا تيك.\nبخصوص الشحنة اللي بعتّوها إلنا' + (x.tracking_number ? ' (إيصال ' + (x.shipping_company || '') + ' ' + x.tracking_number + ')' : '') + ':\n')) + '" target="_blank" rel="noopener" data-free-wa="' + esc(id) + '" class="' + IB + ' bg-green-50 border border-green-200 text-green-700 hover:bg-green-100" title="واتساب للمرسل">💬</a>' : '',
       Number(x.fee_usd) > 0 ? '<button type="button" data-free-fee="' + esc(id) + '" class="h-10 px-2.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-center text-emerald-700 text-[11px] font-black shrink-0" title="الأجرة اللي دفعناها مسجّلة مصروف — اضغط لتعدّلها">💵 ' + esc(Number(x.fee_usd)) + '$ ✏️</button>' : '',
       icoBtn('data-free-more', id, 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-lg font-black leading-none', 'خيارات أخرى: تغيير الرقم · أجرة دفعناها · استلمتها · إلغاء', '⋮')
     ];
@@ -849,11 +871,12 @@
     var lists = { arr: doc.getElementById('list-in-arr'), road: doc.getElementById('list-in-road'), wait: doc.getElementById('list-in-wait') };
     if (!lists.arr) return;
     var by = { arr: [], road: [], wait: [] }, fb = curBranch(), stg = g.__inStage || 'all';
-    ROWS.forEach(function (x) { if (fb && brName(x.dest_branch) !== fb) return; by[bucketOf(x)].push(x); });
+    var q = qNow();
+    ROWS.forEach(function (x) { if (fb && brName(x.dest_branch) !== fb) return; if (!qPo(q, x)) return; by[bucketOf(x)].push(x); });
     var lt = doc.getElementById('list-in-trf');
-    if (lt) { var T = TRF.filter(function (x) { return (!fb || brName(x.to_branch, x.to_branch_name) === fb) && (stg === 'all' || trfBucket(x) === stg); }); T.sort(function (a, b) { var o = { arr: 0, road: 1, wait: 2 }; return o[trfBucket(a)] - o[trfBucket(b)]; }); lt.innerHTML = T.length ? T.map(trfCardHTML).join('') : '<p style="font-size:11.5px;color:#94a3b8;font-weight:700;padding:4px 2px">ما في نقل جاي لسّا ما انستلم.</p>'; }
+    if (lt) { var T = TRF.filter(function (x) { return (!fb || brName(x.to_branch, x.to_branch_name) === fb) && (stg === 'all' || trfBucket(x) === stg) && qTrf(q, x); }); T.sort(function (a, b) { var o = { arr: 0, road: 1, wait: 2 }; return o[trfBucket(a)] - o[trfBucket(b)]; }); lt.innerHTML = T.length ? T.map(trfCardHTML).join('') : '<p style="font-size:11.5px;color:#94a3b8;font-weight:700;padding:4px 2px">ما في نقل جاي لسّا ما انستلم.</p>'; }
     var lf = doc.getElementById('list-in-free');
-    if (lf) { var F = FREE.filter(function (x) { return (!fb || brName(x.dest_branch) === fb) && (stg === 'all' || freeBucket(x) === stg); }); F.sort(function (a, b) { var o = { arr: 0, road: 1, wait: 2 }; return o[freeBucket(a)] - o[freeBucket(b)]; });
+    if (lf) { var F = FREE.filter(function (x) { return (!fb || brName(x.dest_branch) === fb) && (stg === 'all' || freeBucket(x) === stg) && qFree(q, x); }); F.sort(function (a, b) { var o = { arr: 0, road: 1, wait: 2 }; return o[freeBucket(a)] - o[freeBucket(b)]; });
       lf.innerHTML = F.length ? F.map(freeCardHTML).join('') : '<p style="font-size:11.5px;color:#94a3b8;font-weight:700;padding:4px 2px">ما في شحنات جاية من أشخاص — «➕ شحنة جاية إلي» فوق</p>'; }
     var showGrp = function (el, on) { if (!el) return; el.style.display = on ? '' : 'none'; var h = el.previousElementSibling; if (h && /^H3$/i.test(h.tagName)) h.style.display = on ? '' : 'none'; };
     ['transit', 'arrived', 'received'].forEach(function (k) { var map = { transit: 'road', arrived: 'arr', received: 'done' }; showGrp(doc.getElementById('list-ret-' + k), stg === 'all' || stg === map[k]); });
@@ -863,8 +886,26 @@
       var bd = doc.getElementById('badge-in-' + k); if (bd) bd.textContent = by[k].length;
       el.innerHTML = by[k].length ? by[k].map(cardHTML).join('') : '<p style="font-size:11.5px;color:#94a3b8;font-weight:700;padding:4px 2px">—</p>';
     });
+    orderSections(fb);
     try { if (g.lucide && lucide.createIcons) lucide.createIcons(); } catch (_) {}
     if (!_cardsBusy && g.GMTPoDocs && GMTPoDocs.loadCounts && !renderCards._docs) { renderCards._docs = 1; _cardsBusy = true; GMTPoDocs.loadCounts().then(function () { _cardsBusy = false; renderCards(); }).catch(function () { _cardsBusy = false; }); }
+  }
+  /* (ORD-F37 · seq A1413 «لازم يطلع لي وصلت اولا في الاعلى») الأقسام التلاتة (مشتريات · نقل · من أشخاص) بتترتّب حسب الأهمّ:
+     سلّمتها الشركة (أكّد) ⇐ وصلت (روح استلمها) ⇐ بالطريق ⇐ بانتظار الشحن — جوّا كلّ قسم كمان الواصلة فوق */
+  function urg(st, hasN) { return st === 'got' ? 4 : st === 'branch' ? 3 : hasN ? 1 : 0; }
+  function orderSections(fb) {
+    var S = [{ id: 'section-inbound', u: 0 }, { id: 'section-intrf', u: 0 }, { id: 'section-infree', u: 0 }];
+    ROWS.forEach(function (x) { if (!fb || brName(x.dest_branch) === fb) S[0].u = Math.max(S[0].u, urg(stageOf(liveOf(x)), !!String(x.tracking_number || '').trim())); });
+    TRF.forEach(function (x) { var sh = trfShip(x); if (!fb || brName(x.to_branch, x.to_branch_name) === fb) S[1].u = Math.max(S[1].u, urg(stageOf(trfLive(x)), !!(sh && String(sh.tracking_number || '').trim()))); });
+    FREE.forEach(function (x) { if (!fb || brName(x.dest_branch) === fb) S[2].u = Math.max(S[2].u, urg(stageOf(freeLive(x)), !!String(x.tracking_number || '').trim())); });
+    var els = S.map(function (o) { o.el = doc.getElementById(o.id); return o; }).filter(function (o) { return o.el && o.el.parentNode; });
+    if (els.length < 2) return;
+    var par = els[0].el.parentNode; if (els.some(function (o) { return o.el.parentNode !== par; })) return;
+    /* الأقسام متتالية ⇐ بنحطّهن مرتّبين بعد اللي قبل أوّلهن بالصفحة («inbound-head») */
+    var first = els.map(function (o) { return o.el; }).sort(function (a, b) { return (a.compareDocumentPosition(b) & 4) ? -1 : 1; })[0];
+    var anchor = first.previousSibling;
+    els.sort(function (a, b) { return b.u - a.u || ['section-intrf', 'section-infree', 'section-inbound'].indexOf(a.id) - ['section-intrf', 'section-infree', 'section-inbound'].indexOf(b.id); });
+    els.forEach(function (o) { par.insertBefore(o.el, anchor ? anchor.nextSibling : par.firstChild); anchor = o.el; });
   }
   /* مراسلة مكتب الوجهة (وين بدنا نستلمها) — من اللي قرأناه عند الشركة (المرسل إليه · الفرع) أو بتختار المكتب · بتنسجّل */
   async function contactOffice(id) {
@@ -961,7 +1002,7 @@
   }
   async function refresh(w, force) {
     if (BUSY) return; BUSY = true;
-    try { await load(); if (force) LIVE = {}; if (w) paint(w); await liveAll(); } catch (_) {} finally { BUSY = false; }
+    try { await load(); if (force) LIVE = {}; if (w) paint(w); await liveAll(); autoGotFree(); } catch (_) {} finally { BUSY = false; }
     if (w) paint(w); strip(doc.getElementById('inbound-strip')); try { renderCards(); } catch (_) {} try { var bi = doc.getElementById('badge-inbound'); if (bi && typeof render === 'function') render(); } catch (_) {}
   }
   /* تشغيل تلقائي بصفحة الأوردرات: الشريط بعد التحميل ⇐ الحالة الحيّة */
