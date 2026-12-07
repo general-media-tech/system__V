@@ -152,7 +152,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-carrierstmt.js?v=20261205a41" defer></script>
 <script src="gmt-podocs.js?v=20261207a66" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
 <script src="gmt-labels.js?v=20261128a1" defer></script><script src="gmt-poreceive.js?v=20261207a71" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
-<script src="gmt-inbound.js?v=20261207a72" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
+<script src="gmt-inbound.js?v=20261207a74" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
 <script src="gmt-serial.js?v=20261125b16" defer></script>
 <script src="gmt-refund.js?v=20261206a53" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
@@ -520,6 +520,15 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             <div id="list-in-road" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5"></div>
             <h3 class="text-[11px] font-black text-amber-700 px-1 mb-2">🕓 بانتظار الشحن (المورّد لسّا ما بعتها) <span id="badge-in-wait" class="text-gray-400">0</span></h3>
             <div id="list-in-wait" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-2"></div>
+        </section>
+        <!-- (ORD-F40 · seq A1413 مقارنة بالأوردرات) «✅ استلمناها» — أرشيف الجاية المستلمة آخر ٣٠ يوم (مشتريات · نقل · من أشخاص) -->
+        <section id="section-indone" class="hidden">
+            <div class="flex items-center gap-2 mb-2 px-1 border-b border-emerald-100 pb-2">
+                <span class="text-lg">✅</span>
+                <h2 class="text-xs font-black text-emerald-700 uppercase tracking-wider flex-1">استلمناها — آخر ٣٠ يوم</h2>
+            </div>
+            <p class="text-[11px] font-bold text-gray-500 px-1 mb-3">مين استلم · إمتى · تلقائي (الشركة سلّمتها) ولّا بالإيد · ومراحلها كلّها 🕒</p>
+            <div id="list-in-done" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-2"></div>
         </section>
         <section id="section-returned">
             <div class="flex items-center gap-2 mb-2 px-1 border-b border-orange-100 pb-2">
@@ -2110,10 +2119,11 @@ function render() {
         } else if (show) renderCardsChunked(document.getElementById('list-' + st), groups[st], seq, currentTab === 'all' ? 12 : CARD_CHUNK);   // «الكل» يجمع خمسة أقسام ⇒ دفعةٌ أصغر لكلٍّ منها
     });
     /* (ORD-F18 · seq B1269) «📥 لازم نستلمها»: بطاقات المشتريات الجاية (من gmt-inbound.js) + عدّاد التبويب = مشتريات + مرتجعات قائمة */
-    { const _sub = window.__inSub || 'all', _on = currentTab === 'inbound';
-      const _si = document.getElementById('section-inbound'); if (_si) _si.classList.toggle('hidden', !(_on && (_sub === 'all' || _sub === 'po')));
-      const _st = document.getElementById('section-intrf'); if (_st) _st.classList.toggle('hidden', !(_on && (_sub === 'all' || _sub === 'trf')));
-      const _sf = document.getElementById('section-infree'); if (_sf) _sf.classList.toggle('hidden', !(_on && (_sub === 'all' || _sub === 'in')));
+    { const _sub = window.__inSub || 'all', _on = currentTab === 'inbound', _dn = (window.__inStage || 'all') === 'done';
+      const _si = document.getElementById('section-inbound'); if (_si) _si.classList.toggle('hidden', !(_on && !_dn && (_sub === 'all' || _sub === 'po')));
+      const _st = document.getElementById('section-intrf'); if (_st) _st.classList.toggle('hidden', !(_on && !_dn && (_sub === 'all' || _sub === 'trf')));
+      const _sf = document.getElementById('section-infree'); if (_sf) _sf.classList.toggle('hidden', !(_on && !_dn && (_sub === 'all' || _sub === 'in')));
+      const _sd = document.getElementById('section-indone'); if (_sd) _sd.classList.toggle('hidden', !(_on && _dn && _sub !== 'ret'));
       const _hd = document.getElementById('inbound-head'); if (_hd) _hd.classList.toggle('hidden', !_on);
       try { const _n = (window.GMTInbound ? GMTInbound.rows().length + GMTInbound.transfers().length + (GMTInbound.free ? GMTInbound.free().length : 0) : 0) + groups.returned.length; setText('badge-inbound', _n); } catch (_) {}
       if (_on && window.GMTInbound && GMTInbound.renderCards) { try { GMTInbound.renderHead(groups.returned); GMTInbound.renderCards(); } catch (e) { console.warn('[inbound]', e); } } }
@@ -11211,7 +11221,7 @@ window.addEventListener('load', function () {
 (function () { let q = null; try { q = new URLSearchParams(location.search); } catch (_) {} const tb = q && q.get('tab'); if (!tb || !/^[a-z]+$/.test(tb)) return; let n = 0;
     const iv = q.get('in'), sg = q.get('stage');
     const t = setInterval(() => { n++; if (typeof switchTab === 'function' && typeof orders !== 'undefined' && document.getElementById('tab-' + tb)) { clearInterval(t);
-        if (iv && /^(all|po|trf|ret|in)$/.test(iv)) window.__inSub = iv; if (sg && /^(all|arr|road|wait)$/.test(sg)) window.__inStage = sg;
+        if (iv && /^(all|po|trf|ret|in)$/.test(iv)) window.__inSub = iv; if (sg && /^(all|arr|road|wait|done)$/.test(sg)) window.__inStage = sg;
         try { const u = new URLSearchParams(location.search); ['tab', 'in', 'stage'].forEach(k => u.delete(k)); history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u : '')); } catch (_) {}
         switchTab(tb); } else if (n > 60) clearInterval(t); }, 300); })();
 /* (ORD-S2 · B1275) فتح أوردر من أيّ مكان بالصفحة (سطر بكشف الشركة …): تبويبه ⇐ البطاقة بالنصّ وإطار أصفر */
@@ -12125,7 +12135,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261207a73"></script>
+<script src="gmt-whatsnew.js?v=20261207a74"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
