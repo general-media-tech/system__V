@@ -2239,6 +2239,7 @@ tr.inv-grp-sep span,.inv-grp-sep-card span{display:inline-block;font-size:12px;f
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
 <script src="gmt-tools.js?v=20261207a65"></script>
+<script src="gmt-planbadge.js?v=20261207a68"></script><!-- (PUR-F21 دَين ①) «🛒 بخطّة شراء» -->
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261130a19"></script>
 <style id="gmt-cv-grid">
@@ -7494,6 +7495,9 @@ function openDetailModal(id) {
     </div>`;
   }
 
+  /* (PUR-F21 دَين ①) «🛒 بخطّة شراء» بجانب المخزون — الخانة بتنملي بعد ما يخلص التحميل */
+  html += `<div data-plan-badge="${escHtml(String(p.id))}" style="margin:0 0 8px;min-height:0"></div>`;
+
   // Basic stats
   html += `<div class="detail-stats">
     <div class="detail-stat highlight">
@@ -7612,6 +7616,7 @@ function openDetailModal(id) {
   <button onclick="closeModal('detail-modal');invGuardedDelete('${escHtml(String(p.id))}')" title="${invDimTitle('حذف المنتج')}" style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;background:#fff5f5;color:#dc2626;border:1.5px solid #fecaca;border-radius:12px;padding:11px;font-family:inherit;font-weight:900;font-size:13px;cursor:pointer;${invDimStyle()}">🗑 حذف هذا المنتج</button>`;
 
   document.getElementById('detail-modal-body').innerHTML = html;
+  try { if (window.GMTPlanBadge) GMTPlanBadge.fill(document.getElementById('detail-modal-body')); } catch (_) {}
   try {
     const _dc = columns.filter(c => c.includeInTotal);
     GMTDist.render(document.getElementById('detail-dist'), { mode: 'product', products: [p], isAdmin: !!(window.GMTRole && GMTRole.isAdmin()),
@@ -17121,7 +17126,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261207a67"></script>
+<script src="gmt-whatsnew.js?v=20261207a68"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261127b45" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

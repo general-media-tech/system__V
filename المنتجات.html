@@ -15,6 +15,7 @@
 <script src="gmt-compat-kb.js?v=20261116d"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-tools.js?v=20261207a65"></script>
+<script src="gmt-planbadge.js?v=20261207a68"></script><!-- (PUR-F21 دَين ①) -->
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261130a19"></script>
 <!-- ══ (2026-10-06 ش) البند ١٣٦: «أداة المنتجات للمستخدم العادي — باركود/بحث + تفاصيل + كتالوج».
@@ -102,6 +103,7 @@ body{padding-bottom:64px}
     ov.innerHTML = '<div class="md">' + (p.image_url ? '<img src="' + esc(p.image_url) + '" style="width:100%;max-height:300px;object-fit:contain;border-radius:14px;background:#f8fafc" onerror="this.remove()">' : '') +
       '<h2 style="margin:10px 0 2px;font-size:18px">' + esc(p.name) + '</h2><div class="st" dir="ltr">' + esc([p.brand, p.barcode].filter(Boolean).join(' · ')) + '</div>' +
       '<div style="font-size:22px;font-weight:900;color:var(--red);margin:6px 0" dir="ltr">$' + (Number(p.price) || 0) + '</div>' +
+      '<div data-plan-badge="' + esc(p.id) + '" style="margin:0 0 6px"></div>' +
       (p.specs && p.specs.__desc ? '<p style="margin:6px 0;color:#334155">' + esc(p.specs.__desc) + '</p>' : '') +
       '<b>التوفّر بالفروع</b><table>' + per + '</table>' +
       (specs ? '<b style="display:block;margin-top:10px">المواصفات</b><table>' + specs + '</table>' : '') +
@@ -109,6 +111,7 @@ body{padding-bottom:64px}
       '<button style="margin-top:12px;width:100%;border:0;background:#0f1219;color:#fff;border-radius:12px;padding:11px;font:inherit;font-weight:800;cursor:pointer" data-x>إغلاق</button></div>';
     ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('[data-x]')) ov.remove(); });
     document.body.appendChild(ov);
+    try { if (window.GMTPlanBadge) GMTPlanBadge.fill(ov); } catch (_) {}
   }
   function catalog() {
     var list = filtered(); if (!list.length) return;
@@ -157,7 +160,7 @@ body{padding-bottom:64px}
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261206a51" defer></script>
 <script src="gmt-pwa.js?v=20261202b82"></script>
-<script src="gmt-whatsnew.js?v=20261207a67"></script>
+<script src="gmt-whatsnew.js?v=20261207a68"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>
