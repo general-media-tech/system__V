@@ -22,7 +22,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok((await pg.evaluate(() => window.__toasts.filter(x => /لازم نستلمها/.test(x)).length)) === 1, '② مرّة وحدة بس لكلّ شحنة');
   await pg.evaluate(() => switchTab('inbound')); await sleep(800);
   const st = await pg.evaluate(() => [...document.querySelectorAll('#inbound-head [data-in-stage]')].map(b => b.getAttribute('data-in-stage') + ':' + b.textContent.replace(/\s+/g, ' ').trim()));
-  ok(st.length === 4 && /arr:.*2/.test(st[1]) && /road:.*1/.test(st[2]) && /wait:.*1/.test(st[3]), '① صفّ المراحل بعدّاداته (وصلت 2 = مشتريات + مرتجع · على الطريق 1 · بانتظار الشحن 1): ' + JSON.stringify(st));
+  ok(st.length === 5 && /^done:/.test(st[4]) && /arr:.*2/.test(st[1]) && /road:.*1/.test(st[2]) && /wait:.*1/.test(st[3]), '① صفّ المراحل بعدّاداته (وصلت 2 = مشتريات + مرتجع · على الطريق 1 · بانتظار الشحن 1 · + «✅ استلمناها» ORD-F40): ' + JSON.stringify(st));
   ok(await pg.evaluate(() => /bg-dark/.test(document.querySelector('[data-in-sub="all"]').className) && /rounded-xl text-sm/.test(document.querySelector('[data-in-sub="all"]').className)), '① شكل التبويبات متل تبويبات الأوردرات');
   await pg.evaluate(() => document.querySelector('[data-in-stage="arr"]').click()); await sleep(600);
   const v = await pg.evaluate(() => ({ arr: document.getElementById('list-in-arr').style.display !== 'none' && /PO-S-ARR/.test(document.getElementById('list-in-arr').innerText), road: document.getElementById('list-in-road').style.display === 'none', wait: document.getElementById('list-in-wait').style.display === 'none', retArr: document.getElementById('list-ret-arrived').style.display !== 'none', retTr: document.getElementById('list-ret-transit').style.display === 'none' }));
