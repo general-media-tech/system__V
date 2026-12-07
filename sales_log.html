@@ -79,6 +79,8 @@ window.GMT_INTERNAL = 1;</script>
   <div class="bar">
     <select id="month" aria-label="الشهر"></select>
     <select id="branch" aria-label="الفرع"><option value="all">كل الأفرع</option></select>
+    <!-- (SALES-D03 · seq A1405) المبيع الحقيقي صار بالأوردرات (آخر فاتورة نقطة بيع ٢٩ أيلول) ⇐ المصدرين سوا -->
+    <select id="src" aria-label="المصدر"><option value="all">كل المصادر</option><option value="pos">🧾 نقطة البيع</option><option value="order">📦 الأوردرات</option></select>
     <input type="search" id="q" placeholder="ابحث عن منتج…" aria-label="بحث">
   </div>
 
@@ -89,6 +91,7 @@ window.GMT_INTERNAL = 1;</script>
     <button class="tab" data-t="branches">🏬 حسب الفرع</button>
     <button class="tab" data-t="days">📅 حسب اليوم</button>
     <button class="tab" data-t="months">📊 مقارنة الشهور</button>
+    <button class="tab" data-t="gaps" data-admin-only hidden>⚠️ فجوات</button>
   </div>
 
   <div class="card"><div class="tw" id="view"><div class="loading">⏳ جارٍ تحميل المبيعات…</div></div></div>
@@ -96,6 +99,8 @@ window.GMT_INTERNAL = 1;</script>
   <div class="note">
     • <b>الربح</b> = سعر البيع − سعر الشراء <b>مع</b> تكاليف الشحن والرسوم (من الجرد). البنود بلا سعر شراء معروف تُعرض بلا ربح.<br>
     • <b>المرتجعات</b> تُطرح من الكميات والمبالغ. فواتير <b>[تدريب]</b> مستثناة دائماً.<br>
+    • <b>📦 الأوردرات</b> تنحسب من لمّا تنشحن (انشحن · وصل · تحصّل) بتاريخ الشحن — المرتجع والمعلّق لأ. الأوردر المربوط بفاتورة نقطة بيع بينحسب مرّة وحدة. قيمة الأوردر بتتوزّع على قطعه حسب سعر مبيع كلّ قطعة.<br>
+    • <b>الكلفة</b> = كلفة القطعة يوم البيع إذا انحفظت بالفاتورة، وإلّا كلفتها الحاليّة بالجرد.<br>
     • قراءة فقط — لا يعدّل أي بيانات.
   </div>
 </div>
@@ -127,6 +132,36 @@ const fmt = n => (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 let INV = [], ITEMS = [], COST = {}, BR = {}, tab = 'products', sortKey = 'revenue', sortDir = -1;
+let PROD = { id: {}, bc: {}, nm: {} }, MIN = {}, UNMATCHED = [], ADM = false;
+const normN = s => String(s == null ? '' : s).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
+/* (SALES-D03) فرع الأوردر مكتوب بالاسم («حلب») ⇐ مفتاحه من سجلّ الفروع الواحد (INV-F06) */
+function brKey(v){
+  v = String(v || '').trim(); if (!v) return '';
+  if (BR[v]) return v;
+  const names = Object.assign({}, (window.GMTBranch && GMTBranch.names) ? GMTBranch.names() : {}, BR);
+  const hit = Object.keys(names).find(k => normN(names[k]) === normN(v) || normN(names[k]).replace(/^ال/, '') === normN(v).replace(/^ال/, ''));
+  return hit || v;
+}
+function prodOfItem(x){
+  return (x.pid != null && PROD.id[String(x.pid)]) || (x.barcode && PROD.bc[String(x.barcode)]) || PROD.nm[normN(x.name)] || null;
+}
+/* أوردر ⇐ «فاتورة» بنفس شكل فواتير النقطة: القيمة = price (قيمة الطلب) · البنود من items_json بالاسم/المعرّف */
+function orderAsSale(o, posIds){
+  if (o.is_deleted) return null;
+  const inv = String(o.invoice_id || o.linked_invoice_id || '');
+  if (inv && posIds.has(inv)) return null;          // انحسب بفاتورة النقطة
+  let its = [];
+  try { its = JSON.parse(o.items_json || '[]'); } catch (_) { its = []; }
+  if (!Array.isArray(its) || !its.length) its = [{ name: o.product || '—', qty: o.qty || 1 }];
+  const id = 'o' + o.id, total = Number(o.price) || 0;
+  const rows = its.map(x => { const p = prodOfItem(x), q = Math.abs(Number(x.qty) || 1); return { p, q, name: p ? p.name : String(x.name || '—'), w: (p && Number(p.price) > 0 ? Number(p.price) : 0) * q }; });
+  const W = rows.reduce((a, r) => a + r.w, 0), Q = rows.reduce((a, r) => a + r.q, 0) || 1;
+  const items = rows.map(r => {
+    if (!r.p) UNMATCHED.push({ order: o.id, name: r.name, qty: r.q, at: o.shipped_at || o.created_at });
+    return { invoice_id: id, product_id: r.p ? r.p.id : null, product_name: r.name, qty: r.q, total: total * (W > 0 ? r.w / W : r.q / Q), src: 'order' };
+  });
+  return { inv: { id, branch_key: brKey(o.prepared_branch || o.branch), branch_name: o.branch, total, sale_type: 'أوردر', customer_name: '', created_at: o.shipped_at || o.created_at, src: 'order', status: o.status }, items };
+}
 
 async function get(path){
   const r = await fetch(DB.url + '/rest/v1/' + path, { headers: H });
@@ -164,12 +199,15 @@ async function load(){
     const [inv, br, prods] = await Promise.all([
       (_adm || _myBr) ? fetchAll('invoices?select=id,branch_key,branch_name,total,sale_type,customer_name,created_at' + (_adm ? '' : '&branch_key=eq.' + encodeURIComponent(_myBr)) + '&order=created_at.desc') : Promise.resolve([]),
       get('inv_columns?is_branch=eq.true&select=key_name,display_name&order=sort_order.asc').catch(()=>[]),
-      _adm ? fetchAll('products?select=id,name,barcode,net_cost,cost_price') : Promise.resolve([]),
+      fetchAll('products?select=id,name,barcode,price' + (_adm ? ',net_cost,cost_price' : '')),
     ]);
+    ADM = _adm;
     INV = inv.filter(i => !isTraining(i));
     (br||[]).forEach(b => BR[b.key_name] = b.display_name);
     if (!_adm) INV = INV.filter(i => i.branch_key === _myBr);
     prods.forEach(p => {
+      PROD.id[String(p.id)] = p; if (p.barcode) PROD.bc[String(p.barcode)] = p; if (p.name && !PROD.nm[normN(p.name)]) PROD.nm[normN(p.name)] = p;
+      if (_adm && Number(p.net_cost) > 0) MIN['id:' + p.id] = Number(p.net_cost);
       const c = Number(p.cost_price) || 0;   /* (TASK-A0594 · المالك seq A1147) الكلفة = cost_price (الشراء + التكاليف الموزّعة) — net_cost هو «الحدّ الأدنى للبيع» لا الكلفة */
       if (c > 0) { if (p.id) COST['id:' + p.id] = c; if (p.name) COST['n:' + String(p.name).trim()] = c; }
     });
@@ -178,9 +216,18 @@ async function load(){
     ITEMS = [];
     for (let k = 0; k < ids.length; k += 150) {
       const chunk = ids.slice(k, k + 150).join(',');
-      const rows = await get('invoice_items?invoice_id=in.(' + chunk + ')&select=invoice_id,product_id,product_name,qty,unit_price,total');
+      const rows = await get('invoice_items?invoice_id=in.(' + chunk + ')&select=invoice_id,product_id,product_name,qty,unit_price,total' + (_adm ? ',cost_price' : ''));
       ITEMS = ITEMS.concat(rows);
     }
+    INV.forEach(i => { i.src = 'pos'; });
+    /* (SALES-D03 · seq A1405) الأوردرات المشحونة = مبيع (المرتجع والمعلّق لأ) */
+    try {
+      const posIds = new Set(INV.map(i => String(i.id)));
+      const ords = await fetchAll('gmt_orders?select=id,status,price,items_json,product,qty,branch,prepared_branch,created_at,shipped_at,invoice_id,linked_invoice_id,is_deleted&status=in.(shipped,delivered,completed)&order=id.desc');
+      UNMATCHED = [];
+      ords.forEach(o => { const s = orderAsSale(o, posIds); if (!s) return; if (!_adm && s.inv.branch_key !== _myBr) return; INV.push(s.inv); ITEMS = ITEMS.concat(s.items); });
+    } catch (e) { console.warn('[GMT] سجل المبيعات — الأوردرات:', e); }
+    if (_adm) document.querySelectorAll('[data-admin-only]').forEach(b => b.hidden = false);
     setupFilters();
     render();
   } catch (e) {
@@ -197,16 +244,33 @@ function setupFilters(){
     + '<option value="all">كل الفترة</option>';
   const brs = [...new Set(INV.map(i => i.branch_key).filter(Boolean))];
   $('#branch').innerHTML = '<option value="all">كل الأفرع</option>' +
-    brs.map(b => '<option value="' + esc(b) + '">' + esc(BR[b] || INV.find(i => i.branch_key === b)?.branch_name || b) + '</option>').join('');
+    brs.map(b => '<option value="' + esc(b) + '">' + esc(BR[b] || (window.GMTBranch && GMTBranch.label ? GMTBranch.label(b) : '') || INV.find(i => i.branch_key === b)?.branch_name || b) + '</option>').join('');
 }
 
 /* الفواتير المطابقة للفلاتر */
 function scope(){
-  const m = $('#month').value, b = $('#branch').value;
-  return INV.filter(i => (m === 'all' || monthKey(i.created_at) === m) && (b === 'all' || i.branch_key === b));
+  const m = $('#month').value, b = $('#branch').value, sr = $('#src').value;
+  return INV.filter(i => (m === 'all' || monthKey(i.created_at) === m) && (b === 'all' || i.branch_key === b) && (sr === 'all' || i.src === sr));
 }
+/* (SALES-D03) كلفة القطعة يوم البيع (invoice_items.cost_price) أوّلاً — وإلّا الحاليّة */
 function costOf(it){
+  const at = Number(it.cost_price) || 0; if (at > 0) return at;
   return COST['id:' + it.product_id] || COST['n:' + String(it.product_name||'').trim()] || 0;
+}
+/* (SALES-D02) فجوات للموازنة: بلا كلفة · تحت الحدّ الأدنى · قطعة أوردر ما انعرفت */
+function gapsRows(invs){
+  const invMap = {}; invs.forEach(i => invMap[i.id] = i);
+  const out = [];
+  ITEMS.forEach(it => {
+    const inv = invMap[it.invoice_id]; if (!inv || isRefund(inv)) return;
+    const q = Math.abs(Number(it.qty) || 0) || 1, rev = Math.abs(Number(it.total) || (Number(it.unit_price) || 0) * q), unit = rev / q;
+    const src = inv.src === 'order' ? '📦 أوردر ' + String(inv.id).slice(1) : '🧾 ' + (inv.inv_number || 'فاتورة');
+    if (inv.src === 'order' && !it.product_id) { out.push({ key: '❓ ما انعرف المنتج', name: it.product_name, src, qty: q, revenue: rev, at: inv.created_at }); return; }
+    if (!costOf(it)) out.push({ key: '💸 بلا كلفة', name: it.product_name, src, qty: q, revenue: rev, at: inv.created_at });
+    const mn = MIN['id:' + it.product_id] || 0;
+    if (mn > 0 && unit + 0.005 < mn) out.push({ key: '📉 تحت الحدّ الأدنى ($' + fmt(mn) + ')', name: it.product_name, src, qty: q, revenue: rev, at: inv.created_at });
+  });
+  return out;
 }
 /* يجمّع البنود — المرتجع يُطرح (إشارته سالبة من فاتورته) */
 function aggregate(invs, keyFn){
@@ -250,7 +314,7 @@ function kpis(invs){
   const topVal = [...agg].sort((a,b) => b.revenue - a.revenue)[0];  // بالقيمة
   const k = (l, v, s, c) => '<div class="kpi" style="border-right-color:' + c + '"><div class="l">' + l + '</div><div class="v" style="color:' + c + '">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>';
   $('#kpis').innerHTML =
-    k('صافي المبيعات', '$' + fmt(rev - ref), sales.length + ' فاتورة', '#0f172a') +
+    k('صافي المبيعات', '$' + fmt(rev - ref), sales.filter(i => i.src !== 'order').length + ' فاتورة · ' + sales.filter(i => i.src === 'order').length + ' أوردر', '#0f172a') +
     k('الربح الإجمالي', all.profit == null ? '—' : '$' + fmt(all.profit),
       all.margin == null ? 'لا أسعار شراء معروفة' : 'هامش ' + all.margin.toFixed(1) + '%', all.profit >= 0 ? '#047857' : '#dc2626') +
     k('القطع المباعة', Math.round(all.qty).toLocaleString('en-US'), 'بعد طرح المرتجعات', '#1d4ed8') +
@@ -294,14 +358,21 @@ function render(){
     rows = aggregate(invs, (it, inv) => String(inv.created_at || '').slice(0, 10));
     cols = [{ k:'key', t:'اليوم', f:r => esc(r.key) }, C_QTY, C_REV, C_PROF, C_MARG, C_CNT];
     if (sortKey === 'revenue' && sortDir === -1) { sortKey = 'key'; }
+  } else if (tab === 'gaps') {
+    rows = gapsRows(invs).filter(r => !q || String(r.name).toLowerCase().includes(q));
+    cols = [{ k:'key', t:'الفجوة', f:r => esc(r.key) }, { k:'name', t:'المنتج', f:r => esc(r.name) }, { k:'src', t:'المصدر', f:r => esc(r.src) },
+            C_QTY, { k:'revenue', t:'المبلغ', f:r => '$' + fmt(r.revenue) }, { k:'at', t:'التاريخ', f:r => esc(String(r.at || '').slice(0, 10)) }];
+    if (sortKey === 'revenue' && sortDir === -1) { sortKey = 'key'; sortDir = 1; }
   } else {
-    const b = $('#branch').value;
-    const all = INV.filter(i => b === 'all' || i.branch_key === b);
+    const b = $('#branch').value, sr = $('#src').value;
+    const all = INV.filter(i => (b === 'all' || i.branch_key === b) && (sr === 'all' || i.src === sr));
     rows = aggregate(all, (it, inv) => monthKey(inv.created_at));
     rows.forEach(r => r.label = monthLabel(r.key));
     cols = [{ k:'key', t:'الشهر', f:r => esc(r.label) }, C_QTY, C_REV, C_PROF, C_MARG, C_CNT];
   }
   $('#view').innerHTML = table(rows, cols);
+  /* (SALES-F02 · دستور ح ١١) ⬇️ إكسل + 🖨️ طباعة للجدول المعروض — البحث فوق (بحث واحد) */
+  try { const t = $('#view table'); if (t && window.GMTListTools) { t.setAttribute('data-gmt-nosearch', ''); t.setAttribute('data-gmt-title', 'سجل المبيعات — ' + (document.querySelector('.tab.on') || {}).textContent); GMTListTools.enhance(t); } } catch (_) {}
   document.querySelectorAll('#view th[data-k]').forEach(th => th.onclick = () => {
     const k = th.dataset.k; sortDir = (sortKey === k) ? -sortDir : -1; sortKey = k; render();
   });
@@ -313,14 +384,14 @@ document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
   sortKey = (tab === 'days' || tab === 'months') ? 'key' : 'revenue'; sortDir = -1;
   render();
 });
-['#month','#branch'].forEach(s => $(s).addEventListener('change', render));
+['#month','#branch','#src'].forEach(s => $(s).addEventListener('change', render));
 $('#q').addEventListener('input', render);
 load();
 })();
 </script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261207a69"></script>
+<script src="gmt-whatsnew.js?v=20261207a70"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
