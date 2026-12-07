@@ -59,6 +59,7 @@
     /* (ORD-F30 · seq A1373) شحنة جاية إلنا من شخص بلا فاتورة (مرتجع · شي بعتلي · صيانة) — لسّا ما انستلمت */
     try { var fr = await fetch(M.url + '/rest/v1/gmt_shipments?ref_type=eq.inbound&voided=eq.false&received_at=is.null&select=*&order=created_at.desc', { headers: hdr(M), cache: 'no-store' });
       FREE = fr.ok ? ((await fr.json()) || []) : FREE; } catch (_) {}
+    dedupFree();
     if (!US4) await loadUs4();
     return ROWS;
   }
@@ -290,6 +291,25 @@
       meta: liveMeta(L, sh && sh.shipping_company, sh && sh.tracking_number).concat([sh && sh.created_by ? '👤 ' + sh.created_by + (sh.created_at ? ' · ' + new Date(sh.created_at).toLocaleString('ar-SY', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '') : '']) });
   }
   function freeOf(id) { return FREE.find(function (x) { return String(x.id) === String(id); }); }
+  /* (🐞 ORD-F34 · seq A1408) الإيصال انسجّل «شحنة جاية» حرّة، وبعدين فاتورة الشراء/النقل أخدت نفس رقم التتبّع ⇐ كرتين لنفس الطرد.
+     الحرّة اللي رقمها (نفس الشركة) صار على فاتورة شراء بالطريق أو نقل ⇐ بتنشال من القائمة وبتنربط وبتنلغى مرّة وحدة (الإيصال بيضلّ برابطها) */
+  function dupOf(x) {
+    var n = dig(x.tracking_number); if (n.length < 4) return null;
+    var co = String(x.shipping_company || '').trim(), same = function (c) { c = String(c || '').trim(); return !co || !c || c === co; };
+    var p = ROWS.find(function (y) { return dig(y.tracking_number) === n && same(y.shipping_company); });
+    if (p) return p.inv_number || ('#' + p.id);
+    for (var k in SHP) { var sh = SHP[k]; if (sh && dig(sh.tracking_number) === n && same(sh.shipping_company)) { var t = TRF.find(function (y) { return String(y.id) === String(k); }); return (t && t.transfer_number) || sh.ref_no || 'نقل'; } }
+    return null;
+  }
+  function dedupFree() {
+    var keep = [];
+    FREE.forEach(function (x) {
+      var ref = dupOf(x); if (!ref) { keep.push(x); return; }
+      patchFree(x.id, { voided: true, voided_at: new Date().toISOString(), voided_by: whoNow() || 'الأوردرات', link_ref: ref,
+        note: ((x.note ? x.note + ' · ' : '') + 'مكرّرة: نفس الإيصال صار مربوط بـ' + ref + ' (ORD-F34)') }).catch(function () {});
+    });
+    FREE = keep;
+  }
   async function patchFree(id, body) {
     var M = db(), r = await fetch(M.url + '/rest/v1/gmt_shipments?id=eq.' + encodeURIComponent(id), { method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, hdr(M)), body: JSON.stringify(Object.assign({ updated_at: new Date().toISOString() }, body)) });
     if (!r.ok) throw new Error('HTTP ' + r.status); var o = await r.json(); return Array.isArray(o) ? o[0] : o;

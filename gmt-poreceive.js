@@ -116,7 +116,20 @@
     try { g.GMTAudit && GMTAudit.log({ action: 'instant_received', entity: 'import_log', entityId: String(s.id), entityName: s.inv_number, newValue: how === 'settle' ? '⇒ ' + st.transfer_number : '⇒ مخزون ' + bn + (opt.from ? ' (' + opt.from + ')' : '') }); } catch (_) {}
     var F = null;
     if (fee.fee > 0 || r2(s.ship_fee_usd) > 0) { try { F = await setFee(lk[0], fee.fee, fee.state); if (F && F.skipped) F = null; } catch (e) { F = { error: (e && e.message) || String(e) }; } }
+    if (how === 'now' && added > 0 && !opt.noLabels) { try { await offerLabels(s, L); } catch (_) {} }
     return { ok: true, how: how, added: added, total: L.length, settlement: how === 'settle' ? st : null, row: (F && F.row) || lk[0], fee: F, feeText: feeText(fee.fee, F) };
+  }
+  /* (ORD-F35 · seq A1409 «لما اكبس تنزل للمخزون … وطباعة باركودات») بعد «📦 استلمت» ⇐ «🏷️ اطبع باركوداتها» (نفس ورقة باركودات المشتريات · الأصل للمحل بلا باركود)
+     (بالتسوية الباركودات بتنطبع من التسوية نفسها — A1199) */
+  function labelsOf(L) { return L.filter(function (i) { return !i.asset && String(i.barcode || '').trim(); }).map(function (i) { return { barcode: String(i.barcode).trim(), name: i.name || '', qty: Number(i.qty) || 1 }; }); }
+  async function offerLabels(s, L) {
+    var it = labelsOf(L); if (!it.length || !(g.GMTAsk && GMTAsk.choose)) return;
+    var n = it.reduce(function (a, x) { return a + x.qty; }, 0);
+    var k = await GMTAsk.choose('✅ ' + (s.inv_number || '') + ' نزلت عالمخزون — ' + it.length + ' صنف · ' + n + ' قطعة.\nبدّك تطبع باركوداتها هلّق؟', { title: '🏷️ باركودات', choices: [{ k: 'print', t: '🏷️ اطبع ' + n + ' باركود', pri: 1 }, { k: 'later', t: 'بعدين' }] });
+    if (k !== 'print') return;
+    if (!g.GMTLabels) await new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-labels.js?v=20261128a1'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+    var ok = g.GMTLabels && GMTLabels.openSheet(it, { title: 'باركودات ' + (s.inv_number || '') + ' — GMT' });
+    if (ok === null) { try { g.showToast ? showToast('افتح السماح بالنوافذ المنبثقة لتنطبع الباركودات', 'err') : alert('افتح السماح بالنوافذ المنبثقة'); } catch (_) {} }
   }
   function feeText(fee, F) {
     if (!(fee > 0) || !F) return '';
@@ -124,5 +137,5 @@
     return ' · 🚚 أجرة ' + (F.fee != null ? F.fee : fee) + '$ انقسمت عالمنتجات (المصاريف صارت ' + F.cost_local + '$)' + (F.kept && F.kept.length ? ' · كلفة ' + F.kept.length + ' منتج ما تغيّرت (في شراء أحدث)' : '') +
       (F.conflict ? ' · حالة دفع المصاريف القديمة «' + F.conflict + '» ما تغيّرت — عدّلها من 💳 الدفعات' : '');
   }
-  g.GMTPoReceive = { receive: receive, countModeOn: countModeOn, pendingSettlementFor: pendingSettlementFor, addFee: addFee, setFee: setFee, editFee: editFee, askFee: askFee, distribute: distribute };
+  g.GMTPoReceive = { labelsOf: labelsOf, offerLabels: offerLabels, receive: receive, countModeOn: countModeOn, pendingSettlementFor: pendingSettlementFor, addFee: addFee, setFee: setFee, editFee: editFee, askFee: askFee, distribute: distribute };
 })(typeof window !== 'undefined' ? window : globalThis);
