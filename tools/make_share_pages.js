@@ -18,7 +18,7 @@ function light(id, url) {
   const local = path.join(ROOT, decodeURIComponent(url.slice(SITE.length).split('?')[0]));
   if (!fs.existsSync(local) || fs.statSync(local).size <= BIG) return url;
   const name = safe(id) + '.jpg', out = path.join(SHARE_IMG, name); usedImg.add(name);
-  if (!fs.existsSync(out) || fs.statSync(out).mtimeMs < fs.statSync(local).mtimeMs) {
+  if (!CHECK && (!fs.existsSync(out) || fs.statSync(out).mtimeMs < fs.statSync(local).mtimeMs)) {
     fs.mkdirSync(SHARE_IMG, { recursive: true });
     require('child_process').execFileSync('python3', ['-I', '-c', 'import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1])\nif im.mode in ("RGBA","LA","P"):\n  im=im.convert("RGBA");bg=Image.new("RGB",im.size,(255,255,255));bg.paste(im,mask=im.split()[-1]);im=bg\nelse: im=im.convert("RGB")\nim.thumbnail((1200,1200))\nim.save(sys.argv[2],"JPEG",quality=80,optimize=True)', local, out]);
   }
@@ -40,11 +40,22 @@ function page(p) {
     '<script>location.replace(' + JSON.stringify(target) + ');</script></head>\n' +
     '<body style="font-family:Tahoma,sans-serif;text-align:center;padding:40px"><a href="' + esc(target) + '">' + esc(name) + '</a></body></html>\n';
 }
+/* (seq A1429 · «السوفت بوكس بينزل بدون ملف او بدون صفحه») --check: بلا كتابة ⇐ بيطلع 1 إذا منتج بالمتجر ما إله صفحة أو صفحته قديمة
+   (اسم/صورة تغيّروا) أو صفحة لمنتج انشال — t_owner_patterns P32 بيشغّله قبل كلّ نشر. */
+const CHECK = process.argv.includes('--check'), ARGS = process.argv.slice(2).filter(a => a !== '--check');
 (async () => {
   let src;
-  if (process.argv[2]) src = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+  if (ARGS[0]) src = JSON.parse(fs.readFileSync(ARGS[0], 'utf8'));
   else { const r = await fetch('https://ysawzwtmodkqqbqoiojj.supabase.co/storage/v1/object/public/products-images/store/home.json'); if (!r.ok) throw new Error('home.json HTTP ' + r.status); src = await r.json(); }
   const prods = (src.products || src).filter(p => p && p.id && p.name);
+  if (CHECK) {
+    const want = new Set(), bad = [];
+    for (const p of prods) { const b = safe(p.id) + '.html', f = path.join(OUT, b); want.add(b);
+      if (!fs.existsSync(f)) bad.push('بلا صفحة: ' + p.name); else if (fs.readFileSync(f, 'utf8') !== page(p)) bad.push('صفحة قديمة: ' + p.name); }
+    const extra = fs.existsSync(OUT) ? fs.readdirSync(OUT).filter(f => /\.html$/.test(f) && !want.has(f)) : [];
+    extra.forEach(f => bad.push('صفحة لمنتج انشال: ' + f));
+    console.log(JSON.stringify({ n: prods.length, bad: bad.length, sample: bad.slice(0, 6) })); process.exit(bad.length ? 1 : 0);
+  }
   fs.mkdirSync(OUT, { recursive: true });
   const ids = [], keep = new Set(); let made = 0, same = 0;
   for (const p of prods) {

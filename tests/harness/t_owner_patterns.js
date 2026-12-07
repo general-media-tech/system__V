@@ -156,4 +156,14 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   try { miss = fs.readdirSync(dir).filter(f => /^pkg_.*\.(jpe?g|png|webp)$/i.test(f) && !fs.existsSync(path.join(R, 'img/t/s', f.replace(/\.[^.]+$/, '.webp')))); } catch (_) {}
   ok(!miss.length, 'P31: كلّ صورة باقة/بوستر بالمتجر إلها مصغّرة (python3 tools/make_thumbs.py): ' + (miss.slice(0, 5).join(' · ') || 'تمام')); }
 
+/* ── P32 (A1429 «السوفت بوكس ليش ماله صفحة … بينزل بدون ملف او بدون صفحه على المتجر»): كلّ منتج بالمتجر (home.json الحيّ)
+   إله صفحة مشاركة p/<id>.html محدّثة (اسم + صورة) — غير هيك رابطه بيطلع بشعار المتجر. الإصلاح: node tools/make_share_pages.js
+   (بلا شبكة ⇐ تحذير مو فشل). والبذرة المخفية بتترقّى لحالها بالقاعدة: gmt_store_promote_stubs (tools/sql/a1429_store_promote_stubs.sql). ── */
+{ let out = '', code = 0;
+  try { out = require('child_process').execFileSync('node', [require('path').join(__dirname, '..', '..', 'tools/make_share_pages.js'), '--check'], { timeout: 45000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); }
+  catch (e) { code = e.status || 1; out = String(e.stdout || '') + String(e.stderr || '').slice(0, 200); }
+  const net = /home\.json HTTP|fetch failed|ENOTFOUND|ETIMEDOUT|ECONNRESET/.test(out);
+  if (net && code) console.log('  ⚠ P32: ما قدرت اقرا home.json (شبكة) — شغّل node tools/make_share_pages.js --check يدوياً');
+  else ok(code === 0, 'P32: كلّ منتج بالمتجر إله صفحة مشاركة محدّثة (node tools/make_share_pages.js): ' + out.trim().slice(0, 300)); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
