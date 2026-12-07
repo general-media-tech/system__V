@@ -91,6 +91,7 @@ window.GMT_INTERNAL = 1;</script>
     <button class="tab" data-t="branches">🏬 حسب الفرع</button>
     <button class="tab" data-t="days">📅 حسب اليوم</button>
     <button class="tab" data-t="months">📊 مقارنة الشهور</button>
+    <button class="tab" data-t="weeks">🗓️ الأسابيع</button>
     <button class="tab" data-t="gaps" data-admin-only hidden>⚠️ فجوات</button>
   </div>
 
@@ -343,6 +344,30 @@ const C_PROF  = { k:'profit', t:'الربح', f:r => r.profit == null ? '<span c
 const C_MARG  = { k:'margin', t:'الهامش', f:r => r.margin == null ? '<span class="dim">—</span>' : '<span class="' + (r.margin >= 0 ? 'pos' : 'neg') + '">' + r.margin.toFixed(1) + '%</span>' };
 const C_CNT   = { k:'count', t:'فواتير', f:r => r.count };
 
+/* (SALES-D01 · seq A1437) «تقرير أسبوعي للبيع (مبيعات · مرتجعات · عمولات · ربح)» — من نفس التجميع (aggregate) ⇐ مجموعه = السجلّ نفسه.
+   الأسبوع سبت ← جمعة · التغيّر عن الأسبوع اللي قبله · العمولات من invoice_commissions (للأدمن بس — بتنجاب لمّا ينفتح التبويب). */
+function weekKey(s){ const d = new Date(String(s || '').slice(0, 10) + 'T00:00:00Z'); if (isNaN(d)) return '—'; d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 1) % 7)); return d.toISOString().slice(0, 10); }
+function weekLabel(k){ if (k === '—') return k; const a = new Date(k + 'T00:00:00Z'), b = new Date(a); b.setUTCDate(b.getUTCDate() + 6);
+  const f = x => String(x.getUTCDate()).padStart(2, '0') + '/' + String(x.getUTCMonth() + 1).padStart(2, '0');
+  return 'سبت ' + f(a) + ' ← جمعة ' + f(b) + ' ' + b.getUTCFullYear() + (k === weekKey(new Date().toISOString()) ? ' (الحالي)' : ''); }
+let COMM = null, _commLoading = false;
+async function loadComm(){
+  if (COMM || _commLoading || !ADM) return; _commLoading = true;
+  const m = {}, ids = INV.filter(i => i.src !== 'order').map(i => i.id);
+  try { for (let k = 0; k < ids.length; k += 150) (await get('invoice_commissions?invoice_id=in.(' + ids.slice(k, k + 150).join(',') + ')&select=invoice_id,amount')).forEach(c => { m[c.invoice_id] = (m[c.invoice_id] || 0) + (Number(c.amount) || 0); }); COMM = m; }
+  catch (e) { console.warn('[GMT] سجل المبيعات — العمولات:', e); COMM = {}; }
+  _commLoading = false; if (tab === 'weeks') render();
+}
+function weeksRows(all){
+  const rows = aggregate(all, (it, inv) => weekKey(inv.created_at)), refBy = {}, comBy = {};
+  all.forEach(i => { const k = weekKey(i.created_at); if (isRefund(i)) refBy[k] = (refBy[k] || 0) + Math.abs(Number(i.total) || 0); if (COMM && COMM[i.id]) comBy[k] = (comBy[k] || 0) + COMM[i.id]; });
+  const by = {}; rows.forEach(r => { by[r.key] = r; r.label = weekLabel(r.key); r.returns = refBy[r.key] || 0; r.comm = COMM ? (comBy[r.key] || 0) : null; });
+  rows.forEach(r => { if (r.key === '—') return; const d = new Date(r.key + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 7); const p = by[d.toISOString().slice(0, 10)];
+    r.delta = p && Math.abs(p.revenue) > 0.005 ? (r.revenue - p.revenue) / Math.abs(p.revenue) * 100 : null; });
+  return rows;
+}
+window.__salesWeeks = () => weeksRows(INV.filter(i => ($('#branch').value === 'all' || i.branch_key === $('#branch').value) && ($('#src').value === 'all' || i.src === $('#src').value)));
+
 function render(){
   const q = $('#q').value.trim().toLowerCase();
   const invs = scope();
@@ -363,6 +388,14 @@ function render(){
     cols = [{ k:'key', t:'الفجوة', f:r => esc(r.key) }, { k:'name', t:'المنتج', f:r => esc(r.name) }, { k:'src', t:'المصدر', f:r => esc(r.src) },
             C_QTY, { k:'revenue', t:'المبلغ', f:r => '$' + fmt(r.revenue) }, { k:'at', t:'التاريخ', f:r => esc(String(r.at || '').slice(0, 10)) }];
     if (sortKey === 'revenue' && sortDir === -1) { sortKey = 'key'; sortDir = 1; }
+  } else if (tab === 'weeks') {
+    const b = $('#branch').value, sr = $('#src').value;
+    if (ADM && !COMM) loadComm();
+    rows = weeksRows(INV.filter(i => (b === 'all' || i.branch_key === b) && (sr === 'all' || i.src === sr)));
+    cols = [{ k:'key', t:'الأسبوع', f:r => esc(r.label) }, C_QTY, C_REV,
+            { k:'returns', t:'المرتجعات', f:r => r.returns > 0 ? '<span class="neg">$' + fmt(r.returns) + '</span>' : '<span class="dim">—</span>' }, C_PROF, C_MARG]
+      .concat(ADM ? [{ k:'comm', t:'العمولات', f:r => r.comm == null ? '<span class="dim">…</span>' : '$' + fmt(r.comm) }] : [])
+      .concat([{ k:'delta', t:'عن الأسبوع قبله', f:r => r.delta == null ? '<span class="dim">—</span>' : '<span class="' + (r.delta >= 0 ? 'pos' : 'neg') + '">' + (r.delta >= 0 ? '▲ ' : '▼ ') + Math.abs(r.delta).toFixed(0) + '%</span>' }, C_CNT]);
   } else {
     const b = $('#branch').value, sr = $('#src').value;
     const all = INV.filter(i => (b === 'all' || i.branch_key === b) && (sr === 'all' || i.src === sr));
@@ -381,7 +414,7 @@ function render(){
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tab').forEach(x => x.classList.remove('on'));
   b.classList.add('on'); tab = b.dataset.t;
-  sortKey = (tab === 'days' || tab === 'months') ? 'key' : 'revenue'; sortDir = -1;
+  sortKey = (tab === 'days' || tab === 'months' || tab === 'weeks') ? 'key' : 'revenue'; sortDir = -1;
   render();
 });
 ['#month','#branch','#src'].forEach(s => $(s).addEventListener('change', render));
@@ -391,7 +424,7 @@ load();
 </script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261208a79"></script>
+<script src="gmt-whatsnew.js?v=20261208a80"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
