@@ -1603,6 +1603,87 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     }
   };
 
+  /* ═════════════════════════════════════════════════════════════════
+     🏬 سجلّ الفروع الواحد (INV-F06 · المالك س1145: «كوراني احذفها نهائيا هاتي سبيل
+     واعظمية وفاخوري حاليا اخفيهم من الجدول») — كان كلّ ملفّ (١٧) عنده قائمته الخامّة.
+     المصدر: جدول `inv_columns` (is_branch · show_table · include_in_total · sort_order)
+     ⇐ مخزَّن بالمتصفّح ⇐ وإلّا القائمة الآمنة تحت. الفئات:
+       • stock   = فرع فيه بضاعة محسوبة (is_branch && include_in_total) — المخفيّ من الجدول داخل
+       • shown   = يظهر بجدول الجرد (show_table)
+       • local   = stock بلا العبور (ألمانيا/الصين) = نقاط البيع والمخازن المحلّية
+       • transit = العبور (GMTTransit)
+       • audit   = كلّ عمود كمّية فرع حتى المحذوف (كوراني) — للتدقيق والفحص بس
+     الاستعمال: GMTBranch.keys('local') متزامن (من الكاش/الافتراضي) · GMTBranch.load() بيحدّث.
+     ═════════════════════════════════════════════════════════════════ */
+  (function () {
+    var LS = 'gmt_branch_registry_v1';
+    /* الافتراضي = حالة الجدول يوم ٧ ك١ ٢٠٢٦ (مو مصدر — سقوط آمن بس) */
+    var DEF = [
+      { k: 'homs', ar: 'حمص', b: 1, t: 1, s: 1, o: 0 }, { k: 'daraa', ar: 'درعا', b: 1, t: 1, s: 1, o: 1 },
+      { k: 'haleb', ar: 'حلب', b: 1, t: 1, s: 1, o: 2 }, { k: 'kurani', ar: 'الكوراني', b: 0, t: 0, s: 0, o: 3 },
+      { k: 'fakhouri', ar: 'الفاخوري', b: 1, t: 1, s: 0, o: 5 }, { k: 'hny_sbyl', ar: 'هاني سبيل', b: 1, t: 1, s: 0, o: 11 },
+      { k: 'sarmada', ar: 'هاني اعظمية', b: 1, t: 1, s: 0, o: 12 },
+      { k: 'germany', ar: 'ألمانيا', b: 1, t: 1, s: 1, o: 20 }, { k: 'china', ar: 'الصين', b: 1, t: 1, s: 1, o: 21 }
+    ];
+    var COLORS = { haleb: '#d5001c', homs: '#15803d', daraa: '#1d4ed8', kurani: '#b45309', fakhouri: '#7c3aed', hny_sbyl: '#0e7490', sarmada: '#be185d', germany: '#334155', china: '#b91c1c' };
+    var ROWS = null, P = null;
+    function fromRows(rs) {
+      return (rs || []).map(function (r) {
+        return { k: String(r.key_name || r.k || '').trim(), ar: r.display_name || r.ar || '', b: (r.is_branch != null ? r.is_branch : r.b) ? 1 : 0,
+          t: (r.include_in_total != null ? r.include_in_total : r.t) ? 1 : 0, s: (r.show_table != null ? r.show_table : r.s) ? 1 : 0, o: +(r.sort_order != null ? r.sort_order : r.o) || 0 };
+      }).filter(function (r) { return r.k; });
+    }
+    function rows() {
+      if (ROWS) return ROWS;
+      try { var c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c && c.length) { ROWS = c; return ROWS; } } catch (_) {}
+      return DEF;
+    }
+    function isTr(k) { return window.GMTTransit && window.GMTTransit.is ? !!window.GMTTransit.is(k) : (k === 'germany' || k === 'china'); }
+    /* «عمود كمّية فرع» = فرع حالي أو فرع انحذف وإله عمود بـproducts (كوراني: is_branch=false) */
+    function isQtyCol(r) { return r.b || DEF.some(function (d) { return d.k === r.k; }); }
+    function list(kind) {
+      kind = kind || 'stock';
+      return rows().slice().sort(function (a, b) { return a.o - b.o; }).filter(function (r) {
+        if (kind === 'audit') return isQtyCol(r);
+        if (!r.b) return false;
+        if (kind === 'shown') return !!r.s;
+        if (kind === 'transit') return isTr(r.k);
+        if (!r.t) return false;
+        if (kind === 'local') return !isTr(r.k);
+        return true; /* stock */
+      });
+    }
+    var B = window.GMTBranch;
+    /* المفاتيح بالترتيب — kind: stock (افتراضي) · local · transit · shown · audit */
+    B.keys = function (kind) { return list(kind).map(function (r) { return r.k; }); };
+    /* [{key, name, transit, shown, stock, gone, color}] */
+    B.list = function (kind) {
+      return list(kind).map(function (r) { return { key: r.k, name: r.ar || BRANCH_AR[r.k] || r.k, transit: isTr(r.k), shown: !!(r.b && r.s), stock: !!(r.b && r.t), gone: !r.b, color: COLORS[r.k] || '#475569' }; });
+    };
+    /* {key: الاسم} لكلّ أعمدة الفروع (حتى المحذوف) — بدل خرائط BR/BRN المكتوبة بكلّ ملفّ */
+    B.names = function (kind) { var o = {}; B.list(kind || 'audit').forEach(function (x) { o[x.key] = x.name; }); return o; };
+    B.color = function (k) { return COLORS[String(k || '').toLowerCase()] || '#475569'; };
+    B.isGone = function (k) { var r = rows().filter(function (x) { return x.k === k; })[0]; return !!r && !r.b; };
+    /* تحديث من الجدول — الكاش بيخدم الصفحات المتزامنة · بيبثّ «gmt:branches» */
+    B.load = function (force) {
+      if (P && !force) return P;
+      var d = window.GMT_DB && window.GMT_DB.MAIN;
+      if (!d || typeof fetch !== 'function') return (P = Promise.resolve(B.keys()));
+      P = fetch(d.url + '/rest/v1/inv_columns?select=key_name,display_name,is_branch,show_table,include_in_total,sort_order&order=sort_order.asc',
+        { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key }, cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (a) {
+          var R = fromRows(a).filter(isQtyCol);
+          if (R.length) { ROWS = R; try { localStorage.setItem(LS, JSON.stringify(R)); } catch (_) {} }
+          try { window.dispatchEvent(new CustomEvent('gmt:branches', { detail: B.keys() })); } catch (_) {}
+          return B.keys();
+        }).catch(function () { return B.keys(); });
+      return P;
+    };
+    B._set = function (r) { ROWS = r ? fromRows(r) : null; }; /* للاختبار */
+    try { setTimeout(function () { B.load(); }, 1500); } catch (_) {}
+  })();
+
   /* ═══════════════════════════════════════════════════════════════════════
      🔢 GMTFormat — تنسيقٌ واحد للمال والأرقام والتواريخ
 
