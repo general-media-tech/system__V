@@ -25,6 +25,10 @@
   }
   /* (seq 518) قسم المتجر «باقات وعروض» — الباقة تُصنَّف فيه وفي أيّ قسمٍ آخر كالمنتج */
   var PKG_CAT = 'c_bundles';
+  function rawTargets(o) { var t = o && o.targets; if (typeof t === 'string') { try { t = JSON.parse(t); } catch (_) { t = null; } } return (t && typeof t === 'object' && !Array.isArray(t)) ? t : {}; }
+  /* (seq A1431 «الاضاءه بالاول … بعده باقه صناعه المحتوى … ال 500 واط ثم البكج المنتجات · العروض للكاميرات اخر شيء»)
+     ترتيب المتجر: targets.rank (الأصغر أوّل) · بلا rank = 0 ⇐ الباقة الجديدة فوق (seq A1428) · ثمّ الأحدث */
+  function rankOf(o) { var r = Number(rawTargets(o).rank); return isFinite(r) ? r : 0; }
   function targetsOf(o) {
     var t = o && o.targets; if (typeof t === 'string') { try { t = JSON.parse(t); } catch (_) { t = null; } }
     t = (t && typeof t === 'object') ? t : {};
@@ -94,8 +98,9 @@
           price: Number(o.offer_price) || 0,
           /* «قبل الخصم» = مجموع أسعار منتجاتها الحالية إن عُرفت كلّها، وإلّا الرقم المحفوظ */
           original: items.every(function (x) { return x.price > 0; }) && sum > 0 ? sum : (Number(o.original_price) || sum),
-          ends_at: o.ends_at || null, cats: t.cats, own: t.own };
-      }).filter(function (p) { return p.items.length && p.price > 0; });
+          ends_at: o.ends_at || null, cats: t.cats, own: t.own, rank: rankOf(o) };
+      }).filter(function (p) { return p.items.length && p.price > 0; })
+      .map(function (p, i) { p._i = i; return p; }).sort(function (a, b) { return (a.rank - b.rank) || (a._i - b._i); });   /* ثابت: نفس الـrank ⇐ الأحدث أوّل */
   }
 
   /* ── المنتجات للاختيار (صفحاتٌ من ١٠٠٠ — حدّ القاعدة) ── */
@@ -308,7 +313,8 @@
         name: name, description: $('[data-desc]').value.trim() || null, image_url: images[0] || null, images: images,
         offer_type: 'bundle', offer_price: c.price, original_price: c.sum, product_id: null,
         products: JSON.stringify(S.items.map(function (x) { return { id: x.id, name: x.name, qty: x.qty, price: r2(x.price), image_url: x.image_url || '' }; })),
-        targets: { pos: pos, store: sto, mode: S.mode, value: S.value == null ? null : Number(S.value), cats: S.cats.slice(), own: false },
+        /* (seq A1431) الحفظ كان يبني targets من الصفر ⇒ كان يضيّع الحقول التانية (ig رابط إنستغرام · rank ترتيب المتجر · note) ⇐ دمج */
+        targets: Object.assign({}, rawTargets(o), { pos: pos, store: sto, mode: S.mode, value: S.value == null ? null : Number(S.value), cats: S.cats.slice(), own: false }),
         ends_at: endsRaw ? new Date(endsRaw).toISOString() : null, is_active: act ? act.checked : true
       };
       btn.disabled = true; btn.textContent = 'جارٍ الحفظ…';

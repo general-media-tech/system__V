@@ -309,7 +309,7 @@ window.GMT_PUBLIC = 1;</script>
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261207a69"></script>
-  <script src="gmt-packages.js?v=20261128a9"></script>
+  <script src="gmt-packages.js?v=20261207a77"></script>
   <script src="gmt-store-sync.js?v=20261122n" defer></script>
   <script src="gmt-invoice-tpl.js?v=20261121k"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
@@ -3941,10 +3941,20 @@ function _storeNotice(msg, retry){
 
 /* ══ (TASK-0321 · المالك seq 514) الباقات: أكثر من منتج بسعرٍ خاص أو خصم — تُضاف للسلّة سطراً واحداً، والطلب يُكتب بمكوّناتها ══ */
 let _pkgLoaded = false;
+const _PKG_CACHE = 'gmt_store_pkg_cache_v1'; let _pkgTry = 0;   /* (🐞 A1431) آخر باقات ناجحة + عدّاد الإعادة */
 async function loadPackages(force){
     if (_pkgLoaded && !force) { renderPackages(); return; }
     _pkgLoaded = true;
-    try { store.packages = window.GMTPackages ? await GMTPackages.forStore() : []; } catch (e) { store.packages = []; console.warn('[باقات] تعذّر التحميل:', e && e.message); }
+    /* (🐞 seq A1431 «وين العروض اختفت من المتجر») طلب الباقات فشل مرّة (القاعدة ردّت 502) ⇒ كانت store.packages = [] وبلا إعادة ⇒ العروض تختفي.
+       هلّق: آخر نسخة ناجحة محفوظة بالجهاز بتنعرض فوراً + إعادة المحاولة بالخلفية (٣ · ٦ · ١٢ · ٢٤ ث) لحدّ ما تنجح. */
+    try {
+        store.packages = window.GMTPackages ? await GMTPackages.forStore() : [];
+        _pkgTry = 0; try { localStorage.setItem(_PKG_CACHE, JSON.stringify({ t: Date.now(), p: store.packages })); } catch (_) {}
+    } catch (e) {
+        console.warn('[باقات] تعذّر التحميل:', e && e.message);
+        if (!(store.packages && store.packages.length)) { try { const c = JSON.parse(localStorage.getItem(_PKG_CACHE) || 'null'); store.packages = (c && Array.isArray(c.p)) ? c.p : []; } catch (_) { store.packages = []; } }
+        if (_pkgTry < 4) { const d = 3000 * Math.pow(2, _pkgTry++); setTimeout(() => loadPackages(true), d); }
+    }
     renderPackages();
 }
 /* (seq 516) «قسم الباقات كثير سيء وكبير … إيموجي بدل الإشارة … لا يعرض كل المنتجات ولا السعر قبل الخصم ولا الخصم ولا المجموع
