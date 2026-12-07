@@ -150,4 +150,10 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
     let i = -1; while ((i = s.indexOf('GMTReceipt.readMufti(', i + 1)) >= 0) { const call = s.slice(i, i + 400); if (!/[{,\s]cancel\s*[:,}]/.test(call)) bad.push(f + '@' + s.slice(0, i).split('\n').length); } });
   ok(!bad.length, 'P29: كلّ قراءة إيصال إلها cancel/سقف وقت (ما بتعلق بلا إشارة): ' + (bad.join(' · ') || 'تمام')); }
 
+/* ── P31 (A1428 · B678 «صورة البوستر ما بتظهر من الخارج»): بطاقة المتجر بتطلب المصغّرة img/t/…webp — صورة باقة/عرض جديدة بلا مصغّرة
+   ⇐ 404 ثمّ إعادة للأصلية الكبيرة (بطيئة/ما بتطلع عالموبايل). كلّ img/p/s/pkg_* لازم إلها img/t/s/…webp (python3 tools/make_thumbs.py) ── */
+{ const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', '..'), dir = path.join(R, 'img/p/s'); let miss = [];
+  try { miss = fs.readdirSync(dir).filter(f => /^pkg_.*\.(jpe?g|png|webp)$/i.test(f) && !fs.existsSync(path.join(R, 'img/t/s', f.replace(/\.[^.]+$/, '.webp')))); } catch (_) {}
+  ok(!miss.length, 'P31: كلّ صورة باقة/بوستر بالمتجر إلها مصغّرة (python3 tools/make_thumbs.py): ' + (miss.slice(0, 5).join(' · ') || 'تمام')); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

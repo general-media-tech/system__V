@@ -4000,7 +4000,9 @@ function _pkgClick(e){
 function _injectPackages(){
     const area = document.querySelector('[data-container="products-area"]'); if (!area) return;
     area.querySelectorAll('[data-pkg-inj]').forEach(x => x.remove());
-    (store.packages || []).forEach(p => (p.cats || []).forEach(cid => {
+    /* (seq A1428 «لازم يطلع كاول عرض مو كاخر عرض») الباقات جاية الأحدث أوّلاً وكلّ وحدة بتنحطّ بأوّل الصفّ ⇒ كانت الأحدث تطلع آخر وحدة.
+       بالعكس هون ⇒ آخر وحدة بتنحطّ بالأوّل هي الأحدث (والمنتجات العاديّة بتضلّ بعد الباقات) */
+    (store.packages || []).slice().reverse().forEach(p => (p.cats || []).forEach(cid => {
         let sec = area.querySelector('[data-category-section="' + (window.CSS && CSS.escape ? CSS.escape(cid) : cid) + '"]');
         let row = sec && sec.tagName === 'SECTION' ? sec.querySelector('.flex.overflow-x-auto') : null;
         if (!row) {

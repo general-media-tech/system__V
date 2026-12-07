@@ -20,7 +20,7 @@ const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen
   /* (TASK-A0509) الطقم المحفوظ لا يُعرض إلّا إن كانت قطعه ممّا يقترحه «كمّل طقمك» الحالي لهذا المنتج ⇒ منتجات الاختبار العامّة («منتج 0-0»)
      يُحدَّد لها هنا ما يقترحه الربط؛ و p0_3 طقمه المحفوظ فيه قطعة لم يعد الربط يقترحها ⇒ يجب ألّا يُعرض */
   const KIT_OK = `window.__kitOK={p0_0:['p1_0','p2_0'],p1_1:['p3_0'],p2_1:['p3_1'],p3_2:[],p0_3:['p1_0']};document.addEventListener('DOMContentLoaded',function(){var real=window.gmtComplements;window.gmtComplements=function(p){var k=window.__kitOK[p&&p.id];return k?k.map(function(id){return store.products.find(function(x){return x.id===id;});}).filter(Boolean):real(p);};});`;
-  const o = await H.open('logo.jpg', { init: VISITOR + KIT_OK + `window.__wa=[];window.open=function(u){window.__wa.push(u);return null};`, w: 412, h: 860, mobile: true, wait: 0 });
+  const o = await H.open('logo.jpg', { init: VISITOR + KIT_OK + `window.__wa=[];window.open=function(u){window.__wa.push(u);return {}};`, w: 412, h: 860, mobile: true, wait: 0 });
   await o.ctx.route(/home\.json/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(st) }));
   let kitReq = 0;
   await o.ctx.route(/store\/kits\.json/, r => { kitReq++; r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(kits) }); });
