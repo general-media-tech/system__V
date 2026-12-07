@@ -49,14 +49,32 @@ begin
     from cand c cross join lateral (select coalesce(
              (select cid from catmap m where m.cat_main is not distinct from c.cat_main and m.cat_sub is not distinct from c.cat_sub and rn = 1),
              (select cid from catmain m where m.cat_main is not distinct from c.cat_main and rn = 1)) cid) k
-    where k.cid is not null)
+    where k.cid is not null
+    union all
+    /* (seq A1430 «سعرهم» · «قلبي 8 كوبي نفس الاساسيه») قائمة ظاهرة سعرها 0 ⇐ سعر الجرد (≥ 1$) · وبلا صور ⇐ صور الجرد
+       (بلا خيارات · بلا keep_hidden · البذرة المخفية فوق) */
+    select v.o, v.x || case when v.p0 and v.pprice >= 1 then jsonb_build_object('price', v.pprice, 'price_from_inv', to_char(now() at time zone 'utc', 'YYYY-MM-DD')) else '{}'::jsonb end
+                    || case when v.i0 and jsonb_array_length(v.pimgs) > 0 then jsonb_build_object('images', v.pimgs, 'images_from_inv', to_char(now() at time zone 'utc', 'YYYY-MM-DD')) else '{}'::jsonb end
+    from (select el.o, el.x, coalesce(p.price, 0) pprice,
+                 coalesce(nullif(el.x ->> 'price', '')::numeric, 0) = 0 p0,
+                 coalesce(jsonb_array_length(case when jsonb_typeof(el.x -> 'images') = 'array' then el.x -> 'images' end), 0) = 0 i0,
+                 coalesce((select jsonb_agg(u) from (select u from jsonb_array_elements_text(coalesce(
+                     case when jsonb_typeof(p.images) = 'array' and jsonb_array_length(p.images) > 0 then p.images end,
+                     case when p.image_url is not null then jsonb_build_array(p.image_url) else '[]'::jsonb end)) u where u ~ '^https://' limit 7) z), '[]'::jsonb) pimgs
+          from el join products p on p.id::text = el.x ->> 'inv_id'
+          where coalesce(jsonb_array_length(case when jsonb_typeof(el.x -> 'options') = 'array' then el.x -> 'options' end), 0) = 0
+            and coalesce(el.x ->> 'keep_hidden', '') <> 'true'
+            and exists (select 1 from jsonb_array_elements_text(case when jsonb_typeof(el.x -> 'category_ids') = 'array' and jsonb_array_length(el.x -> 'category_ids') > 0
+                                                               then el.x -> 'category_ids' else jsonb_build_array(coalesce(el.x ->> 'category_id', '')) end) c
+                        where c not in ('', 'c_hidden_products'))) v
+    where (v.p0 and v.pprice >= 1) or (v.i0 and jsonb_array_length(v.pimgs) > 0))
   select jsonb_agg(coalesce(u.nx, el.x) order by el.o), count(u.o), coalesce(jsonb_agg(u.nx ->> 'name') filter (where u.o is not null), '[]'::jsonb)
     into np, cnt, names from el left join upd u on u.o = el.o;
 
   if cnt = 0 then return jsonb_build_object('promoted', 0); end if;
 
   insert into gmt_catalog_backup (data, reason, source)
-  values (jsonb_build_object('count', jsonb_array_length(st -> 'products'), 'promoted', names), 'seq A1429: قبل ترقية ' || cnt || ' قائمة بذرة لقسمها', 'store');
+  values (jsonb_build_object('count', jsonb_array_length(st -> 'products'), 'promoted', names), 'seq A1429/A1430: قبل ترقية/تسعير ' || cnt || ' قائمة', 'store');
   ua := to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.US"+00:00"');
   resp := (extensions.http(('PATCH', surl || '&updated_at=eq.' || replace(st ->> 'updated_at', '+', '%2B'),
             array[extensions.http_header('apikey', sk), extensions.http_header('Authorization', 'Bearer ' || sk), extensions.http_header('Prefer', 'return=representation')],
@@ -74,7 +92,7 @@ begin
 
   insert into gmt_audit (actor, page, action, entity, entity_name, reason, meta)
   values ('المُصالِح الدوري', 'store', 'store_promote_stub', 'gmt_store', 'المتجر ↔ الجرد',
-          'seq A1429: قائمة بذرة مخفية صار منتجها كامل (سعر · صورة · قسم) ⇐ انعرضت بقسمها', jsonb_build_object('promoted', cnt, 'names', names));
+          'seq A1429/A1430: بذرة مخفية صار منتجها كامل ⇐ بقسمها · أو قائمة بسعر 0/بلا صور ⇐ من الجرد', jsonb_build_object('promoted', cnt, 'names', names));
   return jsonb_build_object('promoted', cnt, 'names', names);
 end $function$;
 
