@@ -2303,12 +2303,12 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
-  <script src="gmt-core.js?v=20261206a49"></script>
+  <script src="gmt-core.js?v=20261207a69"></script>
   <script src="gmt-packages.js?v=20261128a9" defer></script>
   <script src="gmt-browser.js?v=20261128a3" defer></script>
   <script src="gmt-reconcile.js?v=20261207a62" defer></script>
-  <script src="gmt-balance.js?v=20261205a37" defer></script>
-  <script src="gmt-lens.js?v=20261205a43" defer></script>
+  <script src="gmt-balance.js?v=20261207a69" defer></script>
+  <script src="gmt-lens.js?v=20261207a69" defer></script>
   <script src="gmt-suggest.js?v=20261203c2"></script>
   <script src="gmt-match.js?v=20261122y"></script>
   <script src="gmt-compat-kb.js?v=20261116d"></script>
@@ -4224,7 +4224,7 @@ let columns = [
   { id: 'homs',      displayName: 'حمص',          key: 'homs',            type: 'number', fixed: false, showTable: true, showForm: true, includeInTotal: true,  required: false, icon: '🏪', isBranch: true, colOrder: 3 },
   { id: 'daraa',     displayName: 'درعا',         key: 'daraa',           type: 'number', fixed: false, showTable: true, showForm: true, includeInTotal: true,  required: false, icon: '🏪', isBranch: true, colOrder: 4 },
   { id: 'haleb',     displayName: 'حلب',          key: 'haleb',           type: 'number', fixed: false, showTable: true, showForm: true, includeInTotal: true,  required: false, icon: '🏪', isBranch: true, colOrder: 5 },
-  { id: 'kurani',    displayName: 'كوراني',        key: 'kurani',          type: 'number', fixed: false, showTable: true, showForm: true, includeInTotal: true,  required: false, icon: '🏪', isBranch: true, colOrder: 6 },
+  { id: 'kurani',    displayName: 'كوراني',        key: 'kurani',          type: 'number', fixed: false, showTable: false, showForm: false, includeInTotal: false,  required: false, icon: '🏪', isBranch: false, colOrder: 6 },
   { id: 'sarmada',   displayName: 'سرمدا',        key: 'sarmada',         type: 'number', fixed: false, showTable: true, showForm: true, includeInTotal: true,  required: false, icon: '🏪', isBranch: true, colOrder: 7 },
   { id: 'fakhouri',  displayName: 'الفاخوري',     key: 'fakhouri',        type: 'number', fixed: false, showTable: true, showForm: true, includeInTotal: true,  required: false, icon: '🏪', isBranch: true, colOrder: 8 },
   // مخازن مؤقتة — في الطريق (للقراءة فقط — يُعدَّل حصراً من فواتير الاستيراد)
@@ -16820,7 +16820,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
      التدريب · إعادة الشاشات). نمط P7: بقايا حذف ناقص. -->
   <!-- 🎓 السيناريوهات التعليمية (2026-07-12) — كبسات حقيقية + تحقّق من النتيجة -->
   <!-- 🎓 (2026-10-03 · طلبك ٦٦) أُزيل هنا: document.addEventListener("DOMContentLoaded",()=>window.GMTTraining&&GMTTraining.mount("inventory")) -->
-  <script src="gmt-guide-inventory.js?v=20261003"></script>
+  <script src="gmt-guide-inventory.js?v=20261207a69"></script>
 <!-- ═══════════ INV-8: أداة فرز المنتجات القديمة (فاتورة أثرية لا تمسّ الكميات) ═══════════
      (OWN-10#17 — المالك: «فاشلة: عرض كالجرد مع بحث وترتيب حسب التصنيف/المجموعة واختيار، ثم اختيار فاتورة شراء نظامية أو
      إنشاء فاتورة باسم المورد والمكان») — أُعيد بناؤها: ① بحث · فلتر صنف/مجموعة · ترتيب · تحديد حرّ
@@ -17126,9 +17126,9 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261207a68"></script>
+<script src="gmt-whatsnew.js?v=20261207a69"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
-<script src="gmt-merge-review.js?v=20261127b45" defer></script>
+<script src="gmt-merge-review.js?v=20261207a69" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

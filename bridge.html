@@ -173,7 +173,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261206a49"></script>
+  <script src="gmt-core.js?v=20261207a69"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261124b3" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
@@ -557,7 +557,7 @@ function openModal(id){ document.getElementById(id).classList.remove('hidden'); 
 // إجمالي كمية منتج الجرد
 /* (١١ ت١) نقاط البيع من inv_columns لا من قائمةٍ مكتوبة: نقطةٌ جديدة (SQL ٣٤) كانت ستُحسب في الجرد ولا تدخل
    مخزون المتجر، فيظهر منتجٌ «نافد» في المتجر وهو متوفّر فيها. الاحتياطي: القائمة القديمة إن تعذّرت القراءة. */
-let BR_KEYS=['homs','daraa','haleb','kurani','sarmada','fakhouri'];
+let BR_KEYS=(window.GMTBranch&&GMTBranch.keys)?GMTBranch.keys('local'):['homs','daraa','haleb','fakhouri','hny_sbyl','sarmada'];
 async function bridgeLoadBranchKeys(){
   try{
     const r=await fetchWithTimeout(getInvURL()+'/rest/v1/inv_columns?is_branch=eq.true&include_in_total=eq.true&select=key_name&order=sort_order.asc',{headers:invHeaders()});
@@ -1713,7 +1713,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261207a68"></script>
+<script src="gmt-whatsnew.js?v=20261207a69"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

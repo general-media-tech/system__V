@@ -22,7 +22,7 @@
   'use strict';
   if (global.GMTMergeReview) return;
   const T = 'gmt_merge_review';
-  const QTY = ['homs', 'daraa', 'haleb', 'kurani', 'sarmada', 'fakhouri', 'hny_sbyl', 'germany', 'china', 'count'];
+  const QTY = ((global.GMTBranch && global.GMTBranch.keys) ? global.GMTBranch.keys('audit') : ['homs', 'daraa', 'haleb', 'kurani', 'sarmada', 'fakhouri', 'hny_sbyl', 'germany', 'china']).concat(['count']);
   const SEEN = 'gmt_mr_seen';
   let rows = [], prods = new Map(), store = null, idx = 0, busy = false, el = null;
 

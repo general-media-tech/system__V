@@ -71,7 +71,7 @@
 
   /* ── مساعدات ── */
   async function branchKeys() {
-    const base = ['germany','china','haleb','homs','daraa','kurani','sarmada','fakhouri','hny_sbyl'];
+    const base = (window.GMTBranch && GMTBranch.keys) ? GMTBranch.keys('audit') : ['germany','china','haleb','homs','daraa','kurani','sarmada','fakhouri','hny_sbyl'];
     try {
       const rows = await api('GET', 'inv_columns?select=key_name');
       const dyn = (rows || []).map(r => r.key_name).filter(k => /^[A-Za-z_][A-Za-z0-9_]*$/.test(k || ''));

@@ -520,7 +520,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261206a49"></script>
+  <script src="gmt-core.js?v=20261207a69"></script>
 <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
   <script src="gmt-packages.js?v=20261128a9" defer></script>
@@ -1325,7 +1325,9 @@ function renderUsersList() {
    🔧 (2026-10-03) التعريف انتقل إلى `GMTTransit` في gmt-core.js — مصدرُ حقيقةٍ
    واحد بدل ثلاث قوائم متباعدة في ثلاثة ملفّات (وهو سببُ بقاء الصفحة الرئيسية
    بلا استثناء وحدها). والقائمة المحلّية تبقى احتياطاً لو لم تُحمَّل النواة. */
-const EXCLUDED_BRANCHES = ['germany','china','de','cn','المانيا','الصين','deutschland','ألمانيا','zhongguo'];
+const EXCLUDED_BRANCHES = (window.GMTTransit && GMTTransit.keys)
+  ? GMTTransit.keys
+  : ['germany','china','de','cn','المانيا','ألمانيا','الصين','deutschland','zhongguo'];
 function isExcludedBranch(keyOrName) {
   if (window.GMTTransit && typeof GMTTransit.is === 'function') return GMTTransit.is(keyOrName);
   const v = (keyOrName||'').toLowerCase();
@@ -7879,7 +7881,7 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261207a68"></script>
+<script src="gmt-whatsnew.js?v=20261207a69"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

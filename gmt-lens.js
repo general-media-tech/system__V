@@ -148,7 +148,7 @@
     ctx = ctx || {}; css(); close();
     /* (المالك seq A1014) «الأشياء التي على الطريق ولم تصل بعد ما في داعي تنعرض … لتقليل الاحتمالات»:
        منتجٌ كلّ كمّيته في العبور (الصين · أوروبا · in_transit) ولا شيء منه في أيّ فرع ⇒ لا يُقترح (ما في بين إيديك) */
-    var TRANSIT = { china: 1, germany: 1, in_transit: 1 }, BR = ['haleb', 'daraa', 'homs', 'fakhouri', 'kurani', 'sarmada', 'hny_sbyl'];
+    var TRANSIT = { china: 1, germany: 1, in_transit: 1 }, BR = (global.GMTBranch && global.GMTBranch.keys) ? global.GMTBranch.keys('local') : ['haleb', 'daraa', 'homs', 'fakhouri', 'sarmada', 'hny_sbyl'];
     try { (global.allBranches || []).forEach(function (b) { var k = b && (b.key_name || b.key); if (k && !TRANSIT[k] && BR.indexOf(k) < 0) BR.push(k); }); } catch (_) {}
     function transitOnly(p) {
       var tr = (Number(p.china) || 0) + (Number(p.germany) || 0);
@@ -321,7 +321,7 @@
       return [p.image_url].concat(Array.isArray(p.images) ? p.images : []).filter(function (u, i, a) { return typeof u === 'string' && u && !/^data:/.test(u) && a.indexOf(u) === i && hid.indexOf(u) < 0; });
     }
     /* (seq A1143 «لازم واحد يعاين المنتج ليتأكّد إنّه هو») بطاقة المنتج داخل المعرض: الباركود · السعر · القسم · الأسماء البديلة · أين يوجد · فتح بطاقته */
-    var BRN = { haleb: 'حلب', daraa: 'درعا', homs: 'حمص', kurani: 'كوراني', sarmada: 'هاني اعظمية', hny_sbyl: 'هاني سبيل', fakhouri: 'الفاخوري' };
+    var BRN = (global.GMTBranch && global.GMTBranch.names) ? global.GMTBranch.names() : { haleb: 'حلب', daraa: 'درعا', homs: 'حمص', sarmada: 'هاني اعظمية', hny_sbyl: 'هاني سبيل', fakhouri: 'الفاخوري' };
     function info0(p) {
       var where = Object.keys(BRN).filter(function (k) { return Number(p[k]) > 0; }).map(function (k) { return BRN[k] + ' ' + p[k]; });
       var alts = String(p.alt_names || '').split(/[،,]/).map(function (x) { return x.trim(); }).filter(function (x) { return x && !/^none ?\d*$/i.test(x); }).slice(0, 4);

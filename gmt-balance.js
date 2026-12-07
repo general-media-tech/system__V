@@ -11,7 +11,7 @@
 (function (global) {
   'use strict';
   var doc = global.document;
-  var BR = { haleb: 'حلب', homs: 'حمص', daraa: 'درعا', china: 'بالطريق — الصين', germany: 'بالطريق — ألمانيا', fakhouri: 'الفاخوري', hny_sbyl: 'هاني سبيل', sarmada: 'سرمدا', kurani: 'الكوراني' };
+  var BR = (function () { var o = (global.GMTBranch && global.GMTBranch.names) ? global.GMTBranch.names() : { haleb: 'حلب', homs: 'حمص', daraa: 'درعا', fakhouri: 'الفاخوري', hny_sbyl: 'هاني سبيل', sarmada: 'سرمدا' }; o.china = 'بالطريق — الصين'; o.germany = 'بالطريق — ألمانيا'; return o; })();
   var LOSS = [['damaged', 'تالف'], ['ship_break', 'كسر بالشحن'], ['transfer_loss', 'ضياع بالنقل'], ['personal', 'استخدام شخصي'], ['gift', 'هديّة / عيّنة'], ['entry_error', 'خطأ عدّ أو إدخال'], ['unknown', 'غير معروف']];
   function lossName(k) { var f = LOSS.find(function (x) { return x[0] === k; }); return f ? f[1] : (k ? k : '❔ بلا سبب'); }
   var KIND = { opening: '🟢 افتتاحي', closing: '🔴 ختامي', manual: '📸 يدوي', monthly: '🗓️ شهري' };
