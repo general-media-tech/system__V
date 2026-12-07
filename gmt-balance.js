@@ -128,7 +128,7 @@
     }
     function sum(rows, k) { return rows.reduce(function (s, x) { return s + n(x[k]); }, 0); }
     function val(rows, k) { return rows.reduce(function (s, x) { return s + n(x[k]) * n(x.cost_price); }, 0); }
-    var COLS = [['opening', 'البداية'], ['purchase', '+ شراء'], ['transfer_in', '+ نقل وارد'], ['transfer_out', '− نقل صادر'], ['sales', '− مبيعات'], ['returns', '+ مرتجع'], ['settle_down', '🔻 عجز الجرد'], ['settle_up', '🔺 زيادة الجرد'], ['manual', '± تعديل'], ['expected', '= المتوقَّع'], ['current_qty', 'الحالي'], ['gap', '⚠️ فرق السجلّ']];
+    var COLS = [['opening', 'البداية'], ['purchase', '+ شراء'], ['transfer_in', '+ نقل وارد'], ['transfer_out', '− نقل صادر'], ['sales', '− مبيعات'], ['returns', '± مرتجع/كفالة'], ['settle_down', '🔻 عجز الجرد'], ['settle_up', '🔺 زيادة الجرد'], ['manual', '± تعديل'], ['expected', '= المتوقَّع'], ['current_qty', 'الحالي'], ['gap', '⚠️ فرق السجلّ']];
     function cell(k, v) { if (v == null && (k === 'current_qty' || k === 'gap')) return '<td class="sub">—</td>'; v = n(v); var c = k === 'gap' && v ? 'bad' : (k === 'settle_down' || k === 'transfer_out' || k === 'sales') && v < 0 ? 'm' : (k === 'settle_up' || k === 'purchase' || k === 'transfer_in') && v > 0 ? 'pl' : ''; return '<td class="' + c + '">' + (k === 'opening' || k === 'expected' || k === 'current_qty' ? fmt(v) : (v ? sg(v) : '·')) + '</td>'; }
     function paint() {
       var det = S.snap;
@@ -150,7 +150,7 @@
         '<div class="cd k"><small>🔺 زيادة الجرد</small><b>' + fmt(overQ) + '</b> قطعة · ' + money(overV) + '</div>' +
         (S.pend && S.pend.length ? '<div class="cd o"><small>🚚 طلع ولسّا ما وصل</small><b>' + fmt(S.pend.reduce(function (s, x) { return s + n(x.qty); }, 0)) + '</b> قطعة · ' + S.pend.length + ' نقل</div>' : '') +
         (S.to ? '' : '<div class="cd ' + (gaps ? 'r' : 'k') + '"><small>سلامة السجلّ</small><b>' + (gaps ? '⚠️ ' + gaps : '✅') + '</b> ' + (gaps ? 'منتج تغيّر بلا سطر' : 'كلّ تغيير مسجّل') + '</div>') + '</div>';
-      var ex = '<div class="ex"><b>شو هاد؟</b> لكلّ منتج بكلّ فرع: البداية من اللقطة «' + esc(det.label) + '» + الشراء والنقل الوارد والمرتجع − النقل الصادر والمبيعات ± فواتير التسوية (الجرد) ± التعديلات اليدويّة = المتوقَّع. ' +
+      var ex = '<div class="ex"><b>شو هاد؟</b> لكلّ منتج بكلّ فرع: البداية من اللقطة «' + esc(det.label) + '» + الشراء والنقل الوارد والمرتجع ± بديل الكفالة − النقل الصادر والمبيعات ± فواتير التسوية (الجرد) ± التعديلات اليدويّة = المتوقَّع. ' +
         'العجز والزيادة = فواتير التسوية من الجرد بعد اللقطة · القيمة بالكلفة. «فرق السجلّ» لازم يكون صفر — غيره يعني كمّية تغيّرت بلا أثر (بلّغ).' +
         (S.closedFrom[det.id] ? '<div class="vd" style="color:#1d4ed8">🔒 هالفترة انقفلت «' + esc(S.closedFrom[det.id].label) + '» (' + when(S.closedFrom[det.id].closed_at) + ') — الأرقام المحفوظة بتبويب «🗄️ الإقفالات»، والفترة الجاية بتبلش من لقطتها الختاميّة.</div>' : '') +
         (det.voided_at ? '<div class="vd">🚫 هاللقطة ملغاة: ' + esc(det.void_reason || '') + ' — ' + esc(det.voided_by || '') + '</div>' : '') +

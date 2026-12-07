@@ -661,6 +661,7 @@ class H(BaseHTTPRequestHandler):
         def kind(m):
             rt, ri, r = m.get('ref_type'), m.get('ref_id'), m.get('reason')
             if rt in ('rebuild', 'count'): return 'settle'
+            if rt in ('warranty', 'warranty_replace', 'warranty_return'): return 'returns'   # (BAL-F11 · a1435) بديل الكفالة
             if ri and any((str(t.get('id')) == str(ri) or t.get('transfer_number') == ri) and t.get('from_branch') in ('rebuild', 'count') for t in tbl('branch_stock_transfers')): return 'settle'
             return {'purchase': 'purchase', 'transfer_in': 'transfer_in', 'transfer_out': 'transfer_out', 'sale': 'sales', 'store_order': 'sales', 'admin_invoice': 'sales', 'return': 'returns'}.get(r, 'manual')
         if fn == 'gmt_stock_loss_classify':
