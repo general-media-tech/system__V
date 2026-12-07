@@ -5388,3 +5388,65 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     if (!window.GMTListTools && !document.querySelector('script[src*="gmt-listtools.js"]')) { var s2 = document.createElement('script'); s2.src = 'gmt-listtools.js?v=20261127b47'; (document.head || document.documentElement).appendChild(s2); }
   } catch (_) {}
 })();
+
+/* ══ (LNS-D02 · seq A1438 · المالك س1048) 📷 GMTCamera — مدخل الكاميرا الوحيد بالنظام ══
+   كانت ٦ أماكن تفتح الكاميرا كلّ واحد على طريقته (الماسح · العدسة · ماسح الجرد · تصوير فاتورة النقل · نقطة البيع · المنتجات)
+   ⇐ هلّق كلّها من هون: نفس الخلفيّة (environment) ونفس سلسلة البدائل (دقّة عالية ← عاديّة ← أيّ كاميرا)
+   + حالة موحّدة (opening/ready/scanning/found/failed/idle) على <html data-gmt-cam> وحدث «gmt-camera»
+   + 🙈 الصفحة اختفت (تبديل تطبيق/قفل الشاشة) ⇐ الكاميرا بتنطفي فوراً (ما بيضلّ ضوّها شاعل) وصاحبها بينبلّغ (onLost).
+   قاعدة: ممنوع getUserMedia( خارج هالملف — t_camera_unified بيفحصها. */
+(function () {
+  if (window.GMTCamera) return;
+  var live = [], state = 'idle';
+  function set(st, why) {
+    state = st;
+    try { document.documentElement.setAttribute('data-gmt-cam', st); } catch (_) {}
+    try { window.dispatchEvent(new CustomEvent('gmt-camera', { detail: { state: st, why: why || '' } })); } catch (_) {}
+  }
+  function supported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
+  function why(e) {
+    var n = (e && e.name) || '';
+    if (!window.isSecureContext && location.protocol !== 'http:') return 'insecure';
+    if (/NotAllowed|Permission|Security/i.test(n)) return 'denied';
+    if (/NotFound|Overconstrained|DevicesNotFound/i.test(n)) return 'nodevice';
+    if (/NotReadable|TrackStart/i.test(n)) return 'busy';
+    return 'error';
+  }
+  var MSG = { insecure: 'الكاميرا بتشتغل بس عبر https', denied: 'ما في إذن للكاميرا — اسمح فيها من إعدادات المتصفّح', nodevice: 'ما في كاميرا على هالجهاز', busy: 'الكاميرا مشغولة بتطبيق تاني', unsupported: 'هالمتصفّح ما بيدعم الكاميرا', error: 'تعذّر فتح الكاميرا' };
+  /* opts: deviceId · hi (1920×1080) · width/height · onLost(why) · owner */
+  function open(opts) {
+    opts = opts || {};
+    if (!supported()) { set('failed', 'unsupported'); var e0 = new Error(MSG.unsupported); e0.gmtWhy = 'unsupported'; return Promise.reject(e0); }
+    var md = navigator.mediaDevices, v = {};
+    if (opts.deviceId) v.deviceId = { exact: opts.deviceId }; else v.facingMode = { ideal: 'environment' };
+    if (opts.hi) { v.width = { ideal: 1920 }; v.height = { ideal: 1080 }; }
+    else if (opts.width) { v.width = { ideal: opts.width }; v.height = { ideal: opts.height || Math.round(opts.width * 0.75) }; }
+    var basic = opts.deviceId ? { video: { deviceId: { exact: opts.deviceId } } } : { video: { facingMode: { ideal: 'environment' } } };
+    set('opening', opts.owner);
+    return md.getUserMedia({ video: v, audio: false })
+      .catch(function () { return md.getUserMedia(basic); })
+      .catch(function () { return md.getUserMedia({ video: true }); })
+      .then(function (s) { live.push({ s: s, lost: opts.onLost, owner: opts.owner || '' }); set('ready', opts.owner); return s; },
+        function (e) { var w = why(e); set('failed', w); var er = new Error(MSG[w] || MSG.error); er.gmtWhy = w; er.cause = e; throw er; });
+  }
+  function stop(s) {
+    if (!s) return;
+    try { s.getTracks().forEach(function (t) { t.stop(); }); } catch (_) {}
+    live = live.filter(function (x) { return x.s !== s; });
+    if (!live.length && state !== 'failed') set('idle');
+  }
+  function stopAll(reason) {
+    var was = live.slice(); live = [];
+    was.forEach(function (x) { try { x.s.getTracks().forEach(function (t) { t.stop(); }); } catch (_) {} });
+    was.forEach(function (x) { if (x.lost) try { x.lost(reason || 'stop'); } catch (_) {} });
+    if (was.length) set('idle', reason);
+    return was.length;
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) stopAll('hidden'); });
+  window.addEventListener('pagehide', function () { stopAll('hidden'); });
+  window.GMTCamera = {
+    open: open, stop: stop, stopAll: stopAll, supported: supported, set: set, msg: function (w) { return MSG[w] || MSG.error; },
+    get state() { return state; },
+    live: function () { return live.filter(function (x) { return x.s.getTracks().some(function (t) { return t.readyState === 'live'; }); }).length; }
+  };
+})();

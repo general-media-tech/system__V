@@ -2303,12 +2303,12 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
-  <script src="gmt-core.js?v=20261207a69"></script>
+  <script src="gmt-core.js?v=20261208a81"></script>
   <script src="gmt-packages.js?v=20261207a77" defer></script>
   <script src="gmt-browser.js?v=20261128a3" defer></script>
   <script src="gmt-reconcile.js?v=20261207a62" defer></script>
   <script src="gmt-balance.js?v=20261207a78" defer></script>
-  <script src="gmt-lens.js?v=20261207a69" defer></script>
+  <script src="gmt-lens.js?v=20261208a81" defer></script>
   <script src="gmt-suggest.js?v=20261203c2"></script>
   <script src="gmt-match.js?v=20261122y"></script>
   <script src="gmt-compat-kb.js?v=20261208a79"></script>
@@ -2324,7 +2324,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-notify.js?v=20261206a51" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261201b48"></script>
-  <script src="gmt-scan.js?v=20261128a1"></script>
+  <script src="gmt-scan.js?v=20261208a81"></script>
   <script src="gmt-dist.js?v=20261207a59"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
   <script src="gmt-longpress.js?v=20261004" defer></script>
 <script src="gmt-enrich.js?v=20261127b45"></script>
@@ -13509,7 +13509,7 @@ async function stOpenScanner(){
   ov.style.display='flex';
   const video=document.getElementById('st-scan-video');
   try{
-    _stCamStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' } });
+    _stCamStream = await GMTCamera.open({ owner:'stock-scan', onLost:function(){ _stCamStream=null; stCloseScanner(); } });   /* (LNS-D02) المدخل الموحّد */
     video.srcObject=_stCamStream; await video.play();
   }catch(e){ stCloseScanner(); alert('تعذّر فتح الكاميرا: '+(e.message||e)+'\n\nاستعمل جهاز السكان بدلاً منها.'); return; }
   const det = new window.BarcodeDetector({ formats:['code_128','ean_13','ean_8','upc_a','upc_e','code_39'] });
@@ -13528,7 +13528,7 @@ async function stOpenScanner(){
 function stCloseScanner(){
   try{ clearInterval(_stCamTimer); }catch(_){}
   _stCamTimer=null;
-  try{ if(_stCamStream){ _stCamStream.getTracks().forEach(t=>t.stop()); _stCamStream=null; } }catch(_){}
+  try{ if(_stCamStream){ GMTCamera.stop(_stCamStream); _stCamStream=null; } }catch(_){}
   const ov=document.getElementById('st-scan-ov'); if(ov) ov.style.display='none';
 }
 
@@ -15637,7 +15637,7 @@ async function openStockTransferDetail(id) {
 
 async function stOpenCamera(transferId) {
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const stream = await GMTCamera.open({ owner: 'transfer-photo', onLost: function () { document.getElementById('st-camera-overlay')?.remove(); window._stCamStream = null; } });   /* (LNS-D02) المدخل الموحّد */
     stShowCameraOverlay(stream, transferId);
   } catch (err) {
     showToast('لا يمكن فتح الكاميرا — استخدم رفع الصورة', 'warning');
@@ -15653,7 +15653,7 @@ function stShowCameraOverlay(stream, transferId) {
     <video id="st-camera-preview" autoplay playsinline style="width:100%;max-width:480px;border-radius:12px;"></video>
     <div style="display:flex;gap:14px;">
       <button id="st-capture-btn" style="background:#15803d;color:#fff;border:none;padding:12px 26px;border-radius:12px;font-weight:800;cursor:pointer;">📸 تصوير</button>
-      <button onclick="document.getElementById('st-camera-overlay').remove();window._stCamStream?.getTracks().forEach(t=>t.stop());"
+      <button onclick="document.getElementById('st-camera-overlay').remove();GMTCamera.stop(window._stCamStream);"
         style="background:#5b6472;color:#fff;border:none;padding:12px 26px;border-radius:12px;font-weight:800;cursor:pointer;">إلغاء</button>
     </div>
     <canvas id="st-capture-canvas" style="display:none;"></canvas>`;
@@ -15666,7 +15666,7 @@ function stShowCameraOverlay(stream, transferId) {
     canvas.width = video.videoWidth; canvas.height = video.videoHeight;
     canvas.getContext('2d').drawImage(video, 0, 0);
     canvas.toBlob(blob => {
-      stream.getTracks().forEach(t => t.stop());
+      GMTCamera.stop(stream);
       overlay.remove();
       stConfirmReceived(transferId, blob);
     }, 'image/jpeg', 0.85);
@@ -17126,7 +17126,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261208a80"></script>
+<script src="gmt-whatsnew.js?v=20261208a81"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

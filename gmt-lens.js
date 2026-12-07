@@ -23,7 +23,7 @@
     if (global[name]) return Promise.resolve(true);
     return new Promise(function (res) { var s = doc.createElement('script'); s.src = src; s.onload = function () { res(!!global[name]); }; s.onerror = function () { res(false); }; doc.head.appendChild(s); });
   }
-  function loadScan() { return loadOnce('GMTScan', 'gmt-scan.js?v=20261128a1').then(function () { return global.GMTScan || null; }); }   /* (seq A1357) القارئ العميق للصورة */
+  function loadScan() { return loadOnce('GMTScan', 'gmt-scan.js?v=20261208a81').then(function () { return global.GMTScan || null; }); }   /* (seq A1357) القارئ العميق للصورة */
   function needMatch() { return loadOnce('GMTMatch', 'gmt-match.js?v=20261122y'); }
   function needLocal() { loadOnce('GMTSuggest', 'gmt-suggest.js?v=20261123e'); return loadOnce('GMTLensLocal', 'gmt-lens-local.js?v=20261201b49'); }   /* البحث بخوارزمية النظام نفسها (seq A1009) */
   function fileToCanvas(file) {
@@ -122,7 +122,7 @@
   }
   var LIVE = null;
   function close() {
-    if (LIVE) { try { clearInterval(LIVE.timer); } catch (_) {} try { LIVE.stream && LIVE.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (_) {} LIVE = null; }
+    if (LIVE) { try { clearInterval(LIVE.timer); } catch (_) {} try { if (LIVE.stream) { if (global.GMTCamera) GMTCamera.stop(LIVE.stream); else LIVE.stream.getTracks().forEach(function (t) { t.stop(); }); } } catch (_) {} LIVE = null; }
     var o = doc.getElementById('gmt-lens'); if (o) o.remove();
   }
   /* الموديل المطبوع على العلبة (حروف + أرقام) — وحده يُتعلَّم اسماً بديلاً، لا كلّ ما قرأه OCR */
@@ -462,12 +462,15 @@
     /* ── الكاميرا الحيّة ── */
     var cam = $('[data-cam]'), video = null;
     async function startCam() {
-      if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { cam.hidden = true; $('[data-snap]').hidden = true; return; }
+      if (!(global.GMTCamera && GMTCamera.supported())) { cam.hidden = true; $('[data-snap]').hidden = true; return; }
       try {
-        var stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
-        if (!doc.body.contains(root)) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+        /* (LNS-D02) من المدخل الموحّد · الصفحة اختفت ⇐ الكاميرا بتنطفي ⇐ منوقّف المطابقة الحيّة ومنقلّه يرجع يلتقط */
+        var lostCam = false;
+        var stream = await GMTCamera.open({ width: 1280, height: 960, owner: 'lens', onLost: function () { lostCam = true; try { clearInterval(LIVE && LIVE.timer); } catch (_) {} LIVE = null; try { if (video) video.srcObject = null; } catch (_) {} cmsg('📷 انطفت الكاميرا لأنّ الصفحة اختفت — سكّر العدسة وافتحها، أو «🖼️ صورة من الجهاز»'); } });
+        if (!doc.body.contains(root)) { GMTCamera.stop(stream); return; }
         video = doc.createElement('video'); video.setAttribute('playsinline', ''); video.muted = true; video.srcObject = stream;
         cam.insertBefore(video, cam.firstChild); await video.play().catch(function () {});
+        if (lostCam || !doc.body.contains(root)) { GMTCamera.stop(stream); return; }
         LIVE = { stream: stream, timer: null, busy: false, hist: [], steady: 0, auto: false };
         cmsg('وجّه على المنتج — ثم «📸 التقط»');
         if (!LOWEND) LIVE.timer = setInterval(liveTick, 1400); else cmsg('وجّه على المنتج ثمّ «📸 التقط»');

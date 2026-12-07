@@ -8,10 +8,10 @@
 <link rel="icon" href="favicon.ico">
 <script>window.GMT_INTERNAL = 1;</script>
 <script src="gmt-config.js?v=20261202b82"></script>
-<script src="gmt-core.js?v=20261207a69"></script>
+<script src="gmt-core.js?v=20261208a81"></script>
 <script src="gmt-suggest.js?v=20261203c2"></script>
-<script src="gmt-scan.js?v=20261128a1" defer></script>
-<script src="gmt-lens.js?v=20261207a69" defer></script>
+<script src="gmt-scan.js?v=20261208a81" defer></script>
+<script src="gmt-lens.js?v=20261208a81" defer></script>
 <script src="gmt-compat-kb.js?v=20261208a79"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-tools.js?v=20261207a65"></script>
@@ -128,10 +128,10 @@ body{padding-bottom:64px}
     if (!('BarcodeDetector' in window)) { $('q').focus(); alert('هذا المتصفّح لا يدعم المسح بالكاميرا — استعمل قارئ الباركود أو اكتب الرقم.'); return; }
     var ov = document.createElement('div'); ov.className = 'ov'; ov.innerHTML = '<div class="md" style="text-align:center"><video id="cam" playsinline style="width:100%;border-radius:14px;background:#000"></video><button data-x style="margin-top:10px;border:0;background:#0f1219;color:#fff;border-radius:12px;padding:10px 18px;font:inherit;font-weight:800">إغلاق</button></div>';
     document.body.appendChild(ov);
-    var stream = null, stop = function () { try { stream && stream.getTracks().forEach(function (t) { t.stop(); }); } catch (_) {} ov.remove(); };
+    var stream = null, stop = function () { try { stream && GMTCamera.stop(stream); } catch (_) {} ov.remove(); };
     ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('[data-x]')) stop(); });
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      stream = await GMTCamera.open({ owner: 'products-scan', onLost: function () { stop(); } });   /* (LNS-D02) المدخل الموحّد */
       var v = ov.querySelector('#cam'); v.srcObject = stream; await v.play();
       var det = new BarcodeDetector();
       (async function loop() {
@@ -160,7 +160,7 @@ body{padding-bottom:64px}
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261206a51" defer></script>
 <script src="gmt-pwa.js?v=20261202b82"></script>
-<script src="gmt-whatsnew.js?v=20261208a80"></script>
+<script src="gmt-whatsnew.js?v=20261208a81"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

@@ -1241,7 +1241,7 @@ window.GMT_FEATURES = [
 </script>
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261207a69"></script>
+  <script src="gmt-core.js?v=20261208a81"></script>
   <script src="gmt-prodmoves.js?v=20261207a75" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
   <script src="gmt-invoice-tpl.js?v=20261121k"></script>
@@ -1256,7 +1256,7 @@ window.GMT_FEATURES = [
 <script src="gmt-custsync.js?v=20261118f"></script><!-- (TASK-B0511) سجلّ الزبون الواحد -->
   <script src="gmt-stock.js?v=20261206a49" defer></script>
 <script src="gmt-signpad.js?v=20261124b1" defer></script><!-- (TASK-0237) تأكيد وتوقيع فواتير النقل والتسوية والجرد -->
-<script src="gmt-scan.js?v=20261128a1" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
+<script src="gmt-scan.js?v=20261208a81" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-notify.js?v=20261206a51" defer></script>
   <script src="gmt-push.js?v=20261122t" defer></script>
@@ -1273,7 +1273,7 @@ window.GMT_FEATURES = [
   <script src="gmt-dist.js?v=20261207a59" defer></script>
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-lens.js?v=20261207a69" defer></script>
+  <script src="gmt-lens.js?v=20261208a81" defer></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
 <script src="gmt-staff.js?v=20261206a53"></script>
 <script src="gmt-custledger.js?v=20261127b47"></script>
@@ -10001,12 +10001,12 @@ async function openScanner() {
     try {
       let stream;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+        stream = await GMTCamera.open({ owner: 'pos-scan', onLost: function () { try { closeScanner(); } catch (_) {} } });   /* (LNS-D02) المدخل الموحّد */
       } catch(permErr) {
         showToast('لم يُمنح إذن الكاميرا — استخدم الإدخال اليدوي', 'err');
         return;
       }
-      stream.getTracks().forEach(t => t.stop());
+      GMTCamera.stop(stream);
 
       const { BrowserMultiFormatReader } = ZXing;
       codeReader = new BrowserMultiFormatReader();
@@ -10050,7 +10050,7 @@ function closeScanner() {
   scanActive = false;
   if (codeReader) { try { codeReader.reset(); } catch(e) {} codeReader = null; }
   const v = document.getElementById('scan-video');
-  if (v?.srcObject) { v.srcObject.getTracks().forEach(t => t.stop()); v.srcObject = null; }
+  if (v?.srcObject) { GMTCamera.stop(v.srcObject); v.srcObject = null; }
   document.getElementById('scanner-overlay').classList.remove('open');
 }
 
@@ -11966,7 +11966,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261208a80"></script>
+<script src="gmt-whatsnew.js?v=20261208a81"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

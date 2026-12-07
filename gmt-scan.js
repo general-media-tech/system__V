@@ -83,11 +83,10 @@
         if (deviceId) v.deviceId = { exact: deviceId }; else v.facingMode = { ideal: 'environment' };
         return { video: v, audio: false };
     }
-    function getStream(deviceId) {
-        var md = navigator.mediaDevices;
-        return md.getUserMedia(hiRes(deviceId)).catch(function () {
-            return md.getUserMedia(deviceId ? { video: { deviceId: { exact: deviceId } } } : { video: { facingMode: { ideal: 'environment' } } });
-        }).catch(function () { return md.getUserMedia({ video: true }); });
+    /* (LNS-D02) الفتح من المدخل الموحّد GMTCamera (gmt-core.js) — نفس السلسلة: دقّة عالية ← عاديّة ← أيّ كاميرا */
+    function getStream(deviceId, onLost) {
+        if (global.GMTCamera) return GMTCamera.open({ deviceId: deviceId, hi: true, owner: 'scan', onLost: onLost });
+        return Promise.reject(new Error('GMTCamera غير محمّل'));
     }
 
     /* ── أدوات الصورة ── */
@@ -457,7 +456,7 @@
         /* getUserMedia لا تعمل إلّا في سياق آمن (https). والموقع على GitHub Pages
            https، لكنّ من يفتح الملفّ من القرص (file://) لن تعمل عنده — فنقول
            السبب بدل أن نبدو معطّلين. */
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (!(global.GMTCamera && GMTCamera.supported())) {
             toast('الكاميرا غير متاحة هنا — افتح الصفحة عبر https', 'err');
             return;
         }
@@ -504,21 +503,25 @@
             try { if (controls && controls.stop) controls.stop(); } catch (e) {}
             controls = null;
             try { if (reader && reader.reset) reader.reset(); } catch (e) {}
-            try { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+            try { if (stream) GMTCamera.stop(stream); } catch (e) {}
             /* ⚠️ إطفاء المسارات باليد أيضاً: بعض إصدارات ZXing تترك ضوء الكاميرا
                مشتعلاً بعد الإغلاق، فيظنّ الموظّف أنّنا نصوّره. */
-            try { if (vid && vid.srcObject) vid.srcObject.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+            try { if (vid && vid.srcObject) GMTCamera.stop(vid.srcObject); } catch (e) {}
             stream = null; track = null;
         }
         function close() {
             done = true; gen++;
             stopStream();
+            try { if (global.GMTCamera && GMTCamera.state !== 'found') GMTCamera.set('idle'); } catch (e) {}
             if (ui && ui.parentNode) ui.parentNode.removeChild(ui);
         }
         ui.addEventListener('click', function (e) { if (e.target.closest('[data-x]')) close(); });
+        /* (LNS-D02 · مضادّ scan_hidden) الصفحة اختفت ⇐ GMTCamera طفى الكاميرا ⇐ نسكّر الماسح بدل شاشة سودا */
+        function lost() { if (done) return; close(); try { toast('📷 انطفت الكاميرا لأنّ الصفحة اختفت — افتحها من جديد', 'info'); } catch (e) {} }
 
         /* نجاح القراءة (حيّة أو من صورة) — المسار الواحد القديم نفسه */
         function deliver(code, how) {
+            try { if (global.GMTCamera) GMTCamera.set('found', how); } catch (e) {}
             if (opts.continuous) {
                 var t = Date.now(); if (how === 'camera' && code === last.code && t - last.at < 2500) return;
                 last = { code: code, at: t }; nRead++;
@@ -555,8 +558,8 @@
         async function startCam(deviceId) {
             var my = ++gen;
             stopStream();
-            var s = await getStream(deviceId);
-            if (done || my !== gen) { try { s.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} return; }
+            var s = await getStream(deviceId, lost);
+            if (done || my !== gen) { try { GMTCamera.stop(s); } catch (e) {} return; }
             /* بعد منح الإذن تظهر أسماء العدسات ⇒ اختر الرئيسيّة الخلفيّة (أو المحفوظة) */
             if (!devices.length) {
                 try {
@@ -568,16 +571,18 @@
                 for (var i = 0; i < devices.length; i++) if (saved && devices[i].deviceId === saved) want = devices[i];
                 if (!want && !deviceId && devices.length) want = devices[0];
                 if (want && want.deviceId && want.deviceId !== cur && !deviceId) {
-                    try { var s2 = await getStream(want.deviceId); try { s.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} s = s2; } catch (e) {}
-                    if (done || my !== gen) { try { s.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} return; }
+                    try { var s2 = await getStream(want.deviceId, lost); try { GMTCamera.stop(s); } catch (e) {} s = s2; } catch (e) {}
+                    if (done || my !== gen) { try { GMTCamera.stop(s); } catch (e) {} return; }
                 }
                 try { var ct = (s.getVideoTracks()[0].getSettings() || {}).deviceId; devIdx = Math.max(0, devices.map(function (d) { return d.deviceId; }).indexOf(ct)); } catch (e) { devIdx = 0; }
             }
             stream = s; track = s.getVideoTracks()[0] || null;
             vid.srcObject = s;
             try { await vid.play(); } catch (e) {}
+            if (done || my !== gen) return;   /* (LNS-D02) انسكّر/انطفى وهو عم يشغّل الفيديو */
             applyFeatures();
             say('ابحث عن الخطوط… باركود صغير؟ اضغط «📸 صوّر الباركود»');
+            try { GMTCamera.set('scanning', 'scan'); } catch (e) {}
             var onRes = function (result, err, ctl) {
                 if (ctl && !controls && my === gen) controls = ctl;
                 if (done || my !== gen || !result) return;
