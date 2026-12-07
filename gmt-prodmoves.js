@@ -54,11 +54,15 @@
   async function load(id, o) {
     var pid = encodeURIComponent(String(id));
     var bc = String(o.barcode || '').trim();
+    /* (INV-F04 · seq A1427) منتج انمدج فيه منتج تاني: حركات الرقم القديم (stock_moves إضافة فقط — ما بتنقل) بتنقرا معه */
+    var mg = await soft('gmt_audit?action=eq.product_relink&new_value=eq.' + pid + '&select=entity_id&limit=50');
+    var mids = [String(id)].concat((mg || []).map(function (x) { return String(x.entity_id || ''); }).filter(function (v) { return UUID.test(v); }));
+    var mvq = mids.length > 1 ? 'item_id=in.(' + mids.map(encodeURIComponent).join(',') + ')' : 'item_id=eq.' + pid;
     var imOr = ['items_snapshot.cs.' + JSON.stringify([{ id: String(id) }])].concat(bc ? [bc, bc.toUpperCase(), bc.toLowerCase()].filter(function (v, i, a) { return a.indexOf(v) === i; }).map(function (v) { return 'items_snapshot.cs.' + JSON.stringify([{ barcode: v }]); }) : []);
     var R = await Promise.all([
       soft('products?id=eq.' + pid + '&select=*&limit=1'),
       soft('inv_columns?is_branch=eq.true&select=key_name,display_name,sort_order&order=sort_order.asc'),
-      rest('stock_moves?item_id=eq.' + pid + '&select=id,created_at,branch_key,delta,qty_before,qty_after,reason,ref_type,ref_id,user_name,actor,note&order=created_at.desc&limit=1000'),
+      rest('stock_moves?' + mvq + '&select=id,item_id,created_at,branch_key,delta,qty_before,qty_after,reason,ref_type,ref_id,user_name,actor,note&order=created_at.desc&limit=1000'),
       soft('stock_moves?select=created_at&order=created_at.asc&limit=1'),
       soft('invoice_items?product_id=eq.' + pid + '&select=invoice_id,qty,unit_price,created_at,branch_key&order=created_at.desc&limit=300'),
       soft('stock_transfer_items?product_id=eq.' + pid + '&select=transfer_id,qty,created_at&order=created_at.desc&limit=300'),
@@ -108,7 +112,7 @@
   }
   function warnings() {
     var last = {}, out = [];
-    S.moves.forEach(function (m) { if (!(m.branch_key in last)) last[m.branch_key] = m; });   /* الأحدث أوّلاً */
+    S.moves.forEach(function (m) { if (String(m.item_id || S.id) === S.id && !(m.branch_key in last)) last[m.branch_key] = m; });   /* الأحدث أوّلاً · (A1427) حركات الرقم المدموج ما بتنقاس على رقم الباقي */
     Object.keys(last).forEach(function (k) {
       if (!(k in S.p)) return; var cur = n(S.p[k]), a = n(last[k].qty_after);
       if (Math.abs(cur - a) > 1e-9) out.push('⚠️ <b>' + esc(brName(k)) + '</b>: الرقم الحالي <b dir="ltr">' + fmt(cur) + '</b> غير آخر حركة مسجّلة (<b dir="ltr">' + fmt(a) + '</b> · ' + esc(dt(last[k].created_at)) + ') — تغيّر بلا سطر بالسجلّ');

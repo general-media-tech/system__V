@@ -492,6 +492,27 @@ class H(BaseHTTPRequestHandler):
             if fn in ('gmt_stock_snapshot','gmt_stock_snapshot_void','gmt_stock_balance','gmt_stock_moves_list','gmt_stock_loss_classify','gmt_stock_pending_transfers','gmt_stock_close') and not OPTS.get('no_bal_fn'):
                 try: return self.reply(200, self.bal_rpc(fn, body or {}))
                 except ValueError as e: return self.reply(400, {'code': 'P0001', 'message': str(e)})
+            if fn == 'gmt_product_relink' and not OPTS.get('no_relink_fn'):   # (INV-F04 · A1427) كالقاعدة tools/sql/a1427_product_relink.sql
+                b = body or {}; f, to = str(b.get('p_from') or ''), str(b.get('p_to') or '')
+                if not f or not to or f == to: return self.reply(400, {'code': 'P0001', 'message': 'رقم المنتج القديم والجديد لازم يكونوا مختلفين'})
+                tgt = [r for r in tbl('products') if str(r.get('id')) == to]
+                if not tgt: return self.reply(400, {'code': 'P0001', 'message': 'المنتج الباقي %s مو موجود' % to})
+                moved, total = {}, 0
+                for tn in list(DB.keys()):
+                    if tn in ('products', 'stock_moves', 'gmt_stock_snapshot_lines', 'gmt_audit'): continue
+                    for cn in ('product_id', 'item_id'):
+                        n = 0
+                        for r in tbl(tn):
+                            if str(r.get(cn)) == f: r[cn] = to; n += 1
+                        if n: moved[tn + '.' + cn] = n; total += n
+                n = 0
+                for r in tbl('import_log'):
+                    it = r.get('items_snapshot')
+                    if isinstance(it, list) and any(isinstance(x, dict) and str(x.get('id')) == f for x in it):
+                        r['items_snapshot'] = [dict(x, id=to, merged_from=f) if isinstance(x, dict) and str(x.get('id')) == f else x for x in it]; n += 1
+                if n: moved['import_log.items_snapshot'] = n; total += n
+                tbl('gmt_audit').append({'id': next(SEQ), 'at': __import__('datetime').datetime.utcnow().isoformat() + '+00:00', 'actor': b.get('p_by') or 'النظام', 'action': 'product_relink', 'entity': 'products', 'entity_id': f, 'new_value': to, 'meta': {'into': to, 'moved': moved, 'total': total}})
+                return self.reply(200, {'ok': True, 'moved': moved, 'total': total})
             if fn in ('gmt_create_pos','gmt_retire_pos','gmt_pos_status','gmt_pos_change_secret') and not OPTS.get('no_pos_fn'):
                 return self.reply(200, self.pos_rpc(fn, body or {}))
             return self.reply(404, {'code':'PGRST202','message':'Could not find the function'})
