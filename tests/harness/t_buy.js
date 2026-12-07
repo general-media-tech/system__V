@@ -22,7 +22,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9A
   await H.call('/__opts', { no_checks: ['import_log'] });
   await H.call('/rest/v1/import_log', [{ inv_number: 'IMP-2026-0005', inv_type: 'china', supplier: 'ملغاة', inv_date: '2025-12-10', status: 'cancelled', created_at: '2025-12-10T00:00:00Z', items_snapshot: [it(9, 1)] }]);
   await H.call('/__opts', { no_checks: [] });
-  let { browser, ctx, pg, errs } = await H.open('ما_يجب_شراؤه.html', { init: H.ADMIN_INIT, w: 1100, h: 900, wait: 6000, mobile: false });
+  let { browser, ctx, pg, errs } = await H.open('ما_يجب_شراؤه.html?tab=low', { init: H.ADMIN_INIT, w: 1100, h: 900, wait: 6000, mobile: false });
   await pg.waitForSelector('.row', { timeout: 10000 });
   const cnt = async () => pg.evaluate(() => document.querySelectorAll('.row').length);
   ok(await cnt() === 9, 'منتجات مخزونها < ١٠: ' + await cnt() + ' (٩ من ١٢؛ ٣ منها ٤٠)');

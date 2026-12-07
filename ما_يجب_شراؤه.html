@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ما يجب أن نشتريه — GMT</title>
+<title>خطط الشراء — GMT</title>
 <link rel="manifest" href="manifest.json"><!-- (SH-F05) التطبيق المثبّت -->
 <link rel="icon" href="favicon.ico">
 <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
@@ -12,11 +12,12 @@
 <script src="gmt-core.js?v=20261206a49"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261201b48"></script>
-<script src="gmt-tools.js?v=20261207a57"></script>
+<script src="gmt-tools.js?v=20261207a65"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261130a19"></script>
 <script src="gmt-ask.js?v=20261205a32"></script>
 <script src="gmt-lazylib.js?v=20261003"></script>
+<script src="gmt-buyplans.js?v=20261207a65"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261124b3" defer></script>
 <!-- ══ (١١ ت١ — Notes ٨ ت١ ٨:١٢م) «أداة إنشاء المشتريات اللي لازم نشتريها… بدها تطوير: تعرض لي كل المنتجات مخزونها أقل من ١٠ قطع
@@ -64,6 +65,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 .em{text-align:center;color:var(--mu);padding:28px 8px}
 .warn{padding:11px 14px;border-radius:14px;background:#fffbeb;border:1px solid #fde68a;color:#78350f;font-weight:700;font-size:13px;line-height:1.8;margin-bottom:10px}
 .fr .lk{font-size:12px;font-weight:800;color:#1d4ed8;text-decoration:none}.fr .act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.fr .act .btn{padding:5px 9px;font-size:12px}
+.tabs{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}.tabs .chip{font-size:14px;padding:7px 15px}
 .prog{height:6px;border-radius:99px;background:#e2e8f0;overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;background:var(--red);width:0}
 @media (max-width:560px){.row{grid-template-columns:auto 52px 1fr}.row .qwrap{grid-column:1/-1;display:flex;gap:8px;align-items:center;justify-content:flex-end}.row img,.row .ph{width:52px;height:52px}}
 /* (TASK-0143) النظام فاتحٌ دائماً بهويّته — أُزيلت قاعدة الوضع الداكن للهاتف (طلب المالك 9 ت1 · seq 43) */ :root{color-scheme:light}
@@ -71,7 +73,11 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><a class="btn" href="home.html">→ الرئيسيّة</a><h1>ما يجب أن نشتريه</h1></div>
+  <div class="top"><a class="btn" href="home.html">→ الرئيسيّة</a><h1>🛒 خطط الشراء</h1></div>
+  <!-- (PUR-F21 · المالك seq 1393–1395) «اداه جديده اسمها خطط الشراء» — تبويب الخطط (gmt-buyplans.js) + «الناقص بالمخزون» (الأداة القديمة) -->
+  <div class="tabs" role="tablist"><button class="chip on" type="button" data-tab="plans">🛒 خطط الشراء</button><button class="chip" type="button" data-tab="low">📉 الناقص بالمخزون</button></div>
+  <div id="tab-plans"><div id="bp-root"></div></div>
+  <div id="tab-low" hidden>
   <p class="sub">كل منتجٍ مخزونه أقلّ من الحدّ، مع صورته وأصله (الصين · سوريا · ألمانيا) من أقدم فاتورة شراء دخل فيها. حدّد ما تريد، عدّل الكمّيات، ثم صدّر <b>ملف طلب عرض سعر</b> للمورّد.</p>
 
   <div class="card">
@@ -102,9 +108,11 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     <button class="btn k" id="b-pr">طباعة / PDF</button>
     <button class="btn" id="b-cp">نسخ كنصّ</button>
     <button class="btn" id="b-im">استيراد عرض السعر ←</button>
+    <button class="btn p" id="b-plan" type="button">🛒 لخطّة شراء</button>
     <span class="sp"></span><span id="b-st" style="font-size:12.5px;color:var(--mu);font-weight:700"></span>
   </div>
   <div class="prog" id="prog" style="display:none"><i></i></div>
+  </div>
 </div>
 
 <script>
@@ -328,6 +336,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
         (p.image_url ? '<img loading="lazy" src="' + esc(p.image_url) + '" alt="" onerror="this.outerHTML=\'<div class=ph>بلا صورة</div>\'">' : '<div class="ph">بلا صورة</div>') +
         '<div><div class="nm">' + esc(p.name) + '</div><div class="mt"><span class="st ' + (st <= 0 ? 'z' : 'l') + '">المخزون ' + st + '</span>' + (per ? '<span>' + per + '</span>' : '') +
         (p.group_name ? '<span>' + esc(p.group_name) + '</span>' : '') + '<span class="og ' + og.k + '">' + (og.flag ? og.flag + ' ' : '') + og.n + '</span>' +
+        (window.GMTBuyPlans ? GMTBuyPlans.badgeFor(p) : '') +
         (o.rec && o.rec.last ? '<span>آخر مورّد: ' + esc(o.rec.last.supplier || '—') + (o.rec.last.cost ? ' · $' + Number(o.rec.last.cost).toFixed(2) : '') + '</span>' : '') + '</div></div>' +
         '<div class="qwrap"><input class="in qty" type="number" min="1" value="' + s.qty + '" aria-label="الكمية"></div></div>';
     });
@@ -500,6 +509,22 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     byOrigin(items).forEach(function (g) { t += '\n' + (g.org.flag ? g.org.flag + ' ' : '') + 'فاتورة ' + g.org.n + ' (' + g.items.length + ')\n' + g.items.map(function (it) { return '• ' + it.p.name + ' × ' + it.qty; }).join('\n') + '\n'; });
     try { navigator.clipboard.writeText(t); status('نُسخ النصّ'); } catch (_) { GMTAsk.alert(t, { title: 'انسخ النصّ' }); }
   }
+  /* (PUR-F21) ربط «الناقص» بخطط الشراء: المنتجات والأصل للدراسة · زرّ «🛒 لخطّة شراء» للمحدّد والمنتجات الجديدة */
+  window.GMTBuyHost = { prods: function () { return S.prods; }, cols: function () { return S.cols; }, originOf: originOf, repaint: function () { if (S.prods.length && !$('tab-low').hidden) paint(); } };
+  bind('b-plan', 'click', function () {
+    var rows = selected().map(function (it) { var c = it.o.rec && it.o.rec.last && Number(it.o.rec.last.cost); return { product_id: it.p.id, name: it.p.name, image_url: it.p.image_url || null, qty: it.qty, sup_price: c || null, src: 'lowstock', note: 'من «الناقص» — المخزون ' + it.st }; })
+      .concat(freeSel().map(function (x) { return { name: x.name, image_url: x.image || null, link: x.link || null, qty: +x.qty || 1, src: 'wish', note: [x.note, x.video].filter(Boolean).join(' · ') || null }; }));
+    if (window.GMTBuyPlans) GMTBuyPlans.addMany(rows, 'بند');
+  });
+  function tab(t) {
+    document.querySelectorAll('[data-tab]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
+    $('tab-plans').hidden = t !== 'plans'; $('tab-low').hidden = t !== 'low';
+    try { localStorage.setItem('gmt_buy_tab', t); } catch (_) {}
+    if (t === 'low' && S.prods.length) paint();
+  }
+  document.querySelectorAll('[data-tab]').forEach(function (b) { b.addEventListener('click', function () { tab(b.getAttribute('data-tab')); }); });
+  (function () { var q = /[?&]tab=(\w+)/.exec(location.search), t = q ? q[1] : ''; if (!t) { try { t = localStorage.getItem('gmt_buy_tab') || ''; } catch (_) {} } tab(t === 'low' ? 'low' : 'plans'); })();
+  if (window.GMTBuyPlans) GMTBuyPlans.mount($('bp-root'));
   bind('b-xl', 'click', exportXlsx); bind('b-pr', 'click', printDoc); bind('b-cp', 'click', copyText);
   bind('b-im', 'click', function () { location.href = 'purchase.html?rfq=1'; });
 
@@ -510,7 +535,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261206a51" defer></script>
 <script src="gmt-pwa.js?v=20261202b82"></script>
-<script src="gmt-whatsnew.js?v=20261207a64"></script>
+<script src="gmt-whatsnew.js?v=20261207a65"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

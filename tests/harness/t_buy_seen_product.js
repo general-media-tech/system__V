@@ -4,7 +4,7 @@ const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 (async () => {
   await H.seed();
-  let { browser, pg, errs } = await H.open('ما_يجب_شراؤه.html', { w: 1366, h: 900, mobile: false, wait: 4000 });
+  let { browser, pg, errs } = await H.open('ما_يجب_شراؤه.html?tab=low', { w: 1366, h: 900, mobile: false, wait: 4000 });
   const has = await pg.evaluate(() => !!document.getElementById('b-free') && /منتج رأيناه/.test(document.getElementById('b-free').textContent));
   ok(has, 'زرّ «➕ منتج رأيناه» موجود');
   /* الإضافة عبر النموذج الحقيقي (GMTAsk.form) */
@@ -54,7 +54,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
 
   /* فتحٌ جديد ⇒ القائمة من القاعدة */
   await H.call('/rest/v1/gmt_settings?key=eq.buy_wishlist', { value: JSON.stringify([{ name: 'منتج من جهاز آخر', qty: 2, on: true }]) }, 'PATCH');
-  ({ browser, pg, errs } = await H.open('ما_يجب_شراؤه.html', { w: 390, h: 800, wait: 4000 }));
+  ({ browser, pg, errs } = await H.open('ما_يجب_شراؤه.html?tab=low', { w: 390, h: 800, wait: 4000 }));
   const r2 = await pg.evaluate(() => ({ t: document.getElementById('free').innerText, ov: document.documentElement.scrollWidth - innerWidth }));
   ok(/منتج من جهاز آخر/.test(r2.t), 'القائمة مشتركة بين الأجهزة (تُقرأ من القاعدة)');
   ok(r2.ov <= 1, 'لا طفح أفقي على الموبايل: ' + r2.ov);
