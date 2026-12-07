@@ -167,7 +167,11 @@
     '.bp-kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px}.bp-kp div{background:#fff;border:1px solid rgba(15,18,25,.1);border-radius:14px;padding:8px 10px;font-size:12px;color:#5b6472;font-weight:800}.bp-kp b{display:block;font-size:19px;color:#0f1219}' +
     '.bp-tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.bp-tools .btn{padding:7px 11px;font-size:13px}' +
     '.bp-bh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 6px;padding:8px 10px;background:#0f1219;color:#fff;border-radius:12px;font-weight:900;font-size:13.5px}.bp-bh .sp{flex:1}.bp-bh button{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:9px;padding:4px 9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}' +
-    '.bp-hdr,.bp-r{display:grid;grid-template-columns:26px 56px minmax(0,1fr) 72px 86px 86px 118px minmax(120px,190px) 34px;gap:7px;align-items:center}' +
+    '.bp-hdr,.bp-r{display:grid;grid-template-columns:26px 56px minmax(0,1fr) 72px 86px 84px 86px 118px minmax(110px,180px) 34px;gap:7px;align-items:center}' +
+    /* (PUR-F22 · A1400 «فورا يظهر عندي توتال الفاتوره … نفس ملف الاكسل») توتال السطر + TOTAL كلّ دفعة + شريط الأحجام فوق */
+    '.bp-r .tt{font-weight:900;font-size:13.5px;color:#0f1219;text-align:center;font-variant-numeric:tabular-nums}.bp-r .tt.no{color:#b45309;font-size:11.5px}' +
+    '.bp-tot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin:4px 0 2px;padding:8px 12px;border:2px solid #0f1219;border-radius:12px;background:#fffbea;font-weight:900;font-size:13.5px}.bp-tot b{font-size:17px}.bp-tot .no{color:#b45309;font-size:12px}' +
+    '.bp-sum{position:sticky;top:0;z-index:3;display:flex;gap:6px;overflow-x:auto;padding:6px 0 8px;background:#f5f6f8;margin:0 0 6px}.bp-sum button{flex-shrink:0;border:1.5px solid rgba(15,18,25,.15);background:#fff;border-radius:12px;padding:6px 10px;font:inherit;font-size:11.5px;font-weight:800;color:#5b6472;cursor:pointer;text-align:right}.bp-sum button b{display:block;font-size:16px;color:#0f1219}.bp-sum button.all{background:#0f1219;color:#cbd5e1}.bp-sum button.all b{color:#fff}' +
     '.bp-hdr{font-size:11.5px;font-weight:900;color:#5b6472;padding:0 10px 3px}' +
     '.bp-r{background:#fff;border:1px solid rgba(15,18,25,.1);border-radius:14px;padding:7px 10px;margin-bottom:6px}.bp-r.dn{opacity:.6}.bp-r.dr{opacity:.45}' +
     '.bp-r img,.bp-r .ph{width:56px;height:56px;border-radius:10px;object-fit:cover;background:#f1f3f6;display:grid;place-items:center;color:#94a3b8;font-size:10px;cursor:pointer}' +
@@ -175,7 +179,7 @@
     '.bp-r .st{font-size:11.5px;color:#334155;display:flex;gap:4px 8px;flex-wrap:wrap;margin-top:3px}.bp-r .st span{white-space:nowrap}.bp-r .st .ok{color:#15803d;font-weight:800}.bp-r .st .wy{color:#1d4ed8;font-weight:800}.bp-r .st .lo{color:#b91c1c;font-weight:800}' +
     '.bp-r input.in,.bp-r select{padding:6px 7px;font-size:13.5px;border-radius:9px;width:100%;min-width:0}.bp-r .f small{display:none}' +
     '.bp-r .mv{font-size:11px;color:#b45309;font-weight:800}.bp-r .ac{border:0;background:#f1f5f9;border-radius:9px;height:34px;cursor:pointer;font-size:16px}' +
-    '@media (max-width:820px){.bp-hdr{display:none}.bp-r{grid-template-columns:24px 52px minmax(0,1fr) 34px}.bp-r .fs{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.bp-r .f small{display:block;font-size:10.5px;color:#5b6472;font-weight:800}.bp-r .nt{grid-column:1/-1}.bp-r img,.bp-r .ph{width:52px;height:52px}}' +
+    '@media (max-width:820px){.bp-hdr{display:none}.bp-r{grid-template-columns:24px 52px minmax(0,1fr) 34px}.bp-r .fs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.bp-r .tt{align-self:end;padding:8px 0;border-radius:10px;background:#f1f5f9}.bp-r .f small{display:block;font-size:10.5px;color:#5b6472;font-weight:800}.bp-r .nt{grid-column:1/-1}.bp-r img,.bp-r .ph{width:52px;height:52px}}' +
     '@media (min-width:821px){.bp-r .fs{display:contents}}' +
     '#bp-toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%) translateY(140%);z-index:9500;background:#0f1219;color:#fff;border-radius:14px;padding:10px 14px;font-weight:800;font-size:13.5px;display:flex;gap:10px;align-items:center;transition:transform .2s;max-width:92vw}#bp-toast.on{transform:translateX(-50%) translateY(0)}#bp-toast button{background:#D5001C;border:0;color:#fff;border-radius:9px;padding:5px 10px;font:inherit;font-weight:900;cursor:pointer}' +
     '.bp-pick{position:fixed;inset:0;z-index:9200;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:4vh 10px}.bp-pick .bx{background:#fff;border-radius:18px;width:min(720px,100%);max-height:90vh;display:flex;flex-direction:column;overflow:hidden}' +
@@ -278,10 +282,34 @@
       (info.length ? '<div class="st">' + info.join('') + '</div>' : '') + '</div>' +
       '<div class="fs"><label class="f"><small>الكمّية</small><input class="in" data-f="qty" type="number" min="0" inputmode="decimal" value="' + esc(fq(x.qty)) + '" aria-label="الكمّية"></label>' +
       '<label class="f"><small>سعر المورّد $</small><input class="in" data-f="sup_price" type="number" min="0" step="0.01" inputmode="decimal" value="' + (x.sup_price != null ? esc(fq(x.sup_price)) : '') + '" placeholder="—" aria-label="سعر المورّد"></label>' +
+      '<label class="f"><small>التوتال $</small><div class="tt' + (rowTot(x) == null ? ' no' : '') + '" data-tt-row="' + esc(x.id) + '">' + (rowTot(x) == null ? 'بلا سعر' : money(rowTot(x))) + '</div></label>' +
       '<label class="f"><small>سعرنا $</small><input class="in" data-f="our_price" type="number" min="0" step="0.01" inputmode="decimal" value="' + (x.our_price != null ? esc(fq(x.our_price)) : '') + '" placeholder="—" aria-label="سعرنا"></label>' +
       '<label class="f"><small>الحالة</small><select data-f="status" class="in" style="color:' + st.c + ';background:' + st.b + '" aria-label="الحالة">' + Object.keys(STS).map(function (k) { return '<option value="' + k + '"' + (k === x.status ? ' selected' : '') + '>' + STS[k].t + '</option>'; }).join('') + '</select></label></div>' +
       '<input class="in nt" data-f="note" value="' + esc(x.note || '') + '" placeholder="ملاحظة" aria-label="ملاحظة">' +
       '<button class="ac" type="button" data-a="menu" aria-label="المزيد">⋯</button></div>';
+  }
+  /* (PUR-F22 · A1400) التوتال متل ملف الإكسل: سطر = الكمّية × سعر المورّد · الدفعة = مجموع سطورها (بلا الملغى) · بلا سعر ⇐ ما منخمّن، منعدّها */
+  function rowTot(x, ov) { var q = ov && ov.f === 'qty' ? num(ov.v) : num(x.qty), pr = ov && ov.f === 'sup_price' ? ov.v : x.sup_price; if (pr == null || String(pr).trim() === '') return q > 0 ? null : 0; return q * num(pr); }
+  function totals(all, ov) {
+    var R = { b: {}, all: { n: 0, pcs: 0, val: 0, nop: 0 } };
+    all.forEach(function (x) { if (x.status === 'dropped') return; var o = ov && ov.id === x.id ? ov : null, bn = x.batch || 1, B = R.b[bn] || (R.b[bn] = { n: 0, pcs: 0, val: 0, nop: 0 });
+      var q = o && o.f === 'qty' ? num(o.v) : num(x.qty), t = rowTot(x, o);
+      [B, R.all].forEach(function (k) { k.n++; k.pcs += q; if (t == null) k.nop++; else k.val += t; }); });
+    return R;
+  }
+  function totTxt(T) { return T.n + ' بند · ' + fq(T.pcs) + ' قطعة · ' + money(T.val) + (T.nop ? ' · ⚠️ ' + T.nop + ' بلا سعر' : ''); }
+  function totRow(T, nm) { return '<span>TOTAL ' + esc(nm) + '</span><span>' + fq(T.pcs) + ' قطعة</span><b data-tt-val>' + money(T.val) + '</b>' + (T.nop ? '<span class="no">+ ' + T.nop + ' بند بلا سعر (مو محسوب)</span>' : ''); }
+  function sumBar(TT, pl, bnums) {
+    return bnums.map(function (bn) { var T = TT.b[bn] || { pcs: 0, val: 0, nop: 0 }; return '<button type="button" data-go-b="' + bn + '">' + esc(batchName(pl, bn)) + '<b>' + money(T.val) + '</b>' + fq(T.pcs) + ' قطعة' + (T.nop ? ' · ⚠️' + T.nop : '') + '</button>'; }).join('') +
+      '<button type="button" class="all" data-go-b="">🧮 الخطّة كلّها<b>' + money(TT.all.val) + '</b>' + fq(TT.all.pcs) + ' قطعة</button>';
+  }
+  /* بنفس اللحظة اللي عم تكتب فيها (قبل الحفظ) — بلا إعادة رسم */
+  function liveTot(ov) {
+    var m = document.getElementById('bp-m'), pl = planOf(S.cur); if (!m || !pl) return;
+    var all = itemsOf(S.cur), TT = totals(all, ov), x = ov && itemById(ov.id);
+    if (x) { var c = m.querySelector('[data-tt-row="' + x.id + '"]'), t = rowTot(x, ov); if (c) { c.textContent = t == null ? 'بلا سعر' : money(t); c.classList.toggle('no', t == null); } }
+    Object.keys(TT.b).forEach(function (bn) { var T = TT.b[bn], h = m.querySelector('[data-tt-bh="' + bn + '"]'), r = m.querySelector('[data-tt-bt="' + bn + '"]'); if (h) h.textContent = totTxt(T); if (r) r.innerHTML = totRow(T, batchName(pl, +bn)); });
+    var sb = m.querySelector('[data-tt-sum]'); if (sb) { var bn2 = Object.keys(batchSet(S.cur)).map(Number).sort(function (a, b) { return a - b; }); sb.innerHTML = sumBar(TT, pl, bn2.length ? bn2 : [1]); }
   }
   function paintPlan() {
     var m = document.getElementById('bp-m'), pl = planOf(S.cur); if (!m || !pl) return;
@@ -291,10 +319,12 @@
     var batches = batchSet(S.cur);
     var bnums = Object.keys(batches).map(Number).sort(function (a, b) { return a - b; }); if (!bnums.length) bnums = [1];
     var bought = all.filter(function (x) { return x.status === 'bought'; }).length;
+    var TT = totals(all);
     var h = '<div class="hd"><button class="btn" type="button" data-gmt-close data-a="close">→ رجوع</button><h2>' + esc(pl.name) + (pl.supplier ? ' <small style="color:#5b6472;font-weight:700">· ' + esc(pl.supplier) + '</small>' : '') + '</h2>' +
       '<button class="btn" type="button" data-a="editplan">✎ الخطّة</button><button class="btn" type="button" data-a="voidplan">🗑</button></div><div class="bd">' +
       (pl.note ? '<div class="sub">' + esc(pl.note) + '</div>' : '') +
       '<div class="bp-kp"><div>البنود<b>' + c.n + '</b></div><div>القطع<b>' + fq(c.pcs) + '</b></div><div>تقدير بسعر المورّد<b>' + money(c.val) + '</b></div><div>اشتريناها<b>' + bought + ' / ' + c.n + '</b></div></div>' +
+      '<div class="bp-sum" data-tt-sum>' + sumBar(TT, pl, bnums) + '</div>' +
       '<div class="bp-tools"><button class="btn p" type="button" data-a="add">➕ بند</button><button class="btn" type="button" data-a="inv">📦 من الجرد</button><button class="btn" type="button" data-a="paste">📋 لصق قائمة / إكسل</button>' +
       '<button class="btn" type="button" data-a="impq">📥 رجّع عرض المورّد</button><span style="flex:1"></span>' +
       '<button class="btn k" type="button" data-a="xl">⬇️ Excel</button><button class="btn" type="button" data-a="pdf">🖨️ PDF</button><button class="btn" type="button" data-a="send">📤 ابعت للمورّد</button><button class="btn" type="button" data-a="copy">نسخ نصّ</button></div>' +
@@ -302,19 +332,21 @@
       '<button class="chip' + (!S.st ? ' on' : '') + '" type="button" data-st="">الكلّ ' + all.length + '</button>' +
       Object.keys(STS).filter(function (k) { return cnt[k]; }).map(function (k) { return '<button class="chip' + (S.st === k ? ' on' : '') + '" type="button" data-st="' + k + '">' + STS[k].t + ' ' + cnt[k] + '</button>'; }).join('') +
       '<button class="chip" type="button" data-a="selall">☑ تحديد الظاهر</button>' + (nsel ? '<button class="chip on" type="button" data-a="selnone">✕ ' + nsel + ' محدّد</button><button class="chip" type="button" data-a="bulk">⚙️ للمحدّد…</button>' : '') + '</div>' +
-      '<div class="bp-hdr"><span></span><span></span><span>البند · الدراسة (عنّا · على الطريق · مبيع · اشترينا)</span><span>الكمّية</span><span>سعر المورّد $</span><span>سعرنا $</span><span>الحالة</span><span>ملاحظة</span><span></span></div><div data-grid>';
+      '<div class="bp-hdr"><span></span><span></span><span>البند · الدراسة (عنّا · على الطريق · مبيع · اشترينا)</span><span>الكمّية</span><span>سعر المورّد $</span><span>التوتال $</span><span>سعرنا $</span><span>الحالة</span><span>ملاحظة</span><span></span></div><div data-grid>';
     bnums.forEach(function (bn) {
       var bi = its.filter(function (x) { return (x.batch || 1) === bn; }), ball = all.filter(function (x) { return (x.batch || 1) === bn; });
-      var pcs = 0, val = 0; ball.forEach(function (x) { if (x.status !== 'dropped') { pcs += num(x.qty); val += num(x.qty) * num(x.sup_price); } });
+      var T = TT.b[bn] || { n: 0, pcs: 0, val: 0, nop: 0 };
       var fk = S.cur + ':' + bn;
-      h += '<div class="bp-bh" data-batch="' + bn + '"><span>' + esc(batchName(pl, bn)) + '</span><span style="opacity:.8;font-weight:700">' + ball.length + ' بند · ' + fq(pcs) + ' قطعة · ' + money(val) + '</span><span class="sp"></span>' +
+      h += '<div class="bp-bh" data-batch="' + bn + '" id="bp-b' + bn + '"><span>' + esc(batchName(pl, bn)) + '</span><span style="opacity:.85;font-weight:700" data-tt-bh="' + bn + '">' + totTxt(T) + '</span><span class="sp"></span>' +
         '<button type="button" data-a="bxl">⬇️ Excel الدفعة</button><button type="button" data-a="bname">✎ الاسم</button><button type="button" data-a="bfold">' + (S.fold[fk] ? '▸ فتح' : '▾ طيّ') + '</button></div>';
       if (!S.fold[fk]) h += bi.length ? bi.map(rowHtml).join('') : '<div class="em" style="padding:10px">' + (ball.length ? 'ما في بنود بهالفلتر' : 'فاضية') + '</div>';
+      if (ball.length) h += '<div class="bp-tot" data-tt-bt="' + bn + '">' + totRow(T, batchName(pl, bn)) + '</div>';
     });
     h += '</div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-a="newbatch">➕ دفعة جديدة</button></div></div>';
     m.innerHTML = h; m.scrollTop = keep;
     var iq = $('#bp-iq', m); iq.oninput = function () { S.iq = this.value; var p = this.selectionStart; paintPlan(); var n = $('#bp-iq'); n.focus(); try { n.setSelectionRange(p, p); } catch (_) {} };
     m.onclick = onPlanClick; m.onchange = onPlanChange;
+    m.oninput = function (e) { var el = e.target, f = el && el.getAttribute && el.getAttribute('data-f'), row = el.closest && el.closest('[data-it]'); if (row && (f === 'qty' || f === 'sup_price')) liveTot({ id: row.getAttribute('data-it'), f: f, v: el.value }); };
   }
   function itemById(id) { return S.items.find(function (x) { return x.id === id; }); }
   async function patch(x, body, quiet) {
@@ -381,6 +413,7 @@
   }
   async function onPlanClick(e) {
     var st = e.target.closest('[data-st]'); if (st) { S.st = st.getAttribute('data-st'); paintPlan(); return; }
+    var gb = e.target.closest('[data-go-b]'); if (gb) { var tg = gb.getAttribute('data-go-b'), el = tg ? document.getElementById('bp-b' + tg) : document.getElementById('bp-m'); if (el && el.scrollIntoView && tg) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); else if (el) el.scrollTop = 0; return; }
     var b = e.target.closest('[data-a]'); if (!b) return;
     var a = b.getAttribute('data-a'), row = b.closest('[data-it]'), x = row && itemById(row.getAttribute('data-it'));
     var bh = b.closest('[data-batch]'), bn = bh && +bh.getAttribute('data-batch'), pl = planOf(S.cur);
@@ -599,18 +632,29 @@
     ws.getRow(3).values = hdr; ws.getRow(3).height = 24;
     ws.getRow(3).eachCell(function (c) { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD5001C' } }; c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; });
     [5, 14, 36, 34, 8, 14, 12, 26, 10].forEach(function (w, i) { ws.getColumn(i + 1).width = w; });
-    items.forEach(function (x, i) {
-      var rn = i + 4, p = priceOf(x, mode);
-      var r = ws.getRow(rn); r.values = [i + 1, '', x.name || '', x.spec || '', num(x.qty), p != null ? num(p) : null, { formula: 'IF(F' + rn + '="","",E' + rn + '*F' + rn + ')' }, '', x.id];
-      r.height = 66; r.alignment = { vertical: 'middle', wrapText: true };
-      r.getCell(6).numFmt = '#,##0.00'; r.getCell(7).numFmt = '#,##0.00';
-      if (mode === 'quote') r.getCell(6).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF7CC' } };
-      r.getCell(9).font = { size: 8, color: { argb: 'FF94A3B8' } };
+    /* (PUR-F22 · A1400 «متل ملف الإكسل») أكتر من دفعة ⇐ كلّ دفعة لحالها مع TOTAL تبعها + TOTAL الكلّ بالآخر (سطور بلا ID ⇐ رجوع العرض بيتجاهلها) */
+    var groups = {}; items.forEach(function (x) { var bn = x.batch || 1; (groups[bn] = groups[bn] || []).push(x); });
+    var gk = Object.keys(groups).map(Number).sort(function (a, b) { return a - b; }), multi = gk.length > 1, rn = 4, no = 0, rowOf = [], ord = [], subs = [];
+    var totLine = function (r, lbl, e, gg) { r.getCell(4).value = lbl; r.getCell(5).value = { formula: e }; r.getCell(7).value = { formula: gg }; r.getCell(7).numFmt = '#,##0.00'; r.font = { bold: true }; r.eachCell({ includeEmpty: true }, function (c, i) { if (i <= 9) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF3C4' } }; }); };
+    gk.forEach(function (bn) {
+      if (multi) { ws.mergeCells('A' + rn + ':I' + rn); var hc = ws.getCell('A' + rn); hc.value = 'Batch ' + bn; hc.font = { bold: true, color: { argb: 'FFFFFFFF' } }; hc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F1219' } }; rn++; }
+      var first = rn;
+      groups[bn].forEach(function (x) {
+        var p = priceOf(x, mode), r = ws.getRow(rn); no++;
+        r.values = [no, '', x.name || '', x.spec || '', num(x.qty), p != null ? num(p) : null, { formula: 'IF(F' + rn + '="","",E' + rn + '*F' + rn + ')' }, '', x.id];
+        r.height = 66; r.alignment = { vertical: 'middle', wrapText: true };
+        r.getCell(6).numFmt = '#,##0.00'; r.getCell(7).numFmt = '#,##0.00';
+        if (mode === 'quote') r.getCell(6).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF7CC' } };
+        r.getCell(9).font = { size: 8, color: { argb: 'FF94A3B8' } };
+        rowOf.push(rn); ord.push(x); rn++;
+      });
+      if (multi) { totLine(ws.getRow(rn), 'TOTAL Batch ' + bn, 'SUM(E' + first + ':E' + (rn - 1) + ')', 'SUM(G' + first + ':G' + (rn - 1) + ')'); subs.push(rn); rn += 2; }
+      else subs.push([first, rn - 1]);
     });
-    var tr = ws.getRow(items.length + 4); tr.getCell(4).value = 'TOTAL'; tr.getCell(5).value = { formula: 'SUM(E4:E' + (items.length + 3) + ')' };
-    tr.getCell(7).value = { formula: 'SUM(G4:G' + (items.length + 3) + ')' }; tr.getCell(7).numFmt = '#,##0.00'; tr.font = { bold: true };
+    if (multi) totLine(ws.getRow(rn), 'TOTAL (all batches)', subs.map(function (r) { return 'E' + r; }).join('+'), subs.map(function (r) { return 'G' + r; }).join('+'));
+    else totLine(ws.getRow(rn), 'TOTAL', 'SUM(E4:E' + (rn - 1) + ')', 'SUM(G4:G' + (rn - 1) + ')');
     var done = 0;
-    await (async function () { var i = 0; await Promise.all([0, 1, 2, 3, 4, 5].map(async function () { while (i < items.length) { var k = i++; var t = await thumb(items[k].image_url); if (t) { var id = wb.addImage({ base64: t.data, extension: 'jpeg' }); ws.addImage(id, { tl: { col: 1.06, row: k + 3.06 }, ext: { width: t.w * 0.75, height: t.h * 0.75 } }); } done++; } })); })();
+    await (async function () { var i = 0; await Promise.all([0, 1, 2, 3, 4, 5].map(async function () { while (i < items.length) { var k = i++; var t = await thumb(ord[k].image_url); if (t) { var id = wb.addImage({ base64: t.data, extension: 'jpeg' }); ws.addImage(id, { tl: { col: 1.06, row: rowOf[k] - 1 + 0.06 }, ext: { width: t.w * 0.75, height: t.h * 0.75 } }); } done++; } })); })();
     g.__lastBuyPlanBook = wb;
     var buf = await wb.xlsx.writeBuffer();
     var slug = String((pl && pl.origin) || 'plan') + '_' + new Date().toISOString().slice(0, 10);

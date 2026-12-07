@@ -37,11 +37,24 @@ const btn = (pg, re) => pg.evaluate(src => { const b = [...document.querySelecto
   ok(/اشترينا 7/.test(rb) && /CN-2026-0099/.test(rb), '«اشترينا 7 · بتاريخ · رقم الفاتورة» من فواتير الشراء (مطابقة الموديل)');
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), '(٩) ٣٩٠px بلا تمرير أفقي');
   await pg.screenshot({ path: OUT + 'buyplans_390.png' });
+  /* (PUR-F22 · A1400 «فورا يظهر عندي توتال الفاتوره … نفس ملف الاكسل») */
+  const T0 = await pg.evaluate(() => ({ r: document.querySelector('[data-tt-row="i-a"]').textContent, c: document.querySelector('[data-tt-row="i-c"]').textContent,
+    b1: document.querySelector('[data-tt-bt="1"]').innerText, b2: document.querySelector('[data-tt-bt="2"]').innerText, sum: document.querySelector('[data-tt-sum]').innerText.replace(/\s+/g, ' ') }));
+  ok(T0.r === '$60.00' && /بلا سعر/.test(T0.c), 'PUR-F22 توتال السطر = الكمّية × سعر المورّد (30×2) · بلا سعر ⇐ «بلا سعر» (ما منخمّن): ' + JSON.stringify([T0.r, T0.c]));
+  ok(/TOTAL/.test(T0.b1) && /\$69\.00/.test(T0.b1) && /\$2\.25/.test(T0.b2) && /1 بند بلا سعر/.test(T0.b2), 'PUR-F22 سطر TOTAL بآخر كلّ دفعة متل الإكسل (١ = 69$ · ٢ = 2.25$ + بند بلا سعر): ' + JSON.stringify([T0.b1, T0.b2]).replace(/\s+/g, ' '));
+  ok(/\$69\.00/.test(T0.sum) && /\$2\.25/.test(T0.sum) && /\$71\.25/.test(T0.sum), 'PUR-F22 شريط فوق: حجم كلّ دفعة + الخطّة كلّها: ' + T0.sum);
+  await pg.evaluate(() => { const i = document.querySelector('[data-it="i-b"] [data-f="qty"]'); i.value = '15'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(100);
+  const T1 = await pg.evaluate(() => ({ r: document.querySelector('[data-tt-row="i-b"]').textContent, b1: document.querySelector('[data-tt-bt="1"]').innerText }));
+  ok(T1.r === '$6.75' && /\$66\.75/.test(T1.b1), 'PUR-F22 «فوراً»: وأنا عم أكتب 15 (قبل الحفظ) ⇐ التوتال صار 66.75$: ' + JSON.stringify(T1).replace(/\s+/g, ' '));
+  ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'PUR-F22 ٣٩٠px بلا تمرير أفقي مع عمود التوتال');
+  await pg.evaluate(() => { const i = document.querySelector('[data-it="i-b"] [data-f="qty"]'); i.value = '20'; i.dispatchEvent(new Event('input', { bubbles: true })); });
 
   /* ١٣٩٥: تنقيص 20 ⇐ 15 ⇐ الخمسة بتنزل للدفعة ٢ (نفس الصنف ⇐ بتنجمع) */
   await pg.fill('[data-it="i-b"] [data-f="qty"]', '15'); await pg.press('[data-it="i-b"] [data-f="qty"]', 'Tab'); await sleep(900);
   let its = await dump('gmt_buy_plan_items');
   ok(+its.find(x => x.id === 'i-b').qty === 15 && +its.find(x => x.id === 'i-b2').qty === 10, '20⇐15: الباقي (5) نزل للدفعة ٢ وانجمع مع نفس الصنف (5⇐10)');
+  const T2 = await pg.evaluate(() => ({ b1: document.querySelector('[data-tt-bt="1"]').innerText, b2: document.querySelector('[data-tt-bt="2"]').innerText }));
+  ok(/\$66\.75/.test(T2.b1) && /\$4\.50/.test(T2.b2), 'PUR-F22 بعد ما نزل الباقي ⇐ توتال الدفعتين اتحدّث (66.75$ · 4.50$): ' + JSON.stringify(T2).replace(/\s+/g, ' '));
   /* تصفير ⇐ الكلّ بينزل (بند جديد بالدفعة ٢ · moved_from) والقديم بينلغى بلا حذف */
   await pg.fill('[data-it="i-a"] [data-f="qty"]', '0'); await pg.press('[data-it="i-a"] [data-f="qty"]', 'Tab'); await sleep(900);
   its = await dump('gmt_buy_plan_items');
@@ -67,11 +80,14 @@ const btn = (pg, re) => pg.evaluate(src => { const b = [...document.querySelecto
   const xl = await pg.evaluate(async () => {
     const items = GMTBuyPlans._S.items.filter(x => x.plan_id === 'p-1' && !x.voided);
     const q = await GMTBuyPlans._build(items, 'quote'), iv = await GMTBuyPlans._build(items, 'invoice');
-    const rd = async f => { const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await f.blob.arrayBuffer()); const ws = wb.worksheets[0]; return { h: ws.getRow(3).values.slice(1), r: ws.getRow(4).values.slice(1), name: f.name }; };
+    const rd = async f => { const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await f.blob.arrayBuffer()); const ws = wb.worksheets[0]; let fr = 0, tots = [];
+      ws.eachRow((r, n) => { const v = r.values; if (!fr && n > 3 && v[9] && !/^Batch/.test(String(v[9]))) fr = n; if (/^TOTAL/.test(String(v[4] || ''))) tots.push(String(v[4])); });
+      return { h: ws.getRow(3).values.slice(1), r: ws.getRow(fr).values.slice(1), name: f.name, b1: String(ws.getCell('A4').value || ''), tots }; };
     return { q: await rd(q), iv: await rd(iv) };
   });
   ok(xl.q.h[8] === 'ID' && xl.q.r[5] == null && /RFQ/.test(xl.q.name), 'Excel عرض سعر: السعر فاضي للمورّد + عمود ID ' + JSON.stringify(xl.q.r.slice(2, 6)));
   ok(xl.iv.r[5] != null && /PO/.test(xl.iv.name), 'Excel فاتورة: بأسعار المورّد');
+  ok(/Batch 1/.test(xl.iv.b1) && xl.iv.tots.length === 3 && /TOTAL Batch 1/.test(xl.iv.tots[0]) && /all batches/.test(xl.iv.tots[2]), 'PUR-F22 Excel: كلّ دفعة لحالها مع TOTAL تبعها + TOTAL الكلّ: ' + JSON.stringify(xl.iv.tots));
   /* رجوع عرض المورّد: ملف بالأسعار ⇐ sup_price */
   const n = await pg.evaluate(async () => {
     const items = GMTBuyPlans._S.items.filter(x => x.id === 'i-c');
