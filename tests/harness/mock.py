@@ -186,7 +186,7 @@ class H(BaseHTTPRequestHandler):
             t = sorted([x for x in (j.get('tiers') or []) if float(x.get('min') or 0) > 0 and 0 < float(x.get('off') or 0) < float(x.get('min') or 0)], key=lambda x: float(x['min']))
             if not t: return {'on': False}
             return {'on': True, 'title': j.get('title') or '', 'tiers': t, 'scope': 'acc' if j.get('scope') == 'acc' else 'all', 'ends_at': j.get('ends_at') or None}
-        if fn in ('gmt_store_me', 'gmt_coupon_attach', 'gmt_story_claim', 'gmt_story_decide'):   # (seq B1328) كـtools/sql/B1328_store_account.sql
+        if fn in ('gmt_store_me', 'gmt_coupon_attach', 'gmt_customer_coupons', 'gmt_story_claim', 'gmt_story_decide'):   # (seq B1328) كـtools/sql/B1328_store_account.sql
             rows = [r for r in tbl('gmt_settings') if r.get('key') == 'store_story']
             try: j = _j.loads(rows[0].get('value') or '{}') if rows else {}
             except Exception: j = {}
@@ -211,6 +211,12 @@ class H(BaseHTTPRequestHandler):
                         'coupons': [dict({x: c.get(x) for x in ('code','discount_type','discount_value','min_purchase','max_discount','expires_at','scope','main_cap')}, kind=c.get('kind') or 'gift') for c in mine],
                         'story': {'on': bool(j.get('on')) and bool(j.get('handle')) and float(j.get('discount_value') or 0) > 0, 'handle': j.get('handle'), 'discount_type': j.get('discount_type') or 'fixed',
                                   'discount_value': float(j.get('discount_value') or 0), 'pending': bool([c for c in claims if c['phone_key'] == k and c['status'] == 'pending']), 'next_at': nxt(k)}}
+            if fn == 'gmt_customer_coupons':   # (POS-D02 · a1436) كوبونات الزبون بنقطة البيع — للموظّف بس
+                if not sess: return {'ok': False, 'why': 'staff_only'}
+                d = re.sub(r'\D', '', str(b.get('p_phone') or ''))[-9:]; nm = str(b.get('p_name') or '').strip().lower()
+                k = hashlib.md5(('gmt-welcome|' + d).encode()).hexdigest() if len(d) == 9 else None
+                mine = [c for c in cps if not c.get('is_used') and not expired(c) and ((k and c.get('phone_key') == k) or (not c.get('phone_key') and len(nm) >= 3 and str(c.get('customer_name') or '').strip().lower() == nm))]
+                return {'ok': True, 'coupons': [dict({x: c.get(x) for x in ('code','discount_type','discount_value','min_purchase','max_discount','expires_at')}, kind=c.get('kind') or 'gift', by='phone' if k and c.get('phone_key') == k else 'name') for c in mine]}
             if fn == 'gmt_coupon_attach':
                 if not sess: return {'ok': False, 'why': 'staff_only'}
                 d = re.sub(r'\D', '', str(b.get('p_phone') or ''))[-9:]
@@ -487,7 +493,7 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(200, 'TRF-%05d' % ((max(nums) if nums else 0) + 1))
             if fn in ('gmt_pw_check','gmt_pw_change','gmt_pw_set') and not OPTS.get('no_pw_fn'):
                 return self.reply(200, self.pw_rpc(fn, body or {}))
-            if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum','gmt_store_tiers','gmt_ref_mine','gmt_ref_claim','gmt_ref_rewards','gmt_cart_ping','gmt_cart_reminders','gmt_store_me','gmt_coupon_attach','gmt_story_claim','gmt_story_decide') and not OPTS.get('no_coupon_fn'):
+            if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum','gmt_store_tiers','gmt_ref_mine','gmt_ref_claim','gmt_ref_rewards','gmt_cart_ping','gmt_cart_reminders','gmt_store_me','gmt_coupon_attach','gmt_customer_coupons','gmt_story_claim','gmt_story_decide') and not OPTS.get('no_coupon_fn'):
                 return self.reply(200, self.coupon_rpc(fn, body or {}))
             if fn in ('gmt_stock_snapshot','gmt_stock_snapshot_void','gmt_stock_balance','gmt_stock_moves_list','gmt_stock_loss_classify','gmt_stock_pending_transfers','gmt_stock_close') and not OPTS.get('no_bal_fn'):
                 try: return self.reply(200, self.bal_rpc(fn, body or {}))

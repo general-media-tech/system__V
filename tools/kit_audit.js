@@ -24,6 +24,11 @@ const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.arg
     for (const k of kit) {
       const [kt, ks] = catPath(k.category_id), v = m => bad.push([m, p.name, k.name]);
       if (k.id === p.id || ids.has(k.id)) v('مكرّر أو المنتج نفسه'); ids.add(k.id);
+      /* (POS-D03 · seq A1436) بطارية/شاحن كانون ⇐ مقترحها من نفس العائلة بالضبط وصنف معاكس (بطارية ⇄ شاحن) */
+      if (sub === 'بطاريات وشواحن' && /إكسسوارات الكاميرا/.test(top) && global.GMTCompatKB.batFam(p.name)) {
+        const KBb = global.GMTCompatKB;
+        if (KBb.batFam(k.name) !== KBb.batFam(p.name) || KBb.kindOf(k.name) === KBb.kindOf(p.name)) v('بطارية/شاحن من عائلة تانية أو نفس الصنف');
+      }
       if (/الدرونات/.test(top) && sub === 'درونات') {
         if (Kit.DRONE_NO.test(k.name.toLowerCase())) v('ريموت/نظّارة لدرون');
         const dm = Kit.droneModels(p.name).first, a = Kit.droneModels(k.name);

@@ -1266,8 +1266,8 @@ window.GMT_FEATURES = [
        gmt-suggest.js مطلوب قبله: المطابقة المتسامحة تعيش فيه، وهو نفسه
        الذي تستعمله صفحة الأوردرات — فما يُطابَق هناك يُطابَق هنا. -->
   <script src="gmt-suggest.js?v=20261203c2"></script>
-  <script src="gmt-compat-kb.js?v=20261116d"></script>
-  <script src="gmt-kit.js?v=20261121a"></script><!-- (TASK-B0570 · 3.1) نفس منطق «كمّل طقمك» تبع المتجر -->
+  <script src="gmt-compat-kb.js?v=20261208a79"></script>
+  <script src="gmt-kit.js?v=20261208a79"></script><!-- (TASK-B0570 · 3.1) نفس منطق «كمّل طقمك» تبع المتجر -->
   <script src="gmt-poskit.js?v=20261125b43"></script>
   <script src="gmt-cat.js?v=20261019a"></script>
   <script src="gmt-dist.js?v=20261207a59" defer></script>
@@ -1988,6 +1988,8 @@ window.GMT_FEATURES = [
           <button data-hint="طبّق كوبون الخصم — المنتجات المعروضة بعرضٍ لا يشملها." onclick="applyCouponCode()" class="u-btn u-btn--second" style="flex:0 0 auto;">تطبيق</button>
         </div>
         <div id="couponStatus" class="u-hint" style="font-weight:800;margin-top:6px;display:none;"></div>
+        <!-- (POS-D02 · seq A1436) كوبونات الزبون المختار (من «إدارة العملاء» ⇐ 🎟️ كوبون خصم · ترحيب · ستوري) — زرّ «طبّق» بدل ما الكاشير يحفظ الكود -->
+        <div id="custCoupons" data-cust-coupons style="display:none;margin-top:6px;"></div>
 
       <!-- خصم يدوي حر — حلب فقط، لا يخضع لأي قيود ولا عمولة -->
       <!-- صلاحيةٌ خاصّة — تُعلَّم بحافّةٍ حمراءَ رفيعةٍ لا بصندوقٍ ورديٍّ مملوء.
@@ -4093,11 +4095,45 @@ var _custOwedT = null;
 function refreshCustOwed(phone) {
   clearTimeout(_custOwedT);
   _custOwedT = setTimeout(async function () {
+    try { refreshCustCoupons(phone); } catch (_) {}
     const v = await fetchCustOwed(phone);
     if (v != null) { _custOwed[String(phone).trim()] = v; try { renderLiveA4(); } catch (_) {} }
   }, 450);
 }
 window.refreshCustOwed = refreshCustOwed;
+
+/* (POS-D02 · seq A1436 · المالك س874 «كوبون من اداره العميل مباشره») كوبونات الزبون الصالحة بتطلع تحت حقل الكوبون
+   لمّا ينكتب/ينختار رقمه (أو اسمه بالضبط لكوبون بلا رقم) — RPC للموظّف بس `gmt_customer_coupons` · نقرة ⇐ الكود بالحقل + تحقّق. */
+var _custCpSeq = 0;
+async function refreshCustCoupons(phone) {
+  const box = document.getElementById('custCoupons'); if (!box) return;
+  const my = ++_custCpSeq;
+  const nm = (document.getElementById('custName')?.value || '').trim();
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (digits.length < 9 && nm.length < 3) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  let list = [];
+  try {
+    const r = await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/rpc/gmt_customer_coupons`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, sbHeaders()), body: JSON.stringify({ p_phone: digits, p_name: nm }) }, 5000);
+    const j = r.ok ? await r.json() : null;
+    list = j && j.ok && Array.isArray(j.coupons) ? j.coupons : [];
+  } catch (_) { list = []; }
+  if (my !== _custCpSeq) return;   /* ردّ قديم (الكاشير غيّر الرقم) */
+  const cur = (document.getElementById('couponCode')?.value || '').trim().toUpperCase();
+  list = list.filter(c => String(c.code || '').toUpperCase() !== cur);
+  if (!list.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const val = c => c.discount_type === 'percent' ? Math.round(Number(c.discount_value)) + '%' : '$' + Number(c.discount_value).toFixed(2).replace(/\.00$/, '');
+  const exp = c => c.expires_at ? ' · حتى ' + String(c.expires_at).slice(0, 10) : '';
+  box.innerHTML = '<div style="font-size:11.5px;font-weight:800;color:var(--text2,#334155);margin-bottom:4px;">🎟️ عند الزبون ' + (list.length === 1 ? 'كوبون صالح' : list.length + ' كوبونات صالحة') + ':</div>' +
+    list.slice(0, 4).map(c => '<button type="button" class="u-btn u-btn--second" data-cust-coupon-use="' + esc(c.code) + '" style="display:flex;width:100%;justify-content:space-between;gap:8px;margin-top:4px;font-size:12px;" title="' + (c.by === 'name' ? 'مربوط باسمه' : 'مربوط برقمه') + (Number(c.min_purchase) > 0 ? ' · حدّ أدنى $' + esc(c.min_purchase) : '') + '">' +
+      '<span dir="ltr" style="font-family:monospace;font-weight:900;letter-spacing:1px;">' + esc(c.code) + '</span><span>خصم ' + esc(val(c)) + esc(exp(c)) + ' · طبّق ✓</span></button>').join('');
+  box.style.display = 'block';
+  box.querySelectorAll('[data-cust-coupon-use]').forEach(b => b.onclick = function () {
+    const f = document.getElementById('couponCode'); if (!f) return;
+    f.value = this.getAttribute('data-cust-coupon-use'); validateCoupon(); box.style.display = 'none';
+  });
+}
+window.refreshCustCoupons = refreshCustCoupons;
 
 function getInvoiceData() {
   var now      = new Date();
@@ -7675,6 +7711,7 @@ function clearCart() {
   if (couponEl) couponEl.value = '';
   const couponStatus = document.getElementById('couponStatus');
   if (couponStatus) { couponStatus.style.display = 'none'; couponStatus.textContent = ''; }
+  { const _cc = document.getElementById('custCoupons'); if (_cc) { _cc.style.display = 'none'; _cc.innerHTML = ''; } _custCpSeq++; }   /* (POS-D02) */
   updateFab();
   renderProds();
 }
@@ -11929,7 +11966,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261207a78"></script>
+<script src="gmt-whatsnew.js?v=20261208a79"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

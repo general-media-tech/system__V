@@ -356,6 +356,8 @@
   }
   global.GMTCompatKB = { load: load, ready: ready, rows: function () { return S.rows; }, keyOf: keyOf, keysOf: keysOf, kindOf: kindOf, codesOf: codesOf, diamOf: diamOf,
     fitsFor: fitsFor, rowsFor: rowsFor, refFor: refFor, resolve: resolve, intentHit: intentHit, intentKind: intentKind, _lenses: LENSES, add: add, remove: remove,
+    /* (POS-D03 · seq A1436) عائلة بطارية/شاحن كانون: LP-E6/E6N/E6NH ⇐ LPE6 · LC-E6/E6E ⇐ LPE6 — لـ«كمّل طقمك» بطارية ⇄ شاحنها */
+    batFam: function (name) { var cs = codesOf(name), i, k; for (i = 0; i < cs.length; i++) { k = cs[i].k; if (CHARGER[k]) return CHARGER[k]; if (/^LPE\d+/.test(k)) { k = k.replace(/(NH|N)$/, ''); if (BAT[k]) return k; } } return ''; },
     /* (TASK-A0518) كاميرات الدليل (البطاريات والقبضات) لـ«إكسسوارات كاميرتك» */
     _cams: function () { var o = []; [BAT, GRIP].forEach(function (m) { for (var k in m) m[k].forEach(function (c) { if (o.indexOf(c) < 0) o.push(c); }); }); return o; } };
   /* المتجر (صفحة الزبون) يستعمل المرجع الثابت وحده للبحث بالتوافق (seq 221) — لا نداء لقاعدة الدليل منه */

@@ -106,6 +106,20 @@
       });
       return out;
     }
+    /* ── (POS-D03 · seq A1436 «جودة لكلّ فئة») بطارية كاميرا كانون ⇄ شاحنها من نفس العائلة بالضبط (LP-E6N ⇄ LC-E6E) ──
+       كانت ١ من ١٩ بقسم «بطاريات وشواحن» إلها اقتراح · بطاريات الإضاءة (NP-F) وغير كانون ⇐ لا اقتراح (ما في عائلة مؤكَّدة) */
+    if (inSub(prod, 'إكسسوارات الكاميرا', 'بطاريات وشواحن') && KB && KB.batFam && KB.kindOf) {
+      /* طقم «بطاريات مع شواحن» كامل لحاله ⇐ لا مصدر ولا مقترح · الأصلي مع الأصلي والكوبي مع الكوبي (إذا موجود) */
+      var COMBO = /(بطاري\S*|batt\S*)[^،|]*\s(مع|\+|و)\s*(شاحن|شواحن|charger)/i, ORIG = /orig|orgin|اصلي|أصلي|اصليه|أصلية|اصلية/i, COPY = /كوبي|copy|نورمال|normal/i;
+      var bk = KB.kindOf(nm), bf = KB.batFam(nm);
+      if (bf && (bk === 'battery' || bk === 'charger') && !COMBO.test(nm)) {
+        var want = bk === 'battery' ? 'charger' : 'battery', og = ORIG.test(nm) && !COPY.test(nm);
+        var fitB = P.filter(function (p) { var pn = (p.name || '') + ' ' + (p.short_name || ''); return inSub(p, 'إكسسوارات الكاميرا', 'بطاريات وشواحن') && !COMBO.test(pn) && KB.kindOf(pn) === want && KB.batFam(pn) === bf; });
+        var same = fitB.filter(function (p) { var pn = (p.name || '') + ' ' + (p.short_name || ''); return (ORIG.test(pn) && !COPY.test(pn)) === og; });
+        best(same.length ? same : fitB, 1);
+      }
+      return out;
+    }
     /* ── الكاميرات: بطاريتها وشاحنها وقبضتها من الدليل · كفر باسم موديلها · ذاكرة SD · حقيبة ── */
     if (/^كاميرات$/.test(sub) && /كاميرات كانون|أوبن بوكس/.test(top)) {
       kbFind('بطاريه', 1); kbFind('شاحن', 1); kbFind('قبضه', 1);
