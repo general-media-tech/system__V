@@ -39,13 +39,17 @@ const parse = o => { let p = o.products; try { if (typeof p === 'string') p = JS
     for (const x of items) {
       const r = by[x.id] || {}, sid = (String(r.store_url || '').match(/#product=([^&]+)/) || [])[1], sp = sid ? storeById[decodeURIComponent(sid)] : null;
       /* (المالك seq 714) «الستاند حطّ صورة البوستر · دوماً في هذه الأداة وهذا القالب اختار صورة المنتج نفسها وليس صورة المنتج على خلفية بيضاء» ⇒ الصورة الأولى للمنتج في المتجر (بوستره) ثمّ صورة الجرد */
-      const main = ((sp && sp.images) || [])[0] || r.image_url || x.image_url || '';
+      /* (B1524) targets.grid_img[id] = رقم صورة المتجر (1 = الأولى) أو رابط صورة */
+      const gi = ((o.targets || {}).grid_img || {})[x.id], simgs = (sp && sp.images) || [];
+      let main = (typeof gi === 'string' && gi) ? gi : (Number(gi) > 0 ? simgs[Number(gi) - 1] : '') || simgs[0] || r.image_url || x.image_url || '';
+      if (typeof gi === 'string' && !(await dataUrl(gi))) main = simgs[0] || r.image_url || x.image_url || '';   // الرابط مفقود ⇐ صورة المتجر
       const urls = [await dataUrl(main)].filter(Boolean), best = 0;
       full.push({ name: x.name || r.name, qty: Number(x.qty) || 1, price: Number(r.price) || Number(x.price) || 0, image_url: urls[best] || '' });
     }
     const sum = Math.round(full.reduce((t, x) => t + x.price * x.qty, 0) * 100) / 100, price = Number(o.offer_price) || 0;
+    const inbox = []; for (const bx of ((o.targets || {}).inbox || [])) inbox.push({ name: bx.name, image_url: await dataUrl(bx.image_url) });   /* (B1524) «داخل الكرتونة» */
     const b64 = await pg.evaluate(async a => { const blob = await GMTPackages.drawGrid(document, a); return await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); }); },
-      { name: o.name, items: full, sum, save: Math.max(0, Math.round((sum - price) * 100) / 100), price });
+      { name: o.name, items: full, sum, save: Math.max(0, Math.round((sum - price) * 100) / 100), price, inbox: inbox });
     const rel = 'img/p/s/pkg_grid_' + String(o.id).slice(0, 8) + '.jpg';
     fs.writeFileSync(path.join(ROOT, rel), Buffer.from(b64.split(',')[1], 'base64'));
     console.log('✔', o.name, '⇐', rel, '· قطع', full.length, '· مجموع', sum, '· سعر', price);

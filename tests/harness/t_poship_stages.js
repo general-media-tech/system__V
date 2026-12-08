@@ -30,7 +30,7 @@ const PARTIAL = '*اعلام تحميل بحري جزئي في مستودعات�
   ok(await pg.evaluate(() => !!document.querySelector('[data-ship-paste]') && !!document.querySelector('[data-sf="rate_cbm"]') && !!document.querySelector('[data-sd="warehouse"]')), 'النموذج فيه «📋 الصق إشعار الشاحن» + سعر المتر + تاريخ دخول المستودع');
   await pg.click('[data-ship-paste]'); await pg.fill('[data-ship-paste-txt]', NOTICE); await pg.click('[data-ship-paste-go]'); await sleep(200);
   const f = await pg.evaluate(() => { const q = k => (document.querySelector('[data-sf="' + k + '"],[data-sd="' + k + '"]') || {}).value; return { tr: q('tracking'), c: q('cartons'), cbm: q('cbm'), kg: q('kg'), r: q('rate_cbm'), w: q('warehouse'), l: q('loaded'), eta: q('eta'), car: q('carrier'), msg: document.querySelector('[data-ship-paste-msg]').textContent }; });
-  ok(f.tr === '6LCL-T100' && f.c === '12' && f.cbm === '2.5' && f.kg === '300.5' && f.r === '200' && f.w === '2026-10-01' && f.l === '2026-10-03' && f.eta === '2026-11-17' && !!f.car, 'اللصق عبّى الخانات + الوصول المتوقّع = التحميل + 45 يوم: ' + JSON.stringify(f));
+  ok(f.tr === '6LCL-T100' && f.c === '12' && f.cbm === '2.5' && f.kg === '300.5' && f.r === '200' && f.w === '2026-10-01' && f.l === '2026-10-03' && f.eta === '2026-12-01' && !!f.car, 'اللصق عبّى الخانات + الوصول المتوقّع = التحميل + ١٤ للانطلاق + 45 يوم (B1523): ' + JSON.stringify(f));
   /* «جاهزة للإرسال» = مدفوعة ⇐ الفاتورة لسّا عليها باقي ⇐ بيسأل يسجّل الدفعة */
   const asked = [];
   await pg.evaluate(() => { window.__asked = []; GMTAsk.confirm = async (m, o) => { window.__asked.push((o && o.title || '') + '|' + m); return false; }; });
@@ -64,5 +64,9 @@ const PARTIAL = '*اعلام تحميل بحري جزئي في مستودعات�
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= 392), 'عالهاتف: الشريط ما بيدفع البطاقة برّا الشاشة');
   ok(!errs.filter(e => !/favicon|404|400|406|status of 503/.test(e)).length, 'لا أخطاء JS: ' + JSON.stringify(errs.filter(e => !/favicon|404|400|406|status of 503/.test(e)).slice(0, 2)));
   await browser.close();
+  /* (B1523) مدّة شحن الصين المتعلَّمة من ٣ رحلات: تحميل +١٤ انطلاق ⇐ +٢٧ سوريا ⇐ +٨ تخليص ⇐ +٧ عندنا */
+  { const PS = (() => { const w = { document: undefined }; new Function('window', require('fs').readFileSync(require('path').join(__dirname, '../../gmt-poship.js'), 'utf8'))(w); return w.GMTPoShip; })();
+    const L = ((GMTPoShip) => [GMTPoShip.leadPlan({ status: 'loaded', stage_dates: { loaded: '2026-12-05' } }), GMTPoShip.leadPlan({ status: 'syria', stage_dates: { syria: '2027-01-10' } }), GMTPoShip.leadPlan({ status: 'arrived', stage_dates: {} })])(PS);
+    ok(L[0].depart === '2026-12-19' && L[0].syria === '2027-01-15' && L[0].customs === '2027-01-23' && L[0].home === '2027-01-30' && L[1].home === '2027-01-25' && L[2] === null, 'leadPlan: المواعيد المتوقّعة من آخر مرحلة معروفة: ' + JSON.stringify(L)); }
   console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
