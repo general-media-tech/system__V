@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>منظومة المشتريات والشحن</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--red:#D5001C;--red-d:#A80016;--ink:#0f172a;--dark:#111;--muted:#526077;--line:#e5e7eb;--bg:#f1f5f9;--card:#fff;--ok:#15803d;--warn:#b45309;--err:#C00012;--soft-red:#fff1f2;--soft-amb:#fffbeb;--soft-ok:#f0fdf4}
+*{box-sizing:border-box}
+body{margin:0;background:#e9edf2;color:var(--ink);font-family:Cairo,system-ui,sans-serif;font-size:14px;line-height:1.55}
+.page{max-width:1640px;margin:0 auto;padding:24px 16px 80px}
+h1{font-size:26px;margin:0 0 4px}
+.lead{color:var(--muted);margin:0 0 20px;font-weight:600}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}
+.legend span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:3px 12px;font-weight:700;font-size:12.5px}
+section.scr{margin-bottom:46px}
+section.scr>h2{font-size:19px;margin:0 0 2px;display:flex;gap:10px;align-items:center}
+section.scr>h2 .n{background:var(--dark);color:#fff;border-radius:10px;padding:0 10px;font-size:15px}
+.why{color:var(--muted);font-weight:600;margin:0 0 12px;font-size:13px;max-width:1100px}
+.row{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.frame{background:var(--bg);border-radius:18px;border:1px solid #cfd6df;overflow:hidden;box-shadow:0 10px 30px rgba(15,23,42,.08)}
+.frame .cap{background:#fff;border-bottom:1px solid var(--line);padding:5px 12px;font-size:11.5px;font-weight:800;color:var(--muted);display:flex;justify-content:space-between}
+.desk{width:1180px;max-width:100%}
+.phone{width:390px;max-width:100%;border-radius:28px}
+.in{padding:14px}
+.phone .in{padding:12px}
+/* top bar (من الأداة) */
+.tb{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.tb .t{flex:1;font-weight:900;font-size:18px;display:flex;align-items:center;gap:8px}
+.tb .t small{font-size:12px;color:var(--muted);font-weight:700}
+.btn{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:800;color:var(--ink);white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.blk{background:var(--dark);border-color:var(--dark);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.sm{padding:3px 9px;font-size:11.5px;border-radius:10px}
+.btn.ghost{background:transparent}
+.btn.ic{padding:6px 9px}
+.card{background:#fff;border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 4px 14px rgba(15,23,42,.05);border:1px solid #eef0f3}
+.edge{border-inline-start:4px solid var(--red)}
+.edge.amb{border-inline-start-color:#f59e0b}.edge.ok{border-inline-start-color:var(--ok)}.edge.gry{border-inline-start-color:#cbd5e1}
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
+.kpi{padding:10px 14px}
+.kpi b{font-size:22px;display:block;line-height:1.2}
+.kpi span{font-size:12px;font-weight:800;color:var(--muted)}
+.kpi.dark{background:var(--dark);color:#fff;border-bottom:3px solid var(--red)}
+.kpi.dark span{color:#cbd5e1}
+.phone .kpis{grid-template-columns:repeat(2,1fr)}
+/* pipeline */
+.pipe{display:flex;gap:4px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px}
+.pipe a{flex:1;min-width:86px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:6px 8px;text-decoration:none;color:var(--ink)}
+.pipe a b{font-size:16px;display:block}
+.pipe a span{font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap}
+.pipe a.on{border-color:var(--dark);box-shadow:inset 0 -3px 0 var(--red)}
+/* tasks */
+.tasks{padding:12px 14px;margin-bottom:12px;background:var(--soft-red);border:1.5px solid #fecdd3}
+.tasks h3{margin:0 0 8px;font-size:14px;color:var(--red-d);display:flex;gap:6px;align-items:center}
+.task{display:flex;gap:10px;align-items:center;background:#fff;border-radius:12px;padding:8px 10px;margin-bottom:6px;border:1px solid #fde2e4}
+.task .p{font-size:10.5px;font-weight:900;border-radius:8px;padding:1px 7px;color:#fff;background:var(--red);white-space:nowrap}
+.task .p.p2{background:#ea580c}.task .p.p3{background:#475569}
+.task .tx{flex:1;min-width:0}
+.task .tx b{display:block;font-size:13px}
+.task .tx i{font-style:normal;font-size:11.5px;color:var(--muted);font-weight:600}
+/* chips */
+.chip{display:inline-flex;gap:4px;align-items:center;border-radius:99px;padding:2px 10px;font-size:11.5px;font-weight:900;white-space:nowrap}
+.c-way{background:#eef2ff;color:#1f2a6b}.c-pick{background:#fef3c7;color:#92400e}.c-hand{background:#dcfce7;color:#166534}.c-insp{background:#e0f2fe;color:#075985}.c-done{background:#f1f5f9;color:#334155}.c-prob{background:#fee2e2;color:#991b1b}.c-buy{background:#f8fafc;color:#334155;border:1px solid var(--line)}
+/* tabs / search */
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.search{flex:1;min-width:200px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:7px 12px;color:#94a3b8;font-weight:700}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{border-radius:99px;padding:4px 12px;font-weight:900;font-size:12px;background:#fff;border:1px solid var(--line)}
+.tab.on{background:var(--dark);color:#fff;border-color:var(--dark)}
+.tab em{font-style:normal;background:#f1f5f9;color:var(--ink);border-radius:99px;padding:0 6px;margin-inline-start:4px;font-size:11px}
+.tab.on em{background:var(--red);color:#fff}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.seg span{padding:5px 10px;font-weight:800;font-size:12px}
+.seg span.on{background:var(--dark);color:#fff}
+/* steps (نفس روح شريط الأوردرات) */
+.steps{display:flex;gap:3px;margin:8px 0 2px}
+.steps i{flex:1;height:5px;border-radius:3px;background:#e2e8f0}
+.steps i.d{background:var(--dark)}.steps i.c{background:var(--red)}
+.stl{display:flex;justify-content:space-between;font-size:9.5px;font-weight:800;color:#94a3b8}
+.stl .c{color:var(--red)}.stl .d{color:var(--ink)}
+/* item card */
+.ic{padding:10px 12px;margin-bottom:8px}
+.ich{display:flex;gap:10px;align-items:flex-start}
+.th{width:46px;height:46px;border-radius:10px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;overflow:hidden;border:1px solid var(--line)}
+.ich .tt{flex:1;min-width:0}
+.ich .tt b{display:block;font-size:14.5px;line-height:1.3}
+.ich .tt small{font-size:11.5px;color:var(--muted);font-weight:700}
+.mv{margin-top:6px;background:#f8fafc;border-radius:10px;padding:5px 9px;font-size:12.5px;font-weight:800}
+.mv small{display:block;font-size:11px;color:var(--muted);font-weight:700}
+.meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:7px;font-size:12px;color:#475569;font-weight:700}
+.trk{direction:ltr;font-family:ui-monospace,monospace;font-weight:800;color:var(--ink)}
+.money{font-weight:900;font-size:15px;direction:ltr}
+.usd{color:var(--ok);font-weight:800;font-size:12px}
+.inv{background:#f1f5f9;border-radius:99px;padding:1px 9px;font-weight:900;color:var(--ink);font-size:11.5px}
+.acts{display:flex;gap:6px;margin-top:9px;align-items:center}
+.acts .grow{flex:1}
+.pickbox{margin-top:7px;background:var(--soft-amb);border:1.5px solid #fcd34d;border-radius:12px;padding:7px 10px;font-size:12.5px;font-weight:800;color:#7c2d12}
+.pickbox.urg{background:#fee2e2;border-color:#fca5a5;color:#991b1b}
+.grp{font-weight:900;font-size:13px;margin:12px 2px 6px;display:flex;gap:6px;align-items:center}
+.grp small{color:var(--muted);font-weight:700}
+/* table */
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
+th{background:#f8fafc;color:var(--muted);font-weight:900;text-align:start;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+tr.sel td{background:#fff7f7}
+tr.sel td:first-child{box-shadow:inset -3px 0 0 var(--red)}
+/* split layout */
+.split{display:grid;grid-template-columns:1fr 420px;gap:12px}
+.side{padding:14px}
+.side h3{margin:0;font-size:16px}
+.sec{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.sec h4{margin:0 0 6px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px}
+.kv dt{color:var(--muted);font-weight:700}.kv dd{margin:0;font-weight:800}
+.tl{border-inline-start:2px solid var(--line);padding-inline-start:12px;margin-inline-start:4px}
+.tl div{position:relative;margin-bottom:9px;font-size:12.5px;font-weight:800}
+.tl div:before{content:"";position:absolute;inset-inline-start:-17px;top:6px;width:8px;height:8px;border-radius:9px;background:#cbd5e1}
+.tl div.c:before{background:var(--red)}
+.tl small{display:block;font-weight:700;color:var(--muted);font-size:11px}
+.src{font-size:10.5px;font-weight:900;border-radius:6px;padding:0 6px;margin-inline-start:4px}
+.s-auto{background:#eef2ff;color:#3730a3}.s-man{background:#fef3c7;color:#92400e}.s-inv{background:#f0fdf4;color:#166534}
+.de{direction:ltr;text-align:left;font-size:11px;color:var(--muted);font-weight:600;background:#f8fafc;border-radius:8px;padding:4px 8px;margin-top:3px}
+.ptabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:10px -12px 10px;padding:0 12px;overflow-x:auto}
+.ptabs span{padding:6px 10px;font-weight:900;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.ptabs span.on{color:var(--ink);box-shadow:inset 0 -3px 0 var(--red)}
+.sheet{background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.15);padding:10px 12px}
+.grab{width:42px;height:5px;border-radius:9px;background:#cbd5e1;margin:0 auto 8px}
+.dim{background:rgba(15,18,25,.45);border-radius:0;padding-top:60px}
+.sticky{position:relative;display:flex;gap:8px;background:#fff;border-top:1px solid var(--line);padding:10px 12px;margin:10px -12px -12px}
+.sticky .btn{flex:1;justify-content:center;padding:10px}
+/* form */
+.fld{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.phone .fld{grid-template-columns:1fr 1fr}
+.f{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:5px 10px}
+.f label{display:block;font-size:11px;font-weight:800;color:var(--muted)}
+.f div{font-weight:800}
+.f.ok{border-color:#86efac}.f.wr{border-color:#fcd34d;background:#fffdf5}.f.full{grid-column:1/-1}
+.cf{font-size:10.5px;font-weight:900}
+.cf.ok{color:var(--ok)}.cf.wr{color:var(--warn)}
+.paste{border:2px dashed #fca5a5;background:#fff;border-radius:14px;padding:12px;text-align:center;font-weight:800;color:var(--red-d)}
+.hist{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12px}
+.hist b.tg{font-size:10.5px;border-radius:6px;padding:0 6px;color:#fff;background:var(--dark)}
+.hist b.tg.sim{background:#64748b}
+.bar100{height:10px;border-radius:9px;background:#e2e8f0;overflow:hidden;display:flex}
+.bar100 i{display:block;height:100%}
+.ph{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.phone .ph{grid-template-columns:repeat(3,1fr)}
+.ph div{aspect-ratio:1;border:1.5px dashed #cbd5e1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--muted);text-align:center;background:#fff}
+.ph div.has{border:1.5px solid var(--ok);background:#f0fdf4;color:var(--ok)}
+.chk{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:800;margin-bottom:4px}
+.box{width:16px;height:16px;border-radius:5px;border:1.5px solid #94a3b8;display:inline-flex;align-items:center;justify-content:center;font-size:11px}
+.box.on{background:var(--dark);border-color:var(--dark);color:#fff}
+.opt{display:flex;gap:6px;flex-wrap:wrap}
+.opt span{border:1.5px solid var(--line);border-radius:10px;padding:3px 10px;font-weight:800;font-size:12px;background:#fff}
+.opt span.on{border-color:var(--dark);background:var(--dark);color:#fff}
+.note{font-size:11.5px;color:var(--muted);font-weight:700}
+.revi{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:10px 12px;border-bottom:1px solid #f1f5f9}
+.revi .why2{font-size:11.5px;color:var(--muted);font-weight:700}
+.ntf{display:flex;gap:10px;padding:9px 12px;border-bottom:1px solid #f1f5f9;align-items:flex-start}
+.ntf .dot{width:9px;height:9px;border-radius:9px;background:var(--red);margin-top:7px;flex-shrink:0}
+.ntf .dot.r{background:#cbd5e1}
+.kbd{font-family:ui-monospace,monospace;background:#fff;border:1px solid #cbd5e1;border-bottom-width:2px;border-radius:6px;padding:0 5px;font-size:11px;font-weight:800}
+.menu{position:absolute;background:#fff;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.18);padding:6px;width:220px;font-size:12.5px;font-weight:800}
+.menu div{padding:7px 10px;border-radius:9px}
+.menu div:hover,.menu div.h{background:#f1f5f9}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.rel{position:relative}
+.foot{margin-top:40px;background:#fff;border-radius:16px;padding:16px 20px;font-weight:700}
+@media (max-width:1240px){.desk{width:100%}.split{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<style>
+.ax{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:7px}
+.ax div{background:#f8fafc;border-radius:10px;padding:5px 8px;font-size:11.5px;font-weight:800}
+.ax div small{display:block;font-size:10px;color:var(--muted);font-weight:800}
+.ax div.cur{background:var(--soft-red);color:var(--red-d)}
+.ax div.okx{background:var(--soft-ok);color:var(--ok)}
+.flt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.flt span{background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:3px 10px;font-weight:800;font-size:12px}
+.flt span b{color:var(--red)}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.col{background:#fff;border-radius:14px;padding:10px;border:1px solid #eef0f3}
+.col h4{margin:0 0 8px;font-size:13px;display:flex;justify-content:space-between}
+.mini{border:1px solid var(--line);border-radius:12px;padding:7px 9px;margin-bottom:6px;font-size:12px;font-weight:800;background:#fff}
+.mini small{display:block;color:var(--muted);font-weight:700;font-size:11px}
+.mini.sel{border-color:var(--dark);box-shadow:inset -3px 0 0 var(--red)}
+.qty{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.qty span{padding:2px 9px;font-weight:900}
+.qty span.v{background:#f8fafc;min-width:34px;text-align:center}
+.diagram{background:#fff;border-radius:16px;padding:18px;border:1px solid #eef0f3}
+.node{display:inline-block;border:2px solid var(--dark);border-radius:14px;padding:8px 14px;font-weight:900;background:#fff;font-size:13px}
+.node small{display:block;font-weight:700;color:var(--muted);font-size:11px}
+.node.r{border-color:var(--red)}.node.g{border-color:#94a3b8;border-style:dashed}
+.lnk{color:var(--muted);font-weight:900;padding:0 6px}
+.dr{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:12px}
+.dir{display:inline-flex;gap:4px;align-items:center;border-radius:8px;padding:0 7px;font-size:10.5px;font-weight:900;color:#fff}
+.dir.in{background:#0f766e}.dir.out{background:var(--dark)}.dir.br{background:#6d28d9}
+</style>
+<div class="page">
+<h1>🧭 منظومة المشتريات والشحن الموحّدة: تصوّرات الشاشات ١٠–١٧</h1>
+<p class="lead">GMT Purchase Management + Inbound &amp; Outbound Logistics · seq B1535 · B1537 · <b>تصوّر للمراجعة فقط، ما في شي مبرمج.</b> الأرقام الحقيقية من القاعدة (٨ ك١): ٥ فوري بالطريق · ٢ صين بالطريق · ٢ أوروبا بالطريق · ٤ قطع أوروبية · ٣ شحنات وارد. الباقي «مثال».</p>
+<div class="legend"><span>سجلّ أصلي واحد ⇐ واجهات كتير</span><span>ثلاث محاور: شراء · موقع/حركة · استلام/فحص</span><span>المراحل من قالب المسار</span><span>«تم الاستلام» من أيّ مكان = نفس العملية</span><span><span class="dir in">📥 وارد</span> <span class="dir out">📤 صادر</span> <span class="dir br">🔁 بين فروع</span></span></div>
+
+<!-- 10 -->
+<section class="scr">
+<h2><span class="n">10</span> مركز المشتريات: كلّ اللي اشتريناه من أيّ مصدر</h2>
+<p class="why">تبويب أوّل بالمشتريات فوق «السجلّ». بيقرأ من العرض الموحّد (قراءة بس)، والكتابة بتضلّ بأداة صاحب السجلّ. مجمّع حسب الشي المطلوب منك، مو حسب الجدول. كلّ بطاقة فيها المحاور الثلاثة.</p>
+<div class="row">
+<div class="frame desk"><div class="cap"><span>كمبيوتر</span><span>purchase.html ⇐ 🧭 المركز</span></div><div class="in">
+ <div class="tb"><div class="t">🧭 مركز المشتريات <small>· ١٧ مفتوحة · 🤖 التتبّع: المفتي ✅ · سات ✅ · بابل ✅ · pkge ✅</small></div><span class="btn">🔎 بحث بكلّ شي</span><span class="btn red">＋ شراء</span></div>
+ <div class="flt"><span>النوع: الكلّ ▾</span><span>المورّد ▾</span><span>الموقع ▾</span><span>الشحن ▾</span><span>الاستلام ▾</span><span>الفاتورة ▾</span><span>التاريخ ▾</span><span>المنتج ▾</span><span><b>●</b> بدها تدخّل</span></div>
+ <div class="pipe"><a class="on"><b>4</b><span>🔴 مطلوب منك</span></a><a><b>9</b><span>🚚 بالطريق</span></a><a><b>2</b><span>🏬 بمستودع تجميع</span></a><a><b>1</b><span>🇸🇾 وصلت سوريا</span></a><a><b>1</b><span>📍 بفرع الشركة</span></a><a><b>2</b><span>🤲 استُلمت/فحص</span></a><a><b>56</b><span>✅ اكتملت</span></a></div>
+ <div class="grp">🔴 مطلوب منك <small>· مرتّبة بالأولوية والسبب</small></div>
+ <div class="card ic edge"><div class="ich"><div class="th">🧾</div><div class="tt"><b>فاتورة فورية PO-مثال · مورّد حلب</b><small>📥 وارد محلّي · المفتي <span class="trk">12345678</span> · ٣ بنود · 420$</small></div><span class="chip c-pick">📍 بفرع المفتي حلب</span><span class="btn red sm">📦 استلمت</span><span class="btn sm ghost">⋯</span></div>
+  <div class="ax"><div class="okx"><small>الشراء</small>✅ مؤكّد</div><div class="cur"><small>الموقع</small>📍 بفرع الشركة من يومين</div><div><small>الاستلام</small>⏳ لم يُستلم</div></div></div>
+ <div class="card ic edge amb"><div class="ich"><div class="th">🇨🇳</div><div class="tt"><b>IMP-2026-مثال · مورّد الصين</b><small>📥 وارد دولي · شحنة SHP بحري · ١٢ كرتونة</small></div><span class="chip c-way">🛃 بالتخليص</span><span class="btn sm">فتح الشحنة</span></div>
+  <div class="ax"><div class="okx"><small>الشراء</small>✅ مدفوعة</div><div class="cur"><small>الموقع</small>🛃 بالتخليص · متأخّرة ٣ أيام عن المتوقّع</div><div><small>الاستلام</small>⏳ لم يُستلم</div></div></div>
+ <div class="card ic edge"><div class="ich"><div class="th">🇩🇪</div><div class="tt"><b>Canon EOS 700D · قطعة أوروبية</b><small>📥 داخل أوروبا · Hermes · بلا فاتورة بعد (بالمخزون الأوروبي)</small></div><span class="chip c-pick">📍 بنقطة الاستلام</span><span class="btn ok sm">✅ استلمتها</span></div>
+  <div class="ax"><div class="okx"><small>الشراء</small>✅ مؤكّد</div><div class="cur"><small>الموقع</small>📍 HOTO Erfurt · باقي ٤ أيام</div><div><small>الاستلام</small>⏳ لم تُستلم</div></div></div>
+</div></div>
+<div class="frame phone"><div class="cap"><span>هاتف</span><span>المركز</span></div><div class="in">
+ <div class="tb"><div class="t" style="font-size:16px">🧭 المشتريات</div><span class="btn ic">🔎</span><span class="btn red ic">＋</span></div>
+ <div class="tabs" style="margin-bottom:8px"><span class="tab on">مطلوب <em>4</em></span><span class="tab">بالطريق <em>9</em></span><span class="tab">تجميع <em>2</em></span><span class="tab">✅</span></div>
+ <div class="card ic edge"><div class="ich"><div class="th">🧾</div><div class="tt"><b>فاتورة فورية · مورّد حلب</b><small>المفتي · 420$</small></div></div>
+  <div class="steps"><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i></div><div class="stl"><span class="d">اشترينا</span><span class="d">مع الشركة</span><span class="c">بالفرع</span><span>استُلمت</span><span>بالمخزون</span></div>
+  <div class="acts"><span class="btn red grow" style="justify-content:center">📦 استلمت</span><span class="btn ic">⋯</span></div></div>
+ <div class="card ic edge amb"><div class="ich"><div class="th">🇨🇳</div><div class="tt"><b>IMP-مثال · الصين</b><small>🛃 بالتخليص · متأخّرة ٣ أيام</small></div></div></div>
+ <div class="card ic edge"><div class="ich"><div class="th">🇩🇪</div><div class="tt"><b>Canon EOS 700D</b><small>📍 بنقطة الاستلام · باقي ٤ أيام</small></div></div></div>
+</div></div>
+</div></section>
+
+<!-- 11 -->
+<section class="scr">
+<h2><span class="n">11</span> الواصلة والقادمة: وين صارت كلّ شحنة؟</h2>
+<p class="why">أعمدة حسب الموقع الحقيقي. «وصلت سوريا» مو يعني «استُلمت»، و«استُلمت» مو يعني «دخلت المخزون». الكبس على بطاقة بيفتح لوحة جانبية فيها الفاتورة والشحنة والقطع.</p>
+<div class="frame desk"><div class="cap"><span>كمبيوتر</span><span>المركز ⇐ عرض المواقع</span></div><div class="in">
+ <div class="cols">
+  <div class="col"><h4>🏭 عند المورّد/البائع <span class="inv">3</span></h4><div class="mini">IMP-مثال · الصين<small>جاهزة للإرسال · مدفوعة</small></div><div class="mini">430EX II<small>🇩🇪 شحنها البائع · DHL</small></div><div class="mini">فوري · مورّد دمشق<small>اشترينا اليوم</small></div></div>
+  <div class="col"><h4>🚚 بالطريق <span class="inv">5</span></h4><div class="mini">SHP-2026-مثال · بحري<small>🚢 انشحنت ⇐ وصول متوقّع 20/12</small></div><div class="mini">كرتونة Air 3S<small>🇩🇪 بالطريق · pkge</small></div><div class="mini">فوري · المفتي<small>على الطريق وقيد النقل</small></div></div>
+  <div class="col"><h4>🇸🇾 بسوريا / بفرع الشركة <span class="inv">2</span></h4><div class="mini sel">فوري · مورّد حلب<small>📍 بفرع المفتي حلب · من يومين</small></div><div class="mini">IMP-مثال<small>🛃 بالتخليص · متأخّرة</small></div></div>
+  <div class="col"><h4>🤲 استُلمت · لسّا مو بالمخزون <span class="inv">1</span></h4><div class="mini">DJI Flip<small>🇩🇪 بإيدي من 01/12 · ما انفحصت</small></div><p class="note">المخزون بيدخل بس من «الاستلام الموحّد» أو ختم الفاتورة.</p></div>
+ </div>
+</div></div>
+</section>
+
+<!-- 12 -->
+<section class="scr">
+<h2><span class="n">12</span> مستودع أوروبا ⇐ فاتورة تجميع (أكتر من فاتورة من نفس المخزون)</h2>
+<p class="why">القطع بتتجمّع بلا فاتورة. بتختار الجاهز بس (مستلمة ومفحوصة)، وبتشوف معاينة الفاتورة قبل ما تنعمل. اللي ما اخترتها بتضلّ مكانها. القطعة ما بتدخل فاتورتين. الختم والتكلفة الواصلة متل اليوم تماماً.</p>
+<div class="row">
+<div class="frame desk"><div class="cap"><span>كمبيوتر</span><span>🇩🇪 المخزون الأوروبي ⇐ 🧾 فاتورة تجميع جديدة</span></div><div class="in">
+ <div class="split">
+ <div>
+  <div class="bar"><div class="tabs"><span class="tab on">جاهزة للفاتورة <em>2</em></span><span class="tab">لسّا مو جاهزة <em>3</em></span><span class="tab">بفواتير <em>4</em></span></div></div>
+  <table><tr><th></th><th>القطعة</th><th>الحالة</th><th>€</th><th>ملاحظة</th></tr>
+   <tr class="sel"><td><span class="box on">✓</span></td><td><b>DJI Flip</b> <span class="note">مثال: مفحوصة</span></td><td><span class="chip c-insp">🔍 انفحصت</span></td><td class="money">289.00</td><td>صور ٣/٥</td></tr>
+   <tr class="sel"><td><span class="box on">✓</span></td><td><b>Godox مثال</b></td><td><span class="chip c-insp">🔍 انفحصت</span></td><td class="money">65.00</td><td>—</td></tr>
+   <tr><td><span class="box"></span></td><td style="color:#94a3b8"><b>Canon EOS 700D</b></td><td><span class="chip c-pick">📍 بنقطة الاستلام</span></td><td class="money" style="color:#94a3b8">—</td><td class="note">مو جاهزة: ما استُلمت</td></tr>
+  </table>
+ </div>
+ <div class="card side"><h3>🧾 معاينة: EU-2026-0011 (مثال)</h3>
+  <dl class="kv" style="margin-top:8px"><dt>القطع</dt><dd>2</dd><dt>المجموع</dt><dd dir="ltr" style="text-align:right">354.00€</dd><dt>سعر الصرف</dt><dd>⚠️ لازم تكتبه (ما في افتراضي)</dd><dt>بالدولار</dt><dd>—</dd><dt>شحن لسوريا</dt><dd>بالوزن · بيتوزّع بالقيمة</dd></dl>
+  <div class="sec"><h4>فحص قبل الإنشاء</h4><div class="chk"><span class="box on">✓</span> كلّ القطع مستلمة ومفحوصة</div><div class="chk"><span class="box on">✓</span> ولا قطعة بفاتورة تانية</div><div class="chk"><span class="box"></span> سعر الصرف مكتوب</div><div class="chk"><span class="box on">✓</span> مجموع السنتات = الفاتورة</div></div>
+  <div class="acts"><span class="btn blk grow" style="justify-content:center">أنشئ الفاتورة (بالشحن)</span></div>
+  <p class="note">بعدها: «غادرت أوروبا» = شحنة مشتريات (نفس مراحل الصين) ⇐ الختم بحلب متل اليوم.</p></div>
+ </div>
+</div></div>
+<div class="frame phone"><div class="cap"><span>هاتف</span><span>فاتورة تجميع</span></div><div class="in">
+ <div class="tb"><div class="t" style="font-size:16px">🧾 فاتورة تجميع</div></div>
+ <div class="card ic"><div class="chk"><span class="box on">✓</span> DJI Flip · 289€</div><div class="chk"><span class="box on">✓</span> Godox مثال · 65€</div><div class="chk" style="color:#94a3b8"><span class="box"></span> Canon 700D · مو مستلمة</div></div>
+ <div class="card ic"><b>المجموع 354€</b><div class="note">⚠️ اكتب سعر الصرف</div></div>
+ <div class="sticky"><span class="btn">رجوع</span><span class="btn blk">أنشئ</span></div>
+</div></div>
+</div></section>
+
+<!-- 13 -->
+<section class="scr">
+<h2><span class="n">13</span> متابعة القادم لسوريا: قالب مراحل حسب المسار</h2>
+<p class="why">نفس البطاقة، لكن الشريط من قالب المسار (صين بحري · تجميع أوروبا · محلّي). كلّ مرحلة بتقول مصدرها (🤖 بوت · 👤 يدوي · 🧾 فاتورة)، وإذا تأخّرت عن مدّتها المتوقّعة بتطلع بالاستثناءات.</p>
+<div class="frame desk"><div class="cap"><span>كمبيوتر</span><span>شحنة مشتريات</span></div><div class="in">
+ <div class="card ic edge amb"><div class="ich"><div class="th">🚢</div><div class="tt"><b>SHP-2026-مثال · بحري · ٣ فواتير (صين)</b><small>12 كرتونة · 4.2 م³ · متوقّع 18/12 · ⚠️ متأخّرة ٣ أيام بالتخليص</small></div><span class="btn sm">📎 المستندات</span><span class="btn blk sm">حدّث المرحلة</span></div>
+  <div class="steps"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i></div>
+  <div class="stl"><span class="d">🧾 انطلبت</span><span class="d">🧾 جاهزة</span><span class="d">👤 مستودع الشاحن</span><span class="d">👤 تحمّلت</span><span class="d">👤 انشحنت</span><span class="c">👤 بالتخليص</span><span>وصلت حلب</span><span>استُلمت</span><span>بالمخزون</span></div></div>
+ <div class="card ic edge"><div class="ich"><div class="th">🇩🇪</div><div class="tt"><b>EU-2026-0010 · تجميع أوروبا · ٤ قطع</b><small>قالب «تجميع أوروبا» بيبدأ من «أُنشئت الفاتورة»</small></div></div>
+  <div class="steps"><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="stl"><span class="d">🧾 أُنشئت</span><span class="c">👤 خُتمت للشحن</span><span>غادرت</span><span>سوريا</span><span>تخليص</span><span>حلب</span><span>استُلمت</span></div></div>
+ <div class="card ic edge gry"><div class="ich"><div class="th">🚚</div><div class="tt"><b>فوري · مورّد دمشق ⇐ حلب</b><small>قالب «محلّي» · 🤖 المفتي</small></div></div>
+  <div class="steps"><i class="d"></i><i class="c"></i><i></i><i></i></div>
+  <div class="stl"><span class="d">اشترينا</span><span class="c">🤖 على الطريق</span><span>بالفرع</span><span>استُلمت</span></div></div>
+</div></div>
+</section>
+
+<!-- 14 -->
+<section class="scr">
+<h2><span class="n">14</span> الاستلام الموحّد بمستودع حلب: نفس النافذة من المشتريات أو الأوردرات</h2>
+<p class="why">«📦 استلمت» من أيّ واجهة بتفتح هالنافذة نفسها. المتوقّع مقابل المستلم: ناقص وتالف مع ملاحظة وصورة. الضغط المكرّر ما بيعمل شي (قفل + مفتاح عدم تكرار). المخزون ما بيدخل غير بعد التأكيد، وبصلاحية صاحب الحقّ.</p>
+<div class="row">
+<div class="frame desk"><div class="cap"><span>كمبيوتر</span><span>نافذة «الاستلام» · مصدرها: فاتورة فورية (مثال)</span></div><div class="in">
+ <div class="tb"><div class="t">📦 استلام بمستودع حلب <small>· فاتورة فورية · مورّد حلب · المفتي <span class="trk">12345678</span></small></div><span class="btn">📷 مسح باركود</span></div>
+ <table><tr><th>البند</th><th>المتوقّع</th><th>استُلم</th><th>ناقص</th><th>تالف</th><th>ملاحظة / صورة</th></tr>
+  <tr><td><b>بطارية مثال</b></td><td>10</td><td><span class="qty"><span>−</span><span class="v">10</span><span>＋</span></span></td><td>0</td><td>0</td><td>—</td></tr>
+  <tr class="sel"><td><b>شاحن مثال</b></td><td>5</td><td><span class="qty"><span>−</span><span class="v">4</span><span>＋</span></span></td><td style="color:var(--warn);font-weight:900">1</td><td>0</td><td>«ناقص بالكرتونة» 📷</td></tr>
+  <tr><td><b>كابل مثال</b></td><td>20</td><td><span class="qty"><span>−</span><span class="v">19</span><span>＋</span></span></td><td>0</td><td style="color:var(--err);font-weight:900">1</td><td>📷 مكسور</td></tr>
+ </table>
+ <div class="sec"><div class="opt"><span class="on">✅ دخّلها المخزون هلّق</span><span>🔍 للفحص أوّلاً</span><span>📋 ضمّها للتسوية الجارية</span></div></div>
+ <div class="acts"><span class="note grow">بيتسجّل: مين استلم ومتى · بيتحدّث بالمشتريات والأوردرات والمركز سوا · الناقص بيصير مطالبة على المورّد</span><span class="btn">إلغاء</span><span class="btn red">✅ أكّد الاستلام (33 قطعة)</span></div>
+</div></div>
+<div class="frame phone"><div class="cap"><span>هاتف</span><span>الاستلام</span></div><div class="in">
+ <div class="tb"><div class="t" style="font-size:16px">📦 استلام · حلب</div><span class="btn ic">📷</span></div>
+ <div class="card ic"><b>بطارية مثال</b><div class="acts"><span class="note grow">متوقّع 10</span><span class="qty"><span>−</span><span class="v">10</span><span>＋</span></span></div></div>
+ <div class="card ic edge amb"><b>شاحن مثال</b><div class="acts"><span class="note grow">متوقّع 5 · ناقص 1</span><span class="qty"><span>−</span><span class="v">4</span><span>＋</span></span></div></div>
+ <div class="card ic edge"><b>كابل مثال</b><div class="acts"><span class="note grow">متوقّع 20 · تالف 1 📷</span><span class="qty"><span>−</span><span class="v">19</span><span>＋</span></span></div></div>
+ <div class="sticky"><span class="btn">إلغاء</span><span class="btn red">✅ أكّد</span></div>
+</div></div>
+</div></section>
+
+<!-- 15 -->
+<section class="scr">
+<h2><span class="n">15</span> حالة القطعة على ثلاث محاور</h2>
+<p class="why">بدل حالة وحدة بتخلط كلّ شي: الشراء · الموقع والحركة · الاستلام والفحص. كلّ محور إلو مصدر (🤖/👤/🧾)، والبوت ما بيلمس محور الاستلام أبداً.</p>
+<div class="frame desk"><div class="cap"><span>كمبيوتر/هاتف</span><span>داخل ملف أيّ قطعة أو فاتورة</span></div><div class="in">
+ <div class="card ic"><div class="ich"><div class="th">📷</div><div class="tt"><b>DJI Flip</b><small>EU-2026-0010 · Amazon.de</small></div></div>
+  <div class="ax"><div class="okx"><small>① الشراء 🧾</small>✅ مؤكّد · 01/11 · 289€</div><div class="okx"><small>② الموقع 🤖</small>✅ سلّمتها الشركة · Delivered 30/11</div><div class="cur"><small>③ الاستلام 👤</small>🤲 استلمتها 01/12 · ⏳ لم تُفحص</div></div>
+  <p class="note" style="margin-top:8px">ممنوع: «بالمخزون» قبل «استُلمت» · «شُحنت لسوريا» لقطعة مو بشحنة معتمدة · البوت يرجّع حالة لورا · التراجع اليدوي بلا سبب.</p></div>
+</div></div>
+</section>
+
+<!-- 16 -->
+<section class="scr">
+<h2><span class="n">16</span> بوت الأوردرات كمركز شحن: وارد وصادر</h2>
+<p class="why">نفس صفحة الأوردرات، فوقها تبويبان: 📤 صادر (أوردرات الزبائن + نقل طالع) و📥 وارد (مشتريات فورية · أشخاص · نقل داخل · استيراد بعد وصوله سوريا). مركز الاستثناءات بيجمع المتأخّر و«ما انلقى» والمرتجع و«وصلت وما انستلمت». البحث برقم الهاتف أو التتبّع أو الباركود أو الرقم.</p>
+<div class="row">
+<div class="frame desk"><div class="cap"><span>كمبيوتر</span><span>orders.html</span></div><div class="in">
+ <div class="tb"><div class="t">🚚 الشحن <small>· 🤖 المفتي قبل 2د · سات قبل 2د · بابل قبل 2د</small></div><div class="seg"><span class="on">📤 صادر 9</span><span>📥 وارد 8</span><span>⚠️ استثناءات 4</span></div><span class="search">🔎 هاتف · تتبّع · باركود · رقم أوردر/فاتورة</span></div>
+ <div class="card tasks"><h3>⚠️ الاستثناءات (٤)</h3>
+  <div class="task"><span class="p">متأخّر</span><div class="tx"><b>أوردر مثال · المفتي · ٦ أيام بلا حركة</b><i>ليش: المدّة المتوقّعة حلب⇐دمشق يومين (من قالب المسار)</i></div><span class="btn sm">راسل المكتب</span></div>
+  <div class="task"><span class="p p2">ما انلقى</span><div class="tx"><b>أوردر مثال · سات · الرقم مو موجود بموقعهم</b><i>ليش: ٣ فحوص متتالية «لم نجد»</i></div><span class="btn sm">صحّح الرقم</span></div>
+  <div class="task"><span class="p p2">وارد</span><div class="tx"><b><span class="dir in">📥</span> فوري · وصلت فرع المفتي حلب ولسّا ما انستلمت</b><i>ليش: «بالفرع» من يومين</i></div><span class="btn red sm">📦 استلمت</span></div>
+  <div class="task"><span class="p p3">تحصيل</span><div class="tx"><b>كشف المفتي: سطر 85$ ما إلو أوردر</b><i>ليش: مطابقة الكشف المستورد</i></div><span class="btn sm">راجع</span></div>
+ </div>
+</div></div>
+<div class="frame phone"><div class="cap"><span>هاتف</span><span>الشحن</span></div><div class="in">
+ <div class="seg" style="width:100%;margin-bottom:8px"><span class="on" style="flex:1;text-align:center">📤 9</span><span style="flex:1;text-align:center">📥 8</span><span style="flex:1;text-align:center">⚠️ 4</span></div>
+ <div class="card ic edge"><div class="ich"><div class="th">📦</div><div class="tt"><b><span class="dir out">📤</span> أوردر مثال · دمشق</b><small>المفتي · وصل الفرع · 🔴 بلّغ الزبون</small></div></div>
+  <div class="steps"><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i></div><div class="stl"><span class="d">جُهّز</span><span class="d">للشركة</span><span class="d">بالطريق</span><span class="c">بالفرع</span><span>استلمه</span><span>حُصّل</span></div>
+  <div class="acts"><span class="btn red grow" style="justify-content:center">📲 بلّغ الزبون</span><span class="btn ic">⋯</span></div></div>
+</div></div>
+</div></section>
+
+<!-- 17 -->
+<section class="scr">
+<h2><span class="n">17</span> خريطة العلاقات: شراء ⇐ فاتورة ⇐ شحنة ⇐ استلام ⇐ مخزون ⇐ أوردر</h2>
+<p class="why">كلّ مربّع جدول موجود اليوم. المنقّط = مقترح بس إذا لزم. العرض الموحّد بيقرأ الكلّ بلا ما ينسخ.</p>
+<div class="diagram">
+ <div class="dr"><span class="node">قطعة أوروبية<small>gmt_eu_parcels</small></span><span class="lnk">N ⇐ 1</span><span class="node r">فاتورة الشراء<small>import_log (instant · china · germany)</small></span><span class="lnk">N ⇄ M</span><span class="node">شحنة مشتريات<small>gmt_po_shipments.invoice_ids[]</small></span></div>
+ <div class="dr"><span class="node r">فاتورة الشراء</span><span class="lnk">1 ⇐ N</span><span class="node">الاستلام (دفتر)<small>stock_receipts (+ناقص/تالف/دفعة؟)</small></span><span class="lnk">⇐</span><span class="node">حركة المخزون<small>stock_moves</small></span></div>
+ <div class="dr"><span class="node">شحنة داخلية/شخص/نقل<small>gmt_shipments (ref_type)</small></span><span class="lnk">⇐ مرجع</span><span class="node">نقل بين الفروع<small>branch_stock_transfers</small></span></div>
+ <div class="dr"><span class="node">أوردر زبون<small>gmt_orders (carrier_live · collect · return_info)</small></span><span class="lnk">1 ⇐ N ؟</span><span class="node g">شحنة إضافية للأوردر<small>gmt_shipments ref_type=order (إذا لزم)</small></span><span class="lnk">؟</span><span class="node g">رابط أوردر ⇄ شراء<small>gmt_links (إذا لزم)</small></span></div>
+ <div class="dr"><span class="node">المستندات<small>gmt_po_docs</small></span><span class="node">سجلّ العمليات<small>gmt_audit</small></span><span class="node g">سجلّ أحداث تتبّع موحّد<small>م٦ بدل carrier_hist/auto_hist</small></span><span class="node r">العرض الموحّد<small>v_gmt_movements · قراءة فقط</small></span></div>
+</div>
+</section>
+
+<div class="foot">
+<b>قرارات التصميم بهالتصوّرات:</b> ما في جدول مشتريات جديد · الكتابة بأداة صاحب السجلّ بس · الاستلام نافذة وحدة بتوجّه للمحرّك الموجود (GMTPoReceive · executeArrival · أداة المستودع) · الاستيراد بيظهر بالأوردرات بس بعد وصوله سوريا (حلّ التعارض مع B1268) · المراحل من قوالب، والبيانات ما بتتغيّر · الأسئلة المفتوحة بالقسم ١٠ والفصل ١١ من الدراسة.
+</div>
+</div>
+</body>
+</html>
