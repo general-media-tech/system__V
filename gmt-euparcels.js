@@ -228,7 +228,7 @@
     function paintBot() {
       var el = box.querySelector('[data-eu-bot]'); if (!el) return;
       var v = BOT || {}, txt, col = '#475569', bg = '#fff';
-      if (v.err === 'no_key') { txt = '🤖 التتبّع التلقائي جاهز — بانتظار مفتاح التتبّع Ship24 أو 17TRACK (بيحطّه الأدمن مرّة وحدة)'; col = '#92400e'; bg = '#fef3c7'; }
+      if (v.err === 'no_key') { txt = '🤖 التتبّع التلقائي جاهز — بانتظار مفتاح التتبّع PKGE_KEY (pkge.net — Hermes) أو DHL_KEY (بيحطّه الأدمن مرّة وحدة)'; col = '#92400e'; bg = '#fef3c7'; }
       else if (v.err) { txt = '⚠️ آخر دورة ما زبطت: ' + v.err; col = '#991b1b'; bg = '#fee2e2'; }
       else txt = '🤖 التتبّع التلقائي كلّ ٥ دقايق' + (v.at ? ' · آخر دورة ' + relT(v.at) : '');
       el.innerHTML = '<span style="flex:1;min-width:150px;background:' + bg + ';color:' + col + ';border-radius:10px;padding:5px 9px;word-break:break-word">' + esc(txt) + '</span><button data-eu-sync style="' + BTN + '">🔄 حدّث الآن</button>';
@@ -241,7 +241,7 @@
       if (btn) btn.disabled = true;
       try {
         var r = await req('POST', 'rpc/gmt_eu_sweep', { p_source: 'manual' });
-        if (r && r.error === 'no_key') toast('🤖 التتبّع التلقائي جاهز — بانتظار مفتاح التتبّع Ship24 أو 17TRACK (بيحطّه الأدمن مرّة وحدة)', 'err');
+        if (r && r.error === 'no_key') toast('🤖 التتبّع التلقائي جاهز — بانتظار مفتاح التتبّع PKGE_KEY (pkge.net — Hermes) أو DHL_KEY (بيحطّه الأدمن مرّة وحدة)', 'err');
         else if (r && r.ok) toast('انفحصت ' + (r.checked || 0) + ' · تغيّرت ' + (r.changed || 0), 'ok');
         else toast('⚠️ ما زبطت: ' + ((r && r.error) || 'خطأ'), 'err');
         await loadAll(); paintList(); await loadBot();

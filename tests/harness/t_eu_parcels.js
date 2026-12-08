@@ -60,7 +60,7 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   await H.call('/rest/v1/gmt_settings', [{ key: 'eu_track_last', value: JSON.stringify({ at: new Date().toISOString(), err: 'no_key' }) }]);
   await pg.click('[data-eu-x]'); await pg.click('#btn-eu-parcels'); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
   ok(await pg.evaluate(() => { const a = document.querySelector('[data-eu-auto]'); return !!a && /بالطريق/.test(a.innerText) && /Sendung in Zustellung/.test(a.innerText) && /Leipzig/.test(a.innerText); }), 'سطر التتبّع التلقائي بالبطاقة');
-  ok(await pg.evaluate(() => { const b = document.querySelector('[data-eu-bot]'); return !!b && /17TRACK/.test(b.innerText) && !!b.querySelector('[data-eu-sync]'); }), 'شريط البوت: بانتظار مفتاح 17TRACK + زر تحديث');
+  ok(await pg.evaluate(() => { const b = document.querySelector('[data-eu-bot]'); return !!b && /PKGE_KEY/.test(b.innerText) && !!b.querySelector('[data-eu-sync]'); }), 'شريط البوت: بانتظار مفتاح PKGE + زر تحديث');
   await pg.click('[data-eu-sync]'); await sleep(800);
   ok(await pg.evaluate(() => !document.querySelector('[data-eu-sync]').disabled && !!document.querySelector('[data-eu-auto]')), 'زر «حدّث الآن» اشتغل وانفكّ');
   /* ── 🧩 تفكيك + 📷 صور ── */
