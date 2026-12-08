@@ -1678,7 +1678,8 @@
     }
     return out;
   }
-  function officePhone(p) { return muftiPhones().some(function (o) { return o.indexOf(p) !== -1 || p.indexOf(o) !== -1; }); }
+  /* (ORD-F45) هاتف مكتب بالتذييل مقروء بخانة أو خانتين غلط (ضباب/حراري) لسّا هاتف مكتب — مو جوال المستلم */
+  function officePhone(p) { return muftiPhones().some(function (o) { if (o.indexOf(p) !== -1 || p.indexOf(o) !== -1) return true; var a = o.slice(-9), d = 0; if (a.length !== 9 || p.length !== 9) return false; for (var i = 0; i < 9; i++) if (a[i] !== p[i]) d++; return d <= 2; }); }
   /* text: نصّ القراءة · o.left: النصّ اليسار من الإيصال لحاله · o.rtl: القارئ العربي (ترتيب السطر من اليمين) · o.known: آخر ٤ معروفة */
   function receiverPhoneOf(text, o) {
     o = o || {}; var known = (o.known || []).map(String), rows = [];
@@ -1695,7 +1696,7 @@
      ② خانة وحدة مو الصفحة: «الموبايل» بعمود المرسل إليه = يسار الإيصال القائم حول السطر التالت من الجدول (مرآة خانة «المصدر» CELL)
         ⇐ قارئ الأرقام الإنكليزي على قصّة صغيرة (~ربع ثانية) · بلا خطوط الجدول (unrule — نفس خانة «المصدر»)
      ③ ما انقرأت ⇐ نفس الخانة بالاتّجاهات التانية (رخيصة) ⇐ النصّ اليسار كامل ⇐ القارئ العربي ⇐ سطر الموبايل بجوالين (كما ORD-F44) */
-  var MIN_CONF = 70, PHONE_CELL = [0, 0.34, 0.58, 0.46], PHONE_CELL2 = [0, 0.2, 0.62, 0.7];   // [x, y, عرض, ارتفاع] من الإيصال القائم · الواسعة لصورة فيها هوامش
+  var MIN_CONF = 70, SURE = 85, PHONE_CELL = [0, 0.34, 0.58, 0.46], PHONE_CELL2 = [0, 0.2, 0.62, 0.7];   // [x, y, عرض, ارتفاع] من الإيصال القائم · الواسعة لصورة فيها هوامش
   async function readRecvPhone(file, opts) {
     opts = opts || {};
     var t0 = Date.now(), cancelled = function () { return !!(opts.cancel && opts.cancel()); }, L = await loadImage(file), steps = 0;
@@ -1708,7 +1709,7 @@
       var done = function (got, via) { got.via = via; got.ms = Date.now() - t0; got.steps = steps; got.rot = via.rot; return got; };
       var readEng = async function (c, clean) {
         steps++; var src = clean ? ((araFinish(c, 1, true) || {}).pgm || toPGM(c)) : toPGM(c);
-        var res = await eng.recognize(src, {}, R0 == null ? { blocks: true, text: true } : undefined), d = (res && res.data) || {}, txt = d.text || '', words = [];
+        var res = await eng.recognize(src, {}, { blocks: true, text: true }), d = (res && res.data) || {}, txt = d.text || '', words = [];
         (d.blocks || []).forEach(function (b) { (b.paragraphs || []).forEach(function (pg) { (pg.lines || []).forEach(function (ln) { (ln.words || []).forEach(function (wd) { words.push(wd); }); }); }); });
         if (opts.trace) opts.trace.push(steps + ': ' + txt.replace(/\n+/g, ' | '));
         return { txt: txt, words: words };
@@ -1716,33 +1717,40 @@
       var wordConf = function (words, p) { var c = 0; words.forEach(function (wd) { if (latin(wd.text || '').replace(/\D/g, '').indexOf(p.slice(-8)) !== -1) c = Math.max(c, wd.confidence || 0); }); return c; };
       /* (ORD-F45) رقم غلط أسوأ من ولا رقم: بالخانة الجوال لازم يكون كامل (09… أو 963…) · والاتّجاه مجهول ⇐ ثقة القراءة كمان
          (نصّ مقلوب بيطلع أرقام عشوائيّة بثقة واطية — نفس قاعدة الرقم المطبوع بـreadMufti) */
-      var phoneIn = function (x) { var g = receiverPhoneOf(x.txt, { left: true, strict: true, known: opts.known }); if (g && R0 == null && wordConf(x.words, g.phone) < MIN_CONF) return null; return g; };
+      var phoneIn = function (x) { var g = receiverPhoneOf(x.txt, { left: true, strict: true, known: opts.known }); if (!g) return null; g.conf = Math.round(wordConf(x.words, g.phone)); if (R0 == null && g.conf < MIN_CONF) return null; return g; };
+      /* (ORD-F45 · مقعد ١٠٠٠) حراري باهت/ضباب بيغلّط خانة (0469 ⇐ 0869): ثقة كلمة الجوال عالية ⇐ مقبول فوراً · واطية ⇐ قراءة تانية لازم تتّفق */
+      var pend = null, keep = function (g) { if (g && (!pend || g.conf > pend.conf)) pend = g; };
       /* ② + ③ الخانة بكلّ اتّجاه مرجّح (QR معروف ⇐ اتّجاه واحد) — نظيفة (بلا خطوط) ثمّ كما هي */
       for (var r = 0; r < rots.length && !cancelled(); r++) {
         var cell = subCanvas(cvOf(rots[r]), PHONE_CELL, 900);
-        for (var k = 0; k < 2 && !cancelled(); k++) {
-          var g1 = phoneIn(await readEng(cell, k === 0));
-          if (g1) return done(g1, { rot: rots[r], how: 'خانة الموبايل' });
-        }
+        var c1 = phoneIn(await readEng(cell, true));
+        if (c1 && c1.conf >= SURE) return done(c1, { rot: rots[r], how: 'خانة الموبايل' });
+        if (cancelled()) break;
+        var c2 = phoneIn(await readEng(cell, false));
+        if (c2 && (c2.conf >= SURE || (c1 && c1.phone === c2.phone))) return done(c2, { rot: rots[r], how: 'خانة الموبايل' });
+        keep(c1); keep(c2);
       }
       /* الصورة فيها هوامش (الإيصال مو مالي الصورة) ⇐ خانة أوسع ⇐ النصّ اليسار كامل */
       for (var r2 = 0; r2 < rots.length && !cancelled(); r2++) {
         var wide = [PHONE_CELL2, [0, 0, 0.5, 1]];
         for (var q = 0; q < wide.length && !cancelled(); q++) {
           var g2 = phoneIn(await readEng(subCanvas(cvOf(rots[r2]), wide[q], 1300), true));
-          if (g2) return done(g2, { rot: rots[r2], how: q ? 'يسار الإيصال' : 'خانة واسعة' });
+          if (g2 && (g2.conf >= SURE || (pend && pend.phone === g2.phone))) return done(g2, { rot: rots[r2], how: q ? 'يسار الإيصال' : 'خانة واسعة' });
+          keep(g2);
         }
         if (R0 == null && r2 >= 1) break;                                // اتّجاه مجهول ⇐ أرجح اتّجاهين بس هون
       }
+      if (pend && pend.conf >= MIN_CONF) return done(pend, { rot: rots[0], how: 'خانة الموبايل · ثقة ' + pend.conf });
       /* القارئ العربي + سطر الموبايل بجوالين (ORD-F44) — آخر محاولة */
       var ara = null; try { ara = await getARA(); } catch (_) {}
-      var R1 = rots[0], full = cvOf(R1), last = [[eng, false, null], [eng, false, full]].concat(ara ? [[ara, true, subCanvas(full, [0, 0, 0.5, 1], 1300)], [ara, true, null]] : []);
+      /* [المحرّك · عربي؟ · القصّة (فاضي = الصفحة) · نصّ يسار؟] — الصفحة كاملة ما بتنقرا «يسار» أبداً (أوّل جوال فيها ممكن يكون المرسل) */
+      var R1 = rots[0], full = cvOf(R1), last = [[eng, false, null, false]].concat(ara ? [[ara, true, subCanvas(full, [0, 0, 0.5, 1], 1300), true], [ara, true, null, false]] : []);
       for (var e = 0; e < last.length && !cancelled(); e++) {
         if (R0 == null) break;                                           // اتّجاه مجهول ⇐ ما منخمّن من الصفحة كاملة (رقم غلط أسوأ من ولا رقم)
         steps++; var res3 = null; try { res3 = await last[e][0].recognize(toPGM(last[e][2] || full)); } catch (_) { continue; }
-        var t3 = (res3 && res3.data && res3.data.text) || '', g3 = receiverPhoneOf(t3, { left: !!last[e][2], rtl: last[e][1], known: opts.known });
+        var t3 = (res3 && res3.data && res3.data.text) || '', g3 = receiverPhoneOf(t3, { left: last[e][3], rtl: last[e][1], known: opts.known });
         if (opts.trace) opts.trace.push(steps + ': ' + t3.replace(/\n+/g, ' | '));
-        if (g3) return done(g3, { rot: R1, how: (last[e][2] ? 'يسار الإيصال' : 'سطر الموبايل') + (last[e][1] ? ' · عربي' : '') });
+        if (g3) return done(g3, { rot: R1, how: (last[e][3] ? 'يسار الإيصال' : 'سطر الموبايل') + (last[e][1] ? ' · عربي' : '') });
       }
       return null;
     } finally { try { URL.revokeObjectURL(L.url); } catch (_) {} }

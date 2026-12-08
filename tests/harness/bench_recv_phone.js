@@ -7,7 +7,7 @@ const H = require('./h.js');
 const fs = require('fs');
 const N = +process.argv[2] || 1000, PAGES = +process.argv[3] || 2;
 
-function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+function rng(seed) { let a = (seed * 2654435761) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }   // mulberry32
 function mkCase(i) {
   const R = rng(1000 + i), pick = a => a[Math.floor(R() * a.length)], ph = () => '09' + String(Math.floor(R() * 1e8)).padStart(8, '0');
   const empty = R() < 0.04;

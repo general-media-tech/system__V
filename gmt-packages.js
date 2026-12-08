@@ -354,8 +354,10 @@
     var items = (o.items || []).slice().sort(function (a, b) { return (Number(b.price) || 0) - (Number(a.price) || 0); });
     var n = items.length, cols = n <= 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / cols);
     var W = 1200, M = 60, G = 20, cw = (W - 2 * M - G * (cols - 1)) / cols, TXT = 14 + 8 + 34 + 26 + 16;
-    var avail = 1500 - 240 - 60 - 180, IH = Math.max(150, Math.min(cw - 28, Math.floor((avail - G * (rows - 1)) / rows) - TXT)), ch = IH + TXT;   // القطع القليلة ⇒ صورٌ أكبر
-    var H = Math.max(1500, 240 + rows * (ch + G) - G + 60 + 180), gridH = rows * (ch + G) - G, Y0 = 240 + Math.max(0, Math.floor((H - 240 - 240 - gridH) / 2));   // الشبكة في منتصف المساحة
+    /* (seq A1447–A1449 «بتحط صوره كبل الشحن · القمع · الريموت … ضمن باكج الكومبو داخل الكرتونة») o.inbox = [{name, image_url}] ⇐ صفّ «📦 داخل الكرتونة» تحت الشبكة (بلا سعر — مو منتجات الباقة) */
+    var inbox = (o.inbox || []).filter(function (b) { return b && b.image_url; }), SH = inbox.length ? 260 : 0;
+    var avail = 1500 - 240 - 60 - 180 - SH, IH = Math.max(150, Math.min(cw - 28, Math.floor((avail - G * (rows - 1)) / rows) - TXT)), ch = IH + TXT;   // القطع القليلة ⇒ صورٌ أكبر
+    var H = Math.max(1500, 240 + rows * (ch + G) - G + 60 + 180 + SH), gridH = rows * (ch + G) - G, Y0 = 240 + Math.max(0, Math.floor((H - 240 - 240 - SH - gridH) / 2));   // الشبكة في منتصف المساحة
     var cv = doc.createElement('canvas'); cv.width = W; cv.height = H; var x = cv.getContext('2d');
     var bg = x.createRadialGradient(W / 2, H * 0.38, 0, W / 2, H * 0.38, H * 0.75); bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.55, '#f7f8fa'); bg.addColorStop(1, '#eceef2'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
     x.fillStyle = '#D5001C'; x.fillRect(0, 0, W, 14);
@@ -382,6 +384,19 @@
       var q = Number(it.qty) || 1; if (q > 1) { x.font = '900 28px ' + F; x.direction = 'ltr'; var qt = '×' + q, qw = x.measureText(qt).width + 28; x.save(); x.shadowColor = 'rgba(213,0,28,.3)'; x.shadowBlur = 14; x.shadowOffsetY = 6; rr(X + 12, Y + 12, qw, 44, 14); x.fillStyle = '#D5001C'; x.fill(); x.restore(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(qt, X + 12 + qw / 2, Y + 45); x.direction = 'rtl'; }
       x.textAlign = 'right';
     });
+    if (inbox.length) {
+      var bimgs = await Promise.all(inbox.map(function (b) { return loadImg(b.image_url); })), Ys = H - 180 - SH + 10, PW = W - 2 * M, PH = SH - 34;
+      x.save(); rr(M, Ys, PW, PH, 26); x.fillStyle = '#fff7f8'; x.fill(); x.setLineDash([10, 8]); x.strokeStyle = '#f1a7b1'; x.lineWidth = 2; x.stroke(); x.restore();
+      x.direction = 'rtl'; x.textAlign = 'right'; x.fillStyle = '#D5001C'; x.font = '900 25px ' + F; x.fillText(o.inboxTitle || '📦 داخل كرتونة الإضاءة — مع الباقة', W - M - 26, Ys + 40);
+      var k = inbox.length, bcw = Math.min(250, (PW - 52 - G * (k - 1)) / k), bch = PH - 66, bx0 = M + (PW - (k * bcw + (k - 1) * G)) / 2;
+      inbox.forEach(function (b, i) {
+        var X = bx0 + (k - 1 - i) * (bcw + G), Y = Ys + 54;   // من اليمين
+        x.save(); x.shadowColor = 'rgba(15,20,30,.06)'; x.shadowBlur = 16; x.shadowOffsetY = 6; rr(X, Y, bcw, bch, 18); x.fillStyle = '#fff'; x.fill(); x.restore();
+        var im = bimgs[i], iw = bcw - 24, ih = bch - 46;
+        if (im) { var kk = Math.min(iw / im.width, ih / im.height), dw = im.width * kk, dh = im.height * kk; x.globalCompositeOperation = 'multiply'; x.drawImage(im, X + 12 + (iw - dw) / 2, Y + 8 + (ih - dh) / 2, dw, dh); x.globalCompositeOperation = 'source-over'; }
+        x.textAlign = 'center'; x.fillStyle = '#0d0e11'; x.fillText(fit(String(b.name || ''), bcw - 16, '800', 20, 13), X + bcw / 2, Y + bch - 14); x.textAlign = 'right';
+      });
+    }
     var Yp = H - 180; x.save(); x.shadowColor = 'rgba(13,14,17,.25)'; x.shadowBlur = 36; x.shadowOffsetY = 16; rr(M, Yp, W - 2 * M, 140, 30); x.fillStyle = '#0d0e11'; x.fill(); x.restore();
     var R0 = W - M - 44; x.direction = 'rtl'; x.textAlign = 'right';
     x.fillStyle = '#c9ccd2'; x.font = '800 26px ' + F; var l1 = 'مجموع أسعار المنتجات '; x.fillText(l1, R0, Yp + 60); var w1 = x.measureText(l1).width;

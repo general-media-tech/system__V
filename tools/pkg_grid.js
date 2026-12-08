@@ -44,9 +44,12 @@ const parse = o => { let p = o.products; try { if (typeof p === 'string') p = JS
       full.push({ name: x.name || r.name, qty: Number(x.qty) || 1, price: Number(r.price) || Number(x.price) || 0, image_url: urls[best] || '' });
     }
     const sum = Math.round(full.reduce((t, x) => t + x.price * x.qty, 0) * 100) / 100, price = Number(o.offer_price) || 0;
+    /* (seq A1447–A1449) targets.inbox = [{name, image_url}] ⇐ صفّ «داخل الكرتونة» (كبل · قمع · ريموت) بلا سعر */
+    const inbox = []; for (const bx of ((o.targets || {}).inbox || [])) { const u = await dataUrl(bx.image_url); if (u) inbox.push({ name: bx.name, image_url: u }); }
     const b64 = await pg.evaluate(async a => { const blob = await GMTPackages.drawGrid(document, a); return await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); }); },
-      { name: o.name, items: full, sum, save: Math.max(0, Math.round((sum - price) * 100) / 100), price });
-    const rel = 'img/p/s/pkg_grid_' + String(o.id).slice(0, 8) + '.jpg';
+      { name: o.name, items: full, sum, save: Math.max(0, Math.round((sum - price) * 100) / 100), price, inbox });
+    const sfx = (process.argv.find(a => a.startsWith('--suffix=')) || '').slice(9).replace(/[^a-z0-9_]/gi, '');   // اسم جديد لكسر الكاش (A1428)
+    const rel = 'img/p/s/pkg_grid_' + String(o.id).slice(0, 8) + (sfx ? '_' + sfx : '') + '.jpg';
     fs.writeFileSync(path.join(ROOT, rel), Buffer.from(b64.split(',')[1], 'base64'));
     console.log('✔', o.name, '⇐', rel, '· قطع', full.length, '· مجموع', sum, '· سعر', price);
     if (apply) {
