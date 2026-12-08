@@ -225,6 +225,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-suppliers.js?v=20261202b54"></script><!-- (TASK-B0548 · A1004 P3) الموردون -->
   <script src="gmt-poreports.js?v=20261130a22"></script><!-- (TASK-B0558 · A1004 P6) تقارير المشتريات -->
   <script src="gmt-poship.js?v=20261205a33"></script><!-- (TASK-B0559 · A1004 P6) شحنات المشتريات N↔N -->
+  <script src="gmt-euparcels.js?v=20261208b95"></script><!-- شحناتي بأوروبا -->
   <script src="gmt-podocs.js?v=20261207a66"></script>
   <script src="gmt-poreceive.js?v=20261207a71"></script><!-- (ORD-F21) «📦 استلمت» نسخة وحدة مع الأوردرات -->
   <script src="gmt-xlmap.js?v=20261125b37"></script><!-- (TASK-B0564 · A989–A991) النظام يتعلّم شكل ملف كلّ مورّد --><!-- (TASK-B0560 · A1004 P6) أرشيف المستندات الخاصّ -->
@@ -385,6 +386,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
       <button id="btn-po-suppliers" onclick="openSuppliers()" title="🏭 الموردون: ملفّ لكلّ مورّد · فواتيره · دفعاته · كشف حسابه" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-slate-700">🏭 الموردون</button>
       <button id="btn-po-reports" onclick="openPoReports()" title="📈 تقارير المشتريات: الصرف بالشهر · نسبة التكاليف · الموردون · المنتجات · ارتفاع الأسعار" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-indigo-700">📈 التقارير</button>
       <button id="btn-po-ships" onclick="openPoShip()" title="🚢 الشحنات: شحنة وحدة لعدّة فواتير · التتبّع · موعد الوصول · المتأخّرة · الاستلام" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-sky-700">🚢 الشحنات</button>
+      <button id="btn-eu-parcels" onclick="openEuParcels()" title="كلّ قطعة اشتريتها بأوروبا: رقم التتبّع · الحالة · السعر باليورو · فاتورة التجميع" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-sky-700">📦 شحناتي بأوروبا</button>
     </div>
 
     <div id="tab-transit" class="tab-panel">
@@ -1311,6 +1313,7 @@ window.openSuppliers=openSuppliers;
 /* (TASK-B0558 · A1004 P6) تقارير المشتريات — من الفواتير نفسها · ?reports=1 */
 async function openPoReports(){ if(!window.GMTPoReports){toast('وحدة التقارير غير محمّلة','err');return;} try{if(window.GMTSuppliers&&!GMTSuppliers.loaded())await GMTSuppliers.load();}catch(_){} GMTPoReports.open(()=>ships||[]); }
 window.openPoReports=openPoReports;
+function openEuParcels(){ if(!window.GMTEuParcels){toast('وحدة شحنات أوروبا غير محمّلة','err');return;} GMTEuParcels.open({invoices:()=>ships||[], onOpenInv:id=>openInvFromList(id)}); } window.openEuParcels=openEuParcels;
 /* (TASK-B0559 · A1004 P6 م٢) شحنات المشتريات N↔N — الوصول بيفتح الاستلام بالمسح لكلّ فاتورة · ?ships=1 */
 function openPoShip(focus){ if(!window.GMTPoShip){toast('وحدة الشحنات غير محمّلة','err');return;} GMTPoShip.open(()=>ships||[],{focus,onOpenInv:id=>openInvFromList(id),onRecv:id=>{const _s=(ships||[]).find(x=>String(x.id)===String(id));return (_s&&_s.inv_type==='instant')?receivePendingInstant(id):markArrived(id);},   /* (A1211) فوري بالشحنة ⇒ «📦 استلمت» */onChange:()=>{try{render();}catch(_){}},onStage:poShipStagePay}); }
 /* (PUR-D12 · seq A1336) المرحلة بتعني دفع (P5 — ما في تعليم صامت: نافذة الدفع بتنفتح وبتقدر تأجّل):
@@ -1356,6 +1359,7 @@ function openPoDocs(id){ if(!window.GMTPoDocs){toast('وحدة المستندا�
     actionsFor:(f,k)=>(s.inv_type!=='instant'&&(k==='packing'||k==='customs')&&/\.(xlsx|xls|csv)$/i.test(f.name||''))?[{label:'📦 احسب الكلفة الواصلة من هالملف',run:()=>_poDocToPacking(s.id,f)}]:[]}); }
 window.openPoDocs=openPoDocs;
 try{if(new URLSearchParams(location.search).get('ships')==='1'){const _t=setInterval(()=>{if(window._shipsLoaded){clearInterval(_t);openPoShip();}},400);setTimeout(()=>clearInterval(_t),20000);}}catch(_){}
+try{if(new URLSearchParams(location.search).get('eu')==='1'){const _t=setInterval(()=>{if(window._shipsLoaded){clearInterval(_t);openEuParcels();}},400);setTimeout(()=>clearInterval(_t),20000);}}catch(_){}
 try{if(new URLSearchParams(location.search).get('reports')==='1'){const _t=setInterval(()=>{if(window._shipsLoaded){clearInterval(_t);openPoReports();}},400);setTimeout(()=>clearInterval(_t),20000);}}catch(_){}
 document.addEventListener('input',e=>{const el=e.target&&e.target.closest&&e.target.closest('#invPage .inv-field[data-field="cash"]');if(el)el.dataset.touched='1';},true);
 try{if(new URLSearchParams(location.search).get('aging')==='1'){const _t=setInterval(()=>{if(ships&&ships.length){clearInterval(_t);openPoAging();}},400);setTimeout(()=>clearInterval(_t),20000);}}catch(_){}
@@ -7258,7 +7262,7 @@ try {
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261208b94"></script>
+<script src="gmt-whatsnew.js?v=20261208b95"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

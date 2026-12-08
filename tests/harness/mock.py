@@ -15,6 +15,12 @@ except Exception:
     DB_CHECKS = {}
 OPTS = {'unique_invoices': True, 'drop_reply': [], 'fail_post': [], 'block_delete': [], 'unique_order_invoice': True, 'old_rpc_false': False, 'reject_cols': [], 'rls_block': [], 'no_pos_fn': False, 'sov': '2003', 'pos_protected': True, 'pos_locked': False, 'pur_guard': False, 'transit_trigger': False, 'touch_updated': [], 'pk_unique': [], 'unique_cols': {}}
 def tbl(t): return DB.setdefault(t, [])
+def _eu_fix(r, old_status=None):   # gmt_eu_parcels: eur_total مولَّد · trigger يختم stage_dates عند تغيّر الحالة
+    n = lambda k: float(r.get(k) or 0)
+    r['eur_total'] = round(n('eur_price') + n('eur_protection') + n('eur_shipping') - n('eur_discount'), 2)
+    if r.get('status') != old_status and r.get('status'):
+        sd = r.get('stage_dates') if isinstance(r.get('stage_dates'), dict) else {}
+        sd = dict(sd); sd[r['status']] = '2026-12-08'; r['stage_dates'] = sd
 def cmp_val(v, raw):
     if raw == 'null': return v is None
     if raw == 'true': return v is True
@@ -609,6 +615,7 @@ class H(BaseHTTPRequestHandler):
                     return self.reply(409, {'code': '23505', 'message': 'duplicate key value violates unique constraint "%s_pkey"' % t})
                 if 'id' not in r: r['id'] = str(uuid.uuid4()) if t == 'products' else next(SEQ)
                 r.setdefault('created_at','2026-10-07T00:00:00Z')
+                if t == 'gmt_eu_parcels': r['created_at'] = __import__('datetime').datetime.utcnow().isoformat() + '+00:00'; r.pop('eur_total', None); r.setdefault('status', 'bought'); _eu_fix(r)
                 tbl(t).append(r); out.append(r)
             if t == 'products': _transit_fix({str(x.get('id')) for x in out})
             if t == 'import_log': _transit_fix(_snap_ids(out))
@@ -625,7 +632,10 @@ class H(BaseHTTPRequestHandler):
             _old_ids = _snap_ids(rows) if t == 'import_log' else set()
             if t in OPTS.get('touch_updated', []) and not (body or {}).get('updated_at'):   # (SH-F12) كتريغر القاعدة: كلّ تعديل بيجدّد updated_at
                 body = dict(body or {}); body['updated_at'] = __import__('datetime').datetime.utcnow().isoformat() + '+00:00'
-            for r in rows: r.update(body or {})
+            for r in rows:
+                if t == 'gmt_eu_parcels':
+                    _o = r.get('status'); b2 = dict(body or {}); b2.pop('eur_total', None); b2.pop('stage_dates', None); r.update(b2); _eu_fix(r, _o)
+                else: r.update(body or {})
             if t == 'products' and any(k in (body or {}) for k in ('china', 'germany')): _transit_fix({str(x.get('id')) for x in rows})
             if t == 'import_log': _transit_fix(_old_ids | _snap_ids(rows))
             return self.mut_reply(rows)
