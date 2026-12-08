@@ -4562,6 +4562,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     [/15_|site|الموقع_الرئيسي/i,            { page: 'الموقع', pageId: 'site', admin: false }],
     [/track_order|16_|tracking|التتبع|الشحنة/i, { page: 'تتبع الشحنة', pageId: 'tracking', admin: false }],
     [/17_|backup|النسخ/i,                   { page: 'النسخ الاحتياطي', pageId: 'backup', admin: true }],
+    [/مركز_القيادة/i,                       { page: 'مركز قيادة المشروع', pageId: 'command_center', admin: true }],   /* seq B1587 */
     [/labels|الملصقات/i,                    { page: 'الملصقات', pageId: 'labels', admin: true }],
     [/passwords|الأمان_والمستخدمون/i,       { page: 'الأمان والمستخدمون', pageId: 'security', admin: true }],
     [/(^|\/)home\.html|(^|\/)index\.html|(^|\/)$/i, { page: 'الرئيسية', pageId: 'home', admin: false }],

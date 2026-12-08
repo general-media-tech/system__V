@@ -187,7 +187,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <link rel="stylesheet" href="gmt-theme.css?v=20261007z5">
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
 <!-- (2026-10-04 ي) حارسُ الصلاحيات: الأداة تُفتح للأدمن ولمن مُنح صلاحيتها بالاسم -->
-<script src="gmt-tools.js?v=20261207a65"></script>
+<script src="gmt-tools.js?v=20261208b101"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261130a19"></script>
 </head>
@@ -216,7 +216,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
-  <script src="gmt-core.js?v=20261208a81"></script>
+  <script src="gmt-core.js?v=20261208b101"></script>
   <script src="gmt-ledger.js?v=20261201b48"></script>
   <script src="gmt-poitem.js?v=20261201b48"></script><!-- (TASK-B0555 · A988) بند الفاتورة ⇐ ملفّ المنتج -->
   <script src="gmt-scan.js?v=20261208a81" defer></script>
@@ -225,9 +225,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-suppliers.js?v=20261202b54"></script><!-- (TASK-B0548 · A1004 P3) الموردون -->
   <script src="gmt-poreports.js?v=20261130a22"></script><!-- (TASK-B0558 · A1004 P6) تقارير المشتريات -->
   <script src="gmt-pcenter.js?v=20261208b101"></script><!-- (B1542–B1543) 🧭 وين صارت + مرحلة وحدة لكلّ الفواتير والشحنات -->
-  <script src="gmt-poship.js?v=20261205a33"></script><!-- (TASK-B0559 · A1004 P6) شحنات المشتريات N↔N -->
+  <script src="gmt-poship.js?v=20261208b101"></script><!-- (TASK-B0559 · A1004 P6) شحنات المشتريات N↔N -->
   <script src="gmt-euparse.js?v=20261208b99"></script><!-- قراءة رسالة الشراء (B1490) -->
-  <script src="gmt-euparcels.js?v=20261208b100"></script><!-- شحناتي بأوروبا -->
+  <script src="gmt-euparcels.js?v=20261208b101"></script><!-- شحناتي بأوروبا -->
   <script src="gmt-podocs.js?v=20261207a66"></script>
   <script src="gmt-poreceive.js?v=20261208b100"></script><!-- (ORD-F21) «📦 استلمت» نسخة وحدة مع الأوردرات -->
   <script src="gmt-xlmap.js?v=20261125b37"></script><!-- (TASK-B0564 · A989–A991) النظام يتعلّم شكل ملف كلّ مورّد --><!-- (TASK-B0560 · A1004 P6) أرشيف المستندات الخاصّ -->
@@ -1629,7 +1629,7 @@ function render(){
     const border=arrived?'border-emerald-400':'border-gmt-red';
     return `<div class="bg-white p-5 rounded-2xl border-l-4 ${border} card-shadow${arrived?' opacity-75 hover:opacity-100':''} transition-opacity">
       <div class="flex justify-between items-start mb-3">
-        <div class="flex-1 pr-2">
+        <div class="flex-1 pr-2 min-w-0">
           <div class="flex items-center gap-2 mb-1"><span>${flag}</span>
             <h4 class="font-black text-gray-800 text-sm${arrived?' line-through':''}">${eh(s.inv_number||'—')}</h4></div>
           ${s.supplier?`<p class="text-[11px] text-gray-500 font-bold">🏭 ${eh(s.supplier)}</p>`:''}
@@ -1674,7 +1674,7 @@ function render(){
     const branchName=allBranches.find(b=>b.key_name===s.dest_branch)?.display_name||s.dest_branch||'—';
     return `<div class="bg-white p-5 rounded-2xl border-l-4 border-yellow-400 card-shadow transition-opacity">
       <div class="flex justify-between items-start mb-3">
-        <div class="flex-1 pr-2">
+        <div class="flex-1 pr-2 min-w-0">
           <div class="flex items-center gap-2 mb-1"><span>⚡</span>
             <h4 class="font-black text-gray-800 text-sm">${eh(s.inv_number||'—')}</h4></div>
           ${s.supplier?`<p class="text-[11px] text-gray-500 font-bold">🏭 ${eh(s.supplier)}</p>`:''}
@@ -7282,17 +7282,17 @@ try {
      ⇒ SyntaxError يوقف تنفيذ **كل** السكربتات التالية في الصفحة (زر الحذف · البوتات ·
      التدريب · إعادة الشاشات). نمط P7: بقايا حذف ناقص. -->
   <script src="gmt-guide-purchases.js?v=20261130a24"></script>
-<script src="gmt-hints.js?v=20261122g"></script>
+<script src="gmt-hints.js?v=20261208b101"></script>
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
 <script src="gmt-pwa.js?v=20261202b82"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261202b82"></script>
+<script src="gmt-brain.js?v=20261208b101"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261208b100"></script>
+<script src="gmt-whatsnew.js?v=20261208b101"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
