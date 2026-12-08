@@ -12,6 +12,11 @@ const ROOT = path.join(__dirname, '../..');
   const inb = fs.readFileSync(path.join(ROOT, 'gmt-inbound.js'), 'utf8');
   ok(/lookupSender\(got\.number, got\.company, r4\)/.test(inb) && (inb.match(/GMTReceipt\.readRecvPhone\(file/g) || []).length === 2 && /setIf\('phone4', rcv\.phone4\)/.test(inb),
     '⑤ الوارد: جوال الإيصال بيدخل بسؤال الشركة (r4) وبيعبّي خانة آخر ٤ — بالطريقين (رفع سريع + النموذج)');
+  /* (ORD-F45 · seq A1446) بس للشحنات الجاية · بيبلّش مع الرفع بالتوازي مع الرقم · اتّجاه الـQR من الماسح القديم */
+  const ord = fs.readFileSync(path.join(ROOT, 'orders.html'), 'utf8'), rc = fs.readFileSync(path.join(ROOT, 'gmt-receipt.js'), 'utf8');
+  ok(!/readRecvPhone/.test(ord), '⑦ الأوردرات الطالعة ما بتقرا الجوال من الإيصال (جوال الزبون موجود بالأوردر)');
+  ok(/readRecvPhone\(file, \{ rotP: upP/.test(inb) && /onUpright: function \(u\) \{ upOk\(u\); \}/.test(inb) && /opts\.onUpright\(/.test(rc),
+    '⑧ قراءة الجوال بتبلّش مع الرفع (بالتوازي مع الرقم) وبتاخد اتّجاه الإيصال من QR قارئ الرقم (readMufti.onUpright)');
 
   await H.seed();
   const { browser, pg, errs } = await H.open('orders.html', { w: 1366, h: 900, wait: 4500, mobile: false, init: H.ADMIN_INIT });
@@ -45,9 +50,11 @@ const ROOT = path.join(__dirname, '../..');
 
   /* ① مطبوع */
   const a = await run({ r: { printed: '00123456', qrLeft: '00123456', qrRight: '00123456' } });
-  ok(a.r && a.r.phone4 === '7100', '① إيصال مطبوع ⇐ جوال المستلم ••' + (a.r && a.r.phone4) + ' (المرسل ••3715 ما انقرا) · ' + (a.r && a.r.via) + ' · ' + a.ms + 'ms');
+  ok(a.r && a.r.phone4 === '7100', '① إيصال مطبوع ⇐ جوال المستلم ••' + (a.r && a.r.phone4) + ' (المرسل ••3715 ما انقرا) · ' + (a.r && a.r.via && a.r.via.how) + ' · ' + a.ms + 'ms');
+  const a0 = await run({ r: { printed: '00123456' }, opts: { rot: 0 } });
+  ok(a0.r && a0.r.phone4 === '7100' && a0.r.steps === 1 && a0.ms < 1500, '⑨ سريع: الاتّجاه معروف (QR) ⇐ قراءة وحدة لخانة الموبايل · ' + a0.ms + 'ms');
   const b = await run({ r: { printed: '00123457', phone1: '0944000111', phone2: '0933222444' } });
-  ok(b.r && b.r.phone4 === '2444', '① مستلم تاني ⇐ ••' + (b.r && b.r.phone4) + ' · ' + (b.r && b.r.via));
+  ok(b.r && b.r.phone4 === '2444', '① مستلم تاني ⇐ ••' + (b.r && b.r.phone4) + ' · ' + (b.r && b.r.via && b.r.via.how));
   /* ② حراري باهت */
   const c = await run({ r: { printed: '00123458', thermal: true, phone2: '0957333888' }, deg: { scale: 0.7, blur: 0.6 } });
   ok(c.r && c.r.phone4 === '3888', '② حراري باهت مصغّر ⇐ ••' + (c.r && c.r.phone4) + ' · ' + c.ms + 'ms');
