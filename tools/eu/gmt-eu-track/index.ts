@@ -68,12 +68,22 @@ async function viaShip24(key: string, nums: string[]) {
 }
 
 /* (seq B1503/B1504) pkge.net — X-Api-Key · الرقم بينضاف مرّة (عدّاد الخطّة) وبعدين قراءة + طلب تحديث بالطابور */
+/* (seq B1508) الحالة العامّة عند المجمّعات أحياناً «بالطريق» والطرد فعلياً بنقطة الاستلام ⇐ نصحّحها من نصّ الحدث الألماني */
+export function refineDe(code: string, txt: string) {
+  if (!['InTransit', 'InfoReceived', 'NotFound', 'Expired'].includes(code) || !txt) return code;
+  if (/nicht zugestellt|konnte nicht|zurück an|Rücksendung/i.test(txt)) return code;
+  if (/zugestellt|ausgeliefert|wurde übergeben|delivered/i.test(txt)) return 'Delivered';
+  if (/zur Abholung bereit|abholbereit|liegt im .*(PaketShop|Paketshop|Filiale)|in (die )?Packstation|ready for pickup/i.test(txt)) return 'AvailableForPickup';
+  if (/in Zustellung|heute zugestellt|wird heute|Zustellfahrzeug|out for delivery/i.test(txt)) return 'OutForDelivery';
+  return code;
+}
 const PK = 'https://api.pkge.net/v1';
 export const PKS: Record<number, string> = { 0: 'NotFound', 1: 'NotFound', 2: 'NotFound', 8: 'InfoReceived', 3: 'InTransit', 4: 'AvailableForPickup', 5: 'Delivered', 6: 'DeliveryFailure', 7: 'Exception', 9: 'Expired' };
 export function mapPkge(n: string, p: any) {
   const cps = (p && p.checkpoints || []).slice().sort((a: any, b: any) => String(b.date || '').localeCompare(String(a.date || '')));
   const ev = cps[0] || null;
-  return mapInfo(n, { carrier: p && p.courier_id || null, track_info: { latest_status: { status: PKS[Number(p && p.status)] || 'NotFound', sub_status: String(p && p.last_status || '').slice(0, 120) },
+  const c0 = refineDe(PKS[Number(p && p.status)] || 'NotFound', String(ev && ev.title || p && p.last_status || ''));
+  return mapInfo(n, { carrier: p && p.courier_id || null, track_info: { latest_status: { status: c0, sub_status: String(p && p.last_status || '').slice(0, 120) },
     latest_event: ev ? { description: ev.title, location: ev.location, time_utc: ev.date } : (p && p.last_status ? { description: p.last_status, location: '', time_utc: p.last_status_date || '' } : null) } });
 }
 async function pk(key: string, method: string, path: string) {
@@ -121,7 +131,7 @@ export function mapDhl(n: string, d: any) {
   const sh = d && d.shipments && d.shipments[0] || {};
   const st = sh.status || {};
   const loc = st.location && st.location.address && (st.location.address.addressLocality || st.location.address.countryCode) || '';
-  return mapInfo(n, { carrier: 'dhl', track_info: { latest_status: { status: DHLS[String(st.statusCode || 'unknown')] || 'NotFound', sub_status: String(st.status || '').slice(0, 120) },
+  return mapInfo(n, { carrier: 'dhl', track_info: { latest_status: { status: refineDe(DHLS[String(st.statusCode || 'unknown')] || 'NotFound', String(st.description || st.status || '')), sub_status: String(st.status || '').slice(0, 120) },
     latest_event: st.description || st.status ? { description: st.description || st.status, location: loc, time_utc: st.timestamp || '' } : null } });
 }
 async function viaDhl(key: string, nums: string[]) {
