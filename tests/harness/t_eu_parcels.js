@@ -10,6 +10,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(EU.eurTotal({ eur_price: 110, eur_protection: 5.45, eur_shipping: 5.9, eur_discount: 2.41 }) === 118.94, 'eurTotal = 118.94');
   const sm = EU.summary([{ status: 'transit', eur_total: 10 }, { status: 'arrived', eur_total: 20 }, { status: 'problem', eur_total: 5 }, { status: 'cancelled', eur_total: 100 }]);
   ok(sm.open === 2 && sm.arrived === 1 && sm.problem === 1 && sm.eurOpen === 15 && sm.eurAll === 35, 'summary ' + JSON.stringify(sm));
+  /* (B1518) صافٍ: ترجمة الأحداث + نقطة الاستلام + تنظيف المراجع */
+  ok(/ناطرك بنقطة الاستلام «HOTO Service, SchloesserStr\. 13, 99084 Erfurt» — استلمه خلال 7 أيام/.test(EU.arEvent('Die Sendung liegt im Hermes PaketShop HOTO Service, SchloesserStr. 13, 99084 Erfurt max. 7 Werktage zur Abholung bereit.')) &&
+     EU.arEvent('Die Sendung wurde von Hermes aus dem PaketShop abgeholt.') === 'شركة الشحن أخدت الطرد وبلّش طريقه' && /Hückelhoven/.test(EU.arEvent('Die Sendung wurde in Hückelhoven (Mönchengladbach) für den Weiterversand vorbereitet.')) &&
+     /ما قدروا/.test(EU.arEvent('Die Sendung konnte nicht zugestellt werden.')) && /انسلّم/.test(EU.arEvent('Die Sendung wurde erfolgreich zugestellt.')) && /نقطة الاستلام ✅/.test(EU.arEvent('Die Sendung wurde vom Empfänger abgeholt.')) && EU.arEvent('qwerty') === '', '(B1518) arEvent: أحداث Hermes/DHL بالعربي (والمجهول فاضي)');
+  const PI = EU.pickupInfo('Die Sendung liegt im Hermes PaketShop HOTO Service, SchloesserStr. 13, 99084 Erfurt max. 7 Werktage zur Abholung bereit.', '2026-12-07T15:33:00+02:00');
+  ok(PI && PI.shop === 'HOTO Service, SchloesserStr. 13, 99084 Erfurt' && PI.days === 7 && PI.until === '2026-12-15' && /google\.com\/maps/.test(PI.map) && EU.addWorkdays('2026-12-12', 1) === '2026-12-14', '(B1518) pickupInfo: المحلّ + آخر يوم (أيام شغل الإثنين–السبت) ' + JSON.stringify(PI && PI.until));
+  ok(EU.cleanTxt('300€ واصلة لعند المالك بألمانيا (B1479)') === '300€ واصلة لعند المالك بألمانيا' && EU.cleanTxt('كرتونة فارغة · seq B1490') === 'كرتونة فارغة' && EU.stageOf('pickup') === 3 && EU.stageOf('cancelled') === -1, '(B1518) cleanTxt بيشيل مراجع seq الداخلية · stageOf');
   await H.seed();
   await H.call('/rest/v1/import_log', [{ id: 981, inv_number: 'DE-TEST-1', inv_type: 'germany', supplier: 'تجميع ألمانيا', inv_date: '2026-12-01', status: 'transit', total_amount: 0, items_snapshot: [], created_at: '2026-12-01T00:00:00Z' }]);
   await H.call('/rest/v1/import_log', [{ id: 982, inv_number: 'EU-TEST-2', inv_type: 'germany', supplier: 'تجميع', inv_date: '2026-11-01', status: 'arrived', total_amount: 130.83, eur_rate: 1.1, created_at: '2026-11-01T00:00:00Z',
@@ -39,15 +46,17 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   await pg.fill('[data-eu-q]', ''); await sleep(100);
   /* إلغاء بلا سبب */
   await pg.evaluate(() => { window.GMTAsk = Object.assign(window.GMTAsk || {}, { prompt: () => Promise.resolve('') }); });
+  await pg.click('[data-eu-card] [data-eu-more]'); await sleep(150);
   await pg.selectOption('[data-eu-card] [data-eu-st]', 'cancelled'); await sleep(500);
   d = await H.call('/__dump', undefined, 'GET');
   ok(d.gmt_eu_parcels.every(x => x.status === 'bought'), 'الإلغاء بلا سبب مرفوض');
   /* وصلتني */
+  await pg.evaluate(() => document.querySelectorAll('[data-eu-card]')[1].querySelector('[data-eu-more]').click()); await sleep(150);
   await pg.evaluate(() => document.querySelectorAll('[data-eu-card]')[1].querySelector('[data-eu-st]').id = 'tgt');
   await pg.selectOption('#tgt', 'arrived'); await sleep(800);
   d = await H.call('/__dump', undefined, 'GET'); const A = d.gmt_eu_parcels.find(x => x.title === 'عدسة كاميرا');
   ok(A.status === 'arrived' && A.stage_dates.arrived, 'الحالة arrived بالقاعدة');
-  ok(await pg.evaluate(() => /وصلتني/.test([...document.querySelectorAll('[data-eu-pill]')].map(p => p.innerText).join('|')) && /وصلتني 1/.test(document.querySelector('[data-eu-sum]').innerText)), 'الشارة والملخّص تحدّثوا');
+  ok(await pg.evaluate(() => /وصلتني/.test([...document.querySelectorAll('[data-eu-pill]')].map(p => p.innerText).join('|')) && /1\s*\S*\s*وصلتني/.test(document.querySelector('[data-eu-sum]').innerText)), 'الشارة والملخّص تحدّثوا');
   await pg.click('[data-eu-f="arrived"]'); await sleep(150);
   ok(await pg.evaluate(() => document.querySelectorAll('[data-eu-card]').length === 1), 'فلتر وصلتني');
   /* تعديل */
@@ -59,7 +68,7 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   await H.call('/rest/v1/gmt_eu_parcels', [{ id: 'auto-1', title: 'قطعة تلقائية', status: 'transit', carrier: 'dhl', tracking: '00340434161094042557', eur_price: 7, eur_total: 7, created_at: '2026-12-02T00:00:00Z', auto_status: 'بالطريق', auto_code: 'InTransit', auto_event: { code: 'InTransit', event: 'Sendung in Zustellung', place: 'Leipzig', event_at: new Date().toISOString() }, auto_checked_at: new Date(Date.now() - 180000).toISOString() }]);
   await H.call('/rest/v1/gmt_settings', [{ key: 'eu_track_last', value: JSON.stringify({ at: new Date().toISOString(), err: 'no_key' }) }]);
   await pg.click('[data-eu-x]'); await pg.click('#btn-eu-parcels'); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
-  ok(await pg.evaluate(() => { const a = document.querySelector('[data-eu-auto]'); return !!a && /بالطريق/.test(a.innerText) && /Sendung in Zustellung/.test(a.innerText) && /Leipzig/.test(a.innerText); }), 'سطر التتبّع التلقائي بالبطاقة');
+  ok(await pg.evaluate(() => { const a = document.querySelector('[data-eu-auto]'); const o = a && a.querySelector('[data-eu-orig]'); return !!a && /طالع للتوصيل اليوم/.test(a.innerText) && /Leipzig/.test(a.innerText) && !!o && /Sendung in Zustellung/.test(o.textContent) && !/Sendung in Zustellung/.test(a.innerText); }), '(B1518) سطر التتبّع التلقائي بالعربي + الأصل الألماني مطويّ');
   ok(await pg.evaluate(() => { const b = document.querySelector('[data-eu-bot]'); return !!b && /PKGE_KEY/.test(b.innerText) && !!b.querySelector('[data-eu-sync]'); }), 'شريط البوت: بانتظار مفتاح PKGE + زر تحديث');
   await pg.click('[data-eu-sync]'); await sleep(800);
   ok(await pg.evaluate(() => !document.querySelector('[data-eu-sync]').disabled && !!document.querySelector('[data-eu-auto]')), 'زر «حدّث الآن» اشتغل وانفكّ');
@@ -71,6 +80,7 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
     { id: 'sp-2', title: 'باقة كاميرا + عدسة (2)', status: 'transit', carrier: 'dhl', eur_price: 200, invoice_id: 981, items: [{ qty: 1, name: 'باقة', product_id: 'combo-9' }], created_at: '2026-12-04T00:00:00Z' }]);
   await pg.click('[data-eu-x]'); await pg.click('#btn-eu-parcels'); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
   const card = id => `[data-eu-card="${id}"]`;
+  await pg.click(card('sp-1') + ' [data-eu-more]'); await sleep(150);
   await pg.click(card('sp-1') + ' [data-eu-split]'); await sleep(300);
   ok(await pg.evaluate(() => document.querySelectorAll('[data-eu-split-box] [data-sp-row]').length === 2), 'محرّر التفكيك: قطعتين فاضيتين');
   await pg.click(card('sp-1') + ' [data-sp-row="0"] [data-sp-n]'); await pg.fill(card('sp-1') + ' [data-sp-row="0"] [data-sp-n]', 'الكاميرا');
@@ -91,6 +101,7 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   ok((d.gmt_combo_templates || []).some(x => x.key === 'p:combo-9' && x.parts.length === 2), 'القالب انحفظ بالمفتاح p:combo-9');
   ok(await pg.evaluate(() => /2 قطع|٢ قطع/.test(document.querySelector('[data-eu-card="sp-1"] [data-eu-parts]').innerText) && /الكاميرا/.test(document.querySelector('[data-eu-card="sp-1"] [data-eu-parts]').innerText)), 'سطر «🧩 N قطع» بالبطاقة');
   /* تدريب: نفس المنتج ⇒ تعبئة من القالب */
+  await pg.click(card('sp-2') + ' [data-eu-more]'); await sleep(150);
   await pg.click(card('sp-2') + ' [data-eu-split]'); await sleep(500);
   ok(await pg.evaluate(() => { const b = document.querySelector('[data-eu-card="sp-2"] [data-eu-split-box]'); return !!b && /نفس تفكيك المرّة الماضية/.test(b.innerText) && b.querySelector('[data-sp-row="0"] [data-sp-n]').value === 'الكاميرا'; }), 'تعبئة مقترحة من القالب + الملاحظة');
   await pg.click(card('sp-2') + ' [data-sp-close]');
@@ -116,6 +127,24 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   await pg.click(card('sp-2') + ' [data-eu-split]'); await sleep(500);
   ok(await pg.evaluate(() => { const b = document.querySelector('[data-euparcels] > div'); return document.documentElement.scrollWidth <= 392 && b.scrollWidth <= b.clientWidth + 1; }), 'محرّر التفكيك عالهاتف 390: بلا تمرير أفقي');
   await pg.click(card('sp-2') + ' [data-sp-close]');
+  /* (B1518) نقطة الاستلام: صندوق «روح استلمه» + آخر يوم + خريطة + «✅ استلمتها» · المجموعات · نسخ كلّ الأرقام · بلا مراجع داخلية */
+  await H.call('/rest/v1/gmt_eu_parcels', [{ id: 'pk-1', title: 'كاميرا للاستلام', status: 'pickup', carrier: 'hermes', tracking: '53338169402099', eur_price: 50, eur_total: 50, invoice_id: 981, note: 'من البائع (B1470)', status_note: 'تلقائي: جاهزة بنقطة الاستلام', created_at: '2026-12-05T00:00:00Z',
+    auto_code: 'AvailableForPickup', auto_status: 'جاهزة بنقطة الاستلام', auto_event: { code: 'AvailableForPickup', event: 'Die Sendung liegt im Hermes PaketShop Kiosk Mitte, Hauptstr. 1, 10115 Berlin max. 7 Werktage zur Abholung bereit.', event_at: new Date().toISOString() },
+    auto_hist: [{ code: 'AvailableForPickup', status: 'جاهزة بنقطة الاستلام', event: 'Die Sendung liegt im Hermes PaketShop Kiosk Mitte, Hauptstr. 1, 10115 Berlin max. 7 Werktage zur Abholung bereit.', at: new Date().toISOString() }, { code: 'InTransit', status: 'بالطريق', event: 'Die Sendung wurde von Hermes aus dem PaketShop abgeholt.', at: new Date().toISOString() }] }]);
+  await pg.setViewportSize({ width: 1366, height: 900 });
+  await pg.click('[data-eu-x]'); await pg.click('#btn-eu-parcels'); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
+  ok(await pg.evaluate(() => { const g = document.querySelector('[data-eu-group]'); return !!g && g.getAttribute('data-eu-group') === 'act' && !!g.querySelector('[data-eu-card="pk-1"]') && !!document.querySelector('[data-eu-group="way"]'); }), '(B1518) المجموعات: «لازم تتصرّف» فوق (نقطة الاستلام) ثمّ «بالطريق»');
+  ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card="pk-1"]'), b = c.querySelector('[data-eu-pickup]'); return !!b && /روح استلمه قبل/.test(b.innerText) && /باقي [78] أيام/.test(b.innerText) && /Kiosk Mitte/.test(b.innerText) && /maps/.test(b.querySelector('[data-eu-map]').href) && !!c.querySelector('[data-eu-got]') && !!c.querySelector('[data-eu-steps]'); }), '(B1518) صندوق الاستلام: المحلّ + آخر يوم + خريطة + «استلمتها» + شريط المراحل');
+  ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card="pk-1"]').innerText; return !/B1470|seq/.test(c) && !/تلقائي: جاهزة/.test(c) && /من البائع/.test(c); }), '(B1518) بلا مراجع داخلية (seq) ولا تكرار «تلقائي:»');
+  ok(await pg.evaluate(() => /1\s*\S*\s*لازم تتصرّف/.test(document.querySelector('[data-eu-sum]').innerText) && /المفتوح ≈/.test(document.querySelector('[data-eu-sum]').innerText)), '(B1518) الملخّص: لازم تتصرّف + المفتوح بالدولار');
+  await pg.click('[data-eu-card="pk-1"] [data-eu-more]'); await sleep(150); await pg.click('[data-eu-card="pk-1"] [data-eu-hist-btn]'); await sleep(150);
+  ok(await pg.evaluate(() => { const p = document.querySelector('[data-eu-card="pk-1"] [data-eu-path]'); return !!p && /ناطرك بنقطة الاستلام/.test(p.innerText) && /أخدت الطرد/.test(p.innerText); }), '(B1518) «📜 مسار الطرد» بالعربي');
+  await pg.evaluate(() => { window.__clip = null; try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__clip = t; return Promise.resolve(); } }, configurable: true }); } catch (_) {} });
+  await pg.click('[data-eu-copyall]'); await sleep(200);
+  ok(await pg.evaluate(() => typeof window.__clip === 'string' && /53338169402099/.test(window.__clip) && window.__clip.split('\n').length >= 2), '(B1502/B1518) «📋 كلّ الأرقام» بينسخ أرقام الطرود المفتوحة سطر سطر');
+  await pg.click('[data-eu-card="pk-1"] [data-eu-got]'); await sleep(800);
+  d = await H.call('/__dump', undefined, 'GET');
+  ok(d.gmt_eu_parcels.find(x => x.id === 'pk-1').status === 'arrived' && await pg.evaluate(() => !!document.querySelector('[data-eu-group="done"] [data-eu-card="pk-1"] [data-eu-photos]')), '(B1518) «✅ استلمتها» ⇒ وصلتني + زرّ «📷 صوّرها»');
   /* (B1492) متوسّط سعر الصرف لكلّ فاتورة — زرّ 💱 ⇒ rpc ⇒ الدولار بالبطاقة */
   ok(await pg.evaluate(() => { const b = document.querySelector('[data-eu-rate="981"]'); return !!b && /1€ = 1\.1\$/.test(b.textContent); }), '(B1492) زرّ سعر صرف فاتورة التجميع المفتوحة (افتراضي 1.1)');
   pg.once('dialog', dg => dg.accept('1.2'));
