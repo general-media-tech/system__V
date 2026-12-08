@@ -330,7 +330,20 @@ a.btn{text-decoration:none}
 (function () {
   'use strict';
   if (window.__gmtGoPos) return;            /* انتقلنا إلى نقطة البيع — لا نرسم الرئيسية */
-  var T = window.GMTTools, $ = function (i) { return document.getElementById(i); };
+  /* (seq B1471 · 🐞 «navB: Cannot read properties of undefined (reading 'find')») gmt-tools.js ما وصل (شبكة/كاش) ⇒ T فاضي ⇒ الرئيسية كلّها بتوقع.
+     الحلّ: سجلّ أدوات فاضي مؤقّت (الصفحة بتفتح بلا قائمة) + تحميل الملفّ مرّة تانية وإعادة الرسم أوّل ما يوصل. */
+  var T = window.GMTTools || (function () {
+    var none = function () { return []; };
+    return { _stub: 1, all: [], groups: [], quickDefault: (typeof Proxy === 'function' ? new Proxy({}, { get: function () { return []; } }) : {}), find: function () { return null; }, forRole: none, search: none };
+  })(), $ = function (i) { return document.getElementById(i); };
+  if (T._stub) {
+    (function retry(n) {
+      var sc = document.createElement('script'); sc.src = 'gmt-tools.js?v=r' + Date.now();
+      sc.onload = function () { if (window.GMTTools) { T = window.GMTTools; try { render(); } catch (_) {} } };
+      sc.onerror = function () { if (n < 3) setTimeout(function () { retry(n + 1); }, 3000 * (n + 1)); };
+      document.head.appendChild(sc);
+    })(0);
+  }
   var LOGO = 'logo.jpg', LS_Q = 'gmt_quick_v2_', LS_FLOW = 'gmt_flow_done_v1';
   var st = { role: 'guest', data: null, err: null, loading: false, editing: false, counted: false,
              scr: 'home', mode: 'login', branch: null, branches: null, ferr: '', photo: null, pick: null, rem: false, restoring: false };
@@ -1402,7 +1415,7 @@ a.btn{text-decoration:none}
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261202b82"></script>
-<script src="gmt-whatsnew.js?v=20261208a82"></script>
+<script src="gmt-whatsnew.js?v=20261208b94"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
