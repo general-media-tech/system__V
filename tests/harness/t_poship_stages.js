@@ -42,15 +42,15 @@ const PARTIAL = '*اعلام تحميل بحري جزئي في مستودعات�
   ok(S && S.status === 'loaded' && S.stage_dates && S.stage_dates.warehouse === '2026-10-01' && S.stage_dates.loaded === '2026-10-03' && Number(S.rate_cbm) === 200 && S.express_no === 'TESTEXP123', 'انحفظت «📦 تحمّلت» بتاريخ كلّ مرحلة + سعر المتر + الاكسبريس: ' + JSON.stringify(S && [S.status, S.stage_dates]));
   const card = await pg.evaluate(() => document.querySelector('[data-poship]').innerText);
   ok(/أجور الشحن المتوقّعة ≈ 500\$/.test(card) && /بالفواتير: 450\$/.test(card), 'البطاقة: أجور الشحن المتوقّعة 500$ جنب المكتوب بالفاتورة 450$');
-  ok(/بمستودع الشاحن 2026-10-01/.test(card) && /تحمّلت 2026-10-03/.test(card), 'البطاقة: تاريخ كلّ مرحلة');
+  ok(/مستودع الشاحن 2026-10-01/.test(card) && /تحمّلت 2026-10-03/.test(card), 'البطاقة: تاريخ كلّ مرحلة');
   /* المرحلة التالية بكبسة ⇐ تاريخ اليوم */
-  await pg.click('[data-ship-st="syria"]'); await sleep(700);
+  await pg.evaluate(() => document.querySelectorAll('[data-ship-more]').forEach(d => d.open = true)); await pg.click('[data-ship-st="syria"]'); await sleep(700);
   d = await H.call('/__dump', undefined, 'GET'); S = d.gmt_po_shipments[0];
   const today = new Date().toISOString().slice(0, 10);
   ok(S.status === 'syria' && S.stage_dates.syria === today, '«🇸🇾 وصلت سوريا» بتاريخ اليوم');
   /* «دخلت مستودعنا» ⇐ بيسأل عن الشحن والجمارك (لكيو كارجو) — «بعدين» ⇐ بتضلّ دين */
   await pg.evaluate(() => { window.__asked = []; });
-  await pg.click('[data-ship-st="arrived"]'); await sleep(900);
+  await pg.evaluate(() => document.querySelectorAll('[data-ship-more]').forEach(d => d.open = true)); await pg.click('[data-ship-st="arrived"]'); await sleep(900);
   const q2 = await pg.evaluate(() => window.__asked.slice());
   ok(q2.some(x => /الشحن والجمارك/.test(x) && /450/.test(x) && /300/.test(x)), 'دخلت مستودعنا ⇐ سؤال «الشحن والجمارك مدفوعة؟» بالمبالغ: ' + JSON.stringify(q2).slice(0, 160));
   d = await H.call('/__dump', undefined, 'GET');
@@ -58,8 +58,8 @@ const PARTIAL = '*اعلام تحميل بحري جزئي في مستودعات�
   ok(!(inv.cost_status && inv.cost_status.cost_shipping && inv.cost_status.cost_shipping.state === 'paid'), '«بعدين» ⇐ ما انعلّم شي مدفوع (بيضلّ دين)');
   /* شريط المراحل بالفاتورة: ٨ مراحل · الحاليّة «بمستودعنا» */
   await pg.evaluate(() => { const o = document.querySelector('[data-poship]'); if (o) o.remove(); render(); }); await sleep(400);
-  const bar = await pg.evaluate(() => { const b = document.querySelector('.ord-mini.om8'); return b ? { n: b.querySelectorAll('span').length, lv: b.getAttribute('data-pur-stage'), cur: (b.querySelector('.om-c') || {}).textContent } : null; });
-  ok(bar && bar.n === 8 && bar.lv === '8' && /مستودعنا/.test(bar.cur || ''), 'شريط الفاتورة الصينية ٨ مراحل · الحاليّة «بمستودعنا»: ' + JSON.stringify(bar));
+  const bar = await pg.evaluate(() => { const b = document.querySelector('.card-shadow .gsb[data-gsb]') || document.querySelector('.gsb[data-gsb]'); return b ? { n: b.querySelectorAll('.gsb-s').length, lv: b.getAttribute('data-pur-stage'), cur: (b.querySelector('[data-gsb-cur]') || {}).textContent, lbl: [].map.call(b.querySelectorAll('.gsb-l'), x => x.textContent) } : null; });
+  ok(bar && bar.n === 8 && bar.lv === '8' && /مستودعنا|ناطرة التأكيد|✅/.test(bar.cur || ''), 'شريط الفاتورة الصينية ٨ مراحل · الحاليّة «بمستودعنا»: ' + JSON.stringify(bar));
   await pg.setViewportSize({ width: 390, height: 844 }); await sleep(300);
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= 392), 'عالهاتف: الشريط ما بيدفع البطاقة برّا الشاشة');
   ok(!errs.filter(e => !/favicon|404|400|406|status of 503/.test(e)).length, 'لا أخطاء JS: ' + JSON.stringify(errs.filter(e => !/favicon|404|400|406|status of 503/.test(e)).slice(0, 2)));

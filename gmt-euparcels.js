@@ -101,7 +101,8 @@
   }
   function who() { try { return (g.GMTRole && GMTRole.name && GMTRole.name()) || localStorage.getItem('gmt_operator_name') || ''; } catch (_) { return ''; } }
   var LIST = [];
-  async function loadAll() { var rows = await req('GET', 'gmt_eu_parcels?select=*&order=created_at.desc&limit=2000').catch(function () { return null; }); if (rows) LIST = rows; return LIST; }
+  var LOADERR = '';   /* (B1544 «ليش فارغة؟») فشل التحميل ≠ «ما في قطع» */
+  async function loadAll() { var e0 = null, rows = await req('GET', 'gmt_eu_parcels?select=*&order=created_at.desc&limit=2000').catch(function (e) { e0 = e; return null; }); if (rows) { LIST = rows; LOADERR = ''; } else LOADERR = (e0 && e0.message) || 'تعذّر الاتصال'; return LIST; }
   function ask(msg, def) { return g.GMTAsk && GMTAsk.prompt ? GMTAsk.prompt(msg, { value: def == null ? '' : String(def) }) : Promise.resolve(g.prompt(msg, def == null ? '' : String(def))); }
   function sure(msg) { return g.GMTAsk && GMTAsk.confirm ? GMTAsk.confirm(msg) : Promise.resolve(g.confirm(msg)); }
   /* (B1541 · المالك B1541 «الادمن بس بيحقله») الاستلام = للأدمن بس */
@@ -303,7 +304,8 @@
     function paintList() {
       var I = inv(), byId = {}; I.forEach(function (x) { byId[String(x.id)] = x; });
       var L = shown(), el = box.querySelector('[data-eu-list]'), C = function (s) { return card(s, byId, !!st.more[String(s.id)]); };
-      if (!L.length) el.innerHTML = '<div style="text-align:center;color:#64748b;font-size:13px;padding:20px">ما في قطع هون.</div>';
+      if (LOADERR && !LIST.length) el.innerHTML = '<div data-eu-loaderr role="alert" style="text-align:center;background:#fee2e2;color:#991b1b;border-radius:12px;font-size:13px;font-weight:800;padding:16px">⚠️ ما قدرت جيب القطع من القاعدة (الاتصال ضعيف أو مقطوع) — الأصفار فوق مو حقيقية.<br><button data-eu-retry style="margin-top:8px;border:0;background:#991b1b;color:#fff;border-radius:10px;padding:7px 14px;font:inherit;font-weight:900;cursor:pointer">🔄 جرّب كمان مرّة</button></div>';
+      else if (!L.length) el.innerHTML = '<div style="text-align:center;color:#64748b;font-size:13px;padding:20px">ما في قطع هون.</div>';
       else if (st.f !== 'all' || st.q.trim()) el.innerHTML = L.map(C).join('');
       else el.innerHTML = GROUPS.map(function (G) {
         var R = L.filter(function (s) { return G[2].indexOf(s.status) >= 0; }); if (!R.length) return '';
@@ -563,6 +565,7 @@
       var mo = t.closest('[data-eu-more]'); if (mo) { var mid = mo.getAttribute('data-eu-more'); st.more[mid] = !st.more[mid]; paintList(); return; }
       if (t.closest('[data-eu-showdone]')) { st.showDone = true; paintList(); return; }
       var hb = t.closest('[data-eu-hist-btn]'); if (hb) { var hid = hb.getAttribute('data-eu-hist-btn'); st.hist = st.hist === hid ? null : hid; paintBoxes(); return; }
+      if (t.closest('[data-eu-retry]')) { t.closest('[data-eu-retry]').disabled = true; await loadAll(); paintList(); if (LOADERR) toast('لسّا الاتصال مقطوع — جرّب بعد شوي', 'err'); return; }
       var gt = t.closest('[data-eu-got]'); if (gt) { var gs = parcelById(gt.getAttribute('data-eu-got')); if (!gs) return; gt.disabled = true;
         try { var gr = await patchStatus(gs, 'arrived'); if (gr) { await loadAll(); toast('✅ تمام — صارت «وصلتني». صوّرها بـ«📷 صوّرها»', 'ok'); } paintList(); } catch (err) { toast('تعذّر: ' + err.message, 'err'); paintList(); } return; }
       if (t.closest('[data-eu-copyall]')) {
