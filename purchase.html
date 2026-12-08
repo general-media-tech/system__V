@@ -225,7 +225,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-suppliers.js?v=20261202b54"></script><!-- (TASK-B0548 · A1004 P3) الموردون -->
   <script src="gmt-poreports.js?v=20261130a22"></script><!-- (TASK-B0558 · A1004 P6) تقارير المشتريات -->
   <script src="gmt-poship.js?v=20261205a33"></script><!-- (TASK-B0559 · A1004 P6) شحنات المشتريات N↔N -->
-  <script src="gmt-euparcels.js?v=20261208b95"></script><!-- شحناتي بأوروبا -->
+  <script src="gmt-euparcels.js?v=20261208b96"></script><!-- شحناتي بأوروبا -->
   <script src="gmt-podocs.js?v=20261207a66"></script>
   <script src="gmt-poreceive.js?v=20261207a71"></script><!-- (ORD-F21) «📦 استلمت» نسخة وحدة مع الأوردرات -->
   <script src="gmt-xlmap.js?v=20261125b37"></script><!-- (TASK-B0564 · A989–A991) النظام يتعلّم شكل ملف كلّ مورّد --><!-- (TASK-B0560 · A1004 P6) أرشيف المستندات الخاصّ -->
@@ -507,8 +507,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
           </select>
         </div>
         <div>
-          <label class="block text-[10px] font-bold text-gray-500 mb-1">سعر صرف € → $ <span class="text-gray-400">(افتراضي 1.17)</span></label>
-          <input type="number" id="fx-eur-rate" value="1.17" min="0.01" step="0.001"
+          <label class="block text-[10px] font-bold text-gray-500 mb-1">سعر صرف € → $ <span class="text-gray-400">(لكلّ شحنة سعرها — الحالية 1.10 = 110$ لكلّ 100€)</span></label>
+          <input type="number" id="fx-eur-rate" value="1.10" min="0.01" step="0.001"
             class="w-full p-2.5 bg-white rounded-xl outline-none text-sm font-bold border border-gray-200">
         </div>
       </div>
@@ -2498,7 +2498,7 @@ function toUSD(priceInput){
   const p=Number(priceInput);
   if(invType==='germany'){
     const mode=document.getElementById('fx-eur-mode')?.value||'eur';
-    if(mode==='eur'){const rate=parseFloat(document.getElementById('fx-eur-rate')?.value)||1.17;return parseFloat((p*rate).toFixed(4));}
+    if(mode==='eur'){const rate=parseFloat(document.getElementById('fx-eur-rate')?.value)||1.10;return parseFloat((p*rate).toFixed(4));}
     return p;
   }else{
     const mode=document.getElementById('fx-cny-mode')?.value||'usd';
@@ -6149,7 +6149,7 @@ async function changeInvCurrency(cur){
   let rate=1;
   if(needsRate){
     const rateStr=await GMTAsk.prompt(
-      `تحويل من ${prevCur} إلى ${cur}\nأدخل سعر الصرف (1 ${prevCur} = ? ${cur}):\nمثال: USD→EUR = 0.85 | USD→CNY = 7.1`, { value: cur==='EUR'?'0.85':cur==='CNY'?'7.1':cur==='USD'&&prevCur==='EUR'?'1.17':cur==='USD'&&prevCur==='CNY'?'0.14':'1' });
+      `تحويل من ${prevCur} إلى ${cur}\nأدخل سعر الصرف (1 ${prevCur} = ? ${cur}):\nمثال: USD→EUR = 0.91 | USD→CNY = 7.1`, { value: cur==='EUR'?'0.91':cur==='CNY'?'7.1':cur==='USD'&&prevCur==='EUR'?'1.10':cur==='USD'&&prevCur==='CNY'?'0.14':'1' });
     if(rateStr===null)return; // ألغى
     rate=parseFloat(rateStr)||1;
   }
@@ -7262,7 +7262,7 @@ try {
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261208b95"></script>
+<script src="gmt-whatsnew.js?v=20261208b96"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

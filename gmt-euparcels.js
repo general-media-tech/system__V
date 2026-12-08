@@ -73,6 +73,19 @@
     var p = [fmt(s.eur_price)]; if (num(s.eur_protection)) p.push('+ حماية ' + fmt(s.eur_protection)); if (num(s.eur_shipping)) p.push('+ شحن ' + fmt(s.eur_shipping)); if (num(s.eur_discount)) p.push('− خصم ' + fmt(s.eur_discount));
     return p.join(' ') + ' = ' + fmt(s.eur_total != null ? s.eur_total : eurTotal(s)) + '€';
   }
+  function relT(t) {
+    var ms = Date.parse(t); if (!isFinite(ms)) return '';
+    var m = Math.round((Date.now() - ms) / 60000), ar = function (n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); };
+    if (m < 1) return 'هلّق'; if (m < 60) return 'قبل ' + ar(m) + ' د'; if (m < 1440) return 'قبل ' + ar(Math.round(m / 60)) + ' س';
+    return String(t).slice(5, 16).replace('T', ' ');
+  }
+  function autoLine(s) {
+    if (!s.auto_status && !s.auto_checked_at) return '';
+    var e = s.auto_event || {}, code = s.auto_code || e.code || '';
+    var col = code === 'Exception' || code === 'DeliveryFailure' ? '#b91c1c' : code === 'Delivered' ? '#15803d' : '#475569';
+    var tx = '🤖 تلقائي: ' + esc(s.auto_status || '—') + (e.event ? ' — ' + esc(e.event) : '') + (e.place ? ' · ' + esc(e.place) : '') + (s.auto_checked_at ? ' · آخر فحص ' + esc(relT(s.auto_checked_at)) : '');
+    return '<div data-eu-auto style="font-size:11.5px;font-weight:700;color:' + col + ';margin-top:4px;word-break:break-word;overflow-wrap:anywhere">' + tx + '</div>';
+  }
   function card(s, invById) {
     var c = STATUS[s.status] || STATUS.bought, d = daysSince(s.bought_at), late = ['bought', 'shipped', 'transit'].indexOf(s.status) >= 0 && d != null && d > 10, inv = s.invoice_id != null ? invById[String(s.invoice_id)] : null;
     var url = trackUrl(s.carrier, s.tracking);
@@ -82,12 +95,12 @@
       (late ? '<span data-eu-late style="border-radius:99px;padding:2px 9px;font-size:11px;font-weight:900;background:#fee2e2;color:#991b1b">⏳ متأخّرة</span>' : '') + '</div>' +
       '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px;color:#475569"><span>' + esc(CARRIERS[s.carrier] || '') + '</span>' +
       (s.tracking ? '<span dir="ltr" style="font-family:monospace;font-weight:800;word-break:break-all">' + esc(s.tracking) + '</span>' : '<span style="color:#b45309">بلا رقم تتبّع</span>') +
-      (url ? '<button data-eu-track="' + esc(url) + '" style="' + BTN + '">🔎 تتبّع</button>' : '') + (s.tracking ? '<button data-eu-copy="' + esc(s.tracking) + '" style="' + BTN + '">📋 نسخ</button>' : '') + '</div>' +
+      (url ? '<a data-eu-track href="' + esc(url) + '" target="_blank" rel="noopener" style="' + BTN + ';text-decoration:none;display:inline-block">🔎 تتبّع</a>' : '') + (s.tracking ? '<button data-eu-copy="' + esc(s.tracking) + '" style="' + BTN + '">📋 نسخ</button>' : '') + '</div>' +
       '<div data-eu-money dir="rtl" style="font-size:12.5px;font-weight:800;color:#1f348f;margin-top:5px">' + esc(breakdown(s)) + '</div>' +
       '<div style="font-size:11.5px;color:#64748b;margin-top:3px;display:flex;gap:8px;flex-wrap:wrap">' + [s.seller ? '👤 ' + esc(s.seller) : '', SOURCES[s.source] ? esc(SOURCES[s.source]) : '', s.bought_at ? '🗓 ' + esc(String(s.bought_at).slice(0, 10)) : '', d != null ? 'من ' + d + ' يوم' : ''].filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join('') +
       (/^https?:\/\//i.test(String(s.item_url || '')) ? '<a href="' + esc(s.item_url) + '" target="_blank" rel="noopener" style="color:#1f348f">🔗 الإعلان</a>' : '') + '</div>' +
       (s.invoice_id != null ? '<div style="margin-top:4px"><a href="#" data-eu-inv="' + esc(s.invoice_id) + '" style="display:inline-block;background:#f8fafc;border:1px solid #e5e7eb;border-radius:99px;padding:2px 9px;font-size:11.5px;font-weight:800;color:#1f348f">🧾 ' + esc(inv ? invName(inv) : '#' + s.invoice_id) + '</a></div>' : '') +
-      (s.status_note ? '<div style="font-size:11.5px;color:#334155;margin-top:3px">💬 ' + esc(s.status_note) + '</div>' : '') + (s.note ? '<div style="font-size:11.5px;color:#64748b;margin-top:2px">📝 ' + esc(s.note) + '</div>' : '') +
+      autoLine(s) + (s.status_note ? '<div style="font-size:11.5px;color:#334155;margin-top:3px">💬 ' + esc(s.status_note) + '</div>' : '') + (s.note ? '<div style="font-size:11.5px;color:#64748b;margin-top:2px">📝 ' + esc(s.note) + '</div>' : '') +
       (s.cancel_reason ? '<div style="font-size:11.5px;color:#991b1b;margin-top:2px">سبب الإلغاء: ' + esc(s.cancel_reason) + '</div>' : '') +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center"><select data-eu-st="' + esc(s.id) + '" style="' + INP + ';width:auto;padding:5px 8px;font-size:12px">' + opts(STATUS, s.status) + '</select>' +
       '<button data-eu-edit="' + esc(s.id) + '" style="' + BTN + '">✏️ تعديل</button></div></div>';
@@ -146,12 +159,37 @@
       var cur = st.edit && st.edit !== 'new' ? LIST.find(function (s) { return String(s.id) === String(st.edit); }) : null;
       box.innerHTML = '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><div style="flex:1;font-weight:900;font-size:16px;min-width:140px">📦 شحناتي بأوروبا</div>' +
         '<button data-eu-new style="border:0;background:#1f348f;color:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer">＋ قطعة جديدة</button><button data-eu-x style="' + BTN + '">✕</button></div>' +
+        '<div data-eu-bot style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:12px;font-weight:800;color:#475569"></div>' +
         '<div data-eu-sum style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>' +
         (st.edit !== null ? form(cur, inv()) : '') +
         '<input data-eu-q type="search" value="' + esc(st.q) + '" placeholder="🔍 ابحث: القطعة · رقم التتبّع · البائع · ملاحظة" style="' + INP + ';margin-bottom:8px">' +
         '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px">' + FILTERS.map(function (t) { return '<button data-eu-f="' + t[0] + '" style="border:0;border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;font-weight:900;cursor:pointer">' + t[1] + '</button>'; }).join('') + '</div>' +
         '<div data-eu-list data-gmt-list data-gmt-title="شحناتي بأوروبا"></div>';
-      paintList();
+      paintList(); paintBot();
+    }
+    var BOT = null;
+    function paintBot() {
+      var el = box.querySelector('[data-eu-bot]'); if (!el) return;
+      var v = BOT || {}, txt, col = '#475569', bg = '#fff';
+      if (v.err === 'no_key') { txt = '🤖 التتبّع التلقائي جاهز — بانتظار مفتاح 17TRACK (بيحطّه الأدمن مرّة وحدة)'; col = '#92400e'; bg = '#fef3c7'; }
+      else if (v.err) { txt = '⚠️ آخر دورة ما زبطت: ' + v.err; col = '#991b1b'; bg = '#fee2e2'; }
+      else txt = '🤖 التتبّع التلقائي كلّ ٥ دقايق' + (v.at ? ' · آخر دورة ' + relT(v.at) : '');
+      el.innerHTML = '<span style="flex:1;min-width:150px;background:' + bg + ';color:' + col + ';border-radius:10px;padding:5px 9px;word-break:break-word">' + esc(txt) + '</span><button data-eu-sync style="' + BTN + '">🔄 حدّث الآن</button>';
+    }
+    async function loadBot() {
+      try { var r = await req('GET', 'gmt_settings?key=eq.eu_track_last&select=value'); var x = r && r[0] && r[0].value; BOT = x ? (typeof x === 'string' ? JSON.parse(x) : x) : null; } catch (_) { BOT = null; }
+      paintBot();
+    }
+    async function syncNow(btn) {
+      if (btn) btn.disabled = true;
+      try {
+        var r = await req('POST', 'rpc/gmt_eu_sweep', { p_source: 'manual' });
+        if (r && r.error === 'no_key') toast('🤖 التتبّع التلقائي جاهز — بانتظار مفتاح 17TRACK (بيحطّه الأدمن مرّة وحدة)', 'err');
+        else if (r && r.ok) toast('انفحصت ' + (r.checked || 0) + ' · تغيّرت ' + (r.changed || 0), 'ok');
+        else toast('⚠️ ما زبطت: ' + ((r && r.error) || 'خطأ'), 'err');
+        await loadAll(); paintList(); await loadBot();
+      } catch (err) { toast('تعذّر التحديث: ' + (err && err.message), 'err'); }
+      var b = box.querySelector('[data-eu-sync]'); if (b) b.disabled = false;
     }
     function readForm() {
       var F = box.querySelector('[data-eu-form]'), v = {};
@@ -176,7 +214,8 @@
       if (t.closest('[data-eu-cancel-form]')) { st.edit = null; paint(); return; }
       var f = t.closest('[data-eu-f]'); if (f) { st.f = f.getAttribute('data-eu-f'); paintList(); return; }
       var ed = t.closest('[data-eu-edit]'); if (ed) { st.edit = ed.getAttribute('data-eu-edit'); st.autoCarrier = false; paint(); var F = box.querySelector('[data-eu-form]'); if (F) F.scrollIntoView({ block: 'start' }); return; }
-      var tr = t.closest('[data-eu-track]'); if (tr) { try { window.open(tr.getAttribute('data-eu-track'), '_blank', 'noopener'); } catch (_) {} return; }
+      if (t.closest('[data-eu-track]')) return;   /* (B1487) رابط عادي target=_blank — المتصفّح ما بيمنعه (كان window.open ⇒ «popup_blocked») */
+      var sy = t.closest('[data-eu-sync]'); if (sy) { syncNow(sy); return; }
       var cp = t.closest('[data-eu-copy]'); if (cp) { var tx = cp.getAttribute('data-eu-copy'); try { await navigator.clipboard.writeText(tx); toast('اننسخ ✅', 'ok'); } catch (_) { toast('تعذّر النسخ — انسخه يدوياً: ' + tx, 'err'); } return; }
       var ii = t.closest('[data-eu-inv]'); if (ii) { e.preventDefault(); if (o.onOpenInv) { w.remove(); o.onOpenInv(ii.getAttribute('data-eu-inv')); } return; }
       if (t.closest('[data-eu-save]')) {
@@ -209,7 +248,7 @@
       }
     });
     paint();
-    loadAll().then(function () { if (document.body.contains(w)) paintList(); });
+    loadAll().then(function () { if (document.body.contains(w)) paintList(); }); loadBot();
     return w;
   }
   g.GMTEuParcels = { STATUS: STATUS, CARRIERS: CARRIERS, carrierOf: carrierOf, trackUrl: trackUrl, eurTotal: eurTotal, summary: summary, loadAll: loadAll, open: open };

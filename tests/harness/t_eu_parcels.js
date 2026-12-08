@@ -27,6 +27,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   let d = await H.call('/__dump', undefined, 'GET'); let P = (d.gmt_eu_parcels || [])[0];
   ok(P && P.eur_total === 118.94 && P.carrier === 'hermes' && P.invoice_id === 981 && P.stage_dates && P.stage_dates.bought, 'انحفظت بالقاعدة: ' + JSON.stringify(P && [P.eur_total, P.carrier, P.invoice_id]));
 ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]'); return !!c && /عدسة كاميرا/.test(c.innerText) && /تتبّع/.test(c.innerText) && /118\.94€/.test(c.innerText) && /DE-TEST-1/.test(c.innerText); }), 'البطاقة: تتبّع + 118.94€ + الفاتورة');
+  ok(await pg.evaluate(() => { const a = document.querySelector('a[data-eu-track]'); return !!a && a.target === '_blank' && /myhermes/.test(a.href); }), '(B1487) «تتبّع» رابط عادي target=_blank — مو window.open (كان popup_blocked)');
+  ok(await pg.evaluate(() => { const L = []; const b = window.GMTBug && GMTBug.log; if (!b) return true; GMTBug.log = function () { L.push([].slice.call(arguments)); }; try { window.open('about:blank#x', '_blank', 'noopener'); } catch (_) {} GMTBug.log = b; return !L.some(x => x[2] && x[2].type === 'popup_blocked'); }), '(B1487) window.open مع noopener ⇒ لا بلاغ «popup_blocked» كاذب');
   /* ثانية لاختبار الترتيب والبحث */
   await pg.click('[data-eu-new]'); await pg.fill('[data-ef="title"]', 'كيبل'); await pg.fill('[data-ef="eur_price"]', '10'); await pg.click('[data-eu-save]'); await sleep(800);
   ok(await pg.evaluate(() => document.querySelectorAll('[data-eu-card]').length === 2 && /كيبل/.test(document.querySelector('[data-eu-card]').innerText)), 'الأحدث فوق');
@@ -51,6 +53,14 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   ok(await pg.evaluate(() => document.querySelector('[data-ef="title"]').value === 'عدسة كاميرا' && document.querySelector('[data-eu-prev-val]').textContent === '118.94'), 'التعديل معبّأ مسبقاً');
   await pg.fill('[data-ef="status_note"]', 'وصلت سليمة'); await pg.click('[data-eu-save]'); await sleep(700);
   d = await H.call('/__dump', undefined, 'GET'); ok(d.gmt_eu_parcels.find(x => x.title === 'عدسة كاميرا').status_note === 'وصلت سليمة' && d.gmt_eu_parcels.find(x => x.title === 'عدسة كاميرا').eur_total === 118.94, 'PATCH ملاحظة الحالة');
+  /* التتبّع التلقائي (البوت) */
+  await H.call('/rest/v1/gmt_eu_parcels', [{ id: 'auto-1', title: 'قطعة تلقائية', status: 'transit', carrier: 'dhl', tracking: '00340434161094042557', eur_price: 7, eur_total: 7, created_at: '2026-12-02T00:00:00Z', auto_status: 'بالطريق', auto_code: 'InTransit', auto_event: { code: 'InTransit', event: 'Sendung in Zustellung', place: 'Leipzig', event_at: new Date().toISOString() }, auto_checked_at: new Date(Date.now() - 180000).toISOString() }]);
+  await H.call('/rest/v1/gmt_settings', [{ key: 'eu_track_last', value: JSON.stringify({ at: new Date().toISOString(), err: 'no_key' }) }]);
+  await pg.click('[data-eu-x]'); await pg.click('#btn-eu-parcels'); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
+  ok(await pg.evaluate(() => { const a = document.querySelector('[data-eu-auto]'); return !!a && /بالطريق/.test(a.innerText) && /Sendung in Zustellung/.test(a.innerText) && /Leipzig/.test(a.innerText); }), 'سطر التتبّع التلقائي بالبطاقة');
+  ok(await pg.evaluate(() => { const b = document.querySelector('[data-eu-bot]'); return !!b && /17TRACK/.test(b.innerText) && !!b.querySelector('[data-eu-sync]'); }), 'شريط البوت: بانتظار مفتاح 17TRACK + زر تحديث');
+  await pg.click('[data-eu-sync]'); await sleep(800);
+  ok(await pg.evaluate(() => !document.querySelector('[data-eu-sync]').disabled && !!document.querySelector('[data-eu-auto]')), 'زر «حدّث الآن» اشتغل وانفكّ');
   await pg.setViewportSize({ width: 390, height: 844 }); await sleep(300);
   ok(await pg.evaluate(() => { const b = document.querySelector('[data-euparcels] > div'); return document.documentElement.scrollWidth <= 392 && b.scrollWidth <= b.clientWidth + 1; }), 'عالهاتف 390: بلا تمرير أفقي');
   const real = errs.filter(e => !/favicon|404|400|406|status of 503/.test(e));

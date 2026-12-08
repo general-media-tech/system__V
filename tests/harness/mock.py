@@ -517,6 +517,8 @@ class H(BaseHTTPRequestHandler):
                 r[br] = max(0, cur + delta)
                 if br in ('china', 'germany'): _transit_fix({str(pid)})
                 return self.reply(200, r[br])
+            if fn == 'gmt_eu_sweep':
+                return self.reply(200, {"ok": False, "error": "no_key", "checked": 0, "changed": 0, "moved": 0})
             if fn == 'gmt_server_now':                  # (POS-F05) ساعة الخادم — OPTS srv_now يزيّفها
                 import datetime as _dt
                 return self.reply(200, OPTS.get('srv_now') or _dt.datetime.now(_dt.timezone.utc).isoformat())
