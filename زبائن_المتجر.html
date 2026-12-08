@@ -90,8 +90,8 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:15px/1.7 'Segoe UI',Tahoma
       var t = ST[c.status] || ST.pending;
       return '<div class="card" data-st-row="' + esc(c.id) + '"><div class="who"><b>' + esc(c.customer_name || '—') + '</b><span class="' + t[0] + '">' + t[1] + '</span>' +
         (c.coupon_code ? '<span class="tag cp">' + esc(c.coupon_code) + '</span>' : '') +
-        '<div class="s"><a href="https://instagram.com/' + encodeURIComponent(c.handle) + '" target="_blank" rel="noopener" dir="ltr" style="color:var(--red);font-weight:800">@' + esc(c.handle) + '</a> · طلب ' + esc(fmt(c.created_at)) +
-        (c.decided_at ? ' · ' + esc(c.decided_by || '') + ' ' + esc(fmt(c.decided_at)) : '') + (c.note ? ' · السبب: ' + esc(c.note) : '') + '</div></div>' +
+        '<div class="s">' + (c.handle && c.handle !== '-' ? '<a href="https://instagram.com/' + encodeURIComponent(c.handle) + '" target="_blank" rel="noopener" dir="ltr" style="color:var(--red);font-weight:800">@' + esc(c.handle) + '</a> · ' : '') + (c.note === 'من ملفّ العميل' ? 'من ملفّ العميل ' : 'طلب ') + esc(fmt(c.created_at)) +
+        (c.decided_at && c.note !== 'من ملفّ العميل' ? ' · ' + esc(c.decided_by || '') + ' ' + esc(fmt(c.decided_at)) : c.decided_by ? ' · ' + esc(c.decided_by) : '') + (c.note && c.note !== 'من ملفّ العميل' ? ' · السبب: ' + esc(c.note) : '') + '</div></div>' +
         (c.status === 'pending' ? '<a class="btn" href="https://instagram.com/' + encodeURIComponent(c.handle) + '" target="_blank" rel="noopener">📷 افتح حسابه</a>' +
           '<button class="btn p" type="button" data-st-ok="' + esc(c.id) + '">✅ موافقة — أعطه الكوبون</button>' +
           '<input data-st-note="' + esc(c.id) + '" placeholder="سبب الرفض (اختياري)" style="padding:7px 10px;border:1.5px solid var(--ln);border-radius:11px;font:inherit;font-size:13px;min-width:150px">' +

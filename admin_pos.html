@@ -4776,6 +4776,7 @@ function renderCustomerList(searchId) {
         <button class="btn btn-ghost btn-sm" onclick="editCustomerInfo('${escH(String(cust.id))}')">✏️ الاسم والعنوان</button>
         <button class="btn btn-ghost btn-sm" onclick="editCustomerNote('${escH(String(cust.id))}')">📝 ملاحظة</button>
         ${isBlocked ? '' : `<button class="btn btn-sm" data-cust-coupon style="background:#fef2f2;color:#b91c1c;border:1.5px solid #fecaca;" onclick="openCouponForCustomer('${escH(cust.name)}','${escH(String(cust.phone||'').replace(/[^\d+]/g,''))}')">🎟️ كوبون خصم</button>`}
+        ${isBlocked || String(cust.phone||'').replace(/\D/g,'').length < 9 ? '' : `<button class="btn btn-sm" data-cust-story style="background:#fdf2f8;color:#9d174d;border:1.5px solid #fbcfe8;" onclick="openStoryForCustomer('${escH(cust.name)}','${escH(String(cust.phone||'').replace(/[^\d+]/g,''))}')">📸 ستوري</button>`}
         <button class="btn btn-sm" style="background:#0f172a;color:#fff;border:0;" onclick="openCustomerProfile('${escH(cust.phone)}','${escH(cust.name)}')">👤 الملف الكامل</button>
         <button class="btn btn-sm" data-cust-ledger style="background:#15803d;color:#fff;border:0;" onclick="openCustLedger('${escH(String(cust.id))}')">📒 الحساب والدين</button>
       </div>
@@ -6294,6 +6295,78 @@ async function saveStoreStory() {
     try { await GMTAudit?.log?.({ action: 'store_story_set', entity: 'gmt_settings', entityId: 'store_story', reason: (cfg.on ? 'تشغيل' : 'إيقاف') + ' ستوري وخذ كوبون · @' + handle + ' · ' + cfg.discount_value + (cfg.discount_type === 'percent' ? '%' : '$') }); } catch (_) {}
     showToast(cfg.on ? '✅ «ستوري وخذ كوبون» شغّال' : '⏸️ «ستوري وخذ كوبون» موقوف', 'ok'); closeModal();
   } catch (e) { showToast('⛔ ما انحفظ: ' + e.message, 'err'); }
+}
+/* ══ (seq B1329 · STO-D13) 📸 ستوري من ملفّ العميل — المالك: «لما بعطيه لشخص ويشارك لي ستوري فبدخل انا على ملف الشخص وبعطيه كوبون …
+   يبقى للشخص هذا الكوبون … ونبعث له ايضا رابط لحتى يتعلم كيف يحصل على كوبوني … منشن في ستوري يصور اللي استلموا مننا ويعطي رايه»
+   · الكوبون من إعداد الستوري نفسه (gmt_story_grant — للموظّف بس) ⇐ لحسابه بالمتجر + إشعار + سطر بسجلّ الستوري («مرّة كلّ N يوم» بتنحسب)
+   · بعدها رسالة واتساب جاهزة بالفصحى: الكود + طريقة الحصول على كوبون كلّ مرّة + الرابط · أو «الرابط بس» قبل ما ينشر ══ */
+let _sg = null;
+function _sgMoney(t, v) { return t === 'percent' ? Math.round(v) + '%' : (Math.round(v * 100) / 100) + '$'; }
+function _sgDay(d) { try { return new Date(d).toISOString().slice(0, 10); } catch (_) { return ''; } }
+function _sgTeach(name, cfg) {
+  return 'مرحباً ' + (name || '') + '،\n' +
+    'شاركنا تجربتك واحصل على كوبون خصم بقيمة ' + _sgMoney(cfg.discount_type, Number(cfg.discount_value)) + ' في متجر GMT:\n' +
+    '١. صوِّر المنتج الذي استلمته منّا.\n٢. انشره على ستوري إنستغرام، واكتب رأيك فيه، واذكر حسابنا @' + cfg.handle + '\n' +
+    '٣. أرسل لنا اسم حسابك من الرابط التالي، ويُضاف الكوبون إلى حسابك بعد المراجعة:\n' + _storyLink();
+}
+async function openStoryForCustomer(name, phone) {
+  let cfg = {};
+  try { const r = await sb('GET', '/rest/v1/gmt_settings?key=eq.store_story&select=value'); cfg = (Array.isArray(r) && r[0]) ? JSON.parse(r[0].value || '{}') : {}; } catch (_) { cfg = {}; }
+  cfg.handle = cfg.handle || STORY_HANDLE_DEFAULT;
+  _sg = { name: name || '', phone: String(phone || ''), cfg };
+  document.getElementById('modal-title').textContent = '📸 ستوري — ' + (name || '');
+  const ready = Number(cfg.discount_value) > 0;
+  document.getElementById('modal-body').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:10px" data-story-grant>
+      ${ready ? `<div style="font-size:12.5px;line-height:1.8;background:#fdf2f8;border-radius:10px;padding:8px 10px">كوبون الستوري: <b>${escH(_sgMoney(cfg.discount_type, Number(cfg.discount_value)))}</b>${Number(cfg.min_purchase) > 0 ? ' · على طلب ' + escH(String(cfg.min_purchase)) + '$ وفوق' : ''} · صالح ${escH(String(cfg.days || 14))} يوم · مرّة كلّ ${escH(String(cfg.every_days || 30))} يوم للزبون
+        <br><span style="color:var(--text3)">الكوبون بينضاف <b>لحسابه بالمتجر</b> وما بيمشي إلّا برقمه. <a href="#" onclick="event.preventDefault();openStoreStory()" style="color:var(--red);font-weight:800">⚙️ الإعداد</a></span></div>
+      <div><label class="form-label">حسابه على إنستغرام (اختياري)</label><input id="sg-handle" class="form-input" dir="ltr" placeholder="username" autocomplete="off"></div>
+      <button class="btn btn-red" data-sg-give onclick="giveStoryCoupon(false)">✅ شارك ستوري — أعطه الكوبون</button>`
+      : `<div style="font-size:13px;background:#fffbeb;border-radius:10px;padding:8px 10px">إعداد الستوري لسّا مو مضبوط — حطّ قيمة الكوبون أوّلاً. <button class="btn btn-ghost btn-sm" onclick="openStoreStory()">⚙️ إعداد الستوري</button></div>`}
+      <div id="sg-res"></div>
+      <button class="btn btn-ghost" data-sg-link onclick="sendStoryTeach()" ${ready ? '' : 'disabled'}>📩 ابعتله الرابط بس — ليتعلّم كيف ياخد كوبون (صوّر اللي استلمه + رأيه + منشن)</button>
+    </div>`;
+  document.getElementById('modal').style.display = 'flex';
+}
+window.openStoryForCustomer = openStoryForCustomer;
+function sendStoryTeach() {
+  if (!_sg) return;
+  window.GMTWhatsApp ? GMTWhatsApp.open(_sg.phone, _sgTeach(_sg.name, _sg.cfg)) : window.open('https://wa.me/?text=' + encodeURIComponent(_sgTeach(_sg.name, _sg.cfg)), '_blank');
+  try { GMTAudit?.log?.({ action: 'story_teach_sent', entity: 'gmt_customers', entityId: _sg.phone.slice(-4), reason: 'رابط الستوري لـ' + _sg.name }); } catch (_) {}
+}
+async function giveStoryCoupon(force) {
+  if (!_sg) return;
+  const b = document.querySelector('[data-sg-give]'), out = document.getElementById('sg-res');
+  const handle = String((document.getElementById('sg-handle') || {}).value || '').trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '');
+  if (handle && !/^[A-Za-z0-9._]{2,30}$/.test(handle)) { showToast('اسم حساب إنستغرام غلط — أحرف إنكليزية وأرقام ونقطة وشحطة سفلية بس', 'err'); return; }
+  if (b) b.disabled = true;
+  let r = null;
+  try { r = await sb('POST', '/rest/v1/rpc/gmt_story_grant', { p_phone: _sg.phone, p_name: _sg.name, p_handle: handle || null, p_by: (window.currentUser && (currentUser.display_name || currentUser.username)) || '', p_force: !!force }); } catch (e) { r = null; }
+  if (b) b.disabled = false;
+  if (r && r.why === 'wait') {
+    if (confirm('آخر كوبون ستوري إله انعطى بتاريخ ' + _sgDay(r.last_at) + ' — والإعداد مرّة كلّ ' + r.every_days + ' يوم.\nبدّك تعطيه كوبون كمان؟')) return giveStoryCoupon(true);
+    return;
+  }
+  if (!r || !r.ok) { showToast('⛔ ما انعطى الكوبون: ' + (r && r.why === 'staff_only' ? 'ادخل بحسابك (جلسة الموظّف) وجرّب من جديد' : r && r.why === 'no_reward' ? 'حطّ قيمة الكوبون بإعداد الستوري' : r && r.why === 'phone' ? 'رقم الزبون ناقص' : 'تحقّق من الاتصال'), 'err'); return; }
+  try { await GMTAudit?.log?.({ action: 'story_grant', entity: 'gmt_coupons', entityId: r.code, reason: 'كوبون ستوري من ملفّ العميل · ' + _sg.name + (r.handle ? ' · @' + r.handle : '') + (force ? ' · قبل المدّة' : '') }); } catch (_) {}
+  _sg.res = r;
+  if (b) b.style.display = 'none';
+  out.innerHTML = `<div data-sg-done style="border:1.5px solid #bbf7d0;background:#f0fdf4;border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.8">
+      ✅ انعطى كوبون <b dir="ltr">${escH(r.code)}</b> (${escH(_sgMoney(r.discount_type, Number(r.discount_value)))} · صالح حتى ${escH(_sgDay(r.expires_at))})
+      <br>${r.registered ? '📲 انضاف لحسابه بالمتجر ووصله إشعار.' : '⏳ لسّا ما سجّل بالمتجر — الكوبون محفوظ برقمه وبيلاقيه بـ«حسابي» أوّل ما يسجّل.'}${r.closed_claim ? '<br>📸 كان إله طلب ستوري بالانتظار — انقفل بنفس الكوبون.' : ''}
+      <button class="btn btn-sm" data-sg-wa style="margin-top:6px;background:#16a34a;color:#fff;border:0" onclick="sendStoryThanks()">💬 ابعتله على واتساب — الكود + كيف ياخد كوبون كلّ مرّة</button></div>`;
+  showToast('✅ انعطى كوبون الستوري ' + r.code, 'ok');
+}
+function sendStoryThanks() {
+  if (!_sg || !_sg.res) return;
+  const r = _sg.res, c = _sg.cfg;
+  const t = 'مرحباً ' + (_sg.name || '') + '،\nشكراً لمشاركتك ستوري عن منتجنا.\n' +
+    'أضفنا إلى حسابك في متجر GMT كوبون خصم ' + r.code + ' بقيمة ' + _sgMoney(r.discount_type, Number(r.discount_value)) +
+    (Number(r.min_purchase) > 0 ? ' على طلب بقيمة ' + r.min_purchase + '$ أو أكثر' : '') + '، صالح حتى ' + _sgDay(r.expires_at) + '.\n' +
+    'يمكنك استعماله من «حسابي» في المتجر، أو بكتابة الكود في السلّة عند الطلب برقم هاتفك هذا.\n\n' +
+    'ويمكنك الحصول على كوبون جديد كلّ ' + (r.every_days || c.every_days || 30) + ' يوماً: صوِّر ما استلمته منّا، واكتب رأيك، واذكر حسابنا @' + c.handle + ' في الستوري.\n' +
+    'الطريقة خطوة بخطوة من هنا:\n' + _storyLink();
+  window.GMTWhatsApp ? GMTWhatsApp.open(_sg.phone, t) : window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank');
 }
 let _campCats = null;
 async function _campStoreCats() {
