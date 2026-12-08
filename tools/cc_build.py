@@ -98,9 +98,9 @@ def status_of(cell):
 
 
 # ─────────────────────────── ١) الخطط (حسب الأداة)
-def parse_plans():
+def parse_plans(text=None):
     src = 'docs/الخطط/حسب_الأداة.md'
-    s = read(P(src))
+    s = text if text is not None else read(P(src))
     # تقسيم الجلستين
     split = {}
     for line in s.split('\n'):
@@ -226,7 +226,7 @@ def parse_archive():
                          'seq': seq.group(1) if seq else '', 'kind': kind.group(1) if kind else '',
                          'tasks': clean(tasks.group(1), 80) if tasks else '', 'status': clean(st.group(1), 40) if st else '',
                          'cat': cat, 'file': 'docs/أرشيف_المالك/' + fn, 'len': len(txt),
-                         'preview': clean(txt, 240), 'private_part': priv})
+                         'preview': clean(txt, 240), 'private_part': priv, '_txt': txt})
     return msgs
 
 
@@ -313,6 +313,193 @@ def parse_inprogress():
     return out
 
 
+# ─────────────────────────── م٢) خريطة العلاقات (B1577 · seq B1594 «كمّل وتوسّع»)
+IDRX = re.compile(r'\b([A-Z]{2,6}-[A-Z]?\d+[a-z]?)\b')
+
+
+def relations(tools):
+    codes = {t['code'] for t in tools}
+    owner = {}
+    for t in tools:
+        for it in t['items']:
+            owner.setdefault(it['id'], t['code'])
+    dependents = collections.defaultdict(set)
+    matrix = collections.Counter()
+    for t in tools:
+        for it in t['items']:
+            txt = it['deps'] + ' ' + it['title']
+            refs = {r for r in IDRX.findall(txt) if r != it['id'] and r in owner}
+            tcodes = {c for c in re.findall(r'\b([A-Z]{2,6})\b', it['deps']) if c in codes and c != t['code']}
+            it['refs'] = sorted(refs)
+            it['tool_refs'] = sorted(tcodes)
+            for r in refs:
+                dependents[r].add(it['id'])
+                if owner[r] != t['code']:
+                    matrix[(t['code'], owner[r])] += 1
+            for c in tcodes:
+                matrix[(t['code'], c)] += 1
+    status = {it['id']: it['status'] for t in tools for it in t['items']}
+    for t in tools:
+        for it in t['items']:
+            it['dependents'] = sorted(dependents.get(it['id'], ()))
+
+    def reach(i, seen):
+        for d in dependents.get(i, ()):
+            if d not in seen:
+                seen.add(d); reach(d, seen)
+        return seen
+    blockers = []
+    for i, ds in dependents.items():
+        if status.get(i) in ('done', 'cancelled'):
+            continue
+        # «ناطره» = بند لسّا مو منجز بس (المنجز ما عاد ناطر حدا)
+        wait = sorted(x for x in reach(i, set()) if status.get(x) not in ('done', 'cancelled'))
+        if not wait:
+            continue
+        blockers.append({'id': i, 'tool': owner.get(i, ''), 'status': status.get(i, ''), 'direct': sum(1 for x in ds if status.get(x) not in ('done', 'cancelled')),
+                         'total': len(wait), 'waiting': wait[:30]})
+    blockers.sort(key=lambda b: (-b['total'], -b['direct']))
+    # الملفّات: ملفّ مذكور بعنوان أكتر من أداة ⇐ تغييره بيأثّر عليهم كلّهم
+    fmap = collections.defaultdict(set)
+    for t in tools:
+        for f in re.findall(r'([\w؀-ۿ-]+\.(?:html|js)|gmt-[a-z0-9-]+)', t['files']):
+            f = f if '.' in f else f + '.js'
+            fmap[f].add(t['code'])
+    shared_files = sorted(({'file': f, 'tools': sorted(v)} for f, v in fmap.items() if len(v) > 1), key=lambda x: -len(x['tools']))
+    return {'matrix': [{'from': a, 'to': b, 'n': n} for (a, b), n in matrix.most_common()],
+            'blockers': blockers[:40], 'shared_files': shared_files,
+            'edges': sum(len(v) for v in dependents.values())}
+
+
+# ─────────────────────────── م٣) ربط الرسالة بالتنفيذ + الطلبات المتكرّرة (B1575 §٦ و§٩)
+SEQRX = re.compile(r'(?<![\d.\w])[AB]?(\d{3,4})(?!\d)')
+
+
+def link_messages(tools, msgs):
+    by_seq = collections.defaultdict(list)
+    for t in tools:
+        for it in t['items']:
+            for n in set(SEQRX.findall(it['src'] + ' ' + it['title'][:0])):
+                by_seq[int(n)].append([it['id'], it['status']])
+    linked = 0
+    for m in msgs:
+        n = re.sub(r'\D', '', m['seq'])
+        m['items'] = by_seq.get(int(n), []) if n else []
+        if m['items']:
+            linked += 1
+    req = [m for m in msgs if m['kind'] in ('request', 'note', '')]
+    unlinked = sorted((m for m in req if not m['items'] and m['len'] > 25 and 'منفّذ' not in m['status']),
+                      key=lambda m: m['date'] + m['time'], reverse=True)
+    return {'linked': linked, 'requests': len(req), 'requests_linked': sum(1 for m in req if m['items']),
+            'unlinked_recent': [{'id': m['id'], 'seq': m['seq'], 'date': m['date'], 'session': m['session'], 'status': m['status'], 'preview': m['preview'][:160]}
+                                for m in unlinked[:80]]}
+
+
+STOP = set('في من على عن هل لما اذا إذا هاد هذا هذه هي هو انا أنا بدي اعمل يعني كمان كل كلشي شي شو وين كيف ليش لازم بس مع حتى او أو ثم الى إلى ما مو لا يا ان أن كان صار عم رح راح فيه فيها اللي يلي ياه هيك'.split())
+
+
+def toks(t):
+    t = re.sub(r'[إأآا]', 'ا', t.lower()).replace('ة', 'ه').replace('ى', 'ي')
+    t = re.sub(r'https?://\S+|@"[^"]*"|\[[^\]]{0,30}\]', ' ', t)   # روابط · مسارات مرفقات · طوابع واتساب
+    return {w for w in re.findall(r'[\u0621-\u064A]{3,}', t) if w not in STOP}
+
+
+def repeats(msgs):
+    """طلبات كرّرتها أكتر من مرّة (بالكلمات المشتركة — تقريب للمعنى) · لا ندمج رسالتين متتاليتين (تتمّة لنفس الطلب)."""
+    R = [m for m in msgs if m['kind'] in ('request', 'note', '') and 40 <= m['len'] <= 1500]
+    T = [toks(m['_txt']) for m in R]
+    inv = collections.defaultdict(list)
+    df = collections.Counter()
+    for i, ts in enumerate(T):
+        for w in ts:
+            df[w] += 1
+    common = {w for w, c in df.items() if c > len(R) * 0.04}   # كلمات شائعة جداً ما بتميّز
+    T = [ts - common for ts in T]
+    for i, ts in enumerate(T):
+        for w in ts:
+            inv[w].append(i)
+    parent = list(range(len(R)))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]; x = parent[x]
+        return x
+    pair_score = {}
+    for i, ts in enumerate(T):
+        if len(ts) < 5:
+            continue
+        cand = collections.Counter()
+        for w in ts:
+            for j in inv[w]:
+                if j > i:
+                    cand[j] += 1
+        for j, inter in cand.items():
+            if inter < 4 or len(T[j]) < 5:
+                continue
+            si, sj = re.sub(r'\D', '', R[i]['seq']), re.sub(r'\D', '', R[j]['seq'])
+            if si and sj and abs(int(si) - int(sj)) <= 3:
+                continue
+            jac = inter / len(ts | T[j])
+            if jac >= 0.3:
+                parent[find(i)] = find(j)
+                pair_score[(i, j)] = jac
+    groups = collections.defaultdict(list)
+    for i in range(len(R)):
+        groups[find(i)].append(i)
+    out = []
+    for g in groups.values():
+        if len(g) < 2:
+            continue
+        g.sort(key=lambda i: R[i]['date'] + R[i]['time'])
+        common_w = set.intersection(*[T[i] for i in g]) if len(g) <= 6 else collections.Counter(w for i in g for w in T[i]).most_common(6)
+        kw = sorted(common_w)[:8] if isinstance(common_w, set) else [w for w, _ in common_w]
+        errs = sum(1 for i in g if re.search(r'خطأ حرج|🚨|Uncaught|HTTP \d{3}', R[i]['_txt']))
+        out.append({'type': 'error' if errs * 2 >= len(g) else 'request', 'n': len(g), 'span': [R[g[0]]['date'], R[g[-1]]['date']], 'keywords': kw,
+                    'msgs': [{'id': R[i]['id'], 'seq': R[i]['seq'], 'date': R[i]['date'], 'session': R[i]['session'], 'status': R[i]['status'],
+                              'items': R[i].get('items', []), 'preview': R[i]['preview'][:160]} for i in g[:8]]})
+    out.sort(key=lambda c: (-c['n'], c['span'][1]), reverse=False)
+    return out[:80]
+
+
+# ─────────────────────────── م٤) التقرير الأسبوعي (من السجلّ — مو من الذاكرة · B1575 §١٠)
+def weekly(tools, rels, msgs, commits):
+    now = datetime.datetime.now(datetime.timezone.utc)
+    since = now - datetime.timedelta(days=7)
+    base_commit = git('log', '-1', '--format=%h|%ad', '--date=iso-strict', '--before=' + since.isoformat(), '--', 'docs/الخطط/حسب_الأداة.md').strip()
+    prev_tools = []
+    if base_commit:
+        txt = git('show', base_commit.split('|')[0] + ':docs/الخطط/حسب_الأداة.md')
+        if txt:
+            try:
+                prev_tools, _ = parse_plans(txt)
+            except Exception:
+                prev_tools = []
+    pmap = {t['code']: t for t in prev_tools}
+    prev_status = {it['id']: it['status'] for t in prev_tools for it in t['items']}
+    W = sum(t['weight'] for t in prev_tools) or 1
+    prev_overall = round(100 * sum(t['done_weight'] for t in prev_tools) / W, 1) if prev_tools else None
+    per_tool, done_now, new_items = [], [], []
+    for t in tools:
+        p = pmap.get(t['code'])
+        per_tool.append({'code': t['code'], 'name': t['name'], 'session': t['session'], 'now': t['progress'], 'before': p['progress'] if p else None})
+        for it in t['items']:
+            ps = prev_status.get(it['id'])
+            if it['status'] == 'done' and ps is not None and ps != 'done':
+                done_now.append({'id': it['id'], 'tool': t['code'], 'title': it['title'][:140]})
+            if ps is None and prev_tools:
+                new_items.append({'id': it['id'], 'tool': t['code'], 'status': it['status'], 'title': it['title'][:140]})
+    iso = since.isoformat()
+    week_rels = [r for r in rels if r['at'] >= iso]
+    week_msgs = [m for m in msgs if m['date'] >= since.date().isoformat()]
+    week_commits = collections.Counter(c['session'] for c in commits if c['at'] >= iso)
+    return {'from': since.date().isoformat(), 'to': now.date().isoformat(), 'baseline': base_commit,
+            'overall_before': prev_overall, 'per_tool': per_tool, 'done': done_now[:120], 'new_items': new_items[:120],
+            'releases': [[r['v'], r['at'][:10], r['tag'], r['title']] for r in week_rels],
+            'messages': {'total': len(week_msgs), 'by_session': dict(collections.Counter(m['session'] for m in week_msgs)),
+                         'by_cat': dict(collections.Counter(m['cat'] for m in week_msgs))},
+            'commits': dict(week_commits)}
+
+
 def last_change(path):
     return git('log', '-1', '--format=%ad|%h', '--date=iso-strict', '--', path).strip()
 
@@ -321,9 +508,13 @@ def main():
     tools, plan_src = parse_plans()
     tasks, task_src = parse_tasks()
     msgs = parse_archive()
+    rel = relations(tools)
+    mlink = link_messages(tools, msgs)
     rels = parse_releases()
     commits, sessions, shared, tot = parse_git()
     lessons = parse_lessons()
+    reps = repeats(msgs)
+    wk = weekly(tools, rels, msgs, commits)
     inprog = parse_inprogress()
 
     # النسبة العامة = مجموع الأوزان المنجزة ÷ مجموع الأوزان (الأداة الأكبر تزن أكثر — لا متوسّط بسيط)
@@ -384,10 +575,13 @@ def main():
         'tools': tools, 'tasks': tasks, 'releases': rels[:400],
         'commits': commits, 'sessions': sessions, 'shared_files_7d': shared,
         'lessons': lessons, 'in_progress': inprog,
+        'relations': rel, 'msg_links': mlink, 'repeats': reps, 'weekly': wk,
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w', encoding='utf8') as f:
         json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
+    for m in msgs:
+        m.pop('_txt', None)
     with open(OUT_MSG, 'w', encoding='utf8') as f:   # الرسائل بملفّ لحالها — تنحمّل بس لمّا ينفتح تبويبها
         json.dump({'generated_at': data['meta']['generated_at'], 'messages': msgs}, f, ensure_ascii=False, separators=(',', ':'))
     # (seq B1589–B1590) «العقل دوماً يطّلع على اللي عم يصير … ويعرف يفرز» ⇐ ملخّص صغير بيقراه gmt-brain.js كلّ ١٠ دقايق
