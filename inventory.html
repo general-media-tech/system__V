@@ -6529,7 +6529,13 @@ function updateStats() {
       branches: dcols.map(c => ({ key: c.key, name: c.displayName })),
       transitKeys: dcols.filter(c => c.isTransit).map(c => c.key),
       selected: currentBranchFilter, onFilter: k => setBranchFilter(k),
-      noCostActive: !!window.invNoCostOnly, onNoCost: () => { window.invNoCostOnly = !window.invNoCostOnly; currentPage = 1; renderAll(); },
+      noCostActive: !!window.invNoCostOnly, onNoCost: () => { window.invNoCostOnly = !window.invNoCostOnly; currentPage = 1;
+        /* (🐞 B1520 «حطيت الفلتر انو الي بلا كلفة ما طالع شي») كان بحث قديم («Rc n1») أو «نفد» شغّال ⇐ الفلتر بيتقاطع معهن ⇐ صفر. هلّق الفلتر بيفضّيهن ويقول */
+        if (window.invNoCostOnly) { const si = document.getElementById('search-input'), was = [];
+          if (searchQuery) { was.push('البحث «' + searchQuery + '»'); searchQuery = ''; if (si) si.value = ''; }
+          if (currentFilter === 'zero') { was.push('«نفد»'); currentFilter = 'all'; try { const ch = [...document.querySelectorAll('.filter-chip')]; ch.forEach(c => c.classList.remove('active')); const a = ch.find(c => /setFilter\('all'/.test(c.getAttribute('onclick') || '')); if (a) a.classList.add('active'); } catch (_) {} }
+          if (was.length) try { showToast('🧹 فضّيت ' + was.join(' و') + ' لتشوف كلّ المنتجات يلي بلا كلفة', 'info'); } catch (_) {} }
+        renderAll(); },
       transitInvoices: window._invTransitInv || undefined,
       /* (INV-D02 · A1384) حركة كلّ فرع آخر ٧ أيام · أقسام الفرع المختار (الضغط = فلتر القسم الموجود) · Excel بالمعروض */
       moves: window._invMoves7 || undefined,
@@ -17126,7 +17132,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261202b82"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261208b97"></script>
+<script src="gmt-whatsnew.js?v=20261208b98"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
