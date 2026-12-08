@@ -526,6 +526,9 @@ class H(BaseHTTPRequestHandler):
                     r['split_applied_at'] = __import__('datetime').datetime.utcnow().isoformat() + '+00:00'
                     return self.reply(200, {'ok': True, 'inv': 'X', 'n': len(r.get('parts') or [])})
                 r['split_applied_at'] = None; return self.reply(200, {'ok': True})
+            if fn == 'gmt_tracking_health':   # (B1541) صحّة بوتات التتبّع — قراءة بس · الشكل من tbl('gmt_tracking_health') إذا انزرع
+                rows = tbl('gmt_tracking_health')
+                return self.reply(200, rows[0] if rows else {'bots': []})
             if fn == 'gmt_eu_set_rate':   # (B1492) سعر صرف فاتورة التجميع — الدولار = اليورو × السعر
                 b = body or {}; rows = [r for r in tbl('import_log') if str(r.get('id')) == str(b.get('p_inv'))]
                 if not rows or rows[0].get('status') != 'transit': return self.reply(200, {'ok': False, 'error': 'الفاتورة انستلمت — سعرها ثابت'})

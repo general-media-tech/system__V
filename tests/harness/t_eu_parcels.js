@@ -18,7 +18,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(PI && PI.shop === 'HOTO Service, SchloesserStr. 13, 99084 Erfurt' && PI.days === 7 && PI.until === '2026-12-15' && /google\.com\/maps/.test(PI.map) && EU.addWorkdays('2026-12-12', 1) === '2026-12-14', '(B1518) pickupInfo: المحلّ + آخر يوم (أيام شغل الإثنين–السبت) ' + JSON.stringify(PI && PI.until));
   ok(EU.cleanTxt('300€ واصلة لعند المالك بألمانيا (B1479)') === '300€ واصلة لعند المالك بألمانيا' && EU.cleanTxt('كرتونة فارغة · seq B1490') === 'كرتونة فارغة' && EU.stageOf('pickup') === 3 && EU.stageOf('cancelled') === -1, '(B1518) cleanTxt بيشيل مراجع seq الداخلية · stageOf');
   await H.seed();
-  await H.call('/rest/v1/import_log', [{ id: 981, inv_number: 'DE-TEST-1', inv_type: 'germany', supplier: 'تجميع ألمانيا', inv_date: '2026-12-01', status: 'transit', total_amount: 0, items_snapshot: [], created_at: '2026-12-01T00:00:00Z' }]);
+  await H.call('/rest/v1/import_log', [{ id: 981, inv_number: 'DE-TEST-1', inv_type: 'germany', supplier: 'تجميع ألمانيا', inv_date: '2026-12-01', status: 'transit', total_amount: 0, eur_rate: 1.10, items_snapshot: [], created_at: '2026-12-01T00:00:00Z' }]);
   await H.call('/rest/v1/import_log', [{ id: 982, inv_number: 'EU-TEST-2', inv_type: 'germany', supplier: 'تجميع', inv_date: '2026-11-01', status: 'arrived', total_amount: 130.83, eur_rate: 1.1, created_at: '2026-11-01T00:00:00Z',
     items_snapshot: [{ id: null, name: 'Canon 700D', qty: 1, unit_price: 130.83, unlinked: true, eur: { rate: 1.1, price: 110, protection: 5.45, eu_shipping: 5.9, discount: -2.41, total: 118.94 } }] }]);
   const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 1366, h: 900, mobile: false, wait: 6000 });
@@ -106,13 +106,13 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   ok(await pg.evaluate(() => { const b = document.querySelector('[data-eu-card="sp-2"] [data-eu-split-box]'); return !!b && /نفس تفكيك المرّة الماضية/.test(b.innerText) && b.querySelector('[data-sp-row="0"] [data-sp-n]').value === 'الكاميرا'; }), 'تعبئة مقترحة من القالب + الملاحظة');
   await pg.click(card('sp-2') + ' [data-sp-close]');
   /* تطبيق / تراجع */
-  await pg.evaluate(() => { window.__cf = 0; window.confirm = () => { window.__cf++; return true; }; });
+  await pg.evaluate(() => { window.__cf = 0; GMTAsk.confirm = async () => { window.__cf++; return true; }; });   /* (B1541) GMTAsk بدل confirm الأصلي */
   await pg.click(card('sp-1') + ' [data-eu-apply]'); await sleep(700);
   d = await H.call('/__dump', undefined, 'GET');
   ok(!!d.gmt_eu_parcels.find(x => x.id === 'sp-1').split_applied_at && await pg.evaluate(() => /مطبّق على الفاتورة/.test(document.querySelector('[data-eu-card="sp-1"]').innerText) && !!document.querySelector('[data-eu-card="sp-1"] [data-eu-undo]')), 'تطبيق على الفاتورة: split_applied_at + شارة ✅');
   await pg.click(card('sp-1') + ' [data-eu-undo]'); await sleep(700);
   d = await H.call('/__dump', undefined, 'GET');
-  ok(!d.gmt_eu_parcels.find(x => x.id === 'sp-1').split_applied_at && await pg.evaluate(() => !!document.querySelector('[data-eu-card="sp-1"] [data-eu-apply]') && window.__cf === 2), 'تراجع: انمسح + رجع زرّ التطبيق (مع confirm)');
+  ok(!d.gmt_eu_parcels.find(x => x.id === 'sp-1').split_applied_at && await pg.evaluate(() => !!document.querySelector('[data-eu-card="sp-1"] [data-eu-apply]') && window.__cf === 2), 'تراجع: انمسح + رجع زرّ التطبيق (مع GMTAsk.confirm)');
   /* صور الوصول */
   await pg.click(card('sp-1') + ' [data-eu-photos]'); await sleep(200);
   ok(await pg.evaluate(() => document.querySelectorAll('[data-eu-ph-box] [data-ph-target] option').length === 3 && document.querySelector('[data-ph-prod]').checked && document.querySelectorAll('[data-ph-kind] option').length === 4), 'صناديق الصور: هدف (كلّها + قطعتين) · 4 أنواع · خيار المنتج مفعّل');
@@ -146,11 +146,31 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   d = await H.call('/__dump', undefined, 'GET');
   ok(d.gmt_eu_parcels.find(x => x.id === 'pk-1').status === 'arrived' && await pg.evaluate(() => !!document.querySelector('[data-eu-group="done"] [data-eu-card="pk-1"] [data-eu-photos]')), '(B1518) «✅ استلمتها» ⇒ وصلتني + زرّ «📷 صوّرها»');
   /* (B1492) متوسّط سعر الصرف لكلّ فاتورة — زرّ 💱 ⇒ rpc ⇒ الدولار بالبطاقة */
-  ok(await pg.evaluate(() => { const b = document.querySelector('[data-eu-rate="981"]'); return !!b && /1€ = 1\.1\$/.test(b.textContent); }), '(B1492) زرّ سعر صرف فاتورة التجميع المفتوحة (افتراضي 1.1)');
-  pg.once('dialog', dg => dg.accept('1.2'));
+  ok(await pg.evaluate(() => { const b = document.querySelector('[data-eu-rate="981"]'); return !!b && /1€ = 1\.1\$/.test(b.textContent); }), '(B1492) زرّ سعر صرف فاتورة التجميع المفتوحة (1.1 من الفاتورة — بلا افتراضي B1541)');
+  await pg.evaluate(() => { GMTAsk.prompt = async () => '1.2'; });   /* (B1541) GMTAsk.prompt بدل prompt الأصلي */
   await pg.click('[data-eu-rate="981"]'); await sleep(600);
   d = await H.call('/__dump', undefined, 'GET');
   ok(Number((d.import_log || []).find(x => x.id === 981).eur_rate) === 1.2 && await pg.evaluate(() => /1€ = 1\.2\$/.test(document.querySelector('[data-eu-rate="981"]').textContent) && [...document.querySelectorAll('[data-eu-usd]')].some(e => /1€ = 1\.2\$/.test(e.textContent))), '(B1492) السعر انحفظ بالفاتورة + البطاقات بالدولار على 1.2');
+  /* (B1541) «سلّمتها الشركة» ≠ «وصلتني» · التأكيد للأدمن بس · الحفظ المشروط · بلا سعر صرف افتراضي */
+  await H.call('/rest/v1/gmt_eu_parcels', [{ id: 'dl-1', title: 'طرد سلّمته الشركة', status: 'delivered', carrier: 'dhl', tracking: '00340434161094049999', eur_price: 20, eur_total: 20, created_at: '2026-12-05T00:00:00Z', updated_at: '2026-12-05T00:00:00Z', auto_code: 'Delivered', auto_status: 'انسلّمت' },
+    { id: 'nr-1', title: 'قطعة فاتورتها بلا سعر', status: 'transit', carrier: 'dhl', eur_price: 30, eur_total: 30, invoice_id: 983, created_at: '2026-12-05T00:00:00Z' }]);
+  await H.call('/rest/v1/import_log', [{ id: 983, inv_number: 'DE-NORATE', inv_type: 'germany', supplier: 'تجميع', inv_date: '2026-12-05', status: 'transit', total_amount: 0, items_snapshot: [], created_at: '2026-12-05T00:00:00Z' }]);
+  await H.call('/rest/v1/gmt_tracking_health', [{ id: 1, bots: [{ key: 'orders', name: 'تتبّع الأوردرات', ok_at: new Date().toISOString(), cron: { active: true, fails24: 0 } }, { key: 'inbound', name: 'تتبّع الوارد', ok_at: new Date(Date.now() - 5 * 3600e3).toISOString(), cron: { active: true, fails24: 0 } }, { key: 'eu', ok_at: new Date().toISOString() }] }]);
+  await pg.evaluate(() => { document.querySelectorAll('[data-euparcels]').forEach(x => x.remove()); }); await pg.evaluate(() => { ships.push({ id: 983, inv_number: 'DE-NORATE', inv_type: 'germany', supplier: 'تجميع', status: 'transit', total_amount: 0 }); openEuParcels(); }); await sleep(1200);
+  await pg.waitForSelector('[data-eu-health-bot]', { timeout: 5000 }).catch(() => {});
+  ok(await pg.evaluate(() => { const o = document.querySelector('[data-eu-health-bot="orders"]'), i = document.querySelector('[data-eu-health-bot="inbound"]'); return !!o && o.dataset.ok === '1' && !/واقف/.test(o.textContent) && !!i && i.dataset.ok === '0' && /واقف/.test(i.textContent) && !document.querySelector('[data-eu-health-bot="eu"]'); }), '(B1541) صحّة بوتات التتبّع التلاتة بسطر واحد: الأوردرات ✓ · الوارد ⚠️ واقف (أوروبا بسطرها)');
+  ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-group="act"] [data-eu-card="dl-1"]'); return !!c && /سلّمتها الشركة/.test(c.innerText) && /صارت بإيدي/.test(c.querySelector('[data-eu-got]').innerText); }), '(B1541) Delivered ⇒ «📬 سلّمتها الشركة» بـ«لازم تتصرّف» + «✅ صارت بإيدي» (مو وصلتني لحالها)');
+  ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card="nr-1"]'); return !!c && !!c.querySelector('[data-eu-norate]') && !c.querySelector('[data-eu-usd]'); }), '(B1541) فاتورة بلا سعر صرف ⇒ «⚠️ سعر صرف الفاتورة ناقص» بدل 1.10 مخترع');
+  await pg.evaluate(() => sessionStorage.removeItem('gmt_admin_mode'));
+  await pg.click('[data-eu-card="dl-1"] [data-eu-got]'); await sleep(700);
+  d = await H.call('/__dump', undefined, 'GET');
+  ok(d.gmt_eu_parcels.find(x => x.id === 'dl-1').status === 'delivered', '(B1541) غير الأدمن ما بيقدر يأكّد «وصلتني» (الاستلام للأدمن بس)');
+  ok(await pg.evaluate(async () => { const r = await GMTPoReceive.receive({ id: 1, inv_type: 'instant', status: 'transit' }, {}); return !!(r && r.error && /للأدمن/.test(r.error)); }), '(B1541) الاستلام الموحّد GMTPoReceive.receive للأدمن بس');
+  await pg.evaluate(() => sessionStorage.setItem('gmt_admin_mode', '1'));
+  await H.call('/rest/v1/gmt_eu_parcels?id=eq.dl-1', { updated_at: '2026-12-06T09:00:00Z', title: 'طرد سلّمته الشركة (عدّله غيري)' }, 'PATCH');
+  await pg.click('[data-eu-card="dl-1"] [data-eu-got]'); await sleep(800);
+  d = await H.call('/__dump', undefined, 'GET'); const DL = d.gmt_eu_parcels.find(x => x.id === 'dl-1');
+  ok(DL.status === 'arrived' && DL.updated_by === 'فاحص النظام', '(B1541) الأدمن ⇒ وصلتني + updated_by (للسجلّ)');
   /* (B1493) «اشتريت قبل» — المقارنة بسعر البائع الأصلي */
   await pg.click('[data-eu-new]'); await sleep(200);
   await pg.fill('[data-ef="title"]', 'عدسة كاميرا كانون'); await sleep(150);
