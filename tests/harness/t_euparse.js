@@ -1,0 +1,23 @@
+// (PUR-F24 · seq B1490/B1491) «الصق رسالة الشراء وهو بيعرف» — gmt-euparse.js (صافٍ · node)
+const P = require('../../gmt-euparse.js');
+let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
+const KA = 'Reserviert. DJI AIR 3S leerer\n\nVersandkarton\nVerfügbarkeit bestätigt\n\n13,40 €\n\nBetrag\n\nKäuferschutz\n\nVersand\n\nAktionsrabatt\n\n9,00 €\n\n0,91 €\n\n5,90 €\n\n-2,41 €\n53339169400249\nمدرب البوت عندنا لما اضيفني هيك اضيفها هيك الرساله اضيفها وهو يعرف\n مثلا نظيفه اشتريت كرتونه  فارغة';
+let r = P.parse(KA);
+ok(r.title === 'DJI AIR 3S leerer Versandkarton', 'Kleinanzeigen: العنوان بلا «Reserviert» ولا «Verfügbarkeit bestätigt»: ' + r.title);
+ok(r.eur_price === 9 && r.eur_protection === 0.91 && r.eur_shipping === 5.9 && r.eur_discount === 2.41 && r.total === 13.4 && r.check.ok, 'Kleinanzeigen: العناوين لحال والأرقام لحال ⇒ 9 + 0.91 + 5.90 − 2.41 = 13.40 ✓');
+ok(r.tracking === '53339169400249' && /كرتونه/.test(r.note) && !r.landed && !r.warnings.length, 'رقم التتبّع + السطور العربية ملاحظة');
+r = P.parse('Canon 700D Body\nBetrag: 110,00 €\nKäuferschutz: 5,45 €\nVersand: 5,90 €\nAktionsrabatt: -2,41 €\nGesamt: 118,94 €\nSendungsnummer 53338169402024');
+ok(r.eur_price === 110 && r.eur_protection === 5.45 && r.total === 118.94 && r.check.ok && r.tracking === '53338169402024', 'العنوان والقيمة بنفس السطر');
+r = P.parse('eBay Sony A7 III\nArtikelpreis EUR 850,00\nVersand EUR 6,99');
+ok(r.source === 'ebay' && r.eur_price === 850 && r.eur_shipping === 6.99 && r.title === 'eBay Sony A7 III', 'eBay: Artikelpreis EUR …');
+r = P.parse('DJI Mini 4 Pro كلفتني 420 يورو\n53339169400250');
+ok(r.title === 'DJI Mini 4 Pro' && r.eur_price === 420 && r.landed && r.tracking === '53339169400250', '(B1491) الكلفة النهائية بس: «كلفتني 420 يورو» ⇒ واصلة');
+r = P.parse('فلاش Godox V1 ١٢٠ يورو واصلة ٥٣٣٣٩١٦٩٤٠٠٢٥١');
+ok(r.title === 'فلاش Godox V1' && r.eur_price === 120 && r.landed && r.tracking === '53339169400251', 'أرقام عربية ٠-٩');
+r = P.parse('عدسة سيغما 30mm سعرها 150€ مع حماية 7.5€ وشحن 5.90€ رقم التتبع 00340434161094042557');
+ok(r.title === 'عدسة سيغما 30mm' && r.eur_price === 150 && r.eur_protection === 7.5 && r.eur_shipping === 5.9 && !r.landed && r.tracking === '00340434161094042557', '(B1491) تفصيل بالعربي: سعر + حماية + شحن');
+r = P.parse('Godox V1 ب 120€ وخصم 10€ تتبع 53339169400252');
+ok(r.eur_price === 120 && r.eur_discount === 10 && r.title === 'Godox V1', 'خصم بالعربي');
+r = P.parse('ما في شي هون');
+ok(r.warnings.length >= 1 && r.eur_price === 0, 'نصّ بلا سعر ⇒ تنبيه، بلا ما يخترع');
+console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);

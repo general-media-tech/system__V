@@ -517,6 +517,24 @@ class H(BaseHTTPRequestHandler):
                 r[br] = max(0, cur + delta)
                 if br in ('china', 'germany'): _transit_fix({str(pid)})
                 return self.reply(200, r[br])
+            if fn in ('gmt_eu_apply_split', 'gmt_eu_undo_split'):   # كالقاعدة: يختم/يمسح split_applied_at
+                rows = [r for r in tbl('gmt_eu_parcels') if str(r.get('id')) == str((body or {}).get('p_id'))]
+                if not rows: return self.reply(200, {'ok': False, 'error': 'القطعة مو موجودة'})
+                r = rows[0]
+                if fn == 'gmt_eu_apply_split':
+                    if len(r.get('parts') or []) < 2: return self.reply(200, {'ok': False, 'error': 'فكّك القطعة أوّلاً'})
+                    r['split_applied_at'] = __import__('datetime').datetime.utcnow().isoformat() + '+00:00'
+                    return self.reply(200, {'ok': True, 'inv': 'X', 'n': len(r.get('parts') or [])})
+                r['split_applied_at'] = None; return self.reply(200, {'ok': True})
+            if fn == 'gmt_eu_set_rate':   # (B1492) سعر صرف فاتورة التجميع — الدولار = اليورو × السعر
+                b = body or {}; rows = [r for r in tbl('import_log') if str(r.get('id')) == str(b.get('p_inv'))]
+                if not rows or rows[0].get('status') != 'transit': return self.reply(200, {'ok': False, 'error': 'الفاتورة انستلمت — سعرها ثابت'})
+                r = rows[0]; rate = float(b.get('p_rate') or 0); r['eur_rate'] = rate
+                for it in (r.get('items_snapshot') or []):
+                    e = it.get('eur') or {}
+                    if e.get('total') is not None: e['rate'] = rate; it['unit_price'] = round(round(float(e['total']) * rate, 2) / float(it.get('qty') or 1), 4)
+                r['total_amount'] = round(sum(float(it.get('unit_price') or 0) * float(it.get('qty') or 1) for it in (r.get('items_snapshot') or [])), 2)
+                return self.reply(200, {'ok': True, 'inv': r.get('inv_number'), 'rate': rate, 'total': r['total_amount']})
             if fn == 'gmt_eu_sweep':
                 return self.reply(200, {"ok": False, "error": "no_key", "checked": 0, "changed": 0, "moved": 0})
             if fn == 'gmt_server_now':                  # (POS-F05) ساعة الخادم — OPTS srv_now يزيّفها

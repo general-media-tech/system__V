@@ -12,6 +12,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(sm.open === 2 && sm.arrived === 1 && sm.problem === 1 && sm.eurOpen === 15 && sm.eurAll === 35, 'summary ' + JSON.stringify(sm));
   await H.seed();
   await H.call('/rest/v1/import_log', [{ id: 981, inv_number: 'DE-TEST-1', inv_type: 'germany', supplier: 'تجميع ألمانيا', inv_date: '2026-12-01', status: 'transit', total_amount: 0, items_snapshot: [], created_at: '2026-12-01T00:00:00Z' }]);
+  await H.call('/rest/v1/import_log', [{ id: 982, inv_number: 'EU-TEST-2', inv_type: 'germany', supplier: 'تجميع', inv_date: '2026-11-01', status: 'arrived', total_amount: 130.83, eur_rate: 1.1, created_at: '2026-11-01T00:00:00Z',
+    items_snapshot: [{ id: null, name: 'Canon 700D', qty: 1, unit_price: 130.83, unlinked: true, eur: { rate: 1.1, price: 110, protection: 5.45, eu_shipping: 5.9, discount: -2.41, total: 118.94 } }] }]);
   const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 1366, h: 900, mobile: false, wait: 6000 });
   ok(await pg.evaluate(() => EU_ok = !!window.GMTEuParcels && GMTEuParcels.carrierOf('53338169402024') === 'hermes'), 'الوحدة محمّلة بالصفحة');
   await pg.click('#btn-eu-parcels'); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 });
@@ -61,8 +63,84 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   ok(await pg.evaluate(() => { const b = document.querySelector('[data-eu-bot]'); return !!b && /17TRACK/.test(b.innerText) && !!b.querySelector('[data-eu-sync]'); }), 'شريط البوت: بانتظار مفتاح 17TRACK + زر تحديث');
   await pg.click('[data-eu-sync]'); await sleep(800);
   ok(await pg.evaluate(() => !document.querySelector('[data-eu-sync]').disabled && !!document.querySelector('[data-eu-auto]')), 'زر «حدّث الآن» اشتغل وانفكّ');
+  /* ── 🧩 تفكيك + 📷 صور ── */
+  const prods = (await H.call('/__dump', undefined, 'GET')).products;
+  const P1 = prods[0], P2 = prods[1];
+  await H.call('/rest/v1/gmt_eu_parcels', [
+    { id: 'sp-1', title: 'باقة كاميرا + عدسة', status: 'transit', carrier: 'dhl', eur_price: 300, invoice_id: 981, items: [{ qty: 1, name: 'باقة', product_id: 'combo-9' }], created_at: '2026-12-03T00:00:00Z' },
+    { id: 'sp-2', title: 'باقة كاميرا + عدسة (2)', status: 'transit', carrier: 'dhl', eur_price: 200, invoice_id: 981, items: [{ qty: 1, name: 'باقة', product_id: 'combo-9' }], created_at: '2026-12-04T00:00:00Z' }]);
+  await pg.click('[data-eu-x]'); await pg.click('#btn-eu-parcels'); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
+  const card = id => `[data-eu-card="${id}"]`;
+  await pg.click(card('sp-1') + ' [data-eu-split]'); await sleep(300);
+  ok(await pg.evaluate(() => document.querySelectorAll('[data-eu-split-box] [data-sp-row]').length === 2), 'محرّر التفكيك: قطعتين فاضيتين');
+  await pg.click(card('sp-1') + ' [data-sp-row="0"] [data-sp-n]'); await pg.fill(card('sp-1') + ' [data-sp-row="0"] [data-sp-n]', 'الكاميرا');
+  await pg.fill(card('sp-1') + ' [data-sp-row="1"] [data-sp-n]', 'العدسة');
+  await pg.fill(card('sp-1') + ' [data-sp-row="0"] [data-sp-sale]', '600'); await pg.fill(card('sp-1') + ' [data-sp-row="1"] [data-sp-sale]', '100');
+  await pg.click(card('sp-1') + ' [data-sp-dist]'); await sleep(150);
+  ok(await pg.evaluate(() => { const v = [...document.querySelectorAll('[data-eu-split-box] [data-sp-pct]')].map(x => x.value); return v.join() === '85.71,14.29'; }), '⚖️ توزيع 85.71 + 14.29');
+  ok(await pg.evaluate(() => /257\.13€/.test(document.querySelector('[data-sp-calc]').innerText) && /282\.84\$/.test(document.querySelector('[data-sp-calc]').innerText) && /100/.test(document.querySelector('[data-sp-total]').innerText)), 'المعاينة ≈ 257.13€ · 282.84$ والمجموع 100');
+  /* ربط منتج */
+  await pg.fill(card('sp-1') + ' [data-sp-row="0"] [data-sp-q]', P1.barcode); await sleep(900);
+  await pg.click(card('sp-1') + ' [data-sp-row="0"] [data-sp-pick="0"]'); await sleep(200);
+  await pg.fill(card('sp-1') + ' [data-sp-row="1"] [data-sp-q]', P2.barcode); await sleep(900);
+  await pg.click(card('sp-1') + ' [data-sp-row="1"] [data-sp-pick="0"]'); await sleep(200);
+  ok(await pg.evaluate(() => document.querySelector('[data-sp-row="0"] [data-sp-q]').value.length > 0), 'ربط المنتج عبر البحث');
+  await pg.click(card('sp-1') + ' [data-sp-save]'); await sleep(900);
+  d = await H.call('/__dump', undefined, 'GET'); const S1 = d.gmt_eu_parcels.find(x => x.id === 'sp-1');
+  ok(S1.parts.length === 2 && S1.parts[0].product_id === P1.id && S1.parts[1].product_id === P2.id && S1.parts[0].pct === 85.71, 'parts انحفظت مع ربط المنتجات');
+  ok((d.gmt_combo_templates || []).some(x => x.key === 'p:combo-9' && x.parts.length === 2), 'القالب انحفظ بالمفتاح p:combo-9');
+  ok(await pg.evaluate(() => /2 قطع|٢ قطع/.test(document.querySelector('[data-eu-card="sp-1"] [data-eu-parts]').innerText) && /الكاميرا/.test(document.querySelector('[data-eu-card="sp-1"] [data-eu-parts]').innerText)), 'سطر «🧩 N قطع» بالبطاقة');
+  /* تدريب: نفس المنتج ⇒ تعبئة من القالب */
+  await pg.click(card('sp-2') + ' [data-eu-split]'); await sleep(500);
+  ok(await pg.evaluate(() => { const b = document.querySelector('[data-eu-card="sp-2"] [data-eu-split-box]'); return !!b && /نفس تفكيك المرّة الماضية/.test(b.innerText) && b.querySelector('[data-sp-row="0"] [data-sp-n]').value === 'الكاميرا'; }), 'تعبئة مقترحة من القالب + الملاحظة');
+  await pg.click(card('sp-2') + ' [data-sp-close]');
+  /* تطبيق / تراجع */
+  await pg.evaluate(() => { window.__cf = 0; window.confirm = () => { window.__cf++; return true; }; });
+  await pg.click(card('sp-1') + ' [data-eu-apply]'); await sleep(700);
+  d = await H.call('/__dump', undefined, 'GET');
+  ok(!!d.gmt_eu_parcels.find(x => x.id === 'sp-1').split_applied_at && await pg.evaluate(() => /مطبّق على الفاتورة/.test(document.querySelector('[data-eu-card="sp-1"]').innerText) && !!document.querySelector('[data-eu-card="sp-1"] [data-eu-undo]')), 'تطبيق على الفاتورة: split_applied_at + شارة ✅');
+  await pg.click(card('sp-1') + ' [data-eu-undo]'); await sleep(700);
+  d = await H.call('/__dump', undefined, 'GET');
+  ok(!d.gmt_eu_parcels.find(x => x.id === 'sp-1').split_applied_at && await pg.evaluate(() => !!document.querySelector('[data-eu-card="sp-1"] [data-eu-apply]') && window.__cf === 2), 'تراجع: انمسح + رجع زرّ التطبيق (مع confirm)');
+  /* صور الوصول */
+  await pg.click(card('sp-1') + ' [data-eu-photos]'); await sleep(200);
+  ok(await pg.evaluate(() => document.querySelectorAll('[data-eu-ph-box] [data-ph-target] option').length === 3 && document.querySelector('[data-ph-prod]').checked && document.querySelectorAll('[data-ph-kind] option').length === 4), 'صناديق الصور: هدف (كلّها + قطعتين) · 4 أنواع · خيار المنتج مفعّل');
+  await pg.selectOption(card('sp-1') + ' [data-ph-target]', '0'); await pg.selectOption(card('sp-1') + ' [data-ph-kind]', 'box');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==', 'base64');
+  await pg.setInputFiles(card('sp-1') + ' [data-ph-file]', { name: 'a.png', mimeType: 'image/png', buffer: png }); await sleep(1500);
+  d = await H.call('/__dump', undefined, 'GET'); const S1b = d.gmt_eu_parcels.find(x => x.id === 'sp-1'), PR = d.products.find(x => x.id === P1.id);
+  ok(S1b.photos.length === 1 && S1b.photos[0].part === 0 && S1b.photos[0].kind === 'box' && /products-images\/eu\/sp-1\//.test(S1b.photos[0].url), 'parcel.photos فيها صورة (part=0, kind=box)');
+  ok(await pg.evaluate(() => { const t = document.querySelector('[data-eu-card="sp-1"] [data-eu-thumbs]'); return !!t && t.querySelectorAll('a[target="_blank"]').length === 1 && /1/.test(t.innerText); }), 'الصورة المصغّرة ظاهرة مع العدّاد');
+  ok(PR && (PR.images || []).indexOf(S1b.photos[0].url) >= 0 && PR.image_url === S1b.photos[0].url && PR.image_meta && PR.image_meta[S1b.photos[0].url] && PR.image_meta[S1b.photos[0].url].k === 'box', 'صور المنتج: images + image_url + image_meta');
+  await pg.setViewportSize({ width: 390, height: 844 }); await sleep(300);
+  await pg.click(card('sp-2') + ' [data-eu-split]'); await sleep(500);
+  ok(await pg.evaluate(() => { const b = document.querySelector('[data-euparcels] > div'); return document.documentElement.scrollWidth <= 392 && b.scrollWidth <= b.clientWidth + 1; }), 'محرّر التفكيك عالهاتف 390: بلا تمرير أفقي');
+  await pg.click(card('sp-2') + ' [data-sp-close]');
+  /* (B1492) متوسّط سعر الصرف لكلّ فاتورة — زرّ 💱 ⇒ rpc ⇒ الدولار بالبطاقة */
+  ok(await pg.evaluate(() => { const b = document.querySelector('[data-eu-rate="981"]'); return !!b && /1€ = 1\.1\$/.test(b.textContent); }), '(B1492) زرّ سعر صرف فاتورة التجميع المفتوحة (افتراضي 1.1)');
+  pg.once('dialog', dg => dg.accept('1.2'));
+  await pg.click('[data-eu-rate="981"]'); await sleep(600);
+  d = await H.call('/__dump', undefined, 'GET');
+  ok(Number((d.import_log || []).find(x => x.id === 981).eur_rate) === 1.2 && await pg.evaluate(() => /1€ = 1\.2\$/.test(document.querySelector('[data-eu-rate="981"]').textContent) && [...document.querySelectorAll('[data-eu-usd]')].some(e => /1€ = 1\.2\$/.test(e.textContent))), '(B1492) السعر انحفظ بالفاتورة + البطاقات بالدولار على 1.2');
+  /* (B1493) «اشتريت قبل» — المقارنة بسعر البائع الأصلي */
+  await pg.click('[data-eu-new]'); await sleep(200);
+  await pg.fill('[data-ef="title"]', 'عدسة كاميرا كانون'); await sleep(150);
+  ok(await pg.evaluate(() => /اشتريت قبل/.test(document.querySelector('[data-eu-hist]').textContent) && /سعر البائع/.test(document.querySelector('[data-eu-hist]').textContent)), '(B1493) «📊 اشتريت قبل» بسعر البائع الأصلي والواصل');
+  await pg.click('[data-eu-cancel-form]'); await sleep(150);
+  /* (B1490/B1491) الصق رسالة الشراء ⇒ تعبئة لحالها */
+  await pg.evaluate(() => { const x = document.querySelector('[data-eu-cancel-form]'); if (x) x.click(); });
+  await pg.click('[data-eu-new]'); await sleep(200);
+  await pg.fill('[data-eu-paste]', 'Reserviert. DJI AIR 3S leerer\n\nVersandkarton\nVerfügbarkeit bestätigt\n\n13,40 €\n\nBetrag\n\nKäuferschutz\n\nVersand\n\nAktionsrabatt\n\n9,00 €\n\n0,91 €\n\n5,90 €\n\n-2,41 €\n53339169400249');
+  await pg.click('[data-eu-parse]'); await sleep(150);
+  ok(await pg.evaluate(() => { const q = k => document.querySelector('[data-ef="' + k + '"]').value; return q('title') === 'DJI AIR 3S leerer Versandkarton' && q('tracking') === '53339169400249' && q('carrier') === 'hermes' && q('eur_price') === '9' && q('eur_discount') === '2.41' && document.querySelector('[data-eu-prev-val]').textContent === '13.4' && /تعبّت/.test(document.querySelector('[data-eu-parse-msg]').textContent); }), '(B1490) لصق ملخّص Kleinanzeigen ⇒ الاسم + التتبّع + هيرمس + 13.40€');
+  await pg.fill('[data-eu-paste]', 'DJI Mini 4 Pro كلفتني 420 يورو 53339169400250'); await pg.click('[data-eu-parse]'); await sleep(150);
+  ok(await pg.evaluate(() => { const q = k => document.querySelector('[data-ef="' + k + '"]').value; return q('title') === 'DJI Mini 4 Pro' && q('eur_price') === '420' && /واصلة/.test(q('note')); }), '(B1491) «الاسم + الكلفة + التتبّع» ⇒ كلفة واصلة');
+  await pg.click('[data-eu-cancel-form]'); await sleep(150);
   await pg.setViewportSize({ width: 390, height: 844 }); await sleep(300);
   ok(await pg.evaluate(() => { const b = document.querySelector('[data-euparcels] > div'); return document.documentElement.scrollWidth <= 392 && b.scrollWidth <= b.clientWidth + 1; }), 'عالهاتف 390: بلا تمرير أفقي');
+  /* (B1493) «فاتوره فيها صف لليورو» + «سعر الشراء الاصلي» */
+  await pg.evaluate(() => { document.querySelectorAll('[data-euparcels]').forEach(x => x.remove()); openInvFromList('982'); }); await sleep(900);
+  ok(await pg.evaluate(() => { const l = document.querySelector('#invPage [data-inv-eur]'), t = document.querySelector('#invPage [data-inv-eur-total]'); return !!l && /118\.94€/.test(l.textContent) && /سعر البائع 110\.00€/.test(l.textContent) && !!t && /118\.94€ · 110\.00€/.test(t.textContent) && /1€ = 1\.1\$/.test(t.textContent); }), '(B1493) الفاتورة الأوروبية: سطر اليورو لكلّ قطعة + صفّ «باليورو (واصل · سعر البائع الأصلي)»');
   const real = errs.filter(e => !/favicon|404|400|406|status of 503/.test(e));
   ok(!real.length, 'لا أخطاء JS: ' + JSON.stringify(real.slice(0, 2)));
   await browser.close();
