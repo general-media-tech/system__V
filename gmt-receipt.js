@@ -1659,6 +1659,59 @@
     } finally { try { URL.revokeObjectURL(L.url); } catch (_) {} }
   }
 
+  /* ══ (ORD-F44 · المالك seq A1441–A1442 «من الان وصاعدا تقرا الرقم من الايصال فورا · اعرف مكانه بالايصال») جوال «المرسل إليه» ══
+     مكانه بإيصال المفتي: الجدول العلوي فيه نصّين — **اليمين للمرسل** (الاسم · المصدر · الموبايل) و**اليسار للمرسل إليه** (الاسم · الوجهة · الموبايل)
+     ⇐ جوال المستلم = خانة «الموبايل» بالنصّ اليسار. منقرا النصّ اليسار لحاله أوّلاً: أوّل جوال فيه (من فوق لتحت) هو جوال المستلم
+     (هواتف المكاتب بالتذييل منستبعدها). إذا ما انقرا: سطر الموبايل الكامل فيه جوالين ⇐ اللي باليسار.
+     ما منخمّن: إذا ما في مكان واضح ⇐ null والموظّف بيكتبه. known (آخر ٤ لمستلمينا) بس للتأكيد — مو للاختيار
+     (لمّا إحنا منبعت لفرع: المرسل كمان رقمنا ⇐ «المعروف» ما بيفرّق بين الخانتين، المكان بيفرّق). */
+  function phonesOf(line) {
+    var g = latin(String(line || '')).match(/\d+/g) || [], out = [];
+    for (var i = 0; i < g.length; i++) {
+      for (var j = i, s = ''; j < g.length && j < i + 4; j++) {
+        s += g[j]; var m = s.match(/^(?:00963|963)?0?(9\d{8})$/);
+        if (m) { out.push(m[1]); i = j; break; }
+        if (s.length > 14) break;
+      }
+    }
+    return out;
+  }
+  function officePhone(p) { return muftiPhones().some(function (o) { return o.indexOf(p) !== -1 || p.indexOf(o) !== -1; }); }
+  /* text: نصّ القراءة · o.left: النصّ اليسار من الإيصال لحاله · o.rtl: القارئ العربي (ترتيب السطر من اليمين) · o.known: آخر ٤ معروفة */
+  function receiverPhoneOf(text, o) {
+    o = o || {}; var known = (o.known || []).map(String), rows = [];
+    String(text || '').split(/\n+/).forEach(function (ln) { var ps = phonesOf(ln).filter(function (p) { return !officePhone(p); }); if (ps.length) rows.push(ps); });
+    if (!rows.length) return null;
+    var pick = function (p, how) { return { phone: '0' + p, phone4: p.slice(-4), how: how, known: known.indexOf(p.slice(-4)) !== -1 }; };
+    if (o.left) return pick(rows[0][0], 'left');
+    var two = rows.filter(function (r) { return r.length >= 2; })[0];
+    if (two) return pick(o.rtl ? two[two.length - 1] : two[0], 'row');
+    return null;
+  }
+  async function readRecvPhone(file, opts) {
+    opts = opts || {};
+    var cancelled = function () { return !!(opts.cancel && opts.cancel()); }, L = await loadImage(file);
+    try {
+      var eng = await getOCR(), ara = null;
+      try { ara = await getARA(); } catch (_) {}
+      /* النصّ اليسار كامل ⇐ نصّ الجدول اليسار مكبَّر ⇐ الصفحة كاملة (سطر الموبايل بجوالين) · وإذا الصورة مدارة (موبايل بالطول) ⇐ ٩٠°/٢٧٠° على النصّ اليسار */
+      var R0 = opts.rot || 0, cvs = {}, cvOf = function (rot) { return cvs[rot] || (cvs[rot] = canvasOf(L.im, rot, 2000)); };
+      var tries = [{ r: [0, 0, 0.5, 1], left: true, rot: R0 }, { r: [0, 0.35, 0.5, 0.4], left: true, rot: R0 }, { r: null, left: false, rot: R0 }];
+      if (opts.rot == null) tries.push({ r: [0, 0, 0.5, 1], left: true, rot: 90 }, { r: [0, 0, 0.5, 1], left: true, rot: 270 });
+      for (var i = 0; i < tries.length && !cancelled(); i++) {
+        var cv = cvOf(tries[i].rot), c = tries[i].r ? subCanvas(cv, tries[i].r, 1400) : cv, engs = [[eng, false]].concat(ara ? [[ara, true]] : []);
+        for (var e = 0; e < engs.length && !cancelled(); e++) {
+          var res = null; try { res = await engs[e][0].recognize(toPGM(c)); } catch (_) { continue; }
+          var txt = (res && res.data && res.data.text) || '';
+          if (opts.trace) opts.trace.push(i + '/' + e + ': ' + txt);
+          var got = receiverPhoneOf(txt, { left: tries[i].left, rtl: engs[e][1], known: opts.known });
+          if (got) { got.via = (tries[i].left ? 'يسار الإيصال' : 'سطر الموبايل') + (engs[e][1] ? ' · عربي' : ''); return got; }
+        }
+      }
+      return null;
+    } finally { try { URL.revokeObjectURL(L.url); } catch (_) {} }
+  }
+
   /* (TASK-0122) تحميل القارئ مسبقاً — يُستدعى حين تفتح نافذة الشحن للمفتي أو تختار صورة: المكتبة والنموذج يُحمَّلان
      أثناء شاشة الماسح بدل أن يبدأ تحميلهما بعد ضغطة «تمّ». لا يقرأ شيئاً ولا يُفشل شيئاً. */
   function warm() {
@@ -1701,5 +1754,5 @@
       .sort(function (a, b) { return (b.conf + Math.min(b.number.length, 6) * 4) - (a.conf + Math.min(a.number.length, 6) * 4); }).slice(0, 6);
     return { candidates: cands, city: city };
   }
-  global.GMTReceipt = { readPlate: readPlate, _bankOther: bankOther, _receiverOf: receiverOf, readReceiver: readReceiver, warm: warm, processIn: processIn, _araBox: araBox, _araCanvas: araCanvas, _CELL: CELL, _foreignFooter: foreignFooter, _companyOf: companyOf, _otherOf: otherOf, readOther: readOther, _qadNumber: qadNumber, _masFromQR: masFromQR, _matchOther: matchOther, _otherSource: otherSource, _core: CORE_FILE, readTracking: readTracking, readMufti: readMufti, _skel: skel, _sourceSegment: sourceSegment, _matchBranch: matchBranch, _receiptType: receiptType, extractNumber: extractNumber, _latin: latin, _rank: rankCandidates, _digitsOfWord: digitsOfWord, _crop: crop, _enhance: enhance };
+  global.GMTReceipt = { readRecvPhone: readRecvPhone, _receiverPhoneOf: receiverPhoneOf, _phonesOf: phonesOf, readPlate: readPlate, _bankOther: bankOther, _receiverOf: receiverOf, readReceiver: readReceiver, warm: warm, processIn: processIn, _araBox: araBox, _araCanvas: araCanvas, _CELL: CELL, _foreignFooter: foreignFooter, _companyOf: companyOf, _otherOf: otherOf, readOther: readOther, _qadNumber: qadNumber, _masFromQR: masFromQR, _matchOther: matchOther, _otherSource: otherSource, _core: CORE_FILE, readTracking: readTracking, readMufti: readMufti, _skel: skel, _sourceSegment: sourceSegment, _matchBranch: matchBranch, _receiptType: receiptType, extractNumber: extractNumber, _latin: latin, _rank: rankCandidates, _digitsOfWord: digitsOfWord, _crop: crop, _enhance: enhance };
 })(typeof window !== 'undefined' ? window : self);

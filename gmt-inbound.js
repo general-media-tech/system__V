@@ -129,16 +129,20 @@
     var fb = curBranch(), defBr = ''; brs.forEach(function (b) { if (b.t === fb) defBr = b.v; });
     /* (ORD-F31 · A1383 «بكفّي ارفع صورة الإيصال وهو بيقرا المعلومات وبيسجّل لحاله») الرقم ⇐ موقع الشركة ⇐ المرسل + مكتبه + فرعنا من مكتب الوجهة */
     if (got.number) { try { showToast('📸 الرقم ' + got.number + ' — عم إسأل الشركة مين باعتها ولوين…', 'info'); } catch (_) {} }
-    var lk = got.number ? await lookupSender(got.number, got.company) : null;
+    /* (ORD-F44 · seq A1442) جوال المستلم من الإيصال فوراً (خانة «الموبايل» باليسار) ⇐ بيدخل بسؤال الشركة وبيتسجّل مع الشحنة */
+    var rcv = null;
+    if (file && (got.company || 'المفتي') === 'المفتي' && g.GMTReceipt && GMTReceipt.readRecvPhone) { try { rcv = await GMTReceipt.readRecvPhone(file, got.rot != null ? { rot: got.rot } : {}); } catch (_) { rcv = null; } }
+    var r4 = rcv && rcv.phone4 ? rcv.phone4 : '';
+    var lk = got.number ? await lookupSender(got.number, got.company, r4) : null;
     var dKey = lk && lk.to ? branchOfText(lk.to) : '';
     var dupN = got.number && byTracking(got.number);
     var v = null;
     if (file && got.sure && lk && lk.found && lk.name && dKey && !dupN) {   /* كلّ شي واضح ⇐ بتنسجّل لحالها (الرقم من الباركود — مو تقديري) */
-      v = { reason: 'sent', sender_name: lk.name, sender_phone: '', company: got.company || 'المفتي', number: got.number, dest_branch: dKey, link_ref: '', note: lk.from ? 'من مكتب ' + lk.from : '', _auto: true };
+      v = { reason: 'sent', sender_name: lk.name, sender_phone: '', company: got.company || 'المفتي', number: got.number, phone4: r4, dest_branch: dKey, link_ref: '', note: lk.from ? 'من مكتب ' + lk.from : '', _auto: true };
     }
     if (!v) v = await UI.free({ msg: got.number ? 'الماسح قرا الرقم ' + got.number + (lk && lk.name ? ' — والشركة قالت المرسل «' + lk.name + '»' : '') + ' — تأكّد وكمّل' : 'صوّر الإيصال هون ⇐ الرقم والمرسل بيتعبّوا لحالهن · أو اربطها بفاتورة شراء أو نقل جاي — بتنتابع متل الأوردر لحدّ ما تستلمها',
       file: file, got: got, lk: lk, brs: brs,
-      values: { kind: (pre && pre.kind) || 'sent', sender_name: (lk && lk.name) || '', sender_phone: '', company: got.company || 'المفتي', number: got.number || '', phone4: '', dest_branch: dKey || defBr || (brs[0] && brs[0].v), link_ref: '', note: lk && lk.from ? 'من مكتب ' + lk.from : '' },
+      values: { kind: (pre && pre.kind) || 'sent', sender_name: (lk && lk.name) || '', sender_phone: '', company: got.company || 'المفتي', number: got.number || '', phone4: r4, dest_branch: dKey || defBr || (brs[0] && brs[0].v), link_ref: '', note: lk && lk.from ? 'من مكتب ' + lk.from : '' },
       submit: function (x) { var kd = String(x.kind || x.reason || 'sent'), inv = /^(po|trf):/.test(kd);
         if (!inv && !String(x.sender_name || '').trim()) return { error: 'اكتب مين باعتها', field: 'sender_name' };
         if (inv && !String(x.number || '').trim()) return { error: 'اكتب رقم الإيصال (أو صوّره فوق) لتنربط بالفاتورة', field: 'number' };
@@ -233,14 +237,22 @@
         try { var th = w.querySelector('[data-inw-thumb]'); th.src = URL.createObjectURL(file); th.style.display = 'block'; } catch (_) {}
         w.querySelector('[data-inw-ztxt]').textContent = 'الإيصال انرفع ✅ — بدّلو؟'; st.textContent = '📷 عم إقرا الرقم…';
         got = await readFile(file);
-        if (!got.number) { st.textContent = '⚠️ ما قدرت إقرا الرقم — اكتبه بالخانة (الصورة رح تنحفظ)'; return; }
+        /* (ORD-F44 · seq A1442 «تقرا الرقم من الايصال فورا · اعرف مكانه») جوال المستلم من خانة «الموبايل» بنصّ الإيصال اليسار ⇐ آخر ٤ بالخانة لحالها */
+        var rcv = null;
+        if ((q('company').value === 'المفتي' || got.company === 'المفتي') && !String(q('phone4').value || '').trim() && g.GMTReceipt && GMTReceipt.readRecvPhone) {
+          st.textContent = '📱 عم إقرا جوال المستلم من الإيصال…';
+          try { rcv = await GMTReceipt.readRecvPhone(file, got.rot != null ? { rot: got.rot } : {}); } catch (_) { rcv = null; }
+          if (rcv && rcv.phone4) setIf('phone4', rcv.phone4);
+        }
+        var rcvTxt = rcv && rcv.phone4 ? ' · 📱 جوال المستلم ••' + rcv.phone4 + ' (من الإيصال)' : '';
+        if (!got.number) { st.textContent = '⚠️ ما قدرت إقرا الرقم — اكتبه بالخانة (الصورة رح تنحفظ)' + rcvTxt; return; }
         setIf('number', got.number, true); if (got.company) { q('company').value = got.company; sync(); }
         var dp = byTracking(got.number); if (dp) { st.textContent = '⚠️ الرقم ' + got.number + ' مسجّل أصلاً (' + (dp.inv_number || '') + ')'; return; }
         st.textContent = '🔎 الرقم ' + got.number + ' — عم إسأل الشركة مين باعتها ولوين…';
         lk = await lookupSender(got.number, q('company').value, q('phone4').value);
         if (lk && lk.found) { setIf('sender_name', lk.name); var dk = lk.to ? branchOfText(lk.to) : ''; if (dk) q('dest_branch').value = dk; if (lk.from) setIf('note', 'من مكتب ' + lk.from);
-          st.textContent = '✅ الرقم ' + got.number + (lk.name ? ' · المرسل «' + lk.name + '»' : '') + (lk.to ? ' · لـ' + lk.to : '') + ' — تأكّد وسجّل'; }
-        else st.textContent = '✅ الرقم ' + got.number + (lk && lk.found === false ? ' — الشركة ما لقتو لسّا (يمكن لسّا ما انشحن) · كمّل الباقي' : ' — كمّل الباقي');
+          st.textContent = '✅ الرقم ' + got.number + rcvTxt + (lk.name ? ' · المرسل «' + lk.name + '»' : '') + (lk.to ? ' · لـ' + lk.to : '') + ' — تأكّد وسجّل'; }
+        else st.textContent = '✅ الرقم ' + got.number + rcvTxt + (lk && lk.found === false ? ' — الشركة ما لقتو لسّا (يمكن لسّا ما انشحن) · كمّل الباقي' : ' — كمّل الباقي');
       });
       sync();
       try { if (o.file && got && got.number) st.textContent = '✅ الرقم ' + got.number; } catch (_) {}
@@ -459,6 +471,7 @@
       if (r && r.timeout) { try { showToast('⏱️ ما قدرت إقرا الرقم بسرعة — اكتبه بالخانة (الصورة رح تنحفظ)', 'warning'); } catch (_) {} return out; }
       var T = (r && r.tracking) || {}; out.number = T.number || ''; out.sure = T.status === 'match' || T.status === 'barcode';
       out.company = (r && r.other && r.other.company) || (r && r.company && r.company !== 'المفتي' ? r.company : '') || (out.number ? 'المفتي' : '');
+      out.rot = r && r.rot != null ? r.rot : (r && r.other && r.other.rot != null ? r.other.rot : null);   /* (ORD-F44) اتّجاه الصورة لقارئ جوال المستلم */
     } catch (_) { stop = true; clearTimeout(timer); }
     return out;
   }
