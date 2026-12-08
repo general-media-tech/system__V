@@ -2,6 +2,7 @@
 """استلام تسليم ذراع خارجي (م٥ · seq B1578–B1585) — بيقرا القرار للجلسة، ما بيكتب شي على المستودع لحاله.
 
 الاستعمال:
+  python3 tools/cc_review_delivery.py --zip DELIVERY-GMT-PKG-….zip [--apply]     ← أيّ جلسة A/B/C (seq B1602)
   python3 tools/cc_review_delivery.py --manifest <manifest.json> <مجلّد_التسليم> [--apply]
 
 شو بيعمل:
@@ -40,30 +41,71 @@ def js_check(path, text):
     return errs
 
 
+def names(text):
+    """الدوال والـid بالملفّ — لكشف شي انحذف (B1583 §١٢: فحص المعرّفات والدوال والأحداث)."""
+    return set(re.findall(r'function\s+([A-Za-z_$][\w$]*)', text)) | {'#' + x for x in re.findall(r'\bid="([^"]+)"', text)}
+
+
+def blob(commit, path):
+    r = subprocess.run(['git', '-C', ROOT, 'rev-parse', f'{commit}:{path}'], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ''
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--manifest', required=True)
-    ap.add_argument('delivery')
+    ap.add_argument('--manifest')
+    ap.add_argument('--zip', help='ZIP التسليم كما رجّعه Claude العادي (فيه manifest.json) — أيّ جلسة A/B/C بتستلمه مباشرة (seq B1602)')
+    ap.add_argument('delivery', nargs='?')
     ap.add_argument('--apply', action='store_true')
     a = ap.parse_args()
+    if a.zip:
+        import zipfile
+        tmpd = tempfile.mkdtemp(prefix='cc_zip_')
+        with zipfile.ZipFile(a.zip) as z:
+            nl = [x for x in z.namelist() if not x.endswith('/')]
+            roots = {x.split('/')[0] for x in nl}
+            strip = len(roots) == 1 and all('/' in x for x in nl)
+            for n in z.namelist():
+                if n.endswith('/') or '..' in n or n.startswith('/') or '__MACOSX' in n:
+                    continue
+                parts = n.split('/')
+                if strip:
+                    parts = parts[1:]
+                if parts and parts[0] == 'files':
+                    parts = parts[1:]
+                if not parts or parts[0] == 'reference':
+                    continue
+                dst = os.path.join(tmpd, *parts)
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                open(dst, 'wb').write(z.read(n))
+        a.delivery = tmpd
+        a.manifest = a.manifest or os.path.join(tmpd, 'manifest.json')
+    if not (a.manifest and a.delivery):
+        ap.error('بدّه --zip أو --manifest + مجلّد التسليم')
     man = json.load(open(a.manifest, encoding='utf8'))
     base, allowed = man['baseline_commit'], set(man.get('allowed_files') or [])
     out_dir = tempfile.mkdtemp(prefix='cc_delivery_')
-    rep = {'package': man.get('package'), 'baseline': base, 'merged': [], 'conflicts': [], 'rejected': [], 'syntax': [], 'unchanged': [], 'out_dir': out_dir}
+    rep = {'package': man.get('package'), 'item': man.get('item'), 'items': man.get('items') or [man.get('item')], 'plan': man.get('plan'), 'owner_messages': man.get('owner_messages'), 'workstream': man.get('workstream'), 'baseline': base, 'merged': [], 'conflicts': [], 'rejected': [],
+           'syntax': [], 'unchanged': [], 'removed': [], 'fingerprint_mismatch': [], 'missing': [], 'repo_moved': [], 'out_dir': out_dir}
+    fps = man.get('fingerprints') or {}
+    for f, h in fps.items():   # الحزمة انبنت على نفس النسخة؟
+        b = blob(base, f)
+        if b and not b.startswith(h):
+            rep['fingerprint_mismatch'].append(f)
 
     files = []
     for dp, _, fs in os.walk(a.delivery):
         for f in fs:
             rel = os.path.relpath(os.path.join(dp, f), a.delivery).replace(os.sep, '/')
-            if rel in ('manifest.json', 'CHANGES.md') or rel.startswith('.'):
+            if re.match(r'(manifest\.json|CHANGES\.md|REPORT\.md|PROGRESS\.md|START\.md|PACKAGE.*\.md|README\.md|CONSTITUTION\.md|REQUESTS\.md|CONTEXT\.md|PLAN\.md|MISSING_FILES\.md)$', rel) or rel.startswith('.') or rel.startswith('reference/'):
                 continue
-            files.append(rel)
+            files.append((re.sub(r'^files/', '', rel), rel))
 
-    for rel in sorted(files):
+    for rel, rel_open in sorted(files):
         if rel not in allowed or FORBIDDEN.search(rel):
             rep['rejected'].append(rel)
             continue
-        theirs = open(os.path.join(a.delivery, rel), 'rb').read()
+        theirs = open(os.path.join(a.delivery, rel_open), 'rb').read()
         b = git_show(base, rel)
         cur_p = os.path.join(ROOT, rel)
         cur = open(cur_p, 'rb').read() if os.path.exists(cur_p) else None
@@ -73,6 +115,11 @@ def main():
         if theirs == b:
             rep['unchanged'].append(rel)
             continue
+        if cur != b:
+            rep['repo_moved'].append(rel)   # الملفّ تغيّر بالمستودع بعد الأساس ⇐ الدمج الثلاثي بيحفظ الشغلين
+        gone = sorted(names(b.decode('utf8', 'replace')) - names(theirs.decode('utf8', 'replace')))
+        if gone:
+            rep['removed'].append({'file': rel, 'names': gone[:20]})
         tmp = {}
         for k, v in (('cur', cur), ('base', b), ('theirs', theirs)):
             p = os.path.join(out_dir, k + '_' + rel.replace('/', '__'))
@@ -94,11 +141,28 @@ def main():
         if a.apply:
             open(cur_p, 'wb').write(merged)
 
-    if not man.get('done', True):
-        rep['note'] = 'الذراع قال إنه ما خلّص (done=false) — اقرا CHANGES.md'
-    rep['verdict'] = 'قبول مبدئي ⇐ شغّل الاختبارات' if rep['merged'] and not (rep['conflicts'] or rep['rejected'] or rep['syntax']) else 'رجوع للذراع بتعليمات تصحيح' if (rep['rejected'] or rep['syntax']) else 'بدّه مراجعة الجلسة'
+    delivered = {f for f, _ in files}
+    rep['missing'] = sorted(f for f in (man.get('expected_files') or []) if f not in delivered)
+    # القرار (B1583 §١٢ المرحلة الثالثة)
+    if any(FORBIDDEN.search(f) for f in rep['rejected']):
+        d = ('Rejected', 'مرفوض — لمس ملفّات ممنوعة')
+    elif rep['rejected'] or rep['syntax']:
+        d = ('Needs correction', 'رجوع للذراع بتعليمات تصحيح')
+    elif rep['fingerprint_mismatch']:
+        d = ('Needs correction', 'الحزمة مبنية على نسخة غير الأساس المكتوب')
+    elif rep['removed'] or rep['conflicts']:
+        d = ('Requires architecture review', 'بدّه مراجعة الجلسة — حذف دوال/عناصر أو تعارض دمج')
+    elif not rep['merged']:
+        d = ('Needs correction', 'ما في تعديل فعلي')
+    elif man.get('done') is False:
+        d = ('Waiting for integration', 'الذراع قال ما خلّص — كمّل بنصّ الاستكمال')
+    elif rep['repo_moved'] or rep['missing']:
+        d = ('Accepted with minor issues', 'قبول مبدئي — راجع الدمج الثلاثي/الملفّات الناقصة ثمّ الاختبارات')
+    else:
+        d = ('Accepted', 'قبول مبدئي ⇐ شغّل الاختبارات')
+    rep['decision'], rep['verdict'] = d
     print(json.dumps(rep, ensure_ascii=False, indent=2))
-    return 0 if rep['verdict'].startswith('قبول') else 1
+    return 0 if d[0].startswith('Accepted') else 1
 
 
 if __name__ == '__main__':

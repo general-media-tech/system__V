@@ -1,0 +1,403 @@
+/* gmt-cc-ext.js — نظام التفويض الخارجي لمركز القيادة (seq B1599–B1602 · وثائق B1578–B1585)
+ * لكلّ خطّة/ذراع/بند قابل للتفويض: مساحة مستقلّة ⇐ حزمة ZIP كاملة (الدستور · طلبات المالك حرفياً · السياق · الملفّات · خطّة التنفيذ · النصوص)
+ * ⇐ Claude العادي ⇐ رفع النتيجة بنفس المكان ⇐ فحص ومقارنة ثلاثية (الأساس · المُرجَع · الحالي) ⇐ قرار مبدئي — الاعتماد والدمج والنشر عند Claude Code فقط.
+ * السجلّ محلّي بالجهاز (cc_pkgs) — ما في كتابة على القاعدة من هون.
+ * يعتمد على window.CCH (مساعدات الصفحة: D · IDX · esc · idLink · sc · chip · copy · ago · n · pkgFiles · pkgText · wsDone).
+ */
+(function (global) {
+  'use strict';
+  var H = function () { return global.CCH; };
+  var RAW = 'https://raw.githubusercontent.com/general-media-tech/system__V/';
+  var KIT_VER = 'kit-2';
+  var FORBID = /(^|\/)(sw\.js|gmt-core\.js|gmt-config\.js)$|\.sql$/;
+  var SKIP = /^(manifest\.json|CHANGES\.md|REPORT\.md|PROGRESS\.md|START\.md|PACKAGE.*\.md|README\.md|CONSTITUTION\.md|REQUESTS\.md|CONTEXT\.md|PLAN\.md|MISSING_FILES\.md)$/i;
+  var STATES = { ready: 'جاهزة للتنزيل', downloaded: 'نزلت', external: 'قيد التنفيذ خارجياً', waiting: 'بانتظار استكمال', delivered: 'رجعت النتيجة', review: 'قيد مراجعة Claude Code',
+    conflict: 'في تعارض', accepted: 'مقبولة', rejected: 'مرفوضة', correction: 'بدها تصحيح', stale: 'بدها تحديث الحزمة' };
+  var ST_CLS = { accepted: 's-done', rejected: 'sA', conflict: 'sA', correction: 's-partial', stale: 's-partial', review: 's-studied', delivered: 's-studied' };
+
+  /* ───── تخزين محلّي (لا كتابة فوق: كلّ تسليم بينضاف) */
+  function load() { try { return JSON.parse(localStorage.getItem('cc_pkgs') || '{}'); } catch (e) { return {}; } }
+  function save(o) { try { localStorage.setItem('cc_pkgs', JSON.stringify(o)); } catch (e) {} }
+  function journal(ev) {   // سجلّ أحداث بيقراه العقل (B1597 §٢ · B1600)
+    try { var j = JSON.parse(localStorage.getItem('cc_ops_journal') || '[]'); j.push(Object.assign({ at: new Date().toISOString() }, ev)); localStorage.setItem('cc_ops_journal', JSON.stringify(j.slice(-500))); } catch (e) {}
+  }
+  function upsert(pk, patch, ev) {
+    var o = load(); o[pk.id] = Object.assign({ id: pk.id, scope: pk.scope, key: pk.key, tool: pk.tool, arm: pk.arm, items: pk.items, created: pk.created, history: [], deliveries: [] }, o[pk.id] || {}, patch || {});
+    if (ev) { o[pk.id].history.push(Object.assign({ at: new Date().toISOString() }, ev)); journal(Object.assign({ pkg: pk.id, tool: pk.tool, items: pk.items }, ev)); }
+    save(o); return o[pk.id];
+  }
+  function stateOf(id) { var p = load()[id]; return p ? p.state : 'ready'; }
+
+  /* ───── أدوات ملفّات */
+  function loadZip() {
+    if (global.JSZip) return Promise.resolve(global.JSZip);
+    return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'lib/jszip.min.js'; s.onload = function () { ok(global.JSZip); }; s.onerror = no; document.head.appendChild(s); });
+  }
+  function readFiles(list) {
+    var out = {};
+    return Promise.all(list.map(function (f) {
+      if (/\.zip$/i.test(f.name)) return loadZip().then(function (Z) { return Z.loadAsync(f); }).then(function (z) {
+        return Promise.all(Object.keys(z.files).filter(function (k) { return !z.files[k].dir && !/(^|\/)(__MACOSX|\.)/.test(k); }).map(function (k) { return z.files[k].async('string').then(function (t) { out[k] = t; }); }));
+      });
+      return f.text().then(function (t) { out[f.name] = t; });
+    })).then(function () {
+      var ks = Object.keys(out), pre = ks.length && ks.every(function (k) { return k.indexOf('/') > 0 && k.split('/')[0] === ks[0].split('/')[0]; }) ? ks[0].split('/')[0] + '/' : '';
+      var o2 = {}; ks.forEach(function (k) { var n = k.slice(pre.length).replace(/^files\//, ''); if (!/^reference\//.test(n)) o2[n] = out[k]; });
+      return o2;
+    });
+  }
+  function gitBlob(text) {
+    var b = new TextEncoder().encode(text), h = new TextEncoder().encode('blob ' + b.length + '\0'), all = new Uint8Array(h.length + b.length);
+    all.set(h); all.set(b, h.length);
+    return crypto.subtle.digest('SHA-1', all).then(function (d) { return Array.prototype.map.call(new Uint8Array(d), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); });
+  }
+  function syntaxErr(name, text) {
+    var chunks = /\.js$/.test(name) ? [text] : (text.match(/<script>([\s\S]*?)<\/script>/g) || []).map(function (c) { return c.replace(/^<script>|<\/script>$/g, ''); });
+    var errs = [];
+    chunks.forEach(function (c, i) { try { new Function(c); } catch (e) { errs.push('سكربت ' + (i + 1) + ': ' + e.message); } });
+    return errs;
+  }
+  function names(text) {
+    var f = {}, ids = {};
+    (text.match(/function\s+([A-Za-z_$][\w$]*)/g) || []).forEach(function (x) { f[x.replace(/function\s+/, '')] = 1; });
+    (text.match(/\bid="([^"]+)"/g) || []).forEach(function (x) { ids[x.slice(4, -1)] = 1; });
+    return { f: f, ids: ids };
+  }
+  function lineDiff(a, b) {   // عدد الأسطر المضافة/المحذوفة (تقريب بمجموعات الأسطر)
+    var A = {}, B = {}, add = 0, del = 0;
+    a.split('\n').forEach(function (l) { A[l] = (A[l] || 0) + 1; }); b.split('\n').forEach(function (l) { B[l] = (B[l] || 0) + 1; });
+    Object.keys(B).forEach(function (l) { add += Math.max(0, B[l] - (A[l] || 0)); }); Object.keys(A).forEach(function (l) { del += Math.max(0, A[l] - (B[l] || 0)); });
+    return { add: add, del: del };
+  }
+  function fetchText(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }); }
+  function kb(n) { return n < 1024 ? n + ' B' : (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB'; }
+
+  /* ───── مساحات التفويض: خطّة · ذراع · بند (من الخطط الفعلية — مو أقسام ثابتة) */
+  function scopes(code) {
+    var C = H(), D = C.D, R = (D.readiness || {})[code] || {}, t = D.tools.find(function (x) { return x.code === code; });
+    if (!t) return [];
+    var ids = (R.deleg || []).slice(), out = [];
+    if (!ids.length) return out;
+    if (ids.length > 1) out.push({ scope: 'plan', key: 'P-' + code, title: 'الخطّة كاملة: ' + t.name, ids: ids, t: t });
+    var byArm = {};
+    ids.forEach(function (i) { var a = C.IDX()[i].it.arm; (byArm[a] = byArm[a] || []).push(i); });
+    Object.keys(byArm).forEach(function (a) { if (byArm[a].length > 1 && byArm[a].length < ids.length) out.push({ scope: 'arm', key: 'A-' + code + '-' + a, title: 'ذراع «' + a + '»', arm: a, ids: byArm[a], t: t }); });
+    ids.forEach(function (i) { out.push({ scope: 'item', key: 'I-' + i, title: i, ids: [i], t: t, arm: C.IDX()[i].it.arm }); });
+    return out;
+  }
+  var WS_CACHE = {};
+  function wsData(code) {
+    if (WS_CACHE[code]) return Promise.resolve(WS_CACHE[code]);
+    return fetch('data/cc_ws/' + encodeURIComponent(code) + '.json?v=' + H().D.meta.head).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { WS_CACHE[code] = j; return j; });
+  }
+
+  /* ───── تجميع الحزمة */
+  function buildPkg(S) {
+    var C = H(), D = C.D, IDX = C.IDX(), items = S.ids.map(function (i) { return IDX[i]; }).filter(Boolean);
+    var allowed = [], ref = [];
+    items.forEach(function (x) { C.pkgFiles(x.it, x.t).forEach(function (f) { if (allowed.indexOf(f) < 0) allowed.push(f); }); });
+    (S.t.files.match(/[\w؀-ۿ-]+\.(?:html|js)|gmt-[a-z0-9-]+/g) || []).map(function (f) { return /\.(html|js)$/.test(f) ? f : f + '.js'; }).forEach(function (f) {
+      if (allowed.indexOf(f) < 0 && ref.indexOf(f) < 0 && !/^(sw|gmt-config)\.js$/.test(f)) ref.push(f);
+    });
+    ref = ref.slice(0, 6);
+    var created = new Date().toISOString();
+    var id = 'GMT-PKG-' + S.key.replace(/[^\w-]/g, '') + '-' + D.meta.head + '-' + created.slice(0, 16).replace(/[-:T]/g, '');
+    var seqs = [];
+    items.forEach(function (x) { (String(x.it.src || '').match(/[AB]?\d{3,4}/g) || []).forEach(function (q) { if (seqs.indexOf(q) < 0) seqs.push(q); }); });
+    return { id: id, scope: S.scope, key: S.key, tool: S.t.code, toolName: S.t.name, arm: S.arm || null, items: S.ids, itemObjs: items, t: S.t, created: created,
+      allowed: allowed, reference: ref, seqs: seqs, kit: KIT_VER, baseline: D.meta.head, version: D.meta.version, built: D.meta.generated_at };
+  }
+  function manifestOf(pk, fps) {
+    return { package: pk.id, kit: pk.kit, scope: pk.scope, plan: { code: pk.tool, name: pk.toolName }, arm: pk.arm, items: pk.items, item: pk.items[0], tool: pk.tool,
+      workstream: null, baseline_commit: pk.baseline, version: pk.version, center_built_at: pk.built, created: pk.created,
+      owner_messages: pk.seqs, depends_on: [].concat.apply([], pk.itemObjs.map(function (x) { return x.it.refs || []; })),
+      allowed_files: pk.allowed, expected_files: pk.allowed, read_only_files: pk.reference, forbidden: ['sw.js', 'gmt-core.js', 'gmt-config.js', '*.sql', 'أيّ ملفّ غير allowed_files'],
+      fingerprints: fps, done: false };
+  }
+  function constitution(pk, ws) {
+    var rules = (ws.rules || []).map(function (r) { return '- **' + r[0] + '** ' + r[1] + ' ⇐ ' + r[2]; }).join('\n');
+    return ['# دستور العمل — ' + pk.id, '', '## ١) قواعد GMT العامّة (إلزامية)',
+      '- النظام HTML/JS ثابت بلا بناء على GitHub Pages + قاعدة Supabase. الواجهة عربي RTL. المستودع عامّ ⇐ لا أسرار ولا أرقام زبائن ولا تفاصيل ثغرات بأيّ ملفّ.',
+      '- **صلاحياتك:** تعديل `allowed_files` بس. `read_only_files` للقراءة والفهم. ممنوع: sw.js · gmt-core.js · gmt-config.js · أيّ SQL/قاعدة بيانات · مكتبات جديدة · ملفّات جديدة بلا سبب مكتوب.',
+      '- **لا توسيع للنطاق:** نفّذ المطلوب بـPLAN.md بس. اقتراحات التحسين ⇐ اكتبها بـREPORT.md، لا تنفّذها.',
+      '- **لا إعادة هندسة:** ما تغيّر بنية الملفّات ولا أسماء الدوال/المتغيّرات/الـids ولا أحداث الأزرار الموجودة، وما تحذف وظيفة.',
+      '- **المال والتشغيل الحسّاس:** ما تعتمد ولا تغيّر أيّ حساب مالي أو سعر أو كمّية مخزون أو ختم أو صلاحية تلقائياً. إذا المهمّة بتمسّها ⇐ وقّف: «بدّه Claude Code».',
+      '- **البيانات والتكاملات:** ما تغيّر أسماء أعمدة أو جداول أو استدعاءات Supabase أو مفاتيح localStorage الموجودة.',
+      '- **الغموض والتعارض:** لا تخمّن. «ناقصني: …» بـPROGRESS.md وكمّل المستقلّ. تعارض بين الطلب والكود ⇐ سجّله مع حلّين بلا تنفيذ.',
+      '- **الواجهة:** موبايل 390px ولابتوب 1366px بلا تمرير أفقي · نصوص الموظفين لهجة سورية بسيطة · صفحات الزبائن فصحى بلا إيموجي · الأحدث فوق · زرّ رجوع آمن.',
+      '- **الاختبار والتسليم:** ما تدّعي اختبار ما صار · التسليم ZIP بالملفّات الكاملة + manifest.json + CHANGES.md + REPORT.md + PROGRESS.md.',
+      '', '## ٢) قواعد خاصّة بهالخطّة (دروس من تصحيحات المالك السابقة)', rules || '- —', '',
+      '## ٣) التمييز بين أنواع النصوص (بـREQUESTS.md)', '1. **طلب أصلي من المالك** — نصّه الحرفي. هو المرجع.', '2. **قرار/جواب المالك** — معتمد.', '3. **تفسير (Sonnet/الذكاء الاصطناعي)** — مساعدة للفهم، **مو قرار**.', '4. **بند بالخطّة** — صياغة Claude Code للطلب؛ إذا تعارض مع الطلب الأصلي، الطلب الأصلي أقوى وسجّل التعارض.', '5. **غير محسوم** — لا تنفّذه؛ اذكره بـREPORT.md.'].join('\n');
+  }
+  function requestsMd(pk, ws) {
+    var ids = pk.items, direct = [], ctx = [];
+    (ws.requests || []).forEach(function (r) {
+      var d = r.items.some(function (i) { return ids.indexOf(i) >= 0; }) || pk.seqs.some(function (q) { return String(r.seq).replace(/\D/g, '') === q.replace(/\D/g, ''); });
+      (d ? direct : ctx).push(r);
+    });
+    var fmt = function (r) {
+      return '### ' + r.id + ' · seq ' + (r.seq || '—') + ' · ' + r.date + ' ' + r.time + ' · الجلسة ' + r.session + ' — **' + r.label + '**' + (r.archive_status ? ' · حالة الأرشيف: ' + r.archive_status : '') + (r.link_conf < 0.9 ? ' · (ربط بثقة ' + r.link_conf + ')' : '') +
+        '\n\n~~~~text\n' + r.text + '\n~~~~' + (r.interp ? '\n\n> تفسير (Sonnet — مو قرار): ' + r.interp : '');
+    };
+    return ['# طلبات المالك الأصلية — حرفياً', '', '> المصدر: الأرشيف المستقلّ لرسائل المالك (`docs/أرشيف_المالك/`) — نفس النصّ كما كتبه (الأرقام الطويلة مخفيّة للخصوصية). مرتّبة من الأقدم للأحدث: الأحدث بيصحّح الأقدم.', '',
+      '## ١) مرتبطة مباشرة بمهامّ الحزمة (' + direct.length + ')', direct.map(fmt).join('\n\n') || '— (ما في رسالة مربوطة مباشرة؛ اعتمد على البند بـPLAN.md + السياق تحت)', '',
+      '## ٢) سياق الخطّة «' + pk.toolName + '» — طلبات تانية بنفس الأداة (آخر ' + Math.min(ctx.length, 40) + ')', ctx.slice(-40).map(fmt).join('\n\n') || '—', '',
+      '## ٣) غير محسوم (لا تنفّذه)', (ws.undecided || []).map(function (q) { return '- ' + q; }).join('\n') || '—'].join('\n');
+  }
+  function contextMd(pk, ws) {
+    var R = ws.relations || {};
+    return ['# سياق المشروع — ' + pk.toolName + ' (`' + pk.tool + '`)', '',
+      '- **الأساس:** commit `' + pk.baseline + '` · الإصدار `' + pk.version + '` · بيانات المركز مبنية ' + pk.built + ' · الحزمة انعملت ' + pk.created,
+      '- **آخر تحديث منشور يخصّ الأداة:** ' + (ws.last_release ? 'v' + ws.last_release.v + ' (' + ws.last_release.at.slice(0, 10) + ' · ' + ws.last_release.batch + ') — ' + ws.last_release.title : '—'),
+      '- **نسبة إنجاز الخطّة (من الجدول):** ' + ws.progress + '% · الجلسة المسؤولة: ' + ws.session,
+      '- **ملفّات الأداة:** ' + ws.files.join(' · '), '',
+      '## العلاقات', '- بتعتمد على أدوات: ' + ((R.depends_on || []).map(function (m) { return m.to + ' (' + m.n + ')'; }).join(' · ') || '—'),
+      '- أدوات بتعتمد عليها: ' + ((R.needed_by || []).map(function (m) { return m.from + ' (' + m.n + ')'; }).join(' · ') || '—'),
+      '- **ملفّات مشتركة لا تكسرها** (أيّ تغيير فيها بيمسّ أدوات تانية): ' + ((R.shared_files || []).map(function (f) { return f.file + ' ⇐ ' + f.tools.join('/'); }).join(' · ') || '—'), '',
+      '## منفّذ قبل (لا تعيده ولا تكسره)', (ws.done || []).slice(-40).map(function (d) { return '- ' + d[0] + ' — ' + d[1] + (d[2] ? ' [' + d[2] + ']' : ''); }).join('\n') || '—', '',
+      '## لسّا مفتوح بالخطّة (مو كلّه إلك — إلك بس اللي بـPLAN.md)', (ws.open || []).map(function (d) { return '- ' + d[0] + ' (' + d[2] + ') — ' + d[1]; }).join('\n') || '—', '',
+      '## مشاكل معروفة (بلاغات المالك لسّا مو مأكّد حلّها)', (ws.known_problems || []).map(function (d) { return '- ' + d[0] + ' seq ' + d[1] + ': ' + d[2]; }).join('\n') || '—'].join('\n');
+  }
+  function planMd(pk) {
+    return ['# خطّة التنفيذ — ' + pk.id, '', '## الهدف النهائي', pk.itemObjs.map(function (x) { return '- ' + x.it.id + ': ' + x.it.title; }).join('\n'), '',
+      '## الخطوات (بالأولوية — وحدة ورا التانية)', pk.itemObjs.map(function (x, i) {
+        return '### ' + (i + 1) + ') ' + x.it.id + ' (' + (x.it.size || '—') + ' · ذراع ' + x.it.arm + ')\n- المطلوب: ' + x.it.title + '\n- المصدر: ' + (x.it.src || '—') + ((x.it.refs || []).length ? '\n- بيعتمد على (خلصت): ' + x.it.refs.join(' · ') : '') +
+          '\n- معايير القبول: المطلوب متحقّق حرفياً كما بالطلب الأصلي (REQUESTS.md) · ولا وظيفة قديمة انكسرت · بلا أخطاء console · بلا تمرير أفقي 390/1366' +
+          '\n- اختبار مطلوب: افتح الصفحة المعنية (أو اقرا الكود بعناية إذا ما فيك تشغّلها) ⇐ جرّب الحالة الطبيعية + فاضي + خطأ ⇐ سجّل شو اختبرت فعلاً';
+      }).join('\n\n'), '',
+      '## نقاط التوقّف (ارجع لـClaude Code)', '- المهمّة بدها ملفّ مو بـallowed_files أو قاعدة بيانات أو مال/صلاحيات', '- تعارض بين الطلب الأصلي والكود الحالي أو بند بالخطّة', '- شي «غير محسوم» بـREQUESTS.md',
+      '', '## حفظ التقدّم والاستكمال', '- بعد كلّ خطوة: حدّث PROGRESS.md (خلص · ملفّات تغيّرت · باقي · الخطوة الجاية) وكمّل بلا ما تستنّى.', '- عند «أكمل»: اقرا PROGRESS.md وكمّل من آخر نقطة.',
+      '', '## مسموح إلك', '- تدرس المهمّة وتحطّ خطّة تنفيذ محدودة ضمن النطاق، وتقترح تحسينات (بـREPORT.md) — بلا إعادة هندسة ولا تغيير قرارات معمارية.'].join('\n');
+  }
+  function texts(pk) {
+    var multi = pk.items.length > 1;
+    return {
+      mode: multi ? 'Project' : 'Conversation',
+      why: multi ? pk.items.length + ' مهامّ مترابطة وبتاخد أكتر من جلسة ⇐ Project «GMT — تنفيذ خارجي» بتعليمات ثابتة (أو محادثة جوّاه).' : 'مهمّة وحدة إلها بداية ونهاية ⇐ محادثة عادية (أو محادثة جوّا مشروع «GMT — تنفيذ خارجي»).',
+      initial: ['مرحبا. رفعتلك ZIP فيه حزمة عمل كاملة لمشروع GMT (' + pk.id + ').', 'اقرا بهالترتيب قبل ما تكتب أيّ كود: START.md ⇐ CONSTITUTION.md ⇐ PLAN.md ⇐ REQUESTS.md (طلباتي الأصلية حرفياً) ⇐ CONTEXT.md ⇐ manifest.json ⇐ files/ (المسموح تعديله) ⇐ reference/ (للقراءة بس).',
+        'بعدين لخّصلي بـ٥ أسطر شو فهمت وشو رح تعدّل، وبلّش التنفيذ فوراً بلا ما تستنّى موافقتي. التزم بـCONSTITUTION.md حرفياً، وحدّث PROGRESS.md بعد كلّ خطوة. إذا شي ناقص: «ناقصني: …» وكمّل المستقلّ.'].join('\n'),
+      resume: 'أكمل. اقرا آخر PROGRESS.md وكمّل الحزمة ' + pk.id + ' من آخر نقطة. لا تعيد اللي خلص ولا توسّع المهمّة. أوّل سطر: «وصلت لـ… · باقي …». حدّث PROGRESS.md بعد كلّ خطوة.',
+      inspect: ['فحص نهائي إلزامي للحزمة ' + pk.id + ' من أوّلها لآخرها (مو بس آخر تعديل) — اكتب REPORT.md:', 'A) وظيفي: كلّ متطلّب بـPLAN.md وREQUESTS.md ⇐ منفّذ؟ وين؟ فرق بين المطلوب والمنفّذ؟',
+        'B) رجوع للخلف: قارن كلّ ملفّ بنسخته الأصلية بـfiles/ — انحذف/تعطّل شي؟ تغيّرت أسماء دوال أو ids أو أحداث؟ تغيير برّا النطاق؟', 'C) بنيوي: المراجع والاستدعاءات والروابط · ملفّات جديدة/محذوفة',
+        'D) بصري (إذا واجهة): موبايل 390px · لابتوب 1366px · الحالات (فاضي/تحميل/خطأ)', 'E) كود: أخطاء · تكرار · سلامة', 'F) دليل الاختبار: شو اختبرت فعلاً ونتيجته · شو ما اختبرت وليش · شو لازم ينفحص ببيئة GMT. ممنوع ادّعاء اختبار ما صار.',
+        'صلّح المشاكل ضمن النطاق وأعد الفحص، وسجّل الباقي.'].join('\n'),
+      deliver: ['جهّز التسليم كـZIP واحد اسمه DELIVERY-' + pk.id + '.zip فيه:', '- الملفّات المعدّلة **كاملة** بنفس أسمائها (بالجذر أو بمجلّد files/) — من allowed_files بس', '- manifest.json نفسه مع "done": true/false و"changed_files" و"new_files" و"deleted_files"',
+        '- CHANGES.md: لكلّ ملفّ شو تغيّر وليش ووين + الدوال والـids المتأثّرة', '- REPORT.md: الفحص A–F + المشاكل الباقية + القيود + اللي ما انعمل + شو بدّه مراجعة Claude Code + توصيتك (مو اعتماد)', '- PROGRESS.md آخر نسخة',
+        'إذا ما بتقدر تعمل ZIP: أعطيني كلّ ملفّ ككتلة كود كاملة مع اسمه.'].join('\n')
+    };
+  }
+  function startMd(pk, T) {
+    return ['# START — ' + pk.id, '', '- الحزمة: `' + pk.id + '` · نسخة الحقيبة ' + pk.kit, '- الخطّة: ' + pk.toolName + ' (`' + pk.tool + '`)' + (pk.arm ? ' · الذراع: ' + pk.arm : '') + ' · المهامّ: ' + pk.items.join(' · '),
+      '- الأساس: commit `' + pk.baseline + '` · `' + pk.version + '` · انعملت ' + pk.created, '- طريقة التشغيل المقترحة: **' + T.mode + '** — ' + T.why, '',
+      '## محتويات الحقيبة', '- CONSTITUTION.md — الدستور والقواعد (العامّة + الخاصّة بالخطّة)', '- PLAN.md — الهدف والخطوات ومعايير القبول ونقاط التوقّف', '- REQUESTS.md — طلبات المالك الأصلية حرفياً (مرتبطة مباشرة + سياق) + غير المحسوم',
+      '- CONTEXT.md — وصف الأداة · العلاقات · الملفّات المشتركة · المنفّذ والمفتوح · المشاكل المعروفة', '- PACKAGE.md — بطاقة كلّ مهمّة', '- manifest.json — الهويّة والبصمات والمسموح/الممنوع', '- PROGRESS.md — دفتر التقدّم (حدّثه بعد كلّ خطوة)',
+      '- files/ — المسموح تعديله: ' + pk.allowed.join(' · '), '- reference/ — للقراءة بس: ' + (pk.reference.join(' · ') || '—'), '',
+      '## ١) رسالة البداية', '```', T.initial, '```', '## ٢) الاستكمال', '```', T.resume, '```', '## ٣) الفحص النهائي', '```', T.inspect, '```', '## ٤) التسليم', '```', T.deliver, '```'].join('\n');
+  }
+  function progressMd(pk) {
+    return ['# PROGRESS — ' + pk.id, '', 'نسبة تقديرية: 0% (مو دليل — الدليل الملفّات والاختبارات)', '', '## المهامّ', pk.itemObjs.map(function (x) { return '- [ ] ' + x.it.id + ' — ' + x.it.title.slice(0, 120); }).join('\n'),
+      '', '## خلص', '-', '', '## ملفّات تغيّرت', '-', '', '## اختبارات نُفّذت / ما نُفّذت', '-', '', '## ناقصني', '-', '', '## الخطوة الجاية', '- ابدأ بـ' + pk.items[0]].join('\n');
+  }
+
+  /* ───── فحص الحداثة قبل التنزيل (B1600) */
+  function freshness(pk) {
+    var C = H(), D = C.D, files = pk.allowed.concat(pk.reference), out = { files: {}, ok: true, stale: [], missing: [], total: 0, swOk: true };
+    return fetchText('sw.js?cc=' + Date.now()).then(function (sw) { var v = (sw.match(/VERSION\s*=\s*'([^']+)'/) || [])[1]; out.liveVersion = v; out.swOk = !v || v === D.meta.version; }).catch(function () {}).then(function () {
+      return Promise.all(files.map(function (f) {
+        return fetchText(encodeURI(f) + '?cc=' + Date.now()).then(function (t) {
+          out.total += t.length; out.files[f] = { text: t, size: t.length };
+          return gitBlob(t).then(function (h) { var fp = (D.fingerprints || {})[f]; out.files[f].blob = h.slice(0, 12); if (fp && h.slice(0, fp.length) !== fp) { out.stale.push(f); out.ok = false; } });
+        }).catch(function () { out.missing.push(f); if (pk.allowed.indexOf(f) >= 0) out.ok = false; });
+      }));
+    }).then(function () { if (!out.swOk) out.ok = false; return out; });
+  }
+  function zipPkg(pk, F) {
+    return Promise.all([loadZip(), wsData(pk.tool)]).then(function (r) {
+      var Z = r[0], ws = r[1], z = new Z(), T = texts(pk), fps = {};
+      pk.allowed.concat(pk.reference).forEach(function (f) { if (F.files[f]) fps[f] = F.files[f].blob; });
+      var man = manifestOf(pk, fps);
+      z.file('START.md', startMd(pk, T)); z.file('CONSTITUTION.md', constitution(pk, ws)); z.file('PLAN.md', planMd(pk)); z.file('REQUESTS.md', requestsMd(pk, ws)); z.file('CONTEXT.md', contextMd(pk, ws));
+      z.file('PACKAGE.md', pk.itemObjs.map(function (x) { return H().pkgText(x.it, x.t); }).join('\n\n---\n\n')); z.file('PROGRESS.md', progressMd(pk)); z.file('manifest.json', JSON.stringify(man, null, 2));
+      pk.allowed.forEach(function (f) { if (F.files[f]) z.file('files/' + f, F.files[f].text); });
+      pk.reference.forEach(function (f) { if (F.files[f]) z.file('reference/' + f, F.files[f].text); });
+      if (F.missing.length) z.file('MISSING_FILES.md', 'ما قدرت نزّل: ' + F.missing.join(' · ') + '\nبالرابط: ' + RAW + pk.baseline + '/<اسم الملفّ>');
+      return z.generateAsync({ type: 'blob' }).then(function (b) { return { blob: b, man: man }; });
+    });
+  }
+  function download(blob, name) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+  }
+
+  /* ───── الاستلام: مقارنة ثلاثية (الأساس · المُرجَع · الحالي) — لا استبدال ولا اعتماد تلقائي */
+  function intake(list, expect, box) {
+    box.innerHTML = '<div class="note">جارٍ الفحص…</div>';
+    return readFiles(list).then(function (F) {
+      var man; try { man = JSON.parse(F['manifest.json'] || 'null'); } catch (e) { man = null; }
+      if (!man) { box.innerHTML = '<div class="card note">⚠️ ما في <code>manifest.json</code> صالح — بدونه ما منعرف الحزمة ولا الأساس. اطلب من Claude العادي يرجّع الـmanifest كما هو (رسالة التسليم).</div>'; return null; }
+      if (!man.item && (man.items || []).length) man.item = man.items[0];
+      var C = H(), D = C.D, idOk = !expect || (man.items || [man.item]).some(function (i) { return expect.items.indexOf(i) >= 0; });
+      var allowed = man.allowed_files || [], rep = { ok: [], out: [], forb: [], missing: [], syntax: [], removed: [], moved: [], same: [], conflict: [], diffs: {}, baseSrc: {} };
+      var files = Object.keys(F).filter(function (k) { return !SKIP.test(k); });
+      allowed.forEach(function (a) { if (files.indexOf(a) < 0) rep.missing.push(a); });
+      return Promise.all(files.map(function (k) {
+        if (FORBID.test(k)) { rep.forb.push(k); return; }
+        if (allowed.indexOf(k) < 0) { rep.out.push(k); return; }
+        var se = syntaxErr(k, F[k]); if (se.length) rep.syntax.push([k, se]);
+        return fetchText(encodeURI(k) + '?cc=' + Date.now()).then(function (cur) {
+          var fp = (man.fingerprints || {})[k];
+          return gitBlob(cur).then(function (h) {
+            var curIsBase = fp && h.slice(0, fp.length) === fp;
+            var baseP = curIsBase ? Promise.resolve(cur) : fetchText(RAW + man.baseline_commit + '/' + encodeURI(k)).catch(function () { return null; });
+            return baseP.then(function (base) {
+              rep.baseSrc[k] = curIsBase ? 'الحالي = الأساس (بصمة مطابقة)' : base != null ? 'من GitHub على ' + man.baseline_commit : 'ما قدرت اجيب الأساس';
+              if (!curIsBase) rep.moved.push(k);
+              var ref = base != null ? base : cur;
+              if (F[k] === ref) { rep.same.push(k); return; }
+              rep.diffs[k] = { agent: lineDiff(ref, F[k]), repo: base != null && !curIsBase ? lineDiff(base, cur) : null };
+              var a = names(ref), b = names(F[k]);
+              var gone = Object.keys(a.f).filter(function (z) { return !b.f[z]; }).map(function (z) { return z + '()'; }).concat(Object.keys(a.ids).filter(function (z) { return !b.ids[z]; }).map(function (z) { return '#' + z; }));
+              if (gone.length) rep.removed.push([k, gone]);
+              if (!curIsBase) rep.conflict.push(k);   // الملفّ تغيّر بالمشروع بعد الأساس + الذراع عدّله ⇐ دمج ثلاثي عند Claude Code (الأحدث محفوظ)
+              rep.ok.push(k);
+            });
+          });
+        }).catch(function () { rep.ok.push(k); rep.baseSrc[k] = 'ملفّ مو موجود حالياً'; });
+      })).then(function () { return { man: man, rep: rep, F: F, idOk: idOk }; });
+    });
+  }
+  function decide(r) {
+    var rep = r.rep, man = r.man;
+    if (!r.idOk) return ['rejected', 'Rejected', 'الحزمة مو لهالمكان — رفعتها بمساحة خطّة/بند تاني'];
+    if (rep.forb.length) return ['rejected', 'Rejected', 'مرفوض — لمس ملفّات ممنوعة'];
+    if (rep.syntax.length || rep.out.length) return ['correction', 'Needs correction', 'رجوع لـClaude العادي بتعليمات تصحيح'];
+    if (rep.removed.length) return ['review', 'Requires architecture review', 'بدّه مراجعة Claude Code — انحذفت دوال/عناصر'];
+    if (!rep.ok.length) return ['correction', 'Needs correction', 'ما في تعديل فعلي على الملفّات المسموحة'];
+    if (rep.conflict.length) return ['conflict', 'Conflict — 3-way merge', 'في تعارض محتمل: الملفّ تغيّر بالمشروع بعد الأساس ⇐ دمج ثلاثي عند Claude Code (التحديثات الأحدث محفوظة، ما في استبدال)'];
+    if (man.done === false) return ['waiting', 'Waiting for integration', 'Claude العادي قال ما خلّص — ابعتله «أكمل»'];
+    return ['review', 'Accepted (initial)', 'قبول مبدئي ⇐ بانتظار مراجعة Claude Code والاختبارات (مو منجز لسّا)'];
+  }
+  function reportText(r, d) {
+    var rep = r.rep, man = r.man;
+    return ['# تقرير استلام أوّلي — ' + (man.package || '?'), '- الخطّة/البند: ' + (man.tool || '') + ' · ' + (man.items || [man.item]).join(' · ') + ' · رسائل المالك: ' + ((man.owner_messages || []).join(' · ') || '—'),
+      '- الأساس: ' + man.baseline_commit + ' (' + (man.version || '?') + ') · الحالي: ' + H().D.meta.head + ' (' + H().D.meta.version + ')',
+      '- القرار المبدئي: **' + d[1] + '** — ' + d[2], '- انعدّل: ' + (rep.ok.map(function (k) { var x = rep.diffs[k]; return k + (x ? ' (+' + x.agent.add + '/−' + x.agent.del + ')' : ''); }).join(' · ') || '—'),
+      '- تعارض محتمل (تغيّر بالمشروع بعد الأساس): ' + (rep.conflict.join(' · ') || '—'), '- برّا المسموح: ' + (rep.out.join(' · ') || '—'), '- ممنوع: ' + (rep.forb.join(' · ') || '—'),
+      '- أخطاء صياغة: ' + (rep.syntax.map(function (s) { return s[0] + ': ' + s[1].join('؛ '); }).join(' | ') || '—'), '- انحذف: ' + (rep.removed.map(function (s) { return s[0] + ': ' + s[1].join(' '); }).join(' | ') || '—'),
+      '- ما انعدّل من المسموح: ' + (rep.missing.join(' · ') || '—'), '',
+      'لـClaude Code: `python3 tools/cc_review_delivery.py --zip DELIVERY-' + (man.package || '') + '.zip` ⇐ دمج ثلاثي + اختبارات ⇐ القرار النهائي ⇐ تعليم البند بالخطّة وسجلّ العمل.'].join('\n');
+  }
+  function drawIntake(box, r, onDone) {
+    var d = decide(r), rep = r.rep, C = H(), esc = C.esc;
+    var row = function (a, t, cls) { return a.length ? '<div class="li"><span class="chip ' + (cls || '') + '">' + t + ' (' + a.length + ')</span> ' + a.map(function (v) { return Array.isArray(v) ? '<code>' + esc(v[0]) + '</code>: ' + esc(v[1].slice(0, 12).join(' · ')) : '<code>' + esc(v) + '</code>' + (rep.diffs[v] ? ' <span class="note" dir="ltr">+' + rep.diffs[v].agent.add + '/−' + rep.diffs[v].agent.del + '</span>' : ''); }).join(' ') + '</div>' : ''; };
+    var txt = reportText(r, d);
+    box.innerHTML = '<div class="card"><h2>' + (d[0] === 'review' && /Accepted/.test(d[1]) ? '✅' : d[0] === 'rejected' ? '⛔' : '⚠️') + ' ' + esc(d[2]) + ' <span class="chip">' + esc(d[1]) + '</span></h2>' +
+      '<div class="note">الحزمة <code>' + esc(r.man.package || '') + '</code> · ' + (r.man.items || [r.man.item]).map(C.idLink).join(' ') + ' · الأساس <code>' + esc(r.man.baseline_commit) + '</code> · المقارنة: ' + Object.keys(rep.baseSrc).map(function (k) { return esc(k) + ' ⇐ ' + esc(rep.baseSrc[k]); }).join(' · ') + '</div>' +
+      row(rep.ok, 'انعدّل', 's-done') + row(rep.conflict, 'تعارض محتمل', 'sA') + row(rep.forb, 'ممنوع', 'sA') + row(rep.out, 'برّا المسموح', 'sA') + row(rep.syntax, 'خطأ صياغة', 'sA') + row(rep.removed, 'انحذف', 's-partial') + row(rep.missing, 'ما انعدّل', '') + row(rep.same, 'نفس الأصل', '') +
+      ['CHANGES.md', 'REPORT.md', 'PROGRESS.md'].map(function (f) { return r.F[f] ? '<details><summary class="note">' + f + ' من Claude العادي</summary><div class="full">' + esc(r.F[f]) + '</div></details>' : ''; }).join('') +
+      '<div class="note" style="margin-top:6px">⚠️ هاد فحص أوّلي بالمتصفّح. <b>ما في اعتماد ولا دمج ولا نشر تلقائي</b> — ابعت الـZIP نفسه لأيّ جلسة Claude Code (A/B/C) وهي بتعمل الدمج الثلاثي والاختبارات وبتعلّم البند.</div>' +
+      '<div class="row" style="margin-top:8px"><button class="btn red" type="button" data-cprep>📋 انسخ التقرير للجلسة</button></div></div>';
+    box.querySelector('[data-cprep]').onclick = function () { C.copy(txt, this); };
+    if (onDone) onDone(d, txt);
+    return d;
+  }
+
+  /* ───── واجهة: لوحة مساحة التفويض (بتنحطّ جوّا كلّ خطّة) */
+  function panel(code) {
+    var C = H(), esc = C.esc, S = scopes(code), P = load();
+    if (!S.length) return '<div class="note">ما في بنود جاهزة لذراع خارجي بهالخطّة هلّق (يا خلصت، يا ناطرة بنود تانية، يا بتمسّ المال/القاعدة — هيك بتضلّ عند Claude Code).</div>';
+    var mine = Object.keys(P).map(function (k) { return P[k]; }).filter(function (p) { return p.tool === code; }).sort(function (a, b) { return (b.created || '').localeCompare(a.created || ''); });
+    return '<div class="ccx" data-ccx="' + esc(code) + '">' +
+      '<div class="note">كلّ صفّ = مساحة مستقلّة: نزّل حزمتها ⇐ Claude العادي ⇐ رجّع النتيجة <b>بنفس الصفّ</b>. كذا حزمة بالتوازي عادي — كلّ وحدة بهويّتها.</div>' +
+      S.map(function (s) {
+        var last = mine.filter(function (p) { return p.key === s.key; })[0];
+        return '<div class="li ccx-row" data-key="' + esc(s.key) + '"><div class="h">' + (s.scope === 'plan' ? '📚' : s.scope === 'arm' ? '🦾' : '🧩') + ' <b>' + esc(s.title) + '</b> ' +
+          (s.scope !== 'item' ? s.ids.map(C.idLink).join(' ') : C.chip(C.IDX()[s.ids[0]].it.status)) + (last ? ' <span class="chip ' + (ST_CLS[last.state] || '') + '">' + esc(STATES[last.state] || last.state) + ' · ' + esc(C.ago(last.updated || last.created)) + '</span>' : '') + '</div>' +
+          (s.scope === 'item' ? '<div class="t">' + esc(C.IDX()[s.ids[0]].it.title) + '</div>' : '') +
+          '<div class="row" style="margin-top:6px;flex-wrap:wrap;gap:6px"><button class="btn red" type="button" data-prep>⬇️ جهّز الحزمة</button>' +
+          '<label class="btn" style="cursor:pointer">📥 رجّع النتيجة<input type="file" data-up multiple accept=".zip,.html,.js,.json,.md" style="display:none"></label>' +
+          (last ? '<button class="btn" type="button" data-hist>🗂️ السجلّ (' + (last.deliveries || []).length + ' تسليم)</button>' : '') + '</div><div class="ccx-box"></div></div>';
+      }).join('') + '</div>';
+  }
+  function scopeByKey(key) { var code = key.replace(/^[PA]-/, '').split('-')[0]; if (/^I-/.test(key)) code = H().IDX()[key.slice(2)].t.code; return scopes(code).find(function (s) { return s.key === key; }); }
+  function bind(root) {
+    root.addEventListener('click', function (e) {
+      var row = e.target.closest('.ccx-row'); if (!row) return;
+      var S = scopeByKey(row.dataset.key), box = row.querySelector('.ccx-box'), C = H(), esc = C.esc;
+      if (e.target.closest('[data-prep]')) {
+        var pk = buildPkg(S); box.innerHTML = '<div class="note">⏳ عم اتأكّد من حداثة الملفّات…</div>';
+        freshness(pk).then(function (F) {
+          var T = texts(pk);
+          box.innerHTML = '<div class="card" style="margin-top:6px"><div class="h"><b>' + esc(pk.id) + '</b></div><div class="note">نسخة الحقيبة <b>' + pk.kit + '</b> · الأساس <code>' + esc(pk.baseline) + '</code> · <code>' + esc(pk.version) + '</code> · انعملت ' + esc(pk.created.replace('T', ' ').slice(0, 16)) + ' · الحجم ≈ ' + kb(F.total) +
+            ' · الطريقة: <b>' + T.mode + '</b></div>' +
+            '<div class="li">' + (F.ok ? '<span class="chip s-done">✔ صالحة: الملفّات المنشورة = نسخة الأساس</span>' : '<span class="chip sA">⚠️ ' + (F.swOk ? '' : 'المركز مبني على ' + esc(C.D.meta.version) + ' والمنشور ' + esc(F.liveVersion || '?') + ' · ') + (F.stale.length ? 'تغيّر بعد بناء المركز: ' + esc(F.stale.join(' · ')) + ' · ' : '') + (F.missing.length ? 'ما انقرا: ' + esc(F.missing.join(' · ')) : '') + ' ⇐ حدّث الصفحة أو استنّى النشر الجاي</span>') + '</div>' +
+            '<div class="note">📦 المحتوى: START · CONSTITUTION · PLAN · REQUESTS (طلباتك حرفياً) · CONTEXT · PACKAGE · PROGRESS · manifest<br>✏️ مسموح تعديله: ' + pk.allowed.map(function (f) { return '<code>' + esc(f) + '</code> ' + (F.files[f] ? kb(F.files[f].size) : '❌'); }).join(' · ') +
+            '<br>👁️ للقراءة: ' + (pk.reference.map(function (f) { return '<code>' + esc(f) + '</code> ' + (F.files[f] ? kb(F.files[f].size) : '❌'); }).join(' · ') || '—') + '</div>' +
+            '<div class="row" style="margin-top:6px;flex-wrap:wrap;gap:6px"><button class="btn red" type="button" data-dl' + (F.ok ? '' : ' data-force') + '>' + (F.ok ? '⬇️ نزّل ZIP' : '⬇️ نزّل على كلّ حال (مو مستحسن)') + '</button>' +
+            ['initial|رسالة البداية', 'resume|أكمل', 'inspect|الفحص النهائي', 'deliver|التسليم'].map(function (x) { x = x.split('|'); return '<button class="btn" type="button" data-tx="' + x[0] + '">📋 ' + x[1] + '</button>'; }).join('') + '</div></div>';
+          box._pk = pk; box._F = F; box._T = T;
+        });
+        return;
+      }
+      var b = e.target.closest('[data-dl]');
+      if (b) {
+        var pk2 = box._pk, F2 = box._F; b.disabled = true; b.textContent = '⏳ عم جهّز…';
+        zipPkg(pk2, F2).then(function (z) {
+          download(z.blob, pk2.id + '.zip');
+          upsert(pk2, { state: 'external', updated: new Date().toISOString(), downloaded: new Date().toISOString(), size: z.blob.size, files: pk2.allowed, fresh: F2.ok, manifest: z.man }, { ev: 'download', fresh: F2.ok });
+          global.__ccLastKit = { id: pk2.id, size: z.blob.size, man: z.man };
+          b.textContent = '✔ نزلت — ارفعها بمحادثة جديدة'; b.disabled = false;
+        }).catch(function (er) { b.disabled = false; b.textContent = '⬇️ نزّل ZIP'; alert('ما قدرت جهّز الـZIP: ' + (er && er.message || er)); });
+        return;
+      }
+      var tx = e.target.closest('[data-tx]'); if (tx && box._T) { C.copy(box._T[tx.dataset.tx], tx); return; }
+      if (e.target.closest('[data-hist]')) {
+        var P = load(), mine = Object.keys(P).map(function (k) { return P[k]; }).filter(function (p) { return p.key === S.key; });
+        box.innerHTML = box.innerHTML && box._hist ? '' : mine.map(function (p) {
+          return '<div class="li"><div class="h"><code>' + esc(p.id) + '</code> <span class="chip ' + (ST_CLS[p.state] || '') + '">' + esc(STATES[p.state] || p.state) + '</span></div><div class="note">' +
+            (p.history || []).map(function (h) { return esc(h.at.replace('T', ' ').slice(0, 16)) + ' ' + esc(h.ev) + (h.decision ? ' ⇐ ' + esc(h.decision) : ''); }).join('<br>') + '</div>' +
+            (p.deliveries || []).map(function (d, i) { return '<details><summary class="note">تسليم ' + (i + 1) + ' · ' + esc(d.at.slice(0, 16).replace('T', ' ')) + ' · ' + esc(d.decision) + '</summary><div class="full">' + esc(d.report) + '</div></details>'; }).join('') + '</div>';
+        }).join('');
+        box._hist = !box._hist;
+      }
+    });
+    root.addEventListener('change', function (e) {
+      var inp = e.target.closest('[data-up]'); if (!inp) return;
+      var row = inp.closest('.ccx-row'), S = scopeByKey(row.dataset.key), box = row.querySelector('.ccx-box');
+      intake(Array.prototype.slice.call(inp.files), { items: S.ids }, box).then(function (r) {
+        if (!r) return;
+        drawIntake(box, r, function (d, txt) {
+          var P = load(), id = r.man.package, prev = P[id] || { id: id, scope: S.scope, key: S.key, tool: S.t.code, arm: S.arm, items: r.man.items || S.ids, created: r.man.created };
+          upsert(prev, { state: d[0], updated: new Date().toISOString(), deliveries: (prev.deliveries || []).concat([{ at: new Date().toISOString(), decision: d[1], files: r.rep.ok, report: txt }]) }, { ev: 'upload', decision: d[1] });
+        });
+        inp.value = '';
+      });
+    });
+  }
+
+  /* ───── اللوحة المركزية: كلّ الحزم بحالاتها + فلترة (خطّة · ذراع · حالة · تاريخ) */
+  function board(el) {
+    var C = H(), esc = C.esc, D = C.D, P = load(), L = Object.keys(P).map(function (k) { return P[k]; });
+    // حزمة نزلت وبصمة ملفّاتها تغيّرت بالمشروع ⇐ «بدها تحديث»
+    L.forEach(function (p) { if (p.manifest && p.state === 'external') Object.keys(p.manifest.fingerprints || {}).forEach(function (f) { var fp = (D.fingerprints || {})[f]; if (fp && fp !== p.manifest.fingerprints[f]) p.state = 'stale'; }); });
+    var cnt = {}; L.forEach(function (p) { cnt[p.state] = (cnt[p.state] || 0) + 1; });
+    var readyN = D.kpi.delegable;
+    var tools = D.tools.filter(function (t) { return ((D.readiness || {})[t.code] || { deleg: [] }).deleg.length; });
+    el.innerHTML = '<div class="grid">' + C.kpi(readyN, 'بند جاهز لذراع خارجي', 'بكلّ الخطط') + Object.keys(STATES).filter(function (k) { return k !== 'ready'; }).map(function (k) { return C.kpi(cnt[k] || 0, STATES[k], ''); }).join('') + '</div>' +
+      '<div class="flt" style="margin-top:8px"><select id="bf-t"><option value="">كلّ الخطط</option>' + tools.map(function (t) { return '<option value="' + esc(t.code) + '">' + esc(t.name) + '</option>'; }).join('') + '</select>' +
+      '<select id="bf-s"><option value="">كلّ الحالات</option>' + Object.keys(STATES).map(function (k) { return '<option value="' + k + '">' + STATES[k] + '</option>'; }).join('') + '</select><input id="bf-d" type="date" title="من تاريخ"></div><div id="bf-l"></div>';
+    function draw() {
+      var ft = el.querySelector('#bf-t').value, fs = el.querySelector('#bf-s').value, fd = el.querySelector('#bf-d').value;
+      var rows = L.filter(function (p) { return (!ft || p.tool === ft) && (!fs || p.state === fs) && (!fd || (p.updated || p.created || '') >= fd); }).sort(function (a, b) { return (b.updated || b.created || '').localeCompare(a.updated || a.created || ''); });
+      var readyRows = fs === 'ready' || !fs ? tools.filter(function (t) { return !ft || t.code === ft; }).map(function (t) { return '<div class="li"><div class="h"><b>' + esc(t.name) + '</b> ' + C.sc(t.session) + ' · ' + D.readiness[t.code].deleg.length + ' جاهزة <a href="#plans/' + esc(t.code) + '" data-ccws="' + esc(t.code) + '">⬅️ افتح مساحتها</a></div></div>'; }).join('') : '';
+      el.querySelector('#bf-l').innerHTML = (rows.length ? '<h3>الحزم (' + rows.length + ')</h3>' + rows.map(function (p) {
+        return '<div class="li"><div class="h"><code>' + esc(p.id) + '</code> <span class="chip ' + (ST_CLS[p.state] || '') + '">' + esc(STATES[p.state] || p.state) + '</span> · ' + esc(C.ago(p.updated || p.created)) + '</div><div class="note">' + esc(p.tool) + (p.arm ? ' · ذراع ' + esc(p.arm) : '') + ' · ' + (p.items || []).map(C.idLink).join(' ') + ' · ' + (p.deliveries || []).length + ' تسليم <a href="#plans/' + esc(p.tool) + '" data-ccws="' + esc(p.tool) + '">⬅️ مساحتها</a></div></div>';
+      }).join('') : '') + (readyRows ? '<h3>جاهزة للتنزيل حسب الخطّة</h3>' + readyRows : '') || '<div class="note">ما في شي بهالفلتر.</div>';
+    }
+    ['#bf-t', '#bf-s', '#bf-d'].forEach(function (s) { el.querySelector(s).onchange = draw; });
+    draw();
+  }
+
+  global.CCX = { panel: panel, bind: bind, board: board, scopes: scopes, buildPkg: buildPkg, freshness: freshness, zipPkg: zipPkg, intake: intake, decide: decide, drawIntake: drawIntake,
+    load: load, STATES: STATES, texts: texts, readFiles: readFiles, loadZip: loadZip, gitBlob: gitBlob, wsData: wsData };
+})(window);

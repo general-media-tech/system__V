@@ -36,6 +36,14 @@ ok(D.weekly && D.weekly.baseline && typeof D.weekly.overall_before === 'number' 
   const r = JSON.parse(out);
   ok(r.merged.includes('gmt-syserr.js') && r.rejected.includes('sw.js') && !/^قبول/.test(r.verdict), '(م٥) الاستلام: دمج ثلاثي للمسموح · رفض الممنوع · ما في قبول مع ملفّ مرفوض');
 }
+// م٦ (seq B1595)
+ok(D.msg_links.requests_linked_any > 1000, '(م٦) ربط الرسالة بالتنفيذ (بند أو مهمّة): ' + D.msg_links.requests_linked_any + ' من ' + D.msg_links.requests);
+{ const L = D.workstreams.lanes, fs2 = L.map(l => new Set(l.files));
+  ok(L.length >= 2 && L.length <= 4 && L.every((l, i) => L.every((m, j) => i === j || !l.files.some(f => fs2[j].has(f)))), '(م٦ب) ' + L.length + ' مسارات بالتوازي بلا ملفّ مشترك');
+  ok(L.every(l => l.packages.length && l.packages.every(p => allIds.has(p.id))), '(م٦ج) كلّ مسار إله تسلسل حزم من بنود موجودة');
+  const R = D.readiness; ok(D.tools.every(t => R[t.code] && Array.isArray(R[t.code].why)) && Object.values(R).every(r => r.ready.every(i => r.deleg.includes(i) || r.session.includes(i))), '(م٦د) جاهزية كلّ خطّة: جاهز = لذراع + للجلسة');
+  ok(D.session_state.A && D.session_state.B && D.session_state.B.last_commit && /b\d+/.test((D.session_state.B.last_release || {}).batch || ''), '(م٦هـ) حالة الاستئناف لكلّ جلسة (آخر commit · آخر نشر)');
+  ok(Object.keys(D.fingerprints).length > 20 && Object.values(D.fingerprints).every(h => /^[0-9a-f]{12}$/.test(h)), '(م٦و) بصمات ملفّات الأساس'); }
 ok(!/gmt_owner_log/.test(src.replace(/<!--[\s\S]*?-->/g, '')), '(١ط) الصفحة ما بتقرا القاعدة مباشرة — من الأرشيف المنشور بس');
 
 (async () => {
@@ -43,7 +51,7 @@ ok(!/gmt_owner_log/.test(src.replace(/<!--[\s\S]*?-->/g, '')), '(١ط) الصف�
     console.log('— ' + w);
     await H.seed();
     const { browser, pg, errs } = await H.open('مركز_القيادة.html', { w, h: 860, mobile: w < 800, wait: 3000 });
-    for (const tab of ['home', 'errors', 'rel', 'week', 'plans', 'msgs', 'sessions', 'journey', 'tasks', 'lessons', 'add', 'export']) {
+    for (const tab of ['home', 'ready', 'intake', 'errors', 'rel', 'week', 'plans', 'msgs', 'sessions', 'journey', 'tasks', 'lessons', 'add', 'export']) {
       await pg.evaluate(t => { location.hash = '#' + t; }, tab); await pg.waitForTimeout(tab === 'msgs' || tab === 'errors' ? 2500 : 500);
       const r = await pg.evaluate(() => ({ len: document.querySelector('#cc-main').innerText.length, hs: document.documentElement.scrollWidth > innerWidth + 2,
         sel: (document.querySelector('.tab[aria-selected=true]') || {}).dataset }));
@@ -66,6 +74,27 @@ ok(!/gmt_owner_log/.test(src.replace(/<!--[\s\S]*?-->/g, '')), '(١ط) الصف�
     const b0 = await pg.evaluate(() => document.querySelector('#cc-main [data-q]').dataset.q);
     await pg.fill('#rq', b0); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => /إذا تغيّر، بيتأثّر/.test(document.querySelector('#rr').innerText) && document.querySelectorAll('#rr li').length >= 1), '(م٢ج) أثر التغيير لبند ' + b0);
+    // م٦: المسار ⇐ «سلّمت» بيطلّع الحزمة الجاية
+    await pg.evaluate(() => { try { localStorage.removeItem('cc_ws_done'); } catch (e) {} location.hash = '#ready'; }); await pg.waitForTimeout(500);
+    const c1 = await pg.evaluate(() => (document.querySelector('.lane .pk li.cur [data-q]') || {}).textContent);
+    await pg.click('.lane .pk li.cur [data-wdone]'); await pg.waitForTimeout(300);
+    const c2 = await pg.evaluate(() => (document.querySelector('.lane .pk li.cur [data-q]') || {}).textContent);
+    ok(c1 && c2 && c1 !== c2, '(م٦ز) «سلّمت» ⇐ الحزمة الجاية بالمسار: ' + c1 + ' ⇐ ' + c2);
+    ok(await pg.evaluate(() => /ليش ما خلصت/.test(document.querySelector('#rdbox').innerText)), '(م٦ح) جاهزية خطّة + «ليش ما خلصت»');
+    // م٦: الاستلام — ممنوع ⇐ مرفوض · نظيف ⇐ قبول مبدئي
+    const man = { package: 'T', item: D.workstreams.lanes[0].packages[0].id, workstream: 'WS-A', baseline_commit: D.meta.head, allowed_files: ['gmt-syserr.js'], fingerprints: { 'gmt-syserr.js': D.fingerprints['gmt-syserr.js'] || '' } };
+    const cur = fs.readFileSync(path.join(ROOT, 'gmt-syserr.js'), 'utf8');
+    const up = async files => { await pg.evaluate(() => { location.hash = '#intake'; }); await pg.waitForTimeout(400);
+      await pg.setInputFiles('#infile', files.map(([name, t]) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(t) }))); await pg.waitForTimeout(1500);
+      return pg.evaluate(() => (document.querySelector('#inrep') || {}).innerText || ''); };
+    let r1 = await up([['manifest.json', JSON.stringify(man)], ['gmt-syserr.js', '// arm\n' + cur], ['sw.js', 'x']]);
+    ok(/Rejected/.test(r1) && /ممنوع/.test(r1), '(م٦ط) الاستلام: ملفّ ممنوع ⇐ مرفوض');
+    let r2 = await up([['manifest.json', JSON.stringify(man)], ['gmt-syserr.js', '// arm\n' + cur], ['CHANGES.md', 'x']]);
+    ok(/Accepted/.test(r2) && !/Rejected/.test(r2), '(م٦ي) الاستلام: تعديل نظيف بالمسموح ⇐ قبول مبدئي');
+    let r3 = await up([['manifest.json', JSON.stringify(man)], ['gmt-syserr.js', cur.replace(/function group\(/, 'function grp(')]]);
+    ok(/architecture/.test(r3) && /group\(\)/.test(r3), '(م٦ك) الاستلام: دالّة انحذفت ⇐ مراجعة الجلسة');
+    await pg.evaluate(() => { location.hash = '#sessions'; }); await pg.waitForTimeout(400);
+    ok(await pg.evaluate(() => document.querySelectorAll('[data-resume]').length === 2 && /وين وقفت/.test(document.querySelector('#cc-main').innerText)), '(م٦ل) بطاقة الاستئناف للجلستين');
     await pg.evaluate(() => { location.hash = '#msgs'; }); await pg.waitForTimeout(1500);
     await pg.evaluate(() => { location.hash = '#plans'; }); await pg.waitForTimeout(400);
     await pg.goBack(); await pg.waitForTimeout(600);

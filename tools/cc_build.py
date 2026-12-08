@@ -14,7 +14,7 @@
 يُشغَّل قبل كلّ نشر (ومن gov.sh start) — والصفحة تعرض «آخر مزامنة» = وقت التوليد + الـcommit.
 طريقة حساب النسب مكتوبة في meta.method وتُعرض في الصفحة كما هي.
 """
-import json, os, re, subprocess, sys, datetime, collections
+import glob, json, os, re, subprocess, sys, datetime, collections
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 P = lambda *a: os.path.join(ROOT, *a)
@@ -234,8 +234,10 @@ def parse_archive():
 def parse_releases():
     s = read(P('gmt-whatsnew.js'))
     out = []
+    batches = [(m.start(), m.group(1)) for m in re.finditer(r'دفعة\s+(gmt-v\w+)', s)]
     for m in re.finditer(r"\{\s*v:\s*(\d+),\s*tag:\s*'([^']*)',\s*at:\s*'([^']+)',\s*t:\s*'((?:[^'\\]|\\.)*)'", s):
-        out.append({'v': int(m.group(1)), 'tag': m.group(2), 'at': m.group(3), 'title': clean(m.group(4).replace("\\'", "'"), 200)})
+        b = next((v for pos, v in reversed(batches) if pos < m.start()), '')
+        out.append({'v': int(m.group(1)), 'tag': m.group(2), 'at': m.group(3), 'title': clean(m.group(4).replace("\\'", "'"), 200), 'batch': b})
     out.sort(key=lambda r: r['v'], reverse=True)
     return out
 
@@ -375,7 +377,10 @@ def relations(tools):
 SEQRX = re.compile(r'(?<![\d.\w])[AB]?(\d{3,4})(?!\d)')
 
 
-def link_messages(tools, msgs):
+def link_messages(tools, msgs, tasks=()):
+    """رسالة ⇐ تنفيذ: (١) بند بالخطط بيذكر seq بخانة «المصدر» · (٢) خانة «المهام» بالأرشيف (TASK-… أو معرّف بند) — seq B1595."""
+    tstat = {t['id']: t['status'] for t in tasks}
+    istat = {it['id']: it['status'] for t in tools for it in t['items']}
     by_seq = collections.defaultdict(list)
     for t in tools:
         for it in t['items']:
@@ -384,13 +389,21 @@ def link_messages(tools, msgs):
     linked = 0
     for m in msgs:
         n = re.sub(r'\D', '', m['seq'])
-        m['items'] = by_seq.get(int(n), []) if n else []
-        if m['items']:
+        its = list(by_seq.get(int(n), [])) if n else []
+        have = {x[0] for x in its}
+        for i in IDRX.findall(m.get('tasks', '')):
+            if i in istat and i not in have:
+                its.append([i, istat[i]]); have.add(i)
+        m['items'] = its
+        m['tlinks'] = [[t, tstat[t]] for t in dict.fromkeys(re.findall(r'TASK-[A-C]?\d+', m.get('tasks', ''))) if t in tstat]
+        if m['items'] or m['tlinks']:
             linked += 1
     req = [m for m in msgs if m['kind'] in ('request', 'note', '')]
-    unlinked = sorted((m for m in req if not m['items'] and m['len'] > 25 and 'منفّذ' not in m['status']),
+    unlinked = sorted((m for m in req if not m['items'] and not m['tlinks'] and m['len'] > 25 and 'منفّذ' not in m['status']),
                       key=lambda m: m['date'] + m['time'], reverse=True)
     return {'linked': linked, 'requests': len(req), 'requests_linked': sum(1 for m in req if m['items']),
+            'requests_linked_task': sum(1 for m in req if m['tlinks'] and not m['items']),
+            'requests_linked_any': sum(1 for m in req if m['items'] or m['tlinks']),
             'unlinked_recent': [{'id': m['id'], 'seq': m['seq'], 'date': m['date'], 'session': m['session'], 'status': m['status'], 'preview': m['preview'][:160]}
                                 for m in unlinked[:80]]}
 
@@ -500,6 +513,290 @@ def weekly(tools, rels, msgs, commits):
             'commits': dict(week_commits)}
 
 
+# ─────────────────────────── م٦) جاهزية الخطط · المسارات المتوازية · الحزمة الجاية · حالة الجلسات (B1582–B1583 · seq B1595)
+OPEN = ('pending', 'studied', 'partial', 'owner', 'deferred')
+SIZE_ORD = {'ص': 0, 'و': 1, 'ك': 2}
+ARM_ORD = ['إصلاحات', 'دفعات', 'تطوير', 'مراحل', 'دراسات', 'أخرى']
+
+
+def tool_files(t):
+    out = []
+    for f in re.findall(r'([\w\u0600-\u06FF-]+\.(?:html|js|py|sql)|gmt-[a-z0-9-]+)', t['files']):
+        f = f if '.' in f else f + '.js'
+        if f not in out:
+            out.append(f)
+    return out
+
+
+def readiness(tools):
+    """لكلّ خطّة: شو جاهز هلّق · شو ناطر غيره · شو لذراع خارجي · شو بدّه الجلسة · شو ناطر قرارك · وليش ما خلصت — كلّه من الجداول، بلا تقدير."""
+    st = {it['id']: it['status'] for t in tools for it in t['items']}
+    out = {}
+    for t in tools:
+        R = {'ready': [], 'waiting': [], 'deleg': [], 'session': [], 'owner': [], 'deferred': [], 'partial': [], 'no_evidence': [], 'unlocks': {}}
+        for it in t['items']:
+            s = it['status']
+            if s == 'done':
+                if not re.search(r'[ab]\d{2,3}\b|gmt-v|\d{2}a\d', (it.get('status_txt') or '') + ' ' + it['title']):
+                    R['no_evidence'].append(it['id'])
+                continue
+            if s == 'cancelled':
+                continue
+            if s == 'owner' or '❓' in (it.get('deps') or ''):
+                R['owner'].append(it['id']); continue
+            if s == 'deferred':
+                R['deferred'].append(it['id']); continue
+            if s == 'partial':
+                R['partial'].append(it['id'])
+            openrefs = [r for r in it.get('refs', []) if st.get(r) in OPEN]
+            if openrefs:
+                R['waiting'].append([it['id'], openrefs]); continue
+            R['ready'].append(it['id'])
+            (R['deleg'] if it.get('delegable') else R['session']).append(it['id'])
+            # شو بينفتح إذا خلص: بند ناطر هاد البند بس
+            un = [d for d in it.get('dependents', []) if st.get(d) in OPEN and
+                  [r for r in next((x for x in t['items'] if x['id'] == d), {}).get('refs', []) or
+                   next((x.get('refs', []) for tt in tools for x in tt['items'] if x['id'] == d), []) if st.get(r) in OPEN] == [it['id']]]
+            if un:
+                R['unlocks'][it['id']] = un
+        why = []
+        if R['partial']:
+            why.append(['partial', len(R['partial']), 'بنود بلّشت وما خلصت'])
+        if R['waiting']:
+            why.append(['waiting', len(R['waiting']), 'بنود ناطرة بنود تانية ما خلصت (غالباً مكوّن مشترك)'])
+        if R['owner']:
+            why.append(['owner', len(R['owner']), 'بنود ناطرة قرارك'])
+        if R['deferred']:
+            why.append(['deferred', len(R['deferred']), 'بنود مؤجّلة'])
+        if R['ready']:
+            why.append(['ready', len(R['ready']), 'بنود جاهزة بس لسّا ما انشغلت'])
+        if R['no_evidence']:
+            why.append(['no_evidence', len(R['no_evidence']), 'منجزة بالخطّة بلا رقم إصدار/اختبار — بدها تأكيد'])
+        R['why'] = why
+        out[t['code']] = R
+    return out
+
+
+def plan_sequence(t, R):
+    """تسلسل الحزم لخطّة: الجاهز أوّلاً (إصلاحات ⇐ دفعات ⇐ تطوير…، الصغير قبل الكبير) ثمّ اللي بينفتح وراه."""
+    by = {it['id']: it for it in t['items']}
+    ready = sorted(R['ready'], key=lambda i: (ARM_ORD.index(by[i]['arm']) if by[i]['arm'] in ARM_ORD else 9, SIZE_ORD.get(by[i]['size'], 1), by[i]['line']))
+    seq = []
+    for i in ready:
+        seq.append(i)
+        for u in R['unlocks'].get(i, []):
+            if u in by and u not in seq:
+                seq.append(u)
+    return seq
+
+
+def workstreams(tools, R):
+    """٣–٤ مسارات بالتوازي بلا تعارض بالملفّات: كلّ مسار خطّة إلها بنود جاهزة · ملفّاتها ما بتتقاطع مع المسارات التانية."""
+    files = {t['code']: set(tool_files(t)) for t in tools}
+    conflicts = []
+    codes = [t['code'] for t in tools]
+    for i, a in enumerate(codes):
+        for b in codes[i + 1:]:
+            x = files[a] & files[b]
+            if x:
+                conflicts.append({'a': a, 'b': b, 'files': sorted(x)[:8]})
+    cand = sorted((t for t in tools if R[t['code']]['ready']), key=lambda t: (-len(R[t['code']]['deleg']), -len(R[t['code']]['ready'])))
+    lanes, used = [], set()
+    for t in cand:
+        if len(lanes) >= 4:
+            break
+        if files[t['code']] & used:
+            continue
+        seq = plan_sequence(t, R[t['code']])
+        by = {it['id']: it for it in t['items']}
+        lanes.append({'id': 'WS-' + 'ABCD'[len(lanes)], 'tool': t['code'], 'name': t['name'], 'session': t['session'],
+                      'files': sorted(files[t['code']]), 'progress': t['progress'],
+                      'packages': [{'n': '%s%d' % ('ABCD'[len(lanes)], k + 1), 'id': i, 'title': by[i]['title'][:180], 'size': by[i]['size'],
+                                    'agent': 'ذراع خارجي (Sonnet/Claude العادي)' if by[i].get('delegable') else 'الجلسة ' + t['session'] + ' (Claude Code)',
+                                    'delegable': bool(by[i].get('delegable')), 'refs': by[i].get('refs', [])} for k, i in enumerate(seq[:6])]})
+        used |= files[t['code']]
+    return {'lanes': lanes, 'conflicts': conflicts}
+
+
+def session_state(commits, sessions, msgs, inprog, rels, tools):
+    """حالة كلّ جلسة للاستئناف بلا إعادة اكتشاف (B1582 §٤): آخر commit · آخر نشر · قيد العمل · رسائل المالك غير المنفّذة · الحمل اليومي."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    out = {}
+    for s in ('A', 'B'):
+        cs = [c for c in commits if c['session'] == s]
+        day = collections.Counter()
+        for c in cs:
+            try:
+                d = (now - datetime.datetime.fromisoformat(c['at'])).days
+            except Exception:
+                continue
+            if d < 14:
+                day[c['at'][:10]] += 1
+        rel = next((r for r in rels if re.search(r'gmt-v\d{8}' + s.lower() + r'\d+', r.get('batch', '') or '')), None)
+        pend = [m for m in msgs if m['session'] == s and m['kind'] in ('request', 'note', '') and not m.get('items') and not m.get('tlinks')
+                and not re.search(r'منفّذ|منجز|✅|مسجّل', m.get('status', '')) and m['date'] >= (now - datetime.timedelta(days=14)).date().isoformat()]
+        out[s] = {'last_commit': cs[0] if cs else None, 'last_release': rel and {'v': rel['v'], 'at': rel['at'], 'title': rel['title'], 'batch': rel.get('batch', '')},
+                  'in_progress': [x for x in inprog if x['session'] == s],
+                  'commits_14d': [[d, day.get(d, 0)] for d in ((now - datetime.timedelta(days=13 - i)).date().isoformat() for i in range(14))],
+                  'pending_count': len(pend), 'pending_msgs': [{'seq': m['seq'], 'date': m['date'], 'status': m['status'], 'preview': m['preview'][:140]} for m in pend[-15:]],
+                  'open_items': sum(1 for t in tools if t['session'] == s for it in t['items'] if it['status'] in OPEN),
+                  'tools': [t['code'] for t in tools if t['session'] == s]}
+    return out
+
+
+def fingerprints(tools):
+    """بصمة كلّ ملفّ بالأساس (git blob) — الحزمة بتحملها والاستلام بيتأكّد إنّ الذراع اشتغل على نفس النسخة (B1583 §٧-١٦)."""
+    want = {f for t in tools for f in tool_files(t)}
+    out = {}
+    for line in git('ls-tree', '-r', 'HEAD').split('\n'):
+        m = re.match(r'\d+ blob ([0-9a-f]+)\t(.+)$', line)
+        if m:
+            p = m.group(2)
+            if p.startswith('"'):
+                continue
+            if p in want or re.match(r'[^/]+\.(js|html|css)$', p):   # كلّ ملفّات الواجهة — أيّ حزمة بتقدر تسمح بأيّ ملفّ
+                out[p] = m.group(1)[:12]
+    return out
+
+
+# ─────────────────────────── م٨) الفرز بمسارين (B1596–B1600): القديم بالخلفية بوكلاء Sonnet · الجديد فوراً تلقائياً
+TRI_DIR = P('data', 'cc_triage')
+BUGRX = re.compile(r'خطأ|غلط|ما بيشتغل|مابيشتغل|ما عم|مشكل|error|Error|خربان|علّق|علق|ما بيفتح|ما ظهر|ما طلع|ما بيطلع|انكسر|ضاع|اختفى|ما اشتغل|HTTP 4|HTTP 5|🚨')
+QRX = re.compile(r'^(هل|شو|ليش|كيف|وين|قديش|ايمتى|إيمتى|مين)\b|؟\s*$')
+
+
+def status_done(st, tl):
+    if re.search(r'منفّذ|منفَّذ|منجز|✅|أُجيب|منشور', st or ''):
+        return 'yes', 'archive:' + (st or '')[:40]
+    if any(re.search(r'COMPLETED|DONE|CLOSED', x[1]) for x in tl):
+        return 'yes', ' · '.join(x[0] + ':' + x[1] for x in tl)[:60]
+    if re.search(r'🔧|جزئي|قيد|ناقص', st or '') or any('PROGRESS' in x[1] for x in tl):
+        return 'partial', 'archive:' + (st or '')[:40]
+    if re.search(r'⏳|طابور|لم يُنفَّذ|ما انعمل', st or ''):
+        return 'no', 'archive:' + (st or '')[:40]
+    return 'unknown', ''
+
+
+def quick_triage(m, tools, item_toks):
+    """المسار الفوري: تصنيف محلّي لحظي لكلّ رسالة لسّا ما فرزها Sonnet — ثقة منخفضة ومعلَّم «تلقائي»."""
+    txt = m['_txt']
+    typ = 'doc' if m['len'] > 3000 else 'bug' if BUGRX.search(txt[:600]) else 'question' if (m['len'] < 300 and QRX.search(txt.strip())) else 'request'
+    mt = toks(txt[:1500])
+    cands = []
+    if len(mt) >= 3:
+        for iid, (tc, it_t) in item_toks.items():
+            inter = len(mt & it_t)
+            if inter >= 3:
+                cands.append((inter / (len(it_t) ** 0.5 + 1), iid, tc))
+    cands.sort(reverse=True)
+    items = [[i, round(min(0.6, 0.25 + sc / 4), 2)] for sc, i, tc in cands[:3]]
+    have = {x[0] for x in m.get('items', [])}
+    items = [[x[0], 0.9] for x in m.get('items', [])] + [x for x in items if x[0] not in have]
+    tool = (items[0][0].split('-')[0] if items else '')
+    done, ev = status_done(m.get('status', ''), m.get('tlinks', []))
+    return {'type': typ, 'tool': tool, 'items': items[:4], 'done': done, 'evidence': ev, 'new_item': '', 'summary': m['preview'][:90], 'src': 'auto'}
+
+
+def triage(msgs, tools):
+    son = {}
+    for f in sorted(glob.glob(os.path.join(TRI_DIR, 'batch_*.jsonl'))):
+        for line in open(f, encoding='utf8'):
+            try:
+                r = json.loads(line)
+            except Exception:
+                continue
+            r['src'] = 'sonnet'
+            r['batch'] = os.path.basename(f)
+            son[r['id']] = r
+    ids = {it['id'] for t in tools for it in t['items']}
+    item_toks = {it['id']: (t['code'], toks(it['title'])) for t in tools for it in t['items'] if it['status'] != 'cancelled'}
+    req = [m for m in msgs if m['kind'] in ('request', 'note', '') and m['len'] >= 25]
+    for m in req:
+        r = son.get(m['id'])
+        if r:
+            r = dict(r)
+            r['items'] = [x for x in r.get('items', []) if x and x[0] in ids]
+            have = {x[0] for x in r['items']}
+            r['items'] = [[x[0], 0.9] for x in m.get('items', []) if x[0] not in have] + r['items']   # الربط الموثّق من «المصدر» أوثق
+        else:
+            r = quick_triage(m, tools, item_toks)
+        m['tri'] = {k: r.get(k) for k in ('type', 'tool', 'items', 'done', 'evidence', 'new_item', 'summary', 'src')}
+    T = [m for m in req if m.get('tri')]
+    open_ = sorted((m for m in T if m['tri']['type'] in ('request', 'bug') and m['tri']['done'] in ('no', 'partial', 'unknown')),
+                   key=lambda m: m['date'] + m['time'], reverse=True)
+    meta = {}
+    try:
+        meta = json.load(open(os.path.join(TRI_DIR, 'meta.json'), encoding='utf8'))
+    except Exception:
+        pass
+    return {'total': len(T), 'sonnet': sum(1 for m in T if m['tri']['src'] == 'sonnet'), 'auto': sum(1 for m in T if m['tri']['src'] == 'auto'),
+            'queue': [m['id'] for m in T if m['tri']['src'] == 'auto' and not m.get('items')][:2000],
+            'by_type': dict(collections.Counter(m['tri']['type'] for m in T)), 'by_done': dict(collections.Counter(m['tri']['done'] for m in T)),
+            'by_tool': dict(collections.Counter(m['tri']['tool'] or '—' for m in T).most_common()),
+            'open': [{'id': m['id'], 'seq': m['seq'], 'date': m['date'], 'session': m['session'], 'tri': m['tri']} for m in open_[:400]],
+            'new_items': [{'id': m['id'], 'seq': m['seq'], 'tool': m['tri']['tool'], 'title': m['tri']['new_item']} for m in T if m['tri'].get('new_item')],
+            'runs': meta.get('runs', [])}
+
+
+# ─────────────────────────── م١٠) مساحة تفويض لكلّ خطّة (B1601 §٢–٣): الطلبات الأصلية حرفياً + السياق ⇐ data/cc_ws/<TOOL>.json
+WS_DIR = P('data', 'cc_ws')
+GENERAL_RULES = ['P2', 'P5', 'P9', 'P10', 'P15', 'P17', 'P20', 'P33']
+
+
+def tool_kws(t):
+    return {w for w in toks(t['name'] + ' ' + t['files']) if len(w) >= 4}
+
+
+def workspaces(tools, msgs, lessons, rel, sstate, rels):
+    os.makedirs(WS_DIR, exist_ok=True)
+    pend_q = read(P('docs', 'أسئلة_مؤجلة_للمالك.md'))
+    by_tool = collections.defaultdict(list)
+    owner_of = {it['id']: t['code'] for t in tools for it in t['items']}
+    for m in msgs:
+        codes = {}
+        for x in m.get('items', []):
+            if x[0] in owner_of:
+                codes[owner_of[x[0]]] = max(codes.get(owner_of[x[0]], 0), 0.95)
+        tri = m.get('tri') or {}
+        for x in tri.get('items') or []:
+            if x and x[0] in owner_of and x[1] >= 0.5:
+                codes[owner_of[x[0]]] = max(codes.get(owner_of[x[0]], 0), float(x[1]))
+        if tri.get('tool') and tri.get('src') == 'sonnet':
+            codes[tri['tool']] = max(codes.get(tri['tool'], 0), 0.6)
+        for c, conf in codes.items():
+            by_tool[c].append((conf, m))
+    out = {}
+    for t in tools:
+        code = t['code']
+        L = sorted(by_tool.get(code, []), key=lambda x: (x[1]['date'] + x[1]['time']))
+        lab = lambda m: 'قرار/جواب المالك' if m['kind'] in ('answer',) else 'صورة/ملفّ من المالك' if m['kind'] in ('image', 'file') else 'طلب أصلي من المالك'
+        reqs = [{'id': m['id'], 'seq': m['seq'], 'date': m['date'], 'time': m['time'], 'session': m['session'], 'label': lab(m), 'link_conf': round(conf, 2),
+                 'archive_status': m['status'], 'items': [x[0] for x in m.get('items', [])],
+                 'text': m['_txt'][:6000] + ('\n[… مقطوع — النصّ الكامل بـ' + m['file'] + ' ' + m['id'] + ']' if len(m['_txt']) > 6000 else ''),
+                 'interp': ((m.get('tri') or {}).get('summary') or '') if (m.get('tri') or {}).get('src') == 'sonnet' else ''} for conf, m in L][-260:]
+        qs = [clean(l, 400) for l in pend_q.split('\n') if code in l or t['name'] in l][:20]
+        kw = tool_kws(t)
+        rules = [l for l in lessons if l['id'] in GENERAL_RULES] + [l for l in lessons if l['id'] not in GENERAL_RULES and (code in (l['pattern'] + l['rule'] + l['examples']) or len(kw & toks(l['pattern'] + ' ' + l['rule'])) >= 2)][:12]
+        deps_out = [m for m in rel['matrix'] if m['from'] == code][:10]
+        deps_in = [m for m in rel['matrix'] if m['to'] == code][:10]
+        shared = [f for f in rel['shared_files'] if code in f['tools']]
+        lastrel = next((r for r in rels if any(f.split('.')[0] in r['title'] for f in tool_files(t)[:3]) or t['name'] in r['title']), None)
+        ws = {'code': code, 'name': t['name'], 'session': t['session'], 'files': tool_files(t), 'progress': t['progress'],
+              'section_line': t['line'], 'requests': reqs,
+              'undecided': qs + ['%s: %s' % (it['id'], it['title'][:200]) for it in t['items'] if it['status'] == 'owner'],
+              'rules': [[l['id'], l['pattern'], l['rule']] for l in rules],
+              'relations': {'depends_on': deps_out, 'needed_by': deps_in, 'shared_files': shared},
+              'done': [[it['id'], it['title'][:160], it.get('status_txt', '')[:80]] for it in t['items'] if it['status'] == 'done'],
+              'open': [[it['id'], it['title'][:200], it['status']] for it in t['items'] if it['status'] in OPEN],
+              'known_problems': [[m['id'], m['seq'], (m.get('tri') or {}).get('summary') or m['preview'][:120]] for conf, m in L
+                                 if (m.get('tri') or {}).get('type') == 'bug' and (m.get('tri') or {}).get('done') in ('no', 'partial', 'unknown')][-25:],
+              'last_release': lastrel and {'v': lastrel['v'], 'at': lastrel['at'], 'batch': lastrel['batch'], 'title': lastrel['title']}}
+        with open(os.path.join(WS_DIR, code + '.json'), 'w', encoding='utf8') as f:
+            json.dump(ws, f, ensure_ascii=False, separators=(',', ':'))
+        out[code] = {'requests': len(reqs), 'bytes': os.path.getsize(os.path.join(WS_DIR, code + '.json'))}
+    return out
+
+
 def last_change(path):
     return git('log', '-1', '--format=%ad|%h', '--date=iso-strict', '--', path).strip()
 
@@ -509,13 +806,19 @@ def main():
     tasks, task_src = parse_tasks()
     msgs = parse_archive()
     rel = relations(tools)
-    mlink = link_messages(tools, msgs)
+    mlink = link_messages(tools, msgs, tasks)
     rels = parse_releases()
     commits, sessions, shared, tot = parse_git()
     lessons = parse_lessons()
     reps = repeats(msgs)
     wk = weekly(tools, rels, msgs, commits)
     inprog = parse_inprogress()
+    ready = readiness(tools)
+    ws = workstreams(tools, ready)
+    sstate = session_state(commits, sessions, msgs, inprog, rels, tools)
+    fps = fingerprints(tools)
+    tri = triage(msgs, tools)
+    wsp = workspaces(tools, msgs, lessons, rel, sstate, rels)
 
     # النسبة العامة = مجموع الأوزان المنجزة ÷ مجموع الأوزان (الأداة الأكبر تزن أكثر — لا متوسّط بسيط)
     W = sum(t['weight'] for t in tools)
@@ -576,6 +879,7 @@ def main():
         'commits': commits, 'sessions': sessions, 'shared_files_7d': shared,
         'lessons': lessons, 'in_progress': inprog,
         'relations': rel, 'msg_links': mlink, 'repeats': reps, 'weekly': wk,
+        'readiness': ready, 'workstreams': ws, 'session_state': sstate, 'fingerprints': fps, 'triage': tri, 'workspaces': wsp,
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w', encoding='utf8') as f:
@@ -588,7 +892,13 @@ def main():
     digest = {'generated_at': data['meta']['generated_at'], 'version': ver,
               'releases': [[r['v'], r['at'][:10], r['tag'], r['title']] for r in rels[:300]],
               'lessons': [[l['id'], l['pattern'], l['rule']] for l in lessons],
-              'items': [[t['code'], t['name'], it['id'], it['status'], it['title'][:200]] for t in tools for it in t['items']]}
+              'items': [[t['code'], t['name'], it['id'], it['status'], it['title'][:200]] for t in tools for it in t['items']],
+              # (B1597 §٢ · B1600) العقل بيتابع العمليات: الفرز · المسارات · الجاهزية · وين وقفت كلّ جلسة
+              'ops': {'head': data['meta']['head'], 'triage': {k: tri[k] for k in ('total', 'sonnet', 'auto', 'by_type', 'by_done', 'runs')}, 'triage_open': len(tri['open']),
+                      'lanes': [[l['id'], l['tool'], l['name'], l['session'], [p['id'] for p in l['packages']]] for l in ws['lanes']],
+                      'ready': {c: [len(r['ready']), len(r['deleg']), len(r['waiting']), len(r['owner'])] for c, r in ready.items()},
+                      'sessions': {k: {'last': (v['last_commit'] or {}).get('subject', ''), 'at': (v['last_commit'] or {}).get('at', ''), 'release': (v['last_release'] or {}).get('batch', ''),
+                                       'in_progress': [x['what'][:160] for x in v['in_progress']]} for k, v in sstate.items()}}}
     with open(OUT_BRAIN, 'w', encoding='utf8') as f:
         json.dump(digest, f, ensure_ascii=False, separators=(',', ':'))
     k = data['kpi']
