@@ -1,41 +1,42 @@
-/* (seq B1693 «اهم شيء هلا خلص لي من موضوع الانظمه الاخرى والموديلات الاخرى … قد ما بتحسن اعطيها شغل») — بمتصفّح حقيقي:
-   خطّة فيها 💻 كود + 📝 دراسة ⇐ التنزيل ⇐ الحزمة فيها هيكل الدراسة بـfiles/docs/studies/ (بعد بنود الكود) + START بيشرح النوعين
-   ⇐ تسليم بيعبّي الدراسة ⇐ cc_review_delivery بيقبل ويدمج ملفّ الدراسة بس */
+/* (seq B1694 «كلاود العادي لمو كلاود كود ما شغلته يحط دراسه او يدرس / شغلته ينفذ فقط» · «نصف الشغل ممكن يكون لانماذج الخارجيه»
+   · «والاشياء يلي بدها دراسه … راح نشتغل على دراستها كاولويه بحيث خلاص كل الجلسات … يشتغلوا من الخطط المدروسه مسبقا»)
+   ١) بمتصفّح حقيقي: المركز بيبيّن «💻 جاهز للتنفيذ · 📝 ناطر دراسة بالجلسات» ⇐ الحزمة المنزّلة ما فيها ولا بند دراسة ولا ملفّ docs/studies
+   ٢) دراسة الجلسة لمّا تصير «مراجَعة ✅» ⇐ مواصفات ⑦ (### <ID>a) بتنقرا كمواصفة تنفيذ (deleg_specs) — بنسخة مؤقّتة، بلا لمس المستودع */
 const H = require('./h.js'), fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
 const ROOT = path.join(__dirname, '..', '..');
 let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); c ? pass++ : fails++; };
 (async () => {
+  const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/command_center.json'), 'utf8'));
+  const t = D.tools.find(x => x.items.some(i => i.delegable) && x.items.some(i => i.study_queue));
+  ok(!!t, 'في خطّة فيها بنود جاهزة وبنود ناطرة دراسة: ' + (t && t.code));
   const { browser, pg, errs } = await H.open('مركز_القيادة.html', { w: 390, h: 844, wait: 3000 });
   await pg.evaluate(() => { try { localStorage.removeItem('cc_pkgs'); } catch (e) {} location.hash = '#ext'; }); await pg.waitForTimeout(1500);
-  const code = 'PUR', sel = `#ccs .ccs-row[data-code="${code}"]`;
+  const sel = `#ccs .ccs-row[data-code="${t.code}"]`;
   const kinds = await pg.textContent(sel + ' [data-ccs-kinds]').catch(() => '');
-  const m = kinds.match(/(\d+) كود ·\D*(\d+) دراسة/);
-  ok(m && +m[2] > 0, 'خطّة المشتريات بتبيّن النوعين: ' + kinds.trim());
+  const m = kinds.match(/(\d+) جاهز للتنفيذ ·\D*(\d+) ناطر دراسة بالجلسات/), nQ = t.items.filter(i => i.study_queue).length;
+  ok(m && +m[2] === nQ, 'الشارة: ' + kinds.trim() + ' (طابور ' + nQ + ')');
   const TD = fs.mkdtempSync(path.join(os.tmpdir(), 'ccst_'));
   const [d] = await Promise.all([pg.waitForEvent('download', { timeout: 40000 }), pg.click(sel + ' [data-sdl]')]);
   const kz = path.join(TD, 'kit.zip'); await d.saveAs(kz);
-  const py = `import zipfile,json,sys
+  fs.writeFileSync(path.join(TD, 'rd.py'), `import zipfile,json,sys
 k=zipfile.ZipFile(sys.argv[1]);N=k.namelist();man=json.loads(k.read([n for n in N if n.endswith('manifest.json')][0]))
-st=[f for f in man['allowed_files'] if f.startswith('docs/studies/')]
-plan=k.read([n for n in N if n.endswith('PLAN.md')][0]).decode();start=k.read([n for n in N if n.endswith('00_ابدأ_هون.md')][0]).decode()
-f=st[0];src=[n for n in N if n.endswith('files/'+f)][0];t=k.read(src).decode()
-first_study=plan.find('📝 دراسة:');last_code=max([plan.find('### '+str(i+1)+') '+x+' ') for i,x in enumerate(man['items']) if 'docs/studies/'+x+'.md' not in st]+[-1])
-t=t.replace('## ① الطلب حرفياً','## ① الطلب حرفياً\\n\\n«نصّ تجريبي»').replace('## ② الموجود اليوم (ملفّ:سطر)','## ② الموجود اليوم (ملفّ:سطر)\\n\\n- purchase.html: openEdit')
-man['done']=True;man['changed_files']=[f]
-o=zipfile.ZipFile(sys.argv[2],'w');o.writestr('DELIVERY/files/'+f,t);o.writestr('DELIVERY/manifest.json',json.dumps(man,ensure_ascii=False))
-W='خطوة ١: عبّيت ملفّ الدراسة بس بلا ما ألمس كود · قريت reference/ · البرومبت: رسالة البداية حرفياً من START.md'
-[o.writestr('DELIVERY/'+x,W) for x in ('CHANGES.md','REPORT.md','WORKLOG.md')];o.close()
-print(json.dumps({'n':len(st),'file':f,'skel':'## ⑦ مواصفات المراحل' in t,'in_zip':True,'order':first_study>last_code,'start':'📝 بند دراسة' in start,'code_files':[x for x in man['allowed_files'] if not x.startswith('docs/studies/')][:3]}))`;
-  fs.writeFileSync(path.join(TD, 'mk.py'), py);
-  const dz = path.join(TD, 'DELIVERY.zip'), I = JSON.parse(cp.execFileSync('python3', ['-I', path.join(TD, 'mk.py'), kz, dz]).toString());
-  ok(I.n === +m[2] && I.skel, 'الحزمة فيها هيكل كلّ دراسة (' + I.n + ') بأقسامه ①–⑨ بـfiles/docs/studies/');
-  ok(I.order && I.start, 'بنود الكود أوّل والدراسات بعدها · و00_ابدأ_هون بيشرح «📝 بند دراسة … بلا ما تلمس كود»');
-  let rv; try { rv = cp.execFileSync('python3', [path.join(ROOT, 'tools', 'cc_review_delivery.py'), '--no-record', '--zip', dz]).toString(); } catch (e) { rv = e.stdout.toString(); }
-  const R = JSON.parse(rv);
-  ok(/^Accepted/.test(R.decision) && R.merged.includes(I.file) && !R.rejected.length, 'تسليم الدراسة بينقبل وبيندمج: ' + R.decision + ' (' + I.file + ')');
-  const merged = fs.readFileSync(path.join(R.out_dir, I.file), 'utf8');
-  ok(/«نصّ تجريبي»/.test(merged) && /## ⑨ المخاطر/.test(merged), 'الملفّ المدموج فيه شغل النموذج + الهيكل كامل');
+start=k.read([n for n in N if n.endswith('00_ابدأ_هون.md')][0]).decode()
+print(json.dumps({'items':man['items'],'st':[f for f in man['allowed_files'] if f.startswith('docs/studies/')],'only':'التنفيذ بس' in start}))`);
+  const K = JSON.parse(cp.execFileSync('python3', ['-I', path.join(TD, 'rd.py'), kz]).toString());
+  const Q = new Set(t.items.filter(i => i.study_queue).map(i => i.id));
+  ok(m && K.items.length === +m[1] && !K.items.some(i => Q.has(i)) && !K.st.length, 'الحزمة = ' + K.items.length + ' بند تنفيذ · ولا بند دراسة ولا ملفّ docs/studies');
+  ok(K.only, '00_ابدأ_هون: «شغلتك التنفيذ بس» — اللي بدّه تصميم بيوقف ويكتب بـREPORT.md');
   const je = errs.filter(e => !/Failed to load resource/.test(e)); ok(!je.length, 'بلا أخطاء JS: ' + JSON.stringify(je.slice(0, 3)));
   await browser.close();
+  /* ٢) دراسة مراجَعة ⇐ مواصفة تنفيذ */
+  const id = [...Q][0], R2 = fs.mkdtempSync(path.join(os.tmpdir(), 'ccsr_'));
+  fs.mkdirSync(path.join(R2, 'docs/studies'), { recursive: true });
+  const spec = (st, x) => `# ${x}\n\n> الحالة: ${st}\n\n## ⑦ مواصفات المراحل\n\n### ${x}a\n- العنوان: مرحلة تجريبية\n- الملفّات: index.html\n- الخطوات: خطوة\n- القبول: قبول\n`;
+  fs.writeFileSync(path.join(R2, 'docs/studies', id + '.md'), spec('⏳ ناطرة دراسة', id));
+  fs.writeFileSync(path.join(R2, 'docs/studies', 'ZZZ-D99.md'), spec('مراجَعة ✅', 'ZZZ-D99'));
+  fs.writeFileSync(path.join(TD, 'sp.py'), `import sys,json;sys.path.insert(0,sys.argv[1]);import cc_build as c
+c.ROOT=sys.argv[2];c._SPECS=None;S=c.deleg_specs();print(json.dumps({'rev':'ZZZ-D99a' in S,'pend':sys.argv[3]+'a' in S,'f':(S.get('ZZZ-D99a') or {}).get('files')}))`);
+  const S = JSON.parse(cp.execFileSync('python3', ['-I', path.join(TD, 'sp.py'), path.join(ROOT, 'tools'), R2, id]).toString());
+  ok(S.rev && !S.pend && JSON.stringify(S.f) === '["index.html"]', 'دراسة «مراجَعة ✅» بتصير مواصفة تنفيذ · والناطرة لأ: ' + JSON.stringify(S));
   console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
 })();

@@ -103,7 +103,7 @@
   function buildPkg(S) {
     var C = H(), D = C.D, IDX = C.IDX(), items = S.ids.map(function (i) { return IDX[i]; }).filter(Boolean);
     /* (B1693) بنود الكود أوّلاً ثمّ 📝 الدراسات (بلا كود) */
-    items = items.filter(function (x) { return !(x.it.spec && x.it.spec.study); }).concat(items.filter(function (x) { return x.it.spec && x.it.spec.study; })); S.ids = items.map(function (x) { return x.it.id; });
+    S.ids = items.map(function (x) { return x.it.id; });   /* (B1694) الخارجي بينفّذ بس — ولا بند دراسة بالحزمة */
     var allowed = [], ref = [];
     items.forEach(function (x) { C.pkgFiles(x.it, x.t).forEach(function (f) { if (allowed.indexOf(f) < 0) allowed.push(f); }); });
     (S.t.files.match(/[\w؀-ۿ-]+\.(?:html|js)|gmt-[a-z0-9-]+/g) || []).map(function (f) { f = f.replace(/^[\u0600-\u06FF]+\u0640(?=[A-Za-z])/, ''); return /\.(html|js)$/.test(f) ? f : f + '.js'; }).forEach(function (f) {
@@ -584,8 +584,9 @@
   function simpleRow(t) {
     var C = H(), esc = C.esc, st = planState(t.code), out = [];
     var badge = st.fresh.length ? (st.open.length ? '<span class="chip s-partial">🆕 ' + st.fresh.length + ' بند جديد ⇐ بانتظار التنزيل</span>' : '<span class="chip s-done">🟢 جاهزة للتنزيل · ' + st.fresh.length + ' بند</span>') : '';
-    var nSt = st.all.filter(function (i) { var x = C.IDX()[i]; return x && x.it.spec && x.it.spec.study; }).length;   /* (B1693) */
-    if (st.all.length) badge += ' <span class="chip" data-ccs-kinds>💻 ' + (st.all.length - nSt) + ' كود · 📝 ' + nSt + ' دراسة</span>';
+    /* (B1694 «كلاود العادي … شغلته ينفذ فقط» · «الاشياء يلي بدها دراسه … راح نشتغل على دراستها كاولويه») الخارجي بينفّذ المدروس بس */
+    var nQ = t.items.filter(function (it) { return it.study_queue; }).length;
+    badge += ' <span class="chip" data-ccs-kinds>💻 ' + st.all.length + ' جاهز للتنفيذ' + (nQ ? ' · 📝 ' + nQ + ' ناطر دراسة بالجلسات' : '') + '</span>';
     var wait = st.open.map(function (p) { return '<span class="chip ' + (p.state === 'external' ? 's-studied' : (ST_CLS[p.state] || '')) + '">' + (p.state === 'external' ? '⬆️ بانتظار رفع النتيجة' : esc(STATES[p.state] || p.state)) + ' · ' + (p.items || []).length + ' بند · ' + esc(C.ago(p.downloaded || p.updated || p.created)) + '</span>'; }).join(' ');
     if (st.changed.length) wait += ' <span class="chip sA" data-ccs-changed>🔄 الخطّة اتغيّرت بعد ما نزّلتها · ' + st.changed.length + ' بند</span>';
     else if (st.legacy.length) wait += ' <span class="chip s-partial" data-ccs-legacy>🔄 نزلت على نسخة أقدم من المركز — إذا بدّك الأحدث نزّل نسخة جديدة</span>';
@@ -615,7 +616,7 @@
       '## ابدأ هلّق — بهالترتيب (B1655: «مفصّل له كلّ شي وهو فوراً يشتغل»)',
       '1. بأوّل ردّ: ٥ أسطر شو فهمت وشو رح تعدّل ⇐ **وبنفس الردّ بلّش التنفيذ بـ' + pk.items[0] + '** — بلا ما تستنّى موافقة وبلا «بدّك ابدأ؟».',
       '2. اقرا **`reference/docs/دليل_المنفّذ_الخارجي.md`** (اللي الجلسة بتعرفه وإنت لأ — كلّ بند فيه انكسر قبل) و**`reference/docs/معايير_Claude_العادي.md`** (معيار التصليح/التعديل/البناء/الفحص/المواصفة + تعريف «خلص») ثمّ PLAN.md (الخطوات والقبول والمزالق لكلّ بند) ثمّ REQUESTS.md (كلام المالك حرفياً).',
-      '3. نفّذ البنود وحدة وحدة. **نوعين:** 💻 بند كود (بتعدّل ملفّات `files/`) · 📝 بند دراسة (عنوانه «📝 دراسة:» — بتعبّي ملفّ الدراسة `files/docs/studies/<البند>.md` بس، **بلا ما تلمس كود**، وبقسم ⑦ مواصفات مراحل جاهزة لنموذج تاني). الكود أوّل، الدراسات بعده:'].concat(pk.itemObjs.map(function (x, i) { var fs = (H().pkgFiles(x.it, x.t) || []).filter(function (f) { return pk.allowed.indexOf(f) >= 0; });
+      '3. نفّذ البنود وحدة وحدة — **شغلتك التنفيذ بس** (الدراسة والتخطيط عملتهن الجلسة · B1694). إذا لقيت البند بدّه تصميم أو قرار مو مكتوب ⇐ وقّف عنده واكتب بـREPORT.md:'].concat(pk.itemObjs.map(function (x, i) { var fs = (H().pkgFiles(x.it, x.t) || []).filter(function (f) { return pk.allowed.indexOf(f) >= 0; });
         return '   ' + (i + 1) + ') **' + x.it.id + '** — ' + String((x.it.spec && x.it.spec.title) || x.it.title || '').slice(0, 220) + (fs.length ? ' ⇐ عدّل: ' + fs.map(function (f) { return '`files/' + f + '`'; }).join(' · ') : ''); }),
       ['4. بعد كلّ بند: حدّث PROGRESS.md وWORKLOG.md (شو عدّلت · ليش · شو فحصت).', '5. لمّا تخلص كلّها: سلّم ZIP التسليم (الطريقة تحت) — المالك بيرفعه بمركز القيادة.', '',
       '## شو المطلوب منك', T.initial, '']).concat([ '## كلّ ما يقلّك «أكمل»', T.resume, '', '## لمّا تخلص كلّ البنود', T.inspect, '', T.deliver, '',

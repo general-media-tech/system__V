@@ -77,10 +77,17 @@ def deleg_specs():
         return _SPECS
     _SPECS = {}
     f = os.path.join(ROOT, 'docs/الخطط/حزم_Claude_العادي.md')
-    if not os.path.exists(f):
-        return _SPECS
+    texts = [open(f, encoding='utf-8').read()] if os.path.exists(f) else []
+    # (B1694) دراسة الجلسة المراجَعة (`> الحالة: مراجَعة ✅`) ⇐ مواصفاتها بقسم ⑦ بتصير حزم تنفيذ للخارجي
+    sd = os.path.join(ROOT, STUDY_DIR)
+    if os.path.isdir(sd):
+        for fn in sorted(os.listdir(sd)):
+            if fn.endswith('.md') and fn != 'README.md':
+                tx = open(os.path.join(sd, fn), encoding='utf-8').read()
+                if re.search(r'^> الحالة: مراجَعة ✅', tx, re.M):
+                    texts.append(tx)
     cur, key = None, None
-    for ln in open(f, encoding='utf-8').read().split('\n'):
+    for ln in '\n## \n'.join(texts).split('\n'):
         m = re.match(r'^### ([A-Z]{2,6}-[A-Z]?\d+[a-z]?)\s*$', ln)
         if m:
             cur = {'title': '', 'owner': '', 'now': '', 'files': [], 'read': [], 'steps': [], 'forbid': [], 'accept': [], 'traps': []}
@@ -164,35 +171,8 @@ def auto_spec(it, t):
 #   بلا ما يلمس كود. الجلسة بتراجع ⇐ «> الحالة: مراجَعة ✅» ⇐ مواصفات المراحل بتصير حزم كود (deleg_specs بيقراها).
 STUDY_DIR = 'docs/studies'
 STUDY_REASONS = ('للجلسة', 'كبير بلا دراسة', 'ناطر دراسة', 'دراسة/مرحلة', 'خطّ أحمر', 'ملفّاته مو موجودة')
-STUDY_STEPS = ['اقرا البند بـPLAN.md وكلام المالك الحرفي بـREQUESTS.md (كلّ الرسائل المرتبطة — هي المرجع، مو تفسيرنا)',
-               'اقرا ملفّات `reference/` المتعلّقة وحدّد **وين بالكود** (ملفّ:سطر أو اسم الدالّة) الموجود اليوم: شو شغّال · شو ناقص · شو بيتعارض مع الطلب',
-               'عبّي `files/' + STUDY_DIR + '/<البند>.md` — الأقسام كلّها موجودة بالهيكل: ① الطلب حرفياً ② الموجود اليوم ③ الفجوة ④ حالات المستعمل والحالات الطرفية ⑤ خريطة الأثر (كلّ قارئ وكاتب للحقل/الجدول/الدالّة) ⑥ الخطّة بمراحل صغيرة ⑦ مواصفة جاهزة لكلّ مرحلة ⑧ أسئلة للمالك ⑨ المخاطر',
-               'بقسم ⑦: كلّ مرحلة بصيغة المواصفة بالضبط (`### <البند>a` ثمّ `- العنوان:` `- الملفّات:` `- للقراءة:` `- الخطوات:` `- القبول:` `- المزالق:`) — بتصير حزمة كود لنموذج تاني بعد مراجعة الجلسة، فخلّيها كاملة: ملفّات حقيقية موجودة · خطوات بأماكنها · قبول بيتفحص',
-               'إذا الشغل بدّه تغيير بالقاعدة: اكتب **اقتراح** SQL بـ`sql/NN_وصف.sql` (آمن للتكرار · بلا حذف · بلا صلاحية كتابة للزوّار) — ما بينفَّذ قبل مراجعة الجلسة وموافقة المالك',
-               'ما تخمّن: أيّ شي مو واضح من الطلب أو الكود ⇐ سؤال بقسم ⑧ مع اقتراحين']
-STUDY_ACCEPT = ['الأقسام ①–⑨ معبّاية · كلّ ادّعاء عن الكود معه ملفّ:سطر أو اسم دالّة حقيقي',
-                'كلام المالك منقول حرفياً بقسم ① (مو ملخّص)',
-                'قسم ⑦ فيه مرحلة وحدة عالأقلّ بصيغة المواصفة، بملفّات موجودة فعلاً بالمستودع',
-                'ولا ملفّ كود تعدّل — التسليم = ملفّ الدراسة (+ sql/ اقتراح إذا لازم) + WORKLOG.md/CHANGES.md/REPORT.md']
-STUDY_FORBID = ['تعديل أيّ ملفّ غير ملفّ الدراسة — هاد البند **دراسة بس**',
-                'تقرير أرقام مالية أو أسعار أو كمّيات من عندك (لا اختراع لأصول الشركة) · ولا أسرار ولا أرقام زبائن بالدراسة (المستودع عامّ)']
-
-
-def study_spec(it, t, why=''):
-    ok = lambda f: os.path.exists(os.path.join(ROOT, f)) and not re.match(r'^(sw|gmt-config)\.js$', os.path.basename(f))
-    named = [f for f in tool_files({'files': it['title']}) if ok(f)]
-    read = list(dict.fromkeys(named + [f for f in tool_files(t) if ok(f)]))[:6]
-    traps = ['البند مأخود من الخطّة — إذا وصفه ناقص أو قديم (انعمل جزء منه): اكتب بقسم ② شو موجود فعلاً وخلّي الخطّة للباقي بس']
-    if 'خطّ أحمر' in why:
-        traps.append('البند بيمسّ المال/القاعدة/المخزون ⇐ الدراسة بتوصف الحساب والقيود بالتفصيل، بس التنفيذ بعدين بالجلسة (Opus) بعد موافقة المالك — ما تكتب أرقام من عندك')
-    if it.get('status') == 'partial':
-        traps.append('البند 🟡 منجز جزئياً — أوّل شي حدّد بالكود شو انعمل منه، والدراسة للباقي بس')
-    return {'title': '📝 دراسة: ' + it['title'], 'owner': '', 'now': (it.get('status_txt') or '')[:200], 'files': [STUDY_DIR + '/' + it['id'] + '.md'], 'read': read,
-            'steps': STUDY_STEPS, 'forbid': STUDY_FORBID, 'accept': STUDY_ACCEPT, 'traps': traps, 'auto': True, 'study': True, 'missing': []}
-
-
 def study_skeleton(it, t):
-    return '\n'.join(['# 📝 دراسة ' + it['id'] + ' — ' + t['name'], '', '> الحالة: ⏳ ناطرة دراسة (بتنعبّى من نموذج خارجي ⇐ الجلسة بتراجع ⇐ «مراجَعة ✅»)',
+    return '\n'.join(['# 📝 دراسة ' + it['id'] + ' — ' + t['name'], '', '> الحالة: ⏳ ناطرة دراسة — **للجلسات A/B/C بـClaude Code بس** (B1694: الخارجي بينفّذ بس) ⇐ بعد المراجعة: «> الحالة: مراجَعة ✅» ⇐ مواصفات ⑦ بتصير حزم تنفيذ',
                       '> البند: ' + it['title'], '> المصدر: ' + (it.get('src') or '—') + ' · الحجم: ' + (it.get('size') or '—') + ' · الحالة بالخطّة: ' + (it.get('status_txt') or it.get('status') or '—'), '',
                       '## ① الطلب حرفياً', '', '## ② الموجود اليوم (ملفّ:سطر)', '', '## ③ الفجوة', '', '## ④ حالات المستعمل والحالات الطرفية', '',
                       '## ⑤ خريطة الأثر', '', '## ⑥ الخطّة بمراحل', '', '## ⑦ مواصفات المراحل (صيغة الحزمة)', '', '## ⑧ أسئلة للمالك', '', '## ⑨ المخاطر', ''])
@@ -202,21 +182,60 @@ def write_study_skeletons(tools):
     d = os.path.join(ROOT, STUDY_DIR); os.makedirs(d, exist_ok=True); n = 0
     for t in tools:
         for it in t['items']:
-            if (it.get('spec') or {}).get('study'):
+            if it.get('study_queue'):
                 f = os.path.join(d, it['id'] + '.md')
                 if not os.path.exists(f):
                     open(f, 'w', encoding='utf-8').write(study_skeleton(it, t)); n += 1
+                else:
+                    tx = open(f, encoding='utf-8').read()
+                    if 'بتنعبّى من نموذج خارجي' in tx:   # (B1694) الهياكل القديمة كانت للخارجي
+                        open(f, 'w', encoding='utf-8').write(re.sub(r'^> الحالة: .*$', study_skeleton(it, t).split('\n')[2], tx, count=1, flags=re.M))
+    # (B1694 «الاشياء يلي بدها دراسه … راح نشتغل على دراستها كاولويه بحيث خلاص كل الجلسات … يشتغلوا من الخطط المدروسه مسبقا») طابور الدراسة
+    rows = {'A': [], 'B': []}
+    for t in tools:
+        for it in t['items']:
+            if not it.get('study_queue'):
+                continue
+            tx = open(os.path.join(d, it['id'] + '.md'), encoding='utf-8').read()
+            stt = '✅ مراجَعة' if re.search(r'^> الحالة: مراجَعة ✅', tx, re.M) else ('✍️ جارية' if re.search(r'^## ① الطلب حرفياً\n+(?!## )\S', tx, re.M) else '⏳')
+            pri = 0 if '🔝' in it['title'] else 1
+            rows.setdefault(t.get('session') or 'A', []).append((pri, t['code'], it['id'], it.get('size') or '—', stt, clean(it['title'], 110)))
+    out = ['# 📝 طابور الدراسة — للجلسات A/B/C بـClaude Code بس', '',
+           '> المالك B1694 حرفياً: «كلاود العادي لمو كلاود كود ما شغلته يحط دراسه او يدرس شغلته ينفذ فقط» · «الاشياء يلي بدها دراسه … راح نشتغل على دراستها كاولويه بحيث خلاص كل الجلسات … يشتغلوا من الخطط المدروسه مسبقا»',
+           '> كيف: افتح `<ID>.md` ⇐ عبّي ①–⑨ (معيار §ه بـ`docs/معايير_Claude_العادي.md`) ⇐ راجع ⇐ `> الحالة: مراجَعة ✅` ⇐ مواصفات ⑦ (`### <ID>` بنفس رقم البند) بتصير حزمة تنفيذ للخارجي لحالها (سقف النصّ) · المراحل اللي بدها معمارية/مال ⇐ للجلسة. (ملفّ مولَّد — `tools/cc_build.py`)', '']
+    for ss in sorted(rows):
+        L = sorted(rows[ss])
+        out += ['## الجلسة ' + ss + ' (' + str(len(L)) + ')', '', '| # | البند | الحجم | الحالة | الوصف |', '|---|---|---|---|---|']
+        out += ['| ' + str(k + 1) + ' | [' + r[2] + '](' + r[2] + '.md) | ' + r[3] + ' | ' + r[4] + ' | ' + ('🔝 ' if r[0] == 0 else '') + r[5].replace('|', '¦') + ' |' for k, r in enumerate(L)]
+        out.append('')
+    open(os.path.join(d, 'README.md'), 'w', encoding='utf-8').write('\n'.join(out))
     return n
 
 
 def delegable(it, t=None):
+    """(seq B1694 حرفياً: «ما بدي تعطي اشياء بدها معماريه او شغل قوي او ذكاء الخارجيه … نصف الشغل ممكن يكون لانماذج الخارجيه … اشياء مي مخططه
+    ومي موجهه بشكل دقيق … كلاود العادي … ما شغلته يحط دراسه او يدرس شغلته ينفذ فقط») — الخارجي بينفّذ بس: مواصفة **مكتوبة بإيد الجلسة**
+    (حزم_Claude_العادي.md أو دراسة مراجَعة ✅). المواصفة المولَّدة من سطر الخطّة مو «موجّهة بدقّة» ⇐ البند بيروح لطابور الدراسة بالجلسات."""
     ok, why = _code_delegable(it, t)
-    if ok or t is None or it['status'] not in ('pending', 'studied', 'partial') or it['status'] == 'studied' and 'خطّ أحمر' in why:
-        return ok, why
-    if not any(r in why for r in STUDY_REASONS) or '❓' in (it.get('deps') or ''):
-        return ok, why
-    it['spec'] = study_spec(it, t, why)
-    return True, '📝 دراسة لـClaude العادي (بلا كود) — ' + why.split(' — ')[0]
+    if ok and (it.get('spec') or {}).get('auto'):
+        it.pop('spec', None); ok, why = False, 'بدّه دراسة بالجلسة (مواصفة دقيقة) قبل ما يتنفّذ برّا'
+    if not ok and t is not None and it['status'] in ('pending', 'studied', 'partial') and '❓' not in (it.get('deps') or '') \
+            and (any(r in why for r in STUDY_REASONS) or 'بدّه دراسة' in why):
+        it['study_queue'] = True
+        why = '📝 طابور الدراسة بالجلسات A/B/C — ' + why.split(' — ')[0]
+    return ok, why
+
+
+DELEG_CAP = 0.5   # (B1694 «نصف الشغل ممكن يكون لانماذج الخارجيه») — سقف
+
+
+def cap_delegation(tools):
+    opn = [it for t in tools for it in t['items'] if it['status'] in ('pending', 'studied', 'partial')]
+    dl = [it for it in opn if it.get('delegable')]
+    lim = int(len(opn) * DELEG_CAP)
+    for it in dl[lim:]:
+        it['delegable'] = False; it['why'] = 'فوق سقف النصّ للخارجي (B1694) — للجلسة'; it.pop('spec', None)
+    return len(dl[:lim]), lim
 
 
 def _code_delegable(it, t=None):
@@ -1201,6 +1220,7 @@ def main():
     import cc_packages
     PKGS = sorted(cc_packages.state_by_package().values(), key=lambda p: p['at'], reverse=True)
     tools, plan_src = parse_plans()
+    cap_delegation(tools)
     STUDY_NEW = write_study_skeletons(tools)   # (B1693) هيكل ملفّ لكلّ بند دراسة — موجود بالمستودع ⇐ نفس مسار الحزمة والاستلام
     tasks, task_src = parse_tasks()
     msgs = parse_archive()
@@ -1276,7 +1296,7 @@ def main():
             'messages_archived': len(msgs), 'messages_max_seq': seqs[-1] if seqs else 0,
             'messages_seq_gaps': gaps[:200], 'messages_seq_missing': sum(b - a + 1 for a, b in gaps),
             'delegable': sum(1 for it in allitems if it.get('delegable')),
-            'deleg_study': sum(1 for it in allitems if it.get('delegable') and (it.get('spec') or {}).get('study')),
+            'study_queue': sum(1 for it in allitems if it.get('study_queue')),
             # (B1660 · ق٢/ق٦) من سجلّ الحزم الدائم: «بانتظار التحقّق» · «عند الوكلاء»
             'pkgs_review': sum(1 for p in PKGS if p['state'] == 'review'),
             'pkgs_out': sum(1 for p in PKGS if p['state'] in ('issued', 'waiting', 'needs_fix')),
@@ -1290,13 +1310,6 @@ def main():
         'readiness': ready, 'workstreams': ws, 'session_state': sstate, 'now': now, 'fingerprints': fps, 'triage': tri, 'hygiene': hyg, 'packages': PKGS[:200], 'workspaces': wsp,
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    # (B1693) قالب الدراسة مرّة وحدة بالبيانات (مو مكرّر ×٩٣) — الصفحة بتعبّيه بكلّ بند دراسة وقت التحميل
-    data['study_tpl'] = {'steps': STUDY_STEPS, 'accept': STUDY_ACCEPT, 'forbid': STUDY_FORBID}
-    for _t in data['tools']:
-        for _it in _t['items']:
-            _sp = _it.get('spec')
-            if _sp and _sp.get('study'):
-                _it['spec'] = {k: v for k, v in _sp.items() if k not in ('steps', 'accept', 'forbid', 'missing')}
     with open(OUT, 'w', encoding='utf8') as f:
         json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
     for m in msgs:
