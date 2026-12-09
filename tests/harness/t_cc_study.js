@@ -9,7 +9,7 @@ let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   await pg.evaluate(() => { try { localStorage.removeItem('cc_pkgs'); } catch (e) {} location.hash = '#ext'; }); await pg.waitForTimeout(1500);
   const code = 'PUR', sel = `#ccs .ccs-row[data-code="${code}"]`;
   const kinds = await pg.textContent(sel + ' [data-ccs-kinds]').catch(() => '');
-  const m = kinds.match(/(\d+) كود ·\s*\S*\s*(\d+) دراسة/);
+  const m = kinds.match(/(\d+) كود ·\D*(\d+) دراسة/);
   ok(m && +m[2] > 0, 'خطّة المشتريات بتبيّن النوعين: ' + kinds.trim());
   const TD = fs.mkdtempSync(path.join(os.tmpdir(), 'ccst_'));
   const [d] = await Promise.all([pg.waitForEvent('download', { timeout: 40000 }), pg.click(sel + ' [data-sdl]')]);
