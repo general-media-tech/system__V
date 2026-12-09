@@ -170,7 +170,7 @@ textarea{width:100%;min-height:140px}
     $('#cc-err').classList.add('hide');
     return fetch('data/command_center.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (j) { D = j; window.CCH = { get D() { return D; }, IDX: function () { return IDX; }, esc: esc, idLink: idLink, sc: sc, chip: chip, copy: copy, ago: ago, n: n, kpi: kpi, pkgFiles: pkgFiles, pkgText: pkgText, msgs: loadMsgs, msgLink: msgLink }; IDX = {}; D.tools.forEach(function (t) { t.items.forEach(function (it) { if (!IDX[it.id]) IDX[it.id] = { it: it, t: t }; }); }); renderTabs(); route(); })
+      .then(function (j) { D = j; window.CCH = { get D() { return D; }, IDX: function () { return IDX; }, esc: esc, idLink: idLink, sc: sc, chip: chip, copy: copy, ago: ago, n: n, kpi: kpi, pkgFiles: pkgFiles, pkgText: pkgText, msgs: loadMsgs, msgLink: msgLink }; IDX = {}; D.tools.forEach(function (t) { t.items.forEach(function (it) { if (it.spec && it.spec.study && D.study_tpl) { it.spec.steps = it.spec.steps || D.study_tpl.steps; it.spec.accept = it.spec.accept || D.study_tpl.accept; it.spec.forbid = it.spec.forbid || D.study_tpl.forbid; } if (!IDX[it.id]) IDX[it.id] = { it: it, t: t }; }); }); renderTabs(); route(); })   /* (B1693) قالب الدراسة */
       .catch(function (e) {
         D = null; $('#cc-sync').textContent = '';
         var w = $('#cc-err'); w.classList.remove('hide');

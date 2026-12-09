@@ -118,6 +118,8 @@ def main():
         b = git_show(base, rel)
         cur_p = os.path.join(ROOT, rel)
         cur = open(cur_p, 'rb').read() if os.path.exists(cur_p) else None
+        if b is None and cur is not None and rel.startswith('docs/studies/'):
+            b = cur   # (B1693) هيكل الدراسة انخلق بعد commit الأساس ⇐ الهيكل الحالي هو الأساس
         if b is None or cur is None:
             rep['rejected'].append(rel + ' (مو موجود بالأساس/المستودع — ملفّ جديد بدّه قرار الجلسة)')
             continue

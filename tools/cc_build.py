@@ -158,7 +158,68 @@ def auto_spec(it, t):
             'traps': ['البند مأخود من الخطّة آلياً — إذا وصفه ناقص أو بيتعارض مع الكود: اكتب السؤال بـREPORT.md وكمّل الباقي'], 'auto': True, 'missing': []}
 
 
+# (seq B1693 «اهم شيء هلا خلص لي من موضوع الانظمه الاخرى والموديلات الاخرى … قد ما بتحسن اعطيها شغل»)
+#   البند اللي ما بينعطى كود (كبير بلا دراسة · نصّه منجز · خطّ أحمر · ناطر دراسة · مرحلة) ⇐ بينعطى **📝 دراسة**: النموذج الخارجي
+#   بيكتب الدراسة والخطّة ومواصفات المراحل بملفّ docs/studies/<ID>.md (ملفّ موجود بالمستودع كهيكل ⇐ نفس مسار الحزمة والاستلام)
+#   بلا ما يلمس كود. الجلسة بتراجع ⇐ «> الحالة: مراجَعة ✅» ⇐ مواصفات المراحل بتصير حزم كود (deleg_specs بيقراها).
+STUDY_DIR = 'docs/studies'
+STUDY_REASONS = ('للجلسة', 'كبير بلا دراسة', 'ناطر دراسة', 'دراسة/مرحلة', 'خطّ أحمر', 'ملفّاته مو موجودة')
+STUDY_STEPS = ['اقرا البند بـPLAN.md وكلام المالك الحرفي بـREQUESTS.md (كلّ الرسائل المرتبطة — هي المرجع، مو تفسيرنا)',
+               'اقرا ملفّات `reference/` المتعلّقة وحدّد **وين بالكود** (ملفّ:سطر أو اسم الدالّة) الموجود اليوم: شو شغّال · شو ناقص · شو بيتعارض مع الطلب',
+               'عبّي `files/' + STUDY_DIR + '/<البند>.md` — الأقسام كلّها موجودة بالهيكل: ① الطلب حرفياً ② الموجود اليوم ③ الفجوة ④ حالات المستعمل والحالات الطرفية ⑤ خريطة الأثر (كلّ قارئ وكاتب للحقل/الجدول/الدالّة) ⑥ الخطّة بمراحل صغيرة ⑦ مواصفة جاهزة لكلّ مرحلة ⑧ أسئلة للمالك ⑨ المخاطر',
+               'بقسم ⑦: كلّ مرحلة بصيغة المواصفة بالضبط (`### <البند>a` ثمّ `- العنوان:` `- الملفّات:` `- للقراءة:` `- الخطوات:` `- القبول:` `- المزالق:`) — بتصير حزمة كود لنموذج تاني بعد مراجعة الجلسة، فخلّيها كاملة: ملفّات حقيقية موجودة · خطوات بأماكنها · قبول بيتفحص',
+               'إذا الشغل بدّه تغيير بالقاعدة: اكتب **اقتراح** SQL بـ`sql/NN_وصف.sql` (آمن للتكرار · بلا حذف · بلا صلاحية كتابة للزوّار) — ما بينفَّذ قبل مراجعة الجلسة وموافقة المالك',
+               'ما تخمّن: أيّ شي مو واضح من الطلب أو الكود ⇐ سؤال بقسم ⑧ مع اقتراحين']
+STUDY_ACCEPT = ['الأقسام ①–⑨ معبّاية · كلّ ادّعاء عن الكود معه ملفّ:سطر أو اسم دالّة حقيقي',
+                'كلام المالك منقول حرفياً بقسم ① (مو ملخّص)',
+                'قسم ⑦ فيه مرحلة وحدة عالأقلّ بصيغة المواصفة، بملفّات موجودة فعلاً بالمستودع',
+                'ولا ملفّ كود تعدّل — التسليم = ملفّ الدراسة (+ sql/ اقتراح إذا لازم) + WORKLOG.md/CHANGES.md/REPORT.md']
+STUDY_FORBID = ['تعديل أيّ ملفّ غير ملفّ الدراسة — هاد البند **دراسة بس**',
+                'تقرير أرقام مالية أو أسعار أو كمّيات من عندك (لا اختراع لأصول الشركة) · ولا أسرار ولا أرقام زبائن بالدراسة (المستودع عامّ)']
+
+
+def study_spec(it, t, why=''):
+    ok = lambda f: os.path.exists(os.path.join(ROOT, f)) and not re.match(r'^(sw|gmt-config)\.js$', os.path.basename(f))
+    named = [f for f in tool_files({'files': it['title']}) if ok(f)]
+    read = list(dict.fromkeys(named + [f for f in tool_files(t) if ok(f)]))[:6]
+    traps = ['البند مأخود من الخطّة — إذا وصفه ناقص أو قديم (انعمل جزء منه): اكتب بقسم ② شو موجود فعلاً وخلّي الخطّة للباقي بس']
+    if 'خطّ أحمر' in why:
+        traps.append('البند بيمسّ المال/القاعدة/المخزون ⇐ الدراسة بتوصف الحساب والقيود بالتفصيل، بس التنفيذ بعدين بالجلسة (Opus) بعد موافقة المالك — ما تكتب أرقام من عندك')
+    if it.get('status') == 'partial':
+        traps.append('البند 🟡 منجز جزئياً — أوّل شي حدّد بالكود شو انعمل منه، والدراسة للباقي بس')
+    return {'title': '📝 دراسة: ' + it['title'], 'owner': '', 'now': (it.get('status_txt') or '')[:200], 'files': [STUDY_DIR + '/' + it['id'] + '.md'], 'read': read,
+            'steps': STUDY_STEPS, 'forbid': STUDY_FORBID, 'accept': STUDY_ACCEPT, 'traps': traps, 'auto': True, 'study': True, 'missing': []}
+
+
+def study_skeleton(it, t):
+    return '\n'.join(['# 📝 دراسة ' + it['id'] + ' — ' + t['name'], '', '> الحالة: ⏳ ناطرة دراسة (بتنعبّى من نموذج خارجي ⇐ الجلسة بتراجع ⇐ «مراجَعة ✅»)',
+                      '> البند: ' + it['title'], '> المصدر: ' + (it.get('src') or '—') + ' · الحجم: ' + (it.get('size') or '—') + ' · الحالة بالخطّة: ' + (it.get('status_txt') or it.get('status') or '—'), '',
+                      '## ① الطلب حرفياً', '', '## ② الموجود اليوم (ملفّ:سطر)', '', '## ③ الفجوة', '', '## ④ حالات المستعمل والحالات الطرفية', '',
+                      '## ⑤ خريطة الأثر', '', '## ⑥ الخطّة بمراحل', '', '## ⑦ مواصفات المراحل (صيغة الحزمة)', '', '## ⑧ أسئلة للمالك', '', '## ⑨ المخاطر', ''])
+
+
+def write_study_skeletons(tools):
+    d = os.path.join(ROOT, STUDY_DIR); os.makedirs(d, exist_ok=True); n = 0
+    for t in tools:
+        for it in t['items']:
+            if (it.get('spec') or {}).get('study'):
+                f = os.path.join(d, it['id'] + '.md')
+                if not os.path.exists(f):
+                    open(f, 'w', encoding='utf-8').write(study_skeleton(it, t)); n += 1
+    return n
+
+
 def delegable(it, t=None):
+    ok, why = _code_delegable(it, t)
+    if ok or t is None or it['status'] not in ('pending', 'studied', 'partial') or it['status'] == 'studied' and 'خطّ أحمر' in why:
+        return ok, why
+    if not any(r in why for r in STUDY_REASONS) or '❓' in (it.get('deps') or ''):
+        return ok, why
+    it['spec'] = study_spec(it, t, why)
+    return True, '📝 دراسة لـClaude العادي (بلا كود) — ' + why.split(' — ')[0]
+
+
+def _code_delegable(it, t=None):
     if it['status'] not in ('pending', 'studied', 'partial'):
         return False, ''
     pk = pkg_items().get(it['id'])
@@ -891,7 +952,7 @@ def fingerprints(tools):
             p = m.group(2)
             if p.startswith('"'):
                 continue
-            if p in want or re.match(r'[^/]+\.(js|html|css)$', p):   # كلّ ملفّات الواجهة — أيّ حزمة بتقدر تسمح بأيّ ملفّ
+            if p in want or re.match(r'[^/]+\.(js|html|css)$', p) or p.startswith(STUDY_DIR + '/'):   # كلّ ملفّات الواجهة — أيّ حزمة بتقدر تسمح بأيّ ملفّ
                 out[p] = m.group(1)[:12]
     return out
 
@@ -1140,6 +1201,7 @@ def main():
     import cc_packages
     PKGS = sorted(cc_packages.state_by_package().values(), key=lambda p: p['at'], reverse=True)
     tools, plan_src = parse_plans()
+    STUDY_NEW = write_study_skeletons(tools)   # (B1693) هيكل ملفّ لكلّ بند دراسة — موجود بالمستودع ⇐ نفس مسار الحزمة والاستلام
     tasks, task_src = parse_tasks()
     msgs = parse_archive()
     rel = relations(tools)
@@ -1214,6 +1276,7 @@ def main():
             'messages_archived': len(msgs), 'messages_max_seq': seqs[-1] if seqs else 0,
             'messages_seq_gaps': gaps[:200], 'messages_seq_missing': sum(b - a + 1 for a, b in gaps),
             'delegable': sum(1 for it in allitems if it.get('delegable')),
+            'deleg_study': sum(1 for it in allitems if it.get('delegable') and (it.get('spec') or {}).get('study')),
             # (B1660 · ق٢/ق٦) من سجلّ الحزم الدائم: «بانتظار التحقّق» · «عند الوكلاء»
             'pkgs_review': sum(1 for p in PKGS if p['state'] == 'review'),
             'pkgs_out': sum(1 for p in PKGS if p['state'] in ('issued', 'waiting', 'needs_fix')),
@@ -1227,6 +1290,13 @@ def main():
         'readiness': ready, 'workstreams': ws, 'session_state': sstate, 'now': now, 'fingerprints': fps, 'triage': tri, 'hygiene': hyg, 'packages': PKGS[:200], 'workspaces': wsp,
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    # (B1693) قالب الدراسة مرّة وحدة بالبيانات (مو مكرّر ×٩٣) — الصفحة بتعبّيه بكلّ بند دراسة وقت التحميل
+    data['study_tpl'] = {'steps': STUDY_STEPS, 'accept': STUDY_ACCEPT, 'forbid': STUDY_FORBID}
+    for _t in data['tools']:
+        for _it in _t['items']:
+            _sp = _it.get('spec')
+            if _sp and _sp.get('study'):
+                _it['spec'] = {k: v for k, v in _sp.items() if k not in ('steps', 'accept', 'forbid', 'missing')}
     with open(OUT, 'w', encoding='utf8') as f:
         json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
     for m in msgs:
