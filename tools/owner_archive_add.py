@@ -52,8 +52,34 @@ CT = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp':
       '.pdf': 'application/pdf', '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain; charset=utf-8'}
 
 
+class StoreDown(Exception):
+    pass
+
+
+MAX_RAW = 3 * 1024 * 1024   # (seq B1615 · ٩ ك١) التخزين تجاوز ١ غيغا ⇐ القاعدة كلّها وقفت (402). ولا ملفّ فوق ٣ ميغا بيترفع؛ الصور بتتصغّر.
+
+
+def shrink(path):
+    """الصورة ⇐ JPEG بأطول ضلع ١٦٠٠ وجودة ٨٢ (كانت بتترفع ٥ ميغا كما هي). غير الصور ⇐ كما هي إذا ≤ ٣ ميغا وإلّا بترفض."""
+    raw = open(path, 'rb').read()
+    ext = os.path.splitext(path)[1].lower()
+    if ext in ('.jpg', '.jpeg', '.png', '.webp'):
+        try:
+            from PIL import Image
+            import io
+            im = Image.open(io.BytesIO(raw)); im = im.convert('RGB'); im.thumbnail((1600, 1600))
+            b = io.BytesIO(); im.save(b, 'JPEG', quality=82, optimize=True)
+            if b.tell() < len(raw): return b.getvalue(), '.jpg'
+        except Exception:
+            pass
+    if len(raw) > MAX_RAW:
+        sys.exit('الملفّ %s (%d ميغا) أكبر من ٣ ميغا — ما بينرفع للتخزين (هيك وقفت القاعدة ٩ ك١). خلّيه بـDrive وحطّ رابطه بالنصّ.' % (path, len(raw) // 1048576))
+    return raw, ext
+
+
 def store_put(data, key):
     """رفع إلى التخزين الخاصّ owner-archive (غير عامّ: إضافة فقط، لا قراءة إلا من لوحة Supabase)."""
+    if os.environ.get('GMT_ARCHIVE_OFFLINE'): raise StoreDown('offline')
     k = os.environ.get('SUPABASE_ANON_KEY')
     if not k: sys.exit('SUPABASE_ANON_KEY غير مضبوط (المفتاح العامّ للقاعدة الرئيسية)')
     import urllib.request, urllib.error
@@ -65,6 +91,7 @@ def store_put(data, key):
     except urllib.error.HTTPError as e:
         body = e.read().decode('utf-8', 'replace')
         if 'Duplicate' in body or 'already exists' in body: raise FileExistsError(key)
+        if e.code in (402, 429, 500, 502, 503, 504): raise StoreDown('%s %s' % (e.code, body[:120]))
         sys.exit('فشل الرفع %s: %s %s' % (key, e.code, body[:200]))
     return key
 
@@ -79,10 +106,13 @@ def main():
     text = open(o.text_file, encoding='utf-8').read().strip('\n')
     px = PFX.get(o.session, 'X')
     num = last_id() + 1
+    down = None
     while True:  # رقم مأخوذ في المخزن ⇒ التالي (الحرف يمنع تصادم الجلستين)
         mid = 'م-%s%04d' % (px, num)
-        try: store_put(b'reserved', 'messages/new/m%s%04d.lock' % (px, num))
-        except FileExistsError: num += 1; continue
+        if not down:
+            try: store_put(b'reserved', 'messages/new/m%s%04d.lock' % (px, num))
+            except FileExistsError: num += 1; continue
+            except StoreDown as e: down = str(e); print('⚠️ التخزين الخاصّ مو متاح (%s) ⇐ الرقم من الأرشيف المحلّي والنصّ الكامل بالمستودع بس — ارفع الوسائط لاحقاً' % down, file=sys.stderr)
         meta = ['المصدر: نصّ المحادثة (أُضيف مباشرةً)']
         if o.seq is not None: meta.append('seq %d' % o.seq)
         meta.append('النوع: ' + o.kind)
@@ -91,15 +121,20 @@ def main():
         head = '### %s · %s UTC · %s\n\n%s\n\n~~~~text\n' % (mid, ts.replace('T', ' ')[:16], SNAME.get(o.session, o.session), ' · '.join(meta))
         s = head + public(text).replace('~~~~', '~ ~ ~ ~') + '\n~~~~\n'
         full = head + text + '\n~~~~\n'
-        keys = ['media/new/%s_%s_%02d%s' % (mid.replace('م-', 'm'), ts[:10], i, os.path.splitext(p)[1].lower()) for i, p in enumerate(o.priv, 1)]
+        blobs = [shrink(p) for p in o.priv]
+        keys = ['media/new/%s_%s_%02d%s' % (mid.replace('م-', 'm'), ts[:10], i, b[1]) for i, b in enumerate(blobs, 1)]
         fmedia = ['![](../../%s)' % k for k in keys] + ['- `%s` (في المستودع العامّ)' % x for x in o.pub]
         if fmedia: full += '\n**الوسائط:**\n\n' + '\n'.join(fmedia) + '\n'
+        if down: break
         try: store_put(full.encode('utf-8'), 'messages/new/%s.md' % mid.replace('م-', 'm')); break
         except FileExistsError: num += 1
+        except StoreDown as e: down = str(e); break
     media = ['![](../../%s) — `%s`' % (p, p) for p in o.pub]
-    for p, key in zip(o.priv, keys):
-        store_put(open(p, 'rb').read(), key)
-        media.append('🔒 `%s` — في التخزين الخاصّ `owner-archive`' % key)
+    for b, key in zip(blobs, keys):
+        if down:
+            media.append('⏳ `%s` — ما انرفعت (التخزين واقف: %s) — الأصل عند المالك' % (key, down[:40])); continue
+        try: store_put(b[0], key); media.append('🔒 `%s` — في التخزين الخاصّ `owner-archive`' % key)
+        except StoreDown as e: down = str(e); media.append('⏳ `%s` — ما انرفعت (التخزين واقف)' % key)
     if media: s += '\n**الوسائط المرفقة:**\n\n' + '\n'.join('- ' + m for m in media) + '\n'
     fn, title = CATS[o.cat]
     path = os.path.join(ARCH, '%s_%s.md' % (fn, ts[:7]))

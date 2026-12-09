@@ -82,7 +82,14 @@
     } else if (kind === 'cover') {
       P.filter(function (p) { return !isLens(p) && !inSub(p, /^كاميرات$/) && /كفر|سيليكون|silicone|cage|كيج|غطاء|غطا|cap|لزق|حماية شاشة|screen/i.test(p.name || '') && fits(p, cam.key); }).forEach(push);
     } else if (kind === 'general') {
-      P.filter(function (p) { return (inSub(p, /ذواكر/) && /ذاكر|memory|(^|\s)sd/i.test(p.name || '') && !/micro|قارئ|علب/i.test(p.name || '')) || (inTop(p, /إكسسوارات الكاميرا|كلّ الحقائب/) && inSub(p, /حقائب/)); }).forEach(push);
+      /* (seq B1617) «يناسب كلّ الكاميرات» = ذواكر SD + حقائب الكاميرا + فلاشات Canon/عامّة + ترايبودات — بلا ملحقات الدرون/الجيمبال/الموبايل ولا ما يخصّ ماركة أخرى */
+      var other = function (p) { var t = (p.name || '') + ' ' + (p.compat || '') + ' ' + (p.alt_names || ''); return inTop(p, /الدرون/) || inSub(p, /درون|أوزمو|اوزمو|جيمبال|رونين|موبايل|ذكي/) || /\bdji\b|درون|drone|\bmavic|\bavata|\bosmo|gopro|insta ?360|gimbal|جيمبال/i.test(t) || (/nikon|نيكون|sony|سوني|fuji|فوجي|panasonic|olympus/i.test(p.name || '') && !/canon|كانون/i.test(t)); };
+      P.filter(function (p) {
+        if (other(p)) return false;
+        return (inSub(p, /ذواكر|كروت ذاكرة/) && /ذاكر|memory|(^|\s)sd/i.test(p.name || '') && !/micro|قارئ|علب/i.test(p.name || ''))
+          || (inTop(p, /إكسسوارات الكاميرا|كلّ الحقائب/) && inSub(p, /حقائب/))
+          || inSub(p, /^فلاشات/) || inSub(p, /^ترايبود$/);
+      }).forEach(push);
     } else {   /* all: ما يخصّ الكاميرا أوّلاً ثمّ العامّ */
       ['battery', 'charger', 'grip', 'lens', 'adapter', 'cover'].forEach(function (k) { match(cam, k).forEach(push); });
       P.filter(function (p) { return !isLens(p) && !inSub(p, /^كاميرات$/) && fits(p, cam.key); }).forEach(push);
@@ -151,7 +158,7 @@
       body.innerHTML = h;
       var fill = function (sel, arr) { var gr = body.querySelector(sel); if (!gr || !g._buildProductCard) return; arr.slice(0, 60).forEach(function (p) { try { var c = g._buildProductCard(p); c.addEventListener('click', function () { close(true); }, true); gr.appendChild(c); } catch (_) {} }); };
       fill('[data-gcf-grid]', res);
-      if (S.kind === 'all') fill('[data-gcf-grid2]', match(S.cam, 'general').slice(0, 8));
+      if (S.kind === 'all') fill('[data-gcf-grid2]', match(S.cam, 'general').slice(0, 24));
     } else body.innerHTML = h;
     var inp = body.querySelector('[data-gcf-q]');
     inp.oninput = function () { S.q = inp.value; var pos = inp.selectionStart; render(); var n = el().querySelector('[data-gcf-q]'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} };

@@ -3,11 +3,13 @@ const H = require('./h.js');
 let pass = 0, fails = 0; const ok = (c, m) => { if (c) { pass++; console.log('  ✔', m); } else { fails++; console.log('  ✘', m); } };
 const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
 const C = (id, name, parent) => Object.assign({ id, name, order: 1 }, parent ? { parent_id: parent } : {});
-const cats = [C('a', 'كاميرات كانون'), C('a1', 'كاميرات', 'a'), C('a2', 'عدسات كانون', 'a'), C('b', 'إكسسوارات الكاميرا'), C('b1', 'بطاريات وشواحن', 'b'), C('b2', 'ذواكر ووصلات', 'b'), C('b3', 'حقائب', 'b'), C('b4', 'هودات وأغطية وكفرات', 'b'), C('b5', 'لوازم أخرى', 'b'), C('z', 'أخرى')];
+const cats = [C('a', 'كاميرات كانون'), C('a1', 'كاميرات', 'a'), C('a2', 'عدسات كانون', 'a'), C('b', 'إكسسوارات الكاميرا'), C('b1', 'بطاريات وشواحن', 'b'), C('b2', 'ذواكر ووصلات', 'b'), C('b3', 'حقائب', 'b'), C('b4', 'هودات وأغطية وكفرات', 'b'), C('b5', 'لوازم أخرى', 'b'), C('z', 'أخرى'), C('d', 'الدرونات'), C('d1', 'ملحقات الدرون', 'd'), C('k', 'كلّ الحقائب'), C('k1', 'حقائب الدرون', 'k')];
 const Pr = (id, name, price, cat, x) => Object.assign({ id, name, price, category_id: cat, category_ids: [cat], images: [], stock: 3 }, x || {});
 const prods = [Pr('r8', 'Canon EOS R8 body only', 1100, 'a1'), Pr('e17', 'CANON LP-E17 orginal', 40, 'b1'), Pr('e6', 'Canon LP-E6NH بطارية أصلية', 60, 'b1'), Pr('lc17', 'Canon LC-E17 شاحن', 30, 'b1'),
   Pr('rf50', 'Lens rf 50 mm 1.8', 185, 'a2'), Pr('ef50', 'Canon EF 50mm f/1.8 STM', 120, 'a2'), Pr('adp', 'ادابتر Canon ef _r', 45, 'b5'), Pr('cov', 'كفر سيليكون EOS R8', 15, 'b4', { compat: 'Canon EOS R8' }),
-  Pr('cov6', 'كفر سيليكون EOS R6', 15, 'b4', { compat: 'Canon EOS R6' }), Pr('sd', 'Memory card SD 64GB', 12, 'b2'), Pr('msd', 'MicroSD 16GB', 8, 'b2'), Pr('bag', 'شنتا كانون اساسي', 25, 'b3'), Pr('mug', 'كوب حراري', 9, 'z')];
+  Pr('cov6', 'كفر سيليكون EOS R6', 15, 'b4', { compat: 'Canon EOS R6' }), Pr('sd', 'Memory card SD 64GB', 12, 'b2'), Pr('msd', 'MicroSD 16GB', 8, 'b2'), Pr('bag', 'شنتا كانون اساسي', 25, 'b3'), Pr('mug', 'كوب حراري', 9, 'z'),
+  /* (seq B1617) شنط الدرون ما بتطلع لكاميرا كانون — لا من «الدرونات» ولا من «كلّ الحقائب» */
+  Pr('djib', 'حقيبة dji اصلية لكل فئة Dji mini-neo-flip', 30, 'd1', { compat: 'DJI Mini · DJI Neo' }), Pr('flipb', 'حقيبة dji flip مخصصة', 30, 'k1', { compat: 'DJI Flip' })];
 const store = { categories: cats, banners: [], offers: [], branches: [], products: prods };
 (async () => {
   await H.seed(); await H.call('/rest/v1/gmt_store', [{ id: 1, updated_at: '2026-11-16T10:00:00Z', ...store }]);
@@ -27,6 +29,7 @@ const store = { categories: cats, banners: [], offers: [], branches: [], product
   ok(r.cov === 'cov', 'R8 ⇐ كفره هو (لا كفر R6): ' + r.cov);
   ok(r.gen === 'bag,sd', '«يناسب كلّ الكاميرات»: ذاكرة SD وحقيبة (لا MicroSD): ' + r.gen);
   ok(!/mug|cov6|e6/.test(r.all), 'لا شيء غريب في «الكلّ»: ' + r.all);
+  ok(!/djib|flipb/.test(r.gen + ',' + r.all), '(B1617) لا شنط درون DJI لكاميرا كانون: ' + r.gen);
   ok(r.noneEmpty, 'لا كاميرا في القائمة بنتيجة فارغة');
   /* الواجهة: الرابط المباشر يفتح على الكاميرا والنوع · الاختيار يُحفظ */
   await pg.evaluate(() => { location.hash = '#cam=r8&k=battery'; }); await pg.waitForTimeout(1200);
