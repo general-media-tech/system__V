@@ -227,7 +227,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-pcenter.js?v=20261208b101"></script><!-- (B1542–B1543) 🧭 وين صارت + مرحلة وحدة لكلّ الفواتير والشحنات -->
   <script src="gmt-poship.js?v=20261208b101"></script><!-- (TASK-B0559 · A1004 P6) شحنات المشتريات N↔N -->
   <script src="gmt-euparse.js?v=20261208b99"></script><!-- قراءة رسالة الشراء (B1490) -->
-  <script src="gmt-euparcels.js?v=20261208b101"></script><!-- شحناتي بأوروبا -->
+  <script src="gmt-euparcels.js?v=20261209b116"></script><!-- شحناتي بأوروبا -->
+  <script src="gmt-poextra.js?v=20261209b116"></script><!-- (PUR-R14 · B1676/B1680) ➕ استلمت زيادة بالفاتورة -->
   <script src="gmt-podocs.js?v=20261207a66"></script>
   <script src="gmt-poreceive.js?v=20261208b100"></script><!-- (ORD-F21) «📦 استلمت» نسخة وحدة مع الأوردرات -->
   <script src="gmt-xlmap.js?v=20261125b37"></script><!-- (TASK-B0564 · A989–A991) النظام يتعلّم شكل ملف كلّ مورّد --><!-- (TASK-B0560 · A1004 P6) أرشيف المستندات الخاصّ -->
@@ -613,7 +614,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <div class="bg-gray-50 rounded-2xl p-4 mb-4">
     <div class="flex items-center justify-between mb-3">
       <p class="text-[10px] font-black text-gray-400 uppercase">المنتجات — إدخال يدوي</p>
-      <span id="cart-count" class="text-[10px] font-bold text-gray-400">0 منتج</span>
+      <span class="flex items-center gap-1.5"><button type="button" data-xr-undo onclick="GMTPoExtra.undo()" style="display:none;border:1.5px solid #fcd34d;background:#fffbeb;color:#92400e;border-radius:9px;padding:3px 8px;font-size:11px;font-weight:900">↩️ تراجع عن آخر زيادة</button><button type="button" data-xr-open onclick="GMTPoExtra.open()" title="قطعة إجت مع الشحنة وما كانت بالفاتورة (كانت جوّا سطر · مجّاناً · بكلفة إضافية) — قبل الاستلام بس" style="border:1.5px solid #0e7490;background:#ecfeff;color:#0e7490;border-radius:9px;padding:3px 8px;font-size:11px;font-weight:900">➕ استلمت زيادة</button><span id="cart-count" class="text-[10px] font-bold text-gray-400">0 منتج</span></span>
     </div>
     <div class="relative mb-3">
       <input type="text" id="prod-search" autocomplete="off" placeholder="ابحث بالاسم أو الباركود..."
@@ -1721,7 +1722,7 @@ function render(){
 
 // ── ADD/EDIT IMPORT MODAL ────────────────────────────────
 function openAddModal(){
-  editId=null; cart=[]; exRows=[]; fileUrl=''; imgUrl=''; window.__formCst={};
+  editId=null; cart=[]; exRows=[]; fileUrl=''; imgUrl=''; window.__formCst={}; try{GMTPoExtra.refresh();}catch(_){}
   document.getElementById('modal-title').textContent='تسجيل شحنة استيراد جديدة';
   resetForm();
   document.getElementById('addModal').classList.remove('hidden');
@@ -1731,9 +1732,10 @@ function openAddModal(){
 }
 function openEdit(id){
   const s=ships.find(x=>String(x.id)===String(id)); if(!s)return;
-  editId=id; fileUrl=s.invoice_file_url||''; imgUrl=''; exRows=[];
+  editId=id; fileUrl=s.invoice_file_url||''; imgUrl=''; exRows=[]; try{GMTPoExtra.refresh();}catch(_){}
   cart=(s.items_snapshot||[]).map(i=>({
     product:prods.find(p=>String(p.id) === String(i.id))||{id:i.id,name:i.name,barcode:i.barcode,image_url:i.image_url},
+    _raw:i,   /* (PUR-R14 · B1676) كلّ حقول السطر الأصليّة (eur · from_parcel · extra …) بتضلّ بعد «حفظ» — كانت بتضيع بتعديل فاتورة أوروبا */
     isNew:i.is_new||false,
     qty:i.qty, unitPrice:i.unit_price||0,origUnitPrice:(i.orig_unit_price!=null?i.orig_unit_price:null),_origUnitPrice:(i.orig_unit_price!=null?i.orig_unit_price:undefined),
     minPrice:i.min_price||0, wholePrice:i.whole_price||0, salePrice:i.sale_price||0,
@@ -2738,7 +2740,7 @@ function renderCart(){
     };
     return `<tr>
       <td>${img}</td>
-      <td><div class="font-bold text-xs text-gray-800 leading-tight">${eh(p.name||'')}</div>${p.short?`<div style="font-size:9px;color:#5b6472;">${eh(p.short)}</div>`:''}</td>
+      <td><div class="font-bold text-xs text-gray-800 leading-tight">${eh(p.name||'')}</div>${p.short?`<div style="font-size:9px;color:#5b6472;">${eh(p.short)}</div>`:''}${(c._raw&&c._raw.extra)||/^➕ زيادة|طلع منه «/.test(c.notes||'')?`<div data-xr-tag style="font-size:9.5px;color:#0e7490;font-weight:800;">${eh(c.notes||'')}</div>`:''}</td>
       <td><input type="number" class="n-inp" value="${c.qty}" min="1" oninput="updQ(${i},this.value)"></td>
       <td>${ni('unitPrice',c.unitPrice,'78px')}</td>
       <td>${ni('minPrice',c.minPrice,'72px')}</td>
@@ -2780,7 +2782,7 @@ function _openNpModal(text){
   lucide.createIcons();
   setTimeout(()=>document.getElementById('np-name').focus(),100);
 }
-function closeNpModal(){document.getElementById('npModal').classList.add('hidden');document.getElementById('npModal').style.zIndex='';_npFromInvView=false;_npForInstant=false;}async function uploadProdImg(inp){
+function closeNpModal(){window.__xrNewProdCb=null;document.getElementById('npModal').classList.add('hidden');document.getElementById('npModal').style.zIndex='';_npFromInvView=false;_npForInstant=false;}async function uploadProdImg(inp){
   const file=inp.files[0];if(!file)return;
   if(file.size>5*1024*1024){toast('الصورة أكبر من 5MB','err');return;}
   const prev=document.getElementById('np-prev'),ph=document.getElementById('np-ph');
@@ -2808,7 +2810,10 @@ function saveNewProd(){
     const saved=row; // لا POST هنا — المنتج محلي فقط حتى الآن
     prods.push(saved);
     prods.sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar'));
-    closeNpModal();
+    /* (B1680 «وين فيني … عرّف منتجات») closeNpModal بيصفّر _npFromInvView/_npForInstant ⇐ كان المنتج الجديد من عرض الفاتورة
+       أو من الشراء الفوري بيروح لسلّة الاستيراد بدل مكانه ⇐ نحفظ الحالة قبل الإغلاق */
+    const _npInv=_npFromInvView, _npIns=_npForInstant, _npXr=window.__xrNewProdCb; window.__xrNewProdCb=null;
+    closeNpModal(); _npFromInvView=_npInv; _npForInstant=_npIns;
 
     if(_npFromInvView){
       // إضافة المنتج مباشرة لـ d_items_ref وإعادة بناء الفاتورة — سيُحفظ بقاعدة البيانات عند الضغط "حفظ التعديلات"
@@ -2838,10 +2843,12 @@ function saveNewProd(){
       toast('✅ أُضيف "'+name+'" للفاتورة — سيُحفظ بقاعدة البيانات عند "حفظ التعديلات"','ok');
     }else if(_npForInstant){
       insAddToCart(saved.id);
-      if(insCart.length){insCart[insCart.length-1].isNew=true;}
+      { const _l=insCart.find(c=>String(c.product.id)===String(saved.id)); if(_l) _l.isNew=true; }   /* (B1680) insAddToCart بيحطّ بالأوّل */
+    }else if(typeof _npXr==='function'){
+      _npXr(saved);   /* (B1680) «＋ عرّف منتج جديد» من «➕ استلمت زيادة» ⇐ المنتج بيرجع للنافذة مو للسلّة مباشرة */
     }else{
       addToCart(saved.id);
-      if(cart.length){cart[cart.length-1].isNew=true;}
+      { const _l=cart.find(c=>String(c.product.id)===String(saved.id)); if(_l) _l.isNew=true; }   /* (B1680) addToCart بيحطّ بالأوّل — كان بيعلّم آخر سطر غلط */
     }
     _npForInstant=false;
     if(!_npFromInvView)toast('✅ تم تعريف "'+name+'" — سيُحفظ بقاعدة البيانات عند حفظ الفاتورة','ok');
@@ -4796,7 +4803,7 @@ async function saveShipment(){
     if(!num){num=await nextInvNum(invType===BR_DE?'EU':'CN');}
     const now=new Date().toISOString();
     const _landedSnap=computeLandedCosts(cart);   // PUR-7: تُؤرشَف بالفاتورة للتدقيق
-    const coreEntry={inv_number:num,inv_type:invType,supplier:document.getElementById('in-supplier').value.trim()||null,supplier_inv:document.getElementById('in-sup-inv').value.trim()||null,inv_date:_cleanDate(document.getElementById('in-date').value)||null,eta_date:_cleanDate(document.getElementById('in-eta').value)||null,shipping_company:document.getElementById('in-ship').value.trim()||null,tracking_number:document.getElementById('in-track').value.trim()||null,shipping_notes:document.getElementById('in-notes').value.trim()||null,invoice_file_url:fileUrl||null,source_branch:src,dest_branch:BR_DEST,status:editId?(ships.find(x=>String(x.id)===String(editId))?.status||'transit'):'transit',total_amount:cart.reduce((s,c)=>s+(c.qty*c.unitPrice),0),items_count:cart.length,total_qty:cart.reduce((s,c)=>s+c.qty,0),items_snapshot:cart.map(c=>({id:c.product.id,name:c.product.name,barcode:c.product.barcode,image_url:c.product.image_url,qty:c.qty,unit_price:c.unitPrice,orig_unit_price:(c.origUnitPrice!=null?c.origUnitPrice:c.unitPrice),min_price:c.minPrice||0,whole_price:c.wholePrice||0,sale_price:c.salePrice||0,notes:c.notes||'',total:c.qty*c.unitPrice,landed_cost:_landedSnap[c.product.id]||c.unitPrice,is_new:c.isNew||false}))};
+    const coreEntry={inv_number:num,inv_type:invType,supplier:document.getElementById('in-supplier').value.trim()||null,supplier_inv:document.getElementById('in-sup-inv').value.trim()||null,inv_date:_cleanDate(document.getElementById('in-date').value)||null,eta_date:_cleanDate(document.getElementById('in-eta').value)||null,shipping_company:document.getElementById('in-ship').value.trim()||null,tracking_number:document.getElementById('in-track').value.trim()||null,shipping_notes:document.getElementById('in-notes').value.trim()||null,invoice_file_url:fileUrl||null,source_branch:src,dest_branch:BR_DEST,status:editId?(ships.find(x=>String(x.id)===String(editId))?.status||'transit'):'transit',total_amount:cart.reduce((s,c)=>s+(c.qty*c.unitPrice),0),items_count:cart.length,total_qty:cart.reduce((s,c)=>s+c.qty,0),items_snapshot:cart.map(c=>({...(c._raw||{}),id:c.product.id,name:c.product.name,barcode:c.product.barcode,image_url:c.product.image_url,qty:c.qty,unit_price:c.unitPrice,orig_unit_price:(c.origUnitPrice!=null?c.origUnitPrice:c.unitPrice),min_price:c.minPrice||0,whole_price:c.wholePrice||0,sale_price:c.salePrice||0,notes:c.notes||'',total:c.qty*c.unitPrice,landed_cost:_landedSnap[c.product.id]||c.unitPrice,is_new:c.isNew||false}))};
     const extEntry={supplier_phone:document.getElementById('in-sup-phone').value.trim()||null,supplier_address:document.getElementById('in-sup-address').value.trim()||null,supplier_contact:document.getElementById('in-sup-contact').value.trim()||null,currency:document.getElementById('in-currency').value||'USD',sector:document.getElementById('in-sector').value.trim()||null,cost_transport:gv('cost-transport')||null,cost_shipping:gv('cost-shipping')||null,cost_customs:gv('cost-customs')||null,cost_local:gv('cost-local')||null,cost_transfer:gv('cost-transfer')||null,cash_payment:cashOrNull(document.getElementById('in-cash-payment')?.value),updated_at:now};
     let entry={...coreEntry,...extEntry};
     // 🔁 حارس التكرار (2026-07-11): لا تُدخَل فاتورة برقم موجود مسبقاً دون تحذير
@@ -7292,7 +7299,7 @@ try {
 <script src="gmt-brain.js?v=20261208b101"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261209b115"></script>
+<script src="gmt-whatsnew.js?v=20261209b116"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

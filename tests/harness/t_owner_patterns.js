@@ -19,6 +19,7 @@ const MONEY_INPUTS = {
   'mdebt-amount': { how: 'paid', why: 'دين ⇐ حالته «مسدّد/لأ» بالديون' },
   'f-cost-price': { how: 'none', why: 'كلفة منتج — مو دفعة' }, 'f-net-cost': { how: 'none', why: 'كلفة منتج — مو دفعة' },
   'np-price': { how: 'none', why: 'سعر بيع منتج — مو دفعة' }, 'f-price': { how: 'none', why: 'سعر بيع' }, 'f-wholesale-price': { how: 'none', why: 'سعر جملة' },
+  'xr-cost': { how: 'paid', why: '(PUR-R14 · gmt-poextra.js) جنبها «⏳ لسّا ما دفعتها / ✅ دفعتها للمورّد» (data-xr-paid) — فحص P48' },
   'ins-expenses': { how: 'sibling', sel: 'data-cst-src="ins-expenses"', why: 'ACC #٣: ⏳/📦/✅ جنب مصاريف الشراء الفوري' },
 };
 const MONEY_RE = /<input[^>]*type="number"[^>]*id="([^"]*(?:cost|fee|expense|amount|cash|pay|paid|salary|price)[^"]*)"/g;
@@ -244,6 +245,12 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   ok(/function shipDelivery/.test(x) && (x.match(/shipDelivery\(fl\d/g) || []).length >= 2 && /gmt_cc_deliveries/.test(x) && /return=minimal/.test(x), 'P45: الرفع بالمركز ⇐ صندوق التسليمات بكلّ مكان رفع (B1674)');
   ok(fs.existsSync(path.join(ROOT, 'tools/cc_pull_delivery.py')) && /gmt_cc_deliveries/.test(cl) && /PB-B32/.test(cl), 'P45ب: السحب أوّل كلّ دور (PB-B32) + أداة التجميع');
   ok(/data-snew/.test(x) && /ابدأ من الأوّل/.test(x), 'P45ج: «نزّل نسخة جديدة كاملة (ابدأ من الأوّل)» لأيّ خطّة عندها حزمة مفتوحة (B1682)'); }
+
+/* ── P48 (B1676 «بدنا نعمل هيك اضافات يدويه … ويتقسم بالفاتوره» · B1680 «وين فيني عدل او ضيف منتجات مع الشحنة او عرف منتجات») */
+{ const x = fs.readFileSync(path.join(ROOT, 'gmt-poextra.js'), 'utf8'), pu = fs.readFileSync(path.join(ROOT, 'purchase.html'), 'utf8'), eu = fs.readFileSync(path.join(ROOT, 'gmt-euparcels.js'), 'utf8');
+  ok(/id="xr-cost"/.test(x) && /data-xr-paid/.test(x) && /data-gmt-modal/.test(x) && /data-xr-open/.test(pu) && /gmt-poextra\.js\?v=/.test(pu), 'P48: «➕ استلمت زيادة» بالفاتورة + كلفتها جنبها «دفعتها ولا لأ» (B1676)');
+  ok(/_raw:i,/.test(pu) && /items_snapshot:cart\.map\(c=>\(\{\.\.\.\(c\._raw\|\|\{\}\)/.test(pu), 'P48ب: تعديل الفاتورة بيحافظ على حقول السطر الأصليّة (eur · from_parcel · extra)');
+  ok(/const _npInv=_npFromInvView/.test(pu) && /data-sp-new/.test(eu) && /data-eu-where/.test(eu), 'P48ج: «＋ عرّف منتج جديد» بيرجع لمكانه (الفاتورة · الفوري · الزيادة · التفكيك) + «✏️ وين بعدّل؟» (B1680)'); }
 
 /* ── P47 (B1689 «ما فيني ارجع انزله مره ثانيه … ممكن اضيع النسخه» · B1690 «يكتب لي تنزيل مره اخرى») */
 { const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8');

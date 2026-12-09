@@ -326,6 +326,12 @@
       var cur = st.edit && st.edit !== 'new' ? LIST.find(function (s) { return String(s.id) === String(st.edit); }) : null;
       box.innerHTML = '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><div style="flex:1;font-weight:900;font-size:16px;min-width:140px">📦 شحناتي بأوروبا</div>' +
         '<button data-eu-new style="border:0;background:#D5001C;color:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer">＋ قطعة جديدة</button><button data-eu-copyall title="انسخ أرقام كلّ الطرود اللي لسّا ما وصلت — الصقها بموقع الشركة مرّة وحدة" style="' + BTN + '">📋 كلّ الأرقام</button><button data-eu-x style="' + BTN + '">✕</button></div>' +
+        '<details data-eu-where style="margin-bottom:8px;border:1.5px solid #e2e8f0;border-radius:12px;padding:6px 10px;background:#f8fafc"><summary style="cursor:pointer;font-size:12.5px;font-weight:900;color:#0f172a">✏️ وين بعدّل أو بضيف منتجات مع الشحنة؟</summary>' +
+          '<div style="font-size:12px;font-weight:700;line-height:1.9;color:#334155;margin-top:4px">' +
+          '① <b>قطعة وحدة فيها كذا شي</b> (كاميرا + بطارية…) ⇐ عالقطعة ⇐ <b>🧩 فكّك</b> ⇐ كلّ قطعة باسمها ونسبتها ⇐ «تطبيق عالفاتورة»<br>' +
+          '② <b>منتج مو معرّف</b> ⇐ جوّا التفكيك اكتب اسمه ⇐ <b>＋ عرّف منتج جديد</b><br>' +
+          '③ <b>إجا شي زيادة ما كان بالفاتورة</b> ⇐ افتح فاتورة التجميع ⇐ ✏️ تعديل ⇐ <b>➕ استلمت زيادة</b> (كانت جوّا سطر · مجّاناً · بكلفة إضافية)<br>' +
+          '④ <b>بعد الاستلام</b> ⇐ أيّ فرق بيصير بتسوية (أداة التسويات)</div></details>' +
         '<div data-eu-bot style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:12px;font-weight:800;color:#475569"></div>' +
         '<div data-eu-sum style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>' +
         (st.edit !== null ? form(cur, inv()) : '') +
@@ -435,9 +441,27 @@
         try {
           var L = await req('GET', 'products?select=id,name,barcode,price&or=(name.ilike.*' + encodeURIComponent(q) + '*,barcode.ilike.*' + encodeURIComponent(q) + '*)&limit=8') || [];
           if (!st.split || !document.body.contains(sug)) return; st.split.sugs[i] = L;
-          sug.innerHTML = L.map(function (p, k) { return '<button type="button" data-sp-pick="' + k + '" style="display:block;width:100%;text-align:start;border:0;background:#fff;padding:7px 9px;font:inherit;font-size:12px;cursor:pointer;word-break:break-word">' + esc(p.name) + ' <span dir="ltr" style="color:#64748b">' + esc(p.barcode || '') + '</span></button>'; }).join('') || '<div style="padding:7px 9px;font-size:12px;color:#64748b">ما لقيت</div>';
+          sug.innerHTML = L.map(function (p, k) { return '<button type="button" data-sp-pick="' + k + '" style="display:block;width:100%;text-align:start;border:0;background:#fff;padding:7px 9px;font:inherit;font-size:12px;cursor:pointer;word-break:break-word">' + esc(p.name) + ' <span dir="ltr" style="color:#64748b">' + esc(p.barcode || '') + '</span></button>'; }).join('') + (L.length ? '' : '<div style="padding:7px 9px;font-size:12px;color:#64748b">ما لقيت</div>') +
+            '<button type="button" data-sp-new style="display:block;width:100%;text-align:start;border:0;border-top:1px dashed #c4b5fd;background:#faf5ff;color:#6d28d9;padding:7px 9px;font:inherit;font-size:12px;font-weight:900;cursor:pointer">＋ عرّف «' + esc(q) + '» منتج جديد</button>';
         } catch (_) { sug.innerHTML = ''; }
       }, 300);
+    }
+    /* (B1680 «وين فيني … عرّف منتجات») التفكيك كان بيقبل منتج موجود بس ⇐ «＋ عرّف منتج جديد» من جوّا الصفّ:
+       الاسم + سعر المبيع (منسألك — ما منخترع سعر) + باركود تلقائي · كمّيات صفر (المخزون بيجي من استلام الفاتورة) */
+    async function newPartProduct(ri, q) {
+      var S = st.split, rw = S && S.rows[ri]; if (!rw) return;
+      var nm = await ask('اسم المنتج الجديد؟', String(q || rw.name || '').trim()); nm = String(nm || '').trim(); if (!nm) return;
+      var pr = await ask('سعر مبيع «' + nm + '» بالدولار؟', rw.sale === '' || rw.sale == null ? '' : rw.sale); if (pr == null) return;
+      pr = num(pr); if (!(pr > 0)) { toast('سعر المبيع لازم يكون أكبر من صفر — بيلزم لتقسيم الكلفة', 'err'); return; }
+      var bc = '6' + String(Date.now()).slice(-11) + String(Math.floor(Math.random() * 100)).padStart(2, '0');
+      try {
+        var r = await req('POST', 'products', { name: nm, price: pr, barcode: bc });
+        var np = Array.isArray(r) ? r[0] : r; if (!np || np.id == null) throw new Error('ما رجع المنتج');
+        if (!st.split || st.split !== S) return;
+        rw.product_id = np.id; rw.barcode = np.barcode || bc; rw.pname = np.name; rw.sale = pr; if (!String(rw.name || '').trim()) rw.name = np.name;
+        audit({ action: 'product_create', entity: 'products', entityId: String(np.id), entityName: np.name, newValue: 'من تفكيك شحناتي بأوروبا (B1680)' });
+        repaintSplit(); toast('✅ انعرّف «' + np.name + '» وانربط بالقطعة', 'ok');
+      } catch (err) { toast('تعذّر تعريف المنتج: ' + err.message, 'err'); }
     }
     async function saveSplit() {
       var S = st.split, P = S && parcelById(S.id); if (!P) return;
@@ -584,6 +608,7 @@
         if (t.closest('[data-sp-add]')) { S.rows.push(blankRow()); repaintSplit(); return; }
         var dl = t.closest('[data-sp-del]'); if (dl) { S.rows.splice(Number(dl.getAttribute('data-sp-del')), 1); repaintSplit(); return; }
         if (t.closest('[data-sp-dist]')) { if (!distribute(S.rows)) toast('اكتب سعر المبيع للقطع أوّلاً', 'err'); else repaintSplit(); return; }
+        var spn = t.closest('[data-sp-new]'); if (spn) { var rn = spn.closest('[data-sp-row]'); newPartProduct(Number(rn.getAttribute('data-sp-row')), (rn.querySelector('[data-sp-q]') || {}).value); return; }
         var pk = t.closest('[data-sp-pick]');
         if (pk) { var re = pk.closest('[data-sp-row]'), ri = Number(re.getAttribute('data-sp-row')), pp = (S.sugs[ri] || [])[Number(pk.getAttribute('data-sp-pick'))], rw = S.rows[ri];
           if (pp && rw) { rw.product_id = pp.id; rw.barcode = pp.barcode || ''; rw.pname = pp.name; if (rw.sale === '' || rw.sale == null) rw.sale = pp.price == null ? '' : pp.price; if (!String(rw.name || '').trim()) rw.name = pp.name; repaintSplit(); } return; }
