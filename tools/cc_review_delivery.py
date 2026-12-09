@@ -203,7 +203,6 @@ def main():
         # (B1686 «تختصر توكينز قدر الامكان») — الوثائق الطويلة ⇐ أوّلها بس · والفرق ⇐ إحصاء لكلّ ملفّ
         rep['docs'] = {k: (v[:1500] + ('…' if len(v) > 1500 else '')) for k, v in rep['docs'].items() if k in ('REPORT.md', 'CHANGES.md')}
         try:
-            import subprocess
             rep['diffstat'] = subprocess.run(['git', '-C', ROOT, 'diff', '--stat', '--'] + list(rep.get('merged') or []), capture_output=True, text=True).stdout.strip()[-2000:] if a.apply else None
         except Exception:
             pass
