@@ -111,7 +111,7 @@
     ref = ref.slice(0, 12);
     var specRead = []; items.forEach(function (x) { ((x.it.spec && x.it.spec.read) || []).forEach(function (f) { specRead.push(f); }); });
     /* (B1657) KNOWHOW (اللي الجلسة بتعرفه) + أنماط تصحيحات المالك كاملة + فهرس الأزرار (لا تعيد ميزة موجودة) */
-    specRead.concat(['gmt-core.js', 'docs/دليل_المنفّذ_الخارجي.md', 'docs/أنماط_تصحيحات_المالك.md', 'gmt-btnindex.js']).concat((WS_CACHE[S.t.code] && WS_CACHE[S.t.code].tests) || []).forEach(function (f) { if (allowed.indexOf(f) < 0 && ref.indexOf(f) < 0) ref.push(f); });
+    specRead.concat(['gmt-core.js', 'docs/دليل_المنفّذ_الخارجي.md', 'docs/معايير_Claude_العادي.md', 'docs/أنماط_تصحيحات_المالك.md', 'gmt-btnindex.js']).concat((WS_CACHE[S.t.code] && WS_CACHE[S.t.code].tests) || []).forEach(function (f) { if (allowed.indexOf(f) < 0 && ref.indexOf(f) < 0) ref.push(f); });
     var created = new Date().toISOString();
     /* (B1668 «كل واحد باسم مختلف او رقم في الاسم متسلسل يدل على النسخة … يضل عنا ارشيف») رقم متسلسل: أعلى رقم بسجلّ المستودع وبهالجهاز + ١ */
     var id = 'GMT-PKG-' + nextNo(D) + '-' + S.key.replace(/^I-/, '').replace(/[^\w-]/g, '') + '-' + D.meta.head;
@@ -523,7 +523,7 @@
     return ['# 00 — ابدأ هون (' + pk.id + ')', '', AUTO_GO, '', '> المالك بيرفع هالـZIP (وأحياناً بيكتب «' + GO_WORD + '» وأحياناً ولا شي). **كلّ تعليماتك هون** — ما تستنّى منه شرح.', '',
       '## ابدأ هلّق — بهالترتيب (B1655: «مفصّل له كلّ شي وهو فوراً يشتغل»)',
       '1. بأوّل ردّ: ٥ أسطر شو فهمت وشو رح تعدّل ⇐ **وبنفس الردّ بلّش التنفيذ بـ' + pk.items[0] + '** — بلا ما تستنّى موافقة وبلا «بدّك ابدأ؟».',
-      '2. اقرا **`reference/docs/دليل_المنفّذ_الخارجي.md`** (اللي الجلسة بتعرفه وإنت لأ — كلّ بند فيه انكسر قبل) ثمّ PLAN.md (الخطوات والقبول والمزالق لكلّ بند) ثمّ REQUESTS.md (كلام المالك حرفياً).',
+      '2. اقرا **`reference/docs/دليل_المنفّذ_الخارجي.md`** (اللي الجلسة بتعرفه وإنت لأ — كلّ بند فيه انكسر قبل) و**`reference/docs/معايير_Claude_العادي.md`** (معيار التصليح/التعديل/البناء/الفحص/المواصفة + تعريف «خلص») ثمّ PLAN.md (الخطوات والقبول والمزالق لكلّ بند) ثمّ REQUESTS.md (كلام المالك حرفياً).',
       '3. نفّذ البنود وحدة وحدة:'].concat(pk.itemObjs.map(function (x, i) { var fs = (H().pkgFiles(x.it, x.t) || []).filter(function (f) { return pk.allowed.indexOf(f) >= 0; });
         return '   ' + (i + 1) + ') **' + x.it.id + '** — ' + String((x.it.spec && x.it.spec.title) || x.it.title || '').slice(0, 220) + (fs.length ? ' ⇐ عدّل: ' + fs.map(function (f) { return '`files/' + f + '`'; }).join(' · ') : ''); }),
       ['4. بعد كلّ بند: حدّث PROGRESS.md وWORKLOG.md (شو عدّلت · ليش · شو فحصت).', '5. لمّا تخلص كلّها: سلّم ZIP التسليم (الطريقة تحت) — المالك بيرفعه بمركز القيادة.', '',

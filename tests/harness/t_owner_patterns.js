@@ -218,4 +218,14 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   ok(/from paste_guard import cut_report/.test(oa) && /وصلت مقطوعة بالإرسال/.test(oa), 'P42ب: الأرشفة بتكشف اللصقة المقطوعة وبتكتبها بالحالة');
   ok(!/m\.text\.slice\(0, 1500\) \+ '…' :/.test(ch) && /اعرض الكلّ/.test(ch), 'P42ج: محادثة المركز ما بتقصّ النصّ بلا «اعرض الكلّ»'); }
 
+/* ── P43 (B1671 «تكون مفصل له كل شيء او على الاقل تذاكر له شو بدك في بالضبط واعطيه انت معيارات»):
+   معايير Claude العادي موجودة وبتنزل مع الحزمة والسكيل · كلّ تذكرة بحزم_Claude_العادي فيها الملفّات/الخطوات/القبول/المزالق */
+{ const st = path.join(ROOT, 'docs/معايير_Claude_العادي.md'), s = fs.existsSync(st) ? fs.readFileSync(st, 'utf8') : '';
+  const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8'), sb = fs.readFileSync(path.join(ROOT, 'tools/cc_skill_build.py'), 'utf8');
+  ok(['التصليح', 'التعديل', 'البناء الصغير', 'الفحص', 'المواصفة', 'تعريف الاكتمال'].every(function (k) { return s.indexOf(k) >= 0; }), 'P43: المعايير بتغطّي التصليح/التعديل/البناء/الفحص/المواصفة + «خلص»');
+  ok(/docs\/معايير_Claude_العادي\.md/.test(x) && /STANDARDS\.md/.test(sb), 'P43ب: المعايير بتنزل مع حزمة CCX ومع سكيل الإيجنت الصغير');
+  const pk = fs.readFileSync(path.join(ROOT, 'docs/الخطط/حزم_Claude_العادي.md'), 'utf8').split(/\n(?=### )/).slice(1).map(function (b) { return b.split(/\n## /)[0]; });
+  const bad = pk.filter(function (b) { return !/خالص|بدّه Claude Code/.test(b.split('\n')[0]) && !['- الملفّات:', '- الخطوات:', '- القبول:', '- المزالق:'].every(function (k) { return b.indexOf(k) >= 0; }); }).map(function (b) { return b.split('\n')[0]; });
+  ok(pk.length >= 3 && !bad.length, 'P43ج: كلّ تذكرة كاملة (الملفّات · الخطوات · القبول · المزالق)' + (bad.length ? ' — ناقصة: ' + bad.join(' · ') : '')); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
