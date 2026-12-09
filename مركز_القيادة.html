@@ -11,9 +11,9 @@
 <script src="gmt-config.js?v=20261202b82"></script>
 <script src="gmt-core.js?v=20261209b104"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
-<script src="gmt-auth.js?v=20261201b48"></script>
+<script src="gmt-auth.js?v=20261209b105"></script>
 <script src="gmt-tools.js?v=20261208b101"></script>
-<script src="gmt-account.js?v=20261130a19"></script>
+<script src="gmt-account.js?v=20261209b105"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-fixed-errors.js?v=20261208b101"></script>
 <script src="gmt-syserr.js?v=20261208b101"></script>
@@ -259,11 +259,12 @@ textarea{width:100%;min-height:140px}
       return '<div class="li"><div class="h">' + sc(l.session) + ' <b style="color:var(--ink)">' + esc(l.name) + '</b> · ' + l.progress + '%</div><div class="t">الجاي: ' + (p.id ? idLink(p.id) + ' ' + esc((p.title || '').slice(0, 110)) + (p.delegable ? ' <span class="chip s-done">ممكن لـClaude العادي</span>' : '') : '—') + '</div></div>';
     }).join(''), '<a class="btn" href="#ready">الترتيب الكامل ←</a>');
     // ٧) أخطاء وتقارير
-    h += sec('🐞', 'الأخطاء والتقارير', '', '<div id="err-sum" class="li note">جارٍ قراءة أخطاء النظام…</div>' + alerts() +
+    h += sec('🐞', 'الأخطاء والتقارير', '', '<div id="db-use" class="li note">جارٍ قراءة استهلاك القاعدة…</div><div id="err-sum" class="li note">جارٍ قراءة أخطاء النظام…</div>' + alerts() +
       '<div class="li">📊 <a href="weekly_report.html">التقرير الأسبوعي وتقارير الحارس</a> · <a href="center.html">مركز المعرفة</a> · 🧠 العقل (الزرّ العائم) بيجاوب «فسّرلي الأخطاء»</div>', '<a class="btn" href="#errors">كلّ الأخطاء ←</a>');
     // ٨) دليل
     h += '<details class="card"><summary><b>🗺️ شو يعني كلّ تبويب؟</b></summary><div class="list">' + TABS.map(function (t) { return '<div class="li"><a href="#' + t[0] + '"><b>' + esc(t[1]) + '</b></a> — ' + esc(TAB_HELP[t[0]] || '') + '</div>'; }).join('') + '</div></details>';
     el.innerHTML = h;
+    dbUse();
     errLoad().then(function (G) {
       var b = $('#err-sum'); if (!b) return;
       if (!G) { b.innerHTML = '⚠️ ما قدرت اقرا سجلّ الأخطاء هلّق — <a href="#errors">جرّب من تبويب الأخطاء</a>'; return; }
@@ -284,6 +285,27 @@ textarea{width:100%;min-height:140px}
       part('cl-forgot', '🕳️', 'منسية', 'طلب أو خطأ ما انعمل، عمره أكتر من أسبوعين، وما إله بند ولا مهمّة ⇐ لازم ينضاف لخطّة أداته أو ينقال «ما بدنا».', (hy.forgotten || []).map(row).join(''), hy.counts.forgotten) +
       part('cl-rep', '♻️', 'مكرّرة', 'نفس الطلب انطلب أكتر من مرّة ⇐ بيتجمّعوا ببند واحد، والأحدث بيغلب.', R.map(function (c) { return '<div class="li"><div class="h"><span class="chip">' + esc(c.type) + '</span> ' + c.n + ' مرّة · ' + esc(c.span.join(' ⇐ ')) + ' · ' + esc(c.keywords.slice(0, 5).join('، ')) + '</div>' + c.msgs.slice(0, 4).map(function (m) { return '<div class="note">' + msgLink(m.id) + ' ' + esc((m.preview || '').slice(0, 110)) + '</div>'; }).join('') + '</div>'; }).join(''), R.length) +
       part('cl-unw', '🚫', 'ملغاة (ما بدنا)', 'بنود انلغت بالخطط.', (hy.unwanted || []).map(function (u) { return '<div class="li">' + idLink(u.id) + ' <code>' + esc(u.tool) + '</code> ' + esc(u.title) + '</div>'; }).join(''), (hy.unwanted || []).length);
+  }
+  /* (seq B1640 · SH-DB1) «مؤشّرات استخدام القاعدة … بس اقترب من التقييد» — أرقام مجمّعة من gmt_usage() (قراءة بس).
+     الحدّين: المجّاني (ملفّات 1GB · بيانات 500MB — اللي وقّفنا ٩ ك١) و Pro (100GB · 8GB). التنبيه من 70% من حدّ المجّاني. */
+  function dbUse() {
+    var b = $('#db-use'), M = window.GMT_DB && GMT_DB.MAIN; if (!b || !M) return;
+    var mb = function (x) { return Math.round((x || 0) / 1048576); };
+    var bar = function (lbl, v, free, pro) {
+      var p = Math.min(100, Math.round(v / free * 100)), col = p >= 90 ? '#c62828' : p >= 70 ? '#ef6c00' : '#2e7d32';
+      return '<div style="margin:4px 0"><div>' + lbl + ': <b>' + mb(v) + 'MB</b> · ' + p + '% من حدّ المجّاني (' + mb(free) + 'MB) · ' + (Math.round(v / pro * 1000) / 10) + '% من Pro</div>' +
+        '<div style="height:8px;border-radius:6px;background:#eee;overflow:hidden"><div style="height:8px;width:' + p + '%;background:' + col + '"></div></div></div>';
+    };
+    fetch(M.url + '/rest/v1/rpc/gmt_usage', { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json' }, body: '{}' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (u) {
+        var fb = u.files_bytes || 0, db = u.db_bytes || 0, warn = fb > 0.7 * 1073741824 || db > 0.7 * 524288000;
+        b.className = 'li';
+        b.innerHTML = '🗄️ <b>استهلاك القاعدة</b>' + (warn ? ' <span class="chip" style="background:#fff3e0;color:#e65100">⚠️ قرّبنا من حدّ المجّاني</span>' : ' <span class="chip">✅</span>') +
+          bar('الملفّات', fb, 1073741824, 107374182400) + bar('البيانات', db, 524288000, 8589934592) +
+          '<div class="note">أكبر الدلاء: ' + Object.keys(u.files || {}).map(function (k) { return esc(k) + ' ' + mb(u.files[k].bytes) + 'MB'; }).join(' · ') + '</div>';
+      })
+      .catch(function (e) { b.innerHTML = '⚠️ ما قدرت اقرا استهلاك القاعدة (' + esc(e.message) + ') — إذا 402 يعني القاعدة مقيّدة'; });
   }
   function errLoad() { return window.GMTSysErr ? GMTSysErr.load(7) : Promise.resolve(null); }
   function errCount(G) {

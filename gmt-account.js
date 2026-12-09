@@ -71,6 +71,8 @@
     /* res.ok قبل res.json — جوابُ الخطأ لا يُقرأ كـ«لا نتائج» */
     if (!res.ok) {
       var why = ''; try { why = (await res.json()).message || ''; } catch (_) {}
+      /* (seq B1634 · لقطة المالك) 402 = Supabase قيّدت القاعدة (حدّ المساحة/الخطّة) — رسالة إنكليزية طويلة للموظّف ⇐ عربي واضح */
+      if (res.status === 402 || /restricted|exceed_.*quota/i.test(why)) why = 'القاعدة متوقّفة مؤقّتاً من مزوّد الخدمة (تجاوز حدّ الاستخدام) — الإدارة عم تحلّها · طلبات المتجر محفوظة ورح تنسجّل لحالها';
       throw new Error(why || ('HTTP ' + res.status));
     }
     if (res.status === 204) return null;
