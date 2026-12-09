@@ -12,6 +12,8 @@
 الحكم البشري (الجلسة) بيضلّ: هاد فلتر — الجلسة بتقرا عيّنة من كلّ دفعة.
 """
 import os, re, sys, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cc_build import spec_files
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SD = os.path.join(ROOT, 'docs', 'studies')
@@ -70,11 +72,14 @@ def check(iid, tx):
         for k in ('الملفّات', 'للقراءة'):
             m = re.search(r'^- ' + k + r':\s*(.*)$', sb, re.M)
             if m:
-                for f in [x.strip(' `') for x in re.split(r'\s*·\s*', m.group(1)) if x.strip(' `')]:
-                    if not os.path.exists(os.path.join(ROOT, f)):
+                fl = spec_files(m.group(1))
+                if k == 'الملفّات' and not fl and not re.search(r'^- للجلسة:\s*(?!لا\s*$)\S', sb, re.M):
+                    bad.append(sid + ': «الملفّات» فاضية')
+                for f in fl:
+                    if not os.path.exists(os.path.join(ROOT, f)) and not (k == 'الملفّات' and re.match(r'^tests/harness/t_[\w-]+\.js$', f)):
                         bad.append(sid + ': ملفّ مو موجود «' + f + '»')
         m = re.search(r'^- للجلسة:\s*(.*)$', sb, re.M)
-        if m and re.match(r'^(لا|—|-)?\s*$', m.group(1).strip()):
+        if m and re.match(r'^(لا\b|—|-|$)', m.group(1).strip()):
             clean += 1
     for f, ln in set(REF.findall(tx)):
         rf = resolve(f)

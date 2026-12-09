@@ -188,7 +188,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 { const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/command_center.json'), 'utf8')), bad = [];
   D.tools.forEach(t => t.items.forEach(it => { if (!it.delegable) return; const sp = it.spec;
     if (!sp || !sp.files.length || !sp.steps.length || !sp.accept.length) bad.push(it.id + ' بلا مواصفة كاملة');
-    else (sp.files.concat(sp.read)).forEach(f => { if (!fs.existsSync(path.join(ROOT, f))) bad.push(it.id + ': ' + f + ' مو موجود'); }); }));
+    else (sp.files.concat(sp.read)).forEach(f => { if (!fs.existsSync(path.join(ROOT, f)) && !(sp.new || []).includes(f)) bad.push(it.id + ': ' + f + ' مو موجود'); }); }));   /* (B1695) اختبار جديد t_*.js مسموح ينخلق */
   ok(!bad.length, 'P39: كلّ بند لـClaude العادي إله مواصفة (ملفّات موجودة · خطوات · قبول): ' + (bad.join(' · ') || 'تمام'));
   const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8');
   ok(/دليل_المنفّذ_الخارجي\.md/.test(x) && fs.existsSync(path.join(ROOT, 'docs/دليل_المنفّذ_الخارجي.md')), 'P39ب: KNOWHOW (دليل المنفّذ الخارجي) بينزل مع كلّ حزمة');

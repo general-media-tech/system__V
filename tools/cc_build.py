@@ -70,6 +70,17 @@ def arm_of(iid):
 _SPECS = None
 
 
+def spec_files(v):
+    """(B1695) «الملفّات/للقراءة»: «a.js · b.html (`fn` ≈12)» ⇐ ['a.js', 'b.html'] — الملاحظات بين قوسين وبعد « — » بتنشال"""
+    out = []
+    for x in re.split(r'\s*·\s*', re.sub(r'\([^()]*\)', '', v)):
+        x = re.split(r'\s+[—–-]\s+|\s+\(', x)[0].strip(' `')
+        m = re.match(r'^[\w\-./\u0600-\u06FF]+\.[A-Za-z0-9]+$', x)
+        if m:
+            out.append(x)
+    return out
+
+
 REVIEWED = set()   # (B1695) البنود اللي دراستها مراجَعة ✅ ⇐ مراحلها بنود بالخطّة
 
 
@@ -106,13 +117,13 @@ def deleg_specs():
                  'ممنوع': 'forbid', 'القبول': 'accept', 'المزالق': 'traps', 'للجلسة': 'session', 'الحجم': 'size'}[m.group(1)]
             v = m.group(2).strip()
             if k == 'session':   # (B1695) «- للجلسة: لا» ⇐ تنفيذ خارجي · أيّ سبب تاني (مال/مخزون/قاعدة/معمارية) ⇐ للجلسة
-                cur[k] = '' if re.match(r'^(لا|—|-)?\s*$', v) else v; key = None; continue
+                cur[k] = '' if re.match(r'^(لا\b|—|-|$)', v) else v; key = None; continue
             if k == 'size':
                 cur[k] = v[:1]; key = None; continue
             if k in ('title', 'owner', 'now'):
                 cur[k] = v; key = None
             elif k in ('files', 'read'):
-                cur[k] = [x.strip(' `') for x in re.split(r'\s*·\s*', v) if x.strip(' `')]; key = None
+                cur[k] = spec_files(v); key = None
             else:
                 key = k
                 if v: cur[k].append(v)
@@ -120,7 +131,9 @@ def deleg_specs():
         if key and ln.startswith('  ') and ln.strip():
             cur[key].append(re.sub(r'^(\d+\.|-)\s*', '', ln.strip()))
     for iid, sp in _SPECS.items():
-        sp['missing'] = [x for x in sp['files'] + sp['read'] if not os.path.exists(os.path.join(ROOT, x))]
+        # (B1695) ملفّ اختبار جديد tests/harness/t_*.js مسموح ينخلق (بينحسب «جديد» مو «ناقص»)
+        sp['new'] = [x for x in sp['files'] if not os.path.exists(os.path.join(ROOT, x)) and re.match(r'^tests/harness/t_[\w-]+\.js$', x)]
+        sp['missing'] = [x for x in sp['files'] + sp['read'] if not os.path.exists(os.path.join(ROOT, x)) and x not in sp['new']]
     return _SPECS
 
 
@@ -228,7 +241,7 @@ def delegable(it, t=None):
     ok, why = _code_delegable(it, t)
     if ok and (it.get('spec') or {}).get('auto'):
         it.pop('spec', None); ok, why = False, 'بدّه دراسة بالجلسة (مواصفة دقيقة) قبل ما يتنفّذ برّا'
-    if not ok and t is not None and it['status'] in ('pending', 'studied', 'partial') and '❓' not in (it.get('deps') or '') \
+    if not ok and t is not None and not it.get('stage') and it['status'] in ('pending', 'studied', 'partial') and '❓' not in (it.get('deps') or '') \
             and (any(r in why for r in STUDY_REASONS) or 'بدّه دراسة' in why):
         it['study_queue'] = True
         why = '📝 طابور الدراسة بالجلسات A/B/C — ' + why.split(' — ')[0]
@@ -262,7 +275,7 @@ def _code_delegable(it, t=None):
         if sp.get('missing'):
             return False, 'مواصفته فيها ملفّ مو موجود: ' + ' · '.join(sp['missing'])
         it['spec'] = sp
-        return True, 'مواصفة مكتوبة (ملفّات · خطوات · قبول · مزالق) — حزم_Claude_العادي.md'
+        return True, 'مواصفة مكتوبة (ملفّات · خطوات · قبول · مزالق) — ' + ('دراسة docs/studies/' + it['parent'] + '.md' if it.get('parent') else 'حزم_Claude_العادي.md')
     # (B1677) مواصفة مولَّدة من الخطّة
     if t is None or it.get('loose') or it['status'] == 'partial':
         return False, 'للجلسة'
@@ -882,7 +895,7 @@ def readiness(tools):
                 R['deferred'].append(it['id']); continue
             if s == 'partial':
                 R['partial'].append(it['id'])
-            openrefs = [r for r in it.get('refs', []) if st.get(r) in OPEN]
+            openrefs = [r for r in it.get('refs', []) if st.get(r) in OPEN and not it['id'].startswith(r)]   # (B1698) المرحلة WAR-D01a ما بتستنّى بندها الأمّ WAR-D01
             if openrefs:
                 R['waiting'].append([it['id'], openrefs]); continue
             R['ready'].append(it['id'])
