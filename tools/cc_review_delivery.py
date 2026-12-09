@@ -2,7 +2,7 @@
 """استلام تسليم ذراع خارجي (م٥ · seq B1578–B1585) — بيقرا القرار للجلسة، ما بيكتب شي على المستودع لحاله.
 
 الاستعمال:
-  python3 tools/cc_review_delivery.py --zip DELIVERY-GMT-PKG-….zip [--apply]     ← أيّ جلسة A/B/C (seq B1602)
+  python3 tools/cc_review_delivery.py --zip GMT-DLV-0007-r1.zip [--apply]   (القديم: DELIVERY-GMT-PKG-….zip)     ← أيّ جلسة A/B/C (seq B1602)
   python3 tools/cc_review_delivery.py --manifest <manifest.json> <مجلّد_التسليم> [--apply]
 
 شو بيعمل:
@@ -180,6 +180,17 @@ def main():
         d = ('Accepted', 'قبول مبدئي ⇐ شغّل الاختبارات')
     rep['decision'], rep['verdict'] = d
     # (B1660 · ق٢) سجلّ الحزم الدائم — نتيجة كلّ استلام بتنكتب بالمستودع (مو بجهاز المالك)
+    # (B1668 «يضل عنا ارشيف واعرف اي zip») نسخة من التسليم بالأرشيف الخاصّ — بالاسم نفسه، ولا شي بينكتب فوق شي
+    if a.zip and not a.no_record:
+        arch = os.environ.get('GMT_ARCHIVE_REPO') or os.path.join(os.path.dirname(ROOT), 'gmt-archive')
+        if os.path.isdir(os.path.join(arch, '.git')):
+            import shutil
+            dst_dir = os.path.join(arch, 'packages', re.sub(r'[^\w.-]', '', str(rep.get('package') or 'unknown'))[:80])
+            os.makedirs(dst_dir, exist_ok=True)
+            dst = os.path.join(dst_dir, os.path.basename(a.zip))
+            if not os.path.exists(dst):
+                shutil.copy2(a.zip, dst)
+            rep['archived'] = os.path.relpath(dst, arch)
     if not a.no_record and rep.get('package'):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import cc_packages

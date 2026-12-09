@@ -202,4 +202,12 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   ok(/pkg_items\(\)\.get\(it\['id'\]\)/.test(b) && /cc_packages\.record\(/.test(rv), 'P40ج: المولّد بيستثني البنود المشغولة/المنجزة من التفويض + الاستلام بيسجّل لحاله');
   ok(!/localStorage\.(get|set)Item/.test(pk), 'P40د: السجلّ الدائم مو بـlocalStorage'); }
 
+/* ── P41 (B1666–B1668 «الايجنت التاني لازم يكون عنده سكيل … يعرف منين يجيب نسخة النظام … وين يحطها» · «كل واحد باسم مختلف او رقم … متسلسل»):
+   سكيل الإيجنت الصغير موجود ومرتّب · الحزم مرقّمة متسلسلة · التسليم بنفس الرقم + r · الاستلام بيأرشف */
+{ const sk = path.join(ROOT, 'skills/gmt-small-agent/SKILL.md'), x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8'), rv = fs.readFileSync(path.join(ROOT, 'tools/cc_review_delivery.py'), 'utf8');
+  const s = fs.existsSync(sk) ? fs.readFileSync(sk, 'utf8') : '';
+  ok(/^---\nname: gmt-small-agent\ndescription: .{40,1000}\n---/.test(s) && /raw\.githubusercontent\.com\/general-media-tech\/system__V\/<الإصدار>/.test(s) && /GMT-DLV-<رقم الحزمة>-r<محاولة>\.zip/.test(s) && /منجزة ومتحقّقة/.test(s), 'P41: سكيل الإيجنت الصغير (منين النسخة · وين التسليم · الحالات)');
+  ok(/function nextNo\(D\)/.test(x) && /'GMT-PKG-' \+ nextNo\(D\)/.test(x) && /function dlvName/.test(x), 'P41ب: الحزم مرقّمة متسلسلة والتسليم بنفس الرقم + r');
+  ok(/packages', re\.sub/.test(rv), 'P41ج: الاستلام بينسخ التسليم للأرشيف الخاصّ'); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

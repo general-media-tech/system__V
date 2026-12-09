@@ -36,6 +36,24 @@
    ],
    "at": "2026-12-09T13:20:37+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-I-STO-D17-de00c3b2-202612091323",
+   "plan": {
+    "code": "STO",
+    "name": "المتجر"
+   },
+   "items": [
+    "STO-D17"
+   ],
+   "baseline": "de00c3b2",
+   "state": "review",
+   "note": "Accepted with minor issues — قبول مبدئي — راجع الدمج الثلاثي/الملفّات الناقصة ثمّ الاختبارات",
+   "merged": [
+    "store.html"
+   ],
+   "at": "2026-12-09T13:23:40+00:00",
+   "session": ""
   }
  ]
 }

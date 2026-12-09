@@ -16,6 +16,14 @@
   var ST_CLS = { accepted: 's-done', rejected: 'sA', conflict: 'sA', correction: 's-partial', stale: 's-partial', review: 's-studied', delivered: 's-studied' };
 
   /* ───── تخزين محلّي (لا كتابة فوق: كلّ تسليم بينضاف) */
+  function pkgNo(id) { var m = /^GMT-PKG-(\d{4})-/.exec(id || ''); return m ? +m[1] : 0; }
+  function nextNo(D) {
+    var n = 0;
+    ((D && D.packages) || []).forEach(function (p) { n = Math.max(n, pkgNo(p.package)); });
+    Object.keys(load()).forEach(function (k) { n = Math.max(n, pkgNo(k)); });
+    return ('000' + (n + 1)).slice(-4);
+  }
+  function dlvName(id, r) { var n = pkgNo(id); return (n ? 'GMT-DLV-' + ('000' + n).slice(-4) : 'DELIVERY-' + id) + '-r' + (r || 1) + '.zip'; }
   function load() { try { return JSON.parse(localStorage.getItem('cc_pkgs') || '{}'); } catch (e) { return {}; } }
   function save(o) { try { localStorage.setItem('cc_pkgs', JSON.stringify(o)); } catch (e) {} }
   function journal(ev) {   // سجلّ أحداث بيقراه العقل (B1597 §٢ · B1600)
@@ -105,7 +113,8 @@
     /* (B1657) KNOWHOW (اللي الجلسة بتعرفه) + أنماط تصحيحات المالك كاملة + فهرس الأزرار (لا تعيد ميزة موجودة) */
     specRead.concat(['gmt-core.js', 'docs/دليل_المنفّذ_الخارجي.md', 'docs/أنماط_تصحيحات_المالك.md', 'gmt-btnindex.js']).concat((WS_CACHE[S.t.code] && WS_CACHE[S.t.code].tests) || []).forEach(function (f) { if (allowed.indexOf(f) < 0 && ref.indexOf(f) < 0) ref.push(f); });
     var created = new Date().toISOString();
-    var id = 'GMT-PKG-' + S.key.replace(/[^\w-]/g, '') + '-' + D.meta.head + '-' + created.slice(0, 16).replace(/[-:T]/g, '');
+    /* (B1668 «كل واحد باسم مختلف او رقم في الاسم متسلسل يدل على النسخة … يضل عنا ارشيف») رقم متسلسل: أعلى رقم بسجلّ المستودع وبهالجهاز + ١ */
+    var id = 'GMT-PKG-' + nextNo(D) + '-' + S.key.replace(/^I-/, '').replace(/[^\w-]/g, '') + '-' + D.meta.head;
     var seqs = [];
     items.forEach(function (x) { (String(x.it.src || '').match(/[AB]?\d{3,4}/g) || []).forEach(function (q) { if (seqs.indexOf(q) < 0) seqs.push(q); }); });
     return { id: id, scope: S.scope, key: S.key, tool: S.t.code, toolName: S.t.name, arm: S.arm || null, items: S.ids, itemObjs: items, t: S.t, created: created,
@@ -113,7 +122,7 @@
   }
   function manifestOf(pk, fps) {
     return { package: pk.id, kit: pk.kit, scope: pk.scope, plan: { code: pk.tool, name: pk.toolName }, arm: pk.arm, items: pk.items, item: pk.items[0], tool: pk.tool,
-      workstream: null, baseline_commit: pk.baseline, version: pk.version, center_built_at: pk.built, created: pk.created,
+      workstream: null, based_on: pk.id + '.zip', deliver_as: dlvName(pk.id, 1), baseline_commit: pk.baseline, version: pk.version, center_built_at: pk.built, created: pk.created,
       owner_messages: pk.seqs, depends_on: [].concat.apply([], pk.itemObjs.map(function (x) { return x.it.refs || []; })),
       allowed_files: pk.allowed, expected_files: pk.allowed, read_only_files: pk.reference, forbidden: ['sw.js', 'gmt-core.js', 'gmt-config.js', 'أيّ ملفّ غير allowed_files'], sql_policy: 'اقتراح بـsql/*.sql بس — بيراجعه Claude Code وبيوافق المالك قبل أيّ تنفيذ',
       fingerprints: fps, done: false };
@@ -195,7 +204,7 @@
         'B) رجوع للخلف: قارن كلّ ملفّ بنسخته الأصلية بـfiles/ — انحذف/تعطّل شي؟ تغيّرت أسماء دوال أو ids أو أحداث؟ تغيير برّا النطاق؟', 'C) بنيوي: المراجع والاستدعاءات والروابط · ملفّات جديدة/محذوفة',
         'D) بصري (إذا واجهة): موبايل 390px · لابتوب 1366px · الحالات (فاضي/تحميل/خطأ)', 'E) كود: أخطاء · تكرار · سلامة', 'F) دليل الاختبار: شو اختبرت فعلاً ونتيجته · شو ما اختبرت وليش · شو لازم ينفحص ببيئة GMT. ممنوع ادّعاء اختبار ما صار.',
         'صلّح المشاكل ضمن النطاق وأعد الفحص، وسجّل الباقي.'].join('\n'),
-      deliver: ['جهّز التسليم كـZIP واحد اسمه DELIVERY-' + pk.id + '.zip فيه:', '- الملفّات المعدّلة **كاملة** بنفس أسمائها (بالجذر أو بمجلّد files/) — من allowed_files بس', '- manifest.json نفسه مع "done": true/false و"changed_files" و"new_files" و"deleted_files"',
+      deliver: ['جهّز التسليم كـZIP واحد اسمه ' + dlvName(pk.id, 1) + ' (المحاولة التانية r2 · التالتة r3 … ولا مرّة نفس الاسم) فيه:', '- الملفّات المعدّلة **كاملة** بنفس أسمائها (بالجذر أو بمجلّد files/) — من allowed_files بس', '- manifest.json نفسه مع "done": true/false و"changed_files" و"new_files" و"deleted_files"',
         '- CHANGES.md: لكلّ ملفّ شو تغيّر وليش ووين + الدوال والـids المتأثّرة', '- REPORT.md: الفحص A–F + المشاكل الباقية + القيود + اللي ما انعمل + شو بدّه مراجعة Claude Code + توصيتك (مو اعتماد)', '- PROGRESS.md آخر نسخة', '- **WORKLOG.md** (إلزامي): كلّ خطوة شو عملت وكيف + البرومبتات اللي انعطيتها حرفياً + شو اختبرت', '- sql/ (إذا المهمّة بدها تغيير بالقاعدة) — اقتراحات SQL بس، مع شرحها بـREPORT.md',
         'إذا ما بتقدر تعمل ZIP: أعطيني كلّ ملفّ ككتلة كود كاملة مع اسمه.'].join('\n')
     };
@@ -314,7 +323,7 @@
       '- تعارض محتمل (تغيّر بالمشروع بعد الأساس): ' + (rep.conflict.join(' · ') || '—'), '- برّا المسموح: ' + (rep.out.join(' · ') || '—'), '- ممنوع: ' + (rep.forb.join(' · ') || '—'),
       '- أخطاء صياغة: ' + (rep.syntax.map(function (s) { return s[0] + ': ' + s[1].join('؛ '); }).join(' | ') || '—'), '- انحذف: ' + (rep.removed.map(function (s) { return s[0] + ': ' + s[1].join(' '); }).join(' | ') || '—'),
       '- ما انعدّل من المسموح: ' + (rep.missing.join(' · ') || '—'), '- ناقص من «شو اشتغل وكيف»: ' + (rep.docMiss.join(' · ') || '—'), '', '## WORKLOG (شو اشتغل وكيف — من الذراع)', (r.F['WORKLOG.md'] || '— ما في').slice(0, 6000), '',
-      'لـClaude Code: `python3 tools/cc_review_delivery.py --zip DELIVERY-' + (man.package || '') + '.zip` ⇐ دمج ثلاثي + اختبارات ⇐ القرار النهائي ⇐ تعليم البند بالخطّة وسجلّ العمل.'].join('\n');
+      'لـClaude Code: `python3 tools/cc_review_delivery.py --zip ' + dlvName(man.package || '', 1) + '` ⇐ دمج ثلاثي + اختبارات ⇐ القرار النهائي ⇐ تعليم البند بالخطّة وسجلّ العمل.'].join('\n');
   }
   function drawIntake(box, r, onDone) {
     var d = decide(r), rep = r.rep, C = H(), esc = C.esc;

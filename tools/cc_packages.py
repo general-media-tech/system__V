@@ -67,6 +67,17 @@ def state_by_item(d=None):
     return out
 
 
+def next_number(d=None):
+    """(B1668) رقم متسلسل للحزمة: GMT-PKG-0001 … ولا رقم بيتكرّر."""
+    import re
+    n = 0
+    for ev in (d or load()).get('events') or []:
+        m = re.match(r'GMT-PKG-(\d{4})-', ev.get('package') or '')
+        if m:
+            n = max(n, int(m.group(1)))
+    return n + 1
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('cmd', choices=['issued', 'verified', 'dropped', 'list'])
@@ -86,7 +97,7 @@ def main():
         busy = {i: s for i, s in state_by_item().items() if i in a.items and s['state'] in OPEN + DONE}
         if busy:
             sys.exit('⛔ بنود عندها حزمة أو انعملت — ما بتنبعت مرّة تانية: ' + ' · '.join(f"{i} ({STATE_AR[s['state']]} · {s['package']})" for i, s in busy.items()))
-        pkg = a.package or ('PKG-' + a.plan + '-' + datetime.datetime.now().strftime('%Y%m%d%H%M'))
+        pkg = a.package or ('GMT-PKG-%04d-%s' % (next_number(), '-'.join(a.items[:2]) or a.plan))
         print(json.dumps(record({'package': pkg, 'plan': a.plan, 'items': a.items, 'baseline': a.baseline, 'state': 'issued', 'note': a.note}), ensure_ascii=False))
         return 0
     if not a.package:
