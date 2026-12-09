@@ -308,8 +308,8 @@ window.GMT_PUBLIC = 1;</script>
 <body class="bg-white font-sans text-dark pb-24 antialiased selection:bg-primary selection:text-white">
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261208b101"></script>
-  <script src="gmt-packages.js?v=20261207a77"></script>
+  <script src="gmt-core.js?v=20261209b104"></script>
+  <script src="gmt-packages.js?v=20261209b104"></script>
   <script src="gmt-store-sync.js?v=20261122n" defer></script>
   <script src="gmt-invoice-tpl.js?v=20261121k"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
@@ -3442,7 +3442,8 @@ window.pkgAskGoogle = function () {
 window.sharePackage = function () {
     const id = window._pkgOpenId; if (!id) return;
     const p = (store.packages || []).find(x => x.id === String(id));
-    const url = window.location.origin + window.location.pathname + '#package=' + encodeURIComponent(id);
+    /* (seq B1625 «شوف الرابط ماعم يطالع الصورة») صفحة p/k_<id>.html بصورة الباقة إذا موجودة — غير هيك الرابط القديم */
+    const url = (_shareIds && _shareIds.has('k_' + String(id))) ? gmtProductShareUrl('k_' + String(id)) : window.location.origin + window.location.pathname + '#package=' + encodeURIComponent(id);
     if (navigator.share) navigator.share({ title: (p && p.name) || 'باقة من General Media Tech', text: (p && p.name) || '', url }).catch(() => _copyProductLink(url));
     else _copyProductLink(url);
 };

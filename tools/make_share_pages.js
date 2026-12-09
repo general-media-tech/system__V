@@ -26,8 +26,9 @@ function light(id, url) {
 }
 function page(p) {
   if (!(Array.isArray(p.images) ? p.images : []).some(u => /^https:\/\//.test(String(u || '')))) noImg.push(String(p.name || p.id));   /* (🐞 A1388) */
-  const id = String(p.id), name = String(p.name || 'منتج').trim(), img = light(id, (Array.isArray(p.images) ? p.images : []).find(u => /^https:\/\//.test(String(u || ''))) || (SITE + 'gmt-icon-512.png'));
-  const target = '../store.html#product=' + encodeURIComponent(id), abs = SITE + 'p/' + safe(id) + '.html';
+  const id = String(p.id), name = String(p.name || 'منتج').trim(), imgs = (Array.isArray(p.images) ? p.images : []).filter(u => /^https:\/\//.test(String(u || '')));
+  const img = light(id, (p.__pkg && imgs.find(u => String(u).indexOf(SITE) === 0)) || imgs[0] || (SITE + 'gmt-icon-512.png'));   /* الباقة: صورة الموقع أوّلاً (صور القاعدة ممكن توقف) */
+  const target = p.__pkg ? '../store.html#package=' + encodeURIComponent(p.__pkg) : '../store.html#product=' + encodeURIComponent(id), abs = SITE + 'p/' + safe(id) + '.html';
   const desc = (p.description ? String(p.description).replace(/\s+/g, ' ').slice(0, 150) + ' · ' : '') + 'متجر General Media Tech';
   return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n' +
     '<title>' + esc(name) + ' — General Media Tech</title>\n' +
@@ -42,12 +43,26 @@ function page(p) {
 }
 /* (seq A1429 · «السوفت بوكس بينزل بدون ملف او بدون صفحه») --check: بلا كتابة ⇐ بيطلع 1 إذا منتج بالمتجر ما إله صفحة أو صفحته قديمة
    (اسم/صورة تغيّروا) أو صفحة لمنتج انشال — t_owner_patterns P32 بيشغّله قبل كلّ نشر. */
-const CHECK = process.argv.includes('--check'), ARGS = process.argv.slice(2).filter(a => a !== '--check');
+const CHECK = process.argv.includes('--check'), PKG_ONLY = process.argv.includes('--packages-only'), ARGS = process.argv.slice(2).filter(a => a !== '--check' && a !== '--packages-only');
+/* (B1625) --packages-only: صفحات الباقات بس (k_*) من p/packages.json — ما بيلمس صفحات المنتجات ولا بيحتاج home.json (مفيد لمّا القاعدة واقفة) */
 (async () => {
   let src;
-  if (ARGS[0]) src = JSON.parse(fs.readFileSync(ARGS[0], 'utf8'));
+  if (PKG_ONLY) src = { products: [] };
+  else if (ARGS[0]) src = JSON.parse(fs.readFileSync(ARGS[0], 'utf8'));
   else { const r = await fetch('https://ysawzwtmodkqqbqoiojj.supabase.co/storage/v1/object/public/products-images/store/home.json'); if (!r.ok) throw new Error('home.json HTTP ' + r.status); src = await r.json(); }
   const prods = (src.products || src).filter(p => p && p.id && p.name);
+  /* (seq B1625 «شوف الرابط ماعم يطالع الصورة») رابط الباقة store.html#package=… كان بيطلع بشعار المتجر بالإنستغرام والواتساب
+     ⇐ لكلّ باقة بالمتجر صفحة p/k_<المعرّف>.html بصورتها (البوستر) واسمها وسعرها ⇐ المصدر p/packages.json (نسخة الباقات العامّة) */
+  try {
+    const pk = JSON.parse(fs.readFileSync(path.join(OUT, 'packages.json'), 'utf8'));
+    for (const o of (pk.offers || [])) {
+      const t = typeof o.targets === 'string' ? JSON.parse(o.targets || '{}') : (o.targets || {});
+      if (!o.id || !o.name || t.store !== true || (o.ends_at && o.ends_at < new Date().toISOString())) continue;
+      const price = Number(o.offer_price) || 0, was = Number(o.original_price) || 0;
+      prods.push({ id: 'k_' + o.id, __pkg: String(o.id), name: o.name, images: (o.images && o.images.length ? o.images : [o.image_url]).filter(Boolean),
+        description: [price ? 'بسعر ' + price + '$' + (was > price ? ' بدل ' + was + '$' : '') : '', String(o.description || '').replace(/\s+/g, ' ').trim()].filter(Boolean).join(' · ') });
+    }
+  } catch (_) {}
   if (CHECK) {
     const want = new Set(), bad = [];
     for (const p of prods) { const b = safe(p.id) + '.html', f = path.join(OUT, b); want.add(b);
@@ -63,9 +78,11 @@ const CHECK = process.argv.includes('--check'), ARGS = process.argv.slice(2).fil
     if (fs.existsSync(f) && fs.readFileSync(f, 'utf8') === h) { same++; continue; }
     fs.writeFileSync(f, h); made++;
   }
-  let gone = 0; for (const f of fs.readdirSync(OUT)) if (/\.html$/.test(f) && !keep.has(f)) { fs.unlinkSync(path.join(OUT, f)); gone++; }   // منتج انشال من المتجر
-  if (fs.existsSync(SHARE_IMG)) for (const f of fs.readdirSync(SHARE_IMG)) if (!usedImg.has(f)) fs.unlinkSync(path.join(SHARE_IMG, f));
-  fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify({ v: 1, ids }));
+  let gone = 0; for (const f of fs.readdirSync(OUT)) if (/\.html$/.test(f) && !keep.has(f) && !(PKG_ONLY && !/^k_/.test(f))) { fs.unlinkSync(path.join(OUT, f)); gone++; }   // منتج انشال من المتجر (packages-only ⇐ الباقات بس)
+  if (fs.existsSync(SHARE_IMG) && !PKG_ONLY) for (const f of fs.readdirSync(SHARE_IMG)) if (!usedImg.has(f)) fs.unlinkSync(path.join(SHARE_IMG, f));
+  let allIds = ids;
+  if (PKG_ONLY) { let old = []; try { old = JSON.parse(fs.readFileSync(path.join(OUT, 'index.json'), 'utf8')).ids || []; } catch (_) {} allIds = old.filter(x => !/^k_/.test(String(x))).concat(ids); }
+  fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify({ v: 1, ids: allIds }));
   if (noImg.length) console.log('⚠️ (A1388) ' + noImg.length + ' منتج رابطه بيطلع بشعار المتجر لأنّه بلا صورة بالنسخة الخفيفة (home.json) — إذا ضفت صوره هلّق: gmt_catalog_sync ثمّ home_publish.sql ثمّ شغّلني كمان مرّة: ' + noImg.slice(0, 8).join('، '));
   console.log('صفحات المشاركة: ' + ids.length + ' (جديد/متغيّر ' + made + ' · نفسه ' + same + ' · انحذف ' + gone + ') · صور خفيفة ' + usedImg.size);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -71,14 +71,24 @@
     var rows = await r.json(); return Array.isArray(rows) ? rows : [];
   }
   /* باقات المتجر: فعّالة · لم تنتهِ · «في المتجر» · مكوّناتها معروفة */
+  var _snapP = null;
+  function loadSnap() {
+    if (!_snapP) _snapP = fetch(new URL('p/packages.json', location.href.replace(/[^/]*$/, '')).href, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return j && Array.isArray(j.offers) ? j : null; }).catch(function () { return null; });
+    return _snapP;
+  }
   async function forStore() {
-    var now = new Date().toISOString();
-    var rows = (await fetchAll({ active: true })).filter(function (o) { return targetsOf(o).store && !(o.ends_at && o.ends_at < now); });
+    var now = new Date().toISOString(), snap = null, all;
+    /* (seq B1625 · B1616 «تتوقف قاعدة ما يفشل المشروع كلّه») القاعدة الرئيسية ما ردّت ⇐ نسخة الباقات العامّة بالموقع نفسه p/packages.json
+       (بتنعمل من القاعدة: نفس الحقول اللي بيعرضها المتجر بس) ⇐ الزبون الجديد بيشوف الباقة ومكوّناتها حتى لو القاعدة واقفة */
+    try { all = await fetchAll({ active: true }); }
+    catch (e) { snap = await loadSnap(); if (!snap) throw e; all = snap.offers || []; }
+    var rows = all.filter(function (o) { return targetsOf(o).store && !(o.ends_at && o.ends_at < now); });
     /* (seq 515) «يضغط على عرض المنتجات وياخذها لصفحة كل منتج» ⇒ رابط كلّ مكوّن في المتجر (store_url «#product=») */
     var sid = {}, inv = {};
     try {
       var ids = []; rows.forEach(function (o) { parseItems(o).forEach(function (x) { if (ids.indexOf(x.id) === -1) ids.push(x.id); }); });
-      if (ids.length) {
+      if (ids.length && snap) (snap.products || []).forEach(function (p) { inv[String(p.id)] = p; if (p.sid) sid[String(p.id)] = String(p.sid); });
+      else if (ids.length) {
         var d = db(), r = await fetch(d.url + '/rest/v1/products?id=in.(' + ids.map(encodeURIComponent).join(',') + ')&select=id,name,price,image_url,store_url', { headers: H() });
         /* (seq 516) باقاتٌ قديمة حُفظت مكوّناتها بلا سعرٍ ولا صورة ⇒ تُكمَل من الجرد نفسه (السعر الحالي · الصورة · رابط المتجر) */
         if (r.ok) (await r.json()).forEach(function (p) { var m = /#product=([^&\s]+)/.exec(String(p.store_url || '')); inv[String(p.id)] = p; if (m) sid[String(p.id)] = decodeURIComponent(m[1]); });

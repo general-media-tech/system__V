@@ -204,7 +204,8 @@
   try { if (g.fetch && g.setTimeout) g.setTimeout(shareIdsLoad, 4000); } catch (_) {}
   function sharePageUrl(url) {
     try {
-      var x = new URL(url, g.location.href), m = /^#product=([^&]+)/.exec(x.hash), id = m ? decodeURIComponent(m[1]) : '';
+      /* (seq B1625) رابط الباقة #package=<id> ⇐ صفحة p/k_<id>.html بصورة الباقة (كان بيطلع شعار المتجر بالإنستغرام) */
+      var x = new URL(url, g.location.href), m = /^#(product|package)=([^&]+)/.exec(x.hash), id = m ? (m[1] === 'package' ? 'k_' : '') + decodeURIComponent(m[2]) : '';
       if (!id || !/\/store\.html$/i.test(x.pathname) || !_shareIds || !_shareIds[id]) return url;
       return new URL('p/' + id.replace(/[^A-Za-z0-9_-]/g, '_') + '.html', x.href).href;
     } catch (_) { return url; }
@@ -256,7 +257,7 @@
       approved: !!o.approved, approved_at: o.approved ? new Date().toISOString() : null, kind: 'خسائر', category: 'مرتجع ' + (o.condition || 'تالف'),
       requested_by: o.by || 'النظام', created_by: o.by || null };
   }
-  g.GMTUtil = { esc: esc, tg: tg, storeLink: storeLink, shareStore: shareStore, imgUrl: imgUrl, returnLossRow: returnLossRow };
+  g.GMTUtil = { esc: esc, tg: tg, storeLink: storeLink, shareStore: shareStore, sharePageUrl: sharePageUrl, imgUrl: imgUrl, returnLossRow: returnLossRow };
 })(typeof window !== 'undefined' ? window : this);
 
 /* ── gmt-brand.js ── */
