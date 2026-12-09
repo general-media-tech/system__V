@@ -147,8 +147,9 @@ AUTO_FORBID = ['المال (أسعار · كلف · دفعات · أرصدة) و
 
 
 def auto_spec(it, t):
-    named = [f for f in tool_files({'files': it['title']}) if os.path.exists(os.path.join(ROOT, f))]
-    allf = [f for f in tool_files(t) if os.path.exists(os.path.join(ROOT, f)) and not re.match(r'^(sw|gmt-core|gmt-config)\.js$', f)]
+    ok = lambda f: os.path.exists(os.path.join(ROOT, f)) and not re.match(r'^(sw|gmt-core|gmt-config)\.js$', os.path.basename(f))
+    named = [f for f in tool_files({'files': it['title']}) if ok(f)]
+    allf = [f for f in tool_files(t) if ok(f)]
     files = (named or allf)[:3]
     if not files:
         return None

@@ -235,7 +235,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   ok(/function itemFp/.test(x) && /item_fp:/.test(x) && /data-supd/.test(x) && /data-snew/.test(x) && /superseded/.test(x), 'P44: الخطّة اتغيّرت بعد التنزيل ⇐ برومبت تحديث أو نسخة جديدة (B1673)');
   ok(/def auto_spec\(/.test(b) && /SENSITIVE\.search\(it\['title'\]\)/.test(b), 'P44ب: مواصفة مولَّدة لبنود الخطّة الواضحة + فلتر الخطّ الأحمر (B1677)');
   const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/command_center.json'), 'utf8')), RX = /سعر|أسعار|كلف|دفع|مال|قاعدة|SQL|مخزون|سرّ|حذف/, bad = [];
-  D.tools.forEach(t => t.items.forEach(it => { if (it.delegable && it.spec && it.spec.auto && RX.test(it.title)) bad.push(it.id); }));
-  ok(!bad.length, 'P44ج: ولا بند مال/مخزون/قاعدة بالمواصفات المولَّدة: ' + (bad.join(' · ') || 'تمام')); }
+  D.tools.forEach(t => t.items.forEach(it => { if (it.delegable && it.spec && it.spec.auto && RX.test(it.title)) bad.push(it.id); if (it.delegable && it.spec && it.spec.files.some(f => /(^|\/)(sw|gmt-core|gmt-config)\.js$/.test(f))) bad.push(it.id + ' ملفّ ممنوع'); }));
+  ok(!bad.length, 'P44ج: ولا بند مال/مخزون/قاعدة ولا ملفّ ممنوع (sw/core/config) بالتفويض: ' + (bad.join(' · ') || 'تمام')); }
 
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
