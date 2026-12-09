@@ -446,6 +446,83 @@
     draw();
   }
 
-  global.CCX = { panel: panel, bind: bind, board: board, scopes: scopes, buildPkg: buildPkg, freshness: freshness, zipPkg: zipPkg, intake: intake, decide: decide, drawIntake: drawIntake,
+
+  /* ───── (seq B1647) «لكلّ خطّة ملف واحد … أنا فقط بنزلها … وإذا انضاف طلبات جديدة بتحطها بانتظار التنزيل»
+     صفّ واحد لكلّ خطّة: ⬇️ نزّل (كلّ الجاهز بالخطّة بـZIP وحدة) ⇐ «⬆️ بانتظار رفع النتيجة» ⇐ بنود انضافت بعد التنزيل ⇐ «🆕 بانتظار التنزيل» (حزمة تكميليّة بالجديد بس).
+     جوّا الـZIP: 00_ابدأ_هون.md فيه كلّ التعليمات ⇐ المالك بيرفع وبيكتب «ابدأ» وبس. */
+  var GO_WORD = 'ابدأ';
+  function planState(code) {
+    var R = (H().D.readiness || {})[code] || { deleg: [] }, P = load(), sent = {}, open = [], last = null;
+    Object.keys(P).forEach(function (k) {
+      var p = P[k]; if (p.tool !== code || p.state === 'rejected') return;
+      if (p.state !== 'ready') (p.items || []).forEach(function (i) { sent[i] = 1; });
+      if (p.state === 'external' || p.state === 'stale' || p.state === 'delivered' || p.state === 'review' || p.state === 'correction' || p.state === 'conflict') open.push(p);
+      if (!last || (p.updated || p.created || '') > (last.updated || last.created || '')) last = p;
+    });
+    var fresh = R.deleg.filter(function (i) { return !sent[i]; });
+    return { all: R.deleg, fresh: fresh, open: open, last: last };
+  }
+  function simpleRow(t) {
+    var C = H(), esc = C.esc, st = planState(t.code), out = [];
+    var badge = st.fresh.length ? (st.open.length ? '<span class="chip s-partial">🆕 ' + st.fresh.length + ' بند جديد ⇐ بانتظار التنزيل</span>' : '<span class="chip s-done">🟢 جاهزة للتنزيل · ' + st.fresh.length + ' بند</span>') : '';
+    var wait = st.open.map(function (p) { return '<span class="chip ' + (p.state === 'external' ? 's-studied' : (ST_CLS[p.state] || '')) + '">' + (p.state === 'external' ? '⬆️ بانتظار رفع النتيجة' : esc(STATES[p.state] || p.state)) + ' · ' + (p.items || []).length + ' بند · ' + esc(C.ago(p.downloaded || p.updated || p.created)) + '</span>'; }).join(' ');
+    if (!badge && !wait) badge = '<span class="chip">✔ ما في شي ناطر</span>';
+    out.push('<div class="li ccs-row" data-code="' + esc(t.code) + '"><div class="h">' + esc(t.icon || '') + ' <b>' + esc(t.name) + '</b> ' + C.sc(t.session) + ' · ' + t.progress + '% ' + badge + ' ' + wait + '</div>');
+    out.push('<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">');
+    if (st.fresh.length) out.push('<button class="btn red" type="button" data-sdl>' + (st.open.length ? '⬇️ نزّل الجديد (' + st.fresh.length + ')' : '⬇️ نزّل الخطّة (' + st.fresh.length + ')') + '</button>');
+    if (st.open.length) out.push('<label class="btn" style="cursor:pointer">⬆️ ارفع النتيجة<input type="file" data-sup multiple accept=".zip,.html,.js,.json,.md,.css" hidden></label>');
+    out.push('</div><div class="ccs-box"></div></div>');
+    return out.join('');
+  }
+  /* (seq B1641 «إعادة ترتيب الخطط حسب نسبة الإنجاز الفعلية … الأقرب للإغلاق أوّلاً») */
+  function simpleTools() { var D = H().D; return D.tools.filter(function (t) { var st = planState(t.code); return st.all.length || st.open.length; }).sort(function (a, b) { return (b.progress || 0) - (a.progress || 0); }); }
+  function startHere(pk, T) {
+    return ['# 00 — ابدأ هون (' + pk.id + ')', '', '> المالك رفع هالـZIP وكتب «' + GO_WORD + '» بس. **كلّ تعليماتك هون** — ما تستنّى منه شرح.', '',
+      '## شو المطلوب منك', T.initial, '', '## كلّ ما يقلّك «أكمل»', T.resume, '', '## لمّا تخلص كلّ البنود', T.inspect, '', T.deliver, '',
+      '## قواعد ما بتنكسر', '- المال والقاعدة (SQL) والأسرار: ما بتلمسهن — أيّ SQL = اقتراح بملفّ بس.', '- بتعدّل بس الملفّات اللي بـ`files/` (المسموح بـmanifest.json).',
+      '- بتحدّث PROGRESS.md وWORKLOG.md بعد كلّ خطوة — إذا انقطعت المحادثة، اللي بعدك بيكمّل منهن.', '- البنود بالترتيب: ' + pk.items.join(' ⇐ ')].join('\n');
+  }
+  function simple(el) {
+    var tools = simpleTools(), C = H();
+    var fresh = tools.filter(function (t) { return planState(t.code).fresh.length; }), opened = tools.reduce(function (a, t) { return a + planState(t.code).open.length; }, 0);
+    el.innerHTML = '<div class="note">كلّ خطّة = <b>ملف واحد</b> فيه كلّ بنودها وأذرعها وتعليماتها. <b>نزّل ⇐ claude.ai محادثة جديدة ⇐ ارفع الملف واكتب «' + GO_WORD + '» بس</b>. لمّا يعطيك النتيجة ⇐ «⬆️ ارفع النتيجة» بنفس الصفّ. وإذا انضافت بنود جديدة بعد ما نزّلت ⇐ بتطلع «🆕 بانتظار التنزيل» بحزمة تكميليّة بالجديد بس.</div>' +
+      '<div class="row" style="gap:6px;margin:6px 0;flex-wrap:wrap">' + (fresh.length > 1 ? '<button class="btn red" type="button" data-sall>⬇️ نزّل كلّ الجاهز (' + fresh.length + ' ملف)</button>' : '') + '<span class="note">جاهز للتنزيل: <b>' + fresh.length + '</b> خطّة · بانتظار الرفع: <b>' + opened + '</b></span></div>' +
+      (tools.length ? tools.map(simpleRow).join('') : '<div class="note">ما في خطّة فيها بنود لـClaude العادي هلّق.</div>');
+    function dl(code, btn) {
+      var t = C.D.tools.find(function (x) { return x.code === code; }), st = planState(code);
+      var S = { scope: st.open.length ? 'delta' : 'plan', key: (st.open.length ? 'D-' : 'P-') + code, title: t.name, ids: st.fresh, t: t };
+      var pk = buildPkg(S); if (btn) { btn.disabled = true; btn.textContent = '⏳ عم جهّز…'; }
+      return freshness(pk).then(function (F) {
+        return zipPkg(pk, F).then(function (z) {
+          var T = texts(pk);
+          return loadZip().then(function (Z) { return Z.loadAsync(z.blob); }).then(function (zz) { zz.file('00_ابدأ_هون.md', startHere(pk, T)); return zz.generateAsync({ type: 'blob' }); }).then(function (blob) {
+            download(blob, 'GMT_' + code + '_' + pk.created.slice(0, 10) + (S.scope === 'delta' ? '_جديد' : '') + '.zip');
+            upsert(pk, { state: 'external', updated: new Date().toISOString(), downloaded: new Date().toISOString(), size: blob.size, files: pk.allowed, fresh: F.ok, manifest: z.man }, { ev: 'download', fresh: F.ok, simple: 1 });
+          });
+        });
+      });
+    }
+    el.onclick = function (e) {
+      var a = e.target.closest('[data-sall]');
+      if (a) { a.disabled = true; var codes = fresh.map(function (t) { return t.code; }), i = 0;
+        (function next() { if (i >= codes.length) { simple(el); return; } a.textContent = '⏳ ' + (i + 1) + ' من ' + codes.length; dl(codes[i++]).then(function () { setTimeout(next, 700); }, function () { setTimeout(next, 700); }); })(); return; }
+      var b = e.target.closest('[data-sdl]');
+      if (b) { var row = b.closest('.ccs-row'); dl(row.dataset.code, b).then(function () { simple(el); }, function (er) { b.disabled = false; b.textContent = '⬇️ نزّل'; alert('ما قدرت جهّز الملف: ' + (er && er.message || er)); }); }
+    };
+    el.onchange = function (e) {
+      var inp = e.target.closest('[data-sup]'); if (!inp) return;
+      var row = inp.closest('.ccs-row'), code = row.dataset.code, box = row.querySelector('.ccs-box'), st = planState(code);
+      intake(Array.prototype.slice.call(inp.files), { items: [].concat.apply([], st.open.map(function (p) { return p.items || []; })) }, box).then(function (r) {
+        if (!r) return;
+        drawIntake(box, r, function (d, txt) {
+          var P = load(), id = r.man.package, prev = P[id] || { id: id, scope: r.man.scope, key: r.man.scope, tool: code, items: r.man.items || [], created: r.man.created };
+          upsert(prev, { state: d[0], updated: new Date().toISOString(), deliveries: (prev.deliveries || []).concat([{ at: new Date().toISOString(), decision: d[1], files: r.rep.ok, report: txt }]) }, { ev: 'upload', decision: d[1], simple: 1 });
+        });
+        inp.value = '';
+      });
+    };
+  }
+
+  global.CCX = { panel: panel, bind: bind, board: board, simple: simple, planState: planState, scopes: scopes, buildPkg: buildPkg, freshness: freshness, zipPkg: zipPkg, intake: intake, decide: decide, drawIntake: drawIntake,
     load: load, STATES: STATES, texts: texts, readFiles: readFiles, loadZip: loadZip, gitBlob: gitBlob, wsData: wsData };
 })(window);

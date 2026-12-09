@@ -2299,11 +2299,11 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 </script>
 
   <script src="gmt-image-guard.js?v=20261029z4"></script>
-  <script src="gmt-config.js?v=20261202b82"></script>
+  <script src="gmt-config.js?v=20261209b106"></script>
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
-  <script src="gmt-core.js?v=20261209b104"></script>
+  <script src="gmt-core.js?v=20261209b106"></script>
   <script src="gmt-packages.js?v=20261209b104" defer></script>
   <script src="gmt-browser.js?v=20261128a3" defer></script>
   <script src="gmt-reconcile.js?v=20261207a62" defer></script>
@@ -4221,7 +4221,7 @@ let columns = [
   { id: 'image_url', displayName: 'الصورة',       key: 'image_url',       type: 'image',  fixed: true,  showTable: true, showForm: true, includeInTotal: false, required: false, icon: '🖼️', colOrder: 0 },
   { id: 'name',      displayName: 'اسم المنتج',   key: 'name',            type: 'text',   fixed: true,  showTable: true, showForm: true, includeInTotal: false, required: true,  icon: '📝', colOrder: 1 },
   // الفروع — تأتي بعد الإجمالي مباشرة (colOrder 3+)
-  { id: 'homs',      displayName: 'حمص',          key: 'homs',            type: 'number', fixed: false, showTable: true, showForm: true, includeInTotal: true,  required: false, icon: '🏪', isBranch: true, colOrder: 3 },
+  { id: 'homs',      displayName: 'حمص',          key: 'homs',            type: 'number', fixed: false, showTable: false, showForm: false, includeInTotal: false, required: false, icon: '🏪', isBranch: false, colOrder: 3 },
   { id: 'daraa',     displayName: 'درعا',         key: 'daraa',           type: 'number', fixed: false, showTable: true, showForm: true, includeInTotal: true,  required: false, icon: '🏪', isBranch: true, colOrder: 4 },
   { id: 'haleb',     displayName: 'حلب',          key: 'haleb',           type: 'number', fixed: false, showTable: true, showForm: true, includeInTotal: true,  required: false, icon: '🏪', isBranch: true, colOrder: 5 },
   { id: 'kurani',    displayName: 'كوراني',        key: 'kurani',          type: 'number', fixed: false, showTable: false, showForm: false, includeInTotal: false,  required: false, icon: '🏪', isBranch: false, colOrder: 6 },
@@ -17132,7 +17132,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261208b101"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261209b105"></script>
+<script src="gmt-whatsnew.js?v=20261209b106"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

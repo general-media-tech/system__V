@@ -8,8 +8,8 @@
 <link rel="icon" href="favicon.ico">
 <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
 <script>window.GMT_INTERNAL = 1;</script>
-<script src="gmt-config.js?v=20261202b82"></script>
-<script src="gmt-core.js?v=20261209b104"></script>
+<script src="gmt-config.js?v=20261209b106"></script>
+<script src="gmt-core.js?v=20261209b106"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261209b105"></script>
 <script src="gmt-tools.js?v=20261208b101"></script>
@@ -17,7 +17,7 @@
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-fixed-errors.js?v=20261208b101"></script>
 <script src="gmt-syserr.js?v=20261208b101"></script>
-<script src="gmt-cc-ext.js?v=20261208b103"></script>
+<script src="gmt-cc-ext.js?v=20261209b106"></script>
 <script src="gmt-cc-chat.js?v=20261208b103"></script>
 <script src="gmt-brain.js?v=20261208b101"></script>
 <!-- (seq B1587 · وثائق «PROJECT JOURNEY & COMMAND CENTER» B1563–B1586) مركز قيادة المشروع — م١:
@@ -123,11 +123,12 @@ textarea{width:100%;min-height:140px}
   function idLink(id) { var x = IDX[id]; return '<a href="#plans/' + esc(x ? x.t.code : '') + '" data-q="' + esc(id) + '" class="chip' + (x ? ' s-' + esc(x.it.status) : '') + '" style="text-decoration:none">' + esc(id) + '</a>'; }
   var ST = { done: 'منجز', partial: 'جزئي', pending: 'لسّا', owner: 'ناطر قرارك', studied: 'مدروس', cancelled: 'ملغى', deferred: 'مؤجّل' };
   var TABS = [
-    ['home', '🧭 شو عم يصير'], ['chat', '💬 محادثة'], ['ext', '🤖 شغل لـClaude العادي'], ['clean', '🧹 تنظيف الطلبات'], ['errors', '🐞 الأخطاء'], ['plans', 'الخطط'], ['msgs', 'طلباتي'], ['ready', 'شو جاهز؟'], ['sessions', 'الجلستين'],
+    ['home', '🧭 شو عم يصير'], ['db', '🗄️ القاعدة'], ['chat', '💬 محادثة'], ['ext', '🤖 شغل لـClaude العادي'], ['clean', '🧹 تنظيف الطلبات'], ['errors', '🐞 الأخطاء'], ['plans', 'الخطط'], ['msgs', 'طلباتي'], ['ready', 'شو جاهز؟'], ['sessions', 'الجلستين'],
     ['week', 'الأسبوع'], ['rel', 'العلاقات'], ['journey', 'رحلة المشروع'], ['tasks', 'المهام'], ['lessons', 'الدروس'], ['intake', '📥 استلام شغل'], ['add', '+ طلب/ملاحظة'], ['export', 'تصدير ومراجعة']
   ];
   /* (B1604 «لازم انت ترجع تعيد النظر اليها بحيث انا افهم شو عم بيصير») — شرح كلّ تبويب بجملة */
   var TAB_HELP = {
+    db: 'استهلاك القاعدة (ملفّات · بيانات) · النسخ الاحتياطي · القاعدة الاحتياطية · قرارات التفكيك (seq B1647)',
     home: 'بنظرة وحدة: شو عم تشتغل الجلسات هلّق · شو انجز · شو باقي · شو بدّك · شو ما بدّك · شو الجاي',
     chat: 'احكي معي هون: طلب · خطأ · صورة · برومبت — العقل بيفرزها فوراً وبتبعتها للجلسات بـZIP',
     ext: 'شغل جاهز تنزّله وتعطيه لـClaude العادي، وترجّع شغله هون للفحص',
@@ -202,7 +203,7 @@ textarea{width:100%;min-height:140px}
     var main = $('#cc-main'), hp = $('#cc-help');
     if (hp) hp.textContent = TAB_HELP[tab] ? 'ℹ️ ' + TAB_HELP[tab] : '';
     main.innerHTML = '';
-    ({ home: vHome, chat: function (el) { window.CCChat ? CCChat.view(el) : (el.innerHTML = '<div class="warn">ما انحمّلت المحادثة — حدّث الصفحة.</div>'); }, clean: vClean, ext: vExt, ready: vReady, intake: vIntake, errors: vErrors, rel: vRel, week: vWeek, plans: vPlans, msgs: vMsgs, sessions: vSessions, journey: vJourney, tasks: vTasks, lessons: vLessons, add: vAdd, export: vExport })[tab](main, h[1]);
+    ({ home: vHome, chat: function (el) { window.CCChat ? CCChat.view(el) : (el.innerHTML = '<div class="warn">ما انحمّلت المحادثة — حدّث الصفحة.</div>'); }, clean: vClean, ext: vExt, db: vDb, ready: vReady, intake: vIntake, errors: vErrors, rel: vRel, week: vWeek, plans: vPlans, msgs: vMsgs, sessions: vSessions, journey: vJourney, tasks: vTasks, lessons: vLessons, add: vAdd, export: vExport })[tab](main, h[1]);
     window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
@@ -224,6 +225,8 @@ textarea{width:100%;min-height:140px}
     var sec = function (ic, title, sub, body, more) { return '<div class="card"><h2>' + ic + ' ' + title + (sub ? ' <span class="note">' + sub + '</span>' : '') + '</h2>' + body + (more ? '<div class="more">' + more + '</div>' : '') + '</div>'; };
     var h = '<div class="card" style="border:2px solid var(--red,#c00)"><div class="row" style="flex-wrap:wrap;gap:8px;justify-content:space-between"><div><b>المشروع منجز ' + k.overall_progress + '%</b> <span class="note">(موزون بحجم البنود · <a href="#export">طريقة الحساب</a>)</span><div class="note">' + n(ib.done || 0) + ' بند خلص · ' + n(open) + ' باقي · ' + n(ib.owner || 0) + ' ناطر قرارك · تقريباً ' + k.remaining_range[0] + '–' + k.remaining_range[1] + ' دفعة شغل</div></div>' +
       '<div class="row" style="gap:6px;flex-wrap:wrap"><a class="btn red" href="#chat">💬 احكيلي شي</a><a class="btn" href="#ext">🤖 شغل لـClaude العادي (' + n(k.delegable) + ')</a></div></div></div>';
+    /* (seq B1647 «مكان القاعدة ما لقيته المؤشرات … لازم يكون كتير ضروري») — أوّل شي بالصفحة */
+    h += '<div class="card" style="border:2px solid #92400e"><div id="db-use" class="note">جارٍ قراءة استهلاك القاعدة…</div><div class="row" style="margin-top:6px"><a class="btn" href="#db">🗄️ القاعدة والاحتياط ←</a></div></div>';
     // ١) هلّق
     var nowRows = ['A', 'B', 'C'].filter(function (x) { return now[x] || s[x]; }).map(function (x) {
       var v = now[x];
@@ -259,7 +262,7 @@ textarea{width:100%;min-height:140px}
       return '<div class="li"><div class="h">' + sc(l.session) + ' <b style="color:var(--ink)">' + esc(l.name) + '</b> · ' + l.progress + '%</div><div class="t">الجاي: ' + (p.id ? idLink(p.id) + ' ' + esc((p.title || '').slice(0, 110)) + (p.delegable ? ' <span class="chip s-done">ممكن لـClaude العادي</span>' : '') : '—') + '</div></div>';
     }).join(''), '<a class="btn" href="#ready">الترتيب الكامل ←</a>');
     // ٧) أخطاء وتقارير
-    h += sec('🐞', 'الأخطاء والتقارير', '', '<div id="db-use" class="li note">جارٍ قراءة استهلاك القاعدة…</div><div id="err-sum" class="li note">جارٍ قراءة أخطاء النظام…</div>' + alerts() +
+    h += sec('🐞', 'الأخطاء والتقارير', '', '<div id="err-sum" class="li note">جارٍ قراءة أخطاء النظام…</div>' + alerts() +
       '<div class="li">📊 <a href="weekly_report.html">التقرير الأسبوعي وتقارير الحارس</a> · <a href="center.html">مركز المعرفة</a> · 🧠 العقل (الزرّ العائم) بيجاوب «فسّرلي الأخطاء»</div>', '<a class="btn" href="#errors">كلّ الأخطاء ←</a>');
     // ٨) دليل
     h += '<details class="card"><summary><b>🗺️ شو يعني كلّ تبويب؟</b></summary><div class="list">' + TABS.map(function (t) { return '<div class="li"><a href="#' + t[0] + '"><b>' + esc(t[1]) + '</b></a> — ' + esc(TAB_HELP[t[0]] || '') + '</div>'; }).join('') + '</div></details>';
@@ -288,6 +291,28 @@ textarea{width:100%;min-height:140px}
   }
   /* (seq B1640 · SH-DB1) «مؤشّرات استخدام القاعدة … بس اقترب من التقييد» — أرقام مجمّعة من gmt_usage() (قراءة بس).
      الحدّين: المجّاني (ملفّات 1GB · بيانات 500MB — اللي وقّفنا ٩ ك١) و Pro (100GB · 8GB). التنبيه من 70% من حدّ المجّاني. */
+  /* ═════════ (seq B1640–1647) 🗄️ القاعدة: الاستهلاك · النسخ الاحتياطي · القاعدة الاحتياطية · القرارات */
+  function vDb(el) {
+    var sb = window.GMTStandby && GMTStandby.configured && GMTStandby.configured();
+    el.innerHTML = '<div class="card" style="border:2px solid #92400e"><h2>🗄️ الاستهلاك الآن</h2><div id="db-use" class="note">جارٍ القراءة…</div>' +
+      '<div class="note" style="margin-top:6px">الـegress (حركة التنزيل) ما بينقرا من هون ⇐ <a href="https://supabase.com/dashboard/org/_/usage" target="_blank" rel="noopener">لوحة Supabase ⇐ Usage</a>.</div></div>' +
+      '<div class="card"><h2>🛟 الاحتياط — ٣ طبقات</h2>' +
+      '<div class="li"><b>١) نسخة Supabase اليومية</b> <span class="chip s-done">✅ شغّالة (Pro · ٧ أيام)</span></div>' +
+      '<div class="li"><b>٢) نسخة مستقلّة كلّ ٦ ساعات</b> (مشفّرة · بالمستودع الخاصّ · ١٤ يوم) <span class="chip s-partial">⏳ بدها ٣ أسرار من المالك بالمستودع الخاصّ</span></div>' +
+      '<div class="li"><b>٣) قاعدة احتياطية للقراءة</b> + وضع الاحتياط بكلّ الصفحات (القراءة بتنتقل لحالها وقت التوقّف · الكتابة لأ) ' + (sb ? '<span class="chip s-done">✅ مربوطة</span>' : '<span class="chip s-partial">⏳ الكود جاهز — ناطر إنشاء المشروع المجّاني</span>') + '</div>' +
+      '<details class="li"><summary><b>خطوات المالك (مرّة وحدة)</b></summary><ol class="pk"><li>Supabase ⇐ New organization ⇐ <b>Free</b> ⇐ «GMT Free».</li><li>مشروع الكفالة ⇐ Settings ⇐ General ⇐ <b>Transfer project</b> ⇐ «GMT Free» (بيوفّر ≈10$/شهر).</li><li>قلّي «تم» ⇐ بعمل القاعدة الاحتياطية وبربطها.</li><li>المستودع الخاصّ ⇐ Settings ⇐ Secrets ⇐ Actions: <code>MAIN_DB_URL</code> · <code>BACKUP_PASSPHRASE</code> · <code>STANDBY_DB_URL</code> (الشرح بـREADME المستودع الخاصّ).</li></ol></details></div>' +
+      '<div class="card"><h2>🧩 التفكيك — شو بينفع وشو لأ</h2>' + [
+        ['❌', 'القلب (منتجات · مخزون · بيع · فواتير · مشتريات · أوردرات · محاسبة)', 'قاعدة وحدة — تفكيكهم = مزامنة مال ومخزون بين قاعدتين'],
+        ['❌', 'قاعدة لنقاط البيع لحالها', 'البيع لازم يخصم من نفس المخزون بنفس اللحظة ⇐ البديل: طابور بالجهاز وقت التوقّف'],
+        ['✅', 'الكفالة', 'مفصولة أصلاً ⇐ تنتقل لمنظّمة مجّانية'],
+        ['✅', 'السجلّات (≈87MB من 169)', 'أرشفة شهرية للمستودع الخاصّ + آخر ٣٠ يوم بالقاعدة'],
+        ['⏸', 'الموقع والتوظيف', 'كيلوبايتات — وضع الاحتياط بيغطّيهم'],
+        ['❌', 'قاعدتين متناوبتين', 'تضارب بالمصاري والمخزون'],
+        ['✅', 'الواجهة الرئيسية', 'بتفتح من ذاكرة الجهاز · الدخول المتذكَّر بيضلّ · القراءة بتنتقل للاحتياط']
+      ].map(function (r) { return '<div class="li"><div class="h">' + r[0] + ' <b>' + esc(r[1]) + '</b></div><div class="note">' + esc(r[2]) + '</div></div>'; }).join('') +
+      '<div class="note">الدراسة الكاملة: <code>docs/الخطط/دراسة_القواعد_والاحتياط.md</code> §٨</div></div>';
+    dbUse();
+  }
   function dbUse() {
     var b = $('#db-use'), M = window.GMT_DB && GMT_DB.MAIN; if (!b || !M) return;
     var mb = function (x) { return Math.round((x || 0) / 1048576); };
@@ -303,7 +328,9 @@ textarea{width:100%;min-height:140px}
         b.className = 'li';
         b.innerHTML = '🗄️ <b>استهلاك القاعدة</b>' + (warn ? ' <span class="chip" style="background:#fff3e0;color:#e65100">⚠️ قرّبنا من حدّ المجّاني</span>' : ' <span class="chip">✅</span>') +
           bar('الملفّات', fb, 1073741824, 107374182400) + bar('البيانات', db, 524288000, 8589934592) +
-          '<div class="note">أكبر الدلاء: ' + Object.keys(u.files || {}).map(function (k) { return esc(k) + ' ' + mb(u.files[k].bytes) + 'MB'; }).join(' · ') + '</div>';
+          '<div class="note">أكبر الدلاء: ' + Object.keys(u.files || {}).map(function (k) { return esc(k) + ' ' + mb(u.files[k].bytes) + 'MB'; }).join(' · ') + '</div>' +
+          '<div class="note">أكبر الجداول: ' + (u.top_tables || []).slice(0, 6).map(function (t) { return esc(t.t) + ' ' + mb(t.bytes) + 'MB'; }).join(' · ') + '</div>' +
+          '<div class="note">آخر قراءة: ' + esc(String(u.at || '').replace('T', ' ').slice(0, 16)) + ' · نحنا على Pro (الحدّ 100GB ملفّات · 8GB بيانات) — النسب لحدّ المجّاني لنعرف إذا منقدر نرجع عليه.</div>';
       })
       .catch(function (e) { b.innerHTML = '⚠️ ما قدرت اقرا استهلاك القاعدة (' + esc(e.message) + ') — إذا 402 يعني القاعدة مقيّدة'; });
   }
@@ -585,14 +612,17 @@ textarea{width:100%;min-height:140px}
   function vExt(el) {
     var R = D.readiness || {}, tools = D.tools.filter(function (t) { return ((R[t.code] || {}).deleg || []).length; });
     var outer = el; el = document.createElement('div'); outer.appendChild(el);   // ربط الأحداث على عنصر جديد كلّ مرّة (بلا تكرار المستمعين)
-    el.innerHTML = '<div class="card"><h2>🤖 شغّل شغلة على Claude العادي</h2><ol class="pk"><li>افتح <b>الخطّة</b> اللي بدّك (تحت، أو من تبويب «الخطط» ⇐ «🤖 مساحة التفويض» جوّا كلّ خطّة) ⇐ اختار: الخطّة كلّها · ذراع · أو بند ⇐ <b>⬇️ جهّز الحزمة</b> (بتتأكّد من حداثة الملفّات وبتوريك الإصدار والتاريخ والملفّات) ⇐ <b>نزّل ZIP</b>.</li>' +
+    el.innerHTML = '<div class="card" style="border:2px solid var(--red,#c00)"><h2>📦 ملف واحد لكلّ خطّة — الأقرب للإغلاق أوّلاً</h2><div id="ccs"></div></div>' +
+      '<details class="card"><summary><b>⚙️ متقدّم:</b> ذراع أو بند لحاله · كلّ الحزم وسجلّها · تعليمات المشروع</summary>' +
+      '<div class="card"><h2>🤖 شغّل شغلة على Claude العادي</h2><ol class="pk"><li>افتح <b>الخطّة</b> اللي بدّك (تحت، أو من تبويب «الخطط» ⇐ «🤖 مساحة التفويض» جوّا كلّ خطّة) ⇐ اختار: الخطّة كلّها · ذراع · أو بند ⇐ <b>⬇️ جهّز الحزمة</b> (بتتأكّد من حداثة الملفّات وبتوريك الإصدار والتاريخ والملفّات) ⇐ <b>نزّل ZIP</b>.</li>' +
       '<li>claude.ai ⇐ محادثة جديدة (أو مشروع «GMT — تنفيذ خارجي») ⇐ ارفع الـZIP ⇐ الصق <b>رسالة البداية</b>. الحقيبة فيها كلّ شي: الدستور · طلباتك حرفياً · السياق · الملفّات · الخطوات — ما بتحتاج تشرح شي.</li>' +
       '<li>كلّ كم ساعة: <b>أكمل</b>. لما يخلص: <b>الفحص النهائي</b> ⇐ <b>التسليم</b> ⇐ بيعطيك ZIP.</li><li>ارجع لـ<b>نفس الصفّ</b> ⇐ <b>📥 رجّع النتيجة</b> ⇐ فحص ومقارنة ثلاثية (الأساس · المُرجَع · الحالي). <b>ما في اعتماد تلقائي</b>: ابعت نفس الـZIP لأيّ جلسة Claude Code وهي بتكمّل.</li></ol>' +
       '<div class="note">كذا حزمة بالتوازي (١٠ وأكتر) — كلّ وحدة بهويّتها وسجلّها، ورفع وحدة ما بيأثّر عالباقي. المال والقاعدة والأمان ما بيطلعوا لذراع خارجي.</div></div>' +
       '<div class="card"><h2>📊 كلّ الحزم</h2><div id="ccx-board"></div></div>' +
       '<div class="card"><h2>🗂️ مساحات التفويض حسب الخطّة</h2>' + tools.map(function (t) { return '<details class="li" id="ccw-' + esc(t.code) + '"><summary class="h">' + esc(t.icon || '') + ' <b>' + esc(t.name) + '</b> ' + sc(t.session) + ' · ' + R[t.code].deleg.length + ' جاهزة · ' + t.progress + '%</summary>' + CCX.panel(t.code) + '</details>'; }).join('') + '</div>' +
       '<div class="card"><h2>📥 رفع نتيجة بلا ما تعرف لأيّ خطّة</h2><div class="note">الصفحة بتتعرّف على الحزمة من الـmanifest.</div><input id="infile" type="file" multiple accept=".zip,.html,.js,.json,.md,.css"><div id="inrep"></div></div>' +
-      '<div class="card"><h2>📌 تعليمات المشروع (Project Instructions) — مرّة وحدة</h2><div class="note">إذا حسابك فيه Projects: أنشئ «GMT — تنفيذ خارجي» والصق هالنصّ. إذا لأ، المحادثة العادية بتكفّي (نفس القواعد جوّا كلّ حزمة).</div><div class="full">' + esc(projectInstr()) + '</div><button class="btn red" type="button" id="pi-copy" style="margin-top:6px">📋 انسخ</button></div>';
+      '<div class="card"><h2>📌 تعليمات المشروع (Project Instructions) — مرّة وحدة</h2><div class="note">إذا حسابك فيه Projects: أنشئ «GMT — تنفيذ خارجي» والصق هالنصّ. إذا لأ، المحادثة العادية بتكفّي (نفس القواعد جوّا كلّ حزمة).</div><div class="full">' + esc(projectInstr()) + '</div><button class="btn red" type="button" id="pi-copy" style="margin-top:6px">📋 انسخ</button></div></details>';
+    CCX.simple($('#ccs'));
     CCX.board($('#ccx-board')); CCX.bind(el);
     $('#pi-copy').onclick = function () { copy(projectInstr(), this); };
     $('#infile').onchange = function () { genericIntake(this.files, $('#inrep')); };
