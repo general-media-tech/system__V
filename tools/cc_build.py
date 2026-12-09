@@ -67,7 +67,60 @@ def arm_of(iid):
     return ARMS.get(m.group(1), 'أخرى') if m else 'أخرى'
 
 
+_SPECS = None
+
+
+def deleg_specs():
+    """(B1657) القائمة المنظّمة docs/الخطط/حزم_Claude_العادي.md — المصدر الوحيد للتفويض: بند بلا مواصفة مكتوبة = للجلسة."""
+    global _SPECS
+    if _SPECS is not None:
+        return _SPECS
+    _SPECS = {}
+    f = os.path.join(ROOT, 'docs/الخطط/حزم_Claude_العادي.md')
+    if not os.path.exists(f):
+        return _SPECS
+    cur, key = None, None
+    for ln in open(f, encoding='utf-8').read().split('\n'):
+        m = re.match(r'^### ([A-Z]{2,6}-[A-Z]?\d+[a-z]?)\s*$', ln)
+        if m:
+            cur = {'title': '', 'files': [], 'read': [], 'steps': [], 'accept': [], 'traps': []}
+            _SPECS[m.group(1)] = cur; key = None; continue
+        if ln.startswith('## '):
+            cur = None; continue
+        if cur is None:
+            continue
+        m = re.match(r'^- (العنوان|الملفّات|للقراءة|الخطوات|القبول|المزالق):\s*(.*)$', ln)
+        if m:
+            k = {'العنوان': 'title', 'الملفّات': 'files', 'للقراءة': 'read', 'الخطوات': 'steps', 'القبول': 'accept', 'المزالق': 'traps'}[m.group(1)]
+            v = m.group(2).strip()
+            if k == 'title':
+                cur['title'] = v; key = None
+            elif k in ('files', 'read'):
+                cur[k] = [x.strip(' `') for x in re.split(r'\s*·\s*', v) if x.strip(' `')]; key = None
+            else:
+                key = k
+                if v: cur[k].append(v)
+            continue
+        if key and ln.startswith('  ') and ln.strip():
+            cur[key].append(re.sub(r'^(\d+\.|-)\s*', '', ln.strip()))
+    for iid, sp in _SPECS.items():
+        sp['missing'] = [x for x in sp['files'] + sp['read'] if not os.path.exists(os.path.join(ROOT, x))]
+    return _SPECS
+
+
 def delegable(it):
+    if it['status'] not in ('pending', 'studied', 'partial'):
+        return False, ''
+    sp = deleg_specs().get(it['id'])
+    if not sp:
+        return False, 'للجلسة (ما إله مواصفة بـحزم_Claude_العادي.md)'
+    if sp.get('missing'):
+        return False, 'مواصفته فيها ملفّ مو موجود: ' + ' · '.join(sp['missing'])
+    it['spec'] = sp
+    return True, 'مواصفة مكتوبة (ملفّات · خطوات · قبول · مزالق) — حزم_Claude_العادي.md'
+
+
+def delegable_old(it):
     if it['status'] not in ('pending', 'studied'):
         return False, ''
     if it['size'] not in ('ص', 'و'):
@@ -124,7 +177,7 @@ def parse_plans(text=None):
             continue
         if not cur:
             continue
-        rm = re.match(r'^\| *`?([A-Z]{2,6}-[A-Z]?\d+[a-z]?)`? *\|', line)
+        rm = re.match(r'^\| *(?:`|\*\*)?([A-Z]{2,6}-[A-Z]?\d+[a-z]?)(?:`|\*\*)? *\|', line)
         if rm:
             cells = [c.strip() for c in line.strip().strip('|').split('|')]
             iid = rm.group(1)
@@ -554,6 +607,74 @@ def related_tests(files, cap=8):
     return ['tests/harness/' + n for _, n in sorted(hits)[:cap]]
 
 
+_PLAN_LINES = None
+
+
+def item_details(t, tools):
+    """(B1657 «اللي إنت بتعرفه وهو ما بيعرفه») ⇐ لكلّ بند: سطره الكامل بالجدول + كلّ فقرة بقسم الأداة بتذكره (الدراسة · خريطة الأثر · المزالق)."""
+    global _PLAN_LINES
+    if _PLAN_LINES is None:
+        _PLAN_LINES = open(os.path.join(ROOT, 'docs/الخطط/حسب_الأداة.md'), encoding='utf-8').read().split('\n')
+    L = _PLAN_LINES
+    starts = sorted(x['line'] for x in tools)
+    a = t['line']
+    b = next((x for x in starts if x > a), len(L) + 1)
+    sec = L[a:b - 1]
+    out = {}
+    for it in t['items']:
+        if it['status'] in ('done', 'cancelled'):
+            continue
+        iid = it['id']
+        rx = re.compile(r'(?<![A-Z0-9-])' + re.escape(iid) + r'(?![0-9])')
+        chunks, used = [], 0
+        k = 0
+        while k < len(sec) and used < 6000:
+            ln = sec[k]
+            if rx.search(ln):
+                block = [ln]
+                j = k + 1
+                # كمّل الفقرة: أسطر الاقتباس/النقاط اللي بعدها لحدّ سطر فاضي أو جدول جديد
+                while j < len(sec) and sec[j].strip() and not sec[j].startswith('| ') and not sec[j].startswith('#') and len(block) < 25:
+                    block.append(sec[j]); j += 1
+                txt = '\n'.join(block)[:2500]
+                chunks.append(txt); used += len(txt)
+                k = j
+                continue
+            k += 1
+        if chunks:
+            out[iid] = '\n\n'.join(chunks)
+    return out
+
+
+def item_anchors(t):
+    """أماكن بالكود: كلمات لاتينية مميّزة من عنوان البند (أسماء دوال/ملفّات/ids) ⇐ ملفّ:سطر — نقطة بداية للمنفّذ."""
+    files = [f for f in tool_files(t) if os.path.exists(os.path.join(ROOT, f))]
+    texts = {}
+    for f in files:
+        try:
+            texts[f] = open(os.path.join(ROOT, f), encoding='utf-8').read().split('\n')
+        except Exception:
+            pass
+    stop = {'html', 'gmt', 'true', 'false', 'null', 'json', 'from', 'with', 'this', 'that', 'item', 'items', 'data'}
+    out = {}
+    for it in t['items']:
+        if it['status'] in ('done', 'cancelled'):
+            continue
+        toks = [w for w in re.findall(r'[A-Za-z_][A-Za-z0-9_.]{3,}', it['title']) if w.lower() not in stop and not w.endswith(('.html', '.js'))
+                and (re.search(r'[A-Z_.]', w[1:]) or len(w) >= 8)][:6]
+        hits = []
+        for w in toks:
+            for f, ls in texts.items():
+                for n, ln in enumerate(ls, 1):
+                    if w in ln:
+                        hits.append('%s:%d (%s)' % (f, n, w)); break
+                if len(hits) >= 8:
+                    break
+        if hits:
+            out[it['id']] = hits[:8]
+    return out
+
+
 def readiness(tools):
     """لكلّ خطّة: شو جاهز هلّق · شو ناطر غيره · شو لذراع خارجي · شو بدّه الجلسة · شو ناطر قرارك · وليش ما خلصت — كلّه من الجداول، بلا تقدير."""
     st = {it['id']: it['status'] for t in tools for it in t['items']}
@@ -877,7 +998,8 @@ def workspaces(tools, msgs, lessons, rel, sstate, rels):
         deps_in = [m for m in rel['matrix'] if m['to'] == code][:10]
         shared = [f for f in rel['shared_files'] if code in f['tools']]
         lastrel = next((r for r in rels if any(f.split('.')[0] in r['title'] for f in tool_files(t)[:3]) or t['name'] in r['title']), None)
-        ws = {'code': code, 'name': t['name'], 'session': t['session'], 'files': tool_files(t), 'tests': related_tests(tool_files(t)), 'progress': t['progress'],
+        ws = {'code': code, 'name': t['name'], 'session': t['session'], 'files': tool_files(t), 'tests': related_tests(tool_files(t)),
+              'details': item_details(t, tools), 'anchors': item_anchors(t), 'progress': t['progress'],
               'section_line': t['line'], 'requests': reqs,
               'undecided': qs + ['%s: %s' % (it['id'], it['title'][:200]) for it in t['items'] if it['status'] == 'owner'],
               'rules': [[l['id'], l['pattern'], l['rule']] for l in rules],

@@ -101,7 +101,9 @@
     });
     /* B1651: «مع الملفّ اللي لازم يتعدّل ومع كلّ شي بيخصّه» ⇐ باقي ملفّات الأداة + المشترك + اختباراتها للقراءة */
     ref = ref.slice(0, 12);
-    ['gmt-core.js'].concat((WS_CACHE[S.t.code] && WS_CACHE[S.t.code].tests) || []).forEach(function (f) { if (allowed.indexOf(f) < 0 && ref.indexOf(f) < 0) ref.push(f); });
+    var specRead = []; items.forEach(function (x) { ((x.it.spec && x.it.spec.read) || []).forEach(function (f) { specRead.push(f); }); });
+    /* (B1657) KNOWHOW (اللي الجلسة بتعرفه) + أنماط تصحيحات المالك كاملة + فهرس الأزرار (لا تعيد ميزة موجودة) */
+    specRead.concat(['gmt-core.js', 'docs/دليل_المنفّذ_الخارجي.md', 'docs/أنماط_تصحيحات_المالك.md', 'gmt-btnindex.js']).concat((WS_CACHE[S.t.code] && WS_CACHE[S.t.code].tests) || []).forEach(function (f) { if (allowed.indexOf(f) < 0 && ref.indexOf(f) < 0) ref.push(f); });
     var created = new Date().toISOString();
     var id = 'GMT-PKG-' + S.key.replace(/[^\w-]/g, '') + '-' + D.meta.head + '-' + created.slice(0, 16).replace(/[-:T]/g, '');
     var seqs = [];
@@ -165,6 +167,14 @@
   function planMd(pk) {
     return ['# خطّة التنفيذ — ' + pk.id, '', '## الهدف النهائي', pk.itemObjs.map(function (x) { return '- ' + x.it.id + ': ' + x.it.title; }).join('\n'), '',
       '## الخطوات (بالأولوية — وحدة ورا التانية)', pk.itemObjs.map(function (x, i) {
+        var sp = x.it.spec, ws = WS_CACHE[pk.tool] || {}, det = (ws.details || {})[x.it.id], anc = (ws.anchors || {})[x.it.id];
+        if (sp) return '### ' + (i + 1) + ') ' + x.it.id + ' — ' + (sp.title || x.it.title) +
+          '\n- **الملفّات اللي بتعدّلها:** ' + sp.files.map(function (f) { return '`files/' + f + '`'; }).join(' · ') + (sp.read.length ? '\n- **اقراها قبل (reference/):** ' + sp.read.map(function (f) { return '`' + f + '`'; }).join(' · ') : '') +
+          '\n\n**الخطوات بالترتيب:**\n' + sp.steps.map(function (st, k) { return (k + 1) + '. ' + st; }).join('\n') +
+          '\n\n**القبول (لازم كلّه يتحقّق — اكتب بـREPORT.md كيف فحصت كلّ واحد):**\n' + sp.accept.map(function (a) { return '- [ ] ' + a; }).join('\n') +
+          (sp.traps.length ? '\n\n**⚠️ مزالق بتعرفها الجلسة (وقعوا فيها قبلك):**\n' + sp.traps.map(function (a) { return '- ' + a; }).join('\n') : '') +
+          (det ? '\n\n<details><summary>الخلفية من خطّة الأداة (للفهم — مو مهامّ إضافية)</summary>\n\n' + det + '\n\n</details>' : '') +
+          (anc && anc.length ? '\n- أماكن بالكود: ' + anc.join(' · ') : '');
         return '### ' + (i + 1) + ') ' + x.it.id + ' (' + (x.it.size || '—') + ' · ذراع ' + x.it.arm + ')\n- المطلوب: ' + x.it.title + '\n- المصدر: ' + (x.it.src || '—') + ((x.it.refs || []).length ? '\n- بيعتمد على (خلصت): ' + x.it.refs.join(' · ') : '') +
           '\n- معايير القبول: المطلوب متحقّق حرفياً كما بالطلب الأصلي (REQUESTS.md) · ولا وظيفة قديمة انكسرت · بلا أخطاء console · بلا تمرير أفقي 390/1366' +
           '\n- اختبار مطلوب: افتح الصفحة المعنية (أو اقرا الكود بعناية إذا ما فيك تشغّلها) ⇐ جرّب الحالة الطبيعية + فاضي + خطأ ⇐ سجّل شو اختبرت فعلاً';
@@ -466,6 +476,24 @@
     var fresh = R.deleg.filter(function (i) { return !sent[i]; });
     return { all: R.deleg, fresh: fresh, open: open, last: last };
   }
+  /* (seq B1659 «إذا في إضافات على خطّة عم اشتغلها برّا … انسخ هالتعليمات وارجع حطّها هناك … أبداً انزل حزمة جديدة إلّا إذا اضطرّ الأمر»)
+     البنود الجديدة لخطّة عندها حزمة مفتوحة: إذا ملفّاتها جوّا ملفّات الحزمة ⇐ نصّ للنسخ بنفس المحادثة · وإلّا (ملفّ جديد) ⇐ حزمة */
+  function deltaFit(code) {
+    var st = planState(code), C = H(); if (!st.open.length || !st.fresh.length) return null;
+    var p = st.open[st.open.length - 1], have = p.files || p.allowed || [], need = [];
+    st.fresh.forEach(function (i) { var x = C.IDX()[i]; if (!x) return; C.pkgFiles(x.it, x.t).forEach(function (f) { if (have.indexOf(f) < 0 && need.indexOf(f) < 0) need.push(f); }); });
+    return { pkg: p, ids: st.fresh, extraFiles: need };
+  }
+  function deltaPrompt(df) {
+    var C = H(), ws = WS_CACHE[(C.IDX()[df.ids[0]] || {}).t ? C.IDX()[df.ids[0]].t.code : ''] || {};
+    return ['➕ إضافة على نفس الحزمة ' + df.pkg.id + ' (من Claude Code — المالك لصقها هون).', 'كمّل بنفس المحادثة وبنفس القواعد (CONSTITUTION.md · reference/docs/دليل_المنفّذ_الخارجي.md) وبنفس الملفّات اللي معك. **ابدأ فوراً بلا ما تسأل.**', 'نفّذ بعد ما تخلص اللي بإيدك هلّق (أو فوراً إذا خلصت)، وضمّها لنفس ZIP التسليم: زيدها بـmanifest.json (items) وبـPROGRESS.md وWORKLOG.md وREPORT.md.', '']
+      .concat(df.ids.map(function (i, k) { var x = C.IDX()[i], sp = x && x.it.spec;
+        if (!x) return '';
+        return '## ' + (k + 1) + ') ' + i + ' — ' + ((sp && sp.title) || x.it.title) + '\n' +
+          (sp ? '- الملفّات: ' + sp.files.join(' · ') + '\n- الخطوات:\n' + sp.steps.map(function (a, j) { return '  ' + (j + 1) + '. ' + a; }).join('\n') + '\n- القبول:\n' + sp.accept.map(function (a) { return '  - [ ] ' + a; }).join('\n') + (sp.traps.length ? '\n- ⚠️ مزالق:\n' + sp.traps.map(function (a) { return '  - ' + a; }).join('\n') : '')
+              : '- المطلوب: ' + x.it.title + ((ws.details || {})[i] ? '\n- الخلفية:\n' + ws.details[i] : ''));
+      })).join('\n\n');
+  }
   function simpleRow(t) {
     var C = H(), esc = C.esc, st = planState(t.code), out = [];
     var badge = st.fresh.length ? (st.open.length ? '<span class="chip s-partial">🆕 ' + st.fresh.length + ' بند جديد ⇐ بانتظار التنزيل</span>' : '<span class="chip s-done">🟢 جاهزة للتنزيل · ' + st.fresh.length + ' بند</span>') : '';
@@ -473,7 +501,9 @@
     if (!badge && !wait) badge = '<span class="chip">✔ ما في شي ناطر</span>';
     out.push('<div class="li ccs-row" data-code="' + esc(t.code) + '"><div class="h">' + esc(t.icon || '') + ' <b>' + esc(t.name) + '</b> ' + C.sc(t.session) + ' · ' + t.progress + '% ' + badge + ' ' + wait + '</div>');
     out.push('<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">');
-    if (st.fresh.length) out.push('<button class="btn red" type="button" data-sdl>' + (st.open.length ? '⬇️ نزّل الجديد (' + st.fresh.length + ')' : '⬇️ نزّل الخطّة (' + st.fresh.length + ')') + '</button>');
+    var df = deltaFit(t.code);
+    if (df && !df.extraFiles.length) out.push('<button class="btn red" type="button" data-sdp>📋 انسخ الإضافة (' + st.fresh.length + ') والصقها بنفس المحادثة</button><span class="note">ما في داعي لملف جديد — نفس الملفّات اللي معه</span>');
+    else if (st.fresh.length) out.push('<button class="btn red" type="button" data-sdl>' + (st.open.length ? '⬇️ نزّل الجديد (' + st.fresh.length + ')' : '⬇️ نزّل الخطّة (' + st.fresh.length + ')') + '</button>' + (df && df.extraFiles.length ? '<span class="note">لازم ملف لأنّ فيه ملفّات مو معه: ' + df.extraFiles.map(esc).join(' · ') + '</span>' : ''));
     if (st.open.length) out.push('<label class="btn" style="cursor:pointer">⬆️ ارفع النتيجة<input type="file" data-sup multiple accept=".zip,.html,.js,.json,.md,.css" hidden></label>');
     out.push('</div><div class="ccs-box"></div></div>');
     return out.join('');
@@ -484,9 +514,9 @@
     return ['# 00 — ابدأ هون (' + pk.id + ')', '', AUTO_GO, '', '> المالك بيرفع هالـZIP (وأحياناً بيكتب «' + GO_WORD + '» وأحياناً ولا شي). **كلّ تعليماتك هون** — ما تستنّى منه شرح.', '',
       '## ابدأ هلّق — بهالترتيب (B1655: «مفصّل له كلّ شي وهو فوراً يشتغل»)',
       '1. بأوّل ردّ: ٥ أسطر شو فهمت وشو رح تعدّل ⇐ **وبنفس الردّ بلّش التنفيذ بـ' + pk.items[0] + '** — بلا ما تستنّى موافقة وبلا «بدّك ابدأ؟».',
-      '2. اقرا REQUESTS.md (كلام المالك حرفياً) وPACKAGE.md وPLAN.md — هنّي الشرح الكامل لكلّ بند.',
+      '2. اقرا **`reference/docs/دليل_المنفّذ_الخارجي.md`** (اللي الجلسة بتعرفه وإنت لأ — كلّ بند فيه انكسر قبل) ثمّ PLAN.md (الخطوات والقبول والمزالق لكلّ بند) ثمّ REQUESTS.md (كلام المالك حرفياً).',
       '3. نفّذ البنود وحدة وحدة:'].concat(pk.itemObjs.map(function (x, i) { var fs = (H().pkgFiles(x.it, x.t) || []).filter(function (f) { return pk.allowed.indexOf(f) >= 0; });
-        return '   ' + (i + 1) + ') **' + x.it.id + '** — ' + String(x.it.title || '').slice(0, 220) + (fs.length ? ' ⇐ عدّل: ' + fs.map(function (f) { return '`files/' + f + '`'; }).join(' · ') : ''); }),
+        return '   ' + (i + 1) + ') **' + x.it.id + '** — ' + String((x.it.spec && x.it.spec.title) || x.it.title || '').slice(0, 220) + (fs.length ? ' ⇐ عدّل: ' + fs.map(function (f) { return '`files/' + f + '`'; }).join(' · ') : ''); }),
       ['4. بعد كلّ بند: حدّث PROGRESS.md وWORKLOG.md (شو عدّلت · ليش · شو فحصت).', '5. لمّا تخلص كلّها: سلّم ZIP التسليم (الطريقة تحت) — المالك بيرفعه بمركز القيادة.', '',
       '## شو المطلوب منك', T.initial, '']).concat([ '## كلّ ما يقلّك «أكمل»', T.resume, '', '## لمّا تخلص كلّ البنود', T.inspect, '', T.deliver, '',
       '## قواعد ما بتنكسر', '- المال والقاعدة (SQL) والأسرار: ما بتلمسهن — أيّ SQL = اقتراح بملفّ بس.', '- بتعدّل بس الملفّات اللي بـ`files/` (المسموح بـmanifest.json).', '- `reference/` فيه كلّ شي بيخصّ الخطّة للقراءة: باقي ملفّات الأداة + `gmt-core.js` المشترك + اختباراتها (`tests/harness/…`) — اقراها قبل التعديل وحافظ على اللي بتفحصه.',
@@ -517,8 +547,14 @@
       var a = e.target.closest('[data-sall]');
       if (a) { a.disabled = true; var codes = fresh.map(function (t) { return t.code; }), i = 0;
         (function next() { if (i >= codes.length) { simple(el); return; } a.textContent = '⏳ ' + (i + 1) + ' من ' + codes.length; dl(codes[i++]).then(function () { setTimeout(next, 700); }, function () { setTimeout(next, 700); }); })(); return; }
+      var cp = e.target.closest('[data-sdp]');
+      if (cp) { var code = cp.closest('.ccs-row').dataset.code; wsData(code).catch(function () {}).then(function () {
+          var df = deltaFit(code); if (!df) return; var txt = deltaPrompt(df);
+          var done = function () { upsert(df.pkg, { items: (df.pkg.items || []).concat(df.ids), updated: new Date().toISOString() }, { ev: 'delta_prompt', ids: df.ids, simple: 1 }); cp.textContent = '✅ انتسخت — الصقها بمحادثة ' + df.pkg.id.slice(0, 24) + '…'; setTimeout(function () { simple(el); }, 2500); };
+          try { (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt) : Promise.reject()).then(done, function () { if (global.GMTAsk) GMTAsk.prompt('انسخ هالنصّ والصقه بنفس المحادثة:', { value: txt }).then(done); }); } catch (_) {}
+        }); return; }
       var b = e.target.closest('[data-sdl]');
-      if (b) { var row = b.closest('.ccs-row'); dl(row.dataset.code, b).then(function () { simple(el); }, function (er) { b.disabled = false; b.textContent = '⬇️ نزّل'; alert('ما قدرت جهّز الملف: ' + (er && er.message || er)); }); }
+      if (b) { var row = b.closest('.ccs-row'); dl(row.dataset.code, b).then(function () { simple(el); }, function (er) { b.disabled = false; b.textContent = '⬇️ نزّل'; var m = 'ما قدرت جهّز الملف: ' + (er && er.message || er); if (global.GMTAsk) GMTAsk.alert(m); }); }
     };
     el.onchange = function (e) {
       var inp = e.target.closest('[data-sup]'); if (!inp) return;

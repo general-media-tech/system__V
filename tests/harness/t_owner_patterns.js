@@ -181,6 +181,16 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   const sm = (x.match(/function startMd[\s\S]{0,200}/) || [''])[0], sh = (x.match(/function startHere[\s\S]{0,200}/) || [''])[0];
   ok(/var AUTO_GO = '[^']*بلا ما تسأل/.test(x) && /AUTO_GO/.test(sm) && /AUTO_GO/.test(sh) && /حتى بلا ولا كلمة[^']*ابدأ/.test(cc),
     'P38: رفع الحزمة = «ابدأ» بلا سؤال (00_ابدأ_هون · START · تعليمات المشروع)');
-  ok(/'gmt-core\.js'\]\.concat\(\(WS_CACHE\[S\.t\.code\][^;]*\.tests\)/.test(x), 'P38ب: الحزمة فيها gmt-core واختبارات الأداة بـreference/ (B1651)'); }
+  ok(/'gmt-core\.js'[^;]*\.concat\(\(WS_CACHE\[S\.t\.code\][^;]*\.tests\)/.test(x), 'P38ب: الحزمة فيها gmt-core واختبارات الأداة بـreference/ (B1651)'); }
+/* ── P39 (B1657 «تعطيهم خطّة منظّمة … أشياء إنت بتعرف إنّه ما بيعرفها … ونرجع نضطرّ للإصلاح من أوّل وجديد»): مراجعة ٩ ك١ لقت ٤٢ بند مختار آلياً
+   (١٧ مال/قاعدة · ملفّات مو موجودة · خالصين). ⇐ ولا بند بيروح لـClaude العادي بلا مواصفة مكتوبة بـحزم_Claude_العادي.md وملفّاتها موجودة + KNOWHOW بالحزمة */
+{ const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/command_center.json'), 'utf8')), bad = [];
+  D.tools.forEach(t => t.items.forEach(it => { if (!it.delegable) return; const sp = it.spec;
+    if (!sp || !sp.files.length || !sp.steps.length || !sp.accept.length) bad.push(it.id + ' بلا مواصفة كاملة');
+    else (sp.files.concat(sp.read)).forEach(f => { if (!fs.existsSync(path.join(ROOT, f))) bad.push(it.id + ': ' + f + ' مو موجود'); }); }));
+  ok(!bad.length, 'P39: كلّ بند لـClaude العادي إله مواصفة (ملفّات موجودة · خطوات · قبول): ' + (bad.join(' · ') || 'تمام'));
+  const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8');
+  ok(/دليل_المنفّذ_الخارجي\.md/.test(x) && fs.existsSync(path.join(ROOT, 'docs/دليل_المنفّذ_الخارجي.md')), 'P39ب: KNOWHOW (دليل المنفّذ الخارجي) بينزل مع كلّ حزمة');
+  ok(/data-sdp/.test(x) && /function deltaPrompt/.test(x), 'P39ج: الإضافة على حزمة مفتوحة = نصّ للنسخ مو ملف جديد (B1659)'); }
 
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

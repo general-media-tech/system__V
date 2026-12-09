@@ -17,7 +17,7 @@
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-fixed-errors.js?v=20261208b101"></script>
 <script src="gmt-syserr.js?v=20261208b101"></script>
-<script src="gmt-cc-ext.js?v=20261209b107"></script>
+<script src="gmt-cc-ext.js?v=20261209b108"></script>
 <script src="gmt-cc-chat.js?v=20261208b103"></script>
 <script src="gmt-brain.js?v=20261208b101"></script>
 <!-- (seq B1587 · وثائق «PROJECT JOURNEY & COMMAND CENTER» B1563–B1586) مركز قيادة المشروع — م١:
@@ -707,6 +707,7 @@ textarea{width:100%;min-height:140px}
   /* ═════════ (م٥ · B1578–B1585 · B1591) حزمة تنفيذ لذراع خارجي (Claude العادي) — التنفيذ بس، والقرار والمراجعة عند الجلسة */
   var RAW = 'https://raw.githubusercontent.com/general-media-tech/system__V/';
   function pkgFiles(it, t) {
+    if (it.spec && it.spec.files && it.spec.files.length) return it.spec.files.slice();   /* (B1657) المواصفة المكتوبة أوّلاً */
     var all = (t.files.match(/[\w؀-ۿ-]+\.(?:html|js)|gmt-[a-z0-9-]+/g) || []).map(function (f) { f = f.replace(/^[\u0600-\u06FF]+\u0640(?=[A-Za-z])/, ''); return /\.(html|js)$/.test(f) ? f : f + '.js'; });
     var named = (it.title.match(/[\w؀-ۿ-]+\.(?:html|js)|gmt-[a-z0-9-]+/g) || []).map(function (f) { f = f.replace(/^[\u0600-\u06FF]+\u0640(?=[A-Za-z])/, ''); return /\.(html|js)$/.test(f) ? f : f + '.js'; });
     var out = named.length ? named : all;
