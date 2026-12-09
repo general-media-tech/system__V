@@ -83,18 +83,20 @@ def deleg_specs():
     for ln in open(f, encoding='utf-8').read().split('\n'):
         m = re.match(r'^### ([A-Z]{2,6}-[A-Z]?\d+[a-z]?)\s*$', ln)
         if m:
-            cur = {'title': '', 'files': [], 'read': [], 'steps': [], 'accept': [], 'traps': []}
+            cur = {'title': '', 'owner': '', 'now': '', 'files': [], 'read': [], 'steps': [], 'forbid': [], 'accept': [], 'traps': []}
             _SPECS[m.group(1)] = cur; key = None; continue
         if ln.startswith('## '):
             cur = None; continue
         if cur is None:
             continue
-        m = re.match(r'^- (العنوان|الملفّات|للقراءة|الخطوات|القبول|المزالق):\s*(.*)$', ln)
+        # (B1671 · معايير_Claude_العادي §١) + كلام المالك · الوضع الحالي · ممنوع
+        m = re.match(r'^- (العنوان|كلام المالك|الوضع الحالي|الملفّات|للقراءة|الخطوات|ممنوع|القبول|المزالق):\s*(.*)$', ln)
         if m:
-            k = {'العنوان': 'title', 'الملفّات': 'files', 'للقراءة': 'read', 'الخطوات': 'steps', 'القبول': 'accept', 'المزالق': 'traps'}[m.group(1)]
+            k = {'العنوان': 'title', 'كلام المالك': 'owner', 'الوضع الحالي': 'now', 'الملفّات': 'files', 'للقراءة': 'read', 'الخطوات': 'steps',
+                 'ممنوع': 'forbid', 'القبول': 'accept', 'المزالق': 'traps'}[m.group(1)]
             v = m.group(2).strip()
-            if k == 'title':
-                cur['title'] = v; key = None
+            if k in ('title', 'owner', 'now'):
+                cur[k] = v; key = None
             elif k in ('files', 'read'):
                 cur[k] = [x.strip(' `') for x in re.split(r'\s*·\s*', v) if x.strip(' `')]; key = None
             else:

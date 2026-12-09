@@ -22,6 +22,17 @@ SESSION = {t: 'A' for t in ('INV', 'ADJ', 'BAL', 'ORD', 'POS', 'ADMIN', 'SALES',
 PH = re.compile(r'(?:\+?963|0)?9\d{8}|\+?\d[\d\s-]{9,}\d')
 PR = {'P0': 0, 'P1': 1, 'P2': 2, 'P3': 3, 'P4': 4}
 MARK = '> 🔎 **فرز البرومبتات B1669:**'
+# (B1671) تحقّق الجلسة بعد الفرز — بيظهر جنب البند (الرقم ثابت طالما المدخل ما تغيّر)
+VERIFIED = {
+    'PRT-R01': '✅ خالص — رأس الكرتونة خانة وحدة 7.5pt (`gmt-labels.js` ≈64–67 · `t_labels_ctn.js`)',
+    'PRT-R02': '✅ خالص — خلفية فاتحة `#eceef1` بكتابة سودا (`gmt-labels.js` ≈64)',
+    'CAT-R09': '✅ موجود — زرّ الحذف بالتعديل/البطاقة/التفاصيل/الجماعي عبر `invGuardedDelete` (inventory.html)',
+    'WEB-R01': '✅ موجود — `favicon.ico` بالمستودع',
+    'WEB-R02': '✅ موجود — `logo.png` · `canonlogo.png` بالمستودع',
+    'CAT-R16': '🤖 تذكرة `CAT-R16a` بـحزم_Claude_العادي.md',
+    'PUR-R13': '🤖 تذكرتين `PUR-R13a` · `PUR-R13b`',
+    'PUR-R11': '🤖 تذكرة `PUR-R11a`',
+}
 
 
 def clean(s, n=None):
@@ -103,7 +114,7 @@ def main(d):
         w('<a id="%s"></a>\n### %s — %d بند%s\n' % (t, t, len(rs), ' (الجلسة A)' if SESSION.get(t) else ''))
         w('| البند | أولوية | المتطلّب | المصدر | نوع | Claude العادي؟ |\n|---|---|---|---|---|---|')
         for r in rs:
-            w('| `%s` | %s | %s | %s | %s | %s |' % (r['rid'], r['priority'], clean(r['req'], 260), r['msg'], r['kind'], '✅' if r['regular_claude'] == 'نعم' else '—'))
+            w('| `%s` | %s | %s%s | %s | %s | %s |' % (r['rid'], r['priority'], clean(r['req'], 260), (' — **' + VERIFIED[r['rid']] + '**') if r['rid'] in VERIFIED else '', r['msg'], r['kind'], '✅' if r['regular_claude'] == 'نعم' else '—'))
         w('')
 
     w('## ٣) نواقص بنود قائمة (المتطلّب موجود ببند بس ما بيّن مكتمل)\n')

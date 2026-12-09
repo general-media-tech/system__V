@@ -178,8 +178,10 @@
       '## الخطوات (بالأولوية — وحدة ورا التانية)', pk.itemObjs.map(function (x, i) {
         var sp = x.it.spec, ws = WS_CACHE[pk.tool] || {}, det = (ws.details || {})[x.it.id], anc = (ws.anchors || {})[x.it.id];
         if (sp) return '### ' + (i + 1) + ') ' + x.it.id + ' — ' + (sp.title || x.it.title) +
+          (sp.owner ? '\n- **كلام المالك الحرفي:** ' + sp.owner : '') + (sp.now ? '\n- **الوضع الحالي:** ' + sp.now : '') +
           '\n- **الملفّات اللي بتعدّلها:** ' + sp.files.map(function (f) { return '`files/' + f + '`'; }).join(' · ') + (sp.read.length ? '\n- **اقراها قبل (reference/):** ' + sp.read.map(function (f) { return '`' + f + '`'; }).join(' · ') : '') +
           '\n\n**الخطوات بالترتيب:**\n' + sp.steps.map(function (st, k) { return (k + 1) + '. ' + st; }).join('\n') +
+          ((sp.forbid || []).length ? '\n\n**⛔ ممنوع:**\n' + sp.forbid.map(function (a) { return '- ' + a; }).join('\n') : '') +
           '\n\n**القبول (لازم كلّه يتحقّق — اكتب بـREPORT.md كيف فحصت كلّ واحد):**\n' + sp.accept.map(function (a) { return '- [ ] ' + a; }).join('\n') +
           (sp.traps.length ? '\n\n**⚠️ مزالق بتعرفها الجلسة (وقعوا فيها قبلك):**\n' + sp.traps.map(function (a) { return '- ' + a; }).join('\n') : '') +
           (det ? '\n\n<details><summary>الخلفية من خطّة الأداة (للفهم — مو مهامّ إضافية)</summary>\n\n' + det + '\n\n</details>' : '') +
