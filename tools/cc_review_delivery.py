@@ -17,7 +17,8 @@
 import argparse, json, os, re, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FORBIDDEN = re.compile(r'(^|/)(sw\.js|gmt-core\.js|gmt-config\.js)$|\.sql$')
+FORBIDDEN = re.compile(r'(^|/)(sw\.js|gmt-core\.js|gmt-config\.js)$')
+SQL = re.compile(r'\.sql$', re.I)   # SQL = اقتراح بس (B1603) — بيتنسخ لـout_dir/sql/ للمراجعة، ما بيتنفّذ
 
 
 def git_show(commit, path):
@@ -86,7 +87,7 @@ def main():
     base, allowed = man['baseline_commit'], set(man.get('allowed_files') or [])
     out_dir = tempfile.mkdtemp(prefix='cc_delivery_')
     rep = {'package': man.get('package'), 'item': man.get('item'), 'items': man.get('items') or [man.get('item')], 'plan': man.get('plan'), 'owner_messages': man.get('owner_messages'), 'workstream': man.get('workstream'), 'baseline': base, 'merged': [], 'conflicts': [], 'rejected': [],
-           'syntax': [], 'unchanged': [], 'removed': [], 'fingerprint_mismatch': [], 'missing': [], 'repo_moved': [], 'out_dir': out_dir}
+           'sql': [], 'syntax': [], 'unchanged': [], 'removed': [], 'fingerprint_mismatch': [], 'missing': [], 'repo_moved': [], 'out_dir': out_dir}
     fps = man.get('fingerprints') or {}
     for f, h in fps.items():   # الحزمة انبنت على نفس النسخة؟
         b = blob(base, f)
@@ -97,11 +98,17 @@ def main():
     for dp, _, fs in os.walk(a.delivery):
         for f in fs:
             rel = os.path.relpath(os.path.join(dp, f), a.delivery).replace(os.sep, '/')
-            if re.match(r'(manifest\.json|CHANGES\.md|REPORT\.md|PROGRESS\.md|START\.md|PACKAGE.*\.md|README\.md|CONSTITUTION\.md|REQUESTS\.md|CONTEXT\.md|PLAN\.md|MISSING_FILES\.md)$', rel) or rel.startswith('.') or rel.startswith('reference/'):
+            if re.match(r'(manifest\.json|CHANGES\.md|REPORT\.md|PROGRESS\.md|WORKLOG\.md|START\.md|PACKAGE.*\.md|README\.md|CONSTITUTION\.md|REQUESTS\.md|CONTEXT\.md|PLAN\.md|MISSING_FILES\.md)$', rel) or rel.startswith('.') or rel.startswith('reference/'):
                 continue
             files.append((re.sub(r'^files/', '', rel), rel))
 
     for rel, rel_open in sorted(files):
+        if SQL.search(rel):
+            dst = os.path.join(out_dir, 'sql', os.path.basename(rel))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            open(dst, 'wb').write(open(os.path.join(a.delivery, rel_open), 'rb').read())
+            rep['sql'].append({'file': rel, 'copy': dst})
+            continue
         if rel not in allowed or FORBIDDEN.search(rel):
             rep['rejected'].append(rel)
             continue
@@ -142,6 +149,14 @@ def main():
             open(cur_p, 'wb').write(merged)
 
     delivered = {f for f, _ in files}
+    # (B1608) «اللي اشتغل يكتب شو اشتغل كيف اشتغل … برونتات» ⇐ WORKLOG/CHANGES/REPORT إلزامية والجلسة بتقراهم أوّل شي
+    rep['docs'] = {}
+    for d in ('WORKLOG.md', 'CHANGES.md', 'REPORT.md', 'PROGRESS.md'):
+        for cand in (os.path.join(a.delivery, d), os.path.join(a.delivery, 'files', d)):
+            if os.path.exists(cand):
+                rep['docs'][d] = open(cand, encoding='utf8', errors='replace').read()[:8000]
+                break
+    rep['docs_missing'] = [d for d in ('WORKLOG.md', 'CHANGES.md', 'REPORT.md') if len(re.sub(r'\s', '', rep['docs'].get(d, ''))) < 40]
     rep['missing'] = sorted(f for f in (man.get('expected_files') or []) if f not in delivered)
     # القرار (B1583 §١٢ المرحلة الثالثة)
     if any(FORBIDDEN.search(f) for f in rep['rejected']):
@@ -150,12 +165,14 @@ def main():
         d = ('Needs correction', 'رجوع للذراع بتعليمات تصحيح')
     elif rep['fingerprint_mismatch']:
         d = ('Needs correction', 'الحزمة مبنية على نسخة غير الأساس المكتوب')
-    elif rep['removed'] or rep['conflicts']:
-        d = ('Requires architecture review', 'بدّه مراجعة الجلسة — حذف دوال/عناصر أو تعارض دمج')
-    elif not rep['merged']:
+    elif rep['removed'] or rep['conflicts'] or rep['sql']:
+        d = ('Requires architecture review', 'بدّه مراجعة الجلسة — حذف دوال/عناصر أو تعارض دمج' + (' · SQL مقترح: اقراه وطابقه مع القاعدة وخود موافقة المالك قبل التنفيذ' if rep['sql'] else ''))
+    elif not rep['merged'] and not rep['sql']:
         d = ('Needs correction', 'ما في تعديل فعلي')
     elif man.get('done') is False:
         d = ('Waiting for integration', 'الذراع قال ما خلّص — كمّل بنصّ الاستكمال')
+    elif rep['docs_missing']:
+        d = ('Needs correction', 'ناقص ' + ' · '.join(rep['docs_missing']) + ' — اطلب منه يكتب شو اشتغل وكيف والبرومبتات (B1608)')
     elif rep['repo_moved'] or rep['missing']:
         d = ('Accepted with minor issues', 'قبول مبدئي — راجع الدمج الثلاثي/الملفّات الناقصة ثمّ الاختبارات')
     else:

@@ -44,6 +44,20 @@ ok(D.msg_links.requests_linked_any > 1000, '(م٦) ربط الرسالة بال�
   const R = D.readiness; ok(D.tools.every(t => R[t.code] && Array.isArray(R[t.code].why)) && Object.values(R).every(r => r.ready.every(i => r.deleg.includes(i) || r.session.includes(i))), '(م٦د) جاهزية كلّ خطّة: جاهز = لذراع + للجلسة');
   ok(D.session_state.A && D.session_state.B && D.session_state.B.last_commit && /b\d+/.test((D.session_state.B.last_release || {}).batch || ''), '(م٦هـ) حالة الاستئناف لكلّ جلسة (آخر commit · آخر نشر)');
   ok(Object.keys(D.fingerprints).length > 20 && Object.values(D.fingerprints).every(h => /^[0-9a-f]{12}$/.test(h)), '(م٦و) بصمات ملفّات الأساس'); }
+// م١١ (seq B1603–B1605)
+ok(D.now && D.now.sessions && D.now.sessions.B && D.now.sessions.B.next.length, '(م١١) «وين وقفت» الجلسة B من handoffs/NOW-B.md (نشرت أو ما نشرت)');
+ok(D.hygiene && ['stale_open', 'forgotten', 'conflicts', 'unwanted'].every(k => Array.isArray(D.hygiene[k])) && D.hygiene.stale_open.every(r => allIds.has(r.item)), '(م١١ب) تنظيف الطلبات: منفّذ وبنده مفتوح ' + D.hygiene.counts.stale_open + ' · منسي ' + D.hygiene.counts.forgotten + ' · متضارب ' + D.hygiene.counts.conflicts);
+ok(/6ف\./.test(fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8')) && /cc_now\.py/.test(fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8')), '(م١١ج) قاعدة المزامنة الفورية بـCLAUDE.md');
+{ // SQL من Claude العادي = اقتراح ⇐ مراجعة (مو رفض ولا تنفيذ)
+  const os = require('os'), T = fs.mkdtempSync(path.join(os.tmpdir(), 'ccs_')), Hd = D.meta.head;
+  fs.mkdirSync(path.join(T, 'd', 'sql'), { recursive: true });
+  fs.writeFileSync(path.join(T, 'm.json'), JSON.stringify({ baseline_commit: Hd, allowed_files: ['gmt-syserr.js'], done: true }));
+  fs.writeFileSync(path.join(T, 'd', 'gmt-syserr.js'), '// arm\n' + cp.execFileSync('git', ['-C', ROOT, 'show', Hd + ':gmt-syserr.js']).toString());
+  fs.writeFileSync(path.join(T, 'd', 'sql', '001_x.sql'), 'select 1;');
+  let out; try { out = cp.execFileSync('python3', [path.join(ROOT, 'tools', 'cc_review_delivery.py'), '--manifest', path.join(T, 'm.json'), path.join(T, 'd')]).toString(); } catch (e) { out = e.stdout.toString(); }
+  const r = JSON.parse(out);
+  ok(r.sql.length === 1 && r.merged.includes('gmt-syserr.js') && /architecture/.test(r.decision), '(م١١د) SQL مقترح ⇐ بيتنسخ للمراجعة · ما بيتنفّذ · القرار مراجعة الجلسة');
+}
 ok(!/gmt_owner_log/.test(src.replace(/<!--[\s\S]*?-->/g, '')), '(١ط) الصفحة ما بتقرا القاعدة مباشرة — من الأرشيف المنشور بس');
 
 (async () => {
@@ -51,7 +65,7 @@ ok(!/gmt_owner_log/.test(src.replace(/<!--[\s\S]*?-->/g, '')), '(١ط) الصف�
     console.log('— ' + w);
     await H.seed();
     const { browser, pg, errs } = await H.open('مركز_القيادة.html', { w, h: 860, mobile: w < 800, wait: 3000 });
-    for (const tab of ['home', 'ready', 'intake', 'errors', 'rel', 'week', 'plans', 'msgs', 'sessions', 'journey', 'tasks', 'lessons', 'add', 'export']) {
+    for (const tab of ['home', 'chat', 'ext', 'clean', 'ready', 'intake', 'errors', 'rel', 'week', 'plans', 'msgs', 'sessions', 'journey', 'tasks', 'lessons', 'add', 'export']) {
       await pg.evaluate(t => { location.hash = '#' + t; }, tab); await pg.waitForTimeout(tab === 'msgs' || tab === 'errors' ? 2500 : 500);
       const r = await pg.evaluate(() => ({ len: document.querySelector('#cc-main').innerText.length, hs: document.documentElement.scrollWidth > innerWidth + 2,
         sel: (document.querySelector('.tab[aria-selected=true]') || {}).dataset }));
@@ -89,10 +103,70 @@ ok(!/gmt_owner_log/.test(src.replace(/<!--[\s\S]*?-->/g, '')), '(١ط) الصف�
       return pg.evaluate(() => (document.querySelector('#inrep') || {}).innerText || ''); };
     let r1 = await up([['manifest.json', JSON.stringify(man)], ['gmt-syserr.js', '// arm\n' + cur], ['sw.js', 'x']]);
     ok(/Rejected/.test(r1) && /ممنوع/.test(r1), '(م٦ط) الاستلام: ملفّ ممنوع ⇐ مرفوض');
-    let r2 = await up([['manifest.json', JSON.stringify(man)], ['gmt-syserr.js', '// arm\n' + cur], ['CHANGES.md', 'x']]);
+    let r2n = await up([['manifest.json', JSON.stringify(man)], ['gmt-syserr.js', '// arm\n' + cur], ['CHANGES.md', 'x']]);
+    ok(/Needs correction/.test(r2n) && /WORKLOG/.test(r2n), '(م١٢أ) تسليم بلا «شو اشتغل وكيف» (WORKLOG) ⇐ بدّه تصحيح (B1608)');
+    const W = 'خطوة ١: عدّلت الملفّ المسموح بس، اختبرت الصفحة على ٣٩٠ و١٣٦٦ بلا أخطاء. البرومبت: رسالة البداية من START.md حرفياً.';
+    let r2 = await up([['manifest.json', JSON.stringify(man)], ['gmt-syserr.js', '// arm\n' + cur], ['CHANGES.md', W], ['REPORT.md', W], ['WORKLOG.md', W]]);
     ok(/Accepted/.test(r2) && !/Rejected/.test(r2), '(م٦ي) الاستلام: تعديل نظيف بالمسموح ⇐ قبول مبدئي');
     let r3 = await up([['manifest.json', JSON.stringify(man)], ['gmt-syserr.js', cur.replace(/function group\(/, 'function grp(')]]);
     ok(/architecture/.test(r3) && /group\(\)/.test(r3), '(م٦ك) الاستلام: دالّة انحذفت ⇐ مراجعة الجلسة');
+    // م١١: الرئيسية مفهومة (B1604)
+    await pg.evaluate(() => { location.hash = '#home'; }); await pg.waitForTimeout(500);
+    const hm = await pg.evaluate(() => document.querySelector('#cc-main').innerText);
+    ok(['هلّق عم يصير', 'انجز هالأسبوع', 'لسّا ما انجز', 'شو بدّك', 'شو ما بدّك', 'شو الجاي', 'الأخطاء والتقارير'].every(x => hm.includes(x)) && (await pg.evaluate(() => document.querySelector('#cc-help').textContent)).length > 20, '(م١١هـ) الرئيسية: هلّق · انجز · ما انجز · بدّك · ما بدّك · الجاي · الأخطاء + شرح التبويب');
+    await pg.evaluate(() => { location.hash = '#clean'; }); await pg.waitForTimeout(400);
+    ok(await pg.evaluate(() => ['#cl-stale', '#cl-conf', '#cl-forgot', '#cl-rep', '#cl-unw'].every(s => document.querySelector(s))), '(م١١و) تبويب تنظيف الطلبات بأقسامه الخمسة');
+    if (w === 390) { // م١١: المحادثة — نصّ + صورة ⇐ إشراف العقل ⇐ ZIP للجلسات ⇐ استلام بأيّ جلسة
+      await pg.evaluate(() => { location.hash = '#chat'; }); await pg.waitForTimeout(800);
+      await pg.fill('#cb-t', 'زر الطباعة ما عم يشتغل بصفحة الكفالة لما اطبع الفاتورة');
+      const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+      await pg.setInputFiles('#cb-img', [{ name: 'a.png', mimeType: 'image/png', buffer: png }]); await pg.waitForTimeout(500);
+      await pg.click('#cb-send'); await pg.waitForTimeout(2500);
+      const cm = await pg.evaluate(() => { const m = document.querySelector('.cb-m'); return m ? { t: m.innerText, img: m.querySelectorAll('img').length } : null; });
+      ok(cm && /خطأ/.test(cm.t) && /إصلاح فوري/.test(cm.t) && cm.img === 1 && /على هالجهاز/.test(cm.t), '(م١١ز) المحادثة: الرسالة انحفظت حرفياً مع صورتها والعقل فرزها (خطأ ⇐ إصلاح فوري)');
+      ok(await pg.evaluate(() => /العقل بيشرف/.test(document.querySelector('#cb-brief').innerText)), '(م١١ح) ملخّص العقل (الجلسات · الطلبات · الأخطاء · التقارير) فوق المحادثة');
+      const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 15000 }), pg.click('#cb-zip')]);
+      const os = require('os'), zp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cci_')), 'inbox.zip'); await dl.saveAs(zp);
+      const ing = cp.execFileSync('python3', [path.join(ROOT, 'tools', 'cc_inbox_ingest.py'), '--zip', zp]).toString();
+      ok(/زر الطباعة ما عم يشتغل/.test(ing) && /🖼️/.test(ing) && /1 رسالة/.test(ing), '(م١١ط) «ابعت للجلسات» ⇐ ZIP ⇐ أيّ جلسة بتستلمه حرفياً مع الصورة');
+      await pg.waitForTimeout(400);
+      ok(await pg.evaluate(() => /انبعت/.test(document.querySelector('.cb-m').innerText)), '(م١١ي) الرسالة صارت «انبعت»');
+    }
+    if (w === 1366) { // B1600: الدورة الكاملة — تنزيل حزمة ⇐ تنفيذ ⇐ رفع ⇐ فحص بالمتصفّح ⇐ فحص Claude Code (cc_review_delivery --zip)
+      await pg.evaluate(() => { location.hash = '#ext'; }); await pg.waitForTimeout(800);
+      const key = await pg.evaluate(() => { const D = CCH.D, r = [...document.querySelectorAll('.ccx-row[data-key^="I-"]')].find(x => { const S = CCX.scopes(CCH.IDX()[x.dataset.key.slice(2)].t.code).find(s => s.key === x.dataset.key); return S && CCX.buildPkg(S).allowed.every(f => D.fingerprints[f]); }); if (!r) return null; let d = r.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); } r.scrollIntoView(); return r.dataset.key; });
+      ok(!!key, '(د١) في حزمة بند جاهزة: ' + key);
+      const bund = await pg.evaluate(() => { const cx = [...document.querySelectorAll('.ccx')].find(c => c.querySelectorAll('[data-pick]').length >= 2); if (!cx) return null; let d = cx.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); }
+        const p = cx.querySelectorAll('[data-pick]'); p[0].click(); p[1].click(); cx.querySelector('[data-bundle]').click(); return cx.dataset.ccx; });
+      if (bund) { await pg.waitForTimeout(1500); ok(await pg.evaluate(c => { const r = document.querySelector('.ccx[data-ccx="' + c + '"] .ccx-custom .ccx-row[data-key^="S-"]'); return !!r && /حزمة مختارة: 2/.test(r.innerText) && !!r.querySelector('.ccx-box'); }, bund), '(م١٢ب) علّمت بندين ⇐ «🧺 اجمع المختار» ⇐ حزمة وحدة إلهم (B1607)');
+        ok(await pg.evaluate(c => [...document.querySelectorAll('.ccx[data-ccx="' + c + '"] .ccx-row[data-key^="P-"]')].some(r => /كلّ الجاهز بخطّة/.test(r.innerText)), bund), '(م١٢ج) «📦 كلّ الجاهز بالخطّة» حزمة وحدة'); }
+      const row = `.ccx-row[data-key="${key}"]`;
+      await pg.click(row + ' [data-prep]'); await pg.waitForSelector(row + ' [data-dl]', { timeout: 20000 });
+      ok(await pg.evaluate(r => /GMT-PKG-/.test(document.querySelector(r + ' .ccx-box').innerText) && /الأساس/.test(document.querySelector(r + ' .ccx-box').innerText), row), '(د٢) قبل التنزيل: الهويّة والإصدار والتاريخ والملفّات وحالة الحداثة');
+      const [kd] = await Promise.all([pg.waitForEvent('download', { timeout: 20000 }), pg.click(row + ' [data-dl]')]);
+      const os = require('os'), TD = fs.mkdtempSync(path.join(os.tmpdir(), 'ccc_')), kz = path.join(TD, 'kit.zip'); await kd.saveAs(kz);
+      const py = `import zipfile,json,sys,os
+k=zipfile.ZipFile(sys.argv[1]);N=k.namelist();man=json.loads(k.read([n for n in N if n.endswith('manifest.json')][0]))
+need=['START.md','CONSTITUTION.md','PLAN.md','REQUESTS.md','CONTEXT.md','PROGRESS.md','WORKLOG.md','manifest.json']
+wl='البرومبتات' in k.read([n for n in N if n.endswith('WORKLOG.md')][0]).decode('utf8') if any(n.endswith('WORKLOG.md') for n in N) else False
+miss=[x for x in need if not any(n.endswith(x) for n in N)]
+f=man['allowed_files'][0];src=[n for n in N if n.endswith('files/'+f)][0];t=k.read(src).decode('utf8')
+t+=('\\n<!-- cc full-cycle test -->\\n' if f.endswith('.html') else '\\n// cc full-cycle test\\n')
+man['done']=True;man['changed_files']=[f]
+o=zipfile.ZipFile(sys.argv[2],'w');o.writestr('DELIVERY/files/'+f,t);o.writestr('DELIVERY/manifest.json',json.dumps(man,ensure_ascii=False));W='خطوة ١: عدّلت الملفّ المسموح بس واختبرت على ٣٩٠ و١٣٦٦ بلا أخطاء · البرومبت: رسالة البداية حرفياً من START.md'
+[o.writestr('DELIVERY/'+d,W) for d in ('CHANGES.md','REPORT.md','WORKLOG.md')];o.close()
+print(json.dumps({'miss':miss,'file':f,'pkg':man['package'],'n':len(N),'wl':wl}))`;
+      fs.writeFileSync(path.join(TD, 'mk.py'), py);
+      const dz = path.join(TD, 'DELIVERY.zip'), info = JSON.parse(cp.execFileSync('python3', ['-I', path.join(TD, 'mk.py'), kz, dz]).toString());
+      ok(!info.miss.length && /^GMT-PKG-/.test(info.pkg) && info.wl, '(د٣) الحزمة كاملة (START · CONSTITUTION · PLAN · REQUESTS · CONTEXT · PROGRESS · manifest) — ' + info.n + ' ملفّ' + (info.miss.length ? ' ناقص: ' + info.miss : ''));
+      await pg.setInputFiles(row + ' [data-up]', dz); await pg.waitForTimeout(2500);
+      const ir = await pg.evaluate(r => document.querySelector(r + ' .ccx-box').innerText, row);
+      ok(/Accepted/.test(ir) && !/Rejected/.test(ir) && /مو منجز لسّا|Claude Code/.test(ir), '(د٤) الرفع بنفس الصفّ ⇐ قبول مبدئي بس (مو منجز قبل Claude Code)');
+      ok(await pg.evaluate(k => { const P = JSON.parse(localStorage.getItem('cc_pkgs') || '{}'); return Object.values(P).some(p => p.key === k && (p.deliveries || []).length && p.history.length >= 2); }, key), '(د٥) دورة الحياة انسجّلت (تنزيل ⇐ رفع ⇐ قرار)');
+      let rv; try { rv = cp.execFileSync('python3', [path.join(ROOT, 'tools', 'cc_review_delivery.py'), '--zip', dz]).toString(); } catch (e) { rv = e.stdout.toString(); }
+      const R = JSON.parse(rv);
+      ok(/^Accepted/.test(R.decision) && R.merged.includes(info.file) && !R.rejected.length, '(د٦) فحص Claude Code: دمج ثلاثي نظيف ⇐ ' + R.decision + ' (' + info.file + ')');
+    }
     await pg.evaluate(() => { location.hash = '#sessions'; }); await pg.waitForTimeout(400);
     ok(await pg.evaluate(() => document.querySelectorAll('[data-resume]').length === 2 && /وين وقفت/.test(document.querySelector('#cc-main').innerText)), '(م٦ل) بطاقة الاستئناف للجلستين');
     await pg.evaluate(() => { location.hash = '#msgs'; }); await pg.waitForTimeout(1500);

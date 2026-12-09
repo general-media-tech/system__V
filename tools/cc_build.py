@@ -644,6 +644,21 @@ def session_state(commits, sessions, msgs, inprog, rels, tools):
     return out
 
 
+def now_state():
+    """وين وقفت كلّ جلسة — من handoffs/NOW-*.md بكلّ فروع claude/* (نشرت أو ما نشرت · seq B1605)."""
+    try:
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'cc_now.py'), '--json', '--no-fetch'], capture_output=True, text=True, timeout=60)
+        rows = json.loads(r.stdout or '[]')
+    except Exception:
+        rows = []
+    rows = [e for e in rows if e['now'] or e['ahead_of_live'] or e['is_live']][:12]
+    best = {}
+    for e in rows:   # لكلّ جلسة: أحدث ملفّ NOW (الفروع مرتّبة الأحدث أوّلاً)
+        for k, v in e['now'].items():
+            best.setdefault(k, dict(v, branch=e['branch'], date=e['date'], sha=e['sha'], ahead_of_live=e['ahead_of_live']))
+    return {'branches': rows, 'sessions': best}
+
+
 def fingerprints(tools):
     """بصمة كلّ ملفّ بالأساس (git blob) — الحزمة بتحملها والاستلام بيتأكّد إنّ الذراع اشتغل على نفس النسخة (B1583 §٧-١٦)."""
     want = {f for t in tools for f in tool_files(t)}
@@ -747,6 +762,61 @@ def tool_kws(t):
     return {w for w in toks(t['name'] + ' ' + t['files']) if len(w) >= 4}
 
 
+# ─────────────────────────── م١١) تنظيف الطلبات (seq B1605: «طلبات قديمه متضاربه او متكرره او منفذه ولسعتها موجوده … طلب نسيانين»)
+CANCELRX = re.compile(r'(الغي|ألغ|إلغ|ما بدي|مابدي|بلاش|لا تعمل|لا تحط|شيل|شيلو|مو هيك|غلط|رجّع|رجع متل|بدل ما|بدال|مش هيك|ما بدنا)')
+
+
+def hygiene(msgs, tools):
+    """أربع قوائم «مرشّحة» — كلّها اقتراح للجلسة/المالك، ولا وحدة بتسكّر شي لحالها."""
+    st = {i['id']: (t['code'], i['status'], i['title']) for t in tools for i in t['items']}
+    T = [m for m in msgs if m.get('tri')]
+    today = datetime.date.today()
+    def age(m):
+        try:
+            return (today - datetime.date.fromisoformat(m['date'])).days
+        except Exception:
+            return 0
+    def row(m, why, extra=None):
+        r = {'id': m['id'], 'seq': m['seq'], 'date': m['date'], 'session': m['session'], 'summary': (m['tri'].get('summary') or m['_txt'][:90])[:140],
+             'items': [x[0] for x in (m['tri'].get('items') or [])][:4], 'done': m['tri'].get('done'), 'src': m['tri'].get('src'), 'why': why}
+        if extra:
+            r.update(extra)
+        return r
+    # ١) منفّذ بس البند بعده مفتوح ⇐ يا البند لازم يتسكّر يا الحكم غلط
+    stale = []
+    for m in T:
+        if m['tri']['done'] != 'yes':
+            continue
+        for x in m['tri'].get('items') or []:
+            s = st.get(x[0])
+            if s and s[1] in ('pending', 'partial') and x[1] >= 0.8:
+                stale.append(row(m, 'الطلب منفّذ (' + (m['tri'].get('evidence') or '')[:60] + ') بس البند ' + x[0] + ' لسّا «' + s[1] + '»', {'item': x[0], 'item_title': s[2][:120]}))
+                break
+    # ٢) منسي: طلب/خطأ ما انعمل، أقدم من ١٤ يوم، بلا بند ولا مهمّة
+    forgot = [row(m, 'ما انعمل وما إله بند ولا مهمّة — عمره ' + str(age(m)) + ' يوم')
+              for m in T if m['tri']['type'] in ('request', 'bug') and m['tri']['done'] in ('no', 'unknown') and age(m) > 14
+              and not (m['tri'].get('items') or m.get('items') or m.get('tlinks'))]
+    # ٣) متضارب/متعدّل لاحقاً: رسالة أحدث بكلمات إلغاء/تبديل على نفس البند ⇐ المعتمد هو الأحدث
+    by_item = collections.defaultdict(list)
+    for m in T:
+        for x in (m['tri'].get('items') or [])[:2]:
+            if x[1] >= 0.6:
+                by_item[x[0]].append(m)
+    conflict = []
+    for iid, L in by_item.items():
+        L = sorted(L, key=lambda m: m['date'] + m['time'])
+        for j, m in enumerate(L):
+            if j and CANCELRX.search(m['_txt'][:800]):
+                conflict.append({'item': iid, 'item_status': (st.get(iid) or ('', '', ''))[1], 'item_title': (st.get(iid) or ('', '', ''))[2][:120],
+                                 'later': row(m, 'رسالة أحدث فيها إلغاء/تبديل'), 'earlier': [row(e, '') for e in L[:j]][-3:]})
+                break
+    # ٤) ما بدنا: بنود ملغاة + رسائل إلغاء صريحة
+    unwanted = [{'id': i['id'], 'tool': t['code'], 'title': i['title'][:140]} for t in tools for i in t['items'] if i['status'] in ('cancelled', 'rejected', 'superseded')]
+    return {'stale_open': stale[:200], 'forgotten': sorted(forgot, key=lambda r: r['date'])[:300], 'conflicts': conflict[:150], 'unwanted': unwanted,
+            'counts': {'stale_open': len(stale), 'forgotten': len(forgot), 'conflicts': len(conflict), 'unwanted': len(unwanted)},
+            'method': 'مرشّحات آلية من فرز Sonnet + الخطط — كلّ سطر بدّه تأكيد جلسة (ما في إغلاق تلقائي)'}
+
+
 def workspaces(tools, msgs, lessons, rel, sstate, rels):
     os.makedirs(WS_DIR, exist_ok=True)
     pend_q = read(P('docs', 'أسئلة_مؤجلة_للمالك.md'))
@@ -816,8 +886,10 @@ def main():
     ready = readiness(tools)
     ws = workstreams(tools, ready)
     sstate = session_state(commits, sessions, msgs, inprog, rels, tools)
+    now = now_state()
     fps = fingerprints(tools)
     tri = triage(msgs, tools)
+    hyg = hygiene(msgs, tools)
     wsp = workspaces(tools, msgs, lessons, rel, sstate, rels)
 
     # النسبة العامة = مجموع الأوزان المنجزة ÷ مجموع الأوزان (الأداة الأكبر تزن أكثر — لا متوسّط بسيط)
@@ -879,7 +951,7 @@ def main():
         'commits': commits, 'sessions': sessions, 'shared_files_7d': shared,
         'lessons': lessons, 'in_progress': inprog,
         'relations': rel, 'msg_links': mlink, 'repeats': reps, 'weekly': wk,
-        'readiness': ready, 'workstreams': ws, 'session_state': sstate, 'fingerprints': fps, 'triage': tri, 'workspaces': wsp,
+        'readiness': ready, 'workstreams': ws, 'session_state': sstate, 'now': now, 'fingerprints': fps, 'triage': tri, 'hygiene': hyg, 'workspaces': wsp,
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w', encoding='utf8') as f:

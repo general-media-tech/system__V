@@ -9,8 +9,8 @@
   var H = function () { return global.CCH; };
   var RAW = 'https://raw.githubusercontent.com/general-media-tech/system__V/';
   var KIT_VER = 'kit-2';
-  var FORBID = /(^|\/)(sw\.js|gmt-core\.js|gmt-config\.js)$|\.sql$/;
-  var SKIP = /^(manifest\.json|CHANGES\.md|REPORT\.md|PROGRESS\.md|START\.md|PACKAGE.*\.md|README\.md|CONSTITUTION\.md|REQUESTS\.md|CONTEXT\.md|PLAN\.md|MISSING_FILES\.md)$/i;
+  var FORBID = /(^|\/)(sw\.js|gmt-core\.js|gmt-config\.js)$/, SQLF = /\.sql$/i;   // SQL = اقتراح بس (B1603: «بيعطيني مخرجات ومع اس كيو ال») — ما بيندمج ولا بيتنفّذ
+  var SKIP = /^(manifest\.json|CHANGES\.md|REPORT\.md|PROGRESS\.md|WORKLOG\.md|START\.md|PACKAGE.*\.md|README\.md|CONSTITUTION\.md|REQUESTS\.md|CONTEXT\.md|PLAN\.md|MISSING_FILES\.md)$/i;
   var STATES = { ready: 'جاهزة للتنزيل', downloaded: 'نزلت', external: 'قيد التنفيذ خارجياً', waiting: 'بانتظار استكمال', delivered: 'رجعت النتيجة', review: 'قيد مراجعة Claude Code',
     conflict: 'في تعارض', accepted: 'مقبولة', rejected: 'مرفوضة', correction: 'بدها تصحيح', stale: 'بدها تحديث الحزمة' };
   var ST_CLS = { accepted: 's-done', rejected: 'sA', conflict: 'sA', correction: 's-partial', stale: 's-partial', review: 's-studied', delivered: 's-studied' };
@@ -78,10 +78,10 @@
     if (!t) return [];
     var ids = (R.deleg || []).slice(), out = [];
     if (!ids.length) return out;
-    if (ids.length > 1) out.push({ scope: 'plan', key: 'P-' + code, title: 'الخطّة كاملة: ' + t.name, ids: ids, t: t });
+    if (ids.length > 1) out.push({ scope: 'plan', key: 'P-' + code, title: 'كلّ الجاهز بخطّة «' + t.name + '» (' + ids.length + ' بند) — نزّلها كلّها بحزمة وحدة', ids: ids, t: t });
     var byArm = {};
     ids.forEach(function (i) { var a = C.IDX()[i].it.arm; (byArm[a] = byArm[a] || []).push(i); });
-    Object.keys(byArm).forEach(function (a) { if (byArm[a].length > 1 && byArm[a].length < ids.length) out.push({ scope: 'arm', key: 'A-' + code + '-' + a, title: 'ذراع «' + a + '»', arm: a, ids: byArm[a], t: t }); });
+    Object.keys(byArm).forEach(function (a) { if (byArm[a].length > 1 && byArm[a].length < ids.length) out.push({ scope: 'arm', key: 'A-' + code + '-' + a, title: 'كلّ بنود ذراع «' + a + '» (' + byArm[a].length + ')', arm: a, ids: byArm[a], t: t }); });
     ids.forEach(function (i) { out.push({ scope: 'item', key: 'I-' + i, title: i, ids: [i], t: t, arm: C.IDX()[i].it.arm }); });
     return out;
   }
@@ -111,21 +111,23 @@
     return { package: pk.id, kit: pk.kit, scope: pk.scope, plan: { code: pk.tool, name: pk.toolName }, arm: pk.arm, items: pk.items, item: pk.items[0], tool: pk.tool,
       workstream: null, baseline_commit: pk.baseline, version: pk.version, center_built_at: pk.built, created: pk.created,
       owner_messages: pk.seqs, depends_on: [].concat.apply([], pk.itemObjs.map(function (x) { return x.it.refs || []; })),
-      allowed_files: pk.allowed, expected_files: pk.allowed, read_only_files: pk.reference, forbidden: ['sw.js', 'gmt-core.js', 'gmt-config.js', '*.sql', 'أيّ ملفّ غير allowed_files'],
+      allowed_files: pk.allowed, expected_files: pk.allowed, read_only_files: pk.reference, forbidden: ['sw.js', 'gmt-core.js', 'gmt-config.js', 'أيّ ملفّ غير allowed_files'], sql_policy: 'اقتراح بـsql/*.sql بس — بيراجعه Claude Code وبيوافق المالك قبل أيّ تنفيذ',
       fingerprints: fps, done: false };
   }
   function constitution(pk, ws) {
     var rules = (ws.rules || []).map(function (r) { return '- **' + r[0] + '** ' + r[1] + ' ⇐ ' + r[2]; }).join('\n');
     return ['# دستور العمل — ' + pk.id, '', '## ١) قواعد GMT العامّة (إلزامية)',
       '- النظام HTML/JS ثابت بلا بناء على GitHub Pages + قاعدة Supabase. الواجهة عربي RTL. المستودع عامّ ⇐ لا أسرار ولا أرقام زبائن ولا تفاصيل ثغرات بأيّ ملفّ.',
-      '- **صلاحياتك:** تعديل `allowed_files` بس. `read_only_files` للقراءة والفهم. ممنوع: sw.js · gmt-core.js · gmt-config.js · أيّ SQL/قاعدة بيانات · مكتبات جديدة · ملفّات جديدة بلا سبب مكتوب.',
+      '- **صلاحياتك:** تعديل `allowed_files` بس. `read_only_files` للقراءة والفهم. ممنوع: sw.js · gmt-core.js · gmt-config.js · مكتبات جديدة · ملفّات جديدة بلا سبب مكتوب.',
+      '- **قاعدة البيانات:** إذا المهمّة بدها تغيير بالقاعدة ⇐ اكتبه **اقتراح** بملفّ `sql/001_وصف.sql`: آمن للتكرار (IF NOT EXISTS) · بلا حذف بيانات · بلا أسرار · بلا صلاحية كتابة للزوّار (anon) · بلا بيانات تجريبية — واشرحه بـREPORT.md. **ما بيتنفّذ** إلّا بعد مراجعة Claude Code وموافقة المالك.',
       '- **لا توسيع للنطاق:** نفّذ المطلوب بـPLAN.md بس. اقتراحات التحسين ⇐ اكتبها بـREPORT.md، لا تنفّذها.',
       '- **لا إعادة هندسة:** ما تغيّر بنية الملفّات ولا أسماء الدوال/المتغيّرات/الـids ولا أحداث الأزرار الموجودة، وما تحذف وظيفة.',
       '- **المال والتشغيل الحسّاس:** ما تعتمد ولا تغيّر أيّ حساب مالي أو سعر أو كمّية مخزون أو ختم أو صلاحية تلقائياً. إذا المهمّة بتمسّها ⇐ وقّف: «بدّه Claude Code».',
       '- **البيانات والتكاملات:** ما تغيّر أسماء أعمدة أو جداول أو استدعاءات Supabase أو مفاتيح localStorage الموجودة.',
       '- **الغموض والتعارض:** لا تخمّن. «ناقصني: …» بـPROGRESS.md وكمّل المستقلّ. تعارض بين الطلب والكود ⇐ سجّله مع حلّين بلا تنفيذ.',
       '- **الواجهة:** موبايل 390px ولابتوب 1366px بلا تمرير أفقي · نصوص الموظفين لهجة سورية بسيطة · صفحات الزبائن فصحى بلا إيموجي · الأحدث فوق · زرّ رجوع آمن.',
-      '- **الاختبار والتسليم:** ما تدّعي اختبار ما صار · التسليم ZIP بالملفّات الكاملة + manifest.json + CHANGES.md + REPORT.md + PROGRESS.md.',
+      '- **الاختبار والتسليم:** ما تدّعي اختبار ما صار · التسليم ZIP بالملفّات الكاملة + manifest.json + **WORKLOG.md** + CHANGES.md + REPORT.md + PROGRESS.md.',
+      '- **WORKLOG.md إلزامي (طلب المالك B1608):** بعد كلّ خطوة اكتب فيه: شو عملت · كيف · البرومبت اللي انعطاك حرفياً · الملفّات · شو اختبرت · القرارات وسببها. تسليم بلا WORKLOG بيرجع «بدّه تصحيح».',
       '', '## ٢) قواعد خاصّة بهالخطّة (دروس من تصحيحات المالك السابقة)', rules || '- —', '',
       '## ٣) التمييز بين أنواع النصوص (بـREQUESTS.md)', '1. **طلب أصلي من المالك** — نصّه الحرفي. هو المرجع.', '2. **قرار/جواب المالك** — معتمد.', '3. **تفسير (Sonnet/الذكاء الاصطناعي)** — مساعدة للفهم، **مو قرار**.', '4. **بند بالخطّة** — صياغة Claude Code للطلب؛ إذا تعارض مع الطلب الأصلي، الطلب الأصلي أقوى وسجّل التعارض.', '5. **غير محسوم** — لا تنفّذه؛ اذكره بـREPORT.md.'].join('\n');
   }
@@ -175,14 +177,14 @@
       mode: multi ? 'Project' : 'Conversation',
       why: multi ? pk.items.length + ' مهامّ مترابطة وبتاخد أكتر من جلسة ⇐ Project «GMT — تنفيذ خارجي» بتعليمات ثابتة (أو محادثة جوّاه).' : 'مهمّة وحدة إلها بداية ونهاية ⇐ محادثة عادية (أو محادثة جوّا مشروع «GMT — تنفيذ خارجي»).',
       initial: ['مرحبا. رفعتلك ZIP فيه حزمة عمل كاملة لمشروع GMT (' + pk.id + ').', 'اقرا بهالترتيب قبل ما تكتب أيّ كود: START.md ⇐ CONSTITUTION.md ⇐ PLAN.md ⇐ REQUESTS.md (طلباتي الأصلية حرفياً) ⇐ CONTEXT.md ⇐ manifest.json ⇐ files/ (المسموح تعديله) ⇐ reference/ (للقراءة بس).',
-        'بعدين لخّصلي بـ٥ أسطر شو فهمت وشو رح تعدّل، وبلّش التنفيذ فوراً بلا ما تستنّى موافقتي. التزم بـCONSTITUTION.md حرفياً، وحدّث PROGRESS.md بعد كلّ خطوة. إذا شي ناقص: «ناقصني: …» وكمّل المستقلّ.'].join('\n'),
-      resume: 'أكمل. اقرا آخر PROGRESS.md وكمّل الحزمة ' + pk.id + ' من آخر نقطة. لا تعيد اللي خلص ولا توسّع المهمّة. أوّل سطر: «وصلت لـ… · باقي …». حدّث PROGRESS.md بعد كلّ خطوة.',
+        'بعدين لخّصلي بـ٥ أسطر شو فهمت وشو رح تعدّل، وبلّش التنفيذ فوراً بلا ما تستنّى موافقتي. التزم بـCONSTITUTION.md حرفياً، وحدّث PROGRESS.md وWORKLOG.md (شو عملت وكيف + هالبرومبت نفسه حرفياً) بعد كلّ خطوة. إذا شي ناقص: «ناقصني: …» وكمّل المستقلّ.'].join('\n'),
+      resume: 'أكمل. اقرا آخر PROGRESS.md وWORKLOG.md وكمّل الحزمة ' + pk.id + ' من آخر نقطة. لا تعيد اللي خلص ولا توسّع المهمّة. أوّل سطر: «وصلت لـ… · باقي …». حدّث PROGRESS.md وWORKLOG.md (مع هالبرومبت حرفياً) بعد كلّ خطوة.',
       inspect: ['فحص نهائي إلزامي للحزمة ' + pk.id + ' من أوّلها لآخرها (مو بس آخر تعديل) — اكتب REPORT.md:', 'A) وظيفي: كلّ متطلّب بـPLAN.md وREQUESTS.md ⇐ منفّذ؟ وين؟ فرق بين المطلوب والمنفّذ؟',
         'B) رجوع للخلف: قارن كلّ ملفّ بنسخته الأصلية بـfiles/ — انحذف/تعطّل شي؟ تغيّرت أسماء دوال أو ids أو أحداث؟ تغيير برّا النطاق؟', 'C) بنيوي: المراجع والاستدعاءات والروابط · ملفّات جديدة/محذوفة',
         'D) بصري (إذا واجهة): موبايل 390px · لابتوب 1366px · الحالات (فاضي/تحميل/خطأ)', 'E) كود: أخطاء · تكرار · سلامة', 'F) دليل الاختبار: شو اختبرت فعلاً ونتيجته · شو ما اختبرت وليش · شو لازم ينفحص ببيئة GMT. ممنوع ادّعاء اختبار ما صار.',
         'صلّح المشاكل ضمن النطاق وأعد الفحص، وسجّل الباقي.'].join('\n'),
       deliver: ['جهّز التسليم كـZIP واحد اسمه DELIVERY-' + pk.id + '.zip فيه:', '- الملفّات المعدّلة **كاملة** بنفس أسمائها (بالجذر أو بمجلّد files/) — من allowed_files بس', '- manifest.json نفسه مع "done": true/false و"changed_files" و"new_files" و"deleted_files"',
-        '- CHANGES.md: لكلّ ملفّ شو تغيّر وليش ووين + الدوال والـids المتأثّرة', '- REPORT.md: الفحص A–F + المشاكل الباقية + القيود + اللي ما انعمل + شو بدّه مراجعة Claude Code + توصيتك (مو اعتماد)', '- PROGRESS.md آخر نسخة',
+        '- CHANGES.md: لكلّ ملفّ شو تغيّر وليش ووين + الدوال والـids المتأثّرة', '- REPORT.md: الفحص A–F + المشاكل الباقية + القيود + اللي ما انعمل + شو بدّه مراجعة Claude Code + توصيتك (مو اعتماد)', '- PROGRESS.md آخر نسخة', '- **WORKLOG.md** (إلزامي): كلّ خطوة شو عملت وكيف + البرومبتات اللي انعطيتها حرفياً + شو اختبرت', '- sql/ (إذا المهمّة بدها تغيير بالقاعدة) — اقتراحات SQL بس، مع شرحها بـREPORT.md',
         'إذا ما بتقدر تعمل ZIP: أعطيني كلّ ملفّ ككتلة كود كاملة مع اسمه.'].join('\n')
     };
   }
@@ -190,13 +192,23 @@
     return ['# START — ' + pk.id, '', '- الحزمة: `' + pk.id + '` · نسخة الحقيبة ' + pk.kit, '- الخطّة: ' + pk.toolName + ' (`' + pk.tool + '`)' + (pk.arm ? ' · الذراع: ' + pk.arm : '') + ' · المهامّ: ' + pk.items.join(' · '),
       '- الأساس: commit `' + pk.baseline + '` · `' + pk.version + '` · انعملت ' + pk.created, '- طريقة التشغيل المقترحة: **' + T.mode + '** — ' + T.why, '',
       '## محتويات الحقيبة', '- CONSTITUTION.md — الدستور والقواعد (العامّة + الخاصّة بالخطّة)', '- PLAN.md — الهدف والخطوات ومعايير القبول ونقاط التوقّف', '- REQUESTS.md — طلبات المالك الأصلية حرفياً (مرتبطة مباشرة + سياق) + غير المحسوم',
-      '- CONTEXT.md — وصف الأداة · العلاقات · الملفّات المشتركة · المنفّذ والمفتوح · المشاكل المعروفة', '- PACKAGE.md — بطاقة كلّ مهمّة', '- manifest.json — الهويّة والبصمات والمسموح/الممنوع', '- PROGRESS.md — دفتر التقدّم (حدّثه بعد كلّ خطوة)',
+      '- CONTEXT.md — وصف الأداة · العلاقات · الملفّات المشتركة · المنفّذ والمفتوح · المشاكل المعروفة', '- PACKAGE.md — بطاقة كلّ مهمّة', '- manifest.json — الهويّة والبصمات والمسموح/الممنوع', '- PROGRESS.md — دفتر التقدّم (حدّثه بعد كلّ خطوة)', '- **WORKLOG.md — إلزامي: شو اشتغلت وكيف + البرومبتات حرفياً** (Claude Code بيقراه أوّل شي)',
       '- files/ — المسموح تعديله: ' + pk.allowed.join(' · '), '- reference/ — للقراءة بس: ' + (pk.reference.join(' · ') || '—'), '',
       '## ١) رسالة البداية', '```', T.initial, '```', '## ٢) الاستكمال', '```', T.resume, '```', '## ٣) الفحص النهائي', '```', T.inspect, '```', '## ٤) التسليم', '```', T.deliver, '```'].join('\n');
   }
   function progressMd(pk) {
     return ['# PROGRESS — ' + pk.id, '', 'نسبة تقديرية: 0% (مو دليل — الدليل الملفّات والاختبارات)', '', '## المهامّ', pk.itemObjs.map(function (x) { return '- [ ] ' + x.it.id + ' — ' + x.it.title.slice(0, 120); }).join('\n'),
       '', '## خلص', '-', '', '## ملفّات تغيّرت', '-', '', '## اختبارات نُفّذت / ما نُفّذت', '-', '', '## ناقصني', '-', '', '## الخطوة الجاية', '- ابدأ بـ' + pk.items[0]].join('\n');
+  }
+
+  /* (B1608 «يلزم اللي اشتغل يكتب شو اشتغل كيف اشتغل … يكتب فيه برونتات بحيث انت تقرا شو انجز وتفحص وتزامن») */
+  var NEED_DOCS = ['WORKLOG.md', 'CHANGES.md', 'REPORT.md'];
+  function worklogMd(pk) {
+    return ['# WORKLOG — ' + pk.id + ' (إلزامي — بدونه التسليم بيرجع)', '', '> اكتب هون **كلّ** شي عملته، خطوة بخطوة، بنفس اللحظة — Claude Code بيقرا هالملفّ أوّل شي ليفحص ويزامن.', '',
+      '## مين اشتغل', '- الأداة/النموذج: (Claude العادي · Project · نموذج تاني…)', '- بلّشت: · خلصت:', '',
+      '## البرومبتات اللي انعطت (حرفياً — من المالك أو منك لنفسك)', '~~~~text', '(الصق كلّ برومبت بالترتيب)', '~~~~', '',
+      '## الخطوات', '### خطوة ١ — ' + (pk.items[0] || ''), '- شو عملت:', '- كيف (الطريقة والسبب):', '- الملفّات اللي تغيّرت (الدالّة/السطر):', '- اختبرت شو ونتيجته (أو «ما اختبرت لأنّ…»):', '- قرار أخدته ولِيش:', '- مشكلة/شي ناقص:', '',
+      '## اللي ما انعمل ولِيش', '-', '', '## شو لازم Claude Code يفحص بالتحديد', '-'].join('\n');
   }
 
   /* ───── فحص الحداثة قبل التنزيل (B1600) */
@@ -217,7 +229,7 @@
       pk.allowed.concat(pk.reference).forEach(function (f) { if (F.files[f]) fps[f] = F.files[f].blob; });
       var man = manifestOf(pk, fps);
       z.file('START.md', startMd(pk, T)); z.file('CONSTITUTION.md', constitution(pk, ws)); z.file('PLAN.md', planMd(pk)); z.file('REQUESTS.md', requestsMd(pk, ws)); z.file('CONTEXT.md', contextMd(pk, ws));
-      z.file('PACKAGE.md', pk.itemObjs.map(function (x) { return H().pkgText(x.it, x.t); }).join('\n\n---\n\n')); z.file('PROGRESS.md', progressMd(pk)); z.file('manifest.json', JSON.stringify(man, null, 2));
+      z.file('PACKAGE.md', pk.itemObjs.map(function (x) { return H().pkgText(x.it, x.t); }).join('\n\n---\n\n')); z.file('PROGRESS.md', progressMd(pk)); z.file('WORKLOG.md', worklogMd(pk)); z.file('manifest.json', JSON.stringify(man, null, 2));
       pk.allowed.forEach(function (f) { if (F.files[f]) z.file('files/' + f, F.files[f].text); });
       pk.reference.forEach(function (f) { if (F.files[f]) z.file('reference/' + f, F.files[f].text); });
       if (F.missing.length) z.file('MISSING_FILES.md', 'ما قدرت نزّل: ' + F.missing.join(' · ') + '\nبالرابط: ' + RAW + pk.baseline + '/<اسم الملفّ>');
@@ -237,11 +249,12 @@
       if (!man) { box.innerHTML = '<div class="card note">⚠️ ما في <code>manifest.json</code> صالح — بدونه ما منعرف الحزمة ولا الأساس. اطلب من Claude العادي يرجّع الـmanifest كما هو (رسالة التسليم).</div>'; return null; }
       if (!man.item && (man.items || []).length) man.item = man.items[0];
       var C = H(), D = C.D, idOk = !expect || (man.items || [man.item]).some(function (i) { return expect.items.indexOf(i) >= 0; });
-      var allowed = man.allowed_files || [], rep = { ok: [], out: [], forb: [], missing: [], syntax: [], removed: [], moved: [], same: [], conflict: [], diffs: {}, baseSrc: {} };
+      var allowed = man.allowed_files || [], rep = { docMiss: NEED_DOCS.filter(function (d) { return !F[d] || F[d].replace(/\s/g, '').length < 40; }), ok: [], out: [], forb: [], sql: [], missing: [], syntax: [], removed: [], moved: [], same: [], conflict: [], diffs: {}, baseSrc: {} };
       var files = Object.keys(F).filter(function (k) { return !SKIP.test(k); });
       allowed.forEach(function (a) { if (files.indexOf(a) < 0) rep.missing.push(a); });
       return Promise.all(files.map(function (k) {
         if (FORBID.test(k)) { rep.forb.push(k); return; }
+        if (SQLF.test(k)) { rep.sql.push(k); return; }
         if (allowed.indexOf(k) < 0) { rep.out.push(k); return; }
         var se = syntaxErr(k, F[k]); if (se.length) rep.syntax.push([k, se]);
         return fetchText(encodeURI(k) + '?cc=' + Date.now()).then(function (cur) {
@@ -271,8 +284,10 @@
     if (!r.idOk) return ['rejected', 'Rejected', 'الحزمة مو لهالمكان — رفعتها بمساحة خطّة/بند تاني'];
     if (rep.forb.length) return ['rejected', 'Rejected', 'مرفوض — لمس ملفّات ممنوعة'];
     if (rep.syntax.length || rep.out.length) return ['correction', 'Needs correction', 'رجوع لـClaude العادي بتعليمات تصحيح'];
+    if (rep.sql.length) return ['review', 'Requires architecture review', 'فيه SQL مقترح (' + rep.sql.length + ') — Claude Code بيقراه وبيطابقه مع القاعدة وبياخد موافقتك قبل أيّ تنفيذ'];
     if (rep.removed.length) return ['review', 'Requires architecture review', 'بدّه مراجعة Claude Code — انحذفت دوال/عناصر'];
     if (!rep.ok.length) return ['correction', 'Needs correction', 'ما في تعديل فعلي على الملفّات المسموحة'];
+    if (rep.docMiss.length) return ['correction', 'Needs correction', 'ناقص ' + rep.docMiss.join(' · ') + ' — ابعتله «التسليم» ليكتب شو اشتغل وكيف والبرومبتات (B1608)'];
     if (rep.conflict.length) return ['conflict', 'Conflict — 3-way merge', 'في تعارض محتمل: الملفّ تغيّر بالمشروع بعد الأساس ⇐ دمج ثلاثي عند Claude Code (التحديثات الأحدث محفوظة، ما في استبدال)'];
     if (man.done === false) return ['waiting', 'Waiting for integration', 'Claude العادي قال ما خلّص — ابعتله «أكمل»'];
     return ['review', 'Accepted (initial)', 'قبول مبدئي ⇐ بانتظار مراجعة Claude Code والاختبارات (مو منجز لسّا)'];
@@ -284,7 +299,7 @@
       '- القرار المبدئي: **' + d[1] + '** — ' + d[2], '- انعدّل: ' + (rep.ok.map(function (k) { var x = rep.diffs[k]; return k + (x ? ' (+' + x.agent.add + '/−' + x.agent.del + ')' : ''); }).join(' · ') || '—'),
       '- تعارض محتمل (تغيّر بالمشروع بعد الأساس): ' + (rep.conflict.join(' · ') || '—'), '- برّا المسموح: ' + (rep.out.join(' · ') || '—'), '- ممنوع: ' + (rep.forb.join(' · ') || '—'),
       '- أخطاء صياغة: ' + (rep.syntax.map(function (s) { return s[0] + ': ' + s[1].join('؛ '); }).join(' | ') || '—'), '- انحذف: ' + (rep.removed.map(function (s) { return s[0] + ': ' + s[1].join(' '); }).join(' | ') || '—'),
-      '- ما انعدّل من المسموح: ' + (rep.missing.join(' · ') || '—'), '',
+      '- ما انعدّل من المسموح: ' + (rep.missing.join(' · ') || '—'), '- ناقص من «شو اشتغل وكيف»: ' + (rep.docMiss.join(' · ') || '—'), '', '## WORKLOG (شو اشتغل وكيف — من الذراع)', (r.F['WORKLOG.md'] || '— ما في').slice(0, 6000), '',
       'لـClaude Code: `python3 tools/cc_review_delivery.py --zip DELIVERY-' + (man.package || '') + '.zip` ⇐ دمج ثلاثي + اختبارات ⇐ القرار النهائي ⇐ تعليم البند بالخطّة وسجلّ العمل.'].join('\n');
   }
   function drawIntake(box, r, onDone) {
@@ -293,8 +308,8 @@
     var txt = reportText(r, d);
     box.innerHTML = '<div class="card"><h2>' + (d[0] === 'review' && /Accepted/.test(d[1]) ? '✅' : d[0] === 'rejected' ? '⛔' : '⚠️') + ' ' + esc(d[2]) + ' <span class="chip">' + esc(d[1]) + '</span></h2>' +
       '<div class="note">الحزمة <code>' + esc(r.man.package || '') + '</code> · ' + (r.man.items || [r.man.item]).map(C.idLink).join(' ') + ' · الأساس <code>' + esc(r.man.baseline_commit) + '</code> · المقارنة: ' + Object.keys(rep.baseSrc).map(function (k) { return esc(k) + ' ⇐ ' + esc(rep.baseSrc[k]); }).join(' · ') + '</div>' +
-      row(rep.ok, 'انعدّل', 's-done') + row(rep.conflict, 'تعارض محتمل', 'sA') + row(rep.forb, 'ممنوع', 'sA') + row(rep.out, 'برّا المسموح', 'sA') + row(rep.syntax, 'خطأ صياغة', 'sA') + row(rep.removed, 'انحذف', 's-partial') + row(rep.missing, 'ما انعدّل', '') + row(rep.same, 'نفس الأصل', '') +
-      ['CHANGES.md', 'REPORT.md', 'PROGRESS.md'].map(function (f) { return r.F[f] ? '<details><summary class="note">' + f + ' من Claude العادي</summary><div class="full">' + esc(r.F[f]) + '</div></details>' : ''; }).join('') +
+      row(rep.ok, 'انعدّل', 's-done') + row(rep.conflict, 'تعارض محتمل', 'sA') + row(rep.forb, 'ممنوع', 'sA') + row(rep.sql, 'SQL مقترح — ما بيتنفّذ بلا موافقتك', 's-partial') + row(rep.out, 'برّا المسموح', 'sA') + row(rep.syntax, 'خطأ صياغة', 'sA') + row(rep.removed, 'انحذف', 's-partial') + row(rep.missing, 'ما انعدّل', '') + row(rep.same, 'نفس الأصل', '') + row(rep.docMiss, 'ناقص (شو اشتغل وكيف)', 'sA') +
+      ['WORKLOG.md', 'CHANGES.md', 'REPORT.md', 'PROGRESS.md'].map(function (f) { return r.F[f] ? '<details' + (f === 'WORKLOG.md' ? ' open' : '') + '><summary class="note">' + (f === 'WORKLOG.md' ? '📒 شو اشتغل وكيف (WORKLOG)' : f + ' من Claude العادي') + '</summary><div class="full">' + esc(r.F[f]) + '</div></details>' : ''; }).join('') +
       '<div class="note" style="margin-top:6px">⚠️ هاد فحص أوّلي بالمتصفّح. <b>ما في اعتماد ولا دمج ولا نشر تلقائي</b> — ابعت الـZIP نفسه لأيّ جلسة Claude Code (A/B/C) وهي بتعمل الدمج الثلاثي والاختبارات وبتعلّم البند.</div>' +
       '<div class="row" style="margin-top:8px"><button class="btn red" type="button" data-cprep>📋 انسخ التقرير للجلسة</button></div></div>';
     box.querySelector('[data-cprep]').onclick = function () { C.copy(txt, this); };
@@ -303,25 +318,58 @@
   }
 
   /* ───── واجهة: لوحة مساحة التفويض (بتنحطّ جوّا كلّ خطّة) */
+  /* (B1607 «اجمع اكثر من مهمّة بنفس الخطه … انزلها كلها واشتغلها بره») — حزمة مختارة: أيّ بنود جاهزة من نفس الخطّة بحزمة وحدة */
+  function customs() { try { return JSON.parse(localStorage.getItem('cc_custom_scopes') || '{}'); } catch (e) { return {}; } }
+  function customScope(code, ids) {
+    var t = H().D.tools.find(function (x) { return x.code === code; }), key = 'S-' + code + '-' + ids.slice().sort().join('_').replace(/[^\w-]/g, '').slice(0, 80);
+    var c = customs(); c[key] = { code: code, ids: ids, at: new Date().toISOString() }; try { localStorage.setItem('cc_custom_scopes', JSON.stringify(c)); } catch (e) {}
+    return { scope: 'bundle', key: key, title: 'حزمة مختارة: ' + ids.length + ' بنود من ' + t.name, ids: ids, t: t };
+  }
+  function rowHTML(s, mine) {
+    var C = H(), esc = C.esc, last = mine.filter(function (p) { return p.key === s.key; })[0];
+    var ic = { plan: '📦', arm: '🦾', bundle: '🧺', item: '🧩' }[s.scope];
+    return '<div class="li ccx-row" data-key="' + esc(s.key) + '"><div class="h">' + ic + ' <b>' + esc(s.title) + '</b> ' +
+      (s.scope !== 'item' ? s.ids.map(C.idLink).join(' ') : C.chip(C.IDX()[s.ids[0]].it.status)) + (last ? ' <span class="chip ' + (ST_CLS[last.state] || '') + '">' + esc(STATES[last.state] || last.state) + ' · ' + esc(C.ago(last.updated || last.created)) + '</span>' : '') + '</div>' +
+      (s.scope === 'item' ? '<div class="t">' + esc(C.IDX()[s.ids[0]].it.title) + '</div><label class="note" style="cursor:pointer"><input type="checkbox" data-pick value="' + esc(s.ids[0]) + '"> ضمّه لحزمة مجمّعة</label>' : '') +
+      '<div class="row" style="margin-top:6px;flex-wrap:wrap;gap:6px"><button class="btn red" type="button" data-prep>⬇️ جهّز الحزمة</button>' +
+      '<label class="btn" style="cursor:pointer">📥 رجّع النتيجة<input type="file" data-up multiple accept=".zip,.html,.js,.json,.md,.sql" style="display:none"></label>' +
+      (last ? '<button class="btn" type="button" data-hist>🗂️ السجلّ (' + (last.deliveries || []).length + ' تسليم)</button>' : '') + '</div><div class="ccx-box"></div></div>';
+  }
   function panel(code) {
-    var C = H(), esc = C.esc, S = scopes(code), P = load();
+    var C = H(), S = scopes(code), P = load();
     if (!S.length) return '<div class="note">ما في بنود جاهزة لذراع خارجي بهالخطّة هلّق (يا خلصت، يا ناطرة بنود تانية، يا بتمسّ المال/القاعدة — هيك بتضلّ عند Claude Code).</div>';
     var mine = Object.keys(P).map(function (k) { return P[k]; }).filter(function (p) { return p.tool === code; }).sort(function (a, b) { return (b.created || '').localeCompare(a.created || ''); });
-    return '<div class="ccx" data-ccx="' + esc(code) + '">' +
-      '<div class="note">كلّ صفّ = مساحة مستقلّة: نزّل حزمتها ⇐ Claude العادي ⇐ رجّع النتيجة <b>بنفس الصفّ</b>. كذا حزمة بالتوازي عادي — كلّ وحدة بهويّتها.</div>' +
-      S.map(function (s) {
-        var last = mine.filter(function (p) { return p.key === s.key; })[0];
-        return '<div class="li ccx-row" data-key="' + esc(s.key) + '"><div class="h">' + (s.scope === 'plan' ? '📚' : s.scope === 'arm' ? '🦾' : '🧩') + ' <b>' + esc(s.title) + '</b> ' +
-          (s.scope !== 'item' ? s.ids.map(C.idLink).join(' ') : C.chip(C.IDX()[s.ids[0]].it.status)) + (last ? ' <span class="chip ' + (ST_CLS[last.state] || '') + '">' + esc(STATES[last.state] || last.state) + ' · ' + esc(C.ago(last.updated || last.created)) + '</span>' : '') + '</div>' +
-          (s.scope === 'item' ? '<div class="t">' + esc(C.IDX()[s.ids[0]].it.title) + '</div>' : '') +
-          '<div class="row" style="margin-top:6px;flex-wrap:wrap;gap:6px"><button class="btn red" type="button" data-prep>⬇️ جهّز الحزمة</button>' +
-          '<label class="btn" style="cursor:pointer">📥 رجّع النتيجة<input type="file" data-up multiple accept=".zip,.html,.js,.json,.md" style="display:none"></label>' +
-          (last ? '<button class="btn" type="button" data-hist>🗂️ السجلّ (' + (last.deliveries || []).length + ' تسليم)</button>' : '') + '</div><div class="ccx-box"></div></div>';
-      }).join('') + '</div>';
+    var cs = customs(), saved = Object.keys(cs).filter(function (k) { return cs[k].code === code && mine.some(function (p) { return p.key === k; }); }).map(function (k) { return scopeByKey(k); }).filter(Boolean);
+    var items = S.filter(function (s) { return s.scope === 'item'; }).length;
+    return '<div class="ccx" data-ccx="' + C.esc(code) + '">' +
+      '<div class="note">كلّ صفّ = مساحة مستقلّة: نزّل حزمتها ⇐ Claude العادي ⇐ رجّع النتيجة <b>بنفس الصفّ</b>. بدّك كذا شغلة سوا؟ «📦 كلّ الجاهز» فوق، أو علّم «ضمّه» على البنود اللي بدّك ياها و«🧺 اجمع المختار».</div>' +
+      (items > 1 ? '<div class="row" style="margin:6px 0;gap:6px;flex-wrap:wrap"><button class="btn" type="button" data-bundle disabled>🧺 اجمع المختار (0) بحزمة وحدة</button><button class="btn" type="button" data-pickall>☑️ علّم الكلّ</button></div>' : '') +
+      '<div class="ccx-custom">' + saved.map(function (s) { return rowHTML(s, mine); }).join('') + '</div>' +
+      S.map(function (s) { return rowHTML(s, mine); }).join('') + '</div>';
   }
-  function scopeByKey(key) { var code = key.replace(/^[PA]-/, '').split('-')[0]; if (/^I-/.test(key)) code = H().IDX()[key.slice(2)].t.code; return scopes(code).find(function (s) { return s.key === key; }); }
+  function scopeByKey(key) {
+    if (/^S-/.test(key)) { var c = customs()[key]; if (!c) return null; var t = H().D.tools.find(function (x) { return x.code === c.code; }), R = (H().D.readiness || {})[c.code] || { deleg: [] };
+      var ids = c.ids.filter(function (i) { return R.deleg.indexOf(i) >= 0 || H().IDX()[i]; }); return { scope: 'bundle', key: key, title: 'حزمة مختارة: ' + ids.length + ' بنود من ' + t.name, ids: ids, t: t }; }
+    var code = key.replace(/^[PA]-/, '').split('-')[0]; if (/^I-/.test(key)) code = H().IDX()[key.slice(2)].t.code; return scopes(code).find(function (s) { return s.key === key; });
+  }
   function bind(root) {
+    root.addEventListener('change', function (e) {
+      var pk = e.target.closest('[data-pick]'); if (!pk) return;
+      var cx = pk.closest('.ccx'), n = cx.querySelectorAll('[data-pick]:checked').length, b = cx.querySelector('[data-bundle]');
+      if (b) { b.disabled = n < 2; b.textContent = '🧺 اجمع المختار (' + n + ') بحزمة وحدة'; }
+    });
     root.addEventListener('click', function (e) {
+      var pa = e.target.closest('[data-pickall]');
+      if (pa) { var cx0 = pa.closest('.ccx'); cx0.querySelectorAll('[data-pick]').forEach(function (c) { c.checked = true; }); cx0.querySelector('[data-pick]').dispatchEvent(new Event('change', { bubbles: true })); return; }
+      var bu = e.target.closest('[data-bundle]');
+      if (bu) {
+        var cx = bu.closest('.ccx'), ids = Array.prototype.map.call(cx.querySelectorAll('[data-pick]:checked'), function (c) { return c.value; });
+        if (ids.length < 2) return;
+        var sc = customScope(cx.dataset.ccx, ids), wrap = cx.querySelector('.ccx-custom'), ex = wrap.querySelector('[data-key="' + sc.key + '"]');
+        if (!ex) { wrap.insertAdjacentHTML('afterbegin', rowHTML(sc, [])); ex = wrap.firstElementChild; }
+        ex.scrollIntoView({ block: 'center' }); ex.querySelector('[data-prep]').click();
+        return;
+      }
       var row = e.target.closest('.ccx-row'); if (!row) return;
       var S = scopeByKey(row.dataset.key), box = row.querySelector('.ccx-box'), C = H(), esc = C.esc;
       if (e.target.closest('[data-prep]')) {
