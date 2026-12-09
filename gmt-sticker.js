@@ -97,6 +97,23 @@
      الشكل هو الملصق القديم **حرفياً**: صفحة HTML نفسها التي كانت تُطبع (الصفوف والأنماط والنصوص كما كانت في guarantee.html قبل
      TASK-0195، بمظهر الطباعة: إطارٌ أسود ١px بلا ظلّ). ما بقي من TASK-0195 هو الإصلاح وحده: يُصوَّر ذلك الملصق كما هو ويوضع في
      ملفّ PDF صفحته بمقاس الملصق (كانت طباعة الهاتف تضعه صغيراً وسط A4) + مشاركة/طباعة/تنزيل + QR على الجهاز بدل خدمةٍ خارجية. ══ */
+  /* ══ (PRT-F03) الخطّ: Cairo المحلّي (lib/fonts) بدل Google Fonts — الإطار الخفيّ بلا عنوان (about:blank) فلا يحلّ المسارات النسبية ⇒ مساراتٌ مطلقة.
+     النطاقات = نفس gmt-render.js (FONT_FILES) كي لا يُسحَب حرفٌ إلى ملفّ لا يحوي شكله. المسار: مجلّد هذا السكربت إن عُرف، وإلّا مجلّد الصفحة. ══ */
+  var SELF = '';
+  try { var cs = document.currentScript; if (cs && cs.src) SELF = cs.src.replace(/[?#].*$/, '').replace(/[^\/]*$/, ''); } catch (e) {}
+  function fontAbs(rel) {
+    try { return new URL(rel, SELF || (location.origin + location.pathname.replace(/[^\/]*$/, ''))).href; }
+    catch (e) { try { return new URL(rel, location.href).href; } catch (e2) { return rel; } }
+  }
+  function fontFaceCss() {
+    return "@font-face{font-family:'Cairo';font-style:normal;font-weight:200 1000;font-display:block;" +
+             "src:url('" + fontAbs('lib/fonts/Cairo-var-arabic.woff2') + "') format('woff2');" +
+             "unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200F,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFF}" +
+           "@font-face{font-family:'Cairo';font-style:normal;font-weight:200 1000;font-display:block;" +
+             "src:url('" + fontAbs('lib/fonts/Cairo-var-latin.woff2') + "') format('woff2');" +
+             "unicode-range:U+0020-007E,U+00A0-00FF,U+0102,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+2215}";
+  }
+  
   var OLD_CSS =
     "body { font-family: 'Cairo', sans-serif; background: white; margin: 0; padding: 0; }" +
     ".sticker-wrapper { background: white; width: 600px; max-width: 600px; border: 1px solid #000; border-radius: 12px; padding: 20px; box-shadow: none; box-sizing: border-box; }" +
@@ -143,11 +160,14 @@
     document.body.appendChild(f);
     var d = f.contentDocument;
     d.open(); d.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
-      '<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">' +
+      '<style id="gmt-sticker-fonts">' + fontFaceCss() + '</style>' +
       '<style>' + OLD_CSS + '</style></head><body>' + oldHTML(o, as) + '</body></html>'); d.close();
     var el = d.querySelector('.sticker-wrapper');
     var ready = Promise.all([].map.call(d.images, function (im) { return im.complete ? 0 : new Promise(function (ok) { im.onload = im.onerror = ok; }); }));
-    var fnt = (d.fonts && d.fonts.ready) ? Promise.race([d.fonts.ready, new Promise(function (ok) { setTimeout(ok, 2500); })]) : Promise.resolve();
+    /* (PRT-F03) fonts.ready وحدها قد تُحَلّ قبل أن يبدأ التخطيط بطلب الملفّ ⇒ نطلب الوجهين العربيّ واللاتينيّ بوزنَي الملصق (٤٠٠/٧٠٠) صراحةً ثم fonts.ready؛ المهلة ٢٫٥ث كما كانت */
+    var fnt = (d.fonts && d.fonts.ready) ? Promise.race([
+      Promise.all(['400', '700'].reduce(function (a, w) { return a.concat([d.fonts.load ? d.fonts.load(w + ' 16px Cairo', '\u0627').catch(function () {}) : 0, d.fonts.load ? d.fonts.load(w + ' 16px Cairo', 'A').catch(function () {}) : 0]); }, [])).then(function () { return d.fonts.ready; }),
+      new Promise(function (ok) { setTimeout(ok, 2500); })]) : Promise.resolve();
     return Promise.all([ready, fnt, h2c()]).then(function (r) {
       if (!r[2]) throw new Error('مكتبة الرسم لم تُحمَّل');
       var bw = el.offsetWidth || 600, bh = el.offsetHeight || 320, k = Math.min((W - 2 * m) / bw, (H - 2 * m) / bh);
