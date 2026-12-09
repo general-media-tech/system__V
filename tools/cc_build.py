@@ -70,6 +70,9 @@ def arm_of(iid):
 _SPECS = None
 
 
+REVIEWED = set()   # (B1695) البنود اللي دراستها مراجَعة ✅ ⇐ مراحلها بنود بالخطّة
+
+
 def deleg_specs():
     """(B1657) القائمة المنظّمة docs/الخطط/حزم_Claude_العادي.md — المصدر الوحيد للتفويض: بند بلا مواصفة مكتوبة = للجلسة."""
     global _SPECS
@@ -85,23 +88,27 @@ def deleg_specs():
             if fn.endswith('.md') and fn != 'README.md':
                 tx = open(os.path.join(sd, fn), encoding='utf-8').read()
                 if re.search(r'^> الحالة: مراجَعة ✅', tx, re.M):
-                    texts.append(tx)
+                    texts.append(tx); REVIEWED.add(fn[:-3])
     cur, key = None, None
     for ln in '\n## \n'.join(texts).split('\n'):
-        m = re.match(r'^### ([A-Z]{2,6}-[A-Z]?\d+[a-z]?)\s*$', ln)
+        m = re.match(r'^### ([A-Z]{2,6}-[A-Z]?\d+[a-z]{0,2})\s*$', ln)
         if m:
-            cur = {'title': '', 'owner': '', 'now': '', 'files': [], 'read': [], 'steps': [], 'forbid': [], 'accept': [], 'traps': []}
+            cur = {'title': '', 'owner': '', 'now': '', 'files': [], 'read': [], 'steps': [], 'forbid': [], 'accept': [], 'traps': [], 'session': '', 'size': ''}
             _SPECS[m.group(1)] = cur; key = None; continue
         if ln.startswith('## '):
             cur = None; continue
         if cur is None:
             continue
         # (B1671 · معايير_Claude_العادي §١) + كلام المالك · الوضع الحالي · ممنوع
-        m = re.match(r'^- (العنوان|كلام المالك|الوضع الحالي|الملفّات|للقراءة|الخطوات|ممنوع|القبول|المزالق):\s*(.*)$', ln)
+        m = re.match(r'^- (العنوان|كلام المالك|الوضع الحالي|الملفّات|للقراءة|الخطوات|ممنوع|القبول|المزالق|للجلسة|الحجم):\s*(.*)$', ln)
         if m:
             k = {'العنوان': 'title', 'كلام المالك': 'owner', 'الوضع الحالي': 'now', 'الملفّات': 'files', 'للقراءة': 'read', 'الخطوات': 'steps',
-                 'ممنوع': 'forbid', 'القبول': 'accept', 'المزالق': 'traps'}[m.group(1)]
+                 'ممنوع': 'forbid', 'القبول': 'accept', 'المزالق': 'traps', 'للجلسة': 'session', 'الحجم': 'size'}[m.group(1)]
             v = m.group(2).strip()
+            if k == 'session':   # (B1695) «- للجلسة: لا» ⇐ تنفيذ خارجي · أيّ سبب تاني (مال/مخزون/قاعدة/معمارية) ⇐ للجلسة
+                cur[k] = '' if re.match(r'^(لا|—|-)?\s*$', v) else v; key = None; continue
+            if k == 'size':
+                cur[k] = v[:1]; key = None; continue
             if k in ('title', 'owner', 'now'):
                 cur[k] = v; key = None
             elif k in ('files', 'read'):
@@ -216,6 +223,8 @@ def delegable(it, t=None):
     """(seq B1694 حرفياً: «ما بدي تعطي اشياء بدها معماريه او شغل قوي او ذكاء الخارجيه … نصف الشغل ممكن يكون لانماذج الخارجيه … اشياء مي مخططه
     ومي موجهه بشكل دقيق … كلاود العادي … ما شغلته يحط دراسه او يدرس شغلته ينفذ فقط») — الخارجي بينفّذ بس: مواصفة **مكتوبة بإيد الجلسة**
     (حزم_Claude_العادي.md أو دراسة مراجَعة ✅). المواصفة المولَّدة من سطر الخطّة مو «موجّهة بدقّة» ⇐ البند بيروح لطابور الدراسة بالجلسات."""
+    if it['id'] in REVIEWED and not it.get('stage') and it['status'] in ('pending', 'studied', 'partial'):
+        return False, '✅ مدروس (docs/studies/' + it['id'] + '.md) ⇐ الشغل بمراحله ' + it['id'] + 'a…'
     ok, why = _code_delegable(it, t)
     if ok and (it.get('spec') or {}).get('auto'):
         it.pop('spec', None); ok, why = False, 'بدّه دراسة بالجلسة (مواصفة دقيقة) قبل ما يتنفّذ برّا'
@@ -247,6 +256,8 @@ def _code_delegable(it, t=None):
     if pk and pk['state'] in ('issued', 'waiting', 'needs_fix', 'review'):
         return False, 'عنده حزمة ' + pk['package'] + ' (' + pk['state'] + ') — ما بتنبعت حزمة تانية'
     sp = deleg_specs().get(it['id'])
+    if sp and sp.get('session'):
+        return False, '🧠 للجلسة (من الدراسة): ' + sp['session'][:80]
     if sp:
         if sp.get('missing'):
             return False, 'مواصفته فيها ملفّ مو موجود: ' + ' · '.join(sp['missing'])
@@ -359,6 +370,23 @@ def parse_plans(text=None):
             st = {'✅': 'done', '🟡': 'partial', '❓': 'owner'}.get(mark, 'pending')
             cur['items'].append({'id': iid, 'title': clean(line.lstrip('>- '), 260), 'src': '', 'size': '', 'deps': '',
                                  'status': st, 'status_txt': mark, 'line': i + 1, 'loose': True})
+    # (B1695 «انهي كل الدراسه … لحتى تصير العمليه وابلش انا تنزيلهم») مراحل الدراسة المراجَعة ⇐ بنود بالخطّة تحت البند الأمّ
+    specs = deleg_specs()
+    for t in tools:
+        have = {it['id'] for it in t['items']}
+        out = []
+        for it in t['items']:
+            out.append(it)
+            if it['id'] not in REVIEWED:
+                continue
+            if it['status'] == 'pending':
+                it['status'] = 'studied'
+            for sid in sorted(k for k in specs if re.match(re.escape(it['id']) + r'[a-z]$', k) and k not in have):
+                sp = specs[sid]
+                out.append({'id': sid, 'title': clean(sp['title'] or sid, 260), 'src': 'docs/studies/' + it['id'] + '.md', 'size': sp.get('size') if sp.get('size') in SIZE_W else 'ص',
+                            'deps': it['id'], 'status': 'done' if it['status'] == 'done' else 'pending', 'status_txt': '📝 مرحلة من دراسة ' + it['id'],
+                            'line': it['line'], 'stage': True, 'parent': it['id']})
+        t['items'] = out
     for t in tools:
         for it in t['items']:
             it['arm'] = arm_of(it['id'])
@@ -368,11 +396,15 @@ def parse_plans(text=None):
         cnt = collections.Counter()
         for it in t['items']:
             cnt[it['status']] += 1
-            if it['status'] == 'cancelled':
+            if it['status'] == 'cancelled' or it.get('stage'):
                 continue
             w = SIZE_W.get(it['size'], 0.5)
             w_all += w
-            w_done += w * CREDIT.get(it['status'], 0.0)
+            stg = [x for x in t['items'] if x.get('parent') == it['id']]
+            if stg and it['status'] != 'done':   # (B1695) البند المدروس بيتقدّم بنسبة مراحله الخالصة
+                w_done += w * sum(CREDIT.get(x['status'], 0.0) for x in stg) / len(stg)
+            else:
+                w_done += w * CREDIT.get(it['status'], 0.0)
         t['counts'] = dict(cnt)
         t['weight'] = round(w_all, 2)
         t['done_weight'] = round(w_done, 2)
