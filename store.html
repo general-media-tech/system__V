@@ -999,6 +999,32 @@ async function insertOrderToSupabase(orderData) {
     } catch(e) { console.warn('[GMT] استثناء أثناء حفظ الطلب:', e); return 'fail'; }
 }
 
+/* (seq B1624) صندوق صادر للطلبات: القاعدة الرئيسية واقفة ⇒ الطلب بيضلّ على جهاز الزبون وبينبعت لحاله (فتح المتجر · رجوع النت · كلّ دقيقتين)
+   order_number فريد بالقاعدة ⇒ إعادة الإرسال ما بتعمل طلب مكرّر (409 = وصل قبل) */
+const _OB_LS = 'gmt_store_outbox';
+function _orderOutbox() { try { const a = JSON.parse(localStorage.getItem(_OB_LS) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } }
+function _orderOutboxSave(a) { try { localStorage.setItem(_OB_LS, JSON.stringify(a.slice(-20))); } catch (_) {} }
+function _orderOutboxPush(orderData, msg) { const a = _orderOutbox().filter(x => x && x.o && x.o.id !== orderData.id); a.push({ o: orderData, m: msg || '', at: Date.now(), tg: false }); _orderOutboxSave(a); }
+let _obBusy = false;
+async function _orderOutboxFlush() {
+    if (_obBusy || !navigator.onLine) return; const a = _orderOutbox(); if (!a.length) return; _obBusy = true;
+    try {
+        const keep = [];
+        for (const x of a) {
+            if (!x || !x.o) continue;
+            if (Date.now() - (x.at || 0) > 30 * 864e5) continue;   // أقدم من شهر ⇒ انتهى
+            const r = await insertOrderToSupabase(x.o).catch(() => 'fail');
+            if (r === 'ok' || r === 'dup') { if (!x.tg && x.m) { await sendTG(x.m + '\n\n⏳ (وصل متأخّر — كانت القاعدة واقفة · الزبون أكّد بالواتساب)').catch(() => false); } }
+            else keep.push(x);
+        }
+        _orderOutboxSave(keep);
+    } finally { _obBusy = false; }
+}
+window.addEventListener('online', () => _orderOutboxFlush());
+setTimeout(() => _orderOutboxFlush(), 4000);
+setInterval(() => _orderOutboxFlush(), 120000);
+window.__gmtOutbox = { list: _orderOutbox, flush: _orderOutboxFlush };
+
 async function sendTG(msg) {
     if(!CONFIG.TELEGRAM_BOT_TOKEN||CONFIG.TELEGRAM_BOT_TOKEN==='...') return false;
     try { const r=await fetch(`https://api.telegram.org/bot${CONFIG.TELEGRAM_BOT_TOKEN}/sendMessage`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:CONFIG.TELEGRAM_CHAT_ID,text:msg,parse_mode:'HTML'})}); if(!r.ok) console.warn('[GMT] تعذّر إرسال إشعار تيليجرام:', r.status); return r.ok; }
@@ -1793,6 +1819,12 @@ async function submitOrder(name, phone, address, notes, payment) {
     if(tierInfo) msg+=`━━━━━━━━\n🪜 خصم الدرجات (فوق ${tierInfo.min} ${CONFIG.CURRENCY}) — ${tierInfo.off} ${CONFIG.CURRENCY}\n`;
     msg += `━━━━━━━━\n🚚 التوصيل: ${DELIVERY_FEE.toFixed(2)} ${CONFIG.CURRENCY}\n💰 <b>الإجمالي: ${total.toFixed(2)} ${CONFIG.CURRENCY}</b>\n💳 ${payment==='cod'?'عند الاستلام':payment==='whatsapp'?'واتساب':'شام كاش'}`;
     if(notes) msg+=`\n📝 ${_e(notes)}`;
+    const _waText = (how) => {
+        let t=`مرحباً، ${how} للطلب التالي:\n\nرقم الطلب: ${orderId}\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${address}\n\nالمنتجات:\n`;
+        store.cart.forEach(i=>{const vs=i.selectedVariants?.map(v=>(v.name||v.value||'')+(v.barcode?' ‹'+v.barcode+'›':'')).filter(Boolean).join(', ')||'';t+=`- ${i.name}${_pkgText(i)}${vs?` (${vs})`:''} (الكمية: ${i.qty}) — ${(parseFloat(i.price)*i.qty).toFixed(2)} ${CONFIG.CURRENCY}\n`;});
+        t+=`\n🚚 التوصيل: ${DELIVERY_FEE.toFixed(2)} ${CONFIG.CURRENCY}\n💰 الإجمالي: ${total.toFixed(2)} ${CONFIG.CURRENCY}\n\nملاحظات: ${notes||'لا يوجد'}`;
+        return t;
+    };
     if(payment==='cod') {
         /* (17 ت1) النسختان معاً لا بالتتابع — كانت النسخة الاحتياطيّة تؤخّر الحفظ الأساسي إن أبطأ الوسيط */
         const [localOk, supaRes] = await Promise.all([insertOrder(orderData),            // نسخة jsonbin عبر الوسيط (احتياط)
@@ -1800,8 +1832,17 @@ async function submitOrder(name, phone, address, notes, payment) {
         await sendTG(msg);
         const reached = supaRes==='ok' || supaRes==='dup' || localOk;   // وصل مخزناً واحداً على الأقل
         if (!reached) {
-            // (2026-08-26) لا رسالة نجاح مع إخفاق — نُبقي السلة ليُعيد الزبون الإرسال
-            showToast('تعذّر إرسال الطلب — تأكّد من الإنترنت وأعد المحاولة','error');
+            /* (seq B1624 · B1616 «الاوردرات لازم تضلّ شغّالة») القاعدة الرئيسية واقفة ⇒ كان الطلب «تعذّر» والزبون بيضيع.
+               الآن: نسخة كاملة بصندوق صادر على الجهاز (بتنبعت لحالها أوّل ما ترجع القاعدة) + الزبون بيكمّل الطلب نفسه بالواتساب */
+            if (!navigator.onLine) { showToast('ما في إنترنت — تأكّد من الاتصال وأعد المحاولة','error'); return; }
+            _orderOutboxPush(orderData, msg);
+            const cartSnapshot=[...store.cart];
+            const waText=_waText('أودّ تأكيد طلبي (الدفع عند الاستلام)');
+            gmtStoreTrack('order');
+            store.cart=[]; _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
+            showToast('تمّ حفظ طلبك ✓ — أكّده برسالة واتساب','success');
+            setTimeout(()=>GMTOpenExt(`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`),900);
+            setTimeout(()=>showInvoice({orderId,name,phone,address,notes,payment,items:cartSnapshot,subtotal,total}),1400);
             return;
         }
         const cartSnapshot=[...store.cart];
@@ -1816,9 +1857,8 @@ async function submitOrder(name, phone, address, notes, payment) {
         await sendTG(msg);
         const supaRes = await insertOrderToSupabase(orderData);
         if (supaRes==='fail') console.warn('[GMT] لم يُحفظ الطلب في القاعدة؛ يعتمد على رسالة واتساب:', orderId);
-        let waText=`مرحباً، ${payment==='shamcash'?'أود إكمال الدفع عبر شام كاش':'اكمال الطلب عبر واتساب'} للطلب التالي:\n\nرقم الطلب: ${orderId}\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${address}\n\nالمنتجات:\n`;
-        store.cart.forEach(i=>{const vs=i.selectedVariants?.map(v=>(v.name||v.value||'')+(v.barcode?' ‹'+v.barcode+'›':'')).filter(Boolean).join(', ')||'';waText+=`- ${i.name}${_pkgText(i)}${vs?` (${vs})`:''} (الكمية: ${i.qty}) — ${(parseFloat(i.price)*i.qty).toFixed(2)} ${CONFIG.CURRENCY}\n`;});
-        waText+=`\n🚚 التوصيل: ${DELIVERY_FEE.toFixed(2)} ${CONFIG.CURRENCY}\n💰 الإجمالي: ${total.toFixed(2)} ${CONFIG.CURRENCY}\n\nملاحظات: ${notes||'لا يوجد'}`;
+        const waText=_waText(payment==='shamcash'?'أود إكمال الدفع عبر شام كاش':'اكمال الطلب عبر واتساب');
+        if (supaRes==='fail') _orderOutboxPush(orderData, msg);   /* (B1624) يتسجّل بالنظام لحاله لمّا ترجع القاعدة */
         gmtStoreTrack('order'); if (_storeCoupon && _storeCoupon.kind === 'campaign') gmtStoreTrack('coupon');   /* (B1324) قياس الحملة */
         try { window.GMTStoreRef && GMTStoreRef.claim(phone, orderId); } catch(_){}   /* (seq B1326) جاي من رابط ترشيح ⇐ ترشيح «بالانتظار» */
         store.cart=[]; _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
