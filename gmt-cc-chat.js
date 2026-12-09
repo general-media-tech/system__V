@@ -38,7 +38,7 @@
       return new Promise(function (ok) { var t = d.transaction(ST, 'readwrite'); t.objectStore(ST).put(m); t.oncomplete = ok; t.onerror = ok; });
     });
   }
-  function remove(m) {   // ما في حذف نهائي: بتروح لسلّة المحادثة (بترجع بزرّ)
+  function remove(m) {   // الحذف ⇐ سلّة المحادثة (بترجع بزرّ)
     try { var T = JSON.parse(localStorage.getItem(TRASH) || '[]'); T.unshift(Object.assign({}, m, { imgs: (m.imgs || []).length ? ['(' + m.imgs.length + ' صورة — محفوظة بالسلّة على هالجهاز)'] : [], deleted_at: new Date().toISOString() })); localStorage.setItem(TRASH, JSON.stringify(T.slice(0, 200))); } catch (e) {}
     try { var B = JSON.parse(localStorage.getItem(TRASH + '_full') || '[]'); B.unshift(m); localStorage.setItem(TRASH + '_full', JSON.stringify(B.slice(0, 20))); } catch (e) {}
     return db().then(function (d) {
