@@ -166,4 +166,14 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   if (net && code) console.log('  ⚠ P32: ما قدرت اقرا home.json (شبكة) — شغّل node tools/make_share_pages.js --check يدوياً');
   else ok(code === 0, 'P32: كلّ منتج بالمتجر إله صفحة مشاركة محدّثة (node tools/make_share_pages.js): ' + out.trim().slice(0, 300)); }
 
+/* ── P37 (B1649 «استفيد من اللي غلط معنا اليوم من القاعدة … حط أكتر من رادع لما يتكرّر»): القاعدة انقفلت (402) لأنّ صور منسوخة للموقع
+   ضلّت بالتخزين + إكسلات/وسائط بالأرشيف. أيّ ملفّ جديد بيرفع للتخزين ⇐ لازم ينضاف هون **عن قصد** (مع: وين بتنمسح؟ مين بينسخها للموقع؟)
+   ⇐ ما في رفع جديد بيتسرّب بصمت. القائمة = حالة ٩ ك١ ٢٠٢٦. ── */
+{ const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', '..');
+  const KNOWN = ['admin_site.html', 'inventory.html', 'orders.html', 'pos.html', 'purchase.html', 'store.html', 'ما_يجب_شراؤه.html', 'gmt-buyplans.js', 'gmt-euparcels.js', 'gmt-inbound.js', 'gmt-packages.js', 'gmt-photoboard.js', 'gmt-podocs.js', 'gmt-signpad.js', 'gmt-staff.js', 'gmt-store-sync.js', 'admin_store.html', 'gmt-enrich-queue.js'];
+  const re = /storage\/v1\/object\/(?!public|sign|list|info)|\.storage\.from\([^)]*\)\.upload\(|\bstorage\b[^\n]{0,80}\.upload\(/;
+  const now = fs.readdirSync(R).filter(f => /^(.*\.html|gmt-.*\.js)$/.test(f)).filter(f => { try { return re.test(fs.readFileSync(path.join(R, f), 'utf8')); } catch (_) { return false; } });
+  const extra = now.filter(f => KNOWN.indexOf(f) < 0);
+  ok(!extra.length, 'P37: ما في مكان رفع جديد للتخزين بلا مراجعة (حدّ الملفّات — توقّف ٩ ك١): ' + (extra.join(' · ') || 'تمام (' + now.length + ' معروف)')); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
