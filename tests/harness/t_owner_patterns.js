@@ -210,4 +210,12 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   ok(/function nextNo\(D\)/.test(x) && /'GMT-PKG-' \+ nextNo\(D\)/.test(x) && /function dlvName/.test(x), 'P41ب: الحزم مرقّمة متسلسلة والتسليم بنفس الرقم + r');
   ok(/packages', re\.sub/.test(rv), 'P41ج: الاستلام بينسخ التسليم للأرشيف الخاصّ'); }
 
+/* ── P42 (B1671 «قص البرونتات ما بصير تنقص عند اي حد سواء انا اللي عم الصقها هون عم الصقها هنيك»):
+   حدّ اللصق ٢٠٬٠٠٠ بالمحادثة بيقصّ قبل ما يوصل ⇐ حارس بيكشفه فوراً بالأرشفة · ولا عرض بالنظام بيقصّ بلا «اعرض الكلّ» */
+{ const g = path.join(ROOT, 'tools/paste_guard.py'), oa = fs.readFileSync(path.join(ROOT, 'tools/owner_archive_add.py'), 'utf8'), ch = fs.readFileSync(path.join(ROOT, 'gmt-cc-chat.js'), 'utf8');
+  const s = fs.existsSync(g) ? fs.readFileSync(g, 'utf8') : '';
+  ok(/LIMIT = 20000/.test(s) && /def cut_report/.test(s), 'P42: حارس القصّ موجود (حدّ ٢٠٬٠٠٠)');
+  ok(/from paste_guard import cut_report/.test(oa) && /وصلت مقطوعة بالإرسال/.test(oa), 'P42ب: الأرشفة بتكشف اللصقة المقطوعة وبتكتبها بالحالة');
+  ok(!/m\.text\.slice\(0, 1500\) \+ '…' :/.test(ch) && /اعرض الكلّ/.test(ch), 'P42ج: محادثة المركز ما بتقصّ النصّ بلا «اعرض الكلّ»'); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

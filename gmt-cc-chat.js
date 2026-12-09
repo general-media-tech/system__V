@@ -168,7 +168,7 @@
           var s = m.sup || {};
           return '<div class="li cb-m" data-id="' + esc(m.id) + '"><div class="h"><span class="chip">' + esc(KL[s.kind || m.kind] || m.kind) + '</span> ' + (s.tool ? '<code>' + esc(s.tool) + '</code> ' + (s.session ? H().sc(s.session) : '') : '') + ' · ' + esc(H().ago(m.at)) + ' · ' +
             (m.sent ? '<span class="chip s-done">انبعت ' + esc(H().ago(m.sent)) + '</span>' : '<span class="chip s-partial">على هالجهاز بس</span>') + '</div>' +
-            (m.text ? '<div class="t" style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(m.text.length > 1500 ? m.text.slice(0, 1500) + '…' : m.text) + '</div>' : '') +
+            (m.text ? '<div class="t" style="white-space:pre-wrap;overflow-wrap:anywhere">' + (m.text.length > 1500 ? esc(m.text.slice(0, 1500)) + '<details class="more"><summary>… اعرض الكلّ (' + m.text.length + ' حرف — محفوظ كامل)</summary>' + esc(m.text.slice(1500)) + '</details>' : esc(m.text)) + '</div>' : '') +
             ((m.imgs || []).length ? '<div class="row" style="flex-wrap:wrap;gap:6px">' + m.imgs.map(function (d) { return '<img src="' + d + '" alt="" style="max-width:120px;max-height:120px;border-radius:8px">'; }).join('') + '</div>' : '') +
             '<div class="note cb-sup">🧠 ' + esc(s.route || '…') + (s.items && s.items.length ? '<br>بنود قريبة: ' + s.items.map(function (x) { return H().idLink(x.id) + ' <span class="chip">' + esc(x.status) + '</span>'; }).join(' · ') : '') +
             (s.warn && s.warn.length ? '<br>⚠️ ' + s.warn.join('<br>⚠️ ') : '') + (m.answer ? '<div class="li" style="margin-top:6px"><b>جواب العقل:</b> ' + m.answer + '</div>' : '') + '</div>' +

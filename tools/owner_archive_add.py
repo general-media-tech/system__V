@@ -125,6 +125,14 @@ def main():
     o = a.parse_args()
     ts = o.ts or datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
     text = open(o.text_file, encoding='utf-8').read().strip('\n')
+    # (seq B1671) «ما بصير تنقص عند اي حد» ⇐ لصقة وصلت مقطوعة عند ٢٠٬٠٠٠ ⇐ الحالة بتقولها صراحةً
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from paste_guard import cut_report
+        for n, tail in cut_report(text):
+            o.status += ' · ⚠️ وصلت مقطوعة بالإرسال (%d حرف) عند «…%s» — طُلب الباقي من المالك' % (n, tail[-40:])
+            print('⚠️ لصقة مقطوعة (%d حرف) — اطلب الباقي من المالك فوراً' % n, file=sys.stderr)
+    except ImportError:
+        pass
     px = PFX.get(o.session, 'X')
     num = last_id() + 1
     down = None
