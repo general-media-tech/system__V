@@ -59,6 +59,7 @@ def main():
     ap.add_argument('delivery', nargs='?')
     ap.add_argument('--apply', action='store_true')
     ap.add_argument('--no-record', action='store_true', help='بلا تسجيل بسجلّ الحزم (للتجربة بس)')
+    ap.add_argument('--brief', action='store_true', help='(B1686) ملخّص قصير بأقلّ توكنز: القرار + الملفّات + diff --stat + أوّل REPORT')
     a = ap.parse_args()
     if a.zip:
         import zipfile
@@ -198,7 +199,15 @@ def main():
         cc_packages.record({'package': rep['package'], 'plan': rep.get('plan'), 'items': [i for i in rep['items'] if i], 'baseline': base,
                             'state': st, 'note': d[0] + ' — ' + d[1], 'merged': rep['merged'][:30]})
         rep['registry'] = st
-    print(json.dumps(rep, ensure_ascii=False, indent=2))
+    if a.brief:
+        # (B1686 «تختصر توكينز قدر الامكان») — الوثائق الطويلة ⇐ أوّلها بس · والفرق ⇐ إحصاء لكلّ ملفّ
+        rep['docs'] = {k: (v[:1500] + ('…' if len(v) > 1500 else '')) for k, v in rep['docs'].items() if k in ('REPORT.md', 'CHANGES.md')}
+        try:
+            import subprocess
+            rep['diffstat'] = subprocess.run(['git', '-C', ROOT, 'diff', '--stat', '--'] + list(rep.get('merged') or []), capture_output=True, text=True).stdout.strip()[-2000:] if a.apply else None
+        except Exception:
+            pass
+    print(json.dumps(rep, ensure_ascii=False, indent=None if a.brief else 2))
     return 0 if d[0].startswith('Accepted') else 1
 
 

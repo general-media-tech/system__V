@@ -175,8 +175,11 @@ def delegable(it, t=None):
     # (B1677) مواصفة مولَّدة من الخطّة
     if t is None or it.get('loose') or it['status'] == 'partial':
         return False, 'للجلسة'
-    if it['size'] not in ('ص', 'و'):
-        return False, 'كبير — للجلسة (Sonnet إذا مدروس · Opus إذا بدّه دراسة)'
+    # (B1683 «تكون موسعه مو طلب خفيف») البند المدروس (🔬) بينعطى مهما كان حجمه — دراسته مكتوبة بخلفيّته
+    if it['size'] not in ('ص', 'و') and it['status'] != 'studied':
+        return False, 'كبير بلا دراسة مكتوبة — للجلسة (Sonnet إذا مدروس · Opus إذا بدّه دراسة)'
+    if re.search(r'دراس|ناطر|بانتظار|بعد [A-Z]{2,6}-', it.get('status_txt') or '') and it['status'] != 'studied':
+        return False, 'ناطر دراسة أو بند تاني — للجلسة'
     if it['arm'] in ('دراسات', 'مراحل'):
         return False, 'دراسة/مرحلة — للجلسة'
     if '❓' in (it.get('deps') or ''):
@@ -207,7 +210,7 @@ def status_of(cell):
     head = c[:3]
     if '✅' in head:
         return 'done'
-    if '🟡' in head:
+    if '🟡' in head or '◐' in head:
         return 'partial'
     if '❓' in head:
         return 'owner'
@@ -732,6 +735,8 @@ def item_anchors(t):
             continue
         toks = [w for w in re.findall(r'[A-Za-z_][A-Za-z0-9_.]{3,}', it['title']) if w.lower() not in stop and not w.endswith(('.html', '.js'))
                 and (re.search(r'[A-Z_.]', w[1:]) or len(w) >= 8)][:6]
+        # (B1683 «ادرس كل شيء فصل كل شيء») + العبارات العربية بين «» من العنوان (نصوص الواجهة) ⇐ وين بالكود
+        toks += [q.strip() for q in re.findall(r'«([^»]{3,30})»', it['title']) if not re.search(r'[.…]', q)][:4]
         hits = []
         for w in toks:
             for f, ls in texts.items():

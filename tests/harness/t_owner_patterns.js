@@ -245,4 +245,9 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   ok(fs.existsSync(path.join(ROOT, 'tools/cc_pull_delivery.py')) && /gmt_cc_deliveries/.test(cl) && /PB-B32/.test(cl), 'P45ب: السحب أوّل كلّ دور (PB-B32) + أداة التجميع');
   ok(/data-snew/.test(x) && /ابدأ من الأوّل/.test(x), 'P45ج: «نزّل نسخة جديدة كاملة (ابدأ من الأوّل)» لأيّ خطّة عندها حزمة مفتوحة (B1682)'); }
 
+/* ── P46 (B1684 «بعد ما تكتمل عندك خطه بتراجع كل شيء فيها … قارنه بالطلبات» + «فحص للبنيه داخل متصفح حقيقي» · B1686 «تختصر توكينز قدر الامكان») */
+{ const cl = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8'), rv = fs.readFileSync(path.join(ROOT, 'tools/cc_review_delivery.py'), 'utf8'), x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8');
+  ok(fs.existsSync(path.join(ROOT, 'tools/cc_plan_review.py')) && fs.existsSync(path.join(ROOT, 'tests/harness/plan_browser.js')) && /cc_plan_review\.py/.test(cl), 'P46: مراجعة الخطّة لمّا تكمل قدّام الطلبات + متصفّح حقيقي (B1684)');
+  ok(/--brief/.test(rv) && /مختصر \(B1686\)/.test(x) && /sql\/NN_/.test(x), 'P46ب: التسليم بأقلّ توكنز — ملفّات كاملة + SQL بملفّات + وثائق قصيرة + --brief (B1686)'); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
