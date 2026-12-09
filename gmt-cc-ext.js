@@ -268,6 +268,38 @@
       return z.generateAsync({ type: 'blob' }).then(function (b) { return { blob: b, man: man }; });
     });
   }
+  /* (seq B1689 «لما عم نزل الملف ما فيني ارجع انزله مره ثانيه … ممكن اضيع النسخه») نسخة من كلّ ZIP نزل بتنحفظ بالجهاز (IndexedDB)
+     ⇐ «⬇️ نزّل نفس الملف مرّة تانية» بيرجّع نفس الملف بالضبط · وإذا ما في نسخة (نزل قبل هالتحديث) ⇐ بنفس الرقم والبنود */
+  function zdb() {
+    return new Promise(function (ok, no) {
+      try { var r = indexedDB.open('gmt_cc_zips', 1); r.onupgradeneeded = function () { r.result.createObjectStore('z'); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; } catch (e) { no(e); }
+    });
+  }
+  function putZip(id, blob, name) {
+    return zdb().then(function (db) { return new Promise(function (ok) { var t = db.transaction('z', 'readwrite'); t.objectStore('z').put({ blob: blob, name: name, at: new Date().toISOString() }, id); t.oncomplete = function () { ok(true); }; t.onerror = function () { ok(false); }; }); }).catch(function () { return false; });
+  }
+  function getZip(id) {
+    return zdb().then(function (db) { return new Promise(function (ok) { var q = db.transaction('z').objectStore('z').get(id); q.onsuccess = function () { ok(q.result || null); }; q.onerror = function () { ok(null); }; }); }).catch(function () { return null; });
+  }
+  function redownload(p) {
+    return getZip(p.id).then(function (hit) {
+      if (hit && hit.blob) { download(hit.blob, hit.name || (p.id + '.zip')); upsert(p, {}, { ev: 'redownload', from: 'device', simple: 1 }); return 'same'; }
+      var C = H(), t = C.D.tools.find(function (x) { return x.code === p.tool; }); if (!t) return Promise.reject(new Error('الخطّة ' + p.tool + ' مو موجودة'));
+      var ids = (p.items || []).filter(function (i) { return C.IDX()[i]; }); if (!ids.length) return Promise.reject(new Error('بنود الحزمة مو موجودة بالخطّة هلّق'));
+      var pk;
+      return wsData(p.tool).catch(function () {}).then(function () {
+        pk = buildPkg({ scope: p.scope || 'plan', key: p.key || ('P-' + p.tool), title: t.name, ids: ids, t: t, arm: p.arm || null });
+        pk.id = p.id; pk.created = p.created || pk.created;   // نفس الرقم ⇐ التسليم بيرجع لنفس الحزمة
+        return freshness(pk);
+      }).then(function (F) { return zipPkg(pk, F); }).then(function (z) {
+        var T = texts(pk);
+        return loadZip().then(function (Z) { return Z.loadAsync(z.blob); }).then(function (zz) { zz.file('00_ابدأ_هون.md', startHere(pk, T)); return zz.generateAsync({ type: 'blob' }); }).then(function (blob) {
+          var nm = 'GMT_' + p.tool + '_' + String(pk.created).slice(0, 10) + '_نسخة.zip';
+          download(blob, nm); putZip(p.id, blob, nm); upsert(p, {}, { ev: 'redownload', from: 'rebuild', simple: 1 }); return 'rebuilt';
+        });
+      });
+    });
+  }
   function download(blob, name) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
@@ -423,7 +455,7 @@
       if (b) {
         var pk2 = box._pk, F2 = box._F; b.disabled = true; b.textContent = '⏳ عم جهّز…';
         zipPkg(pk2, F2).then(function (z) {
-          download(z.blob, pk2.id + '.zip');
+          download(z.blob, pk2.id + '.zip'); putZip(pk2.id, z.blob, pk2.id + '.zip');
           upsert(pk2, { state: 'external', updated: new Date().toISOString(), downloaded: new Date().toISOString(), size: z.blob.size, files: pk2.allowed, fresh: F2.ok, manifest: z.man }, { ev: 'download', fresh: F2.ok });
           global.__ccLastKit = { id: pk2.id, size: z.blob.size, man: z.man };
           b.textContent = '✔ نزلت — ارفعها بمحادثة جديدة'; b.disabled = false;
@@ -562,6 +594,12 @@
     if (st.changed.length) out.push('<button class="btn red" type="button" data-supd>📋 برومبت التحديث فوق الملف القديم (' + st.changed.length + ')</button>');
     /* (B1682 «كمل خطه جديده وبنزلها وبرجع ببدا من البدايه») — أيّ خطّة عندها حزمة مفتوحة ⇐ فيك تبلّش من جديد بنسخة كاملة */
     if (st.open.length && st.all.length) out.push('<button class="btn" type="button" data-snew>⬇️ نزّل نسخة جديدة كاملة (ابدأ من الأوّل)</button>');
+    /* (B1690 «يكتب لي تنزيل مره اخرى لحتى اعرف انه انا هذا منزله من قبل») */
+    st.open.forEach(function (p) {
+      var n = 1 + (p.history || []).filter(function (h) { return h.ev === 'redownload'; }).length;
+      out.push('<span class="chip s-studied" data-sredl-was>📥 نزّلتها قبل · ' + esc(C.ago(p.downloaded || p.created)) + (n > 1 ? ' · ' + n + ' مرّات' : '') + '</span>' +
+        '<button class="btn" type="button" data-sredl="' + esc(p.id) + '" title="' + esc(p.id) + '">⬇️ تنزيل مرّة أخرى' + (st.open.length > 1 ? ' (' + (p.items || []).length + ' بند)' : '') + '</button>');
+    });
     if (st.open.length) out.push('<label class="btn" style="cursor:pointer">⬆️ ارفع النتيجة<input type="file" data-sup multiple accept=".zip,.html,.js,.json,.md,.css" hidden></label>');
     out.push('</div><div class="ccs-box"></div></div>');
     return out.join('');
@@ -598,7 +636,8 @@
         return zipPkg(pk, F).then(function (z) {
           var T = texts(pk);
           return loadZip().then(function (Z) { return Z.loadAsync(z.blob); }).then(function (zz) { zz.file('00_ابدأ_هون.md', startHere(pk, T)); return zz.generateAsync({ type: 'blob' }); }).then(function (blob) {
-            download(blob, 'GMT_' + code + '_' + pk.created.slice(0, 10) + (S.scope === 'delta' ? '_جديد' : '') + '.zip');
+            var nm = 'GMT_' + code + '_' + pk.created.slice(0, 10) + (S.scope === 'delta' ? '_جديد' : '') + '.zip';
+            download(blob, nm); putZip(pk.id, blob, nm);
             if (full) st.open.forEach(function (o) { upsert(o, { state: 'superseded', updated: new Date().toISOString(), superseded_by: pk.id }, { ev: 'superseded', by: pk.id, simple: 1 }); });
             upsert(pk, { state: 'external', updated: new Date().toISOString(), downloaded: new Date().toISOString(), size: blob.size, files: pk.allowed, fresh: F.ok, manifest: z.man }, { ev: 'download', fresh: F.ok, simple: 1 });
           });
@@ -623,6 +662,10 @@
             upsert(p2, { manifest: Object.assign({}, p2.manifest, { item_fp: fp }), updated: new Date().toISOString() }, { ev: 'update_prompt', ids: st2.changed, simple: 1 }); up.textContent = '✅ انتسخ — الصقه بنفس المحادثة القديمة'; setTimeout(function () { simple(el); }, 2500); };
           try { (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt2) : Promise.reject()).then(done2, function () { if (global.GMTAsk) GMTAsk.prompt('انسخ هالنصّ والصقه بنفس المحادثة:', { value: txt2 }).then(done2); }); } catch (_) {}
         }); return; }
+      var rd = e.target.closest('[data-sredl]');
+      if (rd) { var pid = rd.getAttribute('data-sredl'), po = load()[pid]; if (!po) return; rd.disabled = true; rd.textContent = '⏳ عم جهّز…';
+        redownload(po).then(function (how) { rd.disabled = false; rd.textContent = how === 'same' ? '✅ نزل نفس الملف مرّة أخرى' : '✅ نزل مرّة أخرى بنفس الرقم والبنود'; setTimeout(function () { simple(el); }, 2000); },
+          function (er) { rd.disabled = false; rd.textContent = '⬇️ تنزيل مرّة أخرى'; if (global.GMTAsk) GMTAsk.alert('ما قدرت نزّله: ' + (er && er.message || er)); }); return; }
       var nw = e.target.closest('[data-snew]');
       if (nw) { dl(nw.closest('.ccs-row').dataset.code, nw, true).then(function () { simple(el); }, function (er) { nw.disabled = false; nw.textContent = '⬇️ نزّل نسخة جديدة كاملة (ابدأ من الأوّل)'; if (global.GMTAsk) GMTAsk.alert('ما قدرت جهّز الملف: ' + (er && er.message || er)); }); return; }
       var b = e.target.closest('[data-sdl]');
@@ -645,5 +688,5 @@
   }
 
   global.CCX = { panel: panel, bind: bind, board: board, simple: simple, planState: planState, scopes: scopes, buildPkg: buildPkg, freshness: freshness, zipPkg: zipPkg, intake: intake, decide: decide, drawIntake: drawIntake,
-    load: load, shipDelivery: shipDelivery, STATES: STATES, texts: texts, readFiles: readFiles, loadZip: loadZip, gitBlob: gitBlob, wsData: wsData };
+    load: load, shipDelivery: shipDelivery, redownload: redownload, getZip: getZip, STATES: STATES, texts: texts, readFiles: readFiles, loadZip: loadZip, gitBlob: gitBlob, wsData: wsData };
 })(window);
