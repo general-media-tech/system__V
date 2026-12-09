@@ -226,6 +226,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   ok(/docs\/معايير_Claude_العادي\.md/.test(x) && /STANDARDS\.md/.test(sb), 'P43ب: المعايير بتنزل مع حزمة CCX ومع سكيل الإيجنت الصغير');
   const pk = fs.readFileSync(path.join(ROOT, 'docs/الخطط/حزم_Claude_العادي.md'), 'utf8').split(/\n(?=### )/).slice(1).map(function (b) { return b.split(/\n## /)[0]; });
   const bad = pk.filter(function (b) { return !/خالص|بدّه Claude Code/.test(b.split('\n')[0]) && !['- الملفّات:', '- الخطوات:', '- القبول:', '- المزالق:'].every(function (k) { return b.indexOf(k) >= 0; }); }).map(function (b) { return b.split('\n')[0]; });
+  ok((fs.readFileSync(path.join(ROOT, 'tests/harness/t_command_center.js'), 'utf8').match(/cc_review_delivery\.py'\), '--no-record'/g) || []).length >= 3, 'P43د: اختبار المركز ما بيسجّل حزم وهمية بالسجلّ الحقيقي (--no-record)');
   ok(pk.length >= 3 && !bad.length, 'P43ج: كلّ تذكرة كاملة (الملفّات · الخطوات · القبول · المزالق)' + (bad.length ? ' — ناقصة: ' + bad.join(' · ') : '')); }
 
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

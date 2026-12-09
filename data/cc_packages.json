@@ -54,6 +54,34 @@
    ],
    "at": "2026-12-09T13:23:40+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-I-WAR-F04-bb5bfd48-202612091320",
+   "plan": {
+    "code": "WAR",
+    "name": "الكفالة"
+   },
+   "items": [
+    "WAR-F04"
+   ],
+   "state": "dropped",
+   "note": "حدث من تشغيل اختبار t_command_center (مو تسليم حقيقي) — انلغى · الاختبار صار بـ--no-record (B1672)",
+   "session": "B",
+   "at": "2026-12-09T14:32:24+00:00"
+  },
+  {
+   "package": "GMT-PKG-I-STO-D17-de00c3b2-202612091323",
+   "plan": {
+    "code": "STO",
+    "name": "المتجر"
+   },
+   "items": [
+    "STO-D17"
+   ],
+   "state": "dropped",
+   "note": "حدث من تشغيل اختبار t_command_center (مو تسليم حقيقي) — انلغى · الاختبار صار بـ--no-record (B1672)",
+   "session": "B",
+   "at": "2026-12-09T14:32:24+00:00"
   }
  ]
 }

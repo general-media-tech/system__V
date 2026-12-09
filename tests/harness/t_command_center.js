@@ -32,7 +32,7 @@ ok(D.weekly && D.weekly.baseline && typeof D.weekly.overall_before === 'number' 
   fs.writeFileSync(path.join(T, 'm.json'), JSON.stringify({ baseline_commit: Hd, allowed_files: ['gmt-syserr.js'] }));
   fs.writeFileSync(path.join(T, 'd', 'gmt-syserr.js'), '// arm\n' + cp.execFileSync('git', ['-C', ROOT, 'show', Hd + ':gmt-syserr.js']).toString());
   fs.writeFileSync(path.join(T, 'd', 'sw.js'), 'x');
-  let out; try { out = cp.execFileSync('python3', [path.join(ROOT, 'tools', 'cc_review_delivery.py'), '--manifest', path.join(T, 'm.json'), path.join(T, 'd')]).toString(); } catch (e) { out = e.stdout.toString(); }
+  let out; try { out = cp.execFileSync('python3', [path.join(ROOT, 'tools', 'cc_review_delivery.py'), '--no-record', '--manifest', path.join(T, 'm.json'), path.join(T, 'd')]).toString(); } catch (e) { out = e.stdout.toString(); }
   const r = JSON.parse(out);
   ok(r.merged.includes('gmt-syserr.js') && r.rejected.includes('sw.js') && !/^قبول/.test(r.verdict), '(م٥) الاستلام: دمج ثلاثي للمسموح · رفض الممنوع · ما في قبول مع ملفّ مرفوض');
 }
@@ -54,7 +54,7 @@ ok(/6ف\./.test(fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8')) && /cc_no
   fs.writeFileSync(path.join(T, 'm.json'), JSON.stringify({ baseline_commit: Hd, allowed_files: ['gmt-syserr.js'], done: true }));
   fs.writeFileSync(path.join(T, 'd', 'gmt-syserr.js'), '// arm\n' + cp.execFileSync('git', ['-C', ROOT, 'show', Hd + ':gmt-syserr.js']).toString());
   fs.writeFileSync(path.join(T, 'd', 'sql', '001_x.sql'), 'select 1;');
-  let out; try { out = cp.execFileSync('python3', [path.join(ROOT, 'tools', 'cc_review_delivery.py'), '--manifest', path.join(T, 'm.json'), path.join(T, 'd')]).toString(); } catch (e) { out = e.stdout.toString(); }
+  let out; try { out = cp.execFileSync('python3', [path.join(ROOT, 'tools', 'cc_review_delivery.py'), '--no-record', '--manifest', path.join(T, 'm.json'), path.join(T, 'd')]).toString(); } catch (e) { out = e.stdout.toString(); }
   const r = JSON.parse(out);
   ok(r.sql.length === 1 && r.merged.includes('gmt-syserr.js') && /architecture/.test(r.decision), '(م١١د) SQL مقترح ⇐ بيتنسخ للمراجعة · ما بيتنفّذ · القرار مراجعة الجلسة');
 }
@@ -165,7 +165,7 @@ print(json.dumps({'miss':miss,'file':f,'pkg':man['package'],'n':len(N),'wl':wl})
       const ir = await pg.evaluate(r => document.querySelector(r + ' .ccx-box').innerText, row);
       ok(/Accepted/.test(ir) && !/Rejected/.test(ir) && /مو منجز لسّا|Claude Code/.test(ir), '(د٤) الرفع بنفس الصفّ ⇐ قبول مبدئي بس (مو منجز قبل Claude Code)');
       ok(await pg.evaluate(k => { const P = JSON.parse(localStorage.getItem('cc_pkgs') || '{}'); return Object.values(P).some(p => p.key === k && (p.deliveries || []).length && p.history.length >= 2); }, key), '(د٥) دورة الحياة انسجّلت (تنزيل ⇐ رفع ⇐ قرار)');
-      let rv; try { rv = cp.execFileSync('python3', [path.join(ROOT, 'tools', 'cc_review_delivery.py'), '--zip', dz]).toString(); } catch (e) { rv = e.stdout.toString(); }
+      let rv; try { rv = cp.execFileSync('python3', [path.join(ROOT, 'tools', 'cc_review_delivery.py'), '--no-record', '--zip', dz]).toString(); } catch (e) { rv = e.stdout.toString(); }
       const R = JSON.parse(rv);
       ok(/^Accepted/.test(R.decision) && R.merged.includes(info.file) && !R.rejected.length, '(د٦) فحص Claude Code: دمج ثلاثي نظيف ⇐ ' + R.decision + ' (' + info.file + ')');
     }
