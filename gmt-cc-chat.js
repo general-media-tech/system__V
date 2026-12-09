@@ -8,6 +8,11 @@
 (function (global) {
   'use strict';
   var DB = 'gmt_cc_chat', ST = 'msgs', LSK = 'cc_chat_fallback', TRASH = 'cc_chat_trash';
+  var DRK = 'cc_drafts';   /* مسوّدات تبويب «+ طلب/ملاحظة» بمركز القيادة */
+  function drafts() { try { return JSON.parse(localStorage.getItem(DRK) || '[]') || []; } catch (e) { return []; } }
+  function draftsUnsent() {
+    return drafts().map(function (d, j) { return d && !d.sent && d.text ? { id: 'D' + String(d.at || '').replace(/\D/g, '').slice(0, 14), at: d.at || new Date().toISOString(), kind: /برومبت/.test(d.kind || '') ? 'prompt' : /خطأ|إصلاح/.test(d.kind || '') ? 'bug' : 'request', text: '[' + (d.kind || 'مسوّدة') + (d.tool ? ' · ' + d.tool : '') + ' · من «+ طلب/ملاحظة»]\n' + d.text, imgs: [], draft: j } : null; }).filter(Boolean);
+  }
   var KINDS = [['auto', '🧠 خلّي العقل يحدّد'], ['request', '📝 طلب'], ['bug', '🐞 خطأ'], ['prompt', '📜 برومبت/وثيقة'], ['question', '❓ سؤال'], ['idea', '💡 فكرة/بدّي'], ['image', '🖼️ صورة'], ['note', '🗒️ ملاحظة']];
   var KL = {}; KINDS.forEach(function (k) { KL[k[0]] = k[1]; });
   function H() { return global.CCH; }
@@ -211,8 +216,14 @@
       var m = T.splice(+b.dataset.undo, 1)[0]; try { localStorage.setItem(TRASH + '_full', JSON.stringify(T)); } catch (er) {}
       if (m) put(m).then(draw);
     };
-    function unsent() { return all().then(function (L) { return L.filter(function (m) { return !m.sent; }).reverse(); }); }
-    function markSent(L) { var t = new Date().toISOString(); return Promise.all(L.map(function (m) { m.sent = t; return put(m); })).then(draw); }
+    /* (seq B1623 «خود البرومبتات من المكان الي حطيته انا فيه») مسوّدات «+ طلب/ملاحظة» (cc_drafts) بتنضمّ لنفس الحزمة — ما في شي بيضلّ عالق بالجهاز */
+    function unsent() { return all().then(function (L) { return L.filter(function (m) { return !m.sent; }).reverse().concat(draftsUnsent()); }); }
+    function markSent(L) {
+      var t = new Date().toISOString(), D = drafts(), dirty = false;
+      L.forEach(function (m) { if (m.draft != null && D[m.draft]) { D[m.draft].sent = t; dirty = true; } });
+      if (dirty) try { localStorage.setItem(DRK, JSON.stringify(D)); } catch (e) {}
+      return Promise.all(L.filter(function (m) { return m.draft == null; }).map(function (m) { m.sent = t; return put(m); })).then(draw);
+    }
     $('#cb-cp').onclick = function () { var b = this; unsent().then(function (L) { if (!L.length) { $('#cb-n').textContent = 'كلّ شي انبعت.'; return; } H().copy(L.map(pack).join('\n\n———\n\n'), b); }); };
     $('#cb-zip').onclick = function () {
       var b = this; unsent().then(function (L) {
@@ -227,6 +238,7 @@
         }).catch(function (er) { b.disabled = false; $('#cb-n').textContent = 'ما قدرت جهّز الـZIP: ' + (er && er.message || er); });
       });
     };
+    { var nd = draftsUnsent().length; if (nd) $('#cb-n').textContent = '+ ' + nd + ' مسوّدة من «+ طلب/ملاحظة» لسّا ما انبعتت — بتنضاف تلقائياً لـ«📦 ابعت للجلسات».'; }
     draw();
   }
   global.CCChat = { view: view, supervise: supervise, all: all, put: put, bundle: bundle, brainBrief: brainBrief };

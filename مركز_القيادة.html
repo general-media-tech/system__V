@@ -744,7 +744,7 @@ textarea{width:100%;min-height:140px}
     $('#as').onclick = function () {
       var t = $('#ax').value; if (!t.trim()) { $('#an').textContent = 'اكتب شي أوّل.'; return; }
       var d = { kind: $('#ak').value, tool: $('#at').value, text: t, at: new Date().toISOString(), sent: false };
-      drafts.push(d); lsSet('cc_drafts', drafts); copy(pack(d), $('#as')); $('#ax').value = ''; $('#an').textContent = 'انحفظت بهالجهاز وانتسخت — الصقها بالمحادثة.'; drawD();
+      drafts.push(d); lsSet('cc_drafts', drafts); copy(pack(d), $('#as')); $('#ax').value = ''; $('#an').textContent = 'انحفظت وانتسخت — بتوصل للجلسات لحالها مع «📦 ابعت للجلسات» بتبويب 💬 محادثة.'; drawD();
     };
     drawD();
   }

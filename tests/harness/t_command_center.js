@@ -117,7 +117,8 @@ ok(!/gmt_owner_log/.test(src.replace(/<!--[\s\S]*?-->/g, '')), '(١ط) الصف�
     await pg.evaluate(() => { location.hash = '#clean'; }); await pg.waitForTimeout(400);
     ok(await pg.evaluate(() => ['#cl-stale', '#cl-conf', '#cl-forgot', '#cl-rep', '#cl-unw'].every(s => document.querySelector(s))), '(م١١و) تبويب تنظيف الطلبات بأقسامه الخمسة');
     if (w === 390) { // م١١: المحادثة — نصّ + صورة ⇐ إشراف العقل ⇐ ZIP للجلسات ⇐ استلام بأيّ جلسة
-      await pg.evaluate(() => { location.hash = '#chat'; }); await pg.waitForTimeout(800);
+      await pg.evaluate(() => { localStorage.setItem('cc_drafts', JSON.stringify([{ kind: 'برومبت جديد', tool: 'PUR', text: 'المرحلة الثانية: تنفيذ نظام إدارة الاستلام (اختبار)', at: '2026-12-08T10:00:00.000Z', sent: false }])); location.hash = '#chat'; }); await pg.waitForTimeout(800);
+      ok(await pg.evaluate(() => /1 مسوّدة/.test(document.querySelector('#cb-n').textContent)), '(B1623) المحادثة بتنبّه لمسوّدات «+ طلب/ملاحظة» اللي ما انبعتت');
       await pg.fill('#cb-t', 'زر الطباعة ما عم يشتغل بصفحة الكفالة لما اطبع الفاتورة');
       const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
       await pg.setInputFiles('#cb-img', [{ name: 'a.png', mimeType: 'image/png', buffer: png }]); await pg.waitForTimeout(500);
@@ -128,7 +129,8 @@ ok(!/gmt_owner_log/.test(src.replace(/<!--[\s\S]*?-->/g, '')), '(١ط) الصف�
       const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 15000 }), pg.click('#cb-zip')]);
       const os = require('os'), zp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cci_')), 'inbox.zip'); await dl.saveAs(zp);
       const ing = cp.execFileSync('python3', [path.join(ROOT, 'tools', 'cc_inbox_ingest.py'), '--zip', zp]).toString();
-      ok(/زر الطباعة ما عم يشتغل/.test(ing) && /🖼️/.test(ing) && /1 رسالة/.test(ing), '(م١١ط) «ابعت للجلسات» ⇐ ZIP ⇐ أيّ جلسة بتستلمه حرفياً مع الصورة');
+      ok(/زر الطباعة ما عم يشتغل/.test(ing) && /🖼️/.test(ing) && /2 رسالة/.test(ing), '(م١١ط) «ابعت للجلسات» ⇐ ZIP ⇐ أيّ جلسة بتستلمه حرفياً مع الصورة');
+      ok(/المرحلة الثانية: تنفيذ نظام إدارة الاستلام/.test(ing) && await pg.evaluate(() => !!JSON.parse(localStorage.getItem('cc_drafts'))[0].sent), '(B1623) مسوّدة «+ طلب/ملاحظة» انضمّت للحزمة نفسها وانعلّمت «انبعت»');
       await pg.waitForTimeout(400);
       ok(await pg.evaluate(() => /انبعت/.test(document.querySelector('.cb-m').innerText)), '(م١١ي) الرسالة صارت «انبعت»');
     }
