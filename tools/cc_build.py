@@ -905,6 +905,46 @@ WS_DIR = P('data', 'cc_ws')
 GENERAL_RULES = ['P2', 'P5', 'P9', 'P10', 'P15', 'P17', 'P20', 'P33']
 
 
+# ─────────────────────────── (B1660 · ق١) «ولا رسالة بلا حالة» — الطلبات اللي ضاعت مبارح (B1544 · B1553) بلا ولا سطر
+FINAL_ST = re.compile(r'^\s*(✅|منفّذ|منفَّذ|منجز|أُجيب|انجاوب|❌|🚫)')
+
+
+def plan_coverage():
+    """كلّ seq مذكور بالخطط أو بصندوق الوارد (سطر لحاله · مجال B1494–B1517 · أوّل خانة بجدول الرسائل)."""
+    cov = {'A': set(), 'B': set(), 'C': set(), '': set()}
+    files = [P('handoffs', 'PLAN-B.md'), P('handoffs', 'TASK-A0580.md')] + sorted(glob.glob(P('docs', 'الخطط', '*.md')))
+    src = '\n'.join(read(f) for f in files if os.path.exists(f))
+    for s, a, b in re.findall(r'(?<![\w-])([ABC])(\d{3,4})\s*[–-]\s*[ABC]?(\d{3,4})(?!\d)', src):
+        if 0 <= int(b) - int(a) < 80:
+            cov[s].update(range(int(a), int(b) + 1))
+    for s, k in re.findall(r'(?<![\w-])([ABC])(\d{3,4})(?!\d)', src):
+        cov[s].add(int(k))
+    for line in src.split('\n'):
+        if line.startswith('|'):
+            first = line.split('|')[1]
+            for a, b in re.findall(r'(?<![\w-])(\d{3,4})\s*[–-]\s*(\d{3,4})(?!\d)', first):
+                if 0 <= int(b) - int(a) < 80:
+                    cov[''].update(range(int(a), int(b) + 1))
+            for k in re.findall(r'(?<![\w-])(\d{3,4})(?!\d)', first):
+                cov[''].add(int(k))
+    return cov
+
+
+def unstatused(msgs, since=1051):
+    """رسالة (من seq B1051 «ولا رسالة تضيع») حالتها بالأرشيف مو نهائية **و** ما إلها ولا ذكر بالخطط/الوارد ⇐ ضايعة."""
+    cov = plan_coverage()
+    out = []
+    for m in msgs:
+        k = re.sub(r'\D', '', m.get('seq') or '')
+        if not k or int(k) < since or FINAL_ST.search(m.get('status') or ''):
+            continue
+        if int(k) in cov.get(m['session'], set()) or int(k) in cov['']:
+            continue
+        out.append({'id': m['id'], 'seq': k, 'date': m['date'], 'session': m['session'], 'status': (m.get('status') or '')[:60],
+                    'summary': clean(m.get('_txt') or m.get('preview') or '', 140)})
+    return sorted(out, key=lambda r: int(r['seq']))
+
+
 def tool_kws(t):
     return {w for w in toks(t['name'] + ' ' + t['files']) if len(w) >= 4}
 
@@ -1038,6 +1078,8 @@ def main():
     fps = fingerprints(tools)
     tri = triage(msgs, tools)
     hyg = hygiene(msgs, tools)
+    hyg['nostatus'] = unstatused(msgs)
+    hyg['counts']['nostatus'] = len(hyg['nostatus'])
     wsp = workspaces(tools, msgs, lessons, rel, sstate, rels)
 
     # النسبة العامة = مجموع الأوزان المنجزة ÷ مجموع الأوزان (الأداة الأكبر تزن أكثر — لا متوسّط بسيط)
