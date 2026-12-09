@@ -58,6 +58,7 @@ def main():
     ap.add_argument('--zip', help='ZIP التسليم كما رجّعه Claude العادي (فيه manifest.json) — أيّ جلسة A/B/C بتستلمه مباشرة (seq B1602)')
     ap.add_argument('delivery', nargs='?')
     ap.add_argument('--apply', action='store_true')
+    ap.add_argument('--no-record', action='store_true', help='بلا تسجيل بسجلّ الحزم (للتجربة بس)')
     a = ap.parse_args()
     if a.zip:
         import zipfile
@@ -178,6 +179,14 @@ def main():
     else:
         d = ('Accepted', 'قبول مبدئي ⇐ شغّل الاختبارات')
     rep['decision'], rep['verdict'] = d
+    # (B1660 · ق٢) سجلّ الحزم الدائم — نتيجة كلّ استلام بتنكتب بالمستودع (مو بجهاز المالك)
+    if not a.no_record and rep.get('package'):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import cc_packages
+        st = {'Rejected': 'rejected', 'Needs correction': 'needs_fix', 'Waiting for integration': 'waiting'}.get(d[0], 'review')
+        cc_packages.record({'package': rep['package'], 'plan': rep.get('plan'), 'items': [i for i in rep['items'] if i], 'baseline': base,
+                            'state': st, 'note': d[0] + ' — ' + d[1], 'merged': rep['merged'][:30]})
+        rep['registry'] = st
     print(json.dumps(rep, ensure_ascii=False, indent=2))
     return 0 if d[0].startswith('Accepted') else 1
 

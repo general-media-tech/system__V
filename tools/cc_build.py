@@ -108,9 +108,27 @@ def deleg_specs():
     return _SPECS
 
 
+_PKG = None
+
+
+def pkg_items():
+    """(B1660 · ق٢) آخر حالة لكلّ بند بسجلّ الحزم الدائم data/cc_packages.json."""
+    global _PKG
+    if _PKG is None:
+        sys.path.insert(0, os.path.join(ROOT, 'tools'))
+        import cc_packages
+        _PKG = cc_packages.state_by_item()
+    return _PKG
+
+
 def delegable(it):
     if it['status'] not in ('pending', 'studied', 'partial'):
         return False, ''
+    pk = pkg_items().get(it['id'])
+    if pk and pk['state'] == 'verified':
+        return False, 'انعمل بحزمة ' + pk['package'] + ' (متحقّق) — ممنوع يتكلّف من جديد'
+    if pk and pk['state'] in ('issued', 'waiting', 'needs_fix', 'review'):
+        return False, 'عنده حزمة ' + pk['package'] + ' (' + pk['state'] + ') — ما بتنبعت حزمة تانية'
     sp = deleg_specs().get(it['id'])
     if not sp:
         return False, 'للجلسة (ما إله مواصفة بـحزم_Claude_العادي.md)'
@@ -1060,6 +1078,10 @@ def last_change(path):
 
 
 def main():
+    global PKGS
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    import cc_packages
+    PKGS = sorted(cc_packages.state_by_package().values(), key=lambda p: p['at'], reverse=True)
     tools, plan_src = parse_plans()
     tasks, task_src = parse_tasks()
     msgs = parse_archive()
@@ -1135,13 +1157,17 @@ def main():
             'messages_archived': len(msgs), 'messages_max_seq': seqs[-1] if seqs else 0,
             'messages_seq_gaps': gaps[:200], 'messages_seq_missing': sum(b - a + 1 for a, b in gaps),
             'delegable': sum(1 for it in allitems if it.get('delegable')),
+            # (B1660 · ق٢/ق٦) من سجلّ الحزم الدائم: «بانتظار التحقّق» · «عند الوكلاء»
+            'pkgs_review': sum(1 for p in PKGS if p['state'] == 'review'),
+            'pkgs_out': sum(1 for p in PKGS if p['state'] in ('issued', 'waiting', 'needs_fix')),
+            'pkgs_verified': sum(1 for p in PKGS if p['state'] == 'verified'),
             'lessons': len(lessons), 'releases': len(rels), 'commits_total': tot,
         },
         'tools': tools, 'tasks': tasks, 'releases': rels[:400],
         'commits': commits, 'sessions': sessions, 'shared_files_7d': shared,
         'lessons': lessons, 'in_progress': inprog,
         'relations': rel, 'msg_links': mlink, 'repeats': reps, 'weekly': wk,
-        'readiness': ready, 'workstreams': ws, 'session_state': sstate, 'now': now, 'fingerprints': fps, 'triage': tri, 'hygiene': hyg, 'workspaces': wsp,
+        'readiness': ready, 'workstreams': ws, 'session_state': sstate, 'now': now, 'fingerprints': fps, 'triage': tri, 'hygiene': hyg, 'packages': PKGS[:200], 'workspaces': wsp,
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w', encoding='utf8') as f:

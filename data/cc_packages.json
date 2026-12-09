@@ -1,0 +1,41 @@
+{
+ "events": [
+  {
+   "package": "PKG-ADJ-20261209",
+   "plan": "ADJ",
+   "items": [
+    "ADJ-D01"
+   ],
+   "baseline": "",
+   "state": "issued",
+   "note": "المالك رفعها لـClaude العادي (seq B1652)",
+   "at": "2026-12-09T13:18:31+00:00",
+   "session": "B"
+  },
+  {
+   "package": "PKG-ADJ-20261209",
+   "state": "dropped",
+   "note": "معظم ADJ-D01 كان منفّذ أصلاً ⇐ المالك يتركها (مراجعة B1656)",
+   "at": "2026-12-09T13:18:31+00:00",
+   "session": "B"
+  },
+  {
+   "package": "GMT-PKG-I-WAR-F04-bb5bfd48-202612091320",
+   "plan": {
+    "code": "WAR",
+    "name": "الكفالة"
+   },
+   "items": [
+    "WAR-F04"
+   ],
+   "baseline": "bb5bfd48",
+   "state": "review",
+   "note": "Accepted with minor issues — قبول مبدئي — راجع الدمج الثلاثي/الملفّات الناقصة ثمّ الاختبارات",
+   "merged": [
+    "guarantee.html"
+   ],
+   "at": "2026-12-09T13:20:37+00:00",
+   "session": ""
+  }
+ ]
+}

@@ -193,4 +193,13 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   ok(/دليل_المنفّذ_الخارجي\.md/.test(x) && fs.existsSync(path.join(ROOT, 'docs/دليل_المنفّذ_الخارجي.md')), 'P39ب: KNOWHOW (دليل المنفّذ الخارجي) بينزل مع كلّ حزمة');
   ok(/data-sdp/.test(x) && /function deltaPrompt/.test(x), 'P39ج: الإضافة على حزمة مفتوحة = نصّ للنسخ مو ملف جديد (B1659)'); }
 
+/* ── P40 (B1660 «طلبات صغيرة … ضاعت بين حجم الطلبات» · لقينا B1544 و B1553 بلا ولا سطر): كلّ رسالة لازم يكون إلها حالة نهائية أو ذكر بخطّة
+   + (B1660 م٣ «يمنع إعادة تكليفه بمهمة منجزة … لا يُرسل إليه عمل سبق إنجازه في حزمة أخرى») سجلّ حزم دائم بالمستودع مو بجهاز المالك */
+{ const b = fs.readFileSync(path.join(ROOT, 'tools/cc_build.py'), 'utf8'), h = fs.readFileSync(path.join(ROOT, 'مركز_القيادة.html'), 'utf8');
+  ok(/def unstatused\(/.test(b) && /hyg\['nostatus'\] = unstatused/.test(b) && /nostatus-alert/.test(h) && /cl-nost/.test(h), 'P40: فحص «ولا رسالة بلا حالة» بالمولّد + بطاقة بالرئيسية + التنظيف');
+  const pk = fs.readFileSync(path.join(ROOT, 'tools/cc_packages.py'), 'utf8'), rv = fs.readFileSync(path.join(ROOT, 'tools/cc_review_delivery.py'), 'utf8');
+  ok(/OPEN = \('issued', 'waiting', 'needs_fix', 'review'\)/.test(pk) && /DONE = \('verified',\)/.test(pk) && /ما بتنبعت مرّة تانية/.test(pk), 'P40ب: سجلّ الحزم بيمنع حزمة تانية لبند عنده حزمة أو انعمل');
+  ok(/pkg_items\(\)\.get\(it\['id'\]\)/.test(b) && /cc_packages\.record\(/.test(rv), 'P40ج: المولّد بيستثني البنود المشغولة/المنجزة من التفويض + الاستلام بيسجّل لحاله');
+  ok(!/localStorage\.(get|set)Item/.test(pk), 'P40د: السجلّ الدائم مو بـlocalStorage'); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
