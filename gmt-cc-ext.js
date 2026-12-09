@@ -188,7 +188,7 @@
         var sp = x.it.spec, ws = WS_CACHE[pk.tool] || {}, det = (ws.details || {})[x.it.id], anc = (ws.anchors || {})[x.it.id];
         if (sp) return '### ' + (i + 1) + ') ' + x.it.id + ' — ' + (sp.title || x.it.title) +
           (sp.owner ? '\n- **كلام المالك الحرفي:** ' + sp.owner : '') + (sp.now ? '\n- **الوضع الحالي:** ' + sp.now : '') +
-          '\n- **الملفّات اللي بتعدّلها:** ' + sp.files.map(function (f) { return '`files/' + f + '`'; }).join(' · ') + (sp.read.length ? '\n- **اقراها قبل (reference/):** ' + sp.read.map(function (f) { return '`' + f + '`'; }).join(' · ') : '') +
+          '\n- **الملفّات اللي بتعدّلها:** ' + sp.files.map(function (f) { return '`files/' + f + '`' + ((sp.new || []).indexOf(f) >= 0 ? ' (🆕 ملفّ جديد — أنشئه)' : ''); }).join(' · ') + (sp.read.length ? '\n- **اقراها قبل (reference/):** ' + sp.read.map(function (f) { return '`' + f + '`'; }).join(' · ') : '') +
           '\n\n**الخطوات بالترتيب:**\n' + sp.steps.map(function (st, k) { return (k + 1) + '. ' + st; }).join('\n') +
           ((sp.forbid || []).length ? '\n\n**⛔ ممنوع:**\n' + sp.forbid.map(function (a) { return '- ' + a; }).join('\n') : '') +
           '\n\n**القبول (لازم كلّه يتحقّق — اكتب بـREPORT.md كيف فحصت كلّ واحد):**\n' + sp.accept.map(function (a) { return '- [ ] ' + a; }).join('\n') +
@@ -247,7 +247,8 @@
 
   /* ───── فحص الحداثة قبل التنزيل (B1600) */
   function freshness(pk) {
-    var C = H(), D = C.D, files = pk.allowed.concat(pk.reference), out = { files: {}, ok: true, stale: [], missing: [], total: 0, swOk: true };
+    /* (B1702) ملفّ اختبار جديد (spec.new) لسّا مو موجود — المنفّذ بينشئه ⇐ ما منطلبه من الموقع (كان بيعطي 404 خطأ حرج) */
+    var C = H(), D = C.D, nf = newFiles(pk), files = pk.allowed.concat(pk.reference).filter(function (f) { return nf.indexOf(f) < 0; }), out = { files: {}, ok: true, stale: [], missing: [], total: 0, swOk: true };
     return fetchText('sw.js?cc=' + Date.now()).then(function (sw) { var v = (sw.match(/VERSION\s*=\s*'([^']+)'/) || [])[1]; out.liveVersion = v; out.swOk = !v || v === D.meta.version; }).catch(function () {}).then(function () {
       return Promise.all(files.map(function (f) {
         return fetchText(encodeURI(f) + '?cc=' + Date.now()).then(function (t) {
@@ -257,6 +258,7 @@
       }));
     }).then(function () { if (!out.swOk) out.ok = false; return out; });
   }
+  function newFiles(pk) { var o = []; (pk.itemObjs || []).forEach(function (x) { ((x.it.spec && x.it.spec.new) || []).forEach(function (f) { if (o.indexOf(f) < 0) o.push(f); }); }); return o; }
   function zipPkg(pk, F) {
     return Promise.all([loadZip(), wsData(pk.tool)]).then(function (r) {
       var Z = r[0], ws = r[1], z = new Z(), T = texts(pk), fps = {};
@@ -445,7 +447,7 @@
           box.innerHTML = '<div class="card" style="margin-top:6px"><div class="h"><b>' + esc(pk.id) + '</b></div><div class="note">نسخة الحقيبة <b>' + pk.kit + '</b> · الأساس <code>' + esc(pk.baseline) + '</code> · <code>' + esc(pk.version) + '</code> · انعملت ' + esc(pk.created.replace('T', ' ').slice(0, 16)) + ' · الحجم ≈ ' + kb(F.total) +
             ' · الطريقة: <b>' + T.mode + '</b></div>' +
             '<div class="li">' + (F.ok ? '<span class="chip s-done">✔ صالحة: الملفّات المنشورة = نسخة الأساس</span>' : '<span class="chip sA">⚠️ ' + (F.swOk ? '' : 'المركز مبني على ' + esc(C.D.meta.version) + ' والمنشور ' + esc(F.liveVersion || '?') + ' · ') + (F.stale.length ? 'تغيّر بعد بناء المركز: ' + esc(F.stale.join(' · ')) + ' · ' : '') + (F.missing.length ? 'ما انقرا: ' + esc(F.missing.join(' · ')) : '') + ' ⇐ حدّث الصفحة أو استنّى النشر الجاي</span>') + '</div>' +
-            '<div class="note">📦 المحتوى: START · CONSTITUTION · PLAN · REQUESTS (طلباتك حرفياً) · CONTEXT · PACKAGE · PROGRESS · manifest<br>✏️ مسموح تعديله: ' + pk.allowed.map(function (f) { return '<code>' + esc(f) + '</code> ' + (F.files[f] ? kb(F.files[f].size) : '❌'); }).join(' · ') +
+            '<div class="note">📦 المحتوى: START · CONSTITUTION · PLAN · REQUESTS (طلباتك حرفياً) · CONTEXT · PACKAGE · PROGRESS · manifest<br>✏️ مسموح تعديله: ' + pk.allowed.map(function (f) { return '<code>' + esc(f) + '</code> ' + (F.files[f] ? kb(F.files[f].size) : newFiles(pk).indexOf(f) >= 0 ? '🆕' : '❌'); }).join(' · ') +
             '<br>👁️ للقراءة: ' + (pk.reference.map(function (f) { return '<code>' + esc(f) + '</code> ' + (F.files[f] ? kb(F.files[f].size) : '❌'); }).join(' · ') || '—') + '</div>' +
             '<div class="row" style="margin-top:6px;flex-wrap:wrap;gap:6px"><button class="btn red" type="button" data-dl' + (F.ok ? '' : ' data-force') + '>' + (F.ok ? '⬇️ نزّل ZIP' : '⬇️ نزّل على كلّ حال (مو مستحسن)') + '</button>' +
             ['initial|رسالة البداية', 'resume|أكمل', 'inspect|الفحص النهائي', 'deliver|التسليم'].map(function (x) { x = x.split('|'); return '<button class="btn" type="button" data-tx="' + x[0] + '">📋 ' + x[1] + '</button>'; }).join('') + '</div></div>';

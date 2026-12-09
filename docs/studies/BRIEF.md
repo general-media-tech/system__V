@@ -73,3 +73,9 @@ Only work that plain Claude can execute matters now.
   - **No** (pure money calculation, stock quantities, DB schema/SQL/RLS, security, architecture, or waiting on an owner decision): write a SHORT study — ① verbatim, ② a few lines, ⑥ one line «🧠 للجلسة كلّه — <reason>», ⑦ one stage `### <ID>a` with `- للجلسة: <reason>` and the other required fields brief, ⑧/⑨ short. Then move on. Don't spend time on it.
   - **Yes**: do the full study, and make every clean stage COMPLETE — exact steps, exact Arabic UI text, files, acceptance, traps, which test to run — so the executor needs nothing else. Split session-only parts into their own stages.
 - Order: finish items most likely to give clean stages first.
+
+## 🧾 Format notes (learned from the first reviews)
+- `- الملفّات:` / `- للقراءة:` = only file paths separated by « · » (notes go in الوضع الحالي). A brand-new test `tests/harness/t_*.js` is allowed in الملفّات.
+- A clean stage that must wait for a session stage: `- للجلسة: ناطر <ID> (…)`.
+- If the plan already has hand-written stages for an item (e.g. `WAR-D01a…e`, `PRT-F02b` in `docs/الخطط/حزم_Claude_العادي.md`), don't reuse those ids — continue with the next letter.
+- Check your study with `python3 tools/cc_study_review.py` (it lists problems for files with «🔎 مدروسة»).

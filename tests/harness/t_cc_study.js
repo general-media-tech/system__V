@@ -7,9 +7,10 @@ const ROOT = path.join(__dirname, '..', '..');
 let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); c ? pass++ : fails++; };
 (async () => {
   const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/command_center.json'), 'utf8'));
-  const t = D.tools.find(x => x.items.some(i => i.delegable) && x.items.some(i => i.study_queue));
+  const t = D.tools.find(x => x.items.some(i => i.delegable && i.spec && (i.spec.new || []).length) && x.items.some(i => i.study_queue)) || D.tools.find(x => x.items.some(i => i.delegable) && x.items.some(i => i.study_queue));
   ok(!!t, 'في خطّة فيها بنود جاهزة وبنود ناطرة دراسة: ' + (t && t.code));
   const { browser, pg, errs } = await H.open('مركز_القيادة.html', { w: 390, h: 844, wait: 3000 });
+  const r4 = []; pg.on('response', r => { if (r.status() >= 400 && !/supabase|rest\/v1/.test(r.url())) r4.push(r.status() + ' ' + decodeURIComponent(r.url()).slice(-70)); });   /* (B1702) ملفّ جديد ما بينطلب ⇐ بلا 404 */
   await pg.evaluate(() => { try { localStorage.removeItem('cc_pkgs'); } catch (e) {} location.hash = '#ext'; }); await pg.waitForTimeout(1500);
   const sel = `#ccs .ccs-row[data-code="${t.code}"]`;
   const kinds = await pg.textContent(sel + ' [data-ccs-kinds]').catch(() => '');
@@ -26,6 +27,7 @@ print(json.dumps({'items':man['items'],'st':[f for f in man['allowed_files'] if 
   const Q = new Set(t.items.filter(i => i.study_queue).map(i => i.id));
   ok(m && K.items.length === +m[1] && !K.items.some(i => Q.has(i)) && !K.st.length, 'الحزمة = ' + K.items.length + ' بند تنفيذ · ولا بند دراسة ولا ملفّ docs/studies');
   ok(K.only, '00_ابدأ_هون: «شغلتك التنفيذ بس» — اللي بدّه تصميم بيوقف ويكتب بـREPORT.md');
+  ok(!r4.length, 'التنزيل بلا 404 (الملفّ الجديد ما بينطلب): ' + JSON.stringify(r4.slice(0, 3)));
   const je = errs.filter(e => !/Failed to load resource/.test(e)); ok(!je.length, 'بلا أخطاء JS: ' + JSON.stringify(je.slice(0, 3)));
   await browser.close();
   /* ٢) دراسة مراجَعة ⇐ مواصفة تنفيذ */
