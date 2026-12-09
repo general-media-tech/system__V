@@ -444,8 +444,10 @@
     root.addEventListener('change', function (e) {
       var inp = e.target.closest('[data-up]'); if (!inp) return;
       var row = inp.closest('.ccx-row'), S = scopeByKey(row.dataset.key), box = row.querySelector('.ccx-box');
-      intake(Array.prototype.slice.call(inp.files), { items: S.ids }, box).then(function (r) {
+      var fl1 = Array.prototype.slice.call(inp.files);
+      intake(fl1, { items: S.ids }, box).then(function (r) {
         if (!r) return;
+        shipDelivery(fl1, r.man, S.t.code, box);
         drawIntake(box, r, function (d, txt) {
           var P = load(), id = r.man.package, prev = P[id] || { id: id, scope: S.scope, key: S.key, tool: S.t.code, arm: S.arm, items: r.man.items || S.ids, created: r.man.created };
           upsert(prev, { state: d[0], updated: new Date().toISOString(), deliveries: (prev.deliveries || []).concat([{ at: new Date().toISOString(), decision: d[1], files: r.rep.ok, report: txt }]) }, { ev: 'upload', decision: d[1] });
@@ -483,6 +485,32 @@
      صفّ واحد لكلّ خطّة: ⬇️ نزّل (كلّ الجاهز بالخطّة بـZIP وحدة) ⇐ «⬆️ بانتظار رفع النتيجة» ⇐ بنود انضافت بعد التنزيل ⇐ «🆕 بانتظار التنزيل» (حزمة تكميليّة بالجديد بس).
      جوّا الـZIP: 00_ابدأ_هون.md فيه كلّ التعليمات ⇐ المالك بيرفع وبيكتب «ابدأ» وبس. */
   var GO_WORD = 'ابدأ';
+  /* (seq B1674 «انت لحالك بتقرا من هنيك وبتاخذ وبتدمج» · REQ-D05) ملف التسليم بينبعت كمان لصندوق التسليمات بالقاعدة (إدخال فقط)
+     ⇐ الجلسة بتسحبه لحالها أوّل كلّ دور. إذا الصندوق مو جاهز ⇐ بيقلّك ترفعه بمحادثة Claude Code. */
+  function shipDelivery(files, man, code, box) {
+    var zips = (files || []).filter(function (f) { return /\.zip$/i.test(f.name); });
+    if (!zips.length || !man || !/^GMT-PKG-/.test(man.package || '')) return Promise.resolve(null);
+    var M = global.GMT_DB && global.GMT_DB.MAIN; if (!M || !M.url) M = global.SB && global.KEY ? { url: global.SB, key: global.KEY } : null;
+    var say = function (ok, txt) { if (!box) return; var d = document.createElement('div'); d.className = 'note'; d.setAttribute('data-ship', ok ? 'ok' : 'no'); d.textContent = txt; box.appendChild(d); };
+    if (!M) { say(false, '⚠️ ما قدرت ابعت التسليم للجلسة (إعدادات القاعدة مو محمّلة) — ارفعه بمحادثة Claude Code'); return Promise.resolve(false); }
+    return Promise.all(zips.map(function (f) {
+      return f.arrayBuffer().then(function (buf) {
+        return (global.crypto && crypto.subtle ? crypto.subtle.digest('SHA-256', buf) : Promise.resolve(null)).then(function (h) {
+          var u8 = new Uint8Array(buf), bin = '', CH = 0x8000;
+          for (var i = 0; i < u8.length; i += CH) bin += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+          var body = { package: String(man.package).replace(/[^A-Za-z0-9._-]/g, '').slice(0, 128), file_name: f.name.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 160), size: f.size,
+            sha256: h ? Array.prototype.map.call(new Uint8Array(h), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('') : null, tool: /^[A-Z]{2,6}$/.test(code || '') ? code : null, data_b64: btoa(bin) };
+          if (!/\.zip$/i.test(body.file_name)) body.file_name += '.zip';
+          return fetch(M.url + '/rest/v1/gmt_cc_deliveries', { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(body) })
+            .then(function (r) { return r.ok; }, function () { return false; });
+        });
+      });
+    })).then(function (rs) {
+      var ok = rs.every(Boolean);
+      say(ok, ok ? '📨 انبعت للجلسة — Claude Code بيسحبه لحاله وبيدمجه (ما في داعي تعطيه شي)' : '⚠️ صندوق التسليمات بالقاعدة مو جاهز لسّا — هالمرّة ارفع الملف بمحادثة Claude Code');
+      return ok;
+    }, function () { say(false, '⚠️ ما انبعت للجلسة — ارفعه بمحادثة Claude Code'); return false; });
+  }
   function planState(code) {
     var R = (H().D.readiness || {})[code] || { deleg: [] }, P = load(), sent = {}, open = [], last = null;
     Object.keys(P).forEach(function (k) {
@@ -496,7 +524,7 @@
     open.forEach(function (p) {
       var m = p.manifest || {};
       if (m.item_fp) (p.items || []).forEach(function (i) { var x = IDX[i]; if (x && m.item_fp[i] && m.item_fp[i] !== itemFp(x.it) && changed.indexOf(i) < 0) changed.push(i); });
-      else if (p.state === 'external' && m.baseline_commit && m.baseline_commit !== H().D.meta.head) legacy.push(p);
+      else if (m.baseline_commit && m.baseline_commit !== H().D.meta.head) legacy.push(p);
     });
     return { all: R.deleg, fresh: fresh, open: open, last: last, changed: changed, legacy: legacy };
   }
@@ -532,7 +560,8 @@
     if (df && !df.extraFiles.length) out.push('<button class="btn red" type="button" data-sdp>📋 انسخ الإضافة (' + st.fresh.length + ') والصقها بنفس المحادثة</button><span class="note">ما في داعي لملف جديد — نفس الملفّات اللي معه</span>');
     else if (st.fresh.length) out.push('<button class="btn red" type="button" data-sdl>' + (st.open.length ? '⬇️ نزّل الجديد (' + st.fresh.length + ')' : '⬇️ نزّل الخطّة (' + st.fresh.length + ')') + '</button>' + (df && df.extraFiles.length ? '<span class="note">لازم ملف لأنّ فيه ملفّات مو معه: ' + df.extraFiles.map(esc).join(' · ') + '</span>' : ''));
     if (st.changed.length) out.push('<button class="btn red" type="button" data-supd>📋 برومبت التحديث فوق الملف القديم (' + st.changed.length + ')</button>');
-    if (st.changed.length || st.legacy.length) out.push('<button class="btn" type="button" data-snew>⬇️ نزّل نسخة جديدة كاملة</button>');
+    /* (B1682 «كمل خطه جديده وبنزلها وبرجع ببدا من البدايه») — أيّ خطّة عندها حزمة مفتوحة ⇐ فيك تبلّش من جديد بنسخة كاملة */
+    if (st.open.length && st.all.length) out.push('<button class="btn" type="button" data-snew>⬇️ نزّل نسخة جديدة كاملة (ابدأ من الأوّل)</button>');
     if (st.open.length) out.push('<label class="btn" style="cursor:pointer">⬆️ ارفع النتيجة<input type="file" data-sup multiple accept=".zip,.html,.js,.json,.md,.css" hidden></label>');
     out.push('</div><div class="ccs-box"></div></div>');
     return out.join('');
@@ -595,15 +624,17 @@
           try { (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt2) : Promise.reject()).then(done2, function () { if (global.GMTAsk) GMTAsk.prompt('انسخ هالنصّ والصقه بنفس المحادثة:', { value: txt2 }).then(done2); }); } catch (_) {}
         }); return; }
       var nw = e.target.closest('[data-snew]');
-      if (nw) { dl(nw.closest('.ccs-row').dataset.code, nw, true).then(function () { simple(el); }, function (er) { nw.disabled = false; nw.textContent = '⬇️ نزّل نسخة جديدة كاملة'; if (global.GMTAsk) GMTAsk.alert('ما قدرت جهّز الملف: ' + (er && er.message || er)); }); return; }
+      if (nw) { dl(nw.closest('.ccs-row').dataset.code, nw, true).then(function () { simple(el); }, function (er) { nw.disabled = false; nw.textContent = '⬇️ نزّل نسخة جديدة كاملة (ابدأ من الأوّل)'; if (global.GMTAsk) GMTAsk.alert('ما قدرت جهّز الملف: ' + (er && er.message || er)); }); return; }
       var b = e.target.closest('[data-sdl]');
       if (b) { var row = b.closest('.ccs-row'); dl(row.dataset.code, b).then(function () { simple(el); }, function (er) { b.disabled = false; b.textContent = '⬇️ نزّل'; var m = 'ما قدرت جهّز الملف: ' + (er && er.message || er); if (global.GMTAsk) GMTAsk.alert(m); }); }
     };
     el.onchange = function (e) {
       var inp = e.target.closest('[data-sup]'); if (!inp) return;
       var row = inp.closest('.ccs-row'), code = row.dataset.code, box = row.querySelector('.ccs-box'), st = planState(code);
-      intake(Array.prototype.slice.call(inp.files), { items: [].concat.apply([], st.open.map(function (p) { return p.items || []; })) }, box).then(function (r) {
+      var fl2 = Array.prototype.slice.call(inp.files);
+      intake(fl2, { items: [].concat.apply([], st.open.map(function (p) { return p.items || []; })) }, box).then(function (r) {
         if (!r) return;
+        shipDelivery(fl2, r.man, code, box);
         drawIntake(box, r, function (d, txt) {
           var P = load(), id = r.man.package, prev = P[id] || { id: id, scope: r.man.scope, key: r.man.scope, tool: code, items: r.man.items || [], created: r.man.created };
           upsert(prev, { state: d[0], updated: new Date().toISOString(), deliveries: (prev.deliveries || []).concat([{ at: new Date().toISOString(), decision: d[1], files: r.rep.ok, report: txt }]) }, { ev: 'upload', decision: d[1], simple: 1 });
@@ -614,5 +645,5 @@
   }
 
   global.CCX = { panel: panel, bind: bind, board: board, simple: simple, planState: planState, scopes: scopes, buildPkg: buildPkg, freshness: freshness, zipPkg: zipPkg, intake: intake, decide: decide, drawIntake: drawIntake,
-    load: load, STATES: STATES, texts: texts, readFiles: readFiles, loadZip: loadZip, gitBlob: gitBlob, wsData: wsData };
+    load: load, shipDelivery: shipDelivery, STATES: STATES, texts: texts, readFiles: readFiles, loadZip: loadZip, gitBlob: gitBlob, wsData: wsData };
 })(window);

@@ -238,4 +238,11 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   D.tools.forEach(t => t.items.forEach(it => { if (it.delegable && it.spec && it.spec.auto && RX.test(it.title)) bad.push(it.id); if (it.delegable && it.spec && it.spec.files.some(f => /(^|\/)(sw|gmt-core|gmt-config)\.js$/.test(f))) bad.push(it.id + ' ملفّ ممنوع'); }));
   ok(!bad.length, 'P44ج: ولا بند مال/مخزون/قاعدة ولا ملفّ ممنوع (sw/core/config) بالتفويض: ' + (bad.join(' · ') || 'تمام')); }
 
+/* ── P45 (B1674 «ما بصير انا لازم اعطيك شيء او انسخ شيء خلاص انت لحالك بتقرا من هنيك» · B1682 «اللي رفعت لك اياه انا ادمجه»):
+   الرفع بالمركز بيبعت التسليم لصندوق الجلسة (إدخال فقط) بكلّ مكان رفع · وأداة التجميع موجودة · والسحب بالتعليمات */
+{ const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8'), cl = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8');
+  ok(/function shipDelivery/.test(x) && (x.match(/shipDelivery\(fl\d/g) || []).length >= 2 && /gmt_cc_deliveries/.test(x) && /return=minimal/.test(x), 'P45: الرفع بالمركز ⇐ صندوق التسليمات بكلّ مكان رفع (B1674)');
+  ok(fs.existsSync(path.join(ROOT, 'tools/cc_pull_delivery.py')) && /gmt_cc_deliveries/.test(cl) && /PB-B32/.test(cl), 'P45ب: السحب أوّل كلّ دور (PB-B32) + أداة التجميع');
+  ok(/data-snew/.test(x) && /ابدأ من الأوّل/.test(x), 'P45ج: «نزّل نسخة جديدة كاملة (ابدأ من الأوّل)» لأيّ خطّة عندها حزمة مفتوحة (B1682)'); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
