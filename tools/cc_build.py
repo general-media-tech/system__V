@@ -365,6 +365,7 @@ def relations(tools):
     fmap = collections.defaultdict(set)
     for t in tools:
         for f in re.findall(r'([\w؀-ۿ-]+\.(?:html|js)|gmt-[a-z0-9-]+)', t['files']):
+            f = re.sub(r'^[\u0600-\u06FF]+\u0640(?=[A-Za-z])', '', f)
             f = f if '.' in f else f + '.js'
             fmap[f].add(t['code'])
     shared_files = sorted(({'file': f, 'tools': sorted(v)} for f, v in fmap.items() if len(v) > 1), key=lambda x: -len(x['tools']))
@@ -522,10 +523,35 @@ ARM_ORD = ['إصلاحات', 'دفعات', 'تطوير', 'مراحل', 'دراس
 def tool_files(t):
     out = []
     for f in re.findall(r'([\w\u0600-\u06FF-]+\.(?:html|js|py|sql)|gmt-[a-z0-9-]+)', t['files']):
+        f = re.sub(r'^[\u0600-\u06FF]+\u0640(?=[A-Za-z])', '', f)   # «لـinventory.html» ⇐ inventory.html
         f = f if '.' in f else f + '.js'
         if f not in out:
             out.append(f)
     return out
+
+
+_TESTS = None
+
+
+def related_tests(files, cap=8):
+    """الاختبارات اللي بتذكر ملفّات الأداة — بتنزل مع حزمة الخطّة للقراءة (B1651: «مع كلّ شي بيخصّه»)."""
+    global _TESTS
+    if _TESTS is None:
+        _TESTS = {}
+        d = os.path.join(ROOT, 'tests', 'harness')
+        for n in sorted(os.listdir(d)):
+            if n.startswith('t_') and n.endswith('.js'):
+                try:
+                    _TESTS[n] = open(os.path.join(d, n), encoding='utf-8').read()
+                except Exception:
+                    pass
+    keys = [f for f in files if f.endswith(('.html', '.js')) and f not in ('gmt-core.js', 'gmt-config.js', 'sw.js')]
+    hits = []
+    for n, txt in _TESTS.items():
+        sc = sum(txt.count(k) for k in keys)
+        if sc:
+            hits.append((-sc, n))
+    return ['tests/harness/' + n for _, n in sorted(hits)[:cap]]
 
 
 def readiness(tools):
@@ -851,7 +877,7 @@ def workspaces(tools, msgs, lessons, rel, sstate, rels):
         deps_in = [m for m in rel['matrix'] if m['to'] == code][:10]
         shared = [f for f in rel['shared_files'] if code in f['tools']]
         lastrel = next((r for r in rels if any(f.split('.')[0] in r['title'] for f in tool_files(t)[:3]) or t['name'] in r['title']), None)
-        ws = {'code': code, 'name': t['name'], 'session': t['session'], 'files': tool_files(t), 'progress': t['progress'],
+        ws = {'code': code, 'name': t['name'], 'session': t['session'], 'files': tool_files(t), 'tests': related_tests(tool_files(t)), 'progress': t['progress'],
               'section_line': t['line'], 'requests': reqs,
               'undecided': qs + ['%s: %s' % (it['id'], it['title'][:200]) for it in t['items'] if it['status'] == 'owner'],
               'rules': [[l['id'], l['pattern'], l['rule']] for l in rules],

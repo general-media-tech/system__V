@@ -77,8 +77,29 @@ def shrink(path):
     return raw, ext
 
 
+def repo_dir():
+    """(seq B1650 «الصور والملفات خزنها على مستودع لا تخزنها في قاعده البيانات») ⇐ المستودع الخاصّ هو الأساس.
+    GMT_ARCHIVE_REPO أو نسخة `gmt-archive` جنب هالمستودع. نفس مسارات الدلو تحت storage/owner-archive/."""
+    d = os.environ.get('GMT_ARCHIVE_REPO') or os.path.join(os.path.dirname(ROOT), 'gmt-archive')
+    return d if os.path.isdir(os.path.join(d, '.git')) else None
+
+
+def repo_put(data, key):
+    d = repo_dir()
+    f = os.path.join(d, 'storage', 'owner-archive', key)
+    if key.endswith('.lock'):  # بالمستودع ما في حجز منفصل: الرقم مأخوذ إذا نصّه موجود
+        if os.path.exists(f[:-5] + '.md'): raise FileExistsError(key)
+        return key
+    if os.path.exists(f): raise FileExistsError(key)
+    os.makedirs(os.path.dirname(f), exist_ok=True)
+    open(f, 'wb').write(data)
+    return key
+
+
 def store_put(data, key):
-    """رفع إلى التخزين الخاصّ owner-archive (غير عامّ: إضافة فقط، لا قراءة إلا من لوحة Supabase)."""
+    """الوسائط والنصّ الكامل ⇐ المستودع الخاصّ (B1650). التخزين owner-archive بس إذا ما في نسخة من المستودع وGMT_ARCHIVE_STORAGE=1."""
+    if repo_dir(): return repo_put(data, key)
+    if not os.environ.get('GMT_ARCHIVE_STORAGE'): raise StoreDown('no-repo')
     if os.environ.get('GMT_ARCHIVE_OFFLINE'): raise StoreDown('offline')
     k = os.environ.get('SUPABASE_ANON_KEY')
     if not k: sys.exit('SUPABASE_ANON_KEY غير مضبوط (المفتاح العامّ للقاعدة الرئيسية)')
@@ -133,7 +154,7 @@ def main():
     for b, key in zip(blobs, keys):
         if down:
             media.append('⏳ `%s` — ما انرفعت (التخزين واقف: %s) — الأصل عند المالك' % (key, down[:40])); continue
-        try: store_put(b[0], key); media.append('🔒 `%s` — في التخزين الخاصّ `owner-archive`' % key)
+        try: store_put(b[0], key); media.append('🔒 `%s` — في المستودع الخاصّ' % key if repo_dir() else '🔒 `%s` — في التخزين الخاصّ `owner-archive`' % key)
         except StoreDown as e: down = str(e); media.append('⏳ `%s` — ما انرفعت (التخزين واقف)' % key)
     if media: s += '\n**الوسائط المرفقة:**\n\n' + '\n'.join('- ' + m for m in media) + '\n'
     fn, title = CATS[o.cat]
@@ -144,6 +165,10 @@ def main():
     body = re.sub(r'^(# .*?)\(\d+ رسالة\)', lambda m: '%s(%d رسالة)' % (m.group(1), n), body, count=1, flags=re.M)
     open(path, 'w', encoding='utf-8').write(body)
     print(mid, os.path.relpath(path, ROOT))
+    if repo_dir() and not down:
+        import subprocess
+        subprocess.run(['git', '-C', repo_dir(), 'add', 'storage/owner-archive'], check=False)
+        print('🔒 الوسائط والنصّ الكامل بالمستودع الخاصّ (commit + push من هناك)', file=sys.stderr)
 
 
 if __name__ == '__main__':

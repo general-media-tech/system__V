@@ -96,10 +96,12 @@
     var C = H(), D = C.D, IDX = C.IDX(), items = S.ids.map(function (i) { return IDX[i]; }).filter(Boolean);
     var allowed = [], ref = [];
     items.forEach(function (x) { C.pkgFiles(x.it, x.t).forEach(function (f) { if (allowed.indexOf(f) < 0) allowed.push(f); }); });
-    (S.t.files.match(/[\w؀-ۿ-]+\.(?:html|js)|gmt-[a-z0-9-]+/g) || []).map(function (f) { return /\.(html|js)$/.test(f) ? f : f + '.js'; }).forEach(function (f) {
+    (S.t.files.match(/[\w؀-ۿ-]+\.(?:html|js)|gmt-[a-z0-9-]+/g) || []).map(function (f) { f = f.replace(/^[\u0600-\u06FF]+\u0640(?=[A-Za-z])/, ''); return /\.(html|js)$/.test(f) ? f : f + '.js'; }).forEach(function (f) {
       if (allowed.indexOf(f) < 0 && ref.indexOf(f) < 0 && !/^(sw|gmt-config)\.js$/.test(f)) ref.push(f);
     });
-    ref = ref.slice(0, 6);
+    /* B1651: «مع الملفّ اللي لازم يتعدّل ومع كلّ شي بيخصّه» ⇐ باقي ملفّات الأداة + المشترك + اختباراتها للقراءة */
+    ref = ref.slice(0, 12);
+    ['gmt-core.js'].concat((WS_CACHE[S.t.code] && WS_CACHE[S.t.code].tests) || []).forEach(function (f) { if (allowed.indexOf(f) < 0 && ref.indexOf(f) < 0) ref.push(f); });
     var created = new Date().toISOString();
     var id = 'GMT-PKG-' + S.key.replace(/[^\w-]/g, '') + '-' + D.meta.head + '-' + created.slice(0, 16).replace(/[-:T]/g, '');
     var seqs = [];
@@ -188,8 +190,10 @@
         'إذا ما بتقدر تعمل ZIP: أعطيني كلّ ملفّ ككتلة كود كاملة مع اسمه.'].join('\n')
     };
   }
+  /* (B1652) المالك رفع الحزمة بلا كلمة ⇐ Claude سأل «بدّك ابدأ؟» ⇐ أمر دائم: الرفع نفسه = ابدأ */
+  var AUTO_GO = '> ⚡ **أمر دائم من المالك:** رفع هالملفّ — حتى بلا ولا كلمة — معناه «ابدأ». **ابدأ التنفيذ فوراً وكمّل للآخر بلا ما تسأل «بدّك ابدأ؟»**. ما بتوقف إلّا عند نقطة توقّف مكتوبة بـPLAN.md (مال · قاعدة · تضارب) — وحتى هيك كمّل الباقي وحطّ السؤال بالتقرير بالآخر.';
   function startMd(pk, T) {
-    return ['# START — ' + pk.id, '', '- الحزمة: `' + pk.id + '` · نسخة الحقيبة ' + pk.kit, '- الخطّة: ' + pk.toolName + ' (`' + pk.tool + '`)' + (pk.arm ? ' · الذراع: ' + pk.arm : '') + ' · المهامّ: ' + pk.items.join(' · '),
+    return ['# START — ' + pk.id, '', AUTO_GO, '', '- الحزمة: `' + pk.id + '` · نسخة الحقيبة ' + pk.kit, '- الخطّة: ' + pk.toolName + ' (`' + pk.tool + '`)' + (pk.arm ? ' · الذراع: ' + pk.arm : '') + ' · المهامّ: ' + pk.items.join(' · '),
       '- الأساس: commit `' + pk.baseline + '` · `' + pk.version + '` · انعملت ' + pk.created, '- طريقة التشغيل المقترحة: **' + T.mode + '** — ' + T.why, '',
       '## محتويات الحقيبة', '- CONSTITUTION.md — الدستور والقواعد (العامّة + الخاصّة بالخطّة)', '- PLAN.md — الهدف والخطوات ومعايير القبول ونقاط التوقّف', '- REQUESTS.md — طلبات المالك الأصلية حرفياً (مرتبطة مباشرة + سياق) + غير المحسوم',
       '- CONTEXT.md — وصف الأداة · العلاقات · الملفّات المشتركة · المنفّذ والمفتوح · المشاكل المعروفة', '- PACKAGE.md — بطاقة كلّ مهمّة', '- manifest.json — الهويّة والبصمات والمسموح/الممنوع', '- PROGRESS.md — دفتر التقدّم (حدّثه بعد كلّ خطوة)', '- **WORKLOG.md — إلزامي: شو اشتغلت وكيف + البرومبتات حرفياً** (Claude Code بيقراه أوّل شي)',
@@ -477,10 +481,16 @@
   /* (seq B1641 «إعادة ترتيب الخطط حسب نسبة الإنجاز الفعلية … الأقرب للإغلاق أوّلاً») */
   function simpleTools() { var D = H().D; return D.tools.filter(function (t) { var st = planState(t.code); return st.all.length || st.open.length; }).sort(function (a, b) { return (b.progress || 0) - (a.progress || 0); }); }
   function startHere(pk, T) {
-    return ['# 00 — ابدأ هون (' + pk.id + ')', '', '> المالك رفع هالـZIP وكتب «' + GO_WORD + '» بس. **كلّ تعليماتك هون** — ما تستنّى منه شرح.', '',
-      '## شو المطلوب منك', T.initial, '', '## كلّ ما يقلّك «أكمل»', T.resume, '', '## لمّا تخلص كلّ البنود', T.inspect, '', T.deliver, '',
-      '## قواعد ما بتنكسر', '- المال والقاعدة (SQL) والأسرار: ما بتلمسهن — أيّ SQL = اقتراح بملفّ بس.', '- بتعدّل بس الملفّات اللي بـ`files/` (المسموح بـmanifest.json).',
-      '- بتحدّث PROGRESS.md وWORKLOG.md بعد كلّ خطوة — إذا انقطعت المحادثة، اللي بعدك بيكمّل منهن.', '- البنود بالترتيب: ' + pk.items.join(' ⇐ ')].join('\n');
+    return ['# 00 — ابدأ هون (' + pk.id + ')', '', AUTO_GO, '', '> المالك بيرفع هالـZIP (وأحياناً بيكتب «' + GO_WORD + '» وأحياناً ولا شي). **كلّ تعليماتك هون** — ما تستنّى منه شرح.', '',
+      '## ابدأ هلّق — بهالترتيب (B1655: «مفصّل له كلّ شي وهو فوراً يشتغل»)',
+      '1. بأوّل ردّ: ٥ أسطر شو فهمت وشو رح تعدّل ⇐ **وبنفس الردّ بلّش التنفيذ بـ' + pk.items[0] + '** — بلا ما تستنّى موافقة وبلا «بدّك ابدأ؟».',
+      '2. اقرا REQUESTS.md (كلام المالك حرفياً) وPACKAGE.md وPLAN.md — هنّي الشرح الكامل لكلّ بند.',
+      '3. نفّذ البنود وحدة وحدة:'].concat(pk.itemObjs.map(function (x, i) { var fs = (H().pkgFiles(x.it, x.t) || []).filter(function (f) { return pk.allowed.indexOf(f) >= 0; });
+        return '   ' + (i + 1) + ') **' + x.it.id + '** — ' + String(x.it.title || '').slice(0, 220) + (fs.length ? ' ⇐ عدّل: ' + fs.map(function (f) { return '`files/' + f + '`'; }).join(' · ') : ''); }),
+      ['4. بعد كلّ بند: حدّث PROGRESS.md وWORKLOG.md (شو عدّلت · ليش · شو فحصت).', '5. لمّا تخلص كلّها: سلّم ZIP التسليم (الطريقة تحت) — المالك بيرفعه بمركز القيادة.', '',
+      '## شو المطلوب منك', T.initial, '']).concat([ '## كلّ ما يقلّك «أكمل»', T.resume, '', '## لمّا تخلص كلّ البنود', T.inspect, '', T.deliver, '',
+      '## قواعد ما بتنكسر', '- المال والقاعدة (SQL) والأسرار: ما بتلمسهن — أيّ SQL = اقتراح بملفّ بس.', '- بتعدّل بس الملفّات اللي بـ`files/` (المسموح بـmanifest.json).', '- `reference/` فيه كلّ شي بيخصّ الخطّة للقراءة: باقي ملفّات الأداة + `gmt-core.js` المشترك + اختباراتها (`tests/harness/…`) — اقراها قبل التعديل وحافظ على اللي بتفحصه.',
+      '- بتحدّث PROGRESS.md وWORKLOG.md بعد كلّ خطوة — إذا انقطعت المحادثة، اللي بعدك بيكمّل منهن.', '- البنود بالترتيب: ' + pk.items.join(' ⇐ ')]).join('\n');
   }
   function simple(el) {
     var tools = simpleTools(), C = H();
@@ -491,8 +501,9 @@
     function dl(code, btn) {
       var t = C.D.tools.find(function (x) { return x.code === code; }), st = planState(code);
       var S = { scope: st.open.length ? 'delta' : 'plan', key: (st.open.length ? 'D-' : 'P-') + code, title: t.name, ids: st.fresh, t: t };
-      var pk = buildPkg(S); if (btn) { btn.disabled = true; btn.textContent = '⏳ عم جهّز…'; }
-      return freshness(pk).then(function (F) {
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ عم جهّز…'; }
+      var pk;
+      return wsData(code).catch(function () {}).then(function () { pk = buildPkg(S); return freshness(pk); }).then(function (F) {
         return zipPkg(pk, F).then(function (z) {
           var T = texts(pk);
           return loadZip().then(function (Z) { return Z.loadAsync(z.blob); }).then(function (zz) { zz.file('00_ابدأ_هون.md', startHere(pk, T)); return zz.generateAsync({ type: 'blob' }); }).then(function (blob) {

@@ -17,7 +17,7 @@
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-fixed-errors.js?v=20261208b101"></script>
 <script src="gmt-syserr.js?v=20261208b101"></script>
-<script src="gmt-cc-ext.js?v=20261209b106"></script>
+<script src="gmt-cc-ext.js?v=20261209b107"></script>
 <script src="gmt-cc-chat.js?v=20261208b103"></script>
 <script src="gmt-brain.js?v=20261208b101"></script>
 <!-- (seq B1587 · وثائق «PROJECT JOURNEY & COMMAND CENTER» B1563–B1586) مركز قيادة المشروع — م١:
@@ -225,6 +225,11 @@ textarea{width:100%;min-height:140px}
     var sec = function (ic, title, sub, body, more) { return '<div class="card"><h2>' + ic + ' ' + title + (sub ? ' <span class="note">' + sub + '</span>' : '') + '</h2>' + body + (more ? '<div class="more">' + more + '</div>' : '') + '</div>'; };
     var h = '<div class="card" style="border:2px solid var(--red,#c00)"><div class="row" style="flex-wrap:wrap;gap:8px;justify-content:space-between"><div><b>المشروع منجز ' + k.overall_progress + '%</b> <span class="note">(موزون بحجم البنود · <a href="#export">طريقة الحساب</a>)</span><div class="note">' + n(ib.done || 0) + ' بند خلص · ' + n(open) + ' باقي · ' + n(ib.owner || 0) + ' ناطر قرارك · تقريباً ' + k.remaining_range[0] + '–' + k.remaining_range[1] + ' دفعة شغل</div></div>' +
       '<div class="row" style="gap:6px;flex-wrap:wrap"><a class="btn red" href="#chat">💬 احكيلي شي</a><a class="btn" href="#ext">🤖 شغل لـClaude العادي (' + n(k.delegable) + ')</a></div></div></div>';
+    /* (seq B1656 «تعطيني حزمة جديدة لنفس الخطّة … بس تعطيني تنبيه إنّه في خطّة جديدة خدها») — حزم نزّلتها وانضافلها بنود جديدة */
+    try { if (window.CCX && CCX.planState) { var fr = D.tools.map(function (t) { var st = CCX.planState(t.code); return { t: t, n: st.fresh.length, up: st.open.length }; }).filter(function (x) { return x.n; });
+      var upd = fr.filter(function (x) { return x.up; });
+      if (fr.length) h += '<div class="card" style="border:2px solid #15803d;background:#f0fdf4"><b>🆕 ' + (upd.length ? 'في حزمة جديدة لـ' + upd.length + ' خطّة نزّلتها قبل (بنود جديدة أو أخطاء انلقت) — خدها' : 'في ' + fr.length + ' خطّة جاهزة لـClaude العادي') + '</b><div class="note" style="margin-top:4px">' +
+        fr.slice(0, 8).map(function (x) { return esc(x.t.name) + ' (' + x.n + (x.up ? ' جديد' : '') + ')'; }).join(' · ') + '</div><div class="row" style="margin-top:6px"><a class="btn red" href="#ext">⬇️ نزّلها</a></div></div>'; } } catch (_) {}
     /* (seq B1647 «مكان القاعدة ما لقيته المؤشرات … لازم يكون كتير ضروري») — أوّل شي بالصفحة */
     h += '<div class="card" style="border:2px solid #92400e"><div id="db-use" class="note">جارٍ قراءة استهلاك القاعدة…</div><div class="row" style="margin-top:6px"><a class="btn" href="#db">🗄️ القاعدة والاحتياط ←</a></div></div>';
     // ١) هلّق
@@ -604,7 +609,8 @@ textarea{width:100%;min-height:140px}
   /* ═════════ (م٩–م١٠ · B1599–B1602) التفويض لـClaude العادي — المنطق كلّه بـgmt-cc-ext.js (CCX) · هون بس العرض */
   function projectInstr() {
     return ['أنت منفّذ لمهامّ بمشروع GMT (نظام إدارة متجر: HTML/JS ثابت بلا بناء، واجهة عربية RTL). المهندس الأساسي Claude Code — هو اللي بيقرّر وبيفحص وبيدمج وبينشر. إنت بتنفّذ الحزمة المرفوعة بس.',
-      'بكلّ حزمة: اقرا START.md أوّلاً ثمّ CONSTITUTION.md وPLAN.md وREQUESTS.md (طلبات المالك حرفياً) وCONTEXT.md وmanifest.json.',
+      'لمّا المالك يرفع ZIP حزمة (حتى بلا ولا كلمة) ⇐ هاد معناه «ابدأ»: ابدأ التنفيذ فوراً وكمّل للآخر بلا ما تسأل «بدّك ابدأ؟» (B1652).',
+      'بكلّ حزمة: اقرا 00_ابدأ_هون.md وSTART.md أوّلاً ثمّ CONSTITUTION.md وPLAN.md وREQUESTS.md (طلبات المالك حرفياً) وCONTEXT.md وmanifest.json.',
       'عدّل allowed_files بس · reference/ للقراءة · ممنوع sw.js وgmt-core.js وgmt-config.js وأيّ SQL · لا حذف ولا إعادة تسمية لدوال أو ids · لا مال ولا صلاحيات.',
       'لا تخمّن: «ناقصني: …» وكمّل المستقلّ · حدّث PROGRESS.md بعد كلّ خطوة · عند «أكمل» كمّل من PROGRESS.md · ما تدّعي اختبار ما صار ولا شغل بالخلفية.',
       'التسليم دايماً ZIP: الملفّات المعدّلة كاملة + manifest.json (done) + CHANGES.md + REPORT.md + PROGRESS.md.'].join('\n');
@@ -701,8 +707,8 @@ textarea{width:100%;min-height:140px}
   /* ═════════ (م٥ · B1578–B1585 · B1591) حزمة تنفيذ لذراع خارجي (Claude العادي) — التنفيذ بس، والقرار والمراجعة عند الجلسة */
   var RAW = 'https://raw.githubusercontent.com/general-media-tech/system__V/';
   function pkgFiles(it, t) {
-    var all = (t.files.match(/[\w؀-ۿ-]+\.(?:html|js)|gmt-[a-z0-9-]+/g) || []).map(function (f) { return /\.(html|js)$/.test(f) ? f : f + '.js'; });
-    var named = (it.title.match(/[\w؀-ۿ-]+\.(?:html|js)|gmt-[a-z0-9-]+/g) || []).map(function (f) { return /\.(html|js)$/.test(f) ? f : f + '.js'; });
+    var all = (t.files.match(/[\w؀-ۿ-]+\.(?:html|js)|gmt-[a-z0-9-]+/g) || []).map(function (f) { f = f.replace(/^[\u0600-\u06FF]+\u0640(?=[A-Za-z])/, ''); return /\.(html|js)$/.test(f) ? f : f + '.js'; });
+    var named = (it.title.match(/[\w؀-ۿ-]+\.(?:html|js)|gmt-[a-z0-9-]+/g) || []).map(function (f) { f = f.replace(/^[\u0600-\u06FF]+\u0640(?=[A-Za-z])/, ''); return /\.(html|js)$/.test(f) ? f : f + '.js'; });
     var out = named.length ? named : all;
     return out.filter(function (f, i) { return out.indexOf(f) === i && !/^(sw|gmt-core|gmt-config)\.js$/.test(f); }).slice(0, 6);
   }

@@ -175,5 +175,12 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   const now = fs.readdirSync(R).filter(f => /^(.*\.html|gmt-.*\.js)$/.test(f)).filter(f => { try { return re.test(fs.readFileSync(path.join(R, f), 'utf8')); } catch (_) { return false; } });
   const extra = now.filter(f => KNOWN.indexOf(f) < 0);
   ok(!extra.length, 'P37: ما في مكان رفع جديد للتخزين بلا مراجعة (حدّ الملفّات — توقّف ٩ ك١): ' + (extra.join(' · ') || 'تمام (' + now.length + ' معروف)')); }
+/* ── P38 (B1652): المالك رفع حزمة خطّة لـClaude العادي بلا كلمة ⇐ ردّ «بدّك ابدأ؟» وما اشتغل. الحزمة لازم تقول إنّ الرفع نفسه = ابدأ
+   (00_ابدأ_هون.md + START.md + تعليمات المشروع) — B1651: وفيها كلّ شي بيخصّ الخطّة (gmt-core + الاختبارات بـreference/) */
+{ const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8'), cc = fs.readFileSync(path.join(ROOT, 'مركز_القيادة.html'), 'utf8');
+  const sm = (x.match(/function startMd[\s\S]{0,200}/) || [''])[0], sh = (x.match(/function startHere[\s\S]{0,200}/) || [''])[0];
+  ok(/var AUTO_GO = '[^']*بلا ما تسأل/.test(x) && /AUTO_GO/.test(sm) && /AUTO_GO/.test(sh) && /حتى بلا ولا كلمة[^']*ابدأ/.test(cc),
+    'P38: رفع الحزمة = «ابدأ» بلا سؤال (00_ابدأ_هون · START · تعليمات المشروع)');
+  ok(/'gmt-core\.js'\]\.concat\(\(WS_CACHE\[S\.t\.code\][^;]*\.tests\)/.test(x), 'P38ب: الحزمة فيها gmt-core واختبارات الأداة بـreference/ (B1651)'); }
 
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
