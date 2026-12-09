@@ -12,7 +12,7 @@
   var FORBID = /(^|\/)(sw\.js|gmt-core\.js|gmt-config\.js)$/, SQLF = /\.sql$/i;   // SQL = اقتراح بس (B1603: «بيعطيني مخرجات ومع اس كيو ال») — ما بيندمج ولا بيتنفّذ
   var SKIP = /^(manifest\.json|CHANGES\.md|REPORT\.md|PROGRESS\.md|WORKLOG\.md|START\.md|PACKAGE.*\.md|README\.md|CONSTITUTION\.md|REQUESTS\.md|CONTEXT\.md|PLAN\.md|MISSING_FILES\.md)$/i;
   var STATES = { ready: 'جاهزة للتنزيل', downloaded: 'نزلت', external: 'قيد التنفيذ خارجياً', waiting: 'بانتظار استكمال', delivered: 'رجعت النتيجة', review: 'قيد مراجعة Claude Code',
-    conflict: 'في تعارض', accepted: 'مقبولة', rejected: 'مرفوضة', correction: 'بدها تصحيح', stale: 'بدها تحديث الحزمة' };
+    conflict: 'في تعارض', accepted: 'مقبولة', rejected: 'مرفوضة', correction: 'بدها تصحيح', stale: 'بدها تحديث الحزمة', superseded: 'استُبدلت بنسخة أحدث' };
   var ST_CLS = { accepted: 's-done', rejected: 'sA', conflict: 'sA', correction: 's-partial', stale: 's-partial', review: 's-studied', delivered: 's-studied' };
 
   /* ───── تخزين محلّي (لا كتابة فوق: كلّ تسليم بينضاف) */
@@ -120,12 +120,19 @@
     return { id: id, scope: S.scope, key: S.key, tool: S.t.code, toolName: S.t.name, arm: S.arm || null, items: S.ids, itemObjs: items, t: S.t, created: created,
       allowed: allowed, reference: ref, seqs: seqs, kit: KIT_VER, baseline: D.meta.head, version: D.meta.version, built: D.meta.generated_at };
   }
+  /* (seq B1673 «نزلتها الصبح … وقبل هاي التحديث فلسه فيها شغل … اذا انضاف شيء لازم يعطيني ارجع انزلها … اما برونت فوق الملف القديم او … ملف جديد»)
+     بصمة لكلّ بند (وصفه + مواصفته) بتنحفظ بالـmanifest وقت التنزيل ⇐ إذا تغيّرت بالخطّة بعدين ⇐ «🔄 الخطّة اتغيّرت بعد ما نزّلتها» */
+  function itemFp(it) {
+    var sp = it.spec || null, s = JSON.stringify([it.title, sp ? [sp.title, sp.files, sp.owner, sp.auto ? 0 : [sp.steps, sp.accept, sp.forbid, sp.traps]] : 0]), h = 5381;
+    for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  }
   function manifestOf(pk, fps) {
     return { package: pk.id, kit: pk.kit, scope: pk.scope, plan: { code: pk.tool, name: pk.toolName }, arm: pk.arm, items: pk.items, item: pk.items[0], tool: pk.tool,
       workstream: null, based_on: pk.id + '.zip', deliver_as: dlvName(pk.id, 1), baseline_commit: pk.baseline, version: pk.version, center_built_at: pk.built, created: pk.created,
       owner_messages: pk.seqs, depends_on: [].concat.apply([], pk.itemObjs.map(function (x) { return x.it.refs || []; })),
       allowed_files: pk.allowed, expected_files: pk.allowed, read_only_files: pk.reference, forbidden: ['sw.js', 'gmt-core.js', 'gmt-config.js', 'أيّ ملفّ غير allowed_files'], sql_policy: 'اقتراح بـsql/*.sql بس — بيراجعه Claude Code وبيوافق المالك قبل أيّ تنفيذ',
-      fingerprints: fps, done: false };
+      fingerprints: fps, item_fp: pk.itemObjs.reduce(function (o, x) { o[x.it.id] = itemFp(x.it); return o; }, {}), done: false };
   }
   function constitution(pk, ws) {
     var rules = (ws.rules || []).map(function (r) { return '- **' + r[0] + '** ' + r[1] + ' ⇐ ' + r[2]; }).join('\n');
@@ -479,13 +486,19 @@
   function planState(code) {
     var R = (H().D.readiness || {})[code] || { deleg: [] }, P = load(), sent = {}, open = [], last = null;
     Object.keys(P).forEach(function (k) {
-      var p = P[k]; if (p.tool !== code || p.state === 'rejected') return;
+      var p = P[k]; if (p.tool !== code || p.state === 'rejected' || p.state === 'superseded') return;
       if (p.state !== 'ready') (p.items || []).forEach(function (i) { sent[i] = 1; });
       if (p.state === 'external' || p.state === 'stale' || p.state === 'delivered' || p.state === 'review' || p.state === 'correction' || p.state === 'conflict') open.push(p);
       if (!last || (p.updated || p.created || '') > (last.updated || last.created || '')) last = p;
     });
-    var fresh = R.deleg.filter(function (i) { return !sent[i]; });
-    return { all: R.deleg, fresh: fresh, open: open, last: last };
+    var fresh = R.deleg.filter(function (i) { return !sent[i]; }), IDX = H().IDX(), changed = [], legacy = [];
+    /* (B1673) بند تغيّر وصفه بالخطّة بعد التنزيل · أو حزمة قديمة بلا بصمات بنود ونسختها أقدم من المركز */
+    open.forEach(function (p) {
+      var m = p.manifest || {};
+      if (m.item_fp) (p.items || []).forEach(function (i) { var x = IDX[i]; if (x && m.item_fp[i] && m.item_fp[i] !== itemFp(x.it) && changed.indexOf(i) < 0) changed.push(i); });
+      else if (p.state === 'external' && m.baseline_commit && m.baseline_commit !== H().D.meta.head) legacy.push(p);
+    });
+    return { all: R.deleg, fresh: fresh, open: open, last: last, changed: changed, legacy: legacy };
   }
   /* (seq B1659 «إذا في إضافات على خطّة عم اشتغلها برّا … انسخ هالتعليمات وارجع حطّها هناك … أبداً انزل حزمة جديدة إلّا إذا اضطرّ الأمر»)
      البنود الجديدة لخطّة عندها حزمة مفتوحة: إذا ملفّاتها جوّا ملفّات الحزمة ⇐ نصّ للنسخ بنفس المحادثة · وإلّا (ملفّ جديد) ⇐ حزمة */
@@ -495,9 +508,10 @@
     st.fresh.forEach(function (i) { var x = C.IDX()[i]; if (!x) return; C.pkgFiles(x.it, x.t).forEach(function (f) { if (have.indexOf(f) < 0 && need.indexOf(f) < 0) need.push(f); }); });
     return { pkg: p, ids: st.fresh, extraFiles: need };
   }
-  function deltaPrompt(df) {
+  function deltaPrompt(df, upd) {
     var C = H(), ws = WS_CACHE[(C.IDX()[df.ids[0]] || {}).t ? C.IDX()[df.ids[0]].t.code : ''] || {};
-    return ['➕ إضافة على نفس الحزمة ' + df.pkg.id + ' (من Claude Code — المالك لصقها هون).', 'كمّل بنفس المحادثة وبنفس القواعد (CONSTITUTION.md · reference/docs/دليل_المنفّذ_الخارجي.md) وبنفس الملفّات اللي معك. **ابدأ فوراً بلا ما تسأل.**', 'نفّذ بعد ما تخلص اللي بإيدك هلّق (أو فوراً إذا خلصت)، وضمّها لنفس ZIP التسليم: زيدها بـmanifest.json (items) وبـPROGRESS.md وWORKLOG.md وREPORT.md.', '']
+    return (upd ? ['🔄 تحديث على نفس الحزمة ' + df.pkg.id + ' (من Claude Code — المالك لصقه هون): **الخطّة اتغيّرت بعد ما نزّلتها.**', 'الوصف تحت هو **الأحدث** لهالبنود وبيلغي وصفها القديم بـPLAN.md. إذا كنت خلّصت بند منهن ⇐ راجعه على الوصف الجديد وعدّل اللي لازم. **كمّل فوراً بلا ما تسأل**، بنفس القواعد والملفّات اللي معك.', 'سجّل بـPROGRESS.md وWORKLOG.md: «تحديث الخطّة — شو تغيّر وشو عدّلت».', '']
+      : ['➕ إضافة على نفس الحزمة ' + df.pkg.id + ' (من Claude Code — المالك لصقها هون).', 'كمّل بنفس المحادثة وبنفس القواعد (CONSTITUTION.md · reference/docs/دليل_المنفّذ_الخارجي.md) وبنفس الملفّات اللي معك. **ابدأ فوراً بلا ما تسأل.**', 'نفّذ بعد ما تخلص اللي بإيدك هلّق (أو فوراً إذا خلصت)، وضمّها لنفس ZIP التسليم: زيدها بـmanifest.json (items) وبـPROGRESS.md وWORKLOG.md وREPORT.md.', ''])
       .concat(df.ids.map(function (i, k) { var x = C.IDX()[i], sp = x && x.it.spec;
         if (!x) return '';
         return '## ' + (k + 1) + ') ' + i + ' — ' + ((sp && sp.title) || x.it.title) + '\n' +
@@ -509,12 +523,16 @@
     var C = H(), esc = C.esc, st = planState(t.code), out = [];
     var badge = st.fresh.length ? (st.open.length ? '<span class="chip s-partial">🆕 ' + st.fresh.length + ' بند جديد ⇐ بانتظار التنزيل</span>' : '<span class="chip s-done">🟢 جاهزة للتنزيل · ' + st.fresh.length + ' بند</span>') : '';
     var wait = st.open.map(function (p) { return '<span class="chip ' + (p.state === 'external' ? 's-studied' : (ST_CLS[p.state] || '')) + '">' + (p.state === 'external' ? '⬆️ بانتظار رفع النتيجة' : esc(STATES[p.state] || p.state)) + ' · ' + (p.items || []).length + ' بند · ' + esc(C.ago(p.downloaded || p.updated || p.created)) + '</span>'; }).join(' ');
+    if (st.changed.length) wait += ' <span class="chip sA" data-ccs-changed>🔄 الخطّة اتغيّرت بعد ما نزّلتها · ' + st.changed.length + ' بند</span>';
+    else if (st.legacy.length) wait += ' <span class="chip s-partial" data-ccs-legacy>🔄 نزلت على نسخة أقدم من المركز — إذا بدّك الأحدث نزّل نسخة جديدة</span>';
     if (!badge && !wait) badge = '<span class="chip">✔ ما في شي ناطر</span>';
     out.push('<div class="li ccs-row" data-code="' + esc(t.code) + '"><div class="h">' + esc(t.icon || '') + ' <b>' + esc(t.name) + '</b> ' + C.sc(t.session) + ' · ' + t.progress + '% ' + badge + ' ' + wait + '</div>');
     out.push('<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">');
     var df = deltaFit(t.code);
     if (df && !df.extraFiles.length) out.push('<button class="btn red" type="button" data-sdp>📋 انسخ الإضافة (' + st.fresh.length + ') والصقها بنفس المحادثة</button><span class="note">ما في داعي لملف جديد — نفس الملفّات اللي معه</span>');
     else if (st.fresh.length) out.push('<button class="btn red" type="button" data-sdl>' + (st.open.length ? '⬇️ نزّل الجديد (' + st.fresh.length + ')' : '⬇️ نزّل الخطّة (' + st.fresh.length + ')') + '</button>' + (df && df.extraFiles.length ? '<span class="note">لازم ملف لأنّ فيه ملفّات مو معه: ' + df.extraFiles.map(esc).join(' · ') + '</span>' : ''));
+    if (st.changed.length) out.push('<button class="btn red" type="button" data-supd>📋 برومبت التحديث فوق الملف القديم (' + st.changed.length + ')</button>');
+    if (st.changed.length || st.legacy.length) out.push('<button class="btn" type="button" data-snew>⬇️ نزّل نسخة جديدة كاملة</button>');
     if (st.open.length) out.push('<label class="btn" style="cursor:pointer">⬆️ ارفع النتيجة<input type="file" data-sup multiple accept=".zip,.html,.js,.json,.md,.css" hidden></label>');
     out.push('</div><div class="ccs-box"></div></div>');
     return out.join('');
@@ -539,9 +557,12 @@
     el.innerHTML = '<div class="note">كلّ خطّة = <b>ملف واحد</b> فيه كلّ بنودها وأذرعها وتعليماتها. <b>نزّل ⇐ claude.ai محادثة جديدة ⇐ ارفع الملف واكتب «' + GO_WORD + '» بس</b>. لمّا يعطيك النتيجة ⇐ «⬆️ ارفع النتيجة» بنفس الصفّ. وإذا انضافت بنود جديدة بعد ما نزّلت ⇐ بتطلع «🆕 بانتظار التنزيل» بحزمة تكميليّة بالجديد بس.</div>' +
       '<div class="row" style="gap:6px;margin:6px 0;flex-wrap:wrap">' + (fresh.length > 1 ? '<button class="btn red" type="button" data-sall>⬇️ نزّل كلّ الجاهز (' + fresh.length + ' ملف)</button>' : '') + '<span class="note">جاهز للتنزيل: <b>' + fresh.length + '</b> خطّة · بانتظار الرفع: <b>' + opened + '</b></span></div>' +
       (tools.length ? tools.map(simpleRow).join('') : '<div class="note">ما في خطّة فيها بنود لـClaude العادي هلّق.</div>');
-    function dl(code, btn) {
+    function dl(code, btn, full) {
       var t = C.D.tools.find(function (x) { return x.code === code; }), st = planState(code);
-      var S = { scope: st.open.length ? 'delta' : 'plan', key: (st.open.length ? 'D-' : 'P-') + code, title: t.name, ids: st.fresh, t: t };
+      /* (B1673) «نزّل نسخة جديدة» ⇐ كلّ بنود الخطّة الجاهزة (القديم + الجديد) بملف واحد، والحزم المفتوحة القديمة بتصير «استُبدلت» */
+      var ids = full ? st.all.filter(function (i, k, a) { return a.indexOf(i) === k; }) : st.fresh;
+      if (!ids.length) return Promise.reject(new Error('ما في بنود جاهزة بهالخطّة هلّق'));
+      var S = { scope: full || !st.open.length ? 'plan' : 'delta', key: (full || !st.open.length ? 'P-' : 'D-') + code, title: t.name, ids: ids, t: t };
       if (btn) { btn.disabled = true; btn.textContent = '⏳ عم جهّز…'; }
       var pk;
       return wsData(code).catch(function () {}).then(function () { pk = buildPkg(S); return freshness(pk); }).then(function (F) {
@@ -549,6 +570,7 @@
           var T = texts(pk);
           return loadZip().then(function (Z) { return Z.loadAsync(z.blob); }).then(function (zz) { zz.file('00_ابدأ_هون.md', startHere(pk, T)); return zz.generateAsync({ type: 'blob' }); }).then(function (blob) {
             download(blob, 'GMT_' + code + '_' + pk.created.slice(0, 10) + (S.scope === 'delta' ? '_جديد' : '') + '.zip');
+            if (full) st.open.forEach(function (o) { upsert(o, { state: 'superseded', updated: new Date().toISOString(), superseded_by: pk.id }, { ev: 'superseded', by: pk.id, simple: 1 }); });
             upsert(pk, { state: 'external', updated: new Date().toISOString(), downloaded: new Date().toISOString(), size: blob.size, files: pk.allowed, fresh: F.ok, manifest: z.man }, { ev: 'download', fresh: F.ok, simple: 1 });
           });
         });
@@ -564,6 +586,16 @@
           var done = function () { upsert(df.pkg, { items: (df.pkg.items || []).concat(df.ids), updated: new Date().toISOString() }, { ev: 'delta_prompt', ids: df.ids, simple: 1 }); cp.textContent = '✅ انتسخت — الصقها بمحادثة ' + df.pkg.id.slice(0, 24) + '…'; setTimeout(function () { simple(el); }, 2500); };
           try { (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt) : Promise.reject()).then(done, function () { if (global.GMTAsk) GMTAsk.prompt('انسخ هالنصّ والصقه بنفس المحادثة:', { value: txt }).then(done); }); } catch (_) {}
         }); return; }
+      var up = e.target.closest('[data-supd]');
+      if (up) { var code2 = up.closest('.ccs-row').dataset.code; wsData(code2).catch(function () {}).then(function () {
+          var st2 = planState(code2), p2 = st2.open.filter(function (o) { return (o.items || []).some(function (i) { return st2.changed.indexOf(i) >= 0; }); }).pop(); if (!p2) return;
+          var txt2 = deltaPrompt({ pkg: p2, ids: st2.changed }, true);
+          var done2 = function () { var fp = Object.assign({}, (p2.manifest || {}).item_fp); st2.changed.forEach(function (i) { var x = C.IDX()[i]; if (x) fp[i] = itemFp(x.it); });
+            upsert(p2, { manifest: Object.assign({}, p2.manifest, { item_fp: fp }), updated: new Date().toISOString() }, { ev: 'update_prompt', ids: st2.changed, simple: 1 }); up.textContent = '✅ انتسخ — الصقه بنفس المحادثة القديمة'; setTimeout(function () { simple(el); }, 2500); };
+          try { (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt2) : Promise.reject()).then(done2, function () { if (global.GMTAsk) GMTAsk.prompt('انسخ هالنصّ والصقه بنفس المحادثة:', { value: txt2 }).then(done2); }); } catch (_) {}
+        }); return; }
+      var nw = e.target.closest('[data-snew]');
+      if (nw) { dl(nw.closest('.ccs-row').dataset.code, nw, true).then(function () { simple(el); }, function (er) { nw.disabled = false; nw.textContent = '⬇️ نزّل نسخة جديدة كاملة'; if (global.GMTAsk) GMTAsk.alert('ما قدرت جهّز الملف: ' + (er && er.message || er)); }); return; }
       var b = e.target.closest('[data-sdl]');
       if (b) { var row = b.closest('.ccs-row'); dl(row.dataset.code, b).then(function () { simple(el); }, function (er) { b.disabled = false; b.textContent = '⬇️ نزّل'; var m = 'ما قدرت جهّز الملف: ' + (er && er.message || er); if (global.GMTAsk) GMTAsk.alert(m); }); }
     };

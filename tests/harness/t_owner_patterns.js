@@ -229,4 +229,13 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   ok((fs.readFileSync(path.join(ROOT, 'tests/harness/t_command_center.js'), 'utf8').match(/cc_review_delivery\.py'\), '--no-record'/g) || []).length >= 3, 'P43د: اختبار المركز ما بيسجّل حزم وهمية بالسجلّ الحقيقي (--no-record)');
   ok(pk.length >= 3 && !bad.length, 'P43ج: كلّ تذكرة كاملة (الملفّات · الخطوات · القبول · المزالق)' + (bad.length ? ' — ناقصة: ' + bad.join(' · ') : '')); }
 
+/* ── P44 (B1673 «اذا انضاف شيء لازم يعطيني ارجع انزلها … اما برونت فوق الملف القديم او … ملف جديد» · B1677 «نشكل 10% … 40% من الشغل»):
+   بصمة بنود بالحزمة + كشف التغيير + زرّين · وبنود الخطّة الواضحة بتنعطى بمواصفة مولَّدة بس بلا خطّ أحمر */
+{ const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8'), b = fs.readFileSync(path.join(ROOT, 'tools/cc_build.py'), 'utf8');
+  ok(/function itemFp/.test(x) && /item_fp:/.test(x) && /data-supd/.test(x) && /data-snew/.test(x) && /superseded/.test(x), 'P44: الخطّة اتغيّرت بعد التنزيل ⇐ برومبت تحديث أو نسخة جديدة (B1673)');
+  ok(/def auto_spec\(/.test(b) && /SENSITIVE\.search\(it\['title'\]\)/.test(b), 'P44ب: مواصفة مولَّدة لبنود الخطّة الواضحة + فلتر الخطّ الأحمر (B1677)');
+  const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/command_center.json'), 'utf8')), RX = /سعر|أسعار|كلف|دفع|مال|قاعدة|SQL|مخزون|سرّ|حذف/, bad = [];
+  D.tools.forEach(t => t.items.forEach(it => { if (it.delegable && it.spec && it.spec.auto && RX.test(it.title)) bad.push(it.id); }));
+  ok(!bad.length, 'P44ج: ولا بند مال/مخزون/قاعدة بالمواصفات المولَّدة: ' + (bad.join(' · ') || 'تمام')); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

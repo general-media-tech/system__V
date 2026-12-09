@@ -123,7 +123,41 @@ def pkg_items():
     return _PKG
 
 
-def delegable(it):
+# (seq B1674 + B1677 «مو فقط فقرات بايخه … نشكل 10% … 40% من الشغل» · موافقة B1679) — بند الخطّة الواضح بينعطى كلّه لـClaude العادي
+#   بمواصفة مولَّدة من الخطّة نفسها (بلا تذكرة يدوية): صغير/متوسّط · مو دراسة ولا مرحلة · بلا مال/قاعدة/مخزون/أسرار (SENSITIVE)
+#   · بلا قرار ناطر (❓) · ملفّاته موجودة. التذكرة اليدوية بـحزم_Claude_العادي.md (إذا موجودة) بتغلب.
+AUTO_STEPS = {
+    'إصلاحات': ['اقرا البند بـPLAN.md (والخلفية تحته) وكلام المالك الحرفي بـREQUESTS.md',
+                'لاقي **السبب الجذري** بالكود (مو العَرَض) واكتبه بسطرين بـREPORT.md',
+                'دوّر على **نفس النمط** بباقي الملفّات المسموحة (`files/`) وصلّحه كلّه — مو بس المكان اللي انذكر',
+                'صلّح بأصغر تعديل ممكن · لا تغيّر سلوك ما إله علاقة',
+                'افحص: الحالة الطبيعية + الفاضي + الخطأ · واقرا اختبارات `reference/tests/` المتعلّقة وحافظ عليها'],
+    '_': ['اقرا البند بـPLAN.md (والخلفية تحته) وكلام المالك الحرفي بـREQUESTS.md',
+          'قبل ما تبني: دوّر بالملفّات وبـ`reference/gmt-btnindex.js` إذا الميزة موجودة بشكل تاني — إذا موجودة **عدّلها/وسّعها** لا تكرّرها',
+          'ابني بأصغر شكل بيحقّق كلام المالك حرفياً — بلا أزرار زيادة ولا إعادة هندسة',
+          'الواجهة: عربي RTL · موبايل 390 ولابتوب 1366 بلا تمرير أفقي · أيّ نافذة جديدة فيها `data-gmt-modal` (زرّ الرجوع بيسكّرها)',
+          'افحص: الحالة الطبيعية + الفاضي + الخطأ · واقرا اختبارات `reference/tests/` المتعلّقة وحافظ عليها'],
+}
+AUTO_ACCEPT = ['كلام المالك بـREQUESTS.md متحقّق حرفياً — اكتب بـREPORT.md وين بالكود (ملفّ:سطر)',
+               'ولا وظيفة قديمة انكسرت (اللي بـCONSTITUTION.md «منفّذ قبل» لسّا شغّال)',
+               'بلا أخطاء console · بلا تمرير أفقي 390/1366',
+               'PROGRESS.md وWORKLOG.md محدّثين']
+AUTO_FORBID = ['المال (أسعار · كلف · دفعات · أرصدة) والمخزون والقاعدة (SQL) والأسرار — إذا البند طلع بيحتاجهن: اكتب ⛔ بـREPORT.md ووقّف هالبند وكمّل الباقي',
+               'ملفّات خارج `files/` · مكتبات جديدة · تغيير sw.js/gmt-core.js/gmt-config.js']
+
+
+def auto_spec(it, t):
+    named = [f for f in tool_files({'files': it['title']}) if os.path.exists(os.path.join(ROOT, f))]
+    allf = [f for f in tool_files(t) if os.path.exists(os.path.join(ROOT, f)) and not re.match(r'^(sw|gmt-core|gmt-config)\.js$', f)]
+    files = (named or allf)[:3]
+    if not files:
+        return None
+    return {'title': it['title'], 'owner': '', 'now': (it.get('status_txt') or '')[:200], 'files': files, 'read': [],
+            'steps': AUTO_STEPS.get(it.get('arm'), AUTO_STEPS['_']), 'forbid': AUTO_FORBID, 'accept': AUTO_ACCEPT,
+            'traps': ['البند مأخود من الخطّة آلياً — إذا وصفه ناقص أو بيتعارض مع الكود: اكتب السؤال بـREPORT.md وكمّل الباقي'], 'auto': True, 'missing': []}
+
+
+def delegable(it, t=None):
     if it['status'] not in ('pending', 'studied', 'partial'):
         return False, ''
     pk = pkg_items().get(it['id'])
@@ -132,12 +166,27 @@ def delegable(it):
     if pk and pk['state'] in ('issued', 'waiting', 'needs_fix', 'review'):
         return False, 'عنده حزمة ' + pk['package'] + ' (' + pk['state'] + ') — ما بتنبعت حزمة تانية'
     sp = deleg_specs().get(it['id'])
+    if sp:
+        if sp.get('missing'):
+            return False, 'مواصفته فيها ملفّ مو موجود: ' + ' · '.join(sp['missing'])
+        it['spec'] = sp
+        return True, 'مواصفة مكتوبة (ملفّات · خطوات · قبول · مزالق) — حزم_Claude_العادي.md'
+    # (B1677) مواصفة مولَّدة من الخطّة
+    if t is None or it.get('loose') or it['status'] == 'partial':
+        return False, 'للجلسة'
+    if it['size'] not in ('ص', 'و'):
+        return False, 'كبير — للجلسة (Sonnet إذا مدروس · Opus إذا بدّه دراسة)'
+    if it['arm'] in ('دراسات', 'مراحل'):
+        return False, 'دراسة/مرحلة — للجلسة'
+    if '❓' in (it.get('deps') or ''):
+        return False, 'ناطر قرارك'
+    if SENSITIVE.search(it['title']):
+        return False, 'خطّ أحمر (مال/قاعدة/مخزون/أسرار) — للجلسة'
+    sp = auto_spec(it, t)
     if not sp:
-        return False, 'للجلسة (ما إله مواصفة بـحزم_Claude_العادي.md)'
-    if sp.get('missing'):
-        return False, 'مواصفته فيها ملفّ مو موجود: ' + ' · '.join(sp['missing'])
+        return False, 'ملفّاته مو موجودة — للجلسة'
     it['spec'] = sp
-    return True, 'مواصفة مكتوبة (ملفّات · خطوات · قبول · مزالق) — حزم_Claude_العادي.md'
+    return True, 'بند خطّة واضح — مواصفة مولَّدة من الخطّة (B1677)'
 
 
 def delegable_old(it):
@@ -229,7 +278,7 @@ def parse_plans(text=None):
     for t in tools:
         for it in t['items']:
             it['arm'] = arm_of(it['id'])
-            it['delegable'], it['why'] = delegable(it)
+            it['delegable'], it['why'] = delegable(it, t)
         t['arms'] = dict(collections.Counter(it['arm'] for it in t['items']))
         w_all = w_done = 0.0
         cnt = collections.Counter()
