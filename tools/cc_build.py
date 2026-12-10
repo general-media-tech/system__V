@@ -247,6 +247,7 @@ def delegable(it, t=None):
     return ok, why
 
 
+CLEAR_OWNER = {'POS-D07', 'CAT-F06', 'CAT-F07', 'ORD-F45', 'PUR-F23', 'REQ-F02'}   # (B1708) طلبات حرفية واضحة بلا مال/مخزون/ابتكار
 DELEG_CAP = 0.6   # (B1704) «نصف العمل ممكن يكون أكتر» — مقاس بالوزن مو بعدد البنود   # (B1694 «نصف الشغل ممكن يكون لانماذج الخارجيه») — سقف
 
 
@@ -280,6 +281,12 @@ def _code_delegable(it, t=None):
             return False, 'مواصفته فيها ملفّ مو موجود: ' + ' · '.join(sp['missing'])
         it['spec'] = sp
         return True, 'مواصفة مكتوبة (ملفّات · خطوات · قبول · مزالق) — ' + ('دراسة docs/studies/' + it['parent'] + '.md' if it.get('parent') else 'حزم_Claude_العادي.md')
+    # (B1708 «عطيه كمان شغل واضح … طلبات واضحة وحرفية» · «مابدها ابداع») طلبات المالك الحرفية الواضحة بلا ابتكار ولا مال/مخزون ⇐ للخارجي بمواصفة مولَّدة
+    if t is not None and it['id'] in CLEAR_OWNER and not it.get('loose'):
+        sp = auto_spec(it, t)
+        if sp:
+            it['spec'] = sp
+            return True, 'طلب المالك حرفي وواضح (بلا ابتكار) — مواصفة مولَّدة (B1708)'
     # (B1677) مواصفة مولَّدة من الخطّة
     # (B1707 «الاشياء عندك طلبات واضحة اشلفا للشغل على كلاود العادي لو بلا دراسة بس تكون واضحة وما بدها تخطيط») البند ص/و الجزئي ⇐ بينعطى بمواصفة مولَّدة (الأحمر والمعلّق بيضلّوا للجلسة)
     if t is None or it.get('loose') or (it['status'] == 'partial' and (it.get('size') not in ('ص', 'و') or t.get('code') == 'BRAIN' or it['id'] == 'CAT-F01')):
