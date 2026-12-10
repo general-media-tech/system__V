@@ -325,6 +325,8 @@
         if (SQLF.test(k)) { rep.sql.push(k); return; }
         if (allowed.indexOf(k) < 0) { rep.out.push(k); return; }
         var se = syntaxErr(k, F[k]); if (se.length) rep.syntax.push([k, se]);
+        /* (B1705) ملفّ جديد بالحزمة (بلا بصمة بالـmanifest) ⇐ ما منطلبه من الموقع — كان بيعطي 404 وبيطلع «خطأ حرج» */
+        if (man.fingerprints && !man.fingerprints[k] && Object.keys(man.fingerprints).length) { rep.ok.push(k); rep.baseSrc[k] = '🆕 ملفّ جديد'; rep.added = (rep.added || []).concat(k); return; }
         return fetchText(encodeURI(k) + '?cc=' + Date.now()).then(function (cur) {
           var fp = (man.fingerprints || {})[k];
           return gitBlob(cur).then(function (h) {

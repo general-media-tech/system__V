@@ -28,6 +28,7 @@ print(json.dumps({'items':man['items'],'st':[f for f in man['allowed_files'] if 
   ok(m && K.items.length === +m[1] && !K.items.some(i => Q.has(i)) && !K.st.length, 'الحزمة = ' + K.items.length + ' بند تنفيذ · ولا بند دراسة ولا ملفّ docs/studies');
   ok(K.only, '00_ابدأ_هون: «شغلتك التنفيذ بس» — اللي بدّه تصميم بيوقف ويكتب بـREPORT.md');
   ok(!r4.length, 'التنزيل بلا 404 (الملفّ الجديد ما بينطلب): ' + JSON.stringify(r4.slice(0, 3)));
+  ok(/man\.fingerprints && !man\.fingerprints\[k\]/.test(fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8')), 'مراجعة التسليم: ملفّ جديد بلا بصمة ما بينطلب من الموقع (404 · B1705)');
   const je = errs.filter(e => !/Failed to load resource/.test(e)); ok(!je.length, 'بلا أخطاء JS: ' + JSON.stringify(je.slice(0, 3)));
   await browser.close();
   /* ٢) دراسة مراجَعة ⇐ مواصفة تنفيذ */

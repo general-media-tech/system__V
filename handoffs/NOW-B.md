@@ -6,7 +6,15 @@
 - **الجلسة:** B · session_01XEjHNW9dqo1zWS8cEcUN7i
 - **فرع الشغل:** `claude/wonderful-noether-fxb1fi` (مو حيّ) · **الحيّ:** `claude/tender-tesla-1x135d`
 - **الخطّة الحاليّة:** B1683–B1686 ⇐ b113: حزم أوسع (المدروس 🔬 بأيّ حجم · بلا ◐/ناطر دراسة) · مراجعة الخطّة `cc_plan_review.py --browser` (PB-B33) · تسليم مختصر `--brief` (§٤أ) · **الجاي:** المالك بينفّذ `tools/sql/B1682_cc_deliveries.sql` ⇐ اسحب PRT-F03 وادمجه وعمّمه ⇐ PUR-R14
-- **منشور؟** ✅ b120 حيّ (الكفالة ١٣ جاهز + PUR-D14 + إصلاح 404 للملفّ الجديد). **غير منشور (على فرع الشغل):** دراسات الطباعة ٧ (PRT-*) كُتبت — ٣ ناقصها «الخطوات» (PRT-D01 · PRT-F03b) ⇐ `python3 tools/cc_study_review.py`. **الجاي بالترتيب (خطّة خطّة):** ١) تسليم المالك `GMT-DLV-0006-r2.zip` (الكفالة) ⇐ `cc_review_delivery.py --zip` ⇐ دمج ثلاثي ⇐ اختبارات · ٢) أكمل الطباعة ⇐ `--apply` ⇐ `cc_build.py` ⇐ نشر · ٣) المشتريات (D05–D09 · D13 · F25 · F26–F28 · D11 · D12 · F16 · F18 · F23 · F24 — الوكلاء وقفوا بحدّ الاستعمال لحدّ 4am UTC) ⇐ المتجر ⇐ الكتالوج. **ملاحظة المالك:** 404 على t_warranty_oplog.js رجع (نسخته قبل b120 غالباً) + «تأكّد ما بيتضاعف الرفع وما عم بشوف إنّو بينحفظ» ⇐ تحقّق من حفظ الرفع بالمركز.
+- **منشور؟** ✅ b121 حيّ (الكفالة ١٤ · الطباعة ١٥ · PUR-D14 ٥ ⇒ ٨٠ بند جاهز للخارجي) · **غير منشور:** إصلاح 404 مراجعة التسليم (gmt-cc-ext.js: ملفّ جديد بلا بصمة ما بينطلب) + دفعة دراسات ٦ وكلاء شغّالة (docs/studies/*) — لمّا تخلص: `python3 tools/cc_study_review.py --apply` ⇐ `python3 tools/cc_build.py` ⇐ الاختبارات ⇐ commit ⇐ نشر واحد (b122) ⇐ بطاقة whatsnew v788.
+- **🔄 إذا B وقفت — كمّل أنت (A/B/C) بهالترتيب (طلب المالك B1705 «زامن مع الجلسة a b c لحتى بس وقفت انت يعرفو يكملو»):**
+  1. `git fetch origin claude/wonderful-noether-fxb1fi && git merge FETCH_HEAD` (فرع B الشغل) ثمّ `python3 tools/cc_now.py`.
+  2. شوف `git status`/`docs/studies/*.md`: أيّ ملفّ حالته `🔎 مدروسة` ⇐ `python3 tools/cc_study_review.py --apply` (بيعلّم المراجَعة ✅ اللي بتنجح وبيقول شو ناقص بالباقي) ⇐ صلّح الناقص يدوياً.
+  3. `python3 tools/cc_build.py` ⇐ `python3 tools/gen_btn_index.py` ⇐ الاختبارات (syntax · t_owner_patterns · t_assets_versions · t_tool_charter · t_cc_study · t_command_center بعد commit + إعادة بناء) ⇐ رفع VERSION (sw.js + `?v=` بـ٦٠ ملفّ) + بطاقة whatsnew ⇐ نشر.
+  4. **المعايير:** الخارجي بينفّذ بس · الدراسة للجلسات · السقف ~٦٠٪ من وزن الباقي (`DELEG_CAP` بـcc_build.py) · الدراسة بتنكتب حسب `docs/studies/BRIEF.md` · مرحلة فيها مال/مخزون/قاعدة ⇐ `- للجلسة: <السبب>`.
+  5. **تسليمات المالك:** `GMT-DLV-0006-r2.zip` (الكفالة) لسّا ما انراجع ⇐ `python3 tools/cc_review_delivery.py --zip <الملفّ>` (PB-B32/6ص).
+  6. بعدها: ٨٨ بند ناطر دراسة (`docs/studies/README.md`) · قاعدة البيانات/النسخ الاحتياطي/الانتقال (SH-DB · B1693 ②) · دراسة شغل Sonnet بـClaude Code ③ · ختم الخطط ④.
+- **توزيع طابور الدراسة:** A ٧١ بند (الجرد · الأوردرات · نقطة البيع · المحاسبة · العدسة…) · B ٦٩ — دفعة B الحالية غطّت PUR/SH/CAT/STO/ORD/POS/ADMIN/SALES/LNS/BRAIN/REQ/HOME/NOTIF/QRP/INV/ACC/BAL/ADJ (بالأولويّة الأعلى عائداً للخارجي).
 - **GitHub (B1629–1632):** الحساب المربوط صار `amre-dev` ⇐ انضاف متعاون Write على `system__V` · مستودع الأرشيف الخاصّ مربوط (MANIFEST + فيديو 1555) · الإكسلات بانتظار رجوع التخزين.
 - **مين ينشر إذا B وقفت:** أيّ جلسة عندها وقت: `git fetch origin claude/wonderful-noether-fxb1fi` ⇐ دمج ⇐ الاختبارات (تحت) ⇐ نشر للحيّ.
 
