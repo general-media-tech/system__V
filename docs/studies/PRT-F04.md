@@ -38,8 +38,8 @@
 - كلام المالك: «فعم تروح الفاتوره للطباعه وفي بنود ناقصه» (seq 913 · م-A1066)
 - الملفّات: tests/harness/t_print_every_site.js
 - للقراءة: tools/copy_caps.js · tests/harness/t_copy_caps.js · gmt-core.js · orders.html · pos.html
-- الوضع الحالي: ما في اختبار. regex الطباعة المعتمد بـ`tools/copy_caps.js:13`: `/(?:^|[^\w$.])(?:window\.|w\.|win\.|pw\.|wnd\.|frame\.contentWindow\.)?print\s*\(\s*\)/g` (بيفوّت `f.contentWindow.print()` و`fr.contentWindow.print()` و`iframe.contentWindow.print()` و`box.contentWindow.print()` لأنّ قبلها `.`).
-- للجلسة: ناطر PRT-F01 (a–e) — بعدها بيكون أخضر
+- الوضع الحالي: (يتنفّذ بعد PRT-F01a…e — قبلها بيفشل عن قصد) ما في اختبار. regex الطباعة المعتمد بـ`tools/copy_caps.js:13`: `/(?:^|[^\w$.])(?:window\.|w\.|win\.|pw\.|wnd\.|frame\.contentWindow\.)?print\s*\(\s*\)/g` (بيفوّت `f.contentWindow.print()` و`fr.contentWindow.print()` و`iframe.contentWindow.print()` و`box.contentWindow.print()` لأنّ قبلها `.`).
+- للجلسة: لا
 - الحجم: ص
 - الخطوات:
   1. أنشئ الملفّ بنمط الاختبارات (`ok(c,m)` · `ALL PASS (n)` / `FAIL f / n` · `process.exit`)، Node بس (`fs`/`path`).
@@ -63,8 +63,8 @@
 - كلام المالك: «الصور عم تطوّل كثير أثناء الطباعة …» (seq 977 · gmt-core.js:345)
 - الملفّات: tests/harness/t_print_matrix.js
 - للقراءة: tests/harness/t_print_ready.js · tests/harness/h.js · gmt-core.js · gmt-share.js
-- الوضع الحالي: `t_print_ready.js` بيستعمل `H.open('center.html', { init: H.ADMIN_INIT.replace('window.open=()=>null;', ''), w: 1000, mobile: false, wait: 4000 })` و`ctx.route('**/img/t/catalog/f88a9047-1532-41f7-96ee-29dacae1ff3d/07c75432802b.webp', …2500ms…)` (صورة موجودة بالمستودع). `GMTShare.print(html, title)` مصدّر (`gmt-share.js:298`).
-- للجلسة: ناطر PRT-F01c (لحالة المشاركة)
+- الوضع الحالي: (يتنفّذ بعد PRT-F01c — حالة المشاركة) `t_print_ready.js` بيستعمل `H.open('center.html', { init: H.ADMIN_INIT.replace('window.open=()=>null;', ''), w: 1000, mobile: false, wait: 4000 })` و`ctx.route('**/img/t/catalog/f88a9047-1532-41f7-96ee-29dacae1ff3d/07c75432802b.webp', …2500ms…)` (صورة موجودة بالمستودع). `GMTShare.print(html, title)` مصدّر (`gmt-share.js:298`).
+- للجلسة: لا
 - الحجم: و
 - الخطوات:
   1. انسخ هيكل `t_print_ready.js` (نفس `H.seed()` · نفس الصفحة · نفس الـroute البطيء 2500ms).

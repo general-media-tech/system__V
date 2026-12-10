@@ -133,7 +133,7 @@
 - الملفّات: tests/harness/t_print_no_external_fonts.js
 - للقراءة: tests/harness/t_sticker_font.js · tests/harness/h.js · gmt-invoice-tpl.js · quote.html
 - الوضع الحالي: `t_sticker_font.js` بيفتح `labels.html` بـ`open()` من `h.js` (اللي بيحجب كلّ مضيف خارجي) وبيراقب طلبات `fonts.(googleapis|gstatic).com` وبيفحص `d.fonts.check('700 16px Cairo','ا')`.
-- للجلسة: ناطر PRT-F03bb وPRT-F03bc
+- للجلسة: ناطر PRT-F03ba (المكوّن المشترك بـgmt-core.js) — ويتنفّذ بعد PRT-F03bb وPRT-F03bc
 - الحجم: ص
 - الخطوات:
   1. انسخ هيكل `t_sticker_font.js` (نفس `ok` ونفس الخروج).

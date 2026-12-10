@@ -64,7 +64,7 @@
 - العنوان: إعادة ترتيب — الجرد يرسم الباركود من `GMTBarcodeSvg.draw` (٤ مواقع)
 - كلام المالك: «… ام اللي في قطتين ما الها باركود شو الوضع ؟» (seq 673 · م-B0833)
 - الملفّات: inventory.html
-- للقراءة: gmt-labels.js · tests/harness/t_barcode_matrix.js
+- للقراءة: gmt-labels.js · tests/harness/t_labels_margin.js
 - الوضع الحالي: (بعد PRT-F02c وPRT-D01a) استدعاءات `JsBarcode(…)` بـ`openBarcodeFor` (≈7443) · `renderCLPreview` (≈10490) · `generateCombinedLabelPDF` (≈10542) · `drainRenderBarcodeSheet` (≈15012) فيها `marginLeft/marginRight` مكتوبين بإيد.
 - للجلسة: ناطر PRT-D01a (المكوّن) وPRT-F02c
 - الحجم: ص
