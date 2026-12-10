@@ -236,7 +236,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   ok(/function itemFp/.test(x) && /item_fp:/.test(x) && /data-supd/.test(x) && /data-snew/.test(x) && /superseded/.test(x), 'P44: الخطّة اتغيّرت بعد التنزيل ⇐ برومبت تحديث أو نسخة جديدة (B1673)');
   ok(/def auto_spec\(/.test(b) && /SENSITIVE\.search\(it\['title'\]\)/.test(b), 'P44ب: مواصفة مولَّدة لبنود الخطّة الواضحة + فلتر الخطّ الأحمر (B1677)');
   const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/command_center.json'), 'utf8')), RX = /سعر|أسعار|كلف|دفع|مال|قاعدة|SQL|مخزون|سرّ|حذف/, bad = [];
-  D.tools.forEach(t => t.items.forEach(it => { if (it.delegable && it.spec && (it.spec.auto || it.spec.study)) bad.push(it.id + ' مواصفة آلية/دراسة');   /* (B1694) الخارجي بينفّذ مواصفة دقيقة بس */ if (it.delegable && it.spec && it.spec.files.some(f => /(^|\/)(sw|gmt-core|gmt-config)\.js$/.test(f))) bad.push(it.id + ' ملفّ ممنوع'); }));
+  D.tools.forEach(t => t.items.forEach(it => { if (it.delegable && it.spec && it.spec.study) bad.push(it.id + ' دراسة بالتفويض');   /* (B1694) الدراسة ما بتنعطى للخارجي أبداً · (B1704) البند الواضح بمواصفة مولَّدة مسموح */ if (it.delegable && it.spec && it.spec.auto && RX.test(it.title)) bad.push(it.id); if (it.delegable && it.spec && it.spec.files.some(f => /(^|\/)(sw|gmt-core|gmt-config)\.js$/.test(f))) bad.push(it.id + ' ملفّ ممنوع'); }));
   ok(!bad.length, 'P44ج: ولا بند مال/مخزون/قاعدة ولا ملفّ ممنوع (sw/core/config) بالتفويض: ' + (bad.join(' · ') || 'تمام')); }
 
 /* ── P45 (B1674 «ما بصير انا لازم اعطيك شيء او انسخ شيء خلاص انت لحالك بتقرا من هنيك» · B1682 «اللي رفعت لك اياه انا ادمجه»):
@@ -250,7 +250,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
    «والاشياء يلي بدها دراسه … راح نشتغل على دراستها كاولويه بحيث خلاص كل الجلسات … يشتغلوا من الخطط المدروسه مسبقا») */
 { const b = fs.readFileSync(path.join(ROOT, 'tools/cc_build.py'), 'utf8'), x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8'), cj = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/command_center.json'), 'utf8'));
   const all = [].concat.apply([], cj.tools.map(t => t.items)), open = all.filter(i => ['pending', 'studied', 'partial'].includes(i.status)).length, dl = all.filter(i => i.delegable);
-  ok(!/def study_spec/.test(b) && /DELEG_CAP = 0\.5/.test(b) && /def cap_delegation/.test(b) && dl.length <= open * 0.5 && !dl.some(i => i.spec && (i.spec.auto || i.spec.study)), 'P50: الخارجي بينفّذ بس — ' + dl.length + ' من ' + open + ' مفتوح (≤ النصّ) وكلّها مواصفة دقيقة (B1694)');
+  ok(!/def study_spec/.test(b) && /DELEG_CAP = 0\.6/.test(b) && /def cap_delegation/.test(b) && dl.length <= open * 0.6 && !dl.some(i => i.spec && i.spec.study), 'P50: الخارجي بينفّذ بس — ' + dl.length + ' من ' + open + ' مفتوح (سقف بالوزن · B1704) ولا دراسة بالتفويض (B1694)');
   const R = fs.existsSync(path.join(ROOT, 'docs/studies/README.md')) ? fs.readFileSync(path.join(ROOT, 'docs/studies/README.md'), 'utf8') : '', q = all.filter(i => i.study_queue);
   ok(q.length && cj.kpi.study_queue === q.length && /## الجلسة A/.test(R) && /## الجلسة B/.test(R) && q.every(i => R.includes(i.id)), 'P50ب: 📝 طابور الدراسة للجلسات A/B/C بـdocs/studies/README.md (' + q.length + ' بند)');
   ok(/data-ccs-kinds/.test(x) && /ناطر دراسة بالجلسات/.test(x) && !/📝 بند دراسة/.test(x), 'P50ج: المركز بيفرّق «💻 جاهز للتنفيذ» عن «📝 ناطر دراسة بالجلسات» · ولا دراسة بالحزمة'); }

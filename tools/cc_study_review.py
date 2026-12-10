@@ -63,7 +63,9 @@ def check(iid, tx):
         bad.append('ولا مرحلة بـ⑦')
     clean = 0
     for sid, sb in specs:
-        for k in NEED:
+        sess = re.search(r'^- للجلسة:\s*(.*)$', sb, re.M)
+        is_sess = bool(sess) and not re.match(r'^(لا\b|—|-|$)', sess.group(1).strip())
+        for k in (['العنوان', 'للجلسة', 'الحجم'] if is_sess else NEED):   # (B1703) مرحلة للجلسة ما بتنعطى للخارجي ⇒ ما بتحتاج خطوات
             if not re.search(r'^- ' + k + r':', sb, re.M):
                 bad.append(sid + ': ناقص «' + k + '»')
         m = re.search(r'^- الحجم:\s*(\S)', sb, re.M)

@@ -239,8 +239,7 @@ def delegable(it, t=None):
     if it['id'] in REVIEWED and not it.get('stage') and it['status'] in ('pending', 'studied', 'partial'):
         return False, '✅ مدروس (docs/studies/' + it['id'] + '.md) ⇐ الشغل بمراحله ' + it['id'] + 'a…'
     ok, why = _code_delegable(it, t)
-    if ok and (it.get('spec') or {}).get('auto'):
-        it.pop('spec', None); ok, why = False, 'بدّه دراسة بالجلسة (مواصفة دقيقة) قبل ما يتنفّذ برّا'
+    # (B1704 «مو قصدي نص الخطط … قصدي نصف العمل من الباقي … استرجع شو كنت مصنف للشغل وهاتن عالمركز») البند الواضح (ص/و · بلا خطّ أحمر) بيرجع للخارجي بمواصفة مولَّدة — الدراسة/الكبير/الحسّاس لسّا للجلسات
     if not ok and t is not None and not it.get('stage') and it['status'] in ('pending', 'studied', 'partial') and '❓' not in (it.get('deps') or '') \
             and (any(r in why for r in STUDY_REASONS) or 'بدّه دراسة' in why):
         it['study_queue'] = True
@@ -248,16 +247,21 @@ def delegable(it, t=None):
     return ok, why
 
 
-DELEG_CAP = 0.5   # (B1694 «نصف الشغل ممكن يكون لانماذج الخارجيه») — سقف
+DELEG_CAP = 0.6   # (B1704) «نصف العمل ممكن يكون أكتر» — مقاس بالوزن مو بعدد البنود   # (B1694 «نصف الشغل ممكن يكون لانماذج الخارجيه») — سقف
 
 
 def cap_delegation(tools):
-    opn = [it for t in tools for it in t['items'] if it['status'] in ('pending', 'studied', 'partial')]
-    dl = [it for it in opn if it.get('delegable')]
-    lim = int(len(opn) * DELEG_CAP)
-    for it in dl[lim:]:
-        it['delegable'] = False; it['why'] = 'فوق سقف النصّ للخارجي (B1694) — للجلسة'; it.pop('spec', None)
-    return len(dl[:lim]), lim
+    """سقف بالوزن (مو بعدد البنود): الشغل المفوَّض ≤ DELEG_CAP من وزن الباقي المفتوح — الأصغر أوّلاً"""
+    opn = [it for t in tools for it in t['items'] if it['status'] in ('pending', 'studied', 'partial') and not it.get('stage')]
+    w = lambda it: SIZE_W.get(it.get('size'), 0.5)
+    lim = sum(w(it) for it in opn) * DELEG_CAP
+    used = 0.0
+    for it in sorted((i for i in opn if i.get('delegable')), key=w):
+        if used + w(it) > lim:
+            it['delegable'] = False; it['why'] = 'فوق سقف الخارجي (B1704) — للجلسة'; it.pop('spec', None)
+        else:
+            used += w(it)
+    return round(used, 2), round(lim, 2)
 
 
 def _code_delegable(it, t=None):
