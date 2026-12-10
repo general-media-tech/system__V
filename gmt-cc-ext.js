@@ -595,8 +595,12 @@
     if (st.changed.length) wait += ' <span class="chip sA" data-ccs-changed>🔄 الخطّة اتغيّرت بعد ما نزّلتها · ' + st.changed.length + ' بند</span>';
     else if (st.legacy.length) wait += ' <span class="chip s-partial" data-ccs-legacy>🔄 نزلت على نسخة أقدم من المركز — إذا بدّك الأحدث نزّل نسخة جديدة</span>';
     if (!badge && !wait) badge = '<span class="chip">✔ ما في شي ناطر</span>';
-    out.push('<div class="li ccs-row" data-code="' + esc(t.code) + '"><div class="h">' + esc(t.icon || '') + ' <b>' + esc(t.name) + '</b> ' + C.sc(t.session) + ' · ' + t.progress + '% ' + badge + ' ' + wait + '</div>');
-    out.push('<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">');
+    /* (B1706 «افصل التنزيل عن بطاقات الخطط · اسم الخطة صغير · كومة كلام») بطاقة = رأس كبير + شريط تنزيل منفصل */
+    out.push('<div class="li ccs-row" data-code="' + esc(t.code) + '" style="border:2px solid var(--line,#cbd5e1);border-radius:14px;padding:0;margin:16px 0;overflow:hidden">' +
+      '<div class="ccs-head" style="padding:12px 14px"><div style="font-size:22px;font-weight:800;line-height:1.3">' + esc(t.icon || '') + ' ' + esc(t.name) + '</div>' +
+      '<div class="note" style="margin-top:4px">' + C.sc(t.session) + ' · إنجاز ' + t.progress + '%</div>' +
+      '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">' + badge + ' ' + wait + '</div></div>');
+    out.push('<div class="ccs-dl" style="background:rgba(220,38,38,.07);border-top:2px dashed #dc2626;padding:12px 14px"><div style="font-weight:700;margin-bottom:6px">⬇️ التنزيل والرفع</div><div class="row" style="gap:8px;flex-wrap:wrap">');
     var df = deltaFit(t.code);
     if (df && !df.extraFiles.length) out.push('<button class="btn red" type="button" data-sdp>📋 انسخ الإضافة (' + st.fresh.length + ') والصقها بنفس المحادثة</button><span class="note">ما في داعي لملف جديد — نفس الملفّات اللي معه</span>');
     else if (st.fresh.length) out.push('<button class="btn red" type="button" data-sdl>' + (st.open.length ? '⬇️ نزّل الجديد (' + st.fresh.length + ')' : '⬇️ نزّل الخطّة (' + st.fresh.length + ')') + '</button>' + (df && df.extraFiles.length ? '<span class="note">لازم ملف لأنّ فيه ملفّات مو معه: ' + df.extraFiles.map(esc).join(' · ') + '</span>' : ''));
@@ -610,7 +614,7 @@
         '<button class="btn" type="button" data-sredl="' + esc(p.id) + '" title="' + esc(p.id) + '">⬇️ تنزيل مرّة أخرى' + (st.open.length > 1 ? ' (' + (p.items || []).length + ' بند)' : '') + '</button>');
     });
     if (st.open.length) out.push('<label class="btn" style="cursor:pointer">⬆️ ارفع النتيجة<input type="file" data-sup multiple accept=".zip,.html,.js,.json,.md,.css" hidden></label>');
-    out.push('</div><div class="ccs-box"></div></div>');
+    out.push('</div></div><div class="ccs-box" style="padding:0 14px 10px"></div></div>');
     return out.join('');
   }
   /* (seq B1641 «إعادة ترتيب الخطط حسب نسبة الإنجاز الفعلية … الأقرب للإغلاق أوّلاً») */
