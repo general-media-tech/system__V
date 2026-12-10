@@ -13325,8 +13325,7 @@ async function stDuplicateTransfer(transferId){
   closeModal('stock-transfer-detail-modal');
   stState = { fromBranch: fromKey, toBranch: '', items: fresh };
   try{
-    document.getElementById('st-from-select').value = fromKey;
-    document.getElementById('st-to-select').value = '';
+    stFillBranchSelects(fromKey, '');
     document.getElementById('new-stock-transfer-modal').style.display='flex';
     document.getElementById('st-products-section').style.display='none';
     renderStSelectedList(); recalcStSummary(); stSaveDraft();
@@ -14261,14 +14260,29 @@ function stCloseSettlements(){ const o=document.getElementById('st-settle-ov'); 
    ▸ T18: تعديل فاتورة **معلّقة فقط** (pending): تُفكّ كمسوّدة (تُعاد الكميات
      للمصدر) ثم تُحفظ من جديد — فلا يختلّ المخزون.
    ═══════════════════════════════════════════════════════════════════════ */
+/* 🔴 (B1712 «خطأ كارثي: بعد ما فكّ الفاتورة للتعديل ما طلعت لي الفروع») السبب الجذري: خيارات قائمتَي الفرعين بتتعبّى فقط داخل
+   openNewStockTransferModal — أيّ مسار بيفتح النافذة بدونها (تعديل فاتورة · استئناف مسوّدة · تكرار) بيعمل select.value=key على قائمة
+   فاضية ⇒ بتبيّن «— اختر —» والحفظ بيرفض. هالدالّة بتعبّي الخيارات (إذا ناقصة) وبعدين بتضبط القيمتين من stState. */
+function stFillBranchSelects(from, to){
+  const fromSel = document.getElementById('st-from-select'), toSel = document.getElementById('st-to-select');
+  const opts = '<option value="">— اختر —</option>' + stBranchCols().map(c => `<option value="${c.key}">${c.displayName}</option>`).join('');
+  [fromSel, toSel].forEach(function(sel){ if(sel && sel.options.length <= 1) sel.innerHTML = opts; });
+  [[fromSel, from], [toSel, to]].forEach(function(a){
+    const sel = a[0], v = a[1] || '';
+    if(!sel) return;
+    if(v && !Array.from(sel.options).some(function(o){ return o.value === v; }))   /* فرع مو بالقائمة (مخفيّ/قديم) ⇒ ما بنخفيه بصمت */
+      sel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + v + '</option>');
+    sel.value = v;
+  });
+}
+window.stFillBranchSelects = stFillBranchSelects;
 function stResumeDraft(){
   let d=null;
   try{ d=JSON.parse(localStorage.getItem(ST_DRAFT_KEY)||'null'); }catch(e){}
   if(!d || !d.state){ showToast('لا توجد مسوّدة محفوظة','warning'); return; }
   stState = d.state;
   try{
-    document.getElementById('st-from-select').value = stState.fromBranch||'';
-    document.getElementById('st-to-select').value   = stState.toBranch||'';
+    stFillBranchSelects(stState.fromBranch, stState.toBranch);
     const ti=document.getElementById('st-title'); if(ti) ti.value = stState.title||'';
     document.getElementById('new-stock-transfer-modal').style.display='flex';
     if(stState.fromBranch && stState.toBranch){
@@ -14367,8 +14381,7 @@ async function stEditTransfer(transferId){
   closeModal('st-detail-modal');
   stState={ fromBranch:tr.from_branch, toBranch:tr.to_branch, items:fresh, title:tr.title||'' };
   try{
-    document.getElementById('st-from-select').value=tr.from_branch||'';
-    document.getElementById('st-to-select').value=tr.to_branch||'';
+    stFillBranchSelects(tr.from_branch, tr.to_branch);
     const ti=document.getElementById('st-title'); if(ti) ti.value=tr.title||'';
     document.getElementById('new-stock-transfer-modal').style.display='flex';
     document.getElementById('st-products-section').style.display='';
@@ -14625,14 +14638,7 @@ function renderStockTransferListFiltered(filter) {
 // ─────────────────────────────────────────────
 function openNewStockTransferModal() {
   stState = { fromBranch: '', toBranch: '', items: {} };
-  /* 📝 [T4] استعِد المسوّدة إن وُجدت — لا يضيع عمل نصف منجز */
-  try{ if(typeof stLoadDraft==='function') stLoadDraft(); }catch(e){}
-  const fromSel = document.getElementById('st-from-select');
-  const toSel   = document.getElementById('st-to-select');
-  const opts    = '<option value="">— اختر —</option>' +
-    stBranchCols().map(c => `<option value="${c.key}">${c.displayName}</option>`).join('');
-  if (fromSel) fromSel.innerHTML = opts;
-  if (toSel)   toSel.innerHTML   = opts;
+  stFillBranchSelects('', '');
   const creatorInput = document.getElementById('st-creator-name');
   if (creatorInput) creatorInput.value = stCreatorName;
   document.getElementById('st-products-section').style.display = 'none';
@@ -14640,6 +14646,20 @@ function openNewStockTransferModal() {
   document.getElementById('st-selected-list').innerHTML = '';
   document.getElementById('st-search').value = '';
   document.getElementById('new-stock-transfer-modal').style.display = 'flex';
+  /* 📝 [T4] استعِد المسوّدة إن وُجدت — لا يضيع عمل نصف منجز
+     (B1712) كانت stLoadDraft (async) بلا await ⇒ الحالة بتنرجع بعد ما النافذة انرسمت والقائمتين فاضيتين ⇒ «— اختر —» والحفظ بيرفض.
+     هلّق: لمّا يوافق على المتابعة بنعبّي القائمتين ونرسم البنود. */
+  try {
+    if (typeof stLoadDraft === 'function') stLoadDraft().then(function (loaded) {
+      if (!loaded) return;
+      stFillBranchSelects(stState.fromBranch, stState.toBranch);
+      if (stState.fromBranch && stState.toBranch && stState.fromBranch !== stState.toBranch) {
+        document.getElementById('st-products-section').style.display = '';
+        try { renderStProductSearch(); } catch (e) {}
+      }
+      try { renderStSelectedList(); recalcStSummary(); } catch (e) {}
+    });
+  } catch (e) {}
 }
 
 function onStBranchChange() {
@@ -17132,7 +17152,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261208b101"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261210b124"></script>
+<script src="gmt-whatsnew.js?v=20261210b125"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

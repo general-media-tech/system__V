@@ -255,6 +255,12 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   ok(q.length && cj.kpi.study_queue === q.length && /## الجلسة A/.test(R) && /## الجلسة B/.test(R) && q.every(i => R.includes(i.id)), 'P50ب: 📝 طابور الدراسة للجلسات A/B/C بـdocs/studies/README.md (' + q.length + ' بند)');
   ok(/data-ccs-kinds/.test(x) && /ناطر دراسة بالجلسات/.test(x) && !/📝 بند دراسة/.test(x), 'P50ج: المركز بيفرّق «💻 جاهز للتنفيذ» عن «📝 ناطر دراسة بالجلسات» · ولا دراسة بالحزمة'); }
 
+/* ── P51 (B1712 «خطأ كارثي: فاتورة النقل — بعد التعديل ما طلعت الفروع») كلّ مسار بيفتح نافذة النقل بيعبّي القائمتين بالدالّة الموحّدة */
+{ const inv = fs.readFileSync(path.join(ROOT, 'inventory.html'), 'utf8');
+  const raw = (inv.match(/getElementById\('st-(from|to)-select'\)\.value\s*=/g) || []).length;
+  ok(/function stFillBranchSelects/.test(inv) && (inv.match(/stFillBranchSelects\(/g) || []).length >= 5 && raw <= 1 && !/await stLoadDraft|^\s*try\{ if\(typeof stLoadDraft==='function'\) stLoadDraft\(\);/m.test(inv),
+     'P51: كلّ مسار بيفتح نافذة النقل (جديد · تعديل · استئناف · تكرار) بيعبّي القائمتين بـstFillBranchSelects — مو select.value على قائمة فاضية (' + raw + ' تعيين مباشر)'); }
+
 /* ── P48 (B1676 «بدنا نعمل هيك اضافات يدويه … ويتقسم بالفاتوره» · B1680 «وين فيني عدل او ضيف منتجات مع الشحنة او عرف منتجات») */
 { const x = fs.readFileSync(path.join(ROOT, 'gmt-poextra.js'), 'utf8'), pu = fs.readFileSync(path.join(ROOT, 'purchase.html'), 'utf8'), eu = fs.readFileSync(path.join(ROOT, 'gmt-euparcels.js'), 'utf8');
   ok(/id="xr-cost"/.test(x) && /data-xr-paid/.test(x) && /data-gmt-modal/.test(x) && /data-xr-open/.test(pu) && /gmt-poextra\.js\?v=/.test(pu), 'P48: «➕ استلمت زيادة» بالفاتورة + كلفتها جنبها «دفعتها ولا لأ» (B1676)');
