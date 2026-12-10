@@ -281,7 +281,8 @@ def _code_delegable(it, t=None):
         it['spec'] = sp
         return True, 'مواصفة مكتوبة (ملفّات · خطوات · قبول · مزالق) — ' + ('دراسة docs/studies/' + it['parent'] + '.md' if it.get('parent') else 'حزم_Claude_العادي.md')
     # (B1677) مواصفة مولَّدة من الخطّة
-    if t is None or it.get('loose') or it['status'] == 'partial':
+    # (B1707 «الاشياء عندك طلبات واضحة اشلفا للشغل على كلاود العادي لو بلا دراسة بس تكون واضحة وما بدها تخطيط») البند ص/و الجزئي ⇐ بينعطى بمواصفة مولَّدة (الأحمر والمعلّق بيضلّوا للجلسة)
+    if t is None or it.get('loose') or (it['status'] == 'partial' and (it.get('size') not in ('ص', 'و') or t.get('code') == 'BRAIN' or it['id'] == 'CAT-F01')):
         return False, 'للجلسة'
     # (B1683 «تكون موسعه مو طلب خفيف») البند المدروس (🔬) بينعطى مهما كان حجمه — دراسته مكتوبة بخلفيّته
     if it['size'] not in ('ص', 'و') and it['status'] != 'studied':
