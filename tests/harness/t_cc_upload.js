@@ -47,7 +47,8 @@ out.close()`, f1, out);
   const box = await pg.evaluate(() => (document.querySelector('#ccs [data-ccs-upbox]') || {}).innerText || '');
   ok(/الحزمة|manifest|قبول|مقبول|رفض|ملفّ/.test(box) && box.length > 40, 'الرفع بيطلع تقرير الفحص: ' + box.slice(0, 160).replace(/\n/g, ' · '));
   ok(!/ما في <code>manifest|ما في manifest/.test(box), 'الـmanifest انقرأ');
-  const crit = errs.filter(e => /404|HTTP/.test(e));
+  const probeOnly = r404.every(u => /\?cc=\d+/.test(u));   /* (A1760) فحص وجود ملفّ مخطَّط (gmtMaybeMissing · ?cc=) — 404 متوقَّع مو عطل */
+  const crit = errs.filter(e => /404|HTTP/.test(e) && !(probeOnly && /Failed to load resource/.test(e)));
   ok(!crit.length, 'بلا أخطاء 404 بالكونسول: ' + crit.slice(0, 2).join(' | ') + ' ' + r404.join(' , '));
   console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')');
   await browser.close(); process.exit(fails ? 1 : 0);

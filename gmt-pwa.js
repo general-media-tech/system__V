@@ -85,8 +85,29 @@
      الآن: لا إعادة تحميلٍ إلا بضغطتك. أوّل تثبيتٍ لا يُغيّر شيئاً في الصفحة، والنسخة الجديدة
      تُعلَن بالشريط وتُطبَّق حين تضغط «تحديث الآن» (أو تلقائياً عند التنقّل التالي). */
   var hadCtl = !!navigator.serviceWorker.controller, userAsked = false;
+  /* (seq A1759 «عم يفكر انه الجهاز عنده علق … انترو تنزيل جاري تثبيت التحديث ويسكر كل الشاشه») من لحظة ما تضغط «تحديث الآن»
+     لحتى ترجع الصفحة: شاشة كاملة فوق كلّ شي «جاري تثبيت التحديث…» بشريط متحرّك ⇐ ما حدا بيظنّ الجهاز علق.
+     وبعد إعادة التحميل: إشعار صغير «✅ تمّ تثبيت التحديث» (علامة بـsessionStorage). */
+  function installing() {
+    try { sessionStorage.setItem('gmt_upd_done', '1'); } catch (_) {}
+    /* شاشة الانترو نفسها (GMTIntro — مكوّن النظام للتحميل الكامل) بسطر «جاري تثبيت التحديث» — بلا نافذة جديدة */
+    function go() { try { GMTIntro.show(); GMTIntro.say('⬇️ جاري تثبيت التحديث… لا تسكّر التطبيق — ثواني وبيرجع لحاله'); } catch (_) {} }
+    if (window.GMTIntro) go();
+    else { try { var sc = document.createElement('script'); sc.src = 'gmt-intro.js?v=' + (window.GMT_VER || 'u'); sc.onload = go; document.head.appendChild(sc); } catch (_) {} }
+    /* شبكة بطيئة: إذا ما رجعت الصفحة خلال ٢٠ ثانية ⇒ إعادة تحميل مباشرة بدل ما تضلّ الشاشة */
+    setTimeout(function () { try { location.reload(); } catch (_) {} }, 20000);
+  }
+  try {
+    if (sessionStorage.getItem('gmt_upd_done') === '1') {
+      sessionStorage.removeItem('gmt_upd_done');
+      var _t = function () { var d = document.createElement('div'); d.textContent = '✅ تمّ تثبيت التحديث';
+        d.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483646;background:#16a34a;color:#fff;font-weight:800;padding:10px 18px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);direction:rtl';
+        document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); };
+      if (document.body) _t(); else document.addEventListener('DOMContentLoaded', _t);
+    }
+  } catch (_) {}
   function applyNow(worker) {
-    userAsked = true;
+    userAsked = true; installing();
     try { if (worker) worker.postMessage('skipWaiting'); } catch (_) {}
     /* إن كان العامل قد استلم الصفحة قبل ضغطتك فلن يأتي controllerchange جديد —
        فلا ننتظره إلى الأبد: نُعيد التحميل بعد لحظة إن لم يُعِده الحدث */
@@ -130,7 +151,7 @@
       .then(function (t) { var m = /const VERSION\s*=\s*'([^']+)'/.exec(t || ''); return m ? m[1] : null; }).catch(function () { return null; });
   }
   function hardUpdate() {
-    userAsked = true;
+    userAsked = true; installing();
     navigator.serviceWorker.getRegistration().then(function (reg) {
       return reg && reg.update().then(function () { if (reg.waiting) reg.waiting.postMessage('skipWaiting'); });
     }).catch(function () {}).then(function () { setTimeout(function () { if (!reloaded) { reloaded = true; location.reload(); } }, 800); });
@@ -156,6 +177,6 @@
     if (userAsked) { reloaded = true; location.reload(); return; }
     if (!hadCtl) { hadCtl = true; return; }                       // أوّل تثبيت: الصفحة نفسها، لا جديد فيها
     if (PUBLIC) return;                                            // صفحة زبون: النسخة الجديدة للفتحة التالية — بلا شريط ولا إعادة تحميل
-    banner(function () { reloaded = true; location.reload(); });   // نسخةٌ جديدة صارت نشطة — أنت تقرّر متى
+    banner(function () { installing(); reloaded = true; location.reload(); });   // نسخةٌ جديدة صارت نشطة — أنت تقرّر متى
   });
 })();

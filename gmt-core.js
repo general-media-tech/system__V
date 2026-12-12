@@ -4311,7 +4311,9 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
           /* (TASK-A0561) كتابةٌ **شرطيّة** (شرطٌ غير المعرّف: stock_deducted=is.null · updated_at=eq. · col->>key …) صُمّمت لتُرجع لا شيء حين
              يسبقها جهازٌ آخر أو تتغيّر النسخة — ليست «بلا أثر». ظهرت بعد إعادة الجامع لصفحات gmt-staff (كان يتخطّاه). */
           const _cond = (url.split('?')[1] || '').split('&').some(kv => { const k = kv.split('=')[0]; return k && !/^(id|select|order|limit|offset|on_conflict|columns)$/.test(k) && /=(is|eq|neq|gt|gte|lt|lte|in|like|ilike|cs|not)\./.test(kv); });
-          if (txt && txt.trim() === '[]' && !_cond) add('crit', 'كتابة بلا أثر', `${method} نجح لكنه لم يُعدّل أي صف — العملية لم تحدث فعلياً!`, redact(url));
+          /* (seq A1760 «كتابة بلا أثر … rpc/gmt_cc_links_status») دالّة RPC بترجّع جدول نتائج — «[]» يعني «ما في نتائج» مو «ما انكتب شي» ⇒ برّا القاعدة */
+          const _rpc = /\/rest\/v1\/rpc\//.test(url);
+          if (txt && txt.trim() === '[]' && !_cond && !_rpc) add('crit', 'كتابة بلا أثر', `${method} نجح لكنه لم يُعدّل أي صف — العملية لم تحدث فعلياً!`, redact(url));
         } catch (_) {}
       }
       return res;

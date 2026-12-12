@@ -570,7 +570,7 @@
       })).join('\n\n');
   }
   function startHere(pk, T) {
-    return ['# 00 — ابدأ هون (' + pk.id + ')', '', (pk.account ? '**الحساب المسؤول عن هالحزمة:** ' + pk.account + ' — كلّ تسليم أو سؤال اذكر فيه هالاسم.\n' : ''), AUTO_GO, '', '> المالك بيرفع هالـZIP (وأحياناً بيكتب «' + GO_WORD + '» وأحياناً ولا شي). **كلّ تعليماتك هون** — ما تستنّى منه شرح.', '',
+    return ['# 00 — ابدأ هون (' + pk.id + ')', '', (pk.account ? '**الحساب المسؤول عن هالحزمة:** ' + pk.account + ' — كلّ تسليم أو سؤال اذكر فيه هالاسم.\n' : ''), AUTO_GO, '**' + ACC_ASK + '**\n', '', '> المالك بيرفع هالـZIP (وأحياناً بيكتب «' + GO_WORD + '» وأحياناً ولا شي). **كلّ تعليماتك هون** — ما تستنّى منه شرح.', '',
       '## ابدأ هلّق — بهالترتيب (B1655: «مفصّل له كلّ شي وهو فوراً يشتغل»)',
       '1. بأوّل ردّ: ٥ أسطر شو فهمت وشو رح تعدّل ⇐ **وبنفس الردّ بلّش التنفيذ بـ' + pk.items[0] + '** — بلا ما تستنّى موافقة وبلا «بدّك ابدأ؟».',
       '2. اقرا **`reference/docs/دليل_المنفّذ_الخارجي.md`** (اللي الجلسة بتعرفه وإنت لأ — كلّ بند فيه انكسر قبل) و**`reference/docs/معايير_Claude_العادي.md`** (معيار التصليح/التعديل/البناء/الفحص/المواصفة + تعريف «خلص») ثمّ PLAN.md (الخطوات والقبول والمزالق لكلّ بند) ثمّ REQUESTS.md (كلام المالك حرفياً).',
@@ -684,11 +684,28 @@
         W7.at = Date.now(); return W7;
       });
   }
+  /* (seq A1761 «ما بدي انا اضيف اسم الحساب خليه بين الاسئله داخل الملف او داخل الرابط وينحط بين الاجوبه») العامل نفسه بيسأل وبيكتب حسابه:
+     سطر GMT-ACCOUNT بأوّل كلّ GMT-QUESTIONS وبـREPORT.md ⇐ لمّا تلصق الأسئلة بالمركز الحساب بينسجّل لحاله (بلا ما تضيفه من لوحة الحسابات). */
+  var ACC_ASK = 'الحساب: ابدأ الشغل فوراً، وبآخر أوّل جواب اسألني سطر واحد «على أيّ حساب شغّال هالمحادثة؟ (Claude ولّا ChatGPT · الإيميل)» بلا ما توقّف. بعد ما جاوبك اكتب بأوّل كلّ بلوك GMT-QUESTIONS وبأوّل REPORT.md سطر:  GMT-ACCOUNT: <Claude أو ChatGPT> · <الإيميل>';
+  function parseAcc(body) {
+    var m = String(body || '').match(/GMT-ACCOUNT\s*[:：]\s*([^\n]+)/i); if (!m) return null;
+    var v = m[1].trim(), kind = /chat\s*gpt|gpt|openai/i.test(v) ? 'gpt' : (/claude|anthropic/i.test(v) ? 'claude' : 'other');
+    var mail = (v.match(/[^\s·,|<>]+@[^\s·,|<>]+/) || [''])[0], hint = mail ? maskMail(mail) : '';
+    var label = (kind === 'gpt' ? 'ChatGPT' : kind === 'claude' ? 'Claude' : 'حساب') + ' · ' + (hint || v.replace(/<|>/g, '').slice(0, 30));
+    return { kind: kind, hint: hint, label: label };
+  }
+  /* بيلاقي الحساب المسجّل بنفس المنصّة والإيميل المقنّع، ولّا بيعمله ⇐ id */
+  function ensureAcc(pa) {
+    if (!pa) return Promise.resolve(null);
+    var f = W7.accs.filter(function (a) { return a.kind === pa.kind && ((pa.hint && a.hint === pa.hint) || a.label === pa.label); })[0];
+    if (f) return Promise.resolve(f.id);
+    return rpc('gmt_cc_account_put', { p_id: null, p_kind: pa.kind, p_label: pa.label, p_hint: pa.hint || null, p_note: 'سجّله العامل نفسه (GMT-ACCOUNT)' }).then(function (id) { return id || null; }, function () { return null; });
+  }
   function w7Msg(pk, tok, accId, resume) {
     var u = linkUrl(tok), acc = accName(accId);
     return (resume ? 'كمّل نفس الشغل من وين وقف الحساب التاني (اقرا PROGRESS.md و WORKLOG.md بالحزمة أوّلاً).\n' : '') +
       'أنا المالك — هالحزمة شغل لنظام GMT: خطّة ' + (pk.toolName || pk.tool || '') + ' · ' + (pk.items || []).length + ' بند · الحزمة ' + pk.id + '\n' +
-      (acc ? 'الحساب المسؤول: ' + acc + '\n' : '') +
+      (acc ? 'الحساب المسؤول: ' + acc + '\n' : '') + ACC_ASK + '\n' +
       'افتح هالرابط، اقرا «00_ابدأ_هون.md» ونفّذ كلّ البنود بلا ما تسألني:\n' + u + '\n' +
       'إذا ما قدرت تفتح الرابط: الملف المباشر (ZIP) ' + u + '&zip=1\n' +
       'إذا احتجت ملفّات أو صلاحيات مو موجودة: لا تخمّن — اكتب بآخر جوابك بلوك يبدأ بـ GMT-QUESTIONS ووقّف، وأنا برجّعلك الجواب.\n' +
@@ -722,7 +739,8 @@
     var openPk = Object.keys(P).map(function (k) { return P[k]; }).filter(function (p) { return (p.created || '') >= ERA && (p.state === 'external' || p.state === 'stale') && !RECV[p.id]; });
     var pend = W7.qs.filter(function (q) { return !q.answered_at; }), ans = W7.qs.filter(function (q) { return q.answered_at; });
     host.innerHTML =
-      '<details class="li" ' + (W7.accs.length ? '' : 'open') + ' data-w7accs><summary><b>👤 الحسابات</b> · ' + (cur ? 'هلّق: ' + esc(accName(cur.id)) : (W7.accs.length ? '⛔ كلّها واقفة بالحدّ' : 'ضيف حساباتك (مرّة وحدة)')) + '</summary>' +
+      '<details class="li" data-w7accs><summary><b>👤 الحسابات</b> · ' + (cur ? 'هلّق: ' + esc(accName(cur.id)) : (W7.accs.length ? W7.accs.length + ' حساب' : 'العامل بيكتب حسابه لحاله')) + '</summary>' +
+        '<div class="note">ما في داعي تضيف شي: العامل بيسألك بأوّل جواب «على أيّ حساب؟» وبيكتب سطر GMT-ACCOUNT بأسئلته وتقريره ⇐ لمّا تلصق أسئلته هون الحساب بينسجّل لحاله. (الإضافة اليدوية تحت اختيارية.)</div>' +
         W7.accs.map(function (a) {
           return '<div class="row" data-acc="' + a.id + '" style="gap:6px;flex-wrap:wrap;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line,#e2e8f0)"><span>' + (accFree(a) ? '🟢' : '⛔') + ' ' + esc(accName(a.id)) + ' · ' + (a.open_pkgs || 0) + ' حزمة شغّالة' + (accFree(a) ? '' : ' · واقف لحدّ ' + esc(new Date(a.limited_until).toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' }))) + '</span>' +
             '<button class="btn" type="button" data-w7use="' + a.id + '">اشتغل عليه</button>' + (accFree(a) ? '<button class="btn" type="button" data-w7limit="' + a.id + '">⛔ وقف بالحدّ</button>' : '<button class="btn" type="button" data-w7unlimit="' + a.id + '">🟢 رجع شغّال</button>') + '</div>';
@@ -755,7 +773,7 @@
       var qs = t.closest('[data-w7qsend]'); if (qs) {
         var body = el.querySelector('[data-w7qbody]').value.trim(); if (!body) return;
         var pkg = el.querySelector('[data-w7qpkg]').value, l = W7.links[pkg]; qs.disabled = true; qs.textContent = '⏳ عم ابعت…';
-        rpc('gmt_cc_question_put', { p_package: pkg || null, p_body: body, p_account: l && l.account_id || (accPick() || {}).id || null })
+        ensureAcc(parseAcc(body)).then(function (aid) { return rpc('gmt_cc_question_put', { p_package: pkg || null, p_body: body, p_account: aid || l && l.account_id || (accPick() || {}).id || null }); })
           .then(function (id) { qs.textContent = '✅ وصل للجلسة (سؤال #' + id + ') — الجواب بيطلع هون'; return w7Load(true); }).then(function () { setTimeout(rerender, 1500); }, function (er) { qs.disabled = false; qs.textContent = '📨 ابعت للجلسة'; if (global.GMTAsk) GMTAsk.alert('ما وصل: ' + er.message); }); return; }
       var again = t.closest('[data-w7again]'); if (again) {
         var pid = again.getAttribute('data-w7again'), P = load(), pk = P[pid] || { id: pid }, l2 = W7.links[pid] || (pk.link ? { token: pk.link, account_id: pk.accountId } : null);

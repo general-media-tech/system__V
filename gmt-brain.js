@@ -941,18 +941,26 @@
         return (adm ? 'مبيعات اليوم في كل الفروع' : 'مبيعات فرعك اليوم') + ': <b dir="ltr">$' + sum.toFixed(2) + '</b> · ' + inv.length + ' فاتورة<br><span style="font-size:11px;color:#526077">⚡ من فواتير اليوم مباشرةً — بلا استهلاك رصيد</span>';
       }
     }
-    var isStock = /(كم|قدي?ش)\s*(باقي|بقي|في|موجود|عندي|عنا|متوفر)/.test(qn) || /^\s*مخزون\s+\S/.test(qn);
+    /* (seq A1762 «كم عندنا dji mini 4k ؟» ⇐ «ما لقيت هالمعلومة بالسياق») «عندنا/عندك/عندكن/متوفّر/في عنا» ما كانت محسوبة سؤال مخزون
+       ⇐ السؤال راح للعقل العامّ بلا بيانات. هلّق كلّ صيغ «كم عندنا/في عنا/شو باقي» ⇐ من المنتجات مباشرةً */
+    var isStock = /(كم|قدي?ش|شو)\s*(باقي|بقي|في|موجود|عندي|عنا|عندنا|عندك|عندكن|عندكم|متوفر|متوفّر|ضايل|ضل|ضلّ)/.test(qn) || /^\s*مخزون\s+\S/.test(qn) || /(في عنا|في عندنا|عنا منه|عندنا منه)/.test(qn) || /^\s*(كم|قدي?ش)\s.+\s(عنا|عندنا|عندي|عندك|عندكم|باقي|موجود|متوفر|متوفّر)\s*[؟?]?\s*$/.test(qn);   /* «كم mini 4k عنا» (الكلمة بالآخر — صورة المالك ٢) */
     var isPrice = /(سعر|بكم|بقديش)/.test(qn);
     if (!isStock && !isPrice) return null;
     /* searchTerm يعيد مصفوفة كلمات — نبحث بأطولها، ثمّ نُبقي ما يحوي كلّ الكلمات */
-    var terms = (searchTerm(qn) || []).filter(function (t) { return !/^(قدي?ش|سعر|سعره|بكم|بقديش|متوفر|موجود|بقي|مخزون|كمية|عدد)$/.test(t); });
+    var terms = (searchTerm(qn) || []).filter(function (t) { return !/^(قدي?ش|سعر|سعره|بكم|بقديش|متوفر|متوفّر|موجود|بقي|باقي|مخزون|كمية|عدد|عندنا|عنا|عندك|عندكن|عندكم|منه|منها|في|كم|شو)$/.test(t); });
     if (!terms.length) return null;
     var t0 = terms.slice().sort(function (x, y) { return y.length - x.length; })[0];
-    var rows = await q('MAIN', 'products?select=*&name=ilike.*' + encodeURIComponent(t0) + '*&limit=25');
+    var rows = await q('MAIN', 'products?select=*&name=ilike.*' + encodeURIComponent(t0) + '*&limit=300');
     if (!Array.isArray(rows)) return null;
     var nz = function (s) { return String(s || '').toLowerCase().replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); };
     rows = rows.filter(function (p) { var n = nz(p.name) + ' ' + nz(p.barcode); return terms.every(function (t) { return n.indexOf(nz(t)) >= 0; }); });
-    if (!rows.length || rows.length > 6) return null;
+    /* أكتر من ٦ ⇐ كان «null» فبيروح للعقل وبيقول «ما لقيت» — هلّق أوّل ٦ + كم واحد كمان */
+    var more = rows.length > 6 ? rows.length - 6 : 0; if (more) rows = rows.slice(0, 6);
+    if (!rows.length) {
+      /* ولا تطابق حرفي ⇐ البحث التقريبي (INV-F18) قبل ما نستسلم */
+      try { if (global.GMTSuggest && GMTSuggest.fuzzyProducts) { var all = await q('MAIN', 'products?select=*&limit=3000'); if (Array.isArray(all)) rows = GMTSuggest.fuzzyProducts(all, terms.join(' ')).slice(0, 6); } } catch (_) {}
+      if (!rows.length) return null;
+    }
     var brs = await q('MAIN', 'inv_columns?select=key_name,display_name&is_branch=eq.true') || [];
     try { if (global.GMTTransit && GMTTransit.filterOut) brs = GMTTransit.filterOut(brs, function (x) { return x.key_name; }); } catch (_) {}
     var admin = false; try { admin = !!(global.GMTRole && GMTRole.isAdmin()); } catch (_) {}
@@ -966,7 +974,7 @@
       }
       return out;
     });
-    return lines.join('<br><br>') + '<br><span style="font-size:11px;color:#526077">⚡ جوابٌ فوريّ من بيانات النظام — بلا استهلاك رصيد</span>';
+    return lines.join('<br><br>') + (more ? '<br><br>… و' + more + ' منتج كمان بنفس الاسم — اكتب الاسم أدقّ' : '') + '<br><span style="font-size:11px;color:#526077">⚡ جوابٌ فوريّ من بيانات النظام — بلا استهلاك رصيد</span>';
   }
 
   /* ═══ (2026-10-05 ش) البند ١٤٦: «سجلّ معرفةٍ داخلي» — كل جوابٍ من العقل يُحفظ على الجهاز (حتى ٣٠٠)،

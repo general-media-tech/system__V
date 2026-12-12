@@ -32,7 +32,7 @@ let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const sim = () => pg.evaluate(() => { CCX.simple(document.querySelector('#ccs')); });
   await sim(); await pg.waitForTimeout(800);
   ok(await pg.evaluate(() => !!document.querySelector('#ccs [data-ccs-w7] [data-w7accs]')), 'لوحة «👤 الحسابات» موجودة');
-  await pg.evaluate(() => { const r = document.querySelector('#ccs'); r.querySelector('[data-w7kind]').value = 'claude'; r.querySelector('[data-w7label]').value = 'حساب الشركة ١'; r.querySelector('[data-w7mail]').value = 'generalmedia.test@gmail.com'; });
+  await pg.evaluate(() => { const r = document.querySelector('#ccs'); r.querySelector('[data-w7accs]').open = true; r.querySelector('[data-w7kind]').value = 'claude'; r.querySelector('[data-w7label]').value = 'حساب الشركة ١'; r.querySelector('[data-w7mail]').value = 'generalmedia.test@gmail.com'; });
   await pg.click('#ccs [data-w7add]'); await pg.waitForTimeout(1500);
   const acc = await pg.evaluate(() => window.__w7.accs[0]);
   ok(acc && acc.hint === 'genera…@gmail.com', 'الإيميل انحفظ مقنّع (أوّل ٦ حروف + الدومين): ' + (acc && acc.hint));
@@ -48,6 +48,7 @@ let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(box && /cc-pkg\?t=[a-f0-9]{16,}/.test(box.msg) && /&zip=1/.test(box.msg), 'الرسالة فيها الرابط + الملف المباشر');
   ok(box && /الحساب المسؤول: Claude · حساب الشركة ١ · genera…@gmail\.com/.test(box.msg), 'الرسالة فيها اسم الحساب');
   ok(box && /GMT-QUESTIONS/.test(box.msg), 'الرسالة بتقلّه كيف يسأل إذا ناقصه شي');
+  ok(box && /GMT-ACCOUNT/.test(box.msg) && /على أيّ حساب/.test(box.msg), '(A1761) الرسالة بتقلّه يسأل عن الحساب ويكتب GMT-ACCOUNT');
   ok(!downloaded, 'ما نزل ZIP عالجهاز (الرابط بداله)');
   const start = await pg.evaluate(() => (window.__w7.files || {})['00_ابدأ_هون.md'] || '');
   ok(/الحساب المسؤول عن هالحزمة:\*\* Claude · حساب الشركة ١/.test(start), 'الخطّة المخرجة (00_ابدأ_هون) فيها اسم الحساب');
@@ -65,9 +66,10 @@ let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const res = await pg.evaluate(c => { const b = document.querySelector('#ccs .ccs-row[data-code="' + c + '"] [data-w7box] [data-w7msg]'); return b ? b.value : ''; }, row);
   ok(/كمّل نفس الشغل/.test(res) && /الحساب المسؤول: GPT · GPT الشخصي · owner2…@gmail\.com/.test(res), 'بعد «وقف بالحدّ»: رسالة استئناف لحساب GPT الفاضي');
   /* ⑥ أسئلة */
-  await pg.evaluate(() => { document.querySelector('#ccs [data-w7qs]').open = true; document.querySelector('#ccs [data-w7qbody]').value = 'GMT-QUESTIONS\n- ناقصني gmt-scan.js'; });
+  await pg.evaluate(() => { document.querySelector('#ccs [data-w7qs]').open = true; document.querySelector('#ccs [data-w7qbody]').value = 'GMT-ACCOUNT: ChatGPT · worker.three@gmail.com\nGMT-QUESTIONS\n- ناقصني gmt-scan.js'; });
   await pg.click('#ccs [data-w7qsend]'); await pg.waitForTimeout(800);
   ok(await pg.evaluate(() => window.__w7.qs.length === 1 && /وصل للجلسة/.test(document.querySelector('#ccs [data-w7qsend]').textContent)), 'لصق الأسئلة ⇐ «✅ وصل للجلسة»');
+  ok(await pg.evaluate(() => { const a = window.__w7.accs.find(x => x.kind === 'gpt' && x.hint === 'worker…@gmail.com'); return !!a && window.__w7.qs[0].account_id === a.id; }), '(A1761) سطر GMT-ACCOUNT بالأسئلة ⇐ الحساب انسجّل لحاله وانربط بالسؤال');
   /* ⑦ الجواب */
   await pg.evaluate(() => { Object.assign(window.__w7.qs[0], { answered_at: new Date().toISOString(), answered_by: 'session A', answer: 'هاد الملف — كمّل', answer_token: 'feedfacefeedfacefeedface' }); });
   await pg.waitForTimeout(2500);
