@@ -893,6 +893,65 @@
    "note": "GMT-DLV-0040-r2 · دمج يدوي (تعارض سطر نسخة) · اختبار الطباعة: فتح المستند قبل الضغط · ALL PASS (4) · a103",
    "at": "2026-12-12T22:00:53+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0041-P-WAR-332f9540",
+   "plan": {
+    "code": "WAR",
+    "name": "الكفالة"
+   },
+   "items": [
+    "WAR-D01e"
+   ],
+   "baseline": "332f9540",
+   "state": "needs_fix",
+   "note": "Needs correction — الحزمة مبنية على نسخة غير الأساس المكتوب",
+   "merged": [],
+   "at": "2026-12-12T22:06:05+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0041-P-WAR-332f9540",
+   "plan": {
+    "code": "WAR",
+    "name": "الكفالة"
+   },
+   "items": [
+    "WAR-D01e"
+   ],
+   "baseline": "332f9540",
+   "state": "review",
+   "note": "Accepted with minor issues — قبول مبدئي — راجع الدمج الثلاثي/الملفّات الناقصة ثمّ الاختبارات",
+   "merged": [
+    "pos.html"
+   ],
+   "at": "2026-12-12T22:06:36+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0041-P-WAR-332f9540",
+   "plan": {
+    "code": "WAR",
+    "name": "الكفالة"
+   },
+   "items": [
+    "WAR-D01e"
+   ],
+   "baseline": "332f9540",
+   "state": "review",
+   "note": "Accepted with minor issues — قبول مبدئي — راجع الدمج الثلاثي/الملفّات الناقصة ثمّ الاختبارات",
+   "merged": [
+    "pos.html"
+   ],
+   "at": "2026-12-12T22:06:41+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0041-P-WAR-332f9540",
+   "state": "verified",
+   "note": "GMT-DLV-0041-r1 · أساس مصحَّح بالبصمة (ab395a9e) · دمج نظيف · t_serial_pos/scan + t_serial_undo (متصفّح حقيقي) ALL PASS · a104",
+   "at": "2026-12-12T22:09:56+00:00",
+   "session": ""
   }
  ]
 }

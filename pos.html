@@ -8300,12 +8300,12 @@ function posSerialLine(item) {
 }
 /* فحصٌ مركزي: الرقم بفاتورةٍ أخرى بالسلّة · أو مبيعٌ سابقاً بالنظام ⇒ يُرفض (إلّا «بالمخزون»/«مرتجع» فيُقبل ويصير مبيعاً عند الحفظ) */
 async function posSerialCheck(code, pid) {
-  for (const k in cart) { const it = cart[k]; if ((it.serials || []).some(x => x.code === code)) return { ok: false, why: 'الرقم مُدخَل مسبقاً في هذه الفاتورة' + (String(k) !== String(pid) ? ' (لمنتجٍ آخر: ' + it.prod.name + ')' : '') }; }
+  for (const k in cart) { const it = cart[k]; if ((it.serials || []).some(x => x.code === code)) return { ok: false, dup: true, why: 'الرقم مُدخَل مسبقاً في هذه الفاتورة' + (String(k) !== String(pid) ? ' (لمنتجٍ آخر: ' + it.prod.name + ')' : '') }; }
   try {
     const r = await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/gmt_serials?code=eq.${encodeURIComponent(code)}&status=neq.void&select=status,product_id,product_name,sale_inv_number,customer_name&limit=1`, { headers: sbHeaders() }, 6000);
     if (r.ok) { const x = (await r.json())[0];
-      if (x && x.status === 'sold') return { ok: false, why: 'مبيعٌ سابقاً بالفاتورة ' + (x.sale_inv_number || '؟') + (x.customer_name ? ' لـ«' + x.customer_name + '»' : '') + ' — لا يُباع الجهاز مرّتين' };
-      if (x && x.product_id && String(x.product_id) !== String(pid)) return { ok: false, why: 'الرقم مسجَّل لمنتجٍ آخر: ' + (x.product_name || '') };
+      if (x && x.status === 'sold') return { ok: false, dup: true, why: 'مبيعٌ سابقاً بالفاتورة ' + (x.sale_inv_number || '؟') + (x.customer_name ? ' لـ«' + x.customer_name + '»' : '') + ' — لا يُباع الجهاز مرّتين' };
+      if (x && x.product_id && String(x.product_id) !== String(pid)) return { ok: false, dup: true, why: 'الرقم مسجَّل لمنتجٍ آخر: ' + (x.product_name || '') };
     }
   } catch (_) {}
   return { ok: true };
@@ -8342,19 +8342,50 @@ function posSerialOpen(pid) {
       <div id="ps-list"></div>
     </div></div>`;
   document.body.appendChild(ov);
+  /* (WAR-D01e) عدّاد المتبقي وزرّ التراجع عن آخر قراءة */
   const paint = () => {
     const a = (cart[pid] && cart[pid].serials) || [];
-    document.getElementById('ps-list').innerHTML = `<div style="font-size:12px;font-weight:900;margin-bottom:4px">المُدخَل ${a.length}/${it.qty}</div>` + a.map((x, i) => `<div style="display:flex;align-items:center;gap:6px;border-top:1px solid #f1f5f9;padding:5px 0;font-size:13px"><span style="flex:1;direction:ltr;text-align:right;font-weight:800">${escH(x.code)}</span><span style="font-size:10.5px;color:#64748b">${x.kind === 'imei' ? 'IMEI' : 'S/N'}</span><button data-ps-del="${i}" style="border:0;background:#fef2f2;color:#b91c1c;border-radius:8px;padding:2px 8px;cursor:pointer">حذف</button></div>`).join('');
+    const qty = Number(cart[pid] ? cart[pid].qty : it.qty) || 0;
+    const done = a.length >= qty;
+    const count = done
+      ? '<div style="font-size:12px;font-weight:900;margin-bottom:4px;color:#15803d">✅ اكتملت الأرقام</div>'
+      : `<div style="font-size:12px;font-weight:900;margin-bottom:4px">المُدخَل ${a.length}/${qty} · المتبقي <b>${Math.max(0, qty - a.length)}</b></div>`;
+    const undo = `<button type="button" data-ps-undo title="تراجع عن آخر قراءة" style="display:${a.length ? 'inline-flex' : 'none'};align-items:center;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;border-radius:8px;padding:4px 9px;margin:0 0 6px;cursor:pointer;font:inherit;font-size:12px;font-weight:800">↩️ تراجع آخر قراءة</button>`;
+    document.getElementById('ps-list').innerHTML = undo + count + a.map((x, i) => `<div style="display:flex;align-items:center;gap:6px;border-top:1px solid #f1f5f9;padding:5px 0;font-size:13px"><span style="flex:1;direction:ltr;text-align:right;font-weight:800">${escH(x.code)}</span><span style="font-size:10.5px;color:#64748b">${x.kind === 'imei' ? 'IMEI' : 'S/N'}</span><button data-ps-del="${i}" style="border:0;background:#fef2f2;color:#b91c1c;border-radius:8px;padding:2px 8px;cursor:pointer">حذف</button></div>`).join('');
   };
-  const msg = (t, okk) => { const m = document.getElementById('ps-msg'); m.textContent = t; m.style.color = okk ? '#15803d' : '#b91c1c'; };
-  const take = async (raw) => { if (!String(raw || '').trim()) return; const r = await posSerialAccept(pid, raw); msg(r.ok ? '✅ ' + r.code : '⛔ ' + r.why, r.ok); paint(); try { if (window.GMTSound) GMTSound.play(r.ok ? 'scan' : 'error'); } catch (_) {} };
+  const msg = (t, okk, color) => { const m = document.getElementById('ps-msg'); m.textContent = t; m.style.color = color || (okk ? '#15803d' : '#b91c1c'); };
   const inp = document.getElementById('ps-in');
+  const take = async (raw, fromCam) => {
+    if (!String(raw || '').trim()) return;
+    const r = await posSerialAccept(pid, raw);
+    if (r.ok) msg('✅ ' + r.code, true);
+    else if (r.dup) msg('⚠️ مكرّر — ' + r.why, false, '#b45309');
+    else msg('⛔ ' + r.why, false);
+    paint();
+    try { if (window.GMTSound) GMTSound.play(r.ok ? 'scan' : r.dup ? 'warn' : 'error'); } catch (_) {}
+    if (!fromCam) { try { inp.focus(); } catch (_) {} }
+  };
+  /* (WAR-D01e) إزالة مشتركة تحافظ على تحديث السلّة والمعاينة وتعيد التركيز */
+  const removeAt = (index) => {
+    const row = cart[pid];
+    if (!row) { msg('بند المنتج لم يعد موجوداً', false); return; }
+    const a = row.serials || [];
+    const i = index === 'last' ? a.length - 1 : Number(index);
+    if (!Number.isInteger(i) || i < 0 || i >= a.length) return;
+    const removed = a.splice(i, 1)[0];
+    row.serials = a;
+    paint();
+    try { renderCart(); liveUpdateInvoice(); } catch (_) {}
+    if (index === 'last') msg('↩️ تراجعت عن ' + removed.code, true);
+    try { inp.focus(); } catch (_) {}
+  };
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const v = inp.value; inp.value = ''; take(v); } });
   inp.addEventListener('paste', e => { const t = (e.clipboardData || window.clipboardData)?.getData('text'); if (t && /\n/.test(t)) { e.preventDefault(); t.split(/\n+/).reduce((pp, line) => pp.then(() => take(line)), Promise.resolve()); } });
-  document.getElementById('ps-cam').onclick = () => { if (window.GMTScan && GMTScan.camera) GMTScan.camera(code => take(code), { continuous: true, title: 'امسح أرقام القطع' }); else msg('الكاميرا غير متاحة', false); };
+  document.getElementById('ps-cam').onclick = () => { if (window.GMTScan && GMTScan.camera) GMTScan.camera(code => take(code, true), { continuous: true, title: 'امسح أرقام القطع' }); else msg('الكاميرا غير متاحة', false); };
   ov.addEventListener('click', e => {
     if (e.target === ov || e.target.closest('[data-ps-close]')) { ov.remove(); return; }
-    const d = e.target.closest('[data-ps-del]'); if (d) { const a = cart[pid].serials || []; a.splice(Number(d.dataset.psDel), 1); cart[pid].serials = a; paint(); try { renderCart(); liveUpdateInvoice(); } catch (_) {} }
+    const u = e.target.closest('[data-ps-undo]'); if (u) { removeAt('last'); return; }
+    const d = e.target.closest('[data-ps-del]'); if (d) { removeAt(d.dataset.psDel); return; }
   });
   paint(); setTimeout(() => inp.focus(), 50);
 }
@@ -12077,7 +12108,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261212a103"></script>
+<script src="gmt-whatsnew.js?v=20261212a104"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
