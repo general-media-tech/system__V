@@ -4268,7 +4268,10 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
         setTimeout(() => { const q = recentRows.get(rk); if (q && q.t === started) recentRows.delete(rk); }, 4000);
       }
 
-      if (/products|decrement_branch_stock|increment_branch_stock/i.test(url)) net.stockOps++;
+      /* (seq A1736 · بلاغ «فاتورة بيع بلا خصم مخزون» بدرعا — كاذب: LED-416 انخصم 2⇐1 بعد 0.9 ثانية) نقطة البيع بتخصم بـrpc/deduct_branch_stock
+         (والمرتجع add_branch_stock) — الكاشف كان بيعدّ decrement/increment بس، وكان «بيلحق» الخصم صدفةً بأيّ قراءة GET لـproducts بعد البيع
+         ⇐ هلّق بيعدّ الكتابة بس: دوال المخزون أو PATCH/POST على products — وما بيعدّ فحص «__probe__» الذاتي (كمية 0) */
+      if ((/(decrement|increment|deduct|add)_branch_stock/i.test(url) || (/\/products\b/i.test(url) && method !== 'GET')) && !/__probe__/.test(String((init && init.body) || ''))) net.stockOps++;
       if (/\/invoices\b/i.test(url) && method === 'POST') checkStockAfterSale();
     }
 
@@ -4339,6 +4342,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
   function checkStockAfterSale() {
     const before = net.stockOps;
     setTimeout(() => {
+      if (navigator.onLine === false) return;   /* بلا نت: الخصم بطابور المزامنة — مو خطأ */
       if (net.stockOps === before) add('crit', 'مخزون', 'حُفظت فاتورة بيع ولم يُرصد أي خصم من المخزون خلال 5 ثوانٍ!', 'راجع الفاتورة الأخيرة يدوياً.');
     }, 5000);
   }
