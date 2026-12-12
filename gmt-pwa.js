@@ -53,6 +53,7 @@
   function banner(onUpdate) {
     if (PUBLIC) { silentActivate(); return; }
     if (document.getElementById('gmt-pwa-bar')) return;
+    if (inCycle()) { onUpdate(); return; }   /* (A1769) نفس دورة التحديث ⇐ بلا ضغطة تانية */
     try { window.dispatchEvent(new CustomEvent('gmt-update-available')); } catch (_) {}   /* (TASK-0032) صوت «نسخة جديدة» في gmt-sound.js */
     var b = document.createElement('div');
     b.id = 'gmt-pwa-bar';
@@ -88,14 +89,41 @@
   /* (seq A1759 «عم يفكر انه الجهاز عنده علق … انترو تنزيل جاري تثبيت التحديث ويسكر كل الشاشه») من لحظة ما تضغط «تحديث الآن»
      لحتى ترجع الصفحة: شاشة كاملة فوق كلّ شي «جاري تثبيت التحديث…» بشريط متحرّك ⇐ ما حدا بيظنّ الجهاز علق.
      وبعد إعادة التحميل: إشعار صغير «✅ تمّ تثبيت التحديث» (علامة بـsessionStorage). */
+  /* (seq A1768 «بس انترو تحميل انه جاري تحميل مع اللوجو وتعطيه دائره او خط») شاشة بسيطة: اللوجو + دائرة بتدور + «جاري التحديث…»
+     — مو سلايدات الانترو الكاملة. data-gmt-modal="static": ما بتنسكّر بزرّ الرجوع، بتختفي لحالها مع إعادة التحميل. */
   function installing() {
-    try { sessionStorage.setItem('gmt_upd_done', '1'); } catch (_) {}
-    /* شاشة الانترو نفسها (GMTIntro — مكوّن النظام للتحميل الكامل) بسطر «جاري تثبيت التحديث» — بلا نافذة جديدة */
-    function go() { try { GMTIntro.show(); GMTIntro.say('⬇️ جاري تثبيت التحديث… لا تسكّر التطبيق — ثواني وبيرجع لحاله'); } catch (_) {} }
-    if (window.GMTIntro) go();
-    else { try { var sc = document.createElement('script'); sc.src = 'gmt-intro.js?v=' + (window.GMT_VER || 'u'); sc.onload = go; document.head.appendChild(sc); } catch (_) {} }
+    try { sessionStorage.setItem('gmt_upd_done', '1'); sessionStorage.setItem('gmt_upd_cycle', String(Date.now())); } catch (_) {}
+    function go() {
+      if (document.getElementById('gmt-upd-ov')) return;
+      var o = document.createElement('div');
+      o.id = 'gmt-upd-ov'; o.setAttribute('data-gmt-modal', 'static'); o._gmtClose = function () { return false; };
+      o.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;background:#fff;display:flex;flex-direction:column;' +
+        'align-items:center;justify-content:center;gap:22px;font-family:Cairo,Tahoma,sans-serif;direction:rtl';
+      o.innerHTML = '<img src="logo.png" alt="GMT" style="width:120px;height:auto" onerror="this.style.display=\'none\'">' +
+        '<div style="width:46px;height:46px;border:4px solid #e5e7eb;border-top-color:#D5001C;border-radius:50%;animation:gmtUpdSpin .8s linear infinite"></div>' +
+        '<div style="font-weight:800;font-size:15px;color:#0f172a">جاري التحديث…</div>' +
+        '<style>@keyframes gmtUpdSpin{to{transform:rotate(360deg)}}</style>';
+      (document.body || document.documentElement).appendChild(o);
+    }
+    if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
     /* شبكة بطيئة: إذا ما رجعت الصفحة خلال ٢٠ ثانية ⇒ إعادة تحميل مباشرة بدل ما تضلّ الشاشة */
-    setTimeout(function () { try { location.reload(); } catch (_) {} }, 20000);
+    setTimeout(function () { if (!reloaded) { reloaded = true; try { location.reload(); } catch (_) {} } }, 20000);
+  }
+  /* (seq A1769 «بينزل عباره عن ثلاث مرات بكبس تحديث … خلاص مره واحده يتحدث كل شيء»)
+     السبب: كنّا نعيد التحميل بعد ٠٫٨–١٫٥ ثانية حتى لو العامل الجديد لسّا عم يتثبّت ⇐ الصفحة بترجع على النسخة القديمة
+     ⇐ شريط تاني ⇐ ضغطة تانية. هلّق: منستنّى العامل الجديد يصير فعّال (controllerchange) قبل إعادة التحميل،
+     وإذا بعد ضغطتك بأقلّ من دقيقتين لقينا نسخة كمان ⇐ بتتطبّق لحالها بلا شريط (نفس الدورة = ضغطة وحدة). */
+  function inCycle() { try { var t = +sessionStorage.getItem('gmt_upd_cycle') || 0; return t && (Date.now() - t) < 120000; } catch (_) { return false; } }
+  function finish(reg) {
+    /* فعّل أيّ عامل جديد (منتظر أو عم يتثبّت) ثمّ أعد التحميل مع controllerchange — والاحتياط ١٢ ثانية */
+    function kick(w) { try { w.postMessage('skipWaiting'); } catch (_) {} }
+    if (reg) {
+      if (reg.waiting) kick(reg.waiting);
+      var ins = reg.installing;
+      if (ins) ins.addEventListener('statechange', function () { if (ins.state === 'installed') kick(ins); });
+      if (!reg.waiting && !ins) { setTimeout(function () { if (!reloaded) { reloaded = true; location.reload(); } }, 300); return; }
+    }
+    setTimeout(function () { if (!reloaded) { reloaded = true; location.reload(); } }, 12000);
   }
   try {
     if (sessionStorage.getItem('gmt_upd_done') === '1') {
@@ -108,10 +136,8 @@
   } catch (_) {}
   function applyNow(worker) {
     userAsked = true; installing();
-    try { if (worker) worker.postMessage('skipWaiting'); } catch (_) {}
-    /* إن كان العامل قد استلم الصفحة قبل ضغطتك فلن يأتي controllerchange جديد —
-       فلا ننتظره إلى الأبد: نُعيد التحميل بعد لحظة إن لم يُعِده الحدث */
-    setTimeout(function () { if (!reloaded) { reloaded = true; location.reload(); } }, worker ? 1500 : 0);
+    navigator.serviceWorker.getRegistration().then(function (reg) { if (!reg && worker) { try { worker.postMessage('skipWaiting'); } catch (_) {} } finish(reg); })
+      .catch(function () { finish(null); });
   }
 
   navigator.serviceWorker.register('sw.js').then(function (reg) {
@@ -153,8 +179,9 @@
   function hardUpdate() {
     userAsked = true; installing();
     navigator.serviceWorker.getRegistration().then(function (reg) {
-      return reg && reg.update().then(function () { if (reg.waiting) reg.waiting.postMessage('skipWaiting'); });
-    }).catch(function () {}).then(function () { setTimeout(function () { if (!reloaded) { reloaded = true; location.reload(); } }, 800); });
+      if (!reg) return finish(null);
+      return reg.update().catch(function () {}).then(function () { finish(reg); });
+    }).catch(function () { finish(null); });
   }
   function checkVer() {
     if (document.hidden) return;
