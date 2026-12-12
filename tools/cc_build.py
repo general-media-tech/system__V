@@ -252,6 +252,50 @@ CLEAR_OWNER = {'ORD-F45', 'PUR-F23'}   # (B1708) طلبات حرفية واضح�
 DELEG_CAP = 0.6   # (B1704) «نصف العمل ممكن يكون أكتر» — مقاس بالوزن مو بعدد البنود   # (B1694 «نصف الشغل ممكن يكون لانماذج الخارجيه») — سقف
 
 
+ID_RE = re.compile(r'(?<![A-Za-z])([A-Z]{2,6}-[A-Z]{1,2}\d{2}[a-z]?)(?![0-9])')
+
+
+def block_unready_deps(tools):
+    """(seq A1764 «في الملفات اللي بنزلها … حاول تتخطى هيك مشاكل … نقلل قدر الامكان الاعتماد عليك … صيد هذا النمط»)
+    العامل وقف بسؤال: «مواصفات … من المهمة D14 غير مرفقة» — البند كان معتمد على PUR-D14 (لسّا بدّه دراسة) وانبعت للخارجي.
+    القاعدة: بند بيعتمد (عمود الاعتماد · مو «يخدم») على بند مو خالص ⇐ ما بيروح للخارجي، إلّا إذا البند التاني رايح بنفس حزمة الأداة
+    (نفس الأداة ومفوَّض) أو هو الدراسة الأمّ لمرحلته. بيتكرّر لحتى يثبت (سلسلة اعتمادات)."""
+    idx = {it['id']: (t['code'], it) for t in tools for it in t['items']}
+    changed = True
+    while changed:
+        changed = False
+        for t in tools:
+            for it in t['items']:
+                if not it.get('delegable'):
+                    continue
+                dep_txt = re.sub(r'يخدم[^·|]*', ' ', it.get('deps') or '')
+                for d in ID_RE.findall(dep_txt):
+                    if d == it['id'] or d == it.get('parent') or d not in idx or re.fullmatch(re.escape(d) + r'[a-z]', it['id']):
+                        continue   # الدراسة الأمّ لمرحلتها (WAR-D01 ⇐ WAR-D01a) مو «ناطر»
+                    tc, di = idx[d]
+                    if di['status'] in ('done', 'cancelled'):
+                        continue
+                    if tc == t['code'] and di.get('delegable'):
+                        continue
+                    it['delegable'] = False; it.pop('spec', None)
+                    it['why'] = '⛓️ ناطر ' + d + ' (مو خالص) — مخرجاته مو موجودة للعامل ⇐ ما بينبعت قبله (A1764)'
+                    changed = True
+                    break
+                if not it.get('delegable'):
+                    continue
+                # مراحل نفس الدراسة (PUR-D14a ⇐ b ⇐ c): مرحلة قبلها مو خالصة ومو رايحة معها بنفس الحزمة ⇐ مخرجاتها ناقصة عند العامل
+                m = re.fullmatch(r'(.+\d)([a-z])', it['id'])
+                if m:
+                    for sib in sorted(k for k in idx if re.fullmatch(re.escape(m.group(1)) + r'[a-z]', k) and k < it['id']):
+                        tc, si = idx[sib]
+                        if si['status'] in ('done', 'cancelled') or (tc == t['code'] and si.get('delegable')):
+                            continue
+                        it['delegable'] = False; it.pop('spec', None)
+                        it['why'] = '⛓️ مرحلة ' + sib + ' قبلها مو خالصة ومو بنفس الحزمة — ما بينبعت قبلها (A1764)'
+                        changed = True
+                        break
+
+
 def cap_delegation(tools):
     """سقف بالوزن (مو بعدد البنود): الشغل المفوَّض ≤ DELEG_CAP من وزن الباقي المفتوح — الأصغر أوّلاً"""
     opn = [it for t in tools for it in t['items'] if it['status'] in ('pending', 'studied', 'partial') and not it.get('stage')]
@@ -1280,6 +1324,7 @@ def main():
     import cc_packages
     PKGS = sorted(cc_packages.state_by_package().values(), key=lambda p: p['at'], reverse=True)
     tools, plan_src = parse_plans()
+    block_unready_deps(tools)
     cap_delegation(tools)
     STUDY_NEW = write_study_skeletons(tools)   # (B1693) هيكل ملفّ لكلّ بند دراسة — موجود بالمستودع ⇐ نفس مسار الحزمة والاستلام
     tasks, task_src = parse_tasks()

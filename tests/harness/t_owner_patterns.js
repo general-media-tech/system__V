@@ -276,4 +276,16 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   ok(fs.existsSync(path.join(ROOT, 'tools/cc_plan_review.py')) && fs.existsSync(path.join(ROOT, 'tests/harness/plan_browser.js')) && /cc_plan_review\.py/.test(cl), 'P46: مراجعة الخطّة لمّا تكمل قدّام الطلبات + متصفّح حقيقي (B1684)');
   ok(/--brief/.test(rv) && /مختصر \(B1686\)/.test(x) && /sql\/NN_/.test(x), 'P46ب: التسليم بأقلّ توكنز — ملفّات كاملة + SQL بملفّات + وثائق قصيرة + --brief (B1686)'); }
 
+/* ── P55 (A1764 «في الملفات اللي بنزلها … تتخطى هيك مشاكل … نقلل الاعتماد عليك … صيد هذا النمط»): عامل وقف «مواصفات … D14 غير مرفقة»
+   ⇐ ولا بند مفوَّض معتمد على بند مو خالص (إلّا بنفس حزمة الأداة) · ولا مرحلة قبل مرحلة سابقة مو معها · والعامل بيتخطّى الناقص بدل ما يسأل */
+{ const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/command_center.json'), 'utf8')), x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8'), bad = [];
+  const idx = {}; D.tools.forEach(t => t.items.forEach(it => { idx[it.id] = { t: t.code, it }; }));
+  D.tools.forEach(t => t.items.forEach(it => { if (!it.delegable) return;
+    const deps = String(it.deps || '').replace(/يخدم[^·|]*/g, ' ').match(/[A-Z]{2,6}-[A-Z]{1,2}\d{2}[a-z]?(?![0-9])/g) || [];
+    deps.forEach(d => { const o = idx[d]; if (!o || d === it.id || d === it.parent || new RegExp('^' + d + '[a-z]$').test(it.id)) return;
+      if (!['done', 'cancelled'].includes(o.it.status) && !(o.t === t.code && o.it.delegable)) bad.push(it.id + '⇐' + d); });
+    const m = it.id.match(/^(.+\d)([a-z])$/); if (m) Object.keys(idx).filter(k => new RegExp('^' + m[1] + '[a-z]$').test(k) && k < it.id).forEach(k => { const o = idx[k];
+      if (!['done', 'cancelled'].includes(o.it.status) && !(o.t === t.code && o.it.delegable)) bad.push(it.id + '⇐' + k); }); }));
+  ok(!bad.length && /تخطّاه، اكتبه بـREPORT\.md «⛔ موقوف/.test(x), 'P55: ولا بند لـClaude العادي ناطر بند مو خالص + العامل بيتخطّى الناقص بلا سؤال: ' + (bad.join(' · ') || 'تمام')); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
