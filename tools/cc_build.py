@@ -299,6 +299,19 @@ def block_unready_deps(tools):
                         break
 
 
+def tiny_alone(tools):
+    """(seq A1791/A1793 «عملهن كلهن») البند الصغير جداً لحاله ما بيوفّر: تكلفة المراجعة والدمج ثابتة ⇐ ملفّ واحد + خطوتين أو أقلّ + بلا اختبار جديد
+    بيروح للخارجي بس إذا معه بنود تانية مفوَّضة بنفس الأداة (بينزلوا بنفس الحزمة)، وإلّا للجلسة («⚡ أسرع أعمله من أراجعه»)."""
+    for t in tools:
+        dl = [it for it in t['items'] if it.get('delegable')]
+        for it in dl:
+            sp = it.get('spec') or {}
+            tiny = len(sp.get('files') or []) <= 1 and len(sp.get('steps') or []) <= 2 and not (sp.get('new') or [])
+            if tiny and len(dl) < 3:
+                it['delegable'] = False; it.pop('spec', None)
+                it['why'] = '⚡ صغير ولحاله بخطّته — الجلسة بتعمله أسرع من مراجعة تسليمه (A1791)'
+
+
 def cap_delegation(tools):
     """سقف بالوزن (مو بعدد البنود): الشغل المفوَّض ≤ DELEG_CAP من وزن الباقي المفتوح — الأصغر أوّلاً"""
     opn = [it for t in tools for it in t['items'] if it['status'] in ('pending', 'studied', 'partial') and not it.get('stage')]
@@ -1340,6 +1353,7 @@ def main():
     PKGS = sorted(cc_packages.state_by_package().values(), key=lambda p: p['at'], reverse=True)
     tools, plan_src = parse_plans()
     block_unready_deps(tools)
+    tiny_alone(tools)
     cap_delegation(tools)
     STUDY_NEW = write_study_skeletons(tools)   # (B1693) هيكل ملفّ لكلّ بند دراسة — موجود بالمستودع ⇐ نفس مسار الحزمة والاستلام
     tasks, task_src = parse_tasks()
