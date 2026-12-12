@@ -2309,7 +2309,8 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-reconcile.js?v=20261207a62" defer></script>
   <script src="gmt-balance.js?v=20261207a78" defer></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
-  <script src="gmt-suggest.js?v=20261203c2"></script>
+  <script src="gmt-suggest.js?v=20261212a94"></script>
+  <script src="gmt-buyfrom.js?v=20261212a94" defer></script><!-- (INV-F33 · A1735) من وين اشتريناه -->
   <script src="gmt-match.js?v=20261122y"></script>
   <script src="gmt-compat-kb.js?v=20261208a79"></script>
   <script src="gmt-cat.js?v=20261019a"></script>
@@ -15596,7 +15597,7 @@ async function openStockTransferDetail(id) {
       ${list.map((i,idx) => `
         <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border);font-size:12px;${idx%2?'background:var(--surface2)':''}">
           ${i.image_url ? `<img data-orig-src="${escHtml(i.image_url)}" src="${IMG_PLACEHOLDER}" loading="lazy" decoding="async" style="width:40px;height:40px;object-fit:cover;border-radius:8px;flex:0 0 auto;background:var(--surface2);" onerror="this.style.visibility='hidden'">` : '<div style="width:40px;height:40px;background:var(--surface2);border-radius:8px;flex:0 0 auto;"></div>'}
-          <div style="flex:1;font-weight:700;">${escHtml(i.product_name)}</div>
+          <div style="flex:1;font-weight:700;">${escHtml(i.product_name)}${(t.from_branch === 'rebuild' || t.to_branch === 'rebuild') ? `<div class="st-buyfrom" data-st-bf="${escHtml(i.product_id)}" style="font-size:11px;font-weight:600;color:var(--text3);"></div>` : ''}</div>
           ${(() => { const v = stView(i, t); return v.open > 0
             ? `<span style="background:#fee2e2;color:#991b1b;border-radius:6px;padding:2px 8px;font-weight:900;white-space:nowrap" title="المطلوب ${v.req} · المنقول ${v.moved}">${v.moved} من ${v.req} · ناقص ${v.open}</span>`
             : `<span style="background:var(--red-light);color:var(--red);border-radius:6px;padding:2px 8px;font-weight:900;">× ${v.moved}${v.waived ? ` <small style="font-weight:700">(شُطب ${v.waived})</small>` : ''}</span>`; })()}
@@ -15656,6 +15657,15 @@ async function openStockTransferDetail(id) {
     ` : ''}
   `;
   document.getElementById('st-detail-modal').style.display = 'flex';
+  /* (INV-F33 · A1735) «🧾 من وين اشتريناه» — لفواتير التسوية/إعادة الإنشاء فقط · بلا أسعار · الفشل صامت */
+  if (t.from_branch === 'rebuild' || t.to_branch === 'rebuild') {
+    try {
+      if (window.GMTBuyFrom && GMTBuyFrom.forProducts) {
+        const _bf = await GMTBuyFrom.forProducts(list.map(i => i.product_id));
+        if (stCurrentDetail === t && Object.keys(_bf).length) document.querySelectorAll('#st-detail-body [data-st-bf]').forEach(el => { el.textContent = GMTBuyFrom.text(_bf[el.getAttribute('data-st-bf')]); });
+      }
+    } catch (_) {}
+  }
   /* (2026-10-04 ن) السبب الحقيقي لبلاغك «فاتورة النقل تظهر بدون صور المنتجات»: الصور تُكتب بعلامة
      data-orig-src ويحمّلها gmtResolveVisibleImages() — وهي تُستدعى بعد رسم قائمة الجرد فقط، لا بعد فتح
      هذه النافذة. فتبقى الصورة مربّعاً رمادياً ١×١. الآن نستدعيها بعد كل فتح. (وكنتُ فهمتُ البلاغ
