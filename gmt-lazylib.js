@@ -50,7 +50,10 @@
     xlsx:        { src: 'lib/xlsx.full.min.js',   probe: function () { return !!global.XLSX; },        label: 'قارئ/كاتب Excel' },
     exceljs:     { src: 'lib/exceljs.min.js',     probe: function () { return !!global.ExcelJS; },     label: 'مُصدِّر Excel المنسَّق' },
     pdfjs:       { src: 'lib/pdf.min.js',         probe: function () { return !!global.pdfjsLib; },    label: 'قارئ PDF' },
-    html2canvas: { src: 'lib/html2canvas.min.js', probe: function () { return !!global.html2canvas; }, label: 'محوّل الورقة إلى صورة' }
+    html2canvas: { src: 'lib/html2canvas.min.js', probe: function () { return !!global.html2canvas; }, label: 'محوّل الورقة إلى صورة' },
+    /* (PUR-D14d) أدوات المشتريات الثقيلة لا تُحمّل إلا عند طلب المسح/قراءة الإيصال. */
+    docscan: { src: 'gmt-docscan.js', probe: function () { return !!global.GMTDocScan; }, label: 'الماسح الضوئي' },
+    receipt: { src: 'gmt-receipt.js', probe: function () { return !!global.GMTReceipt; }, label: 'قارئ رقم الإيصال' }
   };
 
   var inflight = {};   /* الاسم ⇒ Promise — ضغطتان متتاليتان لا تُنزّلان مرّتين */
@@ -60,10 +63,18 @@
       /* إن كان وسمُ السكربت موجوداً أصلاً في الصفحة (صفحةٌ لم تُهاجَر بعد)
          فلا نُضيف ثانياً — ننتظره هو. */
       var existing = document.querySelector('script[data-lazylib="' + src + '"]');
+      /* بعض الصفحات القديمة (orders.html) تحمل هذين الملفّين بوسم script عادي مع ?v. */
+      if (!existing) {
+        var scripts = document.getElementsByTagName('script');
+        for (var i = 0; i < scripts.length; i++) {
+          var raw = scripts[i].getAttribute('src') || '', clean = raw.split('?')[0];
+          if (clean === src || clean.slice(-src.length) === src) { existing = scripts[i]; break; }
+        }
+      }
       if (existing) {
-        if (existing.dataset.loaded === '1') return resolve();
-        existing.addEventListener('load', function () { resolve(); });
-        existing.addEventListener('error', function () { reject(new Error('فشل تحميل ' + src)); });
+        if ((existing.dataset && existing.dataset.loaded === '1') || existing.readyState === 'complete' || document.readyState === 'complete') return resolve();
+        existing.addEventListener('load', function () { resolve(); }, { once: true });
+        existing.addEventListener('error', function () { reject(new Error('فشل تحميل ' + src)); }, { once: true });
         return;
       }
       var s = document.createElement('script');

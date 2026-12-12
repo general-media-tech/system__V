@@ -287,5 +287,8 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
     const m = it.id.match(/^(.+\d)([a-z])$/); if (m) Object.keys(idx).filter(k => new RegExp('^' + m[1] + '[a-z]$').test(k) && k < it.id).forEach(k => { const o = idx[k];
       if (!['done', 'cancelled'].includes(o.it.status) && !(o.t === t.code && o.it.delegable)) bad.push(it.id + '⇐' + k); }); }));
   ok(!bad.length && /تخطّاه، اكتبه بـREPORT\.md «⛔ موقوف/.test(x), 'P55: ولا بند لـClaude العادي ناطر بند مو خالص + العامل بيتخطّى الناقص بلا سؤال: ' + (bad.join(' · ') || 'تمام')); }
+/* ── P56 (A1766 · تسليم GMT-DLV-0034): «tests/harness/h.js غير موجود … لا يمكن تشغيل harness» ⇐ حزمة فيها اختبار بدون محرّك الاختبارات = العامل ما بيقدر يتحقّق */
+{ const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8');
+  ok(/tests\\\/harness\\\/t_/.test(x) && x.includes("'tests/harness/h.js', 'tests/harness/mock.py'"), 'P56: أيّ حزمة فيها اختبار ⇐ h.js وmock.py معها للقراءة'); }
 
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

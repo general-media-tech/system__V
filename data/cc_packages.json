@@ -531,6 +531,64 @@
    "note": "اندمجت a91: attach API + نصّ الملصق اختياري · باقي: دمج attach بالصفحات + اختبار Zu 60",
    "at": "2026-12-12T15:59:03+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0034-P-PUR-ff5e1917",
+   "plan": {
+    "code": "PUR",
+    "name": "المشتريات"
+   },
+   "items": [
+    "PUR-D06",
+    "PUR-D14b",
+    "PUR-D14c",
+    "PUR-D14d",
+    "PUR-D14e",
+    "PUR-D14g",
+    "PUR-R13a"
+   ],
+   "baseline": "ff5e1917",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "gmt-euparcels.js",
+    "gmt-lazylib.js",
+    "gmt-podocs.js",
+    "gmt-poitem.js",
+    "tests/harness/t_eu_parcels.js",
+    "tests/harness/t_podocs.js"
+   ],
+   "at": "2026-12-12T17:14:55+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0034-P-PUR-ff5e1917",
+   "plan": {
+    "code": "PUR",
+    "name": "المشتريات"
+   },
+   "items": [
+    "PUR-D06",
+    "PUR-D14b",
+    "PUR-D14c",
+    "PUR-D14d",
+    "PUR-D14e",
+    "PUR-D14g",
+    "PUR-R13a"
+   ],
+   "baseline": "ff5e1917",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "gmt-euparcels.js",
+    "gmt-lazylib.js",
+    "gmt-podocs.js",
+    "gmt-poitem.js",
+    "tests/harness/t_eu_parcels.js",
+    "tests/harness/t_podocs.js"
+   ],
+   "at": "2026-12-12T17:15:04+00:00",
+   "session": ""
   }
  ]
 }
