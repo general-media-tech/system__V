@@ -439,6 +439,53 @@
         }
         return null;
     }
+    /* (LNS-D03) قراءة نصّ الملصق بالتوازي مع الباركود — عامل مستقلّ عن OCR الأرقام كي لا يلوّث إعداداته. */
+    var _labelP = null;
+    function getLabelOCR() {
+        if (_labelP) return _labelP;
+        _labelP = (async function () {
+            if (!global.Tesseract) await new Promise(function (ok, bad) {
+                var s = document.createElement('script'); s.src = 'lib/ocr/tesseract.min.js?v=20261016'; s.onload = ok;
+                s.onerror = function () { bad(new Error('تعذّر تحميل قارئ نصّ الملصق')); }; document.head.appendChild(s);
+            });
+            var base = new URL('lib/ocr/', document.baseURI).href;
+            var w = await global.Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + (_SIMD ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js'), langPath: base, gzip: true, cacheMethod: 'none' });
+            await w.setParameters({ tessedit_pageseg_mode: '11', user_defined_dpi: '300', preserve_interword_spaces: '1' });
+            return w;
+        })();
+        _labelP.catch(function () { _labelP = null; });
+        return _labelP;
+    }
+    async function readLabelText(source, opts) {
+        opts = opts || {};
+        var src = (source && source.getContext) ? source : await toCanvas(source), base = fitCanvas(src, 1800), w;
+        try { w = await getLabelOCR(); } catch (_) { return null; }
+        var regions = [enhanceCanvas(base, 'sharp')], loc = null;
+        try { loc = locateBars(base, false) || locateBars(base, true); } catch (_) {}
+        /* اسم المنتج غالباً فوق/تحت الباركود؛ نفحص الملصق كاملاً ثمّ المنطقتين المحيطتين به. */
+        if (loc) {
+            var pad = Math.max(12, Math.round(base.height * 0.015));
+            if (loc.y > 8) regions.push(enhanceCanvas(cropScale(base, 0, 0, base.width, Math.min(base.height, loc.y + pad), 1.5, 12), 'sharp'));
+            var by = Math.min(base.height - 1, loc.y + loc.h - pad);
+            if (by < base.height - 8) regions.push(enhanceCanvas(cropScale(base, 0, by, base.width, base.height - by, 1.5, 12), 'sharp'));
+        }
+        var found = [], seen = {}, t0 = Date.now(), limit = opts.timeout || 12000;
+        for (var i = 0; i < regions.length; i++) {
+            if (Date.now() - t0 > limit) break;
+            if (opts.onProgress) { try { opts.onProgress('أقرأ اسم الملصق… ' + (i + 1) + '/' + regions.length); } catch (_) {} }
+            await tick();
+            try {
+                var r = await w.recognize(regions[i]), raw = String(r && r.data && r.data.text || '').trim();
+                raw.split(/\r?\n/).forEach(function (line) {
+                    line = line.replace(/[\t ]+/g, ' ').replace(/^[|_~`]+|[|_~`]+$/g, '').trim();
+                    if (line.length < 2) return;
+                    var key = line.toLowerCase(); if (!seen[key]) { seen[key] = 1; found.push(line); }
+                });
+            } catch (_) {}
+        }
+        var text = found.join(' · ').slice(0, 500);
+        return text ? { text: text, lines: found.slice(0, 12) } : null;
+    }
     /* واجهة موحّدة لصورة كاملة: باركود ثمّ أرقام */
     async function still(source, opts) {
         var c = (source && source.getContext) ? source : await toCanvas(source);
@@ -497,6 +544,7 @@
 
         var controls = null, reader = null, done = false, last = { code: '', at: 0 }, nRead = 0;
         var stream = null, track = null, devices = [], devIdx = -1, gen = 0, busy = false, ZXm = null;
+        var liveLabelBusy = false, liveLast = { code: '', at: 0 }; // OCR واحد لكلّ قراءة حيّة؛ يمنع تكرار نفس الملصق أثناء المعالجة.
         var msg = ui.querySelector('[data-msg]'), vid = ui.querySelector('video');
         function say(t, color) { msg.style.color = color || '#9ca3af'; msg.textContent = t; }
         function stopStream() {
@@ -520,21 +568,44 @@
         function lost() { if (done) return; close(); try { toast('📷 انطفت الكاميرا لأنّ الصفحة اختفت — افتحها من جديد', 'info'); } catch (e) {} }
 
         /* نجاح القراءة (حيّة أو من صورة) — المسار الواحد القديم نفسه */
-        function deliver(code, how) {
+        function deliver(code, how, meta) {
             try { if (global.GMTCamera) GMTCamera.set('found', how); } catch (e) {}
             if (opts.continuous) {
                 var t = Date.now(); if (how === 'camera' && code === last.code && t - last.at < 2500) return;
-                last = { code: code, at: t }; nRead++;
+                last = { code: code, at: t };
+                if (meta && meta.labelText && typeof opts.onLabel === 'function') { try { opts.onLabel(meta.labelText, code, how); } catch (_) {} }
+                nRead++;
                 try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
                 try { if (global.GMTSound) GMTSound.play('scan'); } catch (e) {}
-                var r = onCode ? onCode(code, how) : null;
-                say('✓ ' + (typeof r === 'string' && r ? r : code) + ' · ' + nRead + ' مسحة — امسح التالية أو ✕ للإغلاق', '#86efac');
+                var r = onCode ? onCode(code, how, meta || null) : null;
+                if (meta && meta.labelText && opts.showLabelText !== false) say('✓ ' + code + ' · الملصق: ' + meta.labelText.text + ' · ' + nRead + ' مسحة', '#86efac');
+                else say('✓ ' + (typeof r === 'string' && r ? r : code) + ' · ' + nRead + ' مسحة — امسح التالية أو ✕ للإغلاق', '#86efac');
                 return;
             }
+            if (meta && meta.labelText && typeof opts.onLabel === 'function') { try { opts.onLabel(meta.labelText, code, how); } catch (_) {} }
             close();
             try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
             try { if (global.GMTSound) GMTSound.play('scan'); } catch (e) {}      /* (١١ ت١) صفير القراءة */
-            if (onCode) onCode(code, how);
+            if (onCode) onCode(code, how, meta || null);
+        }
+
+        /* قراءة الملصق مع الباركود الحيّ: نلتقط إطاراً واحداً بعد التعرّف، وننتظر OCR بمهلة قصيرة.
+           إذا تعذّر OCR نسلّم الباركود فوراً؛ لا تتعطّل وظيفة المسح الأساسية. */
+        function deliverLive(code) {
+            code = String(code || '').trim();
+            if (!code || done || liveLabelBusy || busy) return;
+            var now = Date.now();
+            if (code === liveLast.code && now - liveLast.at < 2500) return;
+            liveLast = { code: code, at: now };
+            /* (seq A1746 · مراجعة DLV-0033) قراءة الملصق اختيارية فقط لما الصفحة تطلبها بـonLabel — الباركود ما بيستنّى OCR أبداً */
+            if (typeof opts.onLabel !== 'function' || opts.readLabelOnLive === false || !vid.videoWidth || vid.readyState < 2) { deliver(code, 'camera'); return; }
+            liveLabelBusy = true;
+            var frame = null;
+            try { frame = mkCanvas(vid.videoWidth, vid.videoHeight); frame.getContext('2d').drawImage(vid, 0, 0); } catch (_) {}
+            if (!frame) { liveLabelBusy = false; deliver(code, 'camera'); return; }
+            readLabelText(frame, { timeout: opts.labelTimeout || 4500 }).catch(function () { return null; }).then(function (labelText) {
+                if (!done) deliver(code, 'camera', { labelText: labelText });
+            }).finally(function () { liveLabelBusy = false; });
         }
 
         /* ميزات العدسة: تركيز مستمرّ + زووم (قرّب بالزووم بدل أن تقرّب الهاتف فيغبش) */
@@ -587,7 +658,7 @@
                 if (ctl && !controls && my === gen) controls = ctl;
                 if (done || my !== gen || !result) return;
                 var code = String(result.getText ? result.getText() : result.text || '').trim();
-                if (code) deliver(code, 'camera');
+                if (code) deliverLive(code);
             };
             reader = new ZXm.BrowserMultiFormatReader();
             var p = reader.decodeFromStream ? reader.decodeFromStream(s, vid, onRes) : reader.decodeFromVideoDevice(null, 'gmt-scan-video', onRes);
@@ -602,7 +673,7 @@
                         if (vid.readyState >= 2 && vid.videoWidth) {
                             var fc = mkCanvas(vid.videoWidth, vid.videoHeight); fc.getContext('2d').drawImage(vid, 0, 0);
                             var c2 = scanLines(fc, { ms: 700, max: 1000, angles: [0, -4, 4, -8, 8] });
-                            if (c2 && !done && my === gen) { deliver(c2, 'camera'); return; }
+                            if (c2 && !done && my === gen) { deliverLive(c2); return; }
                         }
                     } catch (e) {}
                     slLoop();
@@ -631,13 +702,16 @@
             var img = ui.querySelector('[data-still]');
             try { img.src = fitCanvas(canvas, 900).toDataURL('image/jpeg', 0.6); img.style.display = 'block'; } catch (e) {}
             say('⏳ ' + label + ' — أحلّل الصورة…', '#fde68a');
-            var r = null;
-            try { r = await still(canvas, { known: opts.known, onProgress: function (t) { if (!done) say('⏳ ' + t, '#fde68a'); } }); }
-            catch (e) { r = null; }
+            var r = null, labelText = null;
+            try {
+                var progress = function (t) { if (!done) say('⏳ ' + t, '#fde68a'); };
+                var both = await Promise.all([still(canvas, { known: opts.known, onProgress: progress }), (typeof opts.onLabel !== 'function' ? Promise.resolve(null) : readLabelText(canvas, { onProgress: progress, timeout: opts.labelTimeout || 12000 }).catch(function () { return null; }))]);
+                r = both[0]; labelText = both[1];
+            } catch (e) { r = null; }
             busy = false;
             if (done) return;
             img.style.display = 'none';
-            if (r && r.code) { deliver(r.code, label === 'من الصور' ? 'photo' : 'camera-photo'); return; }
+            if (r && r.code) { deliver(r.code, label === 'من الصور' ? 'photo' : 'camera-photo', { labelText: labelText }); return; }
             say('لم أجد باركوداً ولا رقماً يطابق منتجاً — قرّب أو صوّر أوضح وبإضاءة جيّدة ثمّ أعد المحاولة', '#fca5a5');
         }
         ui.querySelector('[data-cyc]').addEventListener('click', cycle);
@@ -672,11 +746,12 @@
         inp.addEventListener('change', function () {
             var f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
             toast('⏳ أقرأ الباركود من الصورة…');
-            decodeFile(f).then(function (code) {
-                if (!code) { toast('لم أجد باركوداً في الصورة — صوّر ملصق S/N عن قرب وبإضاءة جيّدة', 'err'); return; }
+            Promise.all([decodeFile(f), Promise.resolve(null)]).then(function (both) {
+                var code = both[0], labelText = both[1];
+                if (!code) { toast('لم أجد باركوداً في الصورة — صوّر الملصق عن قرب وبإضاءة جيّدة', 'err'); return; }
                 try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
                 try { if (global.GMTSound) GMTSound.play('scan'); } catch (e) {}
-                if (onCode) onCode(code, 'photo');
+                if (onCode) onCode(code, 'photo', { labelText: labelText });
             }).catch(function (e) { toast('تعذّرت قراءة الصورة: ' + ((e && e.message) || e), 'err'); });
         });
         inp.click();
@@ -810,5 +885,5 @@
         return btn;
     }
 
-    global.GMTScan = { still: still, decodeDeep: decodeDeep, scanLines: scanLines, readDigits: readDigits, matchDigits: matchDigits, camera: camera, listen: listen, attach: attach, photo: photo, decodeFile: decodeFile };
+    global.GMTScan = { still: still, decodeDeep: decodeDeep, scanLines: scanLines, readDigits: readDigits, readLabelText: readLabelText, matchDigits: matchDigits, camera: camera, listen: listen, attach: attach, photo: photo, decodeFile: decodeFile };
 }(typeof window !== 'undefined' ? window : this));

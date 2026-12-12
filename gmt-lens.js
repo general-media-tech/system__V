@@ -23,7 +23,7 @@
     if (global[name]) return Promise.resolve(true);
     return new Promise(function (res) { var s = doc.createElement('script'); s.src = src; s.onload = function () { res(!!global[name]); }; s.onerror = function () { res(false); }; doc.head.appendChild(s); });
   }
-  function loadScan() { return loadOnce('GMTScan', 'gmt-scan.js?v=20261208a81').then(function () { return global.GMTScan || null; }); }   /* (seq A1357) القارئ العميق للصورة */
+  function loadScan() { return loadOnce('GMTScan', 'gmt-scan.js?v=20261212a91').then(function () { return global.GMTScan || null; }); }   /* (seq A1357) القارئ العميق للصورة */
   function needMatch() { return loadOnce('GMTMatch', 'gmt-match.js?v=20261122y'); }
   function needLocal() { loadOnce('GMTSuggest', 'gmt-suggest.js?v=20261123e'); return loadOnce('GMTLensLocal', 'gmt-lens-local.js?v=20261201b49'); }   /* البحث بخوارزمية النظام نفسها (seq A1009) */
   function fileToCanvas(file) {
@@ -640,6 +640,45 @@
     startCam();
     return root;
   }
+  /* (LNS-D01) ربط العدسة بحقل منتج من أيّ صفحة. الصفحة تمرّر onPick الخاصّ بها كي يبقى اختيار المنتج ضمن منطقها الأصلي. */
+  function attach(target, options) {
+    var nodes = [];
+    if (typeof target === 'string') nodes = Array.prototype.slice.call(doc.querySelectorAll(target));
+    else if (target && target.nodeType === 1) nodes = [target];
+    else if (target && typeof target.length === 'number') nodes = Array.prototype.slice.call(target).filter(function (x) { return x && x.nodeType === 1; });
+    if (!nodes.length) return function () {};
+    var cleanups = [];
+    nodes.forEach(function (input) {
+      if (input.__gmtLensAttach && input.__gmtLensAttach.remove) { try { input.__gmtLensAttach.remove(); } catch (_) {} }
+      var btn = doc.createElement('button');
+      btn.type = 'button'; btn.setAttribute('data-gmt-lens-attach', '1');
+      btn.title = 'افتح عدسة GMT لاختيار المنتج بالصورة أو الاسم'; btn.setAttribute('aria-label', btn.title);
+      btn.textContent = '📷 العدسة';
+      btn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;gap:5px;max-width:100%;min-height:36px;margin:4px 2px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#111827;font:700 12px/1.3 system-ui,sans-serif;cursor:pointer;box-sizing:border-box;white-space:normal';
+      function config() { try { return typeof options === 'function' ? (options(input) || {}) : (options || {}); } catch (_) { return {}; } }
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        var cfg = config(), original = cfg.onPick;
+        if (typeof cfg.products !== 'function' && !Array.isArray(cfg.products)) cfg.products = function () { return global.allProducts || []; };
+        cfg.onPick = function (product, info) {
+          if (typeof original === 'function') { original(product, info, input); return; }
+          if (!input || !doc.documentElement.contains(input)) return;
+          input.value = String(product && (product.name || product.barcode) || '');
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        open(cfg);
+      });
+      if (input.parentNode) input.parentNode.insertBefore(btn, input.nextSibling);
+      var remove = function () {
+        try { btn.remove(); } catch (_) { if (btn.parentNode) btn.parentNode.removeChild(btn); }
+        try { delete input.__gmtLensAttach; } catch (_) { input.__gmtLensAttach = null; }
+      };
+      input.__gmtLensAttach = { button: btn, remove: remove };
+      cleanups.push(remove);
+    });
+    return function () { cleanups.forEach(function (fn) { try { fn(); } catch (_) {} }); };
+  }
   /* يضيف الأسماء إلى alt_names بلا تكرار (أيّ صفحة تمرّر patch(id, fields)) */
   function mergeAlt(cur, names) {
     var have = String(cur || '').split(/[،,]\s*/).map(function (x) { return x.trim(); }).filter(Boolean);
@@ -647,5 +686,5 @@
     (names || []).forEach(function (n) { n = String(n || '').trim(); if (n && low.indexOf(n.toLowerCase()) < 0) { add.push(n); low.push(n.toLowerCase()); } });
     return { value: have.concat(add).join('، '), added: add };
   }
-  global.GMTLens = { open: open, close: close, readImage: readImage, rankBy: rankBy, mergeAlt: mergeAlt, camKey: camKey, isCam: isCam, isOB: isOB, obVariant: obVariant, OB_CAT: OB_CAT };
+  global.GMTLens = { open: open, close: close, attach: attach, readImage: readImage, rankBy: rankBy, mergeAlt: mergeAlt, camKey: camKey, isCam: isCam, isOB: isOB, obVariant: obVariant, OB_CAT: OB_CAT };
 })(window);

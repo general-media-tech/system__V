@@ -4291,6 +4291,9 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
         try { rb = await res.clone().text(); } catch (_) {}
         if (/GMT_(REASON_REQUIRED|DUP_INV_NUMBER|DELETE_TRANSFERRED)/.test(rb)) { add('warn', 'قاعدة فواتير الشراء', explainDb(rb), method + ' ' + redact(url)); return res; }
       }
+      /* (seq A1746 · «🚨 HTTP 404 GET gmt-carrier.js?cc=…» مركز القيادة — متكرّر) المركز بيفحص إذا الملفّ موجود بالموقع (ملفّ جديد بتسليم كلاود العادي
+         أو بمواصفة) ⇐ 404 هون جواب متوقَّع «مو موجود»، مو عطل · الطالب بيعلّم الطلب بـgmtMaybeMissing */
+      if (res.status === 404 && init && init.gmtMaybeMissing) return res;
       if (!res.ok && res.status !== 406 && !_probe) {
         let body = '';
         try { body = (await res.clone().text()).slice(0, 300); } catch (_) {}

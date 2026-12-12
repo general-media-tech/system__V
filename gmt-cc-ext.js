@@ -77,7 +77,7 @@
     Object.keys(B).forEach(function (l) { add += Math.max(0, B[l] - (A[l] || 0)); }); Object.keys(A).forEach(function (l) { del += Math.max(0, A[l] - (B[l] || 0)); });
     return { add: add, del: del };
   }
-  function fetchText(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }); }
+  function fetchText(u) { return fetch(u, { cache: 'no-store', gmtMaybeMissing: true }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }); }
   function kb(n) { return n < 1024 ? n + ' B' : (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB'; }
 
   /* ───── مساحات التفويض: خطّة · ذراع · بند (من الخطط الفعلية — مو أقسام ثابتة) */
@@ -537,7 +537,7 @@
           var u8 = new Uint8Array(buf), bin = '', CH = 0x8000;
           for (var i = 0; i < u8.length; i += CH) bin += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
           var body = { package: String(man.package).replace(/[^A-Za-z0-9._-]/g, '').slice(0, 128), file_name: f.name.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 160), size: f.size,
-            sha256: h ? Array.prototype.map.call(new Uint8Array(h), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('') : null, tool: /^[A-Z]{2,6}$/.test(code || '') ? code : null, data_b64: btoa(bin) };
+            sha256: h ? Array.prototype.map.call(new Uint8Array(h), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('') : null, tool: (String(man.package).match(/-(?:P|D|I)-([A-Z]{2,6})-/) || [])[1] || (/^[A-Z]{2,6}$/.test(code || '') ? code : null), data_b64: btoa(bin) };
           if (!/\.zip$/i.test(body.file_name)) body.file_name += '.zip';
           return fetch(M.url + '/rest/v1/gmt_cc_deliveries', { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(body) })
             .then(function (r) { return r.ok; }, function () { return false; });
@@ -616,10 +616,29 @@
     st.open.forEach(function (p) {
       var n = 1 + (p.history || []).filter(function (h) { return h.ev === 'redownload'; }).length;
       out.push('<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center"><span class="chip s-studied" data-sredl-was>📥 نزّلتها قبل · ⏳ ناطر نتيجته · ' + (p.items || []).length + ' بند · نزّلتها ' + esc(C.ago(p.downloaded || p.created)) + (n > 1 ? ' · ' + n + ' مرّات' : '') + '</span>' +
+        '<label class="btn red" style="cursor:pointer">⬆️ ارفع نتيجتها (ZIP)<input type="file" data-sup multiple accept=".zip,.html,.js,.json,.md,.css" hidden></label>' +
         '<button class="btn" type="button" data-sredl="' + esc(p.id) + '" title="' + esc(p.id) + '">⬇️ تنزيل مرّة أخرى (نفس الملف)</button></div>');
     });
+    if (st.open.length) out.push('<div class="ccs-box" data-ccs-upbox></div>');
     out.push('</div>');
     return out.join('');
+  }
+  /* (seq A1746) «ما بعرف إذا عم توصلك»: آخر الرفعات من الصندوق + مين استلمها — بلا محتوى الملفّات */
+  function recvStatus(el) {
+    var host = el.querySelector('[data-ccs-recv]'); if (!host) return;
+    var M = global.GMT_DB && global.GMT_DB.MAIN; if (!M || !M.url) M = global.SB && global.KEY ? { url: global.SB, key: global.KEY } : null;
+    if (!M || !global.fetch) { host.textContent = ''; return; }
+    var esc = H().esc, ago = H().ago;
+    fetch(M.url + '/rest/v1/rpc/gmt_cc_deliveries_status', { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_limit: 12 }), gmtMaybeMissing: true })
+      .then(function (r) { return r.ok ? r.json() : []; }, function () { return []; }).then(function (rows) {
+        if (!Array.isArray(rows) || !rows.length) { host.innerHTML = '<div class="note">ما في رفعات بالصندوق لسّا.</div>'; return; }
+        var wait = rows.filter(function (x) { return !x.picked_at; }).length;
+        host.innerHTML = '<details' + (wait ? ' open' : '') + '><summary><b>📬 شو وصل للجلسات</b> · ' + (wait ? '⏳ ' + wait + ' ناطرة الجلسة تستلمها' : '✅ كلّها انستلمت') + '</summary>' +
+          rows.map(function (x) {
+            return '<div class="note" data-recv="' + (x.picked_at ? 'picked' : 'wait') + '" style="padding:4px 0;border-bottom:1px dashed var(--line,#e2e8f0)">' + (x.picked_at ? '✅ ' : '⏳ ') + esc(x.file_name || '') + ' · ' + esc(x.tool || '?') +
+              ' · رفعتها ' + esc(ago(x.uploaded_at)) + ' · ' + (x.picked_at ? 'استلمتها ' + esc(x.picked_by || 'الجلسة') + ' ' + esc(ago(x.picked_at)) : 'وصلت الصندوق — ناطرة جلسة أداتها') + '</div>';
+          }).join('') + '<div class="note">ارفع هون بس — كلّ جلسة بتسحب نتائج أدواتها لحالها، ما في داعي ترفعها بالمحادثة كمان.</div></details>';
+      });
   }
   function simple(el) {
     forgetOld();
@@ -629,8 +648,9 @@
     el.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">' + C.kpi(nNew, '🆕 خطط فيها شغل جديد', 'كلّ وحدة ملف ⇐ محادثة جديدة') + C.kpi(nWait, '⏳ ناطرة نتيجتها', 'نزّلتها وما رجّعت ZIP') + C.kpi(verItems, '✅ انعمل وانتحقّق', ver.length + ' حزمة') + '</div>' +
       '<ol class="note" style="margin:10px 0;padding-inline-start:20px;line-height:1.9"><li><b>⬇️ نزّل ملف جديد</b> من خطّة تحت.</li><li>claude.ai ⇐ <b>محادثة جديدة</b> ⇐ ارفع الملف (بلا ما تكتب شي).</li><li>لمّا يعطيك ZIP النتيجة ⇐ <b>⬆️ ارفع النتيجة</b> هون — الصفحة بتعرف لأيّ خطّة هي.</li></ol>' +
       '<div class="row" style="margin:6px 0 4px"><label class="btn red" style="cursor:pointer;font-size:16px">⬆️ ارفع النتيجة (ZIP)<input type="file" data-sup multiple accept=".zip,.html,.js,.json,.md,.css" hidden></label></div><div class="ccs-box" data-ccs-upbox></div>' +
-      (rows.length ? rows.map(simpleRow).join('') : '<div class="note" style="margin-top:10px">✔ ما في شغل جديد لكلاود العادي هلّق.</div>') +
+      '<div class="li" data-ccs-recv style="margin:8px 0"></div>' + (rows.length ? rows.map(simpleRow).join('') : '<div class="note" style="margin-top:10px">✔ ما في شغل جديد لكلاود العادي هلّق.</div>') +
       (ver.length ? '<details class="li" style="margin-top:10px"><summary><b>✅ إنجازات كلاود العادي</b> · ' + ver.length + ' حزمة · ' + verItems + ' بند</summary>' + ver.slice().sort(function (a, b) { return (b.at || '').localeCompare(a.at || ''); }).map(function (p) { return '<div class="note">' + esc(C.ago(p.at)) + ' · ' + esc((p.plan && p.plan.name) || p.plan || '') + ' · ' + (p.items || []).map(C.idLink).join(' ') + '</div>'; }).join('') + '</details>' : '');
+    recvStatus(el);
     function dl(code, btn) {
       var t = C.D.tools.find(function (x) { return x.code === code; }), st = planState(code), ids = st.fresh;
       if (!ids.length) return Promise.reject(new Error('ما في بنود جديدة بهالخطّة'));
@@ -658,11 +678,11 @@
     };
     el.onchange = function (e) {
       var inp = e.target.closest('[data-sup]'); if (!inp) return;
-      var box = el.querySelector('[data-ccs-upbox]'), P = load(), fl2 = Array.prototype.slice.call(inp.files);
+      var rowEl = inp.closest('.ccs-row'), box = (rowEl && rowEl.querySelector('[data-ccs-upbox]')) || el.querySelector('[data-ccs-upbox]'), P = load(), fl2 = Array.prototype.slice.call(inp.files);
       intake(fl2, null, box).then(function (r) {
         if (!r) return;
         var id = r.man.package, prev = P[id] || { id: id, scope: r.man.scope, key: r.man.scope, tool: r.man.tool || (String(id).match(/-(?:P|D|I)-([A-Z]{2,6})-/) || [])[1] || '', items: r.man.items || [], created: r.man.created };
-        shipDelivery(fl2, r.man, prev.tool, box);
+        shipDelivery(fl2, r.man, prev.tool, box).then(function () { setTimeout(function () { recvStatus(el); }, 600); });
         drawIntake(box, r, function (d, txt) {
           upsert(prev, { state: d[0], updated: new Date().toISOString(), deliveries: (prev.deliveries || []).concat([{ at: new Date().toISOString(), decision: d[1], files: r.rep.ok, report: txt }]) }, { ev: 'upload', decision: d[1], simple: 1 });
         });
