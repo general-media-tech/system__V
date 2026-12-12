@@ -18,4 +18,13 @@ const all = K.standSort(products.filter(p => p.category_id === 1), false).map(p 
 ok(all.slice(2).join() === ['Stand 205 cm ستاند', '8806 light  stand ستاند', '8819 stand ستاند', 'Stand 280 cm ستاند', 'ستاند ستانلس 2.8م'].join(), 'لوح: بعد الأوّلين الأثقل فالأثقل');
 const allS = K.standSort(products.filter(p => p.category_id === 1), true).map(p => p.name);
 ok(allS.slice(3).join() === ['8819 stand ستاند', '8806 light  stand ستاند', 'ستاند 1.6م', 'Stand 205 cm ستاند'].join(), 'سوفت: بعد 2.1 و280 الأخفّ فالأخفّ: ' + allS.join(' | '));
+/* (seq A1742) بكج YN560 فيه تريغر وديفيوزر ⇐ ما بينقترحوا · والاسم «… مع تريغر» ما بيخلّيه تريغر */
+const FC = { 9: ['إضاءة الاستوديو', 'فلاشات'] }, fp = (id, name, price, extra) => Object.assign({ id, name, price, category_id: 9, images: ['x'] }, extra || {});
+const FP = [fp('t', 'تريغر فلاش يونغو', 15), fp('d', 'flash diffuser 15*17cm', 5), fp('o', 'سوفت بوكس فلاش ثماني 20سم', 8), fp('y', 'فلاش يونغو YN560 IV', 70),
+  fp('k', 'فلاش يونغو YN560 III بكج كامل — مع ريموت وتريغر ودفيوزر مربّع وحقيبة', 150), fp('k2', 'فلاش  يونغو  بكج كامل', 150, { specs: [{ label: 'محتويات العلبة', value: 'فلاش · ريموت · تريغر · دفيوزر مربّع · حقيبة' }] })];
+const fctx = { products: FP, catPath: id => FC[id] || ['', ''] }, names = id => K.complements(FP.find(p => p.id === id), fctx).map(p => p.name);
+ok(K.flashKind('فلاش يونغو YN560 III بكج كامل — مع ريموت وتريغر ودفيوزر مربّع وحقيبة') === 'speedlite', 'البكج «… مع تريغر» نوعه فلاش مو تريغر');
+const ys = names('y'); ok(ys.includes('تريغر فلاش يونغو') && ys.includes('flash diffuser 15*17cm'), 'الفلاش لحاله ⇐ تريغره وديفيوزر: ' + ys.join(' | '));
+const ks = names('k'); ok(!ks.includes('تريغر فلاش يونغو') && !ks.includes('flash diffuser 15*17cm'), 'البكج (من الاسم) ⇐ لا تريغر ولا ديفيوزر: ' + ks.join(' | '));
+const k2 = names('k2'); ok(!k2.includes('تريغر فلاش يونغو') && !k2.includes('flash diffuser 15*17cm'), 'البكج (من محتويات العلبة) ⇐ لا تريغر ولا ديفيوزر: ' + k2.join(' | '));
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

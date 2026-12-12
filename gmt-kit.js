@@ -47,7 +47,8 @@
 
   /* ── الفلاشات: نوع القطعة من اسمها ── */
   var F_TRIG = /تريغر|تريجر|trigger|مطلق|(^|\s)x2(\s|$)|x5c|xpro/i, F_MOD = /diffuser|ديفيوزر|سوفت ?بوكس|براكيت|bracket|softbox/i, F_STUDIO = /استوديو|ستوديو|(^|\s)ms ?\d{3}/i, F_OTHER = /حلقي|ring|macro|ماكرو|led/i;
-  function flashKind(n) { n = AR(n); return F_TRIG.test(n) ? 'trig' : F_MOD.test(n) ? 'mod' : F_STUDIO.test(n) ? 'studio' : F_OTHER.test(n) ? 'other' : 'speedlite'; }
+  /* (seq A1742) «فلاش يونغو YN560 III بكج كامل — مع ريموت وتريغر ودفيوزر» ⇐ نوعه من الجزء قبل «مع» (محتويات العلبة مو نوع المنتج) */
+  function flashKind(n) { n = AR(String(n || '').replace(/\s(?:—|-)?\s*مع\s.*$/, '')); return F_TRIG.test(n) ? 'trig' : F_MOD.test(n) ? 'mod' : F_STUDIO.test(n) ? 'studio' : F_OTHER.test(n) ? 'other' : 'speedlite'; }
   function brandOf(n) { n = AR(n); var m = /godox|canon|yongnuo|يونغ|nikon|sony|viltrox|triopo/.exec(n); return m ? (m[0] === 'يونغ' ? 'yongnuo' : m[0]) : ''; }
 
   var THIRD_LENS = /sigma|سيغما|سيجما|tamron|تامرون|yongnuo|yonugnuo|يونغ|viltrox|samyang|tokina|ttartisan|7artisans|meike/i;
@@ -102,8 +103,9 @@
       best(P.filter(function (p) { return KB.intentHit(kbShape(p), it); }), n || 1);
     };
     var codes = mcodes(nm);
-    var SOFTY = /سوفت|softbox|octa|اوكتا|بالون|deep|parabolic|بارابول/i;
-    var hasSoft = function () { return SOFTY.test(nm) || out.some(function (p) { return SOFTY.test(p.name || ''); }); };
+    /* «فيها سوفت بوكس» = المنتج سوفت بوكس أو اسمه فيه «سوفت بوكس» أو الطقم فيه معدّل من قسم السوفت بوكس — «سوفت لايت» (لوح) مو سوفت بوكس */
+    var SOFTY = /سوفت ?بوكس|softbox|octa|اوكتا|بالون|parabolic|بارابول/i;
+    var hasSoft = function () { return SOFTY.test(nm) || inSub(prod, 'إضاءة الاستوديو', 'سوفت بوكس ومعدّلات') || out.some(function (p) { return inSub(p, 'إضاءة الاستوديو', 'سوفت بوكس ومعدّلات') && /سوفت|softbox|octa|اوكتا|بالون|deep|بارابول/i.test(p.name || '') && !/براكيت|bracket|بور غريب/i.test(p.name || ''); }); };
     var stands = function (n) { standSort(P.filter(function (p) { return inSub(p, 'إضاءة الاستوديو', 'ستاندات') && STAND.test(p.name); }), hasSoft()).slice(0, n || 2).forEach(push); };
 
     /* ── الدرونات: ملحقات موديلها نفسه فقط ── */
@@ -156,11 +158,14 @@
       var fk = flashKind(nm);
       if (fk === 'speedlite') {
         var br = brandOf(nm), anm = AR(nm);
+        /* (المالك seq A1742 «بكج YN560 فيه تريغر وديفيوزر») اللي جوّا العلبة ما بينقترح: من الاسم والوصف و«محتويات العلبة» */
+        var sp0 = prod.specs, inc = AR(nm + ' ' + (prod.description || '') + ' ' + (Array.isArray(sp0) ? sp0.map(function (x) { return (x && x.label) + ' ' + (x && x.value); }).join(' ') : sp0 && typeof sp0 === 'object' ? Object.keys(sp0).map(function (k) { return k + ' ' + sp0[k]; }).join(' ') : ''));
+        var hasTrig = /تريغر|تريجر|trigger/.test(inc), hasDiff = /ديفيوزر|دفيوزر|diffuser/.test(inc);
         /* التريغر: من ماركة الفلاش · «مُطلِق لفلاش iT32» لذلك الفلاش وحده، وهو المقدَّم له على التريغر العامّ */
         var spec = function (p) { var m = /لفلاش\s+([a-z0-9\-]+)/i.exec(AR(p.name)); return m ? m[1].replace(/-/g, '') : ''; }, flat = anm.replace(/[\s\-]/g, '');
-        P.filter(function (p) { if (!inSub(p, top, sub) || flashKind(p.name) !== 'trig' || !br || brandOf(p.name) !== br) return false; var sp = spec(p); return !sp || flat.indexOf(sp) >= 0; })
+        if (!hasTrig) P.filter(function (p) { if (!inSub(p, top, sub) || flashKind(p.name) !== 'trig' || !br || brandOf(p.name) !== br) return false; var sp = spec(p); return !sp || flat.indexOf(sp) >= 0; })
           .sort(function (a, b) { return ((spec(b) ? 1 : 0) - (spec(a) ? 1 : 0)) || (rank(b) - rank(a)); }).slice(0, 1).forEach(push);
-        best(P.filter(function (p) { return inSub(p, top, sub) && flashKind(p.name) === 'mod' && /فلاش|flash/i.test(p.name || ''); }), 2);
+        best(P.filter(function (p) { return inSub(p, top, sub) && flashKind(p.name) === 'mod' && /فلاش|flash/i.test(p.name || '') && !(hasDiff && /ديفيوزر|دفيوزر|diffuser/i.test(AR(p.name))); }), 2);
       } else if (fk === 'trig') {
         /* (المالك 17 ت2 «المطلق ايضا يطلع بالاطقم مع المتوفرات عندنا وبيشتغلو معه») التريغر ⇐ الفلاشات التي تعمل معه — عكس قاعدة الفلاش نفسها:
            «مُطلِق لفلاش iT32» ⇐ ذلك الفلاش وحده · التريغر العامّ ⇐ فلاشات ماركته التي لا تحتاج مُطلِقاً خاصّاً بها */
@@ -244,7 +249,8 @@
     if (!cs.some(function (c) { return LIGHT_TOP.test(c[0] || ''); }) || NOT_LIGHT.test(prod.name || '')) return out;
     if (cs.some(function (c) { return c[1] === 'فلاشات'; }) && flashKind(prod.name) !== 'studio') return out;
     if (out.some(function (p) { return STAND.test(p.name); })) return out;
-    var soft = /سوفت|softbox|octa|اوكتا|بالون/i.test(prod.name || '') || out.some(function (p) { return /سوفت|softbox|octa|اوكتا|بالون/i.test(p.name || ''); });
+    var SB = /سوفت ?بوكس|softbox|octa|اوكتا|بالون|parabolic|بارابول/i, inSB = function (p) { return (p.category_ids && p.category_ids.length ? p.category_ids : [p.category_id]).map(catPath).some(function (c) { return c[1] === 'سوفت بوكس ومعدّلات'; }); };
+    var soft = SB.test(prod.name || '') || out.some(function (p) { return inSB(p) && /سوفت|softbox|octa|اوكتا|بالون|deep|بارابول/i.test(p.name || '') && !/براكيت|bracket|بور غريب/i.test(p.name || ''); });
     var st = standSort((ctx.products || []).filter(function (p) { return p.id !== prod.id && parseFloat(p.price || 0) > 0 && STAND.test(p.name) && (p.category_ids && p.category_ids.length ? p.category_ids : [p.category_id]).map(catPath).some(function (c) { return c[1] === 'ستاندات'; }); }), soft).slice(0, 2);
     if (!st.length) return out;
     if (out.length > 6 - st.length) out = out.slice(0, 6 - st.length);
