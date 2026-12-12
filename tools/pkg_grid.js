@@ -33,13 +33,15 @@ const parse = o => { let p = o.products; try { if (typeof p === 'string') p = JS
   await pg.goto(BASE + 'favicon.ico'); await pg.addScriptTag({ url: BASE + 'gmt-packages.js' });
   for (const o of offers) {
     const items = parse(o); const ids = items.map(x => x.id).filter(Boolean);
-    const inv = ids.length ? await (await fetch(U + '/rest/v1/products?select=id,name,price,image_url,store_url&id=in.(' + ids.map(encodeURIComponent).join(',') + ')', { headers: H })).json() : [];
+    const inv = ids.length ? await (await fetch(U + '/rest/v1/products?select=id,name,price,image_url,images,store_url&id=in.(' + ids.map(encodeURIComponent).join(',') + ')', { headers: H })).json() : [];
     const by = {}; inv.forEach(r => { by[r.id] = r; });
     const full = [];
     for (const x of items) {
       const r = by[x.id] || {}, sid = (String(r.store_url || '').match(/#product=([^&]+)/) || [])[1], sp = sid ? storeById[decodeURIComponent(sid)] : null;
       /* (المالك seq 714) «الستاند حطّ صورة البوستر · دوماً في هذه الأداة وهذا القالب اختار صورة المنتج نفسها وليس صورة المنتج على خلفية بيضاء» ⇒ الصورة الأولى للمنتج في المتجر (بوستره) ثمّ صورة الجرد */
-      const main = ((sp && sp.images) || [])[0] || r.image_url || x.image_url || '';
+      /* (seq A1452 «داخل صوره الشبكه حط صوره مفتوح يعني الصوره الثانيه لان هذه الصوره استعملناها في البوستر») targets.grid_img = {product_id: رقم الصورة (1 = التانية) أو رابط} */
+      const gi = ((o.targets || {}).grid_img || {})[x.id], pimgs = [].concat(r.images || []).filter(Boolean);
+      const main = (typeof gi === 'string' ? gi : (typeof gi === 'number' && pimgs[gi]) ? pimgs[gi] : '') || ((sp && sp.images) || [])[0] || r.image_url || x.image_url || '';
       const urls = [await dataUrl(main)].filter(Boolean), best = 0;
       full.push({ name: x.name || r.name, qty: Number(x.qty) || 1, price: Number(r.price) || Number(x.price) || 0, image_url: urls[best] || '' });
     }
