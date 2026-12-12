@@ -37,7 +37,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(hasTimer && p2.price === 23 && p2.daraa === 6, '② التحديث الدوريّ مفعَّل ويلتقط السعر والكمّية بعد الفتح (' + JSON.stringify(p2) + ')');
   // ③ الخادم 7 والجهاز 6
   await H.call('/rest/v1/products?id=eq.' + P.id, { daraa: 7 }, 'PATCH');
-  await pg.evaluate(() => { try { localStorage.removeItem('gmt_stockcount_' + branch.key); localStorage.removeItem('gmt_sc_scan_adds'); } catch (_) {} openStockCount(); });
+  await pg.evaluate(() => { try { localStorage.removeItem('gmt_stockcount_' + branch.key); localStorage.setItem('gmt_sc_scan_adds','0'); } catch (_) {} openStockCount(); });
   await sleep(1200);
   const s3 = await pg.evaluate((id) => ({ sys: allProducts.find(x => String(x.id) === String(id)).daraa, live: document.getElementById('sc-live-at').textContent }), P.id);
   ok(s3.sys === 7 && /من الخادم الآن/.test(s3.live), '③ الجرد: «المسجّل» من الخادم (7 لا 6): ' + s3.sys + ' · ' + s3.live);

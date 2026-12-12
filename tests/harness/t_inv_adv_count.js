@@ -13,7 +13,7 @@ const ok = R.ok;
     return o;
   };
   let o = await open(); let pg = o.pg;
-  const openSC = async () => { await pg.evaluate(() => { try { localStorage.removeItem('gmt_stockcount_' + branch.key); localStorage.removeItem('gmt_stockcount_wip_' + branch.key); } catch (_) {} openStockCount(); _scCounts = {}; }); await sleep(1200); };
+  const openSC = async () => { await pg.evaluate(() => { try { localStorage.removeItem('gmt_stockcount_' + branch.key); localStorage.removeItem('gmt_stockcount_wip_' + branch.key); localStorage.setItem('gmt_sc_scan_adds','0'); } catch (_) {} openStockCount(); _scCounts = {}; }); await sleep(1200); };
   const counts = () => pg.evaluate(() => JSON.parse(JSON.stringify(_scCounts)));
   const toasts = () => pg.evaluate(() => { const t = window.__toasts.slice(); window.__toasts = []; return t; });
   const scan = async (code, typed) => { await pg.fill('#sc-search', code); await pg.press('#sc-search', 'Enter'); await sleep(250); if (typed !== undefined) { if (typed === '') await pg.keyboard.press('Enter'); else { await pg.keyboard.type(typed); await pg.keyboard.press('Enter'); } await sleep(250); } };

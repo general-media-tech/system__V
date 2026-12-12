@@ -149,7 +149,12 @@
         '<span class="chip r" title="في النظام ولم يُعدّ — يصير 0 عند «تصفير الفرع»">لم يُعدّ ' + S.rest.length + ' (−' + S.rest.reduce(function (s, p) { return s + Math.max(0, Number(p[bk]) || 0); }, 0) + ' قطعة)</span>' +
         '<span class="chip">غير مربوط ' + S.items.filter(function (i) { return !i.id; }).length + '</span><span class="chip">مستثنى ' + S.items.filter(function (i) { return !i.include; }).length + '</span>' +
         (S.rec.details.sources ? '<span class="chip">' + S.rec.details.sources.map(function (s) { return esc(s.label); }).join(' · ') + '</span>' : '') +
-        logHtml();
+        unkHtml() + logHtml();
+    }
+    /* (POS-F21 · seq A1722) باركودات انمسحت بالنقطة ومو معروفة ⇐ الأدمن بيعرّفها (منتج جديد أو باركود لمنتج موجود) */
+    function unkHtml() {
+      var U = S.rec.details.unknown || []; if (!U.length) return '';
+      return '<details class="lg" data-unknown open><summary>❓ باركود مو معروف من الفرع (' + U.length + ') — عرّفها قبل الاعتماد</summary>' + U.map(function (u) { return '<div dir="ltr" style="text-align:right">' + esc(u.barcode) + ' × ' + (Number(u.qty) || 0) + '</div>'; }).join('') + '</details>';
     }
     /* (ADJ-D02 · الملحق «ح» ٦) سجلّ المسودة: مين · إيمتى · شو — الأحدث فوق */
     function logHtml() {

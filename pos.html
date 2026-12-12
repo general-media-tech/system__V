@@ -2376,7 +2376,7 @@ window.GMT_FEATURES = [
         <!-- (TASK-A0572 · المالك seq 970) الطريقة: امسح الباركود أو ابحث ⇒ يظهر المنتج بكمّيته المسجّلة في النظام ⇒ اكتب العدد الحقيقيّ ⇒ Enter ⇒ المسح التالي -->
         <div id="sc-live" style="font-size:11.5px;font-weight:700;color:#475569;margin:-2px 0 8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <span id="sc-live-at">—</span>
-          <label style="display:inline-flex;gap:4px;align-items:center;cursor:pointer;font-weight:700"><input type="checkbox" id="sc-scan-adds" onchange="try{localStorage.setItem('gmt_sc_scan_adds',this.checked?'1':'0')}catch(_){}"> 🔁 كل مسحة تعدّ قطعة (عدّ قطعةً قطعة)</label>
+          <label style="display:inline-flex;gap:4px;align-items:center;cursor:pointer;font-weight:700"><input type="checkbox" id="sc-scan-adds" onchange="try{localStorage.setItem('gmt_sc_scan_adds',this.checked?'1':'0')}catch(_){}"> 🔁 امسح وامشي — كل مسحة = قطعة (شيل الصحّ لتكتب العدد بإيدك)</label>
         </div>
         <!-- (TASK-A0574 · المالك seq 972) جرودي المرسلة: بانتظار المراجعة · أُرجعت (بملاحظة الإدارة) · طُبّقت -->
         <div id="sc-mine" style="display:none;margin:0 0 8px"></div>
@@ -5557,7 +5557,12 @@ const _scKey = () => 'gmt_stockcount_' + (branch?.key || 'x');
    (details.source = pos_wip — بلا items فلا تظهر في «مطابقة الجرد» ولا في العدّادات) تُحفظ بعد كلّ تعديل (بتأخير ٤ث) وتُسترجع عند الفتح من أيّ جهاز. */
 const _scWipKey = () => 'gmt_stockcount_wip_' + (branch?.key || 'x');
 let _scWipTimer = null, _scWipBusy = null;
+/* (POS-F21) باركودات مو معروفة (تروح للأدمن بالتقرير) + ترتيب آخر مسح (الأحدث فوق) */
+let _scUnk = {}, _scOrder = [];
+function _scTouch(id) { id = String(id); _scOrder = [id].concat(_scOrder.filter(x => x !== id)).slice(0, 2000); }
+function _scBeep(ok) { try { navigator.vibrate && navigator.vibrate(ok ? 40 : [80, 60, 80]); } catch (_) {} try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = window._scAC || (window._scAC = new A()); const o = c.createOscillator(), g = c.createGain(); o.frequency.value = ok ? 1200 : 300; g.gain.value = .08; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + (ok ? .07 : .25)); } catch (_) {} }
 function _scPersist() {
+  try { localStorage.setItem(_scKey() + '_unk', JSON.stringify(_scUnk)); localStorage.setItem(_scKey() + '_ord', JSON.stringify(_scOrder)); } catch (_) {}
   try { localStorage.setItem(_scKey(), JSON.stringify(_scCounts)); localStorage.setItem(_scKey() + '_at', _srvIso()); } catch (_) {}
   clearTimeout(_scWipTimer); _scWipTimer = setTimeout(() => { _scWipSave().catch(() => {}); }, 4000);
 }
@@ -5613,7 +5618,8 @@ function openStockCount() {
     const b = document.getElementById('sc-rebuild-btn'); if (b) b.style.display = 'none'; }
   _scLoadMine();
   _scFilter = 'all';
-  try { const cb = document.getElementById('sc-scan-adds'); if (cb) cb.checked = localStorage.getItem('gmt_sc_scan_adds') === '1'; } catch (_) {}
+  try { const cb = document.getElementById('sc-scan-adds'); if (cb) cb.checked = localStorage.getItem('gmt_sc_scan_adds') !== '0'; } catch (_) {}   /* (POS-F21 · seq A1722 «افتح ودقّ الباركود وامشي») الافتراضي: كلّ مسحة = قطعة */
+  try { _scUnk = JSON.parse(localStorage.getItem(_scKey() + '_unk') || '{}') || {}; _scOrder = JSON.parse(localStorage.getItem(_scKey() + '_ord') || '[]') || []; } catch (_) { _scUnk = {}; _scOrder = []; }
   scSetFilter('all');
   const s = document.getElementById('sc-search'); if (s) { s.value=''; setTimeout(()=>s.focus(), 300); }
   Promise.all([_scRefreshLive(), _scWipLoad()]).then(() => {
@@ -5754,7 +5760,8 @@ function scRenderList() {
 
   /* (seq B1044 «منتجات موجودة بأصفار · منتجات موجودة ما عم تطلع») السبب: القائمة كانت تقطع عند أوّل ١٠٠ منتج (من ~٦٦٠) بلا أيّ إشارة،
      وبترتيبٍ عشوائيّ يخلط ما مخزونه صفر بما هو موجود. الآن: الموجود في الفرع أوّلاً ثمّ الصفر، أبجدياً · «يُعرض X من Y» · «عرض المزيد». */
-  if (!q) { const _sys = p => Number(p[branch.key]) || 0; list = list.slice().sort((a, b) => ((_sys(b) > 0) - (_sys(a) > 0)) || String(a.name || '').localeCompare(String(b.name || ''), 'ar')); }
+  if (!q) { const _sys = p => Number(p[branch.key]) || 0; const _rk = new Map(_scOrder.map((id, i) => [id, i])); const _r = p => _rk.has(String(p.id)) ? _rk.get(String(p.id)) : (_scCounts[p.id] !== undefined ? 1e6 : 2e6);
+    list = list.slice().sort((a, b) => (_r(a) - _r(b)) || ((_sys(b) > 0) - (_sys(a) > 0)) || String(a.name || '').localeCompare(String(b.name || ''), 'ar')); }   /* (POS-F21) اللي انمسح فوق — الأحدث أوّلاً */
   const _key = q + '|' + _scFilter; if (_key !== window._scListKey) { window._scListKey = _key; window._scLimit = 100; }
   const _lim = window._scLimit || 100;
 
@@ -5766,7 +5773,10 @@ function scRenderList() {
   const _inStock = list.filter(p => (Number(p[branch.key]) || 0) > 0).length;
   const _foot = '<div style="text-align:center;padding:12px 6px;font-size:12px;font-weight:700;color:var(--text3)">يُعرض ' + Math.min(_lim, list.length) + ' من ' + list.length + ' منتجاً' + (q ? '' : ' (' + _inStock + ' مسجّلٌ له مخزونٌ في الفرع — في الأعلى)') +
     (list.length > _lim ? '<br><button type="button" onclick="window._scLimit=(window._scLimit||100)+150;scRenderList()" style="margin-top:8px;padding:9px 16px;border-radius:10px;border:1.5px solid #0f766e;background:#fff;color:#0f766e;font:800 12.5px Cairo,sans-serif;cursor:pointer">عرض ' + Math.min(150, list.length - _lim) + ' أخرى</button>' : '') + '</div>';
-  el.innerHTML = list.slice(0, _lim).map(p => {
+  const _uk = Object.keys(_scUnk || {});
+  const _ukHtml = _uk.length ? '<div data-sc-unknown style="border:1.5px dashed #f59e0b;background:#fffbeb;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:12px"><b>❓ باركود مو معروف (' + _uk.length + ') — بيروح للأدمن مع التقرير:</b>' +
+    _uk.map(c => '<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0"><span dir="ltr">' + escH(c) + ' × ' + _scUnk[c] + '</span><button type="button" data-sc-unk-del="' + escH(c) + '" onclick="scUnkDel(this.dataset.scUnkDel)" style="border:1px solid #e2e8f0;background:#fff;border-radius:7px;padding:2px 8px;font:700 11px Cairo,sans-serif;cursor:pointer">↩️ شيل</button></div>').join('') + '</div>' : '';
+  el.innerHTML = _ukHtml + list.slice(0, _lim).map(p => {
     const sys = Number(p[branch.key]) || 0;
     const counted = _scCounts[p.id];
     const hasCount = counted !== undefined;
@@ -5839,13 +5849,15 @@ function scAskBrain(q) {
   setTimeout(() => { const i = document.getElementById('gb-in'); if (i) { i.value = q; try { i.focus(); } catch (_) {} } }, 60);
 }
 window.scWhere = scWhere; window.scAskBrain = scAskBrain;
+function scUnkDel(c) { if (_scUnk && _scUnk[c] !== undefined) { delete _scUnk[c]; _scPersist(); scRenderList(); } }
+window.scUnkDel = scUnkDel;
 
 function scSetCount(id, val) {
   const v = String(val == null ? '' : val).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
   if (v === '') { delete _scCounts[id]; }
   /* (INV-F13) «-3» كانت تنحفظ 0 (يعني «عدّيته صفر» ⇐ نقص كامل) · «abc»⇐0 · «12abc»⇐12 · بلا سقف — هلّق: رقم صحيح بس وإلّا بنرفض وبنرجّع الخانة */
   else if (!/^\d{1,6}$/.test(v)) { try { showToast('العدد لازم يكون رقم صحيح ٠ أو أكثر', 'err'); } catch (_) {} scRenderList(); return; }
-  else { _scCounts[id] = parseInt(v, 10); }
+  else { _scCounts[id] = parseInt(v, 10); _scTouch(id); }
   // حفظ تلقائي محلي بعد كل إدخال
   _scPersist();
   scRenderList();
@@ -5862,9 +5874,18 @@ function scHandleEnter(e) {
     // (اختياريّ) كل مسحة = قطعة — للعدّ قطعةً قطعة
     const p = matches[0];
     _scCounts[p.id] = (Number(_scCounts[p.id]) || 0) + 1;
+    _scTouch(p.id); _scBeep(true);
     _scPersist();
     document.getElementById('sc-search').value = '';
     showToast(`✓ ${p.name} — العدد: ${_scCounts[p.id]}`, 'ok');
+    scRenderList();
+    return;
+  }
+  /* (POS-F21) باركود مو معروف بوضع «امسح وامشي» ⇐ ما منوقّف: بينحفظ بقائمة «❓ مو معروف» وبيروح للأدمن مع التقرير */
+  if (adds && !matches.length && /^[A-Za-z0-9\-_.]{4,}$/.test(q) && /\d/.test(q) && !scProducts().some(p => (window.GMTSuggest && GMTSuggest.hitsProduct) ? GMTSuggest.hitsProduct(q.toLowerCase(), p) : (p.name||'').toLowerCase().includes(q.toLowerCase()))) {
+    _scUnk[q] = (Number(_scUnk[q]) || 0) + 1; _scBeep(false); _scPersist();
+    document.getElementById('sc-search').value = '';
+    showToast('❓ باركود مو معروف (' + q + ') — انحفظ للأدمن · كمّل المسح', 'err');
     scRenderList();
     return;
   }
@@ -5965,7 +5986,8 @@ async function _scFinishAndReport() {
   }
   const all = scProducts();
   const countedItems = all.filter(p => _scCounts[p.id] !== undefined);
-  if (!countedItems.length) { showToast('لم تجرد أي منتج بعد', 'err'); return; }
+  const _unkList = Object.keys(_scUnk || {}).map(c => ({ barcode: c, qty: Number(_scUnk[c]) || 0 }));
+  if (!countedItems.length && !_unkList.length) { showToast('لم تجرد أي منتج بعد', 'err'); return; }
 
   const uncounted = all.length - countedItems.length;
   const diffs = countedItems
@@ -5979,6 +6001,7 @@ async function _scFinishAndReport() {
   confirmMsg += `• منتجات مجرودة: ${countedItems.length}\n`;
   confirmMsg += `• فروقات: ${diffs.length} (${shortages.length} نقص، ${surplus.length} زيادة)\n`;
   if (uncounted > 0) confirmMsg += `• غير مجرودة: ${uncounted}\n`;
+  if (_unkList.length) confirmMsg += `• ❓ باركود مو معروف: ${_unkList.length} (الأدمن بيعرّفها)\n`;
   confirmMsg += `\nلن يتغيّر المخزون الآن — الإدارة تراجع: إمّا «اعتماد التسوية» وإمّا تُرجع الجرد لك بملاحظة.`;
   const _sig = await _posSign('تقرير جرد «' + branch.name + '»', confirmMsg);   // (TASK-0237) تأكيدٌ وتوقيع بدل «موافق» وحدها
   if (!_sig) return;
@@ -6005,6 +6028,7 @@ async function _scFinishAndReport() {
     surplus.slice(0, 20).forEach(x => { tg += `• ${x.p.name}: مسجّل ${x.sys} / فعلي ${x.actual} → <b>+${x.diff}</b>\n`; });
   }
   if (!diffs.length) tg += `✅ لا فروقات — الجرد مطابق تماماً للمسجّل.\n`;
+  if (_unkList.length) { tg += `<b>❓ باركود مو معروف (${_unkList.length}):</b>\n`; _unkList.slice(0, 30).forEach(u => { tg += `• ${u.barcode} × ${u.qty}\n`; }); }
 
 
   /* (TASK-A0574 · المالك seq 972) الجرد كلّه — لا الفروق وحدها — يُحفظ «بانتظار المراجعة» بصيغة «مطابقة الجرد» (gmt-reconcile):
@@ -6015,7 +6039,7 @@ async function _scFinishAndReport() {
   });
   const det = { status: 'submitted', source: 'pos', mode: 'count', items,
     sources: [{ label: 'جرد نقطة البيع «' + branch.name + '» — ' + (currentUser?.display_name || '—') }],
-    live_at: _scLiveAt ? new Date(_scLiveAt).toISOString() : null, uncounted: uncounted,
+    live_at: _scLiveAt ? new Date(_scLiveAt).toISOString() : null, uncounted: uncounted, unknown: _unkList,
     signed_by: _sig.name, signature_url: _sig.url, signed_at: _sig.at };
   if (_scResubmitOf) det.resubmit_of = _scResubmitOf;
   const ins = await sbPost('/rest/v1/stock_counts', [{
@@ -6039,8 +6063,8 @@ async function _scFinishAndReport() {
   hideLoad();
   // مسح المسودة بعد الإنهاء (والنسخة على الخادم تُختم «انتهت»)
   clearTimeout(_scWipTimer);
-  try { localStorage.removeItem(_scKey()); } catch(e) {}
-  _scCounts = {};
+  try { localStorage.removeItem(_scKey()); localStorage.removeItem(_scKey() + '_unk'); localStorage.removeItem(_scKey() + '_ord'); } catch(e) {}
+  _scCounts = {}; _scUnk = {}; _scOrder = [];
   _scWipDone().catch(() => {});
   showToast('📤 أُرسل الجرد للإدارة' + (newId ? ' (#' + newId + ')' : '') + ' — بانتظار المراجعة · المخزون لم يتغيّر', 'ok');
   try { _scReturnedNotice(); } catch (_) {}
