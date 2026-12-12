@@ -36,6 +36,7 @@
 ## ⑦ مواصفات المراحل (صيغة الحزمة)
 
 ### POS-D06a
+- منجز: ✅ 20261212a102 — `GMTStock.createTransfer({ from, fromName, to, toName, items, creator, title, raise, onProgress })` ⇒ `{ ok, transfer:{id,transfer_number,…}, failedItems, moved, … }` (ما بيرمي — `ok:false` + `error`) · الجرد بيناديه
 - العنوان: 🧠 للجلسة — مكوّن `GMTStock.createTransfer` واحد للنقل (الجرد + نقطة البيع)
 - كلام المالك: «بدخل كادمن جوات نقطه بيع بدقه باركودات بنقلهم» (seq B1468)
 - للجلسة: خطّ أحمر (خصم مخزون) + نقل منطق من inventory.html لمكوّن مشترك.
@@ -46,13 +47,13 @@
 - كلام المالك: «انا طلبت ميزه النقل من مخاطب زياده انا بدخل كادمن جوات نقطه بيع بدقه باركودات بنقلهم» (seq B1468)
 - الملفّات: pos.html · tests/harness/t_pos_scan_transfer.js (جديد)
 - للقراءة: gmt-stock.js (`createTransfer` بعد POS-D06a) · pos.html (`openStockCount` ≈5615 · `scHandleEnter` ≈5874 · `scStartScan` ≈6213) · tests/harness/t_pos_scan_go.js
-- الوضع الحالي: بعد POS-D06a بيصير في `GMTStock.createTransfer(opts)` بيرجّع `{ id, transfer_number }` أو بيرمي خطأ.
+- الوضع الحالي: `GMTStock.createTransfer({ from, fromName, to, toName, items:[{id,name,barcode,image_url,qty,unit_cost,sale_price}], creator, title })` موجود (a102) ⇐ بيرجّع `{ ok:true, transfer:{id,transfer_number}, failedItems:[…] }` أو `{ ok:false, error }` (ما بيرمي). الكمّية الأكبر من المصدر ⇐ بينقل المتاح وبيوسم الفاتورة «تحتاج تسوية» (failedItems) ⇐ اعرضها للأدمن.
 - الخطوات:
   1. زرّ «🔁 نقل بالمسح» جنب زرّ الجرد بقائمة الأدمن (نفس مكان زرّ `openStockCount`) — بيطلع بس إذا `GMTRole.isAdmin()`.
   2. `openScanTransfer()`: نافذة `data-gmt-modal` (نفس شكل نافذة الجرد): «من فرع» (قائمة الفروع من نفس مصدر `_scIssue` — `inv_columns`) · «إلى» = `branch` الحالي (قابل للتغيير) · خانة مسح (Enter) + زرّ كاميرا بـ`GMTScan.camera` متل `scStartScan`.
   3. كلّ مسح: طابق بـ`allProducts` (الباركود بالضبط، ثمّ `GMTSuggest.hitsProduct` متل `scHandleEnter`) ⇐ موجود: +1 والسطر بيطلع **فوق** (الأحدث فوق) · مجهول: سطر أحمر «مو معروف» (ما بيدخل الفاتورة).
   4. كلّ سطر: اسم · باركود · كمّية (− / + / كتابة) · حذف. العدّاد فوق: عدد الأصناف والقطع.
-  5. «✅ أنشئ فاتورة النقل» ⇐ `GMTAsk.confirm` بملخّص (من ⇐ إلى · أصناف · قطع) ⇐ `GMTStock.createTransfer({ from, to, lines (unit_cost = p.cost_price, sale_price = p.price), by: اسم الأدمن, title: 'نقل بالمسح من نقطة البيع' })` ⇐ رسالة «✅ فاتورة نقل #رقم» وتفريغ القائمة.
+  5. «✅ أنشئ فاتورة النقل» ⇐ `GMTAsk.confirm` بملخّص (من ⇐ إلى · أصناف · قطع) ⇐ `GMTStock.createTransfer({ from, fromName, to, toName, items (unit_cost = p.cost_price, sale_price = p.price), creator: اسم الأدمن, title: 'نقل بالمسح من نقطة البيع' })` ⇐ رسالة «✅ فاتورة نقل #رقم» وتفريغ القائمة.
   6. القائمة بتنحفظ بـ`localStorage` (مفتاح بالفرعين) لحتى ما تضيع إذا تسكّرت النافذة، وبتنمسح بعد النجاح.
   7. اختبار `t_pos_scan_transfer.js`: أدمن · مسح باركودين (واحد مرّتين) + مجهول ⇐ ٢ أصناف/٣ قطع والمجهول برّا · إنشاء ⇐ `createTransfer` انطلب بالأسطر الصحّ (بدّلها بدالّة بتسجّل) · مو أدمن ⇐ ما في زرّ · 390 بلا تمرير أفقي · بلا أخطاء JS.
 - ممنوع:

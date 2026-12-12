@@ -111,6 +111,9 @@ def deleg_specs():
             cur = None; continue
         if cur is None:
             continue
+        # (A1789) مرحلة خلصت لحالها (الأمّ لسّا مفتوحة): `- منجز: ✅ <نسخة>` ⇐ المرحلة done والمراحل اللي بعدها بتنفتح
+        if re.match(r'^- منجز:\s*✅', ln):
+            cur['done'] = ln.split(':', 1)[1].strip(); continue
         # (B1671 · معايير_Claude_العادي §١) + كلام المالك · الوضع الحالي · ممنوع
         m = re.match(r'^- (العنوان|كلام المالك|الوضع الحالي|الملفّات|للقراءة|الخطوات|ممنوع|القبول|المزالق|للجلسة|الحجم):\s*(.*)$', ln)
         if m:
@@ -466,7 +469,7 @@ def parse_plans(text=None):
             for sid in sorted(k for k in specs if re.match(re.escape(it['id']) + r'[a-z]$', k) and k not in have):
                 sp = specs[sid]
                 out.append({'id': sid, 'title': clean(sp['title'] or sid, 260), 'src': 'docs/studies/' + it['id'] + '.md', 'size': sp.get('size') if sp.get('size') in SIZE_W else 'ص',
-                            'deps': it['id'], 'status': 'done' if it['status'] == 'done' else 'pending', 'status_txt': '📝 مرحلة من دراسة ' + it['id'],
+                            'deps': it['id'], 'status': 'done' if (it['status'] == 'done' or sp.get('done')) else 'pending', 'status_txt': ('✅ ' + sp['done']) if sp.get('done') else ('📝 مرحلة من دراسة ' + it['id']),
                             'line': it['line'], 'stage': True, 'parent': it['id']})
         t['items'] = out
     for t in tools:
