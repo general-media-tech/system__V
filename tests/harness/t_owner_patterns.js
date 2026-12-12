@@ -192,7 +192,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   ok(!bad.length, 'P39: كلّ بند لـClaude العادي إله مواصفة (ملفّات موجودة · خطوات · قبول): ' + (bad.join(' · ') || 'تمام'));
   const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8');
   ok(/دليل_المنفّذ_الخارجي\.md/.test(x) && fs.existsSync(path.join(ROOT, 'docs/دليل_المنفّذ_الخارجي.md')), 'P39ب: KNOWHOW (دليل المنفّذ الخارجي) بينزل مع كلّ حزمة');
-  ok(/data-sdp/.test(x) && /function deltaPrompt/.test(x), 'P39ج: الإضافة على حزمة مفتوحة = نصّ للنسخ مو ملف جديد (B1659)'); }
+  ok(!/data-sdp/.test(x) && /data-sdl/.test(x) && /محادثة جديدة/.test(x), 'P39ج (نسخها A1740 «لا تعطيني بروستات فوق القديم … ملفات جديده لانشاه محادثات جديده»): ولا نصّ إضافة فوق حزمة قديمة — كلّ شغل جديد = ملف لمحادثة جديدة'); }
 
 /* ── P40 (B1660 «طلبات صغيرة … ضاعت بين حجم الطلبات» · لقينا B1544 و B1553 بلا ولا سطر): كلّ رسالة لازم يكون إلها حالة نهائية أو ذكر بخطّة
    + (B1660 م٣ «يمنع إعادة تكليفه بمهمة منجزة … لا يُرسل إليه عمل سبق إنجازه في حزمة أخرى») سجلّ حزم دائم بالمستودع مو بجهاز المالك */
@@ -233,7 +233,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 /* ── P44 (B1673 «اذا انضاف شيء لازم يعطيني ارجع انزلها … اما برونت فوق الملف القديم او … ملف جديد» · B1677 «نشكل 10% … 40% من الشغل»):
    بصمة بنود بالحزمة + كشف التغيير + زرّين · وبنود الخطّة الواضحة بتنعطى بمواصفة مولَّدة بس بلا خطّ أحمر */
 { const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8'), b = fs.readFileSync(path.join(ROOT, 'tools/cc_build.py'), 'utf8');
-  ok(/function itemFp/.test(x) && /item_fp:/.test(x) && /data-supd/.test(x) && /data-snew/.test(x) && /superseded/.test(x), 'P44: الخطّة اتغيّرت بعد التنزيل ⇐ برومبت تحديث أو نسخة جديدة (B1673)');
+  ok(/function itemFp/.test(x) && /item_fp:/.test(x) && !/data-supd/.test(x) && /era_reset/.test(x) && /superseded/.test(x), 'P44 (A1740): الحزم القديمة انتسيت (superseded) ⇐ ولا برومبت تحديث فوقها · بنودها الناقصة بترجع بملف جديد');
   ok(/def auto_spec\(/.test(b) && /SENSITIVE\.search\(it\['title'\]\)/.test(b), 'P44ب: مواصفة مولَّدة لبنود الخطّة الواضحة + فلتر الخطّ الأحمر (B1677)');
   const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/command_center.json'), 'utf8')), RX = /سعر|أسعار|كلف|دفع|مال|قاعدة|SQL|مخزون|سرّ|حذف/, bad = [];
   D.tools.forEach(t => t.items.forEach(it => { if (it.delegable && it.spec && it.spec.study) bad.push(it.id + ' دراسة بالتفويض');   /* (B1694) الدراسة ما بتنعطى للخارجي أبداً · (B1704) البند الواضح بمواصفة مولَّدة مسموح */ if (it.delegable && it.spec && it.spec.auto && RX.test(it.title)) bad.push(it.id); if (it.delegable && it.spec && it.spec.files.some(f => /(^|\/)(sw|gmt-core|gmt-config)\.js$/.test(f))) bad.push(it.id + ' ملفّ ممنوع'); }));
@@ -244,7 +244,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 { const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8'), cl = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8');
   ok(/function shipDelivery/.test(x) && (x.match(/shipDelivery\(fl\d/g) || []).length >= 2 && /gmt_cc_deliveries/.test(x) && /return=minimal/.test(x), 'P45: الرفع بالمركز ⇐ صندوق التسليمات بكلّ مكان رفع (B1674)');
   ok(fs.existsSync(path.join(ROOT, 'tools/cc_pull_delivery.py')) && /gmt_cc_deliveries/.test(cl) && /PB-B32/.test(cl), 'P45ب: السحب أوّل كلّ دور (PB-B32) + أداة التجميع');
-  ok(/data-snew/.test(x) && /ابدأ من الأوّل/.test(x), 'P45ج: «نزّل نسخة جديدة كاملة (ابدأ من الأوّل)» لأيّ خطّة عندها حزمة مفتوحة (B1682)'); }
+  ok(/x\.st\.fresh\.length \|\| x\.st\.open\.length/.test(x) && /data-sup/.test(x), 'P45ج (A1740 «الخطه اللي ما في الها شيء جديد خلص لا تعرض لي اياها»): الخطّة بلا جديد ولا ناطرة نتيجة ما بتنعرض · زرّ رفع واحد'); }
 
 /* ── P49/P50 (B1693 «قد ما بتحسن اعطيها شغل» ⇐ انصحّح بـB1694: «نصف الشغل ممكن يكون لانماذج الخارجيه … كلاود العادي … ما شغلته يحط دراسه او يدرس / شغلته ينفذ فقط»
    «والاشياء يلي بدها دراسه … راح نشتغل على دراستها كاولويه بحيث خلاص كل الجلسات … يشتغلوا من الخطط المدروسه مسبقا») */

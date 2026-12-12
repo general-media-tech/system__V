@@ -549,23 +549,7 @@
       return ok;
     }, function () { say(false, '⚠️ ما انبعت للجلسة — ارفعه بمحادثة Claude Code'); return false; });
   }
-  function planState(code) {
-    var R = (H().D.readiness || {})[code] || { deleg: [] }, P = load(), sent = {}, open = [], last = null;
-    Object.keys(P).forEach(function (k) {
-      var p = P[k]; if (p.tool !== code || p.state === 'rejected' || p.state === 'superseded') return;
-      if (p.state !== 'ready') (p.items || []).forEach(function (i) { sent[i] = 1; });
-      if (p.state === 'external' || p.state === 'stale' || p.state === 'delivered' || p.state === 'review' || p.state === 'correction' || p.state === 'conflict') open.push(p);
-      if (!last || (p.updated || p.created || '') > (last.updated || last.created || '')) last = p;
-    });
-    var fresh = R.deleg.filter(function (i) { return !sent[i]; }), IDX = H().IDX(), changed = [], legacy = [];
-    /* (B1673) بند تغيّر وصفه بالخطّة بعد التنزيل · أو حزمة قديمة بلا بصمات بنود ونسختها أقدم من المركز */
-    open.forEach(function (p) {
-      var m = p.manifest || {};
-      if (m.item_fp) (p.items || []).forEach(function (i) { var x = IDX[i]; if (x && m.item_fp[i] && m.item_fp[i] !== itemFp(x.it) && changed.indexOf(i) < 0) changed.push(i); });
-      else if (m.baseline_commit && m.baseline_commit !== H().D.meta.head) legacy.push(p);
-    });
-    return { all: R.deleg, fresh: fresh, open: open, last: last, changed: changed, legacy: legacy };
-  }
+
   /* (seq B1659 «إذا في إضافات على خطّة عم اشتغلها برّا … انسخ هالتعليمات وارجع حطّها هناك … أبداً انزل حزمة جديدة إلّا إذا اضطرّ الأمر»)
      البنود الجديدة لخطّة عندها حزمة مفتوحة: إذا ملفّاتها جوّا ملفّات الحزمة ⇐ نصّ للنسخ بنفس المحادثة · وإلّا (ملفّ جديد) ⇐ حزمة */
   function deltaFit(code) {
@@ -585,40 +569,6 @@
               : '- المطلوب: ' + x.it.title + ((ws.details || {})[i] ? '\n- الخلفية:\n' + ws.details[i] : ''));
       })).join('\n\n');
   }
-  function simpleRow(t) {
-    var C = H(), esc = C.esc, st = planState(t.code), out = [];
-    var badge = st.fresh.length ? (st.open.length ? '<span class="chip s-partial">🆕 ' + st.fresh.length + ' بند جديد ⇐ بانتظار التنزيل</span>' : '<span class="chip s-done">🟢 جاهزة للتنزيل · ' + st.fresh.length + ' بند</span>') : '';
-    /* (B1694 «كلاود العادي … شغلته ينفذ فقط» · «الاشياء يلي بدها دراسه … راح نشتغل على دراستها كاولويه») الخارجي بينفّذ المدروس بس */
-    var nQ = t.items.filter(function (it) { return it.study_queue; }).length;
-    badge += ' <span class="chip" data-ccs-kinds>💻 ' + st.all.length + ' جاهز للتنفيذ' + (nQ ? ' · 📝 ' + nQ + ' ناطر دراسة بالجلسات' : '') + '</span>';
-    var wait = st.open.map(function (p) { return '<span class="chip ' + (p.state === 'external' ? 's-studied' : (ST_CLS[p.state] || '')) + '">' + (p.state === 'external' ? '⬆️ بانتظار رفع النتيجة' : esc(STATES[p.state] || p.state)) + ' · ' + (p.items || []).length + ' بند · ' + esc(C.ago(p.downloaded || p.updated || p.created)) + '</span>'; }).join(' ');
-    if (st.changed.length) wait += ' <span class="chip sA" data-ccs-changed>🔄 الخطّة اتغيّرت بعد ما نزّلتها · ' + st.changed.length + ' بند</span>';
-    else if (st.legacy.length) wait += ' <span class="chip s-partial" data-ccs-legacy>🔄 نزلت على نسخة أقدم من المركز — إذا بدّك الأحدث نزّل نسخة جديدة</span>';
-    if (!badge && !wait) badge = '<span class="chip">✔ ما في شي ناطر</span>';
-    /* (B1706 «افصل التنزيل عن بطاقات الخطط · اسم الخطة صغير · كومة كلام») بطاقة = رأس كبير + شريط تنزيل منفصل */
-    out.push('<div class="li ccs-row" data-code="' + esc(t.code) + '" style="border:2px solid var(--line,#cbd5e1);border-radius:14px;padding:0;margin:16px 0;overflow:hidden">' +
-      '<div class="ccs-head" style="padding:12px 14px"><div style="font-size:22px;font-weight:800;line-height:1.3">' + esc(t.icon || '') + ' ' + esc(t.name) + '</div>' +
-      '<div class="note" style="margin-top:4px">' + C.sc(t.session) + ' · إنجاز ' + t.progress + '%</div>' +
-      '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">' + badge + ' ' + wait + '</div></div>');
-    out.push('<div class="ccs-dl" style="background:rgba(220,38,38,.07);border-top:2px dashed #dc2626;padding:12px 14px"><div style="font-weight:700;margin-bottom:6px">⬇️ التنزيل والرفع</div><div class="row" style="gap:8px;flex-wrap:wrap">');
-    var df = deltaFit(t.code);
-    if (df && !df.extraFiles.length) out.push('<button class="btn red" type="button" data-sdp>📋 انسخ الإضافة (' + st.fresh.length + ') والصقها بنفس المحادثة</button><span class="note">ما في داعي لملف جديد — نفس الملفّات اللي معه</span>');
-    else if (st.fresh.length) out.push('<button class="btn red" type="button" data-sdl>' + (st.open.length ? '⬇️ نزّل الجديد (' + st.fresh.length + ')' : '⬇️ نزّل الخطّة (' + st.fresh.length + ')') + '</button>' + (df && df.extraFiles.length ? '<span class="note">لازم ملف لأنّ فيه ملفّات مو معه: ' + df.extraFiles.map(esc).join(' · ') + '</span>' : ''));
-    if (st.changed.length) out.push('<button class="btn red" type="button" data-supd>📋 برومبت التحديث فوق الملف القديم (' + st.changed.length + ')</button>');
-    /* (B1682 «كمل خطه جديده وبنزلها وبرجع ببدا من البدايه») — أيّ خطّة عندها حزمة مفتوحة ⇐ فيك تبلّش من جديد بنسخة كاملة */
-    if (st.open.length && st.all.length) out.push('<button class="btn" type="button" data-snew>⬇️ نزّل نسخة جديدة كاملة (ابدأ من الأوّل)</button>');
-    /* (B1690 «يكتب لي تنزيل مره اخرى لحتى اعرف انه انا هذا منزله من قبل») */
-    st.open.forEach(function (p) {
-      var n = 1 + (p.history || []).filter(function (h) { return h.ev === 'redownload'; }).length;
-      out.push('<span class="chip s-studied" data-sredl-was>📥 نزّلتها قبل · ' + esc(C.ago(p.downloaded || p.created)) + (n > 1 ? ' · ' + n + ' مرّات' : '') + '</span>' +
-        '<button class="btn" type="button" data-sredl="' + esc(p.id) + '" title="' + esc(p.id) + '">⬇️ تنزيل مرّة أخرى' + (st.open.length > 1 ? ' (' + (p.items || []).length + ' بند)' : '') + '</button>');
-    });
-    if (st.open.length) out.push('<label class="btn" style="cursor:pointer">⬆️ ارفع النتيجة<input type="file" data-sup multiple accept=".zip,.html,.js,.json,.md,.css" hidden></label>');
-    out.push('</div></div><div class="ccs-box" style="padding:0 14px 10px"></div></div>');
-    return out.join('');
-  }
-  /* (seq B1641 «إعادة ترتيب الخطط حسب نسبة الإنجاز الفعلية … الأقرب للإغلاق أوّلاً») */
-  function simpleTools() { var D = H().D; return D.tools.filter(function (t) { var st = planState(t.code); return st.all.length || st.open.length; }).sort(function (a, b) { return (b.progress || 0) - (a.progress || 0); }); }
   function startHere(pk, T) {
     return ['# 00 — ابدأ هون (' + pk.id + ')', '', AUTO_GO, '', '> المالك بيرفع هالـZIP (وأحياناً بيكتب «' + GO_WORD + '» وأحياناً ولا شي). **كلّ تعليماتك هون** — ما تستنّى منه شرح.', '',
       '## ابدأ هلّق — بهالترتيب (B1655: «مفصّل له كلّ شي وهو فوراً يشتغل»)',
@@ -631,68 +581,89 @@
       '## قواعد ما بتنكسر', '- المال والقاعدة (SQL) والأسرار: ما بتلمسهن — أيّ SQL = اقتراح بملفّ بس.', '- بتعدّل بس الملفّات اللي بـ`files/` (المسموح بـmanifest.json).', '- `reference/` فيه كلّ شي بيخصّ الخطّة للقراءة: باقي ملفّات الأداة + `gmt-core.js` المشترك + اختباراتها (`tests/harness/…`) — اقراها قبل التعديل وحافظ على اللي بتفحصه.',
       '- بتحدّث PROGRESS.md وWORKLOG.md بعد كلّ خطوة — إذا انقطعت المحادثة، اللي بعدك بيكمّل منهن.', '- البنود بالترتيب: ' + pk.items.join(' ⇐ ')]).join('\n');
   }
+  /* ═════ (seq A1740 حرفياً: «غير كلت الشكل وكل الترتيبه · طريقه التنزيل وطريقه الرفع وكل شيء · خلاص انسى القديم لا تعطيني بروستات فوق القديم
+     وانما اعطيني خطا جديده مع ملفات جديده لانشاه محادثات جديده · والاهم الخطه اللي ما في الها شيء جديد خلص لا تعرض لي اياها»)
+     ① كلّ ملف = محادثة جديدة (ما في «انسخ الإضافة/برومبت تحديث فوق القديم» بعد اليوم) ② الحزم اللي نزلت قبل ERA انتسيت (superseded) ⇐ بنودها اللي لسّا ما انعملت بترجع جديدة
+     ③ الخطّة اللي ما فيها جديد ولا ناطرة نتيجة ⇐ ما بتنعرض ④ زرّ رفع واحد فوق — الصفحة بتعرف الحزمة من manifest.json ═════ */
+  var ERA = '2026-12-12T11:50:00Z';
+  function forgetOld() {
+    var P = load(), n = 0;
+    Object.keys(P).forEach(function (k) { var p = P[k];
+      if ((p.created || '') < ERA && ['ready', 'superseded', 'rejected', 'accepted', 'verified'].indexOf(p.state) < 0) { upsert(p, { state: 'superseded', updated: new Date().toISOString(), superseded_by: 'A1740' }, { ev: 'era_reset', simple: 1 }); n++; } });
+    return n;
+  }
+  function planState(code) {
+    var R = (H().D.readiness || {})[code] || { deleg: [] }, P = load(), sent = {}, open = [], back = [];
+    Object.keys(P).forEach(function (k) {
+      var p = P[k]; if (p.tool !== code || (p.created || '') < ERA || p.state === 'rejected' || p.state === 'superseded') return;
+      if (p.state !== 'ready') (p.items || []).forEach(function (i) { sent[i] = 1; });
+      if (p.state === 'external' || p.state === 'stale') open.push(p); else if (p.state !== 'ready') back.push(p);
+    });
+    return { all: R.deleg, fresh: R.deleg.filter(function (i) { return !sent[i]; }), open: open, back: back };
+  }
+  function simpleTools() { var D = H().D; return D.tools.map(function (t) { return { t: t, st: planState(t.code) }; }).filter(function (x) { return x.st.fresh.length || x.st.open.length; })
+    .sort(function (a, b) { return (b.st.fresh.length ? 1 : 0) - (a.st.fresh.length ? 1 : 0) || (b.t.progress || 0) - (a.t.progress || 0); }); }
+  function simpleRow(x) {
+    var C = H(), esc = C.esc, t = x.t, st = x.st, out = [], nQ = t.items.filter(function (it) { return it.study_queue; }).length;
+    out.push('<div class="li ccs-row" data-code="' + esc(t.code) + '" style="border:2px solid ' + (st.fresh.length ? '#dc2626' : 'var(--line,#cbd5e1)') + ';border-radius:14px;padding:12px 14px;margin:12px 0">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div style="font-size:20px;font-weight:800">' + esc(t.icon || '') + ' ' + esc(t.name) + '</div>' +
+      '<span class="chip" data-ccs-kinds>💻 ' + st.fresh.length + ' جاهز للتنفيذ' + (nQ ? ' · 📝 ' + nQ + ' ناطر دراسة بالجلسات' : '') + '</span></div>');
+    if (st.fresh.length) {
+      out.push('<details style="margin-top:6px"><summary class="note">شو فيه (' + st.fresh.length + ' بند)</summary><ul style="margin:4px 0;padding-inline-start:18px">' +
+        st.fresh.map(function (i) { var o = C.IDX()[i]; return '<li class="note">' + esc(i) + ' — ' + esc(String(o ? ((o.it.spec && o.it.spec.title) || o.it.title) : '').replace(/\*\*/g, '').slice(0, 140)) + '</li>'; }).join('') + '</ul></details>' +
+        '<div class="row" style="margin-top:8px"><button class="btn red" type="button" data-sdl>⬇️ نزّل ملف جديد · ' + st.fresh.length + ' بند ⇐ محادثة جديدة</button></div>');
+    }
+    st.open.forEach(function (p) {
+      var n = 1 + (p.history || []).filter(function (h) { return h.ev === 'redownload'; }).length;
+      out.push('<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center"><span class="chip s-studied" data-sredl-was>📥 نزّلتها قبل · ⏳ ناطر نتيجته · ' + (p.items || []).length + ' بند · نزّلتها ' + esc(C.ago(p.downloaded || p.created)) + (n > 1 ? ' · ' + n + ' مرّات' : '') + '</span>' +
+        '<button class="btn" type="button" data-sredl="' + esc(p.id) + '" title="' + esc(p.id) + '">⬇️ تنزيل مرّة أخرى (نفس الملف)</button></div>');
+    });
+    out.push('</div>');
+    return out.join('');
+  }
   function simple(el) {
-    var tools = simpleTools(), C = H();
-    var fresh = tools.filter(function (t) { return planState(t.code).fresh.length; }), opened = tools.reduce(function (a, t) { return a + planState(t.code).open.length; }, 0);
-    el.innerHTML = '<div class="note">كلّ خطّة = <b>ملف واحد</b> فيه كلّ بنودها وأذرعها وتعليماتها. <b>نزّل ⇐ claude.ai محادثة جديدة ⇐ ارفع الملف واكتب «' + GO_WORD + '» بس</b>. لمّا يعطيك النتيجة ⇐ «⬆️ ارفع النتيجة» بنفس الصفّ. وإذا انضافت بنود جديدة بعد ما نزّلت ⇐ بتطلع «🆕 بانتظار التنزيل» بحزمة تكميليّة بالجديد بس.</div>' +
-      '<div class="row" style="gap:6px;margin:6px 0;flex-wrap:wrap">' + (fresh.length > 1 ? '<button class="btn red" type="button" data-sall>⬇️ نزّل كلّ الجاهز (' + fresh.length + ' ملف)</button>' : '') + '<span class="note">جاهز للتنزيل: <b>' + fresh.length + '</b> خطّة · بانتظار الرفع: <b>' + opened + '</b></span></div>' +
-      (tools.length ? tools.map(simpleRow).join('') : '<div class="note">ما في خطّة فيها بنود لـClaude العادي هلّق.</div>');
-    function dl(code, btn, full) {
-      var t = C.D.tools.find(function (x) { return x.code === code; }), st = planState(code);
-      /* (B1673) «نزّل نسخة جديدة» ⇐ كلّ بنود الخطّة الجاهزة (القديم + الجديد) بملف واحد، والحزم المفتوحة القديمة بتصير «استُبدلت» */
-      var ids = full ? st.all.filter(function (i, k, a) { return a.indexOf(i) === k; }) : st.fresh;
-      if (!ids.length) return Promise.reject(new Error('ما في بنود جاهزة بهالخطّة هلّق'));
-      var S = { scope: full || !st.open.length ? 'plan' : 'delta', key: (full || !st.open.length ? 'P-' : 'D-') + code, title: t.name, ids: ids, t: t };
+    forgetOld();
+    var C = H(), esc = C.esc, rows = simpleTools(), D = C.D;
+    var nNew = rows.filter(function (x) { return x.st.fresh.length; }).length, nWait = rows.reduce(function (a, x) { return a + x.st.open.length; }, 0);
+    var ver = (D.packages || []).filter(function (p) { return p.state === 'verified'; }), verItems = ver.reduce(function (a, p) { return a + (p.items || []).length; }, 0);
+    el.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">' + C.kpi(nNew, '🆕 خطط فيها شغل جديد', 'كلّ وحدة ملف ⇐ محادثة جديدة') + C.kpi(nWait, '⏳ ناطرة نتيجتها', 'نزّلتها وما رجّعت ZIP') + C.kpi(verItems, '✅ انعمل وانتحقّق', ver.length + ' حزمة') + '</div>' +
+      '<ol class="note" style="margin:10px 0;padding-inline-start:20px;line-height:1.9"><li><b>⬇️ نزّل ملف جديد</b> من خطّة تحت.</li><li>claude.ai ⇐ <b>محادثة جديدة</b> ⇐ ارفع الملف (بلا ما تكتب شي).</li><li>لمّا يعطيك ZIP النتيجة ⇐ <b>⬆️ ارفع النتيجة</b> هون — الصفحة بتعرف لأيّ خطّة هي.</li></ol>' +
+      '<div class="row" style="margin:6px 0 4px"><label class="btn red" style="cursor:pointer;font-size:16px">⬆️ ارفع النتيجة (ZIP)<input type="file" data-sup multiple accept=".zip,.html,.js,.json,.md,.css" hidden></label></div><div class="ccs-box" data-ccs-upbox></div>' +
+      (rows.length ? rows.map(simpleRow).join('') : '<div class="note" style="margin-top:10px">✔ ما في شغل جديد لكلاود العادي هلّق.</div>') +
+      (ver.length ? '<details class="li" style="margin-top:10px"><summary><b>✅ إنجازات كلاود العادي</b> · ' + ver.length + ' حزمة · ' + verItems + ' بند</summary>' + ver.slice().sort(function (a, b) { return (b.at || '').localeCompare(a.at || ''); }).map(function (p) { return '<div class="note">' + esc(C.ago(p.at)) + ' · ' + esc((p.plan && p.plan.name) || p.plan || '') + ' · ' + (p.items || []).map(C.idLink).join(' ') + '</div>'; }).join('') + '</details>' : '');
+    function dl(code, btn) {
+      var t = C.D.tools.find(function (x) { return x.code === code; }), st = planState(code), ids = st.fresh;
+      if (!ids.length) return Promise.reject(new Error('ما في بنود جديدة بهالخطّة'));
+      var S = { scope: 'plan', key: 'P-' + code, title: t.name, ids: ids, t: t };
       if (btn) { btn.disabled = true; btn.textContent = '⏳ عم جهّز…'; }
       var pk;
       return wsData(code).catch(function () {}).then(function () { pk = buildPkg(S); return freshness(pk); }).then(function (F) {
         return zipPkg(pk, F).then(function (z) {
           var T = texts(pk);
           return loadZip().then(function (Z) { return Z.loadAsync(z.blob); }).then(function (zz) { zz.file('00_ابدأ_هون.md', startHere(pk, T)); return zz.generateAsync({ type: 'blob' }); }).then(function (blob) {
-            var nm = 'GMT_' + code + '_' + pk.created.slice(0, 10) + (S.scope === 'delta' ? '_جديد' : '') + '.zip';
+            var nm = 'GMT_' + code + '_' + pk.created.slice(0, 16).replace(/[:T]/g, '-') + '.zip';
             download(blob, nm); putZip(pk.id, blob, nm);
-            if (full) st.open.forEach(function (o) { upsert(o, { state: 'superseded', updated: new Date().toISOString(), superseded_by: pk.id }, { ev: 'superseded', by: pk.id, simple: 1 }); });
             upsert(pk, { state: 'external', updated: new Date().toISOString(), downloaded: new Date().toISOString(), size: blob.size, files: pk.allowed, fresh: F.ok, manifest: z.man }, { ev: 'download', fresh: F.ok, simple: 1 });
           });
         });
       });
     }
     el.onclick = function (e) {
-      var a = e.target.closest('[data-sall]');
-      if (a) { a.disabled = true; var codes = fresh.map(function (t) { return t.code; }), i = 0;
-        (function next() { if (i >= codes.length) { simple(el); return; } a.textContent = '⏳ ' + (i + 1) + ' من ' + codes.length; dl(codes[i++]).then(function () { setTimeout(next, 700); }, function () { setTimeout(next, 700); }); })(); return; }
-      var cp = e.target.closest('[data-sdp]');
-      if (cp) { var code = cp.closest('.ccs-row').dataset.code; wsData(code).catch(function () {}).then(function () {
-          var df = deltaFit(code); if (!df) return; var txt = deltaPrompt(df);
-          var done = function () { upsert(df.pkg, { items: (df.pkg.items || []).concat(df.ids), updated: new Date().toISOString() }, { ev: 'delta_prompt', ids: df.ids, simple: 1 }); cp.textContent = '✅ انتسخت — الصقها بمحادثة ' + df.pkg.id.slice(0, 24) + '…'; setTimeout(function () { simple(el); }, 2500); };
-          try { (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt) : Promise.reject()).then(done, function () { if (global.GMTAsk) GMTAsk.prompt('انسخ هالنصّ والصقه بنفس المحادثة:', { value: txt }).then(done); }); } catch (_) {}
-        }); return; }
-      var up = e.target.closest('[data-supd]');
-      if (up) { var code2 = up.closest('.ccs-row').dataset.code; wsData(code2).catch(function () {}).then(function () {
-          var st2 = planState(code2), p2 = st2.open.filter(function (o) { return (o.items || []).some(function (i) { return st2.changed.indexOf(i) >= 0; }); }).pop(); if (!p2) return;
-          var txt2 = deltaPrompt({ pkg: p2, ids: st2.changed }, true);
-          var done2 = function () { var fp = Object.assign({}, (p2.manifest || {}).item_fp); st2.changed.forEach(function (i) { var x = C.IDX()[i]; if (x) fp[i] = itemFp(x.it); });
-            upsert(p2, { manifest: Object.assign({}, p2.manifest, { item_fp: fp }), updated: new Date().toISOString() }, { ev: 'update_prompt', ids: st2.changed, simple: 1 }); up.textContent = '✅ انتسخ — الصقه بنفس المحادثة القديمة'; setTimeout(function () { simple(el); }, 2500); };
-          try { (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt2) : Promise.reject()).then(done2, function () { if (global.GMTAsk) GMTAsk.prompt('انسخ هالنصّ والصقه بنفس المحادثة:', { value: txt2 }).then(done2); }); } catch (_) {}
-        }); return; }
       var rd = e.target.closest('[data-sredl]');
       if (rd) { var pid = rd.getAttribute('data-sredl'), po = load()[pid]; if (!po) return; rd.disabled = true; rd.textContent = '⏳ عم جهّز…';
         redownload(po).then(function (how) { rd.disabled = false; rd.textContent = how === 'same' ? '✅ نزل نفس الملف مرّة أخرى' : '✅ نزل مرّة أخرى بنفس الرقم والبنود'; setTimeout(function () { simple(el); }, 2000); },
-          function (er) { rd.disabled = false; rd.textContent = '⬇️ تنزيل مرّة أخرى'; if (global.GMTAsk) GMTAsk.alert('ما قدرت نزّله: ' + (er && er.message || er)); }); return; }
-      var nw = e.target.closest('[data-snew]');
-      if (nw) { dl(nw.closest('.ccs-row').dataset.code, nw, true).then(function () { simple(el); }, function (er) { nw.disabled = false; nw.textContent = '⬇️ نزّل نسخة جديدة كاملة (ابدأ من الأوّل)'; if (global.GMTAsk) GMTAsk.alert('ما قدرت جهّز الملف: ' + (er && er.message || er)); }); return; }
+          function (er) { rd.disabled = false; rd.textContent = '⬇️ تنزيل مرّة أخرى (نفس الملف)'; if (global.GMTAsk) GMTAsk.alert('ما قدرت نزّله: ' + (er && er.message || er)); }); return; }
       var b = e.target.closest('[data-sdl]');
-      if (b) { var row = b.closest('.ccs-row'); dl(row.dataset.code, b).then(function () { simple(el); }, function (er) { b.disabled = false; b.textContent = '⬇️ نزّل'; var m = 'ما قدرت جهّز الملف: ' + (er && er.message || er); if (global.GMTAsk) GMTAsk.alert(m); }); }
+      if (b) { var row = b.closest('.ccs-row'); dl(row.dataset.code, b).then(function () { simple(el); }, function (er) { b.disabled = false; b.textContent = '⬇️ نزّل ملف جديد'; if (global.GMTAsk) GMTAsk.alert('ما قدرت جهّز الملف: ' + (er && er.message || er)); }); }
     };
     el.onchange = function (e) {
       var inp = e.target.closest('[data-sup]'); if (!inp) return;
-      var row = inp.closest('.ccs-row'), code = row.dataset.code, box = row.querySelector('.ccs-box'), st = planState(code);
-      var fl2 = Array.prototype.slice.call(inp.files);
-      intake(fl2, { items: [].concat.apply([], st.open.map(function (p) { return p.items || []; })) }, box).then(function (r) {
+      var box = el.querySelector('[data-ccs-upbox]'), P = load(), fl2 = Array.prototype.slice.call(inp.files);
+      intake(fl2, null, box).then(function (r) {
         if (!r) return;
-        shipDelivery(fl2, r.man, code, box);
+        var id = r.man.package, prev = P[id] || { id: id, scope: r.man.scope, key: r.man.scope, tool: r.man.tool || (String(id).match(/-(?:P|D|I)-([A-Z]{2,6})-/) || [])[1] || '', items: r.man.items || [], created: r.man.created };
+        shipDelivery(fl2, r.man, prev.tool, box);
         drawIntake(box, r, function (d, txt) {
-          var P = load(), id = r.man.package, prev = P[id] || { id: id, scope: r.man.scope, key: r.man.scope, tool: code, items: r.man.items || [], created: r.man.created };
           upsert(prev, { state: d[0], updated: new Date().toISOString(), deliveries: (prev.deliveries || []).concat([{ at: new Date().toISOString(), decision: d[1], files: r.rep.ok, report: txt }]) }, { ev: 'upload', decision: d[1], simple: 1 });
         });
         inp.value = '';
