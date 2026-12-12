@@ -339,6 +339,8 @@ def _code_delegable(it, t=None):
         return False, 'بيلمس ملفّ محمي (sw/gmt-core/gmt-config/gmt-shell) — بدّه دراسة بالجلسة'
     if re.search(r'تقسيم|lazy|بدل \S*\d|بدل `|موحّد|توحيد|واحد بدل|مصفوفة|كلّ صفحات|بكلّ صفحة|كلّ زرّ|إيموجي|أيقونات النظام|بكلّ النظام|مكوّن .* مشترك', _ttl):
         return False, 'قرار معماري (دمج/تقسيم/توحيد عبر ملفّات كتير) — بدّه دراسة بالجلسة'
+    if re.search(r'تيليغرام|تلغرام|Push خارجي|Edge Function|من البوت', _ttl):
+        return False, 'بيحتاج Edge Function/بوت وأسرار مو بالحزمة (P57 · NOTIF-F01) — بدّه دراسة بالجلسة'
     _miss = [f for f in re.findall(r'[\w\u0600-\u06FF-]+\.(?:html|js|py)', _ttl) if not os.path.exists(os.path.join(ROOT, f))]
     if _miss:
         return False, 'بيسمّي ملفّ مو موجود: ' + ' · '.join(_miss) + ' — بدّه دراسة بالجلسة'

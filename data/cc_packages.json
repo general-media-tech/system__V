@@ -683,6 +683,179 @@
    "note": "انلغت (A1768): بنودها بتلمس ملفّات محميّة أو قرار معماري ⇐ طابور الدراسة",
    "at": "2026-12-12T20:06:22+00:00",
    "session": "A"
+  },
+  {
+   "package": "GMT-PKG-0037-P-PUR-b0303c53",
+   "plan": {
+    "code": "PUR",
+    "name": "المشتريات"
+   },
+   "items": [
+    "PUR-R13b"
+   ],
+   "baseline": "b0303c53",
+   "state": "needs_fix",
+   "note": "Needs correction — الحزمة مبنية على نسخة غير الأساس المكتوب",
+   "merged": [
+    "gmt-poitem.js"
+   ],
+   "at": "2026-12-12T20:22:59+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0038-P-NOTIF-b0303c53",
+   "plan": {
+    "code": "NOTIF",
+    "name": "الإشعارات والتيليغرام والتقارير"
+   },
+   "items": [
+    "NOTIF-F01"
+   ],
+   "baseline": "b0303c53",
+   "state": "needs_fix",
+   "note": "Needs correction — ما في تعديل فعلي",
+   "merged": [],
+   "at": "2026-12-12T20:22:59+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0036-P-WAR-b0303c53",
+   "plan": {
+    "code": "WAR",
+    "name": "الكفالة"
+   },
+   "items": [
+    "WAR-F03a",
+    "WAR-F03b",
+    "WAR-F03c",
+    "WAR-F03d",
+    "WAR-F04",
+    "WAR-D01f",
+    "WAR-D01g",
+    "WAR-D01a",
+    "WAR-D01b",
+    "WAR-D01c",
+    "WAR-D01d",
+    "WAR-D02a",
+    "WAR-D02b"
+   ],
+   "baseline": "b0303c53",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "admin_pos.html",
+    "gmt-prodmoves.js",
+    "gmt-wclaims.js",
+    "guarantee.html",
+    "guarantee_admin.html",
+    "orders.html",
+    "pos.html",
+    "tests/harness/t_device_lookup.js",
+    "سجل_الأجهزة.html"
+   ],
+   "at": "2026-12-12T20:23:00+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0036-P-WAR-b0303c53",
+   "plan": {
+    "code": "WAR",
+    "name": "الكفالة"
+   },
+   "items": [
+    "WAR-F03a",
+    "WAR-F03b",
+    "WAR-F03c",
+    "WAR-F03d",
+    "WAR-F04",
+    "WAR-D01f",
+    "WAR-D01g",
+    "WAR-D01a",
+    "WAR-D01b",
+    "WAR-D01c",
+    "WAR-D01d",
+    "WAR-D02a",
+    "WAR-D02b"
+   ],
+   "baseline": "b0303c53",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "admin_pos.html",
+    "gmt-prodmoves.js",
+    "gmt-wclaims.js",
+    "guarantee.html",
+    "guarantee_admin.html",
+    "orders.html",
+    "pos.html",
+    "tests/harness/t_device_lookup.js",
+    "سجل_الأجهزة.html"
+   ],
+   "at": "2026-12-12T20:23:09+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0036-P-WAR-b0303c53",
+   "plan": {
+    "code": "WAR",
+    "name": "الكفالة"
+   },
+   "items": [
+    "WAR-F03a",
+    "WAR-F03b",
+    "WAR-F03c",
+    "WAR-F03d",
+    "WAR-F04",
+    "WAR-D01f",
+    "WAR-D01g",
+    "WAR-D01a",
+    "WAR-D01b",
+    "WAR-D01c",
+    "WAR-D01d",
+    "WAR-D02a",
+    "WAR-D02b"
+   ],
+   "baseline": "b0303c53",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "admin_pos.html",
+    "gmt-prodmoves.js",
+    "gmt-wclaims.js",
+    "guarantee.html",
+    "guarantee_admin.html",
+    "orders.html",
+    "pos.html",
+    "tests/harness/t_device_lookup.js",
+    "سجل_الأجهزة.html"
+   ],
+   "at": "2026-12-12T20:23:15+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0037-P-PUR-b0303c53",
+   "plan": {
+    "code": "PUR",
+    "name": "المشتريات"
+   },
+   "items": [
+    "PUR-R13b"
+   ],
+   "baseline": "b0303c53",
+   "state": "needs_fix",
+   "note": "Needs correction — الحزمة مبنية على نسخة غير الأساس المكتوب",
+   "merged": [
+    "gmt-poitem.js"
+   ],
+   "at": "2026-12-12T20:23:15+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0038-P-NOTIF-b0303c53",
+   "state": "dropped",
+   "note": "العامل وقف صحّ: توجيه قنوات تيليغرام بيحتاج Edge Function وأسرار ⇐ NOTIF-F01 للدراسة (P57)",
+   "at": "2026-12-12T20:24:23+00:00",
+   "session": "A"
   }
  ]
 }
