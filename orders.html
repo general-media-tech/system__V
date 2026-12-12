@@ -9270,6 +9270,12 @@ function printHTMLDoc(html) {
     const fr = document.createElement('iframe');
     fr.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;border:none;z-index:-9999;visibility:hidden;';
     document.body.appendChild(fr);
+    fr.onload = function () {
+        fr.onload = null;
+        GMTPrintWhenReady(fr.contentWindow, function () {
+            try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (_) {}
+        });
+    };   /* (PRT-F01) */
     fr.srcdoc = html;
     setTimeout(() => fr.remove(), 60000);
 }
@@ -9388,7 +9394,7 @@ window.viewResReceipt = (id) => {
 window.printReservation = (id) => {
     const r = reservations.find(x => x.id == id);
     if (!r) return;
-    printHTMLDoc(buildResSheetHTML(r, true));
+    printHTMLDoc(buildResSheetHTML(r, false));
 };
 window.shareReservation = (id) => {
     const r = reservations.find(x => x.id == id);
@@ -11743,7 +11749,6 @@ function buildOrderSheetHTML(o, withPrint) {
           '}catch(e){}}' +
           'if(document.readyState==="complete") fit(); else window.addEventListener("load",fit);' +
           'setTimeout(fit,180); setTimeout(fit,600); window.addEventListener("beforeprint",fit);' +
-          (withPrint ? 'window.addEventListener("load",function(){setTimeout(function(){window.print();},320);});' : '') +
         '})();<\/script>' +
         '</body></html>';
     return fullHTML;
@@ -11865,7 +11870,7 @@ window.doBulkPrint = () => {
                     fr.style.transform = 'scale(' + s.toFixed(4) + ')';
                 } catch (e) { fr.style.height = '297mm'; fr.style.transform = 'scale(.5)'; }
             });
-            (window.GMTPrintWhenReady ? GMTPrintWhenReady : function (w, cb) { setTimeout(cb, 1200); })(w, function () { w.focus(); w.print(); });   /* (TASK-A0579) الفواتير الجماعية: بعد تحميل صور كلّ الإطارات */
+            GMTPrintWhenReady(w, function () { w.focus(); w.print(); });   /* (PRT-F01) */   /* (TASK-A0579) الفواتير الجماعية: بعد تحميل صور كلّ الإطارات */
         } catch (e) { showToast('تعذّرت الطباعة: ' + e.message, 'err'); }
     }, 1800);
     var m = document.getElementById('bulkPrint'); if (m) m.remove();
@@ -12048,7 +12053,7 @@ function printOrderPreview() {
         document.body.appendChild(box);
     }
     box.onload = () => {
-        (window.GMTPrintWhenReady ? GMTPrintWhenReady : function (w, cb) { setTimeout(cb, 1200); })(box.contentWindow, () => {   /* (TASK-A0579) بعد تحميل الصور والخطوط فعلاً — كانت مهلة 450ms */
+        GMTPrintWhenReady(box.contentWindow, () => {   /* (PRT-F01) */   /* (TASK-A0579) بعد تحميل الصور والخطوط فعلاً — كانت مهلة 450ms */
             try { box.contentWindow.focus(); box.contentWindow.print(); }
             catch (e) { showToast('تعذّرت الطباعة: ' + e.message, 'err'); }
         });
@@ -12070,7 +12075,7 @@ window.draftOrderFromForm = draftOrderFromForm;
 window.printOrder = (id) => {
     const o = orders.find(x => x.id == id);
     if (!o) return;
-    const fullHTML = buildOrderSheetHTML(o, true);
+    const fullHTML = buildOrderSheetHTML(o, false);
 
     // استخدم iframe مخفي لتجنب مشاكل الـ popup blocker والـ CSS
     let iframe = document.getElementById('__print_iframe__');
@@ -12085,7 +12090,7 @@ window.printOrder = (id) => {
     doc.open();
     doc.write(fullHTML);
     doc.close();
-    (window.GMTPrintWhenReady ? GMTPrintWhenReady : function (w, cb) { setTimeout(cb, 1200); })(iframe.contentWindow, () => { iframe.contentWindow.focus(); iframe.contentWindow.print(); });   /* (TASK-A0579) */
+    GMTPrintWhenReady(iframe.contentWindow, () => { iframe.contentWindow.focus(); iframe.contentWindow.print(); });   /* (PRT-F01) */   /* (TASK-A0579) */
 };
 
 </script>

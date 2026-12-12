@@ -15,6 +15,8 @@ window.GMT_INTERNAL = 1;</script>
 <script src="gmt-labels.js?v=20261128a1"></script>
 <script src="gmt-suggest.js?v=20261203c2"></script>
 <script src="gmt-sticker.js?v=20261210b125" defer></script>
+<script src="gmt-scan.js?v=20261208a81" defer></script><!-- (PRT-D02) العدسة -->
+<script src="gmt-lens.js?v=20261208a81" defer></script>
 <style>
   :root{ --gmt-red:#D5001C; --gmt-ink:#111; --gmt-muted:#5b6472; --gmt-line:#e5e7eb; }
   *{box-sizing:border-box;margin:0;padding:0;}
@@ -44,7 +46,7 @@ window.GMT_INTERNAL = 1;</script>
   #sheet{background:#fff;border:1px solid var(--gmt-line);border-radius:16px;padding:10px;overflow-x:auto;}
   /* (٧ ي-٤) ورقة A4 (٣ ملصقات × ٦٣mm) أعرض من الهاتف: كانت تُعرّض الصفحة كلّها (+١٢١px) — تتمرّر داخل بطاقتها */
   .labels{display:grid;gap:2mm;}
-  .label{border:1px dashed #cfd4da;border-radius:4px;padding:2mm;text-align:center;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;}
+  .label{border:1px dashed #8a8f98;border-radius:4px;padding:2mm;text-align:center;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;}
   .l-name{font-size:9pt;font-weight:900;line-height:1.2;max-height:2.6em;overflow:hidden;}
   .l-price{font-size:12pt;font-weight:900;color:var(--gmt-red);}
   .l-bc svg{width:100%;height:auto;}
@@ -60,7 +62,7 @@ window.GMT_INTERNAL = 1;</script>
     header,.card,.no-print{display:none!important;}
     .wrap{padding:0;max-width:none;}
     #sheet{border:none;border-radius:0;padding:0;overflow:visible;}
-    .label{border:1px dashed #ddd;page-break-inside:avoid;}
+    .label{border:1px dashed #8a8f98;page-break-inside:avoid;}
     @page{ size:A4 portrait; margin:8mm; }
   }
 </style>
@@ -113,6 +115,8 @@ window.GMT_INTERNAL = 1;</script>
     <h2>① اختر المنتجات</h2>
     <div class="row">
       <input type="search" id="q" placeholder="ابحث بالاسم أو الباركود…">
+      <!-- (PRT-D02) -->
+      <button class="btn-g" id="lb-lens-btn" type="button" onclick="lbOpenLens()" title="عدسة GMT — صوّر المنتج أو علبته فيلاقيه ويحدّده">📷 عدسة</button>
       <button class="btn-g" onclick="selectAllShown()">تحديد كل الظاهر</button>
       <button class="btn-g" onclick="clearSel()">مسح التحديد</button>
       <span class="muted" id="stat">…</span>
@@ -212,6 +216,20 @@ function shown(){
     (p.name||'').toLowerCase().includes(q) || String(p.barcode||'').includes(q) || (p.alt_names||'').toLowerCase().includes(q));
 }
 
+/* (PRT-D02 · المالك seq 1131 · 1041) العدسة: صوّر المنتج ⇒ يتحدّد بالقائمة ⇒ اكتب عدد الملصقات — قراءة فقط */
+function lbOpenLens(){
+  if(!window.GMTLens){ alertBox('العدسة لسّا عم تتحمّل — جرّب بعد ثانية'); return; }
+  GMTLens.open({ products: () => products, onPick: p => {
+    if(!p) return;
+    if(!sel[p.id]) sel[p.id] = 1;
+    const q = document.getElementById('q'); if(q) q.value = p.barcode || p.name;
+    renderTable(); render();
+    setTimeout(() => { const i = document.querySelector('#tb tr input.qty:not([disabled])'); if(i){ try{ i.scrollIntoView({block:'nearest'}); i.focus(); i.select(); }catch(_){} } }, 30);
+    const st = document.getElementById('stat'); if(st){ st.textContent = '🔍 ' + p.name + ' — حدّد عدد الملصقات'; st.style.color = ''; }
+  } });
+}
+window.lbOpenLens = lbOpenLens;
+
 function renderTable(){
   const list = shown();
   document.getElementById('stat').textContent =
@@ -243,7 +261,7 @@ function printNow(){
     return;
   }
   /* QR يُرسم بعد الرسم الأوّل (وعدٌ غير متزامن) ⇒ ننتظره قبل الطباعة كي لا يخرج الملصق بلا رمز */
-  Promise.resolve(window._qrReady).then(() => window.print());
+  Promise.resolve(window._qrReady).then(() => GMTPrintWhenReady(window, () => window.print(), { thumbs: false }));   /* (PRT-F01) */
 }
 function alertBox(m){ const s = document.getElementById('stat'); if (s) { s.textContent = '⚠️ ' + m; s.style.color = '#D5001C'; } }
 function render(){
@@ -287,7 +305,7 @@ function render(){
   box.querySelectorAll('svg.bc').forEach(svg => {
     try{
       JsBarcode(svg, svg.dataset.code, {
-        format:'CODE128', displayValue:false, margin:0,
+        format:'CODE128', displayValue:false, margin:0, marginLeft:14, marginRight:14 /* (PRT-F02) */,
         height: Math.round(h * 1.1), width: 1.4
       });
     }catch(e){ svg.parentElement.innerHTML = '<div class="l-sku">باركود غير صالح</div>'; }

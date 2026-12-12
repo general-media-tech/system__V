@@ -3933,6 +3933,8 @@ window.pm2Sync=pm2Sync;
       <button class="btn btn-ghost btn-sm" onclick="stOpenSettlements()" title="فواتير نقل فيها بنود لم تُخصم — تشمل السابقة" style="color:#b45309">
         🧾 تسوية معلّقة <span id="st-settle-count" style="display:none;background:#D5001C;color:#fff;border-radius:99px;padding:0 6px;font-size:10px;margin-right:3px"></span>
       </button>
+      <!-- (PRT-D03 · seq B1644) -->
+      <button class="btn btn-ghost btn-sm" id="st-mlabels-btn" onclick="stOpenMultiLabels()" title="اختار كذا فاتورة نقل/تسوية واطبع باركوداتها بورقة وحدة — الفواتير ما بتنمدج">🏷️ باركودات عدّة فواتير</button>
       <!-- 🔄 (١٨ ت١ · وثيقة الطلبات §1) «كبسة زر ترجع تعدّد الكميات وتحدّد لي كل شيء مو موجود في المخزون المصدر لحتى أرفع الكمية» -->
       <button class="btn btn-ghost btn-sm" id="st-recount-btn" onclick="stRecount()" title="يعيد عدّ كميات الفواتير غير المنقولة ويعرض كل ما ليس متوفّراً في المصدر لترفعه بضغطة" style="color:#15803d">🔄 إعادة العدّ</button>
       <!-- 📝 [T19] استئناف المسوّدة — ظاهر دائماً لا يعتمد على سؤال يظهر مرّة -->
@@ -7440,7 +7442,7 @@ async function openBarcodeFor(id) {
     if (typeof JsBarcode !== 'undefined') {
       var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       host.appendChild(svg);
-      JsBarcode(svg, code, { format: 'CODE128', width: 2, height: 70, displayValue: false, margin: 6 });
+      JsBarcode(svg, code, { format: 'CODE128', width: 2, height: 70, displayValue: false, margin: 6, marginLeft: 20, marginRight: 20 /* (PRT-F02) */ });
     } else {
       host.innerHTML = '<div style="font-size:12px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;' +
         'border-radius:9px;padding:9px;">مكتبةُ الباركود غير محمَّلة — الرقم أدناه صحيحٌ ويمكن نسخُه.</div>';
@@ -9732,10 +9734,10 @@ function printCatalogDoc(html) {
     fr.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;border:none;z-index:-9999;visibility:hidden;';
     document.body.appendChild(fr);
     fr.onload = () => {
-        setTimeout(() => {
+        GMTPrintWhenReady(fr.contentWindow, () => {
             try { fr.contentWindow.focus(); fr.contentWindow.print(); }
             catch (e) { showToast('تعذّر فتح نافذة الطباعة', 'error'); }
-        }, 450);            // مهلة قصيرة كي تُرسم الصور قبل الطباعة
+        });   /* (PRT-F01) */
     };
     fr.srcdoc = html;
     setTimeout(() => { const x = document.getElementById('pdfCatFrame'); if (x) x.remove(); }, 120000);
@@ -10058,7 +10060,7 @@ function printPriceCards() {
   const w = window.open('', '_blank');
   w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>بطاقات السعر</title></head><body>${content}</body></html>`);
   w.document.close();
-  (window.GMTPrintWhenReady ? GMTPrintWhenReady : function (w, cb) { setTimeout(cb, 1200); })(w, () => w.print());   /* (TASK-A0579) */
+  GMTPrintWhenReady /* (PRT-F01) */(w, () => w.print());   /* (TASK-A0579) */
 }
 
 // ── Lazy-load JsBarcode only when needed ──
@@ -10487,7 +10489,7 @@ function renderCLPreview() {
   loadJsBarcode(() => {
     if (barcode) {
       try {
-        JsBarcode(barSvg, barcode, { format: 'CODE128', width: 1, height: 30, displayValue: false, margin: 1 });
+        JsBarcode(barSvg, barcode, { format: 'CODE128', width: 1, height: 30, displayValue: false, margin: 1, marginLeft: 10, marginRight: 10 /* (PRT-F02) */ });
       } catch(e) { barSvg.innerHTML = ''; }
     } else {
       barSvg.innerHTML = '';
@@ -10539,7 +10541,7 @@ async function generateCombinedLabelPDF() {
       const barSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       barSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
       try {
-        JsBarcode(barSvg, barcode, { format: 'CODE128', width: 1.8, height: 35, displayValue: false, margin: 2 });
+        JsBarcode(barSvg, barcode, { format: 'CODE128', width: 1.8, height: 35, displayValue: false, margin: 2, marginLeft: 18, marginRight: 18 /* (PRT-F02) */ });
         const svgStr = new XMLSerializer().serializeToString(barSvg);
         const svgBlob = new Blob([svgStr], { type: 'image/svg+xml' });
         const svgUrl = URL.createObjectURL(svgBlob);
@@ -14528,7 +14530,7 @@ async function sendStockTransferTG(text) {
 // تحميل سجل فواتير النقل + تحديث الشارة
 // ─────────────────────────────────────────────
 async function loadStockTransfers() {
-  if (isDemo) { allStockTransfers = []; renderStockTransferList(); updateStockTransferBadge(); return; }
+  if (isDemo) { allStockTransfers = []; stTransfersLoaded = true; renderStockTransferList(); updateStockTransferBadge(); if (document.getElementById('st-mlabels')) stMlRender(); return; }
   const { data, error } = await sbFetch('GET', '/rest/v1/branch_stock_transfers?select=*&order=created_at.desc&limit=300');
   if (!error) {
     allStockTransfers = Array.isArray(data) ? data : [];
@@ -15030,7 +15032,7 @@ async function drainRenderBarcodeSheet(rows) {
         try {
             const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
             JsBarcode(el, String(code), { format: 'CODE128', displayValue: true,
-                                          fontSize: 11, height: 34, margin: 2 });
+                                          fontSize: 11, height: 34, margin: 2, width: 2, marginLeft: 20, marginRight: 20 /* (PRT-F02) */ });
             el.removeAttribute('style');
             el.setAttribute('preserveAspectRatio', 'xMidYMid meet');
             return el.outerHTML;
@@ -15074,9 +15076,9 @@ async function drainRenderBarcodeSheet(rows) {
     fr.id = 'bcSheetFrame';
     fr.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;border:none;z-index:-9999;visibility:hidden';
     document.body.appendChild(fr);
-    fr.onload = () => setTimeout(() => {
+    fr.onload = () => GMTPrintWhenReady(fr.contentWindow, () => {
         try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (_) {}
-    }, 350);
+    });   /* (PRT-F01) */
     fr.srcdoc = html;
     setTimeout(() => { const x = document.getElementById('bcSheetFrame'); if (x) x.remove(); }, 120000);
 
@@ -16079,6 +16081,127 @@ window.switchAppMode = function(mode) {
    باركودات، فأعمل صفحة PDF يطبعهم ويلصقهم».
    ملصق لكل **قطعة** (تتكرّر بعدد الكمية) · CODE128 حقيقي · شبكة قابلة للقصّ.
    ═══════════════════════════════════════════════════════════════════════ */
+/* (PRT-D03 · المالك seq B1644) بنود الملصقات لفاتورة نقل أو أكتر — مصدر واحد، قراءة فقط. */
+async function stLabelItemsFor(ids){
+  ids = (ids || []).map(String).filter(Boolean);
+  if (!ids.length) return { items: [], noBc: [] };
+  let rows = [];
+  try {
+    const res = await sbFetch('GET', `/rest/v1/stock_transfer_items?transfer_id=in.(${ids.map(encodeURIComponent).join(',')})&select=*`);
+    rows = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
+  } catch(e) { rows = []; }
+  const num = id => { const t = allStockTransfers.find(x => String(x.id) === String(id)); return (t && t.transfer_number) || ('#' + id); };
+  const items = [], noBc = [];
+  rows.forEach(it => {
+    const q = Math.max(1, parseInt(it.qty, 10) || 1);
+    const row = { transfer_id: it.transfer_id, from: num(it.transfer_id), product_id: it.product_id || null, name: it.product_name || '', barcode: String(it.barcode || '').trim(), qty: q };
+    (row.barcode ? items : noBc).push(row);
+  });
+  return { items, noBc };
+}
+window.stLabelItemsFor = stLabelItemsFor;
+
+/* (PRT-D03) اختيار عدّة فواتير للطباعة دون تعديل بياناتها. */
+const stML = { ids: new Set(), extra: [], counts: {}, dest: '', st: 'open', q: '', last: null, request: 0 };
+window.stML = stML;
+function stMlStatus(t){
+  if(t.status==='pending') return 'في الطريق';
+  if(t.status==='needs_settlement') return 'تحتاج تسوية';
+  if(t.status==='received') return 'مستلمة';
+  return String(t.status||'');
+}
+function stCloseMultiLabels(){ const r=document.getElementById('st-mlabels'); if(r) r.remove(); }
+function stMlSummary(){
+  const n=stML.ids.size, k=stML.extra.reduce((a,x)=>a+(Number(x.qty)||0),0), total=stML.last?stML.last.total:0;
+  const el=document.getElementById('st-ml-sum'); if(el) el.textContent='محدّد: '+n+' فاتورة · '+k+' قطعة إضافية · المجموع '+total+' ملصق';
+  const b=document.getElementById('st-ml-print'); if(b){ b.disabled=!total; b.textContent='🖨️ طباعة '+total+' ملصق'; b.title=total?'طباعة الملصقات المحدّدة':'حدّد فاتورة أو ضيف قطعة'; }
+}
+async function stMlCounts(list){
+  const missing=list.filter(t=>stML.counts[t.id]==null);
+  if(!missing.length) return false;
+  const ids=missing.map(t=>encodeURIComponent(String(t.id))).join(',');
+  try{
+    const res=await sbFetch('GET','/rest/v1/stock_transfer_items?transfer_id=in.('+ids+')&select=transfer_id,qty');
+    const rows=Array.isArray(res?.data)?res.data:(Array.isArray(res)?res:[]);
+    missing.forEach(t=>stML.counts[t.id]=0);
+    rows.forEach(r=>{ stML.counts[r.transfer_id]=(stML.counts[r.transfer_id]||0)+(Number(r.qty)||0); });
+  }catch(e){ missing.forEach(t=>{stML.counts[t.id]='؟';}); }
+  return true;
+}
+function stMlRender(){
+  const host=document.getElementById('st-ml-list'); if(!host) return;
+  let list=(allStockTransfers||[]).filter(t=>t.status!=='cancelled');
+  if(stML.dest) list=list.filter(t=>String(t.to_branch)===String(stML.dest));
+  if(stML.st==='open') list=list.filter(t=>t.status==='pending'||t.status==='needs_settlement');
+  else if(stML.st!=='all') list=list.filter(t=>t.status===stML.st && (stML.st!=='received'||(t.received_at && new Date(t.received_at)>=GMTClock.dayStart())));
+  const q=stML.q.trim().toLowerCase(); if(q) list=list.filter(t=>String(t.transfer_number||'').toLowerCase().includes(q)||String(t.title||'').toLowerCase().includes(q));
+  list.sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)); list=list.slice(0,80);
+  host.innerHTML=list.length?list.map(t=>'<label style="display:flex;flex-wrap:wrap;gap:6px;min-width:0;align-items:center;padding:9px;border-bottom:1px solid var(--border);font-size:12px"><input type="checkbox" data-ml-id="'+escHtml(t.id)+'" '+(stML.ids.has(String(t.id))?'checked':'')+'><b>'+escHtml(t.transfer_number||'—')+'</b><span>'+escHtml(t.from_branch_name||'')+' ← '+escHtml(t.to_branch_name||'')+'</span><span>'+escHtml(stMlStatus(t))+'</span><span>'+escHtml(t.title||'')+'</span><small>'+escHtml(stML.counts[t.id]==null?'…':String(stML.counts[t.id]))+' قطعة</small></label>').join(''):'<div style="padding:16px;text-align:center;color:var(--text3)">'+(stTransfersLoaded?'ما في فواتير بهالفلتر':'جاري تحميل الفواتير…')+'</div>';
+  host.querySelectorAll('[data-ml-id]').forEach(el=>el.addEventListener('change',()=>{const id=String(el.dataset.mlId); if(el.checked)stML.ids.add(id);else stML.ids.delete(id); stMlPreview();}));
+  stMlCounts(list).then(changed=>{ if(changed && document.getElementById('st-ml-list')) stMlRender(); });
+  stMlSummary();
+}
+function stOpenMultiLabels(){
+  if(document.getElementById('st-mlabels')) return;
+  const cols=stBranchCols(); const def=cols.find(c=>window.GMTBranch && (GMTBranch.isMgmt(c.key)||GMTBranch.isMgmt(c.displayName)));
+  stML.dest=def?String(def.key):''; stML.st='open'; stML.q='';
+  const root=document.createElement('div'); root.id='st-mlabels'; root.setAttribute('role','dialog'); root.setAttribute('aria-modal','true'); root.setAttribute('data-gmt-modal',''); root.style.cssText='position:fixed;inset:0;width:100vw;max-width:100vw;min-width:0;box-sizing:border-box;z-index:99990;background:var(--surface,#fff);display:flex;flex-direction:column;overflow:hidden;padding:12px;gap:10px;'; root._gmtClose=stCloseMultiLabels;
+  root.innerHTML='<div style="display:flex;align-items:center;gap:10px"><button type="button" class="btn btn-ghost btn-sm" onclick="stCloseMultiLabels()">→ رجوع</button><b>🏷️ باركودات عدّة فواتير</b></div><div style="font-size:11px;color:var(--text3)">بتختار الفواتير وبتنطبع باركوداتها بورقة وحدة — الفواتير ما بتتغيّر ولا بتنمدج</div><div style="display:flex;flex-wrap:wrap;gap:8px;min-width:0"><select id="st-ml-dest" style="max-width:100%"><option value="">كلّ الفروع</option>'+cols.map(c=>'<option value="'+escHtml(c.key)+'">'+escHtml(c.displayName||c.key)+'</option>').join('')+'</select><button type="button" data-st="open" class="btn btn-ghost btn-sm">الكلّ المفتوح</button><button type="button" data-st="pending" class="btn btn-ghost btn-sm">🟡 في الطريق</button><button type="button" data-st="needs_settlement" class="btn btn-ghost btn-sm">🧾 تحتاج تسوية</button><button type="button" data-st="received" class="btn btn-ghost btn-sm">✅ مستلمة اليوم</button><input id="st-ml-q" type="search" placeholder="رقم الفاتورة أو العنوان…" style="max-width:100%;flex:1;min-width:120px"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="st-ml-all" class="btn btn-ghost btn-sm">تحديد كلّ الظاهر</button><button type="button" id="st-ml-none" class="btn btn-ghost btn-sm">مسح التحديد</button></div><div id="st-ml-list" style="flex:1;min-width:0;max-width:100%;width:100%;overflow:auto;min-height:0;border:1px solid var(--border);border-radius:10px"></div><div id="st-ml-extra" style="min-width:0;max-width:100%;width:100%;max-height:150px;overflow:auto"><b>➕ قطع إضافية (بلا فاتورة — بتنطبع بس، ما بتنكتب بأيّ فاتورة)</b><div style="display:flex;gap:6px;flex-wrap:wrap"><input id="st-ml-pq" type="search" placeholder="اسم المنتج أو الباركود…" style="max-width:100%;flex:1;min-width:120px"></div><div id="st-ml-presults"></div><div id="st-ml-extras"></div></div><div id="st-ml-preview" style="min-width:0;max-width:100%;width:100%;max-height:170px;overflow:auto"></div><div style="position:sticky;bottom:0;background:var(--surface,#fff);padding:8px;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><span id="st-ml-sum">محدّد: 0 فاتورة</span><button type="button" class="btn btn-primary" id="st-ml-print" disabled>🖨️ طباعة</button></div>';
+  document.body.appendChild(root);
+  const dest=root.querySelector('#st-ml-dest'); dest.value=stML.dest; dest.addEventListener('change',()=>{stML.dest=dest.value;stMlRender();});
+  root.querySelectorAll('[data-st]').forEach(b=>b.addEventListener('click',()=>{stML.st=b.dataset.st;stMlRender();}));
+  root.querySelector('#st-ml-q').addEventListener('input',e=>{stML.q=e.target.value;stMlRender();});
+  root.querySelector('#st-ml-pq').addEventListener('input',stMlProductSearch);
+  root.querySelector('#st-ml-all').addEventListener('click',()=>{root.querySelectorAll('[data-ml-id]').forEach(e=>stML.ids.add(String(e.dataset.mlId)));stMlRender();});
+  root.querySelector('#st-ml-none').addEventListener('click',()=>{stML.ids.clear();stMlRender();});
+  root.querySelector('#st-ml-print').addEventListener('click',stMlPrint);
+  stMlRender();
+}
+window.stOpenMultiLabels=stOpenMultiLabels; window.stCloseMultiLabels=stCloseMultiLabels; window.stMlRender=stMlRender;
+
+function stMlProductSearch(){
+  const q=(document.getElementById('st-ml-pq')||{}).value||''; const host=document.getElementById('st-ml-presults'); if(!host)return;
+  if(!q.trim()){host.innerHTML='';return;}
+  let found=[];
+  try{ found=window.GMTSuggest&&GMTSuggest.filterProducts?GMTSuggest.filterProducts(q,allProducts||[]):(allProducts||[]).filter(p=>(String(p.name||'')+' '+String(p.barcode||'')).toLowerCase().includes(q.toLowerCase())); }catch(_){found=[];}
+  host.innerHTML=(found||[]).slice(0,8).map(p=>'<button type="button" data-ml-add="'+escHtml(p.id)+'" class="btn btn-ghost btn-sm" style="margin:3px">+ '+escHtml(p.name||'منتج')+'</button>').join('')||'<small>ما لقيت منتج مطابق</small>';
+  host.querySelectorAll('[data-ml-add]').forEach(b=>b.addEventListener('click',()=>stMlAddExtra(b.dataset.mlAdd,1)));
+}
+function stMlAddExtra(id,qty){
+  const p=(allProducts||[]).find(x=>String(x.id)===String(id)); if(!p){showToast('المنتج غير موجود','warning');return;}
+  const old=stML.extra.find(x=>String(x.product_id)===String(id)); if(old) old.qty+=Math.max(1,parseInt(qty,10)||1);
+  else stML.extra.push({product_id:p.id,name:p.name||'',barcode:String(p.barcode||'').trim(),qty:Math.max(1,parseInt(qty,10)||1)});
+  stMlPreview();
+}
+async function stMlPreview(){
+  const token=++stML.request; const ids=[...stML.ids];
+  const got=await stLabelItemsFor(ids); if(token!==stML.request)return stML.last;
+  const rows=got.items.map(x=>({name:x.name,barcode:x.barcode,qty:x.qty,from:x.from}));
+  const noBc=got.noBc.map(x=>({name:x.name,barcode:'',qty:x.qty,from:x.from,product_id:x.product_id}));
+  stML.extra.forEach(x=>{const r={name:x.name,barcode:x.barcode,qty:Math.max(1,parseInt(x.qty,10)||1),from:'قطع إضافية',product_id:x.product_id};(r.barcode?rows:noBc).push(r);});
+  const merged=new Map(); rows.forEach(x=>{const k=x.barcode; if(!merged.has(k))merged.set(k,{name:x.name,barcode:k,qty:0,from:new Set()}); const r=merged.get(k);r.qty+=x.qty;String(x.from||'').split('، ').filter(Boolean).forEach(v=>r.from.add(v));});
+  const finalRows=[...merged.values()].map(x=>({name:x.name,barcode:x.barcode,qty:x.qty,from:[...x.from].join('، ')}));
+  const total=finalRows.reduce((a,x)=>a+x.qty,0); stML.last={rows:finalRows,noBc,total};
+  const host=document.getElementById('st-ml-preview'); if(host){
+    const trs=finalRows.map(x=>'<tr><td>'+escHtml(x.name)+'</td><td dir="ltr">'+escHtml(x.barcode)+'</td><td>'+escHtml(x.from)+'</td><td>'+x.qty+'</td></tr>').join('');
+    const warn=noBc.length?'<div style="background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:8px;margin-top:8px;color:#92400e"><b>⚠️ بنود بلا باركود — ما رح تنطبع:</b>'+noBc.map(x=>'<div>'+escHtml(x.name)+' · '+escHtml(x.from)+' '+(x.product_id?'<button type="button" onclick="openProductModal(\''+escHtml(x.product_id)+'\')">فتح المنتج</button>':'(ما إله منتج مربوط)')+'</div>').join('')+'</div>':'';
+    host.innerHTML='<b>المعاينة</b><table style="width:100%;max-width:100%;table-layout:fixed;word-break:break-word;border-collapse:collapse;font-size:11px"><thead><tr><th>المنتج</th><th>الباركود</th><th>من</th><th>العدد</th></tr></thead><tbody>'+trs+'</tbody></table>'+warn;
+  }
+  const ex=document.getElementById('st-ml-extras'); if(ex) ex.innerHTML=stML.extra.map((x,i)=>'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span>'+escHtml(x.name)+' · '+(x.barcode?escHtml(x.barcode):'بلا باركود')+'</span><input type="number" min="1" value="'+x.qty+'" data-ml-xq="'+i+'" style="width:76px"><button type="button" data-ml-xdel="'+i+'" title="إزالة القطعة الإضافية">✕</button></div>').join('');
+  if(ex){ex.querySelectorAll('[data-ml-xq]').forEach(el=>el.addEventListener('change',()=>{stML.extra[Number(el.dataset.mlXq)].qty=Math.max(1,parseInt(el.value,10)||1);stMlPreview();}));ex.querySelectorAll('[data-ml-xdel]').forEach(el=>el.addEventListener('click',()=>{stML.extra.splice(Number(el.dataset.mlXdel),1);stMlPreview();}));}
+  stMlSummary(); return stML.last;
+}
+function stMlPrint(){
+  const L=(stML.last&&stML.last.rows)||[]; if(!L.length){showToast('حدّد فاتورة أو ضيف قطعة قبل الطباعة','warning');return;}
+  const nums=[...stML.ids].map(id=>{const t=(allStockTransfers||[]).find(x=>String(x.id)===String(id));return t&&t.transfer_number||('#'+id);});
+  const extraN=stML.extra.reduce((a,x)=>a+(Number(x.qty)||0),0), total=stML.last.total;
+  const r=GMTLabels.openSheet(L.map(x=>({name:x.name,barcode:x.barcode,qty:x.qty})),{title:'ملصقات — '+nums.join('، ')+(extraN?' + قطع إضافية':'')});
+  if(r===null){showToast('اسمح بالنوافذ المنبثقة للطباعة','warning');return;}
+  try{window.GMTAudit&&GMTAudit.log({action:'labels_print',entity:'branch_stock_transfers',entityId:[...stML.ids].join(','),entityName:nums.join('، '),reason:'طُبعت باركودات الفواتير '+(nums.join('، ')||'—')+(extraN?' + '+extraN+' قطعة إضافية':'')+' — '+total+' ملصق'});}catch(_){}
+  showToast('🖨️ انفتحت ورقة '+total+' ملصق','success');
+}
+window.stMlAddExtra=stMlAddExtra; window.stMlPreview=stMlPreview; window.stMlPrint=stMlPrint;
+
 async function printTransferLabels(transferId){
   if(!transferId) return;
   const t = allStockTransfers.find(x=>String(x.id) === String(transferId)) || stCurrentDetail;
@@ -16089,14 +16212,10 @@ async function printTransferLabels(transferId){
   win.document.close();
 
   showLoading('جارٍ تجهيز الملصقات…');
-  let items=[];
-  try{
-    const res = await sbFetch('GET', `/rest/v1/stock_transfer_items?transfer_id=eq.${transferId}&select=*`);
-    items = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
-  }catch(e){}
+  const _got = await stLabelItemsFor([transferId]);   /* (PRT-D03) */
   hideLoading();
-
-  const withBc = items.filter(i=>i.barcode);
+  const withBc = _got.items.map(r => ({ product_name: r.name, barcode: r.barcode, qty: r.qty }));
+  if (_got.noBc.length) showToast('⚠️ ' + _got.noBc.length + ' بند بلا باركود ما انطبع: ' + _got.noBc.slice(0, 3).map(r => r.name).join('، ') + (_got.noBc.length > 3 ? '…' : ''), 'warning');
   if(!withBc.length){
     win.document.open();
     win.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"></head><body style="font-family:Arial;padding:40px;text-align:center;color:#991b1b"><h3>لا توجد باركودات في هذه الفاتورة</h3><p style="color:#526077">أضف باركودات للمنتجات ثم أعد المحاولة.</p></body></html>');
@@ -16159,7 +16278,7 @@ async function printTransferLabels(transferId){
   function draw(){
     document.querySelectorAll('svg.bc-svg').forEach(function(el){
       var c=el.getAttribute('data-code')||''; if(!c) return;
-      try{ JsBarcode(el,c,{format:'CODE128',width:1.1,height:22,displayValue:true,fontSize:8,margin:0,textMargin:0}); }
+      try{ JsBarcode(el,c,{format:'CODE128',width:1.1,height:22,displayValue:true,fontSize:8,margin:0,marginLeft:11,marginRight:11,textMargin:0 /* (PRT-F02) */}); }
       catch(e){ var s=document.createElement('span'); s.style.fontSize='9px'; s.textContent=c; el.replaceWith(s); }
     });
     __gmtPrintReady(function(){window.print();});   /* (TASK-A0535) ينتظر الصور والخطوط لا 600ms ثابتة */

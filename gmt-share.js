@@ -87,10 +87,8 @@
       fr.onload = function () {
         try {
           var w = fr.contentWindow;
-          setTimeout(function () {
-            try { w.focus(); w.print(); } catch (e) {}
-            finish();
-          }, 260);
+          var go = function () { try { w.focus(); w.print(); /* GMTPrintWhenReady callback */ } catch (e) {} finish(); };   /* (PRT-F01) */
+          if (typeof global.GMTPrintWhenReady === 'function') global.GMTPrintWhenReady(w, go, { timeout: 7000 }); else setTimeout(go, 260);
         } catch (e) { finish(); }
       };
       setTimeout(finish, 9000);                 /* حارسٌ زمني — لا تعليق */

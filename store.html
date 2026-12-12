@@ -435,6 +435,8 @@ window.GMT_PUBLIC = 1;</script>
 })();
 </script>
 <!-- ══ MAIN ═══════════════════════════════════ -->
+<!-- (STO-F32) أثناء البحث: النتائج وحدها تحت خانة البحث -->
+<style>#main-content.gmt-searching>:not([data-container="products-area"]),#main-content.gmt-searching>[data-container="products-area"]>:not(#search-results-section){display:none!important}</style>
 <main id="main-content">
     <!-- [1] Main Banner Only — no promo banner -->
     <section class="px-4 mt-3" id="main-banner-section">
@@ -2670,6 +2672,7 @@ window.performSearch=function(query){
     const q=query.trim();
     const area=document.querySelector('[data-container="products-area"]');
     if(!q){showAllProducts();return;}
+document.getElementById('main-content').classList.add('gmt-searching'); /* (STO-F32) */
     area.querySelectorAll('section[data-category-section]').forEach(s=>s.style.display='none');
     { const ew=document.getElementById('store-endless'); if(ew) ew.style.display='none'; }
     const hits=new Map(); store.products.forEach(p=>{ const h=_srHit(q,p); if(h.hit) hits.set(p.id,h); });
@@ -2699,7 +2702,7 @@ window.performSearch=function(query){
     temp=document.createElement('section'); temp.id='search-results-section'; temp.className='mt-6';
     const bindF=()=>{ temp.querySelectorAll('[data-srf]').forEach(el=>el.addEventListener('change',()=>{ const k=el.dataset.srf; F[k]=el.type==='checkbox'?el.checked:el.value; window.performSearch(query); })); };
     _sndSearch(matched.length);   /* (TASK-B0406 · REQ-0286) صوت نتيجة البحث بعد توقّف الكتابة */
-    if(!matched.length){temp.innerHTML=(all.length?filtHtml:'')+sayHtml+`<div class="text-center py-10 text-gray-400 px-4"><i class="ph ph-magnifying-glass text-4xl block mb-2 opacity-40"></i><p class="text-sm">${all.length?'لا نتائج بهذه الفلاتر — غيّرها':'لا توجد نتائج لـ "'+escHtml(query)+'"'}</p></div>`;area.appendChild(temp);bindF();return;}
+    if(!matched.length){temp.innerHTML=(all.length?filtHtml:'')+sayHtml+`<div class="text-center py-10 text-gray-400 px-4"><i class="ph ph-magnifying-glass text-4xl block mb-2 opacity-40"></i><p class="text-sm">${all.length?'لا نتائج بهذه الفلاتر — غيّرها':'لا توجد نتائج لـ "'+escHtml(query)+'"'}</p></div>`;area.appendChild(temp);if(!all.length&&window.gmtNoResultHelp)gmtNoResultHelp(temp,query);bindF();return;}
     temp.innerHTML=`<h3 class="font-medium text-[18px] px-4 mb-4">نتائج البحث (${matched.length}${matched.length!==all.length?' من '+all.length:''})</h3>`+filtHtml+sayHtml+`<div class="grid grid-cols-2 gap-3 px-4 pb-6 sr-row"></div>`;   /* (B1525) شبكة بدل سطر أفقي — كلّ النتائج بتبيّن */
     bindF();
     const row=temp.querySelector('.sr-row');
@@ -2723,6 +2726,7 @@ window.performSearch=function(query){
    لقسم #offers-section (وهو غير موجود بالصفحة أصلاً) — وكانت تُلغى بصمت بالنسخة
    الثانية المعرَّفة لاحقاً بنفس الاسم. فخّ صيانة: أي تعديل عليها لا يظهر له أثر. */
 function showAllProducts(){
+    document.getElementById('main-content').classList.remove('gmt-searching'); /* (STO-F32) */
     document.querySelector('[data-container="products-area"]').querySelectorAll('section[data-category-section]').forEach(s=>s.style.display='');
     const t=document.getElementById('search-results-section'); if(t)t.remove();
     document.querySelectorAll('[data-sr-hid]').forEach(el=>{ el.style.display=''; delete el.dataset.srHid; });
@@ -4342,6 +4346,50 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261103a"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-pwa.js?v=20261202b82"></script>
+<script>
+/* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
+(function(){
+const el=(t,css,txt)=>{const e=document.createElement(t);if(css)e.style.cssText=css;if(txt)e.textContent=txt;return e};
+const SKIP=/^(هل|عندكم|لديكم|يوجد|في|بدي|أريد|اريد|ما|كم|سعر|من|على|عن|مرحبا|السلام|عليكم|أقل|اقل|تحت|دولار)$/;
+function find(q){
+ q=q.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+ const max=+((q.match(/(?:أقل من|اقل من|تحت|بحدود)\s*\$?(\d+)/)||[])[1]||0);
+ const ws=q.toLowerCase().split(/[\s؟?،,.$]+/).filter(w=>w.length>1&&!SKIP.test(w)&&!(max&&+w===max));
+ if(!ws.length&&!max)return[];
+ return store.products.filter(p=>{const h=[p.name,p.short_name,p.alt_names,p.description].join(' ').toLowerCase();
+  return ws.every(w=>h.includes(w.replace(/^ال/,'')))&&(!max||(+p.price>0&&+p.price<=max))}).sort((a,b)=>(+b.stock>0)-(+a.stock>0)).slice(0,5);
+}
+const fab=el('button','position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;background:#111;color:#fff;border:0;border-radius:999px;padding:10px 16px;min-height:44px;font:700 13px Cairo,sans-serif','اسأل المتجر');
+fab.id='gmt-ask-btn';fab.type='button';
+fab.onclick=()=>{
+ const m=el('div','position:fixed;inset:0;z-index:999;background:#0007;display:flex;align-items:flex-end;justify-content:center');m.id='gmt-ask';m.setAttribute('data-gmt-modal','');m.dir='rtl';
+ const s=el('div','background:#fff;color:#111;width:100%;max-width:520px;height:75%;border-radius:18px 18px 0 0;display:flex;flex-direction:column;font:14px Cairo,sans-serif');
+ const head=el('div','display:flex;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #eee;font-weight:800','اسأل المتجر');
+ const x=el('button','border:0;background:none;font-size:20px;min-width:44px;min-height:44px','×');x.title='إغلاق';x.onclick=()=>m.remove();head.append(x);
+ const log=el('div','flex:1;overflow-y:auto;padding:12px 16px');
+ const say=(t,me)=>log.append(el('p',`margin:6px 0;padding:8px 12px;border-radius:12px;background:${me?'#D5001C':'#f4f4f5'};color:${me?'#fff':'#111'}`,t));
+ const f=el('form','display:flex;gap:8px;padding:10px 12px');const i=el('input','flex:1;min-width:0;border:1px solid #ddd;border-radius:12px;padding:10px;font:inherit');i.placeholder='مثال: بطارية أقل من 50';
+ const go=el('button','border:0;border-radius:12px;background:#111;color:#fff;padding:0 16px','إرسال');f.append(i,go);
+ f.onsubmit=e=>{e.preventDefault();const q=i.value.trim();if(!q)return;i.value='';say(q,1);const r=find(q);
+  say(r.length?'هذه أقرب المنتجات إلى طلبك:':'لم نجد منتجاً مطابقاً. جرّب اسم المنتج أو الماركة، أو تواصل معنا.');
+  if(!r.length)log.append(gmtWaBtn(q));
+  r.forEach(p=>{const b=el('button','display:block;width:100%;text-align:right;border:1px solid #eee;border-radius:12px;background:#fff;padding:10px;margin:4px 0;font:inherit',p.name+' — '+(+p.price>0?'$'+(+p.price).toFixed(2):'السعر عند الطلب')+(+p.stock>0?' — متوفر':''));b.type='button';b.onclick=()=>{m.remove();openProductModal(p.id)};log.append(b)});
+  log.scrollTop=log.scrollHeight};
+ say('مرحباً بك. اكتب ما تبحث عنه.');s.append(head,log,f);m.append(s);document.body.append(m);i.focus();
+};
+document.body.append(fab);
+})();
+/* (STO-F32) «لا نتيجة»: اقتراحات متوفّرة + سؤال المتجر على واتساب برقمه المعدّ */
+window.gmtWaBtn=function(q){const b=document.createElement('button');b.type='button';b.className='gmt-wa';b.textContent='اسألنا على واتساب';
+ b.style.cssText='display:block;width:100%;border:0;border-radius:12px;background:#111;color:#fff;padding:10px;margin:8px 0;font:inherit';
+ b.onclick=()=>{const u='https://wa.me/'+CONFIG.WHATSAPP_NUMBER+'?text='+encodeURIComponent('مرحباً، أبحث عن: '+q);window.GMTOpenExt?GMTOpenExt(u):window.open(u,'_blank','noopener')};return b};
+window.gmtNoResultHelp=function(box,q){
+ const ws=String(q).toLowerCase().split(/\s+/).filter(w=>w.length>2),av=store.products.filter(p=>+p.stock>0),near=av.filter(p=>ws.some(w=>String(p.name).toLowerCase().includes(w)));
+ const d=document.createElement('div');d.className='px-4 pb-6';d.style.padding='0 16px 24px';d.append(gmtWaBtn(q));
+ const list=(near.length?near:av).slice(0,4);if(list.length){const h=document.createElement('p');h.textContent='قد يهمك';h.style.fontWeight='700';d.append(h)}
+ list.forEach(p=>{const b=document.createElement('button');b.type='button';b.className='gmt-sug';b.textContent=p.name+(+p.price>0?' — $'+(+p.price).toFixed(2):'');b.style.cssText='display:block;width:100%;text-align:right;border:1px solid #eee;border-radius:12px;background:#fff;color:#111;padding:10px;margin:4px 0;font:inherit';b.onclick=()=>openProductModal(p.id);d.append(b)});
+ box.append(d)};
+</script>
 <script src="gmt-store-onboard.js?v=20261203b89"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
 <script src="gmt-store-ref.js?v=20261203b93"></script>   <!-- (seq B1326 · STO-D04/D06) «رشّح لصديق» -->
 <script src="gmt-store-account.js?v=20261203b94"></script>   <!-- (seq B1328 · STO-D10/D12) «حسابي» + «شارك ستوري» -->

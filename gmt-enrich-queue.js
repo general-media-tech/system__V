@@ -189,30 +189,55 @@
   }
   function kNorm(k) { return String(k || '').replace(/[\u064B-\u065F\u0640]/g, '').replace(/^ال/, '').replace(/[\s·:()\/\-]+/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').toLowerCase(); }
   /* مواصفات الجرد الموجودة أوّلاً (بمفاتيحها) ثمّ ما جاء به العقل ولم يكن موجوداً */
-  /* (TASK-0206 · المالك seq 135 «تقريبي … الكلمة محظورة») بندٌ تقديريّ أو «غير متوفر» لا يظهر في المراجعة ولا يُحفظ — ولو كان في الجرد من قبل */
-  var UNSURE = /تقريب|approx|typical|نموذجي|غير\s*(متوفر|متوفّر|متاح|محدد|محدّد|معروف|مطبق|مطبّق)|\bN\/?A\b|unknown/i;
-  function sure(k, v) { return !UNSURE.test(String(v || '')) && !UNSURE.test(String(k || '')); }
+  /* (CAT-R16a · المالك seq 164) التقدير لا يعني غياب المعلومة: ننظّف الكلمة ونحفظ علامةً منفصلة؛ نحذف المجهول فقط. */
+  var NOINFO = /غير\s*(متوفر|متوفّر|متاح|محدد|محدّد|معروف|مطبق|مطبّق)|\bN\/?A\b|unknown/i;
+  function cleanSpec(v) {
+    var raw = sval(v);
+    if (global.GMTSpecs && typeof global.GMTSpecs.clean === 'function') return global.GMTSpecs.clean(raw);
+    return { value: raw, approx: false };
+  }
+  function sure(k, v) { return !NOINFO.test(String(v || '')) && !NOINFO.test(String(k || '')); }
   /* (المالك seq 205 «منتجات معبّأة تلقائياً … ارجع اعيد مره اخرى عليها لانه التعبئة الموجودة كلها سيئة»)
      «🔁 أعد التجهيز من جديد» (S.fresh): الجديد من العقل **يحلّ محلّ** القديم — لا يُعرض القديم أوّلاً ولا يحجب صفوف الجديد بالاسم نفسه
      (كان القديم يغلب فيبقى السيّئ كما هو). القديم يبقى ظاهراً للاطّلاع مع «↩️ أرجعه» (oldRows). */
   function isFresh() { return !!(S && S.fresh); }
+  /* (CAT-R16a) استرجاع مواصفات الجرد القديمة بعد تنظيف القيمة وحمل علامة التقدير. */
   function oldRows(p) {
-    var base = asObj(p.specs), out = [];
-    Object.keys(base).forEach(function (k) { if (k.indexOf('__') === 0) return; var v = sval(base[k]); if (v && sure(k, v)) out.push({ k: k, v: v }); });
+    var base = asObj(p.specs), approx = Array.isArray(base.__approx) ? base.__approx.map(String) : [], out = [];
+    Object.keys(base).forEach(function (k) {
+      if (k.indexOf('__') === 0) return;
+      var c = cleanSpec(base[k]), v = c.value;
+      if (v && sure(k, v)) out.push({ k: k, v: v, ax: !!c.approx || approx.indexOf(k) !== -1 });
+    });
     return out;
   }
   /* لم يأتِ العقل بمواصفات (فشل/فارغ) ⇒ لا يُمسح القديم بالحفظ: يبقى كما هو */
-  function replacing(r) { return isFresh() && !!(r && r.specs && r.specs.some(function (x) { return x && x.k && x.v && sure(x.k, x.v); })); }
+  function replacing(r) { return isFresh() && !!(r && r.specs && r.specs.some(function (x) { var c = x && cleanSpec(x.v); return x && x.k && c && c.value && sure(x.k, c.value); })); }
   function oldDesc(p) { return isFresh() ? '' : sval(asObj(p.specs).__desc); }
+  /* (CAT-R16a) دمج القديم والجديد مع إبقاء حالة التقدير منفصلة عن نص المواصفة. */
   function specRows(p, r) {
-    var base = replacing(r) ? {} : asObj(p.specs), have = {}, out = [];
-    Object.keys(base).forEach(function (k) { if (k.indexOf('__') === 0) return; var v = sval(base[k]); if (!v || !sure(k, v)) return; have[kNorm(k)] = 1; out.push({ k: k, v: v, orig: k }); });
-    ((r && r.specs) || []).forEach(function (x) { if (!x || !x.k || !x.v || !sure(x.k, x.v)) return; var n = kNorm(x.k); if (have[n]) return; have[n] = 1; out.push({ k: x.k, v: x.v }); });
+    var base = replacing(r) ? {} : asObj(p.specs), oldApprox = Array.isArray(base.__approx) ? base.__approx.map(String) : [];
+    var have = {}, out = [];
+    Object.keys(base).forEach(function (k) {
+      if (k.indexOf('__') === 0) return;
+      var c = cleanSpec(base[k]), v = c.value;
+      if (!v || !sure(k, v)) return;
+      have[kNorm(k)] = 1; out.push({ k: k, v: v, orig: k, ax: !!c.approx || oldApprox.indexOf(k) !== -1 });
+    });
+    ((r && r.specs) || []).forEach(function (x) {
+      if (!x || !x.k) return;
+      var c = cleanSpec(x.v), v = c.value;
+      if (!v || !sure(x.k, v)) return;
+      var n = kNorm(x.k); if (have[n]) return; have[n] = 1; out.push({ k: x.k, v: v, ax: !!c.approx });
+    });
     return out;
   }
+  /* (CAT-R16a) زرّ ≈ داخلي لا يُكتب نصّه ضمن بيانات المنتج. */
   function rowHTML(s, i) {
+    var ax = !!s.ax;
     return '<div data-spec-row' + (s.orig ? ' data-orig="' + esc(s.orig) + '"' : '') + ' style="display:flex;gap:6px;margin-bottom:6px"><input data-k value="' + esc(s.k) + '" placeholder="الخاصيّة" style="flex:0 0 38%;min-width:0;border:1px solid ' + (s.orig ? '#bfdbfe' : '#e2e8f0') + ';border-radius:8px;padding:7px;font:inherit;font-size:13px">' +
       '<input data-v value="' + esc(s.v) + '" placeholder="القيمة" style="flex:1;min-width:0;border:1px solid #e2e8f0;border-radius:8px;padding:7px;font:inherit;font-size:13px">' +
+      '<button type="button" data-row-ax aria-pressed="' + (ax ? 'true' : 'false') + '" title="≈ قيمة تقديرية — أطفئها بعد التأكّد" style="border:1px solid ' + (ax ? '#fcd34d' : '#e2e8f0') + ';background:' + (ax ? '#fffbeb' : '#f8fafc') + ';color:' + (ax ? '#b45309' : '#9ca3af') + ';border-radius:8px;padding:0 8px;cursor:pointer;font-weight:900">≈</button>' +
       '<button type="button" data-row-del style="border:0;background:#fee2e2;color:#b91c1c;border-radius:8px;padding:0 9px;cursor:pointer">✕</button></div>';
   }
   function field(label, key, val, multi) {
@@ -321,9 +346,10 @@
       '<a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=' + q + '" style="' + a + '">صور Google ↗</a></div>';
   }
   /* (TASK-0256 · المالك seq 175 · 177 «شاشة مراجعة واحدة») نتيجة العقل لمنتجٍ جاهز بصيغة صفحة تعديل المنتج (GMTProductEdit · fillFromAuto) */
+  /* (CAT-R16a) تمرير ax مع صفوف الإثراء إلى محرر المنتج. */
   function prefillOf(it) {
     var r = (it && it.res) || {};
-    return { specs: specRows(it.p, r).filter(function (x) { return !x.orig; }).map(function (x) { return { k: x.k, v: x.v }; }), description_ar: r.desc || '', brand: r.brand || '', model: r.model || '',
+    return { specs: specRows(it.p, r).filter(function (x) { return !x.orig; }).map(function (x) { return { k: x.k, v: x.v, ax: x.ax }; }), description_ar: r.desc || '', brand: r.brand || '', model: r.model || '',
       compat: r.compat || '', aliases_ar: r.aliases_ar || [], aliases_en: r.aliases_en || [], name_en: r.name_en || '', images: r.images || [], source_url: r.source || '' };
   }
   function btn(bg, fg) { return 'border:0;background:' + bg + ';color:' + fg + ';border-radius:10px;padding:10px 14px;font:inherit;font-weight:900;cursor:pointer'; }
@@ -332,10 +358,13 @@
     (add || []).forEach(function (a) { a = String(a || '').trim(); if (a && !list.some(function (x) { return x.toLowerCase() === a.toLowerCase(); })) list.push(a); });
     return list.join('، ');
   }
+  /* (CAT-R16a) قراءة حالة زرّ التقدير عند اعتماد المراجعة. */
   function readCard() {
     var box = S.ov.querySelector('[data-q-card]'), v = function (k) { var el = box.querySelector('[data-f="' + k + '"]'); return el ? el.value.trim() : ''; };
-    var rows = [].map.call(box.querySelectorAll('[data-spec-row]'), function (row) { return { k: row.querySelector('[data-k]').value.trim(), v: row.querySelector('[data-v]').value.trim(), orig: row.getAttribute('data-orig') || '' }; })
-      .filter(function (s) { return s.k && s.v && sure(s.k, s.v); });
+    var rows = [].map.call(box.querySelectorAll('[data-spec-row]'), function (row) {
+      var ax = row.querySelector('[data-row-ax]'), c = cleanSpec(row.querySelector('[data-v]').value.trim());
+      return { k: row.querySelector('[data-k]').value.trim(), v: c.value, orig: row.getAttribute('data-orig') || '', ax: (!!ax && ax.getAttribute('aria-pressed') === 'true') || !!c.approx };
+    }).filter(function (s) { return s.k && s.v && sure(s.k, s.v); });
     var it = curItem(), sl = box.querySelector('[data-store-box] [data-store-line]') || (it && it.store && it.store.loaded && it.store.info) ? [].map.call(box.querySelectorAll('[data-store-box] [data-store-line] [data-t]'), function (x) { return x.textContent.trim(); }).join('\n') : null;
     return { name_en: v('name_en'), brand: v('brand'), model: v('model'), alt: v('alt'), desc: v('desc'), compat: v('compat'), rows: rows, storeDesc: sl };
   }
@@ -378,13 +407,17 @@
   }
   /* الحفظ: أعمدة SQL ٢١/٢٧ نفسها التي تكتبها «مواصفات من علي بابا» — المواصفات (+__desc/__brand/__model) · التوافق · كلمات البحث ·
      الماركة · الأسماء البديلة · المصدر ومن راجع ومتى */
+  /* (CAT-R16a) إعادة بناء __approx من حالة الصفوف الحالية فقط. */
   function buildPatch(it, f) {
     var base = asObj(it.p.specs), specs = {};
-    Object.keys(base).forEach(function (k) { if (k.indexOf('__') === 0) specs[k] = base[k]; });      // الوصف/الماركة/الموديل المحفوظة تبقى ما لم تُستبدل
+    Object.keys(base).forEach(function (k) { if (k.indexOf('__') === 0 && k !== '__approx') specs[k] = base[k]; });      // الوصف/الماركة/الموديل المحفوظة تبقى ما لم تُستبدل
+    var approx = [];
     f.rows.forEach(function (s) {
       if (s.orig && Object.prototype.hasOwnProperty.call(base, s.orig) && s.k === s.orig && sval(base[s.orig]) === s.v) specs[s.orig] = base[s.orig];   // كما هي (ولو مصفوفة)
       else specs[s.k.slice(0, 60)] = s.v.slice(0, 300);
+      if (s.ax) approx.push(s.k.slice(0, 60));
     });
+    if (approx.length) specs.__approx = approx.sort();
     if (f.desc) specs.__desc = f.desc.slice(0, 2000);
     if (f.brand) specs.__brand = f.brand;
     if (f.model) specs.__model = f.model;
@@ -414,6 +447,7 @@
       var im = S.ov.querySelector('[data-q-card] [data-q-main-img]'); if (im) im.src = pub;
     } catch (e) { say('❌ ' + ((e && e.message) || e)); }
   }
+  /* (CAT-R16a) تبديل علامة التقدير دون حذف الصف أو تغيير القيمة. */
   async function onCardClick(e) {
     var it = curItem(); if (!it) return;
     var t = e.target.closest('button, [data-img-file]'); if (!t) return;
@@ -421,8 +455,14 @@
     if (t.hasAttribute('data-old-back')) {
       var rowsEl = box.querySelector('[data-rows]'), haveK = {};
       [].forEach.call(rowsEl.querySelectorAll('[data-k]'), function (x) { haveK[kNorm(x.value)] = 1; });
-      rowsEl.insertAdjacentHTML('beforeend', oldRows(it.p).filter(function (o) { return !haveK[kNorm(o.k)]; }).map(function (o) { return rowHTML({ k: o.k, v: o.v, orig: o.k }); }).join(''));
+      rowsEl.insertAdjacentHTML('beforeend', oldRows(it.p).filter(function (o) { return !haveK[kNorm(o.k)]; }).map(function (o) { return rowHTML({ k: o.k, v: o.v, orig: o.k, ax: o.ax }); }).join(''));
       var dd = t.closest('[data-old-specs]'); if (dd) dd.remove(); return;
+    }
+    if (t.hasAttribute('data-row-ax')) {
+      var on = t.getAttribute('aria-pressed') === 'true';
+      t.setAttribute('aria-pressed', on ? 'false' : 'true');
+      t.style.background = on ? '#f8fafc' : '#fffbeb'; t.style.color = on ? '#9ca3af' : '#b45309'; t.style.borderColor = on ? '#e2e8f0' : '#fcd34d';
+      return;
     }
     if (t.hasAttribute('data-row-add')) { box.querySelector('[data-rows]').insertAdjacentHTML('beforeend', rowHTML({ k: '', v: '' })); return; }
     if (t.hasAttribute('data-row-del')) { t.closest('[data-spec-row]').remove(); return; }

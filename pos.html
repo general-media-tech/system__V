@@ -4327,7 +4327,7 @@ function openPrintA4() {
     if (!win) { showToast('⚠️ السماح بالنوافذ المنبثقة مطلوب', 'err'); return; }
     win.document.write(finalHtml);
     win.document.close();
-    (window.GMTPrintWhenReady ? GMTPrintWhenReady : function (w, cb) { setTimeout(cb, 1200); })(win, function(){ try { win.focus(); win.print(); } catch(e){} });   /* (TASK-A0579) بعد تحميل الصور */
+    GMTPrintWhenReady /* (PRT-F01) */(win, function(){ try { win.focus(); win.print(); } catch(e){} });   /* (TASK-A0579) بعد تحميل الصور */
   } catch(e) {
     showToast('خطأ في الطباعة: ' + e.message, 'err');
     console.error('openPrintA4:', e);
@@ -4384,7 +4384,7 @@ function openPrintThermal() {
     if (!win) { showToast('⚠️ السماح بالنوافذ المنبثقة مطلوب', 'err'); return; }
     win.document.write(finalHtml);
     win.document.close();
-    (window.GMTPrintWhenReady ? GMTPrintWhenReady : function (w, cb) { setTimeout(cb, 1200); })(win, function(){ try { win.focus(); win.print(); } catch(e){} });   /* (TASK-A0579) بعد تحميل الصور */
+    GMTPrintWhenReady /* (PRT-F01) */(win, function(){ try { win.focus(); win.print(); } catch(e){} });   /* (TASK-A0579) بعد تحميل الصور */
   } catch(e) {
     showToast('خطأ في الطباعة الحرارية: ' + e.message, 'err');
     console.error('openPrintThermal:', e);
@@ -4496,7 +4496,7 @@ async function printHistoricalInvoice(invoiceRow, format) {
       if (win.closed) return;
       win.document.open(); win.document.write(finalHtml);
       win.document.close();
-      (window.GMTPrintWhenReady ? GMTPrintWhenReady : function (w, cb) { setTimeout(cb, 1200); })(win, () => { try { win.focus(); win.print(); } catch(e){} });   /* (TASK-A0579) */
+      GMTPrintWhenReady /* (PRT-F01) */(win, () => { try { win.focus(); win.print(); } catch(e){} });   /* (TASK-A0579) */
     } else {
       const itemsHtml = buildRowsB(pseudoItems);
       data.ITEMS_ROWS = itemsHtml;
@@ -4506,7 +4506,7 @@ async function printHistoricalInvoice(invoiceRow, format) {
       if (win.closed) return;
       win.document.open(); win.document.write(finalHtml);
       win.document.close();
-      (window.GMTPrintWhenReady ? GMTPrintWhenReady : function (w, cb) { setTimeout(cb, 1200); })(win, () => { try { win.focus(); win.print(); } catch(e){} });   /* (TASK-A0579) */
+      GMTPrintWhenReady /* (PRT-F01) */(win, () => { try { win.focus(); win.print(); } catch(e){} });   /* (TASK-A0579) */
     }
   } catch(e) {
     try { if (_w && !_w.closed) _w.close(); } catch (_) {}
@@ -6391,16 +6391,15 @@ function changePreviewPrice(id, newPrice) {
 
 function printThermal() {
   const el = document.getElementById('thermal-receipt');
-  if (!el) { window.print(); return; }
+  if (!el) { GMTPrintWhenReady(window, () => window.print(), { thumbs: false });   /* (PRT-F01) */ return; }
   const w = window.open('','_blank','width=380,height=600');
-  if (!w) { window.print(); return; }
+  if (!w) { GMTPrintWhenReady(window, () => window.print(), { thumbs: false });   /* (PRT-F01) */ return; }
   w.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8">
     <style>body{font-family:'Cairo',sans-serif;font-size:12px;margin:0;padding:8px;}
     @media print{body{margin:0;}}</style></head><body>
     ${el.innerHTML}</body></html>`);
   w.document.close();
-  w.focus();
-  setTimeout(()=>{ w.print(); w.close(); }, 400);
+  GMTPrintWhenReady(w, () => { try { w.focus(); w.print(); w.close(); } catch (_) {} });   /* (PRT-F01) */
 }
 
 // ══════════════════════════════════════════
@@ -10312,7 +10311,7 @@ function printDailyClose(p) {
   const win = window.open('', '_blank', 'width=300,height=600');
   if (!win) { showToast('⚠️ فعّل النوافذ المنبثقة للطباعة', 'err'); return; }
   win.document.write(html); win.document.close();
-  setTimeout(() => { try { win.focus(); win.print(); } catch(e){} }, 800);
+  GMTPrintWhenReady(win, () => { try { win.focus(); win.print(); } catch(e){} });   /* (PRT-F01) */
 }
 
 async function openBranchStats() {

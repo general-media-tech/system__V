@@ -183,7 +183,7 @@
     if ((el = e.target.closest('[data-del]'))) { Q.items.splice(+el.dataset.del, 1); paintItems(); render(); return; }
     if (e.target.id === 'q-manual') { Q.items.push({ name: '', qty: 1, price: 0 }); paintItems(); render(); var ins = document.querySelectorAll('#q-items [data-f="name"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
     if (e.target.id === 'q-new') { reset(); paintItems(); render(); return; }
-    if (e.target.id === 'q-print') { var f = $('pv'); try { f.contentWindow.focus(); f.contentWindow.print(); } catch (_) { var w = window.open('', '_blank'); if (w) { w.document.write(GMTInvoiceTpl.quoteHTML(collect(), { autoPrint: true })); w.document.close(); } } return; }
+    if (e.target.id === 'q-print') { var f = $('pv'); try { GMTPrintWhenReady(f.contentWindow, function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (_) {} });   /* (PRT-F01) */ } catch (_) { var w = window.open('', '_blank'); if (w) { w.document.write(GMTInvoiceTpl.quoteHTML(collect(), { autoPrint: true })); w.document.close(); } } return; }
     if (e.target.id === 'q-wa') { var q = collect(), cur = q.currency === 'syp' && q.rate;
       var m = function (v) { return cur ? Math.round(v * q.rate).toLocaleString('en-US') + ' ل.س' : '$' + v.toFixed(2); };
       var sub = q.items.reduce(function (t2, x) { return t2 + (Number(x.price) || 0) * (Number(x.qty) || 1); }, 0);

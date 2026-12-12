@@ -1010,7 +1010,7 @@ window.GMT_INTERNAL = 1;</script>
             <div class="border-t border-gray-100 pt-3">
                 <div class="flex items-center justify-between mb-2">
                     <label class="text-xs text-gray-500 font-medium">خيارات المنتج (variants)</label>
-                    <button type="button" onclick="addVariantGroup()" class="text-xs bg-light text-gray-600 px-3 py-1.5 rounded-[8px] hover:bg-gray-200 flex items-center gap-1">
+                    <!-- (STO-F33) --><button type="button" onclick="gmtChromaColors()" class="text-xs bg-light px-3 py-1.5 rounded-[8px]">ألوان الكروما</button><button type="button" onclick="gmtPrices99()" class="text-xs bg-light px-3 py-1.5 rounded-[8px]">أسعار .99 لكل المتجر</button><button type="button" onclick="gmtPricesUndo()" class="text-xs bg-light px-3 py-1.5 rounded-[8px]">استرجاع الأسعار</button><button type="button" onclick="addVariantGroup()" class="text-xs bg-light text-gray-600 px-3 py-1.5 rounded-[8px] hover:bg-gray-200 flex items-center gap-1">
                         <i class="ph ph-plus text-xs"></i> خيار جديد
                     </button>
                 </div>
@@ -2094,6 +2094,29 @@ function openProdModal(id=null,defaultCatId=null){
 }
 
 let _vc=0;
+/* (STO-F33) بيعبّي الخيارات بس — الحفظ بإيدك */
+window.gmtChromaColors=function(){const p=parseFloat(document.getElementById('prod-price').value);
+ if(!(p>0))return GMTAsk.alert('اكتب سعر المنتج أول');
+ if([...document.querySelectorAll('#prod-variants-container input')].some(i=>i.value==='اللون'))return GMTAsk.alert('خيار اللون موجود');
+ addVariantGroup({name:'اللون',affectsPrice:true,values:['أخضر','أسود','أبيض','الألوان الثلاثة'].map((n,i)=>({name:n,price:+(p+(i===3?19.99:0)).toFixed(2)}))});};
+window.gmtPrices99=async function(){if(gmtPrices99._busy)return;gmtPrices99._busy=1;try{
+ const list=[];adminData.products.forEach(p=>{[p,...(p.options||[]).filter(o=>o.affectsPrice).flatMap(o=>o.values||[])].forEach(o=>{const v=+o.price;if(v>=1&&Number.isInteger(v))list.push({o,v,n:(o===p?'':p.name+' / ')+o.name})})});
+ if(!list.length)return await GMTAsk.alert('ما في أسعار صحيحة');
+ if(!await GMTAsk.confirm('رح ينقص سنت من '+list.length+' سعر:\n'+list.map(x=>x.n+': '+x.v+' ← '+(x.v-.01).toFixed(2)).join('\n')))return;
+ localStorage.setItem('gmt_price99_backup',JSON.stringify(list.map(x=>[x.n,x.v])));
+ list.forEach(x=>x.o.price=+(x.v-.01).toFixed(2));
+ try{await updateField('products',adminData.products)}catch(e){list.forEach(x=>x.o.price=x.v);return await GMTAsk.alert('ما انحفظ، جرّب مرة تانية')}
+ window.GMTAudit&&GMTAudit.log({action:'update',entity:'store_prices',entityName:'.99',newValue:list.length});
+ closeModal('prod-modal');renderCatalogAdmin();await GMTAsk.alert('تم');}finally{gmtPrices99._busy=0}};
+window.gmtPricesUndo=async function(){if(gmtPricesUndo._busy)return;gmtPricesUndo._busy=1;try{
+ const old=new Map(JSON.parse(localStorage.getItem('gmt_price99_backup')||'[]')),list=[];
+ adminData.products.forEach(p=>{[p,...(p.options||[]).filter(o=>o.affectsPrice).flatMap(o=>o.values||[])].forEach(o=>{const v=old.get((o===p?'':p.name+' / ')+o.name);if(v&&(+o.price).toFixed(2)===(v-.01).toFixed(2))list.push({o,v,was:o.price})})});
+ if(!list.length)return await GMTAsk.alert('ما في شي للاسترجاع على هالجهاز');
+ if(!await GMTAsk.confirm('رح يرجع '+list.length+' سعر متل ما كان'))return;
+ list.forEach(x=>x.o.price=x.v);
+ try{await updateField('products',adminData.products)}catch(e){list.forEach(x=>x.o.price=x.was);return await GMTAsk.alert('ما انحفظ، جرّب مرة تانية')}
+ window.GMTAudit&&GMTAudit.log({action:'update',entity:'store_prices',entityName:'undo .99',newValue:list.length});
+ closeModal('prod-modal');renderCatalogAdmin();await GMTAsk.alert('تم');}finally{gmtPricesUndo._busy=0}};
 window.addVariantGroup=function(ex=null){
     _vc++; const gid='vg_'+_vc, c=document.getElementById('prod-variants-container'), aff=ex?.affectsPrice||false;
     const g=document.createElement('div'); g.className='bg-light rounded-[10px] p-3 flex flex-col gap-2'; g.id=gid;

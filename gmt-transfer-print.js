@@ -249,7 +249,7 @@ function print(t, o) {
       if(!code) return;
       try{
         JsBarcode(el, code, { format:'CODE128', width:1.4, height:30,
-          displayValue:true, fontSize:10, margin:0, textMargin:1 });
+          displayValue:true, fontSize:10, margin:0, marginLeft:14, marginRight:14 /* (PRT-F02) */, textMargin:1 });
       }catch(e){
         var s=document.createElement('span');
         s.style.fontSize='11px'; s.textContent=code;
@@ -258,7 +258,9 @@ function print(t, o) {
     });
     /* (TASK-A0535 · المالك seq 913) «ما عم بيحملوا المنتجات فعم تروح الفاتورة للطباعة وفي بنود ناقصة»: كانت تطبع بعد 500ms ثابتة
        فتلتقط الطباعة الصفحة والصور ما زالت تُحمَّل (صفحة بيضاء · بنود ناقصة على الهاتف) ⇒ ننتظر كلّ الصور والخطوط (سقف 12ث) */
-    if (!window.__noAutoPrint) __gmtPrintReady(function(){ window.print(); });
+    var __pw = null; try { __pw = window.opener && window.opener.GMTPrintWhenReady; } catch (e) {}   /* (PRT-F01) نفس مكوّن النظام */
+    var __go = function(){ window.print(); };
+    if (!window.__noAutoPrint) { if (__pw) __pw(window, __go); else __gmtPrintReady(__go); }
   }
   function __gmtPrintReady(cb){var d=false;function go(){if(d)return;d=true;setTimeout(cb,300)}function w(){var a=[].filter.call(document.images,function(i){return !i.complete});var fr=(document.fonts&&document.fonts.ready)||Promise.resolve();fr.then(function(){if(!a.length)return go();var n=a.length;a.forEach(function(i){function f(){if(--n<=0)go()}i.addEventListener('load',f);i.addEventListener('error',f)})})}if(document.readyState==='complete')w();else window.addEventListener('load',w);setTimeout(go,12000)}
   if(window.JsBarcode) draw();

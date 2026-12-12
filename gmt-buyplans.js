@@ -730,9 +730,7 @@
     html += '</body></html>'; g.__lastBuyPlanPrint = html;
     var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px'; document.body.appendChild(f);
     f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
-    var imgs = [].slice.call(f.contentDocument.images);
-    await Promise.race([Promise.all(imgs.map(function (im) { return im.complete ? 0 : new Promise(function (r) { im.onload = im.onerror = r; }); })), new Promise(function (r) { setTimeout(r, 6000); })]);
-    try { f.contentWindow.focus(); f.contentWindow.print(); } catch (_) {} setTimeout(function () { f.remove(); }, 60000);
+    g.GMTPrintWhenReady(f.contentWindow, function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (_) {} setTimeout(function () { f.remove(); }, 60000); });   /* (PRT-F01) */
   }
   function copyText(items) {
     var pl = planOf(S.cur), t = pl.name + ' — ' + new Date().toISOString().slice(0, 10) + '\n';

@@ -15,9 +15,9 @@
   function normCode(c) { return String(c == null ? '' : c).replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }).replace(/\s+/g, '').toUpperCase(); }
   function variants(c) { c = normCode(c); if (!c) return []; var v = [c]; if (/^\d+$/.test(c)) { var t = c.replace(/^0+/, ''); if (t && t !== c) v.push(t); if (c.length === 12) v.push('0' + c); } return v; }
   function index(items, extra) {
-    var idx = {};
+    var idx = Object.create(null);
     (items || []).forEach(function (it) {
-      if (!it || it.id == null) return;
+      if (!it || it.id == null || String(it.id) === '') return;
       var codes = [it.barcode].concat(extra ? (extra(String(it.id)) || []) : []).filter(Boolean);
       codes.forEach(function (c) { variants(c).forEach(function (v) { if (!idx[v]) idx[v] = String(it.id); }); });
     });
@@ -38,6 +38,7 @@
   function attach(ov, items, o) {
     o = o || {};
     var body = ov.querySelector('#arr-body'); if (!body) return null;
+    var scroll = body.closest('.overflow-auto'); if (!scroll || !scroll.parentNode) return null;
     var host = document.createElement('div'); host.setAttribute('data-sr', '');
     host.style.cssText = 'border:1.5px dashed #0f1219;border-radius:14px;padding:10px 12px;margin-bottom:10px;background:#f8fafc';
     host.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" data-sr-start style="background:#0f1219;color:#fff;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:13px;font-weight:900;cursor:pointer">📷 استلام بالمسح — صفّر وامسح كلّ قطعة</button>' +
@@ -45,8 +46,8 @@
       '<div style="display:flex;gap:6px"><input data-sr-in placeholder="امسح الباركود هون (السكانر بيكتب لحاله) أو اكتبه وEnter" autocomplete="off" style="flex:1;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px 11px;font:inherit;font-size:14px;direction:ltr;text-align:right">' +
       '<button type="button" data-sr-cam style="border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:0 12px;font:inherit;font-size:16px;cursor:pointer" title="كاميرا">📷</button><button type="button" data-sr-undo style="border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:0 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer" title="تراجع عن آخر مسحة">↶</button></div>' +
       '<div data-sr-last style="min-height:1.6em;margin-top:6px;font-size:13px;font-weight:900"></div><div data-sr-sum style="font-size:12.5px;font-weight:800;color:#334155"></div><div data-sr-unk style="font-size:12px;color:#b91c1c;font-weight:700;margin-top:4px"></div></div>';
-    body.closest('.overflow-auto').parentNode.insertBefore(host, body.closest('.overflow-auto'));
-    var idx = index(items, o.extraBarcodes), counts = {}, need = {}, names = {}, unknown = [], hist = [], on = false;
+    scroll.parentNode.insertBefore(host, scroll);
+    var idx = index(items, o.extraBarcodes), counts = {}, need = {}, names = {}, unknown = [], hist = [], on = false, confirmSeq = 0;
     items.forEach(function (it) { var pid = String(it.id), r = o.remainOf ? o.remainOf(pid) : (Number(it.qty) || 0); if (r > 0) { need[pid] = r; counts[pid] = 0; names[pid] = it.name || pid; } });
     function row(pid) { return body.querySelector('tr[data-pid="' + (g.CSS && CSS.escape ? CSS.escape(pid) : pid) + '"]'); }
     function paint() {
@@ -63,6 +64,7 @@
     }
     function scan(code) {
       code = normCode(code); if (!code) return;
+      delete host.dataset.ack; confirmSeq++; delete host.dataset.confirming; /* (WAREH-F02) أي مسح جديد يلغي تأكيداً قيد الانتظار ويفرض تأكيداً جديداً */
       var pid = match(code, idx), last = host.querySelector('[data-sr-last]');
       if (!pid) { unknown.push(code); hist.push({ u: code }); last.innerHTML = '<span style="color:#b91c1c">❓ ' + esc(code) + ' — مو بهالفاتورة</span>'; cue('error'); paint(); return; }
       if (need[pid] == null) { last.innerHTML = '<span style="color:#64748b">ℹ️ ' + esc(names[pid] || code) + ' — رُحّل كامل سابقاً</span>'; cue('error'); return; }
@@ -73,11 +75,11 @@
     }
     host.addEventListener('click', function (e) {
       if (e.target.closest('[data-sr-start]')) {
-        on = true; Object.keys(counts).forEach(function (k) { counts[k] = 0; }); unknown = []; hist = [];
+        on = true; delete host.dataset.ack; confirmSeq++; delete host.dataset.confirming; Object.keys(counts).forEach(function (k) { counts[k] = 0; }); unknown = []; hist = [];
         host.querySelector('[data-sr-box]').style.display = ''; paint(); host.querySelector('[data-sr-in]').focus(); return;
       }
       if (e.target.closest('[data-sr-undo]')) { var h = hist.pop(); if (h) { if (h.p) counts[h.p] = Math.max(0, counts[h.p] - 1); else unknown.pop(); paint(); } host.querySelector('[data-sr-in]').focus(); return; }
-      if (e.target.closest('[data-sr-cam]')) { if (g.GMTScan && GMTScan.camera) GMTScan.camera(function (c) { scan(c); }, { title: 'امسح باركود القطعة', continuous: true }); else alert('الكاميرا غير متاحة بهالصفحة — استعمل السكانر'); }
+      if (e.target.closest('[data-sr-cam]')) { if (g.GMTScan && GMTScan.camera) GMTScan.camera(function (c) { scan(c); }, { title: 'امسح باركود القطعة', continuous: true }); else { var last = host.querySelector('[data-sr-last]'); last.textContent = 'الكاميرا غير متاحة بهالصفحة — استعمل السكانر أو اكتب الباركود وEnter.'; cue('error'); } }
     });
     host.querySelector('[data-sr-in]').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); scan(this.value); this.value = ''; }
@@ -88,9 +90,23 @@
       if (!on) return; var s = summary(counts, need);
       if ((s.short.length || unknown.length) && !host.dataset.ack) {
         e.stopImmediatePropagation(); e.preventDefault();
+        if (host.dataset.confirming) return;
         var msg = 'نتيجة المسح: ناقص ' + s.short.length + ' صنف' + (unknown.length ? ' · ' + unknown.length + ' باركود مو بالفاتورة' : '') + (s.over.length ? ' · زيادة ' + s.over.length : '') + '\nبيترحّل يلي انمسح بس، والباقي بيضلّ بالفاتورة مفتوح. متابعة؟';
-        var ask = g.GMTAsk && GMTAsk.confirm ? GMTAsk.confirm(msg, { title: 'الاستلام بالمسح' }) : Promise.resolve(g.confirm(msg));
-        ask.then(function (yes) { if (yes) { host.dataset.ack = '1'; go.click(); } });
+        var last = host.querySelector('[data-sr-last]');
+        if (!g.GMTAsk || typeof GMTAsk.confirm !== 'function') {
+          last.textContent = 'ما قدرنا نطلب تأكيد النقص — ما تمّ الترحيل. حدّث الصفحة أو راجع المدير.'; cue('error'); return;
+        }
+        var confirmId = ++confirmSeq; host.dataset.confirming = String(confirmId);
+        Promise.resolve().then(function () { return GMTAsk.confirm(msg, { title: 'الاستلام بالمسح' }); }).then(function (yes) {
+          if (host.dataset.confirming !== String(confirmId)) return; /* (WAREH-F02) تغيّرت المسحات: نتيجة التأكيد القديمة لم تعد صالحة */
+          delete host.dataset.confirming;
+          if (yes) { host.dataset.ack = '1'; go.click(); }
+          else { last.textContent = 'تمّ إلغاء الترحيل — الفاتورة بقيت كما هي.'; }
+        }).catch(function () {
+          if (host.dataset.confirming !== String(confirmId)) return;
+          delete host.dataset.confirming;
+          last.textContent = 'تعذّر إكمال التأكيد — ما تمّ الترحيل. جرّب مرة تانية.'; cue('error');
+        });
       }
     }, true);
     return { scan: scan, counts: counts, need: need, unknown: unknown, summary: function () { return summary(counts, need); } };

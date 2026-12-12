@@ -171,6 +171,10 @@ a.ni{color:var(--mu)}
 .dvc .sp{min-width:180px}.dvc .bar{margin-top:8px}
 a.btn{text-decoration:none}
 .phone .dvc{gap:10px}.phone .dvc .sp{flex:1 1 calc(100% - 64px);min-width:0}.phone .dvc .btn{flex:1 1 0;justify-content:center;padding:9px 10px}
+/* (HOME-F01) مدخل مباشر وواضح لعقل النظام؛ لا يعتمد على زرّ الشريط الذي قد يُركّب قبل ظهور واجهة الدخول. */
+.brain-entry{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0;padding:13px 15px;text-align:start;color:var(--tx);cursor:pointer;border-color:rgba(213,0,28,.22);background:var(--sf)}
+.brain-entry .ico{flex:none}.brain-entry .brain-copy{flex:1;min-width:0}.brain-entry .brain-copy b{display:block;font-size:14px}.brain-entry .brain-copy small{display:block;color:var(--mu);font-size:12px;line-height:1.55}.brain-entry .chip{flex:none}
+.brain-entry:focus-visible{outline:3px solid rgba(213,0,28,.25);outline-offset:2px}
 
 /* ══ (2026-10-06) دراسة الرئيسيّة — الهاتف أوّلاً ══ */
 .mnu,.tb-hi,.hm{display:none}
@@ -590,7 +594,8 @@ a.btn{text-decoration:none}
     /* (18 ت1) طلبك: «شاشة ما الجديد يجب أن تُعرض في الشاشة الرئيسية للنظام لكل مستخدم» — بطاقةٌ أعلى الرئيسية */
     var wn = '<div id="wn-home-slot">' + (window.GMTWhatsNew && GMTWhatsNew.homeCard ? GMTWhatsNew.homeCard() : '') + '</div>';
     /* (TASK-B0509) أرقام اليوم أوّلاً ثمّ ما ينتظرك ثمّ الإجراءات — والتنبيهات (كلمة السرّ · التثبيت · شو الجديد) بعدها لا قبلها */
-    return hero() + kpis() + '<div id="pend-slot"></div><section class="wait" id="wait-slot" aria-label="ينتظرك الآن"></section>' + qaRow() + usedRow() +
+    var brainEntry = '<button class="card brain-entry" type="button" data-act="brain" title="فتح مساعد عقل النظام" aria-label="فتح عقل النظام"><span class="ico">' + ic('brain', 22) + '</span><span class="brain-copy"><b>عقل النظام</b><small>اسأله عن أخطاء النظام، طريقة استخدام الأدوات، أو أين تجد وظيفة معيّنة.</small></span><span class="chip rd">اسأل الآن ←</span></button>';
+    return hero() + kpis() + brainEntry + '<div id="pend-slot"></div><section class="wait" id="wait-slot" aria-label="ينتظرك الآن"></section>' + qaRow() + usedRow() +
       '<div class="notes-slot"><div id="dev-slot"></div>' + wn + '</div>' +
       '<div class="row wr" style="margin-bottom:10px"><h3 style="margin:0">' + (A() ? 'كل أدواتك' : 'أدواتي') + '</h3><span class="sp"></span>' +
       '<button class="btn sm" type="button" data-act="edit">' + (st.editing ? ic('check', 16) + 'تمّ' : ic('edit', 16) + 'تخصيص') + '</button>' +
@@ -1340,6 +1345,7 @@ a.btn{text-decoration:none}
     else if (k === 'edit') { custSheet(); }
     else if (k === 'resetq') { lsSet(LS_Q + (A() ? 'admin' : 'staff'), 'null'); lsSet(LS_PILL + (A() ? 'admin' : 'staff'), 'null'); st.editing = false; toast('عادت أدواتك إلى الافتراضي'); render(); }
     else if (k === 'news') { if (window.GMTWhatsNew && GMTWhatsNew.open) GMTWhatsNew.open(); else location.href = 'شو_الجديد.html'; }
+    else if (k === 'brain') { try { if (window.GMTBrain && typeof GMTBrain.open === 'function') GMTBrain.open(); else toast('عقل النظام ما زال يحمّل — جرّب بعد لحظة'); } catch (_) { toast('تعذّر فتح عقل النظام — جرّب تحديث الصفحة'); } }
   });
   document.addEventListener('submit', function (e) {
     var f = e.target; if (!f || f.id !== 'af') return;

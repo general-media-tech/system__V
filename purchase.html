@@ -1343,6 +1343,78 @@ async function poShipStagePay(k,shp){
 }
 window.poShipStagePay=poShipStagePay;
 window.openPoShip=openPoShip;
+/* (PUR-F25 · seq B1559 «ما في مكان اغير فيه حالة شحن سواء في اوروبا او حتى في الصين» · نمط P34 «حالة بتنعرض وما في مكان تتغيّر فيه»)
+   زرّ «🔄 غيّر المرحلة» بكلّ بطاقة فاتورة استيراد ⇐ نافذة بمراحل شحنة الفاتورة (نفس FLOW وأسماء «وين صارت»).
+   ما في مسار حفظ جديد: نفس GMTPoShip.save + نفس أثر المرحلة على الدفع (poShipStagePay) اللي بنافذة «🚢 الشحنات».
+   • الرجوع لمرحلة أقدم ⇐ السبب إجباري · كلّ تغيير بسجلّ التدقيق (GMTAudit: po_ship_stage مع القديم والجديد والسبب)
+   • ما في كتابة فوق تعديل جهاز تاني: بنعيد التحميل ونقارن المرحلة اللي شفتها قبل الحفظ */
+function _shipRouteOf(shp){ let r='china'; (shp.invoice_ids||[]).forEach(i=>{ const v=(ships||[]).find(x=>String(x.id)===String(i)); if(v&&v.inv_type==='germany') r='eu_consol'; }); return r; }
+function _shipStageLbl(k,rt){
+  try{ const P=window.GMTPCenter, L=P&&P.SHIP_LBL&&P.SHIP_LBL[rt]; if(L&&L[k]) return L[k]; }catch(_){}
+  const st=window.GMTPoShip&&GMTPoShip.STATUS&&GMTPoShip.STATUS[k]; return st?st[0].replace(/^\S+\s/,''):k;
+}
+async function _shipStageApply(shp,k,why){
+  if(_shipStageApply._busy) return null; _shipStageApply._busy=true;   /* P17: قفل ضدّ الكبستين */
+  try{
+    const oldK=shp.status||'booked';
+    if(k===oldK){ toast('هاي هي المرحلة الحالية للشحنة','err'); return null; }
+    const back=GMTPoShip.rank(k)<GMTPoShip.rank(oldK);
+    if(back&&!String(why||'').trim()){ toast('اكتب سبب الرجوع لمرحلة أقدم','err'); return null; }
+    try{ await GMTPoShip.loadAll(); }catch(_){}
+    const fresh=(GMTPoShip.of(shp.invoice_ids&&shp.invoice_ids[0])||[]).find(x=>String(x.id)===String(shp.id))||shp;
+    if((fresh.status||'booked')!==oldK){ toast('المرحلة انغيّرت من جهاز تاني ('+_shipStageLbl(fresh.status||'booked',_shipRouteOf(fresh))+') — راجع وجرّب مرّة تانية','err'); return {stale:true}; }
+    const nowIso=()=>{ try{ const v=window.GMTClock&&GMTClock.iso&&GMTClock.iso(); if(typeof v==='string'&&v.length>=10) return v; }catch(_){} return new Date().toISOString(); };
+    const patch={status:k};
+    if(!back){ const D=Object.assign({},GMTPoShip.dates(shp)); D[k]=nowIso().slice(0,10); patch.stage_dates=D; if(k==='transit'&&!shp.etd) patch.etd=D[k]; if(k==='arrived') patch.arrived_at=nowIso(); }
+    const saved=await GMTPoShip.save(patch,shp.id);
+    try{ window.GMTAudit&&GMTAudit.log({action:'po_ship_stage',entity:'gmt_po_shipments',entityId:String(shp.id),entityName:shp.ref||'',oldValue:oldK,newValue:k,reason:String(why||'').trim()}); }catch(_){}
+    if(!back){ try{ await poShipStagePay(k,saved||Object.assign({},shp,patch)); }catch(_){} }
+    try{ render(); }catch(_){}
+    toast('✅ '+(shp.ref||'الشحنة')+' ⇐ '+_shipStageLbl(k,_shipRouteOf(shp)),'ok');
+    return {ok:true};
+  }catch(e){ toast('تعذّر تغيير المرحلة: '+(e&&e.message||e),'err'); return null; }
+  finally{ _shipStageApply._busy=false; }
+}
+async function openShipStage(invId){
+  if(!window.GMTPoShip){ toast('وحدة الشحنات غير محمّلة — حدّث الصفحة','err'); return; }
+  const inv=(ships||[]).find(x=>String(x.id)===String(invId));
+  if(!inv){ toast('الفاتورة مو موجودة بالقائمة — حدّث الصفحة','err'); return; }
+  try{ await GMTPoShip.loadAll(); }catch(_){}
+  const old=document.querySelector('[data-ship-stage-box]'); if(old) old.remove();
+  const w=document.createElement('div'); w.setAttribute('data-ship-stage-box',''); w.setAttribute('data-gmt-modal','');
+  w.style.cssText='position:fixed;inset:0;z-index:9600;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto';
+  const box=document.createElement('div'); box.dir='rtl';
+  box.style.cssText='background:#fff;border-radius:16px;padding:14px;width:100%;max-width:520px;box-shadow:0 20px 60px rgba(0,0,0,.25);font-family:inherit';
+  w.appendChild(box); document.body.appendChild(w);
+  const close=()=>{ try{ w.remove(); }catch(_){} };
+  w.addEventListener('click',e=>{ if(e.target===w) close(); });
+  const FLOW=GMTPoShip.FLOW, ST=GMTPoShip.STATUS;
+  const BTN='border:1.5px solid #e5e7eb;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer';
+  const paint=()=>{
+    const L=GMTPoShip.of(invId);
+    box.innerHTML='<div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">🔄 مرحلة الشحن — '+eh(inv.inv_number||'#'+inv.id)+'</b><button type="button" data-ss-close title="سكّر" style="'+BTN+'">✖ سكّر</button></div>'+
+      (inv.supplier?'<div style="font-size:11.5px;color:#64748b;margin-top:2px">🏭 '+eh(inv.supplier)+'</div>':'')+
+      (L.length?L.map(shp=>{
+        const rt=_shipRouteOf(shp), cur=shp.status||'booked', cs=ST[cur]||['',  '#f1f5f9','#334155'];
+        return '<div data-ss-card="'+eh(shp.id)+'" style="border:1.5px solid #e5e7eb;border-radius:12px;padding:10px;margin-top:10px">'+
+          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>'+eh(shp.ref||'')+'</b><span style="border-radius:99px;padding:2px 9px;font-size:11px;font-weight:900;background:'+cs[1]+';color:'+cs[2]+'">الحالية: '+eh(cs[0])+'</span></div>'+
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+FLOW.map(k=>'<button type="button" data-ss-set="'+k+'" data-ss-id="'+eh(shp.id)+'"'+(k===cur?' disabled':'')+' title="'+(k===cur?'هاي المرحلة الحالية':'خلّي الشحنة: '+eh(_shipStageLbl(k,rt)))+'" style="'+BTN+(k===cur?';background:#0f172a;color:#fff;border-color:#0f172a;opacity:.85':'')+'">'+((ST[k]||[''])[0].split(' ')[0])+' '+eh(_shipStageLbl(k,rt))+(k===cur?' (الحالية)':'')+'</button>').join('')+'</div>'+
+          '<input data-ss-why="'+eh(shp.id)+'" placeholder="السبب (إجباري عند الرجوع لمرحلة أقدم)" style="margin-top:8px;border:1.5px solid #e5e7eb;border-radius:10px;padding:7px 9px;font:inherit;font-size:13px;width:100%;box-sizing:border-box"></div>';
+      }).join(''):'<div style="margin-top:12px;font-size:13px;color:#b45309;font-weight:800">ما في شحنة مسجّلة لهالفاتورة — مرحلتها بتنحسب من الشحنة.</div><button type="button" data-ss-new style="'+BTN+';margin-top:8px;background:#0f172a;color:#fff;border-color:#0f172a">➕ أنشئ شحنة للفاتورة</button>')+
+      '<div style="font-size:11px;color:#64748b;margin-top:10px">كلّ تغيير بينسجّل بسجلّ التعديلات (مين · من أيّ مرحلة لأيّ مرحلة · السبب).</div>';
+  };
+  box.addEventListener('click',async e=>{
+    if(e.target.closest('[data-ss-close]')){ close(); return; }
+    if(e.target.closest('[data-ss-new]')){ close(); openPoShip('new'); return; }
+    const b=e.target.closest('[data-ss-set]'); if(!b||b.disabled) return;
+    const shp=GMTPoShip.of(invId).find(x=>String(x.id)===String(b.getAttribute('data-ss-id'))); if(!shp){ toast('الشحنة مو موجودة — حدّث الصفحة','err'); return; }
+    const whyEl=[...box.querySelectorAll('[data-ss-why]')].find(x=>x.getAttribute('data-ss-why')===String(shp.id));
+    const r=await _shipStageApply(shp,b.getAttribute('data-ss-set'),whyEl&&whyEl.value);
+    if(r&&r.ok){ paint(); } else if(r&&r.stale){ paint(); }
+  });
+  paint();
+}
+window.openShipStage=openShipStage;
 /* (TASK-B0560 · A1004 P6 م٣) أرشيف المستندات — خاصّ (رفع فقط + رابط موقَّع للأدمن) */
 /* (TASK-B0566 · A989–A991 م٢ · seq B1104) «صندوق واحد لمستندات الشحنة»: النظام بيقرا محتوى ملف الإكسل ويعرف نوعه (فاتورة/باكينج/بيان)
    ⇐ بينأرشف بنوعه الصحّ ⇐ الباكينج/البيان: زرّ «📦 احسب الكلفة الواصلة» بيفتح الفاتورة ويشغّل محرّك الباكينج على نفس الملف */
@@ -1357,6 +1429,7 @@ async function _poDocClassify(f){
 async function _poDocToPacking(id,f){
   if(!(window._invOpen&&String(window._invOpen.id)===String(id))){ openInvFromList(id); for(let i=0;i<40&&!(window._invOpen&&String(window._invOpen.id)===String(id));i++) await new Promise(r=>setTimeout(r,150)); }
   packOpen(); await packRead({files:[f]});
+  try{ if(_PK) _PK.fromDoc=true; }catch(_){}   /* (PUR-F23) الملفّ مرفق أصلاً بالفاتورة ⇒ ما بنرفعه مرّتين */
 }
 function openPoDocs(id){ if(!window.GMTPoDocs){toast('وحدة المستندات غير محمّلة','err');return;} const s=(ships||[]).find(x=>String(x.id)===String(id))||{id};
   GMTPoDocs.panel({invoice_id:s.id,title:(s.inv_number||'#'+s.id)+(s.supplier?' · '+s.supplier:''),legacyUrl:s.invoice_file_url||'',expect:s.inv_type!=='instant',onChange:()=>{try{render();}catch(_){}},
@@ -1469,7 +1542,7 @@ async function _waitForGMTCache(maxMs){
     try{if(window.GMTPoShip)GMTPoShip.loadAll().then(()=>{try{render();}catch(_){}});}catch(_){}
     try{if(window.GMTEuParcels&&GMTEuParcels.loadAll)GMTEuParcels.loadAll().then(r=>{window._euParcelsAll=Array.isArray(r)?r:[];try{render();}catch(_){}});}catch(_){}   /* (B1543) «قيد التجميع» ⇐ كم قطعة لسّا ما وصلت */   /* (TASK-B0559) شارة الشحنة على البطاقة */
     try{if(window.GMTSuppliers&&GMTSuppliers.load)GMTSuppliers.load();}catch(_){}
-    try{if(window.GMTPoDocs)GMTPoDocs.loadCounts().then(()=>{try{render();}catch(_){}});}catch(_){}   /* (TASK-B0560) عدد المستندات على 📎 */   /* (seq B1097) الاسم الموحّد للمورّد بالتقارير والمقارنات */
+    try{if(window.GMTPoDocs)GMTPoDocs.loadCounts().then(C=>{try{ if(C&&Object.keys(C).length) window._poDocsCounted=true; }catch(_){} try{render();}catch(_){}});}catch(_){}   /* (TASK-B0560) عدد المستندات على 📎 */   /* (seq B1097) الاسم الموحّد للمورّد بالتقارير والمقارنات */
 
     // المنتجات: من نفس الكاش المحلي المشترك مع نظام الجرد (IndexedDB) — لا تحميل كامل متكرر
     const sbConfig={url:SB,key:KEY};
@@ -1598,7 +1671,10 @@ function render(){
 
   /* (PUR-D06 · B1287) مرحلة الفاتورة (مكان البضاعة — الدفع لحاله بشارته 💳):
      فوري: اشتريناها ⇐ بالطريق (رقم شحن) ⇐ وصلت الفرع (حالة الشركة) ⇐ استلمناها · استيراد: انطلبت ⇐ انشحنت ⇐ بالجمارك ⇐ وصلت ⇐ استلمناها (من شحنتها) */
-  const purStageHTML=(s)=>{
+  /* (PUR-F28 · seq B1562 «عالم اكسسوار … ما وصلت فكيف محطوطة على واسطة … حتى نحط مع الفواتير لازم نستلمها وعم نستناها») شراء محلّي فوري ما إله رقم شحن ولا شركة ولا شحنة مسجّلة
+   ⇒ مو «بالطريق»: «ناطرين استلامها من المورّد» (نصّ بس — الحالة والاستلام والمخزون بلا تغيير) */
+const purLocalWait=(s)=>{ try{ return s&&s.inv_type==='instant'&&s.status==='transit'&&!String(s.tracking_number||'').trim()&&!String(s.shipping_company||'').trim()&&!(window.GMTPoShip&&GMTPoShip.of&&GMTPoShip.of(s.id).length); }catch(_){ return false; } };
+const purStageHTML=(s)=>{
     /* (B1543) مرحلة وحدة لكلّ مكان (البطاقة · «وين صارت» · الشحنات) من GMTPCenter.stageOf + الشريط الجديد */
     if(window.GMTPCenter&&GMTPCenter.stageOf){ try{
       let paid=false; try{ paid=!!(window.GMTPoPay&&GMTPoPay.summary(s,GMTPoPay.of(s.id)).remaining<=0); }catch(_){}
@@ -1607,7 +1683,7 @@ function render(){
     }catch(e){ console.warn('[مرحلة الفاتورة]',e); } }
     let steps, lv=1;
     if(s.inv_type==='instant'){
-      steps=['اشتريناها','بالطريق','وصلت الفرع','استلمناها'];
+      steps=['اشتريناها',purLocalWait(s)?'ناطرين استلامها':'بالطريق','وصلت الفرع','استلمناها'];   /* (PUR-F28 · B1562) */
       if(s.status!=='transit') lv=4;
       else { let L=s.carrier_live; if(typeof L==='string'){try{L=JSON.parse(L);}catch(_){L=null;}} const c=L&&L.cls; lv=!String(s.tracking_number||'').trim()?1:(c==='branch'||c==='got')?3:2; }
     } else if(s.inv_type==='china'){
@@ -1664,6 +1740,7 @@ function render(){
       </div>
       ${poPayLine(s)}
       ${items.length?`<div class="flex flex-wrap gap-1 mb-3">${items.slice(0,4).map(i=>`<span class="bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full text-[10px] font-bold">${eh(i.name||'')} ×${i.qty}</span>`).join('')}${items.length>4?`<span class="bg-gray-100 text-gray-400 px-2 py-0.5 rounded-full text-[10px] font-bold">+${items.length-4}</span>`:''}</div>`:''}
+      ${!arrived?`<button onclick="openShipStage('${s.id}')" data-ship-stage="${s.id}" title="🔄 غيّر مرحلة الشحن (صين / أوروبا) — بسبب وسجلّ" class="w-full bg-white border-2 border-gray-200 text-gray-800 py-2 rounded-xl text-xs font-black hover:border-gray-400 flex justify-center items-center gap-2 mb-2">🔄 غيّر المرحلة</button>`:''}<!-- (PUR-F25 · B1559 · P34) -->
       ${!arrived?`<button onclick="markArrived('${s.id}')" class="w-full bg-black text-white py-2.5 rounded-xl text-xs font-black hover:bg-gray-800 flex justify-center items-center gap-2">
         <i data-lucide="check" class="w-4 h-4"></i> وصلت — ترحيل للمخزون
       </button>`:''}
@@ -1684,7 +1761,7 @@ function render(){
           ${purStageHTML(s)}
           ${purGapChips(s)}
           ${window.GMTPoPay?'<div class="mt-1">'+GMTPoPay.chip(s,GMTPoPay.of(s.id))+'</div>':''}
-          ${(s.inv_type==='instant'&&s.status==='transit')?`<div class="mt-1 flex items-center gap-2 flex-wrap"><span data-pending-receipt="${s.id}" class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full text-[10.5px] font-black">🕓 لسّا ما استلمت — عند المورّد/بالطريق</span>${window.GMTPoShip&&GMTPoShip.of(s.id).length?GMTPoShip.chipFor(s.id):''}<button onclick="receivePendingInstant('${s.id}')" data-receive-btn="${s.id}" class="bg-gray-900 text-white px-3 py-1 rounded-lg text-[11px] font-black">📦 استلمت</button></div>`:''}
+          ${(s.inv_type==='instant'&&s.status==='transit')?`<div class="mt-1 flex items-center gap-2 flex-wrap"><span data-pending-receipt="${s.id}" class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full text-[10.5px] font-black">${purLocalWait(s)?'🕓 ناطرين استلامها من المورّد':'🕓 لسّا ما استلمت — عند المورّد/بالطريق'}</span>${window.GMTPoShip&&GMTPoShip.of(s.id).length?GMTPoShip.chipFor(s.id):''}<button onclick="receivePendingInstant('${s.id}')" data-receive-btn="${s.id}" class="bg-gray-900 text-white px-3 py-1 rounded-lg text-[11px] font-black">📦 استلمت</button></div>`:''}
         </div>
         <div class="flex flex-col items-end gap-2">
           <span class="text-sm font-black text-emerald-600">$ ${Number(s.total_amount||0).toFixed(2)}</span>
@@ -3995,7 +4072,7 @@ async function packRead(inp){
     /* (seq A1022) ذاكرة المطابقة: ما طابقه النظام/Claude سابقاً لنفس الوصف ⇒ يُعرف مباشرةً — «كلّ مرّة تشتغل تدرّبه» */
     let memory={}; try{ const rows=await sbAll('/rest/v1/gmt_packing_memory?select=desc_norm,product_ids'); (rows||[]).forEach(r=>{ memory[r.desc_norm]=(r.product_ids||[]).map(String); }); }catch(_){}
     const M=GMTPacking.autoMap(best.P.lines,items,{memory,cartons:best.P.cartons});
-    _PK={P:best.P,items,map:M.map,file:f.name,sheet:best.sheet}; _pkKnownHint._c={};
+    _PK={P:best.P,items,map:M.map,file:f.name,fileObj:f,sheet:best.sheet};   /* (PUR-F23) fileObj = الملفّ نفسه لربطه بالفاتورة عند التطبيق */ _pkKnownHint._c={};
     packRender(); packCompute();
   }catch(e){ toast('تعذّرت قراءة الملف: '+(e.message||e),'err'); }
 }
@@ -4045,6 +4122,22 @@ function packCompute(){
     '<table class="w-full text-[11px] border-collapse"><thead><tr class="bg-gray-100"><th class="p-1 text-right">البند</th><th>كمية</th><th>الأصلي</th><th>جمارك/قطعة</th><th>شحن/قطعة</th><th>أخرى/قطعة</th><th>الواصلة</th><th>الحالية</th><th>كغ</th><th>البند الجمركي</th></tr></thead><tbody>'+rows+'</tbody></table>';
   document.getElementById('pack-apply').disabled=false;
 }
+/* (PUR-F23 · seq B1463) ربط ملفّ الباكينج/الأوبريشن بالفاتورة اللي انبنت منه — نفس مخزن المستندات الموجود (po-docs عبر GMTPoDocs.upload) بلا مكان رفع جديد.
+   مرفق قبل ⇐ ما بنكرّر · الفاتورة لسّا ما انحفظت ⇐ رسالة واضحة (مو صمت · P10) */
+async function _pkAttachFile(id,f,fromDoc){
+  if(!f||fromDoc||!window.GMTPoDocs) return;
+  if(id==null||id===''){ toast('⚠️ الفاتورة لسّا ما انحفظت — الملفّ «'+f.name+'» ما انربط فيها. احفظها وارفعه من 📎 مستندات المورّد','err'); return; }
+  if(_pkAttachFile._busy) return; _pkAttachFile._busy=true;
+  try{
+    const have=await GMTPoDocs.list({invoice_id:id});
+    if((have||[]).some(d=>!d.voided&&d.name===f.name)) return;
+    const k0=GMTPoDocs.guessKind(f.name,f.type);
+    await GMTPoDocs.upload(f,{invoice_id:id,kind:(k0==='other'?'packing':k0),note:'انربط تلقائياً عند حساب الكلفة الواصلة من الملفّ'});
+    toast('📎 انربط الملفّ «'+f.name+'» بالفاتورة (📎 مستندات المورّد)','ok');
+    try{ render(); }catch(_){}
+  }catch(e){ toast('⚠️ انحسبت الكلفة بس الملفّ ما انربط بالفاتورة: '+(e&&e.message||e)+' — ارفعه من 📎 مستندات المورّد','err'); }
+  finally{ _pkAttachFile._busy=false; }
+}
 async function packApply(){
   if(!_PK||!_PK.A) return;
   if(!invEditMode) toggleInvEdit();
@@ -4075,6 +4168,8 @@ async function packApply(){
   /* (TASK-B0556 · A1004 P5) البيان الجمركي كما بملف المخلّص يُحفظ على الفاتورة (كيان منفصل: المصرّح به ≠ الكلفة) */
   try{ const _id=(window._invOpen||{}).id; if(_id!=null&&GMTPacking.declOf){ const decl=GMTPacking.declOf(_PK.P,_PK.map,_PK.items,_PK.file);
     sb('PATCH','/rest/v1/import_log?id=eq.'+encodeURIComponent(_id),{customs_decl:decl},{Prefer:'return=minimal'}).then(()=>{const k=(ships||[]).findIndex(x=>String(x.id)===String(_id));if(k>=0)ships[k].customs_decl=decl;}).catch(()=>{}); } }catch(_){}
+  /* (PUR-F23 · seq B1463 «الباكنجست تقول اوبريشن … موجود بعد انا هون وانت منظم الفاتوره على اساسه فليش مو مربوط معها؟») الملفّ اللي انبنت منه الفاتورة بينربط فيها بنفس الخطوة */
+  try{ _pkAttachFile((window._invOpen||{}).id,_PK.fileObj,_PK.fromDoc); }catch(_){}
   if(!invEditMode) toggleInvEdit();
   packClose();
   toast('📦 رُتّبت الفاتورة بالكراتين ('+nC+') وحُسبت الكلفة الواصلة لـ'+k+' بنداً — راجعها ثمّ «حفظ التعديلات»','ok');
@@ -4681,7 +4776,7 @@ function doPrint(){
   const iframe=document.getElementById('inv-print-iframe');iframe.style.display='block';iframe.style.position='fixed';iframe.style.left='-9999px';iframe.style.top='0';iframe.style.width='220mm';iframe.style.height='100vh';
   const iDoc=iframe.contentWindow||iframe.contentDocument;const doc=iDoc.document||iDoc;doc.open();doc.write(docHTML);doc.close();
   /* (TASK-A0579 · seq 977) الطباعة بعد تحميل الصور فعلاً (نسخها الخفيفة) — كانت مهلةً ثابتة فتُطبع الفاتورة ناقصة */
-  (window.GMTPrintWhenReady ? GMTPrintWhenReady : function (w, cb) { setTimeout(cb, 1200); })(iframe.contentWindow,()=>{try{iframe.contentWindow.focus();iframe.contentWindow.print();setTimeout(()=>{iframe.style.left='-9999px';},2500);}catch(e){const w=window.open('','_blank','width=800,height=600');if(w){w.document.write(docHTML);w.document.close();(window.GMTPrintWhenReady ? GMTPrintWhenReady : function (w, cb) { setTimeout(cb, 1200); })(w,()=>w.print());}}});
+  GMTPrintWhenReady /* (PRT-F01) */(iframe.contentWindow,()=>{try{iframe.contentWindow.focus();iframe.contentWindow.print();setTimeout(()=>{iframe.style.left='-9999px';},2500);}catch(e){const w=window.open('','_blank','width=800,height=600');if(w){w.document.write(docHTML);w.document.close();GMTPrintWhenReady /* (PRT-F01) */(w,()=>w.print());}}});
 }
 
 // ── SAVE IMPORT ───────────────────────────────────────────
@@ -5347,12 +5442,19 @@ function _pgNum(v){const n=parseFloat(v);return isFinite(n)?n:0;}
 const PUR_GIFT_RE=/هدي|هديّ|مجان|ضمن\s*(ال)?كومبو|ضمن\s*(ال)?بكج|ضمن\s*(ال)?طقم|بطلب المالك|gift|free|bonus/i;   /* بندٌ مكتوبٌ في ملاحظته «هدية/ضمن كومبو» ليس نقصاً */
 function purZeroLines(items){ return (Array.isArray(items)?items:[]).filter(x=>x&&_pgNum(x.qty)>0&&_pgNum(x.unit_price)<=0&&!PUR_GIFT_RE.test(String(x.notes||''))); }
 function purDupOf(s){ const n=String((s&&s.inv_number)||''); if(!/[0-9]/.test(n)) return []; return (ships||[]).filter(x=>x&&String(x.id)!==String(s.id)&&String(x.inv_number||'')===n); }
+/* (PUR-F23 · seq B1463) فاتورة انبنت من ملف (باكينج/أوبريشن ⇐ customs_decl.file) وما عليها ولا مستند ⇐ تنبيه — بدون ما نعرض شي قبل ما تنحمّل عدّادات المستندات */
+function purFileMissing(s){
+  try{ if(!s||s.inv_type==='instant'||!window.GMTPoDocs||!window._poDocsCounted) return '';
+    let d=s.customs_decl; if(typeof d==='string'){ try{ d=JSON.parse(d); }catch(_){ d=null; } }
+    const nm=d&&d.file; return (nm&&!GMTPoDocs.countOf(s.id))?String(nm):''; }catch(_){ return ''; }
+}
 function purGapChips(s){
-  const z=purZeroLines(s.items_snapshot), d=purDupOf(s); if(!z.length&&!d.length) return '';
+  const z=purZeroLines(s.items_snapshot), d=purDupOf(s), nf=purFileMissing(s); if(!z.length&&!d.length&&!nf) return '';
   const chip=(t,tip)=>`<span class="pur-gap" title="${eh(tip)}" style="display:inline-block;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:999px;padding:1px 8px;font-size:10px;font-weight:900;margin:0 0 4px 4px">${t}</span>`;
   return `<div class="pur-gaps" data-gap-id="${eh(s.id)}">`+
     (z.length?chip('⚠️ '+z.length+' بند بسعر شراء 0', z.slice(0,12).map(x=>x.name+' ×'+x.qty).join(' · ')+(z.length>12?' …':'')):'')+
-    (d.length?chip('⚠️ الرقم مكرَّر مع '+d.length+' فاتورة', d.map(x=>(x.supplier||'—')+' · '+(x.inv_date||'')).join(' | ')):'')+`</div>`;
+    (d.length?chip('⚠️ الرقم مكرَّر مع '+d.length+' فاتورة', d.map(x=>(x.supplier||'—')+' · '+(x.inv_date||'')).join(' | ')):'')+
+    (nf?chip('📎 مبنية من ملف بس الملف مو مرفق','انبنت من «'+nf+'» وما في ولا مستند على الفاتورة — ارفعه من 📎 مستندات المورّد'):'')+`</div>`;
 }
 function purGapsBar(){
   let el=document.getElementById('pur-gaps-bar');
