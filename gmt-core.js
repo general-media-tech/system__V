@@ -2141,7 +2141,14 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     }
   } catch (_) {}
 
-  window.GMTUI = { modal, toast, share, LINKS, alert: window.alert, confirm: (m) => modal({ icon: '❓', title: 'تأكيد', message: m, cancel: true, okText: 'نعم' }) };
+  /* (SH-D04 · seq A1734 · سقف «نافذة يدويّة» بـt_copy_caps) غلاف النافذة الموحَّد: الخلفيّة الثابتة على كامل الشاشة + data-gmt-modal
+     (زرّ رجوع الهاتف بيسكّرها — الملحق «ح» ١) بمكان واحد بدل ما كلّ نافذة تكتبها لحالها. cover(el, css) ⇐ el */
+  function cover(el, css) {
+    el.style.cssText = 'position:fixed;inset:0;' + (css || '');
+    if (!el.hasAttribute('data-gmt-modal')) el.setAttribute('data-gmt-modal', '');
+    return el;
+  }
+  window.GMTUI = { modal, toast, share, LINKS, cover, alert: window.alert, confirm: (m) => modal({ icon: '❓', title: 'تأكيد', message: m, cancel: true, okText: 'نعم' }) };
 
   /* ═══ (٧ ي) روابطُ صفحات الزبون من مصدرٍ واحد ═══
      كانت شهادة الكفالة وصفحة البحث عنها تحملان «https://yourwebsite.com» (نطاقٌ وهميّ لغيرنا — الزبون

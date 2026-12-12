@@ -285,7 +285,7 @@
     o = o || {};
     var old = document.querySelector('[data-euparcels]'); if (old) old.remove();
     var w = document.createElement('div'); w.setAttribute('data-euparcels', ''); w.setAttribute('data-gmt-modal', '');
-    w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;box-sizing:border-box';
+    GMTUI.cover(w,'z-index:9500;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;box-sizing:border-box');
     var box = document.createElement('div'); box.dir = 'rtl';
     box.style.cssText = 'background:#f1f5f9;border-radius:16px;padding:12px;width:100%;max-width:760px;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.25);font-family:inherit;overflow-x:hidden';
     w.appendChild(box); document.body.appendChild(w);

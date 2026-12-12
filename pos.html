@@ -1241,7 +1241,7 @@ window.GMT_FEATURES = [
 </script>
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261209b106"></script>
+  <script src="gmt-core.js?v=20261212a85"></script>
   <script src="gmt-prodmoves.js?v=20261207a75" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
   <script src="gmt-invoice-tpl.js?v=20261121k"></script>
@@ -1273,9 +1273,9 @@ window.GMT_FEATURES = [
   <script src="gmt-dist.js?v=20261207a59" defer></script>
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-lens.js?v=20261208a81" defer></script>
+  <script src="gmt-lens.js?v=20261212a85" defer></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261206a53"></script>
+<script src="gmt-staff.js?v=20261212a85"></script>
 <script src="gmt-custledger.js?v=20261127b47"></script>
 <script src="gmt-quotes.js?v=20261207a56"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
@@ -1553,8 +1553,9 @@ window.GMT_FEATURES = [
           <input type="text" id="searchInput" placeholder="ابحث بالاسم أو الباركود..." autocomplete="off" oninput="renderProds()">
         </div>
         <!-- (TASK-A0579 · المالك seq 977 «العدسة … تتعرّف على المنتج وتكون موجودة في كلّ مكان») -->
-        <button class="btn-scan" data-hint="📷 الكاميرا: وجّهها على باركود المنتج (بيفتحه فوراً) أو على المنتج/علبته (بيتعرّف عليه بالصورة)." data-pos-camera onclick="posOpenLens()" title="عدسة GMT — صوّر المنتج أو باركوده فتظهر تفاصيله" aria-label="عدسة GMT — صوّر المنتج أو باركوده" style="font-size:20px">📷</button>
-        <!-- (LNS-D02 · seq 1048 «زر الكاميرا بيعطيك الباركود وزر البحث بيفتح لها العدسه … غلط») زرّ كاميرا واحد: العدسة بتقرا الباركود كمان (openScanner بيضلّ للاستعمال الداخلي) -->
+        <button class="btn-scan" data-hint="🔍 العدسة: صوّر المنتج أو علبته ⇐ بيتعرّف عليه بالصورة (للموجود بالفروع بس)." data-pos-camera onclick="posOpenLens()" title="عدسة GMT — صوّر المنتج" aria-label="عدسة GMT — صوّر المنتج" style="font-size:20px">🔍</button>
+        <button class="btn-scan" data-hint="▦ مسح الباركود بالكاميرا (للباركود اللي ما بينقرا بالقارئ)." data-pos-barcode onclick="openScanner()" title="مسح باركود بالكاميرا" aria-label="مسح باركود بالكاميرا" style="font-size:20px">▦</button>
+        <!-- (المالك seq A1721 حرفياً: «انا ما طلبت دمج التصوير بالعدسه مع الباركودات خلاص مسح الباركود لحال والعدسة لحال بزر … الباركود … ممكن ما ينقرا في قارئ الباركود فلازم يعمل له مسح») ينقض LNS-D02 (seq 1048): زرّين — 🔍 العدسة · ▦ مسح الباركود بالكاميرا -->
       </div>
 
       <!-- Filter chips (stock) -->
@@ -5694,9 +5695,7 @@ window.gmtLensEntry = gmtLensEntry;
 function posOpenLens() {
   /* (POS-F03) مدخل العدسة الموحَّد — gmtLensEntry */
   gmtLensEntry({ products: () => allProducts.filter(p => !p._is_offer),
-    onPick: p => { const s = document.getElementById('searchInput'); if (s) s.value = p.barcode || p.name; try { renderProds(); } catch (_) {} showToast('🔍 ' + p.name, 'ok'); },
-    /* (LNS-D02) باركود منتج عندنا ⇐ نفس الماسح القديم (تفاصيل المنتج) */
-    onBarcode: p => { setTimeout(() => openProductDetail(p.id), 150); } });
+    onPick: p => { const s = document.getElementById('searchInput'); if (s) s.value = p.barcode || p.name; try { renderProds(); } catch (_) {} showToast('🔍 ' + p.name, 'ok'); } });   /* (seq A1721) بلا onBarcode — الباركود بزرّه ▦ */
 }
 window.posOpenLens = posOpenLens;
 /* (دستور الأداة الجديدة ١ · Q4 · seq B1117) زرّ رجوع الهاتف بيسكّر نوافذ نقطة البيع بدل ما يطلّع الكاشير من الصفحة نصّ البيعة */

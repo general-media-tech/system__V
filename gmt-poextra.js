@@ -159,7 +159,7 @@
     S = { product: null, q: '', qty: 1, sale: '', kind: 'inside', from: '', saleFrom: '', cost: '', paid: false, sugs: [] };
     var m = document.createElement('div');
     m.setAttribute('data-xr-modal', ''); m.setAttribute('data-gmt-modal', '');
-    m.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center';
+    GMTUI.cover(m,'z-index:10050;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center');
     m.innerHTML = '<div dir="rtl" style="background:#fff;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 16px 16px;box-sizing:border-box;font-family:inherit">' +
       '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><b style="flex:1;font-size:15px">➕ استلمت زيادة بالفاتورة</b><button type="button" data-xr-close style="border:0;background:#f1f5f9;border-radius:10px;padding:6px 12px;font:inherit;font-weight:900;cursor:pointer">رجوع</button></div>' +
       '<div style="font-size:11.5px;color:#64748b;font-weight:700">قطعة إجت مع الشحنة وما كانت بالفاتورة — قبل الاستلام بس</div>' +

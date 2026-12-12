@@ -368,7 +368,7 @@
     o = o || {};
     var prev = document.querySelector('[data-pcenter]'); if (prev) prev.remove();
     var w = document.createElement('div'); w.setAttribute('data-pcenter', ''); w.setAttribute('data-gmt-modal', '');
-    w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,23,42,.45);display:flex;justify-content:center;align-items:stretch;direction:rtl';
+    GMTUI.cover(w,'z-index:9500;background:rgba(15,23,42,.45);display:flex;justify-content:center;align-items:stretch;direction:rtl');
     w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:980px;height:100%;overflow:auto;padding:12px;box-sizing:border-box;font-family:inherit"><div data-pc-box style="min-width:0"></div></div>';
     document.body.appendChild(w);
     var box = w.querySelector('[data-pc-box]'), ROWS = [], st = { tab: 'all', view: 'list', q: '' }, loading = true, err = '';
