@@ -344,7 +344,8 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
         // استثناء: أزرار النسخ للحافظة والتحديث لا تُغيّر الشاشة لكنها تعمل فعلاً
         var lbl = (label || '').trim();
         /* (seq A1204) «مشاركة رابطه على المتجر» بلاغ كاذب: المشاركة بتفتح قائمة الموبايل الأصلية (navigator.share) — برّا الصفحة، ما بتغيّر DOM ولا طلب ⇒ نفس النسخ للحافظة */
-        var isClipboardOrRefresh = /نسخ|copy|📋|تحديث|refresh|🔄|إعادة|طباعة|طباعه|print|🖨|A4|حرارية|إغلاق|close|✕|رجوع|السابق|مشاركة|شارك|share|📤/i.test(lbl) || (b.hasAttribute && b.hasAttribute('data-store-share'));
+        var isClipboardOrRefresh = /نسخ|copy|📋|تحديث|refresh|🔄|إعادة|طباعة|طباعه|print|🖨|A4|حرارية|إغلاق|close|✕|رجوع|السابق|مشاركة|شارك|share|📤|تنزيل|تحميل|⬇|download|CSV|Excel|HTML|PDF/i.test(lbl) || (b.hasAttribute && b.hasAttribute('data-store-share'));
+        /* (seq A1726 · بلاغ «زر بلا أثر: HTML» بالجرد) التنزيل (a.download) بيصير برّا الصفحة — ما بيغيّر DOM ولا بيطلب شبكة */
         if (isClipboardOrRefresh) return; // ليست ميتة — لها أثر غير مرئي (حافظة/إعادة رسم)
         var msg = 'زر بلا أثر: «' + label + '» — لا طلب، لا تغيّر بالشاشة، لا نافذة.';
         S.silent.push({ t: Date.now(), kind: 'dead_click', msg: msg, el: b.id || b.className || '' });
@@ -463,9 +464,21 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
             if (/^\d{4}-\d{2}-\d{2}[T ]/.test(sa) && /^\d{4}-\d{2}-\d{2}[T ]/.test(sb)) { var da = Date.parse(sa), db = Date.parse(sb); if (!isNaN(da) && !isNaN(db)) return Math.abs(da - db) <= 1000; }
             return false;
           };
+          /* (seq A1716 · بلاغ «silent_write (status)» بالجرد) كتابة مشروطة على نفس الحقل (…&status=eq.reopening / in.(…)):
+             إذا القيمة الحاليّة ما عادت تطابق الشرط ⇒ الشرط ما انطبق (الحالة اتغيّرت قبلها) والمستدعي بيعالجها — مو صمت RLS.
+             الصمت الحقيقي = القيمة لسّا مطابقة للشرط القديم وما اتغيّرت. */
+          var condOf = function (k) {
+            var m = url.match(new RegExp('[?&]' + k + '=(eq|in)\\.([^&]+)'));
+            if (!m) return null;
+            var v = decodeURIComponent(m[2]);
+            return m[1] === 'eq' ? [v] : v.replace(/^\(|\)$/g, '').split(',').map(function (s) { return s.replace(/^"|"$/g, ''); });
+          };
           var bad = keys.filter(function (k) {
             if (payload[k] === null || payload[k] === undefined) return false;
-            return !same(row[k], payload[k]);
+            if (same(row[k], payload[k])) return false;
+            var c = condOf(k);
+            if (c && c.indexOf(String(row[k])) < 0) return false;
+            return true;
           });
           if (bad.length) {
             rec.verified = false;

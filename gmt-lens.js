@@ -157,7 +157,16 @@
       var have = false; BR.forEach(function (k) { if ((Number(p[k]) || 0) > 0) have = true; });
       return !have;
     }
-    function freshList() { var a = []; try { a = (typeof ctx.products === 'function' ? ctx.products() : ctx.products) || []; } catch (_) { a = []; } return ctx.includeTransit ? a : a.filter(function (p) { return !transitOnly(p); }); }
+    /* (المالك seq A1721 حرفياً: «العدسه لا تقترح منتجات مو واصله ما هي موجوده على المخزون موجوده في اوروبا او في الصين او في الطريق لا تقترحهم يعني خلاص تحصر اقتراحاتها»)
+       كان الفلتر يشيل «كلّه بالعبور» بس ⇒ النافد بكلّ الفروع (حتى بلا عبور) كان ينقترح. هلّق: ما في قطعة بأيّ فرع محلّي ⇒ ما بينقترح.
+       منتج ما فيه أعمدة فروع أصلاً (مصدر ما بيحمل المخزون) ⇒ ما منقدر نحكم ⇒ بيضلّ. */
+    function notInHand(p) {
+      if (transitOnly(p)) return true;
+      var known = false, have = false;
+      BR.forEach(function (k) { if (p[k] !== undefined && p[k] !== null) known = true; if ((Number(p[k]) || 0) > 0) have = true; });
+      return known && !have;
+    }
+    function freshList() { var a = []; try { a = (typeof ctx.products === 'function' ? ctx.products() : ctx.products) || []; } catch (_) { a = []; } return ctx.includeTransit ? a : a.filter(function (p) { return !notInHand(p); }); }
     var list = freshList();   /* يُعاد قراءتها عند كلّ لقطة — المنتجات قد تكتمل بعد فتح العدسة */
     var root = doc.createElement('div'); root.id = 'gmt-lens'; root.setAttribute('role', 'dialog'); root.setAttribute('data-keep-fab', '1');
     root.innerHTML = '<div class="bx"><div style="display:flex;align-items:center;gap:8px"><h3 style="flex:1">🔍 عدسة GMT — ما هذا المنتج عندنا؟</h3>' + (function () { try { return (ctx.isAdmin || (global.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin())) ? '<button type="button" data-lens-review title="سجلّ البحوث: راجع وصحّح وعلّم العدسة (للأدمن)">📜 السجلّ</button>' : ''; } catch (_) { return ''; } })() + '<button type="button" data-x aria-label="إغلاق">✕</button></div>' +
