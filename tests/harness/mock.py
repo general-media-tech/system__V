@@ -507,6 +507,7 @@ class H(BaseHTTPRequestHandler):
         if m:
             fn = m.group(1)
             if fn == 'gmt_usage': return self.reply(200, [])
+            if fn in ('gmt_cc_accounts_list', 'gmt_cc_links_status', 'gmt_cc_questions_status'): return self.reply(200, [])  # (seq A1754 · CC-W7)
             if fn == 'gmt_cc_deliveries_status':  # (seq A1753) حالة رفعات Claude العادي — بلا محتوى
                 return self.reply(200, [{k: r.get(k) for k in ('id','package','file_name','tool','size','uploaded_at','picked_at','picked_by')} for r in tbl('gmt_cc_deliveries')][::-1][:int((body or {}).get('p_limit') or 60)])
             if fn in ('add_branch_stock','deduct_branch_stock'):

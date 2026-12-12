@@ -11,6 +11,8 @@ let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(!!up && await pg.evaluate(() => { const l = document.querySelector('#ccs [data-sup]').closest('label'); const r = l.getBoundingClientRect(); return r.width > 40 && r.height > 20; }), 'زرّ «⬆️ ارفع النتيجة» ظاهر بالموبايل');
   const row = await pg.evaluate(() => { const r = [...document.querySelectorAll('#ccs .ccs-row')].map(x => ({ c: x.dataset.code, n: +((x.querySelector('[data-sdl]') || {}).textContent || '').replace(/\D+/g, ' ').trim().split(' ')[0] || 0 })).filter(x => x.n > 1)[0]; return r; });
   ok(!!row, 'في خطّة فيها أكتر من بند: ' + JSON.stringify(row));
+  /* مسار التنزيل الاحتياطي: الرابط فشل ⇐ ZIP بينزل متل قبل (مسار الرابط بـt_cc_link) */
+  await pg.evaluate(() => { const of = window.fetch; window.fetch = function (u) { if (/gmt_cc_link_put/.test(String(u))) return Promise.reject(new Error('offline')); return of.apply(this, arguments); }; });
   const TD = fs.mkdtempSync(path.join(os.tmpdir(), 'ccu_'));
   const [d1] = await Promise.all([pg.waitForEvent('download', { timeout: 60000 }), pg.click('#ccs .ccs-row[data-code="' + row.c + '"] [data-sdl]')]);
   const f1 = path.join(TD, 'pkg.zip'); await d1.saveAs(f1);

@@ -61,6 +61,21 @@ def main():
             for i, s in enumerate(v['next'][:4], 1):
                 print(f"          {i}. {s[:140]}")
 
+    # (seq A1754 · CC-W7) أوّل كلّ دور: أسئلة عمّال Claude العادي الناطرة + رفعات ما انسحبت
+    try:
+        import urllib.request
+        key = os.environ.get('SUPABASE_ANON_KEY')
+        if key:
+            def rpc(fn, body):
+                r = urllib.request.Request('https://ysawzwtmodkqqbqoiojj.supabase.co/rest/v1/rpc/' + fn, method='POST', data=json.dumps(body).encode(),
+                                           headers={'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
+                return json.loads(urllib.request.urlopen(r, timeout=30).read().decode() or '[]')
+            q = [x for x in rpc('gmt_cc_questions_status', {'p_limit': 40}) if not x.get('answered_at')]
+            d = [x for x in rpc('gmt_cc_deliveries_status', {'p_limit': 60}) if not x.get('picked_at')]
+            print(f"\n❓ أسئلة عمّال ناطرة: {len(q)} ⇐ python3 tools/cc_answer.py --list" + (f"\n📬 رفعات ما انسحبت: {len(d)} ⇐ " + ', '.join(f"#{x['id']} {x.get('tool')}" for x in d[:8]) + " ⇐ cc_pull_delivery.py --id" if d else ''))
+    except Exception as e:  # ما منوقّف الدور عشانها
+        print('(ما قدرت اقرا أسئلة/رفعات الصندوق: %s)' % str(e)[:80])
+
 
 if __name__ == '__main__':
     main()

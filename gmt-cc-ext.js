@@ -570,7 +570,7 @@
       })).join('\n\n');
   }
   function startHere(pk, T) {
-    return ['# 00 — ابدأ هون (' + pk.id + ')', '', AUTO_GO, '', '> المالك بيرفع هالـZIP (وأحياناً بيكتب «' + GO_WORD + '» وأحياناً ولا شي). **كلّ تعليماتك هون** — ما تستنّى منه شرح.', '',
+    return ['# 00 — ابدأ هون (' + pk.id + ')', '', (pk.account ? '**الحساب المسؤول عن هالحزمة:** ' + pk.account + ' — كلّ تسليم أو سؤال اذكر فيه هالاسم.\n' : ''), AUTO_GO, '', '> المالك بيرفع هالـZIP (وأحياناً بيكتب «' + GO_WORD + '» وأحياناً ولا شي). **كلّ تعليماتك هون** — ما تستنّى منه شرح.', '',
       '## ابدأ هلّق — بهالترتيب (B1655: «مفصّل له كلّ شي وهو فوراً يشتغل»)',
       '1. بأوّل ردّ: ٥ أسطر شو فهمت وشو رح تعدّل ⇐ **وبنفس الردّ بلّش التنفيذ بـ' + pk.items[0] + '** — بلا ما تستنّى موافقة وبلا «بدّك ابدأ؟».',
       '2. اقرا **`reference/docs/دليل_المنفّذ_الخارجي.md`** (اللي الجلسة بتعرفه وإنت لأ — كلّ بند فيه انكسر قبل) و**`reference/docs/معايير_Claude_العادي.md`** (معيار التصليح/التعديل/البناء/الفحص/المواصفة + تعريف «خلص») ثمّ PLAN.md (الخطوات والقبول والمزالق لكلّ بند) ثمّ REQUESTS.md (كلام المالك حرفياً).',
@@ -613,11 +613,13 @@
     if (st.fresh.length) {
       out.push('<details style="margin-top:6px"><summary class="note">شو فيه (' + st.fresh.length + ' بند)</summary><ul style="margin:4px 0;padding-inline-start:18px">' +
         st.fresh.map(function (i) { var o = C.IDX()[i]; return '<li class="note">' + esc(i) + ' — ' + esc(String(o ? ((o.it.spec && o.it.spec.title) || o.it.title) : '').replace(/\*\*/g, '').slice(0, 140)) + '</li>'; }).join('') + '</ul></details>' +
-        '<div class="row" style="margin-top:8px"><button class="btn red" type="button" data-sdl>⬇️ نزّل ملف جديد · ' + st.fresh.length + ' بند ⇐ محادثة جديدة</button></div>');
+        '<div class="row" style="margin-top:8px"><button class="btn red" type="button" data-sdl>📋 جهّز رسالة + رابط · ' + st.fresh.length + ' بند ⇐ محادثة جديدة</button></div>');
     }
     st.open.forEach(function (p) {
       var n = 1 + (p.history || []).filter(function (h) { return h.ev === 'redownload'; }).length;
       out.push('<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center"><span class="chip s-studied" data-sredl-was>📥 نزّلتها قبل · ⏳ ناطر نتيجته · ' + (p.items || []).length + ' بند · نزّلتها ' + esc(C.ago(p.downloaded || p.created)) + (n > 1 ? ' · ' + n + ' مرّات' : '') + '</span>' +
+        (p.account ? '<span class="chip" data-w7acc>👤 ' + esc(p.account) + '</span>' : '') +
+        ((W7.links[p.id] || p.link) ? '<button class="btn" type="button" data-w7again="' + esc(p.id) + '">📋 الرسالة مرّة تانية</button><button class="btn" type="button" data-w7again="' + esc(p.id) + '" data-w7resume>↪️ وقف؟ كمّل بحساب تاني</button>' : '') +
         '<label class="btn red" style="cursor:pointer">⬆️ ارفع نتيجتها (ZIP)<input type="file" data-sup multiple accept=".zip,.html,.js,.json,.md,.css" hidden></label>' +
         '<button class="btn" type="button" data-sredl="' + esc(p.id) + '" title="' + esc(p.id) + '">⬇️ تنزيل مرّة أخرى (نفس الملف)</button></div>');
     });
@@ -627,6 +629,7 @@
         (rs.length > 1 ? ' · ' + rs.length + ' نسخ' : '') + ' · ' + (picked ? 'استلمتها ' + esc(picked.picked_by || 'الجلسة') : '⏳ ناطرة جلستها تسحبها') + '</span>' +
         '<label class="btn" style="cursor:pointer">⬆️ رفع نسخة مصحّحة<input type="file" data-sup multiple accept=".zip,.html,.js,.json,.md,.css" hidden></label></div>');
     });
+    st.open.forEach(function (p) { if (W7.show === p.id && (W7.links[p.id] || p.link)) { var l = W7.links[p.id] || { token: p.link, account_id: p.accountId }; out.push(msgBox(w7Msg(Object.assign({ toolName: t.name }, p), l.token, l.account_id), linkUrl(l.token) + '&zip=1')); } });
     if (st.open.length || (st.up || []).length) out.push('<div class="ccs-box" data-ccs-upbox></div>');
     out.push('</div>');
     return out.join('');
@@ -653,17 +656,129 @@
         if (changed && !el.querySelector('[data-ship]')) simple(el);
       });
   }
+
+  /* ───── (seq A1752/A1754 · CC-W7) رابط بدل ZIP + الحسابات + أسئلة العامل ⇐ جواب/رابط جديد ───── */
+  var W7 = { accs: [], links: {}, qs: [], at: 0 }, FN = 'https://ysawzwtmodkqqbqoiojj.supabase.co/functions/v1/cc-pkg?t=';
+  function w7M() { var M = global.GMT_DB && global.GMT_DB.MAIN; if (!M || !M.url) M = global.SB && global.KEY ? { url: global.SB, key: global.KEY } : null; return M; }
+  function rpc(fn, body) {
+    var M = w7M(); if (!M) return Promise.reject(new Error('إعدادات القاعدة مو محمّلة'));
+    return fetch(M.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}), gmtMaybeMissing: true })
+      .then(function (r) { return r.ok ? r.text().then(function (t) { try { return t ? JSON.parse(t) : null; } catch (_) { return t; } }) : r.text().then(function (t) { throw new Error(t.slice(0, 160)); }); });
+  }
+  function linkUrl(tok) { var M = w7M(); return (M && M.url && /supabase\.co/.test(M.url) ? M.url + '/functions/v1/cc-pkg?t=' : FN) + tok; }
+  function accName(id) { var a = W7.accs.filter(function (x) { return String(x.id) === String(id); })[0]; return a ? (a.kind === 'gpt' ? 'GPT' : a.kind === 'claude' ? 'Claude' : 'حساب') + ' · ' + a.label + (a.hint ? ' · ' + a.hint : '') : ''; }
+  function accFree(a) { return !a.limited_until || new Date(a.limited_until) < new Date(); }
+  function accPick() {
+    var cur = null; try { cur = localStorage.getItem('cc_w7_acc'); } catch (_) {}
+    var a = W7.accs.filter(function (x) { return String(x.id) === String(cur) && accFree(x); })[0];
+    if (!a) a = W7.accs.filter(accFree).sort(function (x, y) { return (x.open_pkgs || 0) - (y.open_pkgs || 0); })[0];
+    return a || null;
+  }
+  function maskMail(v) { v = String(v || '').trim(); var m = v.match(/^([^@]{1,6})[^@]*(@.+)$/); return m ? m[1] + '…' + m[2] : v.slice(0, 40); }
+  function w7Load(force) {
+    if (!force && Date.now() - W7.at < 15000) return Promise.resolve(W7);
+    return Promise.all([rpc('gmt_cc_accounts_list').catch(function () { return []; }), rpc('gmt_cc_links_status', { p_limit: 120 }).catch(function () { return []; }), rpc('gmt_cc_questions_status', { p_limit: 40 }).catch(function () { return []; })])
+      .then(function (r) {
+        W7.accs = Array.isArray(r[0]) ? r[0] : []; W7.qs = Array.isArray(r[2]) ? r[2] : []; W7.links = {};
+        (Array.isArray(r[1]) ? r[1] : []).forEach(function (l) { if (l.kind === 'pkg' && !W7.links[l.package]) W7.links[l.package] = l; });
+        W7.at = Date.now(); return W7;
+      });
+  }
+  function w7Msg(pk, tok, accId, resume) {
+    var u = linkUrl(tok), acc = accName(accId);
+    return (resume ? 'كمّل نفس الشغل من وين وقف الحساب التاني (اقرا PROGRESS.md و WORKLOG.md بالحزمة أوّلاً).\n' : '') +
+      'أنا المالك — هالحزمة شغل لنظام GMT: خطّة ' + (pk.toolName || pk.tool || '') + ' · ' + (pk.items || []).length + ' بند · الحزمة ' + pk.id + '\n' +
+      (acc ? 'الحساب المسؤول: ' + acc + '\n' : '') +
+      'افتح هالرابط، اقرا «00_ابدأ_هون.md» ونفّذ كلّ البنود بلا ما تسألني:\n' + u + '\n' +
+      'إذا ما قدرت تفتح الرابط: الملف المباشر (ZIP) ' + u + '&zip=1\n' +
+      'إذا احتجت ملفّات أو صلاحيات مو موجودة: لا تخمّن — اكتب بآخر جوابك بلوك يبدأ بـ GMT-QUESTIONS ووقّف، وأنا برجّعلك الجواب.\n' +
+      'لمّا تخلص: سلّمني ZIP النتيجة.';
+  }
+  function copyTxt(t, btn) {
+    var done = function () { if (btn) { var o = btn.textContent; btn.textContent = '✅ انسخت'; setTimeout(function () { btn.textContent = o; }, 1800); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { fallback(); }); else fallback();
+    function fallback() { var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (_) {} ta.remove(); }
+  }
+  function msgBox(txt, zipUrl) {
+    var esc = H().esc;
+    return '<div class="li" data-w7box style="margin-top:8px;border:2px dashed #16a34a;border-radius:12px;padding:10px">' +
+      '<div style="font-weight:800;margin-bottom:6px">📋 انسخ هالرسالة والصقها بمحادثة جديدة</div>' +
+      '<textarea readonly data-w7msg style="width:100%;min-height:150px;font-size:13px;direction:rtl">' + esc(txt) + '</textarea>' +
+      '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn red" type="button" data-w7copy>📋 انسخ الرسالة</button>' +
+      (zipUrl ? '<a class="btn" href="' + esc(zipUrl) + '" target="_blank" rel="noopener" data-w7zip>⬇️ الملف المباشر (ZIP)</a>' : '') + '</div></div>';
+  }
+  /* تحويل الحزمة لرابط: ملفّات النصّ + الـZIP ⇐ gmt_cc_link_put */
+  function w7Publish(pk, zz, blob, nm, accId) {
+    var files = {}, jobs = [];
+    zz.forEach(function (path, f) { if (!f.dir && !/\.(png|jpe?g|gif|webp|ico|woff2?|ttf|zip|pdf)$/i.test(path)) jobs.push(f.async('string').then(function (t) { files[path] = t; })); });
+    return Promise.all(jobs).then(function () { return blob.arrayBuffer(); }).then(function (buf) {
+      var u8 = new Uint8Array(buf), bin = '', CH = 0x8000; for (var i = 0; i < u8.length; i += CH) bin += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+      return rpc('gmt_cc_link_put', { p_package: pk.id, p_tool: pk.tool, p_account: accId || null, p_files: files, p_zip_b64: btoa(bin), p_zip_name: nm.replace(/[^A-Za-z0-9._-]/g, '_'), p_kind: 'pkg', p_note: null, p_question: null });
+    }).then(function (tok) { tok = String(tok || '').replace(/[^a-f0-9]/g, ''); if (tok.length < 16) throw new Error('ما رجع رمز الرابط'); W7.links[pk.id] = { token: tok, package: pk.id, account_id: accId }; return tok; });
+  }
+  function w7Panel(el) {
+    var host = el.querySelector('[data-ccs-w7]'); if (!host) return;
+    var esc = H().esc, ago = H().ago, cur = accPick(), P = load();
+    var openPk = Object.keys(P).map(function (k) { return P[k]; }).filter(function (p) { return (p.created || '') >= ERA && (p.state === 'external' || p.state === 'stale') && !RECV[p.id]; });
+    var pend = W7.qs.filter(function (q) { return !q.answered_at; }), ans = W7.qs.filter(function (q) { return q.answered_at; });
+    host.innerHTML =
+      '<details class="li" ' + (W7.accs.length ? '' : 'open') + ' data-w7accs><summary><b>👤 الحسابات</b> · ' + (cur ? 'هلّق: ' + esc(accName(cur.id)) : (W7.accs.length ? '⛔ كلّها واقفة بالحدّ' : 'ضيف حساباتك (مرّة وحدة)')) + '</summary>' +
+        W7.accs.map(function (a) {
+          return '<div class="row" data-acc="' + a.id + '" style="gap:6px;flex-wrap:wrap;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line,#e2e8f0)"><span>' + (accFree(a) ? '🟢' : '⛔') + ' ' + esc(accName(a.id)) + ' · ' + (a.open_pkgs || 0) + ' حزمة شغّالة' + (accFree(a) ? '' : ' · واقف لحدّ ' + esc(new Date(a.limited_until).toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' }))) + '</span>' +
+            '<button class="btn" type="button" data-w7use="' + a.id + '">اشتغل عليه</button>' + (accFree(a) ? '<button class="btn" type="button" data-w7limit="' + a.id + '">⛔ وقف بالحدّ</button>' : '<button class="btn" type="button" data-w7unlimit="' + a.id + '">🟢 رجع شغّال</button>') + '</div>';
+        }).join('') +
+        '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><select data-w7kind><option value="claude">Claude</option><option value="gpt">ChatGPT</option><option value="other">غيره</option></select>' +
+        '<input data-w7label placeholder="اسم قصير (مثلاً: حساب الشركة ١)" style="min-width:160px"><input data-w7mail placeholder="الإيميل (بيبيّن أوّله بس)" style="min-width:160px"><button class="btn red" type="button" data-w7add>➕ ضيف حساب</button></div>' +
+        '<div class="note">الإيميل ما بينحفظ كامل — بس أوّل ٦ حروف والدومين (المستودع والقاعدة عامّين للقراءة بالمفتاح العامّ).</div></details>' +
+      '<details class="li" ' + (pend.length || ans.some(function (q) { return Date.now() - new Date(q.answered_at) < 864e5; }) ? 'open' : '') + ' data-w7qs style="margin-top:8px"><summary><b>❓ أسئلة العامل</b> · ' + (pend.length ? '⏳ ' + pend.length + ' ناطرة جواب الجلسة' : 'ما في ناطر') + (ans.length ? ' · ✅ ' + ans.length + ' انجاوبت' : '') + '</summary>' +
+        '<div class="note">العامل كتبلك GMT-QUESTIONS؟ الصقه هون ⇐ بيوصل للجلسة ⇐ الجواب (أو رابط جديد فيه الملفّات الناقصة) بيطلع هون للنسخ.</div>' +
+        '<div class="row" style="gap:6px;flex-wrap:wrap"><select data-w7qpkg>' + openPk.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc((p.tool || '') + ' · ' + p.id) + '</option>'; }).join('') + '<option value="">حزمة تانية / ما بعرف</option></select></div>' +
+        '<textarea data-w7qbody placeholder="الصق أسئلة/طلبات العامل هون" style="width:100%;min-height:90px;margin-top:6px"></textarea><button class="btn red" type="button" data-w7qsend>📨 ابعت للجلسة</button>' +
+        W7.qs.map(function (q) {
+          var link = q.answer_token ? linkUrl(q.answer_token) : '', txt = q.answered_at ? (q.answer || '') + (link ? '\n\nالملفّات/الصلاحيات الجديدة بهالرابط: ' + link + '\n(ZIP: ' + link + '&zip=1)' : '') : '';
+          return '<div class="li" data-q="' + q.id + '" style="margin-top:8px"><div class="note">' + (q.answered_at ? '✅ انجاوب ' + esc(ago(q.answered_at)) + ' · ' + esc(q.answered_by || '') : '⏳ ناطر الجلسة · ' + esc(ago(q.created_at))) + ' · ' + esc(q.package || '') + (q.account_id ? ' · ' + esc(accName(q.account_id)) : '') + '</div>' +
+            '<div class="note" style="white-space:pre-wrap;max-height:90px;overflow:auto">' + esc(String(q.body || '').slice(0, 600)) + '</div>' +
+            (q.answered_at ? msgBox('جواب Claude Code على أسئلتك' + (q.account_id ? ' (للحساب: ' + accName(q.account_id) + ')' : '') + ':\n' + txt, link ? link + '&zip=1' : '') : '') + '</div>';
+        }).join('') + '</details>';
+  }
+  function w7Bind(el, rerender) {
+    el.addEventListener('click', function (e) {
+      var t = e.target;
+      var cp = t.closest('[data-w7copy]'); if (cp) { var bx = cp.closest('[data-w7box]'); copyTxt(bx.querySelector('[data-w7msg]').value, cp); return; }
+      var use = t.closest('[data-w7use]'); if (use) { try { localStorage.setItem('cc_w7_acc', use.getAttribute('data-w7use')); } catch (_) {} rerender(); return; }
+      var lim = t.closest('[data-w7limit]'); if (lim) { var id = lim.getAttribute('data-w7limit'); rpc('gmt_cc_account_limit', { p_id: +id, p_until: new Date(Date.now() + 5 * 36e5).toISOString() }).then(function () { try { localStorage.removeItem('cc_w7_acc'); } catch (_) {} return w7Load(true); }).then(rerender); return; }
+      var ul = t.closest('[data-w7unlimit]'); if (ul) { rpc('gmt_cc_account_limit', { p_id: +ul.getAttribute('data-w7unlimit'), p_until: null }).then(function () { return w7Load(true); }).then(rerender); return; }
+      var add = t.closest('[data-w7add]'); if (add) {
+        var lab = el.querySelector('[data-w7label]').value.trim(); if (!lab) { el.querySelector('[data-w7label]').focus(); return; }
+        add.disabled = true; rpc('gmt_cc_account_put', { p_id: null, p_kind: el.querySelector('[data-w7kind]').value, p_label: lab, p_hint: maskMail(el.querySelector('[data-w7mail]').value), p_note: null })
+          .then(function (id) { try { localStorage.setItem('cc_w7_acc', String(id)); } catch (_) {} return w7Load(true); }).then(rerender, function (er) { add.disabled = false; if (global.GMTAsk) GMTAsk.alert('ما انحفظ: ' + er.message); }); return; }
+      var qs = t.closest('[data-w7qsend]'); if (qs) {
+        var body = el.querySelector('[data-w7qbody]').value.trim(); if (!body) return;
+        var pkg = el.querySelector('[data-w7qpkg]').value, l = W7.links[pkg]; qs.disabled = true; qs.textContent = '⏳ عم ابعت…';
+        rpc('gmt_cc_question_put', { p_package: pkg || null, p_body: body, p_account: l && l.account_id || (accPick() || {}).id || null })
+          .then(function (id) { qs.textContent = '✅ وصل للجلسة (سؤال #' + id + ') — الجواب بيطلع هون'; return w7Load(true); }).then(function () { setTimeout(rerender, 1500); }, function (er) { qs.disabled = false; qs.textContent = '📨 ابعت للجلسة'; if (global.GMTAsk) GMTAsk.alert('ما وصل: ' + er.message); }); return; }
+      var again = t.closest('[data-w7again]'); if (again) {
+        var pid = again.getAttribute('data-w7again'), P = load(), pk = P[pid] || { id: pid }, l2 = W7.links[pid] || (pk.link ? { token: pk.link, account_id: pk.accountId } : null);
+        var resume = again.hasAttribute('data-w7resume'), a2 = resume ? accPick() : null;
+        var row = again.closest('.ccs-row'), old = row.querySelector('[data-w7box]'); if (old) old.remove();
+        if (l2) again.parentNode.insertAdjacentHTML('afterend', msgBox(w7Msg(Object.assign({ toolName: pk.tool }, pk), l2.token, resume && a2 ? a2.id : l2.account_id, resume), linkUrl(l2.token) + '&zip=1'));
+        return; }
+    });
+  }
   function simple(el) {
     forgetOld();
     var C = H(), esc = C.esc, rows = simpleTools(), D = C.D;
     var nNew = rows.filter(function (x) { return x.st.fresh.length; }).length, nWait = rows.reduce(function (a, x) { return a + x.st.open.length; }, 0);
     var ver = (D.packages || []).filter(function (p) { return p.state === 'verified'; }), verItems = ver.reduce(function (a, p) { return a + (p.items || []).length; }, 0);
     el.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">' + C.kpi(nNew, '🆕 خطط فيها شغل جديد', 'كلّ وحدة ملف ⇐ محادثة جديدة') + C.kpi(nWait, '⏳ ناطرة نتيجتها', 'نزّلتها وما رجّعت ZIP') + C.kpi(verItems, '✅ انعمل وانتحقّق', ver.length + ' حزمة') + '</div>' +
-      '<ol class="note" style="margin:10px 0;padding-inline-start:20px;line-height:1.9"><li><b>⬇️ نزّل ملف جديد</b> من خطّة تحت.</li><li>claude.ai ⇐ <b>محادثة جديدة</b> ⇐ ارفع الملف (بلا ما تكتب شي).</li><li>لمّا يعطيك ZIP النتيجة ⇐ <b>⬆️ ارفع النتيجة</b> هون — الصفحة بتعرف لأيّ خطّة هي.</li></ol>' +
+      '<ol class="note" style="margin:10px 0;padding-inline-start:20px;line-height:1.9"><li>اختار الحساب من <b>👤 الحسابات</b> ⇐ <b>📋 جهّز رسالة + رابط</b> من خطّة تحت ⇐ <b>📋 انسخ الرسالة</b>.</li><li>claude.ai أو ChatGPT ⇐ <b>محادثة جديدة</b> ⇐ الصق الرسالة (فيها الرابط والملف المباشر واسم الحساب).</li><li>إذا كتبلك <b>GMT-QUESTIONS</b> ⇐ الصقها بـ<b>❓ أسئلة العامل</b> ⇐ الجواب بيطلع للنسخ.</li><li>وقف بالحدّ؟ <b>⛔ وقف بالحدّ</b> ⇐ <b>↪️ كمّل بحساب تاني</b> بيعطيك رسالة لحساب فاضي.</li><li>لمّا يعطيك ZIP النتيجة ⇐ <b>⬆️ ارفع نتيجتها</b> على بطاقتها.</li></ol>' +
       '<div class="row" style="margin:6px 0 4px"><label class="btn red" style="cursor:pointer;font-size:16px">⬆️ ارفع النتيجة (ZIP)<input type="file" data-sup multiple accept=".zip,.html,.js,.json,.md,.css" hidden></label></div><div class="ccs-box" data-ccs-upbox></div>' +
-      '<div class="li" data-ccs-recv style="margin:8px 0"></div>' + (rows.length ? rows.map(simpleRow).join('') : '<div class="note" style="margin-top:10px">✔ ما في شغل جديد لكلاود العادي هلّق.</div>') +
+      '<div data-ccs-w7 style="margin:8px 0"></div><div class="li" data-ccs-recv style="margin:8px 0"></div>' + (rows.length ? rows.map(simpleRow).join('') : '<div class="note" style="margin-top:10px">✔ ما في شغل جديد لكلاود العادي هلّق.</div>') +
       (ver.length ? '<details class="li" style="margin-top:10px"><summary><b>✅ إنجازات كلاود العادي</b> · ' + ver.length + ' حزمة · ' + verItems + ' بند</summary>' + ver.slice().sort(function (a, b) { return (b.at || '').localeCompare(a.at || ''); }).map(function (p) { return '<div class="note">' + esc(C.ago(p.at)) + ' · ' + esc((p.plan && p.plan.name) || p.plan || '') + ' · ' + (p.items || []).map(C.idLink).join(' ') + '</div>'; }).join('') + '</details>' : '');
     recvStatus(el);
+    w7Panel(el);
+    if (!el._w7) { el._w7 = 1; w7Bind(el, function () { simple(el); }); }
+    if (Date.now() - W7.at > 15000) w7Load().then(function () { simple(el); });
     function dl(code, btn) {
       var t = C.D.tools.find(function (x) { return x.code === code; }), st = planState(code), ids = st.fresh;
       if (!ids.length) return Promise.reject(new Error('ما في بنود جديدة بهالخطّة'));
@@ -673,10 +788,15 @@
       return wsData(code).catch(function () {}).then(function () { pk = buildPkg(S); return freshness(pk); }).then(function (F) {
         return zipPkg(pk, F).then(function (z) {
           var T = texts(pk);
-          return loadZip().then(function (Z) { return Z.loadAsync(z.blob); }).then(function (zz) { zz.file('00_ابدأ_هون.md', startHere(pk, T)); return zz.generateAsync({ type: 'blob' }); }).then(function (blob) {
+          var acc = accPick(); if (acc) pk.account = accName(acc.id);
+          var zz0;
+          return loadZip().then(function (Z) { return Z.loadAsync(z.blob); }).then(function (zz) { zz0 = zz; zz.file('00_ابدأ_هون.md', startHere(pk, T)); return zz.generateAsync({ type: 'blob' }); }).then(function (blob) {
             var nm = 'GMT_' + code + '_' + pk.created.slice(0, 16).replace(/[:T]/g, '-') + '.zip';
-            download(blob, nm); putZip(pk.id, blob, nm);
-            upsert(pk, { state: 'external', updated: new Date().toISOString(), downloaded: new Date().toISOString(), size: blob.size, files: pk.allowed, fresh: F.ok, manifest: z.man }, { ev: 'download', fresh: F.ok, simple: 1 });
+            putZip(pk.id, blob, nm);
+            /* (seq A1754) رابط + رسالة للنسخ بدل التنزيل؛ إذا فشل الرابط ⇐ تنزيل عادي متل قبل */
+            return w7Publish(pk, zz0, blob, nm, acc && acc.id).then(function (tok) { W7.show = pk.id; return { link: tok }; }, function () { download(blob, nm); return {}; }).then(function (lk) {
+              upsert(pk, { state: 'external', updated: new Date().toISOString(), downloaded: new Date().toISOString(), size: blob.size, files: pk.allowed, fresh: F.ok, manifest: z.man, link: lk.link || null, accountId: acc ? acc.id : null, account: pk.account || null }, { ev: lk.link ? 'link' : 'download', fresh: F.ok, simple: 1, account: acc ? acc.id : null });
+            });
           });
         });
       });
