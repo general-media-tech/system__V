@@ -538,7 +538,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <!-- 📦 ترحيل منتجات الأوردر إلى الفاتورة (2026-09-27 · طلب المالك).
        gmt-suggest.js مطلوب قبله: المطابقة المتسامحة تعيش فيه، وهو نفسه
        الذي تستعمله صفحة الأوردرات — فما يُطابَق هناك يُطابَق هنا. -->
-  <script src="gmt-transfer-print.js?v=20261121k"></script>
+  <script src="gmt-transfer-print.js?v=20261212a97"></script>
   <script src="gmt-suggest.js?v=20261212a94"></script>
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
@@ -7618,7 +7618,7 @@ async function printStockTransferInvoice(transferId) {
   const t = (allStockTransfersAdmin || []).find(x => String(x.id) === String(transferId));
   if (!t || !window.GMTTransferPrint) return;
   /* نافذة الطباعة تُفتح أوّلاً (قبل أيّ انتظار — كي لا يمنعها المتصفّح)، ثم نجلب البنود وصورَ منتجاتها */
-  const _o = { products: _allProductsCache };
+  const _o = { products: _allProductsCache, fetchPrices: async (ids) => { if (!ids.length) return []; const r = await sb('GET', `/rest/v1/products?id=in.(${ids.map(encodeURIComponent).join(',')})&select=id,price,wholesale_price,net_cost`); return Array.isArray(r?.data) ? r.data : (Array.isArray(r) ? r : []); } };   /* (POS-D07) الأسعار حيّة وقت الطباعة */
   _o.fetchItems = async (id) => {
     const res = await sb('GET', `/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=*`);
     const its = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);

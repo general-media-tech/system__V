@@ -2314,7 +2314,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-match.js?v=20261122y"></script>
   <script src="gmt-compat-kb.js?v=20261208a79"></script>
   <script src="gmt-cat.js?v=20261019a"></script>
-  <script src="gmt-transfer-print.js?v=20261121k"></script>
+  <script src="gmt-transfer-print.js?v=20261212a97"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261124b3" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
@@ -16309,6 +16309,7 @@ async function printStockTransferInvoice(transferId) {
   if (!t || !window.GMTTransferPrint) return;
   return GMTTransferPrint.print(t, {
     products: allProducts,
+    fetchPrices: async (ids) => { if (!ids.length) return []; const r = await sbFetch('GET', `/rest/v1/products?id=in.(${ids.map(encodeURIComponent).join(',')})&select=id,price,wholesale_price,net_cost`); return Array.isArray(r?.data) ? r.data : (Array.isArray(r) ? r : []); },   /* (POS-D07) الأسعار حيّة وقت الطباعة */
     fetchItems: async (id) => {
       const res = await sbFetch('GET', `/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=*`);
       return Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);

@@ -51,10 +51,18 @@ function print(t, o) {
   /* (TASK-A0533 · المالك seq 898) «فاتورة نقص … نفس شكل فواتير النقل · حطّ كلّ قطعة تاريخها في ملاحظات ايمت تم إدخالها»:
      o.kind === 'shortage' ⇒ القالب نفسه بعناوين النواقص + ملاحظة كلّ بند تحت اسمه. فاتورة النقل العادية لا تتغيّر. */
   const SH = o.kind === 'shortage';
+  /* (POS-D07 · seq B1469 «ليش عم تظهر انت الراسمال خلاص اصر له فقط سعر الجمله ولحد الادنى وسعر المبيع … دوما يراجع السيستم في الباركود لانه الاسعار بتتغير»)
+     ⛔ عمود «سعر الجملة» كان يطبع unit_cost (= رأس المال) + «الربح المتوقع» منه. الآن: لا رأس مال ولا ربح —
+     ٣ أسعار من المنتج **الحيّ** وقت الفتح/الطباعة (o.fetchPrices أو o.products): الجملة wholesale_price · الحدّ الأدنى net_cost («الحد الأدنى للبيع») · المبيع price.
+     منتج مو لاقيينه ⇐ سعر المبيع المحفوظ بالبند بس (الباقي فاضي — ما منخمّن). */
+  let _live = [];
+  try { if (o.fetchPrices) _live = await o.fetchPrices([...new Set(list.map(i => String(i.product_id || '')).filter(Boolean))]) || []; } catch (_) { _live = []; }
+  const _lp = id => (_live || []).find(x => String(x.id) === String(id)) || (o.products || []).find(x => String(x.id) === String(id));
+  list.forEach(it => { const p = _lp(it.product_id); it._w = p ? Number(p.wholesale_price) || 0 : 0; it._m = p ? Number(p.net_cost) || 0 : 0; it._s = p ? (Number(p.price) || Number(it.sale_price) || 0) : (Number(it.sale_price) || 0); });
   const totalQty   = list.reduce((s,i)=>s+(Number(i.qty)||0), 0);
-  const totalCost  = list.reduce((s,i)=>s+((Number(i.unit_cost)||0)*(Number(i.qty)||0)), 0);
-  const totalSale  = list.reduce((s,i)=>s+((Number(i.sale_price)||0)*(Number(i.qty)||0)), 0);
-  const profit     = totalSale - totalCost;
+  const totalWh    = list.reduce((s,i)=>s+(i._w*(Number(i.qty)||0)), 0);
+  const totalMin   = list.reduce((s,i)=>s+(i._m*(Number(i.qty)||0)), 0);
+  const totalSale  = list.reduce((s,i)=>s+(i._s*(Number(i.qty)||0)), 0);
   const dateStr    = new Date(t.created_at).toLocaleDateString('ar-SY');
   const timeStr    = new Date(t.created_at).toLocaleTimeString('ar-SY',{hour:'2-digit',minute:'2-digit'});
   const statusMap  = { pending: '🟡 في الطريق', received: '✅ مستلمة', cancelled: '❌ ملغاة' };
@@ -90,8 +98,9 @@ function print(t, o) {
           : '<span style="font-size:11px">—</span>'
       }</td>
       <td style="border:2px solid #222;text-align:center;padding:3px 2px;font-size:12px;vertical-align:middle;">${item.qty||0}</td>
-      ${dualCell(item.unit_cost, item.qty)}
-      ${dualCell(item.sale_price, item.qty)}
+      ${dualCell(item._w, item.qty)}
+      ${dualCell(item._m, item.qty)}
+      ${dualCell(item._s, item.qty)}
     </tr>`;
   }).join('');
 
@@ -187,11 +196,12 @@ function print(t, o) {
     <thead><tr>
       <th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 2px;font-size:12px;text-align:center;width:3%;">#</th>
       <th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 2px;font-size:12px;text-align:center;width:9%;">الصورة</th>
-      <th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 5px;font-size:12px;text-align:center;width:22%;">اسم المنتج</th>
-      <th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 2px;font-size:11px;text-align:center;width:17%;">الباركود</th>
-      <th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 2px;font-size:12px;text-align:center;width:9%;">الكمية</th>
-      <th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:3px 2px;font-size:11px;text-align:center;width:14%;">سعر الجملة<br><span style="color:#5b6472;font-size:9px;">(فردي/إجمالي)</span></th>
-      <th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:3px 2px;font-size:11px;text-align:center;width:14%;">سعر المبيع<br><span style="color:#5b6472;font-size:9px;">(فردي/إجمالي)</span></th>
+      <th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 5px;font-size:12px;text-align:center;width:20%;">اسم المنتج</th>
+      <th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 2px;font-size:11px;text-align:center;width:14%;">الباركود</th>
+      <th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 2px;font-size:12px;text-align:center;width:7%;">الكمية</th>
+      <th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:3px 2px;font-size:11px;text-align:center;width:12%;">سعر الجملة<br><span style="color:#5b6472;font-size:9px;">(فردي/إجمالي)</span></th>
+      <th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:3px 2px;font-size:11px;text-align:center;width:12%;">الحدّ الأدنى<br><span style="color:#5b6472;font-size:9px;">(فردي/إجمالي)</span></th>
+      <th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:3px 2px;font-size:11px;text-align:center;width:12%;">سعر المبيع<br><span style="color:#5b6472;font-size:9px;">(فردي/إجمالي)</span></th>
     </tr></thead>
     <tbody>${rows}</tbody>
   </table>
@@ -199,19 +209,21 @@ function print(t, o) {
   <table id="inv-totals-tbl" style="width:100%;border-collapse:collapse;margin-bottom:7px;table-layout:fixed;"><tr>
     <td style="border:2px solid #d9dee7;background:#f1f5f9;color:#0f172a;text-align:center;padding:4px 2px;font-size:11px;width:3%;">∑</td>
     <td style="border:2px solid #d9dee7;background:#f1f5f9;color:#0f172a;text-align:center;padding:4px 2px;font-size:11px;width:9%;"></td>
-    <td style="border:2px solid #d9dee7;background:#f1f5f9;color:#0f172a;padding:4px 6px;font-size:12px;text-align:right;width:26%;font-weight:900;">الإجماليات</td>
+    <td style="border:2px solid #d9dee7;background:#f1f5f9;color:#0f172a;padding:4px 6px;font-size:12px;text-align:right;width:20%;font-weight:900;">الإجماليات</td>
     <td style="border:2px solid #1f348f;background:#dbe4f7;color:#1f348f;text-align:center;padding:4px 2px;font-size:11px;width:14%;"></td>
-    <td style="border:2px solid #1f348f;background:#dbe4f7;color:#1f348f;text-align:center;padding:4px 2px;font-size:12px;font-weight:900;width:8%;">${totalQty}</td>
-    <td style="border:2px solid #1f348f;background:#dbe4f7;color:#D5001C;text-align:center;padding:4px 2px;font-size:11px;font-weight:900;width:14%;">${totalCost.toFixed(2)}</td>
-    <td style="border:2px solid #1f348f;background:#dbe4f7;color:#D5001C;text-align:center;padding:4px 2px;font-size:11px;font-weight:900;width:14%;">${totalSale.toFixed(2)}</td>
+    <td style="border:2px solid #1f348f;background:#dbe4f7;color:#1f348f;text-align:center;padding:4px 2px;font-size:12px;font-weight:900;width:7%;">${totalQty}</td>
+    <td style="border:2px solid #1f348f;background:#dbe4f7;color:#D5001C;text-align:center;padding:4px 2px;font-size:11px;font-weight:900;width:12%;">${totalWh.toFixed(2)}</td>
+    <td style="border:2px solid #1f348f;background:#dbe4f7;color:#D5001C;text-align:center;padding:4px 2px;font-size:11px;font-weight:900;width:12%;">${totalMin.toFixed(2)}</td>
+    <td style="border:2px solid #1f348f;background:#dbe4f7;color:#D5001C;text-align:center;padding:4px 2px;font-size:11px;font-weight:900;width:12%;">${totalSale.toFixed(2)}</td>
   </tr></table>
 
   <table class="col-profit" style="width:100%;border-collapse:collapse;margin-bottom:7px;">
     <tr><td colspan="2" style="background:#f1f5f9;color:#0f172a;padding:5px 10px;font-size:13px;font-weight:900;text-align:center;">📊 ملخص الفاتورة</td></tr>
     <tr><td style="background:#dbe4f7;color:#1f348f;padding:4px 8px;font-size:12px;width:50%;">${SH ? 'إجمالي القطع الناقصة' : 'إجمالي القطع المنقولة'}</td><td style="background:#dbe4f7;color:#1f348f;text-align:center;padding:4px 8px;font-size:12px;font-weight:900;">${totalQty}</td></tr>
-    <tr><td style="padding:4px 8px;font-size:12px;">${SH ? 'قيمة النقص بسعر الجملة' : 'تكلفة البضاعة (سعر الجملة)'}</td><td style="background:#dbe4f7;color:#1f348f;text-align:center;padding:4px 8px;font-size:12px;font-weight:900;">$ ${totalCost.toFixed(2)}</td></tr>
+    <tr><td style="padding:4px 8px;font-size:12px;">${SH ? 'قيمة النقص بسعر الجملة' : 'بسعر الجملة'}</td><td style="background:#dbe4f7;color:#1f348f;text-align:center;padding:4px 8px;font-size:12px;font-weight:900;">$ ${totalWh.toFixed(2)}</td></tr>
+    <tr><td style="padding:4px 8px;font-size:12px;">${SH ? 'قيمة النقص بالحدّ الأدنى' : 'بالحدّ الأدنى للبيع'}</td><td style="background:#dbe4f7;color:#1f348f;text-align:center;padding:4px 8px;font-size:12px;font-weight:900;">$ ${totalMin.toFixed(2)}</td></tr>
     <tr><td style="background:#dbe4f7;color:#1f348f;padding:4px 8px;font-size:12px;">${SH ? 'قيمة النقص بسعر المبيع' : 'سعر المبيع المتوقع'}</td><td style="background:#dbe4f7;color:#1f348f;text-align:center;padding:4px 8px;font-size:12px;font-weight:900;">$ ${totalSale.toFixed(2)}</td></tr>
-    ${SH ? '' : `<tr><td style="padding:4px 8px;font-size:13px;font-weight:900;color:${profit>=0?'#047857':'#dc2626'};">الربح المتوقع</td><td style="background:#dbe4f7;color:${profit>=0?'#047857':'#dc2626'};text-align:center;padding:4px 8px;font-size:13px;font-weight:900;">${profit>=0?'+':''}$ ${profit.toFixed(2)}</td></tr>`}
+    <tr><td colspan="2" style="padding:3px 8px;font-size:10px;color:#64748b;text-align:center">الأسعار من بطاقة المنتج وقت الطباعة</td></tr>
   </table>
 
   <table style="width:100%;margin-bottom:14px;"><tr>
