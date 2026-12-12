@@ -2023,7 +2023,9 @@ async function quickApproveAll() {
   const sum = list.reduce((s, c) => s + (Number(c.amount) || 0), 0);
   if (!(await GMTAsk.confirm(`الموافقة على ${list.length} عمولة بمجموع $${sum.toFixed(2)} كما حُسبت؟`, { title: 'موافقة جماعيّة', okText: 'موافقة' }))) return;
   let ok = 0;
-  for (const c of list) { try { await quickApproveCommission(c.id, c.branch_key, Number(c.amount) || 0); ok++; } catch (_) {} }
+  window._gmtBulkApprove = true;
+  try { for (const c of list) { try { await quickApproveCommission(c.id, c.branch_key, Number(c.amount) || 0); ok++; } catch (_) {} } }
+  finally { window._gmtBulkApprove = false; }
   showToast(`✓ اعتُمدت ${ok} من ${list.length}`, ok === list.length ? 'ok' : 'err');
 }
 window.quickApproveCommission = quickApproveCommission; window.quickApproveAll = quickApproveAll;
@@ -2094,8 +2096,38 @@ ${note ? `<b>ملاحظة:</b> ${note}` : ''}
     showToast('✅ تمت الموافقة — تم إخطار الفرع', 'ok');
     closeModal();
     renderInvoices();
+    if (!window._gmtBulkApprove) { try { offerCustomerFeedback(_c0 && _c0.invoice_id); } catch (_e) { window.gmtSwallow && gmtSwallow('رأي الزبون بعد الاعتماد', _e); } }
   } catch(e) { showToast('خطأ: ' + e.message, 'err'); }
 }
+
+/* ══ (POS-F22 · seq A1781/A1783) بعد اعتماد العمولة ⇐ «💬 ابعت للزبون»: رسالة «ما رأيك» + رابط كوبون الستوري
+   الموجود (store.html?story=1 · gmt-store-account.js) — ما في كوبون جديد هون. ما بينبعت لحاله (الواتساب بدّه كبسة)،
+   مرّة وحدة لكلّ فاتورة على هالجهاز، والفاتورة بلا رقم زبون ما بتسأل. ما بيطلع بالموافقة الجماعيّة. ══ */
+function feedbackMessage(inv) {
+  const name = String(inv.customer_name || '').trim();
+  const it = (inv.items || [])[0];
+  const prod = it ? String(it.name || it.product_name || '').trim() : '';
+  const br = String(inv.branch_name || '').trim();
+  let link = 'store.html?story=1';
+  try { link = new URL('store.html?story=1', location.href).href; } catch (_) {}
+  return 'أهلاً' + (name ? ' ' + name : '') + ' 👋 شكراً لأنّك اشتريت من GMT' + (br ? ' ' + br : '') + ' 🙏 — كيف لقيت ' +
+    (prod || 'مشترياتك') + '؟ وكيف كانت الخدمة معك؟ رأيك بيهمّنا.\n\n' +
+    'وإذا حابب تشاركنا ستوري لمشترياتك مع منشن لحسابنا، منعطيك كوبون خصم على مشترياتك الجاية 🎁 — من هون:\n' + link +
+    '\n\nولأيّ سؤال أو مشكلة بالجهاز نحن هون 💙';
+}
+async function offerCustomerFeedback(invId) {
+  if (!invId) return;
+  const inv = (allInvoices || []).find(i => String(i.id) === String(invId));
+  if (!inv || !window.GMTWhatsApp || !GMTWhatsApp.digits(inv.customer_phone)) return;
+  const key = 'gmt_fb_sent_' + invId;
+  try { if (localStorage.getItem(key)) return; } catch (_) {}
+  const who = String(inv.customer_name || inv.customer_phone || '').trim();
+  const ok = await GMTAsk.confirm('تبعت لـ' + who + ' رسالة «ما رأيك» مع رابط كوبون الستوري؟', { title: '💬 رأي الزبون', okText: '💬 ابعت بالواتساب', cancelText: 'لاحقاً' });
+  if (!ok) return;
+  GMTWhatsApp.open(inv.customer_phone, feedbackMessage(inv));
+  try { localStorage.setItem(key, String(Date.now())); } catch (_) {}
+}
+window.offerCustomerFeedback = offerCustomerFeedback; window.feedbackMessage = feedbackMessage;
 
 /* (٨ ت — تدقيق المطابقة) «تحصيل الفاتورة» كان يكتب علامةً لا يقرؤها أحد، والمال يبقى في صندوق الفرع.
    طلبك: «ممكن أحصّل أنا المبلغ من الفرع تلقائياً — أعمل نقل مالي من الفرع إلى الإدارة».
@@ -8009,7 +8041,7 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261212a100"></script>
+<script src="gmt-whatsnew.js?v=20261212a101"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

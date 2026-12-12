@@ -603,17 +603,23 @@
     var hit = null; ((D && D.packages) || []).forEach(function (r) { if (pkgNo(r.package) === n && REG_ST[r.state]) hit = r; });
     return hit;
   }
+  function itemsAllDone(p) {
+    var X = H().IDX(), its = p.items || []; if (!its.length) return false;
+    return its.every(function (i) { var o = X[i]; return o && o.it && o.it.status === 'done'; });
+  }
   function planState(code) {
-    var R = (H().D.readiness || {})[code] || { deleg: [] }, P = load(), sent = {}, open = [], back = [], up = [];
+    var R = (H().D.readiness || {})[code] || { deleg: [] }, P = load(), sent = {}, open = [], back = [], up = [], done = [];
     Object.keys(P).forEach(function (k) {
       var p = P[k]; if (p.tool !== code || (p.created || '') < ERA || p.state === 'rejected' || p.state === 'superseded') return;
       if (p.state !== 'ready') (p.items || []).forEach(function (i) { sent[i] = 1; });
       if (RECV[p.id] || regOf(p)) { up.push(p); return; }   /* (A1769) اللي رفعته بالمحادثة وسجّلته الجلسة بالسجلّ = وصل (مو «ناطر نتيجته») */
+      /* (A1786 «هذول ليش ناطر انه ارفع له اياهم؟») حزمة نزلت عالجهاز وبنودها كلّها خلصت بطريق تاني ⇐ خلصت، مو «ناطر نتيجته» */
+      if ((p.state === 'external' || p.state === 'stale') && itemsAllDone(p)) { done.push(p); return; }
       if (p.state === 'external' || p.state === 'stale') open.push(p); else if (p.state !== 'ready') back.push(p);
     });
-    return { all: R.deleg, fresh: R.deleg.filter(function (i) { return !sent[i]; }), open: open, back: back, up: up };
+    return { all: R.deleg, fresh: R.deleg.filter(function (i) { return !sent[i]; }), open: open, back: back, up: up, done: done };
   }
-  function simpleTools() { var D = H().D; return D.tools.map(function (t) { return { t: t, st: planState(t.code) }; }).filter(function (x) { return x.st.fresh.length || x.st.open.length || x.st.up.length; })
+  function simpleTools() { var D = H().D; return D.tools.map(function (t) { return { t: t, st: planState(t.code) }; }).filter(function (x) { return x.st.fresh.length || x.st.open.length || x.st.up.length || (x.st.done || []).length; })
     .sort(function (a, b) { return (b.st.fresh.length ? 1 : 0) - (a.st.fresh.length ? 1 : 0) || (b.t.progress || 0) - (a.t.progress || 0); }); }
   function simpleRow(x) {
     var C = H(), esc = C.esc, t = x.t, st = x.st, out = [], nQ = t.items.filter(function (it) { return it.study_queue; }).length;
@@ -631,7 +637,11 @@
         (p.account ? '<span class="chip" data-w7acc>👤 ' + esc(p.account) + '</span>' : '') +
         ((W7.links[p.id] || p.link) ? '<button class="btn" type="button" data-w7again="' + esc(p.id) + '">📋 الرسالة مرّة تانية</button><button class="btn" type="button" data-w7again="' + esc(p.id) + '" data-w7resume>↪️ وقف؟ كمّل بحساب تاني</button>' : '') +
         '<label class="btn red" style="cursor:pointer">⬆️ ارفع نتيجتها (ZIP)<input type="file" data-sup multiple accept=".zip,.html,.js,.json,.md,.css" hidden></label>' +
-        '<button class="btn" type="button" data-sredl="' + esc(p.id) + '" title="' + esc(p.id) + '">⬇️ تنزيل مرّة أخرى (نفس الملف)</button></div>');
+        '<button class="btn" type="button" data-sredl="' + esc(p.id) + '" title="' + esc(p.id) + '">⬇️ تنزيل مرّة أخرى (نفس الملف)</button>' +
+        '<button class="btn" type="button" data-sdrop="' + esc(p.id) + '" title="البنود بترجع «جاهز للتنفيذ»">⛔ ما رح اشتغلها</button></div>');
+    });
+    (st.done || []).forEach(function (p) {
+      out.push('<div class="row" data-sdone style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center"><span class="chip" style="background:#dcfce7;color:#166534">✅ بنودها (' + (p.items || []).length + ') خلصت بطريق تاني — ما في شي ناطر منك</span></div>');
     });
     (st.up || []).forEach(function (p) {
       var rs = RECV[p.id] || [], last = rs[0] || {}, picked = rs.filter(function (r) { return r.picked_at; })[0];
@@ -832,6 +842,13 @@
       });
     }
     el.onclick = function (e) {
+      var dp = e.target.closest('[data-sdrop]');
+      if (dp) { var did = dp.getAttribute('data-sdrop'), all = load(); if (!all[did]) return;
+        var go = function () { all = load(); if (!all[did]) return; all[did].state = 'superseded'; all[did].updated = new Date().toISOString();
+          (all[did].history = all[did].history || []).push({ ev: 'dropped_by_owner', at: all[did].updated }); save(all); simple(el); };
+        if (global.GMTAsk && GMTAsk.confirm) GMTAsk.confirm('بنودها (' + (all[did].items || []).length + ') بترجع «جاهز للتنفيذ» وبتقدر تنزّلها بمحادثة جديدة.', { title: '⛔ ما رح اشتغلها', okText: 'إيه، رجّعها' }).then(function (ok) { if (ok) go(); });
+        else go();
+        return; }
       var rd = e.target.closest('[data-sredl]');
       if (rd) { var pid = rd.getAttribute('data-sredl'), po = load()[pid]; if (!po) return; rd.disabled = true; rd.textContent = '⏳ عم جهّز…';
         redownload(po).then(function (how) { rd.disabled = false; rd.textContent = how === 'same' ? '✅ نزل نفس الملف مرّة أخرى' : '✅ نزل مرّة أخرى بنفس الرقم والبنود'; setTimeout(function () { simple(el); }, 2000); },
