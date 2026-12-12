@@ -1,0 +1,123 @@
+{
+ "events": [
+  {
+   "package": "PKG-ADJ-20261209",
+   "plan": "ADJ",
+   "items": [
+    "ADJ-D01"
+   ],
+   "baseline": "",
+   "state": "issued",
+   "note": "المالك رفعها لـClaude العادي (seq B1652)",
+   "at": "2026-12-09T13:18:31+00:00",
+   "session": "B"
+  },
+  {
+   "package": "PKG-ADJ-20261209",
+   "state": "dropped",
+   "note": "معظم ADJ-D01 كان منفّذ أصلاً ⇐ المالك يتركها (مراجعة B1656)",
+   "at": "2026-12-09T13:18:31+00:00",
+   "session": "B"
+  },
+  {
+   "package": "GMT-PKG-I-WAR-F04-bb5bfd48-202612091320",
+   "plan": {
+    "code": "WAR",
+    "name": "الكفالة"
+   },
+   "items": [
+    "WAR-F04"
+   ],
+   "baseline": "bb5bfd48",
+   "state": "review",
+   "note": "Accepted with minor issues — قبول مبدئي — راجع الدمج الثلاثي/الملفّات الناقصة ثمّ الاختبارات",
+   "merged": [
+    "guarantee.html"
+   ],
+   "at": "2026-12-09T13:20:37+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-I-STO-D17-de00c3b2-202612091323",
+   "plan": {
+    "code": "STO",
+    "name": "المتجر"
+   },
+   "items": [
+    "STO-D17"
+   ],
+   "baseline": "de00c3b2",
+   "state": "review",
+   "note": "Accepted with minor issues — قبول مبدئي — راجع الدمج الثلاثي/الملفّات الناقصة ثمّ الاختبارات",
+   "merged": [
+    "store.html"
+   ],
+   "at": "2026-12-09T13:23:40+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-I-WAR-F04-bb5bfd48-202612091320",
+   "plan": {
+    "code": "WAR",
+    "name": "الكفالة"
+   },
+   "items": [
+    "WAR-F04"
+   ],
+   "state": "dropped",
+   "note": "حدث من تشغيل اختبار t_command_center (مو تسليم حقيقي) — انلغى · الاختبار صار بـ--no-record (B1672)",
+   "session": "B",
+   "at": "2026-12-09T14:32:24+00:00"
+  },
+  {
+   "package": "GMT-PKG-I-STO-D17-de00c3b2-202612091323",
+   "plan": {
+    "code": "STO",
+    "name": "المتجر"
+   },
+   "items": [
+    "STO-D17"
+   ],
+   "state": "dropped",
+   "note": "حدث من تشغيل اختبار t_command_center (مو تسليم حقيقي) — انلغى · الاختبار صار بـ--no-record (B1672)",
+   "session": "B",
+   "at": "2026-12-09T14:32:24+00:00"
+  },
+  {
+   "package": "GMT-PKG-P-PRT-bb5bfd48-202612091434",
+   "plan": {
+    "code": "PRT",
+    "name": "الطباعة والملصقات"
+   },
+   "items": [
+    "PRT-F03"
+   ],
+   "baseline": "bb5bfd48",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "gmt-sticker.js"
+   ],
+   "at": "2026-12-09T18:35:28+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-P-PRT-bb5bfd48-202612091434",
+   "plan": {
+    "code": "PRT",
+    "name": "الطباعة والملصقات"
+   },
+   "items": [
+    "PRT-F03"
+   ],
+   "baseline": "bb5bfd48",
+   "state": "verified",
+   "note": "B1688: الجلسة B دمجت gmt-sticker.js (دمج ثلاثي نظيف) · t_sticker_font.js تبعه (stub) ما اندمج ⇐ بدله اختبار متصفّح حقيقي tests/harness/t_sticker_font.js (٦/٦: Cairo محلّي عربي ولاتيني · بلا Google Fonts) · باقي البند (قوالب الفواتير + الصفحات) ⇐ PRT-F03b",
+   "merged": [
+    "gmt-sticker.js"
+   ],
+   "at": "2026-12-09T18:36:15+00:00",
+   "session": ""
+  }
+ ]
+}

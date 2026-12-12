@@ -999,7 +999,7 @@
         if (co) { out.other = { company: co, rot: x.upright != null ? x.upright : null, by: 'code' }; out.codes = { raw: x.raw, all: x.all || [], upright: x.upright }; }
       };
       fastP.then(function (f) { if (f && f.box) numBox(f.box); });
-      /* (ORD-F45) اتّجاه الإيصال من الـQR لقارئ جوال المستلم الشغّال بالتوازي (ما بيستنّى الرقم) */
+      /* (ORD-F47) اتّجاه الإيصال من الـQR لقارئ جوال المستلم الشغّال بالتوازي (ما بيستنّى الرقم) */
       fastP.then(function (f) { if (opts.onUpright) { try { opts.onUpright(f && f.upright != null ? f.upright : null); } catch (_) {} } });
       stage('barcode');
       var bcP = (async function () {
@@ -1678,7 +1678,7 @@
     }
     return out;
   }
-  /* (ORD-F45) هاتف مكتب بالتذييل مقروء بخانة أو خانتين غلط (ضباب/حراري) لسّا هاتف مكتب — مو جوال المستلم */
+  /* (ORD-F47) هاتف مكتب بالتذييل مقروء بخانة أو خانتين غلط (ضباب/حراري) لسّا هاتف مكتب — مو جوال المستلم */
   function officePhone(p) { return muftiPhones().some(function (o) { if (o.indexOf(p) !== -1 || p.indexOf(o) !== -1) return true; var a = o.slice(-9), d = 0; if (a.length !== 9 || p.length !== 9) return false; for (var i = 0; i < 9; i++) if (a[i] !== p[i]) d++; return d <= 2; }); }
   /* text: نصّ القراءة · o.left: النصّ اليسار من الإيصال لحاله · o.rtl: القارئ العربي (ترتيب السطر من اليمين) · o.known: آخر ٤ معروفة */
   function receiverPhoneOf(text, o) {
@@ -1691,7 +1691,7 @@
     if (two) return pick(o.rtl ? two[two.length - 1] : two[0], 'row');
     return null;
   }
-  /* (ORD-F45 · seq A1446 «سريعة جداً · استفيد من الماسح القديم اللي كان يقرا الاسم والرقم والفرع … من كلّ ميزاته») نفس طريقة قراءة «المصدر» بـreadMufti:
+  /* (ORD-F47 · seq A1446 «سريعة جداً · استفيد من الماسح القديم اللي كان يقرا الاسم والرقم والفرع … من كلّ ميزاته») نفس طريقة قراءة «المصدر» بـreadMufti:
      ① اتّجاه الإيصال من رمز QR (opts.rot أو opts.rotP — وعد من قارئ الرقم الشغّال بنفس اللحظة) بدل تجريب الاتّجاهات
      ② خانة وحدة مو الصفحة: «الموبايل» بعمود المرسل إليه = يسار الإيصال القائم حول السطر التالت من الجدول (مرآة خانة «المصدر» CELL)
         ⇐ قارئ الأرقام الإنكليزي على قصّة صغيرة (~ربع ثانية) · بلا خطوط الجدول (unrule — نفس خانة «المصدر»)
@@ -1715,10 +1715,10 @@
         return { txt: txt, words: words };
       };
       var wordConf = function (words, p) { var c = 0; words.forEach(function (wd) { if (latin(wd.text || '').replace(/\D/g, '').indexOf(p.slice(-8)) !== -1) c = Math.max(c, wd.confidence || 0); }); return c; };
-      /* (ORD-F45) رقم غلط أسوأ من ولا رقم: بالخانة الجوال لازم يكون كامل (09… أو 963…) · والاتّجاه مجهول ⇐ ثقة القراءة كمان
+      /* (ORD-F47) رقم غلط أسوأ من ولا رقم: بالخانة الجوال لازم يكون كامل (09… أو 963…) · والاتّجاه مجهول ⇐ ثقة القراءة كمان
          (نصّ مقلوب بيطلع أرقام عشوائيّة بثقة واطية — نفس قاعدة الرقم المطبوع بـreadMufti) */
       var phoneIn = function (x) { var g = receiverPhoneOf(x.txt, { left: true, strict: true, known: opts.known }); if (!g) return null; g.conf = Math.round(wordConf(x.words, g.phone)); if (R0 == null && g.conf < MIN_CONF) return null; return g; };
-      /* (ORD-F45 · مقعد ١٠٠٠) حراري باهت/ضباب بيغلّط خانة (0469 ⇐ 0869): ثقة كلمة الجوال عالية ⇐ مقبول فوراً · واطية ⇐ قراءة تانية لازم تتّفق */
+      /* (ORD-F47 · مقعد ١٠٠٠) حراري باهت/ضباب بيغلّط خانة (0469 ⇐ 0869): ثقة كلمة الجوال عالية ⇐ مقبول فوراً · واطية ⇐ قراءة تانية لازم تتّفق */
       var pend = null, keep = function (g) { if (g && (!pend || g.conf > pend.conf)) pend = g; };
       /* ② + ③ الخانة بكلّ اتّجاه مرجّح (QR معروف ⇐ اتّجاه واحد) — نظيفة (بلا خطوط) ثمّ كما هي */
       for (var r = 0; r < rots.length && !cancelled(); r++) {

@@ -23,8 +23,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const lv = k => st[k] && st[k].lv;
   ok(lv('PO-S-WAIT') === '1' && lv('PO-S-ROAD') === '2' && lv('PO-S-ARR') === '3' && lv('PO-S-DONE') === '4', 'فوري: بلا رقم ⇐ اشتريناها · برقم ⇐ بالطريق · الشركة قالت وصلت ⇐ وصلت الفرع · استلمناها: ' + JSON.stringify(['PO-S-WAIT', 'PO-S-ROAD', 'PO-S-ARR', 'PO-S-DONE'].map(lv)));
   /* (PUR-D12 · seq A1336) الصين ٨ مراحل بكلام المالك: انطلبت ⇐ جاهزة للإرسال (= مدفوعة) ⇐ بمستودع الشاحن ⇐ تحمّلت ⇐ انشحنت ⇐ وصلت سوريا ⇐ بالتخليص ⇐ بمستودعنا */
-  ok(lv('CN-S-ORD') === '2' && lv('CN-S-SHIP') === '5' && lv('EU-S-CUS') === '3', 'استيراد من شحنته: صيني مدفوع بلا شحنة ⇐ جاهزة للإرسال · بالطريق ⇐ انشحنت (٥ من ٨) · أوروبي بالجمارك: ' + JSON.stringify(['CN-S-ORD', 'CN-S-SHIP', 'EU-S-CUS'].map(lv)));
-  ok(!st['EU-S-DONE'] || lv('EU-S-DONE') === '5', 'المستلمة ⇐ استلمناها (إذا معروضة): ' + JSON.stringify(st['EU-S-DONE'] || null));
+  ok(lv('CN-S-ORD') === '2' && lv('CN-S-SHIP') === '5' && lv('EU-S-CUS') === '7', 'استيراد من شحنته: صيني مدفوع بلا شحنة ⇐ جاهزة للإرسال · بالطريق ⇐ انشحنت (٥ من ٨) · أوروبي بالتخليص (٧ من ٨ · B1543 قالب أوروبا الجديد): ' + JSON.stringify(['CN-S-ORD', 'CN-S-SHIP', 'EU-S-CUS'].map(lv)));
+  ok(!st['EU-S-DONE'] || lv('EU-S-DONE') === '8', 'المستلمة ⇐ استلمناها (إذا معروضة): ' + JSON.stringify(st['EU-S-DONE'] || null));
+  /* (B1543) الشريط الموحّد .gsb بعنوان «📍 وين هي هلّق» ⇐ مو .ord-mini */
+  const g = await pg.evaluate(() => ({ gsb: document.querySelectorAll('.gsb[data-gsb]').length, cur: (document.querySelector('[data-gsb-cur]') || {}).textContent || '', old: document.querySelectorAll('.ord-mini.om8').length, word: /انطلبت/.test(document.body.innerText) }));
+  ok(g.gsb >= 6 && g.cur && !g.old, 'الشريط الجديد بكلّ الكروت: ' + JSON.stringify(g));
+  ok(!g.word, 'كلمة «انطلبت» انشالت (B1543)');
   ok(!errs.filter(e => !/favicon|404|400|406|503/.test(e)).length, 'لا أخطاء JS: ' + JSON.stringify(errs.filter(e => !/favicon|404|400|406|503/.test(e)).slice(0, 2)));
   await browser.close();
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);

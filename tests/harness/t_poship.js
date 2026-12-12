@@ -32,9 +32,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(/متأخّرة/.test(t) && !/بلا شحنة/.test(t), 'الموعد فات ⇐ ⏰ متأخّرة · ما عاد في فواتير بلا شحنة');
   /* إلغاء بلا سبب ما بيصير */
   await pg.evaluate(() => { window.GMTAsk = Object.assign(window.GMTAsk || {}, { prompt: () => Promise.resolve('') }); });
-  await pg.click('[data-ship-st="cancelled"]'); await sleep(500);
+  await pg.evaluate(() => document.querySelectorAll('[data-ship-more]').forEach(d => d.open = true)); await pg.click('[data-ship-st="cancelled"]'); await sleep(500);
   d = await H.call('/__dump', undefined, 'GET'); ok(d.gmt_po_shipments[0].status === 'booked', 'الإلغاء بلا سبب ⇐ ما بيصير');
-  await pg.click('[data-ship-st="arrived"]'); await sleep(800);
+  await pg.evaluate(() => document.querySelectorAll('[data-ship-more]').forEach(d => d.open = true)); await pg.click('[data-ship-st="arrived"]'); await sleep(800);
   d = await H.call('/__dump', undefined, 'GET'); S = d.gmt_po_shipments[0];
   ok(S.status === 'arrived' && S.arrived_at, 'علّمها «وصلت» ⇐ الحالة + وقت الوصول');
   await pg.click('[data-ship-f="arrived"]'); await sleep(200);

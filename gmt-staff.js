@@ -250,7 +250,8 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
      ═══════════════════════════════════════════════════════════════════ */
   var netCount = 0;
   /* (TASK-0311 · seq 397) فتح نافذة/تبويب (عدسة غوغل · صور غوغل · واتساب) أثرٌ حقيقي لا تراه البصمة ⇒ كان «زر بلا أثر» كاذباً.
-     نعدّ window.open وروابط target=_blank وخروج الصفحة للخلفية · والنافذة التي يمنعها المتصفّح (null) تُسجَّل خطأً صادقاً. */
+     نعدّ window.open وروابط target=_blank وخروج الصفحة للخلفية · والنافذة التي يمنعها المتصفّح (null) تُسجَّل خطأً صادقاً.
+     (seq B1487) مع 'noopener'/'noreferrer' المتصفّح يُرجع null دائماً حتى لو انفتحت ⇒ لا «popup_blocked» كاذب (20 موضعاً بالنظام). */
   var openCount = 0;
   try {
     var _wopen = window.open;
@@ -258,7 +259,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       window.open = function () {
         openCount++;
         var w = _wopen.apply(window, arguments);
-        if (!w && !window.__gmtExtOpen && window.GMTBug && GMTBug.log) GMTBug.log('silent', 'المتصفّح منع فتح نافذة جديدة (منع النوافذ المنبثقة): ' + String(arguments[0] || '').slice(0, 80), { type: 'popup_blocked' });
+        if (!w && !window.__gmtExtOpen && !/noopener|noreferrer/i.test(String(arguments[2] || '')) && window.GMTBug && GMTBug.log) GMTBug.log('silent', 'المتصفّح منع فتح نافذة جديدة (منع النوافذ المنبثقة): ' + String(arguments[0] || '').slice(0, 80), { type: 'popup_blocked' });
         return w;
       };
       window.open.__gmtWrapped = true;

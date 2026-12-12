@@ -2238,10 +2238,10 @@ tr.inv-grp-sep span,.inv-grp-sep-card span{display:inline-block;font-size:12px;f
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="gmt-tools.js?v=20261207a65"></script>
+<script src="gmt-tools.js?v=20261208b101"></script>
 <script src="gmt-planbadge.js?v=20261207a68"></script><!-- (PUR-F21 دَين ①) «🛒 بخطّة شراء» -->
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261130a19"></script>
+<script src="gmt-account.js?v=20261209b105"></script>
 <style id="gmt-cv-grid">
 /* (٧ ط · «تعليق وتقطيع») البطاقات والصفوف خارج الشاشة لا تُرسم حتى تقترب */
 #cards-grid > *{content-visibility:auto;contain-intrinsic-size:auto 260px}
@@ -2299,12 +2299,12 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 </script>
 
   <script src="gmt-image-guard.js?v=20261029z4"></script>
-  <script src="gmt-config.js?v=20261202b82"></script>
+  <script src="gmt-config.js?v=20261209b106"></script>
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
-  <script src="gmt-core.js?v=20261208a81"></script>
-  <script src="gmt-packages.js?v=20261208a84" defer></script>
+  <script src="gmt-core.js?v=20261209b106"></script>
+  <script src="gmt-packages.js?v=20261212a85" defer></script>
   <script src="gmt-browser.js?v=20261128a3" defer></script>
   <script src="gmt-reconcile.js?v=20261207a62" defer></script>
   <script src="gmt-balance.js?v=20261207a78" defer></script>
@@ -2323,7 +2323,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-notify.js?v=20261206a51" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
-  <script src="gmt-auth.js?v=20261201b48"></script>
+  <script src="gmt-auth.js?v=20261209b105"></script>
   <script src="gmt-scan.js?v=20261208a81"></script>
   <script src="gmt-dist.js?v=20261207a59"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
   <script src="gmt-longpress.js?v=20261004" defer></script>
@@ -4221,7 +4221,7 @@ let columns = [
   { id: 'image_url', displayName: 'الصورة',       key: 'image_url',       type: 'image',  fixed: true,  showTable: true, showForm: true, includeInTotal: false, required: false, icon: '🖼️', colOrder: 0 },
   { id: 'name',      displayName: 'اسم المنتج',   key: 'name',            type: 'text',   fixed: true,  showTable: true, showForm: true, includeInTotal: false, required: true,  icon: '📝', colOrder: 1 },
   // الفروع — تأتي بعد الإجمالي مباشرة (colOrder 3+)
-  { id: 'homs',      displayName: 'حمص',          key: 'homs',            type: 'number', fixed: false, showTable: true, showForm: true, includeInTotal: true,  required: false, icon: '🏪', isBranch: true, colOrder: 3 },
+  { id: 'homs',      displayName: 'حمص',          key: 'homs',            type: 'number', fixed: false, showTable: false, showForm: false, includeInTotal: false, required: false, icon: '🏪', isBranch: false, colOrder: 3 },
   { id: 'daraa',     displayName: 'درعا',         key: 'daraa',           type: 'number', fixed: false, showTable: true, showForm: true, includeInTotal: true,  required: false, icon: '🏪', isBranch: true, colOrder: 4 },
   { id: 'haleb',     displayName: 'حلب',          key: 'haleb',           type: 'number', fixed: false, showTable: true, showForm: true, includeInTotal: true,  required: false, icon: '🏪', isBranch: true, colOrder: 5 },
   { id: 'kurani',    displayName: 'كوراني',        key: 'kurani',          type: 'number', fixed: false, showTable: false, showForm: false, includeInTotal: false,  required: false, icon: '🏪', isBranch: false, colOrder: 6 },
@@ -6529,7 +6529,13 @@ function updateStats() {
       branches: dcols.map(c => ({ key: c.key, name: c.displayName })),
       transitKeys: dcols.filter(c => c.isTransit).map(c => c.key),
       selected: currentBranchFilter, onFilter: k => setBranchFilter(k),
-      noCostActive: !!window.invNoCostOnly, onNoCost: () => { window.invNoCostOnly = !window.invNoCostOnly; currentPage = 1; renderAll(); },
+      noCostActive: !!window.invNoCostOnly, onNoCost: () => { window.invNoCostOnly = !window.invNoCostOnly; currentPage = 1;
+        /* (🐞 B1520 «حطيت الفلتر انو الي بلا كلفة ما طالع شي») كان بحث قديم («Rc n1») أو «نفد» شغّال ⇐ الفلتر بيتقاطع معهن ⇐ صفر. هلّق الفلتر بيفضّيهن ويقول */
+        if (window.invNoCostOnly) { const si = document.getElementById('search-input'), was = [];
+          if (searchQuery) { was.push('البحث «' + searchQuery + '»'); searchQuery = ''; if (si) si.value = ''; }
+          if (currentFilter === 'zero') { was.push('«نفد»'); currentFilter = 'all'; try { const ch = [...document.querySelectorAll('.filter-chip')]; ch.forEach(c => c.classList.remove('active')); const a = ch.find(c => /setFilter\('all'/.test(c.getAttribute('onclick') || '')); if (a) a.classList.add('active'); } catch (_) {} }
+          if (was.length) try { showToast('🧹 فضّيت ' + was.join(' و') + ' لتشوف كلّ المنتجات يلي بلا كلفة', 'info'); } catch (_) {} }
+        renderAll(); },
       transitInvoices: window._invTransitInv || undefined,
       /* (INV-D02 · A1384) حركة كلّ فرع آخر ٧ أيام · أقسام الفرع المختار (الضغط = فلتر القسم الموجود) · Excel بالمعروض */
       moves: window._invMoves7 || undefined,
@@ -13319,8 +13325,7 @@ async function stDuplicateTransfer(transferId){
   closeModal('stock-transfer-detail-modal');
   stState = { fromBranch: fromKey, toBranch: '', items: fresh };
   try{
-    document.getElementById('st-from-select').value = fromKey;
-    document.getElementById('st-to-select').value = '';
+    stFillBranchSelects(fromKey, '');
     document.getElementById('new-stock-transfer-modal').style.display='flex';
     document.getElementById('st-products-section').style.display='none';
     renderStSelectedList(); recalcStSummary(); stSaveDraft();
@@ -14255,14 +14260,29 @@ function stCloseSettlements(){ const o=document.getElementById('st-settle-ov'); 
    ▸ T18: تعديل فاتورة **معلّقة فقط** (pending): تُفكّ كمسوّدة (تُعاد الكميات
      للمصدر) ثم تُحفظ من جديد — فلا يختلّ المخزون.
    ═══════════════════════════════════════════════════════════════════════ */
+/* 🔴 (B1712 «خطأ كارثي: بعد ما فكّ الفاتورة للتعديل ما طلعت لي الفروع») السبب الجذري: خيارات قائمتَي الفرعين بتتعبّى فقط داخل
+   openNewStockTransferModal — أيّ مسار بيفتح النافذة بدونها (تعديل فاتورة · استئناف مسوّدة · تكرار) بيعمل select.value=key على قائمة
+   فاضية ⇒ بتبيّن «— اختر —» والحفظ بيرفض. هالدالّة بتعبّي الخيارات (إذا ناقصة) وبعدين بتضبط القيمتين من stState. */
+function stFillBranchSelects(from, to){
+  const fromSel = document.getElementById('st-from-select'), toSel = document.getElementById('st-to-select');
+  const opts = '<option value="">— اختر —</option>' + stBranchCols().map(c => `<option value="${c.key}">${c.displayName}</option>`).join('');
+  [fromSel, toSel].forEach(function(sel){ if(sel && sel.options.length <= 1) sel.innerHTML = opts; });
+  [[fromSel, from], [toSel, to]].forEach(function(a){
+    const sel = a[0], v = a[1] || '';
+    if(!sel) return;
+    if(v && !Array.from(sel.options).some(function(o){ return o.value === v; }))   /* فرع مو بالقائمة (مخفيّ/قديم) ⇒ ما بنخفيه بصمت */
+      sel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + v + '</option>');
+    sel.value = v;
+  });
+}
+window.stFillBranchSelects = stFillBranchSelects;
 function stResumeDraft(){
   let d=null;
   try{ d=JSON.parse(localStorage.getItem(ST_DRAFT_KEY)||'null'); }catch(e){}
   if(!d || !d.state){ showToast('لا توجد مسوّدة محفوظة','warning'); return; }
   stState = d.state;
   try{
-    document.getElementById('st-from-select').value = stState.fromBranch||'';
-    document.getElementById('st-to-select').value   = stState.toBranch||'';
+    stFillBranchSelects(stState.fromBranch, stState.toBranch);
     const ti=document.getElementById('st-title'); if(ti) ti.value = stState.title||'';
     document.getElementById('new-stock-transfer-modal').style.display='flex';
     if(stState.fromBranch && stState.toBranch){
@@ -14361,8 +14381,7 @@ async function stEditTransfer(transferId){
   closeModal('st-detail-modal');
   stState={ fromBranch:tr.from_branch, toBranch:tr.to_branch, items:fresh, title:tr.title||'' };
   try{
-    document.getElementById('st-from-select').value=tr.from_branch||'';
-    document.getElementById('st-to-select').value=tr.to_branch||'';
+    stFillBranchSelects(tr.from_branch, tr.to_branch);
     const ti=document.getElementById('st-title'); if(ti) ti.value=tr.title||'';
     document.getElementById('new-stock-transfer-modal').style.display='flex';
     document.getElementById('st-products-section').style.display='';
@@ -14619,14 +14638,7 @@ function renderStockTransferListFiltered(filter) {
 // ─────────────────────────────────────────────
 function openNewStockTransferModal() {
   stState = { fromBranch: '', toBranch: '', items: {} };
-  /* 📝 [T4] استعِد المسوّدة إن وُجدت — لا يضيع عمل نصف منجز */
-  try{ if(typeof stLoadDraft==='function') stLoadDraft(); }catch(e){}
-  const fromSel = document.getElementById('st-from-select');
-  const toSel   = document.getElementById('st-to-select');
-  const opts    = '<option value="">— اختر —</option>' +
-    stBranchCols().map(c => `<option value="${c.key}">${c.displayName}</option>`).join('');
-  if (fromSel) fromSel.innerHTML = opts;
-  if (toSel)   toSel.innerHTML   = opts;
+  stFillBranchSelects('', '');
   const creatorInput = document.getElementById('st-creator-name');
   if (creatorInput) creatorInput.value = stCreatorName;
   document.getElementById('st-products-section').style.display = 'none';
@@ -14634,6 +14646,20 @@ function openNewStockTransferModal() {
   document.getElementById('st-selected-list').innerHTML = '';
   document.getElementById('st-search').value = '';
   document.getElementById('new-stock-transfer-modal').style.display = 'flex';
+  /* 📝 [T4] استعِد المسوّدة إن وُجدت — لا يضيع عمل نصف منجز
+     (B1712) كانت stLoadDraft (async) بلا await ⇒ الحالة بتنرجع بعد ما النافذة انرسمت والقائمتين فاضيتين ⇒ «— اختر —» والحفظ بيرفض.
+     هلّق: لمّا يوافق على المتابعة بنعبّي القائمتين ونرسم البنود. */
+  try {
+    if (typeof stLoadDraft === 'function') stLoadDraft().then(function (loaded) {
+      if (!loaded) return;
+      stFillBranchSelects(stState.fromBranch, stState.toBranch);
+      if (stState.fromBranch && stState.toBranch && stState.fromBranch !== stState.toBranch) {
+        document.getElementById('st-products-section').style.display = '';
+        try { renderStProductSearch(); } catch (e) {}
+      }
+      try { renderStSelectedList(); recalcStSummary(); } catch (e) {}
+    });
+  } catch (e) {}
 }
 
 function onStBranchChange() {
@@ -17116,17 +17142,17 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
   };
 })();
 </script>
-<script src="gmt-hints.js?v=20261122g"></script>
+<script src="gmt-hints.js?v=20261208b101"></script>
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
 <script src="gmt-pwa.js?v=20261202b82"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261202b82"></script>
+<script src="gmt-brain.js?v=20261208b101"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261208a82"></script>
+<script src="gmt-whatsnew.js?v=20261210b125"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

@@ -308,8 +308,8 @@ window.GMT_PUBLIC = 1;</script>
 <body class="bg-white font-sans text-dark pb-24 antialiased selection:bg-primary selection:text-white">
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261208a81"></script>
-  <script src="gmt-packages.js?v=20261208a84"></script>
+  <script src="gmt-core.js?v=20261209b106"></script>
+  <script src="gmt-packages.js?v=20261212a85"></script>
   <script src="gmt-store-sync.js?v=20261122n" defer></script>
   <script src="gmt-invoice-tpl.js?v=20261121k"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
@@ -998,6 +998,32 @@ async function insertOrderToSupabase(orderData) {
         return 'fail';
     } catch(e) { console.warn('[GMT] استثناء أثناء حفظ الطلب:', e); return 'fail'; }
 }
+
+/* (seq B1624) صندوق صادر للطلبات: القاعدة الرئيسية واقفة ⇒ الطلب بيضلّ على جهاز الزبون وبينبعت لحاله (فتح المتجر · رجوع النت · كلّ دقيقتين)
+   order_number فريد بالقاعدة ⇒ إعادة الإرسال ما بتعمل طلب مكرّر (409 = وصل قبل) */
+const _OB_LS = 'gmt_store_outbox';
+function _orderOutbox() { try { const a = JSON.parse(localStorage.getItem(_OB_LS) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } }
+function _orderOutboxSave(a) { try { localStorage.setItem(_OB_LS, JSON.stringify(a.slice(-20))); } catch (_) {} }
+function _orderOutboxPush(orderData, msg) { const a = _orderOutbox().filter(x => x && x.o && x.o.id !== orderData.id); a.push({ o: orderData, m: msg || '', at: Date.now(), tg: false }); _orderOutboxSave(a); }
+let _obBusy = false;
+async function _orderOutboxFlush() {
+    if (_obBusy || !navigator.onLine) return; const a = _orderOutbox(); if (!a.length) return; _obBusy = true;
+    try {
+        const keep = [];
+        for (const x of a) {
+            if (!x || !x.o) continue;
+            if (Date.now() - (x.at || 0) > 30 * 864e5) continue;   // أقدم من شهر ⇒ انتهى
+            const r = await insertOrderToSupabase(x.o).catch(() => 'fail');
+            if (r === 'ok' || r === 'dup') { if (!x.tg && x.m) { await sendTG(x.m + '\n\n⏳ (وصل متأخّر — كانت القاعدة واقفة · الزبون أكّد بالواتساب)').catch(() => false); } }
+            else keep.push(x);
+        }
+        _orderOutboxSave(keep);
+    } finally { _obBusy = false; }
+}
+window.addEventListener('online', () => _orderOutboxFlush());
+setTimeout(() => _orderOutboxFlush(), 4000);
+setInterval(() => _orderOutboxFlush(), 120000);
+window.__gmtOutbox = { list: _orderOutbox, flush: _orderOutboxFlush };
 
 async function sendTG(msg) {
     if(!CONFIG.TELEGRAM_BOT_TOKEN||CONFIG.TELEGRAM_BOT_TOKEN==='...') return false;
@@ -1765,7 +1791,7 @@ async function submitOrder(name, phone, address, notes, payment) {
     if (_storeCoupon && !_storeCoupon._welcome) {
         const rr = await _storeMainRpc('gmt_coupon_redeem', { p_code: _storeCoupon.code, p_ref: orderId, p_phone: phone, p_discount: storeCouponDiscount(subtotal) });
         if (rr && rr.ok === false) {
-            const _why = { phone_used: 'هالكود انستعمل قبل لهالرقم', full: 'خلصت استعمالات هالكود', stopped: 'هالكود موقوف', expired: 'انتهت صلاحية الكوبون', phone: 'رقم الهاتف ناقص' }[rr.why] || 'الكوبون انستعمل قبل';
+            const _why = { phone_used: 'هالكود انستعمل قبل لهالرقم', full: 'خلصت استعمالات هالكود', stopped: 'هالكود موقوف', expired: 'انتهت صلاحية الكوبون', phone: 'رقم الهاتف ناقص', not_yours: 'هذا الكوبون مخصّص لصاحب الحساب — اكتب رقم الهاتف المسجّل في حسابك' }[rr.why] || 'الكوبون انستعمل قبل';
             try { const sc = JSON.parse(localStorage.getItem('gmt_store_wcoupon') || 'null'); if (sc && sc.code === _storeCoupon.code) localStorage.removeItem('gmt_store_wcoupon'); } catch(_){}
             _storeCoupon = null; const ci = document.getElementById('store-coupon-code'); if (ci) ci.value = '';
             const cs = document.getElementById('store-coupon-status'); if (cs) { cs.style.display='block'; cs.style.color='#dc2626'; cs.textContent='❌ ' + _why; }
@@ -1793,6 +1819,12 @@ async function submitOrder(name, phone, address, notes, payment) {
     if(tierInfo) msg+=`━━━━━━━━\n🪜 خصم الدرجات (فوق ${tierInfo.min} ${CONFIG.CURRENCY}) — ${tierInfo.off} ${CONFIG.CURRENCY}\n`;
     msg += `━━━━━━━━\n🚚 التوصيل: ${DELIVERY_FEE.toFixed(2)} ${CONFIG.CURRENCY}\n💰 <b>الإجمالي: ${total.toFixed(2)} ${CONFIG.CURRENCY}</b>\n💳 ${payment==='cod'?'عند الاستلام':payment==='whatsapp'?'واتساب':'شام كاش'}`;
     if(notes) msg+=`\n📝 ${_e(notes)}`;
+    const _waText = (how) => {
+        let t=`مرحباً، ${how} للطلب التالي:\n\nرقم الطلب: ${orderId}\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${address}\n\nالمنتجات:\n`;
+        store.cart.forEach(i=>{const vs=i.selectedVariants?.map(v=>(v.name||v.value||'')+(v.barcode?' ‹'+v.barcode+'›':'')).filter(Boolean).join(', ')||'';t+=`- ${i.name}${_pkgText(i)}${vs?` (${vs})`:''} (الكمية: ${i.qty}) — ${(parseFloat(i.price)*i.qty).toFixed(2)} ${CONFIG.CURRENCY}\n`;});
+        t+=`\n🚚 التوصيل: ${DELIVERY_FEE.toFixed(2)} ${CONFIG.CURRENCY}\n💰 الإجمالي: ${total.toFixed(2)} ${CONFIG.CURRENCY}\n\nملاحظات: ${notes||'لا يوجد'}`;
+        return t;
+    };
     if(payment==='cod') {
         /* (17 ت1) النسختان معاً لا بالتتابع — كانت النسخة الاحتياطيّة تؤخّر الحفظ الأساسي إن أبطأ الوسيط */
         const [localOk, supaRes] = await Promise.all([insertOrder(orderData),            // نسخة jsonbin عبر الوسيط (احتياط)
@@ -1800,8 +1832,17 @@ async function submitOrder(name, phone, address, notes, payment) {
         await sendTG(msg);
         const reached = supaRes==='ok' || supaRes==='dup' || localOk;   // وصل مخزناً واحداً على الأقل
         if (!reached) {
-            // (2026-08-26) لا رسالة نجاح مع إخفاق — نُبقي السلة ليُعيد الزبون الإرسال
-            showToast('تعذّر إرسال الطلب — تأكّد من الإنترنت وأعد المحاولة','error');
+            /* (seq B1624 · B1616 «الاوردرات لازم تضلّ شغّالة») القاعدة الرئيسية واقفة ⇒ كان الطلب «تعذّر» والزبون بيضيع.
+               الآن: نسخة كاملة بصندوق صادر على الجهاز (بتنبعت لحالها أوّل ما ترجع القاعدة) + الزبون بيكمّل الطلب نفسه بالواتساب */
+            if (!navigator.onLine) { showToast('ما في إنترنت — تأكّد من الاتصال وأعد المحاولة','error'); return; }
+            _orderOutboxPush(orderData, msg);
+            const cartSnapshot=[...store.cart];
+            const waText=_waText('أودّ تأكيد طلبي (الدفع عند الاستلام)');
+            gmtStoreTrack('order');
+            store.cart=[]; _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
+            showToast('تمّ حفظ طلبك ✓ — أكّده برسالة واتساب','success');
+            setTimeout(()=>GMTOpenExt(`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`),900);
+            setTimeout(()=>showInvoice({orderId,name,phone,address,notes,payment,items:cartSnapshot,subtotal,total}),1400);
             return;
         }
         const cartSnapshot=[...store.cart];
@@ -1816,9 +1857,8 @@ async function submitOrder(name, phone, address, notes, payment) {
         await sendTG(msg);
         const supaRes = await insertOrderToSupabase(orderData);
         if (supaRes==='fail') console.warn('[GMT] لم يُحفظ الطلب في القاعدة؛ يعتمد على رسالة واتساب:', orderId);
-        let waText=`مرحباً، ${payment==='shamcash'?'أود إكمال الدفع عبر شام كاش':'اكمال الطلب عبر واتساب'} للطلب التالي:\n\nرقم الطلب: ${orderId}\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${address}\n\nالمنتجات:\n`;
-        store.cart.forEach(i=>{const vs=i.selectedVariants?.map(v=>(v.name||v.value||'')+(v.barcode?' ‹'+v.barcode+'›':'')).filter(Boolean).join(', ')||'';waText+=`- ${i.name}${_pkgText(i)}${vs?` (${vs})`:''} (الكمية: ${i.qty}) — ${(parseFloat(i.price)*i.qty).toFixed(2)} ${CONFIG.CURRENCY}\n`;});
-        waText+=`\n🚚 التوصيل: ${DELIVERY_FEE.toFixed(2)} ${CONFIG.CURRENCY}\n💰 الإجمالي: ${total.toFixed(2)} ${CONFIG.CURRENCY}\n\nملاحظات: ${notes||'لا يوجد'}`;
+        const waText=_waText(payment==='shamcash'?'أود إكمال الدفع عبر شام كاش':'اكمال الطلب عبر واتساب');
+        if (supaRes==='fail') _orderOutboxPush(orderData, msg);   /* (B1624) يتسجّل بالنظام لحاله لمّا ترجع القاعدة */
         gmtStoreTrack('order'); if (_storeCoupon && _storeCoupon.kind === 'campaign') gmtStoreTrack('coupon');   /* (B1324) قياس الحملة */
         try { window.GMTStoreRef && GMTStoreRef.claim(phone, orderId); } catch(_){}   /* (seq B1326) جاي من رابط ترشيح ⇐ ترشيح «بالانتظار» */
         store.cart=[]; _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
@@ -2640,6 +2680,12 @@ window.performSearch=function(query){
     const brandOf=p=>{ const r=(Array.isArray(p.specs)?p.specs:[]).find(x=>x&&/الماركة|brand/i.test(x.label||'')); return (r&&String(r.value||'').trim())||String(p.brand||'').trim(); };
     const catIds=p=>p.category_ids||(p.category_id?[p.category_id]:[]);
     const matched=all.filter(p=>(!F.cat||catIds(p).map(String).includes(String(F.cat)))&&(!F.brand||brandOf(p)===F.brand));
+    /* (🐞 B1525 «البحث غبي») كانت النتائج بترتيب الكتالوج (DJI Neo قبل Mini 4K لـ«Mini 4k») ⇐ ترتيب بالأقرب: الاسم بيحتوي البحث كلّه ⇐ كلّ الكلمات بالاسم ⇐ الأسماء البديلة ⇐ الباقي · المتوفّر قبل */
+    { const nz=t=>String(t||'').toLowerCase().replace(/[\s\-_–—.]+/g,''), qn=nz(q), ws=q.toLowerCase().split(/\s+/).filter(Boolean);
+      const sc=p=>{ const nm=String(p.name||'').toLowerCase(), sh=String(p.short_name||'').toLowerCase(), al=String(p.alt_names||'').toLowerCase();
+        let v=nz(nm).startsWith(qn)?120:nz(nm).includes(qn)?100:ws.every(w=>nm.includes(w))?70:nz(sh).includes(qn)?60:nz(al).includes(qn)?45:ws.every(w=>al.includes(w))?30:10;
+        if((+p.stock||0)>0||p.incoming) v+=3; return v; };
+      const idx=new Map(matched.map((p,i)=>[p.id,i])); matched.sort((a,b)=>(sc(b)-sc(a))||(idx.get(a.id)-idx.get(b.id))); }
     const cats=[...new Set(all.flatMap(catIds).map(String))].map(id=>store.categories.find(c=>String(c.id)===id)).filter(Boolean);
     const brands=[...new Set(all.map(brandOf).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
     const sel='height:34px;border:1.5px solid #e5e7eb;border-radius:10px;padding:0 8px;font:700 12px Cairo,sans-serif;background:#fff;max-width:46vw';
@@ -2654,19 +2700,22 @@ window.performSearch=function(query){
     const bindF=()=>{ temp.querySelectorAll('[data-srf]').forEach(el=>el.addEventListener('change',()=>{ const k=el.dataset.srf; F[k]=el.type==='checkbox'?el.checked:el.value; window.performSearch(query); })); };
     _sndSearch(matched.length);   /* (TASK-B0406 · REQ-0286) صوت نتيجة البحث بعد توقّف الكتابة */
     if(!matched.length){temp.innerHTML=(all.length?filtHtml:'')+sayHtml+`<div class="text-center py-10 text-gray-400 px-4"><i class="ph ph-magnifying-glass text-4xl block mb-2 opacity-40"></i><p class="text-sm">${all.length?'لا نتائج بهذه الفلاتر — غيّرها':'لا توجد نتائج لـ "'+escHtml(query)+'"'}</p></div>`;area.appendChild(temp);bindF();return;}
-    temp.innerHTML=`<h3 class="font-medium text-[18px] px-4 mb-4">نتائج البحث (${matched.length}${matched.length!==all.length?' من '+all.length:''})</h3>`+filtHtml+sayHtml+`<div class="flex overflow-x-auto hide-scrollbar gap-4 px-4 pb-6 sr-row"></div>`;
+    temp.innerHTML=`<h3 class="font-medium text-[18px] px-4 mb-4">نتائج البحث (${matched.length}${matched.length!==all.length?' من '+all.length:''})</h3>`+filtHtml+sayHtml+`<div class="grid grid-cols-2 gap-3 px-4 pb-6 sr-row"></div>`;   /* (B1525) شبكة بدل سطر أفقي — كلّ النتائج بتبيّن */
     bindF();
     const row=temp.querySelector('.sr-row');
     matched.forEach(prod=>{
         const imgUrl=prod.images?.[0]||'', h=hits.get(prod.id), open=()=>openProductModal(prod.id,h&&h.variant?{variant:h.variant}:null);
-        const card=document.createElement('div'); card.className='min-w-[160px] w-[160px] bg-white rounded-[12px] shadow-soft p-3 flex flex-col flex-shrink-0'; card.style.cursor='pointer';
+        const card=document.createElement('div'); card.className='min-w-0 bg-white rounded-[12px] shadow-soft p-3 flex flex-col'; card.style.cursor='pointer';
         card.dataset.srId=prod.id; if(h&&h.variant)card.dataset.srVariant=h.variant;
         card.innerHTML=`<div class="h-28 rounded-[8px] mb-3 flex items-center justify-center p-2 overflow-hidden">${imgUrl?`<img ${gmtThumbAttrs(imgUrl)} class="h-full w-auto object-contain img-blend">`:`<i class="ph ph-image text-4xl text-gray-300"></i>`}</div><h4 class="text-[13px] font-medium text-dark leading-tight mb-3 line-clamp-2 flex-1">${escHtml(prod.name)}</h4>${h&&h.variant?`<div style="font-size:11px;font-weight:800;color:#047857;margin:-8px 0 6px">🎯 ${escHtml(h.variant)}</div>`:''}<div class="flex justify-between items-center">${parseFloat(prod.price||0)>0?`<span class="text-primary font-bold text-base" dir="ltr">${CONFIG.CURRENCY}${parseFloat(prod.price||0).toFixed(2)}</span>`:`<span style="font-size:12px;font-weight:800;color:#5b6472">السعر عند الطلب</span>`}<button class="sr-open w-8 h-8 rounded-[8px] bg-light flex items-center justify-center text-gray-700 hover:bg-primary hover:text-white transition-colors"><i class="ph ph-eye text-[18px]"></i></button></div>`;
         card.addEventListener('click',e=>{if(e.target.closest('.sr-open'))return;open();});
         card.querySelector('.sr-open').addEventListener('click',e=>{e.stopPropagation();open();});
         row.appendChild(card);
     });
-    area.appendChild(temp);
+    /* (🐞 B1525 «اولا بيعرض منتجات بعدين الاقسام بعدين نتائج البحث») النتائج كانت بتنضاف بآخر الصفحة تحت الأقسام والإضاءة ⇐ هلّق أوّل شي، وباقي الصفحة بيختفي لحدّ ما تمسح البحث */
+    [...area.children].forEach(el=>{ if(el!==temp&&el.style.display!=='none'){ el.dataset.srHid='1'; el.style.display='none'; } });
+    area.prepend(temp);
+    try{ const y=temp.getBoundingClientRect().top+window.scrollY-260; if(Math.abs(window.scrollY-y)>40) window.scrollTo({top:Math.max(0,y),behavior:'smooth'}); }catch(_){}
 };
 
 
@@ -2676,6 +2725,7 @@ window.performSearch=function(query){
 function showAllProducts(){
     document.querySelector('[data-container="products-area"]').querySelectorAll('section[data-category-section]').forEach(s=>s.style.display='');
     const t=document.getElementById('search-results-section'); if(t)t.remove();
+    document.querySelectorAll('[data-sr-hid]').forEach(el=>{ el.style.display=''; delete el.dataset.srHid; });
     { const ew=document.getElementById('store-endless'); if(ew){ ew.style.display=''; requestAnimationFrame(()=>_endlessMore()); } }
 }
 
@@ -3392,7 +3442,8 @@ window.pkgAskGoogle = function () {
 window.sharePackage = function () {
     const id = window._pkgOpenId; if (!id) return;
     const p = (store.packages || []).find(x => x.id === String(id));
-    const url = window.location.origin + window.location.pathname + '#package=' + encodeURIComponent(id);
+    /* (seq B1625 «شوف الرابط ماعم يطالع الصورة») صفحة p/k_<id>.html بصورة الباقة إذا موجودة — غير هيك الرابط القديم */
+    const url = (_shareIds && _shareIds.has('k_' + String(id))) ? gmtProductShareUrl('k_' + String(id)) : window.location.origin + window.location.pathname + '#package=' + encodeURIComponent(id);
     if (navigator.share) navigator.share({ title: (p && p.name) || 'باقة من General Media Tech', text: (p && p.name) || '', url }).catch(() => _copyProductLink(url));
     else _copyProductLink(url);
 };
@@ -4289,11 +4340,11 @@ document.addEventListener('DOMContentLoaded', initStore);
 try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document.getElementById('intro-screen')?.remove(); } catch(_) {}
 </script>
 <script src="gmt-specs.js?v=20261103a"></script>
-<script src="gmt-hints.js?v=20261122g"></script>
+<script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-pwa.js?v=20261202b82"></script>
 <script src="gmt-store-onboard.js?v=20261203b89"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
 <script src="gmt-store-ref.js?v=20261203b93"></script>   <!-- (seq B1326 · STO-D04/D06) «رشّح لصديق» -->
-<script src="gmt-store-account.js?v=20261203b93"></script>   <!-- (seq B1328 · STO-D10/D12) «حسابي» + «شارك ستوري» -->
+<script src="gmt-store-account.js?v=20261203b94"></script>   <!-- (seq B1328 · STO-D10/D12) «حسابي» + «شارك ستوري» -->
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

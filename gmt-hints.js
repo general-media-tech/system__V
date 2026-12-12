@@ -183,8 +183,10 @@ window.gmtInternalUI = window.gmtInternalUI || function (who) {
   /* ① التلميح الفوري */
   /* (TASK-A0550 · سجلّ الأخطاء: «e.target.closest is not a function» في المتجر ×3) سفاري يُطلق mouseover على عقدة نصّ — نصعد لعنصرها */
   function elOf(t) { while (t && t.nodeType !== 1) t = t.parentNode; return t && t.closest ? t : null; }
+  var touchAt = 0;   /* (B1544 P3) اللمس بالهاتف بيولّد mouseover وهمي ⇐ الفقاعة بتعلق فوق النافذة اللي انفتحت */
   function onEnter(e) {
     if (inTour) return;
+    if (Date.now() - touchAt < 900) return;
     var el = elOf(e.target); if (!el) return;
     var n = el.closest('[data-hint],[title]');
     if (!n) return;
@@ -405,6 +407,8 @@ window.gmtInternalUI = window.gmtInternalUI || function (who) {
   }
 
   document.addEventListener('mouseover', onEnter, true);
+  document.addEventListener('touchstart', function () { touchAt = Date.now(); if (!inTour) hide(); }, { capture: true, passive: true });
+  document.addEventListener('click', function () { if (!inTour) setTimeout(hide, 0); }, true);   /* أيّ كبسة (فتح نافذة) ⇐ الفقاعة بتختفي */
   document.addEventListener('mouseout', onLeave, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') endTour(); });
   addEventListener('resize', function () { if (inTour) show(tourIdx); else hide(); });

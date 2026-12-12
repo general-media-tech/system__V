@@ -12,7 +12,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const { browser, pg, errs } = await H.open('store.html', { w: W, h: 844, mobile: W < 500, wait: 6000 });
     await pg.evaluate(() => { window._srF = null; performSearch('إضاءة'); }); await sleep(300);
     const cnt = () => pg.evaluate(() => [...document.querySelectorAll('#search-results-section [data-sr-id]')].map(x => x.dataset.srId).join(','));
-    ok((await cnt()) === 'a,b,c' && await pg.evaluate(() => !!document.getElementById('sr-filters')), W + ': ٣ نتائج وفوقها الفلاتر');
+    ok((await cnt()) === 'a,c,b' && await pg.evaluate(() => !!document.getElementById('sr-filters')), W + ': ٣ نتائج وفوقها الفلاتر (B1525: نفس القرب ⇐ المتوفّر أوّلاً)');
     ok(/السعر عند الطلب/.test(await pg.evaluate(() => document.getElementById('search-results-section').innerText)), W + ': بلا سعر ⇒ «السعر عند الطلب» لا 0.00');
     const setF = async (k, v) => { await pg.evaluate(({ k, v }) => { const el = document.querySelector('#sr-filters [data-srf="' + k + '"]'); if (el.type === 'checkbox') el.checked = v; else el.value = v; el.dispatchEvent(new Event('change')); }, { k, v }); await sleep(250); };
     await setF('cat', 'c1'); ok((await cnt()) === 'a,b', W + ': القسم «الإضاءة» ⇒ a,b');

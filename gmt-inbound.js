@@ -130,7 +130,7 @@
     /* (ORD-F31 · A1383 «بكفّي ارفع صورة الإيصال وهو بيقرا المعلومات وبيسجّل لحاله») الرقم ⇐ موقع الشركة ⇐ المرسل + مكتبه + فرعنا من مكتب الوجهة */
     if (got.number) { try { showToast('📸 الرقم ' + got.number + ' — عم إسأل الشركة مين باعتها ولوين…', 'info'); } catch (_) {} }
     /* (ORD-F44 · seq A1442) جوال المستلم من الإيصال فوراً (خانة «الموبايل» باليسار) ⇐ بيدخل بسؤال الشركة وبيتسجّل مع الشحنة */
-    var rcv = got.phone4 ? { phone4: got.phone4 } : (got.phoneP ? await got.phoneP : null);   /* (ORD-F45) انقرا مع الرقم بنفس الوقت */
+    var rcv = got.phone4 ? { phone4: got.phone4 } : (got.phoneP ? await got.phoneP : null);   /* (ORD-F47) انقرا مع الرقم بنفس الوقت */
     if (!rcv && read && file && (got.company || 'المفتي') === 'المفتي' && g.GMTReceipt && GMTReceipt.readRecvPhone) { try { rcv = await GMTReceipt.readRecvPhone(file, {}); } catch (_) { rcv = null; } }   /* الرقم انقرا برّا (إدخال الإيصالات) */
     var r4 = rcv && rcv.phone4 ? rcv.phone4 : '';
     var lk = got.number ? await lookupSender(got.number, got.company, r4) : null;
@@ -463,7 +463,7 @@
     if (!g.GMTReceipt || !GMTReceipt.readMufti) return out;
     try { showToast('📷 عم إقرا رقم الإيصال… ثواني', 'info'); } catch (_) {}
     var stop = false, early = null, timer = null;
-    /* (ORD-F45 · seq A1446 «قراءة الرقم بتصير بعد ما ارفع · سريعة جداً · بس للشحنات اللي جاي إلنا») جوال المستلم بيبلّش بنفس لحظة الرفع
+    /* (ORD-F47 · seq A1446 «قراءة الرقم بتصير بعد ما ارفع · سريعة جداً · بس للشحنات اللي جاي إلنا») جوال المستلم بيبلّش بنفس لحظة الرفع
        بالتوازي مع رقم الإيصال، واتّجاه الصورة من الـQR تبع قارئ الرقم ⇐ لمّا يخلص الرقم بيكون الجوال جاهز غالباً (الأوردرات الطالعة: جوال الزبون من الأوردر) */
     var upOk = null, upP = new Promise(function (z) { upOk = z; }), phStop = false;
     var phoneP = GMTReceipt.readRecvPhone ? GMTReceipt.readRecvPhone(file, { rotP: upP, cancel: function () { return phStop; } }).catch(function () { return null; }) : Promise.resolve(null);
@@ -1081,9 +1081,14 @@
     paint(w); refresh(w, false);
   }
   async function refresh(w, force) {
-    if (BUSY) return; BUSY = true;
+    /* (🐞 B1520) «⟳ حدّث الحالة» كان بيرجع بصمت إذا في قراءة شغّالة (dead_click) ⇐ دايماً في ردّ بالشاشة */
+    function say(m, k) { try { showToast(m, k || 'ok'); } catch (_) {} }
+    if (BUSY) { if (force) say('⏳ لسّا عم إقرا الحالة من شركات الشحن — لحظة'); return; } BUSY = true;
+    if (force) say('⏳ عم إقرا الحالة من شركات الشحن…');
     try { await load(); if (force) { LIVE = {}; if (DONE !== null) { DONE = null; if ((g.__inStage || 'all') === 'done') await loadDone(); } } if (w) paint(w); await liveAll(); autoGotFree(); } catch (_) {} finally { BUSY = false; }
     if (w) paint(w); strip(doc.getElementById('inbound-strip')); try { renderCards(); } catch (_) {} try { var bi = doc.getElementById('badge-inbound'); if (bi && typeof render === 'function') render(); } catch (_) {}
+    if (force) { var nf = 0, er = 0; Object.keys(LIVE).forEach(function (k) { var v = LIVE[k]; if (v && v.__err) er++; }); FREE.concat(ROWS).forEach(function (x) { var l = liveOf(x); if (l && l.cls === 'nf') nf++; });
+      say('✅ اتحدّثت الحالة' + (nf ? ' · ' + nf + ' رقم مو موجود عند الشركة (تأكّد من الرقم)' : '') + (er ? ' · ' + er + ' ما انقرت' : ''), nf || er ? 'warn' : 'ok'); }
   }
   /* تشغيل تلقائي بصفحة الأوردرات: الشريط بعد التحميل ⇐ الحالة الحيّة */
   /* (seq B1272 «الشحنة لما توصل يعطينا اشعار انه لازم نستلمها») — غير إشعار الموبايل: بالصفحة نفسها لمّا يوصل شي جديد ⇐ تنبيه + صوت (مرّة لكلّ شحنة بكلّ جهاز) */

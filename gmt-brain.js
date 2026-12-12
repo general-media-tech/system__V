@@ -1076,6 +1076,78 @@
       (best.tool ? '<br><span style="font-size:12px">🧰 ' + esc(best.tool) + '</span>' : '') + '<br><span style="font-size:11px;color:#526077">📘 من دليل العمليات (' + esc(best.key || '') + ') — بلا استهلاك</span>';
     return { src: 'shared', strong: bs >= 0.99, html: html };
   }
+  /* ══ (seq B1589–B1590 · مركز القيادة) «العقل دوماً يطّلع على اللي عم يصير وعم يتحدّث ليعرف يجاوب ويتدرّب اذا سألته عن طريقة او زرّ او خطأ … وحتى يزامن … ويعرف يفرز»
+     ① بيقرا data/brain_digest.json (بيتولّد مع كلّ نشر من tools/cc_build.py: آخر ٣٠٠ تحديث · الدروس · كلّ بنود الخطط وحالتها) — بيتجدّد كلّ ١٠ دقايق
+     ② بيفرز السؤال: خطأ · زرّ · طريقة · شو صار · عامّ ⇐ وبيدوّر أوّلاً بالمصدر اللي بيناسب النوع (الخطأ ⇐ الإصلاحات والدروس · الزرّ ⇐ فهرس الأزرار والتحديثات · الطريقة ⇐ الخطط)
+     ③ بلا استهلاك رصيد — والجواب بيقول من وين جاب المعلومة ══ */
+  /* ══ (seq B1592–B1593) العقل بيشوف أخطاء النظام كلّه — مو بس أخطاء هالصفحة. لقطة المالك: «فسّرلي الأخطاء الحالية» ⇐
+     «ما في أخطاء مرصودة بهالجلسة … ما لقيت هالمعلومة بالسياق» وقتها كان في خطأ حرج. المصدر: GMTSysErr (gmt_telemetry مجمّع) ══ */
+  var SYS_V = '20261208b101';
+  function ensureSysErr() {
+    if (global.GMTSysErr) return Promise.resolve(true);
+    function add(src) { return new Promise(function (res) { var sc = document.createElement('script'); sc.src = src; sc.onload = function () { res(true); }; sc.onerror = function () { res(false); }; document.head.appendChild(sc); }); }
+    return (global.GMT_FIXED_ERRORS ? Promise.resolve(true) : add('gmt-fixed-errors.js?v=' + SYS_V)).then(function () { return add('gmt-syserr.js?v=' + SYS_V); });
+  }
+  function isErrQuestion(question) { return /اخطاء مرصوده|الاخطاء الحاليه|فسرلي الاخطاء|في اخطاء|اخطاء النظام|شو الاخطاء|اخر الاخطاء|خطا حرج|الاخطاء الحرجه/.test(kbNorm(question)); }
+  async function sysErrorsAnswer() {
+    await ensureSysErr();
+    var G = global.GMTSysErr ? await GMTSysErr.load(7) : null;
+    if (!G) return '⚠️ ما قدرت اقرا سجلّ أخطاء النظام هلّق (انقطاع؟) — هاد مو معناه ما في أخطاء. جرّب كمان شوي أو افتح «مركز القيادة ⇐ الأخطاء».';
+    var live = G.filter(function (g) { return g.state !== 'fixed'; });
+    var ses = []; try { ses = (collectContext().errors || []); } catch (_) {}
+    if (!live.length) return '✅ ما في أخطاء مفتوحة بالنظام آخر ٧ أيّام' + (G.length ? ' (' + G.length + ' نوع انصلح وما رجع)' : '') + (ses.length ? ' — بس بهالصفحة في ' + ses.length + ' خطأ هلّق.' : '.');
+    var crit = live.filter(function (g) { return g.sev === 'crit'; }).length;
+    var h = '<b>🐞 أخطاء النظام آخر ٧ أيّام: ' + live.length + ' نوع مفتوح</b>' + (crit ? ' — <span style="color:#b91c1c">🚨 ' + crit + ' حرج</span>' : '') + '<br>';
+    h += live.slice(0, 6).map(function (g, i) {
+      var serious = g.sev === 'crit' ? 'خطير — بيوقف عمليّة' : (g.hits > 20 ? 'متكرّر — بيزعج الشغل' : 'محدود');
+      return '<div style="margin-top:8px;padding-top:6px;border-top:1px dashed #e5e7eb"><b>' + (i + 1) + '. ' + esc(g.label) + ' · ' + esc(g.page || '—') + '</b> (' + g.hits + ' مرّة · ' + g.devices + ' جهاز)<br>' +
+        '<span style="font-size:12.5px">' + esc(g.msg.slice(0, 220)) + '</span><br><span style="font-size:12px;color:#475569">⚖️ ' + serious +
+        (g.what ? ' · شو صار: ' + esc(g.what) : '') + (g.how ? ' · الحلّ: ' + esc(g.how) : '') + (g.fx ? ' · انصلح قبل (' + esc(g.fx.task) + ') بس رجع' : '') + '</span></div>';
+    }).join('');
+    if (live.length > 6) h += '<div style="font-size:12px;color:#526077;margin-top:6px">…و' + (live.length - 6) + ' غيرهم</div>';
+    return h + '<br><span style="font-size:11px;color:#526077">📡 من سجلّ أخطاء كلّ الأجهزة — التفاصيل: مركز القيادة ⇐ الأخطاء · أو التقرير الأسبوعي</span>';
+  }
+  var CC = null, CC_AT = 0;
+  async function ccLoad() {
+    if (CC && Date.now() - CC_AT < 600000) return CC;
+    CC_AT = Date.now();
+    try { var r = await fetch('data/brain_digest.json?t=' + Math.floor(Date.now() / 600000), { cache: 'no-store' }); if (r.ok) CC = await r.json(); } catch (_) {}
+    return CC;
+  }
+  var KIND_L = { err: 'سؤال عن خطأ', btn: 'سؤال عن زرّ', how: 'سؤال عن طريقة', news: 'سؤال عن شو صار', gen: 'سؤال عامّ' };
+  function qKind(question) {
+    var k = kbNorm(question);
+    if (/خطا|غلط|مشكل|ما عم|مو شغال|ما بيشتغل|ما اشتغل|عطل|error|فشل|ما بيفتح|ما بيظهر|ما بيطلع/.test(k)) return 'err';
+    if (/زر|كبس|ايقون|وين بلاقي|وين لاقي|وين بلاقيه|وين الزر/.test(k)) return 'btn';
+    if (/كيف|طريق|شلون|كيفي|خطوات|بعمل/.test(k)) return 'how';
+    if (/شو صار|وين صار|خلص|انعمل|شو الجديد|اخر تحديث|شو تغير|تحديث/.test(k)) return 'news';
+    return 'gen';
+  }
+  var CC_STOP = { 'كيف': 1, 'شو': 1, 'وين': 1, 'على': 1, 'عن': 1, 'هل': 1, 'لما': 1, 'اذا': 1, 'هاد': 1, 'هذا': 1, 'هي': 1, 'هو': 1, 'انا': 1, 'بدي': 1, 'اعمل': 1, 'في': 1, 'من': 1, 'مع': 1, 'ليش': 1, 'الزر': 1, 'زر': 1, 'خطا': 1, 'طريقه': 1, 'صار': 1, 'عم': 1 };
+  function ccScore(words, text) {
+    var t = kbNorm(text), m = 0;
+    words.forEach(function (w) { if (t.indexOf(w) >= 0) m++; });
+    return words.length ? m / words.length : 0;
+  }
+  function ccFind(question, C) {
+    var kind = qKind(question);
+    var words = kbNorm(question).split(' ').filter(function (w) { return w.length > 2 && !CC_STOP[w]; });
+    if (!words.length) return null;
+    var hits = [];
+    var add = function (sc, bonus, html) { if (sc >= 0.5) hits.push({ s: sc + bonus, html: html }); };
+    var BI = global.GMT_BTN_INDEX || [];
+    if (kind === 'btn' || kind === 'how') BI.forEach(function (b) { add(ccScore(words, b[1] + ' ' + (b[2] || '')), kind === 'btn' ? 0.3 : 0.1, '🔘 زرّ «' + esc(b[1]) + '» بصفحة <b>' + esc(String(b[0]).replace(/\.html$/, '').replace(/_/g, ' ')) + '</b>' + (b[2] ? ' — ' + esc(b[2]) : '')); });
+    if (C) {
+      (C.releases || []).forEach(function (r, i) { add(ccScore(words, r[3]), (kind === 'news' ? 0.3 : 0) + (kind === 'err' && /اصلاح|إصلاح/.test(r[2]) ? 0.25 : 0) + (0.15 - i / 2000), '🆕 تحديث ' + esc(r[1]) + ' (' + esc(r[2]) + '): ' + esc(r[3])); });
+      (C.lessons || []).forEach(function (l) { add(ccScore(words, l[1] + ' ' + l[2]), kind === 'err' ? 0.2 : 0, '⚖️ درس ' + esc(l[0]) + ': ' + esc(l[1]) + ' ⇐ <b>' + esc(l[2]) + '</b>'); });
+      var STN = { done: 'منجز ✅', partial: 'جزئي', pending: 'لسّا بالخطّة', owner: 'ناطر قرارك', studied: 'مدروس', cancelled: 'ملغى' };
+      (C.items || []).forEach(function (it) { add(ccScore(words, it[4] + ' ' + it[1]), kind === 'how' || kind === 'news' ? 0.15 : 0, '🗺️ ' + esc(it[1]) + ' · ' + esc(it[2]) + ' — <b>' + esc(STN[it[3]] || it[3]) + '</b>: ' + esc(it[4])); });
+    }
+    if (!hits.length) return null;
+    hits.sort(function (a, b) { return b.s - a.s; });
+    return { kind: kind, strong: hits[0].s >= 1, html: '<span style="font-size:11.5px;color:#526077">🗂️ فرزته: ' + KIND_L[kind] + '</span><br>' + hits.slice(0, 3).map(function (h) { return h.html; }).join('<br>') +
+      '<br><span style="font-size:11px;color:#526077">🧭 من مركز القيادة (آخر مزامنة ' + esc(String((C && C.generated_at) || '').slice(0, 10)) + ') — بلا استهلاك رصيد</span>' };
+  }
   function brainLog(question, src, ans) {
     var d = db('MAIN'); if (!d) return;
     var by = ''; try { by = (global.GMTRole && GMTRole.name && GMTRole.name()) || ''; } catch (_) {}
@@ -1087,13 +1159,18 @@
   async function ask(question) {
     /* (TASK-B0552 · B1086) الجواب المحلّي ومن السجلّ HTML موثوق مبنيّ عندنا ⇒ يُعلَّم (__html) فاللوحة تعرضه بتنسيقه — كان fmt() يهرّبه فيظهر <br><span> كنصّ */
     var asHtml = function (x) { var o = new String(x); o.__html = true; return o; };
+    if (!/^__LLM__/.test(question) && isErrQuestion(question)) {
+      try { LAST_SRC = 'local'; return asHtml(await sysErrorsAnswer()); } catch (_) {}
+    }
     if (!/^__LLM__/.test(question)) {
       /* اللي علّمه الأدمن أو مطابق حرفياً بدليل العمليات ⇐ قبل الأجوبة العامّة (الأحدث والأدقّ بيغلب) */
       var sh = null; try { sh = sharedFind(question, await sharedLoad()); } catch (_) {}
       if (sh && sh.strong) { LAST_SRC = 'shared'; return asHtml(sh.html); }
       try { var loc = await localAnswer(question); if (loc) { LAST_SRC = 'local'; HIST.push({ q: question, a: loc.replace(/<[^>]+>/g, ' ') }); return asHtml(loc); } } catch (_) {}
       if (sh) { LAST_SRC = 'shared'; return asHtml(sh.html); }
+      var cc = null; try { cc = ccFind(question, await ccLoad()); if (cc && cc.strong) { LAST_SRC = 'cc'; return asHtml(cc.html); } } catch (_) {}
       try { var kb = kbFind(question); if (kb) LAST_SRC = 'kb'; if (kb) return asHtml(fmt(String(kb.a).replace(/<br\s*\/?>[\s\S]*$/i, '')) + '<br><span style="font-size:11px;color:#526077">📚 من سجلّ المعرفة — بلا استهلاك رصيد</span>'); } catch (_) {}
+      if (cc && cc.kind !== 'gen') { LAST_SRC = 'cc'; return asHtml(cc.html); }   /* (B1590) سؤال مفروز (خطأ/زرّ/طريقة/شو صار) لقيناله شي ⇐ قبل الرصيد */
     } else question = question.replace(/^__LLM__/, '');
     LAST_SRC = 'llm';
     var url = endpoint();
@@ -1185,7 +1262,14 @@
       '• أشرحلك أي خطوة بالنظام (مفيد للموظف الجديد)<br>' +
       '• أقترح تطويرات<br><br>' +
       (nErr ? '<span style="color:#b91c1c">⚠️ رصدت <b>' + nErr + '</b> خطأ بهالجلسة — اسألني عنهم.</span>'
-            : '<span style="color:#15803d">✅ ما في أخطاء مرصودة بهالجلسة.</span>'));
+            : '<span style="color:#15803d">✅ ما في أخطاء مرصودة بهالصفحة.</span>') + '<br><span data-syserr style="font-size:12px;color:#526077">📡 جارٍ فحص أخطاء النظام كلّه…</span>');
+    /* (B1593) سطر أخطاء النظام كلّه (مو بس هالصفحة) */
+    ensureSysErr().then(function () { return global.GMTSysErr ? GMTSysErr.load(7) : null; }).then(function (G) {
+      var sp = log.querySelector('[data-syserr]'); if (!sp) return;
+      if (!G) { sp.textContent = '⚠️ ما قدرت اقرا سجلّ أخطاء النظام هلّق.'; return; }
+      var live = G.filter(function (g) { return g.state !== 'fixed'; }), crit = live.filter(function (g) { return g.sev === 'crit'; }).length;
+      sp.innerHTML = live.length ? '<span style="color:#b91c1c">📡 بالنظام كلّه آخر ٧ أيّام: <b>' + live.length + '</b> نوع خطأ مفتوح' + (crit ? ' (🚨 ' + crit + ' حرج)' : '') + ' — اضغط «فسّرلي الأخطاء الحالية».</span>' : '<span style="color:#15803d">📡 النظام كلّه: ما في أخطاء مفتوحة آخر ٧ أيّام.</span>';
+    }).catch(function () {});
 
     var chips = [
       /* (١١ ت١ — Notes ٨ ت١ ١٠:٢٠م) «زر اسمه تحليل الشاشة: صورة منتج أو طلب زبون برسالة نصّية، أو الاثنين معاً» */
@@ -1471,7 +1555,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
 
-  global.GMTBrain = { _composeHint: composeHint, _noElectric: noElectric, _dropElectric: dropElectric, _dropUnsure: dropUnsure, _normSpecs: normSpecs, _mergeComplete: mergeComplete, _completeSys: COMPLETE_SYS, _compatSys: COMPAT_SYS, _isAccessory: isAccessory, _mergeCompat: mergeCompat, _skey: skey, _localAnswer: function (q) { return localAnswer(q); }, _advise: function (q) { return adviseCandidates(q); }, selfTest: selfTest, understand: understand, _live: function (q) { return collectLiveData(q); }, _context: function () { return collectContext(); }, _searchTerm: function (q) { return searchTerm(q); }, importProduct: importProduct, searchCandidates: searchCandidates, productImportDialog: productImportDialog,
+  global.GMTBrain = { _ccFind: function (q) { return ccLoad().then(function (C) { return ccFind(q, C); }); }, _qKind: qKind, _composeHint: composeHint, _noElectric: noElectric, _dropElectric: dropElectric, _dropUnsure: dropUnsure, _normSpecs: normSpecs, _mergeComplete: mergeComplete, _completeSys: COMPLETE_SYS, _compatSys: COMPAT_SYS, _isAccessory: isAccessory, _mergeCompat: mergeCompat, _skey: skey, _localAnswer: function (q) { return localAnswer(q); }, _advise: function (q) { return adviseCandidates(q); }, selfTest: selfTest, understand: understand, _live: function (q) { return collectLiveData(q); }, _context: function () { return collectContext(); }, _searchTerm: function (q) { return searchTerm(q); }, importProduct: importProduct, searchCandidates: searchCandidates, productImportDialog: productImportDialog,
     open: openPanel,
     askJSON: askJSON, ask: ask,
     configure: configure,

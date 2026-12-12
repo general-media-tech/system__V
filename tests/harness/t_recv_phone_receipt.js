@@ -12,7 +12,7 @@ const ROOT = path.join(__dirname, '../..');
   const inb = fs.readFileSync(path.join(ROOT, 'gmt-inbound.js'), 'utf8');
   ok(/lookupSender\(got\.number, got\.company, r4\)/.test(inb) && (inb.match(/GMTReceipt\.readRecvPhone\(file/g) || []).length === 2 && /setIf\('phone4', rcv\.phone4\)/.test(inb),
     '⑤ الوارد: جوال الإيصال بيدخل بسؤال الشركة (r4) وبيعبّي خانة آخر ٤ — بالطريقين (رفع سريع + النموذج)');
-  /* (ORD-F45 · seq A1446) بس للشحنات الجاية · بيبلّش مع الرفع بالتوازي مع الرقم · اتّجاه الـQR من الماسح القديم */
+  /* (ORD-F47 · seq A1446) بس للشحنات الجاية · بيبلّش مع الرفع بالتوازي مع الرقم · اتّجاه الـQR من الماسح القديم */
   const ord = fs.readFileSync(path.join(ROOT, 'orders.html'), 'utf8'), rc = fs.readFileSync(path.join(ROOT, 'gmt-receipt.js'), 'utf8');
   ok(!/readRecvPhone/.test(ord), '⑦ الأوردرات الطالعة ما بتقرا الجوال من الإيصال (جوال الزبون موجود بالأوردر)');
   ok(/readRecvPhone\(file, \{ rotP: upP/.test(inb) && /onUpright: function \(u\) \{ upOk\(u\); \}/.test(inb) && /opts\.onUpright\(/.test(rc),

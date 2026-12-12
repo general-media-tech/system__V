@@ -145,6 +145,7 @@
             headers: { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         var j = null; try { j = await r.json(); } catch (e) {}
         if (r.status === 401 || (j && j.error === 'auth')) { setToken(''); setSess(''); throw new Error('انتهت جلسة الإدارة — ادخل الإدارة من جديد'); }   /* (B1245) الرمز المنتهي بينمسح ⇐ الطلب الجاي بيطلب الدخول بدل ما يرجع يفشل */
+        if (r.status === 402) throw new Error('القاعدة متوقّفة مؤقّتاً من مزوّد الخدمة (تجاوز حدّ الاستخدام) — الإدارة عم تحلّها');   /* (seq B1634) */
         if (!r.ok || !j) throw new Error('تعذّر الاتصال بالخادم (HTTP ' + r.status + ')');
         return j;
     }

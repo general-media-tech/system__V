@@ -91,6 +91,8 @@
   async function receive(s, opt) {
     opt = opt || {};
     if (!s || !(s.inv_type === 'instant' && s.status === 'transit')) return { error: 'الفاتورة مو «بالشحن»' };
+    /* (B1541 · المالك «الادمن بس بيحقله») الاستلام وإدخال المخزون للأدمن بس — من أيّ واجهة (المشتريات أو الأوردرات) */
+    try { if (!opt.skipRole && !(g.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin())) return { error: 'الاستلام وإدخال المخزون للأدمن بس — افتح وضع الأدمن' }; } catch (_) { return { error: 'الاستلام للأدمن بس' }; }
     var fee = opt.noFee ? { fee: r2(s.ship_fee_usd) } : await askFee(s);
     if (!fee) return null;
     var br = s.dest_branch || 'haleb', bn = opt.branchName || br;

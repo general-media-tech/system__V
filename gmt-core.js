@@ -204,7 +204,8 @@
   try { if (g.fetch && g.setTimeout) g.setTimeout(shareIdsLoad, 4000); } catch (_) {}
   function sharePageUrl(url) {
     try {
-      var x = new URL(url, g.location.href), m = /^#product=([^&]+)/.exec(x.hash), id = m ? decodeURIComponent(m[1]) : '';
+      /* (seq B1625) رابط الباقة #package=<id> ⇐ صفحة p/k_<id>.html بصورة الباقة (كان بيطلع شعار المتجر بالإنستغرام) */
+      var x = new URL(url, g.location.href), m = /^#(product|package)=([^&]+)/.exec(x.hash), id = m ? (m[1] === 'package' ? 'k_' : '') + decodeURIComponent(m[2]) : '';
       if (!id || !/\/store\.html$/i.test(x.pathname) || !_shareIds || !_shareIds[id]) return url;
       return new URL('p/' + id.replace(/[^A-Za-z0-9_-]/g, '_') + '.html', x.href).href;
     } catch (_) { return url; }
@@ -256,7 +257,7 @@
       approved: !!o.approved, approved_at: o.approved ? new Date().toISOString() : null, kind: 'خسائر', category: 'مرتجع ' + (o.condition || 'تالف'),
       requested_by: o.by || 'النظام', created_by: o.by || null };
   }
-  g.GMTUtil = { esc: esc, tg: tg, storeLink: storeLink, shareStore: shareStore, imgUrl: imgUrl, returnLossRow: returnLossRow };
+  g.GMTUtil = { esc: esc, tg: tg, storeLink: storeLink, shareStore: shareStore, sharePageUrl: sharePageUrl, imgUrl: imgUrl, returnLossRow: returnLossRow };
 })(typeof window !== 'undefined' ? window : this);
 
 /* ── gmt-brand.js ── */
@@ -769,6 +770,9 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
       url: 'https://tupldwylzrkjzqtaiscv.supabase.co',
       key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1cGxkd3lsenJranpxdGFpc2N2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0OTEzNTQsImV4cCI6MjA5MTA2NzM1NH0.RKsdAg4v7TcuMhBepztJtRdTtsR-f8cMcoDXKmnZXO0',
     },
+
+    /* (seq B1646) القاعدة الاحتياطية للقراءة — بتتعبّى كلّ ٦ ساعات · فاضية ⇐ وضع الاحتياط مطفي */
+    STANDBY: { url: '', key: '' },
 
     /* قاعدة الموقع الرئيسي — الأخبار · الوكلاء · بطاقات العروض */
     SITE: {
@@ -1617,9 +1621,9 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
      ═════════════════════════════════════════════════════════════════ */
   (function () {
     var LS = 'gmt_branch_registry_v1';
-    /* الافتراضي = حالة الجدول يوم ٧ ك١ ٢٠٢٦ (مو مصدر — سقوط آمن بس) */
+    /* الافتراضي = حالة الجدول يوم ٩ ك١ ٢٠٢٦ (حمص موقوفة — seq B1645 · TRF-00032) (مو مصدر — سقوط آمن بس) */
     var DEF = [
-      { k: 'homs', ar: 'حمص', b: 1, t: 1, s: 1, o: 0 }, { k: 'daraa', ar: 'درعا', b: 1, t: 1, s: 1, o: 1 },
+      { k: 'homs', ar: 'حمص', b: 0, t: 0, s: 0, o: 0 }, { k: 'daraa', ar: 'درعا', b: 1, t: 1, s: 1, o: 1 },
       { k: 'haleb', ar: 'حلب', b: 1, t: 1, s: 1, o: 2 }, { k: 'kurani', ar: 'الكوراني', b: 0, t: 0, s: 0, o: 3 },
       { k: 'fakhouri', ar: 'الفاخوري', b: 1, t: 1, s: 0, o: 5 }, { k: 'hny_sbyl', ar: 'هاني سبيل', b: 1, t: 1, s: 0, o: 11 },
       { k: 'sarmada', ar: 'هاني اعظمية', b: 1, t: 1, s: 0, o: 12 },
@@ -4562,6 +4566,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     [/15_|site|الموقع_الرئيسي/i,            { page: 'الموقع', pageId: 'site', admin: false }],
     [/track_order|16_|tracking|التتبع|الشحنة/i, { page: 'تتبع الشحنة', pageId: 'tracking', admin: false }],
     [/17_|backup|النسخ/i,                   { page: 'النسخ الاحتياطي', pageId: 'backup', admin: true }],
+    [/مركز_القيادة/i,                       { page: 'مركز قيادة المشروع', pageId: 'command_center', admin: true }],   /* seq B1587 */
     [/labels|الملصقات/i,                    { page: 'الملصقات', pageId: 'labels', admin: true }],
     [/passwords|الأمان_والمستخدمون/i,       { page: 'الأمان والمستخدمون', pageId: 'security', admin: true }],
     [/(^|\/)home\.html|(^|\/)index\.html|(^|\/)$/i, { page: 'الرئيسية', pageId: 'home', admin: false }],
@@ -5450,3 +5455,53 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     live: function () { return live.filter(function (x) { return x.s.getTracks().some(function (t) { return t.readyState === 'live'; }); }).length; }
   };
 })();
+
+/* ═══ (seq B1640 · B1646 «القاعدة الاحتياطية كتير مهمّ» · SH-DB م٢) وضع الاحتياط للقراءة — نسخة مطابقة في gmt-config.js وgmt-core.js (تعمل مرّة) ═══
+   القراءة (GET) من القاعدة الرئيسية بتردّ 402 (تقييد) أو 5xx أو انقطاع ⇐ نفس الطلب بينبعت للقاعدة الاحتياطية
+   (بتتعبّى كلّ ٦ ساعات من المستودع الخاصّ) وبيطلع شريط «وضع الاحتياط». الكتابة ما بتروح للاحتياط أبداً
+   (منعاً لتضارب المصاري والمخزون) — بتفشل متل ما هي، وطلبات المتجر عندها صندوقها (b103).
+   STANDBY فاضي ⇐ ولا شي بيتغيّر. */
+(function (g) {
+  'use strict';
+  if (g.__gmtStandby || typeof g.fetch !== 'function') return; g.__gmtStandby = 1;
+  function sb() { try { var d = g.GMT_DB && g.GMT_DB.STANDBY; if (d && d.url && d.key) return d; } catch (_) {} return null; }   /* مصدر واحد: GMT_DB.STANDBY */
+  var DOWN_MS = 60 * 1000, downAt = 0, shown = false, inner = g.fetch;
+  function mainUrl() { try { return (g.GMT_DB && g.GMT_DB.MAIN && g.GMT_DB.MAIN.url) || ''; } catch (_) { return ''; } }
+  function isRead(init, input) { var m = String((init && init.method) || (input && input.method) || 'GET').toUpperCase(); return m === 'GET' || m === 'HEAD'; }
+  function bad(st) { return st === 402 || st === 502 || st === 503 || st === 504 || st === 520 || st === 521 || st === 522 || st === 523 || st === 544; }
+  function banner() {
+    if (shown || !g.document) return; shown = true;
+    var put = function () {
+      try {
+        if (g.document.getElementById('gmt-standby-bar')) return;
+        var d = g.document.createElement('div'); d.id = 'gmt-standby-bar'; d.setAttribute('role', 'status');
+        d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483000;background:#92400e;color:#fff;font:700 12.5px/1.6 Cairo,Tahoma,sans-serif;padding:6px 12px;text-align:center;direction:rtl';
+        d.textContent = '⚠️ القاعدة الرئيسية متوقّفة مؤقّتاً — عم تشوف النسخة الاحتياطية (قراءة بس · ممكن تكون متأخّرة لساعات). التعديل والبيع بيرجعوا أوّل ما ترجع.';
+        (g.document.body || g.document.documentElement).appendChild(d);
+      } catch (_) {}
+    };
+    if (g.document.body) put(); else g.addEventListener('DOMContentLoaded', put);
+  }
+  function viaStandby(path, init) {
+    var o = Object.assign({}, init || {}), h = new Headers(o.headers || {});
+    var S = sb(); h.set('apikey', S.key); h.set('Authorization', 'Bearer ' + S.key);
+    o.headers = h; delete o.signal;
+    return inner.call(g, S.url + path, o).then(function (r) { if (r.ok) { banner(); try { g.dispatchEvent(new CustomEvent('gmt-standby', { detail: { on: true } })); } catch (_) {} } return r; });
+  }
+  g.fetch = function (input, init) {
+    var url = typeof input === 'string' ? input : (input && input.url) || '', base = mainUrl();
+    if (!sb() || !base || url.indexOf(base + '/rest/v1/') !== 0 || !isRead(init, input)) return inner.apply(g, arguments);
+    var path = url.slice(base.length);
+    if (downAt && Date.now() - downAt < DOWN_MS) return viaStandby(path, init);
+    return inner.apply(g, arguments).then(function (r) {
+      if (!bad(r.status)) { downAt = 0; return r; }
+      downAt = Date.now();
+      return viaStandby(path, init).catch(function () { return r; });
+    }, function (e) {
+      if (e && e.name === 'AbortError') throw e;
+      downAt = Date.now();
+      return viaStandby(path, init).catch(function () { throw e; });
+    });
+  };
+  g.GMTStandby = { configured: function () { return !!sb(); }, active: function () { return !!downAt && Date.now() - downAt < DOWN_MS; }, url: function () { var S = sb(); return S ? S.url : ''; } };
+})(typeof window !== 'undefined' ? window : this);

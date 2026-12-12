@@ -3,7 +3,8 @@
             نعطيه رابط ويدخل عليه ويشاركنا ستوري وياخذ كوبون»
    · «حسابي» (أيقونة بأعلى المتجر · store.html?open=account من الإشعارات): كوبوناته كلّها (ترحيب · ترشيح · هديّة منّا · ستوري) مع «استعمله»
      + «رشّح لصديق» (GMTStoreRef) + «شارك ستوري» — بينقرا بعنوان اشتراك الإشعارات على الجهاز نفسه (gmt_store_me)
-   · الستوري (store.html?story=1 — الرابط اللي منبعته للزبون): صورة ستوري جاهزة بالشعار واسم حسابنا ⇐ بينشر ⇐ بيكتب اسم حسابه ⇐ طلب
+   · الستوري (store.html?story=1 — الرابط اللي منبعته للزبون): (B1329) بيصوّر اللي استلمه منّا + رأيه + منشن لحسابنا ⇐ بيكتب اسم حسابه ⇐ طلب
+     (صورة الستوري الجاهزة بالشعار صارت اختيارية) · والموظّف بيقدر يعطي كوبون الستوري من ملفّ العميل مباشرة (admin_pos ⇐ 📸 ستوري)
      ⇐ الموظّف بيتأكّد من «زبائن المتجر» ⇐ كوبون لحسابه + إشعار · ما في فحص آلي للستوري (إنستغرام ما بيسمح)
    · شاشة للزبون ⇐ فصحى رسمية · بلا إيموجي · أبيض/أسود + أحمر الهويّة (P15) · النوافذ data-gmt-modal */
 (function (global) {
@@ -99,7 +100,7 @@
     if (s.pending) st = '<small style="color:#b45309">طلبك قيد المراجعة — يصلك الكوبون بإشعار عند الموافقة.</small>';
     else if (s.next_at) st = '<small style="color:#6b7280">متاح مجدّداً بتاريخ ' + esc(day(s.next_at)) + '.</small>';
     var can = !s.pending && !s.next_at;
-    return '<div class="ac-row" data-ac-story-row><i class="ph ph-instagram-logo"></i><div><b>شارك ستوري واحصل على ' + esc(r) + '</b><br>' + (st || '<small style="color:#6b7280">انشر صورة المتجر على حسابك واذكرنا.</small>') + '</div>' +
+    return '<div class="ac-row" data-ac-story-row><i class="ph ph-instagram-logo"></i><div><b>شارك ستوري واحصل على ' + esc(r) + '</b><br>' + (st || '<small style="color:#6b7280">صوّر ما استلمته منّا، واكتب رأيك، واذكر حسابنا.</small>') + '</div>' +
       (can ? '<button type="button" class="ac-b" data-ac="story">ابدأ</button>' : '') + '</div>';
   }
   function open() {
@@ -149,10 +150,11 @@
       }
       var h = esc(s.handle);
       sheet('store-story', '<h3>شارك ستوري واحصل على ' + esc(money(s.discount_type, Number(s.discount_value))) + '</h3>' +
-        '<p class="ac-sub">انشر صورة المتجر على ستوري إنستغرام واذكر حسابنا، وبعد مراجعتها يُضاف الكوبون إلى حسابك.</p>' +
-        '<div class="ac-st"><b class="n">1</b><div>احفظ صورة الستوري أو شاركها مباشرة<br><button type="button" class="ac-b g" data-ac="img" style="margin-top:6px"><i class="ph ph-download-simple"></i> صورة الستوري</button></div></div>' +
-        '<div class="ac-st"><b class="n">2</b><div>انشرها على ستوري حسابك واذكر <b dir="ltr">@' + h + '</b><br><button type="button" class="ac-b g" data-ac="insta" style="margin-top:6px"><i class="ph ph-instagram-logo"></i> فتح إنستغرام</button></div></div>' +
-        '<div class="ac-st"><b class="n">3</b><div style="flex:1">اكتب اسم حسابك على إنستغرام لنتحقّق من الستوري<input class="ac-in" data-ac-handle placeholder="username" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="31">' +
+        '<p class="ac-sub">شاركنا تجربتك على ستوري إنستغرام، وبعد مراجعتها يُضاف الكوبون إلى حسابك.</p>' +
+        '<div class="ac-st" data-ac-step="photo"><b class="n">1</b><div>صوّر المنتج الذي استلمته منّا (صورة أو فيديو قصير)</div></div>' +
+        '<div class="ac-st" data-ac-step="post"><b class="n">2</b><div>انشره على ستوري حسابك، واكتب رأيك فيه، واذكر حسابنا <b dir="ltr">@' + h + '</b><br><button type="button" class="ac-b g" data-ac="insta" style="margin-top:6px"><i class="ph ph-instagram-logo"></i> فتح إنستغرام</button>' +
+        ' <button type="button" class="ac-b g" data-ac="img" style="margin-top:6px" title="ملصق اختياري بشعارنا"><i class="ph ph-sticker"></i> ملصق GMT (اختياري)</button></div></div>' +
+        '<div class="ac-st" data-ac-step="claim"><b class="n">3</b><div style="flex:1">اكتب اسم حسابك على إنستغرام لنتحقّق من الستوري<input class="ac-in" data-ac-handle placeholder="username" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="31">' +
         '<button type="button" class="ac-b w" data-ac="claim"><i class="ph ph-paper-plane-tilt"></i> أرسلت الستوري</button></div></div>' +
         '<div class="ac-note">تُراجَع الطلبات يدوياً خلال ساعات العمل · أبقِ الستوري منشوراً حتى المراجعة · كوبون واحد كلّ فترة.</div>');
     });

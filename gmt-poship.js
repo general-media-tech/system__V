@@ -92,17 +92,30 @@
   var BTN = 'border:1.5px solid #e5e7eb;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer';
   var INP = 'border:1.5px solid #e5e7eb;border-radius:10px;padding:7px 9px;font:inherit;font-size:13px;width:100%;box-sizing:border-box';
   function invName(inv) { return (inv.inv_number || '#' + inv.id) + (inv.supplier ? ' · ' + inv.supplier : ''); }
+  /* (B1543–B1544) نفس المراحل والشريط بكلّ مكان — المسار من فواتير الشحنة (ألمانيا ⇐ أوروبا) */
+  function routeOf(s, invById) { var r = 'china'; ids(s).forEach(function (i) { var v = invById && invById[i]; if (v && v.inv_type === 'germany') r = 'eu_consol'; }); return r; }
+  function lbl(k, rt) { var P = g.GMTPCenter, L = P && P.SHIP_LBL && P.SHIP_LBL[rt]; return L && L[k] ? L[k] : (STATUS[k] ? STATUS[k][0].replace(/^\S+\s/, '') : k); }
+  var ICON = { booked: '📝', warehouse: '🏬', loaded: '📦', transit: '🚢', syria: '🇸🇾', customs: '🛃', arrived: '✅' };
+  function shipBar(s, rt) {
+    var P = g.GMTPCenter; if (!P || !P.bar || s.status === 'cancelled') return '';
+    var D = dates(s), i = Math.max(0, FLOW.indexOf(s.status));
+    var short = { booked: 'محجوزة', warehouse: rt === 'eu_consol' ? 'للشاحن' : 'مستودع', loaded: 'تحميل', transit: 'شحن', syria: 'سوريا', customs: 'تخليص', arrived: 'عندنا' };
+    return P.bar({ route: rt, idx: i, steps: FLOW.map(function (k) { return lbl(k, rt); }), short: FLOW.map(function (k) { return short[k]; }), label: lbl(s.status, rt),
+      next: s.status === 'arrived' ? '' : lbl(FLOW[i + 1], rt), note: '', done: s.status === 'arrived', dates: FLOW.map(function (k, j) { return j === 0 ? String(s.created_at || '').slice(0, 10) : (D[k] || (k === 'arrived' ? s.arrived_at : null)); }) }, { noNext: true });
+  }
   function card(s, invById, o) {
-    var x = stateOf(s), c = STATUS[x.k], invs = ids(s);
+    var x = stateOf(s), c = STATUS[x.k], invs = ids(s), rt = routeOf(s, invById);
     return '<div data-ship="' + esc(s.id) + '" style="border:1.5px solid ' + (x.k === 'overdue' ? '#fca5a5' : '#e5e7eb') + ';border-radius:14px;padding:10px 12px;margin-bottom:8px;background:#fff">' +
-      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">' + esc(s.ref) + '</b><span style="border-radius:99px;padding:2px 9px;font-size:11px;font-weight:900;background:' + c[1] + ';color:' + c[2] + '">' + c[0] + '</span>' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">' + esc(s.ref) + '</b><span style="border-radius:99px;padding:2px 9px;font-size:11px;font-weight:900;background:' + c[1] + ';color:' + c[2] + '">' + (ICON[x.k] && x.k === s.status ? ICON[x.k] + ' ' + esc(lbl(x.k, rt)) : c[0]) + '</span>' +
       '<span style="font-size:11.5px;color:#475569">' + esc(MODE[s.mode] || '') + (s.carrier ? ' · ' + esc(s.carrier) : '') + (s.tracking ? ' · <span dir="ltr" style="font-weight:800">' + esc(s.tracking) + '</span>' : '') + '</span>' +
       '<span style="flex:1"></span>' + (g.GMTPoDocs ? '<button data-ship-docs="' + esc(s.id) + '" data-ref="' + esc(s.ref) + '" title="📎 مستندات الشحنة (البوليصة · الباكينج …)" style="' + BTN + '">📎</button>' : '') + (s.status !== 'cancelled' && s.status !== 'arrived' ? '<button data-ship-edit="' + esc(s.id) + '" style="' + BTN + '">✏️</button>' : '') + '</div>' +
-      '<div style="height:5px;background:#f1f5f9;border-radius:99px;margin:8px 0;overflow:hidden"><div style="height:100%;width:' + Math.round(progress(s) * 100) + '%;background:' + (s.status === 'cancelled' ? '#fca5a5' : '#1f348f') + '"></div></div>' +
+      (shipBar(s, rt) || '<div style="height:5px;background:#f1f5f9;border-radius:99px;margin:8px 0;overflow:hidden"><div style="height:100%;width:' + Math.round(progress(s) * 100) + '%;background:' + (s.status === 'cancelled' ? '#fca5a5' : '#1f348f') + '"></div></div>') +
       '<div style="font-size:12px;color:#334155">' + (s.etd ? 'انطلقت: ' + esc(s.etd) + ' · ' : '') + (s.eta ? 'الوصول المتوقّع: <b>' + esc(s.eta) + '</b>' + (x.days != null && s.status !== 'arrived' && s.status !== 'cancelled' ? (x.days >= 0 ? ' (بعد ' + x.days + ' يوم)' : ' <b style="color:#b91c1c">(متأخّرة ' + (-x.days) + ' يوم)</b>') : '') : 'بلا موعد وصول') +
       (s.arrived_at ? ' · وصلت ' + esc(String(s.arrived_at).slice(0, 10)) : '') + (s.cartons || s.kg || s.cbm ? ' · ' + [s.cartons ? s.cartons + ' كرتونة' : '', s.kg ? s.kg + ' كغ' : '', s.cbm ? s.cbm + ' م³' : ''].filter(Boolean).join(' · ') : '') + '</div>' +
+      (function () { var P = leadPlan(s); if (!P) return ''; function dm(d) { return d ? d.slice(8, 10) + '/' + d.slice(5, 7) : ''; }
+        return '<div data-ship-lead style="font-size:11.5px;color:#475569;margin-top:3px" title="محسوب من ' + LEAD.trips.length + ' رحلات سابقة مع نفس الشاحن (' + LEAD.trips.join(' · ') + ')">📅 المتوقّع: ' + [P.depart && (P.from === 'loaded' ? 'انطلاق ~' : 'انطلقت ') + dm(P.depart), P.syria && 'سوريا ~' + dm(P.syria), P.customs && 'تخليص ~' + dm(P.customs), '<b>عندنا ~' + dm(P.home) + '</b>'].filter(Boolean).join(' ⇐ ') + '</div>'; })() +
       (function () { var D = dates(s), ks = FLOW.slice(1).filter(function (k) { return D[k]; });
-        return ks.length ? '<div data-ship-dates style="font-size:11.5px;color:#334155;margin-top:2px">' + ks.map(function (k) { return STATUS[k][0] + ' ' + esc(D[k]); }).join(' · ') + '</div>' : ''; })() +
+        return ks.length ? '<div data-ship-dates style="font-size:11.5px;color:#334155;margin-top:2px">' + ks.map(function (k) { return (ICON[k] || '') + ' ' + esc(lbl(k, rt)) + ' ' + esc(D[k]); }).join(' · ') + '</div>' : ''; })() +
       (expected(s) ? '<div data-ship-exp style="font-size:11.5px;color:#1f348f;font-weight:800;margin-top:2px">💵 أجور الشحن المتوقّعة ≈ ' + expected(s) + '$ (' + esc(s.cbm) + ' م³ × ' + esc(s.rate_cbm) + '$ — شحن بس بلا جمارك)' + (function () { var tot = invs.reduce(function (a, i) { var v = invById[i]; return a + (v ? Number(v.cost_shipping) || 0 : 0); }, 0); return tot ? ' · بالفواتير: ' + Math.round(tot * 100) / 100 + '$' : ''; })() + '</div>' : '') +
       (s.express_no ? '<div style="font-size:11px;color:#64748b;margin-top:2px">اكسبريس: <span dir="ltr">' + esc(s.express_no) + '</span></div>' : '') +
       (s.note ? '<div style="font-size:11.5px;color:#64748b;margin-top:2px">📝 ' + esc(s.note) + '</div>' : '') + (s.cancel_reason ? '<div style="font-size:11.5px;color:#991b1b;margin-top:2px">سبب الإلغاء: ' + esc(s.cancel_reason) + '</div>' : '') +
@@ -111,13 +124,33 @@
           '<a href="#" data-ship-inv="' + esc(i) + '" style="color:#1f348f">' + esc(inv ? invName(inv) : '#' + i) + '</a>' +
           (inv && inv.status === 'arrived' ? '<span style="color:#15803d">✅ مستلمة</span>' : (s.status === 'arrived' || s.status === 'customs') && o.onRecv ? '<button data-ship-recv="' + esc(i) + '" style="border:0;background:#0f1219;color:#fff;border-radius:99px;padding:2px 8px;font:inherit;font-size:11px;font-weight:900;cursor:pointer">📦 استلم</button>' : '') + '</span>'; }).join('') : '<span style="font-size:11.5px;color:#b45309">ما في فواتير مربوطة</span>') + '</div>' +
       (s.status !== 'cancelled' && s.status !== 'arrived' ? '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">' +
-        FLOW.slice(FLOW.indexOf(s.status) + 1).map(function (k) { return '<button data-ship-st="' + k + '" data-id="' + esc(s.id) + '" style="' + BTN + '">' + STATUS[k][0] + '</button>'; }).join('') +
-        '<button data-ship-st="cancelled" data-id="' + esc(s.id) + '" style="' + BTN + ';color:#991b1b">✖ إلغاء</button></div>' : '') + '</div>';
+        /* (B1544 «شو هالتخبيص») زرّ وحيد للمرحلة الجاية + الباقي مطوي تحت «⋯ مرحلة تانية» */
+        (function () { var rest = FLOW.slice(FLOW.indexOf(s.status) + 1), nx = rest[0];
+          return (nx ? '<button data-ship-st="' + nx + '" data-ship-next data-id="' + esc(s.id) + '" style="' + BTN + ';background:#0f172a;color:#fff;border-color:#0f172a">⏭️ ' + esc(lbl(nx, rt)) + '</button>' : '') +
+            '<details data-ship-more style="display:inline-block"><summary style="' + BTN + ';list-style:none;display:inline-block">⋯ مرحلة تانية</summary><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">' +
+            rest.slice(1).map(function (k) { return '<button data-ship-st="' + k + '" data-id="' + esc(s.id) + '" style="' + BTN + '">' + (ICON[k] || '') + ' ' + esc(lbl(k, rt)) + '</button>'; }).join('') +
+            '<button data-ship-st="cancelled" data-id="' + esc(s.id) + '" style="' + BTN + ';color:#991b1b">✖ إلغاء الشحنة</button></div></details>'; })() + '</div>' : '') + '</div>';
   }
   /* (PUR-F19 · seq B1284 «لما بنشيء شحنة خاصة الصينية لحالك عبّي بيانات من البكينج ليست الشحنة … وحط تاريخ وصول متوقع بعد 40 يوم تقريبا»)
      ① الكراتين/الوزن/الحجم = مجموع الباكينج ليست للفواتير المختارة (البيان المحفوظ customs_decl.totals ⇐ وإلّا ملفّ «📦 باكينج ليست» المرفوع على الفاتورة بيتقرا)
      ② الصينية ⇐ الوصول المتوقّع = الانطلاق (أو اليوم) + ٤٠ يوم — بس للخانة الفاضية أو اللي عبّيناها نحن (data-auto) · اللي بتكتبه بإيدك ما بينلمس */
-  var CN_DAYS = 40;
+  /* (seq B1523 «تعلم كم المده التقريبيه المتوقعه من بعد التحميل … بين التحميل والشحن · الشحن والوصول · والتخريج · بعد التخريج اسبوع لتوصل لعندنا»)
+     تعلّم من ٣ رحلات بحرية سابقة مع نفس الشاحن (كود SC-11570): 5LCL-S314 · 6LCL-S79 · 6LCL-S170
+       تحميل⇐انطلاق 16·12·14 يوم ⇒ ١٤ · بحر 20·38·22 ⇒ ٢٧ · وصول⇐تخليص 5·12·8 ⇒ ٨ · تخليص⇐عندنا ٧ (المالك)
+     ⇒ من التحميل لعندنا ≈ ٥٦ يوم (٤٨–٦٩) · من الانطلاق ≈ ٤٢ */
+  var LEAD = { depart: 14, sail: 27, clear: 8, home: 7, min: 48, max: 69, trips: ['5LCL-S314', '6LCL-S79', '6LCL-S170'] };
+  var CN_DAYS = LEAD.sail + LEAD.clear + LEAD.home;   /* من الانطلاق لعندنا (كان ٤٠ تقدير) */
+  /* المواعيد المتوقّعة لكلّ مرحلة من آخر مرحلة معروفة (صافٍ) — {depart, syria, customs, home, from} */
+  function leadPlan(s) {
+    var D = dates(s), st = s && s.status; if (!s || st === 'arrived' || st === 'cancelled') return null;
+    var dep = D.transit || s.etd || '', ld = D.loaded || '', sy = D.syria || '', cu = D.customs || '';
+    if (cu) return { customs: cu, home: addDays(cu, LEAD.home), from: 'customs' };
+    if (sy) { var c1 = addDays(sy, LEAD.clear); return { syria: sy, customs: c1, home: addDays(c1, LEAD.home), from: 'syria' }; }
+    if (!dep && ld) dep = addDays(ld, LEAD.depart);
+    if (!dep) return null;
+    var a = addDays(dep, LEAD.sail), c = addDays(a, LEAD.clear);
+    return { depart: dep, syria: a, customs: c, home: addDays(c, LEAD.home), from: D.transit || s.etd ? 'transit' : 'loaded' };
+  }
   function addDays(d, n) { var x = d ? new Date(d + 'T12:00:00') : new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); }
   function declTotals(x) { var d = x && x.customs_decl; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_) { d = null; } } return d && d.totals ? d.totals : null; }
   var PACK = {};   /* invoice id ⇒ {cartons,kg,cbm} من ملفّ الباكينج (بعد أوّل قراءة) */
@@ -238,7 +271,7 @@
         set('tracking', N.tracking); set('cartons', N.cartons); set('cbm', N.cbm); set('kg', N.kg); set('rate_cbm', N.rate_cbm); set('express_no', N.express_no); set('warehouse', N.warehouse);
         if (N.mode) set('mode', N.mode);
         var ld = N.loaded || (N.isLoad ? new Date().toISOString().slice(0, 10) : ''); set('loaded', ld);
-        if (N.days && (ld || N.warehouse)) set('eta', addDays(ld || N.warehouse, N.days));
+        if (N.days && (ld || N.warehouse)) set('eta', addDays(addDays(ld || N.warehouse, LEAD.depart), N.days));   /* (B1523) مدّة الإشعار «من المغادرة» ⇐ التحميل + ١٤ يوم للانطلاق (من الرحلات السابقة) */
         var cr = F.querySelector('[data-sf="carrier"]'); if (cr && !cr.value) cr.value = (g.GMTPoPay && GMTPoPay.DEFAULT_CN_PAYEE) || 'كيو كارجو';
         var hs = F.querySelector('[data-sf-status]'); if (hs) hs.value = ld ? 'loaded' : N.warehouse ? 'warehouse' : '';
         if (msg) msg.textContent = '✅ تعبّت: ' + [N.tracking && 'الرحلة', N.cartons && 'الطرود', N.cbm && 'الحجم', N.kg && 'الوزن', N.rate_cbm && 'سعر المتر', N.warehouse && 'دخول المستودع', ld && 'التحميل', N.days && 'الوصول المتوقّع'].filter(Boolean).join(' · ') + (N.partial ? ' · (تحميل جزئي)' : '') + ' — راجعها واحفظ';
@@ -279,6 +312,6 @@
     paint();
     return w;
   }
-  g.GMTPoShip = { parseNotice: parseNotice, expected: expected, dates: dates, rank: rank, FLOW: FLOW, addDays: addDays, autoFill: autoFill, packOf: packOf, CN_DAYS: CN_DAYS, nextRef: nextRef, stateOf: stateOf, forInvoice: forInvoice, unshipped: unshipped, progress: progress, loadAll: loadAll, of: of, chipFor: chipFor, save: save, open: open, STATUS: STATUS };
+  g.GMTPoShip = { LEAD: LEAD, leadPlan: leadPlan, parseNotice: parseNotice, expected: expected, dates: dates, rank: rank, FLOW: FLOW, addDays: addDays, autoFill: autoFill, packOf: packOf, CN_DAYS: CN_DAYS, nextRef: nextRef, stateOf: stateOf, forInvoice: forInvoice, unshipped: unshipped, progress: progress, loadAll: loadAll, of: of, chipFor: chipFor, save: save, open: open, STATUS: STATUS };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTPoShip;
 })(typeof window !== 'undefined' ? window : globalThis);

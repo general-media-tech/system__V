@@ -524,7 +524,7 @@
       /* الدوال الذرّية — بدونها يصير الخصم غير آمن تحت التزامن */
       for (const fn of ['deduct_branch_stock','add_branch_stock']) {
         try {
-          await api('POST', 'rpc/' + fn, { p_product_id: '00000000-0000-0000-0000-000000000000', p_branch_key: '__none__', p_qty: 0 });
+          await api('POST', 'rpc/' + fn, { p_product_id: '00000000-0000-0000-0000-000000000000', p_branch_key: '__probe__', p_qty: 0 });   /* (seq B1592) «__probe__» = علامة الفحص المعتمدة — «__none__» كان ينبلّغ «خطأ حرج» للمالك */
           rec({ area, step: 'الدالة الذرّية ' + fn, ok: true, detail: 'موجودة' });
         } catch (e) {
           const miss = /function|does not exist|schema cache/i.test(e.message || '');

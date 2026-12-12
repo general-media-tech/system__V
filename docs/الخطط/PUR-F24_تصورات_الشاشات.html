@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصوّرات شحناتي بأوروبا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--red:#D5001C;--red-d:#A80016;--ink:#0f172a;--dark:#111;--muted:#526077;--line:#e5e7eb;--bg:#f1f5f9;--card:#fff;--ok:#15803d;--warn:#b45309;--err:#C00012;--soft-red:#fff1f2;--soft-amb:#fffbeb;--soft-ok:#f0fdf4}
+*{box-sizing:border-box}
+body{margin:0;background:#e9edf2;color:var(--ink);font-family:Cairo,system-ui,sans-serif;font-size:14px;line-height:1.55}
+.page{max-width:1640px;margin:0 auto;padding:24px 16px 80px}
+h1{font-size:26px;margin:0 0 4px}
+.lead{color:var(--muted);margin:0 0 20px;font-weight:600}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}
+.legend span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:3px 12px;font-weight:700;font-size:12.5px}
+section.scr{margin-bottom:46px}
+section.scr>h2{font-size:19px;margin:0 0 2px;display:flex;gap:10px;align-items:center}
+section.scr>h2 .n{background:var(--dark);color:#fff;border-radius:10px;padding:0 10px;font-size:15px}
+.why{color:var(--muted);font-weight:600;margin:0 0 12px;font-size:13px;max-width:1100px}
+.row{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.frame{background:var(--bg);border-radius:18px;border:1px solid #cfd6df;overflow:hidden;box-shadow:0 10px 30px rgba(15,23,42,.08)}
+.frame .cap{background:#fff;border-bottom:1px solid var(--line);padding:5px 12px;font-size:11.5px;font-weight:800;color:var(--muted);display:flex;justify-content:space-between}
+.desk{width:1180px;max-width:100%}
+.phone{width:390px;max-width:100%;border-radius:28px}
+.in{padding:14px}
+.phone .in{padding:12px}
+/* top bar (من الأداة) */
+.tb{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.tb .t{flex:1;font-weight:900;font-size:18px;display:flex;align-items:center;gap:8px}
+.tb .t small{font-size:12px;color:var(--muted);font-weight:700}
+.btn{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:800;color:var(--ink);white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.blk{background:var(--dark);border-color:var(--dark);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.sm{padding:3px 9px;font-size:11.5px;border-radius:10px}
+.btn.ghost{background:transparent}
+.btn.ic{padding:6px 9px}
+.card{background:#fff;border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 4px 14px rgba(15,23,42,.05);border:1px solid #eef0f3}
+.edge{border-inline-start:4px solid var(--red)}
+.edge.amb{border-inline-start-color:#f59e0b}.edge.ok{border-inline-start-color:var(--ok)}.edge.gry{border-inline-start-color:#cbd5e1}
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
+.kpi{padding:10px 14px}
+.kpi b{font-size:22px;display:block;line-height:1.2}
+.kpi span{font-size:12px;font-weight:800;color:var(--muted)}
+.kpi.dark{background:var(--dark);color:#fff;border-bottom:3px solid var(--red)}
+.kpi.dark span{color:#cbd5e1}
+.phone .kpis{grid-template-columns:repeat(2,1fr)}
+/* pipeline */
+.pipe{display:flex;gap:4px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px}
+.pipe a{flex:1;min-width:86px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:6px 8px;text-decoration:none;color:var(--ink)}
+.pipe a b{font-size:16px;display:block}
+.pipe a span{font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap}
+.pipe a.on{border-color:var(--dark);box-shadow:inset 0 -3px 0 var(--red)}
+/* tasks */
+.tasks{padding:12px 14px;margin-bottom:12px;background:var(--soft-red);border:1.5px solid #fecdd3}
+.tasks h3{margin:0 0 8px;font-size:14px;color:var(--red-d);display:flex;gap:6px;align-items:center}
+.task{display:flex;gap:10px;align-items:center;background:#fff;border-radius:12px;padding:8px 10px;margin-bottom:6px;border:1px solid #fde2e4}
+.task .p{font-size:10.5px;font-weight:900;border-radius:8px;padding:1px 7px;color:#fff;background:var(--red);white-space:nowrap}
+.task .p.p2{background:#ea580c}.task .p.p3{background:#475569}
+.task .tx{flex:1;min-width:0}
+.task .tx b{display:block;font-size:13px}
+.task .tx i{font-style:normal;font-size:11.5px;color:var(--muted);font-weight:600}
+/* chips */
+.chip{display:inline-flex;gap:4px;align-items:center;border-radius:99px;padding:2px 10px;font-size:11.5px;font-weight:900;white-space:nowrap}
+.c-way{background:#eef2ff;color:#1f2a6b}.c-pick{background:#fef3c7;color:#92400e}.c-hand{background:#dcfce7;color:#166534}.c-insp{background:#e0f2fe;color:#075985}.c-done{background:#f1f5f9;color:#334155}.c-prob{background:#fee2e2;color:#991b1b}.c-buy{background:#f8fafc;color:#334155;border:1px solid var(--line)}
+/* tabs / search */
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.search{flex:1;min-width:200px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:7px 12px;color:#94a3b8;font-weight:700}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{border-radius:99px;padding:4px 12px;font-weight:900;font-size:12px;background:#fff;border:1px solid var(--line)}
+.tab.on{background:var(--dark);color:#fff;border-color:var(--dark)}
+.tab em{font-style:normal;background:#f1f5f9;color:var(--ink);border-radius:99px;padding:0 6px;margin-inline-start:4px;font-size:11px}
+.tab.on em{background:var(--red);color:#fff}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.seg span{padding:5px 10px;font-weight:800;font-size:12px}
+.seg span.on{background:var(--dark);color:#fff}
+/* steps (نفس روح شريط الأوردرات) */
+.steps{display:flex;gap:3px;margin:8px 0 2px}
+.steps i{flex:1;height:5px;border-radius:3px;background:#e2e8f0}
+.steps i.d{background:var(--dark)}.steps i.c{background:var(--red)}
+.stl{display:flex;justify-content:space-between;font-size:9.5px;font-weight:800;color:#94a3b8}
+.stl .c{color:var(--red)}.stl .d{color:var(--ink)}
+/* item card */
+.ic{padding:10px 12px;margin-bottom:8px}
+.ich{display:flex;gap:10px;align-items:flex-start}
+.th{width:46px;height:46px;border-radius:10px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;overflow:hidden;border:1px solid var(--line)}
+.ich .tt{flex:1;min-width:0}
+.ich .tt b{display:block;font-size:14.5px;line-height:1.3}
+.ich .tt small{font-size:11.5px;color:var(--muted);font-weight:700}
+.mv{margin-top:6px;background:#f8fafc;border-radius:10px;padding:5px 9px;font-size:12.5px;font-weight:800}
+.mv small{display:block;font-size:11px;color:var(--muted);font-weight:700}
+.meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:7px;font-size:12px;color:#475569;font-weight:700}
+.trk{direction:ltr;font-family:ui-monospace,monospace;font-weight:800;color:var(--ink)}
+.money{font-weight:900;font-size:15px;direction:ltr}
+.usd{color:var(--ok);font-weight:800;font-size:12px}
+.inv{background:#f1f5f9;border-radius:99px;padding:1px 9px;font-weight:900;color:var(--ink);font-size:11.5px}
+.acts{display:flex;gap:6px;margin-top:9px;align-items:center}
+.acts .grow{flex:1}
+.pickbox{margin-top:7px;background:var(--soft-amb);border:1.5px solid #fcd34d;border-radius:12px;padding:7px 10px;font-size:12.5px;font-weight:800;color:#7c2d12}
+.pickbox.urg{background:#fee2e2;border-color:#fca5a5;color:#991b1b}
+.grp{font-weight:900;font-size:13px;margin:12px 2px 6px;display:flex;gap:6px;align-items:center}
+.grp small{color:var(--muted);font-weight:700}
+/* table */
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
+th{background:#f8fafc;color:var(--muted);font-weight:900;text-align:start;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+tr.sel td{background:#fff7f7}
+tr.sel td:first-child{box-shadow:inset -3px 0 0 var(--red)}
+/* split layout */
+.split{display:grid;grid-template-columns:1fr 420px;gap:12px}
+.side{padding:14px}
+.side h3{margin:0;font-size:16px}
+.sec{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.sec h4{margin:0 0 6px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px}
+.kv dt{color:var(--muted);font-weight:700}.kv dd{margin:0;font-weight:800}
+.tl{border-inline-start:2px solid var(--line);padding-inline-start:12px;margin-inline-start:4px}
+.tl div{position:relative;margin-bottom:9px;font-size:12.5px;font-weight:800}
+.tl div:before{content:"";position:absolute;inset-inline-start:-17px;top:6px;width:8px;height:8px;border-radius:9px;background:#cbd5e1}
+.tl div.c:before{background:var(--red)}
+.tl small{display:block;font-weight:700;color:var(--muted);font-size:11px}
+.src{font-size:10.5px;font-weight:900;border-radius:6px;padding:0 6px;margin-inline-start:4px}
+.s-auto{background:#eef2ff;color:#3730a3}.s-man{background:#fef3c7;color:#92400e}.s-inv{background:#f0fdf4;color:#166534}
+.de{direction:ltr;text-align:left;font-size:11px;color:var(--muted);font-weight:600;background:#f8fafc;border-radius:8px;padding:4px 8px;margin-top:3px}
+.ptabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:10px -12px 10px;padding:0 12px;overflow-x:auto}
+.ptabs span{padding:6px 10px;font-weight:900;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.ptabs span.on{color:var(--ink);box-shadow:inset 0 -3px 0 var(--red)}
+.sheet{background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.15);padding:10px 12px}
+.grab{width:42px;height:5px;border-radius:9px;background:#cbd5e1;margin:0 auto 8px}
+.dim{background:rgba(15,18,25,.45);border-radius:0;padding-top:60px}
+.sticky{position:relative;display:flex;gap:8px;background:#fff;border-top:1px solid var(--line);padding:10px 12px;margin:10px -12px -12px}
+.sticky .btn{flex:1;justify-content:center;padding:10px}
+/* form */
+.fld{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.phone .fld{grid-template-columns:1fr 1fr}
+.f{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:5px 10px}
+.f label{display:block;font-size:11px;font-weight:800;color:var(--muted)}
+.f div{font-weight:800}
+.f.ok{border-color:#86efac}.f.wr{border-color:#fcd34d;background:#fffdf5}.f.full{grid-column:1/-1}
+.cf{font-size:10.5px;font-weight:900}
+.cf.ok{color:var(--ok)}.cf.wr{color:var(--warn)}
+.paste{border:2px dashed #fca5a5;background:#fff;border-radius:14px;padding:12px;text-align:center;font-weight:800;color:var(--red-d)}
+.hist{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12px}
+.hist b.tg{font-size:10.5px;border-radius:6px;padding:0 6px;color:#fff;background:var(--dark)}
+.hist b.tg.sim{background:#64748b}
+.bar100{height:10px;border-radius:9px;background:#e2e8f0;overflow:hidden;display:flex}
+.bar100 i{display:block;height:100%}
+.ph{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.phone .ph{grid-template-columns:repeat(3,1fr)}
+.ph div{aspect-ratio:1;border:1.5px dashed #cbd5e1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--muted);text-align:center;background:#fff}
+.ph div.has{border:1.5px solid var(--ok);background:#f0fdf4;color:var(--ok)}
+.chk{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:800;margin-bottom:4px}
+.box{width:16px;height:16px;border-radius:5px;border:1.5px solid #94a3b8;display:inline-flex;align-items:center;justify-content:center;font-size:11px}
+.box.on{background:var(--dark);border-color:var(--dark);color:#fff}
+.opt{display:flex;gap:6px;flex-wrap:wrap}
+.opt span{border:1.5px solid var(--line);border-radius:10px;padding:3px 10px;font-weight:800;font-size:12px;background:#fff}
+.opt span.on{border-color:var(--dark);background:var(--dark);color:#fff}
+.note{font-size:11.5px;color:var(--muted);font-weight:700}
+.revi{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:10px 12px;border-bottom:1px solid #f1f5f9}
+.revi .why2{font-size:11.5px;color:var(--muted);font-weight:700}
+.ntf{display:flex;gap:10px;padding:9px 12px;border-bottom:1px solid #f1f5f9;align-items:flex-start}
+.ntf .dot{width:9px;height:9px;border-radius:9px;background:var(--red);margin-top:7px;flex-shrink:0}
+.ntf .dot.r{background:#cbd5e1}
+.kbd{font-family:ui-monospace,monospace;background:#fff;border:1px solid #cbd5e1;border-bottom-width:2px;border-radius:6px;padding:0 5px;font-size:11px;font-weight:800}
+.menu{position:absolute;background:#fff;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.18);padding:6px;width:220px;font-size:12.5px;font-weight:800}
+.menu div{padding:7px 10px;border-radius:9px}
+.menu div:hover,.menu div.h{background:#f1f5f9}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.rel{position:relative}
+.foot{margin-top:40px;background:#fff;border-radius:16px;padding:16px 20px;font-weight:700}
+@media (max-width:1240px){.desk{width:100%}.split{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="page">
+<h1>📦 شحناتي بأوروبا: تصوّرات الشاشات للمراجعة</h1>
+<p class="lead">PUR-F24 · مرحلة التصميم (seq B1532–B1534) · تصوّر فقط، ما في شي مبرمج لسّا. البيانات المعروضة هي القطع الأربع الحقيقية بفاتورة EU-2026-0010، وبعض الأمثلة المكمّلة معلَّمة بـ«مثال».</p>
+<div class="legend"><span>أبيض + أحمر GMT ‎#D5001C + أسود</span><span>شريط مراحل بنفس روح الأوردرات</span><span>كلّ حالة = أيقونة + كلمة (مو لون بس)</span><span>إجراء رئيسي واحد بكلّ بطاقة + قائمة ⋯</span><span>الهاتف: بطاقات وصفحات منزلقة · الكمبيوتر: جدول + لوحة جانبية</span></div>
+
+<!-- ═══════════ 1. Dashboard ═══════════ -->
+<section class="scr">
+<h2><span class="n">1</span> اللوحة الرئيسية: شو عم يصير؟ شو بدّو منّي؟ شو خلص؟</h2>
+<p class="why">فوق: «مطلوب منك الآن» مرتّبة حسب الأولوية، وكلّ مهمّة بتقول ليش ظهرت. تحتها أربع أرقام بس (بلا تكرار)، وشريط المراحل الثماني بيعدّ القطع بكلّ مرحلة، وكبسة عليه بتفلتر. المكتمل مطويّ تحت.</p>
+<div class="row">
+<div class="frame desk"><div class="cap"><span>كمبيوتر 1366</span><span>purchase.html ⇐ 📦 شحناتي بأوروبا</span></div><div class="in">
+ <div class="tb"><div class="t">📦 شحناتي بأوروبا <small>· 🤖 آخر فحص قبل ٣ د · الخدمة شغّالة</small></div><span class="btn">🔔 <b>2</b></span><span class="btn">📋 الصق رسالة شراء</span><span class="btn red">＋ قطعة</span><span class="btn ic">✕</span></div>
+ <div class="card tasks"><h3>🔴 مطلوب منك الآن <small style="color:var(--muted);font-weight:700">(٣)</small></h3>
+  <div class="task"><span class="p">عاجل</span><div class="tx"><b>Canon EOS 700D: روح استلمها قبل الثلاثاء 15/12</b><i>ليش: Hermes بتقول الطرد بنقطة الاستلام HOTO Service، Erfurt من 07/12، والمهلة ٧ أيام شغل (باقي ٤)</i></div><span class="btn sm">🗺️ الخريطة</span><span class="btn ok sm">✅ استلمتها</span></div>
+  <div class="task"><span class="p p2">مهمّ</span><div class="tx"><b>DJI Flip: بإيدك من 01/12 وما انفحصت</b><i>ليش: القطعة «وصلتني» وما في فحص ولا صور. الفحص بيحدّد إذا جاهزة للفاتورة</i></div><span class="btn blk sm">🔍 افحصها</span></div>
+  <div class="task"><span class="p p3">مراجعة</span><div class="tx"><b>كرتونة DJI Air 3S: سطرها بالفاتورة «غير مربوط» بمنتج</b><i>ليش: EU-2026-0010 فيها سطر بلا منتج، والختم بيحتاج ربط أو قرار «مصروف»</i></div><span class="btn sm">🔗 اربطها</span><span class="btn sm ghost">⋯</span></div>
+ </div>
+ <div class="kpis">
+  <div class="card kpi dark"><b>3</b><span>🔴 مطلوب منك</span></div>
+  <div class="card kpi"><b>2</b><span>🚚 بالطريق</span></div>
+  <div class="card kpi"><b>2</b><span>🤲 بإيدي ولسّا مو بالمخزون</span></div>
+  <div class="card kpi"><b dir="ltr" style="text-align:right">164.59€</b><span>💶 المفتوح ≈ 181.05$ · على صرف كلّ فاتورة</span></div>
+ </div>
+ <div class="pipe">
+  <a><b>0</b><span>🛒 اشتريت</span></a><a><b>0</b><span>📤 انشحنت</span></a><a class="on"><b>2</b><span>🚚 بالطريق</span></a><a><b>1</b><span>🏪 بنقطة الاستلام</span></a><a><b>1</b><span>🤲 استلمتها</span></a><a><b>0</b><span>🔍 انفحصت</span></a><a><b>0</b><span>🧾 جاهزة بالفاتورة</span></a><a><b>0</b><span>📦 بالمخزون</span></a><a style="border-color:#fecaca"><b>0</b><span>⚠️ مشاكل</span></a>
+ </div>
+ <div class="bar"><div class="search">🔍 ابحث بكلّ شي: القطعة · الموديل · البائع · رقم التتبّع · الفاتورة · ملاحظة</div><div class="seg"><span class="on">▦ بطاقات</span><span>☰ جدول</span><span>⏱ زمني</span></div><span class="btn sm">⚙︎ فلاتر</span></div>
+ <div class="grp">🚚 بالطريق <small>(٢) · الأقدم حركةً أوّل</small></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+  <div class="card ic edge"><div class="ich"><div class="th">📸</div><div class="tt"><b>Canon Speedlite 430EX II</b><small>Kleinanzeigen · من ٤ أيام</small></div><span class="chip c-way">🚚 بالطريق</span></div>
+   <div class="steps"><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i></div>
+   <div class="mv">🤖 انجهّز بـ Hückelhoven ليكمّل الطريق<small>قبل ٥ س · آخر فحص قبل ٣ د</small></div>
+   <div class="meta"><span>Hermes</span><span class="trk">5333 9169 4014 82</span><span>📋</span><span class="money">32.25€</span><span class="usd">≈ 35.48$</span><span class="inv">🧾 EU-0010</span></div>
+   <div class="acts"><span class="btn sm">🔎 صفحة Hermes</span><span class="grow"></span><span class="btn sm">⋯</span></div></div>
+  <div class="card ic edge"><div class="ich"><div class="th">📦</div><div class="tt"><b>كرتونة DJI Air 3S فارغة</b><small>Kleinanzeigen · من يومين</small></div><span class="chip c-way">🚚 بالطريق</span></div>
+   <div class="steps"><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+   <div class="mv">🤖 البائع سجّل الشحنة، Hermes لسّا ما استلمت الطرد<small>من ٣٣ ساعة · ⓘ هالشي طبيعي لحدّ ٣ أيام، مو معناه ضايع</small></div>
+   <div class="meta"><span>Hermes</span><span class="trk">5333 9169 4002 49</span><span>📋</span><span class="money">13.40€</span><span class="usd">≈ 14.74$</span><span class="inv">🧾 EU-0010</span><span class="chip c-prob">⚠️ غير مربوط بمنتج</span></div>
+   <div class="acts"><span class="btn sm">🔗 اربط بمنتج</span><span class="grow"></span><span class="btn sm">⋯</span></div></div>
+ </div>
+ <div class="grp" style="color:var(--muted)">✅ مكتملة (٠) · 📦 دخلت المخزون <small>مطويّة</small></div>
+</div></div>
+
+<div class="frame phone"><div class="cap"><span>هاتف 390</span><span>نفس الشاشة</span></div><div class="in">
+ <div class="tb"><div class="t" style="font-size:16px">📦 شحناتي بأوروبا</div><span class="btn ic">🔔</span><span class="btn ic">✕</span></div>
+ <div class="note" style="margin:-6px 0 8px">🤖 آخر فحص قبل ٣ د · الخدمة شغّالة</div>
+ <div class="card tasks" style="padding:10px"><h3>🔴 مطلوب منك الآن (٣)</h3>
+  <div class="task" style="flex-wrap:wrap"><span class="p">عاجل</span><div class="tx"><b>700D: استلمها قبل 15/12</b><i>بنقطة HOTO، Erfurt · باقي ٤ أيام شغل</i></div><span class="btn ok sm" style="width:100%;justify-content:center">✅ استلمتها</span></div>
+  <div class="task"><span class="p p2">مهمّ</span><div class="tx"><b>DJI Flip: افحصها</b><i>بإيدك من ٧ أيام بلا فحص</i></div><span class="btn blk sm">🔍</span></div>
+  <div class="task"><span class="p p3">مراجعة</span><div class="tx"><b>كرتونة Air 3S: اربطها بمنتج</b><i>سطر غير مربوط بـ EU-0010</i></div><span class="btn sm">🔗</span></div>
+ </div>
+ <div class="kpis">
+  <div class="card kpi dark"><b>3</b><span>مطلوب منك</span></div><div class="card kpi"><b>2</b><span>🚚 بالطريق</span></div>
+  <div class="card kpi"><b>2</b><span>🤲 بإيدي</span></div><div class="card kpi"><b dir="ltr" style="text-align:right;font-size:18px">164.59€</b><span>≈ 181.05$</span></div>
+ </div>
+ <div class="pipe"><a class="on"><b>2</b><span>🚚 بالطريق</span></a><a><b>1</b><span>🏪 للاستلام</span></a><a><b>1</b><span>🤲 بإيدي</span></a><a><b>0</b><span>🔍 انفحصت</span></a></div>
+ <div class="card ic edge"><div class="ich"><div class="th">📸</div><div class="tt"><b>Canon Speedlite 430EX II</b><small>من ٤ أيام</small></div><span class="chip c-way">🚚</span></div>
+  <div class="steps"><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="mv">🤖 انجهّز بـ Hückelhoven<small>قبل ٥ س</small></div>
+  <div class="meta"><span class="money">32.25€</span><span class="usd">≈ 35.48$</span><span class="trk" style="font-size:11px">…940 1482</span><span>📋</span></div></div>
+ <div class="sticky"><span class="btn">📋 الصق</span><span class="btn red">＋ قطعة</span></div>
+</div></div>
+</div>
+</section>
+
+<!-- ═══════════ 2. List ═══════════ -->
+<section class="scr">
+<h2><span class="n">2</span> قائمة الشحنات: جدول للكمبيوتر وبطاقات للهاتف</h2>
+<p class="why">على الكمبيوتر جدول بأعمدة بتختارها، تحديد متعدّد، وإجراءات جماعية آمنة (نسخ الأرقام · تصدير · ربط بفاتورة، وكلّها بتأكيد). الكبسة على صفّ بتفتح تفاصيله بلوحة جانبية، بلا نافذة جديدة. اختصارات: <span class="kbd">/</span> بحث · <span class="kbd">J</span>/<span class="kbd">K</span> تنقّل · <span class="kbd">N</span> قطعة · <span class="kbd">R</span> استلمتها. على الهاتف بطاقات، و⋯ بتفتح قائمة إجراءات من تحت.</p>
+<div class="row">
+<div class="frame desk"><div class="cap"><span>كمبيوتر: جدول + لوحة جانبية</span><span>العرض محفوظ: «جدول · كلّ المفتوحة»</span></div><div class="in">
+ <div class="bar"><div class="search">🔍 700</div><div class="tabs"><span class="tab">الكلّ<em>4</em></span><span class="tab on">المفتوحة<em>3</em></span><span class="tab">للاستلام<em>1</em></span><span class="tab">بالطريق<em>2</em></span><span class="tab">وصلت<em>1</em></span><span class="tab">مشاكل<em>0</em></span><span class="tab">ملغاة<em>0</em></span></div><span class="btn sm">تجميع: الحالة ▾</span><span class="btn sm">الأعمدة ▾</span><div class="seg"><span>▦</span><span class="on">☰</span><span>⏱</span></div></div>
+ <div class="note" style="margin-bottom:6px">نتيجة البحث «700»: <b>1 تطابق بالاسم</b> (Canon EOS 700D) · 0 بالتتبّع · 0 بالملاحظات</div>
+ <div class="split">
+  <div class="card" style="overflow:hidden">
+   <div style="display:flex;gap:8px;align-items:center;padding:8px 10px;background:#fff7f7;border-bottom:1px solid #fde2e4;font-size:12.5px;font-weight:800"><span class="box on">✓</span> محدّد ٢ <span class="grow" style="flex:1"></span><span class="btn sm">📋 انسخ الأرقام</span><span class="btn sm">🧾 اربط بفاتورة…</span><span class="btn sm">⬇️ إكسل</span></div>
+   <table><thead><tr><th></th><th>القطعة</th><th>المرحلة</th><th>آخر حركة</th><th>الشركة · التتبّع</th><th>€</th><th>الفاتورة</th><th>التالي</th></tr></thead>
+   <tbody>
+    <tr class="sel"><td><span class="box on">✓</span></td><td><b>Canon EOS 700D</b></td><td><span class="chip c-pick">🏪 للاستلام</span></td><td>جاهزة بـ HOTO · 07/12<br><span class="note">آخر فحص ٣ د</span></td><td>Hermes <span class="trk">…9402024</span></td><td class="money" style="font-size:13px">118.94</td><td><span class="inv">EU-0010</span></td><td><span class="btn ok sm">✅ استلمتها</span></td></tr>
+    <tr><td><span class="box on">✓</span></td><td><b>Speedlite 430EX II</b></td><td><span class="chip c-way">🚚 بالطريق</span></td><td>Hückelhoven · قبل ٥ س</td><td>Hermes <span class="trk">…9401482</span></td><td class="money" style="font-size:13px">32.25</td><td><span class="inv">EU-0010</span></td><td class="note">ناطر الشركة</td></tr>
+    <tr><td><span class="box"></span></td><td><b>كرتونة Air 3S</b></td><td><span class="chip c-way">🚚 بالطريق</span></td><td>مسجّلة · من ٣٣ س</td><td>Hermes <span class="trk">…9400249</span></td><td class="money" style="font-size:13px">13.40</td><td><span class="inv">EU-0010</span> <span class="chip c-prob">غير مربوط</span></td><td><span class="btn sm">🔗 اربط</span></td></tr>
+    <tr><td><span class="box"></span></td><td><b>DJI Flip</b></td><td><span class="chip c-hand">🤲 بإيدي</span></td><td>استلمتها · 01/12 <span class="src s-man">يدوي</span></td><td class="note">بلا تتبّع</td><td class="money" style="font-size:13px">300.00</td><td><span class="inv">EU-0010</span></td><td><span class="btn blk sm">🔍 افحص</span></td></tr>
+   </tbody></table>
+  </div>
+  <div class="card side">
+   <div style="display:flex;gap:8px;align-items:center"><h3 style="flex:1">Canon EOS 700D</h3><span class="chip c-pick">🏪 بنقطة الاستلام</span><span class="btn sm ic">↗</span><span class="btn sm ic">✕</span></div>
+   <div class="steps"><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i></div>
+   <div class="stl"><span class="d">اشتريت</span><span class="d">انشحنت</span><span class="d">بالطريق</span><span class="c">للاستلام</span><span>بإيدي</span><span>فحص</span><span>فاتورة</span><span>مخزون</span></div>
+   <div class="pickbox">📍 روح استلمها قبل الثلاثاء 15/12 · باقي ٤ أيام شغل<br><span style="font-weight:700;color:#334155">🏪 HOTO Service, SchloesserStr. 13, 99084 Erfurt</span> <span class="btn sm" style="margin-top:4px">🗺️ الخريطة</span></div>
+   <div class="acts"><span class="btn ok grow" style="justify-content:center">✅ استلمتها</span><span class="btn">⋯</span></div>
+   <div class="note" style="margin-top:8px">التفاصيل الكاملة بالشاشة ٣ ⇐</div>
+  </div>
+ </div>
+</div></div>
+
+<div class="frame phone"><div class="cap"><span>هاتف: بطاقة + قائمة ⋯</span></div><div class="in rel">
+ <div class="bar"><div class="search" style="min-width:0">🔍 ابحث…</div><span class="btn ic">⚙︎</span></div>
+ <div class="tabs" style="flex-wrap:nowrap;overflow-x:auto;margin-bottom:10px"><span class="tab on">المفتوحة<em>3</em></span><span class="tab">للاستلام<em>1</em></span><span class="tab">بالطريق<em>2</em></span><span class="tab">وصلت<em>1</em></span></div>
+ <div class="grp">🏪 بنقطة الاستلام <small>(١)</small></div>
+ <div class="card ic edge amb"><div class="ich"><div class="th">📷</div><div class="tt"><b>Canon EOS 700D</b><small>Kleinanzeigen · من ٤ أيام</small></div><span class="chip c-pick">🏪 للاستلام</span></div>
+  <div class="steps"><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i></div>
+  <div class="pickbox">📍 قبل 15/12 · باقي ٤ أيام<br><span style="font-weight:700">🏪 HOTO Service، Erfurt</span></div>
+  <div class="meta"><span class="money">118.94€</span><span class="usd">≈ 130.83$</span><span class="inv">🧾 EU-0010</span></div>
+  <div class="acts"><span class="btn ok grow" style="justify-content:center;padding:9px">✅ استلمتها</span><span class="btn" style="padding:9px 12px">⋯</span></div></div>
+ <div class="dim" style="margin:10px -12px -12px;padding:70px 0 0">
+  <div class="sheet"><div class="grab"></div>
+   <div style="font-weight:900;margin-bottom:6px">Canon EOS 700D</div>
+   <div class="menu" style="position:static;width:auto;box-shadow:none;padding:0">
+    <div>🗺️ افتح نقطة الاستلام عالخريطة</div><div>📋 انسخ رقم التتبّع</div><div>🔎 صفحة Hermes</div><div>📜 مسار الطرد</div><hr><div>✏️ عدّل البيانات</div><div>🧩 فكّك لقطع</div><hr><div style="color:var(--err)">✖️ ألغِ القطعة (بسبب)</div>
+   </div>
+   <div class="note" style="margin-top:6px">القائمة بتتغيّر حسب المرحلة: «افحص» ما بتطلع قبل الاستلام، و«فكّك» بتختفي بعد الختم</div>
+  </div>
+ </div>
+</div></div>
+</div>
+</section>
+
+<!-- ═══════════ 3. Item profile ═══════════ -->
+<section class="scr">
+<h2><span class="n">3</span> ملفّ القطعة: كلّ معلوماتها بمكان واحد، والمهمّ أوّل</h2>
+<p class="why">فوق: المرحلة والإجراء التالي. تحتها أقسام مطويّة بالترتيب: الشراء والتكلفة · التتبّع والمسار · الاستلام والفحص · الصور · الفاتورة والمنتج · السجلّ. كلّ حدث بيبيّن مصدره: 🤖 آلي · 👤 يدوي · 🧾 الفاتورة. والنصّ الألماني الأصلي محفوظ تحت الترجمة.</p>
+<div class="row">
+<div class="frame desk"><div class="cap"><span>كمبيوتر: اللوحة الجانبية مكبّرة (↗)</span></div><div class="in">
+ <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:12px">
+  <div class="card" style="padding:14px">
+   <div style="display:flex;gap:10px;align-items:center"><div class="th" style="width:56px;height:56px">📷</div><div style="flex:1"><h3 style="margin:0;font-size:18px">Canon EOS 700D</h3><div class="note">بودي فقط بلا ملحقات · Kleinanzeigen · اشتريتها 04/12</div></div><span class="chip c-pick">🏪 بنقطة الاستلام</span></div>
+   <div class="steps"><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i></div>
+   <div class="stl"><span class="d">اشتريت</span><span class="d">انشحنت</span><span class="d">بالطريق</span><span class="c">للاستلام</span><span>بإيدي</span><span>فحص</span><span>فاتورة</span><span>مخزون</span></div>
+   <div class="pickbox" style="margin-top:10px">➡️ <b>التالي:</b> روح استلمها قبل 15/12 من HOTO Service، Erfurt <span class="btn sm">🗺️</span> <span class="btn ok sm">✅ استلمتها</span></div>
+   <div class="sec"><h4>💶 الشراء والتكلفة <span class="btn sm">✏️</span></h4>
+    <dl class="kv"><dt>سعر البائع</dt><dd>110.00€ <span class="note">(محفوظ للمقارنة)</span></dd><dt>حماية المشتري</dt><dd>5.45€</dd><dt>الشحن بأوروبا</dt><dd>5.90€</dd><dt>الخصم</dt><dd>−2.41€</dd><dt>الإجمالي</dt><dd>118.94€ ≈ <span style="color:var(--ok)">130.83$</span> <span class="note">(صرف EU-0010: 1.10)</span></dd><dt>البائع</dt><dd>بائع خاصّ · <a href="#">🔗 الإعلان</a> · أوّل شراء منه</dd></dl></div>
+   <div class="sec"><h4>🧾 الفاتورة والمنتج</h4><dl class="kv"><dt>فاتورة التجميع</dt><dd><span class="inv">EU-2026-0010</span> · مفتوحة (بالطريق) · <a href="#">افتحها</a></dd><dt>المنتج بالجرد</dt><dd>Canon EOS 700D (بودي) · <a href="#">ملفّه</a></dd><dt>الملحقات المتوقّعة</dt><dd>البودي + بطارية + شاحن <span class="note">(من الإعلان، بتنفحص بالاستلام)</span></dd></dl></div>
+  </div>
+  <div class="card" style="padding:14px">
+   <div class="ptabs" style="margin:0 -14px 10px"><span class="on">📜 المسار</span><span>🔍 الاستلام والفحص</span><span>📷 الصور (٠)</span><span>🗂 السجلّ</span></div>
+   <div class="tl">
+    <div class="c">📍 ناطرك بنقطة الاستلام «HOTO Service» — استلمه خلال ٧ أيام شغل <span class="src s-auto">🤖 آلي</span><small>07/12 15:33 · Erfurt</small><div class="de">Die Sendung liegt im Hermes PaketShop HOTO Service, SchloesserStr. 13, 99084 Erfurt max. 7 Werktage zur Abholung bereit.</div></div>
+    <div>🚚 الطرد بالطريق لمركز التوزيع <span class="src s-auto">🤖 آلي</span><small>06/12 04:10 · مثال</small></div>
+    <div>📤 البائع سلّم الطرد بـ PaketShop، Hannover <span class="src s-auto">🤖 آلي</span><small>04/12 17:32</small></div>
+    <div>🧾 انضافت لفاتورة EU-2026-0010 بسطر 118.94€ <span class="src s-inv">🧾 الفاتورة</span><small>04/12 · المالك</small></div>
+    <div>🛒 انسجّلت من لصق رسالة Kleinanzeigen <span class="src s-man">👤 يدوي</span><small>04/12 16:40 · المالك</small></div>
+   </div>
+   <div class="note">⓵ آخر فحص من البوت قبل ٣ د · آخر فحص ناجح قبل ٣ د · ما في أخطاء</div>
+  </div>
+ </div>
+</div></div>
+<div class="frame phone"><div class="cap"><span>هاتف: صفحة كاملة بتبويبات</span></div><div class="in">
+ <div class="tb"><span class="btn ic">→</span><div class="t" style="font-size:15px">Canon EOS 700D</div><span class="btn ic">⋯</span></div>
+ <span class="chip c-pick">🏪 بنقطة الاستلام</span>
+ <div class="steps"><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i></div>
+ <div class="pickbox">➡️ استلمها قبل 15/12 · HOTO، Erfurt</div>
+ <div class="ptabs"><span class="on">ملخّص</span><span>المسار</span><span>الفحص</span><span>الصور</span><span>السجلّ</span></div>
+ <dl class="kv"><dt>الإجمالي</dt><dd>118.94€ ≈ 130.83$</dd><dt>التفصيل</dt><dd>110 + 5.45 + 5.90 − 2.41</dd><dt>Hermes</dt><dd><span class="trk">5333 8169 4020 24</span> 📋</dd><dt>الفاتورة</dt><dd><span class="inv">EU-0010</span></dd><dt>المنتج</dt><dd>Canon EOS 700D</dd></dl>
+ <div class="sticky"><span class="btn">‹ السابقة</span><span class="btn ok">✅ استلمتها</span><span class="btn">التالية ›</span></div>
+</div></div>
+</div>
+</section>
+
+<!-- ═══════════ 4. Add ═══════════ -->
+<section class="scr">
+<h2><span class="n">4</span> إضافة قطعة: الصق، شوف، صحّح، احفظ</h2>
+<p class="why">اللصق أوّل شي. كلّ حقل بيبيّن مصدره: ✅ من الرسالة ومطابق · ⚠️ بدّو مراجعة · ✍️ يدوي. ما في شي بينحفظ قبل ما تشوف المعاينة. «اشتريت قبل» بيفرّق التطابق التامّ (نفس المنتج/الموديل) عن المشابه، وبيبيّن الحالة والملحقات. «احفظ كمسودّة» بتنقبل بلا رقم تتبّع.</p>
+<div class="row">
+<div class="frame desk"><div class="cap"><span>كمبيوتر: لوحة جانبية</span></div><div class="in">
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+  <div class="card" style="padding:14px">
+   <h3 style="margin:0 0 8px;font-size:16px">＋ قطعة جديدة</h3>
+   <div class="paste" style="text-align:right;color:var(--ink);font-weight:700;font-size:12px;direction:ltr">Reserviert • Canon Speedlite 430… · Artikel bezahlt 32,25 € · Betrag 28,00 € · Käuferschutz 1,76 € · Versand 3,99 € · Aktionsrabatt −1,50 € · Hermes 53339169401482</div>
+   <div class="note" style="margin:6px 0 10px;color:var(--ok)">✅ قريت الرسالة: ٦ قيم مؤكّدة · المجموع مطابق (32.25€) · ⚠️ ١ بدّو مراجعة</div>
+   <div class="fld">
+    <div class="f ok full"><label>القطعة <span class="cf ok">✅ من الرسالة</span></label><div>Canon Speedlite 430EX II</div></div>
+    <div class="f ok"><label>السعر <span class="cf ok">✅</span></label><div>28.00€</div></div><div class="f ok"><label>حماية المشتري <span class="cf ok">✅</span></label><div>1.76€</div></div>
+    <div class="f ok"><label>الشحن <span class="cf ok">✅</span></label><div>3.99€</div></div><div class="f ok"><label>الخصم <span class="cf ok">✅</span></label><div>1.50€</div></div>
+    <div class="f ok"><label>رقم التتبّع <span class="cf ok">✅</span></label><div class="trk">53339169401482</div></div><div class="f ok"><label>الشركة <span class="cf ok">✅ من شكل الرقم</span></label><div>Hermes</div></div>
+    <div class="f wr"><label>البائع <span class="cf wr">⚠️ مقترح: الاسم مختصر بالرسالة</span></label><div>G. Ustav</div></div><div class="f"><label>الفاتورة <span class="cf">✍️</span></label><div>EU-2026-0010 (مفتوحة)</div></div>
+   </div>
+   <div style="display:flex;gap:6px;margin-top:10px"><span class="btn blk">💾 احفظ</span><span class="btn">📝 احفظ كمسودّة</span><span class="btn ghost">رجوع</span></div>
+  </div>
+  <div class="card" style="padding:14px">
+   <h4 style="margin:0 0 8px">📊 اشتريت قبل</h4>
+   <div class="hist" style="margin-bottom:8px"><b class="tg">تطابق تامّ</b> نفس الموديل (Speedlite 430EX II) · <b>مثال</b><br>• 11/2026 · 26.00€ سعر البائع · واصل 31.10€ · حماية 1.65 · شحن 4.95 · بائع آخر<br><span class="note">الحالة: ممتازة · مع الحقيبة · ⇐ المتوسّط مفيد: 26.00€ (مرّة وحدة)</span></div>
+   <div class="hist"><b class="tg sim">مشابه</b> نفس الماركة والنوع (فلاش Canon) · <b>مثال</b><br>• 10/2026 · Speedlite 580EX II · 55.00€ · <span style="color:var(--warn)">⚠️ موديل مختلف، ما بيدخل بالمتوسّط</span></div>
+   <div class="note" style="margin-top:8px">المقارنة بتعتمد على المنتج المربوط والموديل أوّلاً، وبعدين الاسم. وبتنبّه لمّا تختلف الحالة أو الملحقات.</div>
+  </div>
+ </div>
+</div></div>
+<div class="frame phone"><div class="cap"><span>هاتف: اللصق بكبسة</span></div><div class="in">
+ <div class="tb"><span class="btn ic">→</span><div class="t" style="font-size:15px">＋ قطعة جديدة</div></div>
+ <div class="paste">📋 اكبس هون لتلصق رسالة الشراء<div class="note" style="color:var(--muted)">من Kleinanzeigen أو eBay، أو اكتب: الاسم + الكلفة + رقم التتبّع</div></div>
+ <div class="note" style="margin:8px 0;color:var(--ok)">✅ ٦ قيم مؤكّدة · ⚠️ ١ للمراجعة</div>
+ <div class="fld"><div class="f ok full"><label>القطعة ✅</label><div>Canon Speedlite 430EX II</div></div><div class="f ok"><label>الإجمالي ✅</label><div>32.25€</div></div><div class="f ok"><label>Hermes ✅</label><div class="trk" style="font-size:12px">…9401482</div></div><div class="f wr full"><label>البائع ⚠️ مقترح</label><div>G. Ustav</div></div></div>
+ <div class="hist" style="margin-top:8px"><b class="tg">تطابق تامّ</b> اشتريته قبل بـ 26€ (مثال) ⓘ</div>
+ <div class="sticky"><span class="btn">📝 مسودّة</span><span class="btn blk">💾 احفظ</span></div>
+</div></div>
+</div>
+</section>
+
+<!-- ═══════════ 5. Invoice ═══════════ -->
+<section class="scr">
+<h2><span class="n">5</span> الفاتورة الأوروبية: وضعها بنظرة وحدة</h2>
+<p class="why">كلّ القطع المربوطة مقسومة: لم تصل · بإيدي · تحتاج مراجعة. المجموع باليورو، والصرف، والدولار، وشريط اكتمال بيقول إذا الفاتورة جاهزة للختم وشو ناقصها. الختم نفسه بيضلّ بأداة المشتريات (ما منكرّره هون).</p>
+<div class="row">
+<div class="frame desk"><div class="cap"><span>كمبيوتر</span></div><div class="in">
+ <div class="card edge" style="padding:14px">
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3 style="margin:0;font-size:18px;flex:1">🇩🇪 EU-2026-0010 · تجميع ألمانيا</h3><span class="chip c-way">بالطريق، مفتوحة</span><span class="btn sm">💱 1€ = 1.10$ ✏️</span><span class="btn sm">🧾 افتحها بالمشتريات</span></div>
+  <div style="display:flex;gap:24px;margin:10px 0;flex-wrap:wrap"><div><span class="note">القطع</span><div style="font-weight:900;font-size:18px">4</div></div><div><span class="note">المجموع</span><div class="money" style="font-size:18px">464.59€</div></div><div><span class="note">بالدولار</span><div style="font-weight:900;font-size:18px;color:var(--ok)">511.05$</div></div><div style="flex:1;min-width:260px"><span class="note">الاكتمال: 1 من 4 بإيدي</span><div class="bar100" style="margin-top:6px"><i style="width:25%;background:var(--ok)"></i><i style="width:25%;background:#f59e0b"></i><i style="width:50%;background:#94a3b8"></i></div><div class="note" style="margin-top:3px">🟩 بإيدي 1 · 🟨 للاستلام 1 · ⬜ بالطريق 2 · ⇐ <b style="color:var(--err)">مو جاهزة للختم</b>: ٣ قطع لسّا ما وصلت · ١ سطر غير مربوط</div></div></div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+   <div><div class="grp">⏳ لم تصل (٣)</div><div class="card ic" style="box-shadow:none"><b>Canon EOS 700D</b> <span class="chip c-pick">🏪</span><div class="note">118.94€ · استلمها قبل 15/12</div></div><div class="card ic" style="box-shadow:none"><b>Speedlite 430EX II</b> <span class="chip c-way">🚚</span><div class="note">32.25€</div></div><div class="card ic" style="box-shadow:none"><b>كرتونة Air 3S</b> <span class="chip c-way">🚚</span><div class="note">13.40€</div></div></div>
+   <div><div class="grp">🤲 بإيدي (١)</div><div class="card ic" style="box-shadow:none"><b>DJI Flip</b> <span class="chip c-hand">🤲</span><div class="note">300.00€ · لسّا ما انفحصت</div></div></div>
+   <div><div class="grp">⚠️ تحتاج مراجعة (٢)</div><div class="card ic" style="box-shadow:none;border-color:#fecaca"><b>كرتونة Air 3S</b><div class="note">سطر بالفاتورة غير مربوط بمنتج ⇐ اربطه أو اعتبره مصروف</div></div><div class="card ic" style="box-shadow:none;border-color:#fecaca"><b>DJI Flip</b><div class="note">بإيدك بلا فحص</div></div></div>
+  </div>
+ </div>
+</div></div>
+<div class="frame phone"><div class="cap"><span>هاتف</span></div><div class="in">
+ <div class="card edge" style="padding:12px"><div style="font-weight:900;font-size:16px">🇩🇪 EU-2026-0010</div><div class="note">4 قطع · 464.59€ ≈ 511.05$ · 💱 1.10 ✏️</div>
+  <div class="bar100" style="margin-top:8px"><i style="width:25%;background:var(--ok)"></i><i style="width:25%;background:#f59e0b"></i><i style="width:50%;background:#94a3b8"></i></div>
+  <div class="note" style="margin-top:4px">1 بإيدي · 1 للاستلام · 2 بالطريق · <b style="color:var(--err)">مو جاهزة للختم</b></div></div>
+ <div class="tabs" style="margin:10px 0"><span class="tab on">لم تصل<em>3</em></span><span class="tab">بإيدي<em>1</em></span><span class="tab">مراجعة<em>2</em></span></div>
+ <div class="card ic"><b>Canon EOS 700D</b> <span class="chip c-pick">🏪 للاستلام</span><div class="note">118.94€ · قبل 15/12</div></div>
+ <div class="card ic"><b>Speedlite 430EX II</b> <span class="chip c-way">🚚 بالطريق</span><div class="note">32.25€</div></div>
+</div></div>
+</div>
+</section>
+
+<!-- ═══════════ 6. Combo ═══════════ -->
+<section class="scr">
+<h2><span class="n">6</span> تفكيك الكومبو: معاينة، ومصدر كلّ رقم، والمجموع مضبوط بالسنت</h2>
+<p class="why">سعر الكومبو الأصلي بيضلّ محفوظ. بتختار طريقة التوزيع: يدوي، أو نسبي حسب سعر المبيع، أو مقترح من مشترياتك السابقة مع درجة ثقة. ما في شي بيتطبّق لحاله، والمعاينة بتبيّن سطور الفاتورة قبل وبعد. التراجع ممكن لحدّ الختم بس.</p>
+<div class="row">
+<div class="frame desk"><div class="cap"><span>كمبيوتر · مثال: كومبو كاميرا + عدسة + شاحن</span></div><div class="in">
+ <div class="card" style="padding:14px">
+  <div style="display:flex;gap:8px;align-items:center"><h3 style="margin:0;flex:1;font-size:16px">🧩 تفكيك «Canon 2000D Kit» <span class="note">(مثال)</span></h3><span class="note">سعر الكومبو الأصلي: <b class="money" style="font-size:14px">250.00€</b> ≈ 275.00$</span></div>
+  <div class="opt" style="margin:10px 0"><span>✍️ يدوي</span><span>⚖️ حسب سعر المبيع</span><span class="on">💡 مقترح من مشترياتك</span></div>
+  <div class="hist" style="margin-bottom:10px">💡 الاقتراح جاي من: آخر تفكيك لنفس الكومبو (11/2026) + أسعار شراء سابقة للقطع · <b>الثقة: متوسّطة</b> (قطعتين من ٣ إلهن تاريخ) · <b>ما بيتطبّق إلّا بموافقتك</b></div>
+  <table><thead><tr><th>القطعة</th><th>المنتج المربوط</th><th>الكمّية</th><th>مصدر القيمة</th><th>النسبة</th><th>€</th><th>$</th></tr></thead><tbody>
+   <tr><td><b>البودي</b></td><td>Canon 2000D بودي ✓</td><td>1</td><td><span class="src s-inv">شراء سابق 160€</span></td><td>64.00%</td><td>160.00</td><td>176.00</td></tr>
+   <tr><td><b>عدسة 18-55</b></td><td>EF-S 18-55 ✓</td><td>1</td><td><span class="src s-inv">شراء سابق 70€</span></td><td>28.00%</td><td>70.00</td><td>77.00</td></tr>
+   <tr><td><b>شاحن + بطارية</b></td><td><span style="color:var(--warn)">⚠️ مو مربوط</span></td><td>1</td><td><span class="src s-man">الباقي</span></td><td>8.00%</td><td>20.00</td><td>22.00</td></tr>
+   <tr><td colspan="4" style="font-weight:900">المجموع</td><td style="font-weight:900;color:var(--ok)">100.00% ✓</td><td style="font-weight:900;color:var(--ok)">250.00 ✓</td><td style="font-weight:900">275.00</td></tr>
+  </tbody></table>
+  <div class="hist" style="margin-top:10px">🧾 <b>معاينة الفاتورة EU-0010:</b> سطر «Canon 2000D Kit 250€» ⇐ ٣ سطور (160 + 70 + 20 = 250.00€) · نفس المجموع بالسنت · آخر قطعة بتاخد فرق التقريب</div>
+  <div style="display:flex;gap:6px;margin-top:10px"><span class="btn blk">💾 احفظ التفكيك</span><span class="btn">🧾 طبّقه على الفاتورة…</span><span class="btn ghost">رجوع</span></div>
+ </div>
+</div></div>
+<div class="frame phone"><div class="cap"><span>هاتف</span></div><div class="in">
+ <div style="font-weight:900">🧩 Canon 2000D Kit <span class="note">250€ (مثال)</span></div>
+ <div class="opt" style="margin:8px 0"><span>✍️</span><span>⚖️ المبيع</span><span class="on">💡 مقترح</span></div>
+ <div class="card ic"><b>البودي</b> · 64% · <span class="money" style="font-size:13px">160.00€</span><div class="note">✓ Canon 2000D · شراء سابق</div></div>
+ <div class="card ic"><b>عدسة 18-55</b> · 28% · <span class="money" style="font-size:13px">70.00€</span></div>
+ <div class="card ic"><b>شاحن + بطارية</b> · 8% · <span class="money" style="font-size:13px">20.00€</span><div class="note" style="color:var(--warn)">⚠️ مو مربوط</div></div>
+ <div class="note" style="color:var(--ok);font-weight:900">المجموع 250.00€ ✓ (100%)</div>
+ <div class="sticky"><span class="btn">رجوع</span><span class="btn blk">💾 احفظ</span></div>
+</div></div>
+</div>
+</section>
+
+<!-- ═══════════ 7. Receive & inspect ═══════════ -->
+<section class="scr">
+<h2><span class="n">7</span> الاستلام والفحص: مرحلة لحالها، والصور مو شرط</h2>
+<p class="why">وصول الطرد لنقطة Hermes ما بيعني إنّو صار بإيدك، والاستلام الشخصي ما بيعني إنّو دخل المخزون. هون بتأكّد الاستلام، وبتصوّر (المنتج · العلبة · المحتويات · الحالة · السيريال)، وبتفحص الملحقات مقابل الإعلان، وبتسجّل العيوب، وبتربط بالمنتج، وبتقرّر: جاهزة للفاتورة أو بدها مراجعة. فيك تحفظ بأيّ خطوة وتكمّل بعدين.</p>
+<div class="row">
+<div class="frame desk"><div class="cap"><span>كمبيوتر · مثال: DJI Flip</span></div><div class="in">
+ <div class="card" style="padding:14px">
+  <div style="display:flex;gap:8px;align-items:center"><h3 style="margin:0;flex:1;font-size:16px">🔍 استلام وفحص: DJI Flip</h3><span class="chip c-hand">🤲 استلمتها 01/12</span></div>
+  <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-top:10px">
+   <div>
+    <h4 style="margin:0 0 6px">📷 الصور <span class="note">(اختياري، فيك تكمّلها بعدين)</span></h4>
+    <div class="ph"><div class="has">✅<br>المنتج ٢</div><div>＋<br>العلبة</div><div>＋<br>المحتويات</div><div>＋<br>الحالة/عيوب</div><div>＋<br>السيريال</div></div>
+    <label class="chk" style="margin-top:8px"><span class="box on">✓</span> ضيف صور المنتج لملفّه بالجرد (العدسة)</label>
+    <h4 style="margin:12px 0 6px">📦 المحتويات مقابل الإعلان</h4>
+    <div class="chk"><span class="box on">✓</span> الدرون</div><div class="chk"><span class="box on">✓</span> ريموت RC-N3</div><div class="chk"><span class="box on">✓</span> بطارية ×1</div><div class="chk"><span class="box"></span> كابل USB-C <span class="chip c-prob">ناقص</span></div>
+   </div>
+   <div>
+    <h4 style="margin:0 0 6px">🩺 الحالة الظاهرية</h4>
+    <div class="opt"><span>جديدة</span><span class="on">ممتازة</span><span>جيدة</span><span>مقبولة</span><span>فيها عيب</span></div>
+    <div class="f" style="margin-top:8px"><label>نواقص أو أضرار</label><div>كابل USB-C مو موجود · خدش خفيف عالغطا</div></div>
+    <div class="f" style="margin-top:8px"><label>السيريال <span class="note">(بينحفظ بسجلّ السيريالات)</span></label><div class="trk">1581F…</div></div>
+    <div class="f" style="margin-top:8px"><label>المنتج بالجرد</label><div>🔗 DJI Flip ✓</div></div>
+    <h4 style="margin:12px 0 6px">✅ القرار</h4>
+    <div class="opt"><span class="on">جاهزة للفاتورة</span><span>بدها مراجعة</span><span>مشكلة مع البائع</span></div>
+   </div>
+  </div>
+  <div style="display:flex;gap:6px;margin-top:12px"><span class="btn blk">💾 احفظ الفحص</span><span class="btn">احفظ وكمّل بعدين</span></div>
+ </div>
+</div></div>
+<div class="frame phone"><div class="cap"><span>هاتف: خطوات بالترتيب</span></div><div class="in">
+ <div class="tb"><span class="btn ic">→</span><div class="t" style="font-size:15px">🔍 فحص DJI Flip</div></div>
+ <div class="steps"><i class="d"></i><i class="c"></i><i></i><i></i></div><div class="stl"><span class="d">استلام</span><span class="c">صور</span><span>محتويات</span><span>قرار</span></div>
+ <div class="ph" style="margin-top:10px"><div class="has">✅<br>المنتج ٢</div><div>📷<br>العلبة</div><div>📷<br>المحتويات</div><div>📷<br>الحالة</div><div>📷<br>السيريال</div></div>
+ <div class="note" style="margin-top:6px">الكبسة بتفتح الكاميرا مباشرة · الصور بتتصغّر قبل الرفع</div>
+ <div class="sticky"><span class="btn">تخطّي</span><span class="btn blk">التالي ›</span></div>
+</div></div>
+</div>
+</section>
+
+<!-- ═══════════ 8. Events / review ═══════════ -->
+<section class="scr">
+<h2><span class="n">8</span> سجلّ الأحداث ومحرّك المراجعة</h2>
+<p class="why">سجلّ واحد لكلّ القطع من القاعدة نفسها، فبيلتقط شغل البوت كمان: مين، ومتى، وشو كانت القيمة وشو صارت، وآلي ولا يدوي. وجنبه «المراجعة»: كلّ مشكلة بتجي مع سببها، والبيانات المتأثّرة، وإجراء مقترح بيحتاج موافقتك.</p>
+<div class="row">
+<div class="frame desk"><div class="cap"><span>كمبيوتر</span></div><div class="in">
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+  <div class="card" style="padding:0">
+   <div style="padding:10px 12px;font-weight:900;border-bottom:1px solid var(--line);display:flex;gap:8px">🗂 سجلّ الأحداث <span class="grow" style="flex:1"></span><span class="tab on">الكلّ</span><span class="tab">🤖 آلي</span><span class="tab">👤 يدوي</span><span class="tab">🧾 فواتير</span></div>
+   <div class="revi"><span class="src s-auto">🤖</span><div><b>Canon EOS 700D: الحالة «بالطريق» ⇐ «بنقطة الاستلام»</b><div class="why2">بوت التتبّع (cron) · Hermes: AvailableForPickup</div></div><span class="note">07/12 15:38</span></div>
+   <div class="revi"><span class="src s-man">👤</span><div><b>EU-2026-0010: سعر الصرف 1.00 ⇐ 1.10</b><div class="why2">المالك · أعاد تسعير ٤ سطور · المجموع 464.59$ ⇐ 511.05$</div></div><span class="note">05/12 11:02</span></div>
+   <div class="revi"><span class="src s-man">👤</span><div><b>DJI Flip: الحالة ⇐ «وصلتني»</b><div class="why2">المالك · يدوي</div></div><span class="note">01/12 18:20</span></div>
+   <div class="revi"><span class="src s-inv">🧾</span><div><b>DJI Flip: انضاف سطر 300.00€ لـ EU-0010</b><div class="why2">مزامنة تلقائية من القطعة</div></div><span class="note">01/12 18:20</span></div>
+  </div>
+  <div class="card" style="padding:0">
+   <div style="padding:10px 12px;font-weight:900;border-bottom:1px solid var(--line)">🧭 المراجعة <span class="note">(٣ · بتنحسب من القواعد، بلا ذكاء اصطناعي)</span></div>
+   <div class="revi"><span class="chip c-prob">⚠️</span><div><b>سطر غير مربوط بفاتورة مفتوحة</b><div class="why2">السبب: EU-0010 فيها سطر «كرتونة DJI Air 3S» بلا منتج · المتأثّر: الختم وتكلفة المخزون</div></div><span class="btn sm">🔗 اربط…</span></div>
+   <div class="revi"><span class="chip c-pick">⏰</span><div><b>مهلة استلام قريبة</b><div class="why2">السبب: 700D بنقطة HOTO من 07/12، وآخر يوم 15/12</div></div><span class="btn sm">🗺️</span></div>
+   <div class="revi"><span class="chip c-hand">🔍</span><div><b>بإيدك بلا فحص من ٧ أيام</b><div class="why2">السبب: DJI Flip «وصلتني» 01/12 بلا فحص</div></div><span class="btn sm">افحص</span></div>
+   <div class="revi" style="opacity:.55"><span class="chip c-buy">✓</span><div><b>رقم تتبّع مكرّر · تكلفة ناقصة · قطعة وصلت وفاتورتها مختومة وهي مو بإيدك</b><div class="why2">فحوص تانية شغّالة، وما في شي حالياً</div></div><span></span></div>
+  </div>
+ </div>
+</div></div>
+<div class="frame phone"><div class="cap"><span>هاتف</span></div><div class="in" style="padding:0">
+ <div style="padding:10px 12px;font-weight:900">🗂 السجلّ</div>
+ <div class="tabs" style="padding:0 12px 8px;flex-wrap:nowrap"><span class="tab on">الكلّ</span><span class="tab">🤖</span><span class="tab">👤</span><span class="tab">🧾</span></div>
+ <div class="revi"><span class="src s-auto">🤖</span><div><b>700D ⇐ بنقطة الاستلام</b><div class="why2">بوت · Hermes</div></div><span class="note">07/12</span></div>
+ <div class="revi"><span class="src s-man">👤</span><div><b>صرف EU-0010 ⇐ 1.10</b><div class="why2">المالك</div></div><span class="note">05/12</span></div>
+ <div class="revi"><span class="src s-inv">🧾</span><div><b>Flip ⇐ سطر 300€</b></div><span class="note">01/12</span></div>
+</div></div>
+</div>
+</section>
+
+<!-- ═══════════ 9. Notifications ═══════════ -->
+<section class="scr">
+<h2><span class="n">9</span> الإشعارات: نفس لوحة GMT المركزية، مع فلتر الأداة</h2>
+<p class="why">ما منبني مركز إشعارات تاني. 🔔 جوّا الأداة بيفتح لوحة GMT المركزية (gmt-notify) مفلترة على «شحنات أوروبا». الإشعار على التلفون بيوصل بالعربي (مو النصّ الألماني). وتحت: حالة خدمة التتبّع للأدمن.</p>
+<div class="row">
+<div class="frame desk"><div class="cap"><span>كمبيوتر</span></div><div class="in">
+ <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:12px">
+  <div class="card" style="padding:0">
+   <div style="padding:10px 12px;font-weight:900;border-bottom:1px solid var(--line);display:flex;gap:8px">🔔 الإشعارات <span class="grow" style="flex:1"></span><span class="tab on">📦 شحنات أوروبا</span><span class="tab">الكلّ</span></div>
+   <div class="ntf"><span class="dot"></span><div style="flex:1"><b>📦 Canon EOS 700D بنقطة الاستلام</b><div class="note">HOTO Service، Erfurt · استلمها قبل 15/12</div></div><span class="note">07/12</span></div>
+   <div class="ntf"><span class="dot"></span><div style="flex:1"><b>⏰ باقي يومين لتستلم Canon EOS 700D</b><div class="note">تذكير قبل نهاية المهلة · مثال</div></div><span class="note">13/12</span></div>
+   <div class="ntf"><span class="dot r"></span><div style="flex:1"><b>📦 Speedlite 430EX II بلّش طريقه</b><div class="note">Hermes أخدت الطرد من الـ PaketShop</div></div><span class="note">05/12</span></div>
+  </div>
+  <div class="card" style="padding:12px">
+   <h4 style="margin:0 0 8px">🤖 خدمة التتبّع <span class="chip c-hand">شغّالة</span></h4>
+   <dl class="kv"><dt>آخر دورة</dt><dd>قبل ٣ د (كلّ ٥ د)</dd><dt>آخر نجاح</dt><dd>قبل ٣ د · ٣ أرقام · ٠ تغيّرت</dd><dt>آخر فشل</dt><dd>ما في من ٧ أيام</dd><dt>المزوّد</dt><dd>pkge.net (Hermes + DHL)</dd><dt>استهلاك الشهر</dt><dd>4 / 50 طرد</dd><dt>DHL الرسمي</dt><dd class="note">مرفوض، وطرود DHL عبر pkge</dd></dl>
+   <div class="note" style="margin-top:8px">ⓘ «ما في تحديث» ما بيعني الطرد ضايع. منحذّر بس إذا ما في حركة أكتر من ٧ أيام.</div>
+  </div>
+ </div>
+</div></div>
+<div class="frame phone"><div class="cap"><span>هاتف: إشعار التلفون</span></div><div class="in">
+ <div class="card" style="padding:10px 12px;border-radius:18px"><div class="note">GMT · هلّق</div><b>📦 Canon EOS 700D بنقطة الاستلام</b><div style="font-size:12.5px">HOTO Service، Erfurt · استلمها قبل 15/12</div></div>
+ <div class="note" style="margin:8px 2px">بدل اليوم: «… — جاهزة بنقطة الاستلام · Die Sendung liegt im Hermes PaketShop …»</div>
+ <div class="card" style="padding:0;margin-top:10px">
+  <div class="ntf"><span class="dot"></span><div><b>700D بنقطة الاستلام</b><div class="note">07/12</div></div></div>
+  <div class="ntf"><span class="dot r"></span><div><b>430EX بلّش طريقه</b><div class="note">05/12</div></div></div>
+ </div>
+</div></div>
+</div>
+</section>
+
+<div class="foot">
+<b>ملخّص قرارات التصميم:</b> ① دورة خاصّة بالمشتريات (٨ مراحل)، مو حالات الأوردرات · ② «مطلوب منك الآن» مرتّبة بالأولوية ومع السبب · ③ إجراء رئيسي واحد حسب المرحلة + قائمة ⋯ · ④ كمبيوتر: جدول ولوحة جانبية · هاتف: بطاقات وصفحات وأزرار تحت · ⑤ هوية GMT: أبيض وأحمر وأسود، وشريط المراحل نفسه · ⑥ نعيد استخدام الموجود: GMTAsk · GMTNotify · GMTImgShrink · GMTSerial · GMTBack · gmt-theme · ⑦ كلّ اقتراح ذكي بيحتاج موافقتك، وما في شي مالي بيتغيّر لحاله.
+</div>
+</div>
+</body>
+</html>

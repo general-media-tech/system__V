@@ -19,6 +19,7 @@ const MONEY_INPUTS = {
   'mdebt-amount': { how: 'paid', why: 'دين ⇐ حالته «مسدّد/لأ» بالديون' },
   'f-cost-price': { how: 'none', why: 'كلفة منتج — مو دفعة' }, 'f-net-cost': { how: 'none', why: 'كلفة منتج — مو دفعة' },
   'np-price': { how: 'none', why: 'سعر بيع منتج — مو دفعة' }, 'f-price': { how: 'none', why: 'سعر بيع' }, 'f-wholesale-price': { how: 'none', why: 'سعر جملة' },
+  'xr-cost': { how: 'paid', why: '(PUR-R14 · gmt-poextra.js) جنبها «⏳ لسّا ما دفعتها / ✅ دفعتها للمورّد» (data-xr-paid) — فحص P48' },
   'ins-expenses': { how: 'sibling', sel: 'data-cst-src="ins-expenses"', why: 'ACC #٣: ⏳/📦/✅ جنب مصاريف الشراء الفوري' },
 };
 const MONEY_RE = /<input[^>]*type="number"[^>]*id="([^"]*(?:cost|fee|expense|amount|cash|pay|paid|salary|price)[^"]*)"/g;
@@ -165,5 +166,114 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   const net = /home\.json HTTP|fetch failed|ENOTFOUND|ETIMEDOUT|ECONNRESET/.test(out);
   if (net && code) console.log('  ⚠ P32: ما قدرت اقرا home.json (شبكة) — شغّل node tools/make_share_pages.js --check يدوياً');
   else ok(code === 0, 'P32: كلّ منتج بالمتجر إله صفحة مشاركة محدّثة (node tools/make_share_pages.js): ' + out.trim().slice(0, 300)); }
+
+/* ── P37 (B1649 «استفيد من اللي غلط معنا اليوم من القاعدة … حط أكتر من رادع لما يتكرّر»): القاعدة انقفلت (402) لأنّ صور منسوخة للموقع
+   ضلّت بالتخزين + إكسلات/وسائط بالأرشيف. أيّ ملفّ جديد بيرفع للتخزين ⇐ لازم ينضاف هون **عن قصد** (مع: وين بتنمسح؟ مين بينسخها للموقع؟)
+   ⇐ ما في رفع جديد بيتسرّب بصمت. القائمة = حالة ٩ ك١ ٢٠٢٦. ── */
+{ const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', '..');
+  const KNOWN = ['admin_site.html', 'inventory.html', 'orders.html', 'pos.html', 'purchase.html', 'store.html', 'ما_يجب_شراؤه.html', 'gmt-buyplans.js', 'gmt-euparcels.js', 'gmt-inbound.js', 'gmt-packages.js', 'gmt-photoboard.js', 'gmt-podocs.js', 'gmt-signpad.js', 'gmt-staff.js', 'gmt-store-sync.js', 'admin_store.html', 'gmt-enrich-queue.js'];
+  const re = /storage\/v1\/object\/(?!public|sign|list|info)|\.storage\.from\([^)]*\)\.upload\(|\bstorage\b[^\n]{0,80}\.upload\(/;
+  const now = fs.readdirSync(R).filter(f => /^(.*\.html|gmt-.*\.js)$/.test(f)).filter(f => { try { return re.test(fs.readFileSync(path.join(R, f), 'utf8')); } catch (_) { return false; } });
+  const extra = now.filter(f => KNOWN.indexOf(f) < 0);
+  ok(!extra.length, 'P37: ما في مكان رفع جديد للتخزين بلا مراجعة (حدّ الملفّات — توقّف ٩ ك١): ' + (extra.join(' · ') || 'تمام (' + now.length + ' معروف)')); }
+/* ── P38 (B1652): المالك رفع حزمة خطّة لـClaude العادي بلا كلمة ⇐ ردّ «بدّك ابدأ؟» وما اشتغل. الحزمة لازم تقول إنّ الرفع نفسه = ابدأ
+   (00_ابدأ_هون.md + START.md + تعليمات المشروع) — B1651: وفيها كلّ شي بيخصّ الخطّة (gmt-core + الاختبارات بـreference/) */
+{ const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8'), cc = fs.readFileSync(path.join(ROOT, 'مركز_القيادة.html'), 'utf8');
+  const sm = (x.match(/function startMd[\s\S]{0,200}/) || [''])[0], sh = (x.match(/function startHere[\s\S]{0,200}/) || [''])[0];
+  ok(/var AUTO_GO = '[^']*بلا ما تسأل/.test(x) && /AUTO_GO/.test(sm) && /AUTO_GO/.test(sh) && /حتى بلا ولا كلمة[^']*ابدأ/.test(cc),
+    'P38: رفع الحزمة = «ابدأ» بلا سؤال (00_ابدأ_هون · START · تعليمات المشروع)');
+  ok(/'gmt-core\.js'[^;]*\.concat\(\(WS_CACHE\[S\.t\.code\][^;]*\.tests\)/.test(x), 'P38ب: الحزمة فيها gmt-core واختبارات الأداة بـreference/ (B1651)'); }
+/* ── P39 (B1657 «تعطيهم خطّة منظّمة … أشياء إنت بتعرف إنّه ما بيعرفها … ونرجع نضطرّ للإصلاح من أوّل وجديد»): مراجعة ٩ ك١ لقت ٤٢ بند مختار آلياً
+   (١٧ مال/قاعدة · ملفّات مو موجودة · خالصين). ⇐ ولا بند بيروح لـClaude العادي بلا مواصفة مكتوبة بـحزم_Claude_العادي.md وملفّاتها موجودة + KNOWHOW بالحزمة */
+{ const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/command_center.json'), 'utf8')), bad = [];
+  D.tools.forEach(t => t.items.forEach(it => { if (!it.delegable) return; const sp = it.spec;
+    if (!sp || !sp.files.length || !sp.steps.length || !sp.accept.length) bad.push(it.id + ' بلا مواصفة كاملة');
+    else (sp.files.concat(sp.read)).forEach(f => { if (!fs.existsSync(path.join(ROOT, f)) && !(sp.new || []).includes(f)) bad.push(it.id + ': ' + f + ' مو موجود'); }); }));   /* (B1695) اختبار جديد t_*.js مسموح ينخلق */
+  ok(!bad.length, 'P39: كلّ بند لـClaude العادي إله مواصفة (ملفّات موجودة · خطوات · قبول): ' + (bad.join(' · ') || 'تمام'));
+  const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8');
+  ok(/دليل_المنفّذ_الخارجي\.md/.test(x) && fs.existsSync(path.join(ROOT, 'docs/دليل_المنفّذ_الخارجي.md')), 'P39ب: KNOWHOW (دليل المنفّذ الخارجي) بينزل مع كلّ حزمة');
+  ok(/data-sdp/.test(x) && /function deltaPrompt/.test(x), 'P39ج: الإضافة على حزمة مفتوحة = نصّ للنسخ مو ملف جديد (B1659)'); }
+
+/* ── P40 (B1660 «طلبات صغيرة … ضاعت بين حجم الطلبات» · لقينا B1544 و B1553 بلا ولا سطر): كلّ رسالة لازم يكون إلها حالة نهائية أو ذكر بخطّة
+   + (B1660 م٣ «يمنع إعادة تكليفه بمهمة منجزة … لا يُرسل إليه عمل سبق إنجازه في حزمة أخرى») سجلّ حزم دائم بالمستودع مو بجهاز المالك */
+{ const b = fs.readFileSync(path.join(ROOT, 'tools/cc_build.py'), 'utf8'), h = fs.readFileSync(path.join(ROOT, 'مركز_القيادة.html'), 'utf8');
+  ok(/def unstatused\(/.test(b) && /hyg\['nostatus'\] = unstatused/.test(b) && /nostatus-alert/.test(h) && /cl-nost/.test(h), 'P40: فحص «ولا رسالة بلا حالة» بالمولّد + بطاقة بالرئيسية + التنظيف');
+  const pk = fs.readFileSync(path.join(ROOT, 'tools/cc_packages.py'), 'utf8'), rv = fs.readFileSync(path.join(ROOT, 'tools/cc_review_delivery.py'), 'utf8');
+  ok(/OPEN = \('issued', 'waiting', 'needs_fix', 'review'\)/.test(pk) && /DONE = \('verified',\)/.test(pk) && /ما بتنبعت مرّة تانية/.test(pk), 'P40ب: سجلّ الحزم بيمنع حزمة تانية لبند عنده حزمة أو انعمل');
+  ok(/pkg_items\(\)\.get\(it\['id'\]\)/.test(b) && /cc_packages\.record\(/.test(rv), 'P40ج: المولّد بيستثني البنود المشغولة/المنجزة من التفويض + الاستلام بيسجّل لحاله');
+  ok(!/localStorage\.(get|set)Item/.test(pk), 'P40د: السجلّ الدائم مو بـlocalStorage'); }
+
+/* ── P41 (B1666–B1668 «الايجنت التاني لازم يكون عنده سكيل … يعرف منين يجيب نسخة النظام … وين يحطها» · «كل واحد باسم مختلف او رقم … متسلسل»):
+   سكيل الإيجنت الصغير موجود ومرتّب · الحزم مرقّمة متسلسلة · التسليم بنفس الرقم + r · الاستلام بيأرشف */
+{ const sk = path.join(ROOT, 'skills/gmt-small-agent/SKILL.md'), x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8'), rv = fs.readFileSync(path.join(ROOT, 'tools/cc_review_delivery.py'), 'utf8');
+  const s = fs.existsSync(sk) ? fs.readFileSync(sk, 'utf8') : '';
+  ok(/^---\nname: gmt-small-agent\ndescription: .{40,1000}\n---/.test(s) && /raw\.githubusercontent\.com\/general-media-tech\/system__V\/<الإصدار>/.test(s) && /GMT-DLV-<رقم الحزمة>-r<محاولة>\.zip/.test(s) && /منجزة ومتحقّقة/.test(s), 'P41: سكيل الإيجنت الصغير (منين النسخة · وين التسليم · الحالات)');
+  ok(/function nextNo\(D\)/.test(x) && /'GMT-PKG-' \+ nextNo\(D\)/.test(x) && /function dlvName/.test(x), 'P41ب: الحزم مرقّمة متسلسلة والتسليم بنفس الرقم + r');
+  ok(/packages', re\.sub/.test(rv), 'P41ج: الاستلام بينسخ التسليم للأرشيف الخاصّ'); }
+
+/* ── P42 (B1671 «قص البرونتات ما بصير تنقص عند اي حد سواء انا اللي عم الصقها هون عم الصقها هنيك»):
+   حدّ اللصق ٢٠٬٠٠٠ بالمحادثة بيقصّ قبل ما يوصل ⇐ حارس بيكشفه فوراً بالأرشفة · ولا عرض بالنظام بيقصّ بلا «اعرض الكلّ» */
+{ const g = path.join(ROOT, 'tools/paste_guard.py'), oa = fs.readFileSync(path.join(ROOT, 'tools/owner_archive_add.py'), 'utf8'), ch = fs.readFileSync(path.join(ROOT, 'gmt-cc-chat.js'), 'utf8');
+  const s = fs.existsSync(g) ? fs.readFileSync(g, 'utf8') : '';
+  ok(/LIMIT = 20000/.test(s) && /def cut_report/.test(s), 'P42: حارس القصّ موجود (حدّ ٢٠٬٠٠٠)');
+  ok(/from paste_guard import cut_report/.test(oa) && /وصلت مقطوعة بالإرسال/.test(oa), 'P42ب: الأرشفة بتكشف اللصقة المقطوعة وبتكتبها بالحالة');
+  ok(!/m\.text\.slice\(0, 1500\) \+ '…' :/.test(ch) && /اعرض الكلّ/.test(ch), 'P42ج: محادثة المركز ما بتقصّ النصّ بلا «اعرض الكلّ»'); }
+
+/* ── P43 (B1671 «تكون مفصل له كل شيء او على الاقل تذاكر له شو بدك في بالضبط واعطيه انت معيارات»):
+   معايير Claude العادي موجودة وبتنزل مع الحزمة والسكيل · كلّ تذكرة بحزم_Claude_العادي فيها الملفّات/الخطوات/القبول/المزالق */
+{ const st = path.join(ROOT, 'docs/معايير_Claude_العادي.md'), s = fs.existsSync(st) ? fs.readFileSync(st, 'utf8') : '';
+  const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8'), sb = fs.readFileSync(path.join(ROOT, 'tools/cc_skill_build.py'), 'utf8');
+  ok(['التصليح', 'التعديل', 'البناء الصغير', 'الفحص', 'المواصفة', 'تعريف الاكتمال'].every(function (k) { return s.indexOf(k) >= 0; }), 'P43: المعايير بتغطّي التصليح/التعديل/البناء/الفحص/المواصفة + «خلص»');
+  ok(/docs\/معايير_Claude_العادي\.md/.test(x) && /STANDARDS\.md/.test(sb), 'P43ب: المعايير بتنزل مع حزمة CCX ومع سكيل الإيجنت الصغير');
+  const pk = fs.readFileSync(path.join(ROOT, 'docs/الخطط/حزم_Claude_العادي.md'), 'utf8').split(/\n(?=### )/).slice(1).map(function (b) { return b.split(/\n## /)[0]; });
+  const bad = pk.filter(function (b) { return !/خالص|بدّه Claude Code/.test(b.split('\n')[0]) && !['- الملفّات:', '- الخطوات:', '- القبول:', '- المزالق:'].every(function (k) { return b.indexOf(k) >= 0; }); }).map(function (b) { return b.split('\n')[0]; });
+  ok((fs.readFileSync(path.join(ROOT, 'tests/harness/t_command_center.js'), 'utf8').match(/cc_review_delivery\.py'\), '--no-record'/g) || []).length >= 3, 'P43د: اختبار المركز ما بيسجّل حزم وهمية بالسجلّ الحقيقي (--no-record)');
+  ok(pk.length >= 3 && !bad.length, 'P43ج: كلّ تذكرة كاملة (الملفّات · الخطوات · القبول · المزالق)' + (bad.length ? ' — ناقصة: ' + bad.join(' · ') : '')); }
+
+/* ── P44 (B1673 «اذا انضاف شيء لازم يعطيني ارجع انزلها … اما برونت فوق الملف القديم او … ملف جديد» · B1677 «نشكل 10% … 40% من الشغل»):
+   بصمة بنود بالحزمة + كشف التغيير + زرّين · وبنود الخطّة الواضحة بتنعطى بمواصفة مولَّدة بس بلا خطّ أحمر */
+{ const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8'), b = fs.readFileSync(path.join(ROOT, 'tools/cc_build.py'), 'utf8');
+  ok(/function itemFp/.test(x) && /item_fp:/.test(x) && /data-supd/.test(x) && /data-snew/.test(x) && /superseded/.test(x), 'P44: الخطّة اتغيّرت بعد التنزيل ⇐ برومبت تحديث أو نسخة جديدة (B1673)');
+  ok(/def auto_spec\(/.test(b) && /SENSITIVE\.search\(it\['title'\]\)/.test(b), 'P44ب: مواصفة مولَّدة لبنود الخطّة الواضحة + فلتر الخطّ الأحمر (B1677)');
+  const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/command_center.json'), 'utf8')), RX = /سعر|أسعار|كلف|دفع|مال|قاعدة|SQL|مخزون|سرّ|حذف/, bad = [];
+  D.tools.forEach(t => t.items.forEach(it => { if (it.delegable && it.spec && it.spec.study) bad.push(it.id + ' دراسة بالتفويض');   /* (B1694) الدراسة ما بتنعطى للخارجي أبداً · (B1704) البند الواضح بمواصفة مولَّدة مسموح */ if (it.delegable && it.spec && it.spec.auto && RX.test(it.title)) bad.push(it.id); if (it.delegable && it.spec && it.spec.files.some(f => /(^|\/)(sw|gmt-core|gmt-config)\.js$/.test(f))) bad.push(it.id + ' ملفّ ممنوع'); }));
+  ok(!bad.length, 'P44ج: ولا بند مال/مخزون/قاعدة ولا ملفّ ممنوع (sw/core/config) بالتفويض: ' + (bad.join(' · ') || 'تمام')); }
+
+/* ── P45 (B1674 «ما بصير انا لازم اعطيك شيء او انسخ شيء خلاص انت لحالك بتقرا من هنيك» · B1682 «اللي رفعت لك اياه انا ادمجه»):
+   الرفع بالمركز بيبعت التسليم لصندوق الجلسة (إدخال فقط) بكلّ مكان رفع · وأداة التجميع موجودة · والسحب بالتعليمات */
+{ const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8'), cl = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8');
+  ok(/function shipDelivery/.test(x) && (x.match(/shipDelivery\(fl\d/g) || []).length >= 2 && /gmt_cc_deliveries/.test(x) && /return=minimal/.test(x), 'P45: الرفع بالمركز ⇐ صندوق التسليمات بكلّ مكان رفع (B1674)');
+  ok(fs.existsSync(path.join(ROOT, 'tools/cc_pull_delivery.py')) && /gmt_cc_deliveries/.test(cl) && /PB-B32/.test(cl), 'P45ب: السحب أوّل كلّ دور (PB-B32) + أداة التجميع');
+  ok(/data-snew/.test(x) && /ابدأ من الأوّل/.test(x), 'P45ج: «نزّل نسخة جديدة كاملة (ابدأ من الأوّل)» لأيّ خطّة عندها حزمة مفتوحة (B1682)'); }
+
+/* ── P49/P50 (B1693 «قد ما بتحسن اعطيها شغل» ⇐ انصحّح بـB1694: «نصف الشغل ممكن يكون لانماذج الخارجيه … كلاود العادي … ما شغلته يحط دراسه او يدرس / شغلته ينفذ فقط»
+   «والاشياء يلي بدها دراسه … راح نشتغل على دراستها كاولويه بحيث خلاص كل الجلسات … يشتغلوا من الخطط المدروسه مسبقا») */
+{ const b = fs.readFileSync(path.join(ROOT, 'tools/cc_build.py'), 'utf8'), x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8'), cj = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/command_center.json'), 'utf8'));
+  const all = [].concat.apply([], cj.tools.map(t => t.items)), open = all.filter(i => ['pending', 'studied', 'partial'].includes(i.status)).length, dl = all.filter(i => i.delegable);
+  ok(!/def study_spec/.test(b) && /DELEG_CAP = 0\.6/.test(b) && /def cap_delegation/.test(b) && dl.length <= open * 0.6 && !dl.some(i => i.spec && i.spec.study), 'P50: الخارجي بينفّذ بس — ' + dl.length + ' من ' + open + ' مفتوح (سقف بالوزن · B1704) ولا دراسة بالتفويض (B1694)');
+  const R = fs.existsSync(path.join(ROOT, 'docs/studies/README.md')) ? fs.readFileSync(path.join(ROOT, 'docs/studies/README.md'), 'utf8') : '', q = all.filter(i => i.study_queue);
+  ok(q.length && cj.kpi.study_queue === q.length && /## الجلسة A/.test(R) && /## الجلسة B/.test(R) && q.every(i => R.includes(i.id)), 'P50ب: 📝 طابور الدراسة للجلسات A/B/C بـdocs/studies/README.md (' + q.length + ' بند)');
+  ok(/data-ccs-kinds/.test(x) && /ناطر دراسة بالجلسات/.test(x) && !/📝 بند دراسة/.test(x), 'P50ج: المركز بيفرّق «💻 جاهز للتنفيذ» عن «📝 ناطر دراسة بالجلسات» · ولا دراسة بالحزمة'); }
+
+/* ── P51 (B1712 «خطأ كارثي: فاتورة النقل — بعد التعديل ما طلعت الفروع») كلّ مسار بيفتح نافذة النقل بيعبّي القائمتين بالدالّة الموحّدة */
+{ const inv = fs.readFileSync(path.join(ROOT, 'inventory.html'), 'utf8');
+  const raw = (inv.match(/getElementById\('st-(from|to)-select'\)\.value\s*=/g) || []).length;
+  ok(/function stFillBranchSelects/.test(inv) && (inv.match(/stFillBranchSelects\(/g) || []).length >= 5 && raw <= 1 && !/await stLoadDraft|^\s*try\{ if\(typeof stLoadDraft==='function'\) stLoadDraft\(\);/m.test(inv),
+     'P51: كلّ مسار بيفتح نافذة النقل (جديد · تعديل · استئناف · تكرار) بيعبّي القائمتين بـstFillBranchSelects — مو select.value على قائمة فاضية (' + raw + ' تعيين مباشر)'); }
+
+/* ── P48 (B1676 «بدنا نعمل هيك اضافات يدويه … ويتقسم بالفاتوره» · B1680 «وين فيني عدل او ضيف منتجات مع الشحنة او عرف منتجات») */
+{ const x = fs.readFileSync(path.join(ROOT, 'gmt-poextra.js'), 'utf8'), pu = fs.readFileSync(path.join(ROOT, 'purchase.html'), 'utf8'), eu = fs.readFileSync(path.join(ROOT, 'gmt-euparcels.js'), 'utf8');
+  ok(/id="xr-cost"/.test(x) && /data-xr-paid/.test(x) && /data-gmt-modal/.test(x) && /data-xr-open/.test(pu) && /gmt-poextra\.js\?v=/.test(pu), 'P48: «➕ استلمت زيادة» بالفاتورة + كلفتها جنبها «دفعتها ولا لأ» (B1676)');
+  ok(/_raw:i,/.test(pu) && /items_snapshot:cart\.map\(c=>\(\{\.\.\.\(c\._raw\|\|\{\}\)/.test(pu), 'P48ب: تعديل الفاتورة بيحافظ على حقول السطر الأصليّة (eur · from_parcel · extra)');
+  ok(/const _npInv=_npFromInvView/.test(pu) && /data-sp-new/.test(eu) && /data-eu-where/.test(eu), 'P48ج: «＋ عرّف منتج جديد» بيرجع لمكانه (الفاتورة · الفوري · الزيادة · التفكيك) + «✏️ وين بعدّل؟» (B1680)'); }
+
+/* ── P47 (B1689 «ما فيني ارجع انزله مره ثانيه … ممكن اضيع النسخه» · B1690 «يكتب لي تنزيل مره اخرى») */
+{ const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8');
+  ok(/function redownload\(/.test(x) && /putZip\(/.test(x) && /gmt_cc_zips/.test(x) && /تنزيل مرّة أخرى/.test(x) && /نزّلتها قبل/.test(x) && fs.existsSync(path.join(ROOT, 'tests/harness/t_cc_redownload.js')), 'P47: «تنزيل مرّة أخرى» + «نزّلتها قبل» + نسخة محفوظة بالجهاز (B1689/B1690)'); }
+
+/* ── P46 (B1684 «بعد ما تكتمل عندك خطه بتراجع كل شيء فيها … قارنه بالطلبات» + «فحص للبنيه داخل متصفح حقيقي» · B1686 «تختصر توكينز قدر الامكان») */
+{ const cl = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8'), rv = fs.readFileSync(path.join(ROOT, 'tools/cc_review_delivery.py'), 'utf8'), x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8');
+  ok(fs.existsSync(path.join(ROOT, 'tools/cc_plan_review.py')) && fs.existsSync(path.join(ROOT, 'tests/harness/plan_browser.js')) && /cc_plan_review\.py/.test(cl), 'P46: مراجعة الخطّة لمّا تكمل قدّام الطلبات + متصفّح حقيقي (B1684)');
+  ok(/--brief/.test(rv) && /مختصر \(B1686\)/.test(x) && /sql\/NN_/.test(x), 'P46ب: التسليم بأقلّ توكنز — ملفّات كاملة + SQL بملفّات + وثائق قصيرة + --brief (B1686)'); }
 
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
