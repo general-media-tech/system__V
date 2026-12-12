@@ -290,5 +290,8 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 /* ── P56 (A1766 · تسليم GMT-DLV-0034): «tests/harness/h.js غير موجود … لا يمكن تشغيل harness» ⇐ حزمة فيها اختبار بدون محرّك الاختبارات = العامل ما بيقدر يتحقّق */
 { const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8');
   ok(/tests\\\/harness\\\/t_/.test(x) && x.includes("'tests/harness/h.js', 'tests/harness/mock.py'"), 'P56: أيّ حزمة فيها اختبار ⇐ h.js وmock.py معها للقراءة'); }
+/* ── P57 (A1768 · حزمة GMT-PKG-0039 SH): بنود بتلمس ملفّات محميّة/قرار معماري/ملفّ مو موجود انعطت لعامل خارجي ⇐ ما قدر يعمل شي */
+{ const b = fs.readFileSync(path.join(ROOT, 'tools/cc_build.py'), 'utf8');
+  ok(b.includes('بيلمس ملفّ محمي') && b.includes('قرار معماري (دمج/تقسيم/توحيد') && b.includes('بيسمّي ملفّ مو موجود'), 'P57: المولّد بيمنع تفويض بند محمي/معماري/ملفّه ناقص'); }
 
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

@@ -658,6 +658,31 @@
    "note": "r2 مراجَع ومدموج (الجلسة A): كلّ البنود السبعة · t_pur_d14_handover.js الجديد مقبول بقرار الجلسة (المواصفة طلبته) · t_poship_stages 20 · t_poship 16 · t_podocs 16 · t_poitem 11",
    "at": "2026-12-12T17:30:32+00:00",
    "session": "A"
+  },
+  {
+   "package": "GMT-PKG-0039-P-SH-b0303c53",
+   "plan": "SH",
+   "items": [
+    "SH-D02",
+    "SH-D07",
+    "SH-D08",
+    "SH-D10",
+    "SH-D11",
+    "SH-D13",
+    "SH-D15"
+   ],
+   "baseline": "b0303c53",
+   "state": "issued",
+   "note": "",
+   "at": "2026-12-12T20:06:22+00:00",
+   "session": "A"
+  },
+  {
+   "package": "GMT-PKG-0039-P-SH-b0303c53",
+   "state": "dropped",
+   "note": "انلغت (A1768): بنودها بتلمس ملفّات محميّة أو قرار معماري ⇐ طابور الدراسة",
+   "at": "2026-12-12T20:06:22+00:00",
+   "session": "A"
   }
  ]
 }

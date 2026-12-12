@@ -332,6 +332,16 @@ def _code_delegable(it, t=None):
         if sp:
             it['spec'] = sp
             return True, 'طلب المالك حرفي وواضح (بلا ابتكار) — مواصفة مولَّدة (B1708)'
+    # (A1768 · حزمة GMT-PKG-0039: العامل رجّع «الهدف gmt-shell.js … sw.js محظور … gmt-core.js … ١٧ ألف سطر … الصفحات غير مرفقة» لـ٧ بنود من ٧)
+    # المواصفة المولَّدة ما بتنفع لبند بيلمس ملفّ محمي أو بيدمج/بيقسّم/بيوحّد شي (قرار معماري) أو بيسمّي ملفّ مو موجود ⇐ طابور الدراسة بالجلسات
+    _ttl = it.get('title') or ''
+    if re.search(r'\b(sw|gmt-core|gmt-config|gmt-shell)\.js\b|gmt-shell', _ttl):
+        return False, 'بيلمس ملفّ محمي (sw/gmt-core/gmt-config/gmt-shell) — بدّه دراسة بالجلسة'
+    if re.search(r'تقسيم|lazy|بدل \S*\d|بدل `|موحّد|توحيد|واحد بدل|مصفوفة|كلّ صفحات|بكلّ صفحة|كلّ زرّ|إيموجي|أيقونات النظام|بكلّ النظام|مكوّن .* مشترك', _ttl):
+        return False, 'قرار معماري (دمج/تقسيم/توحيد عبر ملفّات كتير) — بدّه دراسة بالجلسة'
+    _miss = [f for f in re.findall(r'[\w\u0600-\u06FF-]+\.(?:html|js|py)', _ttl) if not os.path.exists(os.path.join(ROOT, f))]
+    if _miss:
+        return False, 'بيسمّي ملفّ مو موجود: ' + ' · '.join(_miss) + ' — بدّه دراسة بالجلسة'
     # (B1677) مواصفة مولَّدة من الخطّة
     # (B1707 «الاشياء عندك طلبات واضحة اشلفا للشغل على كلاود العادي لو بلا دراسة بس تكون واضحة وما بدها تخطيط») البند ص/و الجزئي ⇐ بينعطى بمواصفة مولَّدة (الأحمر والمعلّق بيضلّوا للجلسة)
     if t is None or it.get('loose') or (it['status'] == 'partial' and (it.get('size') not in ('ص', 'و') or t.get('code') == 'BRAIN' or it['id'] == 'CAT-F01')):
