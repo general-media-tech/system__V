@@ -1553,7 +1553,7 @@ window.GMT_FEATURES = [
           <input type="text" id="searchInput" placeholder="ابحث بالاسم أو الباركود..." autocomplete="off" oninput="renderProds()">
         </div>
         <!-- (TASK-A0579 · المالك seq 977 «العدسة … تتعرّف على المنتج وتكون موجودة في كلّ مكان») -->
-        <button class="btn-scan" data-hint="📷 الكاميرا: وجّهها على باركود المنتج (بيفتحه فوراً) أو على المنتج/علبته (بيتعرّف عليه بالصورة)." data-pos-camera onclick="posOpenLens()" title="عدسة GMT — صوّر المنتج" aria-label="عدسة GMT — صوّر المنتج" style="font-size:20px">📷</button>
+        <button class="btn-scan" data-hint="📷 الكاميرا: وجّهها على باركود المنتج (بيفتحه فوراً) أو على المنتج/علبته (بيتعرّف عليه بالصورة)." data-pos-camera onclick="posOpenLens()" title="عدسة GMT — صوّر المنتج أو باركوده فتظهر تفاصيله" aria-label="عدسة GMT — صوّر المنتج أو باركوده" style="font-size:20px">📷</button>
         <!-- (LNS-D02 · seq 1048 «زر الكاميرا بيعطيك الباركود وزر البحث بيفتح لها العدسه … غلط») زرّ كاميرا واحد: العدسة بتقرا الباركود كمان (openScanner بيضلّ للاستعمال الداخلي) -->
       </div>
 
@@ -1881,7 +1881,7 @@ window.GMT_FEATURES = [
         <div style="font-size:14px;font-weight:900;color:var(--text,#0f172a);letter-spacing:-.2px;">معاينة وتحرير الفاتورة</div>
         <div style="font-size:10.5px;font-weight:700;color:var(--text3,#526077);" id="printInvNumHdr">اضغط على أي حقل للتعديل</div>
       </div>
-      <button onclick="openCurrencyModal()" data-hint="ضبط سعر صرف الدولار المستعمل في الفوترة — يؤثّر على كل الفواتير الجديدة." style="background:var(--surface2,#f8fafc);border:1px solid var(--border,#e5e7eb);border-radius:9px;padding:7px 11px;color:var(--text2,#334155);font-size:11.5px;font-weight:800;cursor:pointer;font-family:'Cairo',sans-serif;white-space:nowrap;" id="print-curr-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><path d="M15 11c3.3 0 6 1.3 6 3v4c0 1.7-2.7 3-6 3s-6-1.3-6-3v-1"/></svg> $</button>
+      <button title="سعر صرف الدولار" aria-label="سعر صرف الدولار" onclick="openCurrencyModal()" data-hint="ضبط سعر صرف الدولار المستعمل في الفوترة — يؤثّر على كل الفواتير الجديدة." style="background:var(--surface2,#f8fafc);border:1px solid var(--border,#e5e7eb);border-radius:9px;padding:7px 11px;color:var(--text2,#334155);font-size:11.5px;font-weight:800;cursor:pointer;font-family:'Cairo',sans-serif;white-space:nowrap;" id="print-curr-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><path d="M15 11c3.3 0 6 1.3 6 3v4c0 1.7-2.7 3-6 3s-6-1.3-6-3v-1"/></svg> $</button>
       <button onclick="saveAndFinish()" data-hint="إتمام الفاتورة وحفظها وخصم القطع من مخزون فرعك." id="btn-confirm-save" style="background:var(--red,#D5001C);border:none;border-radius:9px;padding:8px 14px;color:white;font-size:12px;font-weight:900;cursor:pointer;font-family:'Cairo',sans-serif;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;box-shadow:0 4px 12px rgba(213,0,28,.2);">
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> حفظ
       </button>
@@ -2312,7 +2312,7 @@ window.GMT_FEATURES = [
         <div class="page-hdr-title">📋 سجل الفواتير</div>
         <div class="page-hdr-sub" id="inv-hist-sub">جارٍ التحميل...</div>
       </div>
-      <button data-hint="حدّث قائمة فواتير فرعك." onclick="loadInvoiceHistory()" style="background:none;border:none;cursor:pointer;color:var(--text2);font-size:20px;padding:4px 8px;">↻</button>
+      <button title="تحديث قائمة الفواتير" aria-label="تحديث قائمة الفواتير" data-hint="حدّث قائمة فواتير فرعك." onclick="loadInvoiceHistory()" style="background:none;border:none;cursor:pointer;color:var(--text2);font-size:20px;padding:4px 8px;">↻</button>
     </div>
 
     <!-- فلترة -->
@@ -3177,7 +3177,7 @@ async function openMovesLog() {
       '#mv-ov .mv-m b{font-size:13.5px}#mv-ov .mv-m small{color:#64748b;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mv-ov .mv-q{font:900 15px inherit;direction:ltr}' +
       '#mv-ov .mv-pend{font-style:normal;font-size:11px;background:#fef3c7;color:#92400e;border-radius:6px;padding:1px 6px}#mv-ov .mv-note{font-size:12px;color:#475569;padding:0 12px 6px}' +
       '#mv-ov .mv-t{width:100%;border-collapse:collapse;font-size:12.5px}#mv-ov .mv-t td{border-top:1px solid #f1f5f9;padding:6px 12px}#mv-ov .mv-b{color:#94a3b8;font-family:monospace;font-size:11px;direction:ltr}#mv-ov .mv-n{font-weight:900;direction:ltr;text-align:left;width:60px}</style>' +
-      '<div class="mv-box"><div class="mv-hd"><b style="font-size:15px">📒 سجل الحركة — <span id="mv-br"></span></b><button onclick="document.getElementById(\'mv-ov\').style.display=\'none\'" style="background:none;border:none;font-size:22px;cursor:pointer;color:#526077">×</button></div>' +
+      '<div class="mv-box"><div class="mv-hd"><b style="font-size:15px">📒 سجل الحركة — <span id="mv-br"></span></b><button title="إغلاق" aria-label="إغلاق" onclick="document.getElementById(\'mv-ov\').style.display=\'none\'" style="background:none;border:none;font-size:22px;cursor:pointer;color:#526077">×</button></div>' +
       '<div class="mv-tools"><div class="mv-chips">' + [['all', 'الكل'], ['in', 'داخل'], ['out', 'خارج'], ['trf', 'نقل'], ['adj', 'تسوية'], ['buy', 'مشتريات'], ['sale', 'مبيعات ومرتجعات']].map(([k, l]) => '<button data-f="' + k + '"' + (k === 'all' ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
       '<input id="mv-q" placeholder="ابحث باسم منتج أو باركود ⇒ حركاته وحدها" autocomplete="off"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="mv-sum" id="mv-sum"></div><button type="button" id="mv-xls" style="border:1px solid #15803d;color:#15803d;background:#fff;border-radius:10px;padding:5px 11px;font:800 12px inherit;cursor:pointer;white-space:nowrap">⬇️ إكسل</button></div></div><div id="mv-body"></div></div>';
     document.body.appendChild(ov);
@@ -3264,7 +3264,7 @@ async function openIncomingTransfers() {
       '<div style="background:#fff;border-radius:14px;max-width:640px;width:100%;max-height:88vh;display:flex;flex-direction:column;overflow:hidden">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #e2e8f0">' +
           '<b style="font-size:15px">📥 نقل وارد إلى فرعك</b>' +
-          '<button onclick="document.getElementById(\'inc-trf-ov\').style.display=\'none\'" ' +
+          '<button title="إغلاق" aria-label="إغلاق" onclick="document.getElementById(\'inc-trf-ov\').style.display=\'none\'" ' +
             'style="background:none;border:none;font-size:22px;cursor:pointer;color:#526077">×</button></div>' +
         '<div id="inc-trf-body" style="padding:12px;overflow-y:auto"></div></div>';
     document.body.appendChild(ov);
@@ -5361,9 +5361,9 @@ function bcSyncBtns() {
 }
 /* (TASK-A0590 · المالك seq A1131/A1137) العدسة: صوّر المنتج ⇒ يُحدَّد في هذه القائمة بعدده الافتراضيّ (مخزون الفرع إن وُجد وإلّا ١) */
 function bcOpenLens() {
-  if (!window.GMTLens) { showToast('العدسة لم تُحمَّل بعد — أعد المحاولة بعد ثانية', 'err'); return; }
-  GMTLens.open({ products: () => allProducts.filter(p => !p._is_offer), branchKey: branch && branch.key, learn: _scLensLearn,
-    onPick: (p, info) => { bcPickProduct(p); showToast('🔍 ' + p.name + ' — حدِّد عدد الباركودات', 'ok'); } });
+  /* (POS-F03) مدخل العدسة الموحَّد — gmtLensEntry */
+  const pick = (p, info) => { bcPickProduct(p); showToast('🔍 ' + p.name + ' — حدِّد عدد الباركودات', 'ok'); };
+  gmtLensEntry({ products: () => allProducts.filter(p => !p._is_offer), onPick: pick });   /* (seq A1721 «مسح الباركود لحال والعدسة لحال بزر») بلا onBarcode */
 }
 window.bcOpenLens = bcOpenLens;
 function bcPickProduct(p) {
@@ -5672,19 +5672,28 @@ async function _scLensLearn(p, names) {
   return true;
 }
 function scOpenLens() {
-  if (!window.GMTLens) { showToast('العدسة لم تُحمَّل بعد — أعد المحاولة بعد ثانية', 'err'); return; }
-  GMTLens.open({ products: scProducts, branchKey: branch && branch.key, learn: _scLensLearn,
-    onPick: (p, info) => {
+  /* (POS-F03) مدخل العدسة الموحَّد — gmtLensEntry */
+  const pick = (p, info) => {
       const s = document.getElementById('sc-search'); if (s) s.value = p.barcode || p.name;
       scRenderList(); _scFocusRow(p.id);
       showToast('🔍 ' + p.name + (info && info.learned ? ' — أُضيف ما على العلبة لأسمائه البديلة' : '') + ' — اكتب عدده', 'ok');
-    } });
+    };
+  gmtLensEntry({ products: scProducts, onPick: pick });   /* (seq A1721) العدسة لحال — الباركود بزرّه */
 }
 window.scOpenLens = scOpenLens;
+/* (POS-F03 · seq 1048 «زر الكاميرا بيعطيك الباركود وزر البحث بيفتح لها العدسه … غلط») مدخل العدسة الموحَّد: posOpenLens/scOpenLens/bcOpenLens كلّهم من هون —
+   نفس الحارس ونفس رسالة «لم تُحمَّل» ونفس branchKey ونفس learn. كلّ شاشة بتعطي بس: مصدر المنتجات + شو يصير بعد الاختيار (onPick) + (اختياري) بعد قراءة باركود (onBarcode). */
+function gmtLensEntry(cfg) {
+  if (!window.GMTLens) { showToast('العدسة لم تُحمَّل بعد — أعد المحاولة بعد ثانية', 'err'); return; }
+  const o = { products: cfg.products, branchKey: branch && branch.key, learn: _scLensLearn, onPick: cfg.onPick };
+  if (cfg.onBarcode) o.onBarcode = cfg.onBarcode;
+  GMTLens.open(o);
+}
+window.gmtLensEntry = gmtLensEntry;
 /* (TASK-A0579) العدسة في شاشة البيع: تتعرّف على المنتج وتُظهره (لا تضيفه للسلّة وحدها) */
 function posOpenLens() {
-  if (!window.GMTLens) { showToast('العدسة لم تُحمَّل بعد — أعد المحاولة بعد ثانية', 'err'); return; }
-  GMTLens.open({ products: () => allProducts.filter(p => !p._is_offer), branchKey: branch && branch.key, learn: _scLensLearn,
+  /* (POS-F03) مدخل العدسة الموحَّد — gmtLensEntry */
+  gmtLensEntry({ products: () => allProducts.filter(p => !p._is_offer),
     onPick: p => { const s = document.getElementById('searchInput'); if (s) s.value = p.barcode || p.name; try { renderProds(); } catch (_) {} showToast('🔍 ' + p.name, 'ok'); },
     /* (LNS-D02) باركود منتج عندنا ⇐ نفس الماسح القديم (تفاصيل المنتج) */
     onBarcode: p => { setTimeout(() => openProductDetail(p.id), 150); } });
@@ -6224,7 +6233,7 @@ async function openProductsReport() {
             <div style="font-size:15px;font-weight:900;">📊 تقرير المنتجات</div>
             <div id="pr-branch-label" style="font-size:11px;opacity:0.9;"></div>
           </div>
-          <button onclick="document.getElementById('products-report-modal').style.display='none'" style="background:rgba(255,255,255,0.2);border:none;border-radius:8px;width:30px;height:30px;color:white;cursor:pointer;font-size:17px;">✕</button>
+          <button title="إغلاق" aria-label="إغلاق" onclick="document.getElementById('products-report-modal').style.display='none'" style="background:rgba(255,255,255,0.2);border:none;border-radius:8px;width:30px;height:30px;color:white;cursor:pointer;font-size:17px;">✕</button>
         </div>
         <div style="padding:12px 16px;border-bottom:1px solid #eee;display:flex;gap:8px;align-items:center;">
           <span style="font-size:12px;font-weight:700;color:var(--text2);">الفترة:</span>
@@ -6718,10 +6727,10 @@ function renderRefundItemsList() {
         <div style="font-size:10px;color:var(--text3);">الكمية الأصلية: ${maxQty} | السعر: $${Number(item.unit_price||item.price||0).toFixed(2)}</div>
       </div>
       <div style="display:flex;align-items:center;gap:4px;">
-        <button onclick="changeRefundQty('${iid}',-1,${maxQty})"
+        <button title="إنقاص الكمية" aria-label="إنقاص الكمية" onclick="changeRefundQty('${iid}',-1,${maxQty})"
           style="width:22px;height:22px;border:none;background:#dc2626;color:white;border-radius:4px;cursor:pointer;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center;">−</button>
         <span style="font-size:14px;font-weight:900;min-width:24px;text-align:center;" id="rqty-${iid}">${sel}</span>
-        <button onclick="changeRefundQty('${iid}',+1,${maxQty})"
+        <button title="زيادة الكمية" aria-label="زيادة الكمية" onclick="changeRefundQty('${iid}',+1,${maxQty})"
           style="width:22px;height:22px;border:none;background:#15803d;color:white;border-radius:4px;cursor:pointer;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center;">+</button>
       </div>
     </div>`;
@@ -7364,7 +7373,7 @@ function renderProds() {
       <span style="position:absolute;top:4px;left:4px;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--red);color:#fff;
           font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;z-index:2;">×${inCart.qty}</span>` : '';
     const addBtn = decBtn + (!isExternal ? `
-      <button class="prod-quick-add" onclick="event.stopPropagation();toggleProd('${p.id}')"
+      <button title="إضافة للفاتورة" aria-label="إضافة للفاتورة" class="prod-quick-add" onclick="event.stopPropagation();toggleProd('${p.id}')"
         style="position:absolute;bottom:4px;left:4px;width:24px;height:24px;border-radius:50%;
           background:${inCart ? 'var(--red)' : '#15803d'};color:white;border:none;
           font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;
@@ -7801,7 +7810,7 @@ function renderCart() {
         ${netCost > 0 ? '$'+netCost.toFixed(2) : '—'}
       </div>
       <div class="pt-del">
-        <button class="del-btn" onclick="removeProd('${item.prod.id}')">
+        <button title="إزالة من الفاتورة" aria-label="إزالة من الفاتورة" class="del-btn" onclick="removeProd('${item.prod.id}')">
           <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
         </button>
       </div>
@@ -8249,10 +8258,10 @@ function posSerialOpen(pid) {
   const ov = document.createElement('div'); ov.id = 'pos-serial-ov';
   ov.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.6);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto;direction:rtl';
   ov.innerHTML = `<div style="background:#fff;border-radius:18px;width:100%;max-width:520px;margin:auto;overflow:hidden;font-family:inherit">
-    <div style="background:#0f1219;color:#fff;padding:12px 14px;border-bottom:3px solid #D5001C;display:flex;align-items:center;gap:8px"><b style="flex:1">🔢 أرقام القطع — ${escH(it.prod.name)}</b><button data-ps-close style="background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:9px;padding:5px 10px;cursor:pointer">✕</button></div>
+    <div style="background:#0f1219;color:#fff;padding:12px 14px;border-bottom:3px solid #D5001C;display:flex;align-items:center;gap:8px"><b style="flex:1">🔢 أرقام القطع — ${escH(it.prod.name)}</b><button title="إغلاق" aria-label="إغلاق" data-ps-close style="background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:9px;padding:5px 10px;cursor:pointer">✕</button></div>
     <div style="padding:12px 14px">
       <div style="font-size:12px;color:#475569;font-weight:700;margin-bottom:8px">امسح رقم كلّ قطعة بالماسح أو الكاميرا أو الصقه — ${posSerialNeed(it.prod) === 'imei' ? 'IMEI (١٥ رقماً يُتحقَّق منه)' : 'الرقم التسلسلي (S/N)'}. المطلوب: <b>${it.qty}</b></div>
-      <div style="display:flex;gap:6px"><input id="ps-in" dir="ltr" autocomplete="off" placeholder="امسح أو اكتب ثمّ Enter" style="flex:1;padding:9px 10px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:14px"><button id="ps-cam" style="border:0;border-radius:10px;background:#0f1219;color:#fff;padding:0 12px;cursor:pointer">📷</button></div>
+      <div style="display:flex;gap:6px"><input id="ps-in" dir="ltr" autocomplete="off" placeholder="امسح أو اكتب ثمّ Enter" style="flex:1;padding:9px 10px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:14px"><button id="ps-cam" title="الكاميرا — امسح أرقام القطع" aria-label="الكاميرا — امسح أرقام القطع" style="border:0;border-radius:10px;background:#0f1219;color:#fff;padding:0 12px;cursor:pointer">📷</button></div>
       <div id="ps-msg" style="min-height:20px;font-size:12px;font-weight:800;margin:6px 0"></div>
       <div id="ps-list"></div>
     </div></div>`;
@@ -8901,7 +8910,7 @@ async function posImportQuote() {
   const w = document.createElement('div'); w.id = 'pos-quote-sheet'; w.setAttribute('data-keep-fab', '1');
   w.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(15,18,25,.45);display:flex;align-items:flex-start;justify-content:center;padding:5vh 10px;overflow:auto;direction:rtl';
   const e = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  w.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:620px;padding:14px;font-family:inherit"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">📥 استيراد عرض سعر</b><button type="button" data-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:5px 10px;font:inherit;font-weight:800;cursor:pointer">✕</button></div>' +
+  w.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:620px;padding:14px;font-family:inherit"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">📥 استيراد عرض سعر</b><button title="إغلاق" aria-label="إغلاق" type="button" data-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:5px 10px;font:inherit;font-weight:800;cursor:pointer">✕</button></div>' +
     '<input data-s placeholder="🔍 ابحث بالاسم أو الرقم أو رقم العرض" style="width:100%;margin-top:8px;padding:9px 11px;border:1.5px solid #e5e7eb;border-radius:10px;font:inherit">' +
     '<div data-l>' + rows.map(r => '<div data-qref="' + e(r.ref) + '" style="border:1px solid #e5e7eb;border-radius:12px;padding:9px 11px;margin-top:8px;cursor:pointer;font-size:12.5px;font-weight:700"><b dir="ltr">' + e(r.ref) + '</b> · ' + e(r.customer_name || 'بلا اسم') + ' · <b>$' + Number(r.total || 0).toFixed(2) + '</b><div style="color:#64748b">' + e((r.items || []).map(x => x.name + ' ×' + x.qty).join(' · ')) + '</div></div>').join('') + '</div></div>';
   document.body.appendChild(w);
@@ -9845,11 +9854,11 @@ function posOfferZoom(i) {
 }
 function posOfferGalleryHTML(p) {
   const imgs = (p._offer_images && p._offer_images.length ? p._offer_images : (imgSrc(p) ? [imgSrc(p)] : []));
-  const thumbs = imgs.map((u, i) => '<button type="button" data-th onclick="posOfferPick(' + i + ')" style="flex:0 0 auto;width:58px;height:58px;border:2px solid ' + (i ? '#e5e7eb' : '#D5001C') + ';border-radius:10px;background:#fff;padding:2px;cursor:pointer"><img src="' + escH(u) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:7px"></button>').join('');
+  const thumbs = imgs.map((u, i) => '<button title="اختيار هذه الصورة" aria-label="اختيار هذه الصورة" type="button" data-th onclick="posOfferPick(' + i + ')" style="flex:0 0 auto;width:58px;height:58px;border:2px solid ' + (i ? '#e5e7eb' : '#D5001C') + ';border-radius:10px;background:#fff;padding:2px;cursor:pointer"><img src="' + escH(u) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:7px"></button>').join('');
   return '<div id="pd-offer-gal" class="pd-img-wrap" style="background:#f8fafc"><div data-main style="min-height:120px;display:flex;align-items:center;justify-content:center">' + (imgs[0] ? '<img src="' + escH(imgs[0]) + '" alt="" style="width:100%;max-height:300px;object-fit:contain;cursor:zoom-in" onclick="posOfferZoom(0)">' : '<div class="pd-img-ph">📷</div>') + '</div>' +
     (imgs.length > 1 ? '<div style="display:flex;gap:6px;overflow-x:auto;padding:8px 10px">' + thumbs + '</div>' : '') +
     (p._offer_video ? '<div style="padding:0 10px 8px"><video controls playsinline preload="none" src="' + escH(p._offer_video) + '" style="width:100%;max-height:260px;border-radius:12px;background:#000"></video></div>' : '') +
-    '<button class="pd-close-btn" onclick="closeProductDetail()">✕</button></div>';
+    '<button title="إغلاق" aria-label="إغلاق" class="pd-close-btn" onclick="closeProductDetail()">✕</button></div>';
 }
 function posOfferBodyHTML(p) {
   let h = '';
@@ -9890,7 +9899,7 @@ function openProductDetail(id) {
       ${imgSrc(p)
         ? `<img src="${escH(imgSrc(p))}" onclick="posOpenGallery('${escH(String(p.id))}', this.getAttribute('src'))" title="تكبير الصورة" style="cursor:zoom-in" alt="${escH(p.name)}" onerror="this.outerHTML='<div class=pd-img-ph>📷</div>'">`
         : '<div class="pd-img-ph"><span class="ph-cam"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><small>مكان الصورة</small></span></div>'}
-      <button class="pd-close-btn" onclick="closeProductDetail()">✕</button>
+      <button title="إغلاق" aria-label="إغلاق" class="pd-close-btn" onclick="closeProductDetail()">✕</button>
     </div>`}
     <div class="pd-body">
       <div class="pd-name">${escH(p.name)}</div>
@@ -10099,6 +10108,8 @@ async function fetchBranchInvoices(base, h, cols) {
 async function openDailyClose() {
   if (!branch?.key) { showToast('اختر الفرع أولاً', 'err'); return; }
   const h = sbHeaders();
+  /* (POS-D05 · OWN-CASHBOX-ONE) رقم الصندوق مصدره GMTCash.expected بس — بلا مصدره ما في تقفيل (قبل: يفتح بصندوق صفر ويسمح بحفظه) */
+  if (!window.GMTCash) { showToast('تعذّر حساب الصندوق (GMTCash غير محمَّل) — أعد تحميل الصفحة', 'err'); return; }
   showToast('جارٍ تجهيز التقفيل…', 'inf');
   try {
     const base = `${CONFIG.SUPABASE_URL}/rest/v1`;
@@ -10108,15 +10119,16 @@ async function openDailyClose() {
       fetch(`${base}/invoice_commissions?branch_key=eq.${branch.key}&select=amount,created_at`, {headers:h}),
       fetch(`${base}/gmt_expenses?branch_key=eq.${branch.key}&approved=is.true&select=amount,currency,exchange_rate,is_general,created_at,note`, {headers:h}),
     ]);
-    const invAll  = rInv.ok  ? await rInv.json()  : [];
-    const trAll   = rTr.ok   ? await rTr.json()   : [];
+    /* (POS-D05 · OWN-NO-SILENT) الفواتير والحركات هنّي أساس الصندوق: فشل جلبهم ⇐ لا نافذة (كان [] ⇒ متوقّع 0 يتحفظ غلط) */
+    if (!rInv.ok || !rTr.ok) { showToast('تعذّر جلب ' + (!rInv.ok ? 'الفواتير' : 'حركات الصندوق') + ' — لا تقفيل ببيانات ناقصة، أعد المحاولة', 'err'); return; }
+    const invAll  = await rInv.json();
+    const trAll   = await rTr.json();
+    const warn = []; if (!rComm.ok) warn.push('العمولات'); if (!rExp.ok) warn.push('المصاريف');   /* ثانويّة: بتكمّل بس بتنكتب بالنافذة وبالأثر */
     const commAll = rComm.ok ? await rComm.json() : [];
     const expAll  = rExp.ok  ? await rExp.json()  : [];
 
     // ① الصندوق الكامل (الرصيد الجاري) — نفس رقم العرض الموحّد
-    const box = window.GMTCash
-      ? GMTCash.expected(invAll, trAll)
-      : { cashReceived:0, transferred:0, cashExpenses:0, expected:0 };
+    const box = GMTCash.expected(invAll, trAll);
 
     // ② ملخّص «اليوم» فقط
     const start = _srvDayStart();   // (POS-F05) أوّل اليوم من ساعة الخادم — جهاز بتاريخ غلط ما بيخرب ملخّص اليوم
@@ -10140,7 +10152,7 @@ async function openDailyClose() {
       /* قيود دفتر الشراء [PO:…] خروجُ نقدٍ (يظهر خصمه في «مصاريف الصندوق» أدناه) لا مصروفُ تشغيل (مراجعة ACCT-6) */
       expenses   : expAll.filter(e => isToday(e) && !/\[PO:[^\]]+\]/.test(String(e.note||''))).reduce((s,e)=>s+usd(e.amount,e.currency,e.exchange_rate),0),
     };
-    _dcData = { box, S, branchKey: branch.key, branchName: branch.name };
+    _dcData = { box, S, warn, branchKey: branch.key, branchName: branch.name };
 
     renderDailyCloseModal();
   } catch(e) {
@@ -10149,19 +10161,27 @@ async function openDailyClose() {
   }
 }
 
+/* (POS-D05 · P22) تاريخ ترويسة التقفيل من ساعة الخادم — نفس close_date المحفوظ (قبل: ساعة الجهاز ⇒ ممكن يبيّن يوم غير اللي بيتخزّن) */
+function _dcDateLabel() { try { return new Date(_srvToday() + 'T00:00:00').toLocaleDateString('ar-EG'); } catch (_) { return String(_srvToday()); } }
 function renderDailyCloseModal() {
   const { box, S } = _dcData;
+  /* (POS-D05 · F7 «مطابقة بسند القبض») GMTCash.expected = المقبوض + التحصيلات − المُرحّل − مصاريف الصندوق: البطاقة كانت تنسى «التحصيلات» فما بتجمع. كلّ الأرقام من GMTCash نفسه (مصدر واحد) */
+  const _dcRaw = (Number(box.cashReceived) || 0) + (Number(box.collected) || 0) - (Number(box.transferred) || 0) - (Number(box.cashExpenses) || 0);
+  const _dcNotes = (Number(box.external) > 0.004 ? '<div style="font-size:11px;color:#526077;margin:-4px 0 10px;">ℹ️ مقبوض خارج الدرج (شام كاش/حوالة): ' + ((Number(box.external) || 0).toFixed(2)) + ' $ — داخل المبيعات ومو داخل الدرج</div>' : '')
+    + (_dcRaw < -0.004 ? '<div style="font-size:12px;font-weight:800;color:#b45309;margin:-4px 0 10px;">⚠️ تحذير: الرصيد الحسابي ' + _dcRaw.toFixed(2) + ' $ (سالب) والمتوقّع معروض 0 — راجع الترحيلات والمصاريف</div>' : '')
+    + ((_dcData.warn && _dcData.warn.length) ? '<div style="font-size:12px;font-weight:800;color:#b91c1c;margin:-4px 0 10px;">⚠️ تحذير: تعذّر جلب ' + _dcData.warn.join(' و') + ' — أرقامها بالملخّص 0</div>' : '');
   const f = (n) => (Number(n)||0).toFixed(2) + ' $';
   const old = document.getElementById('daily-close-modal'); if (old) old.remove();
   const wrap = document.createElement('div');
   wrap.id = 'daily-close-modal';
+  wrap.setAttribute('data-gmt-modal', ''); wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap._gmtClose = () => wrap.remove();   /* (POS-D05) رجوع الهاتف بيسكّر نافذة التقفيل */
   wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(3px);';
   wrap.innerHTML = `
     <div style="background:#fff;border-radius:18px;max-width:440px;width:100%;max-height:92vh;overflow:auto;font-family:'Cairo',sans-serif;" onclick="event.stopPropagation()">
       <div style="background:#0f766e;color:#fff;padding:16px 18px;border-radius:18px 18px 0 0;display:flex;justify-content:space-between;align-items:center;">
         <div><div style="font-size:16px;font-weight:900;">تقفيل اليوم</div>
-             <div style="font-size:11px;opacity:.85;">${_dcData.branchName||_dcData.branchKey} · ${new Date().toLocaleDateString('ar-EG')}</div></div>
-        <button onclick="document.getElementById('daily-close-modal').remove()" style="background:rgba(255,255,255,.2);border:none;color:#fff;width:30px;height:30px;border-radius:9px;font-size:18px;cursor:pointer;">×</button>
+             <div style="font-size:11px;opacity:.85;">${_dcData.branchName||_dcData.branchKey} · ${_dcDateLabel()}</div></div>
+        <button onclick="document.getElementById('daily-close-modal').remove()" title="إغلاق" aria-label="إغلاق" style="background:rgba(255,255,255,.2);border:none;color:#fff;width:30px;height:30px;border-radius:9px;font-size:18px;cursor:pointer;">×</button>
       </div>
       <div style="padding:16px 18px;">
         <div style="font-size:11px;font-weight:800;color:#526077;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">ملخّص اليوم</div>
@@ -10179,10 +10199,12 @@ function renderDailyCloseModal() {
         <div style="font-size:11px;font-weight:800;color:#526077;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">مطابقة الصندوق</div>
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:13px;">
           <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>المقبوض فعلياً</span><b>${f(box.cashReceived)}</b></div>
+          ${(Number(box.collected) || 0) > 0.004 ? `<div style="display:flex;justify-content:space-between;padding:3px 0;color:#0f766e;"><span>+ تحصيلات (سندات قبض الشحن)</span><b>${f(box.collected)}</b></div>` : ''}
           <div style="display:flex;justify-content:space-between;padding:3px 0;color:#526077;"><span>− المُرحّل</span><b>${f(box.transferred)}</b></div>
           <div style="display:flex;justify-content:space-between;padding:3px 0;color:#526077;"><span>− مصاريف الصندوق</span><b>${f(box.cashExpenses)}</b></div>
           <div style="display:flex;justify-content:space-between;padding:7px 0 0;border-top:1px dashed #cbd5e1;margin-top:5px;font-size:15px;"><span style="font-weight:900;">المتوقّع بالدرج</span><b style="color:#0f766e;">${f(box.expected)}</b></div>
         </div>
+        ${_dcNotes}
         <label style="font-size:13px;font-weight:800;color:#0f172a;display:block;margin-bottom:6px;">الكاش المعدود فعلياً</label>
         <input id="dc-counted" type="number" step="0.01" inputmode="decimal" placeholder="عُدّ الدرج وأدخل المبلغ" oninput="dcUpdateVariance()"
                style="width:100%;padding:13px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:16px;font-weight:800;font-family:inherit;text-align:center;">
@@ -10205,8 +10227,11 @@ function dcCell(label, val, color) {
 function dcUpdateVariance() {
   const el = document.getElementById('dc-variance');
   const raw = document.getElementById('dc-counted').value;
-  if (raw === '' || isNaN(Number(raw))) { el.textContent = '— أدخل الكاش المعدود —'; el.style.color = '#94a3b8'; return; }
+  const nt = document.getElementById('dc-note');   /* (POS-D05) فرق ⇐ الملاحظة بتطلب تفسيره (تلميح بس — الإلزام قرار مالك) */
+  const noteHint = (diff) => { if (!nt) return; nt.placeholder = diff ? 'فسّر سبب الفرق (مثلاً: دفعة ما انسجّلت · مصروف نقدي)…' : 'ملاحظة (اختياري)…'; nt.style.borderColor = diff ? '#dc2626' : '#e2e8f0'; };
+  if (raw === '' || isNaN(Number(raw))) { el.textContent = '— أدخل الكاش المعدود —'; el.style.color = '#94a3b8'; noteHint(false); return; }
   const v = Number(raw) - _dcData.box.expected;
+  noteHint(Math.abs(v) >= 0.01);
   if (Math.abs(v) < 0.01) { el.textContent = '✅ مطابق تماماً'; el.style.color = '#15803d'; }
   else if (v > 0)         { el.textContent = `🔵 زيادة ${v.toFixed(2)} $`; el.style.color = '#D5001C'; }
   else                    { el.textContent = `🔴 عجز ${Math.abs(v).toFixed(2)} $`; el.style.color = '#dc2626'; }
@@ -10229,7 +10254,8 @@ async function saveDailyClose() {
     refunds_total: S.refunds, discounts_total: S.discounts, coupons_total: S.coupons,
     commissions_total: S.commissions, expenses_total: S.expenses,
     note: (document.getElementById('dc-note').value||'').trim() || null,
-    closed_by: (typeof currentUser!=='undefined' && currentUser?.display_name) || null,
+    /* (POS-D05 · P21) الفاعل: الأدمن باسمه ⇐ الموظّف المسجَّل ⇐ «جهاز فرع X» (بدل null = «غير معروف») */
+    closed_by: (function () { try { if (sessionStorage.getItem('gmt_admin_mode') === '1') { var n = sessionStorage.getItem('gmt_admin_name') || ''; return n ? 'الأدمن ' + n : 'الأدمن'; } } catch (_) {} return (typeof currentUser !== 'undefined' && currentUser && currentUser.display_name) || ('جهاز فرع ' + (_dcData.branchName || _dcData.branchKey)); })(),
   };
   try {
     // upsert على (الفرع، اليوم): إعادة التقفيل تُحدّث لا تُكرّر
@@ -10238,8 +10264,17 @@ async function saveDailyClose() {
       headers: { ...sbHeaders(), 'Content-Type':'application/json', 'Prefer':'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify(payload),
     });
-    if (!r.ok && r.status !== 409) throw new Error('HTTP ' + r.status + ' ' + (await r.text().catch(()=> '')));
-    printDailyClose(payload);
+    if (!r.ok) {
+      if (r.status === 409) {
+        /* (POS-D05 · OWN-NO-FALSE-SUCCESS) 409 مع on_conflict = تعارض فعلي مو نجاح: ما بنعتبره محفوظ إلّا إذا السجلّ موجود فعلاً بنفس المعدود */
+        const rv = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/gmt_daily_closes?branch_key=eq.${encodeURIComponent(payload.branch_key)}&close_date=eq.${payload.close_date}&select=counted_cash`, { headers: sbHeaders() }).catch(() => null);
+        const rows = (rv && rv.ok) ? await rv.json().catch(() => []) : [];
+        if (!(rows[0] && Math.abs(Number(rows[0].counted_cash) - counted) < 0.005)) throw new Error('تعارض (409) — لم يُحفظ التقفيل، أعد المحاولة');
+      } else throw new Error('HTTP ' + r.status + ' ' + (await r.text().catch(()=> '')));
+    }
+    /* (POS-D05) أثر لكلّ تقفيل — مين/إيمت يجي من GMTAudit، والفرق + ملاحظة المفسِّر بالسبب */
+    try { window.GMTAudit && GMTAudit.log({ action: 'daily_close', entity: 'gmt_daily_closes', entityId: payload.branch_key + ':' + payload.close_date, entityName: payload.branch_name, reason: 'تقفيل اليوم — المتوقّع ' + (Number(payload.expected_cash) || 0).toFixed(2) + ' · المعدود ' + counted.toFixed(2) + ' · الفرق ' + payload.variance + (payload.note ? ' · ' + payload.note : '') + ((_dcData.warn && _dcData.warn.length) ? ' · ⚠️ تعذّر جلب ' + _dcData.warn.join(' و') : '') }); } catch (e) { console.warn('daily_close audit:', e); }
+    printDailyClose(Object.assign({}, payload, { collected: box.collected || 0 }));   /* التحصيلات للطباعة بس — عمودها مو بالجدول (اقتراح sql/) */
     showToast('✅ تم حفظ تقفيل اليوم', 'suc');
     const m = document.getElementById('daily-close-modal'); if (m) m.remove();
   } catch(e) {
@@ -10268,7 +10303,7 @@ function printDailyClose(p) {
       ${row('عمولات', f(p.commissions_total))}${row('مصاريف', f(p.expenses_total))}
     </table><hr>
     <table>
-      ${row('المقبوض فعلياً', f(p.cash_received))}${row('− المُرحّل', f(p.transferred))}${row('− مصاريف الصندوق', f(p.cash_expenses))}
+      ${row('المقبوض فعلياً', f(p.cash_received))}${(p.collected || 0) > 0.004 ? row('+ تحصيلات (سندات قبض)', f(p.collected)) : ''}${row('− المُرحّل', f(p.transferred))}${row('− مصاريف الصندوق', f(p.cash_expenses))}
       ${row('المتوقّع بالدرج', f(p.expected_cash), true)}${row('الكاش المعدود', f(p.counted_cash), true)}
       ${row('الفرق', vTxt, true)}
     </table><hr>
@@ -10361,7 +10396,7 @@ async function openSalesReport() {
             <button onclick="setSalesFilter('week')"  id="sf-week"  style="padding:5px 12px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);font-family:'Cairo',sans-serif;font-size:11px;font-weight:700;cursor:pointer;">أسبوع</button>
             <button onclick="setSalesFilter('month')" id="sf-month" style="padding:5px 12px;border-radius:8px;border:1.5px solid var(--red);background:var(--red-light);color:var(--red);font-family:'Cairo',sans-serif;font-size:11px;font-weight:700;cursor:pointer;">شهر</button>
             <button onclick="setSalesFilter('all')"   id="sf-all"   style="padding:5px 12px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);font-family:'Cairo',sans-serif;font-size:11px;font-weight:700;cursor:pointer;">الكل</button>
-            <button onclick="closeSalesReport()" style="width:28px;height:28px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);font-size:16px;cursor:pointer;">✕</button>
+            <button title="إغلاق" aria-label="إغلاق" onclick="closeSalesReport()" style="width:28px;height:28px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);font-size:16px;cursor:pointer;">✕</button>
           </div>
         </div>
         <div id="sr-summary" style="padding:12px 16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;flex-shrink:0;border-bottom:1px solid var(--border);"></div>
@@ -11309,7 +11344,7 @@ function showCommissionNotif(amount, note) {
         ${note ? `<div style="font-size:11px;opacity:.85;margin-top:3px;">${note}</div>` : ''}
         <div style="font-size:10px;opacity:.75;margin-top:4px;">ستُحتسب في عمولاتك المستحقة</div>
       </div>
-      <button onclick="this.parentElement.parentElement.remove()" style="background:rgba(255,255,255,0.2);border:none;border-radius:50%;width:26px;height:26px;color:white;font-size:14px;cursor:pointer;flex-shrink:0;">✕</button>
+      <button title="إغلاق" aria-label="إغلاق" onclick="this.parentElement.parentElement.remove()" style="background:rgba(255,255,255,0.2);border:none;border-radius:50%;width:26px;height:26px;color:white;font-size:14px;cursor:pointer;flex-shrink:0;">✕</button>
     </div>`;
   document.body.appendChild(el);
   setTimeout(() => { if (el.parentElement) el.remove(); }, 8000);
