@@ -58,6 +58,36 @@
     return (invoices || []).filter(function (x) { return x && x.inv_type !== 'instant' && x.status !== 'arrived' && !/cancel/i.test(x.status || '') && !used[String(x.id)]; });
   }
 
+  /* PUR-D14b: استخراج رقم الطرد — قواعد عامة، بلا تخمين لناقل غير مصرّح به. */
+  function carrierHint(text) {
+    text = String(text || '');
+    if (/\bdpd\b/i.test(text)) return 'dpd';
+    if (/\bdhl\b|deutsche\s+post/i.test(text)) return 'dhl';
+    if (/hermes/i.test(text)) return 'hermes';
+    if (/\bgls\b/i.test(text)) return 'gls';
+    if (/\bups\b/i.test(text)) return 'ups';
+    return '';
+  }
+  function parcelNo(text) {
+    var raw = String(text == null ? '' : text);
+    /* أرقام الهاتف لا تتحوّل إلى أرقام طرود إذا وُسمت قريباً كرقم اتصال. */
+    var phone = /(^|[^\d])(?:\+49|0049|01)\s*[\d\s().\/-]{6,}/g, pm;
+    while ((pm = phone.exec(raw))) {
+      var near = raw.slice(Math.max(0, pm.index - 28), Math.min(raw.length, pm.index + pm[0].length + 28));
+      if (/\b(?:tel|telefon|handy)\b/i.test(near)) return null;
+    }
+    var cleaned = raw.replace(/[\s-]+/g, ''), m, hint = carrierHint(raw);
+    if ((m = cleaned.match(/JJD\d{14,20}/i))) return { n: m[0].toUpperCase(), carrier: 'dhl', how: 'dhl_jjd' };
+    if ((m = cleaned.match(/(?:^|[^0-9])((?:00)?\d{18,20})(?!\d)/))) return { n: m[1], carrier: 'dhl', how: 'dhl_numeric' };
+    if ((m = cleaned.match(/1Z[0-9A-Z]{16}/i))) return { n: m[0].toUpperCase(), carrier: 'ups', how: 'ups_1z' };
+    if (/%/.test(raw) || /\d{24,}/.test(cleaned)) {
+      m = cleaned.match(/\d{14}/);
+      if (m) return { n: m[0], carrier: 'dpd', how: 'dpd_long' };
+    }
+    if (hint && (m = cleaned.match(/\d{14}/))) return { n: m[0], carrier: hint, how: '14_digit' };
+    if (/^\d{14}$/.test(cleaned)) return { n: cleaned, carrier: hint, how: '14_digit' };
+    return null;
+  }
   /* ── القاعدة ── */
   function db() { var M = g.GMT_DB && g.GMT_DB.MAIN; if (M && M.url) return M; if (g.SB && g.KEY) return { url: g.SB, key: g.KEY }; throw new Error('إعدادات القاعدة غير محمّلة'); }
   async function req(method, path, body, prefer) {
@@ -94,28 +124,48 @@
   function invName(inv) { return (inv.inv_number || '#' + inv.id) + (inv.supplier ? ' · ' + inv.supplier : ''); }
   /* (B1543–B1544) نفس المراحل والشريط بكلّ مكان — المسار من فواتير الشحنة (ألمانيا ⇐ أوروبا) */
   function routeOf(s, invById) { var r = 'china'; ids(s).forEach(function (i) { var v = invById && invById[i]; if (v && v.inv_type === 'germany') r = 'eu_consol'; }); return r; }
-  function lbl(k, rt) { var P = g.GMTPCenter, L = P && P.SHIP_LBL && P.SHIP_LBL[rt]; return L && L[k] ? L[k] : (STATUS[k] ? STATUS[k][0].replace(/^\S+\s/, '') : k); }
+  function handoverOf(s) {
+    var h = s && s.handover;
+    if (typeof h === 'string') { try { h = JSON.parse(h); } catch (_) { h = {}; } }
+    return h && typeof h === 'object' && !Array.isArray(h) ? h : {};
+  }
+  function carrierName(c) {
+    var k = String(c || '').toLowerCase();
+    return ({ dpd: 'DPD', dhl: 'DHL', ups: 'UPS', hermes: 'Hermes', gls: 'GLS' })[k] || String(c || '');
+  }
+  function lbl(k, rt, ship) { var h = ship && handoverOf(ship); if (rt === 'eu_consol' && k === 'warehouse' && h.carrier) return 'سلّمناها لـ' + carrierName(h.carrier); var P = g.GMTPCenter, L = P && P.SHIP_LBL && P.SHIP_LBL[rt]; return L && L[k] ? L[k] : (STATUS[k] ? STATUS[k][0].replace(/^\S+\s/, '') : k); }
   var ICON = { booked: '📝', warehouse: '🏬', loaded: '📦', transit: '🚢', syria: '🇸🇾', customs: '🛃', arrived: '✅' };
   function shipBar(s, rt) {
     var P = g.GMTPCenter; if (!P || !P.bar || s.status === 'cancelled') return '';
     var D = dates(s), i = Math.max(0, FLOW.indexOf(s.status));
     var short = { booked: 'محجوزة', warehouse: rt === 'eu_consol' ? 'للشاحن' : 'مستودع', loaded: 'تحميل', transit: 'شحن', syria: 'سوريا', customs: 'تخليص', arrived: 'عندنا' };
-    return P.bar({ route: rt, idx: i, steps: FLOW.map(function (k) { return lbl(k, rt); }), short: FLOW.map(function (k) { return short[k]; }), label: lbl(s.status, rt),
-      next: s.status === 'arrived' ? '' : lbl(FLOW[i + 1], rt), note: '', done: s.status === 'arrived', dates: FLOW.map(function (k, j) { return j === 0 ? String(s.created_at || '').slice(0, 10) : (D[k] || (k === 'arrived' ? s.arrived_at : null)); }) }, { noNext: true });
+    return P.bar({ route: rt, idx: i, steps: FLOW.map(function (k) { return lbl(k, rt, s); }), short: FLOW.map(function (k) { return short[k]; }), label: lbl(s.status, rt, s),
+      next: s.status === 'arrived' ? '' : lbl(FLOW[i + 1], rt, s), note: '', done: s.status === 'arrived', dates: FLOW.map(function (k, j) { return j === 0 ? String(s.created_at || '').slice(0, 10) : (D[k] || (k === 'arrived' ? s.arrived_at : null)); }) }, { noNext: true });
   }
   function card(s, invById, o) {
     var x = stateOf(s), c = STATUS[x.k], invs = ids(s), rt = routeOf(s, invById);
     return '<div data-ship="' + esc(s.id) + '" style="border:1.5px solid ' + (x.k === 'overdue' ? '#fca5a5' : '#e5e7eb') + ';border-radius:14px;padding:10px 12px;margin-bottom:8px;background:#fff">' +
-      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">' + esc(s.ref) + '</b><span style="border-radius:99px;padding:2px 9px;font-size:11px;font-weight:900;background:' + c[1] + ';color:' + c[2] + '">' + (ICON[x.k] && x.k === s.status ? ICON[x.k] + ' ' + esc(lbl(x.k, rt)) : c[0]) + '</span>' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">' + esc(s.ref) + '</b><span style="border-radius:99px;padding:2px 9px;font-size:11px;font-weight:900;background:' + c[1] + ';color:' + c[2] + '">' + (ICON[x.k] && x.k === s.status ? ICON[x.k] + ' ' + esc(lbl(x.k, rt, s)) : c[0]) + '</span>' +
       '<span style="font-size:11.5px;color:#475569">' + esc(MODE[s.mode] || '') + (s.carrier ? ' · ' + esc(s.carrier) : '') + (s.tracking ? ' · <span dir="ltr" style="font-weight:800">' + esc(s.tracking) + '</span>' : '') + '</span>' +
       '<span style="flex:1"></span>' + (g.GMTPoDocs ? '<button data-ship-docs="' + esc(s.id) + '" data-ref="' + esc(s.ref) + '" title="📎 مستندات الشحنة (البوليصة · الباكينج …)" style="' + BTN + '">📎</button>' : '') + (s.status !== 'cancelled' && s.status !== 'arrived' ? '<button data-ship-edit="' + esc(s.id) + '" style="' + BTN + '">✏️</button>' : '') + '</div>' +
       (shipBar(s, rt) || '<div style="height:5px;background:#f1f5f9;border-radius:99px;margin:8px 0;overflow:hidden"><div style="height:100%;width:' + Math.round(progress(s) * 100) + '%;background:' + (s.status === 'cancelled' ? '#fca5a5' : '#1f348f') + '"></div></div>') +
       '<div style="font-size:12px;color:#334155">' + (s.etd ? 'انطلقت: ' + esc(s.etd) + ' · ' : '') + (s.eta ? 'الوصول المتوقّع: <b>' + esc(s.eta) + '</b>' + (x.days != null && s.status !== 'arrived' && s.status !== 'cancelled' ? (x.days >= 0 ? ' (بعد ' + x.days + ' يوم)' : ' <b style="color:#b91c1c">(متأخّرة ' + (-x.days) + ' يوم)</b>') : '') : 'بلا موعد وصول') +
       (s.arrived_at ? ' · وصلت ' + esc(String(s.arrived_at).slice(0, 10)) : '') + (s.cartons || s.kg || s.cbm ? ' · ' + [s.cartons ? s.cartons + ' كرتونة' : '', s.kg ? s.kg + ' كغ' : '', s.cbm ? s.cbm + ' م³' : ''].filter(Boolean).join(' · ') : '') + '</div>' +
+      (function () {
+        var h = handoverOf(s), ps = Array.isArray(h.parcels) ? h.parcels : [];
+        if (!ps.length) return '';
+        var co = carrierName(h.carrier || s.carrier || '');
+        return '<div data-ship-handover style="font-size:11.5px;color:#334155;margin-top:4px">📤 ' + esc(co) + ' · ' + ps.map(function (p) {
+          p = p || {}; var live = p.live && typeof p.live === 'object' ? p.live : {}, n = p.n == null ? '' : String(p.n), url = g.GMTEuParcels && typeof g.GMTEuParcels.trackUrl === 'function' && n ? g.GMTEuParcels.trackUrl(h.carrier || s.carrier || '', n) : '';
+          var ev = live.event && g.GMTEuParcels && typeof g.GMTEuParcels.arEvent === 'function' ? g.GMTEuParcels.arEvent(live.event) : '';
+          var status = [live.status || '', ev || ''].filter(Boolean).join(' · ');
+          return '<span><span dir="ltr">' + esc(n) + '</span>' + (url ? ' <a href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="تتبّع الطرد">🔗</a>' : '') + (status ? ' — ' + esc(status) : '') + (p.delivered_at ? ' — انسلّم ✅' : '') + (!p.doc_id ? ' — ⚠️ بلا إيصال' : '') + '</span>';
+        }).join(' · ') + '</div>';
+      })() +
       (function () { var P = leadPlan(s); if (!P) return ''; function dm(d) { return d ? d.slice(8, 10) + '/' + d.slice(5, 7) : ''; }
         return '<div data-ship-lead style="font-size:11.5px;color:#475569;margin-top:3px" title="محسوب من ' + LEAD.trips.length + ' رحلات سابقة مع نفس الشاحن (' + LEAD.trips.join(' · ') + ')">📅 المتوقّع: ' + [P.depart && (P.from === 'loaded' ? 'انطلاق ~' : 'انطلقت ') + dm(P.depart), P.syria && 'سوريا ~' + dm(P.syria), P.customs && 'تخليص ~' + dm(P.customs), '<b>عندنا ~' + dm(P.home) + '</b>'].filter(Boolean).join(' ⇐ ') + '</div>'; })() +
       (function () { var D = dates(s), ks = FLOW.slice(1).filter(function (k) { return D[k]; });
-        return ks.length ? '<div data-ship-dates style="font-size:11.5px;color:#334155;margin-top:2px">' + ks.map(function (k) { return (ICON[k] || '') + ' ' + esc(lbl(k, rt)) + ' ' + esc(D[k]); }).join(' · ') + '</div>' : ''; })() +
+        return ks.length ? '<div data-ship-dates style="font-size:11.5px;color:#334155;margin-top:2px">' + ks.map(function (k) { return (ICON[k] || '') + ' ' + esc(lbl(k, rt, s)) + ' ' + esc(D[k]); }).join(' · ') + '</div>' : ''; })() +
       (expected(s) ? '<div data-ship-exp style="font-size:11.5px;color:#1f348f;font-weight:800;margin-top:2px">💵 أجور الشحن المتوقّعة ≈ ' + expected(s) + '$ (' + esc(s.cbm) + ' م³ × ' + esc(s.rate_cbm) + '$ — شحن بس بلا جمارك)' + (function () { var tot = invs.reduce(function (a, i) { var v = invById[i]; return a + (v ? Number(v.cost_shipping) || 0 : 0); }, 0); return tot ? ' · بالفواتير: ' + Math.round(tot * 100) / 100 + '$' : ''; })() + '</div>' : '') +
       (s.express_no ? '<div style="font-size:11px;color:#64748b;margin-top:2px">اكسبريس: <span dir="ltr">' + esc(s.express_no) + '</span></div>' : '') +
       (s.note ? '<div style="font-size:11.5px;color:#64748b;margin-top:2px">📝 ' + esc(s.note) + '</div>' : '') + (s.cancel_reason ? '<div style="font-size:11.5px;color:#991b1b;margin-top:2px">سبب الإلغاء: ' + esc(s.cancel_reason) + '</div>' : '') +
@@ -126,9 +176,9 @@
       (s.status !== 'cancelled' && s.status !== 'arrived' ? '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">' +
         /* (B1544 «شو هالتخبيص») زرّ وحيد للمرحلة الجاية + الباقي مطوي تحت «⋯ مرحلة تانية» */
         (function () { var rest = FLOW.slice(FLOW.indexOf(s.status) + 1), nx = rest[0];
-          return (nx ? '<button data-ship-st="' + nx + '" data-ship-next data-id="' + esc(s.id) + '" style="' + BTN + ';background:#0f172a;color:#fff;border-color:#0f172a">⏭️ ' + esc(lbl(nx, rt)) + '</button>' : '') +
+          return (nx ? '<button data-ship-st="' + nx + '" data-ship-next data-id="' + esc(s.id) + '" style="' + BTN + ';background:#0f172a;color:#fff;border-color:#0f172a">⏭️ ' + esc(lbl(nx, rt, s)) + '</button>' : '') +
             '<details data-ship-more style="display:inline-block"><summary style="' + BTN + ';list-style:none;display:inline-block">⋯ مرحلة تانية</summary><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">' +
-            rest.slice(1).map(function (k) { return '<button data-ship-st="' + k + '" data-id="' + esc(s.id) + '" style="' + BTN + '">' + (ICON[k] || '') + ' ' + esc(lbl(k, rt)) + '</button>'; }).join('') +
+            rest.slice(1).map(function (k) { return '<button data-ship-st="' + k + '" data-id="' + esc(s.id) + '" style="' + BTN + '">' + (ICON[k] || '') + ' ' + esc(lbl(k, rt, s)) + '</button>'; }).join('') +
             '<button data-ship-st="cancelled" data-id="' + esc(s.id) + '" style="' + BTN + ';color:#991b1b">✖ إلغاء الشحنة</button></div></details>'; })() + '</div>' : '') + '</div>';
   }
   /* (PUR-F19 · seq B1284 «لما بنشيء شحنة خاصة الصينية لحالك عبّي بيانات من البكينج ليست الشحنة … وحط تاريخ وصول متوقع بعد 40 يوم تقريبا»)
@@ -312,6 +362,6 @@
     paint();
     return w;
   }
-  g.GMTPoShip = { LEAD: LEAD, leadPlan: leadPlan, parseNotice: parseNotice, expected: expected, dates: dates, rank: rank, FLOW: FLOW, addDays: addDays, autoFill: autoFill, packOf: packOf, CN_DAYS: CN_DAYS, nextRef: nextRef, stateOf: stateOf, forInvoice: forInvoice, unshipped: unshipped, progress: progress, loadAll: loadAll, of: of, chipFor: chipFor, save: save, open: open, STATUS: STATUS };
+  g.GMTPoShip = { LEAD: LEAD, leadPlan: leadPlan, parseNotice: parseNotice, expected: expected, dates: dates, rank: rank, FLOW: FLOW, addDays: addDays, autoFill: autoFill, packOf: packOf, CN_DAYS: CN_DAYS, nextRef: nextRef, stateOf: stateOf, forInvoice: forInvoice, unshipped: unshipped, progress: progress, loadAll: loadAll, of: of, chipFor: chipFor, save: save, open: open, STATUS: STATUS, parcelNo: parcelNo, carrierHint: carrierHint, card: card };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTPoShip;
 })(typeof window !== 'undefined' ? window : globalThis);

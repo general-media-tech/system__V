@@ -589,6 +589,75 @@
    ],
    "at": "2026-12-12T17:15:04+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0034-P-PUR-ff5e1917",
+   "plan": {
+    "code": "PUR",
+    "name": "المشتريات"
+   },
+   "items": [
+    "PUR-D06",
+    "PUR-D14b",
+    "PUR-D14c",
+    "PUR-D14d",
+    "PUR-D14e",
+    "PUR-D14g",
+    "PUR-R13a"
+   ],
+   "baseline": "ff5e1917",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "gmt-euparcels.js",
+    "gmt-lazylib.js",
+    "gmt-pcenter.js",
+    "gmt-podocs.js",
+    "gmt-poitem.js",
+    "gmt-poship.js",
+    "tests/harness/t_eu_parcels.js",
+    "tests/harness/t_podocs.js"
+   ],
+   "at": "2026-12-12T17:28:26+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0034-P-PUR-ff5e1917",
+   "plan": {
+    "code": "PUR",
+    "name": "المشتريات"
+   },
+   "items": [
+    "PUR-D06",
+    "PUR-D14b",
+    "PUR-D14c",
+    "PUR-D14d",
+    "PUR-D14e",
+    "PUR-D14g",
+    "PUR-R13a"
+   ],
+   "baseline": "ff5e1917",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "gmt-euparcels.js",
+    "gmt-lazylib.js",
+    "gmt-pcenter.js",
+    "gmt-podocs.js",
+    "gmt-poitem.js",
+    "gmt-poship.js",
+    "tests/harness/t_eu_parcels.js",
+    "tests/harness/t_podocs.js"
+   ],
+   "at": "2026-12-12T17:28:31+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0034-P-PUR-ff5e1917",
+   "state": "verified",
+   "note": "r2 مراجَع ومدموج (الجلسة A): كلّ البنود السبعة · t_pur_d14_handover.js الجديد مقبول بقرار الجلسة (المواصفة طلبته) · t_poship_stages 20 · t_poship 16 · t_podocs 16 · t_poitem 11",
+   "at": "2026-12-12T17:30:32+00:00",
+   "session": "A"
   }
  ]
 }
