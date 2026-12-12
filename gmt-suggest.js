@@ -597,13 +597,60 @@
       const q2 = Object.assign({}, p, { group_name: '', category: '' });
       return hitsProduct(query, q2);
   }
+  /* (INV-F18) بحثٌ تقريبيّ احتياطيّ: «60ss» ⇐ «YM-600SS» — لا يعمل إلّا حين يعود البحث الصارم فارغاً */
+  function _lev(a, b, max) {
+      a = String(a); b = String(b); max = max == null ? 3 : max;
+      if (Math.abs(a.length - b.length) > max) return max + 1;
+      let prev = [], cur = [], i, j;
+      for (j = 0; j <= b.length; j++) prev[j] = j;
+      for (i = 1; i <= a.length; i++) {
+          cur = [i]; let rowMin = i;
+          for (j = 1; j <= b.length; j++) {
+              cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+              if (cur[j] < rowMin) rowMin = cur[j];
+          }
+          if (rowMin > max) return max + 1;
+          prev = cur;
+      }
+      return prev[b.length];
+  }
+  function _fzTokens(s) {
+      const t = String(s == null ? '' : s).toLowerCase().replace(/[\s\-_.,;:\/\\()\[\]{}"'`~!@#$%^&*+=|<>?\u2013\u2014]+/g, ' ').trim();
+      return t ? (t.match(/[0-9]+|[^0-9\s]+/g) || []) : [];
+  }
+  function _fzWord(qt, tokens) {
+      const isNum = /^[0-9]+$/.test(qt), max = qt.length <= 2 ? (isNum && qt.length === 2 ? 1 : 0) : (qt.length <= 4 ? 1 : 2);
+      let best = max + 1;
+      for (let i = 0; i < tokens.length; i++) {
+          const d = _lev(qt, tokens[i], max);
+          if (d < best) best = d;
+          if (best === 0) break;
+      }
+      return best <= max ? best : -1;
+  }
+  function fuzzyProducts(list, query) {
+      list = Array.isArray(list) ? list : [];
+      const qt = _fzTokens(query);
+      if (!qt.length || qt.join('').length < 3) return [];
+      const out = [];
+      list.forEach(function (p) {
+          if (!p || typeof p !== 'object') return;
+          const tk = _fzTokens(productText(p));
+          let tot = 0;
+          for (let i = 0; i < qt.length; i++) { const d = _fzWord(qt[i], tk); if (d < 0) return; tot += d; }
+          if (tot === 0) return;   // مطابقةٌ تامّة تخصّ البحث الصارم
+          out.push(Object.assign({}, p, { fuzzy: true, _fuzzyDist: tot }));
+      });
+      out.sort(function (a, b) { return a._fuzzyDist - b._fuzzyDist; });
+      return out.slice(0, 20);
+  }
   function filterProducts(query, list) {
       list = Array.isArray(list) ? list : [];
       const q = String(query == null ? '' : query).trim();
       if (!q) return list.slice();
       const all = list.filter(function (p) { return hitsProduct(q, p); });
       const own = all.filter(function (p) { return hitsOwnName(q, p); });
-      if (!own.length) return all;
+      if (!own.length) return all.length ? all : fuzzyProducts(list, q);
       /* بحثٌ باسم المجموعة كاملاً («كاميرات» = «الكاميرات») يبقى يجيب كلّ المجموعة · كلمة من اسمٍ طويل («ترايبود» من «المثبّتات والترايبود») لا */
       const nq = _catNorm(q);
       return all.filter(function (p) { return own.indexOf(p) >= 0 || _catNorm(p.group_name) === nq || _catNorm(p.category) === nq; });
@@ -687,7 +734,7 @@
   global.GMTSuggest = {
     codeNear: codeNear,
     hits     : hits,
-    hitsProduct: hitsProduct, filterProducts: filterProducts, hitsOwnName: hitsOwnName,
+    hitsProduct: hitsProduct, filterProducts: filterProducts, fuzzyProducts: fuzzyProducts, _lev: _lev, _fzTokens: _fzTokens, hitsOwnName: hitsOwnName,
     ocrReading: ocrReading,
     compatSay: compatSay,
     qty      : qtyOf,
