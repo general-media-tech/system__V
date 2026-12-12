@@ -35,7 +35,8 @@ async function open(url, { init = ADMIN_INIT, w = 390, h = 800, wait = 4000, mob
   /* (seq 558) المتصفّح يسمح بالصوت بلا لمسة افتراضياً ⇒ انترو التتبّع يبدأ وحده كما كان · autoplay:false ⇒ سياسة المتصفّح العادية (شاشة «المس الشاشة») */
   const browser = await chromium.launch(autoplay ? { args: ['--autoplay-policy=no-user-gesture-required'] } : {});
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile && w < 700, hasTouch: mobile && w < 700, serviceWorkers: sw ? 'allow' : 'block' });   // sw:true ⇒ عامل الخدمة يعمل (t_store_no_device_cache)
-  const pg = await ctx.newPage(); const errs = []; const reqs = [];
+  const pg = await ctx.newPage(); const errs = []; const reqs = []; const r404 = [];
+  pg.on('response', r => { if (r.status() === 404) r404.push(r.url().replace(/^https?:\/\/[^/]+/, '').slice(0, 120)); });
   pg.on('pageerror', e => errs.push(String(e).slice(0, 200)));
   pg.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 200)); });
   await ctx.route('**/*.supabase.co/**', async route => {
@@ -58,6 +59,6 @@ async function open(url, { init = ADMIN_INIT, w = 390, h = 800, wait = 4000, mob
   if (notap) await ctx.addInitScript("try{localStorage.setItem('gmt_intro_notap','1')}catch(_){}");
   await pg.goto(BASE + url, { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(wait);
-  return { browser, ctx, pg, errs, reqs };
+  return { browser, ctx, pg, errs, reqs, r404 };
 }
 module.exports = { open, seed, call, ADMIN_INIT, STAFF_INIT, BASE, M };

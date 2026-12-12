@@ -545,7 +545,7 @@
       });
     })).then(function (rs) {
       var ok = rs.every(Boolean);
-      say(ok, ok ? '📨 انبعت للجلسة — Claude Code بيسحبه لحاله وبيدمجه (ما في داعي تعطيه شي)' : '⚠️ صندوق التسليمات بالقاعدة مو جاهز لسّا — هالمرّة ارفع الملف بمحادثة Claude Code');
+      say(ok, ok ? '✅ انحفظت بالصندوق (' + zips.map(function (f) { return f.name + ' · ' + Math.round(f.size / 1024) + 'KB'; }).join(' · ') + ') — جلسة الأداة بتسحبها لحالها · بتشوفها بـ«📬 شو وصل للجلسات»' : '⚠️ صندوق التسليمات بالقاعدة مو جاهز لسّا — هالمرّة ارفع الملف بمحادثة Claude Code');
       return ok;
     }, function () { say(false, '⚠️ ما انبعت للجلسة — ارفعه بمحادثة Claude Code'); return false; });
   }
@@ -592,16 +592,18 @@
       if ((p.created || '') < ERA && ['ready', 'superseded', 'rejected', 'accepted', 'verified'].indexOf(p.state) < 0) { upsert(p, { state: 'superseded', updated: new Date().toISOString(), superseded_by: 'A1740' }, { ev: 'era_reset', simple: 1 }); n++; } });
     return n;
   }
+  var RECV = {}, RECV_AT = 0, RECV_SIG = '', RECV_HTML = ''; // (seq A1753) رفعات الصندوق حسب الحزمة — مصدر الحقيقة مو ذاكرة الجهاز
   function planState(code) {
-    var R = (H().D.readiness || {})[code] || { deleg: [] }, P = load(), sent = {}, open = [], back = [];
+    var R = (H().D.readiness || {})[code] || { deleg: [] }, P = load(), sent = {}, open = [], back = [], up = [];
     Object.keys(P).forEach(function (k) {
       var p = P[k]; if (p.tool !== code || (p.created || '') < ERA || p.state === 'rejected' || p.state === 'superseded') return;
       if (p.state !== 'ready') (p.items || []).forEach(function (i) { sent[i] = 1; });
+      if (RECV[p.id]) { up.push(p); return; }
       if (p.state === 'external' || p.state === 'stale') open.push(p); else if (p.state !== 'ready') back.push(p);
     });
-    return { all: R.deleg, fresh: R.deleg.filter(function (i) { return !sent[i]; }), open: open, back: back };
+    return { all: R.deleg, fresh: R.deleg.filter(function (i) { return !sent[i]; }), open: open, back: back, up: up };
   }
-  function simpleTools() { var D = H().D; return D.tools.map(function (t) { return { t: t, st: planState(t.code) }; }).filter(function (x) { return x.st.fresh.length || x.st.open.length; })
+  function simpleTools() { var D = H().D; return D.tools.map(function (t) { return { t: t, st: planState(t.code) }; }).filter(function (x) { return x.st.fresh.length || x.st.open.length || x.st.up.length; })
     .sort(function (a, b) { return (b.st.fresh.length ? 1 : 0) - (a.st.fresh.length ? 1 : 0) || (b.t.progress || 0) - (a.t.progress || 0); }); }
   function simpleRow(x) {
     var C = H(), esc = C.esc, t = x.t, st = x.st, out = [], nQ = t.items.filter(function (it) { return it.study_queue; }).length;
@@ -619,25 +621,36 @@
         '<label class="btn red" style="cursor:pointer">⬆️ ارفع نتيجتها (ZIP)<input type="file" data-sup multiple accept=".zip,.html,.js,.json,.md,.css" hidden></label>' +
         '<button class="btn" type="button" data-sredl="' + esc(p.id) + '" title="' + esc(p.id) + '">⬇️ تنزيل مرّة أخرى (نفس الملف)</button></div>');
     });
-    if (st.open.length) out.push('<div class="ccs-box" data-ccs-upbox></div>');
+    (st.up || []).forEach(function (p) {
+      var rs = RECV[p.id] || [], last = rs[0] || {}, picked = rs.filter(function (r) { return r.picked_at; })[0];
+      out.push('<div class="row" data-sup-done style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center"><span class="chip" style="background:#dcfce7;color:#166534">✅ رفعتها وانحفظت · ' + esc(last.file_name || '') + ' · ' + esc(C.ago(last.uploaded_at)) +
+        (rs.length > 1 ? ' · ' + rs.length + ' نسخ' : '') + ' · ' + (picked ? 'استلمتها ' + esc(picked.picked_by || 'الجلسة') : '⏳ ناطرة جلستها تسحبها') + '</span>' +
+        '<label class="btn" style="cursor:pointer">⬆️ رفع نسخة مصحّحة<input type="file" data-sup multiple accept=".zip,.html,.js,.json,.md,.css" hidden></label></div>');
+    });
+    if (st.open.length || (st.up || []).length) out.push('<div class="ccs-box" data-ccs-upbox></div>');
     out.push('</div>');
     return out.join('');
   }
   /* (seq A1746) «ما بعرف إذا عم توصلك»: آخر الرفعات من الصندوق + مين استلمها — بلا محتوى الملفّات */
   function recvStatus(el) {
     var host = el.querySelector('[data-ccs-recv]'); if (!host) return;
+    if (Date.now() - RECV_AT < 15000 && RECV_SIG) { host.innerHTML = RECV_HTML; return; }
     var M = global.GMT_DB && global.GMT_DB.MAIN; if (!M || !M.url) M = global.SB && global.KEY ? { url: global.SB, key: global.KEY } : null;
     if (!M || !global.fetch) { host.textContent = ''; return; }
     var esc = H().esc, ago = H().ago;
-    fetch(M.url + '/rest/v1/rpc/gmt_cc_deliveries_status', { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_limit: 12 }), gmtMaybeMissing: true })
+    fetch(M.url + '/rest/v1/rpc/gmt_cc_deliveries_status', { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_limit: 80 }), gmtMaybeMissing: true })
       .then(function (r) { return r.ok ? r.json() : []; }, function () { return []; }).then(function (rows) {
         if (!Array.isArray(rows) || !rows.length) { host.innerHTML = '<div class="note">ما في رفعات بالصندوق لسّا.</div>'; return; }
+        RECV_AT = Date.now(); var M2 = {}; rows.forEach(function (x) { (M2[x.package] = M2[x.package] || []).push(x); });
+        var sig = rows.map(function (x) { return x.id + (x.picked_at ? 'p' : ''); }).join(','), changed = sig !== RECV_SIG; RECV = M2; RECV_SIG = sig;
         var wait = rows.filter(function (x) { return !x.picked_at; }).length;
         host.innerHTML = '<details' + (wait ? ' open' : '') + '><summary><b>📬 شو وصل للجلسات</b> · ' + (wait ? '⏳ ' + wait + ' ناطرة الجلسة تستلمها' : '✅ كلّها انستلمت') + '</summary>' +
-          rows.map(function (x) {
+          rows.slice(0, 12).map(function (x) {
             return '<div class="note" data-recv="' + (x.picked_at ? 'picked' : 'wait') + '" style="padding:4px 0;border-bottom:1px dashed var(--line,#e2e8f0)">' + (x.picked_at ? '✅ ' : '⏳ ') + esc(x.file_name || '') + ' · ' + esc(x.tool || '?') +
               ' · رفعتها ' + esc(ago(x.uploaded_at)) + ' · ' + (x.picked_at ? 'استلمتها ' + esc(x.picked_by || 'الجلسة') + ' ' + esc(ago(x.picked_at)) : 'وصلت الصندوق — ناطرة جلسة أداتها') + '</div>';
           }).join('') + '<div class="note">ارفع هون بس — كلّ جلسة بتسحب نتائج أدواتها لحالها، ما في داعي ترفعها بالمحادثة كمان.</div></details>';
+        RECV_HTML = host.innerHTML;
+        if (changed && !el.querySelector('[data-ship]')) simple(el);
       });
   }
   function simple(el) {
@@ -682,7 +695,7 @@
       intake(fl2, null, box).then(function (r) {
         if (!r) return;
         var id = r.man.package, prev = P[id] || { id: id, scope: r.man.scope, key: r.man.scope, tool: r.man.tool || (String(id).match(/-(?:P|D|I)-([A-Z]{2,6})-/) || [])[1] || '', items: r.man.items || [], created: r.man.created };
-        shipDelivery(fl2, r.man, prev.tool, box).then(function () { setTimeout(function () { recvStatus(el); }, 600); });
+        shipDelivery(fl2, r.man, prev.tool, box).then(function () { RECV_AT = 0; setTimeout(function () { recvStatus(el); }, 600); });
         drawIntake(box, r, function (d, txt) {
           upsert(prev, { state: d[0], updated: new Date().toISOString(), deliveries: (prev.deliveries || []).concat([{ at: new Date().toISOString(), decision: d[1], files: r.rep.ok, report: txt }]) }, { ev: 'upload', decision: d[1], simple: 1 });
         });
