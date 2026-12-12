@@ -8,6 +8,28 @@
 > **المعيار (B1671):** كلّ تذكرة هون بتلتزم بـ[`معايير_Claude_العادي.md`](../معايير_Claude_العادي.md) §١ (كلام المالك الحرفي · الوضع الحالي بملفّ:سطر · كلّ قرار مأخوذ · قبول قابل للفحص) — `t_owner_patterns` P43 بيفشل لتذكرة ناقصها الملفّات/الخطوات/القبول/المزالق.
 > **بنود الجلسة A** المرشّحة لـClaude العادي من فرز البرومبتات (B1669) بالقسم الأخير «📨 مرفوعة للجلسة A» — الجلسة A بتكتبلها التذكرة لأنها أدواتها (6ع).
 
+## INV — الجرد
+
+### INV-F33
+- العنوان: «🧾 من وين اشتريناه» تحت كلّ سطر بتفاصيل فاتورة التسوية/إعادة الإنشاء (طلب المالك A1735 حرفياً: «من الجرد مو لازم يطلع لي ايضا انا فاتوره شراء المنتج معا بلاقيها»)
+- الملفّات: gmt-buyfrom.js · inventory.html · tests/harness/t_buyfrom.js
+- للقراءة: gmt-poitem.js · tools/count_lookup.py
+- الخطوات:
+  1. ملفّ جديد `gmt-buyfrom.js` (IIFE بنفس أسلوب `gmt-poitem.js`: `GMT_DB.MAIN` للرابط والمفتاح) بيصدّر `window.GMTBuyFrom = { forProducts(ids) }`: طلب **واحد** `import_log?select=inv_number,inv_type,supplier,inv_date,status,items_snapshot&order=inv_date.desc&limit=2000` (مخزَّن بالذاكرة لعمر الصفحة) ⇐ لكلّ `id` من `ids` قائمة `{inv, supplier, date, status, qty, lines}` مجمّعة بالفاتورة (نفس منطق `buys` بـ`tools/count_lookup.py`: سطور نفس المنتج بنفس الفاتورة بتنجمع وبينكتب عددها) مرتّبة الأقدم أوّلاً. **بلا أسعار أبداً** (ولا `price`/`cost` من الـsnapshot).
+  2. بـ`inventory.html` حمّل الملفّ بعد `gmt-poitem.js` بنفس `?v=`.
+  3. بـ`openStockTransferDetail(id)` (السطر ≈15554): بعد ما ينكتب `st-detail-body`، إذا الفاتورة من/إلى `rebuild` (`t.from_branch==='rebuild' || t.to_branch==='rebuild'`) نادِ `GMTBuyFrom.forProducts(list.map(i=>i.product_id))` وحطّ تحت اسم كلّ سطر عنصر `<div class="st-buyfrom" style="font-size:11px;color:var(--text-muted)">` نصّه «🧾 CN-2026-0004 · وايمن شنزن · 2026-06-07 · ×6» — أوّل فاتورتين بس و«+n» إذا أكتر · ما في فاتورة ⇐ «🧾 ما لقينا فاتورة شراء» · النصّ بـ`textContent` مو `innerHTML`.
+  4. فشل الطلب ⇐ ولا شي (السطر بيضلّ متل ما هو) — بلا toast ولا خطأ console.
+  5. اختبار `tests/harness/t_buyfrom.js` على الـmock (`h.js`): فاتورة rebuild فيها منتجين (واحد إله فاتورتين شراء، واحد بلا) ⇐ النصّ الصحيح لكلّ سطر · فاتورة نقل عادية (فرع⇐فرع) ⇐ ما في `.st-buyfrom`.
+- القبول:
+  - فتح فاتورة TRF-00035 (تسوية حلب) ⇐ كلّ سطر تحته من وين انشرى.
+  - ما في ولا رقم سعر/كلفة بالعنصر الجديد.
+  - فواتير النقل العادية متل قبل بالضبط · `node tests/harness/syntax.js` نظيف · `t_btnindex_diff` و`t_owner_patterns` ناجحين.
+- المزالق:
+  - `items_snapshot` أحياناً نصّ JSON مو مصفوفة ⇐ استعمل نفس `arr()` بـ`gmt-poitem.js`.
+  - `product_id` بـ`stock_transfer_items` نصّ (text) و`items_snapshot[].id` كمان نصّ — قارن كنصوص.
+  - لا تلمس الطباعة (`printStockTransferInvoice`) ولا حساب المجاميع.
+  - الكلام بالواجهة لهجة سورية قصيرة (صفحة موظّفين).
+
 ## STO — المتجر
 
 ### STO-D17
