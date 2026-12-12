@@ -297,4 +297,9 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 { const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8');
   ok(/RECV\[p\.id\] \|\| regOf\(p\)/.test(x) && x.includes('data-sup-reg'), 'P58: الحزمة المسجّلة بالسجلّ (دمج/تصحيح/إلغاء) بتنعرض «وصلت» مو «ناطر نتيجته»'); }
 
+/* ── P59 (A1781 «بعد التحديث ما بيطلع لي شو الجديد»): ١٣ نشر (a87–a99) بلا بطاقة ⇐ «شو الجديد» ما في شي يعرضه. كلّ نشر = بطاقة بدفعته */
+{ const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), wn = fs.readFileSync(path.join(ROOT, 'gmt-whatsnew.js'), 'utf8');
+  const ver = (sw.match(/const VERSION = '([^']+)'/) || [])[1] || '';
+  ok(ver && wn.includes('دفعة ' + ver), 'P59: إصدار sw.js (' + ver + ') إله بطاقة «شو الجديد» (تعليق «/* دفعة ' + ver + '» فوق بندها) — النشر بلا بطاقة ممنوع'); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
