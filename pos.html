@@ -1255,6 +1255,7 @@ window.GMT_FEATURES = [
   <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custsync.js?v=20261118f"></script><!-- (TASK-B0511) سجلّ الزبون الواحد -->
   <script src="gmt-stock.js?v=20261212a102" defer></script>
+<script src="gmt-transfer-print.js?v=20261212a103" defer></script>
 <script src="gmt-signpad.js?v=20261124b1" defer></script><!-- (TASK-0237) تأكيد وتوقيع فواتير النقل والتسوية والجرد -->
 <script src="gmt-scan.js?v=20261212a91" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
@@ -3113,7 +3114,7 @@ async function _movesLoad() {
     const pend = inc && !t.received_at && t.status !== 'received';
     docs.push({ k: adj ? (inc ? 'adj_in' : 'adj_out') : (inc ? 'in' : 'out'), at: (inc && t.received_at) || t.created_at, no: t.transfer_number || '',
       who: inc ? (t.received_by || '') : (t.created_by || ''), other: adj ? 'إعادة إنشاء الجرد' : (inc ? (t.from_branch_name || t.from_branch) : (t.to_branch_name || t.to_branch)),
-      note: t.title || t.note || '', pend, sign: inc ? 1 : -1,
+      note: t.title || t.note || '', pend, sign: inc ? 1 : -1, tr: t,
       items: tIt.filter(x => x.transfer_id === t.id).map(x => ({ n: x.product_name || pName(x.product_id), b: x.barcode || pBc(x.product_id), q: Number(x.qty) || 0, warn: x.deduction_failed ? 'نُقل أقلّ من المطلوب (' + (x.requested_qty || '') + ')' : '' })) });
   });
   const byImp = {};
@@ -3126,6 +3127,20 @@ async function _movesLoad() {
   docs.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
   _moves = docs; return docs;
 }
+async function posPrintTransfer(id) {
+  const d = (_moves || []).find(x => x.tr && String(x.tr.id) === String(id));
+  if (!d || !window.GMTTransferPrint) {
+    showToast('أداة الطباعة لم تُحمَّل بعد — أعد المحاولة', 'err');
+    return;
+  }
+  const o = {
+    products: allProducts || [],
+    fetchItems: async tid => _mvGet('stock_transfer_items?transfer_id=eq.' + encodeURIComponent(tid) + '&select=*'),
+    fetchPrices: async ids => ids.length ? _mvIn('products', 'id', ids, 'id,price,wholesale_price,net_cost') : []
+  };
+  return GMTTransferPrint.print(d.tr, o);
+}
+window.posPrintTransfer = posPrintTransfer;
 function _movesRender() {
   const body = document.getElementById('mv-body'); if (!body) return;
   const q = (document.getElementById('mv-q').value || '').trim().toLowerCase();
@@ -3142,6 +3157,7 @@ function _movesRender() {
       '<small>' + escH(when) + (d.other ? ' · ' + escH(d.other) : '') + (d.who ? ' · ' + escH(d.who) : '') + '</small></span>' +
       '<span class="mv-q ' + (d.sign > 0 ? 'p' : 'n') + '">' + (d.sign > 0 ? '+' : '−') + sum + '</span></summary>' +
       (d.note ? '<div class="mv-note">' + escH(String(d.note).slice(0, 200)) + '</div>' : '') +
+      (d.tr ? '<div style="padding:0 12px 6px"><button type="button" data-mv-print="' + escH(String(d.tr.id)) + '" style="border:1px solid #d6dbe2;background:#fff;border-radius:9px;padding:5px 12px;font:800 12px inherit;cursor:pointer">🖨️ طباعة</button></div>' : '') +
       '<table class="mv-t">' + its.map(x => '<tr><td>' + escH(x.n) + (x.warn ? ' <em class="mv-pend">' + escH(x.warn) + '</em>' : '') + '</td><td class="mv-b">' + escH(x.b) + '</td><td class="mv-n ' + (d.sign > 0 ? 'p' : 'n') + '">' + (d.sign > 0 ? '+' : '−') + x.q + '</td></tr>').join('') + '</table></details>';
   }).filter(Boolean);
   document.getElementById('mv-sum').innerHTML = '<span class="p">داخل +' + tin + '</span><span class="n">خارج −' + tout + '</span><span>' + rows.length + ' مستند</span>';
@@ -3186,6 +3202,11 @@ async function openMovesLog() {
     ov.querySelector('#mv-q').oninput = () => _movesRender();
     ov.querySelector('#mv-xls').onclick = _movesExport;
     ov.addEventListener('click', e => { if (e.target === ov) ov.style.display = 'none'; });
+    document.getElementById('mv-body').addEventListener('click', e => {
+      const b = e.target.closest('[data-mv-print]'); if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      posPrintTransfer(b.getAttribute('data-mv-print'));
+    });
   }
   ov.style.display = 'flex'; document.getElementById('mv-br').textContent = branch.name || branch.key;
   document.getElementById('mv-body').innerHTML = '<div style="padding:26px;text-align:center;color:#526077">جارٍ التحميل…</div>';
@@ -12056,7 +12077,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261212a102"></script>
+<script src="gmt-whatsnew.js?v=20261212a103"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

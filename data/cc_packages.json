@@ -870,6 +870,29 @@
    "note": "دمجته الجلسة A (A1771): gmt-poitem.js بس · t_poitem 11/11 بمتصفح",
    "at": "2026-12-12T20:32:48+00:00",
    "session": "A"
+  },
+  {
+   "package": "GMT-PKG-0040-P-POS-332f9540",
+   "plan": {
+    "code": "POS",
+    "name": "نقطة البيع"
+   },
+   "items": [
+    "POS-D08a"
+   ],
+   "baseline": "332f9540",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [],
+   "at": "2026-12-12T21:57:45+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0040-P-POS-332f9540",
+   "state": "verified",
+   "note": "GMT-DLV-0040-r2 · دمج يدوي (تعارض سطر نسخة) · اختبار الطباعة: فتح المستند قبل الضغط · ALL PASS (4) · a103",
+   "at": "2026-12-12T22:00:53+00:00",
+   "session": ""
   }
  ]
 }
