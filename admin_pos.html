@@ -1835,11 +1835,15 @@ async function openInvoiceDetail(invId) {
   document.getElementById('modal-body').innerHTML = itemsHtml;
   document.getElementById('modal').style.display = 'flex';
 
+  /* (WAR-D01b) serials قد تصل كمصفوفة أو JSON نصّي؛ لا نضيف سكربتاً جديداً. */
+  const serialCodesOf = item => { let v = item && item.serials; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { v = []; } } return (Array.isArray(v) ? v : []).map(x => x && (x.code || x)).filter(Boolean); };
   try {
     const items = await sb('GET', `/rest/v1/invoice_items?invoice_id=eq.${inv.id}&select=*`);
     itemsHtml = (Array.isArray(items)?items:[]).map(item => `
       <div class="item-row">
-        <div class="item-name">${escH(item.product_name||'—')}</div>
+        <div class="item-name">${escH(item.product_name||'—')}
+          ${serialCodesOf(item).length ? `<div style="font-size:10px;color:var(--text3);direction:ltr;text-align:right;word-break:break-all">SN: ${serialCodesOf(item).map(escH).join(' · ')}</div>` : ''}
+        </div>
         <div class="item-qty">× ${item.qty}</div>
         <div class="item-price">${Number(item.actual_price||item.unit_price||0).toFixed(2)}$</div>
       </div>`).join('');

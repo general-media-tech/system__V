@@ -17,7 +17,8 @@ window.GMT_INTERNAL = 1;</script>
         body { background: #f3f4f6; }
         .canon-red { color: #D5001C; }
         .bg-canon-red { background: #D5001C; }
-    </style><!-- 🐞 جامع الأخطاء (2026-07-10) --><!-- 🎨 نوافذ بهويتنا + روابط مضبوطة + إصلاح المشاركة --><!-- 🔍 المفتّش: تقرير التجربة --><!-- 🎓 وضع تدريبي: افتح بـ ?training=1 -->
+    .war-log-ov{position:fixed;top:0;right:0;bottom:0;left:0;z-index:300;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl}
+</style><!-- 🐞 جامع الأخطاء (2026-07-10) --><!-- 🎨 نوافذ بهويتنا + روابط مضبوطة + إصلاح المشاركة --><!-- 🔍 المفتّش: تقرير التجربة --><!-- 🎓 وضع تدريبي: افتح بـ ?training=1 -->
   <!-- 🎨 الهوية البصرية الموحّدة (2026-07-12) — مصدر الحقيقة الوحيد للألوان والخط -->
   <link rel="stylesheet" href="gmt-theme.css?v=20261007z5">
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
@@ -56,7 +57,7 @@ window.GMT_INTERNAL = 1;</script>
   <script src="gmt-longpress.js?v=20261004" defer></script>
   <script src="gmt-ask.js?v=20261212a94" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-wclaims.js?v=20261127b45"></script><!-- (TASK-0209) سجلّ استخدام الضمان -->
+  <script src="gmt-wclaims.js?v=20261212a99"></script><!-- (TASK-0209) سجلّ استخدام الضمان -->
   <script src="gmt-notify.js?v=20261206a51" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261209b105"></script>
@@ -88,9 +89,12 @@ window.GMT_INTERNAL = 1;</script>
         <h1 class="text-2xl font-bold text-gray-900">لوحة إدارة الكفالات</h1>
                 <p class="text-sm text-gray-500 mt-1">عرض، بحث، وإلغاء الكفالات — الإلغاء متاح للإدارة فقط</p>
             </div>
-            <button onclick="loadAllWarranties()" class="bg-canon-red text-white px-4 py-2 rounded text-sm font-bold hover:bg-red-800 transition-colors flex items-center gap-2">
-                <i class="fas fa-sync-alt"></i> تحديث
-            </button>
+            <div class="flex gap-2 flex-wrap">
+                <button type="button" onclick="openWarrantiesLog()" class="bg-gray-800 text-white px-4 py-2 rounded text-sm font-bold hover:bg-gray-700 transition-colors flex items-center gap-2"><i class="fas fa-history"></i> سجلّ الكفالات</button>
+                <button onclick="loadAllWarranties()" class="bg-canon-red text-white px-4 py-2 rounded text-sm font-bold hover:bg-red-800 transition-colors flex items-center gap-2">
+                    <i class="fas fa-sync-alt"></i> تحديث
+                </button>
+            </div>
         </div>
 
         <!-- إحصائيات -->
@@ -128,7 +132,7 @@ window.GMT_INTERNAL = 1;</script>
     </div>
 
     <!-- نافذة الإلغاء -->
-    <div id="cancelModal" class="fixed inset-0 bg-black/60 z-[200] hidden items-center justify-center p-4">
+    <div id="cancelModal" data-gmt-modal class="fixed inset-0 bg-black/60 z-[200] hidden items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full">
             <h3 class="text-xl font-bold canon-red mb-2 flex items-center gap-2"><i class="fas fa-times-circle"></i> إلغاء الكفالة</h3>
             <p class="text-gray-600 text-sm mb-5">سيتم إلغاء هذه الكفالة. يرجى كتابة سبب الإلغاء (إلزامي).</p>
@@ -148,6 +152,9 @@ window.GMT_INTERNAL = 1;</script>
         const SUPABASE_URL = 'https://abppuwylukzpqckazegk.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFicHB1d3lsdWt6cHFja2F6ZWdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxNTQ4NzYsImV4cCI6MjA5ODczMDg3Nn0.Dx6WCUfXD4T8D_tJclB9VuMUS3B0YSwejexrRrYhnqo';
         const TABLE_NAME = 'warranties';
+        /* (WAR-F03b) السجلّ اليدوي يربط كلّ حدث بـ short_id ويمنع الالتقاط المكرر. */
+        window.GMT_OPLOG_SKIP = (window.GMT_OPLOG_SKIP || []).concat(['warranties']);
+        function warLog(e) { try { if (window.GMTOpLog && GMTOpLog.log) GMTOpLog.log(Object.assign({ entity: 'warranties' }, e)); } catch (_) {} }
 
         // كلمة سر الإدارة — غيّرها لكلمتك. (البوّابة السيادية تمرّر ?sovereign=1 لتجاوزها)
         // 0000 افتراضياً — تُغيَّر من الأدمن الكلي (زر 🔐)، وتُحفظ محلياً بالجهاز
@@ -472,12 +479,52 @@ window.GMT_INTERNAL = 1;</script>
                     <td class="px-4 py-3 text-xs text-gray-600">${formatDate(row.expiry_date)}</td>
                     <td class="px-4 py-3"><div class="flex flex-col gap-1 items-start">${statusBadge}${window.GMTWClaims ? GMTWClaims.badge(row.short_id) : ''}</div></td>
                     <td class="px-4 py-3">${activationBadge}</td>
-                    <td class="px-4 py-3"><div class="flex gap-2 flex-wrap">${viewBtn}${window.GMTWClaims && row.short_id ? `<button onclick="openWarrantyClaims('${esc(row.short_id)}')" data-wc-open="${esc(row.short_id)}" class="text-xs bg-violet-100 hover:bg-violet-200 text-violet-800 font-bold px-2 py-1 rounded" title="استخدام الضمان: الإرجاع · تقرير الفحص · الإصلاح أو الاستبدال">🛠 الضمان</button>` : ''}${cancelBtn}</div></td>
+                    <td class="px-4 py-3"><div class="flex gap-2 flex-wrap">${viewBtn}${window.GMTWClaims && row.short_id ? `<button onclick="openWarrantyClaims('${esc(row.short_id)}')" data-wc-open="${esc(row.short_id)}" class="text-xs bg-violet-100 hover:bg-violet-200 text-violet-800 font-bold px-2 py-1 rounded" title="استخدام الضمان: الإرجاع · تقرير الفحص · الإصلاح أو الاستبدال">🛠 الضمان</button>` : ''}${row.short_id ? `<button type="button" onclick="openWarrantyLog('${esc(row.short_id)}')" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-2 py-1 rounded">🕘 السجلّ</button>` : ''}${cancelBtn}</div></td>
                 </tr>`;
             }).join('');
         }
 
         /* (TASK-0209 · المالك seq 139) «تفاصيل استخدام الضمان … ايمت استرجعناها وشو تقرير الفحص … اصلاح او استبدال … تمت الاستفاده من الضمان» */
+        /* (WAR-F03b) سجلّ عام من واجهة العمليات؛ لا يغيّر بيانات الكفالات. */
+        function openWarrantiesLog() {
+            if (window.GMTOpLog && GMTOpLog.open) GMTOpLog.open({ cat: 'orders' });
+            else if (window.GMTAsk && GMTAsk.alert) GMTAsk.alert('السجلّ لسّا عم يتحمّل — جرّب بعد ثانية.');
+        }
+        /* (WAR-F03b) عرض آخر 50 حدثاً للكفالة، قراءة فقط ومن قاعدة MAIN. */
+        async function openWarrantyLog(sid) {
+            const D = window.GMT_DB && GMT_DB.MAIN;
+            if (!D || !D.url || !D.key) {
+                if (window.GMTAsk && GMTAsk.alert) GMTAsk.alert('إعدادات القاعدة الرئيسية مو محمّلة — حدّث الصفحة.');
+                return;
+            }
+            const escLog = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+            let rows = null;
+            try {
+                const u = D.url + '/rest/v1/gmt_audit?entity=eq.warranties&entity_id=eq.' + encodeURIComponent(sid) + '&select=at,actor,action,field,old_value,new_value,reason&order=at.desc&limit=50';
+                const response = await fetch(u, { headers: { apikey: D.key, Authorization: 'Bearer ' + D.key } });
+                if (response.ok) rows = await response.json();
+            } catch (_) { rows = null; }
+            const modal = document.createElement('div');
+            modal.id = 'warLogModal'; modal.setAttribute('data-gmt-modal', '');
+            modal.className = 'war-log-ov';   /* (مراجعة A لتسليم 0036) كلاس بالـCSS بدل نسخة inline جديدة — بانتظار المكوّن الموحّد SH-D04 */
+            let body = '';
+            if (!Array.isArray(rows)) body = '<div style="padding:16px;color:#b91c1c">تعذّرت قراءة السجلّ — تحقّق من الاتصال.</div>';
+            else if (!rows.length) body = '<div style="padding:16px;color:#64748b">ما في عمليات مسجّلة لهالكفالة بعد. (السجلّ التفصيلي بلّش من تحديث WAR-F03 — الأقدم بـ«سجلّ الكفالات» العامّ.)</div>';
+            else body = rows.map(x => {
+                const at = String(x.at || '').slice(0, 16).replace('T', ' ');
+                const values = x.old_value != null && x.old_value !== '' && x.new_value != null && x.new_value !== ''
+                    ? escLog(x.old_value) + ' ← ' + escLog(x.new_value) : escLog(x.new_value || x.old_value || '—');
+                return '<div style="border-top:1px solid #e5e7eb;padding:10px 2px;font-size:12px;line-height:1.9">' +
+                    '<b>' + escLog(at) + '</b> · ' + escLog(x.actor || '—') + ' · ' + escLog(x.action || 'عملية') +
+                    '<div><b>' + escLog(x.field || '—') + ':</b> ' + values + '</div>' +
+                    (x.reason ? '<div style="color:#64748b">السبب: ' + escLog(x.reason) + '</div>' : '') + '</div>';
+            }).join('');
+            modal.innerHTML = '<div style="background:#fff;max-width:640px;width:100%;max-height:88vh;overflow:auto;border-radius:14px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.25)">' +
+                '<div style="display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:8px"><b>🕘 سجلّ الكفالة <span dir="ltr">' + escLog(sid) + '</span></b><button type="button" data-x style="border:0;border-radius:8px;background:#f1f5f9;padding:7px 12px;font-weight:800">إغلاق</button></div>' + body + '</div>';
+            modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('[data-x]')) modal.remove(); });
+            document.body.appendChild(modal);
+        }
+
         function openWarrantyClaims(shortId) {
             const row = _allRows.find(r => String(r.short_id) === String(shortId));
             if (!row || !window.GMTWClaims) return;
@@ -503,7 +550,9 @@ window.GMT_INTERNAL = 1;</script>
             const shortId = document.getElementById('cancelWarrantyId').value;
             if (!reason) { document.getElementById('cancelReasonError').classList.remove('hidden'); return; }
             try {
+                const _old = (_allRows.find(r => String(r.short_id) === String(shortId)) || {}); /* (WAR-F03b) حالة ما قبل الإلغاء. */
                 await supabaseUpdateStatus(shortId, 'cancelled', reason);
+                warLog({ action: 'update:warranties', entityId: shortId, entityName: (_old.product_name || '') + ' — ' + (_old.customer_name || ''), field: 'الحالة', oldValue: _old.status === 'cancelled' ? 'ملغاة' : 'فعّالة', newValue: 'ملغاة', reason: reason });
                 closeCancelModal();
                 loadAllWarranties();
             } catch (e) { alert(window.GMTWhy ? GMTWhy.say(e, { what: 'إلغاء الكفالة' })

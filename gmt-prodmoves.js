@@ -180,9 +180,12 @@
       } else if (d.t === 'invoice') {
         var iv = (await rest('invoices?id=eq.' + encodeURIComponent(d.id) + '&select=id,inv_number,branch_name,customer_name,total,sale_type,cashier_name,created_at&limit=1'))[0];
         if (!iv) throw new Error('الفاتورة مو موجودة');
-        var ii = await rest('invoice_items?invoice_id=eq.' + encodeURIComponent(d.id) + '&select=product_id,product_name,qty,unit_price&limit=500') || [];
+        var ii;
+        try { ii = await rest('invoice_items?invoice_id=eq.' + encodeURIComponent(d.id) + '&select=product_id,product_name,qty,unit_price,serials&limit=500') || []; }
+        catch (_) { ii = await rest('invoice_items?invoice_id=eq.' + encodeURIComponent(d.id) + '&select=product_id,product_name,qty,unit_price&limit=500') || []; } /* (WAR-D01c) fallback لقواعد قديمة بلا عمود serials. */
+        function serialCodesOf(x) { var v = x && x.serials; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { v = []; } } return (Array.isArray(v) ? v : []).map(function (z) { return z && (z.code || z); }).filter(Boolean); }
         c.innerHTML = '<div class="pm-dh"><b>فاتورة بيع ' + esc(iv.inv_number || iv.id) + '</b><div class="pm-s">' + esc(iv.branch_name || '') + ' · ' + esc(iv.sale_type || '') + ' · ' + esc(dt(iv.created_at)) + (iv.cashier_name ? ' · ' + esc(iv.cashier_name) : '') + (iv.customer_name ? ' · الزبون ' + esc(iv.customer_name) : '') + '</div></div>' +
-          '<table class="pm-t"><tr><th>المنتج</th><th>الكمّية</th><th>السعر</th></tr>' + ii.map(function (x) { return '<tr' + (String(x.product_id) === S.id ? ' class="me"' : '') + '><td>' + esc(x.product_name || '') + '</td><td dir="ltr">' + fmt(x.qty) + '</td><td dir="ltr">' + fmt(x.unit_price) + '$</td></tr>'; }).join('') + '</table><div class="pm-s" style="margin-top:6px">الإجمالي <b dir="ltr">' + fmt(iv.total) + '$</b></div>';
+          '<table class="pm-t"><tr><th>المنتج</th><th>الكمّية</th><th>السعر</th></tr>' + ii.map(function (x) { var sn = serialCodesOf(x); return '<tr' + (String(x.product_id) === S.id ? ' class="me"' : '') + '><td>' + esc(x.product_name || '') + (sn.length ? '<div dir="ltr" style="font-size:10.5px;color:#475569;word-break:break-all;text-align:right">SN: ' + sn.map(esc).join(' · ') + '</div>' : '') + '</td><td dir="ltr">' + fmt(x.qty) + '</td><td dir="ltr">' + fmt(x.unit_price) + '$</td></tr>'; }).join('') + '</table><div class="pm-s" style="margin-top:6px">الإجمالي <b dir="ltr">' + fmt(iv.total) + '$</b></div>';
       } else if (d.t === 'purchase') {
         var lg = (await rest('import_log?id=eq.' + encodeURIComponent(d.id) + '&select=id,inv_number,supplier,status,created_at,items_snapshot&limit=1'))[0];
         if (!lg) throw new Error('الفاتورة مو موجودة');

@@ -10541,18 +10541,32 @@ window.openLinkedInvoice = async (id) => {
     try {
         const r = await fetch(`${SUPA_URL}/rest/v1/invoices?${q}&select=*`, { headers: SB_HEADERS });
         inv = r.ok ? ((await r.json()) || [])[0] : null;
-        if (inv) { const ri = await fetch(`${SUPA_URL}/rest/v1/invoice_items?invoice_id=eq.${encodeURIComponent(inv.id)}&select=product_name,qty,unit_price,total`, { headers: SB_HEADERS }); items = ri.ok ? (await ri.json()) || [] : []; }
+        if (inv) { const ri = await fetch(`${SUPA_URL}/rest/v1/invoice_items?invoice_id=eq.${encodeURIComponent(inv.id)}&select=product_name,qty,unit_price,total,serials`, { headers: SB_HEADERS }); items = ri.ok ? (await ri.json()) || [] : []; }
     } catch (_) {}
     if (!inv) { showToast('تعذّر العثور على الفاتورة #' + (o.invoice_number || o.invoice_id) + ' — قد تكون حُذفت أو لا اتصال', 'err'); return; }
+    /* (WAR-D02b) قراءة الكفالات المرتبطة بالفاتورة فقط؛ لا تعديل ولا أثر على المخزون أو المبالغ. */
+    const W = window.GMT_DB && GMT_DB.WARRANTY; let wr = [];
+    if (W && W.url && W.key) {
+        const invoiceKeys = [inv.inv_number, inv.id].filter(Boolean).map(x => String(x));
+        if (invoiceKeys.length) {
+            try {
+                const wq = 'invoice_no=in.(' + invoiceKeys.map(encodeURIComponent).join(',') + ')&select=short_id,product_name,expiry_date,status&order=created_at.asc&limit=10';
+                const wres = await fetch(W.url.replace(/\/$/, '') + '/rest/v1/warranties?' + wq, { headers: { apikey: W.key, Authorization: 'Bearer ' + W.key } });
+                if (wres.ok) wr = (await wres.json()) || [];
+            } catch (_) { wr = []; }
+        }
+    }
     const f = n => (Number(n) || 0).toFixed(2);
-    const lines = items.length ? items.map(it => '• ' + (it.product_name || '—') + ' × ' + (Number(it.qty) || 0) + ' — $' + f(it.total != null ? it.total : (Number(it.qty) || 0) * (Number(it.unit_price) || 0))).join('\n') : '(بلا بنود مسجّلة)';
+    const serialCodes = it => (window.GMTSerial && GMTSerial.codesOf) ? GMTSerial.codesOf(it) : []; /* (WAR-D01d) */
+    const lines = items.length ? items.map(it => '• ' + (it.product_name || '—') + ' × ' + (Number(it.qty) || 0) + ' — $' + f(it.total != null ? it.total : (Number(it.qty) || 0) * (Number(it.unit_price) || 0)) + (serialCodes(it).length ? '\n  SN: ' + serialCodes(it).join(' · ') : '')).join('\n') : '(بلا بنود مسجّلة)';
     const paid = inv.paid_amount != null ? Number(inv.paid_amount) : Number(inv.total);
     const k = await GMTAsk.choose(
         'التاريخ: ' + String(inv.created_at || '').replace('T', ' ').slice(0, 16) + '\nالفرع: ' + (inv.branch_name || inv.branch_key || '—') +
         ' · الكاشير: ' + (inv.cashier_name || '—') + '\nالنوع: ' + (inv.sale_type || '—') +
         '\n\nالإجمالي: $' + f(inv.total) + ' · المدفوع: $' + f(paid) + (Number(inv.remaining_amount) > 0 ? ' · المتبقّي: $' + f(inv.remaining_amount) : '') +
-        '\n\nالبنود:\n' + lines,
-        { title: 'فاتورة #' + (inv.inv_number || inv.id), choices: [{ k: 'pos', t: 'افتحها في نقطة البيع — طباعة · كفالة · مرتجع', pri: 1 }, { k: 'x', t: 'إغلاق' }] });
+        '\n\nالبنود:\n' + lines + (wr.length ? '\n\n🛡️ الكفالات:\n' + wr.map(w => '• ' + (w.short_id || '—') + ' — ' + (w.product_name || '') + ' — تنتهي ' + String(w.expiry_date || '—').slice(0, 10) + (w.status === 'cancelled' ? ' (ملغاة)' : '')).join('\n') : ''),
+        { title: 'فاتورة #' + (inv.inv_number || inv.id), choices: [{ k: 'pos', t: 'افتحها في نقطة البيع — طباعة · كفالة · مرتجع', pri: 1 }].concat(wr.filter(w => w.short_id).slice(0, 3).map(w => ({ k: 'w:' + w.short_id, t: '🛡️ افتح الكفالة ' + w.short_id })), [{ k: 'x', t: 'إغلاق' }]) });
+    if (k && String(k).indexOf('w:') === 0) { window.open('guarantee.html?w=' + encodeURIComponent(String(k).slice(2)), '_blank'); return; }
     if (k === 'pos') location.href = 'pos.html?' + new URLSearchParams({ view: String(inv.id), inv: String(inv.inv_number || ''), order: String(o.id) }).toString();
 };
 

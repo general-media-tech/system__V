@@ -44,24 +44,40 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   <div class="top"><a class="btn" href="home.html">→ الرئيسيّة</a><h1>🔎 سجلّ الأجهزة</h1></div>
   <p style="color:var(--mu);font-size:12.5px;margin:0">ابحث عن أيّ جهاز برقمه (IMEI أو الرقم التسلسلي): لمن بِيع · بأيّ فاتورة · من أيّ فرع · كفالته · وتاريخه كاملاً.</p>
   <div class="sb"><input id="q" placeholder="امسح أو الصق أو اكتب الرقم ثمّ Enter" autocomplete="off"><button class="btn" id="cam">📷</button><button class="btn k" id="go">بحث</button></div>
+  <!-- (WAR-D01g) رقم فاتورة البيع للمطابقة الاختيارية مع هوية الجهاز. -->
+  <div class="sb"><input id="inv" placeholder="رقم فاتورة البيع اللي جايبها الزبون (اختياري — للمطابقة)" autocomplete="off" style="direction:ltr"></div>
   <div id="out"><div class="em">اكتب رقم الجهاز للبحث</div></div>
 </div>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function dt(v) { return v ? new Date(v).toLocaleString('ar-SY') : '—'; }
   async function get(db, path) {
     var r = await fetch(db.url + '/rest/v1/' + path, { headers: { apikey: db.key, Authorization: 'Bearer ' + db.key }, cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
   }
+  /* (WAR-D01f) أعمدة محدّدة فقط؛ لا نقرأ صور التوقيع أو بيانات الكفالة الحسّاسة. */
+  var WCOLS = 'id,short_id,customer_name,product_name,serial_no,status,expiry_date,invoice_no';
+  async function warOf(W, like) {
+    if (!W) return { rows: [], err: false };
+    var a = await Promise.all([
+      get(W, 'warranties?serial_no=ilike.' + like + '&select=' + WCOLS + '&limit=20').then(function (r) { return { r: r, ok: true }; }, function () { return { r: [], ok: false }; }),
+      get(W, 'warranties?imei_no=ilike.' + like + '&select=' + WCOLS + '&limit=20').then(function (r) { return { r: r, ok: true }; }, function () { return { r: [], ok: true }; })
+    ]);
+    var seen = {}, rows = [];
+    a[0].r.concat(a[1].r).forEach(function (w) { var k = String(w.short_id || w.id); if (!seen[k]) { seen[k] = 1; rows.push(w); } });
+    return { rows: rows, err: !a[0].ok };
+  }
+  var RES = { pending: 'قيد الفحص', repair: 'إصلاح', replace: 'استبدال', refund: 'استرجاع المبلغ', rejected: 'رُفض (خارج الضمان)' };
   var ST = { sold: ['مبيع', 'g'], in_stock: ['بالمخزون', 'o'], returned: ['مرتجع', 'o'], warranty: ['بالكفالة/الصيانة', 'o'], void: ['ملغى', 'r'] };
   async function search(raw) {
     raw = String(raw || '').trim(); if (!raw) return;
     var p = GMTSerial.parse(raw), codes = p.candidates.map(function (c) { return c.code; });
     if (!codes.length) codes = [GMTSerial.norm(raw)];
     var M = GMT_DB.MAIN, W = GMT_DB.WARRANTY;
+    var invQ = String(($('inv') && $('inv').value) || '').trim().replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x660); }).toUpperCase(); /* (WAR-D01g) */
     $('out').innerHTML = '<div class="em">جارٍ البحث…</div>';
     var html = '';
     for (var i = 0; i < codes.length; i++) {
@@ -69,29 +85,70 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
       var res = await Promise.all([
         get(M, 'gmt_serials?code=eq.' + encodeURIComponent(code) + '&select=*').catch(function () { return []; }),
         get(M, 'invoice_items?serials=cs.' + encodeURIComponent(JSON.stringify([{ code: code }])) + '&select=invoice_id,product_name,qty,unit_price,created_at').catch(function () { return []; }),
-        W ? get(W, 'warranties?or=(serial_no.ilike.' + like + ',imei_no.ilike.' + like + ')&select=id,warranty_number,customer_name,product_name,serial_no,imei_no,status,purchase_date,expiry_date,invoice_no,branch_name&limit=20').catch(function () { return []; }) : []
+        warOf(W, like)
       ]);
-      var S = res[0], II = res[1], WW = res[2];
-      if (!S.length && !II.length && !WW.length) { html += '<div class="card r"><div class="hd" dir="ltr" style="text-align:right">' + esc(code) + '</div><div class="kv">لا سجلّ لهذا الرقم في النظام (لا بيع ولا كفالة).</div></div>'; continue; }
+      var S = res[0], II = res[1], WR = res[2], WW = WR.rows;
+      var sids = WW.map(function (w) { return w.short_id; }).filter(Boolean);
+      var CL = (W && sids.length) ? await get(W, 'warranty_claims?warranty_short_id=in.(' + sids.map(encodeURIComponent).join(',') + ')&voided=not.is.true&select=warranty_short_id,received_at,resolution,replacement_serial,delivered_at&order=received_at.asc').catch(function () { return []; }) : [];
+      /* (مراجعة الجلسة A لتسليم 0036) رقم البديل بينحفظ متل ما انكتب (بشرطات/مسافات) والبحث بيوحّده (REPL-99 ⇐ REPL99) ⇐ منفتّش بالشكلين */
+      var rawQ = String(raw || '').trim(), RPq = function (lk) { return get(W, 'warranty_claims?replacement_serial=ilike.' + lk + '&voided=not.is.true&select=warranty_short_id,received_at,delivered_at&limit=10').catch(function () { return []; }); };
+      var RP = W ? await RPq(like) : [];
+      if (W && !RP.length && rawQ && rawQ.toUpperCase() !== code) RP = await RPq(encodeURIComponent('*' + rawQ + '*'));
+      if (WR.err) html += '<div class="card"><div class="kv">تعذّر الوصول لقاعدة الكفالات — باقي السجلّ ظاهر. أعد البحث بعد شوي.</div></div>';
+      if (!S.length && !II.length && !WW.length && !RP.length) {
+        var missingMessage = WR.err
+          ? 'ما ظهر سجلّ بيع أو بند فاتورة لهذا الرقم، وتعذّر فحص الكفالة لأنّ قاعدة الكفالات لم تستجب.'
+          : 'لا سجلّ لهذا الرقم في النظام (لا بيع ولا كفالة).';
+        html += '<div class="card r"><div class="hd" dir="ltr" style="text-align:right">' + esc(code) + '</div><div class="kv">' + missingMessage + '</div></div>';
+        continue;
+      }
+      /* (WAR-D01g) شارة المطابقة تسبق بقية بطاقات هذا الجهاز. */
+      var piece = '';
+      if (invQ) {
+        var hit = S.some(function (s) { return String(s.sale_inv_number || '').trim().toUpperCase() === invQ; }) || WW.some(function (w) { return String(w.invoice_no || '').trim().toUpperCase() === invQ; });
+        if (hit) piece += '<div class="card g" data-match="ok"><div class="hd">✅ هوية الجهاز مطابقة لسجلّ البيع</div><div class="kv">الرقم <span dir="ltr">' + esc(code) + '</span> مسجّل على الفاتورة <b dir="ltr">' + esc(invQ) + '</b>.</div></div>';
+        else if (RP.length) piece += '<div class="card o" data-match="repl"><div class="hd">🔁 الجهاز مو على الفاتورة — بس مسجّل كجهاز بديل بالكفالة</div><div class="kv">راجع سطر «🔁 بديل» تحت قبل أيّ مرتجع أو استبدال.</div></div>';
+        else {
+          var found = S.map(function (s) { return String(s.sale_inv_number || '').trim(); }).filter(Boolean).filter(function (v, n, a) { return a.indexOf(v) === n; });
+          piece += '<div class="card r" data-match="no"><div class="hd">⚠️ الجهاز لا يطابق الرقم المسجّل في الفاتورة <span dir="ltr">' + esc(invQ) + '</span></div><div class="kv">لا تعتبره احتيالاً قبل المراجعة: ممكن يكون استبدال قديم أو تعديل موثّق. الجهاز مسجّل على: ' + esc(found.length ? found.join(' · ') : 'ما في سجلّ بيع لهالرقم') + '.<br><b>ما في مرتجع ولا استبدال لهالجهاز قبل موافقة الأدمن.</b></div></div>';
+        }
+      }
       S.forEach(function (s) {
         var st = ST[s.status] || [s.status, ''];
-        html += '<div class="card ' + st[1] + '" data-dev="' + esc(s.code) + '"><div class="hd"><span dir="ltr">' + esc(s.code) + '</span> · ' + (s.kind === 'imei' ? 'IMEI' : 'S/N') + ' · ' + esc(st[0]) + '</div><div class="kv">' +
+        piece += '<div class="card ' + st[1] + '" data-dev="' + esc(s.code) + '"><div class="hd"><span dir="ltr">' + esc(s.code) + '</span> · ' + (s.kind === 'imei' ? 'IMEI' : 'S/N') + ' · ' + esc(st[0]) + '</div><div class="kv">' +
           '📦 <b>' + esc(s.product_name || '—') + '</b>' + (s.product_id ? ' <a href="inventory.html?pid=' + encodeURIComponent(s.product_id) + '&view=mov" target="_blank" rel="noopener">📜</a>' : '') + '<br>' +
           (s.sale_inv_number ? '🧾 فاتورة البيع: <b dir="ltr">' + esc(s.sale_inv_number) + '</b> · ' + dt(s.sold_at) + '<br>' : '') +
           (s.customer_name || s.customer_phone ? '👤 ' + esc(s.customer_name || '') + ' <span dir="ltr">' + esc(s.customer_phone || '') + '</span><br>' : '') +
           (s.branch_key ? '🏪 ' + esc(s.branch_key) + '<br>' : '') + (s.purchase_ref ? '🛒 شراء: ' + esc(s.purchase_ref) + '<br>' : '') +
           '</div>' + ((s.history || []).length ? '<div class="tl">' + s.history.map(function (h) { return '<div>' + dt(h.at) + ' · ' + esc({ sold: 'بِيع', in_stock: 'دخل المخزون', returned: 'أُرجع', transfer: 'نُقل' }[h.ev] || h.ev) + (h.ref ? ' · ' + esc(h.ref) : '') + (h.by ? ' · ' + esc(h.by) : '') + '</div>'; }).join('') + '</div>' : '') + '</div>';
       });
-      if (II.length && !S.length) html += '<div class="card o"><div class="hd">بنود فواتير تحمل الرقم ' + esc(code) + '</div><div class="kv">' + II.map(function (x) { return '🧾 ' + esc(x.product_name) + ' · ' + dt(x.created_at); }).join('<br>') + '</div></div>';
-      if (WW.length) html += '<div class="card g" data-war><div class="hd">🛡️ الكفالات (' + WW.length + ')</div><div class="kv">' + WW.map(function (w) { return '<b>' + esc(w.warranty_number || ('#' + w.id)) + '</b> · ' + esc(w.product_name || '') + ' · ' + esc(w.customer_name || '') + ' · ' + esc(w.status || '') + ' · حتى ' + esc(w.expiry_date || '—') + (w.invoice_no ? ' · فاتورة ' + esc(w.invoice_no) : ''); }).join('<br>') + '</div></div>';
+      if (II.length && !S.length) piece += '<div class="card o"><div class="hd">بنود فواتير تحمل الرقم ' + esc(code) + '</div><div class="kv">' + II.map(function (x) { return '🧾 ' + esc(x.product_name) + ' · ' + dt(x.created_at); }).join('<br>') + '</div></div>';
+      if (WW.length) {
+        piece += '<div class="card g" data-war><div class="hd">🛡️ الكفالات (' + WW.length + ')</div><div class="kv">' + WW.map(function (w) {
+          var num = esc(w.short_id || ('#' + w.id)), link = w.short_id ? '<a href="guarantee.html?w=' + encodeURIComponent(w.short_id) + '" target="_blank" rel="noopener" dir="ltr">' + num + '</a>' : '<b dir="ltr">' + num + '</b>';
+          var status = ({ active: 'فعّالة', cancelled: 'ملغاة' })[w.status] || w.status || '—';
+          var claims = CL.filter(function (c) { return String(c.warranty_short_id) === String(w.short_id); }).map(function (c) {
+            return '<div>🛠️ ' + dt(c.received_at) + ' · ' + esc(RES[c.resolution] || c.resolution || '—') + (c.replacement_serial ? ' · البديل: <span dir="ltr">' + esc(c.replacement_serial) + '</span>' : '') + (c.delivered_at ? ' · تسلّمه الزبون ' + dt(c.delivered_at) : '') + '</div>';
+          }).join('');
+          return '<div style="padding:3px 0">' + link + ' · ' + esc(w.product_name || '') + ' · ' + esc(w.customer_name || '') + ' · ' + esc(status) + ' · حتى ' + esc(w.expiry_date || '—') + (w.invoice_no ? ' · فاتورة ' + esc(w.invoice_no) : '') + (claims ? '<div class="tl">' + claims + '</div>' : '') + '</div>';
+        }).join('') + '</div></div>';
+      }
+      if (RP.length) piece += RP.map(function (x) {
+        var link = x.warranty_short_id ? '<a href="guarantee.html?w=' + encodeURIComponent(x.warranty_short_id) + '" target="_blank" rel="noopener" dir="ltr">' + esc(x.warranty_short_id) + '</a>' : 'كفالة غير محدّدة';
+        return '<div class="card o" data-repl><div class="hd">🔁 هالجهاز بديل</div><div class="kv">ركّبناه ضمن الكفالة ' + link + ' بتاريخ ' + dt(x.received_at) + (x.delivered_at ? ' · تسلّمه الزبون ' + dt(x.delivered_at) : '') + '.</div></div>';
+      }).join('');
+      html += piece;
     }
     if (p.candidates.length > 1) html = '<div class="card o"><div class="kv">القراءة فيها أكثر من رقم — عُرض كلٌّ منها.</div></div>' + html;
     $('out').innerHTML = html;
   }
   $('go').onclick = function () { search($('q').value); };
   $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); search($('q').value); } });
+  $('inv').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); search($('q').value); } }); /* (WAR-D01g) */
   $('cam').onclick = function () { if (window.GMTScan && GMTScan.camera) GMTScan.camera(function (c) { $('q').value = c; search(c); }, { title: 'امسح رقم الجهاز' }); };
-  var qq = new URLSearchParams(location.search).get('q'); if (qq) { $('q').value = qq; search(qq); }
+  var params = new URLSearchParams(location.search), qq = params.get('q'), invp = params.get('inv');
+  if (invp) $('inv').value = invp; /* (WAR-D01g) */
+  if (qq) { $('q').value = qq; search(qq); }
   window.GMTDeviceLookup = { search: search };
 })();
 </script>

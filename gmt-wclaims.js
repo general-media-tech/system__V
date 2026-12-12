@@ -137,6 +137,10 @@
       try {
         if (editing) await req('PATCH', 'warranty_claims?id=eq.' + encodeURIComponent(editing.id), body);
         else await req('POST', 'warranty_claims', Object.assign(body, { created_by: who || null }));
+        /* (WAR-F03c) سجلّ قبل/بعد على الكفالة نفسها؛ لا نمرّر تقرير الفحص أو رقم الاستبدال. */
+        try {
+          if (global.GMTOpLog && GMTOpLog.log) GMTOpLog.log({ action: 'update:warranties', entity: 'warranties', entityId: sid, entityName: 'كفالة ' + sid, field: editing ? 'تحديث استخدام الضمان' : 'استخدام ضمان جديد', oldValue: editing ? ((RES[editing.resolution] || editing.resolution || '') + (editing.consumed ? ' · استُفيد' : '')) : null, newValue: (RES[body.resolution] || body.resolution) + (body.consumed ? ' · استُفيد' : '') + ' · استلام ' + dmy(body.received_at) + (body.delivered_at ? ' · تسليم ' + dmy(body.delivered_at) : ''), reason: body.complaint ? String(body.complaint).slice(0, 120) : null });
+        } catch (_) {}
         await load(); close(); if (onDone) try { onDone(); } catch (_) {}
       } catch (err) { busy = false; bad('تعذّر الحفظ: ' + (err.message || err)); }
     });

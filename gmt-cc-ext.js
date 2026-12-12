@@ -595,12 +595,20 @@
     return n;
   }
   var RECV = {}, RECV_AT = 0, RECV_SIG = '', RECV_HTML = ''; // (seq A1753) رفعات الصندوق حسب الحزمة — مصدر الحقيقة مو ذاكرة الجهاز
+  /* (seq A1769 «الخطط اللي انا سلمت نتيجتها هون عدلها انها هنيك») سجلّ الحزم بالمستودع (data/cc_packages.json ⇐ D.packages) مصدر حقيقة تاني:
+     حزمة الجلسة راجعتها/دمجتها/لغتها ⇐ بتنعرض «وصلت» حتى لو انرفعت بالمحادثة مو بالصندوق — بالرقم (GMT-PKG-0036) لأنّ اللاحقة ممكن تختلف */
+  var REG_ST = { verified: '✅ اندمجت', needs_fix: '🔁 وصلت — رجعت بتعليمات تصحيح', review: '🔎 وصلت — عم تتراجع', dropped: '⛔ وصلت — انلغت', rejected: '⛔ وصلت — انرفضت' };
+  function regOf(p) {
+    var D = H().D, n = pkgNo(p.id || p.package || ''); if (!n) return null;
+    var hit = null; ((D && D.packages) || []).forEach(function (r) { if (pkgNo(r.package) === n && REG_ST[r.state]) hit = r; });
+    return hit;
+  }
   function planState(code) {
     var R = (H().D.readiness || {})[code] || { deleg: [] }, P = load(), sent = {}, open = [], back = [], up = [];
     Object.keys(P).forEach(function (k) {
       var p = P[k]; if (p.tool !== code || (p.created || '') < ERA || p.state === 'rejected' || p.state === 'superseded') return;
       if (p.state !== 'ready') (p.items || []).forEach(function (i) { sent[i] = 1; });
-      if (RECV[p.id]) { up.push(p); return; }
+      if (RECV[p.id] || regOf(p)) { up.push(p); return; }   /* (A1769) اللي رفعته بالمحادثة وسجّلته الجلسة بالسجلّ = وصل (مو «ناطر نتيجته») */
       if (p.state === 'external' || p.state === 'stale') open.push(p); else if (p.state !== 'ready') back.push(p);
     });
     return { all: R.deleg, fresh: R.deleg.filter(function (i) { return !sent[i]; }), open: open, back: back, up: up };
@@ -627,6 +635,8 @@
     });
     (st.up || []).forEach(function (p) {
       var rs = RECV[p.id] || [], last = rs[0] || {}, picked = rs.filter(function (r) { return r.picked_at; })[0];
+      var rg = regOf(p);
+      if (!rs.length && rg) { out.push('<div class="row" data-sup-done data-sup-reg style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center"><span class="chip" style="background:#dcfce7;color:#166534">' + esc(REG_ST[rg.state]) + ' · استلمتها الجلسة ' + esc(rg.session || '') + ' (من المحادثة)' + ((rg.note || ((rg.history || []).slice(-1)[0] || {}).note) ? ' · ' + esc(String(rg.note || (rg.history || []).slice(-1)[0].note).slice(0, 90)) : '') + '</span></div>'); return; }
       out.push('<div class="row" data-sup-done style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center"><span class="chip" style="background:#dcfce7;color:#166534">✅ رفعتها وانحفظت · ' + esc(last.file_name || '') + ' · ' + esc(C.ago(last.uploaded_at)) +
         (rs.length > 1 ? ' · ' + rs.length + ' نسخ' : '') + ' · ' + (picked ? 'استلمتها ' + esc(picked.picked_by || 'الجلسة') : '⏳ ناطرة جلستها تسحبها') + '</span>' +
         '<label class="btn" style="cursor:pointer">⬆️ رفع نسخة مصحّحة<input type="file" data-sup multiple accept=".zip,.html,.js,.json,.md,.css" hidden></label></div>');

@@ -120,7 +120,21 @@
     w.style.cssText = 'position:fixed;inset:0;z-index:99995;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';
     w.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:720px;padding:16px;text-align:center;color:#64748b">جارٍ التحميل…</div>';
     w.setAttribute('data-gmt-modal', ''); document.body.appendChild(w);
-    w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('[data-pi-x]')) w.remove(); var s = e.target.closest('[data-pi-sec]'); if (s) { var b = s.nextElementSibling; b.style.display = b.style.display === 'none' ? '' : 'none'; s.querySelector('i').textContent = b.style.display === 'none' ? '▸' : '▾'; } });
+    w.addEventListener('click', function (e) {
+      var docBtn = e.target.closest('[data-pi-doc]');
+      if (docBtn) {
+        e.preventDefault();
+        var docId = docBtn.getAttribute('data-pi-doc');
+        var doc = docs.find(function (d) { return String(d.id) === String(docId); });
+        if (doc && g.GMTPoDocs && typeof g.GMTPoDocs.openDoc === 'function') g.GMTPoDocs.openDoc(doc);
+        else if (typeof g.toast === 'function') g.toast('المستند غير متاح للفتح حالياً', 'err');
+        else if (typeof g.alert === 'function') g.alert('المستند غير متاح للفتح حالياً');
+        return;
+      }
+      if (e.target === w || e.target.closest('[data-pi-x]')) { w.remove(); return; }
+      var s = e.target.closest('[data-pi-sec]');
+      if (s) { var b = s.nextElementSibling; b.style.display = b.style.display === 'none' ? '' : 'none'; s.querySelector('i').textContent = b.style.display === 'none' ? '▸' : '▾'; }
+    });
     try {
       var p = pid ? ((await get('products?id=eq.' + encodeURIComponent(pid) + '&select=*')) || [])[0] : null;
       var cols = (await get('inv_columns?select=key_name,display_name,include_in_total&order=sort_order.asc').catch(function () { return []; })) || [];
@@ -128,6 +142,9 @@
       var pur = pid ? ((await get('import_log?select=id,inv_number,inv_type,supplier,supplier_id,inv_date,status,items_snapshot,created_at&order=created_at.desc&limit=1000').catch(function () { return []; })) || []) : [];
       /* (PUR-R13a) سجلّ التعديلات metadata فقط — لا old_value/new_value ولا أسعار. وفشل الصلاحية لا يعطّل النافذة. */
       var audit = pid ? ((await get('gmt_audit?entity=eq.products&entity_id=eq.' + encodeURIComponent(pid) + '&select=at,actor,action,field&order=at.desc&limit=15').catch(function () { return []; })) || []) : [];
+      /* (PUR-R13b) مستندات فاتورة البند الحالي فقط؛ لا نعتمد على وجود ربط المنتج. */
+      var docs = (o.invId != null && g.GMTPoDocs && typeof g.GMTPoDocs.list === 'function') ? (await g.GMTPoDocs.list({ invoice_id: o.invId }).catch(function () { return []; })) : [];
+      docs = docs.filter(function (d) { return !d.voided; });
       var line = o.line || null, A = analyze(p || {}, line, pur, { invId: o.invId, at: o.at, supplier: o.supplier });
       var stock = cols.filter(function (c) { return c.include_in_total; }).map(function (c) { return { n: c.display_name || c.key_name, q: Number(p && p[c.key_name]) || 0 }; }).filter(function (x) { return x.q; });
       var total = stock.reduce(function (s, x) { return s + x.q; }, 0), specs = obj(p && p.specs);
@@ -203,6 +220,14 @@
           var checked = p.specs_checked_at ? '<div style="font-size:11px;color:#64748b;margin-bottom:5px">آخر فحص مواصفات: ' + esc(String(p.specs_checked_at).slice(0, 10)) + (p.specs_checked_by ? ' — ' + esc(p.specs_checked_by) : '') + '</div>' : '';
           return sec('🕘 سجل التحديثات', checked + table, false);
         })() : '') +
+        (o.invId != null && g.GMTPoDocs && typeof g.GMTPoDocs.list === 'function' ? sec('📎 مستندات هالفاتورة (' + docs.length + ')', docs.length ? docs.map(function (d) {
+          var kind = (g.GMTPoDocs.KIND && g.GMTPoDocs.KIND[d.kind]) || ['📄', 'مستند'];
+          return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #f1f5f9;padding:7px 0">' +
+            '<span aria-hidden="true">' + esc(kind[0] || '📄') + '</span>' +
+            '<span style="flex:1;min-width:120px;overflow-wrap:anywhere;font-weight:700">' + esc(d.name) +
+            '<small style="display:block;color:#64748b;font-weight:500">' + esc(kind[1] || '') + ' · ' + esc(g.GMTPoDocs.sizeTxt ? g.GMTPoDocs.sizeTxt(d.size) : '') + '</small></span>' +
+            '<button type="button" data-pi-doc="' + esc(d.id) + '" title="فتح المستند" style="border:1px solid #d1d5db;background:#fff;border-radius:8px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer">فتح</button></div>';
+        }).join('') : '<div style="font-size:12px;color:#64748b;padding:6px 0">ما في مستندات مرفوعة لهالفاتورة — ارفعها من 📎 بالفاتورة.</div>', false) : '') +
         (p ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px"><a href="inventory.html?pid=' + encodeURIComponent(p.id) + '&view=det" target="_blank" rel="noopener" style="background:#0f1219;color:#fff;border-radius:10px;padding:8px 12px;font-weight:900;font-size:13px;text-decoration:none">📂 ملفّ المنتج الكامل</a>' +
           '<a href="inventory.html?pid=' + encodeURIComponent(p.id) + '&view=mov" target="_blank" rel="noopener" style="border:1.5px solid #e5e7eb;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px;text-decoration:none;color:#0f1219">📜 الحركة</a>' +
           '<a href="inventory.html?pid=' + encodeURIComponent(p.id) + '&view=edit" target="_blank" rel="noopener" style="border:1.5px solid #e5e7eb;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px;text-decoration:none;color:#0f1219">✏️ تعديل المنتج</a></div>' : '') +

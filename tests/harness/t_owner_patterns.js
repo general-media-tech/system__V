@@ -293,5 +293,8 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 /* ── P57 (A1768 · حزمة GMT-PKG-0039 SH): بنود بتلمس ملفّات محميّة/قرار معماري/ملفّ مو موجود انعطت لعامل خارجي ⇐ ما قدر يعمل شي */
 { const b = fs.readFileSync(path.join(ROOT, 'tools/cc_build.py'), 'utf8');
   ok(b.includes('بيلمس ملفّ محمي') && b.includes('قرار معماري (دمج/تقسيم/توحيد') && b.includes('بيسمّي ملفّ مو موجود'), 'P57: المولّد بيمنع تفويض بند محمي/معماري/ملفّه ناقص'); }
+/* ── P58 (A1769 «الخطط اللي انا سلمت نتيجتها هون عدلها انها هنيك»): تسليم انرفع بالمحادثة وسجّلته الجلسة ⇐ المركز ما بيطلب رفعه مرّة تانية */
+{ const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8');
+  ok(/RECV\[p\.id\] \|\| regOf\(p\)/.test(x) && x.includes('data-sup-reg'), 'P58: الحزمة المسجّلة بالسجلّ (دمج/تصحيح/إلغاء) بتنعرض «وصلت» مو «ناطر نتيجته»'); }
 
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
