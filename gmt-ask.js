@@ -103,6 +103,7 @@
       ov.className = 'gmtask-ov';
       ov.setAttribute('role', 'dialog');
       ov.setAttribute('aria-modal', 'true');
+      ov.setAttribute('data-gmt-modal', '');   /* (SALES-F02 · t_sales_finish ⑦) زرّ رجوع الهاتف بيسكّرها = إلغاء (الملحق «ح» ١) */
 
       var ic = ICONS[opts.icon || 'info'] || ICONS.info;
       var bx = document.createElement('div');
@@ -174,6 +175,7 @@
         setTimeout(function () { try { ov.remove(); } catch (_) {} }, 180);
         resolve(val);
       }
+      ov._gmtClose = function () { close(opts.kind === 'confirm' ? false : ((opts.kind === 'prompt' || opts.kind === 'choose' || opts.kind === 'form') ? null : undefined)); try { ov.remove(); } catch (_) {} };
 
       var okBtn = document.createElement('button');
       okBtn.className = 'gmtask-b pri';
