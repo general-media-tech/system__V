@@ -55,6 +55,18 @@
   /* القواعد العامّة لما لا يتوقّف على الموديل: [القسم الأعلى · الفرعي · [[قسم المقترح الأعلى، الفرعي، نمط اسم اختياري]]] */
   /* ستاند حقيقي: اسمه ستاند/Stand — وليس عصا سيلفي أو رينغ لايت (Q05s · Q07 · Q11s) ولا ذراعاً أو مونوبود */
   var STAND = { test: function (n) { n = String(n || ''); return /ستاند|stand/i.test(n) && !/ring|رينغ|حلق|selfie|سيلفي|عصا|^\s*q\d/i.test(n); } };
+  /* (المالك seq A1741 حرفياً: «لما عم تعرض اضاءه مثلا لوحيه عرض معها بالمقابل ستاندات اول شيء ستاند 1.6 م ثم ستاند 2.1 ثم الاثقل فالثقل
+       اما اذا كانت القطعه فيها سوفت بوكس فعرض 2.1 ثم ال 280 ثم الاخف فالاخف») — ترتيب واحد لكلّ مكان بيقترح ستاند إضاءة */
+  function standH(n) { n = String(n || ''); var m = n.match(/(\d)[.,](\d)\s*(?:م|m)/i); if (m) return +m[1] * 100 + +m[2] * 10; m = n.match(/\b(1\d\d|2\d\d|3\d\d)\s*(?:cm|سم)?/i); return m ? +m[1] : 0; }
+  function standSort(list, soft) {
+    var first = soft ? [210, 280] : [160, 210];
+    return list.slice().sort(function (a, b) {
+      var ia = first.indexOf(standH(a.name)), ib = first.indexOf(standH(b.name)); ia = ia < 0 ? 9 : ia; ib = ib < 0 ? 9 : ib;
+      if (ia !== ib) return ia - ib;
+      var d = (parseFloat(a.price || 0) - parseFloat(b.price || 0)) * (soft && ia === 9 ? -1 : 1);   /* لوح ⇐ الأثقل فالأثقل · سوفت ⇐ الأخفّ فالأخفّ · بنفس الطول ⇐ العادي قبل الستانلس */
+      return d || ((b.images || []).length ? 1 : 0) - ((a.images || []).length ? 1 : 0);
+    });
+  }
   var RULES = [
     /* (المالك seq 783 «شو علاقة Q07 وQ05s بـ660 برو؟ … إمّا شاحن وبطارية») الطقم = ما يحتاجه المنتج ليعمل، لا منتجات مشابهة:
        ستاند إضاءة حقيقي (اسمه ستاند/Stand — لا عصا سيلفي ولا رينغ لايت مصنّفة خطأً تحت «ستاندات») · والبطارية والشاحن لما يعمل بالبطارية */
@@ -90,6 +102,9 @@
       best(P.filter(function (p) { return KB.intentHit(kbShape(p), it); }), n || 1);
     };
     var codes = mcodes(nm);
+    var SOFTY = /سوفت|softbox|octa|اوكتا|بالون|deep|parabolic|بارابول/i;
+    var hasSoft = function () { return SOFTY.test(nm) || out.some(function (p) { return SOFTY.test(p.name || ''); }); };
+    var stands = function (n) { standSort(P.filter(function (p) { return inSub(p, 'إضاءة الاستوديو', 'ستاندات') && STAND.test(p.name); }), hasSoft()).slice(0, n || 2).forEach(push); };
 
     /* ── الدرونات: ملحقات موديلها نفسه فقط ── */
     if (/الدرونات/.test(top) && /^درونات$/.test(sub)) {
@@ -160,7 +175,7 @@
         }), tsp ? 1 : 3);
       } else if (fk === 'studio') {
         best(P.filter(function (p) { return inSub(p, 'إضاءة الاستوديو', 'سوفت بوكس ومعدّلات'); }), 1);
-        best(P.filter(function (p) { return inSub(p, 'إضاءة الاستوديو', 'ستاندات'); }), 1);
+        stands(2);
       }
       return out;
     }
@@ -194,7 +209,8 @@
         ['octa', 'rect', 'ball', 'round', 'deep'].forEach(function (k) { if (byShape[k] && out.length < 5) { push(byShape[k]); sizes[size(byShape[k])] = 1; } });
         big.forEach(function (p) { if (out.length < 5 && !sizes[size(p)]) { sizes[size(p)] = 1; push(p); } });
       }
-      best(P.filter(function (p) { return inSub(p, 'إضاءة الاستوديو', 'ستاندات') && STAND.test(p.name); }), 1);           /* الستاند */
+      if (out.length > 4) out.length = 4;   /* مكان لستاندين */
+      stands(2);                                                                                                        /* الستاند (A1741) */
       /* بطارية NP-F فقط لما يذكر توافقُه NP-F (لا لـZU60 الذي يعمل بمقبض «بور غريب» ولا لما بطاريته مدمجة) */
       if (/np-?f|f550|f750|f970/.test(pc))
         best(P.filter(function (p) { return inSub(p, 'إكسسوارات الكاميرا', 'بطاريات وشواحن') && /F550|F570|NP-?F|light batt/i.test(p.name || ''); }), 1);
@@ -209,6 +225,7 @@
     var hasStand = /عصا|selfie|سيلفي|tripod|ترايبود|^\s*q\d/i.test(prod.name || '');
     if (rule) rule[2].forEach(function (r) {
       if (hasStand && /ترايبود ذكي|هولدرات ومساند/.test(r[1])) return;
+      if (r[0] === 'إضاءة الاستوديو' && r[1] === 'ستاندات') { stands(2); return; }   /* (A1741) ترتيب الستاندات */
       best(P.filter(function (p) {
         if (!inSub(p, r[0], r[1]) || (r[2] && !r[2].test(p.name || ''))) return false;
         if (/لايتن|lightning|ايفون|iphone/i.test(AR(p.name)) && !/lightning|لايتن|ايفون|iph/.test(ptxt)) return false;   /* وصلة آيفون لمن يذكر آيفون فقط */
@@ -227,15 +244,15 @@
     if (!cs.some(function (c) { return LIGHT_TOP.test(c[0] || ''); }) || NOT_LIGHT.test(prod.name || '')) return out;
     if (cs.some(function (c) { return c[1] === 'فلاشات'; }) && flashKind(prod.name) !== 'studio') return out;
     if (out.some(function (p) { return STAND.test(p.name); })) return out;
-    var st = (ctx.products || []).filter(function (p) { return p.id !== prod.id && parseFloat(p.price || 0) > 0 && STAND.test(p.name) && (p.category_ids && p.category_ids.length ? p.category_ids : [p.category_id]).map(catPath).some(function (c) { return c[1] === 'ستاندات'; }); })
-      .sort(function (a, b) { return (((b.images || []).length ? 100 : 0) - parseFloat(b.price || 0) / 100) - (((a.images || []).length ? 100 : 0) - parseFloat(a.price || 0) / 100); })[0];
-    if (!st) return out;
-    if (out.length >= 6) out = out.slice(0, 5);
-    out.push(st); return out;
+    var soft = /سوفت|softbox|octa|اوكتا|بالون/i.test(prod.name || '') || out.some(function (p) { return /سوفت|softbox|octa|اوكتا|بالون/i.test(p.name || ''); });
+    var st = standSort((ctx.products || []).filter(function (p) { return p.id !== prod.id && parseFloat(p.price || 0) > 0 && STAND.test(p.name) && (p.category_ids && p.category_ids.length ? p.category_ids : [p.category_id]).map(catPath).some(function (c) { return c[1] === 'ستاندات'; }); }), soft).slice(0, 2);
+    if (!st.length) return out;
+    if (out.length > 6 - st.length) out = out.slice(0, 6 - st.length);
+    return out.concat(st);
   }
   function complementsAll(prod, ctx) { return withStand(prod, ctx, complements(prod, ctx)); }
 
-  var api = { complements: complementsAll, droneModels: droneModels, fitsCode: fitsCode, mcodes: mcodes, flashKind: flashKind, DRONE_NO: DRONE_NO };
+  var api = { complements: complementsAll, standSort: standSort, standH: standH, droneModels: droneModels, fitsCode: fitsCode, mcodes: mcodes, flashKind: flashKind, DRONE_NO: DRONE_NO };
   g.GMTKit = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
