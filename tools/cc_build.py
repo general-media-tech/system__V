@@ -788,7 +788,9 @@ def tool_files(t):
     for f in re.findall(r'([\w\u0600-\u06FF-]+\.(?:html|js|py|sql)|gmt-[a-z0-9-]+)', t['files']):
         f = re.sub(r'^[\u0600-\u06FF]+\u0640(?=[A-Za-z])', '', f)   # «لـinventory.html» ⇐ inventory.html
         f = f if '.' in f else f + '.js'
-        if f not in out:
+        # (seq A1715/A1725 · 404 «gmt-carrier.js?cc=» و«gmt-shell.js?cc=» بمركز القيادة) ملفّ مذكور بالخطّة وما إله وجود (مخطَّط أو اسم مختصر)
+        #   ⇐ ما بيدخل قائمة ملفّات الحزمة — المركز كان يطلبه من الموقع للفحص ⇒ 404 ⇒ «خطأ حرج»
+        if f not in out and os.path.exists(os.path.join(ROOT, f)):
             out.append(f)
     return out
 
