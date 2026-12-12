@@ -143,7 +143,7 @@ def main():
         sys.exit('ما في حزمة بهالرقم بالسجلّ')
     print(json.dumps(record({'package': a.package, 'state': a.cmd, 'note': a.note}), ensure_ascii=False))
     if a.cmd == 'verified':   # --items = البنود اللي انعملت فعلاً (الافتراضي: كلّ بنود الحزمة) · --partial = الجزئي
-        d = mark_plan_done(a.items or state_by_package()[a.package]['items'], a.package, a.note)
+        d = mark_plan_done(a.items or ([] if a.partial else state_by_package()[a.package]['items']), a.package, a.note)   # (A1755) --partial وحدها ما بتعلّم الكلّ ✅
         dp = mark_plan_done(a.partial, a.package, a.note, True)
         print('✅ بالخطّة:', ' '.join(d) or '—', '· 🟡', ' '.join(dp) or '—')
     return 0
