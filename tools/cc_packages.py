@@ -5,7 +5,8 @@
 
   python3 tools/cc_packages.py issued  --plan STO --items STO-D17 [--package ID] [--baseline SHA] [--note ..]
                                         ← المالك قال «نزّلتها/بعتّها» ⇐ البنود صارت «عند Claude العادي»
-  python3 tools/cc_packages.py verified --package ID [--note ..]   ← بعد الدمج + الاختبارات ⇐ «منجز ومتحقّق»
+  python3 tools/cc_packages.py verified --package ID [--items المنجز…] [--partial الجزئي…] [--note ..]   ← بعد الدمج + الاختبارات ⇐ «منجز ومتحقّق» + البنود ✅ بالخطّة (A1735)
+  python3 tools/cc_packages.py markdone --package ID --items … [--partial …]   ← تعليم متأخّر بالخطّة بس
   python3 tools/cc_packages.py dropped  --package ID --note سبب    ← انلغت (البنود بترجع قابلة للتفويض)
   python3 tools/cc_packages.py list                                ← آخر حالة لكلّ حزمة
   (cc_review_delivery.py بيسجّل لحاله نتيجة كلّ استلام: review · needs_fix · rejected · waiting)
@@ -78,14 +79,45 @@ def next_number(d=None):
     return n + 1
 
 
+PLAN_DOC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs', 'الخطط', 'حسب_الأداة.md')
+
+
+def mark_plan_done(items, package, note='', partial=False):
+    """(المالك seq A1735 حرفياً: «في كل جلسه انت حدث مركز القياده شو المنجازه») الحزمة اللي اتحقّقت ⇐ بنودها بتنعلّم ✅ بالخطّة
+    (المركز بيقرا الحالة من الخطّة — كانت الحزم «منجز ومتحقّق» بالسجلّ وبنودها لسّا ⏳ بالخطّة ⇒ المركز بيعرضها ناقصة)."""
+    import re
+    try:
+        ver = re.search(r"VERSION\s*=\s*'gmt-v(\w+)'", open(os.path.join(os.path.dirname(PLAN_DOC), '..', '..', 'sw.js'), encoding='utf8').read()).group(1)
+    except Exception:
+        ver = ''
+    L = open(PLAN_DOC, encoding='utf8').read().split('\n')
+    done = []
+    for n, line in enumerate(L):
+        m = re.match(r'^\|\s*\**([A-Z]{2,6}-[A-Z]?\d+[a-z]?)\**\s*\|', line)   # «| **PRT-D03** |» كمان
+        if not m or m.group(1) not in items:
+            continue
+        cells = line.rstrip().rstrip('|').split('|')
+        st = cells[-1].strip()
+        if st.startswith('✅') or (partial and st.startswith('🟡')):
+            continue
+        st = re.sub(r'^(⏳|🟡|◐|🔬)\s*', '', st)
+        mark = '🟡 جزئي' if partial else '✅'
+        cells[-1] = f' {mark} {ver} · كلاود العادي {package} (مراجَع ومدموج{(" · " + note) if note else ""})' + (f' · قبل: {st}' if st else '') + ' '
+        L[n] = '|'.join(cells) + '|'
+        done.append(m.group(1))
+    open(PLAN_DOC, 'w', encoding='utf8').write('\n'.join(L))
+    return done
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('cmd', choices=['issued', 'verified', 'dropped', 'list'])
+    ap.add_argument('cmd', choices=['issued', 'verified', 'dropped', 'list', 'markdone'])
     ap.add_argument('--plan')
     ap.add_argument('--items', nargs='*', default=[])
     ap.add_argument('--package')
     ap.add_argument('--baseline', default='')
     ap.add_argument('--note', default='')
+    ap.add_argument('--partial', nargs='*', default=[])
     a = ap.parse_args()
     if a.cmd == 'list':
         for p in sorted(state_by_package().values(), key=lambda x: x['at'], reverse=True):
@@ -100,11 +132,20 @@ def main():
         pkg = a.package or ('GMT-PKG-%04d-%s' % (next_number(), '-'.join(a.items[:2]) or a.plan))
         print(json.dumps(record({'package': pkg, 'plan': a.plan, 'items': a.items, 'baseline': a.baseline, 'state': 'issued', 'note': a.note}), ensure_ascii=False))
         return 0
+    if a.cmd == 'markdone':   # (A1735) تعليم البنود اللي انعملت فعلاً بالخطّة — البنود صريحة (الحزمة ممكن تذكر بنود ما انعملت)
+        if not (a.package and (a.items or a.partial)):
+            ap.error('markdone بدّه --package و --items (المنجز) و/أو --partial (الجزئي)')
+        print('✅', ' '.join(mark_plan_done(a.items, a.package, a.note)) or '—', '· 🟡', ' '.join(mark_plan_done(a.partial, a.package, a.note, True)) or '—')
+        return 0
     if not a.package:
         ap.error('بدّه --package')
     if a.package not in state_by_package():
         sys.exit('ما في حزمة بهالرقم بالسجلّ')
     print(json.dumps(record({'package': a.package, 'state': a.cmd, 'note': a.note}), ensure_ascii=False))
+    if a.cmd == 'verified':   # --items = البنود اللي انعملت فعلاً (الافتراضي: كلّ بنود الحزمة) · --partial = الجزئي
+        d = mark_plan_done(a.items or state_by_package()[a.package]['items'], a.package, a.note)
+        dp = mark_plan_done(a.partial, a.package, a.note, True)
+        print('✅ بالخطّة:', ' '.join(d) or '—', '· 🟡', ' '.join(dp) or '—')
     return 0
 
 
