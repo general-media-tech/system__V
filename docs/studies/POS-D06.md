@@ -43,6 +43,7 @@
 - الاتّجاه: `createTransfer({ from:{key,name}, to:{key,name}, lines:[{product_id,name,barcode,image_url,qty,unit_cost,sale_price}], by, title, onOver }) ⇒ { id, transfer_number }` بنفس ترتيب :15175–:15379 حرفياً؛ `_saveStockTransferInner` بيبني `lines` من `stState` وبيناديه. اختبارات الجرد الحاليّة للنقل لازم تنجح بلا تعديل.
 
 ### POS-D06b
+- منجز: ✅ a114 (تسليم GMT-DLV-0042-r2)
 - العنوان: بناء صغير — «🔁 نقل بالمسح» بنقطة البيع للأدمن
 - كلام المالك: «انا طلبت ميزه النقل من مخاطب زياده انا بدخل كادمن جوات نقطه بيع بدقه باركودات بنقلهم» (seq B1468)
 - الملفّات: pos.html · tests/harness/t_pos_scan_transfer.js (جديد)
