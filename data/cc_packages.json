@@ -952,6 +952,92 @@
    "note": "GMT-DLV-0041-r1 · أساس مصحَّح بالبصمة (ab395a9e) · دمج نظيف · t_serial_pos/scan + t_serial_undo (متصفّح حقيقي) ALL PASS · a104",
    "at": "2026-12-12T22:09:56+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0042-P-POS-d8351f72",
+   "plan": {
+    "code": "POS",
+    "name": "نقطة البيع"
+   },
+   "items": [
+    "POS-D09b",
+    "POS-D09c",
+    "POS-D09e",
+    "POS-D09f",
+    "POS-D09g",
+    "POS-D09h",
+    "POS-D09k",
+    "POS-D09l",
+    "POS-D09m",
+    "POS-D09n",
+    "POS-D09q",
+    "POS-D09r",
+    "POS-D09s",
+    "POS-D09t",
+    "POS-D09w",
+    "POS-D09x",
+    "ADMIN-D02b",
+    "ADMIN-D02c",
+    "ADMIN-D02d",
+    "ADMIN-D02e",
+    "ADMIN-D02i",
+    "POS-D06b"
+   ],
+   "baseline": "d8351f72",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "docs/سجل_الاختبارات.md",
+    "gmt-custsync.js",
+    "gmt-invoice-tpl.js",
+    "pos.html",
+    "tests/harness/t_customers_vcf.js"
+   ],
+   "at": "2026-12-13T17:50:53+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0042-P-POS-d8351f72",
+   "plan": {
+    "code": "POS",
+    "name": "نقطة البيع"
+   },
+   "items": [
+    "POS-D09b",
+    "POS-D09c",
+    "POS-D09e",
+    "POS-D09f",
+    "POS-D09g",
+    "POS-D09h",
+    "POS-D09k",
+    "POS-D09l",
+    "POS-D09m",
+    "POS-D09n",
+    "POS-D09q",
+    "POS-D09r",
+    "POS-D09s",
+    "POS-D09t",
+    "POS-D09w",
+    "POS-D09x",
+    "ADMIN-D02b",
+    "ADMIN-D02c",
+    "ADMIN-D02d",
+    "ADMIN-D02e",
+    "ADMIN-D02i",
+    "POS-D06b"
+   ],
+   "baseline": "d8351f72",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "docs/سجل_الاختبارات.md",
+    "gmt-custsync.js",
+    "gmt-invoice-tpl.js",
+    "pos.html",
+    "tests/harness/t_customers_vcf.js"
+   ],
+   "at": "2026-12-13T17:50:58+00:00",
+   "session": ""
   }
  ]
 }

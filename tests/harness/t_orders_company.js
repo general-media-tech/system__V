@@ -18,11 +18,11 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     }, val);
     await pg.evaluate(() => { document.getElementById('addModal').classList.remove('hidden'); initAddModal(); });
 
-    // ١) الشركة ملأها النظام (المفتي) ⇒ «الحريقة» (مكاتب مسارات والقدموس فقط) تظهر — كانت 0
+    // (A1815 صار للمفتي مكتب بالحريقة ⇒ المثال صار أشرفية صحنايا) ١) الشركة ملأها النظام (المفتي) ⇒ «أشرفية صحنايا» (مكاتب مسارات والقدموس فقط) تظهر — كانت 0
     await pg.evaluate(() => gmtSetCompany('in', 'المفتي'));
-    let r = await sug('الحريقة');
+    let r = await sug('أشرفية صحنايا');
     ok(!r.hidden && r.items.some(t => /مسارات/.test(t)) && r.items.some(t => /القدموس/.test(t)),
-      'المفتي ملأها النظام ⇒ «الحريقة» تعرض مكاتب مسارات والقدموس (كانت لا شيء): ' + r.items.length);
+      'المفتي ملأها النظام ⇒ «أشرفية صحنايا» تعرض مكاتب مسارات والقدموس (كانت لا شيء): ' + r.items.length);
 
     // ٢) «البرامكة» موجودة عند كل الشركات ⇒ المفتي أوّلاً ثمّ البقية
     r = await sug('البرامكة');
@@ -37,28 +37,28 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
 
     // ٤) اختيار مكتب مسارات من الاقتراحات ⇒ الشركة مسارات (اختيارٌ صريح · لا وسم auto)
     await pg.evaluate(() => { const s = document.getElementById('in-company'); s.value = 'المفتي'; s.dataset.auto = '1'; });
-    await sug('الحريقة');
+    await sug('أشرفية صحنايا');
     const pick = await pg.evaluate(() => {
       const b = [...document.querySelectorAll('#in-addr-sug button')].find(x => /مسارات/.test(x.textContent)); if (!b) return null; b.click();
       const s = document.getElementById('in-company'); return { co: s.value, auto: s.dataset.auto, addr: document.getElementById('in-addr').value };
     });
-    ok(pick && pick.co === 'مسارات' && pick.auto === '' && /الحريقة/.test(pick.addr), 'اختيار مكتب مسارات ⇒ الشركة مسارات واختيارٌ صريح: ' + JSON.stringify(pick));
+    ok(pick && pick.co === 'مسارات' && pick.auto === '' && /أشرفية صحنايا/.test(pick.addr), 'اختيار مكتب مسارات ⇒ الشركة مسارات واختيارٌ صريح: ' + JSON.stringify(pick));
 
     // ٥) اللصق الذكي والشركة ملأها النظام (المفتي) ⇒ عنوانٌ لا مكتب للمفتي فيه يُحسم لشركته (كان يُرفض «ما في مكتب لـالمفتي»)
     const sp = await pg.evaluate(() => {
       initAddModal(); gmtSetCompany('in', 'المفتي');
       const el = document.getElementById('in-addr'); const toasts = []; const T = window.showToast; window.showToast = (m, k) => { toasts.push(String(m)); };
-      smartPasteAddr(el, 'الحريقة'); window.showToast = T;
+      smartPasteAddr(el, 'أشرفية صحنايا'); window.showToast = T;
       const s = document.getElementById('in-company'); return { addr: el.value, co: s.value, toasts };
     });
-    ok(/الحريقة/.test(sp.addr) && /—/.test(sp.addr) && ['مسارات', 'القدموس'].includes(sp.co) && !sp.toasts.some(t => /ما في مكتب لـالمفتي/.test(t)),
-      'لصق «الحريقة» والمفتي تلقائية ⇒ مكتبٌ من شركته (' + sp.co + ') بلا رفض: ' + sp.addr.slice(0, 50));
+    ok(/أشرفية صحنايا/.test(sp.addr) && /—/.test(sp.addr) && ['مسارات', 'القدموس'].includes(sp.co) && !sp.toasts.some(t => /ما في مكتب لـالمفتي/.test(t)),
+      'لصق «أشرفية صحنايا» والمفتي تلقائية ⇒ مكتبٌ من شركته (' + sp.co + ') بلا رفض: ' + sp.addr.slice(0, 50));
 
     // ٦) شركةٌ اختارها الموظّف بلا مكتبٍ مطابق ⇒ لا قفز صامت: يقول أيّ شركةٍ فيها المكتب ويعرض اقتراحاتها
     const sp2 = await pg.evaluate(() => {
       initAddModal(); const s = document.getElementById('in-company'); s.value = 'المفتي'; s.dataset.auto = '';
       const el = document.getElementById('in-addr'); const toasts = []; const T = window.showToast; window.showToast = (m) => { toasts.push(String(m)); };
-      smartPasteAddr(el, 'الحريقة'); window.showToast = T;
+      smartPasteAddr(el, 'أشرفية صحنايا'); window.showToast = T;
       const box = document.getElementById('in-addr-sug');
       return { co: s.value, toasts, sug: box.classList.contains('hidden') ? [] : [...box.querySelectorAll('button')].map(b => b.textContent) };
     });

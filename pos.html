@@ -1241,10 +1241,11 @@ window.GMT_FEATURES = [
 </script>
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261213a106"></script>
+  <script src="gmt-core.js?v=20261213a114"></script>
   <script src="gmt-prodmoves.js?v=20261212a99" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
-  <script src="gmt-invoice-tpl.js?v=20261121k"></script>
+  <script src="gmt-invoice-tpl.js?v=20261213a114"></script>
+<script src="gmt-invoice-profile.js?v=20261213a112"></script><!-- (POS-D09k) تنقية ملف الفاتورة -->
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261124b3" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
@@ -1253,9 +1254,12 @@ window.GMT_FEATURES = [
   <script src="gmt-specs.js?v=20261103a" defer></script><!-- (TASK-0236) جدول المواصفات في تفاصيل المنتج -->
   <script src="gmt-ask.js?v=20261212a94" defer></script>
   <script src="gmt-custcache.js?v=20261016a" defer></script>
-<script src="gmt-custsync.js?v=20261118f"></script><!-- (TASK-B0511) سجلّ الزبون الواحد -->
+<script src="gmt-custsrc.js?v=20261213a111"></script><!-- (POS-D09b) قاموس مصادر الزبائن -->
+<script src="gmt-custsync.js?v=20261213a114"></script><!-- (TASK-B0511) سجلّ الزبون الواحد -->
+<script src="gmt-vcf.js?v=20261213a111"></script><!-- (POS-D09e) جهات الاتصال المشتركة -->
+<script src="gmt-mycust.js?v=20261213a111"></script><!-- (POS-D09f) زبائني -->
   <script src="gmt-stock.js?v=20261212a102" defer></script>
-<script src="gmt-transfer-print.js?v=20261212a103" defer></script>
+<script src="gmt-transfer-print.js?v=20261213a114" defer></script>
 <script src="gmt-signpad.js?v=20261124b1" defer></script><!-- (TASK-0237) تأكيد وتوقيع فواتير النقل والتسوية والجرد -->
 <script src="gmt-scan.js?v=20261212a91" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
@@ -1280,6 +1284,7 @@ window.GMT_FEATURES = [
 <script src="gmt-custledger.js?v=20261127b47"></script>
 <script src="gmt-quotes.js?v=20261207a56"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
+<script src="gmt-adminscan.js?v=20261213a112"></script><!-- (POS-D09q) نواة الماسح الموحد -->
 <script src="gmt-exchange.js?v=20261207a63"></script><!-- (POS-D01 · seq A1390) 🔁 الاستبدال: مرتجع + بيع بالفرق -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -1416,6 +1421,7 @@ window.GMT_FEATURES = [
         <div class="hdr-stat-lbl">صنف</div>
       </div>
       <button class="hdr-btn" id="moves-btn" onclick="openMovesLog()" title="سجل الحركة: كل ما دخل فرعك وخرج منه — نقل · تسوية · استلام مشتريات · مبيعات · مرتجعات">📒 سجل الحركة</button>
+      <button class="hdr-btn" id="pos-refund-entry" onclick="openPosRefundFinder()" title="إنشاء مرتجع لبيع من هذه النقطة"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg><span>مرتجع</span></button>
       <button class="hdr-btn" onclick="openInvoiceHistory()">
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
         الفواتير
@@ -1475,10 +1481,18 @@ window.GMT_FEATURES = [
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="4" width="2" height="16"/><rect x="7" y="4" width="1" height="16"/><rect x="10" y="4" width="3" height="16"/><rect x="15" y="4" width="1" height="16"/><rect x="18" y="4" width="2" height="16"/></svg>
             طباعة باركود
           </button>
+          <!-- (POS-D09f) زبائن فرع الجلسة فقط، بما في ذلك وضع الأدمن داخل النقطة. -->
+          <button class="hdr-more-item" id="gmt-invoice-profile-menu" data-hint="عدّل اسم المركز والبائع وسطرَي الرأس والتذييل اللذين يظهران على فواتيرك." onclick="closeHdrMoreMenu();openInvoiceProfile()">🧾 ملف الفاتورة</button>
+          <button class="hdr-more-item" id="gmt-mycust-menu" data-hint="جهات اتصال زبائن هذا الفرع مع فلتر المصدر وتصدير vCard." onclick="closeHdrMoreMenu();window.GMTMyCust?GMTMyCust.open({branchKey:branch&&branch.key,branchName:branch&&branch.name,isAdmin:!!(window.GMTRole&&GMTRole.isAdmin&&GMTRole.isAdmin())}):showToast('شاشة الزبائن غير محمّلة','err')">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M17 11a3 3 0 1 0 0-6M18 14a5 5 0 0 1 3 5v1"/></svg>
+            👥 زبائني
+          </button>
           <button class="hdr-more-item" data-hint="جرد مخزون فرعك بالعدّ — يقارن العدّ بالمسجّل." onclick="closeHdrMoreMenu();openStockCount()">
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
             جرد المخزون
           </button>
+          <button class="hdr-more-item" id="gmt-adminscan-menu" style="display:none" data-hint="امسح منتجات وأجهزة متعددة ثم اختر إجراءً؛ لا يغيّر المخزون مباشرة." onclick="closeHdrMoreMenu();openAdminScanner()">📡 ماسح الأدمن</button>
+          <button class="hdr-more-item" id="gmt-scantransfer-menu" style="display:none" data-hint="انقل منتجات بين فرعين بقراءة الباركود ثم أنشئ فاتورة النقل عبر المسار المعتمد." onclick="closeHdrMoreMenu();openScanTransfer()">🔁 نقل بالمسح</button>
           <button class="hdr-more-item" data-hint="تقرير الأكثر مبيعاً والراكد في فرعك." onclick="closeHdrMoreMenu();openProductsReport()">
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
             تقرير المنتجات (مبيعاً/راكد)
@@ -3099,7 +3113,7 @@ const _MV_T = { in: ['📥', 'نقل وارد', '#1d4ed8'], out: ['📤', 'نق�
   buy: ['🚚', 'استلام مشتريات', '#15803d'], sale: ['🧾', 'مبيع', '#D5001C'], ref: ['↩️', 'مرتجع', '#0e7490'] };
 const _ADJ = /^(rebuild|adjust|settle)/i;
 async function _mvGet(path) { try { const r = await sbFetch(CONFIG.SUPABASE_URL + '/rest/v1/' + path, { headers: sbHeaders() }); return r.ok ? await r.json() : []; } catch (_) { return []; } }
-async function _mvIn(table, key, ids, sel) { const out = []; for (let i = 0; i < ids.length; i += 80) out.push(...await _mvGet(table + '?' + key + '=in.(' + ids.slice(i, i + 80).join(',') + ')&select=' + sel)); return out; }
+async function _mvIn(table, key, ids, sel) { const out = []; ids = [...new Set((ids || []).map(x => String(x == null ? '' : x).trim()))].filter(x => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x) || /^\d+$/.test(x));   /* (A1833) معرّف فارغ/مو صالح ⇐ HTTP 400 */ for (let i = 0; i < ids.length; i += 80) out.push(...await _mvGet(table + '?' + key + '=in.(' + ids.slice(i, i + 80).join(',') + ')&select=' + sel)); return out; }
 async function _movesLoad() {
   const K = encodeURIComponent(branch.key), docs = [];
   const [trs, rcs, invs] = await Promise.all([
@@ -3887,14 +3901,21 @@ async function _backgroundSync() {
       allBranchKeys.forEach(k => { if (s[k] !== undefined) local[k] = s[k]; });
     });
     if (changed.length > 0) {
-      const ids = changed.map(c=>c.id).join(',');
+      /* (A1833 «HTTP 400 products?id=in(...)») تصفير حلب حدّث كلّ المنتجات ⇒ آلاف المعرّفات برابط واحد ⇒ 400.
+         هلّق دفعات ١٢٠ معرّف، ونتيجة الدفعات بتنجمع بـResponse وحدة لباقي الكود كما هو. */
+      const _idList = changed.map(c => c.id);
       let _xc2 = ['category', 'brand', 'alt_names', 'search_terms', 'extra_groups', 'min_stock', 'compat', 'serial_req'];
       try { const k = JSON.parse(localStorage.getItem('gmt_pos_xcols4') || 'null'); if (k && Array.isArray(k.c)) _xc2 = k.c; } catch (_) {}
       const cols = `id,name,short,price,wholesale_price,cost_price,net_cost,barcode,image_url,images,images_hidden,group_name,store_url,updated_at,${branchCols}${_xc2.length ? ',' + _xc2.join(',') : ''}`;
-      const updR = await fetch(
-        `${CONFIG.SUPABASE_URL}/rest/v1/products?id=in.(${ids})&select=${cols}`,
-        { headers: sbHeaders() }
-      );
+      const updR = await (async () => {
+        const all = [];
+        for (let i = 0; i < _idList.length; i += 120) {
+          const r = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/products?id=in.(${_idList.slice(i, i + 120).join(',')})&select=${cols}`, { headers: sbHeaders() });
+          if (!r.ok) return r;
+          all.push(...(await r.json()));
+        }
+        return { ok: true, json: async () => all };
+      })();
       if (updR.ok) {
         const updProds = await updR.json();
         for (const up of updProds) {
@@ -4202,7 +4223,7 @@ function getInvoiceData() {
   var _fmtRaw = function(v){ return _isSyp ? _sypRaw.toLocaleString('en-US') + _sym : _fmtAmt(v); };
   var _fmtNet = function(v){ return _isSyp ? _sypNet.toLocaleString('en-US') + _sym : _fmtAmt(v); };
 
-  return {
+  var data = {
     invoice_date    : dateStr,
     invoice_time    : timeStr,
     invoice_number  : String(invNum),
@@ -4242,6 +4263,19 @@ function getInvoiceData() {
     ITEMS_ROWS      : '',
     logo_url        : CONFIG.LOGO_URL || '',
   };
+  /* (POS-D09m/n) تطبيق الملف الشخصي بعد بناء بيانات البيع؛ الفارغ يحافظ على القيم السابقة حرفياً. */
+  try {
+    var _p = _invoiceProfileCurrent();
+    var _pd = GMTInvoiceProfile.toData(_p, { center_name: data.center_name, username_seller: data.username, header_html: '', footer_html: '' });
+    data.center_name = _pd.center_name;
+    data.username = _pd.username_seller;
+    data.header_html = _pd.header_html;
+    data.footer_html = _pd.footer_html;
+    data.center_html = data.center_name && data.center_name !== '\u00a0' ? '<div class="meta-row profile-center" style="direction:rtl;text-align:right"><span class="meta-label">CENTER</span><span class="meta-colon">:</span><span class="meta-value" dir="auto">' + data.center_name + '</span></div>' : '';
+    if (_p.username_seller) data.username_cashier = _pd.username_seller;
+  } catch (_profileErr) { console.warn('[invoice-profile] تعذّر تطبيق الملف الشخصي:', _profileErr); }
+  data.print_profile = _invoiceProfileSnapshot();
+  return data;
 }
 
 /* POS-5: لقطة من آخر فاتورة تُستعمل بتعبئة الكفالة تلقائياً */
@@ -4440,14 +4474,14 @@ function buildHistoricalInvoiceData(invoiceRow, itemsRows) {
   var websiteQR   = makeQRImgSrc(QR_INSTAGRAM_URL, 58, '1f348f');
   var couponQR    = makeQRImgSrc(QR_COUPON_URL,    58, 'b91c1c');
 
-  return {
+  var data = {
     invoice_date    : dateStr,
     invoice_time    : timeStr,
     invoice_number  : String(invoiceRow.inv_number || invoiceRow.id),
     currency        : isSyp ? 'ليرة سورية S.P' : 'دولار أمريكي',
     logo            : 'logo.jpg',
     branch_name     : invoiceRow.branch_name || branch?.name || '—',
-    center_name     : centerLine(invoiceRow),
+    center_name     : _historicalCenterLine(invoiceRow),
     invoice_type    : invoiceRow.sale_type || '—',
     customer_name   : invoiceRow.customer_name || 'عميل نقدي',
     customer_phone  : invoiceRow.customer_phone || '—',
@@ -4475,6 +4509,20 @@ function buildHistoricalInvoiceData(invoiceRow, itemsRows) {
     ITEMS_ROWS      : '',
     logo_url        : CONFIG.LOGO_URL || '',
   };
+  /* التاريخ لا يقرأ ملفّ اليوم: يستعمل لقطة print_profile/center_name المحفوظة على الفاتورة فقط. */
+  try {
+    var _savedProfile = _invoiceProfileFromRow(invoiceRow);
+    var _baseCenter = data.center_name || '';
+    var _pd = GMTInvoiceProfile.toData(_savedProfile, { center_name: _baseCenter, username_seller: data.username, header_html: '', footer_html: '' });
+    data.center_name = _pd.center_name;
+    data.username = _pd.username_seller;
+    data.header_html = _pd.header_html;
+    data.footer_html = _pd.footer_html;
+    data.center_html = data.center_name ? '<div class="meta-row profile-center" style="direction:rtl;text-align:right"><span class="meta-label">CENTER</span><span class="meta-colon">:</span><span class="meta-value" dir="auto">' + data.center_name + '</span></div>' : '';
+    if (_savedProfile.username_seller) data.username_cashier = _pd.username_seller;
+  } catch (_profileErr) { console.warn('[invoice-profile] historical snapshot:', _profileErr); }
+  data.print_profile = invoiceRow && invoiceRow.print_profile ? invoiceRow.print_profile : null;
+  return data;
 }
 
 async function printHistoricalInvoice(invoiceRow, format) {
@@ -4646,6 +4694,18 @@ function closeThermalModal() {
 // ══════════════════════════════════════════════
 let allHistoryInvoices = [];
 let historyFilter      = 'all';
+let historyCustomerPhone = '';
+let historyCustomerName = '';
+function openMyCustInvoices(phone, name) {
+  historyCustomerPhone = String(phone || '');
+  historyCustomerName = String(name || '');
+  openInvoiceHistory();
+}
+function clearCustomerInvoiceFilter() {
+  historyCustomerPhone = ''; historyCustomerName = '';
+  renderInvoiceHistory();
+}
+window.openMyCustInvoices = openMyCustInvoices;
 
 async function openInvoiceHistory() {
   goTo('v-invoices');
@@ -4724,6 +4784,147 @@ function centerLine(invoiceRow) {
   return n ? ('\u0645\u0631\u0643\u0632 ' + n) : '\u00a0';
 }
 
+/* (POS-D09l) مفتاح ملف الفاتورة: حساب الموظّف بالمعرّف، والأدمن داخل النقطة باسم المشغّل؛ لا يُنشأ مفتاح undefined مطلقاً. */
+function _invoiceProfileOwner() {
+  var u = currentUser || {};
+  if (u.acting_admin) {
+    var nm = String(u.acting_admin_name || localStorage.getItem('gmt_operator_name') || '').trim();
+    if (!nm) return null;
+    return 'admin_' + encodeURIComponent(nm).replace(/%/g, '_');
+  }
+  return u.id != null && String(u.id).trim() ? String(u.id).trim() : null;
+}
+function _invoiceProfileLocalKey() { var k = _invoiceProfileOwner(); return k ? 'gmt_invoice_profile_' + k : null; }
+function _invoiceProfileCurrent() {
+  var key = _invoiceProfileLocalKey();
+  if (!key) return {};
+  try { return GMTInvoiceProfile.sanitize(window.__gmtInvoiceProfile || JSON.parse(localStorage.getItem(key) || '{}')); } catch (_) { return {}; }
+}
+function _invoiceProfileSnapshot() {
+  try { return GMTInvoiceProfile.sanitize(_invoiceProfileCurrent()); } catch (_) { return null; }
+}
+function _invoiceProfileFromRow(row) {
+  row = row || {}; var raw = row.print_profile || null;
+  if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch (_) { raw = null; } }
+  var p = raw && typeof raw === 'object' ? raw : {};
+  if (!p.center_name && row.center_name) {
+    p = Object.assign({}, p, { center_name: String(row.center_name).replace(/^\s*مركز\s*/, '') });
+  }
+  return GMTInvoiceProfile.sanitize(p);
+}
+function _historicalCenterLine(row) {
+  var n = row && (row.center_name || row.store_name) || '';
+  n = String(n || '').trim();
+  /* لا نستعمل ملفّ المستخدم الحالي عند إعادة طباعة فاتورة قديمة. */
+  return n ? ('مركز ' + n.replace(/^مركز\s*/, '')) : '';
+}
+async function _loadInvoiceProfileFromServer() {
+  var owner = _invoiceProfileOwner(); if (!owner) return _invoiceProfileCurrent();
+  var localKey = _invoiceProfileLocalKey();
+  try { if (localStorage.getItem('gmt_invoice_profile_local_only_' + owner) === '1') return _invoiceProfileCurrent(); } catch (_) {}
+  try {
+    var settingKey = 'user_profile_' + owner;
+    var url = CONFIG.SUPABASE_URL + '/rest/v1/gmt_settings?key=eq.' + encodeURIComponent(settingKey) + '&select=value&limit=1';
+    var r = await sbFetchTimeout(url, { headers: sbHeaders() }, 6000);
+    if (r.ok) {
+      var rows = await r.json();
+      if (Array.isArray(rows) && rows[0] && rows[0].value != null) {
+        var value = rows[0].value;
+        if (typeof value === 'string') { try { value = JSON.parse(value); } catch (_) { value = {}; } }
+        var clean = GMTInvoiceProfile.sanitize(value || {});
+        try { localStorage.setItem(localKey, JSON.stringify(clean)); } catch (_) {}
+        if (currentUser) {
+          if (clean.center_name) currentUser.center_name = clean.center_name; else delete currentUser.center_name;
+          if (!currentUser.acting_admin && currentUser.id != null) {
+            try { var oldP = JSON.parse(localStorage.getItem('gmt_profile_' + currentUser.id) || '{}'); oldP = oldP && typeof oldP === 'object' ? oldP : {}; oldP.center = clean.center_name || ''; localStorage.setItem('gmt_profile_' + currentUser.id, JSON.stringify(oldP)); } catch (_) {}
+          }
+        }
+        return clean;
+      }
+    }
+  } catch (_) {}
+  return _invoiceProfileCurrent();
+}
+async function openInvoiceProfile() {
+  if (!window.GMTInvoiceProfile || !window.GMTInvoiceTpl) { showToast('ملف الفاتورة غير محمّل', 'err'); return; }
+  var old = document.getElementById('gmt-invoice-profile-modal'); if (old) old.remove();
+  var box = document.createElement('div'); box.id = 'gmt-invoice-profile-modal';
+  box.setAttribute('data-gmt-modal', ''); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+  box._gmtClose = function () { box.remove(); };
+  box.style.cssText = 'position:fixed;inset:0;z-index:100060;background:rgba(15,23,42,.58);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;font-family:Cairo,sans-serif;';
+  box.innerHTML = '<section style="width:min(720px,100%);max-height:94vh;overflow:auto;background:#fff;border-radius:16px;box-shadow:0 20px 60px #0f172a44">' +
+    '<header style="position:sticky;top:0;background:#0f172a;color:#fff;padding:12px 15px;border-radius:16px 16px 0 0;display:flex;gap:8px;align-items:center"><button type="button" data-close style="border:1px solid #94a3b8;background:#fff;color:#0f172a;border-radius:9px;padding:7px 10px;font:800 12px Cairo">→ رجوع</button><b style="font-size:15px;flex:1">🧾 ملف الفاتورة</b></header>' +
+    '<div style="padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px">' +
+    '<div style="min-width:0"><label style="display:block;font-size:12px;font-weight:800;margin:0 0 5px">اسم المركز</label><input data-field="center_name" maxlength="64" placeholder="مثلاً: فوتو آرت" style="box-sizing:border-box;width:100%;padding:11px;border:1.5px solid #cbd5e1;border-radius:9px;font:14px Cairo;margin-bottom:10px">' +
+    '<label style="display:block;font-size:12px;font-weight:800;margin:0 0 5px">اسم البائع (يظهر بدل اسم الفرع)</label><input data-field="username_seller" maxlength="48" placeholder="اتركه فارغاً للافتراضي" style="box-sizing:border-box;width:100%;padding:11px;border:1.5px solid #cbd5e1;border-radius:9px;font:14px Cairo;margin-bottom:10px">' +
+    '<label style="display:block;font-size:12px;font-weight:800;margin:0 0 5px">سطرا إضافيان في الرأس (اختياري)</label><textarea data-field="header_extra" rows="2" maxlength="200" placeholder="سطر أول&#10;سطر ثانٍ" style="box-sizing:border-box;width:100%;padding:10px;border:1.5px solid #cbd5e1;border-radius:9px;font:13px Cairo;resize:vertical;margin-bottom:10px"></textarea>' +
+    '<label style="display:block;font-size:12px;font-weight:800;margin:0 0 5px">سطرا إضافيان في التذييل (اختياري)</label><textarea data-field="footer_extra" rows="2" maxlength="200" placeholder="سطر أول&#10;سطر ثانٍ" style="box-sizing:border-box;width:100%;padding:10px;border:1.5px solid #cbd5e1;border-radius:9px;font:13px Cairo;resize:vertical"></textarea>' +
+    '<div style="display:flex;gap:7px;margin-top:12px;flex-wrap:wrap"><button type="button" data-save style="flex:1;min-width:130px;border:0;border-radius:10px;background:#0f766e;color:#fff;padding:12px;font:900 13px Cairo">حفظ الملف</button><button type="button" data-reset style="border:1px solid #cbd5e1;background:#f8fafc;border-radius:10px;padding:12px;font:800 12px Cairo">استعادة الافتراضي</button></div><div data-status role="status" style="font-size:11px;color:#64748b;margin-top:8px"></div></div>' +
+    '<div style="min-width:0"><div style="font-size:12px;font-weight:900;margin-bottom:7px">معاينة حيّة — بيانات تجريبية</div><iframe title="معاينة فاتورة تجريبية" data-preview sandbox="allow-same-origin" style="width:100%;height:520px;max-height:65vh;border:1px solid #cbd5e1;border-radius:10px;background:#fff"></iframe><div style="font-size:10px;color:#64748b;margin-top:5px">المعاينة لا تستخدم أسماء زبائن أو أسعاراً فعلية.</div></div>' +
+    '</div></section>';
+  box.onclick = function (e) { if (e.target === box) box.remove(); };
+  document.body.appendChild(box);
+  var fields = Array.from(box.querySelectorAll('[data-field]'));
+  var status = box.querySelector('[data-status]');
+  var read = function () { var o = {}; fields.forEach(function (el) { o[el.getAttribute('data-field')] = el.value; }); return GMTInvoiceProfile.sanitize(o); };
+  var preview = function () {
+    var p = read();
+    var data = { invoice_date:'13/12/2026', invoice_time:'14:30', invoice_number:'DEMO-0042', currency:'دولار أمريكي', logo:'', branch_name:'فرع تجريبي', center_name:'', invoice_type:'مبيع نقدي', customer_name:'عميل تجريبي', customer_phone:'—', customer_address:'', invoice_total:'100.00 $', cash_payment:'100.00 $', discount:'0.00 $', net_total:'100.00 $', total_qty:'2', balance_before:'—', balance_after:'0.00 $', current_balance:'0.00 $', notes:'', username:'فرع تجريبي', username_cashier:'بائع تجريبي', website_qr:'', coupon_qr:'', management_phone:'000000000', print_date:'13/12/2026 14:30', subtotal:'100.00 $', tax_rate:'0', tax:'0.00 $', grand_total:'100.00 $', salesman_name:'بائع تجريبي', ITEMS_ROWS:'<tr><td>1</td><td>منتج تجريبي</td><td>2</td><td>50.00</td><td>100.00</td></tr>' };
+    var pd = GMTInvoiceProfile.toData(p, { center_name:'', username_seller:data.username, header_html:'', footer_html:'' });
+    data.center_name = pd.center_name; data.username = pd.username_seller; data.username_cashier = pd.username_seller;
+    data.header_html = pd.header_html; data.footer_html = pd.footer_html;
+    data.center_html = data.center_name ? '<div class="meta-row" style="direction:rtl"><span class="meta-label">CENTER</span><span class="meta-colon">:</span><span class="meta-value" dir="auto">' + data.center_name + '</span></div>' : '';
+    var html = GMTInvoiceTpl.fill(GMTInvoiceTpl.B, data);
+    var frame = box.querySelector('[data-preview]'); if (frame) frame.srcdoc = html;
+  };
+  fields.forEach(function (el) { el.addEventListener('input', preview); });
+  box.querySelector('[data-close]').onclick = function () { box.remove(); };
+  box.querySelector('[data-reset]').onclick = function () { fields.forEach(function (el) { el.value = ''; }); preview(); status.textContent = 'سيُحذف تخصيصك عند الحفظ.'; };
+  box.querySelector('[data-save]').onclick = async function () {
+    var btn = this; if (btn.disabled) return;
+    var owner = _invoiceProfileOwner();
+    if (!owner) { status.textContent = 'لا توجد هوية مستخدم أو اسم مشغّل صالح للحفظ.'; status.style.color = '#b91c1c'; return; }
+    btn.disabled = true; btn.textContent = 'جارٍ الحفظ…'; status.textContent = '';
+    var p = read(), localKey = _invoiceProfileLocalKey(), remoteOK = false, remoteError = '';
+    try {
+      if (!window.GMTAccount || typeof GMTAccount.saveProfile !== 'function') throw new Error('خدمة حفظ الملف الشخصي غير متاحة');
+      var result = await GMTAccount.saveProfile(owner, p);
+      if (result === false || (result && result.ok === false)) throw new Error((result && result.error) || 'لم يؤكد الخادم الحفظ');
+      remoteOK = true;
+    } catch (e) { remoteError = (e && e.message) || String(e); }
+    try {
+      localStorage.setItem(localKey, JSON.stringify(p));
+      if (remoteOK) localStorage.removeItem('gmt_invoice_profile_local_only_' + owner);
+      else localStorage.setItem('gmt_invoice_profile_local_only_' + owner, '1');
+    } catch (_) { remoteError = remoteError || 'تعذّر التخزين المحلي'; }
+    if (currentUser) {
+      if (p.center_name) currentUser.center_name = p.center_name; else delete currentUser.center_name;
+      if (!currentUser.acting_admin && currentUser.id != null) {
+        try {
+          var oldProfile = JSON.parse(localStorage.getItem('gmt_profile_' + currentUser.id) || '{}');
+          oldProfile = oldProfile && typeof oldProfile === 'object' ? oldProfile : {};
+          oldProfile.center = p.center_name || '';
+          localStorage.setItem('gmt_profile_' + currentUser.id, JSON.stringify(oldProfile));
+        } catch (_) {}
+        try { localStorage.setItem('gmt_session', JSON.stringify(currentUser)); } catch (_) {}
+      }
+    }
+    window.__gmtInvoiceProfile = p;
+    preview();
+    if (remoteOK) { status.textContent = '✅ تم حفظ الملف على الحساب.'; status.style.color = '#047857'; showToast('تم حفظ ملف الفاتورة', 'ok'); }
+    else { status.textContent = '⚠️ حُفظ محلياً على هذا الجهاز فقط. ' + remoteError; status.style.color = '#b45309'; showToast('حُفظ ملف الفاتورة محلياً فقط؛ تعذّر تأكيد الحفظ على الحساب', 'err'); }
+    btn.disabled = false; btn.textContent = 'حفظ الملف';
+  };
+  fields.forEach(function (el) { el.value = (function () { var p = _invoiceProfileCurrent(); return p[el.getAttribute('data-field')] || ''; })(); });
+  preview(); status.textContent = 'جارٍ مزامنة الملف المحفوظ…';
+  try {
+    var remote = await _loadInvoiceProfileFromServer();
+    fields.forEach(function (el) { el.value = remote[el.getAttribute('data-field')] || ''; });
+    preview(); status.textContent = 'يمكنك تعديل المعاينة ثم حفظ التغييرات.';
+  } catch (_) { status.textContent = 'تعذّرت المزامنة؛ تعرض المعاينة النسخة المحلية.'; }
+}
+window.openInvoiceProfile = openInvoiceProfile;
+
 function renderInvoiceHistory() {
   const listEl = document.getElementById('inv-hist-list');
   if (!listEl) return;
@@ -4731,8 +4932,13 @@ function renderInvoiceHistory() {
   if (historyFilter !== 'all') {
     list = list.filter(inv => (inv.sale_type || '') === historyFilter);
   }
+  if (historyCustomerPhone) {
+    const phoneKey = String(historyCustomerPhone).replace(/\D/g, '').slice(-9);
+    list = list.filter(inv => String(inv.customer_phone || '').replace(/\D/g, '').slice(-9) === phoneKey);
+  }
+  const customerFilterBanner = historyCustomerPhone ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;margin-bottom:10px;"><span style="font-size:12px;font-weight:800;">فواتير ${escH(historyCustomerName || historyCustomerPhone)} · ${list.length}</span><button class="btn btn-sm" onclick="clearCustomerInvoiceFilter()">إلغاء فلتر العميل</button></div>` : '';
   if (!list.length) {
-    listEl.innerHTML = '<div style="text-align:center;padding:30px;color:var(--text3);">لا توجد فواتير</div>';
+    listEl.innerHTML = customerFilterBanner + '<div style="text-align:center;padding:30px;color:var(--text3);">لا توجد فواتير</div>';
     return;
   }
   // إشعار الفواتير المنشأة من الإدارة التي تحتاج تنفيذ
@@ -4744,7 +4950,7 @@ function renderInvoiceHistory() {
       <div style="font-size:11px;opacity:0.9;">اضغط "تنفيذ" على الفاتورة بعد طباعتها وتسليمها للعميل.</div>
     </div>`;
   }
-  listEl.innerHTML = pendingBanner + list.map(inv => {
+  listEl.innerHTML = customerFilterBanner + pendingBanner + list.map(inv => {
     const isRefund      = (inv.sale_type || '').includes('مرتجع') || Number(inv.total) < 0;
     const total         = Number(inv.total || 0);
     const dateStr       = String(inv.created_at || '').replace('T', ' ').substring(0, 16);
@@ -9465,6 +9671,9 @@ async function _saveAndFinishInner() {
       exchange_rate   : invoiceCurrency === 'syp' ? exchangeRate : null,
       cashier_name    : currentUser?.display_name || null,
       user_id         : currentUser?.id || null,
+      /* (POS-D09m/n) لقطة الملف عند البيع لإعادة الطباعة كما كانت، والحقول الاختيارية تُسقطها sbPostAdaptive إذا لم تكن موجودة. */
+      center_name     : (_invoiceProfileSnapshot() && _invoiceProfileSnapshot().center_name) || null,
+      print_profile   : _invoiceProfileSnapshot(),
       client_ref      : _saleRef,          // (TASK-0010) هويّة عملية البيع — فريدة في القاعدة
     };
     if (_extColsMissing) { delete _invPayload.prepaid_channel; delete _invPayload.paid_external; }
@@ -9500,8 +9709,9 @@ async function _saveAndFinishInner() {
         actual_price    : i.price,
         sale_price      : i.price,
         wholesale_price : ws,
-        purchase_price  : nc || ws,
-        cost_price      : nc,
+        /* (POS-S01i · A1147 «الكلفة = cost_price … net_cost هو الحدّ الأدنى للبيع») كانت اللقطة net_cost ⇒ ربح غلط */
+        purchase_price  : (Number(i.prod.cost_price) || 0) || nc || ws,
+        cost_price      : (Number(i.prod.cost_price) || 0) || nc,
         commission      : parseFloat(commUnit.toFixed(4)),
         total           : round2(i.price * i.qty),
         /* (TASK-B0537) أرقام القطع على البند نفسه ⇒ تظهر في الفاتورة وتمرّ للكفالة (sbPostAdaptive يُسقطها إن لم يوجد العمود) */
@@ -10300,7 +10510,7 @@ function _dcDateLabel() { try { return new Date(_srvToday() + 'T00:00:00').toLoc
 function renderDailyCloseModal() {
   const { box, S } = _dcData;
   /* (POS-D05 · F7 «مطابقة بسند القبض») GMTCash.expected = المقبوض + التحصيلات − المُرحّل − مصاريف الصندوق: البطاقة كانت تنسى «التحصيلات» فما بتجمع. كلّ الأرقام من GMTCash نفسه (مصدر واحد) */
-  const _dcRaw = (Number(box.cashReceived) || 0) + (Number(box.collected) || 0) - (Number(box.transferred) || 0) - (Number(box.cashExpenses) || 0);
+  const _dcRaw = (box.balance != null) ? Number(box.balance) : (Number(box.cashReceived) || 0) + (Number(box.collected) || 0) - (Number(box.transferred) || 0) - (Number(box.cashExpenses) || 0);
   const _dcNotes = (Number(box.external) > 0.004 ? '<div style="font-size:11px;color:#526077;margin:-4px 0 10px;">ℹ️ مقبوض خارج الدرج (شام كاش/حوالة): ' + ((Number(box.external) || 0).toFixed(2)) + ' $ — داخل المبيعات ومو داخل الدرج</div>' : '')
     + (_dcRaw < -0.004 ? '<div style="font-size:12px;font-weight:800;color:#b45309;margin:-4px 0 10px;">⚠️ تحذير: الرصيد الحسابي ' + _dcRaw.toFixed(2) + ' $ (سالب) والمتوقّع معروض 0 — راجع الترحيلات والمصاريف</div>' : '')
     + ((_dcData.warn && _dcData.warn.length) ? '<div style="font-size:12px;font-weight:800;color:#b91c1c;margin:-4px 0 10px;">⚠️ تحذير: تعذّر جلب ' + _dcData.warn.join(' و') + ' — أرقامها بالملخّص 0</div>' : '');
@@ -10479,7 +10689,7 @@ async function loadBranchStats() {
     // استثناء حركات المصاريف (type=expense، قيمتها سالبة) من حساب المُرحّل — وإلا المصروف
     // بينقّص "المُرحّل" فيزيد "المتبقي" المعروض بشكل خاطئ (يوهم بوجود فلوس أكثر بالصندوق).
     // نفس المنطق المطبّق بشاشة المحاسبة بالأدمن تماماً.
-    const totalTransferred = trData.filter(r => r.type !== 'expense').reduce((s,r) => s+(Number(r.amount)||0), 0);
+    const totalTransferred = (window.GMTCash && GMTCash.outSum) ? GMTCash.outSum(trData) : trData.filter(r => r.type !== 'expense').reduce((s,r) => s+(Number(r.amount)||0), 0);
 
     const rPaid    = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/invoice_commissions?branch_key=eq.${branch.key}&paid=eq.true&select=amount`, {headers:h});
     const paidData = rPaid.ok ? await rPaid.json() : [];
@@ -11129,6 +11339,8 @@ async function doLogin() {
 }
 
 async function bootApp() {
+  /* ملف الفاتورة يُحمّل محلياً فوراً ثم تُحدّثه قراءة gmt_settings في الخلفية. */
+  try { window.__gmtInvoiceProfile = _invoiceProfileCurrent(); _loadInvoiceProfileFromServer().then(function (p) { window.__gmtInvoiceProfile = p; if (currentUser && p.center_name) currentUser.center_name = p.center_name; }).catch(function () {}); } catch (_) {}
   document.getElementById('main-app').style.display = 'block';
   document.getElementById('h-branch').textContent   = `فرع ${branch.name}`;
   document.getElementById('h-company').textContent  = CONFIG.COMPANY_NAME;
@@ -11337,7 +11549,7 @@ async function saveCustomerAuto(name, phone, invoiceId) {
     /* (TASK-B0511) القرار في الاسم أُخذ قبل الحفظ (GMTCust.reconcile) ⇒ هنا لا نكتب فوق المحفوظ: إنشاءٌ أو ملءُ الناقص + آخر فاتورة */
     if (window.GMTCust) {
       const _was = !!window.__posCustNew; window.__posCustNew = false;
-      await GMTCust.fill({ phone, name, branch_key: branch?.key || null, branch_name: branch?.name || null });
+      await GMTCust.fill({ phone, name, branch_key: branch?.key || null, branch_name: branch?.name || null }, { source: 'pos' });
       const _p09 = GMTCust.phone09(phone);
       if (_p09 && invoiceId) await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/gmt_customers?phone=eq.${_p09}`, { method: 'PATCH', headers: { ...sbHeaders(), 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify({ last_invoice: invoiceId }) }, 6000).catch(() => {});
       if (_was) sendTelegram(`<b>👤 عميل جديد — GMT</b>\n━━━━━━━━━━━━━━━\n<b>الاسم:</b> ${name}\n<b>الجوال:</b> ${phone}\n<b>الفرع:</b> ${branch?.name || '—'}`).catch(()=>{});
@@ -12135,9 +12347,319 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261213a113"></script>
+<script src="gmt-whatsnew.js?v=20261213a114"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
+<script>
+/* POS-D09r/s/t/w + POS-D06b — واجهات القراءة/المسح؛ الكتابات الحساسة تفوّض للمسارات القائمة. */
+(function (global) {
+  'use strict';
+  const esc = v => typeof escH === 'function' ? escH(String(v == null ? '' : v)) : String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const isAdmin = () => { try { return !!(global.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()); } catch (_) { return false; } };
+  const norm = v => global.GMTSerial && GMTSerial.norm ? GMTSerial.norm(v) : String(v || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+  const modal = (id, html, closeFn) => {
+    const old = document.getElementById(id); if (old) old.remove();
+    const root = document.createElement('div'); root.id = id; root.setAttribute('data-gmt-modal', ''); root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true');
+    root.style.cssText = 'position:fixed;inset:0;z-index:100090;background:#0f172a99;display:flex;align-items:center;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,Tahoma,sans-serif;';
+    root.innerHTML = html; root._gmtClose = closeFn || (() => root.remove()); document.body.appendChild(root); return root;
+  };
+  function apiError(message) { try { showToast(message, 'err'); } catch (_) { alert(message); } }
+  function addToHistory(inv) {
+    if (!inv || !inv.id) return;
+    if (typeof allHistoryInvoices !== 'undefined' && Array.isArray(allHistoryInvoices) && !allHistoryInvoices.some(x => String(x.id) === String(inv.id))) allHistoryInvoices.unshift(inv);
+  }
+  async function getInvoiceByValue(value, field) {
+    const q = String(value || '').trim(); if (!q) return null;
+    let rows = [];
+    const url = CONFIG.SUPABASE_URL + '/rest/v1/invoices?' + field + '=eq.' + encodeURIComponent(q) + '&select=*&limit=5';
+    const r = await sbFetchTimeout(url, { headers: sbHeaders() }, 8000);
+    if (!r.ok) throw new Error('تعذّر قراءة الفاتورة (HTTP ' + r.status + ')');
+    rows = await r.json(); return Array.isArray(rows) ? (rows[0] || null) : null;
+  }
+  async function safeRefundInvoice(inv) {
+    if (!inv) { apiError('لم نعثر على الفاتورة'); return false; }
+    if (String(inv.branch_key || '') !== String(branch && branch.key || '')) { apiError('هذه الفاتورة تخص نقطة بيع أخرى؛ لا يمكن إرجاعها من هذه النقطة'); return false; }
+    if (inv.is_refund || Number(inv.total) < 0 || /refund|مرتجع/i.test(String(inv.sale_type || ''))) { apiError('هذه فاتورة مرتجع وليست فاتورة بيع أصلية'); return false; }
+    if (inv.order_id || inv.order_serial) { apiError('هذه فاتورة مرتبطة بأوردر؛ مرتجع الأوردر يُدار من مسار الأوردرات'); return false; }
+    addToHistory(inv);
+    await startRefundFromHistory(inv.id);
+    return true;
+  }
+
+  /* POS-D09w: مدخل مرتجع واضح؛ بحث واحد لرقم الفاتورة أو IMEI/SN أو اسم/هاتف الزبون. */
+  let _refundCamStop = null, _refundBusy = false;
+  function closeRefundFinder() { try { if (_refundCamStop) _refundCamStop(); } catch (_) {} _refundCamStop = null; const x = document.getElementById('gmt-refund-finder'); if (x) x.remove(); }
+  function openPosRefundFinder() {
+    if (!branch || !branch.key) return apiError('اختر نقطة البيع أولاً');
+    const root = modal('gmt-refund-finder', '<section style="width:min(560px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:16px;padding:14px;box-shadow:0 20px 60px #0004"><header style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><b style="font-size:16px;flex:1">↩️ إنشاء مرتجع</b><button type="button" data-close style="border:1px solid #cbd5e1;background:#fff;border-radius:9px;padding:8px 11px;font:800 12px Cairo">→ رجوع</button></header><div style="font-size:12px;color:#475569;margin-bottom:10px">ابحث برقم الفاتورة أو IMEI / الرقم التسلسلي أو اسم الزبون أو هاتفه. سيُفتح مسار المرتجع الأصلي بعد التحقق من الفرع.</div><div style="display:flex;gap:7px;align-items:stretch"><input id="gmt-refund-q" type="search" autocomplete="off" placeholder="رقم فاتورة / IMEI / اسم أو هاتف" style="min-width:0;flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:11px;font:14px Cairo"><button type="button" data-search style="background:#111827;color:#fff;border:0;border-radius:10px;padding:0 14px;font:900 12px Cairo">بحث</button><button type="button" data-camera title="مسح IMEI أو سيريال" style="border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:0 12px;font-size:18px">▦</button></div><div data-status role="status" style="min-height:22px;margin-top:8px;font-size:12px;color:#64748b"></div><div data-results style="display:grid;gap:7px;margin-top:8px"></div></section>', closeRefundFinder);
+    root.querySelector('[data-close]').onclick = closeRefundFinder;
+    const input = root.querySelector('#gmt-refund-q'), status = root.querySelector('[data-status]'), results = root.querySelector('[data-results]');
+    async function presentInvoice(inv) {
+      const valid = inv && String(inv.branch_key || '') === String(branch.key) && !inv.is_refund && Number(inv.total) >= 0 && !inv.order_id && !inv.order_serial && !/refund|مرتجع/i.test(String(inv.sale_type || ''));
+      if (!valid) {
+        const reason = !inv ? 'فاتورة غير موجودة' : String(inv.branch_key || '') !== String(branch.key) ? 'نقطة بيع مختلفة' : (inv.order_id || inv.order_serial) ? 'مرتبطة بأوردر — تُرجع من الأوردرات' : 'فاتورة مرتجع أو غير صالحة';
+        results.innerHTML = '<div style="border:1px solid #fecaca;background:#fff7f7;border-radius:10px;padding:10px;color:#991b1b;font-size:12px;font-weight:800">' + esc(reason) + '</div>'; return;
+      }
+      results.innerHTML = '<button type="button" data-invoice="' + esc(inv.id) + '" style="text-align:right;border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:11px;font:13px Cairo"><b>فاتورة #' + esc(inv.inv_number || inv.id) + '</b><div style="font-size:11px;color:#64748b">' + esc(inv.customer_name || '—') + ' · ' + esc(inv.customer_phone || '—') + ' · ' + esc(inv.branch_name || inv.branch_key) + '</div><div style="font-weight:900;margin-top:4px">' + (Number(inv.total) || 0).toFixed(2) + '</div><div style="font-size:11px;color:#047857">اضغط لفتح مسار المرتجع القائم</div></button>';
+      results.querySelector('[data-invoice]').onclick = async () => { if (_refundBusy) return; _refundBusy = true; status.textContent = 'جارٍ فتح مسار المرتجع…'; try { closeRefundFinder(); await safeRefundInvoice(inv); } catch (e) { apiError('تعذّر فتح المرتجع: ' + e.message); } finally { _refundBusy = false; } };
+    }
+    async function search() {
+      if (_refundBusy) return; const q = input.value.trim(); if (!q) { status.textContent = 'اكتب رقم الفاتورة أو السيريال أو بيانات الزبون.'; return; }
+      _refundBusy = true; status.textContent = 'جارٍ البحث ضمن فواتير هذه النقطة…'; results.innerHTML = '';
+      try {
+        const local = (typeof allHistoryInvoices !== 'undefined' ? allHistoryInvoices : []).filter(inv => String(inv.branch_key || '') === String(branch.key) && (
+          String(inv.inv_number || '') === q || String(inv.customer_phone || '').replace(/\D/g,'').includes(q.replace(/\D/g,'')) || String(inv.customer_name || '').toLowerCase().includes(q.toLowerCase())
+        ));
+        if (local.length) {
+          results.innerHTML = local.slice(0, 15).map(inv => '<button type="button" data-local="' + esc(inv.id) + '" style="text-align:right;border:1px solid #e2e8f0;background:#fff;border-radius:9px;padding:9px;font:12px Cairo"><b>#' + esc(inv.inv_number || inv.id) + '</b> · ' + esc(inv.customer_name || '—') + ' · ' + esc(inv.customer_phone || '—') + ' · ' + (Number(inv.total)||0).toFixed(2) + '</button>').join('');
+          results.querySelectorAll('[data-local]').forEach(btn => btn.onclick = () => presentInvoice(local.find(x => String(x.id) === btn.dataset.local)));
+          status.textContent = 'نتائج من سجل هذه الجلسة؛ اختر الفاتورة المطلوبة.'; return;
+        }
+        let inv = await getInvoiceByValue(q, 'inv_number');
+        if (!inv) {
+          const parsed = global.GMTSerial && GMTSerial.parse ? GMTSerial.parse(q) : null;
+          const candidate = parsed && parsed.candidates && parsed.candidates[0];
+          if (candidate) {
+            const srUrl = CONFIG.SUPABASE_URL + '/rest/v1/gmt_serials?code=eq.' + encodeURIComponent(candidate.code) + '&status=neq.void&select=sale_invoice_id,sale_inv_number,branch_key,status&limit=1';
+            const sr = await sbFetchTimeout(srUrl, { headers: sbHeaders() }, 7000);
+            if (sr.ok) { const ar = await sr.json(); const row = Array.isArray(ar) && ar[0]; if (row && row.branch_key && row.branch_key !== branch.key) throw new Error('السيريال تابع لنقطة بيع أخرى'); if (row && row.sale_invoice_id) inv = await getInvoiceByValue(row.sale_invoice_id, 'id'); if (!inv && row && row.sale_inv_number) inv = await getInvoiceByValue(row.sale_inv_number, 'inv_number'); }
+          }
+        }
+        if (!inv) {
+          const digits = q.replace(/\D/g,'');
+          const f = digits.length >= 7 ? 'customer_phone' : 'customer_name';
+          const filter = f + '=ilike.*' + encodeURIComponent(q.replace(/[(),.*%]/g, '')) + '*';
+          const url = CONFIG.SUPABASE_URL + '/rest/v1/invoices?branch_key=eq.' + encodeURIComponent(branch.key) + '&' + filter + '&select=id,inv_number,branch_key,branch_name,total,customer_name,customer_phone,created_at,sale_type,is_refund,order_id,order_serial&order=created_at.desc&limit=20';
+          const r = await sbFetchTimeout(url, { headers: sbHeaders() }, 8000); if (!r.ok) throw new Error('HTTP ' + r.status); const rows = await r.json();
+          if (Array.isArray(rows) && rows.length) {
+            results.innerHTML = rows.map(x => '<button type="button" data-remote="' + esc(x.id) + '" style="text-align:right;border:1px solid #e2e8f0;background:#fff;border-radius:9px;padding:9px;font:12px Cairo"><b>#' + esc(x.inv_number || x.id) + '</b> · ' + esc(x.customer_name || '—') + ' · ' + esc(x.customer_phone || '—') + ' · ' + (Number(x.total)||0).toFixed(2) + '</button>').join('');
+            results.querySelectorAll('[data-remote]').forEach(btn => btn.onclick = () => presentInvoice(rows.find(x => String(x.id) === btn.dataset.remote)));
+            status.textContent = 'اختر الفاتورة المطابقة؛ سيُرفض أي بيع مرتبط بأوردر أو بفرع آخر.'; return;
+          }
+        }
+        if (!inv) { status.textContent = 'لم نعثر على فاتورة مطابقة في هذا الفرع.'; return; }
+        await presentInvoice(inv); status.textContent = 'تحقّق من الفاتورة قبل المتابعة.';
+      } catch (e) { status.textContent = 'تعذّر البحث: ' + e.message; }
+      finally { _refundBusy = false; }
+    }
+    root.querySelector('[data-search]').onclick = search;
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); search(); } });
+    root.querySelector('[data-camera]').onclick = () => {
+      if (!global.GMTScan || !GMTScan.camera) { status.textContent = 'الكاميرا غير متاحة في هذا الجهاز.'; return; }
+      try { if (_refundCamStop) _refundCamStop(); _refundCamStop = GMTScan.camera(code => { input.value = code; search(); }, { continuous: false, title: 'امسح IMEI أو الرقم التسلسلي' }) || null; }
+      catch (e) { status.textContent = 'تعذّر تشغيل الكاميرا: ' + e.message; }
+    };
+    setTimeout(() => input.focus(), 80);
+  }
+  global.openPosRefundFinder = openPosRefundFinder;
+
+  /* POS-D09r/s/t: واجهة الماسح للأدمن. لا كتابة مخزون، والإجراء الوحيد الظاهر مسجّل وله run. */
+  let _as = null, _asRoot = null, _asCameraStop = null, _asCard = null, _asBusy = false, _asUnknowns = [], _asUnknownUndo = [], _asActionKinds = [];
+  function asUnknownKey() { return 'gmt_ascan_unknown_' + String(branch && branch.key || 'x'); }
+  function asUnknownPersist() { try { localStorage.setItem(asUnknownKey(), JSON.stringify(_asUnknowns)); } catch (_) {} }
+  function asUnknownRestore() { try { const x = JSON.parse(localStorage.getItem(asUnknownKey()) || '[]'); _asUnknowns = Array.isArray(x) ? x.filter(v => v && String(v.code || '').trim() && Number(v.qty) > 0) : []; } catch (_) { _asUnknowns = []; } }
+  function asUnknownAdd(code) {
+    const q = String(code || '').trim(); if (!q) return;
+    _asUnknownUndo.push(_asUnknowns.map(x => ({ ...x })));
+    const old = _asUnknowns.find(x => x.code === q);
+    if (old) { old.qty = Number(old.qty || 0) + 1; old.at = Date.now(); _asUnknowns = [old].concat(_asUnknowns.filter(x => x !== old)); }
+    else _asUnknowns.unshift({ code: q, qty: 1, at: Date.now() });
+    _asActionKinds.push('unknown'); asUnknownPersist();
+  }
+  function closeAdminScanner() {
+    if (_asBusy) { apiError('هناك إجراء قيد التنفيذ؛ انتظر انتهاؤه قبل الإغلاق'); return; }
+    const finish = () => { try { if (_asCameraStop) _asCameraStop(); } catch (_) {} _asCameraStop = null; const r = document.getElementById('gmt-admin-scanner'); if (r) r.remove(); _asRoot = null; };
+    if (_as && (_as.list().length || _asUnknowns.length) && global.GMTAsk && GMTAsk.confirm) GMTAsk.confirm('المسودّة محفوظة محلياً لهذا الفرع. هل تريد إغلاق الماسح؟', { title: 'إغلاق الماسح', okText: 'إغلاق', cancelText: 'متابعة المسح' }).then(ok => { if (ok) finish(); });
+    else finish();
+  }
+  async function resolveScanSerial(code) {
+    const url = CONFIG.SUPABASE_URL + '/rest/v1/gmt_serials?code=eq.' + encodeURIComponent(code) + '&status=neq.void&select=*&limit=1';
+    const r = await sbFetchTimeout(url, { headers: sbHeaders() }, 7000); if (!r.ok) throw new Error('تعذّر قراءة سجل الجهاز (HTTP ' + r.status + ')');
+    const rows = await r.json(), sr = Array.isArray(rows) && rows[0];
+    if (!sr) return { status: 'unregistered', code };
+    const sk = String(sr.branch_key || sr.branch || '');
+    if (sk && branch && sk !== String(branch.key)) return Object.assign({}, sr, { status: 'wrong_branch', product: (allProducts || []).find(p => String(p.id) === String(sr.product_id)) || null });
+    const product = (allProducts || []).find(p => String(p.id) === String(sr.product_id)) || (allProducts || []).find(p => String(p.name || '') === String(sr.product_name || '')) || null;
+    return Object.assign({}, sr, { product });
+  }
+  function asRender() {
+    const root = _asRoot; if (!root || !root.isConnected) return;
+    const rows = _as.list();
+    const view = rows.map(x => Object.assign({ _unknown: false }, x)).concat(_asUnknowns.map((x,i) => Object.assign({ _unknown: true, _unknownIndex: i, name: '❓ غير معروف' }, x))).sort((a,b) => Number(b.at || 0) - Number(a.at || 0));
+    const actions = _as.availableActions();
+    root.querySelector('[data-scan-list]').innerHTML = view.length ? view.map(x => x._unknown
+      ? '<article style="display:flex;gap:8px;align-items:center;border:1px solid #fecaca;background:#fff7f7;border-radius:10px;padding:9px;margin-bottom:7px"><div style="min-width:0;flex:1"><b style="font-size:12px;display:block;color:#b91c1c">❓ غير معروف</b><small style="color:#991b1b;direction:ltr;display:block;overflow-wrap:anywhere">' + esc(x.code) + '</small></div><button data-unknown-row="dec" data-i="' + x._unknownIndex + '" style="border:1px solid #fecaca;background:#fff;border-radius:8px;padding:5px 9px">−</button><b style="min-width:20px;text-align:center">' + Number(x.qty || 0) + '</b><button data-unknown-row="inc" data-i="' + x._unknownIndex + '" style="border:1px solid #fecaca;background:#fff;border-radius:8px;padding:5px 9px">+</button><button data-unknown-row="remove" data-i="' + x._unknownIndex + '" style="border:1px solid #fecaca;background:#fff;color:#b91c1c;border-radius:8px;padding:5px 8px">حذف</button></article>'
+      : '<article style="display:flex;gap:8px;align-items:center;border:1px solid #e2e8f0;border-radius:10px;padding:9px;margin-bottom:7px"><div style="min-width:0;flex:1"><b style="font-size:12px;display:block;overflow-wrap:anywhere">' + esc(x.name || x.code || 'منتج') + '</b><small style="color:#64748b;direction:ltr;display:block">' + esc(x.barcode || x.code || '') + (x.serial ? ' · Serial' : '') + (x.serialStatus === 'in_stock' ? ' · بالمخزون' : '') + '</small></div><button data-row="dec" data-key="' + esc(x.key) + '" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:5px 9px">−</button><b style="min-width:20px;text-align:center">' + Number(x.qty || 0) + '</b><button data-row="inc" data-key="' + esc(x.key) + '" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:5px 9px">+</button><button data-row="remove" data-key="' + esc(x.key) + '" style="border:1px solid #fecaca;background:#fff7f7;color:#b91c1c;border-radius:8px;padding:5px 8px">حذف</button></article>').join('') : '<div style="padding:28px 8px;text-align:center;color:#64748b">امسح باركوداً أو سيريال لإضافة أول بند.</div>';
+    root.querySelector('[data-count]').textContent = (rows.length + _asUnknowns.length) + ' صنف · ' + (rows.reduce((n,x)=>n+(Number(x.qty)||0),0) + _asUnknowns.reduce((n,x)=>n+(Number(x.qty)||0),0)) + ' قطعة';
+    root.querySelector('[data-actions]').innerHTML = actions.map(a => '<button type="button" data-run="' + esc(a.id) + '" style="border:0;border-radius:10px;padding:11px 12px;background:#0f766e;color:#fff;font:900 12px Cairo">' + esc(a.icon || '') + ' ' + esc(a.label) + '</button>').join('');
+  }
+  async function openScanCard(result) {
+    _asCard = result.serial || result;
+    const s = _asCard, history = (() => { let h=s.history; if (typeof h === 'string') { try { h=JSON.parse(h); } catch (_) { h=[]; } } return Array.isArray(h) ? h.slice().sort((a,b)=>Date.parse(b.at||0)-Date.parse(a.at||0)) : []; })();
+    const wrong = s.status === 'wrong_branch', unreg = s.status === 'unregistered';
+    const status = wrong ? 'تابع لنقطة بيع أخرى' : unreg ? 'رقم غير مسجّل' : (s.status || 'حالة غير معروفة');
+    const root = modal('gmt-adminscan-serial-card', '<section style="width:min(520px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:16px;padding:15px"><header style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">جهاز / رقم تسلسلي</b><button data-close style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:6px 9px;font:800 12px Cairo">إغلاق</button></header><div style="margin:12px 0;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px"><div dir="ltr" style="font-weight:900;overflow-wrap:anywhere">' + esc(s.code || s.serial_no || '') + '</div><div style="font-weight:800;margin-top:5px">' + esc(s.product_name || (s.product && s.product.name) || 'جهاز غير معروف') + '</div><div style="font-size:12px;color:' + (wrong||unreg?'#b91c1c':'#475569') + ';font-weight:800;margin-top:5px">' + esc(status) + '</div><div style="font-size:12px;margin-top:4px">الزبون: ' + esc(s.customer_name || '—') + ' · الفاتورة: ' + esc(s.sale_inv_number || s.sale_invoice_id || '—') + '</div><div style="font-size:12px">تاريخ البيع: ' + esc(s.sold_at || s.sale_date || '—') + '</div></div><div style="display:flex;gap:7px;flex-wrap:wrap" data-card-actions>' + (!wrong&&!unreg ? '<button data-card="invoice" style="flex:1;border:0;background:#111827;color:#fff;border-radius:9px;padding:9px;font:800 12px Cairo">🧾 الفاتورة</button><button data-card="warranty" style="flex:1;border:1px solid #cbd5e1;background:#fff;border-radius:9px;padding:9px;font:800 12px Cairo">🛡️ الكفالة</button><button data-card="refund" style="flex:1;border:1px solid #fecaca;background:#fff7f7;color:#b91c1c;border-radius:9px;padding:9px;font:800 12px Cairo">↩️ مرتجع</button>' : '') + '</div><div style="margin-top:12px;font-weight:900;font-size:12px">🕘 السجلّ الزمني</div><div style="margin-top:6px">' + (history.length ? history.map(ev=>'<div style="border-top:1px solid #e2e8f0;padding:7px 0;font-size:11px"><b>' + esc(ev.ev || 'حدث') + '</b> · ' + esc(ev.at || '—') + '<div style="color:#64748b">' + esc(ev.ref || '') + ' · ' + esc(ev.by || '') + '</div></div>').join('') : '<div style="font-size:11px;color:#64748b;padding:8px 0">لا توجد أحداث محفوظة في history.</div>') + '</div></section>');
+    root.querySelector('[data-close]').onclick = () => root.remove();
+    root.querySelectorAll('[data-card]').forEach(b => b.onclick = async () => {
+      const act = b.dataset.card;
+      if (act === 'invoice') {
+        let inv = null;
+        try { if (s.sale_invoice_id) inv = await getInvoiceByValue(s.sale_invoice_id, 'id'); if (!inv && s.sale_inv_number) inv = await getInvoiceByValue(s.sale_inv_number, 'inv_number'); if (inv) { addToHistory(inv); root.remove(); await openInvDetailModal(inv.id); } else apiError('لم نعثر على فاتورة البيع المرتبطة بهذا الجهاز'); }
+        catch (e) { apiError('تعذّر جلب الفاتورة: ' + e.message); }
+      } else if (act === 'warranty') {
+        const W = global.GMT_DB && GMT_DB.WARRANTY; if (!W || !W.url || !W.key) { apiError('تعذّر جلب قسم الكفالة الآن؛ بطاقة الجهاز بقيت مفتوحة'); return; }
+        try { const wr = await fetch(W.url + '/rest/v1/warranties?serial_no=eq.' + encodeURIComponent(s.code || '') + '&select=short_id,product_name,status,expiry_date&limit=5', { headers:{ apikey:W.key, Authorization:'Bearer '+W.key } }); if (!wr.ok) throw new Error('HTTP '+wr.status); const wa = await wr.json(); const w = Array.isArray(wa)&&wa[0]; if (w && w.short_id) global.open('guarantee.html?w='+encodeURIComponent(w.short_id),'_blank','noopener'); else { let inv = null; if (s.sale_invoice_id) inv = await getInvoiceByValue(s.sale_invoice_id,'id'); if (!inv && s.sale_inv_number) inv = await getInvoiceByValue(s.sale_inv_number,'inv_number'); if (inv) { addToHistory(inv); await warrantyFromHistory(inv.id); } else apiError('لا توجد كفالة محفوظة ولا فاتورة بيع قابلة للفتح'); } }
+        catch (e) { apiError('تعذّر جلب الكفالة: '+e.message); }
+      } else if (act === 'refund') {
+        try { let inv = null; if (s.sale_invoice_id) inv = await getInvoiceByValue(s.sale_invoice_id,'id'); if (!inv && s.sale_inv_number) inv = await getInvoiceByValue(s.sale_inv_number,'inv_number'); if (inv) { root.remove(); await safeRefundInvoice(inv); } else apiError('فاتورة البيع غير موجودة'); } catch (e) { apiError(e.message); }
+      }
+    });
+  }
+  async function addAdminScanValue(value) {
+    if (!_as || _asBusy) return; const code = String(value || '').trim(); if (!code) return;
+    _asBusy = true;
+    try {
+      const r = await _as.add(code);
+      if (r.type === 'pick') {
+        const list = (r.candidates || []).map((c,i)=>'<button data-candidate="'+i+'" style="display:block;width:100%;text-align:right;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:8px;margin:4px 0;font:12px Cairo">'+esc(c.code)+' · '+esc(c.kind||'')+' · '+esc(c.why||'')+'</button>').join('');
+        const pick = modal('gmt-adminscan-pick','<section style="width:min(440px,100%);background:#fff;border-radius:14px;padding:14px"><b>اختر الرقم الصحيح</b><div style="margin-top:8px">'+list+'</div><button data-close style="margin-top:7px;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:8px;font:12px Cairo">إلغاء</button></section>');
+        pick.querySelector('[data-close]').onclick=()=>pick.remove();
+        pick.querySelectorAll('[data-candidate]').forEach(b=>b.onclick=async()=>{ pick.remove(); const chosen=await _as.choose(r.candidates[Number(b.dataset.candidate)]); await handleAdminScanResult(chosen); });
+      } else await handleAdminScanResult(r);
+      try { if (navigator.vibrate) navigator.vibrate(r.type === 'unknown' ? [40,35,40] : 25); } catch (_) {}
+      try { if (global.GMTSound && GMTSound.play) GMTSound.play(r.type === 'unknown' ? 'error' : 'scan'); } catch (_) {}
+      asRender();
+    } catch (e) { apiError('تعذّر تحليل المسح: ' + e.message); }
+    finally { _asBusy = false; }
+  }
+  async function handleAdminScanResult(r) {
+    if (!r) return;
+    if (r.type === 'serial-sold') { await openScanCard(r); return; }
+    if (r.type === 'unknown') { const code = r.code || r.raw || ''; asUnknownAdd(code); const root = _asRoot; if (root) root.querySelector('[data-status]').textContent = '❓ قراءة غير معروفة؛ أُبقيت في القائمة الحمراء ويمكن إرسالها للجرد للمراجعة.'; }
+    else if (_asRoot) { _asActionKinds.push('known'); _asRoot.querySelector('[data-status]').textContent = r.type === 'dup' ? 'زادت كمية البند الموجود.' : 'أُضيف البند إلى القائمة.'; }
+  }
+  function openAdminScanner() {
+    if (!isAdmin()) return apiError('الماسح الموحّد متاح للأدمن فقط');
+    if (!global.GMTAdminScan || !global.GMTSerial) return apiError('نواة الماسح أو محلّل السيريال غير محمّل');
+    if (!branch || !branch.key) return apiError('لم يتم تحديد فرع نقطة البيع');
+    _as = GMTAdminScan.create({ products: (allProducts || []).filter(p => !p._is_offer), branch: branch.key, resolveSerial: resolveScanSerial });
+    _as.registerAction({ id:'count', label:'إرسال البنود إلى الجرد', icon:'📋', when: rows => rows.length > 0, run: async rows => {
+      if (typeof _scCounts === 'undefined' || typeof _scPersist !== 'function') throw new Error('شاشة الجرد غير جاهزة');
+      const countRows = rows.concat(_asUnknowns.map(x => ({ code: x.code, qty: x.qty })));
+      for (const row of countRows) {
+        const pid = row.pid != null ? String(row.pid) : (row.product && row.product.id != null ? String(row.product.id) : '');
+        if (pid) {
+          const old = _scCounts[pid]; let next = Number(row.qty) || 1;
+          if (old !== undefined && global.GMTAsk && GMTAsk.choose) {
+            const choice = await GMTAsk.choose('للمنتج «' + (row.name || '') + '» يوجد عدّ سابق (' + old + ').', { title:'تحديث العدد في الجرد', choices:[{k:'add',t:'أضف على المعدود',pri:1},{k:'replace',t:'استبدل بالعدد الممسوح'}] });
+            if (!choice) continue; next = choice === 'replace' ? next : Number(old) + next;
+          } else if (old !== undefined) next = Number(old) + next;
+          _scCounts[pid] = next; _scOrder = [pid].concat((_scOrder || []).filter(x=>String(x)!==pid));
+        } else {
+          const unknown = String(row.code || row.barcode || row.name || '').trim(); if (unknown) _scUnk[unknown] = (Number(_scUnk[unknown]) || 0) + (Number(row.qty) || 1);
+        }
+      }
+      _scPersist();
+      _asUnknowns = []; _asUnknownUndo = []; _asActionKinds = []; asUnknownPersist();
+      try { if (_asCameraStop) _asCameraStop(); } catch (_) {} _asCameraStop = null;
+      const _asModal = document.getElementById('gmt-admin-scanner'); if (_asModal) _asModal.remove(); _asRoot = null;
+      openStockCount(); return { added: rows.length };
+    }});
+    _asRoot = modal('gmt-admin-scanner','<section style="width:min(700px,100%);max-height:94vh;display:flex;flex-direction:column;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 20px 60px #0004"><header style="background:#111827;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:8px"><b style="flex:1">📡 ماسح الأدمن</b><button data-close style="border:1px solid #ffffff66;background:#ffffff16;color:#fff;border-radius:8px;padding:7px 10px;font:800 12px Cairo">→ رجوع</button></header><div style="padding:12px;display:flex;gap:7px"><input data-entry type="search" placeholder="امسح أو اكتب باركود / IMEI / Serial" autocomplete="off" style="min-width:0;flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:11px;font:14px Cairo"><button data-camera style="border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:0 13px;font-size:20px" title="الكاميرا">▦</button></div><div data-status role="status" style="padding:0 13px 8px;color:#64748b;font-size:11px;min-height:20px">امسح عدة منتجات؛ الماسح لا يغيّر المخزون.</div><div style="padding:0 13px 8px;font-size:12px;font-weight:900" data-count></div><div data-scan-list style="overflow:auto;min-height:120px;max-height:43vh;padding:0 12px 10px"></div><div data-actions style="padding:10px 12px;border-top:1px solid #e2e8f0;display:flex;gap:7px;flex-wrap:wrap"></div><footer style="padding:10px 12px;border-top:1px solid #e2e8f0;display:flex;gap:7px"><button data-undo style="flex:1;border:1px solid #cbd5e1;background:#fff;border-radius:9px;padding:10px;font:800 12px Cairo">تراجع</button><button data-clear style="flex:1;border:1px solid #fecaca;background:#fff7f7;color:#b91c1c;border-radius:9px;padding:10px;font:800 12px Cairo">تفريغ القائمة</button></footer></section>', closeAdminScanner);
+    _asRoot.querySelector('[data-close]').onclick = closeAdminScanner;
+    const entry = _asRoot.querySelector('[data-entry]');
+    entry.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const v=entry.value; entry.value=''; addAdminScanValue(v); } });
+    _asRoot.querySelector('[data-camera]').onclick = () => {
+      if (!global.GMTScan || !GMTScan.camera) { _asRoot.querySelector('[data-status]').textContent = 'الكاميرا غير متاحة؛ استخدم قارئ الباركود أو حقل الإدخال.'; return; }
+      try { if (_asCameraStop) _asCameraStop(); _asCameraStop = GMTScan.camera(code => addAdminScanValue(code), { continuous:true, title:'📷 امسح المنتجات بالتتابع' }) || null; }
+      catch (e) { apiError('تعذّر تشغيل الكاميرا: ' + e.message); }
+    };
+    _asRoot.querySelector('[data-undo]').onclick = () => {
+      const kind = _asActionKinds.pop();
+      if (kind === 'unknown') { _asUnknowns = _asUnknownUndo.pop() || []; asUnknownPersist(); asRender(); }
+      else if (kind === 'both-known') { _as.undo(); _asUnknowns = _asUnknownUndo.pop() || []; asUnknownPersist(); asRender(); }
+      else if (kind === 'both-unknown') { _asUnknowns = _asUnknownUndo.pop() || []; asUnknownPersist(); asRender(); }
+      else if (kind === 'known' || _as.undo()) { if (kind !== 'known') _asActionKinds = []; asRender(); }
+      else apiError('لا يوجد إجراء للتراجع عنه');
+    };
+    _asRoot.querySelector('[data-clear]').onclick = async () => { if (!_as.list().length && !_asUnknowns.length) return apiError('القائمة فارغة'); const ok = global.GMTAsk ? await GMTAsk.confirm('تفريغ قائمة المسح؟ ستُحذف المسودة المحلية لهذا الفرع.',{title:'تأكيد التفريغ',danger:true}) : confirm('تفريغ قائمة المسح؟'); if (ok) { _asUnknownUndo.push(_asUnknowns.map(x=>({...x}))); _asActionKinds.push(_as.list().length ? 'both-known' : 'both-unknown'); _as.clear(); _asUnknowns=[]; asUnknownPersist(); asRender(); } };
+    _asRoot.querySelector('[data-scan-list]').addEventListener('click', e => {
+      const u=e.target.closest('[data-unknown-row]');
+      if (u) { const i=Number(u.dataset.i),x=_asUnknowns[i]; if(!x)return; _asUnknownUndo.push(_asUnknowns.map(v=>({...v}))); _asActionKinds.push('unknown'); if(u.dataset.unknownRow==='inc')x.qty++; else if(u.dataset.unknownRow==='dec')x.qty=Math.max(0,Number(x.qty)-1); else _asUnknowns.splice(i,1); _asUnknowns=_asUnknowns.filter(v=>Number(v.qty)>0); asUnknownPersist(); asRender(); return; }
+      const b=e.target.closest('[data-row]'); if (!b) return; const k=b.dataset.key; _asActionKinds.push('known'); if(b.dataset.row==='inc')_as.inc(k); else if(b.dataset.row==='dec')_as.dec(k); else _as.remove(k); asRender();
+    });
+    _asRoot.querySelector('[data-actions]').addEventListener('click', async e => { const b=e.target.closest('[data-run]'); if(!b)return; _asBusy=true; try { const r=await _as.runAction(b.dataset.run); if(!r.ok) apiError('تعذّر تنفيذ الإجراء: '+r.error); else if(b.dataset.run!=='count') showToast('تم تنفيذ الإجراء','ok'); } finally { _asBusy=false; if(_asRoot)asRender(); } });
+    asRender(); setTimeout(()=>entry.focus(),100);
+  }
+  global.openAdminScanner = openAdminScanner;
+
+  /* POS-D06b: نقل مستقلّ؛ مسودّة منفصلة عن _sc*، والتنفيذ حصراً عبر GMTStock.createTransfer. */
+  let _stRows = [], _stUnknown = [], _stBranches = [], _stFrom = '', _stTo = '', _stBusy = false, _stCamStop = null, _stRoot = null;
+  function stKey() { return 'gmt_pos_scan_transfer_' + _stFrom + '_' + _stTo; }
+  function stPersist() { try { localStorage.setItem(stKey(), JSON.stringify({rows:_stRows,unknown:_stUnknown})); } catch (_) {} }
+  function stRestore() { try { const x=JSON.parse(localStorage.getItem(stKey())||'{}'); _stRows=Array.isArray(x.rows)?x.rows:[]; _stUnknown=Array.isArray(x.unknown)?x.unknown:[]; } catch (_) { _stRows=[]; _stUnknown=[]; } }
+  function stRender() {
+    if (!_stRoot || !_stRoot.isConnected) return;
+    const units=_stRows.reduce((n,x)=>n+Number(x.qty||0),0);
+    _stRoot.querySelector('[data-st-count]').textContent = _stRows.length + ' صنف · ' + units + ' قطعة';
+    _stRoot.querySelector('[data-st-rows]').innerHTML = _stRows.map((x,i)=>'<div style="display:flex;gap:7px;align-items:center;border:1px solid #e2e8f0;border-radius:9px;padding:8px;margin:5px 0"><div style="min-width:0;flex:1"><b style="font-size:12px">'+esc(x.name)+'</b><small style="display:block;color:#64748b;direction:ltr">'+esc(x.barcode)+'</small></div><button data-st="dec" data-i="'+i+'">−</button><input data-st="qty" data-i="'+i+'" type="number" min="1" value="'+Number(x.qty||1)+'" style="width:54px;padding:5px;border:1px solid #cbd5e1;border-radius:7px"><button data-st="inc" data-i="'+i+'">+</button><button data-st="del" data-i="'+i+'" style="color:#b91c1c">حذف</button></div>').join('') || '<div style="padding:18px;text-align:center;color:#64748b">لم تُضف أي قطعة بعد.</div>';
+    _stRoot.querySelector('[data-st-unknown]').innerHTML = _stUnknown.map(x=>'<div style="padding:6px 8px;margin:4px 0;background:#fff1f2;color:#b91c1c;border:1px solid #fecaca;border-radius:8px;font-size:11px">❓ غير معروف: <span dir="ltr">'+esc(x)+'</span> — لم يُدرج في الفاتورة</div>').join('');
+  }
+  function stAdd(code) {
+    const q=String(code||'').trim(); if(!q||!_stRoot)return;
+    let hits=(allProducts||[]).filter(p=>!p._is_offer && String(p.barcode||'').trim()===q);
+    if (!hits.length && global.GMTSuggest && GMTSuggest.hitsProduct) hits=(allProducts||[]).filter(p=>!p._is_offer && GMTSuggest.hitsProduct(q.toLowerCase(),p));
+    const p=hits[0];
+    if(!p){ if(!_stUnknown.includes(q))_stUnknown.unshift(q); stRender(); stPersist(); _stRoot.querySelector('[data-st-msg]').textContent='هذا الباركود غير معروف؛ لم نضفه إلى الفاتورة.'; try{if(navigator.vibrate)navigator.vibrate([40,40,40]);}catch(_){} return; }
+    const old=_stRows.find(x=>String(x.id)===String(p.id)); if(old){old.qty=Number(old.qty||0)+1; _stRows=[old].concat(_stRows.filter(x=>x!==old));} else _stRows.unshift({id:p.id,name:p.name,barcode:p.barcode||q,image_url:p.image_url||null,qty:1,unit_cost:Number(p.cost_price)||0,sale_price:Number(p.price)||0});
+    stPersist(); stRender(); _stRoot.querySelector('[data-st-msg]').textContent='أُضيف: '+(p.name||q); try{if(navigator.vibrate)navigator.vibrate(25);if(global.GMTSound&&GMTSound.play)GMTSound.play('scan');}catch(_){}
+  }
+  async function openScanTransfer() {
+    if (!isAdmin()) return apiError('نقل المخزون بالمسح متاح للأدمن فقط');
+    if (!global.GMTStock || typeof GMTStock.createTransfer !== 'function') return apiError('مسار نقل المخزون غير محمّل؛ لم يتم إنشاء أي فاتورة');
+    if (!branch || !branch.key) return apiError('اختر فرع نقطة البيع أولاً');
+    _stBusy=false; _stFrom=String(branch.key); _stTo=String(branch.key); _stRows=[]; _stUnknown=[];
+    const root=modal('gmt-scan-transfer','<section style="width:min(720px,100%);max-height:94vh;display:flex;flex-direction:column;background:#fff;border-radius:16px;overflow:hidden"><header style="background:#111827;color:#fff;padding:12px;display:flex;align-items:center;gap:8px"><b style="flex:1">🔁 نقل بالمسح</b><button data-st-close style="background:#ffffff20;color:#fff;border:1px solid #ffffff66;border-radius:8px;padding:7px 10px">→ رجوع</button></header><div style="padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px"><label style="font-size:11px;font-weight:800">من فرع<select data-from style="display:block;width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;font:12px Cairo"></select></label><label style="font-size:11px;font-weight:800">إلى فرع<select data-to style="display:block;width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;font:12px Cairo"></select></label></div><div style="padding:0 12px 9px;display:flex;gap:7px"><input data-st-entry placeholder="امسح الباركود ثم Enter" style="min-width:0;flex:1;padding:10px;border:1px solid #cbd5e1;border-radius:9px;font:14px Cairo"><button data-st-camera title="الكاميرا" style="border:1px solid #cbd5e1;border-radius:9px;background:#fff;padding:0 13px">▦</button></div><div data-st-msg style="padding:0 12px 6px;min-height:20px;color:#64748b;font-size:11px"></div><div data-st-count style="padding:0 12px 8px;font-weight:900;font-size:12px"></div><div data-st-unknown style="padding:0 12px;max-height:80px;overflow:auto"></div><div data-st-rows style="padding:0 12px 10px;overflow:auto;min-height:100px;max-height:42vh"></div><footer style="padding:10px 12px;border-top:1px solid #e2e8f0;display:flex;gap:7px"><button data-st-create style="flex:1;border:0;border-radius:9px;background:#15803d;color:#fff;padding:11px;font:900 12px Cairo">✅ أنشئ فاتورة النقل</button><button data-st-clear style="border:1px solid #cbd5e1;border-radius:9px;background:#fff;padding:11px;font:800 12px Cairo">تفريغ</button></footer></section>');
+    _stRoot=root;
+    const d=CONFIG.SUPABASE_URL+'/rest/v1/inv_columns?is_branch=eq.true&select=key_name,display_name&order=sort_order.asc';
+    try{const r=await sbFetchTimeout(d,{headers:sbHeaders()},8000);if(!r.ok)throw new Error('HTTP '+r.status);_stBranches=await r.json();if(!Array.isArray(_stBranches))_stBranches=[];}catch(e){_stBranches=[];root.querySelector('[data-st-msg]').textContent='تعذّر تحميل قائمة الفروع: '+e.message;}
+    if(!_stBranches.some(x=>x.key_name===branch.key))_stBranches.unshift({key_name:branch.key,display_name:branch.name||branch.key});
+    const opt=_stBranches.map(x=>'<option value="'+esc(x.key_name)+'">'+esc(x.display_name||x.key_name)+'</option>').join('');
+    root.querySelector('[data-from]').innerHTML=opt;root.querySelector('[data-to]').innerHTML=opt;root.querySelector('[data-to]').value=branch.key;
+    const reload=()=>{_stFrom=root.querySelector('[data-from]').value;_stTo=root.querySelector('[data-to]').value;stRestore();stRender();};
+    root.querySelector('[data-from]').onchange=reload;root.querySelector('[data-to]').onchange=reload;reload();
+    const entry=root.querySelector('[data-st-entry]');entry.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const q=entry.value;entry.value='';stAdd(q);}});
+    root.querySelector('[data-st-rows]').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;const i=Number(b.dataset.i),x=_stRows[i];if(!x)return;if(b.dataset.st==='inc')x.qty++;else if(b.dataset.st==='dec')x.qty=Math.max(1,Number(x.qty)-1);else if(b.dataset.st==='del')_stRows.splice(i,1);stPersist();stRender();});
+    root.querySelector('[data-st-rows]').addEventListener('change',e=>{const inp=e.target.closest('[data-st="qty"]');if(!inp)return;const x=_stRows[Number(inp.dataset.i)];if(x)x.qty=Math.max(1,Math.floor(Number(inp.value)||1));stPersist();stRender();});
+    root.querySelector('[data-st-camera]').onclick=()=>{if(!global.GMTScan||!GMTScan.camera){root.querySelector('[data-st-msg]').textContent='الكاميرا غير متاحة؛ استخدم قارئ الباركود.';return;}try{if(_stCamStop)_stCamStop();_stCamStop=GMTScan.camera(stAdd,{continuous:true,title:'امسح منتجات النقل بالتتابع'})||null;}catch(e){apiError(e.message);}};
+    root.querySelector('[data-st-close]').onclick=()=>{if(_stCamStop)_stCamStop();root.remove();};
+    root.querySelector('[data-st-clear]').onclick=async()=>{const ok=global.GMTAsk?await GMTAsk.confirm('تفريغ قائمة النقل الحالية؟',{title:'تأكيد',danger:true}):confirm('تفريغ قائمة النقل؟');if(ok){_stRows=[];_stUnknown=[];stPersist();stRender();}};
+    root.querySelector('[data-st-create]').onclick=async()=>{
+      if(_stBusy)return; if(!_stRows.length)return apiError('امسح منتجاً واحداً على الأقل'); if(!_stFrom||!_stTo||_stFrom===_stTo)return apiError('يجب اختيار فرعين مختلفين');
+      const from=_stBranches.find(x=>x.key_name===_stFrom)||{},to=_stBranches.find(x=>x.key_name===_stTo)||{};
+      const units=_stRows.reduce((n,x)=>n+Number(x.qty||0),0);const ok=global.GMTAsk?await GMTAsk.confirm('إنشاء نقل من '+(from.display_name||from.key_name)+' إلى '+(to.display_name||to.key_name)+'؟\n'+_stRows.length+' صنف · '+units+' قطعة',{title:'تأكيد فاتورة النقل',okText:'إنشاء'}):confirm('إنشاء فاتورة النقل؟');if(!ok)return;
+      _stBusy=true;const btn=root.querySelector('[data-st-create]');btn.disabled=true;btn.textContent='جارٍ إنشاء النقل…';
+      try{
+        const res=await GMTStock.createTransfer({from:_stFrom,fromName:from.display_name||_stFrom,to:_stTo,toName:to.display_name||_stTo,items:_stRows.map(x=>({id:x.id,name:x.name,barcode:x.barcode,image_url:x.image_url,qty:Number(x.qty),unit_cost:Number(x.unit_cost)||0,sale_price:Number(x.sale_price)||0})),creator:(global.GMTRole&&GMTRole.name&&GMTRole.name())||(currentUser&&currentUser.display_name)||'الأدمن',title:'نقل بالمسح من نقطة البيع'});
+        if(!res||!res.ok)throw new Error(res&&res.error||'لم تنشأ فاتورة النقل');
+        const failed=Array.isArray(res.failedItems)?res.failedItems:[];try{localStorage.removeItem(stKey());}catch(_){} _stRows=[];_stUnknown=[];stRender();
+        btn.textContent='✅ تم إنشاء النقل';root.querySelector('[data-st-msg]').innerHTML='<b style="color:#047857">✅ فاتورة نقل #'+esc(res.transfer&&res.transfer.transfer_number||res.transfer&&res.transfer.id||'—')+'</b>'+(failed.length?'<div style="color:#b91c1c;margin-top:6px">تحتاج هذه البنود إلى تسوية: '+failed.map(x=>esc(x.name||x.product_name||x.id||'بند')).join('، ')+'</div>':'');
+        showToast('تم إنشاء فاتورة النقل','ok');
+      }catch(e){btn.disabled=false;btn.textContent='✅ أنشئ فاتورة النقل';apiError('فشل إنشاء فاتورة النقل: '+e.message);}finally{_stBusy=false;}
+    };
+    setTimeout(()=>entry.focus(),100);
+  }
+  global.openScanTransfer = openScanTransfer;
+
+  function syncAdminMenu() {
+    const show = isAdmin();
+    ['gmt-adminscan-menu','gmt-scantransfer-menu'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=show?'':'none';});
+  }
+  let _menuChecks=0; const _menuTimer=setInterval(()=>{syncAdminMenu();if((typeof currentUser!=='undefined'&&currentUser)||++_menuChecks>80)clearInterval(_menuTimer);},250);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncAdminMenu();});
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 </body>
 </html>

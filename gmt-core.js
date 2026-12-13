@@ -5248,6 +5248,27 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     if (paid !== null && !/^(paid|مدفوع)/i.test(st)) return paid;
     return total;
   }
+  /* (POS-S01a · A1804/A1806/A1810 · موافقة A1829) تصنيف صريح لكلّ نوع حركة — مصدر واحد لكلّ القرّاء.
+     -1 = طلع من الصندوق (amount موجب) · +1 = دخل · 'signed' = بإشارته (مصروف −/استرداد +) · 'mirror' = عكس حركة أصليّة.
+     نوع مو بالجدول ⇒ «طلع» كما كان + unknownTypes (ما منكسر القديم بصمت). */
+  var TYPES = { remit: -1, drawing: -1, comm_box: -1, kasr: -1, emp_debt: -1, collection: 1, expense: 'signed', reversal: 'mirror' };
+  function kindOf(t) {
+    if (!t) return '';
+    if (t.type === 'expense' && String(t.kind || '') === 'commission') return 'comm_box';   /* alias قديم (درعا) */
+    return t.type || 'remit';
+  }
+  function txEffect(t, byId) {
+    if (!t || t.status === 'cancelled') return 0;
+    var k = kindOf(t), a = Number(t.amount) || 0, r = TYPES[k];
+    if (t.type === 'expense') return a;                 /* مصروف/alias: المبلغ بإشارته (الخصم سالب) */
+    if (r === 1) return Math.abs(a);
+    if (r === 'mirror') {
+      var oid = t.reversed_of || (/^reversal:(.+)$/.exec(String(t.kind || '')) || [])[1];
+      var o = oid && byId && byId[oid];
+      return o ? -txEffect(Object.assign({}, o, { status: o.status === 'cancelled' ? 'x' : o.status }), byId) : a;
+    }
+    return -a;                                           /* -1 أو نوع مجهول */
+  }
   function expected(invoices, transfers) {
     invoices  = Array.isArray(invoices)  ? invoices  : [];
     transfers = Array.isArray(transfers) ? transfers : [];
@@ -5257,38 +5278,79 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     /* 🔴 (2026-09-26 · مراجعة مالية) يُطرح المقبوض **خارج درج الفرع**.
        الجذر: أوردر مدفوع جزئياً عبر شام كاش/حوالة تُعبَّأ دفعته في paid_amount،
        وكانت تُحسب نقداً في الدرج رغم أنها لم تدخله إطلاقاً ⇒ عجز وهمي عند التقفيل
-       يُحاسَب عليه الكاشير. (فاتورة $430 مدفوع منها $200 شام كاش ⇒ فرق $200.)
-       المبلغ يبقى في **المبيعات والمحاسبة** — يُستبعد من **الصندوق** فقط.
-       دفاعي: إن لم تُشغَّل ملف SQL الأساس (SQL/أرشيف_SQL.html) فالعمود غائب ⇒ صفر ⇒ السلوك كما كان. */
+       يُحاسَب عليه الكاشير. المبلغ يبقى في **المبيعات والمحاسبة** — يُستبعد من **الصندوق** فقط. */
     var cashReceived = real.reduce(function (s, i) {
       var v = invCash(i);
       var ext = Number(i && i.paid_external) || 0;
       if (ext > 0) v -= ext;
       return s + v;
     }, 0);
-    // (2026-08-26 · إصلاح) تحصيل أوردر الشحن (type='collection') نقد **يدخل** درج الفرع
-    //   — قرار المالك: «يزيد». كان يُحسب ضمن «المُرحّل» فيَنقص الصندوق بدل أن يزيد (عطل عكس الإشارة).
-    var collected = transfers.filter(function (t) { return t && t.type === 'collection'; })
-      .reduce(function (s, t) { return s + Math.abs(Number(t.amount) || 0); }, 0);
-    var transferred = transfers.filter(function (t) { return t && t.type !== 'expense' && t.type !== 'collection'; })
-      .reduce(function (s, t) { return s + (Number(t.amount) || 0); }, 0);
-    /* (٨ ج) مصروف الصندوق سالبُ الإشارة دائماً (−مبلغ) — فالمجموع بإشارته: خصمٌ يُنقص الصندوق، واستردادٌ موجب
-       (تخفيض دفعة فاتورة شراء كانت من درج الفرع) يُعيد إليه. كان Math.abs يعدّ الاسترداد خصماً ثانياً. */
-    var cashExpenses = transfers.filter(function (t) { return t && t.type === 'expense'; })
-      .reduce(function (s, t) { return s - (Number(t.amount) || 0); }, 0);
+    var byId = {};
+    transfers.forEach(function (t) { if (t && t.id != null) byId[t.id] = t; });
+    var live = transfers.filter(function (t) { return t && t.status !== 'cancelled'; });
+    var byType = {}, unknownTypes = [];
+    var collected = 0, transferred = 0, cashExpenses = 0, reversals = 0, inTransit = 0;
+    live.forEach(function (t) {
+      var k = kindOf(t), e = txEffect(t, byId);
+      if (!(k in TYPES) && unknownTypes.indexOf(k) < 0) unknownTypes.push(k);
+      byType[k] = (byType[k] || 0) + e;
+      if (k === 'collection') collected += e;
+      else if (t.type === 'expense' && k === 'expense') cashExpenses -= e;      /* بإشارة القديم: خصم = موجب */
+      else if (k === 'reversal') reversals += e;
+      else transferred -= e;                                                  /* remit/drawing/comm_box/kasr/emp_debt/مجهول */
+      if (t.type === 'remit' && t.status === 'pending' && t.kind === 'pos_sent') inTransit += Math.abs(Number(t.amount) || 0);
+    });
     var external = real.reduce(function (s, i) {
       return s + (Number(i && i.paid_external) || 0);
     }, 0);
+    var balance = Math.round((cashReceived + collected - transferred - cashExpenses + reversals) * 100) / 100;
     return {
       cashReceived: cashReceived,
       external: external,          /* مقبوض للشركة خارج الدرج — للعرض والتفسير */
       collected: collected,
       transferred: transferred,
       cashExpenses: cashExpenses,
-      expected: Math.max(0, cashReceived + collected - transferred - cashExpenses)
+      reversals: reversals,
+      commBox: -(byType.comm_box || 0),   /* عمولات انحصّلت من الدرج (موجب) */
+      byType: byType,
+      unknownTypes: unknownTypes,
+      inTransit: inTransit,               /* بعتها الموظّف وناطرة تأكيد الإدارة */
+      balance: balance,                   /* بإشارته: سالب = الإدارة مدينة للنقطة */
+      owedByAdmin: Math.max(0, -balance),
+      expected: Math.max(0, balance)
     };
   }
-  window.GMTCash = { expected: expected, invCash: invCash };
+  function _when(x) { return String((x && (x.transfer_date || x.created_at || x.date)) || ''); }
+  /* الرصيد عند لحظة (لكشف الشهر: أوّل/آخر) — كلّ شي قبل iso */
+  function asOf(invoices, transfers, iso) {
+    iso = String(iso || '');
+    var f = function (x) { var w = _when(x); return !iso || (w && w < iso); };
+    return expected((invoices || []).filter(f), (transfers || []).filter(f));
+  }
+  /* سطور سجلّ حركة الأموال مرتّبة مع رصيد جاري بعد كلّ سطر (فواتير + حركات) */
+  function log(invoices, transfers) {
+    var byId = {};
+    (transfers || []).forEach(function (t) { if (t && t.id != null) byId[t.id] = t; });
+    var rows = [];
+    (invoices || []).forEach(function (i) {
+      if (!i || String(i.customer_name || '').startsWith('[تدريب]')) return;
+      var v = invCash(i) - (Math.max(0, Number(i.paid_external) || 0));
+      if (Math.abs(v) < 0.005) return;
+      rows.push({ at: _when(i), kind: v < 0 ? 'refund' : 'sale', ref: i.inv_number || i.id, amount: v, src: i });
+    });
+    (transfers || []).forEach(function (t) {
+      if (!t) return;
+      rows.push({ at: _when(t), kind: kindOf(t), ref: t.transfer_number || t.id, status: t.status || '',
+        amount: t.status === 'cancelled' ? 0 : txEffect(t, byId), cancelled: t.status === 'cancelled', src: t });
+    });
+    rows.sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : 0; });
+    var run = 0;
+    rows.forEach(function (r) { run = Math.round((run + r.amount) * 100) / 100; r.balance = run; });
+    return rows;
+  }
+  /* (POS-S01b) «المُرحَّل» لكلّ الشاشات من مصدر واحد: الطالع من الصندوق (remit/drawing/comm_box/kasr/emp_debt) − عكوسها · بلا مرفوض ولا تحصيل ولا مصروف */
+  function outSum(transfers) { var r = expected([], transfers || []); return Math.round((r.transferred - r.reversals) * 100) / 100; }
+  window.GMTCash = { expected: expected, invCash: invCash, asOf: asOf, log: log, TYPES: TYPES, kindOf: kindOf, effect: txEffect, outSum: outSum };
 })();
 
 /* ═══════════════════════════════════════════════════════════════════════════

@@ -134,6 +134,20 @@ def main():
         cur = open(cur_p, 'rb').read() if os.path.exists(cur_p) else None
         if b is None and cur is not None and rel.startswith('docs/studies/'):
             b = cur   # (B1693) هيكل الدراسة انخلق بعد commit الأساس ⇐ الهيكل الحالي هو الأساس
+        if b is None and cur is None:
+            # (A1832) ملفّ جديد مسموح بالـmanifest (المواصفة كتبته «(جديد)») ⇐ بينقبل كما هو بعد فحص الصياغة
+            se = js_check(rel, theirs.decode('utf8', 'replace'))
+            if se:
+                rep['syntax'].append({'file': rel, 'error': se}); continue
+            dst = os.path.join(out_dir, rel)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            open(dst, 'wb').write(theirs)
+            rep.setdefault('new', []).append(rel)
+            rep['merged'].append(rel)
+            if a.apply:
+                os.makedirs(os.path.dirname(cur_p) or '.', exist_ok=True)
+                open(cur_p, 'wb').write(theirs)
+            continue
         if b is None or cur is None:
             rep['rejected'].append(rel + ' (مو موجود بالأساس/المستودع — ملفّ جديد بدّه قرار الجلسة)')
             continue

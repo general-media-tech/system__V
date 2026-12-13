@@ -56,7 +56,7 @@ function print(t, o) {
      ٣ أسعار من المنتج **الحيّ** وقت الفتح/الطباعة (o.fetchPrices أو o.products): الجملة wholesale_price · الحدّ الأدنى net_cost («الحد الأدنى للبيع») · المبيع price.
      منتج مو لاقيينه ⇐ سعر المبيع المحفوظ بالبند بس (الباقي فاضي — ما منخمّن). */
   let _live = [];
-  try { if (o.fetchPrices) _live = await o.fetchPrices([...new Set(list.map(i => String(i.product_id || '')).filter(Boolean))]) || []; } catch (_) { _live = []; }
+  try { if (o.fetchPrices) _live = await o.fetchPrices([...new Set(list.map(i => String(i.product_id || '').trim()).filter(x => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x)))]   /* (A1833) معرّف مو uuid (منتج مؤقّت/فارغ) ⇐ HTTP 400 لكلّ الطلب */) || []; } catch (_) { _live = []; }
   const _lp = id => (_live || []).find(x => String(x.id) === String(id)) || (o.products || []).find(x => String(x.id) === String(id));
   list.forEach(it => { const p = _lp(it.product_id); it._w = p ? Number(p.wholesale_price) || 0 : 0; it._m = p ? Number(p.net_cost) || 0 : 0; it._s = p ? (Number(p.price) || Number(it.sale_price) || 0) : (Number(it.sale_price) || 0); });
   const totalQty   = list.reduce((s,i)=>s+(Number(i.qty)||0), 0);

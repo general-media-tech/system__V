@@ -520,7 +520,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261213a106"></script>
+  <script src="gmt-core.js?v=20261213a114"></script>
 <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
   <script src="gmt-packages.js?v=20261212a85" defer></script>
@@ -534,15 +534,17 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-notify.js?v=20261206a51" defer></script>
   <script src="gmt-inbox.js?v=20261127b45" defer></script>
+  <script src="gmt-custsrc.js?v=20261213a111"></script><!-- (POS-D09e) تسميات مصادر العملاء -->
+  <script src="gmt-vcf.js?v=20261213a111"></script><!-- (POS-D09e) وحدة vCard المشتركة -->
   <script src="gmt-auth.js?v=20261209b105"></script>
   <!-- 📦 ترحيل منتجات الأوردر إلى الفاتورة (2026-09-27 · طلب المالك).
        gmt-suggest.js مطلوب قبله: المطابقة المتسامحة تعيش فيه، وهو نفسه
        الذي تستعمله صفحة الأوردرات — فما يُطابَق هناك يُطابَق هنا. -->
-  <script src="gmt-transfer-print.js?v=20261212a97"></script>
+  <script src="gmt-transfer-print.js?v=20261213a114"></script>
   <script src="gmt-suggest.js?v=20261212a94"></script>
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-ledger.js?v=20261213a107"></script>
+  <script src="gmt-ledger.js?v=20261213a114"></script>
   <script src="gmt-debts.js?v=20261206a50"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
   <script src="gmt-popay.js?v=20261206a50"></script>
   <script src="gmt-carrierstmt.js?v=20261205a41" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
@@ -595,6 +597,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <button class="main-tab" onclick="switchTab('stocktransfers')" style="position:relative;">🚚 نقل المخزون
     <span id="admin-st-badge" style="display:none;position:absolute;top:-4px;left:-4px;background:var(--red);color:#fff;border-radius:999px;font-size:9px;min-width:16px;height:16px;align-items:center;justify-content:center;font-weight:900;"></span>
   </button>
+  <!-- ADMIN-D02c: مؤشر المبيعات الجديدة؛ القائمة تُنشأ بعد تحميل الصفحة. -->
   <!-- (TASK-A0574 · المالك seq 972) جرود نقاط البيع ⇐ مراجعة: «اعتماد التسوية» أو «إرجاع للفرع» — لا شيء ينقص مباشرةً -->
   <button class="main-tab" id="admin-sc-tab" onclick="openPosCounts()" style="position:relative;">📋 جرود النقاط
     <span id="admin-sc-badge" style="display:none;position:absolute;top:-4px;left:-4px;background:var(--red);color:#fff;border-radius:999px;font-size:9px;min-width:16px;height:16px;align-items:center;justify-content:center;font-weight:900;"></span>
@@ -1382,7 +1385,7 @@ function renderOverview() {
   const comms = filteredComm();
 
   const totalSales    = invs.reduce((s,i) => s+(Number(i.total)||0), 0);
-  const totalTransf   = trans.filter(t => t.type !== 'expense').reduce((s,t) => s+(Number(t.amount)||0), 0);
+  const totalTransf   = (window.GMTCash && GMTCash.outSum) ? GMTCash.outSum(trans) : trans.filter(t => t.type !== 'expense').reduce((s,t) => s+(Number(t.amount)||0), 0);
   // (2026-08-26) الصندوق موحّد عبر GMTCash — يُصحّح إضافة المصاريف واحتساب total بدل المقبوض
   const pending       = window.GMTCash ? GMTCash.expected(invs, trans).expected : Math.max(0, totalSales - totalTransf);
   const totalComm     = comms.filter(c=>!c.paid).reduce((s,c)=>s+(Number(c.amount)||0), 0);
@@ -1397,7 +1400,7 @@ function renderOverview() {
     const bTrans = allTransfers.filter(t=>t.branch_key===b.key_name);
     const bComm  = allComm.filter(c=>c.branch_key===b.key_name&&!c.paid);
     const bSales = bInvs.reduce((s,i)=>s+(Number(i.total)||0),0);
-    const bTr    = bTrans.filter(t=>t.type!=='expense').reduce((s,t)=>s+(Number(t.amount)||0),0);
+    const bTr    = (window.GMTCash && GMTCash.outSum) ? GMTCash.outSum(bTrans) : bTrans.filter(t=>t.type!=='expense').reduce((s,t)=>s+(Number(t.amount)||0),0);
     const bPend  = window.GMTCash ? GMTCash.expected(bInvs, bTrans).expected : Math.max(0, bSales - bTr);
     const bCom   = bComm.reduce((s,c)=>s+(Number(c.amount)||0),0);
     if (bSales === 0 && bPend === 0) return '';
@@ -3536,7 +3539,7 @@ async function saveTransfer() {
   const bInvs  = allInvoices.filter(i=>i.branch_key===branchKey);
   const bTrans = allTransfers.filter(t=>t.branch_key===branchKey);
   const bSales = bInvs.reduce((s,i)=>s+(Number(i.total)||0),0);
-  const bTr    = bTrans.filter(t=>t.type!=='expense').reduce((s,t)=>s+(Number(t.amount)||0),0);
+  const bTr    = (window.GMTCash && GMTCash.outSum) ? GMTCash.outSum(bTrans) : bTrans.filter(t=>t.type!=='expense').reduce((s,t)=>s+(Number(t.amount)||0),0);
   // (2026-08-26) نفس رقم الصندوق الموحّد المستخدم في العرض — فلا يختلف تحذير الترحيل عن المعروض
   const pending = window.GMTCash ? GMTCash.expected(bInvs, bTrans).expected : Math.max(0, bSales - bTr);
 
@@ -4635,6 +4638,7 @@ async function loadCustomers() {
 }
 
 let _custTypeFlt = '';
+let _custSourceFlt = '';
 const _CUST_T = { wholesale: 'جملة', retail: 'مفرق', maintenance: 'صيانة' };   /* (seq B1051 «سجل هذا الرقم كزبونة صيانة») */
 async function setCustomerType(id) {
   const c = allCustomers.find(x => String(x.id) === String(id)); if (!c) return;
@@ -4642,6 +4646,19 @@ async function setCustomerType(id) {
     choices: [{ k: 'wholesale', t: 'جملة', pri: c.customer_type !== 'wholesale' ? 1 : 0 }, { k: 'retail', t: 'مفرق' }, { k: 'maintenance', t: 'صيانة' }, { k: 'none', t: 'بلا تصنيف' }] });
   if (!k) return;
   await _saveCustField(c, { customer_type: k === 'none' ? null : k });
+}
+/* (POS-D09h) تغيير مصدر العميل من القاموس فقط؛ لا يوجد خيار لمسح المصدر. */
+async function setCustomerSource(id) {
+  const c = allCustomers.find(x => String(x.id) === String(id)); if (!c) return;
+  if (!window.GMTCustSrc || !Array.isArray(GMTCustSrc.LIST)) { showToast('قاموس مصادر العملاء غير محمّل — أعد فتح الصفحة', 'err'); return; }
+  const choices = GMTCustSrc.LIST.map(x => ({ k: x.k, t: x.ic + ' ' + x.t, pri: x.k === c.source ? 1 : 0 }));
+  const k = await GMTAsk.choose('مصدر إضافة «' + (c.name || c.phone || '') + '»:', { title: 'تعيين مصدر العميل', choices });
+  if (!k || !GMTCustSrc.isKnown(k) || k === c.source) return;
+  if (c.source === 'store_signup') {
+    const yes = await GMTAsk.confirm('هذا العميل مصدره «تسجيل المتجر». هل تؤكد تغيير المصدر المحفوظ؟', { title: 'تأكيد تغيير مصدر تسجيل المتجر', okText: 'تأكيد التغيير', danger: true });
+    if (!yes) return;
+  }
+  await _saveCustField(c, { source: k });
 }
 async function editCustomerNote(id) {
   const c = allCustomers.find(x => String(x.id) === String(id)); if (!c) return;
@@ -4658,9 +4675,22 @@ async function _saveCustField(c, patch) {
   c._saveBusy = true;
   try {
     await sb('PATCH', '/rest/v1/gmt_customers?id=eq.' + encodeURIComponent(c.id), patch, { Prefer: 'return=minimal' });
-    Object.assign(c, patch); renderCustomers(); showToast('✅ حُفظ', 'ok');
+    const oldSource = c.source || '';
+    Object.assign(c, patch);
+    if (Object.prototype.hasOwnProperty.call(patch, 'source')) {
+      try {
+        if (window.GMTAudit && GMTAudit.log) await GMTAudit.log({
+          action: 'customer_source', entity: 'gmt_customers', entityId: c.id,
+          entityName: c.name || c.phone || 'عميل', oldValue: oldSource || 'بلا مصدر',
+          newValue: GMTCustSrc.label(c.source) || c.source,
+          reason: 'POS-D09h · تعديل مصدر العميل من قاموس المصادر'
+        });
+      } catch (auditError) { console.warn('[POS-D09h] تعذّر تسجيل تدقيق مصدر العميل:', auditError); }
+    }
+    renderCustomers(); showToast('✅ حُفظ', 'ok'); return true;
   } catch (e) {
-    showToast(/customer_type|notes|column/i.test(String(e.message)) ? 'شغّل ملف SQL رقم 33 (تصنيف العملاء) أوّلاً' : 'تعذّر الحفظ: ' + e.message, 'err');
+    showToast(/source|column/i.test(String(e.message)) ? 'تعذّر حفظ المصدر — تحقّق من عمود source (SQL B1317)' : (/customer_type|notes|column/i.test(String(e.message)) ? 'شغّل ملف SQL رقم 33 (تصنيف العملاء) أوّلاً' : 'تعذّر الحفظ: ' + e.message), 'err');
+    return false;
   } finally { c._saveBusy = false; }
 }
 /* (TASK-B0511 · المالك seq 828 «كتير زبائن ما الهن عنوان او مكتب … لما عم ارجع حط ما عم ينحفظ») — لم يكن في سجلّ العملاء
@@ -4676,7 +4706,7 @@ async function editCustomerInfo(id) {
   if (!Object.keys(patch).length) { showToast('لا تغيير', 'ok'); return; }
   await _saveCustField(c, patch);
 }
-window.setCustomerType = setCustomerType; window.editCustomerNote = editCustomerNote; window.editCustomerInfo = editCustomerInfo;
+window.setCustomerType = setCustomerType; window.setCustomerSource = setCustomerSource; window.editCustomerNote = editCustomerNote; window.editCustomerInfo = editCustomerInfo;
 
 function renderCustomers() {
   /* (ADMIN-F06-R3) العدد يبيّن الناقص من إجمالي السجلّ، ولا يحسب عناوين القائمة الاحتياطية المجهولة. */
@@ -4694,6 +4724,11 @@ function renderCustomers() {
     <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;" id="cust-type-flt">
       ${[['', 'الكل'], ['regular', '⭐ دائمون'], ['wholesale', 'جملة'], ['retail', 'مفرق'], ['maintenance', 'صيانة'], ['none', 'غير مصنّف'], ['noaddr', '📍 بلا عنوان (' + (_customersLoadFallback ? 'غير مؤكد' : allCustomers.filter(c => c._addressKnown !== false && !String(c.address || '').trim()).length) + ')']].map(([k, t]) =>
         `<button class="btn btn-sm ${_custTypeFlt === k ? '' : 'btn-ghost'}" style="${_custTypeFlt === k ? 'background:#0f172a;color:#fff;border:0;' : ''}" onclick="_custTypeFlt='${k}';renderCustomers()">${t}</button>`).join('')}
+    </div>
+    <!-- (POS-D09h) فلتر مصدر الإضافة من القاموس المعتمد. -->
+    <div style="display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap;" id="cust-source-flt">
+      ${[['', 'كل المصادر'], ...((window.GMTCustSrc && GMTCustSrc.LIST) || []).map(x => [x.k, x.ic + ' ' + x.t]), ['__empty', 'بلا مصدر']].map(([k, t]) =>
+        `<button class="btn btn-sm ${_custSourceFlt === k ? '' : 'btn-ghost'}" style="${_custSourceFlt === k ? 'background:#0f172a;color:#fff;border:0;' : ''}" onclick="_custSourceFlt='${k}';renderCustomers()">${escH(t)}</button>`).join('')}
     </div>
     <div class="sec-head">
       <div class="sec-title" id="cust-count-lbl">جارٍ التحميل...</div>
@@ -4713,27 +4748,13 @@ function renderCustomers() {
    الظاهرين (البحث والفلتر والفرع كما هي): الاسم · الجوال بصيغة دوليّة (+963) · الوجهة عنواناً · الفرع ونوع العميل في الملاحظة.
    يُفتح على أيّ هاتف أو حاسوب فيُستورد إلى جهات الاتصال دفعةً واحدة — مشاركة على الهاتف، تنزيل على الحاسوب. */
 let _custShown = null;
-function _vcfEsc(v) { return String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1'); }
-function _vcfPhone(p) {
-  const d = String(p || '').replace(/[^0-9]/g, '').replace(/^00/, '');
-  if (/^9639\d{8}$/.test(d)) return '+' + d;
-  if (/^09\d{8}$/.test(d)) return '+963' + d.slice(1);
-  if (/^9\d{8}$/.test(d)) return '+963' + d;
-  return d ? (String(p).trim().startsWith('+') ? '+' : '') + d : '';
-}
+function _vcfEsc(v) { return GMTVcf.esc(v); }
+function _vcfPhone(p) { return GMTVcf.phone(p); }
 function customersVcf(list) {
-  const out = [];
-  (list || []).forEach(c => {
-    const tel = _vcfPhone(c.phone); if (!tel) return;
-    /* (TASK-0243 · المالك seq 164) «في ملف جهات الاتصال انكتب التالي ا. ثم اسم العميل ثم المحترم» — بلا تكرار «أ.» إن كانت في الاسم */
-    const raw = String(c.name || '').trim().replace(/^(أ|ا)\.\s*/, '').replace(/\s*المحترم[ةه]?$/, '');
-    const nm = raw ? 'أ. ' + raw + ' المحترم' : tel;
-    const br = c.branch_name || (branches.find(b => b.key_name === c.branch_key) || {}).display_name || c.branch_key || '';
-    const note = ['زبون GMT', br ? 'الفرع: ' + br : '', (_CUST_T[c.customer_type] || ''), c.notes || ''].filter(Boolean).join(' · ');
-    out.push('BEGIN:VCARD', 'VERSION:3.0', 'N:;' + _vcfEsc(raw || tel) + ';;' + (raw ? 'أ.;المحترم' : ';'), 'FN:' + _vcfEsc(nm), 'TEL;TYPE=CELL:' + tel,
-      ...(c.address ? ['ADR;TYPE=HOME:;;' + _vcfEsc(c.address) + ';;;;'] : []), 'ORG:' + _vcfEsc('عملاء General Media Tech'), 'NOTE:' + _vcfEsc(note), 'END:VCARD');
+  return GMTVcf.build(list, {
+    branchName: c => c.branch_name || (branches.find(b => b.key_name === c.branch_key) || {}).display_name || c.branch_key || '',
+    typeLabel: c => _CUST_T[c.customer_type] || ''
   });
-  return out.join('\r\n') + (out.length ? '\r\n' : '');
 }
 async function exportCustomersVcf() {
   const t0 = Date.now(), list = (_custShown || allCustomers || []).filter(c => _vcfPhone(c.phone));
@@ -4782,6 +4803,8 @@ function renderCustomerList(searchId) {
   else if (_custTypeFlt === 'none') list = list.filter(c => !c.customer_type);
   else if (_custTypeFlt === 'noaddr') list = list.filter(c => c._addressKnown !== false && !String(c.address || '').trim());   /* (ADMIN-F06 · A1379) الزبائن بلا عنوان ⇐ «✏️ الاسم والعنوان» على كلّ بطاقة */
   else if (_custTypeFlt) list = list.filter(c => c.customer_type === _custTypeFlt);
+  if (_custSourceFlt === '__empty') list = list.filter(c => !String(c.source || '').trim());
+  else if (_custSourceFlt) list = list.filter(c => String(c.source || '') === _custSourceFlt);
   if (q) list = list.filter(c =>
     (c.name||'').toLowerCase().includes(q) ||
     (c.phone||'').includes(q) ||
@@ -4808,6 +4831,7 @@ function renderCustomerList(searchId) {
     const spent = totalSpent(cust.phone);
     const branchInfo = cust.branch_name || branches.find(b=>b.key_name===cust.branch_key)?.display_name || cust.branch_key || '—';
     const isBlocked = cust.is_blocked;
+    const sourceLabel = window.GMTCustSrc ? GMTCustSrc.label(cust.source) : '';
     return `
     <div style="background:${isBlocked?'#fef2f2':'var(--surface)'};border:1.5px solid ${isBlocked?'var(--danger)':'var(--border)'};border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:var(--shadow);">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;">
@@ -4818,6 +4842,7 @@ function renderCustomerList(searchId) {
           <div style="font-size:12px;font-weight:700;color:var(--text3);direction:ltr;">${escH(cust.phone||'—')}</div>
           <div style="font-size:11px;color:var(--text3);margin-top:2px;">📍 ${escH(branchInfo)}
             <button onclick="setCustomerType('${escH(String(cust.id))}')" style="margin-inline-start:6px;border:1px solid ${cust.customer_type ? '#0f172a' : 'var(--border)'};background:${cust.customer_type === 'wholesale' ? '#0f172a' : '#fff'};color:${cust.customer_type === 'wholesale' ? '#fff' : 'var(--text2)'};border-radius:999px;padding:1px 9px;font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer;">${_CUST_T[cust.customer_type] || 'صنّف: جملة/مفرق'}</button></div>
+          <div style="font-size:11px;color:#334155;margin-top:4px;display:flex;gap:5px;align-items:center;flex-wrap:wrap;"><span data-cust-source="${escH(String(cust.source || ''))}" style="padding:2px 8px;border-radius:999px;background:#f1f5f9;font-weight:800;">${sourceLabel ? escH(sourceLabel) : 'بلا مصدر'}</span><button class="btn btn-ghost btn-sm" style="padding:1px 7px;font-size:10px;" onclick="setCustomerSource('${escH(String(cust.id))}')">تعيين المصدر</button></div>
           ${cust.address ? `<div style="font-size:11px;color:#0f1219;font-weight:700;margin-top:3px;">🚚 الوجهة: ${escH(cust.address)}</div>` : ''}
           ${cust.notes ? `<div style="font-size:11px;color:#78350f;background:#fffbeb;border-radius:8px;padding:4px 8px;margin-top:5px;">📝 ${escH(cust.notes)}</div>` : ''}
         </div>
@@ -7159,7 +7184,8 @@ async function buildStatement(ym, bk, seller, cust, preWin) {
       `<td class="n">${e.currency === 'usd' ? '—' : escH(e.exchange_rate || (window.GMT_DEFAULT_RATE || 140))}</td><td class="n">${f2(usd(e))}</td><td>${_fromBox(e) ? 'صندوق الفرع' : 'دفعتها الإدارة'}</td></tr>`).join('')}</tbody></table>` : '';
   const poHtml = poRows.length ? `<h3 style="font-size:13px;color:#0f1219;margin:14px 0 6px">مشتريات وجمارك مدفوعة — خروج نقد لا مصروف ربح (${poRows.length})</h3>
 <table><thead><tr><th style="width:11%">التاريخ</th><th>البند</th><th style="width:13%">بالدولار</th><th style="width:26%">من دفع</th></tr></thead><tbody>${poRows.slice().sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).map(e => `<tr><td>${new Date(e.created_at).toLocaleDateString('en-GB')}</td><td>${escH(e.title || '—')}</td><td class="n">${f2(usd(e))}</td><td>${escH(((/دفعها:\s*([^·\]]+)/.exec(String(e.note || '')) || [])[1] || e.requested_by || '—').trim())}</td></tr>`).join('')}</tbody></table>` : '';
-  trs.forEach(t => { if (t.type === 'collection') T.col += Math.abs(Number(t.amount) || 0); else T.tr += Number(t.amount) || 0; });
+  trs.forEach(t => { if (t.status === 'cancelled') return; if (t.type === 'collection') T.col += Math.abs(Number(t.amount) || 0); else if (t.type !== 'reversal') T.tr += Number(t.amount) || 0; });
+  if (window.GMTCash && GMTCash.outSum) T.tr = GMTCash.outSum(trs);   /* (POS-S01b) العكوس والمرفوض */
   const bName = bk ? ((branches.find(b => b.key_name === bk) || {}).display_name || bk) : 'كل الفروع';
   const net = T.sales - T.ret - T.comm - T.exp;
   const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>كشف حساب ${escH(bName)} ${ym}</title>
@@ -7228,7 +7254,7 @@ function renderAccounting() {
       if (window.GMTCash) return sum + GMTCash.expected(bInvs, allTransfers.filter(t => t.branch_key === b.key_name)).expected;
       const sales = bInvs.reduce((s,i)=>s+(Number(i.total)||0),0);
       const bTrans = allTransfers.filter(t => t.branch_key === b.key_name && t.type !== 'expense');
-      const transferred = bTrans.reduce((s,t)=>s+(Number(t.amount)||0),0);
+      const transferred = (window.GMTCash && GMTCash.outSum) ? GMTCash.outSum(bTrans) : bTrans.reduce((s,t)=>s+(Number(t.amount)||0),0);
       return sum + Math.max(0, sales - transferred);
     }, 0);
   })();
@@ -8041,7 +8067,8 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261213a113"></script>
+<script src="gmt-salefeed.js?v=20261213a114"></script>
+<script src="gmt-whatsnew.js?v=20261213a114"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
@@ -8049,5 +8076,208 @@ renderOffers = function(){
      وكشفه قياسُ التخطيط: زرّا 🧠 و🎓 متداخلان في سبع صفحات. -->
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
+<script>
+/* ADMIN-D02c/d/e — إشعار المبيعات ومراجعة الفاتورة، مع إبقاء الاعتماد على المسار الأصلي. */
+(function (global) {
+  'use strict';
+  if (global.__GMT_ADMIN_SALE_FEED__) return;
+  global.__GMT_ADMIN_SALE_FEED__ = true;
+
+  const SELECT = 'id,inv_number,branch_key,branch_name,total,sale_type,cashier_name,customer_name,created_at,order_id,order_serial,is_refund';
+  const PENDING_KEY = 'gmt_salefeed_pending_all_v1';
+  const $ = (id) => document.getElementById(id);
+  const safe = (value) => typeof escH === 'function' ? escH(value == null ? '' : String(value)) : String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const parseRows = (raw) => { try { const x = JSON.parse(raw || '[]'); return Array.isArray(x) ? x : []; } catch (_) { return []; } };
+  let pending = [];
+  let feed = null;
+  let pollTimer = null;
+  let pollBusy = false;
+  let started = false;
+  let dropdownOpen = false;
+
+  function loadPending() {
+    try { pending = parseRows(localStorage.getItem(PENDING_KEY)).filter(x => x && x.id != null).slice(0, 100); }
+    catch (_) { pending = []; }
+  }
+  function savePending() {
+    try { localStorage.setItem(PENDING_KEY, JSON.stringify(pending.slice(0, 100))); return true; }
+    catch (_) { return false; }
+  }
+  function ageLabel(iso) {
+    const ms = Date.parse(iso || ''); if (!Number.isFinite(ms)) return 'وقت غير معروف';
+    const mins = Math.max(0, Math.floor((Date.now() - ms) / 60000));
+    if (mins < 1) return 'الآن'; if (mins < 60) return 'منذ ' + mins + ' دقيقة';
+    const hrs = Math.floor(mins / 60); if (hrs < 24) return 'منذ ' + hrs + ' ساعة';
+    return 'منذ ' + Math.floor(hrs / 24) + ' يوم';
+  }
+  function createHost() {
+    if ($('gmt-sale-feed-wrap')) return $('gmt-sale-feed-wrap');
+    const tab = document.createElement('div'); tab.id = 'gmt-sale-feed-wrap';
+    tab.style.cssText = 'position:relative;display:inline-flex;align-items:center;margin-inline:4px;';
+    const btn = document.createElement('button'); btn.id = 'gmt-sale-feed-btn'; btn.className = 'main-tab';
+    btn.type = 'button'; btn.style.cssText = 'position:relative;white-space:nowrap;';
+    btn.setAttribute('aria-haspopup','true'); btn.setAttribute('aria-expanded','false');
+    btn.textContent = '🧾 0 جديدة';
+    btn.addEventListener('click', () => toggleDropdown());
+    const panel = document.createElement('div'); panel.id = 'gmt-sale-feed-panel';
+    panel.style.cssText = 'display:none;position:absolute;z-index:10020;top:calc(100% + 6px);inset-inline-end:0;width:min(390px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:#fff;color:#0f172a;border:1px solid #dbe2ea;border-radius:13px;box-shadow:0 12px 32px #0003;padding:8px;white-space:normal;';
+    tab.append(btn,panel);
+    const anchor = $('admin-st-badge')?.parentElement;
+    if (anchor && anchor.parentElement) anchor.insertAdjacentElement('afterend', tab);
+    else $('main-tabs')?.appendChild(tab);
+    return tab;
+  }
+  function renderDropdown() {
+    const btn = $('gmt-sale-feed-btn'), panel = $('gmt-sale-feed-panel');
+    if (!btn || !panel) return;
+    btn.textContent = '🧾 ' + pending.length + ' جديدة';
+    btn.setAttribute('aria-expanded', dropdownOpen ? 'true' : 'false');
+    panel.style.display = dropdownOpen ? 'block' : 'none';
+    panel.innerHTML = pending.length ? pending.map((row, i) => {
+      const refund = row.kind === 'refund' || row.is_refund || Number(row.total) < 0;
+      return '<button type="button" data-feed-i="' + i + '" style="display:block;width:100%;text-align:right;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:4px 0;color:#0f172a;cursor:pointer">' +
+        '<div style="display:flex;gap:7px;align-items:center"><b style="flex:1;font-size:12px">' + (refund?'↩️ مرتجع':'🧾 بيع') + ' #' + safe(row.inv_number || row.id) + '</b><small style="color:#64748b">' + safe(ageLabel(row.created_at)) + '</small></div>' +
+        '<div style="font-size:11px;color:#475569;margin-top:3px">' + safe(row.branch_name || row.branch_key || 'فرع غير محدد') + ' · ' + safe(row.cashier_name || 'كاشير غير محدد') + '</div>' +
+        '<div style="font-size:12px;font-weight:900;margin-top:4px">' + (Number(row.total)||0).toFixed(2) + ' · ' + safe(row.customer_name || 'زبون نقدي') + '</div></button>';
+    }).join('') : '<div style="padding:20px;text-align:center;color:#64748b;font-size:12px">لا توجد مبيعات جديدة غير مراجعة.</div>';
+    panel.querySelectorAll('[data-feed-i]').forEach(node => node.addEventListener('click', () => {
+      const item = pending[Number(node.dataset.feedI)]; dropdownOpen = false; renderDropdown();
+      if (item) openSaleReview(item.id);
+    }));
+  }
+  function toggleDropdown() { dropdownOpen = !dropdownOpen; renderDropdown(); }
+  function later(invId) {
+    pending = pending.filter(x => String(x.id) !== String(invId)); savePending(); renderDropdown();
+  }
+  async function readSales(sinceIso) {
+    let path;
+    if (sinceIso) path = '/rest/v1/invoices?created_at=gt.' + encodeURIComponent(sinceIso) + '&order=created_at.asc&limit=60&select=' + SELECT;
+    else path = '/rest/v1/invoices?order=created_at.desc&limit=1&select=' + SELECT;
+    const rows = await sb('GET', path);
+    return Array.isArray(rows) ? rows : [];
+  }
+  async function pollSales() {
+    if (!started || pollBusy || document.visibilityState !== 'visible') return;
+    const tabs = $('main-tabs'); if (!tabs || getComputedStyle(tabs).display === 'none') return;
+    pollBusy = true;
+    try {
+      const result = await feed.poll();
+      if (!result.ok) { console.warn('[sale-feed] read failed:', result.error); return; }
+      if (result.items && result.items.length) {
+        const have = new Set(pending.map(x => String(x.id)));
+        for (const row of result.items) if (!have.has(String(row.id))) pending.unshift(row);
+        pending = pending.slice(0,100); savePending(); renderDropdown();
+        try { if (global.GMTSound && typeof GMTSound.play === 'function') GMTSound.play('cash'); } catch (_) {}
+      }
+      if (result.overflow > 0) console.warn('[sale-feed] skipped overflow rows:', result.overflow);
+    } catch (e) { console.warn('[sale-feed] polling error:', e); }
+    finally { pollBusy = false; }
+  }
+  function start() {
+    if (started || !global.GMTSaleFeed || typeof global.sb !== 'function') return;
+    started = true; loadPending(); createHost(); renderDropdown();
+    try { feed = GMTSaleFeed.create({ branch:'all', store:global.localStorage, read:readSales }); }
+    catch (e) { console.warn('[sale-feed] init failed:', e); started = false; return; }
+    const every = Math.max(1000, Number(global.__salefeedMs) || 45000);
+    pollSales(); pollTimer = setInterval(pollSales, every);
+  }
+  function tryStart() {
+    const tabs = $('main-tabs');
+    if (tabs && getComputedStyle(tabs).display !== 'none' && document.visibilityState === 'visible') start();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tryStart(); pollSales(); } });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tryStart); else setTimeout(tryStart, 0);
+  try { const tabs = $('main-tabs'); if (tabs && global.MutationObserver) new MutationObserver(tryStart).observe(tabs,{attributes:true,attributeFilter:['style','class']}); } catch (_) {}
+
+  function serialsOf(item) {
+    let v = item && item.serials; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { v = []; } }
+    return (Array.isArray(v) ? v : []).map(x => x && (x.code || x.serial || x.imei || x)).filter(Boolean);
+  }
+  function money(v, currency) { const n = Number(v); return Number.isFinite(n) ? n.toFixed(2) + ' ' + safe(currency || '$') : '—'; }
+  async function openSaleReview(invId) {
+    const title = $('modal-title'), body = $('modal-body'), overlay = $('modal');
+    if (!title || !body || !overlay) return showToast('نافذة المراجعة غير جاهزة','err');
+    title.textContent = 'مراجعة البيع'; body.innerHTML = '<div style="padding:22px;text-align:center;color:#64748b">جارٍ تحميل الفاتورة والبنود والعمولة المحفوظة…</div>'; overlay.style.display = 'flex';
+    let inv, items, commissions, itemsError = false, commError = false;
+    try {
+      const rows = await sb('GET','/rest/v1/invoices?id=eq.' + encodeURIComponent(invId) + '&select=*&limit=1');
+      inv = Array.isArray(rows) ? rows[0] : null;
+      if (!inv) throw new Error('الفاتورة غير موجودة أو لم تعد متاحة');
+    } catch (e) { body.innerHTML = '<div style="padding:16px;color:#b91c1c">تعذّر تحميل الفاتورة: ' + safe(e.message) + '</div>'; return; }
+    const results = await Promise.allSettled([
+      sb('GET','/rest/v1/invoice_items?invoice_id=eq.' + encodeURIComponent(invId) + '&select=*'),
+      sb('GET','/rest/v1/invoice_commissions?invoice_id=eq.' + encodeURIComponent(invId) + '&select=*')
+    ]);
+    if (results[0].status === 'fulfilled') items = Array.isArray(results[0].value) ? results[0].value : []; else { itemsError = true; items = []; }
+    if (results[1].status === 'fulfilled') commissions = Array.isArray(results[1].value) ? results[1].value : []; else { commError = true; commissions = []; }
+    const existing = (allInvoices || []).find(x => String(x.id) === String(inv.id));
+    if (!existing) allInvoices.push(inv);
+    const date = inv.created_at ? new Date(inv.created_at).toLocaleString('ar-SY') : '—';
+    const currency = inv.currency || inv.money_currency || inv.currency_code || '$';
+    const order = !!(inv.order_id || inv.order_serial);
+    const itemHtml = itemsError ? '<div style="padding:12px;color:#b91c1c;background:#fff7f7;border-radius:9px">تعذّر جلب البنود. لا يمكن تأكيد تفاصيل المنتجات أو اعتبارها صفراً.</div>' : items.length ? items.map(item => {
+      const sn = serialsOf(item);
+      const qty = Number(item.qty || item.quantity || 0);
+      const price = Number(item.actual_price ?? item.unit_price ?? item.price ?? 0);
+      /* تحذير «تحت الجملة» مصدره صف الفاتورة نفسه؛ لا نخلط سعر الجملة بكلفة الشراء. */
+      const wholesale = Number(item.wholesale_price ?? item.wholesalePrice ?? 0);
+      const below = wholesale > 0 && price < wholesale;
+      return '<div style="padding:9px 0;border-bottom:1px solid #e2e8f0"><div style="display:flex;gap:7px"><b style="flex:1">' + safe(item.product_name || item.name || 'منتج') + '</b><b>× ' + safe(qty) + '</b><b>' + money(price, currency) + '</b></div>' +
+        (sn.length ? '<div style="font-size:10px;color:#475569;direction:ltr">SN: ' + sn.map(safe).join(' · ') + '</div>' : '') +
+        (below ? '<div style="font-size:11px;color:#b91c1c;font-weight:800">⚠️ البيع تحت سعر الجملة المسجّل في بند الفاتورة (' + money(wholesale,currency) + ')</div>' : '') + '</div>';
+    }).join('') : '<div style="padding:12px;color:#64748b">لا توجد بنود مسجلة في هذه الفاتورة.</div>';
+    const commSum = commissions.reduce((n,r) => n + (Number(r.amount) || 0), 0);
+    const pendingRows = commissions.filter(r => !r.approved && !r.paid);
+    const commRowsHtml = commError ? '<div style="color:#b91c1c">تعذّر قراءة صفوف العمولة المحفوظة؛ أُوقفت إجراءات الاعتماد.</div>' : order ? '<div style="color:#475569">فاتورة أوردر — العمولة المعروضة: 0.00. لا يوجد إجراء اعتماد من هذه البطاقة.</div>' : commissions.length ? '<div style="font-size:12px;font-weight:900;margin-bottom:6px">المجموع المحفوظ: ' + money(commSum,currency) + '</div>' + commissions.map(r => '<div style="display:flex;gap:7px;justify-content:space-between;border-top:1px solid #e2e8f0;padding:6px 0;font-size:11px"><span>#' + safe(r.id) + ' · ' + (r.approved?'✅ معتمدة':'⏳ غير معتمدة') + ' · ' + (r.paid?'💵 مدفوعة':'غير مدفوعة') + '</span><b>' + money(r.amount,currency) + '</b></div>').join('') : '<div style="color:#64748b">لا عمولة محفوظة لهذه الفاتورة.</div>';
+    const coupon = inv.coupon_code || inv.coupon || inv.coupon_name || '';
+    const discount = inv.discount_amount ?? inv.discount ?? inv.discount_total;
+    const payment = inv.payment_method || inv.payment_type || inv.pay_type || inv.payment_status || '';
+    title.textContent = 'مراجعة البيع #' + (inv.inv_number || inv.id);
+    body.innerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;font-size:12px">' +
+      '<div><b>الفرع</b><div>' + safe(inv.branch_name || inv.branch_key || '—') + '</div></div><div><b>الكاشير</b><div>' + safe(inv.cashier_name || '—') + '</div></div><div><b>الوقت</b><div>' + safe(date) + '</div></div><div><b>نوع البيع</b><div>' + safe(inv.sale_type || '—') + '</div></div></div>' +
+      '<div style="padding:10px;background:#f8fafc;border-radius:9px;margin-bottom:10px;font-size:12px"><b>الزبون:</b> ' + safe(inv.customer_name || 'نقدي') + ' · ' + safe(inv.customer_phone || '—') + '</div>' +
+      (order ? '<div style="padding:9px;background:#eff6ff;color:#1d4ed8;border-radius:9px;margin:8px 0;font-size:12px;font-weight:900">🔗 مرتبطة بأوردر ' + safe(inv.order_serial || inv.order_id) + '</div>' : '') +
+      '<section style="padding:10px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px"><b>بنود الفاتورة</b><div style="margin-top:5px">' + itemHtml + '</div></section>' +
+      '<section style="padding:10px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px"><b>العمولة المحفوظة</b><div style="margin-top:7px">' + commRowsHtml + '</div></section>' +
+      '<section style="padding:10px;background:#f8fafc;border-radius:10px;font-size:12px">' +
+      '<div style="display:flex;justify-content:space-between;font-size:17px;font-weight:900"><span>الإجمالي</span><span>' + money(inv.total,currency) + '</span></div>' +
+      (discount != null && Number(discount)!==0 ? '<div>🏷️ الخصم: ' + money(discount,currency) + '</div>' : '') +
+      (coupon ? '<div>🎟️ الكوبون: ' + safe(coupon) + '</div>' : '') +
+      (payment ? '<div>الدفع: ' + safe(payment) + '</div>' : '') +
+      (inv.paid_amount != null ? '<div>💵 المقبوض: ' + money(inv.paid_amount,currency) + '</div>' : '') +
+      (inv.remaining_amount != null ? '<div>⏳ المتبقي: ' + money(inv.remaining_amount,currency) + '</div>' : '') + '</section>' +
+      '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:12px">' +
+      '<button type="button" data-review="full" style="flex:1;border:1px solid #cbd5e1;background:#fff;border-radius:9px;padding:10px;font-weight:800">🧾 تفاصيل كاملة</button>' +
+      (!order && !commError && pendingRows.length ? '<button type="button" data-review="approve" style="flex:1;border:0;background:#15803d;color:#fff;border-radius:9px;padding:10px;font-weight:900">✅ اعتماد</button><button type="button" data-review="edit" style="flex:1;border:1px solid #cbd5e1;background:#fff;border-radius:9px;padding:10px;font-weight:800">✏️ تعديل المبلغ</button>' : '') +
+      '<button type="button" data-review="later" style="border:1px solid #cbd5e1;background:#fff;border-radius:9px;padding:10px;font-weight:800">⏭️ لاحقاً</button></div>';
+    body.querySelector('[data-review="full"]').onclick = () => openInvoiceDetail(inv.id);
+    const firstPending = pendingRows[0];
+    let approving = false;
+    const approveDirect = async () => {
+      if (order || commError || !firstPending || approving) return;
+      approving = true;
+      const btn = body.querySelector('[data-review="approve"]');
+      if (btn) { btn.disabled = true; btn.textContent = 'جارٍ الاعتماد…'; }
+      try {
+        /* يمرّ من quickApproveCommission إلى confirmApproveCommission نفسها؛ لا يوجد PATCH موازٍ هنا.
+           المجموع المحفوظ يُمرّر على الصف الأول، والمسار الأصلي يوزّع الفرق على الصفوف المعلّقة ذرياً. */
+        await quickApproveCommission(firstPending.id, inv.branch_key, commSum);
+        await openSaleReview(inv.id); // إعادة القراءة من القاعدة بعد اكتمال الاعتماد ومسار رأي الزبون.
+      } finally { approving = false; }
+    };
+    const editAmount = () => {
+      if (order || commError || !firstPending) return;
+      closeModal();
+      approveCommission(firstPending.id, inv.branch_key, commSum); // نافذة التعديل الأصلية فقط.
+    };
+    body.querySelector('[data-review="approve"]')?.addEventListener('click', approveDirect);
+    body.querySelector('[data-review="edit"]')?.addEventListener('click', editAmount);
+    body.querySelector('[data-review="later"]').onclick = () => { later(inv.id); closeModal(); };
+  }
+  global.openSaleReview = openSaleReview;
+  global.GMTAdminSaleFeed = { poll: pollSales, openSaleReview, dismiss: later, pending: () => pending.slice() };
+})(window);
+
+</script>
 </body>
 </html>
