@@ -14152,9 +14152,29 @@ async function stUnstick(transferId){
     if(t.status!=='receiving' && t.status!=='reopening'){ showToast('الفاتورة ليست عالقة (حالتها: '+t.status+')','info'); await stOpenSettlements(window.__stOnly); return; }
     const hasFail = stNamesFromNote(t).length>0;
     const target = hasFail ? 'needs_settlement' : 'pending';
+    /* (INV-F17-٣ · A1824) فاتورة علقت بنصّ «الفكّ»: ممكن يكون في أصناف رجعت للمصدر قبل الانقطاع ⇐ رجوعها لـ«معلّقة» بلا تصحيح = المخزون مزدوج.
+       الصافي من سجلّ الحركة (مرجع REOPEN:<id>) ⇐ بينخصم من المصدر قبل تغيير الحالة. سجلّ ما بينقرا ⇐ وقف (ما منخمّن). */
+    let _restored=[];
+    if(t.status==='reopening'){
+      const rm=await sbFetch('GET','/rest/v1/stock_moves?ref_id=eq.'+encodeURIComponent('REOPEN:'+transferId)+'&select=item_id,item_name,delta,branch_key&limit=2000');
+      if(rm.error){ showToast('⛔ تعذّر قراءة سجلّ حركة الفكّ — ما تغيّر شي ('+rm.error+')','error'); return; }
+      const net={}; stRows(rm).forEach(m=>{ if(m.branch_key!==t.from_branch) return; const k=m.item_id; net[k]=net[k]||{q:0,n:m.item_name||''}; net[k].q+=Number(m.delta)||0; });
+      _restored=Object.keys(net).filter(k=>net[k].q>0).map(k=>({pid:k,q:net[k].q,n:net[k].n}));
+    }
     const why=await GMTAsk.prompt('فكّ الفاتورة «'+(t.transfer_number||t.id)+'» العالقة على «'+(t.status==='receiving'?'قيد الاستلام':'قيد التعديل')+'» وإعادتها إلى «'+(hasFail?'تحتاج تسوية':'معلّقة (بانتظار الاستلام)')+'».\n\nتأكّد أنّ لا أحد يستلمها أو يعدّلها الآن. ما استُلم سابقاً موسومٌ ولا يُضاف مرّتين.\nاكتب السبب (إجباري):',{title:'فكّ فاتورة عالقة',okText:'فكّ',suggest:INV_REASONS.unstick});
     if(why===null) return;
     if(!String(why).trim()){ showToast('السبب إجباري','error'); return; }
+    if(_restored.length){
+      if(!await GMTAsk.confirm('قبل الفكّ: '+_restored.length+' صنف كان رجع لمخزون المصدر قبل ما تعلق الفاتورة ('+_restored.slice(0,5).map(x=>x.n+' ×'+x.q).join('، ')+(_restored.length>5?'…':'')+').\n\nرح ينخصموا من المصدر من جديد لحتى ما ينحسبوا مرّتين.')) return;
+      const back=[];
+      for(const x of _restored){
+        try{ window.GMTStockCtx && GMTStockCtx('transfer_reopen', 'REOPEN:'+transferId); }catch(_){}
+        const mv=await GMTStock.move('deduct', x.pid, t.from_branch, x.q);
+        if(!mv.ok){ for(const b of back){ try{ window.GMTStockCtx && GMTStockCtx('transfer_reopen', 'REOPEN:'+transferId); await GMTStock.move('add', b.pid, t.from_branch, b.q); }catch(_){} }
+          showToast('⛔ تعذّر خصم «'+x.n+'» من المصدر ('+(mv.error||'')+') — رجعنا كلّ شي، والفاتورة ضلّت عالقة','error'); return; }
+        back.push(x);
+      }
+    }
     const r=await sbFetch('PATCH','/rest/v1/branch_stock_transfers?id=eq.'+transferId+'&status=in.(receiving,reopening)',{status:target},{Prefer:'return=representation'});
     if(r.error) throw new Error(r.error);
     if(!stRows(r).length) throw new Error('تغيّرت حالة الفاتورة أثناء ذلك (ربما انتهى الاستلام) — حدّث الصفحة');
@@ -14383,12 +14403,14 @@ async function stEditTransfer(transferId){
   for(const it of items){
     const v=stView(it,tr);
     if(v.moved<=0) continue;                       // لم يُخصم منه شيء
+    /* (INV-F17-٣ · A1824) كلّ إعادة موسومة بمرجع الفكّ ⇐ لو انقطع الاتصال والفاتورة علقت على «جارٍ التعديل»، «فكّ العالقة» بيعرف من سجلّ الحركة شو رجع بالضبط */
+    try{ window.GMTStockCtx && GMTStockCtx('transfer_reopen', 'REOPEN:'+transferId); }catch(_){}
     const mv=await GMTStock.move('add', it.product_id, tr.from_branch, v.moved);
     if(!mv.ok){ failedItem={name:v.name,err:mv.error}; break; }
     done.push({pid:it.product_id,q:v.moved});
   }
   if(failedItem){
-    for(const d of done){ try{ await GMTStock.move('deduct', d.pid, tr.from_branch, d.q); }catch(_){} }   // تراجع عمّا أُعيد
+    for(const d of done){ try{ window.GMTStockCtx && GMTStockCtx('transfer_reopen', 'REOPEN:'+transferId); await GMTStock.move('deduct', d.pid, tr.from_branch, d.q); }catch(_){} }   // تراجع عمّا أُعيد (موسوم بنفس المرجع ⇐ الصافي صفر)
     await _undo(); hideLoading();
     await GMTAsk.alert('تعذّرت إعادة «'+failedItem.name+'» إلى مخزون المصدر ('+(failedItem.err||'')+').\n\nلم يتغيّر شيء: عادت الفاتورة كما كانت، ويمكن إعادة المحاولة.',{title:'تعذّر فكّ الفاتورة'});
     try{ await loadStockTransfers(); }catch(_){}
@@ -17217,13 +17239,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261213a111"></script>
+<script src="gmt-pwa.js?v=20261213a112"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261213a111"></script>
+<script src="gmt-whatsnew.js?v=20261213a112"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
