@@ -31,13 +31,13 @@ const INV = '11111111-1111-4111-8111-111111111111';
   const b1 = await bal();
   ok(Math.abs(b1 - b0 - 50) < 0.01, 'الصندوق رجع +50: ' + b0 + ' ⇐ ' + b1);
   ok((d.branch_transfers || []).some(t => t.id === 7801), 'الأصل ما انحذف');
-  const struck = await pg.evaluate(() => { const x = document.getElementById('st-moves'); return x ? x.innerText : ''; });
+  const struck = await pg.evaluate(() => { const x = document.getElementById('st-moves'); if (x) x.open = true; return x ? x.innerText : ''; });
   ok(/معكوسة/.test(struck) && !(await pg.$('[data-rev="7801"]')), 'السجلّ بيعرض الأصل «معكوسة» وبلا زرّ عكس تاني');
   // عكس مرّتين (من جهاز تاني) ⇐ مرفوض
   await pg.evaluate(() => { allTransfers = allTransfers.filter(t => t.type !== 'reversal'); });
   const p2 = pg.evaluate(() => GMTSettlements.reverseMove(7801)); const m2 = await reason('مرّة تانية'); await p2.catch(() => {});
   d = await H.call('/__dump', undefined, 'GET');
-  ok((d.branch_transfers || []).filter(t => t.type === 'reversal').length === 1 && /انعكست قبل/.test(m2), 'عكس تاني من جهاز قديم ⇐ مرفوض: ' + m2.slice(0, 50));
+  ok((d.branch_transfers || []).filter(t => t.type === 'reversal').length === 1 && /انعكست قبل/.test(m2), JSON.stringify((d.branch_transfers || []).filter(t => t.type === 'reversal').map(t => [t.id, t.kind])) + ' ' + 'عكس تاني من جهاز قديم ⇐ مرفوض: ' + m2.slice(0, 50));
   // عكس comm_box ⇐ عمولة موجبة unpay
   await pg.evaluate((bk) => GMTSettlements.open(bk), BK); await pg.waitForTimeout(600);
   await pg.evaluate(() => { const x = document.getElementById('st-moves'); if (x) x.open = true; });
