@@ -91,6 +91,16 @@
      وبعد إعادة التحميل: إشعار صغير «✅ تمّ تثبيت التحديث» (علامة بـsessionStorage). */
   /* (seq A1768 «بس انترو تحميل انه جاري تحميل مع اللوجو وتعطيه دائره او خط») شاشة بسيطة: اللوجو + دائرة بتدور + «جاري التحديث…»
      — مو سلايدات الانترو الكاملة. data-gmt-modal="static": ما بتنسكّر بزرّ الرجوع، بتختفي لحالها مع إعادة التحميل. */
+  var updPct = 0;
+  function setUpd(p) {
+    updPct = Math.max(updPct, Math.min(100, p));
+    var b = document.getElementById('gmt-upd-bar'), t = document.getElementById('gmt-upd-pct');
+    if (b) b.style.width = updPct.toFixed(1) + '%';
+    if (t) t.textContent = Math.floor(updPct) + '%';
+  }
+  try { navigator.serviceWorker.addEventListener('message', function (e) {
+    var d = e && e.data; if (d && d.type === 'gmt-upd-progress' && d.total) setUpd(d.done / d.total * 90);
+  }); } catch (_) {}
   function installing() {
     try { sessionStorage.setItem('gmt_upd_done', '1'); sessionStorage.setItem('gmt_upd_cycle', String(Date.now())); } catch (_) {}
     function go() {
@@ -99,11 +109,15 @@
       o.id = 'gmt-upd-ov'; o.setAttribute('data-gmt-modal', 'static'); o._gmtClose = function () { return false; };
       o.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;background:#fff;display:flex;flex-direction:column;' +
         'align-items:center;justify-content:center;gap:22px;font-family:Cairo,Tahoma,sans-serif;direction:rtl';
+      /* (seq A1812 «هذا يصير شريط تقدم مع نسبة») شريط تقدّم + نسبة بدل الدائرة: بيتقدّم مع تخزين ملفّات النسخة الجديدة
+         (رسائل gmt-upd-progress من sw.js) وإلّا بيمشي لحاله لحدّ ٩٠٪ · ١٠٠٪ لحظة ما تجهز النسخة وترجع الصفحة */
       o.innerHTML = '<img src="logo.png" alt="GMT" style="width:120px;height:auto" onerror="this.style.display=\'none\'">' +
-        '<div style="width:46px;height:46px;border:4px solid #e5e7eb;border-top-color:#D5001C;border-radius:50%;animation:gmtUpdSpin .8s linear infinite"></div>' +
-        '<div style="font-weight:800;font-size:15px;color:#0f172a">جاري التحديث…</div>' +
-        '<style>@keyframes gmtUpdSpin{to{transform:rotate(360deg)}}</style>';
+        '<div style="width:min(260px,70vw);height:10px;background:#e5e7eb;border-radius:99px;overflow:hidden;direction:ltr">' +
+          '<div id="gmt-upd-bar" class="gmtUpdBar" style="height:100%;width:0%;background:#D5001C;border-radius:99px;transition:width .25s ease"></div></div>' +
+        '<div id="gmt-upd-pct" style="font-weight:900;font-size:22px;color:#D5001C;font-variant-numeric:tabular-nums">0%</div>' +
+        '<div style="font-weight:800;font-size:15px;color:#0f172a">جاري التحديث…</div>';
       (document.body || document.documentElement).appendChild(o);
+      var tick = setInterval(function () { if (updPct < 90) setUpd(updPct + Math.max(0.4, (90 - updPct) * 0.05)); else clearInterval(tick); }, 150);
     }
     if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
     /* شبكة بطيئة: إذا ما رجعت الصفحة خلال ٢٠ ثانية ⇒ إعادة تحميل مباشرة بدل ما تضلّ الشاشة */
@@ -121,9 +135,9 @@
       if (reg.waiting) kick(reg.waiting);
       var ins = reg.installing;
       if (ins) ins.addEventListener('statechange', function () { if (ins.state === 'installed') kick(ins); });
-      if (!reg.waiting && !ins) { setTimeout(function () { if (!reloaded) { reloaded = true; location.reload(); } }, 300); return; }
+      if (!reg.waiting && !ins) { setTimeout(function () { if (!reloaded) { setUpd(100); reloaded = true; location.reload(); } }, 300); return; }
     }
-    setTimeout(function () { if (!reloaded) { reloaded = true; location.reload(); } }, 12000);
+    setTimeout(function () { if (!reloaded) { setUpd(100); reloaded = true; location.reload(); } }, 12000);
   }
   try {
     if (sessionStorage.getItem('gmt_upd_done') === '1') {
@@ -201,7 +215,7 @@
   var reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', function () {
     if (reloaded) return;
-    if (userAsked) { reloaded = true; location.reload(); return; }
+    if (userAsked) { setUpd(100); reloaded = true; location.reload(); return; }
     if (!hadCtl) { hadCtl = true; return; }                       // أوّل تثبيت: الصفحة نفسها، لا جديد فيها
     if (PUBLIC) return;                                            // صفحة زبون: النسخة الجديدة للفتحة التالية — بلا شريط ولا إعادة تحميل
     banner(function () { installing(); reloaded = true; location.reload(); });   // نسخةٌ جديدة صارت نشطة — أنت تقرّر متى

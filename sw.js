@@ -18,7 +18,7 @@
       ⇒ غيّر VERSION في كل نشر، وسيُعرض إشعار تحديث تلقائياً.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const VERSION = 'gmt-v20261213a107';       // ⬅️ غيّره في كل نشر
+const VERSION = 'gmt-v20261213a108';       // ⬅️ غيّره في كل نشر
 const LIBS    = VERSION + '-libs';
 /* (22 ت1 · TASK-0122) ملفّات قارئ الإيصال (lib/ocr: نواة التعرّف ٣٫٩ م.ب + نموذج العربية ١٫٧ م.ب) — كانت «الشبكة أوّلاً» مثل
    صفحات الموقع، فتُطلب من الشبكة في كل فتحة صفحة (بطيءٌ على اتّصالٍ ضعيف). محتواها ثابتٌ لاسمها (tesseract.js 7.0.0)
@@ -119,7 +119,12 @@ self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(PAGES);
     const failed = [];
-    await Promise.all(CORE.map(u => c.add(u).catch(() => failed.push(u))));
+    /* (seq A1812 «شريط تقدم مع نسبة») كلّ ملفّ بيتخزّن ⇐ رسالة تقدّم للصفحات المفتوحة (شاشة «جاري التحديث» بتعرض النسبة) */
+    let done = 0, last = 0; const total = CORE.length;
+    const wins = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' }).catch(() => []);
+    const tell = (force) => { if (!force && done - last < 4) return; last = done;
+      wins.forEach(w => { try { w.postMessage({ type: 'gmt-upd-progress', done, total }); } catch (_) {} }); };
+    await Promise.all(CORE.map(u => c.add(u).catch(() => failed.push(u)).finally(() => { done++; tell(done === total); })));
     if (failed.length) console.warn('[GMT sw] لم تُخزَّن عند التثبيت:', failed);
     self.skipWaiting();
   })());

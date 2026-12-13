@@ -47,8 +47,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ')
     /* (seq A1768/A1769) «تحديث الآن» ⇐ شاشة لوجو + دائرة بس (مو سلايدات الانترو) · وضغطة وحدة: بعد الرجوع ما في شريط تاني */
     if (page === 'inventory.html' && st.bar) {
       await pg.click('#gmt-pwa-go'); await pg.waitForTimeout(150);
-      const ov = await pg.evaluate(() => { const o = document.getElementById('gmt-upd-ov'); return o ? { logo: !!o.querySelector('img[src*="logo"]'), spin: /gmtUpdSpin/.test(o.innerHTML), txt: o.textContent.trim(), intro: !!document.querySelector('#gmt-intro,.gmt-intro') } : null; }).catch(() => null);
-      ok(!ov || (ov.logo && ov.spin && /جاري التحديث/.test(ov.txt) && !ov.intro), 'تحديث الآن: شاشة لوجو + دائرة «جاري التحديث…» بلا سلايدات — ' + JSON.stringify(ov));
+      const ov = await pg.evaluate(() => { const o = document.getElementById('gmt-upd-ov'); return o ? { logo: !!o.querySelector('img[src*="logo"]'), spin: !!o.querySelector("#gmt-upd-bar") && /\d+%/.test(o.textContent), txt: o.textContent.trim(), intro: !!document.querySelector('#gmt-intro,.gmt-intro') } : null; }).catch(() => null);
+      ok(!ov || (ov.logo && ov.spin && /جاري التحديث/.test(ov.txt) && !ov.intro), 'تحديث الآن: شاشة لوجو + شريط تقدّم ونسبة «جاري التحديث…» بلا سلايدات — ' + JSON.stringify(ov));
       await pg.waitForLoadState('load').catch(() => {}); await pg.waitForTimeout(7000);
       const again = await pg.evaluate(() => !!document.getElementById('gmt-pwa-bar'));
       ok(!again, 'ضغطة وحدة: بعد التحديث ما بيرجع يطلب «تحديث الآن» مرّة تانية');
