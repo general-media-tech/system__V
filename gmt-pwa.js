@@ -100,12 +100,30 @@
     var b = document.getElementById('gmt-upd-bar'), t = document.getElementById('gmt-upd-pct');
     if (b) b.style.width = updPct.toFixed(1) + '%';
     if (t) t.textContent = Math.floor(updPct) + '%';
+    var seg = document.querySelectorAll('#gmt-upd-ov .gu-seg'), on = Math.round(updPct / 10);
+    for (var i = 0; i < seg.length; i++) seg[i].style.background = i < on ? '#D5001C' : '#e5e7eb';
+  }
+  /* (A1849 «حط الانترو الفيديو» — تصميم GMT_splash_demo.mp4 حرفياً: كرت اللوجو · عنوان المرحلة · شارة حمرا · النسبة + الشريط المقسّم · التذييل) */
+  var UPD_STAGES = [
+    [/تحقّق|التحقّق/, 'جاري البحث عن تحديثات…', 'لحظات ونعرف إن كان هناك جديد', 'بحث عن تحديثات'],
+    [/تنزيل/, 'جاري تحميل التحديث…', 'تنزيل ملفّات النسخة الجديدة', 'تحميل الملفّات'],
+    [/تثبيت/, 'جاري تثبيت التحديث…', 'لن نمسّ بياناتك أو جلستك', 'التثبيت'],
+    [/تشغيل|فتح/, 'جاري تجهيز بيئة العمل…', 'تهيئة خدمات النظام', 'تهيئة الخدمات'],
+    [/جاهز/, 'تم تجهيز النظام بنجاح', 'النظام جاهز', 'النظام جاهز'],
+    [/علق|بطيء|انقطع/, 'تعذّر الاتصال بالخدمة', 'تحقّق من الإنترنت ثمّ أعد المحاولة — بياناتك محفوظة ولم يتغيّر شيء', 'لا يوجد اتصال']
+  ];
+  function updLook(txt) {
+    var m = null; for (var i = 0; i < UPD_STAGES.length; i++) if (UPD_STAGES[i][0].test(txt || '')) { m = UPD_STAGES[i]; break; }
+    var T = document.getElementById('gmt-upd-title'), S = document.getElementById('gmt-upd-sub'), P = document.getElementById('gmt-upd-pill'), L = document.getElementById('gmt-upd-lbl');
+    if (!m) { if (S) S.textContent = txt; return; }
+    if (T) T.textContent = m[1]; if (S) S.textContent = m[2]; if (P) { P.textContent = '● ' + m[3]; P.style.color = m[3] === 'لا يوجد اتصال' ? '#b45309' : '#D5001C'; P.style.borderColor = m[3] === 'لا يوجد اتصال' ? '#fcd34d' : '#fecaca'; }
+    if (L) L.textContent = m[3];
   }
   try { navigator.serviceWorker.addEventListener('message', function (e) {
     var d = e && e.data; if (d && d.type === 'gmt-upd-progress' && d.total) { setUpdStage('تنزيل ملفّات النسخة الجديدة…'); setUpd(5 + d.done / d.total * 80); }
     else if (d && d.type === 'gmt-upd-verify') { setUpdStage(d.failed ? 'تنزيل ناقص — عم كمّل…' : 'تثبيت النسخة…'); setUpd(90); }
   }); } catch (_) {}
-  function setUpdStage(txt) { var e = document.getElementById('gmt-upd-stage'); if (e && txt) e.textContent = txt; }
+  function setUpdStage(txt) { var e = document.getElementById('gmt-upd-stage'); if (e && txt) e.textContent = txt; if (txt) updLook(txt); }
   /* (seq A1828 «ما يكتمل 100% اذا ما هو خالص … العداد بيمشي اسرع … يهمني انه هو معلق»)
      لا عدّاد وهمي: النسبة بتتحرّك بس مع أحداث حقيقية (تنزيل الملفّات ٥–٨٥ · التثبيت ٩٠ · تفعيل النسخة ٩٧ · ١٠٠ لحظة إعادة التحميل بس).
      وإذا ما صار الحدث الجاي بوقته ⇐ الشاشة بتقول «التحديث علق» مع «إعادة المحاولة» و«متابعة» — ما بتضلّ واقفة على رقم. */
@@ -125,9 +143,9 @@
     w.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;justify-content:center';
     w.innerHTML = '<button type="button" id="gmt-upd-retry" style="padding:10px 18px;border-radius:10px;border:0;background:#D5001C;color:#fff;font:800 14px Cairo,Tahoma,sans-serif">إعادة المحاولة</button>' +
       '<button type="button" id="gmt-upd-skip" style="padding:10px 18px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font:800 14px Cairo,Tahoma,sans-serif">متابعة على النسخة الحاليّة</button>';
-    o.appendChild(w);
+    (o.firstElementChild || o).appendChild(w);
     document.getElementById('gmt-upd-retry').onclick = function () { updLog('retry'); reloaded = true; try { location.reload(); } catch (_) {} };
-    document.getElementById('gmt-upd-skip').onclick = function () { updLog('skip'); clearTimeout(updWatch); try { o.remove(); } catch (_) {} };
+    document.getElementById('gmt-upd-skip').onclick = function () { updLog('skip'); clearTimeout(updWatch); try { o.remove(); var h = document.getElementById('gmt-upd-hide'); if (h) h.remove(); } catch (_) {} };
   }
   function reloadNow(why) {
     /* (A1844 «التحديث علق عند 100%») كان: ١٠٠٪ قبل ما تفتح الصفحة + «علق» بعد ١٥ ثانية ⇐ على نت بطيء الصفحة لسّا عم تفتح
@@ -153,13 +171,31 @@
         'align-items:center;justify-content:center;gap:22px;font-family:Cairo,Tahoma,sans-serif;direction:rtl';
       /* (seq A1812 «هذا يصير شريط تقدم مع نسبة») شريط تقدّم + نسبة بدل الدائرة: بيتقدّم مع تخزين ملفّات النسخة الجديدة
          (رسائل gmt-upd-progress من sw.js) وإلّا بيمشي لحاله لحدّ ٩٠٪ · ١٠٠٪ لحظة ما تجهز النسخة وترجع الصفحة */
-      o.innerHTML = '<img src="logo.png" alt="GMT" style="width:120px;height:auto" onerror="this.style.display=\'none\'">' +
-        '<div style="width:min(260px,70vw);height:10px;background:#e5e7eb;border-radius:99px;overflow:hidden;direction:ltr">' +
-          '<div id="gmt-upd-bar" class="gmtUpdBar" style="height:100%;width:0%;background:#D5001C;border-radius:99px;transition:width .25s ease"></div></div>' +
-        '<div id="gmt-upd-pct" style="font-weight:900;font-size:22px;color:#D5001C;font-variant-numeric:tabular-nums">0%</div>' +
-        '<div style="font-weight:800;font-size:15px;color:#0f172a">جاري التحديث…</div>' +
-        '<div id="gmt-upd-stage" style="font-weight:600;font-size:13px;color:#64748b">جاري التحقّق من النسخة…</div>';
+      o.style.background = 'radial-gradient(120% 70% at 50% 30%,#fff 0%,#f6f7f9 70%,#eef0f3 100%)'; o.style.justifyContent = 'space-between'; o.style.gap = '0';
+      var segs = ''; for (var k = 0; k < 10; k++) segs += '<span class="gu-seg" style="flex:1;height:4px;border-radius:9px;background:#e5e7eb"></span>';
+      var ver = ''; try { var sc = document.querySelector('script[src*="gmt-pwa.js?v="]'); ver = sc ? (sc.getAttribute('src').split('v=')[1] || '') : ''; } catch (_) {}
+      o.innerHTML =
+        '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 20px;width:100%;max-width:460px">' +
+          '<div style="width:148px;height:148px;border-radius:34px;background:#fff;box-shadow:0 18px 50px rgba(15,18,25,.12),0 2px 6px rgba(15,18,25,.06);display:flex;align-items:center;justify-content:center;overflow:hidden">' +
+            '<img src="logo.png" alt="GMT" style="width:118px;height:auto" onerror="this.style.display=\'none\'"></div>' +
+          '<div id="gmt-upd-title" style="font-weight:900;font-size:19px;color:#0f1219;margin-top:8px;text-align:center">جاري البحث عن تحديثات…</div>' +
+          '<div id="gmt-upd-sub" style="font-weight:600;font-size:13px;color:#64748b;text-align:center;max-width:320px">لحظات ونعرف إن كان هناك جديد</div>' +
+          '<span id="gmt-upd-pill" style="font-weight:800;font-size:12px;color:#D5001C;background:#fff;border:1px solid #fecaca;border-radius:99px;padding:4px 12px">● بحث عن تحديثات</span>' +
+          '<div id="gmt-upd-stage" style="display:none">جاري التحقّق من النسخة…</div>' +
+        '</div>' +
+        '<div style="width:100%;max-width:460px;padding:0 22px 22px">' +
+          '<div style="display:flex;align-items:baseline;justify-content:space-between;direction:rtl;margin-bottom:8px">' +
+            '<span id="gmt-upd-lbl" style="font-weight:800;font-size:13px;color:#475569">بحث عن تحديثات</span>' +
+            '<span id="gmt-upd-pct" style="font-weight:900;font-size:26px;color:#0f1219;font-variant-numeric:tabular-nums;direction:ltr">0%</span></div>' +
+          '<div style="height:6px;background:#e5e7eb;border-radius:99px;overflow:hidden;direction:ltr">' +
+            '<div id="gmt-upd-bar" class="gmtUpdBar" style="height:100%;width:0%;background:#D5001C;border-radius:99px;transition:width .3s ease"></div></div>' +
+          '<div style="display:flex;gap:5px;margin-top:8px;direction:ltr">' + segs + '</div>' +
+          '<div style="text-align:center;margin-top:16px;font-weight:900;font-size:10.5px;letter-spacing:.14em;color:#94a3b8;direction:ltr">GMT SYSTEM · GENERAL MEDIA TECH</div>' +
+          '<div style="text-align:center;margin-top:3px;font-size:11px;color:#94a3b8;direction:ltr"><span style="color:' + (navigator.onLine === false ? '#f59e0b' : '#16a34a') + '">●</span> ' + (navigator.onLine === false ? 'غير متصل' : 'متصل') + (ver ? ' · Version ' + ver : '') + '</div>' +
+        '</div>';
       (document.body || document.documentElement).appendChild(o);
+      /* (A1849) شريط الأدوات العلوي كان يطلع فوق الشاشة (نفس z-index) ⇐ كلّ شي غير الشاشة بيختفي لحدّ ما ترجع الصفحة */
+      try { var st = document.createElement('style'); st.id = 'gmt-upd-hide'; st.textContent = 'body > *:not(#gmt-upd-ov){visibility:hidden !important}'; document.head.appendChild(st); } catch (_) {}
       setUpd(updPct || 2); updLog('start');
     }
     if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
