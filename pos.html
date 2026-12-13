@@ -1241,7 +1241,7 @@ window.GMT_FEATURES = [
 </script>
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261212a95"></script>
+  <script src="gmt-core.js?v=20261213a106"></script>
   <script src="gmt-prodmoves.js?v=20261212a99" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
   <script src="gmt-invoice-tpl.js?v=20261121k"></script>
@@ -9975,18 +9975,19 @@ function posShareStore(id) {
 /* (TASK-B0422) تفاصيل الباقة في نقطة البيع كأيّ منتج: معرض كلّ صورها · وصفها كاملاً · منتجاتها متفرّقةً (صورة · كمّية · سعر · رصيد الفرع) */
 function posOfferPick(i) {
   const g = document.getElementById('pd-offer-gal'); if (!g) return; const u = (g._imgs || [])[i]; if (!u) return;
-  const m = g.querySelector('[data-main]'); if (m) { m.innerHTML = '<img src="' + escH(u) + '" alt="" style="width:100%;max-height:300px;object-fit:contain;cursor:zoom-in" onclick="posOfferZoom(' + i + ')">'; }
+  const m = g.querySelector('[data-main]'); if (m) { m.innerHTML = '<img src="' + escH(u) + '" alt="" style="width:100%;max-height:300px;object-fit:contain;cursor:zoom-in" title="تكبير الصورة" onclick="posOfferZoom(' + i + ',this)">'; }
   g.querySelectorAll('[data-th]').forEach((t, k) => { t.style.borderColor = k === i ? '#D5001C' : '#e5e7eb'; });
 }
-function posOfferZoom(i) {
-  const g = document.getElementById('pd-offer-gal'); const u = g && (g._imgs || [])[i]; if (!u) return;
+function posOfferZoom(i, el) {
+  /* (بلاغ «زر بلا نص» بدرعا 13 ك1) _imgs ما بيكون محفوظ دايماً ⇐ الضغط كان بلا أثر · السقوط على الصورة نفسها */
+  const g = document.getElementById('pd-offer-gal'); const u = (g && (g._imgs || [])[i]) || (el && el.getAttribute('src')); if (!u) return;
   const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:10px';
   o.innerHTML = '<img src="' + escH(u) + '" style="max-width:100%;max-height:100%;object-fit:contain">'; o.onclick = () => o.remove(); document.body.appendChild(o);
 }
 function posOfferGalleryHTML(p) {
   const imgs = (p._offer_images && p._offer_images.length ? p._offer_images : (imgSrc(p) ? [imgSrc(p)] : []));
   const thumbs = imgs.map((u, i) => '<button title="اختيار هذه الصورة" aria-label="اختيار هذه الصورة" type="button" data-th onclick="posOfferPick(' + i + ')" style="flex:0 0 auto;width:58px;height:58px;border:2px solid ' + (i ? '#e5e7eb' : '#D5001C') + ';border-radius:10px;background:#fff;padding:2px;cursor:pointer"><img src="' + escH(u) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:7px"></button>').join('');
-  return '<div id="pd-offer-gal" class="pd-img-wrap" style="background:#f8fafc"><div data-main style="min-height:120px;display:flex;align-items:center;justify-content:center">' + (imgs[0] ? '<img src="' + escH(imgs[0]) + '" alt="" style="width:100%;max-height:300px;object-fit:contain;cursor:zoom-in" onclick="posOfferZoom(0)">' : '<div class="pd-img-ph">📷</div>') + '</div>' +
+  return '<div id="pd-offer-gal" class="pd-img-wrap" style="background:#f8fafc"><div data-main style="min-height:120px;display:flex;align-items:center;justify-content:center">' + (imgs[0] ? '<img src="' + escH(imgs[0]) + '" alt="" style="width:100%;max-height:300px;object-fit:contain;cursor:zoom-in" title="تكبير الصورة" onclick="posOfferZoom(0,this)">' : '<div class="pd-img-ph">📷</div>') + '</div>' +
     (imgs.length > 1 ? '<div style="display:flex;gap:6px;overflow-x:auto;padding:8px 10px">' + thumbs + '</div>' : '') +
     (p._offer_video ? '<div style="padding:0 10px 8px"><video controls playsinline preload="none" src="' + escH(p._offer_video) + '" style="width:100%;max-height:260px;border-radius:12px;background:#000"></video></div>' : '') +
     '<button title="إغلاق" aria-label="إغلاق" class="pd-close-btn" onclick="closeProductDetail()">✕</button></div>';
@@ -12132,7 +12133,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261212a105"></script>
+<script src="gmt-whatsnew.js?v=20261213a106"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
