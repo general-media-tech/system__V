@@ -5409,6 +5409,69 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
   window.GMTCashTx = { fill: fill, post: post, uniq: uniq };
 })();
 
+/* ═══ GMTBoxOps — مخطّط السحب من صندوق نقطة البيع (POS-S01d · A1804/A1806/A1807 · مراجعة A1829) ═══
+   صافي: بلا شبكة ولا DOM. الواجهة بتعرض «plan» كمعاينة وبتكتب صفوفه بس.
+   state = { balance, comm:{ approved, pending, held, negative } }
+   input = { commMode:'debt'|'box', approveAll:bool, received, dest:'central'|'owner', employeePocket:bool }
+   قرار المالك (ق٣): ما في كسر تلقائي — الفرق بيضلّ رصيد بالصندوق ويتسوّى بإغلاق الدورة. */
+(function (G) {
+  if (G.GMTBoxOps) return;
+  function r2(x) { return Math.round((Number(x) || 0) * 100) / 100; }
+  function plan(state, input) {
+    state = state || {}; input = input || {};
+    var c = state.comm || {};
+    var warnings = [];
+    var balance = r2(state.balance);
+    var received = Number(input.received);
+    if (!isFinite(received) || received < 0) return { ok: false, error: 'المبلغ الواصل لازم يكون رقم موجب أو صفر' };
+    received = r2(received);
+    var approved = r2(c.approved), pending = r2(c.pending), negative = r2(c.negative);
+    /* المعلّقة (بيع آجل ما انقبض) ما بتدخل أبداً */
+    var netComm = r2(approved + (input.approveAll ? pending : 0) + negative);
+    var mode = input.commMode === 'box' ? 'box' : 'debt';
+    if (mode === 'box' && netComm <= 0) { mode = 'debt'; warnings.push('صافي العمولات ' + netComm + '$ — ما في شي يندفع من الصندوق، بتضلّ الحسبة «دين»'); }
+    var rows = [];
+    var afterBal = balance;
+    var owed = netComm;
+    if (mode === 'box') {
+      rows.push({ type: 'comm_box', amount: netComm, kind: 'commission' });
+      afterBal = r2(afterBal - netComm); owed = 0;
+    }
+    var required = r2(Math.max(0, afterBal));
+    var d = r2(received - required);
+    var dest = input.dest === 'owner' ? 'drawing' : 'remit';
+    var caseId;
+    if (received > 0) rows.push({ type: dest, amount: received, kind: d > 0 ? 'advance' : 'withdraw' });
+    afterBal = r2(afterBal - received);
+    var debtToEmployee = 0;
+    if (d > 0) {
+      if (input.employeePocket) {
+        caseId = 'advance_pocket';
+        /* الموظّف دفع الفرق من جيبه ⇐ دين للموظّف على الإدارة (بـGMTDebts) والصندوق بيرجع للصفر */
+        debtToEmployee = r2(Math.min(d, Math.max(0, -afterBal)));
+        rows.push({ type: 'emp_debt', amount: -debtToEmployee, kind: 'pocket_advance' });
+        afterBal = r2(afterBal + debtToEmployee);
+      } else {
+        caseId = 'advance';
+        warnings.push('سحبت ' + d + '$ أكتر من الموجود — الصندوق بيصير بالسالب وبيتسكّر من مبيعه الجاي');
+      }
+    } else if (d < 0) {
+      caseId = 'partial';
+    } else {
+      caseId = mode === 'box' ? 'net' : 'full';
+    }
+    if (received === 0 && mode === 'debt') caseId = 'none';
+    return {
+      ok: true, caseId: caseId, commMode: mode, required: required, diff: d, netComm: netComm,
+      rows: rows, approvePending: !!input.approveAll && pending !== 0, stampComm: mode === 'box',
+      debtToEmployee: debtToEmployee,
+      after: { balance: afterBal, owed: owed }, warnings: warnings
+    };
+  }
+  G.GMTBoxOps = { plan: plan, r2: r2 };
+})(typeof window !== 'undefined' ? window : globalThis);
+/* ═══ /GMTBoxOps ═══ */
+
 /* ═══════════════════════════════════════════════════════════════════════════
    GMTFetchAll — جلب كل الصفوف صفحةً صفحة [OWN-ROW-CAP · ARC-MD-06#19]
    ───────────────────────────────────────────────────────────────────────────

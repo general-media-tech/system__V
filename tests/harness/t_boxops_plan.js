@@ -1,0 +1,46 @@
+// (POS-S01d) GMTBoxOps.plan — مخطّط السحب الصافي: الحالات + أمثلة المالك A1807 + الحماية. node صافي.
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const src = fs.readFileSync(path.join(__dirname, '../../gmt-core.js'), 'utf8');
+const a = src.indexOf('/* ═══ GMTBoxOps'), b = src.indexOf('/* ═══ /GMTBoxOps ═══ */');
+const ctx = { globalThis: {} }; ctx.globalThis = ctx; vm.createContext(ctx);
+vm.runInContext(src.slice(a, b), ctx);
+const P = ctx.GMTBoxOps.plan;
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; console.log('  ✔ ' + m); } else { fail++; console.log('  ✘ ' + m); } };
+const rows = p => JSON.stringify(p.rows.map(r => [r.type, r.amount]));
+const C = (ap, pe, ho, ne) => ({ approved: ap, pending: pe || 0, held: ho || 0, negative: ne || 0 });
+let p;
+p = P({ balance: 300, comm: C(15, 5, 4, -2) }, { commMode: 'debt', approveAll: true, received: 300 });
+ok(p.caseId === 'full' && rows(p) === '[["remit",300]]' && p.after.balance === 0 && p.after.owed === 18, '① سحب كامل والعمولة دين ⇒ remit 300 · صفر · بذمّتك 18');
+p = P({ balance: 300, comm: C(15, 5, 4, -2) }, { commMode: 'box', approveAll: true, received: 282 });
+ok(p.caseId === 'net' && rows(p) === '[["comm_box",18],["remit",282]]' && p.after.balance === 0 && p.after.owed === 0 && p.stampComm, '② العمولة من الصندوق ⇒ comm_box 18 + remit 282');
+p = P({ balance: 300, comm: C(15) }, { commMode: 'debt', received: 200 });
+ok(p.caseId === 'partial' && p.after.balance === 100 && rows(p) === '[["remit",200]]', '④ سحب جزئي ⇒ الباقي 100 بيضلّ بالصندوق');
+p = P({ balance: 0, comm: C(0) }, { commMode: 'debt', received: 50 });
+ok(p.caseId === 'advance' && p.after.balance === -50 && p.rows[0].kind === 'advance' && p.warnings.length === 1, '③ سحب لقدّام ⇒ الصندوق −50 + تحذير');
+p = P({ balance: 0, comm: C(0) }, { commMode: 'debt', received: 50, employeePocket: true });
+ok(p.caseId === 'advance_pocket' && p.after.balance === 0 && p.debtToEmployee === 50, '③ + من جيب الموظّف ⇒ الصندوق 0 ودين للموظّف 50');
+// أمثلة المالك A1807: B=278 · C=10
+p = P({ balance: 278, comm: C(10) }, { commMode: 'box', received: 280 });
+ok(p.after.balance === -12 && p.diff === 12, 'A1807 (ب)+280 ⇒ الصندوق −12');
+p = P({ balance: 278, comm: C(10) }, { commMode: 'box', received: 260 });
+ok(p.after.balance === 8 && p.caseId === 'partial', 'A1807 (ب)+260 ⇒ الصندوق +8 (ما في كسر تلقائي)');
+p = P({ balance: 278, comm: C(10) }, { commMode: 'debt', received: 280 });
+ok(p.after.balance === -2 && p.after.owed === 10, 'A1807 (أ)+280 ⇒ −2 وعليك للموظّف 10');
+p = P({ balance: 278, comm: C(10) }, { commMode: 'debt', received: 278 });
+ok(p.after.balance === 0 && p.caseId === 'full', 'A1807 (أ)+278 ⇒ 0');
+// درعا A1835: صندوق 278 · عمولات 22 محصّلة · حوّل 250 ⇒ باقي 6
+p = P({ balance: 278, comm: C(22) }, { commMode: 'box', received: 250 });
+ok(p.after.balance === 6, 'درعا A1835: 278 − 22 − 250 ⇒ باقي عليه 6');
+p = P({ balance: 100, comm: C(5, 0, 0, -9) }, { commMode: 'box', received: 100 });
+ok(p.commMode === 'debt' && !p.rows.some(r => r.type === 'comm_box') && p.warnings.length >= 1, 'E9 صافي عمولة سالب + box ⇒ بيتحوّل دين');
+p = P({ balance: 100, comm: C(0) }, { received: -1 });
+ok(p.ok === false, 'received سالب مرفوض');
+p = P({ balance: 0.3, comm: C(0.1) }, { commMode: 'box', received: 0.2 });
+ok(p.after.balance === 0 && p.caseId === 'net', 'السنتات 0.3 − 0.1 − 0.2 = 0 بالضبط');
+p = P({ balance: 100, comm: C(0, 0, 40) }, { commMode: 'box', received: 100 });
+ok(p.netComm === 0 && p.commMode === 'debt', 'المعلّقة (آجل) ما بتدخل بالعمولات');
+p = P({ balance: 100, comm: C(0) }, { commMode: 'debt', received: 100, dest: 'owner' });
+ok(rows(p) === '[["drawing",100]]', 'وين راح؟ جيبي ⇒ drawing');
+console.log(fail ? 'FAIL ' + fail + ' / ' + (pass + fail) : 'ALL PASS (' + pass + ')');
+process.exit(fail ? 1 : 0);
