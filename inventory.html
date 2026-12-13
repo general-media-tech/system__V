@@ -13520,7 +13520,7 @@ async function stOpenScanner(){
     _stCamStream = await GMTCamera.open({ owner:'stock-scan', onLost:function(){ _stCamStream=null; stCloseScanner(); } });   /* (LNS-D02) المدخل الموحّد */
     video.srcObject=_stCamStream; await video.play();
   }catch(e){ stCloseScanner(); alert('تعذّر فتح الكاميرا: '+(e.message||e)+'\n\nاستعمل جهاز السكان بدلاً منها.'); return; }
-  const det = new window.BarcodeDetector({ formats:['code_128','ean_13','ean_8','upc_a','upc_e','code_39'] });
+  let det; try { const _sup = (window.BarcodeDetector.getSupportedFormats ? await window.BarcodeDetector.getSupportedFormats() : null); det = (_sup && _sup.length) ? new window.BarcodeDetector({ formats:_sup }) : new window.BarcodeDetector(); } catch(_e){ det = new window.BarcodeDetector(); }   /* (A1822 «عدل القارئ ليقرا كل شيء») كلّ الأنواع اللي بيدعمها الجهاز: ITF · Code93 · Codabar · QR … */
   let last='', lastAt=0;
   _stCamTimer = setInterval(async ()=>{
     try{

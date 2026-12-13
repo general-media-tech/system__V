@@ -308,4 +308,10 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
     (x.match(/on(?:click|change)="[A-Za-z_.]+\(\$\{(?:cm|comm)\.id\}/g) || []).forEach(m => bad.push(f + ': ' + m)); });
   ok(!bad.length, 'P60: معرّف UUID (عمولة/عرض) بسمة onclick لازم يكون مقتبس — ' + bad.join(' | ')); }
 
+/* ── P61 (A1822 «عدل القارئ ليقرا كل شيء»): قارئ الكاميرا ما بيتقيّد بقائمة أنواع ثابتة ناقصة (ITF/Code93/Codabar/QR) ⇐ إمّا بلا formats أو من getSupportedFormats/قائمة كاملة مفلترة */
+{ const bad = [];
+  fs.readdirSync(ROOT).filter(f => /\.(html|js)$/.test(f)).forEach(f => { let x = ''; try { x = fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (_) { return; }
+    (x.match(/new\s+(?:window\.|global\.)?BarcodeDetector\(\s*\{\s*formats\s*:\s*\[[^\]]*\]/g) || []).forEach(m => { if (!/itf/.test(m) || !/code_93/.test(m) || !/codabar/.test(m)) bad.push(f + ': ' + m.slice(0, 80)); }); });
+  ok(!bad.length, 'P61: قارئ كاميرا مقيّد بأنواع ناقصة — ' + bad.join(' | ')); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
