@@ -155,7 +155,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 ### ORD-D09a
 - العنوان: عيّنات HTML لصفحتي تتبّع سات وبابل + اختبار المحلّلين (يفشل إذا تغيّر شكل الصفحة)
 - كلام المالك: «ما عم يصير تزامن» (seq A1149) — والخطّة: «قائمة عالقة تصدر + **تفشل الصفحة إن تغيّر HTML الشركة**» (`docs/الخطط/حسب_الأداة.md` ORD-D09 ④)
-- الملفّات (**كلّها جديدة، مسموح تنشئها**): `tests/harness/t_carrier_fixtures.js` · `tests/fixtures/carriers/sat_road.html` · `sat_city.html` · `sat_done.html` · `sat_notfound.html` · `babel_transit.html` · `babel_done.html` · `babel_notfound.html` · `README.md` (بنفس المجلّد)
+- الملفّات: `tests/harness/t_carrier_fixtures.js` (جديد) · `tests/fixtures/carriers/sat_road.html` (جديد) · `tests/fixtures/carriers/sat_city.html` (جديد) · `tests/fixtures/carriers/sat_done.html` (جديد) · `tests/fixtures/carriers/sat_notfound.html` (جديد) · `tests/fixtures/carriers/babel_transit.html` (جديد) · `tests/fixtures/carriers/babel_done.html` (جديد) · `tests/fixtures/carriers/babel_notfound.html` (جديد) · `README.md`  — كلّها جديدة ومسموح تنشئها (ما عدا README إضافة سطر)
 - للقراءة: `tools/orders/gmt-carrier/index.ts` (**ممنوع تعدّله**) · `tests/harness/t_carrierstmt_diff.js` (نمط اختبار نقيّ)
 - الوضع الحالي: `parseSat(n, h)` (`index.ts` ≈السطر 17) و`parseBabel(n, h)` (≈32) بلا أيّ اختبار ولا عيّنة؛ لمّا يتغيّر شكل صفحة الشركة بيرجعوا `{ok:false, error:'page_changed'}` والبوت بيبعت إنذار «🛑 بوت تتبّع الشحن واقف» بس ما في شي بيكشف التغيّر قبل ما يحصل.
 - الخطوات:
@@ -205,7 +205,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 ### ORD-F07a
 - العنوان: سجلّ «ملفّ الشركة» واحد (وحدة نقيّة) — إضافة شركة = سطر واحد
 - كلام المالك: «هذول كلهم لازم تعطيهم نفس الاوبو تبع شركه المفتي» (seq A1143) · الخطّة ORD-F07: «جدول ملفّ الشركة بدل `|| MUFTI_CO` و`TRANSFER_COS`»
-- الملفّات (جديدة): `gmt-carrier-profile.js` · `tests/harness/t_company_profile.js`
+- الملفّات (جديدة): `gmt-carrier-profile.js` (جديد — بتنخلق بتذكرتها) · `tests/harness/t_company_profile.js`
 - للقراءة: `gmt-salefeed.js` (نمط UMD) · `tests/harness/t_salefeed_core.js` (نمط اختبار نقيّ) · `orders.html` (للقراءة بس: الثوابت `KIND_CO`≈4561 · `OTHER_READ_CO`≈4747 · `SHIPFROM_CO_KEYS`≈7320 · `TRANSFER_COS`≈7748 · `carrierProvider`≈8594) · `gmt-inbound.js` (`providerOf`≈17 · `CO_LIST`≈104) · `gmt-shipping-offices.js` (`canonCompany`≈649)
 - الوضع الحالي: صفات الشركات مبعثرة بـ٨ أماكن (القيم الحالية بالجدول تحت) — إضافة شركة بدها تعديل ٨ أماكن.
 - الخطوات:
@@ -236,7 +236,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 ### ORD-F46a
 - العنوان: وحدة «أرقام التتبّع المتشابهة» — بتقترح أرقام مشابهة لرقم قرأه الماسح غلط (نقيّة)
 - كلام المالك: بلاغ B1553 «الأوردر … انحفظ SAT035051566 والصحيح SAT033051566 ⇒ لم نجد شحنة» ⇐ خطّة ORD-F46: «لمّا الشركة تقول ما لقينا ⇐ يجرّب الأرقام المتشابهة بالخطّ (3↔5↔8 · 1↔7 · 0↔8) ويقترح الصحيح — بلا تعديل لحاله، المستخدم بيأكّد»
-- الملفّات (جديدة): `gmt-trackfix.js` · `tests/harness/t_trackfix.js`
+- الملفّات (جديدة): `gmt-trackfix.js` (جديد — بتنخلق بتذكرتها) · `tests/harness/t_trackfix.js`
 - للقراءة: `gmt-salefeed.js` (نمط UMD) · `tests/harness/t_salefeed_core.js`
 - الوضع الحالي: ما في أيّ دالّة بتولّد أرقام بديلة. (الربط بالواجهة = ORD-F46b.)
 - الخطوات:
@@ -253,7 +253,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 ### ORD-D04b
 - العنوان: وحدة نقيّة بتتعرّف على رقم شحنة سات وبتوحّده (SAT + ٩ أرقام)
 - كلام المالك: «فورا ارسال الشحن امسح الباركود لحاله …» (seq A1027) — والشكل المعروف «SAT + ٩ أرقام» من طلب seq 880 (موثَّق بـ`gmt-shipping-offices.js` سطر ≈٥٠)
-- الملفّات (جديدة): `gmt-satlabel.js` · `tests/harness/t_satlabel_core.js`
+- الملفّات (جديدة): `gmt-satlabel.js` (جديد — بتنخلق بتذكرتها) · `tests/harness/t_satlabel_core.js`
 - للقراءة: `gmt-salefeed.js` (نمط UMD) · `tests/harness/t_salefeed_core.js`
 - الوضع الحالي: ما في دالّة بتوحّد رقم سات؛ `gmt-receipt.js` (≈٧٠٢) بيكشف الاسم بس. (الربط بنافذة الشحن مؤجَّل لحدّ جواب المالك على سؤال «باركود الملصق = رقم الشحنة؟» — ما بتلمسه.)
 - الخطوات:
@@ -438,8 +438,8 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 ### ORD-F46b
 - العنوان: زرّ «🔎 جرّب أرقام مشابهة» على بطاقة أوردر الشركة ما لقت رقمه — بيسأل الشركة ويقترح، والمستخدم بيأكّد
 - كلام المالك: بلاغ B1553 (رقم قرأه الماسح غلط ⇒ «لم نجد شحنة»): «الوقاية: لمّا الشركة تقول ما لقينا ⇐ يجرّب الأرقام المتشابهة … ويقترح الصحيح (**بلا تعديل لحاله — المستخدم بيأكّد**)»
-- الملفّات: `orders.html` · `tests/harness/t_ord_f46_trackfix.js` (جديد) — **بعد ORD-F46a (لازم `gmt-trackfix.js` يكون موجود)**
-- للقراءة: `gmt-trackfix.js` (من F46a) · `tests/harness/t_receipt_mismatch.js` · `h.js` · `mock.py`
+- الملفّات: `orders.html` · `tests/harness/t_ord_f46_trackfix.js` (جديد) — **بعد ORD-F46a (لازم `gmt-trackfix.js` (جديد — بتنخلق بتذكرتها) يكون موجود)**
+- للقراءة: `gmt-trackfix.js` (جديد — بتنخلق بتذكرتها) (من F46a) · `tests/harness/t_receipt_mismatch.js` · `h.js` · `mock.py`
 - الوضع الحالي: بطاقة المشحون اللي `carrier_live.cls==='nf'` بتعرض `❔ الرقم غير موجود عند الشركة` (`carrierChipHTML` ≈٨٤٩٥ `map.nf` والسطر الأخير ≈٨٥٢٥ بيرسم `<span …>${escH(m[0])}</span>`) — بلا أيّ مخرج. `carrierFetch(provider, nums)` (≈٨٦٠٧) بتسأل شركة سات/بابل (حدّ **١٠ أرقام بالطلب**) وبترجّع خريطة `{ [رقم]: {ok, found, level, status…} }` · `carrierProvider(o)` · `carrierNum(o)` (≈٨٦٠١، بيرجّع الرقم مكبَّر) · تبديل الرقم بتعديل الأوردر بيعمل: `data.carrier_live = null` + `GMTAudit.log({ action:'tracking_fix', … field:'tracking_number', oldValue, newValue, reason:'تبديل رقم التتبّع' })` (≈٤٢٨٩–٤٢٩٤) — **نفس النمط منتبعه**.
 - الخطوات:
   1. بـ`orders.html` حمّل الوحدة: `<script src="gmt-trackfix.js?v=20261214ord46"></script>` **مباشرةً بعد** سطر `<script src="gmt-shipping-offices.js?v=…">` (≈١٤٨).
@@ -473,8 +473,8 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 ### ORD-F07b1
 - العنوان: `orders.html` بيشتقّ ثوابت الشركات من «ملفّ الشركة» (نفس الأسماء والقيم — بلا تغيير سلوك)
 - كلام المالك: «هذول كلهم لازم تعطيهم نفس الاوبو» (seq A1143) — الخطّة ORD-F07 ⇐ «إضافة شركة = سطر»
-- الملفّات: `orders.html` · `tests/harness/t_company_profile_wire.js` (جديد) — **بعد ORD-F07a (لازم `gmt-carrier-profile.js` موجود)**
-- للقراءة: `gmt-carrier-profile.js` (من F07a) · `tests/harness/t_orders_company.js` · `t_ord_carrier_line.js` · `t_receipt_other.js` · `h.js` · `mock.py`
+- الملفّات: `orders.html` · `tests/harness/t_company_profile_wire.js` (جديد) — **بعد ORD-F07a (لازم `gmt-carrier-profile.js` (جديد — بتنخلق بتذكرتها) موجود)**
+- للقراءة: `gmt-carrier-profile.js` (جديد — بتنخلق بتذكرتها) (من F07a) · `tests/harness/t_orders_company.js` · `t_ord_carrier_line.js` · `t_receipt_other.js` · `h.js` · `mock.py`
 - الوضع الحالي: ثوابت مكتوبة بالإيد: `KIND_CO` (داخل `shipReadPaint` ≈٤٥٦١) · `OTHER_READ_CO` (≈٤٧٤٧) · `SHIPFROM_CO_KEYS` (≈٧٣٢٠) · `TRANSFER_COS` (≈٧٧٤٨) · `carrierProvider(o)` (≈٨٥٩٤) · وبـ`transferCos()` (≈٧٧٥١) الاستثناء `co !== 'شوفير'`.
 - الخطوات:
   1. حمّل: `<script src="gmt-carrier-profile.js?v=20261214ord07"></script>` بعد سطر `gmt-shipping-offices.js` (≈١٤٨) — **بلا defer** (الثوابت بتنقرا وقت التحميل).
@@ -544,7 +544,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 - العنوان: `gmt-inbound.js` بيشتقّ قائمة الشركات و`providerOf` من «ملفّ الشركة»
 - كلام المالك: «هذول كلهم لازم تعطيهم نفس الاوبو» (seq A1143) — نفس ORD-F07
 - الملفّات: `gmt-inbound.js` · `tests/harness/t_company_profile_wire2.js` (جديد) — **بعد ORD-F07a و ORD-F07b1 و ORD-F45c (نفس الملفّ)**
-- للقراءة: `gmt-carrier-profile.js` · `tests/harness/t_inbound_tabs.js` · `h.js` · `mock.py`
+- للقراءة: `gmt-carrier-profile.js` (جديد — بتنخلق بتذكرتها) · `tests/harness/t_inbound_tabs.js` · `h.js` · `mock.py`
 - الوضع الحالي: `providerOf(co)` (≈١٧) و`var CO_LIST = ['المفتي','سات','بابل','القدموس','مسارات','هافال','الرافدين','شوفير'];` (≈١٠٤) و**نسخة تانية** حرفية للقائمة نفسها داخل `askNumber` (≈٤٩٣: `options: ['المفتي', … 'شوفير'].map(…)`). (`gmt-inbound.js` بيتحمّل بـ`defer` بعد وسم الملفّ الجديد اللي أضافته F07b1 ⇒ `g.GMTCarrierProfile` موجود.)
 - الخطوات:
   1. `providerOf`: **أوّل سطر** `if (g.GMTCarrierProfile) return GMTCarrierProfile.liveOf(co);` (الباقي احتياط).
