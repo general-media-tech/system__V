@@ -24,3 +24,13 @@
   4. بعدها الجرد ثمّ الأوردرات (A1840) · دراسات ORD التسعة مسودّات جاهزة للمراجعة.
 - اختبارات a115 اللي نجحت: t_pos_send_remit 14 · t_pos_withdraw_bulk 16 · t_boxops_plan 15 · t_invoice_profile_* · admin_b2/cust_source/reach/sale_review*/salefeed_ui/adv_commission_matrix. **ما انشغّلت بعد النشر:** t_pos_e2e · t_settle* · t_owner_patterns · t_tool_charter · t_admin_acc/invoice/page (طلعت بلا سطر نتيجة — شيّكها).
 - ✅ **a116 منشور:** سجلّ حركات صندوقي + بطاقة «🔔 من الإدارة» (`t_pos_cash_feed` ١٠/١٠ · `t_pos_send_remit` ١٤/١٤ · `t_owner_patterns` ٧٤). **الجاي: POS-S01h** (طبّق `handoffs/patches/POS-S01h_reverse.py` + `t_pos_reverse.js`).
+
+
+## ⏭️ آخر وقفة (a121 منشور · مهمّة تخفيف السياق A1851/A1852 · 13 ك1)
+- **انعمل:** a121 شاشة التحديث (موشن الفيديو · إعادة المحاولة فقط) · CLAUDE.md مختصر + `docs/context/` (فهرس · خريطة · قرارات · قواعد) + `tools/ctx_brief.py` (`--tasks/--task/--section/--toc/--fn/--grep`). الأصل الحرفي: `docs/context/CLAUDE_FULL.md`.
+- **ابدأ جلسة جديدة بـ:** `python3 tools/ctx_brief.py` — ما تقرأ TASK_REGISTRY/الدستور/`حسب_الأداة.md` كاملة.
+- **الجاي بالترتيب (مهمّة وحدة كلّ جلسة):**
+  1. تأكيد a121 حيّ (`sw.js` الحيّ = `gmt-v20261214a121`).
+  2. فرز كلّ الخطط ⇐ شغل Claude العادي/GPT (تذاكر جاهزة) مقابل Claude Code، بترتيب: نقطة البيع · الجرد · الأوردرات · إدارة النقاط · المكوّنات المشتركة · المتجر ثمّ الباقي (مرجع: `docs/الخطط/حزم_Claude_العادي.md` · `docs/الخطط/حزم/`).
+  3. POS-S01k (تقفيل أسبوع/شهر + حارس) — `handoffs/patches/POS-S01k_close.py` + اختبار `t_pos_month_close.js` يُكتب.
+  4. أرشفة seqs 1790–1794 · 1798–1821 · 1827–1851 بـ`tools/owner_archive_add.py`.
