@@ -5223,6 +5223,71 @@ window.openExpenseRequest = openExpenseRequest;
    الموظّف بيسجّل اللي بعته ⇐ صفّ remit (kind='pos_sent', status='pending') ⇐ بيطلع من صندوقه فوراً ويبان «⏳ بالطريق»
    ⇐ الأدمن بيأكّد «استلمت» أو «ما وصل». الصورة إجباريّة وبتنرفع للدلو الخاصّ po-docs (ما في رابط عامّ — الأدمن بيفتحها برابط موقّع).
    الموظّف ما بيختار مصير عمولته (ق٤) — هاد قرار الأدمن بنافذة السحب. */
+/* ══ (A1842 «ما عملت سجل التحويل مثلا شلون حول 250 · لازم يطلع عنده اشعار … وافقت له على العموله … وافقت على ترحيله
+   للاموال … او … اسجل انا انه سحبت من صندوق فيطلع عنده … انه رحل اموال») سجلّ حركات الصندوق + إشعارات الإدارة للموظّف.
+   بلا جدول جديد: الأحداث مشتقّة من branch_transfers + invoice_commissions، و«شو جديد» بعلامة محلّية لكلّ فرع. ══ */
+function _cashFeedText(t) {
+  const a = '<b dir="ltr">' + Math.abs(Number(t.amount) || 0).toFixed(2) + '$</b>', m = t.method ? ' (' + escH(t.method) + ')' : '';
+  const note = t.note ? String(t.note) : '';
+  if (t.kind === 'pos_sent') {
+    if (t.status === 'pending') return { i: '⏳', x: 'بعتت ' + a + m + ' للإدارة — ناطرة تأكيدها' };
+    if (t.status === 'received') return { i: '✅', x: 'الإدارة أكّدت إنّها استلمت ' + a + m, n: true };
+    return { i: '✗', x: 'الإدارة قالت ما وصل ' + a + (note.indexOf('ما وصل') >= 0 ? ' — ' + escH(note.split('ما وصل').pop().replace(/^\s*[—-]\s*/, '')) : ''), n: true };
+  }
+  if (t.status === 'cancelled') return null;
+  switch (t.type) {
+    case 'remit': return { i: '📥', x: 'الإدارة سجّلت إنّك رحّلت ' + a + m + ' من الصندوق', n: true };
+    case 'drawing': return { i: '📥', x: 'الإدارة سحبت ' + a + m + ' من صندوقك', n: true };
+    case 'comm_box': return { i: '💜', x: 'عمولتك ' + a + ' انحسبت مقبوضة من الصندوق', n: true };
+    case 'emp_debt': return { i: '🤝', x: 'الإدارة سجّلت إنّك دفعت ' + a + ' من جيبك للصندوق', n: true };
+    case 'reversal': return { i: '↩️', x: 'تصحيح من الإدارة: ' + escH(note.slice(0, 90) || ('عكس ' + Math.abs(Number(t.amount) || 0).toFixed(2) + '$')), n: true };
+    case 'expense': return { i: '🧾', x: 'مصروف ' + a + (note ? ' — ' + escH(note.slice(0, 60)) : '') };
+    case 'collection': return { i: '💵', x: 'تحصيل ' + a + (note ? ' — ' + escH(note.slice(0, 60)) : '') };
+    case 'kasr': return { i: '➖', x: 'كسر ' + a, n: true };
+    default: return { i: '•', x: escH(note.slice(0, 80) || 'حركة') + ' ' + a };
+  }
+}
+async function _posCashFeed() {
+  if (!branch || !branch.key) return [];
+  const bk = encodeURIComponent(branch.key);
+  const [rt, rc] = await Promise.all([
+    sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/branch_transfers?branch_key=eq.' + bk + '&select=*&order=created_at.desc&limit=60', { headers: sbHeaders() }, 8000).then(r => r.ok ? r.json() : []).catch(() => []),
+    sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/invoice_commissions?branch_key=eq.' + bk + '&approved=is.true&approved_at=not.is.null&select=id,amount,approved_at,cashier_name&order=approved_at.desc&limit=40', { headers: sbHeaders() }, 8000).then(r => r.ok ? r.json() : []).catch(() => []),
+  ]);
+  const ev = [];
+  (Array.isArray(rt) ? rt : []).forEach(t => { const f = _cashFeedText(t); if (f) ev.push({ key: 't' + t.id + ':' + t.status, at: String(t.created_at || ''), i: f.i, x: f.x, admin: !!f.n }); });
+  /* اعتماد العمولات: مجمّع حسب اليوم */
+  const byDay = {};
+  (Array.isArray(rc) ? rc : []).forEach(c => { const d = String(c.approved_at).slice(0, 10); (byDay[d] = byDay[d] || { at: String(c.approved_at), sum: 0, n: 0 }); byDay[d].sum += Number(c.amount) || 0; byDay[d].n++; if (String(c.approved_at) > byDay[d].at) byDay[d].at = String(c.approved_at); });
+  Object.keys(byDay).forEach(d => ev.push({ key: 'c' + d + ':' + byDay[d].n, at: byDay[d].at, i: '✅', x: 'الإدارة وافقت على عمولتك <b dir="ltr">' + byDay[d].sum.toFixed(2) + '$</b>' + (byDay[d].n > 1 ? ' (' + byDay[d].n + ' بند)' : ''), admin: true }));
+  ev.sort((a, b) => b.at.localeCompare(a.at));
+  return ev;
+}
+function _cashSeenKey() { return 'gmt_cash_seen_' + (branch && branch.key); }
+function _cashSeen() { try { return JSON.parse(localStorage.getItem(_cashSeenKey()) || 'null'); } catch (_) { return null; } }
+function _cashMarkSeen(ev) { try { localStorage.setItem(_cashSeenKey(), JSON.stringify((ev || []).map(e => e.key).slice(0, 200))); } catch (_) {} const c = document.getElementById('gmt-cash-news'); if (c) c.remove(); }
+async function _posCashNotify() {
+  if (!branch || !branch.key || !currentUser || document.getElementById('gmt-send-remit')) return;
+  let ev; try { ev = await _posCashFeed(); } catch (_) { return; }
+  const seen = _cashSeen();
+  if (!seen) { _cashMarkSeen(ev); return; }          /* أوّل مرّة: ما منغرّق الموظّف بالقديم */
+  const fresh = ev.filter(e => e.admin && seen.indexOf(e.key) < 0);
+  if (!fresh.length) return;
+  let c = document.getElementById('gmt-cash-news'); if (c) c.remove();
+  c = document.createElement('div'); c.id = 'gmt-cash-news'; c.setAttribute('data-keep-fab', '1');
+  c.style.cssText = 'position:fixed;inset-inline:12px;bottom:84px;z-index:9400;max-width:460px;margin-inline:auto;background:#fff;border:2px solid #7c3aed;border-radius:18px;padding:12px 14px;box-shadow:0 18px 50px rgba(15,18,25,.25);direction:rtl;font-family:Cairo,Tahoma,sans-serif';
+  c.innerHTML = '<div style="font-size:14px;font-weight:900;color:#5b21b6;margin-bottom:6px">🔔 من الإدارة — صندوقك</div>' +
+    fresh.slice(0, 4).map(e => '<div style="font-size:13px;color:#0f172a;padding:4px 0;border-top:1px dashed #ede9fe">' + e.i + ' ' + e.x + '</div>').join('') +
+    (fresh.length > 4 ? '<div style="font-size:12px;color:#64748b">+' + (fresh.length - 4) + ' كمان</div>' : '') +
+    '<div style="display:flex;gap:8px;margin-top:8px"><button id="gcn-open" style="flex:1;background:#7c3aed;color:#fff;border:0;border-radius:11px;padding:9px;font:inherit;font-weight:900;cursor:pointer">🧾 شوف السجلّ</button><button id="gcn-ok" style="background:#f1f5f9;border:0;border-radius:11px;padding:9px 14px;font:inherit;font-weight:800;cursor:pointer">تمام</button></div>';
+  document.body.appendChild(c);
+  c.querySelector('#gcn-ok').onclick = () => _cashMarkSeen(ev);
+  c.querySelector('#gcn-open').onclick = () => { _cashMarkSeen(ev); openSendRemit(); };
+  try { window.GMTSound && GMTSound.cue && GMTSound.cue('notify'); } catch (_) {}
+}
+window._posCashNotify = _posCashNotify; window._posCashFeed = _posCashFeed;
+(function () { let n = 0; const t = setInterval(() => { n++; if (typeof currentUser !== 'undefined' && currentUser && typeof branch !== 'undefined' && branch && branch.key) { clearInterval(t); _posCashNotify(); setInterval(_posCashNotify, 180000); } else if (n > 240) clearInterval(t); }, 1500); })();
+
 async function _posUploadCashReceipt(file) {
   const rnd = Math.random().toString(36).slice(2, 8);
   const ext = /png$/i.test(file.type || '') ? 'png' : (/webp$/i.test(file.type || '') ? 'webp' : 'jpg');
@@ -5242,7 +5307,7 @@ async function openSendRemit() {
   const inp = 'width:100%;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;background:#fff;box-sizing:border-box';
   const lab = 'display:block;font-size:12px;font-weight:800;color:#475569;margin:10px 0 4px';
   w.innerHTML = '<div style="width:100%;max-width:460px;max-height:92vh;overflow:auto;background:#fff;border-radius:22px;padding:18px;box-shadow:0 30px 80px rgba(15,18,25,.25)">' +
-    '<div style="font-size:17px;font-weight:900;color:#0f172a">📤 بعت مصاري للإدارة · ' + escH(branch.name || branch.key) + '</div>' +
+    '<div style="font-size:17px;font-weight:900;color:#0f172a">📤 صندوقي — بعت للإدارة · ' + escH(branch.name || branch.key) + '</div>' +
     '<div style="font-size:12.5px;color:#526077;margin-top:2px">بيطلع من صندوقك فوراً وبيضلّ <b>⏳ بالطريق</b> لحتى تأكّد الإدارة إنّه وصل.</div>' +
     '<div id="sr-box" style="margin-top:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:800;color:#0f172a">…</div>' +
     '<label style="' + lab + '">المبلغ اللي بعته $</label><input id="sr-amount" type="number" min="0" step="0.01" inputmode="decimal" style="' + inp + ';font-size:18px;font-weight:900;text-align:center">' +
@@ -5254,6 +5319,7 @@ async function openSendRemit() {
     '<div style="display:flex;gap:8px;margin-top:6px"><button id="sr-save" style="flex:1;background:#0f766e;color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:900;cursor:pointer">📤 سجّل إنّي بعت</button>' +
     '<button id="sr-x" style="background:#f1f5f9;color:#334155;border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:800;cursor:pointer">إغلاق</button></div>' +
     '<div style="margin-top:16px;font-size:13px;font-weight:900;color:#0f172a">⏳ بالطريق — ناطرة تأكيد الإدارة</div><div id="sr-list" style="margin-top:6px;font-size:12.5px;color:#526077">…</div>' +
+    '<div style="margin-top:16px;font-size:13px;font-weight:900;color:#0f172a">🧾 سجلّ حركات صندوقي</div><div id="sr-log" style="margin-top:6px;font-size:12.5px;color:#334155;max-height:260px;overflow:auto">…</div>' +
   '</div>';
   document.body.appendChild(w);
   const $ = (id) => w.querySelector('#' + id);
@@ -5282,6 +5348,11 @@ async function openSendRemit() {
       const pend = (rt || []).filter(t => t.kind === 'pos_sent' && t.status === 'pending');
       $('sr-list').innerHTML = pend.length ? pend.map(t => '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #eef2f7;border-radius:10px;margin-bottom:6px"><span>' + escH(t.method || '') + ' · ' + new Date(t.created_at).toLocaleDateString('ar-SY') + (t.notes ? '<br><small>' + escH(t.notes) + '</small>' : '') + '</span><b dir="ltr" style="color:#7c3aed">' + Number(t.amount || 0).toFixed(2) + '$</b></div>').join('') : 'ولا شي بالطريق.';
     } catch (_) { $('sr-box').textContent = 'تعذّرت القراءة الآن.'; }
+    try {
+      const ev = await _posCashFeed();
+      $('sr-log').innerHTML = ev.length ? ev.slice(0, 40).map(e => '<div style="display:flex;gap:8px;padding:7px 2px;border-bottom:1px solid #f1f5f9"><span>' + e.i + '</span><span style="flex:1">' + e.x + '<br><small style="color:#94a3b8">' + escH(e.at.slice(0, 16).replace('T', ' ')) + '</small></span></div>').join('') : 'ولا حركة بعد.';
+      _cashMarkSeen(ev);
+    } catch (_) { $('sr-log').textContent = 'تعذّرت قراءة السجلّ.'; }
   }
   $('sr-save').onclick = async () => {
     const amount = Math.round((parseFloat($('sr-amount').value) || 0) * 100) / 100, method = $('sr-method').value, note = $('sr-note').value.trim();
@@ -12460,7 +12531,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261213a115"></script>
+<script src="gmt-whatsnew.js?v=20261213a116"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
