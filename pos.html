@@ -1697,10 +1697,12 @@ window.GMT_FEATURES = [
                 آجل (شحن)
               </button>
             </div>
+            <!-- POS-D08b (seq B1472 «كل فاتوره سواء النقل او المبيع … انا بحددها كشحن») -->
+            <button type="button" id="cashShipBtn" class="sale-type-btn" style="width:100%;margin-top:8px;" data-hint="📦 شحن: الفاتورة نقدي (مدفوعة) وبينعمل إلها أوردر شحن — ما في تحصيل عند التسليم." onclick="toggleCashShip()">📦 شحن (مدفوعة نقداً)</button>
           </div>
           <!-- حقل الدفعة النقدية الجزئية (يظهر فقط للبيع الآجل) -->
           <div id="partialPaymentBox" style="display:none;margin-top:12px;">
-            <div class="field" style="margin-bottom:0;">
+            <div class="field" id="partialPayField" style="margin-bottom:0;">
               <label>دفعة نقدية مقدمة <span style="color:var(--text3);font-size:11px;">(اختياري)</span></label>
               <input type="number" id="partialPaymentAmount" min="0" step="0.01" placeholder="0.00"
                 style="direction:ltr;" oninput="updateRemainingDisplay();refreshPrepaidWhereBox()">
@@ -7253,6 +7255,7 @@ function newInvoice() {
   window.__saleSnap = null;
   { const _md = document.getElementById('haleb-manual-discount'); if (_md) _md.value = ''; }   // الخصم اليدوي لا يبقى للفاتورة التالية (M2)
   saleType = 'نقدي';
+  _cashShip = false; try { _applyShipUi(); } catch (_) {}   // POS-D08b
   invoiceCurrency = 'usd';
   exchangeRate    = (window.GMT_DEFAULT_RATE||140);
 
@@ -8584,7 +8587,7 @@ function isOrderCollection() {
 /* لا عمولة ولا مراجعة: مركز حلب **أو** تحصيل أوردر شحن */
 /* (2026-10-06) قرارك (ت٩): «العمولة صفر للمرتبط بأوردر — اي». كان التصفير لتحصيل أوردرٍ موجود فقط؛
    الآن يشمل الفاتورة التي تُنشئ أوردر شحنٍ جديداً منها (_orderMode = 'new' مع البيع «آجل (شحن)»). */
-function isOrderLinkedNew() { try { return typeof saleType !== 'undefined' && saleType === 'آجل (شحن)' && _orderMode === 'new'; } catch (_) { return false; } }
+function isOrderLinkedNew() { try { return typeof saleType !== 'undefined' && (saleType === 'آجل (شحن)' || (saleType === 'نقدي' && typeof _cashShip !== 'undefined' && _cashShip)) && _orderMode === 'new'; } catch (_) { return false; } }
 function noCommissionMode() { return isHeadquarters() || isOrderCollection() || isOrderLinkedNew(); }
 window.isOrderLinkedNew = isOrderLinkedNew;
 window.isOrderCollection = isOrderCollection; window.noCommissionMode = noCommissionMode;
@@ -8680,15 +8683,34 @@ function setSaleType(type, btnEl) {
   document.querySelectorAll('.sale-type-btn[data-type]').forEach(b => b.classList.remove('active'));
   if (btnEl) btnEl.classList.add('active');
 
-  const box = document.getElementById('partialPaymentBox');
-  if (box) box.style.display = (type === 'آجل (شحن)') ? '' : 'none';
-
-  if (type !== 'آجل (شحن)') {
+  if (type !== 'نقدي') _cashShip = false;
+  _applyShipUi();
+  if (type !== 'آجل (شحن)' && !_cashShip) {
     setOrderMode(null);
     clearSelectedOrder();
   }
   updateRemainingDisplay();
 }
+/* POS-D08b — «📦 شحن» لفاتورة نقدي: نفس صندوق الأوردر (موجود/جديد) بلا دفعة جزئية · collect_amount=0 */
+var _cashShip = false;
+function _applyShipUi() {
+  const box = document.getElementById('partialPaymentBox');
+  const ship = saleType === 'آجل (شحن)' || (saleType === 'نقدي' && _cashShip);
+  if (box) box.style.display = ship ? '' : 'none';
+  const pf = document.getElementById('partialPayField');
+  if (pf) pf.style.display = (saleType === 'آجل (شحن)') ? '' : 'none';
+  const pw = document.getElementById('prepaidWhereBox');
+  if (pw && saleType !== 'آجل (شحن)') pw.style.display = 'none';
+  const btn = document.getElementById('cashShipBtn');
+  if (btn) { btn.style.display = saleType === 'نقدي' ? '' : 'none'; btn.classList.toggle('active', saleType === 'نقدي' && _cashShip); }
+}
+function toggleCashShip() {
+  _cashShip = !_cashShip;
+  if (!_cashShip) { setOrderMode(null); clearSelectedOrder(); }
+  else if (!_orderMode) setOrderMode('new');
+  _applyShipUi();
+}
+window.toggleCashShip = toggleCashShip;
 
 function updateRemainingDisplay() {
   const el = document.getElementById('remainingDisplay');
@@ -9130,6 +9152,8 @@ async function createOrderFromInvoice(invoice, items, total) {
          لاحقاً **لماذا** هو بلا عمولة — فيبدو العطلُ عطلاً لا قراراً.
          نكتبها في `entered_by` لأنّه الحقل الذي **تعرضه بطاقة الأوردر**
          أصلاً (ولا نُنشئ عموداً جديداً — أنت لم تُشغّل SQL). */
+      /* POS-D08b: فاتورة نقدي مشحونة ⇒ مدفوعة كاملة ⇒ ما في تحصيل عند التسليم */
+      ...((invoice.sale_type || invoice.payment_type || saleType) === 'نقدي' ? { collect_amount: 0 } : {}),
       entered_by: 'تم الإنشاء بواسطة فاتورة ' + (invoice.inv_number || '') +
                   (currentUser?.display_name ? ' · ' + currentUser.display_name : ''),
     };
@@ -9745,7 +9769,7 @@ async function _saveAndFinishInner() {
     }
 
     // ─── ٦.٧ ربط/إنشاء الأوردر (للبيع الآجل فقط) ───
-    if (saleType === 'آجل (شحن)') {
+    if (saleType === 'آجل (شحن)' || (saleType === 'نقدي' && _cashShip)) {
       if (_orderMode === 'existing' && _selectedOrder) {
         // ربط أوردر موجود بالفاتورة
         const _linkedOrderRef = _selectedOrder.serial_code || _selectedOrder.id;
