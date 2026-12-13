@@ -3863,6 +3863,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
         </div>
 
         <div style="padding:16px;">
+          ${sentHtml(S.branchKey)}
           <!-- الفرع والكاشير والفترة -->
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             <select id="st-branch" style="flex:1;min-width:120px;border:1.5px solid #e5e7eb;border-radius:10px;padding:9px;font-family:inherit;font-weight:800;font-size:12px;">
@@ -3936,6 +3937,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
         </div>
       </div>`;
     if (!ov.parentNode) document.body.appendChild(ov);
+    try { wireSent(ov); } catch (_) {}
 
     document.getElementById('st-branch').onchange = (e) => { S.branchKey = e.target.value; S.cashier = ''; render(); };
     document.getElementById('st-cashier').onchange = (e) => { S.cashier = e.target.value; render(); };
@@ -4083,18 +4085,71 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     const r = window.GMTCash ? window.GMTCash.expected(invs, trs) : { balance: 0, inTransit: 0 };
     return { balance: r2(r.balance != null ? r.balance : r.expected), inTransit: r2(r.inTransit || 0) };
   }
+  /* ══ (POS-S01f · A1806/A1811) «📤 بعت للإدارة» من نقطة البيع ⇐ ناطرة تأكيد الأدمن ══ */
+  function sentRows(branchKey) {
+    return (window.allTransfers || []).filter((t) => t.branch_key === branchKey && t.kind === 'pos_sent' && t.status === 'pending');
+  }
+  function sentHtml(branchKey) {
+    const L = sentRows(branchKey);
+    if (!L.length) return '';
+    return `<div id="st-sent" style="background:#f5f3ff;border:1.5px solid #c4b5fd;border-radius:14px;padding:10px 12px;margin-bottom:14px;">
+      <div style="font-size:13px;font-weight:900;color:#5b21b6;margin-bottom:6px;">📤 بعتها الموظّف — ناطرة تأكيدك (${L.length})</div>
+      ${L.map((t) => `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 0;border-top:1px dashed #ddd6fe;font-size:12px;">
+        <b style="color:#5b21b6;min-width:70px;" dir="ltr">${money(t.amount)}</b>
+        <span style="flex:1;min-width:120px;color:#475569;">${esc(t.method || '')}${t.sent_by ? ' · ' + esc(t.sent_by) : ''} · ${esc(String(t.created_at || '').slice(0, 10))}${t.notes ? '<br><small>' + esc(t.notes) + '</small>' : ''}</span>
+        ${t.receipt_url ? `<button data-sent-doc="${esc(t.id)}" style="background:#fff;border:1px solid #c4b5fd;color:#5b21b6;border-radius:8px;padding:5px 9px;font-family:inherit;font-weight:800;cursor:pointer;">🧾 الإيصال</button>` : ''}
+        <button data-sent-ok="${esc(t.id)}" style="background:#047857;color:#fff;border:none;border-radius:8px;padding:5px 10px;font-family:inherit;font-weight:800;cursor:pointer;">✅ استلمت</button>
+        <button data-sent-no="${esc(t.id)}" style="background:#fff;border:1px solid #fecaca;color:#b91c1c;border-radius:8px;padding:5px 9px;font-family:inherit;font-weight:800;cursor:pointer;">✗ ما وصل</button>
+      </div>`).join('')}
+    </div>`;
+  }
+  function wireSent(root) {
+    const find = (id) => (window.allTransfers || []).find((t) => String(t.id) === String(id));
+    root.querySelectorAll('[data-sent-ok]').forEach((b) => { b.onclick = () => { const t = find(b.dataset.sentOk); if (t) doWithdraw({ fromSent: t }); }; });
+    root.querySelectorAll('[data-sent-no]').forEach((b) => { b.onclick = () => rejectSent(b.dataset.sentNo); });
+    root.querySelectorAll('[data-sent-doc]').forEach((b) => { b.onclick = async () => {
+      const t = find(b.dataset.sentDoc); if (!t) return; var win = null;
+      const path = String(t.receipt_url || '').replace(/^po-docs:/, '');
+      try {
+        if (!window.GMTPoDocs || !GMTPoDocs.urlOf) throw new Error('أداة المستندات مو محمّلة');
+        win = window.open('', '_blank');   /* فاضية فوراً كي ما يمنعها المتصفّح */
+        const u = await GMTPoDocs.urlOf(path); if (!u) { try { win && win.close(); } catch (_) {} return; }
+        if (win) win.location.href = u; else window.location.assign(u);
+      } catch (e) { try { win && win.close(); } catch (_) {} say('تعذّر فتح الإيصال: ' + ((e && e.message) || e)); }
+    }; });
+  }
+  async function rejectSent(id) {
+    const t = (window.allTransfers || []).find((x) => String(x.id) === String(id)); if (!t) return;
+    const ask = window.GMTAsk && GMTAsk.prompt ? GMTAsk.prompt : (m) => Promise.resolve(window.prompt(m));
+    const why = String(await ask('ليش ما وصل ' + money(t.amount) + '؟ (إجباري — بيرجع المبلغ لصندوق الفرع)') || '').trim();
+    if (!why) return;
+    if (S.busy) return; S.busy = true;
+    try {
+      const res = await window.sb('PATCH', `/rest/v1/branch_transfers?id=eq.${encodeURIComponent(t.id)}&status=eq.pending`,
+        { status: 'cancelled', note: (t.note ? t.note + ' · ' : '') + '✗ الأدمن: ما وصل — ' + why }, { Prefer: 'return=representation' });
+      if (!Array.isArray(res) || !res.length) throw new Error('انأكّد أو انرفض من جهاز تاني — حدّث الصفحة');
+      Object.assign(t, res[0]);
+      try { window.GMTAudit && GMTAudit.log && GMTAudit.log({ action: 'pos_sent_reject', target: t.branch_key, detail: money(t.amount) + ' · ' + why }); } catch (_) {}
+      await say('↩️ رجع ' + money(t.amount) + ' لصندوق الفرع');
+      render();
+    } catch (e) { await say('تعذّر الرفض: ' + ((e && e.message) || e)); }
+    finally { S.busy = false; }
+  }
   async function doWithdraw(prefill) {
     prefill = prefill || {};
+    const SENT = prefill.fromSent || null;   /* تأكيد «📤 بعت للإدارة»: الصفّ بيتحدّث بدل ما ينكتب remit جديد */
     if (!window.GMTBoxOps) return say('حدّث الصفحة — أداة السحب الجديدة ما تحمّلت');
     const b = (window.branches || []).find((x) => x.key_name === S.branchKey) || {};
-    const box = boxState(S.branchKey);
+    const exSent = (L) => (L || window.allTransfers || []).filter((t) => !SENT || String(t.id) !== String(SENT.id));
+    const box = boxState(S.branchKey, exSent());
     const cp = commParts(S.branchKey, S.cashier);
     const W = { commMode: 'debt', approveAll: cp.pending !== 0, received: null, dest: 'central', employeePocket: false, method: '', note: '' };
     const net0 = r2(cp.approved + (W.approveAll ? cp.pending : 0) + cp.negative);
-    W.received = prefill.received != null ? Number(prefill.received) : Math.max(0, box.balance);
+    W.received = prefill.received != null ? Number(prefill.received) : (SENT ? Number(SENT.amount) || 0 : Math.max(0, box.balance));
     const row = (l, v, c, sub) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;${sub ? 'padding-inline-start:12px;font-size:11px;color:#526077;' : ''}"><span>${l}</span><b style="color:${c || '#111'};">${v}</b></div>`;
     const html = `
       <div style="font-family:'Cairo',sans-serif;direction:rtl;max-height:82vh;overflow:auto;">
+        ${SENT ? `<div style="background:#f5f3ff;border:1.5px solid #c4b5fd;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:12px;font-weight:800;color:#5b21b6;">📤 الموظّف كتب إنّه بعت <b dir="ltr">${money(SENT.amount)}</b>${SENT.method ? ' · ' + esc(SENT.method) : ''} — اكتب شو وصلك فعلاً</div>` : ''}
         <div style="font-size:15px;font-weight:900;margin-bottom:8px;">💵 سحب من صندوق ${esc(b.display_name || S.branchKey)}${S.cashier ? ' · ' + esc(S.cashier) : ''}</div>
         <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:10px 12px;font-size:12px;font-weight:800;margin-bottom:10px;">
           ${row('بالصندوق الآن', money(box.balance), box.balance < 0 ? '#c2410c' : '#0369a1')}
@@ -4165,7 +4220,8 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
         /* (ج) أدمنين بنفس الوقت: إعادة قراءة حركات الصندوق من الخادم قبل الكتابة */
         const fresh = await window.sb('GET', `/rest/v1/branch_transfers?branch_key=eq.${encodeURIComponent(S.branchKey)}&select=*`);
         if (Array.isArray(fresh)) {
-          const now = boxState(S.branchKey, fresh);
+          if (SENT) { const f0 = fresh.find((t) => String(t.id) === String(SENT.id)); if (!f0 || f0.status !== 'pending') { $('st-dlg')?.remove(); S.busy = false; window.allTransfers = (window.allTransfers || []).filter((t) => t.branch_key !== S.branchKey).concat(fresh); await say('هالتحويل انأكّد أو انرفض من جهاز تاني'); render(); return; } }
+          const now = boxState(S.branchKey, exSent(fresh));
           if (Math.abs(now.balance - box.balance) > 0.01) {
             window.allTransfers = (window.allTransfers || []).filter((t) => t.branch_key !== S.branchKey).concat(fresh);
             $('st-dlg')?.remove(); S.busy = false;
@@ -4194,7 +4250,17 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
           aprIds = aprIds.concat(got);
         }
         const posted = [];
+        let sentUsed = false;
         const put = async (x) => {
+          if (SENT && !sentUsed && (x.type === 'remit' || x.type === 'drawing')) {
+            sentUsed = true;
+            const diffNote = Math.abs(r2(x.amount) - r2(SENT.amount)) > 0.009 ? ' (الموظّف كتب ' + money(SENT.amount) + ')' : '';
+            const res = await window.sb('PATCH', `/rest/v1/branch_transfers?id=eq.${encodeURIComponent(SENT.id)}&status=eq.pending`,
+              { status: 'received', type: x.type, kind: 'pos_sent', amount: r2(x.amount), confirmed_by: 'admin', settlement_id: rec.id,
+                note: (SENT.note ? SENT.note + ' · ' : '') + '✅ استلمتها الإدارة — ' + rec.settlement_no + diffNote }, { Prefer: 'return=representation' });
+            if (!Array.isArray(res) || !res.length) throw new Error('هالتحويل انأكّد من جهاز تاني');
+            Object.assign(SENT, res[0]); posted.push(res[0]); return;
+          }
           const kindNote = { comm_box: 'عمولة الموظّف اندفعت من الصندوق', remit: 'سحب للصندوق الرئيسي', drawing: 'مسحوبات شخصية من الصندوق', emp_debt: 'الموظّف دفع الزيادة من جيبه — دين إلو' }[x.type] || x.type;
           const t = await cashPost({ branch_key: S.branchKey, type: x.type, kind: x.kind || 'withdraw', status: 'received', amount: r2(x.amount),
             note: tag(kindNote + ' — ' + rec.settlement_no), transfer_date: today(), confirmed_by: 'admin', settlement_id: rec.id, method: method || null,
@@ -4213,6 +4279,10 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
         /* ④ remit/drawing ثمّ ⑤ emp_debt */
         for (const x of P.rows.filter((r) => r.type === 'remit' || r.type === 'drawing')) await put(x);
         for (const x of P.rows.filter((r) => r.type === 'emp_debt')) await put(x);
+        if (SENT && !sentUsed) {   /* الواصل صفر ⇐ اللي بعته ما وصل ⇐ بيرجع لصندوقه */
+          await window.sb('PATCH', `/rest/v1/branch_transfers?id=eq.${encodeURIComponent(SENT.id)}&status=eq.pending`, { status: 'cancelled', note: (SENT.note ? SENT.note + ' · ' : '') + '✗ ما وصل شي — ' + rec.settlement_no }, { Prefer: 'return=minimal' });
+          SENT.status = 'cancelled';
+        }
         try { window.GMTAudit && GMTAudit.log && GMTAudit.log({ action: 'pos_withdraw', target: S.branchKey, detail: rec.settlement_no + ' · ' + P.caseId + ' · ' + money(W.received) }); } catch (_) {}
         $('st-dlg')?.remove();
         await say('✅ انسجّل ' + rec.settlement_no + '\n' + (CASE[P.caseId] || '') + '\nالواصل: ' + money(W.received) + '\nالصندوق بعدها: ' + money(P.after.balance) + '\nعمولاته بذمّتك: ' + money(P.after.owed));
@@ -4282,7 +4352,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     return rec;
   }
 
-  window.GMTSettlements = { open, doSettle, doWithdraw, paySingle, compute, stampPay };
+  window.GMTSettlements = { open, doSettle, doWithdraw, paySingle, compute, stampPay, rejectSent, sentRows };
 
   /* ══ زر عائم بالأدمن ══ */
   function mount() {

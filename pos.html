@@ -1241,7 +1241,7 @@ window.GMT_FEATURES = [
 </script>
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261213a114"></script>
+  <script src="gmt-core.js?v=20261213a115"></script>
   <script src="gmt-prodmoves.js?v=20261212a99" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
   <script src="gmt-invoice-tpl.js?v=20261213a114"></script>
@@ -1280,7 +1280,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261212a85"></script>
+<script src="gmt-staff.js?v=20261213a115"></script>
 <script src="gmt-custledger.js?v=20261127b47"></script>
 <script src="gmt-quotes.js?v=20261207a56"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
@@ -1548,6 +1548,7 @@ window.GMT_FEATURES = [
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
         تقرير المبيعات
       </button>
+      <button onclick="openSendRemit()" data-hint="بعت مصاري للإدارة (شام كاش · حوالة) — بتطلع من صندوقك وبتضلّ «بالطريق» لحتى تأكّد الإدارة." style="flex:1;background:#0f766e;color:#fff;border:none;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;">📤 بعت للإدارة</button>
       <button onclick="openExpenseRequest()" data-hint="تسجيل مصروف من الصندوق — يبقى معلّقاً لا يُخصم حتى توافق الإدارة." style="flex:1;background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>تسجيل مصروف</button>
       <button onclick="openDailyClose()" data-hint="تقفيل اليوم: يقارن الكاش المعدود بالمتوقّع في الدرج ويُظهر العجز أو الزيادة، ثم يحفظ ويطبع." style="flex:1;background:#0f766e;color:white;border:none;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;">
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
@@ -4273,6 +4274,10 @@ function getInvoiceData() {
     data.footer_html = _pd.footer_html;
     data.center_html = data.center_name && data.center_name !== '\u00a0' ? '<div class="meta-row profile-center" style="direction:rtl;text-align:right"><span class="meta-label">CENTER</span><span class="meta-colon">:</span><span class="meta-value" dir="auto">' + data.center_name + '</span></div>' : '';
     if (_p.username_seller) data.username_cashier = _pd.username_seller;
+    /* (A1841 · A1816 «اسم كاميرا درعا بده يغيره الى مركز دبي موبايل · اسم الشخص يعني اسم المستخدم»)
+       اسم المركز بيحلّ محلّ اسم الفرع بسطر «فرع / مستودع / نقطة بيع» (بلا تكرار) · واسم المستخدم = اسم الشخص */
+    if (_p.center_name) { data.branch_name = _pd.center_name.replace(/^مركز\s*/, ''); data.center_name = ''; data.center_html = ''; }
+    if (!_p.username_seller && currentUser && (currentUser.display_name || currentUser.username)) data.username = escH(String(currentUser.display_name || currentUser.username).replace(/^admin:/, ''));
   } catch (_profileErr) { console.warn('[invoice-profile] تعذّر تطبيق الملف الشخصي:', _profileErr); }
   data.print_profile = _invoiceProfileSnapshot();
   return data;
@@ -4512,6 +4517,8 @@ function buildHistoricalInvoiceData(invoiceRow, itemsRows) {
   /* التاريخ لا يقرأ ملفّ اليوم: يستعمل لقطة print_profile/center_name المحفوظة على الفاتورة فقط. */
   try {
     var _savedProfile = _invoiceProfileFromRow(invoiceRow);
+    /* (A1841) جدول الفواتير ما فيه لقطة ملفّ ⇒ إعادة الطباعة بتاخد ملفّ الفرع الحالي (وإلّا ضلّ «درعا» للأبد) */
+    if (!_savedProfile.center_name && !_savedProfile.username_seller && !_savedProfile.header_extra && !_savedProfile.footer_extra) _savedProfile = _invoiceProfileCurrent();
     var _baseCenter = data.center_name || '';
     var _pd = GMTInvoiceProfile.toData(_savedProfile, { center_name: _baseCenter, username_seller: data.username, header_html: '', footer_html: '' });
     data.center_name = _pd.center_name;
@@ -4520,6 +4527,8 @@ function buildHistoricalInvoiceData(invoiceRow, itemsRows) {
     data.footer_html = _pd.footer_html;
     data.center_html = data.center_name ? '<div class="meta-row profile-center" style="direction:rtl;text-align:right"><span class="meta-label">CENTER</span><span class="meta-colon">:</span><span class="meta-value" dir="auto">' + data.center_name + '</span></div>' : '';
     if (_savedProfile.username_seller) data.username_cashier = _pd.username_seller;
+    if (_savedProfile.center_name) { data.branch_name = _pd.center_name.replace(/^مركز\s*/, ''); data.center_name = ''; data.center_html = ''; }   /* (A1841) */
+    if (!_savedProfile.username_seller && invoiceRow.cashier_name) data.username = escH(invoiceRow.cashier_name);
   } catch (_profileErr) { console.warn('[invoice-profile] historical snapshot:', _profileErr); }
   data.print_profile = invoiceRow && invoiceRow.print_profile ? invoiceRow.print_profile : null;
   return data;
@@ -4786,6 +4795,12 @@ function centerLine(invoiceRow) {
 
 /* (POS-D09l) مفتاح ملف الفاتورة: حساب الموظّف بالمعرّف، والأدمن داخل النقطة باسم المشغّل؛ لا يُنشأ مفتاح undefined مطلقاً. */
 function _invoiceProfileOwner() {
+  /* (A1841 «لسى عم يكتب درعا مع اني حدثت البيانات من ملف الشخصي») ملفّ الفاتورة هو هويّة نقطة البيع ⇐ مفتاح واحد للفرع
+     بيشوفه الموظّف والأدمن داخل النقطة سوا (كان مفتاح الأدمن لحاله ⇒ تعديل الأدمن ما بيوصل لفواتير الموظّف). */
+  if (typeof branch !== 'undefined' && branch && branch.key) return 'branch_' + String(branch.key).replace(/[^A-Za-z0-9_-]/g, '');
+  return _invoiceProfileLegacyOwner();
+}
+function _invoiceProfileLegacyOwner() {
   var u = currentUser || {};
   if (u.acting_admin) {
     var nm = String(u.acting_admin_name || localStorage.getItem('gmt_operator_name') || '').trim();
@@ -4823,11 +4838,17 @@ async function _loadInvoiceProfileFromServer() {
   var localKey = _invoiceProfileLocalKey();
   try { if (localStorage.getItem('gmt_invoice_profile_local_only_' + owner) === '1') return _invoiceProfileCurrent(); } catch (_) {}
   try {
-    var settingKey = 'user_profile_' + owner;
-    var url = CONFIG.SUPABASE_URL + '/rest/v1/gmt_settings?key=eq.' + encodeURIComponent(settingKey) + '&select=value&limit=1';
+    var settingKey = 'user_profile_' + owner, legacy = _invoiceProfileLegacyOwner();
+    var keys = [settingKey].concat(legacy && legacy !== owner ? ['user_profile_' + legacy] : []);
+    var url = CONFIG.SUPABASE_URL + '/rest/v1/gmt_settings?key=in.(' + keys.map(function (k) { return '"' + encodeURIComponent(k) + '"'; }).join(',') + ')&select=key,value';
     var r = await sbFetchTimeout(url, { headers: sbHeaders() }, 6000);
     if (r.ok) {
       var rows = await r.json();
+      /* ملفّ الفرع أوّلاً؛ القديم (حساب الموظّف/الأدمن) بس إذا فيه اسم مركز فعلي */
+      if (Array.isArray(rows)) rows = rows.filter(function (x) {
+        var v = x && x.value; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { v = {}; } }
+        return x.key === settingKey || (v && (v.center_name || v.username_seller || v.header_extra || v.footer_extra));
+      }).sort(function (a, b) { return (a.key === settingKey ? 0 : 1) - (b.key === settingKey ? 0 : 1); });
       if (Array.isArray(rows) && rows[0] && rows[0].value != null) {
         var value = rows[0].value;
         if (typeof value === 'string') { try { value = JSON.parse(value); } catch (_) { value = {}; } }
@@ -5197,6 +5218,98 @@ async function openExpenseRequest() {
   setTimeout(() => $('ex-title').focus(), 50);
 }
 window.openExpenseRequest = openExpenseRequest;
+
+/* ══ (POS-S01f · A1806 «يحول لي مثلا 280» · ق٦ A1811 «حصرا بده يرفق صورة تحويل شام كاش») «📤 بعت للإدارة» ══
+   الموظّف بيسجّل اللي بعته ⇐ صفّ remit (kind='pos_sent', status='pending') ⇐ بيطلع من صندوقه فوراً ويبان «⏳ بالطريق»
+   ⇐ الأدمن بيأكّد «استلمت» أو «ما وصل». الصورة إجباريّة وبتنرفع للدلو الخاصّ po-docs (ما في رابط عامّ — الأدمن بيفتحها برابط موقّع).
+   الموظّف ما بيختار مصير عمولته (ق٤) — هاد قرار الأدمن بنافذة السحب. */
+async function _posUploadCashReceipt(file) {
+  const rnd = Math.random().toString(36).slice(2, 8);
+  const ext = /png$/i.test(file.type || '') ? 'png' : (/webp$/i.test(file.type || '') ? 'webp' : 'jpg');
+  const path = 'po/cash-' + String(branch.key).replace(/[^A-Za-z0-9_-]/g, '') + '/' + Date.now() + '_' + rnd + '.' + ext;
+  const h = sbHeaders(); delete h['Content-Type'];
+  const r = await fetch(`${CONFIG.SUPABASE_URL}/storage/v1/object/po-docs/${path}`, {
+    method: 'POST', headers: Object.assign(h, { 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'false' }), body: file });
+  if (!r.ok) throw new Error('تعذّر رفع صورة التحويل (HTTP ' + r.status + ')');
+  return path;
+}
+async function openSendRemit() {
+  if (!branch || !branch.key) { showToast('اختر الفرع وسجّل الدخول أوّلاً', 'err'); return; }
+  const old = document.getElementById('gmt-send-remit'); if (old) old.remove();
+  const w = document.createElement('div');
+  w.id = 'gmt-send-remit'; w.setAttribute('data-keep-fab', '1'); w.setAttribute('data-gmt-modal', '');
+  w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:Cairo,Tahoma,sans-serif';
+  const inp = 'width:100%;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;background:#fff;box-sizing:border-box';
+  const lab = 'display:block;font-size:12px;font-weight:800;color:#475569;margin:10px 0 4px';
+  w.innerHTML = '<div style="width:100%;max-width:460px;max-height:92vh;overflow:auto;background:#fff;border-radius:22px;padding:18px;box-shadow:0 30px 80px rgba(15,18,25,.25)">' +
+    '<div style="font-size:17px;font-weight:900;color:#0f172a">📤 بعت مصاري للإدارة · ' + escH(branch.name || branch.key) + '</div>' +
+    '<div style="font-size:12.5px;color:#526077;margin-top:2px">بيطلع من صندوقك فوراً وبيضلّ <b>⏳ بالطريق</b> لحتى تأكّد الإدارة إنّه وصل.</div>' +
+    '<div id="sr-box" style="margin-top:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:800;color:#0f172a">…</div>' +
+    '<label style="' + lab + '">المبلغ اللي بعته $</label><input id="sr-amount" type="number" min="0" step="0.01" inputmode="decimal" style="' + inp + ';font-size:18px;font-weight:900;text-align:center">' +
+    '<label style="' + lab + '">الطريقة</label><select id="sr-method" style="' + inp + '"><option>شام كاش</option><option>حوالة</option><option>كاش لشخص</option></select>' +
+    '<label style="' + lab + '">📷 صورة التحويل (إجباريّة)</label><button id="sr-photo" type="button" style="' + inp + ';cursor:pointer;font-weight:800;color:#0369a1">📷 صوّر أو اختار صورة التحويل</button>' +
+    '<div id="sr-prev" style="margin-top:6px"></div>' +
+    '<label style="' + lab + '">ملاحظتك (اختياري)</label><textarea id="sr-note" rows="2" style="' + inp + ';resize:vertical" placeholder="مثلاً: بعتهن مع فلان"></textarea>' +
+    '<div id="sr-err" style="min-height:1.2em;margin-top:8px;color:#b91c1c;font-size:13px;font-weight:800"></div>' +
+    '<div style="display:flex;gap:8px;margin-top:6px"><button id="sr-save" style="flex:1;background:#0f766e;color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:900;cursor:pointer">📤 سجّل إنّي بعت</button>' +
+    '<button id="sr-x" style="background:#f1f5f9;color:#334155;border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:800;cursor:pointer">إغلاق</button></div>' +
+    '<div style="margin-top:16px;font-size:13px;font-weight:900;color:#0f172a">⏳ بالطريق — ناطرة تأكيد الإدارة</div><div id="sr-list" style="margin-top:6px;font-size:12.5px;color:#526077">…</div>' +
+  '</div>';
+  document.body.appendChild(w);
+  const $ = (id) => w.querySelector('#' + id);
+  let file = null;
+  $('sr-x').onclick = () => w.remove();
+  w.addEventListener('click', (e) => { if (e.target === w) w.remove(); });
+  $('sr-photo').onclick = async () => {
+    const f = await _posPickPhoto(); if (!f) return;
+    file = f;
+    try { const u = URL.createObjectURL(f); $('sr-prev').innerHTML = '<img src="' + u + '" alt="" style="max-width:100%;max-height:160px;border-radius:10px;border:1px solid #e2e8f0">'; } catch (_) {}
+    $('sr-photo').textContent = '✅ انختارت الصورة — اضغط لتغييرها';
+  };
+  w._setFile = (f) => { file = f; $('sr-photo').textContent = '✅ انختارت الصورة — اضغط لتغييرها'; };   /* للاختبار */
+  async function refresh() {
+    try {
+      const [ri, rt] = await Promise.all([
+        fetchBranchInvoices(CONFIG.SUPABASE_URL + '/rest/v1', sbHeaders(), 'total,paid_amount,customer_name,sale_type,created_at').then(r => r && r.ok ? r.json() : []),
+        sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/branch_transfers?branch_key=eq.' + encodeURIComponent(branch.key) + '&select=*&order=created_at.desc', { headers: sbHeaders() }, 8000).then(r => r.ok ? r.json() : [])
+      ]);
+      const c = window.GMTCash ? GMTCash.expected(Array.isArray(ri) ? ri : [], rt) : null;
+      if (c) {
+        const bal = c.balance != null ? c.balance : c.expected;
+        $('sr-box').innerHTML = 'بصندوقك الآن: <b style="color:' + (bal < 0 ? '#c2410c' : '#047857') + '" dir="ltr">' + bal.toFixed(2) + '$</b>' + (c.inTransit > 0 ? ' · ⏳ بالطريق: <b dir="ltr">' + c.inTransit.toFixed(2) + '$</b>' : '');
+        if (!$('sr-amount').value && bal > 0) $('sr-amount').value = bal.toFixed(2);
+      } else $('sr-box').textContent = '';
+      const pend = (rt || []).filter(t => t.kind === 'pos_sent' && t.status === 'pending');
+      $('sr-list').innerHTML = pend.length ? pend.map(t => '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #eef2f7;border-radius:10px;margin-bottom:6px"><span>' + escH(t.method || '') + ' · ' + new Date(t.created_at).toLocaleDateString('ar-SY') + (t.notes ? '<br><small>' + escH(t.notes) + '</small>' : '') + '</span><b dir="ltr" style="color:#7c3aed">' + Number(t.amount || 0).toFixed(2) + '$</b></div>').join('') : 'ولا شي بالطريق.';
+    } catch (_) { $('sr-box').textContent = 'تعذّرت القراءة الآن.'; }
+  }
+  $('sr-save').onclick = async () => {
+    const amount = Math.round((parseFloat($('sr-amount').value) || 0) * 100) / 100, method = $('sr-method').value, note = $('sr-note').value.trim();
+    if (!(amount > 0)) { $('sr-err').textContent = 'اكتب المبلغ اللي بعته'; return; }
+    if (!file) { $('sr-err').textContent = '📷 صورة التحويل إجباريّة — بلاها ما بينحفظ'; return; }
+    if (navigator.onLine === false) { $('sr-err').textContent = 'ما في إنترنت — جرّب لمّا يرجع النت'; return; }
+    const btn = $('sr-save'); if (btn.disabled) return; btn.disabled = true; btn.textContent = 'جارٍ الرفع…'; $('sr-err').textContent = '';
+    try {
+      const path = await _posUploadCashReceipt(file);
+      const who = (currentUser && (currentUser.display_name || currentUser.username)) || '';
+      const r = await GMTCashTx.post(async (body) => {
+        try { const x = await sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/branch_transfers', { method: 'POST', headers: Object.assign(sbHeaders(), { 'Content-Type': 'application/json', Prefer: 'return=representation' }), body: JSON.stringify(body) }, 12000);
+              const t = await x.text(); return { ok: x.ok, status: x.status, text: t, data: x.ok ? JSON.parse(t || '[]') : null }; }
+        catch (e) { return { ok: false, text: String(e && e.message || e) }; }
+      }, { branch_key: branch.key, branch_name: branch.name || branch.key, type: 'remit', kind: 'pos_sent', status: 'pending', amount,
+           method, notes: note || null, sent_by: who || null, receipt_url: 'po-docs:' + path,
+           note: '📤 بعته الموظّف للإدارة (' + method + ')' + (who ? ' · ' + who : '') + ' · ناطر تأكيد الإدارة', transfer_date: _srvToday(), created_at: _srvIso() });
+      if (!r || !r.ok) throw new Error((r && r.text) || 'تعذّر الحفظ');
+      showToast('✅ انسجّل — ' + amount.toFixed(2) + '$ بالطريق للإدارة', 'ok');
+      try { sendTelegram('<b>📤 ترحيل ناطر تأكيدك — GMT</b>\n<b>الفرع:</b> ' + (branch.name || branch.key) + '\n<b>المبلغ:</b> ' + amount.toFixed(2) + '$\n<b>الطريقة:</b> ' + method + (who ? '\n<b>بعته:</b> ' + who : '') + (note ? '\n<b>ملاحظة:</b> ' + note : '') + '\nأكّد «استلمت» من أدمن نقاط البيع ⇠ صناديق الفروع'); } catch (_) {}
+      file = null; $('sr-prev').innerHTML = ''; $('sr-photo').textContent = '📷 صوّر أو اختار صورة التحويل'; $('sr-amount').value = ''; $('sr-note').value = '';
+      refresh(); try { loadBranchStats(); } catch (_) {}
+    } catch (e) { $('sr-err').textContent = String(e && e.message || e).slice(0, 160); }
+    finally { btn.disabled = false; btn.textContent = '📤 سجّل إنّي بعت'; }
+  };
+  refresh();
+}
+window.openSendRemit = openSendRemit;
 
 
 /* (2026-10-05 س) البند ٤٩: كفالةٌ من أيّ فاتورةٍ سابقة — نفس مسار «كفالة» بعد البيع، بتعبئة بيانات تلك الفاتورة */
@@ -12347,7 +12460,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261213a114"></script>
+<script src="gmt-whatsnew.js?v=20261213a115"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
