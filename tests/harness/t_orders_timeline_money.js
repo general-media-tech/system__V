@@ -28,7 +28,7 @@ const live = (cls, pv) => ({ cls, provider: pv, level: 3, status: cls === 'got' 
   /* البطاقة نفسها بتعرضه */
   await pg.evaluate(() => { try { switchTab('shipped'); } catch (_) {} }); await new Promise(r => setTimeout(r, 600));
   const onCard = await pg.evaluate(id => { const c = document.getElementById('card-' + id); return !!(c && c.querySelector('[data-money-state="1"]')); }, rows[0].id);
-  ok(onCard, 'الشريط ظاهر على بطاقة الأوردر بتبويب «في الطريق»');
+  ok(onCard, 'حال المال ظاهر جوّا كبسة «💵 الحوالة» على البطاقة (مو شريط لحاله — A1821)');
   const real = errs.filter(e => !/favicon|404|400|406|status of 503|Failed to load resource/.test(e));
   ok(!real.length, 'لا أخطاء JS: ' + JSON.stringify(real.slice(0, 2)));
   await browser.close();

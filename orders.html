@@ -2398,7 +2398,6 @@ function cardHTML(o) {
         ${getOrderSerial(o) ? `<div class="mb-2" dir="ltr"><span class="inline-block bg-gray-100 text-gray-600 font-black font-mono text-xs px-3 py-1 rounded-lg tracking-wider">${escH(getOrderSerial(o))}</span></div>` : ''}
         ${miniStatusHTML(o)}
         ${carrierChipHTML(o)}
-        ${moneyStateHTML(o)}
         ${isLinked ? `<div class="mb-2 flex items-center gap-2 flex-wrap">
             <span class="order-linked-badge">🔗 مرتبط — جاهز للشحن</span>
             <button type="button" onclick="openLinkedInvoice('${escH(String(o.id))}')" data-hint="بطاقة الفاتورة المرتبطة: بنودها ودفعها — ومنها تفتحها في نقطة البيع للطباعة أو الكفالة أو المرتجع" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:8px;padding:2px 9px;font-size:10px;font-weight:900;color:#15803d;cursor:pointer;font-family:inherit">🧾 فاتورة #${escH(String(o.invoice_number || o.invoice_id || ''))} ↗</button>
@@ -8481,7 +8480,7 @@ function carrierChipHTML(o) {
     /* (ORD-D01 · seq A1149 «قسم المال») جنب الحوالة: «الزيادة» (seq A1224: ما منعدفع أجار شحن — الزيادة احتياط بيغطّي خسائر المرتجعات · من الملاحظات — بلا عمود) · وحال الحوالة عند الشركة (للشركات اللي إلها فرع مُرسِل) */
     let _fee = 0; try { _fee = window.GMTCarrierStmt ? GMTCarrierStmt.feeOf(o) : 0; } catch (_) {}
     let _tst = ''; try { if (due > 0 && hasSenderInfo(o)) _tst = transferLabel(transferStateOf(o)); } catch (_) {}
-    const money = `<span class="inline-block bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg px-2 py-0.5 text-[11px] font-black" data-hawala>💵 الحوالة $${Number(due).toLocaleString()}${due ? '' : ' (مدفوع)'}${_fee ? ' · منها زيادة $' + _fee + ' (احتياط مرتجعات)' : ''}${_tst ? ' · ' + escH(_tst) : ''}</span>`;
+    const money = `<span class="inline-block bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg px-2 py-0.5 text-[11px] font-black" data-hawala>💵 الحوالة $${Number(due).toLocaleString()}${due ? '' : ' (مدفوع)'}${_fee ? ' · منها زيادة $' + _fee + ' (احتياط مرتجعات)' : ''}${(() => { const ms = moneyStateHTML(o); return ms ? ' · ' + ms : ''; })()}${_tst ? ' · ' + escH(_tst) : ''}</span>`;
     if (!c) return o.status === 'shipped' ? `<div class="mb-2 flex flex-wrap gap-1.5">${money}</div>` : '';
     const d = _daysSince(c.changed_at), ago = d ? ' منذ ' + d + (d === 1 ? ' يوم' : ' أيام') : ' اليوم';
     const map = { road: ['🚚 على الطريق', 'bg-yellow-50 border-yellow-200 text-yellow-800'], branch: [(carrierProvider(o) && carrierProvider(o) !== 'mufti' ? '📍 وصلت مدينة الوجهة' : '📍 في فرع الوجهة') + ago, 'bg-red-50 border-red-200 text-red-700'],   /* سات وبابل توصيلٌ للباب لا فرع */
@@ -8531,12 +8530,11 @@ function moneyStateOf(o) {
     return 1;
 }
 function moneyStateHTML(o) {
+    /* (A1817/A1821 «شريط التحصيل … شو شغلته غير زيادة عجقة» · «هون في شريطين») — ما عاد شريط لحاله تحت البطاقة:
+       حال المال صار **كلمة وحدة جوّا كبسة «💵 الحوالة»** (carrierChipHTML) — نفس المصدر moneyStateOf */
     const lv = moneyStateOf(o); if (!lv) return '';
     let tst = ''; try { if (lv === 2 && hasSenderInfo(o)) tst = transferStateOf(o) === 'asked' ? ' · رُوسِل الفرع' : ''; } catch (_) {}
-    return '<div class="ord-mini ord-money" data-money-state="' + lv + '" title="حال المال: ' + escH(MONEY_STEPS[lv - 1]) + '"><b>💰</b>' + MONEY_STEPS.map((l, i) => {
-        const k = (i + 1 < lv) ? 'p' : (i + 1 === lv ? 'c' : 't');
-        return '<span class="om-' + k + '"><i></i>' + escH(l) + (i + 1 === lv ? escH(tst) : '') + '</span>';
-    }).join('') + '</div>';
+    return '<span data-money-state="' + lv + '" title="حال المال"><span class="om-c">' + escH(MONEY_STEPS[lv - 1]) + escH(tst) + '</span></span>';
 }
 /* ══ (المالك seq 892) «ما عم بعرف كيف أعرف إنّ الزبون استلم … لازم لما توصل وحدة جديدة وما تبلّغ يعطيني شعار أحمر، ولما يستلموا (الحوالة) شعار أحمر»
    الأحمر = عملٌ ينتظرك: وصلت ولم يُبلَّغ الزبون · استلمها الزبون ولم تؤكّد · مرتجعٌ عند شركة الشحن · حوالةٌ بانتظار التحصيل. الرماديّ = عددٌ للعلم. ══ */
@@ -12147,14 +12145,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261213a108"></script>
+<script src="gmt-pwa.js?v=20261213a110"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261213a109"></script>
+<script src="gmt-whatsnew.js?v=20261213a110"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

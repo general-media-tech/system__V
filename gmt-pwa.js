@@ -53,6 +53,9 @@
   function banner(onUpdate) {
     if (PUBLIC) { silentActivate(); return; }
     if (document.getElementById('gmt-pwa-bar')) return;
+    /* (A1821 · لقطة المالك: شريطين «تتوفّر نسخة جديدة» فوق بعض بالأوردرات) — حارس تاني بالنصّ مش بس بالـid:
+       أيّ شريط سابق بنفس النصّ (نسخة سكربت تانية/قديمة بنفس الصفحة) ⇐ ما منعمل واحد جديد */
+    try { if ([].some.call(document.querySelectorAll('body > div'), function (e) { return /تتوفّر نسخة جديدة من النظام/.test(e.textContent || '') && e.querySelector('button'); })) return; } catch (_) {}
     if (inCycle()) { onUpdate(); return; }   /* (A1769) نفس دورة التحديث ⇐ بلا ضغطة تانية */
     try { window.dispatchEvent(new CustomEvent('gmt-update-available')); } catch (_) {}   /* (TASK-0032) صوت «نسخة جديدة» في gmt-sound.js */
     var b = document.createElement('div');
