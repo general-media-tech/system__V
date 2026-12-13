@@ -116,7 +116,8 @@
     var m = null; for (var i = 0; i < UPD_STAGES.length; i++) if (UPD_STAGES[i][0].test(txt || '')) { m = UPD_STAGES[i]; break; }
     var T = document.getElementById('gmt-upd-title'), S = document.getElementById('gmt-upd-sub'), P = document.getElementById('gmt-upd-pill'), L = document.getElementById('gmt-upd-lbl');
     if (!m) { if (S) S.textContent = txt; return; }
-    if (T) T.textContent = m[1]; if (S) S.textContent = m[2]; if (P) { P.textContent = '● ' + m[3]; P.style.color = m[3] === 'لا يوجد اتصال' ? '#b45309' : '#D5001C'; P.style.borderColor = m[3] === 'لا يوجد اتصال' ? '#fcd34d' : '#fecaca'; }
+    if (T && T.textContent !== m[1]) { T.textContent = m[1]; T.classList.remove('gu-in'); void T.offsetWidth; T.classList.add('gu-in'); if (S) { S.classList.remove('gu-in'); void S.offsetWidth; S.classList.add('gu-in'); } }
+    if (S) S.textContent = m[2]; if (P) { P.textContent = '● ' + m[3]; P.style.color = m[3] === 'لا يوجد اتصال' ? '#b45309' : '#D5001C'; P.style.borderColor = m[3] === 'لا يوجد اتصال' ? '#fcd34d' : '#fecaca'; }
     if (L) L.textContent = m[3];
   }
   try { navigator.serviceWorker.addEventListener('message', function (e) {
@@ -141,11 +142,9 @@
     setUpdStage('التحديث علق عند ' + Math.floor(updPct) + '% — النت بطيء أو انقطع');
     var w = document.createElement('div');
     w.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;justify-content:center';
-    w.innerHTML = '<button type="button" id="gmt-upd-retry" style="padding:10px 18px;border-radius:10px;border:0;background:#D5001C;color:#fff;font:800 14px Cairo,Tahoma,sans-serif">إعادة المحاولة</button>' +
-      '<button type="button" id="gmt-upd-skip" style="padding:10px 18px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font:800 14px Cairo,Tahoma,sans-serif">متابعة على النسخة الحاليّة</button>';
+    w.innerHTML = '<button type="button" id="gmt-upd-retry" style="padding:10px 18px;border-radius:10px;border:0;background:#D5001C;color:#fff;font:800 14px Cairo,Tahoma,sans-serif">إعادة المحاولة</button>';
     (o.firstElementChild || o).appendChild(w);
     document.getElementById('gmt-upd-retry').onclick = function () { updLog('retry'); reloaded = true; try { location.reload(); } catch (_) {} };
-    document.getElementById('gmt-upd-skip').onclick = function () { updLog('skip'); clearTimeout(updWatch); try { o.remove(); var h = document.getElementById('gmt-upd-hide'); if (h) h.remove(); } catch (_) {} };
   }
   function reloadNow(why) {
     /* (A1844 «التحديث علق عند 100%») كان: ١٠٠٪ قبل ما تفتح الصفحة + «علق» بعد ١٥ ثانية ⇐ على نت بطيء الصفحة لسّا عم تفتح
@@ -176,7 +175,7 @@
       var ver = ''; try { var sc = document.querySelector('script[src*="gmt-pwa.js?v="]'); ver = sc ? (sc.getAttribute('src').split('v=')[1] || '') : ''; } catch (_) {}
       o.innerHTML =
         '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 20px;width:100%;max-width:460px">' +
-          '<div style="width:148px;height:148px;border-radius:34px;background:#fff;box-shadow:0 18px 50px rgba(15,18,25,.12),0 2px 6px rgba(15,18,25,.06);display:flex;align-items:center;justify-content:center;overflow:hidden">' +
+          '<div id="gmt-upd-card" style="width:148px;height:148px;border-radius:34px;background:#fff;box-shadow:0 18px 50px rgba(15,18,25,.12),0 2px 6px rgba(15,18,25,.06);display:flex;align-items:center;justify-content:center;overflow:hidden">' +
             '<img src="logo.png" alt="GMT" style="width:118px;height:auto" onerror="this.style.display=\'none\'"></div>' +
           '<div id="gmt-upd-title" style="font-weight:900;font-size:19px;color:#0f1219;margin-top:8px;text-align:center">جاري البحث عن تحديثات…</div>' +
           '<div id="gmt-upd-sub" style="font-weight:600;font-size:13px;color:#64748b;text-align:center;max-width:320px">لحظات ونعرف إن كان هناك جديد</div>' +
@@ -195,7 +194,18 @@
         '</div>';
       (document.body || document.documentElement).appendChild(o);
       /* (A1849) شريط الأدوات العلوي كان يطلع فوق الشاشة (نفس z-index) ⇐ كلّ شي غير الشاشة بيختفي لحدّ ما ترجع الصفحة */
-      try { var st = document.createElement('style'); st.id = 'gmt-upd-hide'; st.textContent = 'body > *:not(#gmt-upd-ov){visibility:hidden !important}'; document.head.appendChild(st); } catch (_) {}
+      try { var st = document.createElement('style'); st.id = 'gmt-upd-hide'; st.textContent = 'body > *:not(#gmt-upd-ov){visibility:hidden !important}' +
+        /* (A1849 · موشن الفيديو) كرت اللوجو بيطفو بهدوء + هالة · لمعة تمشي على الشريط · نبض للشارة · ظهور ناعم لكلّ مرحلة جديدة */
+        '@keyframes guFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}' +
+        '@keyframes guHalo{0%{box-shadow:0 0 0 0 rgba(213,0,28,.22)}100%{box-shadow:0 0 0 34px rgba(213,0,28,0)}}' +
+        '@keyframes guShine{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}' +
+        '@keyframes guPulse{0%,100%{opacity:1}50%{opacity:.45}}' +
+        '@keyframes guIn{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}' +
+        '#gmt-upd-card{animation:guFloat 3.2s ease-in-out infinite,guHalo 2.4s ease-out infinite}' +
+        '#gmt-upd-bar{position:relative;overflow:hidden}#gmt-upd-bar::after{content:"";position:absolute;top:0;bottom:0;width:38%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:guShine 1.5s linear infinite}' +
+        '#gmt-upd-pill{animation:guPulse 1.6s ease-in-out infinite}#gmt-upd-title.gu-in,#gmt-upd-sub.gu-in{animation:guIn .45s ease both}' +
+        '#gmt-upd-ov[data-stuck] #gmt-upd-card,#gmt-upd-ov[data-stuck] #gmt-upd-bar::after,#gmt-upd-ov[data-stuck] #gmt-upd-pill{animation:none}' +
+        '@media (prefers-reduced-motion:reduce){#gmt-upd-card,#gmt-upd-bar::after,#gmt-upd-pill{animation:none !important}}'; document.head.appendChild(st); } catch (_) {}
       setUpd(updPct || 2); updLog('start');
     }
     if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);

@@ -83,9 +83,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ')
     ok(pct >= 0 && pct <= 5, 'شاشة التحديث بلا حدث حقيقي ما بتتقدّم لحالها (بعد ٣ ثواني: ' + pct + '٪) — مو ١٠٠٪ وهمي');
     await p3.evaluate(() => window.__gmtUpdStuck('test')); await p3.waitForTimeout(100);
     const stk = await p3.evaluate(() => ({ retry: !!document.getElementById('gmt-upd-retry'), skip: !!document.getElementById('gmt-upd-skip'), txt: (document.getElementById('gmt-upd-stage') || {}).textContent || '', pct: (document.getElementById('gmt-upd-pct') || {}).textContent || '', log: localStorage.getItem('gmt_upd_log') || '' }));
-    ok(stk.retry && stk.skip && /علق/.test(stk.txt) && stk.pct !== '100%' && /stuck:test/.test(stk.log), 'إذا علق: «التحديث علق عند …٪» + «إعادة المحاولة» + «متابعة» + سجلّ — ' + JSON.stringify(stk));
-    await p3.click('#gmt-upd-skip'); await p3.waitForTimeout(100);
-    ok(await p3.evaluate(() => !document.getElementById('gmt-upd-ov')), '«متابعة على النسخة الحاليّة» بتسكّر الشاشة');
+    ok(stk.retry && !stk.skip && /علق/.test(stk.txt) && stk.pct !== '100%' && /stuck:test/.test(stk.log), 'إذا علق: «التحديث علق عند …٪» + «إعادة المحاولة» فقط (A1849: ممنوع المتابعة على النسخة الحالية) + سجلّ — ' + JSON.stringify(stk));
+    ok(await p3.evaluate(() => !!document.getElementById('gmt-upd-ov')), 'الشاشة ما بتنسكّر بلا نجاح التحديث (ما في تخطّي)');
   }
   await c3.close();
   await br.close(); srv.close();
