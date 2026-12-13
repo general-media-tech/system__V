@@ -71,13 +71,34 @@ def arm_of(iid):
 _SPECS = None
 
 
+FILE_EXT = r'(?:js|html|css|md|py|json|sql|txt|png|jpg|jpeg|svg|webmanifest|csv)'
+SPEC_NEW = set()   # (A1824) ملفّات معلَنة «(جديد)» بمواصفة — مسموح العامل ينشئها (مو «ناقصة»)
+
+
+def _resolve(x):
+    """(A1824) اسم مجرّد بالمواصفة (t_custsync.js) ⇐ مساره الحقيقي (tests/harness/t_custsync.js)"""
+    if os.path.exists(os.path.join(ROOT, x)):
+        return x
+    for d in ('tests/harness', 'docs', 'tools'):
+        if os.path.exists(os.path.join(ROOT, d, x)):
+            return d + '/' + x
+    if re.match(r'^t_[\w-]+\.js$', x):
+        return 'tests/harness/' + x
+    return x
+
+
 def spec_files(v):
-    """(B1695) «الملفّات/للقراءة»: «a.js · b.html (`fn` ≈12)» ⇐ ['a.js', 'b.html'] — الملاحظات بين قوسين وبعد « — » بتنشال"""
+    """(B1695) «الملفّات/للقراءة»: «a.js · b.html (`fn` ≈12)» ⇐ ['a.js', 'b.html'] — الملاحظات بين قوسين وبعد « — » بتنشال
+    (A1824) «x.js (جديد)» ⇐ بينسجّل بـSPEC_NEW · رموز متل `GMTSerial.parse` مو ملفّات · الاسم المجرّد بينحلّ لمساره"""
     out = []
-    for x in re.split(r'\s*·\s*', re.sub(r'\([^()]*\)', '', v)):
+    for raw in re.split(r'\s*·\s*', v):
+        is_new = bool(re.search(r'\(\s*جديد', raw))
+        x = re.sub(r'\([^()]*\)', '', raw)
         x = re.split(r'\s+[—–-]\s+|\s+\(', x)[0].strip(' `')
-        m = re.match(r'^[\w\-./\u0600-\u06FF]+\.[A-Za-z0-9]+$', x)
-        if m:
+        if re.match(r'^[\w\-./\u0600-\u06FF]+\.' + FILE_EXT + r'$', x):
+            x = _resolve(x)
+            if is_new:
+                SPEC_NEW.add(x)
             out.append(x)
     return out
 
@@ -136,8 +157,8 @@ def deleg_specs():
             cur[key].append(re.sub(r'^(\d+\.|-)\s*', '', ln.strip()))
     for iid, sp in _SPECS.items():
         # (B1695) ملفّ اختبار جديد tests/harness/t_*.js مسموح ينخلق (بينحسب «جديد» مو «ناقص»)
-        sp['new'] = [x for x in sp['files'] if not os.path.exists(os.path.join(ROOT, x)) and re.match(r'^tests/harness/t_[\w-]+\.js$', x)]
-        sp['missing'] = [x for x in sp['files'] + sp['read'] if not os.path.exists(os.path.join(ROOT, x)) and x not in sp['new']]
+        sp['new'] = [x for x in sp['files'] if not os.path.exists(os.path.join(ROOT, x)) and (re.match(r'^tests/harness/t_[\w-]+\.js$', x) or x in SPEC_NEW)]
+        sp['missing'] = [x for x in sp['files'] + sp['read'] if not os.path.exists(os.path.join(ROOT, x)) and x not in sp['new'] and x not in SPEC_NEW]
     return _SPECS
 
 
@@ -293,6 +314,9 @@ def block_unready_deps(tools):
                         tc, si = idx[sib]
                         if si['status'] in ('done', 'cancelled') or (tc == t['code'] and si.get('delegable')):
                             continue
+                        # (A1824) مرحلة جانبيّة معلَنة «مو شرط» (مثلاً سطر بأداة جلسة تانية) ما بتوقّف المراحل اللي بعدها
+                        if 'مو شرط' in ((deleg_specs().get(sib) or {}).get('session') or ''):
+                            continue
                         it['delegable'] = False; it.pop('spec', None)
                         it['why'] = '⛓️ مرحلة ' + sib + ' قبلها مو خالصة ومو بنفس الحزمة — ما بينبعت قبلها (A1764)'
                         changed = True
@@ -336,6 +360,8 @@ def _code_delegable(it, t=None):
         return False, 'عنده حزمة ' + pk['package'] + ' (' + pk['state'] + ') — ما بتنبعت حزمة تانية'
     sp = deleg_specs().get(it['id'])
     if sp and sp.get('session'):
+        if 'مو شرط' in sp['session']:
+            it['side_stage'] = True   # (A1824) مرحلة جانبيّة ما بتوقّف اللي بعدها (فحص P55 بيقراها)
         return False, '🧠 للجلسة (من الدراسة): ' + sp['session'][:80]
     if sp:
         if sp.get('missing'):
@@ -471,6 +497,7 @@ def parse_plans(text=None):
     # (B1695 «انهي كل الدراسه … لحتى تصير العمليه وابلش انا تنزيلهم») مراحل الدراسة المراجَعة ⇐ بنود بالخطّة تحت البند الأمّ
     specs = deleg_specs()
     for t in tools:
+        t['files_ok'] = tool_files(t)   # (A1715/A1725/A1824 · 404 gmt-shell.js/gmt-carrier.js) ملفّات الأداة الموجودة فعلاً — المركز ما بيطلب غيرها
         have = {it['id'] for it in t['items']}
         out = []
         for it in t['items']:

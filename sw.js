@@ -18,7 +18,7 @@
       ⇒ غيّر VERSION في كل نشر، وسيُعرض إشعار تحديث تلقائياً.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const VERSION = 'gmt-v20261213a110';       // ⬅️ غيّره في كل نشر
+const VERSION = 'gmt-v20261213a111';       // ⬅️ غيّره في كل نشر
 const LIBS    = VERSION + '-libs';
 /* (22 ت1 · TASK-0122) ملفّات قارئ الإيصال (lib/ocr: نواة التعرّف ٣٫٩ م.ب + نموذج العربية ١٫٧ م.ب) — كانت «الشبكة أوّلاً» مثل
    صفحات الموقع، فتُطلب من الشبكة في كل فتحة صفحة (بطيءٌ على اتّصالٍ ضعيف). محتواها ثابتٌ لاسمها (tesseract.js 7.0.0)
@@ -126,6 +126,8 @@ self.addEventListener('install', (e) => {
       wins.forEach(w => { try { w.postMessage({ type: 'gmt-upd-progress', done, total }); } catch (_) {} }); };
     await Promise.all(CORE.map(u => c.add(u).catch(() => failed.push(u)).finally(() => { done++; tell(done === total); })));
     if (failed.length) console.warn('[GMT sw] لم تُخزَّن عند التثبيت:', failed);
+    /* (A1823 · SH-F17) «التحقق من سلامة الملفات»: نتيجة التخزين الحقيقية للصفحات المفتوحة — شاشة التحديث بتعرضها مرحلة لحالها */
+    wins.forEach(w => { try { w.postMessage({ type: 'gmt-upd-verify', version: VERSION, total, failed: failed.length }); } catch (_) {} });
     self.skipWaiting();
   })());
 });
@@ -147,6 +149,8 @@ self.addEventListener('activate', (e) => {
 /* رسالة من الصفحة: «حدّث الآن» */
 self.addEventListener('message', (e) => {
   if (e.data === 'skipWaiting' || (e.data && e.data.type === 'skipWaiting')) self.skipWaiting();
+  /* (A1823 · SH-F17) الصفحة بتسأل العامل عن نسخته ⇐ «الإصدار الحالي» بشاشة التحديث (رقم حقيقي مو تخمين) */
+  if (e.data && e.data.type === 'gmt-ver' && e.source) { try { e.source.postMessage({ type: 'gmt-ver', version: VERSION }); } catch (_) {} }
   /* (TASK-B0420) الإشعارات الفوريّة: مسح الشارة · حفظ إعدادات إعادة الاشتراك التلقائي */
   if (e.data && e.data.type === 'gmt-badge-clear') { e.waitUntil((async () => { await pushState(() => ({ n: 0 })); try { if (self.navigator.clearAppBadge) await self.navigator.clearAppBadge(); } catch (_) {} })()); }
   if (e.data && e.data.type === 'gmt-push-cfg' && e.data.cfg) e.waitUntil(pushState(() => ({ cfg: e.data.cfg })));

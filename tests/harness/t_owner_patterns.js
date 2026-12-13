@@ -186,9 +186,11 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 /* ── P39 (B1657 «تعطيهم خطّة منظّمة … أشياء إنت بتعرف إنّه ما بيعرفها … ونرجع نضطرّ للإصلاح من أوّل وجديد»): مراجعة ٩ ك١ لقت ٤٢ بند مختار آلياً
    (١٧ مال/قاعدة · ملفّات مو موجودة · خالصين). ⇐ ولا بند بيروح لـClaude العادي بلا مواصفة مكتوبة بـحزم_Claude_العادي.md وملفّاتها موجودة + KNOWHOW بالحزمة */
 { const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/command_center.json'), 'utf8')), bad = [];
+  /* (A1824) ملفّ بتنشئه مرحلة تانية بنفس حزمة الأداة (gmt-vcf.js من POS-D09e ⇐ يقراه g) مو ناقص */
+  const pkgNew = {}; D.tools.forEach(t => { pkgNew[t.code] = new Set(); t.items.forEach(it => { if (it.delegable && it.spec) (it.spec.new || []).forEach(f => pkgNew[t.code].add(f)); }); });
   D.tools.forEach(t => t.items.forEach(it => { if (!it.delegable) return; const sp = it.spec;
     if (!sp || !sp.files.length || !sp.steps.length || !sp.accept.length) bad.push(it.id + ' بلا مواصفة كاملة');
-    else (sp.files.concat(sp.read)).forEach(f => { if (!fs.existsSync(path.join(ROOT, f)) && !(sp.new || []).includes(f)) bad.push(it.id + ': ' + f + ' مو موجود'); }); }));   /* (B1695) اختبار جديد t_*.js مسموح ينخلق */
+    else (sp.files.concat(sp.read)).forEach(f => { if (!fs.existsSync(path.join(ROOT, f)) && !(sp.new || []).includes(f) && !pkgNew[t.code].has(f)) bad.push(it.id + ': ' + f + ' مو موجود'); }); }));   /* (B1695) اختبار جديد t_*.js مسموح ينخلق */
   ok(!bad.length, 'P39: كلّ بند لـClaude العادي إله مواصفة (ملفّات موجودة · خطوات · قبول): ' + (bad.join(' · ') || 'تمام'));
   const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8');
   ok(/دليل_المنفّذ_الخارجي\.md/.test(x) && fs.existsSync(path.join(ROOT, 'docs/دليل_المنفّذ_الخارجي.md')), 'P39ب: KNOWHOW (دليل المنفّذ الخارجي) بينزل مع كلّ حزمة');
@@ -285,7 +287,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
     deps.forEach(d => { const o = idx[d]; if (!o || d === it.id || d === it.parent || new RegExp('^' + d + '[a-z]$').test(it.id)) return;
       if (!['done', 'cancelled'].includes(o.it.status) && !(o.t === t.code && o.it.delegable)) bad.push(it.id + '⇐' + d); });
     const m = it.id.match(/^(.+\d)([a-z])$/); if (m) Object.keys(idx).filter(k => new RegExp('^' + m[1] + '[a-z]$').test(k) && k < it.id).forEach(k => { const o = idx[k];
-      if (!['done', 'cancelled'].includes(o.it.status) && !(o.t === t.code && o.it.delegable)) bad.push(it.id + '⇐' + k); }); }));
+      if (!['done', 'cancelled'].includes(o.it.status) && !(o.t === t.code && o.it.delegable) && !o.it.side_stage) bad.push(it.id + '⇐' + k); }); }));   /* (A1824) side_stage = مرحلة جانبيّة «مو شرط» */
   ok(!bad.length && /تخطّاه، اكتبه بـREPORT\.md «⛔ موقوف/.test(x), 'P55: ولا بند لـClaude العادي ناطر بند مو خالص + العامل بيتخطّى الناقص بلا سؤال: ' + (bad.join(' · ') || 'تمام')); }
 /* ── P56 (A1766 · تسليم GMT-DLV-0034): «tests/harness/h.js غير موجود … لا يمكن تشغيل harness» ⇐ حزمة فيها اختبار بدون محرّك الاختبارات = العامل ما بيقدر يتحقّق */
 { const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8');

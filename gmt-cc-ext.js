@@ -107,6 +107,7 @@
     var allowed = [], ref = [];
     items.forEach(function (x) { C.pkgFiles(x.it, x.t).forEach(function (f) { if (allowed.indexOf(f) < 0) allowed.push(f); }); });
     (S.t.files.match(/[\w؀-ۿ-]+\.(?:html|js)|gmt-[a-z0-9-]+/g) || []).map(function (f) { f = f.replace(/^[\u0600-\u06FF]+\u0640(?=[A-Za-z])/, ''); return /\.(html|js)$/.test(f) ? f : f + '.js'; }).forEach(function (f) {
+      if (S.t.files_ok && S.t.files_ok.indexOf(f) < 0) return;   /* (A1824 · «HTTP 404 gmt-shell.js?cc=» خطأ حرج متكرّر) اسم بعنوان الأداة مو ملفّ موجود ⇐ ما بينطلب */
       if (allowed.indexOf(f) < 0 && ref.indexOf(f) < 0 && !/^(sw|gmt-config)\.js$/.test(f)) ref.push(f);
     });
     /* B1651: «مع الملفّ اللي لازم يتعدّل ومع كلّ شي بيخصّه» ⇐ باقي ملفّات الأداة + المشترك + اختباراتها للقراءة */
