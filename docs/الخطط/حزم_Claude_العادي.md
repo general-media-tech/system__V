@@ -373,7 +373,7 @@
 - الملفّات: gmt-pwa.js · tests/harness/t_pwa_update.js
 - للقراءة: docs/studies/SH-F17_مرجع_بصري.png · sw.js · gmt-theme.css · logo.jpg · tests/harness/h.js · tests/harness/_net_guard.js · gmt-whatsnew.js · docs/الخطط/حسب_الأداة.md
 - الخطوات:
-  1. **احذف** مؤقّت `tick` من `installing()` (السطر `var tick = setInterval(...)`). النسبة بتتحرّك **بس** من أحداث حقيقيّة؛ والنعومة من `transition` على العرض (CSS) — هيك ما في قفز وما في وهم.
+  1. ✅ **انعمل بـa113 (A1828):** المؤقّت `tick` انشال — النسبة بتتحرّك بس من أحداث حقيقيّة، و`updStuck(why)` بيعرض «التحديث علق» + «إعادة المحاولة»/«متابعة» + سجلّ `gmt_upd_log` · `reloadNow(why)` هو الوحيد اللي بيحطّ ١٠٠٪ وبيراقب ١٥ ثانية. **ابنِ فوقهم** (لا تكرّرهم) — `window.__gmtUpdShow`/`__gmtUpdStuck` للاختبار.
   2. ابنِ جوّا `gmt-pwa.js` (نفس الـIIFE — ما في ملفّ جديد) دالّة واحدة `updScreen()` بترجّع كائن `{stage(n, extra), pct(p), fail(kind, msg), done()}` وبتبني الشاشة مرّة وحدة بـ`#gmt-upd-ov` (حافظ على `id="gmt-upd-ov"` و`#gmt-upd-bar` و`#gmt-upd-pct` و`data-gmt-modal="static"` و`_gmtClose=()=>false` — الاختبارات والعودة بيعتمدوا عليهن). `installing()` بتصير بتستدعيها.
   3. **المراحل والنسب** (ثابتة بجدول `STAGES` بأوّل الملفّ، كلّ مرحلة `{k, t: عنوان, d: وصف, from, to}`):
      ١ `ver` «جاري التحقق من إصدار النظام…» ٠–٨ — اسأل العامل الحالي `navigator.serviceWorker.controller.postMessage({type:'gmt-ver'})` (مهلة ١.٥ث) واقرأ الجديد بـ`readVer()` الموجودة (مهلة ٨ث). اعرض تحت: «النسخة الحاليّة X ← الجديدة Y» (بلا بادئة `gmt-v`).

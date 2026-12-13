@@ -76,6 +76,17 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ')
   VER = 'E'; await p3.evaluate(() => window.dispatchEvent(new Event('focus'))); await p3.waitForTimeout(1500);
   const s3 = await p3.evaluate(() => { const b = document.getElementById('gmt-pwa-bar'); if (!b) return null; const r = b.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { top: Math.round(r.top), seen: r.top >= 0 && r.bottom <= innerHeight && !!(t && b.contains(t)) }; });
   ok(s3 && s3.seen, 'عامل الخدمة معطّل تماماً + نشرٌ جديد + العودة للنافذة ⇒ شريط «تتوفّر نسخة جديدة» من فحص رقم الإصدار: ' + JSON.stringify(s3));
+  /* (seq A1828 «ما يكتمل 100% اذا ما هو خالص … يهمني انه هو معلق») لا عدّاد وهمي · وإذا علق بيقول علق مع خيارات */
+  {
+    await p3.evaluate(() => window.__gmtUpdShow && window.__gmtUpdShow()); await p3.waitForTimeout(3000);
+    const pct = await p3.evaluate(() => { const t = document.getElementById('gmt-upd-pct'); return t ? parseInt(t.textContent, 10) : -1; });
+    ok(pct >= 0 && pct <= 5, 'شاشة التحديث بلا حدث حقيقي ما بتتقدّم لحالها (بعد ٣ ثواني: ' + pct + '٪) — مو ١٠٠٪ وهمي');
+    await p3.evaluate(() => window.__gmtUpdStuck('test')); await p3.waitForTimeout(100);
+    const stk = await p3.evaluate(() => ({ retry: !!document.getElementById('gmt-upd-retry'), skip: !!document.getElementById('gmt-upd-skip'), txt: (document.getElementById('gmt-upd-stage') || {}).textContent || '', pct: (document.getElementById('gmt-upd-pct') || {}).textContent || '', log: localStorage.getItem('gmt_upd_log') || '' }));
+    ok(stk.retry && stk.skip && /علق/.test(stk.txt) && stk.pct !== '100%' && /stuck:test/.test(stk.log), 'إذا علق: «التحديث علق عند …٪» + «إعادة المحاولة» + «متابعة» + سجلّ — ' + JSON.stringify(stk));
+    await p3.click('#gmt-upd-skip'); await p3.waitForTimeout(100);
+    ok(await p3.evaluate(() => !document.getElementById('gmt-upd-ov')), '«متابعة على النسخة الحاليّة» بتسكّر الشاشة');
+  }
   await c3.close();
   await br.close(); srv.close();
   console.log(fail ? 'FAIL=' + fail + ' PASS=' + pass : 'ALL PASS (' + pass + ')');

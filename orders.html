@@ -1832,8 +1832,13 @@ async function loadBranchesFromDB() {
 
     const filterSel = document.getElementById('filter-branch');
     if (filterSel) {
+      const _cur = filterSel.value;   /* (INV-F17-٢) الفرع المختار قبل ما توصل القائمة ما بيضيع */
       filterSel.innerHTML = '<option value="">🏭 كل الفروع</option>' +
         cols.map(c => `<option value="${escHtmlOrders(c.display_name)}">${escHtmlOrders(c.display_name)}</option>`).join('');
+      if (_cur) {
+        if (![...filterSel.options].some(op => op.value === _cur)) filterSel.insertAdjacentHTML('beforeend', `<option value="${escHtmlOrders(_cur)}">${escHtmlOrders(_cur)}</option>`);
+        filterSel.value = _cur;
+      }
     }
     const dl = document.getElementById('branchesList');
     if (dl) {
@@ -4400,6 +4405,10 @@ window.openShipModal = (id, mode) => {
     const compSel = document.getElementById('ship-company');
     /* (TASK-0157 · المالك seq 60 «لازم يكون عندنا دوماً الأساسي هو المفتي إلا إذا غيّرنا أو حطّينا إيصال غير المفتي») —
        كانت فارغة ⇒ قارئ إيصال المفتي لا يبدأ (يشترط «المفتي») فلا يُقرأ الإيصال ولا تُعرف الشركة */
+    /* (INV-F17-٢) شركة قديمة مو بالقائمة ⇐ كانت تصير '' بصمت وتنمسح عند الحفظ ⇐ منضيفها كخيار */
+    if (compSel && o && o.shipping_company && ![...compSel.options].some(op => op.value === o.shipping_company)) {
+      const _op = document.createElement('option'); _op.value = o.shipping_company; _op.textContent = o.shipping_company; compSel.appendChild(_op);
+    }
     if (compSel) { compSel.value = (o && o.shipping_company) ? o.shipping_company : 'المفتي'; compSel.dataset.auto = (o && o.shipping_company) ? 'saved' : '1'; }
     // إظهار/إخفاء التحذير
     const warn = document.getElementById('ship-company-warn');
@@ -12145,14 +12154,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261213a112"></script>
+<script src="gmt-pwa.js?v=20261213a113"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261213a112"></script>
+<script src="gmt-whatsnew.js?v=20261213a113"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

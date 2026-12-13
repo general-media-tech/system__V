@@ -4936,9 +4936,8 @@ function stFromSelection(ids, closeId) {
   try { if (closeId) closeModal(closeId); } catch (_) {}
   try { switchAppMode('transfer'); } catch (_) {}
   setTimeout(() => {
-    openNewStockTransferModal();
-    if (stState.fromBranch && stState.toBranch) { try { stApplyPending(); } catch (_) {} }
-    else showToast(`🚚 اختر الفرع المُصدِّر والمستقبِل — تُضاف ${ids.length} منتجات بكمية ١ لكلٍّ وتعدّلها كما تشاء`, 'info');
+    openNewStockTransferModal({ skipDraft: true });
+    showToast(`🚚 اختر الفرع المُصدِّر والمستقبِل — تُضاف ${ids.length} منتجات بكمية ١ لكلٍّ وتعدّلها كما تشاء`, 'info');
   }, 300);
 }
 function stApplyPending() {
@@ -7969,8 +7968,13 @@ async function startInlineEdit(el, productId, colKey, currentVal) {
       const { error } = await sbFetch('PATCH', `/rest/v1/products?id=eq.${productId}`, { [colKey]: newVal });
       if (error) {
         showToast('❌ فشل الحفظ: ' + error, 'error');
-        // استعادة القيمة القديمة في الذاكرة
+        // استعادة القيمة القديمة في الذاكرة وبالشاشة (INV-F17-٢: ما بيضلّ رقم «محفوظ» ما انحفظ)
         if (p) p[colKey] = currentVal;
+        const _old = Number(currentVal) || 0;
+        el.textContent = currentVal;
+        el.className = 'qty-badge ' + (_old === 0 ? 'zero' : _old <= 2 ? 'low' : 'good');
+        el.ondblclick = () => startInlineEdit(el, productId, colKey, currentVal);
+        updateStats();
       } else if (colKey === 'price' && newVal !== Number(currentVal)) {
         /* (TASK-A0505) تعديل السعر السريع كان بلا أيّ أثر في السجلّ */
         try { if (window.GMTAudit && GMTAudit.log) GMTAudit.log({ action: 'price_set', entity: 'products', entityId: productId, entityName: (p && p.name) || '', field: 'price', oldValue: currentVal, newValue: newVal, reason: 'تعديل سريع من جدول الجرد' }); } catch (e) {}
@@ -7991,10 +7995,11 @@ async function startInlineEdit(el, productId, colKey, currentVal) {
     }
   };
 
-  input.onblur = () => { save(); input.replaceWith(el); };
+  let _cancelled = false;
+  input.onblur = () => { if (!_cancelled) save(); input.replaceWith(el); };
   input.onkeydown = (e) => {
     if (e.key === 'Enter') input.blur();
-    if (e.key === 'Escape') { input.replaceWith(el); }
+    if (e.key === 'Escape') { _cancelled = true; input.replaceWith(el); }
   };
 
   el.replaceWith(input);
@@ -14288,8 +14293,10 @@ function stCloseSettlements(){ const o=document.getElementById('st-settle-ov'); 
    فاضية ⇒ بتبيّن «— اختر —» والحفظ بيرفض. هالدالّة بتعبّي الخيارات (إذا ناقصة) وبعدين بتضبط القيمتين من stState. */
 function stFillBranchSelects(from, to){
   const fromSel = document.getElementById('st-from-select'), toSel = document.getElementById('st-to-select');
-  const opts = '<option value="">— اختر —</option>' + stBranchCols().map(c => `<option value="${c.key}">${c.displayName}</option>`).join('');
-  [fromSel, toSel].forEach(function(sel){ if(sel && sel.options.length <= 1) sel.innerHTML = opts; });
+  const _cols = stBranchCols();
+  const opts = '<option value="">— اختر —</option>' + _cols.map(c => `<option value="${c.key}" data-real="1">${c.displayName}</option>`).join('');
+  /* (INV-F17-٢) كانت بتعبّي بس إذا ≤١ خيار ⇒ لو انحطّ خيار مؤقّت قبل ما تتحمّل الفروع ما عادت تتعبّى أبداً */
+  [fromSel, toSel].forEach(function(sel){ if(sel && _cols.length && !sel.querySelector('option[data-real]')) sel.innerHTML = opts; });
   [[fromSel, from], [toSel, to]].forEach(function(a){
     const sel = a[0], v = a[1] || '';
     if(!sel) return;
@@ -14699,7 +14706,8 @@ function renderStockTransferListFiltered(filter) {
 // ─────────────────────────────────────────────
 // إنشاء فاتورة نقل جديدة
 // ─────────────────────────────────────────────
-function openNewStockTransferModal() {
+function openNewStockTransferModal(opts) {
+  opts = opts || {};
   stState = { fromBranch: '', toBranch: '', items: {} };
   try { stEditBadge(); } catch (_) {}   /* (INV-F17) نافذة جديدة ⇐ مو تعديل */
   stFillBranchSelects('', '');
@@ -14714,7 +14722,8 @@ function openNewStockTransferModal() {
      (B1712) كانت stLoadDraft (async) بلا await ⇒ الحالة بتنرجع بعد ما النافذة انرسمت والقائمتين فاضيتين ⇒ «— اختر —» والحفظ بيرفض.
      هلّق: لمّا يوافق على المتابعة بنعبّي القائمتين ونرسم البنود. */
   try {
-    if (typeof stLoadDraft === 'function') stLoadDraft().then(function (loaded) {
+    /* (INV-F17-٢) فاتورة مجهّزة (تفريغ/تحديد) ⇐ بلا سؤال المسوّدة: كانت المسوّدة القديمة ترجع فوق الفاتورة المجهّزة */
+    if (!opts.skipDraft && typeof stLoadDraft === 'function') stLoadDraft().then(function (loaded) {
       if (!loaded) return;
       stFillBranchSelects(stState.fromBranch, stState.toBranch);
       if (stState.fromBranch && stState.toBranch && stState.fromBranch !== stState.toBranch) {
@@ -14976,14 +14985,14 @@ window.drainPosStart = async function () {   /* async: فحص كلمة السر�
   /* افتح شاشة النقل واعرض الفاتورة المجهّزة */
   try { if (typeof switchAppMode === 'function') switchAppMode('transfer'); } catch (_) {}
   setTimeout(() => {
-    try { if (typeof openNewStockTransferModal === 'function') openNewStockTransferModal(); } catch (_) {}
+    try { if (typeof openNewStockTransferModal === 'function') openNewStockTransferModal({ skipDraft: true }); } catch (_) {}
     setTimeout(() => {
       /* نعيد الحالة بعد فتح النافذة لأن الفتح قد يصفّرها */
       const keep = stState;
       stState = keep;
       /* المعرّفات الحقيقية: st-from-select / st-to-select (تحقّقت منها في الصفحة) */
-      const f  = document.getElementById('st-from-select'); if (f) f.value = key;
-      const t2 = document.getElementById('st-to-select');   if (t2) t2.value = DRAIN_TARGET;
+      /* (INV-F17-٢) عبر stFillBranchSelects: فرع مخفيّ/قديم ما بيصير '' بصمت */
+      try { stFillBranchSelects(key, DRAIN_TARGET); } catch (_) {}
       /* onStBranchChange يقرأ القائمتين ويُظهر قسم المنتجات — ثم **نفرض** حالتنا
          المجهَّزة فوقها، بعد أن تكون النافذة قد انتهت من التصفير. */
       try { if (typeof onStBranchChange === 'function') onStBranchChange(); } catch (_) {}
@@ -17239,13 +17248,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261213a112"></script>
+<script src="gmt-pwa.js?v=20261213a113"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261213a112"></script>
+<script src="gmt-whatsnew.js?v=20261213a113"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

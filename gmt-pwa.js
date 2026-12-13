@@ -102,8 +102,41 @@
     if (t) t.textContent = Math.floor(updPct) + '%';
   }
   try { navigator.serviceWorker.addEventListener('message', function (e) {
-    var d = e && e.data; if (d && d.type === 'gmt-upd-progress' && d.total) setUpd(d.done / d.total * 90);
+    var d = e && e.data; if (d && d.type === 'gmt-upd-progress' && d.total) { setUpdStage('تنزيل ملفّات النسخة الجديدة…'); setUpd(5 + d.done / d.total * 80); }
+    else if (d && d.type === 'gmt-upd-verify') { setUpdStage(d.failed ? 'تنزيل ناقص — عم كمّل…' : 'تثبيت النسخة…'); setUpd(90); }
   }); } catch (_) {}
+  function setUpdStage(txt) { var e = document.getElementById('gmt-upd-stage'); if (e && txt) e.textContent = txt; }
+  /* (seq A1828 «ما يكتمل 100% اذا ما هو خالص … العداد بيمشي اسرع … يهمني انه هو معلق»)
+     لا عدّاد وهمي: النسبة بتتحرّك بس مع أحداث حقيقية (تنزيل الملفّات ٥–٨٥ · التثبيت ٩٠ · تفعيل النسخة ٩٧ · ١٠٠ لحظة إعادة التحميل بس).
+     وإذا ما صار الحدث الجاي بوقته ⇐ الشاشة بتقول «التحديث علق» مع «إعادة المحاولة» و«متابعة» — ما بتضلّ واقفة على رقم. */
+  function updLog(ev) { try { var L = JSON.parse(localStorage.getItem('gmt_upd_log') || '[]'); L.push({ t: Date.now(), ev: ev, pct: Math.floor(updPct) }); localStorage.setItem('gmt_upd_log', JSON.stringify(L.slice(-30))); } catch (_) {} }
+  var updWatch = null;
+  function watchUpd(ms, why) {
+    clearTimeout(updWatch);
+    updWatch = setTimeout(function () { updStuck(why); }, ms);
+  }
+  function updStuck(why) {
+    updLog('stuck:' + why);
+    var o = document.getElementById('gmt-upd-ov'); if (!o || o.getAttribute('data-stuck')) return;
+    o.setAttribute('data-stuck', why);
+    var b = document.getElementById('gmt-upd-bar'); if (b) b.style.background = '#f59e0b';
+    setUpdStage('التحديث علق عند ' + Math.floor(updPct) + '% — النت بطيء أو انقطع');
+    var w = document.createElement('div');
+    w.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;justify-content:center';
+    w.innerHTML = '<button type="button" id="gmt-upd-retry" style="padding:10px 18px;border-radius:10px;border:0;background:#D5001C;color:#fff;font:800 14px Cairo,Tahoma,sans-serif">إعادة المحاولة</button>' +
+      '<button type="button" id="gmt-upd-skip" style="padding:10px 18px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font:800 14px Cairo,Tahoma,sans-serif">متابعة على النسخة الحاليّة</button>';
+    o.appendChild(w);
+    document.getElementById('gmt-upd-retry').onclick = function () { updLog('retry'); reloaded = true; try { location.reload(); } catch (_) {} };
+    document.getElementById('gmt-upd-skip').onclick = function () { updLog('skip'); clearTimeout(updWatch); try { o.remove(); } catch (_) {} };
+  }
+  function reloadNow(why) {
+    if (reloaded) return; reloaded = true; setUpd(100); setUpdStage('جاهز ✓'); updLog('reload:' + why);
+    try { location.reload(); } catch (_) {}
+    /* إذا الصفحة ما رجعت خلال ١٥ ثانية ⇐ مو «١٠٠٪ وواقف»: منقول إنّه علق */
+    watchUpd(15000, 'reload');
+  }
+  window.__gmtUpdStuck = updStuck;
+  window.__gmtUpdShow = function () { installing(); };
   function installing() {
     try { sessionStorage.setItem('gmt_upd_done', '1'); sessionStorage.setItem('gmt_upd_cycle', String(Date.now())); } catch (_) {}
     function go() {
@@ -118,13 +151,14 @@
         '<div style="width:min(260px,70vw);height:10px;background:#e5e7eb;border-radius:99px;overflow:hidden;direction:ltr">' +
           '<div id="gmt-upd-bar" class="gmtUpdBar" style="height:100%;width:0%;background:#D5001C;border-radius:99px;transition:width .25s ease"></div></div>' +
         '<div id="gmt-upd-pct" style="font-weight:900;font-size:22px;color:#D5001C;font-variant-numeric:tabular-nums">0%</div>' +
-        '<div style="font-weight:800;font-size:15px;color:#0f172a">جاري التحديث…</div>';
+        '<div style="font-weight:800;font-size:15px;color:#0f172a">جاري التحديث…</div>' +
+        '<div id="gmt-upd-stage" style="font-weight:600;font-size:13px;color:#64748b">جاري التحقّق من النسخة…</div>';
       (document.body || document.documentElement).appendChild(o);
-      var tick = setInterval(function () { if (updPct < 90) setUpd(updPct + Math.max(0.4, (90 - updPct) * 0.05)); else clearInterval(tick); }, 150);
+      setUpd(updPct || 2); updLog('start');
     }
     if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
-    /* شبكة بطيئة: إذا ما رجعت الصفحة خلال ٢٠ ثانية ⇒ إعادة تحميل مباشرة بدل ما تضلّ الشاشة */
-    setTimeout(function () { if (!reloaded) { reloaded = true; try { location.reload(); } catch (_) {} } }, 20000);
+    /* شبكة بطيئة: إذا ما خلص خلال ٤٥ ثانية ⇒ «التحديث علق» مع خيارات — مو إعادة تحميل عمياء */
+    watchUpd(45000, 'timeout');
   }
   /* (seq A1769 «بينزل عباره عن ثلاث مرات بكبس تحديث … خلاص مره واحده يتحدث كل شيء»)
      السبب: كنّا نعيد التحميل بعد ٠٫٨–١٫٥ ثانية حتى لو العامل الجديد لسّا عم يتثبّت ⇐ الصفحة بترجع على النسخة القديمة
@@ -137,10 +171,13 @@
     if (reg) {
       if (reg.waiting) kick(reg.waiting);
       var ins = reg.installing;
-      if (ins) ins.addEventListener('statechange', function () { if (ins.state === 'installed') kick(ins); });
-      if (!reg.waiting && !ins) { setTimeout(function () { if (!reloaded) { setUpd(100); reloaded = true; location.reload(); } }, 300); return; }
-    }
-    setTimeout(function () { if (!reloaded) { setUpd(100); reloaded = true; location.reload(); } }, 12000);
+      if (ins) ins.addEventListener('statechange', function () {
+        if (ins.state === 'installed') { setUpdStage('تثبيت النسخة…'); setUpd(90); kick(ins); }
+        else if (ins.state === 'activated') { setUpdStage('تشغيل النسخة الجديدة…'); setUpd(97); }
+        else if (ins.state === 'redundant') updStuck('install-failed');
+      });
+      if (!reg.waiting && !ins) { setTimeout(function () { reloadNow('no-worker'); }, 300); return; }
+    } else { setTimeout(function () { reloadNow('no-reg'); }, 300); }
   }
   try {
     if (sessionStorage.getItem('gmt_upd_done') === '1') {
@@ -218,9 +255,9 @@
   var reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', function () {
     if (reloaded) return;
-    if (userAsked) { setUpd(100); reloaded = true; location.reload(); return; }
+    if (userAsked) { reloadNow('controllerchange'); return; }
     if (!hadCtl) { hadCtl = true; return; }                       // أوّل تثبيت: الصفحة نفسها، لا جديد فيها
     if (PUBLIC) return;                                            // صفحة زبون: النسخة الجديدة للفتحة التالية — بلا شريط ولا إعادة تحميل
-    banner(function () { installing(); reloaded = true; location.reload(); });   // نسخةٌ جديدة صارت نشطة — أنت تقرّر متى
+    banner(function () { installing(); reloadNow('active'); });   // نسخةٌ جديدة صارت نشطة — أنت تقرّر متى
   });
 })();
