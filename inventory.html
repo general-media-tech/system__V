@@ -5347,7 +5347,7 @@ function gmtBuyList() {
       const T = window.GMT_TELEGRAM; if (!T || !T.token) return showToast('بوت تيليغرام غير معرّف في هذه الصفحة', 'error');
       const lines = list.slice(0, 40).map(p => '• ' + p.name + ' — ' + getTotal(p));
       const text = '<b>🛒 قائمة الشراء — GMT</b>\n' + new Date().toLocaleDateString('en-GB') + ' · ' + list.length + ' منتجاً\n━━━━━━━━━━━━━━━\n' + lines.join('\n') + (list.length > 40 ? '\n… و' + (list.length - 40) + ' غيرها (القائمة كاملة: PDF من الجرد)' : '');
-      try { const r = await fetch('https://api.telegram.org/bot' + T.token + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: T.chat, text: text.replace(/[<>&](?!\/?b>)/g, ''), parse_mode: 'HTML' }) });
+      try { const r = await fetch('https://api.telegram.org/bot' + T.token + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: T.chat, text: text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/&lt;(\/?)b&gt;/g, '<$1b>'), parse_mode: 'HTML'   /* (A1844) كان يشيل «>» من <b> ⇒ «<b🛒» ⇒ HTTP 400 */ }) });
         showToast(r.ok ? '✈ أُرسلت القائمة إلى تيليغرام' : 'تعذّر الإرسال', r.ok ? 'success' : 'error'); } catch (_) { showToast('تعذّر الإرسال', 'error'); }
     }
   });
@@ -5558,11 +5558,13 @@ window.gmtSyncRename = gmtSyncRename;
   } catch (_) {}
   /* (١١ ت١) روابط مباشرة من «أداة التسويات»: inventory.html?settle=1 تسوية فواتير النقل · ?audit=1 تدقيق الفواتير والجرد */
   try {
-    var _qs = new URLSearchParams(location.search), _go = _qs.get('settle') ? 'settle' : (_qs.get('audit') ? 'audit' : (_qs.get('check') ? 'check' : ''));
+    var _qs = new URLSearchParams(location.search), _go = _qs.get('settle') ? 'settle' : (_qs.get('audit') ? 'audit' : (_qs.get('check') ? 'check' : (_qs.get('transfer') ? 'transfer' : '')));
     if (_go) { var _n = 0, _t = setInterval(function () {
       _n++;
       try {
         if (_go === 'settle' && typeof stOpenSettlements === 'function' && typeof switchAppMode === 'function' && document.getElementById('st-settle-ov')) { clearInterval(_t); switchAppMode('transfer'); stOpenSettlements(); }
+        /* (A1844) «جهاز المستودع ⇐ نقل» للأدمن ⇒ inventory.html?transfer=1 أداة النقل مباشرة (مو نقطة البيع) */
+        else if (_go === 'transfer' && typeof switchAppMode === 'function' && typeof allProducts !== 'undefined' && allProducts.length) { clearInterval(_t); switchAppMode('transfer'); }
         else if (_go === 'audit' && window.GMTIntegrity && GMTIntegrity.open) { clearInterval(_t); GMTIntegrity.open(); }
         /* (المالك seq 210) «🧹 فحص المنتجات» من الرئيسية ⇒ inventory.html?check=<الفلتر> — العمليات الجماعية بالفلتر المطلوب */
         else if (_go === 'check' && typeof switchAppMode === 'function' && typeof allProducts !== 'undefined' && allProducts.length) { clearInterval(_t); switchAppMode('bulk');
@@ -17248,13 +17250,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261213a113"></script>
+<script src="gmt-pwa.js?v=20261213a117f"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261213a116"></script>
+<script src="gmt-whatsnew.js?v=20261213a117f"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

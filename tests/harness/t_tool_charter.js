@@ -17,7 +17,7 @@ const EXEMPT = {
 };
 /* الدَّين القديم (قبل الدستور) — ممنوع تزيد. كلّ ما وحدة صارت تحمل الوسم انشيلها من هون. */
 const LEGACY = ['gmt-browser.js', 'gmt-camfinder.js', 'gmt-docscan.js', 'gmt-enrich-queue.js', 'gmt-learn.js',
-  'gmt-lists.js', 'gmt-phomemo.js', 'gmt-road.js', 'gmt-scan.js', 'gmt-staff.js', 'gmt-sticker.js', 'gmt-studio.js'];
+  'gmt-lists.js', 'gmt-phomemo.js', 'gmt-road.js', 'gmt-scan.js', 'gmt-sticker.js', 'gmt-studio.js'];
 const RX = /position: ?fixed[^'"`]*inset: ?0|inset: ?0[^'"`]*position: ?fixed/;
 const files = fs.readdirSync(ROOT).filter(f => /^gmt-.*\.js$/.test(f));
 const bad = [], fixedLegacy = [];

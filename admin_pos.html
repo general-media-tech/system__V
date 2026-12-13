@@ -4931,7 +4931,7 @@ async function openCustomerProfile(phone, name) {
       if (!W || !W.url || !W.key) throw new Error('اتصال قاعدة الكفالات غير مهيّأ');
       const getW = GMTFetchAll.rest(W.url, { apikey: W.key, Authorization: 'Bearer ' + W.key });
       const rawWarr = await GMTFetchAll(getW, '/rest/v1/warranties?phone_no=ilike.*' + encodeURIComponent(suffix) +
-        '*&select=short_id,phone_no,product_name,serial_no,warranty_type,expiry,created_at&order=created_at.desc');
+        '*&select=short_id,phone_no,product_name,serial_no,warranty_type,expiry_date,created_at&order=created_at.desc');
       if (rawWarr.length >= 60000) throw new Error('تجاوزت الكفالات حدّ القراءة الآمن 60,000 صف؛ الملفّ غير مكتمل.');
       warr = rawWarr.filter(x => _normPhone(x.phone_no) === key)
         .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
@@ -4968,7 +4968,7 @@ async function openCustomerProfile(phone, name) {
   });
   const top = Object.entries(byProd).sort((a, b) => b[1].total - a[1].total).slice(0, 8);
   const now = Date.now();
-  const activeW = warr.filter(x => x.expiry && new Date(x.expiry) > now).length;
+  const activeW = warr.filter(x => x.expiry_date && new Date(x.expiry_date) > now).length;
 
   const stat = (lbl, val, col) => '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px">' +
     '<div style="font-size:10px;color:#5b6472;font-weight:800">' + lbl + '</div>' +
@@ -5031,11 +5031,11 @@ async function openCustomerProfile(phone, name) {
   if (warr.length) {
     html += sec('🛡️ الكفالات (' + warr.length + ')');
     html += warr.map(x => {
-      const alive = x.expiry && new Date(x.expiry) > now;
+      const alive = x.expiry_date && new Date(x.expiry_date) > now;
       return '<div style="padding:7px 10px;background:#fff;border:1px solid #f1f5f9;border-radius:9px;margin-bottom:4px;font-size:12px;font-weight:700">' +
         escH(x.product_name || '—') + (x.serial_no ? ' <span style="color:#526077">· ' + escH(x.serial_no) + '</span>' : '') +
         '<div style="font-size:10px;margin-top:2px;color:' + (alive ? '#047857' : '#94a3b8') + '">' +
-        (alive ? '✅ سارية حتى ' : '⏹️ منتهية ') + d(x.expiry) + ' · ' + escH(x.short_id || '') + '</div></div>';
+        (alive ? '✅ سارية حتى ' : '⏹️ منتهية ') + d(x.expiry_date) + ' · ' + escH(x.short_id || '') + '</div></div>';
     }).join('');
   }
   if (!invs.length && !orders.length && !warr.length && !errors.length) {
@@ -8075,14 +8075,14 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261213a113"></script>
+<script src="gmt-pwa.js?v=20261213a117f"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261213a116"></script>
+<script src="gmt-whatsnew.js?v=20261213a117f"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
@@ -8147,6 +8147,15 @@ renderOffers = function(){
     btn.textContent = '🧾 ' + pending.length + ' جديدة';
     btn.setAttribute('aria-expanded', dropdownOpen ? 'true' : 'false');
     panel.style.display = dropdownOpen ? 'block' : 'none';
+    /* (A1844 «بكبس على تبويب جديده… بيعلق وما بيعطي شيء») شريط التبويبات overflow-x:auto ⇐ القائمة المطلّعة كانت تنقصّ جوّاته
+       وما تبين. هلّق: القائمة بتنتقل لجسم الصفحة position:fixed تحت الزرّ. */
+    if (dropdownOpen) {
+      if (panel.parentElement !== document.body) document.body.appendChild(panel);
+      const r = btn.getBoundingClientRect(), w = Math.min(390, window.innerWidth - 24);
+      panel.style.position = 'fixed'; panel.style.top = Math.round(r.bottom + 6) + 'px';
+      panel.style.left = Math.round(Math.max(12, Math.min(window.innerWidth - w - 12, r.left + r.width - w))) + 'px';
+      panel.style.insetInlineEnd = 'auto'; panel.style.width = w + 'px'; panel.style.maxHeight = 'calc(100vh - ' + Math.round(r.bottom + 20) + 'px)';
+    }
     panel.innerHTML = pending.length ? pending.map((row, i) => {
       const refund = row.kind === 'refund' || row.is_refund || Number(row.total) < 0;
       return '<button type="button" data-feed-i="' + i + '" style="display:block;width:100%;text-align:right;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:4px 0;color:#0f172a;cursor:pointer">' +
@@ -8160,6 +8169,8 @@ renderOffers = function(){
     }));
   }
   function toggleDropdown() { dropdownOpen = !dropdownOpen; renderDropdown(); }
+  document.addEventListener('click', e => { if (!dropdownOpen) return; const p = $('gmt-sale-feed-panel'), b = $('gmt-sale-feed-btn');
+    if (p && !p.contains(e.target) && b && !b.contains(e.target)) { dropdownOpen = false; renderDropdown(); } }, true);
   function later(invId) {
     pending = pending.filter(x => String(x.id) !== String(invId)); savePending(); renderDropdown();
   }

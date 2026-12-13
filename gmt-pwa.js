@@ -130,10 +130,16 @@
     document.getElementById('gmt-upd-skip').onclick = function () { updLog('skip'); clearTimeout(updWatch); try { o.remove(); } catch (_) {} };
   }
   function reloadNow(why) {
-    if (reloaded) return; reloaded = true; setUpd(100); setUpdStage('جاهز ✓'); updLog('reload:' + why);
+    /* (A1844 «التحديث علق عند 100%») كان: ١٠٠٪ قبل ما تفتح الصفحة + «علق» بعد ١٥ ثانية ⇐ على نت بطيء الصفحة لسّا عم تفتح
+       فبيطلع «علق» غلط. هلّق: ٩٨٪ «فتح النسخة الجديدة…» (الـ١٠٠ ما بتنشاف إلّا لمّا الصفحة الجديدة تفتح فعلاً) ·
+       بعد ١٥ ثانية محاولة فتح تانية لحالها (بلا كاش) · «علق» بس بعد ٤٠ ثانية. */
+    if (reloaded) return; reloaded = true; setUpd(98); setUpdStage('فتح النسخة الجديدة…'); updLog('reload:' + why);
     try { location.reload(); } catch (_) {}
-    /* إذا الصفحة ما رجعت خلال ١٥ ثانية ⇐ مو «١٠٠٪ وواقف»: منقول إنّه علق */
-    watchUpd(15000, 'reload');
+    setTimeout(function () {
+      updLog('reload-retry'); setUpdStage('النت بطيء — عم نعيد فتح الصفحة…');
+      try { var u = location.href.split('#')[0]; location.replace(u + (u.indexOf('?') < 0 ? '?' : '&') + '_u=' + Date.now()); } catch (_) {}
+    }, 15000);
+    watchUpd(40000, 'reload');
   }
   window.__gmtUpdStuck = updStuck;
   window.__gmtUpdShow = function () { installing(); };

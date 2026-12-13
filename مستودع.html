@@ -66,6 +66,13 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:16px/1.6 'Segoe UI',Tahoma
   </div>
 </div>
 <script>
+/* (A1844 «صفحه جهاز المستودع لما عم بكبس منها نقل عم تاخذني لنقطه بيع») الأدمن ⇐ أداة النقل بالجرد · الموظّف ⇐ استلام النقل بنقطة البيع */
+(function () { try {
+  var adm = window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin();
+  if (adm) { var c = document.querySelector('[data-card="move"]'); if (c) { c.href = 'inventory.html?transfer=1'; var sp = c.querySelectorAll('span')[1]; if (sp) sp.textContent = 'فواتير النقل بين الفروع — إنشاء · استلام · طباعة'; } }
+} catch (_) {} })();
+</script>
+<script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
@@ -123,8 +130,8 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:16px/1.6 'Segoe UI',Tahoma
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261206a51" defer></script>
-<script src="gmt-pwa.js?v=20261213a113"></script>
-<script src="gmt-whatsnew.js?v=20261213a116"></script>
+<script src="gmt-pwa.js?v=20261213a117f"></script>
+<script src="gmt-whatsnew.js?v=20261213a117f"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>
