@@ -263,8 +263,12 @@
       if (t.type === 'expense') { if (mg) L.drawerExp += -a; return; }    /* سالب = خصم · موجب = استرداد */
       if (!mg) L.branchIn += a;     /* سحوبات المقرّ من درجه داخليّة: النقد يبقى في المركز */
     });
+    /* (A1807 · POS-S01 ب) عمولة قبضها الموظف من درج الفرع (حركة kind='commission' على نفس التسوية) ⇐ ما طلعت من صندوق المركز */
+    var drawerPaidSet = {};
+    (ctx.transfers || []).forEach(function (t) { if (t && t.kind === 'commission' && t.settlement_id != null) drawerPaidSet[String(t.settlement_id)] = 1; });
     (ctx.comm || []).forEach(function (c) {
       if (!c || !c.paid || c.zeroed) return;
+      if (c.settlement_id != null && drawerPaidSet[String(c.settlement_id)]) return;
       if (!inRange(c.paid_at || c.created_at, range)) return;
       L.commPaid += num(c.amount);
     });

@@ -542,7 +542,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-suggest.js?v=20261212a94"></script>
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-ledger.js?v=20261201b48"></script>
+  <script src="gmt-ledger.js?v=20261213a107"></script>
   <script src="gmt-debts.js?v=20261206a50"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
   <script src="gmt-popay.js?v=20261206a50"></script>
   <script src="gmt-carrierstmt.js?v=20261205a41" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
@@ -1432,8 +1432,8 @@ function renderOverview() {
           return `<div style="border:1px solid #eef0f3;border-radius:14px;margin-bottom:8px;overflow:hidden">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;background:#fafbfc;border-bottom:1px solid #eef0f3">
               <span style="font-size:12.5px;font-weight:800;color:#334155;flex:1;min-width:140px">عمولة محسوبة: <b style="color:var(--purple)" dir="ltr">$${(Number(cm.amount) || 0).toFixed(2)}</b></span>
-              <button onclick="quickApproveCommission(${cm.id}, '${escH(String(cm.branch_key || inv.branch_key || ''))}', ${Number(cm.amount) || 0})" style="background:#15803d;color:#fff;border:0;border-radius:10px;padding:7px 14px;font-family:inherit;font-weight:900;font-size:12.5px;cursor:pointer">✓ موافقة</button>
-              <button onclick="approveCommission(${cm.id}, '${escH(String(cm.branch_key || inv.branch_key || ''))}', ${Number(cm.amount) || 0})" style="background:#fff;color:#334155;border:1px solid #e5e7eb;border-radius:10px;padding:7px 12px;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer">تعديل المبلغ</button>
+              <button onclick="quickApproveCommission('${escH(String(cm.id))}', '${escH(String(cm.branch_key || inv.branch_key || ''))}', ${Number(cm.amount) || 0})" style="background:#15803d;color:#fff;border:0;border-radius:10px;padding:7px 14px;font-family:inherit;font-weight:900;font-size:12.5px;cursor:pointer">✓ موافقة</button>
+              <button onclick="approveCommission('${escH(String(cm.id))}', '${escH(String(cm.branch_key || inv.branch_key || ''))}', ${Number(cm.amount) || 0})" style="background:#fff;color:#334155;border:1px solid #e5e7eb;border-radius:10px;padding:7px 12px;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer">تعديل المبلغ</button>
             </div>${invoiceCardHtml(inv)}</div>`;
         }).join('')}
       ${_needRev.length > 1 ? `<button onclick="quickApproveAll()" style="width:100%;margin:4px 0 8px;background:#fff;color:#15803d;border:1.5px solid #bbf7d0;border-radius:12px;padding:10px;font-family:inherit;font-weight:900;cursor:pointer">✓ الموافقة على الكلّ (${_needRev.length}) بالعمولات المحسوبة</button>` : ''}
@@ -8041,7 +8041,7 @@ renderOffers = function(){
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261213a106"></script>
+<script src="gmt-whatsnew.js?v=20261213a107"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

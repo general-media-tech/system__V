@@ -302,4 +302,10 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   const ver = (sw.match(/const VERSION = '([^']+)'/) || [])[1] || '';
   ok(ver && wn.includes('دفعة ' + ver), 'P59: إصدار sw.js (' + ver + ') إله بطاقة «شو الجديد» (تعليق «/* دفعة ' + ver + '» فوق بندها) — النشر بلا بطاقة ممنوع'); }
 
+/* ── P60 (A1808 · خطأ أدمن نقاط البيع «Invalid or unexpected token» + زر «موافقة» بلا أثر): معرّف العمولة UUID انحقن بـonclick بلا اقتباس ⇐ كلّ معرّف UUID بالسمات لازم يكون بين '' */
+{ const bad = [];
+  ['admin_pos.html', 'pos.html', 'gmt-staff.js', 'inventory.html'].forEach(f => { let x = ''; try { x = fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (_) { return; }
+    (x.match(/on(?:click|change)="[A-Za-z_.]+\(\$\{(?:cm|comm)\.id\}/g) || []).forEach(m => bad.push(f + ': ' + m)); });
+  ok(!bad.length, 'P60: معرّف UUID (عمولة/عرض) بسمة onclick لازم يكون مقتبس — ' + bad.join(' | ')); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
