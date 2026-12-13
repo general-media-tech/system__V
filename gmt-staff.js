@@ -3763,7 +3763,8 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     const moved = trans.reduce((s, t) => s + (Number(t.amount) || 0), 0); // موجب=تحصيل/سحب، سالب=مصروف
     /* (٨ ت — تدقيق المطابقة) «المبيعات − الحركات» كان يرفع الصندوق بالمصروف ويُنقصه بالتحصيل، ويعدّ الآجل كاملاً.
        رقمُ الصندوق مصدرُه واحد: GMTCash (كبقيّة شاشات الأدمن ونقطة البيع). */
-    const cashBox = window.GMTCash ? window.GMTCash.expected(invs, trans).expected : sales - moved;
+    const _cx = window.GMTCash ? window.GMTCash.expected(invs, trans) : null;
+    const cashBox = _cx ? (_cx.balance != null ? _cx.balance : _cx.expected) : sales - moved;   /* (POS-S01e) بإشارته — السالب = الإدارة سحبت قبل المبيع */
 
     // العمولات — م6-ب: عمولة الآجل معلّقة حتى تحصيل الفاتورة (awaiting_collection)
     const held = comms.filter((c) => c.awaiting_collection && !c.paid && byCashier(c));
@@ -3949,9 +3950,10 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       const rows = await window.sb('GET', `/rest/v1/gmt_settlements?branch_key=eq.${encodeURIComponent(S.branchKey)}&order=created_at.desc&limit=40`);
       if (!el) return;
       el.innerHTML = (rows && rows.length) ? rows.map((r) => {
-        const icon = r.kind === 'withdraw' ? '💵' : r.kind === 'single' ? '💜' : '🧾';
-        const label = r.kind === 'withdraw' ? 'سحب من الصندوق' : r.kind === 'single' ? 'دفع عمولة مفردة' : 'تسوية دورية';
-        const amt = r.kind === 'withdraw' ? r.withdraw_amount : r.paid_amount;
+        const wd = r.kind === 'withdraw' || r.kind === 'withdraw_bulk';
+        const icon = wd ? '💵' : r.kind === 'single' ? '💜' : r.kind === 'week_close' ? '🗓️' : '🧾';
+        const label = wd ? 'سحب من الصندوق' : r.kind === 'single' ? 'دفع عمولة مفردة' : r.kind === 'week_close' ? 'تقفيل أسبوع' : 'تسوية دورية';
+        const amt = wd ? r.withdraw_amount : r.paid_amount;
         return `<div style="display:flex;align-items:center;gap:8px;padding:9px 11px;border-bottom:1px solid #f3f4f6;font-size:11px;">
           <div style="flex:1;">
             <div style="font-weight:900;">${icon} ${label} <span style="color:#5b6472;">${esc(r.settlement_no || '')}</span></div>
@@ -4059,63 +4061,166 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
   }
 
   /* ══ العملية ٢: السحب من الصندوق ══ */
-  async function doWithdraw() {
-    const d = S.data;
+  /* ══ (POS-S01e · A1804/A1806/A1807 · مراجعة A1829) «💵 سحب من الصندوق» الجماعي ══
+     نافذة وحدة: ملخّص الصندوق والعمولات ⇐ مصير العمولة (دين / من الصندوق) ⇐ شو وصلك ⇐ معاينة من GMTBoxOps.plan ⇐ تسجيل.
+     ترتيب الكتابة (④.٦ب): تسوية ⇐ اعتماد الناطرة ⇐ comm_box + ختم ⇐ remit/drawing ⇐ emp_debt ⇐ تحديث التسوية.
+     ما في كسر تلقائي (ق٣): الفرق بيضلّ رصيد بالصندوق ويتسوّى بإغلاق الدورة. */
+  function commParts(branchKey, cashier) {
+    const byC = (c) => !cashier || (c.cashier_name || '') === cashier;
+    const comms = (window.allComm || []).filter((c) => c.branch_key === branchKey && byC(c) && !c.paid && !c.zeroed);
+    const apr = comms.filter((c) => c.approved && !c.awaiting_collection);
+    const pen = comms.filter((c) => !c.approved && !c.awaiting_collection);
+    const held = comms.filter((c) => c.awaiting_collection);
+    const sum = (a) => r2(a.reduce((s, c) => s + (Number(c.amount) || 0), 0));
+    return {
+      approved: sum(apr.filter((c) => Number(c.amount) > 0)), negative: sum(apr.filter((c) => Number(c.amount) < 0)),
+      pending: sum(pen), held: sum(held), aprRows: apr, penRows: pen
+    };
+  }
+  function boxState(branchKey, transfers) {
+    const invs = (window.allInvoices || []).filter((i) => i.branch_key === branchKey);
+    const trs = (transfers || window.allTransfers || []).filter((t) => t.branch_key === branchKey);
+    const r = window.GMTCash ? window.GMTCash.expected(invs, trs) : { balance: 0, inTransit: 0 };
+    return { balance: r2(r.balance != null ? r.balance : r.expected), inTransit: r2(r.inTransit || 0) };
+  }
+  async function doWithdraw(prefill) {
+    prefill = prefill || {};
+    if (!window.GMTBoxOps) return say('حدّث الصفحة — أداة السحب الجديدة ما تحمّلت');
     const b = (window.branches || []).find((x) => x.key_name === S.branchKey) || {};
+    const box = boxState(S.branchKey);
+    const cp = commParts(S.branchKey, S.cashier);
+    const W = { commMode: 'debt', approveAll: cp.pending !== 0, received: null, dest: 'central', employeePocket: false, method: '', note: '' };
+    const net0 = r2(cp.approved + (W.approveAll ? cp.pending : 0) + cp.negative);
+    W.received = prefill.received != null ? Number(prefill.received) : Math.max(0, box.balance);
+    const row = (l, v, c, sub) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;${sub ? 'padding-inline-start:12px;font-size:11px;color:#526077;' : ''}"><span>${l}</span><b style="color:${c || '#111'};">${v}</b></div>`;
     const html = `
-      <div style="font-family:'Cairo',sans-serif;direction:rtl;">
-        <div style="background:#ecfeff;border:1.5px solid #a5f3fc;border-radius:12px;padding:12px;margin-bottom:12px;font-size:12px;font-weight:800;color:#155e75;line-height:1.9;">
-          💵 سحب من صندوق <b>${esc(b.display_name || S.branchKey)}</b><br>
-          بالصندوق الآن: <b>${money(d.cashBox)}</b> · من ضمنها عمولات له: <b>${money(d.owed)}</b>
+      <div style="font-family:'Cairo',sans-serif;direction:rtl;max-height:82vh;overflow:auto;">
+        <div style="font-size:15px;font-weight:900;margin-bottom:8px;">💵 سحب من صندوق ${esc(b.display_name || S.branchKey)}${S.cashier ? ' · ' + esc(S.cashier) : ''}</div>
+        <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:10px 12px;font-size:12px;font-weight:800;margin-bottom:10px;">
+          ${row('بالصندوق الآن', money(box.balance), box.balance < 0 ? '#c2410c' : '#0369a1')}
+          ${box.inTransit > 0 ? row('منها بالطريق إلك (بعتها الموظّف)', money(box.inTransit), '#7c3aed', 1) : ''}
+          <div style="border-top:1px dashed #cbd5e1;margin:6px 0;"></div>
+          <div style="color:#374151;">عمولات الموظّف:</div>
+          ${row('معتمدة غير مدفوعة', money(cp.approved), '#D5001C', 1)}
+          ${cp.pending ? row('ناطرة اعتماد', money(cp.pending), '#b45309', 1) : ''}
+          ${cp.held ? row('معلّقة (بيع آجل ما انقبض) — ما بتدخل', money(cp.held), '#64748b', 1) : ''}
+          ${cp.negative ? row('سالبة (مرتجعات) — بتنحسم', money(cp.negative), '#64748b', 1) : ''}
+          <div id="wd-net">${row('= صافي عمولاته', money(net0), '#D5001C')}</div>
         </div>
-        <label style="font-size:11px;font-weight:800;color:#374151;">المبلغ الذي سحبته $</label>
-        <input type="number" id="st-amt" value="${d.cashBox.toFixed(2)}" step="0.01" min="0" style="width:100%;border:2px solid #0e7490;border-radius:10px;padding:11px;font-family:inherit;font-size:18px;font-weight:900;text-align:center;color:#0e7490;margin:5px 0 4px;">
-        <div id="st-preview" style="font-size:11px;color:#374151;font-weight:800;background:#f8fafc;border-radius:9px;padding:9px;line-height:1.9;margin-bottom:10px;"></div>
-        <label style="font-size:11px;font-weight:800;color:#374151;">ملاحظة (اختياري)</label>
-        <input type="text" id="st-note2" placeholder="مثال: استلمت المبلغ نقداً بتاريخ..." style="width:100%;border:1.5px solid #e5e7eb;border-radius:10px;padding:9px;font-family:inherit;font-size:12px;margin:4px 0 12px;">
+        ${cp.pending ? `<label style="display:flex;gap:8px;align-items:center;font-size:12px;font-weight:800;margin-bottom:10px;"><input type="checkbox" id="wd-apr" ${W.approveAll ? 'checked' : ''}> ☑ اعتمد العمولات الناطرة كلّها هلّق (${money(cp.pending)})</label>` : ''}
+        <div style="font-size:12px;font-weight:900;margin-bottom:6px;">شو بدّك تعمل بعمولاته؟</div>
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <button type="button" data-cm="debt" class="wd-cm" style="flex:1;border-radius:11px;padding:10px;font-family:inherit;font-weight:900;font-size:12px;cursor:pointer;">🟪 بتضلّ دين عليّ</button>
+          <button type="button" data-cm="box" class="wd-cm" style="flex:1;border-radius:11px;padding:10px;font-family:inherit;font-weight:900;font-size:12px;cursor:pointer;">💵 محصّلة — خلّاها معه</button>
+        </div>
+        <label style="font-size:11px;font-weight:800;color:#374151;">شو وصلك فعلاً؟ $</label>
+        <input type="number" inputmode="decimal" id="wd-rec" step="0.01" min="0" style="width:100%;box-sizing:border-box;border:2px solid #0e7490;border-radius:10px;padding:10px;font-family:inherit;font-size:18px;font-weight:900;text-align:center;color:#0e7490;margin:4px 0 8px;">
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <select id="wd-dest" style="flex:1;border:1.5px solid #e5e7eb;border-radius:10px;padding:8px;font-family:inherit;font-size:12px;font-weight:800;">
+            <option value="central">🏛️ للصندوق الرئيسي</option><option value="owner">👤 لجيبي (مسحوبات شخصية)</option>
+          </select>
+          <input type="text" id="wd-method" placeholder="الطريقة: كاش · شام كاش · حوالة" style="flex:1;min-width:0;border:1.5px solid #e5e7eb;border-radius:10px;padding:8px;font-family:inherit;font-size:12px;">
+        </div>
+        <input type="text" id="wd-note" placeholder="ملاحظتك (اختياري)" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:10px;padding:8px;font-family:inherit;font-size:12px;margin-bottom:8px;">
+        <label id="wd-pocket-l" style="display:none;gap:8px;align-items:center;font-size:12px;font-weight:800;margin-bottom:8px;"><input type="checkbox" id="wd-pocket"> الموظّف دفع الزيادة من جيبه (بتصير دين إلو عليك)</label>
+        <div id="wd-prev" style="background:#ecfeff;border:1.5px solid #a5f3fc;border-radius:12px;padding:10px 12px;font-size:12px;font-weight:800;color:#155e75;line-height:1.9;margin-bottom:10px;"></div>
         <div style="display:flex;gap:8px;">
-          <button id="st-go2" style="flex:2;background:#1a1a1a;color:#fff;border:none;border-radius:10px;padding:12px;font-family:inherit;font-weight:900;font-size:13px;cursor:pointer;">✅ تسجيل السحب</button>
-          <button onclick="document.getElementById('st-dlg').remove()" style="flex:1;background:#f3f4f6;color:#374151;border:none;border-radius:10px;padding:12px;font-family:inherit;font-weight:800;cursor:pointer;">إلغاء</button>
+          <button id="wd-go" style="flex:2;background:#1a1a1a;color:#fff;border:none;border-radius:10px;padding:12px;font-family:inherit;font-weight:900;font-size:13px;cursor:pointer;">✅ سجّل السحب</button>
+          <button id="wd-x" style="flex:1;background:#f3f4f6;color:#374151;border:none;border-radius:10px;padding:12px;font-family:inherit;font-weight:800;cursor:pointer;">لا تسحب هلّق</button>
         </div>
       </div>`;
     dialog(html);
+    const $ = (id) => document.getElementById(id);
+    $('wd-rec').value = r2(W.received).toFixed(2);
+    $('wd-x').onclick = () => $('st-dlg')?.remove();
+    let P = null;
+    const CASE = { full: 'سحب كامل', net: 'سحب ناقص العمولة', partial: 'سحب جزئي — الباقي بيضلّ بالصندوق', advance: 'سحب لقدّام (أكتر من الموجود)', advance_pocket: 'سحب لقدّام من جيب الموظّف', none: 'ما في سحب' };
     const upd = () => {
-      const a = parseFloat(document.getElementById('st-amt').value) || 0;
-      const left = d.cashBox - a;
-      document.getElementById('st-preview').innerHTML =
-        `يبقى بصندوقه: <b>${money(Math.max(0, left))}</b><br>` +
-        `عمولاته المستحقة: <b style="color:#D5001C;">${money(d.owed)}</b> — ${left >= d.owed - 0.01
-          ? 'مغطّاة من صندوقه ✓ (تُدفع له بالتسوية)'
-          : `<span style="color:#b45309;">غير مغطاة بالكامل: ${money(d.owed - Math.max(0, left))} تبقى بذمتك له</span>`}`;
+      W.approveAll = $('wd-apr') ? $('wd-apr').checked : false;
+      W.received = parseFloat($('wd-rec').value);
+      W.dest = $('wd-dest').value; W.employeePocket = $('wd-pocket').checked;
+      document.querySelectorAll('.wd-cm').forEach((x) => { const on = x.dataset.cm === W.commMode; x.style.background = on ? '#1a1a1a' : '#fff'; x.style.color = on ? '#fff' : '#111'; x.style.border = on ? '2px solid #1a1a1a' : '1.5px solid #e5e7eb'; });
+      P = window.GMTBoxOps.plan({ balance: box.balance, comm: cp }, W);
+      if (!P.ok) { $('wd-prev').innerHTML = '<span style="color:#dc2626;">' + esc(P.error) + '</span>'; $('wd-go').disabled = true; return; }
+      $('wd-go').disabled = false;
+      $('wd-net').innerHTML = row('= صافي عمولاته', money(P.netComm), '#D5001C');
+      $('wd-pocket-l').style.display = P.diff > 0 ? 'flex' : 'none';
+      const TN = { remit: 'تحويل للصندوق الرئيسي', drawing: 'مسحوبات شخصية', comm_box: 'عمولته اندفعت من الصندوق', emp_debt: 'دين للموظّف عليك (من جيبه)' };
+      $('wd-prev').innerHTML = `<div style="font-weight:900;">${CASE[P.caseId] || P.caseId} · المطلوب ${money(P.required)}</div>` +
+        (P.rows.length ? P.rows.map((x) => `• ${TN[x.type] || x.type}: <b>${money(Math.abs(x.amount))}</b>`).join('<br>') : '• ولا حركة') +
+        `<div style="border-top:1px dashed #67e8f9;margin:5px 0;"></div>الصندوق بعدها: <b style="color:${P.after.balance < 0 ? '#c2410c' : '#047857'};">${money(P.after.balance)}</b>${P.after.balance > 0 ? ' (معه للشركة)' : P.after.balance < 0 ? ' (الإدارة مدينة للنقطة — بيتسكّر من مبيعه الجاي)' : ''}` +
+        `<br>عمولاته بذمّتك: <b style="color:#D5001C;">${money(P.after.owed)}</b>` +
+        (P.warnings.length ? '<br><span style="color:#b45309;">⚠️ ' + P.warnings.map(esc).join('<br>⚠️ ') + '</span>' : '');
     };
-    document.getElementById('st-amt').oninput = upd; upd();
-    document.getElementById('st-go2').onclick = async () => {
-      if (S.busy) return; S.busy = true;
-      const btn = document.getElementById('st-go2'); btn.disabled = true; btn.textContent = 'جارٍ التسجيل…';
+    document.querySelectorAll('.wd-cm').forEach((x) => { x.onclick = () => { W.commMode = x.dataset.cm; if (W.commMode === 'box') { const p0 = window.GMTBoxOps.plan({ balance: box.balance, comm: cp }, Object.assign({}, W, { received: 0 })); $('wd-rec').value = r2(Math.max(0, p0.required)).toFixed(2); } else { $('wd-rec').value = r2(Math.max(0, box.balance)).toFixed(2); } upd(); }; });
+    ['wd-rec', 'wd-dest', 'wd-pocket', 'wd-apr'].forEach((id) => { const el = $(id); if (el) el.oninput = el.onchange = upd; });
+    upd();
+    $('wd-go').onclick = async () => {
+      if (S.busy || !P || !P.ok) return;
+      if (P.caseId === 'none') { $('st-dlg')?.remove(); return; }
+      S.busy = true;
+      const btn = $('wd-go'); btn.disabled = true; btn.textContent = 'جارٍ التسجيل…';
+      const done = [];
       try {
-        const amt = parseFloat(document.getElementById('st-amt').value) || 0;
-        const note = document.getElementById('st-note2').value.trim();
+        /* (ج) أدمنين بنفس الوقت: إعادة قراءة حركات الصندوق من الخادم قبل الكتابة */
+        const fresh = await window.sb('GET', `/rest/v1/branch_transfers?branch_key=eq.${encodeURIComponent(S.branchKey)}&select=*`);
+        if (Array.isArray(fresh)) {
+          const now = boxState(S.branchKey, fresh);
+          if (Math.abs(now.balance - box.balance) > 0.01) {
+            window.allTransfers = (window.allTransfers || []).filter((t) => t.branch_key !== S.branchKey).concat(fresh);
+            $('st-dlg')?.remove(); S.busy = false;
+            await say('تغيّر الصندوق من جهاز تاني (' + money(box.balance) + ' ⇐ ' + money(now.balance) + ') — راجع المعاينة من جديد');
+            render(); return doWithdraw(prefill);
+          }
+        }
+        const method = $('wd-method').value.trim(), note = $('wd-note').value.trim();
+        const tag = (t) => t + (method ? ' · ' + method : '') + (note ? ' · ' + note : '');
+        /* ① التسوية بالرقم الرسمي */
         const rec = await nextNo({
-          branch_key: S.branchKey, cashier_name: S.cashier || null, kind: 'withdraw',
-          period_from: S.from, period_to: S.to,
-          comm_total: 0, paid_amount: 0, withdraw_amount: amt,
-          cash_before: d.cashBox, cash_after: Math.max(0, d.cashBox - amt),
-          owed_after: d.owed, invoice_count: 0, note: note || null, created_by: 'admin',
+          branch_key: S.branchKey, cashier_name: S.cashier || null, kind: 'withdraw_bulk',
+          period_from: S.from, period_to: S.to, comm_total: P.netComm, paid_amount: P.stampComm ? P.netComm : 0,
+          withdraw_amount: r2(W.received), cash_before: box.balance, cash_after: P.after.balance, owed_after: P.after.owed,
+          invoice_count: 0, note: tag(CASE[P.caseId] || P.caseId), created_by: 'admin',
+          snapshot: { plan: P, box: box, comm: { approved: cp.approved, pending: cp.pending, held: cp.held, negative: cp.negative }, input: { commMode: W.commMode, approveAll: W.approveAll, dest: W.dest, pocket: W.employeePocket } },
         });
-        // حركة الصندوق بنفس جدول النظام (لتنعكس بكل الشاشات)
-        const t = await cashPost({
-          branch_key: S.branchKey, amount: amt,
-          note: 'سحب — ' + rec.settlement_no + (note ? ' · ' + note : ''),
-          transfer_date: today(), confirmed_by: 'admin',
-          settlement_id: rec.id, kind: 'withdraw',
-        }, { Prefer: 'return=representation' });
-        const row = Array.isArray(t) ? t[0] : t;
-        if (row && window.allTransfers) window.allTransfers.push(row);
-        document.getElementById('st-dlg')?.remove();
-        alert('✅ سُجّل السحب ' + rec.settlement_no + '\nالمبلغ: ' + money(amt) + '\nبقي بصندوقه: ' + money(Math.max(0, d.cashBox - amt)) + '\nبذمتك له عمولات: ' + money(d.owed));
+        done.push(rec.settlement_no);
+        /* ② اعتماد الناطرة (ذرّي: approved=is.false) */
+        let aprIds = cp.aprRows.map((c) => c.id);
+        if (P.approvePending && cp.penRows.length) {
+          const ids = cp.penRows.map((c) => c.id);
+          const res = await window.sb('PATCH', `/rest/v1/invoice_commissions?id=in.(${ids.join(',')})&or=(approved.is.false,approved.is.null)`, { approved: true, approved_at: new Date().toISOString() }, { Prefer: 'return=representation' });
+          const got = (Array.isArray(res) ? res : []).map((x) => x.id);
+          (window.allComm || []).forEach((c) => { if (got.map(String).includes(String(c.id))) { c.approved = true; c.approved_at = new Date().toISOString(); } });
+          aprIds = aprIds.concat(got);
+        }
+        const posted = [];
+        const put = async (x) => {
+          const kindNote = { comm_box: 'عمولة الموظّف اندفعت من الصندوق', remit: 'سحب للصندوق الرئيسي', drawing: 'مسحوبات شخصية من الصندوق', emp_debt: 'الموظّف دفع الزيادة من جيبه — دين إلو' }[x.type] || x.type;
+          const t = await cashPost({ branch_key: S.branchKey, type: x.type, kind: x.kind || 'withdraw', status: 'received', amount: r2(x.amount),
+            note: tag(kindNote + ' — ' + rec.settlement_no), transfer_date: today(), confirmed_by: 'admin', settlement_id: rec.id, method: method || null,
+            transfer_number: 'WD-' + rec.settlement_no + '-' + (posted.length + 1) });
+          const r0 = Array.isArray(t) ? t[0] : t; if (r0) { posted.push(r0); (window.allTransfers = window.allTransfers || []).push(r0); }
+        };
+        /* ③ comm_box + ختم العمولات */
+        for (const x of P.rows.filter((r) => r.type === 'comm_box')) {
+          await put(x);
+          if (aprIds.length) {
+            await stampRows(aprIds, rec.id);
+            try { await window.sb('PATCH', `/rest/v1/invoice_commissions?id=in.(${aprIds.join(',')})`, { paid_from: 'branch_box' }, { Prefer: 'return=minimal' }); } catch (_) { /* العمود اختياري */ }
+            (window.allComm || []).forEach((c) => { if (aprIds.map(String).includes(String(c.id))) { c.paid = true; c.settlement_id = rec.id; c.paid_from = 'branch_box'; } });
+          }
+        }
+        /* ④ remit/drawing ثمّ ⑤ emp_debt */
+        for (const x of P.rows.filter((r) => r.type === 'remit' || r.type === 'drawing')) await put(x);
+        for (const x of P.rows.filter((r) => r.type === 'emp_debt')) await put(x);
+        try { window.GMTAudit && GMTAudit.log && GMTAudit.log({ action: 'pos_withdraw', target: S.branchKey, detail: rec.settlement_no + ' · ' + P.caseId + ' · ' + money(W.received) }); } catch (_) {}
+        $('st-dlg')?.remove();
+        await say('✅ انسجّل ' + rec.settlement_no + '\n' + (CASE[P.caseId] || '') + '\nالواصل: ' + money(W.received) + '\nالصندوق بعدها: ' + money(P.after.balance) + '\nعمولاته بذمّتك: ' + money(P.after.owed));
         render();
-      } catch (e) { alert('تعذّر تسجيل السحب: ' + e.message); }
-      finally { S.busy = false; }
+      } catch (e) {
+        await say('تعذّر تكملة السحب' + (done.length ? ' (التسوية ' + done.join(' · ') + ' انسجّلت — راجعها قبل ما تعيد)' : '') + ':\n' + ((e && e.message) || e));
+        btn.disabled = false; btn.textContent = '✅ سجّل السحب';
+      } finally { S.busy = false; }
     };
   }
 
@@ -4147,6 +4252,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     document.getElementById('st-dlg')?.remove();
     const d = document.createElement('div');
     d.id = 'st-dlg';
+    d.setAttribute('data-gmt-modal', '');
     d.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;';
     d.innerHTML = `<div style="background:#fff;border-radius:16px;padding:16px;max-width:420px;width:100%;">${html}</div>`;
     document.body.appendChild(d);

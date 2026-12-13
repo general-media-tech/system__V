@@ -24,6 +24,7 @@
 | الفرع المُرسِل + الحوالة | `orders.html:7748` `TRANSFER_COS` + `transferCos()` `:7751` (+ أيّ شركة إلها مكاتب بالدليل) | المفتي · القدموس · مسارات (+بابل…) |
 | مفتاح الفرع الافتراضي بالإعدادات | `orders.html:7320` `SHIPFROM_CO_KEYS` (+ `SHIPFROM_SET_KEY` للمفتي `:7314`) | القدموس · مسارات |
 | قائمة الشركات بالنوافذ | `gmt-inbound.js:104` `CO_LIST` · `:493` (askNumber — نسخة تانية) | ٨ أسماء |
+| قائمة شركات نافذة الشحن | `orders.html:892–902` `<select id="ship-company">` (HTML ثابت) | ٩ أسماء — فيها «الأهلية» **مش موجودة** بـ`CO_LIST` · بتضلّ HTML ثابت بالمرحلة b (خارج النطاق — تغييرها بيمسّ قارئ الإيصال `shipCompanyFromReceipt`) |
 - `MUFTI_CO` `orders.html:7304` (٥٢ استعمال · ١١ منها `|| MUFTI_CO`): **مقبولة** — المفتي الأساسي بطلب المالك (البند نفسه).
 - اختبارات قائمة: `t_orders_company.js` · `t_ord_carrier_line.js` · `t_receipt_other.js` · `t_inbound*.js`.
 

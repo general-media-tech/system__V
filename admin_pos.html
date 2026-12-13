@@ -656,6 +656,16 @@ let allInvoices = [];
 window.GMT_OPLOG_BEFORE = Object.assign(window.GMT_OPLOG_BEFORE || {}, { invoices: function (id) { try { return allInvoices.find(function (i) { return String(i.id) === String(id); }) || null; } catch (e) { return null; } } });
 let allTransfers= [];
 let allComm     = [];
+/* (POS-S01e) `let` ما بتصير خاصّيّة على window ⇒ gmt-staff (الحساب الجاري والسحب) كان يشوف window.branches/allInvoices = undefined
+   ويقول «لا توجد فروع». مرايا حيّة (getter/setter) لنفس المتغيّرات — نفس المصفوفة، ولا نسخة. */
+(function () {
+  try {
+    Object.defineProperty(window, 'branches',     { configurable: true, get: function () { return branches; },     set: function (v) { branches = v; } });
+    Object.defineProperty(window, 'allInvoices',  { configurable: true, get: function () { return allInvoices; },  set: function (v) { allInvoices = v; } });
+    Object.defineProperty(window, 'allTransfers', { configurable: true, get: function () { return allTransfers; }, set: function (v) { allTransfers = v; } });
+    Object.defineProperty(window, 'allComm',      { configurable: true, get: function () { return allComm; },      set: function (v) { allComm = v; } });
+  } catch (_) {}
+})();
 /* (٨ ت — تدقيق المطابقة) عمولةُ الفاتورة = **مجموعُ صفوفها**. نقطة البيع تكتب صفّاً لكل بند، وكانت هذه الصفحة
    تقرأ أوّلَ صفٍّ فقط (`find`) ⇒ تعرض عمولة البند الأوّل، و«✓ موافقة» تعتمده وحده وتُسقط الفاتورة من «بانتظار
    مراجعتك» والباقي معلّق إلى الأبد (ثبت بالتشغيل: [(5,true),(7,false)]). الآن كل قراءةٍ لعمولة فاتورةٍ تمرّ هنا. */
@@ -3298,7 +3308,7 @@ function renderTransfers() {
     const _cash = window.GMTCash ? GMTCash.expected(bInvs, bTrans) : null;
     const transferred = _cash ? _cash.transferred : bTrans.reduce((s,t) => s + (Number(t.amount)||0), 0);
     const netAfterComm  = sales - commTotal;
-    const pendingNoComm = _cash ? _cash.expected : Math.max(0, sales - transferred);
+    const pendingNoComm = _cash ? (_cash.balance != null ? _cash.balance : _cash.expected) : Math.max(0, sales - transferred);   /* (POS-S01e) بإشارته */
     const pendingComm   = Math.max(0, pendingNoComm - commTotal);
     return { b, sales, commTotal, transferred, netAfterComm, pendingNoComm, pendingComm, bTrans };
   });
@@ -3314,7 +3324,7 @@ function renderTransfers() {
       </div>
       <button class="btn btn-red btn-sm" onclick="openNewTransferModal()">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-        تسجيل ترحيل
+        💵 سحب من صندوق
       </button>
     </div>
 
@@ -3331,8 +3341,8 @@ function renderTransfers() {
               </div>
             </div>
             <div style="text-align:left;flex-shrink:0;">
-              <div style="font-size:20px;font-weight:900;color:${d.pendingNoComm>0?'var(--warning)':'var(--success)'};">${d.pendingNoComm.toFixed(2)}$</div>
-              <div style="font-size:10px;color:var(--text3);">قيد التحصيل</div>
+              <div style="font-size:20px;font-weight:900;color:${d.pendingNoComm>0?'var(--warning)':d.pendingNoComm<0?'#c2410c':'var(--success)'};">${d.pendingNoComm.toFixed(2)}$</div>
+              <div style="font-size:10px;color:var(--text3);">${d.pendingNoComm<0?'الإدارة سحبت قبل المبيع':'قيد التحصيل'}</div>
             </div>
           </div>
           <!-- تفاصيل قابلة للطي -->
@@ -3350,7 +3360,7 @@ function renderTransfers() {
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn btn-red btn-sm" style="flex:1;"
                 onclick="openPartialCollectModal('${d.b.key_name}','${escH(d.b.display_name)}',${d.pendingNoComm},${d.commTotal})">
-                💰 تحصيل
+                💵 سحب من الصندوق
               </button>
             </div>
             <!-- آخر الترحيلات -->
@@ -3378,6 +3388,8 @@ function toggleBranchDetail(id) {
 }
 
 function openPartialCollectModal(branchKey, branchName, pendingFull, commTotal) {
+  /* (POS-S01e) كلّ سحب من صندوق الفرع بيمرق من نافذة السحب الجماعي الوحيدة (الحالات الأربع + العمولة + المعاينة) */
+  if (window.GMTSettlements && window.GMTBoxOps) { GMTSettlements.open(branchKey); return GMTSettlements.doWithdraw(); }
   document.getElementById('modal-title').textContent = `💰 تحصيل — ${branchName}`;
   document.getElementById('modal-body').innerHTML = `
     <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:12px;margin-bottom:14px;">
@@ -3480,6 +3492,7 @@ ${note?`<b>ملاحظة:</b> ${note}`:''}
 }
 
 function openNewTransferModal() {
+  if (window.GMTSettlements && window.GMTBoxOps) { const bk = (typeof activeBranch !== 'undefined' && activeBranch && activeBranch !== 'all') ? activeBranch : ((window.branches || [])[0] || {}).key_name; GMTSettlements.open(bk); return GMTSettlements.doWithdraw(); }
   // يفتح نافذة التحصيل الجزئي بدون فرع محدد
   document.getElementById('modal-title').textContent = 'تسجيل ترحيل يدوي';
   const visBranches = branches.filter(b => !isExcludedBranch(b.key_name));
