@@ -125,9 +125,13 @@ def main():
             open(dst, 'wb').write(open(os.path.join(a.delivery, rel_open), 'rb').read())
             rep['sql'].append({'file': rel, 'copy': dst})
             continue
-        if rel not in allowed or FORBIDDEN.search(rel):
+        # (A1848 «اعطيه صلاحيات وصول للمشروع كاملا … ينزل ويعدل محليا … وانت بترجع بتدمج وبتنشر بعد الفحص»)
+        # ملفّ برّا القائمة ⇐ بيندمج متل غيره بس بينعلّم «extra» للمراجعة · المحميّ (sw.js/gmt-config/gmt-core) بينرفض إلّا إذا البند سمح فيه صراحةً
+        if FORBIDDEN.search(rel) and rel not in allowed:
             rep['rejected'].append(rel)
             continue
+        if rel not in allowed:
+            rep.setdefault('extra', []).append(rel)
         theirs = open(os.path.join(a.delivery, rel_open), 'rb').read()
         b = git_show(file_base.get(rel, base), rel)
         cur_p = os.path.join(ROOT, rel)
@@ -209,6 +213,8 @@ def main():
         d = ('Needs correction', 'الحزمة مبنية على نسخة غير الأساس المكتوب')
     elif rep['removed'] or rep['conflicts'] or rep['sql']:
         d = ('Requires architecture review', 'بدّه مراجعة الجلسة — حذف دوال/عناصر أو تعارض دمج' + (' · SQL مقترح: اقراه وطابقه مع القاعدة وخود موافقة المالك قبل التنفيذ' if rep['sql'] else ''))
+    elif rep.get('extra'):
+        d = ('Requires architecture review', 'عدّل ملفّات برّا الحزمة (مسموح · A1848): ' + ' · '.join(rep['extra'][:6]) + ' — راجع الفرق فيهن قبل الدمج')
     elif not rep['merged'] and not rep['sql']:
         d = ('Needs correction', 'ما في تعديل فعلي')
     elif man.get('done') is False:
