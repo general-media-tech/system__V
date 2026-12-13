@@ -1625,8 +1625,8 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     var DEF = [
       { k: 'homs', ar: 'حمص', b: 0, t: 0, s: 0, o: 0 }, { k: 'daraa', ar: 'درعا', b: 1, t: 1, s: 1, o: 1 },
       { k: 'haleb', ar: 'حلب', b: 1, t: 1, s: 1, o: 2 }, { k: 'kurani', ar: 'الكوراني', b: 0, t: 0, s: 0, o: 3 },
-      { k: 'fakhouri', ar: 'الفاخوري', b: 1, t: 1, s: 0, o: 5 }, { k: 'hny_sbyl', ar: 'هاني سبيل', b: 1, t: 1, s: 0, o: 11 },
-      { k: 'sarmada', ar: 'هاني اعظمية', b: 1, t: 1, s: 0, o: 12 },
+      { k: 'fakhouri', ar: 'الفاخوري', b: 1, t: 1, s: 0, o: 5 }, { k: 'hny_sbyl', ar: 'هاني سبيل', b: 0, t: 0, s: 0, o: 11 },
+      { k: 'sarmada', ar: 'هاني اعظمية', b: 0, t: 0, s: 0, o: 12 },   /* سكّروا مع حمص وبضاعتهن صارت بحلب (A1777) — 13 ك1 */
       { k: 'germany', ar: 'ألمانيا', b: 1, t: 1, s: 1, o: 20 }, { k: 'china', ar: 'الصين', b: 1, t: 1, s: 1, o: 21 }
     ];
     var COLORS = { haleb: '#d5001c', homs: '#15803d', daraa: '#1d4ed8', kurani: '#b45309', fakhouri: '#7c3aed', hny_sbyl: '#0e7490', sarmada: '#be185d', germany: '#334155', china: '#b91c1c' };
