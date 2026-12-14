@@ -1,6 +1,6 @@
 # حزم Claude العادي — الجرد (INV) · المكوّنات المشتركة (SH) · إدارة نقاط البيع (ADMIN)
 
-> ثلاث حزم، ٢٣ بنداً. كلّ بند **عرض/قراءة فقط**: لا حساب مال، لا قيود محاسبية، لا كتابة بالصندوق، لا DDL، لا RLS، لا حذف بيانات.
+> ثلاث حزم، ٢٧ بنداً. كلّ بند **عرض/قراءة فقط**: لا حساب مال، لا قيود محاسبية، لا كتابة بالصندوق، لا DDL، لا RLS، لا حذف بيانات.
 > طلب المالك: «حزم فيها بنود كتير (حوالي ٢٠ بالحزمة) مو ١–٢». المصدر: `docs/الخطط/حسب_الأداة.md` (أقسام INV · SH · ADMIN + «📥 دفعة المالك A1844») و`docs/studies/*`.
 
 ## ١. قواعد عامّة (اقرأها مرّة، تنطبق على كلّ بند)
@@ -79,6 +79,8 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 | SH-X07 | SH | `data-gmt-modal` لـgmt-browser و gmt-phomemo | الاثنين + `t_tool_charter.js` | S |
 | SH-X08 | SH | `data-gmt-modal` لـgmt-sticker و gmt-learn | الاثنين + `t_tool_charter.js` | S |
 | SH-X09 | SH | `data-gmt-modal` لواجهة كاميرا gmt-scan | `gmt-scan.js` + `t_tool_charter.js` | M |
+| SH-X10 | SH | وحدة تنسيق المبالغ والتواريخ النقيّة `GMTFmt` (SH-D08) | `gmt-fmt.js` + `t_fmt_core.js` (جديدان) | S |
+| SH-X11 | SH | وحدة ترجمة أخطاء الشبكة/القاعدة للعربي `GMTApiErr` (SH-D08) | `gmt-apierr.js` + `t_apierr_core.js` (جديدان) | S |
 | ADM-X01 | ADMIN | اختبار: أدوات الأدمن مخفيّة عن الموظّف (ADMIN-F04b) | `t_admin_tools_hidden_from_staff.js` (جديد) | S |
 | ADM-X02 | ADMIN | `confirm/alert` الأصلية ⇐ GMTAsk/toast | `admin_pos.html` + `t_admin_b2.js` | S |
 | ADM-X03 | ADMIN | إيموجي مسرّبة بـplaceholder/title | `admin_pos.html` + `t_admin_b2.js` | S |
@@ -664,6 +666,69 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 ---
 
 # حزمة C — إدارة نقاط البيع (ADMIN)
+
+### SH-X10 — وحدة تنسيق المبالغ `GMTFmt` (نقيّة · عرض فقط)
+
+**كلام المالك / الخطّة:** SH-D08 «GMTFmt.money بدل ٢١ helper» — كلّ شاشة بتكتب `toFixed(2)+'$'` بشكل مختلف.
+
+**الملفّات (جديدة):** `gmt-fmt.js` · `tests/harness/t_fmt_core.js`
+**للقراءة بس:** `gmt-debts.js:166` (`money`) · `gmt-buyplans.js:30` · `gmt-dist.js:30` · `gmt-balance.js:22` · `gmt-lists.js:17` · `admin_pos.html:8221` (`money(v, currency)`) · `gmt-salefeed.js` (نمط UMD) · `tests/harness/t_salefeed_core.js` (نمط اختبار نقيّ)
+
+**الوضع الحالي (verified):** ما في `GMTFmt` بالمشروع. ٢١+ دالّة `money/fmt/usd` متفرّقة بصيغ مختلفة: `r2(v).toFixed(2)+'$'` (debts) · `'$'+n.toFixed(2)` (buyplans) · `'$'+Math.round(n).toLocaleString('en-US')` (dist) · `fmt(Math.round(n))+'$'` (balance) · `n.toFixed(2)+' '+cur` (admin_pos).
+
+**الخطوات:**
+1. UMD بنمط `gmt-salefeed.js` حرفياً (`global.GMTFmt` + `module.exports`). **بلا DOM، بلا شبكة، بلا تعديل أيّ ملفّ موجود.**
+2. `GMTFmt.round2(v)` ⇒ `Math.round(Number(v) * 100) / 100` (غير رقم ⇒ `NaN`) — **نفس تقريب `GMTCash`** (لا تستعمل `toFixed` للتقريب).
+3. `GMTFmt.money(v, o)`: `o = { cur:'$', pos:'after', dec:2, group:false, sign:false }`:
+   - `cur`: `'$'` (الافتراضي) · `'€'` · `'SYP'` · `'USD'` · أيّ نصّ.
+   - `pos`: `'after'` ⇒ `250.00$` (وللعملات النصّية `250.00 SYP` بمسافة) · `'before'` ⇒ `$250.00`.
+   - `dec`: `2` · `0` · `'auto'` (صحيح بلا كسر، وإلّا ٢ خانة).
+   - `group:true` ⇒ فواصل آلاف إنكليزية `1,234.50`.
+   - `sign:true` ⇒ `+`/`−` (الناقص `−` U+2212) قبل الرقم؛ الصفر بلا إشارة.
+   - مدخل غير رقميّ/`null`/`''`/`NaN`/`Infinity` ⇒ النصّ `'—'`.
+   - الأرقام لاتينيّة دائماً (`0-9`) — مو عربية-هندية.
+4. `GMTFmt.num(v, dec)` ⇒ الرقم بلا عملة بنفس قواعد التقريب (`dec` افتراضي ٢).
+5. `tests/harness/t_fmt_core.js` (نمط `t_salefeed_core.js`، **node نقيّ**) ≥ ١٦ حالة: `money(250)`=`250.00$` · `money(1.005)`=`1.01$`؟ (**اكتب ما يعطيه `Math.round(1.005*100)/100` فعلاً — تحقّق بـnode وسجّله**) · `money(-6, {sign:true})`=`−6.00$` · `money(6,{pos:'before'})`=`$6.00` · `money(278,{dec:'auto'})`=`278$` · `money(278.5,{dec:'auto'})`=`278.50$` · `money(1234.5,{group:true})`=`1,234.50$` · `money(5,{cur:'SYP'})`=`5.00 SYP` · `money(null)`/`money('abc')`/`money(NaN)`=`—` · `money('12.3')`=`12.30$` · `money(0,{sign:true})`=`0.00$` · `round2` لقيم سالبة.
+
+**ممنوع:** DOM · شبكة · حساب مال (هاد **عرض فقط** — لا تستعمله لجمع أو مقارنة) · لمس `gmt-core.js` · استبدال أيّ `money` موجودة (الاعتماد = جلسة لاحقاً).
+**القبول:** `node tests/harness/t_fmt_core.js` ⇒ `ALL PASS` **عندك** (بيشتغل بلا متصفّح) · `node tests/harness/syntax.js` نظيف.
+**المزالق:** `toFixed` بيقرّب غلط بقيم زي 1.005 ⇒ استعمل `round2` أوّلاً ثمّ `toFixed(dec)` · المفتاح `−` (U+2212) مو `-` · الصفر السالب `-0` ⇒ `0.00` بلا إشارة.
+**الحجم:** S
+
+### SH-X11 — وحدة ترجمة الأخطاء `GMTApiErr` (نقيّة)
+
+**كلام المالك / الخطّة:** SH-D08 «يترجم 409/403/400 بالعربي — بند ١٤» — رسائل `HTTP 409` و`23505` بتطلع للموظّف بالإنكليزي أو بنصّ خام.
+
+**الملفّات (جديدة):** `gmt-apierr.js` · `tests/harness/t_apierr_core.js`
+**للقراءة بس:** `pos.html:2720` (`gmtIsDupErr`) · `gmt-sync.js:239` (`CONFLICT_MSG`) · `gmt-salefeed.js` (نمط UMD) · `t_salefeed_core.js`
+
+**الوضع الحالي (verified):** ما في مترجم موحّد. `pos.html:2721` بيكشف التكرار بـ`/23505|duplicate key|HTTP 409/i`؛ `gmt-sync.js` عنده رسالة تعارض وحدة.
+
+**الخطوات:**
+1. UMD بنمط `gmt-salefeed.js` (`global.GMTApiErr`)، بلا DOM/شبكة.
+2. `GMTApiErr.explain(input)`: `input` = `{ status, text, error, code }` (أيّ منها اختياريّ؛ `text` = جسم الردّ كنصّ/JSON، `error` = `Error`/نصّ). بيترجع `{ kind, msg, retry }`:
+   - بالأولويّة من **رمز Postgres/PostgREST** إن لقيته بالنصّ (`23505` أو `duplicate key`) ثمّ من `status`:
+   - `23505` أو `409` بنصّ «duplicate» ⇒ `kind:'dup'` · «هالسجلّ انسجّل من قبل» · `retry:false`
+   - `409` بغيرها ⇒ `kind:'conflict'` · «سبقك تعديل تاني — حدّث وجرّب» · `retry:false`
+   - `23503` ⇒ `kind:'ref'` · «هالسجلّ مرتبط بسجلّ تاني — ما فيك تغيّره هلّق»
+   - `23502` ⇒ `kind:'bad'` · «في حقل ناقص»
+   - `22P02` أو `400` ⇒ `kind:'bad'` · «في قيمة غير صالحة — راجع الحقول»
+   - `42501` أو `403` ⇒ `kind:'perm'` · «ما عندك صلاحية لهالعمليّة»
+   - `401` ⇒ `kind:'auth'` · «انتهت الجلسة — سجّل دخولك من جديد»
+   - `404` ⇒ `kind:'missing'` · «ما لقيته — يمكن انحذف»
+   - `413` ⇒ `kind:'size'` · «الملفّ كبير — صغّره وجرّب»
+   - `429` ⇒ `kind:'rate'` · «طلبات كتيرة — استنّى شوي» · `retry:true`
+   - `5xx` ⇒ `kind:'server'` · «مشكلة بالخادم — جرّب بعد شوي» · `retry:true`
+   - `status` = 0 أو `Failed to fetch`/`NetworkError`/`ERR_` بالنصّ ⇒ `kind:'net'` · «ما في اتصال — جرّب لمّا يرجع النت» · `retry:true`
+   - غير هيك ⇒ `kind:'unknown'` · «صار خطأ غير متوقّع» + `retry:false`.
+3. `GMTApiErr.isDup(input)` ⇒ `explain(input).kind === 'dup'` (يغطّي نفس `gmtIsDupErr`: `23505` · `duplicate key` · `HTTP 409`).
+4. **لا تعرض نصّاً تقنياً خاماً بالرسالة** (ولا اسم جدول/عمود) — المستودع عامّ والرسالة بتطلع للموظّف.
+5. `tests/harness/t_apierr_core.js` (node نقيّ) ≥ ١٦ حالة: `{status:409,text:'duplicate key value violates unique constraint'}` ⇒ dup · `{status:409,text:'{"code":"23505"}'}` ⇒ dup · `{status:409,text:'conflict'}` ⇒ conflict · `{error:'HTTP 409'}` ⇒ يلقطها (نصّ فقط) · `{status:403,text:'{"code":"42501"}'}` ⇒ perm · `{status:401}` ⇒ auth · `{status:400}` ⇒ bad · `{error:'Failed to fetch'}` ⇒ net retry · `{status:503}` ⇒ server retry · `{status:429}` ⇒ rate · `{}`/`null`/`undefined` ⇒ unknown بلا رمي · كلّ `msg` عربي (regex عربي) وخالٍ من `23505`/`HTTP`/`SQL`.
+
+**ممنوع:** DOM · شبكة · تعديل أيّ ملفّ موجود (الاعتماد لاحقاً) · رمي استثناء على أيّ مدخل.
+**القبول:** `node tests/harness/t_apierr_core.js` ⇒ `ALL PASS` **عندك** · `syntax.js` نظيف.
+**المزالق:** `409` اللي عليه `23505` لازم يتصنّف dup مو conflict · الأولويّة للرمز مو للـstatus (PostgREST بيرجع 409 لعدّة أسباب) · `JSON.parse` بـtry/catch.
+**الحجم:** S
 
 ### ADM-X01 — اختبار: أدوات الأدمن مخفيّة عن الموظّف (ADMIN-F04b)
 
