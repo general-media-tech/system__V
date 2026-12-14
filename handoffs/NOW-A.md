@@ -31,6 +31,9 @@
 | STO | 5 (1.2) | 8 (4.0) | – | 2 |
 بنود للجلسة نفسها (مال/كتابة صندوق/DDL): POS-S01b · POS-S01k · INV-F02 · INV-F07 · SH-F11 · ORD-F14. التفاصيل: `python3 tools/ctx_brief.py --tasks` و`data/command_center.json` (مفتاح `tools[].items[]`).
 
+### ✅ الفرز انعمل (a122 · غير منشور · غير مُكومَت)
+- النتيجة: `docs/الخطط/فرز_عادي_مقابل_CC.md` (مولَّد من `data/command_center.json`). ٤٣ بند خارجي جاهز بتذاكر · تجاوز سقف ٦٠٪ بالأوردرات (٦٨٪) · تصحيحات حالة مطلوبة: SH-F17 (منفَّذ a121) · STO-F03/F30 (`markdone` بـPKG-0011) · PKG-0042 (مدموج a114 والسجلّ «رجعت بتعليمات تصحيح»).
+
 ### معلّق بعد الفرز (بالترتيب)
 1. POS-S01k (تقفيل أسبوع/شهر + حارس): `handoffs/patches/POS-S01k_close.py` + اختبار `t_pos_month_close.js` يُكتب · POS-S01b دفتر الإدارة.
 2. تسليمات GPT (POS-S01g/j/l/m): المالك بيرفعها ⇐ `python3 tools/cc_review_delivery.py --zip <ملفّ> --brief`.
