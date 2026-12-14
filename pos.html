@@ -1280,7 +1280,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261214a122"></script>
+<script src="gmt-staff.js?v=20261214a123"></script>
 <script src="gmt-custledger.js?v=20261127b47"></script>
 <script src="gmt-quotes.js?v=20261207a56"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
@@ -1493,6 +1493,15 @@ window.GMT_FEATURES = [
           </button>
           <button class="hdr-more-item" id="gmt-adminscan-menu" style="display:none" data-hint="امسح منتجات وأجهزة متعددة ثم اختر إجراءً؛ لا يغيّر المخزون مباشرة." onclick="closeHdrMoreMenu();openAdminScanner()">📡 ماسح الأدمن</button>
           <button class="hdr-more-item" id="gmt-scantransfer-menu" style="display:none" data-hint="انقل منتجات بين فرعين بقراءة الباركود ثم أنشئ فاتورة النقل عبر المسار المعتمد." onclick="closeHdrMoreMenu();openScanTransfer()">🔁 نقل بالمسح</button>
+          <!-- (A1842 · بلاغ المالك 14 ك1) «سجلّ حركة الصندوق مو ظاهر ولا اله أثر ولا في هيك زرّ — عرفته من شو الجديد» ⇐ كان جوّا «إحصائيات الفرع» المخفيّة؛ هلّق مدخلان مباشران -->
+          <button class="hdr-more-item" id="gmt-cashlog-menu" data-hint="سجلّ كلّ حركات صندوقك: بعت للإدارة · عمولات · تصحيحات · وبالطريق." onclick="closeHdrMoreMenu();openSendRemit('log')">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"/></svg>
+            🧾 سجلّ حركات صندوقي
+          </button>
+          <button class="hdr-more-item" id="gmt-sendremit-menu" data-hint="سجّل إنّك بعتّ مصاري للإدارة (شام كاش · حوالة) مع صورة التحويل." onclick="closeHdrMoreMenu();openSendRemit()">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            📤 بعت للإدارة
+          </button>
           <button class="hdr-more-item" data-hint="تقرير الأكثر مبيعاً والراكد في فرعك." onclick="closeHdrMoreMenu();openProductsReport()">
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
             تقرير المنتجات (مبيعاً/راكد)
@@ -5298,7 +5307,7 @@ async function _posUploadCashReceipt(file) {
   if (!r.ok) throw new Error('تعذّر رفع صورة التحويل (HTTP ' + r.status + ')');
   return path;
 }
-async function openSendRemit() {
+async function openSendRemit(mode) {
   if (!branch || !branch.key) { showToast('اختر الفرع وسجّل الدخول أوّلاً', 'err'); return; }
   const old = document.getElementById('gmt-send-remit'); if (old) old.remove();
   const w = document.createElement('div');
@@ -5378,7 +5387,8 @@ async function openSendRemit() {
     } catch (e) { $('sr-err').textContent = String(e && e.message || e).slice(0, 160); }
     finally { btn.disabled = false; btn.textContent = '📤 سجّل إنّي بعت'; }
   };
-  refresh();
+  /* (بلاغ 14 ك1) من «🧾 سجلّ حركات صندوقي» بالقائمة ⇐ ينزل للسجلّ بعد ما يتعبّى */
+  refresh().then(() => { if (mode === 'log') { const l = $('sr-log'); if (l && l.scrollIntoView) l.scrollIntoView({ block: 'start' }); } });
 }
 window.openSendRemit = openSendRemit;
 
