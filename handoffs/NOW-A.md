@@ -34,6 +34,9 @@
 ### ✅ الفرز انعمل (a122 · غير منشور · غير مُكومَت)
 - النتيجة: `docs/الخطط/فرز_عادي_مقابل_CC.md` (مولَّد من `data/command_center.json`). ٤٣ بند خارجي جاهز بتذاكر · تجاوز سقف ٦٠٪ بالأوردرات (٦٨٪) · تصحيحات حالة مطلوبة: SH-F17 (منفَّذ a121) · STO-F03/F30 (`markdone` بـPKG-0011) · PKG-0042 (مدموج a114 والسجلّ «رجعت بتعليمات تصحيح»).
 
+### ✅ a122: POS-S01k مطبَّق محلّياً (غير منشور — خطّة POS-S01 ما خلصت)
+- طُبّق `handoffs/patches/POS-S01k_close.py` (`gmt-staff.js` أزرار 🗓️ تقفيل أسبوع/🔒 قفل شهر + `gmt-core.js` حارس `GMTCashTx.post`) + `tests/harness/t_pos_month_close.js` ١١/١١ · بوّابات syntax/t_owner_patterns/t_wn_try/t_tool_charter ✅ · t_pos_reverse/cash_feed/send_remit/boxops_plan ✅. **ما انرفع VERSION ولا بطاقة ولا push.** بقي من S01k بالدراسة: عمود الربح/«بلا كلفة» بـ`buildStatement` (admin_pos) + شارة «تعديل خلفي». الجاي: POS-S01b.
+
 ### معلّق بعد الفرز (بالترتيب)
 1. POS-S01k (تقفيل أسبوع/شهر + حارس): `handoffs/patches/POS-S01k_close.py` + اختبار `t_pos_month_close.js` يُكتب · POS-S01b دفتر الإدارة.
 2. تسليمات GPT (POS-S01g/j/l/m): المالك بيرفعها ⇐ `python3 tools/cc_review_delivery.py --zip <ملفّ> --brief`.

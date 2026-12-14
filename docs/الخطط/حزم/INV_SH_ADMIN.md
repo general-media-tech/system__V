@@ -68,6 +68,8 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 | INV-X07 | INV | حارس: قوائم الفروع الخام (INV-F06c) | `t_branch_lists_static.js` (جديد) | S |
 | INV-X08 | INV | تقرير فرق الأوردر مقابل العمود (INV-F15b) | `tools/audit/po_transit_report.js` + `t_po_transit_report.js` (جديدين) | M |
 | INV-X09 | INV | إيموجي مسرّبة بالجرد (attributes + حوارات) | `inventory.html` + `t_inv_emoji_attrs.js` | S |
+| INV-X10 | INV | ترحيل قوائم الفروع الخامّة بملفّات B إلى `GMTBranch` (INV-F06b) ⚠️ بعد موافقة B | `purchase.html` · `store.html` · `gmt-staff.js` · `gmt-pricereview.js` · `مراجعة_الأسعار_والمشتريات.html` + `t_branch_registry.js` | M |
+| INV-X11 | INV | نافذة «سبب العجز» لحظة اعتماد التسوية (INV-D06d) | `gmt-reconcile.js` · `gmt-balance.js` + `t_inv_deficit_reason.js` | M |
 | SH-X01 | SH | اختبار فكّ قفل الصوت (SH-D10a) | `t_sound_unlock.js` (جديد) | S |
 | SH-X02 | SH | شريط تفعيل الصوت بلا إيموجي (SH-D10b) | `gmt-sound.js` + `t_sound_unlock.js` | S |
 | SH-X03 | SH | حارس إيموجي صفحات الزبائن (SH-D15) | `t_no_emoji_icons.js` (جديد) | S |
@@ -85,7 +87,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 
 **الحزم (ما بتتشارك ملفّات ⇐ بتشتغل بالتوازي):**
 
-- **حزمة A — INV (٩):** `inventory.html` · `bridge.html` · `gmt-reconcile.js` · `gmt-prodmoves.js` · `tools/audit/` + اختبارات جديدة.
+- **حزمة A — INV (١١):** `inventory.html` · `bridge.html` · `gmt-reconcile.js` · `gmt-prodmoves.js` · `tools/audit/` + اختبارات جديدة.
 - **حزمة B — SH (٩):** `gmt-sound.js` · `store/track_order/guarantee/search/site/hiring.html` · `gmt-browser/phomemo/sticker/learn/scan.js` · `t_tool_charter.js` + اختبارات جديدة.
 - **حزمة C — ADMIN (٥):** `admin_pos.html` · `t_admin_b2.js` + اختبارات جديدة.
 
@@ -399,6 +401,55 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 
 **مزالق:** `GMTAsk.alert` بتعيد Promise — لا تحطّ `return alert(...)` بدالّة بتتوقّع قيمة.
 **حجم:** S
+
+---
+
+### INV-X10 — ترحيل قوائم الفروع الخامّة بملفّات الجلسة B إلى `GMTBranch` (INV-F06b)
+
+> ⚠️ **بيلمس ملفّات الجلسة B** (`purchase.html` · `store.html`) ⇒ **ما بينبعت إلا بعد موافقة B** (`PLAN-B` «📨 مرفوعة إلك»). `store.html` كمان بتلمسه SH-X04 ⇒ دفعتين منفصلتين مو بنفس الوقت. بعد INV-X07 (الحارس).
+
+**الوضع الحالي (مفحوص ١٤ ك١ على commit الحيّ):** القوائم الخامّة موجودة بالأسطر: `purchase.html:1173` (`ALL_BR_STATIC`) و`:1579` (كوراني بالسقوط) · `store.html:3898` · `gmt-staff.js:3356` (`lbl`) · `gmt-pricereview.js:17` (`LOCAL`) · `مراجعة_الأسعار_والمشتريات.html:73` (`BR`). الأرقام ±٣٠.
+
+**كلام المالك:** «كوراني احذفها نهائيا هاتي سبيل واعظمية وفاخوري حاليا اخفيهم من الجدول» (س1145)
+**الملفّات (تعديل):** `purchase.html` · `store.html` · `gmt-staff.js` · `gmt-pricereview.js` · `مراجعة_الأسعار_والمشتريات.html` · `tests/harness/t_branch_registry.js`
+**للقراءة بس:** `gmt-core.js` (`GMTBranch` :1556–1697 — قراءة فقط) · `gmt-deep-inspector.js` (النمط :74) · `system_tools.html` (النمط :532) · `tests/harness/h.js` · `tests/harness/README.md`
+**الخطوات:**
+  1. `purchase.html:1173` ⇒ `const ALL_BR_STATIC = (window.GMTBranch && GMTBranch.keys) ? GMTBranch.keys('audit') : ['germany','china','haleb','homs','daraa','kurani','sarmada','fakhouri','hny_sbyl'];` (السقوط يبقى حرفياً — للتصفير بأعمدة موجودة).
+  2. `purchase.html:1574` السقوط: إذا `window.GMTBranch` ⇒ `allBranches = GMTBranch.list('local').map(b => ({ key_name: b.key, display_name: b.name, icon: '🏪' }))`؛ وإلّا القائمة الحاليّة **بلا** `kurani` و`sarmada`.
+  3. `purchase.html:5062` احذف سطر الخريطة الخامّة بعد `GMTBranch.label` واستبدله بـ`return (b && (b.display_name||b.label)) || k;`.
+  4. `store.html:3898` ⇒ `let keys = (window.GMTBranch && GMTBranch.keys) ? GMTBranch.keys('local') : ['homs','daraa','haleb','kurani','sarmada','fakhouri'];` (القراءة الحيّة من `inv_columns` بعدها تبقى كما هي).
+  5. `gmt-staff.js:3356` `lbl(k)` ⇒ بعد `b.display_name` جرّب `window.GMTBranch && GMTBranch.label(k)` قبل الخريطة الحاليّة؛ واترك الخريطة سقوطاً (مع «(بالطريق)» للعبور كما هي).
+  6. `gmt-pricereview.js:17` ⇒ `var LOCAL = (global.GMTBranch && global.GMTBranch.keys) ? global.GMTBranch.keys('audit').filter(function (k) { return TRANSIT.indexOf(k) < 0; }) : [ …القائمة الحاليّة… ]` (عرّف `TRANSIT` قبله).
+  7. `مراجعة_الأسعار_والمشتريات.html:73` ⇒ `var BR = Object.assign({ …الحاليّة… }, (window.GMTBranch && GMTBranch.names) ? GMTBranch.names('audit') : {});` ثمّ أعد إضافة لاحقة «(بالطريق)» لـgermany/china.
+  8. أضف لـ`t_branch_registry.js` (القسم الساكن) فحصاً لكلّ ملفّ: `purchase.html` يحتوي `ALL_BR_STATIC = (window.GMTBranch` · `store.html` يحتوي `GMTBranch.keys('local')` · `gmt-staff.js` يحتوي `GMTBranch.label` · `gmt-pricereview.js` يحتوي `GMTBranch.keys('audit')` · `مراجعة_الأسعار_والمشتريات.html` يحتوي `GMTBranch.names`.
+**ممنوع:** تعديل `gmt-core.js` · حذف عمود/فرع من القاعدة · تغيير `inv_columns` · تغيير `tools/store_stock_sync.js` (Node بلا GMTBranch — يقرأ القاعدة أوّلاً) · إزالة أيّ سقوط (كلّ نداء محميّ بـ`window.GMTBranch &&`).
+**القبول:** `node tests/harness/t_branch_registry.js` ALL PASS (القديم + الجديد) · `node tests/harness/syntax.js` · `node tests/harness/scan_hidden.js` · `t_purchase*` و`t_store*` الموجودة بلا فشل جديد (شغّل `ls tests/harness | grep -E "t_(purchase|store)_"` واذكر النتيجة).
+**مزالق:** `gmt-pricereview.js` بيتحمّل بلا DOM أحياناً (`global`) — استعمل `global.GMTBranch` مش `window` · ترتيب `ALL_BR_STATIC` بيأثّر على ترتيب أعمدة الطباعة (:5830) — `keys('audit')` مرتّب بـ`sort_order` وهذا مقبول.
+**حجم:** M
+
+---
+
+### INV-X11 — نافذة «سبب العجز» لحظة اعتماد التسوية (INV-D06d)
+
+> بلا قرار مالك: **العتبة بتنقرا من `gmt_settings.inv_deficit_alert` — غيابها = ما في نافذة أبداً** (ما في رقم افتراضي بالكود). المالك بيحدّدها لاحقاً بدون تعديل كود.
+
+**الوضع الحالي (مفحوص بالقاعدة ١٤ ك١ — SELECT فقط):** الدالّة `gmt_stock_loss_classify(p_ids bigint[], p_reason text, p_note text, p_by text)` موجودة · الأسباب المسموحة بقيد CHECK = `damaged · ship_break · transfer_loss · personal · gift · entry_error · unknown` (نفس مفاتيح `GMTBalance.LOSS`) · جدول `gmt_stock_loss_reasons` بلا قيد فريد على `move_id` (فهرس `gmt_slr_move (move_id, id DESC)` ⇒ **آخر صفّ لكلّ حركة هو المعتمد**، التصنيف المكرّر مقبول) · `stock_moves.ref_id` = رقم فاتورة التسوية (`TRF-xxxxx`) بنوعَي `ref_type` = `transfer` / `transfer_out`. التسوية بتحفظ `deficit_number` بـ`gmt-reconcile.js` ≈`:341`.
+
+**كلام المالك:** اقتراح ④ «عند اعتماد تسوية بعجز > حدّ (قطع/قيمة) يصل إشعار + يُطلب سبب من القائمة» (الخطّ٤ §٦-٤) — **ينفَّذ بس بعد ما b و c يصيروا ✅**
+**الملفّات (تعديل):** `gmt-reconcile.js` · `gmt-balance.js` · `tests/harness/t_inv_deficit_reason.js` (جديد)
+**للقراءة بس:** `gmt-trust.js` (نمط النوافذ `data-gmt-modal`) · `gmt-ask.js` · `docs/دستور_الأداة_الجديدة.md` · `tests/harness/h.js` · `tests/harness/README.md` · `tests/harness/t_inv_cycle_count.js` (نمط فتح المطابقة)
+**الخطوات:**
+  1. `gmt-balance.js`: صدّر القائمة بلا تغييرها: `global.GMTBalance = { open, close, LOSS: LOSS, lossName: lossName }` (`:331`).
+  2. `gmt-reconcile.js`: دالّة نقيّة `deficitOver(items, th, costOf)` ⇒ `{ qty, usd, over }` حيث `qty = Σ|diff|` للنقص، `usd = Σ|diff|×كلفة` للي إلهم كلفة فقط، `over = qty >= th.qty || (th.usd > 0 && usd >= th.usd)`؛ صدّرها `GMTReconcile._deficitOver` للاختبار.
+  3. العتبة: اقرأ `gmt_settings?key=eq.inv_deficit_alert&select=value` (JSON `{qty, usd}`)؛ غيابها/خطأ ⇒ **لا نافذة** (لا عتبة مخترعة).
+  4. بعد `save({status:'applied', … deficit_number: dNum …})` الناجح (:340) وإذا `dNum && over`: اقرأ `stock_moves?ref_id=eq.<dNum>&delta=lt.0&select=id,item_name,delta` ثمّ `gmt_stock_loss_reasons?move_id=in.(<ids>)&select=move_id` واستثنِ المصنَّف.
+  5. افتح نافذة (`data-gmt-modal` · Esc/✕ · ٣٩٠px): «🔻 عجز X قطعة (≈Y$) — شو السبب؟» · `<select>` من `GMTBalance.LOSS` (نفس المفاتيح) · ملاحظة اختياريّة · «💾 حفظ السبب» ⇒ `POST rpc/gmt_stock_loss_classify {p_ids, p_reason, p_note, p_by: ctx.operator||'الأدمن'}` ⇒ `audit('stock_loss_classify', …)` · «لاحقاً بالموازنة» يسكّر بلا كتابة.
+  6. فشل الحفظ ⇒ رسالة واضحة والتسوية تضلّ مطبَّقة (لا rollback).
+  7. `tests/harness/mock.py` **موجود فيه** `gmt_stock_loss_classify` (سطر ≈736) — **لا تعدّله**؛ بالاختبار اقرأ الصفوف من `/__dump` (`gmt_stock_loss_reasons`).
+**ممنوع:** تعديل منطق `apply`/`GMTStock.rebuild`/النسخة الاحتياطيّة · جعل السبب شرطاً للاعتماد · قائمة أسباب ثانية (استعمل `GMTBalance.LOSS` حصراً) · عتبة افتراضيّة بالكود · أيّ PATCH على `stock_moves` · لمس `gmt-core.js`.
+**القبول:** `t_inv_deficit_reason.js`: (أ) نقيّ: `_deficitOver` ٦ حالات (تحت/فوق بالقطع · فوق بالدولار · بلا كلفة ⇒ قطع بس · زيادة بس ⇒ صفر · عتبة usd=0 مطفأة) (ب) متصفّح على المحاكي: زرع `gmt_settings` + منتجات + جرد `stock_counts` مسودة بعجز ٥ ⇒ اعتماد ⇒ النافذة تطلع بخيارات = `GMTBalance.LOSS` ⇒ اختيار «تالف» ⇒ صفوف `gmt_stock_loss_reasons` = عدد حركات العجز (ج) بلا إعداد العتبة ⇒ ما في نافذة (د) عجز تحت العتبة ⇒ ما في نافذة · و`t_inv_cycle_count` · `t_tool_charter` · `syntax.js` بلا فشل جديد.
+**مزالق:** `GMTAuth.ask('sovereign')` بيطلب كلمة سرّ — بالمحاكي استعمل `H.ADMIN_INIT` (حساب أدمن بيعدّي) · `gmt-balance.js` ممكن ما يكون محمَّل بنفس الصفحة ⇒ إذا `!global.GMTBalance` حمّله بـ`<script>` ديناميكي أو اقرأ القائمة بعد تحميله؛ لا تنسخ القائمة.
+**حجم:** M
 
 ---
 
