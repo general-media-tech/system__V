@@ -5377,8 +5377,19 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     return r;
   }
   /* send(body) → Promise<{ok, status, text, data}> ؛ يعيد المحاولة بتعديلٍ واحد لكلّ علّة معروفة */
+  /* (POS-S01k) حارس الشهر المقفول: حركة صندوق بتاريخ شهر مقفول لهالفرع ⇐ مرفوضة (التصحيح بتاريخ الشهر الحالي) */
+  function lockedMonth(row) {
+    try {
+      var L = window.__gmtCashLocks && row && window.__gmtCashLocks[row.branch_key];
+      if (!L || !L.length) return null;
+      var m = String(row.transfer_date || row.created_at || '').slice(0, 7);
+      return m && L.indexOf(m) >= 0 ? m : null;
+    } catch (_) { return null; }
+  }
   async function post(send, row, opts) {
     opts = opts || {};
+    var lk = lockedMonth(row);
+    if (lk) return { ok: false, locked: lk, text: '🔒 شهر ' + lk + ' مقفول — سجّل التصحيح بتاريخ الشهر الحالي' };
     var body = opts.raw ? Object.assign({}, row) : fill(row);
     var res, moved = {};
     for (var n = 0; n < 8; n++) {
@@ -5406,7 +5417,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     }
     return res;
   }
-  window.GMTCashTx = { fill: fill, post: post, uniq: uniq };
+  window.GMTCashTx = { fill: fill, post: post, uniq: uniq, lockedMonth: lockedMonth };
 })();
 
 /* ═══ GMTBoxOps — مخطّط السحب من صندوق نقطة البيع (POS-S01d · A1804/A1806/A1807 · مراجعة A1829) ═══
