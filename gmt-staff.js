@@ -3912,13 +3912,13 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
             <button onclick="GMTSettlements.doSettle()" style="flex:2;min-width:170px;background:linear-gradient(135deg,#D5001C,#8a000d);color:#fff;border:none;border-radius:11px;padding:12px;font-family:inherit;font-weight:900;font-size:13px;cursor:pointer;">
               🧾 تسوية الفترة (${money(d.periodOwed)})
             </button>
-            <button onclick="GMTSettlements.doWithdraw()" style="flex:1;min-width:130px;background:#1a1a1a;color:#fff;border:none;border-radius:11px;padding:12px;font-family:inherit;font-weight:900;font-size:13px;cursor:pointer;">
+            <button id="gmt-withdraw-btn" onclick="GMTSettlements.doWithdraw()" style="flex:1;min-width:130px;background:#1a1a1a;color:#fff;border:none;border-radius:11px;padding:12px;font-family:inherit;font-weight:900;font-size:13px;cursor:pointer;">
               💵 سحب من الصندوق
             </button>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-            <button onclick="GMTSettlements.closePeriod('week')" style="flex:1;min-width:130px;background:#eef2ff;color:#3730a3;border:1.5px solid #c7d2fe;border-radius:11px;padding:10px;font-family:inherit;font-weight:900;font-size:12.5px;cursor:pointer;">🗓️ تقفيل أسبوع</button>
-            <button onclick="GMTSettlements.closePeriod('month')" style="flex:1;min-width:130px;background:#fff7ed;color:#9a3412;border:1.5px solid #fed7aa;border-radius:11px;padding:10px;font-family:inherit;font-weight:900;font-size:12.5px;cursor:pointer;">🔒 اقفل الشهر</button>
+            <button id="gmt-closeweek-btn" onclick="GMTSettlements.closePeriod('week')" style="flex:1;min-width:130px;background:#eef2ff;color:#3730a3;border:1.5px solid #c7d2fe;border-radius:11px;padding:10px;font-family:inherit;font-weight:900;font-size:12.5px;cursor:pointer;">🗓️ تقفيل أسبوع</button>
+            <button id="gmt-closemonth-btn" onclick="GMTSettlements.closePeriod('month')" style="flex:1;min-width:130px;background:#fff7ed;color:#9a3412;border:1.5px solid #fed7aa;border-radius:11px;padding:10px;font-family:inherit;font-weight:900;font-size:12.5px;cursor:pointer;">🔒 اقفل الشهر</button>
           </div>
 
           <!-- سجل العمولات المشمولة -->
