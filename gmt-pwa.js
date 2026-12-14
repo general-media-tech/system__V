@@ -99,9 +99,9 @@
     updPct = Math.max(updPct, Math.min(100, p));
     var b = document.getElementById('gmt-upd-bar'), t = document.getElementById('gmt-upd-pct');
     if (b) b.style.width = updPct.toFixed(1) + '%';
-    if (t) t.textContent = Math.floor(updPct) + '%';
+    if (t) { var nv = Math.floor(updPct) + '%'; if (t.textContent !== nv) { t.textContent = nv; t.classList.remove('gu-tick'); void t.offsetWidth; t.classList.add('gu-tick'); } }
     var seg = document.querySelectorAll('#gmt-upd-ov .gu-seg'), on = Math.round(updPct / 10);
-    for (var i = 0; i < seg.length; i++) seg[i].style.background = i < on ? '#D5001C' : '#e5e7eb';
+    for (var i = 0; i < seg.length; i++) { seg[i].style.background = i < on ? '#D5001C' : '#e5e7eb'; seg[i].classList.toggle('gu-cur', i === on && updPct < 100); }
   }
   /* (A1849 «حط الانترو الفيديو» — تصميم GMT_splash_demo.mp4 حرفياً: كرت اللوجو · عنوان المرحلة · شارة حمرا · النسبة + الشريط المقسّم · التذييل) */
   var UPD_STAGES = [
@@ -116,8 +116,11 @@
     var m = null; for (var i = 0; i < UPD_STAGES.length; i++) if (UPD_STAGES[i][0].test(txt || '')) { m = UPD_STAGES[i]; break; }
     var T = document.getElementById('gmt-upd-title'), S = document.getElementById('gmt-upd-sub'), P = document.getElementById('gmt-upd-pill'), L = document.getElementById('gmt-upd-lbl');
     if (!m) { if (S) S.textContent = txt; return; }
-    if (T && T.textContent !== m[1]) { T.textContent = m[1]; T.classList.remove('gu-in'); void T.offsetWidth; T.classList.add('gu-in'); if (S) { S.classList.remove('gu-in'); void S.offsetWidth; S.classList.add('gu-in'); } }
-    if (S) S.textContent = m[2]; if (P) { P.textContent = '● ' + m[3]; P.style.color = m[3] === 'لا يوجد اتصال' ? '#b45309' : '#D5001C'; P.style.borderColor = m[3] === 'لا يوجد اتصال' ? '#fcd34d' : '#fecaca'; }
+    if (T && T.textContent !== m[1]) {
+      T.classList.remove('gu-in'); if (S) S.classList.remove('gu-in'); T.classList.add('gu-out'); if (S) S.classList.add('gu-out');
+      setTimeout(function () { T.textContent = m[1]; if (S) S.textContent = m[2]; T.classList.remove('gu-out'); void T.offsetWidth; T.classList.add('gu-in'); if (S) { S.classList.remove('gu-out'); S.classList.add('gu-in'); } }, 170);
+    }
+    if (S && !(T && T.classList.contains('gu-out'))) S.textContent = m[2]; if (P) { P.textContent = '● ' + m[3]; P.style.color = m[3] === 'لا يوجد اتصال' ? '#b45309' : '#D5001C'; P.style.borderColor = m[3] === 'لا يوجد اتصال' ? '#fcd34d' : '#fecaca'; }
     if (L) L.textContent = m[3];
   }
   try { navigator.serviceWorker.addEventListener('message', function (e) {
@@ -171,14 +174,15 @@
       /* (seq A1812 «هذا يصير شريط تقدم مع نسبة») شريط تقدّم + نسبة بدل الدائرة: بيتقدّم مع تخزين ملفّات النسخة الجديدة
          (رسائل gmt-upd-progress من sw.js) وإلّا بيمشي لحاله لحدّ ٩٠٪ · ١٠٠٪ لحظة ما تجهز النسخة وترجع الصفحة */
       o.style.background = 'radial-gradient(120% 70% at 50% 30%,#fff 0%,#f6f7f9 70%,#eef0f3 100%)'; o.style.justifyContent = 'space-between'; o.style.gap = '0';
-      var segs = ''; for (var k = 0; k < 10; k++) segs += '<span class="gu-seg" style="flex:1;height:4px;border-radius:9px;background:#e5e7eb"></span>';
+      var segs = ''; for (var k = 0; k < 10; k++) segs += '<span class="gu-seg" style="flex:1;height:4px;border-radius:9px;background:#e5e7eb;transition:background .5s ease"></span>';
       var ver = ''; try { var sc = document.querySelector('script[src*="gmt-pwa.js?v="]'); ver = sc ? (sc.getAttribute('src').split('v=')[1] || '') : ''; } catch (_) {}
       o.innerHTML =
         '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 20px;width:100%;max-width:460px">' +
-          '<div id="gmt-upd-card" style="width:148px;height:148px;border-radius:34px;background:#fff;box-shadow:0 18px 50px rgba(15,18,25,.12),0 2px 6px rgba(15,18,25,.06);display:flex;align-items:center;justify-content:center;overflow:hidden">' +
-            '<img src="logo.png" alt="GMT" style="width:118px;height:auto" onerror="this.style.display=\'none\'"></div>' +
-          '<div id="gmt-upd-title" style="font-weight:900;font-size:19px;color:#0f1219;margin-top:8px;text-align:center">جاري البحث عن تحديثات…</div>' +
-          '<div id="gmt-upd-sub" style="font-weight:600;font-size:13px;color:#64748b;text-align:center;max-width:320px">لحظات ونعرف إن كان هناك جديد</div>' +
+          '<div style="position:relative;width:148px;height:148px;display:flex;align-items:center;justify-content:center"><i class="gu-ring"></i><i class="gu-ring" style="animation-delay:1.2s"></i><i class="gu-ring" style="animation-delay:2.4s"></i><i class="gu-dot" style="left:12%;animation-delay:.2s"></i><i class="gu-dot" style="left:55%;animation-delay:1.3s"></i><i class="gu-dot" style="left:84%;animation-delay:2.2s"></i>' +
+          '<div id="gmt-upd-card" style="position:relative;width:148px;height:148px;border-radius:34px;background:#fff;box-shadow:0 18px 50px rgba(15,18,25,.12),0 2px 6px rgba(15,18,25,.06);display:flex;align-items:center;justify-content:center;overflow:hidden">' +
+            '<img src="logo.png" alt="GMT" style="width:118px;height:auto" onerror="this.style.display=\'none\'"></div></div>' +
+          '<div id="gmt-upd-title" class="gu-in" style="font-weight:900;font-size:19px;color:#0f1219;margin-top:8px;text-align:center">جاري البحث عن تحديثات…</div>' +
+          '<div id="gmt-upd-sub" class="gu-in" style="font-weight:600;font-size:13px;color:#64748b;text-align:center;max-width:320px">لحظات ونعرف إن كان هناك جديد</div>' +
           '<span id="gmt-upd-pill" style="font-weight:800;font-size:12px;color:#D5001C;background:#fff;border:1px solid #fecaca;border-radius:99px;padding:4px 12px">● بحث عن تحديثات</span>' +
           '<div id="gmt-upd-stage" style="display:none">جاري التحقّق من النسخة…</div>' +
         '</div>' +
@@ -187,7 +191,7 @@
             '<span id="gmt-upd-lbl" style="font-weight:800;font-size:13px;color:#475569">بحث عن تحديثات</span>' +
             '<span id="gmt-upd-pct" style="font-weight:900;font-size:26px;color:#0f1219;font-variant-numeric:tabular-nums;direction:ltr">0%</span></div>' +
           '<div style="height:6px;background:#e5e7eb;border-radius:99px;overflow:hidden;direction:ltr">' +
-            '<div id="gmt-upd-bar" class="gmtUpdBar" style="height:100%;width:0%;background:#D5001C;border-radius:99px;transition:width .3s ease"></div></div>' +
+            '<div id="gmt-upd-bar" class="gmtUpdBar" style="height:100%;width:0%;background:#D5001C;border-radius:99px;transition:width .7s cubic-bezier(.22,.8,.3,1)"></div></div>' +
           '<div style="display:flex;gap:5px;margin-top:8px;direction:ltr">' + segs + '</div>' +
           '<div style="text-align:center;margin-top:16px;font-weight:900;font-size:10.5px;letter-spacing:.14em;color:#94a3b8;direction:ltr">GMT SYSTEM · GENERAL MEDIA TECH</div>' +
           '<div style="text-align:center;margin-top:3px;font-size:11px;color:#94a3b8;direction:ltr"><span style="color:' + (navigator.onLine === false ? '#f59e0b' : '#16a34a') + '">●</span> ' + (navigator.onLine === false ? 'غير متصل' : 'متصل') + (ver ? ' · Version ' + ver : '') + '</div>' +
@@ -201,11 +205,21 @@
         '@keyframes guShine{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}' +
         '@keyframes guPulse{0%,100%{opacity:1}50%{opacity:.45}}' +
         '@keyframes guIn{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}' +
-        '#gmt-upd-card{animation:guFloat 3.2s ease-in-out infinite,guHalo 2.4s ease-out infinite}' +
+        '@keyframes guRing{0%{transform:scale(.9);opacity:.34}100%{transform:scale(3.1);opacity:0}}' +
+        '@keyframes guDot{0%{transform:translateY(40px) scale(.6);opacity:0}25%{opacity:.85}100%{transform:translateY(-150px) scale(1.1);opacity:0}}' +
+        '@keyframes guTick{0%{transform:scale(1.18);color:#D5001C}100%{transform:none}}' +
+        '@keyframes guOut{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}' +
+        '@keyframes guCur{0%,100%{opacity:1}50%{opacity:.35}}' +
+        '@keyframes guPop{0%{transform:scale(.88);opacity:0}100%{transform:none;opacity:1}}' +
+        '.gu-ring{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:50%;border:1.5px solid rgba(213,0,28,.35);pointer-events:none;animation:guRing 3.6s ease-out infinite}' +
+        '.gu-dot{position:absolute;bottom:20%;width:6px;height:6px;border-radius:50%;background:#D5001C;pointer-events:none;animation:guDot 3.4s ease-in infinite}' +
+        '#gmt-upd-pct.gu-tick{animation:guTick .35s ease-out}#gmt-upd-title.gu-out,#gmt-upd-sub.gu-out{animation:guOut .17s ease-in both}.gu-seg.gu-cur{animation:guCur .9s ease-in-out infinite}' +
+        '#gmt-upd-card{animation:guPop .6s cubic-bezier(.2,.9,.3,1.2) both,guFloat 3.2s ease-in-out .6s infinite,guHalo 2.4s ease-out .6s infinite}' +
         '#gmt-upd-bar{position:relative;overflow:hidden}#gmt-upd-bar::after{content:"";position:absolute;top:0;bottom:0;width:38%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:guShine 1.5s linear infinite}' +
         '#gmt-upd-pill{animation:guPulse 1.6s ease-in-out infinite}#gmt-upd-title.gu-in,#gmt-upd-sub.gu-in{animation:guIn .45s ease both}' +
-        '#gmt-upd-ov[data-stuck] #gmt-upd-card,#gmt-upd-ov[data-stuck] #gmt-upd-bar::after,#gmt-upd-ov[data-stuck] #gmt-upd-pill{animation:none}' +
-        '@media (prefers-reduced-motion:reduce){#gmt-upd-card,#gmt-upd-bar::after,#gmt-upd-pill{animation:none !important}}'; document.head.appendChild(st); } catch (_) {}
+        '#gmt-upd-ov[data-stuck] #gmt-upd-card,#gmt-upd-ov[data-stuck] #gmt-upd-bar::after,#gmt-upd-ov[data-stuck] #gmt-upd-pill,#gmt-upd-ov[data-stuck] .gu-ring,#gmt-upd-ov[data-stuck] .gu-dot{animation:none}' +
+        /* (A1856 «الانترو شاشة ثابتة مانها فيديو … بدي تحافظ على الحركة») «تقليل الحركة» بالجهاز كان يلغي كلّ شي ⇐ هلّق بيلغي الطفو بس والباقي (حلقات · لمعة · نبض · نقاط) يضلّ شغّال */
+        '@media (prefers-reduced-motion:reduce){#gmt-upd-card{animation:guPop .6s ease both !important}}'; document.head.appendChild(st); } catch (_) {}
       setUpd(updPct || 2); updLog('start');
     }
     if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
