@@ -550,7 +550,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-carrierstmt.js?v=20261205a41" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261202b59"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261205a30"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
-  <script src="gmt-staff.js?v=20261215b153"></script>
+  <script src="gmt-staff.js?v=20261215b154"></script>
   <script src="gmt-podocs.js?v=20261212a97b"></script><!-- (POS-S01f) إيصال «📤 بعت للإدارة» من التخزين الخاصّ -->
   <script src="gmt-custledger.js?v=20261127b47"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
@@ -1402,6 +1402,10 @@ function renderOverview() {
   // (2026-08-26) الصندوق موحّد عبر GMTCash — يُصحّح إضافة المصاريف واحتساب total بدل المقبوض
   const pending       = window.GMTCash ? GMTCash.expected(invs, trans).expected : Math.max(0, totalSales - totalTransf);
   const totalComm     = comms.filter(c=>!c.paid).reduce((s,c)=>s+(Number(c.amount)||0), 0);
+  /* (ORD-F31 · المالك B1930 «مبلغ مجمَّد») عرض بس: فواتير «آجل (شحن)» اللي لسّا ما انقبضت — موجودة وبانتظار الاستلام/الترحيل، ما دخلت الصندوق */
+  const _fz = invs.filter(i => /آجل/.test(String(i.sale_type||'')) && /شحن/.test(String(i.sale_type||'')) && !(Number(i.total) < 0))
+                  .map(i => (Number(i.total)||0) - (Number(i.paid_amount)||0) - (Number(i.paid_external)||0)).filter(v => v > 0.004);
+  const frozenCard = _fz.length ? `<div class="ov-card" style="border-color:#c4b5fd;background:#f5f3ff;" title="مبلغ بفواتير آجلة (شحن) وبانتظار الاستلام/التحصيل — ما دخل الصندوق بعد"><div class="val" style="color:#6d28d9;">${_fz.reduce((x,v)=>x+v,0).toFixed(2)}$</div><div class="lbl">🧊 مجمَّد</div><div class="sub">${_fz.length} فاتورة بانتظار الاستلام</div></div>` : '';
 
   /* Per-branch breakdown
      🔴 (2026-10-03 · قرار المالك ق١١ · الصورة ٣٧) كان `branches.map(…)` على
@@ -1468,6 +1472,7 @@ function renderOverview() {
         <div class="lbl">إجمالي المبيعات</div>
         <div class="sub">${invs.length} فاتورة</div>
       </div>
+      ${frozenCard}
       <div class="ov-card warn">
         <div class="val">${pending.toFixed(2)}$</div>
         <div class="lbl">غير مُرحَّل</div>
@@ -8124,7 +8129,7 @@ renderOffers = function(){
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b153"></script>
+<script src="gmt-whatsnew.js?v=20261215b154"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
