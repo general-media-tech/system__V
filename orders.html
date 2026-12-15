@@ -166,7 +166,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-invoice-tpl.js?v=20261213a114" defer></script>
 <script src="gmt-suggest.js?v=20261212a94"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-staff.js?v=20261215b147"></script>
+  <script src="gmt-staff.js?v=20261215b148"></script>
 
 
 <!-- ════════ HEADER ════════ -->
@@ -303,10 +303,14 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
         </button>
         <!-- (2026-08-26) بطاقة الشهر الكبيرة أُزيلت — صار لها زر «الملخّص الشهري» ضمن الأزرار العلوية -->
         <div id="stats-detail" class="hidden space-y-3">
-            <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
                 <button type="button" data-stat-tab="pending" class="bg-white p-4 rounded-2xl card-shadow border-r-4 border-gray-300 flex justify-between items-center w-full text-right" title="اضغط ⇐ أوردرات هالمرحلة">
                     <div><p class="text-[10px] font-bold text-gray-400">قيد التجهيز</p></div>
                     <p id="sumPending" class="text-xl font-black text-gray-600">$0</p>
+                </button>
+                <button type="button" data-stat-tab="prepared" class="bg-white p-4 rounded-2xl card-shadow border-r-4 border-indigo-400 flex justify-between items-center w-full text-right" title="اضغط ⇐ أوردرات هالمرحلة">
+                    <div><p class="text-[10px] font-bold text-gray-400">محضّرة · بانتظار الشحن</p></div>
+                    <p id="sumPrepared" class="text-xl font-black text-indigo-600">$0</p>
                 </button>
                 <button type="button" data-stat-tab="shipped" class="bg-white p-4 rounded-2xl card-shadow border-r-4 border-yellow-400 flex justify-between items-center w-full text-right" title="اضغط ⇐ أوردرات هالمرحلة">
                     <div><p class="text-[10px] font-bold text-gray-400">في الطريق</p></div>
@@ -1960,7 +1964,7 @@ function render() {
     const branchTot  = {};
     const companyTot = {};
     const companyFrom = {};   // (TASK-0203) الشركة ⇒ فرع الحوالة (senderFilterKey) ⇒ { v, n }
-    let sumP=0, sumS=0, sumD=0, sumC=0, sumR=0, sumRA=0;
+    let sumP=0, sumPr=0, sumS=0, sumD=0, sumC=0, sumR=0, sumRA=0;
     const now = Date.now();
     const LATE_SHIPPED   = 5 * 86400000; // 5 أيام في الطريق
     const LATE_DELIVERED = 3 * 86400000; // 3 أيام بانتظار التحصيل
@@ -1992,7 +1996,8 @@ function render() {
         else if (groups[o.status]) groups[o.status].push(o);
         /* (TASK-0166) الجاري ⇒ ما بقي للتحصيل (المحصَّل مسبقاً خارجه) · المكتمل ⇒ قيمة الأوردر كاملة (87 إن زادت الأجور) */
         const p = orderDue(o);
-        if (o.status==='pending' || o.status==='prepared') sumP += p;   /* (A1916 «اللي تجهّز وبانتظار الشحن ما انحسب · شي ضايع») المحضّرة بانتظار الشحن كانت خارج كلّ المجاميع ⇐ صارت ضمن «قيد التجهيز» وبالمجموع الكلي */
+        if (o.status==='pending')   sumP += p;
+        if (o.status==='prepared')  sumPr += p;   /* (A1916 «ما في مربع للمجهّزة بانتظار الشحن») المحضّرة كانت خارج كلّ المجاميع ⇒ مربع مستقلّ + داخلة بالمجموع الكلّي */
         if (o.status==='shipped'   && !_retA) sumS += p;   // (TASK-A0532) المرتجع القائم يُجمع في «قيد الإرجاع» لا «في الطريق»
         if (o.status==='delivered' && !_retA) sumD += p;
         if (o.status==='completed') sumC += orderValue(o);
@@ -2045,11 +2050,12 @@ function render() {
     if (clearBtn) clearBtn.classList.toggle('hidden', !fCompany && !fBranch && !fSend && !fTransfer);
 
     // إجمالي غير محصّل
-    const grand = sumP + sumS + sumD + sumR + sumRA;   // (TASK-A0532) المرتجع القائم خرج من sumS/sumD إلى sumRA — المجموع نفسه
+    const grand = sumP + sumPr + sumS + sumD + sumR + sumRA;   // (TASK-A0532) المرتجع القائم خرج من sumS/sumD إلى sumRA — المجموع نفسه
     setText('grandTotal',  '$' + grand.toLocaleString());
     /* (seq B1047 «عملت مرتجع بس ما نزل من المجموع») بقاعدة seq 187 يبقى المرتجع في المجموع حتى «✅ استلمناه» — يُقال ذلك تحت المجموع بدل أن يبدو خطأً */
     { const n = document.getElementById('grandRetNote'); if (n) { const v = sumR + sumRA; n.style.display = v ? '' : 'none'; n.textContent = v ? 'منها مرتجعات لم نستلمها بعد: $' + v.toLocaleString() + ' — تخرج حين تضغط «استلمناه»' : ''; } }
     setText('sumPending',  '$' + sumP.toLocaleString());
+    setText('sumPrepared', '$' + sumPr.toLocaleString());
     setText('sumShipped',  '$' + sumS.toLocaleString());
     setText('sumDelivered','$' + sumD.toLocaleString());
     setText('sumCompleted','$' + sumC.toLocaleString());
@@ -12310,7 +12316,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b147"></script>
+<script src="gmt-whatsnew.js?v=20261215b148"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
