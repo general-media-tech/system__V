@@ -1290,7 +1290,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b143"></script>
+<script src="gmt-staff.js?v=20261215b142"></script>
 <script src="gmt-custledger.js?v=20261127b47"></script>
 <script src="gmt-quotes.js?v=20261207a56"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
@@ -10818,7 +10818,7 @@ function renderDailyCloseModal() {
   /* (POS-D05 · F7 «مطابقة بسند القبض») GMTCash.expected = المقبوض + التحصيلات − المُرحّل − مصاريف الصندوق: البطاقة كانت تنسى «التحصيلات» فما بتجمع. كلّ الأرقام من GMTCash نفسه (مصدر واحد) */
   const _dcRaw = (box.balance != null) ? Number(box.balance) : (Number(box.cashReceived) || 0) + (Number(box.collected) || 0) - (Number(box.transferred) || 0) - (Number(box.cashExpenses) || 0);
   const _dcNotes = (Number(box.external) > 0.004 ? '<div style="font-size:11px;color:#526077;margin:-4px 0 10px;">ℹ️ مقبوض خارج الدرج (شام كاش/حوالة): ' + ((Number(box.external) || 0).toFixed(2)) + ' $ — داخل المبيعات ومو داخل الدرج</div>' : '')
-    + (_dcRaw < -0.004 ? '<div style="font-size:12px;font-weight:800;color:#b45309;margin:-4px 0 10px;">ℹ️ رصيد الصندوق ' + _dcRaw.toFixed(2) + ' $ (سالب) = الإدارة سحبت قبل المبيع (دين على الإدارة للنقطة) · المتوقّع بالدرج 0 — راجع الترحيلات والمصاريف إذا مو متوقّع</div>' : '')
+    + (_dcRaw < -0.004 ? '<div style="font-size:12px;font-weight:800;color:#b45309;margin:-4px 0 10px;">⚠️ تحذير: الرصيد الحسابي ' + _dcRaw.toFixed(2) + ' $ (سالب) والمتوقّع معروض 0 — راجع الترحيلات والمصاريف</div>' : '')
     + ((_dcData.warn && _dcData.warn.length) ? '<div style="font-size:12px;font-weight:800;color:#b91c1c;margin:-4px 0 10px;">⚠️ تحذير: تعذّر جلب ' + _dcData.warn.join(' و') + ' — أرقامها بالملخّص 0</div>' : '');
   const f = (n) => (Number(n)||0).toFixed(2) + ' $';
   const old = document.getElementById('daily-close-modal'); if (old) old.remove();
@@ -10859,7 +10859,6 @@ function renderDailyCloseModal() {
         <input id="dc-counted" type="number" step="0.01" inputmode="decimal" placeholder="عُدّ الدرج وأدخل المبلغ" oninput="dcUpdateVariance()"
                style="width:100%;padding:13px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:16px;font-weight:800;font-family:inherit;text-align:center;">
         <div id="dc-variance" style="text-align:center;margin:12px 0;font-size:15px;font-weight:900;color:#5b6472;">— أدخل الكاش المعدود —</div>
-        <div id="dc-decide" style="display:none;"></div>
         <textarea id="dc-note" rows="2" placeholder="ملاحظة (اختياري)…" style="width:100%;padding:10px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;font-family:inherit;resize:none;margin-bottom:12px;"></textarea>
         <div style="display:flex;gap:8px;">
           <button id="dc-save" onclick="saveDailyClose()" style="flex:1;background:#0f766e;color:#fff;border:none;border-radius:12px;padding:13px;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;">حفظ التقفيل وطباعته</button>
@@ -10875,27 +10874,14 @@ function dcCell(label, val, color) {
     <div style="font-size:10px;color:#5b6472;font-weight:700;margin-bottom:2px;">${label}</div>
     <div style="font-size:15px;font-weight:900;color:${color};">${val}</div></div>`;
 }
-/* (POS-S01l · A1806 «فبيتسجل علي كسر او دين») مصير العجز — بوضع الأدمن بس: كسر على الشركة · على الموظّف · اتركه */
-let _dcDecision = '';
-function _dcIsAdmin() { try { return sessionStorage.getItem('gmt_admin_mode') === '1'; } catch (_) { return false; } }
-function dcPick(k) { _dcDecision = (_dcDecision === k ? '' : k); dcUpdateVariance(); }
-function dcRenderDecide(deficit) {
-  const box = document.getElementById('dc-decide'); if (!box) return;
-  if (!(deficit > 0.0049) || !_dcIsAdmin()) { box.style.display = 'none'; box.innerHTML = ''; _dcDecision = ''; return; }
-  const b = (k, t) => '<button type="button" data-dc-pick="' + k + '" onclick="dcPick(\'' + k + '\')" style="flex:1;padding:9px 4px;border-radius:10px;font:inherit;font-weight:900;font-size:12px;cursor:pointer;border:1.5px solid ' + (_dcDecision === k ? '#0f766e' : '#cbd5e1') + ';background:' + (_dcDecision === k ? '#ecfdf5' : '#fff') + ';">' + t + '</button>';
-  box.style.display = 'block';
-  box.innerHTML = '<div style="font-size:11px;font-weight:800;color:#526077;margin-bottom:5px;">مصير العجز ' + deficit.toFixed(2) + ' $ (أدمن بس)</div><div style="display:flex;gap:6px;">' + b('kasr', '➖ كسر على الشركة') + b('emp_debt', '👤 على الموظّف') + b('', '⏸️ اتركه') + '</div>' +
-    (_dcDecision === 'emp_debt' ? '<div style="font-size:11px;color:#b45309;margin-top:4px;">اكتب بالملاحظة سبب العجز — إجباري لمّا بيسجَّل على الموظّف.</div>' : '');
-}
 function dcUpdateVariance() {
   const el = document.getElementById('dc-variance');
   const raw = document.getElementById('dc-counted').value;
   const nt = document.getElementById('dc-note');   /* (POS-D05) فرق ⇐ الملاحظة بتطلب تفسيره (تلميح بس — الإلزام قرار مالك) */
   const noteHint = (diff) => { if (!nt) return; nt.placeholder = diff ? 'فسّر سبب الفرق (مثلاً: دفعة ما انسجّلت · مصروف نقدي)…' : 'ملاحظة (اختياري)…'; nt.style.borderColor = diff ? '#dc2626' : '#e2e8f0'; };
-  if (raw === '' || isNaN(Number(raw))) { el.textContent = '— أدخل الكاش المعدود —'; el.style.color = '#94a3b8'; noteHint(false); try { dcRenderDecide(0); } catch (_) {} return; }
+  if (raw === '' || isNaN(Number(raw))) { el.textContent = '— أدخل الكاش المعدود —'; el.style.color = '#94a3b8'; noteHint(false); return; }
   const v = Number(raw) - _dcData.box.expected;
   noteHint(Math.abs(v) >= 0.01);
-  try { dcRenderDecide(v < -0.0049 ? -v : 0); } catch (_) {}
   if (Math.abs(v) < 0.01) { el.textContent = '✅ مطابق تماماً'; el.style.color = '#15803d'; }
   else if (v > 0)         { el.textContent = `🔵 زيادة ${v.toFixed(2)} $`; el.style.color = '#D5001C'; }
   else                    { el.textContent = `🔴 عجز ${Math.abs(v).toFixed(2)} $`; el.style.color = '#dc2626'; }
@@ -10904,8 +10890,6 @@ async function saveDailyClose() {
   if (_dailyCloseSaving) return;                      // قفل إعادة الدخول
   const raw = document.getElementById('dc-counted').value;
   if (raw === '' || isNaN(Number(raw))) { showToast('أدخل الكاش المعدود أولاً', 'err'); return; }
-  { const _v = Number(raw) - _dcData.box.expected;
-    if (_dcDecision === 'emp_debt' && _v < -0.0049 && !(document.getElementById('dc-note').value || '').trim()) { showToast('اكتب سبب العجز بالملاحظة — إجباري لمّا بيتسجّل على الموظّف', 'err'); return; } }
   _dailyCloseSaving = true;
   const btn = document.getElementById('dc-save');
   if (btn) { btn.disabled = true; btn.textContent = 'جارٍ الحفظ…'; }
@@ -10940,22 +10924,6 @@ async function saveDailyClose() {
     }
     /* (POS-D05) أثر لكلّ تقفيل — مين/إيمت يجي من GMTAudit، والفرق + ملاحظة المفسِّر بالسبب */
     try { window.GMTAudit && GMTAudit.log({ action: 'daily_close', entity: 'gmt_daily_closes', entityId: payload.branch_key + ':' + payload.close_date, entityName: payload.branch_name, reason: 'تقفيل اليوم — المتوقّع ' + (Number(payload.expected_cash) || 0).toFixed(2) + ' · المعدود ' + counted.toFixed(2) + ' · الفرق ' + payload.variance + (payload.note ? ' · ' + payload.note : '') + ((_dcData.warn && _dcData.warn.length) ? ' · ⚠️ تعذّر جلب ' + _dcData.warn.join(' و') : '') }); } catch (e) { console.warn('daily_close audit:', e); }
-    /* (POS-S01l) مصير العجز: صفّ واحد بـbranch_transfers (kasr | emp_debt) مرّة وحدة — بوضع الأدمن بس · بعد نجاح حفظ التقفيل */
-    try {
-      const _def = +(box.expected - counted).toFixed(2);
-      if (_dcDecision && _dcIsAdmin() && _def > 0.0049) {
-        const _why = payload.note || 'عجز الدرج';
-        const _r = await GMTCashTx.post(async (body) => {
-          try { const x = await sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/branch_transfers', { method: 'POST', headers: Object.assign(sbHeaders(), { 'Content-Type': 'application/json', Prefer: 'return=representation' }), body: JSON.stringify(body) }, 12000);
-            const t = await x.text(); return { ok: x.ok, status: x.status, text: t, data: x.ok ? JSON.parse(t || '[]') : null }; }
-          catch (e) { return { ok: false, text: String(e && e.message || e) }; }
-        }, { branch_key: payload.branch_key, branch_name: payload.branch_name, type: _dcDecision, kind: _dcDecision, status: 'approved', amount: _def,
-             notes: 'تقفيل يوم ' + payload.close_date + ': ' + _why, note: 'تقفيل يوم ' + payload.close_date + ': ' + _why, transfer_date: payload.close_date, created_at: _srvIso() });
-        if (_r && _r.ok) showToast((_dcDecision === 'kasr' ? '➖ سُجّل العجز كسر على الشركة: ' : '👤 سُجّل العجز على الموظّف: ') + _def.toFixed(2) + ' $', 'ok');
-        else showToast('⚠️ انحفظ التقفيل بس تعذّر تسجيل العجز (' + String((_r && (_r.locked ? _r.text : _r.text)) || '').slice(0, 80) + ')', 'err');
-      }
-    } catch (_e) { console.error('dc decision:', _e); }
-    _dcDecision = '';
     printDailyClose(Object.assign({}, payload, { collected: box.collected || 0 }));   /* التحصيلات للطباعة بس — عمودها مو بالجدول (اقتراح sql/) */
     showToast('✅ تم حفظ تقفيل اليوم', 'suc');
     const m = document.getElementById('daily-close-modal'); if (m) m.remove();
@@ -12807,7 +12775,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b143"></script>
+<script src="gmt-whatsnew.js?v=20261215b142"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
