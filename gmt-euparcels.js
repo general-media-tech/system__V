@@ -41,6 +41,19 @@
   function num(v) { var x = Number(v); return isFinite(x) ? x : 0; }
   function r2(x) { return Math.round(x * 100) / 100; }
   function eurTotal(p) { p = p || {}; return r2(num(p.eur_price) + num(p.eur_protection) + num(p.eur_shipping) - num(p.eur_discount)); }
+  /* (B1904 «شحنات ما اعطوني تحديث … اكتب النواقف فوق») شحنة مفتوحة بلا تحديث فعلي من شركة الشحن:
+     ما في فحص أبداً · أو ما في حدث جديد من >٤٨ ساعة (بالطريق/انبعتت) · أو «لسّا ما في معلومات» · أو ما في رقم تتبّع */
+  function stallWhy(s) {
+    if (!isOpen(s) || s.status === 'bought' && !s.tracking) return '';
+    var t = String(s.tracking || '').trim(), e = s.auto_event || {}, code = s.auto_code || e.code || '', H = 3600e3, now = Date.now();
+    if (!t) return s.status === 'bought' ? '' : 'ما في رقم تتبّع';
+    if (!s.auto_checked_at) return 'ما انفحصت لسّا';
+    var ev = Date.parse(e.event_at || ''), ck = Date.parse(s.auto_checked_at);
+    if (code === 'NotFound' || code === 'Registered') return 'لسّا ما في معلومات عند شركة الشحن' + (isFinite(ck) ? ' (آخر فحص ' + relT(s.auto_checked_at) + ')' : '');
+    if (isFinite(ev) && now - ev > 48 * H && (s.status === 'transit' || s.status === 'shipped')) return 'آخر حدث قبل ' + Math.round((now - ev) / H / 24 * 10) / 10 + ' يوم';
+    if (isFinite(ck) && now - ck > 6 * H) return 'التتبّع ما انفحص من ' + Math.round((now - ck) / H) + ' س';
+    return '';
+  }
   function isOpen(s) { return s.status !== 'arrived' && s.status !== 'cancelled'; }
   function summary(list) {
     var o = { open: 0, arrived: 0, problem: 0, eurOpen: 0, eurAll: 0 };
@@ -327,6 +340,10 @@
       var noRate = 0, sm = summary(LIST), act = LIST.filter(function (s) { return s.status === 'pickup' || s.status === 'delivered' || s.status === 'problem'; }).length, usd = 0;
       LIST.forEach(function (s) { if (isOpen(s)) { var iv = s.invoice_id != null ? byId[String(s.invoice_id)] : null; var rt0 = iv ? rateOf(iv) : 0; if (rt0) usd += num(s.eur_total != null ? s.eur_total : eurTotal(s)) * rt0; else noRate++; } });
       var tile = function (n, t, bg, col) { return '<div style="flex:1;min-width:84px;background:' + bg + ';border-radius:12px;padding:7px 9px"><div style="font-size:17px;font-weight:900;color:' + col + '">' + n + '</div><div style="font-size:11px;font-weight:800;color:#475569">' + t + '</div></div>'; };
+      (function () { var el = box.querySelector('[data-eu-stalled]'); if (!el) return;
+        var rows = LIST.map(function (s) { return [s, stallWhy(s)]; }).filter(function (x) { return x[1]; });
+        el.innerHTML = rows.length ? '<div data-eu-stalled-list style="border:1.5px solid #fcd34d;background:#fffbeb;border-radius:12px;padding:8px 10px;margin-bottom:8px"><div style="font-weight:900;font-size:12.5px;color:#92400e;margin-bottom:4px">⏸️ شحنات بلا تحديث (' + rows.length + ')</div>' +
+          rows.map(function (x) { return '<div style="font-size:12px;font-weight:700;color:#451a03;padding:2px 0">• ' + esc(x[0].title || x[0].name || x[0].item || x[0].tracking) + ' — <span style="color:#b45309">' + esc(x[1]) + '</span></div>'; }).join('') + '</div>' : ''; })();
       box.querySelector('[data-eu-sum]').innerHTML = '<div style="display:flex;gap:6px;flex-wrap:wrap;width:100%">' + tile(act, '📍 لازم تتصرّف', act ? '#fef3c7' : '#fff', act ? '#92400e' : '#334155') + tile(sm.open - act, '🚚 بالطريق', '#fff', '#0f172a') + tile(sm.arrived, '✅ وصلتني', '#fff', '#166534') +
         tile('<span dir="ltr">' + money2(sm.eurOpen) + '€</span>', '💶 المفتوح ≈ ' + money2(usd) + '$' + (noRate ? ' (+' + noRate + ' بلا سعر صرف)' : ''), '#fff', '#0f172a') + '</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + I.filter(function (x) { return x && x.inv_type === 'germany' && x.status === 'transit'; }).map(function (x) { return '<button data-eu-rate="' + esc(x.id) + '" title="متوسّط سعر الصرف لهالفاتورة — كلّ قطعها بتتسعّر عليه لحدّ ما تنختم" style="' + BTN + ';border-radius:99px">💱 ' + esc(x.inv_number || '#' + x.id) + ': 1€ = ' + (rateOf(x) || '؟') + '$ ✏️</button>'; }).join('') + '</div>';
@@ -343,6 +360,7 @@
           '③ <b>إجا شي زيادة ما كان بالفاتورة</b> ⇐ افتح فاتورة التجميع ⇐ ✏️ تعديل ⇐ <b>➕ استلمت زيادة</b> (كانت جوّا سطر · مجّاناً · بكلفة إضافية)<br>' +
           '④ <b>بعد الاستلام</b> ⇐ أيّ فرق بيصير بتسوية (أداة التسويات)</div></details>' +
         '<div data-eu-bot style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:12px;font-weight:800;color:#475569"></div>' +
+        '<div data-eu-stalled></div>' +
         '<div data-eu-sum style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>' +
         (st.edit !== null ? form(cur, inv()) : '') +
         '<input data-eu-q type="search" value="' + esc(st.q) + '" placeholder="🔍 ابحث: القطعة · رقم التتبّع · البائع · ملاحظة" style="' + INP + ';margin-bottom:8px">' +

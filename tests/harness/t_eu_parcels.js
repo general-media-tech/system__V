@@ -162,6 +162,7 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   ok(await pg.evaluate(() => { const o = document.querySelector('[data-eu-health-bot="orders"]'), i = document.querySelector('[data-eu-health-bot="inbound"]'); return !!o && o.dataset.ok === '1' && !/واقف/.test(o.textContent) && !!i && i.dataset.ok === '0' && /واقف/.test(i.textContent) && !document.querySelector('[data-eu-health-bot="eu"]'); }), '(B1541) صحّة بوتات التتبّع التلاتة بسطر واحد: الأوردرات ✓ · الوارد ⚠️ واقف (أوروبا بسطرها)');
   ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-group="act"] [data-eu-card="dl-1"]'); return !!c && /سلّمتها الشركة/.test(c.innerText) && /صارت بإيدي/.test(c.querySelector('[data-eu-got]').innerText); }), '(B1541) Delivered ⇒ «📬 سلّمتها الشركة» بـ«لازم تتصرّف» + «✅ صارت بإيدي» (مو وصلتني لحالها)');
   ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card="nr-1"]'); return !!c && !!c.querySelector('[data-eu-norate]') && !c.querySelector('[data-eu-usd]'); }), '(B1541) فاتورة بلا سعر صرف ⇒ «⚠️ سعر صرف الفاتورة ناقص» بدل 1.10 مخترع');
+  ok(await pg.evaluate(() => { const l = document.querySelector('[data-eu-stalled-list]'); return !l || /⏸️ شحنات بلا تحديث/.test(l.innerText); }), '(B1904) شريط «⏸️ شحنات بلا تحديث» بأعلى الشاشة (إن وُجدت واقفة) وما بيكسر العرض');
   await pg.evaluate(() => sessionStorage.removeItem('gmt_admin_mode'));
   await pg.click('[data-eu-card="dl-1"] [data-eu-got]'); await sleep(700);
   d = await H.call('/__dump', undefined, 'GET');
