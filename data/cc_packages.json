@@ -1783,6 +1783,43 @@
    ],
    "at": "2026-12-15T14:29:07+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0044-P-INV-65121de",
+   "plan": {
+    "code": "INV",
+    "name": "الجرد"
+   },
+   "items": [
+    "INV-X01",
+    "INV-X02",
+    "INV-X03",
+    "INV-X04",
+    "INV-X05",
+    "INV-X06",
+    "INV-X08",
+    "INV-X09"
+   ],
+   "baseline": "65121de",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "bridge.html",
+    "gmt-prodmoves.js",
+    "gmt-reconcile.js",
+    "inventory.html",
+    "tests/harness/t_bridge_link_img_stock.js",
+    "tests/harness/t_bridge_zero_last.js",
+    "tests/harness/t_inv_emoji_attrs.js",
+    "tests/harness/t_inv_missing_filters.js",
+    "tests/harness/t_inv_missing_report.js",
+    "tests/harness/t_po_transit_report.js",
+    "tests/harness/t_prodmoves_img.js",
+    "tests/harness/t_reconcile_fixlist.js",
+    "tools/audit/po_transit_report.js"
+   ],
+   "at": "2026-12-15T14:49:26+00:00",
+   "session": ""
   }
  ]
 }

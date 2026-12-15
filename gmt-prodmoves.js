@@ -234,11 +234,16 @@
     close();
     if (!doc.getElementById('gmt-pm-css')) { var st = doc.createElement('style'); st.id = 'gmt-pm-css'; st.textContent = CSS; doc.head.appendChild(st); }
     var b = doc.createElement('div'); b.id = 'movement-modal'; b.setAttribute('data-gmt-modal', 'حركة المنتج');
-    b.innerHTML = '<div class="pm-box"><div class="pm-hd"><button type="button" data-pm-x>→ رجوع</button><div style="flex:1;min-width:0"><div style="font-weight:900">📜 حركة المنتج</div><div class="pm-s" data-pm-name style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(o.name || '') + '</div></div><button type="button" data-pm-csv>⬇️ Excel</button></div>' +
+    b.innerHTML = '<div class="pm-box"><div class="pm-hd"><button type="button" data-pm-x>→ رجوع</button><div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0"><img data-pm-img width="48" height="48" style="display:none;object-fit:cover;border-radius:8px;flex:none" alt=""><div style="flex:1;min-width:0"><div style="font-weight:900">📜 حركة المنتج</div><div class="pm-s" data-pm-name style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(o.name || '') + '</div></div></div><button type="button" data-pm-csv>⬇️ Excel</button></div>' +
       '<div class="pm-bd"><div class="pm-s" style="margin-bottom:4px">الكمّية الآن — كبسة على الفرع بتفلتر:</div><div class="pm-chips" data-pm-stock></div><div data-pm-warn style="display:none"></div>' +
       '<div class="pm-s" style="margin-bottom:4px">من وين أجا ولوين راح — كبسة على النوع بتفلتر:</div><div class="pm-chips" data-pm-sum></div><div data-pm-list><div class="pm-empty">⏳ جارٍ تجميع حركة المنتج…</div></div></div>' +
       '<div data-pm-docv><div class="pm-hd"><button type="button" data-pm-docx>→ رجوع للحركة</button><b>📄 المستند</b></div><div class="pm-bd" data-pm-docc></div></div></div>';
     doc.body.appendChild(b);
+    rest('products?id=eq.' + encodeURIComponent(id) + '&select=image_url&limit=1').then(function (rows) {
+      var product = Array.isArray(rows) ? rows[0] : (rows && Array.isArray(rows.data) ? rows.data[0] : null);
+      var image = product && product.image_url, img = b.querySelector('[data-pm-img]');
+      if (image && img && doc.getElementById('movement-modal') === b) { img.src = image; img.style.display = 'block'; }
+    }).catch(function () {});
     doc.addEventListener('keydown', onKey, true);
     b.addEventListener('click', function (e) {
       if (e.target === b) return close();
