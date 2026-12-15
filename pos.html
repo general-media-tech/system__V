@@ -1290,7 +1290,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b132"></script>
+<script src="gmt-staff.js?v=20261215b133"></script>
 <script src="gmt-custledger.js?v=20261127b47"></script>
 <script src="gmt-quotes.js?v=20261207a56"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
@@ -10978,6 +10978,17 @@ function closeBranchStats() {
   document.getElementById('branch-stats-bar').style.display = 'none'; document.body.classList.remove('pos-stats-on');
 }
 /* (B1896 · POS-F27 م٤) قوائم هالأسبوع تحت بطاقات الإحصائيات — من نفس statementCore تبع «كشفي» ⇐ نفس الأرقام بكلّ مكان */
+/* (POS-F27 م٥) توقيع الموظّف على كشفه: GMTSignPad ⇐ رفع الصورة ⇐ سطر بـgmt_statement_signs (إضافة بس — ما بيتعدّل ولا بيتحذف) */
+window.GMTStmtSign = async function (r) {
+  const sig = await _posSign('✍️ توقيع على الكشف', r.summary); if (!sig) return false;
+  const row = { branch_key: branch.key, cashier_name: r.cashier || sig.name || '', period_key: r.period_key, period_from: r.period_from, period_to: r.period_to, box_close: r.box_close, comm_close: r.comm_close, net: r.net,
+    goods_qty: r.goods_qty, goods_value: r.goods_value, signer_name: sig.name, sign_url: sig.url, snapshot: { summary: r.summary, at: sig.at } };
+  let ok = false;
+  try { const w = await sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/gmt_statement_signs', { method: 'POST', headers: { ...sbHeaders(), 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(row) }, 10000); ok = w.ok; } catch (_) {}
+  showToast(ok ? '✅ انحفظ توقيعك على الكشف' : 'تعذّر حفظ التوقيع — جرّب مرّة تانية', ok ? 'ok' : 'err');
+  try { window.GMTAudit && GMTAudit.log({ action: 'stmt_sign', entity: 'gmt_statement_signs', entityName: r.name, reason: ok ? 'وقّع' : 'فشل' }); } catch (_) {}
+  return ok;
+};
 async function _stmtGoods(bk, inv, get) {
   const K = branch.key, ws = {}; (allProducts || []).forEach(p => { ws[String(p.id)] = Number(p.wholesale_price) || 0; });
   const val = (pid, q) => Math.round(q * (ws[String(pid)] || 0) * 100) / 100;
@@ -12764,7 +12775,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b132"></script>
+<script src="gmt-whatsnew.js?v=20261215b133"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

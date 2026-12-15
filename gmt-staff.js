@@ -4631,7 +4631,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     B.sort((a, b) => a.at.localeCompare(b.at));
     let rb = 0; B.forEach((x) => { rb = r2(rb + x.eff); x.bal = rb; });
     const months = [...new Set(B.map((x) => x.at.slice(0, 7)).concat(C.map((x) => x.at.slice(0, 7))).filter(Boolean))].sort().reverse();
-    return { C, B, pend, months, owed: rc, box: rb, net: r2(rb - rc), G: (D.goods || []).slice().sort((x, y) => String(x.at).localeCompare(String(y.at))) };
+    return { C, B, pend, months, owed: rc, box: rb, net: r2(rb - rc), cashier, G: (D.goods || []).slice().sort((x, y) => String(x.at).localeCompare(String(y.at))) };
   }
   /* فترة واحدة من نتيجة statementCore: افتتاح · فئات · إقفال (للصندوق وللعمولات).
      (B1900) الفترة: أسبوع التحاسب «W:YYYY-MM-DD» (من الخميس للأربعاء) أو شهر «YYYY-MM» — الافتتاح = الرصيد الجاري قبل بداية الفترة */
@@ -4725,6 +4725,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
           الحساب هلّق: الصندوق ${money(R.box)} · عمولات ما انقبضت ${money(R.owed)} ⇐ ${R.net > 0.005 ? (self ? 'باقي عليك للإدارة' : 'باقي عليه إلك') : R.net < -0.005 ? (self ? 'باقي إلك على الإدارة' : 'باقي عليك إله/للنقطة') : 'خالصين'} <b dir="ltr">${money(Math.abs(R.net))}</b>
         </div>
         <div style="display:flex;gap:8px;margin-top:10px;">
+          ${opt.self && window.GMTStmtSign ? '<button type="button" id="stmt-sign" style="flex:1;background:#047857;color:#fff;border:none;border-radius:10px;padding:10px;font-family:inherit;font-weight:900;cursor:pointer;">✍️ وقّع على الكشف</button>' : ''}
           <button type="button" id="stmt-print" style="flex:1;background:#1a1a1a;color:#fff;border:none;border-radius:10px;padding:10px;font-family:inherit;font-weight:900;cursor:pointer;">🖨️ طباعة</button>
           <button type="button" id="stmt-x" style="flex:1;background:#f3f4f6;color:#374151;border:none;border-radius:10px;padding:10px;font-family:inherit;font-weight:800;cursor:pointer;">رجوع</button>
         </div>
@@ -4740,6 +4741,12 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       q('[data-stmt-cat]').forEach((x) => { x.onclick = (e) => { e.preventDefault(); const k = x.getAttribute('data-stmt-cat'); opt.cat = opt.cat === k ? '' : k; paint(); }; });
       q('[data-stmt-fix]').forEach((x) => { x.onclick = (e) => { e.preventDefault(); opt.fix = !opt.fix; paint(); }; });
       const pr = host.querySelector('#stmt-print'); if (pr) pr.onclick = statementPrint;
+      const sg = host.querySelector('#stmt-sign'); if (sg) sg.onclick = async () => {
+        const M = statementMonth(R, opt.month || thisMonth()), G = M.goods || {};
+        sg.disabled = true;
+        try { await window.GMTStmtSign({ period_key: M.ym, period_from: M.from, period_to: M.to, name: monthName(M.ym), box_close: M.close, comm_close: M.cclose, net: M.net, goods_qty: G.closeQ || 0, goods_value: G.closeV || 0, cashier: R.cashier || '',
+          summary: 'كشف ' + monthName(M.ym) + '\nالصندوق: ' + M.close.toFixed(2) + ' $ · عمولتي الباقية: ' + M.cclose.toFixed(2) + ' $ · الصافي: ' + M.net.toFixed(2) + ' $' + (G.has ? '\nالبضاعة: ' + G.closeQ + ' قطعة · ' + (G.closeV || 0).toFixed(2) + ' $ (جملة)' : '') }); } finally { sg.disabled = false; }
+      };
       const cl = host.querySelector('#stmt-x'); if (cl) cl.onclick = () => onClose && onClose();
     };
     paint();
