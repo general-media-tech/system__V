@@ -81,6 +81,13 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ')
     await p3.evaluate(() => window.__gmtUpdShow && window.__gmtUpdShow()); await p3.waitForTimeout(3000);
     const pct = await p3.evaluate(() => { const t = document.getElementById('gmt-upd-pct'); return t ? parseInt(t.textContent, 10) : -1; });
     ok(pct >= 0 && pct <= 5, 'شاشة التحديث بلا حدث حقيقي ما بتتقدّم لحالها (بعد ٣ ثواني: ' + pct + '٪) — مو ١٠٠٪ وهمي');
+    /* (B1894) الشريط بيمشي على مهله حسب الوقت المقدَّر — ما بيقفز · عدّاد الملفّات · الوقت المتبقّي · الإصدارات */
+    await p3.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'gmt-upd-progress', done: 5, total: 10 } })));
+    await p3.waitForTimeout(400);
+    const s1 = await p3.evaluate(() => ({ pct: parseInt(document.getElementById('gmt-upd-pct').textContent, 10), lbl: document.getElementById('gmt-upd-lbl').textContent, eta: (document.getElementById('gmt-upd-eta') || {}).textContent || '' }));
+    await p3.waitForTimeout(2500);
+    const s2 = await p3.evaluate(() => parseInt(document.getElementById('gmt-upd-pct').textContent, 10));
+    ok(s1.pct < 37 && s2 > s1.pct && s2 <= 70 && /5 \/ 10/.test(s1.lbl) && /الوقت المتبقّي|تقدير|لحظات/.test(s1.eta), 'B1894: التقدّم ناعم (ما قفز: ' + s1.pct + '٪ ⇐ ' + s2 + '٪) · عدّاد الملفّات · الوقت المتبقّي — ' + JSON.stringify(s1));
     await p3.evaluate(() => window.__gmtUpdStuck('test')); await p3.waitForTimeout(100);
     const stk = await p3.evaluate(() => ({ retry: !!document.getElementById('gmt-upd-retry'), skip: !!document.getElementById('gmt-upd-skip'), txt: (document.getElementById('gmt-upd-stage') || {}).textContent || '', pct: (document.getElementById('gmt-upd-pct') || {}).textContent || '', log: localStorage.getItem('gmt_upd_log') || '' }));
     ok(stk.retry && !stk.skip && /علق/.test(stk.txt) && stk.pct !== '100%' && /stuck:test/.test(stk.log), 'إذا علق: «التحديث علق عند …٪» + «إعادة المحاولة» فقط (A1849: ممنوع المتابعة على النسخة الحالية) + سجلّ — ' + JSON.stringify(stk));

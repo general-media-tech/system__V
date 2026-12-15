@@ -276,6 +276,16 @@ input, textarea, select { font-size: 16px; }
 #branch-stats-bar {
   display: none; background: var(--white); border-bottom: 2px solid var(--border);
 }
+/* (B1896) شاشة الإحصائيات لحالها: لمّا تنفتح ما في منتجات ولا «التالي» تحتها — قوائم بالسحب لجنب */
+body.pos-stats-on .view, body.pos-stats-on .bottom-bar { display: none !important; }
+#bs-tabs { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding:10px 12px 6px; position:sticky; top:0; background:var(--white); z-index:2; }
+#bs-tabs button { flex:0 0 auto; border:1.5px solid var(--border); background:var(--surface2); border-radius:99px; padding:6px 13px; font-family:'Cairo',sans-serif; font-size:12px; font-weight:900; cursor:pointer; color:var(--text2); }
+#bs-tabs button.on { background:#1a1a1a; border-color:#1a1a1a; color:#fff; }
+#bs-panes { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+#bs-panes::-webkit-scrollbar, #bs-tabs::-webkit-scrollbar { display:none; }
+#bs-panes > section { flex:0 0 100%; scroll-snap-align:start; padding:4px 12px 90px; min-height:50vh; box-sizing:border-box; }
+.bs-row { display:flex; justify-content:space-between; gap:8px; padding:9px 4px; border-bottom:1px solid var(--border); font-size:12.5px; font-weight:800; }
+.bs-row small { display:block; color:var(--text3); font-weight:600; font-size:10.5px; }
 
 /* ══════════════════════════════════════════════
    VIEWS
@@ -5327,7 +5337,6 @@ function openAdminWithdraw() {
   window.open('admin_pos.html?tab=transfers&withdraw=' + encodeURIComponent(branch.key), '_blank');
 }
 /* (B1885 · POS-F27 م٢) «📜 كشفي» — نفس دالّة كشف الأدمن (GMTSettlements.statementCore/statementHtml) ⇐ الرقمين متطابقين بالمكانين */
-let _myStmtPeriod = 'all';
 async function openMyStatement() {
   if (!branch || !branch.key) { showToast('اختر الفرع أوّلاً', 'err'); return; }
   if (!window.GMTSettlements || !GMTSettlements.statementCore) { showToast('حدّث الصفحة — الكشف ما تحمّل', 'err'); return; }
@@ -5338,28 +5347,9 @@ async function openMyStatement() {
   w.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:640px;width:100%;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.25)"><div style="text-align:center;padding:30px;font-weight:800">⏳ عم نجيب الحركات…</div></div>';
   document.body.appendChild(w);
   try {
-    const bk = encodeURIComponent(branch.key), H = sbHeaders(), base = CONFIG.SUPABASE_URL + '/rest/v1/';
-    const get = (q) => sbFetchTimeout(base + q, { headers: H }, 10000).then(r => r.ok ? r.json() : []).catch(() => []);
-    const [inv, cm, tr] = await Promise.all([
-      get('invoices?branch_key=eq.' + bk + '&select=*&order=created_at.asc&limit=2000'),
-      get('invoice_commissions?branch_key=eq.' + bk + '&select=*&limit=2000'),
-      get('branch_transfers?branch_key=eq.' + bk + '&select=*&limit=2000')]);
-    const admin = !!(currentUser && currentUser.acting_admin) || (window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin());
-    const me = admin ? '' : (currentUser && (currentUser.display_name || currentUser.username)) || '';
-    const mine = me && (cm || []).some(c => (c.cashier_name || '') === me) ? me : '';
-    const R = GMTSettlements.statementCore({ invoices: inv, comms: cm, transfers: tr, cashier: mine });
-    const paint = () => {
-      const t = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-      const back = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
-      const from = { today: t, week: back(7), month: back(31), all: '' }[_myStmtPeriod] || '';
-      const sel = '<div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap">' + [['today', 'اليوم'], ['week', 'أسبوع'], ['month', 'شهر'], ['all', 'الكلّ']].map(([k, l]) =>
-        '<button type="button" data-stp="' + k + '" style="flex:1;border-radius:9px;padding:6px;font:inherit;font-weight:900;font-size:12px;cursor:pointer;border:1.5px solid ' + (k === _myStmtPeriod ? '#1a1a1a;background:#1a1a1a;color:#fff' : '#e5e7eb;background:#fff;color:#111') + '">' + l + '</button>').join('') + '</div>';
-      w.firstChild.innerHTML = GMTSettlements.statementHtml(R, 'كشف حساب ' + (branch.name || branch.key) + (mine ? ' · ' + mine : ''), { from: from, filters: sel, self: !admin });
-      w.querySelectorAll('[data-stp]').forEach(b => { b.onclick = () => { _myStmtPeriod = b.dataset.stp; paint(); }; });
-      w.querySelector('#stmt-x').onclick = () => w.remove();
-      w.querySelector('#stmt-print').onclick = () => GMTSettlements.statementPrint();
-    };
-    paint();
+    const { R, admin, mine } = await _stmtFetch();
+    /* (B1899) شهري: الافتراضي هالشهر برصيد افتتاح مدوّر · الشهور السابقة من القائمة · فئات «تباين» بتنكبس فلتر */
+    GMTSettlements.statementMount(w.firstChild, R, 'كشف حساب ' + (branch.name || branch.key) + (mine ? ' · ' + mine : ''), { self: !admin }, () => w.remove());
   } catch (e) { w.firstChild.innerHTML = '<div style="padding:20px;text-align:center;color:#b91c1c;font-weight:800">تعذّر جلب الكشف: ' + escH((e && e.message) || String(e)) + '</div>'; }
 }
 window.openMyStatement = openMyStatement;
@@ -10980,13 +10970,60 @@ async function openBranchStats() {
   /* (٧ ط) كان يقرأ style.display ('' في البداية لأنّ الإخفاء من CSS) فيظنّه مفتوحاً ويُغلقه
      ⇒ الضغطة الأولى على «إحصائيات الفرع» لا تفعل شيئاً. الحالة الحقيقيّة من المتصفّح نفسه. */
   if (getComputedStyle(bar).display !== 'none') { closeBranchStats(); return; }
-  bar.style.display = 'block';
+  bar.style.display = 'block'; document.body.classList.add('pos-stats-on'); try { window.scrollTo(0, 0); } catch (_) {}
   await loadBranchStats();
 }
 
 function closeBranchStats() {
-  document.getElementById('branch-stats-bar').style.display = 'none';
+  document.getElementById('branch-stats-bar').style.display = 'none'; document.body.classList.remove('pos-stats-on');
 }
+/* (B1896 · POS-F27 م٤) قوائم هالشهر تحت بطاقات الإحصائيات — من نفس statementCore تبع «كشفي» ⇐ نفس الأرقام بكلّ مكان */
+async function _stmtFetch() {
+  const bk = encodeURIComponent(branch.key), H = sbHeaders(), base = CONFIG.SUPABASE_URL + '/rest/v1/';
+  const get = (q) => sbFetchTimeout(base + q, { headers: H }, 10000).then(r => r.ok ? r.json() : []).catch(() => []);
+  const [inv, cm, tr] = await Promise.all([
+    get('invoices?branch_key=eq.' + bk + '&select=*&order=created_at.asc&limit=2000'),
+    get('invoice_commissions?branch_key=eq.' + bk + '&select=*&limit=2000'),
+    get('branch_transfers?branch_key=eq.' + bk + '&select=*&limit=2000')]);
+  const admin = !!(currentUser && currentUser.acting_admin) || (window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin());
+  const me = admin ? '' : (currentUser && (currentUser.display_name || currentUser.username)) || '';
+  const mine = me && (cm || []).some(c => (c.cashier_name || '') === me) ? me : '';
+  return { R: GMTSettlements.statementCore({ invoices: inv, comms: cm, transfers: tr, cashier: mine }), admin, mine };
+}
+let _bsPane = 0;
+async function _paintStatsLists() {
+  const bar = document.getElementById('branch-stats-bar'); if (!bar || !window.GMTSettlements || !GMTSettlements.statementMonth) return;
+  let box = document.getElementById('bs-lists');
+  if (!box) { box = document.createElement('div'); box.id = 'bs-lists'; bar.appendChild(box); }
+  box.innerHTML = '<div style="padding:16px;text-align:center;font-weight:800;color:var(--text3)">⏳ عم نجيب حركات هالشهر…</div>';
+  const { R, admin } = await _stmtFetch();
+  const ym = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 7);
+  const M = GMTSettlements.statementMonth(R, ym);
+  const f = (v) => (Number(v) || 0).toFixed(2) + ' $';
+  const day = (x) => String(x.at || '').slice(5, 10);
+  const list = (rows, empty) => rows.length ? rows.slice().reverse().map(x => '<div class="bs-row"><span>' + escH(x.t) + (x.note ? '<small>' + escH(x.note) + '</small>' : '') + '<small dir="ltr" style="text-align:right">' + day(x) + '</small></span><b dir="ltr" style="color:' + ((x.eff != null ? x.eff : (x.plus || -x.minus)) < 0 ? '#c2410c' : '#047857') + '">' + f(Math.abs(x.eff != null ? x.eff : (x.plus || x.minus))) + '</b></div>').join('') : '<div style="padding:24px;text-align:center;color:var(--text3);font-weight:800">' + empty + '</div>';
+  const B = (c) => M.B.filter(x => x.cat === c);
+  const tot = (rows) => f(Math.abs(rows.reduce((s, x) => s + (x.eff || 0), 0)));
+  const C = M.C;
+  const panes = [
+    ['الملخّص', '<div data-stmt-host></div>'],
+    ['المبيعات · ' + tot(B('sale')), list(B('sale'), 'ما في مبيعات بهالشهر')],
+    ['المرتجعات · ' + tot(B('refund')), list(B('refund'), 'ما في مرتجعات')],
+    ['السحوبات · ' + tot(B('wd')), list(B('wd'), 'ما في سحوبات للإدارة بهالشهر')],
+    ['العمولات · ' + f(M.cin), list(C.map(x => ({ at: x.at, t: x.t, plus: x.plus, minus: x.minus, eff: x.plus ? x.plus : -x.minus })), 'ما في عمولات بهالشهر')],
+    ['المصاريف · ' + tot(B('expense')), list(B('expense'), 'ما في مصاريف')]
+  ];
+  box.innerHTML = '<div id="bs-tabs">' + panes.map((p, i) => '<button type="button" data-bs-tab="' + i + '"' + (i === _bsPane ? ' class="on"' : '') + '>' + escH(p[0]) + '</button>').join('') + '</div>' +
+    '<div id="bs-panes" dir="rtl">' + panes.map((p, i) => '<section data-bs-pane="' + i + '">' + p[1] + '</section>').join('') + '</div>';
+  GMTSettlements.statementMount(box.querySelector('[data-stmt-host]'), R, 'هالشهر — ' + (branch.name || branch.key), { self: !admin }, () => closeBranchStats());
+  const P = box.querySelector('#bs-panes'), T = box.querySelectorAll('[data-bs-tab]');
+  const go = (i, smooth) => { const sec = P.children[i]; if (!sec) return; _bsPane = i; P.scrollBy({ left: sec.getBoundingClientRect().left - P.getBoundingClientRect().left, behavior: smooth ? 'smooth' : 'auto' }); mark(i); };
+  const mark = (i) => T.forEach((b, j) => b.classList.toggle('on', j === i));
+  T.forEach(b => { b.onclick = () => go(+b.dataset.bsTab, true); });
+  let tm = null; P.addEventListener('scroll', () => { clearTimeout(tm); tm = setTimeout(() => { const w = P.clientWidth || 1; const i = Math.round(Math.abs(P.scrollLeft) / w); _bsPane = i; mark(i); const tb = T[i]; if (tb) tb.scrollIntoView({ block: 'nearest', inline: 'center' }); }, 90); });
+  if (_bsPane) go(_bsPane, false);
+}
+window._paintStatsLists = _paintStatsLists;
 
 async function loadBranchStats() {
   if (!branch?.key) return;
@@ -11037,6 +11074,7 @@ async function loadBranchStats() {
     if (dueDue) dueDue.textContent = commUnpaid.toFixed(2) + ' $';
     const expEl = document.getElementById('bs-expenses');
     if (expEl) expEl.textContent = '—';
+    _paintStatsLists().catch(() => {});
   } catch(e) {
     showToast('خطأ في تحميل الإحصائيات', 'err');
   }

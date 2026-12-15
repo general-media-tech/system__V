@@ -95,18 +95,48 @@
   /* (seq A1768 «بس انترو تحميل انه جاري تحميل مع اللوجو وتعطيه دائره او خط») شاشة بسيطة: اللوجو + دائرة بتدور + «جاري التحديث…»
      — مو سلايدات الانترو الكاملة. data-gmt-modal="static": ما بتنسكّر بزرّ الرجوع، بتختفي لحالها مع إعادة التحميل. */
   var updPct = 0;
+  /* (seq B1894 «ما يكون سريع وصلت 98 ويكون بطيء … على مهله هو يقدر الوقت تقريبيا … ما يبين انه في تعليق») كان: الشريط بيقفز لـ٩٨٪
+     بثواني (التنزيل سريع) وبعدين بيوقف طويلاً على فتح الصفحة ⇐ بيبيّن معلّق. هلّق: updPct = آخر حدث حقيقي (أرضية)،
+     والمعروض (shown) بيمشي بهدوء نحو سقف المرحلة الجاية حسب «الوقت المقدَّر» (من سرعة التنزيل الفعلية) — ما بيتخطّى السقف
+     أبداً (لا ١٠٠٪ وهمي — A1828)، وفتح الصفحة الجديدة صار له حصّة حقيقية من الشريط (٨٢→٩٩) بدل ما يوقف على ٩٨. */
+  var shown = 0, updT0 = 0, dlT0 = 0, dlFrac = 0, dlDur = 0, postT0 = 0, postEst = 0, lastTk = 0, updTk = null, updVers = { cur: '', nw: '' };
+  function capOf(r) { return r < 5 ? 5 : r < 70 ? Math.min(70, r + Math.max(2, (70 - r) * 0.2)) : r < 75 ? 74.5 : r < 80 ? 79.5 : r < 82 ? 81.5 : 99.2; }
+  function etaSec() {
+    var now = Date.now();
+    if (updPct >= 75) { if (!postT0) { postT0 = now; postEst = Math.max(6, (dlDur || 4) * 0.8 + 4); } return postEst - (now - postT0) / 1000; }
+    if (dlT0 && dlFrac > 0.03) { var el = (now - dlT0) / 1000; return el * (1 - dlFrac) / dlFrac + Math.max(6, el * 0.8 + 4); }
+    return null;
+  }
+  function paintUpd(v) {
+    var b = document.getElementById('gmt-upd-bar'), t = document.getElementById('gmt-upd-pct');
+    if (b) b.style.width = v.toFixed(1) + '%';
+    if (t) { var nv = Math.floor(v) + '%'; if (t.textContent !== nv) { t.textContent = nv; t.classList.remove('gu-tick'); void t.offsetWidth; t.classList.add('gu-tick'); } }
+    var seg = document.querySelectorAll('#gmt-upd-ov .gu-seg'), on = Math.round(v / 10);
+    for (var i = 0; i < seg.length; i++) { seg[i].style.background = i < on ? '#D5001C' : '#e5e7eb'; seg[i].classList.toggle('gu-cur', i === on && v < 100); }
+    var e = document.getElementById('gmt-upd-eta'); if (!e) return;
+    var s = etaSec(), o = document.getElementById('gmt-upd-ov');
+    e.textContent = (o && o.getAttribute('data-stuck')) ? '' : s == null ? 'جاري تقدير الوقت المتبقّي…' : s > 2.5 ? 'الوقت المتبقّي: نحو ' + Math.ceil(s) + ' ثانية'
+      : s > -8 ? 'لحظات وينتهي…' : 'يستغرق وقتاً أطول من المعتاد (الإنترنت بطيء) — لا تغلق التطبيق، العمل مستمرّ';
+  }
+  function tickUpd() {
+    var now = Date.now(), dt = lastTk ? (now - lastTk) / 1000 : 0.15; lastTk = now;
+    var o = document.getElementById('gmt-upd-ov'); if (!o) return; if (o.getAttribute('data-stuck')) { paintUpd(shown); return; }
+    if (shown < updPct) shown += Math.max(0.25, (updPct - shown) * 0.08);
+    else { var cap = capOf(updPct), s = etaSec(), tau = s == null ? 12 : s > 0 ? Math.max(2, s) : 25 + (-s); if (shown < cap) shown += (cap - shown) * Math.min(1, dt / tau); }
+    shown = Math.min(shown, updPct >= 100 ? 100 : 99.4);
+    paintUpd(shown);
+  }
   function setUpd(p) {
     updPct = Math.max(updPct, Math.min(100, p));
-    var b = document.getElementById('gmt-upd-bar'), t = document.getElementById('gmt-upd-pct');
-    if (b) b.style.width = updPct.toFixed(1) + '%';
-    if (t) { var nv = Math.floor(updPct) + '%'; if (t.textContent !== nv) { t.textContent = nv; t.classList.remove('gu-tick'); void t.offsetWidth; t.classList.add('gu-tick'); } }
-    var seg = document.querySelectorAll('#gmt-upd-ov .gu-seg'), on = Math.round(updPct / 10);
-    for (var i = 0; i < seg.length; i++) { seg[i].style.background = i < on ? '#D5001C' : '#e5e7eb'; seg[i].classList.toggle('gu-cur', i === on && updPct < 100); }
+    if (!updT0) updT0 = Date.now();
+    if (!updTk) { updTk = setInterval(tickUpd, 150); }
+    tickUpd();
   }
   /* (A1849 «حط الانترو الفيديو» — تصميم GMT_splash_demo.mp4 حرفياً: كرت اللوجو · عنوان المرحلة · شارة حمرا · النسبة + الشريط المقسّم · التذييل) */
   var UPD_STAGES = [
     [/تحقّق|التحقّق/, 'جاري البحث عن تحديثات…', 'لحظات ونعرف إن كان هناك جديد', 'بحث عن تحديثات'],
     [/تنزيل/, 'جاري تحميل التحديث…', 'تنزيل ملفّات النسخة الجديدة', 'تحميل الملفّات'],
+    [/سلامة/, 'جاري التحقّق من سلامة البيانات…', 'نتأكّد أنّ كلّ ملفّات النسخة الجديدة وصلت كاملة', 'سلامة الملفّات'],
     [/تثبيت/, 'جاري تثبيت التحديث…', 'لن نمسّ بياناتك أو جلستك', 'التثبيت'],
     [/تشغيل|فتح/, 'جاري تجهيز بيئة العمل…', 'تهيئة خدمات النظام', 'تهيئة الخدمات'],
     [/جاهز/, 'تم تجهيز النظام بنجاح', 'النظام جاهز', 'النظام جاهز'],
@@ -124,8 +154,12 @@
     if (L) L.textContent = m[3];
   }
   try { navigator.serviceWorker.addEventListener('message', function (e) {
-    var d = e && e.data; if (d && d.type === 'gmt-upd-progress' && d.total) { setUpdStage('تنزيل ملفّات النسخة الجديدة…'); setUpd(5 + d.done / d.total * 80); }
-    else if (d && d.type === 'gmt-upd-verify') { setUpdStage(d.failed ? 'تنزيل ناقص — عم كمّل…' : 'تثبيت النسخة…'); setUpd(90); }
+    var d = e && e.data; if (d && d.type === 'gmt-upd-progress' && d.total) {
+      if (!dlT0) dlT0 = Date.now(); dlFrac = d.done / d.total; if (dlFrac >= 1 && !dlDur) dlDur = (Date.now() - dlT0) / 1000;
+      setUpdStage('تنزيل ملفّات النسخة الجديدة…'); setUpd(5 + dlFrac * 65);
+      var L = document.getElementById('gmt-upd-lbl'); if (L) L.textContent = 'تحميل الملفّات · ' + d.done + ' / ' + d.total;   /* (B1894 · من الفيديو «2.6 / 4.8 MB») */
+    }
+    else if (d && d.type === 'gmt-upd-verify') { if (!dlDur && dlT0) dlDur = (Date.now() - dlT0) / 1000; if (d.version) showVers('', d.version); setUpdStage(d.failed ? 'تنزيل ناقص — عم كمّل…' : 'التحقّق من سلامة الملفّات وتثبيت النسخة…'); setUpd(75); }
   }); } catch (_) {}
   function setUpdStage(txt) { var e = document.getElementById('gmt-upd-stage'); if (e && txt) e.textContent = txt; if (txt) updLook(txt); }
   /* (seq A1828 «ما يكتمل 100% اذا ما هو خالص … العداد بيمشي اسرع … يهمني انه هو معلق»)
@@ -147,19 +181,36 @@
     w.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;justify-content:center';
     w.innerHTML = '<button type="button" id="gmt-upd-retry" style="padding:10px 18px;border-radius:10px;border:0;background:#D5001C;color:#fff;font:800 14px Cairo,Tahoma,sans-serif">إعادة المحاولة</button>';
     (o.firstElementChild || o).appendChild(w);
-    document.getElementById('gmt-upd-retry').onclick = function () { updLog('retry'); reloaded = true; try { location.reload(); } catch (_) {} };
+    /* (B1894 · من الفيديو: «إعادة المحاولة» + «تفاصيل») التفاصيل = آخر أحداث التحديث بأوقاتها — بتساعد نعرف وين وقف */
+    w.innerHTML += '<button type="button" id="gmt-upd-det" style="padding:10px 18px;border-radius:10px;border:1px solid #e5e7eb;background:#fff;color:#334155;font:800 14px Cairo,Tahoma,sans-serif">تفاصيل</button>';
+    document.getElementById('gmt-upd-retry').onclick = function () { updLog('retry'); reloaded = true; setUpdStage('جاري إعادة المحاولة…'); try { location.reload(); } catch (_) {} };
+    document.getElementById('gmt-upd-det').onclick = function () {
+      var pre = document.getElementById('gmt-upd-log'); if (pre) { pre.remove(); return; }
+      var L = []; try { L = JSON.parse(localStorage.getItem('gmt_upd_log') || '[]'); } catch (_) {}
+      var t0 = L.length ? L[0].t : 0; pre = document.createElement('pre'); pre.id = 'gmt-upd-log';
+      pre.style.cssText = 'direction:ltr;text-align:left;font:11px/1.5 monospace;color:#475569;background:#f8fafc;border:1px solid #e5e7eb;border-radius:10px;padding:8px 10px;max-width:320px;max-height:150px;overflow:auto;margin:0';
+      pre.textContent = L.slice(-10).map(function (x) { return '+' + ((x.t - t0) / 1000).toFixed(1) + 's  ' + x.pct + '%  ' + x.ev; }).join('\n') + (navigator.onLine === false ? '\noffline' : '');
+      w.parentNode.insertBefore(pre, w.nextSibling);
+    };
   }
   function reloadNow(why) {
     /* (A1844 «التحديث علق عند 100%») كان: ١٠٠٪ قبل ما تفتح الصفحة + «علق» بعد ١٥ ثانية ⇐ على نت بطيء الصفحة لسّا عم تفتح
        فبيطلع «علق» غلط. هلّق: ٩٨٪ «فتح النسخة الجديدة…» (الـ١٠٠ ما بتنشاف إلّا لمّا الصفحة الجديدة تفتح فعلاً) ·
        بعد ١٥ ثانية محاولة فتح تانية لحالها (بلا كاش) · «علق» بس بعد ٤٠ ثانية. */
-    if (reloaded) return; reloaded = true; setUpd(98); setUpdStage('فتح النسخة الجديدة…'); updLog('reload:' + why);
+    if (reloaded) return; reloaded = true; setUpd(82); setUpdStage('فتح النسخة الجديدة…'); updLog('reload:' + why);
     try { location.reload(); } catch (_) {}
     setTimeout(function () {
       updLog('reload-retry'); setUpdStage('النت بطيء — عم نعيد فتح الصفحة…');
       try { var u = location.href.split('#')[0]; location.replace(u + (u.indexOf('?') < 0 ? '?' : '&') + '_u=' + Date.now()); } catch (_) {}
     }, 15000);
     watchUpd(40000, 'reload');
+  }
+  /* (B1894 · من الفيديو «يتوفّر تحديث جديد — الإصدار الحالي / الإصدار الجديد») */
+  function showVers(cur, nw) {
+    if (cur) updVers.cur = cur; if (nw) updVers.nw = String(nw).replace(/^gmt-v/, '');
+    var e = document.getElementById('gmt-upd-vers'); if (!e || !updVers.nw || updVers.nw === updVers.cur) return;
+    e.innerHTML = (updVers.cur ? 'الإصدار الحالي <b style="direction:ltr;display:inline-block">' + updVers.cur + '</b> &nbsp;←&nbsp; ' : '') + 'الإصدار الجديد <b style="color:#D5001C;direction:ltr;display:inline-block">' + updVers.nw + '</b>';
+    e.style.display = 'block';
   }
   window.__gmtUpdStuck = updStuck;
   window.__gmtUpdShow = function () { installing(); };
@@ -184,6 +235,7 @@
           '<div id="gmt-upd-title" class="gu-in" style="font-weight:900;font-size:19px;color:#0f1219;margin-top:8px;text-align:center">جاري البحث عن تحديثات…</div>' +
           '<div id="gmt-upd-sub" class="gu-in" style="font-weight:600;font-size:13px;color:#64748b;text-align:center;max-width:320px">لحظات ونعرف إن كان هناك جديد</div>' +
           '<span id="gmt-upd-pill" style="font-weight:800;font-size:12px;color:#D5001C;background:#fff;border:1px solid #fecaca;border-radius:99px;padding:4px 12px">● بحث عن تحديثات</span>' +
+          '<div id="gmt-upd-vers" style="display:none;direction:rtl;font-size:12px;color:#475569;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:8px 14px;box-shadow:0 4px 14px rgba(15,18,25,.05)"></div>' +
           '<div id="gmt-upd-stage" style="display:none">جاري التحقّق من النسخة…</div>' +
         '</div>' +
         '<div style="width:100%;max-width:460px;padding:0 22px 22px">' +
@@ -193,6 +245,7 @@
           '<div style="height:6px;background:#e5e7eb;border-radius:99px;overflow:hidden;direction:ltr">' +
             '<div id="gmt-upd-bar" class="gmtUpdBar" style="height:100%;width:0%;background:#D5001C;border-radius:99px;transition:width .7s cubic-bezier(.22,.8,.3,1)"></div></div>' +
           '<div style="display:flex;gap:5px;margin-top:8px;direction:ltr">' + segs + '</div>' +
+          '<div id="gmt-upd-eta" style="text-align:center;margin-top:10px;font-weight:700;font-size:12px;color:#64748b;min-height:16px">جاري تقدير الوقت المتبقّي…</div>' +
           '<div style="text-align:center;margin-top:16px;font-weight:900;font-size:10.5px;letter-spacing:.14em;color:#94a3b8;direction:ltr">GMT SYSTEM · GENERAL MEDIA TECH</div>' +
           '<div style="text-align:center;margin-top:3px;font-size:11px;color:#94a3b8;direction:ltr"><span style="color:' + (navigator.onLine === false ? '#f59e0b' : '#16a34a') + '">●</span> ' + (navigator.onLine === false ? 'غير متصل' : 'متصل') + (ver ? ' · Version ' + ver : '') + '</div>' +
         '</div>';
@@ -221,6 +274,7 @@
         /* (A1856 «الانترو شاشة ثابتة مانها فيديو … بدي تحافظ على الحركة») «تقليل الحركة» بالجهاز كان يلغي كلّ شي ⇐ هلّق بيلغي الطفو بس والباقي (حلقات · لمعة · نبض · نقاط) يضلّ شغّال */
         '@media (prefers-reduced-motion:reduce){#gmt-upd-card{animation:guPop .6s ease both !important}}'; document.head.appendChild(st); } catch (_) {}
       setUpd(updPct || 2); updLog('start');
+      showVers(ver, ''); readVer().then(function (v) { if (v) showVers('', v); });
     }
     if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
     /* شبكة بطيئة: إذا ما خلص خلال ٤٥ ثانية ⇒ «التحديث علق» مع خيارات — مو إعادة تحميل عمياء */
@@ -238,8 +292,8 @@
       if (reg.waiting) kick(reg.waiting);
       var ins = reg.installing;
       if (ins) ins.addEventListener('statechange', function () {
-        if (ins.state === 'installed') { setUpdStage('تثبيت النسخة…'); setUpd(90); kick(ins); }
-        else if (ins.state === 'activated') { setUpdStage('تشغيل النسخة الجديدة…'); setUpd(97); }
+        if (ins.state === 'installed') { setUpdStage('تثبيت النسخة…'); setUpd(75); kick(ins); }
+        else if (ins.state === 'activated') { setUpdStage('تشغيل النسخة الجديدة…'); setUpd(80); }
         else if (ins.state === 'redundant') updStuck('install-failed');
       });
       if (!reg.waiting && !ins) { setTimeout(function () { reloadNow('no-worker'); }, 300); return; }
@@ -248,9 +302,20 @@
   try {
     if (sessionStorage.getItem('gmt_upd_done') === '1') {
       sessionStorage.removeItem('gmt_upd_done');
-      var _t = function () { var d = document.createElement('div'); d.textContent = '✅ تمّ تثبيت التحديث';
-        d.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483646;background:#16a34a;color:#fff;font-weight:800;padding:10px 18px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);direction:rtl';
-        document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3500); };
+      /* (B1894 · من الفيديو: ✓ «تم تجهيز النظام بنجاح» · «● النظام جاهز» · ١٠٠٪) الـ١٠٠٪ الحقيقية بتنشاف هون بس — لمّا النسخة الجديدة فتحت فعلاً.
+         ثانية ونص وبتختفي لحالها (أو بلمسة) — بدل الإشعار الصغير. */
+      var _t = function () {
+        var d = document.createElement('div'); d.id = 'gmt-upd-done'; d.setAttribute('data-gmt-modal', 'static'); d._gmtClose = function () { d.remove(); return true; };
+        d.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:radial-gradient(120% 70% at 50% 30%,#fff 0%,#f6f7f9 70%,#eef0f3 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,sans-serif;direction:rtl;transition:opacity .45s ease';
+        d.innerHTML = '<div style="width:120px;height:120px;border-radius:30px;background:#fff;box-shadow:0 18px 50px rgba(15,18,25,.12);display:flex;align-items:center;justify-content:center"><img src="logo.png" alt="GMT" style="width:96px;height:auto" onerror="this.style.display=\'none\'"></div>' +
+          '<div style="width:46px;height:46px;border-radius:50%;background:#dcfce7;color:#16a34a;display:flex;align-items:center;justify-content:center;font:900 24px sans-serif">✓</div>' +
+          '<div style="font-weight:900;font-size:19px;color:#0f1219">تمّ تجهيز النظام بنجاح</div>' +
+          '<span style="font-weight:800;font-size:12px;color:#16a34a;background:#fff;border:1px solid #bbf7d0;border-radius:99px;padding:4px 12px">● النظام جاهز</span>' +
+          '<div style="width:min(420px,84vw);margin-top:10px"><div style="display:flex;justify-content:space-between;font-weight:800;font-size:13px;color:#475569;margin-bottom:6px"><span>اكتمل التحديث</span><span style="direction:ltr;font-weight:900;color:#0f1219">100%</span></div>' +
+          '<div style="height:6px;background:#D5001C;border-radius:99px"></div></div>';
+        d.onclick = function () { d.remove(); };
+        document.body.appendChild(d);
+        setTimeout(function () { d.style.opacity = '0'; }, 1300); setTimeout(function () { d.remove(); }, 1800); };
       if (document.body) _t(); else document.addEventListener('DOMContentLoaded', _t);
     }
   } catch (_) {}
