@@ -166,7 +166,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-invoice-tpl.js?v=20261213a114" defer></script>
 <script src="gmt-suggest.js?v=20261212a94"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-staff.js?v=20261215b141"></script>
+  <script src="gmt-staff.js?v=20261215b142"></script>
 
 
 <!-- ════════ HEADER ════════ -->
@@ -1992,7 +1992,7 @@ function render() {
         else if (groups[o.status]) groups[o.status].push(o);
         /* (TASK-0166) الجاري ⇒ ما بقي للتحصيل (المحصَّل مسبقاً خارجه) · المكتمل ⇒ قيمة الأوردر كاملة (87 إن زادت الأجور) */
         const p = orderDue(o);
-        if (o.status==='pending')   sumP += p;
+        if (o.status==='pending' || o.status==='prepared') sumP += p;   /* (A1916 «اللي تجهّز وبانتظار الشحن ما انحسب · شي ضايع») المحضّرة بانتظار الشحن كانت خارج كلّ المجاميع ⇐ صارت ضمن «قيد التجهيز» وبالمجموع الكلي */
         if (o.status==='shipped'   && !_retA) sumS += p;   // (TASK-A0532) المرتجع القائم يُجمع في «قيد الإرجاع» لا «في الطريق»
         if (o.status==='delivered' && !_retA) sumD += p;
         if (o.status==='completed') sumC += orderValue(o);
@@ -12310,7 +12310,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b141"></script>
+<script src="gmt-whatsnew.js?v=20261215b142"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
