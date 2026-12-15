@@ -23,7 +23,7 @@ drop policy if exists gmt_error_watch_read on public.gmt_error_watch;
 create policy gmt_error_watch_read on public.gmt_error_watch for select using (true);
 
 alter table public.gmt_push_queue drop constraint if exists gmt_push_queue_kind_check;
-alter table public.gmt_push_queue add constraint gmt_push_queue_kind_check check (kind = any (array['order','order_new','order_confirmed','order_shipped','order_delivered','order_completed','order_returned','sale','refund','transfer','transfer_received','transfer_aging','stock_in','stock_count','product_new','offer','price','expense','expense_approved','cash_transfer','daily_close','settlement','chat','review','reservation','job','warranty_on','version','stock_low','stock_out','order_late','sales_low','escalate','carrier_arrived','carrier_got','carrier_returned','error_new','error_reopened']));
+alter table public.gmt_push_queue add constraint gmt_push_queue_kind_check check (kind = any (array['order','order_new','order_confirmed','order_shipped','order_delivered','order_completed','order_returned','sale','refund','transfer','transfer_received','transfer_aging','stock_in','stock_count','product_new','offer','price','expense','expense_approved','cash_transfer','daily_close','settlement','chat','review','reservation','job','warranty_on','version','stock_low','stock_out','order_late','sales_low','escalate','carrier_arrived','carrier_got','carrier_returned','po_arrived','sales_weekly','error_new','error_reopened']));   -- (B1928) أُضيف po_arrived وsales_weekly: كانا موجودين بالقيد الحيّ
 
 create or replace function public.gmt_error_sig(p_page text, p_type text, p_msg text) returns text
 language sql immutable as $$
@@ -43,7 +43,7 @@ begin
            max(severity) filter (where severity = 'crit') crit, max(severity) sev,
            max(regexp_replace(left(message, 300), '[0-9]+(\.[0-9]+)?', '#', 'g')) message, max(left(detail::text, 400)) sample,
            min(created_at) f, max(created_at) l, sum(coalesce(count, 1))::int h, count(distinct session_id)::int s
-    from gmt_telemetry where kind = 'error' and created_at > v_since and created_at <= v_until group by 1
+    from gmt_telemetry where kind = 'error' and coalesce(training,false) = false and created_at > v_since and created_at <= v_until group by 1
   ), up as (
     insert into gmt_error_watch as w (sig, page, err_type, severity, message, sample, first_seen, last_seen, hits, sessions)
     select sig, page, err_type, coalesce(crit, sev), message, sample, f, l, h, s from g

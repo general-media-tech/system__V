@@ -1290,7 +1290,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b142"></script>
+<script src="gmt-staff.js?v=20261215b154"></script>
 <script src="gmt-custledger.js?v=20261127b47"></script>
 <script src="gmt-quotes.js?v=20261207a56"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
@@ -1534,6 +1534,7 @@ window.GMT_FEATURES = [
         <div style="font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">إجمالي المبيعات</div>
         <div style="font-size:20px;font-weight:900;color:var(--red);" id="bs-total-sales">—</div>
         <div style="font-size:10px;color:var(--text3);font-weight:600;" id="bs-inv-count">— فاتورة</div>
+        <div id="bs-frozen" style="display:none;font-size:10.5px;font-weight:800;color:#6d28d9;margin-top:3px;" title="مبلغ موجود بفواتير آجلة (شحن) وبانتظار الاستلام/التحصيل — ما دخل الصندوق بعد"></div>
       </div>
       <div style="padding:12px 14px;">
         <div style="font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">في الصندوق (غير مرحّل)</div>
@@ -11099,6 +11100,14 @@ async function loadBranchStats() {
 
     document.getElementById('bs-total-sales').textContent     = totalSales.toFixed(2) + ' $';
     document.getElementById('bs-inv-count').textContent       = salesCount + ' فاتورة';
+    /* (ORD-F31 · المالك B1930 «حطّوا إنّو مبلغ مجمَّد: موجود وبانتظار الاستلام أو الترحيل») عرض بس: فواتير «آجل (شحن)» اللي لسّا ما انقبضت — ما بتدخل الصندوق قبل التحصيل */
+    try {
+      const _fz = invData.filter(r => /آجل/.test(String(r.sale_type || '')) && /شحن/.test(String(r.sale_type || '')) && !(Number(r.total) < 0));
+      const _fzAmt = _fz.reduce((x, r) => x + Math.max(0, (Number(r.total) || 0) - (Number(r.paid_amount) || 0) - (Number(r.paid_external) || 0)), 0);
+      const _fe = document.getElementById('bs-frozen');
+      if (_fe) { const _n = _fz.filter(r => ((Number(r.total) || 0) - (Number(r.paid_amount) || 0) - (Number(r.paid_external) || 0)) > 0.004).length;
+        if (_fzAmt > 0.004) { _fe.style.display = ''; _fe.textContent = '🧊 مجمَّد ' + _fzAmt.toFixed(2) + ' $ · ' + _n + ' بانتظار الاستلام'; } else { _fe.style.display = 'none'; _fe.textContent = ''; } }
+    } catch (_) {}
     { const _bp = document.getElementById('bs-pending'); _bp.textContent = pending.toFixed(2) + ' $'; _bp.style.color = pending < -0.005 ? '#7c3aed' : '';
       _bp.title = pending < -0.005 ? 'بالسالب: الإدارة سحبت أكتر من الموجود — دين على الإدارة للنقطة، بيتسكّر من المبيع الجاي' : ''; }
     document.getElementById('bs-transferred-sub').textContent = (pending < -0.005 ? 'بالسالب = دين على الإدارة للنقطة · ' : '') + 'مرحّل: ' + ((_cxB && _cxB.transferred != null) ? _cxB.transferred : totalTransferred).toFixed(2) + ' $';
@@ -12775,7 +12784,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b142"></script>
+<script src="gmt-whatsnew.js?v=20261215b154"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

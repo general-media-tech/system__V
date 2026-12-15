@@ -540,21 +540,25 @@
     await saveUs4(v); LIVE = {}; try { showToast('✅ انحفظت — عم إقرا حالة الشحنات من جديد', 'ok'); } catch (_) {} refresh(null, true); return true;
   }
   function lines() {
+    /* (A1916 «محسوبة بالشريط وما بتظهر بالتبويب») الشريط كان يعدّ كلّ الفروع والقائمة تحت بتحترم فلتر الفرع ⇒ ٤ بالشريط و٢ بالقائمة. هلّق نفس الفلتر */
+    var fb = curBranch(), PR = ROWS.filter(function (x) { return !fb || brName(x.dest_branch) === fb; }),
+        TR = TRF.filter(function (x) { return !fb || brName(x.to_branch, x.to_branch_name) === fb; }),
+        FR = FREE.filter(function (x) { return !fb || brName(x.dest_branch) === fb; });
     var L = [], arr = 0, road = 0, unshipped = 0;
-    ROWS.forEach(function (x) { var st = stageOf(liveOf(x)); if (st === 'branch' || st === 'got') arr++; else if (String(x.tracking_number || '').trim()) road++; else unshipped++; });
+    PR.forEach(function (x) { var st = stageOf(liveOf(x)); if (st === 'branch' || st === 'got') arr++; else if (String(x.tracking_number || '').trim()) road++; else unshipped++; });
     var R = returnsNow();
     if (us4Missing()) L.push({ red: 1, k: 'us4', ic: '🛑', t: 'تتبّع المفتي واقف — صار بيطلب آخر ٤ أرقام من جوالنا (المستلم). اضغط واكتبها مرّة وحدة', go: 'us4' });
     if (arr) L.push({ red: 1, k: 'po_arr', ic: '📦', t: arr + ' شحنة مشتريات وصلت فرع الشركة — روح استلمها', go: 'inbound' });
     if (R.atOffice) L.push({ red: 1, k: 'ret_arr', ic: '↩️', t: R.atOffice + ' مرتجع وصل لمكتب الشحن — روح استلمه', go: 'returned' });
     if (road) L.push({ k: 'po_road', ic: '🚚', t: road + ' شحنة مشتريات بالطريق إلنا', go: 'inbound' });
     if (R.onWay) L.push({ k: 'ret_road', ic: '↩️', t: R.onWay + ' مرتجع بالطريق إلنا', go: 'returned' });
-    var tArr = TRF.filter(function (x) { return trfBucket(x) === 'arr'; }).length;
+    var tArr = TR.filter(function (x) { return trfBucket(x) === 'arr'; }).length;
     if (tArr) L.push({ red: 1, k: 'trf_arr', ic: '🔁', t: tArr + ' نقل وصل فرع شركة الشحن — روح استلمه', go: 'inbound' });
-    if (TRF.length - tArr) L.push({ k: 'trf', ic: '🔁', t: (TRF.length - tArr) + ' نقل بين الفروع جاي', go: 'inbound' });
-    var fArr = FREE.filter(function (x) { return freeBucket(x) === 'arr'; }).length;
+    if (TR.length - tArr) L.push({ k: 'trf', ic: '🔁', t: (TR.length - tArr) + ' نقل بين الفروع جاي', go: 'inbound' });
+    var fArr = FR.filter(function (x) { return freeBucket(x) === 'arr'; }).length;
     if (fArr) L.push({ red: 1, k: 'free_arr', ic: '📨', t: fArr + ' شحنة من أشخاص وصلت فرع شركة الشحن — روح استلمها', go: 'inbound' });
-    if (FREE.length - fArr) L.push({ k: 'free', ic: '📨', t: (FREE.length - fArr) + ' شحنة جاية من أشخاص', go: 'inbound' });
-    var stale = ROWS.filter(poStale).length + TRF.filter(trStale).length + FREE.filter(freeStale).length;
+    if (FR.length - fArr) L.push({ k: 'free', ic: '📨', t: (FR.length - fArr) + ' شحنة جاية من أشخاص', go: 'inbound' });
+    var stale = PR.filter(poStale).length + TR.filter(trStale).length + FR.filter(freeStale).length;
     if (stale) L.push({ red: 1, k: 'stale', ic: '⚠️', t: stale + ' شحنة جاية ما تحرّكت عند الشركة من ٤٨ ساعة — تابع معهن', go: 'inbound' });
     if (unshipped) L.push({ k: 'po_wait', ic: '🕓', t: unshipped + ' فاتورة شراء لسّا ما انشحنت (بلا إيصال)', go: 'inbound' });
     return L;

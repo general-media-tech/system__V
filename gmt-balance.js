@@ -328,5 +328,5 @@
     $('[data-f]').onclick = function (e) { var b = e.target.closest('[data-k]'); if (!b) return; S.f = b.getAttribute('data-k'); root.querySelectorAll('[data-f] [data-k]').forEach(function (x) { x.classList.toggle('on', x === b); }); paint(); };
     try { await loadSnaps(ctx.pick); await loadBal(); } catch (e) { $('[data-body]').innerHTML = '<div class="em">❌ تعذّر التحميل: ' + esc(e && e.message || e) + '</div>'; }
   }
-  global.GMTBalance = { open: open, close: close };
+  global.GMTBalance = { open: open, close: close, LOSS: LOSS, lossName: lossName };   /* (INV-D06d) نافذة «سبب العجز» بالمطابقة بتستعمل نفس القائمة */
 })(window);
