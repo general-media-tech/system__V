@@ -92,3 +92,6 @@
 
 - **b133 (B1907):** POS-F27 م٥ التوقيع — زرّ «✍️ وقّع على الكشف» بـ«كشفي» (self فقط) ⇐ `window.GMTStmtSign` بـpos.html ⇐ GMTSignPad + جدول جديد `gmt_statement_signs` (DDL بموافقة المالك B1907 · إضافة وقراءة بس). **م٥ كاملة.** الجاي: عرض التواقيع للأدمن بكشف الموظّف (غير منفَّذ) · باقي المفتوح بقائمة b131.
   - منشور؟ ✅ b133.
+
+- **b134 (B1908):** عرض تواقيع الموظّف للأدمن بكشفه (`statementMount` ⇐ `window.sb` GET `gmt_statement_signs` ⇐ قسم «✍️ تواقيع…» بـstatementHtml · `R.branchKey/cashier` من statementCore). ما اتجرّب ببيانات حقيقية.
+  - منشور؟ ✅ b134.

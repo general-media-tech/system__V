@@ -4575,7 +4575,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
      الصافي = الصندوق − العمولات الباقية (نفس compute) — مصدر واحد: GMTCash.effect/expected. */
   function statementRows(branchKey, cashier) {
     return statementCore({ invoices: (window.allInvoices || []).filter((i) => i.branch_key === branchKey),
-      comms: (window.allComm || []).filter((c) => c.branch_key === branchKey), transfers: (window.allTransfers || []).filter((t) => t.branch_key === branchKey), cashier: cashier });
+      branchKey: branchKey, comms: (window.allComm || []).filter((c) => c.branch_key === branchKey), transfers: (window.allTransfers || []).filter((t) => t.branch_key === branchKey), cashier: cashier });
   }
   /* (POS-F27 م٢) دالّة صافية: بتاخد الصفوف كمدخل ⇐ نفس الحسبة بإدارة النقاط وبـ«كشفي» بنقطة البيع */
   /* (B1896–B1899 · POS-F27 م٣ — docs/studies/POS-F27.md «النسخة ٢») الكشف «تباين» + شهري:
@@ -4631,7 +4631,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     B.sort((a, b) => a.at.localeCompare(b.at));
     let rb = 0; B.forEach((x) => { rb = r2(rb + x.eff); x.bal = rb; });
     const months = [...new Set(B.map((x) => x.at.slice(0, 7)).concat(C.map((x) => x.at.slice(0, 7))).filter(Boolean))].sort().reverse();
-    return { C, B, pend, months, owed: rc, box: rb, net: r2(rb - rc), cashier, G: (D.goods || []).slice().sort((x, y) => String(x.at).localeCompare(String(y.at))) };
+    return { C, B, pend, months, owed: rc, box: rb, net: r2(rb - rc), cashier, branchKey: D.branchKey || '', G: (D.goods || []).slice().sort((x, y) => String(x.at).localeCompare(String(y.at))) };
   }
   /* فترة واحدة من نتيجة statementCore: افتتاح · فئات · إقفال (للصندوق وللعمولات).
      (B1900) الفترة: أسبوع التحاسب «W:YYYY-MM-DD» (من الخميس للأربعاء) أو شهر «YYYY-MM» — الافتتاح = الرصيد الجاري قبل بداية الفترة */
@@ -4661,6 +4661,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     const [y, m] = k.split('-'); return (MONTHS_AR[+m - 1] || k) + ' ' + y; };
   const thisMonth = () => weekOf(today10());
   /* (POS-F27 م٢→م٣) عرض الكشف — دالّة وحدة للأدمن ولـ«كشفي» بنقطة البيع */
+  const cashier0 = (R) => R.cashier ? 'الموظّف ' + esc(R.cashier) : 'الموظّفين'
   function statementHtml(R, title, opt) {
     opt = opt || {};
     const ym = opt.month || thisMonth();
@@ -4715,6 +4716,10 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
               <div style="font-size:10.5px;color:#64748b;">القيمة بسعر الجملة الحالي للمنتج · عرض بس — ما بيدخل بحساب الصندوق ولا العمولات</div>
               <details style="margin-top:4px;"><summary style="cursor:pointer;color:#0369a1;">تفاصيل الحركات (${G.rows.length})</summary><table style="width:100%;border-collapse:collapse;font-size:11px;">${G.rows.map((x) => `<tr><td style="padding:3px 4px;border-bottom:1px solid #e0f2fe;">${esc(x.t)}</td><td style="padding:3px 4px;border-bottom:1px solid #e0f2fe;">${d10(x.at)}</td><td dir="ltr" style="padding:3px 4px;border-bottom:1px solid #e0f2fe;">${q(x.q)}</td><td dir="ltr" style="padding:3px 4px;border-bottom:1px solid #e0f2fe;">${money(x.v)}</td></tr>`).join('')}</table></details>`; })()}
         </div>` : ''}
+        ${!opt.self && opt.signs ? `<div data-stmt-signs style="border:1.5px solid #bbf7d0;border-radius:14px;padding:10px;background:#f0fdf4;margin-top:8px;">
+          <div style="font-weight:900;color:#047857;margin-bottom:4px;">✍️ تواقيع ${cashier0(R)} على الكشوف</div>
+          ${opt.signs.length ? opt.signs.map((x) => `<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #dcfce7;"><a href="${esc(x.sign_url)}" target="_blank" rel="noopener"><img src="${esc(x.sign_url)}" alt="توقيع" style="height:38px;max-width:90px;object-fit:contain;background:#fff;border:1px solid #e5e7eb;border-radius:6px;"></a><div style="flex:1;font-size:11px;"><b>${esc(x.signer_name)}</b> · ${esc(monthName(x.period_key))}<br><span style="color:#64748b">صندوق ${money(x.box_close)} · عمولة ${money(x.comm_close)} · صافي ${money(x.net)}${x.goods_qty ? ' · بضاعة ' + x.goods_qty + ' قطعة' : ''} · ${esc(String(x.signed_at || '').slice(0, 16).replace('T', ' '))}</span></div></div>`).join('') : '<div style="color:#64748b;font-size:11px;">ما وقّع على أيّ كشف بعد.</div>'}
+        </div>` : ''}
         ${M.pend.length ? `<div data-stmt-pend style="border:1.5px dashed #f59e0b;border-radius:12px;padding:8px 10px;margin-top:8px;background:#fffbeb;"><div style="font-weight:900;color:#b45309;">⏳ معلّق منقول (لسّا ما خلص)</div>${M.pend.map((x) => `<div style="display:flex;justify-content:space-between;"><span>${esc(x.t)} · ${d10(x.at)}</span><b dir="ltr">${money(x.v)}</b></div>`).join('')}</div>` : ''}
         <div style="font-size:13px;font-weight:900;margin:12px 0 4px;color:#0369a1;">الحركات ${fil ? '— ' + STMT_CATS[fil][0] + ' <a href="#" data-stmt-cat="" style="font-size:11px;">(الكلّ)</a>' : ''}</div>
         <table style="width:100%;border-collapse:collapse;">
@@ -4750,6 +4755,11 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       const cl = host.querySelector('#stmt-x'); if (cl) cl.onclick = () => onClose && onClose();
     };
     paint();
+    /* (POS-F27 م٥) الأدمن: يجيب التواقيع المحفوظة للنقطة (والموظّف إذا محدّد) ويعيد الرسم */
+    if (!opt.self && R.branchKey && typeof window.sb === 'function') {
+      window.sb('GET', '/rest/v1/gmt_statement_signs?branch_key=eq.' + encodeURIComponent(R.branchKey) + (R.cashier ? '&cashier_name=eq.' + encodeURIComponent(R.cashier) : '') + '&order=signed_at.desc&limit=30')
+        .then((rows) => { opt.signs = Array.isArray(rows) ? rows : []; if (host.isConnected) paint(); }).catch(() => {});
+    }
   }
   function statementPrint() {
     const box = document.querySelector('[data-stmt]'); if (!box) return;
