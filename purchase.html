@@ -2094,7 +2094,7 @@ async function saveInstantPurchase(){
     for(const item of insCart){
       if(!item.product._pending)continue;
       try{
-        const np={name:item.product.name,barcode:item.product.barcode,price:item.product.price||0,wholesale_price:0,net_cost:item.product.net_cost||0,image_url:item.product.image_url||null};
+        const np={name:item.product.name,barcode:item.product.barcode,price:item.product.price||0,wholesale_price:Number(item.wholePrice)||Number(item.product.wholesale_price)||0,net_cost:item.product.net_cost||0,image_url:item.product.image_url||null};
         getAllBranchKeys().forEach(k=>{if(np[k]===undefined)np[k]=0;});
         const res=await sb('POST','/rest/v1/products',np);
         const saved=Array.isArray(res)?res[0]:res;
@@ -3130,15 +3130,26 @@ function _exBuild(colOverride){
       wholePrice:num(col.whole),
       price:num(col.sale),
       barcode:String(gv(r,col.barcode)||'').trim().replace(/\.0+$/,''),
-      model:col.model>=0?String(gv(r,col.model)||'').trim():'',
-      notes:[col.model>=0&&String(gv(r,col.model)||'').trim()?'موديل: '+String(gv(r,col.model)).trim():'',String(gv(r,col.notes)||'').trim()].filter(Boolean).join(' · ')};   /* (B1102) الموديل/Item No. ⇒ ملاحظة البند */
+      model:col.model>=0?String(gv(r,col.model)||'').trim().replace(/\.0+$/,''):'',
+      /* (PUR-F35 ⑧) رقم البند: لو شكله كود (فيه حرف) ⇒ بيشارك بالمطابقة؛ لو رقم تسلسلي عادي (1..52) ⇒ مو كود منتج: ما بنطابق فيه ولا بنكتبه ملاحظة */
+      itemNo:(col.model>=0&&/[A-Za-z\u0600-\u06FF]/.test(String(gv(r,col.model)||''))&&/\d/.test(String(gv(r,col.model)||'')))?String(gv(r,col.model)).trim():'',
+      notes:[(col.model>=0&&/[A-Za-z\u0600-\u06FF]/.test(String(gv(r,col.model)||'')))?'موديل: '+String(gv(r,col.model)).trim():'',String(gv(r,col.notes)||'').trim()].filter(Boolean).join(' · ')};   /* (B1102) الموديل/Item No. ⇒ ملاحظة البند (PUR-F35: بس لو كود مو رقم تسلسلي) */
   }).filter(Boolean);
   if(!exRows.length){toast('لا توجد بيانات','err');return;}
+  /* (PUR-F35 ⑨) سطر مكرّر تماماً (نفس الاسم/الرقم + نفس سعر الشراء) ⇒ بيندمج بسطر واحد وكمّياتهم بتنجمع (+ تنبيه) · نفس الاسم بسعر مختلف ⇒ بيضلّ سطرين ويتنبّه تحت */
+  try{
+    const _mk=x=>(x.itemNo?'#'+x.itemNo.toLowerCase():x.name.toLowerCase().replace(/\s+/g,' '))+'@'+(Number(x.netCost)||0), _first={}, _merged=[]; const _out=[];
+    exRows.forEach(x=>{ const k=_mk(x); const f=_first[k]; if(f){ f.qty+=x.qty; if(!f.image_url&&x.image_url) f.image_url=x.image_url; if(x.notes&&f.notes.indexOf(x.notes)<0) f.notes=[f.notes,x.notes].filter(Boolean).join(' · '); _merged.push(x.name+' ×'+x.qty); } else { _first[k]=x; _out.push(x); } });
+    if(_merged.length){ exRows=_out; toast('🔗 دُمج '+_merged.length+' سطر مكرّر (نفس الصنف والسعر): '+_merged.slice(0,4).join('، ')+' — الكمّيات انجمعت','info'); }
+  }catch(_){}
   /* (B1874) تنبيهات قبل الحفظ: الشحن بالفاتورة · أسطر مكرّرة (كانت تندمج بصمت وتضيع أسعارها) */
   try{
-    if(window._exShipCost>0) toast('بالفاتورة أجور شحن $'+window._exShipCost.toFixed(2)+' — ما انضافت كمنتج، سجّلها كمصروف للفاتورة','info');
+    if(window._exShipCost>0){
+      /* (PUR-F35 ⑮) الشحن مصروف للفاتورة مو صنف: بيتعبّى بخانة «تكاليف نقل $» إذا فاضية (ما بنكتب فوق رقم المالك) */
+      let _put=false; try{ const _ct=document.getElementById('cost-transport'); if(_ct&&!(parseFloat(_ct.value)>0)){ _ct.value=window._exShipCost.toFixed(2); if(typeof updateTotalCosts==='function') updateTotalCosts(); _put=true; } }catch(_){}
+      toast('بالفاتورة أجور شحن $'+window._exShipCost.toFixed(2)+' — ما انضافت كمنتج'+(_put?' وانسجّلت بخانة «تكاليف نقل $»':'، سجّلها كمصروف للفاتورة'),'info'); }
     const _seen={},_dup=[]; exRows.forEach(x=>{const k=x.name.toLowerCase().replace(/\s+/g,' ');if(_seen[k])_dup.push(x.name);_seen[k]=1;});
-    if(_dup.length) toast('أسطر مكرّرة بالفاتورة ('+_dup.length+'): '+_dup.slice(0,4).join('، ')+' — رح تنجمع كمّياتها بسطر واحد، راجعها','warn');
+    if(_dup.length) toast('أسطر مكرّرة بالفاتورة ('+_dup.length+'): '+_dup.slice(0,4).join('، ')+' — بأسعار مختلفة، رح تنجمع كمّياتها بسطر واحد، راجعها','warn');
   }catch(_){}
   /* ⚠️ (2026-08-23) تنبيه الإزاحة: في الملفات التي تُسنَد صورها بالترتيب
      (.xls قديم أو صور عائمة)، اختلافُ عدد الصور عن عدد البنود يعني أن منتجاً
@@ -3759,6 +3770,8 @@ function _exMatch(row){
   const nl=String(row.name||'').toLowerCase();
   let p=row.barcode?prods.find(x=>String(x.barcode||'').trim().toLowerCase()===String(row.barcode).toLowerCase()):null; if(p) return {prod:p,how:'barcode'};
   p=prods.find(x=>(x.name||'').toLowerCase()===nl); if(p) return {prod:p,how:'name'};
+  /* (PUR-F35 ⑧) رقم البند (كود فيه حرف) ⇐ باركود المنتج أو اسمه */
+  if(row.itemNo){ const ik=String(row.itemNo).toLowerCase(); p=prods.find(x=>String(x.barcode||'').trim().toLowerCase()===ik||(x.name||'').trim().toLowerCase()===ik); if(p) return {prod:p,how:'itemno'}; }
   const hits=prodsByInvoiceName(row.name); if(hits.length) return {prod:hits[0],how:'invname',amb:hits.length>1?hits.length:0};
   p=prodByTokens(row.name); if(p) return {prod:p,how:'tokens'};
   return {prod:null,how:null};
@@ -3791,9 +3804,9 @@ async function importExcel(){
     const _m=_exMatch(row); let prod=_m.prod;
     if(_m.how==='invname'||_m.how==='tokens'){byInvName++; if(_m.amb) ambiguous.push(row.name+' ⇐ '+_m.amb+' منتجات');}
     if(prod&&(_m.how==='manual'||_m.how==='tokens')&&await _learnInvName(prod,row.name,row.netCost)) learned++;
-    if(!prod){prod={id:-(Date.now()+Math.random()),name:row.name,barcode:row.barcode||genBar(),price:row.price||0,wholesale_price:row.wholePrice||0,net_cost:row.netCost||0,image_url:row.image_url||null,_pending:true,_excelRow:row};prods.push(prod);pendingNew.push(prod);}
+    if(!prod){prod={id:-(Date.now()+Math.random()),name:row.name,barcode:row.barcode||genBar(),price:row.price||0,wholesale_price:row.wholePrice||0,net_cost:row.minPrice||0,image_url:row.image_url||null,_pending:true,_excelRow:row};prods.push(prod);pendingNew.push(prod);}
     const ex=cart.find(c=>c.product.id===prod.id);
-    if(ex){ex.qty+=row.qty;}else{cart.unshift({product:prod,qty:row.qty,isNew:true,unitPrice:Number(row.netCost)||Number(prod.net_cost)||0,minPrice:Number(row.minPrice)||_priceSeed(prod).minPrice,wholePrice:Number(row.wholePrice)||_priceSeed(prod).wholePrice,salePrice:Number(row.price)||_priceSeed(prod).salePrice,notes:row.notes||''});added++;}
+    if(ex){ex.qty+=row.qty;}else{cart.unshift({product:prod,qty:row.qty,isNew:true,unitPrice:Number(row.netCost)||Number(prod.net_cost)||0,minPrice:Number(row.minPrice)||(prod._pending?0:_priceSeed(prod).minPrice),wholePrice:Number(row.wholePrice)||_priceSeed(prod).wholePrice,salePrice:Number(row.price)||_priceSeed(prod).salePrice,notes:row.notes||''});added++;}
   }
   btnReset();renderCart();updateSum();clearExcel();
   if(ambiguous.length)setTimeout(()=>toast('⚠️ '+ambiguous.length+' بنداً اسمه في الفاتورة يطابق أكثر من منتج (مثل ألوان الكفر الواحد) — رُبط بأوّلها، راجعه في السلّة: '+ambiguous.slice(0,3).join(' · '),'warn'),2600);
@@ -4890,7 +4903,7 @@ async function saveShipment(){
     // ── أولاً: احفظ المنتجات الجديدة (pending) ──
     for(const item of cart){
       if(!item.product._pending)continue;
-      try{const np={name:item.product.name,barcode:item.product.barcode,price:item.product.price||0,wholesale_price:0,net_cost:item.product.net_cost||0,image_url:item.product.image_url||null};if(item.product._excelRow&&item.product._excelRow.name)np.invoice_names=[{n:String(item.product._excelRow.name),src:'فاتورة شراء (Excel)',usd:Number(item.product._excelRow.netCost)||null,at:new Date().toISOString().slice(0,10)}];/* (TASK-0287) اسم الفاتورة ثابت */if(item.product._excelRow&&Array.isArray(item.product._excelRow.images)&&item.product._excelRow.images.length>1)np.images=item.product._excelRow.images.filter(u=>u&&!String(u).startsWith('data:'));   /* (B1107) صور المونتاج */getAllBranchKeys().forEach(k=>{if(np[k]===undefined)np[k]=0;});const res=await sb('POST','/rest/v1/products',np);const saved=Array.isArray(res)?res[0]:res;if(saved?.id){const oldId=item.product.id;item.product.id=saved.id;item.product._pending=false;const pi=prods.findIndex(p=>String(p.id) === String(oldId));if(pi>=0)prods[pi]=item.product;}}catch(e){console.warn('خطأ حفظ منتج جديد:',e);}
+      try{const np={name:item.product.name,barcode:item.product.barcode,price:item.product.price||0,wholesale_price:Number(item.wholePrice)||Number(item.product.wholesale_price)||0,net_cost:item.product.net_cost||0,image_url:item.product.image_url||null};if(item.product._excelRow&&item.product._excelRow.name)np.invoice_names=[{n:String(item.product._excelRow.name),src:'فاتورة شراء (Excel)',usd:Number(item.product._excelRow.netCost)||null,at:new Date().toISOString().slice(0,10)}];/* (TASK-0287) اسم الفاتورة ثابت */if(item.product._excelRow&&Array.isArray(item.product._excelRow.images)&&item.product._excelRow.images.length>1)np.images=item.product._excelRow.images.filter(u=>u&&!String(u).startsWith('data:'));   /* (B1107) صور المونتاج */getAllBranchKeys().forEach(k=>{if(np[k]===undefined)np[k]=0;});const res=await sb('POST','/rest/v1/products',np);const saved=Array.isArray(res)?res[0]:res;if(saved?.id){const oldId=item.product.id;item.product.id=saved.id;item.product._pending=false;const pi=prods.findIndex(p=>String(p.id) === String(oldId));if(pi>=0)prods[pi]=item.product;}}catch(e){console.warn('خطأ حفظ منتج جديد:',e);}
     }
 
     if(editId){

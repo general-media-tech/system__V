@@ -691,7 +691,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                  فالنتيجة: **لا تكتبُ ملاحظةً بيدك** عند الإنشاء (وهو طلبك)،
                  والنظامُ يحفظ ما يستخرجه، وتعديلُها يبقى متاحاً من «تعديل».
                  ══════════════════════════════════════════════════════════════ -->
-            <textarea id="in-notes" placeholder="ملاحظات..." rows="2" hidden aria-hidden="true"
+            <!-- (B1866 «مافي سطر للملاحظات بنافذة طلب جديد») رجّعنا سطر الملاحظات ظاهراً: نفس الحقل الأصلي (in-notes) ⇒ نفس عمود notes بالأوردر — اللصق الذكي وأجور الشحن بيكتبوا فيه متل قبل -->
+            <textarea id="in-notes" placeholder="📝 ملاحظات على الأوردر (اختياري)..." rows="2" maxlength="600"
                       class="w-full p-4 bg-gray-50 rounded-xl text-sm font-bold resize-none border border-transparent"></textarea>
 
             <!-- ══════════════════════════════════════════════════════════════
@@ -1879,6 +1880,56 @@ document.addEventListener('visibilitychange', () => {
     if (!ordersPollBusy() && Date.now() - _ordersPollAt > 30000) { _ordersPollAt = Date.now(); loadOrders({ poll: true }); }
 });
 
+/* (B1869 «لما بطلع من التطبيق وبرجع بيرجعني لأوّل الصفحة مو محل ما كنت») نفس نمط نقطة البيع (_posSaveResume): لقطة عند الإخفاء/الخروج — المرحلة المفتوحة · الفلاتر · نصّ البحث · مكان التمرير · الأوردر المفتوح (تعديل/تفاصيل) —
+   وبترجع عند الفتح خلال ساعتين · الأوردر المفتوح بيتسجّل بس إذا نافذته لسّا مفتوحة ساعة الخروج (يعني إذا سكّرها المالك بإيده ما بترجع تفتح) */
+const ORD_RESUME_KEY = 'gmt_orders_resume', ORD_RESUME_TTL = 2 * 3600000;
+let _ordResumeReady = false;
+const _ordFilterIds = { co: 'filter-company', br: 'filter-branch', sb: 'filter-sendbranch', tr: 'filter-transfer' };
+function _ordSaveResume() {
+    try {
+        if (!_ordResumeReady) return;   // قبل الاسترجاع ما منكتب فوق اللقطة القديمة
+        const g = id => document.getElementById(id), shown = id => { const e = g(id); return !!e && !e.classList.contains('hidden'); };
+        let open = null;
+        if (shown('editModal')) open = { k: 'edit', id: (g('edit-id') || {}).value };
+        else if (shown('followUpDetailModal') && window._currentFudOrderId != null) open = { k: 'fud', id: window._currentFudOrderId };
+        const st = { at: Date.now(), tab: currentTab, q: (g('searchInput') || {}).value || '', y: Math.round(window.scrollY || 0), open: (open && open.id != null && open.id !== '') ? open : null };
+        Object.keys(_ordFilterIds).forEach(k => { st[k] = (g(_ordFilterIds[k]) || {}).value || ''; });
+        const plain = st.tab === 'all' && !st.q && st.y < 40 && !st.open && !st.co && !st.br && !st.sb && !st.tr;
+        if (plain) localStorage.removeItem(ORD_RESUME_KEY); else localStorage.setItem(ORD_RESUME_KEY, JSON.stringify(st));
+    } catch (_) {}
+}
+function _ordTryResume() {
+    try {
+        const r = JSON.parse(localStorage.getItem(ORD_RESUME_KEY) || 'null');
+        if (!r || Date.now() - (r.at || 0) > ORD_RESUME_TTL) { localStorage.removeItem(ORD_RESUME_KEY); return false; }
+        const q0 = document.getElementById('searchInput');
+        if (currentTab !== 'all' || (q0 && q0.value) || (window.scrollY || 0) > 40) return false;   // المستخدم سبق وتحرّك ⇒ ما منخربط شغله
+        const setSel = (id, v) => { const el = document.getElementById(id); if (!el || !v) return; if (![...el.options].some(o => o.value === v)) { const op = document.createElement('option'); op.value = v; op.textContent = v; el.appendChild(op); } el.value = v; };
+        Object.keys(_ordFilterIds).forEach(k => setSel(_ordFilterIds[k], r[k]));
+        if (q0 && r.q) q0.value = r.q;
+        currentTab = r.tab || 'all'; render();
+        setTimeout(() => { try { window.scrollTo(0, r.y || 0); } catch (_) {} }, 120);
+        if (r.open && r.open.id != null) setTimeout(() => {
+            try {
+                if (!orders.some(o => String(o.id) === String(r.open.id))) return;
+                if (r.open.k === 'edit') openEditModal(r.open.id); else if (r.open.k === 'fud') openFollowUpDetail(r.open.id);
+            } catch (_) {}
+        }, 300);
+        try { showToast('رجعناك لمكانك بالأوردرات', 'inf'); } catch (_) {}
+        return true;
+    } catch (_) { return false; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') _ordSaveResume(); });
+window.addEventListener('pagehide', _ordSaveResume);
+{   // الاسترجاع مرّة وحدة بعد ما تنرسم الأوردرات (أو بعد ١٥ث بأسوأ حال)
+    let tries = 0;
+    const iv = setInterval(() => {
+        tries++;
+        const ready = typeof orders !== 'undefined' && orders.length && document.querySelector('.order-card');
+        if (ready || tries > 50) { clearInterval(iv); if (ready) _ordTryResume(); _ordResumeReady = true; }
+    }, 300);
+}
+
 function setConnStatus(ok) {
     document.getElementById('conn-dot').className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-500' : 'bg-red-500'}`;
     document.getElementById('conn-text').textContent = ok ? 'Supabase متصل' : 'غير متصل';
@@ -2425,6 +2476,7 @@ function cardHTML(o) {
             </div>
             ${orderAmountHTML(o, c.text)}
         </div>
+        ${orderNotesLineHTML(o)}
         <div class="text-[11px] text-gray-500 mb-4 pt-3 border-t border-gray-50 space-y-1">
             <div class="font-bold">${buildProductLine(o)}</div>
             <p>📍 ${escH(o.address||'')}</p>
@@ -2433,7 +2485,6 @@ function cardHTML(o) {
             ${transferInvoiceOf(o) ? `<p data-transfer-link>🔗 فاتورة نقل: <span class="font-black text-gray-700" dir="ltr">#${escH(transferInvoiceOf(o))}</span></p>` : ''}
             ${o.tracking_number ? `<p class="${c.text} font-black">${isDriverCo(o.shipping_company) ? '📞 الشوفير ' : '🔖 '}${escH(o.tracking_number)}</p>` : ''}
             ${o.shipped_at ? `<p class="text-[9px] text-gray-400">🕒 شُحن: <span dir="ltr">${new Date(o.shipped_at).toLocaleString('en-GB',{hour12:true})}</span></p>` : ''}
-            ${o.notes ? `<p class="text-gray-600" title="ملاحظاتٌ داخلية — لا تُطبع على الفاتورة">📝 ${escH(o.notes)}</p>` : ''}
             ${returnInfoHTML(o)}
         </div>
         ${_btnRow !== null ? _btnRow : otherButtonsHTML(o, c, _actBtn)}
@@ -5918,6 +5969,14 @@ function statusAr(s) {
     return {pending:'قيد التجهيز',shipped:'في الطريق',delivered:'بانتظار التحصيل',completed:'تم التحصيل',returned:'مرتجع'}[s] || s;
 }
 
+/* (B1867 «الملاحظات تكون بيّنة على بطاقة الأوردر») سطر ظاهر تحت الزبون/المبلغ: ملاحظة الموظّف بس — سطور النظام الآلية (منشئ الأوردر · أجور الشحن · وسم العنوان) ما بتزحم البطاقة */
+function orderNotesLineHTML(o) {
+    const raw = String((o && o.notes) || '');
+    if (!raw.trim()) return '';
+    const txt = raw.split('\n').map(l => l.trim()).filter(l => l && !/^تم إنشاء هذا الأوردر بواسطة/.test(l) && !/^أجور شحن/.test(l) && l.indexOf('عنوانٌ لهذه المرّة فقط') < 0).join('\n');
+    if (!txt) return '';
+    return `<p data-order-note class="mb-3 text-[12px] font-black text-yellow-900 bg-yellow-50 border border-yellow-200 rounded-xl px-3 py-2" style="white-space:pre-line" title="ملاحظةٌ داخلية — لا تُطبع على الفاتورة">📝 ملاحظة: ${GMTUtil.esc(txt)}</p>`;
+}
 function escH(s) { /* (٨ ث) نسخةٌ واحدة: GMTUtil.esc في gmt-core.js */ return GMTUtil.esc(s); }
 
 function setText(id, val) {
