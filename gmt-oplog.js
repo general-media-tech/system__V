@@ -391,7 +391,7 @@
       if (!v.length) { list.innerHTML = '<div class="ol-em">' + (st.rows.length ? 'لا نتائج لهذا الفلتر.' : 'لا عمليات مسجّلة بعد — تظهر هنا كلّ عمليةٍ تُنفَّذ من الآن.') + '</div>'; }
       else list.innerHTML = v.slice(0, 400).map(function (r) {
         var ch = changes(r);
-        return '<div class="ol-row"><div class="ol-h"><span class="ol-who">' + esc(r.actor || 'غير معروف') + '</span><span class="ol-what">' + esc(actionLabel(r)) + '</span>' +
+        return '<div class="ol-row"><div class="ol-h">' + (r.src && r.src !== 'audit' ? '<span class="ol-p">[' + esc({ audit_log: 'تدقيق قديم', error: 'خطأ' }[r.src] || r.src) + ']</span> ' : '') + '<span class="ol-who">' + esc(r.actor || 'غير معروف') + '</span><span class="ol-what">' + esc(actionLabel(r)) + '</span>' +
           (r.entity_name ? '<span class="ol-ent">' + esc(r.entity_name) + (r.entity_id && String(r.entity_id) !== String(r.entity_name) && r.entity !== 'gmt_settings' ? ' <span class="ol-p">#' + esc(trunc(r.entity_id, 12)) + '</span>' : '') + '</span>' : '') +
           '<span class="ol-t">' + esc(when(r.at)) + '</span></div>' +
           (ch ? '<div class="ol-d">' + ch + '</div>' : '') +
@@ -407,12 +407,15 @@
       try { await flush(); } catch (_) {}                                   /* ما في الطابور يصل قبل القراءة */
       var lim = opts.limit || 200;
       try {
-        var r = await _raw(d.url + '/rest/v1/gmt_audit?select=*&order=at.desc&limit=' + lim + '&offset=' + st.rows.length,
-          { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key }, cache: 'no-store' });
+        /* (SH-F11 · B1922) السجلّ الموحَّد v_gmt_full_log (عمليات + تدقيق + أخطاء — بلا ضجيج فحص الشركات/العقل) ⇐ إذا غير موجود يرجع لـgmt_audit */
+        var hdr = { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key }, cache: 'no-store' };
+        var r = st.noView ? { ok: false, status: 404 } : await _raw(d.url + '/rest/v1/v_gmt_full_log?select=*&src=in.(audit,audit_log,error)&order=at.desc&limit=' + lim + '&offset=' + st.rows.length, hdr);
+        if (!r.ok && (r.status === 404 || r.status === 400)) { st.noView = true; r = await _raw(d.url + '/rest/v1/gmt_audit?select=*&order=at.desc&limit=' + lim + '&offset=' + st.rows.length, hdr); }
         if (!r.ok) {
           st.err = (r.status === 404 || r.status === 400) ? 'جدول <b>gmt_audit</b> غير منشأ — شغّل ملف SQL الأساس («0_الأساس_الرئيسية_جزء1.sql») ثم أعد التحديث.' : 'تعذّرت قراءة السجلّ (HTTP ' + r.status + ').';
         } else {
           var rows = await r.json(); if (!Array.isArray(rows)) rows = [];
+          if (!rows.length && !st.rows.length && !st.noView) { st.noView = true; var r2 = await _raw(d.url + '/rest/v1/gmt_audit?select=*&order=at.desc&limit=' + lim, hdr); if (r2.ok) { var rr = await r2.json(); if (Array.isArray(rr)) rows = rr; } }   /* الفيو فاضي/غير معرَّف ⇐ الجدول الأصلي */
           st.rows = st.rows.concat(rows); if (rows.length < lim) st.end = true;
         }
       } catch (e) { st.err = 'لا اتصال بالقاعدة الآن — أعد المحاولة.'; }
