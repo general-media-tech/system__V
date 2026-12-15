@@ -6296,6 +6296,7 @@ window.openCarrierRemits = async (company0) => {
               <p class="text-[11px] font-black text-gray-700">المتوقَّع (مجموع المعلَّم): <b data-rm-exp>$${f2(exp)}</b> · الفرق: <b data-rm-diff>—</b></p>
               <input data-rm-reason placeholder="سبب الفرق (لازم إذا الفرق ≠ 0)" class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-[12px] font-bold hidden">
               <input data-rm-note placeholder="ملاحظة (اختياري)" class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-[12px] font-bold">
+              <label class="flex items-start gap-2 text-[11px] font-black text-emerald-800 bg-emerald-50 rounded-lg px-2 py-1.5"><input type="checkbox" data-rm-collect checked class="mt-0.5"> <span>التحصيل هو الحوالة: لمّا الفرق 0 بيعمل «تم التحصيل» للأوردرات المعلَّمة (بيدخل المبلغ صندوق الفرع مرّة وحدة). إذا في فرق ما بيحصّل — حصّل كلّ أوردر بمبلغه الفعلي.</span></label>
               <div data-rm-msg class="text-[11px] font-black text-red-600 min-h-[14px]"></div>
               <button type="button" data-rm-save class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-black">💾 سجّل الحوالة وعلّم الأوردرات «وصلت الحوالة»</button>
             </div>
@@ -6316,6 +6317,7 @@ window.openCarrierRemits = async (company0) => {
             const d = amt === '' ? null : remitDiff(amt, e2), de = w.querySelector('[data-rm-diff]');
             de.textContent = d == null ? '—' : (d > 0 ? '+' : '') + f2(d); de.style.color = d ? '#b91c1c' : '#047857';
             w.querySelector('[data-rm-reason]').classList.toggle('hidden', !d);
+            { const cc = w.querySelector('[data-rm-collect]'); if (cc) { cc.disabled = !!d; if (d) cc.checked = false; else if (amt !== '') cc.checked = true; } }
         };
         w.querySelector('[data-rm-amt]').oninput = upd; upd();
         w.querySelector('[data-rm-save]').onclick = async () => {
@@ -6332,11 +6334,22 @@ window.openCarrierRemits = async (company0) => {
                     order_ids: picked.map(o => Number(o.id)), created_by: getOperatorName() || null }))[0];
                 const bad = [];
                 for (const o of picked) { const r = await saveTransferState(o.id, 'received'); if (!r.ok) bad.push('#' + o.id); }
+                const doCollect = !d && !!(w.querySelector('[data-rm-collect]') || {}).checked, notColl = [];
+                if (doCollect) {
+                    for (const o of picked) {
+                        pendingAction = { id: o.id, type: 'completed' };
+                        try { await executeConfirm(); } catch (_) {}
+                        const o2 = orders.find(x => String(x.id) === String(o.id));
+                        if (!o2 || o2.status !== 'completed') notColl.push('#' + o.id);
+                    }
+                    pendingAction = { id: null, type: null };
+                }
                 try { window.GMTAudit && GMTAudit.log({ action: 'carrier_remit_add', entity: 'gmt_carrier_remits', entityId: String(row && row.id || ''), entityName: cur, newValue: amt + '$ · ' + picked.length + ' أوردر' + (d ? ' · فرق ' + d : '') }); } catch (_) {}
                 row.diff_usd = row.diff_usd == null ? d : row.diff_usd; REM.unshift(row); sel = {};
                 try { render(); } catch (_) {}
                 paint(); w.querySelector('[data-rm-msg]').style.color = bad.length ? '#b91c1c' : '#047857';
-                w.querySelector('[data-rm-msg]').textContent = bad.length ? '⚠️ انسجّلت الحوالة بس هالأوردرات ما انعلّمت: ' + bad.join(' ') : '✅ انسجّلت الحوالة وانعلّمت ' + picked.length + ' أوردر';
+                w.querySelector('[data-rm-msg]').textContent = bad.length ? '⚠️ انسجّلت الحوالة بس هالأوردرات ما انعلّمت: ' + bad.join(' ') : (notColl.length ? '⚠️ انسجّلت الحوالة بس هالأوردرات ما انحصّلت (حصّلها يدوياً): ' + notColl.join(' ') : '✅ انسجّلت الحوالة وانعلّمت ' + picked.length + ' أوردر' + (doCollect ? ' وانحصّلت (دخلت الصندوق)' : ''));
+                if (notColl.length) w.querySelector('[data-rm-msg]').style.color = '#b91c1c';
             } catch (e) { btn.disabled = false; msg.textContent = '❌ ما انسجّلت: ' + e.message; }
         };
         w.querySelectorAll('[data-rm-void]').forEach(b => b.onclick = async () => {
