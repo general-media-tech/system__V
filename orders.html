@@ -166,7 +166,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-invoice-tpl.js?v=20261213a114" defer></script>
 <script src="gmt-suggest.js?v=20261212a94"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-staff.js?v=20261215b154"></script>
+  <script src="gmt-staff.js?v=20261215b155"></script>
 
 
 <!-- ════════ HEADER ════════ -->
@@ -239,6 +239,9 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             </button>
             <button onclick="openYearEndOpen()" data-hint="كلّ أوردر لسّا مفتوح (مو مكتمل) انعمل قبل تاريخ الختم (افتراضي ١/١/٢٠٢٧): حسب المرحلة والفرع، الأقدم أوّلاً — للقراءة بس + تصدير Excel." class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
                 📅 ختم السنة — المفتوح
+            </button>
+            <button onclick="openCarrierRemits()" data-hint="سجّل حوالة وصلت من شركة شحن: علّم الأوردرات اللي غطّتها · بيحسب الفرق عن المطلوب · وسجلّ بكلّ الحوالات (إلغاء بسبب، بلا حذف)." class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
+                💸 حوالات الشركات
             </button>
             <button onclick="window.GMTCarrierStmt ? GMTCarrierStmt.open(typeof orders !== 'undefined' ? orders : []) : showToast('وحدة الكشف غير محمّلة','err')" data-hint="لكلّ شركة شحن: شو عندهم إلنا (وصل وبانتظار التحصيل) · بالطريق · تمّ التحصيل · المرتجعات وأجورها — طباعة وExcel" class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
                 📑 كشف شركات الشحن
@@ -6232,6 +6235,134 @@ function lateItemsFor(o, now) {
     return out;
 }
 window.lateItemsFor = lateItemsFor;
+
+/* ══ (ORD-D09e · موافقة المالك ١٦ ك١ «اعملوا لأنه انا بدي اياه وموافق» · «أجور الشحن على المستلم والمبلغ ما بينخصم منه شي») ══
+   سجلّ حوالات الشركات (gmt_carrier_remits): الشركة بتحوّل لنا (أو نستلم منها عن طريق حوالة) ⇒ نسجّل الحوالة ونعلّم الأوردرات اللي غطّتها
+   ⇒ transfer_state='received'. المتوقَّع = مجموع المطلوب تحصيله للمعلَّم (بلا خصم أجور) ⇒ أيّ فرق ≠ 0 يُطلب سببه. لا حذف: الإلغاء void بسبب. */
+function remitCandidates(list, company) {
+    return (list || []).filter(o => o && !o.is_deleted && o.status === 'delivered' && (o.shipping_company || '') === company && o.transfer_state !== 'received');
+}
+function remitDiff(amount, expected) { return Math.round(((Number(amount) || 0) - (Number(expected) || 0)) * 100) / 100; }
+window.remitCandidates = remitCandidates; window.remitDiff = remitDiff;
+async function _remitReq(method, path, body) {
+    const r = await fetch(SUPA_URL + '/rest/v1/' + path, { method, headers: SB_HEADERS, body: body ? JSON.stringify(body) : undefined });
+    const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (_) {}
+    if (!r.ok) throw new Error((j && (j.message || j.error)) || ('HTTP ' + r.status));
+    return j;
+}
+window.openCarrierRemits = async (company0) => {
+    if (!(await _ordAdmOk('💸 سجلّ حوالات الشركات (مال) — للأدمن. متابعة؟', { title: 'حوالات الشركات' }))) return;
+    const old = document.getElementById('carrierRemits'); if (old) old.remove();
+    const esc2 = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const f2 = n => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString();
+    const companies = Array.from(new Set(orders.filter(o => o && !o.is_deleted && o.status === 'delivered' && o.shipping_company && o.transfer_state !== 'received').map(o => o.shipping_company)));
+    let REM = []; let loadErr = '';
+    try { REM = await _remitReq('GET', 'gmt_carrier_remits?select=*&order=created_at.desc&limit=200') || []; } catch (e) { loadErr = e.message; }
+    REM.forEach(r => { if (r.diff_usd == null) r.diff_usd = remitDiff(r.amount_usd, r.expected_usd); });
+    const allCo = Array.from(new Set(companies.concat(REM.map(r => r.company)))).filter(Boolean);
+    let cur = company0 && allCo.includes(company0) ? company0 : (allCo[0] || ''); let sel = {};
+    const w = document.createElement('div');
+    w.id = 'carrierRemits'; w.setAttribute('data-gmt-modal', 'حوالات الشركات'); w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+    w.className = 'fixed inset-0 z-[125] bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-3';
+    const close = () => { w.remove(); document.removeEventListener('keydown', onKey, true); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey, true);
+    w.onclick = e => { if (e.target === w) close(); };
+    const paint = () => {
+        const cand = remitCandidates(orders, cur), mine = REM.filter(r => r.company === cur);
+        const act = mine.filter(r => r.status !== 'void');
+        const exp = cand.filter(o => sel[o.id]).reduce((t, o) => t + orderDue(o), 0);
+        const totAct = act.reduce((t, r) => t + Number(r.amount_usd || 0), 0), totDiff = act.reduce((t, r) => t + Number(r.diff_usd || 0), 0);
+        w.innerHTML = `
+        <div class="bg-gray-50 rounded-2xl w-full max-w-lg max-h-[92vh] flex flex-col shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+          <div class="bg-white px-5 py-4 border-b border-gray-100 flex items-center justify-between shrink-0">
+            <div><h3 class="text-sm font-black text-gray-800">💸 حوالات شركات الشحن</h3><p class="text-[10px] text-gray-400 font-bold mt-0.5">${loadErr ? '⚠️ ' + esc2(loadErr) : 'سجلّ بلا حذف · الإلغاء بسبب'}</p></div>
+            <button type="button" data-rm-x aria-label="إغلاق" class="w-8 h-8 rounded-xl bg-gray-100 text-gray-500 font-black">✕</button>
+          </div>
+          <div class="overflow-auto flex-1 p-4 space-y-3">
+            <select data-rm-co class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-bold bg-white">${allCo.length ? allCo.map(c => `<option ${c === cur ? 'selected' : ''}>${esc2(c)}</option>`).join('') : '<option>— ما في شركة —</option>'}</select>
+            <div class="bg-white rounded-xl border border-gray-100 p-3 space-y-2">
+              <p class="text-[11px] font-black text-gray-700">أوردرات «بانتظار التحصيل» لهالشركة (${cand.length}) — علّم اللي غطّتها الحوالة:</p>
+              ${cand.length ? cand.map(o => `<label class="flex items-center justify-between gap-2 text-[11px] font-bold border-b border-gray-50 pb-1"><span><input type="checkbox" data-rm-o="${o.id}" ${sel[o.id] ? 'checked' : ''}> #${esc2(o.serial_code || o.order_number || o.id)} · ${esc2(o.name || '')}</span><span>$${f2(orderDue(o))}</span></label>`).join('') : '<p class="text-[11px] text-gray-400 font-bold">ما في أوردرات بانتظار حوالة لهالشركة.</p>'}
+              ${cand.length ? '<button type="button" data-rm-all class="text-[10px] font-black text-blue-600">تحديد الكلّ</button>' : ''}
+            </div>
+            <div class="bg-white rounded-xl border border-gray-100 p-3 space-y-2">
+              <div class="grid grid-cols-2 gap-2">
+                <label class="text-[10px] font-black text-gray-500">مبلغ الحوالة الفعلي $<input type="number" step="0.01" min="0" data-rm-amt class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm font-bold"></label>
+                <label class="text-[10px] font-black text-gray-500">تاريخ الوصول<input type="date" data-rm-date value="${new Date().toISOString().slice(0, 10)}" class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm font-bold"></label>
+                <label class="text-[10px] font-black text-gray-500">مرجع الحوالة<input data-rm-ref class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm font-bold" dir="ltr"></label>
+                <label class="text-[10px] font-black text-gray-500">الفرع المستلِم<input data-rm-br class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm font-bold"></label>
+              </div>
+              <p class="text-[11px] font-black text-gray-700">المتوقَّع (مجموع المعلَّم): <b data-rm-exp>$${f2(exp)}</b> · الفرق: <b data-rm-diff>—</b></p>
+              <input data-rm-reason placeholder="سبب الفرق (لازم إذا الفرق ≠ 0)" class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-[12px] font-bold hidden">
+              <input data-rm-note placeholder="ملاحظة (اختياري)" class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-[12px] font-bold">
+              <div data-rm-msg class="text-[11px] font-black text-red-600 min-h-[14px]"></div>
+              <button type="button" data-rm-save class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-black">💾 سجّل الحوالة وعلّم الأوردرات «وصلت الحوالة»</button>
+            </div>
+            <div class="bg-white rounded-xl border border-gray-100 p-3 space-y-1.5">
+              <p class="text-[11px] font-black text-gray-700">حوالات ${esc2(cur)}: ${act.length} فعّالة · $${f2(totAct)} · الفرق الكلّي ${totDiff >= 0 ? '+' : ''}$${f2(totDiff)}</p>
+              ${mine.length ? mine.map(r => `<div class="flex justify-between gap-2 text-[11px] font-bold border-b border-gray-50 pb-1 ${r.status === 'void' ? 'opacity-50 line-through' : ''}"><span>${esc2(String(r.received_at || '').slice(0, 10))} · $${f2(r.amount_usd)} · ${(r.order_ids || []).length} أوردر${r.ref ? ' · ' + esc2(r.ref) : ''}${Number(r.diff_usd) ? ' · فرق ' + f2(r.diff_usd) + (r.diff_reason ? ' (' + esc2(r.diff_reason) + ')' : '') : ''}</span>${r.status !== 'void' ? `<button type="button" data-rm-void="${r.id}" class="text-red-600 shrink-0">إلغاء</button>` : '<span>ملغاة</span>'}</div>`).join('') : '<p class="text-[11px] text-gray-400 font-bold">ما في حوالات مسجّلة.</p>'}
+              ${mine.length ? '<button type="button" data-rm-csv class="text-[10px] font-black text-blue-600">⬇️ تصدير Excel</button>' : ''}
+            </div>
+          </div>
+        </div>`;
+        w.querySelector('[data-rm-x]').onclick = close;
+        w.querySelector('[data-rm-co]').onchange = e => { cur = e.target.value; sel = {}; paint(); };
+        w.querySelectorAll('[data-rm-o]').forEach(c => c.onchange = () => { sel[c.getAttribute('data-rm-o')] = c.checked; upd(); });
+        const al = w.querySelector('[data-rm-all]'); if (al) al.onclick = () => { cand.forEach(o => sel[o.id] = true); paint(); };
+        const upd = () => {
+            const e2 = cand.filter(o => sel[o.id]).reduce((t, o) => t + orderDue(o), 0), amt = w.querySelector('[data-rm-amt]').value;
+            w.querySelector('[data-rm-exp]').textContent = '$' + f2(e2);
+            const d = amt === '' ? null : remitDiff(amt, e2), de = w.querySelector('[data-rm-diff]');
+            de.textContent = d == null ? '—' : (d > 0 ? '+' : '') + f2(d); de.style.color = d ? '#b91c1c' : '#047857';
+            w.querySelector('[data-rm-reason]').classList.toggle('hidden', !d);
+        };
+        w.querySelector('[data-rm-amt]').oninput = upd; upd();
+        w.querySelector('[data-rm-save]').onclick = async () => {
+            const msg = w.querySelector('[data-rm-msg]'), picked = cand.filter(o => sel[o.id]);
+            const amt = Number(w.querySelector('[data-rm-amt]').value);
+            if (!picked.length) { msg.textContent = 'علّم أوردر وحدة عالأقل'; return; }
+            if (!(amt >= 0) || w.querySelector('[data-rm-amt]').value === '') { msg.textContent = 'اكتب مبلغ الحوالة الفعلي'; return; }
+            const e2 = Math.round(picked.reduce((t, o) => t + orderDue(o), 0) * 100) / 100, d = remitDiff(amt, e2), reason = w.querySelector('[data-rm-reason]').value.trim();
+            if (d && !reason) { msg.textContent = 'في فرق ' + d + '$ — اكتب سببه'; w.querySelector('[data-rm-reason]').focus(); return; }
+            const btn = w.querySelector('[data-rm-save]'); btn.disabled = true; msg.textContent = '';
+            try {
+                const row = (await _remitReq('POST', 'gmt_carrier_remits', { company: cur, branch: w.querySelector('[data-rm-br]').value.trim() || null, amount_usd: amt, expected_usd: e2, diff_reason: d ? reason : null,
+                    received_at: w.querySelector('[data-rm-date]').value || new Date().toISOString().slice(0, 10), ref: w.querySelector('[data-rm-ref]').value.trim() || null, note: w.querySelector('[data-rm-note]').value.trim() || null,
+                    order_ids: picked.map(o => Number(o.id)), created_by: getOperatorName() || null }))[0];
+                const bad = [];
+                for (const o of picked) { const r = await saveTransferState(o.id, 'received'); if (!r.ok) bad.push('#' + o.id); }
+                try { window.GMTAudit && GMTAudit.log({ action: 'carrier_remit_add', entity: 'gmt_carrier_remits', entityId: String(row && row.id || ''), entityName: cur, newValue: amt + '$ · ' + picked.length + ' أوردر' + (d ? ' · فرق ' + d : '') }); } catch (_) {}
+                row.diff_usd = row.diff_usd == null ? d : row.diff_usd; REM.unshift(row); sel = {};
+                try { render(); } catch (_) {}
+                paint(); w.querySelector('[data-rm-msg]').style.color = bad.length ? '#b91c1c' : '#047857';
+                w.querySelector('[data-rm-msg]').textContent = bad.length ? '⚠️ انسجّلت الحوالة بس هالأوردرات ما انعلّمت: ' + bad.join(' ') : '✅ انسجّلت الحوالة وانعلّمت ' + picked.length + ' أوردر';
+            } catch (e) { btn.disabled = false; msg.textContent = '❌ ما انسجّلت: ' + e.message; }
+        };
+        w.querySelectorAll('[data-rm-void]').forEach(b => b.onclick = async () => {
+            const r = REM.find(x => String(x.id) === b.getAttribute('data-rm-void')); if (!r) return;
+            const why = await GMTAsk.prompt('سبب إلغاء الحوالة ($' + f2(r.amount_usd) + ' · ' + (r.order_ids || []).length + ' أوردر) — الأوردرات بترجع «بانتظار الحوالة»:', { title: 'إلغاء حوالة' });
+            if (!why || !String(why).trim()) return;
+            try {
+                await _remitReq('PATCH', 'gmt_carrier_remits?id=eq.' + r.id, { status: 'void', void_reason: String(why).trim(), voided_at: new Date().toISOString(), voided_by: getOperatorName() || null, updated_at: new Date().toISOString() });
+                for (const id of (r.order_ids || [])) { const o = orders.find(x => String(x.id) === String(id)); if (o && o.transfer_state === 'received') await saveTransferState(id, 'asked'); }
+                r.status = 'void'; r.void_reason = String(why).trim();
+                try { window.GMTAudit && GMTAudit.log({ action: 'carrier_remit_void', entity: 'gmt_carrier_remits', entityId: String(r.id), entityName: cur, reason: String(why).trim() }); } catch (_) {}
+                try { render(); } catch (_) {}
+                paint();
+            } catch (e) { w.querySelector('[data-rm-msg]').textContent = '❌ ما انلغت: ' + e.message; }
+        });
+        const cb = w.querySelector('[data-rm-csv]');
+        if (cb) cb.onclick = () => {
+            const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+            const lines = [['الشركة', 'التاريخ', 'المبلغ $', 'المتوقَّع $', 'الفرق $', 'سبب الفرق', 'المرجع', 'الفرع', 'عدد الأوردرات', 'الأوردرات', 'الحالة', 'سبب الإلغاء'].map(q).join(',')]
+                .concat(mine.map(r => [r.company, String(r.received_at || '').slice(0, 10), r.amount_usd, r.expected_usd, r.diff_usd, r.diff_reason, r.ref, r.branch, (r.order_ids || []).length, (r.order_ids || []).join(' '), r.status === 'void' ? 'ملغاة' : 'فعّالة', r.void_reason].map(q).join(',')));
+            const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a');
+            a.href = URL.createObjectURL(blob); a.download = 'حوالات-' + cur + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+        };
+    };
+    document.body.appendChild(w); paint();
+};
 
 function toggleStats() { document.getElementById('stats-detail').classList.toggle('hidden'); }
 
@@ -12413,7 +12544,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b154"></script>
+<script src="gmt-whatsnew.js?v=20261215b155"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
