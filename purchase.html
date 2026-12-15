@@ -247,7 +247,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-packing.js?v=20261125b30" defer></script>
 <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b134"></script>
+<script src="gmt-staff.js?v=20261215b135"></script>
 <script src="gmt-store-sync.js?v=20261122n"></script>   <!-- (TASK-0339) سعر الجرد ⇐ المتجر فوراً -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -2935,15 +2935,18 @@ function saveNewProd(){
 // ── EXCEL ────────────────────────────────────────────────
 function handleExcel(inp){if(inp.files[0])processExcel(inp.files[0]);}
 function clearExcel(){exRows=[];document.getElementById('excel-prev').classList.add('hidden');document.getElementById('excel-file').value='';}
-async function processExcel(file){
+async function processExcel(file,sheetIdx){
   try{
+    window._exFile=file;
     const data=await file.arrayBuffer();
     /* 🔴 بلاغ ١٦٩: قارئ Excel يُحمَّل عند أوّل استيراد لا عند فتح الصفحة */
     await GMTLazyLib.need('xlsx');
     const wb=XLSX.read(data,{type:'array'});
-    const ws=wb.Sheets[wb.SheetNames[0]];
+    /* (PUR-F35 ⑬) ورقة غير الأولى: المالك بيختارها من الشريط — الصور بتتخطّى (مرساة ورقة ١) */
+    const _si=Math.max(0,Math.min(sheetIdx|0,wb.SheetNames.length-1));
+    const ws=wb.Sheets[wb.SheetNames[_si]];
     const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
-    const rowToImage=await buildRowImageMap(data);
+    const rowToImage=_si===0?await buildRowImageMap(data):{};
     window._exImagesRaw=Object.values(rowToImage);
 
     // 🔧 (2026-08-18) قارئ Excel ذكي — يتعرّف على الأعمدة بأسمائها ويتخطّى الترويسة والإجمالي
@@ -3024,7 +3027,7 @@ async function processExcel(file){
       // نموذج المورد القياسي: A=الاسم · B=صورة · C=العدد · D=سعر الشراء · E=سعر المبيع
       return {name:0,qty:2,purchase:3,min:-1,whole:-1,sale:4,notes:5};
     };
-    window._exLast={rows,rowToImage,headerIdx,col:Object.assign({},col),src:_xlSrc,sig:_xlSig,hdr:_xlHdr,guess:guessLayout};
+    window._exLast={rows,rowToImage,headerIdx,col:Object.assign({},col),src:_xlSrc,sig:_xlSig,hdr:_xlHdr,guess:guessLayout,sheets:wb.SheetNames.slice(),sheet:_si};
     _exBuild();
   }catch(e){toast('خطأ: '+e.message,'err');console.error(e);}
 }
@@ -3691,15 +3694,21 @@ function renderExcelPreview(){
   /* (TASK-B0564) شريط الأعمدة: شو عرف النظام · صحّحه ⇐ بيتعلّم للمرّة الجاية */
   try{
     const L=window._exLast; let mb=document.getElementById('excel-map-bar');
-    if(L&&window.GMTXlMap&&L.headerIdx>=0&&(L.hdr||[]).length){
+    /* (PUR-F35 ⑫) ما لقى ترويسة ⇐ الشريط يطلع كمان: الأعمدة بحروفها مع عيّنة من أوّل صفّ بيانات (بلا تعلّم — ما في بصمة) */
+    let _noHdr=false;
+    if(L&&window.GMTXlMap&&!(L.headerIdx>=0&&(L.hdr||[]).length)&&L.rows&&L.rows.length){
+      const w=Math.min(12,Math.max.apply(null,L.rows.slice(0,6).map(r=>(r||[]).length).concat([0]))), smp=L.rows.find(r=>(r||[]).some(c=>String(c).trim()))||[];
+      L.hdr=Array.from({length:w},(_,k)=>'عمود '+String.fromCharCode(65+k)+(String(smp[k]==null?'':smp[k]).trim()?' ('+String(smp[k]).trim().slice(0,12)+')':'')); _noHdr=w>0; if(!L.used) L.used=Object.assign({},L.col,L.col&&L.col.name>=0?{}:L.guess());
+    }
+    if(L&&window.GMTXlMap&&(L.headerIdx>=0||_noHdr)&&(L.hdr||[]).length){
       if(!mb){mb=document.createElement('div');mb.id='excel-map-bar';container.insertBefore(mb,infoEl);}
       const used=L.used||L.col, pf=GMTXlMap.profileFor(L.sig);
       const opts=i=>'<option value="-1">— ما في —</option>'+(L.hdr||[]).map((h,k)=>String(h==null?'':h).trim()?'<option value="'+k+'"'+(k===i?' selected':'')+'>'+eh(String(h).trim().slice(0,30))+'</option>':'').join('');
       const F=GMTXlMap.FIELDS.filter(f=>['name','qty','purchase','sale','model','barcode','notes','whole','min'].includes(f[0]));
       mb.innerHTML='<div style="background:'+(L.src==='profile'?'#ecfdf5;border:1px solid #a7f3d0':'#fffbeb;border:1px solid #fde68a')+';border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:12px">'+
         '<div style="font-weight:900;margin-bottom:6px">'+(L.src==='profile'?'🧠 عرفت شكل هالملف من قبل'+(pf&&pf.supplier?' ('+eh(pf.supplier)+')':'')+(pf?' — استعملته '+pf.uses+' مرّة':''):'🔎 خمّنت الأعمدة من عناوينها — تأكّد وصحّح إذا لازم، وبحفظ الشكل للمرّة الجاية')+'</div>'+
-        '<div style="display:flex;flex-wrap:wrap;gap:6px">'+F.map(f=>'<label style="display:flex;align-items:center;gap:4px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:3px 6px"><b>'+f[1]+'</b><select data-xl-field="'+f[0]+'" style="border:0;font:inherit;font-size:11.5px;max-width:130px;background:transparent">'+opts(used[f[0]]>=0?used[f[0]]:-1)+'</select></label>').join('')+'</div></div>';
-      mb.onchange=e=>{const sel=e.target.closest('[data-xl-field]');if(!sel)return;const c=Object.assign({},L.used||L.col);c[sel.getAttribute('data-xl-field')]=parseInt(sel.value,10);L.changed=true;_exBuild(c);};
+        '<div style="display:flex;flex-wrap:wrap;gap:6px">'+((L.sheets||[]).length>1?'<label style="display:flex;align-items:center;gap:4px;background:#fff;border:1px solid #fcd34d;border-radius:8px;padding:3px 6px"><b>📄 الورقة</b><select data-xl-sheet style="border:none;font:inherit">'+L.sheets.map((n,k)=>'<option value="'+k+'"'+(k===L.sheet?' selected':'')+'>'+eh(String(n).slice(0,24))+'</option>').join('')+'</select></label>':'')+F.map(f=>'<label style="display:flex;align-items:center;gap:4px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:3px 6px"><b>'+f[1]+'</b><select data-xl-field="'+f[0]+'" style="border:0;font:inherit;font-size:11.5px;max-width:130px;background:transparent">'+opts(used[f[0]]>=0?used[f[0]]:-1)+'</select></label>').join('')+'</div></div>';
+      mb.onchange=e=>{const sh=e.target.closest('[data-xl-sheet]');if(sh){processExcel(window._exFile,parseInt(sh.value,10));return;}const sel=e.target.closest('[data-xl-field]');if(!sel)return;const c=Object.assign({},L.used||L.col);c[sel.getAttribute('data-xl-field')]=parseInt(sel.value,10);L.changed=true;_exBuild(c);};
     } else if(mb){ mb.innerHTML=''; }
   }catch(_){}
   document.getElementById('excel-tbl').innerHTML=`<thead>${head}</thead><tbody>${body}</tbody>`;
@@ -7428,7 +7437,7 @@ try {
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b134"></script>
+<script src="gmt-whatsnew.js?v=20261215b135"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
