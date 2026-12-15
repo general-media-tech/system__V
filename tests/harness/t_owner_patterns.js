@@ -322,4 +322,10 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   ok(!/commMode:\s*'debt'\s*,\s*approveAll/.test(x) && /commMode:\s*null/.test(x), 'P64: نافذة السحب لازم تبدأ بلا اختيار افتراضي لمصدر العمولة');
   ok(/data-st-src="box"/.test(x) && /data-st-src="pocket"/.test(x) && /if \(!SRC\)/.test(x), 'P64: التسوية لازم تسأل «من وين انقبضت» قبل الختم'); }
 
+/* ── P65 (B1886/B1887 «العموله هي نصف الربح ولكن ممكن انا ازيدها وانقصها تنحسب اللي انا ادخلته يدويا كادمن»):
+   الافتراضي نصّ الربح · قيمة الأدمن اليدويّة هي المعتمدة: بالبيع نيابةً (actingCommAmt بيبدأ بالمحسوب وبيتعدّل) · بتعديل العمولة (created_by='admin') · وبالمرتجع العكس من قيمته مو من المحسوب */
+{ let p = '', a = ''; try { p = fs.readFileSync(path.join(ROOT, 'pos.html'), 'utf8'); a = fs.readFileSync(path.join(ROOT, 'admin_pos.html'), 'utf8'); } catch (_) {}
+  ok(/if \(amt && !_actingCommEdited\) amt\.value = auto\.toFixed\(2\)/.test(p), 'P65: عمولة الأدمن بتبدأ بالمحسوب وبتنعدّل يدوياً');
+  ok(/created_by: 'admin',/.test(a) && /some\(r => r\.created_by === 'admin'\)/.test(p), 'P65: عمولة عدّلها الأدمن ⇐ المرتجع بيعكس من قيمته اليدويّة'); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

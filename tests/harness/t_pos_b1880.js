@@ -52,6 +52,19 @@ async function settle(src) {
   const vis = await o.pg.evaluate((bk) => { const b = document.querySelector('[data-quick-withdraw="' + bk + '"]'); return !!b && b.offsetParent !== null; }, BK);
   ok(vis, '⑤ زرّ «💵 سجّل سحب» ظاهر على بطاقة الصندوق بلا فتح التفاصيل');
   await o.browser.close();
+  // ⑧ «📜 كشفي» بنقطة البيع: نفس الحسبة (statementCore) · مبيع + عمولة + صافي
+  await seed();
+  { const { browser, pg, errs } = await H.open('pos.html', { init: H.STAFF_INIT, w: 390, mobile: true, wait: 7000 });
+    const vis = await pg.evaluate(() => !!document.getElementById('gmt-mystmt-btn'));
+    await pg.evaluate(() => { try { branch = { key: 'daraa', name: 'درعا' }; } catch (_) {} openMyStatement(); });
+    await pg.waitForSelector('[data-stmt-net]', { timeout: 10000 }).catch(() => {});
+    const r = await pg.evaluate(() => { const e = document.querySelector('#gmt-mystmt [data-stmt]'); return e ? { t: e.innerText.replace(/\s+/g, ' '), net: (e.querySelector('[data-stmt-net]') || {}).innerText || '' } : null; });
+    await pg.evaluate(() => { const b = document.querySelector('[data-stp="today"]'); b && b.click(); });
+    const td = await pg.evaluate(() => (document.querySelector('#gmt-mystmt [data-stmt]') || {}).innerText || '');
+    ok(vis && r && /مبيع #T-1/.test(r.t) && /120\.00/.test(r.net), '⑧ «📜 كشفي» بنقطة البيع: مبيع T-1 + صافي 120: ' + (r ? r.net.slice(0, 120) : 'لا نافذة'));
+    ok(/ما في حركات/.test(td), '⑧ فلتر «اليوم» بيخفي حركات قبل اليوم');
+    ok(!errs.filter(e => !/404|400|Failed|favicon|ERR_/.test(e)).length, '⑧ بلا أخطاء JS بنقطة البيع');
+    await browser.close(); }
   console.log(fail ? 'FAIL ' + fail + ' / ' + (pass + fail) : 'ALL PASS (' + pass + ')');
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

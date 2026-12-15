@@ -1498,6 +1498,8 @@ window.GMT_FEATURES = [
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"/></svg>
             🧾 سجلّ حركات صندوقي
           </button>
+          <!-- (B1885 · POS-F27 م٢) «كشفي»: كشف حساب بكلّ الحركات (مبيع · مرتجع · تحصيل · بينك وبين الإدارة · عمولات) -->
+          <button class="hdr-more-item" id="gmt-mystmt-menu" data-hint="كشف حسابك: كلّ حركة صندوق وعمولة بالتاريخ والرصيد، ولمين باقي." onclick="closeHdrMoreMenu();openMyStatement()">📜 كشفي</button>
           <button class="hdr-more-item" id="gmt-sendremit-menu" data-hint="سجّل إنّك بعتّ مصاري للإدارة (شام كاش · حوالة) مع صورة التحويل." onclick="closeHdrMoreMenu();openSendRemit()">
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
             📤 بعت للإدارة
@@ -1558,6 +1560,7 @@ window.GMT_FEATURES = [
         تقرير المبيعات
       </button>
       <button onclick="openSendRemit()" data-hint="بعت مصاري للإدارة (شام كاش · حوالة) — بتطلع من صندوقك وبتضلّ «بالطريق» لحتى تأكّد الإدارة." style="flex:1;background:#0f766e;color:#fff;border:none;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;">📤 بعت للإدارة</button>
+      <button id="gmt-mystmt-btn" onclick="openMyStatement()" data-hint="كشف حسابك بكلّ الحركات ولمين باقي" style="flex:1;background:#fff;color:#0f172a;border:1.5px solid #0f172a;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;">📜 كشفي</button>
       <button id="gmt-admin-withdraw" style="display:none;flex:1;background:#1a1a1a;color:#fff;border:none;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;" data-hint="للأدمن: سجّل إنّك سحبت مصاري من صندوق هالنقطة (بيفتح نافذة السحب بإدارة النقاط)" onclick="openAdminWithdraw()">💵 سجّل سحب</button>
       <button onclick="openExpenseRequest()" data-hint="تسجيل مصروف من الصندوق — يبقى معلّقاً لا يُخصم حتى توافق الإدارة." style="flex:1;background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>تسجيل مصروف</button>
       <button onclick="openDailyClose()" data-hint="تقفيل اليوم: يقارن الكاش المعدود بالمتوقّع في الدرج ويُظهر العجز أو الزيادة، ثم يحفظ ويطبع." style="flex:1;background:#0f766e;color:white;border:none;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;">
@@ -5323,6 +5326,43 @@ function openAdminWithdraw() {
   if (!branch || !branch.key) { showToast('اختر الفرع أوّلاً', 'err'); return; }
   window.open('admin_pos.html?tab=transfers&withdraw=' + encodeURIComponent(branch.key), '_blank');
 }
+/* (B1885 · POS-F27 م٢) «📜 كشفي» — نفس دالّة كشف الأدمن (GMTSettlements.statementCore/statementHtml) ⇐ الرقمين متطابقين بالمكانين */
+let _myStmtPeriod = 'all';
+async function openMyStatement() {
+  if (!branch || !branch.key) { showToast('اختر الفرع أوّلاً', 'err'); return; }
+  if (!window.GMTSettlements || !GMTSettlements.statementCore) { showToast('حدّث الصفحة — الكشف ما تحمّل', 'err'); return; }
+  const old = document.getElementById('gmt-mystmt'); if (old) old.remove();
+  const w = document.createElement('div');
+  w.id = 'gmt-mystmt'; w.setAttribute('data-keep-fab', '1'); w.setAttribute('data-gmt-modal', '');
+  w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:12px;direction:rtl;font-family:Cairo,Tahoma,sans-serif';
+  w.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:640px;width:100%;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.25)"><div style="text-align:center;padding:30px;font-weight:800">⏳ عم نجيب الحركات…</div></div>';
+  document.body.appendChild(w);
+  try {
+    const bk = encodeURIComponent(branch.key), H = sbHeaders(), base = CONFIG.SUPABASE_URL + '/rest/v1/';
+    const get = (q) => sbFetchTimeout(base + q, { headers: H }, 10000).then(r => r.ok ? r.json() : []).catch(() => []);
+    const [inv, cm, tr] = await Promise.all([
+      get('invoices?branch_key=eq.' + bk + '&select=*&order=created_at.asc&limit=2000'),
+      get('invoice_commissions?branch_key=eq.' + bk + '&select=*&limit=2000'),
+      get('branch_transfers?branch_key=eq.' + bk + '&select=*&limit=2000')]);
+    const admin = !!(currentUser && currentUser.acting_admin) || (window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin());
+    const me = admin ? '' : (currentUser && (currentUser.display_name || currentUser.username)) || '';
+    const mine = me && (cm || []).some(c => (c.cashier_name || '') === me) ? me : '';
+    const R = GMTSettlements.statementCore({ invoices: inv, comms: cm, transfers: tr, cashier: mine });
+    const paint = () => {
+      const t = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      const back = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+      const from = { today: t, week: back(7), month: back(31), all: '' }[_myStmtPeriod] || '';
+      const sel = '<div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap">' + [['today', 'اليوم'], ['week', 'أسبوع'], ['month', 'شهر'], ['all', 'الكلّ']].map(([k, l]) =>
+        '<button type="button" data-stp="' + k + '" style="flex:1;border-radius:9px;padding:6px;font:inherit;font-weight:900;font-size:12px;cursor:pointer;border:1.5px solid ' + (k === _myStmtPeriod ? '#1a1a1a;background:#1a1a1a;color:#fff' : '#e5e7eb;background:#fff;color:#111') + '">' + l + '</button>').join('') + '</div>';
+      w.firstChild.innerHTML = GMTSettlements.statementHtml(R, 'كشف حساب ' + (branch.name || branch.key) + (mine ? ' · ' + mine : ''), { from: from, filters: sel, self: !admin });
+      w.querySelectorAll('[data-stp]').forEach(b => { b.onclick = () => { _myStmtPeriod = b.dataset.stp; paint(); }; });
+      w.querySelector('#stmt-x').onclick = () => w.remove();
+      w.querySelector('#stmt-print').onclick = () => GMTSettlements.statementPrint();
+    };
+    paint();
+  } catch (e) { w.firstChild.innerHTML = '<div style="padding:20px;text-align:center;color:#b91c1c;font-weight:800">تعذّر جلب الكشف: ' + escH((e && e.message) || String(e)) + '</div>'; }
+}
+window.openMyStatement = openMyStatement;
 function _paintAdminWithdraw() {
   try { const b = document.getElementById('gmt-admin-withdraw'); if (!b) return;
     const adm = (window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()) || (typeof currentUser !== 'undefined' && currentUser && currentUser.acting_admin);

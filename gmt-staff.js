@@ -4574,12 +4574,18 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
      قسم الصندوق (للنقطة): + مبيعات كلّ يوم نقداً · − سحوبات/ترحيلات/عمولات من الدرج · ± تصحيحات ⇐ رصيد جاري «معه».
      الصافي = الصندوق − العمولات الباقية (نفس compute) — مصدر واحد: GMTCash.effect/expected. */
   function statementRows(branchKey, cashier) {
+    return statementCore({ invoices: (window.allInvoices || []).filter((i) => i.branch_key === branchKey),
+      comms: (window.allComm || []).filter((c) => c.branch_key === branchKey), transfers: (window.allTransfers || []).filter((t) => t.branch_key === branchKey), cashier: cashier });
+  }
+  /* (POS-F27 م٢) دالّة صافية: بتاخد الصفوف كمدخل ⇐ نفس الحسبة بإدارة النقاط وبـ«كشفي» بنقطة البيع */
+  function statementCore(D) {
+    D = D || {}; const cashier = D.cashier || '';
     const byC = (c) => !cashier || (c.cashier_name || '') === cashier;
-    const invs = (window.allInvoices || []).filter((i) => i.branch_key === branchKey);
+    const invs = D.invoices || [];
     const invNo = {}; invs.forEach((i) => { invNo[String(i.id)] = i.inv_number || ''; });
-    const trans = (window.allTransfers || []).filter((t) => t.branch_key === branchKey);
+    const trans = D.transfers || [];
     const boxBySt = {}; trans.forEach((t) => { if (t.settlement_id != null && t.status !== 'cancelled' && window.GMTCash && GMTCash.kindOf(t) === 'comm_box') boxBySt[String(t.settlement_id)] = true; });
-    const comms = (window.allComm || []).filter((c) => c.branch_key === branchKey && byC(c) && !c.zeroed);
+    const comms = (D.comms || []).filter((c) => byC(c) && !c.zeroed);
     const C = [];
     comms.forEach((c) => {
       if (!c.approved || c.awaiting_collection) return;
@@ -4591,8 +4597,10 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     C.sort((a, b) => a.at.localeCompare(b.at));
     let rc = 0; C.forEach((x) => { rc = r2(rc + x.plus - x.minus); x.bal = rc; });
     const B = [];
-    const day = {}; invs.forEach((i) => { if (String(i.customer_name || '').startsWith('[تدريب]')) return; const v = window.GMTCash ? GMTCash.invCash(i) - (Number(i.paid_external) || 0) : Number(i.total) || 0; if (!v) return; const d = String(i.created_at || '').slice(0, 10); day[d] = r2((day[d] || 0) + v); });
-    Object.keys(day).forEach((d) => B.push({ at: d + 'T23:59:59', t: 'مبيعات نقدي ' + d, eff: day[d] }));
+    /* كلّ فاتورة سطر (مبيع/مرتجع) — المقبوض فعلاً بالدرج (GMTCash.invCash) مو الإجمالي */
+    invs.forEach((i) => { if (String(i.customer_name || '').startsWith('[تدريب]')) return; const v = r2(window.GMTCash ? GMTCash.invCash(i) - (Number(i.paid_external) || 0) : Number(i.total) || 0); if (!v) return;
+      const ref = Number(i.total) < 0 || i.is_refund || String(i.sale_type || '').includes('مرتجع');
+      B.push({ at: String(i.created_at || ''), t: (ref ? '↩️ مرتجع #' : '🧾 مبيع #') + (i.inv_number || '') + (i.sale_type && !ref ? ' · ' + i.sale_type : '') + (Number(i.total) && Math.abs(Number(i.total) - v) > 0.009 && !ref ? ' (من ' + Number(i.total).toFixed(2) + ')' : ''), eff: v, inv: i.id }); });
     const byId = {}; trans.forEach((t) => { if (t.id != null) byId[t.id] = t; });
     const TN = { remit: '📤 ترحيل/سحب للإدارة', drawing: '👤 مسحوبات شخصية', comm_box: '💜 عمولة من الدرج', kasr: '➖ كسر', emp_debt: '🤝 من جيب الموظّف', collection: '💵 تحصيل', expense: '🧾 مصروف', reversal: '↩️ تصحيح' };
     trans.filter((t) => t.status !== 'cancelled').forEach((t) => {
@@ -4605,45 +4613,63 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     let rb = 0; B.forEach((x) => { rb = r2(rb + x.eff); x.bal = rb; });
     return { C, B, owed: rc, box: rb, net: r2(rb - rc) };
   }
-  function statement() {
-    const b = (window.branches || []).find((x) => x.key_name === S.branchKey) || {};
-    const R = statementRows(S.branchKey, S.cashier);
+  /* (POS-F27 م٢) عرض الكشف — دالّة وحدة للأدمن ولـ«كشفي» بنقطة البيع */
+  function statementHtml(R, title, opt) {
+    opt = opt || {};
     const d10 = (x) => String(x || '').slice(0, 10);
     const tr = (cells) => '<tr>' + cells.map((c, i) => `<td style="padding:5px 6px;border-bottom:1px solid #eef2f7;${i ? 'text-align:center;white-space:nowrap;' : ''}">${c}</td>`).join('') + '</tr>';
     const th = (cells) => '<tr>' + cells.map((c) => `<th style="padding:5px 6px;background:#f1f5f9;font-size:11px;">${c}</th>`).join('') + '</tr>';
     const m = (v) => v ? money(v) : '';
-    const html = `
+    const sg = (v) => `<span style="color:${v < 0 ? '#c2410c' : '#047857'};" dir="ltr">${v > 0 ? '+' : ''}${v.toFixed(2)}</span>`;
+    const inRange = (x) => (!opt.from || d10(x.at) >= opt.from) && (!opt.to || d10(x.at) <= opt.to);
+    const C = R.C.filter(inRange), B = R.B.filter(inRange);
+    const sum = (a, k) => r2(a.reduce((s, x) => s + (Number(x[k]) || 0), 0));
+    const bIn = r2(B.filter((x) => x.eff > 0).reduce((s, x) => s + x.eff, 0)), bOut = r2(B.filter((x) => x.eff < 0).reduce((s, x) => s + x.eff, 0));
+    return `
       <div data-stmt style="font-family:'Cairo',sans-serif;direction:rtl;max-height:82vh;overflow:auto;font-size:12px;font-weight:700;">
-        <div style="font-size:15px;font-weight:900;margin-bottom:6px;">📜 كشف حساب ${esc(b.display_name || S.branchKey)}${S.cashier ? ' · ' + esc(S.cashier) : ' · كلّ الموظّفين'}</div>
-        <div style="font-size:13px;font-weight:900;margin:8px 0 4px;color:#D5001C;">① العمولات (إله)</div>
-        <table style="width:100%;border-collapse:collapse;">${th(['البيان', 'التاريخ', 'إله +', 'انقبض −', 'الرصيد'])}
-          ${R.C.map((x) => tr([esc(x.t), d10(x.at), m(x.plus), m(x.minus), `<b>${money(x.bal)}</b>`])).join('') || tr(['ما في عمولات', '', '', '', ''])}</table>
-        <div style="text-align:left;font-weight:900;margin:4px 0;color:#D5001C;">باقيله عمولات: ${money(R.owed)}</div>
-        <div style="font-size:13px;font-weight:900;margin:12px 0 4px;color:#0369a1;">② الصندوق (معه)</div>
+        <div style="font-size:15px;font-weight:900;margin-bottom:6px;">📜 ${esc(title)}</div>
+        ${opt.filters || ''}
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin:6px 0 10px;">
+          <div style="background:#ecfdf5;border-radius:10px;padding:7px;text-align:center;"><div style="font-size:10px;color:#047857;">💵 دخل الصندوق</div><b>${money(bIn)}</b></div>
+          <div style="background:#fff7ed;border-radius:10px;padding:7px;text-align:center;"><div style="font-size:10px;color:#c2410c;">💵 طلع من الصندوق</div><b>${money(Math.abs(bOut))}</b></div>
+          <div style="background:#FFF0F2;border-radius:10px;padding:7px;text-align:center;"><div style="font-size:10px;color:#D5001C;">💜 عمولات استحقّت</div><b>${money(sum(C, 'plus'))}</b></div>
+          <div style="background:#f5f3ff;border-radius:10px;padding:7px;text-align:center;"><div style="font-size:10px;color:#6d28d9;">💜 انقبض منها</div><b>${money(sum(C, 'minus'))}</b></div>
+        </div>
+        <div style="font-size:13px;font-weight:900;margin:8px 0 4px;color:#0369a1;">① الصندوق — مبيع · مرتجع · تحصيل · بينك وبين الإدارة</div>
         <table style="width:100%;border-collapse:collapse;">${th(['البيان', 'التاريخ', 'الحركة', 'الرصيد'])}
-          ${R.B.map((x) => tr([esc(x.t), d10(x.at), `<span style="color:${x.eff < 0 ? '#c2410c' : '#047857'};" dir="ltr">${x.eff > 0 ? '+' : ''}${x.eff.toFixed(2)}</span>`, `<b>${money(x.bal)}</b>`])).join('') || tr(['ما في حركات', '', '', ''])}</table>
-        <div style="text-align:left;font-weight:900;margin:4px 0;color:#0369a1;">بالصندوق: ${money(R.box)}${S.cashier ? ' <span style="font-weight:700;color:#64748b;">(صندوق النقطة كلّه)</span>' : ''}</div>
+          ${B.map((x) => tr([esc(x.t), d10(x.at), sg(x.eff), `<b>${money(x.bal)}</b>`])).join('') || tr(['ما في حركات', '', '', ''])}</table>
+        <div style="text-align:left;font-weight:900;margin:4px 0;color:${R.box < 0 ? '#6d28d9' : '#0369a1'};">بالصندوق هلّق: ${money(R.box)}${R.box < -0.005 ? ' (بالسالب = دين على الإدارة للنقطة)' : ''}</div>
+        <div style="font-size:13px;font-weight:900;margin:12px 0 4px;color:#D5001C;">② العمولات</div>
+        <table style="width:100%;border-collapse:collapse;">${th(['البيان', 'التاريخ', 'إله +', 'انقبض −', 'الرصيد'])}
+          ${C.map((x) => tr([esc(x.t), d10(x.at), m(x.plus), m(x.minus), `<b>${money(x.bal)}</b>`])).join('') || tr(['ما في عمولات', '', '', '', ''])}</table>
+        <div style="text-align:left;font-weight:900;margin:4px 0;color:#D5001C;">باقي عمولات ما انقبضت: ${money(R.owed)}</div>
         <div data-stmt-net style="border:2px solid ${R.net > 0.005 ? '#f59e0b' : R.net < -0.005 ? '#7c3aed' : '#10b981'};border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px;font-weight:900;">
-          الصندوق ${money(R.box)} − عمولاته الباقية ${money(R.owed)} = ${R.net > 0.005 ? 'باقي عليه إلك' : R.net < -0.005 ? 'باقي عليك إله/للنقطة' : 'خالصين'} <span dir="ltr">${money(Math.abs(R.net))}</span>
+          الصندوق ${money(R.box)} − العمولات الباقية ${money(R.owed)} = ${R.net > 0.005 ? (opt.self ? 'باقي عليك للإدارة' : 'باقي عليه إلك') : R.net < -0.005 ? (opt.self ? 'باقي إلك على الإدارة' : 'باقي عليك إله/للنقطة') : 'خالصين'} <span dir="ltr">${money(Math.abs(R.net))}</span>
         </div>
         <div style="display:flex;gap:8px;margin-top:10px;">
           <button type="button" id="stmt-print" style="flex:1;background:#1a1a1a;color:#fff;border:none;border-radius:10px;padding:10px;font-family:inherit;font-weight:900;cursor:pointer;">🖨️ طباعة</button>
           <button type="button" id="stmt-x" style="flex:1;background:#f3f4f6;color:#374151;border:none;border-radius:10px;padding:10px;font-family:inherit;font-weight:800;cursor:pointer;">رجوع</button>
         </div>
       </div>`;
+  }
+  function statementPrint() {
+    const box = document.querySelector('[data-stmt]'); if (!box) return;
+    const c = box.cloneNode(true); c.querySelectorAll('button,select,input').forEach((x) => x.remove()); c.style.maxHeight = 'none';
+    const doc = '<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>كشف حساب</title><style>body{font-family:Cairo,Tahoma,sans-serif;padding:14px}table{width:100%}</style></head><body>' + c.outerHTML + '</body></html>';
+    let f = document.getElementById('gmt-stmt-frame'); if (f) f.remove();
+    f = document.createElement('iframe'); f.id = 'gmt-stmt-frame'; f.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px'; document.body.appendChild(f);
+    f.contentDocument.open(); f.contentDocument.write(doc); f.contentDocument.close();
+    setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (_) {} }, 300);
+  }
+  function statement() {
+    const b = (window.branches || []).find((x) => x.key_name === S.branchKey) || {};
+    const R = statementRows(S.branchKey, S.cashier);
+    const html = statementHtml(R, 'كشف حساب ' + (b.display_name || S.branchKey) + (S.cashier ? ' · ' + S.cashier : ' · كلّ الموظّفين'));
     dialog(html);
     document.getElementById('stmt-x').onclick = () => { document.getElementById('st-dlg')?.remove(); render(); };
-    document.getElementById('stmt-print').onclick = () => {
-      const box = document.querySelector('[data-stmt]'); if (!box) return;
-      const c = box.cloneNode(true); c.querySelectorAll('button').forEach((x) => x.remove()); c.style.maxHeight = 'none';
-      const doc = '<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>كشف حساب</title><style>body{font-family:Cairo,Tahoma,sans-serif;padding:14px}table{width:100%}</style></head><body>' + c.outerHTML + '</body></html>';
-      let f = document.getElementById('gmt-stmt-frame'); if (f) f.remove();
-      f = document.createElement('iframe'); f.id = 'gmt-stmt-frame'; f.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px'; document.body.appendChild(f);
-      f.contentDocument.open(); f.contentDocument.write(doc); f.contentDocument.close();
-      setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (_) {} }, 300);
-    };
+    document.getElementById('stmt-print').onclick = statementPrint;
   }
-  window.GMTSettlements = { open, statement, statementRows, doSettle, doWithdraw, paySingle, compute, stampPay, rejectSent, sentRows, reverseMove, closePeriod, periodSummary, loadLocks };
+  window.GMTSettlements = { open, statement, statementRows, statementCore, statementHtml, statementPrint, doSettle, doWithdraw, paySingle, compute, stampPay, rejectSent, sentRows, reverseMove, closePeriod, periodSummary, loadLocks };
 
   /* ══ زر عائم بالأدمن ══ */
   function mount() {
