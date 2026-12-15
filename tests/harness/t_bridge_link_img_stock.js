@@ -6,11 +6,15 @@ const ok = (condition, message) => { console.log((condition ? '  ✔ ' : '  ✘ 
   const [invZero] = await H.call('/rest/v1/products', [
     { name: 'X03 مصدر صفر', barcode: 'X03-LINK', haleb: 0, daraa: 0, image_url: 'https://example.invalid/x03.jpg' }
   ]);
+  // S4 مربوط بمنتج جردٍ صفريّ آخر (لا المصدر): رصيده المشتقّ صفر فيُخفى؛ أمّا المرتبط بالمصدر نفسه (inv_id) فيبقى ظاهراً عمداً في bridge.html
+  const [invOther] = await H.call('/rest/v1/products', [
+    { name: 'X03 جرد صفر آخر', barcode: 'X03-OTHER', haleb: 0, daraa: 0 }
+  ]);
   await H.call('/rest/v1/gmt_store', [{ id: 1, categories: [], products: [
     { id: 'S1', name: 'X03 متجر صفر', barcode: 'X03-S1', stock: 0, images: ['https://example.invalid/s1.jpg'] },
     { id: 'S2', name: 'X03 متجر متوفر', barcode: 'X03-S2', stock: 5, images: ['https://example.invalid/s2.jpg'] },
     { id: 'S3', name: 'X03 خيارات غير معروفة', barcode: 'X03-S3', stock: 0, options: [{ name: 'لون', values: [{ name: 'أحمر' }] }], images: [] },
-    { id: 'S4', name: 'X03 مربوط بمخزون صفر', barcode: 'X03-S4', inv_id: invZero.id, stock: 8, images: [] },
+    { id: 'S4', name: 'X03 مربوط بمخزون صفر', barcode: 'X03-S4', inv_id: invOther.id, stock: 8, images: [] },
     { id: 'S5', name: 'X03 الرابط الحالي', barcode: 'X03-LINK', stock: 0, images: [] }
   ] }]);
   const { browser, pg, errs } = await H.open('bridge.html', { w: 390, h: 844, mobile: true, wait: 6500 });

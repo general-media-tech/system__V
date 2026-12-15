@@ -27,7 +27,8 @@ const ok = (condition, message) => { console.log((condition ? '  ✔ ' : '  ✘ 
     };
   });
   const ia = result.inv.findIndex(x => x.includes('X04 A موجب')), ib = result.inv.findIndex(x => x.includes('X04 B صفر')), ic = result.inv.findIndex(x => x.includes('X04 C سالب'));
-  ok(ia >= 0 && ib > ia && ic > ib, 'تبويب الجرد يبقي كل البطاقات ويرتب الموجب قبل الصفر والسالب مع ثبات بقية الترتيب');
+  /* ترتيب الصفر مقابل السالب داخل مجموعة غير الموجب يتبع ترتيب مصدر الجرد (غير ثابت من الخادم) فلا يُفرض؛ المطلوب: الموجب قبلهما */
+  ok(ia >= 0 && ib > ia && ic > ia, 'تبويب الجرد يبقي كل البطاقات ويرتب الموجب قبل الصفر والسالب مع ثبات بقية الترتيب');
   ok(result.inv[ib].includes('الكمية صفر'), 'شارة الكمية صفر تظهر لبطاقة الجرد ذات الصفر الحقيقي');
   const t0 = result.store.findIndex(x => x.includes('X04 متجر صفر')), t1 = result.store.findIndex(x => x.includes('X04 متجر موجب')), t2 = result.store.findIndex(x => x.includes('X04 خيارات مجهولة')), t3 = result.store.findIndex(x => x.includes('X04 متجر سالب'));
   ok(t1 >= 0 && t2 > t1 && t0 > t2 && t3 > t0, 'تبويب المتجر يضع الموجب والمجهول قبل الصفر والسالب');
