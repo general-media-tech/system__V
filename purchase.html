@@ -247,7 +247,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-packing.js?v=20261125b30" defer></script>
 <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b135"></script>
+<script src="gmt-staff.js?v=20261215b136"></script>
 <script src="gmt-store-sync.js?v=20261122n"></script>   <!-- (TASK-0339) سعر الجرد ⇐ المتجر فوراً -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -2094,7 +2094,7 @@ async function saveInstantPurchase(){
     for(const item of insCart){
       if(!item.product._pending)continue;
       try{
-        const np={name:item.product.name,barcode:item.product.barcode,price:item.product.price||0,wholesale_price:Number(item.wholePrice)||Number(item.product.wholesale_price)||0,net_cost:item.product.net_cost||0,image_url:item.product.image_url||null};
+        const np={name:item.product.name,barcode:item.product.barcode,price:item.product.price||0,wholesale_price:Number(item.wholePrice)||Number(item.product.wholesale_price)||0,net_cost:item.product.net_cost||0,image_url:item.product.image_url||null};if(item.product.group_name)np.group_name=item.product.group_name;
         getAllBranchKeys().forEach(k=>{if(np[k]===undefined)np[k]=0;});
         const res=await sb('POST','/rest/v1/products',np);
         const saved=Array.isArray(res)?res[0]:res;
@@ -3785,6 +3785,17 @@ function _exMatch(row){
   p=prodByTokens(row.name); if(p) return {prod:p,how:'tokens'};
   return {prod:null,how:null};
 }
+/* (PUR-F35 ⑰ · PUR-F33) منتج جديد من فاتورة مورّد ⇐ مجموعة مقترحة من أقرب منتج موجود (أكتر كلمات مشتركة · ≥١ كلمة مميّزة طولها ≥٣ · المجموعة الأشيع بين الأقرب) */
+function _suggestGroup(name){
+  try{
+    const tk=n=>String(n||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').split(' ').filter(w=>w.length>=3&&!/^\d+$/.test(w));
+    const t=new Set(tk(name)); if(!t.size) return '';
+    const df={}; prods.forEach(p=>{ if(p&&p.group_name) new Set(tk(p.name)).forEach(w=>{df[w]=(df[w]||0)+1;}); });
+    const score={}; prods.forEach(p=>{ const g=String((p&&p.group_name)||'').trim(); if(!g||String(p.id).startsWith('-')) return;
+      let sc=0; tk(p.name).forEach(w=>{ if(t.has(w)) sc+=1/Math.log(2+(df[w]||1)); }); if(sc>0) score[g]=Math.max(score[g]||0,sc)+0.01*(score[g]?1:0); });
+    const best=Object.entries(score).sort((a,b)=>b[1]-a[1])[0]; return best&&best[1]>=0.3?best[0]:'';
+  }catch(_){ return ''; }
+}
 /* «النظام بيتعلّم»: الاسم كما بملف المورّد ⇐ invoice_names للمنتج (لمّا الربط يدوي أو تقريبي واعتمدته) — المرّة الجاية بيعرفه لحاله */
 async function _learnInvName(prod,name,price){
   try{
@@ -3813,7 +3824,7 @@ async function importExcel(){
     const _m=_exMatch(row); let prod=_m.prod;
     if(_m.how==='invname'||_m.how==='tokens'){byInvName++; if(_m.amb) ambiguous.push(row.name+' ⇐ '+_m.amb+' منتجات');}
     if(prod&&(_m.how==='manual'||_m.how==='tokens')&&await _learnInvName(prod,row.name,row.netCost)) learned++;
-    if(!prod){prod={id:-(Date.now()+Math.random()),name:row.name,barcode:row.barcode||genBar(),price:row.price||0,wholesale_price:row.wholePrice||0,net_cost:row.minPrice||0,image_url:row.image_url||null,_pending:true,_excelRow:row};prods.push(prod);pendingNew.push(prod);}
+    if(!prod){const _sg=_suggestGroup(row.name);prod={id:-(Date.now()+Math.random()),group_name:_sg||undefined,_groupAuto:!!_sg,name:row.name,barcode:row.barcode||genBar(),price:row.price||0,wholesale_price:row.wholePrice||0,net_cost:row.minPrice||0,image_url:row.image_url||null,_pending:true,_excelRow:row};prods.push(prod);pendingNew.push(prod);}
     const ex=cart.find(c=>c.product.id===prod.id);
     if(ex){ex.qty+=row.qty;}else{cart.unshift({product:prod,qty:row.qty,isNew:true,unitPrice:Number(row.netCost)||Number(prod.net_cost)||0,minPrice:Number(row.minPrice)||(prod._pending?0:_priceSeed(prod).minPrice),wholePrice:Number(row.wholePrice)||_priceSeed(prod).wholePrice,salePrice:Number(row.price)||_priceSeed(prod).salePrice,notes:row.notes||''});added++;}
   }
@@ -4912,7 +4923,7 @@ async function saveShipment(){
     // ── أولاً: احفظ المنتجات الجديدة (pending) ──
     for(const item of cart){
       if(!item.product._pending)continue;
-      try{const np={name:item.product.name,barcode:item.product.barcode,price:item.product.price||0,wholesale_price:Number(item.wholePrice)||Number(item.product.wholesale_price)||0,net_cost:item.product.net_cost||0,image_url:item.product.image_url||null};if(item.product._excelRow&&item.product._excelRow.name)np.invoice_names=[{n:String(item.product._excelRow.name),src:'فاتورة شراء (Excel)',usd:Number(item.product._excelRow.netCost)||null,at:new Date().toISOString().slice(0,10)}];/* (TASK-0287) اسم الفاتورة ثابت */if(item.product._excelRow&&Array.isArray(item.product._excelRow.images)&&item.product._excelRow.images.length>1)np.images=item.product._excelRow.images.filter(u=>u&&!String(u).startsWith('data:'));   /* (B1107) صور المونتاج */getAllBranchKeys().forEach(k=>{if(np[k]===undefined)np[k]=0;});const res=await sb('POST','/rest/v1/products',np);const saved=Array.isArray(res)?res[0]:res;if(saved?.id){const oldId=item.product.id;item.product.id=saved.id;item.product._pending=false;const pi=prods.findIndex(p=>String(p.id) === String(oldId));if(pi>=0)prods[pi]=item.product;}}catch(e){console.warn('خطأ حفظ منتج جديد:',e);}
+      try{const np={name:item.product.name,barcode:item.product.barcode,price:item.product.price||0,wholesale_price:Number(item.wholePrice)||Number(item.product.wholesale_price)||0,net_cost:item.product.net_cost||0,image_url:item.product.image_url||null};if(item.product.group_name)np.group_name=item.product.group_name;if(item.product._excelRow&&item.product._excelRow.name)np.invoice_names=[{n:String(item.product._excelRow.name),src:'فاتورة شراء (Excel)',usd:Number(item.product._excelRow.netCost)||null,at:new Date().toISOString().slice(0,10)}];/* (TASK-0287) اسم الفاتورة ثابت */if(item.product._excelRow&&Array.isArray(item.product._excelRow.images)&&item.product._excelRow.images.length>1)np.images=item.product._excelRow.images.filter(u=>u&&!String(u).startsWith('data:'));   /* (B1107) صور المونتاج */getAllBranchKeys().forEach(k=>{if(np[k]===undefined)np[k]=0;});const res=await sb('POST','/rest/v1/products',np);const saved=Array.isArray(res)?res[0]:res;if(saved?.id){const oldId=item.product.id;item.product.id=saved.id;item.product._pending=false;const pi=prods.findIndex(p=>String(p.id) === String(oldId));if(pi>=0)prods[pi]=item.product;}}catch(e){console.warn('خطأ حفظ منتج جديد:',e);}
     }
 
     if(editId){
@@ -7437,7 +7448,7 @@ try {
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b135"></script>
+<script src="gmt-whatsnew.js?v=20261215b136"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
