@@ -977,6 +977,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             <div class="flex items-center gap-2 mb-2">
                 <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500 shrink-0"></i>
                 <p class="text-xs font-black text-amber-700">طلبات متأخرة تحتاج انتباهاً</p>
+                <button type="button" data-late-csv class="mr-auto bg-white border border-amber-300 text-amber-800 px-2.5 py-1 rounded-lg text-[11px] font-black">⬇️ تصدير</button>
             </div>
             <div id="late-list" class="space-y-1.5"></div>
         </div>
@@ -2124,8 +2125,10 @@ function render() {
                     ${ICON[type]||'⚠️'} ${days} يوم
                 </span>
             </div>`).join('');
+        window.__lateRows = lateOrders.map(({o, days, type, reason}) => ({ ord: o.serial_code || o.order_number || o.id, name: o.name || '', company: o.shipping_company || '', tracking: o.tracking_number || '', type, reason: reason || '', days }));   /* (ORD-D09b) */
         if (lateAlert) lateAlert.classList.remove('hidden');
     } else {
+        window.__lateRows = [];
         if (lateAlert) lateAlert.classList.add('hidden');
     }
 
@@ -6203,6 +6206,17 @@ window.openYearEndOpen = (cutoff) => {
         a.href = URL.createObjectURL(blob); a.download = 'اوردرات-مفتوحة-قبل-' + cutIso + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
     };
 };
+
+/* (ORD-D09b · seq A1149) «⬇️ تصدير» قائمة المتابعة (المتأخّرة): CSV بـBOM · مستمع واحد برّا render() */
+document.addEventListener('click', e => {
+    if (!(e.target.closest && e.target.closest('[data-late-csv]'))) return;
+    const rows = window.__lateRows || []; if (!rows.length) return;
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', day = new Date().toISOString().slice(0, 10);
+    const lines = ['# حسب الفلتر الحالي — ' + day, ['الأوردر', 'الزبون', 'الشركة', 'رقم التتبّع', 'الحالة', 'السبب', 'الأيام'].map(q).join(',')]
+        .concat(rows.map(r => [r.ord, r.name, r.company, r.tracking, r.type, r.reason, r.days].map(q).join(',')));
+    const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'متأخرة-' + day + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+});
 
 function toggleStats() { document.getElementById('stats-detail').classList.toggle('hidden'); }
 
