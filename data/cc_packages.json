@@ -1948,55 +1948,7 @@
     "tests/harness/t_pos_branch_page.js",
     "tests/harness/t_pos_cash_feed.js"
    ],
-   "at": "2026-12-15T15:13:16+00:00",
-   "session": ""
-  },
-  {
-   "package": "GMT-PKG-0048-P-POS-65121de",
-   "plan": {
-    "code": "POS",
-    "name": "نقطة البيع"
-   },
-   "items": [
-    "POS-S01m",
-    "POS-S01n"
-   ],
-   "baseline": "65121de",
-   "state": "review",
-   "note": "Requires architecture review — بدّه مراجعة الجلسة — حذف دوال/عناصر أو تعارض دمج",
-   "merged": [
-    "admin_pos.html",
-    "gmt-cashstmt.js",
-    "gmt-staff.js",
-    "tests/harness/t_cash_statement.js",
-    "tests/harness/t_pos_branch_page.js",
-    "tests/harness/t_pos_cash_feed.js"
-   ],
-   "at": "2026-12-15T15:13:18+00:00",
-   "session": ""
-  },
-  {
-   "package": "GMT-PKG-0048-P-POS-65121de",
-   "plan": {
-    "code": "POS",
-    "name": "نقطة البيع"
-   },
-   "items": [
-    "POS-S01m",
-    "POS-S01n"
-   ],
-   "baseline": "65121de",
-   "state": "review",
-   "note": "Requires architecture review — بدّه مراجعة الجلسة — حذف دوال/عناصر أو تعارض دمج",
-   "merged": [
-    "admin_pos.html",
-    "gmt-cashstmt.js",
-    "gmt-staff.js",
-    "tests/harness/t_cash_statement.js",
-    "tests/harness/t_pos_branch_page.js",
-    "tests/harness/t_pos_cash_feed.js"
-   ],
-   "at": "2026-12-15T15:13:23+00:00",
+   "at": "2026-12-15T15:12:58+00:00",
    "session": ""
   }
  ]
