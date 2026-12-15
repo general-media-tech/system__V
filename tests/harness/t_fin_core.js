@@ -29,4 +29,19 @@ const OA2 = L.ownerAccount({ expenses: [], finMoves: FM });
 ok(OA2.funded === 500 && OA2.drawings === 50 && OA2.net === 450, 'حساب المالك: الضخّ المسجّل 500 · السحب 50 · صافي 450');
 window.GMT_FIN = { ownerNames: ['شخص آخر'], cutover: '2026-01-01' };
 ok(L.fundSource(exp[0]) === 'cash' && L.fundSource(exp[2]) === 'cash', 'الإعداد (fin_cfg) بيغيّر التصنيف');
+/* (POS-S01b · حالة درعا) تسوية + عمولتين مدفوعتين من الدرج + حركة alias + remit ⇒ الإدارة تستلم المحوَّل فقط */
+(function () {
+  window.GMT_FIN = undefined;
+  const T = [
+    { id: 't1', branch_key: 'daraa', type: 'remit', amount: 100, status: 'confirmed', created_at: '2026-12-01T10:00:00Z' },
+    { id: 't2', branch_key: 'daraa', type: 'expense', kind: 'commission', amount: -10, settlement_id: 's1', status: 'confirmed', created_at: '2026-12-01T11:00:00Z' },
+    { id: 't3', branch_key: 'daraa', type: 'drawing', amount: 22, status: 'confirmed', created_at: '2026-12-02T10:00:00Z' },
+    { id: 't4', branch_key: 'daraa', type: 'comm_box', amount: 5, status: 'confirmed', created_at: '2026-12-02T11:00:00Z' },
+    { id: 't5', branch_key: 'daraa', type: 'remit', amount: 50, status: 'cancelled', created_at: '2026-12-03T10:00:00Z' }
+  ];
+  const CM = [{ id: 1, amount: 6, paid: true, paid_at: '2026-12-01T12:00:00Z', settlement_id: 's1' }, { id: 2, amount: 4, paid: true, paid_at: '2026-12-01T12:00:00Z', settlement_id: 's1' }];
+  const R = L.centralCash({ invoices: [], transfers: T, comm: CM, expenses: [], isMgmt: (k) => k === 'hq', opening: 0 }, null);
+  ok(R.lines.branchIn === 100, 'درعا: الإدارة تستلم المحوَّل (remit) فقط = 100 — السحب/comm_box/الملغاة ما بتدخل');
+  ok(R.lines.commPaid === 0, 'درعا: عمولات مدفوعة من الدرج بنفس التسوية ما بتنطرح من صندوق الإدارة');
+})();
 console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
