@@ -362,10 +362,14 @@
       /* (B1541 · «ادمج الشغلات المتعلّقة ببعض») صحّة بوتات التتبّع التانية بنفس السطر — gmt_tracking_health (قراءة بس) */
       var oth = (HEALTH && HEALTH.bots || []).filter(function (b) { return b && b.key !== 'eu'; });
       if (oth.length) el.innerHTML += '<div data-eu-health style="flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap">' + oth.map(function (b) {
-        var ok = b.ok_at && Date.now() - new Date(b.ok_at).getTime() < 3 * 3600e3, cr = b.cron || {}, dead = cr.active === false || (cr.fails24 || 0) > 3;
-        var good = ok && !dead, ic = b.key === 'orders' ? '🚚' : '📥';
+        /* (B1902 «بوت الوارد ليش واقف؟») ok_at = آخر مرّة اتشيّك فيها طرد — إذا ما في طرود لسّا ماشية (كلّها انسلّمت) ما بيتغيّر
+           فكان يطلع «واقف» غلط والـcron شغّال كلّ ١٥ دقيقة بلا فشل. هلّق: الصحّة من آخر تشغيل ناجح للـcron كمان */
+        var cr = b.cron || {}, dead = cr.active === false || (cr.fails24 || 0) > 3;
+        var ran = cr.last && cr.last.status === 'succeeded' && cr.last.at && Date.now() - new Date(cr.last.at).getTime() < 3 * 3600e3;
+        var ok = (b.ok_at && Date.now() - new Date(b.ok_at).getTime() < 3 * 3600e3) || ran;
+        var good = ok && !dead, ic = b.key === 'orders' ? '🚚' : '📥', okAt = ran ? cr.last.at : b.ok_at;
         return '<span data-eu-health-bot="' + esc(b.key) + '" data-ok="' + (good ? 1 : 0) + '" title="' + esc(b.name || '') + '" style="border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:800;background:' + (good ? '#f0fdf4' : '#fee2e2') + ';color:' + (good ? '#166534' : '#991b1b') + '">' +
-          ic + ' ' + esc(b.key === 'orders' ? 'بوت الأوردرات' : 'بوت الوارد') + ' ' + (good ? '✓ ' + relT(b.ok_at) : '⚠️ ' + (b.ok_at ? 'واقف من ' + relT(b.ok_at) : 'ما اشتغل')) + '</span>';
+          ic + ' ' + esc(b.key === 'orders' ? 'بوت الأوردرات' : 'بوت الوارد') + ' ' + (good ? '✓ ' + relT(okAt) + (ran && !(b.n > 0) ? ' · ما في شي ماشي' : '') : '⚠️ ' + (okAt ? 'واقف من ' + relT(okAt) : 'ما اشتغل')) + '</span>';
       }).join('') + '</div>';
     }
     var HEALTH = null;
