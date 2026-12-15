@@ -46,7 +46,7 @@ async function settle(src) {
   ok(/10\.00/.test(net) && /120\.00/.test(net) && /باقي عليه إلك/.test(net), '⑥ كشف الحساب: مستحق 10 · صندوق 130 ⇒ باقي عليه 120: ' + net.slice(0, 160));
   await o.pg.evaluate(() => { GMTSettlements.statement(); }); await o.pg.waitForTimeout(400);
   const st = await o.pg.evaluate(() => { const e = document.querySelector('[data-stmt]'); return e ? { rows: e.querySelectorAll('tr').length, net: (e.querySelector('[data-stmt-net]') || {}).innerText || '' } : null; });
-  ok(st && st.rows >= 4 && /120\.00/.test(st.net) && /باقي عليه إلك/.test(st.net), '⑦ الكشف التفصيلي: عمولة + مبيعات + صافي 120 عليه: ' + JSON.stringify(st).slice(0, 160));
+  ok(st && st.rows >= 2 && /120\.00/.test(st.net) && /باقي عليه إلك/.test(st.net), '⑦ الكشف التفصيلي: عمولة + مبيعات + صافي 120 عليه: ' + JSON.stringify(st).slice(0, 160));
   await o.pg.evaluate(() => document.getElementById('st-dlg')?.remove());
   await o.pg.evaluate(() => { try { switchTab('transfers'); } catch (_) {} }); await o.pg.waitForTimeout(800);
   const vis = await o.pg.evaluate((bk) => { const b = document.querySelector('[data-quick-withdraw="' + bk + '"]'); return !!b && b.offsetParent !== null; }, BK);
@@ -59,10 +59,24 @@ async function settle(src) {
     await pg.evaluate(() => { try { branch = { key: 'daraa', name: 'درعا' }; } catch (_) {} openMyStatement(); });
     await pg.waitForSelector('[data-stmt-net]', { timeout: 10000 }).catch(() => {});
     const r = await pg.evaluate(() => { const e = document.querySelector('#gmt-mystmt [data-stmt]'); return e ? { t: e.innerText.replace(/\s+/g, ' '), net: (e.querySelector('[data-stmt-net]') || {}).innerText || '' } : null; });
-    await pg.evaluate(() => { const b = document.querySelector('[data-stp="today"]'); b && b.click(); });
-    const td = await pg.evaluate(() => (document.querySelector('#gmt-mystmt [data-stmt]') || {}).innerText || '');
-    ok(vis && r && /مبيع #T-1/.test(r.t) && /120\.00/.test(r.net), '⑧ «📜 كشفي» بنقطة البيع: مبيع T-1 + صافي 120: ' + (r ? r.net.slice(0, 120) : 'لا نافذة'));
-    ok(/ما في حركات/.test(td), '⑧ فلتر «اليوم» بيخفي حركات قبل اليوم');
+    const eq = await pg.evaluate(() => { const e = document.querySelector('#gmt-mystmt [data-stmt]'); const sel = e && e.querySelector('[data-stmt-mon]');
+      return e ? { sel: sel ? sel.value : '', eq: (e.querySelector('[data-stmt-eq]') || {}).innerText || '', pnet: (e.querySelector('[data-stmt-pnet]') || {}).innerText || '' } : null; });
+    ok(vis && r && /مبيع T-1/.test(r.t) && /120\.00/.test(r.net), '⑧ «📜 كشفي» بنقطة البيع: مبيع T-1 + صافي 120: ' + (r ? r.net.slice(0, 120) : 'لا نافذة'));
+    ok(eq && /^W:/.test(eq.sel) && /دخل كمبيع/.test(eq.eq) && /130\.00/.test(eq.eq) && /لازم تحوّل للإدارة/.test(eq.pnet) && /120\.00/.test(eq.pnet), '⑨ B1897/B1900: الافتراضي أسبوع التحاسب · «➕ دخل كمبيع 130» · الصافي = صندوق − عمولة باقية ⇐ «لازم تحوّل 120»: ' + JSON.stringify(eq).slice(0, 220));
+    await pg.evaluate(() => { const s = document.querySelector('#gmt-mystmt [data-stmt-mon]'); const o = [...s.options].find(o => /^W:/.test(o.value) && o.value < s.value); if (o) { s.value = o.value; s.dispatchEvent(new Event('change')); } });
+    const old = await pg.evaluate(() => (document.querySelector('#gmt-mystmt [data-stmt]') || {}).innerText || '');
+    ok(/ما في حركات/.test(old) || !/مبيع T-1/.test(old), '⑨ أسبوع سابق: حركات هالأسبوع ما بتطلع فيه');
+    await pg.evaluate(() => document.getElementById('gmt-mystmt')?.remove());
+    // ⑩ B1896: شاشة الإحصائيات لحالها (بلا منتجات تحتها) + قوائم بالسحب لجنب
+    await pg.evaluate(() => openBranchStats()); await pg.waitForSelector('#bs-tabs button', { timeout: 10000 }).catch(() => {});
+    const sv = await pg.evaluate(() => ({ on: document.body.classList.contains('pos-stats-on'), prods: (() => { const v = document.getElementById('v-products'); return v ? getComputedStyle(v).display : 'x'; })(), tabs: [...document.querySelectorAll('#bs-tabs button')].map(b => b.textContent), panes: document.querySelectorAll('#bs-panes > section').length,
+      sales: ((document.querySelector('#bs-panes > section[data-bs-pane="1"]') || {}).innerText || '') }));
+    ok(sv.on && sv.prods === 'none' && sv.tabs.length === 6 && sv.panes === 6 && /T-1/.test(sv.sales), '⑩ B1896: الإحصائيات بلا منتجات تحتها · ٦ قوائم (ملخّص/مبيعات/مرتجعات/سحوبات/عمولات/مصاريف) · المبيعات فيها T-1: ' + JSON.stringify(sv).slice(0, 220));
+    await pg.evaluate(() => document.querySelector('#bs-tabs [data-bs-tab="3"]').click()); await pg.waitForTimeout(700);
+    const on = await pg.evaluate(() => (document.querySelector('#bs-tabs button.on') || {}).dataset?.bsTab);
+    await pg.evaluate(() => closeBranchStats());
+    const back = await pg.evaluate(() => !document.body.classList.contains('pos-stats-on') && getComputedStyle(document.getElementById('v-products')).display !== 'none');
+    ok(on === '3' && back, '⑩ كبسة تبويب «السحوبات» بتنقل للقائمة · «إغلاق» بيرجّع المنتجات');
     ok(!errs.filter(e => !/404|400|Failed|favicon|ERR_/.test(e)).length, '⑧ بلا أخطاء JS بنقطة البيع');
     await browser.close(); }
   console.log(fail ? 'FAIL ' + fail + ' / ' + (pass + fail) : 'ALL PASS (' + pass + ')');

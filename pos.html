@@ -10977,7 +10977,7 @@ async function openBranchStats() {
 function closeBranchStats() {
   document.getElementById('branch-stats-bar').style.display = 'none'; document.body.classList.remove('pos-stats-on');
 }
-/* (B1896 · POS-F27 م٤) قوائم هالشهر تحت بطاقات الإحصائيات — من نفس statementCore تبع «كشفي» ⇐ نفس الأرقام بكلّ مكان */
+/* (B1896 · POS-F27 م٤) قوائم هالأسبوع تحت بطاقات الإحصائيات — من نفس statementCore تبع «كشفي» ⇐ نفس الأرقام بكلّ مكان */
 async function _stmtFetch() {
   const bk = encodeURIComponent(branch.key), H = sbHeaders(), base = CONFIG.SUPABASE_URL + '/rest/v1/';
   const get = (q) => sbFetchTimeout(base + q, { headers: H }, 10000).then(r => r.ok ? r.json() : []).catch(() => []);
@@ -10995,9 +10995,10 @@ async function _paintStatsLists() {
   const bar = document.getElementById('branch-stats-bar'); if (!bar || !window.GMTSettlements || !GMTSettlements.statementMonth) return;
   let box = document.getElementById('bs-lists');
   if (!box) { box = document.createElement('div'); box.id = 'bs-lists'; bar.appendChild(box); }
-  box.innerHTML = '<div style="padding:16px;text-align:center;font-weight:800;color:var(--text3)">⏳ عم نجيب حركات هالشهر…</div>';
+  box.innerHTML = '<div style="padding:16px;text-align:center;font-weight:800;color:var(--text3)">⏳ عم نجيب حركات هالأسبوع…</div>';
   const { R, admin } = await _stmtFetch();
-  const ym = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 7);
+  /* (B1900) فترة التحاسب = الأسبوع (خميس ← أربعاء) */
+  const ym = GMTSettlements.weekOf(new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10));
   const M = GMTSettlements.statementMonth(R, ym);
   const f = (v) => (Number(v) || 0).toFixed(2) + ' $';
   const day = (x) => String(x.at || '').slice(5, 10);
@@ -11007,15 +11008,15 @@ async function _paintStatsLists() {
   const C = M.C;
   const panes = [
     ['الملخّص', '<div data-stmt-host></div>'],
-    ['المبيعات · ' + tot(B('sale')), list(B('sale'), 'ما في مبيعات بهالشهر')],
+    ['المبيعات · ' + tot(B('sale')), list(B('sale'), 'ما في مبيعات بهالأسبوع')],
     ['المرتجعات · ' + tot(B('refund')), list(B('refund'), 'ما في مرتجعات')],
-    ['السحوبات · ' + tot(B('wd')), list(B('wd'), 'ما في سحوبات للإدارة بهالشهر')],
-    ['العمولات · ' + f(M.cin), list(C.map(x => ({ at: x.at, t: x.t, plus: x.plus, minus: x.minus, eff: x.plus ? x.plus : -x.minus })), 'ما في عمولات بهالشهر')],
+    ['السحوبات · ' + tot(B('wd')), list(B('wd'), 'ما في سحوبات للإدارة بهالأسبوع')],
+    ['العمولات · ' + f(M.cin), list(C.map(x => ({ at: x.at, t: x.t, plus: x.plus, minus: x.minus, eff: x.plus ? x.plus : -x.minus })), 'ما في عمولات بهالأسبوع')],
     ['المصاريف · ' + tot(B('expense')), list(B('expense'), 'ما في مصاريف')]
   ];
   box.innerHTML = '<div id="bs-tabs">' + panes.map((p, i) => '<button type="button" data-bs-tab="' + i + '"' + (i === _bsPane ? ' class="on"' : '') + '>' + escH(p[0]) + '</button>').join('') + '</div>' +
     '<div id="bs-panes" dir="rtl">' + panes.map((p, i) => '<section data-bs-pane="' + i + '">' + p[1] + '</section>').join('') + '</div>';
-  GMTSettlements.statementMount(box.querySelector('[data-stmt-host]'), R, 'هالشهر — ' + (branch.name || branch.key), { self: !admin }, () => closeBranchStats());
+  GMTSettlements.statementMount(box.querySelector('[data-stmt-host]'), R, 'هالأسبوع — ' + (branch.name || branch.key), { self: !admin }, () => closeBranchStats());
   const P = box.querySelector('#bs-panes'), T = box.querySelectorAll('[data-bs-tab]');
   const go = (i, smooth) => { const sec = P.children[i]; if (!sec) return; _bsPane = i; P.scrollBy({ left: sec.getBoundingClientRect().left - P.getBoundingClientRect().left, behavior: smooth ? 'smooth' : 'auto' }); mark(i); };
   const mark = (i) => T.forEach((b, j) => b.classList.toggle('on', j === i));
