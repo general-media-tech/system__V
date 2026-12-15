@@ -534,6 +534,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_settl_month_close ON public.gmt_settlements
 - القبول: قفل ⇒ إدراج حركة بتاريخه مرفوض برسالة · تصحيح بالشهر الحالي بيبان بكشفه · القفل مرّتين ⇒ مرفوض · الربح: فاتورة بلا كلفة ما بتدخل وبتنعدّ.
 
 ### POS-S01l
+- ✅ **b143 (B1926):** نُفِّذ — `renderDailyCloseModal`/`dcUpdateVariance`/`saveDailyClose` بـpos.html: سطر السالب «الإدارة سحبت قبل المبيع» · ٣ أزرار مصير العجز للأدمن بس · صفّ واحد `kasr|emp_debt` عبر `GMTCashTx.post` بعد نجاح الحفظ · `t_pos_daily_close_decide` ٧. 
+- ✅ **S01b (فحص B1926):** الجوهر (حالة درعا: عمولة من الدرج ما بتنطرح من صندوق الإدارة · comm_box/kasr/emp_debt/drawing ما بيدخلوا · reversal) موجود بـgmt-ledger.js وبيمرّ `t_fin_core` (١٤)؛ الباقي (سطرا `branchDrawings`/`kasr` للعرض + استثناء `paid_from==='branch_box'`) ما انعمل.
 - **(A1845)** مسموح كتابة صفّ واحد بس عبر الدالّة الجاهزة `GMTCashTx.post(send, row)` (gmt-core.js:5409) — `{type:'kasr'|'emp_debt', amount, branch_key, notes:'تقفيل يوم <التاريخ>: <السبب>'}` — بوضع الأدمن بس · ممنوع أيّ جدول/نوع/عمود جديد · المراجعة والاعتماد عند الجلسة A قبل النشر.
 - العنوان: تقفيل اليوم: السالب ظاهر ومصير العجز
 - كلام المالك: «فبيتسجل علي كسر او دين» (A1806)
