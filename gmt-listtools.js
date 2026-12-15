@@ -58,7 +58,7 @@
   function print(t) {
     var f = doc.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px'; doc.body.appendChild(f);
     var d = f.contentDocument; d.open(); d.write(printHtml(t)); d.close();
-    setTimeout(function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (_) {} setTimeout(function () { f.remove(); }, 4000); }, 250);
+    window.GMTPrintWhenReady(f.contentWindow, function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (_) {} setTimeout(function () { f.remove(); }, 4000); });   /* (PRT-F01) */
   }
   function filter(t, q) {
     var n = norm(q), shown = 0, rs = rowsOf(t);

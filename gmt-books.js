@@ -158,19 +158,23 @@
     var s = await r.text(); return s ? JSON.parse(s) : null;
   }
   async function extras() {
+    /* لا نحوّل فشل المصدر إلى قائمة فارغة: الصفر هنا قد يبدو رصيداً صحيحاً ويُستخدم بالإقفال. */
     var got = await Promise.all([
-      req('GET', 'gmt_po_payments?select=purchase_id,amount,currency,fx_rate,usd,kind,paid_at,paid_by,due_at,created_at,voided&limit=10000').catch(function () { return []; }),
-      req('GET', 'gmt_receipts?select=id,customer_name,amount,currency,exchange_rate,method,branch_key,received_by,created_at,voided&limit=10000').catch(function () { return []; }),
-      req('GET', 'gmt_fiscal_years?select=*&order=year.asc').catch(function () { return []; }),
-      req('GET', 'inv_columns?select=key_name,include_in_total').catch(function () { return []; })]);
-    var cols = (got[3] || []).filter(function (c) { return c.include_in_total; }).map(function (c) { return c.key_name; }).filter(function (k) { return /^[a-z0-9_]+$/i.test(k); });
-    var stock = { value: 0, units: 0, noCost: 0 };
-    if (cols.length) {
-      var rows = await req('GET', 'products?select=id,cost_price,net_cost,' + cols.join(',') + '&limit=20000').catch(function () { return []; });
-      (rows || []).forEach(function (p) { var q = cols.reduce(function (s, k) { return s + Math.max(0, num(p[k])); }, 0); if (!q) return; var c = num(p.cost_price) || 0; stock.units += q; if (c > 0) stock.value += q * c; else stock.noCost += q; });
+      req('GET', 'gmt_po_payments?select=purchase_id,amount,currency,fx_rate,usd,kind,paid_at,paid_by,due_at,created_at,voided&limit=10000'),
+      req('GET', 'gmt_receipts?select=id,customer_name,amount,currency,exchange_rate,method,branch_key,received_by,created_at,voided&limit=10000'),
+      req('GET', 'gmt_fiscal_years?select=*&order=year.asc'),
+      req('GET', 'inv_columns?select=key_name,include_in_total')]);
+    var names = ['دفعات المورّدين', 'سندات القبض', 'إقفالات السنوات', 'أعمدة المخزون'];
+    got.forEach(function (rows, i) { if (!Array.isArray(rows)) throw new Error('مصدر ' + names[i] + ' لم يُرجع قائمة صالحة'); });
+    var cols = got[3].filter(function (c) { return c && c.include_in_total; }).map(function (c) { return c.key_name; }).filter(function (k) { return /^[a-z0-9_]+$/i.test(k); });
+    var stock = { value: 0, units: 0, noCost: 0 }, stockReady = cols.length > 0;
+    if (stockReady) {
+      var rows = await req('GET', 'products?select=id,cost_price,net_cost,' + cols.join(',') + '&limit=20000');
+      if (!Array.isArray(rows)) throw new Error('مصدر كميات المنتجات لم يُرجع قائمة صالحة');
+      rows.forEach(function (p) { var q = cols.reduce(function (s, k) { return s + Math.max(0, num(p[k])); }, 0); if (!q) return; var c = num(p.cost_price) || 0; stock.units += q; if (c > 0) stock.value += q * c; else stock.noCost += q; });
       stock.value = r2(stock.value);
     }
-    return { poPays: got[0] || [], receipts: got[1] || [], closed: got[2] || [], stock: stock };
+    return { poPays: got[0], receipts: got[1], closed: got[2], stock: stock, stockReady: stockReady };
   }
   function who() { try { return (g.GMTRole && GMTRole.name && GMTRole.name()) || ''; } catch (_) { return ''; } }
 
@@ -187,11 +191,13 @@
     var box = document.createElement('div'); box.dir = 'rtl';
     box.style.cssText = 'background:#f8fafc;border-radius:16px;padding:14px;width:100%;max-width:920px;box-shadow:0 20px 60px rgba(0,0,0,.25);font-family:inherit';
     w.appendChild(box); w.setAttribute('data-gmt-modal', ''); document.body.appendChild(w);
-    var X = null, st = { year: o.year || new Date().getFullYear(), tab: 'sum', kind: '', q: '' };
+    var X = null, loadError = '', loading = true, st = { year: o.year || new Date().getFullYear(), tab: 'sum', kind: '', q: '' };
     function ctx() { return Object.assign({}, typeof getCtx === 'function' ? getCtx() : getCtx, X || {}); }
     function closedRow(y) { return ((X && X.closed) || []).find(function (r) { return Number(r.year) === Number(y); }); }
     function paint() {
-      if (!X) { box.innerHTML = '<div style="padding:30px;text-align:center;font-weight:800;color:#64748b">⏳ عم يجمع السجلّ المالي…</div>'; return; }
+      if (!X) {
+        box.innerHTML = '<div style="padding:30px;text-align:center;font-weight:800;color:#64748b">' + (loading ? '⏳ عم يجمع السجلّ المالي…' : '<div style="color:#b91c1c;margin-bottom:10px">تعذّر تحميل بعض مصادر المحاسبة؛ ما رح نعرضها كأرصدة صفرية.</div><div style="font-size:12px;font-weight:600;margin-bottom:12px">' + esc(loadError) + '</div><button data-bk-retry style="' + BTN + '">إعادة المحاولة</button>') + '</div>'; return;
+      }
       var C = ctx(), R = yearRange(st.year), S = summary(C, R), P = position(C), J = journal(C, R), cr = closedRow(st.year), prev = closedRow(st.year - 1);
       var years = {}; years[new Date().getFullYear()] = 1; (C.invoices || []).concat(C.expenses || []).forEach(function (x) { var y = parseInt(ymd(x && x.created_at).slice(0, 4), 10); if (y > 2000) years[y] = 1; });
       var tabs = [['sum', '📊 السنة'], ['pos', '⚖️ ما لنا وما علينا'], ['jr', '📒 كلّ الحركات (' + J.length + ')'], ['close', cr ? '🔒 مقفولة' : '🔒 إقفال السنة']];
@@ -212,10 +218,10 @@
         body = '<div style="font-size:11.5px;color:#64748b;margin-bottom:8px">هلّق (' + ymd(new Date().toISOString()) + ') — من كلّ السنين</div>' +
           '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px">' +
           '<div style="background:#fff;border:1px solid #bbf7d0;border-radius:12px;padding:8px 12px"><div style="font-weight:900;color:#15803d;margin-bottom:4px">✅ ما لنا</div>' + line('💰 الصندوق المركزي', P.cash) + line('🧾 ديون الزبائن (آجل)', P.receivables.customers, null, P.lists.debts + ' فاتورة') + line('📝 ديون يدوية لنا', P.receivables.manual) + (P.receivables.orders ? line('📦 أوردرات شحن بانتظار التحصيل', P.receivables.orders) : '') +
-          line('📦 البضاعة بالمخزون (بالكلفة)', P.stock.value, null, P.stock.noCost ? P.stock.noCost + ' قطعة بلا كلفة ما انحسبت' : '') + line('🏗️ الأصول (معدّات/تجهيز)', P.assets) + '</div>' +
+          (C.stockReady ? line('📦 البضاعة بالمخزون (بالكلفة)', P.stock.value, null, P.stock.noCost ? P.stock.noCost + ' قطعة بلا كلفة ما انحسبت' : '') : '<div style="padding:5px 0;color:#b45309;font-size:12px">📦 قيمة المخزون غير متاحة: لم تُحدّد أعمدة مخزون معتمدة.</div>') + line('🏗️ الأصول (معدّات/تجهيز)', P.assets) + '</div>' +
           '<div style="background:#fff;border:1px solid #fecaca;border-radius:12px;padding:8px 12px"><div style="font-weight:900;color:#b91c1c;margin-bottom:4px">⏳ علينا (مترتّب)</div>' + line('🏭 للمورّدين', P.payables.suppliers, '#b91c1c', P.lists.suppliers.length + ' فاتورة') + line('🛃 شحن وجمارك لسّا عليها (الصين ⇐ كيو كارجو)', P.payables.costs, '#b91c1c', P.lists.costs.length + ' فاتورة') + (P.payables.arrival > 0.005 ? line('🚢 تكاليف شحنات بالطريق (عند الوصول — برّا المجموع)', P.payables.arrival, '#64748b') : '') +
           line('🤝 عمولات ما اندفعت', P.payables.commissions, '#b91c1c') + line('📝 ديون يدوية علينا', P.payables.manual, '#b91c1c') + line('🎟️ عرابين زبائن (بضاعة لازم نسلّمها)', P.payables.deposits, '#b91c1c', P.lists.deposits + ' حجز') + '</div></div>' +
-          '<div style="background:#0f1219;color:#fff;border-radius:12px;padding:10px 12px;margin-top:10px;display:flex;align-items:center"><span style="flex:1;font-weight:900">الصافي التقديري (ما لنا − ما علينا)</span><b dir="ltr" style="font-size:18px">' + fmt(P.net) + '$</b></div>' +
+          '<div style="background:#0f1219;color:#fff;border-radius:12px;padding:10px 12px;margin-top:10px;display:flex;align-items:center"><span style="flex:1;font-weight:900">الصافي التقديري (ما لنا − ما علينا)' + (C.stockReady ? '' : ' · غير مكتمل') + '</span><b dir="ltr" style="font-size:18px">' + fmt(P.net) + '$</b></div>' +
           (P.lists.suppliers.length ? '<div style="font-weight:900;margin:12px 0 4px">🏭 الدفعات المترتّبة للمورّدين</div><div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:4px 12px">' + P.lists.suppliers.map(function (x) { return line(esc(x.inv) + ' · ' + esc(x.supplier), x.amount, '#b91c1c', x.due ? '📅 ' + x.due : ''); }).join('') + '</div>' : '') +
           (P.lists.costs.length ? '<div style="font-weight:900;margin:12px 0 4px">🛃 شحن وجمارك لسّا عليها</div><div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:4px 12px">' + P.lists.costs.map(function (x) { return line(esc(x.inv), x.amount, '#b91c1c'); }).join('') + '</div>' : '');
       }
@@ -236,7 +242,7 @@
         } else {
           body = '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px;font-size:13px;line-height:2">' +
             '<b>🔒 إقفال سنة ' + st.year + '</b><br>بيحفظ لقطة آخر السنة: المبيعات · المصاريف · المشتريات · الصندوق · ما لنا · ما علينا (المورّدين والشحن والجمارك والعمولات والعرابين) · البضاعة · الأصول — وبتصير هي «المدوّر» أوّل السنة الجديدة.<br>' +
-            '<span style="color:#64748b;font-size:12px">ما بيمنع أيّ تعديل — بس إذا تغيّر شي بالسنة بعد الإقفال، بيطلعلك الفرق هون. الأفضل تقفل أوّل يوم بالسنة الجديدة.</span>' +
+            '<span style="color:#64748b;font-size:12px">ما بيمنع أيّ تعديل — بس إذا تغيّر شي بالسنة بعد الإقفال، بيطلعلك الفرق هون. الأفضل تقفل أوّل يوم بالسنة الجديدة — الصندوق وما لنا وما علينا والبضاعة بتنحفظ من المركز لحظة الإقفال (مو كما كانت 31/12).</span>' +
             '<button data-bk-close style="display:block;width:100%;margin-top:10px;border:0;background:#0f1219;color:#fff;border-radius:12px;padding:10px;font:inherit;font-size:14px;font-weight:900;cursor:pointer">🔒 اقفل سنة ' + st.year + ' واحفظ المدوّر</button></div>';
         }
       }
@@ -248,9 +254,11 @@
     w.addEventListener('click', async function (e) {
       var t = e.target;
       if (t === w || t.closest('[data-bk-x]')) { w.remove(); return; }
+      if (t.closest('[data-bk-retry]')) { loadExtras(); return; }
       var tb = t.closest('[data-bk-tab]'); if (tb) { st.tab = tb.getAttribute('data-bk-tab'); paint(); return; }
       if (t.closest('[data-bk-csv]')) { var b = new Blob([csv(journal(ctx(), yearRange(st.year)))], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'السجل_المالي_' + st.year + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); return; }
       if (t.closest('[data-bk-close]')) {
+        if (!X || !X.stockReady) { if (typeof g.toast === 'function') g.toast('الإقفال متوقف: بيانات المخزون غير مكتملة', 'err'); return; }
         var ok = g.GMTAsk && GMTAsk.confirm ? await GMTAsk.confirm('تقفل سنة ' + st.year + ' وتحفظ أرقامها كمدوّر للسنة الجديدة؟', { title: '🔒 إقفال السنة' }) : g.confirm('إقفال السنة؟');
         if (!ok) return;
         try {
@@ -267,8 +275,13 @@
       if (e.target.closest('[data-bk-kind]')) { st.kind = e.target.value; paint(); }
     });
     w.addEventListener('input', function (e) { var q = e.target.closest('[data-bk-q]'); if (q) { st.q = q.value; var pos = q.selectionStart; paint(); var n = box.querySelector('[data-bk-q]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} } } });
-    paint();
-    extras().then(function (x) { X = x; paint(); }).catch(function (er) { X = { poPays: [], receipts: [], closed: [], stock: { value: 0, units: 0, noCost: 0 } }; paint(); if (typeof g.toast === 'function') g.toast('بعض المصادر ما تحمّلت: ' + er.message, 'err'); });
+    function loadExtras() {
+      loading = true; loadError = ''; X = null; paint();
+      extras().then(function (x) { X = x; loading = false; loadError = ''; paint();
+        if (!x.stockReady && typeof g.toast === 'function') g.toast('بيانات المخزون غير مكتملة؛ تم إيقاف الإقفال الآمن', 'err');
+      }).catch(function (er) { X = null; loading = false; loadError = er && er.message ? er.message : 'خطأ غير معروف'; paint(); if (typeof g.toast === 'function') g.toast('تعذّر تحميل مصادر المحاسبة: ' + loadError, 'err'); });
+    }
+    paint(); loadExtras();
     return w;
   }
   g.GMTBooks = { journal: journal, summary: summary, position: position, closeSnapshot: closeSnapshot, csv: csv, yearRange: yearRange, open: open, KIND: KIND };

@@ -56,7 +56,7 @@
     drain_pos_prepared: 'تفريغ مُجهَّز نقطة البيع', family_images: 'صور عائلة منتجات', invoice_collect: 'تحصيل فاتورة', merge_review: 'مراجعة دمج', order_reship: 'إعادة شحن أوردر',
     order_return_received: 'استلام مرتجع أوردر', order_returned: 'إرجاع أوردر', order_stock_deduct: 'خصم مخزون أوردر', pick_review: 'مراجعة اختيار', pos_rebuild: 'إعادة بناء نقطة بيع',
     price_set: 'تحديد سعر', price_sync: 'مزامنة أسعار', product_create: 'إنشاء منتج', store_link: 'ربط بالمتجر', store_merge: 'دمج مع المتجر', store_remove: 'إزالة من المتجر', store_to_inv: 'نقل من المتجر إلى الجرد',
-    subscribe: 'اشتراك بالإشعارات', unsubscribe: 'إلغاء اشتراك الإشعارات', transfer_admin_confirm: 'تأكيد نقل من الإدارة', transfer_cancel: 'إلغاء نقل', transfer_sent_to_branch: 'إرسال نقل إلى فرع',
+    subscribe: 'اشتراك بالإشعارات', unsubscribe: 'إلغاء اشتراك الإشعارات', transfer_admin_confirm: 'تأكيد نقل من الإدارة', transfer_cancel: 'إلغاء نقل', labels_print: 'طباعة باركودات فواتير', transfer_sent_to_branch: 'إرسال نقل إلى فرع',
     transfer_fill: 'تعبئة فاتورة نقل', transfer_recount: 'إعادة عدّ نقل', transfer_reopen: 'إعادة فتح نقل', transfer_unstick: 'فكّ نقل عالق', transfer_waive: 'إسقاط فرق نقل', prefs: 'تعديل التفضيلات'
   };
   var KEY_AR = {

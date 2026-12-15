@@ -186,13 +186,15 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 /* ── P39 (B1657 «تعطيهم خطّة منظّمة … أشياء إنت بتعرف إنّه ما بيعرفها … ونرجع نضطرّ للإصلاح من أوّل وجديد»): مراجعة ٩ ك١ لقت ٤٢ بند مختار آلياً
    (١٧ مال/قاعدة · ملفّات مو موجودة · خالصين). ⇐ ولا بند بيروح لـClaude العادي بلا مواصفة مكتوبة بـحزم_Claude_العادي.md وملفّاتها موجودة + KNOWHOW بالحزمة */
 { const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/command_center.json'), 'utf8')), bad = [];
+  /* (A1824) ملفّ بتنشئه مرحلة تانية بنفس حزمة الأداة (gmt-vcf.js من POS-D09e ⇐ يقراه g) مو ناقص */
+  const pkgNew = {}; D.tools.forEach(t => { pkgNew[t.code] = new Set(); t.items.forEach(it => { if (it.delegable && it.spec) (it.spec.new || []).forEach(f => pkgNew[t.code].add(f)); }); });
   D.tools.forEach(t => t.items.forEach(it => { if (!it.delegable) return; const sp = it.spec;
     if (!sp || !sp.files.length || !sp.steps.length || !sp.accept.length) bad.push(it.id + ' بلا مواصفة كاملة');
-    else (sp.files.concat(sp.read)).forEach(f => { if (!fs.existsSync(path.join(ROOT, f)) && !(sp.new || []).includes(f)) bad.push(it.id + ': ' + f + ' مو موجود'); }); }));   /* (B1695) اختبار جديد t_*.js مسموح ينخلق */
+    else (sp.files.concat(sp.read)).forEach(f => { if (!fs.existsSync(path.join(ROOT, f)) && !(sp.new || []).includes(f) && !pkgNew[t.code].has(f)) bad.push(it.id + ': ' + f + ' مو موجود'); }); }));   /* (B1695) اختبار جديد t_*.js مسموح ينخلق */
   ok(!bad.length, 'P39: كلّ بند لـClaude العادي إله مواصفة (ملفّات موجودة · خطوات · قبول): ' + (bad.join(' · ') || 'تمام'));
   const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8');
   ok(/دليل_المنفّذ_الخارجي\.md/.test(x) && fs.existsSync(path.join(ROOT, 'docs/دليل_المنفّذ_الخارجي.md')), 'P39ب: KNOWHOW (دليل المنفّذ الخارجي) بينزل مع كلّ حزمة');
-  ok(/data-sdp/.test(x) && /function deltaPrompt/.test(x), 'P39ج: الإضافة على حزمة مفتوحة = نصّ للنسخ مو ملف جديد (B1659)'); }
+  ok(!/data-sdp/.test(x) && /data-sdl/.test(x) && /محادثة جديدة/.test(x), 'P39ج (نسخها A1740 «لا تعطيني بروستات فوق القديم … ملفات جديده لانشاه محادثات جديده»): ولا نصّ إضافة فوق حزمة قديمة — كلّ شغل جديد = ملف لمحادثة جديدة'); }
 
 /* ── P40 (B1660 «طلبات صغيرة … ضاعت بين حجم الطلبات» · لقينا B1544 و B1553 بلا ولا سطر): كلّ رسالة لازم يكون إلها حالة نهائية أو ذكر بخطّة
    + (B1660 م٣ «يمنع إعادة تكليفه بمهمة منجزة … لا يُرسل إليه عمل سبق إنجازه في حزمة أخرى») سجلّ حزم دائم بالمستودع مو بجهاز المالك */
@@ -233,7 +235,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 /* ── P44 (B1673 «اذا انضاف شيء لازم يعطيني ارجع انزلها … اما برونت فوق الملف القديم او … ملف جديد» · B1677 «نشكل 10% … 40% من الشغل»):
    بصمة بنود بالحزمة + كشف التغيير + زرّين · وبنود الخطّة الواضحة بتنعطى بمواصفة مولَّدة بس بلا خطّ أحمر */
 { const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8'), b = fs.readFileSync(path.join(ROOT, 'tools/cc_build.py'), 'utf8');
-  ok(/function itemFp/.test(x) && /item_fp:/.test(x) && /data-supd/.test(x) && /data-snew/.test(x) && /superseded/.test(x), 'P44: الخطّة اتغيّرت بعد التنزيل ⇐ برومبت تحديث أو نسخة جديدة (B1673)');
+  ok(/function itemFp/.test(x) && /item_fp:/.test(x) && !/data-supd/.test(x) && /era_reset/.test(x) && /superseded/.test(x), 'P44 (A1740): الحزم القديمة انتسيت (superseded) ⇐ ولا برومبت تحديث فوقها · بنودها الناقصة بترجع بملف جديد');
   ok(/def auto_spec\(/.test(b) && /SENSITIVE\.search\(it\['title'\]\)/.test(b), 'P44ب: مواصفة مولَّدة لبنود الخطّة الواضحة + فلتر الخطّ الأحمر (B1677)');
   const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/command_center.json'), 'utf8')), RX = /سعر|أسعار|كلف|دفع|مال|قاعدة|SQL|مخزون|سرّ|حذف/, bad = [];
   D.tools.forEach(t => t.items.forEach(it => { if (it.delegable && it.spec && it.spec.study) bad.push(it.id + ' دراسة بالتفويض');   /* (B1694) الدراسة ما بتنعطى للخارجي أبداً · (B1704) البند الواضح بمواصفة مولَّدة مسموح */ if (it.delegable && it.spec && it.spec.auto && RX.test(it.title)) bad.push(it.id); if (it.delegable && it.spec && it.spec.files.some(f => /(^|\/)(sw|gmt-core|gmt-config)\.js$/.test(f))) bad.push(it.id + ' ملفّ ممنوع'); }));
@@ -244,7 +246,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 { const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8'), cl = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8');
   ok(/function shipDelivery/.test(x) && (x.match(/shipDelivery\(fl\d/g) || []).length >= 2 && /gmt_cc_deliveries/.test(x) && /return=minimal/.test(x), 'P45: الرفع بالمركز ⇐ صندوق التسليمات بكلّ مكان رفع (B1674)');
   ok(fs.existsSync(path.join(ROOT, 'tools/cc_pull_delivery.py')) && /gmt_cc_deliveries/.test(cl) && /PB-B32/.test(cl), 'P45ب: السحب أوّل كلّ دور (PB-B32) + أداة التجميع');
-  ok(/data-snew/.test(x) && /ابدأ من الأوّل/.test(x), 'P45ج: «نزّل نسخة جديدة كاملة (ابدأ من الأوّل)» لأيّ خطّة عندها حزمة مفتوحة (B1682)'); }
+  ok(/x\.st\.fresh\.length \|\| x\.st\.open\.length/.test(x) && /data-sup/.test(x), 'P45ج (A1740 «الخطه اللي ما في الها شيء جديد خلص لا تعرض لي اياها»): الخطّة بلا جديد ولا ناطرة نتيجة ما بتنعرض · زرّ رفع واحد'); }
 
 /* ── P49/P50 (B1693 «قد ما بتحسن اعطيها شغل» ⇐ انصحّح بـB1694: «نصف الشغل ممكن يكون لانماذج الخارجيه … كلاود العادي … ما شغلته يحط دراسه او يدرس / شغلته ينفذ فقط»
    «والاشياء يلي بدها دراسه … راح نشتغل على دراستها كاولويه بحيث خلاص كل الجلسات … يشتغلوا من الخطط المدروسه مسبقا») */
@@ -275,5 +277,43 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 { const cl = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8'), rv = fs.readFileSync(path.join(ROOT, 'tools/cc_review_delivery.py'), 'utf8'), x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8');
   ok(fs.existsSync(path.join(ROOT, 'tools/cc_plan_review.py')) && fs.existsSync(path.join(ROOT, 'tests/harness/plan_browser.js')) && /cc_plan_review\.py/.test(cl), 'P46: مراجعة الخطّة لمّا تكمل قدّام الطلبات + متصفّح حقيقي (B1684)');
   ok(/--brief/.test(rv) && /مختصر \(B1686\)/.test(x) && /sql\/NN_/.test(x), 'P46ب: التسليم بأقلّ توكنز — ملفّات كاملة + SQL بملفّات + وثائق قصيرة + --brief (B1686)'); }
+
+/* ── P55 (A1764 «في الملفات اللي بنزلها … تتخطى هيك مشاكل … نقلل الاعتماد عليك … صيد هذا النمط»): عامل وقف «مواصفات … D14 غير مرفقة»
+   ⇐ ولا بند مفوَّض معتمد على بند مو خالص (إلّا بنفس حزمة الأداة) · ولا مرحلة قبل مرحلة سابقة مو معها · والعامل بيتخطّى الناقص بدل ما يسأل */
+{ const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/command_center.json'), 'utf8')), x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8'), bad = [];
+  const idx = {}; D.tools.forEach(t => t.items.forEach(it => { idx[it.id] = { t: t.code, it }; }));
+  D.tools.forEach(t => t.items.forEach(it => { if (!it.delegable) return;
+    const deps = String(it.deps || '').replace(/يخدم[^·|]*/g, ' ').match(/[A-Z]{2,6}-[A-Z]{1,2}\d{2}[a-z]?(?![0-9])/g) || [];
+    deps.forEach(d => { const o = idx[d]; if (!o || d === it.id || d === it.parent || new RegExp('^' + d + '[a-z]$').test(it.id)) return;
+      if (!['done', 'cancelled'].includes(o.it.status) && !(o.t === t.code && o.it.delegable)) bad.push(it.id + '⇐' + d); });
+    const m = it.id.match(/^(.+\d)([a-z])$/); if (m) Object.keys(idx).filter(k => new RegExp('^' + m[1] + '[a-z]$').test(k) && k < it.id).forEach(k => { const o = idx[k];
+      if (!['done', 'cancelled'].includes(o.it.status) && !(o.t === t.code && o.it.delegable) && !o.it.side_stage) bad.push(it.id + '⇐' + k); }); }));   /* (A1824) side_stage = مرحلة جانبيّة «مو شرط» */
+  ok(!bad.length && /تخطّاه، اكتبه بـREPORT\.md «⛔ موقوف/.test(x), 'P55: ولا بند لـClaude العادي ناطر بند مو خالص + العامل بيتخطّى الناقص بلا سؤال: ' + (bad.join(' · ') || 'تمام')); }
+/* ── P56 (A1766 · تسليم GMT-DLV-0034): «tests/harness/h.js غير موجود … لا يمكن تشغيل harness» ⇐ حزمة فيها اختبار بدون محرّك الاختبارات = العامل ما بيقدر يتحقّق */
+{ const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8');
+  ok(/tests\\\/harness\\\/t_/.test(x) && x.includes("'tests/harness/h.js', 'tests/harness/mock.py'"), 'P56: أيّ حزمة فيها اختبار ⇐ h.js وmock.py معها للقراءة'); }
+/* ── P57 (A1768 · حزمة GMT-PKG-0039 SH): بنود بتلمس ملفّات محميّة/قرار معماري/ملفّ مو موجود انعطت لعامل خارجي ⇐ ما قدر يعمل شي */
+{ const b = fs.readFileSync(path.join(ROOT, 'tools/cc_build.py'), 'utf8');
+  ok(b.includes('بيلمس ملفّ محمي') && b.includes('قرار معماري (دمج/تقسيم/توحيد') && b.includes('بيسمّي ملفّ مو موجود'), 'P57: المولّد بيمنع تفويض بند محمي/معماري/ملفّه ناقص'); }
+/* ── P58 (A1769 «الخطط اللي انا سلمت نتيجتها هون عدلها انها هنيك»): تسليم انرفع بالمحادثة وسجّلته الجلسة ⇐ المركز ما بيطلب رفعه مرّة تانية */
+{ const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8');
+  ok(/RECV\[p\.id\] \|\| regOf\(p\)/.test(x) && x.includes('data-sup-reg'), 'P58: الحزمة المسجّلة بالسجلّ (دمج/تصحيح/إلغاء) بتنعرض «وصلت» مو «ناطر نتيجته»'); }
+
+/* ── P59 (A1781 «بعد التحديث ما بيطلع لي شو الجديد»): ١٣ نشر (a87–a99) بلا بطاقة ⇐ «شو الجديد» ما في شي يعرضه. كلّ نشر = بطاقة بدفعته */
+{ const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), wn = fs.readFileSync(path.join(ROOT, 'gmt-whatsnew.js'), 'utf8');
+  const ver = (sw.match(/const VERSION = '([^']+)'/) || [])[1] || '';
+  ok(ver && wn.includes('دفعة ' + ver), 'P59: إصدار sw.js (' + ver + ') إله بطاقة «شو الجديد» (تعليق «/* دفعة ' + ver + '» فوق بندها) — النشر بلا بطاقة ممنوع'); }
+
+/* ── P60 (A1808 · خطأ أدمن نقاط البيع «Invalid or unexpected token» + زر «موافقة» بلا أثر): معرّف العمولة UUID انحقن بـonclick بلا اقتباس ⇐ كلّ معرّف UUID بالسمات لازم يكون بين '' */
+{ const bad = [];
+  ['admin_pos.html', 'pos.html', 'gmt-staff.js', 'inventory.html'].forEach(f => { let x = ''; try { x = fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (_) { return; }
+    (x.match(/on(?:click|change)="[A-Za-z_.]+\(\$\{(?:cm|comm)\.id\}/g) || []).forEach(m => bad.push(f + ': ' + m)); });
+  ok(!bad.length, 'P60: معرّف UUID (عمولة/عرض) بسمة onclick لازم يكون مقتبس — ' + bad.join(' | ')); }
+
+/* ── P61 (A1822 «عدل القارئ ليقرا كل شيء»): قارئ الكاميرا ما بيتقيّد بقائمة أنواع ثابتة ناقصة (ITF/Code93/Codabar/QR) ⇐ إمّا بلا formats أو من getSupportedFormats/قائمة كاملة مفلترة */
+{ const bad = [];
+  fs.readdirSync(ROOT).filter(f => /\.(html|js)$/.test(f)).forEach(f => { let x = ''; try { x = fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (_) { return; }
+    (x.match(/new\s+(?:window\.|global\.)?BarcodeDetector\(\s*\{\s*formats\s*:\s*\[[^\]]*\]/g) || []).forEach(m => { if (!/itf/.test(m) || !/code_93/.test(m) || !/codabar/.test(m)) bad.push(f + ': ' + m.slice(0, 80)); }); });
+  ok(!bad.length, 'P61: قارئ كاميرا مقيّد بأنواع ناقصة — ' + bad.join(' | ')); }
 
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

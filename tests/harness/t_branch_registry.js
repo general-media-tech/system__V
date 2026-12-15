@@ -17,7 +17,7 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     out.after = B.keys('local');
     return out;
   });
-  ok(eq(r.local, ['homs', 'daraa', 'haleb', 'fakhouri', 'hny_sbyl', 'sarmada']), 'local = ' + r.local);
+  ok(eq(r.local, ['daraa', 'haleb', 'fakhouri']), 'local (حمص B1645 + هاني سبيل وأعظمية A1777 موقوفين) = ' + r.local);
   ok(eq(r.transit, ['germany', 'china']), 'transit = ' + r.transit);
   ok(['fakhouri', 'hny_sbyl', 'sarmada', 'kurani'].every(k => !r.shown.includes(k)) && r.shown.includes('haleb'), 'shown بلا المخفيّ/المحذوف: ' + r.shown);
   ok(r.audit.includes('kurani'), 'audit فيه kurani');

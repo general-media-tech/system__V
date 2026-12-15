@@ -19,6 +19,7 @@
 
    GMTCust.reconcile({ phone, name, address }, { ask: true, source: 'pos' })
      ⇒ { ok, cancel, created, use: { name, address }, once: { name:bool, address:bool }, saved: [حقول] }
+   (POS-D09c) cust_source مدخلٌ صريح اختياري؛ وإلا يُستنتج من opts.source عبر GMTCustSrc.
    ═══════════════════════════════════════════════════════════════════════════ */
 (function (global) {
   'use strict';
@@ -47,7 +48,7 @@
   function clean(s) { return String(s == null ? '' : s).trim(); }
 
   function fetchRow(d, ph) {
-    return fetch(d.url + '/rest/v1/gmt_customers?phone=eq.' + encodeURIComponent(ph) + '&select=id,name,phone,address&limit=1', { headers: hdr(d) })
+    return fetch(d.url + '/rest/v1/gmt_customers?phone=eq.' + encodeURIComponent(ph) + '&select=id,name,phone,address,source&limit=1', { headers: hdr(d) })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
       .then(function (rows) { return (rows && rows[0]) || null; });
   }
@@ -81,6 +82,12 @@
   function reconcile(input, opts) {
     opts = opts || {};
     var d = db(), ph = phone09(input && input.phone);
+    var src = '';
+    if (input && Object.prototype.hasOwnProperty.call(input, 'cust_source') && String(input.cust_source == null ? '' : input.cust_source).trim()) {
+      src = global.GMTCustSrc ? GMTCustSrc.norm(input.cust_source) : '';
+    } else {
+      src = global.GMTCustSrc ? GMTCustSrc.fromCaller(opts.source) : '';
+    }
     var out = { ok: false, cancel: false, created: false, use: { name: clean(input && input.name), address: clean(input && input.address) }, once: {}, saved: [] };
     if (!d || !ph) return Promise.resolve(out);
     return fetchRow(d, ph).then(function (row) {
@@ -90,9 +97,12 @@
         if (input.branch_key) body.branch_key = input.branch_key;
         if (input.branch_name) body.branch_name = input.branch_name;
         if (input.note) body.note = input.note;
+        if (src) body.source = src;
         return insertRow(d, body).then(function (okIns) { out.ok = !!okIns; out.created = !!okIns; if (okIns) out.saved = FIELDS.map(function (f) { return f.k; }).filter(function (k) { return out.use[k]; }); return out; });
       }
       var patch = {}, conflicts = [];
+      /* (POS-D09c) المصدر تلقائي من المنادي: املأ الفارغ فقط ولا تستبدل قيمة موجودة. */
+      if (src && !clean(row.source)) { patch.source = src; out.saved.push('source'); }
       FIELDS.forEach(function (f) {
         var nv = out.use[f.k], ov = clean(row[f.k]);
         if (!nv) { if (ov) out.use[f.k] = ov; return; }                 /* فارغٌ الآن ⇒ نستعمل المحفوظ ولا نمسحه */
@@ -121,7 +131,7 @@
   }
 
   /* حفظٌ خلفيّ بلا أسئلة (تأكيد الاستلام · طلب المتجر · بعد قرارٍ سبق): يُنشئ الجديد ويملأ الناقص ولا يكتب فوق المحفوظ */
-  function fill(input) { return reconcile(input, { ask: false }); }
+  function fill(input, opts) { opts = opts || {}; return reconcile(input, { ask: false, source: opts.source }); }
 
   global.GMTCust = { reconcile: reconcile, fill: fill, phone09: phone09, key: key };
 })(typeof window !== 'undefined' ? window : this);

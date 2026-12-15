@@ -15,7 +15,7 @@ const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage
   const st = () => pg.evaluate(() => { const s = document.getElementById('cust-branch-select'); return { groups: [...s.querySelectorAll('optgroup')].map(g => g.label), opts: [...s.options].map(x => x.textContent.trim()), val: s.value, addr: document.getElementById('cust-address').value, info: document.getElementById('cust-office-info').textContent, infoShown: !document.getElementById('cust-office-info').classList.contains('hidden') }; });
   // ① دمشق: المفتي حصراً، والرئيسي (فكتوريا) أوّلاً ومختار
   await pick('دمشق'); let s = await st();
-  ok(s.groups.length === 1 && /المفتي/.test(s.groups[0]) && s.opts.length === 7 && /^فكتوريا/.test(s.opts[0]) && /أخرى/.test(s.opts[6]), 'دمشق ⇒ مكاتب المفتي وحدها (6) والرئيسي «فكتوريا» أوّلاً ثمّ «شركة شحن أخرى…»: ' + s.opts.join(' | '));
+  ok(s.groups.length === 1 && /المفتي/.test(s.groups[0]) && s.opts.length >= 7 && /^فكتوريا/.test(s.opts[0]) && /أخرى/.test(s.opts[s.opts.length - 1]) && s.opts.some(o => /الحريقة/.test(o)), 'دمشق ⇒ مكاتب المفتي وحدها (كلّها · منها الحريقة A1815) والرئيسي «فكتوريا» أوّلاً ثمّ «شركة شحن أخرى…»: ' + s.opts.join(' | '));
   ok(!s.opts.some(x => /مسارات|القدموس|بابل|الرافدين/.test(x)) && !s.groups.some(g => /مسارات|القدموس/.test(g)), 'لا تظهر شركة أخرى قبل أن يطلبها الزبون');
   ok(s.addr === 'المفتي — فكتوريا' && s.infoShown && /0965112161/.test(s.info) && /البريد/.test(s.info), 'المكتب الرئيسي مختار تلقائياً، وعنوانه ورقمه يظهران للزبون: ' + s.info.slice(0, 90));
   // ② خيارات أخرى

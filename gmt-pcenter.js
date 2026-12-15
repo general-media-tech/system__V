@@ -168,6 +168,11 @@
           r.ship = { id: s.id, ref: s.ref, status: s.status, mode: s.mode }; if (!r.carrier) r.carrier = s.carrier || ''; if (!r.tracking) r.tracking = s.tracking || '';
           if (s.eta) r.eta = s.eta; r.extra = s.ref;
           var sd = obj(s.stage_dates); Object.keys(sd).forEach(function (st) { if (sd[st]) r.hist.push({ at: sd[st], t: 'الشحنة ' + (s.ref || '') + ': ' + ((SHIP_LBL[so.route] || {})[st] || st), src: 'يدوي' }); });
+          /* PUR-D14g: handover JSON is read-only; malformed/absent values remain empty. */
+          var ho = obj(s.handover), hcarrier = String(ho.carrier || s.carrier || '');
+          arr(ho.hist).forEach(function (h) { if (h && h.at) r.hist.push({ at: h.at, t: (hcarrier ? hcarrier + ': ' : '') + (h.status || ''), src: 'بوت التتبّع' }); });
+          var hnos = arr(ho.parcels).map(function (p) { return p && p.n != null ? String(p.n) : ''; }).filter(Boolean);
+          if (hnos.length) r.extra = [r.extra || '', hnos.join(' ')].filter(Boolean).join(' ');
         }
         if (so.pending) r.flags.push('وصلت حلب — ناطرة تأكيد الوصول');
         if (type === 'germany') {
@@ -368,7 +373,7 @@
     o = o || {};
     var prev = document.querySelector('[data-pcenter]'); if (prev) prev.remove();
     var w = document.createElement('div'); w.setAttribute('data-pcenter', ''); w.setAttribute('data-gmt-modal', '');
-    w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,23,42,.45);display:flex;justify-content:center;align-items:stretch;direction:rtl';
+    GMTUI.cover(w,'z-index:9500;background:rgba(15,23,42,.45);display:flex;justify-content:center;align-items:stretch;direction:rtl');
     w.innerHTML = '<div style="background:#f8fafc;width:100%;max-width:980px;height:100%;overflow:auto;padding:12px;box-sizing:border-box;font-family:inherit"><div data-pc-box style="min-width:0"></div></div>';
     document.body.appendChild(w);
     var box = w.querySelector('[data-pc-box]'), ROWS = [], st = { tab: 'all', view: 'list', q: '' }, loading = true, err = '';

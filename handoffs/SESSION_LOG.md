@@ -318,3 +318,6 @@
 - **قاعدة البيانات (كلّها بملفّات `tools/sql/`):** a1216 `cost_status` · a1221 (مشغّلات الإشعار تتجاهل المحذوف · قفل `gmt_trash_no_delete`) · a0548 قواعد تعديل فواتير الشراء (انطبّق أخيراً) · a1233 مصدر حركة المخزون. TRF-00011 رجعت «ملغاة» · CN-2026-0004 عملتها صُحّحت لدولار (بسبب مسجّل).
 - **اختبارات جديدة:** t_pur_adversarial · t_ord_cycle · t_acc_cost_chips · t_acc_impact_costs · t_acc_reserve · t_owner_patterns · t_dead_lightbox · t_inv_f01_source · t_pur_d01_sources (+ تحديث اختبارات قديمة كانت أقدم من الكود: transit_sync · early_click · poreports · orders_returns).
 - **التسليم:** الموديل التاني يبدأ من `handoffs/PLAN-B.md` القسم الأوّل.
+
+## الجلسة A — 13 ك1 2026 (a114–a121 + تخفيف السياق)
+منشور a121. انعمل: دمج DLV-0042 · POS-S01e/f/h · سجلّ حركات الصندوق · a117f إصلاحات · حزم Claude العادي (٤٣ بند) · شاشة التحديث بتصميم الفيديو · CLAUDE.md مختصر + `docs/context/` + `tools/ctx_brief.py`. الباقي والخطوة الجاية: `handoffs/NOW-A.md` («✅ الحالة الحيّة»). seq لحدّ A1852.

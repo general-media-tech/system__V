@@ -44,6 +44,15 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ')
     if (page === 'home.html') {
       await pg.click('#gmt-pwa-no'); ok(await pg.evaluate(() => !document.getElementById('gmt-pwa-bar')), '«لاحقاً» يُخفيه');
     }
+    /* (seq A1768/A1769) «تحديث الآن» ⇐ شاشة لوجو + دائرة بس (مو سلايدات الانترو) · وضغطة وحدة: بعد الرجوع ما في شريط تاني */
+    if (page === 'inventory.html' && st.bar) {
+      await pg.click('#gmt-pwa-go'); await pg.waitForTimeout(150);
+      const ov = await pg.evaluate(() => { const o = document.getElementById('gmt-upd-ov'); return o ? { logo: !!o.querySelector('img[src*="logo"]'), spin: !!o.querySelector("#gmt-upd-bar") && /\d+%/.test(o.textContent), txt: o.textContent.trim(), intro: !!document.querySelector('#gmt-intro,.gmt-intro') } : null; }).catch(() => null);
+      ok(!ov || (ov.logo && ov.spin && /جاري (التحديث|البحث عن تحديثات|تحميل التحديث|تثبيت التحديث|تجهيز)/.test(ov.txt) && !ov.intro), 'تحديث الآن: شاشة لوجو + شريط تقدّم ونسبة «جاري …» بمراحل الفيديو (A1849) بلا سلايدات — ' + JSON.stringify(ov));
+      await pg.waitForLoadState('load').catch(() => {}); await pg.waitForTimeout(7000);
+      const again = await pg.evaluate(() => !!document.getElementById('gmt-pwa-bar'));
+      ok(!again, 'ضغطة وحدة: بعد التحديث ما بيرجع يطلب «تحديث الآن» مرّة تانية');
+    }
     await ctx.close();
   }
   // ② كاش المتصفّح: بلا اعتراضٍ للشبكة (الاعتراض يُطفئ الكاش في Playwright) — كالهاتف تماماً
@@ -67,6 +76,16 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ')
   VER = 'E'; await p3.evaluate(() => window.dispatchEvent(new Event('focus'))); await p3.waitForTimeout(1500);
   const s3 = await p3.evaluate(() => { const b = document.getElementById('gmt-pwa-bar'); if (!b) return null; const r = b.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { top: Math.round(r.top), seen: r.top >= 0 && r.bottom <= innerHeight && !!(t && b.contains(t)) }; });
   ok(s3 && s3.seen, 'عامل الخدمة معطّل تماماً + نشرٌ جديد + العودة للنافذة ⇒ شريط «تتوفّر نسخة جديدة» من فحص رقم الإصدار: ' + JSON.stringify(s3));
+  /* (seq A1828 «ما يكتمل 100% اذا ما هو خالص … يهمني انه هو معلق») لا عدّاد وهمي · وإذا علق بيقول علق مع خيارات */
+  {
+    await p3.evaluate(() => window.__gmtUpdShow && window.__gmtUpdShow()); await p3.waitForTimeout(3000);
+    const pct = await p3.evaluate(() => { const t = document.getElementById('gmt-upd-pct'); return t ? parseInt(t.textContent, 10) : -1; });
+    ok(pct >= 0 && pct <= 5, 'شاشة التحديث بلا حدث حقيقي ما بتتقدّم لحالها (بعد ٣ ثواني: ' + pct + '٪) — مو ١٠٠٪ وهمي');
+    await p3.evaluate(() => window.__gmtUpdStuck('test')); await p3.waitForTimeout(100);
+    const stk = await p3.evaluate(() => ({ retry: !!document.getElementById('gmt-upd-retry'), skip: !!document.getElementById('gmt-upd-skip'), txt: (document.getElementById('gmt-upd-stage') || {}).textContent || '', pct: (document.getElementById('gmt-upd-pct') || {}).textContent || '', log: localStorage.getItem('gmt_upd_log') || '' }));
+    ok(stk.retry && !stk.skip && /علق/.test(stk.txt) && stk.pct !== '100%' && /stuck:test/.test(stk.log), 'إذا علق: «التحديث علق عند …٪» + «إعادة المحاولة» فقط (A1849: ممنوع المتابعة على النسخة الحالية) + سجلّ — ' + JSON.stringify(stk));
+    ok(await p3.evaluate(() => !!document.getElementById('gmt-upd-ov')), 'الشاشة ما بتنسكّر بلا نجاح التحديث (ما في تخطّي)');
+  }
   await c3.close();
   await br.close(); srv.close();
   console.log(fail ? 'FAIL=' + fail + ' PASS=' + pass : 'ALL PASS (' + pass + ')');

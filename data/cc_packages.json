@@ -118,6 +118,933 @@
    ],
    "at": "2026-12-09T18:36:15+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0008-P-ADJ-b05fa40e",
+   "plan": {
+    "code": "ADJ",
+    "name": "أداة التسويات"
+   },
+   "items": [
+    "ADJ-D01"
+   ],
+   "baseline": "b05fa40e",
+   "state": "review",
+   "note": "Accepted with minor issues — قبول مبدئي — راجع الدمج الثلاثي/الملفّات الناقصة ثمّ الاختبارات",
+   "merged": [
+    "gmt-reconcile.js"
+   ],
+   "at": "2026-12-12T10:30:59+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0009-P-POS-b05fa40e",
+   "plan": {
+    "code": "POS",
+    "name": "نقطة البيع"
+   },
+   "items": [
+    "POS-F03",
+    "POS-D05"
+   ],
+   "baseline": "b05fa40e",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [],
+   "at": "2026-12-12T10:30:59+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0011-D-STO-b05fa40e",
+   "plan": {
+    "code": "STO",
+    "name": "المتجر"
+   },
+   "items": [
+    "STO-F03",
+    "STO-D02",
+    "STO-F30",
+    "STO-F32",
+    "STO-F33"
+   ],
+   "baseline": "b05fa40e",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "admin_store.html",
+    "store.html"
+   ],
+   "at": "2026-12-12T10:31:00+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0013-P-LNS-b05fa40e",
+   "plan": {
+    "code": "LNS",
+    "name": "العدسة والباركود"
+   },
+   "items": [
+    "LNS-D01",
+    "LNS-D03"
+   ],
+   "baseline": "b05fa40e",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "gmt-lens.js",
+    "gmt-scan.js"
+   ],
+   "at": "2026-12-12T10:31:00+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0014-P-CAT-9c1679c1",
+   "plan": {
+    "code": "CAT",
+    "name": "المنتجات والكتالوج"
+   },
+   "items": [
+    "CAT-F09",
+    "CAT-D04",
+    "CAT-D05",
+    "CAT-R16a"
+   ],
+   "baseline": "9c1679c1",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "gmt-enrich-queue.js"
+   ],
+   "at": "2026-12-12T10:31:00+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0016-P-HOME-9c1679c1",
+   "plan": {
+    "code": "HOME",
+    "name": "الرئيسية ولوحة المالك"
+   },
+   "items": [
+    "HOME-F01"
+   ],
+   "baseline": "9c1679c1",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "home.html"
+   ],
+   "at": "2026-12-12T10:31:00+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0017-D-PRT-9c1679c1",
+   "plan": {
+    "code": "PRT",
+    "name": "الطباعة والملصقات"
+   },
+   "items": [
+    "PRT-F01a",
+    "PRT-F01b",
+    "PRT-F01c",
+    "PRT-F01d",
+    "PRT-F01e",
+    "PRT-F02c",
+    "PRT-F02d",
+    "PRT-F04a",
+    "PRT-F04b",
+    "PRT-F02b",
+    "PRT-D02a",
+    "PRT-D03a",
+    "PRT-D03b",
+    "PRT-D03c",
+    "PRT-D03d"
+   ],
+   "baseline": "9c1679c1",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "gmt-buyplans.js",
+    "gmt-listtools.js",
+    "gmt-oplog.js",
+    "gmt-share.js",
+    "gmt-transfer-print.js",
+    "guarantee.html",
+    "inventory.html",
+    "labels.html",
+    "orders.html",
+    "pos.html",
+    "purchase.html",
+    "quote.html",
+    "ما_يجب_شراؤه.html"
+   ],
+   "at": "2026-12-12T10:31:02+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0018-P-ADMIN-9c1679c1",
+   "plan": {
+    "code": "ADMIN",
+    "name": "إدارة نقطة البيع"
+   },
+   "items": [
+    "ADMIN-F06"
+   ],
+   "baseline": "9c1679c1",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "admin_pos.html"
+   ],
+   "at": "2026-12-12T10:31:03+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0019-P-WAREH-9c1679c1",
+   "plan": {
+    "code": "WAREH",
+    "name": "المستودع"
+   },
+   "items": [
+    "WAREH-F01",
+    "WAREH-F02",
+    "WAREH-D01"
+   ],
+   "baseline": "9c1679c1",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "gmt-scanrecv.js"
+   ],
+   "at": "2026-12-12T10:31:03+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0020-P-NOTIF-9c1679c1",
+   "plan": {
+    "code": "NOTIF",
+    "name": "الإشعارات والتيليغرام والتقارير"
+   },
+   "items": [
+    "NOTIF-F01"
+   ],
+   "baseline": "9c1679c1",
+   "state": "needs_fix",
+   "note": "Needs correction — ما في تعديل فعلي",
+   "merged": [],
+   "at": "2026-12-12T10:31:03+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0022-P-BRAIN-9c1679c1",
+   "plan": {
+    "code": "BRAIN",
+    "name": "العقل"
+   },
+   "items": [
+    "BRAIN-D03"
+   ],
+   "baseline": "9c1679c1",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "gmt-brain.js",
+    "gmt-brainbank.js"
+   ],
+   "at": "2026-12-12T10:31:03+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0023-P-WEB-9c1679c1",
+   "plan": {
+    "code": "WEB",
+    "name": "الموقع الرسمي"
+   },
+   "items": [
+    "WEB-D03"
+   ],
+   "baseline": "9c1679c1",
+   "state": "needs_fix",
+   "note": "Needs correction — ما في تعديل فعلي",
+   "merged": [],
+   "at": "2026-12-12T10:31:03+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0024-D-PUR-9c1679c1",
+   "plan": {
+    "code": "PUR",
+    "name": "المشتريات"
+   },
+   "items": [
+    "PUR-D08",
+    "PUR-F25",
+    "PUR-F27",
+    "PUR-F28",
+    "PUR-F23"
+   ],
+   "baseline": "9c1679c1",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "purchase.html"
+   ],
+   "at": "2026-12-12T10:31:04+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0026-P-ACC-9c1679c1",
+   "plan": {
+    "code": "ACC",
+    "name": "المحاسبة والمركز المالي"
+   },
+   "items": [
+    "ACC-D10"
+   ],
+   "baseline": "9c1679c1",
+   "state": "review",
+   "note": "Requires architecture review — بدّه مراجعة الجلسة — حذف دوال/عناصر أو تعارض دمج",
+   "merged": [],
+   "at": "2026-12-12T10:31:04+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0008-P-ADJ-b05fa40e",
+   "state": "verified",
+   "note": "دمجته الجلسة A بعد مراجعة واختبارات (seq A1734)",
+   "at": "2026-12-12T10:31:09+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0009-P-POS-b05fa40e",
+   "state": "verified",
+   "note": "دمجته الجلسة A بعد مراجعة واختبارات (seq A1734)",
+   "at": "2026-12-12T10:31:09+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0011-D-STO-b05fa40e",
+   "state": "verified",
+   "note": "دمجته الجلسة A بعد مراجعة واختبارات (seq A1734)",
+   "at": "2026-12-12T10:31:09+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0014-P-CAT-9c1679c1",
+   "state": "verified",
+   "note": "دمجته الجلسة A بعد مراجعة واختبارات (seq A1734)",
+   "at": "2026-12-12T10:31:09+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0016-P-HOME-9c1679c1",
+   "state": "verified",
+   "note": "دمجته الجلسة A بعد مراجعة واختبارات (seq A1734)",
+   "at": "2026-12-12T10:31:09+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0017-D-PRT-9c1679c1",
+   "state": "verified",
+   "note": "دمجته الجلسة A بعد مراجعة واختبارات (seq A1734)",
+   "at": "2026-12-12T10:31:09+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0018-P-ADMIN-9c1679c1",
+   "state": "verified",
+   "note": "دمجته الجلسة A بعد مراجعة واختبارات (seq A1734)",
+   "at": "2026-12-12T10:31:10+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0019-P-WAREH-9c1679c1",
+   "state": "verified",
+   "note": "دمجته الجلسة A بعد مراجعة واختبارات (seq A1734)",
+   "at": "2026-12-12T10:31:10+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0022-P-BRAIN-9c1679c1",
+   "state": "verified",
+   "note": "دمجته الجلسة A بعد مراجعة واختبارات (seq A1734)",
+   "at": "2026-12-12T10:31:10+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0023-P-WEB-9c1679c1",
+   "state": "verified",
+   "note": "دمجته الجلسة A بعد مراجعة واختبارات (seq A1734)",
+   "at": "2026-12-12T10:31:10+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0024-D-PUR-9c1679c1",
+   "state": "verified",
+   "note": "دمجته الجلسة A بعد مراجعة واختبارات (seq A1734)",
+   "at": "2026-12-12T10:31:10+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0026-P-ACC-9c1679c1",
+   "state": "verified",
+   "note": "دمجته الجلسة A بعد مراجعة واختبارات (seq A1734)",
+   "at": "2026-12-12T10:31:10+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0013-P-LNS-b05fa40e",
+   "state": "dropped",
+   "note": "ما اندمج: قراءة الاسم بالـOCR بتبطّئ العدسة (A1722) و attach ما انركّب بأيّ صفحة — بيرجع ضمن خطّة LNS",
+   "at": "2026-12-12T10:31:10+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0020-P-NOTIF-9c1679c1",
+   "state": "dropped",
+   "note": "ما في تعديل: مسار التوجيه بالخادم مو بالحزمة — ما بينبعت تاني بلا عقد الخادم",
+   "at": "2026-12-12T10:31:10+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0033-P-LNS-582615e3",
+   "plan": {
+    "code": "LNS",
+    "name": "العدسة والباركود"
+   },
+   "items": [
+    "LNS-D01",
+    "LNS-D03"
+   ],
+   "baseline": "582615e3",
+   "state": "needs_fix",
+   "note": "Needs correction — الحزمة مبنية على نسخة غير الأساس المكتوب",
+   "merged": [
+    "gmt-lens.js",
+    "gmt-scan.js"
+   ],
+   "at": "2026-12-12T15:18:47+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0033-P-LNS-582615e3",
+   "state": "verified",
+   "note": "اندمجت a91: attach API + نصّ الملصق اختياري · باقي: دمج attach بالصفحات + اختبار Zu 60",
+   "at": "2026-12-12T15:59:03+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0034-P-PUR-ff5e1917",
+   "plan": {
+    "code": "PUR",
+    "name": "المشتريات"
+   },
+   "items": [
+    "PUR-D06",
+    "PUR-D14b",
+    "PUR-D14c",
+    "PUR-D14d",
+    "PUR-D14e",
+    "PUR-D14g",
+    "PUR-R13a"
+   ],
+   "baseline": "ff5e1917",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "gmt-euparcels.js",
+    "gmt-lazylib.js",
+    "gmt-podocs.js",
+    "gmt-poitem.js",
+    "tests/harness/t_eu_parcels.js",
+    "tests/harness/t_podocs.js"
+   ],
+   "at": "2026-12-12T17:14:55+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0034-P-PUR-ff5e1917",
+   "plan": {
+    "code": "PUR",
+    "name": "المشتريات"
+   },
+   "items": [
+    "PUR-D06",
+    "PUR-D14b",
+    "PUR-D14c",
+    "PUR-D14d",
+    "PUR-D14e",
+    "PUR-D14g",
+    "PUR-R13a"
+   ],
+   "baseline": "ff5e1917",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "gmt-euparcels.js",
+    "gmt-lazylib.js",
+    "gmt-podocs.js",
+    "gmt-poitem.js",
+    "tests/harness/t_eu_parcels.js",
+    "tests/harness/t_podocs.js"
+   ],
+   "at": "2026-12-12T17:15:04+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0034-P-PUR-ff5e1917",
+   "plan": {
+    "code": "PUR",
+    "name": "المشتريات"
+   },
+   "items": [
+    "PUR-D06",
+    "PUR-D14b",
+    "PUR-D14c",
+    "PUR-D14d",
+    "PUR-D14e",
+    "PUR-D14g",
+    "PUR-R13a"
+   ],
+   "baseline": "ff5e1917",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "gmt-euparcels.js",
+    "gmt-lazylib.js",
+    "gmt-pcenter.js",
+    "gmt-podocs.js",
+    "gmt-poitem.js",
+    "gmt-poship.js",
+    "tests/harness/t_eu_parcels.js",
+    "tests/harness/t_podocs.js"
+   ],
+   "at": "2026-12-12T17:28:26+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0034-P-PUR-ff5e1917",
+   "plan": {
+    "code": "PUR",
+    "name": "المشتريات"
+   },
+   "items": [
+    "PUR-D06",
+    "PUR-D14b",
+    "PUR-D14c",
+    "PUR-D14d",
+    "PUR-D14e",
+    "PUR-D14g",
+    "PUR-R13a"
+   ],
+   "baseline": "ff5e1917",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "gmt-euparcels.js",
+    "gmt-lazylib.js",
+    "gmt-pcenter.js",
+    "gmt-podocs.js",
+    "gmt-poitem.js",
+    "gmt-poship.js",
+    "tests/harness/t_eu_parcels.js",
+    "tests/harness/t_podocs.js"
+   ],
+   "at": "2026-12-12T17:28:31+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0034-P-PUR-ff5e1917",
+   "state": "verified",
+   "note": "r2 مراجَع ومدموج (الجلسة A): كلّ البنود السبعة · t_pur_d14_handover.js الجديد مقبول بقرار الجلسة (المواصفة طلبته) · t_poship_stages 20 · t_poship 16 · t_podocs 16 · t_poitem 11",
+   "at": "2026-12-12T17:30:32+00:00",
+   "session": "A"
+  },
+  {
+   "package": "GMT-PKG-0039-P-SH-b0303c53",
+   "plan": "SH",
+   "items": [
+    "SH-D02",
+    "SH-D07",
+    "SH-D08",
+    "SH-D10",
+    "SH-D11",
+    "SH-D13",
+    "SH-D15"
+   ],
+   "baseline": "b0303c53",
+   "state": "issued",
+   "note": "",
+   "at": "2026-12-12T20:06:22+00:00",
+   "session": "A"
+  },
+  {
+   "package": "GMT-PKG-0039-P-SH-b0303c53",
+   "state": "dropped",
+   "note": "انلغت (A1768): بنودها بتلمس ملفّات محميّة أو قرار معماري ⇐ طابور الدراسة",
+   "at": "2026-12-12T20:06:22+00:00",
+   "session": "A"
+  },
+  {
+   "package": "GMT-PKG-0037-P-PUR-b0303c53",
+   "plan": {
+    "code": "PUR",
+    "name": "المشتريات"
+   },
+   "items": [
+    "PUR-R13b"
+   ],
+   "baseline": "b0303c53",
+   "state": "needs_fix",
+   "note": "Needs correction — الحزمة مبنية على نسخة غير الأساس المكتوب",
+   "merged": [
+    "gmt-poitem.js"
+   ],
+   "at": "2026-12-12T20:22:59+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0038-P-NOTIF-b0303c53",
+   "plan": {
+    "code": "NOTIF",
+    "name": "الإشعارات والتيليغرام والتقارير"
+   },
+   "items": [
+    "NOTIF-F01"
+   ],
+   "baseline": "b0303c53",
+   "state": "needs_fix",
+   "note": "Needs correction — ما في تعديل فعلي",
+   "merged": [],
+   "at": "2026-12-12T20:22:59+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0036-P-WAR-b0303c53",
+   "plan": {
+    "code": "WAR",
+    "name": "الكفالة"
+   },
+   "items": [
+    "WAR-F03a",
+    "WAR-F03b",
+    "WAR-F03c",
+    "WAR-F03d",
+    "WAR-F04",
+    "WAR-D01f",
+    "WAR-D01g",
+    "WAR-D01a",
+    "WAR-D01b",
+    "WAR-D01c",
+    "WAR-D01d",
+    "WAR-D02a",
+    "WAR-D02b"
+   ],
+   "baseline": "b0303c53",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "admin_pos.html",
+    "gmt-prodmoves.js",
+    "gmt-wclaims.js",
+    "guarantee.html",
+    "guarantee_admin.html",
+    "orders.html",
+    "pos.html",
+    "tests/harness/t_device_lookup.js",
+    "سجل_الأجهزة.html"
+   ],
+   "at": "2026-12-12T20:23:00+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0036-P-WAR-b0303c53",
+   "plan": {
+    "code": "WAR",
+    "name": "الكفالة"
+   },
+   "items": [
+    "WAR-F03a",
+    "WAR-F03b",
+    "WAR-F03c",
+    "WAR-F03d",
+    "WAR-F04",
+    "WAR-D01f",
+    "WAR-D01g",
+    "WAR-D01a",
+    "WAR-D01b",
+    "WAR-D01c",
+    "WAR-D01d",
+    "WAR-D02a",
+    "WAR-D02b"
+   ],
+   "baseline": "b0303c53",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "admin_pos.html",
+    "gmt-prodmoves.js",
+    "gmt-wclaims.js",
+    "guarantee.html",
+    "guarantee_admin.html",
+    "orders.html",
+    "pos.html",
+    "tests/harness/t_device_lookup.js",
+    "سجل_الأجهزة.html"
+   ],
+   "at": "2026-12-12T20:23:09+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0036-P-WAR-b0303c53",
+   "plan": {
+    "code": "WAR",
+    "name": "الكفالة"
+   },
+   "items": [
+    "WAR-F03a",
+    "WAR-F03b",
+    "WAR-F03c",
+    "WAR-F03d",
+    "WAR-F04",
+    "WAR-D01f",
+    "WAR-D01g",
+    "WAR-D01a",
+    "WAR-D01b",
+    "WAR-D01c",
+    "WAR-D01d",
+    "WAR-D02a",
+    "WAR-D02b"
+   ],
+   "baseline": "b0303c53",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "admin_pos.html",
+    "gmt-prodmoves.js",
+    "gmt-wclaims.js",
+    "guarantee.html",
+    "guarantee_admin.html",
+    "orders.html",
+    "pos.html",
+    "tests/harness/t_device_lookup.js",
+    "سجل_الأجهزة.html"
+   ],
+   "at": "2026-12-12T20:23:15+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0037-P-PUR-b0303c53",
+   "plan": {
+    "code": "PUR",
+    "name": "المشتريات"
+   },
+   "items": [
+    "PUR-R13b"
+   ],
+   "baseline": "b0303c53",
+   "state": "needs_fix",
+   "note": "Needs correction — الحزمة مبنية على نسخة غير الأساس المكتوب",
+   "merged": [
+    "gmt-poitem.js"
+   ],
+   "at": "2026-12-12T20:23:15+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0038-P-NOTIF-b0303c53",
+   "state": "dropped",
+   "note": "العامل وقف صحّ: توجيه قنوات تيليغرام بيحتاج Edge Function وأسرار ⇐ NOTIF-F01 للدراسة (P57)",
+   "at": "2026-12-12T20:24:23+00:00",
+   "session": "A"
+  },
+  {
+   "package": "GMT-PKG-0036-P-WAR-b0303c53",
+   "state": "verified",
+   "note": "دمجته الجلسة A (A1771): دمج ثلاثي نظيف · فحص متصفح حقيقي 390/1366 · صلّحت بحث رقم البديل (REPL-99) ونافذة السجلّ بكلاس CSS (copy_caps)",
+   "at": "2026-12-12T20:32:48+00:00",
+   "session": "A"
+  },
+  {
+   "package": "GMT-PKG-0037-P-PUR-b0303c53",
+   "state": "verified",
+   "note": "دمجته الجلسة A (A1771): gmt-poitem.js بس · t_poitem 11/11 بمتصفح",
+   "at": "2026-12-12T20:32:48+00:00",
+   "session": "A"
+  },
+  {
+   "package": "GMT-PKG-0040-P-POS-332f9540",
+   "plan": {
+    "code": "POS",
+    "name": "نقطة البيع"
+   },
+   "items": [
+    "POS-D08a"
+   ],
+   "baseline": "332f9540",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [],
+   "at": "2026-12-12T21:57:45+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0040-P-POS-332f9540",
+   "state": "verified",
+   "note": "GMT-DLV-0040-r2 · دمج يدوي (تعارض سطر نسخة) · اختبار الطباعة: فتح المستند قبل الضغط · ALL PASS (4) · a103",
+   "at": "2026-12-12T22:00:53+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0041-P-WAR-332f9540",
+   "plan": {
+    "code": "WAR",
+    "name": "الكفالة"
+   },
+   "items": [
+    "WAR-D01e"
+   ],
+   "baseline": "332f9540",
+   "state": "needs_fix",
+   "note": "Needs correction — الحزمة مبنية على نسخة غير الأساس المكتوب",
+   "merged": [],
+   "at": "2026-12-12T22:06:05+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0041-P-WAR-332f9540",
+   "plan": {
+    "code": "WAR",
+    "name": "الكفالة"
+   },
+   "items": [
+    "WAR-D01e"
+   ],
+   "baseline": "332f9540",
+   "state": "review",
+   "note": "Accepted with minor issues — قبول مبدئي — راجع الدمج الثلاثي/الملفّات الناقصة ثمّ الاختبارات",
+   "merged": [
+    "pos.html"
+   ],
+   "at": "2026-12-12T22:06:36+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0041-P-WAR-332f9540",
+   "plan": {
+    "code": "WAR",
+    "name": "الكفالة"
+   },
+   "items": [
+    "WAR-D01e"
+   ],
+   "baseline": "332f9540",
+   "state": "review",
+   "note": "Accepted with minor issues — قبول مبدئي — راجع الدمج الثلاثي/الملفّات الناقصة ثمّ الاختبارات",
+   "merged": [
+    "pos.html"
+   ],
+   "at": "2026-12-12T22:06:41+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0041-P-WAR-332f9540",
+   "state": "verified",
+   "note": "GMT-DLV-0041-r1 · أساس مصحَّح بالبصمة (ab395a9e) · دمج نظيف · t_serial_pos/scan + t_serial_undo (متصفّح حقيقي) ALL PASS · a104",
+   "at": "2026-12-12T22:09:56+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0042-P-POS-d8351f72",
+   "plan": {
+    "code": "POS",
+    "name": "نقطة البيع"
+   },
+   "items": [
+    "POS-D09b",
+    "POS-D09c",
+    "POS-D09e",
+    "POS-D09f",
+    "POS-D09g",
+    "POS-D09h",
+    "POS-D09k",
+    "POS-D09l",
+    "POS-D09m",
+    "POS-D09n",
+    "POS-D09q",
+    "POS-D09r",
+    "POS-D09s",
+    "POS-D09t",
+    "POS-D09w",
+    "POS-D09x",
+    "ADMIN-D02b",
+    "ADMIN-D02c",
+    "ADMIN-D02d",
+    "ADMIN-D02e",
+    "ADMIN-D02i",
+    "POS-D06b"
+   ],
+   "baseline": "d8351f72",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "docs/سجل_الاختبارات.md",
+    "gmt-custsync.js",
+    "gmt-invoice-tpl.js",
+    "pos.html",
+    "tests/harness/t_customers_vcf.js"
+   ],
+   "at": "2026-12-13T17:50:53+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0042-P-POS-d8351f72",
+   "plan": {
+    "code": "POS",
+    "name": "نقطة البيع"
+   },
+   "items": [
+    "POS-D09b",
+    "POS-D09c",
+    "POS-D09e",
+    "POS-D09f",
+    "POS-D09g",
+    "POS-D09h",
+    "POS-D09k",
+    "POS-D09l",
+    "POS-D09m",
+    "POS-D09n",
+    "POS-D09q",
+    "POS-D09r",
+    "POS-D09s",
+    "POS-D09t",
+    "POS-D09w",
+    "POS-D09x",
+    "ADMIN-D02b",
+    "ADMIN-D02c",
+    "ADMIN-D02d",
+    "ADMIN-D02e",
+    "ADMIN-D02i",
+    "POS-D06b"
+   ],
+   "baseline": "d8351f72",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "docs/سجل_الاختبارات.md",
+    "gmt-custsync.js",
+    "gmt-invoice-tpl.js",
+    "pos.html",
+    "tests/harness/t_customers_vcf.js"
+   ],
+   "at": "2026-12-13T17:50:58+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0042-P-POS-d8351f72",
+   "state": "verified",
+   "note": "مدموج a114 — إقفال بأمر التسليم 14 ك1",
+   "at": "2026-12-14T09:03:51+00:00",
+   "session": ""
   }
  ]
 }

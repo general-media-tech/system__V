@@ -738,6 +738,8 @@
   }
   function productImportDialog(onApply, preset) {
     var w = document.createElement('div'); w.setAttribute('data-keep-fab', '1');
+    /* (BRAIN-D03) نافذة استيراد المنتج كاملة الشاشة: اربطها بزرّ الرجوع الموحّد على الهاتف. */
+    w.setAttribute('data-gmt-modal', '');
     /* (١٠ ت١ — ملاحظات) نفس نمط «نافذة الرابط خلف العقل»: هذه النافذة تُفتح من أزرار لوحة العقل (علي بابا · سجل المعرفة)
        ولوحةُ العقل 2147483400 فكانت تختفي تحتها. الآن فوقها (ودون نوافذ السؤال 2147483640). */
     w.style.cssText = 'position:fixed;inset:0;z-index:2147483500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:inherit';
@@ -883,6 +885,9 @@
     [/تراجع|رجّع التعديل|غلطت بالجرد/, 'في الجرد: زرّ «تراجع» أو Ctrl+Z — حتى ١٠ خطوات، والعمليّة الجماعيّة خطوةٌ واحدة، وفيه سجلّ آخر ٦٠ حركة.'],
     [/كشف حساب/, 'كشف الحساب: أدمن نقاط البيع ⇠ المحاسبة ⇠ «كشف حساب شهري» — لفرعٍ أو بائعٍ أو زبون، بكل قطعة وعمولتها.'],
     [/فكّ|فك الربط|فك الارتباط/, 'فكّ الأوردر عن فاتورته: من الأوردرات اضغط 🔗 ⇠ «مرتجع + فكّ ⇐ تعديل» أو «⇐ فاتورة جديدة». الفكّ يتمّ بعد مرتجعٍ كامل فقط.'],
+    /* (BRAIN-D03) إذا لم يتعرّف العقل على المنتج: استخدم مسار المرشّحين الموجود، ولا تعتمد نتيجةً مشابهةً كأنها مطابقة. */
+    [/العقل.*(ما عرف|ما تعرّف|ما تعرف|ما لقى|ما لاقى)|منتج.*(ما عرف|ما تعرّف|ما تعرف|ما لقى|ما لاقى)/i,
+      'إذا لم يتعرّف العقل على المنتج: من نافذة «مواصفات منتج من علي بابا» اضغط «اعرض نتائج من الويب أختار منها». طابق الماركة والموديل والشكل والمقاس، ولا تعتبر «مشابه» مطابقاً. اضغط «اختر هذا ⇐ اجمع وصفه ومواصفاته»، ثم راجع الاسم والموديل والمواصفات والصور والمصدر قبل «تطبيق على المنتج». إذا لم تجد مرشّحاً صحيحاً، أدخل اسم الموديل بدقّة أو الصق رابط صفحة المنتج أو أضف صورة واضحة، ولا تطبّق نتيجةً غير مؤكدة.'],
   ];
   function todayIso() { var d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString(); }
   async function localAnswer(question) {
@@ -900,7 +905,7 @@
         }
       } catch (_) {}
     }
-    if (/^(كيف|شلون|وين بلاقي|من وين|كيفية)/.test(qn.trim()) || /كيف (اعمل|أعمل|بعمل|بسجّل|بسجل|بطبع|بغيّر)/.test(qn)) {
+    if (/^(كيف|شلون|وين بلاقي|من وين|كيفية|شو بعمل|شو أعمل|شو اعمل)/.test(qn.trim()) || /كيف (اعمل|أعمل|بعمل|بسجّل|بسجل|بطبع|بغيّر)/.test(qn)) {
       for (var fi = 0; fi < FAQ.length; fi++) if (FAQ[fi][0].test(qn)) return FAQ[fi][1] + '<br><span style="font-size:11px;color:#526077">⚡ من دليل النظام — بلا استهلاك رصيد</span>';
     }
     /* (TASK-B0546 · seq B1077 «وين بحس بعمل عرض سعر» ⇒ «ما لقيت هالمعلومة») سؤال «وين/كيف أعمل…» ⇒ أدوات النظام من سجلّها فوراً */
@@ -936,18 +941,26 @@
         return (adm ? 'مبيعات اليوم في كل الفروع' : 'مبيعات فرعك اليوم') + ': <b dir="ltr">$' + sum.toFixed(2) + '</b> · ' + inv.length + ' فاتورة<br><span style="font-size:11px;color:#526077">⚡ من فواتير اليوم مباشرةً — بلا استهلاك رصيد</span>';
       }
     }
-    var isStock = /(كم|قدي?ش)\s*(باقي|بقي|في|موجود|عندي|عنا|متوفر)/.test(qn) || /^\s*مخزون\s+\S/.test(qn);
+    /* (seq A1762 «كم عندنا dji mini 4k ؟» ⇐ «ما لقيت هالمعلومة بالسياق») «عندنا/عندك/عندكن/متوفّر/في عنا» ما كانت محسوبة سؤال مخزون
+       ⇐ السؤال راح للعقل العامّ بلا بيانات. هلّق كلّ صيغ «كم عندنا/في عنا/شو باقي» ⇐ من المنتجات مباشرةً */
+    var isStock = /(كم|قدي?ش|شو)\s*(باقي|بقي|في|موجود|عندي|عنا|عندنا|عندك|عندكن|عندكم|متوفر|متوفّر|ضايل|ضل|ضلّ)/.test(qn) || /^\s*مخزون\s+\S/.test(qn) || /(في عنا|في عندنا|عنا منه|عندنا منه)/.test(qn) || /^\s*(كم|قدي?ش)\s.+\s(عنا|عندنا|عندي|عندك|عندكم|باقي|موجود|متوفر|متوفّر)\s*[؟?]?\s*$/.test(qn);   /* «كم mini 4k عنا» (الكلمة بالآخر — صورة المالك ٢) */
     var isPrice = /(سعر|بكم|بقديش)/.test(qn);
     if (!isStock && !isPrice) return null;
     /* searchTerm يعيد مصفوفة كلمات — نبحث بأطولها، ثمّ نُبقي ما يحوي كلّ الكلمات */
-    var terms = (searchTerm(qn) || []).filter(function (t) { return !/^(قدي?ش|سعر|سعره|بكم|بقديش|متوفر|موجود|بقي|مخزون|كمية|عدد)$/.test(t); });
+    var terms = (searchTerm(qn) || []).filter(function (t) { return !/^(قدي?ش|سعر|سعره|بكم|بقديش|متوفر|متوفّر|موجود|بقي|باقي|مخزون|كمية|عدد|عندنا|عنا|عندك|عندكن|عندكم|منه|منها|في|كم|شو)$/.test(t); });
     if (!terms.length) return null;
     var t0 = terms.slice().sort(function (x, y) { return y.length - x.length; })[0];
-    var rows = await q('MAIN', 'products?select=*&name=ilike.*' + encodeURIComponent(t0) + '*&limit=25');
+    var rows = await q('MAIN', 'products?select=*&name=ilike.*' + encodeURIComponent(t0) + '*&limit=300');
     if (!Array.isArray(rows)) return null;
     var nz = function (s) { return String(s || '').toLowerCase().replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); };
     rows = rows.filter(function (p) { var n = nz(p.name) + ' ' + nz(p.barcode); return terms.every(function (t) { return n.indexOf(nz(t)) >= 0; }); });
-    if (!rows.length || rows.length > 6) return null;
+    /* أكتر من ٦ ⇐ كان «null» فبيروح للعقل وبيقول «ما لقيت» — هلّق أوّل ٦ + كم واحد كمان */
+    var more = rows.length > 6 ? rows.length - 6 : 0; if (more) rows = rows.slice(0, 6);
+    if (!rows.length) {
+      /* ولا تطابق حرفي ⇐ البحث التقريبي (INV-F18) قبل ما نستسلم */
+      try { if (global.GMTSuggest && GMTSuggest.fuzzyProducts) { var all = await q('MAIN', 'products?select=*&limit=3000'); if (Array.isArray(all)) rows = GMTSuggest.fuzzyProducts(all, terms.join(' ')).slice(0, 6); } } catch (_) {}
+      if (!rows.length) return null;
+    }
     var brs = await q('MAIN', 'inv_columns?select=key_name,display_name&is_branch=eq.true') || [];
     try { if (global.GMTTransit && GMTTransit.filterOut) brs = GMTTransit.filterOut(brs, function (x) { return x.key_name; }); } catch (_) {}
     var admin = false; try { admin = !!(global.GMTRole && GMTRole.isAdmin()); } catch (_) {}
@@ -961,7 +974,7 @@
       }
       return out;
     });
-    return lines.join('<br><br>') + '<br><span style="font-size:11px;color:#526077">⚡ جوابٌ فوريّ من بيانات النظام — بلا استهلاك رصيد</span>';
+    return lines.join('<br><br>') + (more ? '<br><br>… و' + more + ' منتج كمان بنفس الاسم — اكتب الاسم أدقّ' : '') + '<br><span style="font-size:11px;color:#526077">⚡ جوابٌ فوريّ من بيانات النظام — بلا استهلاك رصيد</span>';
   }
 
   /* ═══ (2026-10-05 ش) البند ١٤٦: «سجلّ معرفةٍ داخلي» — كل جوابٍ من العقل يُحفظ على الجهاز (حتى ٣٠٠)،

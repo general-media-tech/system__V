@@ -59,7 +59,8 @@ def sess_of(txt):
 ARMS = {'F': 'إصلاحات', 'D': 'تطوير', 'B': 'دفعات', 'M': 'مراحل', 'S': 'دراسات'}
 # (seq B1591 «الخطّة الواحدة فيها أكتر من ذراع … أذرع صغيرة بكلاود مجاني») — هل البند ممكن ينعطى لذراع خارجي (Claude عادي)؟
 # (وثيقة B1578 §D: المال · القاعدة · الأمان · الصلاحيات ⇐ ممنوع على التنفيذ الخارجي المستقلّ)
-SENSITIVE = re.compile(r'سعر|أسعار|كلف|دفع|مدفوع|مال|محاسب|قيد|دين|رصيد|ضريب|جمرك|قاعدة|SQL|sql|جدول|هجرة|مشغّل|RLS|سرّ|كلمة سر|صلاحي|أمان|حذف|مخزون|كمّي|ختم|سيادي|توكن|مفتاح')
+# (seq A1734) «دين» كانت تطابق «الديناميكي» و«بعمودين» ⇒ بنود واضحة انحجزت «خطّ أحمر» — صارت كلمة كاملة
+SENSITIVE = re.compile(r'سعر|أسعار|كلف|دفع|مدفوع|مال|محاسب|قيد|(?<!\w)(?:ال|بال|لل|و)?دين(?!\w)|ديون|رصيد|ضريب|جمرك|قاعدة|SQL|sql|جدول|هجرة|مشغّل|RLS|سرّ|كلمة سر|صلاحي|أمان|حذف|مخزون|كمّي|ختم|سيادي|توكن|مفتاح')
 
 
 def arm_of(iid):
@@ -70,18 +71,49 @@ def arm_of(iid):
 _SPECS = None
 
 
+FILE_EXT = r'(?:js|html|css|md|py|json|sql|txt|png|jpg|jpeg|svg|webmanifest|csv)'
+SPEC_NEW = set()   # (A1824) ملفّات معلَنة «(جديد)» بمواصفة — مسموح العامل ينشئها (مو «ناقصة»)
+
+
+def _resolve(x):
+    """(A1824) اسم مجرّد بالمواصفة (t_custsync.js) ⇐ مساره الحقيقي (tests/harness/t_custsync.js)"""
+    if os.path.exists(os.path.join(ROOT, x)):
+        return x
+    for d in ('tests/harness', 'docs', 'tools'):
+        if os.path.exists(os.path.join(ROOT, d, x)):
+            return d + '/' + x
+    if re.match(r'^t_[\w-]+\.js$', x):
+        return 'tests/harness/' + x
+    return x
+
+
 def spec_files(v):
-    """(B1695) «الملفّات/للقراءة»: «a.js · b.html (`fn` ≈12)» ⇐ ['a.js', 'b.html'] — الملاحظات بين قوسين وبعد « — » بتنشال"""
+    """(B1695) «الملفّات/للقراءة»: «a.js · b.html (`fn` ≈12)» ⇐ ['a.js', 'b.html'] — الملاحظات بين قوسين وبعد « — » بتنشال
+    (A1824) «x.js (جديد)» ⇐ بينسجّل بـSPEC_NEW · رموز متل `GMTSerial.parse` مو ملفّات · الاسم المجرّد بينحلّ لمساره"""
     out = []
-    for x in re.split(r'\s*·\s*', re.sub(r'\([^()]*\)', '', v)):
-        x = re.split(r'\s+[—–-]\s+|\s+\(', x)[0].strip(' `')
-        m = re.match(r'^[\w\-./\u0600-\u06FF]+\.[A-Za-z0-9]+$', x)
-        if m:
+    # (A1846) «`pos.html` بس (`fn` :1 · `#id` :2)»: كانت الـ« · » جوّا القوسين تقسم قبل ما ينشالوا ⇐ pos.html كان يضيع
+    # (هيك عامل GPT ما أخد pos.html لـPOS-S01g). هلّق: علّم «(جديد)» ثمّ شيل الأقواس كلّها أوّلاً ثمّ قسّم.
+    v = re.sub(r'(`[^`]+`)\s*\(\s*جديد[^()]*\)', r'\1 ⟨جديد⟩', v)
+    for _ in range(3):
+        v = re.sub(r'\([^()]*\)', '', v)
+    for raw in re.split(r'\s*·\s*', v):
+        is_new = '⟨جديد⟩' in raw
+        bt = re.findall(r'`([^`]+)`', raw)
+        x = next((b for b in bt if re.match(r'^[\w\-./\u0600-\u06FF]+\.' + FILE_EXT + r'$', b)), None)
+        if x is None:
+            x = re.split(r'\s+[—–-]\s+|\s+\(', raw.replace('⟨جديد⟩', ''))[0].strip(' `')
+        if re.match(r'^[\w\-./\u0600-\u06FF]+\.' + FILE_EXT + r'$', x):
+            x = _resolve(x)
+            if is_new:
+                SPEC_NEW.add(x)
             out.append(x)
     return out
 
 
 REVIEWED = set()   # (B1695) البنود اللي دراستها مراجَعة ✅ ⇐ مراحلها بنود بالخطّة
+
+
+PKG_IDS = {}   # (A1846) تذاكر الحزم الكبيرة ⇐ ملفّها
 
 
 def deleg_specs():
@@ -92,6 +124,11 @@ def deleg_specs():
     _SPECS = {}
     f = os.path.join(ROOT, 'docs/الخطط/حزم_Claude_العادي.md')
     texts = [open(f, encoding='utf-8').read()] if os.path.exists(f) else []
+    # (A1846 «رفاع وحدث») الحزم الكبيرة المولّدة بملفّات منفصلة: docs/الخطط/حزم/*.md (ORD · INV_SH_ADMIN …)
+    for pf in sorted(glob.glob(os.path.join(ROOT, 'docs/الخطط/حزم/*.md'))):
+        tx = open(pf, encoding='utf-8').read(); texts.append(tx)
+        for mm in re.finditer(r'^### ([A-Z]{2,6}-[A-Z]?\d+[a-z]{0,2}\d?)(?:\s|$)', tx, re.M):
+            PKG_IDS[mm.group(1)] = 'docs/الخطط/حزم/' + os.path.basename(pf)
     # (B1694) دراسة الجلسة المراجَعة (`> الحالة: مراجَعة ✅`) ⇐ مواصفاتها بقسم ⑦ بتصير حزم تنفيذ للخارجي
     sd = os.path.join(ROOT, STUDY_DIR)
     if os.path.isdir(sd):
@@ -102,20 +139,28 @@ def deleg_specs():
                     texts.append(tx); REVIEWED.add(fn[:-3])
     cur, key = None, None
     for ln in '\n## \n'.join(texts).split('\n'):
-        m = re.match(r'^### ([A-Z]{2,6}-[A-Z]?\d+[a-z]{0,2})\s*$', ln)
+        m = re.match(r'^### ([A-Z]{2,6}-[A-Z]?\d+[a-z]{0,2}\d?)(?:\s+[—-]\s+(.*))?\s*$', ln)
         if m:
-            cur = {'title': '', 'owner': '', 'now': '', 'files': [], 'read': [], 'steps': [], 'forbid': [], 'accept': [], 'traps': [], 'session': '', 'size': ''}
+            cur = {'title': (m.group(2) or '').strip(), 'owner': '', 'now': '', 'files': [], 'read': [], 'steps': [], 'forbid': [], 'accept': [], 'traps': [], 'session': '', 'size': ''}
             _SPECS[m.group(1)] = cur; key = None; continue
         if ln.startswith('## '):
             cur = None; continue
         if cur is None:
             continue
+        # (A1789) مرحلة خلصت لحالها (الأمّ لسّا مفتوحة): `- منجز: ✅ <نسخة>` ⇐ المرحلة done والمراحل اللي بعدها بتنفتح
+        if re.match(r'^- منجز:\s*✅', ln):
+            cur['done'] = ln.split(':', 1)[1].strip(); continue
         # (B1671 · معايير_Claude_العادي §١) + كلام المالك · الوضع الحالي · ممنوع
-        m = re.match(r'^- (العنوان|كلام المالك|الوضع الحالي|الملفّات|للقراءة|الخطوات|ممنوع|القبول|المزالق|للجلسة|الحجم):\s*(.*)$', ln)
+        # (A1846) صيغتين: «- المفتاح: …» و«**المفتاح (ملاحظة):** …» (حزم/INV_SH_ADMIN.md)
+        m = re.match(r'^(?:- |\*\*)(العنوان|كلام المالك|الوضع الحالي|الملفّات|للقراءة|الخطوات|ممنوع|القبول|المزالق|مزالق|للجلسة|الحجم|حجم|القاعدة|قاعدة|المواصفة)(?:[^:*`]*(?:`[^`]*`[^:*]*)?)?:\s*(?:\*\*)?\s*(.*)$', ln)
         if m:
             k = {'العنوان': 'title', 'كلام المالك': 'owner', 'الوضع الحالي': 'now', 'الملفّات': 'files', 'للقراءة': 'read', 'الخطوات': 'steps',
-                 'ممنوع': 'forbid', 'القبول': 'accept', 'المزالق': 'traps', 'للجلسة': 'session', 'الحجم': 'size'}[m.group(1)]
+                 'ممنوع': 'forbid', 'القبول': 'accept', 'المزالق': 'traps', 'مزالق': 'traps', 'للجلسة': 'session', 'الحجم': 'size', 'حجم': 'size', 'القاعدة': 'steps', 'قاعدة': 'steps', 'المواصفة': 'steps'}[m.group(1)]
             v = m.group(2).strip()
+            if k == 'size': v = {'S': 'ص', 'M': 'و', 'L': 'ك'}.get(v[:1], v)
+            if k == 'accept' and not v:
+                fm = re.search(r'`(tests/harness/t_[\w-]+\.js)`', ln)
+                if fm: v = fm.group(1)
             if k == 'session':   # (B1695) «- للجلسة: لا» ⇐ تنفيذ خارجي · أيّ سبب تاني (مال/مخزون/قاعدة/معمارية) ⇐ للجلسة
                 cur[k] = '' if re.match(r'^(لا\b|—|-|$)', v) else v; key = None; continue
             if k == 'size':
@@ -128,12 +173,14 @@ def deleg_specs():
                 key = k
                 if v: cur[k].append(v)
             continue
-        if key and ln.startswith('  ') and ln.strip():
+        if key and ln.strip() and (ln.startswith('  ') or re.match(r'^(\d+\.|- )', ln)):
             cur[key].append(re.sub(r'^(\d+\.|-)\s*', '', ln.strip()))
     for iid, sp in _SPECS.items():
+        if not sp['accept']:   # (A1846) تذكرة «اختبار بس»: القبول = ملفّ الاختبار نفسه
+            sp['accept'] = [x for x in sp['files'] if re.match(r'^tests/harness/t_[\w-]+\.js$', x)]
         # (B1695) ملفّ اختبار جديد tests/harness/t_*.js مسموح ينخلق (بينحسب «جديد» مو «ناقص»)
-        sp['new'] = [x for x in sp['files'] if not os.path.exists(os.path.join(ROOT, x)) and re.match(r'^tests/harness/t_[\w-]+\.js$', x)]
-        sp['missing'] = [x for x in sp['files'] + sp['read'] if not os.path.exists(os.path.join(ROOT, x)) and x not in sp['new']]
+        sp['new'] = [x for x in sp['files'] if not os.path.exists(os.path.join(ROOT, x)) and (re.match(r'^tests/harness/t_[\w-]+\.js$', x) or x in SPEC_NEW)]
+        sp['missing'] = [x for x in sp['files'] + sp['read'] if not os.path.exists(os.path.join(ROOT, x)) and x not in sp['new'] and x not in SPEC_NEW]
     return _SPECS
 
 
@@ -251,6 +298,66 @@ CLEAR_OWNER = {'ORD-F45', 'PUR-F23'}   # (B1708) طلبات حرفية واضح�
 DELEG_CAP = 0.6   # (B1704) «نصف العمل ممكن يكون أكتر» — مقاس بالوزن مو بعدد البنود   # (B1694 «نصف الشغل ممكن يكون لانماذج الخارجيه») — سقف
 
 
+ID_RE = re.compile(r'(?<![A-Za-z])([A-Z]{2,6}-[A-Z]{1,2}\d{2}[a-z]?)(?![0-9])')
+
+
+def block_unready_deps(tools):
+    """(seq A1764 «في الملفات اللي بنزلها … حاول تتخطى هيك مشاكل … نقلل قدر الامكان الاعتماد عليك … صيد هذا النمط»)
+    العامل وقف بسؤال: «مواصفات … من المهمة D14 غير مرفقة» — البند كان معتمد على PUR-D14 (لسّا بدّه دراسة) وانبعت للخارجي.
+    القاعدة: بند بيعتمد (عمود الاعتماد · مو «يخدم») على بند مو خالص ⇐ ما بيروح للخارجي، إلّا إذا البند التاني رايح بنفس حزمة الأداة
+    (نفس الأداة ومفوَّض) أو هو الدراسة الأمّ لمرحلته. بيتكرّر لحتى يثبت (سلسلة اعتمادات)."""
+    idx = {it['id']: (t['code'], it) for t in tools for it in t['items']}
+    changed = True
+    while changed:
+        changed = False
+        for t in tools:
+            for it in t['items']:
+                if not it.get('delegable'):
+                    continue
+                dep_txt = re.sub(r'يخدم[^·|]*', ' ', it.get('deps') or '')
+                for d in ID_RE.findall(dep_txt):
+                    if d == it['id'] or d == it.get('parent') or d not in idx or re.fullmatch(re.escape(d) + r'[a-z]', it['id']):
+                        continue   # الدراسة الأمّ لمرحلتها (WAR-D01 ⇐ WAR-D01a) مو «ناطر»
+                    tc, di = idx[d]
+                    if di['status'] in ('done', 'cancelled'):
+                        continue
+                    if tc == t['code'] and di.get('delegable'):
+                        continue
+                    it['delegable'] = False; it.pop('spec', None)
+                    it['why'] = '⛓️ ناطر ' + d + ' (مو خالص) — مخرجاته مو موجودة للعامل ⇐ ما بينبعت قبله (A1764)'
+                    changed = True
+                    break
+                if not it.get('delegable'):
+                    continue
+                # مراحل نفس الدراسة (PUR-D14a ⇐ b ⇐ c): مرحلة قبلها مو خالصة ومو رايحة معها بنفس الحزمة ⇐ مخرجاتها ناقصة عند العامل
+                m = re.fullmatch(r'(.+\d)([a-z])', it['id'])
+                if m:
+                    for sib in sorted(k for k in idx if re.fullmatch(re.escape(m.group(1)) + r'[a-z]', k) and k < it['id']):
+                        tc, si = idx[sib]
+                        if si['status'] in ('done', 'cancelled') or (tc == t['code'] and si.get('delegable')):
+                            continue
+                        # (A1824) مرحلة جانبيّة معلَنة «مو شرط» (مثلاً سطر بأداة جلسة تانية) ما بتوقّف المراحل اللي بعدها
+                        if 'مو شرط' in ((deleg_specs().get(sib) or {}).get('session') or ''):
+                            continue
+                        it['delegable'] = False; it.pop('spec', None)
+                        it['why'] = '⛓️ مرحلة ' + sib + ' قبلها مو خالصة ومو بنفس الحزمة — ما بينبعت قبلها (A1764)'
+                        changed = True
+                        break
+
+
+def tiny_alone(tools):
+    """(seq A1791/A1793 «عملهن كلهن») البند الصغير جداً لحاله ما بيوفّر: تكلفة المراجعة والدمج ثابتة ⇐ ملفّ واحد + خطوتين أو أقلّ + بلا اختبار جديد
+    بيروح للخارجي بس إذا معه بنود تانية مفوَّضة بنفس الأداة (بينزلوا بنفس الحزمة)، وإلّا للجلسة («⚡ أسرع أعمله من أراجعه»)."""
+    for t in tools:
+        dl = [it for it in t['items'] if it.get('delegable')]
+        for it in dl:
+            sp = it.get('spec') or {}
+            tiny = len(sp.get('files') or []) <= 1 and len(sp.get('steps') or []) <= 2 and not (sp.get('new') or [])
+            if tiny and len(dl) < 3:
+                it['delegable'] = False; it.pop('spec', None)
+                it['why'] = '⚡ صغير ولحاله بخطّته — الجلسة بتعمله أسرع من مراجعة تسليمه (A1791)'
+
+
 def cap_delegation(tools):
     """سقف بالوزن (مو بعدد البنود): الشغل المفوَّض ≤ DELEG_CAP من وزن الباقي المفتوح — الأصغر أوّلاً"""
     opn = [it for t in tools for it in t['items'] if it['status'] in ('pending', 'studied', 'partial') and not it.get('stage')]
@@ -275,6 +382,8 @@ def _code_delegable(it, t=None):
         return False, 'عنده حزمة ' + pk['package'] + ' (' + pk['state'] + ') — ما بتنبعت حزمة تانية'
     sp = deleg_specs().get(it['id'])
     if sp and sp.get('session'):
+        if 'مو شرط' in sp['session']:
+            it['side_stage'] = True   # (A1824) مرحلة جانبيّة ما بتوقّف اللي بعدها (فحص P55 بيقراها)
         return False, '🧠 للجلسة (من الدراسة): ' + sp['session'][:80]
     if sp:
         if sp.get('missing'):
@@ -287,6 +396,18 @@ def _code_delegable(it, t=None):
         if sp:
             it['spec'] = sp
             return True, 'طلب المالك حرفي وواضح (بلا ابتكار) — مواصفة مولَّدة (B1708)'
+    # (A1768 · حزمة GMT-PKG-0039: العامل رجّع «الهدف gmt-shell.js … sw.js محظور … gmt-core.js … ١٧ ألف سطر … الصفحات غير مرفقة» لـ٧ بنود من ٧)
+    # المواصفة المولَّدة ما بتنفع لبند بيلمس ملفّ محمي أو بيدمج/بيقسّم/بيوحّد شي (قرار معماري) أو بيسمّي ملفّ مو موجود ⇐ طابور الدراسة بالجلسات
+    _ttl = it.get('title') or ''
+    if re.search(r'\b(sw|gmt-core|gmt-config|gmt-shell)\.js\b|gmt-shell', _ttl):
+        return False, 'بيلمس ملفّ محمي (sw/gmt-core/gmt-config/gmt-shell) — بدّه دراسة بالجلسة'
+    if re.search(r'تقسيم|lazy|بدل \S*\d|بدل `|موحّد|توحيد|واحد بدل|مصفوفة|كلّ صفحات|بكلّ صفحة|كلّ زرّ|إيموجي|أيقونات النظام|بكلّ النظام|مكوّن .* مشترك', _ttl):
+        return False, 'قرار معماري (دمج/تقسيم/توحيد عبر ملفّات كتير) — بدّه دراسة بالجلسة'
+    if re.search(r'تيليغرام|تلغرام|Push خارجي|Edge Function|من البوت', _ttl):
+        return False, 'بيحتاج Edge Function/بوت وأسرار مو بالحزمة (P57 · NOTIF-F01) — بدّه دراسة بالجلسة'
+    _miss = [f for f in re.findall(r'[\w\u0600-\u06FF-]+\.(?:html|js|py)', _ttl) if not os.path.exists(os.path.join(ROOT, f))]
+    if _miss:
+        return False, 'بيسمّي ملفّ مو موجود: ' + ' · '.join(_miss) + ' — بدّه دراسة بالجلسة'
     # (B1677) مواصفة مولَّدة من الخطّة
     # (B1707 «الاشياء عندك طلبات واضحة اشلفا للشغل على كلاود العادي لو بلا دراسة بس تكون واضحة وما بدها تخطيط») البند ص/و الجزئي ⇐ بينعطى بمواصفة مولَّدة (الأحمر والمعلّق بيضلّوا للجلسة)
     if t is None or it.get('loose') or (it['status'] == 'partial' and (it.get('size') not in ('ص', 'و') or t.get('code') == 'BRAIN' or it['id'] == 'CAT-F01')):
@@ -398,6 +519,7 @@ def parse_plans(text=None):
     # (B1695 «انهي كل الدراسه … لحتى تصير العمليه وابلش انا تنزيلهم») مراحل الدراسة المراجَعة ⇐ بنود بالخطّة تحت البند الأمّ
     specs = deleg_specs()
     for t in tools:
+        t['files_ok'] = tool_files(t)   # (A1715/A1725/A1824 · 404 gmt-shell.js/gmt-carrier.js) ملفّات الأداة الموجودة فعلاً — المركز ما بيطلب غيرها
         have = {it['id'] for it in t['items']}
         out = []
         for it in t['items']:
@@ -409,9 +531,22 @@ def parse_plans(text=None):
             for sid in sorted(k for k in specs if re.match(re.escape(it['id']) + r'[a-z]$', k) and k not in have):
                 sp = specs[sid]
                 out.append({'id': sid, 'title': clean(sp['title'] or sid, 260), 'src': 'docs/studies/' + it['id'] + '.md', 'size': sp.get('size') if sp.get('size') in SIZE_W else 'ص',
-                            'deps': it['id'], 'status': 'done' if it['status'] == 'done' else 'pending', 'status_txt': '📝 مرحلة من دراسة ' + it['id'],
+                            'deps': it['id'], 'status': 'done' if (it['status'] == 'done' or sp.get('done')) else 'pending', 'status_txt': ('✅ ' + sp['done']) if sp.get('done') else ('📝 مرحلة من دراسة ' + it['id']),
                             'line': it['line'], 'stage': True, 'parent': it['id']})
         t['items'] = out
+    # (A1846 «رفاع وحدث») تذاكر docs/الخطط/حزم/*.md اللي مو بجداول الخطّة ⇐ بنود جاهزة للتنفيذ الخارجي تحت أداتها
+    allids = {it['id'] for t in tools for it in t['items']}
+    bycode = {t['code']: t for t in tools}
+    for sid, src in sorted(PKG_IDS.items()):
+        if sid in allids or sid not in specs:
+            continue
+        pre = sid.split('-')[0]; t = bycode.get({'ADM': 'ADMIN'}.get(pre, pre))
+        if not t:
+            continue
+        sp = specs[sid]
+        t['items'].append({'id': sid, 'title': clean(sp['title'] or sid, 260), 'src': src, 'size': sp.get('size') if sp.get('size') in SIZE_W else 'و',
+                           'deps': '', 'status': 'done' if sp.get('done') else 'pending', 'status_txt': ('✅ ' + sp['done']) if sp.get('done') else '📦 حزمة جاهزة',
+                           'line': 0, 'pkg': True})
     for t in tools:
         for it in t['items']:
             it['arm'] = arm_of(it['id'])
@@ -788,7 +923,9 @@ def tool_files(t):
     for f in re.findall(r'([\w\u0600-\u06FF-]+\.(?:html|js|py|sql)|gmt-[a-z0-9-]+)', t['files']):
         f = re.sub(r'^[\u0600-\u06FF]+\u0640(?=[A-Za-z])', '', f)   # «لـinventory.html» ⇐ inventory.html
         f = f if '.' in f else f + '.js'
-        if f not in out:
+        # (seq A1715/A1725 · 404 «gmt-carrier.js?cc=» و«gmt-shell.js?cc=» بمركز القيادة) ملفّ مذكور بالخطّة وما إله وجود (مخطَّط أو اسم مختصر)
+        #   ⇐ ما بيدخل قائمة ملفّات الحزمة — المركز كان يطلبه من الموقع للفحص ⇒ 404 ⇒ «خطأ حرج»
+        if f not in out and os.path.exists(os.path.join(ROOT, f)):
             out.append(f)
     return out
 
@@ -1277,6 +1414,8 @@ def main():
     import cc_packages
     PKGS = sorted(cc_packages.state_by_package().values(), key=lambda p: p['at'], reverse=True)
     tools, plan_src = parse_plans()
+    block_unready_deps(tools)
+    tiny_alone(tools)
     cap_delegation(tools)
     STUDY_NEW = write_study_skeletons(tools)   # (B1693) هيكل ملفّ لكلّ بند دراسة — موجود بالمستودع ⇐ نفس مسار الحزمة والاستلام
     tasks, task_src = parse_tasks()

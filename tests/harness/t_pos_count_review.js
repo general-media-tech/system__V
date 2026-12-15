@@ -20,7 +20,7 @@ const dump = () => H.call('/__dump', undefined, 'GET');
   let pg = o.pg;
   const stubPos = () => pg.evaluate(() => { _posSign = async () => ({ name: 'سامر', url: 'https://x/sig.png', at: new Date().toISOString() }); window.sendTelegram = async () => true; try { sendTelegram = async () => true; } catch (_) {} });
   await stubPos();
-  await pg.evaluate(() => { try { localStorage.removeItem('gmt_stockcount_' + branch.key); } catch (_) {} openStockCount(); }); await sleep(1200);
+  await pg.evaluate(() => { try { localStorage.removeItem('gmt_stockcount_' + branch.key); localStorage.setItem('gmt_sc_scan_adds','0'); } catch (_) {} openStockCount(); }); await sleep(1200);
   // ① أ: عددٌ آخر (4) · ب: «نعم» بـEnter فارغ
   await pg.fill('#sc-search', 'CR1'); await pg.press('#sc-search', 'Enter'); await sleep(250);
   const yesTxt = await pg.evaluate(id => (document.querySelector('[data-sc-yes="' + id + '"]') || {}).textContent || '', A.id);
@@ -61,7 +61,7 @@ const dump = () => H.call('/__dump', undefined, 'GET');
   await pg.evaluate(() => _scReturnedNotice()); await sleep(600);
   const strip = await pg.evaluate(() => (document.getElementById('sc-ret-strip') || {}).innerText || '');
   ok(/أرجعت الجرد/.test(strip) && /أعد عدّ العدسة/.test(strip), '④ نقطة البيع: شريط «↩️ الإدارة أرجعت الجرد» بالملاحظة: ' + strip.replace(/\s+/g, ' ').slice(0, 70));
-  await pg.evaluate(() => openStockCount()); await sleep(1200);
+  await pg.evaluate(() => { localStorage.setItem('gmt_sc_scan_adds','0'); openStockCount(); }); await sleep(1200);
   const mine = await pg.evaluate(() => document.getElementById('sc-mine').innerText);
   ok(/أرجعتها الإدارة/.test(mine) && /أعد العدّ وأرسل/.test(mine), '④ «جرودي المرسلة»: أُرجعت + الملاحظة + «أعد العدّ وأرسل من جديد»');
   await pg.evaluate(id => scResume(id), r1.id); await sleep(300);

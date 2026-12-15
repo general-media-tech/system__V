@@ -63,6 +63,41 @@
     try { g.GMTAudit && GMTAudit.log({ action: 'po_doc_add', entity: row.invoice_id ? 'import_log' : 'gmt_po_shipments', entityId: String(row.invoice_id || row.shipment_id), entityName: row.name, newValue: KIND[row.kind][1] }); } catch (_) {}
     return c && c[0];
   }
+  /* (PUR-D14e) ربط صفّ جديد بنفس ملفّ التخزين؛ ممنوع رفع object جديد. */
+  var linking = {};
+  async function link(doc, meta) {
+    doc = doc || {}; meta = meta || {};
+    if (!doc.path || !doc.kind || !doc.name) throw new Error('بيانات المستند الأصلية ناقصة');
+    var invoiceId = meta.invoice_id || null, shipmentId = meta.shipment_id || doc.shipment_id || null;
+    if (!invoiceId && !shipmentId) throw new Error('حدّد الفاتورة أو الشحنة الهدف');
+    var target = invoiceId ? 'inv:' + String(invoiceId) : 'ship:' + String(shipmentId);
+    /* (PUR-D14e) مفتاح التزامن بحسب مسار الملفّ والهدف، لا معرّف صفّ المصدر؛
+       هيك مصدران لنفس object ما بيقدروا ينشئوا رابطين متزامنين للهدف نفسه. */
+    var key = target + '|' + String(doc.path);
+    if (linking[key]) return linking[key];
+    linking[key] = (async function () {
+      var existing = await list(invoiceId ? { invoice_id: invoiceId } : { shipment_id: shipmentId });
+      var already = existing.find(function (x) { return x && !x.voided && String(x.path) === String(doc.path); });
+      if (already) return already;
+      var row = {
+        invoice_id: invoiceId,
+        shipment_id: shipmentId,
+        kind: doc.kind,
+        name: doc.name,
+        path: doc.path,
+        size: doc.size == null ? null : doc.size,
+        mime: doc.mime || null,
+        note: 'نفس ملفّ ' + (doc.id || ''),
+        uploaded_by: who() || null
+      };
+      var c = await req('POST', 'gmt_po_docs', row, 'return=representation');
+      if (row.invoice_id) COUNTS[String(row.invoice_id)] = (COUNTS[String(row.invoice_id)] || 0) + 1;
+      try { g.GMTAudit && GMTAudit.log({ action: 'po_doc_link', entity: row.invoice_id ? 'import_log' : 'gmt_po_shipments', entityId: String(row.invoice_id || row.shipment_id), entityName: row.name, newValue: 'نفس المستند — ' + (doc.id || doc.path) }); } catch (_) {}
+      return c && c[0];
+    })();
+    try { return await linking[key]; } finally { delete linking[key]; }
+  }
+
   /* الفتح: نافذة فاضية فوراً (كي ما يمنعها المتصفّح) ⇒ رابط موقَّع من الخادم ⇒ تنفتح عليه */
   /* (ORD-F32 · A1392 «عرض ايصال الشحن ما عم يطلع مثل الاوردرات») الرابط الموقَّع لحاله ⇐ نافذة الإيصال جوّا الصفحة (مو تبويب جديد) */
   async function urlOf(path) {
@@ -181,6 +216,6 @@
     if (!r.ok || !j || !j.url) return null;
     var f = await fetch(j.url); return f.ok ? await f.blob() : null;
   }
-  g.GMTPoDocs = { blobOf: blobOf, guessKind: guessKind, pathFor: pathFor, sizeTxt: sizeTxt, loadCounts: loadCounts, countOf: countOf, list: list, upload: upload, openDoc: openDoc, urlOf: urlOf, voidDoc: voidDoc, panel: panel, KIND: KIND };
+  g.GMTPoDocs = { blobOf: blobOf, guessKind: guessKind, pathFor: pathFor, sizeTxt: sizeTxt, loadCounts: loadCounts, countOf: countOf, list: list, upload: upload, link: link, openDoc: openDoc, urlOf: urlOf, voidDoc: voidDoc, panel: panel, KIND: KIND };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTPoDocs;
 })(typeof window !== 'undefined' ? window : globalThis);

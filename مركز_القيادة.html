@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
 <script>window.GMT_INTERNAL = 1;</script>
 <script src="gmt-config.js?v=20261209b106"></script>
-<script src="gmt-core.js?v=20261209b106"></script>
+<script src="gmt-core.js?v=20261214a122"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261209b105"></script>
 <script src="gmt-tools.js?v=20261208b101"></script>
@@ -17,9 +17,9 @@
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-fixed-errors.js?v=20261208b101"></script>
 <script src="gmt-syserr.js?v=20261208b101"></script>
-<script src="gmt-cc-ext.js?v=20261210b125"></script>
+<script src="gmt-cc-ext.js?v=20261214a119"></script>
 <script src="gmt-cc-chat.js?v=20261208b103"></script>
-<script src="gmt-brain.js?v=20261208b101"></script>
+<script src="gmt-brain.js?v=20261212a95"></script>
 <!-- (seq B1587 · وثائق «PROJECT JOURNEY & COMMAND CENTER» B1563–B1586) مركز قيادة المشروع — م١:
      كلّ رقم هون جاي من data/command_center.json اللي بيولّده tools/cc_build.py من مصادر الحقيقة بالمستودع
      (الخطط حسب الأداة · سجلّ المهام · أرشيف المالك الحرفي · شو الجديد · git). ما في ولا رقم مكتوب باليد.
@@ -624,7 +624,7 @@ textarea{width:100%;min-height:140px}
   function vExt(el) {
     var R = D.readiness || {}, tools = D.tools.filter(function (t) { return ((R[t.code] || {}).deleg || []).length; });
     var outer = el; el = document.createElement('div'); outer.appendChild(el);   // ربط الأحداث على عنصر جديد كلّ مرّة (بلا تكرار المستمعين)
-    el.innerHTML = '<div class="card" style="border:2px solid var(--red,#c00)"><h2>📦 ملف واحد لكلّ خطّة — الأقرب للإغلاق أوّلاً</h2><div id="ccs"></div></div>' +
+    el.innerHTML = '<div class="card" style="border:2px solid var(--red,#c00)"><h2>🤖 شغل جديد لكلاود العادي — كلّ ملف لمحادثة جديدة</h2><div id="ccs"></div></div>' +
       '<details class="card"><summary><b>⚙️ متقدّم:</b> ذراع أو بند لحاله · كلّ الحزم وسجلّها · تعليمات المشروع</summary>' +
       '<div class="card"><h2>🤖 شغّل شغلة على Claude العادي</h2><ol class="pk"><li>افتح <b>الخطّة</b> اللي بدّك (تحت، أو من تبويب «الخطط» ⇐ «🤖 مساحة التفويض» جوّا كلّ خطّة) ⇐ اختار: الخطّة كلّها · ذراع · أو بند ⇐ <b>⬇️ جهّز الحزمة</b> (بتتأكّد من حداثة الملفّات وبتوريك الإصدار والتاريخ والملفّات) ⇐ <b>نزّل ZIP</b>.</li>' +
       '<li>claude.ai ⇐ محادثة جديدة (أو مشروع «GMT — تنفيذ خارجي») ⇐ ارفع الـZIP ⇐ الصق <b>رسالة البداية</b>. الحقيبة فيها كلّ شي: الدستور · طلباتك حرفياً · السياق · الملفّات · الخطوات — ما بتحتاج تشرح شي.</li>' +
@@ -738,6 +738,13 @@ textarea{width:100%;min-height:140px}
       '- ممنوع تحذف أو تغيّر اسم أيّ دالّة أو زرّ أو id موجود · ممنوع تحطّ أسرار أو أرقام زبائن', '',
       '## ٤) قواعد GMT المختصرة', '- النظام HTML/JS بلا بناء · الواجهة عربي (RTL) · لازم تشتغل على الموبايل 390px واللابتوب 1366px بلا تمرير أفقي', '- أصغر تعديل بيحقّق المطلوب · لا «تحسينات» خارج المهمّة', rules.join('\n'), '',
       '## ٥) معايير القبول', '- المطلوب بالبند متحقّق كما هو مكتوب', '- ولا خطأ بالـconsole · ولا وظيفة قديمة انكسرت', '- بلا تمرير أفقي بالموبايل', '- كلّ تغيير مشروح بـCHANGES.md', '',
+      /* (A1791/A1793 «عملهن كلهن») العامل ما عنده متصفّح حقيقي ⇐ مزالق معروفة مكتوبة سلفاً + الجلسة هي اللي بتشغّل الاختبار بالمتصفّح */
+      '## ٥ب) مزالق المتصفّح (إنت ما عندك متصفّح — Claude Code بيشغّل اختبارك بـChromium حقيقي قبل الدمج)',
+      '- اكتب الاختبار متل ما المستخدم بيكبس: إذا الزرّ جوّا `<details>` مسكّر أو تبويب مخفي أو نافذة بتنفتح ⇐ افتحها أوّلاً (`details.open = true` · اكبس التبويب) قبل `click`',
+      '- النوافذ (`GMTAsk` · `data-gmt-modal`) بتنفتح متأخّرة شوي ⇐ استنّى العنصر (`waitForSelector`) بدل `waitForTimeout` قصير',
+      '- المتغيّرات المعرّفة بـ`let`/`const` بالصفحة مو على `window` ⇐ بالاختبار عيّنها باسمها جوّا `pg.evaluate` (مو `window.x = …`)',
+      '- الخادم الوهمي (`tests/harness/mock.py`) بيرجّع مصفوفة بالـPOST/PATCH ⇐ اقرا `[0]`',
+      '- إذا ما قدرت تشغّل الاختبار: اكتب بـREPORT.md «ما تشغّل — ناطر فحص الجلسة» (مو ✅) · وما توقف الشغل على هالشي', '',
       '## ٦) طريقة التسليم', '- الملفّات المعدّلة **كاملة** (مو مقتطفات) بنفس أسمائها', '- CHANGES.md: لكلّ ملفّ شو تغيّر وليش ووين (رقم السطر التقريبي) · شو ما قدرت تكمّله · أيّ شك', '- manifest.json (تحت) كما هو + حقل "done": true/false', '',
       '## ٧) النصوص الجاهزة', '**أ) رسالة البداية:** «إنت منفّذ لمهمّة صغيرة بمشروع GMT. اقرا الحزمة كلّها قبل ما تبلّش. نزّل الملفّات من روابط القسم ٢. نفّذ القسم ١ بس، والتزم بالقسمين ٣ و٤. إذا شي مو واضح قل «ناقصني:» وما تخمّن.»',
       '**ب) الاستكمال (إذا انقطع):** «كمّل نفس الحزمة ' + man.package + ' من حيث وقفت. أوّل شي لخّص شو خلص وشو باقي، بعدين كمّل.»',
@@ -853,7 +860,7 @@ textarea{width:100%;min-height:140px}
 </script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261202b82"></script>
+<script src="gmt-pwa.js?v=20261214a124"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

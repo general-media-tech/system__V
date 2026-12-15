@@ -14,13 +14,23 @@
   };
   var CARRIERS = { hermes: 'Hermes', dhl: 'DHL', dpd: 'DPD', gls: 'GLS', ups: 'UPS', post: 'Deutsche Post', other: 'غيرها' };
   var SOURCES = { kleinanzeigen: 'Kleinanzeigen', ebay: 'eBay', shop: 'متجر', other: 'غيره' };
-  function carrierOf(t) {
+  /* (PUR-D14c) رقم ١٤ خانة وحده ما بيميّز Hermes عن DPD؛ نصّ البائع هو المرجع إذا ذكر الشركة. */
+  function carrierOf(t, ctx) {
+    var c = String(ctx || '');
+    if (/\bdpd\b/i.test(c)) return 'dpd';
+    if (/hermes/i.test(c)) return 'hermes';
+    if (/\bdhl\b|deutsche\s+post/i.test(c)) return 'dhl';
+    if (/\bgls\b/i.test(c)) return 'gls';
+    if (/\bups\b/i.test(c)) return 'ups';
     t = String(t || '').replace(/\s+/g, '');
     if (/^1Z[0-9A-Z]{16}$/i.test(t)) return 'ups';
     if (/^\d{14}$/.test(t)) return 'hermes';
     if (/^(00)?\d{18,20}$/.test(t) || /^JJD\d+/i.test(t)) return 'dhl';
     if (/^\d{11}$/.test(t)) return 'gls';
     return 'other';
+  }
+  function carrierWarning(tracking, carrier, ctx) {
+    return /^\d{14}$/.test(String(tracking || '').replace(/\s+/g, '')) && carrier === 'hermes' && !/hermes/i.test(String(ctx || ''));
   }
   var URLS = {
     hermes: 'https://www.myhermes.de/empfangen/sendungsverfolgung/sendungsinformation#', dhl: 'https://www.dhl.de/de/privatkunden/pakete-empfangen/verfolgen.html?piececode=',
@@ -268,7 +278,7 @@
       '<label style="' + LBL + ';grid-column:1/-1">القطعة *<input data-ef="title" value="' + esc(s.title || '') + '" placeholder="شو اشتريت؟" style="' + INP + '"></label>' +
       '<div data-eu-hist style="grid-column:1/-1"></div>' +
       '<label style="' + LBL + '">رقم التتبّع<input data-ef="tracking" dir="ltr" value="' + esc(s.tracking || '') + '" style="' + INP + '"></label>' +
-      '<label style="' + LBL + '">شركة الشحن<select data-ef="carrier" style="' + INP + '">' + opts(CARRIERS, s.carrier || 'other') + '</select></label>' +
+      '<label style="' + LBL + '">شركة الشحن<select data-ef="carrier" style="' + INP + '">' + opts(CARRIERS, s.carrier || 'other') + '</select><small data-eu-carrier-warn style="display:none;color:#b45309;font-size:11px;font-weight:800;margin-top:3px">⚠️ رقم ١٤ خانة ممكن يكون Hermes أو DPD — تأكّد من الشركة</small></label>' +
       '<label style="' + LBL + '">المصدر<select data-ef="source" style="' + INP + '">' + opts(SOURCES, s.source || 'kleinanzeigen') + '</select></label>' +
       f('seller', 'البائع') + f('item_url', 'رابط الإعلان', 'text', ' dir="ltr"') +
       f('eur_price', 'السعر €', 'number', ' min="0" step="any"') + f('eur_protection', 'حماية المشتري €', 'number', ' min="0" step="any"') + f('eur_shipping', 'الشحن €', 'number', ' min="0" step="any"') + f('eur_discount', 'الخصم €', 'number', ' min="0" step="any"') +
@@ -285,11 +295,11 @@
     o = o || {};
     var old = document.querySelector('[data-euparcels]'); if (old) old.remove();
     var w = document.createElement('div'); w.setAttribute('data-euparcels', ''); w.setAttribute('data-gmt-modal', '');
-    w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;box-sizing:border-box';
+    GMTUI.cover(w,'z-index:9500;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;box-sizing:border-box');
     var box = document.createElement('div'); box.dir = 'rtl';
     box.style.cssText = 'background:#f1f5f9;border-radius:16px;padding:12px;width:100%;max-width:760px;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.25);font-family:inherit;overflow-x:hidden';
     w.appendChild(box); document.body.appendChild(w);
-    var st = { f: 'all', q: '', edit: null, autoCarrier: true, split: null, ph: null, more: {}, hist: null, showDone: false };
+    var st = { f: 'all', q: '', edit: null, autoCarrier: true, carrierContext: '', split: null, ph: null, more: {}, hist: null, showDone: false };
     var inv = function () { try { return (typeof o.invoices === 'function' ? o.invoices() : o.invoices) || []; } catch (_) { return []; } };
     var FILTERS = [['all', 'الكلّ'], ['open', 'مفتوحة'], ['arrived', 'وصلتني'], ['problem', 'مشاكل'], ['cancelled', 'ملغاة']];
     function shown() {
@@ -561,8 +571,11 @@
       if (!ta || !String(ta.value || '').trim()) return;
       if (!g.GMTEuParse) { if (msg) msg.textContent = 'وحدة القراءة مو محمّلة'; return; }
       var r = g.GMTEuParse.parse(ta.value), set = function (k, v) { var el = F.querySelector('[data-ef="' + k + '"]'); if (el && v != null && v !== '') el.value = v; };
+      st.carrierContext = ta.value;
       set('title', r.title); set('tracking', r.tracking); set('source', r.source); set('status', r.status);
-      if (r.tracking) set('carrier', carrierOf(r.tracking));
+      if (r.tracking) set('carrier', carrierOf(r.tracking, ta.value));
+      var warning = F.querySelector('[data-eu-carrier-warn]');
+      if (warning) warning.style.display = carrierWarning(r.tracking, carrierOf(r.tracking, ta.value), ta.value) ? '' : 'none';
       set('eur_price', r.eur_price || ''); set('eur_protection', r.eur_protection || 0); set('eur_shipping', r.eur_shipping || 0); set('eur_discount', r.eur_discount || 0);
       var nt = [r.landed ? 'كلفة واصلة (شاملة كلّ شي)' : '', r.note].filter(Boolean).join(' · '); if (nt) set('note', nt);
       prev(); paintHist();
@@ -648,7 +661,7 @@
       var t = e.target; if (!t || !t.matches) return;
       if (t.matches('[data-eu-q]')) { st.q = t.value; paintList(); return; }
       if (t.matches('[data-ef="title"]')) { paintHist(); }
-      if (t.matches('[data-eu-paste]')) { if (e.inputType === 'insertFromPaste') setTimeout(fillFromPaste, 0); return; }   /* (B1490) لصق ⇒ تعبئة فوراً */
+      if (t.matches('[data-eu-paste]')) { st.carrierContext = ''; if (e.inputType === 'insertFromPaste') setTimeout(fillFromPaste, 0); return; }   /* (B1490) لصق ⇒ تعبئة فوراً */
       var sr = t.closest && t.closest('[data-sp-row]');
       if (sr && st.split) {
         var rw2 = st.split.rows[Number(sr.getAttribute('data-sp-row'))];
@@ -658,13 +671,22 @@
           refreshSplit();
         } return;
       }
-      if (t.matches('[data-ef="tracking"]') && st.autoCarrier) { var c = box.querySelector('[data-ef="carrier"]'); if (c) c.value = carrierOf(t.value); }
+      if (t.matches('[data-ef="tracking"]')) {
+        var c = box.querySelector('[data-ef="carrier"]'), warning = box.querySelector('[data-eu-carrier-warn]');
+        if (st.autoCarrier && c) c.value = carrierOf(t.value, st.carrierContext);
+        if (warning) warning.style.display = carrierWarning(t.value, c && c.value, st.carrierContext) ? '' : 'none';
+      }
       if (t.matches('[data-ef^="eur_"]')) prev();
     });
     w.addEventListener('change', async function (e) {
       var t = e.target; if (!t || !t.matches) return;
       if (t.matches('[data-ph-file]')) { uploadPhotos(t); return; }
-      if (t.matches('[data-ef="carrier"]')) { st.autoCarrier = false; return; }
+      if (t.matches('[data-ef="carrier"]')) {
+        st.autoCarrier = false; st.carrierContext = '';
+        var tr = box.querySelector('[data-ef="tracking"]'), warning = box.querySelector('[data-eu-carrier-warn]');
+        if (warning) warning.style.display = carrierWarning(tr && tr.value, t.value, '') ? '' : 'none';
+        return;
+      }
       if (t.matches('[data-eu-st]')) {
         var s = LIST.find(function (x) { return String(x.id) === String(t.getAttribute('data-eu-st')); }); if (!s || s.status === t.value) return;
         try { var r = await patchStatus(s, t.value); if (r) { await loadAll(); toast('انحفظت ✅', 'ok'); } paintList(); }

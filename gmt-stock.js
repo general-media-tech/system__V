@@ -538,6 +538,195 @@
     return out;
   }
 
+
+  /* ══ (POS-D06a · seq A1785) إنشاء فاتورة نقل — المسار الوحيد (الجرد + نقطة البيع)
+     كان كلّه جوّا _saveStockTransferInner بالجرد ⇐ نقطة البيع ما بتقدر تنقل بلا نسخ الكود.
+     بيعمل: رقم ⇐ رأس ⇐ بنود (تراجع كامل إذا فشلت) ⇐ خصم بنداً بنداً (المتاح/رفع المصدر) ⇐ «بالطريق» ⇐ وسم «تحتاج تسوية».
+     الواجهة (أسئلة · رسائل · ذاكرة الصفحة) بتضلّ عند المنادي — هون بيانات بس.
+     opts: { from, fromName, to, toName, items:[{id,name,barcode,image_url,qty,unit_cost,sale_price}],
+             creator, title, raise:bool, onProgress(done,total) } ══ */
+  var COL_RE = /Could not find the '([^']+)' column|column [\w.]*?(\w+) does not exist/i;
+  function colOf(t) { var m = String(t || '').match(COL_RE); return m && (m[1] || m[2]); }
+  function errOf(r) { var d = r && r.data; return (d && (d.message || d.hint)) || (r && r.text) || ('HTTP ' + (r && r.status)); }
+  function fallbackNo() {
+    var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
+    return 'TRF-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+  }
+  async function createTransfer(o) {
+    o = o || {};
+    var items = (o.items || []).filter(function (i) { return i && i.id; });
+    if (!o.from || !o.to) return { ok: false, error: 'اختر الفرعين' };
+    if (o.from === o.to) return { ok: false, error: 'الفرعان متطابقان' };
+    if (!items.length) return { ok: false, error: 'ما في بنود' };
+    if (items.some(function (i) { return !(Number(i.qty) > 0); })) return { ok: false, error: 'كمية غير صالحة' };
+    if (!o.creator) return { ok: false, error: 'اسم المنشئ ناقص' };
+    var nr = await rpc('next_stock_transfer_number', {});
+    var number = null; if (nr.ok) { try { number = JSON.parse(nr.value); } catch (_) { number = nr.value; } }
+    if (!number || typeof number !== 'string') number = fallbackNo();
+    var hr = await rest('POST', 'branch_stock_transfers?select=*', {
+      transfer_number: number,
+      from_branch: o.from, from_branch_name: o.fromName || o.from,
+      to_branch: o.to, to_branch_name: o.toName || o.to,
+      status: 'pending', created_by: o.creator, is_locked: true, title: o.title || null
+    }, 'return=representation');
+    var transfer = hr.ok && Array.isArray(hr.data) && hr.data[0];
+    if (!transfer) return { ok: false, error: 'فشل إنشاء الفاتورة: ' + errOf(hr) };
+    var rows = items.map(function (i) {
+      return { transfer_id: transfer.id, product_id: i.id, product_name: i.name,
+        barcode: i.barcode || null, image_url: i.image_url || null,
+        qty: Number(i.qty), requested_qty: Number(i.qty), unit_cost: Number(i.unit_cost) || 0, sale_price: Number(i.sale_price) || 0 };
+    });
+    var colsMissing = false, itErr = null;
+    for (var k = 0; k < 4; k++) {
+      var ir = await rest('POST', 'stock_transfer_items', rows, 'return=minimal');
+      if (ir.ok) { itErr = null; break; }
+      itErr = errOf(ir);
+      if (colOf(ir.text) === 'requested_qty') { rows.forEach(function (r) { delete r.requested_qty; }); colsMissing = true; continue; }
+      break;
+    }
+    if (itErr) {
+      var dr = await rest('DELETE', 'branch_stock_transfers?id=eq.' + transfer.id, null, 'return=representation');
+      var gone = dr.ok && Array.isArray(dr.data) && dr.data.length > 0;
+      return { ok: false, transfer: gone ? null : transfer, rolledBack: gone,
+        error: 'تعذّر حفظ بنود الفاتورة (' + itErr + ')' + (gone ? ' — أُلغيت الفاتورة ولم يُخصم شيء' : ' — ⛔ تعذّر إلغاء رأس الفاتورة #' + transfer.transfer_number) };
+    }
+    var res = { ok: true, transfer: transfer, colsMissing: colsMissing, moved: [], failedItems: [], failWhy: [],
+      markFail: [], transitFail: [], usedFallback: false, raisedTotal: 0 };
+    for (var n = 0; n < items.length; n++) {
+      var it = items[n], want = Number(it.qty), take = want, okm, why = '';
+      if (o.onProgress) { try { o.onProgress(n + 1, items.length); } catch (_) {} }
+      if (n % 10 === 9) await new Promise(function (r) { setTimeout(r, 0); });
+      var have = null; try { have = await readQty(it.id, o.from); } catch (_) {}
+      if (o.raise && have !== null && want > have) {
+        var up = await move('add', it.id, o.from, want - have);
+        if (up.ok) {
+          res.raisedTotal += (want - have);
+          try { if (global.GMTAudit) await GMTAudit.log({ action: 'branch_stock_raised', entity: 'products', entityId: it.id, entityName: it.name,
+            reason: 'ن٩ · رُفع مخزون المصدر (' + o.from + ') من ' + have + ' إلى ' + want + ' بموافقتك قبل النقل' }); } catch (_) {}
+          have = want;
+        }
+      }
+      if (have !== null && have < want) take = colsMissing ? 0 : Math.max(0, have);
+      if (take <= 0) { okm = false; take = 0; why = 'لا مخزون كافٍ في المصدر (المتاح ' + (have === null ? '؟' : have) + ' والمطلوب ' + want + ')'; }
+      else {
+        var mv = await move('deduct', it.id, o.from, take);
+        if (mv.ok && mv.path === 'fallback') res.usedFallback = true;
+        okm = !!mv.ok;
+        if (!mv.ok) { why = mv.error || 'تعذّرت الحركة'; take = 0; }
+      }
+      if (!okm || take < want) {
+        res.failedItems.push(take > 0 ? (it.name + ' (' + take + ' من ' + want + ')') : it.name);
+        var w = why || 'الرصيد لا يكفي كاملاً';
+        res.failWhy.push(String(w).slice(0, 160));
+        var mark = { qty: take, requested_qty: want, deduction_failed: true, failed_reason: String(w).slice(0, 160) }, marked = false;
+        for (var j = 0; j < 5 && !marked; j++) {
+          var pr = await rest('PATCH', 'stock_transfer_items?transfer_id=eq.' + transfer.id + '&product_id=eq.' + encodeURIComponent(it.id), mark, 'return=representation');
+          if (pr.ok) { marked = Array.isArray(pr.data) && pr.data.length > 0; break; }
+          var c2 = colOf(pr.text);
+          if (c2 && (c2 in mark)) { if (c2 === 'requested_qty' && take > 0) { mark.qty = want; take = 0; } delete mark[c2]; continue; }
+          break;
+        }
+        if (!marked) res.markFail.push(it.name);
+        if (take <= 0) continue;
+      }
+      var tr = await transit(it.id, o.to, take);
+      if (!tr.ok) res.transitFail.push(it.name);
+      res.moved.push({ id: it.id, name: it.name, take: take, in_transit: tr.ok ? tr.in_transit : null });
+    }
+    if (res.failedItems.length) {
+      var hp = await rest('PATCH', 'branch_stock_transfers?id=eq.' + transfer.id, {
+        status: 'needs_settlement',
+        note: 'تعذّر خصم ' + res.failedItems.length + ' صنف: ' + res.failedItems.map(function (x) { return x.replace(/\s*\(\d+ من \d+\)$/, ''); }).join('، ')
+      }, 'return=representation');
+      res.settleMarked = hp.ok && Array.isArray(hp.data) && hp.data.length > 0;
+    }
+    return res;
+  }
+
+  /* ══ (INV-F17 · seq B1712 «اعدل على الكميات او اعدل من وين لوين بدون فك الفاتورة») تعديل فاتورة نقل معلّقة بمكانها
+     بس للمعلّقة الكاملة (pending · كلّ بنودها انخصمت كاملة) — الناقصة بتضلّ على «فكّ ⇐ تعديل» لأنّ عندها حساب تسوية.
+     نفس المصدر ⇐ الفرق بس (زيادة = خصم الفرق · نقص = رجّع الفرق) · مصدر جديد ⇐ رجّع الكلّ للقديم وخصم من الجديد ·
+     الوجهة ⇐ «بالطريق» بيتحرّك. أيّ فشل ⇐ تراجع عن كلّ حركة صارت والفاتورة بترجع متل ما كانت.
+     opts: { id, from, fromName, to, toName, items:[{id,name,barcode,image_url,qty,unit_cost,sale_price}], by } ══ */
+  async function editTransfer(o) {
+    o = o || {};
+    var items = (o.items || []).filter(function (i) { return i && i.id && Number(i.qty) > 0; });
+    if (!o.id) return { ok: false, error: 'ما في فاتورة' };
+    if (!o.from || !o.to || o.from === o.to) return { ok: false, error: 'الفرعان غلط' };
+    if (!items.length) return { ok: false, error: 'ما في بنود — إذا بدّك تلغيها استعمل «إلغاء»' };
+    var lk = await rest('PATCH', 'branch_stock_transfers?id=eq.' + o.id + '&status=eq.pending', { status: 'reopening' }, 'return=representation');
+    var t = lk.ok && Array.isArray(lk.data) && lk.data[0];
+    if (!t) return { ok: false, error: 'الفاتورة مو «معلّقة» أو عم تتعدّل هلّق — ما انلمس شي' };
+    var unlock = function () { return rest('PATCH', 'branch_stock_transfers?id=eq.' + o.id + '&status=eq.reopening', { status: 'pending' }, 'return=minimal'); };
+    var ir = await rest('GET', 'stock_transfer_items?transfer_id=eq.' + o.id + '&select=*');
+    if (!ir.ok || !Array.isArray(ir.data)) { await unlock(); return { ok: false, error: 'تعذّر قراءة البنود' }; }
+    var old = {}; ir.data.forEach(function (r) { var k = String(r.product_id); old[k] = old[k] || { rows: [], qty: 0 }; old[k].rows.push(r); old[k].qty += Number(r.qty) || 0; });
+    if (ir.data.some(function (r) { return r.deduction_failed || (r.requested_qty != null && Number(r.requested_qty) > Number(r.qty)); })) {
+      await unlock(); return { ok: false, error: 'فيها بنود ناقصة — سوّيها أوّلاً أو استعمل «فكّ وتعديل»' };
+    }
+    var nw = {}; items.forEach(function (i) { var k = String(i.id); nw[k] = nw[k] ? Object.assign(nw[k], { qty: nw[k].qty + Number(i.qty) }) : Object.assign({}, i, { qty: Number(i.qty) }); });
+    var sameFrom = o.from === t.from_branch, sameTo = o.to === t.to_branch;
+    var plan = [];   /* [kind, pid, branch, q] للمخزون · ['transit', pid, branch, delta] */
+    var keys = Object.keys(old).concat(Object.keys(nw).filter(function (k) { return !old[k]; }));
+    keys.forEach(function (k) {
+      var oq = old[k] ? old[k].qty : 0, nq = nw[k] ? nw[k].qty : 0;
+      if (sameFrom) { if (nq > oq) plan.push(['deduct', k, o.from, nq - oq]); else if (oq > nq) plan.push(['add', k, o.from, oq - nq]); }
+      else { if (oq > 0) plan.push(['add', k, t.from_branch, oq]); if (nq > 0) plan.push(['deduct', k, o.from, nq]); }
+      if (sameTo) { if (nq !== oq) plan.push(['transit', k, o.to, nq - oq]); }
+      else { if (oq > 0) plan.push(['transit', k, t.to_branch, -oq]); if (nq > 0) plan.push(['transit', k, o.to, nq]); }
+    });
+    /* الإرجاعات أوّلاً (ما بتفشل عادةً) ثمّ الخصومات — وفحص الرصيد قبل كلّ خصم */
+    plan.sort(function (a, b) { var r = { add: 0, deduct: 1, transit: 2 }; return r[a[0]] - r[b[0]]; });
+    var done = [], fail = null;
+    for (var i = 0; i < plan.length; i++) {
+      var s = plan[i];
+      if (s[0] === 'transit') { var tr = await transit(s[1], s[2], s[3]); if (tr.ok) done.push(s); continue; }   /* «بالطريق» عرض — ما بيوقّف */
+      if (s[0] === 'deduct') {
+        var have = null; try { have = await readQty(s[1], s[2]); } catch (_) {}
+        if (have !== null && have < s[3]) { fail = { pid: s[1], error: 'المصدر ما فيه كفاية (المتاح ' + have + ' والمطلوب زيادة ' + s[3] + ')' }; break; }
+      }
+      var mv = await move(s[0], s[1], s[2], s[3]);
+      if (!mv.ok) { fail = { pid: s[1], error: mv.error || 'تعذّرت الحركة' }; break; }
+      done.push(s);
+    }
+    if (fail) {
+      for (var j = done.length - 1; j >= 0; j--) {
+        var d = done[j];
+        try { if (d[0] === 'transit') await transit(d[1], d[2], -d[3]); else await move(d[0] === 'add' ? 'deduct' : 'add', d[1], d[2], d[3]); } catch (_) {}
+      }
+      await unlock();
+      var nm = (nw[fail.pid] || {}).name || ((old[fail.pid] || { rows: [{}] }).rows[0].product_name) || fail.pid;
+      return { ok: false, error: '«' + nm + '»: ' + fail.error + ' — رجّعت كلّ شي متل ما كان' };
+    }
+    /* البنود: تعديل الموجود · إضافة الجديد · حذف المشطوب */
+    var rowErr = [];
+    for (var a = 0; a < keys.length; a++) {
+      var k2 = keys[a], n2 = nw[k2], o2 = old[k2];
+      if (o2 && n2) {
+        var keep = o2.rows[0];
+        var pr = await rest('PATCH', 'stock_transfer_items?id=eq.' + keep.id, { qty: n2.qty, requested_qty: n2.qty }, 'return=representation');
+        if (!pr.ok && colOf(pr.text) === 'requested_qty') pr = await rest('PATCH', 'stock_transfer_items?id=eq.' + keep.id, { qty: n2.qty }, 'return=representation');
+        if (!pr.ok) rowErr.push(n2.name);
+        for (var b = 1; b < o2.rows.length; b++) await rest('DELETE', 'stock_transfer_items?id=eq.' + o2.rows[b].id, null, 'return=minimal');
+      } else if (n2) {
+        var row = { transfer_id: o.id, product_id: n2.id, product_name: n2.name, barcode: n2.barcode || null, image_url: n2.image_url || null,
+          qty: n2.qty, requested_qty: n2.qty, unit_cost: Number(n2.unit_cost) || 0, sale_price: Number(n2.sale_price) || 0 };
+        var po = await rest('POST', 'stock_transfer_items', row, 'return=minimal');
+        if (!po.ok && colOf(po.text) === 'requested_qty') { delete row.requested_qty; po = await rest('POST', 'stock_transfer_items', row, 'return=minimal'); }
+        if (!po.ok) rowErr.push(n2.name);
+      } else {
+        for (var c = 0; c < o2.rows.length; c++) { var dl = await rest('DELETE', 'stock_transfer_items?id=eq.' + o2.rows[c].id, null, 'return=minimal'); if (!dl.ok) rowErr.push(o2.rows[c].product_name); }
+      }
+    }
+    var hd = { status: 'pending', from_branch: o.from, from_branch_name: o.fromName || o.from, to_branch: o.to, to_branch_name: o.toName || o.to,
+      note: (t.note ? t.note + ' | ' : '') + 'عُدّلت بمكانها ' + new Date().toLocaleString('ar-SY') + (o.by ? ' — ' + o.by : '') };
+    if (o.title !== undefined) hd.title = o.title || null;
+    var hr = await rest('PATCH', 'branch_stock_transfers?id=eq.' + o.id + '&status=eq.reopening', hd, 'return=representation');
+    try { if (global.GMTAudit) await GMTAudit.log({ action: 'transfer_edit_inplace', entity: 'branch_stock_transfers', entityId: o.id, entityName: t.transfer_number,
+      oldValue: t.from_branch + '→' + t.to_branch, newValue: o.from + '→' + o.to,
+      reason: 'INV-F17 · تعديل بمكانها: ' + plan.filter(function (x) { return x[0] !== 'transit'; }).length + ' حركة مخزون (الفرق بس)' }); } catch (_) {}
+    return { ok: true, transfer: (hr.ok && hr.data && hr.data[0]) || t, moves: done.filter(function (x) { return x[0] !== 'transit'; }).length, rowErr: rowErr };
+  }
   /* (INV-F13) سياق المصدر (FLOW) بينمسح بآخر كلّ عمليّة — كان يضلّ ويوسم حركة «إضافة» عاديّة بعدها بـ«نقل داخل» ورقم فاتورة النقل */
   function flowed(fn) { return async function () { try { return await fn.apply(this, arguments); } finally { FLOW = null; } }; }
   global.GMTStock = {
@@ -550,6 +739,8 @@
     REBUILD_TITLE: REBUILD_TITLE,
     itemReceived: itemReceived,
     readQty: readQty,
+    createTransfer: function (o) { FLOW = null; return createTransfer(o); },
+    editTransfer: function (o) { FLOW = null; return editTransfer(o); },   /* (INV-F17) تعديل المعلّقة بمكانها — الفرق بس */   /* (POS-D06a) الجرد + نقطة البيع */
     transit: transit,   /* (INV-F05) «بالطريق» بكتابة شرطيّة — لا تكتب in_transit إلّا من هون */
     /* هل تعمل الدالّةُ الذرّية؟ null = لم نعرف بعد */
     rpcMissing: function () { return rpcMissing; },

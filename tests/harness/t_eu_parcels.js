@@ -6,6 +6,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   /* صافٍ (node + المتصفّح) */
   ok(EU.carrierOf('53338169402024') === 'hermes' && EU.carrierOf('1Z999AA10123456784') === 'ups' && EU.carrierOf('00340434161094042557') === 'dhl' && EU.carrierOf('12345678901') === 'gls' && EU.carrierOf('abc') === 'other', 'carrierOf');
+  ok(EU.carrierOf('01234567890123', 'Versand mit DPD') === 'dpd' && EU.carrierOf('53338169402024') === 'hermes', '(PUR-D14c) نصّ البائع يقدّم DPD مع بقاء السلوك القديم');
   ok(/myhermes/.test(EU.trackUrl('hermes', '53338169402024')) && /53338169402024/.test(EU.trackUrl('hermes', '53338169402024')) && EU.trackUrl('other', '123') === '' && EU.trackUrl('dhl', '') === '', 'trackUrl');
   ok(EU.eurTotal({ eur_price: 110, eur_protection: 5.45, eur_shipping: 5.9, eur_discount: 2.41 }) === 118.94, 'eurTotal = 118.94');
   const sm = EU.summary([{ status: 'transit', eur_total: 10 }, { status: 'arrived', eur_total: 20 }, { status: 'problem', eur_total: 5 }, { status: 'cancelled', eur_total: 100 }]);
@@ -184,6 +185,13 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   ok(await pg.evaluate(() => { const q = k => document.querySelector('[data-ef="' + k + '"]').value; return q('title') === 'DJI AIR 3S leerer Versandkarton' && q('tracking') === '53339169400249' && q('carrier') === 'hermes' && q('eur_price') === '9' && q('eur_discount') === '2.41' && document.querySelector('[data-eu-prev-val]').textContent === '13.4' && /تعبّت/.test(document.querySelector('[data-eu-parse-msg]').textContent); }), '(B1490) لصق ملخّص Kleinanzeigen ⇒ الاسم + التتبّع + هيرمس + 13.40€');
   await pg.fill('[data-eu-paste]', 'DJI Mini 4 Pro كلفتني 420 يورو 53339169400250'); await pg.click('[data-eu-parse]'); await sleep(150);
   ok(await pg.evaluate(() => { const q = k => document.querySelector('[data-ef="' + k + '"]').value; return q('title') === 'DJI Mini 4 Pro' && q('eur_price') === '420' && /واصلة/.test(q('note')); }), '(B1491) «الاسم + الكلفة + التتبّع» ⇒ كلفة واصلة');
+  /* (PUR-D14c) نصّ البائع يميّز DPD عن Hermes عند رقم ١٤ خانة، والنصّ الغائب يُظهر التحذير. */
+  await pg.fill('[data-eu-paste]', 'DJI Mini 4 Pro\nالشحن DPD\n53339169400251'); await pg.click('[data-eu-parse]'); await sleep(150);
+  ok(await pg.evaluate(() => document.querySelector('[data-ef="carrier"]').value === 'dpd' && getComputedStyle(document.querySelector('[data-eu-carrier-warn]')).display === 'none'), '(PUR-D14c) لصق DPD + رقم ١٤ خانة ⇒ DPD بلا تحذير');
+  await pg.fill('[data-ef="tracking"]', '53339169400253'); await sleep(100);
+  ok(await pg.evaluate(() => document.querySelector('[data-ef="carrier"]').value === 'dpd' && getComputedStyle(document.querySelector('[data-eu-carrier-warn]')).display === 'none'), '(PUR-D14c) تعديل رقم التتبّع بعد اللصق يحافظ على سياق DPD');
+  await pg.fill('[data-eu-paste]', 'DJI Mini 4 Pro\n53339169400252'); await pg.click('[data-eu-parse]'); await sleep(150);
+  ok(await pg.evaluate(() => document.querySelector('[data-ef="carrier"]').value === 'hermes' && getComputedStyle(document.querySelector('[data-eu-carrier-warn]')).display !== 'none'), '(PUR-D14c) رقم ١٤ خانة بلا اسم شركة ⇒ Hermes مع التحذير');
   await pg.click('[data-eu-cancel-form]'); await sleep(150);
   await pg.setViewportSize({ width: 390, height: 844 }); await sleep(300);
   ok(await pg.evaluate(() => { const b = document.querySelector('[data-euparcels] > div'); return document.documentElement.scrollWidth <= 392 && b.scrollWidth <= b.clientWidth + 1; }), 'عالهاتف 390: بلا تمرير أفقي');

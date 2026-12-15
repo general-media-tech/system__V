@@ -107,7 +107,7 @@
       say(_d.status === 'applied' ? '✅ طُبّقت هذه التسوية ' + (_d.applied_at || '').slice(0, 16).replace('T', ' ') + ' — ' + (_d.numbers || []).join(' + ')
         : _d.status === 'returned' ? '↩️ أُرجعت للفرع: ' + (_d.returned_note || '') + _who
         : _d.status === 'submitted' ? '📥 بانتظار مراجعتك' + _who + ' — لا شيء يُكتب على المخزون قبل «اعتماد التسوية»'
-        : '📝 مسودة — لا شيء يُكتب على المخزون قبل «اعتماد التسوية»');
+        : '📝 مسودة — لا شيء يُكتب على المخزون قبل «اعتماد التسوية»' + (_d.reopened_note ? ' · 🔓 أُعيد فتحها: ' + String(_d.reopened_note).slice(0, 80) + (String(_d.reopened_note).length > 80 ? '…' : '') + (_d.reopened_by ? ' (' + _d.reopened_by + ')' : '') : '' /* (ADJ-D01) سبب إعادة الفتح ظاهر وين بيشتغل الأدمن — مو بس بالسجلّ */));
       var _z = $('[data-zero]'); if (_z) _z.checked = _d.source !== 'pos' && _d.source !== 'cycle';   /* جرد نقطة البيع والعدّ الدوّار (INV-D06 ②) جزئيّين ⇒ لا تصفير افتراضياً */
       paint();
     }
@@ -149,7 +149,12 @@
         '<span class="chip r" title="في النظام ولم يُعدّ — يصير 0 عند «تصفير الفرع»">لم يُعدّ ' + S.rest.length + ' (−' + S.rest.reduce(function (s, p) { return s + Math.max(0, Number(p[bk]) || 0); }, 0) + ' قطعة)</span>' +
         '<span class="chip">غير مربوط ' + S.items.filter(function (i) { return !i.id; }).length + '</span><span class="chip">مستثنى ' + S.items.filter(function (i) { return !i.include; }).length + '</span>' +
         (S.rec.details.sources ? '<span class="chip">' + S.rec.details.sources.map(function (s) { return esc(s.label); }).join(' · ') + '</span>' : '') +
-        logHtml();
+        unkHtml() + logHtml();
+    }
+    /* (POS-F21 · seq A1722) باركودات انمسحت بالنقطة ومو معروفة ⇐ الأدمن بيعرّفها (منتج جديد أو باركود لمنتج موجود) */
+    function unkHtml() {
+      var U = S.rec.details.unknown || []; if (!U.length) return '';
+      return '<details class="lg" data-unknown open><summary>❓ باركود مو معروف من الفرع (' + U.length + ') — عرّفها قبل الاعتماد</summary>' + U.map(function (u) { return '<div dir="ltr" style="text-align:right">' + esc(u.barcode) + ' × ' + (Number(u.qty) || 0) + '</div>'; }).join('') + '</details>';
     }
     /* (ADJ-D02 · الملحق «ح» ٦) سجلّ المسودة: مين · إيمتى · شو — الأحدث فوق */
     function logHtml() {
@@ -256,8 +261,9 @@
       var rows = csvRows(); if (rows.length < 2) { say('ما في فروق'); return; }
       var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
       var txt = '\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\n');
-      try { var a = doc.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = 'فروق-الجرد-' + bn + '-' + S.rec.id + '.csv'; doc.body.appendChild(a); a.click(); a.remove(); } catch (_) {}
-      root._lastCsv = txt; say('⬇️ ' + (rows.length - 1) + ' سطر فروق');
+      var dl = true; /* (ADJ-D01) ما نقول «نزّل» إذا التنزيل فشل فعلاً (P10) */
+      try { var a = doc.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = 'فروق-الجرد-' + bn + '-' + S.rec.id + '.csv'; doc.body.appendChild(a); a.click(); a.remove(); } catch (_) { dl = false; }
+      root._lastCsv = txt; say(dl ? '⬇️ ' + (rows.length - 1) + ' سطر فروق' : '⚠️ تعذّر تنزيل الملف على هالجهاز — جرّب من الكمبيوتر');
     };
     /* (seq 540) «ممكن يطلع عندي أشياء لسه ما مجرودة … فاتورة تسوية أخرى ولكن إضافة فوقها وباركوداتها» — مسودة mode=add:
        الاعتماد ⇐ فاتورةٌ واردة إلى الفرع (بانتظار «استلام» نقطة البيع) بكمّية كلّ سطرٍ مربوط — تُضاف فوق الموجود · لا تصفير */

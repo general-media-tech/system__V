@@ -94,21 +94,21 @@ window.GMT_INTERNAL = 1;</script>
   <script src="gmt-config.js?v=20261209b106"></script>
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261209b106"></script>
+  <script src="gmt-core.js?v=20261214a122"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261124b3" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
-  <script src="gmt-ask.js?v=20261205a32" defer></script>
+  <script src="gmt-ask.js?v=20261212a94" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-sticker.js?v=20261210b125" defer></script>
-  <script src="gmt-wclaims.js?v=20261127b45" defer></script><!-- (TASK-0214) سجلّ استخدام الضمان في صفحة الزبون -->
+  <script src="gmt-wclaims.js?v=20261212a99" defer></script><!-- (TASK-0214) سجلّ استخدام الضمان في صفحة الزبون -->
   <script src="gmt-custcache.js?v=20261016a" defer></script>
   <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (seq 996 · PLAN-B 3.3) اقتراح اسم الزبون من السجلّ بالكفالة -->
   <script src="gmt-sync.js?v=20261205a48"></script><!-- (TASK-B0508 ١) طابور الكفالات بلا إنترنت -->
-  <script src="gmt-custsync.js?v=20261118f"></script><!-- (TASK-B0511) سجلّ الزبون الواحد -->
+  <script src="gmt-custsync.js?v=20261213a114"></script><!-- (TASK-B0511) سجلّ الزبون الواحد -->
   <script src="gmt-notify.js?v=20261206a51" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
-  <script src="gmt-staff.js?v=20261206a53"></script>
+  <script src="gmt-staff.js?v=20261214a123"></script>
 
 
     <!-- Intro Overlay -->
@@ -309,7 +309,7 @@ window.GMT_INTERNAL = 1;</script>
     </div>
 
     <!-- Cancel Modal -->
-    <div id="cancelModal" class="fixed inset-0 bg-black/60 z-[200] hidden items-center justify-center">
+    <div id="cancelModal" data-gmt-modal class="fixed inset-0 bg-black/60 z-[200] hidden items-center justify-center">
         <div class="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
             <h3 class="text-xl font-bold text-canon-red mb-2 flex items-center gap-2">
                 <i class="fas fa-times-circle"></i> إلغاء الكفالة
@@ -536,7 +536,8 @@ window.GMT_INTERNAL = 1;</script>
             <button onclick="shareWarrantyPdf()" class="bg-slate-900 text-white py-3 rounded shadow-sm hover:bg-slate-700 font-bold transition-all transform hover:-translate-y-1 flex items-center justify-center gap-2" title="يبني PDF ويُسلّمه لواتساب مباشرةً">
                 📤 مشاركة PDF
             </button>
-            <button onclick="window.print()" class="bg-white border border-gray-300 text-gray-700 py-3 rounded shadow-sm hover:bg-gray-50 font-bold transition-all transform hover:-translate-y-1 flex items-center justify-center gap-2">
+            <!-- (PRT-F01) -->
+            <button onclick="GMTPrintWhenReady(window, function () { window.print(); }, { thumbs: false })" class="bg-white border border-gray-300 text-gray-700 py-3 rounded shadow-sm hover:bg-gray-50 font-bold transition-all transform hover:-translate-y-1 flex items-center justify-center gap-2">
                 <i class="fas fa-file-pdf text-canon-red"></i> تحميل الشهادة (PDF)
             </button>
             
@@ -567,7 +568,7 @@ window.GMT_INTERNAL = 1;</script>
     </div>
 
     <!-- ==================== DETAILS VIEW ==================== -->
-    <div id="details-view" class="fixed inset-0 bg-white z-[110] hidden overflow-y-auto">
+    <div id="details-view" data-gmt-modal class="fixed inset-0 bg-white z-[110] hidden overflow-y-auto">
         <div class="max-w-3xl mx-auto px-4 py-12">
             <button onclick="toggleDetailsView()" class="mb-8 flex items-center gap-2 text-gray-600 hover:text-canon-red transition-colors font-bold">
                 <i class="fas fa-arrow-right"></i> العودة للشهادة
@@ -618,7 +619,7 @@ window.GMT_INTERNAL = 1;</script>
 
     <!-- ==================== WARRANTY ACTIVATION SYSTEM ==================== -->
     <!-- المرحلة 1: صفحة الترحيب بتفعيل الكفالة -->
-    <div id="activation-welcome-view" class="fixed inset-0 z-[95] bg-white hidden flex-col items-center justify-center text-center p-6 opacity-0 transition-opacity duration-500">
+    <div id="activation-welcome-view" data-gmt-modal class="fixed inset-0 z-[95] bg-white hidden flex-col items-center justify-center text-center p-6 opacity-0 transition-opacity duration-500">
         <div class="max-w-md w-full animate-slide-up">
             <div class="mb-6">
                 <img data-gmt-guarded="1" onerror="gmtCanonFail(this)" src="canonlogo.png" alt="Canon Logo" class="w-28 h-auto mx-auto">
@@ -638,7 +639,7 @@ window.GMT_INTERNAL = 1;</script>
     </div>
 
     <!-- المرحلة 2: صفحة اتفاقية تفعيل الكفالة الإلكترونية -->
-    <div id="agreement-view" class="fixed inset-0 z-[95] bg-gray-50 hidden flex-col overflow-y-auto opacity-0 transition-opacity duration-500">
+    <div id="agreement-view" data-gmt-modal class="fixed inset-0 z-[95] bg-gray-50 hidden flex-col overflow-y-auto opacity-0 transition-opacity duration-500">
         <div class="max-w-2xl w-full mx-auto px-4 py-10">
 
             <div class="text-center mb-8">
@@ -722,7 +723,7 @@ window.GMT_INTERNAL = 1;</script>
     </div>
 
     <!-- المرحلة 3: التوقيع الإلكتروني -->
-    <div id="signature-view" class="fixed inset-0 z-[95] bg-gray-50 hidden flex-col overflow-y-auto opacity-0 transition-opacity duration-500">
+    <div id="signature-view" data-gmt-modal class="fixed inset-0 z-[95] bg-gray-50 hidden flex-col overflow-y-auto opacity-0 transition-opacity duration-500">
         <div class="max-w-xl w-full mx-auto px-4 py-10">
             <div class="text-center mb-8">
                 <img data-gmt-guarded="1" onerror="gmtCanonFail(this)" src="canonlogo.png" alt="Canon Logo" class="w-20 h-auto mx-auto mb-4">
@@ -777,14 +778,14 @@ window.GMT_INTERNAL = 1;</script>
     </div>
 
     <!-- شاشة التحميل أثناء الحفظ -->
-    <div id="activation-loading-view" class="fixed inset-0 z-[96] bg-white hidden flex-col items-center justify-center text-center p-6">
+    <div id="activation-loading-view" data-gmt-modal class="fixed inset-0 z-[96] bg-white hidden flex-col items-center justify-center text-center p-6">
         <div class="w-16 h-16 border-4 border-gray-200 border-t-canon-red rounded-full animate-spin mb-6"></div>
         <h3 class="text-lg font-bold text-gray-800 mb-1">جارٍ تفعيل الكفالة...</h3>
         <p class="text-sm text-gray-500">جارٍ حفظ بيانات التفعيل...</p>
     </div>
 
     <!-- شاشة نجاح التفعيل -->
-    <div id="activation-success-view" class="fixed inset-0 z-[96] bg-white hidden flex-col items-center justify-center text-center p-6 opacity-0 transition-opacity duration-500">
+    <div id="activation-success-view" data-gmt-modal class="fixed inset-0 z-[96] bg-white hidden flex-col items-center justify-center text-center p-6 opacity-0 transition-opacity duration-500">
         <div class="max-w-md w-full animate-slide-up">
             <div class="w-20 h-20 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-6 animate-gentle-pulse">
                 <i class="fas fa-check text-green-600 text-3xl"></i>
@@ -815,6 +816,9 @@ window.GMT_INTERNAL = 1;</script>
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFicHB1d3lsdWt6cHFja2F6ZWdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxNTQ4NzYsImV4cCI6MjA5ODczMDg3Nn0.Dx6WCUfXD4T8D_tJclB9VuMUS3B0YSwejexrRrYhnqo';
         const TABLE_NAME = 'warranties';
         const LOGS_TABLE_NAME = 'activation_logs';
+        /* (WAR-F03a) سطور الكفالة صريحة بالـ short_id؛ أوقف الالتقاط الآلي المكرر. */
+        window.GMT_OPLOG_SKIP = (window.GMT_OPLOG_SKIP || []).concat(['warranties']);
+        function warLog(e) { try { if (window.GMTOpLog && GMTOpLog.log) GMTOpLog.log(Object.assign({ entity: 'warranties' }, e)); } catch (_) {} }
 
         // =====================================================
         // 📨 TELEGRAM NOTIFICATIONS
@@ -1427,6 +1431,8 @@ window.GMT_INTERNAL = 1;</script>
                 };
 
                 await supabaseActivateWarranty(currentShortId, activationPayload);
+                /* (WAR-F03a) سجل التفعيل دون أي توقيع/عنوان شبكة/معرّف حيوي أو بيانات حساسة. */
+                warLog({ action: 'update:warranties', entityId: currentShortId, entityName: (currentActivationData && currentActivationData.p) || ('كفالة ' + currentShortId), field: 'تفعيل الكفالة بتوقيع الزبون', oldValue: 'بانتظار التفعيل', newValue: 'مفعّلة · توقيع ✓' + (activationPayload.biometric_verified ? ' · بصمة ✓' : ''), actor: 'الزبون: ' + (activationPayload.customer_typed_name || 'بلا اسم') });
 
                 // Merge into the local data object so the certificate view reflects the new status
                 currentActivationData.activation_status = 'activated';
@@ -1985,7 +1991,10 @@ window.GMT_INTERNAL = 1;</script>
             if (_piece && _piece.pid != null && String(_piece.pid).trim()) row.product_id = String(_piece.pid);
 
             try {
+                window.__warrantyQueued = false; /* (WAR-F03a) علمٌ خاصّ بعملية الإنشاء الحالية، لا يرث انقطاعاً سابقاً. */
                 await supabaseInsert(row);
+                /* (WAR-F03a) إنشاء الكفالة بسجلّ مرتبط برقمها القصير، بلا هاتف أو صورة. */
+                warLog({ action: 'create:warranties', entityId: row.short_id, entityName: (row.product_name || '') + ' — ' + (row.customer_name || ''), field: 'إصدار كفالة', newValue: 'فاتورة ' + (row.invoice_no || '—') + ' · الرقم ' + (row.serial_no || '—') + ' · تنتهي ' + (row.expiry_date || '—'), meta: { offline: !!window.__warrantyQueued } });
                 saveWarrantyCustomer(row.customer_name, row.phone_no);   // (TASK-0215 · TASK-0244) الزبون الجديد يُحفظ في القاعدة
 
                 const baseUrl = window.location.origin + window.location.pathname;
@@ -2385,6 +2394,8 @@ window.GMT_INTERNAL = 1;</script>
 
             try {
                 await supabaseUpdateStatus(shortId, 'cancelled', reason);
+                /* (WAR-F03a) تسجيل الإلغاء بعد نجاح تحديث الحالة فقط. */
+                warLog({ action: 'update:warranties', entityId: shortId, entityName: 'كفالة ' + shortId, field: 'الحالة', oldValue: 'فعّالة', newValue: 'ملغاة', reason: reason });
                 closeCancelModal();
                 loadAllWarranties();
             } catch (e) {
@@ -2422,7 +2433,7 @@ window.GMT_INTERNAL = 1;</script>
   }catch(e){}
 })();
 </script>
-<script src="gmt-scan.js?v=20261208a81"></script>
+<script src="gmt-scan.js?v=20261212a91"></script>
 <script>
 /* ══ (TASK-A0538 · المالك seq 873) «قارئ سكانر يقرأ رقم الكاميرا عبر صورة أو عبر سكانر مباشر يربطه بالكفالة» ══
    حقل الرقم التسلسلي: «باركود» (الكاميرا الحيّة) · «📸 صورة» (ملصق S/N من صورة) · والسكانر المربوط يكتب في الحقل الذي فيه المؤشّر.
@@ -2458,14 +2469,14 @@ window.GMT_INTERNAL = 1;</script>
 })();
 </script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261202b82"></script>
+<script src="gmt-pwa.js?v=20261214a124"></script>
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261208b101"></script>
+<script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261210b125"></script>
+<script src="gmt-whatsnew.js?v=20261214a124"></script>
 <script src="gmt-why.js?v=20261003"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>

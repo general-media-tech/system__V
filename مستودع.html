@@ -9,15 +9,15 @@
 <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
 <script>window.GMT_INTERNAL = 1;</script>
 <script src="gmt-config.js?v=20261209b106"></script>
-<script src="gmt-core.js?v=20261209b106"></script>
+<script src="gmt-core.js?v=20261214a122"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261209b105"></script>
 <script src="gmt-tools.js?v=20261208b101"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261209b105"></script>
-<script src="gmt-ask.js?v=20261205a32"></script>
+<script src="gmt-ask.js?v=20261212a94"></script>
 <script src="gmt-oplog.js?v=20261205a39"></script>
-<script src="gmt-scan.js?v=20261208a81"></script>
+<script src="gmt-scan.js?v=20261212a91"></script>
 <script src="gmt-scanrecv.js?v=20261125b22"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261124b3" defer></script>
@@ -65,6 +65,13 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:16px/1.6 'Segoe UI',Tahoma
     <div id="open"><div class="s" style="color:var(--mu);padding:10px 0">جارٍ التحميل…</div></div>
   </div>
 </div>
+<script>
+/* (A1844 «صفحه جهاز المستودع لما عم بكبس منها نقل عم تاخذني لنقطه بيع») الأدمن ⇐ أداة النقل بالجرد · الموظّف ⇐ استلام النقل بنقطة البيع */
+(function () { try {
+  var adm = window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin();
+  if (adm) { var c = document.querySelector('[data-card="move"]'); if (c) { c.href = 'inventory.html?transfer=1'; var sp = c.querySelectorAll('span')[1]; if (sp) sp.textContent = 'فواتير النقل بين الفروع — إنشاء · استلام · طباعة'; } }
+} catch (_) {} })();
+</script>
 <script>
 (function () {
   'use strict';
@@ -123,8 +130,8 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:16px/1.6 'Segoe UI',Tahoma
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261206a51" defer></script>
-<script src="gmt-pwa.js?v=20261202b82"></script>
-<script src="gmt-whatsnew.js?v=20261210b125"></script>
+<script src="gmt-pwa.js?v=20261214a124"></script>
+<script src="gmt-whatsnew.js?v=20261214a124"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

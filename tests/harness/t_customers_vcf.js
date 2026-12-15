@@ -51,3 +51,14 @@ const custs = () => H.call('/__dump', undefined, 'GET').then(d => d.gmt_customer
   }
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
+
+// (POS-D09e) عقد الوحدة المشتركة: المخرجات القديمة بايتاً ببايت عند غياب source.
+{
+  const V = require('../../gmt-vcf.js');
+  const source = require('../../gmt-custsrc.js');
+  const sample = [{ name: 'أ. أحمد, الحلبي; ورفاقه المحترم', phone: '0933111222', address: 'حلب - الفرقان', branch_name: 'حلب', customer_type: 'wholesale', notes: '' }];
+  const legacy = 'BEGIN:VCARD\r\nVERSION:3.0\r\nN:;أحمد\\, الحلبي\\; ورفاقه;;أ.;المحترم\r\nFN:أ. أحمد\\, الحلبي\\; ورفاقه المحترم\r\nTEL;TYPE=CELL:+963933111222\r\nADR;TYPE=HOME:;;حلب - الفرقان;;;;\r\nORG:عملاء General Media Tech\r\nNOTE:زبون GMT · الفرع: حلب · جملة\r\nEND:VCARD\r\n';
+  ok(V.build(sample, { branchName: c => c.branch_name, typeLabel: c => c.customer_type === 'wholesale' ? 'جملة' : '' }) === legacy, 'GMTVcf.build يحافظ على صيغة vCard القديمة حرفياً');
+  const withSource = V.build([{ ...sample[0], source: 'store_signup' }], { branchName: c => c.branch_name, typeLabel: c => 'جملة' });
+  ok(withSource.includes('المصدر: ' + source.label('store_signup')), 'vCard يضيف تسمية المصدر المعتمدة في NOTE');
+}

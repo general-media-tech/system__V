@@ -1625,8 +1625,8 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     var DEF = [
       { k: 'homs', ar: 'حمص', b: 0, t: 0, s: 0, o: 0 }, { k: 'daraa', ar: 'درعا', b: 1, t: 1, s: 1, o: 1 },
       { k: 'haleb', ar: 'حلب', b: 1, t: 1, s: 1, o: 2 }, { k: 'kurani', ar: 'الكوراني', b: 0, t: 0, s: 0, o: 3 },
-      { k: 'fakhouri', ar: 'الفاخوري', b: 1, t: 1, s: 0, o: 5 }, { k: 'hny_sbyl', ar: 'هاني سبيل', b: 1, t: 1, s: 0, o: 11 },
-      { k: 'sarmada', ar: 'هاني اعظمية', b: 1, t: 1, s: 0, o: 12 },
+      { k: 'fakhouri', ar: 'الفاخوري', b: 1, t: 1, s: 0, o: 5 }, { k: 'hny_sbyl', ar: 'هاني سبيل', b: 0, t: 0, s: 0, o: 11 },
+      { k: 'sarmada', ar: 'هاني اعظمية', b: 0, t: 0, s: 0, o: 12 },   /* سكّروا مع حمص وبضاعتهن صارت بحلب (A1777) — 13 ك1 */
       { k: 'germany', ar: 'ألمانيا', b: 1, t: 1, s: 1, o: 20 }, { k: 'china', ar: 'الصين', b: 1, t: 1, s: 1, o: 21 }
     ];
     var COLORS = { haleb: '#d5001c', homs: '#15803d', daraa: '#1d4ed8', kurani: '#b45309', fakhouri: '#7c3aed', hny_sbyl: '#0e7490', sarmada: '#be185d', germany: '#334155', china: '#b91c1c' };
@@ -2141,7 +2141,14 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     }
   } catch (_) {}
 
-  window.GMTUI = { modal, toast, share, LINKS, alert: window.alert, confirm: (m) => modal({ icon: '❓', title: 'تأكيد', message: m, cancel: true, okText: 'نعم' }) };
+  /* (SH-D04 · seq A1734 · سقف «نافذة يدويّة» بـt_copy_caps) غلاف النافذة الموحَّد: الخلفيّة الثابتة على كامل الشاشة + data-gmt-modal
+     (زرّ رجوع الهاتف بيسكّرها — الملحق «ح» ١) بمكان واحد بدل ما كلّ نافذة تكتبها لحالها. cover(el, css) ⇐ el */
+  function cover(el, css) {
+    el.style.cssText = 'position:fixed;inset:0;' + (css || '');
+    if (!el.hasAttribute('data-gmt-modal')) el.setAttribute('data-gmt-modal', '');
+    return el;
+  }
+  window.GMTUI = { modal, toast, share, LINKS, cover, alert: window.alert, confirm: (m) => modal({ icon: '❓', title: 'تأكيد', message: m, cancel: true, okText: 'نعم' }) };
 
   /* ═══ (٧ ي) روابطُ صفحات الزبون من مصدرٍ واحد ═══
      كانت شهادة الكفالة وصفحة البحث عنها تحملان «https://yourwebsite.com» (نطاقٌ وهميّ لغيرنا — الزبون
@@ -4261,7 +4268,10 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
         setTimeout(() => { const q = recentRows.get(rk); if (q && q.t === started) recentRows.delete(rk); }, 4000);
       }
 
-      if (/products|decrement_branch_stock|increment_branch_stock/i.test(url)) net.stockOps++;
+      /* (seq A1736 · بلاغ «فاتورة بيع بلا خصم مخزون» بدرعا — كاذب: LED-416 انخصم 2⇐1 بعد 0.9 ثانية) نقطة البيع بتخصم بـrpc/deduct_branch_stock
+         (والمرتجع add_branch_stock) — الكاشف كان بيعدّ decrement/increment بس، وكان «بيلحق» الخصم صدفةً بأيّ قراءة GET لـproducts بعد البيع
+         ⇐ هلّق بيعدّ الكتابة بس: دوال المخزون أو PATCH/POST على products — وما بيعدّ فحص «__probe__» الذاتي (كمية 0) */
+      if ((/(decrement|increment|deduct|add)_branch_stock/i.test(url) || (/\/products\b/i.test(url) && method !== 'GET')) && !/__probe__/.test(String((init && init.body) || ''))) net.stockOps++;
       if (/\/invoices\b/i.test(url) && method === 'POST') checkStockAfterSale();
     }
 
@@ -4281,6 +4291,9 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
         try { rb = await res.clone().text(); } catch (_) {}
         if (/GMT_(REASON_REQUIRED|DUP_INV_NUMBER|DELETE_TRANSFERRED)/.test(rb)) { add('warn', 'قاعدة فواتير الشراء', explainDb(rb), method + ' ' + redact(url)); return res; }
       }
+      /* (seq A1746 · «🚨 HTTP 404 GET gmt-carrier.js?cc=…» مركز القيادة — متكرّر) المركز بيفحص إذا الملفّ موجود بالموقع (ملفّ جديد بتسليم كلاود العادي
+         أو بمواصفة) ⇐ 404 هون جواب متوقَّع «مو موجود»، مو عطل · الطالب بيعلّم الطلب بـgmtMaybeMissing */
+      if (res.status === 404 && init && init.gmtMaybeMissing) return res;
       if (!res.ok && res.status !== 406 && !_probe) {
         let body = '';
         try { body = (await res.clone().text()).slice(0, 300); } catch (_) {}
@@ -4298,7 +4311,9 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
           /* (TASK-A0561) كتابةٌ **شرطيّة** (شرطٌ غير المعرّف: stock_deducted=is.null · updated_at=eq. · col->>key …) صُمّمت لتُرجع لا شيء حين
              يسبقها جهازٌ آخر أو تتغيّر النسخة — ليست «بلا أثر». ظهرت بعد إعادة الجامع لصفحات gmt-staff (كان يتخطّاه). */
           const _cond = (url.split('?')[1] || '').split('&').some(kv => { const k = kv.split('=')[0]; return k && !/^(id|select|order|limit|offset|on_conflict|columns)$/.test(k) && /=(is|eq|neq|gt|gte|lt|lte|in|like|ilike|cs|not)\./.test(kv); });
-          if (txt && txt.trim() === '[]' && !_cond) add('crit', 'كتابة بلا أثر', `${method} نجح لكنه لم يُعدّل أي صف — العملية لم تحدث فعلياً!`, redact(url));
+          /* (seq A1760 «كتابة بلا أثر … rpc/gmt_cc_links_status») دالّة RPC بترجّع جدول نتائج — «[]» يعني «ما في نتائج» مو «ما انكتب شي» ⇒ برّا القاعدة */
+          const _rpc = /\/rest\/v1\/rpc\//.test(url);
+          if (txt && txt.trim() === '[]' && !_cond && !_rpc) add('crit', 'كتابة بلا أثر', `${method} نجح لكنه لم يُعدّل أي صف — العملية لم تحدث فعلياً!`, redact(url));
         } catch (_) {}
       }
       return res;
@@ -4332,6 +4347,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
   function checkStockAfterSale() {
     const before = net.stockOps;
     setTimeout(() => {
+      if (navigator.onLine === false) return;   /* بلا نت: الخصم بطابور المزامنة — مو خطأ */
       if (net.stockOps === before) add('crit', 'مخزون', 'حُفظت فاتورة بيع ولم يُرصد أي خصم من المخزون خلال 5 ثوانٍ!', 'راجع الفاتورة الأخيرة يدوياً.');
     }, 5000);
   }
@@ -4357,7 +4373,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     /* (2026-07-23) استثناء الأزرار التي تعمل بأثر غير مرئي:
        نسخ للحافظة · تحديث/إعادة رسم · طباعة (تفتح نافذة النظام) · إغلاق نوافذ.
        تسجيلها كـ«بلا أثر» كان ضجيجاً — تعمل فعلياً لكنها لا تغيّر DOM ولا تطلب الشبكة. */
-    if (/🐞|🔍|🎓|🎯|📋|🔄|🖨|تقرير|إغلاق|نسخ|مسح|تحديث|إعادة|طباعة|طباعه|A4|حرارية|التالي|تخطّ|رجوع|السابق/.test(label)) return;
+    if (/🐞|🔍|🎓|🎯|📋|🔄|🖨|تقرير|إغلاق|نسخ|مسح|تحديث|إعادة|طباعة|طباعه|A4|حرارية|التالي|تخطّ|رجوع|السابق|تنزيل|تحميل|⬇|download|CSV|Excel|HTML|PDF/i.test(label)) return;   /* (seq A1726) التنزيل أثره برّا الصفحة */
     /* (TASK-0311 · seq 397) رابطٌ يفتح تبويباً/تطبيقاً، أو زرٌّ يفتح نافذة (عدسة غوغل) ⇒ أثرٌ خارج الصفحة لا «زر بلا أثر» */
     const _a = e.target.closest('a[href]');
     if (_a && (_a.target === '_blank' || /^(https?:|tel:|mailto:|whatsapp:|sms:)/i.test(_a.getAttribute('href') || ''))) return;
@@ -5232,6 +5248,27 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     if (paid !== null && !/^(paid|مدفوع)/i.test(st)) return paid;
     return total;
   }
+  /* (POS-S01a · A1804/A1806/A1810 · موافقة A1829) تصنيف صريح لكلّ نوع حركة — مصدر واحد لكلّ القرّاء.
+     -1 = طلع من الصندوق (amount موجب) · +1 = دخل · 'signed' = بإشارته (مصروف −/استرداد +) · 'mirror' = عكس حركة أصليّة.
+     نوع مو بالجدول ⇒ «طلع» كما كان + unknownTypes (ما منكسر القديم بصمت). */
+  var TYPES = { remit: -1, drawing: -1, comm_box: -1, kasr: -1, emp_debt: -1, collection: 1, expense: 'signed', reversal: 'mirror' };
+  function kindOf(t) {
+    if (!t) return '';
+    if (t.type === 'expense' && String(t.kind || '') === 'commission') return 'comm_box';   /* alias قديم (درعا) */
+    return t.type || 'remit';
+  }
+  function txEffect(t, byId) {
+    if (!t || t.status === 'cancelled') return 0;
+    var k = kindOf(t), a = Number(t.amount) || 0, r = TYPES[k];
+    if (t.type === 'expense') return a;                 /* مصروف/alias: المبلغ بإشارته (الخصم سالب) */
+    if (r === 1) return Math.abs(a);
+    if (r === 'mirror') {
+      var oid = t.reversed_of || (/^reversal:(.+)$/.exec(String(t.kind || '')) || [])[1];
+      var o = oid && byId && byId[oid];
+      return o ? -txEffect(Object.assign({}, o, { status: o.status === 'cancelled' ? 'x' : o.status }), byId) : a;
+    }
+    return -a;                                           /* -1 أو نوع مجهول */
+  }
   function expected(invoices, transfers) {
     invoices  = Array.isArray(invoices)  ? invoices  : [];
     transfers = Array.isArray(transfers) ? transfers : [];
@@ -5241,38 +5278,79 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     /* 🔴 (2026-09-26 · مراجعة مالية) يُطرح المقبوض **خارج درج الفرع**.
        الجذر: أوردر مدفوع جزئياً عبر شام كاش/حوالة تُعبَّأ دفعته في paid_amount،
        وكانت تُحسب نقداً في الدرج رغم أنها لم تدخله إطلاقاً ⇒ عجز وهمي عند التقفيل
-       يُحاسَب عليه الكاشير. (فاتورة $430 مدفوع منها $200 شام كاش ⇒ فرق $200.)
-       المبلغ يبقى في **المبيعات والمحاسبة** — يُستبعد من **الصندوق** فقط.
-       دفاعي: إن لم تُشغَّل ملف SQL الأساس (SQL/أرشيف_SQL.html) فالعمود غائب ⇒ صفر ⇒ السلوك كما كان. */
+       يُحاسَب عليه الكاشير. المبلغ يبقى في **المبيعات والمحاسبة** — يُستبعد من **الصندوق** فقط. */
     var cashReceived = real.reduce(function (s, i) {
       var v = invCash(i);
       var ext = Number(i && i.paid_external) || 0;
       if (ext > 0) v -= ext;
       return s + v;
     }, 0);
-    // (2026-08-26 · إصلاح) تحصيل أوردر الشحن (type='collection') نقد **يدخل** درج الفرع
-    //   — قرار المالك: «يزيد». كان يُحسب ضمن «المُرحّل» فيَنقص الصندوق بدل أن يزيد (عطل عكس الإشارة).
-    var collected = transfers.filter(function (t) { return t && t.type === 'collection'; })
-      .reduce(function (s, t) { return s + Math.abs(Number(t.amount) || 0); }, 0);
-    var transferred = transfers.filter(function (t) { return t && t.type !== 'expense' && t.type !== 'collection'; })
-      .reduce(function (s, t) { return s + (Number(t.amount) || 0); }, 0);
-    /* (٨ ج) مصروف الصندوق سالبُ الإشارة دائماً (−مبلغ) — فالمجموع بإشارته: خصمٌ يُنقص الصندوق، واستردادٌ موجب
-       (تخفيض دفعة فاتورة شراء كانت من درج الفرع) يُعيد إليه. كان Math.abs يعدّ الاسترداد خصماً ثانياً. */
-    var cashExpenses = transfers.filter(function (t) { return t && t.type === 'expense'; })
-      .reduce(function (s, t) { return s - (Number(t.amount) || 0); }, 0);
+    var byId = {};
+    transfers.forEach(function (t) { if (t && t.id != null) byId[t.id] = t; });
+    var live = transfers.filter(function (t) { return t && t.status !== 'cancelled'; });
+    var byType = {}, unknownTypes = [];
+    var collected = 0, transferred = 0, cashExpenses = 0, reversals = 0, inTransit = 0;
+    live.forEach(function (t) {
+      var k = kindOf(t), e = txEffect(t, byId);
+      if (!(k in TYPES) && unknownTypes.indexOf(k) < 0) unknownTypes.push(k);
+      byType[k] = (byType[k] || 0) + e;
+      if (k === 'collection') collected += e;
+      else if (t.type === 'expense' && k === 'expense') cashExpenses -= e;      /* بإشارة القديم: خصم = موجب */
+      else if (k === 'reversal') reversals += e;
+      else transferred -= e;                                                  /* remit/drawing/comm_box/kasr/emp_debt/مجهول */
+      if (t.type === 'remit' && t.status === 'pending' && t.kind === 'pos_sent') inTransit += Math.abs(Number(t.amount) || 0);
+    });
     var external = real.reduce(function (s, i) {
       return s + (Number(i && i.paid_external) || 0);
     }, 0);
+    var balance = Math.round((cashReceived + collected - transferred - cashExpenses + reversals) * 100) / 100;
     return {
       cashReceived: cashReceived,
       external: external,          /* مقبوض للشركة خارج الدرج — للعرض والتفسير */
       collected: collected,
       transferred: transferred,
       cashExpenses: cashExpenses,
-      expected: Math.max(0, cashReceived + collected - transferred - cashExpenses)
+      reversals: reversals,
+      commBox: -(byType.comm_box || 0),   /* عمولات انحصّلت من الدرج (موجب) */
+      byType: byType,
+      unknownTypes: unknownTypes,
+      inTransit: inTransit,               /* بعتها الموظّف وناطرة تأكيد الإدارة */
+      balance: balance,                   /* بإشارته: سالب = الإدارة مدينة للنقطة */
+      owedByAdmin: Math.max(0, -balance),
+      expected: Math.max(0, balance)
     };
   }
-  window.GMTCash = { expected: expected, invCash: invCash };
+  function _when(x) { return String((x && (x.transfer_date || x.created_at || x.date)) || ''); }
+  /* الرصيد عند لحظة (لكشف الشهر: أوّل/آخر) — كلّ شي قبل iso */
+  function asOf(invoices, transfers, iso) {
+    iso = String(iso || '');
+    var f = function (x) { var w = _when(x); return !iso || (w && w < iso); };
+    return expected((invoices || []).filter(f), (transfers || []).filter(f));
+  }
+  /* سطور سجلّ حركة الأموال مرتّبة مع رصيد جاري بعد كلّ سطر (فواتير + حركات) */
+  function log(invoices, transfers) {
+    var byId = {};
+    (transfers || []).forEach(function (t) { if (t && t.id != null) byId[t.id] = t; });
+    var rows = [];
+    (invoices || []).forEach(function (i) {
+      if (!i || String(i.customer_name || '').startsWith('[تدريب]')) return;
+      var v = invCash(i) - (Math.max(0, Number(i.paid_external) || 0));
+      if (Math.abs(v) < 0.005) return;
+      rows.push({ at: _when(i), kind: v < 0 ? 'refund' : 'sale', ref: i.inv_number || i.id, amount: v, src: i });
+    });
+    (transfers || []).forEach(function (t) {
+      if (!t) return;
+      rows.push({ at: _when(t), kind: kindOf(t), ref: t.transfer_number || t.id, status: t.status || '',
+        amount: t.status === 'cancelled' ? 0 : txEffect(t, byId), cancelled: t.status === 'cancelled', src: t });
+    });
+    rows.sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : 0; });
+    var run = 0;
+    rows.forEach(function (r) { run = Math.round((run + r.amount) * 100) / 100; r.balance = run; });
+    return rows;
+  }
+  /* (POS-S01b) «المُرحَّل» لكلّ الشاشات من مصدر واحد: الطالع من الصندوق (remit/drawing/comm_box/kasr/emp_debt) − عكوسها · بلا مرفوض ولا تحصيل ولا مصروف */
+  function outSum(transfers) { var r = expected([], transfers || []); return Math.round((r.transferred - r.reversals) * 100) / 100; }
+  window.GMTCash = { expected: expected, invCash: invCash, asOf: asOf, log: log, TYPES: TYPES, kindOf: kindOf, effect: txEffect, outSum: outSum };
 })();
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -5299,8 +5377,19 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     return r;
   }
   /* send(body) → Promise<{ok, status, text, data}> ؛ يعيد المحاولة بتعديلٍ واحد لكلّ علّة معروفة */
+  /* (POS-S01k) حارس الشهر المقفول: حركة صندوق بتاريخ شهر مقفول لهالفرع ⇐ مرفوضة (التصحيح بتاريخ الشهر الحالي) */
+  function lockedMonth(row) {
+    try {
+      var L = window.__gmtCashLocks && row && window.__gmtCashLocks[row.branch_key];
+      if (!L || !L.length) return null;
+      var m = String(row.transfer_date || row.created_at || '').slice(0, 7);
+      return m && L.indexOf(m) >= 0 ? m : null;
+    } catch (_) { return null; }
+  }
   async function post(send, row, opts) {
     opts = opts || {};
+    var lk = lockedMonth(row);
+    if (lk) return { ok: false, locked: lk, text: '🔒 شهر ' + lk + ' مقفول — سجّل التصحيح بتاريخ الشهر الحالي' };
     var body = opts.raw ? Object.assign({}, row) : fill(row);
     var res, moved = {};
     for (var n = 0; n < 8; n++) {
@@ -5328,8 +5417,71 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     }
     return res;
   }
-  window.GMTCashTx = { fill: fill, post: post, uniq: uniq };
+  window.GMTCashTx = { fill: fill, post: post, uniq: uniq, lockedMonth: lockedMonth };
 })();
+
+/* ═══ GMTBoxOps — مخطّط السحب من صندوق نقطة البيع (POS-S01d · A1804/A1806/A1807 · مراجعة A1829) ═══
+   صافي: بلا شبكة ولا DOM. الواجهة بتعرض «plan» كمعاينة وبتكتب صفوفه بس.
+   state = { balance, comm:{ approved, pending, held, negative } }
+   input = { commMode:'debt'|'box', approveAll:bool, received, dest:'central'|'owner', employeePocket:bool }
+   قرار المالك (ق٣): ما في كسر تلقائي — الفرق بيضلّ رصيد بالصندوق ويتسوّى بإغلاق الدورة. */
+(function (G) {
+  if (G.GMTBoxOps) return;
+  function r2(x) { return Math.round((Number(x) || 0) * 100) / 100; }
+  function plan(state, input) {
+    state = state || {}; input = input || {};
+    var c = state.comm || {};
+    var warnings = [];
+    var balance = r2(state.balance);
+    var received = Number(input.received);
+    if (!isFinite(received) || received < 0) return { ok: false, error: 'المبلغ الواصل لازم يكون رقم موجب أو صفر' };
+    received = r2(received);
+    var approved = r2(c.approved), pending = r2(c.pending), negative = r2(c.negative);
+    /* المعلّقة (بيع آجل ما انقبض) ما بتدخل أبداً */
+    var netComm = r2(approved + (input.approveAll ? pending : 0) + negative);
+    var mode = input.commMode === 'box' ? 'box' : 'debt';
+    if (mode === 'box' && netComm <= 0) { mode = 'debt'; warnings.push('صافي العمولات ' + netComm + '$ — ما في شي يندفع من الصندوق، بتضلّ الحسبة «دين»'); }
+    var rows = [];
+    var afterBal = balance;
+    var owed = netComm;
+    if (mode === 'box') {
+      rows.push({ type: 'comm_box', amount: netComm, kind: 'commission' });
+      afterBal = r2(afterBal - netComm); owed = 0;
+    }
+    var required = r2(Math.max(0, afterBal));
+    var d = r2(received - required);
+    var dest = input.dest === 'owner' ? 'drawing' : 'remit';
+    var caseId;
+    if (received > 0) rows.push({ type: dest, amount: received, kind: d > 0 ? 'advance' : 'withdraw' });
+    afterBal = r2(afterBal - received);
+    var debtToEmployee = 0;
+    if (d > 0) {
+      if (input.employeePocket) {
+        caseId = 'advance_pocket';
+        /* الموظّف دفع الفرق من جيبه ⇐ دين للموظّف على الإدارة (بـGMTDebts) والصندوق بيرجع للصفر */
+        debtToEmployee = r2(Math.min(d, Math.max(0, -afterBal)));
+        rows.push({ type: 'emp_debt', amount: -debtToEmployee, kind: 'pocket_advance' });
+        afterBal = r2(afterBal + debtToEmployee);
+      } else {
+        caseId = 'advance';
+        warnings.push('سحبت ' + d + '$ أكتر من الموجود — الصندوق بيصير بالسالب وبيتسكّر من مبيعه الجاي');
+      }
+    } else if (d < 0) {
+      caseId = 'partial';
+    } else {
+      caseId = mode === 'box' ? 'net' : 'full';
+    }
+    if (received === 0 && mode === 'debt') caseId = 'none';
+    return {
+      ok: true, caseId: caseId, commMode: mode, required: required, diff: d, netComm: netComm,
+      rows: rows, approvePending: !!input.approveAll && pending !== 0, stampComm: mode === 'box',
+      debtToEmployee: debtToEmployee,
+      after: { balance: afterBal, owed: owed }, warnings: warnings
+    };
+  }
+  G.GMTBoxOps = { plan: plan, r2: r2 };
+})(typeof window !== 'undefined' ? window : globalThis);
+/* ═══ /GMTBoxOps ═══ */
 
 /* ═══════════════════════════════════════════════════════════════════════════
    GMTFetchAll — جلب كل الصفوف صفحةً صفحة [OWN-ROW-CAP · ARC-MD-06#19]

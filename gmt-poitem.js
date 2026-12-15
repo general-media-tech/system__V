@@ -120,12 +120,31 @@
     w.style.cssText = 'position:fixed;inset:0;z-index:99995;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';
     w.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:720px;padding:16px;text-align:center;color:#64748b">جارٍ التحميل…</div>';
     w.setAttribute('data-gmt-modal', ''); document.body.appendChild(w);
-    w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('[data-pi-x]')) w.remove(); var s = e.target.closest('[data-pi-sec]'); if (s) { var b = s.nextElementSibling; b.style.display = b.style.display === 'none' ? '' : 'none'; s.querySelector('i').textContent = b.style.display === 'none' ? '▸' : '▾'; } });
+    w.addEventListener('click', function (e) {
+      var docBtn = e.target.closest('[data-pi-doc]');
+      if (docBtn) {
+        e.preventDefault();
+        var docId = docBtn.getAttribute('data-pi-doc');
+        var doc = docs.find(function (d) { return String(d.id) === String(docId); });
+        if (doc && g.GMTPoDocs && typeof g.GMTPoDocs.openDoc === 'function') g.GMTPoDocs.openDoc(doc);
+        else if (typeof g.toast === 'function') g.toast('المستند غير متاح للفتح حالياً', 'err');
+        else if (typeof g.alert === 'function') g.alert('المستند غير متاح للفتح حالياً');
+        return;
+      }
+      if (e.target === w || e.target.closest('[data-pi-x]')) { w.remove(); return; }
+      var s = e.target.closest('[data-pi-sec]');
+      if (s) { var b = s.nextElementSibling; b.style.display = b.style.display === 'none' ? '' : 'none'; s.querySelector('i').textContent = b.style.display === 'none' ? '▸' : '▾'; }
+    });
     try {
       var p = pid ? ((await get('products?id=eq.' + encodeURIComponent(pid) + '&select=*')) || [])[0] : null;
       var cols = (await get('inv_columns?select=key_name,display_name,include_in_total&order=sort_order.asc').catch(function () { return []; })) || [];
       try { if (g.GMTSuppliers && GMTSuppliers.load && !GMTSuppliers.loaded()) await GMTSuppliers.load(); } catch (_) {}
       var pur = pid ? ((await get('import_log?select=id,inv_number,inv_type,supplier,supplier_id,inv_date,status,items_snapshot,created_at&order=created_at.desc&limit=1000').catch(function () { return []; })) || []) : [];
+      /* (PUR-R13a) سجلّ التعديلات metadata فقط — لا old_value/new_value ولا أسعار. وفشل الصلاحية لا يعطّل النافذة. */
+      var audit = pid ? ((await get('gmt_audit?entity=eq.products&entity_id=eq.' + encodeURIComponent(pid) + '&select=at,actor,action,field&order=at.desc&limit=15').catch(function () { return []; })) || []) : [];
+      /* (PUR-R13b) مستندات فاتورة البند الحالي فقط؛ لا نعتمد على وجود ربط المنتج. */
+      var docs = (o.invId != null && g.GMTPoDocs && typeof g.GMTPoDocs.list === 'function') ? (await g.GMTPoDocs.list({ invoice_id: o.invId }).catch(function () { return []; })) : [];
+      docs = docs.filter(function (d) { return !d.voided; });
       var line = o.line || null, A = analyze(p || {}, line, pur, { invId: o.invId, at: o.at, supplier: o.supplier });
       var stock = cols.filter(function (c) { return c.include_in_total; }).map(function (c) { return { n: c.display_name || c.key_name, q: Number(p && p[c.key_name]) || 0 }; }).filter(function (x) { return x.q; });
       var total = stock.reduce(function (s, x) { return s + x.q; }, 0), specs = obj(p && p.specs);
@@ -177,6 +196,38 @@
         (p ? sec('🛒 كلّ مرّات الشراء (' + A.history.length + ')', A.history.length ? '<table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="background:#f1f5f9"><th style="padding:4px;text-align:right">الفاتورة</th><th style="text-align:right">المورّد</th><th>التاريخ</th><th>الكمّية</th><th>السعر</th><th>الحالة</th></tr>' +
           A.history.map(function (h) { return '<tr style="border-bottom:1px solid #f1f5f9' + (String(h.invId) === String(o.invId) ? ';background:#fef2f2' : '') + '"><td style="padding:4px"><a href="purchase.html?open=' + encodeURIComponent(h.invId) + '" style="font-weight:900;color:#1f348f">' + esc(h.inv) + '</a></td><td>' + esc(h.supplier) + '</td><td style="text-align:center">' + esc(h.at) + '</td><td style="text-align:center">' + h.qty + '</td><td style="text-align:center">' + (h.unit ? h.unit.toFixed(2) : '—') + '</td><td style="text-align:center">' + (h.arrived ? '✅ وصل' : '🚢 بالطريق') + '</td></tr>'; }).join('') + '</table>' : 'ما في فواتير شراء مربوطة.', false) : '') +
         (p ? sec('🔧 المواصفات', (specs.__desc ? '<div style="margin-bottom:4px">' + esc(specs.__desc) + '</div>' : '') + Object.keys(specs).filter(function (k) { return !SPEC_SKIP.test(k); }).map(function (k) { return kv(k, esc(typeof specs[k] === 'object' ? JSON.stringify(specs[k]) : specs[k])); }).join('') || 'ما في مواصفات مسجّلة.', false) : '') +
+        /* (PUR-R13a) علاقات المنتج من الحقول المحفوظة فقط؛ القسم مطوي افتراضياً. */
+        (p ? (function () {
+          var cp = p.compat, cpRows = arr(cp), compat = '';
+          if (cpRows.length) compat = cpRows.map(function (x) {
+            if (x == null) return '';
+            if (typeof x !== 'object') return String(x);
+            return [x.brand, x.mount, x.model, x.version].filter(function (v) { return v != null && String(v).trim(); }).join(' / ');
+          }).filter(Boolean).join(' · ');
+          else if (typeof cp === 'string' && !/^\s*\[\s*\]/.test(cp)) compat = cp.slice(0, 600);
+          var al = Array.isArray(p.alt_names) ? p.alt_names.join(' · ') : String(p.alt_names || '');
+          return sec('🔗 التوافقات والعلاقات', kv('التوافقات', compat ? esc(compat) : 'ما في توافقات مسجّلة.') + kv('أسماء أخرى', al ? esc(al) : '') + '<div style="font-size:11px;color:#94a3b8;margin-top:4px">للتعديل: 📂 ملفّ المنتج الكامل ↓</div>', false);
+        })() : '') +
+        /* (PUR-R13a) سجلّ metadata فقط؛ لا نعرض أيّ قيم أسعار/كلفة. */
+        (p ? (function () {
+          var actions = { product_edit: 'تعديل', product_delete: 'حذف', price_set: 'تعديل سعر' };
+          var rows = Array.isArray(audit) ? audit : [];
+          var table = rows.length ? '<table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr style="color:#64748b;text-align:right"><th style="padding:4px">التاريخ</th><th style="padding:4px">من</th><th style="padding:4px">شو</th></tr></thead><tbody>' + rows.map(function (a) {
+            var action = actions[a.action] || String(a.action || '');
+            if (a.field) action += (action ? ' · ' : '') + String(a.field);
+            return '<tr style="border-top:1px solid #f1f5f9"><td style="padding:4px" dir="ltr">' + esc(String(a.at || '').slice(0, 16)) + '</td><td style="padding:4px">' + esc(a.actor || '') + '</td><td style="padding:4px">' + esc(action) + '</td></tr>';
+          }).join('') + '</tbody></table>' : 'ما في تعديلات مسجّلة لهالمنتج.';
+          var checked = p.specs_checked_at ? '<div style="font-size:11px;color:#64748b;margin-bottom:5px">آخر فحص مواصفات: ' + esc(String(p.specs_checked_at).slice(0, 10)) + (p.specs_checked_by ? ' — ' + esc(p.specs_checked_by) : '') + '</div>' : '';
+          return sec('🕘 سجل التحديثات', checked + table, false);
+        })() : '') +
+        (o.invId != null && g.GMTPoDocs && typeof g.GMTPoDocs.list === 'function' ? sec('📎 مستندات هالفاتورة (' + docs.length + ')', docs.length ? docs.map(function (d) {
+          var kind = (g.GMTPoDocs.KIND && g.GMTPoDocs.KIND[d.kind]) || ['📄', 'مستند'];
+          return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #f1f5f9;padding:7px 0">' +
+            '<span aria-hidden="true">' + esc(kind[0] || '📄') + '</span>' +
+            '<span style="flex:1;min-width:120px;overflow-wrap:anywhere;font-weight:700">' + esc(d.name) +
+            '<small style="display:block;color:#64748b;font-weight:500">' + esc(kind[1] || '') + ' · ' + esc(g.GMTPoDocs.sizeTxt ? g.GMTPoDocs.sizeTxt(d.size) : '') + '</small></span>' +
+            '<button type="button" data-pi-doc="' + esc(d.id) + '" title="فتح المستند" style="border:1px solid #d1d5db;background:#fff;border-radius:8px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer">فتح</button></div>';
+        }).join('') : '<div style="font-size:12px;color:#64748b;padding:6px 0">ما في مستندات مرفوعة لهالفاتورة — ارفعها من 📎 بالفاتورة.</div>', false) : '') +
         (p ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px"><a href="inventory.html?pid=' + encodeURIComponent(p.id) + '&view=det" target="_blank" rel="noopener" style="background:#0f1219;color:#fff;border-radius:10px;padding:8px 12px;font-weight:900;font-size:13px;text-decoration:none">📂 ملفّ المنتج الكامل</a>' +
           '<a href="inventory.html?pid=' + encodeURIComponent(p.id) + '&view=mov" target="_blank" rel="noopener" style="border:1.5px solid #e5e7eb;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px;text-decoration:none;color:#0f1219">📜 الحركة</a>' +
           '<a href="inventory.html?pid=' + encodeURIComponent(p.id) + '&view=edit" target="_blank" rel="noopener" style="border:1.5px solid #e5e7eb;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px;text-decoration:none;color:#0f1219">✏️ تعديل المنتج</a></div>' : '') +

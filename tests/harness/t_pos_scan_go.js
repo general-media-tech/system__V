@@ -1,0 +1,40 @@
+// (POS-F21 · seq A1722 «افتح ودقّ الباركود وامشي … جرد نقطة البيع لازم يكون أسهل … بعطي تقرير الناقص وعلى أساسه الأدمن بيقرّر»)
+// الافتراضي: كلّ مسحة = قطعة · اللي انمسح فوق (الأحدث أوّلاً) · باركود مو معروف ما بيوقّف ⇐ بينحفظ وبيروح للأدمن بالتقرير · المخزون ما بيتغيّر
+const H = require('./h.js');
+let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  await H.seed();
+  const rows = [];
+  for (let i = 0; i < 20; i++) rows.push({ name: 'منتج مسح ' + String(i).padStart(2, '0'), barcode: 'SG' + (1000 + i), price: 10, daraa: 3 });
+  const P = await H.call('/rest/v1/products', rows);
+  const { browser, pg, errs } = await H.open('pos.html', { init: H.STAFF_INIT, w: 390, mobile: true, wait: 7000 });
+  await pg.evaluate(() => { window.GMTSandbox = Object.assign(window.GMTSandbox || {}, { active: true }); try { Object.keys(localStorage).filter(k => /^gmt_stockcount|gmt_sc_scan/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (_) {} openStockCount(); });
+  await sleep(1500);
+  ok(await pg.evaluate(() => document.getElementById('sc-scan-adds').checked), '① الافتراضي «امسح وامشي» مفعّل (كلّ مسحة = قطعة) بلا ما يختاره');
+  const scan = c => pg.evaluate(code => { const i = document.getElementById('sc-search'); i.value = code; scHandleEnter({ key: 'Enter', isTrusted: true }); }, c);
+  await scan('SG1005'); await scan('SG1005'); await scan('SG1012');
+  const A = await pg.evaluate(([a, b]) => ({ a: _scCounts[a], b: _scCounts[b], first: (document.querySelector('#sc-list [data-sc-id]') || {}).getAttribute && document.querySelector('#sc-list [data-sc-id]').getAttribute('data-sc-id'), second: (document.querySelectorAll('#sc-list [data-sc-id]')[1] || { getAttribute: () => '' }).getAttribute('data-sc-id'), inp: document.getElementById('sc-search').value }), [P[5].id, P[12].id]);
+  ok(Number(A.a) === 2 && Number(A.b) === 1, '② مسحتين ⇐ 2 · مسحة ⇐ 1 بلا كتابة أرقام: ' + JSON.stringify([A.a, A.b]));
+  ok(A.first === String(P[12].id) && A.second === String(P[5].id), '③ اللي انمسح فوق والأحدث أوّلاً');
+  ok(A.inp === '', '④ الخانة بتفضى بعد كلّ مسحة (جاهزة للتالية)');
+  await scan('ZZ99887766');
+  const U = await pg.evaluate(() => ({ unk: _scUnk, box: !!document.querySelector('#sc-list [data-sc-unknown]'), inp: document.getElementById('sc-search').value }));
+  ok(U.unk['ZZ99887766'] === 1 && U.box && U.inp === '', '⑤ باركود مو معروف ⇐ ما بيوقّف المسح · بينحفظ بقائمة «❓ مو معروف»: ' + JSON.stringify(U.unk));
+  await scan('ZZ99887766');
+  ok(await pg.evaluate(() => _scUnk['ZZ99887766'] === 2), '⑥ نفس الباركود المجهول مرّتين ⇐ ×2');
+  ok(await pg.evaluate(() => { try { return !!JSON.parse(localStorage.getItem(_scKey() + '_unk'))['ZZ99887766']; } catch (_) { return false; } }), '⑦ المجهول محفوظ على الجهاز (ما بيضيع لو سكّر)');
+  await pg.evaluate(() => { window._posSign = async () => ({ name: 'موظف', url: 'x', at: new Date().toISOString() }); window.sendTelegram = async () => ({}); window.GMTAsk.confirm = async () => true; });
+  await pg.evaluate(() => _scFinishAndReport()); await sleep(2500);
+  const d = await H.call('/__dump', undefined, 'GET');
+  const sub = (d.stock_counts || []).filter(r => r.details && r.details.status === 'submitted' && r.details.source === 'pos').pop();
+  ok(sub && (sub.details.unknown || []).some(u => u.barcode === 'ZZ99887766' && u.qty === 2), '⑧ التقرير للأدمن فيه الباركود المجهول مع عدده');
+  ok(sub && sub.details.items.some(i => i.id === String(P[5].id) && i.actual === 2 && i.diff === -1), '⑨ الناقص محسوب (مسجّل 3 · فعلي 2 ⇐ −1)');
+  const prod = (d.products || []).find(p => String(p.id) === String(P[5].id));
+  ok(prod && Number(prod.daraa) === 3, '⑩ المخزون ما تغيّر — الأدمن بيقرّر');
+  ok(await pg.evaluate(() => !Object.keys(_scUnk).length && !_scOrder.length), '⑪ بعد الإرسال القائمة بتفضى لجرد جديد');
+  const real = errs.filter(e => !/status of (400|401|404|406)|Failed to load resource|favicon/.test(e));
+  ok(!real.length, 'لا أخطاء JS ' + real.slice(0, 2).join(' / '));
+  await browser.close();
+  console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

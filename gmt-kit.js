@@ -47,7 +47,8 @@
 
   /* ── الفلاشات: نوع القطعة من اسمها ── */
   var F_TRIG = /تريغر|تريجر|trigger|مطلق|(^|\s)x2(\s|$)|x5c|xpro/i, F_MOD = /diffuser|ديفيوزر|سوفت ?بوكس|براكيت|bracket|softbox/i, F_STUDIO = /استوديو|ستوديو|(^|\s)ms ?\d{3}/i, F_OTHER = /حلقي|ring|macro|ماكرو|led/i;
-  function flashKind(n) { n = AR(n); return F_TRIG.test(n) ? 'trig' : F_MOD.test(n) ? 'mod' : F_STUDIO.test(n) ? 'studio' : F_OTHER.test(n) ? 'other' : 'speedlite'; }
+  /* (seq A1742) «فلاش يونغو YN560 III بكج كامل — مع ريموت وتريغر ودفيوزر» ⇐ نوعه من الجزء قبل «مع» (محتويات العلبة مو نوع المنتج) */
+  function flashKind(n) { n = AR(String(n || '').replace(/\s(?:—|-)?\s*مع\s.*$/, '')); return F_TRIG.test(n) ? 'trig' : F_MOD.test(n) ? 'mod' : F_STUDIO.test(n) ? 'studio' : F_OTHER.test(n) ? 'other' : 'speedlite'; }
   function brandOf(n) { n = AR(n); var m = /godox|canon|yongnuo|يونغ|nikon|sony|viltrox|triopo/.exec(n); return m ? (m[0] === 'يونغ' ? 'yongnuo' : m[0]) : ''; }
 
   var THIRD_LENS = /sigma|سيغما|سيجما|tamron|تامرون|yongnuo|yonugnuo|يونغ|viltrox|samyang|tokina|ttartisan|7artisans|meike/i;
@@ -55,6 +56,18 @@
   /* القواعد العامّة لما لا يتوقّف على الموديل: [القسم الأعلى · الفرعي · [[قسم المقترح الأعلى، الفرعي، نمط اسم اختياري]]] */
   /* ستاند حقيقي: اسمه ستاند/Stand — وليس عصا سيلفي أو رينغ لايت (Q05s · Q07 · Q11s) ولا ذراعاً أو مونوبود */
   var STAND = { test: function (n) { n = String(n || ''); return /ستاند|stand/i.test(n) && !/ring|رينغ|حلق|selfie|سيلفي|عصا|^\s*q\d/i.test(n); } };
+  /* (المالك seq A1741 حرفياً: «لما عم تعرض اضاءه مثلا لوحيه عرض معها بالمقابل ستاندات اول شيء ستاند 1.6 م ثم ستاند 2.1 ثم الاثقل فالثقل
+       اما اذا كانت القطعه فيها سوفت بوكس فعرض 2.1 ثم ال 280 ثم الاخف فالاخف») — ترتيب واحد لكلّ مكان بيقترح ستاند إضاءة */
+  function standH(n) { n = String(n || ''); var m = n.match(/(\d)[.,](\d)\s*(?:م|m)/i); if (m) return +m[1] * 100 + +m[2] * 10; m = n.match(/\b(1\d\d|2\d\d|3\d\d)\s*(?:cm|سم)?/i); return m ? +m[1] : 0; }
+  function standSort(list, soft) {
+    var first = soft ? [210, 280] : [160, 210];
+    return list.slice().sort(function (a, b) {
+      var ia = first.indexOf(standH(a.name)), ib = first.indexOf(standH(b.name)); ia = ia < 0 ? 9 : ia; ib = ib < 0 ? 9 : ib;
+      if (ia !== ib) return ia - ib;
+      var d = (parseFloat(a.price || 0) - parseFloat(b.price || 0)) * (soft && ia === 9 ? -1 : 1);   /* لوح ⇐ الأثقل فالأثقل · سوفت ⇐ الأخفّ فالأخفّ · بنفس الطول ⇐ العادي قبل الستانلس */
+      return d || ((b.images || []).length ? 1 : 0) - ((a.images || []).length ? 1 : 0);
+    });
+  }
   var RULES = [
     /* (المالك seq 783 «شو علاقة Q07 وQ05s بـ660 برو؟ … إمّا شاحن وبطارية») الطقم = ما يحتاجه المنتج ليعمل، لا منتجات مشابهة:
        ستاند إضاءة حقيقي (اسمه ستاند/Stand — لا عصا سيلفي ولا رينغ لايت مصنّفة خطأً تحت «ستاندات») · والبطارية والشاحن لما يعمل بالبطارية */
@@ -90,6 +103,10 @@
       best(P.filter(function (p) { return KB.intentHit(kbShape(p), it); }), n || 1);
     };
     var codes = mcodes(nm);
+    /* «فيها سوفت بوكس» = المنتج سوفت بوكس أو اسمه فيه «سوفت بوكس» أو الطقم فيه معدّل من قسم السوفت بوكس — «سوفت لايت» (لوح) مو سوفت بوكس */
+    var SOFTY = /سوفت ?بوكس|softbox|octa|اوكتا|بالون|parabolic|بارابول/i;
+    var hasSoft = function () { return SOFTY.test(nm) || inSub(prod, 'إضاءة الاستوديو', 'سوفت بوكس ومعدّلات') || out.some(function (p) { return inSub(p, 'إضاءة الاستوديو', 'سوفت بوكس ومعدّلات') && /سوفت|softbox|octa|اوكتا|بالون|deep|بارابول/i.test(p.name || '') && !/براكيت|bracket|بور غريب/i.test(p.name || ''); }); };
+    var stands = function (n) { standSort(P.filter(function (p) { return inSub(p, 'إضاءة الاستوديو', 'ستاندات') && STAND.test(p.name); }), hasSoft()).slice(0, n || 2).forEach(push); };
 
     /* ── الدرونات: ملحقات موديلها نفسه فقط ── */
     if (/الدرونات/.test(top) && /^درونات$/.test(sub)) {
@@ -141,11 +158,14 @@
       var fk = flashKind(nm);
       if (fk === 'speedlite') {
         var br = brandOf(nm), anm = AR(nm);
+        /* (المالك seq A1742 «بكج YN560 فيه تريغر وديفيوزر») اللي جوّا العلبة ما بينقترح: من الاسم والوصف و«محتويات العلبة» */
+        var sp0 = prod.specs, inc = AR(nm + ' ' + (prod.description || '') + ' ' + (Array.isArray(sp0) ? sp0.map(function (x) { return (x && x.label) + ' ' + (x && x.value); }).join(' ') : sp0 && typeof sp0 === 'object' ? Object.keys(sp0).map(function (k) { return k + ' ' + sp0[k]; }).join(' ') : ''));
+        var hasTrig = /تريغر|تريجر|trigger/.test(inc), hasDiff = /ديفيوزر|دفيوزر|diffuser/.test(inc);
         /* التريغر: من ماركة الفلاش · «مُطلِق لفلاش iT32» لذلك الفلاش وحده، وهو المقدَّم له على التريغر العامّ */
         var spec = function (p) { var m = /لفلاش\s+([a-z0-9\-]+)/i.exec(AR(p.name)); return m ? m[1].replace(/-/g, '') : ''; }, flat = anm.replace(/[\s\-]/g, '');
-        P.filter(function (p) { if (!inSub(p, top, sub) || flashKind(p.name) !== 'trig' || !br || brandOf(p.name) !== br) return false; var sp = spec(p); return !sp || flat.indexOf(sp) >= 0; })
+        if (!hasTrig) P.filter(function (p) { if (!inSub(p, top, sub) || flashKind(p.name) !== 'trig' || !br || brandOf(p.name) !== br) return false; var sp = spec(p); return !sp || flat.indexOf(sp) >= 0; })
           .sort(function (a, b) { return ((spec(b) ? 1 : 0) - (spec(a) ? 1 : 0)) || (rank(b) - rank(a)); }).slice(0, 1).forEach(push);
-        best(P.filter(function (p) { return inSub(p, top, sub) && flashKind(p.name) === 'mod' && /فلاش|flash/i.test(p.name || ''); }), 2);
+        best(P.filter(function (p) { return inSub(p, top, sub) && flashKind(p.name) === 'mod' && /فلاش|flash/i.test(p.name || '') && !(hasDiff && /ديفيوزر|دفيوزر|diffuser/i.test(AR(p.name))); }), 2);
       } else if (fk === 'trig') {
         /* (المالك 17 ت2 «المطلق ايضا يطلع بالاطقم مع المتوفرات عندنا وبيشتغلو معه») التريغر ⇐ الفلاشات التي تعمل معه — عكس قاعدة الفلاش نفسها:
            «مُطلِق لفلاش iT32» ⇐ ذلك الفلاش وحده · التريغر العامّ ⇐ فلاشات ماركته التي لا تحتاج مُطلِقاً خاصّاً بها */
@@ -160,7 +180,7 @@
         }), tsp ? 1 : 3);
       } else if (fk === 'studio') {
         best(P.filter(function (p) { return inSub(p, 'إضاءة الاستوديو', 'سوفت بوكس ومعدّلات'); }), 1);
-        best(P.filter(function (p) { return inSub(p, 'إضاءة الاستوديو', 'ستاندات'); }), 1);
+        stands(2);
       }
       return out;
     }
@@ -194,7 +214,8 @@
         ['octa', 'rect', 'ball', 'round', 'deep'].forEach(function (k) { if (byShape[k] && out.length < 5) { push(byShape[k]); sizes[size(byShape[k])] = 1; } });
         big.forEach(function (p) { if (out.length < 5 && !sizes[size(p)]) { sizes[size(p)] = 1; push(p); } });
       }
-      best(P.filter(function (p) { return inSub(p, 'إضاءة الاستوديو', 'ستاندات') && STAND.test(p.name); }), 1);           /* الستاند */
+      if (out.length > 4) out.length = 4;   /* مكان لستاندين */
+      stands(2);                                                                                                        /* الستاند (A1741) */
       /* بطارية NP-F فقط لما يذكر توافقُه NP-F (لا لـZU60 الذي يعمل بمقبض «بور غريب» ولا لما بطاريته مدمجة) */
       if (/np-?f|f550|f750|f970/.test(pc))
         best(P.filter(function (p) { return inSub(p, 'إكسسوارات الكاميرا', 'بطاريات وشواحن') && /F550|F570|NP-?F|light batt/i.test(p.name || ''); }), 1);
@@ -209,6 +230,7 @@
     var hasStand = /عصا|selfie|سيلفي|tripod|ترايبود|^\s*q\d/i.test(prod.name || '');
     if (rule) rule[2].forEach(function (r) {
       if (hasStand && /ترايبود ذكي|هولدرات ومساند/.test(r[1])) return;
+      if (r[0] === 'إضاءة الاستوديو' && r[1] === 'ستاندات') { stands(2); return; }   /* (A1741) ترتيب الستاندات */
       best(P.filter(function (p) {
         if (!inSub(p, r[0], r[1]) || (r[2] && !r[2].test(p.name || ''))) return false;
         if (/لايتن|lightning|ايفون|iphone/i.test(AR(p.name)) && !/lightning|لايتن|ايفون|iph/.test(ptxt)) return false;   /* وصلة آيفون لمن يذكر آيفون فقط */
@@ -227,15 +249,16 @@
     if (!cs.some(function (c) { return LIGHT_TOP.test(c[0] || ''); }) || NOT_LIGHT.test(prod.name || '')) return out;
     if (cs.some(function (c) { return c[1] === 'فلاشات'; }) && flashKind(prod.name) !== 'studio') return out;
     if (out.some(function (p) { return STAND.test(p.name); })) return out;
-    var st = (ctx.products || []).filter(function (p) { return p.id !== prod.id && parseFloat(p.price || 0) > 0 && STAND.test(p.name) && (p.category_ids && p.category_ids.length ? p.category_ids : [p.category_id]).map(catPath).some(function (c) { return c[1] === 'ستاندات'; }); })
-      .sort(function (a, b) { return (((b.images || []).length ? 100 : 0) - parseFloat(b.price || 0) / 100) - (((a.images || []).length ? 100 : 0) - parseFloat(a.price || 0) / 100); })[0];
-    if (!st) return out;
-    if (out.length >= 6) out = out.slice(0, 5);
-    out.push(st); return out;
+    var SB = /سوفت ?بوكس|softbox|octa|اوكتا|بالون|parabolic|بارابول/i, inSB = function (p) { return (p.category_ids && p.category_ids.length ? p.category_ids : [p.category_id]).map(catPath).some(function (c) { return c[1] === 'سوفت بوكس ومعدّلات'; }); };
+    var soft = SB.test(prod.name || '') || out.some(function (p) { return inSB(p) && /سوفت|softbox|octa|اوكتا|بالون|deep|بارابول/i.test(p.name || '') && !/براكيت|bracket|بور غريب/i.test(p.name || ''); });
+    var st = standSort((ctx.products || []).filter(function (p) { return p.id !== prod.id && parseFloat(p.price || 0) > 0 && STAND.test(p.name) && (p.category_ids && p.category_ids.length ? p.category_ids : [p.category_id]).map(catPath).some(function (c) { return c[1] === 'ستاندات'; }); }), soft).slice(0, 2);
+    if (!st.length) return out;
+    if (out.length > 6 - st.length) out = out.slice(0, 6 - st.length);
+    return out.concat(st);
   }
   function complementsAll(prod, ctx) { return withStand(prod, ctx, complements(prod, ctx)); }
 
-  var api = { complements: complementsAll, droneModels: droneModels, fitsCode: fitsCode, mcodes: mcodes, flashKind: flashKind, DRONE_NO: DRONE_NO };
+  var api = { complements: complementsAll, standSort: standSort, standH: standH, droneModels: droneModels, fitsCode: fitsCode, mcodes: mcodes, flashKind: flashKind, DRONE_NO: DRONE_NO };
   g.GMTKit = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

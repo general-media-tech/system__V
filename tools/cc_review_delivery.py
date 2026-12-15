@@ -91,10 +91,24 @@ def main():
     rep = {'package': man.get('package'), 'item': man.get('item'), 'items': man.get('items') or [man.get('item')], 'plan': man.get('plan'), 'owner_messages': man.get('owner_messages'), 'workstream': man.get('workstream'), 'baseline': base, 'merged': [], 'conflicts': [], 'rejected': [],
            'sql': [], 'syntax': [], 'unchanged': [], 'removed': [], 'fingerprint_mismatch': [], 'missing': [], 'repo_moved': [], 'out_dir': out_dir}
     fps = man.get('fingerprints') or {}
+    file_base = {}   # (A1791) بصمة الملفّ من commit غير baseline_commit المكتوب ⇐ منلاقي الـcommit الصحّ بالبصمة ومنعتمده أساس لهالملفّ
+    rep['base_fixed'] = []
     for f, h in fps.items():   # الحزمة انبنت على نفس النسخة؟
         b = blob(base, f)
         if b and not b.startswith(h):
-            rep['fingerprint_mismatch'].append(f)
+            hit = None
+            try:
+                revs = subprocess.run(['git', 'rev-list', '--all', '-n', '400', '--', f], capture_output=True, text=True, cwd=ROOT).stdout.split()
+                for c in revs:
+                    bb = blob(c, f)
+                    if bb and bb.startswith(h):
+                        hit = c; break
+            except Exception:
+                hit = None
+            if hit:
+                file_base[f] = hit; rep['base_fixed'].append({'file': f, 'base': hit[:10]})
+            else:
+                rep['fingerprint_mismatch'].append(f)
 
     files = []
     for dp, _, fs in os.walk(a.delivery):
@@ -111,15 +125,33 @@ def main():
             open(dst, 'wb').write(open(os.path.join(a.delivery, rel_open), 'rb').read())
             rep['sql'].append({'file': rel, 'copy': dst})
             continue
-        if rel not in allowed or FORBIDDEN.search(rel):
+        # (A1848 «اعطيه صلاحيات وصول للمشروع كاملا … ينزل ويعدل محليا … وانت بترجع بتدمج وبتنشر بعد الفحص»)
+        # ملفّ برّا القائمة ⇐ بيندمج متل غيره بس بينعلّم «extra» للمراجعة · المحميّ (sw.js/gmt-config/gmt-core) بينرفض إلّا إذا البند سمح فيه صراحةً
+        if FORBIDDEN.search(rel) and rel not in allowed:
             rep['rejected'].append(rel)
             continue
+        if rel not in allowed:
+            rep.setdefault('extra', []).append(rel)
         theirs = open(os.path.join(a.delivery, rel_open), 'rb').read()
-        b = git_show(base, rel)
+        b = git_show(file_base.get(rel, base), rel)
         cur_p = os.path.join(ROOT, rel)
         cur = open(cur_p, 'rb').read() if os.path.exists(cur_p) else None
         if b is None and cur is not None and rel.startswith('docs/studies/'):
             b = cur   # (B1693) هيكل الدراسة انخلق بعد commit الأساس ⇐ الهيكل الحالي هو الأساس
+        if b is None and cur is None:
+            # (A1832) ملفّ جديد مسموح بالـmanifest (المواصفة كتبته «(جديد)») ⇐ بينقبل كما هو بعد فحص الصياغة
+            se = js_check(rel, theirs.decode('utf8', 'replace'))
+            if se:
+                rep['syntax'].append({'file': rel, 'error': se}); continue
+            dst = os.path.join(out_dir, rel)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            open(dst, 'wb').write(theirs)
+            rep.setdefault('new', []).append(rel)
+            rep['merged'].append(rel)
+            if a.apply:
+                os.makedirs(os.path.dirname(cur_p) or '.', exist_ok=True)
+                open(cur_p, 'wb').write(theirs)
+            continue
         if b is None or cur is None:
             rep['rejected'].append(rel + ' (مو موجود بالأساس/المستودع — ملفّ جديد بدّه قرار الجلسة)')
             continue
@@ -142,8 +174,18 @@ def main():
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         open(dst, 'wb').write(merged)
         if r.returncode:
-            rep['conflicts'].append({'file': rel, 'hunks': r.returncode})
-            continue
+            # (A1791) تعارض بسطور النسخ بس (`?v=` · VERSION) ⇐ دايماً من الجلسة ⇐ منآخد نسخة المستودع الحالي لحاله
+            txt = merged.decode('utf8', 'replace')
+            HK = re.compile(r'<<<<<<< المستودع الحالي\n([\s\S]*?)=======\n([\s\S]*?)>>>>>>> الذراع\n')
+            norm = lambda x: re.sub(r'\?v=[0-9A-Za-z._-]+|gmt-v\d+[a-z]\d*', '?v=X', x)
+            hunks = HK.findall(txt)
+            if hunks and all(norm(o) == norm(t) for o, t in hunks):
+                merged = HK.sub(lambda m: m.group(1), txt).encode('utf8')
+                open(dst, 'wb').write(merged)
+                rep.setdefault('auto_resolved', []).append({'file': rel, 'hunks': len(hunks), 'why': 'سطور نسخ ?v= بس ⇐ نسخة المستودع'})
+            else:
+                rep['conflicts'].append({'file': rel, 'hunks': r.returncode})
+                continue
         se = js_check(rel, merged.decode('utf8', 'replace'))
         if se:
             rep['syntax'].append({'file': rel, 'errors': se})
@@ -171,6 +213,8 @@ def main():
         d = ('Needs correction', 'الحزمة مبنية على نسخة غير الأساس المكتوب')
     elif rep['removed'] or rep['conflicts'] or rep['sql']:
         d = ('Requires architecture review', 'بدّه مراجعة الجلسة — حذف دوال/عناصر أو تعارض دمج' + (' · SQL مقترح: اقراه وطابقه مع القاعدة وخود موافقة المالك قبل التنفيذ' if rep['sql'] else ''))
+    elif rep.get('extra'):
+        d = ('Requires architecture review', 'عدّل ملفّات برّا الحزمة (مسموح · A1848): ' + ' · '.join(rep['extra'][:6]) + ' — راجع الفرق فيهن قبل الدمج')
     elif not rep['merged'] and not rep['sql']:
         d = ('Needs correction', 'ما في تعديل فعلي')
     elif man.get('done') is False:

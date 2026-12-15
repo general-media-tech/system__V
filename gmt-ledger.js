@@ -256,15 +256,32 @@
         : ((i.paid_amount != null && i.paid_amount !== '') ? num(i.paid_amount) : num(i.total));
       L.salesCash += v - num(i.paid_external);
     });
+    var _trById = {};
+    (ctx.transfers || []).forEach(function (t) { if (t && t.id != null) _trById[t.id] = t; });
     (ctx.transfers || []).forEach(function (t) {
       if (!t || !inRange(t.created_at || t.transfer_date, range)) return;
+      if (t.status === 'cancelled') return;                                   /* (POS-S01b) مرفوضة ⇐ ما وصلت */
       var mg = isMgmt(t.branch_key), a = num(t.amount);
+      /* (POS-S01b) أنواع ما بتدخل صندوق الإدارة نقداً: عمولة من الدرج · كسر · دين موظّف · سحب لجيب المالك */
+      if (/^(comm_box|kasr|emp_debt|drawing)$/.test(t.type || '')) return;
+      if (t.type === 'reversal') {                                            /* عكس: عكس أثر الأصل على الإدارة */
+        var oid = t.reversed_of || (/^reversal:(.+)$/.exec(String(t.kind || '')) || [])[1], o = oid && _trById[oid];
+        var ot = o ? o.type : 'remit';
+        if (ot === 'collection') { if (mg) L.collections -= Math.abs(a); }
+        else if (ot === 'expense') { if (mg) L.drawerExp -= -a; }
+        else if (!/^(comm_box|kasr|emp_debt|drawing)$/.test(ot || '') && !mg) L.branchIn -= Math.abs(a);
+        return;
+      }
       if (t.type === 'collection') { if (mg) L.collections += Math.abs(a); return; }
       if (t.type === 'expense') { if (mg) L.drawerExp += -a; return; }    /* سالب = خصم · موجب = استرداد */
       if (!mg) L.branchIn += a;     /* سحوبات المقرّ من درجه داخليّة: النقد يبقى في المركز */
     });
+    /* (A1807 · POS-S01 ب) عمولة قبضها الموظف من درج الفرع (حركة kind='commission' على نفس التسوية) ⇐ ما طلعت من صندوق المركز */
+    var drawerPaidSet = {};
+    (ctx.transfers || []).forEach(function (t) { if (t && t.kind === 'commission' && t.settlement_id != null) drawerPaidSet[String(t.settlement_id)] = 1; });
     (ctx.comm || []).forEach(function (c) {
       if (!c || !c.paid || c.zeroed) return;
+      if (c.settlement_id != null && drawerPaidSet[String(c.settlement_id)]) return;
       if (!inRange(c.paid_at || c.created_at, range)) return;
       L.commPaid += num(c.amount);
     });
