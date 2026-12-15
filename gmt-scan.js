@@ -512,6 +512,7 @@
 
         var ui = document.createElement('div');
         ui.id = 'gmt-scan-ui';
+        ui.setAttribute('data-gmt-modal', '');
         ui.setAttribute('dir', 'rtl');
         ui.style.cssText = 'position:fixed;inset:0;z-index:100001;background:#000;display:flex;' +
             'flex-direction:column;font-family:Cairo,system-ui,sans-serif;max-width:100vw;overflow:hidden;box-sizing:border-box';
@@ -563,6 +564,7 @@
             try { if (global.GMTCamera && GMTCamera.state !== 'found') GMTCamera.set('idle'); } catch (e) {}
             if (ui && ui.parentNode) ui.parentNode.removeChild(ui);
         }
+        ui._gmtClose = close;
         ui.addEventListener('click', function (e) { if (e.target.closest('[data-x]')) close(); });
         /* (LNS-D02 · مضادّ scan_hidden) الصفحة اختفت ⇐ GMTCamera طفى الكاميرا ⇐ نسكّر الماسح بدل شاشة سودا */
         function lost() { if (done) return; close(); try { toast('📷 انطفت الكاميرا لأنّ الصفحة اختفت — افتحها من جديد', 'info'); } catch (e) {} }

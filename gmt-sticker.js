@@ -218,7 +218,7 @@
   function open(o) {
     o = Object.assign({ size: savedSize() }, o || {});
     var old = document.getElementById('gmt-sticker'); if (old) old.remove();
-    var bg = document.createElement('div'); bg.id = 'gmt-sticker'; bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true'); bg.setAttribute('dir', 'rtl');
+    var bg = document.createElement('div'); bg.id = 'gmt-sticker'; bg.setAttribute('data-gmt-modal', ''); bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true'); bg.setAttribute('dir', 'rtl');
     bg.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,18,25,.6);display:flex;align-items:center;justify-content:center;padding:12px;font-family:' + FONT;
     var btn = 'font:inherit;font-weight:800;font-size:14px;border-radius:12px;padding:11px 14px;border:1px solid #e5e7eb;cursor:pointer;';
     bg.innerHTML =

@@ -41,7 +41,7 @@
     var F = { mode: st.mode || 'unreviewed', group: st.group || '', q: '' }, list = [], idx = 0, lastStore = '';
     if (!doc.getElementById('gmt-br-css')) { var cs = doc.createElement('style'); cs.id = 'gmt-br-css'; cs.textContent = CSS; doc.head.appendChild(cs); }
     var old = doc.getElementById('gmt-br'); if (old) old.remove();
-    var w = doc.createElement('div'); w.id = 'gmt-br'; w.setAttribute('data-keep-fab', '1');
+    var w = doc.createElement('div'); w.id = 'gmt-br'; w.setAttribute('data-keep-fab', '1'); w.setAttribute('data-gmt-modal', '');
     var prods = function () { return (typeof ctx.products === 'function' ? ctx.products() : ctx.products) || []; };
     var groups = Array.from(new Set(prods().map(function (p) { return p.group_name || ''; }).filter(Boolean))).sort(function (a, b) { return a.localeCompare(b, 'ar'); });
     w.innerHTML = '<div class="tb"><b class="t">🔎 متصفّح المنتجات</b>' +
@@ -119,9 +119,11 @@
       Object.assign(p, patch); if (after) after(); return true;
     }
     function go(d) { var n = idx + d; if (n < 0 || n >= list.length) return; idx = n; paint(); }
+    function close() { if (!w.parentNode) return; w.remove(); doc.removeEventListener('keydown', onKey); if (ctx.onClose) ctx.onClose(); }
+    w._gmtClose = close;
     w.addEventListener('click', async function (e) {
       var p = list[idx];
-      if (e.target.closest('[data-close]')) { w.remove(); doc.removeEventListener('keydown', onKey); if (ctx.onClose) ctx.onClose(); return; }
+      if (e.target.closest('[data-close]')) { close(); return; }
       if (e.target.closest('[data-prev]')) return go(-1);
       if (e.target.closest('[data-next]')) return go(1);
       if (!p) return;

@@ -16,8 +16,8 @@ const EXEMPT = {
   'gmt-core.js': 'طبقات عامّة صغيرة (تحميل/تنبيه)', 'gmt-endpoint.js': 'تنبيه اتصال', 'gmt-whatsnew.js': 'بطاقة شو الجديد'
 };
 /* الدَّين القديم (قبل الدستور) — ممنوع تزيد. كلّ ما وحدة صارت تحمل الوسم انشيلها من هون. */
-const LEGACY = ['gmt-browser.js', 'gmt-camfinder.js', 'gmt-docscan.js', 'gmt-enrich-queue.js', 'gmt-learn.js',
-  'gmt-lists.js', 'gmt-phomemo.js', 'gmt-road.js', 'gmt-scan.js', 'gmt-sticker.js', 'gmt-studio.js'];
+const LEGACY = ['gmt-camfinder.js', 'gmt-docscan.js', 'gmt-enrich-queue.js',
+  'gmt-lists.js', 'gmt-road.js', 'gmt-studio.js'];
 const RX = /position: ?fixed[^'"`]*inset: ?0|inset: ?0[^'"`]*position: ?fixed/;
 const files = fs.readdirSync(ROOT).filter(f => /^gmt-.*\.js$/.test(f));
 const bad = [], fixedLegacy = [];
@@ -30,7 +30,12 @@ files.forEach(f => {
 });
 ok(!bad.length, '(١) كلّ نافذة جديدة بتحمل data-gmt-modal' + (bad.length ? ' — ناقصة: ' + bad.join(' · ') : ''));
 ok(!fixedLegacy.length, '(١ب) قائمة الدَّين القديم محدّثة' + (fixedLegacy.length ? ' — شيلها من LEGACY: ' + fixedLegacy.join(' · ') : ''));
-ok(LEGACY.length <= 13, '(١ج) الدَّين القديم ما زاد (' + LEGACY.length + ' ≤ 13)');
+ok(LEGACY.length === 6, '(١ج) الدَّين القديم بعد SH-X07/X08/X09 = 6 (' + LEGACY.length + ')');
+const srcOf = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+ok(/w\._gmtClose\s*=\s*close/.test(srcOf('gmt-browser.js')), '(١د) gmt-browser يربط GMTBack بنفس دالّة الإغلاق');
+ok(/root\._gmtClose\s*=/.test(srcOf('gmt-phomemo.js')), '(١هـ) gmt-phomemo يوفّر إغلاقاً متوافقاً مع GMTBack');
+ok(/w\._gmtClose\s*=\s*close/.test(srcOf('gmt-learn.js')), '(١و) gmt-learn يربط الإغلاق بالنافذة الحالية');
+ok(/ui\._gmtClose\s*=\s*close/.test(srcOf('gmt-scan.js')), '(١ز) gmt-scan يربط الرجوع بتنظيف الكاميرا');
 ok(/gmt-back\.js\?v=/.test(fs.readFileSync(path.join(ROOT, 'gmt-core.js'), 'utf8')), '(٢) gmt-core بيحمّل gmt-back بكلّ صفحة');
 (async () => {
   await H.seed();

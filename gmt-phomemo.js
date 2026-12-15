@@ -120,7 +120,7 @@
     opts = opts || {};
     var old = doc.getElementById('gmt-pm'); if (old) old.remove();
     var c = cfg(), list = (items || []).map(function (x) { return { name: x.name || '', barcode: String(x.barcode || '').trim(), qty: Math.max(0, Math.round(Number(x.qty != null ? x.qty : 1))) }; }).filter(function (x) { return x.barcode; });
-    var root = doc.createElement('div'); root.id = 'gmt-pm'; root.setAttribute('dir', 'rtl');
+    var root = doc.createElement('div'); root.id = 'gmt-pm'; root.setAttribute('dir', 'rtl'); root.setAttribute('data-gmt-modal', '');
     root.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,18,25,.6);display:flex;align-items:flex-end;justify-content:center;font-family:Cairo,Tahoma,sans-serif;box-sizing:border-box;overflow:hidden;padding:0;margin:0';   /* (TASK-A0590 · المالك seq A1131/A1137) لا إطارات خارجة على الهاتف */
     var single = list.length === 1;
     /* (TASK-A0590 · المالك seq A1131/A1137) «على الهاتف الواجهة لا تعمل … في إطارات خارجة»: الصندوق عمودٌ محدود بالشاشة (dvh) ⇒ الجسم يتمرّر وشريط «اطبع» ثابت أسفله مع safe-area،
@@ -151,8 +151,9 @@
       $('[data-pn]').textContent = c.w + '×' + c.h + ' مم · ' + r.canvas.width + '×' + r.canvas.height + ' نقطة' + (list.length > 1 ? ' · معاينة الأوّل' : '');
     }
     ['[data-size]', '[data-dens]', '[data-name]', '[data-code]'].forEach(function (s) { $(s).onchange = prev; });
-    $('[data-x]').onclick = function () { root.remove(); };
-    root.addEventListener('click', function (e) { if (e.target === root) root.remove(); });
+    root._gmtClose = function () { if (root.parentNode) root.remove(); };
+    $('[data-x]').onclick = function () { root._gmtClose(); };
+    root.addEventListener('click', function (e) { if (e.target === root) root._gmtClose(); });
     $('[data-go]').onclick = async function () {
       if (S.busy) return; S.busy = true; var b = this; b.disabled = true;
       try {
