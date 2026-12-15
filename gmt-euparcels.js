@@ -247,6 +247,7 @@
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;align-items:center">' +
       (s.status === 'pickup' || s.status === 'delivered' ? '<button data-eu-got="' + esc(s.id) + '" style="border:0;background:#16a34a;color:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer">' + (s.status === 'delivered' ? '✅ صارت بإيدي' : '✅ استلمتها') + '</button>' : '') +
       (s.status === 'arrived' && !arr(s.photos).length ? '<button data-eu-photos="' + esc(s.id) + '" style="' + BTN + ';border-color:#0e7490;color:#0e7490">📷 صوّرها</button>' : '') +
+      (!String(s.tracking || '').trim() && s.status !== 'cancelled' ? '<button data-eu-addtrack="' + esc(s.id) + '" style="' + BTN + ';border-color:#0369a1;color:#0369a1">🔢 أضف رقم التتبّع</button>' : '') +
       '<button data-eu-edit="' + esc(s.id) + '" style="' + BTN + '">✏️ تعديل</button>' + applyBits(s) +
       '<button data-eu-more="' + esc(s.id) + '" aria-expanded="' + (more ? 'true' : 'false') + '" style="' + BTN + '">' + (more ? '▴ أقلّ' : '⋯ المزيد') + '</button></div>' +
       (more ? '<div data-eu-more-box style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:7px;padding-top:7px;border-top:1px dashed #e5e7eb">' +
@@ -624,6 +625,21 @@
       if (t.closest('[data-eu-cancel-form]')) { st.edit = null; paint(); return; }
       var f = t.closest('[data-eu-f]'); if (f) { st.f = f.getAttribute('data-eu-f'); paintList(); return; }
       var ed = t.closest('[data-eu-edit]'); if (ed) { st.edit = ed.getAttribute('data-eu-edit'); st.autoCarrier = false; paint(); var F = box.querySelector('[data-eu-form]'); if (F) F.scrollIntoView({ block: 'start' }); return; }
+      /* (PUR-F35 · المالك B1947 «حتى القطعة القديمة اللي ما لها رقم تتبّع ممكن أضيف رقم بدل الإيصال») زرّ سريع: الرقم بكبسة بلا ما تفتح نموذج التعديل */
+      var at = t.closest('[data-eu-addtrack]'); if (at) {
+        var ps = parcelById(at.getAttribute('data-eu-addtrack')); if (!ps) return;
+        var tv = await ask('رقم التتبّع للقطعة «' + String(ps.title || '').slice(0, 40) + '»؟ (الصقه أو اكتبه)');
+        tv = String(tv == null ? '' : tv).replace(/\s+/g, '').trim(); if (!tv) return;
+        var pt = { tracking: tv, updated_at: new Date().toISOString(), updated_by: who() || null };
+        if (!ps.carrier || ps.carrier === 'other') { var cg = carrierOf(tv, [ps.title, ps.note, ps.status_note].join(' ')); if (cg && cg !== 'other') pt.carrier = cg; }
+        try {
+          var rr = await req('PATCH', 'gmt_eu_parcels?id=eq.' + encodeURIComponent(ps.id), pt);
+          if (!rr || !rr.length) { toast('ما انحفظ الرقم — جرّب مرّة تانية', 'err'); return; }
+          audit({ action: 'eu_parcel_tracking', entity: 'gmt_eu_parcels', entityId: String(ps.id), entityName: ps.title, field: 'رقم التتبّع', newValue: tv });
+          await loadAll(); paintList(); toast('✅ انحفظ رقم التتبّع' + (pt.carrier ? ' · الشركة: ' + (CARRIERS[pt.carrier] || pt.carrier) : '') + (carrierWarning(tv, pt.carrier || ps.carrier, [ps.title, ps.note, ps.status_note].join(' ')) ? ' — ⚠️ رقم ١٤ خانة ممكن يكون Hermes أو DPD: تأكّد من الشركة (✏️ تعديل)' : ''), 'ok');
+        } catch (err) { toast('تعذّر الحفظ: ' + (err && err.message), 'err'); }
+        return;
+      }
       var mo = t.closest('[data-eu-more]'); if (mo) { var mid = mo.getAttribute('data-eu-more'); st.more[mid] = !st.more[mid]; paintList(); return; }
       if (t.closest('[data-eu-showdone]')) { st.showDone = true; paintList(); return; }
       var hb = t.closest('[data-eu-hist-btn]'); if (hb) { var hid = hb.getAttribute('data-eu-hist-btn'); st.hist = st.hist === hid ? null : hid; paintBoxes(); return; }
