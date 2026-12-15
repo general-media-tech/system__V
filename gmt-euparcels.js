@@ -44,9 +44,12 @@
   /* (B1904 «شحنات ما اعطوني تحديث … اكتب النواقف فوق») شحنة مفتوحة بلا تحديث فعلي من شركة الشحن:
      ما في فحص أبداً · أو ما في حدث جديد من >٤٨ ساعة (بالطريق/انبعتت) · أو «لسّا ما في معلومات» · أو ما في رقم تتبّع */
   function stallWhy(s) {
-    if (!isOpen(s) || s.status === 'bought' && !s.tracking) return '';
+    if (!isOpen(s)) return '';
     var t = String(s.tracking || '').trim(), e = s.auto_event || {}, code = s.auto_code || e.code || '', H = 3600e3, now = Date.now();
-    if (!t) return s.status === 'bought' ? '' : 'ما في رقم تتبّع';
+    /* (A1916 «بسجّل المشتريات وما معي رقم تتبّع ⇒ كلّ ٢٤ ساعة تنبيه … ورابط الشراء أرجع أدخل عليه وأشوف حطّوا رقم ولا لا») اشتريتها وبلا رقم أكتر من ٢٤ ساعة ⇒ تنبيه دائم بالقائمة لحدّ ما ينكتب الرقم */
+    if (!t && s.status === 'bought') { var cr = Date.parse(s.created_at || ''); if (!isFinite(cr)) cr = Date.parse(String(s.bought_at || '') + 'T00:00:00Z'); if (!isFinite(cr) || now - cr <= 24 * H) return '';
+      var hrs = Math.floor((now - cr) / H); return 'بلا رقم تتبّع من ' + (hrs < 48 ? hrs + ' ساعة' : Math.floor(hrs / 24) + ' يوم') + (/^https?:\/\//i.test(String(s.item_url || '')) ? ' — افتح رابط الإعلان وشوف إذا البائع حطّ رقم' : ' — حطّ رابط الإعلان وراجعه'); }
+    if (!t) return 'ما في رقم تتبّع';
     if (!s.auto_checked_at) return 'ما انفحصت لسّا';
     var ev = Date.parse(e.event_at || ''), ck = Date.parse(s.auto_checked_at);
     if (code === 'NotFound' || code === 'Registered') return 'لسّا ما في معلومات عند شركة الشحن' + (isFinite(ck) ? ' (آخر فحص ' + relT(s.auto_checked_at) + ')' : '');
@@ -343,7 +346,7 @@
       (function () { var el = box.querySelector('[data-eu-stalled]'); if (!el) return;
         var rows = LIST.map(function (s) { return [s, stallWhy(s)]; }).filter(function (x) { return x[1]; });
         el.innerHTML = rows.length ? '<div data-eu-stalled-list style="border:1.5px solid #fcd34d;background:#fffbeb;border-radius:12px;padding:8px 10px;margin-bottom:8px"><div style="font-weight:900;font-size:12.5px;color:#92400e;margin-bottom:4px">⏸️ شحنات بلا تحديث (' + rows.length + ')</div>' +
-          rows.map(function (x) { return '<div style="font-size:12px;font-weight:700;color:#451a03;padding:2px 0">• ' + esc(x[0].title || x[0].name || x[0].item || x[0].tracking) + ' — <span style="color:#b45309">' + esc(x[1]) + '</span></div>'; }).join('') + '</div>' : ''; })();
+          rows.map(function (x) { return '<div style="font-size:12px;font-weight:700;color:#451a03;padding:2px 0">• ' + esc(x[0].title || x[0].name || x[0].item || x[0].tracking) + ' — <span style="color:#b45309">' + esc(x[1]) + '</span>' + (/^https?:\/\//i.test(String(x[0].item_url || '')) ? ' <a href="' + esc(x[0].item_url) + '" target="_blank" rel="noopener" style="color:#0f172a;font-weight:900">🔗 افتح الإعلان</a>' : '') + '</div>'; }).join('') + '</div>' : ''; })();
       box.querySelector('[data-eu-sum]').innerHTML = '<div style="display:flex;gap:6px;flex-wrap:wrap;width:100%">' + tile(act, '📍 لازم تتصرّف', act ? '#fef3c7' : '#fff', act ? '#92400e' : '#334155') + tile(sm.open - act, '🚚 بالطريق', '#fff', '#0f172a') + tile(sm.arrived, '✅ وصلتني', '#fff', '#166534') +
         tile('<span dir="ltr">' + money2(sm.eurOpen) + '€</span>', '💶 المفتوح ≈ ' + money2(usd) + '$' + (noRate ? ' (+' + noRate + ' بلا سعر صرف)' : ''), '#fff', '#0f172a') + '</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + I.filter(function (x) { return x && x.inv_type === 'germany' && x.status === 'transit'; }).map(function (x) { return '<button data-eu-rate="' + esc(x.id) + '" title="متوسّط سعر الصرف لهالفاتورة — كلّ قطعها بتتسعّر عليه لحدّ ما تنختم" style="' + BTN + ';border-radius:99px">💱 ' + esc(x.inv_number || '#' + x.id) + ': 1€ = ' + (rateOf(x) || '؟') + '$ ✏️</button>'; }).join('') + '</div>';
@@ -719,6 +722,6 @@
     loadAll().then(function () { if (document.body.contains(w)) paintList(); }); loadBot();
     return w;
   }
-  g.GMTEuParcels = { STATUS: STATUS, CARRIERS: CARRIERS, carrierOf: carrierOf, trackUrl: trackUrl, eurTotal: eurTotal, summary: summary, arEvent: arEvent, pickupInfo: pickupInfo, addWorkdays: addWorkdays, cleanTxt: cleanTxt, stageOf: stageOf, ago: ago, loadAll: loadAll, open: open };
+  g.GMTEuParcels = { _stallWhy: stallWhy, STATUS: STATUS, CARRIERS: CARRIERS, carrierOf: carrierOf, trackUrl: trackUrl, eurTotal: eurTotal, summary: summary, arEvent: arEvent, pickupInfo: pickupInfo, addWorkdays: addWorkdays, cleanTxt: cleanTxt, stageOf: stageOf, ago: ago, loadAll: loadAll, open: open };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTEuParcels;
 })(typeof window !== 'undefined' ? window : globalThis);
