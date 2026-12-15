@@ -247,7 +247,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-packing.js?v=20261125b30" defer></script>
 <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b137"></script>
+<script src="gmt-staff.js?v=20261215b138"></script>
 <script src="gmt-store-sync.js?v=20261122n"></script>   <!-- (TASK-0339) سعر الجرد ⇐ المتجر فوراً -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -3813,7 +3813,7 @@ async function importExcel(){
   if(!exRows.length)return;
   /* (TASK-B0564) تعلّم شكل الملف: بصمة العناوين ⇐ الأعمدة المعتمدة (مع اسم المورّد) — المرّة الجاية بيعرفه لحاله */
   try{ const L=window._exLast; if(L&&L.sig&&window.GMTXlMap&&(L.used||L.col)){ const sup=(document.getElementById('in-supplier')||{}).value||''; GMTXlMap.save(L.sig,L.used||L.col,(L.hdr||[]).map(h=>String(h==null?'':h)),{supplier:String(sup).trim()||null}).catch(()=>{}); } }catch(_){}
-  btnLoad('جارٍ المطابقة...');let added=0,pendingNew=[],byInvName=0,ambiguous=[],learned=0;
+  btnLoad('جارٍ المطابقة...');let added=0,pendingNew=[],byInvName=0,ambiguous=[],learned=0,priceJumps=[];
   const _isNew=row=>!_exMatch(row).prod;   /* (B1105) نفس المطابقة الموحّدة (فيها «منتج جديد» اليدوي) */
   const _toUp=exRows.filter(r=>r.name&&String(r.image_url||'').startsWith('data:')&&_isNew(r));
   let _imgRes={up:0,fail:0};
@@ -3824,11 +3824,14 @@ async function importExcel(){
     const _m=_exMatch(row); let prod=_m.prod;
     if(_m.how==='invname'||_m.how==='tokens'){byInvName++; if(_m.amb) ambiguous.push(row.name+' ⇐ '+_m.amb+' منتجات');}
     if(prod&&(_m.how==='manual'||_m.how==='tokens')&&await _learnInvName(prod,row.name,row.netCost)) learned++;
+    /* (PUR-F35 ⑰ · PUR-F33) تحذير قفزة السعر: سعر الشراء بالفاتورة غير آخر شراء بأكتر من ٥٠٪ (فوق أو تحت) */
+    try{ const _nc=Number(row.netCost)||0; if(prod&&prod.id!=null&&!String(prod.id).startsWith('-')&&_nc>0){ const _lb=_lastBuy(prod.id,(document.getElementById('in-currency')||{}).value||'USD'); if(_lb&&_lb.unit>0){ const _r=_nc/_lb.unit; if(_r>1.5||_r<0.5) priceJumps.push(row.name.slice(0,30)+' ('+_lb.unit+' ⇐ '+_nc+')'); } } }catch(_){}
     if(!prod){const _sg=_suggestGroup(row.name);prod={id:-(Date.now()+Math.random()),group_name:_sg||undefined,_groupAuto:!!_sg,name:row.name,barcode:row.barcode||genBar(),price:row.price||0,wholesale_price:row.wholePrice||0,net_cost:row.minPrice||0,image_url:row.image_url||null,_pending:true,_excelRow:row};prods.push(prod);pendingNew.push(prod);}
     const ex=cart.find(c=>c.product.id===prod.id);
     if(ex){ex.qty+=row.qty;}else{cart.unshift({product:prod,qty:row.qty,isNew:true,unitPrice:Number(row.netCost)||Number(prod.net_cost)||0,minPrice:Number(row.minPrice)||(prod._pending?0:_priceSeed(prod).minPrice),wholePrice:Number(row.wholePrice)||_priceSeed(prod).wholePrice,salePrice:Number(row.price)||_priceSeed(prod).salePrice,notes:row.notes||''});added++;}
   }
   btnReset();renderCart();updateSum();clearExcel();
+  if(priceJumps.length)setTimeout(()=>toast('💲 '+priceJumps.length+' بنداً سعر شرائه تغيّر كتير عن آخر شراء (أكتر من ٥٠٪) — راجعه: '+priceJumps.slice(0,3).join(' · '),'warn'),3200);
   if(ambiguous.length)setTimeout(()=>toast('⚠️ '+ambiguous.length+' بنداً اسمه في الفاتورة يطابق أكثر من منتج (مثل ألوان الكفر الواحد) — رُبط بأوّلها، راجعه في السلّة: '+ambiguous.slice(0,3).join(' · '),'warn'),2600);
   const newCount=pendingNew.length;
   toast('✅ '+added+' منتج في الفاتورة'+(newCount?' — '+newCount+' جديد سيُحفظ عند "حفظ سحابياً"':'')+(learned?' · 🧠 تعلّم '+learned+' اسم مورّد جديد':'')+(byInvName?' · 🏷️ '+byInvName+' عُرف باسمه في فاتورة سابقة':'')+(_imgRes.up?' · 🖼️ رُفعت '+_imgRes.up+' صورة':'')+(_imgRes.fail?' · ⚠️ '+_imgRes.fail+' صورة لم تُرفع (بقيت في الملف المحلّي)':''),_imgRes.fail?'err':'ok');
@@ -7448,7 +7451,7 @@ try {
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b137"></script>
+<script src="gmt-whatsnew.js?v=20261215b138"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
