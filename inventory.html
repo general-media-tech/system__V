@@ -2531,6 +2531,9 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
     <div class="filter-chip" data-filter="zero" onclick="setFilter('zero', this)">
       نفذ
     </div>
+    <div class="filter-chip" data-miss="cost" onclick="invSetMiss('cost')">بلا كلفة <span class="badge" id="inv-miss-count-cost">0</span></div>
+    <div class="filter-chip" data-miss="min" onclick="invSetMiss('min')">بلا حدّ أدنى <span class="badge" id="inv-miss-count-min">0</span></div>
+    <div class="filter-chip" data-miss="price" onclick="invSetMiss('price')">بلا سعر <span class="badge" id="inv-miss-count-price">0</span></div>
     <!-- (TASK-B0513 · تقرير الواجهة) على الهاتف كانت خمسة صفوف فلاتر قبل أوّل منتج ⇒ الفرع والمواصفات/المتجر خلف هذا الزرّ
          (ويُفتحان وحدهما إن كان فيهما فلترٌ نشِط). على الكمبيوتر كما كانا. -->
     <button type="button" id="inv-more-flt" class="filter-chip" onclick="invMoreFilters()" aria-expanded="false">⚙︎ فلاتر أخرى<span id="inv-more-flt-n" class="badge" style="display:none"></span></button>
@@ -3439,7 +3442,7 @@ window.pm2Sync=pm2Sync;
         </div>
         <div class="form-group">
           <label class="form-label">رمز العمود (إيموجي أو حرف)</label>
-          <input type="text" id="col-icon" class="form-input" placeholder="🏪" maxlength="4">
+          <input type="text" id="col-icon" class="form-input" placeholder="المتجر" maxlength="4">
         </div>
       </div>
 
@@ -4015,7 +4018,7 @@ window.pm2Sync=pm2Sync;
           </button>
         </div>
         <input type="text" id="st-search" class="form-input" placeholder="اسم المنتج أو الباركود… (Enter يختار الأول)" autocomplete="off" oninput="stSearchDebounced()" onkeydown="stSearchKey(event)">
-        <input type="text" id="st-title" class="form-input" placeholder="📝 عنوان الفاتورة (اختياري) — يظهر في الطباعة"
+        <input type="text" id="st-title" class="form-input" placeholder="عنوان الفاتورة (اختياري) — يظهر في الطباعة"
                oninput="stSaveDraft()" style="margin-bottom:6px">
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">
           <button type="button" onclick="stOpenPicker('inv')" style="background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;border-radius:8px;padding:5px 11px;font-size:11.5px;font-weight:700;cursor:pointer">🚚 من فاتورة شراء</button>
@@ -4190,6 +4193,7 @@ let allOffers = []; // عروض فعّالة من product_offers
 let currentPage = 1;
 let pageSize = 9999; // عرض كامل المنتجات بشكل دائم
 let currentFilter = 'all';
+window.invMissF = ''; // '' | cost | min | price — فلتر نقص واحد مستقل عن فلاتر العرض
 let currentGroup = ''; // المجموعة المحددة
 let currentBrand = ''; // (OWN-05#17) فلتر الماركة — يتقاطع مع التصنيف والمجموعة والفرع والبحث
 let currentCategory = ''; // (2026-10-05 س) التصنيف — أكبر من المجموعة (عمود products.category · SQL ٢٤)
@@ -4825,29 +4829,38 @@ function openMissingReport() {
   const groups = [
     { k: 'img', t: 'بلا صورة', f: p => !p.image_url },
     { k: 'bc', t: 'بلا باركود', f: p => !p.barcode },
-    { k: 'price', t: 'بلا سعر', f: p => !(Number(p.price) > 0) },
-    { k: 'grp', t: 'بلا مجموعة', f: p => !p.group_name }
-  ];
+    { k: 'price', t: 'بلا سعر', f: p => invIsMissing(p, 'price'), table: 'price' },
+    { k: 'grp', t: 'بلا مجموعة', f: p => !p.group_name },
+    { k: 'cost', t: 'بلا كلفة', f: p => invIsMissing(p, 'cost'), admin: true, table: 'cost' },
+    { k: 'min', t: 'بلا حدّ أدنى', f: p => invIsMissing(p, 'min'), table: 'min' }
+  ].filter(g => !g.admin || invIsAdminForMissing());
   const old = document.getElementById('gmt-missing'); if (old) old.remove();
   const w = document.createElement('div'); w.id = 'gmt-missing'; w.setAttribute('data-keep-fab', '1');
   GMTUI.cover(w,'z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:inherit');
   let cur = 'img';
   const paint = () => {
-    const g = groups.find(x => x.k === cur), list = P.filter(g.f).slice(0, 300);
+    const g = groups.find(x => x.k === cur) || groups[0];
+    const all = P.filter(g.f);
+    const stocked = all.filter(p => getTotal(p) > 0).sort((a,b) => String(a.name||'').localeCompare(String(b.name||''), 'ar'));
+    const zero = all.filter(p => getTotal(p) <= 0).sort((a,b) => String(a.name||'').localeCompare(String(b.name||''), 'ar'));
+    const ordered = stocked.concat(zero), list = ordered.slice(0, 300);
     w.innerHTML = `<div style="width:100%;max-width:720px;max-height:90vh;overflow:auto;background:#fff;border-radius:22px;padding:16px">
       <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px">🔎 تقرير النقص</b><button data-x style="border:0;background:#f1f5f9;border-radius:10px;padding:6px 12px;font:inherit;font-weight:800;cursor:pointer">إغلاق</button></div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">${groups.map(x => `<button data-g="${x.k}" style="border:1px solid ${x.k === cur ? '#D5001C' : '#e5e7eb'};background:${x.k === cur ? '#D5001C' : '#fff'};color:${x.k === cur ? '#fff' : '#334155'};border-radius:99px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer">${x.t} (${P.filter(x.f).length})</button>`).join('')}</div>
-      ${list.length ? list.map(p => `<div style="display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid #f1f5f9">
-          <span style="flex:1;font-size:13.5px;font-weight:700">${escHtml(p.name)}<small style="display:block;color:#5b6472;font-weight:600">${escHtml(p.barcode || '—')} · ${escHtml(p.group_name || '—')}</small></span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0">${groups.map(x => `<button data-g="${x.k}" style="border:1px solid ${x.k === cur ? '#D5001C' : '#e5e7eb'};background:${x.k === cur ? '#D5001C' : '#fff'};color:${x.k === cur ? '#fff' : '#334155'};border-radius:99px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer">${x.t} (${P.filter(x.f).length})</button>`).join('')}
+      ${g.table ? `<button type="button" data-table="${g.table}" style="border:1px solid #e5e7eb;background:#f8fafc;color:#475569;border-radius:8px;padding:4px 8px;font:inherit;font-size:11px;font-weight:800;cursor:pointer">افتح بالجدول</button>` : ''}</div>
+      ${list.length ? list.map(p => `<div style="display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid #f1f5f9;min-width:0">
+          <img src="${escHtml(p.image_url || IMG_PLACEHOLDER)}" width="40" height="40" loading="lazy" decoding="async" style="width:40px;height:40px;object-fit:cover;border-radius:6px;flex:none" alt="">
+          <span style="flex:1;min-width:0;font-size:13.5px;font-weight:700;overflow-wrap:anywhere">${escHtml(p.name)}<small style="display:block;color:#5b6472;font-weight:600">${escHtml(p.barcode || '—')} · ${escHtml(p.group_name || '—')}</small></span>
           ${cur === 'img' ? `<label style="border:1px solid #e5e7eb;border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap">📷 رفع صورة<input type="file" accept="image/*" data-up="${escHtml(String(p.id))}" hidden></label>` : ''}
           <button data-go="${escHtml(String(p.id))}" style="border:1px solid #e5e7eb;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap">مكان النقص ←</button>
         </div>`).join('') : '<div style="color:#15803d;font-weight:800;padding:14px">✓ لا نقص في هذا البند.</div>'}
-      ${P.filter(g.f).length > 300 ? '<div style="color:#5b6472;font-size:12px;padding:8px">يُعرض أوّل ٣٠٠ — أكمل ثمّ أعد الفتح.</div>' : ''}</div>`;
+      ${ordered.length > 300 ? `<div style="color:#5b6472;font-size:12px;padding:8px">عرضنا ٣٠٠ من ${ordered.length}</div>` : ''}</div>`;
   };
   paint(); document.body.appendChild(w);
   w.addEventListener('click', e => {
     if (e.target === w || e.target.closest('[data-x]')) { w.remove(); return; }
     const g = e.target.closest('[data-g]'); if (g) { cur = g.dataset.g; paint(); return; }
+    const table = e.target.closest('[data-table]'); if (table) { const k = table.dataset.table; w.remove(); invSetMiss(k); return; }
     const go = e.target.closest('[data-go]'); if (go) { w.remove(); try { openProductModal(go.dataset.go); } catch (_) { openDetailModal(go.dataset.go); } return; }
   });
   w.addEventListener('change', async e => {
@@ -5651,6 +5664,7 @@ function normalizeProduct(p) {
     price: p.price || 0,
     wholesale_price: p.wholesale_price || 0,
     cost_price: p.cost_price || 0,
+    min_stock: p.min_stock,
     net_cost: p.net_cost || 0,
     barcode: p.barcode || '',
     image_url: p.image_url || '',
@@ -5772,6 +5786,46 @@ function invBrandPaint() {
 function invBrandSet(v) { currentBrand = String(v || ''); _invBrandSig = null; applyFilters(); }
 window.invBrandSet = invBrandSet;
 
+function invIsMissing(p, k) {
+  if (k === 'cost') return !(Number(p && p.cost_price) > 0);
+  if (k === 'min') return !(Number(p && p.min_stock) > 0);
+  if (k === 'price') return !(Number(p && p.price) > 0);
+  return false;
+}
+function invIsAdminForMissing() {
+  try { return !!(window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()); } catch (_) { return false; }
+}
+function invMissSync() {
+  const admin = invIsAdminForMissing();
+  ['cost', 'min', 'price'].forEach(k => {
+    const chip = document.querySelector('[data-miss="' + k + '"]');
+    const count = document.getElementById('inv-miss-count-' + k);
+    if (chip) {
+      chip.classList.toggle('active', window.invMissF === k);
+      if (k === 'cost') chip.style.display = admin ? '' : 'none';
+    }
+    if (count) count.textContent = (allProducts || []).filter(p => invIsMissing(p, k)).length;
+  });
+}
+function invSetMiss(k) {
+  if (k === 'cost' && !invIsAdminForMissing()) return;
+  const next = ['cost', 'min', 'price'].includes(k) ? (window.invMissF === k ? '' : k) : '';
+  window.invMissF = next;
+  currentPage = 1;
+  if (next) {
+    const si = document.getElementById('search-input');
+    if (searchQuery || (si && si.value)) { searchQuery = ''; if (si) si.value = ''; }
+    if (currentFilter === 'zero') {
+      currentFilter = 'all';
+      document.querySelectorAll('#filter-bar [data-filter]').forEach(c => c.classList.toggle('active', c.dataset.filter === 'all'));
+    }
+    showToast('فضّيت البحث لتشوف كلّ المنتجات الناقصة', 'info');
+  }
+  renderAll();
+}
+window.invSetMiss = invSetMiss;
+window.invIsMissing = invIsMissing;
+
 function applyFilters() {
   try { const m = document.getElementById('tree-main'); if (m && m.options.length <= 1) invTreePaint(); } catch (_) {}
   try { invBrandPaint(); } catch (_) {}
@@ -5808,8 +5862,7 @@ function applyFilters() {
     items = items.filter(p => (Number(p[currentBranchFilter]) || 0) > 0);
   }
 
-  /* (TASK-A0593) «N بلا كلفة» فلتر: منتجاتٌ متوفّرة (بالمخزن أو بالطريق) بلا كلفة واصلة ولا شراء */
-  if (window.invNoCostOnly) items = items.filter(p => getTotal(p) > 0 && !(Number(p.cost_price) > 0));   /* (د١) «بلا كلفة» = بلا cost_price — الحدّ الأدنى ليس كلفة */
+  if (window.invMissF) items = items.filter(p => invIsMissing(p, window.invMissF));
 
   // (TASK-0292) الشجرة الموحّدة — الرئيسي ثمّ الفرعي (والتصنيفات الإضافية extra_cats)
   if (window._invTree && _invTree.main) items = items.filter(p => p.cat_main === _invTree.main || (Array.isArray(p.extra_cats) && p.extra_cats.some(x => x && x.main === _invTree.main && (!_invTree.sub || x.sub === _invTree.sub))));
@@ -5850,6 +5903,7 @@ function applyFilters() {
     const first = {}; items.forEach((p, i) => { const g = p.cat_group || ''; if (!(g in first)) first[g] = i; });
     items = items.map((p, i) => [p, i]).sort((a, b) => (first[a[0].cat_group || ''] - first[b[0].cat_group || '']) || (a[1] - b[1])).map(x => x[0]);
   }
+  if (window.invMissF) items = items.filter(p => getTotal(p) > 0).concat(items.filter(p => getTotal(p) <= 0));
   filteredProducts = items;
   document.getElementById('result-count').textContent = `${items.length} منتج`;
   document.getElementById('filter-count-all').textContent = allProducts.length;
@@ -5857,6 +5911,7 @@ function applyFilters() {
   renderStoreOnly();
   renderGroupChips();
   renderBranchFilterRow();
+  invMissSync();
 }
 
 /* (26 ت1 · TASK-0189 · المالك seq 126 «فلتر بالأشياء اللي لها مواصفات ويا اللي ما لها · المربوطة ومو المربوطة · اللي بالمتجر ومو بالجرد أو بالجرد
@@ -6246,7 +6301,7 @@ function renderColCell(p, col) {
           <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
         </button>
         ${storeBtn}
-        ${hasPurchaseInvoice(p) ? `<button onclick="openPurchaseInvoiceFor('${p.id}')" title="🧮 كيف تكوّن السعر — فواتير الشراء" data-hint="كيف تكوّن سعر هذه القطعة: فواتير الشراء التي دخلت منها · السعر الأساسي · نصيبها من الجمارك والشحن · البند الجمركي والوزن من الباكينج ليست · الكلفة الواصلة · والهامش." style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:4px;border:1px solid #c7d2fe;background:#eef2ff;cursor:pointer;color:#0f172a;padding:0;flex-shrink:0;" onmouseover="this.style.background='#e0e7ff'" onmouseout="this.style.background='#eef2ff'">
+        ${hasPurchaseInvoice(p) ? `<button onclick="openPurchaseInvoiceFor('${p.id}')" title="كيف تكوّن السعر — فواتير الشراء" data-hint="كيف تكوّن سعر هذه القطعة: فواتير الشراء التي دخلت منها · السعر الأساسي · نصيبها من الجمارك والشحن · البند الجمركي والوزن من الباكينج ليست · الكلفة الواصلة · والهامش." style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:4px;border:1px solid #c7d2fe;background:#eef2ff;cursor:pointer;color:#0f172a;padding:0;flex-shrink:0;" onmouseover="this.style.background='#e0e7ff'" onmouseout="this.style.background='#eef2ff'">
           <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
         </button>` : ''}
         ${/* 🏷️ طلبك ٧٦: «زرّ الباركود منفصلٌ وواضح بلا رسوم كرتونية».
@@ -6272,7 +6327,7 @@ function renderColCell(p, col) {
     const cls = qty === 0 ? 'zero' : qty <= 2 ? 'low' : 'good';
     // مخازن مؤقتة — للقراءة فقط
     if (col.isTransit) {
-      return `<td class="qty-cell" title="يُعدَّل من فواتير الاستيراد فقط 🔒">
+      return `<td class="qty-cell" title="يُعدَّل من فواتير الاستيراد فقط">
         <span class="qty-badge ${cls}" style="opacity:.8;cursor:not-allowed;">
           ${qty} <span style="display:inline-flex;vertical-align:-1px;opacity:.7">${(window.GMTIcon?GMTIcon.svg('lock',10):'')}</span>
         </span>
@@ -6533,13 +6588,7 @@ function updateStats() {
       branches: dcols.map(c => ({ key: c.key, name: c.displayName })),
       transitKeys: dcols.filter(c => c.isTransit).map(c => c.key),
       selected: currentBranchFilter, onFilter: k => setBranchFilter(k),
-      noCostActive: !!window.invNoCostOnly, onNoCost: () => { window.invNoCostOnly = !window.invNoCostOnly; currentPage = 1;
-        /* (🐞 B1520 «حطيت الفلتر انو الي بلا كلفة ما طالع شي») كان بحث قديم («Rc n1») أو «نفد» شغّال ⇐ الفلتر بيتقاطع معهن ⇐ صفر. هلّق الفلتر بيفضّيهن ويقول */
-        if (window.invNoCostOnly) { const si = document.getElementById('search-input'), was = [];
-          if (searchQuery) { was.push('البحث «' + searchQuery + '»'); searchQuery = ''; if (si) si.value = ''; }
-          if (currentFilter === 'zero') { was.push('«نفد»'); currentFilter = 'all'; try { const ch = [...document.querySelectorAll('.filter-chip')]; ch.forEach(c => c.classList.remove('active')); const a = ch.find(c => /setFilter\('all'/.test(c.getAttribute('onclick') || '')); if (a) a.classList.add('active'); } catch (_) {} }
-          if (was.length) try { showToast('🧹 فضّيت ' + was.join(' و') + ' لتشوف كلّ المنتجات يلي بلا كلفة', 'info'); } catch (_) {} }
-        renderAll(); },
+      noCostActive: window.invMissF === 'cost', onNoCost: () => invSetMiss('cost'),
       transitInvoices: window._invTransitInv || undefined,
       /* (INV-D02 · A1384) حركة كلّ فرع آخر ٧ أيام · أقسام الفرع المختار (الضغط = فلتر القسم الموجود) · Excel بالمعروض */
       moves: window._invMoves7 || undefined,
@@ -6945,7 +6994,7 @@ function buildDynamicFormFields() {
     <div class="branch-input-wrap">
       <div class="branch-input-label">${invColIcon(col, 13)} ${col.displayName}</div>
       <input type="number" id="bf-${col.key}" class="branch-qty-input" value="0" min="0" placeholder="0"
-        ${_sovereign ? '' : 'readonly disabled title="🔒 الكمية تدخل من فاتورة الشراء فقط" style="background:#f3f4f6;color:#5b6472;cursor:not-allowed;"'}>
+        ${_sovereign ? '' : 'readonly disabled title="الكمية تدخل من فاتورة الشراء فقط" style="background:#f3f4f6;color:#5b6472;cursor:not-allowed;"'}>
     </div>
   `).join('')
   + `<div style="grid-column:1/-1;font-size:11px;color:#5b6472;margin-top:6px;line-height:1.7;">
@@ -7076,16 +7125,16 @@ async function unlockQtyFields() {
     } catch (_) { reason = 'تعديل يدوي'; }
     invQtyUnlockSet(reason);
     buildDynamicFormFields();
-    alert('🔓 فُتحت حقول الكميات لهذه الجلسة — وسُجِّل ذلك في سجلّ التدقيق بالقاعدة.');
+    GMTAsk.alert(' فُتحت حقول الكميات لهذه الجلسة — وسُجِّل ذلك في سجلّ التدقيق بالقاعدة.'); /* (INV-X09) */
     return;
   }
   /* احتياطي: إن لم يُحمَّل GMTAudit (صفحة قديمة) */
   if (!(await GMTAuth.gate('sovereign', '🔓 تعديل الكميات يدوياً (بلا فاتورة شراء) — استثناء يُسجَّل بالكامل'))) return;   /* (seq B1048) حساب الأدمن لا يُسأل */
   const reason = await GMTAsk.prompt('سبب التعديل اليدوي (إجباري — يُحفظ بسجل التدقيق):', { suggest: INV_REASONS.manual });
-  if (!reason || !reason.trim()) { alert('⛔ السبب إجباري.'); return; }
+  if (!reason || !reason.trim()) { GMTAsk.alert(' السبب إجباري.'); /* (INV-X09) */ return; }
   invQtyUnlockSet(reason.trim());
   buildDynamicFormFields();
-  alert('🔓 فُتحت حقول الكميات لهذه الجلسة — كل حفظ سيُسجَّل مع السبب.');
+  GMTAsk.alert(' فُتحت حقول الكميات لهذه الجلسة — كل حفظ سيُسجَّل مع السبب.'); /* (INV-X09) */
 }
 
 function clearProductForm() {
@@ -11594,7 +11643,7 @@ function _varOptSection(prods) {
       const main = sp.inv_id != null && sp.inv_id !== '' ? byId(sp.inv_id) : allProducts.find(p => gmtStoreFind([sp], p) === sp && !(window.GMTSpecs && GMTSpecs._optOf && GMTSpecs._optOf(sp, p)));
       return `<div style="background:#fff;border:1px solid #eef0f4;border-radius:10px;padding:8px;margin:6px 0">
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px;font-weight:900"><span style="flex:1;min-width:0">${escHtml(sp.name || '')} <span style="color:#64748b;font-weight:700">$${escHtml(String(sp.price || 0))}</span></span>
-          ${main ? `<button type="button" data-va="oedit" data-id="${escHtml(String(main.id))}" title="صفحة منتجه الأساسيّ — ومنها «➕ أضف منتجاً من الجرد خياراً هنا»" style="background:#eef2ff;color:#3730a3;border:0;border-radius:8px;padding:4px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer">✏️ ${escHtml(String(main.name || '').slice(0, 28))}</button>` : ''}
+          ${main ? `<button type="button" data-va="oedit" data-id="${escHtml(String(main.id))}" title="صفحة منتجه الأساسيّ — ومنها « أضف منتجاً من الجرد خياراً هنا»" style="background:#eef2ff;color:#3730a3;border:0;border-radius:8px;padding:4px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer">✏️ ${escHtml(String(main.name || '').slice(0, 28))}</button>` : ''}
           <button type="button" data-va="open" data-sid="${escHtml(String(sp.id))}" style="background:#f1f5f9;border:0;border-radius:8px;padding:4px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer">🛒</button></div>` +
         sp.options.map((o, oi) => ((o && o.values) || []).map((v, vi) => {
           const nm = typeof v === 'string' ? v : (v && v.name) || '';
@@ -13518,7 +13567,7 @@ async function stOpenScanner(){
   if(window.GMTScan && GMTScan.camera){ GMTScan.camera(function(code){ stScanAdd(code); return code; }, { continuous:true, title:'📷 جرد — امسح كلّ قطعة' }); return; }
   const ov=document.getElementById('st-scan-ov'); if(!ov) return;
   if(!('BarcodeDetector' in window)){
-    alert('📷 كاميرا المتصفّح لا تدعم قراءة الباركود هنا.\n\nاستعمل **جهاز السكان (USB)**: وجّهه إلى حقل البحث وامسح — يعمل مباشرةً.\n(متصفّح Chrome على أندرويد يدعم الكاميرا.)');
+    GMTAsk.alert(' كاميرا المتصفّح لا تدعم قراءة الباركود هنا.\n\nاستعمل **جهاز السكان (USB)**: وجّهه إلى حقل البحث وامسح — يعمل مباشرةً.\n(متصفّح Chrome على أندرويد يدعم الكاميرا.)'); /* (INV-X09) */
     return;
   }
   ov.style.display='flex';
@@ -13526,7 +13575,7 @@ async function stOpenScanner(){
   try{
     _stCamStream = await GMTCamera.open({ owner:'stock-scan', onLost:function(){ _stCamStream=null; stCloseScanner(); } });   /* (LNS-D02) المدخل الموحّد */
     video.srcObject=_stCamStream; await video.play();
-  }catch(e){ stCloseScanner(); alert('تعذّر فتح الكاميرا: '+(e.message||e)+'\n\nاستعمل جهاز السكان بدلاً منها.'); return; }
+  }catch(e){ stCloseScanner(); GMTAsk.alert('تعذّر فتح الكاميرا: '+(e.message||e)+'\n\nاستعمل جهاز السكان بدلاً منها.'); /* (INV-X09) */ return; }
   let det; try { const _sup = (window.BarcodeDetector.getSupportedFormats ? await window.BarcodeDetector.getSupportedFormats() : null); det = (_sup && _sup.length) ? new window.BarcodeDetector({ formats:_sup }) : new window.BarcodeDetector(); } catch(_e){ det = new window.BarcodeDetector(); }   /* (A1822 «عدل القارئ ليقرا كل شيء») كلّ الأنواع اللي بيدعمها الجهاز: ITF · Code93 · Codabar · QR … */
   let last='', lastAt=0;
   _stCamTimer = setInterval(async ()=>{
@@ -16647,8 +16696,8 @@ window.addEventListener('message', async function(e) {
     await loadProducts();
     if (_addFail.length) {
       showToast(`⚠️ أُضيف ${_addOk} وتعذّر ${_addFail.length} — تحقّق من وجود الدالة add_branch_stock`, 'error');
-      alert('تعذّرت إضافة بعض البنود إلى مخزون فرع ' + targetBranch + ':\n• ' + _addFail.join('\n• ') +
-            '\n\nالسبب الأرجح: الدالة الذرّية add_branch_stock غير موجودة بالقاعدة (شغّل _SQL_2️⃣7️⃣)، أو صلاحيات RLS.');
+      GMTAsk.alert('تعذّرت إضافة بعض البنود إلى مخزون فرع ' + targetBranch + ':\n• ' + _addFail.join('\n• ') +
+            '\n\nالسبب الأرجح: الدالة الذرّية add_branch_stock غير موجودة بالقاعدة (شغّل _SQL_2️⃣7️⃣)، أو صلاحيات RLS.'); /* (INV-X09) */
     } else {
       showToast(`✅ تم إضافة المخزون إلى فرع ${targetBranch}`, 'success');
     }

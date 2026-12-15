@@ -339,6 +339,11 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
       </div>
       <div id="ml-ai-res" style="display:none;font-size:12px;font-weight:700;border-radius:10px;padding:8px 10px;margin-bottom:8px;"></div>
 
+      <!-- إخفاء منتجات المتجر التي رصيدها صفر عند الربط من الجرد -->
+      <div id="ml-hide0-wrap" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;font-size:12px;color:var(--text2);">
+        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="ml-hide0" checked onchange="mlRender()"> إخفاء منتجات المتجر الصفريّة</label>
+        <span id="ml-hide0-n" style="font-size:11px;color:var(--text3);"></span>
+      </div>
       <!-- قائمة الاختيار -->
       <div id="ml-list" style="max-height:260px;overflow-y:auto;"></div>
 
@@ -569,6 +574,17 @@ async function bridgeLoadBranchKeys(){
 }
 function invTotal(p){
   return BR_KEYS.reduce((s,k)=>s+(Number(p[k])||0),0);
+}
+
+// رصيد منتج المتجر إن أمكن إثباته؛ null يعني مجهول ولا يجوز إخفاؤه.
+function mlStoreStock(sp){
+  if(Array.isArray(sp?.options) && sp.options.length) return null;
+  if(sp && sp.inv_id !== undefined && sp.inv_id !== null && sp.inv_id !== ''){
+    const linked = invProds.find(p=>String(p.id)===String(sp.inv_id));
+    return linked ? invTotal(linked) : null;
+  }
+  if(sp && sp.stock !== undefined && sp.stock !== null && String(sp.stock).trim() !== '' && Number.isFinite(Number(sp.stock))) return Number(sp.stock);
+  return null;
 }
 
 // هل منتج الجرد مرتبط بالمتجر؟ (عبر barcode)
@@ -925,7 +941,7 @@ function setF1(f,el){ f1Filter=f; document.querySelectorAll('[id^=f1-]').forEach
 /* مِصفاة تبويب الجرد — مُستخلَصة كي يستعملها العرض والإثراء معاً.
    نسخة ثانية من المِصفاة تعني أنّ الزرّ يُثري غير ما يراه المالك على الشاشة. */
 function tab1List(){
-  return invProds.filter(p=>{
+  const list = invProds.filter(p=>{
     if(f1Search && !(p.name||'').toLowerCase().includes(f1Search) && !(p.barcode||'').includes(f1Search)) return false;
     if(f1Group && (p.group_name||'')!==f1Group) return false;
     if(f1Filter==='linked')   return isInvLinked(p);
@@ -933,6 +949,7 @@ function tab1List(){
     if(f1Filter==='nobc')     return !p.barcode;
     return true;
   });
+  return list.filter(p=>invTotal(p)>0).concat(list.filter(p=>invTotal(p)<=0));
 }
 
 
@@ -991,6 +1008,7 @@ function renderTab1(q){
             `<span style="color:var(--red);font-size:10px;font-weight:700;">⚠️ بدون باركود</span>`}
           <span class="price">$${fmt(p.price)}</span>
           <span class="qty" style="color:${qtyColor};">📦 ${total}</span>
+          ${total===0?`<span style="font-size:10px;font-weight:800;color:var(--text3);background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:2px 6px;">الكمية صفر</span>`:''}
           ${p.group_name?`<span>${esc(p.group_name)}</span>`:''}
         </div>
         ${linked && !match && optMatch(p)?(o=>`<div style="margin-top:4px;font-size:11px;color:var(--green);">🧩 خيار «<strong>${esc(o.v.name||'')}</strong>»${o.type?' ('+esc(o.type)+')':''} في منتج المتجر «<strong>${esc(o.sp.name||'')}</strong>»</div>`)(optMatch(p)):''}
@@ -1034,6 +1052,8 @@ function renderTab2(q){
     if(f2Filter==='nocode') return !sp.barcode;
     return true;
   });
+  list = list.filter(sp=>{ const q=mlStoreStock(sp); return q===null || q>0; })
+    .concat(list.filter(sp=>{ const q=mlStoreStock(sp); return q!==null && q<=0; }));
 
   const c = document.getElementById('list2');
   if(!list.length){ c.innerHTML=`<div class="empty"><div class="icon">📭</div>لا توجد نتائج</div>`; return; }
@@ -1051,6 +1071,7 @@ function renderTab2(q){
           ${sp.barcode?`<span class="barcode">${esc(sp.barcode)}</span>`:
             `<span style="color:var(--red);font-size:10px;font-weight:700;">⚠️ بدون كود جرد</span>`}
           <span class="price">$${fmt(sp.price)}</span>
+          ${mlStoreStock(sp)===0?`<span style="font-size:10px;font-weight:800;color:var(--text3);background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:2px 6px;">الكمية صفر</span>`:''}
           ${cat?`<span>${esc(cat.name)}</span>`:''}
         </div>
         ${linked&&match?`<div style="margin-top:4px;font-size:11px;color:var(--green);">✅ مرتبط بجرد: <strong>${esc(match.name)}</strong></div>`:''}
@@ -1161,6 +1182,8 @@ function openLinkModal(invId){
   document.getElementById('ml-search').value='';
   document.getElementById('ml-price-section').classList.add('hidden');
   document.getElementById('ml-save-btn').disabled=true;
+  const hideWrap=document.getElementById('ml-hide0-wrap'), hideCheck=document.getElementById('ml-hide0');
+  if(hideWrap) hideWrap.style.display='flex'; if(hideCheck) hideCheck.checked=true;
   mlSmartStart();
   mlRender();
   openModal('modal-link');
@@ -1176,6 +1199,8 @@ function openLinkFromStore(storeId){
   document.getElementById('ml-search').value='';
   document.getElementById('ml-price-section').classList.add('hidden');
   document.getElementById('ml-save-btn').disabled=true;
+  const hideWrap=document.getElementById('ml-hide0-wrap'), hideCheck=document.getElementById('ml-hide0');
+  if(hideWrap) hideWrap.style.display='none';
   mlSmartStart();
   mlRender();
   openModal('modal-link');
@@ -1188,7 +1213,7 @@ function _mlInfoHtml(p, side){
   const bc   = p.barcode||'';
   const pr   = parseFloat(p.price||0).toFixed(2);
   return `<div style="display:flex;gap:10px;align-items:center;">
-    ${img?`<img src="${esc(img)}" style="width:44px;height:44px;border-radius:8px;object-fit:cover;" onerror="this.style.display='none'">`:`<div style="width:44px;height:44px;background:#f5f5f5;border-radius:8px;display:flex;align-items:center;justify-content:center;">${side==='inv'?'📦':'🛒'}</div>`}
+    ${img?`<img src="${esc(img)}" width="72" height="72" loading="lazy" decoding="async" style="width:72px;height:72px;border-radius:8px;object-fit:cover;flex:none;" onerror="this.style.display='none'">`:`<div style="width:72px;height:72px;flex:none;background:#f5f5f5;border-radius:8px;display:flex;align-items:center;justify-content:center;">${side==='inv'?'📦':'🛒'}</div>`}
     <div>
       <div style="font-size:13px;font-weight:700;">${esc(name)}</div>
       <div style="font-size:11px;color:var(--text3);margin-top:2px;">${bc?`<span style="font-family:monospace;">${esc(bc)}</span> — `:''}<strong>$${pr}</strong></div>
@@ -1285,6 +1310,19 @@ function mlRender(){
     });
   }
 
+  const hideWrap=document.getElementById('ml-hide0-wrap'), hideCheck=document.getElementById('ml-hide0'), hideCount=document.getElementById('ml-hide0-n');
+  if(mlDir==='inv_to_store'){
+    if(hideWrap) hideWrap.style.display='flex';
+    const src=invProds.find(p=>String(p.id)===String(mlSrcId));
+    const keepVisible=sp=>String(sp.id)===String(mlMatchId) || (sp.inv_id!=null && String(sp.inv_id)===String(mlSrcId)) || (!!src?.barcode && String(sp.barcode||'')===String(src.barcode));
+    const hidden=list.filter(sp=>hideCheck && hideCheck.checked && mlStoreStock(sp)!==null && mlStoreStock(sp)<=0 && !keepVisible(sp)).length;
+    if(hideCount) hideCount.textContent='مخفي '+hidden;
+    if(hideCheck && hideCheck.checked) list=list.filter(sp=>mlStoreStock(sp)===null || mlStoreStock(sp)>0 || keepVisible(sp));
+  }else{
+    if(hideWrap) hideWrap.style.display='none';
+    if(hideCount) hideCount.textContent='';
+  }
+
   /* الأقرب أوّلاً (ولو كُتب في البحث: الكلمة تُضيّق، والترتيب بالعمق) */
   if (_mlRank) list.sort((a, b) => ((_mlScore[String(b.id)] || {}).score || 0) - ((_mlScore[String(a.id)] || {}).score || 0));
   const c=document.getElementById('ml-list');
@@ -1302,8 +1340,8 @@ function mlRender(){
     const alreadyLinked = !isStore && !!item.store_url;
 
     return `<div class="match-item ${sel?'selected':''}" onclick="mlSelect('${esc(String(item.id))}', ${parseFloat(item.price||0)})">
-      <div style="width:36px;height:36px;background:#f5f5f5;border-radius:8px;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
-        ${img?`<img src="${esc(img)}" style="width:100%;height:100%;object-fit:cover;" loading="lazy" onerror="this.outerHTML='<span style=font-size:18px>${isStore?'🛒':'📦'}</span>'">`:`<span style="font-size:18px;">${isStore?'🛒':'📦'}</span>`}
+      <div style="width:56px;height:56px;flex:0 0 56px;background:#f5f5f5;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;">
+        ${img?`<img src="${esc(img)}" width="56" height="56" style="width:56px;height:56px;object-fit:cover;" loading="lazy" decoding="async" onerror="this.outerHTML='<span style=font-size:18px>${isStore?'🛒':'📦'}</span>'">`:`<span style="font-size:18px;">${isStore?'🛒':'📦'}</span>`}
       </div>
       <div style="flex:1;min-width:0;">
         <div style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(name)}${alreadyLinked?' <span style="background:#fef3c7;color:#b45309;font-size:9px;font-weight:800;padding:1px 5px;border-radius:4px;">🔗 مرتبط مسبقاً</span>':''}</div>

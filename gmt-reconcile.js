@@ -54,7 +54,7 @@
     var root = doc.createElement('div'); root.id = 'gmt-rc'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('data-keep-fab', '1');
     root.innerHTML = '<div class="top"><button type="button" data-x aria-label="إغلاق">✕</button><b>🧾 مطابقة الجرد — فاتورة تسوية</b>' +
       '<select data-draft aria-label="المسودة"></select><span style="flex:1"></span>' +
-      '<select data-f aria-label="الفلتر"><option value="all">الكلّ</option><option value="minus">نقص</option><option value="plus">زيادة</option><option value="eq">مطابق</option><option value="nocount">بلا عدد</option><option value="unlinked">غير مربوط بالجرد</option><option value="off">مستثنى</option><option value="rest">في النظام ولم يُعدّ</option></select>' +
+      '<select data-f aria-label="الفلتر"><option value="all">الكلّ</option><option value="minus">نقص</option><option value="plus">زيادة</option><option value="eq">مطابق</option><option value="nocount">بلا عدد</option><option value="unlinked">غير مربوط بالجرد</option><option value="fix">يحتاج إصلاح</option><option value="off">مستثنى</option><option value="rest">في النظام ولم يُعدّ</option></select>' +
       '<input data-q type="search" placeholder="بحث…" style="width:150px"></div>' +
       '<div class="sum" data-sum></div><div class="body" data-body><div class="msg" style="padding:20px">⏳ جارٍ التحميل…</div></div>' +
       '<div class="foot"><span class="msg" data-msg></span><span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" data-print>🖨️ فاتورة التسوية</button><button type="button" data-labels>🏷️ باركودات (العدد الكلّي)</button><button type="button" data-csv title="الفروق بملف Excel/CSV">⬇️ الفروق</button><button type="button" data-save>💾 حفظ المسودة</button>' +
@@ -136,7 +136,7 @@
     function pass(i) {
       var d = diffOf(i), f = S.f;
       if (f === 'minus' && !(d < 0)) return false; if (f === 'plus' && !(d > 0)) return false; if (f === 'eq' && d !== 0) return false;
-      if (f === 'nocount' && i.actual != null) return false; if (f === 'unlinked' && i.id) return false; if (f === 'off' && i.include) return false;
+      if (f === 'nocount' && i.actual != null) return false; if (f === 'unlinked' && i.id) return false; if (f === 'fix' && i.id && i.actual != null) return false; if (f === 'off' && i.include) return false;
       if (S.q) { var t = (i.counted_as + ' ' + (i.name || '') + ' ' + (i.note || '')).toLowerCase(); if (t.indexOf(S.q.toLowerCase()) < 0) return false; }
       return true;
     }
@@ -144,12 +144,15 @@
       var on = S.items.filter(function (i) { return i.include && i.id && i.actual != null; });
       var mi = on.filter(function (i) { return diffOf(i) < 0; }), pl = on.filter(function (i) { return diffOf(i) > 0; });
       var sm = function (a) { return a.reduce(function (s, i) { return s + Math.abs(diffOf(i)); }, 0); };
+      var fixCount = S.items.filter(function (i) { return i.include && (!i.id || i.actual == null); }).length;
       $('[data-sum]').innerHTML = '<span class="chip">' + S.items.length + ' سطراً</span><span class="chip k">داخل التسوية ' + on.length + '</span>' +
         '<span class="chip r">نقص ' + mi.length + ' بنداً (−' + sm(mi) + ' قطعة)</span><span class="chip b">زيادة ' + pl.length + ' بنداً (+' + sm(pl) + ' قطعة)</span>' +
         '<span class="chip r" title="في النظام ولم يُعدّ — يصير 0 عند «تصفير الفرع»">لم يُعدّ ' + S.rest.length + ' (−' + S.rest.reduce(function (s, p) { return s + Math.max(0, Number(p[bk]) || 0); }, 0) + ' قطعة)</span>' +
         '<span class="chip">غير مربوط ' + S.items.filter(function (i) { return !i.id; }).length + '</span><span class="chip">مستثنى ' + S.items.filter(function (i) { return !i.include; }).length + '</span>' +
+        (fixCount ? '<button type="button" class="chip" data-fix-filter style="border:0;cursor:pointer;font:inherit">يحتاج إصلاح ' + fixCount + '</button>' : '') +
         (S.rec.details.sources ? '<span class="chip">' + S.rec.details.sources.map(function (s) { return esc(s.label); }).join(' · ') + '</span>' : '') +
         unkHtml() + logHtml();
+      var fixBtn = $('[data-fix-filter]'); if (fixBtn) fixBtn.onclick = function () { S.f = 'fix'; paint(); };
     }
     /* (POS-F21 · seq A1722) باركودات انمسحت بالنقطة ومو معروفة ⇐ الأدمن بيعرّفها (منتج جديد أو باركود لمنتج موجود) */
     function unkHtml() {
@@ -165,11 +168,12 @@
     function rowHtml(i, ix) {
       var lk = locked() ? ' disabled' : '', d = diffOf(i), photos = (i.photos || []).slice(0, 3).map(function (u) { return '<img src="' + esc(u) + '" loading="lazy" data-lb="' + esc(u) + '" alt="">'; }).join('') +
         (i.pages || []).map(function (u) { var m = /page-(\d+)/.exec(u); return '<span class="pg" data-lb="' + esc(u) + '">مستودع ص' + (m ? +m[1] : '') + '</span>'; }).join('');
+      var liveImg = (i.id && S.live[i.id] && S.live[i.id].image_url) ? S.live[i.id].image_url : '';
       return '<div class="row' + (i.include ? '' : ' off') + '" data-ix="' + ix + '">' +
         '<input type="checkbox" data-inc ' + (i.include ? 'checked' : '') + ' ' + (i.id && !lk ? '' : 'disabled') + ' title="داخل التسوية">' +
         '<div class="ph">' + (photos || '<span style="font-size:11px;color:#9ca3af">—</span>') + '</div>' +
         '<div class="cnt"><div class="lbl">' + esc(i.counted_as) + '</div>' + (i.note ? '<div class="note">' + esc(i.note) + '</div>' : '') + '</div>' +
-        '<div class="pr"><div class="nm' + (i.id ? '' : ' none') + '">' + (i.id ? esc(i.name) : '— غير مربوط بالجرد —') + '</div><input list="gmt-rc-dl" data-link' + lk + ' placeholder="' + (i.id ? 'تغيير المنتج…' : 'اربطه بمنتج…') + '"></div>' +
+        '<div class="pr" style="display:flex;align-items:center;gap:8px;min-width:0">' + (liveImg ? '<img src="' + esc(liveImg) + '" width="44" height="44" loading="lazy" decoding="async" style="width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none">' : '') + '<div style="flex:1;min-width:0"><div class="nm' + (i.id ? '' : ' none') + '">' + (i.id ? esc(i.name) : '— غير مربوط بالجرد —') + '</div><input list="gmt-rc-dl" data-link' + lk + ' placeholder="' + (i.id ? 'تغيير المنتج…' : 'اربطه بمنتج…') + '"></div></div>' +
         '<div class="n">' + (i.shop == null ? '—' : i.shop) + '<small>المحلّ</small></div>' +
         '<div class="n">' + (i.store == null ? '—' : i.store) + '<small>المستودع</small></div>' +
         '<div class="act"><input data-act' + lk + ' inputmode="numeric" value="' + (i.actual == null ? '' : i.actual) + '" aria-label="الفعلي"><small style="display:block;text-align:center;font-size:10px;color:#6b7280;font-weight:700">الفعلي</small></div>' +
