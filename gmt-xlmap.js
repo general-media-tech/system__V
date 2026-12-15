@@ -13,11 +13,11 @@
   /* الحقول وكلماتها — الترتيب مقصود: الأدقّ يحجز عموده قبل الأعمّ (wholesale⊃sale · item no⊃item) */
   var FIELDS = [
     ['model', 'الموديل', ['الموديل', 'موديل', 'model', 'model no', 'item no', 'item no.', 'art no', 'article no', 'sku no', 'ref', 'style no'], []],
-    ['name', 'اسم المنتج', ['اسم المنتج', 'المنتج', 'الاسم', 'الوصف', 'name', 'product name', 'product', 'description', 'desc', 'goods', 'commodity', 'item', '品名', '描述'], ['item no', 'model', 'art no', 'picture', 'photo', 'image']],
-    ['qty', 'الكمية', ['الكمية', 'كمية', 'العدد', 'qty', 'quantity', 'pcs', 'qty pcs', '数量'], ['carton', 'ctn', 'ctns', 'pcs/ctn', 'per carton']],
+    ['name', 'اسم المنتج', ['اسم المنتج', 'المنتج', 'الاسم', 'الوصف', 'name', 'product name', 'product', 'description', 'desc', 'goods', 'commodity', 'item', 'spec', 'spec.', 'specification', 'specs', '品名', '描述', '规格'], ['item no', 'model', 'art no', 'picture', 'photo', 'image']],
+    ['qty', 'الكمية', ['الكمية', 'كمية', 'العدد', 'qty', 'qty.', "q'ty", "q'ty pcs", 'quantity', 'pcs', 'qty pcs', '数量'], ['carton', 'ctn', 'ctns', 'pcs/ctn', 'per carton']],
     ['whole', 'الجملة', ['الجملة', 'جملة', 'wholesale', 'whole'], []],
     ['min', 'الحدّ الأدنى للمبيع', ['الحد الأدنى للمبيع', 'الحد الأدنى', 'الحد الادنى', 'ادنى', 'min', 'minimum'], []],
-    ['purchase', 'سعر الشراء', ['سعر الشراء', 'شراء', 'التكلفة', 'الكلفة', 'purchase', 'cost', 'unit price', 'u/price', 'fob price', 'fob', 'exw price', 'price usd', 'unit price usd', '单价'], ['amount', 'total', 'sale', 'selling', 'المبيع']],
+    ['purchase', 'سعر الشراء', ['سعر الشراء', 'شراء', 'التكلفة', 'الكلفة', 'purchase', 'cost', 'unit price', 'u/price', 'fob price', 'fob', 'exw price', 'price usd', 'price us', 'price us$', 'unit price usd', '单价'], ['amount', 'total', 'sale', 'selling', 'المبيع']],
     ['sale', 'سعر المبيع', ['المبيع', 'البيع', 'مبيع', 'sale', 'selling', 'retail', 'price'], ['wholesale', 'whole', 'الجملة', 'جملة', 'unit price', 'fob', 'exw', 'amount', 'total']],
     ['notes', 'ملاحظات', ['ملاحظات', 'ملاحظة', 'notes', 'note', 'remark', 'remarks', 'comment', '备注'], []],
     ['barcode', 'الباركود', ['الباركود', 'باركود', 'barcode', 'ean', 'upc'], []]
@@ -33,6 +33,10 @@
     var exact = function (keys) { return hdr.findIndex(function (c, i) { return !taken[i] && c && keys.some(function (k) { return c === norm(k); }); }); };
     var loose = function (keys, avoid) { return hdr.findIndex(function (c, i) { return !taken[i] && c && keys.some(function (k) { return c.indexOf(norm(k)) >= 0; }) && !avoid.some(function (a) { return c.indexOf(norm(a)) >= 0; }); }); };
     FIELDS.forEach(function (f) { var i = exact(f[2]); if (i < 0) i = loose(f[2], f[3]); if (i >= 0) taken[i] = 1; col[f[0]] = i; });
+    /* (B1874) فاتورة مورّد فيها «Price» بس (بلا كلمة بيع/مبيع) ⇐ هو سعر الشراء مو سعر المبيع — كان يصير سعر الشراء صفر وسعر المورّد ينحطّ مبيع */
+    if (col.purchase < 0 && col.sale >= 0 && !/sale|selling|retail|مبيع|البيع/.test(hdr[col.sale] || '')) { col.purchase = col.sale; col.sale = -1; }
+    /* عمود المجموع للسطر (للتحقّق: الكمية × السعر) */
+    col.total = hdr.findIndex(function (c, i) { return !taken[i] && c && /total|amount|المجموع|الإجمالي|金额/.test(c); });
     return col;
   }
   /* نوع الملف من عناوينه: فاتورة · باكينج ليست · بيان جمركي · ملف عرض سعر (الباركود + سعر الشراء) */

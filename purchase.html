@@ -231,7 +231,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-poextra.js?v=20261212a85"></script><!-- (PUR-R14 · B1676/B1680) ➕ استلمت زيادة بالفاتورة -->
   <script src="gmt-podocs.js?v=20261212a97b"></script>
   <script src="gmt-poreceive.js?v=20261208b100"></script><!-- (ORD-F21) «📦 استلمت» نسخة وحدة مع الأوردرات -->
-  <script src="gmt-xlmap.js?v=20261125b37"></script><!-- (TASK-B0564 · A989–A991) النظام يتعلّم شكل ملف كلّ مورّد --><!-- (TASK-B0560 · A1004 P6) أرشيف المستندات الخاصّ -->
+  <script src="gmt-xlmap.js?v=20261215b126"></script><!-- (TASK-B0564 · A989–A991) النظام يتعلّم شكل ملف كلّ مورّد --><!-- (TASK-B0560 · A1004 P6) أرشيف المستندات الخاصّ -->
   <script src="gmt-porecords.js?v=20261125b20"></script><!-- (TASK-B0547 · A1004 P2) سجلّات موحّدة -->
   <script src="gmt-popay.js?v=20261206a50"></script><!-- (TASK-B0545 · A1004 P1) دفعات متعدّدة لفاتورة الشراء -->
 <script src="gmt-bidi.js?v=20261007z"></script>
@@ -3086,9 +3086,17 @@ function _exBuild(colOverride){
     }
   }
 
+  window._exShipCost=0;
   exRows=rows.slice(startIdx).map((r,i)=>{
-    const name=String(gv(r,col.name)||'').trim();
+    const name=String(gv(r,col.name)||'').trim().replace(/\s*\n\s*/g,' ');   /* (B1874) خلية بعدّة أسطر ⇐ سطر واحد (المطابقة كانت تفشل) */
+    /* (B1874) أسطر ذيل فاتورة المورّد مو منتجات: الشحن (ينحفظ كمصروف مقترح) · ملاحظات · الدفع · البنك · التوقيع */
+    const _rowTxt=(r||[]).map(c=>String(c==null?'':c)).join(' ');
+    if(/shipping|freight|运费|delivery fee|الشحن|أجور الشحن/i.test(_rowTxt) && !(parseFloat(gv(r,col.qty))>0)){
+      const _sv=(r||[]).map(c=>parseFloat(String(c).replace(/,/g,''))).filter(v=>isFinite(v)&&v>0).pop()||0; window._exShipCost+=_sv; return null; }
+    if(/remarks?\s*:|payment|bank|swift|alipay|western union|account\s*:|signature|服务费|预估|ملاحظات\s*:|طريقة الدفع/i.test(_rowTxt) && !(parseFloat(gv(r,col.qty))>0)) return null;
+    /* سطر بلا كمية ولا سعر (ترويسة الشركة · ATTN · ADD …) مو منتج */
     if(!name)return null;
+    if(headerIdx>=0 && col.qty>=0 && !looksNum(gv(r,col.qty)) && !looksNum(gv(r,col.purchase)) && !looksNum(gv(r,col.sale))) return null;
     if(totalWords.some(w=>name.toLowerCase().includes(norm(w))))return null; // تخطَّ صف الإجمالي
     // إن كان "الاسم" رقماً فقط (عمود تسلسل بالغلط) تجاهله
     if(/^\d+$/.test(name)&&!(col.name>=0&&headerIdx>=0))return null;
@@ -3116,7 +3124,7 @@ function _exBuild(colOverride){
     imageData = imageData||'';
     const num=idx=>{const v=gv(r,idx);return looksNum(v)?parseFloat(String(v).replace(',','.')):0;};
     return {name,image_url:imageData,images:(_imgsAll&&_imgsAll.length>1)?_imgsAll:null,
-      qty:parseInt(gv(r,col.qty))||1,
+      qty:Math.round(parseFloat(String(gv(r,col.qty)||'').replace(/,/g,'')))||1,   /* (B1874) «1,000» كانت تصير 1 */
       netCost:num(col.purchase),
       minPrice:num(col.min),
       wholePrice:num(col.whole),
@@ -3126,6 +3134,12 @@ function _exBuild(colOverride){
       notes:[col.model>=0&&String(gv(r,col.model)||'').trim()?'موديل: '+String(gv(r,col.model)).trim():'',String(gv(r,col.notes)||'').trim()].filter(Boolean).join(' · ')};   /* (B1102) الموديل/Item No. ⇒ ملاحظة البند */
   }).filter(Boolean);
   if(!exRows.length){toast('لا توجد بيانات','err');return;}
+  /* (B1874) تنبيهات قبل الحفظ: الشحن بالفاتورة · أسطر مكرّرة (كانت تندمج بصمت وتضيع أسعارها) */
+  try{
+    if(window._exShipCost>0) toast('بالفاتورة أجور شحن $'+window._exShipCost.toFixed(2)+' — ما انضافت كمنتج، سجّلها كمصروف للفاتورة','info');
+    const _seen={},_dup=[]; exRows.forEach(x=>{const k=x.name.toLowerCase().replace(/\s+/g,' ');if(_seen[k])_dup.push(x.name);_seen[k]=1;});
+    if(_dup.length) toast('أسطر مكرّرة بالفاتورة ('+_dup.length+'): '+_dup.slice(0,4).join('، ')+' — رح تنجمع كمّياتها بسطر واحد، راجعها','warn');
+  }catch(_){}
   /* ⚠️ (2026-08-23) تنبيه الإزاحة: في الملفات التي تُسنَد صورها بالترتيب
      (.xls قديم أو صور عائمة)، اختلافُ عدد الصور عن عدد البنود يعني أن منتجاً
      يحمل صورتين أو أن أحدهم بلا صورة ⇒ تنزاح الصور بعده. نُعلم المالك ليراجع
@@ -7401,7 +7415,7 @@ try {
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261214a124"></script>
+<script src="gmt-whatsnew.js?v=20261215b126"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
