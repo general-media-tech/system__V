@@ -166,7 +166,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-invoice-tpl.js?v=20261213a114" defer></script>
 <script src="gmt-suggest.js?v=20261212a94"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-staff.js?v=20261215b153"></script>
+  <script src="gmt-staff.js?v=20261215b154"></script>
 
 
 <!-- ════════ HEADER ════════ -->
@@ -1980,13 +1980,13 @@ function render() {
         const matchB  = !fBranch  || (o.branch||'') === fBranch;
         const matchS  = !fSend    || senderFilterKey(o) === fSend;
         const matchT  = !fTransfer || transferFilterOf(o) === fTransfer;
+        /* (ORD-D09 · جواب المالك «متل الدراسة») قائمة المتابعة دايماً على كلّ الأوردرات بغضّ النظر عن الفلتر */
+        lateOrders.push(...lateItemsFor(o, now));
         if (!matchQ || !matchC || !matchB || !matchS || !matchT) return;
         /* ❄️ (TASK-0316) المجمَّد يخرج من «قيد التجهيز/محضّرة» ويُعرَض في تبويبه وحده: لا يُحسب بين المطلوب تجهيزه ولا في الجاري.
            يبقى مع ذلك في المتابعة (مجمَّدٌ منذ أيام ⇒ يحتاج اتصالاً) بسببٍ صريح. */
         if (isFrozen(o)) {
             groups.frozen.push(o); sumF += orderDue(o);
-            const _fAge = (o.frozen_at ? now - new Date(o.frozen_at).getTime() : 0);
-            if (_fAge > 5 * 86400000) lateOrders.push({ o, days: Math.floor(_fAge / 86400000), type: 'frozen', reason: 'مجمَّد بانتظار الدفعة/البيانات' });
             return;
         }
         if (needsConfirm(o)) { groups.confirm.push(o); return; }   // (TASK-B0416) بانتظار تأكيد الزبون ⇒ قبل «قيد التجهيز»
@@ -2020,33 +2020,6 @@ function render() {
            كانت تحسب «شُحن» و«سُلّم» فقط ⇒ طلب «قيد الانتظار» منذ 10 أيام لا يظهر إطلاقاً.
            القاعدة الجديدة: **أي حالة غير مكتملة** تجاوزت 5 أيام تدخل المتابعة،
            مع بيان **سبب الدخول** بوضوح. */
-        const LATE_ANY = 5 * 86400000;
-        const REASON = {
-            pending:   'لم يُجهَّز بعد',
-            prepared:  'جاهز ولم يُشحن',
-            shipped:   'بالطريق ولم يصل',
-            delivered: 'سُلّم ولم يُحصَّل',
-            returned:  'مرتجع لم يُؤكَّد استلامه'
-        };
-        if (o.status !== 'completed' && !(o.status === 'returned' && returnStageOf(o) === 'received')) {
-            const ref = (_retA && (returnInfoOf(o) || {}).at) || (o.status === 'returned' && o.returned_at) || o.shipped_at || o.created_at;
-            const age = ref ? now - new Date(ref).getTime() : 0;
-            const limit = (o.status === 'delivered') ? LATE_DELIVERED : LATE_ANY;
-            /* (ORD-F02 · R3 · seq 1149) رقم التتبّع ما تحرّك ٤٨ ساعة والأوردر بالطريق ⇐ احتمال رقم غلط — تنبيه قبل ما يصير «متأخّر» */
-            const _cl = (o.status === 'shipped' && !_retA) ? carrierOf(o) : null;
-            const _stAge = _cl && (_cl.cls === 'road' || _cl.cls === 'nf') ? now - new Date(_cl.changed_at || o.shipped_at || 0).getTime() : 0;
-            if (_stAge > 2 * 86400000 && !(age > limit)) {
-                lateOrders.push({ o, days: Math.floor(_stAge / 86400000), type: 'stale',
-                    reason: _cl.cls === 'nf' ? 'رقم التتبّع مو موجود عند الشركة من ٤٨ ساعة — تأكّد من الرقم' : 'التتبّع ما تحرّك من ٤٨ ساعة — تأكّد من الرقم أو اسأل الشركة' });
-            } else if (age > limit) {
-                lateOrders.push({
-                    o,
-                    days: Math.floor(age / 86400000),
-                    type: o.status,
-                    reason: _retA ? 'مرتجع لم يُؤكَّد استلامه' : (REASON[o.status] || 'حالة غير مكتملة')
-                });
-            }
-        }
     });
 
     // زر مسح الفلتر
@@ -6212,11 +6185,53 @@ document.addEventListener('click', e => {
     if (!(e.target.closest && e.target.closest('[data-late-csv]'))) return;
     const rows = window.__lateRows || []; if (!rows.length) return;
     const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', day = new Date().toISOString().slice(0, 10);
-    const lines = ['# حسب الفلتر الحالي — ' + day, ['الأوردر', 'الزبون', 'الشركة', 'رقم التتبّع', 'الحالة', 'السبب', 'الأيام'].map(q).join(',')]
+    const lines = ['# كلّ الأوردرات (بغضّ النظر عن الفلتر) — ' + day, ['الأوردر', 'الزبون', 'الشركة', 'رقم التتبّع', 'الحالة', 'السبب', 'الأيام'].map(q).join(',')]
         .concat(rows.map(r => [r.ord, r.name, r.company, r.tracking, r.type, r.reason, r.days].map(q).join(',')));
     const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'متأخرة-' + day + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 });
+
+/* (ORD-D09) عناصر «المتابعة» لأوردر واحد (مجمَّد · عالق · متأخّر) — مصدر واحد، تُستدعى لكلّ الأوردرات قبل الفلتر */
+function lateItemsFor(o, now) {
+    const out = [];
+    if (isFrozen(o)) {
+        const _fAge = (o.frozen_at ? now - new Date(o.frozen_at).getTime() : 0);
+        if (_fAge > 5 * 86400000) out.push({ o, days: Math.floor(_fAge / 86400000), type: 'frozen', reason: 'مجمَّد بانتظار الدفعة/البيانات' });
+        return out;
+    }
+    if (needsConfirm(o)) return out;
+    const _retA = o.status !== 'returned' && returnActive(o);
+    const LATE_DELIVERED = 3 * 86400000;
+        const LATE_ANY = 5 * 86400000;
+        const REASON = {
+            pending:   'لم يُجهَّز بعد',
+            prepared:  'جاهز ولم يُشحن',
+            shipped:   'بالطريق ولم يصل',
+            delivered: 'سُلّم ولم يُحصَّل',
+            returned:  'مرتجع لم يُؤكَّد استلامه'
+        };
+        if (o.status !== 'completed' && !(o.status === 'returned' && returnStageOf(o) === 'received')) {
+            const ref = (_retA && (returnInfoOf(o) || {}).at) || (o.status === 'returned' && o.returned_at) || o.shipped_at || o.created_at;
+            const age = ref ? now - new Date(ref).getTime() : 0;
+            const limit = (o.status === 'delivered') ? LATE_DELIVERED : LATE_ANY;
+            /* (ORD-F02 · R3 · seq 1149) رقم التتبّع ما تحرّك ٤٨ ساعة والأوردر بالطريق ⇐ احتمال رقم غلط — تنبيه قبل ما يصير «متأخّر» */
+            const _cl = (o.status === 'shipped' && !_retA) ? carrierOf(o) : null;
+            const _stAge = _cl && (_cl.cls === 'road' || _cl.cls === 'nf') ? now - new Date(_cl.changed_at || o.shipped_at || 0).getTime() : 0;
+            if (_stAge > 2 * 86400000 && !(age > limit)) {
+                out.push({ o, days: Math.floor(_stAge / 86400000), type: 'stale',
+                    reason: _cl.cls === 'nf' ? 'رقم التتبّع مو موجود عند الشركة من ٤٨ ساعة — تأكّد من الرقم' : 'التتبّع ما تحرّك من ٤٨ ساعة — تأكّد من الرقم أو اسأل الشركة' });
+            } else if (age > limit) {
+                out.push({
+                    o,
+                    days: Math.floor(age / 86400000),
+                    type: o.status,
+                    reason: _retA ? 'مرتجع لم يُؤكَّد استلامه' : (REASON[o.status] || 'حالة غير مكتملة')
+                });
+            }
+        }
+    return out;
+}
+window.lateItemsFor = lateItemsFor;
 
 function toggleStats() { document.getElementById('stats-detail').classList.toggle('hidden'); }
 
@@ -12398,7 +12413,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b153"></script>
+<script src="gmt-whatsnew.js?v=20261215b154"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
