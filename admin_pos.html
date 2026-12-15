@@ -550,7 +550,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-carrierstmt.js?v=20261205a41" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261202b59"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261205a30"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
-  <script src="gmt-staff.js?v=20261215b135"></script>
+  <script src="gmt-staff.js?v=20261215b142"></script>
   <script src="gmt-podocs.js?v=20261212a97b"></script><!-- (POS-S01f) إيصال «📤 بعت للإدارة» من التخزين الخاصّ -->
   <script src="gmt-custledger.js?v=20261127b47"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
@@ -1293,7 +1293,7 @@ function renderUsersList() {
       <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;">
         <div style="display:flex;align-items:center;gap:10px;">
           <div style="width:42px;height:42px;border-radius:50%;background:${u.is_active ? 'var(--blue-bg)' : '#f3f4f6'};display:flex;align-items:center;justify-content:center;font-size:20px;border:2px solid ${u.is_active ? 'var(--blue)' : '#d1d5db'};">
-            ${u.is_active ? '������' : '⛔'}
+            ${u.is_active ? '������' : '⛔'}
           </div>
           <div>
             <div style="font-size:14px;font-weight:900;color:${u.is_active ? 'var(--text)' : 'var(--text3)'};">${escH(u.display_name || u.username)}</div>
@@ -8124,7 +8124,7 @@ renderOffers = function(){
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b135"></script>
+<script src="gmt-whatsnew.js?v=20261215b142"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
@@ -8347,6 +8347,9 @@ renderOffers = function(){
   global.GMTAdminSaleFeed = { poll: pollSales, openSaleReview, dismiss: later, pending: () => pending.slice() };
 })(window);
 
+</script>
+<script>/* GMT_EMOJI_ATTRIBUTE_GUARD — تنظيف السمات النصية التي لا يحوّلها gmt-icons تلقائياً. */
+(function(){var RX=/[\u{1F300}-\u{1FAFF}\u2600-\u2604\u2607-\u262F\u2638-\u27BF\u2B50\u2B55\u2B06\u2B07\u23F0\u23F3\u231A\u231B\u2139][\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]*/gu, A=['title','placeholder','aria-label','alt'];function clean(e){if(!e||e.nodeType!==1||e.closest&&e.closest('[data-keep-emoji]'))return;A.forEach(function(k){if(e.hasAttribute(k)){var v=e.getAttribute(k),n=v.replace(RX,'').replace(/\s{2,}/g,' ').trim();if(n!==v)e.setAttribute(k,n);}});}function boot(){clean(document.body);document.querySelectorAll('*').forEach(clean);try{new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes')clean(m.target);else m.addedNodes.forEach(function(n){if(n.nodeType===1){clean(n);n.querySelectorAll&&n.querySelectorAll('*').forEach(clean);}});});}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:A});}catch(_){}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();})();
 </script>
 </body>
 </html>

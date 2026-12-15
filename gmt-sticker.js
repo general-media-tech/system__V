@@ -153,7 +153,23 @@
   }
   /* الملصق القديم في إطارٍ خفيّ ⇒ صورة (html2canvas) ⇒ تُوضع في صفحةٍ بمقاس الملصق: هامش ٢ مم (كـ@page القديم) · الملصقات وسطاً ·
      A6/A5 أعلى الورقة كما كانت تُطبع */
-  function draw(o, as) {
+  /* (B1920 · المالك «ملصق الكفالة: الخطّ والشكل تغيّروا — صلّحه») html2canvas بيرسم على canvas بالصفحة الأمّ، والخطّ كان معرَّف جوّا الإطار الخفيّ بس ⇒ النصّ
+     (خصوصاً اللاتيني: Official Warranty · Canon General Mediatech) كان يطلع بخطّ النظام البديل ومسافاته مكبوسة. الحلّ: نسجّل Cairo (نفس الملفّين المحلّيين) بالصفحة الأمّ كمان. */
+  var _parentFonts = null;
+  function parentFonts() {
+    if (_parentFonts) return _parentFonts;
+    if (!global.FontFace || !document.fonts) return (_parentFonts = Promise.resolve());
+    var AR = 'U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200F,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFF',
+        LA = 'U+0020-007E,U+00A0-00FF,U+0102,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+2215';
+    function add(file, range) {
+      return fetch(fontAbs('lib/fonts/' + file)).then(function (r) { if (!r.ok) throw new Error('font ' + r.status); return r.arrayBuffer(); })
+        .then(function (buf) { var f = new FontFace('Cairo', buf, { style: 'normal', weight: '200 1000', unicodeRange: range }); return f.load().then(function () { document.fonts.add(f); }); });
+    }
+    _parentFonts = Promise.all([add('Cairo-var-arabic.woff2', AR), add('Cairo-var-latin.woff2', LA)]).then(function () { return document.fonts.load('700 16px Cairo', 'A\u0627'); }).catch(function () { _parentFonts = null; });
+    return _parentFonts;
+  }
+  function draw(o, as) { return parentFonts().then(function () { return drawWith(o, as); }); }
+  function drawWith(o, as) {
     var S = sizeOf(o.size), W = Math.round(S.w * PX), H = Math.round(S.h * PX), m = 2 * PX;
     var f = document.createElement('iframe');
     f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;left:-10000px;top:0;width:660px;height:900px;border:0;visibility:hidden';
@@ -218,7 +234,7 @@
   function open(o) {
     o = Object.assign({ size: savedSize() }, o || {});
     var old = document.getElementById('gmt-sticker'); if (old) old.remove();
-    var bg = document.createElement('div'); bg.id = 'gmt-sticker'; bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true'); bg.setAttribute('dir', 'rtl');
+    var bg = document.createElement('div'); bg.id = 'gmt-sticker'; bg.setAttribute('data-gmt-modal', ''); bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true'); bg.setAttribute('dir', 'rtl');
     bg.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,18,25,.6);display:flex;align-items:center;justify-content:center;padding:12px;font-family:' + FONT;
     var btn = 'font:inherit;font-weight:800;font-size:14px;border-radius:12px;padding:11px 14px;border:1px solid #e5e7eb;cursor:pointer;';
     bg.innerHTML =

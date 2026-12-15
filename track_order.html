@@ -207,7 +207,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-endpoint.js?v=20261124b3"></script>
 <script src="gmt-shipping-offices.js?v=20261213a109"></script>
 <script src="gmt-mufti-live.js?v=20261207a64"></script><!-- (TASK-0223) حالة شحنة المفتي الحيّة -->
-  <script src="gmt-staff.js?v=20261215b135"></script>
+  <script src="gmt-staff.js?v=20261215b142"></script>
 
 
     <!-- المرحلة 1: شاشة الترحيب -->
@@ -977,6 +977,17 @@ window.trkContactBranch = trkContactBranch;
   window.GMTSound&&GMTSound.play('truck');}catch(e){}}
 /* (11 ت١) فوراً مع ظهور الشاحنة (لا بعد ٤٢٠مس): يُشغَّل في الحال إن سمح المتصفّح، وإلا عند أوّل لمسة (قيدٌ من المتصفّح لا نملك تجاوزه) */
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();</script>
+<script>/* GMT_PUBLIC_EMOJI_GUARD — واجهات عامة بلا رموز تعبيرية؛ يحوّل النص المرئي إلى أيقونات GMT حيث تتوفر، ويحذفها من السمات النصية. */
+(function(){
+  var RX=/[\u{1F300}-\u{1FAFF}\u2600-\u2604\u2607-\u262F\u2638-\u27BF\u2B50\u2B55\u2B06\u2B07\u23F0\u23F3\u231A\u231B\u2139][\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]*/gu;
+  var ATTR=['title','placeholder','aria-label','alt'];
+  function attr(el){if(!el||el.nodeType!==1||el.closest&&el.closest('[data-keep-emoji]'))return;ATTR.forEach(function(k){if(el.hasAttribute(k)){var v=el.getAttribute(k),n=v.replace(RX,'').replace(/\s{2,}/g,' ').trim();if(n!==v)el.setAttribute(k,n);}});}
+  function text(n){if(!n||n.nodeType!==3)return;var p=n.parentElement;if(!p||/^(SCRIPT|STYLE|TEXTAREA|TITLE|NOSCRIPT|CODE|PRE|SVG|OPTION)$/.test(p.tagName)||p.closest('[data-keep-emoji],.gmt-ei'))return;try{if(window.GMTIcon&&GMTIcon.cleanEmoji){GMTIcon.cleanEmoji(n);return;}}catch(_){}var v=n.nodeValue,z=v.replace(RX,'');if(z!==v)n.nodeValue=z;}
+  function clean(root){if(!root)return;if(root.nodeType===3){text(root);return;}if(root.nodeType!==1&&root!==document.body)return;attr(root);if(root.querySelectorAll){root.querySelectorAll('*').forEach(attr);}var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),a=[],x;while(x=w.nextNode())a.push(x);a.forEach(text);}
+  function boot(){clean(document.body);try{new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='characterData')text(m.target);else if(m.type==='attributes')attr(m.target);else m.addedNodes.forEach(clean);});}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTR});}catch(_){}}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+</script>
 </body>
 </html>
 

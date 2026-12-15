@@ -152,7 +152,7 @@
         (fixCount ? '<button type="button" class="chip" data-fix-filter style="border:0;cursor:pointer;font:inherit">يحتاج إصلاح ' + fixCount + '</button>' : '') +
         (S.rec.details.sources ? '<span class="chip">' + S.rec.details.sources.map(function (s) { return esc(s.label); }).join(' · ') + '</span>' : '') +
         unkHtml() + logHtml();
-      var fixBtn = $('[data-fix-filter]'); if (fixBtn) fixBtn.onclick = function () { S.f = 'fix'; paint(); };
+      var fixBtn = $('[data-fix-filter]'); if (fixBtn) fixBtn.onclick = function () { S.f = 'fix'; var sel = $('[data-f]'); if (sel) sel.value = 'fix'; paint(); };
     }
     /* (POS-F21 · seq A1722) باركودات انمسحت بالنقطة ومو معروفة ⇐ الأدمن بيعرّفها (منتج جديد أو باركود لمنتج موجود) */
     function unkHtml() {

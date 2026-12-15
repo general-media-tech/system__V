@@ -664,7 +664,7 @@
       sessionStorage.setItem('gmt_snd_unlock_shown', '1');
       var b = document.createElement('button');
       b.id = 'gmt-snd-unlock'; b.type = 'button'; b.setAttribute('data-nosound', '');
-      b.textContent = '🔈 فعّل الصوت';
+      b.textContent = 'فعّل الصوت';
       b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:2147482000;border:0;border-radius:999px;background:#0f172a;color:#fff;padding:9px 18px;font:700 13px Cairo,Tahoma,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer';
       b.onclick = function () {
         try { var c = ensure(); if (c) c.resume().then(function () { unlocked = true; play('pop', { force: true }); }).catch(function () {}); } catch (_) {}

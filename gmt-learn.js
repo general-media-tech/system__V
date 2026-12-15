@@ -324,7 +324,7 @@
     css();
     var old = doc.getElementById('gl-lib'); if (old) old.remove();
     var L = lessons(), done = doneSet(), tr = inTraining();
-    var w = doc.createElement('div'); w.className = 'gl-lib'; w.id = 'gl-lib'; w.setAttribute('data-full', '1'); w.setAttribute('data-keep-fab', '1');
+    var w = doc.createElement('div'); w.className = 'gl-lib'; w.id = 'gl-lib'; w.setAttribute('data-gmt-modal', ''); w.setAttribute('data-full', '1'); w.setAttribute('data-keep-fab', '1');
     var page = (L.page || doc.title || '').toString();
     w.innerHTML = '<div class="gl-lib-box" role="dialog" aria-label="الدروس">' +
       '<div class="gl-lib-h"><span style="font-size:22px">📘</span><b>الدروس — خطوة بخطوة</b><button class="gl-x" data-a="x">✕</button></div>' +
@@ -342,12 +342,14 @@
         (global.GMTGuide && GMTGuide.__index ? '<button data-a="btns">🔘 دليل الأزرار</button>' : '') +
         (global.GMTGuide && GMTGuide.tour ? '<button data-a="slides">🎬 الشاشات التعريفيّة</button>' : '') +
       '</div></div>';
+    function close() { if (w.parentNode) w.remove(); }
+    w._gmtClose = close;
     doc.body.appendChild(w);
     w.addEventListener('click', function (e) {
-      if (e.target === w) { w.remove(); return; }
+      if (e.target === w) { close(); return; }
       var b = e.target.closest && e.target.closest('[data-a],[data-k]'); if (!b) return;
-      if (b.hasAttribute('data-k')) { w.remove(); begin(L[+b.getAttribute('data-k')]); return; }
-      var a = b.getAttribute('data-a'); w.remove();
+      if (b.hasAttribute('data-k')) { close(); begin(L[+b.getAttribute('data-k')]); return; }
+      var a = b.getAttribute('data-a'); close();
       if (a === 'train') { if (tr) GMTSandbox.exit(); else GMTSandbox.enter(); }
       else if (a === 'hints') GMTHints.tour();
       else if (a === 'btns') GMTGuide.__index('btns');

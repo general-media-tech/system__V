@@ -1290,7 +1290,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b135"></script>
+<script src="gmt-staff.js?v=20261215b142"></script>
 <script src="gmt-custledger.js?v=20261127b47"></script>
 <script src="gmt-quotes.js?v=20261207a56"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
@@ -12775,7 +12775,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b135"></script>
+<script src="gmt-whatsnew.js?v=20261215b142"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
@@ -13088,6 +13088,9 @@ async function openWarrantyForInvoice(){
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncAdminMenu();});
 })(typeof window !== 'undefined' ? window : globalThis);
 
+</script>
+<script>/* GMT_EMOJI_ATTRIBUTE_GUARD — تنظيف السمات النصية التي لا يحوّلها gmt-icons تلقائياً. */
+(function(){var RX=/[\u{1F300}-\u{1FAFF}\u2600-\u2604\u2607-\u262F\u2638-\u27BF\u2B50\u2B55\u2B06\u2B07\u23F0\u23F3\u231A\u231B\u2139][\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]*/gu, A=['title','placeholder','aria-label','alt'];function clean(e){if(!e||e.nodeType!==1||e.closest&&e.closest('[data-keep-emoji]'))return;A.forEach(function(k){if(e.hasAttribute(k)){var v=e.getAttribute(k),n=v.replace(RX,'').replace(/\s{2,}/g,' ').trim();if(n!==v)e.setAttribute(k,n);}});}function boot(){clean(document.body);document.querySelectorAll('*').forEach(clean);try{new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes')clean(m.target);else m.addedNodes.forEach(function(n){if(n.nodeType===1){clean(n);n.querySelectorAll&&n.querySelectorAll('*').forEach(clean);}});});}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:A});}catch(_){}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();})();
 </script>
 </body>
 </html>

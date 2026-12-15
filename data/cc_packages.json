@@ -1820,6 +1820,136 @@
    ],
    "at": "2026-12-15T14:49:26+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0046-P-SH-65121de",
+   "plan": {
+    "code": "SH",
+    "name": "المكوّنات المشتركة"
+   },
+   "items": [
+    "SH-D10a",
+    "SH-D10b",
+    "SH-D15a",
+    "SH-D15b",
+    "SH-D15c",
+    "SH-D15d",
+    "SH-D15e",
+    "SH-D15f",
+    "SH-D15g",
+    "SH-X04",
+    "SH-X05",
+    "SH-X06",
+    "SH-X07",
+    "SH-X08",
+    "SH-X09"
+   ],
+   "baseline": "65121de",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "admin_pos.html",
+    "bridge.html",
+    "gmt-browser.js",
+    "gmt-learn.js",
+    "gmt-phomemo.js",
+    "gmt-scan.js",
+    "gmt-sound.js",
+    "gmt-sticker.js",
+    "guarantee.html",
+    "hiring.html",
+    "inventory.html",
+    "orders.html",
+    "pos.html",
+    "purchase.html",
+    "search.html",
+    "site.html",
+    "store.html",
+    "tests/harness/t_modal_small_screen.js",
+    "tests/harness/t_no_emoji_icons.js",
+    "tests/harness/t_sound_unlock.js",
+    "tests/harness/t_tool_charter.js",
+    "track_order.html"
+   ],
+   "at": "2026-12-15T15:00:20+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0046-P-SH-65121de",
+   "plan": {
+    "code": "SH",
+    "name": "المكوّنات المشتركة"
+   },
+   "items": [
+    "SH-D10a",
+    "SH-D10b",
+    "SH-D15a",
+    "SH-D15b",
+    "SH-D15c",
+    "SH-D15d",
+    "SH-D15e",
+    "SH-D15f",
+    "SH-D15g",
+    "SH-X04",
+    "SH-X05",
+    "SH-X06",
+    "SH-X07",
+    "SH-X08",
+    "SH-X09"
+   ],
+   "baseline": "65121de",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "admin_pos.html",
+    "bridge.html",
+    "gmt-browser.js",
+    "gmt-learn.js",
+    "gmt-phomemo.js",
+    "gmt-scan.js",
+    "gmt-sound.js",
+    "gmt-sticker.js",
+    "guarantee.html",
+    "hiring.html",
+    "inventory.html",
+    "orders.html",
+    "pos.html",
+    "purchase.html",
+    "search.html",
+    "site.html",
+    "store.html",
+    "tests/harness/t_modal_small_screen.js",
+    "tests/harness/t_no_emoji_icons.js",
+    "tests/harness/t_sound_unlock.js",
+    "tests/harness/t_tool_charter.js",
+    "track_order.html"
+   ],
+   "at": "2026-12-15T15:00:28+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0048-P-POS-65121de",
+   "plan": {
+    "code": "POS",
+    "name": "نقطة البيع"
+   },
+   "items": [
+    "POS-S01m",
+    "POS-S01n"
+   ],
+   "baseline": "65121de",
+   "state": "review",
+   "note": "Requires architecture review — بدّه مراجعة الجلسة — حذف دوال/عناصر أو تعارض دمج",
+   "merged": [
+    "admin_pos.html",
+    "gmt-cashstmt.js",
+    "gmt-staff.js",
+    "tests/harness/t_cash_statement.js",
+    "tests/harness/t_pos_branch_page.js",
+    "tests/harness/t_pos_cash_feed.js"
+   ],
+   "at": "2026-12-15T15:12:58+00:00",
+   "session": ""
   }
  ]
 }
