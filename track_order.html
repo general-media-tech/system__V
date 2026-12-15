@@ -309,6 +309,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                     <div><span class="text-[9px] font-black text-emerald-700 block mb-1">📍 وجهة الشحنة</span>
                          <p id="res-dest" class="text-xs font-black text-gray-800">—</p></div>
                 </div>
+                <p id="res-live" class="hidden text-[11px] font-bold text-emerald-800 mb-2" aria-live="polite"></p>
                 <!-- ══ طلبك ١٠٠ (2026-10-03): «تواصل مع فرع الاستلام ⇒ واتساب
                      برسالةٍ فيها اسم المستلم ورقم التتبّع».
                      لماذا يهمّ: الزبون يصل إلى مكتب الشحن ولا يعرف ماذا يقول،
@@ -808,6 +809,15 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                وكتابة المفتي الحيّة تبقى بجانب المرحلة الحاليّة (seq 153). */
             const ML = window.GMTMuftiLive;
             const mk = (ML && mufti && mufti.ok && mufti.found) ? ML.cls(mufti) : null;
+            /* (ORD-F12a) حالة سات/بابل المحفوظة من الفحص الموجود — بلا طلب شبكة جديد وبلا كشف بيانات المستلم. */
+            let clRaw = o.carrier_live;
+            if (typeof clRaw === 'string') { try { clRaw = JSON.parse(clRaw); } catch (_) { clRaw = null; } }
+            const cl = (!muftiOrder && clRaw && typeof clRaw === 'object' && clRaw.cls && (clRaw.provider === 'sat' || clRaw.provider === 'babel')) ? clRaw : null;
+            if (cl && o.status === 'shipped') {
+                if (cl.cls === 'got') currentStepIndex = 5;
+                else if (cl.cls === 'branch') currentStepIndex = Math.max(currentStepIndex, 4);
+                else if (cl.cls === 'road') currentStepIndex = Math.max(currentStepIndex, (Number(cl.level) || 0) >= 2 ? 3 : 2);
+            }
             /* المفتي: ١ استلمها الفرع المرسل ⇒ تم الشحن · ٢ على الطريق وقيد النقل ⇒ في الطريق · ٣ وصلت فرع الوجهة ⇒ وصلت · ٤ سُلّمت ⇒ تم الاستلام */
             if (mk === 'got') currentStepIndex = 5;
             else if (mk === 'branch') currentStepIndex = Math.max(currentStepIndex, 4);
@@ -819,13 +829,16 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             const shipped = ['shipped','delivered','completed','returned'].includes(o.status);
             const shipBox = document.getElementById('res-ship');
             if (shipBox) shipBox.classList.toggle('hidden', !shipped);
+            if (!shipped) { const liveLine = document.getElementById('res-live'); if (liveLine) { liveLine.textContent = ''; liveLine.classList.add('hidden'); } }
             if (shipped) {
                 const setT = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
                 setT('res-company', o.shipping_company || '—');
                 setT('res-dest', o.address || '—');
+                const liveLine = document.getElementById('res-live');
+                if (liveLine) { if (cl && cl.status) { liveLine.textContent = 'حالة الشحنة لدى ' + (o.shipping_company || 'شركة الشحن') + ': ' + cl.status; liveLine.classList.remove('hidden'); } else { liveLine.textContent = ''; liveLine.classList.add('hidden'); } }
                 // مؤقّت الوصول — نفس نافذة رسالة الواتساب، تُحسَب بـ`GMTEta` (ن٢)
                 const etaBox = document.getElementById('res-eta');
-                const inTransit = o.status === 'shipped' && o.shipped_at && !isMuftiShip;
+                const inTransit = o.status === 'shipped' && o.shipped_at && !isMuftiShip && !cl;
                 if (etaBox) etaBox.classList.toggle('hidden', !inTransit);
                 if (inTransit) {
                     /* ══ طلبك ن٢ (2026-10-03): المدّة من `GMTEta` لا أرقاماً ثابتة ══

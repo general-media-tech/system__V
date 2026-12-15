@@ -1,0 +1,22 @@
+// ORD-F07a — اختبارات نقية لملفّ خصائص شركات الشحن.
+const assert = require('node:assert/strict');
+const P = require('../../gmt-carrier-profile.js');
+let pass=0; const ok=(v,m)=>{assert.ok(v,m);pass++;}; const eq=(a,b,m)=>{assert.deepEqual(a,b,m);pass++;};
+eq(P.readers(),['القدموس','مسارات'],'قارئا الإيصالات غير المفتي وبالترتيب');
+eq(P.readerKinds(),{mufti:'المفتي',qadmous:'القدموس',masarat:'مسارات'},'أنواع القرّاء');
+eq(P.transferBase(),['المفتي','القدموس','مسارات'],'الشركات الأساسية للحوالة');
+eq(P.defaultFromKeys(),{'القدموس':'orders_default_ship_from_qadmous','مسارات':'orders_default_ship_from_masarat'},'مفاتيح الفروع الافتراضية');
+eq(P.names(),['المفتي','سات','بابل','القدموس','مسارات','هافال','الرافدين','شوفير'],'ترتيب الشركات يطابق CO_LIST');
+eq(P.liveOf('SAT Cargo'),'sat','كشف SAT Cargo');
+eq(P.liveOf('سات كارغو'),'sat','كشف سات كارغو');
+eq(P.liveOf('مفتي'),'mufti','كشف اسم المفتي المختصر');
+eq(P.liveOf('بابل اكسبرس'),'babel','كشف بابل اكسبرس');
+eq(P.liveOf('القدموس'),null,'القدموس بلا تتبع حي');
+eq(P.get('شركة غريبة'),{name:'شركة غريبة',live:null,reader:null,transfer:false,defaultFromKey:null},'شركة مجهولة آمنة');
+ok(P.isDriver('شوفير'),'شوفير مصنّف سائقاً'); ok(!P.isDriver('سات'),'سات ليست سائقاً');
+const l=P.list(); l[0].name='تغيير خارجي'; l[0].transfer=false; ok(P.get('المفتي').name==='المفتي' && P.get('المفتي').transfer,'list تعيد نسخاً لا تكشف الجدول');
+const g=P.get('المفتي'); g.name='تغيير'; ok(P.get('المفتي').name==='المفتي','get يعيد نسخة مستقلة');
+const n=P.names(); n.pop(); ok(P.names().length===8,'names لا تكشف المصفوفة الداخلية');
+const d=P.defaultFromKeys(); d['القدموس']='bad'; ok(P.defaultFromKeys()['القدموس']==='orders_default_ship_from_qadmous','defaultFromKeys نسخة مستقلة');
+const m=P.readerKinds(); m.mufti='x'; ok(P.readerKinds().mufti==='المفتي','readerKinds نسخة مستقلة');
+console.log(`ALL PASS (${pass})`);

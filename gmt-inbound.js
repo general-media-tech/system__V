@@ -15,9 +15,10 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
   function providerOf(co) {
+    if (g.GMTCarrierProfile) return g.GMTCarrierProfile.liveOf(co);
     var c = String(co || '');
     if (/مفت/.test(c)) return 'mufti';
-    if (/(^|\s)(سات|sat)(\s|$)|sat[ -]?cargo/i.test(c)) return 'sat';
+    if (/(^|\s)(سات|sat)(\s|$)|sat[ -]?cargo|سات كارغو/i.test(c)) return 'sat';
     if (/بابل|babel/i.test(c)) return 'babel';
     return null;
   }
@@ -101,7 +102,8 @@
   function freeStale(x) { return staleL(freeLive(x), freeBucket(x)); }
   function uid() { try { if (g.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (_) {} return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
   function whoNow() { try { return (g.GMTRole && GMTRole.name && GMTRole.name()) || localStorage.getItem('gmt_operator_name') || ''; } catch (_) { return ''; } }
-  var CO_LIST = ['المفتي', 'سات', 'بابل', 'القدموس', 'مسارات', 'هافال', 'الرافدين', 'شوفير'];
+  /* (ORD-F07b2) قائمة الشركات من ملفّ الشركة الواحد. */
+  var CO_LIST = g.GMTCarrierProfile ? g.GMTCarrierProfile.names() : ['المفتي', 'سات', 'بابل', 'القدموس', 'مسارات', 'هافال', 'الرافدين', 'شوفير'];
   /* (ORD-F31) سؤال الشركة بالرقم — المفتي بيرجّع المرسل (desc) ومكتبه (info) ومكتب الوجهة (receiver.info) · نفس GMTMuftiLive تبع إدخال الأوردر */
   async function lookupSender(num, company, ph4) {
     try {
@@ -383,7 +385,8 @@
   }
   async function moreFree(id) {
     var x = freeOf(id); if (!x) return;
-    var k = await GMTAsk.choose('خيارات الشحنة', { title: '⋮ خيارات', choices: [{ k: 'edit', t: '✏️ تعديل المرسل / السبب / الفرع' }, { k: 'num', t: '✏️ تغيير رقم التتبّع / الشركة' }, { k: 'fee', t: Number(x.fee_usd) > 0 ? '💵 تعديل الأجرة (' + Number(x.fee_usd) + '$)' : '💵 أجرة الشحن دفعناها نحنا' }, { k: 'recv', t: '✅ استلمتها' }, { k: 'void', t: '🗑️ إلغاء (انسجّلت غلط)' }] });
+    var k = await GMTAsk.choose('خيارات الشحنة', { title: '⋮ خيارات', choices: [{ k: 'log', t: '📜 المراسلات' }, { k: 'edit', t: '✏️ تعديل المرسل / السبب / الفرع' }, { k: 'num', t: '✏️ تغيير رقم التتبّع / الشركة' }, { k: 'fee', t: Number(x.fee_usd) > 0 ? '💵 تعديل الأجرة (' + Number(x.fee_usd) + '$)' : '💵 أجرة الشحن دفعناها نحنا' }, { k: 'recv', t: '✅ استلمتها' }, { k: 'void', t: '🗑️ إلغاء (انسجّلت غلط)' }] });
+    if (k === 'log') return contactLog('free', id);
     if (k === 'edit') { try { if (await editFree(id)) refresh(null, true); } catch (e) { try { showToast('⚠️ ' + e.message, 'err'); } catch (_) {} } return; }
     if (k === 'num') { try { if (await numFree(id, null)) refresh(null, true); } catch (e) { try { showToast('⚠️ ' + e.message, 'err'); } catch (_) {} } return; }
     if (k === 'fee') return feeFree(id);
@@ -490,7 +493,7 @@
   async function askNumber(def, title) {
     if (!g.GMTAsk || !GMTAsk.form) return null;
     return GMTAsk.form(title || 'رقم إيصال الشحن', { title: '🚚 إيصال الشحن', okText: '✅ اربط', fields: [
-      { k: 'company', label: 'شركة الشحن', options: ['المفتي', 'سات', 'بابل', 'القدموس', 'مسارات', 'هافال', 'الرافدين', 'شوفير'].map(function (c) { return { v: c, t: c }; }), value: (def && def.company) || 'المفتي' },
+      { k: 'company', label: 'شركة الشحن', options: CO_LIST.map(function (c) { return { v: c, t: c }; }), value: (def && def.company) || 'المفتي' },
       { k: 'number', label: 'رقم الإيصال / التتبّع', value: (def && def.number) || '', dir: 'ltr' }, P4_FIELD(def && def.phone4)] });
   }
   async function linkFile(invId, file) {
@@ -637,6 +640,45 @@
     var more = Array.isArray(it) && it.length > 3 ? ' +' + (it.length - 3) : '';
     return names ? names + more : ((Number(x.items_count) || 0) + ' صنف · ' + (Number(x.total_qty) || 0) + ' قطعة');
   }
+  /* (ORD-F45c) سطر إيصال واضح داخل البطاقة ويحافظ على مستمع فتح الإيصال القائم. */
+  function rcptLineHTML(attr, id, n, path) {
+    var thumb = path && !/\.pdf$/i.test(String(path)) ? '<img data-in-thumb="' + esc(path) + '" alt="" width="40" height="40" style="width:40px;height:40px;object-fit:cover;border-radius:6px;display:none;vertical-align:middle;margin-left:6px">' : '';
+    var count = Number(n) > 1 ? ' (' + Number(n) + ')' : '';
+    return '<button type="button" ' + attr + '="' + esc(id) + '" data-in-rcpt-line class="w-full flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 py-2 px-3 text-[11px] font-black">' + thumb + '🧾 إيصال الشحن مرفق' + count + ' — اعرضه</button>';
+  }
+  /* (ORD-F45d) صور الإيصالات: تحميل عند الظهور فقط، حدّ ٤ طلبات، ولا نخزّن روابط موقّعة. */
+  var THUMB = Object.create(null), THUMB_PENDING = Object.create(null), THUMB_QUEUE = [], THUMB_ACTIVE = 0, THUMB_OBSERVER = null;
+  function pumpThumbs() {
+    while (THUMB_ACTIVE < 4 && THUMB_QUEUE.length) {
+      var job = THUMB_QUEUE.shift(); THUMB_ACTIVE++;
+      (async function (j) {
+        try {
+          var url = THUMB[j.path];
+          if (!url) { url = await g.GMTPoDocs.urlOf(j.path); if (!url) throw new Error('no url'); THUMB[j.path] = url; }
+          j.images.forEach(function (img) { if (img && img.isConnected) { img.src = url; img.style.display = ''; } });
+        } catch (_) { /* تبقى الصورة مخفية عند الفشل */ }
+        finally { delete THUMB_PENDING[j.path]; THUMB_ACTIVE--; pumpThumbs(); }
+      })(job);
+    }
+  }
+  function watchReceiptThumbs() {
+    if (THUMB_OBSERVER) { try { THUMB_OBSERVER.disconnect(); } catch (_) {} THUMB_OBSERVER = null; }
+    if (typeof g.IntersectionObserver !== 'function') return;
+    var imgs = Array.prototype.slice.call(doc.querySelectorAll('#section-inbound img[data-in-thumb],#section-intrf img[data-in-thumb],#section-infree img[data-in-thumb]'));
+    if (!imgs.length) return;
+    THUMB_OBSERVER = new g.IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var img = entry.target, path = img.getAttribute('data-in-thumb');
+        try { THUMB_OBSERVER.unobserve(img); } catch (_) {}
+        if (!path) return;
+        if (THUMB[path]) { img.src = THUMB[path]; img.style.display = ''; return; }
+        if (THUMB_PENDING[path]) { THUMB_PENDING[path].images.push(img); return; }
+        THUMB_PENDING[path] = { path: path, images: [img] }; THUMB_QUEUE.push(THUMB_PENDING[path]); pumpThumbs();
+      });
+    }, { rootMargin: '200px' });
+    imgs.forEach(function (img) { THUMB_OBSERVER.observe(img); });
+  }
   function cardHTML(x) {
     var b = bucketOf(x), L = liveOf(x), lv = b === 'wait' ? 1 : b === 'road' ? 2 : 3;
     var url = null; try { if (x.tracking_number && g.GMTOffices && GMTOffices.trackUrlOf) url = GMTOffices.trackUrlOf(x.shipping_company, x.tracking_number); } catch (_) {}
@@ -650,8 +692,8 @@
       x.tracking_number ? (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener" class="' + IB + ' bg-white border border-gray-200 text-gray-700 hover:bg-gray-50" title="تتبّع الشحنة بموقع الشركة">' + lucI('map-pin') + '</a>' : '')
         : icoBtn('data-inbound-num', id, 'bg-amber-50 border border-amber-200 text-amber-600 hover:bg-amber-100', 'بلا رقم تتبّع — اكتبه بإيدك', lucI('search-x')),
       x.tracking_number ? icoBtn('data-inbound-msg', id, 'bg-white border border-gray-200 text-gray-600 hover:text-red-600', 'فرع شركة الشحن (الوجهة)', '🏢') : '',
+      x.tracking_number ? icoBtn('data-inbound-branch', id, b === 'arr' ? 'bg-red-50 border border-red-300 text-red-700' : 'bg-white border border-gray-200 text-gray-600', 'بلّغ فرعنا المستلم', '📣') : '',
       '<button type="button" data-inbound-fee="' + esc(id) + '" class="h-10 px-2.5 ' + (Number(x.ship_fee_usd) > 0 ? 'bg-emerald-50 border border-emerald-200 text-emerald-700' : 'bg-amber-50 border border-amber-200 text-amber-800') + ' rounded-xl flex items-center justify-center text-[11px] font-black shrink-0" title="أجرة الشحن (تكاليف على المنتجات) — اكتبها أو عدّلها">💵 ' + (Number(x.ship_fee_usd) > 0 ? 'أجرة ' + esc(Number(x.ship_fee_usd)) + '$ ✏️' : 'أجرة الشحن') + '</button>',
-      nd ? icoBtn('data-inbound-docs', id, 'bg-amber-50 border border-amber-200 text-amber-600 hover:bg-amber-100', 'عرض إيصال الشحن والمستندات (' + nd + ')', rcptI()) : '',
       b === 'wait' ? '<button type="button" data-inbound-recv="' + esc(id) + '" class="h-10 px-2.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-center text-emerald-700 text-[11px] font-black shrink-0" title="وصلت بدون شركة شحن (باليد) — تأكيد الاستلام">✅ استلمناها</button>' : '',
       icoBtn('data-inbound-more', id, 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-lg font-black leading-none', 'خيارات أخرى: المراسلات · تغيير الرقم · الفاتورة', '⋮')
     ];
@@ -668,6 +710,7 @@
       '<div class="text-[11px] text-gray-500 mb-4 pt-3 border-t border-gray-50 space-y-1">' +
         '<div class="font-bold">' + esc(itemsLine(x)) + '</div>' +
         '<p>📍 الوجهة: <span style="font-weight:900">' + esc(brName(x.dest_branch)) + '</span>' + (rcv ? ' — ' + esc(rcv) : '') + '</p>' +
+        (nd ? rcptLineHTML('data-inbound-docs', id, nd, null) : '') +
         (x.shipping_company ? '<p>🏭 ' + (snd ? 'من: ' + esc(snd) + ' — ' : '') + '<span class="text-orange-500">' + esc(x.shipping_company) + '</span></p>' : '') +
         (x.tracking_number ? '<p class="text-yellow-700 font-black" dir="rtl">🔖 <span dir="ltr">' + esc(x.tracking_number) + '</span></p>' : '<p class="text-amber-700 font-black">🕓 بانتظار الشحن — لمّا يبعتها المورّد حطّ إيصال الشحن (الماسح بيقرا الرقم)</p>') +
         (poStale(x) ? '<p data-inbound-stale class="text-orange-700 font-black">⚠️ ما تحرّكت عند الشركة من ' + poStale(x) + ' يوم — راسل مكتب الوجهة أو تأكّد من الرقم</p>' : '') +
@@ -742,7 +785,7 @@
         : icoBtn('data-trf-num', id, 'bg-amber-50 border border-amber-200 text-amber-600 hover:bg-amber-100', 'بلا رقم تتبّع — اكتبه بإيدك', lucI('search-x')),
       !hasN ? '<a href="pos.html?go=incoming" data-trf-recv class="h-10 px-2.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-center text-emerald-700 text-[11px] font-black shrink-0" title="وصلت بدون شركة شحن (باليد) — تأكيد الاستلام بنقطة البيع">✅ استلمناها</a>' : '',
       hasN ? icoBtn('data-trf-msg', id, 'bg-white border border-gray-200 text-gray-600 hover:text-red-600', 'فرع شركة الشحن (الوجهة)', '🏢') : '',
-      sh && sh.doc_path ? icoBtn('data-trf-doc', id, 'bg-amber-50 border border-amber-200 text-amber-600 hover:bg-amber-100', 'عرض إيصال الشحن', rcptI()) : '',
+      hasN ? icoBtn('data-trf-branch', id, b === 'arr' ? 'bg-red-50 border border-red-300 text-red-700' : 'bg-white border border-gray-200 text-gray-600', 'بلّغ فرعنا المستلم', '📣') : '',
       sh ? (fee ? '<button type="button" data-trf-fee="' + esc(id) + '" data-trf-fee-done class="h-10 px-2.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-center text-emerald-700 text-[11px] font-black shrink-0" title="أجرة الشحن مسجّلة مصروف على ' + esc(to) + ' — اضغط لتعدّلها">💵 أجرة ' + esc(fee) + '$ ⇐ مصروف ' + esc(to) + ' ✏️</button>'
         : '<button type="button" data-trf-fee="' + esc(id) + '" class="h-10 px-2.5 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-center text-amber-800 text-[11px] font-black shrink-0" title="أجرة الشحن ⇐ مصروف على ' + esc(to) + '">💵 أجرة الشحن</button>') : '',
       icoBtn('data-trf-more', id, 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-lg font-black leading-none', 'خيارات أخرى: المراسلات · تغيير الرقم', '⋮')
@@ -757,6 +800,7 @@
       '<div class="text-[11px] text-gray-500 mb-4 pt-3 border-t border-gray-50 space-y-1">' +
         ((x.title || x.note) ? '<div class="font-bold">' + esc(String(x.title || x.note).slice(0, 140)) + '</div>' : '') +
         '<p>📍 الوجهة: <span style="font-weight:900">' + esc(to) + '</span>' + (rcv ? ' — ' + esc(rcv) : '') + '</p>' +
+        (sh && sh.doc_path ? rcptLineHTML('data-trf-doc', id, 1, sh.doc_path) : '') +
         (sh && sh.shipping_company ? '<p>🏭 ' + (snd ? 'من: ' + esc(snd) + ' — ' : '') + '<span class="text-orange-500">' + esc(sh.shipping_company) + '</span></p>' : '') +
         (hasN ? '<p class="text-yellow-700 font-black">🔖 <span dir="ltr">' + esc(sh.tracking_number) + '</span></p>' : '<p class="text-amber-700 font-black">🕓 بانتظار الشحن — إذا انبعت مع شركة شحن حطّ الإيصال (الماسح بيقرا الرقم)</p>') +
         (trStale(x) ? '<p data-inbound-stale class="text-orange-700 font-black">⚠️ ما تحرّكت عند الشركة من ' + trStale(x) + ' يوم — راسل مكتب الوجهة</p>' : '') +
@@ -775,7 +819,7 @@
       hasN ? (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener" class="' + IB + ' bg-white border border-gray-200 text-gray-700 hover:bg-gray-50" title="تتبّع الشحنة بموقع الشركة">' + lucI('map-pin') + '</a>' : '')
         : icoBtn('data-free-num', id, 'bg-amber-50 border border-amber-200 text-amber-600 hover:bg-amber-100', 'بلا رقم تتبّع — اكتبه بإيدك', lucI('search-x')),
       hasN ? icoBtn('data-free-msg', id, 'bg-white border border-gray-200 text-gray-600 hover:text-red-600', 'فرع شركة الشحن (الوجهة)', '🏢') : '',
-      x.doc_path ? icoBtn('data-free-doc', id, 'bg-amber-50 border border-amber-200 text-amber-600 hover:bg-amber-100', 'عرض إيصال الشحن', rcptI()) : '',
+      hasN ? icoBtn('data-free-branch', id, b === 'arr' ? 'bg-red-50 border border-red-300 text-red-700' : 'bg-white border border-gray-200 text-gray-600', 'بلّغ فرعنا المستلم', '📣') : '',
       x.sender_phone ? '<a href="tel:' + esc(x.sender_phone) + '" class="' + IB + ' bg-white border border-gray-200 text-gray-700 hover:bg-gray-50" title="اتّصل بالمرسل">📞</a>' : '',
       /* (ORD-F39 · A1413 «شو في شغلات موجوده في الاوردرات … نحتاجه») واتساب للمرسل — متل زرّ الزبون بالأوردر */
       x.sender_phone ? '<a href="' + esc(waOf(x.sender_phone, 'مرحباً، معكم من مجموعة ميديا تيك.\nبخصوص الشحنة اللي بعتّوها إلنا' + (x.tracking_number ? ' (إيصال ' + (x.shipping_company || '') + ' ' + x.tracking_number + ')' : '') + ':\n')) + '" target="_blank" rel="noopener" data-free-wa="' + esc(id) + '" class="' + IB + ' bg-green-50 border border-green-200 text-green-700 hover:bg-green-100" title="واتساب للمرسل">💬</a>' : '',
@@ -792,6 +836,7 @@
       '<div class="text-[11px] text-gray-500 mb-4 pt-3 border-t border-gray-50 space-y-1">' +
         (x.note ? '<div class="font-bold">' + esc(String(x.note).slice(0, 140)) + '</div>' : '') +
         '<p>📍 الوجهة: <span style="font-weight:900">' + esc(brName(x.dest_branch)) + '</span>' + (rcv ? ' — ' + esc(rcv) : '') + '</p>' +
+        (x.doc_path ? rcptLineHTML('data-free-doc', id, 1, x.doc_path) : '') +
         (x.shipping_company ? '<p>🏭 <span class="text-orange-500">' + esc(x.shipping_company) + '</span></p>' : '') +
         (!hasN ? '<p class="text-amber-700 font-black">🕓 بانتظار الشحن — لمّا يبعتها حطّ الإيصال</p>' : '') +
         (st ? '<p data-inbound-stale class="text-orange-700 font-black">⚠️ ما تحرّكت عند الشركة من ' + st + ' يوم — راسل مكتب الوجهة</p>' : '') +
@@ -802,15 +847,16 @@
   async function moreMenu(kind, id) {
     var ch = kind === 'po'
       ? [{ k: 'log', t: '📜 المراسلات' }, { k: 'num', t: '✏️ تغيير رقم التتبّع / الشركة' }, { k: 'inv', t: '🧾 فتح فاتورة الشراء' }, { k: 'recv', t: '✅ تأكيد الاستلام' }]
-      : [{ k: 'num', t: '✏️ تغيير رقم التتبّع / الشركة' }, { k: 'recv', t: '✅ تأكيد الاستلام (نقطة البيع)' }];
+      : [{ k: 'log', t: '📜 المراسلات' }, { k: 'num', t: '✏️ تغيير رقم التتبّع / الشركة' }, { k: 'recv', t: '✅ تأكيد الاستلام (نقطة البيع)' }];
     var k = g.GMTAsk && GMTAsk.choose ? await GMTAsk.choose('خيارات الشحنة', { title: '⋮ خيارات', choices: ch }) : null;
     if (!k) return;
     if (kind === 'po') {
-      if (k === 'log') return contactLog(id);
+      if (k === 'log') return contactLog('po', id);
       if (k === 'num') { try { if (await linkFile(id, null)) refresh(null, true); } catch (er) { try { showToast('⚠️ ' + er.message, 'err'); } catch (_) {} } return; }
       if (k === 'inv') { location.href = 'purchase.html?inv=' + encodeURIComponent(id); return; }
       if (k === 'recv') return recvPurchase(id, null);
     } else {
+      if (k === 'log') return contactLog('trf', id);
       if (k === 'num') { try { if (await linkTrf(id, null)) refresh(null, true); } catch (er) { try { showToast('⚠️ ' + er.message, 'err'); } catch (_) {} } return; }
       if (k === 'recv') { location.href = 'pos.html?go=incoming'; }
     }
@@ -967,6 +1013,8 @@
       el.innerHTML = by[k].length ? by[k].map(cardHTML).join('') : '<p style="font-size:11.5px;color:#94a3b8;font-weight:700;padding:4px 2px">—</p>';
     });
     orderSections(fb);
+    /* (ORD-F45d) */
+    watchReceiptThumbs();
     try { if (g.lucide && lucide.createIcons) lucide.createIcons(); } catch (_) {}
     if (!_cardsBusy && g.GMTPoDocs && GMTPoDocs.loadCounts && !renderCards._docs) { renderCards._docs = 1; _cardsBusy = true; GMTPoDocs.loadCounts().then(function () { _cardsBusy = false; renderCards(); }).catch(function () { _cardsBusy = false; }); }
   }
@@ -1016,13 +1064,50 @@
     } catch (e) { try { showToast('⚠️ ' + ((e && e.message) || e), 'err'); } catch (_) {} }
     finally { if (btn) btn.disabled = false; }
   }
-  async function contactLog(id) {
-    var x = ROWS.find(function (y) { return String(y.id) === String(id); }); if (!x) return;
+  /* (ORD-F45b) رسالة جاهزة للفرع المستلم — لا رقم هاتف مفترض ولا إرسال تلقائي. */
+  function branchMsgText(kind, x) {
+    if (!x) return '';
+    var sh = kind === 'trf' ? trfShip(x) : x;
+    var dest = kind === 'trf' ? brName(x.to_branch, x.to_branch_name) : brName(x.dest_branch);
+    var co = (sh && sh.shipping_company) || '';
+    var no = (sh && sh.tracking_number) || '';
+    var lines = ['مرحبا، في شحنة جاية لعندكم بالفرع:', '🏢 الفرع: ' + dest, '🚚 الشركة: ' + (co || '—'), '🔖 رقم الإيصال: ' + (no || '—')];
+    if (kind === 'po') lines.push('🧾 فاتورة شراء: ' + (x.inv_number || '—') + ' · من ' + (x.supplier || '—'));
+    else if (kind === 'trf') lines.push('🔁 نقل: ' + (x.transfer_number || '—') + ' · من ' + brName(x.from_branch, x.from_branch_name));
+    else lines.push('👤 من: ' + (x.sender_name || '—'));
+    var live = kind === 'po' ? liveOf(x) : kind === 'trf' ? trfLive(x) : freeLive(x);
+    var stage = stageOf(live);
+    lines.push(stage === 'branch' || stage === 'got' ? '📍 وصلت لمكتب الشركة — روحوا استلموها' : '🕓 لسّا بالطريق — بلّغونا لمّا توصل');
+    lines.push('وبعد الاستلام أكّدوه من النظام. شكراً');
+    return lines.join('\n');
+  }
+  function branchMsg(kind, id) {
+    var x = kind === 'po' ? ROWS.find(function (y) { return String(y.id) === String(id); })
+      : kind === 'trf' ? TRF.find(function (y) { return String(y.id) === String(id); }) : freeOf(id);
+    if (!x) return;
+    var sh = kind === 'trf' ? trfShip(x) : x;
+    var txt = branchMsgText(kind, x), entity = kind === 'po' ? 'import_log' : kind === 'trf' ? 'branch_stock_transfers' : 'gmt_shipments';
+    var entityName = kind === 'po' ? (x.inv_number || '') : kind === 'trf' ? (x.transfer_number || '') : (x.sender_name || '');
+    var branch = kind === 'trf' ? brName(x.to_branch, x.to_branch_name) : brName(x.dest_branch);
+    try { if (typeof copyToClipboard === 'function') copyToClipboard(txt); } catch (_) {}
+    try { g.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); } catch (_) {}
+    try { g.GMTAudit && GMTAudit.log({ action: 'order_contact', entity: entity, entityId: String(id), entityName: entityName, field: 'branch', newValue: 'الفرع ' + branch, reason: txt.slice(0, 300), sovereign: false }); } catch (_) {}
+    try { showToast('📋 الرسالة منسوخة — اختار محادثة الفرع بواتساب', 'ok'); } catch (_) {}
+    return txt;
+  }
+  async function contactLog(kind, id) {
+    if (arguments.length === 1) { id = kind; kind = 'po'; }
+    if (kind !== 'po' && kind !== 'trf' && kind !== 'free') kind = 'po';
+    var entity = kind === 'po' ? 'import_log' : kind === 'trf' ? 'branch_stock_transfers' : 'gmt_shipments';
+    var x = kind === 'po' ? ROWS.find(function (y) { return String(y.id) === String(id); })
+      : kind === 'trf' ? TRF.find(function (y) { return String(y.id) === String(id); }) : freeOf(id);
+    if (!x) return;
+    var title = kind === 'po' ? (x.inv_number || '') : kind === 'trf' ? (x.transfer_number || '') : (x.sender_name || 'شحنة من شخص');
     var M = db(), rows = [];
-    try { var r = await fetch(M.url + '/rest/v1/gmt_audit?select=at,actor,action,field,new_value&entity=eq.import_log&entity_id=eq.' + encodeURIComponent(String(id)) + '&action=in.(order_contact,po_ship_link,po_doc_add)&order=at.desc&limit=100', { headers: hdr(M) }); if (r.ok) rows = await r.json(); } catch (_) {}
-    var lbl = { order_contact: '💬 مراسلة', po_ship_link: '🔗 انربط إيصال الشحن', po_doc_add: '📄 مستند' };
-    var t = rows.map(function (a) { return (lbl[a.action] || a.action) + ' ⇐ ' + (a.new_value || '—') + '\n   ' + new Date(a.at).toLocaleString('ar') + (a.actor ? ' · ' + a.actor : ''); });
-    try { GMTAsk.alert(t.length ? t.join('\n\n') : 'ما في مراسلات مسجّلة لهالشحنة لسّا.', { title: '📜 ' + (x.inv_number || '') + ' — المراسلات والسجلّ' }); } catch (_) {}
+    try { var r = await fetch(M.url + '/rest/v1/gmt_audit?select=at,actor,action,field,new_value&entity=eq.' + entity + '&entity_id=eq.' + encodeURIComponent(String(id)) + '&action=in.(order_contact,po_ship_link,po_doc_add)&order=at.desc&limit=100', { headers: hdr(M) }); if (r.ok) rows = await r.json(); } catch (_) {}
+    var lbl = { order_contact: '💬 مراسلة', po_ship_link: '🔗 انربط إيصال الشحن', po_doc_add: '📄 مستند', branch: '📣 تبليغ الفرع' };
+    var t = rows.map(function (a) { return (a.field === 'branch' ? lbl.branch : (lbl[a.action] || a.action)) + ' ⇐ ' + (a.new_value || '—') + '\n   ' + new Date(a.at).toLocaleString('ar') + (a.actor ? ' · ' + a.actor : ''); });
+    try { GMTAsk.alert(t.length ? t.join('\n\n') : 'ما في مراسلات مسجّلة لهالشحنة لسّا.', { title: '📜 ' + title + ' — المراسلات والسجلّ' }); } catch (_) {}
   }
   async function showDocs(id) { return rcptPo(id); }   /* (ORD-F32) نفس نافذة إيصال الأوردر */
 
@@ -1031,6 +1116,7 @@
     var b;
     if ((b = t.closest('[data-inbound-num]'))) { try { if (await linkFile(b.getAttribute('data-inbound-num'), null)) refresh(null, true); } catch (er) { try { showToast('⚠️ ' + er.message, 'err'); } catch (_) {} } return; }
     if ((b = t.closest('[data-inbound-msg]'))) { contactOffice(b.getAttribute('data-inbound-msg')); return; }
+    if ((b = t.closest('[data-inbound-branch]'))) { branchMsg('po', b.getAttribute('data-inbound-branch')); return; }
     if ((b = t.closest('[data-inbound-log]'))) { contactLog(b.getAttribute('data-inbound-log')); return; }
     if ((b = t.closest('[data-inbound-docs]'))) { rcptPo(b.getAttribute('data-inbound-docs')); return; }
     if ((b = t.closest('[data-inbound-fee]'))) { feePo(b.getAttribute('data-inbound-fee')); return; }
@@ -1041,6 +1127,7 @@
     var t = e.target && e.target.closest ? e.target : null; if (!t || !t.closest('#section-intrf')) return; var b;
     if ((b = t.closest('[data-trf-num]'))) { try { if (await linkTrf(b.getAttribute('data-trf-num'), null)) refresh(null, true); } catch (er) { try { showToast('⚠️ ' + er.message, 'err'); } catch (_) {} } return; }
     if ((b = t.closest('[data-trf-msg]'))) { contactTrfOffice(b.getAttribute('data-trf-msg')); return; }
+    if ((b = t.closest('[data-trf-branch]'))) { branchMsg('trf', b.getAttribute('data-trf-branch')); return; }
     if ((b = t.closest('[data-trf-fee]'))) { feeTrf(b.getAttribute('data-trf-fee')); return; }
     if ((b = t.closest('[data-trf-more]'))) { moreMenu('trf', b.getAttribute('data-trf-more')); return; }
     if ((b = t.closest('[data-trf-doc]'))) { var tx0 = TRF.find(function (y) { return String(y.id) === b.getAttribute('data-trf-doc'); }) || {}; rcptShp(SHP[b.getAttribute('data-trf-doc')], (tx0.transfer_number || '') + ' · نقل ' + brName(tx0.from_branch, tx0.from_branch_name) + ' ⇐ ' + brName(tx0.to_branch, tx0.to_branch_name), trfLive(tx0)); return; }
@@ -1050,6 +1137,7 @@
     if ((b = t.closest('[data-free-recv]'))) { recvFree(b.getAttribute('data-free-recv')); return; }
     if ((b = t.closest('[data-free-num]'))) { try { if (await numFree(b.getAttribute('data-free-num'), null)) refresh(null, true); } catch (er) { try { showToast('⚠️ ' + er.message, 'err'); } catch (_) {} } return; }
     if ((b = t.closest('[data-free-msg]'))) { contactFreeOffice(b.getAttribute('data-free-msg')); return; }
+    if ((b = t.closest('[data-free-branch]'))) { branchMsg('free', b.getAttribute('data-free-branch')); return; }
     if ((b = t.closest('[data-free-fee]'))) { feeFree(b.getAttribute('data-free-fee')); return; }
     if ((b = t.closest('[data-free-more]'))) { moreFree(b.getAttribute('data-free-more')); return; }
     if ((b = t.closest('[data-free-doc]'))) { var fx = freeOf(b.getAttribute('data-free-doc')); if (fx) rcptShp(fx, (REASONS[fx.reason] || '') + ' · من ' + (fx.sender_name || 'شخص'), freeLive(fx)); return; }
@@ -1106,6 +1194,6 @@
     return fresh.length;
   }
   async function boot() { var el = doc.getElementById('inbound-strip'); if (!el) return; try { await load(); strip(el); try { render(); } catch (_) {} await liveAll(); strip(el); try { render(); } catch (_) {} notifyNew(); } catch (_) {} }
-  g.GMTInbound = { loadDone: loadDone, done: function () { return DONE; }, histSteps: histSteps, ui: UI, viewRcpt: viewRcpt, rcptPo: rcptPo, us4: function () { return US4; }, saveUs4: saveUs4, addFree: addFree, editFree: editFree, lookupSender: lookupSender, branchOfText: branchOfText, recvFree: recvFree, free: function () { return FREE; }, freeBucket: freeBucket, REASONS: REASONS, load: load, open: open, strip: strip, lines: lines, renderCards: renderCards, renderHead: renderHead, transfers: function () { return TRF; }, shipments: function () { return SHP; }, trfBucket: trfBucket, attachTrf: attachTrf, linkTrf: linkTrf, cardHTML: cardHTML, bucketOf: bucketOf, contactOffice: contactOffice, recvPurchase: recvPurchase, refresh: refresh, providerOf: providerOf, stageOf: stageOf, summary: summary, rows: function () { return ROWS; }, boot: boot, feeTrf: feeTrf, feeFree: feeFree, poStale: poStale, trStale: trStale, notifyNew: notifyNew, byTracking: byTracking, pendingShip: pendingShip, attach: attach, linkFile: linkFile, linkFromBatch: linkFromBatch, _setLive: function (k, v) { LIVE[k] = v; } };
+  g.GMTInbound = { loadDone: loadDone, done: function () { return DONE; }, histSteps: histSteps, ui: UI, viewRcpt: viewRcpt, rcptPo: rcptPo, us4: function () { return US4; }, saveUs4: saveUs4, addFree: addFree, editFree: editFree, lookupSender: lookupSender, branchOfText: branchOfText, recvFree: recvFree, free: function () { return FREE; }, freeBucket: freeBucket, REASONS: REASONS, load: load, open: open, strip: strip, lines: lines, renderCards: renderCards, renderHead: renderHead, transfers: function () { return TRF; }, shipments: function () { return SHP; }, trfBucket: trfBucket, attachTrf: attachTrf, linkTrf: linkTrf, cardHTML: cardHTML, bucketOf: bucketOf, contactOffice: contactOffice, recvPurchase: recvPurchase, refresh: refresh, providerOf: providerOf, stageOf: stageOf, summary: summary, rows: function () { return ROWS; }, boot: boot, feeTrf: feeTrf, feeFree: feeFree, branchMsgText: branchMsgText, branchMessageText: branchMsgText, branchMsg: branchMsg, contactLog: contactLog, rcptLineHTML: rcptLineHTML, poStale: poStale, trStale: trStale, notifyNew: notifyNew, byTracking: byTracking, pendingShip: pendingShip, attach: attach, linkFile: linkFile, linkFromBatch: linkFromBatch, _setLive: function (k, v) { LIVE[k] = v; } };
   if (doc.readyState === 'complete') setTimeout(boot, 1500); else g.addEventListener('load', function () { setTimeout(boot, 1500); });
 })(typeof window !== 'undefined' ? window : globalThis);
