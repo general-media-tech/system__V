@@ -87,6 +87,9 @@
     var t = latin(text).trim();
     if (!t) return null;
     if (/^(tel|sms|smsto|mailto|whatsapp|geo|wifi|mecard|begin):/i.test(t) || /(^|\/\/)(www\.)?(wa\.me|api\.whatsapp\.com|t\.me)\b/i.test(t)) return null;   // هاتف · واتساب · تيليغرام · بطاقة اتّصال
+    /* (A1916 · عيّنات سات) باركود ملصق سات «SAT + ٩ أرقام»: كان رقمه بيطلع بلا بادئة، وإذا بدأ بصفر (SAT0…) كان يُحسب «شكل هاتف» ويُرمى ⇒ null */
+    var _sat = t.replace(/\s+/g, '').match(/(?:^|[^A-Za-z])SAT(\d{9})(?!\d)/i);
+    if (_sat) return { number: 'SAT' + _sat[1], how: 'ملصق سات' };
     if (/^\d{4,14}$/.test(t)) return phoneLike(t) ? null : { number: t, how: 'رقم صِرف' };
     var u = null;
     try { if (/^https?:\/\//i.test(t)) u = new URL(t); } catch (_) {}
@@ -1798,5 +1801,5 @@
       .sort(function (a, b) { return (b.conf + Math.min(b.number.length, 6) * 4) - (a.conf + Math.min(a.number.length, 6) * 4); }).slice(0, 6);
     return { candidates: cands, city: city };
   }
-  global.GMTReceipt = { readRecvPhone: readRecvPhone, _receiverPhoneOf: receiverPhoneOf, _phonesOf: phonesOf, readPlate: readPlate, _bankOther: bankOther, _receiverOf: receiverOf, readReceiver: readReceiver, warm: warm, processIn: processIn, _araBox: araBox, _araCanvas: araCanvas, _CELL: CELL, _foreignFooter: foreignFooter, _companyOf: companyOf, _otherOf: otherOf, readOther: readOther, _qadNumber: qadNumber, _masFromQR: masFromQR, _matchOther: matchOther, _otherSource: otherSource, _core: CORE_FILE, readTracking: readTracking, readMufti: readMufti, _skel: skel, _sourceSegment: sourceSegment, _matchBranch: matchBranch, _receiptType: receiptType, extractNumber: extractNumber, _latin: latin, _rank: rankCandidates, _digitsOfWord: digitsOfWord, _crop: crop, _enhance: enhance };
+  global.GMTReceipt = { _extractNumber: extractNumber, readRecvPhone: readRecvPhone, _receiverPhoneOf: receiverPhoneOf, _phonesOf: phonesOf, readPlate: readPlate, _bankOther: bankOther, _receiverOf: receiverOf, readReceiver: readReceiver, warm: warm, processIn: processIn, _araBox: araBox, _araCanvas: araCanvas, _CELL: CELL, _foreignFooter: foreignFooter, _companyOf: companyOf, _otherOf: otherOf, readOther: readOther, _qadNumber: qadNumber, _masFromQR: masFromQR, _matchOther: matchOther, _otherSource: otherSource, _core: CORE_FILE, readTracking: readTracking, readMufti: readMufti, _skel: skel, _sourceSegment: sourceSegment, _matchBranch: matchBranch, _receiptType: receiptType, extractNumber: extractNumber, _latin: latin, _rank: rankCandidates, _digitsOfWord: digitsOfWord, _crop: crop, _enhance: enhance };
 })(typeof window !== 'undefined' ? window : self);
