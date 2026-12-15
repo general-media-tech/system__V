@@ -1291,7 +1291,7 @@ function renderUsersList() {
       <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;">
         <div style="display:flex;align-items:center;gap:10px;">
           <div style="width:42px;height:42px;border-radius:50%;background:${u.is_active ? 'var(--blue-bg)' : '#f3f4f6'};display:flex;align-items:center;justify-content:center;font-size:20px;border:2px solid ${u.is_active ? 'var(--blue)' : '#d1d5db'};">
-            ${u.is_active ? '👤' : '⛔'}
+            ${u.is_active ? '������' : '⛔'}
           </div>
           <div>
             <div style="font-size:14px;font-weight:900;color:${u.is_active ? 'var(--text)' : 'var(--text3)'};">${escH(u.display_name || u.username)}</div>
@@ -1853,8 +1853,10 @@ async function openInvoiceDetail(invId) {
   const serialCodesOf = item => { let v = item && item.serials; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { v = []; } } return (Array.isArray(v) ? v : []).map(x => x && (x.code || x)).filter(Boolean); };
   try {
     const items = await sb('GET', `/rest/v1/invoice_items?invoice_id=eq.${inv.id}&select=*`);
+    const _invoiceImgMap = await window.admProdImgs((Array.isArray(items) ? items : []).map(item => item.product_id));
     itemsHtml = (Array.isArray(items)?items:[]).map(item => `
       <div class="item-row">
+        ${window.admThumb(_invoiceImgMap[String(item.product_id)] || '')}
         <div class="item-name">${escH(item.product_name||'—')}
           ${serialCodesOf(item).length ? `<div style="font-size:10px;color:var(--text3);direction:ltr;text-align:right;word-break:break-all">SN: ${serialCodesOf(item).map(escH).join(' · ')}</div>` : ''}
         </div>
@@ -4941,13 +4943,16 @@ async function openCustomerProfile(phone, name) {
         const ids = invs.map(i => i.id);
         for (let k = 0; k < ids.length; k += 80) {
           const part = ids.slice(k, k + 80).map(encodeURIComponent).join(',');
-          const rows = await _sbAll('/rest/v1/invoice_items?invoice_id=in.(' + part + ')&select=invoice_id,product_name,qty,unit_price,total');
+          const rows = await _sbAll('/rest/v1/invoice_items?invoice_id=in.(' + part + ')&select=invoice_id,product_id,product_name,qty,unit_price,total');
           if (rows.length >= 60000) throw new Error('تجاوزت بنود الفواتير حدّ القراءة الآمن 60,000 صف؛ المشتريات غير مكتملة.');
           items.push(...rows);
         }
       } catch (e) { errors.push('بنود الفواتير: ' + ((e && e.message) || 'تعذّر التحميل')); }
     }
   }
+
+  /* (ADM-X04) صور المنتجات تُقرأ بعد جلب البنود، بلا تأثير على الإجماليات أو الترتيب المالي. */
+  const _cpImgMap = await window.admProdImgs(items.map(it => it.product_id));
 
   // ── الحساب ──
   const f = n => (Number(n) || 0).toFixed(2);
@@ -5018,15 +5023,15 @@ async function openCustomerProfile(phone, name) {
   }
   /* «شو اشترى من عندنا ومين ادخله» — كل بندٍ بتاريخه وفاتورته ومن أدخله (نقطة البيع) + أوردرات الشحن غير المفوترة */
   const bought = items.map(it => { const i = invById[it.invoice_id] || {}; return { at: i.created_at, what: it.product_name || '—', qty: Number(it.qty) || 0, total: Number(it.total) || 0,
-      who: (i.cashier_name || '—') + ' · ' + (i.branch_name || i.branch_key || ''), ref: '#' + (i.inv_number || ''), refund: Number(i.total) < 0 }; })
+      image: _cpImgMap[String(it.product_id)] || '', who: (i.cashier_name || '—') + ' · ' + (i.branch_name || i.branch_key || ''), ref: '#' + (i.inv_number || ''), refund: Number(i.total) < 0 }; })
     .concat(orders.filter(o => !o.invoice_id && !o.invoice_number && o.status !== 'returned').map(o => ({ at: o.created_at, what: o.product || '—', qty: Number(o.qty) || 1, total: Number(o.price) || 0,
-      who: (o.entered_by || o.created_by || '—') + ' · أوردر شحن', ref: o.serial_code || '#' + o.id, refund: false })))
+      image: '', who: (o.entered_by || o.created_by || '—') + ' · أوردر شحن', ref: o.serial_code || '#' + o.id, refund: false })))
     .sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
   if (bought.length) {
     html += sec('🧾 كل ما اشتراه (' + bought.length + ')');
-    html += bought.map(x => '<div data-cp-bought style="padding:7px 10px;background:#fff;border:1px solid #f1f5f9;border-radius:9px;margin-bottom:4px;font-size:12px;font-weight:700">' +
-      '<span style="display:flex;justify-content:space-between;gap:8px"><span>' + escH(x.what) + ' <span style="color:#526077">×' + x.qty + '</span>' + (x.refund ? ' <span style="color:#dc2626">(مرتجع)</span>' : '') + '</span><b>' + f(x.total) + ' $</b></span>' +
-      '<span style="display:block;font-size:10.5px;color:#526077;margin-top:2px">' + d(x.at) + ' · ' + escH(x.ref) + ' · أدخله: ' + escH(x.who) + '</span></div>').join('');
+    html += bought.map(x => '<div data-cp-bought style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:#fff;border:1px solid #f1f5f9;border-radius:9px;margin-bottom:4px;font-size:12px;font-weight:700">' +
+      window.admThumb(x.image) + '<div style="flex:1;min-width:0"><span style="display:flex;justify-content:space-between;gap:8px"><span>' + escH(x.what) + ' <span style="color:#526077">×' + x.qty + '</span>' + (x.refund ? ' <span style="color:#dc2626">(مرتجع)</span>' : '') + '</span><b>' + f(x.total) + ' $</b></span>' +
+      '<span style="display:block;font-size:10.5px;color:#526077;margin-top:2px">' + d(x.at) + ' · ' + escH(x.ref) + ' · أدخله: ' + escH(x.who) + '</span></div></div>').join('');
   }
   if (warr.length) {
     html += sec('🛡️ الكفالات (' + warr.length + ')');
@@ -5785,9 +5790,10 @@ function renderProductSelector(containerId, checkClass, prods) {
   const groups = [...new Set(prods.map(p => p.group_name || 'أخرى'))].sort();
   const el = document.getElementById(containerId);
   if (!el) return;
+  /* (ADM-X03) وصف حقل البحث بلا إيموجي؛ الأيقونة المرئية ليست جزءاً من placeholder. */
   el.innerHTML = `
     <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
-      <input type="text" placeholder="🔍 بحث بالاسم..." oninput="filterProdSelector('${containerId}','${checkClass}',this.value)"
+      <input type="text" placeholder="بحث بالاسم..." oninput="filterProdSelector('${containerId}','${checkClass}',this.value)"
         style="flex:1;min-width:120px;padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;outline:none;">
       <button onclick="selectAllProds('${checkClass}',true)" style="padding:6px 10px;background:#dcfce7;color:#15803d;border:1.5px solid #86efac;border-radius:8px;font-family:'Cairo',sans-serif;font-size:11px;font-weight:800;cursor:pointer;">✅ تحديد الكل</button>
       <button onclick="selectAllProds('${checkClass}',false);prodSelRefresh('${containerId}','${checkClass}')" style="padding:6px 10px;background:#fee2e2;color:#dc2626;border:1.5px solid #fca5a5;border-radius:8px;font-family:'Cairo',sans-serif;font-size:11px;font-weight:800;cursor:pointer;">✕ إلغاء</button>
@@ -5932,8 +5938,9 @@ function renderSingleProdSelector(prods) {
   const el = document.getElementById('of-single-prod-list');
   if (!el) return;
   _ofSingleProdId = null;
+  /* (ADM-X03) إبقاء placeholder نصّياً خالياً من الإيموجي. */
   el.innerHTML = `
-    <input type="text" placeholder="🔍 بحث بالاسم..." oninput="filterSingleProd(this.value)"
+    <input type="text" placeholder="بحث بالاسم..." oninput="filterSingleProd(this.value)"
       style="width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;outline:none;margin-bottom:8px;box-sizing:border-box;">
     <div id="of-single-prod-inner">
       ${prods.map(p => `
@@ -6470,7 +6477,11 @@ async function giveStoryCoupon(force) {
   try { r = await sb('POST', '/rest/v1/rpc/gmt_story_grant', { p_phone: _sg.phone, p_name: _sg.name, p_handle: handle || null, p_by: (window.currentUser && (currentUser.display_name || currentUser.username)) || '', p_force: !!force }); } catch (e) { r = null; }
   if (b) b.disabled = false;
   if (r && r.why === 'wait') {
-    if (confirm('آخر كوبون ستوري إله انعطى بتاريخ ' + _sgDay(r.last_at) + ' — والإعداد مرّة كلّ ' + r.every_days + ' يوم.\nبدّك تعطيه كوبون كمان؟')) return giveStoryCoupon(true);
+    /* (ADM-X02) لا نستخدم نافذة المتصفّح إلا كمسار احتياطي عند غياب GMTAsk. */
+    const _again = window.GMTAsk && GMTAsk.confirm
+      ? await GMTAsk.confirm('آخر كوبون ستوري إله انعطى بتاريخ ' + _sgDay(r.last_at) + ' — والإعداد مرّة كلّ ' + r.every_days + ' يوم.\nبدّك تعطيه كوبون كمان؟', { title: 'كوبون ستوري قبل المدّة', okText: 'إي — أعطيه', cancelText: 'لا' })
+      : window.confirm('آخر كوبون ستوري إله انعطى بتاريخ ' + _sgDay(r.last_at) + ' — والإعداد مرّة كلّ ' + r.every_days + ' يوم.\nبدّك تعطيه كوبون كمان؟');
+    if (_again) return giveStoryCoupon(true);
     return;
   }
   if (!r || !r.ok) { showToast('⛔ ما انعطى الكوبون: ' + (r && r.why === 'staff_only' ? 'ادخل بحسابك (جلسة الموظّف) وجرّب من جديد' : r && r.why === 'no_reward' ? 'حطّ قيمة الكوبون بإعداد الستوري' : r && r.why === 'phone' ? 'رقم الزبون ناقص' : 'تحقّق من الاتصال'), 'err'); return; }
@@ -6734,6 +6745,31 @@ function hideLoading(){
 }
 
 function escH(s){ /* (٨ ث) نسخةٌ واحدة: GMTUtil.esc في gmt-core.js */ return GMTUtil.esc(s); }
+/* (ADM-X04) قراءة صور بنود الفواتير على دفعات؛ لا كتابة ولا تعديل على بيانات البنود. */
+window.admProdImgs = async function(ids) {
+  try {
+    const cache = window._admImgCache = window._admImgCache || {};
+    const unique = [...new Set((Array.isArray(ids) ? ids : [])
+      .filter(id => id !== null && id !== undefined && String(id).trim() !== '')
+      .map(id => String(id).trim()))];
+    for (let i = 0; i < unique.length; i += 60) {
+      const chunk = unique.slice(i, i + 60).filter(id => !Object.prototype.hasOwnProperty.call(cache, id));
+      if (!chunk.length) continue;
+      const rows = await sb('GET', '/rest/v1/products?id=in.(' + chunk.map(encodeURIComponent).join(',') + ')&select=id,image_url');
+      const found = Object.create(null);
+      (Array.isArray(rows) ? rows : []).forEach(p => {
+        if (p && p.id !== null && p.id !== undefined) found[String(p.id)] = p.image_url || '';
+      });
+      chunk.forEach(id => { cache[id] = found[id] || ''; });
+    }
+    const result = {};
+    unique.forEach(id => { result[id] = cache[id] || ''; });
+    return result;
+  } catch (_) { return {}; }
+};
+window.admThumb = function(url) {
+  return url ? '<img src="' + escH(url) + '" width="36" height="36" loading="lazy" decoding="async" style="object-fit:cover;border-radius:6px;flex:none" alt="">' : '';
+};
 function showToast(msg,type=''){
   const t=document.createElement('div');t.className='toast '+(type==='ok'?'ok':type==='err'?'err':'');t.textContent=msg;
   document.getElementById('toast-wrap').appendChild(t);
@@ -7483,7 +7519,8 @@ function renderAccounting() {
         <div class="acc-card-val" style="color:#dc2626;">${totalUnpaidInvoices.toFixed(2)}$</div>
       </div>
 
-      <div class="acc-card" data-acc-ship-pending role="button" tabindex="0" onclick="location.href='orders.html?stmt=1'" style="border-right:4px solid #D5001C;cursor:pointer" title="التفصيل بتبويب الديون — «📦 أوردرات بانتظار التحصيل» (A1213 ب٦: مكان وحيد للتفصيل)">
+      /* (ADM-X03) title بطاقة الشحن نصّي بلا إيموجي. */
+      <div class="acc-card" data-acc-ship-pending role="button" tabindex="0" onclick="location.href='orders.html?stmt=1'" style="border-right:4px solid #D5001C;cursor:pointer" title="التفصيل بتبويب الديون — «أوردرات بانتظار التحصيل» (A1213 ب٦: مكان وحيد للتفصيل)">
         <div class="acc-card-lbl">🚚 معلّق عند شركات الشحن ←</div>
         <div class="acc-card-val" style="color:#D5001C;">${totalShippingPending.toFixed(2)}$</div>
       </div>
@@ -7987,7 +8024,8 @@ window.restartTour = function () {
   if (window.GMTGuide && typeof window.GMTGuide.open === 'function') { window.GMTGuide.open(); return; }
   if (window.GMTGuide && typeof window.GMTGuide.init === 'function') { window.GMTGuide.init(window.GMT_GUIDE_SPEC || {}, { splash: true }); return; }
   if (window._gmtTour) { window._gmtTour.start(); return; }
-  alert('النظام التعليمي غير محمَّل — تأكد من رفع gmt-guide.js بجانب هذه الصفحة.');
+  /* (ADM-X02) بديل التنبيه الأصلي عبر Toast مشترك. */
+  showToast('النظام التعليمي غير محمَّل — جرّب بعد ثواني');
 };
 
   /* (٧ ط) كانت هنا: أوّل فتحٍ لأدمن النقاط يُطلق الشرائح بملء الشاشة وحدها، ثم في كل فتحٍ بعده لأنّ
@@ -8045,7 +8083,8 @@ window.restartTour = function () {
           n++;
         }
       }
-      alert(n ? ('✓ حُدِّث '+n+' — يظهر بكل الواجهات والفواتير') : 'لا تغييرات');
+      /* (ADM-X02) الإشعار غير الحاجب ثمّ إغلاق اللوحة كما كان. */
+      showToast(n ? ('تمّ تحديث '+n+' — يظهر بكل الواجهات والفواتير') : 'ما في تغييرات');
       ov.remove();
     };
   }
@@ -8235,6 +8274,8 @@ renderOffers = function(){
     ]);
     if (results[0].status === 'fulfilled') items = Array.isArray(results[0].value) ? results[0].value : []; else { itemsError = true; items = []; }
     if (results[1].status === 'fulfilled') commissions = Array.isArray(results[1].value) ? results[1].value : []; else { commError = true; commissions = []; }
+    /* (ADM-X04) صور صفوف مراجعة البيع تُقرأ فقط بعد قراءة invoice_items. */
+    const _saleImgMap = await global.admProdImgs(items.map(item => item.product_id));
     const existing = (allInvoices || []).find(x => String(x.id) === String(inv.id));
     if (!existing) allInvoices.push(inv);
     const date = inv.created_at ? new Date(inv.created_at).toLocaleString('ar-SY') : '—';
@@ -8247,7 +8288,7 @@ renderOffers = function(){
       /* تحذير «تحت الجملة» مصدره صف الفاتورة نفسه؛ لا نخلط سعر الجملة بكلفة الشراء. */
       const wholesale = Number(item.wholesale_price ?? item.wholesalePrice ?? 0);
       const below = wholesale > 0 && price < wholesale;
-      return '<div style="padding:9px 0;border-bottom:1px solid #e2e8f0"><div style="display:flex;gap:7px"><b style="flex:1">' + safe(item.product_name || item.name || 'منتج') + '</b><b>× ' + safe(qty) + '</b><b>' + money(price, currency) + '</b></div>' +
+      return '<div style="padding:9px 0;border-bottom:1px solid #e2e8f0"><div style="display:flex;align-items:center;gap:7px">' + global.admThumb(_saleImgMap[String(item.product_id)] || '') + '<b style="flex:1">' + safe(item.product_name || item.name || 'منتج') + '</b><b>× ' + safe(qty) + '</b><b>' + money(price, currency) + '</b></div>' +
         (sn.length ? '<div style="font-size:10px;color:#475569;direction:ltr">SN: ' + sn.map(safe).join(' · ') + '</div>' : '') +
         (below ? '<div style="font-size:11px;color:#b91c1c;font-weight:800">⚠️ البيع تحت سعر الجملة المسجّل في بند الفاتورة (' + money(wholesale,currency) + ')</div>' : '') + '</div>';
     }).join('') : '<div style="padding:12px;color:#64748b">لا توجد بنود مسجلة في هذه الفاتورة.</div>';

@@ -25,6 +25,21 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   await pg.evaluate(() => { _custTypeFlt = 'noaddr'; renderCustomers(); }); await pg.waitForTimeout(600);
   const txt = await pg.evaluate(() => document.body.innerText);
   ok(/بلا عنوان \(\d+\)/.test(chip) && /زبون بلا عنوان/.test(txt) && /زبون فاضي/.test(txt) && !/زبون بعنوان/.test(txt), '③ «📍 بلا عنوان (N)» ⇐ بس اللي ما إلهم عنوان: ' + chip);
+  /* (ADM-X02) لا توجد استدعاءات نوافذ متصفح أصلية غير fallback المسموح لـGMTAsk. */
+  const adminSrc = fs.readFileSync(path.join(__dirname, '../../admin_pos.html'), 'utf8');
+  const nativeCalls = adminSrc.split(/\r?\n/).map((line, i) => ({ line: i + 1, text: line }))
+    .filter(x => /(?<![.\w])(confirm|prompt|alert)\(/.test(x.text) && !/GMTAsk/.test(x.text));
+  ok(nativeCalls.length === 0, 'ADM-X02: استدعاءات confirm/prompt/alert الأصلية غير المسموحة = ' + JSON.stringify(nativeCalls));
+
+  /* (ADM-X03) النطاق الموحّد نفسه المعتمد في t_emoji.js، داخل placeholder/title فقط. */
+  const emojiAttr = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{2604}\u{2607}-\u{262F}\u{2638}-\u{27BF}\u{2B50}\u{2B55}\u{2B06}\u{2B07}\u{23F0}\u{23F3}]/u;
+  const attrRe = /\b(placeholder|title)\s*=\s*(["'])(.*?)\2/gs;
+  const emojiMatches = [];
+  for (const match of adminSrc.matchAll(attrRe)) {
+    if (emojiAttr.test(match[3])) emojiMatches.push({ attribute: match[1], line: adminSrc.slice(0, match.index).split(/\r?\n/).length, value: match[3] });
+  }
+  ok(emojiMatches.length === 0, 'ADM-X03: إيموجي داخل placeholder/title = ' + JSON.stringify(emojiMatches));
+
   const real = errs.filter(e => !/favicon|404|400|406|409|503|Failed to load|Failed to fetch|net::ERR/.test(e));
   ok(!real.length, 'لا أخطاء JS: ' + JSON.stringify(real.slice(0, 2)));
   await browser.close();

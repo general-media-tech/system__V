@@ -1045,6 +1045,84 @@
    "note": "مدموج a114 — إقفال بأمر التسليم 14 ك1",
    "at": "2026-12-14T09:03:51+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0047-P-ADMIN-65121de",
+   "plan": {
+    "code": "ADMIN",
+    "name": "إدارة نقطة البيع"
+   },
+   "items": [
+    "ADM-X01",
+    "ADM-X02",
+    "ADM-X03",
+    "ADM-X04",
+    "ADM-X05"
+   ],
+   "baseline": "65121de",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "admin_pos.html",
+    "tests/harness/t_admin_b2.js",
+    "tests/harness/t_admin_item_imgs.js",
+    "tests/harness/t_admin_tabs_smoke.js",
+    "tests/harness/t_admin_tools_hidden_from_staff.js"
+   ],
+   "at": "2026-12-15T09:11:48+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0047-P-ADMIN-65121de",
+   "plan": {
+    "code": "ADMIN",
+    "name": "إدارة نقطة البيع"
+   },
+   "items": [
+    "ADM-X01",
+    "ADM-X02",
+    "ADM-X03",
+    "ADM-X04",
+    "ADM-X05"
+   ],
+   "baseline": "65121de",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "admin_pos.html",
+    "tests/harness/t_admin_b2.js",
+    "tests/harness/t_admin_item_imgs.js",
+    "tests/harness/t_admin_tabs_smoke.js",
+    "tests/harness/t_admin_tools_hidden_from_staff.js"
+   ],
+   "at": "2026-12-15T09:11:52+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0047-P-ADMIN-65121de",
+   "plan": {
+    "code": "ADMIN",
+    "name": "إدارة نقطة البيع"
+   },
+   "items": [
+    "ADM-X01",
+    "ADM-X02",
+    "ADM-X03",
+    "ADM-X04",
+    "ADM-X05"
+   ],
+   "baseline": "65121de",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "admin_pos.html",
+    "tests/harness/t_admin_b2.js",
+    "tests/harness/t_admin_item_imgs.js",
+    "tests/harness/t_admin_tabs_smoke.js",
+    "tests/harness/t_admin_tools_hidden_from_staff.js"
+   ],
+   "at": "2026-12-15T09:12:08+00:00",
+   "session": ""
   }
  ]
 }
