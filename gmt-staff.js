@@ -4631,7 +4631,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     B.sort((a, b) => a.at.localeCompare(b.at));
     let rb = 0; B.forEach((x) => { rb = r2(rb + x.eff); x.bal = rb; });
     const months = [...new Set(B.map((x) => x.at.slice(0, 7)).concat(C.map((x) => x.at.slice(0, 7))).filter(Boolean))].sort().reverse();
-    return { C, B, pend, months, owed: rc, box: rb, net: r2(rb - rc) };
+    return { C, B, pend, months, owed: rc, box: rb, net: r2(rb - rc), G: (D.goods || []).slice().sort((x, y) => String(x.at).localeCompare(String(y.at))) };
   }
   /* فترة واحدة من نتيجة statementCore: افتتاح · فئات · إقفال (للصندوق وللعمولات).
      (B1900) الفترة: أسبوع التحاسب «W:YYYY-MM-DD» (من الخميس للأربعاء) أو شهر «YYYY-MM» — الافتتاح = الرصيد الجاري قبل بداية الفترة */
@@ -4649,7 +4649,11 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     const close = r2(open + B.reduce((s, x) => s + x.eff, 0));
     const cin = r2(C.reduce((s, x) => s + x.plus, 0)), cout = r2(C.reduce((s, x) => s + x.minus, 0));
     const pend = (R.pend || []).filter((x) => d(x) < t);
-    return { ym: key, from: f, to: t, B, C, open, close, cats, copen, cin, cout, cclose: r2(copen + cin - cout), net: r2(close - r2(copen + cin - cout)), pend };
+    /* (POS-F27 م٥) البضاعة: قطع + قيمة بسعر الجملة — افتتاح (قبل الفترة) + دخل − خرج = إقفال (عرض بس) */
+    const Gs = R.G || [], gk = { in: [0, 0], sale: [0, 0], ref: [0, 0], out: [0, 0] }; let gOpenQ = 0, gOpenV = 0, gCloseQ = 0, gCloseV = 0;
+    Gs.forEach((x) => { const dd = d(x); if (dd >= t) return; gCloseQ += x.q; gCloseV += x.v; if (dd < f) { gOpenQ += x.q; gOpenV += x.v; } else { const g = gk[x.k] || (gk[x.k] = [0, 0]); g[0] += x.q; g[1] += x.v; } });
+    const goods = { rows: Gs.filter((x) => d(x) >= f && d(x) < t), k: gk, openQ: gOpenQ, openV: r2(gOpenV), closeQ: gCloseQ, closeV: r2(gCloseV), has: Gs.length > 0 };
+    return { ym: key, from: f, to: t, goods, B, C, open, close, cats, copen, cin, cout, cclose: r2(copen + cin - cout), net: r2(close - r2(copen + cin - cout)), pend };
   }
   const MONTHS_AR = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
   const dm = (x) => x.slice(8, 10) + '/' + x.slice(5, 7);
@@ -4702,6 +4706,15 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
           🧮 الصافي = الصندوق ${money(M.close)} − ${self ? 'عمولتي' : 'عمولته'} الباقية ${money(M.cclose)} ⇐ ${M.net > 0.005 ? (self ? 'لازم تحوّل للإدارة' : 'لازم يحوّلك') : M.net < -0.005 ? (self ? 'الإدارة عليها إلك' : 'عليك إله/للنقطة') : 'خالصين'} <b dir="ltr">${money(Math.abs(M.net))}</b>
           <div style="font-size:10.5px;color:#64748b;font-weight:700;">${M.net > 0.005 ? 'إذا ما تحوّل بيتدوّر افتتاح للفترة الجاية' : 'الصندوق بيصير سالب بس من سحب كاش زيادة · العمولة غير المقبوضة دين موجب بدفترها — ما بتنطرح من الصندوق لحالها'}</div>
         </div>
+        ${M.goods && M.goods.has ? `<div data-stmt-goods style="border:1.5px solid #bae6fd;border-radius:14px;padding:10px;background:#f0f9ff;margin-top:8px;">
+          <div style="font-weight:900;color:#0369a1;margin-bottom:4px;">📦 البضاعة <small style="font-weight:700;color:#64748b">(قطع · وقيمتها بسعر الجملة)</small></div>
+          ${(() => { const G = M.goods, q = (v) => (v > 0 ? '+' : '') + v, ln = (lbl, qq, vv) => `<div style="display:flex;justify-content:space-between;padding:2px 4px;"><span>${lbl}</span><span dir="ltr"><b>${q(qq)}</b> قطعة · ${money(vv)}</span></div>`;
+            return `<div style="display:flex;justify-content:space-between;padding:2px 4px;color:#475569;"><span>افتتاح</span><span dir="ltr"><b>${G.openQ}</b> قطعة · ${money(G.openV)}</span></div>` +
+              ln('➕ استلام / تحويل واصل', G.k.in[0], G.k.in[1]) + ln('➖ مبيع', G.k.sale[0], G.k.sale[1]) + ln('➕ مرتجع', G.k.ref[0], G.k.ref[1]) + ln('➖ تحويل صادر', G.k.out[0], G.k.out[1]) +
+              `<div style="border-top:2px dashed #bae6fd;margin-top:4px;padding:5px 4px 0;display:flex;justify-content:space-between;font-weight:900;"><span>= إقفال</span><span dir="ltr">${G.closeQ} قطعة · ${money(G.closeV)}</span></div>
+              <div style="font-size:10.5px;color:#64748b;">القيمة بسعر الجملة الحالي للمنتج · عرض بس — ما بيدخل بحساب الصندوق ولا العمولات</div>
+              <details style="margin-top:4px;"><summary style="cursor:pointer;color:#0369a1;">تفاصيل الحركات (${G.rows.length})</summary><table style="width:100%;border-collapse:collapse;font-size:11px;">${G.rows.map((x) => `<tr><td style="padding:3px 4px;border-bottom:1px solid #e0f2fe;">${esc(x.t)}</td><td style="padding:3px 4px;border-bottom:1px solid #e0f2fe;">${d10(x.at)}</td><td dir="ltr" style="padding:3px 4px;border-bottom:1px solid #e0f2fe;">${q(x.q)}</td><td dir="ltr" style="padding:3px 4px;border-bottom:1px solid #e0f2fe;">${money(x.v)}</td></tr>`).join('')}</table></details>`; })()}
+        </div>` : ''}
         ${M.pend.length ? `<div data-stmt-pend style="border:1.5px dashed #f59e0b;border-radius:12px;padding:8px 10px;margin-top:8px;background:#fffbeb;"><div style="font-weight:900;color:#b45309;">⏳ معلّق منقول (لسّا ما خلص)</div>${M.pend.map((x) => `<div style="display:flex;justify-content:space-between;"><span>${esc(x.t)} · ${d10(x.at)}</span><b dir="ltr">${money(x.v)}</b></div>`).join('')}</div>` : ''}
         <div style="font-size:13px;font-weight:900;margin:12px 0 4px;color:#0369a1;">الحركات ${fil ? '— ' + STMT_CATS[fil][0] + ' <a href="#" data-stmt-cat="" style="font-size:11px;">(الكلّ)</a>' : ''}</div>
         <table style="width:100%;border-collapse:collapse;">

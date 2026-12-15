@@ -1290,7 +1290,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b131"></script>
+<script src="gmt-staff.js?v=20261215b132"></script>
 <script src="gmt-custledger.js?v=20261127b47"></script>
 <script src="gmt-quotes.js?v=20261207a56"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
@@ -10978,6 +10978,28 @@ function closeBranchStats() {
   document.getElementById('branch-stats-bar').style.display = 'none'; document.body.classList.remove('pos-stats-on');
 }
 /* (B1896 · POS-F27 م٤) قوائم هالأسبوع تحت بطاقات الإحصائيات — من نفس statementCore تبع «كشفي» ⇐ نفس الأرقام بكلّ مكان */
+async function _stmtGoods(bk, inv, get) {
+  const K = branch.key, ws = {}; (allProducts || []).forEach(p => { ws[String(p.id)] = Number(p.wholesale_price) || 0; });
+  const val = (pid, q) => Math.round(q * (ws[String(pid)] || 0) * 100) / 100;
+  const [rcs, trs] = await Promise.all([
+    get('stock_receipts?branch_key=eq.' + bk + '&select=product_id,qty,kind,created_at&order=created_at.asc&limit=3000'),
+    get('branch_stock_transfers?or=(from_branch.eq.' + bk + ',to_branch.eq.' + bk + ')&status=neq.cancelled&select=id,transfer_number,from_branch,to_branch,status,created_at,received_at&limit=1000')]);
+  const real = (trs || []).filter(t => !_ADJ.test((t.from_branch === K ? t.to_branch : t.from_branch) || ''));
+  const [tIt, iIt] = await Promise.all([
+    real.length ? _mvIn('stock_transfer_items', 'transfer_id', real.map(t => t.id), 'transfer_id,product_id,qty') : [],
+    inv.length ? _mvIn('invoice_items', 'invoice_id', inv.map(i => i.id), 'invoice_id,product_id,qty') : []]);
+  const G = [];
+  (rcs || []).forEach(r => { const q = Number(r.qty) || 0; if (!q || _ADJ.test(r.kind || '')) return; G.push({ at: String(r.created_at || ''), k: 'in', t: '📥 استلام' + (r.kind ? ' (' + r.kind + ')' : ''), q, v: val(r.product_id, q) }); });
+  const tById = {}; real.forEach(t => { tById[String(t.id)] = t; });
+  (tIt || []).forEach(it => { const t = tById[String(it.transfer_id)]; if (!t) return; const q = Number(it.qty) || 0; if (!q) return;
+    const inc = t.to_branch === K; if (inc && !(t.received_at || t.status === 'received')) return;
+    G.push({ at: String((inc && t.received_at) || t.created_at || ''), k: inc ? 'in' : 'out', t: (inc ? '🚚 تحويل واصل ' : '🚚 تحويل صادر ') + (t.transfer_number || ''), q: inc ? q : -q, v: val(it.product_id, inc ? q : -q) }); });
+  const iById = {}; inv.forEach(i => { iById[String(i.id)] = i; });
+  (iIt || []).forEach(it => { const i = iById[String(it.invoice_id)]; if (!i || String(i.customer_name || '').startsWith('[تدريب]')) return; const q0 = Math.abs(Number(it.qty) || 0); if (!q0) return;
+    const ref = Number(i.total) < 0 || i.is_refund || String(i.sale_type || '').includes('مرتجع'), q = ref ? q0 : -q0;
+    G.push({ at: String(i.created_at || ''), k: ref ? 'ref' : 'sale', t: (ref ? '↩️ مرتجع ' : '🧾 مبيع ') + String(i.inv_number || ''), q, v: val(it.product_id, q) }); });
+  return G;
+}
 async function _stmtFetch() {
   const bk = encodeURIComponent(branch.key), H = sbHeaders(), base = CONFIG.SUPABASE_URL + '/rest/v1/';
   const get = (q) => sbFetchTimeout(base + q, { headers: H }, 10000).then(r => r.ok ? r.json() : []).catch(() => []);
@@ -10988,7 +11010,9 @@ async function _stmtFetch() {
   const admin = !!(currentUser && currentUser.acting_admin) || (window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin());
   const me = admin ? '' : (currentUser && (currentUser.display_name || currentUser.username)) || '';
   const mine = me && (cm || []).some(c => (c.cashier_name || '') === me) ? me : '';
-  return { R: GMTSettlements.statementCore({ invoices: inv, comms: cm, transfers: tr, cashier: mine }), admin, mine };
+  /* (POS-F27 م٥) حركة البضاعة بالقطع + قيمتها بسعر الجملة (عرض بس) */
+  let goods = []; try { goods = await _stmtGoods(bk, inv, get); } catch (_) { goods = []; }
+  return { R: GMTSettlements.statementCore({ invoices: inv, comms: cm, transfers: tr, cashier: mine, goods }), admin, mine };
 }
 let _bsPane = 0;
 async function _paintStatsLists() {
@@ -12740,7 +12764,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b131"></script>
+<script src="gmt-whatsnew.js?v=20261215b132"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
