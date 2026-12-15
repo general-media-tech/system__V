@@ -1280,7 +1280,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b128"></script>
+<script src="gmt-staff.js?v=20261215b129"></script>
 <script src="gmt-custledger.js?v=20261127b47"></script>
 <script src="gmt-quotes.js?v=20261207a56"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
@@ -7612,10 +7612,9 @@ ${refundItemsText}
 <b>التوقيت:</b> ${new Date().toLocaleString('ar-SY')}`
     ).catch(() => {});
 
-    setTimeout(() => {
-      closeRefundView();
-      renderProds();
-    }, 1500);
+    /* (B1860 «عملت مرتجع عم يطالعني فورا لبره») كان بعد ١٫٥ ث بيرجع للمنتجات لحاله بلا ما تشوف شو صار ⇐ هلّق نافذة نتيجة بتضلّ لحتى تكبس */
+    closeRefundView(); renderProds();
+    if (!window.__refundFromExchange) _showRefundDone(window.__lastRefund || {}, totalRefund);
 
   } catch(e) {
     hideLoad();
@@ -7624,12 +7623,29 @@ ${refundItemsText}
     if (btn) { btn.disabled = false; btn.textContent = 'تأكيد الإرجاع'; }
   }
 }
+function _showRefundDone(r, amt) {
+  try {
+    document.getElementById('gmt-refund-done')?.remove();
+    const w = document.createElement('div');
+    w.id = 'gmt-refund-done'; w.setAttribute('data-gmt-modal', ''); w.setAttribute('data-keep-fab', '1');
+    w.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:Cairo,Tahoma,sans-serif';
+    w.innerHTML = '<div style="background:#fff;border-radius:18px;max-width:380px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);text-align:center">'
+      + '<div style="font-size:34px">↩️</div><div style="font-size:16px;font-weight:900;margin:4px 0">انعمل المرتجع</div>'
+      + '<div style="font-size:13px;font-weight:700;color:#475569;line-height:1.9">' + (r.refundNo ? 'فاتورة المرتجع: <b>#' + escH(r.refundNo) + '</b><br>' : '') + (r.origNo ? 'من الفاتورة: <b>#' + escH(r.origNo) + '</b><br>' : '')
+      + 'المبلغ المرجَّع: <b dir="ltr">$' + (Number(amt) || 0).toFixed(2) + '</b></div>'
+      + '<div style="display:flex;gap:8px;margin-top:14px"><button type="button" data-rd="hist" style="flex:1;background:#0f172a;color:#fff;border:none;border-radius:12px;padding:11px;font:inherit;font-weight:900;cursor:pointer">📜 سجلّ الفواتير</button>'
+      + '<button type="button" data-rd="ok" style="flex:1;background:#f1f5f9;color:#0f172a;border:none;border-radius:12px;padding:11px;font:inherit;font-weight:900;cursor:pointer">تمام</button></div></div>';
+    w.addEventListener('click', (e) => { const b = e.target.closest('[data-rd]'); if (!b) return; w.remove(); if (b.dataset.rd === 'hist') { try { openInvoiceHistory(); } catch (_) {} } });
+    document.body.appendChild(w);
+  } catch (_) {}
+}
 /* ══ (POS-D01 · الخطّ٢ م٥ · seq A1390) 🔁 الاستبدال: نفس «تأكيد الإرجاع» ⇐ GMTExchange بيمسك الرصيد للفاتورة الجديدة (gmt-exchange.js) ══ */
 async function startExchange() {
   if (!window.GMTExchange) { showToast('الاستبدال لسّا عم يتحمّل — جرّب بعد ثانية', 'err'); return; }
   if (GMTExchange.active()) { showToast('🔁 في استبدال مفتوح — خلّصه أو ألغيه أوّل', 'err'); return; }
   const t0 = Date.now();
-  await confirmRefund();
+  window.__refundFromExchange = true;
+  try { await confirmRefund(); } finally { window.__refundFromExchange = false; }
   const r = window.__lastRefund;
   if (!r || r.at < t0) return;                                   /* الإرجاع ما تمّ ⇐ ولا شي */
   try { if (Object.keys(cart || {}).length && typeof newInvoice === 'function') newInvoice(); } catch (_) {}
@@ -10944,7 +10960,7 @@ async function loadBranchStats() {
     // عدد فواتير البيع الحقيقية فقط — المرتجعات (سالبة أو sale_type فيها "مرتجع") ما تُحسب كفاتورة بيع
     const salesCount  = invData.filter(r => !(String(r.sale_type||'').includes('مرتجع') || Number(r.total) < 0)).length;
 
-    const rTr    = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/branch_transfers?branch_key=eq.${branch.key}&select=amount,type`, {headers:h});
+    const rTr    = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/branch_transfers?branch_key=eq.${branch.key}&select=id,amount,type,kind,status,reversed_of`, {headers:h});   /* (B1885) kind/status/id لازمين لـGMTCash (عمولة الدرج · المرفوض · العكس) */
     const trData = rTr.ok ? await rTr.json() : [];
     // استثناء حركات المصاريف (type=expense، قيمتها سالبة) من حساب المُرحّل — وإلا المصروف
     // بينقّص "المُرحّل" فيزيد "المتبقي" المعروض بشكل خاطئ (يوهم بوجود فلوس أكثر بالصندوق).
@@ -10962,14 +10978,17 @@ async function loadBranchStats() {
     const commTotal = commPaid + commUnpaid;
     // (2026-08-26) رقم الصندوق موحّد عبر GMTCash: المقبوض فعلياً − المُرحّل − مصاريف الصندوق
     //   (يُصحّح تجاهُل المصاريف واحتساب total بدل المقبوض). «إجمالي المبيعات» يبقى Σ total أعلاه.
-    const pending   = window.GMTCash
-      ? GMTCash.expected(invDataRaw, trData).expected
-      : Math.max(0, totalSales - totalTransferred);
+    /* (B1885 «هون مو ظاهر السالب») كان .expected (مقصوص على الصفر) ⇐ الصندوق −16 بيطلع 0 · هلّق .balance بإشارته */
+    const _cxB = window.GMTCash ? GMTCash.expected(invDataRaw, trData) : null;
+    const pending   = _cxB
+      ? (_cxB.balance != null ? _cxB.balance : _cxB.expected)
+      : (totalSales - totalTransferred);
 
     document.getElementById('bs-total-sales').textContent     = totalSales.toFixed(2) + ' $';
     document.getElementById('bs-inv-count').textContent       = salesCount + ' فاتورة';
-    document.getElementById('bs-pending').textContent         = pending.toFixed(2) + ' $';
-    document.getElementById('bs-transferred-sub').textContent = 'مرحّل: ' + totalTransferred.toFixed(2) + ' $';
+    { const _bp = document.getElementById('bs-pending'); _bp.textContent = pending.toFixed(2) + ' $'; _bp.style.color = pending < -0.005 ? '#7c3aed' : '';
+      _bp.title = pending < -0.005 ? 'بالسالب: الإدارة سحبت أكتر من الموجود — دين على الإدارة للنقطة، بيتسكّر من المبيع الجاي' : ''; }
+    document.getElementById('bs-transferred-sub').textContent = (pending < -0.005 ? 'بالسالب = دين على الإدارة للنقطة · ' : '') + 'مرحّل: ' + ((_cxB && _cxB.transferred != null) ? _cxB.transferred : totalTransferred).toFixed(2) + ' $';
     document.getElementById('bs-comm-total').textContent      = commTotal.toFixed(2) + ' $';
     document.getElementById('bs-comm-unpaid-sub').textContent = 'غير مقبوضة: ' + commUnpaid.toFixed(2) + ' $';
     document.getElementById('bs-comm-paid').textContent       = commPaid.toFixed(2) + ' $';
@@ -12642,7 +12661,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b128"></script>
+<script src="gmt-whatsnew.js?v=20261215b129"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

@@ -44,6 +44,10 @@ async function settle(src) {
   await o.pg.evaluate(() => document.getElementById('st-dlg')?.remove());
   const net = await o.pg.evaluate(() => { const e = document.querySelector('[data-acct-net]'); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
   ok(/10\.00/.test(net) && /120\.00/.test(net) && /باقي عليه إلك/.test(net), '⑥ كشف الحساب: مستحق 10 · صندوق 130 ⇒ باقي عليه 120: ' + net.slice(0, 160));
+  await o.pg.evaluate(() => { GMTSettlements.statement(); }); await o.pg.waitForTimeout(400);
+  const st = await o.pg.evaluate(() => { const e = document.querySelector('[data-stmt]'); return e ? { rows: e.querySelectorAll('tr').length, net: (e.querySelector('[data-stmt-net]') || {}).innerText || '' } : null; });
+  ok(st && st.rows >= 4 && /120\.00/.test(st.net) && /باقي عليه إلك/.test(st.net), '⑦ الكشف التفصيلي: عمولة + مبيعات + صافي 120 عليه: ' + JSON.stringify(st).slice(0, 160));
+  await o.pg.evaluate(() => document.getElementById('st-dlg')?.remove());
   await o.pg.evaluate(() => { try { switchTab('transfers'); } catch (_) {} }); await o.pg.waitForTimeout(800);
   const vis = await o.pg.evaluate((bk) => { const b = document.querySelector('[data-quick-withdraw="' + bk + '"]'); return !!b && b.offsetParent !== null; }, BK);
   ok(vis, '⑤ زرّ «💵 سجّل سحب» ظاهر على بطاقة الصندوق بلا فتح التفاصيل');
