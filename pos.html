@@ -1280,7 +1280,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261214a123"></script>
+<script src="gmt-staff.js?v=20261215b128"></script>
 <script src="gmt-custledger.js?v=20261127b47"></script>
 <script src="gmt-quotes.js?v=20261207a56"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
@@ -1558,6 +1558,7 @@ window.GMT_FEATURES = [
         تقرير المبيعات
       </button>
       <button onclick="openSendRemit()" data-hint="بعت مصاري للإدارة (شام كاش · حوالة) — بتطلع من صندوقك وبتضلّ «بالطريق» لحتى تأكّد الإدارة." style="flex:1;background:#0f766e;color:#fff;border:none;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;">📤 بعت للإدارة</button>
+      <button id="gmt-admin-withdraw" style="display:none;flex:1;background:#1a1a1a;color:#fff;border:none;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;" data-hint="للأدمن: سجّل إنّك سحبت مصاري من صندوق هالنقطة (بيفتح نافذة السحب بإدارة النقاط)" onclick="openAdminWithdraw()">💵 سجّل سحب</button>
       <button onclick="openExpenseRequest()" data-hint="تسجيل مصروف من الصندوق — يبقى معلّقاً لا يُخصم حتى توافق الإدارة." style="flex:1;background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>تسجيل مصروف</button>
       <button onclick="openDailyClose()" data-hint="تقفيل اليوم: يقارن الكاش المعدود بالمتوقّع في الدرج ويُظهر العجز أو الزيادة، ثم يحفظ ويطبع." style="flex:1;background:#0f766e;color:white;border:none;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;">
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
@@ -5255,8 +5256,8 @@ function _cashFeedText(t) {
   }
   if (t.status === 'cancelled') return null;
   switch (t.type) {
-    case 'remit': return { i: '📥', x: 'الإدارة سجّلت إنّك رحّلت ' + a + m + ' من الصندوق', n: true };
-    case 'drawing': return { i: '📥', x: 'الإدارة سحبت ' + a + m + ' من صندوقك', n: true };
+    case 'remit': return { i: '📥', x: 'الإدارة سجّلت إنّك رحّلت ' + a + m + ' من الصندوق' + (t.kind === 'advance' ? ' — <b>أكتر من الموجود: الصندوق صار بالسالب = دين على الإدارة للنقطة</b>' : '') + (note ? ' · ' + escH(note.slice(0, 90)) : ''), n: true };
+    case 'drawing': return { i: '📥', x: 'الإدارة سحبت ' + a + m + ' من صندوقك' + (t.kind === 'advance' ? ' — <b>أكتر من الموجود: الصندوق صار بالسالب = دين على الإدارة للنقطة</b>' : '') + (note ? ' · ' + escH(note.slice(0, 90)) : ''), n: true };
     case 'comm_box': return { i: '💜', x: 'عمولتك ' + a + ' انحسبت مقبوضة من الصندوق', n: true };
     case 'emp_debt': return { i: '🤝', x: 'الإدارة سجّلت إنّك دفعت ' + a + ' من جيبك للصندوق', n: true };
     case 'reversal': return { i: '↩️', x: 'تصحيح من الإدارة: ' + escH(note.slice(0, 90) || ('عكس ' + Math.abs(Number(t.amount) || 0).toFixed(2) + '$')), n: true };
@@ -5317,6 +5318,18 @@ async function _posUploadCashReceipt(file) {
   if (!r.ok) throw new Error('تعذّر رفع صورة التحويل (HTTP ' + r.status + ')');
   return path;
 }
+/* (B1880) الأدمن ما كان يلاقي «تسجيل السحب» ⇐ زرّ ظاهر بنقطة البيع للأدمن بس */
+function openAdminWithdraw() {
+  if (!branch || !branch.key) { showToast('اختر الفرع أوّلاً', 'err'); return; }
+  window.open('admin_pos.html?tab=transfers&withdraw=' + encodeURIComponent(branch.key), '_blank');
+}
+function _paintAdminWithdraw() {
+  try { const b = document.getElementById('gmt-admin-withdraw'); if (!b) return;
+    const adm = (window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()) || (typeof currentUser !== 'undefined' && currentUser && currentUser.acting_admin);
+    b.style.display = adm ? 'flex' : 'none'; b.style.alignItems = 'center'; b.style.justifyContent = 'center'; } catch (_) {}
+}
+document.addEventListener('gmt:pos-ready', _paintAdminWithdraw);
+document.addEventListener('DOMContentLoaded', () => setTimeout(_paintAdminWithdraw, 1500));
 async function openSendRemit(mode) {
   if (!branch || !branch.key) { showToast('اختر الفرع وسجّل الدخول أوّلاً', 'err'); return; }
   const old = document.getElementById('gmt-send-remit'); if (old) old.remove();
@@ -12629,7 +12642,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b127"></script>
+<script src="gmt-whatsnew.js?v=20261215b128"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

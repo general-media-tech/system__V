@@ -1,0 +1,53 @@
+// (B1879/B1880 · P64) مصدر دفع العمولة بالتسوية إجباري + زرّ «💵 سجّل سحب» ظاهر + رابط مباشر من نقطة البيع.
+const H = require('./h.js');
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; console.log('  ✔ ' + m); } else { fail++; console.log('  ✘ ' + m); } };
+const BK = 'daraa';
+async function seed() {
+  await H.seed();
+  await H.call('/rest/v1/invoices', [{ id: 9201, inv_number: 'T-1', branch_key: BK, branch_name: 'درعا', total: 130, paid_amount: 130, remaining_amount: 0, payment_status: 'paid', customer_name: 'زبون', sale_type: 'cash', created_at: '2026-12-14T10:00:00Z' }]);
+  await H.call('/rest/v1/invoice_commissions', [{ id: 8201, invoice_id: 9201, branch_key: BK, amount: 10, approved: true, approved_at: '2026-12-14T10:05:00Z', paid: false, created_at: '2026-12-14T10:00:00Z' }]);
+}
+async function openPage(q) {
+  const r = await H.open('admin_pos.html' + (q || ''), { init: H.ADMIN_INIT + `;window.GMTSandbox={active:true};`, w: 390, h: 860, wait: 6000 });
+  await r.pg.waitForFunction(() => window.branches && window.branches.length && window.allInvoices && window.allInvoices.length, null, { timeout: 20000 }).catch(() => {});
+  return r;
+}
+async function settle(src) {
+  await seed();
+  const { browser, pg, errs } = await openPage();
+  await pg.evaluate((bk) => { GMTSettlements.open(bk); }, BK);
+  await pg.waitForTimeout(800);
+  await pg.evaluate(() => { const S = window.GMTSettlements; S.doSettle(); });
+  await pg.waitForSelector('#st-go', { timeout: 8000 });
+  if (src) await pg.click('.st-src[data-st-src="' + src + '"]');
+  await pg.click('#st-go'); await pg.waitForTimeout(2500);
+  const msg = await pg.evaluate(() => (document.querySelector('.gmtask-bd') || {}).textContent || '');
+  const d = await H.call('/__dump', undefined, 'GET');
+  await browser.close();
+  return { msg, trs: (d.branch_transfers || []).filter(t => t.branch_key === BK), st: (d.gmt_settlements || []).filter(t => t.branch_key === BK), cm: (d.invoice_commissions || []).find(c => c.id === 8201) || {}, errs: errs.filter(e => !/404|400|Failed|favicon|ERR_/.test(e)) };
+}
+(async () => {
+  let R = await settle(null);
+  ok(/اختار أوّل/.test(R.msg) && !R.st.length && !R.cm.paid, '① بلا اختيار المصدر ⇒ ولا كتابة وسؤال «من وين انقبضت»');
+  R = await settle('box');
+  ok(R.st.length === 1 && R.trs.length === 1 && R.trs[0].type === 'comm_box' && Number(R.trs[0].amount) === 10, '② «من الصندوق» ⇒ حركة comm_box 10: ' + JSON.stringify(R.trs.map(t => [t.type, t.amount])));
+  ok(R.cm.paid === true && Number(R.st[0].cash_after) === Number(R.st[0].cash_before) - 10, '② العمولة انختمت والصندوق بعدها نقص 10');
+  R = await settle('pocket');
+  ok(R.st.length === 1 && !R.trs.length && R.cm.paid === true, '③ «من جيبي» ⇒ ختم بلا حركة صندوق');
+  ok(!R.errs.length, 'بلا أخطاء JS: ' + R.errs.slice(0, 2).join(' | '));
+  // زرّ ظاهر بكلّ صندوق + رابط مباشر
+  await seed();
+  let o = await openPage('?tab=transfers&withdraw=' + BK);
+  await o.pg.waitForSelector('#wd-go', { timeout: 15000 }).catch(() => {});
+  ok(!!(await o.pg.$('#wd-go')), '④ ?tab=transfers&withdraw=daraa بيفتح نافذة السحب مباشرة');
+  await o.pg.evaluate(() => document.getElementById('st-dlg')?.remove());
+  const net = await o.pg.evaluate(() => { const e = document.querySelector('[data-acct-net]'); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
+  ok(/10\.00/.test(net) && /120\.00/.test(net) && /باقي عليه إلك/.test(net), '⑥ كشف الحساب: مستحق 10 · صندوق 130 ⇒ باقي عليه 120: ' + net.slice(0, 160));
+  await o.pg.evaluate(() => { try { switchTab('transfers'); } catch (_) {} }); await o.pg.waitForTimeout(800);
+  const vis = await o.pg.evaluate((bk) => { const b = document.querySelector('[data-quick-withdraw="' + bk + '"]'); return !!b && b.offsetParent !== null; }, BK);
+  ok(vis, '⑤ زرّ «💵 سجّل سحب» ظاهر على بطاقة الصندوق بلا فتح التفاصيل');
+  await o.browser.close();
+  console.log(fail ? 'FAIL ' + fail + ' / ' + (pass + fail) : 'ALL PASS (' + pass + ')');
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

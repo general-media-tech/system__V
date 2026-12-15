@@ -3777,7 +3777,11 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     const pendingSum = pending.reduce((s, c) => s + (Number(c.amount) || 0), 0);
     const paidEver = comms.filter((c) => c.paid && byCashier(c)).reduce((s, c) => s + (Number(c.amount) || 0), 0);
 
-    return { sales, moved, cashBox, owed, periodComms, periodOwed, pending: pending.length, pendingSum, paidEver, invCount: invs.length, held: held.length, heldSum };
+    /* (B1883 · POS-F26) كشف حساب الموظّف المستقلّ: مستحق كلّه (مسحوب أو لأ) − مدفوع = له · والصندوق معه = عليه ⇐ الصافي */
+    const earnedEver = comms.filter((c) => c.approved && !c.zeroed && !c.awaiting_collection && byCashier(c)).reduce((s, c) => s + (Number(c.amount) || 0), 0);
+    const commFromBox = _cx && _cx.commBox != null ? Number(_cx.commBox) || 0 : 0;
+    const net = Math.round((cashBox - owed) * 100) / 100;   /* موجب = عليه للإدارة · سالب = للنقطة/الموظّف على الإدارة */
+    return { sales, moved, cashBox, owed, periodComms, periodOwed, pending: pending.length, pendingSum, paidEver, invCount: invs.length, held: held.length, heldSum, earnedEver, commFromBox, net };
   }
 
   /* (11 ت١ · مراجعة مالية) تقريب السنت + إشعار بنافذة النظام (لا alert المتصفّح) */
@@ -3907,6 +3911,18 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
             </div>
           </div>
 
+          <!-- (B1883 · POS-F26) كشف الحساب الصافي -->
+          <div data-acct-net style="background:#fff;border:2px solid ${d.net > 0.005 ? '#f59e0b' : d.net < -0.005 ? '#7c3aed' : '#10b981'};border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:12.5px;font-weight:800;line-height:2;">
+            <div style="font-size:14px;font-weight:900;margin-bottom:4px;">🧮 الحساب بينك وبينه</div>
+            <div style="display:flex;justify-content:space-between;"><span>عمولاته المستحقّة كلّها (مسحوبة أو لأ)</span><b>${money(d.earnedEver)}</b></div>
+            <div style="display:flex;justify-content:space-between;padding-inline-start:12px;color:#526077;font-size:11.5px;"><span>منها قبضها من الصندوق</span><b>${money(d.commFromBox)}</b></div>
+            <div style="display:flex;justify-content:space-between;padding-inline-start:12px;color:#526077;font-size:11.5px;"><span>منها دفعتله من جيبك/مختومة</span><b>${money(Math.max(0, d.paidEver - d.commFromBox))}</b></div>
+            <div style="display:flex;justify-content:space-between;color:#D5001C;"><span>باقيله عمولات ما قبضها</span><b>${money(d.owed)}</b></div>
+            <div style="display:flex;justify-content:space-between;color:#0369a1;"><span>بالصندوق معه (مبيعات − سحوباتك − عمولات)</span><b>${money(d.cashBox)}</b></div>
+            <div style="border-top:1px dashed #cbd5e1;margin:4px 0;"></div>
+            <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:900;color:${d.net > 0.005 ? '#b45309' : d.net < -0.005 ? '#6d28d9' : '#047857'};"><span>${d.net > 0.005 ? '⇐ باقي عليه إلك' : d.net < -0.005 ? '⇐ باقي عليك إله/للنقطة' : '⇐ خالصين'}</span><b>${money(Math.abs(d.net))}</b></div>
+          </div>
+
           <!-- العمليات الثلاث -->
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             <button onclick="GMTSettlements.doSettle()" style="flex:2;min-width:170px;background:linear-gradient(135deg,#D5001C,#8a000d);color:#fff;border:none;border-radius:11px;padding:12px;font-family:inherit;font-weight:900;font-size:13px;cursor:pointer;">
@@ -3999,6 +4015,11 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
         <div style="font-size:10.5px;color:#5b6472;font-weight:700;line-height:1.8;margin-bottom:10px;">
           ادفع كل المبلغ أو جزءاً منه — الباقي يبقى مسجّلاً بذمتك له ويظهر بالتسوية القادمة تلقائياً.
         </div>
+        <div style="font-size:12px;font-weight:900;margin-bottom:6px;">من وين انقبضت؟ <span style="color:#b45309;">(إجباري — ما في اختيار تلقائي)</span></div>
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <button type="button" data-st-src="box" class="st-src" style="flex:1;border-radius:11px;padding:10px;font-family:inherit;font-weight:900;font-size:12px;cursor:pointer;background:#fff;border:1.5px solid #e5e7eb;">💵 قبضها من صندوق النقطة</button>
+          <button type="button" data-st-src="pocket" class="st-src" style="flex:1;border-radius:11px;padding:10px;font-family:inherit;font-weight:900;font-size:12px;cursor:pointer;background:#fff;border:1.5px solid #e5e7eb;">👤 دفعتله من جيبي</button>
+        </div>
         <label style="font-size:11px;font-weight:800;color:#374151;">ملاحظة (اختياري)</label>
         <input type="text" id="st-note" placeholder="مثال: تسوية شهر تموز — سُلّمت نقداً" style="width:100%;border:1.5px solid #e5e7eb;border-radius:10px;padding:9px;font-family:inherit;font-size:12px;margin:4px 0 12px;">
         <div style="display:flex;gap:8px;">
@@ -4007,7 +4028,11 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
         </div>
       </div>`;
     dialog(html);
+    /* (B1879) مصدر الدفع إجباري: التسوية كانت تختم العمولة وتخلّي الصندوق متل ما هو ⇐ الصندوق 16 بدل 6 لمّا الموظّف قبضها من الدرج */
+    let SRC = null;
+    document.querySelectorAll('.st-src').forEach((x) => { x.onclick = () => { SRC = x.dataset.stSrc; document.querySelectorAll('.st-src').forEach((y) => { const on = y === x; y.style.background = on ? '#1a1a1a' : '#fff'; y.style.color = on ? '#fff' : '#111'; y.style.border = on ? '2px solid #1a1a1a' : '1.5px solid #e5e7eb'; }); }; });
     document.getElementById('st-go').onclick = async () => {
+      if (!SRC) { await say('اختار أوّل: العمولة قبضها الموظّف من صندوق النقطة ولّا دفعتله من جيبك؟'); return; }
       if (S.busy) return; S.busy = true;
       const btn = document.getElementById('st-go'); btn.disabled = true; btn.textContent = 'جارٍ الاعتماد…';
       try {
@@ -4032,8 +4057,15 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
           comm_total: d.periodOwed, paid_amount: pay, withdraw_amount: 0,
           cash_before: d.cashBox, cash_after: d.cashBox,
           owed_after: Math.max(0, r2(d.owed - pay)), invoice_count: stampedCount,
-          note: note || null, created_by: 'admin',
+          note: ((SRC === 'box' ? 'العمولة انقبضت من صندوق النقطة' : 'العمولة اندفعت من جيب الإدارة') + (note ? ' · ' + note : '')), created_by: 'admin',
         });
+        if (SRC === 'box') {
+          try { await window.sb('PATCH', `/rest/v1/gmt_settlements?id=eq.${rec.id}`, { cash_after: r2(d.cashBox - pay) }, { Prefer: 'return=minimal' }); } catch (_) {}
+          const t = await cashPost({ branch_key: S.branchKey, type: 'comm_box', kind: 'commission', status: 'received', amount: r2(pay),
+            note: 'عمولة الموظّف انقبضت من الصندوق — ' + rec.settlement_no + (note ? ' · ' + note : ''), transfer_date: today(), confirmed_by: 'admin', settlement_id: rec.id,
+            transfer_number: 'ST-' + rec.settlement_no + '-COMM' });
+          const r0 = Array.isArray(t) ? t[0] : t; if (r0) (window.allTransfers = window.allTransfers || []).push(r0);
+        }
         // ١) صفّ الحدّ يُقسَم: الباقي صفٌّ جديد (غير معتمد مؤقتاً كي لا يُحسب مرّتين) ثم يُختم الجزء المدفوع ثم يُعتمد الباقي
         let restRow = null;
         if (plan.split) {
@@ -4311,7 +4343,8 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     const exSent = (L) => (L || window.allTransfers || []).filter((t) => !SENT || String(t.id) !== String(SENT.id));
     const box = boxState(S.branchKey, exSent());
     const cp = commParts(S.branchKey, S.cashier);
-    const W = { commMode: 'debt', approveAll: cp.pending !== 0, received: null, dest: 'central', employeePocket: false, method: '', note: '' };
+    /* (B1879) ما في اختيار افتراضي لمصدر العمولة: «دين» الافتراضي خلّى الصندوق 16 بدل 6 لمّا الموظّف قبضها من الصندوق */
+    const W = { commMode: null, approveAll: cp.pending !== 0, received: null, dest: 'central', employeePocket: false, method: '', note: '' };
     const net0 = r2(cp.approved + (W.approveAll ? cp.pending : 0) + cp.negative);
     W.received = prefill.received != null ? Number(prefill.received) : (SENT ? Number(SENT.amount) || 0 : Math.max(0, box.balance));
     const row = (l, v, c, sub) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;${sub ? 'padding-inline-start:12px;font-size:11px;color:#526077;' : ''}"><span>${l}</span><b style="color:${c || '#111'};">${v}</b></div>`;
@@ -4333,8 +4366,8 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
         ${cp.pending ? `<label style="display:flex;gap:8px;align-items:center;font-size:12px;font-weight:800;margin-bottom:10px;"><input type="checkbox" id="wd-apr" ${W.approveAll ? 'checked' : ''}> ☑ اعتمد العمولات الناطرة كلّها هلّق (${money(cp.pending)})</label>` : ''}
         <div style="font-size:12px;font-weight:900;margin-bottom:6px;">شو بدّك تعمل بعمولاته؟</div>
         <div style="display:flex;gap:8px;margin-bottom:10px;">
-          <button type="button" data-cm="debt" class="wd-cm" style="flex:1;border-radius:11px;padding:10px;font-family:inherit;font-weight:900;font-size:12px;cursor:pointer;">🟪 بتضلّ دين عليّ</button>
-          <button type="button" data-cm="box" class="wd-cm" style="flex:1;border-radius:11px;padding:10px;font-family:inherit;font-weight:900;font-size:12px;cursor:pointer;">💵 محصّلة — خلّاها معه</button>
+          <button type="button" data-cm="debt" class="wd-cm" style="flex:1;border-radius:11px;padding:10px;font-family:inherit;font-weight:900;font-size:12px;cursor:pointer;">🟪 ما قبضها — بتضلّ دين عليّ</button>
+          <button type="button" data-cm="box" class="wd-cm" style="flex:1;border-radius:11px;padding:10px;font-family:inherit;font-weight:900;font-size:12px;cursor:pointer;">💵 قبضها من الصندوق</button>
         </div>
         <label style="font-size:11px;font-weight:800;color:#374151;">شو وصلك فعلاً؟ $</label>
         <input type="number" inputmode="decimal" id="wd-rec" step="0.01" min="0" style="width:100%;box-sizing:border-box;border:2px solid #0e7490;border-radius:10px;padding:10px;font-family:inherit;font-size:18px;font-weight:900;text-align:center;color:#0e7490;margin:4px 0 8px;">
@@ -4365,6 +4398,12 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       document.querySelectorAll('.wd-cm').forEach((x) => { const on = x.dataset.cm === W.commMode; x.style.background = on ? '#1a1a1a' : '#fff'; x.style.color = on ? '#fff' : '#111'; x.style.border = on ? '2px solid #1a1a1a' : '1.5px solid #e5e7eb'; });
       P = window.GMTBoxOps.plan({ balance: box.balance, comm: cp }, W);
       if (!P.ok) { $('wd-prev').innerHTML = '<span style="color:#dc2626;">' + esc(P.error) + '</span>'; $('wd-go').disabled = true; return; }
+      if (!W.commMode && P.netComm > 0) {
+        $('wd-go').disabled = true;
+        $('wd-net').innerHTML = row('= صافي عمولاته', money(P.netComm), '#D5001C');
+        $('wd-prev').innerHTML = '<span data-wd-need-cm style="color:#b45309;">⚠️ اختار فوق: عمولته (' + money(P.netComm) + ') قبضها من الصندوق ولّا بتضلّ دين عليك؟ — ما في اختيار تلقائي</span>';
+        return;
+      }
       $('wd-go').disabled = false;
       $('wd-net').innerHTML = row('= صافي عمولاته', money(P.netComm), '#D5001C');
       $('wd-pocket-l').style.display = P.diff > 0 ? 'flex' : 'none';

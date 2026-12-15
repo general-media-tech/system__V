@@ -15,7 +15,10 @@ async function scenario(label, setup, act) {
   await pg.waitForFunction(() => window.branches && window.branches.length && window.allInvoices && window.allInvoices.length, null, { timeout: 20000 }).catch(() => {});
   await pg.evaluate((bk) => { GMTSettlements.open(bk); GMTSettlements.doWithdraw(); }, BK);
   await pg.waitForSelector('#wd-go', { timeout: 8000 });
-  const r = await act(pg);
+  /* (B1880 · P64) ما في اختيار افتراضي لمصدر العمولة: الزرّ مقفول لحتى يختار المالك */
+  const init = await pg.evaluate(() => ({ dis: document.getElementById('wd-go').disabled, need: !!document.querySelector('[data-wd-need-cm]') }));
+  if (label !== 'box') { await pg.click('.wd-cm[data-cm="debt"]'); await pg.waitForTimeout(150); }
+  const r = await act(pg); r.init = init;
   const d = await H.call('/__dump', undefined, 'GET');
   const trs = (d.branch_transfers || []).filter(t => t.branch_key === BK);
   const st = (d.gmt_settlements || []).filter(t => t.branch_key === BK);
@@ -31,6 +34,7 @@ const go = async (pg) => { await pg.click('#wd-go'); await pg.waitForTimeout(250
     const net = await pg.evaluate(() => document.getElementById('wd-net').innerText);
     const msg = await go(pg); return { prev, net, msg };
   });
+  ok(R.r.init.dis && R.r.init.need, '(B1880) بلا اختيار افتراضي: «سجّل السحب» مقفول ورسالة «اختار» ظاهرة');
   ok(/20\.00/.test(R.r.net), '① صافي العمولات = 15 معتمدة + 5 ناطرة (المعلّقة 4 ما بتدخل): ' + R.r.net.replace(/\s+/g, ' '));
   ok(/سحب كامل/.test(R.r.prev), '① المعاينة «سحب كامل»');
   ok(R.trs.length === 1 && R.trs[0].type === 'remit' && Number(R.trs[0].amount) === 300 && R.trs[0].status === 'received', '① انكتب remit 300 بس: ' + JSON.stringify(R.trs.map(t => [t.type, t.amount])));

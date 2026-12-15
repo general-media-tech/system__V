@@ -316,4 +316,10 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
     (x.match(/new\s+(?:window\.|global\.)?BarcodeDetector\(\s*\{\s*formats\s*:\s*\[[^\]]*\]/g) || []).forEach(m => { if (!/itf/.test(m) || !/code_93/.test(m) || !/codabar/.test(m)) bad.push(f + ': ' + m.slice(0, 80)); }); });
   ok(!bad.length, 'P61: قارئ كاميرا مقيّد بأنواع ناقصة — ' + bad.join(' | ')); }
 
+/* ── P64 (B1879/B1880 «صلح هذا الموضوع لحتى ما يتكرر وصيد هذا النمط في كل مكان»): مصدر دفع العمولة ما بيكون افتراضي —
+   السحب ما بيبدأ بـcommMode:'debt' والتسوية فيها اختيار «من وين انقبضت» إجباري */
+{ let x = ''; try { x = fs.readFileSync(path.join(ROOT, 'gmt-staff.js'), 'utf8'); } catch (_) {}
+  ok(!/commMode:\s*'debt'\s*,\s*approveAll/.test(x) && /commMode:\s*null/.test(x), 'P64: نافذة السحب لازم تبدأ بلا اختيار افتراضي لمصدر العمولة');
+  ok(/data-st-src="box"/.test(x) && /data-st-src="pocket"/.test(x) && /if \(!SRC\)/.test(x), 'P64: التسوية لازم تسأل «من وين انقبضت» قبل الختم'); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
