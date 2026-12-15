@@ -98,6 +98,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <!-- 🎨 الهوية البصرية الموحّدة (2026-07-12) — مصدر الحقيقة الوحيد للألوان والخط -->
   <link rel="stylesheet" href="gmt-theme.css?v=20261007z5">
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
+  <link rel="stylesheet" href="gmt-layout.css?v=20261215b157"><!-- (SH-D09 · ORD-D08b) مكوّن تخطيط اللابتوب -->
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
 <script src="gmt-tools.js?v=20261208b101"></script>
@@ -587,7 +588,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 
 <!-- ════════ MODAL: إضافة طلب ════════ -->
 <div id="addModal" data-gmt-modal="static" class="fixed inset-0 bg-black/60 hidden z-[100] p-4 flex items-center justify-center backdrop-blur-sm">
-    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl max-h-[92vh] overflow-y-auto custom-scroll">
+    <div class="u-wide bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl max-h-[92vh] overflow-y-auto custom-scroll">
         <div class="flex justify-between items-center mb-5 border-b border-gray-50 pb-4">
             <h3 class="font-black text-xl text-gray-800">إضافة طلب جديد</h3>
             <button onclick="closeModal('addModal')" class="text-gray-300 hover:text-red transition-colors"><i data-lucide="x-circle" class="w-7 h-7"></i></button>
@@ -626,7 +627,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
         </div>
 
         <button type="button" onclick="openLinkDoc(null)" data-from-doc class="w-full mb-2 py-2 rounded-xl bg-gray-900 text-white text-xs font-black">📄 عبّي من مستند (فاتورة مبيع · نقل · شراء · دين)</button>
-        <form id="formAdd" class="space-y-3">
+        <form id="formAdd" class="space-y-3 u-cols2"><!-- (ORD-D08b) -->
             <div class="relative">
               <input required id="in-name" placeholder="اسم الزبون *" autocomplete="off"
                      oninput="stripDigitsFromName(this);custSuggest(this.value)"
@@ -774,12 +775,12 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 
 <!-- ════════ MODAL: تعديل طلب ════════ -->
 <div id="editModal" data-gmt-modal="static" class="fixed inset-0 bg-black/60 hidden z-[105] p-4 flex items-center justify-center backdrop-blur-sm">
-    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl max-h-[92vh] overflow-y-auto custom-scroll">
+    <div class="u-wide bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl max-h-[92vh] overflow-y-auto custom-scroll">
         <div class="flex justify-between items-center mb-5 border-b border-gray-50 pb-4">
             <h3 class="font-black text-xl text-gray-800 flex items-center gap-2"><i data-lucide="edit" class="w-5 h-5 text-orange-500"></i> تعديل الطلب</h3>
             <button onclick="closeModal('editModal')" class="text-gray-300 hover:text-red"><i data-lucide="x-circle" class="w-7 h-7"></i></button>
         </div>
-        <form id="formEdit" class="space-y-3">
+        <form id="formEdit" class="space-y-3 u-cols2"><!-- (ORD-D08b) -->
             <input type="hidden" id="edit-id">
             <input required id="edit-name"   data-cust-pick data-cust-phone="edit-phone" data-cust-addr="edit-addr" placeholder="اسم الزبون"   class="w-full p-4 bg-gray-50 rounded-xl text-sm font-bold border border-transparent transition-all">
             <input required id="edit-phone"  placeholder="رقم الزبون (09XXXXXXXX)"   class="w-full p-4 bg-gray-50 rounded-xl text-sm font-bold border border-transparent transition-all" type="tel" oninput="validatePhone(this)" onpaste="setTimeout(()=>validatePhone(this),0)">

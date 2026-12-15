@@ -1,0 +1,10 @@
+/* gmt-layout.css — مكوّن تخطيط «لابتوب» مشترك (SH-D09 · طلب المالك B1041 «طلع العرض على اللاب توب كيف مثل الهاتف»)
+   .u-cols2  : على ≥١٠٢٤px بيوزّع أبناءه المباشرين على عمودين (columns) بنفس ترتيب الحقول — ≤١٠٢٣px عمود واحد متل ما هو.
+   .u-wide   : نافذة/حاوية بتتوسّع على ≥١٠٢٤px (بدل max-w-md) لتتّسع للعمودين.
+   لا تغيير بالـids ولا بترتيب الحقول · لا overflow:hidden (القوائم المنسدلة absolute جوّا relative). */
+@media (min-width: 1024px) {
+  .u-wide { max-width: 880px !important; }
+  .u-cols2 { column-count: 2; column-gap: 1.5rem; }
+  .u-cols2 > * { break-inside: avoid; margin-top: 0 !important; margin-bottom: .75rem !important; }
+  .u-cols2 > .u-span2 { column-span: all; }
+}
