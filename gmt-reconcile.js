@@ -47,6 +47,59 @@
   var ST_LBL = { applied: '✅ طُبّقت', submitted: '📥 بانتظار المراجعة', returned: '↩️ أُرجعت للفرع', resubmitted: '🔁 أُعيد إرسالها', draft: '📝 مسودة' };
   function snd(k) { try { if (global.GMTSound && GMTSound.cue) GMTSound.cue(k); } catch (_) {} }   /* (OWN-12#13) أصوات الجرد */
 
+  /* (INV-D06d · seq A1387 — موافقة المالك ١٦ ك١) عجز التسوية فوق العتبة ⇒ نافذة «شو السبب؟» (بلا إلزام · العتبة من gmt_settings.inv_deficit_alert {qty,usd} · غيابها ⇒ لا نافذة) */
+  function deficitOver(items, th, costOf) {
+    var qty = 0, usd = 0; th = th || {};
+    (items || []).forEach(function (i) { var d = Number(i.diff != null ? i.diff : i.delta) || 0; if (d >= 0) return; qty += -d; var c = costOf ? Number(costOf(i)) || 0 : 0; if (c > 0) usd += -d * c; });
+    var tq = Number(th.qty) || 0, tu = Number(th.usd) || 0;
+    return { qty: qty, usd: Math.round(usd * 100) / 100, over: !!((tq > 0 && qty >= tq) || (tu > 0 && usd >= tu)) };
+  }
+  function lossList() { return global.GMTBalance && GMTBalance.LOSS ? GMTBalance.LOSS : null; }
+  function ensureBalance() {
+    if (lossList()) return Promise.resolve(true);
+    return new Promise(function (res) {
+      try { var ex = doc.querySelector('script[src*="gmt-balance.js"]'), sc = doc.createElement('script'); sc.src = ex ? ex.getAttribute('src') : 'gmt-balance.js'; sc.onload = function () { res(!!lossList()); }; sc.onerror = function () { res(false); }; doc.head.appendChild(sc); } catch (_) { res(false); }
+    });
+  }
+  async function offerLossReason(ctx, sb, dNum, info, audit) {
+    try {
+      if (!info.over) return;
+      if (!(await ensureBalance())) return;
+      var mv = ((await sb('GET', '/rest/v1/stock_moves?ref_id=eq.' + encodeURIComponent(dNum) + '&delta=lt.0&select=id,item_name,delta')) || {}).data || [];
+      if (!mv.length) return;
+      var cl = ((await sb('GET', '/rest/v1/gmt_stock_loss_reasons?move_id=in.(' + mv.map(function (m) { return m.id; }).join(',') + ')&select=move_id')) || {}).data || [];
+      var done = {}; cl.forEach(function (c) { done[c.move_id] = 1; });
+      mv = mv.filter(function (m) { return !done[m.id]; });
+      if (!mv.length) return;
+      var old = doc.getElementById('gmt-rc-loss'); if (old) old.remove();
+      var w = doc.createElement('div'); w.id = 'gmt-rc-loss'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('data-gmt-modal', 'سبب العجز');
+      w.style.cssText = 'position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px';
+      var opts = lossList().map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('');
+      w.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:16px;direction:rtl;font-family:inherit">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center"><b>🔻 عجز ' + info.qty + ' قطعة' + (info.usd ? ' (≈' + info.usd + '$)' : '') + ' — شو السبب؟</b><button type="button" data-lx aria-label="إغلاق" style="border:0;background:none;font-size:18px;cursor:pointer">✕</button></div>' +
+        '<div style="font-size:12px;color:#64748b;margin:6px 0">فاتورة العجز ' + dNum + ' · ' + mv.length + ' حركة بلا سبب</div>' +
+        '<select data-lr style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;margin:6px 0"><option value="">— السبب —</option>' + opts + '</select>' +
+        '<input data-ln placeholder="ملاحظة (اختياري)" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;margin:6px 0">' +
+        '<div data-lm style="font-size:12px;color:#b91c1c;min-height:16px"></div>' +
+        '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" data-ls style="flex:1;padding:10px;border:0;border-radius:10px;background:#0f172a;color:#fff;font-weight:800;cursor:pointer">💾 حفظ السبب</button><button type="button" data-lx style="padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;cursor:pointer">لاحقاً بالموازنة</button></div></div>';
+      doc.body.appendChild(w);
+      var closeW = function () { var e = doc.getElementById('gmt-rc-loss'); if (e) e.remove(); doc.removeEventListener('keydown', onKey, true); };
+      var onKey = function (e) { if (e.key === 'Escape') closeW(); };
+      doc.addEventListener('keydown', onKey, true);
+      w.querySelectorAll('[data-lx]').forEach(function (b) { b.onclick = closeW; });
+      w.querySelector('[data-ls]').onclick = async function () {
+        var r = w.querySelector('[data-lr]').value, note = w.querySelector('[data-ln]').value.trim(), msg = w.querySelector('[data-lm]');
+        if (!r) { msg.textContent = '⚠️ اختار السبب'; return; }
+        try {
+          var k = await sb('POST', '/rest/v1/rpc/gmt_stock_loss_classify', { p_ids: mv.map(function (m) { return m.id; }), p_reason: r, p_note: note || null, p_by: ctx.operator || 'الأدمن' });
+          if (k && k.error) throw new Error(k.error);
+          audit('stock_loss_classify', (GMTBalance.lossName ? GMTBalance.lossName(r) : r) + ' × ' + mv.length + (note ? ' — ' + note : ''));
+          closeW();
+        } catch (e) { msg.textContent = '❌ تعذّر الحفظ: ' + (e && e.message || e) + ' — التسوية تبقى مطبَّقة، صنّفها لاحقاً من الموازنة'; }
+      };
+    } catch (_) { /* النافذة اختيارية — ما بتكسر الاعتماد */ }
+  }
+
   async function open(ctx) {
     ctx = ctx || {};
     css(); close();
@@ -344,6 +397,12 @@
         await save({ status: nums2.length ? 'applied' : S.rec.details.status, applied_at: nums2.length ? new Date().toISOString() : null, applied_by: by, numbers: nums2,
           deficit_number: dNum, surplus_number: sNum, settle_status: sNum ? 'pending_receive' : null, failed: R2.failed || [] }, nums2.length ? 'اعتماد التسوية' : null, nums2.join(' + '));
         if (nums2.length) audit('stock_count_apply', nums2.join(' + '));
+        if (dNum) {
+          var _items = minus.map(function (i) { return { diff: diffOf(i), id: i.id }; });
+          var _cost = function (i) { var L = S.live[i.id] || {}; return Number(L.cost_price) || 0; };
+          var _thr = null; try { var _tr = ((await sb('GET', '/rest/v1/gmt_settings?key=eq.inv_deficit_alert&select=value')) || {}).data; var _tv = _tr && _tr[0] && _tr[0].value; _thr = typeof _tv === 'string' ? JSON.parse(_tv) : _tv; } catch (_) {}
+          var _info = deficitOver(_items, _thr, _cost);
+          if (_info.over) offerLossReason(ctx, sb, dNum, _info, audit); }
         optLabel();
         await liveQty(S.items.filter(function (i) { return i.id; }).map(function (i) { return String(i.id); }));
         S.items.forEach(function (i) { if (i.id && S.live[i.id]) i.system = Number(S.live[i.id][bk]) || 0; });
@@ -411,5 +470,5 @@
     await load((ctx.pick && recs.find(function (r) { return String(r.id) === String(ctx.pick); })) || recs.find(function (r) { return r.details.status === 'submitted'; }) || recs.find(function (r) { return r.details.status === 'draft'; }) || recs[0]);
     $('[data-draft]').value = String(S.rec.id);
   }
-  global.GMTReconcile = { open: open, close: close };
+  global.GMTReconcile = { open: open, close: close, _deficitOver: deficitOver, _offerLoss: offerLossReason };
 })(window);
