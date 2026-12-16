@@ -35,6 +35,7 @@
 - الملفّات: tools/charter_audit.py · tests/harness/t_charter_audit_fix.js
 - للقراءة: gmt-listtools.js · tests/harness/t_tool_charter.js · docs/دستور_الأداة_الجديدة.md
 - الحجم: ص
+- منجز: ✅ 20261215b195 (الجلسة A · 16 ك1 — مدموجة بـSH-D06a)
 - الخطوات:
   1. فحص ٤/١١: الوحدة تحوي `<table` أو `data-gmt-list` **و** `data-gmt-modal` ولا `data-gmt-notools` ⇒ ✓ «من المكوّن»؛ لا جدول أصلاً ⇒ `n/a`؛ جدول خارج نافذة ⇒ ✗ «خارج مكوّن».
   2. فحص ١: اقرأ `EXEMPT` من `tests/harness/t_tool_charter.js` (regex بسيط على أسماء الملفّات) ⇒ `n/a (معفاة)`.
@@ -53,6 +54,7 @@
 - الملفّات: docs/دستور_الأداة_الجديدة.md
 - للقراءة: tools/charter_audit.py · gmt-listtools.js · gmt-staff.js
 - الحجم: ص
+- منجز: ✅ 20261215b195 (الجلسة A · 16 ك1 — `docs/تقييم_الأدوات_بالدستور.md`)
 - الخطوات:
   1. شغّل `charter_audit.py` بعد SH-D16a واكتب `docs/تقييم_الأدوات_بالدستور.md`: جدول (أداة · البنود الناقصة الحقيقية · المكوّن الذي يسدّها: بحث/طباعة/إكسل ⇒ `GMTListTools` · سجلّ ⇒ `GMTLogPanel` (SH-F10b) · رجوع ⇒ `data-gmt-modal` · محاسبة ⇒ `GMTLedger`).
   2. اربط الوثيقة من آخر `docs/دستور_الأداة_الجديدة.md` بسطر «التقييم الحالي».

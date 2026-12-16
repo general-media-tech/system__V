@@ -36,6 +36,7 @@
 - الملفّات: tests/harness/t_audit_coverage.js
 - للقراءة: gmt-staff.js · orders.html · pos.html · inventory.html · gmt-inbound.js · admin_pos.html · gmt-popay.js · gmt-suppliers.js
 - الحجم: ص
+- منجز: ✅ 20261215b195 (الجلسة A · 16 ك1 — `tools/audit_coverage.py` + `docs/تدقيق_السجلّ.md`)
 - الخطوات:
   1. امسح كلّ `*.html`/`gmt-*.js`؛ لكلّ `GMTAudit.log({` اقرأ الكائن حتى `})` (توازن أقواس لا regex ساذج) واستخرج: الملفّ · السطر · `action` · `entity` · هل فيه `oldValue` و`newValue`.
   2. اكتب `docs/تدقيق_السجلّ.md`: جدول بالمواضع الناقصة مرتّباً بالملفّ + مجاميع + نسبة التغطية.
@@ -53,6 +54,7 @@
 - الملفّات: tests/harness/t_logpanel.js
 - للقراءة: gmt-staff.js · سجل_العمليات.html · tests/harness/mock.py
 - الحجم: و
+- منجز: ✅ 20261215b195 (الجلسة A · 16 ك1 — `gmt-logpanel.js` + `t_logpanel`)
 - الخطوات:
   1. `GMTLogPanel.open({ entity?, page?, title })`: يجلب آخر ٥٠ صفّاً من `gmt_audit` بفلتر `entity=eq.X` أو `page=eq.Y` مرتّبة `at.desc` (الأحدث فوق).
   2. يعرض: متى · من · الحدث · «من ⇒ إلى» (إن وُجد) · الجهاز من `meta.device_kind` · سبب. نافذة `data-gmt-modal` بزرّ رجوع.

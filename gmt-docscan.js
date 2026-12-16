@@ -1303,6 +1303,7 @@
         function say(t, col) { msg.textContent = t || ''; msg.style.color = col || ''; }   // الحالة بلونها (أخضر/كهرماني/أحمر) · غيرها كهرماني
         function btn(label, fn, cls, where) { var b = doc.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; b.addEventListener('click', fn); (where || bar).appendChild(b); return b; }
         function finish(v) { detTok++; if (keepT) clearInterval(keepT); noteDraw = null; root.remove();   /* أُغلق الماسح قبل انتهاء الاكتشاف ⇒ نتيجته تُهمل (لا onDetected بعد الإغلاق) */ doc.removeEventListener('keydown', onKey, true); global.removeEventListener('resize', onResize); resolve(v); }
+        root.setAttribute('data-gmt-modal', ''); root._gmtClose = function () { if (drawing) cancelDraw(); else finish(null); };   /* رجوع الهاتف (GMTBack) */
         function onKey(e) {
           if (e.key === 'Escape') { e.preventDefault(); if (drawing) cancelDraw(); else finish(null); return; }
           if (view !== 'edit') return;

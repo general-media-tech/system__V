@@ -35,6 +35,7 @@
 - الملفّات: tools/catalog/catalog_audit.js · tests/harness/t_usage_batches.js
 - للقراءة: docs/تقرير_اكتمال_الكتالوج.md · tools/catalog/README.md
 - الحجم: و
+- منجز: ✅ 20261215b195 (الجلسة A · 16 ك1 — `tools/catalog/usage_batches.js` + `docs/مراجعة_التعريفات/`)
 - الخطوات:
   1. أعد استعمال `TYPE`/`typeOf` من `catalog_audit.js` (صدّرها كـ`module.exports` بدون كسر التشغيل المباشر `require.main === module`).
   2. `usage_batches.js --from <json>|الشبكة --out docs/مراجعة_التعريفات/`: يكتب ملفّاً لكلّ دفعة `batch-01.md` … بجدول: # · الاسم الحالي · المجموعة · المقترح (`typeOf + الاسم`) · عمود «القرار» فاضٍ (✅ اعتمد / ✏️ عدّل / ⏭️ تجاهل) وعمود «تعريفك».

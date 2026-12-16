@@ -42,6 +42,7 @@
 - الملفّات: tests/harness/t_fields.js
 - للقراءة: gmt-core.js · sales_log.html · أداة_التسويات.html
 - الحجم: ص
+- منجز: ✅ 20261215b195 (الجلسة A · 16 ك1 — `gmt-fields.js` + `t_fields`)
 - الخطوات:
   1. `window.GMTFields = { cost(p), costAt(item, p), stock(p, branchKey), total(p), branches() }`.
   2. `cost(p)`: `Number(p.cost_price)>0 ? p.cost_price : (Number(p.net_cost)>0 ? p.net_cost : 0)` مقرَّبة لخانتين؛ إن كان المستعمل غير أدمن (`GMTRole.isAdmin()` false) ⇒ `null`.

@@ -35,6 +35,7 @@
 - الملفّات: tests/harness/t_confirm_audit.js
 - للقراءة: admin_pos.html · inventory.html · gmt-staff.js · purchase.html · admin_store.html · pos.html · orders.html · الأمان_والمستخدمون.html · gmt-core.js
 - الحجم: ص
+- منجز: ✅ 20261215b195 (الجلسة A · 16 ك1 — `tools/confirm_audit.py` + `docs/تدقيق_التأكيدات.md`)
 - الخطوات:
   1. امسح كلّ `*.html` و`gmt-*.js` (`git ls-files` بـ`-c core.quotepath=off`) بحثاً عن `GMTAsk.confirm(` واستخرج: الملفّ · السطر · نصّ الرسالة (أوّل ١٢٠ حرفاً) · الخيارات (`danger`/`okText`) إن وُجدت.
   2. صنّف بالكلمات: **خطير** = (حذف · إلغاء · تصفير · ترحيل · تسوية · مبلغ · دفع · إغلاق · صرف · سحب · مرتجع) · **عادي** = غير ذلك · **غامض** = الرسالة متغيّرة (`' + … + '`) أو قالب.

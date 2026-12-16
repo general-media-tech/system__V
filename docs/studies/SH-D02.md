@@ -36,6 +36,7 @@
 - الملفّات: tests/harness/t_shell_manifest.js
 - للقراءة: scripts/release.py · tests/harness/t_assets_versions.js · pos.html · sales_log.html
 - الحجم: ص
+- منجز: ✅ 20261215b195 (الجلسة A · 16 ك1 — `tools/gen_shell_manifest.py` + `data/shell_manifest.json`)
 - الخطوات:
   1. اقرأ كلّ `*.html` بجذر المستودع (`git ls-files` بـ`-c core.quotepath=off`) واستخرج بالترتيب كلّ `<script src="…">` مع سمات `defer/async` و`?v=`.
   2. اكتب `data/shell_manifest.json`: `{ "pages": { "pos.html": [ {"src":"gmt-config.js","v":"…","defer":false}, … ] }, "shared": [ملفّات موجودة بأكتر من ٨٠٪ من الصفحات] }`.

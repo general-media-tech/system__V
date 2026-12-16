@@ -9,6 +9,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 /* مُعفاة — مو نافذة بتنسكّر بالرجوع (قفل · شاشة بداية · توقيع · تنبيه عابر · طبقة تعليم) */
 const EXEMPT = {
+  'gmt-road.js': 'زخرفة متحرّكة (طريق/شاحنة) — مو نافذة',
   'gmt-account.js': 'شاشة قفل الحساب — الرجوع ما لازم يتخطّاها',
   'gmt-screen.js': 'قفل الشاشة', 'gmt-warmup.js': 'شاشة تحميل', 'gmt-intro.js': 'جولة تعريف', 'gmt-hints.js': 'تلميح عابر',
   'gmt-signpad.js': 'لوح توقيع — الرجوع ما يمسح التوقيع', 'gmt-refresh.js': 'تنبيه تحديث', 'gmt-push.js': 'طلب إذن إشعارات',
@@ -16,8 +17,7 @@ const EXEMPT = {
   'gmt-core.js': 'طبقات عامّة صغيرة (تحميل/تنبيه)', 'gmt-endpoint.js': 'تنبيه اتصال', 'gmt-whatsnew.js': 'بطاقة شو الجديد'
 };
 /* الدَّين القديم (قبل الدستور) — ممنوع تزيد. كلّ ما وحدة صارت تحمل الوسم انشيلها من هون. */
-const LEGACY = ['gmt-camfinder.js', 'gmt-docscan.js', 'gmt-enrich-queue.js',
-  'gmt-lists.js', 'gmt-road.js', 'gmt-studio.js'];
+const LEGACY = [];   /* (SH-X07..X09 · 16 ك1) الدَّين القديم صفر: كلّ النوافذ بـdata-gmt-modal أو مُعفاة */
 const RX = /position: ?fixed[^'"`]*inset: ?0|inset: ?0[^'"`]*position: ?fixed/;
 const files = fs.readdirSync(ROOT).filter(f => /^gmt-.*\.js$/.test(f));
 const bad = [], fixedLegacy = [];
@@ -30,7 +30,7 @@ files.forEach(f => {
 });
 ok(!bad.length, '(١) كلّ نافذة جديدة بتحمل data-gmt-modal' + (bad.length ? ' — ناقصة: ' + bad.join(' · ') : ''));
 ok(!fixedLegacy.length, '(١ب) قائمة الدَّين القديم محدّثة' + (fixedLegacy.length ? ' — شيلها من LEGACY: ' + fixedLegacy.join(' · ') : ''));
-ok(LEGACY.length === 6, '(١ج) الدَّين القديم بعد SH-X07/X08/X09 = 6 (' + LEGACY.length + ')');
+ok(LEGACY.length === 0, '(١ج) الدَّين القديم = 0 (' + LEGACY.length + ') — كلّ نافذة بـdata-gmt-modal أو مُعفاة بسبب');
 const srcOf = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 ok(/w\._gmtClose\s*=\s*close/.test(srcOf('gmt-browser.js')), '(١د) gmt-browser يربط GMTBack بنفس دالّة الإغلاق');
 ok(/root\._gmtClose\s*=/.test(srcOf('gmt-phomemo.js')), '(١هـ) gmt-phomemo يوفّر إغلاقاً متوافقاً مع GMTBack');

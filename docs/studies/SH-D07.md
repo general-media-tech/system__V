@@ -36,6 +36,7 @@
 - الملفّات: tests/harness/t_btn_coverage.js
 - للقراءة: gmt-btnindex.js · tools/gen_btn_index.py · gmt-tools.js
 - الحجم: و
+- منجز: ✅ 20261215b195 (الجلسة A · 16 ك1 — `tools/btn_coverage.py` + `docs/مصفوفة_الأزرار.md`)
 - الخطوات:
   1. اقرأ الفهرس (`window.GMT_BTN_INDEX = [...]` JSON داخل الملفّ).
   2. لكلّ زرّ: ابحث عن نصّه (بعد تطبيع: إزالة الإيموجي والمسافات المزدوجة) داخل `tests/harness/*.js` بجانب كلمات تفاعل (`click` · `locator` · `getByText` · `has-text` · `$(`). سجّل أسماء الاختبارات المغطّية.
