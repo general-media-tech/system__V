@@ -93,6 +93,7 @@ img{display:block;max-width:100%}
 .slide.light{background:linear-gradient(128deg,#fff 0%,#f5f6f8 28%,#ffe3e6 62%,#ffd0d5 100%)}
 .slide::before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;inset-inline-end:-120px;top:-160px;background:radial-gradient(circle,rgba(213,0,28,.34),transparent 68%);z-index:-1;pointer-events:none}
 .slide.light::before{background:radial-gradient(circle,rgba(213,0,28,.16),transparent 68%)}
+.slide .bgp{display:contents}
 .slide .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
 .slide.hasimg::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(270deg,rgba(15,18,25,.78),rgba(15,18,25,.18) 70%,transparent)}   /* (B2000) 270deg: الصفحة RTL والنص عاليمين — كان 90deg فالتعتيم عالشمال والنص ضايع */
 .slide.hasimg.light::after{background:linear-gradient(270deg,rgba(255,255,255,.92),rgba(255,255,255,.35) 70%,transparent)}
@@ -500,15 +501,17 @@ a.nc:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(15,18,25,.1)}
       var light = !c || /^(#fff|#ffffff|white|light)$/i.test(c);
       var darkBg = !light && /^#[0-9a-f]{3,8}$/i.test(c) ? c : '';
       var div = document.createElement('div');
-      div.className = 'slide' + (i === 0 ? ' on' : '') + (light ? ' light' : '') + (sl.image_url ? ' hasimg' : '');
+      /* (B2002) صورة الموبايل: مفتاح hero_mobile_<id> بجدول site_settings (بلا تعديل جداول) — بتظهر تحت ٩٠٠px بدل صورة الكمبيوتر */
+      var mobImg = String((window._gmtSet || {})['hero_mobile_' + sl.id] || '').trim(), baseImg = sl.image_url || mobImg;
+      div.className = 'slide' + (i === 0 ? ' on' : '') + (light ? ' light' : '') + (baseImg ? ' hasimg' : '');
       if (darkBg) div.style.background = darkBg;
       var b1 = linkAttrs(sl.btn1_url), b2 = linkAttrs(sl.btn2_url);
-      div.innerHTML = (sl.image_url ? '<img class="bgimg" src="' + esc(sl.image_url) + '" alt="" ' + (i ? 'loading="lazy"' : 'fetchpriority="high"') + '>' : '') +
+      div.innerHTML = (baseImg ? '<picture class="bgp">' + (mobImg ? '<source media="(max-width:899px)" srcset="' + esc(mobImg) + '">' : '') + '<img class="bgimg" src="' + esc(baseImg) + '" alt="" ' + (i ? 'loading="lazy"' : 'fetchpriority="high"') + '></picture>' : '') +
         '<div class="hs-txt">' + (sl.title_ar ? '<span class="eyebrow">' + esc(sl.title_ar) + '</span>' : '') +
         '<h2>' + esc(sl.subtitle_ar || '') + '</h2><p>' + esc(sl.description_ar || '').replace(/\n/g, '<br>') + '</p>' +
         '<div class="hs-btns">' + (sl.btn1_label_ar ? '<a class="btn p lg" ' + (b1 || '') + '>' + esc(sl.btn1_label_ar) + '</a>' : '') +
         (sl.btn2_label_ar ? '<a class="btn lg" ' + (b2 || '') + '>' + esc(sl.btn2_label_ar) + '</a>' : '') + '</div></div>' +
-        (sl.image_url ? '<div></div>' : '<div class="hs-viz" aria-hidden="true"><div class="lens"><svg viewBox="0 0 36 36" fill="none" stroke="' + (light ? '#D5001C' : '#fff') + '" stroke-width="1.4" stroke-linecap="round"><use href="#ui-lens"/></svg></div></div>');
+        (baseImg ? '<div></div>' : '<div class="hs-viz" aria-hidden="true"><div class="lens"><svg viewBox="0 0 36 36" fill="none" stroke="' + (light ? '#D5001C' : '#fff') + '" stroke-width="1.4" stroke-linecap="round"><use href="#ui-lens"/></svg></div></div>');
       sec.insertBefore(div, anchor);
     });
     $('h-dots').innerHTML = slides.map(function (_, i) { return '<button type="button" class="h-dot' + (i === 0 ? ' on' : '') + '" aria-label="الشريحة ' + (i + 1) + '" onclick="hSet(' + i + ')"></button>'; }).join('');
@@ -680,7 +683,7 @@ a.nc:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(15,18,25,.1)}
 
   /* ── تحميل كل شيء ── */
   async function loadAll() {
-    try { var rows = await sbFetch('site_settings', { select: 'key,value', active: false }); renderSettings(Object.fromEntries(rows.map(function (r) { return [r.key, r.value]; }))); } catch (_) { renderSettings({}); }
+    try { var rows = await sbFetch('site_settings', { select: 'key,value', active: false }); window._gmtSet = Object.fromEntries(rows.map(function (r) { return [r.key, r.value]; })); renderSettings(window._gmtSet); } catch (_) { renderSettings({}); }
     renderNav(await nonEmpty('nav_items', {}, FB.nav));
     renderHero(await nonEmpty('hero_slides', {}, FB.hero));
     renderSvc(await nonEmpty('service_cards', {}, FB.svc));
