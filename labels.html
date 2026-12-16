@@ -304,10 +304,10 @@ function render(){
   // ارسم الباركودات
   box.querySelectorAll('svg.bc').forEach(svg => {
     try{
-      JsBarcode(svg, svg.dataset.code, {
-        format:'CODE128', displayValue:false, margin:0, marginLeft:14, marginRight:14 /* (PRT-F02) */,
+      if (!GMTBarcodeSvg.draw(svg, svg.dataset.code, {   /* (PRT-D01c) المكوّن المشترك: هامش هادئ = ١٠×width محسوب (١٤ هون) */
+        format:'CODE128', displayValue:false, margin:0,
         height: Math.round(h * 1.1), width: 1.4
-      });
+      })) throw new Error('bc');
     }catch(e){ svg.parentElement.innerHTML = '<div class="l-sku">باركود غير صالح</div>'; }
   });
 
