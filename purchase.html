@@ -247,7 +247,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-packing.js?v=20261125b30" defer></script>
 <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b164"></script>
+<script src="gmt-staff.js?v=20261215b166"></script>
 <script src="gmt-store-sync.js?v=20261122n"></script>   <!-- (TASK-0339) سعر الجرد ⇐ المتجر فوراً -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -3262,6 +3262,64 @@ function oleReadStream(bytes, wantName){
   return out;
 }
 
+/* 🖼️ (PUR-F35 · B1963) صور .xls السليمة: كان المستخرِج القديم يمسح **ملفّ OLE الخام** عن توقيع PNG/JPEG،
+   فالصورة الكبيرة تتقطّع بترويسات سجلّات CONTINUE (4 بايت) وبقطاعات OLE فتطلع تالفة/بيضاء.
+   الصحيح: نقرأ تيّار Workbook كاملاً ثمّ ندمج سجلّ MSODRAWINGGROUP (0xEB) مع CONTINUE (0x3C) اللي بعده
+   وبعدها نمشي على هيكل Escher: BSE ⇒ الصورة المضمّنة. الفهرس = رقم BLIP (1-based). */
+function _xlsDrawingGroup(wb){
+  const dv=new DataView(wb.buffer,wb.byteOffset,wb.byteLength);
+  const chunks=[]; let p=0, inm=false, tot=0;
+  while(p<wb.length-4){
+    const rec=dv.getUint16(p,true), ln=dv.getUint16(p+2,true);
+    if(p+4+ln>wb.length) break;
+    if(rec===0x00EB){ chunks.push(wb.subarray(p+4,p+4+ln)); tot+=ln; inm=true; }
+    else if(rec===0x003C && inm){ chunks.push(wb.subarray(p+4,p+4+ln)); tot+=ln; }
+    else inm=false;
+    p+=4+ln;
+  }
+  const buf=new Uint8Array(tot); let o=0; chunks.forEach(c=>{ buf.set(c,o); o+=c.length; });
+  return buf;
+}
+function _escherBlips(buf){
+  const out=[]; const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
+  const TWO={0x46B:1,0x6E3:1,0x6E1:1,0x7A9:1,0x217:1,0x3D5:1,0x543:1};
+  const blip=(s,e)=>{
+    if(e-s<8) return null;
+    const vi=dv.getUint16(s,true), typ=dv.getUint16(s+2,true), ln=dv.getUint32(s+4,true), inst=vi>>4;
+    const kind=typ===0xF01D?'image/jpeg':typ===0xF01E?'image/png':null;
+    if(!kind) return null;
+    const a=s+8+16+(TWO[inst]?16:0)+1, b=Math.min(e,s+8+ln);
+    return b>a ? {type:kind, bytes:buf.subarray(a,b)} : null;
+  };
+  const walk=(s,e)=>{
+    let j=s;
+    while(j+8<=e){
+      const vi=dv.getUint16(j,true), typ=dv.getUint16(j+2,true), ln=dv.getUint32(j+4,true);
+      if((vi&0xF)===0xF) walk(j+8,Math.min(e,j+8+ln));
+      else if(typ===0xF007){
+        const bs=j+8, cb=buf[bs+33]||0, bo=bs+36+cb;
+        out.push(blip(bo,Math.min(e,bs+ln)));
+      }
+      j+=8+ln;
+    }
+  };
+  walk(0,buf.length);
+  return out;
+}
+function _xlsBlipUris(bytes){
+  try{
+    const wb=oleReadStream(bytes,'Workbook'); if(!wb) return null;
+    const list=_escherBlips(_xlsDrawingGroup(wb));
+    if(!list.length || !list.some(Boolean)) return null;
+    return list.map(im=>{
+      if(!im) return null;
+      let b64=''; const sl=im.bytes;
+      for(let j=0;j<sl.length;j+=8192) b64+=String.fromCharCode.apply(null,sl.subarray(j,Math.min(j+8192,sl.length)));
+      return 'data:'+im.type+';base64,'+btoa(b64);
+    });
+  }catch(_){ return null; }
+}
+
 function xlsRowImageMap(bytes){
   const wb=oleReadStream(bytes,'Workbook'); if(!wb) return null;
   const dv=new DataView(wb.buffer,wb.byteOffset,wb.byteLength);
@@ -3365,6 +3423,8 @@ function extractXlsImages(bytes){
     }catch(_){ uris.push(null); }
   });
 
+  /* (B1963) الاستخراج الصحيح من تيّار Workbook أوّلاً؛ المسح الخام احتياطي فقط */
+  try{ const _good=_xlsBlipUris(bytes); if(_good){ uris.length=0; _good.forEach(u=>uris.push(u)); } }catch(_){}
   const map={};
   let pairs=null;
   try{ pairs=xlsRowImageMap(bytes); }catch(_){ pairs=null; }
@@ -3701,7 +3761,7 @@ function renderExcelPreview(){
       nb.innerHTML='<datalist id="ex-grp-dl">'+groups.map(g=>'<option value="'+eh(g)+'">').join('')+'</datalist>'+
         '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:12px">'+
         '<div style="font-weight:900;margin-bottom:6px">🆕 '+nw.length+' منتج جديد (مو معرّف عندنا) — راجعه قبل الاستيراد · بيندخل بسعر مبيع 0 لحدّ ما تسعّره</div>'+
-        nw.map(({r,i})=>{ if(r.group===undefined) r.group=_suggestGroup(r.name); return '<div style="display:flex;gap:6px;align-items:center;padding:3px 0;border-top:1px dashed #dbeafe"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800" title="'+eh(r.name)+'">'+eh(r.name)+'</span><span dir="ltr" style="color:#64748b">×'+(r.qty||0)+(r.netCost?' · '+r.netCost+'$':'')+'</span><input data-ex-grp="'+i+'" list="ex-grp-dl" value="'+eh(r.group||'')+'" placeholder="المجموعة…" style="width:130px;border:1.5px solid '+(r.group?'#93c5fd':'#fcd34d')+';border-radius:7px;padding:3px 6px;font-size:11px;font-family:inherit"></div>'; }).join('')+'</div>';
+        nw.map(({r,i})=>{ if(r.group===undefined) r.group=_suggestGroup(r.name); const _sim=_sameSizeProds(r.name); return '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:3px 0;border-top:1px dashed #dbeafe"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800" title="'+eh(r.name)+'">'+eh(r.name)+'</span><span dir="ltr" style="color:#64748b">×'+(r.qty||0)+(r.netCost?' · '+r.netCost+'$':'')+'</span><input data-ex-grp="'+i+'" list="ex-grp-dl" value="'+eh(r.group||'')+'" placeholder="المجموعة…" style="width:130px;border:1.5px solid '+(r.group?'#93c5fd':'#fcd34d')+';border-radius:7px;padding:3px 6px;font-size:11px;font-family:inherit">'+(_sim.length?'<div data-ex-sim style="flex-basis:100%;font-size:11px;font-weight:800;color:#b45309">⚠️ عندك منتج بنفس المقاس: '+_sim.map(p=>eh(p.name)).join(' · ')+' — إذا هو نفسه اربطه (اضغط البند) ولا تنشئ جديد</div>':'')+'</div>'; }).join('')+'</div>';
       nb.onchange=e=>{const t=e.target.closest('[data-ex-grp]');if(!t)return;exRows[parseInt(t.getAttribute('data-ex-grp'),10)].group=t.value.trim();};
     } else if(nb){ nb.innerHTML=''; }
   }catch(_){}
@@ -3819,6 +3879,18 @@ function _exMatch(row){
   return {prod:null,how:null};
 }
 /* (PUR-F35 ⑰ · PUR-F33) منتج جديد من فاتورة مورّد ⇐ مجموعة مقترحة من أقرب منتج موجود (أكتر كلمات مشتركة · ≥١ كلمة مميّزة طولها ≥٣ · المجموعة الأشيع بين الأقرب) */
+/* (PUR-F35 · B1967) تنبيه «في منتج بنفس المقاس»: بند جديد «5 in 1 reflector 150*200cm» وعندك «عاكس 5 في 1 150x200»
+   (لغة مختلفة ⇒ ما بتتطابق بالاسم ولا بالكود) ⇒ تلميح بس (ما بيربط لحاله) حتى ما ينعمل منتج مكرّر. */
+function _dimKeys(name){
+  const out=new Set(); const t=String(name||'').replace(/[×✕Xx＊*]/g,'x').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  const re=/(\d{2,4})\s*x\s*(\d{2,4})/g; let m;
+  while((m=re.exec(t))) out.add(m[1]+'x'+m[2]);
+  return out;
+}
+function _sameSizeProds(name){
+  const ks=_dimKeys(name); if(!ks.size) return [];
+  return (prods||[]).filter(p=>{ const pk=_dimKeys(p.name); for(const k of ks) if(pk.has(k)) return true; return false; }).slice(0,2);
+}
 function _suggestGroup(name){
   try{
     const tk=n=>String(n||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').split(' ').filter(w=>w.length>=3&&!/^\d+$/.test(w));
@@ -7486,7 +7558,7 @@ try {
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b164"></script>
+<script src="gmt-whatsnew.js?v=20261215b166"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
