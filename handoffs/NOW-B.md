@@ -203,3 +203,4 @@
 - 2026-12-16 (B · س2011 «كمّل»): دالّة DB gmt_story_public (migration story_public_info_sto_d16 · tools/sql/B_story_public_sto_d16.sql) + دراسة STO-D16 مراجَعة ✅ (مرحلة a مفوَّضة: شاشة الزائر + كاميرا الستوري · b للجلسة).
 - 2026-12-16 b203 (B · س2012): PRT-D01c ✅ (labels.html ⇐ GMTBarcodeSvg.draw).
 - 2026-12-16 (B · س2014): STO-D16b مغطّى بالموجود (admin_pos زرّ «📸 ستوري» ⇐ gmt_story_grant) — أُغلق بلا كود.
+- 2026-12-16 (B · س2015 «الخطط الصغيرة»): HOME ⇒ 87%: D01a ✅ (t_orders_more_tools 16 · F02 ما بيتكرّر) · D01h،i ✅ · باقي: e (مفوَّض) · g (معلّق PUR-D08). هدف بطاقة 898 ⇒ #hero-tbody. t_wn_targets: 3 بطاقات A فاشلة (903/907/908) — صفحات pos/purchase بلا coach بالاختبار.
