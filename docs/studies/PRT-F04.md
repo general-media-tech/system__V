@@ -41,6 +41,7 @@
 - الوضع الحالي: (يتنفّذ بعد PRT-F01a…e — قبلها بيفشل عن قصد) ما في اختبار. regex الطباعة المعتمد بـ`tools/copy_caps.js:13`: `/(?:^|[^\w$.])(?:window\.|w\.|win\.|pw\.|wnd\.|frame\.contentWindow\.)?print\s*\(\s*\)/g` (بيفوّت `f.contentWindow.print()` و`fr.contentWindow.print()` و`iframe.contentWindow.print()` و`box.contentWindow.print()` لأنّ قبلها `.`).
 - للجلسة: لا
 - الحجم: ص
+- منجز: ✅ 20261215b196 (الجلسة B) — t_print_every_site (31)
 - الخطوات:
   1. أنشئ الملفّ بنمط الاختبارات (`ok(c,m)` · `ALL PASS (n)` / `FAIL f / n` · `process.exit`)، Node بس (`fs`/`path`).
   2. الملفّات المفحوصة: `orders.html · pos.html · inventory.html · purchase.html · admin_pos.html · guarantee.html · labels.html · quote.html · ما_يجب_شراؤه.html · gmt-listtools.js · gmt-share.js · gmt-buyplans.js · gmt-transfer-print.js · gmt-labels.js · gmt-sticker.js`.
