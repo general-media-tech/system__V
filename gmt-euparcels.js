@@ -299,7 +299,7 @@
     s = s || {};
     var germ = (invoices || []).filter(function (x) { return x && x.inv_type === 'germany' && (x.status !== 'arrived' || String(x.id) === String(s.invoice_id)); });
     germ.sort(function (a, b) { return String(b.created_at || b.inv_date || '') < String(a.created_at || a.inv_date || '') ? -1 : 1; });
-    var curInv = s.id ? (s.invoice_id != null ? String(s.invoice_id) : '') : (germ[0] ? String(germ[0].id) : '');
+    var curInv = s.id ? (s.invoice_id != null ? String(s.invoice_id) : '') : (germ.length ? String(germ.slice().sort(function (a, b) { return Number(b.id) - Number(a.id); })[0].id) : '')   /* (B1998) أحدث فاتورة تجميع «بالطريق» — مو أوّل وحدة بالقائمة (كانت ممكن EU-0001 القديمة) */;
     var f = function (k, lbl, type, extra) { return '<label style="' + LBL + '">' + lbl + '<input data-ef="' + k + '" type="' + (type || 'text') + '" value="' + esc(s[k] == null ? '' : s[k]) + '" style="' + INP + '"' + (extra || '') + '></label>'; };
     return '<div data-eu-form style="border:1.5px solid #0f172a;border-radius:14px;padding:12px;margin-bottom:10px;background:#f8fafc">' +
       '<div style="font-weight:900;margin-bottom:8px">' + (s.id ? '✏️ تعديل القطعة' : '＋ قطعة جديدة') + '</div>' +
