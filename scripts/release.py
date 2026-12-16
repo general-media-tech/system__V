@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""scripts/release.py — نشر مجمّع بأمر واحد (SH-D03 · المالك س1136 «النشر بياخذ توكينز ⇒ اجمع كلّ مجموعة تحديثات مرّة وحدة»).
+
+الاستعمال (من جذر المستودع، بعد ما تخلّص تعديلاتك وتعمل commit/stage لها):
+  python3 scripts/release.py --title "عنوان البطاقة" --body "• سطر\\n• سطر" --pages orders.html store.html [--tag جديد|تحسين|إصلاح] [--who "الجلسة A"] [--why "طلب المالك"]
+  python3 scripts/release.py --dry-run ...     (يفحص ويطبع الخطّة بلا كتابة ولا commit ولا push)
+  python3 scripts/release.py --self-test       (اختبار داخلي للدوالّ الصافية)
+
+الخطوات: ١) دمج الفرع الحيّ (توقّف عند التعارض) ٢) رقم النسخة الجاية = أعلى رقم بـsw.js + بطاقات «شو الجديد» + ١
+٣) رفع VERSION بـsw.js و?v= بكلّ html/js ٤) بطاقة «شو الجديد» ٥) حارس sw.js (لا يقلّ عن 20000 بايت · فيه VERSION — لأنّه انقصّ لصفر مرّتين)
+٦) البوّابات: syntax · t_owner_patterns · t_assets_versions · t_tool_charter · t_wn_try · t_probe_marker ٧) commit + دمج أخير + push للفرعين.
+فشل أيّ بوّابة ⇒ توقّف بلا commit/push (والتعديلات تبقى بالشجرة لتصلحها)."""
+import argparse, os, re, subprocess, sys, datetime
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+LIVE = 'claude/wonderful-noether-fxb1fi'
+GATES = ['syntax', 't_owner_patterns', 't_assets_versions', 't_tool_charter', 't_wn_try', 't_probe_marker']
+SW_MIN = 20000
+TRAILER = ('\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n'
+           'Claude-Session: https://claude.ai/code/session_01XEjHNW9dqo1zWS8cEcUN7i')
+
+
+def sh(*a, check=True, capture=True):
+    r = subprocess.run(a, cwd=ROOT, text=True, capture_output=capture)
+    if check and r.returncode != 0:
+        raise SystemExit('✘ ' + ' '.join(a) + '\n' + (r.stdout or '')[-800:] + (r.stderr or '')[-800:])
+    return r
+
+
+def cur_version(sw_text):
+    m = re.search(r"const VERSION = 'gmt-v(\d{8})b(\d+)'", sw_text)
+    return (m.group(1), int(m.group(2))) if m else None
+
+
+def next_build(sw_text, wn_text):
+    """أعلى رقم بين sw.js وتعليقات «دفعة gmt-v…bNNN» بشو الجديد (حتى ما نتصادم مع جلسة تانية) + ١"""
+    v = cur_version(sw_text)
+    nums = [int(x) for x in re.findall(r'دفعة gmt-v\d{8}b(\d+)', wn_text)]
+    return max([v[1] if v else 0] + nums) + 1
+
+
+def bump(text, old, new):
+    return text.replace(old, new)
+
+
+def make_card(build, ver, vnum, title, body, pages, tag, who, why, at):
+    esc = lambda x: str(x).replace('\\', '\\\\').replace("'", "\\'")
+    pg = ', '.join("'" + esc(p) + "'" for p in pages)
+    b = '\\n'.join(esc(line) for line in str(body).replace('\\n', '\n').split('\n'))
+    return ("    /* دفعة gmt-v%sb%d (%s) */\n" % (ver, build, esc(who)) +
+            "    { v: %d, tag: '%s', at: '%s', t: '%s', pages: [%s],\n      d: '%s',\n      w: '%s' },\n" % (vnum, esc(tag), at, esc(title), pg, b, esc(why)))
+
+
+def self_test():
+    ok = True
+    sw = "const VERSION = 'gmt-v20261215b162';"
+    wn = "/* دفعة gmt-v20261215b165 (x) */ { v: 860, tag:'x' }"
+    ok &= cur_version(sw) == ('20261215', 162)
+    ok &= next_build(sw, wn) == 166            # أعلى بطاقة (165) أعلى من sw.js ⇒ 166
+    ok &= next_build(sw, '') == 163
+    c = make_card(163, '20261215', 861, "عنوان 'اختبار'", 'سطر ١\nسطر ٢', ['orders.html'], 'جديد', 'الجلسة A', 'طلب', '2026-12-16T00:00:00Z')
+    ok &= "\\'اختبار\\'" in c and 'سطر ١\\nسطر ٢' in c and 'gmt-v20261215b163' in c
+    ok &= bump('a?v=20261215b162 b', '20261215b162', '20261215b163') == 'a?v=20261215b163 b'
+    print('SELF-TEST', 'PASS' if ok else 'FAIL'); return 0 if ok else 1
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--title'); ap.add_argument('--body', default=''); ap.add_argument('--pages', nargs='*', default=[])
+    ap.add_argument('--tag', default='تحسين'); ap.add_argument('--who', default='الجلسة A'); ap.add_argument('--why', default='طلب المالك')
+    ap.add_argument('--live', default=LIVE); ap.add_argument('--dry-run', action='store_true'); ap.add_argument('--self-test', action='store_true')
+    ap.add_argument('--no-push', action='store_true')
+    a = ap.parse_args()
+    if a.self_test: sys.exit(self_test())
+    if not a.title: sys.exit('✘ --title مطلوب (بطاقة «شو الجديد»)')
+
+    st = sh('git', 'status', '--porcelain').stdout
+    if re.search(r'^(UU|AA|DU|UD)', st, re.M): sys.exit('✘ في تعارض دمج غير محلول')
+    print('١) دمج الفرع الحيّ…')
+    sh('git', 'fetch', '-q', 'origin', a.live)
+    if not a.dry_run:
+        r = sh('git', 'merge', '-q', '--no-edit', 'origin/' + a.live, check=False)
+        if r.returncode != 0: sys.exit('✘ تعارض بالدمج — حلّه ثمّ أعد التشغيل\n' + (r.stdout or '')[-400:])
+    sw_p, wn_p = os.path.join(ROOT, 'sw.js'), os.path.join(ROOT, 'gmt-whatsnew.js')
+    sw, wn = open(sw_p, encoding='utf-8').read(), open(wn_p, encoding='utf-8').read()
+    if len(sw.encode('utf-8')) < SW_MIN or not cur_version(sw): sys.exit('✘ sw.js غير سليم (%d بايت) — استرجعه من الفرع الحيّ قبل النشر' % len(sw.encode('utf-8')))
+    ver, n0 = cur_version(sw); build = next_build(sw, wn); old, new = '%sb%d' % (ver, n0), '%sb%d' % (ver, build)
+    vnum = max([int(x) for x in re.findall(r'\{ v: (\d+),', wn)] or [0]) + 1
+    print('٢) النسخة: %s ⇐ %s · بطاقة v=%d' % (old, new, vnum))
+    if a.dry_run:
+        print('٣) [dry-run] ما بيكتب. البوّابات بتتشغّل على الشجرة الحالية:');
+    else:
+        files = [f for f in sh('git', '-c', 'core.quotepath=off', 'ls-files', '*.html', '*.js').stdout.split('\n') if f and f not in ('gmt-whatsnew.js',) and not f.startswith(('tests/', 'node_modules/'))]
+        n = 0
+        for f in files:
+            p = os.path.join(ROOT, f)
+            try: t = open(p, encoding='utf-8').read()
+            except Exception: continue
+            if old in t: open(p, 'w', encoding='utf-8').write(bump(t, old, new)); n += 1
+        print('٣) رفع الإصدار بـ%d ملفّ' % n)
+        card = make_card(build, ver, vnum, a.title, a.body, a.pages, a.tag, a.who, a.why, datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'))
+        m = re.search(r'    /\* دفعة gmt-v\d{8}b\d+', wn)
+        if not m: sys.exit('✘ ما لقيت موقع إدراج البطاقة بـgmt-whatsnew.js')
+        open(wn_p, 'w', encoding='utf-8').write(wn[:m.start()] + card + wn[m.start():])
+        sw2 = open(sw_p, encoding='utf-8').read()
+        if len(sw2.encode('utf-8')) < SW_MIN or new not in sw2: sys.exit('✘ sw.js بعد الرفع غير سليم — أوقفت')
+        subprocess.run(['node', '--check', 'gmt-whatsnew.js'], cwd=ROOT, check=True)
+    print('٤) البوّابات…')
+    for g in GATES:
+        r = subprocess.run(['node', 'tests/harness/%s.js' % g], cwd=ROOT, text=True, capture_output=True, timeout=600)
+        out = (r.stdout or '') + (r.stderr or '')
+        good = r.returncode == 0 and not re.search(r'✘|^FAIL|errors: [1-9]', out, re.M)
+        print('   %s %s' % ('✔' if good else '✘', g))
+        if not good: sys.exit('✘ بوّابة فاشلة: %s\n%s' % (g, out[-600:]))
+    if a.dry_run: print('✅ dry-run نظيف — جاهز للنشر الفعلي'); return
+    sh('git', 'ls-files', '-m', 'tests/harness/wnt_*', check=False)
+    for f in [x for x in sh('git', '-c', 'core.quotepath=off', 'ls-files', '-m').stdout.split('\n') if 'wnt_' in x]: sh('git', 'checkout', '--', f, check=False)
+    sh('git', 'add', '-A'); sh('git', 'commit', '-q', '-m', 'b%d: %s%s' % (build, a.title, TRAILER))
+    sh('git', 'fetch', '-q', 'origin', a.live)
+    r = sh('git', 'merge', '-q', '--no-edit', 'origin/' + a.live, check=False)
+    if r.returncode != 0: sys.exit('✘ تعارض بالدمج الأخير (غالباً بطاقة/نسخة جلسة تانية) — حلّه وأعد التشغيل بنسخة أعلى')
+    sw3 = open(sw_p, encoding='utf-8').read()
+    if len(sw3.encode('utf-8')) < SW_MIN: sys.exit('✘ sw.js صار صغير بعد الدمج الأخير — ما دفعت')
+    if a.no_push: print('✅ تمّ commit محلياً (بلا push)'); return
+    sh('git', 'push', '-q', 'origin', 'HEAD:' + a.live)
+    br = sh('git', 'rev-parse', '--abbrev-ref', 'HEAD').stdout.strip()
+    if br and br != 'HEAD': sh('git', 'push', '-q', 'origin', br, check=False)
+    print('✅ نُشرت b%d' % build)
+
+
+if __name__ == '__main__':
+    main()
