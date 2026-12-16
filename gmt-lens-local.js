@@ -181,13 +181,20 @@
     });
     return thumbCache[url];
   }
-  async function fillMissing(products, limit) {
-    var idx = await loadIndex(), todo = [];
+  /* (LNS-D04b · docs/studies/LNS-D04.md) كان fillMissing بيأخذ أوّل صورة بس لأيّ منتج جديد (والفهرس المبنيّ offline بياخد حتى ٣) ⇒ المنتج الجديد بيتعرّف من زاوية وحدة.
+     هلّق: كلّ منتج عدد بصمات «catalog» عنده < عدد صوره (حتى ٣) ⇒ يُكمَّل. دالّة نقيّة للاختبار. */
+  function planFill(products, idx, limit) {
+    var todo = [], MAXI = 3;
     (products || []).forEach(function (p) {
-      if (idx[p.id] && idx[p.id].length) return;
-      var u = p.image_url || (Array.isArray(p.images) && p.images[0]); if (u) todo.push([String(p.id), u]);
+      var urls = [p.image_url].concat(Array.isArray(p.images) ? p.images : []).filter(function (u, i, a) { return typeof u === 'string' && u && !/^data:/.test(u) && a.indexOf(u) === i; }).slice(0, MAXI);
+      if (!urls.length) return;
+      var have = ((idx || {})[p.id] || []).filter(function (e) { return e && e.kind === 'catalog'; }).length;
+      for (var k = have; k < urls.length; k++) todo.push([String(p.id), urls[k]]);
     });
-    todo = todo.slice(0, limit || 30);
+    return todo.slice(0, limit || 30);
+  }
+  async function fillMissing(products, limit) {
+    var idx = await loadIndex(), todo = planFill(products, idx, limit);
     for (var i = 0; i < todo.length; i++) {
       while (HOLD > 0) await new Promise(function (r) { setTimeout(r, 150); });   /* اللقطة أوّلاً: حساب صور المنتجات الجديدة ينتظر */
       var v = await imgVec(todo[i][1]); if (v) (idx[todo[i][0]] = idx[todo[i][0]] || []).push({ v: v, kind: 'catalog' });
@@ -431,6 +438,6 @@
     return r.ok;
   }
 
-  global.GMTLensLocal = { embed: embed, embedMulti: embedMulti, embedRaw: embedRaw, toCanvas: toCanvas, loadModel: loadModel, sim: sim, search: search, pack: pack, unpack: unpack,
+  global.GMTLensLocal = { _planFill: planFill, embed: embed, embedMulti: embedMulti, embedRaw: embedRaw, toCanvas: toCanvas, loadModel: loadModel, sim: sim, search: search, pack: pack, unpack: unpack,
     backend: function () { return BACKEND; }, warmOCR: function () { return getOCR().then(function () { return true; }, function () { return false; }); }, loadIndex: loadIndex, fillMissing: fillMissing, barcode: barcode, ocr: ocr, ocrPasses: ocrPasses, textScore: textScore, setCatalog: setCatalog, textType: textType, addSample: addSample, logSearch: logSearch, logPatch: logPatch, pending: pending, review: review, imgVec: imgVec, hold: hold, VER: VER, D: D };
 })(window);

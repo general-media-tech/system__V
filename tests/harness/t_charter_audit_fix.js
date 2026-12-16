@@ -1,0 +1,15 @@
+// (SH-D06a · SH-D16a) charter_audit v2: جدول بنافذة ⇒ بحث/طباعة/إكسل ✓ من المكوّن · notools ✗ · معفاة بلا جدول ⇒ n/a · جدول خارج نافذة ⇒ ✗ · درجة %
+const { spawnSync } = require('child_process'); const fs = require('fs'), path = require('path'); const ROOT = path.join(__dirname, '..', '..');
+let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); c ? pass++ : fail++; };
+const r = spawnSync('python3', ['tools/charter_audit.py', '--root', 'tests/harness/fixtures/charter_root', '--tools', 'gmt-aaa.js,gmt-bbb.js,gmt-ccc.js,gmt-ddd.js', '--json', '/tmp/charter_fx.json'], { cwd: ROOT, encoding: 'utf8' });
+ok(r.status === 0, 'يشتغل على fixture');
+const rows = {}; r.stdout.split('\n').filter(l => /^\| gmt-/.test(l)).forEach(l => { const c = l.split('|').map(x => x.trim()); rows[c[1]] = c; });
+const H = ['', 'name', 'pages', 'back', 'search', 'newest', 'print', 'csv'];
+const col = (f, k) => rows[f][H.indexOf(k)];
+ok(col('gmt-aaa.js', 'search') === '✓' && col('gmt-aaa.js', 'print') === '✓' && col('gmt-aaa.js', 'csv') === '✓', 'جدول داخل data-gmt-modal ⇒ بحث/طباعة/إكسل ✓ (من المكوّن)');
+ok(col('gmt-bbb.js', 'search') === '✗' && col('gmt-bbb.js', 'print') === '✗', 'data-gmt-notools ⇒ ✗');
+ok(col('gmt-ccc.js', 'back') === 'n/a' && col('gmt-ccc.js', 'search') === 'n/a', 'معفاة بـEXEMPT وبلا جدول ⇒ n/a');
+ok(col('gmt-ddd.js', 'search') === '✗' && col('gmt-ddd.js', 'back') === 'n/a', 'جدول خارج نافذة ⇒ بحث ✗');
+const J = JSON.parse(fs.readFileSync('/tmp/charter_fx.json', 'utf8'));
+ok(J['gmt-aaa.js'].score > J['gmt-bbb.js'].score && J['gmt-ccc.js'].score >= 0 && J['gmt-ccc.js'].score <= 100, 'الدرجات: aaa ' + J['gmt-aaa.js'].score + ' > bbb ' + J['gmt-bbb.js'].score);
+console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); process.exit(fail ? 1 : 0);
