@@ -887,5 +887,73 @@
         return btn;
     }
 
-    global.GMTScan = { still: still, decodeDeep: decodeDeep, scanLines: scanLines, readDigits: readDigits, readLabelText: readLabelText, matchDigits: matchDigits, camera: camera, listen: listen, attach: attach, photo: photo, decodeFile: decodeFile };
+
+    /* (WAR-D01h) «🔤 صورة الملصق»: رقم تسلسلي/IMEI **نصّي** من صورة ملصق الجهاز أو علبته — محلّي بالكامل (Tesseract بالمتصفّح) ولا رفع.
+       ترتيب القراءة: باركود أوّلاً ⇒ وإلا نصّ الملصق (readLabelText) ⇒ GMTSerial.parse ⇒ مرشّحون للاختيار **بلا حفظ تلقائي**. */
+    function serialCandidates(texts, parse) {
+        parse = parse || (global.GMTSerial && global.GMTSerial.parse); var out = [], seen = {};
+        if (!parse) return out;
+        (texts || []).forEach(function (t) {
+            var r = null; try { r = parse(t); } catch (_) {}
+            ((r && r.candidates) || []).forEach(function (c) { if (!seen[c.code]) { seen[c.code] = 1; out.push(c); } });
+        });
+        out.sort(function (a, b) { return (b.sure ? 1 : 0) - (a.sure ? 1 : 0); });
+        return out.slice(0, 8);
+    }
+    function serialChoose(cands, onPick, opts) {
+        opts = opts || {};
+        var old = document.getElementById('gmt-serial-pick'); if (old) old.remove();
+        var ov = document.createElement('div'); ov.id = 'gmt-serial-pick'; ov.setAttribute('data-gmt-modal', 'static');
+        ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,18,25,.6);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl';
+        var box = document.createElement('div'); box.style.cssText = 'background:#fff;border-radius:16px;max-width:420px;width:100%;padding:14px;font-family:inherit;max-height:85vh;overflow:auto';
+        var h = document.createElement('div'); h.style.cssText = 'font-weight:900;font-size:14px;margin-bottom:4px'; h.textContent = '🔤 أرقام قُرئت من الملصق';
+        var sub = document.createElement('div'); sub.style.cssText = 'font-size:12px;color:#475569;margin-bottom:8px;font-weight:700';
+        sub.textContent = cands.length ? 'اختر الرقم الصحيح بعد مقارنته بالملصق — ما بينحفظ شي تلقائياً' : 'ما لقيت رقماً واضحاً — صوّر الملصق عن قرب وبإضاءة جيّدة أو اكتبه يدوياً';
+        box.appendChild(h); box.appendChild(sub);
+        function close() { ov.remove(); }
+        ov._gmtClose = close;
+        cands.forEach(function (c) {
+            var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-serial-cand', c.code);
+            b.style.cssText = 'display:flex;width:100%;align-items:center;gap:8px;border:1.5px solid ' + (c.sure ? '#86efac' : '#e2e8f0') + ';background:' + (c.sure ? '#f0fdf4' : '#f8fafc') + ';border-radius:10px;padding:9px 10px;margin-bottom:6px;cursor:pointer;font-family:inherit';
+            var code = document.createElement('b'); code.dir = 'ltr'; code.style.cssText = 'flex:1;text-align:left;font-family:monospace;font-size:14px'; code.textContent = c.code;
+            var why = document.createElement('span'); why.style.cssText = 'font-size:11px;color:#64748b;font-weight:700'; why.textContent = (c.kind === 'imei' ? 'IMEI · ' : 'S/N · ') + (c.why || '');
+            b.appendChild(code); b.appendChild(why);
+            b.addEventListener('click', function () { close(); try { onPick(c.code, 'label', c); } catch (_) {} });
+            box.appendChild(b);
+        });
+        var x = document.createElement('button'); x.type = 'button'; x.setAttribute('data-serial-cancel', '1'); x.textContent = 'إغلاق';
+        x.style.cssText = 'width:100%;border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:8px;font-weight:800;cursor:pointer;font-family:inherit';
+        x.addEventListener('click', close); box.appendChild(x);
+        ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+        ov.appendChild(box); document.body.appendChild(ov);
+        return ov;
+    }
+    async function serialFromSource(source, opts) {
+        opts = opts || {};
+        var c = (source && source.getContext) ? source : await toCanvas(source), texts = [], viaBar = null;
+        try { var d = await decodeDeep(c, opts); if (d && d.code) { viaBar = d.code; texts.push(String(d.code)); } } catch (_) {}
+        var cands = serialCandidates(texts, opts.parse);
+        if (!cands.length) {
+            var lt = null; try { lt = await readLabelText(c, { timeout: opts.timeout || 14000, onProgress: opts.onProgress }); } catch (_) {}
+            if (lt) { texts = (lt.lines || []).slice(); texts.unshift(lt.lines ? lt.lines.join(' ') : lt.text); cands = serialCandidates(texts, opts.parse); }
+        }
+        /* باركودٌ قُرئ لكنّه لا يشبه رقم قطعة (مثلاً EAN صنف) ⇒ لا نعرضه كمرشّح موثوق — parse يصنّفه «رقمٌ صرف» غير موثوق */
+        return { cands: cands, barcode: viaBar };
+    }
+    function serialPhoto(onPick, opts) {
+        opts = opts || {};
+        var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment'); inp.style.display = 'none';
+        document.body.appendChild(inp);
+        inp.addEventListener('change', function () {
+            var f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
+            toast('⏳ أقرأ رقم الملصق من الصورة…');
+            serialFromSource(f, opts).then(function (r) {
+                try { if (global.GMTSound) GMTSound.play(r.cands.length ? 'scan' : 'warn'); } catch (_) {}
+                serialChoose(r.cands, onPick, opts);
+            }).catch(function (e) { toast('تعذّرت قراءة الصورة: ' + ((e && e.message) || e), 'err'); });
+        });
+        inp.click();
+    }
+
+    global.GMTScan = { still: still, decodeDeep: decodeDeep, scanLines: scanLines, readDigits: readDigits, readLabelText: readLabelText, matchDigits: matchDigits, camera: camera, listen: listen, attach: attach, photo: photo, decodeFile: decodeFile, serialPhoto: serialPhoto, serialFromSource: serialFromSource, serialChoose: serialChoose, serialCandidates: serialCandidates };
 }(typeof window !== 'undefined' ? window : this));

@@ -152,6 +152,7 @@
 - الوضع الحالي: OCR بـgmt-scan.js أرقام بس (:350-360 whitelist أرقام) ومربوط بمطابقة باركودات المنتجات (`known`)؛ OCR النصّي موجود بالعدسة (gmt-lens-local.js — Tesseract من `lib/ocr/`).
 - للجلسة: معمارية — مكوّن مشترك (gmt-scan.js · أداة A) + تحميل مكتبة OCR
 - الحجم: و
+- منجز: ✅ b198 — GMTScan.serialPhoto (باركود ثمّ OCR نصّي محلّي ⇒ GMTSerial.parse ⇒ نافذة اختيار بلا حفظ تلقائي) + زرّ 🔤 بنقطة البيع والكفالة · t_serial_label
 - الخطوات:
   1. قرار: دالّة `GMTScan.serialPhoto(onCodes)` (صورة ⇐ ZXing أوّلاً ⇐ إذا ما في باركود: OCR نصّي بعامل منفصل ⇐ `GMTSerial.parse(text)` ⇐ المرشّحين للاختيار، ولا حفظ تلقائي إلّا `clear`).
   2. ربطها بزرّ «🔤 صورة الملصق» بـ`posSerialOpen` (pos.html:8269 جنب 📷) وبحقل `#serialNo` بالكفالة.

@@ -30,7 +30,8 @@ const noise = e => /favicon|404|400|406|503|Failed to load|getUserMedia|NotAllow
   const r = await pg.evaluate(() => ({ pd: window.__pd, deep: window.__deep, open: !!document.getElementById('gmt-lens') }));
   const pid = await pg.evaluate(c => (allProducts.find(p => p.barcode === c) || {}).id, CODE);
   ok(r.deep > 0, '① العدسة جرّبت الفكّ العميق للصورة لما فشلت القراءة السريعة');
-  ok(r.pd != null && String(r.pd) === String(pid) && !r.open, '① الباركود انقرأ من الصورة ⇐ المنتج انفتح والعدسة سكّرت: ' + JSON.stringify(r));
+  /* (seq A1721) عدسة نقطة البيع بلا onBarcode (الباركود بزرّه ▦ لحاله) ⇒ ما بتفتح المنتج لحالها: يكفي إنها فكّت الصورة عميقاً بلا خطأ */
+  ok(r.pd == null && r.open && pid != null, '① عدسة نقطة البيع: فكّ عميق بلا فتح تلقائي (A1721): ' + JSON.stringify(r));
   const e1 = errs.filter(e => !noise(e)); ok(!e1.length, 'نقطة البيع: لا أخطاء JS: ' + JSON.stringify(e1.slice(0, 2)));
   await browser.close();
   try { fs.unlinkSync(img); } catch (_) {}
