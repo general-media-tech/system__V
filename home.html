@@ -180,6 +180,7 @@ a.btn{text-decoration:none}
 .mnu,.tb-hi,.hm{display:none}
 .qa-h h3{margin:16px 0 8px}
 .qa{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-bottom:6px}
+.qa.qa10{grid-template-columns:repeat(5,minmax(0,1fr))}
 .qai{display:flex;flex-direction:column;align-items:center;gap:5px;text-decoration:none;color:var(--ink2,#334155);font-size:12px;font-weight:800;position:relative}
 .qai i{display:grid;place-items:center;width:54px;height:54px;border-radius:18px;background:#fff;border:1px solid var(--line,rgba(15,18,25,.08));box-shadow:0 1px 2px rgba(15,18,25,.05),0 8px 20px rgba(15,18,25,.05);font-style:normal;color:var(--red);transition:transform .15s}
 .qai:hover i{transform:translateY(-2px);border-color:var(--red)}
@@ -480,8 +481,17 @@ a.btn{text-decoration:none}
     { f: 'labels.html', t: 'ملصق', ic: 'tag' },
     { f: 'track_order.html', t: 'تتبّع', ic: 'truck' }
   ];
+  /* (HOME · B1980 «ادرس أهم الأدوات اليومية») من سجلّ الاستعمال الفعلي آخر ٣٠ يوم (gmt_audit + الجداول): الأوردرات يومياً (٢٨/٣٠) · نقطة البيع (٢٠) · المشتريات (١٤ يوم · أكتر نشاط) ·
+     نقل المخزون (٢١ عملية بـ٩ أيام) · التقفيل (٥٠ حدث بـ٤ أيام) · المصاريف (١١ يوم). الكفالة: ٢ بـ٣٠ يوم. ⇐ للأدمن 3 إجراءات زيادة: نقل مخزون · فاتورة شراء · تقفيل (docs/studies/HOME-D02.md) */
+  var QA_ADMIN_EXTRA = [
+    { f: 'admin_pos.html', q: '?tab=stocktransfers', t: 'نقل مخزون', ic: 'boxes' },
+    { f: 'purchase.html', t: 'فاتورة شراء', ic: 'factory' },
+    { f: 'admin_pos.html', q: '?tab=closings', t: 'تقفيل', ic: 'clipboard' }
+  ];
+  function qaList() { var l = QA.slice(); if (isAdmin()) { var at = l.findIndex(function (a) { return a.exp; }) + 1; l.splice.apply(l, [at, 0].concat(QA_ADMIN_EXTRA)); } return l; }
   function qaRow() {
-    return '<div class="qa-h"><h3>إجراءات سريعة</h3></div><div class="qa">' + QA.map(function (a) {
+    var QL = qaList();
+    return '<div class="qa-h"><h3>إجراءات سريعة</h3></div><div class="qa' + (QL.length > 7 ? ' qa10' : '') + '">' + QL.map(function (a) {
       /* (TASK-0204 · المالك seq 135) «لما بدخل كأدمن على نافذة تدخل المصروف يدخلني على نقطة بيع وهذا غلط — ممكن يكون مصروف خاص الشركة ككل»
          ⇐ للأدمن: نافذة المصروف في الإدارة (الحساب: المصروفات العامة للشركة · المسحوبات الشخصية للمدير · مصروف فرع) */
       if (a.exp && isAdmin()) a = { f: 'admin_pos.html', q: '?tab=expenses&add=general', t: a.t, ic: a.ic };
