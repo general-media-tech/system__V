@@ -105,6 +105,7 @@
 <script src="gmt-core.js?v=20261214a122"></script>
 <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->  <!-- (REQ-0327) الحارس GMTBug وGMTUI كبقية الصفحات الداخلية -->
+<script src="gmt-lens.js?v=20261212a91" defer></script><!-- (LNS-D01) العدسة بحقل بحث المنتج -->
 <script src="gmt-brand.js?v=20261029z4"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="lib/zxing.min.js?v=20261017a" defer></script>
@@ -168,6 +169,14 @@
     box.innerHTML = hits.length ? hits.map(function (p) { return '<div class="ri" data-add="' + esc(p.id) + '"><img src="' + esc(p.image_url || '') + '" alt="" onerror="this.style.visibility=\'hidden\'"><span style="flex:1">' + esc(p.name) + '</span><b>$' + (Number(p.price) || 0).toFixed(2) + '</b></div>'; }).join('')
       : '<div class="ri" style="cursor:default;color:#94a3b8">لا نتائج — استعمل «سطر يدوي»</div>';
   }
+  /* (LNS-D01 · A1916) إضافة منتج لعرض السعر — من القائمة أو من العدسة */
+  function addProd(p) {
+    var ex = Q.items.find(function (x) { return x.pid === p.id; }); if (ex) ex.qty++; else Q.items.push({ pid: p.id, name: p.name, qty: 1, price: Number(p.price) || 0 });
+    $('q-search').value = ''; search(''); paintItems(); render();
+  }
+  window.addEventListener('load', function () {
+    try { if (window.GMTLens && GMTLens.attach) GMTLens.attach('#q-search', { products: function () { return PR; }, onPick: function (p) { if (p) addProd(p); } }); } catch (_) {}
+  });
   document.addEventListener('input', function (e) {
     var el = e.target;
     if (el.id === 'q-search') { search(el.value); return; }
@@ -177,9 +186,7 @@
   document.addEventListener('change', function (e) { if (/^q-/.test(e.target.id)) render(); });
   document.addEventListener('click', function (e) {
     var el;
-    if ((el = e.target.closest('[data-add]'))) { var p = PR.find(function (x) { return String(x.id) === el.dataset.add; }); if (!p) return;
-      var ex = Q.items.find(function (x) { return x.pid === p.id; }); if (ex) ex.qty++; else Q.items.push({ pid: p.id, name: p.name, qty: 1, price: Number(p.price) || 0 });
-      $('q-search').value = ''; search(''); paintItems(); render(); return; }
+    if ((el = e.target.closest('[data-add]'))) { var p = PR.find(function (x) { return String(x.id) === el.dataset.add; }); if (!p) return; addProd(p); return; }
     if ((el = e.target.closest('[data-del]'))) { Q.items.splice(+el.dataset.del, 1); paintItems(); render(); return; }
     if (e.target.id === 'q-manual') { Q.items.push({ name: '', qty: 1, price: 0 }); paintItems(); render(); var ins = document.querySelectorAll('#q-items [data-f="name"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
     if (e.target.id === 'q-new') { reset(); paintItems(); render(); return; }
