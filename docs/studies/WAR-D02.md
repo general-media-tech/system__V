@@ -136,6 +136,7 @@
 - الوضع الحالي: شريط البحث (guarantee_admin.html:104-107): `#adminSearch` + زرّ 🔍. `renderAdminTable(rows, term)` (:443) — `term` بيطلّع شريط «نتائج البحث عن «…» — n كفالة» (:450). `_allRows` (:390). `getWarrantyViewUrl()` (:430) بيرجّع `'guarantee.html'` أو المحفوظ. عمود الإجراءات (:475). `GMTPhone.wa(p)` بـgmt-core.js:1047 (بيحوّل جوال سوري لصيغة واتساب). الجوال بالصفّ `row.phone_no`.
 - للجلسة: ناطر قرار المالك ⑧ س١ (اقتراح مو طلب) — المواصفة جاهزة، بتتحوّل «لا» بعد الموافقة
 - الحجم: ص
+- منجز: ✅ ملغى بقرار المالك (B1971 — «لا مافي داعي نذكّره · لا QR»)
 - الخطوات:
   1. بشريط البحث (:104-107) بعد زرّ 🔍 زيد: `<button type="button" onclick="showExpiringSoon()" class="bg-white border border-gray-300 text-gray-800 px-3 py-2 rounded text-sm font-bold hover:bg-gray-50">⏳ بتخلص خلال ٣٠ يوم</button>`.
   2. دالّة `showExpiringSoon()`: `const today = (window.GMTClock && GMTClock.today) ? GMTClock.today() : new Date().toISOString().slice(0, 10);` · `const lim = new Date(today + 'T00:00:00Z'); lim.setUTCDate(lim.getUTCDate() + 30); const limS = lim.toISOString().slice(0, 10);` · `const rows = _allRows.filter(r => r.status !== 'cancelled' && r.expiry_date && String(r.expiry_date).slice(0, 10) >= today && String(r.expiry_date).slice(0, 10) <= limS).sort((a, b) => String(a.expiry_date).localeCompare(String(b.expiry_date)));` ⇐ `renderAdminTable(rows, 'بتخلص خلال ٣٠ يوم')` (فاضي ⇐ نفس `renderEmpty(true)` الموجود).
@@ -165,6 +166,7 @@
 - الوضع الحالي: `gmt-cust-push.js` بيشترك برقم الأوردر/الجوال من صفحة التتبّع بس، ودالّة الخادم `customer-push`؛ ما في اشتراك من شهادة الكفالة ولا مهمّة مجدولة.
 - للجلسة: قاعدة/خادم — مهمّة مجدولة + اشتراك جديد + ناطر ⑧ س١
 - الحجم: و
+- منجز: ✅ ملغى بقرار المالك (B1971 — «لا مافي داعي نذكّره · لا QR»)
 - الخطوات:
   1. بعد موافقة ⑧ س١: زرّ «🔔 ذكّرني قبل انتهاء كفالتي» بشهادة الكفالة (فصحى) ⇐ اشتراك بجوال الكفالة ⇐ مهمّة يومية بالخادم بتبعت قبل ٣٠ يوم (اقتراح SQL/دالّة نصّي).
 - ممنوع:
@@ -182,6 +184,7 @@
 - الوضع الحالي: ملصق الكفالة فيه QR لرابطها أصلاً (gmt-sticker.js:146) · ملصقات الصنف الجماعية (gmt-labels.js) بلا QR وما في ملصق لكلّ قطعة.
 - للجلسة: ناطر قرار المالك ⑧ س٢
 - الحجم: ص
+- منجز: ✅ ملغى بقرار المالك (B1971 — «لا مافي داعي نذكّره · لا QR»)
 - الخطوات:
   1. حسب الجواب: (أ) إلغاء الجزء (الـQR موجود على ملصق الكفالة) · أو (ب) سطر QR صغير لرابط الكفالة على **ملصق الكفالة** فقط جنب الرقم التسلسلي — بدون أيّ ملصق قطعة بالمخزون.
 - ممنوع:
