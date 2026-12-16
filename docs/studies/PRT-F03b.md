@@ -54,7 +54,7 @@
 - الملفّات: gmt-core.js · gmt-sticker.js
 - للقراءة: gmt-render.js · sw.js · tests/harness/t_sticker_font.js
 - الوضع الحالي: `fontAbs`/`fontFaceCss` بـ`gmt-sticker.js:102-115`؛ نفس الملفّين والنطاقات بـ`gmt-render.js:41-47`.
-- منجز: ✅ 20261215b167 (الجلسة B — `GMTPrintFont` بـgmt-core.js · `gmt-sticker.js` بيستعمله)
+- منجز: ✅ 20261215b168 (الجلسة B — `GMTPrintFont` بـgmt-core.js · `gmt-sticker.js` بيستعمله)
 - الحجم: ص
 - الخطوات (اقتراح للجلسة):
   1. بـ`gmt-core.js` جنب `GMTPrintWhenReady` (≈348): `window.GMTPrintFont = { css: function (base) {…}, base: function () {…} }` — `base()` = مجلّد `gmt-core.js` من `document.currentScript` وقت التحميل، وإلّا `location.origin + مجلّد الصفحة`؛ `css(base)` = نفس نصّ `fontFaceCss()` الحالي بالضبط (نفس `font-display:block` والنطاقين) بمسار `new URL('lib/fonts/…', base || GMTPrintFont.base())`.

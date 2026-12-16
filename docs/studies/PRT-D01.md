@@ -46,7 +46,7 @@
 - الملفّات: gmt-labels.js · tools/copy_caps.js · tests/harness/copy_caps.json
 - للقراءة: gmt-phomemo.js · inventory.html · labels.html
 - الوضع الحالي: `gmt-labels.js` بيصدّر `GMTLabels = { openSheet, sheetHtml, expand, LAYOUTS }` (:166) ومحمّل بـinventory · labels · orders · pos · purchase.
-- منجز: ✅ 20261215b167 (الجلسة B — `GMTBarcodeSvg.draw` بـgmt-labels.js · سقف jsbarcode ١١)
+- منجز: ✅ 20261215b168 (الجلسة B — `GMTBarcodeSvg.draw` بـgmt-labels.js · سقف jsbarcode ١١)
 - الحجم: ص
 - الخطوات (اقتراح للجلسة):
   1. `global.GMTBarcodeSvg = { draw: function (el, code, o) {…} }` بـgmt-labels.js: `o.width` (افتراضي 2) ⇒ `marginLeft = marginRight = max(o.quiet || 10, 10) × width` تلقائياً، باقي الخيارات تمرّ لـJsBarcode؛ `try/catch` ⇒ `false` + (إذا `o.fallbackText`) بدّل العنصر بـ`<span>` فيه الرقم؛ يرجّع `true` لمّا ينرسم.
