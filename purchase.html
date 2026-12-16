@@ -3262,6 +3262,64 @@ function oleReadStream(bytes, wantName){
   return out;
 }
 
+/* 🖼️ (PUR-F35 · B1963) صور .xls السليمة: كان المستخرِج القديم يمسح **ملفّ OLE الخام** عن توقيع PNG/JPEG،
+   فالصورة الكبيرة تتقطّع بترويسات سجلّات CONTINUE (4 بايت) وبقطاعات OLE فتطلع تالفة/بيضاء.
+   الصحيح: نقرأ تيّار Workbook كاملاً ثمّ ندمج سجلّ MSODRAWINGGROUP (0xEB) مع CONTINUE (0x3C) اللي بعده
+   وبعدها نمشي على هيكل Escher: BSE ⇒ الصورة المضمّنة. الفهرس = رقم BLIP (1-based). */
+function _xlsDrawingGroup(wb){
+  const dv=new DataView(wb.buffer,wb.byteOffset,wb.byteLength);
+  const chunks=[]; let p=0, inm=false, tot=0;
+  while(p<wb.length-4){
+    const rec=dv.getUint16(p,true), ln=dv.getUint16(p+2,true);
+    if(p+4+ln>wb.length) break;
+    if(rec===0x00EB){ chunks.push(wb.subarray(p+4,p+4+ln)); tot+=ln; inm=true; }
+    else if(rec===0x003C && inm){ chunks.push(wb.subarray(p+4,p+4+ln)); tot+=ln; }
+    else inm=false;
+    p+=4+ln;
+  }
+  const buf=new Uint8Array(tot); let o=0; chunks.forEach(c=>{ buf.set(c,o); o+=c.length; });
+  return buf;
+}
+function _escherBlips(buf){
+  const out=[]; const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
+  const TWO={0x46B:1,0x6E3:1,0x6E1:1,0x7A9:1,0x217:1,0x3D5:1,0x543:1};
+  const blip=(s,e)=>{
+    if(e-s<8) return null;
+    const vi=dv.getUint16(s,true), typ=dv.getUint16(s+2,true), ln=dv.getUint32(s+4,true), inst=vi>>4;
+    const kind=typ===0xF01D?'image/jpeg':typ===0xF01E?'image/png':null;
+    if(!kind) return null;
+    const a=s+8+16+(TWO[inst]?16:0)+1, b=Math.min(e,s+8+ln);
+    return b>a ? {type:kind, bytes:buf.subarray(a,b)} : null;
+  };
+  const walk=(s,e)=>{
+    let j=s;
+    while(j+8<=e){
+      const vi=dv.getUint16(j,true), typ=dv.getUint16(j+2,true), ln=dv.getUint32(j+4,true);
+      if((vi&0xF)===0xF) walk(j+8,Math.min(e,j+8+ln));
+      else if(typ===0xF007){
+        const bs=j+8, cb=buf[bs+33]||0, bo=bs+36+cb;
+        out.push(blip(bo,Math.min(e,bs+ln)));
+      }
+      j+=8+ln;
+    }
+  };
+  walk(0,buf.length);
+  return out;
+}
+function _xlsBlipUris(bytes){
+  try{
+    const wb=oleReadStream(bytes,'Workbook'); if(!wb) return null;
+    const list=_escherBlips(_xlsDrawingGroup(wb));
+    if(!list.length || !list.some(Boolean)) return null;
+    return list.map(im=>{
+      if(!im) return null;
+      let b64=''; const sl=im.bytes;
+      for(let j=0;j<sl.length;j+=8192) b64+=String.fromCharCode.apply(null,sl.subarray(j,Math.min(j+8192,sl.length)));
+      return 'data:'+im.type+';base64,'+btoa(b64);
+    });
+  }catch(_){ return null; }
+}
+
 function xlsRowImageMap(bytes){
   const wb=oleReadStream(bytes,'Workbook'); if(!wb) return null;
   const dv=new DataView(wb.buffer,wb.byteOffset,wb.byteLength);
@@ -3365,6 +3423,8 @@ function extractXlsImages(bytes){
     }catch(_){ uris.push(null); }
   });
 
+  /* (B1963) الاستخراج الصحيح من تيّار Workbook أوّلاً؛ المسح الخام احتياطي فقط */
+  try{ const _good=_xlsBlipUris(bytes); if(_good){ uris.length=0; _good.forEach(u=>uris.push(u)); } }catch(_){}
   const map={};
   let pairs=null;
   try{ pairs=xlsRowImageMap(bytes); }catch(_){ pairs=null; }
