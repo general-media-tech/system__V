@@ -163,5 +163,25 @@
     return true;
   }
 
+  /* (PRT-D01a · B1970) رسم الباركود بمكان واحد: GMTBarcodeSvg.draw(el, code, opts) — المنطقة الهادئة (≥١٠ وحدات كلّ جانب) جوّاه، فكلّ موقع بيرسم من هون بياخدها لحاله.
+     opts: width (افتراضي 2) · height (افتراضي 40) · quiet (وحدات · افتراضي ١٠ · ما بتنزل عنها) · أيّ خيار JsBarcode تاني بيمرق متل ما هو. بيرجّع true/false (الكود غير صالح ⇒ false بلا رمي).
+     ملاحظة: سكربت ورقة الملصقات (sheetHtml) بيشتغل بنافذة منفصلة ما فيها هالدالّة ⇒ سطره الخاص بيضلّ. */
+  function barcodeDraw(el, code, o) {
+    o = o || {};
+    if (!el || code == null || String(code) === '' || !global.JsBarcode) return false;
+    var w = o.width || 2, q = Math.max(o.quiet || 10, 10), opt = {};
+    Object.keys(o).forEach(function (k) { if (k !== 'quiet') opt[k] = o[k]; });
+    opt.format = o.format || 'CODE128'; opt.displayValue = o.displayValue === true; opt.width = w; opt.height = o.height || 40;
+    opt.margin = o.margin == null ? 0 : o.margin;
+    opt.marginLeft = opt.marginRight = Math.max(o.marginLeft == null ? 0 : o.marginLeft, q * w);
+    try { global.JsBarcode(el, String(code), opt); return true; } catch (e) { return false; }
+  }
+  barcodeDraw.ready = function () {
+    if (global.JsBarcode) return Promise.resolve(true);
+    if (global.GMTLazyLib && GMTLazyLib.need) return GMTLazyLib.need('jsbarcode').then(function () { return !!global.JsBarcode; });
+    return new Promise(function (res) { var n = 0, t = setInterval(function () { if (global.JsBarcode || ++n > 50) { clearInterval(t); res(!!global.JsBarcode); } }, 100); });
+  };
+  global.GMTBarcodeSvg = { draw: barcodeDraw };
+
   global.GMTLabels = { openSheet, sheetHtml, expand, LAYOUTS };
 })(typeof window !== 'undefined' ? window : globalThis);

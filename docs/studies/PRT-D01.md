@@ -46,7 +46,7 @@
 - الملفّات: gmt-labels.js · tools/copy_caps.js · tests/harness/copy_caps.json
 - للقراءة: gmt-phomemo.js · inventory.html · labels.html
 - الوضع الحالي: `gmt-labels.js` بيصدّر `GMTLabels = { openSheet, sheetHtml, expand, LAYOUTS }` (:166) ومحمّل بـinventory · labels · orders · pos · purchase.
-- للجلسة: معمارية — قرار API + تعديل أداة القياس `tools/copy_caps.js` وسقفه
+- منجز: ✅ 20261215b167 (الجلسة B — `GMTBarcodeSvg.draw` بـgmt-labels.js · سقف jsbarcode ١١)
 - الحجم: ص
 - الخطوات (اقتراح للجلسة):
   1. `global.GMTBarcodeSvg = { draw: function (el, code, o) {…} }` بـgmt-labels.js: `o.width` (افتراضي 2) ⇒ `marginLeft = marginRight = max(o.quiet || 10, 10) × width` تلقائياً، باقي الخيارات تمرّ لـJsBarcode؛ `try/catch` ⇒ `false` + (إذا `o.fallbackText`) بدّل العنصر بـ`<span>` فيه الرقم؛ يرجّع `true` لمّا ينرسم.
@@ -66,7 +66,7 @@
 - الملفّات: inventory.html
 - للقراءة: gmt-labels.js · tests/harness/t_labels_margin.js
 - الوضع الحالي: (بعد PRT-F02c وPRT-D01a) استدعاءات `JsBarcode(…)` بـ`openBarcodeFor` (≈7443) · `renderCLPreview` (≈10490) · `generateCombinedLabelPDF` (≈10542) · `drainRenderBarcodeSheet` (≈15012) فيها `marginLeft/marginRight` مكتوبين بإيد.
-- للجلسة: ناطر PRT-D01a (المكوّن) وPRT-F02c
+- ملاحظة: PRT-D01a منجز — `GMTBarcodeSvg.draw(el, code, opts)` موجود بـgmt-labels.js (بيحمّل ضمن inventory.html أصلاً) · PRT-F02c منجز
 - الحجم: ص
 - الخطوات:
   1. بكلّ موقع من الأربعة: بدّل `JsBarcode(X, CODE, { …الخيارات… })` بـ`GMTBarcodeSvg.draw(X, CODE, { …نفس الخيارات بلا marginLeft/marginRight… })` — نفس المتغيّرات، ونفس `try/catch` المحيط متل ما هو. علّم `/* (PRT-D01) */`.
@@ -89,7 +89,7 @@
 - الملفّات: labels.html
 - للقراءة: gmt-labels.js · tests/harness/t_labels_size.js · tests/harness/t_labels_margin.js
 - الوضع الحالي: `render()` (≈287-294): `box.querySelectorAll('svg.bc').forEach(svg => { try{ JsBarcode(svg, svg.dataset.code, { format:'CODE128', displayValue:false, margin:0, height: Math.round(h * 1.1), width: 1.4 /* + marginLeft/Right من PRT-F02b */ }); }catch(e){ svg.parentElement.innerHTML = '<div class="l-sku">باركود غير صالح</div>'; } });`.
-- للجلسة: ناطر PRT-D01a (المكوّن) وPRT-F02b
+- ملاحظة: PRT-D01a منجز — `GMTBarcodeSvg.draw(el, code, opts)` موجود بـgmt-labels.js · PRT-F02b منجز
 - الحجم: ص
 - الخطوات:
   1. بدّل `JsBarcode(svg, svg.dataset.code, {…})` بـ`if (!GMTBarcodeSvg.draw(svg, svg.dataset.code, { format:'CODE128', displayValue:false, margin:0, height: Math.round(h * 1.1), width: 1.4 })) throw new Error('bc');   /* (PRT-D01) */` جوّا نفس `try` — حتى الـ`catch` الموجود يكتب «باركود غير صالح».
