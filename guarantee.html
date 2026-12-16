@@ -108,7 +108,7 @@ window.GMT_INTERNAL = 1;</script>
   <script src="gmt-custsync.js?v=20261213a114"></script><!-- (TASK-B0511) سجلّ الزبون الواحد -->
   <script src="gmt-notify.js?v=20261206a51" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
-  <script src="gmt-staff.js?v=20261215b170"></script>
+  <script src="gmt-staff.js?v=20261215b171"></script>
 
 
     <!-- Intro Overlay -->
@@ -812,8 +812,8 @@ window.GMT_INTERNAL = 1;</script>
         // =====================================================
         // ⚙️ SUPABASE CONFIGURATION
         // =====================================================
-        const SUPABASE_URL = 'https://abppuwylukzpqckazegk.supabase.co';
-        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFicHB1d3lsdWt6cHFja2F6ZWdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxNTQ4NzYsImV4cCI6MjA5ODczMDg3Nn0.Dx6WCUfXD4T8D_tJclB9VuMUS3B0YSwejexrRrYhnqo';
+        const SUPABASE_URL = 'https://ysawzwtmodkqqbqoiojj.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlzYXd6d3Rtb2RrcXFicW9pb2pqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0NjI0OTUsImV4cCI6MjA5MjAzODQ5NX0.g-dBDpHzMsP_0IQAKFxzWkKzc_I13bGUMeYNgcUmrKQ';
         const TABLE_NAME = 'warranties';
         const LOGS_TABLE_NAME = 'activation_logs';
         /* (WAR-F03a) سطور الكفالة صريحة بالـ short_id؛ أوقف الالتقاط الآلي المكرر. */
@@ -1058,7 +1058,25 @@ window.GMT_INTERNAL = 1;</script>
         let currentActivationData = null;
 
         // --- Save activation fields to Supabase (generic PATCH helper) ---
+        /* (TASK-A0525) أدلّة التفعيل (التوقيع · IP · بصمة الجهاز) تُحفظ في سجلّ التفعيل وحده (إضافة فقط · لا يقرؤه الزوّار)
+           ولا تُكتب في جدول الكفالات المقروء ⇒ تُنزع من التعديل هنا. التوقيع يُقرأ لصاحب الرابط عبر gmt_warranty_signature. */
+        const EVIDENCE_KEYS = ['signature_base64', 'ip_address', 'user_agent', 'browser_name', 'browser_version', 'operating_system',
+            'device_type', 'language', 'timezone', 'screen_width', 'screen_height', 'referrer', 'biometric_credential_id'];
+        function withoutEvidence(o) { const r = Object.assign({}, o); EVIDENCE_KEYS.forEach(k => { delete r[k]; }); return r; }
+        async function supabaseWarrantySignature(shortId) {
+            try {
+                const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/gmt_warranty_signature`, {
+                    method: 'POST', mode: 'cors',
+                    headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` },
+                    body: JSON.stringify({ p_short_id: shortId })
+                });
+                if (!res.ok) return null;
+                const v = await res.json();
+                return typeof v === 'string' && v ? v : null;
+            } catch (_) { return null; }
+        }
         async function supabaseActivateWarranty(shortId, updateData) {
+            updateData = withoutEvidence(updateData);
             const res = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE_NAME}?short_id=eq.${encodeURIComponent(shortId)}`, {
                 method: 'PATCH',
                 mode: 'cors',
@@ -1430,6 +1448,13 @@ window.GMT_INTERNAL = 1;</script>
                     biometric_credential_id: biometricCredentialId
                 };
 
+                /* (TASK-A0525) السجلّ هو مخزن الدليل الوحيد الآن ⇒ يُكتب أوّلاً وينجح قبل تعليم الكفالة «مفعَّلة» */
+                const logged = await supabaseInsertActivationLog({
+                    short_id: currentShortId, customer_name: currentActivationData.c, product_name: currentActivationData.p,
+                    serial_no: currentActivationData.s, invoice_no: currentActivationData.inv, warranty_type: currentActivationData.t,
+                    ...activationPayload
+                });
+                if (!logged) throw new Error('تعذّر حفظ سجلّ التفعيل');
                 await supabaseActivateWarranty(currentShortId, activationPayload);
                 /* (WAR-F03a) سجل التفعيل دون أي توقيع/عنوان شبكة/معرّف حيوي أو بيانات حساسة. */
                 warLog({ action: 'update:warranties', entityId: currentShortId, entityName: (currentActivationData && currentActivationData.p) || ('كفالة ' + currentShortId), field: 'تفعيل الكفالة بتوقيع الزبون', oldValue: 'بانتظار التفعيل', newValue: 'مفعّلة · توقيع ✓' + (activationPayload.biometric_verified ? ' · بصمة ✓' : ''), actor: 'الزبون: ' + (activationPayload.customer_typed_name || 'بلا اسم') });
@@ -1640,16 +1665,7 @@ window.GMT_INTERNAL = 1;</script>
         // shouldn't hold up the customer's success screen: the immutable audit log,
         // the signed PDF contract, and the Telegram alert to the shop.
         async function logAndNotifyActivation(data, shortId, payload) {
-            // 1) Permanent audit log row (separate table, insert-only)
-            supabaseInsertActivationLog({
-                short_id: shortId,
-                customer_name: data.c,
-                product_name: data.p,
-                serial_no: data.s,
-                invoice_no: data.inv,
-                warranty_type: data.t,
-                ...payload
-            });
+            // 1) سجلّ التفعيل الدائم كُتب قبل تعليم الكفالة (TASK-A0525) — لا يُكرَّر هنا
 
             // 2) Build the signed contract PDF and send it to Telegram
             try {
@@ -1747,6 +1763,8 @@ window.GMT_INTERNAL = 1;</script>
             if (dataParam) {
                 try {
                     const row = await supabaseFetch(dataParam);
+                    /* (TASK-A0525) التوقيع لم يعد في صفّ الكفالة ⇒ يُجلب لهذه الكفالة وحدها */
+                    if (row && row.activation_status === 'activated' && !row.signature_base64) row.signature_base64 = await supabaseWarrantySignature(row.short_id);
                     if (row) {
                         const data = {
                             c: row.customer_name,
@@ -2476,7 +2494,7 @@ window.GMT_INTERNAL = 1;</script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b170"></script>
+<script src="gmt-whatsnew.js?v=20261215b171"></script>
 <script src="gmt-why.js?v=20261003"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>

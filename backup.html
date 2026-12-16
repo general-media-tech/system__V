@@ -84,7 +84,7 @@ input[type=file]{width:100%;background:#f8fafc;border:1px dashed var(--line);bor
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-notify.js?v=20261206a51" defer></script>
   <script src="gmt-auth.js?v=20261209b105"></script>
-  <script src="gmt-staff.js?v=20261215b170"></script>
+  <script src="gmt-staff.js?v=20261215b171"></script>
 
 <div class="wrap">
   <header>
@@ -154,8 +154,8 @@ const DBS = {
   store:{ name:'المتجر', url:(window.GMT_DB && GMT_DB.STORE && GMT_DB.STORE.url) || 'https://tupldwylzrkjzqtaiscv.supabase.co',
     key:(window.GMT_DB && GMT_DB.STORE && GMT_DB.STORE.key) || '',
     tables:['gmt_store'], bucket:'gmt-images' },
-  war:  { name:'الكفالة', url:(window.GMT_DB && GMT_DB.WARRANTY && GMT_DB.WARRANTY.url) || 'https://abppuwylukzpqckazegk.supabase.co',
-    key:(window.GMT_DB && GMT_DB.WARRANTY && GMT_DB.WARRANTY.key) || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFicHB1d3lsdWt6cHFja2F6ZWdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxNTQ4NzYsImV4cCI6MjA5ODczMDg3Nn0.Dx6WCUfXD4T8D_tJclB9VuMUS3B0YSwejexrRrYhnqo',
+  war:  { name:'الكفالة', url:(window.GMT_DB && GMT_DB.WARRANTY && GMT_DB.WARRANTY.url) || 'https://ysawzwtmodkqqbqoiojj.supabase.co',
+    key:(window.GMT_DB && GMT_DB.WARRANTY && GMT_DB.WARRANTY.key) || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlzYXd6d3Rtb2RrcXFicW9pb2pqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0NjI0OTUsImV4cCI6MjA5MjAzODQ5NX0.g-dBDpHzMsP_0IQAKFxzWkKzc_I13bGUMeYNgcUmrKQ',
     tables:['warranties','contracts'] },
   /* (VER-3#REQ-0317) مفاتيح المتجر/الرئيسية/الكفالة من GMT_DB (gmt-config.js) — مفتاح المتجر المنسوخ هنا كان ref فيه حرف خاطئ فيُرفض؛ لا مفتاح جديد يُكتب هنا. */
   /* (seq 202) من GMT_DB.SITE (gmt-config.js) — قاعدة الموقع الخاصة؛ كان المفتاح المنسوخ هنا قديماً مرفوضاً (401) */
@@ -475,7 +475,7 @@ async function doRestoreAll(dbKey, fname) {
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b170"></script>
+<script src="gmt-whatsnew.js?v=20261215b171"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
