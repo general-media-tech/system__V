@@ -5,7 +5,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
 (async () => {
   await H.seed();
   const { browser, pg, errs } = await H.open('home.html', { wait: 3000 });
-  await pg.route(/gmt-tools\.js\?v=2026/, r => r.abort());
+  let _n = 0; await pg.route(/gmt-tools\.js\?v=2026/, r => (_n++ === 0 ? r.abort() : r.continue()));   /* أوّل طلب بس يفشل · إعادة المحاولة لازم تنجح */
   errs.length = 0;
   await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(4500);
   const bad = errs.filter(e => /reading 'find'|navB|GMTTools/.test(e));
