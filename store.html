@@ -2038,6 +2038,17 @@ function offerPriceHTML(offer){
     </div>`;
 }
 
+/* (A1916 «كلّ مكان فيه منتج لازم ينعرض صورته») منتجات العرض/الباقة: صورة مصغّرة من الكتالوج بالمعرّف ثمّ من حقول البند */
+function _offItemImg(it){
+    const sid = String(it && (it.id || it.product_id || it.inv_id) || ''), sp = sid && (store.products || []).find(p => String(p.id) === sid);
+    const u = (sp && Array.isArray(sp.images) && sp.images[0]) || (it && (it.image_url || it.image || it.img || (Array.isArray(it.images) && it.images[0]))) || (sp && sp.image_url) || '';
+    return /^(https?:)?\/\//.test(String(u)) || /^data:image\//.test(String(u)) || /^[\w./-]+\.(jpe?g|png|webp|gif)/i.test(String(u)) ? String(u) : '';
+}
+function _offItemThumb(it){
+    const u = _offItemImg(it);
+    return u ? `<img src="${escHtml(u)}" alt="" loading="lazy" decoding="async" width="30" height="30" style="width:30px;height:30px;object-fit:cover;border-radius:7px;background:#f3f4f6;flex-shrink:0;">`
+             : `<span aria-hidden="true" style="width:30px;height:30px;border-radius:7px;background:#f3f4f6;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;color:#9ca3af;"><i class="ph ph-image" style="font-size:14px;"></i></span>`;
+}
 function offerItemsHTML(offer, limit){
     const items = Array.isArray(offer && offer.products) ? offer.products : [];
     if(!items.length) return '';
@@ -2046,7 +2057,7 @@ function offerItemsHTML(offer, limit){
     return `<div style="margin:0 0 10px;">
         <div style="font-size:11px;font-weight:800;color:#5b6472;margin-bottom:5px;">📦 يشمل ${items.length} منتجاً</div>
         ${show.map(it=>`<div style="display:flex;align-items:center;gap:7px;font-size:12px;color:#444;padding:2px 0;">
-            <span style="width:5px;height:5px;border-radius:50%;background:#D5001C;flex-shrink:0;"></span>
+            ${_offItemThumb(it)}
             <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(it.name||'')}</span>
             ${it.qty>1?`<span style="color:#5b6472;">×${it.qty}</span>`:''}
         </div>`).join('')}
