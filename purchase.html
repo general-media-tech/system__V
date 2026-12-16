@@ -3761,7 +3761,7 @@ function renderExcelPreview(){
       nb.innerHTML='<datalist id="ex-grp-dl">'+groups.map(g=>'<option value="'+eh(g)+'">').join('')+'</datalist>'+
         '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:12px">'+
         '<div style="font-weight:900;margin-bottom:6px">🆕 '+nw.length+' منتج جديد (مو معرّف عندنا) — راجعه قبل الاستيراد · بيندخل بسعر مبيع 0 لحدّ ما تسعّره</div>'+
-        nw.map(({r,i})=>{ if(r.group===undefined) r.group=_suggestGroup(r.name); return '<div style="display:flex;gap:6px;align-items:center;padding:3px 0;border-top:1px dashed #dbeafe"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800" title="'+eh(r.name)+'">'+eh(r.name)+'</span><span dir="ltr" style="color:#64748b">×'+(r.qty||0)+(r.netCost?' · '+r.netCost+'$':'')+'</span><input data-ex-grp="'+i+'" list="ex-grp-dl" value="'+eh(r.group||'')+'" placeholder="المجموعة…" style="width:130px;border:1.5px solid '+(r.group?'#93c5fd':'#fcd34d')+';border-radius:7px;padding:3px 6px;font-size:11px;font-family:inherit"></div>'; }).join('')+'</div>';
+        nw.map(({r,i})=>{ if(r.group===undefined) r.group=_suggestGroup(r.name); const _sim=_sameSizeProds(r.name); return '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:3px 0;border-top:1px dashed #dbeafe"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800" title="'+eh(r.name)+'">'+eh(r.name)+'</span><span dir="ltr" style="color:#64748b">×'+(r.qty||0)+(r.netCost?' · '+r.netCost+'$':'')+'</span><input data-ex-grp="'+i+'" list="ex-grp-dl" value="'+eh(r.group||'')+'" placeholder="المجموعة…" style="width:130px;border:1.5px solid '+(r.group?'#93c5fd':'#fcd34d')+';border-radius:7px;padding:3px 6px;font-size:11px;font-family:inherit">'+(_sim.length?'<div data-ex-sim style="flex-basis:100%;font-size:11px;font-weight:800;color:#b45309">⚠️ عندك منتج بنفس المقاس: '+_sim.map(p=>eh(p.name)).join(' · ')+' — إذا هو نفسه اربطه (اضغط البند) ولا تنشئ جديد</div>':'')+'</div>'; }).join('')+'</div>';
       nb.onchange=e=>{const t=e.target.closest('[data-ex-grp]');if(!t)return;exRows[parseInt(t.getAttribute('data-ex-grp'),10)].group=t.value.trim();};
     } else if(nb){ nb.innerHTML=''; }
   }catch(_){}
@@ -3879,6 +3879,18 @@ function _exMatch(row){
   return {prod:null,how:null};
 }
 /* (PUR-F35 ⑰ · PUR-F33) منتج جديد من فاتورة مورّد ⇐ مجموعة مقترحة من أقرب منتج موجود (أكتر كلمات مشتركة · ≥١ كلمة مميّزة طولها ≥٣ · المجموعة الأشيع بين الأقرب) */
+/* (PUR-F35 · B1967) تنبيه «في منتج بنفس المقاس»: بند جديد «5 in 1 reflector 150*200cm» وعندك «عاكس 5 في 1 150x200»
+   (لغة مختلفة ⇒ ما بتتطابق بالاسم ولا بالكود) ⇒ تلميح بس (ما بيربط لحاله) حتى ما ينعمل منتج مكرّر. */
+function _dimKeys(name){
+  const out=new Set(); const t=String(name||'').replace(/[×✕Xx＊*]/g,'x').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  const re=/(\d{2,4})\s*x\s*(\d{2,4})/g; let m;
+  while((m=re.exec(t))) out.add(m[1]+'x'+m[2]);
+  return out;
+}
+function _sameSizeProds(name){
+  const ks=_dimKeys(name); if(!ks.size) return [];
+  return (prods||[]).filter(p=>{ const pk=_dimKeys(p.name); for(const k of ks) if(pk.has(k)) return true; return false; }).slice(0,2);
+}
 function _suggestGroup(name){
   try{
     const tk=n=>String(n||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').split(' ').filter(w=>w.length>=3&&!/^\d+$/.test(w));
