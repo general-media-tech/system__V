@@ -54,7 +54,7 @@
 - الملفّات: gmt-core.js · gmt-sticker.js
 - للقراءة: gmt-render.js · sw.js · tests/harness/t_sticker_font.js
 - الوضع الحالي: `fontAbs`/`fontFaceCss` بـ`gmt-sticker.js:102-115`؛ نفس الملفّين والنطاقات بـ`gmt-render.js:41-47`.
-- للجلسة: sw.js/gmt-core.js/config — `gmt-core.js` ممنوع على المنفّذ الخارجي
+- منجز: ✅ 20261215b168 (الجلسة B — `GMTPrintFont` بـgmt-core.js · `gmt-sticker.js` بيستعمله)
 - الحجم: ص
 - الخطوات (اقتراح للجلسة):
   1. بـ`gmt-core.js` جنب `GMTPrintWhenReady` (≈348): `window.GMTPrintFont = { css: function (base) {…}, base: function () {…} }` — `base()` = مجلّد `gmt-core.js` من `document.currentScript` وقت التحميل، وإلّا `location.origin + مجلّد الصفحة`؛ `css(base)` = نفس نصّ `fontFaceCss()` الحالي بالضبط (نفس `font-display:block` والنطاقين) بمسار `new URL('lib/fonts/…', base || GMTPrintFont.base())`.
@@ -74,7 +74,7 @@
 - الملفّات: gmt-invoice-tpl.js
 - للقراءة: gmt-sticker.js · gmt-core.js · quote.html · pos.html
 - الوضع الحالي: `var B = "…"` (≈20) فيه الرابط الحرفي (بصيغة JS escaped): `<link href=\"https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap\" rel=\"stylesheet\" media=\"print\" onload=\"this.media='all'\">`. `publicBase()` (≈98). `GMTInvoiceTpl` بيتصدّر (≈196). بعد PRT-F03ba: `window.GMTPrintFont.css(base)` موجود.
-- للجلسة: ناطر PRT-F03ba (المكوّن المشترك بـgmt-core.js)
+- ملاحظة: PRT-F03ba منجز — `window.GMTPrintFont.css(base)` موجود بـgmt-core.js (استعمله ولا تنسخ الخطّ)
 - الحجم: ص
 - الخطوات:
   1. مباشرة بعد تعريف `publicBase()` (وقبل `global.GMTInvoiceTpl = …`) زيد:
@@ -109,7 +109,7 @@
 - الملفّات: orders.html · inventory.html
 - للقراءة: gmt-core.js · gmt-invoice-tpl.js
 - الوضع الحالي: `orders.html` `buildOrderSheetHTML` (≈11380) سطر نصّي: `'@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap");' +` أوّل شي جوّا `<style>`. `inventory.html` `exportHtml(mode)` (≈9746) قالبها فيه (≈9790) `<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">` — الملفّ بيتنزّل (ممكن ينفتح من `file://`).
-- للجلسة: ناطر PRT-F03ba (المكوّن المشترك بـgmt-core.js)
+- ملاحظة: PRT-F03ba منجز — `window.GMTPrintFont.css(base)` موجود بـgmt-core.js (استعمله ولا تنسخ الخطّ)
 - الحجم: ص
 - الخطوات:
   1. `orders.html`: بدّل السطر `'@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap");' +` بـ`(window.GMTPrintFont ? GMTPrintFont.css() : '@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap");') +   /* (PRT-F03b) */`. (`@font-face` مسموح جوّا `<style>` بأيّ مكان.)
@@ -133,7 +133,7 @@
 - الملفّات: tests/harness/t_print_no_external_fonts.js
 - للقراءة: tests/harness/t_sticker_font.js · tests/harness/h.js · gmt-invoice-tpl.js · quote.html
 - الوضع الحالي: `t_sticker_font.js` بيفتح `labels.html` بـ`open()` من `h.js` (اللي بيحجب كلّ مضيف خارجي) وبيراقب طلبات `fonts.(googleapis|gstatic).com` وبيفحص `d.fonts.check('700 16px Cairo','ا')`.
-- للجلسة: ناطر PRT-F03ba (المكوّن المشترك بـgmt-core.js) — ويتنفّذ بعد PRT-F03bb وPRT-F03bc
+- ملاحظة: يتنفّذ بعد PRT-F03bb وPRT-F03bc بنفس الحزمة (PRT-F03ba منجز — `GMTPrintFont.css(base)` موجود بـgmt-core.js)
 - الحجم: ص
 - الخطوات:
   1. انسخ هيكل `t_sticker_font.js` (نفس `ok` ونفس الخروج).

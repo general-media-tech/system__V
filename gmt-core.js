@@ -345,6 +345,26 @@ window.GMTImgShrink = window.GMTImgShrink || function (file, opt) {
    الفواتير الجماعية · فواتير الشراء · فواتير النقل») كانت الطباعة بعد مهلةٍ ثابتة (٣٢٠ms–١٫٢ث) ⇒ صورةٌ أبطأ لا تلحق.
    GMTPrintWhenReady(نافذة الطباعة, cb): ① كلّ صورة img/p ⇒ نسختها الخفيفة img/t (وعند تعذّرها الأصل) ② لا «تحميل كسول» (لا يُحمَّل في نافذة لا تُمرَّر)
    ③ ينتظر كلّ الصور (وفي الإطارات الداخلية) والخطوط — مع شريط «⏳ تحميل الصور N/M» لا يُطبع — حتى ١٥ث ثمّ يطبع. */
+/* (PRT-F03ba · B1970) خطّ الطباعة المحلّي — مكوّن مشترك: نصّ @font-face لـCairo بمسارات **مطلقة** من lib/fonts (نافذة الطباعة about:blank ما بتحلّ المسارات النسبية).
+   كان منسوخاً بـgmt-sticker.js وgmt-render.js؛ هلق مكان واحد. base = مجلّد gmt-core.js وقت التحميل (document.currentScript صالح مرّة وحدة ⇒ نحفظه فوراً). */
+window.GMTPrintFont = (function () {
+  var SELF = '';
+  try { var cs = document.currentScript; if (cs && cs.src) SELF = cs.src.replace(/[?#].*$/, '').replace(/[^\/]*$/, ''); } catch (e) {}
+  function base() { return SELF || (location.origin + location.pathname.replace(/[^\/]*$/, '')); }
+  function abs(rel, b) {
+    try { return new URL(rel, b || base()).href; }
+    catch (e) { try { return new URL(rel, location.href).href; } catch (e2) { return rel; } }
+  }
+  function css(b) {
+    return "@font-face{font-family:'Cairo';font-style:normal;font-weight:200 1000;font-display:block;" +
+             "src:url('" + abs('lib/fonts/Cairo-var-arabic.woff2', b) + "') format('woff2');" +
+             "unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200F,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFF}" +
+           "@font-face{font-family:'Cairo';font-style:normal;font-weight:200 1000;font-display:block;" +
+             "src:url('" + abs('lib/fonts/Cairo-var-latin.woff2', b) + "') format('woff2');" +
+             "unicode-range:U+0020-007E,U+00A0-00FF,U+0102,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+2215}";
+  }
+  return { css: css, base: base };
+})();
 window.GMTPrintWhenReady = function (win, cb, opts) {
   opts = opts || {};
   var done = false, started = false, bar = null, T = opts.timeout || 15000, RX = /\/img\/p\/([^?#]+)\.(jpe?g|png|webp|gif)(?=$|[?#])/i;
