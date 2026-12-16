@@ -19,11 +19,14 @@ const TYPE = { 'بانيل ليد': 'بانيل إضاءة ليد', 'عدسات'
   'درونات': 'درون', 'إضاءة دائرية': 'رينغ لايت (إضاءة دائرية)', 'هولدرات ومساند وملحقات هاتف': 'هولدر موبايل', 'كروت ذاكرة وملحقاتها ووصلات': 'كرت ذاكرة', 'متفرقات': '' };
 const typeOf = p => { const g = String(p.group_name || '').trim(); return g in TYPE ? TYPE[g] : g; };
 const args = process.argv.slice(2), mdOut = args.includes('--md') ? args[args.indexOf('--md') + 1] : '';
-(async () => {
+module.exports = { TYPE, typeOf, AR };
+if (require.main === module) (async () => {
   const M = GMT_DB.MAIN, H = { apikey: M.key, Authorization: 'Bearer ' + M.key };
   let rows = [];
-  for (let off = 0; ; off += 1000) {
-    const r = await realFetch(M.url + '/rest/v1/products?select=id,name,alt_names,group_name,category,brand,image_url,images,specs,store_url&order=name.asc&limit=1000&offset=' + off, { headers: H });
+  const fromF = args.includes('--from') ? args[args.indexOf('--from') + 1] : '';
+  if (fromF) rows = JSON.parse(fs.readFileSync(fromF, 'utf8'));
+  else for (let off = 0; ; off += 1000) {
+    const r = await realFetch(M.url + '/rest/v1/products?select=id,name,alt_names,group_name,category,brand,image_url,images,specs,store_url,price,cost_price&order=name.asc&limit=1000&offset=' + off, { headers: H });
     if (!r.ok) throw new Error('products HTTP ' + r.status);
     const j = await r.json(); rows = rows.concat(j); if (j.length < 1000) break;
   }
@@ -38,9 +41,12 @@ const args = process.argv.slice(2), mdOut = args.includes('--md') ? args[args.in
   const specN = p => p.specs && typeof p.specs === 'object' ? Object.keys(p.specs).filter(k => !/^__/.test(k)).length : 0;
   const miss = { brand: rows.filter(p => !String(p.brand || '').trim()), group: rows.filter(p => !String(p.group_name || '').trim()),
     image: rows.filter(p => imgN(p) === 0), specs: rows.filter(p => specN(p) === 0) };
+  /* (CAT-F07a) شذوذ الأسعار والكلفة */
+  const num = x => Number(x) || 0;
+  const noPrice = rows.filter(p => num(p.price) <= 0), belowCost = rows.filter(p => num(p.cost_price) > 0 && num(p.price) > 0 && num(p.price) < num(p.cost_price)), noCost = rows.filter(p => num(p.cost_price) <= 0);
   const foreign = rows.filter(p => p.store_url && !/^https:\/\/general-media-tech\.github\.io\/system__V\/store\.html/.test(p.store_url));
   const rep = { at: new Date().toISOString(), products: rows.length, noArabic: noAr.length, latinNameArabicAltOnly: nameOnlyLatin.length,
-    altCollisions: coll.length, missing: Object.fromEntries(Object.entries(miss).map(([k, v]) => [k, v.length])), foreignStoreUrl: foreign.length };
+    altCollisions: coll.length, missing: Object.fromEntries(Object.entries(miss).map(([k, v]) => [k, v.length])), foreignStoreUrl: foreign.length, price: { noPrice: noPrice.length, belowCost: belowCost.length, noCost: noCost.length } };
   if (args.includes('--json')) { console.log(JSON.stringify(rep, null, 1)); return; }
   const L = [];
   L.push('# تقرير اكتمال الكتالوج — ' + rep.at.slice(0, 10), '', '> مولَّد بـ`tools/catalog/catalog_audit.js` (قراءة فقط) · ' + rows.length + ' منتج', '',
@@ -56,6 +62,22 @@ const args = process.argv.slice(2), mdOut = args.includes('--md') ? args[args.in
     ...nameOnlyLatin.map((p, i) => '| ' + (i + 1) + ' | ' + p.name + ' | ' + (p.group_name || '—') + ' | ' + (typeOf(p) ? typeOf(p) + ' ' + p.name : p.name + ' — ❓ عرّفه') + ' |'), '');
   L.push('## ② عبارات بديلة مشتركة بين مجموعات (راجع: وصف عامّ مقبول ولّا اسم غلط؟)', '', ...coll.map(x => '- «' + x.ph + '» ⇐ ' + x.ps.map(p => p.name + ' [' + (p.group_name || '—') + ']').join(' · ')), '');
   L.push('## ④ رابط متجر غريب', '', ...(foreign.length ? foreign.map(p => '- ' + p.name + ' — ' + p.store_url) : ['- لا شي ✅']), '');
+  L.push('## ⑤ الأسعار والكلفة (CAT-F07a — قراءة فقط · ما في تعديل)', '',
+    '| الشذوذ | العدد |', '|---|---|', '| ⑤أ سعر بيع ≤ ٠ | **' + noPrice.length + '** |', '| ⑤ب سعر البيع < الكلفة | ' + belowCost.length + ' |', '| ⑤ج كلفة ≤ ٠ | ' + noCost.length + ' |', '');
+  if (belowCost.length) L.push('### ⑤ب سعر < كلفة', '', ...belowCost.slice(0, 30).map(p => '- ' + p.name + ' — سعر ' + p.price + ' · كلفة ' + p.cost_price), '');
+  if (noPrice.length) L.push('### ⑤أ سعر ≤ ٠ (أوّل ٣٠)', '', ...noPrice.slice(0, 30).map(p => '- ' + p.name + ' — ' + (p.group_name || 'بلا مجموعة')), '');
+  /* مقارنة بالتقرير السابق (ملحوظة JSON مخفيّة بآخر الملفّ) */
+  let prev = null; try { if (mdOut && fs.existsSync(mdOut)) { const m = /<!-- rep:(\{.*\}) -->/.exec(fs.readFileSync(mdOut, 'utf8')); if (m) prev = JSON.parse(m[1]); } } catch (_) {}
+  if (prev) {
+    const d = (a, b) => (a == null || b == null) ? '—' : (b - a >= 0 ? '+' : '') + (b - a);
+    L.push('## ⑥ الفرق منذ آخر تقرير (' + String(prev.at || '').slice(0, 10) + ')', '', '| البند | كان | الآن | الفرق |', '|---|---|---|---|',
+      '| بلا اسم عربي | ' + prev.noArabic + ' | ' + rep.noArabic + ' | ' + d(prev.noArabic, rep.noArabic) + ' |',
+      '| بلا ماركة | ' + (prev.missing || {}).brand + ' | ' + rep.missing.brand + ' | ' + d((prev.missing || {}).brand, rep.missing.brand) + ' |',
+      '| بلا صورة | ' + (prev.missing || {}).image + ' | ' + rep.missing.image + ' | ' + d((prev.missing || {}).image, rep.missing.image) + ' |',
+      '| بلا مواصفات | ' + (prev.missing || {}).specs + ' | ' + rep.missing.specs + ' | ' + d((prev.missing || {}).specs, rep.missing.specs) + ' |',
+      '| سعر ≤ ٠ | ' + ((prev.price || {}).noPrice == null ? '—' : prev.price.noPrice) + ' | ' + noPrice.length + ' | ' + d((prev.price || {}).noPrice, noPrice.length) + ' |', '');
+  }
+  L.push('<!-- rep:' + JSON.stringify(rep) + ' -->');
   const out = L.join('\n');
   if (mdOut) { fs.writeFileSync(mdOut, out); console.log(JSON.stringify(rep)); } else console.log(out);
 })().catch(e => { console.error('ERR', e.message); process.exit(1); });

@@ -1,0 +1,4 @@
+[{"id":1,"name":"Dji mic 2","alt_names":"","group_name":"مايك وتوابعه","brand":"DJI","image_url":"x","images":[],"specs":{},"store_url":"","price":100,"cost_price":80},
+{"id":2,"name":"MM-240","alt_names":"","group_name":"بانيل ليد","brand":"","image_url":"","images":[],"specs":null,"store_url":"","price":0,"cost_price":0},
+{"id":3,"name":"كفر سيليكون EOS 90D","alt_names":"كفر","group_name":"","brand":"Canon","image_url":"y","images":["z"],"specs":{"a":1},"store_url":"https://other.example/x","price":5,"cost_price":9},
+{"id":4,"name":"Rl 24","alt_names":"بانيل","group_name":"بانيل ليد","brand":"","image_url":"y","images":[],"specs":{},"store_url":"","price":60,"cost_price":0}]

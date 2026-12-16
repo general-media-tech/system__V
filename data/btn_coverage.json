@@ -1,0 +1,226 @@
+{
+ "summary": {
+  "buttons": 1325,
+  "covered": 496,
+  "uncovered": 829,
+  "pct": 37.4
+ },
+ "pages": {
+  "admin_pos.html": {
+   "buttons": 143,
+   "covered": 49
+  },
+  "admin_site.html": {
+   "buttons": 25,
+   "covered": 5
+  },
+  "admin_sovereign.html": {
+   "buttons": 17,
+   "covered": 11
+  },
+  "admin_store.html": {
+   "buttons": 49,
+   "covered": 20
+  },
+  "backup.html": {
+   "buttons": 6,
+   "covered": 1
+  },
+  "bridge.html": {
+   "buttons": 23,
+   "covered": 8
+  },
+  "center.html": {
+   "buttons": 38,
+   "covered": 4
+  },
+  "central_inspector.html": {
+   "buttons": 6,
+   "covered": 2
+  },
+  "checks.html": {
+   "buttons": 8,
+   "covered": 0
+  },
+  "deal.html": {
+   "buttons": 6,
+   "covered": 3
+  },
+  "deploy_plan.html": {
+   "buttons": 1,
+   "covered": 0
+  },
+  "guarantee.html": {
+   "buttons": 22,
+   "covered": 5
+  },
+  "guarantee_admin.html": {
+   "buttons": 10,
+   "covered": 5
+  },
+  "guard_bots.html": {
+   "buttons": 5,
+   "covered": 1
+  },
+  "guard_bots_19.html": {
+   "buttons": 4,
+   "covered": 1
+  },
+  "home.html": {
+   "buttons": 40,
+   "covered": 21
+  },
+  "inventory.html": {
+   "buttons": 251,
+   "covered": 102
+  },
+  "labels.html": {
+   "buttons": 5,
+   "covered": 2
+  },
+  "morning.html": {
+   "buttons": 7,
+   "covered": 3
+  },
+  "orders.html": {
+   "buttons": 164,
+   "covered": 51
+  },
+  "passwords.html": {
+   "buttons": 6,
+   "covered": 4
+  },
+  "plan.html": {
+   "buttons": 1,
+   "covered": 0
+  },
+  "pos.html": {
+   "buttons": 171,
+   "covered": 66
+  },
+  "preview_ui2.html": {
+   "buttons": 4,
+   "covered": 1
+  },
+  "purchase.html": {
+   "buttons": 86,
+   "covered": 27
+  },
+  "quote.html": {
+   "buttons": 23,
+   "covered": 10
+  },
+  "sales_log.html": {
+   "buttons": 7,
+   "covered": 2
+  },
+  "scanner.html": {
+   "buttons": 14,
+   "covered": 7
+  },
+  "system_tools.html": {
+   "buttons": 14,
+   "covered": 1
+  },
+  "test_board.html": {
+   "buttons": 2,
+   "covered": 2
+  },
+  "user_guide.html": {
+   "buttons": 1,
+   "covered": 0
+  },
+  "weekly_report.html": {
+   "buttons": 6,
+   "covered": 2
+  },
+  "أداة_التسويات.html": {
+   "buttons": 7,
+   "covered": 5
+  },
+  "أدمن_التوظيف.html": {
+   "buttons": 6,
+   "covered": 2
+  },
+  "أماكن_الوصول.html": {
+   "buttons": 6,
+   "covered": 2
+  },
+  "إدارة_الإشعارات.html": {
+   "buttons": 13,
+   "covered": 6
+  },
+  "الأمان_والمستخدمون.html": {
+   "buttons": 17,
+   "covered": 10
+  },
+  "العروض_والتسعير.html": {
+   "buttons": 5,
+   "covered": 2
+  },
+  "المنتجات.html": {
+   "buttons": 4,
+   "covered": 1
+  },
+  "تفعيل_عقل_النظام.html": {
+   "buttons": 4,
+   "covered": 1
+  },
+  "خريطة_الطريق.html": {
+   "buttons": 1,
+   "covered": 0
+  },
+  "دليل_التوافقيات_والمواصفات.html": {
+   "buttons": 1,
+   "covered": 0
+  },
+  "ردود_سريعة.html": {
+   "buttons": 5,
+   "covered": 3
+  },
+  "زبائن_المتجر.html": {
+   "buttons": 12,
+   "covered": 9
+  },
+  "سجل_الأجهزة.html": {
+   "buttons": 2,
+   "covered": 2
+  },
+  "سجل_العمليات.html": {
+   "buttons": 1,
+   "covered": 1
+  },
+  "سلة_المحذوفات.html": {
+   "buttons": 4,
+   "covered": 3
+  },
+  "شو_الجديد.html": {
+   "buttons": 2,
+   "covered": 1
+  },
+  "طلبات_غير_متوفرة.html": {
+   "buttons": 5,
+   "covered": 3
+  },
+  "ما_يجب_شراؤه.html": {
+   "buttons": 16,
+   "covered": 10
+  },
+  "مراجعة_الأسعار_والمشتريات.html": {
+   "buttons": 6,
+   "covered": 2
+  },
+  "مركز_الإشعارات.html": {
+   "buttons": 14,
+   "covered": 9
+  },
+  "مركز_القيادة.html": {
+   "buttons": 24,
+   "covered": 6
+  },
+  "مستودع.html": {
+   "buttons": 5,
+   "covered": 2
+  }
+ }
+}
