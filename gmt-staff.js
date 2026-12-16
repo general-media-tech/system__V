@@ -490,7 +490,13 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
             if (c && c.indexOf(String(row[k])) < 0) return false;
             return true;
           });
-          if (bad.length) {
+          /* (بلاغ المالك 16 ك١ «silent_write (cost_price)» بالمشتريات) trigger القاعدة products_china_cost بيعيد كتابة cost_price بكلفة الصين
+             المحسوبة تلقائياً (gmt_china_cost) — هاد تصميم لا فشل RLS ⇒ معلومة (info) مو خطأ حرج ولا تنبيه تيليغرام. */
+          var dbAdj = bad.length && /\/rest\/v1\/products\?/.test(url) && bad.every(function (k) { return k === 'cost_price'; });
+          if (dbAdj) {
+            rec.verified = true; rec.note = 'القاعدة عدّلت cost_price تلقائياً (كلفة الصين)';
+            if (window.GMTBug && GMTBug.log) GMTBug.log('info', 'ℹ️ القاعدة عدّلت تكلفة منتج تلقائياً (كلفة الصين المحسوبة) — مو خطأ', { type: 'db_adjusted', fields: bad });
+          } else if (bad.length) {
             rec.verified = false;
             rec.note = 'لم تُطبَّق فعلياً: ' + bad.join(', ');
             var smsg = '🔴 كتابة صامتة الفشل: الخادم قبِل ' + method + ' لكن القيم لم تتغيّر بالقاعدة (' +
