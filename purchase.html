@@ -247,7 +247,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-packing.js?v=20261125b30" defer></script>
 <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b159"></script>
+<script src="gmt-staff.js?v=20261215b160"></script>
 <script src="gmt-store-sync.js?v=20261122n"></script>   <!-- (TASK-0339) سعر الجرد ⇐ المتجر فوراً -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -3638,9 +3638,9 @@ async function extractZipFiles(buffer){
   return files;
 }
 /* (TASK-B0567) خانة «ينربط بـ» بالمعاينة: شو المنتج وكيف عرفه · ✏️ تغيير (منتج تاني · منتج جديد · تلقائي) */
-const _EXH={manual:['✋','اخترته إنت'],barcode:['🏷️','بالباركود'],name:['✅','نفس الاسم'],invname:['🧠','عرفه من فاتورة سابقة'],tokens:['⚠️','تقريبي — تأكّد'],new:['🆕','منتج جديد (اخترته)'],none:['🆕','منتج جديد']};
+const _EXH={manual:['✋','اخترته إنت'],barcode:['🏷️','بالباركود'],name:['✅','نفس الاسم'],invname:['🧠','عرفه من فاتورة سابقة'],tokens:['⚠️','تقريبي — تأكّد'],code:['⚠️','بكود الموديل — تأكّد'],new:['🆕','منتج جديد (اخترته)'],none:['🆕','منتج جديد']};
 function _exLinkCell(r,i){
-  const m=_exMatch(r), h=_EXH[m.how]||_EXH.none, col=m.how==='tokens'?'#b45309':m.prod?'#065f46':'#1f348f';
+  const m=_exMatch(r), h=_EXH[m.how]||_EXH.none, col=(m.how==='tokens'||m.how==='code')?'#b45309':m.prod?'#065f46':'#1f348f';
   return `<td data-ex-link="${i}" style="padding:4px 6px;font-size:11px;max-width:220px"><div style="display:flex;gap:4px;align-items:center"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;color:${col}" title="${eh(m.prod?m.prod.name:'منتج جديد')}">${h[0]} ${m.prod?eh(m.prod.name):'منتج جديد'}</span><button type="button" onclick="_exEditLink(${i})" title="غيّر الربط" style="border:1px solid #e5e7eb;background:#fff;border-radius:6px;padding:0 5px;cursor:pointer">✏️</button></div><div style="color:#64748b;font-size:10px">${h[1]}${m.amb?' · '+m.amb+' منتجات بنفس الاسم':''}</div></td>`;
 }
 function _exEditLink(i){
@@ -3787,6 +3787,24 @@ function prodsByInvoiceName(name){
 }
 /* (TASK-B0567 · A989–A991 م٣ · seq B1105) ربط بند الإكسل بالمنتج — دالة وحدة للمعاينة والاستيراد:
    يدوي (اخترته إنت) ⇐ الباركود ⇐ الاسم ⇐ اسمه بفواتير سابقة (invoice_names) ⇐ كلمات الاسم (تقريبي ⚠️) ⇐ جديد */
+/* (PUR-F35 · B1953 — «ادخله بالطريقة التقليديّة وافحص كلّ عائق») اسم المورّد «EW-60C lens hood» ما بيساوي اسم المنتج «EW-60C lens hood هود» حرفياً ⇒ الاستيراد كان بيعتبر الـ٢٥ هود «جديدة» ويكرّرها.
+   مطابقة بكود الموديل: أوّل كلمة بالاسم = كود (حرف/حرفين + رقم · بعضه بـIII/II) ⇐ منتج واحد بس اسمه بيحتوي نفس الكود كلمة كاملة (بلا فروقات الشرطة/المسافة/﹣ العريضة) ⇐ تقريبي ⚠️ بيطلب تأكيد. أكتر من منتج ⇐ ما بيحزر. */
+function _codeKeys(name){
+  const w=String(name||'').toLowerCase().replace(/[－–—_]/g,'-').split(/[\s]+/).filter(Boolean), out=new Set();
+  const c=x=>x.replace(/[^a-z0-9]/g,'');
+  for(let i=0;i<w.length;i++){ const a=c(w[i]); if(a) out.add(a); if(i+1<w.length){ const b=c(w[i]+w[i+1]); if(b) out.add(b); } }
+  return out;
+}
+function prodByModelCode(name){
+  const n=String(name||'').replace(/[－–—_]/g,'-').trim();
+  let m=/^([A-Za-z]{1,3})\s*-?\s*(\d{2,4}[A-Za-z]{0,3})(?:\s*-?\s*(III|II|IV|I|V))?(?![A-Za-z0-9])/.exec(n), key;
+  if(m) key=(m[1]+m[2]+(m[3]||'')).toLowerCase();
+  else { const d=/^(\d{4})\s+[A-Za-z]/.exec(n); if(!d) return null; key=d[1]; }   /* كود رقمي (8819 stand) */
+  let hits=prods.filter(p=>p&&p.id!=null&&!String(p.id).startsWith('-')&&_codeKeys(p.name).has(key));
+  /* ET-65 ≠ ET-65 III: إذا البند بلا رومانيّ والمنتج بعد الكود مباشرة فيه III/II/IV ⇒ منتج تاني */
+  if(m&&!m[3]){ const rx=new RegExp(m[1]+'\\s*-?\\s*'+m[2]+'\\s*-?\\s*(III|II|IV)(?![a-z0-9])','i'); hits=hits.filter(p=>!rx.test(String(p.name||'').replace(/[－–—_]/g,'-'))); }
+  return hits.length===1?hits[0]:null;
+}
 function _exMatch(row){
   if(row.forceNew) return {prod:null,how:'new'};
   if(row.linkId!=null){ const p=prods.find(x=>String(x.id)===String(row.linkId)); if(p) return {prod:p,how:'manual'}; }
@@ -3797,6 +3815,7 @@ function _exMatch(row){
   if(row.itemNo){ const ik=String(row.itemNo).toLowerCase(); p=prods.find(x=>String(x.barcode||'').trim().toLowerCase()===ik||(x.name||'').trim().toLowerCase()===ik); if(p) return {prod:p,how:'itemno'}; }
   const hits=prodsByInvoiceName(row.name); if(hits.length) return {prod:hits[0],how:'invname',amb:hits.length>1?hits.length:0};
   p=prodByTokens(row.name); if(p) return {prod:p,how:'tokens'};
+  p=prodByModelCode(row.name); if(p) return {prod:p,how:'code'};
   return {prod:null,how:null};
 }
 /* (PUR-F35 ⑰ · PUR-F33) منتج جديد من فاتورة مورّد ⇐ مجموعة مقترحة من أقرب منتج موجود (أكتر كلمات مشتركة · ≥١ كلمة مميّزة طولها ≥٣ · المجموعة الأشيع بين الأقرب) */
@@ -3836,8 +3855,8 @@ async function importExcel(){
     if(!row.name)continue;const nl=row.name.toLowerCase();
     /* (١١ ت١) المطابقة بالباركود أوّلاً (ملف عرض السعر) — ثم بالاسم كما كان */
     const _m=_exMatch(row); let prod=_m.prod;
-    if(_m.how==='invname'||_m.how==='tokens'){byInvName++; if(_m.amb) ambiguous.push(row.name+' ⇐ '+_m.amb+' منتجات');}
-    if(prod&&(_m.how==='manual'||_m.how==='tokens')&&await _learnInvName(prod,row.name,row.netCost)) learned++;
+    if(_m.how==='invname'||_m.how==='tokens'||_m.how==='code'){byInvName++; if(_m.amb) ambiguous.push(row.name+' ⇐ '+_m.amb+' منتجات');}
+    if(prod&&(_m.how==='manual'||_m.how==='tokens'||_m.how==='code')&&await _learnInvName(prod,row.name,row.netCost)) learned++;
     /* (PUR-F35 ⑰ · PUR-F33) تحذير قفزة السعر: سعر الشراء بالفاتورة غير آخر شراء بأكتر من ٥٠٪ (فوق أو تحت) */
     try{ const _nc=Number(row.netCost)||0; if(prod&&prod.id!=null&&!String(prod.id).startsWith('-')&&_nc>0){ const _lb=_lastBuy(prod.id,(document.getElementById('in-currency')||{}).value||'USD'); if(_lb&&_lb.unit>0){ const _r=_nc/_lb.unit; if(_r>1.5||_r<0.5) priceJumps.push(row.name.slice(0,30)+' ('+_lb.unit+' ⇐ '+_nc+')'); } } }catch(_){}
     if(!prod){const _sg=(row.group!==undefined?String(row.group||'').trim():_suggestGroup(row.name));prod={id:-(Date.now()+Math.random()),group_name:_sg||undefined,_groupAuto:!!_sg,name:row.name,barcode:row.barcode||genBar(),price:row.price||0,wholesale_price:row.wholePrice||0,net_cost:row.minPrice||0,image_url:row.image_url||null,_pending:true,_excelRow:row};prods.push(prod);pendingNew.push(prod);}
@@ -7465,7 +7484,7 @@ try {
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b159"></script>
+<script src="gmt-whatsnew.js?v=20261215b160"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
