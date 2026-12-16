@@ -491,7 +491,7 @@ a.btn{text-decoration:none}
   function qaList() { var l = QA.slice(); if (isAdmin()) { var at = l.findIndex(function (a) { return a.exp; }) + 1; l.splice.apply(l, [at, 0].concat(QA_ADMIN_EXTRA)); } return l; }
   function qaRow() {
     var QL = qaList();
-    return '<div class="qa-h"><h3>إجراءات سريعة</h3></div><div class="qa' + (QL.length > 7 ? ' qa10' : '') + '">' + QL.map(function (a) {
+    return '<div class="qa-h"><h3>إجراءات سريعة</h3></div><div id="qa-row" class="qa' + (QL.length > 7 ? ' qa10' : '') + '">' + QL.map(function (a) {
       /* (TASK-0204 · المالك seq 135) «لما بدخل كأدمن على نافذة تدخل المصروف يدخلني على نقطة بيع وهذا غلط — ممكن يكون مصروف خاص الشركة ككل»
          ⇐ للأدمن: نافذة المصروف في الإدارة (الحساب: المصروفات العامة للشركة · المسحوبات الشخصية للمدير · مصروف فرع) */
       if (a.exp && isAdmin()) a = { f: 'admin_pos.html', q: '?tab=expenses&add=general', t: a.t, ic: a.ic };
