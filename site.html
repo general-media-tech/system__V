@@ -414,9 +414,20 @@ a.nc:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(15,18,25,.1)}
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   /* روابط آمنة فقط: نسبية · #مرساة · http(s) · tel · mailto — لا javascript: ولا data: */
+  /* (B16/12 · الموقع الرسمي) روابط قديمة بجدول الموقع (من موقع سابق): «/warranty» «/track» «/products»… على GitHub Pages بتعطي ٤٠٤ ⇒ بتنترجم لصفحات النظام الحقيقيّة.
+     «/news/N» وأمثالها (صفحات ما إلها وجود) ⇒ بلا رابط (البطاقة بتنعرض بلا «اقرأ المزيد»). رابط المتجر القديم general-media-tech.github.io/store/ ⇒ store.html. */
+  var LEGACY = { '/': 'site.html', '/about': '#about', '/products': 'store.html', '/store': 'store.html', '/services': '#svc-sec', '/media': '#news-sec', '/news': '#news-sec',
+    '/warranty': 'search.html', '/track': 'track_order.html', '/orders': 'track_order.html', '/service-centers': '#branches', '/offers': 'store.html', '/catalog': 'store.html',
+    '/support': 'WA', '/faq': 'WA', '/contact': 'WA' };
   function safeUrl(u) {
     u = String(u == null ? '' : u).trim();
     if (!u || u === '#') return '';
+    if (/^https?:\/\/general-media-tech\.github\.io\/store\/?$/i.test(u)) return 'store.html';
+    if (u.charAt(0) === '/' && u.charAt(1) !== '/') {
+      var k = u.replace(/[?#].*$/, '').replace(/\/+$/, '') || '/';
+      if (LEGACY[k] === 'WA') { try { return waLink('مرحباً، لدي استفسار'); } catch (_) { return ''; } }
+      return LEGACY[k] || '';
+    }
     if (/^(https?:|tel:|mailto:|#|\/|\.\/|\.\.\/)/i.test(u) || /^[\w؀-ۿ\-./%]+\.html?(\?|#|$)/i.test(u) || /^[\w؀-ۿ\-./%]+$/.test(u)) return u;
     return '';
   }
