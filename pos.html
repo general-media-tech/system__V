@@ -7376,10 +7376,24 @@ async function _confirmRefundInner() {
     if (!codes.length) continue;
     if (it.refundQty >= codes.length) { it._retCodes = codes.slice(); continue; }
     const fields = []; for (let j = 0; j < it.refundQty; j++) fields.push({ k: 's' + j, label: 'الجهاز ' + (j + 1), options: codes.map(c => ({ v: c, t: c })), value: codes[j] });
+    /* (WAR-D01j · seq 1039 سابعاً «لا تسمح بتمرير عملية مرتجع أو استبدال لجهاز مختلف دون مراجعة إدارية موثقة») حقل «امسح/اكتب رقم الجهاز الراجع» (قارئ باركود/سيريال) — لقطعة وحدة */
+    if (it.refundQty === 1) fields.push({ k: 'scan', label: 'أو امسح/اكتب رقم الجهاز الراجع فعلياً (اختياري)', type: 'text', dir: 'ltr', placeholder: 'IMEI / السيريال', value: '' });
     const v = await GMTAsk.form('«' + (it.product_name || it.name || '') + '»: رجع ' + it.refundQty + ' من ' + codes.length + ' — أيّ جهاز رجع؟ (رقمه)', { title: '🔢 رقم الجهاز المرتجع', okText: 'تمام', fields,
-      submit: x => { const a = fields.map(f => x[f.k]); return new Set(a).size === a.length ? true : { error: 'نفس الرقم مختار مرّتين' }; } });
+      submit: x => { const a = fields.filter(f => f.k !== 'scan').map(f => x[f.k]); return new Set(a).size === a.length ? true : { error: 'نفس الرقم مختار مرّتين' }; } });
     if (!v) { showToast('أُلغي الإرجاع — ما تحدّد رقم الجهاز', 'inf'); return; }
-    it._retCodes = fields.map(f => v[f.k]);
+    it._retCodes = fields.filter(f => f.k !== 'scan').map(f => v[f.k]);
+    const _sc = String(v.scan || '').trim().replace(/\s+/g, '').toUpperCase();
+    if (_sc && it.refundQty === 1) {
+      if (codes.map(c => String(c).toUpperCase()).includes(_sc)) { it._retCodes = [codes.find(c => String(c).toUpperCase() === _sc)]; }   // ✓ جهاز الفاتورة — يُعتمد المسح
+      else {   // ⚠️ جهاز مختلف عن الفاتورة ⇒ موافقة أدمن موثّقة + سبب مكتوب، ولا يُعلَّم أيّ جهاز مرتجعاً
+        let appr = false; try { appr = !!(window.GMTAuth && GMTAuth.ask && await GMTAuth.ask('pos', '🔒 جهاز مختلف عن الفاتورة — موافقة الإدارة')); } catch (_) {}
+        if (!appr) { showToast('أُلغي الإرجاع — الجهاز الراجع مختلف عن الفاتورة ولا موافقة إدارة', 'err'); return; }
+        const why = String((window.GMTAsk && await GMTAsk.prompt('الرقم الراجع «' + _sc + '» غير موجود بالفاتورة (' + codes.join(' · ') + ').\nاكتب سبب قبوله (مطلوب — يُسجَّل بالسجلّ):', { title: '📝 سبب قبول جهاز مختلف' })) || '').trim();
+        if (!why) { showToast('أُلغي الإرجاع — السبب مطلوب', 'err'); return; }
+        try { window.GMTAudit && GMTAudit.log({ action: 'refund_device_mismatch', entity: 'invoices', entityId: String(refundInvoice.id), entityName: it.product_name || it.name || '', oldValue: codes.join(','), newValue: _sc, reason: why, sovereign: true }); } catch (_) {}
+        it._retCodes = [];   // ما في جهاز من الفاتورة رجع ⇒ ما بنعلّم شي «مرتجع»
+      }
+    }
   }
 
   const btn = document.getElementById('btn-confirm-refund');
