@@ -3,6 +3,7 @@
  "getUserMedia": 0,
  "jsbarcode": 11,
  "print": 41,
- "modal": 214,
+ "modal": 222,
+ "modal_note": "مؤقّت لحدّ SH-D04 (GMTModal كامل): 8 نوافذ فورم يدويّة (حوالات الشركات · ختم السنة · سبب العجز · …) ما بيحملها GMTUI.modal (alert/confirm فقط) — وبعد SH-D04 يرجع ينزل (16 ك1 · الجلسة A + موافقة B)",
  "toast": 8
 }
