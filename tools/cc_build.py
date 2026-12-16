@@ -56,6 +56,20 @@ def sess_of(txt):
     return ''
 
 
+# (16 ك1 · المالك: «مافي تقدم بلوحة القيادة») الأدوار انعاد توزيعها من 15 ك1: الجلسة اللي بترقيم 01XEjH صارت «A» والجلسة 012mdF صارت «B» —
+# فبقيت اللوحة تنسب شغل A لـ«B» وتعرض A بـ٠ تعديلات. التعديلات بتاريخ ≥ ROLE_SWITCH بتاخد الأدوار الجديدة؛ القديمة بتضلّ كما كانت (تاريخ حقيقي).
+ROLE_SWITCH = '2026-12-15'
+SESS_NOW = {'01MWfC': 'A', '01XEjH': 'A', '012mdF': 'B'}
+
+
+def sess_at(txt, at):
+    if str(at or '')[:10] >= ROLE_SWITCH:
+        for k, v in SESS_NOW.items():
+            if k in (txt or ''):
+                return v
+    return sess_of(txt)
+
+
 ARMS = {'F': 'إصلاحات', 'D': 'تطوير', 'B': 'دفعات', 'M': 'مراحل', 'S': 'دراسات'}
 # (seq B1591 «الخطّة الواحدة فيها أكتر من ذراع … أذرع صغيرة بكلاود مجاني») — هل البند ممكن ينعطى لذراع خارجي (Claude عادي)؟
 # (وثيقة B1578 §D: المال · القاعدة · الأمان · الصلاحيات ⇐ ممنوع على التنفيذ الخارجي المستقلّ)
@@ -651,7 +665,7 @@ def parse_git(limit=600):
         if len(head) < 4:
             continue
         files = [l for l in lines[1:] if l.strip()]
-        commits.append({'h': head[0], 'at': head[1], 'subject': clean(head[2], 160), 'session': sess_of(head[3]) or '—',
+        commits.append({'h': head[0], 'at': head[1], 'subject': clean(head[2], 160), 'session': sess_at(head[3], head[1]) or '—',
                         'files': files[:60], 'nfiles': len(files)})
     sessions = {}
     for c in commits:
