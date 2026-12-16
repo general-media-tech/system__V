@@ -1051,6 +1051,19 @@
   /* (المالك seq 209) سؤالٌ مباشر بنظامه ⇒ JSON (مطابقة المتجر بالجرد في الجسر · gmt-match.js) — لا سياق ولا سجلّ */
   /* للأدمن: الأسئلة اللي ما عرف يجاوبها (ما لقيت · خطأ · راحت للذكاء) ⇐ ✍️ علّمه (جواب مشترك) · ✅ جوابه صحّ (بيحفظه) · 🙈 تجاهل */
   function toast(m) { try { if (typeof global.showToast === 'function') return global.showToast(m, /⚠️/.test(m) ? 'err' : 'ok'); if (typeof global.toast === 'function') return global.toast(m, /⚠️/.test(m) ? 'err' : 'ok'); } catch (_) {} }
+  /* (BRAIN-D05 · «يتعلّم من الأسئلة الفاشلة المفروزة — تقرير حسب النوع») نوع السؤال الفاشل: وين يفشل العقل أكتر؟ */
+  var BL_TYPES = [['stock', '📦 مخزون/سعر'], ['where', '📍 وين/كيف'], ['advise', '🧩 ترشيح لزبون'], ['order', '🚚 أوردر/شحن'], ['err', '🐞 خطأ نظام'], ['write', '✍️ كتابة/ردّ'], ['other', '❔ غير ذلك']];
+  function blType(q) {
+    q = String(q || '');
+    if (/🚨|خطأ حرج|HTTP\s*\d{3}|Uncaught|TypeError|rpc\//i.test(q)) return 'err';
+    if (/اكتب|صيغ|بوست|برومبت|رسالة (جاهزة|للزبون)/.test(q)) return 'write';
+    if (/اوردر|أوردر|شحنة|تتبع|تتبّع|حوالة|وين وصل/.test(q)) return 'order';
+    if (/(^|\s)(وين|فين|كيف|شلون|من وين)(\s|$)/.test(q)) return 'where';
+    if (/^\s*(مرحبا|مرحبتين|اهلا|أهلا|هلا|سلام|السلام|شلونك|كيفك|صباح|مساء|شكرا|شكراً|تمام)/.test(q)) return 'other';
+    if (/زبون (بدو|بدّو|بيدور)|رشح|رشّح|اقترح|ميزاني/.test(q)) return 'advise';
+    try { if (stockIntent(q) || /سعر|بكم|كم باقي|عنا|عندنا/.test(q) || bareIntent(q)) return 'stock'; } catch (_) {}
+    return 'other';
+  }
   async function brainLogPanel() {
     var d = db('MAIN'); if (!d) return;
     var H = { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json', Prefer: 'return=representation' };
@@ -1059,11 +1072,16 @@
     w.innerHTML = '<div style="background:#f8fafc;border-radius:16px;width:100%;max-width:760px;padding:12px"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1;font-size:15px">📜 أسئلة ما عرف يجاوبها</b><button type="button" data-bl-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:4px 10px;font:inherit;font-weight:800;cursor:pointer">✕</button></div>' +
       '<input type="search" data-bl-q placeholder="🔎 بحث بالسؤال أو الصفحة…" style="width:100%;box-sizing:border-box;margin-top:8px;border:1.5px solid #e5e7eb;border-radius:10px;padding:8px 10px;font:inherit"><div data-bl-body style="padding:14px;color:#64748b">⏳ عم يحمّل…</div></div>';
     document.body.appendChild(w); w._gmtClose = function () { w.remove(); };
-    var rows = [], qq = '';
+    var rows = [], qq = '', tp = '';
     try { var r = await fetch(d.url + '/rest/v1/gmt_brain_log?select=*&src=in.(nf,err,llm)&reviewed=is.null&order=id.desc&limit=200', { headers: H }); rows = r.ok ? await r.json() : []; } catch (_) {}
     var SRC = { nf: ['❓ ما لقى', '#b91c1c'], err: ['⚠️ خطأ', '#b45309'], llm: ['🧠 من الذكاء', '#1f348f'] };
     function paint() {
-      var b = w.querySelector('[data-bl-body]'), k = qq.toLowerCase(), L = rows.filter(function (r) { return !k || (String(r.q) + ' ' + String(r.page || '')).toLowerCase().indexOf(k) >= 0; });
+      var b = w.querySelector('[data-bl-body]'), k = qq.toLowerCase(), L = rows.filter(function (r) { return (!k || (String(r.q) + ' ' + String(r.page || '')).toLowerCase().indexOf(k) >= 0) && (!tp || blType(r.q) === tp); });
+      var tb = w.querySelector('[data-bl-types]');
+      if (!tb) { tb = document.createElement('div'); tb.setAttribute('data-bl-types', ''); tb.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:8px'; var inp = w.querySelector('[data-bl-q]'); inp.parentNode.insertBefore(tb, inp.nextSibling); }
+      var cnt = {}; rows.forEach(function (r) { var t = blType(r.q); cnt[t] = (cnt[t] || 0) + 1; });
+      tb.innerHTML = '<button type="button" data-bl-type="" style="border:1.5px solid ' + (!tp ? '#0f1219' : '#e5e7eb') + ';background:' + (!tp ? '#0f1219' : '#fff') + ';color:' + (!tp ? '#fff' : '#334155') + ';border-radius:99px;padding:4px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">الكلّ ' + rows.length + '</button>' +
+        BL_TYPES.filter(function (t) { return cnt[t[0]]; }).map(function (t) { var on = tp === t[0]; return '<button type="button" data-bl-type="' + t[0] + '" style="border:1.5px solid ' + (on ? '#0f1219' : '#e5e7eb') + ';background:' + (on ? '#0f1219' : '#fff') + ';color:' + (on ? '#fff' : '#334155') + ';border-radius:99px;padding:4px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">' + t[1] + ' ' + cnt[t[0]] + '</button>'; }).join('');
       b.style.padding = '0'; b.innerHTML = L.length ? L.map(function (r) { var s = SRC[r.src] || ['', '#334155'];
         return '<div data-bl-row="' + esc(r.id) + '" style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:9px;margin-top:8px"><div style="font-size:11.5px;color:#64748b;font-weight:800">' + esc(String(r.created_at || '').slice(0, 16).replace('T', ' ')) + ' · ' + esc(r.by_name || '—') + ' · ' + esc(r.page || '') + ' · <span style="color:' + s[1] + '">' + s[0] + '</span></div>' +
           '<div style="font-weight:900;margin-top:3px">' + esc(r.q) + '</div>' + (r.answer ? '<div style="font-size:12px;color:#475569;margin-top:3px">جاوب: ' + esc(String(r.answer).slice(0, 240)) + '</div>' : '') +
@@ -1083,6 +1101,7 @@
     w.addEventListener('input', function (e) { if (e.target.matches('[data-bl-q]')) { qq = e.target.value; paint(); } });
     w.addEventListener('click', async function (e) {
       var t = e.target, b; if (t === w || t.closest('[data-bl-x]')) { w.remove(); return; }
+      if ((b = t.closest('[data-bl-type]'))) { tp = b.getAttribute('data-bl-type') || ''; paint(); return; }
       var row = function (id) { return rows.find(function (x) { return String(x.id) === String(id); }); };
       if ((b = t.closest('[data-bl-teach]'))) { var r = row(b.getAttribute('data-bl-teach')); if (!r) return;
         var ans = global.GMTAsk && GMTAsk.prompt ? await GMTAsk.prompt('السؤال: «' + r.q + '»\nاكتب الجواب الصحّ (العقل رح يجاوب فيه لحاله بعدين — لكلّ الأجهزة):', { title: '✍️ علّم العقل' }) : null;
@@ -1614,7 +1633,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
 
-  global.GMTBrain = { _ccFind: function (q) { return ccLoad().then(function (C) { return ccFind(q, C); }); }, _qKind: qKind, _composeHint: composeHint, _noElectric: noElectric, _dropElectric: dropElectric, _dropUnsure: dropUnsure, _normSpecs: normSpecs, _mergeComplete: mergeComplete, _completeSys: COMPLETE_SYS, _compatSys: COMPAT_SYS, _isAccessory: isAccessory, _mergeCompat: mergeCompat, _skey: skey, _localAnswer: function (q) { return localAnswer(q); }, _advise: function (q) { return adviseCandidates(q); }, selfTest: selfTest, understand: understand, _live: function (q) { return collectLiveData(q); }, _context: function () { return collectContext(); }, _searchTerm: function (q) { return searchTerm(q); }, importProduct: importProduct, searchCandidates: searchCandidates, productImportDialog: productImportDialog,
+  global.GMTBrain = { _blType: blType, _ccFind: function (q) { return ccLoad().then(function (C) { return ccFind(q, C); }); }, _qKind: qKind, _composeHint: composeHint, _noElectric: noElectric, _dropElectric: dropElectric, _dropUnsure: dropUnsure, _normSpecs: normSpecs, _mergeComplete: mergeComplete, _completeSys: COMPLETE_SYS, _compatSys: COMPAT_SYS, _isAccessory: isAccessory, _mergeCompat: mergeCompat, _skey: skey, _localAnswer: function (q) { return localAnswer(q); }, _advise: function (q) { return adviseCandidates(q); }, selfTest: selfTest, understand: understand, _live: function (q) { return collectLiveData(q); }, _context: function () { return collectContext(); }, _searchTerm: function (q) { return searchTerm(q); }, importProduct: importProduct, searchCandidates: searchCandidates, productImportDialog: productImportDialog,
     open: openPanel,
     askJSON: askJSON, ask: ask,
     configure: configure,
