@@ -2014,6 +2014,8 @@ window.GMT_INTERNAL = 1;</script>
                 /* (WAR-F03a) إنشاء الكفالة بسجلّ مرتبط برقمها القصير، بلا هاتف أو صورة. */
                 warLog({ action: 'create:warranties', entityId: row.short_id, entityName: (row.product_name || '') + ' — ' + (row.customer_name || ''), field: 'إصدار كفالة', newValue: 'فاتورة ' + (row.invoice_no || '—') + ' · الرقم ' + (row.serial_no || '—') + ' · تنتهي ' + (row.expiry_date || '—'), meta: { offline: !!window.__warrantyQueued } });
                 saveWarrantyCustomer(row.customer_name, row.phone_no);   // (TASK-0215 · TASK-0244) الزبون الجديد يُحفظ في القاعدة
+                /* (WAR-D01i) حدث «كفالة» بسجلّ الجهاز (gmt_serials.history) — دالّة قاعدة، بلا انتظار ولا كسر: غير منشورة/رقم بلا سجلّ ⇒ يتجاهلها بصمت */
+                try { var _GM = window.GMT_DB && GMT_DB.MAIN; if (_GM && row.serial_no && row.short_id) fetch(_GM.url + '/rest/v1/rpc/gmt_serial_warranty_event', { method: 'POST', headers: Object.assign({}, GMT_DB.headers(_GM), { 'Content-Type': 'application/json' }), body: JSON.stringify({ p_code: String(row.serial_no), p_ref: String(row.short_id) }) }).catch(function () {}); } catch (_) {}
 
                 const baseUrl = window.location.origin + window.location.pathname;
                 const finalLink = `${baseUrl}?w=${shortID}`;
