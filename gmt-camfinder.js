@@ -130,7 +130,7 @@
   }
   function el() {
     var m = document.getElementById('gcf'); if (m) return m;
-    css(); m = document.createElement('div'); m.id = 'gcf';
+    css(); m = document.createElement('div'); m.id = 'gcf'; m.setAttribute('data-gmt-modal', 'static'); m._gmtClose = function () { close(); };
     m.innerHTML = '<div class="sh"><div class="hd"><h3>🎯 إكسسوارات كاميرتك</h3><div style="display:flex;gap:6px;align-items:center"><button type="button" class="share" data-gcf-share>مشاركة</button><button type="button" class="x" data-gcf-x aria-label="إغلاق">✕</button></div></div><div class="bd" data-gcf-body></div></div>';
     m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('[data-gcf-x]')) close(); else if (e.target.closest('[data-gcf-share]')) share(); });
     document.body.appendChild(m); return m;

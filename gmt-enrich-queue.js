@@ -539,7 +539,7 @@
       '<div style="flex:1;min-height:0;display:flex;flex-direction:' + (wide ? 'row' : 'column') + '">' +
       '<div data-q-list style="' + (wide ? 'width:300px;border-left:1px solid #e2e8f0;' : 'max-height:22vh;border-bottom:1px solid #e2e8f0;') + 'overflow:auto;padding:8px;display:grid;gap:6px;align-content:start"></div>' +
       '<div data-q-card style="flex:1;min-height:0;overflow:auto;padding:12px 14px"></div></div></div>';
-    document.body.appendChild(ov); S.ov = ov;
+    document.body.appendChild(ov); S.ov = ov; ov.setAttribute('data-gmt-modal', ''); ov._gmtClose = function () { closeAsk(); };
     ov.querySelector('[data-q-list]').addEventListener('click', function (e) { var b = e.target.closest('[data-q-pick]'); if (!b) return; S.cur = b.getAttribute('data-q-pick'); render(); });
     ov.querySelector('[data-q-card]').addEventListener('click', onCardClick);
     /* (TASK-0040) عدّاد الصور المعلَّمة على زرّ «أضف المحدَّد للمتجر» */
@@ -610,6 +610,7 @@
         }).join('') || '<div style="padding:20px;text-align:center;color:#526077">لا نتائج</div>';
       }
       function done(v) { ov.remove(); resolve(v); }
+      ov.setAttribute('data-gmt-modal', ''); ov._gmtClose = function () { done(null); };
       function vals() { var o = {}; [].forEach.call(ov.querySelectorAll('[data-pf]'), function (x) { o[x.getAttribute('data-pf')] = x.value; }); return o; }
       var fresh = false, fb = ov.querySelector('[data-pfresh]'), pl = ov.querySelector('[data-pleft]');
       fb.addEventListener('click', function () {

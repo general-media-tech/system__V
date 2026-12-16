@@ -96,7 +96,7 @@
   }
   function el() {
     var m = document.getElementById('gst'); if (m) return m;
-    css(); m = document.createElement('div'); m.id = 'gst';
+    css(); m = document.createElement('div'); m.id = 'gst'; m.setAttribute('data-gmt-modal', 'static'); m._gmtClose = function () { close(); };
     m.innerHTML = '<div class="sh"><div class="hd"><h3>🎬 جهّز استوديوك</h3><button type="button" class="x" data-x aria-label="إغلاق">✕</button></div><div class="bd" data-body></div></div>';
     m.addEventListener('click', function (e) {
       if (e.target === m || e.target.closest('[data-x]')) return close();

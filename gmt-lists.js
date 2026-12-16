@@ -100,7 +100,7 @@
   }
   function el() {
     var m = document.getElementById('gls'); if (m) return m;
-    css(); m = document.createElement('div'); m.id = 'gls';
+    css(); m = document.createElement('div'); m.id = 'gls'; m.setAttribute('data-gmt-modal', 'static'); m._gmtClose = function () { close(); };
     m.innerHTML = '<div class="sh"><div class="hd"><h3 data-gls-title>📋 قوائمي</h3><button type="button" class="x" data-act="close" aria-label="إغلاق">✕</button></div><div class="bd" data-gls-body></div></div>';
     m.addEventListener('click', function (e) {
       if (e.target === m) { close(); return; }
