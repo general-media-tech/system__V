@@ -475,11 +475,11 @@ a.btn{text-decoration:none}
   var QA = [
     { f: 'pos.html', t: 'فاتورة', ic: 'plus', hot: 1 },
     { f: 'orders.html', q: '?new=1', t: 'أوردر', ic: 'box' },
-    { f: 'guarantee.html', t: 'كفالة', ic: 'shield' },
     { f: 'pos.html', q: '?expense=1', t: 'مصروف', ic: 'wallet', exp: 1 },
     { f: 'ردود_سريعة.html', t: 'ردّ سريع', ic: 'copy' },
     { f: 'labels.html', t: 'ملصق', ic: 'tag' },
-    { f: 'track_order.html', t: 'تتبّع', ic: 'truck' }
+    { f: 'track_order.html', t: 'تتبّع', ic: 'truck' },
+    { f: 'guarantee.html', t: 'كفالة', ic: 'shield' }   /* (المالك B1982 «الكفالة … عادي حطها تحت») استعمالها ٢ بـ٣٠ يوم ⇐ آخر الصفّ */
   ];
   /* (HOME · B1980 «ادرس أهم الأدوات اليومية») من سجلّ الاستعمال الفعلي آخر ٣٠ يوم (gmt_audit + الجداول): الأوردرات يومياً (٢٨/٣٠) · نقطة البيع (٢٠) · المشتريات (١٤ يوم · أكتر نشاط) ·
      نقل المخزون (٢١ عملية بـ٩ أيام) · التقفيل (٥٠ حدث بـ٤ أيام) · المصاريف (١١ يوم). الكفالة: ٢ بـ٣٠ يوم. ⇐ للأدمن 3 إجراءات زيادة: نقل مخزون · فاتورة شراء · تقفيل (docs/studies/HOME-D02.md) */
@@ -605,7 +605,11 @@ a.btn{text-decoration:none}
     var wn = '<div id="wn-home-slot">' + (window.GMTWhatsNew && GMTWhatsNew.homeCard ? GMTWhatsNew.homeCard() : '') + '</div>';
     /* (TASK-B0509) أرقام اليوم أوّلاً ثمّ ما ينتظرك ثمّ الإجراءات — والتنبيهات (كلمة السرّ · التثبيت · شو الجديد) بعدها لا قبلها */
     var brainEntry = '<button class="card brain-entry" type="button" data-act="brain" title="فتح مساعد عقل النظام" aria-label="فتح عقل النظام"><span class="ico">' + ic('brain', 22) + '</span><span class="brain-copy"><b>عقل النظام</b><small>اسأله عن أخطاء النظام، طريقة استخدام الأدوات، أو أين تجد وظيفة معيّنة.</small></span><span class="chip rd">اسأل الآن ←</span></button>';
-    return hero() + kpis() + brainEntry + '<div id="pend-slot"></div><section class="wait" id="wait-slot" aria-label="ينتظرك الآن"></section>' + qaRow() + usedRow() +
+    /* (HOME · B1981 «انت ادرس الواجهة للعادي وللأدمن») الترتيب من الاستعمال الفعلي (docs/studies/HOME-D03.md): الأدمن ⇐ «ينتظرك الآن» ثمّ الأرقام ثمّ الإجراءات؛
+       الموظّف ⇐ الإجراءات (فاتورة/أوردر/مصروف) أوّلاً ثمّ أرقام نقطته. «الفرع الأكثر مبيعاً» (معلومة) وعقل النظام بعدهم. */
+    var waitSec = '<div id="pend-slot"></div><section class="wait" id="wait-slot" aria-label="ينتظرك الآن"></section>';
+    var top3 = A() ? waitSec + kpis() + qaRow() : qaRow() + kpis() + waitSec;
+    return top3 + hero() + brainEntry + usedRow() +
       '<div class="notes-slot"><div id="dev-slot"></div>' + wn + '</div>' +
       '<div class="row wr" style="margin-bottom:10px"><h3 style="margin:0">' + (A() ? 'كل أدواتك' : 'أدواتي') + '</h3><span class="sp"></span>' +
       '<button class="btn sm" type="button" data-act="edit">' + (st.editing ? ic('check', 16) + 'تمّ' : ic('edit', 16) + 'تخصيص') + '</button>' +
@@ -1431,7 +1435,7 @@ a.btn{text-decoration:none}
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
-<script src="gmt-whatsnew.js?v=20261215b178"></script>
+<script src="gmt-whatsnew.js?v=20261215b179"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
