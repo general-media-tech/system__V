@@ -173,7 +173,7 @@
     var m;
     if ((m = t.match(new RegExp('بين\\s*' + NUM + CUR + '\\s*(?:و|-|الى|إلى)\\s*' + NUM + CUR, 'i')))) need.budget = { min: +m[1], max: +m[2], mode: 'between' };
     else if ((m = t.match(new RegExp('(?:اقل|أقل|تحت|ما\\s*بدو\\s*(?:يتجاوز|يدفع\\s*اكتر|يدفع\\s*أكثر)|حد(?:ه|ي)?\\s*(?:الاعلى|الأعلى|اقصى|أقصى)|لحد|max)\\s*(?:من\\s*)?' + NUM, 'i')))) need.budget = { max: +m[1], mode: 'max' };
-    else if ((m = t.match(new RegExp('(?:اكثر|أكثر|فوق)\\s*من\\s*' + NUM + '\\s*(?:\\$|دولار|دولر|usd)', 'i')))) need.budget = { min: +m[1], mode: 'min' };
+    else if ((m = t.match(new RegExp('(?:اكثر|أكثر|اكتر|أكتر|فوق|اعلى|أعلى|يزيد)\\s*(?:من\\s*)?' + NUM + '\\s*(?:\\$|دولار|دولر|usd)', 'i')))) need.budget = { min: +m[1], mode: 'min' };
     else if ((m = t.match(new RegExp('ميزاني\\S*\\s*' + NUM, 'i'))) || (m = t.match(new RegExp(NUM + '\\s*(?:\\$|دولار|دولر|usd)|\\$\\s*' + NUM, 'i')))) { var v = +(m[1] || m[2]); need.budget = { target: v, min: Math.floor(v * 0.7), max: Math.ceil(v * 1.3), mode: 'around' }; }
     if ((m = t.match(/(\d{1,4})\s*(?:w\b|واط|وات|watt)/i))) { var w = +m[1]; need.watt = { target: w, min: Math.floor(w * 0.6), max: Math.ceil(w * 1.4) }; }
     return need;
@@ -207,6 +207,8 @@
           var a = String(await localAnswer(b.q) || '');
           if (b.t === 'where') { okk = (b.f || []).some(function (f) { return a.indexOf('href="' + h(f) + '"') >= 0; }); if (!okk) why = a ? 'دلّ على غير صفحة: ' + ((a.match(/href="([^"]+)"/) || [])[1] || 'بلا رابط') : 'ما عرف'; }
           else { okk = b.has.test(a.replace(/<[^>]+>/g, ' ')); if (!okk) why = a ? 'الشرح ما فيه المطلوب' : 'ما عرف'; }
+        } else if (b.t === 'intent') {
+          var iv = b.k === 'bare' ? bareIntent(b.q) : stockIntent(b.q); okk = (iv === (b.want !== false)); if (!okk) why = 'نيّة ' + (b.k || 'مخزون') + ': ' + iv;
         } else if (b.t === 'advise') {
           var u = understand(b.q), n = u.need, bu = n.budget || {}, errs = [];
           if (b.grp && !u.groups.some(function (gg) { return b.grp.test(gg); })) errs.push('النوع: ' + (u.groups.join('،') || 'ما عرفه'));
@@ -397,6 +399,7 @@
     '• تجيب **فقط** من «سياق النظام» المرفق مع كل سؤال (القواعد · دليل الصفحة · البلاغات · البيانات الحيّة).\n' +
     '• **ممنوع** أن تجيب من معرفتك العامة عن أي شيء خارج هذا النظام: لا معلومات عامة، ولا نصائح تقنية عامة،\n' +
     '  ولا مواضيع لا علاقة لها بالنظام (طقس · رياضة · برمجة عامة · أخبار · مواصفات كاميرات من معرفتك…).\n' +
+    '• **داخل النطاق دائماً أيضاً:** كتابة بوست/عرض/ردّ جاهز للزبون/برومبت صورة لمنتجٍ من منتجات الشركة (بالكليشة المعتمدة)، وسؤال «وين وصل…/شو الحالة» بلا اسم ⇒ اسأل: أوردر مين؟ أو اطلب رقم التتبّع — ولا تقل «خارج نطاقي».\n' +
     '• **داخل النطاق دائماً:** أيّ سؤال عن النظام نفسه — ملفّاته وصفحاته وأدواته واستعلاماته وجداوله وأخطائه وطريقة عمله (مثلاً «شو بيعمل weekly_report.html» · «في أخطاء؟») ليس «خارج نطاقي»؛ جاوب من السياق، وإن غابت المعلومة قل «ما لقيت هالمعلومة بالسياق» + أين تُراجَع.\n' +
     '• إن سُئلت خارج النطاق قل بأدب: «هاد خارج نطاقي — أنا مخصّص لنظام GMT بس» واقترح سؤالاً مفيداً.\n' +
     '• إن كان السؤال عن النظام لكن **المعلومة غير موجودة** في السياق، قل صراحةً:\n' +
@@ -892,8 +895,19 @@
       'إذا لم يتعرّف العقل على المنتج: من نافذة «مواصفات منتج من علي بابا» اضغط «اعرض نتائج من الويب أختار منها». طابق الماركة والموديل والشكل والمقاس، ولا تعتبر «مشابه» مطابقاً. اضغط «اختر هذا ⇐ اجمع وصفه ومواصفاته»، ثم راجع الاسم والموديل والمواصفات والصور والمصدر قبل «تطبيق على المنتج». إذا لم تجد مرشّحاً صحيحاً، أدخل اسم الموديل بدقّة أو الصق رابط صفحة المنتج أو أضف صورة واضحة، ولا تطبّق نتيجةً غير مؤكدة.'],
   ];
   function todayIso() { var d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString(); }
+  /* نيّة «سؤال مخزون» — دالّة نقيّة (تُختبَر ببنك الأسئلة t:'intent') */
+  function normQ(question) { return String(question || '').replace(/^\s*(طيب|طيّب|طب|يعني|هلق|هلأ|اوكي|أوكي|ok|okay|يا)\s*[.،,:!؟?\-]*\s*(?=\S)/i, ''); }
+  function stockIntent(qn) { qn = normQ(qn); return /^\s*(كم|قدي?ش)\s+(قطعة|قطعه|حبة|حبه|وحدة|وحده|عدد)\s.+(عنا|عندنا|عندي|عندك|موجود|متوفر)/.test(qn) || /(كم|قدي?ش|شو)\s*(باقي|بقي|في|موجود|عندي|عنا|عندنا|عندك|عندكن|عندكم|متوفر|متوفّر|ضايل|ضل|ضلّ)/.test(qn) || /^\s*مخزون\s+\S/.test(qn) || /(في عنا|في عندنا|عنا منه|عندنا منه)/.test(qn) || /^\s*(كم|قدي?ش)\s.+\s(عنا|عندنا|عندي|عندك|عندكم|باقي|موجود|متوفر|متوفّر)\s*[؟?]?\s*$/.test(qn); }
+  function bareIntent(qn) {
+    qn = normQ(qn); var wq = qn.trim().split(/\s+/);
+    return wq.length <= 4 && qn.trim().length >= 3 && !/[؟?]/.test(qn) && !/^(كيف|شلون|وين|ليش|لماذا|هل|شو|ايش|اكتب|اعمل|بدي|بدّي|مين|متى|ابحث|اعرض|فسّر|فسر|ارسل|ورجيني)(\s|$)/.test(qn.trim()) && /[A-Za-z0-9\u0600-\u06FF]/.test(qn);
+  }
   async function localAnswer(question) {
-    var qn = String(question || '');
+    var qn = normQ(question);
+    /* (مراجعة سجلّ العقل — سؤال المالك: «ردود تلقائية ولا ذكاء اصطناعي؟» · «ليش ماعندك ذكاء؟») جواب صريح بطبقات العقل */
+    if (/(ذكاء|ردود تلقائي|رد تلقائي|بوت|AI)/i.test(qn) && /(ولا|أو|هل|ليش|شو|انت|إنت)/.test(qn) && /(انت|إنت|عقل|عم يجاوب|عم تجاوب|بتجاوب|تجاوبني|عندك|ماعندك)/.test(qn) && qn.length < 90) {
+      return '<b>الاثنين مع بعض — وبترتيب:</b><br>⚡ <b>أولاً ردود تلقائية</b> (بلا ذكاء ولا رصيد): «كم باقي / سعر / وين وصل أوردر / وين الأداة / كيف أعمل…» بجاوب عليها من بيانات النظام وقواعد مكتوبة — فوري، وتحتها بيكتب «⚡ فوري» أو «📚 من السجلّ» أو «🧭 مركز القيادة».<br>🧠 <b>إذا السؤال ما بينطبق عليها</b> بيروح لـ<b>ذكاء اصطناعي فعلي</b> بيقرا بيانات النظام ويجاوب (وهاد اللي ما بيكتب تحته «بلا رصيد»).<br>📝 كلّ سؤال بينسجّل، وكلّ غلطة بنعلّمه ياها فبتصير ردّ تلقائي — يعني كل ما كبر بنك الأسئلة قلّ اعتماده على الذكاء الاصطناعي.';
+    }
     /* (TASK-B0552) ترشيح لزبون ⇒ جواب فوري تفاعلي من الجرد (قبل العقل الخارجي) — «🧠 بالتفصيل» بيبعت للعقل إذا بدّك */
     if (isAdvise(qn) && !/^(كيف|شلون|وين)(?=\s|$)/.test(qn.trim())) {
       try {
@@ -945,17 +959,21 @@
     }
     /* (seq A1762 «كم عندنا dji mini 4k ؟» ⇐ «ما لقيت هالمعلومة بالسياق») «عندنا/عندك/عندكن/متوفّر/في عنا» ما كانت محسوبة سؤال مخزون
        ⇐ السؤال راح للعقل العامّ بلا بيانات. هلّق كلّ صيغ «كم عندنا/في عنا/شو باقي» ⇐ من المنتجات مباشرةً */
-    var isStock = /(كم|قدي?ش|شو)\s*(باقي|بقي|في|موجود|عندي|عنا|عندنا|عندك|عندكن|عندكم|متوفر|متوفّر|ضايل|ضل|ضلّ)/.test(qn) || /^\s*مخزون\s+\S/.test(qn) || /(في عنا|في عندنا|عنا منه|عندنا منه)/.test(qn) || /^\s*(كم|قدي?ش)\s.+\s(عنا|عندنا|عندي|عندك|عندكم|باقي|موجود|متوفر|متوفّر)\s*[؟?]?\s*$/.test(qn);   /* «كم mini 4k عنا» (الكلمة بالآخر — صورة المالك ٢) */
+    var isStock = stockIntent(qn);
     var isPrice = /(سعر|بكم|بقديش)/.test(qn);
-    if (!isStock && !isPrice) return null;
+    /* (مراجعة سجلّ العقل: «Avata2» · «Dji avata» ⇐ الذكاء قال «ما عندنا») اسم منتج لحاله (≤٤ كلمات · بلا سؤال) ⇐ مخزونه من المنتجات؛ ما لقي ⇐ يكمل عادي */
+    if (!isStock && !isPrice) {
+      if (!bareIntent(qn)) return null;
+      isStock = true;
+    }
     /* searchTerm يعيد مصفوفة كلمات — نبحث بأطولها، ثمّ نُبقي ما يحوي كلّ الكلمات */
-    var terms = (searchTerm(qn) || []).filter(function (t) { return !/^(قدي?ش|سعر|سعره|بكم|بقديش|متوفر|متوفّر|موجود|بقي|باقي|مخزون|كمية|عدد|عندنا|عنا|عندك|عندكن|عندكم|منه|منها|في|كم|شو)$/.test(t); });
+    var terms = (searchTerm(qn) || []).filter(function (t) { return !/^(قطعة|قطعه|حبة|حبه|بالاجمال|الاجمال|اجمالي|قدي?ش|سعر|سعره|بكم|بقديش|متوفر|متوفّر|موجود|بقي|باقي|مخزون|كمية|عدد|عندنا|عنا|عندك|عندكن|عندكم|منه|منها|في|كم|شو)$/.test(t); });
     if (!terms.length) return null;
     var t0 = terms.slice().sort(function (x, y) { return y.length - x.length; })[0];
-    var rows = await q('MAIN', 'products?select=*&name=ilike.*' + encodeURIComponent(t0) + '*&limit=300');
+    var rows = await q('MAIN', 'products?select=*&name=ilike.*' + encodeURIComponent(t0.replace(/([A-Za-z])(\d)/g, '$1*$2').replace(/(\d)([A-Za-z])/g, '$1*$2')) + '*&limit=300');
     if (!Array.isArray(rows)) return null;
     var nz = function (s) { return String(s || '').toLowerCase().replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); };
-    rows = rows.filter(function (p) { var n = nz(p.name) + ' ' + nz(p.barcode); return terms.every(function (t) { return n.indexOf(nz(t)) >= 0; }); });
+    rows = rows.filter(function (p) { var n = nz(p.name) + ' ' + nz(p.barcode), nc = n.replace(/[\s\-]/g, ''); return terms.every(function (t) { return n.indexOf(nz(t)) >= 0 || nc.indexOf(nz(t).replace(/[\s\-]/g, '')) >= 0; }); });
     /* أكتر من ٦ ⇐ كان «null» فبيروح للعقل وبيقول «ما لقيت» — هلّق أوّل ٦ + كم واحد كمان */
     var more = rows.length > 6 ? rows.length - 6 : 0; if (more) rows = rows.slice(0, 6);
     if (!rows.length) {
@@ -1172,6 +1190,8 @@
       body: JSON.stringify({ page: (location.pathname.split('/').pop() || '').slice(0, 80), by_name: by || null, q: String(question).replace(/^__LLM__/, '').slice(0, 1000), src: src, answer: txt.slice(0, 1200) }) }).catch(function () {}); } catch (_) {}
   }
   async function ask(question) {
+    /* (مراجعة سجلّ العقل 16 ك1: «طيب. كم r100 عنا؟» راح للذكاء ⇐ «ما لقيت») حشو بأوّل الجملة ما بيغيّر المعنى */
+    if (!/^__LLM__/.test(question)) question = normQ(question);
     /* (TASK-B0552 · B1086) الجواب المحلّي ومن السجلّ HTML موثوق مبنيّ عندنا ⇒ يُعلَّم (__html) فاللوحة تعرضه بتنسيقه — كان fmt() يهرّبه فيظهر <br><span> كنصّ */
     var asHtml = function (x) { var o = new String(x); o.__html = true; return o; };
     if (!/^__LLM__/.test(question) && isErrQuestion(question)) {
@@ -1317,7 +1337,12 @@
       var b = document.createElement('button');
       b.textContent = c[0];
       b.style.cssText = 'background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:5px 11px;font-size:11px;font-weight:800;color:#475569;cursor:pointer;font-family:inherit';
-      b.onclick = function () { send(c[1]); };
+      b.onclick = function () {
+        /* (مراجعة سجلّ العقل: أزرار «اكتب اسمه بدل هالجملة» كانت تنرسل كما هي ⇐ «ما لقيت») تعبئة الخانة وتحديد الجزء المطلوب بدل الإرسال */
+        var m = /\((اكتب[^)]*بدل هالجملة[^)]*)\)/.exec(c[1]);
+        if (m) { input.value = c[1]; input.focus(); try { var i0 = c[1].indexOf(m[0]); input.setSelectionRange(i0, i0 + m[0].length); } catch (_) {} return; }
+        send(c[1]);
+      };
       chipBox.appendChild(b);
     });
 
