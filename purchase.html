@@ -5287,7 +5287,9 @@ async function markArrived(id){
 
 function openArrivalModal(s, src, items, moved, avail){
   /* (B1541 · المالك «الادمن بس بيحقله») ترحيل الواصل للمخزون للأدمن بس */
-  if(!(window.GMTRole&&GMTRole.isAdmin&&GMTRole.isAdmin())){toast('الاستلام وإدخال المخزون للأدمن بس — افتح وضع الأدمن','err');return;}
+  /* (WAREH-F01 · A1916) الأدمن، أو موظّف الأدمن منحه «استلام البضاعة» (purchase.html?tab=recv) — جهاز المستودع. كان الحارس «أدمن بس» يكسر الجهاز للموظّف الممنوح */
+  const _canRecv=(()=>{try{if(window.GMTRole&&GMTRole.isAdmin&&GMTRole.isAdmin())return true;const g=window.GMTPerm&&GMTPerm.tabGrants?GMTPerm.tabGrants('purchase.html'):null;return Array.isArray(g)&&g.indexOf('recv')>=0;}catch(_){return false;}})();
+  if(!_canRecv){toast('الاستلام وإدخال المخزون للأدمن بس — افتح وضع الأدمن','err');return;}
   document.getElementById('gmt-arrival-ov')?.remove();
   const dests=_destBranchKeys();
   const rows=items.map((it,i)=>{
