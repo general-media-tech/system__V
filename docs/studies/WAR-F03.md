@@ -60,6 +60,7 @@
 - الوضع الحالي: gmt-oplog.js محمّل لحاله (gmt-account.js:862) وبيصطاد كتابات `warranties` بلا `entity_id` (classify :169 بيعرف `id|key|username` بس، والصفحة بتكتب بـ`short_id=eq.` :986 · :1059) وبياخد حقول التفعيل الحسّاسة (`summarize` :153). الإنشاء :1988 (`await supabaseInsert(row)`؛ `row.short_id` · `row.product_name` · `row.customer_name` · `row.invoice_no` · `row.serial_no` · `row.expiry_date`) · الإلغاء `confirmCancel` :2377 (بعد `await supabaseUpdateStatus(shortId, 'cancelled', reason);` :2387) · التفعيل بعد `await supabaseActivateWarranty(currentShortId, activationPayload);` :1428 (`currentActivationData.p` المنتج · `activationPayload.customer_typed_name` · `activationPayload.biometric_verified`).
 - للجلسة: لا
 - الحجم: ص
+- منجز: ✅ مدموج (تسليم 0036 WAR) وفُحص — t_warranty_oplog
 - الخطوات:
   1. بأوّل `<script>` الكبير (بعد `const LOGS_TABLE_NAME = 'activation_logs';` :817) زيد سطر:
      `window.GMT_OPLOG_SKIP = (window.GMT_OPLOG_SKIP || []).concat(['warranties']);   /* (WAR-F03) سطور الكفالة صريحة بـshort_id — بلا اصطياد آلي */`
@@ -98,6 +99,7 @@
 - الوضع الحالي: الصفحة محميّة بكلمة سرّ الأدمن (`checkLock` :159). رأس الصفحة: زرّ «تحديث» (`onclick="loadAllWarranties()"` :91). الجدول يُرسم بـ`renderAdminTable` (:443)؛ عمود الإجراءات (:475) فيه `viewBtn` + زرّ «استخدام الضمان» (`openWarrantyClaims`) + `cancelBtn`؛ `esc` محلّية جوّا الدالّة (:447). الإلغاء `confirmCancel` (:499) ⇐ `await supabaseUpdateStatus(shortId, 'cancelled', reason);` (:506). الصفوف بـ`_allRows`. ما في `GMT_OPLOG_SKIP` ولا أيّ نداء سجلّ.
 - للجلسة: لا
 - الحجم: و
+- منجز: ✅ مدموج (تسليم 0036 WAR) وفُحص — t_warranty_oplog
 - الخطوات:
   1. بأوّل `<script>` (بعد `const TABLE_NAME = 'warranties';` :150): `window.GMT_OPLOG_SKIP = (window.GMT_OPLOG_SKIP || []).concat(['warranties']);` + نفس دالّة `warLog` تبع WAR-F03a الخطوة ٢.
   2. بـ`confirmCancel` (:499) قبل `await supabaseUpdateStatus(…)` خزّن الحالة القديمة: `const _old = (_allRows.find(r => String(r.short_id) === String(shortId)) || {});` وبعدها مباشرة:
@@ -137,6 +139,7 @@
 - الوضع الحالي: نافذة الاستخدام `open(row, onDone)` (gmt-wclaims.js:77)؛ `sid` رقم الكفالة · `editing` السطر اللي عم يتعدّل أو null · خريطة النتائج `RES` (:22) · الحفظ (:138-139): `if (editing) await req('PATCH', …) else await req('POST', 'warranty_claims', …)` ثمّ `await load(); close();`. جدول `warranty_claims` مو بخريطة oplog ⇒ ولا سطر اليوم.
 - للجلسة: لا
 - الحجم: ص
+- منجز: ✅ مدموج (تسليم 0036 WAR) وفُحص — t_warranty_oplog
 - الخطوات:
   1. مباشرة بعد سطر الـ`else await req('POST', …)` (:139) وقبل `await load();` زيد:
      ```
@@ -169,6 +172,7 @@
 - الوضع الحالي: ما في اختبار بيحرس سجلّ الكفالة.
 - للجلسة: لا
 - الحجم: ص
+- منجز: ✅ مدموج (تسليم 0036 WAR) وفُحص — t_warranty_oplog
 - الخطوات:
   1. أنشئ `tests/harness/t_warranty_oplog.js` (Node بلا متصفّح، `fs` بس) بنفس شكل الطباعة: `✔`/`✘` لكلّ فحص و`ALL PASS (n)` أو `FAIL k / n` و`process.exit(fails ? 1 : 0)`.
   2. الفحوص: (أ) guarantee.html وguarantee_admin.html فيهن `GMT_OPLOG_SKIP` و`'warranties'` · (ب) guarantee.html فيها `'تفعيل الكفالة بتوقيع الزبون'` و`'create:warranties'` · (ج) ولا نداء `warLog(`/`GMTOpLog.log(` بأيّ ملفّ من التلاتة فيه ضمن نفس النداء (لحدّ أوّل `});`) الكلمات `signature_base64` أو `ip_address` أو `user_agent` · (د) guarantee_admin.html فيها `openWarrantyLog` و`data-gmt-modal` و`entity=eq.warranties` · (هـ) gmt-wclaims.js فيها `'استخدام ضمان جديد'`.

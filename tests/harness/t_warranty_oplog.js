@@ -37,5 +37,9 @@ ok(safe, 'استدعاءات السجلّ لا تتضمن توقيعاً أو IP
 ok(admin.includes('openWarrantyLog') && admin.includes('data-gmt-modal') &&
    admin.includes('entity=eq.warranties'), 'سجلّ الكفالة الفردي نافذة قراءة من gmt_audit فقط');
 ok(claims.includes('استخدام ضمان جديد'), 'سجلّ حفظ استخدام الضمان');
+/* WAR-D01i: حدث «كفالة» بسجلّ الجهاز عبر دالّة قاعدة (لا PATCH مباشر لـhistory) */
+ok(customer.includes('rpc/gmt_serial_warranty_event') && !/gmt_serials\?[^'"`]*history/.test(customer), 'الكفالة بتنادي دالّة gmt_serial_warranty_event وما بتكتب history مباشرة');
+ok(read('tools/sql/B_warranty_serial_event.sql').includes('security definer') && read('tools/sql/B_warranty_serial_event.sql').includes('from warranties'), 'الدالّة بتتحقّق من وجود الكفالة وبرقمها');
+ok(read('سجل_الأجهزة.html').includes("warranty: '🛡️ كفالة'"), 'سجلّ الأجهزة بيعرض حدث الكفالة');
 console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`);
 process.exit(fail ? 1 : 0);

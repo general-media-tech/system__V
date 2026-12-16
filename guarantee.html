@@ -108,7 +108,7 @@ window.GMT_INTERNAL = 1;</script>
   <script src="gmt-custsync.js?v=20261213a114"></script><!-- (TASK-B0511) سجلّ الزبون الواحد -->
   <script src="gmt-notify.js?v=20261206a51" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
-  <script src="gmt-staff.js?v=20261215b193"></script>
+  <script src="gmt-staff.js?v=20261215b194"></script>
 
 
     <!-- Intro Overlay -->
@@ -2014,6 +2014,8 @@ window.GMT_INTERNAL = 1;</script>
                 /* (WAR-F03a) إنشاء الكفالة بسجلّ مرتبط برقمها القصير، بلا هاتف أو صورة. */
                 warLog({ action: 'create:warranties', entityId: row.short_id, entityName: (row.product_name || '') + ' — ' + (row.customer_name || ''), field: 'إصدار كفالة', newValue: 'فاتورة ' + (row.invoice_no || '—') + ' · الرقم ' + (row.serial_no || '—') + ' · تنتهي ' + (row.expiry_date || '—'), meta: { offline: !!window.__warrantyQueued } });
                 saveWarrantyCustomer(row.customer_name, row.phone_no);   // (TASK-0215 · TASK-0244) الزبون الجديد يُحفظ في القاعدة
+                /* (WAR-D01i) حدث «كفالة» بسجلّ الجهاز (gmt_serials.history) — دالّة قاعدة، بلا انتظار ولا كسر: غير منشورة/رقم بلا سجلّ ⇒ يتجاهلها بصمت */
+                try { var _GM = window.GMT_DB && GMT_DB.MAIN; if (_GM && row.serial_no && row.short_id) fetch(_GM.url + '/rest/v1/rpc/gmt_serial_warranty_event', { method: 'POST', headers: Object.assign({}, GMT_DB.headers(_GM), { 'Content-Type': 'application/json' }), body: JSON.stringify({ p_code: String(row.serial_no), p_ref: String(row.short_id) }) }).catch(function () {}); } catch (_) {}
 
                 const baseUrl = window.location.origin + window.location.pathname;
                 const finalLink = `${baseUrl}?w=${shortID}`;
@@ -2494,7 +2496,7 @@ window.GMT_INTERNAL = 1;</script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b193"></script>
+<script src="gmt-whatsnew.js?v=20261215b194"></script>
 <script src="gmt-why.js?v=20261003"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
