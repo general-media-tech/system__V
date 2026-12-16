@@ -194,3 +194,4 @@
 - 2026-12-16 (B · س2003+): WAR-F03 كلّه منجز (a–d بالكود، e ملغى) — فقط علّمته · WAR-D01i: guarantee.html بينادي RPC gmt_serial_warranty_event (آمن لو الدالّة غير موجودة) + سجل_الأجهزة بيعرض «🛡️ كفالة» + SQL بـtools/sql/B_warranty_serial_event.sql ⏳ موافقة المالك (DDL) · غير منشور (فرعي فقط). D01h/j تبع A (pos/gmt-scan/مرتجع مال).
 - 2026-12-16 b194 (B · س2004 «كمّل»): دالّة DB gmt_serial_warranty_event (migration warranty_serial_event_d01i) + guarantee.html ينادي + سجل_الأجهزة يعرض «🛡️ كفالة»؛ اختبار الدالّة بقيم وهميّة ⇒ false.
 - 2026-12-16 b196 (B · س2005 «كمّل»): PRT-F03bb/bc/bd — خطّ Cairo المحلّي بـgmt-invoice-tpl.js (B) + ورقة الأوردر (orders.html) + تصدير الجرد (inventory.html) + t_print_no_external_fonts (7).
+- 2026-12-16 (B · س2005): PRT-F02c/d ✅ (الهوامش كانت موجودة؛ أُضيف حارس t_barcode_matrix 11 — جُرّب بكسر هامش فيفشل) · PRT-F04a ✅ t_print_every_site (31). تبقّى PRT-F04b (اختبار متصفّح).

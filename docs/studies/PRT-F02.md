@@ -51,6 +51,7 @@
 - الوضع الحالي: المرجع الصحيح `gmt-labels.js:135` (`marginLeft: 16, marginRight: 16` مع `width: 1.6`). بـ`inventory.html` ٥ استدعاءات تحت الحدّ: ≈7443 · ≈10490 · ≈10542 · ≈15012 · ≈16142 (النصوص الحرفية بـ②).
 - للجلسة: لا
 - الحجم: ص
+- منجز: ✅ 20261215b197 (الجلسة B) — التعديلات كانت موجودة بالكود؛ أُضيف الحارس t_barcode_matrix
 - الخطوات:
   1. ≈7443 (`openBarcodeFor`): زيد بآخر كائن الخيارات `marginLeft: 20, marginRight: 20` (width 2 × 10). علّم `/* (PRT-F02) */`.
   2. ≈10490 (`renderCLPreview`): زيد `marginLeft: 10, marginRight: 10` (width 1 × 10).
@@ -79,6 +80,7 @@
 - الوضع الحالي: الاختبار مش موجود. يعتمد على تنفيذ PRT-F02b (labels.html · gmt-transfer-print.js) وPRT-F02c (inventory.html) قبله — وإلّا بيفشل (وهاد المقصود منه).
 - للجلسة: لا
 - الحجم: ص
+- منجز: ✅ 20261215b197 (الجلسة B) — التعديلات كانت موجودة بالكود؛ أُضيف الحارس t_barcode_matrix
 - الخطوات:
   1. أنشئ `tests/harness/t_barcode_matrix.js` — Node بس، بلا متصفّح ولا خوادم، بنفس نمط الطباعة بالاختبارات (`ok(c, m)` بيطبع `  ✔ `/`  ✘ ` وبالآخر `ALL PASS (n)` أو `FAIL f / n` و`process.exit(fails ? 1 : 0)`).
   2. الملفّات: `inventory.html` · `labels.html` · `gmt-labels.js` · `gmt-transfer-print.js` (بالمسار `path.join(__dirname, '..', '..', f)`).
