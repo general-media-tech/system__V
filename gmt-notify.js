@@ -286,6 +286,27 @@
       tone: 'warn'
     }
   );
+  /* (HOME · B1977 «بلّش شغل بالرئيسية ولوحة المالك») بطاقتان للأدمن بـ«ينتظرك الآن»: منتج دخل (شراء/شحن) وسعر بيعه ما انحدّد ⇐ ما بيتباع صح + فواتير الشراء اللي بالطريق */
+  ITEMS.push(
+    {
+      id: 'products_unpriced',
+      admin: true,
+      title: 'منتجات بانتظار تسعيرك (سعر البيع صفر)',
+      why: 'منتجٌ عنده كمّية أو بالطريق وسعر بيعه صفر — ما بينباع بسعرٍ صحيح لحدّ ما تحدّد الأدنى والجملة والبيع.',
+      go: { label: 'المنتجات والكتالوج', href: 'المنتجات.html' },
+      run: function () { return countOf('products', 'price=eq.0&or=(china.gt.0,germany.gt.0,homs.gt.0,daraa.gt.0,haleb.gt.0,kurani.gt.0,sarmada.gt.0,fakhouri.gt.0,hny_sbyl.gt.0)'); },
+      tone: 'warn'
+    },
+    {
+      id: 'purchases_in_transit',
+      admin: true,
+      title: 'فواتير شراء بالطريق (بانتظار الوصول)',
+      why: 'فواتير استيراد لسّا ما وصلت — بتحتاج متابعة تتبّع/وصول.',
+      go: { label: 'المشتريات', href: 'purchase.html' },
+      run: function () { return countOf('import_log', 'status=eq.transit&inv_type=neq.instant'); },
+      tone: 'info'
+    }
+  );
 
   var _lastResults = null;
 
