@@ -35,6 +35,7 @@
 - الملفّات: tests/harness/t_guard_core.js
 - للقراءة: gmt-staff.js · inventory.html · admin_pos.html · gmt-core.js
 - الحجم: و
+- منجز: ✅ 20261215b195 (الجلسة A · 16 ك1 — `gmt-guard.js` + `t_guard_core`)
 - الخطوات:
   1. `GMTGuard.require(opts)`: `level:'safe'` ⇒ يتنفّذ فوراً ويرجع `{ok:true, undo:fn}` · `'normal'` ⇒ تأكيد واحد `GMTAsk.confirm` بـ`summary` · `'danger'` ⇒ تأكيد ملخّص أثر + (لغير الأدمن المسجَّل) كلمة سرّ عبر `GMTAuth.check(scope, pwd)`.
   2. الأدمن المسجَّل = `GMTRole.isAdmin()` وجلسة صالحة ⇒ لا سؤال كلمة سرّ؛ يستدعي `GMTAudit.log({action:'guard_pass', …})`.

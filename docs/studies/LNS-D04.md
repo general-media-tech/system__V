@@ -36,6 +36,7 @@
 - الملفّات: tests/harness/t_lens_perf.js
 - للقراءة: gmt-lens-local.js · tests/harness/t_lens_local.js · tests/harness/h.js
 - الحجم: ص
+- منجز: ✅ 20261215b195 (الجلسة A · 16 ك1 — `t_lens_perf`)
 - الخطوات:
   1. افتح صفحة تحمّل `gmt-lens-local.js` (مثل `quote.html`) عبر `H.open`.
   2. ولّد بالمتصفّح ٥٠٠٠ منتج اصطناعي بـ٣ بصمات لكلّ منتج (`Float32Array(128)` عشوائية مطبَّعة) وشغّل `GMTLensLocal.search(q, products, 5)` ١٠ مرّات.
@@ -54,6 +55,7 @@
 - الملفّات: gmt-lens-local.js · tests/harness/t_lens_index_images.js
 - للقراءة: tools/lens_index_build.js · tests/harness/t_lens_local.js
 - الحجم: ص
+- منجز: ✅ 20261215b195 (الجلسة A · 16 ك1 — `planFill` بـgmt-lens-local.js + `t_lens_index_images`)
 - الخطوات:
   1. بـ`gmt-lens-local.js:188` (`fillMissing`): ابنِ `todo` من `[p.image_url].concat(p.images||[])` بلا تكرار وبحدّ ٣ للمنتج (كما `--max 3` بالأداة) للمنتجات التي بصماتها < عدد الصور.
   2. حافظ على `limit` الكلّي (٣٠ صورة بالاستدعاء) وعلى `HOLD` (اللقطة أوّلاً).

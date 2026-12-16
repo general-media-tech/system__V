@@ -35,6 +35,7 @@
 - الملفّات: tools/charter_audit.py · tests/harness/t_charter_score.js
 - للقراءة: docs/دستور_الأداة_الجديدة.md · tests/harness/t_tool_charter.js
 - الحجم: و
+- منجز: ✅ 20261215b195 (الجلسة A · 16 ك1 — `charter_audit.py` v2 + `t_charter_audit_fix`)
 - الخطوات:
   1. أضف فحوص نصّية: ١٦ «انتشار» (يذكر `data-hint`/رابط للأداة من صفحات أخرى — بحث عن اسم الملفّ بـ`gmt-tools.js`) · ١٧ «مكوّن مشترك أوّلاً» (يستعمل `GMTAsk`/`GMTCamera`/`GMTAudit` بدل `confirm(`/`getUserMedia(` مباشرة) · ١٨ «سجلّ» (`GMTAudit.log`) · ١٩ «لا كلمة سرّ للأدمن» (غياب `prompt(` لكلمة سر) · ٢٠ «اختبار مضادّ» (وجود `tests/harness/t_<اسم>*.js`) · ٢١ «ضدّ النسخ» (لا `JsBarcode(`/`getUserMedia(`/`print()` خارج المكوّن — راجع `tools/copy_caps.js`).
   2. `score = ✓ / (✓+✗)` مقرّبة لنسبة؛ `n/a` للبنود غير المنطبقة (قاموس بالسكربت).
@@ -54,6 +55,7 @@
 - الملفّات: docs/دستور_الأداة_الجديدة.md · tests/harness/t_charter_guard.js
 - للقراءة: tools/charter_audit.py · tests/harness/t_tool_charter.js
 - الحجم: ص
+- منجز: ✅ 20261215b195 (الجلسة A · 16 ك1 — `t_charter_guard` + `data/charter_scores.json`)
 - الخطوات:
   1. أضف صفوف ١٦–٢١ بجدول `docs/دستور_الأداة_الجديدة.md` بنفس الأعمدة (البند · يعني عملياً · من وين إجا · الفحص).
   2. `t_charter_guard.js`: يشغّل `charter_audit.py` ويقارن بـ`data/charter_scores.json` المحفوظ (baseline أوّل مرّة = الحالي)؛ أيّ أداة تنقص درجتها > ٥ نقاط ⇒ فشل بأسماء الفحوص الجديدة الراسبة.

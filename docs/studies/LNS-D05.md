@@ -36,6 +36,7 @@
 - الملفّات: tests/harness/t_basket_core.js
 - للقراءة: gmt-scan.js · gmt-scanrecv.js · docs/دراسة_سلة_المسح.md · gmt-lens.js
 - الحجم: و
+- منجز: ✅ 20261215b195 (الجلسة A · 16 ك1 — `gmt-scanbasket.js` + `t_basket_core`)
 - الخطوات:
   1. التخزين: `localStorage gmt_basket_v1 = { id, branch, by, at, items:[{pid, barcode, name, qty, serial?}] }` (try/catch على كلّ قراءة/كتابة).
   2. API: `GMTBasket.add(pid|barcode, qty=1, src)` (إن وُجد المنتج بالسلّة ⇒ +qty) · `.set(pid, qty)` · `.remove(pid)` · `.undoLast()` · `.items()` · `.clear()` · `.count()` · `.to(action)` يبني رابط `?basket=<id>` (بلا فتح صفحة بالمرحلة).

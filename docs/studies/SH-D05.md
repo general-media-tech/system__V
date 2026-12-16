@@ -36,6 +36,7 @@
 - الملفّات: tests/harness/t_undo_core.js
 - للقراءة: orders.html · inventory.html · gmt-docscan.js · gmt-poextra.js
 - الحجم: و
+- منجز: ✅ 20261215b195 (الجلسة A · 16 ك1 — `gmt-undo.js` (GMTUndoCore) + `t_undo_core`)
 - الخطوات:
   1. API: `GMTUndo.register(scope, { label, undo(): Promise, redo(): Promise, risky:boolean, summary():string })` · `GMTUndo.undo(scope?)` · `GMTUndo.redo(scope?)` · `GMTUndo.panel()` · `GMTUndo.list(scope)`؛ تخزين `gmt_undo_<scope>_v1` بحدّ 15 (كما `orders.html:1683`).
   2. اختصارات: Ctrl/⌘+Z تراجع · Ctrl/⌘+Shift+Z أو Ctrl+Y إعادة، **ما تعمل** إذا الهدف `input|textarea|select|[contenteditable]` (كما `inventory.html:5596`).
