@@ -298,6 +298,24 @@
       tone: 'warn'
     },
     {
+      id: 'debts_overdue',
+      admin: true,
+      title: 'ديون استحقاقها فات',
+      why: 'دين (علينا أو لنا) تاريخ استحقاقه عدّى ولسّا مو مسدَّد — بيحتاج تحصيل أو سداد.',
+      go: { label: 'الديون', href: 'admin_pos.html?tab=debts' },
+      run: function () { return countOf('gmt_manual_debts', 'settled=is.false&voided=is.false&due_date=lt.' + new Date().toISOString().slice(0, 10)); },
+      tone: 'warn'
+    },
+    {
+      id: 'quotes_followup',
+      admin: true,
+      title: 'عروض سعر بانتظار متابعتك',
+      why: 'عرض سعر وصل موعد متابعته وما انتحوّل لفاتورة — الزبون ممكن يروح لغيرنا.',
+      go: { label: 'عروض السعر', href: 'quote.html' },
+      run: function () { return countOf('gmt_quotes', 'follow_up_at=lt.' + encodeURIComponent(new Date().toISOString()) + '&invoice_id=is.null'); },
+      tone: 'info'
+    },
+    {
       id: 'purchases_in_transit',
       admin: true,
       title: 'فواتير شراء بالطريق (بانتظار الوصول)',
