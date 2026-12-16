@@ -16,7 +16,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const [A, B] = await H.call('/rest/v1/products', [{ name: 'منتج المسح أ', barcode: 'SCAN-A', price: 10, china: 2, haleb: 0 }, { name: 'منتج المسح ب', barcode: 'SCAN-B', price: 10, china: 3, haleb: 0 }]);
   await H.call('/rest/v1/import_log', [{ id: 951, inv_number: 'IMP-SCAN-1', inv_type: 'china', status: 'transit', supplier: 'م', total_amount: 50, cash_payment: 0, transferred: false,
     items_snapshot: [{ id: A.id, name: A.name, barcode: 'SCAN-A', qty: 2, unit_price: 10 }, { id: B.id, name: B.name, qty: 3, unit_price: 10 }] }]);
-  const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 1366, h: 900, mobile: false, wait: 7000 });
+  const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT + ";try{localStorage.setItem('gmt_blind_recv','0')}catch(e){}", w: 1366, h: 900, mobile: false, wait: 7000 });
   await pg.evaluate(() => { window.__conf = []; GMTAsk.confirm = async (m) => { window.__conf.push(m); return true; }; });
   await pg.evaluate(() => markArrived('951')); await pg.waitForSelector('#gmt-arrival-ov [data-sr-start]', { timeout: 15000 });
   await pg.click('[data-sr-start]');

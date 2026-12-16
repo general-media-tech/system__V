@@ -247,7 +247,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-packing.js?v=20261125b30" defer></script>
 <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b166"></script>
+<script src="gmt-staff.js?v=20261215b167"></script>
 <script src="gmt-store-sync.js?v=20261122n"></script>   <!-- (TASK-0339) سعر الجرد ⇐ المتجر فوراً -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -5359,7 +5359,9 @@ async function markArrived(id){
 
 function openArrivalModal(s, src, items, moved, avail){
   /* (B1541 · المالك «الادمن بس بيحقله») ترحيل الواصل للمخزون للأدمن بس */
-  if(!(window.GMTRole&&GMTRole.isAdmin&&GMTRole.isAdmin())){toast('الاستلام وإدخال المخزون للأدمن بس — افتح وضع الأدمن','err');return;}
+  /* (WAREH-F01 · A1916) الأدمن، أو موظّف الأدمن منحه «استلام البضاعة» (purchase.html?tab=recv) — جهاز المستودع. كان الحارس «أدمن بس» يكسر الجهاز للموظّف الممنوح */
+  const _canRecv=(()=>{try{if(window.GMTRole&&GMTRole.isAdmin&&GMTRole.isAdmin())return true;const g=window.GMTPerm&&GMTPerm.tabGrants?GMTPerm.tabGrants('purchase.html'):null;return Array.isArray(g)&&g.indexOf('recv')>=0;}catch(_){return false;}})();
+  if(!_canRecv){toast('الاستلام وإدخال المخزون للأدمن بس — افتح وضع الأدمن','err');return;}
   document.getElementById('gmt-arrival-ov')?.remove();
   const dests=_destBranchKeys();
   const rows=items.map((it,i)=>{
@@ -7556,7 +7558,7 @@ try {
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b166"></script>
+<script src="gmt-whatsnew.js?v=20261215b167"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

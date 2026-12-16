@@ -91,7 +91,7 @@ async function pk(key: string, method: string, path: string) {
   const d = await r.json().catch(() => null);
   return { st: r.status, d };
 }
-async function viaPkge(key: string, nums: string[], carriers: Record<string, string>) {
+async function viaPkge(key: string, nums: string[], carriers: Record<string, string>, zips: Record<string, string> = {}) {
   const out: any[] = []; let hermesId: number | null | undefined;
   for (const n of nums) {
     try {
@@ -115,7 +115,8 @@ async function viaPkge(key: string, nums: string[], carriers: Record<string, str
         }
         if (hermesId) cid = hermesId;
       }
-      const a = await pk(key, 'POST', '/packages?trackNumber=' + encodeURIComponent(n) + '&courierId=' + cid);
+      const zadd = /^[0-9A-Za-z-]{3,10}$/.test(String(zips[n] || '')) ? '&additional=' + encodeURIComponent(String(zips[n])) : '';   /* (A1916) رمز المستلم البريدي لـDHL */
+      const a = await pk(key, 'POST', '/packages?trackNumber=' + encodeURIComponent(n) + '&courierId=' + cid + zadd);
       if (a.st === 200 || (a.d && a.d.code === 902)) {
         await pk(key, 'POST', '/packages/update?trackNumber=' + encodeURIComponent(n)).catch(() => null);
         out.push({ n, ok: true, found: false, code: 'Registered', level: 0, status: 'انضاف للتتبّع — المعلومات بتوصل خلال دقايق' });
@@ -134,11 +135,14 @@ export function mapDhl(n: string, d: any) {
   return mapInfo(n, { carrier: 'dhl', track_info: { latest_status: { status: refineDe(DHLS[String(st.statusCode || 'unknown')] || 'NotFound', String(st.description || st.status || '')), sub_status: String(st.status || '').slice(0, 120) },
     latest_event: st.description || st.status ? { description: st.description || st.status, location: loc, time_utc: st.timestamp || '' } : null } });
 }
-async function viaDhl(key: string, nums: string[]) {
+async function viaDhl(key: string, nums: string[], zips: Record<string, string> = {}) {
   const out: any[] = [];
   for (const n of nums) {
     try {
-      const r = await fetch('https://api-eu.dhl.com/track/shipments?trackingNumber=' + encodeURIComponent(n), { headers: { 'DHL-API-Key': key, Accept: 'application/json' } });
+      /* (A1916 «دوماً رمز المستلم البريدي لـDHL») الرمز البريدي للمستلم بيفتح التفاصيل الكاملة لشحنات DHL Paket */
+      const z = String(zips[n] || '').replace(/\s+/g, ''), zq = /^[0-9A-Za-z-]{3,10}$/.test(z) ? '&recipientPostalCode=' + encodeURIComponent(z) : '';
+      let r = await fetch('https://api-eu.dhl.com/track/shipments?trackingNumber=' + encodeURIComponent(n) + zq, { headers: { 'DHL-API-Key': key, Accept: 'application/json' } });
+      if (zq && (r.status === 404 || r.status === 400)) r = await fetch('https://api-eu.dhl.com/track/shipments?trackingNumber=' + encodeURIComponent(n) + zq + '&service=parcel-de', { headers: { 'DHL-API-Key': key, Accept: 'application/json' } });
       if (r.status === 404) { out.push({ n, ok: true, found: false, code: 'NotFound', level: 0, status: AR.NotFound[1] }); continue; }
       const d = await r.json().catch(() => null);
       out.push(r.ok && d ? mapDhl(n, d) : { n, ok: false, error: 'dhl http ' + r.status });
@@ -152,16 +156,16 @@ Deno.serve(async (req) => {
   const J = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, 'Content-Type': 'application/json' } });
   const key = Deno.env.get('TRACK17_KEY') || '', k24 = Deno.env.get('SHIP24_KEY') || '', kpk = Deno.env.get('PKGE_KEY') || '', kdhl = Deno.env.get('DHL_KEY') || '';
   if (!key && !k24 && !kpk && !kdhl) return J({ ok: false, error: 'no_key' });
-  let nums: string[] = []; let carriers: Record<string, string> = {};
-  try { const b = await req.json(); nums = (b && b.nums || []).map((x: unknown) => String(x || '').replace(/\s+/g, '')).filter((x: string) => /^[A-Za-z0-9]{8,40}$/.test(x)); carriers = b && b.carriers && typeof b.carriers === 'object' ? b.carriers : {}; } catch (_) { return J({ ok: false, error: 'bad_json' }, 400); }
+  let nums: string[] = []; let carriers: Record<string, string> = {}; let zips: Record<string, string> = {};
+  try { const b = await req.json(); nums = (b && b.nums || []).map((x: unknown) => String(x || '').replace(/\s+/g, '')).filter((x: string) => /^[A-Za-z0-9]{8,40}$/.test(x)); carriers = b && b.carriers && typeof b.carriers === 'object' ? b.carriers : {}; zips = b && b.zips && typeof b.zips === 'object' ? b.zips : {}; } catch (_) { return J({ ok: false, error: 'bad_json' }, 400); }
   nums = [...new Set(nums)].slice(0, 40);
   if (!nums.length) return J({ ok: true, out: [] });
   /* التوزيع: DHL ⇐ بابها الرسمي (إذا في مفتاح) · الباقي ⇐ pkge · وإلّا البدائل القديمة */
   if (kdhl || kpk) {
     const dhlN = kdhl ? nums.filter((n) => carriers[n] === 'dhl') : [];
     const rest = nums.filter((n) => !dhlN.includes(n));
-    const out = [...(dhlN.length ? await viaDhl(kdhl, dhlN) : []),
-      ...(rest.length ? (kpk ? await viaPkge(kpk, rest, carriers) : k24 ? await viaShip24(k24, rest) : rest.map((n) => ({ n, ok: false, error: 'no_key_for_carrier' }))) : [])];
+    const out = [...(dhlN.length ? await viaDhl(kdhl, dhlN, zips) : []),
+      ...(rest.length ? (kpk ? await viaPkge(kpk, rest, carriers, zips) : k24 ? await viaShip24(k24, rest) : rest.map((n) => ({ n, ok: false, error: 'no_key_for_carrier' }))) : [])];
     return J({ ok: true, src: [kdhl && dhlN.length ? 'dhl' : '', kpk && rest.length ? 'pkge' : ''].filter(Boolean).join('+'), out });
   }
   if (!key) return J({ ok: true, src: 'ship24', out: await viaShip24(k24, nums) });

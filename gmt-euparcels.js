@@ -140,7 +140,10 @@
   function who() { try { return (g.GMTRole && GMTRole.name && GMTRole.name()) || localStorage.getItem('gmt_operator_name') || ''; } catch (_) { return ''; } }
   var LIST = [];
   var LOADERR = '';   /* (B1544 «ليش فارغة؟») فشل التحميل ≠ «ما في قطع» */
-  async function loadAll() { var e0 = null, rows = await req('GET', 'gmt_eu_parcels?select=*&order=created_at.desc&limit=2000').catch(function (e) { e0 = e; return null; }); if (rows) { LIST = rows; LOADERR = ''; } else LOADERR = (e0 && e0.message) || 'تعذّر الاتصال'; return LIST; }
+  /* (A1916 «دوماً رمز المستلم البريدي لـDHL») الافتراضي من gmt_settings.eu_default_recipient_zip (خاصّ بالقاعدة — مو بالكود) */
+  var DEFAULT_ZIP = '';
+  function loadDefaultZip() { return req('GET', 'gmt_settings?key=eq.eu_default_recipient_zip&select=value').then(function (r) { DEFAULT_ZIP = String(r && r[0] && r[0].value || '').trim(); }).catch(function () {}); }
+  async function loadAll() { loadDefaultZip(); var e0 = null, rows = await req('GET', 'gmt_eu_parcels?select=*&order=created_at.desc&limit=2000').catch(function (e) { e0 = e; return null; }); if (rows) { LIST = rows; LOADERR = ''; } else LOADERR = (e0 && e0.message) || 'تعذّر الاتصال'; return LIST; }
   function ask(msg, def) { return g.GMTAsk && GMTAsk.prompt ? GMTAsk.prompt(msg, { value: def == null ? '' : String(def) }) : Promise.resolve(g.prompt(msg, def == null ? '' : String(def))); }
   function sure(msg) { return g.GMTAsk && GMTAsk.confirm ? GMTAsk.confirm(msg) : Promise.resolve(g.confirm(msg)); }
   /* (B1541 · المالك B1541 «الادمن بس بيحقله») الاستلام = للأدمن بس */
@@ -307,7 +310,7 @@
       '<label style="' + LBL + ';grid-column:1/-1">القطعة *<input data-ef="title" value="' + esc(s.title || '') + '" placeholder="شو اشتريت؟" style="' + INP + '"></label>' +
       '<div data-eu-hist style="grid-column:1/-1"></div>' +
       '<label style="' + LBL + '">رقم التتبّع<input data-ef="tracking" dir="ltr" value="' + esc(s.tracking || '') + '" style="' + INP + '"></label>' +
-      f('track_url', 'رابط التتبّع (لو بعتلك ياه البائع — بيطلّع الرقم والشركة لحاله)', 'text', ' dir="ltr" placeholder="https://..."') + f('recipient_zip', 'الرمز البريدي للمستلم (DHL بيطلبه ليبيّن التفاصيل)', 'text', ' dir="ltr" inputmode="numeric"') +
+      f('track_url', 'رابط التتبّع (لو بعتلك ياه البائع — بيطلّع الرقم والشركة لحاله)', 'text', ' dir="ltr" placeholder="https://..."') + '<label style="' + LBL + '">الرمز البريدي للمستلم (DHL بيطلبه ليبيّن التفاصيل)<input data-ef="recipient_zip" dir="ltr" inputmode="numeric" value="' + esc(s.recipient_zip || (String(s.carrier || '') === 'dhl' ? DEFAULT_ZIP : '')) + '" style="' + INP + '"></label>' +
       '<label style="' + LBL + '">شركة الشحن<select data-ef="carrier" style="' + INP + '">' + opts(CARRIERS, s.carrier || 'other') + '</select><small data-eu-carrier-warn style="display:none;color:#b45309;font-size:11px;font-weight:800;margin-top:3px">⚠️ رقم ١٤ خانة ممكن يكون Hermes أو DPD — تأكّد من الشركة</small></label>' +
       '<label style="' + LBL + '">المصدر<select data-ef="source" style="' + INP + '">' + opts(SOURCES, s.source || 'kleinanzeigen') + '</select></label>' +
       f('seller', 'البائع') + f('item_url', 'رابط الإعلان', 'text', ' dir="ltr"') +
@@ -724,6 +727,10 @@
           else if (t.matches('[data-sp-q]')) { searchProducts(sr, t.value); return; }
           refreshSplit();
         } return;
+      }
+      if (t.matches('[data-ef="tracking"],[data-ef="carrier"],[data-ef="track_url"]')) {   /* (A1916) شحنة DHL ⇒ الرمز البريدي الافتراضي إذا فاضي */
+        var cz = box.querySelector('[data-ef="carrier"]'), zz = box.querySelector('[data-ef="recipient_zip"]');
+        setTimeout(function () { if (cz && zz && cz.value === 'dhl' && !String(zz.value || '').trim() && DEFAULT_ZIP) zz.value = DEFAULT_ZIP; }, 0);
       }
       if (t.matches('[data-ef="track_url"]')) {   /* (A1916) رابط التتبّع ⇒ الرقم والشركة منه (إذا الخانتين فاضيين/آليّتين) */
         var fl = fromLink(t.value), tkEl = box.querySelector('[data-ef="tracking"]'), cEl = box.querySelector('[data-ef="carrier"]');
