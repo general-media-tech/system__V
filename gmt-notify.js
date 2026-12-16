@@ -205,7 +205,17 @@
       title: 'منتجاتٌ نفد مخزونها كلّياً',
       why: 'تظهر للزبون في المتجر ولا يمكن تسليمُها.',
       go: { label: 'الجرد', href: 'inventory.html' },
-      run: function () { return countOf('products', 'count=eq.0'); },
+      /* (HOME-F03 · B16/12) كان `count=eq.0` = عمود قديم مات ⇒ كلّ المنتجات (692) «نفد». الآن: المنتج اللي كلّ أعمدة المخزون المحسوبة بالمجموع (inv_columns.include_in_total) صفر/فاضية/سالبة */
+      run: async function () {
+        var d = db(); if (!d) return { err: 'لا مفاتيح قاعدة في هذه الصفحة' };
+        try {
+          var r = await fetch(d.url + '/rest/v1/inv_columns?select=key_name&include_in_total=eq.true', { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } });
+          if (!r.ok) return { err: 'HTTP ' + r.status };
+          var keys = (await r.json()).map(function (x) { return String(x.key_name || ''); }).filter(function (k) { return /^[A-Za-z0-9_]+$/.test(k); });
+          if (!keys.length) return { err: 'لا أعمدة مخزون محسوبة' };
+          return countOf('products', 'and=(' + keys.map(function (k) { return 'or(' + k + '.is.null,' + k + '.lte.0)'; }).join(',') + ')');
+        } catch (e) { return { err: (e && e.message) || 'تعذّر الاتصال' }; }
+      },
       tone: 'info'
     },
     {
