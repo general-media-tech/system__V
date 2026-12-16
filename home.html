@@ -610,7 +610,7 @@ a.btn{text-decoration:none}
     var brainEntry = '<button class="card brain-entry" type="button" data-act="brain" title="فتح مساعد عقل النظام" aria-label="فتح عقل النظام"><span class="ico">' + ic('brain', 22) + '</span><span class="brain-copy"><b>عقل النظام</b><small>اسأله عن أخطاء النظام، طريقة استخدام الأدوات، أو أين تجد وظيفة معيّنة.</small></span><span class="chip rd">اسأل الآن ←</span></button>';
     /* (HOME · B1981 «انت ادرس الواجهة للعادي وللأدمن») الترتيب من الاستعمال الفعلي (docs/studies/HOME-D03.md): الأدمن ⇐ «ينتظرك الآن» ثمّ الأرقام ثمّ الإجراءات؛
        الموظّف ⇐ الإجراءات (فاتورة/أوردر/مصروف) أوّلاً ثمّ أرقام نقطته. «الفرع الأكثر مبيعاً» (معلومة) وعقل النظام بعدهم. */
-    var waitSec = '<div id="pend-slot"></div><section class="wait" id="wait-slot" aria-label="ينتظرك الآن"></section>';
+    var waitSec = '<div id="pend-slot"></div><section class="wait" id="wait-slot" aria-label="ينتظرك الآن"></section>' + (A() ? '<section class="wait" id="dist-slot" aria-label="توزيع المخزون"></section>' : '');
     var top3 = A() ? waitSec + kpis() + qaRow() : qaRow() + kpis() + waitSec;
     return top3 + hero() + brainEntry + usedRow() +
       '<div class="notes-slot"><div id="dev-slot"></div>' + wn + '</div>' +
@@ -795,6 +795,7 @@ a.btn{text-decoration:none}
       fillPending();
       fillSessNote();
       fillWait();
+      fillDist();
       fillDevice();
       requestAnimationFrame(countUp);
       if (!oldBar) mountBar();
@@ -878,6 +879,40 @@ a.btn{text-decoration:none}
     _waitBusy = true;
     N.collect().then(function (rows) { _waitAt = Date.now(); paintWait(rows); }, function () { if (!last) slot.innerHTML = ''; })
       .then(function () { _waitBusy = false; });
+  }
+  /* ═══ (HOME-D01e · «توزيع المخزون» للأدمن) المكوّن المشترك GMTDist بوضع compact: بالمخزن + بالطريق — نفس أرقام الجرد.
+     يُحمَّل كسولاً بعد الرسم الأوّل؛ select ضيّق (بلا صور)؛ فشل القراءة ⇒ تختفي البطاقة (لا صفر كاذب). الموظّف ما بيشوفها (كلفة/كمّيات الفروع). ═══ */
+  var _distBusy = false, _distAt = 0, _distHtml = '';
+  function loadDistLib(cb) {
+    if (window.GMTDist) return cb(false);
+    var s = document.createElement('script'); s.src = 'gmt-dist.js?v=20261207a59'; s.onload = function () { cb(false); }; s.onerror = function () { cb(true); }; document.head.appendChild(s);
+  }
+  function fillDist() {
+    var slot = $('dist-slot'); if (!slot || !A()) return;
+    if (_distHtml && Date.now() - _distAt < 120000) { slot.innerHTML = _distHtml; return; }
+    var d = window.GMT_DB && GMT_DB.MAIN; if (!d || _distBusy) return;
+    _distBusy = true;
+    var H = { apikey: d.key, Authorization: 'Bearer ' + d.key };
+    function getJ(u) { return fetch(d.url + u, { headers: H }).then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); }); }
+    getJ('/rest/v1/inv_columns?select=key_name,display_name&include_in_total=eq.true&is_branch=eq.true&order=sort_order').then(function (cols) {
+      var keys = cols.map(function (c) { return String(c.key_name || ''); }).filter(function (k) { return /^[A-Za-z0-9_]+$/.test(k); });
+      if (!keys.length) throw new Error('nocols');
+      var all = [];
+      function page(off) {
+        return getJ('/rest/v1/products?select=id,price,cost_price,' + keys.join(',') + '&order=id&limit=1000&offset=' + off).then(function (rows) {
+          all = all.concat(rows); return rows.length < 1000 ? all : page(off + 1000);
+        });
+      }
+      return page(0).then(function (prods) { return new Promise(function (res, rej) { loadDistLib(function (err) { err ? rej(new Error('lib')) : res([cols, prods]); }); }); });
+    }).then(function (a) {
+      var box = document.createElement('div');
+      window.GMTDist.render(box, { mode: 'compact', products: a[1], isAdmin: true,
+        branches: a[0].map(function (c) { return { key: c.key_name, name: c.display_name }; }), transitKeys: ['china', 'germany'] });
+      _distHtml = '<div class="wait-h"><h3>توزيع المخزون</h3></div><a href="inventory.html" data-tool="inventory.html" style="display:block;color:inherit;text-decoration:none">' + box.innerHTML + '</a>';
+      _distAt = Date.now();
+      var sl = $('dist-slot'); if (sl) sl.innerHTML = _distHtml;
+    }).catch(function () { var sl = $('dist-slot'); if (sl) sl.innerHTML = ''; })
+      .then(function () { _distBusy = false; });
   }
   window.addEventListener('gmt-notify-count', function () { try { var N = window.GMTNotify; if (N && N.last && N.last()) { _waitAt = Date.now(); paintWait(N.last()); } } catch (_) {} });
   window.addEventListener('load', function () { setTimeout(function () { if (roleNow() !== 'guest') fillWait(); }, 300); });
