@@ -108,7 +108,7 @@ window.GMT_INTERNAL = 1;</script>
   <script src="gmt-custsync.js?v=20261213a114"></script><!-- (TASK-B0511) سجلّ الزبون الواحد -->
   <script src="gmt-notify.js?v=20261206a51" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
-  <script src="gmt-staff.js?v=20261215b196"></script>
+  <script src="gmt-staff.js?v=20261215b198"></script>
 
 
     <!-- Intro Overlay -->
@@ -2453,6 +2453,7 @@ window.GMT_INTERNAL = 1;</script>
   }catch(e){}
 })();
 </script>
+<script src="gmt-serial.js?v=20261125b16"></script>
 <script src="gmt-scan.js?v=20261212a91"></script>
 <script>
 /* ══ (TASK-A0538 · المالك seq 873) «قارئ سكانر يقرأ رقم الكاميرا عبر صورة أو عبر سكانر مباشر يربطه بالكفالة» ══
@@ -2477,6 +2478,17 @@ window.GMT_INTERNAL = 1;</script>
         try { sn.dispatchEvent(new Event('input', { bubbles: true })); } catch (_) {}
         try { if (window.showToast) showToast('🔢 الرقم التسلسلي: ' + v, 'ok'); } catch (_) {}
       }, { photo: true, into: row });
+      /* (WAR-D01h) «🔤 صورة الملصق»: رقم نصّي (بلا باركود) من صورة الملصق ⇒ مرشّحون للاختيار، لا حفظ تلقائي */
+      if (GMTScan.serialPhoto) {
+        var lb = document.createElement('button'); lb.type = 'button'; lb.id = 'btn-serial-label'; lb.setAttribute('data-gmt-serial-label', '1');
+        lb.title = 'قراءة الرقم النصّي من صورة الملصق'; lb.textContent = '🔤 صورة الملصق';
+        var pbtn = row.querySelector('[data-gmt-scan-photo]'); if (pbtn) lb.style.cssText = pbtn.style.cssText;
+        lb.addEventListener('click', function (e) { e.preventDefault(); GMTScan.serialPhoto(function (code) {
+          sn.value = cleanSerial(code); try { sn.dispatchEvent(new Event('input', { bubbles: true })); } catch (_) {}
+          try { if (window.showToast) showToast('🔢 الرقم التسلسلي: ' + sn.value, 'ok'); } catch (_) {}
+        }); });
+        row.appendChild(lb);
+      }
     }
     var q = document.getElementById('adminSearch');
     if (q && !q.__gmtScanFire) {
@@ -2496,7 +2508,7 @@ window.GMT_INTERNAL = 1;</script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b196"></script>
+<script src="gmt-whatsnew.js?v=20261215b198"></script>
 <script src="gmt-why.js?v=20261003"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>

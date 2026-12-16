@@ -1290,7 +1290,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b196"></script>
+<script src="gmt-staff.js?v=20261215b198"></script>
 <script src="gmt-custledger.js?v=20261127b47"></script>
 <script src="gmt-quotes.js?v=20261207a56"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
@@ -7376,10 +7376,24 @@ async function _confirmRefundInner() {
     if (!codes.length) continue;
     if (it.refundQty >= codes.length) { it._retCodes = codes.slice(); continue; }
     const fields = []; for (let j = 0; j < it.refundQty; j++) fields.push({ k: 's' + j, label: 'الجهاز ' + (j + 1), options: codes.map(c => ({ v: c, t: c })), value: codes[j] });
+    /* (WAR-D01j · seq 1039 سابعاً «لا تسمح بتمرير عملية مرتجع أو استبدال لجهاز مختلف دون مراجعة إدارية موثقة») حقل «امسح/اكتب رقم الجهاز الراجع» (قارئ باركود/سيريال) — لقطعة وحدة */
+    if (it.refundQty === 1) fields.push({ k: 'scan', label: 'أو امسح/اكتب رقم الجهاز الراجع فعلياً (اختياري)', type: 'text', dir: 'ltr', placeholder: 'IMEI / السيريال', value: '' });
     const v = await GMTAsk.form('«' + (it.product_name || it.name || '') + '»: رجع ' + it.refundQty + ' من ' + codes.length + ' — أيّ جهاز رجع؟ (رقمه)', { title: '🔢 رقم الجهاز المرتجع', okText: 'تمام', fields,
-      submit: x => { const a = fields.map(f => x[f.k]); return new Set(a).size === a.length ? true : { error: 'نفس الرقم مختار مرّتين' }; } });
+      submit: x => { const a = fields.filter(f => f.k !== 'scan').map(f => x[f.k]); return new Set(a).size === a.length ? true : { error: 'نفس الرقم مختار مرّتين' }; } });
     if (!v) { showToast('أُلغي الإرجاع — ما تحدّد رقم الجهاز', 'inf'); return; }
-    it._retCodes = fields.map(f => v[f.k]);
+    it._retCodes = fields.filter(f => f.k !== 'scan').map(f => v[f.k]);
+    const _sc = String(v.scan || '').trim().replace(/\s+/g, '').toUpperCase();
+    if (_sc && it.refundQty === 1) {
+      if (codes.map(c => String(c).toUpperCase()).includes(_sc)) { it._retCodes = [codes.find(c => String(c).toUpperCase() === _sc)]; }   // ✓ جهاز الفاتورة — يُعتمد المسح
+      else {   // ⚠️ جهاز مختلف عن الفاتورة ⇒ موافقة أدمن موثّقة + سبب مكتوب، ولا يُعلَّم أيّ جهاز مرتجعاً
+        let appr = false; try { appr = !!(window.GMTAuth && GMTAuth.ask && await GMTAuth.ask('pos', '🔒 جهاز مختلف عن الفاتورة — موافقة الإدارة')); } catch (_) {}
+        if (!appr) { showToast('أُلغي الإرجاع — الجهاز الراجع مختلف عن الفاتورة ولا موافقة إدارة', 'err'); return; }
+        const why = String((window.GMTAsk && await GMTAsk.prompt('الرقم الراجع «' + _sc + '» غير موجود بالفاتورة (' + codes.join(' · ') + ').\nاكتب سبب قبوله (مطلوب — يُسجَّل بالسجلّ):', { title: '📝 سبب قبول جهاز مختلف' })) || '').trim();
+        if (!why) { showToast('أُلغي الإرجاع — السبب مطلوب', 'err'); return; }
+        try { window.GMTAudit && GMTAudit.log({ action: 'refund_device_mismatch', entity: 'invoices', entityId: String(refundInvoice.id), entityName: it.product_name || it.name || '', oldValue: codes.join(','), newValue: _sc, reason: why, sovereign: true }); } catch (_) {}
+        it._retCodes = [];   // ما في جهاز من الفاتورة رجع ⇒ ما بنعلّم شي «مرتجع»
+      }
+    }
   }
 
   const btn = document.getElementById('btn-confirm-refund');
@@ -8855,7 +8869,7 @@ function posSerialOpen(pid) {
     <div style="background:#0f1219;color:#fff;padding:12px 14px;border-bottom:3px solid #D5001C;display:flex;align-items:center;gap:8px"><b style="flex:1">🔢 أرقام القطع — ${escH(it.prod.name)}</b><button title="إغلاق" aria-label="إغلاق" data-ps-close style="background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:9px;padding:5px 10px;cursor:pointer">✕</button></div>
     <div style="padding:12px 14px">
       <div style="font-size:12px;color:#475569;font-weight:700;margin-bottom:8px">امسح رقم كلّ قطعة بالماسح أو الكاميرا أو الصقه — ${posSerialNeed(it.prod) === 'imei' ? 'IMEI (١٥ رقماً يُتحقَّق منه)' : 'الرقم التسلسلي (S/N)'}. المطلوب: <b>${it.qty}</b></div>
-      <div style="display:flex;gap:6px"><input id="ps-in" dir="ltr" autocomplete="off" placeholder="امسح أو اكتب ثمّ Enter" style="flex:1;padding:9px 10px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:14px"><button id="ps-cam" title="الكاميرا — امسح أرقام القطع" aria-label="الكاميرا — امسح أرقام القطع" style="border:0;border-radius:10px;background:#0f1219;color:#fff;padding:0 12px;cursor:pointer">📷</button></div>
+      <div style="display:flex;gap:6px"><input id="ps-in" dir="ltr" autocomplete="off" placeholder="امسح أو اكتب ثمّ Enter" style="flex:1;padding:9px 10px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:14px"><button id="ps-cam" title="الكاميرا — امسح أرقام القطع" aria-label="الكاميرا — امسح أرقام القطع" style="border:0;border-radius:10px;background:#0f1219;color:#fff;padding:0 12px;cursor:pointer">📷</button><button id="ps-lbl" type="button" title="اقرأ الرقم النصّي من صورة الملصق (بلا باركود)" style="padding:9px 10px;border:1.5px solid #e2e8f0;border-radius:10px;background:#f8fafc;font-weight:800;font-size:13px;cursor:pointer">🔤</button></div>
       <div id="ps-msg" style="min-height:20px;font-size:12px;font-weight:800;margin:6px 0"></div>
       <div id="ps-list"></div>
     </div></div>`;
@@ -8900,6 +8914,7 @@ function posSerialOpen(pid) {
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const v = inp.value; inp.value = ''; take(v); } });
   inp.addEventListener('paste', e => { const t = (e.clipboardData || window.clipboardData)?.getData('text'); if (t && /\n/.test(t)) { e.preventDefault(); t.split(/\n+/).reduce((pp, line) => pp.then(() => take(line)), Promise.resolve()); } });
   document.getElementById('ps-cam').onclick = () => { if (window.GMTScan && GMTScan.camera) GMTScan.camera(code => take(code, true), { continuous: true, title: 'امسح أرقام القطع' }); else msg('الكاميرا غير متاحة', false); };
+  document.getElementById('ps-lbl').onclick = () => { if (window.GMTScan && GMTScan.serialPhoto) GMTScan.serialPhoto(code => take(code, true), { need: posSerialNeed(it.prod) }); else msg('قراءة الصورة غير متاحة', false); };
   ov.addEventListener('click', e => {
     if (e.target === ov || e.target.closest('[data-ps-close]')) { ov.remove(); return; }
     const u = e.target.closest('[data-ps-undo]'); if (u) { removeAt('last'); return; }
@@ -12784,7 +12799,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b196"></script>
+<script src="gmt-whatsnew.js?v=20261215b198"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
