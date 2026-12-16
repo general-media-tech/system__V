@@ -1,6 +1,6 @@
 # 📝 دراسة SH-D01 — `GMTFields` كمكوّن مشترك (كلفة · مخزون · فروع)
 
-> الحالة: ✍️ مكتوبة (الجلسة A · 16 ك1) — بانتظار مراجعة B/المالك ⇐ بعدها: «> الحالة: مراجَعة ✅» فتصير مراحل ⑦ حزم تنفيذ
+> الحالة: مراجَعة ✅ — فحص `tools/cc_study_review.py` + مراجعة الجلسة B (B1695)
 > البند: `GMTFields.cost(p)` · `minPrice(p)` · `stock(p,branch)` · `branches()` من `inv_columns` · يُهمل `count` القديم
 > المصدر: الخطّ٦·م٢ · §٩ · الخطّ٥·م٧/م٧ب · seq 1974 («المكوّنات المشتركة — أكبر كمّية شغل لـClaude العادي») · الحجم: و
 
@@ -37,34 +37,53 @@
 
 ## ⑦ مواصفات المراحل (صيغة الحزمة)
 
-### SH-D01a — إنشاء `gmt-fields.js` (المكوّن) + اختبار وحدة
-**الملفّات (جديد):** `gmt-fields.js` · `tests/harness/t_fields.js`
-**للقراءة بس:** `gmt-core.js` سطور 1577–1640 (GMTBranch) · `sales_log.html` 255–262 · `أداة_التسويات.html` 154
-**الخطوات:**
-1. `window.GMTFields = { cost(p), costAt(item, p), stock(p, branchKey), total(p), branches() }`.
-2. `cost(p)`: `Number(p.cost_price)>0 ? p.cost_price : (Number(p.net_cost)>0 ? p.net_cost : 0)` مقرَّبة لخانتين؛ إن كان المستعمل غير أدمن (`GMTRole.isAdmin()` false) ⇒ `null`.
-3. `costAt(item, p)`: `Number(item.cost_price)>0` أوّلاً ثمّ `cost(p)` (نفس منطق sales_log:257).
-4. `stock(p,k)`: `Number(p[k])||0`؛ `total(p)`: مجموع كلّ `GMTBranch.keys()` غير المحذوفة (`isGone`).
-5. `branches()`: `GMTBranch.list()` (من `inv_columns`) — لا قائمة مكتوبة بإيد.
-6. أضف `<script src="gmt-fields.js?v=…">` بـ`gmt-shell`/الصفحات يدوياً **بعد** gmt-core.js (لا تعدّل gmt-core.js — محمي).
-**ممنوع:** لمس `gmt-core.js` · `sw.js` · أيّ ترحيل لصفحات بهالمرحلة.
-**القبول:** `node tests/harness/t_fields.js` ALL PASS (٩ حالات: أدمن/موظّف · cost_price/net_cost/صفر · فرع محذوف · قيمة نصّية · costAt بكلفة يوم البيع).
-**الفخّ:** `GMTRole` غير محمّل بصفحات عامّة ⇒ افتراض «غير أدمن».
-**حجم:** ص · **للجلسة:** —
+### SH-D01a
+- العنوان: إنشاء `gmt-fields.js` (المكوّن) + اختبار وحدة — (ينشئ ملفّات جديدة: gmt-fields.js)
+- الملفّات: tests/harness/t_fields.js
+- للقراءة: gmt-core.js · sales_log.html · أداة_التسويات.html
+- الحجم: ص
+- الخطوات:
+  1. `window.GMTFields = { cost(p), costAt(item, p), stock(p, branchKey), total(p), branches() }`.
+  2. `cost(p)`: `Number(p.cost_price)>0 ? p.cost_price : (Number(p.net_cost)>0 ? p.net_cost : 0)` مقرَّبة لخانتين؛ إن كان المستعمل غير أدمن (`GMTRole.isAdmin()` false) ⇒ `null`.
+  3. `costAt(item, p)`: `Number(item.cost_price)>0` أوّلاً ثمّ `cost(p)` (نفس منطق sales_log:257).
+  4. `stock(p,k)`: `Number(p[k])||0`؛ `total(p)`: مجموع كلّ `GMTBranch.keys()` غير المحذوفة (`isGone`).
+  5. `branches()`: `GMTBranch.list()` (من `inv_columns`) — لا قائمة مكتوبة بإيد.
+  6. أضف `<script src="gmt-fields.js?v=…">` بـ`gmt-shell`/الصفحات يدوياً **بعد** gmt-core.js (لا تعدّل gmt-core.js — محمي).
+- ممنوع:
+  - لمس `gmt-core.js` · `sw.js` · أيّ ترحيل لصفحات بهالمرحلة.
+- القبول:
+  - `node tests/harness/t_fields.js` ALL PASS (٩ حالات: أدمن/موظّف · cost_price/net_cost/صفر · فرع محذوف · قيمة نصّية · costAt بكلفة يوم البيع).
+- المزالق:
+  - `GMTRole` غير محمّل بصفحات عامّة ⇒ افتراض «غير أدمن».
+- للجلسة: —
 
-### SH-D01b — ترحيل `costOf` بـ٤ ملفّات مالية إلى `GMTFields`
-**الملفّات (تعديل):** `sales_log.html` (257) · `أداة_التسويات.html` (154) · `gmt-balance.js` · `gmt-reconcile.js` · `tests/harness/t_fields_migrate.js` (جديد)
-**الخطوات:** استبدل تعريف `costOf` المحلّي بتفويض `GMTFields.cost/costAt` **مع الإبقاء على الاسم المحلّي** (غلاف) كي ما يتغيّر باقي الكود. لكلّ ملفّ: اختبار «القيمة قبل = بعد» على نفس بيانات mock.
-**ممنوع:** تغيير أيّ رقم يظهر للمستخدم · لمس ملفّات غير المذكورة.
-**القبول:** `t_sales_*` و`t_reconcile*` و`t_fields_migrate` ALL PASS؛ `t_owner_patterns` (٧٨) ما يتأثّر.
-**فخّ:** `gmt-reconcile.js` يستعمل `cost_price` لعتبة العجز بدولار (INV-D06d) — لا تغيّر المقارنة.
-**حجم:** و · **للجلسة:** A (مال)
+### SH-D01b
+- العنوان: ترحيل `costOf` بـ٤ ملفّات مالية إلى `GMTFields`
+- الملفّات: sales_log.html · أداة_التسويات.html · gmt-balance.js · gmt-reconcile.js · tests/harness/t_fields_migrate.js
+- الحجم: و
+- الخطوات:
+  1. استبدل تعريف `costOf` المحلّي بتفويض `GMTFields.cost/costAt` **مع الإبقاء على الاسم المحلّي** (غلاف) كي ما يتغيّر باقي الكود.
+  2. لكلّ ملفّ: اختبار «القيمة قبل = بعد» على نفس بيانات mock (`tests/harness/t_fields_migrate.js`).. لكلّ ملفّ: اختبار «القيمة قبل = بعد» على نفس بيانات mock.
+- ممنوع:
+  - تغيير أيّ رقم يظهر للمستخدم · لمس ملفّات غير المذكورة.
+- القبول:
+  - `t_sales_*` و`t_reconcile*` و`t_fields_migrate` ALL PASS؛ `t_owner_patterns` (٧٨) ما يتأثّر.
+- المزالق:
+  - `gmt-reconcile.js` يستعمل `cost_price` لعتبة العجز بدولار (INV-D06d) — لا تغيّر المقارنة.
+- للجلسة: مال/مخزون (ملفّات مالية — الجلسة A)
 
-### SH-D01c — ترحيل المخزون/الفروع (`stock/total/branches`) بالجرد ونقطة البيع
-**الملفّات (تعديل):** `inventory.html` (`getTotal`) · `pos.html` · `tests/harness/t_fields_stock.js`
-**الخطوات:** عرّف `getTotal` كغلاف على `GMTFields.total`؛ استبدل قوائم الفروع المكتوبة بـ`GMTFields.branches()`.
-**قبول:** `t_inventory*` · `t_pos*` ALL PASS ومجموع المخزون بالجرد = قبل الترحيل (لقطة).
-**حجم:** و · **للجلسة:** B (pos/gmt-staff للجلسة B)
+### SH-D01c
+- العنوان: ترحيل المخزون/الفروع (`stock/total/branches`) بالجرد ونقطة البيع
+- الملفّات: inventory.html · pos.html · tests/harness/t_fields_stock.js
+- الحجم: و
+- الخطوات:
+  1. عرّف `getTotal` كغلاف على `GMTFields.total` (بالجرد) بنفس الاسم؛ استبدل قوائم الفروع المكتوبة بإيد بـ`GMTFields.branches()`.
+  2. لقطة مجموع المخزون قبل/بعد على بيانات mock (`tests/harness/t_fields_stock.js`).
+- ممنوع:
+  - تغيير أرقام المخزون الظاهرة · لمس `sw.js`/`gmt-core.js` (غير VERSION).
+- القبول:
+  - `t_inventory*` · `t_pos*` ALL PASS ومجموع المخزون بالجرد = قبل الترحيل.
+- للجلسة: مخزون/نقطة بيع (الجلسة A/B)
 
 ## ⑧ أسئلة للمالك
 1. «الكلفة» عند الموظّف: تُخفى كلّياً (null) أم تُظهر رمزاً (••)؟ (سؤال٥ القديم).

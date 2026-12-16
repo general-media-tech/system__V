@@ -1,6 +1,6 @@
 # 📝 دراسة SH-D11 — مركز فحص واحد بدل check / checks / central_inspector / guard_bots
 
-> الحالة: ✍️ مكتوبة (الجلسة A · 16 ك1) — بانتظار مراجعة B/المالك ⇐ بعدها: «> الحالة: مراجَعة ✅»
+> الحالة: مراجَعة ✅ — فحص `tools/cc_study_review.py` + مراجعة الجلسة B (B1695)
 > البند: مركز فحص واحد بدل `check/checks/central_inspector/guard_bots`
 > المصدر: الخطّ٦·اقتراح٣ · seq 1974 · الحجم: ص
 
@@ -38,24 +38,34 @@
 
 ## ⑦ مواصفات المراحل (صيغة الحزمة)
 
-### SH-D11a — جرد وظائف صفحات الفحص الست (وثيقة فقط)
-**الملفّات (جديد):** `docs/الخطط/جرد_صفحات_الفحص.md`
-**للقراءة بس:** الصفحات الست · `system_tools.html` · `gmt-tools.js` (بحث `check`)
-**الخطوات:** لكلّ صفحة: ماذا تفحص (قائمة فحوصها بأسمائها) · مصدر البيانات (جدول/Edge) · من يفتحها · هل هي مكرّرة بأخرى (نسبة تقريبية). جدول نهائي «فحص ⇐ التبويب المقترح».
-**ممنوع:** تعديل أيّ ملفّ كود.
-**القبول:** وثيقة بجدول ≥ كلّ فحص بالصفحات الست، بلا فحص بلا تبويب.
-**حجم:** ص · **للجلسة:** —
+### SH-D11a
+- العنوان: جرد وظائف صفحات الفحص الست (وثيقة فقط) — (ينشئ ملفّات جديدة: docs/الخطط/جرد_صفحات_الفحص.md)
+- الملفّات: 
+- للقراءة: system_tools.html · gmt-tools.js
+- الحجم: ص
+- الخطوات:
+  1. لكلّ صفحة: ماذا تفحص (قائمة فحوصها بأسمائها) · مصدر البيانات (جدول/Edge) · من يفتحها · هل هي مكرّرة بأخرى (نسبة تقريبية). جدول نهائي «فحص ⇐ التبويب المقترح».
+- ممنوع:
+  - تعديل أيّ ملفّ كود.
+- القبول:
+  - وثيقة بجدول ≥ كلّ فحص بالصفحات الست، بلا فحص بلا تبويب.
+- للجلسة: —
 
-### SH-D11b — تحويل الصفحات القديمة إلى المركز (redirect بلا حذف)
-**الملفّات (تعديل):** `checks.html` · `check.html` · `guard_bots.html` · `guard_bots_19.html` · `test_board.html` · `central_inspector.html` · `tests/harness/t_inspect_hub.js` (جديد)
-**الخطوات:**
-1. `central_inspector.html`: شريط تبويبات `#tab=diag|full|guard|lab` ولكلّ تبويب `<iframe src="<الصفحة القديمة>?embed=1">` (الصفحة القديمة تخفي رأسها إن `embed=1`).
-2. كلّ صفحة قديمة: لو `!embed` ⇒ `location.replace('central_inspector.html#tab=…')` **بنهاية `<head>` قبل أيّ سكربت ثقيل**.
-3. حدّث الروابط بـ`system_tools.html` و`gmt-tools.js` لتشير للمركز؛ ثمّ `python3 tools/gen_btn_index.py` وأضف أسطر `tests/harness/btn_removed.json` لأيّ نصّ زرّ غاب.
-**ممنوع:** حذف أيّ ملفّ · تغيير منطق الفحوص · لمس `sw.js`/`gmt-core.js`/`gmt-config.js`.
-**القبول:** `t_inspect_hub` (٦ حالات: كلّ رابط قديم يوصل لتبويبه · embed يخفي الرأس · أدمن فقط) + `t_checks_brain` + `t_tool_charter` + `t_btnindex_diff` ALL PASS.
-**الفخّ:** `GMTAsk`/`GMTRole` تحتاج `GMT_INTERNAL=1` داخل الـiframe؛ `t_tool_charter` يطلب `data-gmt-modal` لأيّ نافذة.
-**حجم:** و · **للجلسة:** —
+### SH-D11b
+- العنوان: تحويل الصفحات القديمة إلى المركز (redirect بلا حذف)
+- الملفّات: checks.html · check.html · guard_bots.html · guard_bots_19.html · test_board.html · central_inspector.html · tests/harness/t_inspect_hub.js
+- الحجم: و
+- الخطوات:
+  1. `central_inspector.html`: شريط تبويبات `#tab=diag|full|guard|lab` ولكلّ تبويب `<iframe src="<الصفحة القديمة>?embed=1">` (الصفحة القديمة تخفي رأسها إن `embed=1`).
+  2. كلّ صفحة قديمة: لو `!embed` ⇒ `location.replace('central_inspector.html#tab=…')` **بنهاية `<head>` قبل أيّ سكربت ثقيل**.
+  3. حدّث الروابط بـ`system_tools.html` و`gmt-tools.js` لتشير للمركز؛ ثمّ `python3 tools/gen_btn_index.py` وأضف أسطر `tests/harness/btn_removed.json` لأيّ نصّ زرّ غاب.
+- ممنوع:
+  - حذف أيّ ملفّ · تغيير منطق الفحوص · لمس `sw.js`/`gmt-core.js`/`gmt-config.js`.
+- القبول:
+  - `t_inspect_hub` (٦ حالات: كلّ رابط قديم يوصل لتبويبه · embed يخفي الرأس · أدمن فقط) + `t_checks_brain` + `t_tool_charter` + `t_btnindex_diff` ALL PASS.
+- المزالق:
+  - `GMTAsk`/`GMTRole` تحتاج `GMT_INTERNAL=1` داخل الـiframe؛ `t_tool_charter` يطلب `data-gmt-modal` لأيّ نافذة.
+- للجلسة: —
 
 ## ⑧ أسئلة للمالك
 هل `guard_bots_19.html` (نسخة قديمة) ما زالت مطلوبة أم نحوّلها للنسخة الحالية؟ (التوصية: تحويل).
