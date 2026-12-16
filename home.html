@@ -181,6 +181,7 @@ a.btn{text-decoration:none}
 .qa-h h3{margin:16px 0 8px}
 .qa{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-bottom:6px}
 .qa.qa10{grid-template-columns:repeat(5,minmax(0,1fr))}
+.k1.tc{display:none}
 .qai{display:flex;flex-direction:column;align-items:center;gap:5px;text-decoration:none;color:var(--ink2,#334155);font-size:12px;font-weight:800;position:relative}
 .qai i{display:grid;place-items:center;width:54px;height:54px;border-radius:18px;background:#fff;border:1px solid var(--line,rgba(15,18,25,.08));box-shadow:0 1px 2px rgba(15,18,25,.05),0 8px 20px rgba(15,18,25,.05);font-style:normal;color:var(--red);transition:transform .15s}
 .qai:hover i{transform:translateY(-2px);border-color:var(--red)}
@@ -599,6 +600,8 @@ a.btn{text-decoration:none}
     }
     return q;
   }
+  /* (HOME · B1993 «اي تصرف») «كل أدواتك» مكرّرة بـ٤ أماكن (القائمة الجانبية · أدوات تستعملها · هالشبكة · كل صفحات النظام) ⇒ للأدمن مطويّة افتراضياً (زرّ إظهار/إخفاء — بتتذكّر)؛ الموظّف والتخصيص بلا تغيير */
+  function toolsOpen() { return !A() || !!st.editing || lsGet('gmt_home_tools_open', '0') === '1'; }
   function home() {
     var q = shownTools();
     /* (18 ت1) طلبك: «شاشة ما الجديد يجب أن تُعرض في الشاشة الرئيسية للنظام لكل مستخدم» — بطاقةٌ أعلى الرئيسية */
@@ -612,9 +615,10 @@ a.btn{text-decoration:none}
     return top3 + hero() + brainEntry + usedRow() +
       '<div class="notes-slot"><div id="dev-slot"></div>' + wn + '</div>' +
       '<div class="row wr" style="margin-bottom:10px"><h3 style="margin:0">' + (A() ? 'كل أدواتك' : 'أدواتي') + '</h3><span class="sp"></span>' +
+      (A() && !st.editing ? '<button class="btn sm" type="button" data-act="tools" id="hm-tools-tg" aria-expanded="' + (toolsOpen() ? 'true' : 'false') + '">' + (toolsOpen() ? 'إخفاء' : 'إظهار') + '</button>' : '') +
       '<button class="btn sm" type="button" data-act="edit">' + (st.editing ? ic('check', 16) + 'تمّ' : ic('edit', 16) + 'تخصيص') + '</button>' +
       '<button class="btn sm hd-news" type="button" data-act="news">' + ic('star', 16) + ' ما الجديد</button></div>' +
-      '<div class="g c3 k1' + (st.editing ? ' editing' : '') + '">' + q.map(toolCard).join('') + '</div>' +
+      '<div class="g c3 k1' + (st.editing ? ' editing' : '') + (toolsOpen() ? '' : ' tc') + '" id="hm-tools-grid">' + q.map(toolCard).join('') + '</div>' +
       (st.editing ? '<div class="mu" style="margin-top:8px">اضغط × لإزالة أداة · وثبّت غيرها بكبسةٍ يمنى (كمبيوتر) أو ضغطةٍ طويلة (هاتف) على أيّ صفحة تحت · <button class="btn sm" type="button" data-act="resetq">الافتراضي</button></div>' : '') +
       allPages();
   }
@@ -1359,6 +1363,7 @@ a.btn{text-decoration:none}
     else if (k === 'edit') { custSheet(); }
     else if (k === 'resetq') { lsSet(LS_Q + (A() ? 'admin' : 'staff'), 'null'); lsSet(LS_PILL + (A() ? 'admin' : 'staff'), 'null'); st.editing = false; toast('عادت أدواتك إلى الافتراضي'); render(); }
     else if (k === 'news') { if (window.GMTWhatsNew && GMTWhatsNew.open) GMTWhatsNew.open(); else location.href = 'شو_الجديد.html'; }
+    else if (k === 'tools') { lsSet('gmt_home_tools_open', lsGet('gmt_home_tools_open', '0') === '1' ? '0' : '1'); render(); }
     else if (k === 'brain') { try { if (window.GMTBrain && typeof GMTBrain.open === 'function') GMTBrain.open(); else toast('عقل النظام ما زال يحمّل — جرّب بعد لحظة'); } catch (_) { toast('تعذّر فتح عقل النظام — جرّب تحديث الصفحة'); } }
   });
   document.addEventListener('submit', function (e) {
@@ -1435,7 +1440,7 @@ a.btn{text-decoration:none}
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
-<script src="gmt-whatsnew.js?v=20261215b189"></script>
+<script src="gmt-whatsnew.js?v=20261215b190"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
