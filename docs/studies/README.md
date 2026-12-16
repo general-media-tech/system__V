@@ -41,13 +41,13 @@
 | 32 | [SH-B5](SH-B5.md) | — | ⏳ | SH-D07 (مصفوفة الأزرار) + SH-D16 |
 | 33 | [SH-B6](SH-B6.md) | — | ⏳ | SH-D04 · SH-D05 · SH-D06 (Modal + Undo + دستور v2) |
 | 34 | [SH-B7](SH-B7.md) | — | ⏳ | SH-D08 · D09 · D10 · D11 · D12 · D13 · D15 + SH-F11 (بعد موافقة DDL) |
-| 35 | [SH-D01](SH-D01.md) | و | ⏳ | GMTFields كمكوّن (cost(p) · minPrice(p) · stock(p,branch) · branches() من inv_columns · يُهمل count القديم) +… |
+| 35 | [SH-D01](SH-D01.md) | و | ✍️ جارية | GMTFields كمكوّن (cost(p) · minPrice(p) · stock(p,branch) · branches() من inv_columns · يُهمل count القديم) +… |
 | 36 | [SH-D02](SH-D02.md) | و | ⏳ | gmt-shell.js (manifest تحميل واحد بدل ٦٠ + نسخة واحدة؛ ?v= من sw.js VERSION) |
 | 37 | [SH-D05](SH-D05.md) | ك | ⏳ | GMTUndo (٦ تنفيذات ⇒ ١) + Ctrl+Z/Y والنسخ والحذف بكلّ مكان (t_undo_matrix) |
 | 38 | [SH-D06](SH-D06.md) | و | ⏳ | دستور الأداة v2 (بنود: «أين تنتشر/ماذا تسحب» · مكوّن مشترك أوّلاً · سجلّ · لا كلمة سرّ للأدمن · اختبار مضادّ ·… |
-| 39 | [SH-D07](SH-D07.md) | و | ⏳ | مصفوفة أداة × شاشة × زرّ من gmt-btnindex (كلّ زرّ له اختبار «يفعل شيئاً») + عدّاد «ميزة بلا اختبار» بالتقرير ا… |
-| 40 | [SH-D11](SH-D11.md) | ص | ⏳ | مركز فحص واحد بدل check/checks/central_inspector/guard_bots |
-| 41 | [SH-D13](SH-D13.md) | و | ⏳ | ميزانية أداء + تقسيم lazy لـinventory.html (١٧ ألف سطر) |
+| 39 | [SH-D07](SH-D07.md) | و | ✍️ جارية | مصفوفة أداة × شاشة × زرّ من gmt-btnindex (كلّ زرّ له اختبار «يفعل شيئاً») + عدّاد «ميزة بلا اختبار» بالتقرير ا… |
+| 40 | [SH-D11](SH-D11.md) | ص | ✍️ جارية | مركز فحص واحد بدل check/checks/central_inspector/guard_bots |
+| 41 | [SH-D13](SH-D13.md) | و | ✍️ جارية | ميزانية أداء + تقسيم lazy لـinventory.html (١٧ ألف سطر) |
 | 42 | [SH-F07](SH-F07.md) | و | ⏳ | GMTGuard «قاعدة التأكيد الموحّدة» + ترحيل posAskSecret (٣) وبوّابات GMTAuth.check الخمس (admin_pos:796 · admin… |
 | 43 | [SH-F08](SH-F08.md) | و | ⏳ | ترحيل GMTAsk.confirm (٩٧ غير خطير ⇒ تنفيذ + «↶ تراجع ٨ث» · ٣١ خطير ⇒ تأكيد واحد بملخّص أثر) + منع «اكتب … للتأ… |
 | 44 | [SH-F10](SH-F10.md) | ك | ⏳ | GMTDevice (معرّف جهاز) + meta.device + إلزام قبل/بعد (٤٧٣ سطراً بلا قبل/بعد) + GMTLogPanel (📜 داخل كلّ أداة لل… |
