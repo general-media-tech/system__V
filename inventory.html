@@ -9846,7 +9846,7 @@ function exportHtml(mode) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>تقرير المخزون — ${date}</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+${window.GMTPrintFont ? '<style>' + GMTPrintFont.css((window.GMTInvoiceTpl && GMTInvoiceTpl.publicBase && GMTInvoiceTpl.publicBase()) || '') + '</style>' : '<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">'}   <!-- (PRT-F03bc) -->
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { font-family: 'Cairo', 'Segoe UI', sans-serif; background: #F8F8FB; color: #111; padding: 24px; }

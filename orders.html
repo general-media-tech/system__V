@@ -11830,7 +11830,7 @@ function buildOrderSheetHTML(o, withPrint) {
         '<meta charset="UTF-8">' +
         '<title>فاتورة #' + o.id + '</title>' +
         '<style>' +
-        '@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap");' +
+        (window.GMTPrintFont ? GMTPrintFont.css() : '@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap");') +   /* (PRT-F03bc) */
         '* { margin:0; padding:0; box-sizing:border-box; }' +
         'body { font-family:"Cairo",sans-serif; background:#fff; color:#111827; padding:30px 28px; max-width:620px; margin:auto; }' +
         /* الترويسة */
