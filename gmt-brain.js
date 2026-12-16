@@ -208,7 +208,7 @@
           if (b.t === 'where') { okk = (b.f || []).some(function (f) { return a.indexOf('href="' + h(f) + '"') >= 0; }); if (!okk) why = a ? 'دلّ على غير صفحة: ' + ((a.match(/href="([^"]+)"/) || [])[1] || 'بلا رابط') : 'ما عرف'; }
           else { okk = b.has.test(a.replace(/<[^>]+>/g, ' ')); if (!okk) why = a ? 'الشرح ما فيه المطلوب' : 'ما عرف'; }
         } else if (b.t === 'intent') {
-          var iv = b.k === 'bare' ? bareIntent(b.q) : stockIntent(b.q); okk = (iv === (b.want !== false)); if (!okk) why = 'نيّة ' + (b.k || 'مخزون') + ': ' + iv;
+          var iv = b.k === 'bare' ? bareIntent(b.q) : b.k === 'compat' ? compatIntent(b.q) : b.k === 'short' ? shortageIntent(b.q) : stockIntent(b.q); okk = (iv === (b.want !== false)); if (!okk) why = 'نيّة ' + (b.k || 'مخزون') + ': ' + iv;
         } else if (b.t === 'advise') {
           var u = understand(b.q), n = u.need, bu = n.budget || {}, errs = [];
           if (b.grp && !u.groups.some(function (gg) { return b.grp.test(gg); })) errs.push('النوع: ' + (u.groups.join('،') || 'ما عرفه'));
@@ -898,9 +898,67 @@
   /* نيّة «سؤال مخزون» — دالّة نقيّة (تُختبَر ببنك الأسئلة t:'intent') */
   function normQ(question) { return String(question || '').replace(/^\s*(طيب|طيّب|طب|يعني|هلق|هلأ|اوكي|أوكي|ok|okay|يا)\s*[.،,:!؟?\-]*\s*(?=\S)/i, ''); }
   function stockIntent(qn) { qn = normQ(qn); return /^\s*(كم|قدي?ش)\s+(قطعة|قطعه|حبة|حبه|وحدة|وحده|عدد)\s.+(عنا|عندنا|عندي|عندك|موجود|متوفر)/.test(qn) || /(كم|قدي?ش|شو)\s*(باقي|بقي|في|موجود|عندي|عنا|عندنا|عندك|عندكن|عندكم|متوفر|متوفّر|ضايل|ضل|ضلّ)/.test(qn) || /^\s*مخزون\s+\S/.test(qn) || /(في عنا|في عندنا|عنا منه|عندنا منه)/.test(qn) || /^\s*(كم|قدي?ش)\s.+\s(عنا|عندنا|عندي|عندك|عندكم|باقي|موجود|متوفر|متوفّر)\s*[؟?]?\s*$/.test(qn); }
+  /* (BRAIN-D01 · «توافقيات» · A: «ابدا») أسئلة التوافق: «شو بيركب على 250d؟» · «شو الهود المناسب لعدسة 85» · «هل بطارية LP-E17 بتركب على R100؟»
+     ⇐ من عمود products.compat (٦٧٦ من ٦٩٢ منتج عندهم توافق) بلا ذكاء ولا رصيد */
+  var COMPAT_RE = /(بيركب|بيركّب|يركب|يركّب|بتركب|تركب|بتركّب|بيناسب|يناسب|بتناسب|مناسب|متوافق|متوافقة|توافق|بيشتغل مع|بتشتغل مع|بيطلع على|بيصلح|يصلح|بيلبس|بتلبس|يلبس)/;
+  var COMPAT_TYPES = [[/هود|hood/i, ['هود', 'hood'], 'هود'], [/كفر|غلاف|case/i, ['كفر', 'case'], 'كفر'], [/بطاري|battery/i, ['بطار', 'battery'], 'بطارية'], [/شاحن|charger/i, ['شاحن', 'charger'], 'شاحن'],
+    [/غطاء|غطا\b|cap/i, ['غطا', 'cap'], 'غطاء'], [/حقيب|شنط|bag/i, ['حقيب', 'bag'], 'حقيبة'], [/فلتر|filter/i, ['فلتر', 'filter'], 'فلتر'], [/لزق|حماية شاشة|protector/i, ['لزق', 'protector'], 'لزقة شاشة']];
+  var COMPAT_STOP = /^(شو|ايش|إيش|هل|على|مع|لـ?|ل|الـ?|بيركب|بيركّب|يركب|يركّب|بتركب|تركب|بيناسب|يناسب|بتناسب|مناسب|مناسبة|متوافق|متوافقة|توافق|بيشتغل|بتشتغل|بيطلع|بيصلح|يصلح|بيلبس|بتلبس|يلبس|كاميرا|عدسة|كمرا|جهاز|الهود|هود|الكفر|كفر|البطارية|بطارية|الشاحن|شاحن|الغطاء|غطاء|الحقيبة|حقيبة|فلتر|الفلتر|في|عندك|عندكم|عنا|عندنا|بدي|بدّي|اعطيني|أعطيني|ممكن|لو|سمحت)$/;
+  function compatIntent(qn) {
+    qn = normQ(qn);
+    return COMPAT_RE.test(qn) && /[A-Za-z]{1,}[\s-]?\d|\d+[A-Za-z]|\b[A-Za-z]{2,}\b|\d{2,}/.test(qn) && !/^\s*(كم|قدي?ش)\s/.test(qn) && !/زبون|ميزاني|دولار|\$/.test(qn);
+  }
+  function compatTerms(qn) {
+    return normQ(qn).replace(/[؟?,.!؛،]/g, ' ').split(/\s+/).filter(function (w) { if (!w || w.length < 2) return false; if (COMPAT_STOP.test(w)) return false; if (/[؀-ۿ]/.test(w)) { var w2 = w.replace(/^(لل|ال|لـ|ل)/, ''); if (w2 && COMPAT_STOP.test(w2)) return false; } return true; });
+  }
+  /* (BRAIN-D01 · A) «شو النواقص / شو قرّب يخلص / شو تحت الحدّ الأدنى» ⇐ من products.min_stock مقابل مجموع الفروع — بلا ذكاء */
+  function shortageIntent(qn) {
+    qn = normQ(qn);
+    return /(نواقص|النواقص|(?:ال)?ناقص(?:ة|ين)?|قرّب يخلص|قرب يخلص|قاربت|خلصان|خالص|تحت الحد|تحت الحدّ|تحت حد|وصل للحد|يحتاج شراء|لازم نشتري|شو نشتري)/.test(qn) && !/^\s*(وين|فين|كيف|شلون|من وين)(\s|$)/.test(qn) && !/(كم|قدي?ش)\s+(باقي|عندنا|عنا)/.test(qn) && !/(مورد|مورّد|فاتورة|فواتير|زبون|اوردر|أوردر)/.test(qn) && qn.length < 80;
+  }
+  async function shortageAnswer() {
+    var brs = await q('MAIN', 'inv_columns?select=key_name,display_name&is_branch=eq.true') || [];
+    var rows = await q('MAIN', 'products?select=*&min_stock=gt.0&limit=1000');
+    if (!Array.isArray(rows)) return null;
+    var total = function (p) { return brs.reduce(function (a, b) { return a + (Number(p[b.key_name]) || 0); }, 0); };
+    var low = rows.map(function (p) { return { p: p, t: total(p), m: Number(p.min_stock) || 0 }; }).filter(function (x) { return x.t <= x.m; })
+      .sort(function (a, b) { return (a.t - a.m) - (b.t - b.m); });
+    if (!low.length) return '✅ ما في منتج تحت حدّه الأدنى هلّق (من ' + rows.length + ' منتج إلو حدّ أدنى).<br><span style="font-size:11px;color:#526077">⚡ من الجرد مباشرةً — بلا استهلاك رصيد</span>';
+    var zero = low.filter(function (x) { return x.t <= 0; }).length;
+    return '📉 <b>' + low.length + ' منتج تحت حدّه الأدنى</b> (منهم ' + zero + ' خلصان تماماً):<br>' + low.slice(0, 10).map(function (x) { return '• <b>' + h(x.p.name) + '</b> — عندنا ' + x.t + ' · الحدّ ' + x.m; }).join('<br>') +
+      (low.length > 10 ? '<br>… و' + (low.length - 10) + ' كمان' : '') + '<br>📋 التفصيل وخطّة الشراء: <a href="ما_يجب_شراؤه.html" style="font-weight:900">ما يجب شراؤه</a><br><span style="font-size:11px;color:#526077">⚡ من الجرد مباشرةً (الحدّ الأدنى مقابل مجموع الفروع) — بلا استهلاك رصيد</span>';
+  }
   function bareIntent(qn) {
     qn = normQ(qn); var wq = qn.trim().split(/\s+/);
     return wq.length <= 4 && qn.trim().length >= 3 && !/[؟?]/.test(qn) && !/^(كيف|شلون|وين|ليش|لماذا|هل|شو|ايش|اكتب|اعمل|بدي|بدّي|مين|متى|ابحث|اعرض|فسّر|فسر|ارسل|ورجيني)(\s|$)/.test(qn.trim()) && /[A-Za-z0-9\u0600-\u06FF]/.test(qn);
+  }
+  async function compatAnswer(qn) {
+    qn = normQ(qn);
+    var ty = null; var tyLbl = ''; COMPAT_TYPES.forEach(function (t) { if (!ty && t[0].test(qn)) { ty = t[1]; tyLbl = t[2]; } });
+    var terms = compatTerms(qn); if (!terms.length) return null;
+    var enc = encodeURIComponent, brs = await q('MAIN', 'inv_columns?select=key_name,display_name&is_branch=eq.true') || [];
+    var total = function (p) { return brs.reduce(function (a, b) { return a + (Number(p[b.key_name]) || 0); }, 0); };
+    var li = '';
+    var m = /هل\s+(.+?)\s+(?:بيركب|بيركّب|يركب|يركّب|بتركب|تركب|بيناسب|يناسب|بتناسب|متوافق|متوافقة|بيشتغل|بتشتغل|بيصلح|يصلح|بيلبس|بتلبس)\s*(?:على|مع|ل|لـ)?\s*(.+)$/.exec(qn);
+    if (m) {
+      var L = compatTerms(m[1]), R = compatTerms(m[2]); if (L.length && R.length) {
+        var pr = await q('MAIN', 'products?select=*&name=ilike.*' + enc('*' + L.join('*') + '*') + '&limit=3');
+        if (Array.isArray(pr) && pr.length) {
+          var P0 = pr[0], cp = String(P0.compat || '').toLowerCase(), okk = R.every(function (t) { return cp.indexOf(t.toLowerCase()) >= 0; });
+          return (okk ? '✅ <b>نعم</b> — ' : '⚠️ <b>ما لقيت «' + h(R.join(' ')) + '» بقائمة توافقه</b> — ') + '<b>' + h(P0.name) + '</b><br><span style="font-size:12px;color:#475569">' + (cp ? 'قائمة توافقه: ' + h(String(P0.compat).slice(0, 260)) : 'ما في توافق مسجَّل له') + '</span><br><span style="font-size:11px;color:#526077">⚡ من دليل التوافقيات (عمود التوافق) — بلا استهلاك رصيد · تأكّد من الدليل قبل البيع</span>';
+        }
+      }
+    }
+    var core = terms.filter(function (t) { return !(ty && ty.some(function (x) { return t.toLowerCase().indexOf(x) >= 0; })); });
+    if (!core.length) return null;
+    var path = 'products?select=*&compat=ilike.*' + enc('*' + core.slice(0, 3).join('*') + '*') + (ty ? '&or=(name.ilike.*' + enc(ty[0]) + '*,name.ilike.*' + enc(ty[1]) + '*)' : '') + '&limit=40';
+    var rows = await q('MAIN', path);
+    if (!Array.isArray(rows) || !rows.length) return null;
+    rows.sort(function (a, b) { return (total(b) > 0) - (total(a) > 0); });
+    var top = rows.slice(0, 6);
+    li = top.map(function (p) { var t = total(p); return '• <b>' + h(p.name) + '</b>' + (Number(p.price) > 0 ? ' — $' + Number(p.price) : '') + ' · ' + (t > 0 ? 'متوفّر ' + t : 'مو متوفّر هلّق'); }).join('<br>');
+    return '🔧 <b>اللي بيركب على «' + h(core.join(' ')) + '»' + (ty ? ' (' + h(tyLbl) + ')' : '') + ':</b><br>' + li + (rows.length > top.length ? '<br>… و' + (rows.length - top.length) + ' كمان — اكتب النوع (هود/كفر/بطارية) لتضيّق' : '') +
+      '<br><span style="font-size:11px;color:#526077">⚡ من دليل التوافقيات (عمود التوافق) — بلا استهلاك رصيد · تأكّد من الدليل قبل البيع</span>';
   }
   async function localAnswer(question) {
     var qn = String(question || '');
@@ -915,6 +973,13 @@
     /* ④ «وين وصل / شو الحالة» بلا اسم ولا رقم ⇒ نسأل أوردر مين (كان يقول «خارج نطاقي» #29) */
     if (/^\s*(?:طيب[\s.،]+)?(وين وصل|وين صار|شو (?:صار|وصل)|شو الحالة|وين الأوردر|وين الاوردر|وين الطلب)(?:\s+(?:شو\s+)?(?:الحالة|الأوردر|الاوردر|الطلب))?\s*[؟?]*\s*$/.test(qn))
       return '📦 أوردر مين؟ اكتب <b>اسم الزبون</b> أو <b>رقم هاتفه</b> أو <b>رقم التتبّع</b> وبقلّك وين وصل وشو حالته.<br><span style="font-size:11px;color:#526077">⚡ تنبيه فوريّ — بلا استهلاك رصيد</span>';
+    if (shortageIntent(qn)) {
+      try { var sh0 = await shortageAnswer(); if (sh0) return sh0; } catch (_) {}
+    }
+    /* (BRAIN-D01) سؤال توافق (بلا ميزانية/زبون) ⇐ من عمود التوافق قبل الترشيح */
+    if (compatIntent(qn) && !/زبون|ميزاني|دولار|\$|واط|رخيص|أرخص/.test(qn)) {
+      try { var cmp = await compatAnswer(qn); if (cmp) return cmp; } catch (_) {}
+    }
     /* (TASK-B0552) ترشيح لزبون ⇒ جواب فوري تفاعلي من الجرد (قبل العقل الخارجي) — «🧠 بالتفصيل» بيبعت للعقل إذا بدّك */
     if (isAdvise(qn) && !/^(كيف|شلون|وين)(?=\s|$)/.test(qn.trim())) {
       try {
