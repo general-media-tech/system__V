@@ -236,6 +236,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 
 ### ORD-F46a
 - العنوان: وحدة «أرقام التتبّع المتشابهة» — بتقترح أرقام مشابهة لرقم قرأه الماسح غلط (نقيّة)
+- منجز: ✅ 20261216 — تسليم GMT-PKG-0045 مدموج · تحقّق A: اختباره خضر
 - كلام المالك: بلاغ B1553 «الأوردر … انحفظ SAT035051566 والصحيح SAT033051566 ⇒ لم نجد شحنة» ⇐ خطّة ORD-F46: «لمّا الشركة تقول ما لقينا ⇐ يجرّب الأرقام المتشابهة بالخطّ (3↔5↔8 · 1↔7 · 0↔8) ويقترح الصحيح — بلا تعديل لحاله، المستخدم بيأكّد»
 - الملفّات (جديدة): `gmt-trackfix.js` (جديد — بتنخلق بتذكرتها) · `tests/harness/t_trackfix.js`
 - للقراءة: `gmt-salefeed.js` (نمط UMD) · `tests/harness/t_salefeed_core.js`
@@ -253,6 +254,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 
 ### ORD-T01
 - العنوان: اختبار «الرقم الراكد ٤٨ ساعة» لقائمة المتابعة (اختبار فقط — ولا تعديل كود)
+- منجز: ✅ 20261216 — تسليم GMT-PKG-0045 مدموج · تحقّق A: اختباره خضر
 - كلام المالك: الخطّة ORD-F02 «وقاية R3: رقم لم يتحرّك ٤٨س والأوردر مشحون ⇒ تنبيه» (✅ منفّذ بالكود، **اسم الاختبار `t_orders_stale_track` مذكور بالخطّة وما موجود**)
 - الملفّات (جديد): `tests/harness/t_orders_stale_track.js`
 - للقراءة: `orders.html` (دالّة `render()` ≈١٨٩٦ — الفرع `type:'stale'` ≈١٩٧٣–١٩٨٠ · رسم القائمة `#late-list` ≈٢٠٤٨) · `tests/harness/t_orders_sender_msg.js` (نمط) · `h.js` · `mock.py` · `README.md`
@@ -324,6 +326,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 
 ### ORD-F04a2
 - العنوان: نفس السجلّ لتبليغ «وصلت بضاعتك» و«التجميد» و«رسالة ما بعد الاستلام»
+- منجز: ✅ 20261216 — تسليم GMT-PKG-0045 مدموج · تحقّق A: اختباره خضر
 - كلام المالك: نفس ORD-F04a (seq A1163 «مو نظامي… ادرس الموضوع») — الثلاثة دول بيفتحوا واتساب بلا أثر بالسجلّ
 - الملفّات: `orders.html` · `tests/harness/t_ord_f04_notify_log2.js` (جديد) — **بيعتمد على ORD-F04a (المفاتيح الستّ لازم تكون موجودة بـ`CONTACT_KINDS`)**
 - للقراءة: `tests/harness/t_orders_sender_msg.js` · `h.js` · `mock.py`
@@ -368,6 +371,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 
 ### ORD-D06a1
 - العنوان: شارة حمرا على بطاقة الأوردر: «🔴 حصّلتها الشركة — راسل الفرع للحوالة»
+- منجز: ✅ 20261216 — تسليم GMT-PKG-0045 مدموج · تحقّق A: اختباره خضر
 - كلام المالك: «او لما يكون استلموا بدي الحوالي يعطيني عليها شعار احمر لحتى اشاهدها» (seq 892)
 - الملفّات: `orders.html` · `tests/harness/t_ord_d06_transfer_red.js` (جديد) — **بعد ORD-F04b (نفس الدالّة `senderInfoHTML`)**
 - للقراءة: `tests/harness/t_orders_sender_msg.js` · `t_orders_arrived.js` (بيفحص `data-red-ribbon` — **لا تكسره**) · `h.js` · `mock.py`
@@ -383,6 +387,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 
 ### ORD-D06a2
 - العنوان: عدّاد «حوالة حصّلتها الشركة — ما راسلت الفرع» بشريط «🔔 المطلوب منك الآن»
+- منجز: ✅ 20261216 — تسليم GMT-PKG-0045 مدموج · تحقّق A: اختباره خضر
 - كلام المالك: نفس seq 892 («لما يكون استلموا بدي الحوالي يعطيني عليها شعار احمر»)
 - الملفّات: `orders.html` · `tests/harness/t_ord_d06_transfer_bar.js` (جديد) — **بعد ORD-D06a1 (بيستعمل `transferNeedsAsk`)**
 - للقراءة: `tests/harness/t_orders_arrived.js` · `h.js` · `mock.py`
@@ -422,6 +427,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 
 ### ORD-F46b
 - العنوان: زرّ «🔎 جرّب أرقام مشابهة» على بطاقة أوردر الشركة ما لقت رقمه — بيسأل الشركة ويقترح، والمستخدم بيأكّد
+- منجز: ✅ 20261216 — تسليم GMT-PKG-0045 مدموج · تحقّق A: اختباره خضر
 - كلام المالك: بلاغ B1553 (رقم قرأه الماسح غلط ⇒ «لم نجد شحنة»): «الوقاية: لمّا الشركة تقول ما لقينا ⇐ يجرّب الأرقام المتشابهة … ويقترح الصحيح (**بلا تعديل لحاله — المستخدم بيأكّد**)»
 - الملفّات: `orders.html` · `tests/harness/t_ord_f46_trackfix.js` (جديد) — **بعد ORD-F46a (لازم `gmt-trackfix.js` (جديد — بتنخلق بتذكرتها) يكون موجود)**
 - للقراءة: `gmt-trackfix.js` (جديد — بتنخلق بتذكرتها) (من F46a) · `tests/harness/t_receipt_mismatch.js` · `h.js` · `mock.py`
@@ -457,6 +463,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 
 ### ORD-F07b1
 - العنوان: `orders.html` بيشتقّ ثوابت الشركات من «ملفّ الشركة» (نفس الأسماء والقيم — بلا تغيير سلوك)
+- منجز: ✅ 20261216 — تسليم GMT-PKG-0045 مدموج · تحقّق A: اختباره خضر
 - كلام المالك: «هذول كلهم لازم تعطيهم نفس الاوبو» (seq A1143) — الخطّة ORD-F07 ⇐ «إضافة شركة = سطر»
 - الملفّات: `orders.html` · `tests/harness/t_company_profile_wire.js` (جديد) — **بعد ORD-F07a (لازم `gmt-carrier-profile.js` (جديد — بتنخلق بتذكرتها) موجود)**
 - للقراءة: `gmt-carrier-profile.js` (جديد — بتنخلق بتذكرتها) (من F07a) · `tests/harness/t_orders_company.js` · `t_ord_carrier_line.js` · `t_receipt_other.js` · `h.js` · `mock.py`
@@ -543,6 +550,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 
 ### ORD-F07b2
 - العنوان: `gmt-inbound.js` بيشتقّ قائمة الشركات و`providerOf` من «ملفّ الشركة»
+- منجز: ✅ 20261216 — تسليم GMT-PKG-0045 مدموج · تحقّق A: اختباره خضر
 - كلام المالك: «هذول كلهم لازم تعطيهم نفس الاوبو» (seq A1143) — نفس ORD-F07
 - الملفّات: `gmt-inbound.js` · `tests/harness/t_company_profile_wire2.js` (جديد) — **بعد ORD-F07a و ORD-F07b1 و ORD-F45c (نفس الملفّ)**
 - للقراءة: `gmt-carrier-profile.js` (جديد — بتنخلق بتذكرتها) · `tests/harness/t_inbound_tabs.js` · `h.js` · `mock.py`
@@ -618,6 +626,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 
 ### ORD-D04b
 - العنوان: وحدة نقيّة بتتعرّف على رقم شحنة سات وبتوحّده (SAT + ٩ أرقام)
+- منجز: ✅ 20261216 — تسليم GMT-PKG-0045 مدموج · تحقّق A: اختباره خضر
 - كلام المالك: «فورا ارسال الشحن امسح الباركود لحاله …» (seq A1027) — والشكل المعروف «SAT + ٩ أرقام» من طلب seq 880 (موثَّق بـ`gmt-shipping-offices.js` سطر ≈٥٠)
 - الملفّات (جديدة): `gmt-satlabel.js` (جديد — بتنخلق بتذكرتها) · `tests/harness/t_satlabel_core.js`
 - للقراءة: `gmt-salefeed.js` (نمط UMD) · `tests/harness/t_salefeed_core.js`
@@ -634,6 +643,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 
 ### ORD-D04c
 - العنوان: نافذة الشحن بتتعرّف على رقم سات وبتختار الشركة لحالها (مسح باركود الملصق المسبق ⇒ الرقم والشركة)
+- منجز: ✅ 20261216 — تسليم GMT-PKG-0045 مدموج · تحقّق A: اختباره خضر
 - كلام المالك: «اصور هذا الملصق … امسح الباركود لحاله …» (seq A1027) — **جواب §⑧-١ وصل (A1854):** صوّر ملصقاً مسبقاً فارغاً: نصّ الباركود عليه «SAT» + ٩ أرقام، **بنفس شكل رقم الإيصال المطبوع** (SAT + ٩ أرقام) ⇒ الربط مؤكَّد.
 - الملفّات: `orders.html` · `tests/harness/t_satlabel_ship.js` (جديد)
 - للقراءة: `gmt-satlabel.js` (من ORD-D04b — **لازم منجز قبل**) · `tests/harness/t_receipt_other.js` (فتح نافذة الشحن وتعبيتها) · `h.js` · `mock.py` · `README.md`
