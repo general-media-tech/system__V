@@ -208,7 +208,7 @@
           if (b.t === 'where') { okk = (b.f || []).some(function (f) { return a.indexOf('href="' + h(f) + '"') >= 0; }); if (!okk) why = a ? 'دلّ على غير صفحة: ' + ((a.match(/href="([^"]+)"/) || [])[1] || 'بلا رابط') : 'ما عرف'; }
           else { okk = b.has.test(a.replace(/<[^>]+>/g, ' ')); if (!okk) why = a ? 'الشرح ما فيه المطلوب' : 'ما عرف'; }
         } else if (b.t === 'intent') {
-          var iv = b.k === 'bare' ? bareIntent(b.q) : b.k === 'compat' ? compatIntent(b.q) : stockIntent(b.q); okk = (iv === (b.want !== false)); if (!okk) why = 'نيّة ' + (b.k || 'مخزون') + ': ' + iv;
+          var iv = b.k === 'bare' ? bareIntent(b.q) : b.k === 'compat' ? compatIntent(b.q) : b.k === 'short' ? shortageIntent(b.q) : stockIntent(b.q); okk = (iv === (b.want !== false)); if (!okk) why = 'نيّة ' + (b.k || 'مخزون') + ': ' + iv;
         } else if (b.t === 'advise') {
           var u = understand(b.q), n = u.need, bu = n.budget || {}, errs = [];
           if (b.grp && !u.groups.some(function (gg) { return b.grp.test(gg); })) errs.push('النوع: ' + (u.groups.join('،') || 'ما عرفه'));
@@ -911,6 +911,23 @@
   function compatTerms(qn) {
     return normQ(qn).replace(/[؟?,.!؛،]/g, ' ').split(/\s+/).filter(function (w) { if (!w || w.length < 2) return false; if (COMPAT_STOP.test(w)) return false; if (/[؀-ۿ]/.test(w)) { var w2 = w.replace(/^(لل|ال|لـ|ل)/, ''); if (w2 && COMPAT_STOP.test(w2)) return false; } return true; });
   }
+  /* (BRAIN-D01 · A) «شو النواقص / شو قرّب يخلص / شو تحت الحدّ الأدنى» ⇐ من products.min_stock مقابل مجموع الفروع — بلا ذكاء */
+  function shortageIntent(qn) {
+    qn = normQ(qn);
+    return /(نواقص|النواقص|(?:ال)?ناقص(?:ة|ين)?|قرّب يخلص|قرب يخلص|قاربت|خلصان|خالص|تحت الحد|تحت الحدّ|تحت حد|وصل للحد|يحتاج شراء|لازم نشتري|شو نشتري)/.test(qn) && !/^\s*(وين|فين|كيف|شلون|من وين)(\s|$)/.test(qn) && !/(كم|قدي?ش)\s+(باقي|عندنا|عنا)/.test(qn) && !/(مورد|مورّد|فاتورة|فواتير|زبون|اوردر|أوردر)/.test(qn) && qn.length < 80;
+  }
+  async function shortageAnswer() {
+    var brs = await q('MAIN', 'inv_columns?select=key_name,display_name&is_branch=eq.true') || [];
+    var rows = await q('MAIN', 'products?select=*&min_stock=gt.0&limit=1000');
+    if (!Array.isArray(rows)) return null;
+    var total = function (p) { return brs.reduce(function (a, b) { return a + (Number(p[b.key_name]) || 0); }, 0); };
+    var low = rows.map(function (p) { return { p: p, t: total(p), m: Number(p.min_stock) || 0 }; }).filter(function (x) { return x.t <= x.m; })
+      .sort(function (a, b) { return (a.t - a.m) - (b.t - b.m); });
+    if (!low.length) return '✅ ما في منتج تحت حدّه الأدنى هلّق (من ' + rows.length + ' منتج إلو حدّ أدنى).<br><span style="font-size:11px;color:#526077">⚡ من الجرد مباشرةً — بلا استهلاك رصيد</span>';
+    var zero = low.filter(function (x) { return x.t <= 0; }).length;
+    return '📉 <b>' + low.length + ' منتج تحت حدّه الأدنى</b> (منهم ' + zero + ' خلصان تماماً):<br>' + low.slice(0, 10).map(function (x) { return '• <b>' + h(x.p.name) + '</b> — عندنا ' + x.t + ' · الحدّ ' + x.m; }).join('<br>') +
+      (low.length > 10 ? '<br>… و' + (low.length - 10) + ' كمان' : '') + '<br>📋 التفصيل وخطّة الشراء: <a href="ما_يجب_شراؤه.html" style="font-weight:900">ما يجب شراؤه</a><br><span style="font-size:11px;color:#526077">⚡ من الجرد مباشرةً (الحدّ الأدنى مقابل مجموع الفروع) — بلا استهلاك رصيد</span>';
+  }
   function bareIntent(qn) {
     qn = normQ(qn); var wq = qn.trim().split(/\s+/);
     return wq.length <= 4 && qn.trim().length >= 3 && !/[؟?]/.test(qn) && !/^(كيف|شلون|وين|ليش|لماذا|هل|شو|ايش|اكتب|اعمل|بدي|بدّي|مين|متى|ابحث|اعرض|فسّر|فسر|ارسل|ورجيني)(\s|$)/.test(qn.trim()) && /[A-Za-z0-9\u0600-\u06FF]/.test(qn);
@@ -956,6 +973,9 @@
     /* ④ «وين وصل / شو الحالة» بلا اسم ولا رقم ⇒ نسأل أوردر مين (كان يقول «خارج نطاقي» #29) */
     if (/^\s*(?:طيب[\s.،]+)?(وين وصل|وين صار|شو (?:صار|وصل)|شو الحالة|وين الأوردر|وين الاوردر|وين الطلب)(?:\s+(?:شو\s+)?(?:الحالة|الأوردر|الاوردر|الطلب))?\s*[؟?]*\s*$/.test(qn))
       return '📦 أوردر مين؟ اكتب <b>اسم الزبون</b> أو <b>رقم هاتفه</b> أو <b>رقم التتبّع</b> وبقلّك وين وصل وشو حالته.<br><span style="font-size:11px;color:#526077">⚡ تنبيه فوريّ — بلا استهلاك رصيد</span>';
+    if (shortageIntent(qn)) {
+      try { var sh0 = await shortageAnswer(); if (sh0) return sh0; } catch (_) {}
+    }
     /* (BRAIN-D01) سؤال توافق (بلا ميزانية/زبون) ⇐ من عمود التوافق قبل الترشيح */
     if (compatIntent(qn) && !/زبون|ميزاني|دولار|\$|واط|رخيص|أرخص/.test(qn)) {
       try { var cmp = await compatAnswer(qn); if (cmp) return cmp; } catch (_) {}
