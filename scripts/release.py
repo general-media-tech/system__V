@@ -13,7 +13,8 @@
 import argparse, os, re, subprocess, sys, datetime
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-LIVE = 'claude/wonderful-noether-fxb1fi'
+LIVE = 'claude/tender-tesla-1x135d'   # ⚠️ هذا الفرع هو اللي ينشره GitHub Pages (scripts/gov.conf)
+PEER = 'claude/wonderful-noether-fxb1fi'
 GATES = ['syntax', 't_owner_patterns', 't_assets_versions', 't_tool_charter', 't_wn_try', 't_probe_marker']
 SW_MIN = 20000
 TRAILER = ('\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n'
@@ -77,9 +78,10 @@ def main():
     st = sh('git', 'status', '--porcelain').stdout
     if re.search(r'^(UU|AA|DU|UD)', st, re.M): sys.exit('✘ في تعارض دمج غير محلول')
     print('١) دمج الفرع الحيّ…')
-    sh('git', 'fetch', '-q', 'origin', a.live)
+    sh('git', 'fetch', '-q', 'origin', a.live); sh('git', 'fetch', '-q', 'origin', PEER, check=False)
     if not a.dry_run:
         r = sh('git', 'merge', '-q', '--no-edit', 'origin/' + a.live, check=False)
+        if r.returncode == 0: r = sh('git', 'merge', '-q', '--no-edit', 'origin/' + PEER, check=False)
         if r.returncode != 0: sys.exit('✘ تعارض بالدمج — حلّه ثمّ أعد التشغيل\n' + (r.stdout or '')[-400:])
     sw_p, wn_p = os.path.join(ROOT, 'sw.js'), os.path.join(ROOT, 'gmt-whatsnew.js')
     sw, wn = open(sw_p, encoding='utf-8').read(), open(wn_p, encoding='utf-8').read()
@@ -116,13 +118,15 @@ def main():
     sh('git', 'ls-files', '-m', 'tests/harness/wnt_*', check=False)
     for f in [x for x in sh('git', '-c', 'core.quotepath=off', 'ls-files', '-m').stdout.split('\n') if 'wnt_' in x]: sh('git', 'checkout', '--', f, check=False)
     sh('git', 'add', '-A'); sh('git', 'commit', '-q', '-m', 'b%d: %s%s' % (build, a.title, TRAILER))
-    sh('git', 'fetch', '-q', 'origin', a.live)
+    sh('git', 'fetch', '-q', 'origin', a.live); sh('git', 'fetch', '-q', 'origin', PEER, check=False)
     r = sh('git', 'merge', '-q', '--no-edit', 'origin/' + a.live, check=False)
+    if r.returncode == 0: r = sh('git', 'merge', '-q', '--no-edit', 'origin/' + PEER, check=False)
     if r.returncode != 0: sys.exit('✘ تعارض بالدمج الأخير (غالباً بطاقة/نسخة جلسة تانية) — حلّه وأعد التشغيل بنسخة أعلى')
     sw3 = open(sw_p, encoding='utf-8').read()
     if len(sw3.encode('utf-8')) < SW_MIN: sys.exit('✘ sw.js صار صغير بعد الدمج الأخير — ما دفعت')
     if a.no_push: print('✅ تمّ commit محلياً (بلا push)'); return
     sh('git', 'push', '-q', 'origin', 'HEAD:' + a.live)
+    sh('git', 'push', '-q', 'origin', 'HEAD:' + PEER, check=False)   # فرع الجلسة B الموازي (مو منشور — Pages من LIVE بس)
     br = sh('git', 'rev-parse', '--abbrev-ref', 'HEAD').stdout.strip()
     if br and br != 'HEAD': sh('git', 'push', '-q', 'origin', br, check=False)
     print('✅ نُشرت b%d' % build)
