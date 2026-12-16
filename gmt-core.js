@@ -779,10 +779,11 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
       key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlzYXd6d3Rtb2RrcXFicW9pb2pqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0NjI0OTUsImV4cCI6MjA5MjAzODQ5NX0.g-dBDpHzMsP_0IQAKFxzWkKzc_I13bGUMeYNgcUmrKQ',
     },
 
-    /* قاعدة الكفالات — إنشاء الكفالة · إدارتها · البحث عنها */
+    /* الكفالات — إنشاء الكفالة · إدارتها · البحث عنها. (TASK-A0525 · 16 ت2) نُقلت جداولها إلى القاعدة الرئيسية لأنّ مشروعها
+       المستقلّ كان يتوقّف لقلّة الاستعمال ⇒ نفس رابط ومفتاح MAIN. الاسم WARRANTY باقٍ كي لا تتغيّر الصفحات التي تستعمله. */
     WARRANTY: {
-      url: 'https://abppuwylukzpqckazegk.supabase.co',
-      key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFicHB1d3lsdWt6cHFja2F6ZWdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMxNTQ4NzYsImV4cCI6MjA5ODczMDg3Nn0.Dx6WCUfXD4T8D_tJclB9VuMUS3B0YSwejexrRrYhnqo',
+      url: 'https://ysawzwtmodkqqbqoiojj.supabase.co',
+      key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlzYXd6d3Rtb2RrcXFicW9pb2pqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0NjI0OTUsImV4cCI6MjA5MjAzODQ5NX0.g-dBDpHzMsP_0IQAKFxzWkKzc_I13bGUMeYNgcUmrKQ',
     },
 
     /* قاعدة المتجر — المنتجات · الطلبات · العروض */
