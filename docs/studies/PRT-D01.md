@@ -91,6 +91,7 @@
 - الوضع الحالي: `render()` (≈287-294): `box.querySelectorAll('svg.bc').forEach(svg => { try{ JsBarcode(svg, svg.dataset.code, { format:'CODE128', displayValue:false, margin:0, height: Math.round(h * 1.1), width: 1.4 /* + marginLeft/Right من PRT-F02b */ }); }catch(e){ svg.parentElement.innerHTML = '<div class="l-sku">باركود غير صالح</div>'; } });`.
 - ملاحظة: PRT-D01a منجز — `GMTBarcodeSvg.draw(el, code, opts)` موجود بـgmt-labels.js · PRT-F02b منجز
 - الحجم: ص
+- منجز: ✅ 20261215b203 (الجلسة B)
 - الخطوات:
   1. بدّل `JsBarcode(svg, svg.dataset.code, {…})` بـ`if (!GMTBarcodeSvg.draw(svg, svg.dataset.code, { format:'CODE128', displayValue:false, margin:0, height: Math.round(h * 1.1), width: 1.4 })) throw new Error('bc');   /* (PRT-D01) */` جوّا نفس `try` — حتى الـ`catch` الموجود يكتب «باركود غير صالح».
 - ممنوع:
