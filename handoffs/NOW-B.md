@@ -196,3 +196,4 @@
 - 2026-12-16 b196 (B · س2005 «كمّل»): PRT-F03bb/bc/bd — خطّ Cairo المحلّي بـgmt-invoice-tpl.js (B) + ورقة الأوردر (orders.html) + تصدير الجرد (inventory.html) + t_print_no_external_fonts (7).
 - 2026-12-16 (B · س2005): PRT-F02c/d ✅ (الهوامش كانت موجودة؛ أُضيف حارس t_barcode_matrix 11 — جُرّب بكسر هامش فيفشل) · PRT-F04a ✅ t_print_every_site (31). تبقّى PRT-F04b (اختبار متصفّح).
 - 2026-12-16 b199 (B · س2006): HOME-F03 ✅ (products_zero من inv_columns · 692⇒374) · دراسة HOME-D01 (كانت HOME-S01 مسودّة) مراجَعة ✅ ومراحلها: a،e مفوَّضة · b،c،d،f ✅ · g ⏸ · h،i للجلسة · القديمة صارت HOME-D01_ملاحظات_الجلسة.md.
+- 2026-12-16 (B · س2006 + رسالة A): دراستان جديدتان مراجَعتان ✅: CAT-D02 (cost_suggest — مرحلة a مفوَّضة) · CAT-F01 (bundles_audit — مرحلة a مفوَّضة) + cc_study_review يتجاهل ملفّات (جديد).
