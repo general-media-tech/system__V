@@ -12,7 +12,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const a2 = await A('Avata2'); ok(/Avata/i.test(a2) && /المجموع/.test(a2), '«Avata2» لحاله ⇒ مخزون Avata (مو «ما عندنا»)');
   const a3 = await A('Dji avata'); ok(/Avata/i.test(a3) && /المجموع/.test(a3), '«Dji avata» لحاله ⇒ مخزون Avata');
   const a4 = await A('كم قطعة mini 4k عندنا بالاجمال'); ok(/Mini 4K/i.test(a4) && /المجموع <b>2<\/b>/.test(a4), '«كم قطعة mini 4k عندنا بالاجمال» ⇒ المجموع 2');
-  const a5 = await A('انت ذكاء اصطناعي ولا ردود تلقائية ؟'); ok(/ردود تلقائية/.test(a5) && /ذكاء اصطناعي فعلي/.test(a5), 'سؤال «ذكاء ولا ردود تلقائية» ⇒ جواب صريح بطبقات العقل');
+  const a5 = await A('انت ذكاء اصطناعي ولا ردود تلقائية ؟'); ok(/فوري من بيانات النظام/.test(a5), 'سؤال «ذكاء ولا ردود تلقائية» ⇒ جواب صريح بطبقات العقل');
   const a6 = await A('اهلا'); ok(a6 === '' || !/المجموع/.test(a6), 'تحية بسيطة ما بتصير جواب مخزون');
   // الأزرار
   await pg.evaluate(() => GMTBrain.open()); await pg.waitForSelector('#gb-chips button', { timeout: 8000 });

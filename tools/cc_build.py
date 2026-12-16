@@ -878,6 +878,11 @@ def weekly(tools, rels, msgs, commits):
     now = datetime.datetime.now(datetime.timezone.utc)
     since = now - datetime.timedelta(days=7)
     base_commit = git('log', '-1', '--format=%h|%ad', '--date=iso-strict', '--before=' + since.isoformat(), '--', 'docs/الخطط/حسب_الأداة.md').strip()
+    if not base_commit and git('rev-parse', '--is-shallow-repository').strip() == 'true':
+        # (B1976 «ليس هي اللوحة مو شغالة» — تقرير الأسبوع كلّه «جديدة» ⇐ المستودع بالحاوية مقصوص (shallow) فما بيوصل لملفّ الخطّة قبل أسبوع)
+        # ⇐ نعمّق التاريخ مرّة وحدة ثمّ نعيد المحاولة، بدل ما نكتب «جديدة» لكلّ الأدوات بصمت.
+        subprocess.run(['git', 'fetch', '-q', '--deepen=3000', 'origin'], cwd=ROOT, capture_output=True, timeout=170)
+        base_commit = git('log', '-1', '--format=%h|%ad', '--date=iso-strict', '--before=' + since.isoformat(), '--', 'docs/الخطط/حسب_الأداة.md').strip()
     prev_tools = []
     if base_commit:
         txt = git('show', base_commit.split('|')[0] + ':docs/الخطط/حسب_الأداة.md')
