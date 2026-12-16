@@ -37,7 +37,18 @@
     dpd: 'https://tracking.dpd.de/status/de_DE/parcel/', gls: 'https://gls-group.com/DE/de/paketverfolgung?match=', ups: 'https://www.ups.com/track?tracknum=',
     post: 'https://www.deutschepost.de/de/s/sendungsverfolgung.html?piececode='
   };
-  function trackUrl(carrier, tracking) { var n = String(tracking || '').replace(/\s+/g, ''); if (!n || !URLS[carrier]) return ''; return URLS[carrier] + encodeURIComponent(n); }
+  /* (A1916 «ما في مكان لوضع رابط التتبع») رابط تتبّع من البائع ⇒ بنطلّع الرقم والشركة منه (صافٍ) */
+  function fromLink(u) {
+    var t = String(u || '').trim(), m;
+    if (!/^https?:\/\//i.test(t)) return null;
+    var host = ''; try { host = new URL(t).hostname.toLowerCase(); } catch (_) { return null; }
+    var carrier = /(^|\.)dhl\./.test(host) ? 'dhl' : /hermes/.test(host) ? 'hermes' : /dpd\./.test(host) ? 'dpd' : /gls-/.test(host) || /(^|\.)gls\./.test(host) ? 'gls' : /ups\./.test(host) ? 'ups' : '';
+    var q = ''; try { q = new URL(t).search; } catch (_) {}
+    m = q.match(/[?&](?:idc|piececode|tracking-?id|trackingNumber|tracking_?no|trackingNo|parcelno|trackNr|tracknum|number|no|id|code|sendungsnummer|barcode)=([A-Za-z0-9]{8,40})/i);
+    if (!m) m = t.split(/[?#]/)[0].match(/\/([A-Za-z0-9]{10,40})\/?$/);
+    return m ? { number: m[1], carrier: carrier } : (carrier ? { number: '', carrier: carrier } : null);
+  }
+  function trackUrl(carrier, tracking, own) { if (/^https?:\/\//i.test(String(own || ''))) return String(own); var n = String(tracking || '').replace(/\s+/g, ''); if (!n || !URLS[carrier]) return ''; return URLS[carrier] + encodeURIComponent(n); }
   function num(v) { var x = Number(v); return isFinite(x) ? x : 0; }
   function r2(x) { return Math.round(x * 100) / 100; }
   function eurTotal(p) { p = p || {}; return r2(num(p.eur_price) + num(p.eur_protection) + num(p.eur_shipping) - num(p.eur_discount)); }
@@ -52,6 +63,7 @@
     if (!t) return 'ما في رقم تتبّع';
     if (!s.auto_checked_at) return 'ما انفحصت لسّا';
     var ev = Date.parse(e.event_at || ''), ck = Date.parse(s.auto_checked_at);
+    if ((code === 'NotFound' || code === 'Registered') && s.carrier === 'dhl') return 'DHL بيبيّن تفاصيل أقلّ بلا الرمز البريدي للمستلم — افتح 🔎 تتبّع وشوف حالتها الفعلية' + (isFinite(ck) ? ' (آخر فحص ' + relT(s.auto_checked_at) + ')' : '');
     if (code === 'NotFound' || code === 'Registered') return 'لسّا ما في معلومات عند شركة الشحن' + (isFinite(ck) ? ' (آخر فحص ' + relT(s.auto_checked_at) + ')' : '');
     if (isFinite(ev) && now - ev > 48 * H && (s.status === 'transit' || s.status === 'shipped')) return 'آخر حدث قبل ' + Math.round((now - ev) / H / 24 * 10) / 10 + ' يوم';
     if (isFinite(ck) && now - ck > 6 * H) return 'التتبّع ما انفحص من ' + Math.round((now - ck) / H) + ' س';
@@ -223,7 +235,7 @@
   }
   function card(s, invById, more) {
     var c = STATUS[s.status] || STATUS.bought, d = daysSince(s.bought_at), late = ['bought', 'shipped', 'transit'].indexOf(s.status) >= 0 && d != null && d > 10, inv = s.invoice_id != null ? invById[String(s.invoice_id)] : null;
-    var url = trackUrl(s.carrier, s.tracking), tot = num(s.eur_total != null ? s.eur_total : eurTotal(s)), sNote = cleanTxt(s.status_note), nNote = cleanTxt(s.note);
+    var url = trackUrl(s.carrier, s.tracking, s.track_url), tot = num(s.eur_total != null ? s.eur_total : eurTotal(s)), sNote = cleanTxt(s.status_note), nNote = cleanTxt(s.note);
     if (/^تلقائي:/.test(sNote)) sNote = '';   /* (B1518) الحالة التلقائية ظاهرة بالشارة والحدث — بلا تكرار */
     var bits = [num(s.eur_price) ? 'سعر البائع ' + money2(s.eur_price) : '', num(s.eur_protection) ? 'حماية ' + money2(s.eur_protection) : '', num(s.eur_shipping) ? 'شحن ' + money2(s.eur_shipping) : '', num(s.eur_discount) ? 'خصم −' + money2(s.eur_discount) : ''].filter(Boolean);
     return '<div data-eu-card="' + esc(s.id) + '" style="border:1.5px solid ' + (late || s.status === 'problem' ? '#fca5a5' : s.status === 'pickup' ? '#fcd34d' : '#e5e7eb') + ';border-radius:14px;padding:10px 12px;margin-bottom:8px;background:#fff;min-width:0">' +
@@ -295,6 +307,7 @@
       '<label style="' + LBL + ';grid-column:1/-1">القطعة *<input data-ef="title" value="' + esc(s.title || '') + '" placeholder="شو اشتريت؟" style="' + INP + '"></label>' +
       '<div data-eu-hist style="grid-column:1/-1"></div>' +
       '<label style="' + LBL + '">رقم التتبّع<input data-ef="tracking" dir="ltr" value="' + esc(s.tracking || '') + '" style="' + INP + '"></label>' +
+      f('track_url', 'رابط التتبّع (لو بعتلك ياه البائع — بيطلّع الرقم والشركة لحاله)', 'text', ' dir="ltr" placeholder="https://..."') + f('recipient_zip', 'الرمز البريدي للمستلم (DHL بيطلبه ليبيّن التفاصيل)', 'text', ' dir="ltr" inputmode="numeric"') +
       '<label style="' + LBL + '">شركة الشحن<select data-ef="carrier" style="' + INP + '">' + opts(CARRIERS, s.carrier || 'other') + '</select><small data-eu-carrier-warn style="display:none;color:#b45309;font-size:11px;font-weight:800;margin-top:3px">⚠️ رقم ١٤ خانة ممكن يكون Hermes أو DPD — تأكّد من الشركة</small></label>' +
       '<label style="' + LBL + '">المصدر<select data-ef="source" style="' + INP + '">' + opts(SOURCES, s.source || 'kleinanzeigen') + '</select></label>' +
       f('seller', 'البائع') + f('item_url', 'رابط الإعلان', 'text', ' dir="ltr"') +
@@ -712,6 +725,11 @@
           refreshSplit();
         } return;
       }
+      if (t.matches('[data-ef="track_url"]')) {   /* (A1916) رابط التتبّع ⇒ الرقم والشركة منه (إذا الخانتين فاضيين/آليّتين) */
+        var fl = fromLink(t.value), tkEl = box.querySelector('[data-ef="tracking"]'), cEl = box.querySelector('[data-ef="carrier"]');
+        if (fl && tkEl && fl.number && !String(tkEl.value || '').trim()) { tkEl.value = fl.number; try { tkEl.dispatchEvent(new Event('input', { bubbles: true })); } catch (_) {} }
+        if (fl && fl.carrier && cEl && (cEl.value === 'other' || !cEl.value)) cEl.value = fl.carrier;
+      }
       if (t.matches('[data-ef="tracking"]')) {
         var c = box.querySelector('[data-ef="carrier"]'), warning = box.querySelector('[data-eu-carrier-warn]');
         if (st.autoCarrier && c) c.value = carrierOf(t.value, st.carrierContext);
@@ -738,6 +756,6 @@
     loadAll().then(function () { if (document.body.contains(w)) paintList(); }); loadBot();
     return w;
   }
-  g.GMTEuParcels = { _stallWhy: stallWhy, STATUS: STATUS, CARRIERS: CARRIERS, carrierOf: carrierOf, trackUrl: trackUrl, eurTotal: eurTotal, summary: summary, arEvent: arEvent, pickupInfo: pickupInfo, addWorkdays: addWorkdays, cleanTxt: cleanTxt, stageOf: stageOf, ago: ago, loadAll: loadAll, open: open };
+  g.GMTEuParcels = { _fromLink: fromLink, _trackUrl: trackUrl, _stallWhy: stallWhy, STATUS: STATUS, CARRIERS: CARRIERS, carrierOf: carrierOf, trackUrl: trackUrl, eurTotal: eurTotal, summary: summary, arEvent: arEvent, pickupInfo: pickupInfo, addWorkdays: addWorkdays, cleanTxt: cleanTxt, stageOf: stageOf, ago: ago, loadAll: loadAll, open: open };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTEuParcels;
 })(typeof window !== 'undefined' ? window : globalThis);

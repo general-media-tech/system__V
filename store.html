@@ -584,18 +584,21 @@ function gmtCompareCandidates(prod,max){
     .map(p=>{ const b=_specMap(p); let n=0; a.forEach((_,k)=>{ if(b.has(k)) n++; }); const pp=parseFloat(p.price||0)||0; return { p, n, d: price&&pp?Math.abs(Math.log(pp/price)):9 }; })
     .filter(x=>x.n>=2).sort((x,y)=>y.n-x.n||x.d-y.d).slice(0,max||6).map(x=>x.p);
 }
+/* (A1916 «كلّ مكان فيه منتج لازم ينعرض صورته») صورة المنتج للمقارنة: أوّل صورة من images ثمّ image_url */
+const _cmpImg=p=>{ const u=(p&&Array.isArray(p.images)&&p.images[0])||(p&&p.image_url)||''; return /^(https?:)?\//.test(String(u))||/^data:image\//.test(String(u))?String(u):''; };
+const _cmpThumb=(p,sz)=>{ const u=_cmpImg(p); return u?`<img src="${escHtml(u)}" alt="" loading="lazy" width="${sz}" height="${sz}" style="width:${sz}px;height:${sz}px;object-fit:cover;border-radius:${Math.round(sz/5)}px;background:#f3f4f6;flex:none">`:`<span aria-hidden="true" style="width:${sz}px;height:${sz}px;border-radius:${Math.round(sz/5)}px;background:#f3f4f6;display:inline-block;flex:none"></span>`; };
 function _renderCompare(prod,otherId){
   const el=document.getElementById('pm-compare'); if(!el) return;
   const c=gmtCompareCandidates(prod,6); if(!c.length){ el.classList.add('hidden'); el.innerHTML=''; return; }
   const other=otherId?c.find(p=>String(p.id)===String(otherId)):null;
-  const chips=c.map(p=>`<button type="button" data-cmp="${escHtml(p.id)}" style="padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid ${other&&String(other.id)===String(p.id)?'#111;background:#111;color:#fff':'#e5e7eb;background:#fff;color:#111'};max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(p.name||'')}</button>`).join('');
+  const chips=c.map(p=>`<button type="button" data-cmp="${escHtml(p.id)}" style="padding:5px 12px 5px 8px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid ${other&&String(other.id)===String(p.id)?'#111;background:#111;color:#fff':'#e5e7eb;background:#fff;color:#111'};max-width:240px;display:inline-flex;align-items:center;gap:6px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(p.name||'')}</span>${_cmpThumb(p,26)}</button>`).join('');
   let tbl='';
   if(other){
     const a=_specMap(prod), b=_specMap(other), keys=[...a.keys()].concat([...b.keys()].filter(k=>!a.has(k)));
     const pr=p=>parseFloat(p.price||0)>0?CONFIG.CURRENCY+parseFloat(p.price).toFixed(2):'السعر عند الطلب';
     const row=(k,x,y)=>{ const diff=(x||'')!==(y||''); return `<tr${diff?' data-diff="1" style="background:#fff7ed"':''}><td style="padding:6px 8px;color:#6b7280;font-weight:700;white-space:nowrap">${escHtml(k)}</td><td style="padding:6px 8px;font-weight:700">${escHtml(x||'—')}</td><td style="padding:6px 8px;font-weight:700">${escHtml(y||'—')}</td></tr>`; };
     tbl=`<div style="overflow-x:auto;margin-top:10px;border:1px solid #eee;border-radius:12px"><table data-cmp-table style="width:100%;border-collapse:collapse;font-size:12.5px">
-      <thead><tr style="background:#f8fafc"><th style="padding:7px 8px"></th><th style="padding:7px 8px;text-align:right">${escHtml(prod.name||'')}</th><th style="padding:7px 8px;text-align:right">${escHtml(other.name||'')}</th></tr></thead><tbody>
+      <thead><tr style="background:#f8fafc"><th style="padding:7px 8px"></th><th style="padding:7px 8px;text-align:right"><div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start">${_cmpThumb(prod,56)}<span>${escHtml(prod.name||'')}</span></div></th><th style="padding:7px 8px;text-align:right"><div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start">${_cmpThumb(other,56)}<span>${escHtml(other.name||'')}</span></div></th></tr></thead><tbody>
       ${row('السعر',pr(prod),pr(other))}${keys.map(k=>row(k,a.get(k),b.get(k))).join('')}</tbody></table></div>
       <div style="display:flex;gap:8px;margin-top:8px;align-items:center"><span style="font-size:11px;color:#9a3412;font-weight:700">المظلَّل = مختلف</span><button type="button" data-cmp-open="${escHtml(other.id)}" style="margin-inline-start:auto;font-size:12px;font-weight:700;color:#D5001C;background:none;border:0;cursor:pointer">فتح ${escHtml(String(other.name||'').slice(0,30))} ←</button></div>`;
   }

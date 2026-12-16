@@ -3,8 +3,8 @@ const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const sp = (w, cri, lm) => [{ label: 'القدرة', value: w }, { label: 'CRI', value: cri }, { label: 'التحكّم', value: 'تطبيق' }, { label: 'التركيب', value: lm }];
 const prods = [
-  { id: 'a', name: 'رأس 60 واط', price: 120, category_id: 'c0', specs: sp('60W', '96+', 'Bowens') },
-  { id: 'b', name: 'رأس 100 واط', price: 180, category_id: 'c0', specs: sp('100W', '96+', 'Bowens') },
+  { id: 'a', name: 'رأس 60 واط', image_url: 'https://example.com/a.jpg', price: 120, category_id: 'c0', specs: sp('60W', '96+', 'Bowens') },
+  { id: 'b', name: 'رأس 100 واط', images: ['https://example.com/b1.jpg'], price: 180, category_id: 'c0', specs: sp('100W', '96+', 'Bowens') },
   { id: 'c', name: 'رأس 300 واط', price: 420, category_id: 'c0', specs: sp('300W', '97+', 'Bowens') },
   { id: 'd', name: 'حامل بلا مواصفات', price: 20, category_id: 'c0' },
   { id: 'e', name: 'عدسة قسم آخر', price: 150, category_id: 'c1', specs: sp('—', '—', 'RF') },
@@ -24,6 +24,8 @@ const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen
   await o.pg.click('#pm-compare [data-cmp="b"]'); await o.pg.waitForTimeout(300);
   const t = await o.pg.evaluate(() => { const tb = document.querySelector('[data-cmp-table]'); return tb ? { rows: [...tb.querySelectorAll('tbody tr')].map(r => [...r.children].map(td => td.innerText.trim()).join('|') + (r.dataset.diff ? '*' : '')) } : null; });
   ok(t && t.rows.length === 5 && /^السعر\|\$119\.99\|\$179\.99\*$/.test(t.rows[0]) && t.rows.includes('القدرة|60W|100W*') && t.rows.includes('CRI|96+|96+'), '② الجدول: السعر + المواصفات جنباً إلى جنب والمختلف مُظلَّل ' + JSON.stringify(t));
+  const im = await o.pg.evaluate(() => ({ chips: [...document.querySelectorAll('#pm-compare [data-cmp] img')].length, head: [...document.querySelectorAll('#pm-compare [data-cmp-table] thead img')].map(i => i.getAttribute('src')) }));
+  ok(im.chips >= 1 && im.head.length === 2 && /a\.jpg/.test(im.head[0]) && /b1\.jpg/.test(im.head[1]), '③‑ص كلّ منتج بالمقارنة معه صورته (قائمة + ترويسة الجدول): ' + JSON.stringify(im));
   await o.pg.click('[data-cmp-open]'); await o.pg.waitForTimeout(900);
   const nm = await o.pg.evaluate(() => [...document.querySelectorAll('#pm-compare [data-cmp]')].map(b => b.dataset.cmp).join(','));
   ok(/a/.test(nm) && !/b/.test(nm), '③ «فتح» ينتقل لصفحة المنتج الآخر (وقائمته تضمّ الأوّل) ' + nm);
