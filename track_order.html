@@ -295,6 +295,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                 <div class="bg-gray-50/80 rounded-2xl p-4 border border-gray-100">
                     <span class="text-[9px] font-black text-gray-400 block mb-1">📦 المنتج المطلوب</span>
                     <p id="res-product" class="text-xs font-black text-gray-700 leading-tight"></p>
+                    <div id="res-product-imgs" class="flex flex-wrap gap-1.5 mt-1.5"></div><!-- (A1916 «كلّ مكان فيه منتج لازم ينعرض صورته») -->
                 </div>
                 <div class="bg-gray-50/80 rounded-2xl p-4 border border-gray-100">
                     <span class="text-[9px] font-black text-gray-400 block mb-1">🔖 رقم التتبع</span>
@@ -729,6 +730,17 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             }
         }
 
+        /* (A1916) صور منتجات الطلب (من items_json.image_url) — ما في صورة ⇒ ما بنعرض شي */
+        function renderProductImgs(o) {
+            const box = document.getElementById('res-product-imgs'); if (!box) return;
+            box.innerHTML = '';
+            let items = []; try { items = JSON.parse(o.items_json || '[]'); } catch (_) {}
+            (Array.isArray(items) ? items : []).filter(i => i && /^https?:\/\//i.test(String(i.image_url || ''))).slice(0, 6).forEach(i => {
+                const im = document.createElement('img'); im.src = i.image_url; im.alt = String(i.name || ''); im.title = String(i.name || '');
+                im.loading = 'lazy'; im.width = 44; im.height = 44; im.style.cssText = 'width:44px;height:44px;object-fit:cover;border-radius:10px;background:#f3f4f6';
+                box.appendChild(im);
+            });
+        }
         // دالة مساعدة لتحليل المنتجات من items_json أو product
         function parseProducts(o) {
             if (o.items_json) {
@@ -775,6 +787,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             document.getElementById('res-name').innerText = o.name;
             document.getElementById('res-price').innerText = "$" + (Number(o.price)||0).toLocaleString();
             document.getElementById('res-product').innerText = parseProducts(o);
+            try { renderProductImgs(o); } catch (_) {}
             // tracking_number هو الاسم الجديد في Supabase
             document.getElementById('res-tracking').innerText = o.tracking_number || 'قيد المعالجة';
 
