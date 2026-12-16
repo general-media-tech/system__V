@@ -14,7 +14,8 @@
    ═════════════════════════════════════════════════════════════════════ */
 (function (global) {
   'use strict';
-  var LOCAL = ['homs', 'daraa', 'haleb', 'kurani', 'fakhouri', 'sarmada', 'hny_sbyl'], TRANSIT = ['germany', 'china'];
+  var TRANSIT = ['germany', 'china'];   /* (INV-F06b) الفروع من سجلّ GMTBranch؛ السقوط بلا كوراني */
+  var LOCAL = (global.GMTBranch && global.GMTBranch.keys) ? global.GMTBranch.keys('audit').filter(function (k) { return TRANSIT.indexOf(k) < 0; }) : ['homs', 'daraa', 'haleb', 'fakhouri', 'sarmada', 'hny_sbyl'];
   function n(v) { var x = Number(v); return isFinite(x) ? x : 0; }
   function arr(v) { if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { return []; } } return Array.isArray(v) ? v : []; }
   function low(s) { return String(s == null ? '' : s).trim().toLowerCase(); }

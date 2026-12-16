@@ -1170,7 +1170,7 @@ const SB  = 'https://ysawzwtmodkqqbqoiojj.supabase.co';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlzYXd6d3Rtb2RrcXFicW9pb2pqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0NjI0OTUsImV4cCI6MjA5MjAzODQ5NX0.g-dBDpHzMsP_0IQAKFxzWkKzc_I13bGUMeYNgcUmrKQ';
 const BKT = 'products-images';
 const BR_DE='germany', BR_CN='china', BR_DEST='haleb';
-const ALL_BR_STATIC=['germany','china','haleb','homs','daraa','kurani','sarmada','fakhouri','hny_sbyl'];
+const ALL_BR_STATIC=(window.GMTBranch&&GMTBranch.keys)?GMTBranch.keys('audit'):['germany','china','haleb','homs','daraa','sarmada','fakhouri','hny_sbyl'];/* (INV-F06b) من سجلّ الفروع؛ السقوط بلا كوراني */
 // قائمة كل مفاتيح الفروع — تُبنى ديناميكياً من allBranches (المحمَّلة من inv_columns)
 // بعد التحميل، حتى تشمل أي فرع جديد (مثل هاني سبيل / هاني اعظمية) تلقائياً دون تعديل الكود
 function getAllBranchKeys(){
@@ -1572,14 +1572,13 @@ async function _waitForGMTCache(maxMs){
       // احتياطي إن لم تتوفر مكتبة الكاش لأي سبب
       prods=await sbAll('/rest/v1/products?order=name.asc').catch(()=>[]);
     }
-    allBranches=Array.isArray(cols)&&cols.length?cols:[
+    allBranches=Array.isArray(cols)&&cols.length?cols:((window.GMTBranch&&GMTBranch.list)?GMTBranch.list('local').map(b=>({key_name:b.key,display_name:b.name,icon:'🏪'})):[   /* (INV-F06b) */
       {key_name:'haleb',display_name:'حلب',icon:'🏪'},
       {key_name:'homs',display_name:'حمص',icon:'🏪'},
       {key_name:'daraa',display_name:'درعا',icon:'🏪'},
-      {key_name:'kurani',display_name:'كوراني',icon:'🏪'},
       {key_name:'sarmada',display_name:'سرمدا',icon:'🏪'},
       {key_name:'fakhouri',display_name:'الفاخوري',icon:'🏪'},
-    ];
+    ]);
     // Populate instant branch selector
     const sel=document.getElementById('ins-branch');
     sel.innerHTML='<option value="">اختر نقطة البيع...</option>';

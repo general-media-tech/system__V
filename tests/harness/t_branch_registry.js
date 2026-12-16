@@ -39,5 +39,10 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   ok(!/'kurani'/.test(rd('gmt-balance.js')), 'gmt-balance بلا kurani خام');
   for (const [f, re] of [['system_tools.html', /STATIC_BRANCHES = \(window\.GMTBranch/], ['gmt-merge-review.js', /const QTY = \(\(global\.GMTBranch/], ['gmt-lens.js', /GMTBranch\.names/], ['gmt-balance.js', /GMTBranch\.names/], ['admin_pos.html', /EXCLUDED_BRANCHES = \(window\.GMTTransit/]])
     ok(re.test(rd(f)), f + ' مهاجَر');
+  /* (INV-F06b) ملفّات المشتريات/المتجر/مراجعة الأسعار تقرأ الفروع من السجلّ (والسقوط بلا كوراني) */
+  ok(/ALL_BR_STATIC=\(window\.GMTBranch/.test(rd('purchase.html')), 'purchase: ALL_BR_STATIC من GMTBranch');
+  ok(/GMTBranch\.keys\('local'\)/.test(rd('store.html')), 'store: مفاتيح الفروع من GMTBranch');
+  ok(/GMTBranch\.keys\('audit'\)/.test(rd('gmt-pricereview.js')), 'pricereview: الفروع من GMTBranch');
+  ok(!/'kurani'/.test(rd('purchase.html').split('\n').slice(1170, 1182).join('\n')) && !/'kurani'/.test(rd('gmt-pricereview.js')), 'لا kurani خام بالمشتريات/مراجعة الأسعار');
   console.log(fails ? 'FAIL ' + fails : 'ALL PASS'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
