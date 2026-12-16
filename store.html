@@ -3909,7 +3909,7 @@ async function _invRefresh(){
     _invLoading = (async () => {
         const D = window.GMT_DB && GMT_DB.MAIN; if (!D || !D.url) return;
         const H = { apikey: D.key, Authorization: 'Bearer ' + D.key };
-        let keys = ['homs', 'daraa', 'haleb', 'kurani', 'sarmada', 'fakhouri'];
+        let keys = (window.GMTBranch && GMTBranch.keys) ? GMTBranch.keys('local') : ['homs', 'daraa', 'haleb', 'sarmada', 'fakhouri'];   /* (INV-F06b) */
         try { const r = await (await fetch(D.url + '/rest/v1/inv_columns?is_branch=eq.true&include_in_total=eq.true&select=key_name&order=sort_order.asc', { headers: H })).json();
               const ks = (r || []).map(x => String(x.key_name || '')).filter(k => /^[a-z][a-z0-9_]*$/.test(k) && k !== 'germany' && k !== 'china'); if (ks.length) keys = ks; } catch (_) {}
         /* (seq B1321) من كلّ قوائم المتجر مو بس الظاهرة — بوّابة الاكتمال بتخفي القائمة اللي سعرها 0 لحتى يوصل سعر الجرد، فلازم ينطلب سعرها */

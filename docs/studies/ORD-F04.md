@@ -52,6 +52,7 @@
 ## ⑦ مواصفات المراحل (صيغة الحزمة)
 
 ### ORD-F04a
+- منجز: ✅ 20261215b190 (تسليم GMT-DLV-0045 دُمج · t_ord_f04_notify_log/log2 · t_ord_f04_default_from خضر)
 - العنوان: كلّ تبليغ للزبون بينكتب بـ«📜 سجلّ المراسلات» (مين · إيمتى · شو)
 - كلام المالك: «لقيت الزر ولكن … مو نظامي في شيء غلط ادرس الموضوع» (A1163) — والخطّة: «سجلّ «مَن/متى/ماذا» لكلّ تبليغ»
 - الوضع الحالي: `markNotified(o, mode)` (`orders.html` ≈9198) بيكتب عمود `notified_*_at` بس · `notifyGoodsArrived` (≈10711) و`notifyOrderFrozen` (≈10697) كمان بلا `logContact` · `openContactLog` (≈7905) بيعرض أسطر «extra» من الأعمدة دايماً.
@@ -72,6 +73,7 @@
 - المزالق: `shareOrder` بيستدعي `showManualNotice` لمّا ما ينفتح واتساب — لا تسجّل هناك · `markNotified` بتنستدعى بلا `await` بأماكن ⇐ `logContact` متزامنة ومحميّة بـtry (تمام) · `CONTACT_KINDS` سطر طويل واحد — عدّله بدون ما تكسر الأقواس.
 
 ### ORD-F04b
+- منجز: ✅ 20261215b190 (تسليم GMT-DLV-0045 دُمج · t_ord_f04_notify_log/log2 · t_ord_f04_default_from خضر)
 - العنوان: «السريان» الافتراضي ما بيبان كأنّه فرع مؤكَّد
 - كلام المالك: «في شيء غلط ادرس الموضوع» (A1163) — والخطّة: «لا فرع افتراضي «السريان» (١٢٧ بلا صريح)»
 - الوضع الحالي: `senderInfoHTML(o)` (`orders.html` ≈7801) بيكتب `🏢 المُرسِل: <اسم>` من `shipFromOf(o)` اللي بيرجّع الافتراضي القديم لأوردرات المفتي المشحونة بلا فرع محفوظ.
@@ -94,6 +96,7 @@
 - القبول: جواب §⑧-١ مكتوب؛ إذا «إي» ⇐ مواصفة جديدة `ORD-F04e` (إضافة `openSenderBranch` لـ`KEEP` بـ`gmt-mufti-review.js:71`).
 
 ### ORD-F04d
+- منجز: ✅ 20261216b198 (كلّ الاختبارات خضر: notify_log · default_from · sender_msg · a1163 · mufti_review · scan_hidden)
 - العنوان: 🧠 تشغيل اختبارات المتصفّح + بطاقة «شو الجديد» ضمن دفعة الأوردرات
 - الحجم: ص
 - للجلسة: تشغيل `t_ord_f04_notify_log.js` · `t_ord_f04_default_from.js` · `t_orders_sender_msg.js` · `t_a1163_sender_branch.js` · `t_mufti_review.js` · `syntax.js` · `scan_hidden.js` · `t_owner_patterns.js` + سطر واحد ببطاقة «شو الجديد» للدفعة (6ل).
