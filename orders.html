@@ -167,7 +167,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-invoice-tpl.js?v=20261213a114" defer></script>
 <script src="gmt-suggest.js?v=20261212a94"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-staff.js?v=20261215b180"></script>
+  <script src="gmt-staff.js?v=20261215b181"></script>
 
 
 <!-- ════════ HEADER ════════ -->
@@ -238,10 +238,10 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             <button onclick="openMonthlyReport()" data-hint="ملخّص كل شهر: عدد الطلبات والمجموع والمحصَّل والباقي — واضغط شهراً لتصديره." class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
                 <i data-lucide="calendar-days" class="w-4 h-4 text-emerald-600"></i> الملخّص الشهري
             </button>
-            <button onclick="openYearEndOpen()" data-hint="كلّ أوردر لسّا مفتوح (مو مكتمل) انعمل قبل تاريخ الختم (افتراضي ١/١/٢٠٢٧): حسب المرحلة والفرع، الأقدم أوّلاً — للقراءة بس + تصدير Excel." class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
+            <button id="btn-year-end" onclick="openYearEndOpen()" data-hint="كلّ أوردر لسّا مفتوح (مو مكتمل) انعمل قبل تاريخ الختم (افتراضي ١/١/٢٠٢٧): حسب المرحلة والفرع، الأقدم أوّلاً — للقراءة بس + تصدير Excel." class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
                 📅 ختم السنة — المفتوح
             </button>
-            <button onclick="openCarrierRemits()" data-hint="سجّل حوالة وصلت من شركة شحن: علّم الأوردرات اللي غطّتها · بيحسب الفرق عن المطلوب · وسجلّ بكلّ الحوالات (إلغاء بسبب، بلا حذف)." class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
+            <button id="btn-carrier-remits" onclick="openCarrierRemits()" data-hint="سجّل حوالة وصلت من شركة شحن: علّم الأوردرات اللي غطّتها · بيحسب الفرق عن المطلوب · وسجلّ بكلّ الحوالات (إلغاء بسبب، بلا حذف)." class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
                 💸 حوالات الشركات
             </button>
             <button onclick="window.GMTCarrierStmt ? GMTCarrierStmt.open(typeof orders !== 'undefined' ? orders : []) : showToast('وحدة الكشف غير محمّلة','err')" data-hint="لكلّ شركة شحن: شو عندهم إلنا (وصل وبانتظار التحصيل) · بالطريق · تمّ التحصيل · المرتجعات وأجورها — طباعة وExcel" class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
@@ -12568,7 +12568,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b180"></script>
+<script src="gmt-whatsnew.js?v=20261215b181"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
