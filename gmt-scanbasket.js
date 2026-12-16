@@ -1,0 +1,57 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   gmt-scanbasket.js — GMTBasket «سلّة المسح» (LNS-D05a · الدراسة docs/studies/LNS-D05.md + docs/دراسة_سلة_المسح.md)
+   وحدة بلا واجهة ولا وجهات (المراحل ب/ج للجلسات): تخزين + إضافة/تعديل/تراجع + مستمع ضربة السكانر السريعة.
+   «ما في مسار مخزون جديد» — السلّة بتجمع وبتسلّم رابط ?basket=<id> للشاشات الموجودة.
+     GMTBasket.setProducts(list) · .add(codeOrPid, qty=1, src) ⇒ {ok,pid,name,qty} | {unknown:true,barcode}
+     .set(pid, qty) · .remove(pid) · .undoLast() · .items() · .count() · .clear() · .to(action) ⇒ رابط ?basket=<id>&a=<action>
+     .listen() ⇐ ضربة سكانر = ≥٤ حروف بفاصل <٤٠م.ث تنتهي بـEnter خارج input/textarea/select ⇒ add() + حدث gmt-basket-change
+   التخزين localStorage gmt_basket_v1 = { id, branch, by, at, items:[{pid, barcode, name, qty, serial?}] } (try/catch)
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function (g) {
+  'use strict';
+  if (g.GMTBasket) return;
+  var K = 'gmt_basket_v1', IDX = null, BYID = {}, HIST = [];
+  function load() { try { var j = JSON.parse(localStorage.getItem(K) || 'null'); if (j && Array.isArray(j.items)) return j; } catch (_) {} return { id: 'b' + Date.now().toString(36), branch: '', by: '', at: Date.now(), items: [] }; }
+  function save(b) { b.at = Date.now(); try { localStorage.setItem(K, JSON.stringify(b)); } catch (_) {} try { document.dispatchEvent(new CustomEvent('gmt-basket-change', { detail: { count: count() } })); } catch (_) {} return b; }
+  function setProducts(list) {
+    BYID = {}; (list || []).forEach(function (p) { if (p && p.id != null) BYID[String(p.id)] = p; });
+    IDX = (g.GMTScanRecv && g.GMTScanRecv.index) ? g.GMTScanRecv.index(list || []) : null;
+    if (!IDX) { IDX = Object.create(null); (list || []).forEach(function (p) { var c = String(p && p.barcode || '').replace(/\s+/g, '').toUpperCase(); if (!c) return; IDX[c] = String(p.id); IDX[c.replace(/^0+/, '')] = IDX[c.replace(/^0+/, '')] || String(p.id); }); }
+  }
+  function resolve(x) {
+    x = String(x == null ? '' : x).trim(); if (!x) return null;
+    if (BYID[x]) return String(BYID[x].id);
+    if (IDX && g.GMTScanRecv && g.GMTScanRecv.match) { var pid = g.GMTScanRecv.match(x, IDX); if (pid) return String(pid); }
+    if (IDX) { var c = x.replace(/\s+/g, '').toUpperCase(); if (IDX[c]) return IDX[c]; if (IDX[c.replace(/^0+/, '')]) return IDX[c.replace(/^0+/, '')]; }
+    return null;
+  }
+  function add(codeOrPid, qty, src) {
+    qty = Number(qty) > 0 ? Math.floor(Number(qty)) : 1;
+    var pid = resolve(codeOrPid); if (!pid) return { ok: false, unknown: true, barcode: String(codeOrPid || '') };
+    var b = load(), p = BYID[pid] || {}, it = b.items.filter(function (i) { return String(i.pid) === pid; })[0];
+    if (it) it.qty += qty; else b.items.push({ pid: pid, barcode: p.barcode || '', name: p.name || '', qty: qty, src: src || '' });
+    HIST.push({ pid: pid, qty: qty }); if (HIST.length > 50) HIST.shift(); save(b);
+    return { ok: true, pid: pid, name: p.name || '', qty: (it || b.items[b.items.length - 1]).qty };
+  }
+  function set(pid, qty) { var b = load(), it = b.items.filter(function (i) { return String(i.pid) === String(pid); })[0]; if (!it) return false; qty = Math.floor(Number(qty)); if (!(qty > 0)) return remove(pid); it.qty = qty; save(b); return true; }
+  function remove(pid) { var b = load(), n = b.items.length; b.items = b.items.filter(function (i) { return String(i.pid) !== String(pid); }); save(b); return b.items.length < n; }
+  function undoLast() {
+    var h = HIST.pop(); if (!h) return false; var b = load(), it = b.items.filter(function (i) { return String(i.pid) === h.pid; })[0]; if (!it) return false;
+    it.qty -= h.qty; if (it.qty <= 0) b.items = b.items.filter(function (i) { return i !== it; }); save(b); return true;
+  }
+  function items() { return load().items.slice(); }
+  function count() { return load().items.reduce(function (a, i) { return a + (Number(i.qty) || 0); }, 0); }
+  function clear() { HIST = []; try { localStorage.removeItem(K); } catch (_) {} save(load()); }
+  function to(action) { var b = load(); save(b); return '?basket=' + encodeURIComponent(b.id) + '&a=' + encodeURIComponent(action || ''); }
+  var bound = false;
+  function listen(opts) {
+    if (bound) return; bound = true; opts = opts || {}; var buf = '', last = 0, GAP = opts.gap || 40;
+    document.addEventListener('keydown', function (e) {
+      var t = e.target || {}; if (/^(input|textarea|select)$/i.test(t.tagName || '') || t.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) return;
+      var now = Date.now();
+      if (e.key === 'Enter') { var code = buf; buf = ''; if (code.length >= 4 && last && now - last <= GAP * 3) { var r = add(code, 1, 'scan'); if (typeof opts.onScan === 'function') opts.onScan(r, code); } return; }
+      if (e.key && e.key.length === 1) { if (buf && now - last > GAP) buf = ''; buf += e.key; last = now; }
+    }, true);
+  }
+  g.GMTBasket = { setProducts: setProducts, add: add, set: set, remove: remove, undoLast: undoLast, items: items, count: count, clear: clear, to: to, listen: listen };
+})(window);

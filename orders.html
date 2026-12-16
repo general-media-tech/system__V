@@ -5527,6 +5527,24 @@ function rbNextReview() {
         const ov = document.getElementById('rb-ov'); if (ov && _rb.items.length) { ov.style.display = 'flex'; rbPaint(); } return; }
     rbOpenReview(it);
 }
+/* (🐞 المالك 16 ك1 — «رفعت إيصالين وبعد ما بلّغت الأوّل، الإيصال الثاني ما تعرّف عليه» — الشاشة فتحت باسم الزبون بس رقم التتبّع فاضي والصورة ما انحطّت)
+   الإيصال التاني بالدفعة كان بيعتمد كلّياً على نجاح shipScanFile (الماسح + القراءة الحيّة) — فإذا وقف/فشل/اتمسح بعد إغلاق شاشة الأوّل ظلّت الخانات فاضية مع إنّ قراءة الدفعة
+   (it.read) لقيت الرقم. الحلّ: شبكة أمان — بعد مهلة قصيرة، لو الشاشة لسّا لهالإيصال وخانة الرقم فاضية ⇒ نعبّيها من قراءة الدفعة (ما بنكتب فوق رقم الموظّف)، ولو الصورة ما انحطّت ⇒ نحطّها. */
+function rbEnsureFill(it) {
+    setTimeout(() => {
+        try {
+            if (_rb.cur !== it || !rbShipOpen()) return;
+            const inp = document.getElementById('ship-tracking'), n = it.read && it.read.number;
+            if (inp && n && !String(inp.value || '').trim()) { inp.value = n; _shipRcptAuto = true; const st = document.getElementById('ship-track-auto'); if (st) { st.className = 'text-[11px] font-black text-emerald-600 mb-3'; st.textContent = '✅ الرقم ' + n + ' من قراءة الإيصال (الدفعة)'; } }
+            const pv = document.getElementById('ship-img-preview');
+            if (pv && it.file && !pv.querySelector('img') && !_shipRcptFile) {
+                const url = URL.createObjectURL(it.file);
+                pv.innerHTML = '<img src="' + url + '" class="w-full object-contain rounded-lg bg-white" style="max-height:12rem" /><span class="text-xs font-bold text-emerald-600 mt-1">✅ إيصال من الدفعة</span>';
+                _shipRcptFile = it.file; _shipOrig = it.file;
+            }
+        } catch (e) { console.warn('[rb] ensure', e); }
+    }, (window.__rbEnsureMs != null ? window.__rbEnsureMs : 4000));
+}
 function rbOpenReview(it) {
     if (it.order) { const o0 = orders.find(x => String(x.id) === String(it.order.id)); if (!o0 || (o0.status !== 'pending' && o0.status !== 'prepared')) { it.order = null; if (it.st === 'ready') it.st = 'pick'; } }
     _rb.cur = it; it.held = false;
@@ -5534,6 +5552,7 @@ function rbOpenReview(it) {
     openShipModal(it.order ? it.order.id : null);
     if (!rbShipOpen()) { _rb.cur = null; it.held = true; if (ov) ov.style.display = 'flex'; rbPaint(); return; }   // مجمَّد/ممنوع
     try { shipScanFile(it.file, '✅ إيصال من الدفعة'); } catch (e) { console.warn('[rb] scan', e); }
+    rbEnsureFill(it);
     if (it.order) rbAssign(it, it.order); else rbTitle(it, null);
     rbBanner(it);
 }
