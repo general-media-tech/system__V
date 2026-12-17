@@ -83,6 +83,7 @@
   - بالحالة ⑤: `srcdoc` بيبدّل `contentWindow` بعد التحميل ⇐ لهيك `hook()` بينعاد بحدث `load` بالـcapture (بيسبق نداء `print` اللي جاي بعد انتظار الصور). إذا ما انلقط ⇐ الاختبار بيقول «ما انطبع» — افحص الترتيب، لا تحذف الحالة.
   - `GMTShare` بيتحمّل `defer` بـ`center.html`؟ تأكّد `await pg.waitForFunction(() => window.GMTShare && GMTShare.print)`.
   - الصورة البطيئة بعد التحويل لـ`img/t/….webp` — لهيك الـroute على نسخة `img/t` (متل t_print_ready)؛ بالحالة ② (thumbs:false) لازم route تاني على `img/p/…jpg`.
+- منجز: ✅ 20261215b209 (الجلسة B — t_print_matrix 5 ALL PASS)
 
 ## ⑧ أسئلة للمالك
 ما في.

@@ -82,6 +82,7 @@
 - المزالق:
   - `drainRenderBarcodeSheet` بعدها بيشيل `style` من الـsvg (`el.removeAttribute('style')`) — خلّيها بعد `draw`.
   - `t_barcode_matrix` بيقرا الخيارات المكتوبة ⇐ استدعاء `GMTBarcodeSvg.draw` مش `JsBarcode(` فما بينفحص — صح (المكوّن بيضمن).
+- منجز: ✅ 20261215b209 (الجلسة B — الجرد ٤ مواقع ⇐ GMTBarcodeSvg.draw · سقف jsbarcode 6)
 
 ### PRT-D01c
 - العنوان: إعادة ترتيب — صفحة الملصقات ترسم من `GMTBarcodeSvg.draw`

@@ -1,0 +1,47 @@
+// (PRT-D03d · seq 1644) «🏷️ باركودات عدّة فواتير»: العدد · الدمج بالمعاينة · بنود بلا باركود · وما في كتابة كمّيات — بمتصفّح + mock
+const H = require('./h.js');
+let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
+(async () => {
+  await H.seed();
+  const [P1, P2, P3, P4] = await H.call('/rest/v1/products', [{ name: 'منتج م١', barcode: 'MLB001', haleb: 0 }, { name: 'منتج م٢ بلا باركود', barcode: '', haleb: 0 }, { name: 'منتج م٣', barcode: 'MLB003', haleb: 0 }, { name: 'منتج م٤', barcode: 'MLB004', haleb: 0 }]);
+  const now = new Date().toISOString();
+  const mk = (n, to, st, extra) => H.call('/rest/v1/branch_stock_transfers', Object.assign({ transfer_number: n, from_branch: 'rebuild', to_branch: to, status: st, is_locked: true, created_at: now }, extra || {}));
+  const [T1] = await mk('TRF-ML001', 'haleb', 'pending'), [T2] = await mk('TRF-ML002', 'haleb', 'needs_settlement'), [T3] = await mk('TRF-ML003', 'haleb', 'received', { received_at: now }),
+        [T4] = await mk('TRF-ML004', 'daraa', 'pending'), [T5] = await mk('TRF-ML005', 'haleb', 'cancelled');
+  const it = (T, P, q) => H.call('/rest/v1/stock_transfer_items', { transfer_id: T.id, product_id: P.id, product_name: P.name, barcode: P.barcode || '', qty: q, requested_qty: q });
+  await it(T1, P1, 2); await it(T2, P1, 1); await it(T2, P2, 1); await it(T3, P3, 3); await it(T4, P3, 5);
+  const { browser, pg, errs } = await H.open('inventory.html', { init: H.ADMIN_INIT, w: 1366, h: 900, mobile: false, wait: 9000 });
+  const writes = []; pg.on('request', r => { if (/^(PATCH|POST|DELETE)$/.test(r.method()) && /\/rest\/v1\/(products|stock_transfer_items|branch_stock_transfers)/.test(r.url())) writes.push(r.method() + ' ' + r.url().slice(-60)); });
+  const audits = []; pg.on('request', r => { if (r.method() === 'POST' && /gmt_audit/.test(r.url())) audits.push(r.postData() || ''); });
+  await pg.waitForFunction(() => window.allStockTransfers && allStockTransfers.length >= 4, null, { timeout: 15000 }).catch(() => {});
+  await pg.evaluate(() => stOpenMultiLabels()); await pg.waitForTimeout(800);
+  const a = await pg.evaluate(() => ({ modal: !!document.querySelector('#st-mlabels[data-gmt-modal]'), ids: [...document.querySelectorAll('[data-ml-id]')].map(e => String(e.dataset.mlId)) }));
+  ok(a.modal, 'النافذة #st-mlabels بـdata-gmt-modal');
+  ok(!a.ids.includes(String(T5.id)), 'الفاتورة الملغاة (T5) مش بالقائمة');
+  ok(!a.ids.includes(String(T4.id)), 'فاتورة فرع تاني (T4) مش بالقائمة بالوجهة الافتراضية');
+  ok([T1, T2].every(t => a.ids.includes(String(t.id))) && !a.ids.includes(String(T3.id)), 'الافتراضي «جارية»: T1 (معلّقة) + T2 (تسوية) بالقائمة · T3 (مستلمة) لأ');
+  const pick = ids => pg.evaluate(ids => { ids.forEach(id => { const e = document.querySelector('[data-ml-id="' + id + '"]'); if (e && !e.checked) { e.checked = true; e.dispatchEvent(new Event('change', { bubbles: true })); } }); }, ids);
+  await pick([T1.id, T2.id]);
+  await pg.evaluate(() => document.querySelector('[data-st="received"]').click()); await pg.waitForTimeout(500);
+  const b2 = await pg.evaluate(() => [...document.querySelectorAll('[data-ml-id]')].map(e => String(e.dataset.mlId)));
+  ok(b2.includes(String(T3.id)), 'فلتر «مستلمة اليوم»: T3 بتظهر');
+  await pick([T3.id]);
+  const r = await pg.evaluate(async p4 => { stMlAddExtra(p4, 2); return await stMlPreview(); }, P4.id);
+  ok(r && r.total === 8, 'المجموع ٨ (٣+١+٣ + ٢ إضافية ⇒ P1×3 · P3×3 · P4×2 · P2 بلا باركود خارج العدّ): ' + (r && r.total));
+  const l1 = r && r.rows.find(x => x.barcode === 'MLB001');
+  ok(l1 && l1.qty === 3 && /TRF-ML001/.test(l1.from) && /TRF-ML002/.test(l1.from), 'MLB001 مدموج بسطر وحدة عدده ٣ و«من» فيه فاتورتين: ' + JSON.stringify(l1));
+  ok(r && r.noBc.length === 1, 'بند واحد بلا باركود ⇒ تحذير ما بينطبع: ' + (r && r.noBc.length));
+  const html = await pg.evaluate(async () => { let h = ''; const fake = { document: { open() { h = ''; }, write(x) { h += x; }, close() {} }, close() {}, focus() {} }; const o = window.open; window.open = () => fake; try { stMlPrint(); } finally { window.open = o; } return h; });
+  const nb = (html.match(/"barcode"\s*:\s*"MLB0/g) || []).length;
+  ok(nb === 8, 'ورقة الطباعة فيها ٨ ملصقات: ' + nb);
+  await pg.waitForTimeout(1000);
+  ok(audits.some(x => /labels_print/.test(x)), 'سطر سجلّ labels_print');
+  ok(!writes.length, 'ولا كتابة (كمّيات/فواتير/منتجات): ' + writes.join(' | '));
+  const real = errs.filter(e => !/Failed to load resource|favicon/.test(e)); ok(!real.length, 'بلا أخطاء JS: ' + real.slice(0, 1).join(''));
+  await browser.close();
+  const m = await H.open('inventory.html', { init: H.ADMIN_INIT, w: 390, h: 800, mobile: true, wait: 9000 });
+  await m.pg.evaluate(() => stOpenMultiLabels()); await m.pg.waitForTimeout(800);
+  ok(await m.pg.evaluate(() => document.documentElement.scrollWidth <= 390), 'موبايل ٣٩٠: بلا تمرير أفقي');
+  await m.browser.close();
+  console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });
