@@ -35,12 +35,61 @@
 |---|---|---|---|
 | a | `gmt-modal.js` + `t_modal_contract.js` + loader + `sw.js` + بطاقة شو الجديد | **الجلسة** | — |
 | b | `t_modal_small_screen` عامّ (تقرير فقط) — **تذكرة خارجية جاهزة `SH-X06`**؛ الجلسة بتشغّله بمتصفّح وبتقرأ تقريره | خارجي (SH-X06) + الجلسة بتشغّل | — (مستقلّ عن a) |
-| c١…cN | ترحيل ملفّ ملفّ (٩ تذاكر ≤ ٩ نوافذ بالملفّ؛ الكبار pos/inventory/gmt-staff ٣ تذاكر لكلّ ملفّ حسب الدوالّ) — **تُكتب بعد a بأرقام أسطر حيّة** | خارجي (بعد a) | a + b |
+| f · g · h … | (c سابقاً) ترحيل ملفّ ملفّ (٩ تذاكر ≤ ٩ نوافذ بالملفّ؛ الكبار pos/inventory/gmt-staff ٣ تذاكر لكلّ ملفّ حسب الدوالّ) — **تُكتب بعد a بأرقام أسطر حيّة** | خارجي (بعد a) | a + b |
 | d | تنزيل السقف + `node tools/copy_caps.js --doc` | الجلسة عند الدمج | c |
 | e | حلّ فشل `t_copy_caps` الحالي (٤ نوافذ زيادة) | الجلسة | — |
 
 ## ⑦ مواصفات المراحل (صيغة الحزمة)
-> **تذكرة خارجية الآن:** `SH-X06` (اختبار النوافذ على الشاشات الصغيرة — تقرير فقط) بس. (a/d/e للجلسة؛ c بتتكتب بعد a.) هاد مقصود: التذاكر c بدّها `GMTModal` منشور وأرقام أسطر حيّة، وإلّا العامل بيخترع الواجهة.
+> a ✅ منجزة (gmt-modal.js + t_modal_contract ١٧). التذاكر c أدناه = ترحيل نوافذ **بنفس مظهرها** عبر `GMTModal.open({bare:true})` (التغطية + التمرير + Esc/خلفية/رجوع الهاتف + التكديس من المكوّن؛ الرأس/التذييل القديمة تبقى جوّا المحتوى). الوصفة الموحّدة لكلّ نافذة: `var w = document.createElement('div'); … w.style.cssText = 'position:fixed;inset:0…'; document.body.appendChild(w)` ⇒ `var M = GMTModal.open({ bare: true, id: '<نفس id القديم>' }); var w = M.el;` وكلّ `w.innerHTML = …` ⇒ `M.body.innerHTML = …` (أو `M.setBody(html)`) · كلّ `w.remove()` ⇒ `M.close()` · مستمعو `w.addEventListener('click', …)` يبقوا على `w` (الأحداث بتفقع لـ`M.el`).
+
+### SH-D04a
+- منجز: ✅ 20261217 (الجلسة A — `gmt-modal.js` + `t_modal_contract` ١٧: ٣ مقاسات شاشة · الزرّ ظاهر ٣٦٠×٦٤٠ · Esc/خلفية/رجوع · تكديس · bare)
+- العنوان: المكوّن GMTModal
+- للجلسة: منجز (انعمل)
+- الحجم: و
+
+### SH-D04f
+- العنوان: ترحيل نافذة «السجلّ المالي» (`gmt-books.js`) إلى GMTModal
+- الملفّات: gmt-books.js · admin_pos.html · purchase.html · tests/harness/t_books.js
+- للقراءة: gmt-modal.js · tests/harness/t_modal_contract.js · tests/harness/h.js · tests/harness/README.md
+- الحجم: ص
+- للجلسة: —
+- الخطوات:
+  1. `gmt-books.js` بدالّة `open(getCtx, o)` (≈:186–194): استبدل إنشاء `w` (`document.createElement('div')` + `w.style.cssText='position:fixed;inset:0…'` + `w.appendChild(box)` + `w.setAttribute('data-gmt-modal','')` + `document.body.appendChild(w)`) بـ`var M = GMTModal.open({ bare: true, id: 'gmt-books', body: box }); var w = M.el; w.setAttribute('data-books', '');` — الـ`box` (وكلّ تنسيقه ومحتواه) يبقى كما هو بلا تغيير.
+  2. أيّ `w.remove()` بالملفّ ⇒ `M.close()`.
+  3. تحقّق إنّو `old = document.querySelector('[data-books]')` بأوّل الدالّة بيضلّ يلاقي النافذة القديمة ويسكّرها (استعمل `old.remove()` كما هي).
+  4. أضف `<script src="gmt-modal.js?v=…"></script>` **قبل** `gmt-books.js` بـ`admin_pos.html` و`purchase.html` (نفس رقم `?v=` المستعمل لأخواتها بالصفحة).
+- ممنوع: تغيير أيّ حساب أو نصّ أو تنسيق داخل النافذة · لمس `gmt-core.js`/`sw.js`/`gmt-config.js` · تحويل النافذة لـGMTModal بالرأس/التذييل (لا `bare:false`).
+- القبول: `node tests/harness/t_books.js` ALL PASS · `node tests/harness/syntax.js` · `node tests/harness/t_tool_charter.js` · `node tools/copy_caps.js` ⇒ عدّاد modal ينقص ١ على الأقلّ.
+- المزالق: `box` لازم ينضاف قبل ما تنقرأ أبعاده · النافذة بتنفتح فوق `gmt-ask` (z-index) — GMTModal z-index 99000 أعلى من القديم 9600 وهاد مقبول.
+
+### SH-D04g
+- العنوان: ترحيل نافذتي بطاقة بند الشراء والتصريح الجمركي (`gmt-poitem.js`) إلى GMTModal
+- الملفّات: gmt-poitem.js · purchase.html · admin_pos.html · tests/harness/t_poitem.js
+- للقراءة: gmt-modal.js · tests/harness/t_modal_contract.js · tests/harness/h.js · tests/harness/README.md
+- الحجم: ص
+- للجلسة: —
+- الخطوات:
+  1. `open(pid, o)` (≈:116–134): النافذة `#gmt-poitem` — طبّق الوصفة: `var M = GMTModal.open({ bare: true, id: 'gmt-poitem' }); var w = M.el; w.setAttribute('data-keep-fab','1');` · `w.innerHTML = …` ⇒ `M.body.innerHTML = …` (بكلّ مواضعها، بما فيها حالة «جارٍ التحميل…») · سطر `if (e.target === w || e.target.closest('[data-pi-x]')) { w.remove(); return; }` ⇒ `… { M.close(); return; }`.
+  2. نافذة `#gmt-decl` (≈:247–259): نفس الوصفة (`id:'gmt-decl'`)، `w.remove()` ⇒ `M.close()`.
+  3. أضف `<script src="gmt-modal.js?v=…"></script>` قبل `gmt-poitem.js` بالصفحتين إن ما كان موجود.
+- ممنوع: تغيير محتوى النافذتين أو نصوصهما أو حسابات الجمارك · لمس `gmt-core.js`/`sw.js`.
+- القبول: `node tests/harness/t_poitem.js` ALL PASS · `syntax.js` · `t_tool_charter.js` · عدّاد modal ينقص ٢.
+- المزالق: `w.innerHTML` بيعيد رسم كلّ شي بما فيه المستمعين المعلّقين على عناصر داخلية — المستمع المفوَّض على `w` سليم؛ إذا في مستمع مباشر على عنصر داخلي أعد ربطه بعد كلّ رسم كما كان.
+
+### SH-D04h
+- العنوان: ترحيل نافذتي دفعات الشراء والآجلة (`gmt-popay.js`) إلى GMTModal
+- الملفّات: gmt-popay.js · purchase.html · admin_pos.html · tests/harness/t_popay.js
+- للقراءة: gmt-modal.js · tests/harness/t_modal_contract.js · tests/harness/t_popay_legacy.js · tests/harness/t_popay_new_unpaid.js · tests/harness/h.js · tests/harness/README.md
+- الحجم: ص
+- للجلسة: —
+- الخطوات:
+  1. `#gmt-popay` (≈:229–232) و`#gmt-poaging` (≈:357–360): طبّق الوصفة على كلّ وحدة (`id` نفس القديم) · `w.innerHTML` ⇒ `M.body.innerHTML` · `w.remove()` ⇒ `M.close()`.
+  2. دالّة `paint()` بنافذة الدفعات بتعيد الرسم بعد كلّ حفظ ⇒ اتأكّد إنّها بتكتب على `M.body` (مو على عنصر انحذف).
+  3. أضف `<script src="gmt-modal.js?v=…"></script>` قبل `gmt-popay.js` بالصفحتين إن ما كان موجود.
+- ممنوع: تغيير أيّ منطق دفع أو حساب أو نصّ · لمس `gmt-core.js`/`sw.js`.
+- القبول: `t_popay.js` · `t_popay_legacy.js` · `t_popay_new_unpaid.js` ALL PASS · `syntax.js` · `t_tool_charter.js` · عدّاد modal ينقص ٢.
+- المزالق: الاختبارات القديمة بتدور على `#gmt-popay`/`#gmt-poaging` بالـid — لازم تضلّ نفس الـids على `M.el`.
 
 ## ⑧ أسئلة للمالك (ما بتمنع)
 ١. تغيير شكل النوافذ شوي (رأس وتذييل موحّدين) مقبول؟ — **الموصى به:** إي (نفس الألوان والأيقونات، بس ثابتة الرأس والتذييل).
