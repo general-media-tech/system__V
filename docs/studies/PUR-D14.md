@@ -119,6 +119,7 @@
   - `node tests/harness/t_pur_d14_handover.js` ينجح · `node tests/harness/t_poship_stages.js` و`t_poship.js` بلا تغيير.
 - المزالق:
   - Hermes كمان ١٤ خانة ⇐ بلا كلمة صريحة لا تحزر الشركة.
+- منجز: ✅ مدموج (تسليم GMT-PKG-0034 — دوالّ parcelNo/carrierHint بـgmt-poship.js · t_pur_d14_handover) — تحقّق B 17/12
 
 ### PUR-D14c
 - العنوان: إصلاح — طرد DPD من بيّاع بينحسب Hermes (معالجة DHL/DPD)
@@ -139,6 +140,7 @@
   - لصق رسالة فيها «DPD» ورقم ١٤ خانة ⇐ الشركة DPD · بلاها ⇐ Hermes + التحذير · `node tests/harness/t_eu_parcels.js` ينجح.
 - المزالق:
   - `carrierOf` مصدَّرة (`:678`) — أيّ قارئ تاني بيمرّر وسيط واحد ⇐ لازم يضلّ يشتغل.
+- منجز: ✅ مدموج (تسليم GMT-PKG-0034 — معالجة DPD (gmt-poship.js) · تسليم GMT-PKG-0034) — تحقّق B 17/12
 
 ### PUR-D14d
 - العنوان: تعديل — تحميل الماسح وقارئ الإيصال بالمشتريات عند الحاجة
@@ -157,6 +159,7 @@
   - بصفحة المشتريات بالـconsole: `await GMTLazyLib.need('docscan')` ⇐ `window.GMTDocScan` موجود · `need('receipt')` ⇐ `GMTReceipt.readTracking` دالّة · بصفحة الأوردرات ما في تحميل مكرّر.
 - المزالق:
   - `gmt-receipt.js` بيشتغل كـWorker كمان (`IN_WORKER`) — مساره نسبي لازم يضلّ `gmt-receipt.js` بالجذر.
+- منجز: ✅ مدموج (تسليم GMT-PKG-0034 — تحميل الماسح/قارئ الإيصال عند الحاجة · تسليم GMT-PKG-0034) — تحقّق B 17/12
 
 ### PUR-D14e
 - العنوان: بناء صغير — `GMTPoDocs.link()`: نفس الإيصال على فاتورة تانية بلا رفع جديد
@@ -176,6 +179,7 @@
   - إيصال برفعة وحدة بيبان بـ📎 لفاتورتين · `node tests/harness/t_podocs.js` و`t_owner_patterns.js` ينجحوا.
 - المزالق:
   - إلغاء (`voidDoc`) نسخة ما بيلغي التانية — مقبول، لكن اكتبها بنصّ الإلغاء.
+- منجز: ✅ مدموج (تسليم GMT-PKG-0034 — GMTPoDocs.link (gmt-podocs.js) · t_podocs 16) — تحقّق B 17/12
 
 ### PUR-D14f
 - العنوان: بناء صغير — نافذة «📤 سلّمناها لـDPD» (إيصال ⇐ مسح ⇐ رقم ⇐ حفظ)
@@ -224,6 +228,7 @@
   - «وين صارت» بالبحث برقم DPD ⇐ بتطلع الفاتورة · السجلّ فيه أحداث البوت «الأحدث فوق».
 - المزالق:
   - `handover` ممكن يجي نصّ JSON ⇐ استعمل `dates()`-style parse.
+- منجز: ✅ مدموج (تسليم GMT-PKG-0034 — عرض التسليم وحالته · t_pur_d14_handover) — تحقّق B 17/12
 
 ## ⑧ أسئلة للمالك
 
