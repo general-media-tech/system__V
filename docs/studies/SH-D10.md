@@ -42,6 +42,8 @@
 - الملفّات: tests/harness/t_sound_unlock.js (جديد)
 - للقراءة: tests/harness/t_sound_revive.js (السياق الوهمي `FAKE`) · tests/harness/h.js (`open` ، `seed`) · tests/harness/README.md · gmt-sound.js (:638–689 ، :1170–1186)
 - الوضع الحالي: الصفحات الثلاث تحمّل `gmt-sound.js` (track_order.html:203 · store.html:316 · guarantee.html:99) وتشغّل صوت دخول مؤجَّل؛ لا اختبار يغطّيها معاً.
+- الحجم: ص
+- للجلسة: —
 - الخطوات:
   1. انسخ بنية `t_sound_revive.js` (`FAKE` يحقن `AudioContext` وهميّ صارم: `resume` ينجح داخل حدث موثوق فقط ويعدّ `window.__au.osc`).
   2. لكلّ صفحة من `['track_order.html','store.html','guarantee.html']` افتح بـ`H.open(page,{init: FAKE + "localStorage.setItem('gmt_sound','on')", w:390,h:800,mobile:true,wait:3000})` (متجر: اعترض `home.json` متل `t_store_sounds.js`).
@@ -64,6 +66,8 @@
 - الملفّات: gmt-sound.js · tests/harness/t_sound_unlock.js
 - للقراءة: gmt-sound.js (:660–676) · tests/harness/t_owner_patterns.js (:80–86)
 - الوضع الحالي: `b.textContent = '🔈 فعّل الصوت'` (:668) بيظهر على صفحات الزبون.
+- الحجم: ص
+- للجلسة: —
 - الخطوات:
   1. غيّر النصّ إلى `'فعّل الصوت'` بلا رمز (أو أيقونة SVG من `GMTIcon.svg` إن موجودة بالصفحة؛ بدونها نصّ فقط).
   2. أضف لـ`t_sound_unlock.js` حالة: سياق وهمي يرفض `resume` دائماً ⇒ بعد اللمسة وانتظار ٤٠٠مس يظهر `#gmt-snd-unlock` ونصّه بلا إيموجي.

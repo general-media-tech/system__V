@@ -44,6 +44,8 @@
 - الملفّات: tests/harness/t_no_emoji_icons.js (جديد)
 - للقراءة: tests/harness/t_emoji.js (نفس تعبير الإيموجي والـTreeWalker) · tests/harness/h.js · tests/harness/README.md · gmt-icons.js (:211–240)
 - الوضع الحالي: `t_emoji.js` يطبع ولا يفشل؛ لا سقف.
+- الحجم: ص
+- للجلسة: —
 - الخطوات:
   1. افتح كلّ صفحة بـ`H.open` (مثل `t_emoji.js`: `H.ADMIN_INIT` · 1366×820 للداخلية · 390 للزبون) بقائمة: store · track_order · guarantee · orders · inventory · pos · admin_pos · purchase · bridge.
   2. عدّ الإيموجي **الظاهر** (نصّ مرئي بعد استبعاد `[data-keep-emoji]` و`.gmt-ei`).
@@ -59,6 +61,8 @@
 - الملفّات: store.html · track_order.html · guarantee.html
 - للقراءة: gmt-icons.js (`P` ، `svg` ، `html`) · tests/harness/t_owner_patterns.js (:80–86)
 - الوضع الحالي: ≈١٣٧ / ٤٠ / ٥٨ محرف إيموجي بالمصدر (بعضها بتعليقات/JS منطقي)؛ الصفحات الثلاث `GMT_PUBLIC` فلا استبدال تلقائي.
+- الحجم: و
+- للجلسة: —
 - الخطوات:
   1. grep إيموجي بكلّ ملفّ وصنّف: (أ) نصّ ظاهر ⇐ استبدله بـ`<i data-icon="…"></i>` (تأكّد أنّ `gmt-icons.js` محمّل بالصفحة؛ بدونه أضف `<script src="gmt-icons.js?v=…" defer>` بنفس نسخة الصفحات الأخرى) أو احذفه إن زخرفي (ب) تعليق ⇐ اتركه (ج) نصّ منطقي ⇐ اتركه.
   2. استعمل `GMTIcon.fromEmoji(e)` لمعرفة اسم الأيقونة المناسبة.
@@ -72,6 +76,8 @@
 - الملفّات: orders.html (فقط)
 - للقراءة: gmt-icons.js · tests/harness/t_emoji.js
 - الوضع الحالي: ≈١٠٣٦ محرف بالمصدر؛ الصفحة `GMT_INTERNAL` فالاستبدال وقت التشغيل شغّال — المطلوب فقط الإيموجي الذي يفلت (`title=` · `placeholder` · `alert`/`confirm` · `document.title`).
+- الحجم: و
+- للجلسة: —
 - الخطوات: ١) شغّل `t_emoji.js` وسجّل `sample` لـorders ٢) استبدل الفالتة بنصّ بلا إيموجي أو `data-icon` ٣) اطبع العدّ الجديد بتقريرك (REPORT.md) — **ما تعدّل** `t_no_emoji_icons.js` (الجلسة بتنزّل السقف بعد الدمج حتى ما تتقاطع المراحل).
 - ممنوع: لمس مقارنات/حالات منطقية فيها إيموجي (grep القارئ أوّلاً) · أيّ ملفّ آخر.
 - القبول: `t_no_emoji_icons.js` · `t_emoji.js` (`left` أقلّ) · اختبارات الأوردرات الموجودة بلا تغيّر.
@@ -83,6 +89,8 @@
 - الملفّات: inventory.html (فقط)
 - للقراءة: gmt-icons.js · tests/harness/t_emoji.js
 - الوضع الحالي: ≈٨٧٦ محرف بالمصدر؛ الصفحة `GMT_INTERNAL` فالاستبدال وقت التشغيل شغّال — المطلوب فقط الإيموجي الذي يفلت (`title=` · `placeholder` · `alert`/`confirm` · `document.title`).
+- الحجم: و
+- للجلسة: —
 - الخطوات: ١) شغّل `t_emoji.js` وسجّل `sample` لـinventory.html ٢) استبدل الفالتة بنصّ بلا إيموجي أو `data-icon` ٣) اطبع العدّ الجديد بتقريرك (REPORT.md) — **ما تعدّل** `t_no_emoji_icons.js` (الجلسة بتنزّل السقف بعد الدمج حتى ما تتقاطع المراحل).
 - ممنوع: لمس مقارنات/حالات منطقية فيها إيموجي (grep القارئ أوّلاً) · أيّ ملفّ آخر.
 - القبول: `t_no_emoji_icons.js` · `t_emoji.js` (`left` أقلّ) · اختبارات الجرد الموجودة (`t_transfer.js` · `t_inv_batch_a.js`) بلا تغيّر.
@@ -94,6 +102,8 @@
 - الملفّات: pos.html (فقط)
 - للقراءة: gmt-icons.js · tests/harness/t_emoji.js
 - الوضع الحالي: ≈٥٢٨ محرف بالمصدر؛ الصفحة `GMT_INTERNAL` فالاستبدال وقت التشغيل شغّال — المطلوب فقط الإيموجي الذي يفلت (`title=` · `placeholder` · `alert`/`confirm` · `document.title`).
+- الحجم: و
+- للجلسة: —
 - الخطوات: ١) شغّل `t_emoji.js` وسجّل `sample` لـpos.html ٢) استبدل الفالتة بنصّ بلا إيموجي أو `data-icon` ٣) اطبع العدّ الجديد بتقريرك (REPORT.md) — **ما تعدّل** `t_no_emoji_icons.js` (الجلسة بتنزّل السقف بعد الدمج حتى ما تتقاطع المراحل).
 - ممنوع: لمس مقارنات/حالات منطقية فيها إيموجي (grep القارئ أوّلاً) · أيّ ملفّ آخر.
 - القبول: `t_no_emoji_icons.js` · `t_emoji.js` (`left` أقلّ) · اختبارات نقطة البيع الموجودة (`t_pos_scan_go.js` · `t_pos_feedback_wa.js` إن وُجد) بلا تغيّر.
@@ -105,6 +115,8 @@
 - الملفّات: admin_pos.html (فقط)
 - للقراءة: gmt-icons.js · tests/harness/t_emoji.js
 - الوضع الحالي: ≈٥٩٩ محرف بالمصدر؛ الصفحة `GMT_INTERNAL` فالاستبدال وقت التشغيل شغّال — المطلوب فقط الإيموجي الذي يفلت (`title=` · `placeholder` · `alert`/`confirm` · `document.title`).
+- الحجم: و
+- للجلسة: —
 - الخطوات: ١) شغّل `t_emoji.js` وسجّل `sample` لـadmin_pos.html ٢) استبدل الفالتة بنصّ بلا إيموجي أو `data-icon` ٣) اطبع العدّ الجديد بتقريرك (REPORT.md) — **ما تعدّل** `t_no_emoji_icons.js` (الجلسة بتنزّل السقف بعد الدمج حتى ما تتقاطع المراحل).
 - ممنوع: لمس مقارنات/حالات منطقية فيها إيموجي (grep القارئ أوّلاً) · أيّ ملفّ آخر.
 - القبول: `t_no_emoji_icons.js` · `t_emoji.js` (`left` أقلّ) · اختبارات أدمن نقطة البيع (`t_admin_invoice.js` · `t_pos_feedback_wa.js`) بلا تغيّر.
@@ -116,6 +128,8 @@
 - الملفّات: purchase.html · bridge.html (فقط)
 - للقراءة: gmt-icons.js · tests/harness/t_emoji.js
 - الوضع الحالي: ≈٤٦٦ + ١٣٦ محرف بالمصدر؛ الصفحة `GMT_INTERNAL` فالاستبدال وقت التشغيل شغّال — المطلوب فقط الإيموجي الذي يفلت (`title=` · `placeholder` · `alert`/`confirm` · `document.title`).
+- الحجم: و
+- للجلسة: —
 - الخطوات: ١) شغّل `t_emoji.js` وسجّل `sample` لـpurchase.html + bridge.html ٢) استبدل الفالتة بنصّ بلا إيموجي أو `data-icon` ٣) اطبع العدّ الجديد بتقريرك (REPORT.md) — **ما تعدّل** `t_no_emoji_icons.js` (الجلسة بتنزّل السقف بعد الدمج حتى ما تتقاطع المراحل).
 - ممنوع: لمس مقارنات/حالات منطقية فيها إيموجي (grep القارئ أوّلاً) · أيّ ملفّ آخر.
 - القبول: `t_no_emoji_icons.js` · `t_emoji.js` (`left` أقلّ) · اختبارات المشتريات الموجودة (`grep -l purchase.html tests/harness/t_*.js`) بلا تغيّر.
