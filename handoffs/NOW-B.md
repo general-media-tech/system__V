@@ -242,3 +242,4 @@
 - 2026-12-17 (B · س2032): تتبّع Hermes: «ins Zustellfahrzeug geladen… wird heute zugestellt» كان يُصنَّف «انسلّمت» غلط ⇐ صُحّح بـrefineDe (طالعة للتوصيل) ونُشرت الدالّة gmt-eu-track v6 (نسخة المستودع أحدث من المنشورة بفروق A1916 للـDHL — ما انرفعت).
 - 2026-12-17 (B · س2033): «الأخطاء ما عاد تنبعت على تيليغرام» — فحصت: gmt-tg شغّال، آخر تنبيه 16 ك١ 17:32، والأخطاء الحرجة بعده كلّها «شبكة» (مستثناة بالتصميم). سجّلت NOTIF-F04 بالخطّة.
 - 2026-12-17 b211 (B · س2034): ردّ الخارجي على الحزمة (ملفّات ناقصة): أضفت «(جديد)» لـgmt-shell.js · btn_coverage_baseline.json · جرد_صفحات_الفحص.md · gmt-pocompare.js · gmt-pohealth.js · inv-bulkimg/addcol بمواصفاتها + الحزمة صارت تضم _net_guard.js · admin_fn.js · btn_snapshot/removed. t_command_center: ✘١ (د٦ gmt-euparcels.js «Needs correction») — مو من تغييري.
+- 2026-12-17 (B · س2035): ZIP b211 للخارجي (START_HERE + repo نصّي ٧٫٨MB) + دليل المنفّذ: gmt-shell.js مسموح (جديد) بتذكرة SH-D02b.
