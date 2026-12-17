@@ -67,6 +67,51 @@
   - الأرقام تتغيّر بتغيّر الكود — اكتب تاريخ التوليد.
 - للجلسة: —
 
+### SH-D16c
+- العنوان: «الأحدث فوق» بقوائم الوحدات اللي ما رتّبتها (بند ٣ بدستور الأداة)
+- الملفّات: gmt-porecords.js · gmt-wclaims.js · gmt-scanrecv.js · gmt-carrierstmt.js · tests/harness/t_charter_audit_fix.js
+- للقراءة: tools/charter_audit.py · docs/تقييم_الأدوات_بالدستور.md · docs/دستور_الأداة_الجديدة.md · tests/harness/h.js · tests/harness/README.md
+- الحجم: ص
+- للجلسة: —
+- الخطوات:
+  1. بكلّ ملفّ دوّر على دالّة رسم القائمة الرئيسيّة (`render`/`paint`/`list` اللي بتعمل `.map(` على السجلّات وبتكتب HTML) — بدّك الأسطر قبل `.map` بدون ترتيب.
+  2. لو السجلّات عندها `created_at`/`at`/`date` ⇒ رتّبها تنازلياً قبل الرسم: `rows.slice().sort(function (a, b) { return String(b.created_at || b.at || b.date || '').localeCompare(String(a.created_at || a.at || a.date || '')); })` (استعمل `slice()` ما تغيّر المصفوفة الأصل · اسم الحقل حسب الوحدة).
+  3. لو القائمة أصلاً مرتّبة من القاعدة بـ`order=created_at.desc` ⇒ ما تغيّر شي واكتب بـREPORT.md «مرتّبة من المصدر» (والفاحص بيحتاج كلمة `reverse()` أو `sort(` أو `.desc` بالملفّ — أضف تعليقاً `/* الأحدث فوق: order=…desc من المصدر */` بجنب الطلب إن كان هيك).
+  4. شغّل `python3 tools/charter_audit.py` وسجّل بـREPORT.md قبل/بعد لعمود «٣ الأحدث فوق» للملفّات الأربعة.
+- ممنوع: تغيير أيّ بيانات أو فلاتر أو عدّاد · لمس `gmt-core.js`/`sw.js`/`gmt-config.js` · ترتيب جداول مجاميع (الأعمدة الثابتة) — القوائم الزمنيّة بس.
+- القبول: `node tests/harness/syntax.js` ALL PASS · `node tests/harness/t_charter_audit_fix.js` ALL PASS · `python3 tools/charter_audit.py` ⇒ عمود «٣» ✓ للأربعة (أو «مرتّبة من المصدر» مبرَّرة بـREPORT.md).
+- المزالق: الفاحص تقريبي (نصّي) — الغاية أنّ الترتيب فعلاً صار صحيح، مو إرضاء الفاحص بتعليق كاذب · لا تغيّر ترتيب قوائم ما فيها وقت.
+
+### SH-D16d
+- العنوان: بطاقات الأرقام الكبيرة فوق القوائم (بند ٢ بدستور الأداة)
+- الملفّات: gmt-quotes.js · gmt-porecords.js · gmt-wclaims.js · gmt-carrierstmt.js · gmt-poship.js · gmt-popay.js · gmt-oplog.js · tests/harness/t_charter_audit_fix.js
+- للقراءة: gmt-books.js · docs/دستور_الأداة_الجديدة.md · tools/charter_audit.py · tests/harness/h.js · tests/harness/README.md
+- الحجم: و
+- للجلسة: —
+- الخطوات:
+  1. المرجع: كيف `gmt-books.js` بيعرض بطاقات الأرقام (دالّة `tile(k, v, sub, col)` ≈:183) — نفس الشكل: صفّ `display:flex;gap:6px;flex-wrap:wrap` فيه بطاقات (عنوان صغير + رقم كبير `font-size:18px;font-weight:900` + سطر فرعي) **فوق** القائمة مباشرة.
+  2. لكلّ وحدة: ٢–٤ أرقام مشتقّة من البيانات اللي أصلاً محمَّلة بالقائمة (عدد السجلّات · مجموع المبلغ · عدد «مفتوح/متأخّر» حسب حالة الوحدة) — **بلا أيّ طلب شبكة جديد ولا حساب مالي جديد**؛ إن ما في رقم بيطلع من بيانات محمّلة اترك الوحدة وسجّل السبب بـREPORT.md.
+  3. بطاقات بنصّ عربي وأرقام `dir="ltr"` · على الموبايل `min-width:130px;flex:1` (بلا تمرير أفقي ٣٩٠px).
+  4. شغّل `python3 tools/charter_audit.py` وسجّل قبل/بعد لعمود «٢ أرقام فوق».
+- ممنوع: عرض أيّ كلفة أو ربح للموظّف (الكلفة للأدمن بس — راجع `GMTFields`/`GMTRole` إن كان الرقم كلفة) · طلبات جديدة للقاعدة · لمس `gmt-core.js`/`sw.js`.
+- القبول: `node tests/harness/syntax.js` ALL PASS · `node tests/harness/t_charter_audit_fix.js` ALL PASS · الأعمدة «٢» ✓ للوحدات اللي رحّلتها.
+- المزالق: الأرقام لازم تتحدّث لمّا الفلتر/البحث يتغيّر أو تُكتب «من كلّ السجلّ» بوضوح · لا تقسم على صفر.
+
+### SH-D16e
+- العنوان: سجلّ تدقيق `GMTAudit.log` للعمليّات الكتابيّة بوحدات الشحن والمشتريات (بند ٦ بدستور الأداة)
+- الملفّات: gmt-quotes.js · gmt-wclaims.js · gmt-carrierstmt.js · gmt-poship.js · gmt-poreports.js · gmt-porecords.js · tests/harness/t_charter_audit_fix.js
+- للقراءة: gmt-core.js (`GMTAudit.log` — قراءة فقط) · docs/تدقيق_السجلّ.md · docs/دستور_الأداة_الجديدة.md · tests/harness/h.js · tests/harness/README.md
+- الحجم: و
+- للجلسة: —
+- الخطوات:
+  1. بكلّ ملفّ دوّر على الدوالّ اللي بتكتب بالقاعدة (`method: 'POST'|'PATCH'|'PUT'|'DELETE'` أو `sbFetch(` بالكتابة) — اكتب قائمتها بـREPORT.md.
+  2. بعد **نجاح** كلّ كتابة (بعد `r.ok`) أضف: `try { window.GMTAudit && GMTAudit.log({ action: '<اسم_عمليّة_بالإنجليزي>', entity: '<الجدول>', entityId: String(id), entityName: <اسم ظاهر>, before: <القيمة القديمة إن كانت بمتناول الدالّة وإلّا اتركها>, after: <الجديدة>, reason: <سبب إن كان بالواجهة> }); } catch (_) {}` — بلا أيّ رقم هاتف أو سرّ أو مفتاح بالحقول.
+  3. لا تضيف تسجيلاً لعمليّة **قراءة** ولا لعمليّة فشلت.
+  4. إذا الدالّة ما بمتناولها القيمة القديمة (`before`) لا تخترعها — اتركها فاضية وسجّل بـREPORT.md.
+- ممنوع: أيّ تغيير بطلب الكتابة نفسه (الـbody/الـurl/الترتيب) · تسجيل قبل النجاح · `sovereign:true` (قرار الجلسة) · لمس `gmt-core.js`/`sw.js`/`gmt-config.js`.
+- القبول: `node tests/harness/syntax.js` ALL PASS · `node tests/harness/t_charter_audit_fix.js` ALL PASS · `node tests/harness/t_audit_coverage.js` · عمود «٦» ✓ للملفّات اللي رحّلتها · قائمة الكتابات المُسجَّلة وغير المُسجَّلة بـREPORT.md.
+- المزالق: الكتابة اللي بتصير بـ`await` متتالية: سجّل مرّة وحدة بآخر نجاح لا بكلّ خطوة · `GMTAudit` ممكن يكون غير محمَّل بصفحة قديمة ⇒ الحماية `window.GMTAudit &&` إلزاميّة.
+
 ## ⑧ أسئلة للمالك
 هل تريد أن أُلزم الأدوات الجديدة بدرجة دنيا (مثلاً ٧٠٪) قبل النشر؟ (مرتبط بالسؤال الشبيه بـSH-D06).
 

@@ -34,6 +34,13 @@
     } catch (_) { return out('unknown'); }
   }
   function isDup(input) { return explain(input).kind === 'dup'; }
-  var api = { explain: explain, isDup: isDup };
+  /* say(e) ⇒ نصّ جاهز للعرض: خطأ معروف ⇒ ترجمته · خطأ «غير معروف» برسالة عربيّة رماها كود التطبيق نفسه ⇒ رسالته كما هي · غيره ⇒ رسالة عامّة (بلا تقني خام) */
+  function say(input) {
+    var x = explain(input);
+    if (x.kind !== 'unknown') return x.msg;
+    var m = ''; try { m = (input && typeof input === 'object') ? str(input.message || input.error || input.text) : str(input); } catch (_) {}
+    return /[\u0600-\u06FF]/.test(m) && m.length <= 200 && !/https?:|supabase|\bpg|\bSELECT\b|\bINSERT\b/i.test(m) ? m : x.msg;
+  }
+  var api = { explain: explain, isDup: isDup, say: say };
   global.GMTApiErr = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

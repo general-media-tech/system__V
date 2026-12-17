@@ -12,4 +12,11 @@ k({ error: 'TypeError: Failed to fetch' }, 'net', true, 'Failed to fetch ⇒ net
 const noThrow = [null, undefined, 5, 'x', {}, [], () => 1, { status: 'abc' }].every(i => { try { A.explain(i); return true; } catch (_) { return false; } }); console.log((noThrow ? '  ✔ ' : '  ✘ ') + 'ما بيرمي استثناء على أيّ مدخل'); noThrow ? pass++ : fail++;
 const leaks = [{ status: 409, text: 'duplicate key value violates unique constraint "gmt_orders_pkey"' }, { text: '23503 on table products column x' }].every(i => !/gmt_orders|products|column|constraint|violates/i.test(A.explain(i).msg)); console.log((leaks ? '  ✔ ' : '  ✘ ') + 'الرسالة بلا اسم جدول/عمود/تقني'); leaks ? pass++ : fail++;
 console.log('  ' + (A.isDup({ text: '23505' }) && A.isDup({ error: 'HTTP 409 duplicate key' }) && !A.isDup({ status: 409, text: 'x' }) ? '✔' : '✘') + ' isDup');
+{ const say = A.say, c = [
+  [say({ status: 409, text: 'duplicate key' }), /انسجّل|تعديل|سبقك/, 'say: خطأ معروف ⇒ ترجمته'],
+  [say(new Error('الكمّية أكبر من المتاح')), /^الكمّية أكبر من المتاح$/, 'say: رسالة عربيّة من كود التطبيق ⇒ كما هي'],
+  [say(new Error('TypeError: x is undefined')), /غير متوقّع/, 'say: تقني خام ⇒ رسالة عامّة'],
+  [say(new Error('عطل https://x.supabase.co/rest/v1/t')), /غير متوقّع/, 'say: عربي مع رابط تقني ⇒ عامّة'],
+  [say('Failed to fetch'), /اتصال/, 'say: شبكة'] ];
+  c.forEach(([v, re, m]) => { const g = re.test(v); console.log('  ' + (g ? '✔' : '✘') + ' ' + m + (g ? '' : ' ⇐ «' + v + '»')); g ? pass++ : fail++; }); }
 console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass + 1})`); process.exit(fail ? 1 : 0);
