@@ -1998,6 +1998,147 @@
    "note": "راجعته B: دمج نظيف على b211 (baseline_commit المكتوب اسم فرع ⇒ صُحّح لـ19742d7c) · 6 اختبارات جديدة/موجودة ✅ · wclaims.used() أُعيد لسلوكه · b212",
    "at": "2026-12-17T13:02:52+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0049-SH-D02b-SH-D04f",
+   "plan": "SH",
+   "items": [
+    "SH-D02b",
+    "SH-D04f",
+    "SH-D04g",
+    "SH-D04h",
+    "SH-D04i",
+    "SH-D04j",
+    "SH-D04k",
+    "SH-D04l",
+    "SH-D04m",
+    "SH-D04n",
+    "SH-D04o",
+    "SH-D04p",
+    "SH-D04q",
+    "SH-D04r",
+    "SH-D04s",
+    "SH-D04t",
+    "SH-D04u",
+    "SH-D04v",
+    "SH-D04w",
+    "SH-D08g",
+    "SH-D08h",
+    "SH-D08i",
+    "SH-D08j",
+    "SH-D08k",
+    "SH-D08l",
+    "SH-D08m",
+    "SH-D08n",
+    "SH-D11b",
+    "SH-D16d",
+    "SH-D16e",
+    "SH-D20b",
+    "SH-D20c",
+    "SH-D20d",
+    "SH-D20e",
+    "SH-D20f",
+    "SH-D20g",
+    "SH-D20h",
+    "SH-D20i",
+    "SH-D20j",
+    "SH-D21a",
+    "SH-D21b",
+    "SH-D21c",
+    "SH-D21d",
+    "SH-D21e",
+    "SH-D21f",
+    "SH-D21g",
+    "SH-D21h",
+    "SH-D21i",
+    "SH-D21j",
+    "SH-D21k",
+    "SH-D21l",
+    "SH-D21m",
+    "SH-D21n",
+    "SH-D21o",
+    "SH-D21p",
+    "SH-D21q",
+    "SH-D21r",
+    "SH-D21s",
+    "SH-D21t",
+    "SH-D21u",
+    "SH-D21v"
+   ],
+   "baseline": "bc3fbb03",
+   "state": "issued",
+   "note": "حزمة b212 الكاملة (ZIP للمالك · عنده الخارجي) — سلّمها كحزم GMT-DLV-0051+",
+   "at": "2026-12-17T13:09:50+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0050-PUR-D08b-PUR-D08c",
+   "plan": "PUR",
+   "items": [
+    "PUR-D08b",
+    "PUR-D08c",
+    "PUR-R11a"
+   ],
+   "baseline": "bc3fbb03",
+   "state": "issued",
+   "note": "حزمة b212 الكاملة (ZIP للمالك · عنده الخارجي) — سلّمها كحزم GMT-DLV-0051+",
+   "at": "2026-12-17T13:09:50+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0051-POS-S01g-POS-S01j",
+   "plan": "POS",
+   "items": [
+    "POS-S01g",
+    "POS-S01j",
+    "POS-S01l"
+   ],
+   "baseline": "bc3fbb03",
+   "state": "issued",
+   "note": "حزمة b212 الكاملة (ZIP للمالك · عنده الخارجي) — سلّمها كحزم GMT-DLV-0051+",
+   "at": "2026-12-17T13:09:50+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0052-ADMIN-F03b-ADMIN-F04b",
+   "plan": "ADMIN",
+   "items": [
+    "ADMIN-F03b",
+    "ADMIN-F04b"
+   ],
+   "baseline": "bc3fbb03",
+   "state": "issued",
+   "note": "حزمة b212 الكاملة (ZIP للمالك · عنده الخارجي) — سلّمها كحزم GMT-DLV-0051+",
+   "at": "2026-12-17T13:09:50+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0053-STO-D16a-STO-D17",
+   "plan": "STO",
+   "items": [
+    "STO-D16a",
+    "STO-D17",
+    "STO-F40",
+    "STO-F42"
+   ],
+   "baseline": "bc3fbb03",
+   "state": "issued",
+   "note": "حزمة b212 الكاملة (ZIP للمالك · عنده الخارجي) — سلّمها كحزم GMT-DLV-0051+",
+   "at": "2026-12-17T13:09:50+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0054-CAT-F01a-CAT-D02a",
+   "plan": "CAT",
+   "items": [
+    "CAT-F01a",
+    "CAT-D02a"
+   ],
+   "baseline": "bc3fbb03",
+   "state": "issued",
+   "note": "حزمة b212 الكاملة (ZIP للمالك · عنده الخارجي) — سلّمها كحزم GMT-DLV-0051+",
+   "at": "2026-12-17T13:09:50+00:00",
+   "session": ""
   }
  ]
 }
