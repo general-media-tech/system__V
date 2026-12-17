@@ -51,6 +51,15 @@
     ov.querySelector('[data-bb-total]').textContent = its.length + ' صنف · ' + B.count() + ' قطعة';
   }
   var CB = 'border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;width:30px;height:30px;font-weight:900;cursor:pointer;font-family:inherit';
+  /* 🏷️ ملصقات: ورقة الباركود الموجودة (GMTLabels.openSheet) — طباعة فقط، بلا أيّ كتابة */
+  function labels() {
+    var its = g.GMTBasket.items().filter(function (i) { return i.barcode; });
+    if (!its.length) { toast('ما في باركودات بالسلّة للطباعة'); return; }
+    var rows = its.map(function (i) { return { name: i.name || i.barcode, barcode: i.barcode, qty: Number(i.qty) || 1 }; });
+    function go() { try { g.GMTLabels.openSheet(rows, { title: 'سلّة المسح' }); } catch (e) { toast('تعذّر فتح ورقة الملصقات'); } }
+    if (g.GMTLabels && g.GMTLabels.openSheet) return go();
+    var sc = doc.createElement('script'); sc.src = 'gmt-labels.js?v=' + (g.GMT_VER || '20261215b206'); sc.onload = go; sc.onerror = function () { toast('تعذّر تحميل أداة الملصقات'); }; doc.head.appendChild(sc);
+  }
   function close() { if (ov) { ov.remove(); ov = null; } }
   function open() {
     if (ov) return; var B = g.GMTBasket;
@@ -62,6 +71,8 @@
       '<div style="padding:10px 14px;border-top:1px solid #e2e8f0;display:flex;gap:6px;flex-wrap:wrap">' +
       '<button type="button" data-bb-undo style="' + CB + ';width:auto;padding:0 10px">↩︎ تراجع</button>' +
       '<button type="button" data-bb-copy style="' + CB + ';width:auto;padding:0 10px">📋 انسخ القائمة</button>' +
+      '<button type="button" data-bb-labels style="' + CB + ';width:auto;padding:0 10px">🏷️ ملصقات</button>' +
+      '<button type="button" data-bb-wa style="' + CB + ';width:auto;padding:0 10px">💬 واتساب</button>' +
       '<button type="button" data-bb-clear style="' + CB + ';width:auto;padding:0 10px;color:#b91c1c">🗑️ فرّغ</button></div>' +
       '<div style="padding:0 14px 10px;font-size:11px;color:#64748b;font-weight:700">الوجهات (فاتورة · نقل · تسوية…) قيد التجهيز — هلّق السلّة بتجمع وبتحفظ على جهازك.</div></div>';
     doc.body.appendChild(ov); paintList();
@@ -73,6 +84,8 @@
       else if ((d = t.closest('[data-bb-del]'))) B.remove(d.dataset.bbDel);
       else if (t.closest('[data-bb-undo]')) { if (!B.undoLast()) toast('ما في شي للتراجع'); }
       else if (t.closest('[data-bb-clear]')) { if (!B.count()) return; if (g.GMTAsk && g.GMTAsk.confirm) { g.GMTAsk.confirm('تفريغ السلّة كلّها؟', { title: '🗑️ سلّة المسح' }).then(function (ok) { if (ok) { B.clear(); paintList(); paintBtn(); } }); return; } B.clear(); }
+      else if (t.closest('[data-bb-labels]')) { labels(); return; }
+      else if (t.closest('[data-bb-wa]')) { var w = listText(); if (w) { try { g.open('https://wa.me/?text=' + encodeURIComponent('🧺 قائمة مسح:\n' + w), '_blank'); } catch (_) {} } return; }
       else if (t.closest('[data-bb-copy]')) { var tx = listText(); try { navigator.clipboard.writeText(tx).then(function () { toast('📋 اننسخت القائمة'); }, function () {}); } catch (_) {} }
       paintList(); paintBtn();
     });
@@ -92,6 +105,6 @@
     doc.addEventListener('gmt-basket-change', function () { paintBtn(); });
     paintBtn();
   }
-  g.GMTBasketBar = { init: init, open: open, close: close, _loadProducts: loadProducts };
+  g.GMTBasketBar = { init: init, open: open, close: close, _labels: labels, _loadProducts: loadProducts };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', function () { setTimeout(init, 600); }); else setTimeout(init, 600);
 })(window);
