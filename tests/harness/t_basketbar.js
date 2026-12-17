@@ -18,6 +18,9 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   await pg.evaluate(() => document.getElementById('gmt-basket-btn').click());
   const m = await pg.evaluate(() => { const o = document.getElementById('gmt-basket-ov'); return { has: !!o, modal: o && o.getAttribute('data-gmt-modal'), rows: o ? o.querySelectorAll('[data-bb-row]').length : 0 }; });
   ok(m.has && m.modal === 'static' && m.rows === 1, 'النافذة data-gmt-modal وفيها صفّ: ' + JSON.stringify(m));
+  /* 🏷️ ملصقات: يمرّر الباركود والكمّية لـGMTLabels.openSheet (طباعة فقط) */
+  const lb = await pg.evaluate(async () => { window.GMTLabels = { openSheet: (rows, o) => { window.__lbl = rows; } }; document.querySelector('[data-bb-labels]').click(); await new Promise(r => setTimeout(r, 200)); return window.__lbl || null; });
+  ok(lb && lb.length === 1 && lb[0].qty === 1 && lb[0].barcode, 'زرّ 🏷️ ملصقات ⇒ openSheet بالباركود والكمّية: ' + JSON.stringify(lb));
   await pg.evaluate(() => document.querySelector('[data-bb-inc]').click());
   ok(await pg.evaluate(() => window.GMTBasket.count()) === 2, '+ ⇒ ٢');
   await pg.evaluate(() => document.querySelector('[data-bb-dec]').click());
