@@ -72,6 +72,8 @@ async function viaShip24(key: string, nums: string[]) {
 export function refineDe(code: string, txt: string) {
   if (!['InTransit', 'InfoReceived', 'NotFound', 'Expired'].includes(code) || !txt) return code;
   if (/nicht zugestellt|konnte nicht|zurück an|Rücksendung/i.test(txt)) return code;
+  /* (seq 2032) «ins Zustellfahrzeug geladen… wird voraussichtlich heute … zugestellt» = لسّا طالعة للتوصيل مو انسلّمت */
+  if (/Zustellfahrzeug|wird (voraussichtlich |heute )|voraussichtlich .*zugestellt|wird .*zugestellt|out for delivery/i.test(txt)) return 'OutForDelivery';
   if (/zugestellt|ausgeliefert|wurde übergeben|delivered/i.test(txt)) return 'Delivered';
   if (/zur Abholung bereit|abholbereit|liegt im .*(PaketShop|Paketshop|Filiale)|in (die )?Packstation|ready for pickup/i.test(txt)) return 'AvailableForPickup';
   if (/in Zustellung|heute zugestellt|wird heute|Zustellfahrzeug|out for delivery/i.test(txt)) return 'OutForDelivery';
