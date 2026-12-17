@@ -1964,6 +1964,40 @@
    "note": "كانت verified لكن D08/F27 ما انعملوا بالكود (ما في «قارن رسالتي»/نسخة احتياط/تبويب شحنات) — البنود بترجع قابلة للتفويض (A 17 ك١)",
    "at": "2026-12-17T01:36:35+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-DLV-0050-r1",
+   "plan": "START_HERE.md priority order; continue from gmt-v20261215b211",
+   "items": [
+    "PUR-D08a",
+    "PUR-D08d",
+    "SH-D11a",
+    "SH-D07b",
+    "SH-D20a",
+    "SH-D16c"
+   ],
+   "baseline": "19742d7c",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "docs/الخطط/README.md",
+    "gmt-carrierstmt.js",
+    "gmt-porecords.js",
+    "gmt-scanrecv.js",
+    "gmt-wclaims.js",
+    "tests/harness/README.md",
+    "tests/harness/t_charter_audit_fix.js",
+    "weekly_report.html"
+   ],
+   "at": "2026-12-17T13:02:41+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-DLV-0050-r1",
+   "state": "verified",
+   "note": "راجعته B: دمج نظيف على b211 (baseline_commit المكتوب اسم فرع ⇒ صُحّح لـ19742d7c) · 6 اختبارات جديدة/موجودة ✅ · wclaims.used() أُعيد لسلوكه · b212",
+   "at": "2026-12-17T13:02:52+00:00",
+   "session": ""
   }
  ]
 }

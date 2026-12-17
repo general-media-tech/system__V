@@ -156,6 +156,16 @@ async function loadReport(){
       +'<div class="stat warn"><div class="v">'+warn+'</div><div class="k">تنبيهات</div></div>'
       +'<div class="stat ok"><div class="v">'+rows.length+'</div><div class="k">أنواع مميّزة</div></div>'
       +'</div>';
+    /* (SH-D07b) بطاقة تغطية الأزرار — بيانات مولّدة محلياً من الفهرس والاختبارات */
+    try {
+      var bcRes = await fetch('data/btn_coverage.json', { cache: 'no-store' });
+      if (bcRes.ok) {
+        var bc = (await bcRes.json()).summary || {};
+        h+='<div class="cards" data-btn-coverage><div class="stat tot"><div class="v" dir="ltr">'+Number(bc.pct||0)+'%</div><div class="k">تغطية الأزرار باختبارات (مظنونة نصّياً)</div></div>'
+          +'<div class="stat warn"><div class="v" dir="ltr">'+Number(bc.uncovered||0)+'</div><div class="k">أزرار بلا اختبار مرتبط</div></div>'
+          +'<div class="stat ok"><div class="v" dir="ltr">'+Number(bc.covered||0)+' / '+Number(bc.buttons||0)+'</div><div class="k">مغطّى / إجمالي</div></div></div>';
+      }
+    } catch (_) { h+='<div class="note" data-btn-coverage>تعذّر تحميل مصفوفة تغطية الأزرار.</div>'; }
 
     // حسب النوع
     h+=tableCard('🧩 حسب النوع (err_type)', tally(rows,'err_type'));
@@ -320,7 +330,7 @@ async function unlock(){
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b211"></script>
+<script src="gmt-whatsnew.js?v=20261215b212"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

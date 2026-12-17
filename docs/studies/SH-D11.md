@@ -43,6 +43,7 @@
 - الملفّات: `docs/الخطط/جرد_صفحات_الفحص.md` (جديد) · docs/الخطط/README.md
 - للقراءة: check.html · checks.html · central_inspector.html · guard_bots.html · guard_bots_19.html · test_board.html · system_tools.html · gmt-tools.js
 - الحجم: ص
+- منجز: ✅ 20261215b212 (الخارجي GMT-DLV-0050-r1 · راجعته الجلسة B)
 - الخطوات:
   1. أنشئ `docs/الخطط/جرد_صفحات_الفحص.md` وأضف له رابطاً بسطر جديد بـ`docs/الخطط/README.md`.
   2. لكلّ صفحة من الست: ماذا تفحص (قائمة فحوصها بأسمائها) · مصدر البيانات (جدول/Edge) · من يفتحها · هل هي مكرّرة بأخرى (نسبة تقريبية).

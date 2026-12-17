@@ -31,16 +31,16 @@
       headers: { apikey: db.key, Authorization: 'Bearer ' + db.key, 'Content-Type': 'application/json', Prefer: 'return=representation' }
     }).then(function (r) { return r.text().then(function (t) { var j = null; try { j = t ? JSON.parse(t) : null; } catch (_) {} if (!r.ok) { var e = new Error((j && (j.message || j.hint)) || ('HTTP ' + r.status)); e.status = r.status; throw e; } return j; }); });
   }
-  function index(rows) { BY = {}; (rows || []).forEach(function (c) { if (!c || c.voided) return; (BY[c.warranty_short_id] = BY[c.warranty_short_id] || []).push(c); }); Object.keys(BY).forEach(function (k) { BY[k].sort(function (a, b) { return String(a.received_at).localeCompare(String(b.received_at)) || (a.id - b.id); }); }); }
+  function index(rows) { BY = {}; (rows || []).forEach(function (c) { if (!c || c.voided) return; (BY[c.warranty_short_id] = BY[c.warranty_short_id] || []).push(c); }); Object.keys(BY).forEach(function (k) { BY[k].sort(function (a, b) { return String(b.received_at || '').localeCompare(a.received_at || '') || ((Number(b.id) || 0) - (Number(a.id) || 0)); }); /* (SH-D16c) الأحدث فوق */ }); }
   function load(o) {
     DB = o || DB; if (!DB) return Promise.resolve();
     var q = 'warranty_claims?select=*&voided=not.is.true&order=id.asc';   /* (ARC-MD-06#19) كلّها صفحةً صفحة — السقف 1000 كان يُخفي الاستعمال السابق للكفالة */
     return (window.GMTFetchAll ? window.GMTFetchAll(function (p) { return req('GET', p); }, q) : req('GET', q + '&limit=10000')).then(function (r) { index(r); READY = true; ERR = ''; }, function (e) { READY = false; ERR = e.message || String(e); });
   }
-  function used(sid) { return (BY[sid] || []).filter(function (c) { return c.consumed; })[0] || null; }
+  function used(sid) { var u = (BY[sid] || []).filter(function (c) { return c.consumed; }); return u[u.length - 1] || null; }   /* (SH-D16c) index صار «الأحدث أولاً» ⇒ «المستعمَل» يبقى الأقدم كما كان */
   function badge(sid) {
     var l = BY[sid] || []; if (!l.length) return '';
-    var u = used(sid), last = l[l.length - 1];
+    var u = used(sid), last = l[0]; /* (SH-D16c) index مرتب بالأحدث أولاً */
     if (u) return '<span class="px-2 py-1 rounded text-xs font-bold" style="background:#ede9fe;color:#5b21b6" data-wc-badge title="' + esc(RES[u.resolution] || '') + ' · ' + esc(dmy(u.received_at)) + '">🛠 استُخدم الضمان · ' + esc(RES[u.resolution] || '') + '</span>';
     return '<span class="px-2 py-1 rounded text-xs font-bold" style="background:#fef3c7;color:#92400e" data-wc-badge>🛠 ' + esc(RES[last.resolution] || 'قيد الفحص') + '</span>';
   }

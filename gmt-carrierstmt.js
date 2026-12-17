@@ -46,7 +46,7 @@
       if (b === 'transit') c.transit = r2(c.transit + a); else if (b === 'awaiting') c.awaiting = r2(c.awaiting + a); else if (b === 'collected') c.collected = r2(c.collected + a); else c.returned++;
       c.rows.push({ id: o.id, serial: o.serial_code || o.order_number || ('#' + o.id), name: o.name || '', tracking: o.tracking_number || '', at: String(o.shipped_at || o.created_at || '').slice(0, 10), amount: a, fee: f, retFee: rf, bucket: b });
     });
-    var companies = Object.keys(C).map(function (k) { var c = C[k]; c.rows.sort(function (x, y) { return x.at < y.at ? 1 : -1; }); return c; }).sort(function (a, b) { return b.awaiting - a.awaiting || b.amount - a.amount; });
+    var companies = Object.keys(C).map(function (k) { var c = C[k]; c.rows.sort(function (a, b) { return String(b.at || '').localeCompare(a.at || ''); }); /* (SH-D16c) الأحدث فوق */ return c; }).sort(function (a, b) { return b.awaiting - a.awaiting || b.amount - a.amount; });
     var totals = companies.reduce(function (t, c) { ['n', 'amount', 'transit', 'awaiting', 'collected', 'returned', 'retFees', 'fees'].forEach(function (k) { t[k] = r2((t[k] || 0) + c[k]); }); return t; }, {});
     return { companies: companies, totals: totals };
   }

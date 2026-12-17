@@ -72,6 +72,7 @@
 - الملفّات: gmt-porecords.js · gmt-wclaims.js · gmt-scanrecv.js · gmt-carrierstmt.js · tests/harness/t_charter_audit_fix.js
 - للقراءة: tools/charter_audit.py · docs/تقييم_الأدوات_بالدستور.md · docs/دستور_الأداة_الجديدة.md · tests/harness/h.js · tests/harness/README.md
 - الحجم: ص
+- منجز: ✅ 20261215b212 (الخارجي GMT-DLV-0050-r1 · راجعته الجلسة B)
 - للجلسة: —
 - الخطوات:
   1. بكلّ ملفّ دوّر على دالّة رسم القائمة الرئيسيّة (`render`/`paint`/`list` اللي بتعمل `.map(` على السجلّات وبتكتب HTML) — بدّك الأسطر قبل `.map` بدون ترتيب.

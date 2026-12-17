@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "created_from": "gmt-v20261215b211",
+  "policy": "fail only when uncovered buttons increase; reductions request baseline refresh",
+  "summary": {
+    "buttons": 1325,
+    "covered": 498,
+    "uncovered": 827,
+    "pct": 37.6
+  }
+}

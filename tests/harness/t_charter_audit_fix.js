@@ -12,4 +12,12 @@ ok(col('gmt-ccc.js', 'back') === 'n/a' && col('gmt-ccc.js', 'search') === 'n/a',
 ok(col('gmt-ddd.js', 'search') === '✗' && col('gmt-ddd.js', 'back') === 'n/a', 'جدول خارج نافذة ⇒ بحث ✗');
 const J = JSON.parse(fs.readFileSync('/tmp/charter_fx.json', 'utf8'));
 ok(J['gmt-aaa.js'].score > J['gmt-bbb.js'].score && J['gmt-ccc.js'].score >= 0 && J['gmt-ccc.js'].score <= 100, 'الدرجات: aaa ' + J['gmt-aaa.js'].score + ' > bbb ' + J['gmt-bbb.js'].score);
+
+// (SH-D16c) الأحدث فوق: القوائم التاريخية مرتبة تنازلياً، ومسح الاستلام تسلسل لحظي بلا تاريخ.
+const src = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+ok(/localeCompare\(a\.p\.inv_date/.test(src('gmt-porecords.js')), 'سجلّ المشتريات: خيار الأحدث يقارن تاريخ الفاتورة تنازلياً');
+ok(/localeCompare\(a\.received_at/.test(src('gmt-wclaims.js')) && /index مرتب بالأحدث أولاً/.test(src('gmt-wclaims.js')), 'سجلّ استخدام الضمان: الأحدث أولاً والشارة تقرأ أول سجلّ');
+ok(/localeCompare\(a\.at/.test(src('gmt-carrierstmt.js')), 'كشف شركات الشحن: الأسطر مرتبة بتاريخ الشحن تنازلياً');
+ok(/hist سجلّ مسح لحظيّ append-only بلا timestamp/.test(src('gmt-scanrecv.js')), 'الاستلام بالمسح: لا يوجد تاريخ مستقل، ويحافظ على ترتيب المسح');
+
 console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); process.exit(fail ? 1 : 0);

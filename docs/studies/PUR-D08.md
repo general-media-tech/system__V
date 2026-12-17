@@ -31,6 +31,7 @@ C1143: «لا تتخبّى شي: الكميات بالفاتورة أقلّ من
 - الملفّات: `gmt-pocompare.js` (جديد) · tests/harness/t_pocompare_core.js
 - للقراءة: gmt-poitem.js · gmt-xlmap.js · gmt-apierr.js · tests/harness/t_apierr_core.js · tests/harness/README.md
 - الحجم: و
+- منجز: ✅ 20261215b212 (الخارجي GMT-DLV-0050-r1 · راجعته الجلسة B)
 - للجلسة: —
 - الخطوات:
   1. ملفّ UMD نقيّ (بلا DOM/شبكة) على نمط `gmt-apierr.js`: `global.GMTPoCompare = { parse, compare, norm }` + `module.exports` للاختبار بـnode.
@@ -79,6 +80,7 @@ C1143: «لا تتخبّى شي: الكميات بالفاتورة أقلّ من
 - الملفّات: `gmt-pohealth.js` (جديد) · tests/harness/t_pohealth_core.js
 - للقراءة: gmt-poreports.js · gmt-popay.js · gmt-porecords.js · gmt-poitem.js · tests/harness/t_apierr_core.js · tests/harness/README.md
 - الحجم: ص
+- منجز: ✅ 20261215b212 (الخارجي GMT-DLV-0050-r1 · راجعته الجلسة B)
 - للجلسة: —
 - الخطوات:
   1. UMD نقيّ: `GMTPoHealth.compute(purchases, payments, opts)` ⇒ `{ noSupplier, unlinkedItems, latePayments, arrivedNoReceive, missingCost, asOf }` — أعداد صحيحة فقط (لا مبالغ): فواتير بلا مورّد · بنود بلا ربط بمنتج · دفعات متأخّرة (استحقاق < اليوم وغير مدفوعة) · «واصلة بلا استلام» (حالة وصلت وما انسجّل استلام) · بنود بكلفة ناقصة (٠/فاضية).

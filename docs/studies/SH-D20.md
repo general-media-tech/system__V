@@ -30,6 +30,7 @@
 - الملفّات: tests/harness/t_unit_product-edit.js
 - للقراءة: gmt-product-edit.js · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_apierr_core.js · tests/harness/t_modal_contract.js
 - الحجم: ص
+- منجز: ✅ 20261215b212 (الخارجي GMT-DLV-0050-r1 · راجعته الجلسة B)
 - للجلسة: —
 - الخطوات:
   1. لكلّ ملفّ من «للقراءة» (بالترتيب) اقرأ التعليق الافتتاحي والـAPI المُصدَّر (`window.GMTxxx = {…}` أو ما بيعرّفه على `window`) واكتب اختباراً بـ`tests/harness/t_unit_<اسم الملفّ بلا gmt- وبلا .js>.js` على نمط `t_modal_contract.js`: `H.open('<صفحة بتحمّله>', { init: H.ADMIN_INIT, wait: 3000 })` أو حقن `<script src="<الملفّ>">` بصفحة خفيفة (مثل `quote.html`) ثمّ `pg.evaluate`.

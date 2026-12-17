@@ -49,8 +49,7 @@
       if (f === 'nosup' && String(p.supplier || '').trim()) return;
       out.push({ p: p, s: s, why: why });
     });
-    var t = function (x) { return new Date(x.p.inv_date || x.p.created_at || 0).getTime() || 0; };
-    var srt = { 'new': function (a, b) { return t(b) - t(a); }, old: function (a, b) { return t(a) - t(b); }, value: function (a, b) { return b.s.value - a.s.value; }, owed: function (a, b) { return b.s.remaining - a.s.remaining; } }[opt.sort || 'new'];
+    var srt = { 'new': function (a, b) { return String(b.p.inv_date || b.p.created_at || '').localeCompare(a.p.inv_date || a.p.created_at || ''); }, old: function (a, b) { return String(a.p.inv_date || a.p.created_at || '').localeCompare(String(b.p.inv_date || b.p.created_at || '')); }, value: function (a, b) { return b.s.value - a.s.value; }, owed: function (a, b) { return b.s.remaining - a.s.remaining; } }[opt.sort || 'new'];
     out.sort(srt);
     return out;
   }
