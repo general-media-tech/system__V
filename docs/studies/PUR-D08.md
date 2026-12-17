@@ -28,7 +28,7 @@ C1143: «لا تتخبّى شي: الكميات بالفاتورة أقلّ من
 
 ### PUR-D08a
 - العنوان: وحدة نقيّة `GMTPoCompare` — مقابلة نصّ رسالة بفاتورة (بلا واجهة) — **ينشئ الملفّ الجديد `gmt-pocompare.js`** + اختباره
-- الملفّات: tests/harness/t_pocompare_core.js
+- الملفّات: `gmt-pocompare.js` (جديد) · tests/harness/t_pocompare_core.js
 - للقراءة: gmt-poitem.js · gmt-xlmap.js · gmt-apierr.js · tests/harness/t_apierr_core.js · tests/harness/README.md
 - الحجم: و
 - للجلسة: —
@@ -76,7 +76,7 @@ C1143: «لا تتخبّى شي: الكميات بالفاتورة أقلّ من
 
 ### PUR-D08d
 - العنوان: وحدة نقيّة `GMTPoHealth` — أرقام «صحّة المشتريات» الخمسة (بلا واجهة) — **ينشئ الملفّ الجديد `gmt-pohealth.js`** + اختباره
-- الملفّات: tests/harness/t_pohealth_core.js
+- الملفّات: `gmt-pohealth.js` (جديد) · tests/harness/t_pohealth_core.js
 - للقراءة: gmt-poreports.js · gmt-popay.js · gmt-porecords.js · gmt-poitem.js · tests/harness/t_apierr_core.js · tests/harness/README.md
 - الحجم: ص
 - للجلسة: —

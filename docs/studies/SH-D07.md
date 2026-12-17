@@ -53,7 +53,7 @@
 
 ### SH-D07b
 - العنوان: حارس «لا تراجع» + عدّاد بالتقرير الأسبوعي — (ينشئ ملفّات جديدة: data/btn_coverage_baseline.json)
-- الملفّات: tests/harness/t_btn_coverage_guard.js · weekly_report.html
+- الملفّات: `data/btn_coverage_baseline.json` (جديد) · tests/harness/t_btn_coverage_guard.js · weekly_report.html
 - الحجم: ص
 - الخطوات:
   1. الحارس يشغّل `btn_coverage.py` ويقارن عدد «بلا تغطية» بالـbaseline: إن زاد ⇒ يفشل ويطبع الأزرار الجديدة؛ إن نقص ⇒ يطلب تحديث الـbaseline (رسالة فقط). البطاقة بالتقرير تقرأ `data/btn_coverage.json`.

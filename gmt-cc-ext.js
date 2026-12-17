@@ -116,7 +116,7 @@
     /* (B1657) KNOWHOW (اللي الجلسة بتعرفه) + أنماط تصحيحات المالك كاملة + فهرس الأزرار (لا تعيد ميزة موجودة) */
     specRead.concat(['gmt-core.js', 'docs/دليل_المنفّذ_الخارجي.md', 'docs/معايير_Claude_العادي.md', 'docs/أنماط_تصحيحات_المالك.md', 'gmt-btnindex.js']).concat((WS_CACHE[S.t.code] && WS_CACHE[S.t.code].tests) || []).forEach(function (f) { if (allowed.indexOf(f) < 0 && ref.indexOf(f) < 0) ref.push(f); });
     /* (A1766 · تسليم GMT-DLV-0034: «tests/harness/h.js غير موجود … لا يمكن تشغيل harness») أيّ اختبار بالحزمة ⇐ محرّك الاختبارات معه للقراءة، وإلّا العامل ما بيقدر يشغّل ولا اختبار */
-    if (allowed.concat(ref).some(function (f) { return /^tests\/harness\/t_/.test(f); })) ['tests/harness/h.js', 'tests/harness/mock.py', 'tests/harness/README.md'].forEach(function (f) { if (allowed.indexOf(f) < 0 && ref.indexOf(f) < 0) ref.push(f); });
+    if (allowed.concat(ref).some(function (f) { return /^tests\/harness\/t_/.test(f); })) ['tests/harness/h.js', 'tests/harness/mock.py', 'tests/harness/README.md', 'tests/harness/_net_guard.js', 'tests/harness/admin_fn.js', 'tests/harness/btn_snapshot.json', 'tests/harness/btn_removed.json'].forEach(function (f) { if (allowed.indexOf(f) < 0 && ref.indexOf(f) < 0) ref.push(f); });
     var created = new Date().toISOString();
     /* (B1668 «كل واحد باسم مختلف او رقم في الاسم متسلسل يدل على النسخة … يضل عنا ارشيف») رقم متسلسل: أعلى رقم بسجلّ المستودع وبهالجهاز + ١ */
     var id = 'GMT-PKG-' + nextNo(D) + '-' + S.key.replace(/^I-/, '').replace(/[^\w-]/g, '') + '-' + D.meta.head;

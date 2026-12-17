@@ -40,7 +40,7 @@
 
 ### SH-D11a
 - العنوان: جرد وظائف صفحات الفحص الست (وثيقة فقط) — ينشئ الوثيقة `docs/الخطط/جرد_صفحات_الفحص.md` ويربطها من README الخطط
-- الملفّات: docs/الخطط/README.md
+- الملفّات: `docs/الخطط/جرد_صفحات_الفحص.md` (جديد) · docs/الخطط/README.md
 - للقراءة: check.html · checks.html · central_inspector.html · guard_bots.html · guard_bots_19.html · test_board.html · system_tools.html · gmt-tools.js
 - الحجم: ص
 - الخطوات:

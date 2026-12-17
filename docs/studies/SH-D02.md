@@ -52,7 +52,7 @@
 
 ### SH-D02b
 - العنوان: `gmt-shell.js` — محمِّل يقرأ المانيفست ويحمّل السكربتات بالترتيب (Promise) + تجربة على صفحتين خلف علَم `?shell=1` — ينشئ `gmt-shell.js`
-- الملفّات: weekly_report.html · sales_log.html · tests/harness/t_shell_pilot.js
+- الملفّات: `gmt-shell.js` (جديد) · weekly_report.html · sales_log.html · tests/harness/t_shell_pilot.js
 - للقراءة: gmt-core.js · tests/harness/h.js
 - الحجم: و
 - الخطوات:

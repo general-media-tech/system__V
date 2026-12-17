@@ -45,7 +45,7 @@
 
 ### SH-D13b
 - العنوان: استخراج ٣ نوافذ نادرة من `inventory.html` لملفّات تُحمَّل عند الفتح — (ينشئ ملفّات جديدة: inv-bulkimg.js · inv-addcol.js · inv-<ثالثة>.js)
-- الملفّات: inventory.html · tests/harness/t_inv_lazy_modals.js
+- الملفّات: `inv-bulkimg.js` (جديد) · `inv-addcol.js` (جديد) · inventory.html · gmt-lazylib.js · tests/harness/t_inv_lazy_modals.js
 - للقراءة: inventory.html
 - الحجم: و
 - الخطوات:
