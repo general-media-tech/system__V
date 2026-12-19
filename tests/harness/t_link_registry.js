@@ -3,7 +3,7 @@ const H = require('./h.js');
 let bad = 0; const ok = (c, m) => { console.log((c ? '✅ ' : '❌ ') + m); if (!c) bad++; };
 (async () => {
   await H.seed();
-  const { browser, pg, errs } = await H.open('central_inspector.html', { w: 1200, h: 900, wait: 3000 });
+  const { browser, pg, errs } = await H.open('central_inspector.html#tab=links', { init: H.ADMIN_INIT, w: 1200, h: 900, wait: 3000 });
   // روابط مزروعة في نسخة اختبار (لا تُلمس ملفات المستودع): وهمي · مكسور · مرساة ناقصة · سليم
   const fake = '<a href="#">وهمي</a><a href="no_such_page.html">مكسور</a><a href="#nowhere">مرساة</a><a href="home.html">سليم</a><a href="#" onclick="go()">زر</a>';
   const L = await pg.evaluate(f => GMTLinkRegistry.linksOf('مزروع.html', '<html><body>' + f + '</body></html>').map(x => x.label + ':' + x.kind), fake);

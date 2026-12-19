@@ -554,7 +554,7 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(200, self.pw_rpc(fn, body or {}))
             if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum','gmt_store_tiers','gmt_ref_mine','gmt_ref_claim','gmt_ref_rewards','gmt_cart_ping','gmt_cart_reminders','gmt_store_me','gmt_coupon_attach','gmt_customer_coupons','gmt_story_claim','gmt_story_decide','gmt_story_grant') and not OPTS.get('no_coupon_fn'):
                 return self.reply(200, self.coupon_rpc(fn, body or {}))
-            if fn in ('gmt_stock_snapshot','gmt_stock_snapshot_void','gmt_stock_balance','gmt_stock_moves_list','gmt_stock_loss_classify','gmt_stock_pending_transfers','gmt_stock_close') and not OPTS.get('no_bal_fn'):
+            if fn in ('gmt_stock_snapshot','gmt_stock_snapshot_void','gmt_stock_balance','gmt_stock_moves_list','gmt_stock_loss_classify','gmt_stock_pending_transfers','gmt_stock_close','gmt_stocktake_post') and not OPTS.get('no_bal_fn'):
                 try: return self.reply(200, self.bal_rpc(fn, body or {}))
                 except ValueError as e: return self.reply(400, {'code': 'P0001', 'message': str(e)})
             if fn == 'gmt_product_relink' and not OPTS.get('no_relink_fn'):   # (INV-F04 · A1427) كالقاعدة tools/sql/a1427_product_relink.sql
@@ -761,6 +761,19 @@ class H(BaseHTTPRequestHandler):
                   'unclassified': len([x for x in loss if not x['loss_reason']]), 'pending_transfers': len(pend)}
             c = {'id': len(cl) + 1, 'closed_at': tsnap['taken_at'], 'label': b.get('p_label'), 'from_snapshot': fs['id'], 'to_snapshot': to['id'], 'closed_by': b.get('p_by'), 'note': b.get('p_note'), 'summary': sm, 'rows': rows, 'losses': loss, 'pending': pend, 'hash': 'abcdef1234'}
             cl.append(c); return {'id': c['id'], 'to_snapshot': to['id'], 'hash': c['hash'], 'summary': sm}
+        if fn == 'gmt_stocktake_post':   # (BAL-F05) يطابق دالّة القاعدة: قيد عجز/زيادة لكلّ فرع + رفض الترحيل المكرّر + مطابقة الملخّص
+            cl = tbl('gmt_stock_closings'); ent = tbl('gmt_stocktake_entries'); c = next((x for x in cl if str(x['id']) == str(b.get('p_closing'))), None)
+            if not c: raise ValueError('closing missing')
+            if any(str(e['closing_id']) == str(c['id']) for e in ent): raise ValueError('already posted')
+            per = {}
+            for r in c['rows']:
+                d = per.setdefault(r['branch_key'], {'sq': 0, 'sv': 0.0, 'oq': 0, 'ov': 0.0}); cp = float(r.get('cost_price') or 0)
+                d['sq'] += -min(r['settle_down'], 0); d['sv'] += -min(r['settle_down'], 0) * cp; d['oq'] += max(r['settle_up'], 0); d['ov'] += max(r['settle_up'], 0) * cp
+            net = 0.0
+            for bk, d in per.items():
+                if d['sv'] > 0: ent.append({'id': len(ent) + 1, 'closing_id': c['id'], 'branch_key': bk, 'entry_type': 'shortage', 'qty': d['sq'], 'value_usd': round(d['sv'], 2), 'effect_usd': -round(d['sv'], 2)}); net -= round(d['sv'], 2)
+                if d['ov'] > 0: ent.append({'id': len(ent) + 1, 'closing_id': c['id'], 'branch_key': bk, 'entry_type': 'overage', 'qty': d['oq'], 'value_usd': round(d['ov'], 2), 'effect_usd': round(d['ov'], 2)}); net += round(d['ov'], 2)
+            return {'closing': c['id'], 'entries': len([e for e in ent if e['closing_id'] == c['id']]), 'net_effect_usd': net}
         sid = str(b.get('p_snapshot')); s = next((x for x in snaps if str(x['id']) == sid), None)
         if not s: return []
         to = b.get('p_to') or '9999'

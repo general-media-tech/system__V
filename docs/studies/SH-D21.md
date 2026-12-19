@@ -30,7 +30,7 @@
 - الملفّات: tests/harness/t_btn_inventory_a.js
 - للقراءة: inventory.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_inventory_a.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -50,7 +50,7 @@
 - الملفّات: tests/harness/t_btn_inventory_b.js
 - للقراءة: inventory.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_inventory_b.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -70,7 +70,7 @@
 - الملفّات: tests/harness/t_btn_inventory_c.js
 - للقراءة: inventory.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_inventory_c.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -90,7 +90,7 @@
 - الملفّات: tests/harness/t_btn_inventory_d.js
 - للقراءة: inventory.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_inventory_d.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -110,7 +110,7 @@
 - الملفّات: tests/harness/t_btn_orders_e.js
 - للقراءة: orders.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_orders_e.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -130,7 +130,7 @@
 - الملفّات: tests/harness/t_btn_orders_f.js
 - للقراءة: orders.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_orders_f.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -150,7 +150,7 @@
 - الملفّات: tests/harness/t_btn_orders_g.js
 - للقراءة: orders.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_orders_g.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -170,7 +170,7 @@
 - الملفّات: tests/harness/t_btn_pos_h.js
 - للقراءة: pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_pos_h.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -190,7 +190,7 @@
 - الملفّات: tests/harness/t_btn_pos_i.js
 - للقراءة: pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_pos_i.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -210,7 +210,7 @@
 - الملفّات: tests/harness/t_btn_pos_j.js
 - للقراءة: pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_pos_j.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -230,7 +230,7 @@
 - الملفّات: tests/harness/t_btn_admin_pos_k.js
 - للقراءة: admin_pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_admin_pos_k.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -250,7 +250,7 @@
 - الملفّات: tests/harness/t_btn_admin_pos_l.js
 - للقراءة: admin_pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_admin_pos_l.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -270,7 +270,7 @@
 - الملفّات: tests/harness/t_btn_admin_pos_m.js
 - للقراءة: admin_pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_admin_pos_m.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -290,7 +290,7 @@
 - الملفّات: tests/harness/t_btn_purchase_n.js
 - للقراءة: purchase.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_purchase_n.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -310,7 +310,7 @@
 - الملفّات: tests/harness/t_btn_purchase_o.js
 - للقراءة: purchase.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_purchase_o.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -330,7 +330,7 @@
 - الملفّات: tests/harness/t_btn_center_p.js
 - للقراءة: center.html · admin_store.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_center_p.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -352,7 +352,7 @@
 - الملفّات: tests/harness/t_btn_admin_site_q.js
 - للقراءة: admin_site.html · home.html · مركز_القيادة.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_admin_site_q.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -376,7 +376,7 @@
 - الملفّات: tests/harness/t_btn_guarantee_r.js
 - للقراءة: guarantee.html · bridge.html · quote.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_guarantee_r.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -400,7 +400,7 @@
 - الملفّات: tests/harness/t_btn_system_tools_s.js
 - للقراءة: system_tools.html · checks.html · scanner.html · إدارة_الإشعارات.html · الأمان_والمستخدمون.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_system_tools_s.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -428,7 +428,7 @@
 - الملفّات: tests/harness/t_btn_admin_sovereign_t.js
 - للقراءة: admin_sovereign.html · ما_يجب_شراؤه.html · backup.html · guarantee_admin.html · sales_log.html · مركز_الإشعارات.html · central_inspector.html · guard_bots.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_admin_sovereign_t.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -462,7 +462,7 @@
 - الملفّات: tests/harness/t_btn_morning_u.js
 - للقراءة: morning.html · weekly_report.html · أدمن_التوظيف.html · أماكن_الوصول.html · مراجعة_الأسعار_والمشتريات.html · deal.html · guard_bots_19.html · labels.html · preview_ui2.html · العروض_والتسعير.html · المنتجات.html · تفعيل_عقل_النظام.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: و
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_morning_u.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
@@ -504,7 +504,7 @@
 - الملفّات: tests/harness/t_btn_misc_v.js
 - للقراءة: زبائن_المتجر.html · مستودع.html · passwords.html · أداة_التسويات.html · ردود_سريعة.html · طلبات_غير_متوفرة.html · deploy_plan.html · plan.html · user_guide.html · خريطة_الطريق.html · دليل_التوافقيات_والمواصفات.html · سلة_المحذوفات.html · شو_الجديد.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
 - الحجم: ص
-- للجلسة: —
+- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
 - الخطوات:
   1. اكتب اختباراً واحداً `tests/harness/t_btn_misc_v.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).

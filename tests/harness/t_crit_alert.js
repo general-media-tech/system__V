@@ -27,6 +27,18 @@ const boom = (pg, m) => pg.evaluate(m => { setTimeout(() => { throw new Error(m)
   ok(o.relay.length === 5, 'حدّ ٥ تنبيهات في الساعة للجهاز ← ' + o.relay.length);
   await o.browser.close();
 
+  // (NOTIF-F04) «شبكة» حرج: ما بيتبعت لمّا ينقطع مرّتين، وبيتبعت لمّا يتكرّر ٣ مرّات على نفس الطلب
+  o = await page('morning.html');
+  await o.ctx.route('**/rest/v1/zz_net_test*', r => r.abort());
+  const netFail = () => o.pg.evaluate(() => fetch('https://tupldwylzrkjzqtaiscv.supabase.co/rest/v1/zz_net_test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => 0));
+  await netFail(); await netFail(); await o.pg.waitForTimeout(900);
+  ok(o.relay.length === 0, 'شبكة حرج ×٢ ⇒ لا تنبيه ← ' + o.relay.length);
+  await netFail(); await o.pg.waitForTimeout(900);
+  ok(o.relay.length === 1 && /شبكة/.test(o.relay[0] || ''), 'شبكة حرج ×٣ على نفس الطلب ⇒ تنبيه واحد ← ' + o.relay.length);
+  await netFail(); await netFail(); await o.pg.waitForTimeout(900);
+  ok(o.relay.length === 1, 'التكرار بعدها ما بيعيد التنبيه (حدّ مرّة/ساعة للنوع) ← ' + o.relay.length);
+  await o.browser.close();
+
   // مفتاح الإيقاف
   await H.call('/rest/v1/gmt_settings', { key: 'gmt_crit_alert_off', value: '1' });
   o = await page('morning.html');

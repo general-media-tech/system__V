@@ -13,7 +13,7 @@ const H = require('./h.js');
   await H.call('/rest/v1/invoice_items', { invoice_id: inv[0].id, product_name: 'x', qty: 1, unit_price: 100, total: 100 });
   let bad = 0; const ok = (c, m) => { console.log((c ? '✅ ' : '❌ ') + m); if (!c) bad++; };
 
-  const { browser, pg, errs } = await H.open('checks.html', { w: 1200, h: 900, wait: 3500 });
+  const { browser, pg, errs } = await H.open('checks.html?embed=1', { w: 1200, h: 900, wait: 3500 });
   const urls = [];
   pg.on('request', r => { if (/\/rest\/v1\//.test(r.url())) urls.push(decodeURIComponent(r.url())); });
   await pg.route('**/rest/v1/gmt_manual_debts*', r => r.fulfill({ status: 400, contentType: 'application/json', body: '{"code":"42703","message":"column x does not exist"}' }));

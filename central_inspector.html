@@ -65,6 +65,10 @@ window.GMT_INTERNAL = 1;</script>
     #gmt-inspect-hub iframe{display:none;width:100%;height:100%;border:0;background:#f5f6f8}
     #gmt-inspect-hub iframe.on{display:block}
     #gmt-inspect-hub .ih-denied{display:none;margin:18px;padding:18px;background:#fff;border:1px solid #fecaca;border-radius:14px;color:#991b1b;font-weight:800}
+    /* تبويب «سجلّ الروابط» = محتوى هذه الصفحة الأصلي: الغلاف يتقلّص لشريط علوي فقط */
+    #gmt-inspect-hub.ih-links{inset:0 0 auto 0;background:transparent;pointer-events:none}
+    #gmt-inspect-hub.ih-links .ih-head{pointer-events:auto}
+    #gmt-inspect-hub.ih-links .ih-view,#gmt-inspect-hub.ih-links .ih-denied{display:none!important}
     @media(max-width:520px){#gmt-inspect-hub .ih-head{padding:8px}#gmt-inspect-hub .ih-tab{flex:1;min-width:calc(50% - 6px);padding:9px 5px;font-size:12px}}
   </style>
   <div class="ih-head"><div class="ih-title">🔬 مركز الفحص الموحد — GMT</div><div class="ih-tabs" role="tablist" aria-label="أقسام الفحص">
@@ -72,6 +76,7 @@ window.GMT_INTERNAL = 1;</script>
     <button class="ih-tab" data-tab="full" role="tab">فحص شامل</button>
     <button class="ih-tab" data-tab="guard" role="tab">حماية</button>
     <button class="ih-tab" data-tab="lab" role="tab">تجريب</button>
+    <button class="ih-tab" data-tab="links" role="tab">سجلّ الروابط</button>
   </div></div>
   <div class="ih-denied" data-denied>هذه الصفحة مخصّصة للأدمن فقط. سجّل دخولك بحساب أدمن لفتح مركز الفحص.</div>
   <div class="ih-view">
@@ -82,13 +87,17 @@ window.GMT_INTERNAL = 1;</script>
   </div>
 </div>
 <script>
+/* التحقّق من الأدمن لازم بعد ما يتحمّل gmt-core.js (GMTRole) — وإلّا يطلع «للأدمن فقط» لكلّ الناس */
 (function(){
+  function boot(){
   var hub=document.getElementById('gmt-inspect-hub'); if(!hub)return;
   var admin=false; try{admin=!!(window.GMTRole&&GMTRole.isAdmin&&GMTRole.isAdmin());}catch(_){}
   if(!admin){hub.querySelector('[data-denied]').style.display='block';hub.querySelector('.ih-view').style.display='none';hub.querySelector('.ih-tabs').style.display='none';return;}
-  function current(){var m=/tab=(diag|full|guard|lab)/.exec(location.hash||'');return m?m[1]:'diag';}
+  function current(){var m=/tab=(diag|full|guard|lab|links)/.exec(location.hash||'');return m?m[1]:'diag';}
   function show(k,writeHash){
-    if(!/^(diag|full|guard|lab)$/.test(k))k='diag';
+    if(!/^(diag|full|guard|lab|links)$/.test(k))k='diag';
+    hub.classList.toggle('ih-links',k==='links');
+    document.body.style.paddingTop=(k==='links'?(hub.querySelector('.ih-head').offsetHeight+6)+'px':'');
     hub.querySelectorAll('[data-tab]').forEach(function(b){b.setAttribute('aria-selected',b.getAttribute('data-tab')===k?'true':'false');});
     hub.querySelectorAll('[data-tab-frame]').forEach(function(f){var on=f.getAttribute('data-tab-frame')===k;f.classList.toggle('on',on);if(on&&!f.src)f.src=f.getAttribute('data-src');});
     var f=hub.querySelector('[data-tab-frame="'+k+'"]');if(f&&!f.getAttribute('src'))f.setAttribute('src',f.getAttribute('data-src'));
@@ -97,6 +106,8 @@ window.GMT_INTERNAL = 1;</script>
   hub.addEventListener('click',function(e){var b=e.target.closest('[data-tab]');if(b)show(b.getAttribute('data-tab'),true);});
   window.addEventListener('hashchange',function(){show(current(),false);});
   show(current(),false);
+  }
+  if(document.readyState==='complete')boot();else window.addEventListener('load',boot);
 })();
 </script>
 
@@ -127,7 +138,7 @@ window.GMT_INTERNAL = 1;</script>
   <script src="gmt-ask.js?v=20261212a94" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-notify.js?v=20261206a51" defer></script>
-  <script src="gmt-staff.js?v=20261215b215"></script>
+  <script src="gmt-staff.js?v=20261215b221"></script>
 
 <header>
   <h1>🔬 مركز الفحص الشامل</h1>
@@ -590,7 +601,7 @@ window.GMT_INTERNAL = 1;</script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b215"></script>
+<script src="gmt-whatsnew.js?v=20261215b221"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

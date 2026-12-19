@@ -4046,7 +4046,12 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
   function add(sev, type, msg, detail, url) {
     const key = type + '|' + String(msg).slice(0, 60);
     const dup = errors.find((e) => e._k === key && Date.now() - e.ts < 60000);
-    if (dup) { dup.count = (dup.count || 1) + 1; persist(); paint(); return; }
+    if (dup) {
+      dup.count = (dup.count || 1) + 1; persist(); paint();
+      /* (NOTIF-F04) «شبكة» حرج تكرّر ٣ مرّات على نفس الطلب خلال دقيقة ⇒ تنبيه المالك (مرّة وحدة؛ الحدود الساعيّة بـalertOwner) */
+      if (sev === 'crit' && dup.type === 'شبكة' && dup.count === 3) alertOwner(dup);
+      return;
+    }
 
     const rec = {
       _k: key, ts: Date.now(), t: now(), sev, type,
@@ -4084,7 +4089,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
   }
   async function alertOwner(rec) {
     try {
-      if (!window.GMT_INTERNAL || rec.training || rec.type === 'شبكة') return;
+      if (!window.GMT_INTERNAL || rec.training || (rec.type === 'شبكة' && !(rec.count >= 3))) return;   /* (NOTIF-F04) «شبكة» فقط إن تكرّرت ٣ مرّات على نفس الطلب */
       /* (TASK-A0579 · المالك seq 977 — ٣ تنبيهات «خطأ حرج · أدمن المتجر» جاءت من متصفّحٍ آليّ (أدوات Claude على الموقع الحيّ: قراءةٌ بعمودٍ خاطئ
          · العقل ردّ 503 أثناء توليد الأسماء البديلة) لا من موظّف) ⇒ المتصفّح الآليّ على الموقع الحيّ لا يرسل تنبيه هاتف. الاختبارات (localhost) كما هي. */
       try { if (navigator.webdriver && /github\.io$/i.test(location.hostname)) return; } catch (_) {}
@@ -4099,7 +4104,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
       const G = window.GMT_TELEGRAM || {}, C = window.GMT_CONFIG || {};
       const chat = window.TELEGRAM_CHAT_ID || C.TELEGRAM_CHAT_ID || G.chat || '-1003870992994';
       const e = (s) => String(s || '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-      const text = '🚨 <b>خطأ حرج أثناء العمل</b>\n' +
+      const text = '🚨 <b>خطأ حرج أثناء العمل</b>' + (rec.type === 'شبكة' ? ' <i>(شبكة · تكرّر ' + rec.count + '×)</i>' : '') + '\n' +
         e(rec.page || document.title) + (rec.user ? ' · ' + e(rec.user) : '') + (rec.branch ? ' · ' + e(rec.branch) : '') + '\n' +
         '──────────\n' + e(rec.type) + ': ' + e(String(rec.msg).slice(0, 300)) +
         (rec.detail ? '\n<code>' + e(String(rec.detail).slice(0, 300)) + '</code>' : '') +

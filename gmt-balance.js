@@ -276,9 +276,11 @@
       say('⏳ عم ينقفل…');
       var r = await rest('POST', 'rpc/gmt_stock_close', { p_snapshot: S.snap.id, p_label: lbl, p_by: ctx.operator || 'الأدمن', p_note: warn.length ? 'ساعة الإقفال: ' + warn.join(' · ') : null });
       audit('stock_close', lbl + ' · من «' + S.snap.label + '»' + (warn.length ? ' · ' + warn.join(' · ') : ''));
+      /* (BAL-F05) قيود الجرد: خسارة المخزون بند منفصل (غير نقدي ⇐ ما بتلمس الصندوق ولا الربح النقدي) — بتنرحّل بعد الإقفال؛ فشلها ما بيلغي الإقفال */
+      var stk = ''; try { var pr = await rest('POST', 'rpc/gmt_stocktake_post', { p_closing: r && r.id, p_by: ctx.operator || 'الأدمن' }); stk = ' · 🧾 ' + (pr && pr.entries || 0) + ' قيد جرد (صافي ' + money(pr && pr.net_effect_usd) + ')'; audit('stocktake_post', lbl + ' · ' + JSON.stringify(pr || {})); } catch (e) { stk = ' · ⚠️ قيود الجرد ما انرحّلت: ' + String(e && e.message || e).slice(0, 80); }
       await loadSnaps(r && r.to_snapshot); S.tab = 'arch'; root.querySelectorAll('[data-t] [data-tab]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-tab') === 'arch'); });
       await loadBal(); var m = r && r.summary || {};
-      say('🔒 انقفلت «' + lbl + '»: عجز ' + fmt(m.short_qty) + ' قطعة (' + money(m.short_value) + ') · زيادة ' + fmt(m.over_qty) + ' — والفترة الجاية بلشت من الختاميّة');
+      say('🔒 انقفلت «' + lbl + '»: عجز ' + fmt(m.short_qty) + ' قطعة (' + money(m.short_value) + ') · زيادة ' + fmt(m.over_qty) + ' — والفترة الجاية بلشت من الختاميّة' + stk);
     });
     $('[data-void]').onclick = guard(async function () {
       if (!S.snap) return;

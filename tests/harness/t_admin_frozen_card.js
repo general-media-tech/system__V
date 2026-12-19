@@ -14,7 +14,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     const gr = () => [...document.querySelectorAll('.overview-grid')].map(e => e.innerHTML).join(''); const html = gr(); const m = /مجمَّد/.test(html) && /بانتظار الاستلام/.test(html), v = /945\.00\$/.test(html);
     window.allInvoices = [Object.assign({}, base, { id: 'a2', total: 100, paid_amount: 100, sale_type: 'نقدي' })];
     renderOverview(); await sleep(300);
-    return { shown: m && v, hiddenWhenNone: !/مجمَّد/.test(gr()) };
+    return { shown: m && v, hiddenWhenNone: !document.getElementById('ov-frozen') };
   });
   ok(!r.err, 'renderOverview بلا خطأ ' + (r.err || ''));
   ok(r.shown, 'البطاقة ظاهرة بـ945$');

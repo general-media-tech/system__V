@@ -55,6 +55,7 @@
 - للجلسة: —
 
 ### SH-D11b
+- منجز: ✅ 20261215b217 (الخارجي GMT-DLV-0052-0054-r1 + إكمال جلسة C1: D08n=13 موضعاً بـgmt-euparcels.js · D11b=روابط الأدوات القديمة تعمل بالـredirect المقصود + تبويب سجلّ الروابط · D16d=gmt-quotes.js وحدة بيانات بلا قائمة فلا بطاقات)
 - العنوان: تحويل الصفحات القديمة إلى المركز (redirect بلا حذف)
 - الملفّات: checks.html · check.html · guard_bots.html · guard_bots_19.html · test_board.html · central_inspector.html · tests/harness/t_inspect_hub.js
 - الحجم: و

@@ -123,6 +123,9 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(cl.summary && cl.summary.short_qty === 2 && cl.summary.unclassified === 1 && cl.summary.pending_transfers === 1 && /عجز بلا سبب/.test(cl.note || ''), 'النتيجة الثابتة: عجز 2 · 1 بلا سبب · 1 نقل معلّق (ومكتوبة بملاحظة الإقفال)');
   const after = await pg.evaluate(() => ({ sel: document.querySelector('#gmt-bal [data-s]').value, tab: document.querySelector('#gmt-bal [data-tab].on').getAttribute('data-tab'), t: document.getElementById('gmt-bal').innerText, msg: document.querySelector('#gmt-bal [data-msg]').textContent }));
   ok(after.sel === String(cl.to_snapshot) && after.tab === 'arch' && /انقفلت «ختامي ٢٠٩٩»/.test(after.msg), 'بعد الإقفال: الموازنة صارت من الختاميّة (بداية الفترة الجاية) + تبويب الإقفالات + رسالة');
+  const en = d4.gmt_stocktake_entries || [];   // (BAL-F05) الإقفال بيرحّل قيود الجرد: خسارة مخزون بند منفصل = ملخّص الإقفال
+  ok(en.length >= 1 && en.every(e => e.closing_id === cl.id) && Math.round(en.reduce((t, e) => t + e.effect_usd, 0)) === -120 && en.some(e => e.entry_type === 'shortage' && e.effect_usd < 0), 'BAL-F05: قيد جرد «عجز» بأثر سالب = ملخّص الإقفال (−120$)');
+  ok(/قيد جرد/.test(after.msg), 'BAL-F05: رسالة الإقفال بتذكر قيود الجرد');
   ok(/عجز 2 قطعة · 120\$/.test(after.t) && /1 عجز بلا سبب ساعة الإقفال/.test(after.t), '🗄️ بطاقة الإقفال: العجز بالقيمة + اللي كان ناقص ساعتها');
   await pg.click('#gmt-bal [data-arx]'); await pg.waitForTimeout(500);
   let dlf = await pg.evaluate(() => document.getElementById('gmt-bal')._lastDl || {});

@@ -7,6 +7,8 @@ const GLOBAL = "GMTStudio";
   await H.seed();
   const opened = await H.open(PAGE, { init: H.ADMIN_INIT, wait: 3500, w: 1366, h: 900, mobile: false });
   const { browser, pg, errs } = opened;
+  const MOCK_NOISE = /Failed to load resource: the server responded with a status of (404|406)/; /* ضجيج القاعدة الوهمية/الخطّ الخارجي المحجوب — مو خطأ وحدة */
+  for (let i = errs.length - 1; i >= 0; i--) if (MOCK_NOISE.test(String(errs[i]))) errs.splice(i, 1);
   const checks = [];
   const check = (name, ok, detail) => checks.push({ name, ok: !!ok, detail: detail || '' });
   try {
