@@ -34,6 +34,10 @@
      v (رقم الدفعة) · t (العنوان) · d (شو صار) · w (ليش — العطل الذي أُصلح)
      pages (الصفحات المعنيّة · فارغة = الكلّ) · tag (نوع البند) */
   var NEWS = [
+    /* دفعة gmt-v20261215b223 (جلسة DPD/المكوّنات) */
+    { v: 929, tag: 'تحسين', at: '2026-12-19T15:45:06Z', t: 'فاتورة أوروبا: تلميح «تكاليف نقل» لتكت DPD', pages: ['purchase.html'],
+      d: '• خانة «تكاليف نقل $» بفواتير أوروبا: تلميح «شحن داخلي داخل أوروبا (تكت DPD) — أجور شحن الفاتورة كاملة»\n• تحديث ٤ صفحات مشاركة منتجات',
+      w: 'طلب المالك' },
     /* دفعة gmt-v20261215b222 (الجلسة A) */
     { v: 928, tag: 'إصلاح', at: '2026-12-19T12:01:19Z', t: 'تنبيه الأخطاء الحرجة على تيليغرام: إعادة محاولة عند الفشل العابر', pages: ['admin_pos.html', 'admin_site.html', 'admin_sovereign.html', 'admin_store.html', 'backup.html', 'bridge.html', 'center.html', 'central_inspector.html', 'check.html', 'checks.html', 'deal.html', 'deploy_plan.html', 'guarantee.html', 'guarantee_admin.html', 'guard_bots.html', 'guard_bots_19.html', 'home.html', 'inventory.html', 'labels.html', 'morning.html', 'orders.html', 'passwords.html', 'plan.html', 'pos.html', 'purchase.html', 'quote.html', 'sales_log.html', 'scanner.html', 'search.html', 'site.html', 'store.html', 'system_tools.html', 'test_board.html', 'track_order.html', 'user_guide.html', 'weekly_report.html', 'أداة_التسويات.html', 'أدمن_التوظيف.html', 'أماكن_الوصول.html', 'إدارة_الإشعارات.html', 'الأمان_والمستخدمون.html', 'الإدارة.html', 'العروض_والتسعير.html', 'المراجعة_المالية_الشاملة.html', 'المنتجات.html', 'تفعيل_عقل_النظام.html', 'دليل_التوافقيات_والمواصفات.html', 'ردود_سريعة.html', 'زبائن_المتجر.html', 'سجل_الأجهزة.html', 'سجل_العمليات.html', 'سلة_المحذوفات.html', 'طلبات_غير_متوفرة.html', 'ما_يجب_شراؤه.html', 'مراجعة_الأسعار_والمشتريات.html', 'مركز_الإشعارات.html', 'مركز_القيادة.html', 'مستودع.html'],
       d: '• لمّا يفشل الإرسال لتيليغرام فشل عابر (telegram unreachable) النظام بيعيد المحاولة مرّة بعد ٥ ثواني بدل ما يضيع التنبيه ساعة كاملة',
