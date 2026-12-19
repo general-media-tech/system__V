@@ -34,6 +34,10 @@
      v (رقم الدفعة) · t (العنوان) · d (شو صار) · w (ليش — العطل الذي أُصلح)
      pages (الصفحات المعنيّة · فارغة = الكلّ) · tag (نوع البند) */
   var NEWS = [
+    /* دفعة gmt-v20261215b225 (الجلسة A) */
+    { v: 931, tag: 'إصلاح', at: '2026-12-19T15:53:10Z', t: 'العقل: يجاوب على أسئلة المشتريات والشحنات', pages: ['admin_pos.html', 'admin_site.html', 'admin_sovereign.html', 'admin_store.html', 'backup.html', 'bridge.html', 'center.html', 'central_inspector.html', 'check.html', 'checks.html', 'deal.html', 'deploy_plan.html', 'full_docs.html', 'guarantee.html', 'guarantee_admin.html', 'guard_bots.html', 'guard_bots_19.html', 'home.html', 'inventory.html', 'labels.html', 'orders.html', 'passwords.html', 'plan.html', 'pos.html', 'purchase.html', 'system_tools.html', 'test_board.html', 'user_guide.html', 'weekly_report.html', 'دراسة_كيبورد_المبيعات.html', 'مركز_القيادة.html'],
+      d: '• «كم فلاش ٤٣٠ عنا بالمشتريات؟» صار يجاوب فوراً من «شحناتي بأوروبا» بعدد القطع وحالاتها بدل «ما لقيت هالمعلومة»\n• بيفهم الأرقام العربية (٤٣٠) وكلمة «فلاش» وبيستبعد الملغى',
+      w: 'طلب المالك' },
     /* دفعة gmt-v20261215b224 (الجلسة A) */
     { v: 930, tag: 'sh-d04-modals', at: '2026-12-19T15:46:59Z', t: 'نوافذ موحّدة: ٦٥ نافذة بنفس العقد (التغطية · التمرير · Esc · رجوع الهاتف)', pages: ['pos.html', 'admin_pos.html', 'inventory.html', 'orders.html', 'purchase.html', 'admin_store.html'],
       d: 'ترحيل ٦٥ نافذة يدويّة إلى المكوّن الموحّد GMTModal بنفس مظهرها ومحتواها: المشتريات والشحن، الدماغ، الموظّفين، الأوردرات، إدارة نقطة البيع، الجرد ونقطة البيع. التحسين: الزرّ ما بينقصّ على الهاتف، الإغلاق بـEsc/الخلفيّة/رجوع الهاتف، والتكديس صحيح. + إصلاح تنبيه «نافذة منبثقة ممنوعة» الكاذب بطباعة نقطة البيع.',
