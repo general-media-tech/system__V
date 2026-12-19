@@ -2287,12 +2287,12 @@ function openOfficesFor(orderId) {
             + '</div>';
     };
 
-    const ov = document.createElement('div');
+    const _M = GMTModal.open({ raw: true }); const ov = _M.el;   /* (SH-D04p) */
     ov.id = 'officesPanel'; ov.setAttribute('data-gmt-modal', '');
     ov.setAttribute('data-keep-fab', '1');
     ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);'
         + 'display:flex;align-items:flex-end;justify-content:center;padding:0';
-    ov.innerHTML = '<div style="background:#fff;border-radius:18px 18px 0 0;width:100%;max-width:560px;'
+    _M.body.innerHTML = '<div style="background:#fff;border-radius:18px 18px 0 0;width:100%;max-width:560px;'
         + 'max-height:82vh;display:flex;flex-direction:column;overflow:hidden">'
         + '<div style="padding:14px 16px;border-bottom:2px solid #D5001C">'
         + '<div style="font-weight:900;font-size:15px">مكاتب ' + esc(co) + '</div>'
@@ -2306,7 +2306,6 @@ function openOfficesFor(orderId) {
         + '</div>';
     ov.querySelector('button').onclick = () => ov.remove();
     ov.onclick = e => { if (e.target === ov) ov.remove(); };
-    document.body.appendChild(ov);
 }
 
 function trackBtnHTML(o) {
@@ -11009,11 +11008,11 @@ window.openLinkedActions = (id) => {
         location.href = 'pos.html?' + q.toString();
     };
     const old = document.getElementById('gmt-linked-sheet'); if (old) old.remove();
-    const w = document.createElement('div');
+    const _M = GMTModal.open({ raw: true }); const w = _M.el;   /* (SH-D04p) */
     w.id = 'gmt-linked-sheet'; w.setAttribute('data-gmt-modal', ''); w.setAttribute('data-keep-fab', '1');
     w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:end center;padding:0;direction:rtl';
     const btn = (k, t, d) => `<button data-k="${k}" style="display:block;width:100%;text-align:start;padding:13px 14px;margin:6px 0;border:1px solid rgba(15,18,25,.1);border-radius:14px;background:#fff;cursor:pointer;font:inherit"><b style="display:block;font-size:14.5px;color:#0f1219">${t}</b><small style="display:block;color:#5b6472;font-size:12px;margin-top:2px">${d}</small></button>`;
-    w.innerHTML = `<div style="width:100%;max-width:520px;background:#fff;border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -14px 44px rgba(2,6,23,.2)">
+    _M.body.innerHTML = `<div style="width:100%;max-width:520px;background:#fff;border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -14px 44px rgba(2,6,23,.2)">
         <div style="width:40px;height:4px;border-radius:2px;background:rgba(15,18,25,.14);margin:0 auto 10px"></div>
         <div style="font-size:16px;font-weight:900;color:#0f1219">🔗 مرتبط بفاتورة #${escH(String(inv))}</div>
         <div style="font-size:12.5px;color:#5b6472;margin:2px 0 8px">${escH(o.name || '')} · كلّ خيار يمرّ بمرتجع الفاتورة في نقطة البيع، فيعود المخزون وتنعكس العمولة.</div>
@@ -11028,7 +11027,6 @@ window.openLinkedActions = (id) => {
         const k = b.getAttribute('data-k'); w.remove();
         if (k !== 'x') go(k);
     });
-    document.body.appendChild(w);
 };
 
 
@@ -11503,7 +11501,7 @@ window.returnsReport = async () => {
     const recs = returnRecords();
     if (!recs.length) { await GMTAsk.alert('لا مرتجعات مسجّلة بعد.', { title: '📊 تقرير المرتجعات' }); return; }
     const old = document.getElementById('ret-report'); if (old) old.remove();
-    const w = document.createElement('div'); w.id = 'ret-report'; w.setAttribute('data-gmt-modal', ''); w.setAttribute('data-keep-fab', '1');
+    const _M = GMTModal.open({ raw: true }); const w = _M.el; w.id = 'ret-report';   /* (SH-D04p) */ w.setAttribute('data-gmt-modal', ''); w.setAttribute('data-keep-fab', '1');
     w.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';
     const st = { f: null };
     const f2 = n => '$' + (Number(n) || 0).toFixed(2), cost = a => a.reduce((t, x) => t + retCostUSD(x) + (Number(x.loss_usd) || 0), 0);
@@ -11524,7 +11522,7 @@ window.returnsReport = async () => {
         w._csv = csvOf(list);
         const sec = (gk) => { const g = groups[gk], rows = grp(g, list); return '<details' + (gk === 'product' || gk === 'customer' ? ' open' : '') + ' style="border:1px solid #e5e7eb;border-radius:12px;padding:8px 10px;margin-top:8px"><summary style="font-weight:900;font-size:13px;cursor:pointer">' + g.t + ' <span style="color:#64748b;font-weight:700">(' + rows.length + ')</span></summary>' +
             rows.map(e => '<button type="button" data-rr-g="' + gk + '" data-rr-k="' + escH(e.k) + '" style="display:flex;width:100%;gap:8px;align-items:center;border:0;border-bottom:1px solid #f1f5f9;background:' + (st.f && st.f.g === gk && st.f.k === e.k ? '#fff7ed' : 'none') + ';padding:5px 2px;font:inherit;font-size:12px;cursor:pointer;text-align:right"><b style="flex:1">' + escH(e.k) + '</b><span>' + e.n + ' مرتجع' + (g.qty ? ' · ' + e.q + ' قطعة' : '') + '</span><span dir="ltr" style="color:#b91c1c;font-weight:800;min-width:58px">' + f2(cost(e.a)) + '</span></button>').join('') + '</details>'; };
-        w.innerHTML = '<div style="background:#fff;border-radius:18px;max-width:640px;width:100%;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.25)">' +
+        _M.body.innerHTML = '<div style="background:#fff;border-radius:18px;max-width:640px;width:100%;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.25)">' +
             '<div style="display:flex;align-items:center;gap:8px"><button type="button" data-rr-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:10px;padding:5px 10px;font:inherit;font-weight:800;cursor:pointer">→ رجوع</button><b style="flex:1;font-size:15px">📊 تقرير المرتجعات</b><button type="button" data-rr-csv style="border:1.5px solid #e5e7eb;background:#fff;border-radius:10px;padding:5px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">⬇️ Excel</button></div>' +
             '<p data-rr-sum style="font-size:12.5px;font-weight:800;color:#334155;margin:8px 0 0">' + list.length + ' مرتجع' + (list.filter(x => x.again).length ? ' (منها ' + list.filter(x => x.again).length + ' انعاد إرسالها/شحنها)' : '') + ' · الأجور والخسائر ≈ <span dir="ltr" style="color:#b91c1c">' + f2(cost(list)) + '</span></p>' +
             (st.f ? '<p style="margin:6px 0 0"><button type="button" data-rr-clear style="border:1.5px solid #fdba74;background:#fff7ed;border-radius:99px;padding:3px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">✕ ' + escH(st.f.k) + '</button></p>' : '') +
@@ -11539,7 +11537,7 @@ window.returnsReport = async () => {
     });
     const esc = e => { if (e.key === 'Escape' && document.getElementById('ret-report')) { w.remove(); document.removeEventListener('keydown', esc); } };
     document.addEventListener('keydown', esc);
-    document.body.appendChild(w); paint();
+    paint();
 };
 /* ══ (2026-10-06) البند ١٩: «أوردر المتجر: لا رقمَ على نظامنا + زرّ عرض فاتورته + فوترة تلقائية».
    • رقمُه رقمُ المتجر (store_order_id/store_ref) — لا رقمٌ تسلسليّ من نظامنا يُخلط به.
