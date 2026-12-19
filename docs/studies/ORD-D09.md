@@ -51,7 +51,7 @@
 - الوضع الحالي: `parseSat` (`tools/orders/gmt-carrier/index.ts` ≈17) و`parseBabel` (≈32) بلا أيّ اختبار ولا عيّنة.
 - الحجم: و
 - للجلسة: لا
-- الملفّات: tests/harness/t_carrier_fixtures.js (جديد) · tests/fixtures/carriers/sat_road.html (جديد) · tests/fixtures/carriers/sat_city.html (جديد) · tests/fixtures/carriers/sat_done.html (جديد) · tests/fixtures/carriers/sat_notfound.html (جديد) · tests/fixtures/carriers/babel_transit.html (جديد) · tests/fixtures/carriers/babel_done.html (جديد) · tests/fixtures/carriers/babel_notfound.html (جديد) · tests/fixtures/carriers/README.md (جديد)
+- الملفّات: `tests/harness/t_carrier_fixtures.js` (جديد) · `tests/fixtures/carriers/sat_road.html` (جديد) · `tests/fixtures/carriers/sat_city.html` (جديد) · `tests/fixtures/carriers/sat_done.html` (جديد) · `tests/fixtures/carriers/sat_notfound.html` (جديد) · `tests/fixtures/carriers/babel_transit.html` (جديد) · `tests/fixtures/carriers/babel_done.html` (جديد) · `tests/fixtures/carriers/babel_notfound.html` (جديد) · `tests/fixtures/carriers/README.md` (جديد)
 - للقراءة: tools/orders/gmt-carrier/index.ts (قراءة فقط — **ممنوع تعديله**) · tests/harness/t_carrierstmt_diff.js (نمط اختبار نقيّ)
 - الخطوات:
   1. العيّنات **مصطنعة** وصغيرة (≤ ٤٠ سطر لكلّ وحدة) — بأرقام شحن وهمية (`SAT000000001` …) وبلا أسماء أشخاص حقيقية (المستلم «مستلم تجريبي»):
