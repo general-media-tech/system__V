@@ -158,7 +158,7 @@
 - المزالق: `GMTApiErr.say` بيرجّع رسالة التطبيق العربيّة كما هي (رماها الكود نفسه) وبيحجب التقني الخام — لا تلفّه بـtry · الموقع اللي بيعتمد على نصّ الخطأ (`if (e.message.includes('…'))`) لا تلمسه.
 
 ### SH-D08n
-- الوضع الحالي: منفَّذ جزئياً (29/42) بـb214 — المتبقّي 13 موضعاً في gmt-euparcels.js (ممنوع على الخارجي — يحتاج توسيع allowlist لهالملف حصراً)
+- منجز: ✅ 20261215b217 (الخارجي GMT-DLV-0052-0054-r1 + إكمال جلسة C1: D08n=13 موضعاً بـgmt-euparcels.js · D11b=روابط الأدوات القديمة تعمل بالـredirect المقصود + تبويب سجلّ الروابط · D16d=gmt-quotes.js وحدة بيانات بلا قائمة فلا بطاقات)
 - العنوان: اعتماد GMTApiErr برسائل أخطاء الموظّف — ملفّات صغيرة (42 موقع)
 - الملفّات: gmt-euparcels.js · bridge.html · gmt-staff.js · gmt-inbound.js · gmt-photoboard.js · gmt-poship.js · scanner.html · gmt-debts.js · gmt-lens-review.js · gmt-podocs.js · gmt-trust.js · store.html · tests/harness/t_apierr_core.js
 - للقراءة: gmt-apierr.js · tests/harness/h.js · tests/harness/README.md

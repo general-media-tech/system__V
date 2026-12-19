@@ -84,7 +84,7 @@
 - المزالق: الفاحص تقريبي (نصّي) — الغاية أنّ الترتيب فعلاً صار صحيح، مو إرضاء الفاحص بتعليق كاذب · لا تغيّر ترتيب قوائم ما فيها وقت.
 
 ### SH-D16d
-- الوضع الحالي: منفَّذ جزئياً بـb214 (6 وحدات) — المتبقّي: gmt-quotes.js بلا UI قائمة (يحتاج بطاقة الأرقام بمكان ثانٍ)
+- منجز: ✅ 20261215b217 (الخارجي GMT-DLV-0052-0054-r1 + إكمال جلسة C1: D08n=13 موضعاً بـgmt-euparcels.js · D11b=روابط الأدوات القديمة تعمل بالـredirect المقصود + تبويب سجلّ الروابط · D16d=gmt-quotes.js وحدة بيانات بلا قائمة فلا بطاقات)
 - العنوان: بطاقات الأرقام الكبيرة فوق القوائم (بند ٢ بدستور الأداة)
 - الملفّات: gmt-quotes.js · gmt-porecords.js · gmt-wclaims.js · gmt-carrierstmt.js · gmt-poship.js · gmt-popay.js · gmt-oplog.js · tests/harness/t_charter_audit_fix.js
 - للقراءة: gmt-books.js · docs/دستور_الأداة_الجديدة.md · tools/charter_audit.py · tests/harness/h.js · tests/harness/README.md
