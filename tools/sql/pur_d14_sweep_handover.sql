@@ -1,4 +1,4 @@
--- PUR-D14 · S1 (١٩ ك١) — gmt_eu_sweep يتتبّع طرود تسليم DPD/DHL (gmt_po_shipments.handover) — **اقتراح · لم يُنفَّذ بعد (بحاجة موافقة المالك)**
+-- PUR-D14 · S1 (١٩ ك١) — gmt_eu_sweep يتتبّع طرود تسليم DPD/DHL (gmt_po_shipments.handover) — **مطبَّق على القاعدة الرئيسية ١٩ ك١ (migration pur_d14_sweep_handover) بموافقة المالك**
 -- مبنيّ على النسخة **الحيّة** (pg_get_functiondef بتاريخ ١٩ ك١، فيها b1555 delivered+إشعار تغيّر الحالة · b1556 مهلة CURLOPT_TIMEOUT=60) — مو على b1541.
 -- ما بيتغيّر: كلّ منطق gmt_eu_parcels والإشعارات حرفياً. الجديد (محصور ببلوك حماية — خطؤه ما بيوقّف كنس طرود البيّاعين):
 --   ١) أرقام handover.parcels[*].n للشحنات status='warehouse' غير الملغاة وللطرود بلا delivered_at (ما بيرجع ينبعت بعد التسليم — حصّة pkge) ⇐ تنضاف للـnums والـcarriers (carrier الطرد من eu_parcels يغلب).
