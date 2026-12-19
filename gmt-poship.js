@@ -106,11 +106,11 @@
   function of(id) { return forInvoice(LIST, id); }
   async function save(v, id) {
     v.updated_at = new Date().toISOString();
-    if (id) { var r = await req('PATCH', 'gmt_po_shipments?id=eq.' + encodeURIComponent(id), v, 'return=representation'); var k = LIST.findIndex(function (x) { return String(x.id) === String(id); }); if (r && r[0]) { if (k >= 0) LIST[k] = r[0]; else LIST.unshift(r[0]); } return r && r[0]; }
+    if (id) { var r = await req('PATCH', 'gmt_po_shipments?id=eq.' + encodeURIComponent(id), v, 'return=representation'); var k = LIST.findIndex(function (x) { return String(x.id) === String(id); }); if (r && r[0]) { if (k >= 0) LIST[k] = r[0]; else LIST.unshift(r[0]); } try { g.GMTAudit && await GMTAudit.log({ action: 'purchase_shipment_update', entity: 'gmt_po_shipments', entityId: String(id), entityName: String((r && r[0] && r[0].ref) || v.ref || ''), newValue: 'تحديث بيانات الشحنة', sovereign: false }); } catch (_) {} /* (SH-D16e) */ return r && r[0]; }
     /* الرقم فريد: إذا تصادم (جهازين بنفس اللحظة) ⇒ نعيد بالرقم التالي */
     if (!v.status) v.status = 'booked'; if (!v.mode) v.mode = 'sea'; if (!v.invoice_ids) v.invoice_ids = [];
     for (var tries = 0; tries < 3; tries++) {
-      try { if (tries) await loadAll(); v.ref = nextRef(LIST); v.created_by = who() || null; var c = await req('POST', 'gmt_po_shipments', v, 'return=representation'); if (c && c[0]) LIST.unshift(c[0]); return c && c[0]; }
+      try { if (tries) await loadAll(); v.ref = nextRef(LIST); v.created_by = who() || null; var c = await req('POST', 'gmt_po_shipments', v, 'return=representation'); if (c && c[0]) LIST.unshift(c[0]); try { g.GMTAudit && await GMTAudit.log({ action: 'purchase_shipment_add', entity: 'gmt_po_shipments', entityId: String((c && c[0] && c[0].id) || ''), entityName: String((c && c[0] && c[0].ref) || v.ref || ''), newValue: 'إنشاء شحنة مشتريات', sovereign: false }); } catch (_) {} /* (SH-D16e) */ return c && c[0]; }
       catch (e) { if (!/23505|duplicate/i.test(e.message) || tries === 2) throw e; }
     }
   }
@@ -416,6 +416,7 @@
       var un = unshipped(I, LIST), cnt = function (f) { return LIST.filter(function (s) { return f === 'overdue' ? stateOf(s).k === 'overdue' : f === 'active' ? s.status !== 'arrived' && s.status !== 'cancelled' : s.status === f; }).length; };
       box.innerHTML = '<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><div style="flex:1;font-weight:900;font-size:16px">🚢 شحنات المشتريات</div>' +
         '<button data-ship-new style="border:0;background:#1f348f;color:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer">➕ شحنة جديدة</button><button data-ship-x style="' + BTN + '">✕</button></div>' +
+        '<div data-ship-stats style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">' + [['كلّ الشحنات', LIST.length], ['الفعّالة', cnt('active')], ['المتأخّرة', cnt('overdue')], ['فواتير بلا شحنة', un.length]].map(function (x) { return '<div style="flex:1;min-width:130px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:7px 10px"><div style="font-size:11px;color:#64748b;font-weight:800">' + x[0] + '</div><b dir="ltr" style="font-size:18px;font-weight:900">' + x[1] + '</b></div>'; }).join('') + '</div>' + /* (SH-D16d) */
         (st.edit !== null ? form(st.edit === 'new' ? null : LIST.find(function (s) { return String(s.id) === String(st.edit); }), I, LIST) : '') +
         (un.length ? '<div data-ship-unshipped style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:8px 10px;margin-bottom:10px;font-size:12px"><b>📭 ' + un.length + ' فاتورة استيراد بالطريق بلا شحنة:</b> ' + un.slice(0, 8).map(function (x) { return esc(x.inv_number || '#' + x.id); }).join('، ') + (un.length > 8 ? '…' : '') + ' — <a href="#" data-ship-new style="font-weight:900;color:#1f348f">اربطها بشحنة</a></div>' : '') +
         '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px">' + [['active', 'الفعّالة'], ['overdue', '⏰ المتأخّرة'], ['arrived', '✅ وصلت'], ['cancelled', 'الملغاة'], ['all', 'الكلّ']].map(function (t) {
@@ -467,7 +468,7 @@
         try { var r = await save(v, st.edit === 'new' ? null : st.edit); st.edit = null; paint(); toast('✅ انحفظت الشحنة ' + (r ? r.ref : ''), 'ok'); if (o.onChange) o.onChange();
           /* (PUR-D12) المرحلة تقدّمت من اللصق/التواريخ ⇐ نفس سؤال الدفع متل زرّ المرحلة */
           if (r && o.onStage && v.status && rank(v.status) > rank(prevSt)) { try { await o.onStage(v.status, r); } catch (_) {} } }
-        catch (err) { toast('تعذّر الحفظ: ' + err.message, 'err'); }
+        catch (err) { toast('تعذّر الحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err'); }
         return;
       }
       var hb = t.closest('[data-ship-ho]'); if (hb) { var hs = LIST.find(function (x) { return String(x.id) === String(hb.getAttribute('data-ship-ho')); }), hi = hs && (inv().find(function (x) { return String(x.id) === String(ids(hs)[0]); }) || {}); if (hs) handover(hs, hi, { onChange: function () { paint(); if (o.onChange) o.onChange(); } }); return; }
@@ -480,7 +481,7 @@
         if (k !== 'cancelled') { var D0 = Object.assign({}, dates(cur0)); D0[k] = new Date().toISOString().slice(0, 10); patch.stage_dates = D0; if (k === 'transit' && !cur0.etd) patch.etd = D0[k]; }
         try { var saved = await save(patch, id); paint(); if (k === 'arrived') toast('✅ دخلت مستودعنا — استلم كلّ فاتورة من زرّ «📦 استلم» (بالمسح)', 'ok'); if (o.onChange) o.onChange();
           if (o.onStage && k !== 'cancelled') { try { await o.onStage(k, saved || Object.assign({}, cur0, patch)); } catch (_) {} } }
-        catch (err) { toast('تعذّر التحديث: ' + err.message, 'err'); }
+        catch (err) { toast('تعذّر التحديث: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err'); }
       }
     });
     w.addEventListener('change', function (e) {

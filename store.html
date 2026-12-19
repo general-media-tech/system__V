@@ -309,6 +309,7 @@ window.GMT_PUBLIC = 1;</script>
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
+  <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-packages.js?v=20261212a85"></script>
   <script src="gmt-store-sync.js?v=20261122n" defer></script>
   <script src="gmt-invoice-tpl.js?v=20261213a114"></script>
@@ -4161,7 +4162,7 @@ async function _adminPkgEdit(id) {
             try { store.packages = await GMTPackages.forStore(); renderPackages(); } catch (_) {}
             showToast('✅ حُفظت الباقة', 'success');
         } });
-    } catch (e) { showToast('تعذّر فتح الباقة: ' + (e && e.message || e), 'error'); }
+    } catch (e) { showToast('تعذّر فتح الباقة: ' + (window.GMTApiErr ? GMTApiErr.say(e) : (e && (window.GMTApiErr ? GMTApiErr.say(e) : e.message) || e)), 'error'); }
 }
 function openPackageDetail(id){
     const p = (store.packages || []).find(x => x.id === String(id)); if (!p) return;

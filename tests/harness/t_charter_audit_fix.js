@@ -20,4 +20,17 @@ ok(/localeCompare\(a\.received_at/.test(src('gmt-wclaims.js')) && /index مرت�
 ok(/localeCompare\(a\.at/.test(src('gmt-carrierstmt.js')), 'كشف شركات الشحن: الأسطر مرتبة بتاريخ الشحن تنازلياً');
 ok(/hist سجلّ مسح لحظيّ append-only بلا timestamp/.test(src('gmt-scanrecv.js')), 'الاستلام بالمسح: لا يوجد تاريخ مستقل، ويحافظ على ترتيب المسح');
 
+
+// (SH-D16d/e) tiles are count-only and derive from already-loaded arrays; successful writes are audited.
+for (const [file, marker] of [['gmt-porecords.js','data-pr-tiles'],['gmt-wclaims.js','data-wc-stats'],['gmt-poship.js','data-ship-stats'],['gmt-oplog.js','data-ol-stats'],['gmt-carrierstmt.js','data-cs-stats'],['gmt-popay.js','data-popay-stats']]) {
+  ok(src(file).includes(marker), file + ': بطاقات أرقام من البيانات المحمّلة');
+}
+ok(/action: 'quote_save'/.test(src('gmt-quotes.js')) && /action: 'quote_update'/.test(src('gmt-quotes.js')), 'عروض الأسعار: تدقيق بعد الحفظ وتحديث الحالة');
+ok(/action: 'quote_customer_sync'/.test(src('gmt-quotes.js')) && /action: 'quote_customer_name_sync'/.test(src('gmt-quotes.js')) && !/entityId:\s*ph/.test(src('gmt-quotes.js')), 'مزامنة الزبون من عرض السعر بلا تسجيل رقم الهاتف');
+ok(/action: editing \? 'warranty_claim_update' : 'warranty_claim_add'/.test(src('gmt-wclaims.js')), 'سجلّ الضمان: تدقيق بعد نجاح الإنشاء/التعديل فقط');
+ok(/action: 'purchase_shipment_add'/.test(src('gmt-poship.js')) && /action: 'purchase_shipment_update'/.test(src('gmt-poship.js')), 'شحنات المشتريات: تدقيق بعد نجاح الإنشاء/التعديل فقط');
+for (const file of ['gmt-porecords.js','gmt-poreports.js','gmt-carrierstmt.js']) {
+  ok(!/req\(['"](?:POST|PATCH|PUT|DELETE)['"]/.test(src(file)), file + ': لا توجد عملية كتابة مباشرة لتسجيلها في هذه الوحدة');
+}
+
 console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); process.exit(fail ? 1 : 0);

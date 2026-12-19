@@ -84,6 +84,7 @@
     root.innerHTML = '<div class="wc-box" role="dialog" aria-modal="true" aria-label="استخدام الضمان">' +
       '<div class="wc-h"><b>🛠 استخدام الضمان</b><small>' + esc(row.customer_name || '') + ' · ' + esc(row.product_name || '') + (row.serial_no ? ' · <span dir="ltr">' + esc(row.serial_no) + '</span>' : '') + ' · كفالة ' + esc(sid) + '</small></div>' +
       '<div class="wc-b">' +
+        '<div data-wc-stats style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">' + [['إجمالي السجلّ', list.length], ['استُخدم الضمان', list.filter(function (c) { return c.consumed; }).length], ['قيد الفحص', list.filter(function (c) { return c.resolution === 'pending'; }).length]].map(function (x) { return '<div style="flex:1;min-width:130px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:7px 10px"><div style="font-size:11px;color:#64748b;font-weight:800">' + x[0] + '</div><b dir="ltr" style="font-size:18px;font-weight:900">' + x[1] + '</b></div>'; }).join('') + '</div>' + /* (SH-D16d) */
         (ERR ? '<div class="wc-warn" style="background:#fef2f2;border-color:#fecaca;color:#991b1b">تعذّرت قراءة سجلّ الاستخدام: ' + esc(ERR) + '</div>' : '') +
         (u ? '<div class="wc-warn" data-wc-used>⚠️ الضمان استُخدم سابقاً (' + esc(RES[u.resolution] || '') + ' · ' + esc(dmy(u.received_at)) + ') — الكفالة والضمان مرّةٌ واحدة.</div>' : '') +
         (list.length ? '<div style="font-weight:900;font-size:13px;margin-top:6px">السجلّ (' + list.length + ')</div>' + list.map(itemHTML).join('') : '<div style="color:#64748b;font-size:12.5px;font-weight:700;margin:6px 0">لا استخدام مسجَّل لهذه الكفالة.</div>') +
@@ -135,8 +136,8 @@
       }
       busy = true; msg.style.color = '#5b6472'; msg.textContent = '…';
       try {
-        if (editing) await req('PATCH', 'warranty_claims?id=eq.' + encodeURIComponent(editing.id), body);
-        else await req('POST', 'warranty_claims', Object.assign(body, { created_by: who || null }));
+        var saved = editing ? await req('PATCH', 'warranty_claims?id=eq.' + encodeURIComponent(editing.id), body) : await req('POST', 'warranty_claims', Object.assign(body, { created_by: who || null }));
+        try { global.GMTAudit && await GMTAudit.log({ action: editing ? 'warranty_claim_update' : 'warranty_claim_add', entity: 'warranty_claims', entityId: String((saved && saved[0] && saved[0].id) || (editing && editing.id) || sid), entityName: 'كفالة ' + sid, oldValue: editing ? ((RES[editing.resolution] || editing.resolution || '') + (editing.consumed ? ' · استُفيد' : '')) : null, newValue: (RES[body.resolution] || body.resolution) + (body.consumed ? ' · استُفيد' : ''), sovereign: false }); } catch (_) {} /* (SH-D16e) */
         /* (WAR-F03c) سجلّ قبل/بعد على الكفالة نفسها؛ لا نمرّر تقرير الفحص أو رقم الاستبدال. */
         try {
           if (global.GMTOpLog && GMTOpLog.log) GMTOpLog.log({ action: 'update:warranties', entity: 'warranties', entityId: sid, entityName: 'كفالة ' + sid, field: editing ? 'تحديث استخدام الضمان' : 'استخدام ضمان جديد', oldValue: editing ? ((RES[editing.resolution] || editing.resolution || '') + (editing.consumed ? ' · استُفيد' : '')) : null, newValue: (RES[body.resolution] || body.resolution) + (body.consumed ? ' · استُفيد' : '') + ' · استلام ' + dmy(body.received_at) + (body.delivered_at ? ' · تسليم ' + dmy(body.delivered_at) : ''), reason: body.complaint ? String(body.complaint).slice(0, 120) : null });

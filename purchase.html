@@ -217,7 +217,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
+  <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-ledger.js?v=20261213a114"></script>
+  <script src="gmt-modal.js?v=20261217b212"></script> <!-- (SH-D04f/g/h) -->
   <script src="gmt-poitem.js?v=20261212a99"></script><!-- (TASK-B0555 · A988) بند الفاتورة ⇐ ملفّ المنتج -->
   <script src="gmt-scan.js?v=20261212a91" defer></script>
   <script src="gmt-scanrecv.js?v=20261125b22"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
@@ -1336,7 +1338,7 @@ async function poShipStagePay(k,shp){
       const due=(sc.costStates||[]).filter(c=>(c.key==='cost_shipping'||c.key==='cost_customs')&&c.state!=='paid');
       const amt=Math.round(due.reduce((a,c)=>a+(Number(c.amount)||0),0)*100)/100;
       if(due.length&&await GMTAsk.confirm('«'+(p.inv_number||p.id)+'» دخلت مستودعنا = دفعنا الشحن والجمارك لـ'+(GMTPoPay.DEFAULT_CN_PAYEE||'كيو كارجو')+'.\n'+due.map(c=>'• '+c.label+': '+c.amount+'$').join('\n')+'\nالمجموع '+amt+'$\n\nتعلّمها مدفوعة هلّق؟ (بيسألك من وين إذا الصندوق ما بيكفّي)',{title:'💵 الشحن والجمارك',okText:'مدفوعة',cancelText:'بعدين'})){
-        try{ const R2=await GMTPoPay.setCostState(p,due.map(c=>c.key),'paid'); if(R2&&R2.changed){ const i=ships.findIndex(x=>String(x.id)===String(p.id)); if(i>=0) ships[i]={...ships[i],cost_status:R2.p.cost_status,costs_paid:R2.p.costs_paid}; toast('✅ الشحن والجمارك مدفوعة — '+(p.inv_number||''),'ok'); try{render();}catch(_){} } }catch(e){ toast('تعذّر: '+(e&&e.message||e),'err'); }
+        try{ const R2=await GMTPoPay.setCostState(p,due.map(c=>c.key),'paid'); if(R2&&R2.changed){ const i=ships.findIndex(x=>String(x.id)===String(p.id)); if(i>=0) ships[i]={...ships[i],cost_status:R2.p.cost_status,costs_paid:R2.p.costs_paid}; toast('✅ الشحن والجمارك مدفوعة — '+(p.inv_number||''),'ok'); try{render();}catch(_){} } }catch(e){ toast('تعذّر: '+(e&&(window.GMTApiErr ? GMTApiErr.say(e) : e.message)||e),'err'); }
       }
     }
   }
@@ -1372,7 +1374,7 @@ async function _shipStageApply(shp,k,why){
     try{ render(); }catch(_){}
     toast('✅ '+(shp.ref||'الشحنة')+' ⇐ '+_shipStageLbl(k,_shipRouteOf(shp)),'ok');
     return {ok:true};
-  }catch(e){ toast('تعذّر تغيير المرحلة: '+(e&&e.message||e),'err'); return null; }
+  }catch(e){ toast('تعذّر تغيير المرحلة: '+(e&&(window.GMTApiErr ? GMTApiErr.say(e) : e.message)||e),'err'); return null; }
   finally{ _shipStageApply._busy=false; }
 }
 async function openShipStage(invId){
@@ -1590,7 +1592,7 @@ async function _waitForGMTCache(maxMs){
     });
   }catch(e){
     console.error('loadAll error:',e);
-    toast('خطأ في الاتصال — '+e.message,'err');
+    toast('خطأ في الاتصال — '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err');
   }
   document.getElementById('loader').classList.add('hidden');
   document.getElementById('appContent').classList.remove('hidden');
@@ -2276,7 +2278,7 @@ async function saveInstantPurchase(){
     // Show invoice
     openInstantInvData(_currentInstantInvData,num,branchName);
     window._invOpen=saved&&saved.id!=null?{id:saved.id,kind:'instant'}:{draft:true,kind:'instant'};
-  }catch(e){toast('خطأ: '+e.message,'err');}
+  }catch(e){toast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err');}
   _saveLock=false;
   btnInstReset();
 }
@@ -2667,7 +2669,7 @@ async function applyFormCst(row){
     if(!want[st])continue;
     try{ const R=await GMTPoPay.setCostState(p,want[st],st); if(R&&R.changed){ p=R.p; const i=ships.findIndex(x=>String(x.id)===String(p.id)); if(i>=0) ships[i]={...ships[i],cost_status:p.cost_status,costs_paid:p.costs_paid};
       try{ await ledgerSyncId(p.id, R.change&&R.change.kind==='void'?{allowReduce:true,reduceReason:R.change.reason}:{}); }catch(_){} } }
-    catch(e){ toast('⚠️ انحفظت الفاتورة بس ما انحفظت حالة دفع التكاليف: '+e.message,'err'); }
+    catch(e){ toast('⚠️ انحفظت الفاتورة بس ما انحفظت حالة دفع التكاليف: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err'); }
   }
 }
 function calcCosts(){
@@ -2942,7 +2944,7 @@ function saveNewProd(){
     }
     _npForInstant=false;
     if(!_npFromInvView)toast('✅ تم تعريف "'+name+'" — سيُحفظ بقاعدة البيانات عند حفظ الفاتورة','ok');
-  }catch(e){toast('خطأ: '+e.message,'err');}
+  }catch(e){toast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err');}
 }
 
 // ── EXCEL ────────────────────────────────────────────────
@@ -3042,7 +3044,7 @@ async function processExcel(file,sheetIdx){
     };
     window._exLast={rows,rowToImage,headerIdx,col:Object.assign({},col),src:_xlSrc,sig:_xlSig,hdr:_xlHdr,guess:guessLayout,sheets:wb.SheetNames.slice(),sheet:_si};
     _exBuild();
-  }catch(e){toast('خطأ: '+e.message,'err');console.error(e);}
+  }catch(e){toast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err');console.error(e);}
 }
 /* (TASK-B0564) بناء بنود الإكسل من الأعمدة — بيُعاد تشغيله لمّا تصحّح عمود من المعاينة (بلا ما ينقرا الملف من جديد) */
 function _exBuild(colOverride){
@@ -3809,7 +3811,7 @@ async function exportWithoutImages(){
     const zipBytes=buildSimpleZip(imgs.map((dataUrl,i)=>{const[header,b64]=dataUrl.split(',');const ext=header.includes('jpeg')||header.includes('jpg')?'jpg':header.includes('png')?'png':'jpg';const bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));return{name:`image_${i+1}.${ext}`,data:bytes};}));
     const blob=new Blob([zipBytes],{type:'application/zip'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='product_images.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
     toast('📥 تم تنزيل '+imgs.length+' صورة كـ ZIP','ok');
-  }catch(e){toast('خطأ في ZIP: '+e.message,'err');}
+  }catch(e){toast('خطأ في ZIP: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err');}
   exRows.forEach((r,i)=>r.image_url=backup[i]);
 }
 function buildSimpleZip(files){
@@ -4242,7 +4244,7 @@ async function packRead(inp){
     const M=GMTPacking.autoMap(best.P.lines,items,{memory,cartons:best.P.cartons});
     _PK={P:best.P,items,map:M.map,file:f.name,fileObj:f,sheet:best.sheet};   /* (PUR-F23) fileObj = الملفّ نفسه لربطه بالفاتورة عند التطبيق */ _pkKnownHint._c={};
     packRender(); packCompute();
-  }catch(e){ toast('تعذّرت قراءة الملف: '+(e.message||e),'err'); }
+  }catch(e){ toast('تعذّرت قراءة الملف: '+((window.GMTApiErr ? GMTApiErr.say(e) : e.message)||e),'err'); }
 }
 function packRender(){
   const {P,items,map}=_PK, opt=it=>it.map((x,i)=>'<option value="'+i+'">'+eh(x.name)+' ×'+x.qty+'</option>').join('');
@@ -4303,7 +4305,7 @@ async function _pkAttachFile(id,f,fromDoc){
     await GMTPoDocs.upload(f,{invoice_id:id,kind:(k0==='other'?'packing':k0),note:'انربط تلقائياً عند حساب الكلفة الواصلة من الملفّ'});
     toast('📎 انربط الملفّ «'+f.name+'» بالفاتورة (📎 مستندات المورّد)','ok');
     try{ render(); }catch(_){}
-  }catch(e){ toast('⚠️ انحسبت الكلفة بس الملفّ ما انربط بالفاتورة: '+(e&&e.message||e)+' — ارفعه من 📎 مستندات المورّد','err'); }
+  }catch(e){ toast('⚠️ انحسبت الكلفة بس الملفّ ما انربط بالفاتورة: '+(e&&(window.GMTApiErr ? GMTApiErr.say(e) : e.message)||e)+' — ارفعه من 📎 مستندات المورّد','err'); }
   finally{ _pkAttachFile._busy=false; }
 }
 async function packApply(){
@@ -4823,7 +4825,7 @@ async function saveInvEdits(){
     };
     sb('PATCH',`/rest/v1/import_log?id=eq.${fromListForSave.id}`,costPayload,{Prefer:'return=minimal'})
       .then(()=>{Object.assign(fromListForSave,costPayload);try{render();}catch(_){}toast('✅ تم الحفظ والتزامن السحابي','ok');})   /* (seq 812) البطاقة في القائمة تأخذ الإجمالي الجديد فوراً */
-      .catch(e=>{toast('✅ تم المحلي — خطأ سحابي: '+e.message,'err');});
+      .catch(e=>{toast('✅ تم المحلي — خطأ سحابي: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err');});
   }else{
     toast('✅ تم حفظ التعديلات','ok');
   }
@@ -5129,7 +5131,7 @@ async function saveShipment(){
     { const _row=editId?ships.find(x=>String(x.id)===String(editId)):ships[0]; await applyFormCst(_row); }
     closeAddModal();render();switchTab(editId?_activeTab:'transit');
     try{ if(window.GMTStoreSync&&GMTStoreSync.refreshIncoming) GMTStoreSync.refreshIncoming(); }catch(_){}   /* «على الطريق» في المتجر (seq 775) */
-  }catch(e){toast('خطأ: '+e.message,'err');}
+  }catch(e){toast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err');}
   btnReset();
 }
 
@@ -5582,7 +5584,7 @@ async function unsealTransfer(id){
     const idx=ships.findIndex(x=>String(x.id)===String(id));
     if(idx>=0) ships[idx]={...ships[idx],status:'transit',transferred:false};
     render(); toast('🔓 فُكّ الختم — الفاتورة عادت «بالطريق»','ok');
-  }catch(e){ toast('خطأ: '+e.message,'err'); }
+  }catch(e){ toast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err'); }
 }
 
 async function delShip(id){
@@ -5602,7 +5604,7 @@ async function delShip(id){
     }catch(be){console.warn('backup:',be);}
     await sb('DELETE',`/rest/v1/import_log?id=eq.${id}`,null,{Prefer:'return=minimal'});
     ships=ships.filter(x=>String(x.id)!==String(id));render();toast('🗑 تم الحذف + تنزيل النسخة الاحتياطية','ok');
-  }catch(e){toast('خطأ: '+e.message,'err');}
+  }catch(e){toast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err');}
 }
 
 /* ═══ (TASK-A0549 · المالك seq 936 «لسه عم براعي كثير فراغات فجوات … في الجرد أو في المشتريات») ═══
@@ -5711,7 +5713,7 @@ async function showPurHistory(id){
   try{
     rows=await sb('GET','/rest/v1/import_log_history?row_id=eq.'+encodeURIComponent(id)+'&order=hid.asc&select=*');
     const f=await sb('GET','/rest/v1/import_log?id=eq.'+encodeURIComponent(id)+'&select=*'); if(Array.isArray(f)&&f[0]) cur=f[0];
-  }catch(e){ toast('تعذّر قراءة سجل الفاتورة: '+e.message,'err'); return; }
+  }catch(e){ toast('تعذّر قراءة سجل الفاتورة: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err'); return; }
   rows=Array.isArray(rows)?rows:[];
   const opName={INSERT:'🆕 إنشاء',UPDATE:'✏️ تعديل',DELETE:'🗑 حذف',BASELINE:'📌 بداية السجل'};
   const ents=rows.map((r,i)=>{
@@ -6336,7 +6338,7 @@ async function saveInvCloud(){
       render();
       toast('✅ تم حفظ الفاتورة سحابياً','ok');
     }
-  }catch(e){ if(e&&e.message==='__handled__'){} else {toast('خطأ: '+e.message,'err');console.error('saveInvCloud:',e);} }
+  }catch(e){ if(e&&(window.GMTApiErr ? GMTApiErr.say(e) : e.message)==='__handled__'){} else {toast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err');console.error('saveInvCloud:',e);} }
   if(btn){btn.disabled=false;btn.innerHTML='<i data-lucide="cloud-upload" style="width:14px;height:14px"></i> حفظ سحابي';lucide.createIcons();}
 }
 
@@ -6630,7 +6632,7 @@ async function exportInvExcel(){
     setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(url);},3000);
     const hasImgs=imgDataArr.filter(Boolean).length;
     toast('✅ Excel مع الصور — '+rawItems.length+' منتج'+(hasImgs?' ('+hasImgs+' صورة)':''),'ok');
-  }catch(e){toast('خطأ تصدير Excel: '+e.message,'err');console.error(e);}
+  }catch(e){toast('خطأ تصدير Excel: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err');console.error(e);}
 }
 
 // ── EXPORT INVOICE JSON (نسخة احتياطية كاملة) ───────────
@@ -6794,7 +6796,7 @@ async function importInvJSON(inp){
       saved=Array.isArray(res)?res[0]:res;
       if(_replaceId!=null&&!saved){ toast('⛔ لم يُستبدل شيء (لم تُعثر الفاتورة في القاعدة)','err'); return; }
     }catch(e){
-      if(_replaceId!=null){ toast('⛔ فشل الاستبدال — الفاتورة الحالية لم تُمسّ: '+e.message,'err'); return; }
+      if(_replaceId!=null){ toast('⛔ فشل الاستبدال — الفاتورة الحالية لم تُمسّ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err'); return; }
       // fallback بدون حقول موسعة
       const core={
         inv_number:entry.inv_number,inv_type:entry.inv_type,
@@ -6888,7 +6890,7 @@ async function importInvJSON(inp){
     toast(msg,'ok');
 
   }catch(e){
-    toast('خطأ في الاستعادة: '+e.message,'err');
+    toast('خطأ في الاستعادة: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err');
     console.error(e);
   }
 }
@@ -7199,7 +7201,7 @@ async function importAllInvoicesJSON(inp){
     }
     await loadAll();
     toast(`✅ تم استعادة ${done} فاتورة${skipped?` (تخطي ${skipped} موجودة)`:''}`,'ok');
-  }catch(e){toast('خطأ في قراءة الملف: '+e.message,'err');}
+  }catch(e){toast('خطأ في قراءة الملف: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err');}
 }
 
 // ── إشعار نظام الجرد عند حفظ فاتورة أو وصول شحنة ──────────────

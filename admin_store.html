@@ -622,6 +622,7 @@ window.GMT_INTERNAL = 1;</script>
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
+  <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261124b3" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
@@ -1309,7 +1310,7 @@ function _familyImagesToInv(list){
         const b = _prodBase.get(String(p.id)); if (!b || !GMTStoreSync.famIds(p).length) return;
         let old; try { old = JSON.parse(b); } catch (_) { return; }
         if (JSON.stringify(old.images || []) === JSON.stringify(p.images || [])) return;
-        GMTStoreSync.listingImagesToInv(old, p).then(n => { if (n) showToast('🖼️ وطُبّقت صور «' + (p.name || '') + '» على ' + n + ' منتج في الجرد'); }).catch(e => showToast('⚠️ الصور حُفظت في المتجر — وتعذّر تطبيقها في الجرد: ' + (e && e.message || e), 'error'));
+        GMTStoreSync.listingImagesToInv(old, p).then(n => { if (n) showToast('🖼️ وطُبّقت صور «' + (p.name || '') + '» على ' + n + ' منتج في الجرد'); }).catch(e => showToast('⚠️ الصور حُفظت في المتجر — وتعذّر تطبيقها في الجرد: ' + (window.GMTApiErr ? GMTApiErr.say(e) : (e && (window.GMTApiErr ? GMTApiErr.say(e) : e.message) || e)), 'error'));
     });
 }
 
@@ -1341,7 +1342,7 @@ async function loadAllData(){
             else if (_t === 'offer') switchTab('offers');
             else if (_t === 'branch') openBranchModal(_id);
         } catch (_) {}
-    } catch(e) { showToast('فشل التحميل: '+e.message,'error'); }
+    } catch(e) { showToast('فشل التحميل: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); }
 }
 
 // ══════════════════════════════════════════════
@@ -1440,7 +1441,7 @@ async function loadStorageImages(){
         });
     } catch(e){ grid.innerHTML=`<div class="text-center text-red-700 py-8 col-span-3 text-sm">تعذّرت قراءة الصور المخزّنة — تحقّق من الاتصال ومن أنّ مشروع المتجر في Supabase يعمل، ثمّ اضغط «تحديث».<div class="text-[11px] text-gray-500 mt-1" dir="auto">${String(e&&e.message||e).replace(/[<>&]/g,'')}</div></div>`; }
 }
-async function deleteImg(name,btn){ if(!await GMTAsk.confirm('حذف "'+name+'"؟'))return; btn.disabled=true; const {error}=await _sb.storage.from(CONFIG.STORAGE_BUCKET).remove([name]); if(!error){btn.closest('.relative')?.remove();showToast('تم الحذف ✓');}else{showToast('فشل: '+error.message,'error');btn.disabled=false;} }
+async function deleteImg(name,btn){ if(!await GMTAsk.confirm('حذف "'+name+'"؟'))return; btn.disabled=true; const {error}=await _sb.storage.from(CONFIG.STORAGE_BUCKET).remove([name]); if(!error){btn.closest('.relative')?.remove();showToast('تم الحذف ✓');}else{showToast('فشل: '+(window.GMTApiErr ? GMTApiErr.say(error) : error.message),'error');btn.disabled=false;} }
 function copyImgUrl(url){ navigator.clipboard.writeText(url).then(()=>{ const t=document.getElementById('copied-toast'); document.getElementById('copied-url').textContent=url; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),3000); }).catch(()=>showToast('تم النسخ ✓')); }
 window.loadStorageImages=loadStorageImages; window.deleteImg=deleteImg; window.copyImgUrl=copyImgUrl;
 
@@ -1583,7 +1584,7 @@ async function saveBanner(){
     if(!image)return showToast('رابط الصورة مطلوب','error');
     const d={id:id||'b'+Date.now(),title:document.getElementById('banner-title').value.trim(),subtitle:document.getElementById('banner-subtitle').value.trim(),image,link:document.getElementById('banner-link').value.trim()};
     if(id){const i=adminData.banners.findIndex(b=>String(b.id) === String(id));if(i>-1)adminData.banners[i]=d;}else adminData.banners.push(d);
-    try{await updateField('banners',adminData.banners);closeModal('banner-modal');renderBannersAdmin();showToast('تم الحفظ ✓');}catch(e){showToast('خطأ: '+e.message,'error');}
+    try{await updateField('banners',adminData.banners);closeModal('banner-modal');renderBannersAdmin();showToast('تم الحفظ ✓');}catch(e){showToast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error');}
 }
 
 // ══════════════════════════════════════════════
@@ -1956,7 +1957,7 @@ window.inlineUploadToBanner = function(idx){
         const file = picker.files?.[0]; if(!file) return;
         showToast('جاري الرفع...');
         try { const url=await uploadOne(file); _editingCatBanners[idx].image=url; _renderCatBannersList(); showToast('تم الرفع ✓'); }
-        catch(e){ showToast('فشل: '+e.message,'error'); }
+        catch(e){ showToast('فشل: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); }
     };
     picker.click();
 };
@@ -2009,7 +2010,7 @@ async function saveCategory(){
     /* (TASK-B0377) التعديل يُبقي ما لا تحرّره النافذة (الأب وغيره) — كان القسم الفرعي يصير رئيسياً بعد أيّ حفظ */
     { const pv=document.getElementById('cat-parent'); if(pv && !pv.disabled){ if(pv.value) d.parent_id=pv.value; else d.parent_id=undefined; } }
     if(id){const i=adminData.categories.findIndex(c=>String(c.id) === String(id));if(i>-1){ const keep=Object.assign({},adminData.categories[i],d); if(d.parent_id===undefined && document.getElementById('cat-parent') && !document.getElementById('cat-parent').disabled) delete keep.parent_id; adminData.categories[i]=keep; }}else adminData.categories.push(d);
-    try{await updateField('categories',adminData.categories);closeModal('cat-modal');renderCatalogAdmin();showToast('تم الحفظ ✓');}catch(e){showToast('خطأ: '+e.message,'error');}
+    try{await updateField('categories',adminData.categories);closeModal('cat-modal');renderCatalogAdmin();showToast('تم الحفظ ✓');}catch(e){showToast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error');}
 }
 
 // ══════════════════════════════════════════════
@@ -2219,7 +2220,7 @@ async function saveProduct(){
       selectedCatIds.forEach(cid => { if(co[cid] == null){ const mx = adminData.products.reduce((m,p)=>{ const v = p.category_orders && p.category_orders[cid]; return v != null && v > m ? v : m; }, -1); co[cid] = mx + 1; } });
       d.category_orders = co; }
     if(id){const i=adminData.products.findIndex(p=>String(p.id) === String(id));if(i>-1)adminData.products[i]=Object.assign({},adminData.products[i],d);}else adminData.products.push(d);
-    try{await updateField('products',adminData.products);closeModal('prod-modal');renderCatalogAdmin();showToast('تم الحفظ ✓');}catch(e){showToast('خطأ: '+e.message,'error');}
+    try{await updateField('products',adminData.products);closeModal('prod-modal');renderCatalogAdmin();showToast('تم الحفظ ✓');}catch(e){showToast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error');}
 }
 
 
@@ -2307,7 +2308,7 @@ window.saveBranch = async function(){
         closeModal('branch-modal');
         renderBranchesAdmin();
         showToast('تم الحفظ ✓');
-    }catch(e){ showToast('خطأ: '+e.message,'error'); }
+    }catch(e){ showToast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); }
 };
 
 window.confirmDeleteBranch = function(id){
@@ -2317,7 +2318,7 @@ window.confirmDeleteBranch = function(id){
             await updateField('branches',adminData.branches);
             renderBranchesAdmin();
             showToast('تم حذف الفرع ✓');
-        }catch(e){ showToast('فشل: '+e.message,'error'); }
+        }catch(e){ showToast('فشل: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); }
         closeModal('confirm-modal');
     };
     openModal('confirm-modal');
@@ -2809,7 +2810,7 @@ function _veBindProductForm(prod, isMobile=false) {
                     const url = await uploadOne(file);
                     _veAppendImgRow(url);
                     showToast('تم الرفع ✓');
-                } catch(e) { showToast('فشل: ' + e.message, 'error'); }
+                } catch(e) { showToast('فشل: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'error'); }
             }
         };
         picker.click();
@@ -2849,7 +2850,7 @@ function _veBindProductForm(prod, isMobile=false) {
             renderCatalogAdmin();
             _afterSave();
             setTimeout(() => reloadPreviewIframe(), 600);
-        } catch(e) { showToast('خطأ: ' + e.message, 'error'); }
+        } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'error'); }
         btn.disabled = false; btn.textContent = '💾 حفظ التغييرات';
     };
 
@@ -2987,7 +2988,7 @@ function _veBindCategoryForm(cat, isMobile=false) {
             renderCatalogAdmin();
             _afterSave();
             setTimeout(() => reloadPreviewIframe(), 600);
-        } catch(e) { showToast('خطأ: ' + e.message, 'error'); }
+        } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'error'); }
         btn.disabled = false; btn.textContent = '💾 حفظ التغييرات';
     };
 
@@ -3054,7 +3055,7 @@ function _veBindBannerForm(isMobile=false) {
         if (adminData.banners[idx]) {
             adminData.banners[idx] = { ...adminData.banners[idx], image: img, title, link };
             try { await updateField('banners', adminData.banners); showToast('✅ تم الحفظ'); setTimeout(() => reloadPreviewIframe(), 500); }
-            catch(e) { showToast('خطأ: ' + e.message, 'error'); }
+            catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'error'); }
         }
     };
 
@@ -3208,7 +3209,7 @@ function confirmDelete(type,id){
             else if(type==='prod'){adminData.products=adminData.products.filter(p=>p.id!==id);await updateField('products',adminData.products);renderCatalogAdmin();}
             else if(type==='banner'){adminData.banners=adminData.banners.filter(b=>b.id!==id);await updateField('banners',adminData.banners);renderBannersAdmin();}
             showToast('تم الحذف ✓');
-        }catch(e){showToast('فشل: '+e.message,'error');}
+        }catch(e){showToast('فشل: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error');}
         closeModal('confirm-modal');
     };
     openModal('confirm-modal');
@@ -3334,7 +3335,7 @@ window.saveQuickCategory=async function(){
         closeModal('quick-cat-modal');
         renderCatalogAdmin();
         showToast('تم إنشاء القسم "'+name+'" ✓');
-    }catch(e){showToast('خطأ: '+e.message,'error');}
+    }catch(e){showToast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error');}
 };
 
 // ══════════════════════════════════════════════
@@ -3650,7 +3651,7 @@ function inlineUpload(targetId, previewId, mode) {
                         }
                         showToast('تم الرفع ✓');
                         if(!_cachedStorageImages.includes(url))_cachedStorageImages.push(url);
-                    }catch(e){showToast('فشل: '+e.message,'error');}
+                    }catch(e){showToast('فشل: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error');}
                 }
                 processNext(idx+1);
             }, forcedRatio);
@@ -3669,7 +3670,7 @@ window.inlineUploadToBanner=function(idx){
             if(!croppedDataUrl)return;
             showToast('جاري الرفع...');
             try{const cf=_dataUrlToFile(croppedDataUrl,file.name);const url=await uploadOne(cf);_editingCatBanners[idx].image=url;_renderCatBannersList();showToast('تم الرفع ✓');}
-            catch(e){showToast('فشل: '+e.message,'error');}
+            catch(e){showToast('فشل: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error');}
         }, 16/9);
     };
     picker.click();

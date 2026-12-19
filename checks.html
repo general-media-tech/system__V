@@ -4,6 +4,19 @@
 <script>/* 🔒 صفحة داخلية — تسمح بالواجهات الداخلية (تلميحات · مفتّش · فحص ذاتي).
    الغياب = صفحة عامّة: المنع افتراضياً كي لا يكون النسيان تسريباً. */
 window.GMT_INTERNAL = 1;</script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  if (q.get('embed') !== '1') { location.replace('central_inspector.html#tab=full'); return; }
+  document.documentElement.classList.add('gmt-inspect-embed');
+})();
+</script>
+<style>
+html.gmt-inspect-embed,html.gmt-inspect-embed body{margin:0!important;padding:0!important;min-height:100%!important;background:#f5f6f8!important}
+html.gmt-inspect-embed #gmt-first-splash,html.gmt-inspect-embed body>header,html.gmt-inspect-embed body>h1:first-of-type,html.gmt-inspect-embed body>.wrap>h1:first-child,html.gmt-inspect-embed body>.wrap>.sub:first-of-type{display:none!important}
+html.gmt-inspect-embed body>.wrap{padding:10px!important;margin:0!important;max-width:none!important}
+</style>
+
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
