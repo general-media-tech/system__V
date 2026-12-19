@@ -1291,7 +1291,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b229"></script>
+<script src="gmt-staff.js?v=20261215b230"></script>
 <script src="gmt-custledger.js?v=20261127b47"></script>
 <script src="gmt-quotes.js?v=20261207a56"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
@@ -1535,7 +1535,7 @@ window.GMT_FEATURES = [
         <div style="font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">إجمالي المبيعات</div>
         <div style="font-size:20px;font-weight:900;color:var(--red);" id="bs-total-sales">—</div>
         <div style="font-size:10px;color:var(--text3);font-weight:600;" id="bs-inv-count">— فاتورة</div>
-        <div id="bs-frozen" style="display:none;font-size:10.5px;font-weight:800;color:#6d28d9;margin-top:3px;" title="مبلغ موجود بفواتير آجلة (شحن) وبانتظار الاستلام/التحصيل — ما دخل الصندوق بعد"></div>
+        <div id="bs-frozen" style="display:none;font-size:10.5px;font-weight:800;color:#D5001C;margin-top:3px;" title="مبلغ موجود بفواتير آجلة (شحن) وبانتظار الاستلام/التحصيل — ما دخل الصندوق بعد"></div>
       </div>
       <div style="padding:12px 14px;">
         <div style="font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">في الصندوق (غير مرحّل)</div>
@@ -5312,11 +5312,11 @@ async function _posCashNotify() {
   if (!fresh.length) return;
   let c = document.getElementById('gmt-cash-news'); if (c) c.remove();
   c = document.createElement('div'); c.id = 'gmt-cash-news'; c.setAttribute('data-keep-fab', '1');
-  c.style.cssText = 'position:fixed;inset-inline:12px;bottom:84px;z-index:9400;max-width:460px;margin-inline:auto;background:#fff;border:2px solid #7c3aed;border-radius:18px;padding:12px 14px;box-shadow:0 18px 50px rgba(15,18,25,.25);direction:rtl;font-family:Cairo,Tahoma,sans-serif';
+  c.style.cssText = 'position:fixed;inset-inline:12px;bottom:84px;z-index:9400;max-width:460px;margin-inline:auto;background:#fff;border:2px solid #D5001C;border-radius:18px;padding:12px 14px;box-shadow:0 18px 50px rgba(15,18,25,.25);direction:rtl;font-family:Cairo,Tahoma,sans-serif';
   c.innerHTML = '<div style="font-size:14px;font-weight:900;color:#5b21b6;margin-bottom:6px">🔔 من الإدارة — صندوقك</div>' +
     fresh.slice(0, 4).map(e => '<div style="font-size:13px;color:#0f172a;padding:4px 0;border-top:1px dashed #ede9fe">' + e.i + ' ' + e.x + '</div>').join('') +
     (fresh.length > 4 ? '<div style="font-size:12px;color:#64748b">+' + (fresh.length - 4) + ' كمان</div>' : '') +
-    '<div style="display:flex;gap:8px;margin-top:8px"><button id="gcn-open" style="flex:1;background:#7c3aed;color:#fff;border:0;border-radius:11px;padding:9px;font:inherit;font-weight:900;cursor:pointer">🧾 شوف السجلّ</button><button id="gcn-ok" style="background:#f1f5f9;border:0;border-radius:11px;padding:9px 14px;font:inherit;font-weight:800;cursor:pointer">تمام</button></div>';
+    '<div style="display:flex;gap:8px;margin-top:8px"><button id="gcn-open" style="flex:1;background:#D5001C;color:#fff;border:0;border-radius:11px;padding:9px;font:inherit;font-weight:900;cursor:pointer">🧾 شوف السجلّ</button><button id="gcn-ok" style="background:#f1f5f9;border:0;border-radius:11px;padding:9px 14px;font:inherit;font-weight:800;cursor:pointer">تمام</button></div>';
   document.body.appendChild(c);
   c.querySelector('#gcn-ok').onclick = () => _cashMarkSeen(ev);
   c.querySelector('#gcn-open').onclick = () => { _cashMarkSeen(ev); openSendRemit(); };
@@ -5414,7 +5414,7 @@ var _gmtM_SH_D04v_3 = GMTModal.open({ bare: true, id: 'gmt-send-remit' });
         if (!$('sr-amount').value && bal > 0) $('sr-amount').value = bal.toFixed(2);
       } else $('sr-box').textContent = '';
       const pend = (rt || []).filter(t => t.kind === 'pos_sent' && t.status === 'pending');
-      $('sr-list').innerHTML = pend.length ? pend.map(t => '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #eef2f7;border-radius:10px;margin-bottom:6px"><span>' + escH(t.method || '') + ' · ' + new Date(t.created_at).toLocaleDateString('ar-SY') + (t.notes ? '<br><small>' + escH(t.notes) + '</small>' : '') + '</span><b dir="ltr" style="color:#7c3aed">' + Number(t.amount || 0).toFixed(2) + '$</b></div>').join('') : 'ولا شي بالطريق.';
+      $('sr-list').innerHTML = pend.length ? pend.map(t => '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #eef2f7;border-radius:10px;margin-bottom:6px"><span>' + escH(t.method || '') + ' · ' + new Date(t.created_at).toLocaleDateString('ar-SY') + (t.notes ? '<br><small>' + escH(t.notes) + '</small>' : '') + '</span><b dir="ltr" style="color:#111827">' + Number(t.amount || 0).toFixed(2) + '$</b></div>').join('') : 'ولا شي بالطريق.';
     } catch (_) { $('sr-box').textContent = 'تعذّرت القراءة الآن.'; }
     try {
       const ev = await _posCashFeed();
@@ -6275,7 +6275,7 @@ function scRenderList() {
 
   const el = document.getElementById('sc-list');
   if (!list.length) { el.innerHTML = '<div style="text-align:center;padding:30px 10px;color:var(--text3);font-size:13px;">لا نتائج' +
-    (q ? '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button type="button" data-sc-brain onclick="scAskBrain()" style="padding:9px 14px;border-radius:10px;border:1.5px solid #7c3aed;background:#f5f3ff;color:#6d28d9;font:800 12.5px Cairo,sans-serif;cursor:pointer">🧠 اسأل العقل عن «' + escH(q.slice(0, 30)) + '»</button>' +
+    (q ? '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button type="button" data-sc-brain onclick="scAskBrain()" style="padding:9px 14px;border-radius:10px;border:1.5px solid #D5001C;background:#fff5f5;color:#D5001C;font:800 12.5px Cairo,sans-serif;cursor:pointer">🧠 اسأل العقل عن «' + escH(q.slice(0, 30)) + '»</button>' +
       '<button type="button" onclick="scOpenLens()" style="padding:9px 14px;border-radius:10px;border:1.5px solid #D5001C;background:#fff;color:#D5001C;font:800 12.5px Cairo,sans-serif;cursor:pointer">📷 صوّره بالعدسة</button></div>' : '') + '</div>'; return; }
 
   const _inStock = list.filter(p => (Number(p[branch.key]) || 0) > 0).length;
@@ -6346,7 +6346,7 @@ var _gmtM_SH_D04v_4 = GMTModal.open({ bare: true, id: 'sc-where' });
     (moves.length ? '<div data-where-moves>' + moves.map(m => '<div style="display:flex;gap:8px;justify-content:space-between;border-bottom:1px solid #f1f5f9;padding:5px 0"><span>' + escH(_SC_MV[m.reason] || m.reason || '') + (m.ref_type === 'rebuild' || m.ref_type === 'count' ? ' (جرد/تسوية)' : '') + '</span><b style="color:' + (Number(m.delta) < 0 ? '#b91c1c' : '#047857') + '">' + (Number(m.delta) > 0 ? '+' : '') + Number(m.delta) + '</b><span>⇐ ' + Number(m.qty_after) + '</span><span style="color:#94a3b8">' + escH(String(m.created_at || '').slice(0, 10)) + (m.user_name ? ' · ' + escH(m.user_name) : '') + '</span></div>').join('') + '</div>'
       : '<div style="color:#94a3b8">ما في حركات مسجّلة لهالمنتج بهالفرع (السجلّ بلّش من ٢٨ ت٢).</div>') +
     (window.GMTProdMoves ? '<button type="button" data-sc-allmoves style="margin-top:12px;width:100%;padding:10px;border-radius:10px;border:1.5px solid #0f766e;background:#f0fdfa;color:#0f766e;font:800 12.5px Cairo,sans-serif;cursor:pointer">📜 كلّ حركته بمستنداتها</button>' : '') +
-    '<button type="button" data-sc-brain style="margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1.5px solid #7c3aed;background:#f5f3ff;color:#6d28d9;font:800 12.5px Cairo,sans-serif;cursor:pointer">🧠 اسأل العقل عن هالمنتج</button>';
+    '<button type="button" data-sc-brain style="margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1.5px solid #D5001C;background:#fff5f5;color:#D5001C;font:800 12.5px Cairo,sans-serif;cursor:pointer">🧠 اسأل العقل عن هالمنتج</button>';
   body.querySelector('[data-sc-brain]').onclick = () => { _gmtM_SH_D04v_4.close(); scAskBrain('وين كمّية ' + (p.name || '') + '؟'); };
   /* (INV-B4 · seq A1350) نفس «حركة المنتج» تبع الجرد — مكوّن واحد بكلّ مكان */
   const _am = body.querySelector('[data-sc-allmoves]'); if (_am) _am.onclick = () => { _gmtM_SH_D04v_4.close(); GMTProdMoves.open(String(p.id), { barcode: p.barcode || '', name: p.name || '' }); };
@@ -11137,7 +11137,7 @@ async function loadBranchStats() {
       if (_fe) { const _n = _fz.filter(r => ((Number(r.total) || 0) - (Number(r.paid_amount) || 0) - (Number(r.paid_external) || 0)) > 0.004).length;
         if (_fzAmt > 0.004) { _fe.style.display = ''; _fe.textContent = '🧊 مجمَّد ' + _fzAmt.toFixed(2) + ' $ · ' + _n + ' بانتظار الاستلام'; } else { _fe.style.display = 'none'; _fe.textContent = ''; } }
     } catch (_) {}
-    { const _bp = document.getElementById('bs-pending'); _bp.textContent = pending.toFixed(2) + ' $'; _bp.style.color = pending < -0.005 ? '#7c3aed' : '';
+    { const _bp = document.getElementById('bs-pending'); _bp.textContent = pending.toFixed(2) + ' $'; _bp.style.color = pending < -0.005 ? '#D5001C' : '';
       _bp.title = pending < -0.005 ? 'بالسالب: الإدارة سحبت أكتر من الموجود — دين على الإدارة للنقطة، بيتسكّر من المبيع الجاي' : ''; }
     document.getElementById('bs-transferred-sub').textContent = (pending < -0.005 ? 'بالسالب = دين على الإدارة للنقطة · ' : '') + 'مرحّل: ' + ((_cxB && _cxB.transferred != null) ? _cxB.transferred : totalTransferred).toFixed(2) + ' $';
     document.getElementById('bs-comm-total').textContent      = commTotal.toFixed(2) + ' $';
@@ -12813,7 +12813,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b229"></script>
+<script src="gmt-whatsnew.js?v=20261215b230"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
