@@ -3191,11 +3191,11 @@ function _t9_open() {
       <td style="padding:7px 9px;font-size:11px;color:#5b6472">${esc(String(r.created_at || '').slice(0,10))}</td>
     </tr>`).join('');
 
-  const ov = document.createElement('div');
+  const _M = GMTModal.open({ raw: true }); const ov = _M.el;   /* (SH-D04r) */
   ov.id = '_t9_ov';
   ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;'
     + 'align-items:center;justify-content:center;padding:14px';
-  ov.innerHTML = `
+  _M.body.innerHTML = `
     <div style="background:#fff;border-radius:16px;max-width:760px;width:100%;max-height:88vh;
                 display:flex;flex-direction:column;overflow:hidden">
       <div style="padding:16px 18px;border-bottom:2px solid #D5001C">
@@ -3237,7 +3237,6 @@ function _t9_open() {
       </div>
     </div>`;
   ov.onclick = e => { if (e.target === ov) ov.remove(); };
-  document.body.appendChild(ov);
 }
 
 async function _t9_apply() {
@@ -4905,7 +4904,7 @@ function _normPhone(p){ return (window.GMTPhone ? GMTPhone.norm(p) : String(p||'
 async function openCustomerProfile(phone, name) {
   const key = _normPhone(phone);
   const old = document.getElementById('cust-profile'); if (old) old.remove();
-  const w = document.createElement('div');
+  const _M = GMTModal.open({ raw: true }); const w = _M.el;   /* (SH-D04r) */
   w.id = 'cust-profile';
   w.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:0;direction:rtl;font-family:inherit';
   w.onclick = e => { if (e.target === w) w.remove(); };
@@ -4915,8 +4914,7 @@ async function openCustomerProfile(phone, name) {
     '<div style="font-size:11px;opacity:.7;font-weight:700;direction:ltr;text-align:right">' + escH(phone || '') + '</div></div>' +
     '<button onclick="document.getElementById(\'cust-profile\').remove()" style="background:rgba(255,255,255,.15);border:0;color:#fff;width:32px;height:32px;border-radius:10px;font-size:16px;cursor:pointer">✕</button></div>' +
     '<div style="padding:14px 16px">' + inner + '</div></div>';
-  w.innerHTML = shell('<div style="text-align:center;padding:30px;color:#5b6472;font-weight:700">⏳ جارٍ جمع ملف الزبون من كل الأقسام…</div>');
-  document.body.appendChild(w);
+  _M.body.innerHTML = shell('<div style="text-align:center;padding:30px;color:#5b6472;font-weight:700">⏳ جارٍ جمع ملف الزبون من كل الأقسام…</div>');
 
   /* (ADMIN-F06-R1) البحث بآخر 8 أرقام صار مفتاح اكتشاف فقط؛ لا نعرض أي سجلّ قبل مطابقة الرقم كاملاً بعد التطبيع.
      كما تُقرأ الصفوف صفحةً صفحةً بدل حدّ 30/60 الذي كان يُسقط السجلّات القديمة من ملف العميل. */
@@ -6822,13 +6820,13 @@ function showOnboarding(force) {
   if (!force && !(navigator.userActivation && navigator.userActivation.isActive)) return;
   if (localStorage.getItem(ONBOARD_KEY)) return;
   let step = 0;
-  const overlay = document.createElement('div');
+  const _M = GMTModal.open({ raw: true, dismissible: false }); const overlay = _M.el;   /* (SH-D04r · نفس السلوك: لا Esc/رجوع) */
   overlay.id = 'onboard-overlay';
   overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;padding:20px;';
 
   function render() {
     const s = ONBOARD_STEPS[step];
-    overlay.innerHTML = `
+    _M.body.innerHTML = `
       <div style="background:white;border-radius:24px;padding:28px 22px;width:100%;max-width:380px;box-shadow:0 24px 64px rgba(0,0,0,0.5);">
         <div style="text-align:center;margin-bottom:18px;">
           <div style="font-size:52px;margin-bottom:10px;">${s.icon}</div>
@@ -6860,7 +6858,6 @@ function showOnboarding(force) {
   };
 
   render();
-  document.body.appendChild(overlay);
 }
 
 // إظهار شاشة الترحيب بعد تسجيل الدخول (أول مرة فقط) — أو الجولة التفاعلية مباشرة إن كانت الشاشة التعريفية قد عُرضت سابقاً
@@ -7154,11 +7151,11 @@ function openStatement(ym) {
   const months = [...new Set(allInvoices.map(i => __ymLocal(i.created_at || '')).filter(Boolean))].sort().reverse();
   if (ym && !months.includes(ym)) months.unshift(ym);
   const sellers = [...new Set(allInvoices.map(i => i.cashier_name).filter(Boolean))].sort();
-  const w = document.createElement('div'); w.id = 'gmt-stmt'; w.setAttribute('data-keep-fab', '1');
+  const _M = GMTModal.open({ raw: true }); const w = _M.el; w.id = 'gmt-stmt'; w.setAttribute('data-keep-fab', '1');   /* (SH-D04r) */
   w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:inherit';
   const sel = 'width:100%;border:1px solid #d6dfee;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;background:#fff;box-sizing:border-box';
   const lab = 'display:block;font-size:12px;font-weight:800;color:#475569;margin:10px 0 4px';
-  w.innerHTML = '<div style="width:100%;max-width:440px;background:#fff;border-radius:22px;padding:18px;box-shadow:0 30px 80px rgba(15,18,25,.25)">' +
+  _M.body.innerHTML = '<div style="width:100%;max-width:440px;background:#fff;border-radius:22px;padding:18px;box-shadow:0 30px 80px rgba(15,18,25,.25)">' +
     '<div style="font-size:17px;font-weight:900;color:#0f1219">كشف حساب شهري</div>' +
     '<label style="' + lab + '">الشهر</label><select id="st-ym" style="' + sel + '">' + months.map(m => '<option' + (m === ym ? ' selected' : '') + '>' + m + '</option>').join('') + '</select>' +
     '<label style="' + lab + '">نقطة البيع</label><select id="st-br" style="' + sel + '"><option value="">كل الفروع</option>' +
@@ -7168,7 +7165,6 @@ function openStatement(ym) {
     '<div id="st-err" style="min-height:1.2em;margin-top:8px;color:#b91c1c;font-size:13px;font-weight:800"></div>' +
     '<div style="display:flex;gap:8px"><button id="st-go" style="flex:1;background:#D5001C;color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:900;cursor:pointer">عرض الكشف وطباعته</button>' +
     '<button id="st-x" style="background:#f1f5f9;color:#334155;border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:800;cursor:pointer">إغلاق</button></div></div>';
-  document.body.appendChild(w);
   const $ = id => w.querySelector('#' + id);
   $('st-x').onclick = () => w.remove();
   w.addEventListener('click', e => { if (e.target === w) w.remove(); });
@@ -8059,9 +8055,9 @@ window.restartTour = function () {
   if (document.readyState !== 'loading') mount(); else document.addEventListener('DOMContentLoaded', mount);
 
   async function openBranchNames(){
-    const ov = document.createElement('div'); ov.id='bn-ov';
+    const _M = GMTModal.open({ raw: true }); const ov = _M.el; ov.id='bn-ov';   /* (SH-D04r) */
     ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px;';
-    ov.innerHTML = '<div style="background:#fff;border-radius:16px;padding:20px;max-width:420px;width:100%;font-family:Cairo,Arial,sans-serif;direction:rtl;">'
+    _M.body.innerHTML = '<div style="background:#fff;border-radius:16px;padding:20px;max-width:420px;width:100%;font-family:Cairo,Arial,sans-serif;direction:rtl;">'
       + '<div style="font-weight:900;font-size:15px;margin-bottom:4px;">🏷️ أسماء نقاط البيع</div>'
       + '<div style="font-size:11px;color:#5b6472;margin-bottom:12px;line-height:1.7;">تغيير الاسم الظاهر فقط (بالواجهات والفواتير) — مفاتيح الفروع وبياناتها لا تُمس إطلاقاً.</div>'
       + '<div id="bn-list" style="display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto;">جارٍ التحميل…</div>'
@@ -8069,7 +8065,6 @@ window.restartTour = function () {
       + '<button id="bn-save" style="flex:1;background:#D5001C;color:#fff;border:none;border-radius:10px;padding:11px;font-weight:900;font-family:inherit;cursor:pointer;">حفظ الأسماء</button>'
       + '<button id="bn-close" style="flex:1;background:#f3f4f6;color:#374151;border:none;border-radius:10px;padding:11px;font-weight:800;font-family:inherit;cursor:pointer;">إغلاق</button>'
       + '</div></div>';
-    document.body.appendChild(ov);
     document.getElementById('bn-close').onclick = () => ov.remove();
     const H = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
     let rows = [];
