@@ -328,3 +328,16 @@
 T1 ⇐ T2 ⇐ T4 (دفعة صغيرة بلا قاعدة) ⇐ T3 (دفعة D14f) ⇐ S1+S2 (الجلسة، بعد موافقة المالك). نشر واحد لكلّ دفعة.
 
 > **تنفيذ ١٩ ك١:** T1 ✅ (`GMTEuParcels.hint` مصدر واحد · `carrierHint` يفوّض له) · T2 ✅ (`dhl_short` بقرينة DHL فقط) · T4 ✅ (`t_eu_track_link` ١٤ حالة) — على فرع `claude/dhl-dpd-study`، بلا نشر/VERSION (ينتظر دفعة المنسّق).
+
+### تنفيذ T3 (١٩ ك١) + المتبقّي للخارجي
+
+- **T3 ✅ على الفرع** (`claude/dhl-dpd-study`، بلا نشر/VERSION): `GMTPoShip.handover(ship, inv, o)` بـ`gmt-poship.js` (نافذة `data-gmt-modal` · قائمة شركة dpd افتراضي · 📷/🖼️/PDF · `GMTDocScan.open` ⇐ `GMTReceipt.readTracking` ⇐ `parcelNo` · «➕ طرد تاني» · حفظ `status:'warehouse'` + `handover` + `GMTPoDocs.upload(kind:'bl')` + `GMTPoDocs.link` لباقي الفواتير + `GMTAudit po_handover`) · زرّ «📤 سلّمناها لـDPD» ببطاقة الشحنة (أوروبا + `booked` فقط) وببطاقة فاتورة `germany` بـ`purchase.html` (`purHandoverBtn` عند `idx===1`). مكوّنات مشتركة مستعملة بدل التكرار: `GMTLazyLib` · `GMTDocScan` · `GMTReceipt` · `GMTPoDocs` · `GMTEuParcels.CARRIERS/hint` · `GMTAudit` · `toast`. لا `alert/confirm/prompt` · لا لمس `poShipStagePay` (للصين فقط أصلاً).
+- **الاختبارات المنفَّذة (Node):** `t_pur_d14_handover` (+٤) · `syntax` · `t_owner_patterns`. **ما اشتغل بهالبيئة** (يحتاج خادم 127.0.0.1:8197): `t_tool_charter` · `t_poship` · `t_eu_parcels` · `t_podocs` — فشلها نفسه قبل التعديل.
+
+**المتبقّي للخارجي (Claude العادي):**
+
+**T5 — اختبار متصفّح للنافذة (حجم: ص)** · ملفّ جديد `tests/harness/t_pur_d14_handover_ui.js` (على نمط `t_poship.js`)، قراءة `h.js`. خطوات: افتح `purchase.html` بفاتورة `germany` + شحنة `booked` وهمية ⇐ اضغط `[data-ship-handover]` ⇐ تأكّد `[data-poship-handover][data-gmt-modal]` ⇐ اكتب رقم ١٤ خانة ⇐ حفظ ⇐ `gmt_po_shipments` فيه `status=warehouse` و`handover.carrier==='dpd'` و`handover.parcels[0].n` · بلا رقم ⇒ رسالة «حطّ رقم الطرد» ولا حفظ · طرد ثاني · زرّ رجوع الهاتف (`history.back`) يسكّر النافذة · موبايل ٣٩٠. ممنوع: قاعدة حقيقية (الخادم التجريبي بس).
+
+**T6 — فحص بصري موبايل ٣٩٠ + مسار الصورة (حجم: ص)** · بلا تعديل ملفّات تطبيق إلا لإصلاح خلل يظهر: صورة JPG من `owner-archive` لا تُنسخ للمستودع — استعمل صورة اصطناعية ببلاك/وايت باركود مولّد. تحقّق: الماسح يفتح ⇐ الرقم يتعبّى ⇐ `bad-image` مع HEIC/PDF يوجّه للمسار الصح.
+
+**للجلسة (بلا تغيير):** S1 (نسخة `gmt_eu_sweep` — DDL) · S2 (`index.ts` DPD) · S3 (علم `ready_loaded`) · S4 (سعر التكت — مال) · نشر واحد + `VERSION` + بطاقة «شو الجديد» بعد T5/T6 · وسؤالا المالك أعلاه.

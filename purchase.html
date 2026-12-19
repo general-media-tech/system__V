@@ -1673,6 +1673,20 @@ function render(){
   /* (PUR-F28 · seq B1562 «عالم اكسسوار … ما وصلت فكيف محطوطة على واسطة … حتى نحط مع الفواتير لازم نستلمها وعم نستناها») شراء محلّي فوري ما إله رقم شحن ولا شركة ولا شحنة مسجّلة
    ⇒ مو «بالطريق»: «ناطرين استلامها من المورّد» (نصّ بس — الحالة والاستلام والمخزون بلا تغيير) */
 const purLocalWait=(s)=>{ try{ return s&&s.inv_type==='instant'&&s.status==='transit'&&!String(s.tracking_number||'').trim()&&!String(s.shipping_company||'').trim()&&!(window.GMTPoShip&&GMTPoShip.of&&GMTPoShip.of(s.id).length); }catch(_){ return false; } };
+/* (PUR-D14f · T3) فاتورة أوروبا «اكتملت — جاهزة للشحن» ⇐ زرّ «📤 سلّمناها لـDPD» (إيصال ⇐ مسح ⇐ رقم ⇐ حفظ) — الصين ما بتتأثّر */
+const purHandoverBtn=(s)=>{ try{
+  if(!s||s.inv_type!=='germany'||!window.GMTPCenter||!GMTPCenter.stageOf||!window.GMTPoShip||!GMTPoShip.handover) return '';
+  const so=GMTPCenter.stageOf(s,{poShips:GMTPoShip.of?GMTPoShip.of(s.id):[],parcels:window._euParcelsAll||[],paid:false});
+  if(!so||so.idx!==1||so.done) return '';
+  return '<button type="button" data-handover-open="'+eh(s.id)+'" class="mt-2 text-[12px] font-black bg-slate-900 text-white rounded-xl px-3 py-1.5" onclick="openHandover(\''+eh(s.id)+'\')">📤 سلّمناها لـDPD</button>';
+}catch(_){ return ''; } };
+async function openHandover(id){
+  const inv=(ships||[]).find(x=>String(x.id)===String(id)); if(!inv||!window.GMTPoShip||!GMTPoShip.handover){ toast('وحدة الشحنات غير محمّلة','err'); return; }
+  try{ await GMTPoShip.loadAll(); }catch(_){}
+  const ex=(GMTPoShip.of(inv.id)||[]).find(x=>x.status==='booked'||x.status==='warehouse')||null;
+  GMTPoShip.handover(ex,inv,{onChange:()=>{ try{ render(); }catch(_){} }});
+}
+window.openHandover=openHandover;
 const purStageHTML=(s)=>{
     /* (B1543) مرحلة وحدة لكلّ مكان (البطاقة · «وين صارت» · الشحنات) من GMTPCenter.stageOf + الشريط الجديد */
     if(window.GMTPCenter&&GMTPCenter.stageOf){ try{
@@ -1711,7 +1725,7 @@ const purStageHTML=(s)=>{
           ${s.supplier?`<p class="text-[11px] text-gray-500 font-bold">🏭 ${eh(s.supplier)}</p>`:''}
           <div class="text-[10px] font-bold text-gray-400 mt-1">📅 ${fd(s.inv_date)}${s.eta_date?' · وصول: '+fd(s.eta_date):''}</div>
           ${arrived?`<p class="text-[10px] text-emerald-600 font-bold mt-1">✅ وصل${s.arrived_at?' — '+fd(s.arrived_at):''}</p>`:''}
-          ${purStageHTML(s)}
+          ${purStageHTML(s)}${purHandoverBtn(s)}
           ${purGapChips(s)}
           ${window.GMTPoPay?'<div class="mt-1">'+GMTPoPay.chip(s,GMTPoPay.of(s.id))+'</div>':''}
           ${window.GMTPoShip&&GMTPoShip.of(s.id).length?'<div class="mt-1">'+GMTPoShip.chipFor(s.id)+'</div>':''}

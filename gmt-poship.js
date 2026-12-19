@@ -180,7 +180,7 @@
       (s.status !== 'cancelled' && s.status !== 'arrived' ? '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">' +
         /* (B1544 «شو هالتخبيص») زرّ وحيد للمرحلة الجاية + الباقي مطوي تحت «⋯ مرحلة تانية» */
         (function () { var rest = FLOW.slice(FLOW.indexOf(s.status) + 1), nx = rest[0];
-          return (nx ? '<button data-ship-st="' + nx + '" data-ship-next data-id="' + esc(s.id) + '" style="' + BTN + ';background:#0f172a;color:#fff;border-color:#0f172a">⏭️ ' + esc(lbl(nx, rt, s)) + '</button>' : '') +
+          return (nx === 'warehouse' && rt === 'eu_consol' ? '<button data-ship-handover="' + esc(s.id) + '" data-id="' + esc(s.id) + '" style="' + BTN + ';background:#0f172a;color:#fff;border-color:#0f172a">📤 سلّمناها لـDPD</button>' : '') + (nx && !(nx === 'warehouse' && rt === 'eu_consol') ? '<button data-ship-st="' + nx + '" data-ship-next data-id="' + esc(s.id) + '" style="' + BTN + ';background:#0f172a;color:#fff;border-color:#0f172a">⏭️ ' + esc(lbl(nx, rt, s)) + '</button>' : '') +
             '<details data-ship-more style="display:inline-block"><summary style="' + BTN + ';list-style:none;display:inline-block">⋯ مرحلة تانية</summary><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">' +
             rest.slice(1).map(function (k) { return '<button data-ship-st="' + k + '" data-id="' + esc(s.id) + '" style="' + BTN + '">' + (ICON[k] || '') + ' ' + esc(lbl(k, rt, s)) + '</button>'; }).join('') +
             '<button data-ship-st="cancelled" data-id="' + esc(s.id) + '" style="' + BTN + ';color:#991b1b">✖ إلغاء الشحنة</button></div></details>'; })() + '</div>' : '') + '</div>';
@@ -274,6 +274,121 @@
           (other[x.id] ? '<span style="font-size:10.5px;color:#b45309;font-weight:800">كمان بـ' + esc(other[x.id].join('، ')) + '</span>' : '') + '</label>'; }).join('') : '<div style="padding:8px;font-size:12px;color:#64748b">ما في فواتير استيراد بالطريق.</div>') + '</div>' +
       '<div style="display:flex;gap:6px;margin-top:10px"><button data-ship-save style="border:0;background:#0f1219;color:#fff;border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;font-weight:900;cursor:pointer">💾 حفظ</button><button data-ship-cancel-form style="' + BTN + '">رجوع</button></div></div>';
   }
+  /* ── (PUR-D14f · T3) «📤 سلّمناها لـDPD»: إيصال ⇐ مسح ⇐ رقم ⇐ حفظ — شحنات أوروبا بس (الصين ما بتتغيّر) ── */
+  var HO_CARRIERS = ['dpd', 'dhl', 'gls', 'hermes', 'ups', 'other'];
+  function hoCarrierName(k) { var C = g.GMTEuParcels && g.GMTEuParcels.CARRIERS; return (C && C[k]) || ({ dpd: 'DPD', dhl: 'DHL', gls: 'GLS', hermes: 'Hermes', ups: 'UPS', other: 'غيرها' })[k] || k; }
+  async function pdfText(file) {
+    await g.GMTLazyLib.need('pdfjs');
+    var buf = await file.arrayBuffer(), pdf = await g.pdfjsLib.getDocument({ data: buf }).promise, pg = await pdf.getPage(1), tc = await pg.getTextContent();
+    return tc.items.map(function (i) { return i.str; }).join(' ');
+  }
+  /* صافٍ: يجمع أرقام الطرود (بلا تكرار/فاضي) */
+  function cleanParcels(list) { var seen = {}, out = []; (list || []).forEach(function (x) { var n = String(x == null ? '' : x).replace(/\s+/g, ''); if (n && !seen[n]) { seen[n] = 1; out.push(n); } }); return out; }
+  async function handover(ship, inv, o) {
+    o = o || {}; inv = inv || {};
+    var old = document.querySelector('[data-poship-handover]'); if (old) old.remove();
+    var st = { carrier: ((ship && handoverOf(ship).carrier) || 'dpd'), parcels: [''], file: null, busy: false };
+    var w = document.createElement('div'); w.setAttribute('data-poship-handover', ''); w.setAttribute('data-gmt-modal', '');
+    w.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto';
+    var box = document.createElement('div'); box.dir = 'rtl';
+    box.style.cssText = 'background:#fff;border-radius:16px;padding:14px;width:100%;max-width:460px;box-shadow:0 20px 60px rgba(0,0,0,.25);font-family:inherit';
+    w.appendChild(box); document.body.appendChild(w);
+    var INP2 = 'width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:10px;padding:8px 10px;font:inherit;font-size:13px';
+    var pushed = false; try { history.pushState({ gmtHandover: 1 }, ''); pushed = true; } catch (_) {}
+    function close(fromPop) { try { w.remove(); } catch (_) {} window.removeEventListener('popstate', onPop); if (pushed && !fromPop) { try { history.back(); } catch (_) {} } pushed = false; }
+    function onPop() { pushed = false; close(true); }
+    window.addEventListener('popstate', onPop);
+    function paint(msg) {
+      box.innerHTML = '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">📤 سلّمناها لـ' + esc(hoCarrierName(st.carrier)) + '</b><button type="button" data-ho-back style="' + BTN + '">رجوع</button></div>' +
+        '<div style="font-size:11.5px;color:#64748b;margin-top:2px">' + esc(invName(inv)) + '</div>' +
+        '<label style="display:block;font-size:11.5px;font-weight:800;margin-top:10px">شركة الشحن<select data-ho-carrier style="' + INP2 + '">' + HO_CARRIERS.map(function (k) { return '<option value="' + k + '"' + (k === st.carrier ? ' selected' : '') + '>' + esc(hoCarrierName(k)) + '</option>'; }).join('') + '</select></label>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><label style="' + BTN + '">📷 صوّر الإيصال<input data-ho-cam type="file" accept="image/*" capture="environment" hidden></label>' +
+        '<label style="' + BTN + '">🖼️ صورة/PDF من الجهاز<input data-ho-file type="file" accept="image/*,application/pdf" hidden></label></div>' +
+        '<div data-ho-msg style="font-size:11.5px;color:#475569;margin-top:6px;min-height:16px">' + esc(msg || (st.file ? '📎 الإيصال جاهز: ' + st.file.name : '')) + '</div>' +
+        '<div style="font-size:11.5px;font-weight:800;margin-top:8px">رقم الطرد</div>' +
+        st.parcels.map(function (n, i) { return '<input data-ho-n="' + i + '" dir="ltr" value="' + esc(n) + '" placeholder="رقم الطرد" style="' + INP2 + ';margin-top:4px">'; }).join('') +
+        '<div style="display:flex;gap:6px;margin-top:8px"><button type="button" data-ho-add style="' + BTN + '">➕ طرد تاني</button></div>' +
+        '<div style="display:flex;gap:6px;margin-top:12px"><button type="button" data-ho-save style="' + BTN + ';flex:1;background:#0f172a;color:#fff;border-color:#0f172a"' + (st.busy ? ' disabled' : '') + '>💾 احفظ التسليم</button></div>';
+    }
+    function setN(n, carrierGuess) {
+      var cur = st.parcels.filter(function (x) { return String(x).trim(); });
+      if (n && cur.indexOf(n) < 0) { if (!String(st.parcels[0] || '').trim()) st.parcels[0] = n; else st.parcels.push(n); }   /* ما منكتب فوق رقم كتبه المستعمل */
+      if (carrierGuess && HO_CARRIERS.indexOf(carrierGuess) >= 0 && carrierGuess !== st.carrier) { st.carrier = carrierGuess; }
+    }
+    async function onFile(file) {
+      if (!file) return;
+      var isPdf = /pdf/i.test(file.type || '') || /\.pdf$/i.test(file.name || '');
+      try {
+        if (isPdf) {
+          st.file = file; var tx = await pdfText(file), pn = parcelNo(tx), hn = carrierHint(tx);
+          setN(pn && pn.n, (pn && pn.carrier) || hn); paint(pn ? '✅ انقرأ الرقم من الـPDF — راجعه' : 'ما لقينا رقم بالـPDF — اكتبه بإيدك');
+          return;
+        }
+        await g.GMTLazyLib.needAll(['docscan', 'receipt']);
+        var r = await g.GMTDocScan.open(file, { title: 'مسح إيصال ' + hoCarrierName(st.carrier), onRetake: function () { var c = box.querySelector('[data-ho-cam]'); if (c) { c.value = ''; c.click(); } } });
+        if (r && r.retake) return;
+        var use = r && r.scanned ? new File([r.scanned], 'handover-receipt.jpg', { type: 'image/jpeg' }) : file;
+        st.file = use; paint('⏳ عم نقرأ رقم الطرد…');
+        var rd = null; try { rd = await g.GMTReceipt.readTracking(use, {}); } catch (_) {}
+        var pr = rd && rd.number ? parcelNo(rd.number) : null;
+        if (pr) { setN(pr.n, pr.carrier || carrierHint(rd.raw || '')); paint('✅ انقرأ الرقم' + (rd.method === 'ocr' ? ' (بالنصّ — راجعه)' : '') + ' — راجعه قبل الحفظ'); }
+        else if (rd && rd.number) { setN(String(rd.number).replace(/\s+/g, ''), carrierHint(rd.raw || '')); paint('⚠️ قراءة غير مؤكّدة — راجع الرقم'); }
+        else paint('ما انقرأ رقم — اكتبه بإيدك');
+      } catch (e) {
+        if (e && e.code === 'bad-image') { st.file = null; paint('⚠️ هاد الملف مو صورة مفتوحة — صوّر الإيصال أو اختر PDF'); return; }
+        st.file = st.file || file; paint('⚠️ تعذّرت القراءة (' + (e && e.message || e) + ') — اكتب الرقم بإيدك');
+      }
+    }
+    async function doSave() {
+      if (st.busy) return;
+      var nums = cleanParcels(st.parcels);
+      if (!nums.length) { toast('حطّ رقم الطرد', 'err'); return; }
+      st.busy = true; paint(st.file ? '' : '');
+      var today = new Date().toISOString().slice(0, 10), saved = null, shipId = ship && ship.id;
+      try {
+        await loadAll();
+        var cur = shipId ? LIST.find(function (x) { return String(x.id) === String(shipId); }) : null;
+        if (cur && cur.status !== 'booked' && cur.status !== 'warehouse') { toast('الشحنة تقدّمت من جهاز تاني — راجعها', 'err'); st.busy = false; paint(); return; }
+        var prev = cur ? handoverOf(cur) : {}, prevP = Array.isArray(prev.parcels) ? prev.parcels : [];
+        var parcels = nums.map(function (n) { var e = prevP.find(function (p) { return p && String(p.n) === n; }); return e || { n: n, at: new Date().toISOString(), doc_id: null }; });
+        var ho = Object.assign({}, prev, { carrier: st.carrier, parcels: parcels });
+        if (cur) { var D = Object.assign({}, dates(cur)); D.warehouse = D.warehouse || today; saved = await save({ status: 'warehouse', stage_dates: D, handover: ho, carrier: cur.carrier || hoCarrierName(st.carrier) }, cur.id); }
+        else saved = await save({ invoice_ids: [String(inv.id)], status: 'warehouse', stage_dates: { warehouse: today }, handover: ho, carrier: hoCarrierName(st.carrier) });
+        if (!saved) throw new Error('ما رجع صفّ الشحنة');
+        shipId = saved.id;
+      } catch (err) { st.busy = false; paint(); toast('تعذّر الحفظ: ' + err.message, 'err'); return; }
+      try { g.GMTAudit && GMTAudit.log({ action: 'po_handover', entity: 'gmt_po_shipments', entityId: String(shipId), entityName: saved.ref || '', newValue: st.carrier + ' ' + nums.join(',') }); } catch (_) {}
+      var upErr = false;
+      if (st.file && g.GMTPoDocs) {
+        try {
+          var d0 = await g.GMTPoDocs.upload(st.file, { shipment_id: shipId, invoice_id: null, kind: 'bl', note: 'إيصال تسليم ' + hoCarrierName(st.carrier) + ' ' + nums[0] });
+          if (d0 && d0.id != null) {
+            var h2 = handoverOf(saved), ps2 = (Array.isArray(h2.parcels) ? h2.parcels : []).map(function (p, i) { return i === 0 && p ? Object.assign({}, p, { doc_id: d0.id }) : p; });
+            await save({ handover: Object.assign({}, h2, { parcels: ps2 }) }, shipId);
+            var others = ids(saved).filter(function (x) { return String(x) !== String(inv.id); });
+            for (var i2 = 0; i2 < others.length; i2++) { try { await g.GMTPoDocs.link(d0, { invoice_id: others[i2] }); } catch (_) {} }
+          }
+        } catch (_) { upErr = true; }
+      }
+      st.busy = false; close();
+      toast(upErr ? 'انحفظ التسليم بس الإيصال ما انرفع — ارفعه من 📎' : '✅ انحفظ التسليم', upErr ? 'err' : 'ok');
+      if (o.onChange) { try { o.onChange(saved); } catch (_) {} }
+    }
+    w.addEventListener('click', function (e) {
+      var t = e.target; if (!t || !t.closest) return;
+      if (t === w || t.closest('[data-ho-back]')) { close(); return; }
+      if (t.closest('[data-ho-add]')) { syncN(); st.parcels.push(''); paint(); return; }
+      if (t.closest('[data-ho-save]')) { syncN(); doSave(); }
+    });
+    function syncN() { box.querySelectorAll('[data-ho-n]').forEach(function (i) { st.parcels[Number(i.getAttribute('data-ho-n'))] = i.value; }); }
+    w.addEventListener('change', function (e) {
+      var t = e.target; if (!t || !t.matches) return;
+      if (t.matches('[data-ho-carrier]')) { syncN(); st.carrier = t.value; paint(); }
+      else if (t.matches('[data-ho-cam],[data-ho-file]')) { syncN(); var f = t.files && t.files[0]; t.value = ''; onFile(f); }
+    });
+    paint();
+    return w;
+  }
   function open(getInvoices, o) {
     o = o || {};
     var old = document.querySelector('[data-poship]'); if (old) old.remove();
@@ -345,6 +460,7 @@
         catch (err) { toast('تعذّر الحفظ: ' + err.message, 'err'); }
         return;
       }
+      var hb = t.closest('[data-ship-handover]'); if (hb) { var hs = LIST.find(function (x) { return String(x.id) === String(hb.getAttribute('data-ship-handover')); }), hi = hs && (inv().find(function (x) { return String(x.id) === String(ids(hs)[0]); }) || {}); if (hs) handover(hs, hi, { onChange: function () { paint(); if (o.onChange) o.onChange(); } }); return; }
       var sb = t.closest('[data-ship-st]'); if (sb) {
         var k = sb.getAttribute('data-ship-st'), id = sb.getAttribute('data-id'), patch = { status: k };
         if (k === 'cancelled') { var why = await ask('سبب إلغاء الشحنة؟ (الشحنة ما بتنحذف — بتضلّ بالسجلّ)'); if (!why || !String(why).trim()) return; patch.cancel_reason = String(why).trim(); }
@@ -366,6 +482,6 @@
     paint();
     return w;
   }
-  g.GMTPoShip = { LEAD: LEAD, leadPlan: leadPlan, parseNotice: parseNotice, expected: expected, dates: dates, rank: rank, FLOW: FLOW, addDays: addDays, autoFill: autoFill, packOf: packOf, CN_DAYS: CN_DAYS, nextRef: nextRef, stateOf: stateOf, forInvoice: forInvoice, unshipped: unshipped, progress: progress, loadAll: loadAll, of: of, chipFor: chipFor, save: save, open: open, STATUS: STATUS, parcelNo: parcelNo, carrierHint: carrierHint, card: card };
+  g.GMTPoShip = { LEAD: LEAD, leadPlan: leadPlan, parseNotice: parseNotice, expected: expected, dates: dates, rank: rank, FLOW: FLOW, addDays: addDays, autoFill: autoFill, packOf: packOf, CN_DAYS: CN_DAYS, nextRef: nextRef, stateOf: stateOf, forInvoice: forInvoice, unshipped: unshipped, progress: progress, loadAll: loadAll, of: of, chipFor: chipFor, save: save, open: open, STATUS: STATUS, parcelNo: parcelNo, carrierHint: carrierHint, card: card, handover: handover, _cleanParcels: cleanParcels };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTPoShip;
 })(typeof window !== 'undefined' ? window : globalThis);

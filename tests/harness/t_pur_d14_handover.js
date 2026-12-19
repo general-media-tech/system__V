@@ -113,3 +113,16 @@ test('T1: carrierHint delegates to GMTEuParcels.hint when loaded', function () {
   assert.strictEqual(E.carrierOf('12345678901234'), 'hermes');
   assert.strictEqual(E.carrierOf('12345678901234', 'DPD'), 'dpd');
 });
+
+/* (T3) واجهة التسليم: التصدير + تنظيف الأرقام + زرّ البطاقة لأوروبا فقط */
+test('T3: handover exported and cleanParcels dedups/trims', function () {
+  assert.strictEqual(typeof PoShip.handover, 'function');
+  assert.deepStrictEqual(PoShip._cleanParcels([' 123 456 ', '123456', '', null, 'AB1']), ['123456', 'AB1']);
+});
+test('T3: booked eu_consol card shows handover button; china card does not', function () {
+  var eu = PoShip.card({ id: 1, ref: 'SHP-1', status: 'booked', mode: 'sea', invoice_ids: ['9'] }, { 9: { id: 9, inv_type: 'germany' } }, {});
+  assert.ok(/data-ship-handover="1"/.test(eu), 'eu button');
+  var cn = PoShip.card({ id: 2, ref: 'SHP-2', status: 'booked', mode: 'sea', invoice_ids: ['8'] }, { 8: { id: 8, inv_type: 'china' } }, {});
+  assert.ok(!/data-ship-handover/.test(cn), 'china unchanged');
+  assert.ok(/data-ship-st="warehouse"/.test(cn), 'china keeps next button');
+});
