@@ -8,6 +8,7 @@
        body   = نصّ HTML | عنصر           footer = نصّ HTML | عنصر | [{ text, kind:'primary|danger|ghost', onClick(m), keepOpen }]
        ⇒ { el, box, head, body, footer, close(reason), setTitle(t), setBody(b), setFooter(f) }
      GMTModal.closeAll() · GMTModal.count()
+   raw:true + style:'<cssText القديم>' ⇒ الغلاف القديم بشكله بالضبط (box/body = display:contents · بلا رأس/تذييل/خلفية/padding من المكوّن) — للترحيل بلا أيّ تغيير بصري (D04i–w).
    bare:true ⇒ بلا رأس/تذييل/خلفية بيضاء (للنوافذ القديمة اللي عندها رأسها وتذييلها جوّا المحتوى): بس تغطية + تمرير + Esc/خلفية/رجوع + تكديس.
    onBack: يُستدعى بدل الإغلاق عند Esc/رجوع الهاتف (لنافذة بخطوات)؛ يرجّع false ⇒ يُغلق.
    بلا اعتماد على gmt-core.js. نصوص العنوان تُهرَّب (textContent)؛ body/footer النصّية HTML يتحمّل مسؤوليتها المستدعي.
@@ -35,6 +36,7 @@
       '.gmt-modal-foot{position:sticky;bottom:0;flex:0 0 auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start;padding:10px 14px;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e2e8f0}' +
       '.gmt-modal-foot:empty{display:none}' +
       '.gmt-modal-bare .gmt-modal-box{background:transparent;box-shadow:none;border-radius:0;overflow:auto;overscroll-behavior:contain}.gmt-modal-bare .gmt-modal-body{padding:0;overflow:visible;flex:0 0 auto}' +
+      '.gmt-modal-raw .gmt-modal-box,.gmt-modal-raw .gmt-modal-body{display:contents}' +
       '.gmt-modal-btn{border:1.5px solid #cbd5e1;background:#f8fafc;color:#0f172a;border-radius:10px;padding:9px 16px;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;min-height:40px}' +
       '.gmt-modal-btn.primary{background:#D5001C;border-color:#D5001C;color:#fff}.gmt-modal-btn.danger{background:#b91c1c;border-color:#b91c1c;color:#fff}.gmt-modal-btn.ghost{background:transparent}';
     doc.head.appendChild(s);
@@ -60,7 +62,8 @@
 
   function open(o) {
     o = o || {}; css();
-    var ov = doc.createElement('div'); ov.className = 'gmt-modal-ov' + (o.size === 'full' ? ' gmt-modal-full' : '') + (o.bare ? ' gmt-modal-bare' : '');
+    var ov = doc.createElement('div'); ov.className = o.raw ? 'gmt-modal-raw' : 'gmt-modal-ov' + (o.size === 'full' ? ' gmt-modal-full' : '') + (o.bare ? ' gmt-modal-bare' : '');
+    if (o.raw && o.style) ov.style.cssText = o.style;   /* (D04 · raw) الغلاف القديم بشكله حرفياً: GMTModal بيعطي بس التكديس/Esc/الرجوع/قفل التمرير */
     ov.setAttribute('data-gmt-modal', 'static'); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
     ov.id = o.id || ('gmt-modal-' + (++seq));
     var box = doc.createElement('div'); box.className = 'gmt-modal-box'; box.style.maxWidth = SIZES[o.size] || (o.bare ? 'none' : SIZES.md);
@@ -70,7 +73,7 @@
     head.appendChild(title); if (o.dismissible !== false) head.appendChild(x);
     var body = doc.createElement('div'); body.className = 'gmt-modal-body'; put(body, o.body);
     var foot = doc.createElement('div'); foot.className = 'gmt-modal-foot';
-    if (!o.bare) box.appendChild(head); box.appendChild(body); if (!o.bare) box.appendChild(foot); ov.appendChild(box);
+    if (!o.bare && !o.raw) box.appendChild(head); box.appendChild(body); if (!o.bare && !o.raw) box.appendChild(foot); ov.appendChild(box);
     var closed = false, m = { el: ov, box: box, head: head, body: body, footer: foot };
     m.close = function (reason) {
       if (closed) return; closed = true;
@@ -90,11 +93,11 @@
     ov._gmtClose = function () { back('back'); };
     x.addEventListener('click', function () { m.close('x'); });
     ov.addEventListener('mousedown', function (e) { if (e.target === ov) ov.__down = true; else ov.__down = false; });
-    ov.addEventListener('click', function (e) { if (e.target === ov && ov.__down) back('backdrop'); });
+    if (!o.raw) ov.addEventListener('click', function (e) { if (e.target === ov && ov.__down) back('backdrop'); });   /* raw: إغلاق الخلفية بإيد الكود القديم */
     ov.addEventListener('keydown', function (e) { if (e.key === 'Escape' && top() === m) { e.stopPropagation(); back('esc'); } });
     putFooter(foot, o.footer, m);
     m._prev = doc.activeElement; stack.push(m); doc.body.appendChild(ov); sync();
-    setTimeout(function () {
+    if (!o.raw) setTimeout(function () {   /* raw: التركيز بإيد الكود القديم (ما منفتح لوحة مفاتيح الموبايل فجأة) */
       try { var f = body.querySelector('[autofocus],input:not([type=hidden]),textarea,select') || foot.querySelector('.primary') || x; if (f && f.focus) f.focus(); } catch (_) {}
     }, 30);
     return m;

@@ -51,6 +51,16 @@ const load = async pg => { await pg.evaluate(() => new Promise((ok, bad) => { if
         b.el._gmtClose(); res.closed = GMTModal.count() === 0; return res;
       });
       ok(r3.noHead && r3.noFoot && r3.kept && r3.scrolls && r3.id === 'bare-t' && r3.closed, 'bare: بلا رأس/تذييل · المحتوى القديم محفوظ ويتمرّر · الرجوع يغلق: ' + JSON.stringify(r3));
+      /* (D04 · raw) الغلاف القديم بشكله: style حرفي + أولاده مباشرة بالتخطيط القديم + Esc/رجوع/تكديس */
+      const r4 = await pg.evaluate(async () => {
+        const M = GMTModal.open({ raw: true, id: 'raw-t', style: 'position:fixed;inset:0;z-index:2147483500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl' });
+        M.body.innerHTML = '<div id="raw-in" style="width:100%;max-width:300px;background:#fff;height:80px">x</div>';
+        await new Promise(r => setTimeout(r, 40));
+        const cs = getComputedStyle(M.el), inn = document.getElementById('raw-in').getBoundingClientRect();
+        const res = { cls: M.el.className, z: cs.zIndex, grid: cs.display === 'grid', boxContents: getComputedStyle(M.box).display === 'contents', bodyContents: getComputedStyle(M.body).display === 'contents', noHead: !M.el.querySelector('.gmt-modal-head'), centered: Math.abs((inn.left + inn.right) / 2 - innerWidth / 2) < 3, stacked: GMTModal.count() === 1, id: M.el.id };
+        M.el._gmtClose(); res.closed = GMTModal.count() === 0 && !document.getElementById('raw-t'); return res;
+      });
+      ok(r4.cls === 'gmt-modal-raw' && r4.z === '2147483500' && r4.grid && r4.boxContents && r4.bodyContents && r4.noHead && r4.centered && r4.stacked && r4.id === 'raw-t' && r4.closed, 'raw: الغلاف القديم (grid/z/وسط) محفوظ · box/body = contents · الرجوع يسكّر: ' + JSON.stringify(r4));
     }
     await o.browser.close();
   }
