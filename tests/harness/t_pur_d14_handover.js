@@ -94,3 +94,22 @@ test('purchase center adds handover history and parcel numbers to search', funct
 
 if (process.exitCode) process.exit(process.exitCode);
 process.stdout.write('\nAll PUR-D14b / PUR-D14g tests passed.\n');
+
+/* (T1/T2) DHL قصير بقرينة فقط + توحيد القرائن */
+test('T2: DHL 10/12 digits only with explicit DHL hint', function () {
+  assert.deepStrictEqual(PoShip.parcelNo('DHL 123456789012'), { n: '123456789012', carrier: 'dhl', how: 'dhl_short' });
+  assert.deepStrictEqual(PoShip.parcelNo('Paket DHL: 1234567890'), { n: '1234567890', carrier: 'dhl', how: 'dhl_short' });
+  assert.strictEqual(PoShip.parcelNo('123456789012'), null);
+  assert.strictEqual(PoShip.parcelNo('Tel: +49 15123456789 DHL'), null);
+});
+test('T1: carrierHint delegates to GMTEuParcels.hint when loaded', function () {
+  global.window = global; global.document = global.document || {};
+  require('../../gmt-euparcels.js');
+  var E = global.GMTEuParcels;
+  ['Versand mit DPD', 'Hermes Paket', 'DHL Paket', 'GLS', 'UPS', 'nichts'].forEach(function (t) {
+    assert.strictEqual(PoShip.carrierHint(t), E.hint(t));
+  });
+  assert.strictEqual(E.hint('Versand mit DPD'), 'dpd');
+  assert.strictEqual(E.carrierOf('12345678901234'), 'hermes');
+  assert.strictEqual(E.carrierOf('12345678901234', 'DPD'), 'dpd');
+});

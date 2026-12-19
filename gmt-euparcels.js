@@ -15,13 +15,19 @@
   var CARRIERS = { hermes: 'Hermes', dhl: 'DHL', dpd: 'DPD', gls: 'GLS', ups: 'UPS', post: 'Deutsche Post', other: 'غيرها' };
   var SOURCES = { kleinanzeigen: 'Kleinanzeigen', ebay: 'eBay', shop: 'متجر', other: 'غيره' };
   /* (PUR-D14c) رقم ١٤ خانة وحده ما بيميّز Hermes عن DPD؛ نصّ البائع هو المرجع إذا ذكر الشركة. */
-  function carrierOf(t, ctx) {
+  /* (T1) مصدر واحد لقرائن اسم الشركة بالنصّ — '' إذا ما ذُكرت شركة (gmt-poship.carrierHint بيستعمله) */
+  function hint(ctx) {
     var c = String(ctx || '');
     if (/\bdpd\b/i.test(c)) return 'dpd';
     if (/hermes/i.test(c)) return 'hermes';
     if (/\bdhl\b|deutsche\s+post/i.test(c)) return 'dhl';
     if (/\bgls\b/i.test(c)) return 'gls';
     if (/\bups\b/i.test(c)) return 'ups';
+    return '';
+  }
+  function carrierOf(t, ctx) {
+    var hh = hint(ctx);
+    if (hh) return hh;
     t = String(t || '').replace(/\s+/g, '');
     if (/^1Z[0-9A-Z]{16}$/i.test(t)) return 'ups';
     if (/^\d{14}$/.test(t)) return 'hermes';
@@ -763,6 +769,6 @@
     loadAll().then(function () { if (document.body.contains(w)) paintList(); }); loadBot();
     return w;
   }
-  g.GMTEuParcels = { _fromLink: fromLink, _trackUrl: trackUrl, _stallWhy: stallWhy, STATUS: STATUS, CARRIERS: CARRIERS, carrierOf: carrierOf, trackUrl: trackUrl, eurTotal: eurTotal, summary: summary, arEvent: arEvent, pickupInfo: pickupInfo, addWorkdays: addWorkdays, cleanTxt: cleanTxt, stageOf: stageOf, ago: ago, loadAll: loadAll, open: open };
+  g.GMTEuParcels = { _fromLink: fromLink, _trackUrl: trackUrl, _stallWhy: stallWhy, STATUS: STATUS, CARRIERS: CARRIERS, carrierOf: carrierOf, hint: hint, trackUrl: trackUrl, eurTotal: eurTotal, summary: summary, arEvent: arEvent, pickupInfo: pickupInfo, addWorkdays: addWorkdays, cleanTxt: cleanTxt, stageOf: stageOf, ago: ago, loadAll: loadAll, open: open };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTEuParcels;
 })(typeof window !== 'undefined' ? window : globalThis);

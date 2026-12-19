@@ -61,9 +61,11 @@
   /* PUR-D14b: استخراج رقم الطرد — قواعد عامة، بلا تخمين لناقل غير مصرّح به. */
   function carrierHint(text) {
     text = String(text || '');
+    var E = g.GMTEuParcels;
+    if (E && typeof E.hint === 'function') return E.hint(text);   /* (T1) مصدر واحد */
     if (/\bdpd\b/i.test(text)) return 'dpd';
-    if (/\bdhl\b|deutsche\s+post/i.test(text)) return 'dhl';
     if (/hermes/i.test(text)) return 'hermes';
+    if (/\bdhl\b|deutsche\s+post/i.test(text)) return 'dhl';
     if (/\bgls\b/i.test(text)) return 'gls';
     if (/\bups\b/i.test(text)) return 'ups';
     return '';
@@ -80,6 +82,8 @@
     if ((m = cleaned.match(/JJD\d{14,20}/i))) return { n: m[0].toUpperCase(), carrier: 'dhl', how: 'dhl_jjd' };
     if ((m = cleaned.match(/(?:^|[^0-9])((?:00)?\d{18,20})(?!\d)/))) return { n: m[1], carrier: 'dhl', how: 'dhl_numeric' };
     if ((m = cleaned.match(/1Z[0-9A-Z]{16}/i))) return { n: m[0].toUpperCase(), carrier: 'ups', how: 'ups_1z' };
+    /* (T2) DHL ١٠/١٢ خانة: فقط مع ذكر DHL صراحةً — بلا قرينة ما منخمّن */
+    if (hint === 'dhl' && (m = raw.replace(/[\s-]+/g, ' ').match(/(?:^|[^0-9])(\d{12}|\d{10})(?!\d)/))) return { n: m[1], carrier: 'dhl', how: 'dhl_short' };
     if (/%/.test(raw) || /\d{24,}/.test(cleaned)) {
       m = cleaned.match(/\d{14}/);
       if (m) return { n: m[0], carrier: 'dpd', how: 'dpd_long' };
