@@ -64,6 +64,9 @@ function tinyPdf(text) {
   ok(await pg.evaluate(() => /مو صورة|تعذّر|ما انقرأ/.test((document.querySelector('[data-ho-msg]') || {}).innerText || '')), 'ملفّ تالف ⇒ رسالة توجيه بدل انهيار');
   await pg.goBack().catch(() => {}); await sleep(500);
   ok(await pg.$('[data-poship-handover]') === null, 'زرّ رجوع الهاتف بيسكّر النافذة');
+  /* تلميح «تكاليف نقل» (قرار المالك): ظاهر لأوروبا بس */
+  const hint = await pg.evaluate(() => { openAddModal(); setType('germany'); const h = document.getElementById('cost-transport-hint'); const eu = h && !h.classList.contains('hidden') && h.offsetParent !== null; setType('china'); return { eu, cn: h && !h.classList.contains('hidden') }; });
+  ok(hint.eu === true && hint.cn === false, 'تلميح «تكاليف نقل»: ظاهر لفاتورة أوروبا ومخفي للصين: ' + JSON.stringify(hint));
   const bad = errs.filter(e => !/storage|po-docs|500|Failed to load resource/i.test(String(e)));
   ok(bad.length === 0, 'لا أخطاء JS: ' + JSON.stringify(bad.slice(0, 3)));
   await browser.close();
