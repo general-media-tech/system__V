@@ -2335,6 +2335,19 @@
    "note": "دمج وفحص: pkg_gate 186/186 · t_modal_contract 17 · t_tool_charter 19 · t_wn_try 28 · ~٧٠ اختبار صفحات بلا فشل · نُشر b224 (الجلسة A)",
    "at": "2026-12-19T15:49:13+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0058-B-ORD-NEXT-307110b3b",
+   "plan": "ORD",
+   "items": [
+    "ORD-D09a",
+    "ORD-D09b"
+   ],
+   "baseline": "307110b3b",
+   "state": "issued",
+   "note": "حزمة الكلاود العادي: ORD-D09a/b (ملفّات اختبار مزوّدي التتبّع + CSV المتأخّرات)",
+   "at": "2026-12-19T15:59:12+00:00",
+   "session": ""
   }
  ]
 }
