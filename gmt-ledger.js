@@ -272,7 +272,7 @@
     return out;
   }
   /* حساب المالك والنموّ بالشهر: إيداعات + مدفوع شخصياً (مشتريات/اشتراكات/مصاريف) − سحوبات = صافي الضخّ · وتسوية المستحقّات تخفّض «المستحقّ له».
-     cfg.pocketPaid: 'owed' (الافتراضي: ما دفعه من جيبه = مستحقّ له) | 'capital' (رأس مال دائم) — قرار المالك ⑧-٢ بالدراسة. إيداعاته owner_in = رأس مال دائم دائماً. */
+     cfg.pocketPaid: 'owed' (الافتراضي — قرار المالك 19 ك1: ما دفعه من جيبه = مستحقّ له، والسحوبات الشخصية تتقاصّ منه) | 'capital' (رأس مال دائم) — قرار المالك ⑧-٢ بالدراسة. إيداعاته owner_in = رأس مال دائم دائماً. */
   function ownerGrowth(ctx, cfg) {
     cfg = cfg || {}; var pocket = cfg.pocketPaid === 'capital' ? 'capital' : 'owed';
     var M = {}, T = { deposits: 0, paidPurchases: 0, paidSubs: 0, paidOps: 0, drawings: 0, settlements: 0, unknown: 0 };
@@ -291,7 +291,13 @@
     });
     var fin = function (x) { var paid = x.paidPurchases + x.paidSubs + x.paidOps, net = x.deposits + paid - x.drawings;
       return { ym: x.ym, deposits: r2(x.deposits), paidPurchases: r2(x.paidPurchases), paidSubs: r2(x.paidSubs), paidOps: r2(x.paidOps), drawings: r2(x.drawings), settlements: r2(x.settlements), unknown: r2(x.unknown),
-               netInjected: r2(net), owedToOwner: pocket === 'owed' ? r2(paid - x.settlements) : 0, permanentCapital: r2(x.deposits + (pocket === 'capital' ? paid : 0)) }; };
+               netInjected: r2(net),
+               /* (جواب المالك 19 ك1 «مستحقّ لأنّي أحياناً أسحب من أموال الشركة مصروف شخصي») ما دفعه من جيبه = مستحقّ له، وسحوباته الشخصية بتتقاصّ منه:
+                  الرصيد = المدفوع من جيبه − التسويات − السحوبات (موجب = الشركة مدينة له · سالب = سحب أكتر من مستحقّه ⇒ من رأس ماله) */
+               ownerBalance: pocket === 'owed' ? r2(paid - x.settlements - x.drawings) : 0,
+               owedToOwner: pocket === 'owed' ? r2(Math.max(0, paid - x.settlements - x.drawings)) : 0,
+               drawnFromCapital: pocket === 'owed' ? r2(Math.max(0, x.drawings + x.settlements - paid)) : r2(x.drawings),
+               permanentCapital: r2(x.deposits + (pocket === 'capital' ? paid : 0)) }; };
     return { pocketPaid: pocket, months: Object.keys(M).sort().reverse().map(function (k) { return fin(M[k]); }), total: fin(Object.assign({ ym: 'total' }, T)) };
   }
   function centralCash(ctx, range) {

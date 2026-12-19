@@ -37,13 +37,15 @@ const G = L.ownerGrowth(ctx), nov = G.months.find(m => m.ym === '2026-11');
 ok(nov && nov.deposits === 3000 && nov.paidPurchases === 1500 && nov.paidSubs === 100 && nov.drawings === 800, 'نوفمبر: إيداعات 3000 · مشتريات شخصياً 1500 · اشتراكات 100 · سحوبات 800 ← ' + JSON.stringify(nov));
 ok(nov.netInjected === 3800, 'صافي الضخّ = 3800 (المعادلة حرفياً من طلب المالك) ← ' + nov.netInjected);
 ok(nov.paidOps === 0, 'مصروف الصندوق التشغيلي (إيجار) ما بيدخل حساب المالك · الملغى وغير المعتمد مستبعدان');
-ok(nov.owedToOwner === 1600 && nov.permanentCapital === 3000, 'الافتراضي «مستحقّ له»: ما دفعه من جيبه 1600 مستحقّ · رأس المال الدائم = الإيداعات 3000');
+ok(nov.owedToOwner === 800 && nov.ownerBalance === 800 && nov.drawnFromCapital === 0 && nov.permanentCapital === 3000, 'قرار المالك «مستحقّ لأنّي أسحب شخصياً»: مدفوع من جيبه 1600 − سحوبات 800 = مستحقّ له 800 · رأس المال الدائم 3000 ← ' + nov.owedToOwner);
 // ── تسوية مستحقّات + وضع «رأس مال دائم» ──
 ctx.expenses.push(exp({ id: 'h', kind: 'مصروف', title: 'تسوية مستحقات المالك', amount: 500, note: 'من: الصندوق' }));
 const G2 = L.ownerGrowth(ctx), n2 = G2.months.find(m => m.ym === '2026-11');
-ok(n2.settlements === 500 && n2.owedToOwner === 1100 && n2.netInjected === 3800, 'تسوية 500$ ⇒ المستحقّ له 1100 ولا تغيّر صافي الضخّ ← ' + n2.owedToOwner + ' / ' + n2.netInjected);
+ok(n2.settlements === 500 && n2.owedToOwner === 300 && n2.netInjected === 3800, 'تسوية 500$ ⇒ المستحقّ له 1600−500−800 = 300 ولا تغيّر صافي الضخّ ← ' + n2.owedToOwner + ' / ' + n2.netInjected);
+const bigDraw = L.ownerGrowth({ finMoves: [{ kind: 'owner_out', amount: 2000, at: '2026-11-25', note: 'سحوبات' }], expenses: ctx.expenses.slice(0, 2) }).months[0];
+ok(bigDraw.ownerBalance === -500 && bigDraw.owedToOwner === 0 && bigDraw.drawnFromCapital === 500, 'سحب 2000 > المستحقّ 1500 ⇒ الرصيد −500 · المستحقّ 0 · 500 من رأس المال ← ' + bigDraw.ownerBalance + '/' + bigDraw.drawnFromCapital);
 const G3 = L.ownerGrowth(ctx, { pocketPaid: 'capital' }), n3 = G3.months.find(m => m.ym === '2026-11');
-ok(n3.owedToOwner === 0 && n3.permanentCapital === 4600, 'وضع «رأس مال دائم»: المستحقّ 0 · رأس المال 3000+1600 = 4600 ← ' + n3.permanentCapital);
+ok(n3.owedToOwner === 0 && n3.ownerBalance === 0 && n3.permanentCapital === 4600, 'وضع «رأس مال دائم»: المستحقّ 0 · رأس المال 3000+1600 = 4600 ← ' + n3.permanentCapital);
 ok(G2.total.netInjected === 3800 && G2.pocketPaid === 'owed', 'الإجمالي = الشهر الوحيد · الوضع الافتراضي owed');
 // ── توافق رجعي ──
 ok(typeof L.ownerAccount === 'function' && typeof L.centralCash === 'function', 'ownerAccount/centralCash لسا موجودين (طبقة قراءة فقط)');
