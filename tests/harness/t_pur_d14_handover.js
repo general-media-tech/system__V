@@ -121,8 +121,24 @@ test('T3: handover exported and cleanParcels dedups/trims', function () {
 });
 test('T3: booked eu_consol card shows handover button; china card does not', function () {
   var eu = PoShip.card({ id: 1, ref: 'SHP-1', status: 'booked', mode: 'sea', invoice_ids: ['9'] }, { 9: { id: 9, inv_type: 'germany' } }, {});
-  assert.ok(/data-ship-handover="1"/.test(eu), 'eu button');
+  assert.ok(/data-ship-ho="1"/.test(eu), 'eu button');
   var cn = PoShip.card({ id: 2, ref: 'SHP-2', status: 'booked', mode: 'sea', invoice_ids: ['8'] }, { 8: { id: 8, inv_type: 'china' } }, {});
-  assert.ok(!/data-ship-handover/.test(cn), 'china unchanged');
+  assert.ok(!/data-ship-ho=/.test(cn), 'china unchanged');
   assert.ok(/data-ship-st="warehouse"/.test(cn), 'china keeps next button');
+});
+
+/* (S3) سؤال «تحمّلت؟» — زرّ المالك، بلا تغيير آلي */
+test('S3: loadedPrompt only the day after all parcels delivered (or ready_loaded flag)', function () {
+  var mk = function (st, parcels, extra) { return { status: st, handover: Object.assign({ carrier: 'dpd', parcels: parcels }, extra || {}) }; };
+  assert.strictEqual(PoShip.loadedPrompt(mk('warehouse', [{ n: '1', delivered_at: '2026-12-10T09:00:00Z' }]), '2026-12-10'), false);
+  assert.strictEqual(PoShip.loadedPrompt(mk('warehouse', [{ n: '1', delivered_at: '2026-12-10T09:00:00Z' }]), '2026-12-11'), true);
+  assert.strictEqual(PoShip.loadedPrompt(mk('warehouse', [{ n: '1', delivered_at: '2026-12-10' }, { n: '2' }]), '2026-12-20'), false);
+  assert.strictEqual(PoShip.loadedPrompt(mk('warehouse', [{ n: '1' }], { ready_loaded: true }), '2026-12-11'), true);
+  assert.strictEqual(PoShip.loadedPrompt(mk('loaded', [{ n: '1', delivered_at: '2026-12-01' }]), '2026-12-20'), false);
+  assert.strictEqual(PoShip.loadedPrompt(null), false);
+});
+test('S3: card shows the ask for eu_consol warehouse shipment, not china', function () {
+  var sh = { id: 3, ref: 'SHP-3', status: 'warehouse', mode: 'sea', invoice_ids: ['9'], handover: { carrier: 'dpd', parcels: [{ n: '1', delivered_at: '2020-01-01' }] } };
+  assert.ok(/data-ship-loaded-ask/.test(PoShip.card(sh, { 9: { id: 9, inv_type: 'germany' } }, {})));
+  assert.ok(!/data-ship-loaded-ask/.test(PoShip.card(Object.assign({}, sh, { invoice_ids: ['8'] }), { 8: { id: 8, inv_type: 'china' } }, {})));
 });

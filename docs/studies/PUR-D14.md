@@ -346,3 +346,7 @@ T1 ⇐ T2 ⇐ T4 (دفعة صغيرة بلا قاعدة) ⇐ T3 (دفعة D14f) 
 - باقي الاختبارات (بخادم الاختبار): `t_poship` · `t_podocs` · `t_tool_charter` · `t_poship_stages` ✅ · `t_eu_parcels` ٦٧/٦٨ — فشل واحد (B1518 «صندوق الاستلام») **موجود أصلاً على فرع التنسيق** قبل تعديلاتي.
 
 > **تنبيه تنسيق (١٩ ك١):** `gmt_eu_sweep` عليها تعديلان حيّان (`b1555` delivered ضمن open_st + إشعار تغيّر الحالة · `b1556` مهلة `CURLOPT_TIMEOUT=60`) — ملفّاتهما على فرع `claude/eu-notify-diag`. **بند S1 (نسخة الكنس) لازم يُبنى على `pg_get_functiondef` الحيّة** مو على `b1541`، وممنوع `create or replace` من نسخة قديمة.
+
+- **S2 ✅ كود (غير منشور):** `tools/eu/gmt-eu-track/index.ts` `viaPkge`: Hermes **وDPD** ألمانيا برقم شركتهم من `/couriers` (طلب واحد للتشغيلة · كاش `cidOf`) وإلّا كشف تلقائي. **النشر للدالّة السحابية = للجلسة** (أسرار + `deploy_edge_function` — ما نُشر).
+- **S3 ✅ واجهة:** `GMTPoShip.loadedPrompt(s, today)` + شريط «📦 مرّ يوم على تسليم الطرد — تحمّلت؟ ✅ إي، تحمّلت» ببطاقة شحنة أوروبا `warehouse` (زرّ المالك — بلا تغيير آلي، حسب جواب س١) · يُفعَّل بيوم بعد `delivered_at` لكلّ الطرود أو علم `handover.ready_loaded` (الكنس = S1 للجلسة). وانصلّح تضارب اسم: زرّ التسليم صار `data-ship-ho` (كان يتشارك `data-ship-handover` مع سطر العرض).
+- اختبارات: `t_pur_d14_handover` (+٢) · `t_pur_d14_handover_ui` ١٩ · `t_poship` · `t_poship_stages` · `t_tool_charter` · `t_owner_patterns` ✅.

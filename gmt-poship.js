@@ -137,6 +137,15 @@
     var k = String(c || '').toLowerCase();
     return ({ dpd: 'DPD', dhl: 'DHL', ups: 'UPS', hermes: 'Hermes', gls: 'GLS' })[k] || String(c || '');
   }
+  /* (PUR-D14 · S3 · جواب ⑧ س١ = زرّ بيضغطه المالك) تاني يوم من تسليم آخر طرد (أو علم الكنس handover.ready_loaded) ⇐ سؤال «تحمّلت؟» — بلا تغيير حالة آلي */
+  function loadedPrompt(s, today) {
+    if (!s || s.status !== 'warehouse') return false;
+    var h = handoverOf(s), ps = Array.isArray(h.parcels) ? h.parcels : [];
+    if (h.ready_loaded === true) return true;
+    if (!ps.length || !ps.every(function (p) { return p && p.delivered_at; })) return false;
+    var last = ps.map(function (p) { return String(p.delivered_at).slice(0, 10); }).sort().pop();
+    return String(today || new Date().toISOString().slice(0, 10)) > last;
+  }
   function lbl(k, rt, ship) { var h = ship && handoverOf(ship); if (rt === 'eu_consol' && k === 'warehouse' && h.carrier) return 'سلّمناها لـ' + carrierName(h.carrier); var P = g.GMTPCenter, L = P && P.SHIP_LBL && P.SHIP_LBL[rt]; return L && L[k] ? L[k] : (STATUS[k] ? STATUS[k][0].replace(/^\S+\s/, '') : k); }
   var ICON = { booked: '📝', warehouse: '🏬', loaded: '📦', transit: '🚢', syria: '🇸🇾', customs: '🛃', arrived: '✅' };
   function shipBar(s, rt) {
@@ -166,6 +175,7 @@
           return '<span><span dir="ltr">' + esc(n) + '</span>' + (url ? ' <a href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="تتبّع الطرد">🔗</a>' : '') + (status ? ' — ' + esc(status) : '') + (p.delivered_at ? ' — انسلّم ✅' : '') + (!p.doc_id ? ' — ⚠️ بلا إيصال' : '') + '</span>';
         }).join(' · ') + '</div>';
       })() +
+      (loadedPrompt(s) && rt === 'eu_consol' ? '<div data-ship-loaded-ask style="margin-top:6px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800">📦 مرّ يوم على تسليم الطرد — تحمّلت؟ <button data-ship-st="loaded" data-id="' + esc(s.id) + '" style="' + BTN + ';margin-inline-start:6px">✅ إي، تحمّلت</button></div>' : '') +
       (function () { var P = leadPlan(s); if (!P) return ''; function dm(d) { return d ? d.slice(8, 10) + '/' + d.slice(5, 7) : ''; }
         return '<div data-ship-lead style="font-size:11.5px;color:#475569;margin-top:3px" title="محسوب من ' + LEAD.trips.length + ' رحلات سابقة مع نفس الشاحن (' + LEAD.trips.join(' · ') + ')">📅 المتوقّع: ' + [P.depart && (P.from === 'loaded' ? 'انطلاق ~' : 'انطلقت ') + dm(P.depart), P.syria && 'سوريا ~' + dm(P.syria), P.customs && 'تخليص ~' + dm(P.customs), '<b>عندنا ~' + dm(P.home) + '</b>'].filter(Boolean).join(' ⇐ ') + '</div>'; })() +
       (function () { var D = dates(s), ks = FLOW.slice(1).filter(function (k) { return D[k]; });
@@ -180,7 +190,7 @@
       (s.status !== 'cancelled' && s.status !== 'arrived' ? '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">' +
         /* (B1544 «شو هالتخبيص») زرّ وحيد للمرحلة الجاية + الباقي مطوي تحت «⋯ مرحلة تانية» */
         (function () { var rest = FLOW.slice(FLOW.indexOf(s.status) + 1), nx = rest[0];
-          return (nx === 'warehouse' && rt === 'eu_consol' ? '<button data-ship-handover="' + esc(s.id) + '" data-id="' + esc(s.id) + '" style="' + BTN + ';background:#0f172a;color:#fff;border-color:#0f172a">📤 سلّمناها لـDPD</button>' : '') + (nx && !(nx === 'warehouse' && rt === 'eu_consol') ? '<button data-ship-st="' + nx + '" data-ship-next data-id="' + esc(s.id) + '" style="' + BTN + ';background:#0f172a;color:#fff;border-color:#0f172a">⏭️ ' + esc(lbl(nx, rt, s)) + '</button>' : '') +
+          return (nx === 'warehouse' && rt === 'eu_consol' ? '<button data-ship-ho="' + esc(s.id) + '" data-id="' + esc(s.id) + '" style="' + BTN + ';background:#0f172a;color:#fff;border-color:#0f172a">📤 سلّمناها لـDPD</button>' : '') + (nx && !(nx === 'warehouse' && rt === 'eu_consol') ? '<button data-ship-st="' + nx + '" data-ship-next data-id="' + esc(s.id) + '" style="' + BTN + ';background:#0f172a;color:#fff;border-color:#0f172a">⏭️ ' + esc(lbl(nx, rt, s)) + '</button>' : '') +
             '<details data-ship-more style="display:inline-block"><summary style="' + BTN + ';list-style:none;display:inline-block">⋯ مرحلة تانية</summary><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">' +
             rest.slice(1).map(function (k) { return '<button data-ship-st="' + k + '" data-id="' + esc(s.id) + '" style="' + BTN + '">' + (ICON[k] || '') + ' ' + esc(lbl(k, rt, s)) + '</button>'; }).join('') +
             '<button data-ship-st="cancelled" data-id="' + esc(s.id) + '" style="' + BTN + ';color:#991b1b">✖ إلغاء الشحنة</button></div></details>'; })() + '</div>' : '') + '</div>';
@@ -460,7 +470,7 @@
         catch (err) { toast('تعذّر الحفظ: ' + err.message, 'err'); }
         return;
       }
-      var hb = t.closest('[data-ship-handover]'); if (hb) { var hs = LIST.find(function (x) { return String(x.id) === String(hb.getAttribute('data-ship-handover')); }), hi = hs && (inv().find(function (x) { return String(x.id) === String(ids(hs)[0]); }) || {}); if (hs) handover(hs, hi, { onChange: function () { paint(); if (o.onChange) o.onChange(); } }); return; }
+      var hb = t.closest('[data-ship-ho]'); if (hb) { var hs = LIST.find(function (x) { return String(x.id) === String(hb.getAttribute('data-ship-ho')); }), hi = hs && (inv().find(function (x) { return String(x.id) === String(ids(hs)[0]); }) || {}); if (hs) handover(hs, hi, { onChange: function () { paint(); if (o.onChange) o.onChange(); } }); return; }
       var sb = t.closest('[data-ship-st]'); if (sb) {
         var k = sb.getAttribute('data-ship-st'), id = sb.getAttribute('data-id'), patch = { status: k };
         if (k === 'cancelled') { var why = await ask('سبب إلغاء الشحنة؟ (الشحنة ما بتنحذف — بتضلّ بالسجلّ)'); if (!why || !String(why).trim()) return; patch.cancel_reason = String(why).trim(); }
@@ -482,6 +492,6 @@
     paint();
     return w;
   }
-  g.GMTPoShip = { LEAD: LEAD, leadPlan: leadPlan, parseNotice: parseNotice, expected: expected, dates: dates, rank: rank, FLOW: FLOW, addDays: addDays, autoFill: autoFill, packOf: packOf, CN_DAYS: CN_DAYS, nextRef: nextRef, stateOf: stateOf, forInvoice: forInvoice, unshipped: unshipped, progress: progress, loadAll: loadAll, of: of, chipFor: chipFor, save: save, open: open, STATUS: STATUS, parcelNo: parcelNo, carrierHint: carrierHint, card: card, handover: handover, _cleanParcels: cleanParcels };
+  g.GMTPoShip = { LEAD: LEAD, leadPlan: leadPlan, parseNotice: parseNotice, expected: expected, dates: dates, rank: rank, FLOW: FLOW, addDays: addDays, autoFill: autoFill, packOf: packOf, CN_DAYS: CN_DAYS, nextRef: nextRef, stateOf: stateOf, forInvoice: forInvoice, unshipped: unshipped, progress: progress, loadAll: loadAll, of: of, chipFor: chipFor, save: save, open: open, STATUS: STATUS, parcelNo: parcelNo, carrierHint: carrierHint, card: card, handover: handover, loadedPrompt: loadedPrompt, _cleanParcels: cleanParcels };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTPoShip;
 })(typeof window !== 'undefined' ? window : globalThis);

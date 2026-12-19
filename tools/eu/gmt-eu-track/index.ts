@@ -94,7 +94,7 @@ async function pk(key: string, method: string, path: string) {
   return { st: r.status, d };
 }
 async function viaPkge(key: string, nums: string[], carriers: Record<string, string>, zips: Record<string, string> = {}) {
-  const out: any[] = []; let hermesId: number | null | undefined;
+  const out: any[] = []; let courierList: any[] | undefined; const cidOf: Record<string, number | null> = {};
   for (const n of nums) {
     try {
       const g = await pk(key, 'GET', '/packages?trackNumber=' + encodeURIComponent(n));
@@ -107,15 +107,20 @@ async function viaPkge(key: string, nums: string[], carriers: Record<string, str
       if (g.st !== 404) { out.push({ n, ok: false, error: 'pkge get ' + g.st + (g.d && g.d.code ? ' ' + g.d.code : '') }); continue; }
       /* أوّل مرّة: نضيفه — Hermes ألمانيا برقمها إذا لقيناها (بلا كلفة الكشف التلقائي) وإلّا كشف تلقائي (-1) */
       let cid = -1;
-      if ((carriers[n] || '') === 'hermes') {
-        if (hermesId === undefined) {
-          hermesId = null;
-          const c = await pk(key, 'GET', '/couriers').catch(() => null);
-          const list: any[] = c && c.d && Array.isArray(c.d.payload) ? c.d.payload : [];
-          const h = list.find((x) => /hermes/i.test(String(x.name)) && /(germany|deutschland|\bde\b)/i.test(String(x.name) + ' ' + String(x.slug))) || null;
-          hermesId = h ? Number(h.id) : null;
+      /* (PUR-D14 S2) Hermes وDPD ألمانيا برقم شركتهم من /couriers (طلب واحد لكلّ التشغيلة) — غير هيك كشف تلقائي (-1) */
+      const cr = String(carriers[n] || '');
+      if (cr === 'hermes' || cr === 'dpd') {
+        if (cidOf[cr] === undefined) {
+          cidOf[cr] = null;
+          if (courierList === undefined) {
+            const c = await pk(key, 'GET', '/couriers').catch(() => null);
+            courierList = c && c.d && Array.isArray(c.d.payload) ? c.d.payload : [];
+          }
+          const re = cr === 'hermes' ? /hermes/i : /\bdpd\b/i;
+          const h = courierList.find((x) => re.test(String(x.name)) && /(germany|deutschland|\bde\b)/i.test(String(x.name) + ' ' + String(x.slug))) || null;
+          cidOf[cr] = h ? Number(h.id) : null;
         }
-        if (hermesId) cid = hermesId;
+        if (cidOf[cr]) cid = cidOf[cr] as number;
       }
       const zadd = /^[0-9A-Za-z-]{3,10}$/.test(String(zips[n] || '')) ? '&additional=' + encodeURIComponent(String(zips[n])) : '';   /* (A1916) رمز المستلم البريدي لـDHL */
       const a = await pk(key, 'POST', '/packages?trackNumber=' + encodeURIComponent(n) + '&courierId=' + cid + zadd);
