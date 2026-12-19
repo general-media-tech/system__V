@@ -37,7 +37,7 @@ function syntax(f, t) {
   }
   return bad;
 }
-const selected = has('--all') || has('--selftest') || has('--report') ? Object.keys(S.tickets).filter((k) => !S.tickets[k].cancelled) : (val('--tickets') || '').split(',').map((s) => s.trim()).filter(Boolean);
+const selected = (has('--all') || has('--selftest') || has('--report')) && !val('--tickets') ? Object.keys(S.tickets).filter((k) => !S.tickets[k].cancelled) : (val('--tickets') || '').split(',').map((s) => s.trim()).filter(Boolean);
 if (!selected.length) { console.error('حدّد --tickets SH-D04i,... أو --all أو --selftest'); process.exit(2); }
 selected.forEach((t) => { if (!S.tickets[t]) { console.error('✘ مهمّة مجهولة: ' + t); process.exit(2); } });
 
