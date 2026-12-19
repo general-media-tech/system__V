@@ -4110,10 +4110,20 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
         (rec.detail ? '\n<code>' + e(String(rec.detail).slice(0, 300)) + '</code>' : '') +
         '\n\nالتفاصيل الكاملة: التقرير الأسبوعي (weekly_report.html) · أو اسأل عقل النظام.';
       /* __gmtRealFetch = fetch الوسيط بلا مراقبة الحارس ⇒ فشل الوسيط (503) لا يولّد خطأً حرجاً جديداً يدور في حلقة */
-      await (window.__gmtRealFetch || fetch)('https://api.telegram.org/botgmt-relay/sendMessage', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true }),
-      });
+      let sent = false;
+      try {
+        const resp = await (window.__gmtRealFetch || fetch)('https://api.telegram.org/botgmt-relay/sendMessage', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true }),
+        });
+        sent = !!(resp && resp.ok);
+      } catch (_) { sent = false; }
+      /* (NOTIF-F04ب · بلاغ المالك 19 ك1: «telegram unreachable» 502 عابر ضيّع التنبيه ساعة كاملة) فشل الوسيط ⇒ حرّر المفتاح المحجوز وأعد المحاولة مرّة وحدة بعد ٥ث */
+      if (!sent && !rec._alRetried) {
+        rec._alRetried = true;
+        try { const lg = JSON.parse(localStorage.getItem(AL_KEY) || '{}') || {}; delete lg[rec._k]; localStorage.setItem(AL_KEY, JSON.stringify(lg)); } catch (_) {}
+        setTimeout(() => { alertOwner(rec); }, 5000);
+      }
     } catch (_) { /* التنبيه إضافة — فشله لا يمسّ التسجيل */ }
   }
 

@@ -1,0 +1,2109 @@
+{
+ "package_family": "SH-D04",
+ "baseline": "f9226ea3a",
+ "version": "gmt-v20261215b221",
+ "cats": {
+  "X1": "شاشة بدء/انتظار/تحميل/نجاح عابرة (مستثناة بنصّ القاعدة)",
+  "X2": "عارض صور/إيصالات/معرض (مستثنى بنصّ القاعدة: عوارض الصور)",
+  "X3": "كاميرا/ماسح (مستثناة بنصّ القاعدة)",
+  "X4": "شاشة كاملة تخفي الصفحة + معالج بعنصر مُعاد استعماله (مستثناة بنصّ القاعدة: الشاشات الكاملة)",
+  "X5": "ليست إنشاء نافذة ديناميكياً: CSS داخل <style> · markup ثابت بالصفحة · قالب innerHTML (مستثناة بنصّ القاعدة)",
+  "X6": "معلَّمة صراحةً data-gmt-modal=\"static\" بالكود نفسه — قرار سابق بإبقائها",
+  "X7": "طبقة تُنشأ مخفيّة/مُعاد استعمالها وتُغلق بـdisplay:none (لا remove) — خارج وصفة w.remove()⇒M.close() ولا يجوز تغيير منطقها",
+  "X8": "رقم/سطر خاطئ بالخطّة الأصليّة أو عنصر مو نافذة (حاوية pointer-events:none)",
+  "X9": "لوحة تشخيص داكنة rgba(4,6,10,…) — مستثناة بنصّ القاعدة الحرفي (اللون)؛ ليست عارض صور فعلياً: قرار المالك إن بدّه يرحّلها"
+ },
+ "modal_rx": "position\\s*:\\s*fixed\\s*;\\s*inset\\s*:\\s*0",
+ "tickets": {
+  "SH-D04i": {
+   "migrate": 11,
+   "listed": 12,
+   "sites": [
+    {
+     "file": "gmt-podocs.js",
+     "line": 142,
+     "fn": "panel",
+     "id": "—",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9750;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto';"
+    },
+    {
+     "file": "gmt-poreports.js",
+     "line": 167,
+     "fn": "open",
+     "id": "—",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto';"
+    },
+    {
+     "file": "gmt-poship.js",
+     "line": 302,
+     "fn": "form (تسليم DPD/ DHL)",
+     "id": "—",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto';"
+    },
+    {
+     "file": "gmt-poship.js",
+     "line": 406,
+     "fn": "open (القائمة)",
+     "id": "—",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto';"
+    },
+    {
+     "file": "gmt-suppliers.js",
+     "line": 123,
+     "fn": "open",
+     "id": "gmt-suppliers",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9640;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';"
+    },
+    {
+     "file": "gmt-carrierstmt.js",
+     "line": 71,
+     "fn": "open",
+     "id": "gmt-carrier",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';"
+    },
+    {
+     "file": "gmt-order-to-invoice.js",
+     "line": 171,
+     "fn": "open (host)",
+     "id": "gmt-o2i",
+     "decision": "migrate",
+     "anchor": "host.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(15,20,30,.55);' +"
+    },
+    {
+     "file": "gmt-mufti-bank.js",
+     "line": 152,
+     "fn": "openManager",
+     "id": "mufti-bank-ov",
+     "decision": "migrate",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;z-index:260;background:rgba(15,18,25,.45);display:flex;align-items:flex-end;justify-content:center;direction:rtl;font-family:inherit';"
+    },
+    {
+     "file": "gmt-reconcile.js",
+     "line": 76,
+     "fn": "offerLossReason",
+     "id": "gmt-rc-loss",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px';"
+    },
+    {
+     "file": "gmt-inbound.js",
+     "line": 194,
+     "fn": "freeWin",
+     "id": "gmt-inwin",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9650;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';"
+    },
+    {
+     "file": "gmt-inbound.js",
+     "line": 277,
+     "fn": "pdf/viewRcpt",
+     "id": "receiptViewer",
+     "decision": "exclude",
+     "cat": "X2",
+     "reason": "عارض إيصال الشحن (صورة/PDF) خلفية rgba(0,0,0,.8)",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9660;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;font-family:inherit';"
+    },
+    {
+     "file": "gmt-inbound.js",
+     "line": 1166,
+     "fn": "open",
+     "id": "gmt-inbound",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9640;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';"
+    }
+   ]
+  },
+  "SH-D04j": {
+   "migrate": 10,
+   "listed": 15,
+   "sites": [
+    {
+     "file": "gmt-endpoint.js",
+     "line": 242,
+     "fn": "prompt_",
+     "id": "—",
+     "decision": "migrate",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;z-index:2147483640;background:rgba(0,0,0,.6);'"
+    },
+    {
+     "file": "gmt-enrich.js",
+     "line": 343,
+     "fn": "openPanel",
+     "id": "—",
+     "decision": "exclude",
+     "cat": "X2",
+     "reason": "عارض صور داكن rgba(4,6,10,.86)",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;z-index:2147482000;background:rgba(4,6,10,.86);' +"
+    },
+    {
+     "file": "gmt-enrich-queue.js",
+     "line": 534,
+     "fn": "open",
+     "id": "gmt-enrich-q",
+     "decision": "migrate",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;z-index:2147482500;background:rgba(15,18,25,.5);display:flex;align-items:' + (wide ? 'center' : 'flex-end') + ';justify-content:center;direction:rtl;font-family:inherit';"
+    },
+    {
+     "file": "gmt-enrich-queue.js",
+     "line": 586,
+     "fn": "pick",
+     "id": "gmt-enrich-pick",
+     "decision": "migrate",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;z-index:2147482600;background:rgba(15,18,25,.5);display:flex;align-items:' + (wide ? 'center' : 'flex-end') + ';justify-content:center;direction:rtl;font-family:inherit';"
+    },
+    {
+     "file": "gmt-lens.js",
+     "line": 347,
+     "fn": "info (معرض الصور)",
+     "id": "data-gallery",
+     "decision": "exclude",
+     "cat": "X2",
+     "reason": "معرض صور داكن rgba(2,6,23,.92) باختيار «هذا هو»",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(2,6,23,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom));box-sizing:border-box';"
+    },
+    {
+     "file": "gmt-mycust.js",
+     "line": 46,
+     "fn": "render",
+     "id": "gmt-mycust-modal",
+     "decision": "exclude",
+     "cat": "X5",
+     "reason": "الجذر (سطر 152) مسجَّل أصلاً data-gmt-modal؛ السطر المعنيّ طبقة داخل قالب innerHTML لا إنشاء غلاف",
+     "anchor": "<div style=\"position:fixed;inset:0;z-index:10020;background:#0009;display:flex;align-items:flex-end;justify-content:center;direction:rtl;font-family:inherit;\" data-mycust-backdrop>"
+    },
+    {
+     "file": "gmt-oplog.js",
+     "line": 452,
+     "fn": "open",
+     "id": "gmt-oplog-ov",
+     "decision": "migrate",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;z-index:2147483200;background:rgba(15,23,42,.55);backdrop-filter:blur(2px);display:flex;align-items:flex-end;justify-content:center;direction:rtl';"
+    },
+    {
+     "file": "gmt-phomemo.js",
+     "line": 124,
+     "fn": "open",
+     "id": "gmt-pm",
+     "decision": "migrate",
+     "anchor": "root.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,18,25,.6);display:flex;align-items:flex-end;justify-content:center;font-family:Cairo,Tahoma,sans-serif;box-sizing:border-box;overflow:hidden;padding:0;margin:0';   /* (TASK-A0590 · المالك seq A1131/A1137) لا إطارات خارجة على الهاتف */"
+    },
+    {
+     "file": "gmt-sticker.js",
+     "line": 239,
+     "fn": "open",
+     "id": "gmt-sticker",
+     "decision": "migrate",
+     "anchor": "bg.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,18,25,.6);display:flex;align-items:center;justify-content:center;padding:12px;font-family:' + FONT;"
+    },
+    {
+     "file": "gmt-tools.js",
+     "line": 398,
+     "fn": "openSearch",
+     "id": "gmt-tsearch",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:2147483450;background:rgba(15,18,25,.45);display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px;direction:rtl;font-family:inherit';"
+    },
+    {
+     "file": "gmt-pwa.js",
+     "line": 309,
+     "fn": "_t (تمّ تجهيز النظام)",
+     "id": "gmt-upd-done",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة نجاح عابرة تُغلق تلقائياً وموسومة data-gmt-modal=\"static\"",
+     "anchor": "d.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:radial-gradient(120% 70% at 50% 30%,#fff 0%,#f6f7f9 70%,#eef0f3 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,sans-serif;direction:rtl;transition:opacity .45s ease';"
+    },
+    {
+     "file": "gmt-warmup.js",
+     "line": 199,
+     "fn": "ui",
+     "id": "gmt-warmup-ov",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة انتظار/تسخين",
+     "anchor": "el.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.93);' +"
+    },
+    {
+     "file": "gmt-nofab.js",
+     "line": 128,
+     "fn": "openTools",
+     "id": "gmt-tools-sheet",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:2147482500;background:rgba(15,18,25,.35);display:flex;align-items:flex-start;justify-content:flex-end;padding:56px 10px 10px;direction:rtl;font-family:Cairo,system-ui,Tahoma,sans-serif';"
+    },
+    {
+     "file": "gmt-logpanel.js",
+     "line": 26,
+     "fn": "open",
+     "id": "gmt-logpanel",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:2147483250;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;direction:rtl;font-family:inherit';"
+    },
+    {
+     "file": "gmt-undo.js",
+     "line": 37,
+     "fn": "panel",
+     "id": "gmt-undo-panel",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:2147483200;background:rgba(15,18,25,.5);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;font-family:inherit';"
+    }
+   ]
+  },
+  "SH-D04k": {
+   "migrate": 0,
+   "listed": 13,
+   "sites": [
+    {
+     "file": "backup.html",
+     "line": 61,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "center.html",
+     "line": 69,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "central_inspector.html",
+     "line": 58,
+     "fn": "—",
+     "id": "—",
+     "decision": "exclude",
+     "cat": "X5",
+     "reason": "سطر CSS داخل <style> لـ#gmt-inspect-hub (ليس إنشاء نافذة)",
+     "anchor": "#gmt-inspect-hub{position:fixed;inset:0;z-index:2147483601;background:#f5f6f8;color:#0f172a;display:flex;flex-direction:column;font-family:inherit}"
+    },
+    {
+     "file": "check.html",
+     "line": 50,
+     "fn": "—",
+     "id": "—",
+     "decision": "exclude",
+     "plan_line": 37,
+     "cat": "X8",
+     "reason": "السطر 37 وسم <script src> — الموقع الوحيد بالصفحة السطر 50: شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "deal.html",
+     "line": 26,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "full_docs.html",
+     "line": 81,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "guard_bots.html",
+     "line": 64,
+     "fn": "—",
+     "id": "—",
+     "decision": "exclude",
+     "plan_line": 51,
+     "cat": "X8",
+     "reason": "السطر 51 قاعدة CSS .empty — الموقع الوحيد بالصفحة السطر 64: شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "guard_bots_19.html",
+     "line": 61,
+     "fn": "—",
+     "id": "—",
+     "decision": "exclude",
+     "plan_line": 48,
+     "cat": "X8",
+     "reason": "السطر 48 قاعدة CSS .empty — الموقع الوحيد بالصفحة السطر 61: شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "system_tools.html",
+     "line": 55,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "user_guide.html",
+     "line": 38,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "سجل_العمليات.html",
+     "line": 39,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "شو_الجديد.html",
+     "line": 63,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "labels.html",
+     "line": 78,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    }
+   ],
+   "cancelled": "أُلغيت كمهمّة تنفيذ بالتدقيق (٠ موقع مؤهّل)"
+  },
+  "SH-D04l": {
+   "migrate": 3,
+   "listed": 13,
+   "sites": [
+    {
+     "file": "home.html",
+     "line": 274,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "bridge.html",
+     "line": 158,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "admin_site.html",
+     "line": 344,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "admin_sovereign.html",
+     "line": 90,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "guarantee_admin.html",
+     "line": 33,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "admin_store.html",
+     "line": 606,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "guarantee_admin.html",
+     "line": 68,
+     "fn": "—",
+     "id": "lockScreen",
+     "decision": "exclude",
+     "cat": "X5",
+     "reason": "شاشة قفل ثابتة بالـHTML (بوّابة كلمة سر) — ليست إنشاء ديناميكياً",
+     "anchor": "<div id=\"lockScreen\" style=\"position:fixed;inset:0;z-index:500;background:linear-gradient(160deg,#1a1a1a,#D5001C);display:flex;align-items:center;justify-content:center;padding:24px;\">"
+    },
+    {
+     "file": "الأمان_والمستخدمون.html",
+     "line": 802,
+     "fn": "openProfile",
+     "id": "u-prof",
+     "decision": "migrate",
+     "anchor": "wrap.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(2,6,23,.45);display:grid;place-items:center;padding:16px;direction:rtl';"
+    },
+    {
+     "file": "الأمان_والمستخدمون.html",
+     "line": 868,
+     "fn": "openPerms",
+     "id": "—",
+     "decision": "migrate",
+     "anchor": "wrap.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(2,6,23,.45);display:grid;place-items:center;padding:16px;direction:rtl';"
+    },
+    {
+     "file": "admin_store.html",
+     "line": 3241,
+     "fn": "openMergeProducts",
+     "id": "merge-modal",
+     "decision": "migrate",
+     "anchor": "w.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;font-family:Tajawal,Cairo,sans-serif';"
+    },
+    {
+     "file": "store.html",
+     "line": 2493,
+     "fn": "createModals",
+     "id": "app-sidebar",
+     "decision": "exclude",
+     "cat": "X8",
+     "reason": "حاوية القائمة الجانبيّة pointer-events:none — ليست نافذة",
+     "anchor": "const sb=document.createElement('div'); sb.id='app-sidebar'; sb.style.cssText='position:fixed;inset:0;z-index:200;pointer-events:none;';"
+    },
+    {
+     "file": "store.html",
+     "line": 2533,
+     "fn": "openBranchesModal",
+     "id": "branches-modal",
+     "decision": "exclude",
+     "cat": "X7",
+     "reason": "تُنشأ مخفيّة (display:none) وتُغلق بـdisplay:none",
+     "anchor": "m.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center';"
+    },
+    {
+     "file": "track_order.html",
+     "line": 761,
+     "fn": "showReceipt",
+     "id": "—",
+     "decision": "exclude",
+     "cat": "X2",
+     "reason": "عارض إيصال خلفية rgba(0,0,0,.8)",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px';"
+    }
+   ]
+  },
+  "SH-D04m": {
+   "migrate": 4,
+   "listed": 4,
+   "sites": [
+    {
+     "file": "gmt-brain.js",
+     "line": 749,
+     "fn": "productImportDialog",
+     "id": "—",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:2147483500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:inherit';"
+    },
+    {
+     "file": "gmt-brain.js",
+     "line": 1101,
+     "fn": "kbPanel",
+     "id": "—",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:2147483500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:inherit';"
+    },
+    {
+     "file": "gmt-brain.js",
+     "line": 1136,
+     "fn": "brainLogPanel",
+     "id": "gb-blog",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:2147483300;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;direction:rtl;font-family:inherit';"
+    },
+    {
+     "file": "gmt-brain.js",
+     "line": 1362,
+     "fn": "openPanel",
+     "id": "gmt-brain-panel",
+     "decision": "migrate",
+     "anchor": "p.style.cssText = 'position:fixed;inset:0;z-index:2147483400;background:rgba(0,0,0,.5);backdrop-filter:blur(3px);' +"
+    }
+   ]
+  },
+  "SH-D04n": {
+   "migrate": 1,
+   "listed": 5,
+   "sites": [
+    {
+     "file": "gmt-staff.js",
+     "line": 698,
+     "fn": "panel",
+     "id": "gmt-inspect-panel",
+     "decision": "exclude",
+     "cat": "X9",
+     "reason": "لوحة فاحص/مراقب داكنة rgba(4,6,10,…)",
+     "anchor": "d.style.cssText = 'position:fixed;inset:0;z-index:2147481500;background:rgba(4,6,10,.94);backdrop-filter:blur(8px);' +"
+    },
+    {
+     "file": "gmt-staff.js",
+     "line": 1710,
+     "fn": "render",
+     "id": "gmt-st-panel",
+     "decision": "exclude",
+     "cat": "X9",
+     "reason": "لوحة فاحص/مراقب داكنة rgba(4,6,10,…)",
+     "anchor": "d.style.cssText = 'position:fixed;inset:0;z-index:2147481600;background:rgba(4,6,10,.95);backdrop-filter:blur(8px);' +"
+    },
+    {
+     "file": "gmt-staff.js",
+     "line": 2299,
+     "fn": "openPanel",
+     "id": "gmt-warden-panel",
+     "decision": "exclude",
+     "cat": "X9",
+     "reason": "لوحة فاحص/مراقب داكنة rgba(4,6,10,…)",
+     "anchor": "d.style.cssText = 'position:fixed;inset:0;z-index:2147481700;background:rgba(4,6,10,.95);backdrop-filter:blur(8px);' +"
+    },
+    {
+     "file": "gmt-staff.js",
+     "line": 2728,
+     "fn": "render",
+     "id": "gmt-autotest-panel",
+     "decision": "exclude",
+     "cat": "X9",
+     "reason": "لوحة فاحص/مراقب داكنة rgba(4,6,10,…)",
+     "anchor": "d.style.cssText = 'position:fixed;inset:0;z-index:2147481800;background:rgba(4,6,10,.96);backdrop-filter:blur(8px);' +"
+    },
+    {
+     "file": "gmt-staff.js",
+     "line": 3354,
+     "fn": "open",
+     "id": "intg-ov",
+     "decision": "migrate",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.65);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto;';"
+    }
+   ]
+  },
+  "SH-D04o": {
+   "migrate": 4,
+   "listed": 4,
+   "sites": [
+    {
+     "file": "gmt-staff.js",
+     "line": 3874,
+     "fn": "render",
+     "id": "settl-ov",
+     "decision": "migrate",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto;';"
+    },
+    {
+     "file": "gmt-staff.js",
+     "line": 4549,
+     "fn": "dialog",
+     "id": "st-dlg",
+     "decision": "migrate",
+     "anchor": "d.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;';"
+    },
+    {
+     "file": "gmt-staff.js",
+     "line": 6928,
+     "fn": "openReport",
+     "id": "—",
+     "decision": "migrate",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;z-index:2147483002;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Cairo,Arial,sans-serif;direction:rtl;';"
+    },
+    {
+     "file": "gmt-staff.js",
+     "line": 7026,
+     "fn": "open",
+     "id": "gmt-cl-ov",
+     "decision": "migrate",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100000;display:flex;align-items:center;justify-content:center;padding:14px;font-family:Cairo,sans-serif;';"
+    }
+   ]
+  },
+  "SH-D04p": {
+   "migrate": 3,
+   "listed": 5,
+   "sites": [
+    {
+     "file": "orders.html",
+     "line": 112,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "orders.html",
+     "line": 2293,
+     "fn": "officesPanel",
+     "id": "officesPanel",
+     "decision": "migrate",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);'"
+    },
+    {
+     "file": "orders.html",
+     "line": 5464,
+     "fn": "rcptBatchOpen",
+     "id": "rb-ov",
+     "decision": "exclude",
+     "cat": "X6",
+     "reason": "موسومة data-gmt-modal=\"static\" وتُعاد (display:flex) وتُخفى (display:none) — منطق إظهار/إخفاء",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto';"
+    },
+    {
+     "file": "orders.html",
+     "line": 11014,
+     "fn": "go",
+     "id": "gmt-linked-sheet",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:end center;padding:0;direction:rtl';"
+    },
+    {
+     "file": "orders.html",
+     "line": 11507,
+     "fn": "returnsReport",
+     "id": "ret-report",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';"
+    }
+   ]
+  },
+  "SH-D04q": {
+   "migrate": 3,
+   "listed": 5,
+   "sites": [
+    {
+     "file": "purchase.html",
+     "line": 197,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "purchase.html",
+     "line": 3741,
+     "fn": "_exEditLink",
+     "id": "ex-img-pick",
+     "decision": "migrate",
+     "anchor": "w.style.cssText='position:fixed;inset:0;z-index:9800;background:rgba(15,18,25,.55);display:flex;align-items:center;justify-content:center;padding:14px';"
+    },
+    {
+     "file": "purchase.html",
+     "line": 5415,
+     "fn": "_canRecv",
+     "id": "gmt-arrival-ov",
+     "decision": "migrate",
+     "anchor": "ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99990;display:flex;align-items:center;justify-content:center;padding:12px;';"
+    },
+    {
+     "file": "purchase.html",
+     "line": 5746,
+     "fn": "chHTML",
+     "id": "purHistModal",
+     "decision": "migrate",
+     "anchor": "ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px';"
+    },
+    {
+     "file": "purchase.html",
+     "line": 7253,
+     "fn": "—",
+     "id": "conflictModal",
+     "decision": "exclude",
+     "cat": "X5",
+     "reason": "markup ثابت بالـHTML (display:none) يُظهر/يُخفي بالأزرار",
+     "anchor": "<div id=\"conflictModal\" style=\"display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1200;overflow-y:auto;padding:16px;\">"
+    }
+   ]
+  },
+  "SH-D04r": {
+   "migrate": 5,
+   "listed": 6,
+   "sites": [
+    {
+     "file": "admin_pos.html",
+     "line": 505,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "admin_pos.html",
+     "line": 3196,
+     "fn": "esc",
+     "id": "_t9_ov",
+     "decision": "migrate",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;'"
+    },
+    {
+     "file": "admin_pos.html",
+     "line": 4910,
+     "fn": "openCustomerProfile",
+     "id": "cust-profile",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:0;direction:rtl;font-family:inherit';"
+    },
+    {
+     "file": "admin_pos.html",
+     "line": 6827,
+     "fn": "showOnboarding",
+     "id": "onboard-overlay",
+     "decision": "migrate",
+     "anchor": "overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;padding:20px;';"
+    },
+    {
+     "file": "admin_pos.html",
+     "line": 7158,
+     "fn": "openStatement",
+     "id": "gmt-stmt",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:inherit';"
+    },
+    {
+     "file": "admin_pos.html",
+     "line": 8063,
+     "fn": "openBranchNames",
+     "id": "bn-ov",
+     "decision": "migrate",
+     "anchor": "ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px;';"
+    }
+   ]
+  },
+  "SH-D04s": {
+   "migrate": 4,
+   "listed": 8,
+   "sites": [
+    {
+     "file": "inventory.html",
+     "line": 2285,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "inventory.html",
+     "line": 2878,
+     "fn": "—",
+     "id": "bulk-modal-overlay",
+     "decision": "exclude",
+     "cat": "X5",
+     "reason": "markup ثابت بالـHTML (display:none)",
+     "anchor": "<div id=\"bulk-modal-overlay\" style=\"position:fixed;inset:0;background:rgba(0,0,0,0.55);backdrop-filter:blur(5px);z-index:600;display:none;align-items:flex-end;justify-content:center;\">"
+    },
+    {
+     "file": "inventory.html",
+     "line": 4032,
+     "fn": "—",
+     "id": "st-pick-ov",
+     "decision": "exclude",
+     "cat": "X5",
+     "reason": "markup ثابت بالـHTML (display:none)",
+     "anchor": "<div id=\"st-pick-ov\" style=\"display:none;position:fixed;inset:0;z-index:99996;background:rgba(15,23,42,.9);align-items:center;justify-content:center;padding:14px\">"
+    },
+    {
+     "file": "inventory.html",
+     "line": 4051,
+     "fn": "—",
+     "id": "st-scan-ov",
+     "decision": "exclude",
+     "cat": "X3",
+     "reason": "شاشة مسح/ماسح — markup ثابت (display:none)",
+     "anchor": "<div id=\"st-scan-ov\" style=\"display:none;position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.9);align-items:center;justify-content:center;flex-direction:column;gap:12px\">"
+    },
+    {
+     "file": "inventory.html",
+     "line": 4992,
+     "fn": "onSaved",
+     "id": "gmt-mk-offer",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:Cairo,Tahoma,sans-serif';"
+    },
+    {
+     "file": "inventory.html",
+     "line": 5275,
+     "fn": "gmtManageProduct",
+     "id": "gmt-manage-ov",
+     "decision": "migrate",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;z-index:2147482000;background:rgba(15,18,25,.5);display:flex;align-items:' + (wide ? 'center' : 'flex-end') + ';justify-content:center;direction:rtl;font-family:inherit';"
+    },
+    {
+     "file": "inventory.html",
+     "line": 5319,
+     "fn": "gmtBuyList",
+     "id": "gmt-buy",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:inherit';"
+    },
+    {
+     "file": "inventory.html",
+     "line": 5522,
+     "fn": "openUndoPanel",
+     "id": "—",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:inherit';"
+    }
+   ]
+  },
+  "SH-D04t": {
+   "migrate": 5,
+   "listed": 8,
+   "sites": [
+    {
+     "file": "inventory.html",
+     "line": 7472,
+     "fn": "openBarcodeFor",
+     "id": "bc-overlay",
+     "decision": "migrate",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.6);display:flex;' +"
+    },
+    {
+     "file": "inventory.html",
+     "line": 7730,
+     "fn": "openPurchaseInvoiceFor",
+     "id": "pi-modal",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:14px;font-family:inherit;direction:rtl;';"
+    },
+    {
+     "file": "inventory.html",
+     "line": 7929,
+     "fn": "reportUnlinkedProducts",
+     "id": "unlinked-modal",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl;font-family:inherit';"
+    },
+    {
+     "file": "inventory.html",
+     "line": 8607,
+     "fn": "openGroupImages",
+     "id": "gmt-grpimg",
+     "decision": "migrate",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(15,18,25,.5);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;font-family:Cairo,Tajawal,system-ui,sans-serif';"
+    },
+    {
+     "file": "inventory.html",
+     "line": 8676,
+     "fn": "openReviewList",
+     "id": "gmt-review",
+     "decision": "migrate",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(15,18,25,.5);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;font-family:Cairo,Tajawal,system-ui,sans-serif';"
+    },
+    {
+     "file": "inventory.html",
+     "line": 11317,
+     "fn": "bulkRenderSimilar (render)",
+     "id": "sim-split",
+     "decision": "exclude",
+     "cat": "X4",
+     "reason": "شاشة بيضاء كاملة (معالج المتشابهات) بعنصر مُعاد استعماله ويضبط body.overflow",
+     "anchor": "o.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#fff;display:flex;flex-direction:column;direction:rtl;font-family:inherit;color:#0f1219';"
+    },
+    {
+     "file": "inventory.html",
+     "line": 15712,
+     "fn": "stShowCameraOverlay",
+     "id": "st-camera-overlay",
+     "decision": "exclude",
+     "cat": "X3",
+     "reason": "شاشة كاميرا getUserMedia",
+     "anchor": "overlay.style.cssText = 'position:fixed;inset:0;z-index:9999999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;';"
+    },
+    {
+     "file": "inventory.html",
+     "line": 17321,
+     "fn": "—",
+     "id": "st-settle-ov",
+     "decision": "exclude",
+     "cat": "X5",
+     "reason": "markup ثابت بالـHTML (display:none)",
+     "anchor": "<div id=\"st-settle-ov\" style=\"display:none;position:fixed;inset:0;z-index:99997;background:rgba(15,23,42,.9);align-items:center;justify-content:center;padding:14px\">"
+    }
+   ]
+  },
+  "SH-D04u": {
+   "migrate": 1,
+   "listed": 7,
+   "sites": [
+    {
+     "file": "pos.html",
+     "line": 1235,
+     "fn": "—",
+     "id": "gmt-first-splash",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة البدء gmt-first-splash",
+     "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
+    },
+    {
+     "file": "pos.html",
+     "line": 2379,
+     "fn": "—",
+     "id": "inv-detail-modal",
+     "decision": "exclude",
+     "cat": "X5",
+     "reason": "markup ثابت داخل قالب الصفحة (display:none)",
+     "anchor": "<div id=\"inv-detail-modal\" style=\"display:none;position:fixed;inset:0;z-index:800;background:rgba(0,0,0,0.6);overflow-y:auto;padding:16px;\">"
+    },
+    {
+     "file": "pos.html",
+     "line": 2391,
+     "fn": "—",
+     "id": "stockcount-modal",
+     "decision": "exclude",
+     "cat": "X5",
+     "reason": "markup ثابت داخل قالب الصفحة (display:none)",
+     "anchor": "<div id=\"stockcount-modal\" style=\"display:none;position:fixed;inset:0;z-index:860;background:rgba(0,0,0,0.6);overflow-y:auto;padding:0;\">"
+    },
+    {
+     "file": "pos.html",
+     "line": 2457,
+     "fn": "—",
+     "id": "barcode-modal",
+     "decision": "exclude",
+     "cat": "X5",
+     "reason": "markup ثابت داخل قالب الصفحة (display:none)",
+     "anchor": "<div id=\"barcode-modal\" style=\"display:none;position:fixed;inset:0;z-index:850;background:rgba(0,0,0,0.6);overflow-y:auto;overflow-x:hidden;padding:16px 12px calc(16px + env(safe-area-inset-bottom,0px));box-sizing:border-box;\">"
+    },
+    {
+     "file": "pos.html",
+     "line": 3343,
+     "fn": "openIncomingTransfers",
+     "id": "inc-trf-ov",
+     "decision": "exclude",
+     "cat": "X7",
+     "reason": "تُنشأ مرّة وتُغلق بـdisplay:none وتُفتح بـdisplay:flex",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;z-index:99993;background:rgba(15,23,42,.9);' +"
+    },
+    {
+     "file": "pos.html",
+     "line": 3457,
+     "fn": "_rcvProgress",
+     "id": "rcv-prog-ov",
+     "decision": "exclude",
+     "cat": "X1",
+     "reason": "شاشة تقدّم/انتظار (alertdialog)",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl;touch-action:none';"
+    },
+    {
+     "file": "pos.html",
+     "line": 4910,
+     "fn": "(invoice profile)",
+     "id": "gmt-invoice-profile-modal",
+     "decision": "migrate",
+     "anchor": "box.style.cssText = 'position:fixed;inset:0;z-index:100060;background:rgba(15,23,42,.58);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;font-family:Cairo,sans-serif;';"
+    }
+   ]
+  },
+  "SH-D04v": {
+   "migrate": 6,
+   "listed": 7,
+   "sites": [
+    {
+     "file": "pos.html",
+     "line": 5187,
+     "fn": "openExpenseRequest",
+     "id": "gmt-exp-req",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:Cairo,Tahoma,sans-serif';"
+    },
+    {
+     "file": "pos.html",
+     "line": 5348,
+     "fn": "openMyStatement",
+     "id": "gmt-mystmt",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:12px;direction:rtl;font-family:Cairo,Tahoma,sans-serif';"
+    },
+    {
+     "file": "pos.html",
+     "line": 5370,
+     "fn": "openSendRemit",
+     "id": "gmt-send-remit",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:Cairo,Tahoma,sans-serif';"
+    },
+    {
+     "file": "pos.html",
+     "line": 6320,
+     "fn": "(sc-where)",
+     "id": "sc-where",
+     "decision": "migrate",
+     "anchor": "box.style.cssText = 'position:fixed;inset:0;z-index:100050;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;direction:rtl;font-family:Cairo,sans-serif';"
+    },
+    {
+     "file": "pos.html",
+     "line": 6753,
+     "fn": "openProductsReport",
+     "id": "products-report-modal",
+     "decision": "exclude",
+     "cat": "X7",
+     "reason": "تُنشأ مخفيّة (display:none) وتُغلق بـdisplay:none",
+     "anchor": "modal.style.cssText = 'display:none;position:fixed;inset:0;z-index:860;background:rgba(0,0,0,0.6);overflow-y:auto;padding:0;';"
+    },
+    {
+     "file": "pos.html",
+     "line": 6948,
+     "fn": "showPOSOnboarding",
+     "id": "—",
+     "decision": "migrate",
+     "anchor": "overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;padding:20px;';"
+    },
+    {
+     "file": "pos.html",
+     "line": 7677,
+     "fn": "_showRefundDone",
+     "id": "gmt-refund-done",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:Cairo,Tahoma,sans-serif';"
+    }
+   ]
+  },
+  "SH-D04w": {
+   "migrate": 5,
+   "listed": 7,
+   "sites": [
+    {
+     "file": "pos.html",
+     "line": 8047,
+     "fn": "offerAddChoice",
+     "id": "gmt-offer-choice",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:end center;direction:rtl;font-family:Cairo,Tahoma,sans-serif';"
+    },
+    {
+     "file": "pos.html",
+     "line": 8868,
+     "fn": "posSerialOpen",
+     "id": "pos-serial-ov",
+     "decision": "migrate",
+     "anchor": "ov.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.6);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto;direction:rtl';"
+    },
+    {
+     "file": "pos.html",
+     "line": 9571,
+     "fn": "posImportQuote",
+     "id": "pos-quote-sheet",
+     "decision": "migrate",
+     "anchor": "w.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(15,18,25,.45);display:flex;align-items:flex-start;justify-content:center;padding:5vh 10px;overflow:auto;direction:rtl';"
+    },
+    {
+     "file": "pos.html",
+     "line": 10519,
+     "fn": "posOfferZoom",
+     "id": "—",
+     "decision": "exclude",
+     "cat": "X2",
+     "reason": "عارض تكبير صور rgba(0,0,0,.88)",
+     "anchor": "const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:10px';"
+    },
+    {
+     "file": "pos.html",
+     "line": 10845,
+     "fn": "(daily close)",
+     "id": "daily-close-modal",
+     "decision": "migrate",
+     "anchor": "wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(3px);';"
+    },
+    {
+     "file": "pos.html",
+     "line": 11151,
+     "fn": "openSalesReport",
+     "id": "sales-report-modal",
+     "decision": "exclude",
+     "cat": "X7",
+     "reason": "تُنشأ مخفيّة (display:none) وتُغلق بـdisplay:none",
+     "anchor": "m.style.cssText = 'display:none;position:fixed;inset:0;z-index:800;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center;';"
+    },
+    {
+     "file": "pos.html",
+     "line": 12817,
+     "fn": "modal (helper)",
+     "id": "—",
+     "decision": "migrate",
+     "anchor": "root.style.cssText = 'position:fixed;inset:0;z-index:100090;background:#0f172a99;display:flex;align-items:center;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,Tahoma,sans-serif;';"
+    }
+   ]
+  }
+ },
+ "files": {
+  "admin_pos.html": {
+   "base_count": 9,
+   "migrate": 5,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;'",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:0;direction:rtl;font-family:inherit';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;padding:20px;';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:inherit';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px;';",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "admin_site.html": {
+   "base_count": 2,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "admin_sovereign.html": {
+   "base_count": 2,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "admin_store.html": {
+   "base_count": 5,
+   "migrate": 1,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "w.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;font-family:Tajawal,Cairo,sans-serif';",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "backup.html": {
+   "base_count": 1,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "bridge.html": {
+   "base_count": 3,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "center.html": {
+   "base_count": 1,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "central_inspector.html": {
+   "base_count": 2,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "#gmt-inspect-hub{position:fixed;inset:0;z-index:2147483601;background:#f5f6f8;color:#0f172a;display:flex;flex-direction:column;font-family:inherit}",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "check.html": {
+   "base_count": 1,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "deal.html": {
+   "base_count": 1,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "full_docs.html": {
+   "base_count": 1,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-brain.js": {
+   "base_count": 4,
+   "migrate": 4,
+   "anchors": [
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:2147483500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:inherit';",
+     "base": 2,
+     "migrate": 2
+    },
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:2147483300;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;direction:rtl;font-family:inherit';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "p.style.cssText = 'position:fixed;inset:0;z-index:2147483400;background:rgba(0,0,0,.5);backdrop-filter:blur(3px);' +",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-carrierstmt.js": {
+   "base_count": 1,
+   "migrate": 1,
+   "anchors": [
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-endpoint.js": {
+   "base_count": 1,
+   "migrate": 1,
+   "anchors": [
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;z-index:2147483640;background:rgba(0,0,0,.6);'",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-enrich-queue.js": {
+   "base_count": 2,
+   "migrate": 2,
+   "anchors": [
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;z-index:2147482500;background:rgba(15,18,25,.5);display:flex;align-items:' + (wide ? 'center' : 'flex-end') + ';justify-content:center;direction:rtl;font-family:inherit';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;z-index:2147482600;background:rgba(15,18,25,.5);display:flex;align-items:' + (wide ? 'center' : 'flex-end') + ';justify-content:center;direction:rtl;font-family:inherit';",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-enrich.js": {
+   "base_count": 1,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;z-index:2147482000;background:rgba(4,6,10,.86);' +",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-inbound.js": {
+   "base_count": 3,
+   "migrate": 2,
+   "anchors": [
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9650;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9660;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;font-family:inherit';",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9640;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-lens.js": {
+   "base_count": 2,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(2,6,23,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom));box-sizing:border-box';",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-logpanel.js": {
+   "base_count": 1,
+   "migrate": 1,
+   "anchors": [
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:2147483250;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;direction:rtl;font-family:inherit';",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-mufti-bank.js": {
+   "base_count": 1,
+   "migrate": 1,
+   "anchors": [
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;z-index:260;background:rgba(15,18,25,.45);display:flex;align-items:flex-end;justify-content:center;direction:rtl;font-family:inherit';",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-mycust.js": {
+   "base_count": 1,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "<div style=\"position:fixed;inset:0;z-index:10020;background:#0009;display:flex;align-items:flex-end;justify-content:center;direction:rtl;font-family:inherit;\" data-mycust-backdrop>",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-nofab.js": {
+   "base_count": 1,
+   "migrate": 1,
+   "anchors": [
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:2147482500;background:rgba(15,18,25,.35);display:flex;align-items:flex-start;justify-content:flex-end;padding:56px 10px 10px;direction:rtl;font-family:Cairo,system-ui,Tahoma,sans-serif';",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-oplog.js": {
+   "base_count": 1,
+   "migrate": 1,
+   "anchors": [
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;z-index:2147483200;background:rgba(15,23,42,.55);backdrop-filter:blur(2px);display:flex;align-items:flex-end;justify-content:center;direction:rtl';",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-order-to-invoice.js": {
+   "base_count": 1,
+   "migrate": 1,
+   "anchors": [
+    {
+     "text": "host.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(15,20,30,.55);' +",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-phomemo.js": {
+   "base_count": 1,
+   "migrate": 1,
+   "anchors": [
+    {
+     "text": "root.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,18,25,.6);display:flex;align-items:flex-end;justify-content:center;font-family:Cairo,Tahoma,sans-serif;box-sizing:border-box;overflow:hidden;padding:0;margin:0';   /* (TASK-A0590 · المالك seq A1131/A1137) لا إطارات خارجة على الهاتف */",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-podocs.js": {
+   "base_count": 1,
+   "migrate": 1,
+   "anchors": [
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9750;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto';",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-poreports.js": {
+   "base_count": 1,
+   "migrate": 1,
+   "anchors": [
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto';",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-poship.js": {
+   "base_count": 2,
+   "migrate": 2,
+   "anchors": [
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto';",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-pwa.js": {
+   "base_count": 1,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "d.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:radial-gradient(120% 70% at 50% 30%,#fff 0%,#f6f7f9 70%,#eef0f3 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,sans-serif;direction:rtl;transition:opacity .45s ease';",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-reconcile.js": {
+   "base_count": 3,
+   "migrate": 1,
+   "anchors": [
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px';",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-staff.js": {
+   "base_count": 13,
+   "migrate": 5,
+   "anchors": [
+    {
+     "text": "d.style.cssText = 'position:fixed;inset:0;z-index:2147481500;background:rgba(4,6,10,.94);backdrop-filter:blur(8px);' +",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "d.style.cssText = 'position:fixed;inset:0;z-index:2147481600;background:rgba(4,6,10,.95);backdrop-filter:blur(8px);' +",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "d.style.cssText = 'position:fixed;inset:0;z-index:2147481700;background:rgba(4,6,10,.95);backdrop-filter:blur(8px);' +",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "d.style.cssText = 'position:fixed;inset:0;z-index:2147481800;background:rgba(4,6,10,.96);backdrop-filter:blur(8px);' +",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.65);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto;';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto;';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "d.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;z-index:2147483002;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Cairo,Arial,sans-serif;direction:rtl;';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100000;display:flex;align-items:center;justify-content:center;padding:14px;font-family:Cairo,sans-serif;';",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-sticker.js": {
+   "base_count": 1,
+   "migrate": 1,
+   "anchors": [
+    {
+     "text": "bg.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,18,25,.6);display:flex;align-items:center;justify-content:center;padding:12px;font-family:' + FONT;",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-suppliers.js": {
+   "base_count": 1,
+   "migrate": 1,
+   "anchors": [
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9640;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-tools.js": {
+   "base_count": 1,
+   "migrate": 1,
+   "anchors": [
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:2147483450;background:rgba(15,18,25,.45);display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px;direction:rtl;font-family:inherit';",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-undo.js": {
+   "base_count": 1,
+   "migrate": 1,
+   "anchors": [
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:2147483200;background:rgba(15,18,25,.5);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;font-family:inherit';",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "gmt-warmup.js": {
+   "base_count": 1,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "el.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.93);' +",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "guarantee_admin.html": {
+   "base_count": 2,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "<div id=\"lockScreen\" style=\"position:fixed;inset:0;z-index:500;background:linear-gradient(160deg,#1a1a1a,#D5001C);display:flex;align-items:center;justify-content:center;padding:24px;\">",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "guard_bots.html": {
+   "base_count": 1,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "guard_bots_19.html": {
+   "base_count": 1,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "home.html": {
+   "base_count": 3,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "inventory.html": {
+   "base_count": 22,
+   "migrate": 9,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "<div id=\"bulk-modal-overlay\" style=\"position:fixed;inset:0;background:rgba(0,0,0,0.55);backdrop-filter:blur(5px);z-index:600;display:none;align-items:flex-end;justify-content:center;\">",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "<div id=\"st-pick-ov\" style=\"display:none;position:fixed;inset:0;z-index:99996;background:rgba(15,23,42,.9);align-items:center;justify-content:center;padding:14px\">",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "<div id=\"st-scan-ov\" style=\"display:none;position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.9);align-items:center;justify-content:center;flex-direction:column;gap:12px\">",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:Cairo,Tahoma,sans-serif';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;z-index:2147482000;background:rgba(15,18,25,.5);display:flex;align-items:' + (wide ? 'center' : 'flex-end') + ';justify-content:center;direction:rtl;font-family:inherit';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:inherit';",
+     "base": 2,
+     "migrate": 2
+    },
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.6);display:flex;' +",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:14px;font-family:inherit;direction:rtl;';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl;font-family:inherit';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(15,18,25,.5);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;font-family:Cairo,Tajawal,system-ui,sans-serif';",
+     "base": 2,
+     "migrate": 2
+    },
+    {
+     "text": "o.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#fff;display:flex;flex-direction:column;direction:rtl;font-family:inherit;color:#0f1219';",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "overlay.style.cssText = 'position:fixed;inset:0;z-index:9999999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;';",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "<div id=\"st-settle-ov\" style=\"display:none;position:fixed;inset:0;z-index:99997;background:rgba(15,23,42,.9);align-items:center;justify-content:center;padding:14px\">",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "labels.html": {
+   "base_count": 1,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "orders.html": {
+   "base_count": 6,
+   "migrate": 3,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);'",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto';",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:end center;padding:0;direction:rtl';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "pos.html": {
+   "base_count": 29,
+   "migrate": 12,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "<div id=\"inv-detail-modal\" style=\"display:none;position:fixed;inset:0;z-index:800;background:rgba(0,0,0,0.6);overflow-y:auto;padding:16px;\">",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "<div id=\"stockcount-modal\" style=\"display:none;position:fixed;inset:0;z-index:860;background:rgba(0,0,0,0.6);overflow-y:auto;padding:0;\">",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "<div id=\"barcode-modal\" style=\"display:none;position:fixed;inset:0;z-index:850;background:rgba(0,0,0,0.6);overflow-y:auto;overflow-x:hidden;padding:16px 12px calc(16px + env(safe-area-inset-bottom,0px));box-sizing:border-box;\">",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;z-index:99993;background:rgba(15,23,42,.9);' +",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl;touch-action:none';",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "box.style.cssText = 'position:fixed;inset:0;z-index:100060;background:rgba(15,23,42,.58);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;font-family:Cairo,sans-serif;';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:Cairo,Tahoma,sans-serif';",
+     "base": 2,
+     "migrate": 2
+    },
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:12px;direction:rtl;font-family:Cairo,Tahoma,sans-serif';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "box.style.cssText = 'position:fixed;inset:0;z-index:100050;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;direction:rtl;font-family:Cairo,sans-serif';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "modal.style.cssText = 'display:none;position:fixed;inset:0;z-index:860;background:rgba(0,0,0,0.6);overflow-y:auto;padding:0;';",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;padding:20px;';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:Cairo,Tahoma,sans-serif';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:end center;direction:rtl;font-family:Cairo,Tahoma,sans-serif';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "ov.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.6);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto;direction:rtl';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(15,18,25,.45);display:flex;align-items:flex-start;justify-content:center;padding:5vh 10px;overflow:auto;direction:rtl';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:10px';",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(3px);';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "m.style.cssText = 'display:none;position:fixed;inset:0;z-index:800;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center;';",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "root.style.cssText = 'position:fixed;inset:0;z-index:100090;background:#0f172a99;display:flex;align-items:center;justify-content:center;padding:10px;direction:rtl;font-family:Cairo,Tahoma,sans-serif;';",
+     "base": 1,
+     "migrate": 1
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "purchase.html": {
+   "base_count": 9,
+   "migrate": 3,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "w.style.cssText='position:fixed;inset:0;z-index:9800;background:rgba(15,18,25,.55);display:flex;align-items:center;justify-content:center;padding:14px';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99990;display:flex;align-items:center;justify-content:center;padding:12px;';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px';",
+     "base": 1,
+     "migrate": 1
+    },
+    {
+     "text": "<div id=\"conflictModal\" style=\"display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1200;overflow-y:auto;padding:16px;\">",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "store.html": {
+   "base_count": 6,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "const sb=document.createElement('div'); sb.id='app-sidebar'; sb.style.cssText='position:fixed;inset:0;z-index:200;pointer-events:none;';",
+     "base": 1,
+     "migrate": 0
+    },
+    {
+     "text": "m.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center';",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "system_tools.html": {
+   "base_count": 1,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "track_order.html": {
+   "base_count": 2,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "w.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px';",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "user_guide.html": {
+   "base_count": 1,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "الأمان_والمستخدمون.html": {
+   "base_count": 2,
+   "migrate": 2,
+   "anchors": [
+    {
+     "text": "wrap.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(2,6,23,.45);display:grid;place-items:center;padding:16px;direction:rtl';",
+     "base": 2,
+     "migrate": 2
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "سجل_العمليات.html": {
+   "base_count": 1,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  },
+  "شو_الجديد.html": {
+   "base_count": 1,
+   "migrate": 0,
+   "anchors": [
+    {
+     "text": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">",
+     "base": 1,
+     "migrate": 0
+    }
+   ],
+   "gmtmodal_base": 0
+  }
+ }
+}

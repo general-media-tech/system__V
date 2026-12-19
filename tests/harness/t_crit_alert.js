@@ -27,6 +27,17 @@ const boom = (pg, m) => pg.evaluate(m => { setTimeout(() => { throw new Error(m)
   ok(o.relay.length === 5, 'حدّ ٥ تنبيهات في الساعة للجهاز ← ' + o.relay.length);
   await o.browser.close();
 
+  // (NOTIF-F04ب) الوسيط ردّ 502 (telegram unreachable) أوّل مرّة ⇒ المفتاح بينحرّر وبيعيد المحاولة مرّة وحدة بعد ٥ث ⇒ التنبيه بيوصل
+  o = await page('morning.html');
+  let hits = 0;
+  await o.ctx.unroute('**/functions/v1/gmt-tg/**').catch(() => {});
+  await o.ctx.route('**/functions/v1/gmt-tg/**', r => { hits++; o.relay.push(r.request().postData() || ''); hits === 1 ? r.fulfill({ status: 502, contentType: 'application/json', body: '{"ok":false,"description":"telegram unreachable"}' }) : r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
+  await boom(o.pg, 'عطل مع 502 عابر'); await o.pg.waitForTimeout(8000);
+  ok(hits === 2, 'وسيط 502 أوّل مرّة ⇒ محاولة ثانية وحدة بعد ٥ث ← محاولات=' + hits);
+  await o.pg.waitForTimeout(1500);
+  ok(hits === 2, 'وبعد نجاحها ما في تكرار ← ' + hits);
+  await o.browser.close();
+
   // (NOTIF-F04) «شبكة» حرج: ما بيتبعت لمّا ينقطع مرّتين، وبيتبعت لمّا يتكرّر ٣ مرّات على نفس الطلب
   o = await page('morning.html');
   await o.ctx.route('**/rest/v1/zz_net_test*', r => r.abort());
