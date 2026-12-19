@@ -60,6 +60,14 @@ const load = async pg => { await pg.evaluate(() => new Promise((ok, bad) => { if
         const res = { cls: M.el.className, z: cs.zIndex, grid: cs.display === 'grid', boxContents: getComputedStyle(M.box).display === 'contents', bodyContents: getComputedStyle(M.body).display === 'contents', noHead: !M.el.querySelector('.gmt-modal-head'), centered: Math.abs((inn.left + inn.right) / 2 - innerWidth / 2) < 3, stacked: GMTModal.count() === 1, id: M.el.id };
         M.el._gmtClose(); res.closed = GMTModal.count() === 0 && !document.getElementById('raw-t'); return res;
       });
+      const r5 = await pg.evaluate(async () => {
+        const M = GMTModal.open({ raw: true, style: 'position:fixed;inset:0' }); M.body.innerHTML = 'x'; let closedWhy = null; M.el.id = 'raw-rm';
+        const m2 = GMTModal.open({ raw: true, onClose: w => { closedWhy = w; } }); m2.el.id = 'raw-rm2';
+        document.getElementById('raw-rm').remove(); document.getElementById('raw-rm2').remove();   /* إغلاق قديم بلا M.close() */
+        await new Promise(r => setTimeout(r, 60));
+        return { count: GMTModal.count(), unlocked: !document.body.classList.contains('gmt-modal-open'), why: closedWhy };
+      });
+      ok(r5.count === 0 && r5.unlocked && r5.why === 'removed', 'raw: el.remove() المباشر بيشيل التكديس ويفكّ قفل التمرير ويستدعي onClose: ' + JSON.stringify(r5));
       ok(r4.cls === 'gmt-modal-raw' && r4.z === '2147483500' && r4.grid && r4.boxContents && r4.bodyContents && r4.noHead && r4.centered && r4.stacked && r4.id === 'raw-t' && r4.closed, 'raw: الغلاف القديم (grid/z/وسط) محفوظ · box/body = contents · الرجوع يسكّر: ' + JSON.stringify(r4));
     }
     await o.browser.close();

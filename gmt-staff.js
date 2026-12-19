@@ -3349,10 +3349,10 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
   function open() {
     let ov = document.getElementById('intg-ov');
     if (ov) ov.remove();
-    ov = document.createElement('div');
+    const _M = GMTModal.open({ raw: true }); ov = _M.el;   /* (SH-D04n) */
     ov.id = 'intg-ov';
     ov.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.65);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto;';
-    ov.innerHTML = `<div style="background:#fff;border-radius:18px;max-width:780px;width:100%;margin:auto;font-family:'Cairo',sans-serif;direction:rtl;overflow:hidden;">
+    _M.body.innerHTML = `<div style="background:#fff;border-radius:18px;max-width:780px;width:100%;margin:auto;font-family:'Cairo',sans-serif;direction:rtl;overflow:hidden;">
       <div style="background:linear-gradient(135deg,#1a1a1a,#2a1215);color:#fff;padding:14px 18px;border-bottom:3px solid #D5001C;display:flex;align-items:center;gap:10px;">
         <div style="flex:1;"><div style="font-size:16px;font-weight:900;">🔗 تدقيق الفواتير والجرد</div>
         <div style="font-size:11px;color:#cbd5e1;">كل قطعة بالجرد لها فاتورة · كل بند فاتورة له قطعة · لا فواتير مكررة</div></div>
@@ -3360,7 +3360,6 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       </div>
       <div id="intg-body" style="padding:18px;"><div style="text-align:center;padding:30px;color:#5b6472;font-weight:800;font-size:13px;">⏳ جارٍ الفحص…</div></div>
     </div>`;
-    document.body.appendChild(ov);
     audit().then(render).catch((e) => {
       document.getElementById('intg-body').innerHTML = `<div style="color:#dc2626;font-weight:800;font-size:13px;">تعذّر الفحص: ${esc(e.message)}</div>`;
     });
@@ -3869,10 +3868,13 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     // قائمة الكاشيرين لهذا الفرع (من العمولات)
     const cashiers = Array.from(new Set((window.allComm || []).filter((c) => c.branch_key === S.branchKey && c.cashier_name).map((c) => c.cashier_name)));
 
-    const ov = document.getElementById('settl-ov') || document.createElement('div');
+    /* (SH-D04o) غلاف GMTModal مرّة وحدة (render بيتكرّر) — المحتوى بيتبدّل بجسمه */
+    let _M = (document.getElementById('settl-ov') || {}).__gmtM;
+    if (!_M) { _M = GMTModal.open({ raw: true }); _M.el.__gmtM = _M; }
+    const ov = _M.el;
     ov.id = 'settl-ov';
     ov.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto;';
-    ov.innerHTML = `
+    _M.body.innerHTML = `
       <div style="background:#fff;border-radius:18px;max-width:760px;width:100%;margin:auto;font-family:'Cairo',sans-serif;direction:rtl;overflow:hidden;">
         <div style="background:linear-gradient(135deg,#1a1a1a,#2a1215);color:#fff;padding:14px 18px;border-bottom:3px solid #D5001C;display:flex;align-items:center;gap:10px;">
           <div style="flex:1;">
@@ -3973,7 +3975,6 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
           </div>
         </div>
       </div>`;
-    if (!ov.parentNode) document.body.appendChild(ov);
     try { wireSent(ov); } catch (_) {}
     try { ov.querySelectorAll('[data-rev]').forEach((b) => { b.onclick = () => reverseMove(b.dataset.rev); }); } catch (_) {}
 
@@ -4543,12 +4544,11 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
 
   function dialog(html) {
     document.getElementById('st-dlg')?.remove();
-    const d = document.createElement('div');
+    const _M = GMTModal.open({ raw: true }); const d = _M.el;   /* (SH-D04o) */
     d.id = 'st-dlg';
     d.setAttribute('data-gmt-modal', '');
     d.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;';
-    d.innerHTML = `<div style="background:#fff;border-radius:16px;padding:16px;max-width:420px;width:100%;">${html}</div>`;
-    document.body.appendChild(d);
+    _M.body.innerHTML = `<div style="background:#fff;border-radius:16px;padding:16px;max-width:420px;width:100%;">${html}</div>`;
   }
 
   /* ══ الدالة الموحّدة: أي دفع عمولة بالنظام كله يمر من هنا ويُختم ══
@@ -6924,9 +6924,9 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
   }
 
   function openReport() {
-    const ov = document.createElement('div');
+    const _M = GMTModal.open({ raw: true }); const ov = _M.el;   /* (SH-D04o) */
     ov.style.cssText = 'position:fixed;inset:0;z-index:2147483002;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Cairo,Arial,sans-serif;direction:rtl;';
-    ov.innerHTML =
+    _M.body.innerHTML =
       '<div style="background:#161a22;color:#e7e9ee;border:1px solid #2a3040;border-radius:16px;max-width:620px;width:100%;max-height:86vh;display:flex;flex-direction:column;padding:16px;">' +
       `<div style="font-weight:900;font-size:15px;margin-bottom:3px;">🎓 تقرير الجلسة التدريبية</div>` +
       `<div style="font-size:11px;color:#9aa3b2;font-weight:700;margin-bottom:9px;line-height:1.7;">محاكاة: <b>${stat.writes}</b> عملية · <b>${stat.sent}</b> إشعار موسوم · <b>${stat.blocked}</b> محتجَز · <b>${stat.errors}</b> خطأ. لا شيء وصل للقاعدة ولا نقص من المخزون · رسائل تيليغرام وصلت بختم «تدريبية».</div>` +
@@ -6935,7 +6935,6 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       '<button id="gts-copy" style="flex:1;background:#D5001C;color:#fff;border:none;border-radius:10px;padding:11px;font-weight:900;font-family:inherit;cursor:pointer;">📋 نسخ التقرير</button>' +
       '<button id="gts-close" style="background:#232936;color:#c6ccd8;border:none;border-radius:10px;padding:11px 14px;font-weight:800;font-family:inherit;cursor:pointer;">إغلاق</button>' +
       '</div></div>';
-    document.body.appendChild(ov);
     const ta = ov.querySelector('#gts-ta');
     ta.value = buildReport();
     ov.querySelector('#gts-close').onclick = () => ov.remove();
@@ -7021,18 +7020,19 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
   function open() {
     var id = pid(); var L = id && LISTS[id];
     if (!L) { alert('لا قائمة فحص لهذه الصفحة.'); return; }
-    var ov = document.getElementById('gmt-cl-ov') || document.createElement('div');
+    var _M = (document.getElementById('gmt-cl-ov') || {}).__gmtM;   /* (SH-D04o) */
+    if (!_M) { _M = GMTModal.open({ raw: true }); _M.el.__gmtM = _M; }
+    var ov = _M.el;
     ov.id = 'gmt-cl-ov';
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100000;display:flex;align-items:center;justify-content:center;padding:14px;font-family:Cairo,sans-serif;';
     var rows = L.test.map(function (t, i) { return '<label style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-bottom:1px solid #f1f5f9;font-size:13px;cursor:pointer;"><input type="checkbox" style="margin-top:3px;"><span>' + t + '</span></label>'; }).join('');
     var neu = (L.neu && L.neu.length) ? '<div style="margin-top:10px;padding:10px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;font-size:12px;"><b>✨ ميزات جديدة تستحقّ الفحص:</b><br>' + L.neu.map(function (x) { return '• ' + x; }).join('<br>') + '</div>' : '';
-    ov.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:440px;width:100%;max-height:85vh;overflow:auto;padding:18px;" onclick="event.stopPropagation()">'
+    _M.body.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:440px;width:100%;max-height:85vh;overflow:auto;padding:18px;" onclick="event.stopPropagation()">'
       + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div style="font-weight:900;font-size:16px;">📋 قائمة فحص: ' + L.title + '</div>'
       + '<button onclick="document.getElementById(\'gmt-cl-ov\').remove()" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:4px 12px;font-weight:800;cursor:pointer;">إغلاق</button></div>'
       + '<div style="font-size:11.5px;color:#526077;margin-bottom:8px;">جرّب كل بند وتأكّد أنه يعمل. (تعوّض عن التعليم التفاعلي.)</div>'
       + '<div style="border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">' + rows + '</div>' + neu + '</div>';
     ov.onclick = function () { ov.remove(); };
-    document.body.appendChild(ov);
   }
   function mount() {
     if (!window._devToolsAllowed()) return;                 // [OWN-STAFF-UI]

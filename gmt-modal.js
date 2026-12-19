@@ -58,6 +58,12 @@
     } else put(host, f);
   }
   function top() { return stack[stack.length - 1] || null; }
+  /* (D04 · raw) النوافذ القديمة بتتسكّر أحياناً بـel.remove() مباشرة (onclick نصّي · getElementById(...).remove()) ⇐ المراقب بيشيلها من التكديس ويفكّ قفل التمرير */
+  var watching = false;
+  function watch() {
+    if (watching || !g.MutationObserver || !doc.body) return; watching = true;
+    new g.MutationObserver(function () { stack.slice().forEach(function (m) { if (!doc.contains(m.el)) m.close('removed'); }); }).observe(doc.body, { childList: true });
+  }
   function sync() { try { doc.body.classList.toggle('gmt-modal-open', stack.length > 0); } catch (_) {} }
 
   function open(o) {
@@ -96,7 +102,7 @@
     if (!o.raw) ov.addEventListener('click', function (e) { if (e.target === ov && ov.__down) back('backdrop'); });   /* raw: إغلاق الخلفية بإيد الكود القديم */
     ov.addEventListener('keydown', function (e) { if (e.key === 'Escape' && top() === m) { e.stopPropagation(); back('esc'); } });
     putFooter(foot, o.footer, m);
-    m._prev = doc.activeElement; stack.push(m); doc.body.appendChild(ov); sync();
+    m._prev = doc.activeElement; stack.push(m); doc.body.appendChild(ov); sync(); watch();
     if (!o.raw) setTimeout(function () {   /* raw: التركيز بإيد الكود القديم (ما منفتح لوحة مفاتيح الموبايل فجأة) */
       try { var f = body.querySelector('[autofocus],input:not([type=hidden]),textarea,select') || foot.querySelector('.primary') || x; if (f && f.focus) f.focus(); } catch (_) {}
     }, 30);
