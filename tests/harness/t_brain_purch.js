@@ -9,6 +9,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m)
     { title: 'Canon Speedlite 430EX II (جديد)', carrier: 'dhl', tracking: null, status: 'bought', bought_at: '2026-12-19', eur_price: 35 },
     { title: 'DJI Neo 2 Fly More Combo', carrier: 'hermes', tracking: 'T3', status: 'pickup', bought_at: '2026-12-15', eur_price: 260 },
     { title: 'Canon Speedlite 430EX II (ملغى)', carrier: 'other', tracking: null, status: 'cancelled', bought_at: '2026-12-01', eur_price: 30 }]);
+  await H.call('/rest/v1/products', [{ name: 'Canon Speedlite 430EX II', barcode: 'SP430', price: 200, group_name: 'فلاشات', alt_names: 'سبيدلايت كانون 430 فلاش كانون', haleb: 1 }]);
   const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 430, h: 900, wait: 4000 });
   const ans = async q => await pg.evaluate(async q => String(await GMTBrain._localAnswer(q) || ''), q);
   const a1 = await ans('كم فلاش ٤٣٠ عنا بالمشتريات ؟');
@@ -22,6 +23,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m)
   ok(!/قطعة بالشحنات الأوروبية/.test(a4), 'سؤال مخزون (بلا مشتريات) ما بيروح لفرع الشحنات');
   const a5 = await ans('كم كاميرا سوني عنا بالمشتريات؟');
   ok(!/قطعة بالشحنات الأوروبية/.test(a5), 'منتج غير موجود بالشحنات ⇒ ما بيخترع رقم');
+  const a6 = await ans('كم فلاش ٤٣٠ على الطريق؟');
+  ok(/على الطريق/.test(a6) && /2 قطعة/.test(a6) && !/وصلت 1/.test(a6.replace(/ومجموع[^<]*/, '')), '«على الطريق» ⇒ بدون اللي وصل (٢ من ٣) ← ' + a6.replace(/<[^>]+>/g, ' ').slice(0, 150));
+  const a7 = await ans('كم سبيدلايت كانون 430 عندنا بالمشتريات؟');
+  ok(/3 قطعة/.test(a7), 'اسم بديل عربي (سبيدلايت) من alt_names ⇒ يلاقي الشحنات الإنجليزية ← ' + a7.replace(/<[^>]+>/g, ' ').slice(0, 110));
+  const a8 = await ans('عدد الفلاشات 430 جاي من اوروبا');
+  ok(/قطعة/.test(a8), 'صيغة «جاي من أوروبا» + ٤٣٠ ← ' + a8.replace(/<[^>]+>/g, ' ').slice(0, 90));
+  const a9 = await ans('كم ٤٣٠ عنا شحنات');
+  ok(/3 قطعة/.test(a9), '«شحنات» + رقم عربي فقط ← 3');
   ok(!errs.length, 'لا أخطاء JS: ' + JSON.stringify(errs.slice(0, 2)));
   await browser.close();
   console.log(fails ? `FAIL ${fails}` : 'ALL PASS'); process.exit(fails ? 1 : 0);

@@ -961,34 +961,69 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     return '🔧 <b>اللي بيركب على «' + h(core.join(' ')) + '»' + (ty ? ' (' + h(tyLbl) + ')' : '') + ':</b><br>' + li + (rows.length > top.length ? '<br>… و' + (rows.length - top.length) + ' كمان — اكتب النوع (هود/كفر/بطارية) لتضيّق' : '') +
       '<br><span style="font-size:11px;color:#526077">⚡ من دليل التوافقيات (عمود التوافق) — بلا استهلاك رصيد · تأكّد من الدليل قبل البيع</span>';
   }
-  /* ── (19 ك1 · صورة المالك: «كم فلاش ٤٣٠ عنا بالمشتريات؟» ⇐ «ما لقيت هالمعلومة بالسياق») سؤال عدد + «مشتريات/شحنات» ⇐ من الشحنات الأوروبية مباشرةً ──
-     قبل كان يبحث بالمخزون (products) بس، والأرقام العربية ٤٣٠ و«فلاش» (= Speedlite) ما كانت تتطابق مع اسم المنتج بالإنجليزي. */
+  /* ── (19 ك1 · صورة المالك: «كم فلاش ٤٣٠ عنا بالمشتريات؟» ⇐ «ما لقيت هالمعلومة بالسياق») سؤال عدد/وضع + «مشتريات/شحنات/على الطريق» ⇐ من الشحنات الأوروبية ──
+     المالك: «كلمة مشتريات أو شحنات أو على الطريق · الأرقام عربي أو أجنبي لا يهم · لازم يعرف من التصنيف أو الأسماء البديلة أو حتى من الذكاء الاصطناعي»
+     ⇒ ١) النيّة: مشتريات/شحنات/على الطريق/جاي/واصل… ٢) الأرقام تُحوَّل (٤٣٠ = 430) ٣) المنتج: نصّ مباشر ثمّ «products» (الاسم · الاسم القصير · الأسماء البديلة · التصنيف) ⇒ رموز الموديل
+     ٤) ما لقى؟ ⇒ العقل الخارجي مع قائمة الشحنات الحيّة (purchLive) بدل «ما لقيت بالسياق». */
+  var PURCH_WORDS = /(مشتريات|المشتريات|مشترى|شحنات|الشحنات|شحنة|اشتريت|اشترينا|على الطريق|عالطريق|بالطريق|في الطريق|جاية|جايين|جاي|واصل|واصلة|وصلت|لسا ما وصل|لسه ما وصل|بأوروبا|اوروبا|أوروبا)/;
   function purchIntent(qn) {
     var t = latinNum(qn);
-    return /(كم|قدي?ش|عدد|شو (?:في|باقي|اشترين))/.test(t) && /(مشتريات|المشتريات|شحنات|الشحنات|اشتريت|اشترينا|بالطريق|وصلت لنا)/.test(t);
+    return PURCH_WORDS.test(t) && /(كم|قدي?ش|عدد|شو|وين|هل|في\s|عندنا|عنا|عندي|باقي|جاي|وصل|حالة|حالته)/.test(t) && !/(كيف|ليش|ليه)\s/.test(t.trim().slice(0, 8));
   }
   function purchTerms(qn) {
-    var t = latinNum(qn).toLowerCase().replace(/[؟?!.,،:]/g, ' ');
-    var stop = /^(كم|قديش|قدي|عدد|شو|في|باقي|عنا|عندنا|عندك|عندكن|عندكم|بالمشتريات|المشتريات|مشتريات|بالشحنات|الشحنات|شحنات|اشتريت|اشترينا|بالطريق|وصلت|لنا|من|الى|إلى|على|عن|هل|ما|طيب|يعني|وين|و|ب|ال)$/;
-    var words = t.split(/\s+/).filter(function (w) { return w && !stop.test(w.replace(/^ب(?=ال)/, '')); });
-    var alias = { 'فلاش': 'speedlite', 'فلاشات': 'speedlite', 'فلش': 'speedlite', 'كاميرا': 'camera', 'درون': 'dji', 'دروان': 'dji' };
-    return words.map(function (w) { return alias[w] || w; });
+    var t = latinNum(qn).toLowerCase().replace(/[؟?!.,،:()«»"]/g, ' ');
+    var stop = /^(كم|قديش|قدي|عدد|شو|في|باقي|عنا|عندنا|عندك|عندكن|عندكم|عندي|مشتريات|مشترى|شحنات|شحنة|اشتريت|اشترينا|بالطريق|الطريق|وصلت|وصل|واصل|واصلة|جاي|جايين|جاية|لنا|من|الى|إلى|على|عالطريق|عن|هل|ما|لسا|لسه|طيب|يعني|وين|و|ب|ل|ال|هو|هي|حالة|حالته|بأوروبا|اوروبا|أوروبا|الاوروبية|الأوروبية|اوروبي|قطعة|قطع|حبة|وحدة|لي|لنا|معنا|هلق|اليوم)$/;
+    var words = t.split(/\s+/).filter(function (w) { if (!w) return false; var c = w.replace(/^(?:ب|ل|و)?(?=ال)/, '').replace(/^ال/, ''); return !stop.test(w) && !stop.test(c) && !stop.test('ال' + c) || /\d/.test(w); });
+    words = words.filter(function (w) { return !/^(?:ال)?(?:مشتريات|شحنات|طريق|اوروبا|أوروبا)$/.test(w.replace(/^[بلو]+(?=ال)/, '')) && !/^(?:بال|عال|فال|وال)(?:مشتريات|شحنات|طريق)$/.test(w); });
+    var alias = { 'فلاش': 'speedlite', 'فلاشات': 'speedlite', 'الفلاش': 'speedlite', 'فلش': 'speedlite', 'كاميرا': 'camera', 'درون': 'dji', 'دروان': 'dji' };
+    return words.map(function (w) { w = w.replace(/^ال(?=[^\d]{3,})/, ''); return alias[w] || w; });   /* «الفلاشات» = «فلاشات» */
+  }
+  function modelTokens(str) {   /* رموز الموديل: كلمات فيها أرقام (430ex · mini · 700d) */
+    var out = {}; String(str || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ').split(/\s+/).forEach(function (w) { if (w.length >= 3 && /\d/.test(w)) out[w.replace(/^(\d+)([a-z]+)$/, '$1$2')] = 1; });
+    return Object.keys(out);
+  }
+  async function purchProductTokens(terms) {
+    /* من «المنتجات»: الاسم · الاسم القصير · الأسماء البديلة · التصنيف — بالمفتاح الأطول/الرقمي */
+    var key = terms.slice().sort(function (a, b) { return (/\d/.test(b) ? 1 : 0) - (/\d/.test(a) ? 1 : 0) || b.length - a.length; })[0];
+    var enc = encodeURIComponent(key);
+    var rows = await q('MAIN', 'products?select=name,short_name,alt_names,group_name&or=(name.ilike.*' + enc + '*,short_name.ilike.*' + enc + '*,alt_names.ilike.*' + enc + '*,group_name.ilike.*' + enc + '*)&limit=80');
+    if (!Array.isArray(rows)) return [];
+    var nz = function (x) { return String(x || '').toLowerCase().replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); };
+    rows = rows.filter(function (p) { var hay = nz(p.name) + ' ' + nz(p.short_name) + ' ' + nz(p.alt_names) + ' ' + nz(p.group_name); return terms.every(function (t) { return hay.indexOf(nz(t)) >= 0; }); });
+    var tk = {}; rows.forEach(function (p) { modelTokens((p.name || '') + ' ' + (p.short_name || '')).forEach(function (m) { tk[m] = 1; }); });
+    return Object.keys(tk);
+  }
+  async function purchRows(terms) {
+    var key = terms.slice().sort(function (a, b) { return (/\d/.test(b) ? 1 : 0) - (/\d/.test(a) ? 1 : 0) || b.length - a.length; })[0];
+    var all = await q('MAIN', 'gmt_eu_parcels?select=title,status,tracking,bought_at,eur_total,carrier&status=neq.cancelled&order=bought_at.desc&limit=400');
+    if (!Array.isArray(all)) return null;
+    var nzt = function (x) { return String(x || '').toLowerCase(); };
+    var direct = all.filter(function (r) { var n = nzt(r.title); return terms.every(function (x) { return n.indexOf(x) >= 0; }); });
+    if (direct.length) return direct;
+    var toks = await purchProductTokens(terms);
+    if (!toks.length) return [];
+    return all.filter(function (r) { var n = nzt(r.title).replace(/[^a-z0-9\u0600-\u06ff]+/g, ' '); return toks.some(function (m) { return n.indexOf(m) >= 0; }); });
+  }
+  async function purchLive() {   /* قائمة الشحنات الحيّة للعقل الخارجي (compact) */
+    var all = await q('MAIN', 'gmt_eu_parcels?select=title,status,tracking,bought_at&status=neq.cancelled&order=bought_at.desc&limit=80');
+    return Array.isArray(all) ? all.map(function (r) { return { t: r.title, s: r.status, d: String(r.bought_at || '').slice(0, 10), trk: r.tracking ? 'نعم' : 'لا' }; }) : null;
   }
   async function purchAnswer(qn) {
     var terms = purchTerms(qn); if (!terms.length) return null;
-    var key = terms.slice().sort(function (a, b) { return (/\d/.test(b) ? 1 : 0) - (/\d/.test(a) ? 1 : 0) || b.length - a.length; })[0];
-    var rows = await q('MAIN', 'gmt_eu_parcels?select=title,status,tracking,bought_at,eur_total,carrier&status=neq.cancelled&title=ilike.*' + encodeURIComponent(key) + '*&order=bought_at.desc&limit=200');
-    if (!Array.isArray(rows)) return null;
-    rows = rows.filter(function (r) { var n = String(r.title || '').toLowerCase(); return terms.every(function (x) { return n.indexOf(x) >= 0; }); });
-    if (!rows.length) return null;
+    var rows = await purchRows(terms);
+    if (rows == null || !rows.length) return null;
     var ST = { bought: 'اشتريت', shipped: 'انبعتت', transit: 'بالطريق', pickup: 'بنقطة الاستلام', delivered: 'سلّمتها الشركة', arrived: 'وصلت', problem: 'مشكلة' };
+    var wantRoad = /(على الطريق|عالطريق|بالطريق|في الطريق|جاي|جايين|جاية|لسا ما وصل|لسه ما وصل)/.test(latinNum(qn));
+    var all = rows;
+    if (wantRoad) rows = rows.filter(function (r) { return r.status !== 'arrived'; });
     var by = {}; rows.forEach(function (r) { by[r.status] = (by[r.status] || 0) + 1; });
     var trk = {}; rows.forEach(function (r) { if (r.tracking) trk[r.tracking] = 1; });
     var parts = Object.keys(by).map(function (k) { return (ST[k] || k) + ' ' + by[k]; });
     var list = rows.slice(0, 6).map(function (r) { return '• ' + h(r.title) + ' — ' + (ST[r.status] || r.status) + ' · ' + h(String(r.bought_at || '').slice(0, 10)) + (r.tracking ? '' : ' · <i>بلا رقم تتبّع</i>'); }).join('<br>');
-    return '🛒 <b>' + rows.length + ' قطعة</b> بالشحنات الأوروبية تخصّ «' + h(terms.join(' ')) + '» (' + parts.join(' · ') + ')' + (Object.keys(trk).length < rows.length ? ' <span style="font-size:11px;color:#92400e">— ملاحظة: ' + Object.keys(trk).length + ' أرقام تتبّع مختلفة فقط (ممكن طردان بنفس الرقم)</span>' : '') +
-      '<br>' + list + (rows.length > 6 ? '<br>… و' + (rows.length - 6) + ' كمان' : '') +
-      '<br><span style="font-size:11px;color:#526077">⚡ من «شحناتي بأوروبا» مباشرةً — بلا استهلاك رصيد · فواتير الصين/سوريا بمشتريات الصفحة <a href="purchase.html">purchase.html</a></span>';
+    return '🛒 <b>' + rows.length + ' قطعة</b> ' + (wantRoad ? '<b>على الطريق</b> (لسا ما وصلت) ' : '') + 'بالشحنات الأوروبية تخصّ «' + h(terms.join(' ')) + '»' + (rows.length ? ' (' + parts.join(' · ') + ')' : '') + (wantRoad && all.length !== rows.length ? ' — ومجموع ما اشتريته منه ' + all.length + ' (منها ' + (all.length - rows.length) + ' وصلت)' : '') +
+      (Object.keys(trk).length < rows.length ? ' <span style="font-size:11px;color:#92400e">— ملاحظة: ' + Object.keys(trk).length + ' أرقام تتبّع مختلفة فقط (ممكن طردان بنفس الرقم)</span>' : '') +
+      '<br>' + (list || '<i>ما في شي على الطريق حالياً</i>') + (rows.length > 6 ? '<br>… و' + (rows.length - 6) + ' كمان' : '') +
+      '<br><span style="font-size:11px;color:#526077">⚡ من «شحناتي بأوروبا» مباشرةً (المنتج متعرَّف من الاسم/الأسماء البديلة/التصنيف) — بلا استهلاك رصيد · فواتير الصين/سوريا بـ<a href="purchase.html">purchase.html</a></span>';
   }
   async function localAnswer(question) {
     var qn = String(question || '');
@@ -1351,6 +1386,8 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     var ctx = collectContext();
     // أرفق البيانات الحيّة المتعلّقة بالسؤال — كي يجيب من بياناتك لا من معرفته
     try { ctx.liveData = await collectLiveData(question); } catch (e) { ctx.liveData = { error: 'تعذّر جلب البيانات الحيّة' }; }
+    /* (19 ك1) سؤال مشتريات/شحنات ما لقى له جواب محلّي ⇒ الذكاء الاصطناعي يشوف قائمة الشحنات الأوروبية الحيّة بدل «ما لقيت بالسياق» */
+    try { if (purchIntent(question)) { var pl = await purchLive(); if (pl) { ctx.liveData = ctx.liveData || {}; ctx.liveData.euParcels = pl; ctx.liveData.euParcelsNote = 'قائمة الشحنات الأوروبية الحيّة (t=الاسم · s=الحالة: bought اشتريت · shipped انبعتت · transit بالطريق · pickup بنقطة الاستلام · delivered سلّمتها الشركة · arrived وصلت · trk=عندها رقم تتبّع). عدّ منها وطابق المنتج بالاسم/الموديل/التصنيف حتى لو الكتابة بالعربي أو الأرقام عربية.'; } } } catch (_) {}
     /* (TASK-B0546) صفحات النظام المتعلّقة بالسؤال — كي يعرف «وين» كلّ شي بدل «ما لقيت بالسياق» */
     try { if (global.GMTTools) { var pm = (GMTTools.match ? GMTTools.match(question, 'admin') : []).slice(0, 8); ctx.systemPages = (pm.length ? pm : GMTTools.all.filter(function (x) { return !x.p; })).slice(0, 40).map(function (x) { return x.t + ' ⇐ ' + x.f + ' — ' + (x.d || ''); }); } } catch (_) {}
     var r = await fetch(url, {
