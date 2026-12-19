@@ -95,6 +95,7 @@
 - المزالق: الاختبارات القديمة بتدور على `#gmt-popay`/`#gmt-poaging` بالـid — لازم تضلّ نفس الـids على `M.el`.
 
 ### SH-D04i
+- منجز: ✅ 20261215b224 (تسليم GMT-DLV-0057-r1 · pkg_gate · t_modal_contract · نُشر)
 - العنوان: ترحيل نوافذ المشتريات والشحن الصغيرة إلى GMTModal (11 موقع — مدقَّق؛ 1 مستثنى)
 - الملفّات: gmt-podocs.js · gmt-poreports.js · gmt-poship.js · gmt-suppliers.js · gmt-carrierstmt.js · gmt-order-to-invoice.js · gmt-mufti-bank.js · gmt-reconcile.js · gmt-inbound.js · tests/harness/t_modal_contract.js
 - للقراءة: gmt-modal.js · tests/harness/h.js · tests/harness/README.md · tests/harness/syntax.js · tests/harness/t_tool_charter.js · tests/harness/t_copy_caps.js · tests/harness/copy_caps.json · tools/copy_caps.js · tools/pkg_gate.js · docs/studies/SH-D04_sites.json · docs/studies/SH-D04_تشغيل_الاختبارات.md · quote.html
@@ -124,6 +125,7 @@
 - المزالق: GMTModal فوق z-index القديم — لا تغيّر z-index المحتوى · `X.remove()` المنثور: ابحث `grep -n "<متغيّر>.remove()"` بالدالّة كلّها · حافظ على `id` القديم لأنّ الاختبارات بتدوّر عليه.
 
 ### SH-D04j
+- منجز: ✅ 20261215b224 (تسليم GMT-DLV-0057-r1 · pkg_gate · t_modal_contract · نُشر)
 - العنوان: ترحيل نوافذ أدوات JS المشتركة الصغيرة إلى GMTModal (10 موقع — مدقَّق؛ 5 مستثنى)
 - الملفّات: gmt-endpoint.js · gmt-enrich-queue.js · gmt-oplog.js · gmt-phomemo.js · gmt-sticker.js · gmt-tools.js · gmt-nofab.js · gmt-logpanel.js · gmt-undo.js · tests/harness/t_modal_contract.js
 - للقراءة: gmt-modal.js · tests/harness/h.js · tests/harness/README.md · tests/harness/syntax.js · tests/harness/t_tool_charter.js · tests/harness/t_copy_caps.js · tests/harness/copy_caps.json · tools/copy_caps.js · tools/pkg_gate.js · docs/studies/SH-D04_sites.json · docs/studies/SH-D04_تشغيل_الاختبارات.md · quote.html
@@ -156,6 +158,7 @@
 - المزالق: GMTModal فوق z-index القديم — لا تغيّر z-index المحتوى · `X.remove()` المنثور: ابحث `grep -n "<متغيّر>.remove()"` بالدالّة كلّها · حافظ على `id` القديم لأنّ الاختبارات بتدوّر عليه.
 
 ### SH-D04l
+- منجز: ✅ 20261215b224 (تسليم GMT-DLV-0057-r1 · pkg_gate · t_modal_contract · نُشر)
 - العنوان: ترحيل صفحات إدارة صغيرة إلى GMTModal (3 موقع — مدقَّق؛ 10 مستثنى)
 - الملفّات: الأمان_والمستخدمون.html · admin_store.html · tests/harness/t_modal_contract.js
 - للقراءة: gmt-modal.js · tests/harness/h.js · tests/harness/README.md · tests/harness/syntax.js · tests/harness/t_tool_charter.js · tests/harness/t_copy_caps.js · tests/harness/copy_caps.json · tools/copy_caps.js · tools/pkg_gate.js · docs/studies/SH-D04_sites.json · docs/studies/SH-D04_تشغيل_الاختبارات.md · quote.html
@@ -186,6 +189,7 @@
 - المزالق: GMTModal فوق z-index القديم — لا تغيّر z-index المحتوى · `X.remove()` المنثور: ابحث `grep -n "<متغيّر>.remove()"` بالدالّة كلّها · حافظ على `id` القديم لأنّ الاختبارات بتدوّر عليه.
 
 ### SH-D04m
+- منجز: ✅ 20261215b224 (تسليم GMT-DLV-0057-r1 · pkg_gate · t_modal_contract · نُشر)
 - العنوان: ترحيل نوافذ الدماغ إلى GMTModal (4 موقع — مدقَّق؛ 0 مستثنى)
 - الملفّات: gmt-brain.js · tests/harness/t_modal_contract.js
 - للقراءة: gmt-modal.js · tests/harness/h.js · tests/harness/README.md · tests/harness/syntax.js · tests/harness/t_tool_charter.js · tests/harness/t_copy_caps.js · tests/harness/copy_caps.json · tools/copy_caps.js · tools/pkg_gate.js · docs/studies/SH-D04_sites.json · docs/studies/SH-D04_تشغيل_الاختبارات.md · quote.html
@@ -208,6 +212,7 @@
 - المزالق: GMTModal فوق z-index القديم — لا تغيّر z-index المحتوى · `X.remove()` المنثور: ابحث `grep -n "<متغيّر>.remove()"` بالدالّة كلّها · حافظ على `id` القديم لأنّ الاختبارات بتدوّر عليه.
 
 ### SH-D04n
+- منجز: ✅ 20261215b224 (تسليم GMT-DLV-0057-r1 · pkg_gate · t_modal_contract · نُشر)
 - العنوان: ترحيل نوافذ gmt-staff.js (الأولى) إلى GMTModal (1 موقع — مدقَّق؛ 4 مستثنى)
 - الملفّات: gmt-staff.js · tests/harness/t_modal_contract.js
 - للقراءة: gmt-modal.js · tests/harness/h.js · tests/harness/README.md · tests/harness/syntax.js · tests/harness/t_tool_charter.js · tests/harness/t_copy_caps.js · tests/harness/copy_caps.json · tools/copy_caps.js · tools/pkg_gate.js · docs/studies/SH-D04_sites.json · docs/studies/SH-D04_تشغيل_الاختبارات.md · quote.html
@@ -230,6 +235,7 @@
 - المزالق: GMTModal فوق z-index القديم — لا تغيّر z-index المحتوى · `X.remove()` المنثور: ابحث `grep -n "<متغيّر>.remove()"` بالدالّة كلّها · حافظ على `id` القديم لأنّ الاختبارات بتدوّر عليه.
 
 ### SH-D04o
+- منجز: ✅ 20261215b224 (تسليم GMT-DLV-0057-r1 · pkg_gate · t_modal_contract · نُشر)
 - العنوان: ترحيل نوافذ gmt-staff.js (الباقي) إلى GMTModal (4 موقع — مدقَّق؛ 0 مستثنى)
 - الملفّات: gmt-staff.js · tests/harness/t_modal_contract.js
 - للقراءة: gmt-modal.js · tests/harness/h.js · tests/harness/README.md · tests/harness/syntax.js · tests/harness/t_tool_charter.js · tests/harness/t_copy_caps.js · tests/harness/copy_caps.json · tools/copy_caps.js · tools/pkg_gate.js · docs/studies/SH-D04_sites.json · docs/studies/SH-D04_تشغيل_الاختبارات.md · quote.html
@@ -252,6 +258,7 @@
 - المزالق: GMTModal فوق z-index القديم — لا تغيّر z-index المحتوى · `X.remove()` المنثور: ابحث `grep -n "<متغيّر>.remove()"` بالدالّة كلّها · حافظ على `id` القديم لأنّ الاختبارات بتدوّر عليه.
 
 ### SH-D04p
+- منجز: ✅ 20261215b224 (تسليم GMT-DLV-0057-r1 · pkg_gate · t_modal_contract · نُشر)
 - العنوان: ترحيل نوافذ الأوردرات إلى GMTModal (3 موقع — مدقَّق؛ 2 مستثنى)
 - الملفّات: orders.html · tests/harness/t_modal_contract.js
 - للقراءة: gmt-modal.js · tests/harness/h.js · tests/harness/README.md · tests/harness/syntax.js · tests/harness/t_tool_charter.js · tests/harness/t_copy_caps.js · tests/harness/copy_caps.json · tools/copy_caps.js · tools/pkg_gate.js · docs/studies/SH-D04_sites.json · docs/studies/SH-D04_تشغيل_الاختبارات.md · quote.html
@@ -274,6 +281,7 @@
 - المزالق: GMTModal فوق z-index القديم — لا تغيّر z-index المحتوى · `X.remove()` المنثور: ابحث `grep -n "<متغيّر>.remove()"` بالدالّة كلّها · حافظ على `id` القديم لأنّ الاختبارات بتدوّر عليه.
 
 ### SH-D04q
+- منجز: ✅ 20261215b224 (تسليم GMT-DLV-0057-r1 · pkg_gate · t_modal_contract · نُشر)
 - العنوان: ترحيل نوافذ المشتريات (الصفحة) إلى GMTModal (3 موقع — مدقَّق؛ 2 مستثنى)
 - الملفّات: purchase.html · tests/harness/t_modal_contract.js
 - للقراءة: gmt-modal.js · tests/harness/h.js · tests/harness/README.md · tests/harness/syntax.js · tests/harness/t_tool_charter.js · tests/harness/t_copy_caps.js · tests/harness/copy_caps.json · tools/copy_caps.js · tools/pkg_gate.js · docs/studies/SH-D04_sites.json · docs/studies/SH-D04_تشغيل_الاختبارات.md · quote.html
@@ -296,6 +304,7 @@
 - المزالق: GMTModal فوق z-index القديم — لا تغيّر z-index المحتوى · `X.remove()` المنثور: ابحث `grep -n "<متغيّر>.remove()"` بالدالّة كلّها · حافظ على `id` القديم لأنّ الاختبارات بتدوّر عليه.
 
 ### SH-D04r
+- منجز: ✅ 20261215b224 (تسليم GMT-DLV-0057-r1 · pkg_gate · t_modal_contract · نُشر)
 - العنوان: ترحيل نوافذ إدارة نقطة البيع إلى GMTModal (5 موقع — مدقَّق؛ 1 مستثنى)
 - الملفّات: admin_pos.html · tests/harness/t_modal_contract.js
 - للقراءة: gmt-modal.js · tests/harness/h.js · tests/harness/README.md · tests/harness/syntax.js · tests/harness/t_tool_charter.js · tests/harness/t_copy_caps.js · tests/harness/copy_caps.json · tools/copy_caps.js · tools/pkg_gate.js · docs/studies/SH-D04_sites.json · docs/studies/SH-D04_تشغيل_الاختبارات.md · quote.html
@@ -319,6 +328,7 @@
 - المزالق: GMTModal فوق z-index القديم — لا تغيّر z-index المحتوى · `X.remove()` المنثور: ابحث `grep -n "<متغيّر>.remove()"` بالدالّة كلّها · حافظ على `id` القديم لأنّ الاختبارات بتدوّر عليه.
 
 ### SH-D04s
+- منجز: ✅ 20261215b224 (تسليم GMT-DLV-0057-r1 · pkg_gate · t_modal_contract · نُشر)
 - العنوان: ترحيل نوافذ الجرد (الأولى) إلى GMTModal (4 موقع — مدقَّق؛ 4 مستثنى)
 - الملفّات: inventory.html · tests/harness/t_modal_contract.js
 - للقراءة: gmt-modal.js · tests/harness/h.js · tests/harness/README.md · tests/harness/syntax.js · tests/harness/t_tool_charter.js · tests/harness/t_copy_caps.js · tests/harness/copy_caps.json · tools/copy_caps.js · tools/pkg_gate.js · docs/studies/SH-D04_sites.json · docs/studies/SH-D04_تشغيل_الاختبارات.md · quote.html
@@ -344,6 +354,7 @@
 - المزالق: GMTModal فوق z-index القديم — لا تغيّر z-index المحتوى · `X.remove()` المنثور: ابحث `grep -n "<متغيّر>.remove()"` بالدالّة كلّها · حافظ على `id` القديم لأنّ الاختبارات بتدوّر عليه.
 
 ### SH-D04t
+- منجز: ✅ 20261215b224 (تسليم GMT-DLV-0057-r1 · pkg_gate · t_modal_contract · نُشر)
 - العنوان: ترحيل نوافذ الجرد (الثانية) إلى GMTModal (5 موقع — مدقَّق؛ 3 مستثنى)
 - الملفّات: inventory.html · tests/harness/t_modal_contract.js
 - للقراءة: gmt-modal.js · tests/harness/h.js · tests/harness/README.md · tests/harness/syntax.js · tests/harness/t_tool_charter.js · tests/harness/t_copy_caps.js · tests/harness/copy_caps.json · tools/copy_caps.js · tools/pkg_gate.js · docs/studies/SH-D04_sites.json · docs/studies/SH-D04_تشغيل_الاختبارات.md · quote.html
@@ -369,6 +380,7 @@
 - المزالق: GMTModal فوق z-index القديم — لا تغيّر z-index المحتوى · `X.remove()` المنثور: ابحث `grep -n "<متغيّر>.remove()"` بالدالّة كلّها · حافظ على `id` القديم لأنّ الاختبارات بتدوّر عليه.
 
 ### SH-D04u
+- منجز: ✅ 20261215b224 (تسليم GMT-DLV-0057-r1 · pkg_gate · t_modal_contract · نُشر)
 - العنوان: ترحيل نوافذ نقطة البيع (الأولى) إلى GMTModal (1 موقع — مدقَّق؛ 6 مستثنى)
 - الملفّات: pos.html · tests/harness/t_modal_contract.js
 - للقراءة: gmt-modal.js · tests/harness/h.js · tests/harness/README.md · tests/harness/syntax.js · tests/harness/t_tool_charter.js · tests/harness/t_copy_caps.js · tests/harness/copy_caps.json · tools/copy_caps.js · tools/pkg_gate.js · docs/studies/SH-D04_sites.json · docs/studies/SH-D04_تشغيل_الاختبارات.md · quote.html
@@ -393,6 +405,7 @@
 - المزالق: GMTModal فوق z-index القديم — لا تغيّر z-index المحتوى · `X.remove()` المنثور: ابحث `grep -n "<متغيّر>.remove()"` بالدالّة كلّها · حافظ على `id` القديم لأنّ الاختبارات بتدوّر عليه.
 
 ### SH-D04v
+- منجز: ✅ 20261215b224 (تسليم GMT-DLV-0057-r1 · pkg_gate · t_modal_contract · نُشر)
 - العنوان: ترحيل نوافذ نقطة البيع (الثانية) إلى GMTModal (6 موقع — مدقَّق؛ 1 مستثنى)
 - الملفّات: pos.html · tests/harness/t_modal_contract.js
 - للقراءة: gmt-modal.js · tests/harness/h.js · tests/harness/README.md · tests/harness/syntax.js · tests/harness/t_tool_charter.js · tests/harness/t_copy_caps.js · tests/harness/copy_caps.json · tools/copy_caps.js · tools/pkg_gate.js · docs/studies/SH-D04_sites.json · docs/studies/SH-D04_تشغيل_الاختبارات.md · quote.html
@@ -417,6 +430,7 @@
 - المزالق: GMTModal فوق z-index القديم — لا تغيّر z-index المحتوى · `X.remove()` المنثور: ابحث `grep -n "<متغيّر>.remove()"` بالدالّة كلّها · حافظ على `id` القديم لأنّ الاختبارات بتدوّر عليه.
 
 ### SH-D04w
+- منجز: ✅ 20261215b224 (تسليم GMT-DLV-0057-r1 · pkg_gate · t_modal_contract · نُشر)
 - العنوان: ترحيل نوافذ نقطة البيع (الثالثة) إلى GMTModal (5 موقع — مدقَّق؛ 2 مستثنى)
 - الملفّات: pos.html · tests/harness/t_modal_contract.js
 - للقراءة: gmt-modal.js · tests/harness/h.js · tests/harness/README.md · tests/harness/syntax.js · tests/harness/t_tool_charter.js · tests/harness/t_copy_caps.js · tests/harness/copy_caps.json · tools/copy_caps.js · tools/pkg_gate.js · docs/studies/SH-D04_sites.json · docs/studies/SH-D04_تشغيل_الاختبارات.md · quote.html

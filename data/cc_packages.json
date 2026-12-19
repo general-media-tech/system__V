@@ -2328,6 +2328,13 @@
    ],
    "at": "2026-12-19T15:11:10+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0057-B-SH-D04-93ef83525",
+   "state": "verified",
+   "note": "دمج وفحص: pkg_gate 186/186 · t_modal_contract 17 · t_tool_charter 19 · t_wn_try 28 · ~٧٠ اختبار صفحات بلا فشل · نُشر b224 (الجلسة A)",
+   "at": "2026-12-19T15:49:13+00:00",
+   "session": ""
   }
  ]
 }
