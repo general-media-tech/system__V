@@ -452,3 +452,13 @@
 ## ⑩ تدقيق المواقع (A1861 — تصحيح رسمي)
 - التذكرة **SH-D04k أُلغيت كمهمّة تنفيذ**: مواقعها الـ13 = 12 شاشة بدء `gmt-first-splash` (مستثناة بنصّ القاعدة) + `central_inspector.html:58` محدّد CSS ثابت — ٠ نافذة مؤهّلة. ما حُوّلت لـGMTModal ولا اتحسبت منفَّذة؛ التفاصيل بالسجلّ `docs/studies/SH-D04_sites.json` (`tickets.SH-D04k`). الحرف k محفوظ ما بينعاد استعماله.
 - المحصّلة المدقَّقة: **65 موقع مرحَّل من 119 مُدرج** بالمهامّ i..w (14 مهمّة)؛ الباقي 54 مستثنى بسبب موثَّق (X1–X9).
+
+
+## ⑪ تنفيذ الجلسة (١٩ ك١) — بقرار المالك «وسّع القائمة ونفّذ D04»
+**انعمل (٢٠ موقعاً + P0):** P0 (`gmt-modal.js` محمّل مركزياً من `gmt-core.js` + `./gmt-modal.js` بـprecache `sw.js`) · **D04m** `gmt-brain.js` ×٤ · **D04n** `gmt-staff.js` ×١ (intg-ov) · **D04o** `gmt-staff.js` ×٤ (settl-ov · st-dlg · openReport · gmt-cl-ov) · **D04p** `orders.html` ×٣ · **D04q** `purchase.html` ×٣ · **D04r** `admin_pos.html` ×٥. المستثنى بكلّ تذكرة (X1 splash · X5/X6 · X9 لوحات الفاحص بـgmt-staff:698/1710/2299/2728) **ما انلمس**.
+
+**انحراف عن «وصفة bare» (مقصود — لتفادي تغيير بصري):** `bare:true` بيعطي الغلاف تخطيط مركزي وعرض كامل ⇒ محتوى بـ`max-width` كان بيتوسّط بـ`display:grid` أو بيلزق ببدّاية السطر. بدّلت بخيار جديد بـGMTModal: **`raw:true`** = الغلاف القديم بـcssText الأصلي حرفياً (box/body = `display:contents`)، والمكوّن بيعطي بس: التكديس · Esc/رجوع الهاتف · قفل تمرير الخلفية · **مراقب إزالة** (أيّ `el.remove()` قديم أو `onclick` نصّي بيشيل الدخول من التكديس ويفكّ القفل) · بلا auto-focus (ما بتنفتح لوحة المفاتيح فجأة) · إغلاق الخلفية بإيد الكود القديم. **أثر جانبي:** سطر `position:fixed;inset:0` بالـcssText بقي بالمواقع المرحَّلة ⇒ سقف `modal` بـ`t_copy_caps` ما نزل (٢٢٥ ≤ ٢٢٦) — التخفيض الفعلي بيحتاج تعبئة كلّ موقع بتصميم GMTModal القياسي (تغيير بصري = موافقة).
+
+**اختبارات:** `t_modal_contract` ١٩ (فيه raw + المراقب) · `t_d04_migrated_smoke` ٥ (admin_pos: ٤ نوافذ تُفتح بـid القديم وتُسكَّر بـremove ⇒ تكديس صفر) · brain ×١٧ · settle/commission ×٦ · orders (offices/linked/returns) ×٤ · purchase (recv/scanrecv/history) ×٥ · charter ١٩ · syntax · `t_copy_caps` ١٠ بعد `copy_caps.js --doc`.
+
+**باقي:** D04i (١١) · D04j (١٥) · D04k (١٣) · D04l (١٣) · D04s/t (جرد ١٦) · D04u/v/w (نقطة البيع ٢١ — مالي ⇒ مراجعة قبل الدمج).
