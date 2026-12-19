@@ -2398,6 +2398,13 @@
    "note": "الجرد السريع بالأجهزة اليدوية: تبادل إكسل + سلال مسمّاة (INV-F36 a/b)",
    "at": "2026-12-19T21:12:19+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0060-B-INV-NEXT-148f2f325",
+   "state": "dropped",
+   "note": "نفّذتها الجلسة A بنفسها (b232: gmt-basketfile/basketstore/quickcount/basketrecv) بطلب المالك seq 2053",
+   "at": "2026-12-19T21:38:14+00:00",
+   "session": ""
   }
  ]
 }
