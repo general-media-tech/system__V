@@ -40,6 +40,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
         [data-card-icons] > button, [data-card-icons] > a, [data-card-icons] > div > button { width: 36px !important; height: 36px !important; min-width: 36px; flex-shrink: 0; }
         /* (TASK-A0532) أضيق الهواتف (≤380): ثمانية أيقونات «في الطريق» بسطرٍ واحد بلا قصّ — 32px وفراغ 4px */
         @media (max-width: 380px) { [data-card-icons] { gap: 4px !important; } [data-card-icons] > button, [data-card-icons] > a, [data-card-icons] > div > button { width: 32px !important; height: 32px !important; min-width: 32px; } [data-card-icons] button[onclick*="openCardMore"] { width: 36px !important; height: 36px !important; min-width: 36px; } }
+        /* (ORD-F45 · فحص بصري ١٩ ك١) أزرار أجرة الشحن نصّية — ما بتنحشر بمربّع الأيقونة ٣٦px (كان النصّ ينقصّ ويتراكب) */
+        [data-card-icons] > button[data-inbound-fee], [data-card-icons] > button[data-trf-fee], [data-card-icons] > div > button[data-trf-fee] { width: auto !important; min-width: 36px; padding-inline: 8px; white-space: nowrap; }
         button:not(:disabled), a:not(:disabled) { opacity:1 !important; touch-action:manipulation; }
         .status-badge { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:20px; font-size:10px; font-weight:800; }
         .badge-pending  { background:#EFF6FF; color:#D5001C; }
@@ -168,7 +170,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-invoice-tpl.js?v=20261213a114" defer></script>
 <script src="gmt-suggest.js?v=20261212a94"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-staff.js?v=20261215b227"></script>
+  <script src="gmt-staff.js?v=20261215b228"></script>
 
 
 <!-- ════════ HEADER ════════ -->
@@ -12590,7 +12592,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b227"></script>
+<script src="gmt-whatsnew.js?v=20261215b228"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

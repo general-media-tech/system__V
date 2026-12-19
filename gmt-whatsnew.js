@@ -34,6 +34,10 @@
      v (رقم الدفعة) · t (العنوان) · d (شو صار) · w (ليش — العطل الذي أُصلح)
      pages (الصفحات المعنيّة · فارغة = الكلّ) · tag (نوع البند) */
   var NEWS = [
+    /* دفعة gmt-v20261215b228 (جلسة ORD) */
+    { v: 934, tag: 'إصلاح', at: '2026-12-19T16:17:17Z', t: 'الشحنات الجاية: زرّ «أجرة الشحن» صار مقروءاً', pages: ['orders.html'],
+      d: '• بطاقة الشحنة الجاية: زرّ «أجرة الشحن» كان ينضغط بمربّع صغير وينقصّ نصّه ويتراكب مع الأزرار — صار بحجمه الطبيعي\n• ختم ORD-F04/F45 (فحص بصري + جدول تكافؤ بطاقة الأوردر مقابل الجاية)',
+      w: 'طلب المالك' },
     /* دفعة gmt-v20261215b227 (الجلسة A) */
     { v: 933, tag: 'إصلاح', at: '2026-12-19T16:08:48Z', t: 'العقل: إصلاح بحث الأسماء البديلة بالمشتريات', pages: ['admin_pos.html', 'admin_site.html', 'admin_sovereign.html', 'admin_store.html', 'backup.html', 'bridge.html', 'center.html', 'central_inspector.html', 'check.html', 'checks.html', 'deal.html', 'deploy_plan.html', 'full_docs.html', 'guarantee.html', 'guarantee_admin.html', 'guard_bots.html', 'guard_bots_19.html', 'home.html', 'inventory.html', 'labels.html', 'orders.html', 'passwords.html', 'plan.html', 'pos.html', 'purchase.html', 'system_tools.html', 'test_board.html', 'user_guide.html', 'weekly_report.html', 'دراسة_كيبورد_المبيعات.html', 'مركز_القيادة.html'],
       d: '• تصحيح عمود غير موجود بالقاعدة كان بيعطّل التعرّف على المنتج من الاسم البديل/التصنيف بأسئلة المشتريات',
