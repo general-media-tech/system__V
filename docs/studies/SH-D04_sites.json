@@ -392,7 +392,8 @@
      "reason": "شاشة البدء gmt-first-splash",
      "anchor": "<div id=\"gmt-first-splash\" style=\"position:fixed;inset:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards\">"
     }
-   ]
+   ],
+   "cancelled": "أُلغيت كمهمّة تنفيذ بالتدقيق (٠ موقع مؤهّل)"
   },
   "SH-D04l": {
    "migrate": 3,
