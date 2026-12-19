@@ -1,0 +1,7 @@
+-- (NOTIF-F04ج · 19 ك1 · بلاغ المالك «الإشعارات ما عم تنزل على تيليغرام» + تشخيص جلسة التنسيق) مطبَّق على الحيّ كـmigration b1563
+-- السبب: الـpush بيجي من الخادم (gmt_error_watch_run ⇒ gmt_push_queue error_new) وتيليغرام كان بس من العميل (alertOwner) المفلتَر حسب الجهاز (يتجاهل «شبكة» إلا ٣×، مفتاح ساعة، ٥/ساعة) ⇒ تباين.
+-- الإصلاح (بلا نشر دالّة Edge): دالّة gmt_tg_notify(text) بتبعت عبر وسيط gmt-tg بنفس مفتاح gmt_keepalive_targets (مثل gmt_eu_sweep) · بتحترم gmt_settings.gmt_crit_alert_off='1' · chat من gmt_settings.tg_chat_admin (الافتراضي مجموعة الأدمن) ·
+--   revoke من public/anon/authenticated (ما حدا يقدر يرسل منها غير القاعدة نفسها) · فشلها ما بيكسر المراقب.
+-- gmt_error_watch_run (كلّ ساعة :43): بعد إدراج error_new بيبعت نفس النصّ لتيليغرام (HTML مهرَّب) + «من الخادم — نفس إشعار الهاتف».
+-- ملاحظة: alertOwner بالعميل باقي (فوري لحرج غير الشبكة) ⇒ ممكن تنبيهان لنفس الخطأ (فوري + ملخّص الساعة) — يُقرَّر لاحقاً إلغاء أحدهما.
+-- النصّ الكامل للدالّتين الحيّتين: select pg_get_functiondef('public.gmt_tg_notify(text)'::regprocedure); select pg_get_functiondef('public.gmt_error_watch_run()'::regprocedure);
