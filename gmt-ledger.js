@@ -243,6 +243,57 @@
       .filter(function (x) { return x.funded || x.drawings || x.unknown; });
     return { months: months, funded: r2(T.funded), drawings: r2(T.drawings), unknown: r2(T.unknown), net: r2(T.funded - T.drawings) };
   }
+
+  /* ═════════ (ACC-D01 م١+م٢ · المالك س1178/س1179 «المحاسبة تعرف كلّ شي») تصنيف الحركة + «حساب المالك والنموّ» ═════════
+     طبقة قراءة فقط فوق الموجود (ما بتغيّر centralCash ولا الربح): كلّ حركة لها محوران مستقلّان — (من دفع؟ paidBy) × (طبيعتها nature).
+     الطبائع: purchase · operating · subscription · personal_draw · owner_in · owner_settlement · other (دراسة docs/studies/ACC-D01.md).
+     «نموذج ChatGPT» من طلب المالك: Cloud 30$ مدفوع شخصياً = اشتراك بتمويل المالك · فاتورة أوروبية = مشتريات · سحب = personal_draw · مصروف شخصي من الصندوق = personal_draw ·
+     إعادة مبلغ لحسابه = owner_settlement (تخفّض المستحقّ له) · «النظام لا يعتبر كلّ ما تدفعه من حسابك مصروفاً ولا كلّ ما تسحبه خسارة». */
+  var SUB_RE = /(اشتراك|subscription|instagram|انستغرام|انستقرام|فيسبوك|facebook|meta ads|اعلان|إعلان|اعلانات|إعلانات|\bads?\b|claude|cloud|كلاود|chatgpt|openai|domain|دومين|hosting|استضافة|supabase|github|canva|zoom|google workspace)/i;
+  var SETTLE_RE = /(تسوية مستحقات|تسوية مستحقّات|مستحقات المالك|مستحقّات المالك|إعادة (?:مبلغ|دفعة)?\s*(?:سابق|للمالك|لحساب)|ارجاع (?:مبلغ )?للمالك|رد(?:ّ)? (?:مبلغ )?للمالك)/i;
+  var PERSONAL_RE = /(شخصي|شخصيّ|personal|سحب(?:ت)?\s*(?:مالك|شخصي))/i;
+  function classify(x) {
+    x = x || {};
+    var a = Math.abs(num(x.amount)), txt = [x.kind, x.title, x.category, x.note, x.party].filter(Boolean).join(' ');
+    var isMove = x.kind === 'owner_in' || x.kind === 'owner_out' || x.kind === 'other_in' || x.kind === 'other_out';
+    var out = { nature: 'other', paidBy: 'cash', ownerEffect: 0, affectsCash: true, amount: a };
+    if (isMove) {   /* حركة gmt_fin_moves */
+      if (x.kind === 'owner_in') { out.nature = 'owner_in'; out.ownerEffect = a; return out; }
+      if (x.kind === 'owner_out') { out.nature = SETTLE_RE.test(txt) ? 'owner_settlement' : 'personal_draw'; out.ownerEffect = -a; return out; }
+      out.nature = 'other'; return out;
+    }
+    var po = poInfo(x), fs = po ? fundSource(x) : (/من:\s*جيب/.test(String(x.note || '')) ? 'owner' : /من:\s*(?:صندوق|الصندوق|الكاش)/.test(String(x.note || '')) ? 'cash' : 'cash');
+    out.paidBy = fs;
+    if (SETTLE_RE.test(txt)) { out.nature = 'owner_settlement'; out.ownerEffect = -a; return out; }
+    if (isDrawing(x) || (!po && PERSONAL_RE.test(txt) && fs !== 'owner')) { out.nature = 'personal_draw'; out.ownerEffect = -a; return out; }
+    out.nature = po ? 'purchase' : (SUB_RE.test(txt) ? 'subscription' : 'operating');
+    if (fs === 'owner') { out.ownerEffect = a; out.affectsCash = false; }   /* مدفوع من جيب المالك ⇒ تمويل منه (مو خروج من الصندوق) */
+    if (fs === 'unknown') out.affectsCash = false;
+    return out;
+  }
+  /* حساب المالك والنموّ بالشهر: إيداعات + مدفوع شخصياً (مشتريات/اشتراكات/مصاريف) − سحوبات = صافي الضخّ · وتسوية المستحقّات تخفّض «المستحقّ له».
+     cfg.pocketPaid: 'owed' (الافتراضي: ما دفعه من جيبه = مستحقّ له) | 'capital' (رأس مال دائم) — قرار المالك ⑧-٢ بالدراسة. إيداعاته owner_in = رأس مال دائم دائماً. */
+  function ownerGrowth(ctx, cfg) {
+    cfg = cfg || {}; var pocket = cfg.pocketPaid === 'capital' ? 'capital' : 'owed';
+    var M = {}, T = { deposits: 0, paidPurchases: 0, paidSubs: 0, paidOps: 0, drawings: 0, settlements: 0, unknown: 0 };
+    var add = function (ym, f, a) { var m = M[ym] || (M[ym] = { ym: ym, deposits: 0, paidPurchases: 0, paidSubs: 0, paidOps: 0, drawings: 0, settlements: 0, unknown: 0 }); m[f] += a; T[f] += a; };
+    (ctx.finMoves || []).forEach(function (f) {
+      if (!f || f.voided) return; var c = classify(f), ym = String(f.at || f.created_at || '').slice(0, 7) || '—', a = num(f.amount);
+      if (c.nature === 'owner_in') add(ym, 'deposits', a); else if (c.nature === 'personal_draw') add(ym, 'drawings', a); else if (c.nature === 'owner_settlement') add(ym, 'settlements', a);
+    });
+    ledgerAll(ctx.expenses).forEach(function (e) {
+      if (!e || !e.approved || e.voided) return;
+      var c = classify(e), ym = String(e.created_at || '').slice(0, 7) || '—', a = usd(e);
+      if (c.nature === 'personal_draw') { add(ym, 'drawings', a); return; }
+      if (c.nature === 'owner_settlement') { add(ym, 'settlements', a); return; }
+      if (c.paidBy === 'unknown') { add(ym, 'unknown', a); return; }
+      if (c.paidBy === 'owner') add(ym, c.nature === 'purchase' ? 'paidPurchases' : c.nature === 'subscription' ? 'paidSubs' : 'paidOps', a);
+    });
+    var fin = function (x) { var paid = x.paidPurchases + x.paidSubs + x.paidOps, net = x.deposits + paid - x.drawings;
+      return { ym: x.ym, deposits: r2(x.deposits), paidPurchases: r2(x.paidPurchases), paidSubs: r2(x.paidSubs), paidOps: r2(x.paidOps), drawings: r2(x.drawings), settlements: r2(x.settlements), unknown: r2(x.unknown),
+               netInjected: r2(net), owedToOwner: pocket === 'owed' ? r2(paid - x.settlements) : 0, permanentCapital: r2(x.deposits + (pocket === 'capital' ? paid : 0)) }; };
+    return { pocketPaid: pocket, months: Object.keys(M).sort().reverse().map(function (k) { return fin(M[k]); }), total: fin(Object.assign({ ym: 'total' }, T)) };
+  }
   function centralCash(ctx, range) {
     var isMgmt = ctx.isMgmt || function () { return false; };
     var L = { opening: 0, salesCash: 0, collections: 0, branchIn: 0, drawerExp: 0, commPaid: 0,
@@ -510,7 +561,7 @@
 
   window.GMTLedger = {
     centralCash: centralCash, profit: profit, supplierPayable: supplierPayable,
-    syncPurchase: syncPurchase, reversePurchase: reversePurchase, drift: drift, fundSource: fundSource, sourcesOf: sourcesOf, liveCash: liveCash, costKeys: costKeys, costStatusOf: costStatusOf, paidCosts: paidCosts, ownerAccount: ownerAccount, finCfg: finCfg, payerOf: payerOf,
+    syncPurchase: syncPurchase, reversePurchase: reversePurchase, drift: drift, fundSource: fundSource, sourcesOf: sourcesOf, liveCash: liveCash, costKeys: costKeys, costStatusOf: costStatusOf, paidCosts: paidCosts, ownerAccount: ownerAccount, classify: classify, ownerGrowth: ownerGrowth, finCfg: finCfg, payerOf: payerOf,
     desired: desired, paidGoods: paidGoods, isArchival: isArchival, costsTotal: costsTotal, supplierDue: supplierDue, shipWithInvoice: shipWithInvoice, isChina: isChina, coveredByInvoice: coveredByInvoice, costsDue: costsDue, ledgerRows: ledgerRows, poInfo: poInfo,
     expClass: expClass, isDrawing: isDrawing, isCapital: isCapital, cashSource: cashSource, usd: usd, inRange: inRange, localYMD: localYMD
   };
