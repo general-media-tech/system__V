@@ -29,7 +29,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   let d = await H.call('/__dump', undefined, 'GET'); let S = (d.gmt_po_shipments || [])[0];
   ok(S && /^SHP-\d{4}-001$/.test(S.ref) && S.invoice_ids.length === 2 && S.status === 'booked' && S.tracking === 'MSKU123', 'انحفظت شحنة وحدة لفاتورتين: ' + JSON.stringify(S && [S.ref, S.invoice_ids, S.status]));
   t = await pg.evaluate(() => document.querySelector('[data-poship]').innerText);
-  ok(/متأخّرة/.test(t) && !/فاتورة استيراد بالطريق بلا شحنة/.test(t), 'الموعد فات ⇐ ⏰ متأخّرة · ما عاد في فواتير بلا شحنة');
+  ok(/متأخّرة/.test(t) && !(await pg.evaluate(() => !!document.querySelector('[data-ship-unshipped]'))), 'الموعد فات ⇐ ⏰ متأخّرة · ما عاد في فواتير بلا شحنة');
   /* إلغاء بلا سبب ما بيصير */
   await pg.evaluate(() => { window.GMTAsk = Object.assign(window.GMTAsk || {}, { prompt: () => Promise.resolve('') }); });
   await pg.evaluate(() => document.querySelectorAll('[data-ship-more]').forEach(d => d.open = true)); await pg.click('[data-ship-st="cancelled"]'); await sleep(500);

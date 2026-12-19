@@ -16,7 +16,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const [T] = await H.call('/rest/v1/branch_stock_transfers', { transfer_number: 'TRF-00901', from_branch: 'rebuild', to_branch: 'haleb', status: 'received' });
   await H.call('/rest/v1/stock_transfer_items', { transfer_id: T.id, product_id: P[3].id, product_name: 'إعادة إنشاء', qty: 1 });
   await H.call('/rest/v1/invoice_commissions', { invoice_id: 'legacy-1', branch_key: 'homs', amount: 9, paid: true, paid_at: old });
-  const run = async () => { const o = await H.open('checks.html', { w: 1200, h: 900, wait: 3500 });
+  const run = async () => { const o = await H.open('checks.html?embed=1', { w: 1200, h: 900, wait: 3500 });
     const L = await o.pg.evaluate(async () => Object.fromEntries((await GMTIntegrationTests.run()).map(x => [x.id, x]))); await o.browser.close(); return L; };
   let L = await run();
   const pi = L['purchase-inventory'] || {}, cs = L['commission-settlement'] || {};

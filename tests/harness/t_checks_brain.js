@@ -4,7 +4,7 @@ const H = require('./h.js');
 let bad = 0; const ok = (c, m) => { console.log((c ? '✅ ' : '❌ ') + m); if (!c) bad++; };
 (async () => {
   await H.seed();
-  const { browser, pg, errs } = await H.open('checks.html', { w: 1200, h: 900, wait: 3500 });
+  const { browser, pg, errs } = await H.open('checks.html?embed=1', { w: 1200, h: 900, wait: 3500 });
   ok(await pg.evaluate(() => BOTS.some(b => b.id === 'dbhealth') && !!BOTS.find(b => b.id === 'dbhealth').get()), 'بوت «فحص صحة القاعدة» ضمن الزرّ الواحد ومحمّل');
   const r = await pg.evaluate(async () => { const b = BOTS.find(b => b.id === 'dbhealth'); return normalizeResult(await b.get().run()); });
   ok(r.length >= 10 && r.every(x => x.status && x.title), 'نتائجه بالشكل الموحّد (' + r.length + ' فحصاً)');
