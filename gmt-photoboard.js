@@ -196,7 +196,7 @@
       if (t.hasAttribute('data-pb-save')) {
         t.disabled = true; t.textContent = '⏳ جارٍ الرفع…';
         try { await addPhoto(p, file, kind, !!d.querySelector('[data-pb-main]').checked); }
-        catch (err) { t.disabled = false; t.textContent = '💾 احفظ'; toast('تعذّر الحفظ: ' + err.message + ' — الصورة ما ضاعت، جرّب كمان مرّة', 'error'); }
+        catch (err) { t.disabled = false; t.textContent = '💾 احفظ'; toast('تعذّر الحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message) + ' — الصورة ما ضاعت، جرّب كمان مرّة', 'error'); }
       }
     });
   }
@@ -243,7 +243,7 @@
           await save(p, { image_url: u, images: [u].concat(rest_) }, 'photo_main', 'لوحة التصوير: اعتماد صورة أساسية (' + kName(kindOf(p, u)) + ')', { oldValue: cur.image_url || null, newValue: u });
           toast('⭐ صارت الأساسية', 'success');
         }
-      } catch (err) { toast('تعذّر الحفظ: ' + err.message, 'error'); }
+      } catch (err) { toast('تعذّر الحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'error'); }
     });
   }
   async function setDone(p, on) {
@@ -252,7 +252,7 @@
       if (on) M.__done = { at: new Date().toISOString(), by: who() || undefined }; else delete M.__done;
       await save(p, { image_meta: M }, on ? 'photo_done' : 'photo_undone', on ? 'لوحة التصوير: «تمّ تصويره» يدوياً' : 'لوحة التصوير: رجّعه لقائمة التصوير');
       toast(on ? '✔️ طلع من قائمة التصوير' : '↶ رجع لقائمة التصوير', 'success');
-    } catch (err) { toast('تعذّر الحفظ: ' + err.message, 'error'); }
+    } catch (err) { toast('تعذّر الحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'error'); }
   }
   function toast(m, t) { try { (global.showToast || function (x) { console.log(x); })(m, t); } catch (_) {} }
   function csv() {

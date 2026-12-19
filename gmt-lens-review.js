@@ -117,7 +117,7 @@
         '<div style="display:flex;gap:6px;margin-top:6px"><button type="button" data-lr-pok="' + esc(r.id) + '">✅ اعتمد</button><button type="button" data-lr-pno="' + esc(r.id) + '">❌ ارفض</button></div></div></div>';
     }
     async function load() {
-      try { S.L = (await req('GET', 'gmt_lens_log?select=*&order=id.desc&limit=200')) || []; } catch (e) { S.L = []; toast('⚠️ ما قدرت اقرا سجلّ البحوث: ' + e.message, 'err'); }
+      try { S.L = (await req('GET', 'gmt_lens_log?select=*&order=id.desc&limit=200')) || []; } catch (e) { S.L = []; toast('⚠️ ما قدرت اقرا سجلّ البحوث: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
       try { S.P = (await needLocal()) && GMTLensLocal.pending ? await GMTLensLocal.pending() : []; } catch (_) { S.P = []; }
       paint();
     }

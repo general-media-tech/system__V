@@ -43,7 +43,8 @@
     var ph = phone09(phone), nm = String(name || '').trim(); if (!ph) return false;
     try {
       await req('POST', 'gmt_customers?on_conflict=phone', { phone: ph, name: nm || null }, { Prefer: 'resolution=ignore-duplicates,return=minimal' });
-      if (nm) await req('PATCH', 'gmt_customers?phone=eq.' + ph + '&or=(name.is.null,name.eq.)', { name: nm }, { Prefer: 'return=minimal' });
+      try { g.GMTAudit && await GMTAudit.log({ action: 'quote_customer_sync', entity: 'gmt_customers', entityId: null, entityName: 'زبون مرتبط بعرض سعر', newValue: 'مزامنة سجلّ الزبون من عرض السعر', sovereign: false }); } catch (_) {} /* (SH-D16e) بلا رقم هاتف أو بيانات اتصال */
+      if (nm) { await req('PATCH', 'gmt_customers?phone=eq.' + ph + '&or=(name.is.null,name.eq.)', { name: nm }, { Prefer: 'return=minimal' }); try { g.GMTAudit && await GMTAudit.log({ action: 'quote_customer_name_sync', entity: 'gmt_customers', entityId: null, entityName: 'زبون مرتبط بعرض سعر', newValue: 'تحديث اسم الزبون من عرض السعر', sovereign: false }); } catch (_) {} }
       try { if (g.GMTCustCache && g.GMTCustCache.remember) g.GMTCustCache.remember([{ name: nm, phone: ph }]); } catch (_) {}
       return true;
     } catch (_) { return false; }
@@ -52,6 +53,7 @@
     if (!q || !q.ref) throw new Error('عرض بلا رقم');
     var body = row(q);
     var out = await req('POST', 'gmt_quotes?on_conflict=ref', body, { Prefer: 'resolution=merge-duplicates,return=representation' });
+    try { g.GMTAudit && await GMTAudit.log({ action: 'quote_save', entity: 'gmt_quotes', entityId: String((out && out[0] && out[0].id) || q.ref), entityName: String(q.ref), newValue: 'حُفظ عرض سعر', sovereign: false }); } catch (_) {} /* (SH-D16e) */
     var cust = await saveCustomer(q.name, q.phone);
     return { row: (out && out[0]) || body, customer: cust };
   }
@@ -63,7 +65,9 @@
   }
   async function get(ref) { var r = await req('GET', 'gmt_quotes?ref=eq.' + encodeURIComponent(ref) + '&select=*&limit=1'); r = (r && r[0]) || null; if (r && !r.status) r.status = 'open'; return r; }
   async function mark(ref, patch) {
-    return req('PATCH', 'gmt_quotes?ref=eq.' + encodeURIComponent(ref), Object.assign({ updated_at: new Date().toISOString() }, patch), { Prefer: 'return=minimal' });
+    var result = await req('PATCH', 'gmt_quotes?ref=eq.' + encodeURIComponent(ref), Object.assign({ updated_at: new Date().toISOString() }, patch), { Prefer: 'return=minimal' });
+    try { g.GMTAudit && await GMTAudit.log({ action: 'quote_update', entity: 'gmt_quotes', entityId: String(ref), entityName: String(ref), newValue: 'تحديث حالة/موعد عرض السعر', sovereign: false }); } catch (_) {} /* (SH-D16e) */
+    return result;
   }
   function today() { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
   function due(rows) { var t = today(); return (rows || []).filter(function (r) { return (r.status === 'open' || r.status === 'sent') && r.follow_up_at && String(r.follow_up_at).slice(0, 10) <= t; }); }

@@ -2,7 +2,7 @@ const H = require('./h.js');
 const ok = (c, m) => console.log((c ? '✔ ' : '✘ ') + m);
 (async () => {
   await H.seed();
-  const { browser, pg, errs } = await H.open('checks.html', { init: H.ADMIN_INIT, w: 1100, h: 900, wait: 5000, mobile: false });
+  const { browser, pg, errs } = await H.open('checks.html?embed=1', { init: H.ADMIN_INIT, w: 1100, h: 900, wait: 5000, mobile: false });
   const names = await pg.evaluate(() => BOTS.map(b => b.id));
   ok(names.slice(0, 3).join() === 'core,selfcheck,deep', 'الخطوات الجديدة أوّلاً: ' + names.join(','));
   const core = await pg.evaluate(() => GMTCoreCheck.run());

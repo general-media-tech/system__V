@@ -2304,6 +2304,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
+  <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-packages.js?v=20261212a85" defer></script>
   <script src="gmt-browser.js?v=20261128a3" defer></script>
   <script src="gmt-reconcile.js?v=20261212a97" defer></script>
@@ -2319,7 +2320,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-sound.js?v=20261124b3" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-ask.js?v=20261212a94" defer></script>
-  <script src="gmt-oplog.js?v=20261215b142" defer></script>
+  <script src="gmt-oplog.js?v=20261219a213" defer></script>
   <script src="gmt-stock.js?v=20261212a102" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-notify.js?v=20261206a51" defer></script>
@@ -2335,10 +2336,10 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-enrich-queue.js?v=20261124b3"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b212"></script>
+<script src="gmt-staff.js?v=20261219a213"></script>
 <script src="gmt-prodmoves.js?v=20261212a99"></script>
-<script src="gmt-photoboard.js?v=20261207a60"></script><!-- (INV-D05) لوحة التصوير -->
-<script src="gmt-trust.js?v=20261207a62"></script><!-- (INV-D06 ⑧②) ثقة الرقم + العدّ الدوّار -->
+<script src="gmt-photoboard.js?v=20261219a213"></script><!-- (INV-D05) لوحة التصوير -->
+<script src="gmt-trust.js?v=20261219a213"></script><!-- (INV-D06 ⑧②) ثقة الرقم + العدّ الدوّار -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
      index.html**. أي: كلفةٌ بلا مقابل. (تأكّدتُ: لا نداءَ له في هذا الملفّ.) -->
@@ -4366,7 +4367,7 @@ async function _waitForGMTCache(maxMs){
     if (_painted) {
       invRefreshInd('offline');
       gmtShowOfflineBadge(true);
-      showToast('🔌 تعذّر الاتصال — معروضةٌ آخر نسخة على هذا الجهاز (للعرض فقط): ' + e.message, 'warning');
+      showToast('🔌 تعذّر الاتصال — معروضةٌ آخر نسخة على هذا الجهاز (للعرض فقط): ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'warning');
       return;
     }
     showCfgError('فشل الاتصال: ' + e.message);
@@ -4685,7 +4686,7 @@ async function loadProducts() {
   } catch(e) {
     if (!(window.__invFromCache && allProducts.length)) allProducts = [];   /* (١٨ ت١) لا تُمسح نسخة الجهاز المعروضة */
     if (window.__invFromCache) invRefreshInd('offline');                       /* ولا يبقى «يتحدّث…» دائراً بلا نهاية: التحديث فشل */
-    showToast('خطأ في التحميل: ' + e.message, 'error');
+    showToast('خطأ في التحميل: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'error');
   }
 
   /* (١٨ ت١) رُسمت المنتجات أعلاه؛ الرسمة الثانية فقط إن تغيّرت العروض (٢٠٠٠ منتج × ثلاثة عروض رسمٌ ليس مجانياً) */
@@ -5093,7 +5094,7 @@ async function gmtSpecsFromAlibaba(id) {
     }
     Object.assign(p, payload);
     /* (TASK-0200 · المالك seq 133 «جدول المواصفات … لحاله التلقائياً ينتقل الى المتجر») */
-    let _st = null; try { _st = await gmtStorePushSpecs(p, payload, null); } catch (e) { showToast('⚠️ حُفظت في الجرد — وتعذّر المتجر: ' + (e && e.message || e), 'error'); }
+    let _st = null; try { _st = await gmtStorePushSpecs(p, payload, null); } catch (e) { showToast('⚠️ حُفظت في الجرد — وتعذّر المتجر: ' + (window.GMTApiErr ? GMTApiErr.say(e) : (e && (window.GMTApiErr ? GMTApiErr.say(e) : e.message) || e)), 'error'); }
     showToast(`✅ حُفظت ${Object.keys(specs).filter(k => !k.startsWith('__')).length} مواصفة لـ«${p.name}»` + (_st ? ' — في الجرد والمتجر' : ''), 'success');
   }, { url: '', name: p.name || '', imageUrl: p.image_url || '' });
 }
@@ -5445,7 +5446,7 @@ window.gmtSyncRename = gmtSyncRename;
         else if (act.kind === 'delete') { GMTOpLog.log({ action: 'product_delete', entity: 'products', entityId: act.id, entityName: act.pname,
           oldValue: { name: act.pname, barcode: act.row && act.row.barcode, price: act.row && act.row.price } });
           /* (المالك seq 276) «المنتجات اللي بحذفها من الجرد تنحذف لحالها من المتجر» */
-          if (window.GMTStoreSync) GMTStoreSync.removeFor(act.id, act.row && act.row.store_url).then(function (r) { if (r && r.removed && window.showToast) showToast('🛒 حُذف من المتجر أيضاً', 'success'); }).catch(function (e) { if (window.showToast) showToast('⚠️ حُذف من الجرد لكن لم يُحذف من المتجر: ' + (e.message || e), 'error'); }); }
+          if (window.GMTStoreSync) GMTStoreSync.removeFor(act.id, act.row && act.row.store_url).then(function (r) { if (r && r.removed && window.showToast) showToast('🛒 حُذف من المتجر أيضاً', 'success'); }).catch(function (e) { if (window.showToast) showToast('⚠️ حُذف من الجرد لكن لم يُحذف من المتجر: ' + (window.GMTApiErr ? GMTApiErr.say(e) : ((window.GMTApiErr ? GMTApiErr.say(e) : e.message) || e)), 'error'); }); }
         else if (act.kind === 'stock') GMTOpLog.log({ action: act.op === 'add_branch_stock' ? 'stock_add' : 'stock_deduct', entity: 'products', entityId: act.id, entityName: act.pname,
           field: colLabel(act.branch), newValue: { qty: act.qty } });
       }
@@ -8792,7 +8793,7 @@ async function invOpenFullEdit(id, opt) {
       let r = await sbFetch('PATCH', `/rest/v1/products?id=eq.${encodeURIComponent(p.id)}`, patch);
       if (!r.error && ('images' in patch || 'image_url' in patch)) {
         const after = Object.assign({}, p, patch);
-        invShareImages(p, oldImgs, _imgsOf(after)).catch(e => showToast('⚠️ الصور حُفظت لهذا المنتج — وتعذّر تطبيقها على شبيهاته: ' + (e && e.message || e), 'warning'));
+        invShareImages(p, oldImgs, _imgsOf(after)).catch(e => showToast('⚠️ الصور حُفظت لهذا المنتج — وتعذّر تطبيقها على شبيهاته: ' + (window.GMTApiErr ? GMTApiErr.say(e) : (e && (window.GMTApiErr ? GMTApiErr.say(e) : e.message) || e)), 'warning'));
       }
       if (r.error && /category|brand|alt_names|search_terms|PGRST204|schema cache/i.test(String(r.error))) {
         const p2 = Object.assign({}, patch); ['category', 'brand', 'alt_names', 'search_terms'].forEach(k => delete p2[k]);
@@ -8962,7 +8963,7 @@ window.invOpenGallery = invOpenGallery;
 async function invImageToStore(p, url) {
   if (!p || !url || !window.GMTSpecs || !GMTSpecs.addImageToStore) return;
   try { const r = await GMTSpecs.addImageToStore(p, url); if (r && r.added) showToast('🖼️ وأُضيفت الصورة لصور المنتج في المتجر', 'success'); }
-  catch (e) { showToast('⚠️ الصورة في الجرد — وتعذّر إضافتها للمتجر: ' + (e && e.message || e), 'warning'); }
+  catch (e) { showToast('⚠️ الصورة في الجرد — وتعذّر إضافتها للمتجر: ' + (window.GMTApiErr ? GMTApiErr.say(e) : (e && (window.GMTApiErr ? GMTApiErr.say(e) : e.message) || e)), 'warning'); }
 }
 window.invImageToStore = invImageToStore;
 function openLightbox(url) {
@@ -8997,7 +8998,7 @@ function handleJsonFile(input) {
       pendingImportData = data;
       showJsonPreview(data);
     } catch(err) {
-      showToast('خطأ في تحليل JSON: ' + err.message, 'error');
+      showToast('خطأ في تحليل JSON: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'error');
     }
   };
   reader.readAsText(file);
@@ -9113,7 +9114,7 @@ function handleExcelFile(input) {
 
       showExcelPreview(excelHeaders, excelRawData);
     } catch(err) {
-      showToast('خطأ في قراءة Excel: ' + err.message, 'error');
+      showToast('خطأ في قراءة Excel: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'error');
     }
   };
   reader.readAsArrayBuffer(file);
@@ -9272,7 +9273,7 @@ async function handlePdfFile(input) {
       </div>`;
   } catch(err) {
     hideLoading();
-    showToast('خطأ في قراءة PDF: ' + err.message, 'error');
+    showToast('خطأ في قراءة PDF: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'error');
   }
 }
 
@@ -9423,7 +9424,7 @@ async function exportExcel(mode) {   /* async: ينتظر تحميل ExcelJS ع�
   } catch (err) {
     hideLoading();
     console.error('Export error:', err);
-    showToast('خطأ في التصدير: ' + err.message, 'error');
+    showToast('خطأ في التصدير: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'error');
   }
 }
 
@@ -9617,7 +9618,7 @@ async function buildPdfCatalog() {
         showToast(`📕 الكتالوج جاهز — ${data.length} منتج · ${imgs.size} صورة`, 'success');
     } catch (e) {
         hideLoading();
-        showToast('تعذّر إنشاء الكتالوج: ' + (e && e.message || ''), 'error');
+        showToast('تعذّر إنشاء الكتالوج: ' + (e && (window.GMTApiErr ? GMTApiErr.say(e) : e.message) || ''), 'error');
     }
 }
 
@@ -10687,7 +10688,7 @@ async function generateCombinedLabelPDF() {
   } catch(err) {
     hideLoading();
     console.error(err);
-    showToast('خطأ في إنشاء PDF: ' + err.message, 'error');
+    showToast('خطأ في إنشاء PDF: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'error');
   }
 }
 window.generateCombinedLabelPDF = generateCombinedLabelPDF;
@@ -12496,7 +12497,7 @@ async function gmSaveGroup(){
     if(!sb){ hideLoading(); showToast('❌ تعذّر الاتصال بقاعدة البيانات — لم تُحفظ إعادة التسمية','error'); return; }
     try{
       await sb.from('products').update({group_name:name}).eq('group_name',oldName);
-    }catch(e){ showToast('❌ فشل: '+e.message,'error'); hideLoading(); return; }
+    }catch(e){ showToast('❌ فشل: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); hideLoading(); return; }
     gmAllProducts.forEach(p=>{ if(p.group_name===oldName) p.group_name=name; });
     if(typeof allProducts!=='undefined') allProducts.forEach(p=>{ if(p.group_name===oldName) p.group_name=name; });
     hideLoading();
@@ -12584,7 +12585,7 @@ async function gmApplyAssign(){
     gmAllProducts.forEach(p=>{ if(toAdd.includes(p.id)) p.group_name=gmAssignGroupName; if(toRm.includes(p.id)) p.group_name=''; });
     if(typeof allProducts!=='undefined') allProducts.forEach(p=>{ if(toAdd.includes(p.id)) p.group_name=gmAssignGroupName; if(toRm.includes(p.id)) p.group_name=''; });
     showToast(`✅ تم (${toAdd.length} أُضيف, ${toRm.length} أُزيل)`);
-  }catch(e){showToast('خطأ: '+e.message,'error');}
+  }catch(e){showToast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error');}
   hideLoading(); gmUpdateStats();gmRenderGroupChips();gmRenderCurrent();
 }
 window.gmApplyAssign=gmApplyAssign;
@@ -12620,7 +12621,7 @@ async function gmSetProdGroup(productId,groupName){
     prod.group_name=groupName;
     if(typeof allProducts!=='undefined'){ const i=allProducts.findIndex(x=>String(x.id) === String(productId)); if(i>=0) allProducts[i].group_name=groupName; }
     showToast(groupName?`✅ تم نقل إلى "${groupName}"`:'✅ تمت الإزالة');
-  }catch(e){showToast('خطأ: '+e.message,'error');}
+  }catch(e){showToast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error');}
   hideLoading(); gmUpdateStats();gmRenderGroupChips();gmRenderCurrent();
 }
 window.gmSetProdGroup=gmSetProdGroup;
@@ -12644,7 +12645,7 @@ async function gmDeleteGroup(groupName){
     gmAllProducts.forEach(p=>{if(p.group_name===groupName)p.group_name='';});
     if(typeof allProducts!=='undefined') allProducts.forEach(p=>{if(p.group_name===groupName)p.group_name='';});
     showToast('✅ تم حذف المجموعة');
-  }catch(e){showToast('خطأ: '+e.message,'error');}
+  }catch(e){showToast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error');}
   hideLoading(); gmUpdateStats();gmRenderGroupChips();gmRenderCurrent();
 }
 
@@ -12882,7 +12883,7 @@ async function gmCatDelete(name){
     hideLoading();
     try{ if(window.GMTOpLog) GMTOpLog.log({ action:'category_delete', entity:'products', entityName:name, field:'التصنيف', oldValue:{ category:name }, meta:{ n:n, subs:desc.length||undefined } }); }catch(_){}
     showToast('🗑️ حُذف التصنيف «'+escHtml(GMTCat.leaf(name))+'» ('+n+' منتج)');
-  }catch(err){ hideLoading(); showToast('⛔ '+(err&&err.message||err),'error'); }
+  }catch(err){ hideLoading(); showToast('⛔ '+(err&&(window.GMTApiErr ? GMTApiErr.say(err) : err.message)||err),'error'); }
   finally{ gmCatRefresh(); }
 }
 window.gmCatDelete=gmCatDelete; window.gmRenderCategories=gmRenderCategories;
@@ -13217,7 +13218,7 @@ async function stReloadProducts(){
               ' · بنود الفاتورة كما هي (' + before + ')', 'ok');
     if(gone.length) showToast('⚠️ ' + gone.length + ' صنفاً في فاتورتك لم يعد موجوداً في القاعدة: ' + gone.slice(0,3).join('، '), 'error');
   }catch(e){
-    showToast('تعذّر التحديث: ' + (e.message || e), 'error');
+    showToast('تعذّر التحديث: ' + (window.GMTApiErr ? GMTApiErr.say(e) : ((window.GMTApiErr ? GMTApiErr.say(e) : e.message) || e)), 'error');
   }finally{
     if(btn){ btn.disabled = false; btn.textContent = '🔄 تحديث المنتجات'; }
     stSaveDraft();
@@ -13970,7 +13971,7 @@ async function stRecountApply(mode){
     return Object.assign({ok:true}, res);
   }catch(e){
     stRcProgress('');
-    showToast('⚠ '+(e.message||e),'error');
+    showToast('⚠ '+((window.GMTApiErr ? GMTApiErr.say(e) : e.message)||e),'error');
     try{ await stOpenSettlements(only); }catch(_){}
     return {ok:false,error:e.message||String(e)};
   }finally{
@@ -14191,7 +14192,7 @@ async function stFill(itemId, transferId, mode, opts){
     }
     return {ok:true,take:c.take,remaining:c.remaining,raised};
   }catch(e){
-    if(!quiet) showToast('⚠ '+(e.message||e),'error');
+    if(!quiet) showToast('⚠ '+((window.GMTApiErr ? GMTApiErr.say(e) : e.message)||e),'error');
     return {ok:false,error:e.message||String(e)};
   }finally{ if(!opts.inBatch) _stFillBusy=false; }
 }
@@ -14239,7 +14240,7 @@ async function stUnstick(transferId){
     showToast('✅ فُكّت الفاتورة — صارت «'+(hasFail?'تحتاج تسوية':'معلّقة')+'»','success');
     await loadStockTransfers().catch(()=>{});
     await stOpenSettlements(window.__stOnly);
-  }catch(e){ showToast('⚠ '+(e.message||e),'error'); }
+  }catch(e){ showToast('⚠ '+((window.GMTApiErr ? GMTApiErr.say(e) : e.message)||e),'error'); }
   finally{ _stUnstickBusy=false; }
 }
 window.stUnstick=stUnstick;
@@ -14274,7 +14275,7 @@ async function stEditSource(itemId, transferId){
       _stEditBusy=false;
       await stFill(itemId, transferId, 'avail', {onlyId:window.__stOnly});
     }
-  }catch(e){ showToast('⚠ '+(e.message||e),'error'); }
+  }catch(e){ showToast('⚠ '+((window.GMTApiErr ? GMTApiErr.say(e) : e.message)||e),'error'); }
   finally{ _stEditBusy=false; }
 }
 window.stEditSource=stEditSource;
@@ -14299,7 +14300,7 @@ async function stFillAll(transferId){
     const msg='اكتمل '+doneFull+' صنفاً'+(partial?(' · '+partial+' جزئياً (المتاح فقط)'):'')+(bad.length?(' · تعذّر '+bad.length):'')
       +(bad.length||partial?'\n\nما بقي ناقصاً: ارفع مخزون المصدر لأصنافه أو اشطبه بـ«لم تُنقل».':'\n\nالفاتورة صارت كاملةً بأعدادك.');
     await GMTAsk.alert(msg+(bad.length?('\n\n• '+bad.slice(0,6).join('\n• ')):''),{title:'نتيجة إعادة المحاولة'});
-  }catch(e){ try{ hideLoading(); }catch(_){} showToast('خطأ: '+(e.message||e),'error'); }
+  }catch(e){ try{ hideLoading(); }catch(_){} showToast('خطأ: '+((window.GMTApiErr ? GMTApiErr.say(e) : e.message)||e),'error'); }
   finally{ _stFillBusy=false; }
 }
 /* «لم تُنقل»: شطبُ المعلَّق بسببٍ موثَّق (أدمن) — لا لمس للمخزون */
@@ -14322,7 +14323,7 @@ async function stWaive(itemId, transferId){
     showToast('✅ شُطب الناقص من «'+v.name+'»','success');
     await loadStockTransfers().catch(()=>{});
     stOpenSettlements();
-  }catch(e){ showToast('⚠ '+(e.message||e),'error'); }
+  }catch(e){ showToast('⚠ '+((window.GMTApiErr ? GMTApiErr.say(e) : e.message)||e),'error'); }
   finally{ _stFillBusy=false; }
 }
 /* اسمٌ قديم يُبقى للتوافق: كانت تختم الفاتورة يدوياً — صارت الإعادة تلقائية */
@@ -14445,7 +14446,7 @@ async function stEditTransfer(transferId){
       return;
     }
   }catch(e){
-    hideLoading(); showToast('تعذّر بدء التعديل: '+(e.message||e),'error'); return;
+    hideLoading(); showToast('تعذّر بدء التعديل: '+((window.GMTApiErr ? GMTApiErr.say(e) : e.message)||e),'error'); return;
   }
   let items=[];
   try{
@@ -15568,7 +15569,7 @@ async function _saveStockTransferInner() {
 
   } catch (err) {
     hideLoading();
-    showToast('خطأ: ' + (err?.message || err), 'error');
+    showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : (err?.message || err)), 'error');
   }
 }
 
@@ -15919,7 +15920,7 @@ async function stConfirmReceived(transferId, signatureBlob) {
   } catch (err) {
     await release();
     hideLoading();
-    showToast('خطأ: ' + (err?.message || err) + ' — أُعيدت الفاتورة، ويمكن الإعادة بأمان', 'error');
+    showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : (err?.message || err)) + ' — أُعيدت الفاتورة، ويمكن الإعادة بأمان', 'error');
   }
 }
 
@@ -16014,7 +16015,7 @@ async function exportStockTransferPNG(transferId) {
   } catch (e) {
     document.body.removeChild(printDiv);
     hideLoading();
-    showToast('فشل تصدير الكليشة: ' + e.message, 'error');
+    showToast('فشل تصدير الكليشة: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'error');
   }
 }
 
@@ -16627,7 +16628,7 @@ window.handleJsonFile = function(input) {
         showToast('صيغة JSON غير معروفة', 'error');
       }
     } catch (err) {
-      showToast('خطأ في قراءة JSON: ' + err.message, 'error');
+      showToast('خطأ في قراءة JSON: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'error');
     }
   };
   reader.readAsText(file);

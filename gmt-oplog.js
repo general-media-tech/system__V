@@ -372,6 +372,7 @@
       '<button class="ol-b" data-d="0">كل الأيام</button><button class="ol-b" data-d="1">اليوم</button><button class="ol-b" data-d="7">٧ أيام</button>' +
       '<button class="ol-b" data-r>تحديث</button><button class="ol-b" data-cp>نسخ</button></div>' +
       '<div class="ol-chips">' + Object.keys(CAT_AR).map(function (k) { return '<button class="ol-c' + (k === st.cat ? ' on' : '') + '" data-c="' + k + '">' + CAT_AR[k] + '</button>'; }).join('') + '</div>' +
+      '<div data-ol-stats style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"></div>' + /* (SH-D16d) */
       '<div class="ol-list"><div class="ol-em">جارٍ التحميل…</div></div><div class="ol-more" style="text-align:center;margin-top:8px"></div>';
     var list = el.querySelector('.ol-list'), more = el.querySelector('.ol-more'), qIn = el.querySelector('.ol-q');
 
@@ -388,6 +389,8 @@
     function paint() {
       if (st.err) { list.innerHTML = '<div class="ol-w">' + st.err + '</div>'; more.innerHTML = ''; return; }
       var v = visible();
+      var actors = Object.create(null), pages = Object.create(null); v.forEach(function (r) { if (r.actor) actors[r.actor] = 1; if (r.page) pages[r.page] = 1; });
+      var statsHost = el.querySelector('[data-ol-stats]'); if (statsHost) statsHost.innerHTML = [['العمليات الظاهرة', v.length], ['المستخدمون', Object.keys(actors).length], ['الصفحات', Object.keys(pages).length]].map(function (x) { return '<div style="flex:1;min-width:130px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:7px 10px"><div style="font-size:11px;color:#64748b;font-weight:800">' + x[0] + '</div><b dir="ltr" style="font-size:18px;font-weight:900">' + x[1] + '</b></div>'; }).join(''); /* (SH-D16d) */
       if (!v.length) { list.innerHTML = '<div class="ol-em">' + (st.rows.length ? 'لا نتائج لهذا الفلتر.' : 'لا عمليات مسجّلة بعد — تظهر هنا كلّ عمليةٍ تُنفَّذ من الآن.') + '</div>'; }
       else list.innerHTML = v.slice(0, 400).map(function (r) {
         var ch = changes(r);

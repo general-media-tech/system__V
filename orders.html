@@ -131,6 +131,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
+  <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261124b3" defer></script>
@@ -153,10 +154,10 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-mufti-bank.js?v=20261127b45"></script>
 <script src="gmt-mufti-live.js?v=20261207a64" defer></script><!-- (TASK-0223) قراءة المفتي الحيّة + الشريط والمستطيل — مشتركة مع موقع التتبّع -->
 <script src="gmt-mufti-review.js?v=20261121b" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
-<script src="gmt-carrierstmt.js?v=20261205a41" defer></script>
-<script src="gmt-podocs.js?v=20261212a97b" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
+<script src="gmt-carrierstmt.js?v=20261219a213" defer></script>
+<script src="gmt-podocs.js?v=20261219a213" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
 <script src="gmt-labels.js?v=20261128a1" defer></script><script src="gmt-poreceive.js?v=20261208b100" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
-<script src="gmt-inbound.js?v=20261212a85" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
+<script src="gmt-inbound.js?v=20261219a213" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
 <script src="gmt-serial.js?v=20261125b16" defer></script>
 <script src="gmt-refund.js?v=20261206a53" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
@@ -167,7 +168,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-invoice-tpl.js?v=20261213a114" defer></script>
 <script src="gmt-suggest.js?v=20261212a94"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-staff.js?v=20261215b212"></script>
+  <script src="gmt-staff.js?v=20261219a213"></script>
 
 
 <!-- ════════ HEADER ════════ -->
@@ -2762,7 +2763,7 @@ window.newOrderFromDoc = newOrderFromDoc;
             const base = K.url('').split('&order=')[0];
             const r = await fetch(`${SUPA_URL}/rest/v1/` + base + '&' + col + '=eq.' + encodeURIComponent(id), { headers: SB_HEADERS });
             const j = r.ok ? await r.json() : []; if (j && j[0]) newOrderFromDoc(kind, K.map(j[0])); else showToast('⚠️ المستند مو موجود', 'err');
-        } catch (e) { showToast('⚠️ ' + e.message, 'err'); }
+        } catch (e) { showToast('⚠️ ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
     }, 500);
 })();
 
@@ -2840,7 +2841,7 @@ window.openCardMore = (id) => {
         if (e.target === ov || e.target.closest('[data-x]')) { ov.remove(); return; }
         const b = e.target.closest('[data-i]'); if (!b || b.disabled) return;
         const it = items[+b.getAttribute('data-i')]; ov.remove();
-        try { (new Function(it.on))(); } catch (err) { showToast('تعذّر تنفيذ الخيار: ' + (err && err.message || err), 'err'); }
+        try { (new Function(it.on))(); } catch (err) { showToast('تعذّر تنفيذ الخيار: ' + (window.GMTApiErr ? GMTApiErr.say(err) : (err && (window.GMTApiErr ? GMTApiErr.say(err) : err.message) || err)), 'err'); }
     });
     document.body.appendChild(ov);
 };
@@ -4170,7 +4171,7 @@ const _formAddSubmit = async (e) => {
             console.warn('[GMT] تبليغ استلام الطلب:', err && err.message);
         });
     } catch(err) {
-        showToast('خطأ: ' + err.message, 'err');
+        showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err');
     } finally {
         btn.disabled = false; btn.textContent = 'حفظ الطلب';
     }
@@ -4422,7 +4423,7 @@ document.getElementById('formEdit').onsubmit = async (e) => {
             } catch (e) { console.warn('[tg] إشعار التعديل:', e.message); }
         })();
     } catch(err) {
-        showToast('خطأ: ' + err.message, 'err');
+        showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err');
     } finally {
         btn.disabled = false; btn.textContent = 'حفظ التعديلات';
     }
@@ -5297,7 +5298,7 @@ window.confirmShipping = async () => {
     if (_shipSaving) return;                                  // (خامساً) لا حفظ مزدوج: ضغطةٌ ثانية أثناء الحفظ لا تفعل شيئاً
     shipBusy(true);
     try { if (_shipMode === 'attach') await confirmReceiptAttach(); else await confirmShippingRun(); }
-    catch (err) { showToast('خطأ: ' + (err && err.message || err), 'err'); }
+    catch (err) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : (err && (window.GMTApiErr ? GMTApiErr.say(err) : err.message) || err)), 'err'); }
     finally { shipBusy(false); }
 };
 async function confirmShippingRun() {
@@ -5395,7 +5396,7 @@ async function confirmShippingRun() {
         try { if (window.rbAfterShip) rbAfterShip(_id); } catch (_) {}   /* (TASK-A0540) إدخال الإيصالات: التالي */
         const _mid = await _lbl;
         if (_hadOrig && data.receipt_meta) saveReceiptTg(_id, _mid);     // مكان الإيصال (الممسوح) في أرشيف تيليغرام
-    } catch(err) { showToast('خطأ: ' + err.message, 'err'); }
+    } catch(err) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err'); }
 };
 
 /* ═════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -5809,7 +5810,7 @@ window.executeConfirm = async () => {
 
         showToast((isZero && type === 'delivered') ? ((Number(o.price) || 0) === 0 ? '✅ طلب صفري — اكتمل مباشرة' : '✅ محصَّل مسبقاً — اكتمل مباشرة (لا تحصيل ولا حوالة)') : '✅ تم تحديث الحالة', 'ok');
         render();
-    } catch(err) { showToast('خطأ: ' + err.message, 'err'); }
+    } catch(err) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err'); }
     pendingAction = { id:null, type:null };
 };
 
@@ -5834,7 +5835,7 @@ window.executeDeleteWithReason = async () => {
         if (deletedOrder) {
             await sendDeleteAlert(deletedOrder, reason);
         }
-    } catch(err) { showToast('خطأ: ' + err.message, 'err'); }
+    } catch(err) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err'); }
     pendingAction = { id:null, type:null };
     render();
 };
@@ -6648,7 +6649,7 @@ window.gmtEditNote = async function () {
         try { window.GMTSound && GMTSound.cue('ORDER_NOTE'); } catch (_) {}   /* (OWN-12#12) قبل الرسالة كي تُسقط تهدئةُ cue صوتَ «نجاح» العام — صوتٌ واحد */
         showToast('✅ تم تحديث الملاحظة', 'ok');
     } catch(e) {
-        showToast('❌ فشل التحديث: ' + e.message, 'err');
+        showToast('❌ فشل التحديث: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
     }
 };
 
@@ -6673,7 +6674,7 @@ window.gmtDeleteNote = async function () {
         if (notesBlock) notesBlock.classList.add('hidden');
         showToast('🗑 تم حذف الملاحظة', 'ok');
     } catch(e) {
-        showToast('❌ فشل الحذف: ' + e.message, 'err');
+        showToast('❌ فشل الحذف: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
     }
 };
 
@@ -7188,7 +7189,7 @@ async function shareSheet(html, fileName, text) {
             if (window.GMTWhatsApp) window.GMTWhatsApp.open('', _waText);
             else window.open('https://wa.me/?text=' + encodeURIComponent(_waText), '_blank');
         }
-    } catch (e) { if (!e || e.name !== 'AbortError') showToast('تعذّرت المشاركة: ' + (e && e.message || ''), 'err'); }
+    } catch (e) { if (!e || e.name !== 'AbortError') showToast('تعذّرت المشاركة: ' + (e && (window.GMTApiErr ? GMTApiErr.say(e) : e.message) || ''), 'err'); }
     finally {
         _sharing = false;   // ORD-3: يُفكّ القفل دائماً — حتى عند الإلغاء أو الفشل
         document.querySelectorAll('[data-share-btn]').forEach(b => { b.disabled = false; b.style.opacity = '1'; });
@@ -7363,7 +7364,7 @@ async function notifyWithSheet(o, html, fileName, text, sheetOpts) {
     } catch (e) {
         console.warn('[GMT] تبليغ استلام الطلب:', e && e.message);
         const win = openWhatsAppChat(o.phone, text);
-        showToast('⚠️ ' + (e && e.message || 'خطأ') + ' — فُتحت المحادثة بالنصّ', 'err');
+        showToast('⚠️ ' + (e && (window.GMTApiErr ? GMTApiErr.say(e) : e.message) || 'خطأ') + ' — فُتحت المحادثة بالنصّ', 'err');
         return !!win;
     } finally {
         _sharing = false;
@@ -9023,7 +9024,7 @@ window.trackFixTry = async function (id) {
     if (!selected) return;
     try {
         await sbUpdate(o.id, { tracking_number: selected, carrier_live: null });
-    } catch (e) { showToast('تعذّر حفظ الرقم الجديد: ' + (e && e.message || 'خطأ'), 'err'); return; }
+    } catch (e) { showToast('تعذّر حفظ الرقم الجديد: ' + (e && (window.GMTApiErr ? GMTApiErr.say(e) : e.message) || 'خطأ'), 'err'); return; }
     const old = o.tracking_number;
     o.tracking_number = selected; o.carrier_live = null;
     try { window.GMTAudit && GMTAudit.log({ action: 'tracking_fix', entity: 'gmt_orders', entityId: String(o.id), entityName: o.name || '', field: 'tracking_number', oldValue: old || current, newValue: selected, reason: 'تصحيح رقم قرأه الماسح غلط — الشركة وجدت الرقم المشابه واختاره المستخدم', sovereign: false }); } catch (_) {}
@@ -9878,7 +9879,7 @@ async function sendShippingLabel(o) {
         const _d = await res.json().catch(() => null);
         return (_d && _d.result && _d.result.message_id) || null;      // (خامساً) رقم رسالة الإيصال في تيليغرام — يُسجَّل في receipt_meta
     } catch(e) {
-        showToast('⚠️ تعذّر إرسال الصورة: ' + e.message, 'err');
+        showToast('⚠️ تعذّر إرسال الصورة: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
         // fallback: رسالة نصية
         sendTelegram(`🚚 شُحن طلب\nالزبون: ${o.name}\n${o.tracking_number ? 'رقم تتبع: ' + o.tracking_number : ''}`);
     }
@@ -10522,7 +10523,7 @@ window.openReservationsPanel = async () => {
     try {
         reservations = await sbGetReservations();
     } catch(e) {
-        showToast('خطأ في جلب الحجوزات: ' + e.message, 'err');
+        showToast('خطأ في جلب الحجوزات: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
     }
     renderReservations();
 };
@@ -10729,7 +10730,7 @@ document.getElementById('formAddReservation').onsubmit = async (e) => {
         /* (TASK-0317) تبليغ الزبون بالحجز والعربون ثم حفظ الصورة — بالخلفية، ولا يُعطّلان الحفظ */
         { const _sv = Array.isArray(result) ? result[0] : result;
           if (_sv) (async () => { try { await notifyResCreated(_sv); } catch (err) { console.warn('[res] تبليغ الحجز:', err && err.message); } await saveResReceipt(_sv); })(); }
-    } catch(err) { showToast('خطأ: ' + err.message, 'err'); }
+    } catch(err) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err'); }
     finally { btn.disabled = false; btn.textContent = 'حفظ الحجز'; }
 };
 
@@ -10777,7 +10778,7 @@ document.getElementById('formEditReservation').onsubmit = async (e) => {
         closeModal('editReservationModal');
         renderReservations();
         showToast('✅ تم تعديل الحجز', 'ok');
-    } catch(err) { showToast('خطأ: ' + err.message, 'err'); }
+    } catch(err) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err'); }
     finally { btn.disabled = false; btn.textContent = 'حفظ التعديلات'; }
 };
 
@@ -10789,7 +10790,7 @@ window.deleteReservation = async () => {
         reservations = reservations.filter(x => x.id != id);
         renderReservations();
         showToast('🗑 تم حذف الحجز', 'ok');
-    } catch(err) { showToast('خطأ: ' + err.message, 'err'); }
+    } catch(err) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err'); }
 };
 
 // ── القطعة وصلت (reserved → arrived) ──
@@ -10856,7 +10857,7 @@ window.confirmResArrived = async (id) => {
                 sendTelegram(`📦 حجز وصل\nالزبون: ${r.name}\nالقطعة: ${productStr}\nالعربون: $${r.deposit || 0} | المتبقي: $${r.remaining || 0}`);
             }
         }
-    } catch(err) { showToast('خطأ: ' + err.message, 'err'); }
+    } catch(err) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err'); }
 };
 
 // ── نقل لقسم الطلبات (arrived → gmt_orders pending) ──
@@ -10903,7 +10904,7 @@ window.convertToOrder = async (id) => {
         // إشعار تيليجرام كامل مع صورة
         sendNewOrderNotification(newOrder, items, parseFloat(r.remaining)||0).catch(() => {});
 
-    } catch(err) { showToast('خطأ في النقل: ' + err.message, 'err'); }
+    } catch(err) { showToast('خطأ في النقل: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err'); }
 };
 
 
@@ -10951,7 +10952,7 @@ async function unlinkOrderFromInvoice(orderId) {
         showToast('✅ تم فك الارتباط — الأوردر أصبح قابلاً للتعديل والربط بفاتورة جديدة', 'ok');
         loadOrders();
     } catch (e) {
-        showToast('❌ فشل فك الارتباط: ' + e.message, 'err');
+        showToast('❌ فشل فك الارتباط: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
     }
 }
 window.unlinkOrderFromInvoice = unlinkOrderFromInvoice;
@@ -11097,7 +11098,7 @@ window.freezeOrder = async (id) => {
     const now = new Date().toISOString();
     try {
         await _patchFreeze(id, { frozen_at: now, freeze_info: { reason: String(why).trim() || 'بانتظار الدفعة', by: (typeof getOperatorName === 'function' && getOperatorName()) || null, at: now } });
-    } catch (e) { showToast('تعذّر التجميد: ' + (e && e.message || 'خطأ'), 'err'); return; }
+    } catch (e) { showToast('تعذّر التجميد: ' + (e && (window.GMTApiErr ? GMTApiErr.say(e) : e.message) || 'خطأ'), 'err'); return; }
     render();
     showToast('❄️ تم تجميد الأوردر — لن يُجهَّز ولا يُشحن حتى فكّ التجميد', 'ok');
     if (o.phone) {
@@ -11112,7 +11113,7 @@ window.thawOrder = async (id) => {
     const f = freezeInfoOf(o), now = new Date().toISOString();
     try {
         await _patchFreeze(id, { frozen_at: null, freeze_info: Object.assign({}, f, { thawed_at: now, thawed_by: (typeof getOperatorName === 'function' && getOperatorName()) || null }) });
-    } catch (e) { showToast('تعذّر فكّ التجميد: ' + (e && e.message || 'خطأ'), 'err'); return; }
+    } catch (e) { showToast('تعذّر فكّ التجميد: ' + (e && (window.GMTApiErr ? GMTApiErr.say(e) : e.message) || 'خطأ'), 'err'); return; }
     render();
     showToast('☀️ فُكّ التجميد — الأوردر جاهزٌ للتجهيز', 'ok');
 };
@@ -12318,7 +12319,7 @@ window.doBulkPrint = () => {
                 } catch (e) { fr.style.height = '297mm'; fr.style.transform = 'scale(.5)'; }
             });
             GMTPrintWhenReady(w, function () { w.focus(); w.print(); });   /* (PRT-F01) */   /* (TASK-A0579) الفواتير الجماعية: بعد تحميل صور كلّ الإطارات */
-        } catch (e) { showToast('تعذّرت الطباعة: ' + e.message, 'err'); }
+        } catch (e) { showToast('تعذّرت الطباعة: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
     }, 1800);
     var m = document.getElementById('bulkPrint'); if (m) m.remove();
     showToast('🖨️ جارٍ تجهيز ' + picked.length + ' طلب للطباعة', 'ok');
@@ -12353,7 +12354,7 @@ window.doBulkPdf = async () => {
         var m = document.getElementById('bulkPrint'); if (m) m.remove();
         await GMTShare.deliver(blob, name, { title: 'أوردرات للشحن', text: picked.length + ' أوردر للشحن — ' + pages.length + ' ورقة A4', t0: t0 });
     } catch (e) {
-        showToast('تعذّر تجهيز PDF: ' + (e && e.message || e), 'err');
+        showToast('تعذّر تجهيز PDF: ' + (window.GMTApiErr ? GMTApiErr.say(e) : (e && (window.GMTApiErr ? GMTApiErr.say(e) : e.message) || e)), 'err');
     } finally {
         _bulkPdfBusy = false;
         if (btn && btn.isConnected) btn.textContent = '📤 مشاركة PDF';
@@ -12407,7 +12408,7 @@ function openOrderPreview() {
     const o = draftOrderFromForm();
     let html = '';
     try { html = buildOrderSheetHTML(o, false); }
-    catch (e) { showToast('تعذّرت المعاينة: ' + e.message, 'err'); return; }
+    catch (e) { showToast('تعذّرت المعاينة: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); return; }
 
     /* ══ معاينة **واقعية** — (2026-09-27 · بلاغ المالك: «بدّي تظهر لي معاينة واقعية»)
        أوّل نسخة عرضت الورقة داخل إطار بعرض الشاشة (~400px)، فانضغط تخطيط A4
@@ -12502,7 +12503,7 @@ function printOrderPreview() {
     box.onload = () => {
         GMTPrintWhenReady(box.contentWindow, () => {   /* (PRT-F01) */   /* (TASK-A0579) بعد تحميل الصور والخطوط فعلاً — كانت مهلة 450ms */
             try { box.contentWindow.focus(); box.contentWindow.print(); }
-            catch (e) { showToast('تعذّرت الطباعة: ' + e.message, 'err'); }
+            catch (e) { showToast('تعذّرت الطباعة: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
         });
     };
     box.srcdoc = html;
