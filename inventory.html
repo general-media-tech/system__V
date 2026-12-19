@@ -23,6 +23,9 @@ window.GMT_OPLOG_SKIP = ['products'];</script>
      صارت تُحمَّل عند أوّل استعمالٍ فعلي عبر `GMTLazyLib.need(...)`.
      ══════════════════════════════════════════════════════════════════════ -->
 <script src="gmt-lazylib.js?v=20261212a97b" defer></script>
+<script src="gmt-scanbasket.js?v=20261219a1" defer></script>
+<script src="gmt-basketfile.js?v=20261219a1" defer></script>
+<script src="gmt-basketrecv.js?v=20261219a1" defer></script>
 <script src="lib/supabase.min.js?v=20261003"></script>
 <script>
 const PAGE_ID = 'inventory';
@@ -3939,6 +3942,7 @@ window.pm2Sync=pm2Sync;
         🧾 تسوية معلّقة <span id="st-settle-count" style="display:none;background:#D5001C;color:#fff;border-radius:99px;padding:0 6px;font-size:10px;margin-right:3px"></span>
       </button>
       <!-- (PRT-D03 · seq B1644) -->
+      <button class="btn btn-ghost btn-sm" id="st-basket-btn" data-admin="استقبال جرد الجهاز" onclick="GMTBasketRecv&&GMTBasketRecv.open({target:'inventory'})" title="استقبل ما عدّه جهاز الجرد اليدوي (ملف إكسل أو سلّة هذا الجهاز) وقارنه بالنظام ثمّ حوّله جرداً أو فاتورة نقل">📥 ملف جهاز الجرد</button>
       <button class="btn btn-ghost btn-sm" id="st-mlabels-btn" onclick="stOpenMultiLabels()" title="اختار كذا فاتورة نقل/تسوية واطبع باركوداتها بورقة وحدة — الفواتير ما بتنمدج">🏷️ باركودات عدّة فواتير</button>
       <!-- 🔄 (١٨ ت١ · وثيقة الطلبات §1) «كبسة زر ترجع تعدّد الكميات وتحدّد لي كل شيء مو موجود في المخزون المصدر لحتى أرفع الكمية» -->
       <button class="btn btn-ghost btn-sm" id="st-recount-btn" onclick="stRecount()" title="يعيد عدّ كميات الفواتير غير المنقولة ويعرض كل ما ليس متوفّراً في المصدر لترفعه بضغطة" style="color:#15803d">🔄 إعادة العدّ</button>
@@ -5591,6 +5595,11 @@ var _gmtM_SH_D04s_8 = GMTModal.open({ bare: true });
       if (_n > 60) clearInterval(_t);
     }, 500); }
   } catch (_) {}
+  /* (المالك seq 2053 · جهاز الجرد) inventory.html?basket=1 ⇒ نافذة استقبال ملف/سلّة الجهاز (للأدمن) */
+  try { if (/[?&]basket=1/.test(location.search)) { var _bn = 0, _bt = setInterval(function () { if (++_bn > 60) { clearInterval(_bt); return; }
+    if (typeof allProducts === 'undefined' || !allProducts.length || !window.GMTBasketRecv || !window.GMTModal) return; clearInterval(_bt);
+    if (/[?&]transfer=1/.test(location.search) && typeof switchAppMode === 'function') { try { switchAppMode('transfer'); } catch (_) {} }
+    GMTBasketRecv.open({ target: 'inventory' }); }, 500); } } catch (_) {}
   window.gmtInvUndo = undoLast; window.gmtInvUndoPanel = openUndoPanel;
   /* (TASK-B0516) مساحة العمل تمرّر Ctrl+Z لهذه الصفحة — تراجعٌ حقيقيّ (القيم القديمة · المحذوف · فرق الكميّة)؛ لا «إعادة» هنا فلا نعرضها */
   window.GMTUndo = { undo: function () { return undoLast(); }, panel: openUndoPanel };
