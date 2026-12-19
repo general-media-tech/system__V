@@ -55,6 +55,7 @@
 - للجلسة: —
 
 ### SH-D11b
+- الوضع الحالي: منفَّذ جزئياً بـb214/b216 (المركز + redirects + embed + تبويب سجلّ الروابط؛ إصلاح فحص الأدمن) — المتبقّي: تحديث روابط system_tools.html وgmt-tools.js (خارج allowlist) ثمّ gen_btn_index وbtn_removed.json
 - العنوان: تحويل الصفحات القديمة إلى المركز (redirect بلا حذف)
 - الملفّات: checks.html · check.html · guard_bots.html · guard_bots_19.html · test_board.html · central_inspector.html · tests/harness/t_inspect_hub.js
 - الحجم: و

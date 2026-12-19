@@ -51,6 +51,7 @@
 - للجلسة: —
 
 ### SH-D02b
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: `gmt-shell.js` — محمِّل يقرأ المانيفست ويحمّل السكربتات بالترتيب (Promise) + تجربة على صفحتين خلف علَم `?shell=1` — ينشئ `gmt-shell.js`
 - الملفّات: `gmt-shell.js` (جديد) · weekly_report.html · sales_log.html · tests/harness/t_shell_pilot.js
 - للقراءة: gmt-core.js · tests/harness/h.js

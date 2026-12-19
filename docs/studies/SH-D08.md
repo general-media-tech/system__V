@@ -39,6 +39,7 @@
 **a** = تذكرة `SH-X10` · **b** = تذكرة `SH-X11` (نصّهما الكامل بـ`docs/الخطط/حزم/INV_SH_ADMIN.md`). **c–f** للجلسة/موجة ثانية.
 
 ### SH-D08g
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: اعتماد GMTApiErr برسائل أخطاء الموظّف — admin_pos.html (الأولى) (25 موقع)
 - الملفّات: admin_pos.html · tests/harness/t_apierr_core.js
 - للقراءة: gmt-apierr.js · tests/harness/h.js · tests/harness/README.md
@@ -55,6 +56,7 @@
 - المزالق: `GMTApiErr.say` بيرجّع رسالة التطبيق العربيّة كما هي (رماها الكود نفسه) وبيحجب التقني الخام — لا تلفّه بـtry · الموقع اللي بيعتمد على نصّ الخطأ (`if (e.message.includes('…'))`) لا تلمسه.
 
 ### SH-D08h
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: اعتماد GMTApiErr برسائل أخطاء الموظّف — admin_pos.html (الثانية) (25 موقع)
 - الملفّات: admin_pos.html · tests/harness/t_apierr_core.js
 - للقراءة: gmt-apierr.js · tests/harness/h.js · tests/harness/README.md
@@ -71,6 +73,7 @@
 - المزالق: `GMTApiErr.say` بيرجّع رسالة التطبيق العربيّة كما هي (رماها الكود نفسه) وبيحجب التقني الخام — لا تلفّه بـtry · الموقع اللي بيعتمد على نصّ الخطأ (`if (e.message.includes('…'))`) لا تلمسه.
 
 ### SH-D08i
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: اعتماد GMTApiErr برسائل أخطاء الموظّف — inventory.html (29 موقع)
 - الملفّات: inventory.html · tests/harness/t_apierr_core.js
 - للقراءة: gmt-apierr.js · tests/harness/h.js · tests/harness/README.md
@@ -87,6 +90,7 @@
 - المزالق: `GMTApiErr.say` بيرجّع رسالة التطبيق العربيّة كما هي (رماها الكود نفسه) وبيحجب التقني الخام — لا تلفّه بـtry · الموقع اللي بيعتمد على نصّ الخطأ (`if (e.message.includes('…'))`) لا تلمسه.
 
 ### SH-D08j
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: اعتماد GMTApiErr برسائل أخطاء الموظّف — orders.html (27 موقع)
 - الملفّات: orders.html · tests/harness/t_apierr_core.js
 - للقراءة: gmt-apierr.js · tests/harness/h.js · tests/harness/README.md
@@ -103,6 +107,7 @@
 - المزالق: `GMTApiErr.say` بيرجّع رسالة التطبيق العربيّة كما هي (رماها الكود نفسه) وبيحجب التقني الخام — لا تلفّه بـtry · الموقع اللي بيعتمد على نصّ الخطأ (`if (e.message.includes('…'))`) لا تلمسه.
 
 ### SH-D08k
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: اعتماد GMTApiErr برسائل أخطاء الموظّف — purchase.html (20 موقع)
 - الملفّات: purchase.html · tests/harness/t_apierr_core.js
 - للقراءة: gmt-apierr.js · tests/harness/h.js · tests/harness/README.md
@@ -119,6 +124,7 @@
 - المزالق: `GMTApiErr.say` بيرجّع رسالة التطبيق العربيّة كما هي (رماها الكود نفسه) وبيحجب التقني الخام — لا تلفّه بـtry · الموقع اللي بيعتمد على نصّ الخطأ (`if (e.message.includes('…'))`) لا تلمسه.
 
 ### SH-D08l
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: اعتماد GMTApiErr برسائل أخطاء الموظّف — المتجر والموقع (admin_store · admin_site) (28 موقع)
 - الملفّات: admin_store.html · admin_site.html · tests/harness/t_apierr_core.js
 - للقراءة: gmt-apierr.js · tests/harness/h.js · tests/harness/README.md
@@ -135,6 +141,7 @@
 - المزالق: `GMTApiErr.say` بيرجّع رسالة التطبيق العربيّة كما هي (رماها الكود نفسه) وبيحجب التقني الخام — لا تلفّه بـtry · الموقع اللي بيعتمد على نصّ الخطأ (`if (e.message.includes('…'))`) لا تلمسه.
 
 ### SH-D08m
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: اعتماد GMTApiErr برسائل أخطاء الموظّف — pos.html (17 موقع)
 - الملفّات: pos.html · tests/harness/t_apierr_core.js
 - للقراءة: gmt-apierr.js · tests/harness/h.js · tests/harness/README.md
@@ -151,6 +158,7 @@
 - المزالق: `GMTApiErr.say` بيرجّع رسالة التطبيق العربيّة كما هي (رماها الكود نفسه) وبيحجب التقني الخام — لا تلفّه بـtry · الموقع اللي بيعتمد على نصّ الخطأ (`if (e.message.includes('…'))`) لا تلمسه.
 
 ### SH-D08n
+- الوضع الحالي: منفَّذ جزئياً (29/42) بـb214 — المتبقّي 13 موضعاً في gmt-euparcels.js (ممنوع على الخارجي — يحتاج توسيع allowlist لهالملف حصراً)
 - العنوان: اعتماد GMTApiErr برسائل أخطاء الموظّف — ملفّات صغيرة (42 موقع)
 - الملفّات: gmt-euparcels.js · bridge.html · gmt-staff.js · gmt-inbound.js · gmt-photoboard.js · gmt-poship.js · scanner.html · gmt-debts.js · gmt-lens-review.js · gmt-podocs.js · gmt-trust.js · store.html · tests/harness/t_apierr_core.js
 - للقراءة: gmt-apierr.js · tests/harness/h.js · tests/harness/README.md

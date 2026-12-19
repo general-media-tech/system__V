@@ -84,6 +84,7 @@
 - المزالق: الفاحص تقريبي (نصّي) — الغاية أنّ الترتيب فعلاً صار صحيح، مو إرضاء الفاحص بتعليق كاذب · لا تغيّر ترتيب قوائم ما فيها وقت.
 
 ### SH-D16d
+- الوضع الحالي: منفَّذ جزئياً بـb214 (6 وحدات) — المتبقّي: gmt-quotes.js بلا UI قائمة (يحتاج بطاقة الأرقام بمكان ثانٍ)
 - العنوان: بطاقات الأرقام الكبيرة فوق القوائم (بند ٢ بدستور الأداة)
 - الملفّات: gmt-quotes.js · gmt-porecords.js · gmt-wclaims.js · gmt-carrierstmt.js · gmt-poship.js · gmt-popay.js · gmt-oplog.js · tests/harness/t_charter_audit_fix.js
 - للقراءة: gmt-books.js · docs/دستور_الأداة_الجديدة.md · tools/charter_audit.py · tests/harness/h.js · tests/harness/README.md
@@ -99,6 +100,7 @@
 - المزالق: الأرقام لازم تتحدّث لمّا الفلتر/البحث يتغيّر أو تُكتب «من كلّ السجلّ» بوضوح · لا تقسم على صفر.
 
 ### SH-D16e
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: سجلّ تدقيق `GMTAudit.log` للعمليّات الكتابيّة بوحدات الشحن والمشتريات (بند ٦ بدستور الأداة)
 - الملفّات: gmt-quotes.js · gmt-wclaims.js · gmt-carrierstmt.js · gmt-poship.js · gmt-poreports.js · gmt-porecords.js · tests/harness/t_charter_audit_fix.js
 - للقراءة: gmt-core.js (`GMTAudit.log` — قراءة فقط) · docs/تدقيق_السجلّ.md · docs/دستور_الأداة_الجديدة.md · tests/harness/h.js · tests/harness/README.md

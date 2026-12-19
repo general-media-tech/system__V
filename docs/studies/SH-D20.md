@@ -44,6 +44,7 @@
 - المزالق: بعض الملفّات بتعتمد على `GMTAsk`/`GMTBack`/`GMTAudit` من `gmt-core.js` — حمّلها بنفس الصفحة بدل ما تعمل mock يدوي · الملفّات اللي بتنفّذ نفسها عند التحميل (IIFE بتفتح نافذة) لازم تجهّز الحالة قبل التحميل · لا تعتمد على ترتيب الاختبارات.
 
 ### SH-D20b
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: اختبارات وحدة للملفّات بلا اختبار — gmt-reconcile.js · gmt-order-to-invoice.js
 - الملفّات: tests/harness/t_unit_reconcile.js · tests/harness/t_unit_order-to-invoice.js
 - للقراءة: gmt-reconcile.js · gmt-order-to-invoice.js · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_apierr_core.js · tests/harness/t_modal_contract.js
@@ -61,6 +62,7 @@
 - المزالق: بعض الملفّات بتعتمد على `GMTAsk`/`GMTBack`/`GMTAudit` من `gmt-core.js` — حمّلها بنفس الصفحة بدل ما تعمل mock يدوي · الملفّات اللي بتنفّذ نفسها عند التحميل (IIFE بتفتح نافذة) لازم تجهّز الحالة قبل التحميل · لا تعتمد على ترتيب الاختبارات.
 
 ### SH-D20c
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: اختبارات وحدة للملفّات بلا اختبار — gmt-lessons.js · gmt-render.js
 - الملفّات: tests/harness/t_unit_lessons.js · tests/harness/t_unit_render.js
 - للقراءة: gmt-lessons.js · gmt-render.js · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_apierr_core.js · tests/harness/t_modal_contract.js
@@ -78,6 +80,7 @@
 - المزالق: بعض الملفّات بتعتمد على `GMTAsk`/`GMTBack`/`GMTAudit` من `gmt-core.js` — حمّلها بنفس الصفحة بدل ما تعمل mock يدوي · الملفّات اللي بتنفّذ نفسها عند التحميل (IIFE بتفتح نافذة) لازم تجهّز الحالة قبل التحميل · لا تعتمد على ترتيب الاختبارات.
 
 ### SH-D20d
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: اختبارات وحدة للملفّات بلا اختبار — gmt-mufti-review.js · gmt-mufti-bank.js · gmt-mufti-live.js
 - الملفّات: tests/harness/t_unit_mufti-review.js · tests/harness/t_unit_mufti-bank.js · tests/harness/t_unit_mufti-live.js
 - للقراءة: gmt-mufti-review.js · gmt-mufti-bank.js · gmt-mufti-live.js · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_apierr_core.js · tests/harness/t_modal_contract.js
@@ -95,6 +98,7 @@
 - المزالق: بعض الملفّات بتعتمد على `GMTAsk`/`GMTBack`/`GMTAudit` من `gmt-core.js` — حمّلها بنفس الصفحة بدل ما تعمل mock يدوي · الملفّات اللي بتنفّذ نفسها عند التحميل (IIFE بتفتح نافذة) لازم تجهّز الحالة قبل التحميل · لا تعتمد على ترتيب الاختبارات.
 
 ### SH-D20e
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: اختبارات وحدة للملفّات بلا اختبار — gmt-shop-assistant.js · gmt-specs.js · gmt-fitrow.js · gmt-cat.js
 - الملفّات: tests/harness/t_unit_shop-assistant.js · tests/harness/t_unit_specs.js · tests/harness/t_unit_fitrow.js · tests/harness/t_unit_cat.js
 - للقراءة: gmt-shop-assistant.js · gmt-specs.js · gmt-fitrow.js · gmt-cat.js · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_apierr_core.js · tests/harness/t_modal_contract.js
@@ -112,6 +116,7 @@
 - المزالق: بعض الملفّات بتعتمد على `GMTAsk`/`GMTBack`/`GMTAudit` من `gmt-core.js` — حمّلها بنفس الصفحة بدل ما تعمل mock يدوي · الملفّات اللي بتنفّذ نفسها عند التحميل (IIFE بتفتح نافذة) لازم تجهّز الحالة قبل التحميل · لا تعتمد على ترتيب الاختبارات.
 
 ### SH-D20f
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: اختبارات وحدة للملفّات بلا اختبار — gmt-camfinder.js · gmt-studio.js · gmt-gallery.js · gmt-image-guard.js
 - الملفّات: tests/harness/t_unit_camfinder.js · tests/harness/t_unit_studio.js · tests/harness/t_unit_gallery.js · tests/harness/t_unit_image-guard.js
 - للقراءة: gmt-camfinder.js · gmt-studio.js · gmt-gallery.js · gmt-image-guard.js · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_apierr_core.js · tests/harness/t_modal_contract.js
@@ -129,6 +134,7 @@
 - المزالق: بعض الملفّات بتعتمد على `GMTAsk`/`GMTBack`/`GMTAudit` من `gmt-core.js` — حمّلها بنفس الصفحة بدل ما تعمل mock يدوي · الملفّات اللي بتنفّذ نفسها عند التحميل (IIFE بتفتح نافذة) لازم تجهّز الحالة قبل التحميل · لا تعتمد على ترتيب الاختبارات.
 
 ### SH-D20g
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: اختبارات وحدة للملفّات بلا اختبار — gmt-orders-lock.js · gmt-custcache.js · gmt-custpick.js · gmt-quotes.js · gmt-exchange.js
 - الملفّات: tests/harness/t_unit_orders-lock.js · tests/harness/t_unit_custcache.js · tests/harness/t_unit_custpick.js · tests/harness/t_unit_quotes.js · tests/harness/t_unit_exchange.js
 - للقراءة: gmt-orders-lock.js · gmt-custcache.js · gmt-custpick.js · gmt-quotes.js · gmt-exchange.js · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_apierr_core.js · tests/harness/t_modal_contract.js
@@ -146,6 +152,7 @@
 - المزالق: بعض الملفّات بتعتمد على `GMTAsk`/`GMTBack`/`GMTAudit` من `gmt-core.js` — حمّلها بنفس الصفحة بدل ما تعمل mock يدوي · الملفّات اللي بتنفّذ نفسها عند التحميل (IIFE بتفتح نافذة) لازم تجهّز الحالة قبل التحميل · لا تعتمد على ترتيب الاختبارات.
 
 ### SH-D20h
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: اختبارات وحدة للملفّات بلا اختبار — gmt-lazylib.js · gmt-longpress.js · gmt-bidi.js · gmt-fixed-errors.js · gmt-why.js · gmt-updater.js · gmt-planbadge.js · gmt-buyfrom.js
 - الملفّات: tests/harness/t_unit_lazylib.js · tests/harness/t_unit_longpress.js · tests/harness/t_unit_bidi.js · tests/harness/t_unit_fixed-errors.js · tests/harness/t_unit_why.js · tests/harness/t_unit_updater.js · tests/harness/t_unit_planbadge.js · tests/harness/t_unit_buyfrom.js
 - للقراءة: gmt-lazylib.js · gmt-longpress.js · gmt-bidi.js · gmt-fixed-errors.js · gmt-why.js · gmt-updater.js · gmt-planbadge.js · gmt-buyfrom.js · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_apierr_core.js · tests/harness/t_modal_contract.js
@@ -163,6 +170,7 @@
 - المزالق: بعض الملفّات بتعتمد على `GMTAsk`/`GMTBack`/`GMTAudit` من `gmt-core.js` — حمّلها بنفس الصفحة بدل ما تعمل mock يدوي · الملفّات اللي بتنفّذ نفسها عند التحميل (IIFE بتفتح نافذة) لازم تجهّز الحالة قبل التحميل · لا تعتمد على ترتيب الاختبارات.
 
 ### SH-D20i
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: اختبارات وحدة للملفّات بلا اختبار — gmt-guide-pos.js · gmt-guide-purchases.js · gmt-guide-inventory.js · gmt-guide-updates.js · gmt-guide-orders.js
 - الملفّات: tests/harness/t_unit_guide-pos.js · tests/harness/t_unit_guide-purchases.js · tests/harness/t_unit_guide-inventory.js · tests/harness/t_unit_guide-updates.js · tests/harness/t_unit_guide-orders.js
 - للقراءة: gmt-guide-pos.js · gmt-guide-purchases.js · gmt-guide-inventory.js · gmt-guide-updates.js · gmt-guide-orders.js · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_apierr_core.js · tests/harness/t_modal_contract.js
@@ -180,6 +188,7 @@
 - المزالق: بعض الملفّات بتعتمد على `GMTAsk`/`GMTBack`/`GMTAudit` من `gmt-core.js` — حمّلها بنفس الصفحة بدل ما تعمل mock يدوي · الملفّات اللي بتنفّذ نفسها عند التحميل (IIFE بتفتح نافذة) لازم تجهّز الحالة قبل التحميل · لا تعتمد على ترتيب الاختبارات.
 
 ### SH-D20j
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: اختبارات وحدة للملفّات بلا اختبار — gmt-guide-admin.js · gmt-guide-sovereign.js · gmt-guide-bridge.js · gmt-guide-backup.js · gmt-guide-labels.js
 - الملفّات: tests/harness/t_unit_guide-admin.js · tests/harness/t_unit_guide-sovereign.js · tests/harness/t_unit_guide-bridge.js · tests/harness/t_unit_guide-backup.js · tests/harness/t_unit_guide-labels.js
 - للقراءة: gmt-guide-admin.js · gmt-guide-sovereign.js · gmt-guide-bridge.js · gmt-guide-backup.js · gmt-guide-labels.js · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_apierr_core.js · tests/harness/t_modal_contract.js

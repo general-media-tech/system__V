@@ -49,6 +49,7 @@
 - الحجم: و
 
 ### SH-D04f
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: ترحيل نافذة «السجلّ المالي» (`gmt-books.js`) إلى GMTModal
 - الملفّات: gmt-books.js · admin_pos.html · purchase.html · tests/harness/t_books.js
 - للقراءة: gmt-modal.js · tests/harness/t_modal_contract.js · tests/harness/h.js · tests/harness/README.md
@@ -64,6 +65,7 @@
 - المزالق: `box` لازم ينضاف قبل ما تنقرأ أبعاده · النافذة بتنفتح فوق `gmt-ask` (z-index) — GMTModal z-index 99000 أعلى من القديم 9600 وهاد مقبول.
 
 ### SH-D04g
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: ترحيل نافذتي بطاقة بند الشراء والتصريح الجمركي (`gmt-poitem.js`) إلى GMTModal
 - الملفّات: gmt-poitem.js · purchase.html · admin_pos.html · tests/harness/t_poitem.js
 - للقراءة: gmt-modal.js · tests/harness/t_modal_contract.js · tests/harness/h.js · tests/harness/README.md
@@ -78,6 +80,7 @@
 - المزالق: `w.innerHTML` بيعيد رسم كلّ شي بما فيه المستمعين المعلّقين على عناصر داخلية — المستمع المفوَّض على `w` سليم؛ إذا في مستمع مباشر على عنصر داخلي أعد ربطه بعد كلّ رسم كما كان.
 
 ### SH-D04h
+- منجز: ✅ 20261219 · b214–b216 (الخارجي GMT-DLV-0052-0054-r1 · دُمج ونُشر · تحقّقت منه الجلسة C1 بالمتصفّح)
 - العنوان: ترحيل نافذتي دفعات الشراء والآجلة (`gmt-popay.js`) إلى GMTModal
 - الملفّات: gmt-popay.js · purchase.html · admin_pos.html · tests/harness/t_popay.js
 - للقراءة: gmt-modal.js · tests/harness/t_modal_contract.js · tests/harness/t_popay_legacy.js · tests/harness/t_popay_new_unpaid.js · tests/harness/h.js · tests/harness/README.md
