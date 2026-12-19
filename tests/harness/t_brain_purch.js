@@ -31,6 +31,12 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m)
   ok(/قطعة/.test(a8), 'صيغة «جاي من أوروبا» + ٤٣٠ ← ' + a8.replace(/<[^>]+>/g, ' ').slice(0, 90));
   const a9 = await ans('كم ٤٣٠ عنا شحنات');
   ok(/3 قطعة/.test(a9), '«شحنات» + رقم عربي فقط ← 3');
+  // أعمدة جدول products الحيّ (19 ك1) — المحاكاة ما بتفرض الأعمدة فكنت كتبت short_name (غير موجود) وما انمسك؛ هلّق فحص ثابت
+  const fs = require('fs'), src = fs.readFileSync(require('path').join(__dirname, '..', '..', 'gmt-brain.js'), 'utf8');
+  const PROD_COLS = new Set(['name', 'alt_names', 'invoice_names', 'group_name', 'category', 'cat_group', 'extra_groups', 'barcode', 'price']);
+  const m = /'products\?select=([a-z_,]+)&or=\(([^']+)'/.exec(src.slice(src.indexOf('async function purchProductTokens')));
+  const used = m ? (m[1].split(',').concat((m[2].match(/[a-z_]+(?=\.ilike)/g) || []))) : [];
+  ok(m && used.length > 3 && used.every(c => PROD_COLS.has(c)), 'استعلام products بالعقل بيستعمل أعمدة موجودة فعلاً بالقاعدة الحيّة ← ' + used.join(','));
   ok(!errs.length, 'لا أخطاء JS: ' + JSON.stringify(errs.slice(0, 2)));
   await browser.close();
   console.log(fails ? `FAIL ${fails}` : 'ALL PASS'); process.exit(fails ? 1 : 0);
