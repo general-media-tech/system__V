@@ -782,7 +782,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 
 **كلام المالك:** «كلّ الطلبات وكلّ شيء بالاختبارات لازم يخلصوا» (س1134) + «لا ميزة بلا اختبار».
 
-**الملفّات (جديدة):** `tests/harness/t_coverage_ratchet.js` · `tests/harness/coverage_baseline.json`
+**الملفّات (جديدة):** `tests/harness/t_coverage_ratchet.js` · `tests/harness/coverage_baseline.json` (جديد)
 **للقراءة بس:** `docs/audit/coverage_matrix.json` (الناتج المنشور) · `tools/audit/coverage_matrix.py` (شكل الحقول: `elements[].{fn,status,money,stock,writes,rpc,tests_fn}`) · `docs/audit/مصفوفة_التغطية.md` · `docs/studies/SH-D07.md`
 
 **الخطوات:**
