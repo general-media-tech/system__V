@@ -34,6 +34,10 @@
      v (رقم الدفعة) · t (العنوان) · d (شو صار) · w (ليش — العطل الذي أُصلح)
      pages (الصفحات المعنيّة · فارغة = الكلّ) · tag (نوع البند) */
   var NEWS = [
+    /* دفعة gmt-v20261215b215 (جلسة DPD/المكوّنات) */
+    { v: 921, tag: 'تحسين', at: '2026-12-19T10:54:02Z', t: 'نافذة «سلّمناها لـDPD»: أزرار أكبر بالموبايل', pages: ['purchase.html'],
+      d: '• أزرار وخانات نافذة التسليم صارت بحجم مريح للّمس على الموبايل\n• إصلاح اختبارات داخلية (بلا تغيير بالاستعمال)',
+      w: 'طلب المالك' },
     /* دفعة gmt-v20261215b214 (الجلسة A) */
     { v: 920, tag: 'تحسين', at: '2026-12-19T10:49:45Z', t: 'تسليم المكوّنات المشتركة (SH-61) + شحنات DPD/DHL (PUR-D14) + إصلاح إشعار الشحنات الأوروبية', pages: ['admin_pos.html', 'admin_site.html', 'admin_sovereign.html', 'admin_store.html', 'backup.html', 'bridge.html', 'center.html', 'central_inspector.html', 'check.html', 'checks.html', 'deal.html', 'deploy_plan.html', 'full_docs.html', 'guarantee.html', 'guarantee_admin.html', 'guard_bots.html', 'guard_bots_19.html', 'hiring.html', 'home.html', 'inventory.html', 'labels.html', 'morning.html', 'orders.html', 'passwords.html', 'plan.html', 'pos.html', 'purchase.html', 'quote.html', 'sales_log.html', 'scanner.html', 'search.html', 'system_tools.html', 'test_board.html', 'track_order.html', 'user_guide.html', 'weekly_report.html'],
       d: '• نافذة «سلّمناها لـDPD» وتوحيد قرائن DHL/DPD وسؤال «تحمّلت؟»\n• ٦١ بند من المكوّنات المشتركة\n• إشعار وصول الشحنات الأوروبية رجع (delivered/pickup) + مهلة أطول للتتبّع',
