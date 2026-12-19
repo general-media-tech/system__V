@@ -39,7 +39,7 @@
 
 ## ⑤ خريطة الأثر
 
-`store.html` فقط: (CSS media query + تغليف ١٦ ابن بـdivين `#co-form` و`#co-sum` — الـids الأصليّة بتبقى). **قرّاء/كتّاب:** `processCheckout` · `onGovChange` · `renderCartItems` · `validateStoreCoupon` · `_updateCartSummary` (كلّها بـ`getElementById`) — **ما بتتأثّر**. لا أثر على `admin_store.html`/القاعدة/المال.
+`store.html` فقط: (CSS media query + تغليف ١٦ ابن بـdivين `#co-form` و`#co-sum` — الـids الأصليّة بتبقى). **قرّاء/كتّاب:** `processCheckout` · `onGovChange` · `renderCartItems` (بيكتب ملخّص السلّة) · `validateStoreCoupon` (كلّها بـ`getElementById`) — **ما بتتأثّر**. لا أثر على `admin_store.html`/القاعدة/المال.
 
 ## ⑥ الخطّة بمراحل
 
