@@ -3191,11 +3191,11 @@ function _t9_open() {
       <td style="padding:7px 9px;font-size:11px;color:#5b6472">${esc(String(r.created_at || '').slice(0,10))}</td>
     </tr>`).join('');
 
-  const ov = document.createElement('div');
+var _gmtM_SH_D04r_2 = GMTModal.open({ bare: true, id: '_t9_ov' });
+  const ov = _gmtM_SH_D04r_2.el;
   ov.id = '_t9_ov';
-  ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;'
-    + 'align-items:center;justify-content:center;padding:14px';
-  ov.innerHTML = `
+  /* GMTModal supplies the overlay wrapper. */
+  _gmtM_SH_D04r_2.body.innerHTML = `
     <div style="background:#fff;border-radius:16px;max-width:760px;width:100%;max-height:88vh;
                 display:flex;flex-direction:column;overflow:hidden">
       <div style="padding:16px 18px;border-bottom:2px solid #D5001C">
@@ -3226,7 +3226,7 @@ function _t9_open() {
                       font-family:inherit;font-size:12.5px;box-sizing:border-box">
         <div id="_t9_prog" style="font-size:12px;font-weight:800;margin-top:9px;color:#374151"></div>
         <div style="display:flex;gap:8px;margin-top:10px">
-          <button onclick="document.getElementById('_t9_ov').remove()"
+          <button onclick="_gmtM_SH_D04r_2.close()"
                   style="flex:1;padding:11px;border:none;border-radius:10px;background:#f3f4f6;
                          font-weight:900;font-family:inherit;cursor:pointer">تراجع</button>
           <button id="_t9_go" onclick="_t9_apply()"
@@ -3236,8 +3236,8 @@ function _t9_open() {
         </div>
       </div>
     </div>`;
-  ov.onclick = e => { if (e.target === ov) ov.remove(); };
-  document.body.appendChild(ov);
+  ov.onclick = e => { if (e.target === ov) _gmtM_SH_D04r_2.close(); };
+  
 }
 
 async function _t9_apply() {
@@ -3271,7 +3271,7 @@ async function _t9_apply() {
                                + (failed.length ? ' · تعذّرت ' + failed.length : '');
   }
   const ov = document.getElementById('_t9_ov');
-  if (ov) ov.remove();
+  if (ov) { if (ov._gmtClose) ov._gmtClose(); else ov.remove(); }
   if (failed.length) {
     showToast('⚠️ صُفِّرت ' + done + ' وتعذّرت ' + failed.length
               + ' (' + failed.slice(0, 3).join(' · ') + ') — راجع صلاحيات RLS', 'err');
@@ -4904,19 +4904,20 @@ function _normPhone(p){ return (window.GMTPhone ? GMTPhone.norm(p) : String(p||'
 
 async function openCustomerProfile(phone, name) {
   const key = _normPhone(phone);
-  const old = document.getElementById('cust-profile'); if (old) old.remove();
-  const w = document.createElement('div');
+  const old = document.getElementById('cust-profile'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
+var _gmtM_SH_D04r_3 = GMTModal.open({ bare: true, id: 'cust-profile' });
+  const w = _gmtM_SH_D04r_3.el;
   w.id = 'cust-profile';
-  w.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:0;direction:rtl;font-family:inherit';
-  w.onclick = e => { if (e.target === w) w.remove(); };
+  /* GMTModal supplies the overlay wrapper. */
+  w.onclick = e => { if (e.target === w) _gmtM_SH_D04r_3.close(); };
   const shell = (inner) => '<div style="background:var(--bg,#f8fafc);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0" onclick="event.stopPropagation()">' +
     '<div style="background:#0f172a;color:#fff;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2">' +
     '<div><div style="font-size:16px;font-weight:900">👤 ' + escH(name || '—') + '</div>' +
     '<div style="font-size:11px;opacity:.7;font-weight:700;direction:ltr;text-align:right">' + escH(phone || '') + '</div></div>' +
-    '<button onclick="document.getElementById(\'cust-profile\').remove()" style="background:rgba(255,255,255,.15);border:0;color:#fff;width:32px;height:32px;border-radius:10px;font-size:16px;cursor:pointer">✕</button></div>' +
+    '<button onclick="document.getElementById(\'cust-profile\')._gmtClose()" style="background:rgba(255,255,255,.15);border:0;color:#fff;width:32px;height:32px;border-radius:10px;font-size:16px;cursor:pointer">✕</button></div>' +
     '<div style="padding:14px 16px">' + inner + '</div></div>';
-  w.innerHTML = shell('<div style="text-align:center;padding:30px;color:#5b6472;font-weight:700">⏳ جارٍ جمع ملف الزبون من كل الأقسام…</div>');
-  document.body.appendChild(w);
+  _gmtM_SH_D04r_3.body.innerHTML = shell('<div style="text-align:center;padding:30px;color:#5b6472;font-weight:700">⏳ جارٍ جمع ملف الزبون من كل الأقسام…</div>');
+  
 
   /* (ADMIN-F06-R1) البحث بآخر 8 أرقام صار مفتاح اكتشاف فقط؛ لا نعرض أي سجلّ قبل مطابقة الرقم كاملاً بعد التطبيع.
      كما تُقرأ الصفوف صفحةً صفحةً بدل حدّ 30/60 الذي كان يُسقط السجلّات القديمة من ملف العميل. */
@@ -5056,7 +5057,7 @@ async function openCustomerProfile(phone, name) {
   if (!invs.length && !orders.length && !warr.length && !errors.length) {
     html += '<div style="text-align:center;padding:24px;color:#5b6472;font-weight:700">لا توجد مشتريات أو أوردرات أو كفالات مسجّلة لهذا الرقم</div>';
   }
-  w.innerHTML = shell(html);
+  _gmtM_SH_D04r_3.body.innerHTML = shell(html);
   w.addEventListener('click', e => {
     const bi = e.target.closest('[data-cp-inv]');
     if (bi) { const i = invById[bi.getAttribute('data-cp-inv')]; if (i) window.open('pos.html?' + new URLSearchParams({ view: String(i.id), inv: String(i.inv_number || '') }).toString(), '_blank'); return; }
@@ -6822,13 +6823,14 @@ function showOnboarding(force) {
   if (!force && !(navigator.userActivation && navigator.userActivation.isActive)) return;
   if (localStorage.getItem(ONBOARD_KEY)) return;
   let step = 0;
-  const overlay = document.createElement('div');
+var _gmtM_SH_D04r_4 = GMTModal.open({ bare: true, dismissible: false, id: 'onboard-overlay' });
+  const overlay = _gmtM_SH_D04r_4.el;
   overlay.id = 'onboard-overlay';
-  overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;padding:20px;';
+  /* GMTModal supplies the overlay wrapper. */
 
   function render() {
     const s = ONBOARD_STEPS[step];
-    overlay.innerHTML = `
+    _gmtM_SH_D04r_4.body.innerHTML = `
       <div style="background:white;border-radius:24px;padding:28px 22px;width:100%;max-width:380px;box-shadow:0 24px 64px rgba(0,0,0,0.5);">
         <div style="text-align:center;margin-bottom:18px;">
           <div style="font-size:52px;margin-bottom:10px;">${s.icon}</div>
@@ -6855,12 +6857,12 @@ function showOnboarding(force) {
   window.onboardPrev = () => { if (step > 0) { step--; render(); } };
   window.onboardDone = () => {
     localStorage.setItem(ONBOARD_KEY, '1');
-    overlay.remove();
+    _gmtM_SH_D04r_4.close();
     setTimeout(() => window._gmtTour?.start(), 300);
   };
 
   render();
-  document.body.appendChild(overlay);
+  
 }
 
 // إظهار شاشة الترحيب بعد تسجيل الدخول (أول مرة فقط) — أو الجولة التفاعلية مباشرة إن كانت الشاشة التعريفية قد عُرضت سابقاً
@@ -7150,15 +7152,16 @@ window.accLinkLegacyExpenses = accLinkLegacyExpenses;
    القراءة من البيانات المحمّلة نفسها (allInvoices · allComm · allExpenses · allTransfers) + بنود الفواتير.
    ألوانُه مسارُ المستندات المحاسبيّة: كحليّ #0f1219 وأزرقُ باهت — كالفاتورة. ══ */
 function openStatement(ym) {
-  const old = document.getElementById('gmt-stmt'); if (old) old.remove();
+  const old = document.getElementById('gmt-stmt'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
   const months = [...new Set(allInvoices.map(i => __ymLocal(i.created_at || '')).filter(Boolean))].sort().reverse();
   if (ym && !months.includes(ym)) months.unshift(ym);
   const sellers = [...new Set(allInvoices.map(i => i.cashier_name).filter(Boolean))].sort();
-  const w = document.createElement('div'); w.id = 'gmt-stmt'; w.setAttribute('data-keep-fab', '1');
-  w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:inherit';
+var _gmtM_SH_D04r_5 = GMTModal.open({ bare: true, id: 'gmt-stmt' });
+  const w = _gmtM_SH_D04r_5.el; w.id = 'gmt-stmt'; w.setAttribute('data-keep-fab', '1');
+  /* GMTModal supplies the overlay wrapper. */
   const sel = 'width:100%;border:1px solid #d6dfee;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;background:#fff;box-sizing:border-box';
   const lab = 'display:block;font-size:12px;font-weight:800;color:#475569;margin:10px 0 4px';
-  w.innerHTML = '<div style="width:100%;max-width:440px;background:#fff;border-radius:22px;padding:18px;box-shadow:0 30px 80px rgba(15,18,25,.25)">' +
+  _gmtM_SH_D04r_5.body.innerHTML = '<div style="width:100%;max-width:440px;background:#fff;border-radius:22px;padding:18px;box-shadow:0 30px 80px rgba(15,18,25,.25)">' +
     '<div style="font-size:17px;font-weight:900;color:#0f1219">كشف حساب شهري</div>' +
     '<label style="' + lab + '">الشهر</label><select id="st-ym" style="' + sel + '">' + months.map(m => '<option' + (m === ym ? ' selected' : '') + '>' + m + '</option>').join('') + '</select>' +
     '<label style="' + lab + '">نقطة البيع</label><select id="st-br" style="' + sel + '"><option value="">كل الفروع</option>' +
@@ -7168,15 +7171,15 @@ function openStatement(ym) {
     '<div id="st-err" style="min-height:1.2em;margin-top:8px;color:#b91c1c;font-size:13px;font-weight:800"></div>' +
     '<div style="display:flex;gap:8px"><button id="st-go" style="flex:1;background:#D5001C;color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:900;cursor:pointer">عرض الكشف وطباعته</button>' +
     '<button id="st-x" style="background:#f1f5f9;color:#334155;border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:800;cursor:pointer">إغلاق</button></div></div>';
-  document.body.appendChild(w);
+  
   const $ = id => w.querySelector('#' + id);
-  $('st-x').onclick = () => w.remove();
-  w.addEventListener('click', e => { if (e.target === w) w.remove(); });
+  $('st-x').onclick = () => _gmtM_SH_D04r_5.close();
+  w.addEventListener('click', e => { if (e.target === w) _gmtM_SH_D04r_5.close(); });
   $('st-go').onclick = async () => {
     $('st-go').disabled = true; $('st-go').textContent = 'لحظة…';
     /* (٨ ث) النافذة تُفتح عند الضغط نفسه — بعد جلب البنود كان المتصفّح يمنعها كنافذةٍ منبثقة */
     const _pw = window.open('', '_blank');
-    try { await buildStatement($('st-ym').value, $('st-br').value, $('st-sl').value, $('st-cu').value.trim(), _pw); w.remove(); }
+    try { await buildStatement($('st-ym').value, $('st-br').value, $('st-sl').value, $('st-cu').value.trim(), _pw); _gmtM_SH_D04r_5.close(); }
     catch (e) { try { if (_pw && !_pw.closed) _pw.close(); } catch (_) {} $('st-err').textContent = 'تعذّر: ' + (e.message || e); $('st-go').disabled = false; $('st-go').textContent = 'عرض الكشف وطباعته'; }
   };
 }
@@ -8059,9 +8062,10 @@ window.restartTour = function () {
   if (document.readyState !== 'loading') mount(); else document.addEventListener('DOMContentLoaded', mount);
 
   async function openBranchNames(){
-    const ov = document.createElement('div'); ov.id='bn-ov';
-    ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px;';
-    ov.innerHTML = '<div style="background:#fff;border-radius:16px;padding:20px;max-width:420px;width:100%;font-family:Cairo,Arial,sans-serif;direction:rtl;">'
+var _gmtM_SH_D04r_6 = GMTModal.open({ bare: true, dismissible: false, id: 'bn-ov' });
+    const ov = _gmtM_SH_D04r_6.el; ov.id='bn-ov';
+    /* GMTModal supplies the overlay wrapper. */
+    _gmtM_SH_D04r_6.body.innerHTML = '<div style="background:#fff;border-radius:16px;padding:20px;max-width:420px;width:100%;font-family:Cairo,Arial,sans-serif;direction:rtl;">'
       + '<div style="font-weight:900;font-size:15px;margin-bottom:4px;">🏷️ أسماء نقاط البيع</div>'
       + '<div style="font-size:11px;color:#5b6472;margin-bottom:12px;line-height:1.7;">تغيير الاسم الظاهر فقط (بالواجهات والفواتير) — مفاتيح الفروع وبياناتها لا تُمس إطلاقاً.</div>'
       + '<div id="bn-list" style="display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto;">جارٍ التحميل…</div>'
@@ -8069,8 +8073,8 @@ window.restartTour = function () {
       + '<button id="bn-save" style="flex:1;background:#D5001C;color:#fff;border:none;border-radius:10px;padding:11px;font-weight:900;font-family:inherit;cursor:pointer;">حفظ الأسماء</button>'
       + '<button id="bn-close" style="flex:1;background:#f3f4f6;color:#374151;border:none;border-radius:10px;padding:11px;font-weight:800;font-family:inherit;cursor:pointer;">إغلاق</button>'
       + '</div></div>';
-    document.body.appendChild(ov);
-    document.getElementById('bn-close').onclick = () => ov.remove();
+    
+    document.getElementById('bn-close').onclick = () => _gmtM_SH_D04r_6.close();
     const H = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
     let rows = [];
     try {
@@ -8095,7 +8099,7 @@ window.restartTour = function () {
       }
       /* (ADM-X02) الإشعار غير الحاجب ثمّ إغلاق اللوحة كما كان. */
       showToast(n ? ('تمّ تحديث '+n+' — يظهر بكل الواجهات والفواتير') : 'ما في تغييرات');
-      ov.remove();
+      _gmtM_SH_D04r_6.close();
     };
   }
   window.openBranchNames = openBranchNames;

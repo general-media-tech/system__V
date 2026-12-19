@@ -148,11 +148,12 @@
     }
     await load(true);
     var work = JSON.parse(JSON.stringify(bank)), tab = 'list', q = '', corr = null, msg = '';
-    var ov = document.createElement('div'); ov.id = 'mufti-bank-ov';
-    ov.style.cssText = 'position:fixed;inset:0;z-index:260;background:rgba(15,18,25,.45);display:flex;align-items:flex-end;justify-content:center;direction:rtl;font-family:inherit';
+var _gmtM_SH_D04i_8 = GMTModal.open({ bare: true, id: 'mufti-bank-ov' });
+    var ov = _gmtM_SH_D04i_8.el; ov.id = 'mufti-bank-ov';
+    /* GMTModal supplies the overlay wrapper. */
     ov.setAttribute('data-gmt-modal', '');   /* زرّ رجوع الهاتف بيسكّرها (الملحق «ح» ١ · seq B1117) */
-    document.body.appendChild(ov);
-    function close() { ov.remove(); }
+    
+    function close() { _gmtM_SH_D04i_8.close(); }
     ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
     function rows() {
       var all = list({ all: true }).map(function (o) { o.aliases = (work.aliases[o.key] || []).slice(); o.disabled = !!work.disabled[o.key]; return o; });
@@ -192,7 +193,7 @@
       }).join('');
     }
     function paint() {
-      ov.innerHTML = '<div role="dialog" aria-modal="true" style="background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px;box-sizing:border-box">' +
+      _gmtM_SH_D04i_8.body.innerHTML = '<div role="dialog" aria-modal="true" style="background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px;box-sizing:border-box">' +
         '<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:17px;font-weight:900">🏦 بنك فروع المفتي</h3><button type="button" data-x style="border:none;background:#f3f4f6;border-radius:10px;width:34px;height:34px;cursor:pointer;font-size:16px">✕</button></div>' +
         '<p style="font-size:11.5px;color:#6b7280;margin:4px 0 10px;line-height:1.7">الأسماء البديلة تُستعمل في قراءة الإيصال وفي البحث. المعطَّل لا يظهر في الاختيار ولا يُقرأ (الأوردرات السابقة تبقى على فرعها). الفروع من دليل المالك — وما تضيفه بيدك يُوسَم «أضفتَه».</p>' +
         '<div style="display:flex;gap:6px;margin-bottom:10px"><button type="button" data-tab="list" style="flex:1;border:none;border-radius:10px;padding:8px;font-weight:900;cursor:pointer;background:' + (tab === 'list' ? '#111827;color:#fff' : '#f3f4f6;color:#374151') + '">الفروع</button>' +

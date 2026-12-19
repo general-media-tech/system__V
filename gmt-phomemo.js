@@ -118,14 +118,15 @@
   /* ── النافذة ── */
   function open(items, opts) {
     opts = opts || {};
-    var old = doc.getElementById('gmt-pm'); if (old) old.remove();
+    var old = doc.getElementById('gmt-pm'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
     var c = cfg(), list = (items || []).map(function (x) { return { name: x.name || '', barcode: String(x.barcode || '').trim(), qty: Math.max(0, Math.round(Number(x.qty != null ? x.qty : 1))) }; }).filter(function (x) { return x.barcode; });
-    var root = doc.createElement('div'); root.id = 'gmt-pm'; root.setAttribute('dir', 'rtl'); root.setAttribute('data-gmt-modal', '');
-    root.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,18,25,.6);display:flex;align-items:flex-end;justify-content:center;font-family:Cairo,Tahoma,sans-serif;box-sizing:border-box;overflow:hidden;padding:0;margin:0';   /* (TASK-A0590 · المالك seq A1131/A1137) لا إطارات خارجة على الهاتف */
+var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
+    var root = _gmtM_SH_D04j_8.el; root.id = 'gmt-pm'; root.setAttribute('dir', 'rtl'); root.setAttribute('data-gmt-modal', '');
+    /* GMTModal supplies the overlay wrapper. */   /* (TASK-A0590 · المالك seq A1131/A1137) لا إطارات خارجة على الهاتف */
     var single = list.length === 1;
     /* (TASK-A0590 · المالك seq A1131/A1137) «على الهاتف الواجهة لا تعمل … في إطارات خارجة»: الصندوق عمودٌ محدود بالشاشة (dvh) ⇒ الجسم يتمرّر وشريط «اطبع» ثابت أسفله مع safe-area،
        كلّ عنصرٍ min-width:0 ويلتفّ، والمعاينة تتقلّص لعرض الشاشة (max-width:100%;height:auto) */
-    root.innerHTML = '<style>#gmt-pm,#gmt-pm *{box-sizing:border-box}#gmt-pm label{min-width:0;max-width:100%}#gmt-pm select{max-width:100%}#gmt-pm canvas{max-width:100%;height:auto}</style>' +
+    _gmtM_SH_D04j_8.body.innerHTML = '<style>#gmt-pm,#gmt-pm *{box-sizing:border-box}#gmt-pm label{min-width:0;max-width:100%}#gmt-pm select{max-width:100%}#gmt-pm canvas{max-width:100%;height:auto}</style>' +
       '<div data-box style="background:#fff;width:100%;max-width:520px;max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;overflow:hidden;border-radius:18px 18px 0 0;min-width:0">' +
       '<div data-body style="flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:14px 14px 6px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain">' +
       '<div style="display:flex;align-items:center;gap:8px;min-width:0"><b style="flex:1;min-width:0;font-size:15px;overflow-wrap:anywhere">🖨️ طابعة الملصقات (بلوتوث) — Phomemo M110</b><button data-x style="border:0;background:none;font-size:20px;cursor:pointer">✕</button></div>' +
@@ -140,7 +141,7 @@
       '<div data-st style="font-size:12.5px;font-weight:800;color:#0f766e;min-height:18px;margin-bottom:6px;overflow-wrap:anywhere"></div>' +
       '</div>' +
       '<div style="flex:0 0 auto;display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid #e5e7eb;background:#fff"><button data-go style="flex:1;background:#D5001C;color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:900;font-size:15px;cursor:pointer">🖨️ اطبع</button></div></div>';
-    doc.body.appendChild(root);
+    
     var $ = function (s) { return root.querySelector(s); }, st = function (t, bad) { $('[data-st]').textContent = t || ''; $('[data-st]').style.color = bad ? '#b91c1c' : '#0f766e'; };
     function readCfg() { var s = $('[data-size]').value.split('x'); c = { w: +s[0], h: +s[1], dens: +$('[data-dens]').value, name: $('[data-name]').checked, code: $('[data-code]').checked }; saveCfg(c); return c; }
     function prev() {
@@ -151,7 +152,7 @@
       $('[data-pn]').textContent = c.w + '×' + c.h + ' مم · ' + r.canvas.width + '×' + r.canvas.height + ' نقطة' + (list.length > 1 ? ' · معاينة الأوّل' : '');
     }
     ['[data-size]', '[data-dens]', '[data-name]', '[data-code]'].forEach(function (s) { $(s).onchange = prev; });
-    root._gmtClose = function () { if (root.parentNode) root.remove(); };
+    root._gmtClose = function () { if (root.parentNode) _gmtM_SH_D04j_8.close(); };
     $('[data-x]').onclick = function () { root._gmtClose(); };
     root.addEventListener('click', function (e) { if (e.target === root) root._gmtClose(); });
     $('[data-go]').onclick = async function () {

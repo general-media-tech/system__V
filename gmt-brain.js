@@ -741,14 +741,15 @@
     return { candidates: list, identified: j.identified || {}, notes: String(j.notes || '') };
   }
   function productImportDialog(onApply, preset) {
-    var w = document.createElement('div'); w.setAttribute('data-keep-fab', '1');
+var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
+    var w = _gmtM_SH_D04m_1.el; w.setAttribute('data-keep-fab', '1');
     /* (BRAIN-D03) نافذة استيراد المنتج كاملة الشاشة: اربطها بزرّ الرجوع الموحّد على الهاتف. */
     w.setAttribute('data-gmt-modal', '');
     /* (١٠ ت١ — ملاحظات) نفس نمط «نافذة الرابط خلف العقل»: هذه النافذة تُفتح من أزرار لوحة العقل (علي بابا · سجل المعرفة)
        ولوحةُ العقل 2147483400 فكانت تختفي تحتها. الآن فوقها (ودون نوافذ السؤال 2147483640). */
-    w.style.cssText = 'position:fixed;inset:0;z-index:2147483500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:inherit';
+    /* GMTModal supplies the overlay wrapper. */
     var inp = 'width:100%;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;box-sizing:border-box';
-    w.innerHTML = '<div style="width:100%;max-width:560px;max-height:90vh;overflow:auto;background:#fff;border-radius:22px;padding:18px;box-shadow:0 30px 80px rgba(15,18,25,.25)">' +
+    _gmtM_SH_D04m_1.body.innerHTML = '<div style="width:100%;max-width:560px;max-height:90vh;overflow:auto;background:#fff;border-radius:22px;padding:18px;box-shadow:0 30px 80px rgba(15,18,25,.25)">' +
       '<div style="display:flex;align-items:center;gap:8px"><b style="font-size:17px;flex:1">🧠 مواصفات منتج من علي بابا</b><button data-x style="border:0;background:#f1f5f9;border-radius:10px;padding:6px 12px;font:inherit;font-weight:800;cursor:pointer">إغلاق</button></div>' +
       ((preset && (preset.imageUrl || preset.name))
         ? '<div style="display:flex;gap:10px;align-items:center;border:1px solid #e2e8f0;border-radius:14px;padding:8px 10px;margin:6px 0 10px;background:#f8fafc">' +
@@ -763,7 +764,7 @@
       '<button id="pi-go" style="width:100%;background:#0f1219;color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:900;cursor:pointer">ابحث واجمع المواصفات</button>' +
       '<div id="pi-res" style="margin-top:12px"></div>' +
       '<div id="pi-cands" style="margin-top:10px"></div></div>';
-    document.body.appendChild(w);
+    
     var $ = function (id) { return w.querySelector('#' + id); }, file = null, last = null, picked = null, imgSel = [];
     /* زرّ «اعرض نتائج أختار منها» — يظهر حين لم يجد العقل شيئاً أو جاءت النتيجة من معرفته العامّة (لا من صفحة المنتج) */
     function candBtn(why) {
@@ -811,7 +812,7 @@
         list.map(function (u, i) { return '<label style="position:relative;display:block;cursor:pointer"><img src="' + h(u) + '" alt="" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#f8fafc;display:block">' +
           '<input type="checkbox" data-pi-img="' + i + '" checked style="position:absolute;top:4px;right:4px;width:18px;height:18px;margin:0"></label>'; }).join('') + '</div></div>';
     }
-    w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('[data-x]')) w.remove(); });
+    w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('[data-x]')) _gmtM_SH_D04m_1.close(); });
     $('pi-img').addEventListener('change', function () { file = this.files && this.files[0]; this.parentNode.firstChild.textContent = file ? '📷 ' + file.name.slice(0, 22) : ((preset && preset.imageUrl) ? '📷 صورة أخرى (اختياري)' : '📷 صورة المنتج'); });
     $('pi-go').addEventListener('click', async function () {
       var b = this; $('pi-err').textContent = '';
@@ -858,7 +859,7 @@
           if (imgSel.length) { var keep = imgSel.filter(function (u, i) { var cb = w.querySelector('[data-pi-img="' + i + '"]'); return !cb || cb.checked; });
             var rest = (last.images || []).filter(function (u) { return imgSel.indexOf(u) === -1; });
             last.images = keep.concat(rest); }
-          try { await onApply(last); w.remove(); } catch (e) { $('pi-err').textContent = 'تعذّر التطبيق: ' + (e.message || e); ap.disabled = false; ap.textContent = 'تطبيق على المنتج'; } });
+          try { await onApply(last); _gmtM_SH_D04m_1.close(); } catch (e) { $('pi-err').textContent = 'تعذّر التطبيق: ' + (e.message || e); ap.disabled = false; ap.textContent = 'تطبيق على المنتج'; } });
       } catch (e) { $('pi-err').textContent = e.message || String(e); }
       b.disabled = false; b.textContent = 'ابحث واجمع المواصفات';
     });
@@ -1095,21 +1096,22 @@
   function kbFind(q) { var k = kbNorm(q); var hit = kbAll().filter(function (x) { return x.k === k; })[0]; return hit || null; }
   function kbPanel() {
     var all = kbAll().slice().reverse();
-    var w = document.createElement('div'); w.setAttribute('data-keep-fab', '1');
+var _gmtM_SH_D04m_2 = GMTModal.open({ bare: true });
+    var w = _gmtM_SH_D04m_2.el; w.setAttribute('data-keep-fab', '1');
     /* (١٠ ت١ — ملاحظات) نفس نمط «نافذة الرابط خلف العقل»: هذه النافذة تُفتح من أزرار لوحة العقل (علي بابا · سجل المعرفة)
        ولوحةُ العقل 2147483400 فكانت تختفي تحتها. الآن فوقها (ودون نوافذ السؤال 2147483640). */
-    w.style.cssText = 'position:fixed;inset:0;z-index:2147483500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:inherit';
-    w.innerHTML = '<div style="width:100%;max-width:560px;max-height:86vh;overflow:auto;background:#fff;border-radius:22px;padding:18px">' +
+    /* GMTModal supplies the overlay wrapper. */
+    _gmtM_SH_D04m_2.body.innerHTML = '<div style="width:100%;max-width:560px;max-height:86vh;overflow:auto;background:#fff;border-radius:22px;padding:18px">' +
       '<div style="display:flex;gap:8px;align-items:center"><b style="flex:1;font-size:17px">📚 ما تعلّمه العقل (' + all.length + ')</b>' +
       '<button data-clear style="border:0;background:#fff1f2;color:#b91c1c;border-radius:10px;padding:6px 10px;font:inherit;font-weight:800;cursor:pointer">مسح السجلّ</button>' +
       '<button data-x style="border:0;background:#f1f5f9;border-radius:10px;padding:6px 12px;font:inherit;font-weight:800;cursor:pointer">إغلاق</button></div>' +
       '<div style="font-size:12px;color:#526077;margin:4px 0 10px">الأسئلة المتكرّرة تُجاب من هنا فوراً وبلا رصيد. البيانات الحيّة (الأسعار · المخزون · اليوم) لا تُخزَّن.</div>' +
       (all.length ? all.map(function (x) { return '<details style="border:1px solid #eef2f7;border-radius:12px;padding:8px 10px;margin:6px 0"><summary style="cursor:pointer;font-weight:800;font-size:13px">' + h(x.q) + '</summary><div style="font-size:12.5px;line-height:1.8;margin-top:6px">' + x.a + '</div></details>'; }).join('')
                   : '<div style="color:#5b6472">لا شيء بعد — كل جوابٍ من العقل يُضاف هنا.</div>') + '</div>';
-    document.body.appendChild(w);
+    
     w.addEventListener('click', function (e) {
-      if (e.target === w || e.target.closest('[data-x]')) w.remove();
-      else if (e.target.closest('[data-clear]')) { try { localStorage.removeItem(KB_KEY); } catch (_) {} w.remove(); }
+      if (e.target === w || e.target.closest('[data-x]')) _gmtM_SH_D04m_2.close();
+      else if (e.target.closest('[data-clear]')) { try { localStorage.removeItem(KB_KEY); } catch (_) {} _gmtM_SH_D04m_2.close(); }
     });
   }
 
@@ -1132,11 +1134,12 @@
   async function brainLogPanel() {
     var d = db('MAIN'); if (!d) return;
     var H = { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json', Prefer: 'return=representation' };
-    var w = document.createElement('div'); w.id = 'gb-blog'; w.setAttribute('data-gmt-modal', '');
-    w.style.cssText = 'position:fixed;inset:0;z-index:2147483300;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;direction:rtl;font-family:inherit';
-    w.innerHTML = '<div style="background:#f8fafc;border-radius:16px;width:100%;max-width:760px;padding:12px"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1;font-size:15px">📜 أسئلة ما عرف يجاوبها</b><button type="button" data-bl-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:4px 10px;font:inherit;font-weight:800;cursor:pointer">✕</button></div>' +
+var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-blog' });
+    var w = _gmtM_SH_D04m_3.el; w.id = 'gb-blog'; w.setAttribute('data-gmt-modal', '');
+    /* GMTModal supplies the overlay wrapper. */
+    _gmtM_SH_D04m_3.body.innerHTML = '<div style="background:#f8fafc;border-radius:16px;width:100%;max-width:760px;padding:12px"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1;font-size:15px">📜 أسئلة ما عرف يجاوبها</b><button type="button" data-bl-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:4px 10px;font:inherit;font-weight:800;cursor:pointer">✕</button></div>' +
       '<input type="search" data-bl-q placeholder="🔎 بحث بالسؤال أو الصفحة…" style="width:100%;box-sizing:border-box;margin-top:8px;border:1.5px solid #e5e7eb;border-radius:10px;padding:8px 10px;font:inherit"><div data-bl-body style="padding:14px;color:#64748b">⏳ عم يحمّل…</div></div>';
-    document.body.appendChild(w); w._gmtClose = function () { w.remove(); };
+     w._gmtClose = function () { _gmtM_SH_D04m_3.close(); };
     var rows = [], qq = '', tp = '';
     try { var r = await fetch(d.url + '/rest/v1/gmt_brain_log?select=*&src=in.(nf,err,llm)&reviewed=is.null&order=id.desc&limit=200', { headers: H }); rows = r.ok ? await r.json() : []; } catch (_) {}
     var SRC = { nf: ['❓ ما لقى', '#b91c1c'], err: ['⚠️ خطأ', '#b45309'], llm: ['🧠 من الذكاء', '#1f348f'] };
@@ -1165,7 +1168,7 @@
     }
     w.addEventListener('input', function (e) { if (e.target.matches('[data-bl-q]')) { qq = e.target.value; paint(); } });
     w.addEventListener('click', async function (e) {
-      var t = e.target, b; if (t === w || t.closest('[data-bl-x]')) { w.remove(); return; }
+      var t = e.target, b; if (t === w || t.closest('[data-bl-x]')) { _gmtM_SH_D04m_3.close(); return; }
       if ((b = t.closest('[data-bl-type]'))) { tp = b.getAttribute('data-bl-type') || ''; paint(); return; }
       var row = function (id) { return rows.find(function (x) { return String(x.id) === String(id); }); };
       if ((b = t.closest('[data-bl-teach]'))) { var r = row(b.getAttribute('data-bl-teach')); if (!r) return;
@@ -1356,13 +1359,13 @@
     (document.head || document.documentElement).appendChild(sc);
   }
   function openPanel(preset) {
-    var old = document.getElementById('gmt-brain-panel'); if (old) { old.remove(); }
-    var p = document.createElement('div');
+    var old = document.getElementById('gmt-brain-panel'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
+var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
+    var p = _gmtM_SH_D04m_4.el;
     p.id = 'gmt-brain-panel';
-    p.style.cssText = 'position:fixed;inset:0;z-index:2147483400;background:rgba(0,0,0,.5);backdrop-filter:blur(3px);' +
-      'display:flex;align-items:flex-end;justify-content:center;padding:0;font-family:Cairo,Tahoma,sans-serif;direction:rtl';
-    p.onclick = function (e) { if (e.target === p) p.remove(); };
-    p.innerHTML =
+    /* GMTModal supplies the overlay wrapper. */
+    p.onclick = function (e) { if (e.target === p) _gmtM_SH_D04m_4.close(); };
+    _gmtM_SH_D04m_4.body.innerHTML =
       '<div style="background:#fff;width:100%;max-width:560px;height:88vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -8px 40px rgba(0,0,0,.3)" onclick="event.stopPropagation()">' +
         '<div style="background:#0f172a;color:#fff;padding:14px 18px;display:flex;align-items:center;justify-content:space-between">' +
           '<div><div style="font-size:14px;font-weight:900">🧠 عقل النظام</div>' +
@@ -1378,10 +1381,10 @@
           '</div>' +
         '</div>' +
       '</div>';
-    document.body.appendChild(p);
+    
 
     var log = p.querySelector('#gb-log'), input = p.querySelector('#gb-in');
-    p.querySelector('#gb-x').onclick = function () { p.remove(); };
+    p.querySelector('#gb-x').onclick = function () { _gmtM_SH_D04m_4.close(); };
 
     function add(who, html, tone) {
       var d = document.createElement('div');

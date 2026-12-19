@@ -393,16 +393,17 @@
   }
   function pageName(f) { var x = global.GMTTools.find(f); return x ? x.t : f.replace('.html', '').replace(/_/g, ' '); }
   function openSearch(initial) {
-    var old = document.getElementById('gmt-tsearch'); if (old) old.remove();
-    var w = document.createElement('div'); w.id = 'gmt-tsearch'; w.setAttribute('data-keep-fab', '1');
-    w.style.cssText = 'position:fixed;inset:0;z-index:2147483450;background:rgba(15,18,25,.45);display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px;direction:rtl;font-family:inherit';
-    w.innerHTML = '<div style="width:100%;max-width:620px;background:#fff;border-radius:18px;padding:12px;box-shadow:0 30px 80px rgba(15,18,25,.25)">' +
+    var old = document.getElementById('gmt-tsearch'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
+var _gmtM_SH_D04j_10 = GMTModal.open({ bare: true, id: 'gmt-tsearch' });
+    var w = _gmtM_SH_D04j_10.el; w.id = 'gmt-tsearch'; w.setAttribute('data-keep-fab', '1');
+    /* GMTModal supplies the overlay wrapper. */
+    _gmtM_SH_D04j_10.body.innerHTML = '<div style="width:100%;max-width:620px;background:#fff;border-radius:18px;padding:12px;box-shadow:0 30px 80px rgba(15,18,25,.25)">' +
       '<div style="display:flex;gap:8px;align-items:center"><input data-ts-q placeholder="🔎 أيّ زرّ أو أداة أو إعداد… (مثلاً: تعديل فاتورة مشتريات · إنشاء عرض سعر · كلمات السرّ)" autocomplete="off" style="flex:1;border:1.5px solid #e2e8f0;border-radius:12px;padding:11px 12px;font:inherit;font-size:15px">' +
       '<button type="button" data-ts-x style="border:0;background:#f1f5f9;border-radius:10px;padding:9px 12px;font:inherit;font-weight:800;cursor:pointer">✕</button></div>' +
       '<div data-ts-res style="margin-top:8px;max-height:66vh;overflow:auto"></div>' +
       '<div style="font-size:11.5px;color:#64748b;margin-top:6px">بيلاقي كلّ الأزرار — حتى يلي جوّا النوافذ وبصفحات تانية. للأسئلة والشرح: 🧠 العقل.</div></div>';
     w.setAttribute('data-gmt-modal', '');   /* زرّ رجوع الهاتف بيسكّرها (الملحق «ح» ١ · seq B1117) */
-    document.body.appendChild(w);
+    
     var inp = w.querySelector('[data-ts-q]'), res = w.querySelector('[data-ts-res]'), items = [], sel = 0, live = liveButtons(), cur = here();
     function row(i, title, sub, tag) {
       return '<a data-ts-i="' + i + '" href="#" style="display:block;text-decoration:none;color:inherit;border-radius:12px;padding:8px 11px;margin-bottom:4px;' + (i === sel ? 'background:#fef2f2;' : 'background:#f8fafc;') + '">' +
@@ -430,7 +431,7 @@
     function go(it, newTab) {
       if (!it) return;
       if (it.k === 'tool') { if (newTab) window.open(it.x.f, '_blank'); else location.href = it.x.f; return; }
-      if (it.k === 'live') { w.remove(); flash(it.b.el, it.b.label, it.b.desc); return; }
+      if (it.k === 'live') { _gmtM_SH_D04j_10.close(); flash(it.b.el, it.b.label, it.b.desc); return; }
       var f = it.e[0], url = f + (f.indexOf('?') >= 0 ? '&' : '?') + 'gofind=' + encodeURIComponent(it.e[1]) + (it.e[2] ? '&gohint=' + encodeURIComponent(it.e[2]) : '');
       if (newTab) window.open(url, '_blank'); else location.href = url;
     }
@@ -439,10 +440,10 @@
       if (e.key === 'ArrowDown') { sel = Math.min(items.length - 1, sel + 1); draw(); e.preventDefault(); }
       else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); draw(); e.preventDefault(); }
       else if (e.key === 'Enter' && items[sel]) { e.preventDefault(); go(items[sel], e.ctrlKey || e.metaKey); }
-      else if (e.key === 'Escape') w.remove();
+      else if (e.key === 'Escape') _gmtM_SH_D04j_10.close();
     });
     w.addEventListener('click', function (e) {
-      if (e.target === w || e.target.closest('[data-ts-x]')) { w.remove(); return; }
+      if (e.target === w || e.target.closest('[data-ts-x]')) { _gmtM_SH_D04j_10.close(); return; }
       var a = e.target.closest('[data-ts-i]'); if (a) { e.preventDefault(); go(items[+a.getAttribute('data-ts-i')], e.ctrlKey || e.metaKey); }
     });
     if (initial) inp.value = initial;

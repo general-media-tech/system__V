@@ -797,10 +797,11 @@ window.GMT_INTERNAL = 1;</script>
     try { var pr = await sb('GET', '/rest/v1/gmt_settings?key=eq.user_profile_' + encodeURIComponent(u.id) + '&select=value'); var v0 = Array.isArray(pr) && pr[0] && pr[0].value; var o0 = typeof v0 === 'string' ? JSON.parse(v0) : v0; center = (o0 && o0.center) || ''; } catch (_) {}
     var F = 'width:100%;border:1px solid rgba(15,18,25,.16);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;font-weight:700;box-sizing:border-box';
     var L = 'display:block;font-size:12.5px;font-weight:900;color:#334155;margin:10px 0 4px';
-    var wrap = document.createElement('div');
+var _gmtM_SH_D04l_8 = GMTModal.open({ bare: true, id: 'u-prof' });
+    var wrap = _gmtM_SH_D04l_8.el;
     wrap.setAttribute('data-keep-fab', '1'); wrap.id = 'u-prof';
-    wrap.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(2,6,23,.45);display:grid;place-items:center;padding:16px;direction:rtl';
-    wrap.innerHTML = '<div role="dialog" aria-modal="true" aria-label="الملفّ الشخصي" style="width:100%;max-width:460px;max-height:90vh;display:flex;flex-direction:column;background:#fff;border-radius:22px;box-shadow:0 30px 80px rgba(15,18,25,.22);font-family:inherit">' +
+    /* GMTModal supplies the overlay wrapper. */
+    _gmtM_SH_D04l_8.body.innerHTML = '<div role="dialog" aria-modal="true" aria-label="الملفّ الشخصي" style="width:100%;max-width:460px;max-height:90vh;display:flex;flex-direction:column;background:#fff;border-radius:22px;box-shadow:0 30px 80px rgba(15,18,25,.22);font-family:inherit">' +
       '<div style="padding:18px 18px 4px"><div style="font-size:17px;font-weight:900">الملفّ الشخصي</div>' +
       '<div style="font-size:12.5px;color:#5b6472;margin-top:2px">فرع ' + esc(BR_NAMES[u.branch_key] || u.branch_key || '—') + ' — ما تحفظه هنا يراه المستخدم في «حسابي»، والاسمان يُطبعان على فواتيره.</div></div>' +
       '<div style="overflow:auto;padding:0 18px 6px">' +
@@ -811,7 +812,7 @@ window.GMT_INTERNAL = 1;</script>
       '</div>' +
       '<div style="display:flex;gap:8px;align-items:center;padding:14px 18px;border-top:1px solid rgba(15,18,25,.08)"><span data-pm style="flex:1;font-size:12.5px;color:#5b6472"></span>' +
       '<button class="btn ghost" data-pc type="button">إلغاء</button><button class="btn" data-ps type="button" style="background:#D5001C;color:#fff;border-color:#D5001C">حفظ</button></div></div>';
-    document.body.appendChild(wrap);
+    
     var close = function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); document.removeEventListener('keydown', esc1); };
     var esc1 = function (e) { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', esc1);
@@ -863,16 +864,17 @@ window.GMT_INTERNAL = 1;</script>
           '<span><b style="display:block;font-size:13.5px">' + esc(x.t) + '</b><small style="color:#5b6472">' + esc(x.d) + '</small></span></label>';
       }).join('');
     }).join('');
-    var wrap = document.createElement('div');
+var _gmtM_SH_D04l_9 = GMTModal.open({ bare: true });
+    var wrap = _gmtM_SH_D04l_9.el;
     wrap.setAttribute('data-keep-fab', '1');
-    wrap.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(2,6,23,.45);display:grid;place-items:center;padding:16px;direction:rtl';
-    wrap.innerHTML = '<div role="dialog" aria-modal="true" style="width:100%;max-width:560px;max-height:88vh;display:flex;flex-direction:column;background:#fff;border-radius:22px;box-shadow:0 30px 80px rgba(15,18,25,.22);font-family:inherit">' +
+    /* GMTModal supplies the overlay wrapper. */
+    _gmtM_SH_D04l_9.body.innerHTML = '<div role="dialog" aria-modal="true" style="width:100%;max-width:560px;max-height:88vh;display:flex;flex-direction:column;background:#fff;border-radius:22px;box-shadow:0 30px 80px rgba(15,18,25,.22);font-family:inherit">' +
       '<div style="padding:18px 18px 8px"><div style="font-size:17px;font-weight:900">صلاحيات «' + esc(u.display_name || u.username) + '»</div>' +
       '<div style="font-size:12.5px;color:#5b6472;margin-top:2px">أدواتُ الموظّف مفتوحةٌ له أصلاً. علّم ما تريد أن يصل إليه من أدوات الإدارة — تظهر عنده في مكانها نفسه بلا قفل.</div></div>' +
       '<div style="overflow:auto;padding:0 18px">' + html + '</div>' +
       '<div style="display:flex;gap:8px;align-items:center;padding:14px 18px;border-top:1px solid rgba(15,18,25,.08)"><span data-pm style="flex:1;font-size:12.5px;color:#5b6472"></span>' +
       '<button class="btn ghost" data-pc type="button">إلغاء</button><button class="btn" data-ps type="button" style="background:#D5001C;color:#fff;border-color:#D5001C">حفظ الصلاحيات</button></div></div>';
-    document.body.appendChild(wrap);
+    
     var close = function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); document.removeEventListener('keydown', esc1); };
     var esc1 = function (e) { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', esc1);
@@ -892,7 +894,7 @@ window.GMT_INTERNAL = 1;</script>
 })();
 </script>
 <!-- 🆕 «شو الجديد» — أخبار داخلية، لا تُحمَّل على صفحات الزبون -->
-<script src="gmt-whatsnew.js?v=20261215b222"></script>
+<script src="gmt-whatsnew.js?v=20261215b221"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

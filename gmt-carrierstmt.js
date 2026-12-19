@@ -66,17 +66,18 @@
     return { from: null, to: null };
   }
   function open(orders) {
-    var st = { company: '', per: 'all' }, old = document.getElementById('gmt-carrier'); if (old) old.remove();
-    var w = document.createElement('div'); w.id = 'gmt-carrier'; w.setAttribute('data-keep-fab', '1');
-    w.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';
+    var st = { company: '', per: 'all' }, old = document.getElementById('gmt-carrier'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
+var _gmtM_SH_D04i_6 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-carrier' });
+    var w = _gmtM_SH_D04i_6.el; w.id = 'gmt-carrier'; w.setAttribute('data-keep-fab', '1');
+    /* GMTModal supplies the overlay wrapper. */
     w.setAttribute('data-gmt-modal', '');   /* زرّ رجوع الهاتف بيسكّرها (الملحق «ح» ١ · seq B1117) */
-    document.body.appendChild(w);
+    
     var all = build(orders, {}).companies.map(function (c) { return c.name; });
     function paint() {
       var p = period(st.per), R = build(orders, { company: st.company, from: p.from, to: p.to }), T = R.totals;
       var card = function (k, v, col) { return '<div style="flex:1;min-width:120px;background:#f8fafc;border-radius:12px;padding:7px 10px"><div style="font-size:11px;color:#64748b;font-weight:800">' + k + '</div><b dir="ltr" style="font-size:15px;' + (col ? 'color:' + col : '') + '">' + v + '</b></div>'; };
       var chip = function (attr, val, label, on) { return '<button type="button" ' + attr + '="' + esc(val) + '" style="border:1.5px solid ' + (on ? '#0f1219' : '#e5e7eb') + ';background:' + (on ? '#0f1219' : '#fff') + ';color:' + (on ? '#fff' : '#0f1219') + ';border-radius:99px;padding:5px 11px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">' + esc(label) + '</button>'; };
-      w.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:900px;padding:14px">' +
+      _gmtM_SH_D04i_6.body.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:900px;padding:14px">' +
         '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:16px">📑 كشف شركات الشحن</b><button type="button" data-cs-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:5px 10px;font:inherit;font-weight:800;cursor:pointer">✕</button></div>' +
         '<div style="font-size:12px;color:#64748b;margin:2px 0 8px">«شو عند الشركة إلنا؟» — قراءة فقط، ما بيغيّر شي. قارنه بكشف الشركة · <b>اضغط أيّ سطر بيفتحلك الأوردر</b>.</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap">' + chip('data-cs-co', '', 'كلّ الشركات', !st.company) + all.map(function (n) { return chip('data-cs-co', n, n, st.company === n); }).join('') + '</div>' +
@@ -94,10 +95,10 @@
       w._R = R;
     }
     w.addEventListener('click', function (e) {
-      if (e.target === w || e.target.closest('[data-cs-x]')) { w.remove(); return; }
+      if (e.target === w || e.target.closest('[data-cs-x]')) { _gmtM_SH_D04i_6.close(); return; }
       var b;
       /* (ORD-S2 · seq B1267 «كلّ رقم بالكشف بينضغط» متل سات · نُفّذ B1275) السطر ⇐ بطاقة الأوردر نفسها */
-      if ((b = e.target.closest('[data-cs-row]'))) { var oid = b.getAttribute('data-cs-row'); w.remove();
+      if ((b = e.target.closest('[data-cs-row]'))) { var oid = b.getAttribute('data-cs-row'); _gmtM_SH_D04i_6.close();
         if (typeof g.gmtFocusOrder === 'function') g.gmtFocusOrder(oid); else location.href = 'orders.html?order=' + encodeURIComponent(oid); return; }
       if ((b = e.target.closest('[data-cs-co]'))) { st.company = b.getAttribute('data-cs-co'); paint(); return; }
       if ((b = e.target.closest('[data-cs-per]'))) { st.per = b.getAttribute('data-cs-per'); paint(); return; }

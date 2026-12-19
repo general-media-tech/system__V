@@ -33,13 +33,14 @@
   function list(scope) { var s = st(scope); return { undo: s.undo.map(function (e) { return { label: e.label, at: e.at, risky: e.risky }; }), redo: s.redo.map(function (e) { return { label: e.label, at: e.at }; }) }; }
   function clear(scope) { S[scope || 'default'] = { undo: [], redo: [] }; persist(scope || 'default'); }
   function panel(scope) {
-    var L = list(scope), w = document.createElement('div'); w.setAttribute('data-gmt-modal', ''); w.id = 'gmt-undo-panel';
-    w.style.cssText = 'position:fixed;inset:0;z-index:2147483200;background:rgba(15,18,25,.5);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;font-family:inherit';
-    w.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:14px"><div style="display:flex;align-items:center"><b style="flex:1">↶ آخر العمليات</b><button type="button" data-x style="border:0;background:#f1f5f9;border-radius:10px;padding:6px 10px;font:inherit;cursor:pointer">✕ إغلاق</button></div>' +
+var _gmtM_SH_D04j_15 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-undo-panel' });
+    var L = list(scope), w = _gmtM_SH_D04j_15.el; w.setAttribute('data-gmt-modal', ''); w.id = 'gmt-undo-panel';
+    /* GMTModal supplies the overlay wrapper. */
+    _gmtM_SH_D04j_15.body.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:14px"><div style="display:flex;align-items:center"><b style="flex:1">↶ آخر العمليات</b><button type="button" data-x style="border:0;background:#f1f5f9;border-radius:10px;padding:6px 10px;font:inherit;cursor:pointer">✕ إغلاق</button></div>' +
       (L.undo.length ? L.undo.slice().reverse().map(function (e, i) { return '<div style="padding:8px 0;border-top:1px solid #eef0f3;display:flex;gap:8px;align-items:center"><span style="flex:1">' + String(e.label).replace(/</g, '&lt;') + (e.risky ? ' ⚠️' : '') + '</span>' + (i === 0 ? '<button type="button" data-undo style="border:0;background:#D5001C;color:#fff;border-radius:9px;padding:5px 10px;font:inherit;cursor:pointer">↶ تراجع</button>' : '') + '</div>'; }).join('') : '<div style="padding:14px;text-align:center;color:#64748b">ما في عمليات للتراجع</div>') + '</div>';
-    w._gmtClose = function () { w.remove(); };
-    w.addEventListener('click', function (ev) { if (ev.target === w || ev.target.closest('[data-x]')) { w.remove(); return; } if (ev.target.closest('[data-undo]')) { run(scope, 'undo').then(function () { w.remove(); }); } });
-    document.body.appendChild(w); return w;
+    w._gmtClose = function () { _gmtM_SH_D04j_15.close(); };
+    w.addEventListener('click', function (ev) { if (ev.target === w || ev.target.closest('[data-x]')) { _gmtM_SH_D04j_15.close(); return; } if (ev.target.closest('[data-undo]')) { run(scope, 'undo').then(function () { _gmtM_SH_D04j_15.close(); }); } });
+     return w;
   }
   var keysBound = false;
   function bindKeys(scopeFn) {

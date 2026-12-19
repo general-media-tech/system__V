@@ -22,12 +22,13 @@
   }
   async function open(o) {
     o = o || {}; if (!isAdmin()) return null;
-    var w = document.createElement('div'); w.id = 'gmt-logpanel'; w.setAttribute('data-gmt-modal', '');
-    w.style.cssText = 'position:fixed;inset:0;z-index:2147483250;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;direction:rtl;font-family:inherit';
-    w.innerHTML = '<div style="background:#f8fafc;border-radius:16px;width:100%;max-width:640px;padding:12px"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">📜 ' + esc(o.title || 'سجلّ هالأداة') + '</b><button type="button" data-lp-x style="border:0;background:#e5e7eb;border-radius:10px;padding:6px 12px;font:inherit;font-weight:800;cursor:pointer">→ رجوع</button></div><div data-lp-body style="margin-top:8px"><div style="padding:14px;text-align:center;color:#64748b">جارٍ القراءة…</div></div></div>';
-    w._gmtClose = function () { w.remove(); };
-    w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('[data-lp-x]')) w.remove(); });
-    document.body.appendChild(w);
+var _gmtM_SH_D04j_14 = GMTModal.open({ bare: true, id: 'gmt-logpanel' });
+    var w = _gmtM_SH_D04j_14.el; w.id = 'gmt-logpanel'; w.setAttribute('data-gmt-modal', '');
+    /* GMTModal supplies the overlay wrapper. */
+    _gmtM_SH_D04j_14.body.innerHTML = '<div style="background:#f8fafc;border-radius:16px;width:100%;max-width:640px;padding:12px"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">📜 ' + esc(o.title || 'سجلّ هالأداة') + '</b><button type="button" data-lp-x style="border:0;background:#e5e7eb;border-radius:10px;padding:6px 12px;font:inherit;font-weight:800;cursor:pointer">→ رجوع</button></div><div data-lp-body style="margin-top:8px"><div style="padding:14px;text-align:center;color:#64748b">جارٍ القراءة…</div></div></div>';
+    w._gmtClose = function () { _gmtM_SH_D04j_14.close(); };
+    w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('[data-lp-x]')) _gmtM_SH_D04j_14.close(); });
+    
     var rows = await fetchRows(o), b = w.querySelector('[data-lp-body]');
     rows.sort(function (a, c) { return String(c.at || '').localeCompare(String(a.at || '')); });
     b.innerHTML = rows.length ? rows.map(function (r) {

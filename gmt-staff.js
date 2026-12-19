@@ -3348,19 +3348,20 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
   /* ══════════ اللوحة ══════════ */
   function open() {
     let ov = document.getElementById('intg-ov');
-    if (ov) ov.remove();
-    ov = document.createElement('div');
+    if (ov) { if (ov._gmtClose) ov._gmtClose(); else ov.remove(); }
+var _gmtM_SH_D04n_5 = GMTModal.open({ bare: true, dismissible: false, id: 'intg-ov' });
+    ov = _gmtM_SH_D04n_5.el;
     ov.id = 'intg-ov';
-    ov.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.65);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto;';
-    ov.innerHTML = `<div style="background:#fff;border-radius:18px;max-width:780px;width:100%;margin:auto;font-family:'Cairo',sans-serif;direction:rtl;overflow:hidden;">
+    /* GMTModal supplies the overlay wrapper. */
+    _gmtM_SH_D04n_5.body.innerHTML = `<div style="background:#fff;border-radius:18px;max-width:780px;width:100%;margin:auto;font-family:'Cairo',sans-serif;direction:rtl;overflow:hidden;">
       <div style="background:linear-gradient(135deg,#1a1a1a,#2a1215);color:#fff;padding:14px 18px;border-bottom:3px solid #D5001C;display:flex;align-items:center;gap:10px;">
         <div style="flex:1;"><div style="font-size:16px;font-weight:900;">🔗 تدقيق الفواتير والجرد</div>
         <div style="font-size:11px;color:#cbd5e1;">كل قطعة بالجرد لها فاتورة · كل بند فاتورة له قطعة · لا فواتير مكررة</div></div>
-        <button onclick="document.getElementById('intg-ov').remove()" style="background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:9px;padding:7px 12px;font-weight:800;font-family:inherit;cursor:pointer;">إغلاق</button>
+        <button onclick="_gmtM_SH_D04n_5.close()" style="background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:9px;padding:7px 12px;font-weight:800;font-family:inherit;cursor:pointer;">إغلاق</button>
       </div>
       <div id="intg-body" style="padding:18px;"><div style="text-align:center;padding:30px;color:#5b6472;font-weight:800;font-size:13px;">⏳ جارٍ الفحص…</div></div>
     </div>`;
-    document.body.appendChild(ov);
+    
     audit().then(render).catch((e) => {
       document.getElementById('intg-body').innerHTML = `<div style="color:#dc2626;font-weight:800;font-size:13px;">تعذّر الفحص: ${esc(e.message)}</div>`;
     });
@@ -3869,17 +3870,18 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     // قائمة الكاشيرين لهذا الفرع (من العمولات)
     const cashiers = Array.from(new Set((window.allComm || []).filter((c) => c.branch_key === S.branchKey && c.cashier_name).map((c) => c.cashier_name)));
 
-    const ov = document.getElementById('settl-ov') || document.createElement('div');
+var _gmtM_SH_D04o_1 = GMTModal.open({ bare: true, dismissible: false, id: 'settl-ov' });
+    const ov = _gmtM_SH_D04o_1.el;
     ov.id = 'settl-ov';
-    ov.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto;';
-    ov.innerHTML = `
+    /* GMTModal supplies the overlay wrapper. */
+    _gmtM_SH_D04o_1.body.innerHTML = `
       <div style="background:#fff;border-radius:18px;max-width:760px;width:100%;margin:auto;font-family:'Cairo',sans-serif;direction:rtl;overflow:hidden;">
         <div style="background:linear-gradient(135deg,#1a1a1a,#2a1215);color:#fff;padding:14px 18px;border-bottom:3px solid #D5001C;display:flex;align-items:center;gap:10px;">
           <div style="flex:1;">
             <div style="font-size:16px;font-weight:900;">🧾 الحساب الجاري — ${esc(b.display_name)}</div>
             <div style="font-size:11px;color:#cbd5e1;">كل عملية تُسجَّل برقم — ولا عمولة تُدفع مرتين</div>
           </div>
-          <button onclick="document.getElementById('settl-ov').remove()" style="background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:9px;padding:7px 12px;font-weight:800;font-family:inherit;cursor:pointer;">إغلاق</button>
+          <button onclick="_gmtM_SH_D04o_1.close()" style="background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:9px;padding:7px 12px;font-weight:800;font-family:inherit;cursor:pointer;">إغلاق</button>
         </div>
 
         <div style="padding:16px;">
@@ -3973,7 +3975,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
           </div>
         </div>
       </div>`;
-    if (!ov.parentNode) document.body.appendChild(ov);
+    if (!ov.parentNode) 
     try { wireSent(ov); } catch (_) {}
     try { ov.querySelectorAll('[data-rev]').forEach((b) => { b.onclick = () => reverseMove(b.dataset.rev); }); } catch (_) {}
 
@@ -4040,7 +4042,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
         <input type="text" id="st-note" placeholder="مثال: تسوية شهر تموز — سُلّمت نقداً" style="width:100%;border:1.5px solid #e5e7eb;border-radius:10px;padding:9px;font-family:inherit;font-size:12px;margin:4px 0 12px;">
         <div style="display:flex;gap:8px;">
           <button id="st-go" style="flex:2;background:linear-gradient(135deg,#D5001C,#8a000d);color:#fff;border:none;border-radius:10px;padding:12px;font-family:inherit;font-weight:900;font-size:13px;cursor:pointer;">✅ اعتماد التسوية وختم الفواتير</button>
-          <button onclick="document.getElementById('st-dlg').remove()" style="flex:1;background:#f3f4f6;color:#374151;border:none;border-radius:10px;padding:12px;font-family:inherit;font-weight:800;cursor:pointer;">إلغاء</button>
+          <button onclick="document.getElementById('st-dlg')._gmtClose()" style="flex:1;background:#f3f4f6;color:#374151;border:none;border-radius:10px;padding:12px;font-family:inherit;font-weight:800;cursor:pointer;">إلغاء</button>
         </div>
       </div>`;
     dialog(html);
@@ -4109,7 +4111,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
           (window.allComm = window.allComm || []).push(restRow);
         }
         (window.allComm || []).forEach((c) => { if (stampIds.map(String).includes(String(c.id))) { c.paid = true; c.settlement_id = rec.id; } });
-        document.getElementById('st-dlg')?.remove();
+        (function (old) { if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); } })(document.getElementById('st-dlg')); 
         await say('✅ اعتُمدت التسوية ' + rec.settlement_no + '\nالمدفوع: ' + money(pay) + (d.owed - pay > 0.01 ? '\nالباقي بذمتك له: ' + money(r2(d.owed - pay)) + ' (يظهر بالتسوية القادمة)' : '\nخالص بالكامل ✓'));
         render();
       } catch (e) { await say('تعذّرت التسوية: ' + e.message); }
@@ -4322,7 +4324,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     };
     ['cp-month', 'cp-from', 'cp-to'].forEach((id) => { const el = $(id); if (el) el.onchange = el.oninput = upd; });
     upd();
-    $('cp-x').onclick = () => $('st-dlg')?.remove();
+    $('cp-x').onclick = () => $('st-dlg')?._gmtClose();
     $('cp-share').onclick = async () => {
       const txt = $('cp-sum').textContent;
       try { if (navigator.share) { await navigator.share({ text: txt }); return; } } catch (_) {}
@@ -4344,7 +4346,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
           owed_after: r2(cp.approved + cp.negative), invoice_count: P.invoices, note: summaryText(b, P, kind).split('\n').slice(1).join(' · '), created_by: 'admin', snapshot: { summary: P } });
         if (kind === 'month') await loadLocks(S.branchKey);
         try { window.GMTAudit && GMTAudit.log && GMTAudit.log({ action: 'pos_' + kd, target: S.branchKey, detail: rec.settlement_no + ' · ' + P.from + '→' + P.to }); } catch (_) {}
-        $('st-dlg')?.remove();
+        $('st-dlg')?._gmtClose();
         await say('✅ ' + (kind === 'month' ? 'انقفل الشهر ' : 'انسجّل التقفيل ') + rec.settlement_no);
         render();
       } catch (e) { $('cp-err').textContent = (e && e.message) || String(e); btn.disabled = false; }
@@ -4404,7 +4406,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     dialog(html);
     const $ = (id) => document.getElementById(id);
     $('wd-rec').value = r2(W.received).toFixed(2);
-    $('wd-x').onclick = () => $('st-dlg')?.remove();
+    $('wd-x').onclick = () => $('st-dlg')?._gmtClose();
     let P = null;
     const CASE = { full: 'سحب كامل', net: 'سحب ناقص العمولة', partial: 'سحب جزئي — الباقي بيضلّ بالصندوق', advance: 'سحب لقدّام (أكتر من الموجود)', advance_pocket: 'سحب لقدّام من جيب الموظّف', none: 'ما في سحب' };
     const upd = () => {
@@ -4435,7 +4437,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     upd();
     $('wd-go').onclick = async () => {
       if (S.busy || !P || !P.ok) return;
-      if (P.caseId === 'none') { $('st-dlg')?.remove(); return; }
+      if (P.caseId === 'none') { $('st-dlg')?._gmtClose(); return; }
       S.busy = true;
       const btn = $('wd-go'); btn.disabled = true; btn.textContent = 'جارٍ التسجيل…';
       const done = [];
@@ -4443,11 +4445,11 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
         /* (ج) أدمنين بنفس الوقت: إعادة قراءة حركات الصندوق من الخادم قبل الكتابة */
         const fresh = await window.sb('GET', `/rest/v1/branch_transfers?branch_key=eq.${encodeURIComponent(S.branchKey)}&select=*`);
         if (Array.isArray(fresh)) {
-          if (SENT) { const f0 = fresh.find((t) => String(t.id) === String(SENT.id)); if (!f0 || f0.status !== 'pending') { $('st-dlg')?.remove(); S.busy = false; window.allTransfers = (window.allTransfers || []).filter((t) => t.branch_key !== S.branchKey).concat(fresh); await say('هالتحويل انأكّد أو انرفض من جهاز تاني'); render(); return; } }
+          if (SENT) { const f0 = fresh.find((t) => String(t.id) === String(SENT.id)); if (!f0 || f0.status !== 'pending') { $('st-dlg')?._gmtClose(); S.busy = false; window.allTransfers = (window.allTransfers || []).filter((t) => t.branch_key !== S.branchKey).concat(fresh); await say('هالتحويل انأكّد أو انرفض من جهاز تاني'); render(); return; } }
           const now = boxState(S.branchKey, exSent(fresh));
           if (Math.abs(now.balance - box.balance) > 0.01) {
             window.allTransfers = (window.allTransfers || []).filter((t) => t.branch_key !== S.branchKey).concat(fresh);
-            $('st-dlg')?.remove(); S.busy = false;
+            $('st-dlg')?._gmtClose(); S.busy = false;
             await say('تغيّر الصندوق من جهاز تاني (' + money(box.balance) + ' ⇐ ' + money(now.balance) + ') — راجع المعاينة من جديد');
             render(); return doWithdraw(prefill);
           }
@@ -4507,7 +4509,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
           SENT.status = 'cancelled';
         }
         try { window.GMTAudit && GMTAudit.log && GMTAudit.log({ action: 'pos_withdraw', target: S.branchKey, detail: rec.settlement_no + ' · ' + P.caseId + ' · ' + money(W.received) }); } catch (_) {}
-        $('st-dlg')?.remove();
+        $('st-dlg')?._gmtClose();
         await say('✅ انسجّل ' + rec.settlement_no + '\n' + (CASE[P.caseId] || '') + '\nالواصل: ' + money(W.received) + '\nالصندوق بعدها: ' + money(P.after.balance) + '\nعمولاته بذمّتك: ' + money(P.after.owed));
         render();
       } catch (e) {
@@ -4542,13 +4544,14 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
   }
 
   function dialog(html) {
-    document.getElementById('st-dlg')?.remove();
-    const d = document.createElement('div');
+    (function (old) { if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); } })(document.getElementById('st-dlg')); 
+var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dlg' });
+    const d = _gmtM_SH_D04o_2.el;
     d.id = 'st-dlg';
-    d.setAttribute('data-gmt-modal', '');
-    d.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;';
-    d.innerHTML = `<div style="background:#fff;border-radius:16px;padding:16px;max-width:420px;width:100%;">${html}</div>`;
-    document.body.appendChild(d);
+    d.setAttribute('data-gmt-modal', ''); d._gmtClose = function () { _gmtM_SH_D04o_2.close(); };
+    /* GMTModal supplies the overlay wrapper. */
+    _gmtM_SH_D04o_2.body.innerHTML = `<div style="background:#fff;border-radius:16px;padding:16px;max-width:420px;width:100%;">${html}</div>`;
+    
   }
 
   /* ══ الدالة الموحّدة: أي دفع عمولة بالنظام كله يمر من هنا ويُختم ══
@@ -4781,7 +4784,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     const R = statementRows(S.branchKey, S.cashier);
     dialog('<div data-stmt-host></div>');
     const host = document.querySelector('#st-dlg [data-stmt-host]') || document.querySelector('[data-stmt-host]');
-    statementMount(host, R, 'كشف حساب ' + (b.display_name || S.branchKey) + (S.cashier ? ' · ' + S.cashier : ' · كلّ الموظّفين'), {}, () => { document.getElementById('st-dlg')?.remove(); render(); });
+    statementMount(host, R, 'كشف حساب ' + (b.display_name || S.branchKey) + (S.cashier ? ' · ' + S.cashier : ' · كلّ الموظّفين'), {}, () => { (function (old) { if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); } })(document.getElementById('st-dlg'));  render(); });
   }
   window.GMTSettlements = { open, statement, statementRows, statementCore, statementMonth, weekOf, statementHtml, statementMount, statementPrint, monthName, doSettle, doWithdraw, paySingle, compute, stampPay, rejectSent, sentRows, reverseMove, closePeriod, periodSummary, loadLocks };
 
@@ -6924,9 +6927,10 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
   }
 
   function openReport() {
-    const ov = document.createElement('div');
-    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483002;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Cairo,Arial,sans-serif;direction:rtl;';
-    ov.innerHTML =
+var _gmtM_SH_D04o_3 = GMTModal.open({ bare: true, dismissible: false });
+    const ov = _gmtM_SH_D04o_3.el;
+    /* GMTModal supplies the overlay wrapper. */
+    _gmtM_SH_D04o_3.body.innerHTML =
       '<div style="background:#161a22;color:#e7e9ee;border:1px solid #2a3040;border-radius:16px;max-width:620px;width:100%;max-height:86vh;display:flex;flex-direction:column;padding:16px;">' +
       `<div style="font-weight:900;font-size:15px;margin-bottom:3px;">🎓 تقرير الجلسة التدريبية</div>` +
       `<div style="font-size:11px;color:#9aa3b2;font-weight:700;margin-bottom:9px;line-height:1.7;">محاكاة: <b>${stat.writes}</b> عملية · <b>${stat.sent}</b> إشعار موسوم · <b>${stat.blocked}</b> محتجَز · <b>${stat.errors}</b> خطأ. لا شيء وصل للقاعدة ولا نقص من المخزون · رسائل تيليغرام وصلت بختم «تدريبية».</div>` +
@@ -6935,10 +6939,10 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       '<button id="gts-copy" style="flex:1;background:#D5001C;color:#fff;border:none;border-radius:10px;padding:11px;font-weight:900;font-family:inherit;cursor:pointer;">📋 نسخ التقرير</button>' +
       '<button id="gts-close" style="background:#232936;color:#c6ccd8;border:none;border-radius:10px;padding:11px 14px;font-weight:800;font-family:inherit;cursor:pointer;">إغلاق</button>' +
       '</div></div>';
-    document.body.appendChild(ov);
+    
     const ta = ov.querySelector('#gts-ta');
     ta.value = buildReport();
-    ov.querySelector('#gts-close').onclick = () => ov.remove();
+    ov.querySelector('#gts-close').onclick = () => _gmtM_SH_D04o_3.close();
     ov.querySelector('#gts-copy').onclick = async () => {
       try { await navigator.clipboard.writeText(ta.value); } catch (_) { ta.select(); try { document.execCommand('copy'); } catch (_) {} }
       ov.querySelector('#gts-copy').textContent = '✓ نُسخ';
@@ -7021,18 +7025,19 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
   function open() {
     var id = pid(); var L = id && LISTS[id];
     if (!L) { alert('لا قائمة فحص لهذه الصفحة.'); return; }
-    var ov = document.getElementById('gmt-cl-ov') || document.createElement('div');
-    ov.id = 'gmt-cl-ov';
-    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100000;display:flex;align-items:center;justify-content:center;padding:14px;font-family:Cairo,sans-serif;';
+var _gmtM_SH_D04o_4 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-cl-ov' });
+    var ov = _gmtM_SH_D04o_4.el;
+    ov.id = 'gmt-cl-ov'; ov._gmtClose = function () { _gmtM_SH_D04o_4.close(); };
+    /* GMTModal supplies the overlay wrapper. */
     var rows = L.test.map(function (t, i) { return '<label style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-bottom:1px solid #f1f5f9;font-size:13px;cursor:pointer;"><input type="checkbox" style="margin-top:3px;"><span>' + t + '</span></label>'; }).join('');
     var neu = (L.neu && L.neu.length) ? '<div style="margin-top:10px;padding:10px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;font-size:12px;"><b>✨ ميزات جديدة تستحقّ الفحص:</b><br>' + L.neu.map(function (x) { return '• ' + x; }).join('<br>') + '</div>' : '';
-    ov.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:440px;width:100%;max-height:85vh;overflow:auto;padding:18px;" onclick="event.stopPropagation()">'
+    _gmtM_SH_D04o_4.body.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:440px;width:100%;max-height:85vh;overflow:auto;padding:18px;" onclick="event.stopPropagation()">'
       + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div style="font-weight:900;font-size:16px;">📋 قائمة فحص: ' + L.title + '</div>'
-      + '<button onclick="document.getElementById(\'gmt-cl-ov\').remove()" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:4px 12px;font-weight:800;cursor:pointer;">إغلاق</button></div>'
+      + '<button onclick="document.getElementById(\'gmt-cl-ov\')._gmtClose()" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:4px 12px;font-weight:800;cursor:pointer;">إغلاق</button></div>'
       + '<div style="font-size:11.5px;color:#526077;margin-bottom:8px;">جرّب كل بند وتأكّد أنه يعمل. (تعوّض عن التعليم التفاعلي.)</div>'
       + '<div style="border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">' + rows + '</div>' + neu + '</div>';
-    ov.onclick = function () { ov.remove(); };
-    document.body.appendChild(ov);
+    ov.onclick = function () { _gmtM_SH_D04o_4.close(); };
+    
   }
   function mount() {
     if (!window._devToolsAllowed()) return;                 // [OWN-STAFF-UI]

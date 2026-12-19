@@ -165,12 +165,12 @@
             return null;
         }
 
-        var host = document.createElement('div');
+var _gmtM_SH_D04i_7 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-o2i' });
+        var host = _gmtM_SH_D04i_7.el;
         host.id = 'gmt-o2i';
         host.setAttribute('dir', 'rtl');
-        host.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(15,20,30,.55);' +
-            'display:flex;align-items:flex-end;justify-content:center;font-family:Cairo,system-ui,sans-serif';
-        host.innerHTML =
+        /* GMTModal supplies the overlay wrapper. */
+        _gmtM_SH_D04i_7.body.innerHTML =
             '<div style="background:#fff;width:100%;max-width:620px;max-height:92vh;display:flex;flex-direction:column;' +
                  'border-radius:18px 18px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.3)">' +
               '<div style="padding:13px 16px;border-bottom:1px solid #eef0f4;display:flex;align-items:center;gap:10px">' +
@@ -185,7 +185,7 @@
               '<div data-part="foot" style="padding:12px;border-top:1px solid #eef0f4;display:grid;grid-template-columns:2fr 1fr;gap:8px"></div>' +
             '</div>';
         host.setAttribute('data-gmt-modal', '');   /* زرّ رجوع الهاتف بيسكّرها (الملحق «ح» ١ · seq B1117) */
-        document.body.appendChild(host);
+        
 
         var listEl = host.querySelector('[data-part="list"]');
         var footEl = host.querySelector('[data-part="foot"]');

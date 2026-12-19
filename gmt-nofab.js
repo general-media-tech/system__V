@@ -122,21 +122,22 @@
     return out;
   }
   function openTools() {
-    var old = doc.getElementById('gmt-tools-sheet'); if (old) { old.remove(); return; }
+    var old = doc.getElementById('gmt-tools-sheet'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); return; }
     var list = tools(); if (!list.length) return;
-    var w = doc.createElement('div'); w.id = 'gmt-tools-sheet'; w.setAttribute('data-keep-fab', '1');
-    w.style.cssText = 'position:fixed;inset:0;z-index:2147482500;background:rgba(15,18,25,.35);display:flex;align-items:flex-start;justify-content:flex-end;padding:56px 10px 10px;direction:rtl;font-family:Cairo,system-ui,Tahoma,sans-serif';
-    w.innerHTML = '<div style="background:#fff;border:1px solid rgba(15,18,25,.08);border-radius:16px;box-shadow:0 18px 50px rgba(15,18,25,.2);width:min(300px,100%);padding:8px">' +
+var _gmtM_SH_D04j_13 = GMTModal.open({ bare: true, id: 'gmt-tools-sheet' });
+    var w = _gmtM_SH_D04j_13.el; w.id = 'gmt-tools-sheet'; w.setAttribute('data-keep-fab', '1');
+    /* GMTModal supplies the overlay wrapper. */
+    _gmtM_SH_D04j_13.body.innerHTML = '<div style="background:#fff;border:1px solid rgba(15,18,25,.08);border-radius:16px;box-shadow:0 18px 50px rgba(15,18,25,.2);width:min(300px,100%);padding:8px">' +
       '<div style="font-size:12px;font-weight:900;color:#5b6472;padding:6px 10px 8px">🧰 أدوات هذه الصفحة</div>' +
       list.map(function (t, k) { return '<button data-k="' + k + '" style="display:block;width:100%;text-align:right;border:0;background:#fff;border-radius:11px;padding:10px 12px;font:inherit;font-size:13.5px;font-weight:800;color:#0f1219;cursor:pointer">' + t.label.replace(/[<>&]/g, '') + '</button>'; }).join('') +
       '</div>';
     w.addEventListener('click', function (e) {
-      if (e.target === w) { w.remove(); return; }
+      if (e.target === w) { _gmtM_SH_D04j_13.close(); return; }
       var b = e.target.closest && e.target.closest('[data-k]'); if (!b) return;
-      var t = list[+b.getAttribute('data-k')]; w.remove();
+      var t = list[+b.getAttribute('data-k')]; _gmtM_SH_D04j_13.close();
       try { t.el.click(); } catch (_) {}
     });
-    doc.body.appendChild(w);
+    
   }
   function mountTools() {
     var bar = doc.getElementById('gmt-refresh-bar'); if (!bar) return;

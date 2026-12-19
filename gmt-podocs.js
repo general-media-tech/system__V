@@ -137,12 +137,13 @@
   var BTN = 'border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:5px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer';
   function panel(o) {
     o = o || {};
-    var old = document.querySelector('[data-podocs]'); if (old) old.remove();
-    var w = document.createElement('div'); w.setAttribute('data-podocs', '');
-    w.style.cssText = 'position:fixed;inset:0;z-index:9750;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto';
+    var old = document.querySelector('[data-podocs]'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
+var _gmtM_SH_D04i_1 = GMTModal.open({ bare: true, dismissible: false });
+    var w = _gmtM_SH_D04i_1.el; w.setAttribute('data-podocs', '');
+    /* GMTModal supplies the overlay wrapper. */
     var box = document.createElement('div'); box.dir = 'rtl';
     box.style.cssText = 'background:#fff;border-radius:16px;padding:14px;width:100%;max-width:640px;box-shadow:0 20px 60px rgba(0,0,0,.25);font-family:inherit';
-    w.appendChild(box); w.setAttribute('data-gmt-modal', ''); document.body.appendChild(w);
+    _gmtM_SH_D04i_1.body.appendChild(box); w.setAttribute('data-gmt-modal', ''); 
     var docs = [], pend = [], busy = false, showVoid = false, done = [];   /* done = (B1104) ملفات انرفعت هلّق وإلها إجراء (باكينج/بيان ⇐ الكلفة الواصلة) */
     var meta = o.shipment_id ? { shipment_id: o.shipment_id } : { invoice_id: o.invoice_id };
     function paint() {
@@ -180,10 +181,10 @@
     async function refresh() { try { docs = await list(meta); } catch (e) { toast('تعذّر تحميل المستندات: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); } paint(); }
     w.addEventListener('click', async function (e) {
       var t = e.target;
-      if (t === w || t.closest('[data-pd-x]')) { w.remove(); if (o.onClose) o.onClose(); return; }
+      if (t === w || t.closest('[data-pd-x]')) { _gmtM_SH_D04i_1.close(); if (o.onClose) o.onClose(); return; }
       var u = t.closest('[data-pd-unpend]'); if (u) { e.preventDefault(); pend.splice(+u.getAttribute('data-pd-unpend'), 1); paint(); return; }
       if (t.closest('[data-pd-showvoid]')) { showVoid = !showVoid; paint(); return; }
-      var ac = t.closest('[data-pd-act]'); if (ac) { var ix = ac.getAttribute('data-pd-act').split(':'), dd = done[+ix[0]], aa = dd && dd.acts[+ix[1]]; if (aa) { w.remove(); try { aa.run(); } catch (er) { toast(er.message, 'err'); } } return; }
+      var ac = t.closest('[data-pd-act]'); if (ac) { var ix = ac.getAttribute('data-pd-act').split(':'), dd = done[+ix[0]], aa = dd && dd.acts[+ix[1]]; if (aa) { _gmtM_SH_D04i_1.close(); try { aa.run(); } catch (er) { toast(er.message, 'err'); } } return; }
       if (t.closest('[data-pd-up]') && !busy) {
         busy = true; paint(); var ok = 0, errs = [];
         for (var i = 0; i < pend.length; i++) { try { await upload(pend[i].file, Object.assign({ kind: pend[i].kind }, meta)); ok++; var acts = o.actionsFor ? (o.actionsFor(pend[i].file, pend[i].kind) || []) : []; if (acts.length) done.push({ file: pend[i].file, kind: pend[i].kind, acts: acts }); } catch (er) { errs.push(er.message); } }

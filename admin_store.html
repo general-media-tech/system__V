@@ -3236,12 +3236,13 @@ function mergeSuggestions(){
 const _MG_FIELDS=[['name','الاسم'],['short_name','الاسم المختصر'],['price','السعر'],['stock','المخزون'],['barcode','الباركود'],['inv_id','منتج الجرد'],['video_url','الفيديو'],['description','الوصف']];
 let _mg=null;
 function openMergeProducts(aId,bId){
-    let w=document.getElementById('merge-modal'); if(w) w.remove();
-    w=document.createElement('div'); w.id='merge-modal'; w.setAttribute('role','dialog'); w.setAttribute('aria-modal','true'); w.dir='rtl';
-    w.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;font-family:Tajawal,Cairo,sans-serif';
+    let w=document.getElementById('merge-modal'); if(w) { if(w._gmtClose) w._gmtClose(); else w.remove(); }
+var _gmtM_SH_D04l_10 = GMTModal.open({ bare: true, id: 'merge-modal' });
+    w = _gmtM_SH_D04l_10.el; w.id='merge-modal'; w.setAttribute('role','dialog'); w.setAttribute('aria-modal','true'); w.dir='rtl';
+    /* GMTModal supplies the overlay wrapper. */
     const opts=adminData.products.slice().sort((x,y)=>String(x.name||'').localeCompare(String(y.name||''),'ar')).map(p=>`<option value="${_mgEsc(p.id)}">${_mgEsc(p.name||p.id)}${p.price!=null?' · $'+_mgEsc(p.price):''}</option>`).join('');
     const sug=mergeSuggestions();
-    w.innerHTML=`<div style="background:#fff;border-radius:16px;width:100%;max-width:720px;max-height:100%;overflow:auto;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.3)">
+    _gmtM_SH_D04l_10.body.innerHTML =`<div style="background:#fff;border-radius:16px;width:100%;max-width:720px;max-height:100%;overflow:auto;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.3)">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><b style="font-size:17px">🔗 دمج منتجين مكرّرين</b><button type="button" data-mg-x style="border:0;background:#f3f4f6;border-radius:10px;padding:6px 12px;font-weight:800;cursor:pointer">✕</button></div>
       <p style="font-size:12px;color:#4b5563;line-height:1.7;margin:0 0 10px">يبقى المنتج <b>(أ)</b> برقمه (روابط الجرد والطلبات عليه)، وتنتقل إليه صور <b>(ب)</b> ومواصفاته وأقسامه، وتختار من كلّ حقلٍ مختلف القيمة التي تبقى — ثمّ يُحذف (ب).</p>
       ${sug.length?`<div style="margin-bottom:10px"><div style="font-size:12px;font-weight:800;color:#9a3412;margin-bottom:6px">يبدو مكرّراً (${sug.length}):</div><div style="display:flex;flex-wrap:wrap;gap:6px">${sug.map(x=>`<button type="button" data-mg-pair="${_mgEsc(x.a.id)}|${_mgEsc(x.b.id)}" style="border:1px solid #fed7aa;background:#fff7ed;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer">${_mgEsc(x.a.name)} ⇄ ${_mgEsc(x.b.name)} <span style="color:#9a3412">· ${x.why}</span></button>`).join('')}</div></div>`:''}
@@ -3253,9 +3254,9 @@ function openMergeProducts(aId,bId){
       <div data-mg-body></div>
       <div style="display:flex;gap:8px;margin-top:12px"><button type="button" data-mg-go disabled style="flex:1;border:0;background:#D5001C;color:#fff;border-radius:12px;padding:12px;font-weight:900;font-size:14px;cursor:pointer;opacity:.5">🔗 ادمج</button></div>
       <p data-mg-msg role="status" style="font-size:12.5px;font-weight:700;margin:8px 0 0;min-height:18px"></p></div>`;
-    document.body.appendChild(w);
+    
     const $=q=>w.querySelector(q), A=$('[data-mg-a]'), B=$('[data-mg-b]');
-    const close=()=>{ w.remove(); document.removeEventListener('keydown',onKey,true); _mg=null; };
+    const close=()=>{ _gmtM_SH_D04l_10.close(); document.removeEventListener('keydown',onKey,true); _mg=null; };
     const onKey=e=>{ if(e.key==='Escape'){ e.preventDefault(); close(); } };
     document.addEventListener('keydown',onKey,true);
     w.addEventListener('click',e=>{ if(e.target===w||e.target.closest('[data-mg-x]')) close();

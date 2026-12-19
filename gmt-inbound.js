@@ -188,15 +188,16 @@
   }
   function freeWin(o) {
     return new Promise(function (resolve) {
-      var old = doc.getElementById('gmt-inwin'); if (old) old.remove();
+      var old = doc.getElementById('gmt-inwin'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
       var V = Object.assign({}, o.values || {}), file = o.file || null, got = o.got || null, lk = o.lk || null, done = false;
-      var w = doc.createElement('div'); w.id = 'gmt-inwin'; w.setAttribute('data-gmt-modal', '');
-      w.style.cssText = 'position:fixed;inset:0;z-index:9650;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';
+var _gmtM_SH_D04i_10 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-inwin' });
+      var w = _gmtM_SH_D04i_10.el; w.id = 'gmt-inwin'; w.setAttribute('data-gmt-modal', '');
+      /* GMTModal supplies the overlay wrapper. */
       var IN = 'width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:10px;padding:9px 10px;font:inherit;font-size:14px;background:#fff';
       var LB = 'display:block;font-size:12px;font-weight:900;color:#475569;margin:9px 2px 3px';
       var row = function (k, lbl, inner) { return '<div data-inw-row="' + k + '"><label style="' + LB + '">' + lbl + '</label>' + inner + '</div>'; };
       var inp = function (k, ph, dir) { return '<input data-inw="' + k + '" value="' + esc(V[k] || '') + '" placeholder="' + esc(ph || '') + '"' + (dir ? ' dir="' + dir + '"' : '') + ' style="' + IN + '">'; };
-      w.innerHTML = '<div style="background:#f8fafc;border-radius:18px;width:100%;max-width:520px;padding:14px">' +
+      _gmtM_SH_D04i_10.body.innerHTML = '<div style="background:#f8fafc;border-radius:18px;width:100%;max-width:520px;padding:14px">' +
         '<div style="display:flex;align-items:center;gap:8px"><button type="button" data-gmt-close data-inw-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer">→ رجوع</button><b style="flex:1;font-size:16px;text-align:center">📨 شحنة جاية إلي</b></div>' +
         '<div data-inw-msg style="font-size:12.5px;color:#475569;margin:8px 2px;font-weight:700">' + esc(o.msg || '') + '</div>' +
         '<label data-inw-zone style="display:flex;gap:10px;align-items:center;border:2px dashed #93c5fd;background:#eff6ff;border-radius:14px;padding:10px;cursor:pointer">' +
@@ -215,7 +216,7 @@
         '<div data-inw-err style="color:#b91c1c;font-size:12.5px;font-weight:900;min-height:18px;margin-top:8px"></div>' +
         '<div style="display:flex;gap:8px;margin-top:6px"><button type="button" data-inw-ok style="flex:1;border:0;background:#2563eb;color:#fff;border-radius:12px;padding:12px;font:inherit;font-size:14px;font-weight:900;cursor:pointer">✅ سجّلها</button>' +
         '<button type="button" data-inw-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:12px;padding:12px 16px;font:inherit;font-size:13px;font-weight:800;cursor:pointer">إلغاء</button></div></div>';
-      doc.body.appendChild(w);
+      
       var q = function (k) { return w.querySelector('[data-inw="' + k + '"]'); }, st = w.querySelector('[data-inw-st]'), err = w.querySelector('[data-inw-err]');
       function sync() {
         var kd = q('kind').value, inv = /^(po|trf):/.test(kd), mufti = q('company').value === 'المفتي';
@@ -224,7 +225,7 @@
         w.querySelector('[data-inw-ok]').textContent = /^po:/.test(kd) ? '🔗 اربط الإيصال بفاتورة الشراء' : /^trf:/.test(kd) ? '🔗 اربط الإيصال بالنقل' : '✅ سجّلها';
       }
       function setIf(k, v, force) { var el = q(k); if (el && v && (force || !String(el.value || '').trim())) el.value = v; }
-      function finish(val) { if (done) return; done = true; try { w.remove(); } catch (_) {} resolve(val); }
+      function finish(val) { if (done) return; done = true; try { _gmtM_SH_D04i_10.close(); } catch (_) {} resolve(val); }
       w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('[data-inw-x]')) { finish(null); return; }
         if (e.target.closest('[data-inw-ok]')) {
           var vals = {}; ['kind', 'sender_name', 'sender_phone', 'company', 'number', 'phone4', 'dest_branch', 'link_ref', 'note'].forEach(function (k) { vals[k] = q(k).value; });
@@ -1162,14 +1163,15 @@
   });
   async function open() {
     var old = doc.getElementById('gmt-inbound'); if (old) { refresh(old, true); return; }   /* مفتوحة ⇐ بس حدّثها (ما في شيل وحطّ) */
-    var w = doc.createElement('div'); w.id = 'gmt-inbound'; w.setAttribute('data-gmt-modal', '');
-    w.style.cssText = 'position:fixed;inset:0;z-index:9640;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';
-    w.innerHTML = '<div style="background:#f8fafc;border-radius:18px;width:100%;max-width:720px;padding:14px">' +
+var _gmtM_SH_D04i_12 = GMTModal.open({ bare: true, id: 'gmt-inbound' });
+    var w = _gmtM_SH_D04i_12.el; w.id = 'gmt-inbound'; w.setAttribute('data-gmt-modal', '');
+    /* GMTModal supplies the overlay wrapper. */
+    _gmtM_SH_D04i_12.body.innerHTML = '<div style="background:#f8fafc;border-radius:18px;width:100%;max-width:720px;padding:14px">' +
       '<div style="display:flex;align-items:center;gap:8px"><button type="button" data-gmt-close data-inbound-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer">→ رجوع</button><b style="flex:1;font-size:16px;text-align:center">📥 شحنات لازم نستلمها</b><button type="button" data-inbound-re style="border:1.5px solid #e5e7eb;background:#fff;border-radius:10px;padding:7px 10px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer">⟳ حدّث الحالة</button></div>' +
       '<div style="font-size:12px;color:#64748b;margin:8px 2px">مشترياتنا اللي لسّا ما استلمناها — الحالة من موقع شركة الشحن نفسه. الاستلام من «🧾 الفاتورة» ⇐ «📦 استلمت» (المخزون بيزيد وقتها مرّة وحدة).</div>' +
       '<div data-inbound-list data-gmt-list data-gmt-title="شحنات لازم نستلمها"></div></div>';
-    doc.body.appendChild(w);
-    w.addEventListener('click', async function (e) { if (e.target === w || e.target.closest('[data-inbound-x]')) { w.remove(); return; } if (e.target.closest('[data-inbound-re]')) { refresh(w, true); return; }
+    
+    w.addEventListener('click', async function (e) { if (e.target === w || e.target.closest('[data-inbound-x]')) { _gmtM_SH_D04i_12.close(); return; } if (e.target.closest('[data-inbound-re]')) { refresh(w, true); return; }
       var nb = e.target.closest('[data-inbound-num]'); if (nb) { try { if (await linkFile(nb.getAttribute('data-inbound-num'), null)) refresh(w, true); } catch (er) { try { showToast('⚠️ ' + er.message, 'err'); } catch (_) {} } } });
     w.addEventListener('change', async function (e) { var f = e.target.closest && e.target.closest('[data-inbound-file]'); if (!f || !f.files || !f.files[0]) return; var file = f.files[0]; f.value = '';
       try { if (await linkFile(f.getAttribute('data-inbound-file'), file)) refresh(w, true); } catch (er) { try { showToast('⚠️ ' + er.message, 'err'); } catch (_) {} } });

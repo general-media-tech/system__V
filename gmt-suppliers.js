@@ -118,10 +118,11 @@
     var payOf = g.GMTPoPay ? GMTPoPay.of : null;
     try { if (g.GMTPoPay && GMTPoPay.loadAll) await GMTPoPay.loadAll(); } catch (_) {}
     await load();
-    var old = document.getElementById('gmt-suppliers'); if (old) old.remove();
-    var w = document.createElement('div'); w.id = 'gmt-suppliers';
-    w.style.cssText = 'position:fixed;inset:0;z-index:9640;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';
-    w.setAttribute('data-gmt-modal', ''); document.body.appendChild(w);
+    var old = document.getElementById('gmt-suppliers'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
+var _gmtM_SH_D04i_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-suppliers' });
+    var w = _gmtM_SH_D04i_5.el; w.id = 'gmt-suppliers';
+    /* GMTModal supplies the overlay wrapper. */
+    w.setAttribute('data-gmt-modal', ''); 
     var cur = null, payAll = null, stYear = '';
     /* (seq B1127 «الرائد وعالم الإكسسوار كلّهن مدفوع · مدى كلّهن إلّا آخر فاتورة · ضيف إنّو بحسن حطّلهن تسجيل دفعة»)
        دفعة لفواتير مورّد دفعة وحدة: الفواتير اللي عليها باقي معلّمة كلّها ⇐ شيل العلامة عن اللي لسّا ما اندفعت ⇐ ✅ سجّل.
@@ -172,7 +173,7 @@
           { k: 'inv', label: 'الفاتورة', options: invs.map(function (p) { return { v: p.id, t: (p.inv_number || '#' + p.id) + ' · ' + String(p.inv_date || '').slice(0, 10) + ' · ' + r2(p.total_amount).toFixed(2) + '$' }; }) }] });
         if (!v2) return;
         var p = invs.find(function (y) { return String(y.id) === String(v2.inv); }); if (!p || !o.onOpenInv) return;
-        w.remove(); o.onOpenInv(p.id, p.inv_type, { addProduct: r.p }); return;
+        _gmtM_SH_D04i_5.close(); o.onOpenInv(p.id, p.inv_type, { addProduct: r.p }); return;
       }
       var v3 = await GMTAsk.form('بضاعة قديمة من «' + x.name + '» — ما بيتغيّر أيّ مبلغ ولا فاتورة، بس بينسجّل أساس الشراء.', { title: '📦 بضاعة قديمة', icon: 'link', okText: '✅ اربط', fields: [
         { k: 'qty', label: 'الكمّية', type: 'number', value: String(r.q), dir: 'ltr' },
@@ -220,7 +221,7 @@
       var F = G.filter(function (x) { return !qq || (x.name + ' ' + x.names.join(' ')).toLowerCase().indexOf(qq) >= 0; })
         .sort(function (a, b) { return (b.remaining > 0.005) - (a.remaining > 0.005) || b.remaining - a.remaining || String(b.last || '').localeCompare(String(a.last || '')); });
       var owe = G.reduce(function (t, x) { return t + (x.remaining > 0.005 ? x.remaining : 0); }, 0), nOwe = G.filter(function (x) { return x.remaining > 0.005; }).length;
-      w.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:760px;padding:14px">' +
+      _gmtM_SH_D04i_5.body.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:760px;padding:14px">' +
         '<div style="display:flex;align-items:center;gap:8px"><button type="button" data-sp-x style="' + BTN + '">→ رجوع</button><b style="flex:1;font-size:17px;text-align:center">🏭 الموردون</b><span style="width:70px"></span></div>' +
         '<div style="display:flex;gap:6px;margin:10px 0"><div style="flex:1;background:' + (owe > 0.005 ? '#fef2f2' : '#f0fdf4') + ';border-radius:12px;padding:8px 12px"><div style="font-size:11.5px;color:#64748b;font-weight:800">الباقي علينا لكلّ الموردين</div><div style="font-size:19px;font-weight:900;color:' + (owe > 0.005 ? '#b91c1c' : '#15803d') + '" dir="ltr">' + owe.toFixed(2) + '$</div><div style="font-size:11px;color:#64748b">' + (nOwe ? nOwe + ' مورّد إلهم باقي' : 'كلّه مسدّد') + '</div></div></div>' +
         (function () { var PY = payees(); if (!PY.length) return '';
@@ -257,7 +258,7 @@
       var info = x.sup ? FIELDS.filter(function (f) { return s[f[0]] && f[0] !== 'notes'; }).map(function (f) { return '<b>' + f[1] + ':</b> ' + esc(s[f[0]]); }) : [];
       if (x.sup && (s.aliases || []).length) info.push('<b>بيعرف كمان باسم:</b> ' + esc(s.aliases.join(' · ')));
       if (!x.sup && x.phone) info.push('☎ ' + esc(x.phone)); if (!x.sup && x.address) info.push(esc(x.address));
-      w.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:760px;padding:14px">' +
+      _gmtM_SH_D04i_5.body.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:760px;padding:14px">' +
         '<div style="display:flex;align-items:center;gap:8px"><button type="button" data-sp-back style="' + BTN + '">→ رجوع</button><span style="flex:1"></span><button type="button" data-sp-x style="' + BTN + '">✕</button></div>' +
         '<div style="font-weight:900;font-size:18px;margin:10px 0 6px;overflow-wrap:anywhere">' + (x.sup ? '⭐ ' : '') + esc(x.name) + '</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><button type="button" data-sp-print style="' + BTN + '">🖨️ اطبع كشف الحساب</button>' +
@@ -289,7 +290,7 @@
     w.addEventListener('input', function (e) { var t = e.target.closest('[data-sp-q]'); if (t) { q = t.value; list._focus = true; list(); list._focus = false; } });
     w.addEventListener('click', async function (e) {
       try {
-        if (e.target === w || e.target.closest('[data-sp-x]')) { w.remove(); return; }
+        if (e.target === w || e.target.closest('[data-sp-x]')) { _gmtM_SH_D04i_5.close(); return; }
         if (e.target.closest('[data-sp-back]')) { cur = null; list(); return; }
         var k = e.target.closest('[data-sp-key]'); if (k) { var G = groups(ships(), SUPS, payOf), x = G.find(function (y) { return y.key === k.getAttribute('data-sp-key'); }); if (x) profile(x); return; }
         var nbl = e.target.closest('[data-sp-nblink]'); if (nbl) { await linkFlow(nbl.getAttribute('data-sp-nblink')); return; }
@@ -301,7 +302,7 @@
         if (!cur) return;
         if (e.target.closest('[data-sp-print]')) { printSt(cur); return; }
         var yb = e.target.closest('[data-sp-year]'); if (yb) { stYear = yb.getAttribute('data-sp-year'); profile(cur); return; }
-        var pr = e.target.closest('[data-sp-pay]'); if (pr) { var pp = cur.invs.find(function (y) { return String(y.id) === pr.getAttribute('data-sp-pay'); }); if (pp && o.onPay) { o.onPay(pp.id); } else if (pp && o.onOpenInv) { w.remove(); o.onOpenInv(pp.id, pp.inv_type); } return; }   /* (B1238) 💵 ⇐ نافذة الدفعات */
+        var pr = e.target.closest('[data-sp-pay]'); if (pr) { var pp = cur.invs.find(function (y) { return String(y.id) === pr.getAttribute('data-sp-pay'); }); if (pp && o.onPay) { o.onPay(pp.id); } else if (pp && o.onOpenInv) { _gmtM_SH_D04i_5.close(); o.onOpenInv(pp.id, pp.inv_type); } return; }   /* (B1238) 💵 ⇐ نافذة الدفعات */
         if (e.target.closest('[data-sp-payall]')) { payAll = { key: cur.key }; profile(cur); return; }
         if (e.target.closest('[data-sp-paycancel]')) { payAll = null; profile(cur); return; }
         if (e.target.closest('[data-sp-paygo]')) {
@@ -324,7 +325,7 @@
           else if (g.showToast) showToast('✅ انسجّلت ' + done.length + ' فاتورة مدفوعة', 'ok');
           return;
         }
-        var inv = e.target.closest('[data-sp-inv]'); if (inv && o.onOpenInv) { var p = cur.invs.find(function (y) { return String(y.id) === inv.getAttribute('data-sp-inv'); }); if (p) { w.remove(); o.onOpenInv(p.id, p.inv_type); } return; }
+        var inv = e.target.closest('[data-sp-inv]'); if (inv && o.onOpenInv) { var p = cur.invs.find(function (y) { return String(y.id) === inv.getAttribute('data-sp-inv'); }); if (p) { _gmtM_SH_D04i_5.close(); o.onOpenInv(p.id, p.inv_type); } return; }
         if (e.target.closest('[data-sp-reg]')) { if (!(await GMTAsk.confirm('تسجيل «' + cur.name + '» كمورّد بملفّ؟ (' + cur.invs.length + ' فاتورة بتنربط فيه — النصّ على الفواتير بيضلّ متل ما هو)'))) return; var sp = await register(cur); await refresh('S:' + sp.id); return; }
         if (e.target.closest('[data-sp-edit]')) {
           var s = cur.sup, v = await GMTAsk.form('بيانات «' + s.name + '» — اكتب بس يلي بتعرفه (لا شي مخترع)', { title: '✏️ بيانات المورّد', okText: 'احفظ', fields: FIELDS.map(function (f) { return { k: f[0], label: f[1], value: s[f[0]] == null ? '' : s[f[0]], type: f[0] === 'lead_days' ? 'number' : undefined }; }) });

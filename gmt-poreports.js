@@ -162,12 +162,13 @@
   }
   function open(getInvoices, o) {
     o = o || {};
-    var old = document.querySelector('[data-poreports]'); if (old) old.remove();
-    var w = document.createElement('div'); w.setAttribute('data-poreports', '');
-    w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto';
+    var old = document.querySelector('[data-poreports]'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
+var _gmtM_SH_D04i_2 = GMTModal.open({ bare: true });
+    var w = _gmtM_SH_D04i_2.el; w.setAttribute('data-poreports', '');
+    /* GMTModal supplies the overlay wrapper. */
     var box = document.createElement('div'); box.dir = 'rtl';
     box.style.cssText = 'background:#fff;border-radius:16px;padding:14px;width:100%;max-width:880px;box-shadow:0 20px 60px rgba(0,0,0,.25);font-family:inherit';
-    w.appendChild(box); w.setAttribute('data-gmt-modal', ''); document.body.appendChild(w);
+    _gmtM_SH_D04i_2.body.appendChild(box); w.setAttribute('data-gmt-modal', ''); 
     var st = { months: o.months == null ? 12 : o.months, type: '', supplier: '', tab: 'sum' };
     var inv = function () { return (typeof getInvoices === 'function' ? getInvoices() : getInvoices) || []; };
     var sups = function () { var m = {}; inv().forEach(function (x) { var c = canonSup(x), k = supKey(c); if (k && !m[k]) m[k] = c; }); return Object.keys(m).map(function (k) { return m[k]; }).sort(); };
@@ -175,7 +176,7 @@
     function paint() { R = build(inv(), { months: st.months ? Number(st.months) : 0, type: st.type, supplier: st.supplier }); box.innerHTML = render(R, st, sups()); }
     paint();
     w.addEventListener('click', function (e) {
-      if (e.target === w || e.target.closest('[data-pr-x]')) { w.remove(); return; }
+      if (e.target === w || e.target.closest('[data-pr-x]')) { _gmtM_SH_D04i_2.close(); return; }
       var t = e.target.closest('[data-pr-tab]'); if (t) { st.tab = t.getAttribute('data-pr-tab'); paint(); return; }
       var s = e.target.closest('[data-pr-sup]'); if (s) { e.preventDefault(); st.supplier = s.getAttribute('data-pr-sup'); st.tab = 'sum'; paint(); return; }
       if (e.target.closest('[data-pr-csv]')) {

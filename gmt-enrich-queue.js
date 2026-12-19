@@ -529,17 +529,18 @@
           items: o.products.map(function (p) { var s0 = byId[String(p.id)] || {}; return { id: p.id, p: p, st: s0.st || 'wait', res: s0.res || null, err: s0.err || '' }; }),
           cur: null, busy: false, paused: false, closed: false };
     var ready = S.items.filter(function (x) { return x.st === 'ready'; })[0]; S.cur = ready ? ready.id : (S.items[0] || {}).id;
-    var wide = innerWidth > 820, ov = document.createElement('div');
+var _gmtM_SH_D04j_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-enrich-q' });
+    var wide = innerWidth > 820, ov = _gmtM_SH_D04j_3.el;
     ov.id = 'gmt-enrich-q'; ov.setAttribute('data-keep-fab', '1');
-    ov.style.cssText = 'position:fixed;inset:0;z-index:2147482500;background:rgba(15,18,25,.5);display:flex;align-items:' + (wide ? 'center' : 'flex-end') + ';justify-content:center;direction:rtl;font-family:inherit';
-    ov.innerHTML = '<div style="width:100%;max-width:' + (wide ? '1040px' : '100%') + ';height:' + (wide ? '90vh' : '94vh') + ';background:#f8fafc;border-radius:' + (wide ? '22px' : '22px 22px 0 0') + ';display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -20px 60px rgba(15,18,25,.25)">' +
+    /* GMTModal supplies the overlay wrapper. */
+    _gmtM_SH_D04j_3.body.innerHTML = '<div style="width:100%;max-width:' + (wide ? '1040px' : '100%') + ';height:' + (wide ? '90vh' : '94vh') + ';background:#f8fafc;border-radius:' + (wide ? '22px' : '22px 22px 0 0') + ';display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -20px 60px rgba(15,18,25,.25)">' +
       '<div style="display:flex;gap:8px;align-items:flex-start;padding:12px 14px;border-bottom:1px solid #e2e8f0;background:#fff"><div data-q-head style="flex:1;min-width:0"></div>' +
       '<button type="button" data-q-saveall style="' + btn('#D5001C', '#fff') + ';padding:8px 10px;font-size:12px;display:none"></button>' +
       '<button type="button" data-q-pause style="' + btn('#f1f5f9', '#0f1219') + ';padding:8px 10px;font-size:12px"></button><button type="button" data-q-close style="' + btn('#e2e8f0', '#0f1219') + ';padding:8px 12px;font-size:12px">إغلاق</button></div>' +
       '<div style="flex:1;min-height:0;display:flex;flex-direction:' + (wide ? 'row' : 'column') + '">' +
       '<div data-q-list style="' + (wide ? 'width:300px;border-left:1px solid #e2e8f0;' : 'max-height:22vh;border-bottom:1px solid #e2e8f0;') + 'overflow:auto;padding:8px;display:grid;gap:6px;align-content:start"></div>' +
       '<div data-q-card style="flex:1;min-height:0;overflow:auto;padding:12px 14px"></div></div></div>';
-    document.body.appendChild(ov); S.ov = ov; ov.setAttribute('data-gmt-modal', ''); ov._gmtClose = function () { closeAsk(); };
+     S.ov = ov; S.modal = _gmtM_SH_D04j_3; ov.setAttribute('data-gmt-modal', ''); ov._gmtClose = function () { closeAsk(); };
     ov.querySelector('[data-q-list]').addEventListener('click', function (e) { var b = e.target.closest('[data-q-pick]'); if (!b) return; S.cur = b.getAttribute('data-q-pick'); render(); });
     ov.querySelector('[data-q-card]').addEventListener('click', onCardClick);
     /* (TASK-0040) عدّاد الصور المعلَّمة على زرّ «أضف المحدَّد للمتجر» */
@@ -572,7 +573,7 @@
   function close(silent) {
     if (!S) return;
     S.closed = true; persist();
-    if (S.ov) S.ov.remove();
+    if (S.modal) S.modal.close(); else if (S.ov) S.ov.remove();
     if (!silent && global.showToast) { var c = counts(); showToast('🧠 أُغلقت الأداة — ما جهزه العقل محفوظ على هذا الجهاز (' + c.ready + ' بانتظار مراجعتك)، وتكمل من حيث توقّفت', 'info'); }
     var oc = S.onClose; S = null; try { if (oc) oc(); } catch (_) {}
   }
@@ -581,10 +582,11 @@
      (TASK-0189) opts.filters = [{ k, label, options: [[قيمة, نصّ]…] }] + opts.build(قيم) ⇒ sections: الفلتر نفسه الذي في قائمة الجرد يعيد حساب الأقسام وأعدادها */
   function pick(opts) {
     return new Promise(function (resolve) {
-      var ov = document.createElement('div'); ov.id = 'gmt-enrich-pick'; ov.setAttribute('data-keep-fab', '1');
+var _gmtM_SH_D04j_4 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-enrich-pick' });
+      var ov = _gmtM_SH_D04j_4.el; ov.id = 'gmt-enrich-pick'; ov.setAttribute('data-keep-fab', '1');
       var wide = innerWidth > 700;
-      ov.style.cssText = 'position:fixed;inset:0;z-index:2147482600;background:rgba(15,18,25,.5);display:flex;align-items:' + (wide ? 'center' : 'flex-end') + ';justify-content:center;direction:rtl;font-family:inherit';
-      ov.innerHTML = '<div style="width:100%;max-width:520px;max-height:' + (wide ? '86vh' : '90vh') + ';display:flex;flex-direction:column;background:#fff;border-radius:' + (wide ? '22px' : '22px 22px 0 0') + ';overflow:hidden">' +
+      /* GMTModal supplies the overlay wrapper. */
+      _gmtM_SH_D04j_4.body.innerHTML = '<div style="width:100%;max-width:520px;max-height:' + (wide ? '86vh' : '90vh') + ';display:flex;flex-direction:column;background:#fff;border-radius:' + (wide ? '22px' : '22px 22px 0 0') + ';overflow:hidden">' +
         '<div style="padding:14px 16px 8px"><b style="font-size:16px;display:block">🧠 تجهيز المنتجات تلقائياً</b><span style="font-size:12.5px;color:#526077;line-height:1.7;display:block;margin-top:2px">' + esc(opts.message || '') + '</span>' +
         '<input data-pq type="search" placeholder="🔎 ابحث عن مجموعة أو تصنيف" style="width:100%;box-sizing:border-box;margin-top:8px;border:1px solid #e2e8f0;border-radius:12px;padding:9px 12px;font:inherit;font-size:14px">' +
         (opts.filters && opts.filters.length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px">' + opts.filters.map(function (f) {
@@ -596,7 +598,7 @@
         '<div data-pfresh-note style="display:none;font-size:12px;color:#b45309;font-weight:800;line-height:1.7;margin-top:6px">🔁 العقل يرجع يبحث عن كل منتجات ما تختاره — حتى المجهَّز والمحفوظ. والمنتج لا يتغيّر إلّا حين تحفظه بعد المراجعة.</div></div>' +
         '<div data-plist style="flex:1;overflow:auto;padding:0 16px 10px"></div>' +
         '<div style="padding:10px 16px 14px;border-top:1px solid #e2e8f0"><button type="button" data-pclose style="' + btn('#f1f5f9', '#0f1219') + ';width:100%">إلغاء</button></div></div>';
-      document.body.appendChild(ov);
+      
       var list = ov.querySelector('[data-plist]'), q = ov.querySelector('[data-pq]');
       function draw() {
         var t = q.value.trim().toLowerCase();
@@ -609,7 +611,7 @@
               '<span style="font-size:11.5px;color:#526077;white-space:nowrap">' + x.n + ' منتج' + (x.left != null ? ' · غير مجهَّز ' + x.left : '') + '</span></button>'; }).join('');
         }).join('') || '<div style="padding:20px;text-align:center;color:#526077">لا نتائج</div>';
       }
-      function done(v) { ov.remove(); resolve(v); }
+      function done(v) { _gmtM_SH_D04j_4.close(); resolve(v); }
       ov.setAttribute('data-gmt-modal', ''); ov._gmtClose = function () { done(null); };
       function vals() { var o = {}; [].forEach.call(ov.querySelectorAll('[data-pf]'), function (x) { o[x.getAttribute('data-pf')] = x.value; }); return o; }
       var fresh = false, fb = ov.querySelector('[data-pfresh]'), pl = ov.querySelector('[data-pleft]');

@@ -3736,19 +3736,20 @@ function _exEditLink(i){
 /* (B1106) اختيار صورة البند يدوياً من كلّ صور الملف (أو بلا صورة) */
 function _exPickImg(i){
   const imgs=[...new Set((window._exImagesRaw||[]).filter(Boolean))]; if(!exRows[i]) return;
-  const old=document.getElementById('ex-img-pick'); if(old) old.remove();
-  const w=document.createElement('div'); w.id='ex-img-pick';
-  w.style.cssText='position:fixed;inset:0;z-index:9800;background:rgba(15,18,25,.55);display:flex;align-items:center;justify-content:center;padding:14px';
-  w.innerHTML='<div dir="rtl" style="background:#fff;border-radius:16px;padding:12px;max-width:560px;width:100%;max-height:80vh;overflow:auto"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="flex:1;font-size:14px">🖼️ صورة «'+eh(exRows[i].name)+'»</b><button data-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:4px 10px;cursor:pointer">✕</button></div>'+
+  const old=document.getElementById('ex-img-pick'); if(old) { if(old._gmtClose) old._gmtClose(); else old.remove(); }
+var _gmtM_SH_D04q_2 = GMTModal.open({ bare: true, id: 'ex-img-pick' });
+  const w = _gmtM_SH_D04q_2.el; w.id='ex-img-pick';
+  /* GMTModal supplies the overlay wrapper. */
+  _gmtM_SH_D04q_2.body.innerHTML ='<div dir="rtl" style="background:#fff;border-radius:16px;padding:12px;max-width:560px;width:100%;max-height:80vh;overflow:auto"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="flex:1;font-size:14px">🖼️ صورة «'+eh(exRows[i].name)+'»</b><button data-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:4px 10px;cursor:pointer">✕</button></div>'+
     (imgs.length?'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px">'+imgs.map((u,k)=>'<button data-k="'+k+'" style="border:2px solid '+(u===exRows[i].image_url?'#1f348f':'#e5e7eb')+';border-radius:10px;padding:2px;background:#fff;cursor:pointer"><img src="'+u+'" style="width:100%;aspect-ratio:1;object-fit:contain"></button>').join('')+'</div>':'<div style="color:#64748b;font-size:12.5px">ما في صور بهالملف.</div>')+
     '<button data-none style="margin-top:8px;width:100%;border:1.5px solid #e5e7eb;background:#fff;border-radius:10px;padding:7px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">بلا صورة</button></div>';
-  document.body.appendChild(w);
-  w.onclick=e=>{ if(e.target===w||e.target.closest('[data-x]')){w.remove();return;}
+  
+  w.onclick=e=>{ if(e.target===w||e.target.closest('[data-x]')){_gmtM_SH_D04q_2.close();return;}
     const b=e.target.closest('[data-k]'); if(b){ exRows[i].image_url=imgs[+b.getAttribute('data-k')]; exRows[i].imgManual=true; }
     else if(e.target.closest('[data-none]')){ exRows[i].image_url=''; exRows[i].imgManual=true; } else return;
     const used={}; exRows.forEach(r=>{ if(r.image_url) used[r.image_url]=(used[r.image_url]||0)+1; }); exRows.forEach(r=>{ r.imgDup=!!(r.image_url&&used[r.image_url]>1); });
     if(window._exLast){ window._exLast.dups=Object.keys(used).filter(u=>used[u]>1).length; window._exLast.orphans=imgs.filter(u=>!used[u]).length; }
-    w.remove(); renderExcelPreview(); };
+    _gmtM_SH_D04q_2.close(); renderExcelPreview(); };
 }
 function renderExcelPreview(){
   const withImg=exRows.filter(r=>r.image_url).length;const total=exRows.length;const mismatch=withImg>0&&withImg!==total;
@@ -5377,7 +5378,7 @@ function openArrivalModal(s, src, items, moved, avail){
   /* (WAREH-F01 · A1916) الأدمن، أو موظّف الأدمن منحه «استلام البضاعة» (purchase.html?tab=recv) — جهاز المستودع. كان الحارس «أدمن بس» يكسر الجهاز للموظّف الممنوح */
   const _canRecv=(()=>{try{if(window.GMTRole&&GMTRole.isAdmin&&GMTRole.isAdmin())return true;const g=window.GMTPerm&&GMTPerm.tabGrants?GMTPerm.tabGrants('purchase.html'):null;return Array.isArray(g)&&g.indexOf('recv')>=0;}catch(_){return false;}})();
   if(!_canRecv){toast('الاستلام وإدخال المخزون للأدمن بس — افتح وضع الأدمن','err');return;}
-  document.getElementById('gmt-arrival-ov')?.remove();
+  (function (old) { if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); } })(document.getElementById('gmt-arrival-ov')); 
   const dests=_destBranchKeys();
   const rows=items.map((it,i)=>{
     const done=Number(moved[it.id]||0);
@@ -5410,10 +5411,11 @@ function openArrivalModal(s, src, items, moved, avail){
     </tr>`;
   }).join('');
 
-  const ov=document.createElement('div');
+var _gmtM_SH_D04q_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-arrival-ov' });
+  const ov = _gmtM_SH_D04q_3.el;
   ov.id='gmt-arrival-ov';
-  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99990;display:flex;align-items:center;justify-content:center;padding:12px;';
-  ov.innerHTML=`<div style="background:#fff;border-radius:18px;max-width:900px;width:100%;max-height:90vh;overflow:auto;" dir="rtl">
+  /* GMTModal supplies the overlay wrapper. */
+  _gmtM_SH_D04q_3.body.innerHTML =`<div style="background:#fff;border-radius:18px;max-width:900px;width:100%;max-height:90vh;overflow:auto;" dir="rtl">
     <div style="background:#D5001C;color:#fff;padding:14px 18px;border-radius:18px 18px 0 0;">
       <div class="font-black">📦 ترحيل الشحنة ${s.inv_number}</div>
       <div class="text-xs opacity-90">من مخزون ${_brLabel(src)} — اختر الوجهة والكميات. لن يُختم شيء إلا إذا وصل فعلياً.</div>
@@ -5442,8 +5444,8 @@ function openArrivalModal(s, src, items, moved, avail){
       <p class="text-[11px] text-gray-500 mt-2">ℹ️ إن لم تصل كل القطع، تبقى الفاتورة مفتوحة ويمكنك ترحيل الباقي لاحقاً — بلا تكرار.</p>
     </div>
   </div>`;
-  document.body.appendChild(ov);
-  ov.querySelector('#arr-cancel').onclick=()=>ov.remove();
+  
+  ov.querySelector('#arr-cancel').onclick=()=>_gmtM_SH_D04q_3.close();
   /* (TASK-B0549 · A1004 P4 «الموظّف يمسح كلّ قطعة ⇐ مطابقة الفاتورة ⇐ صحّ/نقص/زيادة») المسح بيعبّي «ينقل الآن» — والترحيل نفسه ما تغيّر */
   try{ if(window.GMTScanRecv) window._arrScan=GMTScanRecv.attach(ov, items, { extraBarcodes: pid=>(window._arrProdBar||{})[pid]||[], remainOf: pid=>{ const it=items.find(x=>String(x.id)===String(pid)); return Math.max(0,(Number(it&&it.qty)||0)-Number(moved[pid]||0)); } }); }catch(e){ console.warn('[scanrecv]',e&&e.message); }
   ov.querySelector('#arr-apply-all').onclick=()=>{
@@ -5459,7 +5461,7 @@ function openArrivalModal(s, src, items, moved, avail){
       if(mv>0&&dest) plan.push({pid,mv,dest});
     });
     if(!plan.length){ alert('⛔ لم تختر أي كمية للترحيل.'); return; }
-    ov.remove();
+    _gmtM_SH_D04q_3.close();
     await executeArrival(s, src, plan);
   };
 }
@@ -5741,17 +5743,18 @@ async function showPurHistory(id){
       ${note?`<div style="font-size:12px;margin-top:4px">${esc(note)}</div>`:''}
       ${ch.length?`<ul style="font-size:12px;margin:6px 0 0;padding-inline-start:18px;list-style:disc">${ch.slice(0,60).map(chHTML).join('')}${ch.length>60?`<li>… و${ch.length-60} تغييراً آخر</li>`:''}</ul>`:(r.op==='UPDATE'?'<div style="font-size:11px;color:#9ca3af;margin-top:4px">تغييرٌ تقنيّ فقط (صور/روابط)</div>':'')}
     </div>`).join(''):'<p style="color:#6b7280;font-size:13px">لا تعديلات ظاهرة لهذه الفاتورة بعد.</p>';
-  let ov=document.getElementById('purHistModal'); if(ov) ov.remove();
-  ov=document.createElement('div'); ov.id='purHistModal';
-  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px';
-  ov.innerHTML=`<div dir="rtl" style="background:#fff;border-radius:16px;max-width:640px;width:100%;max-height:88vh;display:flex;flex-direction:column">
+  let ov=document.getElementById('purHistModal'); if(ov) { if(ov._gmtClose) ov._gmtClose(); else ov.remove(); }
+var _gmtM_SH_D04q_4 = GMTModal.open({ bare: true, id: 'purHistModal' });
+  ov = _gmtM_SH_D04q_4.el; ov.id='purHistModal';
+  /* GMTModal supplies the overlay wrapper. */
+  _gmtM_SH_D04q_4.body.innerHTML =`<div dir="rtl" style="background:#fff;border-radius:16px;max-width:640px;width:100%;max-height:88vh;display:flex;flex-direction:column">
     <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #e5e7eb">
       <b style="font-size:14px">🕘 سجل تعديلات ${esc((cur&&cur.inv_number)||'')}${cur&&cur.supplier?' · '+esc(cur.supplier):''}</b>
       <button type="button" data-ph-close style="font-size:20px;line-height:1;padding:4px 10px">×</button></div>
     <div style="padding:8px 14px;font-size:12px;background:#fffbeb;color:#92400e">الآن: ${esc(_phSum(cur||{}))} · بالأحمر: كميات/أسعار/بنود/مجموع — لا تتغيّر إلّا بسببٍ مكتوب يُحفظ هنا</div>
     <div style="overflow:auto;padding:12px 14px">${body}</div></div>`;
-  ov.addEventListener('click',e=>{ if(e.target===ov||e.target.closest('[data-ph-close]')) ov.remove(); });
-  document.body.appendChild(ov);
+  ov.addEventListener('click',e=>{ if(e.target===ov||e.target.closest('[data-ph-close]')) _gmtM_SH_D04q_4.close(); });
+  
 }
 
 // ── HELPERS ──────────────────────────────────────────────

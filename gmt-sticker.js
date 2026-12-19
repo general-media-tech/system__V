@@ -234,11 +234,12 @@
   /* ── النافذة ── */
   function open(o) {
     o = Object.assign({ size: savedSize() }, o || {});
-    var old = document.getElementById('gmt-sticker'); if (old) old.remove();
-    var bg = document.createElement('div'); bg.id = 'gmt-sticker'; bg.setAttribute('data-gmt-modal', ''); bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true'); bg.setAttribute('dir', 'rtl');
-    bg.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,18,25,.6);display:flex;align-items:center;justify-content:center;padding:12px;font-family:' + FONT;
+    var old = document.getElementById('gmt-sticker'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
+var _gmtM_SH_D04j_9 = GMTModal.open({ bare: true, id: 'gmt-sticker' });
+    var bg = _gmtM_SH_D04j_9.el; bg.id = 'gmt-sticker'; bg.setAttribute('data-gmt-modal', ''); bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true'); bg.setAttribute('dir', 'rtl');
+    /* GMTModal supplies the overlay wrapper. */
     var btn = 'font:inherit;font-weight:800;font-size:14px;border-radius:12px;padding:11px 14px;border:1px solid #e5e7eb;cursor:pointer;';
-    bg.innerHTML =
+    _gmtM_SH_D04j_9.body.innerHTML =
       '<div style="background:#fff;border-radius:16px;width:100%;max-width:560px;max-height:100%;overflow:auto;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.35)">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px"><b style="font-size:17px">🏷️ ملصق الكفالة</b>' +
           '<button type="button" data-x aria-label="إغلاق" style="' + btn + 'padding:6px 12px;background:#f3f4f6">✕</button></div>' +
@@ -253,7 +254,7 @@
           '<button type="button" data-print style="' + btn + 'background:' + RED + ';color:#fff;border-color:' + RED + '">🖨️ طباعة</button>' +
           '<button type="button" data-dl style="' + btn + 'background:#fff;color:#111">⬇️ تنزيل PDF</button>' +
         '</div><p data-msg role="status" style="font-size:12.5px;font-weight:700;margin:8px 0 0;min-height:18px"></p></div>';
-    document.body.appendChild(bg);
+    
     var sel = bg.querySelector('[data-size]'), prev = bg.querySelector('[data-prev]'), note = bg.querySelector('[data-note]'), msg = bg.querySelector('[data-msg]');
     sel.value = o.size;
     var cur = null, tok = 0;
@@ -270,7 +271,7 @@
         prev.innerHTML = ''; prev.appendChild(im); return cv;
       }));
     }
-    function close() { tok++; bg.remove(); document.removeEventListener('keydown', onKey, true); }
+    function close() { tok++; _gmtM_SH_D04j_9.close(); document.removeEventListener('keydown', onKey, true); }
     function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); close(); } }
     document.addEventListener('keydown', onKey, true);
     bg.addEventListener('click', function (e) { if (e.target === bg) close(); });

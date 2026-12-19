@@ -238,10 +238,10 @@
 
   function prompt_(kind) {
     var k = KINDS[kind]; if (!k) return;
-    var ov = document.createElement('div');
-    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483640;background:rgba(0,0,0,.6);'
-      + 'display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;font-family:inherit';
-    ov.innerHTML = '<div style="background:#fff;border-radius:16px;padding:20px;max-width:520px;width:100%">'
+var _gmtM_SH_D04j_1 = GMTModal.open({ bare: true });
+    var ov = _gmtM_SH_D04j_1.el;
+    /* GMTModal supplies the overlay wrapper. */
+    _gmtM_SH_D04j_1.body.innerHTML = '<div style="background:#fff;border-radius:16px;padding:20px;max-width:520px;width:100%">'
       + '<div style="font-weight:900;font-size:16px;margin-bottom:6px">' + k.label + '</div>'
       + '<div style="font-size:12.5px;color:#5b6472;line-height:1.8;margin-bottom:12px">'
       + 'الصق رابط الدالّة الطرفيّة (Edge Function) كما تظهر في Supabase.<br>'
@@ -256,11 +256,11 @@
       + '<button id="_ep_ok" style="flex:2;padding:11px;border:none;border-radius:10px;'
       + 'background:#334155;color:#fff;font-weight:900;font-family:inherit;cursor:pointer">احفظ للنظام كلّه</button>'
       + '</div></div>';
-    document.body.appendChild(ov);
+    
     var inp = ov.querySelector('#_ep_in'), msg = ov.querySelector('#_ep_msg');
     inp.value = get(kind);
-    ov.querySelector('#_ep_no').onclick = function () { ov.remove(); };
-    ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+    ov.querySelector('#_ep_no').onclick = function () { _gmtM_SH_D04j_1.close(); };
+    ov.onclick = function (e) { if (e.target === ov) _gmtM_SH_D04j_1.close(); };
     ov.querySelector('#_ep_ok').onclick = async function () {
       msg.textContent = 'جارٍ الحفظ…'; msg.style.color = '#5b6472';
       try {

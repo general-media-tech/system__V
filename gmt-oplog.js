@@ -447,16 +447,17 @@
       if (global.GMTRole && GMTRole.requireAdmin && !(await GMTRole.requireAdmin('سجل العمليات'))) return;
     } catch (_) {}
     injectCss();
-    var old = document.getElementById('gmt-oplog-ov'); if (old) old.remove();
-    var ov = document.createElement('div'); ov.id = 'gmt-oplog-ov'; ov.setAttribute('data-keep-fab', '1');
-    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483200;background:rgba(15,23,42,.55);backdrop-filter:blur(2px);display:flex;align-items:flex-end;justify-content:center;direction:rtl';
-    ov.innerHTML = '<div style="background:#fff;width:min(760px,100%);max-height:90vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;box-shadow:0 -12px 50px rgba(0,0,0,.35)">' +
+    var old = document.getElementById('gmt-oplog-ov'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
+var _gmtM_SH_D04j_7 = GMTModal.open({ bare: true, id: 'gmt-oplog-ov' });
+    var ov = _gmtM_SH_D04j_7.el; ov.id = 'gmt-oplog-ov'; ov.setAttribute('data-keep-fab', '1');
+    /* GMTModal supplies the overlay wrapper. */
+    _gmtM_SH_D04j_7.body.innerHTML = '<div style="background:#fff;width:min(760px,100%);max-height:90vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;box-shadow:0 -12px 50px rgba(0,0,0,.35)">' +
       '<div style="display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #eef1f5"><b style="font-size:16px;flex:1;font-family:inherit">سجل العمليات</b>' +
       '<span style="font-size:12px;color:#64748b">من فعل ماذا ومتى</span><button data-x style="border:0;background:#f1f5f9;border-radius:10px;padding:7px 14px;font:inherit;font-weight:800;cursor:pointer">إغلاق</button></div>' +
       '<div data-body style="padding:12px 18px 18px;overflow:auto;flex:1"></div></div>';
     ov.setAttribute('data-gmt-modal', '');   /* زرّ رجوع الهاتف بيسكّرها (الملحق «ح» ١ · seq B1117) */
-    document.body.appendChild(ov);
-    ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('[data-x]')) ov.remove(); });
+    
+    ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('[data-x]')) _gmtM_SH_D04j_7.close(); });
     mount(ov.querySelector('[data-body]'), opts);
   }
 

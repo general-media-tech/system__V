@@ -5583,6 +5583,20 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
   } catch (_) {}
 })();
 
+/* ═══ (SH-D04 · P0) GMTModal محمّل من هون لكلّ صفحة فيها gmt-core — نوافذ المحتوى الموحّدة (gmt-modal.js) بلا وسم script بكلّ صفحة.
+   بعد DOMContentLoaded لئلّا يتحمّل مرّتين بالصفحات اللي فيها الوسم (admin_pos · purchase)؛ الاستعمال دايماً عند تفاعل المستخدم (بعد التحميل). */
+(function () {
+  try {
+    if (typeof document === 'undefined') return;
+    var load = function () {
+      if (window.GMTModal || document.querySelector('script[src*="gmt-modal.js"]')) return;
+      var m = document.createElement('script'); m.src = 'gmt-modal.js?v=20261217b212';
+      (document.head || document.documentElement).appendChild(m);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load); else load();
+  } catch (_) {}
+})();
+
 /* ══ (LNS-D02 · seq A1438 · المالك س1048) 📷 GMTCamera — مدخل الكاميرا الوحيد بالنظام ══
    كانت ٦ أماكن تفتح الكاميرا كلّ واحد على طريقته (الماسح · العدسة · ماسح الجرد · تصوير فاتورة النقل · نقطة البيع · المنتجات)
    ⇐ هلّق كلّها من هون: نفس الخلفيّة (environment) ونفس سلسلة البدائل (دقّة عالية ← عاديّة ← أيّ كاميرا)

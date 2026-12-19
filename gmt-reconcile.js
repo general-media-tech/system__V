@@ -71,19 +71,20 @@
       var done = {}; cl.forEach(function (c) { done[c.move_id] = 1; });
       mv = mv.filter(function (m) { return !done[m.id]; });
       if (!mv.length) return;
-      var old = doc.getElementById('gmt-rc-loss'); if (old) old.remove();
-      var w = doc.createElement('div'); w.id = 'gmt-rc-loss'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('data-gmt-modal', 'سبب العجز');
-      w.style.cssText = 'position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px';
+      var old = doc.getElementById('gmt-rc-loss'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
+var _gmtM_SH_D04i_9 = GMTModal.open({ bare: true, id: 'gmt-rc-loss' });
+      var w = _gmtM_SH_D04i_9.el; w.id = 'gmt-rc-loss'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('data-gmt-modal', 'سبب العجز');
+      /* GMTModal supplies the overlay wrapper. */
       var opts = lossList().map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('');
-      w.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:16px;direction:rtl;font-family:inherit">' +
+      _gmtM_SH_D04i_9.body.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:16px;direction:rtl;font-family:inherit">' +
         '<div style="display:flex;justify-content:space-between;align-items:center"><b>🔻 عجز ' + info.qty + ' قطعة' + (info.usd ? ' (≈' + info.usd + '$)' : '') + ' — شو السبب؟</b><button type="button" data-lx aria-label="إغلاق" style="border:0;background:none;font-size:18px;cursor:pointer">✕</button></div>' +
         '<div style="font-size:12px;color:#64748b;margin:6px 0">فاتورة العجز ' + dNum + ' · ' + mv.length + ' حركة بلا سبب</div>' +
         '<select data-lr style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;margin:6px 0"><option value="">— السبب —</option>' + opts + '</select>' +
         '<input data-ln placeholder="ملاحظة (اختياري)" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;margin:6px 0">' +
         '<div data-lm style="font-size:12px;color:#b91c1c;min-height:16px"></div>' +
         '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" data-ls style="flex:1;padding:10px;border:0;border-radius:10px;background:#0f172a;color:#fff;font-weight:800;cursor:pointer">💾 حفظ السبب</button><button type="button" data-lx style="padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;cursor:pointer">لاحقاً بالموازنة</button></div></div>';
-      doc.body.appendChild(w);
-      var closeW = function () { var e = doc.getElementById('gmt-rc-loss'); if (e) e.remove(); doc.removeEventListener('keydown', onKey, true); };
+      
+      var closeW = function () { _gmtM_SH_D04i_9.close(); doc.removeEventListener('keydown', onKey, true); };
       var onKey = function (e) { if (e.key === 'Escape') closeW(); };
       doc.addEventListener('keydown', onKey, true);
       w.querySelectorAll('[data-lx]').forEach(function (b) { b.onclick = closeW; });
