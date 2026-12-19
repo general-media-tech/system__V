@@ -9,6 +9,7 @@
 <script>window.GMT_INTERNAL = 1;</script>
 <script src="gmt-config.js?v=20261209b106"></script>
 <script src="gmt-core.js?v=20261214a122"></script>
+  <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-tools.js?v=20261208b101"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
@@ -336,7 +337,7 @@ textarea{width:100%;border:1px solid var(--ln);border-radius:12px;padding:10px;f
         for (var t = 0; t < (p.turn || 0); t++) b = await rotBlob(b.blob);              // تدويرك السابق يبقى
         p.scanned = b.blob; p.res = r; p.w = b.w; p.h = b.h; await refresh(p); exported = false; paint(); savePage(p); toast('✅ عُدّلت الصفحة ' + (i + 1));
       }
-    } catch (e) { toast('⚠️ تعذّر فتح الصفحة: ' + (e && e.message || e)); }
+    } catch (e) { toast('⚠️ تعذّر فتح الصفحة: ' + (window.GMTApiErr ? GMTApiErr.say(e) : (e && (window.GMTApiErr ? GMTApiErr.say(e) : e.message) || e))); }
     busy = false;
   }
   /* تدوير النسخة الممسوحة وحدها (حدود المسح ونتيجته كما هي: «تعديل» يفتح الأصل بحدوده ثمّ يُعاد التدوير). التوقيع يبقى قائماً
@@ -359,7 +360,7 @@ textarea{width:100%;border:1px solid var(--ln);border-radius:12px;padding:10px;f
     try {
       var r = await GMTDocScan.open(p.original, { title: 'ورقة أخرى من الصورة نفسها', exclude: exclude });
       if (r && r.scanned) { await put({ id: ++seq, src: p.src, original: p.original, scanned: r.scanned, res: r, w: r.width, h: r.height }, pages.indexOf(group[group.length - 1]) + 1); toast('✅ أُضيفت ورقةٌ أخرى من الصورة نفسها'); }
-    } catch (e) { toast('⚠️ تعذّر فتح الصورة: ' + (e && e.message || e)); }
+    } catch (e) { toast('⚠️ تعذّر فتح الصورة: ' + (window.GMTApiErr ? GMTApiErr.say(e) : (e && (window.GMTApiErr ? GMTApiErr.say(e) : e.message) || e))); }
     busy = false;
   }
 

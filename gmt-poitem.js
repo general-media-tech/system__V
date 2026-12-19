@@ -116,10 +116,8 @@
   async function open(pid, o) {
     o = o || {};
     var old = document.getElementById('gmt-poitem'); if (old) old.remove();
-    var w = document.createElement('div'); w.id = 'gmt-poitem'; w.setAttribute('data-keep-fab', '1');
-    w.style.cssText = 'position:fixed;inset:0;z-index:99995;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';
-    w.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:720px;padding:16px;text-align:center;color:#64748b">جارٍ التحميل…</div>';
-    w.setAttribute('data-gmt-modal', ''); document.body.appendChild(w);
+    var MOD = GMTModal.open({ bare: true, id: 'gmt-poitem' }); var w = MOD.el; w.setAttribute('data-keep-fab', '1');
+    MOD.body.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:720px;padding:16px;text-align:center;color:#64748b">جارٍ التحميل…</div>'; /* (SH-D04g) */
     w.addEventListener('click', function (e) {
       var docBtn = e.target.closest('[data-pi-doc]');
       if (docBtn) {
@@ -131,7 +129,7 @@
         else if (typeof g.alert === 'function') g.alert('المستند غير متاح للفتح حالياً');
         return;
       }
-      if (e.target === w || e.target.closest('[data-pi-x]')) { w.remove(); return; }
+      if (e.target === w || e.target.closest('[data-pi-x]')) { MOD.close(); return; }
       var s = e.target.closest('[data-pi-sec]');
       if (s) { var b = s.nextElementSibling; b.style.display = b.style.display === 'none' ? '' : 'none'; s.querySelector('i').textContent = b.style.display === 'none' ? '▸' : '▾'; }
     });
@@ -152,7 +150,7 @@
       var kv = function (k, v) { return v === '' || v == null ? '' : '<div><b>' + esc(k) + ':</b> ' + v + '</div>'; };
       var lu = line ? (Number(line.orig_unit_price) > 0 ? Number(line.orig_unit_price) : Number(line.unit_price != null ? line.unit_price : line.unitPrice) || 0) : 0;
       var col = A.completeness >= 80 ? '#15803d' : A.completeness >= 60 ? '#b45309' : '#b91c1c';
-      w.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:720px;padding:14px" data-poitem>' +
+      MOD.body.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:720px;padding:14px" data-poitem>' +
         '<div style="display:flex;gap:10px;align-items:flex-start">' + (p && p.image_url ? '<img src="' + esc(p.image_url) + '" alt="" style="width:72px;height:72px;object-fit:contain;border-radius:12px;background:#f8fafc;flex:none" onerror="this.style.visibility=\'hidden\'">' : '<div style="width:72px;height:72px;border-radius:12px;background:#f1f5f9;display:grid;place-items:center;font-size:26px;flex:none">📦</div>') +
         '<div style="flex:1;min-width:0"><b style="font-size:15.5px;display:block">' + esc((p && p.name) || (line && line.name) || 'بند غير مربوط') + '</b>' +
         '<div style="font-size:12px;color:#64748b">' + [p && p.brand, p && (p.group_name || p.cat_main), p && p.barcode ? '<span dir="ltr">' + esc(p.barcode) + '</span>' : ''].filter(Boolean).map(function (x) { return String(x).indexOf('<span') === 0 ? x : esc(x); }).join(' · ') + '</div>' +
@@ -232,7 +230,7 @@
           '<a href="inventory.html?pid=' + encodeURIComponent(p.id) + '&view=mov" target="_blank" rel="noopener" style="border:1.5px solid #e5e7eb;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px;text-decoration:none;color:#0f1219">📜 الحركة</a>' +
           '<a href="inventory.html?pid=' + encodeURIComponent(p.id) + '&view=edit" target="_blank" rel="noopener" style="border:1.5px solid #e5e7eb;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px;text-decoration:none;color:#0f1219">✏️ تعديل المنتج</a></div>' : '') +
         '</div>';
-    } catch (e) { w.innerHTML = '<div style="background:#fff;border-radius:14px;padding:16px">تعذّر التحميل: ' + esc(e.message) + '</div>'; }
+    } catch (e) { MOD.body.innerHTML = '<div style="background:#fff;border-radius:14px;padding:16px">تعذّر التحميل: ' + esc(e.message) + '</div>'; }
     return w;
   }
   /* 🛃 البيان الجمركي للفاتورة (TASK-B0556 · A1004 P5): الكراتين بالبند والوزن والحجم والرسم · المصرّح به مقابل الجمارك المدفوعة على الفاتورة */
@@ -246,17 +244,15 @@
   function openDecl(inv) {
     var d = obj(inv.customs_decl), t = d.totals || {}, chk = declCheck(inv), old = document.getElementById('gmt-decl'); if (old) old.remove();
     var names = {}; arr(inv.items_snapshot).forEach(function (it) { if (it && it.id) names[String(it.id)] = it.name; });
-    var w = document.createElement('div'); w.id = 'gmt-decl'; w.setAttribute('data-keep-fab', '1');
-    w.style.cssText = 'position:fixed;inset:0;z-index:99994;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';
-    w.innerHTML = '<div data-decl style="background:#fff;border-radius:18px;width:100%;max-width:860px;padding:14px">' +
+    var MOD = GMTModal.open({ bare: true, id: 'gmt-decl' }); var w = MOD.el; w.setAttribute('data-keep-fab', '1');
+    MOD.body.innerHTML = '<div data-decl style="background:#fff;border-radius:18px;width:100%;max-width:860px;padding:14px">' +
       '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:16px">🛃 البيان الجمركي — ' + esc(inv.inv_number || '') + '</b><button type="button" data-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:5px 10px;font:inherit;font-weight:800;cursor:pointer">✕</button></div>' +
       '<div style="font-size:12px;color:#64748b">من ملف المخلّص «' + esc(d.file || '') + '» · ' + esc(String(d.at || '').slice(0, 10)) + ' — القيمة المصرّح بها للجمارك مو هي الكلفة</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">' + [['الكراتين', t.cartons || 0], ['الوزن', (t.kg || 0) + ' كغ'], ['الحجم', (t.cbm || 0) + ' م³'], ['الرسوم المصرّح بها', r2(t.duty || 0) + '$'], ['الجمارك على الفاتورة', r2(inv.cost_customs || 0) + '$']].map(function (c) { return '<div style="flex:1;min-width:110px;background:#f8fafc;border-radius:12px;padding:7px 10px"><div style="font-size:11px;color:#64748b;font-weight:800">' + c[0] + '</div><b dir="ltr">' + esc(c[1]) + '</b></div>'; }).join('') + '</div>' +
       (chk.length ? '<div data-decl-warn style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:7px 10px;font-size:12.5px;font-weight:700;margin-bottom:8px">⚠️ ' + chk.map(esc).join('<br>⚠️ ') + '</div>' : '<div style="color:#15803d;font-weight:800;font-size:12.5px;margin-bottom:8px">✅ البيان مطابق للفاتورة</div>') +
       '<div style="max-height:55vh;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="background:#f1f5f9"><th style="padding:4px">كرتونة</th><th style="text-align:right">الوصف</th><th>البند الجمركي</th><th>الوزن</th><th>الحجم</th><th>الرسم</th><th style="text-align:right">البنود</th></tr>' +
       (d.cartons || []).map(function (c) { return '<tr style="border-bottom:1px solid #f1f5f9' + (!c.hs ? ';background:#fef2f2' : '') + '"><td style="text-align:center;padding:4px">' + c.no + '</td><td>' + esc(c.desc) + '</td><td style="text-align:center" dir="ltr">' + esc(c.hs || '—') + '</td><td style="text-align:center">' + (c.kg || '') + '</td><td style="text-align:center">' + (c.cbm || '') + '</td><td style="text-align:center">' + (c.duty ? r2(c.duty) : '') + '</td><td>' + esc((c.items || []).map(function (id) { return names[id] || id; }).join(' · ') || '— ما انربطت') + '</td></tr>'; }).join('') + '</table></div></div>';
-    w.setAttribute('data-gmt-modal', ''); document.body.appendChild(w);
-    w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('[data-x]')) w.remove(); });
+    w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('[data-x]')) MOD.close(); });
     return w;
   }
   g.GMTPoItem = { analyze: analyze, open: open, CHECK: CHECK, openDecl: openDecl, declCheck: declCheck, known: known, suppliers: suppliers };

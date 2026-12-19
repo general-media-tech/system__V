@@ -387,8 +387,8 @@
     var x = freeOf(id); if (!x) return;
     var k = await GMTAsk.choose('خيارات الشحنة', { title: '⋮ خيارات', choices: [{ k: 'log', t: '📜 المراسلات' }, { k: 'edit', t: '✏️ تعديل المرسل / السبب / الفرع' }, { k: 'num', t: '✏️ تغيير رقم التتبّع / الشركة' }, { k: 'fee', t: Number(x.fee_usd) > 0 ? '💵 تعديل الأجرة (' + Number(x.fee_usd) + '$)' : '💵 أجرة الشحن دفعناها نحنا' }, { k: 'recv', t: '✅ استلمتها' }, { k: 'void', t: '🗑️ إلغاء (انسجّلت غلط)' }] });
     if (k === 'log') return contactLog('free', id);
-    if (k === 'edit') { try { if (await editFree(id)) refresh(null, true); } catch (e) { try { showToast('⚠️ ' + e.message, 'err'); } catch (_) {} } return; }
-    if (k === 'num') { try { if (await numFree(id, null)) refresh(null, true); } catch (e) { try { showToast('⚠️ ' + e.message, 'err'); } catch (_) {} } return; }
+    if (k === 'edit') { try { if (await editFree(id)) refresh(null, true); } catch (e) { try { showToast('⚠️ ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); } catch (_) {} } return; }
+    if (k === 'num') { try { if (await numFree(id, null)) refresh(null, true); } catch (e) { try { showToast('⚠️ ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); } catch (_) {} } return; }
     if (k === 'fee') return feeFree(id);
     if (k === 'recv') return recvFree(id);
     if (k === 'void') { var why = await GMTAsk.prompt('ليش بدّك تلغيها؟ (بتضلّ بالسجلّ)', { title: 'إلغاء شحنة جاية' }); if (!why || !String(why).trim()) return;
@@ -397,7 +397,7 @@
         await patchFree(id, { voided: true, voided_at: new Date().toISOString(), voided_by: whoNow() || null, note: ((x.note ? x.note + ' · ' : '') + 'أُلغيت: ' + String(why).trim()) });
         FREE = FREE.filter(function (y) { return String(y.id) !== String(id); });
         try { g.GMTAudit && GMTAudit.log({ action: 'inbound_void', entity: 'gmt_shipments', entityId: String(id), entityName: x.sender_name || '', newValue: String(why).trim(), sovereign: false }); } catch (_) {}
-        refresh(null, false); } catch (e) { try { showToast('⚠️ ' + e.message, 'err'); } catch (_) {} } }
+        refresh(null, false); } catch (e) { try { showToast('⚠️ ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); } catch (_) {} } }
   }
   async function contactFreeOffice(id) {
     var x = freeOf(id); if (!x || !x.tracking_number) return;
@@ -452,7 +452,7 @@
     var r = await fetch(M.url + '/rest/v1/import_log?id=eq.' + encodeURIComponent(invId), { method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, hdr(M)), body: JSON.stringify({ shipping_company: co, tracking_number: num, updated_at: new Date().toISOString(), phone4: await own4(v.phone4) }) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     var x = ROWS.find(function (y) { return String(y.id) === String(invId); }); if (x) { x.shipping_company = co; x.tracking_number = num; }
-    if (v.file) { try { await uploadDoc(invId, v.file, 'إيصال شحن ' + co + ' ' + num + ' (من الأوردرات)'); } catch (e) { try { g.showToast && showToast('⚠️ الرقم انربط بس الصورة ما انرفعت: ' + e.message, 'err'); } catch (_) {} } }
+    if (v.file) { try { await uploadDoc(invId, v.file, 'إيصال شحن ' + co + ' ' + num + ' (من الأوردرات)'); } catch (e) { try { g.showToast && showToast('⚠️ الرقم انربط بس الصورة ما انرفعت: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); } catch (_) {} } }
     try { g.GMTAudit && GMTAudit.log({ action: 'po_ship_link', entity: 'import_log', entityId: String(invId), entityName: x ? x.inv_number : '', newValue: co + ' ' + num, sovereign: false }); } catch (_) {}
     return { company: co, number: num };
   }

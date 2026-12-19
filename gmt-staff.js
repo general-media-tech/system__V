@@ -5158,7 +5158,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
             : '<div class="it" style="color:#5b6472;cursor:default;">لا نتائج</div>';
           dd.classList.add('open');
           dd.querySelectorAll('.it[data-p]').forEach((el) => el.addEventListener('click', () => { onPick(JSON.parse(el.dataset.p)); dd.classList.remove('open'); inp.value = ''; }));
-        } catch (e) { toast('بحث المنتجات فشل: ' + e.message, true); }
+        } catch (e) { toast('بحث المنتجات فشل: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), true); }
       }, 300);
     });
     document.getElementById('gmtof-ov')?.addEventListener('click', (e) => { if (!dd.contains(e.target) && e.target !== inp) dd.classList.remove('open'); });
@@ -5226,7 +5226,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       closeForm();
       await refresh();
       toast('💾 ' + report.join(' · '), report.some((r) => r.includes('✗')));
-    } catch (e) { setSt(''); toast('فشل الحفظ: ' + e.message, true); }
+    } catch (e) { setSt(''); toast('فشل الحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), true); }
   }
 
   /* نص وصف موحّد للأسطح الترويجية (يضيف سطر السعر وكود المنتج تلقائياً) */
@@ -5377,7 +5377,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       try { saved = await syncSite(saved, t.site); } catch (_) {}
       await refresh();
       toast(to ? '▶ فُعّل العرض ونُشر' : '⏸ أُوقف العرض وسُحب من الأسطح');
-    } catch (e) { toast('فشل: ' + e.message, true); }
+    } catch (e) { toast('فشل: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), true); }
   }
 
   async function del(id) {
@@ -5389,10 +5389,10 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       await rest(DB.main, 'DELETE', `gmt_offers?id=eq.${id}`);
       await refresh();
       toast('🗑 حُذف العرض من كل الأسطح');
-    } catch (e) { toast('فشل الحذف: ' + e.message, true); }
+    } catch (e) { toast('فشل الحذف: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), true); }
   }
 
-  async function refresh() { try { await loadOffers(); renderList(); } catch (e) { toast('تحميل العروض فشل: ' + e.message, true); } }
+  async function refresh() { try { await loadOffers(); renderList(); } catch (e) { toast('تحميل العروض فشل: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), true); } }
 
   /* ══════════ التركيب ══════════ */
   async function mount(containerId) {
@@ -5418,7 +5418,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     _edit: (id) => { const o = _offers.find((x) => String(x.id) === String(id)); if (o) openForm(o); },
     _del: del,
     _toggle: toggle,
-    _tg: async (id) => { const o = _offers.find((x) => String(x.id) === String(id)); if (!o) return; try { await broadcastTG(o); toast('📣 أُرسل لحملات تيليغرام — يُنشر خلال دقيقة (إدارة الإشعارات ⇐ الحملات)'); } catch (e) { toast('تيليغرام: ' + e.message, true); } },
+    _tg: async (id) => { const o = _offers.find((x) => String(x.id) === String(id)); if (!o) return; try { await broadcastTG(o); toast('📣 أُرسل لحملات تيليغرام — يُنشر خلال دقيقة (إدارة الإشعارات ⇐ الحملات)'); } catch (e) { toast('تيليغرام: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), true); } },
     _wa: (id) => { const o = _offers.find((x) => String(x.id) === String(id)); if (o) shareWA(o); },
     _save: save,
     _close: closeForm,

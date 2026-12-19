@@ -177,7 +177,7 @@
       });
       paint();
     }
-    async function refresh() { try { docs = await list(meta); } catch (e) { toast('تعذّر تحميل المستندات: ' + e.message, 'err'); } paint(); }
+    async function refresh() { try { docs = await list(meta); } catch (e) { toast('تعذّر تحميل المستندات: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); } paint(); }
     w.addEventListener('click', async function (e) {
       var t = e.target;
       if (t === w || t.closest('[data-pd-x]')) { w.remove(); if (o.onClose) o.onClose(); return; }

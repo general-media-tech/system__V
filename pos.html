@@ -1252,6 +1252,7 @@ window.GMT_FEATURES = [
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
+  <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-prodmoves.js?v=20261212a99" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
   <script src="gmt-invoice-tpl.js?v=20261213a114"></script>
@@ -4430,7 +4431,7 @@ function openPrintA4() {
     var finalHtml = _a4Finish(fillTpl(tpl, data));
     _posPrintHtml(finalHtml, '');   /* (B1860) */
   } catch(e) {
-    showToast('خطأ في الطباعة: ' + e.message, 'err');
+    showToast('خطأ في الطباعة: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
     console.error('openPrintA4:', e);
   }
 }
@@ -4483,7 +4484,7 @@ function openPrintThermal() {
 
     _posPrintHtml(finalHtml, 'width=300,height=700,toolbar=no,menubar=no,location=no');   /* (B1860) */
   } catch(e) {
-    showToast('خطأ في الطباعة الحرارية: ' + e.message, 'err');
+    showToast('خطأ في الطباعة الحرارية: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
     console.error('openPrintThermal:', e);
   }
 }
@@ -4626,7 +4627,7 @@ async function printHistoricalInvoice(invoiceRow, format) {
     }
   } catch(e) {
     try { if (_w && !_w.closed) _w.close(); } catch (_) {}
-    showToast('خطأ بالطباعة: ' + e.message, 'err');
+    showToast('خطأ بالطباعة: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
     console.error('printHistoricalInvoice:', e);
   }
 }
@@ -4806,7 +4807,7 @@ async function loadInvoiceHistory(more) {
     renderInvoiceHistory();
   } catch(e) {
     if (listEl && !more) listEl.innerHTML = '<div style="text-align:center;padding:30px;color:#dc2626;">خطأ في التحميل: ' + e.message + '</div>';
-    else showToast('تعذّر تحميل المزيد: ' + e.message, 'err');
+    else showToast('تعذّر تحميل المزيد: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
   }
 }
 
@@ -5093,7 +5094,7 @@ async function executeAdminInvoice(invId) {
     printHistoricalInvoice(inv);
   } catch(e) {
     hideLoad();
-    showToast('خطأ: ' + e.message, 'err');
+    showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
   }
 }
 window.executeAdminInvoice = executeAdminInvoice;
@@ -5152,7 +5153,7 @@ function toggleInvHistDetail(id) {
       await unlinkOrder(inv.id);
       if (P.then === 'edit') { showToast('🔓 فُكّ الارتباط — نفتح الأوردر للتعديل…', 'ok'); setTimeout(() => { location.href = 'orders.html?edit=' + encodeURIComponent(P.order); }, 1600); }
       else { showToast('🔓 فُكّ الارتباط — أنشئ الفاتورة الجديدة: «آجل (شحن)» ⇐ «أوردر موجود» ⇐ اختر الأوردر', 'ok'); }
-    } catch (e) { showToast('⚠️ تمّ المرتجع، لكن تعذّر فكّ الارتباط: ' + e.message + ' — فكّه من صفحة الأوردرات', 'err'); }
+    } catch (e) { showToast('⚠️ تمّ المرتجع، لكن تعذّر فكّ الارتباط: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message) + ' — فكّه من صفحة الأوردرات', 'err'); }
   };
   /* ننتظر الدخول وجاهزيّة الواجهة ثمّ نفتح شاشة المرتجع لتلك الفاتورة بالمسار الموجود نفسه */
   let tries = 0;
@@ -5168,7 +5169,7 @@ function toggleInvHistDetail(id) {
       hideLoad();
       if (P.then === 'view') { await openInvDetailModal(inv.id); return; }
       await startRefundFromHistory(inv.id);
-    } catch (e) { hideLoad(); showToast('تعذّر فتح المرتجع: ' + e.message, 'err'); }
+    } catch (e) { hideLoad(); showToast('تعذّر فتح المرتجع: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
   }, 500);
 })();
 
@@ -5468,7 +5469,7 @@ async function warrantyFromHistory(invId) {
     window.__lastInvCashier = inv.cashier_name || '';
     window.__lastInvDate = String(inv.created_at || '').slice(0, 10) || null;
     try { await openWarrantyForInvoice(); } finally { window.__lastInvDate = null; }
-  } catch (e) { showToast('تعذّر فتح الكفالة: ' + e.message, 'err'); }
+  } catch (e) { showToast('تعذّر فتح الكفالة: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 window.warrantyFromHistory = warrantyFromHistory;
 
@@ -5530,7 +5531,7 @@ function _posPrintHtml(html, feat) {
   f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
   document.body.appendChild(f);
   var w = f.contentWindow; w.document.open(); w.document.write(html); w.document.close();
-  GMTPrintWhenReady(w, function () { try { w.focus(); w.print(); } catch (e) { showToast('تعذّرت الطباعة: ' + e.message, 'err'); } });
+  GMTPrintWhenReady(w, function () { try { w.focus(); w.print(); } catch (e) { showToast('تعذّرت الطباعة: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); } });
 }
 function printByProfile() {
   const pr = getPrinterProfile();
@@ -5601,7 +5602,7 @@ async function startRefundFromHistory(invId) {
     await openRefundView(inv, items);
   } catch(e) {
     hideLoad();
-    showToast('خطأ: ' + e.message, 'err');
+    showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
   }
 }
 
@@ -6019,7 +6020,7 @@ async function selectBcTransfer(id, num) {
     }));
     bcSyncBtns();
     showToast(`✅ فاتورة النقل #${num} — ${_bcTransferItems.length} صنف جاهز للطباعة`, 'ok');
-  } catch(e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 function selectBcPurchase(id) {
@@ -7663,7 +7664,7 @@ ${refundItemsText}
 
   } catch(e) {
     hideLoad();
-    showToast('خطأ: ' + e.message, 'err');
+    showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'تأكيد الإرجاع'; }
   }
@@ -9563,7 +9564,7 @@ window.posFillFromQuote = posFillFromQuote;
 async function posImportQuote() {
   if (!window.GMTQuotes) { showToast('⚠️ وحدة عروض الأسعار غير محمّلة', 'err'); return; }
   let rows = [];
-  try { rows = await GMTQuotes.list({ open: true, limit: 60 }); } catch (e) { showToast('⚠️ تعذّر جلب العروض: ' + e.message, 'err'); return; }
+  try { rows = await GMTQuotes.list({ open: true, limit: 60 }); } catch (e) { showToast('⚠️ تعذّر جلب العروض: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); return; }
   if (!rows.length) { showToast('ما في عروض أسعار مفتوحة', 'inf'); return; }
   const old = document.getElementById('pos-quote-sheet'); if (old) old.remove();
   const w = document.createElement('div'); w.id = 'pos-quote-sheet'; w.setAttribute('data-keep-fab', '1');
@@ -9592,7 +9593,7 @@ window.posImportQuote = posImportQuote;
     if (!(window.GMTQuotes && typeof branch !== 'undefined' && branch && branch.key && allProducts && allProducts.length)) { if (++tries < 240) setTimeout(tick, 500); return; }
     try { sessionStorage.removeItem('gmt_pos_quote'); } catch (_) {}
     try { const q = await GMTQuotes.get(ref); if (!q) { showToast('⚠️ عرض السعر ' + ref + ' مو موجود', 'err'); return; } posFillFromQuote(q); }
-    catch (e) { showToast('⚠️ تعذّر فتح عرض السعر: ' + e.message, 'err'); }
+    catch (e) { showToast('⚠️ تعذّر فتح عرض السعر: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
   };
   setTimeout(tick, 300);
 })();
@@ -10480,7 +10481,7 @@ ${escH(offerShortageNote)}
       try{ if(window.GMTSound) GMTSound.play('cash'); }catch(_){} goTo('v-success');
       updateOfflineBadge();
     } else {
-      showToast('خطأ: ' + e.message, 'err');
+      showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
     }
   } finally {
     if (saveBtn)    { saveBtn.disabled    = false; saveBtn.innerHTML    = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> حفظ الفاتورة'; }
@@ -10822,7 +10823,7 @@ async function openDailyClose() {
 
     renderDailyCloseModal();
   } catch(e) {
-    showToast('تعذّر تجهيز التقفيل: ' + e.message, 'err');
+    showToast('تعذّر تجهيز التقفيل: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
     console.error('openDailyClose:', e);
   }
 }
@@ -10944,7 +10945,7 @@ async function saveDailyClose() {
     showToast('✅ تم حفظ تقفيل اليوم', 'suc');
     const m = document.getElementById('daily-close-modal'); if (m) m.remove();
   } catch(e) {
-    showToast('تعذّر الحفظ: ' + e.message, 'err');   // لا رسالة نجاح مع إخفاق
+    showToast('تعذّر الحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');   // لا رسالة نجاح مع إخفاق
     console.error('saveDailyClose:', e);
   } finally {
     _dailyCloseSaving = false;

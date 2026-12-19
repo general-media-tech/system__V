@@ -360,6 +360,7 @@ input[type=color]{width:0;height:0;opacity:0;position:absolute}
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
+  <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261124b3" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
@@ -972,7 +973,7 @@ async function loadSettings() {
         ${f.hint?`<div class="form-hint">${f.hint}</div>`:''}
       </div>`).join('');
     document.getElementById('settings-form').innerHTML = html;
-  } catch(e) { toast('خطأ في تحميل الإعدادات: '+e.message,'error'); }
+  } catch(e) { toast('خطأ في تحميل الإعدادات: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); }
 }
 async function saveSettings() {
   try {
@@ -982,7 +983,7 @@ async function saveSettings() {
     }));
     await sbUpsert('site_settings', updates);
     toast('تم حفظ الإعدادات بنجاح ✅');
-  } catch(e) { toast('خطأ: '+e.message,'error'); }
+  } catch(e) { toast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); }
 }
 
 // ════════════════════════════════════════════════════════
@@ -1030,7 +1031,7 @@ async function loadNav() {
         </div></td>
       </tr>`).join('');
     initDrag(tbody);
-  } catch(e) { toast('خطأ في تحميل القائمة: '+e.message,'error'); }
+  } catch(e) { toast('خطأ في تحميل القائمة: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); }
 }
 
 // ════════════════════════════════════════════════════════
@@ -1059,7 +1060,7 @@ async function loadHero() {
           <button class="btn-sm" style="background:rgba(239,68,68,.12);color:#f87171" onclick="deleteRow('hero_slides','${h.id}',loadHero)">حذف</button>
         </div></td>
       </tr>`).join('');
-  } catch(e) { toast('خطأ في تحميل السلايدر: '+e.message,'error'); }
+  } catch(e) { toast('خطأ في تحميل السلايدر: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); }
 }
 
 // ════════════════════════════════════════════════════════
@@ -1085,7 +1086,7 @@ async function loadService() {
         </div></td>
       </tr>`).join('');
     initDrag(tbody);
-  } catch(e) { toast('خطأ: '+e.message,'error'); }
+  } catch(e) { toast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); }
 }
 
 // ════════════════════════════════════════════════════════
@@ -1133,7 +1134,7 @@ async function loadQuickLinks() {
           <button class="btn-sm" style="background:rgba(239,68,68,.12);color:#f87171" onclick="deleteRow('quick_links','${l.id}',loadQuickLinks)">حذف</button>
         </div></td>
       </tr>`).join('');
-  } catch(e) { toast('خطأ: '+e.message,'error'); }
+  } catch(e) { toast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); }
 }
 
 // ════════════════════════════════════════════════════════
@@ -1155,7 +1156,7 @@ async function loadWhyUs() {
           <button class="btn-sm" style="background:rgba(239,68,68,.12);color:#f87171" onclick="deleteRow('why_us_features','${w.id}',loadWhyUs)">حذف</button>
         </div></td>
       </tr>`).join('');
-  } catch(e) { toast('خطأ: '+e.message,'error'); }
+  } catch(e) { toast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); }
 }
 
 // ════════════════════════════════════════════════════════
@@ -1179,7 +1180,7 @@ async function loadNews() {
           <button class="btn-sm" style="background:rgba(239,68,68,.12);color:#f87171" onclick="deleteRow('news_cards','${n.id}',loadNews)">حذف</button>
         </div></td>
       </tr>`).join('');
-  } catch(e) { toast('خطأ: '+e.message,'error'); }
+  } catch(e) { toast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); }
 }
 
 // ════════════════════════════════════════════════════════
@@ -1201,7 +1202,7 @@ async function loadFooter() {
           <button class="btn-sm" style="background:rgba(239,68,68,.12);color:#f87171" onclick="deleteRow('footer_links','${f.id}',loadFooter)">حذف</button>
         </div></td>
       </tr>`).join('');
-  } catch(e) { toast('خطأ: '+e.message,'error'); }
+  } catch(e) { toast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); }
 }
 
 // ════════════════════════════════════════════════════════
@@ -1591,7 +1592,7 @@ async function modalSave() {
     closeModal();
     cfg.reload();
   } catch(e) {
-    toast('خطأ: '+e.message, 'error');
+    toast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'error');
   } finally {
     btn.disabled = false; btn.innerHTML = '💾 حفظ';
   }
@@ -1604,7 +1605,7 @@ async function deleteRow(table, id, reload) {
     await sbDelete(table, id);
     toast('تم الحذف');
     reload();
-  } catch(e) { toast('خطأ في الحذف: '+e.message,'error'); }
+  } catch(e) { toast('خطأ في الحذف: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); }
 }
 
 // preview file

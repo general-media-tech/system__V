@@ -75,7 +75,7 @@
       '<div data-pr-f style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + FL.map(function (x) { return '<button type="button" data-f="' + x[0] + '" style="border:1.5px solid #e5e7eb;background:#fff;border-radius:99px;padding:5px 11px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">' + x[1] + '</button>'; }).join('') + '</div>' +
       '<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><select data-pr-sort style="border:1.5px solid #e5e7eb;border-radius:10px;padding:6px 9px;font:inherit;font-size:12.5px">' + SR.map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('') + '</select>' +
       '<span data-pr-tot style="font-size:12px;font-weight:800;color:#334155;flex:1"></span><button type="button" data-pr-csv style="border:1.5px solid #e5e7eb;background:#fff;border-radius:10px;padding:6px 11px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">⬇️ تصدير Excel</button></div>' +
-      '<div data-pr-res style="margin-top:8px;max-height:520px;overflow:auto"></div></div>';
+      '<div data-pr-tiles style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div><div data-pr-res style="margin-top:8px;max-height:520px;overflow:auto"></div></div>'; /* (SH-D16d) */
     var $ = function (s) { return host.querySelector(s); }, last = [];
     function draw() {
       try { localStorage.setItem(LS, JSON.stringify(st)); } catch (_) {}
@@ -84,6 +84,8 @@
       last = query(o.ships(), g.GMTPoPay ? GMTPoPay.of : null, st);
       var tt = totals(last);
       $('[data-pr-tot]').textContent = last.length + ' فاتورة · القيمة ' + tt.value.toFixed(2) + '$ · المدفوع ' + tt.paid.toFixed(2) + '$ · الباقي ' + tt.remaining.toFixed(2) + '$ · ' + tt.qty + ' قطعة';
+      var overdueCount = last.filter(function (x) { return x.s.overdue; }).length;
+      $('[data-pr-tiles]').innerHTML = [ ['الفواتير المعروضة', last.length], ['القطع', tt.qty], ['المتأخّرة', overdueCount] ].map(function (x) { return '<div style="flex:1;min-width:130px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:7px 10px"><div style="font-size:11px;color:#64748b;font-weight:800">' + x[0] + '</div><b dir="ltr" style="font-size:18px;font-weight:900">' + x[1] + '</b></div>'; }).join(''); /* (SH-D16d) */
       $('[data-pr-res]').innerHTML = last.length ? last.slice(0, 300).map(function (x) { var p = x.p, s = x.s, it = arr(p.items_snapshot);
         return '<div data-pr-row="' + esc(p.id) + '" style="border:1px solid #eef1f5;border-radius:12px;padding:8px 10px;margin-top:6px;font-size:12.5px;font-weight:700;cursor:pointer;' + (s.overdue ? 'background:#fef2f2;' : '') + '">' +
           '<b>' + esc(p.inv_number || '#' + p.id) + '</b> · ' + esc(TY[p.inv_type] || p.inv_type || '') + ' · ' + esc(p.supplier || 'بلا مورّد') + ' · ' + esc((p.inv_date || String(p.created_at || '')).slice(0, 10)) +

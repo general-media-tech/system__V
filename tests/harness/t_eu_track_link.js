@@ -16,4 +16,14 @@ ok(E._trackUrl('dhl', '123456789012', 'https://seller.example/track/1') === 'htt
 ok(/dhl/i.test(E._trackUrl('dhl', '123456789012', '')), 'بلا رابط ⇒ رابط الشركة المعتاد');
 const why = E._stallWhy({ status: 'transit', carrier: 'dhl', tracking: '123456789012', auto_code: 'NotFound', auto_checked_at: new Date().toISOString() });
 ok(/الرمز البريدي/.test(why), 'DHL «لسّا ما في معلومات» ⇒ تلميح الرمز البريدي: ' + why);
+/* (T4) روابط التتبّع لكلّ شركة + fromLink لروابط حقيقية الشكل */
+const U = E.trackUrl;
+ok(/tracking\.dpd\.de.*09981234567890$/.test(U('dpd', '09981234567890')), 'T4 DPD رقم بصفر بادئ محفوظ');
+ok(/dhl\.de.*JJD000000000000001$/.test(U('dhl', 'JJD000000000000001')), 'T4 DHL JJD');
+ok(/gls-group/.test(U('gls', '12345678901')) && /ups\.com.*1Z999AA10123456784/.test(U('ups', '1Z999AA10123456784')), 'T4 GLS/UPS');
+ok(!U('other', '123'), 'T4 other ⇒ فاضي');
+const d2 = E._fromLink('https://www.dpd.com/de/de/tracking/?parcelno=09981234567890');
+ok(d2 && d2.carrier === 'dpd' && d2.number === '09981234567890', 'T4 DPD parcelno: ' + JSON.stringify(d2));
+const e2 = E._fromLink('https://www.dhl.com/de-de/home/tracking.html?tracking-id=123456789012');
+ok(e2 && e2.carrier === 'dhl' && e2.number === '123456789012', 'T4 DHL tracking-id: ' + JSON.stringify(e2));
 console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);

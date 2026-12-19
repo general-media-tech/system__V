@@ -521,6 +521,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
+  <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
   <script src="gmt-packages.js?v=20261212a85" defer></script>
@@ -546,6 +547,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-ledger.js?v=20261213a114"></script>
   <script src="gmt-debts.js?v=20261206a50"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
+  <script src="gmt-modal.js?v=20261217b212"></script> <!-- (SH-D04f/g/h) -->
   <script src="gmt-popay.js?v=20261206a50"></script>
   <script src="gmt-carrierstmt.js?v=20261205a41" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261202b59"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
@@ -823,7 +825,7 @@ async function doLogin() {
     } else {
       document.getElementById('login-err').style.display = 'block';
     }
-  } catch(e) { showToast('خطأ في الاتصال: ' + e.message, 'err'); }
+  } catch(e) { showToast('خطأ في الاتصال: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
   btn.textContent = 'دخول'; btn.disabled = false;
 }
 
@@ -868,7 +870,7 @@ async function bootApp() {
       try { const _ad = new URLSearchParams(location.search).get('add'); if (_t0 === 'expenses' && /^(general|drawing|branch)$/.test(_ad || '')) openAddExpenseModal(_ad === 'drawing' ? 'drawing' : _ad === 'general'); } catch (_) {}
       loadCostData().then(() => { try { if (activeTab === 'invoices' || activeTab === 'overview' || activeTab === 'accounting') switchTab(activeTab); } catch (_) {} });
       if (_t0 !== 'overview') try { document.querySelectorAll('.main-tab').forEach(b => b.classList.toggle('active', (b.getAttribute('onclick') || '').indexOf("'" + _t0 + "'") >= 0)); } catch (_) {} }
-  } catch(e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
   document.getElementById('page-loader').style.display = 'none';
   triggerOnboarding();
 }
@@ -1081,7 +1083,7 @@ async function assetFromExpense(e) {
     const rec = Array.isArray(r) ? r[0] : r;
     if (rec && rec.id != null && Array.isArray(allAssets)) allAssets.push(rec);
     return rec || null;
-  } catch (err) { showToast('⚠️ المصروف حُفظ لكن تعذّر تسجيله في الأصول: ' + (err.message || err), 'err'); return null; }
+  } catch (err) { showToast('⚠️ المصروف حُفظ لكن تعذّر تسجيله في الأصول: ' + (window.GMTApiErr ? GMTApiErr.say(err) : ((window.GMTApiErr ? GMTApiErr.say(err) : err.message) || err)), 'err'); return null; }
 }
 async function voidAssetOfExpense(e, why) {
   if (!e || !e.id) return 0;
@@ -1156,7 +1158,7 @@ async function saveAsset() {
     const rec = Array.isArray(r) ? r[0] : (Array.isArray(r?.data) ? r.data[0] : r);
     if (rec && rec.id != null) (allAssets = allAssets || []).push(rec); else await loadAssets();
     showToast('✅ سُجّل الأصل', 'ok'); closeModal(); renderAssets();
-  } catch (e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch (e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
   finally { _assetBusy = false; }
 }
 async function voidAsset(id) {
@@ -1168,7 +1170,7 @@ async function voidAsset(id) {
     await sb('PATCH', `/rest/v1/gmt_assets?id=eq.${encodeURIComponent(id)}`, { voided: true, voided_at: new Date().toISOString(), void_reason: String(reason).trim() }, { Prefer: 'return=minimal' });
     allAssets = allAssets.filter(x => String(x.id) !== String(id));
     showToast('✅ أُبطل الأصل', 'ok'); renderAssets();
-  } catch (e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch (e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 window.renderAssets = renderAssets; window.openAddAssetModal = openAddAssetModal; window.saveAsset = saveAsset; window.voidAsset = voidAsset;
 
@@ -1232,7 +1234,7 @@ async function saveRenameBranch() {
         { Prefer: 'return=minimal' }
       );
       b.display_name = newName;
-    } catch(e) { showToast('خطأ تحديث ' + b.key_name + ': ' + e.message, 'err'); }
+    } catch(e) { showToast('خطأ تحديث ' + b.key_name + ': ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
   });
   await Promise.all(promises);
   showToast('✅ تم تحديث أسماء نقاط البيع', 'ok');
@@ -2120,7 +2122,7 @@ ${note ? `<b>ملاحظة:</b> ${note}` : ''}
     closeModal();
     renderInvoices();
     if (!window._gmtBulkApprove) { try { offerCustomerFeedback(_c0 && _c0.invoice_id); } catch (_e) { window.gmtSwallow && gmtSwallow('رأي الزبون بعد الاعتماد', _e); } }
-  } catch(e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 /* ══ (POS-F22 · seq A1781/A1783) بعد اعتماد العمولة ⇐ «💬 ابعت للزبون»: رسالة «ما رأيك» + رابط كوبون الستوري
@@ -2175,7 +2177,7 @@ async function recordInvoiceCollection(invId, branchKey) {
     const t = Array.isArray(res) ? res[0] : (Array.isArray(res?.data) ? res.data[0] : res);
     if (t && t.branch_key) allTransfers.push(t);
     showToast('💵 نُقل ' + amt.toFixed(2) + '$ من صندوق الفرع إلى الإدارة', 'ok');
-  } catch (e) { showToast('⚠️ لم يُسجَّل نقل المبلغ من الصندوق: ' + (e && e.message || e), 'err'); }
+  } catch (e) { showToast('⚠️ لم يُسجَّل نقل المبلغ من الصندوق: ' + (window.GMTApiErr ? GMTApiErr.say(e) : (e && (window.GMTApiErr ? GMTApiErr.say(e) : e.message) || e)), 'err'); }
 }
 
 async function collectFullComm(commId, branchKey, amount) {
@@ -2206,7 +2208,7 @@ async function collectFullComm(commId, branchKey, amount) {
     const _c = allComm.find(x => String(x.id) === String(commId));
     renderInvoices();
     if (_c?.invoice_id) setTimeout(() => openInvoiceDetail(_c.invoice_id), 100);
-  } catch(e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 async function collectInvoiceLeaveComm(commId, branchKey, amount) {
@@ -2236,7 +2238,7 @@ async function collectInvoiceLeaveComm(commId, branchKey, amount) {
     const _c2 = allComm.find(x => String(x.id) === String(commId));
     renderInvoices();
     if (_c2?.invoice_id) setTimeout(() => openInvoiceDetail(_c2.invoice_id), 100);
-  } catch(e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 // ══════════════════════════════════════════
@@ -2286,7 +2288,7 @@ async function editCommission(commId) {
     showToast('تم تعديل العمولة ✓', 'ok');
     closeModal();
     renderInvoices();
-  } catch(e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 let __saveCommBusy = false;
@@ -2338,7 +2340,7 @@ async function saveCommission(invId, branchKey) {
     showToast('تم حفظ العمولة', 'ok');
     closeModal();
     renderInvoices();
-  } catch(e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
   finally { __saveCommBusy = false; }
 }
 
@@ -2393,7 +2395,7 @@ async function zeroComm(commId, invId) {
     showToast('✅ صُفِّرت العمولة — السجل محفوظ مع السبب', 'ok');
     closeModal();
     if (activeTab === 'commissions') renderCommissions();
-  } catch (e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch (e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 // توافقية: أي استدعاء قديم لـ deleteComm يُحوَّل للتصفير — لا حذف بعد اليوم.
 async function deleteComm(commId, invId) { return zeroComm(commId, invId); }
@@ -2796,7 +2798,7 @@ async function _cv3_saveComm() {
     }
     showToast((_adminOverride ? '⚠️ حُفظت عمولةٌ **استثنائية** — ' : '✅ تم حفظ العمولة — ') + comm.toFixed(2) + '$', 'ok');
     _cv3_renderTable();
-  } catch(e) { showToast('خطأ في الحفظ: '+e.message,'err'); }
+  } catch(e) { showToast('خطأ في الحفظ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err'); }
   if (btn) { btn.disabled=false; btn.textContent=''; btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="15" height="15"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> حفظ العمولة'; }
 }
 
@@ -2844,7 +2846,7 @@ async function renderCommissions() {
       }
       break;
     } catch (e) {
-      if (cols === _INV_BASE) { showToast('خطأ تحميل الفواتير: ' + e.message, 'err'); rawInvs = []; }
+      if (cols === _INV_BASE) { showToast('خطأ تحميل الفواتير: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); rawInvs = []; }
     }
   }
 
@@ -3499,7 +3501,7 @@ ${note?`<b>ملاحظة:</b> ${note}`:''}
     showToast(`✅ تم تسجيل تحصيل ${amount.toFixed(2)}$ من ${b?.display_name||branchKey}`, 'ok');
     closeModal();
     renderTransfers();
-  } catch(e) { showToast('خطأ: '+e.message,'err'); }
+  } catch(e) { showToast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err'); }
 }
 
 function openNewTransferModal() {
@@ -3594,7 +3596,7 @@ ${note ? `<b>ملاحظة:</b> ${note}` : ''}
     showToast(`تم تسجيل ترحيل ${amount}$ من ${b?.display_name||branchKey}`, 'ok');
     closeModal();
     renderTransfers();
-  } catch(e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 // ══════════════════════════════════════════
@@ -3674,7 +3676,7 @@ async function openDebtInvoice(r) {
       const res = await GMTLedger.syncPurchase({ sb: (m, pp, b, x) => sb(m, pp, b, x) }, fresh, { payer, allowReduce: _void, reduceReason: _void ? 'إلغاء دفعة: ' + (info.reason || '') : undefined });   /* دفعة صريحة من تبويب الديون ⇐ الدفتر */
       if (res && res.error) showToast('⚠️ الدفعة انسجّلت بس قيد المحاسبة تعذّر: ' + res.error, 'err');
       await loadExpenses(); await loadManualDebts(); try { gmtRefreshBox(); } catch (_) {}
-    } catch (e) { showToast('⚠️ ' + e.message, 'err'); }
+    } catch (e) { showToast('⚠️ ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
     if (activeTab === 'debts') renderDebts();
   } });
 }
@@ -3883,7 +3885,7 @@ async function saveManualDebt() {
     showToast('✅ تم تسجيل الدين', 'ok');
     closeModal();
     renderDebts();
-  } catch(e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 async function settleManualDebt(id) {
@@ -3899,7 +3901,7 @@ async function settleManualDebt(id) {
     if (d) d.settled = true;
     showToast('✅ تم تسجيل التسوية', 'ok');
     renderDebts();
-  } catch(e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 async function deleteManualDebt(id) {
@@ -3914,7 +3916,7 @@ async function deleteManualDebt(id) {
     allManualDebts = allManualDebts.filter(x => x.id !== id);
     showToast('✅ أُبطل السجل (محفوظ للتدقيق)', 'ok');
     renderDebts();
-  } catch(e) { showToast('خطأ: ' + e.message + ' — إن تكرّر فأبلغ المسؤول التقني: تنقص أعمدة الإبطال (voided · void_reason) في القاعدة', 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message) + ' — إن تكرّر فأبلغ المسؤول التقني: تنقص أعمدة الإبطال (voided · void_reason) في القاعدة', 'err'); }
 }
 
 // ── فتح ديون فرع معيّن — قائمة الفواتير مع خيارات التحصيل ──
@@ -4063,7 +4065,7 @@ async function collectDebtInvoice(invId, mode, remaining, commAmount) {
     showToast('✅ تم التحصيل', 'ok');
     closeModal();
     renderDebts();
-  } catch(e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
   finally { __collectBusy = false; }
 }
 
@@ -4084,7 +4086,7 @@ async function collectDebtPartial(invId, remaining) {
     showToast(`✅ تم تحصيل ${amount.toFixed(2)}$ — الباقي ${res.remaining.toFixed(2)}$ في صندوق الفرع`, 'ok');
     closeModal();
     renderDebts();
-  } catch(e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
   finally { __collectBusy = false; }
 }
 
@@ -4465,7 +4467,7 @@ async function saveExpense(isGeneral) {
     closeModal();
     try { gmtRefreshBox(); } catch (_) {}
     renderExpenses();
-  } catch(e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 async function approveExpense(id) {
@@ -4514,7 +4516,7 @@ async function approveExpense(id) {
     if (_asA) showToast('🏢 سُجّل «' + (e.title || '') + '» في سجلّ الأصول', 'ok');
     showToast(_src === 'admin' ? '✅ تمت الموافقة — دفعتَها أنت، والصندوق لم يُمسّ' : '✅ تمت الموافقة — خُصمت من صندوق الفرع', 'ok');
     renderExpenses();
-  } catch(err) { showToast('خطأ: ' + err.message, 'err'); }
+  } catch(err) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err'); }
 }
 
 async function editExpenseAmount(id) {
@@ -4529,7 +4531,7 @@ async function editExpenseAmount(id) {
     e.amount = newAmount;
     showToast('✅ تم التعديل', 'ok');
     renderExpenses();
-  } catch(err) { showToast('خطأ: ' + err.message, 'err'); }
+  } catch(err) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err'); }
 }
 
 async function deleteExpense(id) {
@@ -4572,7 +4574,7 @@ async function deleteExpense(id) {
     const _av = _e ? await voidAssetOfExpense(_e, reason.trim()) : 0;   // (TASK-0210) وأصله
     showToast('✅ أُبطل المصروف (محفوظ للتدقيق)' + _reverted + (_av ? ' · وأُبطل أصله من السجلّ' : ''), _reverted.indexOf('⚠️') >= 0 ? 'err' : 'ok');
     renderExpenses();
-  } catch(e) { showToast('خطأ: ' + e.message + ' — إن تكرّر فأبلغ المسؤول التقني: تنقص أعمدة الإبطال (voided · void_reason) في القاعدة', 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message) + ' — إن تكرّر فأبلغ المسؤول التقني: تنقص أعمدة الإبطال (voided · void_reason) في القاعدة', 'err'); }
 }
 
 // خصم المصروف من صندوق الفرع — يستخدم نفس جدول branch_transfers المستخدم في الترحيلات والتحصيل
@@ -4713,7 +4715,7 @@ async function _saveCustField(c, patch) {
     }
     renderCustomers(); showToast('✅ حُفظ', 'ok'); return true;
   } catch (e) {
-    showToast(/source|column/i.test(String(e.message)) ? 'تعذّر حفظ المصدر — تحقّق من عمود source (SQL B1317)' : (/customer_type|notes|column/i.test(String(e.message)) ? 'شغّل ملف SQL رقم 33 (تصنيف العملاء) أوّلاً' : 'تعذّر الحفظ: ' + e.message), 'err');
+    showToast(/source|column/i.test(String(e.message)) ? 'تعذّر حفظ المصدر — تحقّق من عمود source (SQL B1317)' : (/customer_type|notes|column/i.test(String(e.message)) ? 'شغّل ملف SQL رقم 33 (تصنيف العملاء) أوّلاً' : 'تعذّر الحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message)), 'err');
     return false;
   } finally { c._saveBusy = false; }
 }
@@ -4793,7 +4795,7 @@ async function exportCustomersVcf() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
     showToast('📇 نُزِّل ملفّ جهات اتصال (' + list.length + ') — افتحه على الهاتف فتُضاف كلّها إلى جهات الاتصال', 'ok');
-  } catch (e) { showToast('تعذّر تجهيز الملفّ: ' + (e.message || e), 'err'); }
+  } catch (e) { showToast('تعذّر تجهيز الملفّ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : ((window.GMTApiErr ? GMTApiErr.say(e) : e.message) || e)), 'err'); }
 }
 window.exportCustomersVcf = exportCustomersVcf;
 
@@ -4815,7 +4817,7 @@ async function deleteCustomerSovereign(id, name) {
     await sb('DELETE', '/rest/v1/gmt_customers?id=eq.' + encodeURIComponent(id), null, { Prefer: 'return=minimal' });
     allCustomers = allCustomers.filter(c => String(c.id) !== String(id));
     renderCustomers(); showToast('🗑 حُذف سجلّ الزبون — ونسخته في سلّة المحذوفات', 'ok');
-  } catch (e) { showToast('تعذّر الحذف: ' + (e.message || e), 'err'); }
+  } catch (e) { showToast('تعذّر الحذف: ' + (window.GMTApiErr ? GMTApiErr.say(e) : ((window.GMTApiErr ? GMTApiErr.say(e) : e.message) || e)), 'err'); }
 }
 window.deleteCustomerSovereign = deleteCustomerSovereign;
 
@@ -5151,7 +5153,7 @@ async function toggleBlockCustomer(custId, block, name) {
     showToast(block ? '🚫 تم حظر العميل' : '✅ تم رفع الحظر', block ? 'err' : 'ok');
     renderCustomers();
   } catch(e) {
-    showToast('خطأ: ' + e.message + ' (تأكد من وجود جدول gmt_customers)', 'err');
+    showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message) + ' (تأكد من وجود جدول gmt_customers)', 'err');
   }
 }
 
@@ -5675,7 +5677,7 @@ ${stockErrors ? `⚠️ تعذّر خصم ${stockErrors} منتج من المخ�
     try { await Promise.all([loadInvoices(), loadCommissions()]); } catch (_) {}
     try { switchTab('invoices'); window.scrollTo(0, 0); } catch (_) { renderAdminInvoice(); }
   } catch(e) {
-    showToast('خطأ: ' + e.message, 'err');
+    showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
     btn.disabled = false; btn.textContent = '✅ إنشاء الفاتورة وخصمها من مخزون الفرع';
   }
 }
@@ -6031,14 +6033,14 @@ ${endsAt ? `<b>ينتهي:</b> ${new Date(endsAt).toLocaleString('ar-SY')}` : ''
 ${desc ? `<b>الوصف:</b> ${desc}` : ''}
 <b>التوقيت:</b> ${new Date().toLocaleString('ar-SY')}`
     );
-  } catch(e) { showToast('خطأ: ' + e.message + ' — تأكد من وجود جدول gmt_offers في Supabase', 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message) + ' — تأكد من وجود جدول gmt_offers في Supabase', 'err'); }
 }
 
 /* (TASK-0321 · seq 514) الباقة: منتجات بكمّيات · «سعر خاص» أو «خصم % / $» · تظهر في نقاط البيع و/أو المتجر (gmt-packages.js) */
 async function openPackageEditor(id) {
   if (!window.GMTPackages) { showToast('ملفّ الباقات لم يُحمَّل بعد — لحظة وأعد المحاولة', 'err'); return; }
   let offer = null;
-  if (id) { try { const rows = await sb('GET', `/rest/v1/gmt_offers?id=eq.${id}&select=*`); offer = rows && rows[0]; } catch (e) { showToast('تعذّر تحميل الباقة: ' + e.message, 'err'); return; } }
+  if (id) { try { const rows = await sb('GET', `/rest/v1/gmt_offers?id=eq.${id}&select=*`); offer = rows && rows[0]; } catch (e) { showToast('تعذّر تحميل الباقة: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); return; } }
   GMTPackages.open({ offer, onSaved: (row) => { showToast(`📦 حُفظت «${row.name}» — ${GMTPackages.targetsOf(row).store ? 'في نقاط البيع والمتجر' : 'في نقاط البيع'}`, 'ok'); renderOffers(); } });
 }
 window.openPackageEditor = openPackageEditor;
@@ -6049,7 +6051,7 @@ async function deleteOffer(id) {
     await sb('DELETE', `/rest/v1/gmt_offers?id=eq.${id}`, null, { Prefer: 'return=minimal' });
     showToast('✅ تم حذف العرض', 'ok');
     renderOffers();
-  } catch(e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 async function copyOfferText(id) {
@@ -6060,7 +6062,7 @@ async function copyOfferText(id) {
     const prods = window.GMTPackages ? GMTPackages.parseItems(offer) : (offer.products ? JSON.parse(offer.products) : []);
     const text = `🎁 ${offer.name}\n\n${offer.description || ''}\n\n💰 سعر العرض: ${Number(offer.offer_price).toFixed(2)} $${prods.length ? '\n\n📦 يشمل: ' + prods.map(p=>p.name).join(' + ') : ''}\n\n📞 للاستفسار والطلب: +963 939773715`;
     navigator.clipboard.writeText(text).then(() => showToast('✅ تم نسخ النص للنشر', 'ok'));
-  } catch(e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 // ══════════════════════════════════════════
@@ -6279,7 +6281,7 @@ async function saveStoreWelcome() {
     if (r && r.error) throw new Error(r.error.message || r.error);
     try { await GMTAudit?.log?.({ action: 'store_welcome_set', entity: 'gmt_settings', entityId: 'store_welcome', reason: (cfg.on ? 'تشغيل' : 'إيقاف') + ' عرض الترحيب · ' + val + (type === 'percent' ? '%' : '$') }); } catch (_) {}
     showToast(cfg.on ? '✅ عرض الترحيب شغّال بالمتجر' : '⏸️ عرض الترحيب موقوف', 'ok'); closeModal();
-  } catch (e) { showToast('⛔ ما انحفظ: ' + e.message, 'err'); }
+  } catch (e) { showToast('⛔ ما انحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 /* ══ (seq B1324 · STO-D07) 📣 أكواد الحملات — «كود عامّ بعدد استعمالات · مرّة لكلّ رقم · محصور بقسم/ماركة»
@@ -6328,7 +6330,7 @@ async function saveStoreTiers() {
     await sb('POST', '/rest/v1/gmt_settings?on_conflict=key', { key: 'store_tiers', value: JSON.stringify(cfg) }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
     try { await GMTAudit?.log?.({ action: 'store_tiers_set', entity: 'gmt_settings', entityId: 'store_tiers', reason: (cfg.on ? 'تشغيل' : 'إيقاف') + ' عرض الدرجات · ' + tiers.map(t => t.min + '$⇐' + t.off + '$').join(' · ') }); } catch (_) {}
     showToast(cfg.on ? '✅ عرض الدرجات شغّال بالمتجر' : '⏸️ عرض الدرجات موقوف', 'ok'); closeModal();
-  } catch (e) { showToast('⛔ ما انحفظ: ' + e.message, 'err'); }
+  } catch (e) { showToast('⛔ ما انحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 /* ══ (seq B1326 · STO-D04 + STO-D06) 👥 «رشّح لصديق» — كلّ زبون مسجّل إله رابط شخصي بالمتجر
    الصديق الجديد بيطلب من الرابط ⇐ «بالانتظار» · لمّا يتسلّم ⇐ اللي رشّح بياخد كوبون شخصي + إشعار (مهمّة ساعيّة)
@@ -6377,7 +6379,7 @@ async function saveStoreReferral() {
     await sb('POST', '/rest/v1/gmt_settings?on_conflict=key', { key: 'store_referral', value: JSON.stringify(cfg) }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
     try { await GMTAudit?.log?.({ action: 'store_referral_set', entity: 'gmt_settings', entityId: 'store_referral', reason: (cfg.on ? 'تشغيل' : 'إيقاف') + ' رشّح لصديق · ' + cfg.discount_value + (cfg.discount_type === 'percent' ? '%' : '$') + ' · ' + cfg.days + ' يوم' }); } catch (_) {}
     showToast(cfg.on ? '✅ «رشّح لصديق» شغّال بالمتجر' : '⏸️ «رشّح لصديق» موقوف', 'ok'); closeModal();
-  } catch (e) { showToast('⛔ ما انحفظ: ' + e.message, 'err'); }
+  } catch (e) { showToast('⛔ ما انحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 /* ══ (seq B1328 · STO-D12) 📸 «شارك ستوري وخذ كوبون» — الزبون المسجّل بينشر صورة المتجر على ستوري إنستغرام وبيذكر حسابنا
    ⇐ طلب ⇐ الموظّف بيتأكّد من «زبائن المتجر» ⇐ موافقة: كوبون S- لحسابه + إشعار · رفض: إشعار · gmt_settings.store_story
@@ -6435,7 +6437,7 @@ async function saveStoreStory() {
     await sb('POST', '/rest/v1/gmt_settings?on_conflict=key', { key: 'store_story', value: JSON.stringify(cfg) }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
     try { await GMTAudit?.log?.({ action: 'store_story_set', entity: 'gmt_settings', entityId: 'store_story', reason: (cfg.on ? 'تشغيل' : 'إيقاف') + ' ستوري وخذ كوبون · @' + handle + ' · ' + cfg.discount_value + (cfg.discount_type === 'percent' ? '%' : '$') }); } catch (_) {}
     showToast(cfg.on ? '✅ «ستوري وخذ كوبون» شغّال' : '⏸️ «ستوري وخذ كوبون» موقوف', 'ok'); closeModal();
-  } catch (e) { showToast('⛔ ما انحفظ: ' + e.message, 'err'); }
+  } catch (e) { showToast('⛔ ما انحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 /* ══ (seq B1329 · STO-D13) 📸 ستوري من ملفّ العميل — المالك: «لما بعطيه لشخص ويشارك لي ستوري فبدخل انا على ملف الشخص وبعطيه كوبون …
    يبقى للشخص هذا الكوبون … ونبعث له ايضا رابط لحتى يتعلم كيف يحصل على كوبوني … منشن في ستوري يصور اللي استلموا مننا ويعطي رايه»
@@ -6588,7 +6590,7 @@ async function saveCampaignCode() {
     await sb('POST', '/rest/v1/gmt_campaign_codes', row);
     try { await GMTAudit?.log?.({ action: 'campaign_code_create', entity: 'gmt_campaign_codes', entityId: code, reason: 'كود حملة ' + val + (type === 'percent' ? '%' : '$') + (row.max_uses ? ' · ' + row.max_uses + ' زبون' : '') + (row.cats.length ? ' · ' + row.cats.join('، ') : '') }); } catch (_) {}
     showToast('✅ انعمل الكود ' + code, 'ok'); openCampaignCodes();
-  } catch (e) { if (btn) { btn.disabled = false; btn.textContent = '💾 إنشاء الكود'; } showToast('⛔ ما انحفظ: ' + e.message, 'err'); }
+  } catch (e) { if (btn) { btn.disabled = false; btn.textContent = '💾 إنشاء الكود'; } showToast('⛔ ما انحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 async function toggleCampaignCode(code, on) {
   if (!on && !(await GMTAsk.confirm('توقيف الكود ' + code + '؟ الزبائن ما عاد بيقدروا يستعملوه (فيك ترجّعه).', { title: 'إيقاف كود الحملة', okText: 'أوقفه' }))) return;
@@ -6596,7 +6598,7 @@ async function toggleCampaignCode(code, on) {
     await sb('PATCH', '/rest/v1/gmt_campaign_codes?code=eq.' + encodeURIComponent(code), { active: !!on, updated_at: new Date().toISOString() });
     try { await GMTAudit?.log?.({ action: on ? 'campaign_code_on' : 'campaign_code_off', entity: 'gmt_campaign_codes', entityId: code, reason: on ? 'تشغيل كود الحملة' : 'إيقاف كود الحملة' }); } catch (_) {}
     showToast(on ? '▶️ الكود رجع شغّال' : '⏸️ الكود موقوف', 'ok'); openCampaignCodes();
-  } catch (e) { showToast('⛔ ' + e.message, 'err'); }
+  } catch (e) { showToast('⛔ ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 let _cpType = 'percent';
@@ -6692,7 +6694,7 @@ async function _saveCoupon() {
     if (e.message?.includes('duplicate') || e.message?.includes('unique')) {
       showToast('⚠️ هذا الكود موجود مسبقاً — اختر كوداً آخر', 'err');
     } else {
-      showToast('خطأ: ' + e.message + ' — تأكد من وجود جدول gmt_coupons في Supabase', 'err');
+      showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message) + ' — تأكد من وجود جدول gmt_coupons في Supabase', 'err');
     }
   }
 }
@@ -6707,7 +6709,7 @@ async function markCouponUsed(id) {
     await sb('PATCH', `/rest/v1/gmt_coupons?id=eq.${id}`, { is_used: true, used_at: new Date().toISOString() }, { Prefer: 'return=minimal' });
     showToast('✅ تم تعليم الكوبون كمستخدَم', 'ok');
     renderCoupons();
-  } catch(e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 async function deleteCoupon(id) {
@@ -6716,7 +6718,7 @@ async function deleteCoupon(id) {
     await sb('DELETE', `/rest/v1/gmt_coupons?id=eq.${id}`, null, { Prefer: 'return=minimal' });
     showToast('✅ تم حذف الكوبون', 'ok');
     renderCoupons();
-  } catch(e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 // ══════════════════════════════════════════
@@ -6999,7 +7001,7 @@ async function accFinMove(dir) {
     try { window.GMTAudit && GMTAudit.log({ action: 'fin_move_' + x.kind, entity: 'gmt_fin_moves', entityId: rec.id, newValue: row.amount + '$ · ' + (row.note || '') }); } catch (_) {}
     showToast('✅ انسجّل — ' + ({ owner_in: 'ضخّ المالك', owner_out: 'سحب المالك', other_in: 'دخل', other_out: 'طلع' }[x.kind]) + ' ' + row.amount.toFixed(2) + '$', 'ok');
     renderAccounting();
-  } catch (e) { showToast('ما انسجّل: ' + e.message, 'err'); }
+  } catch (e) { showToast('ما انسجّل: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 function accFinMovesList() {
   const L = { owner_in: '💼 ضخّ المالك', owner_out: '💼 سحب المالك', other_in: '➕ دخل', other_out: '➖ طلع' };
@@ -7018,7 +7020,7 @@ async function accFinMoveVoid(id) {
     const f = allFinMoves.find(x => String(x.id) === String(id)); if (f) { f.voided = true; f.void_reason = String(why).trim(); }
     try { window.GMTAudit && GMTAudit.log({ action: 'fin_move_void', entity: 'gmt_fin_moves', entityId: id, reason: String(why).trim() }); } catch (_) {}
     accFinMovesList(); renderAccounting();
-  } catch (e) { showToast('تعذّر: ' + e.message, 'err'); }
+  } catch (e) { showToast('تعذّر: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 window.accFinMove = accFinMove; window.accFinMovesList = accFinMovesList; window.accFinMoveVoid = accFinMoveVoid;
 async function accEditFinCfg() {
@@ -7060,7 +7062,7 @@ async function accEditOpening() {
     try { if (window.GMTAudit) await GMTAudit.log({ action: 'acc_opening_balance', entity: 'gmt_settings', entityId: 'acc_opening_balance', entityName: 'رصيد افتتاحي', reason: 'تعديل الرصيد الافتتاحيّ للصندوق المركزي إلى ' + rounded + '$' }); } catch (_) {}
     showToast('✅ حُفظ الرصيد الافتتاحيّ', 'ok');
     renderAccounting();
-  } catch (e) { showToast('تعذّر الحفظ: ' + ((e && e.message) || e), 'err'); }
+  } catch (e) { showToast('تعذّر الحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : ((e && e.message) || e)), 'err'); }
 }
 window.accEditOpening = accEditOpening;
 
@@ -7676,7 +7678,7 @@ async function markPurchaseCostsPaid(purchaseId) {
       const r = await GMTLedger.syncPurchase({ sb: (m, pp, b, x) => sb(m, pp, b, x) }, R.p, { payer: (R.change && R.change.payer) || 'الإدارة' });
       showToast(r && r.error ? '⚠️ انعلّمت مدفوعة بس تعذّر قيد المحاسبة: ' + r.error : '✅ التكاليف انعلّمت مدفوعة ودخلت المحاسبة', r && r.error ? 'err' : 'ok');
       await loadExpenses(); renderAccounting(); try { gmtRefreshBox(); } catch (_) {}
-    } catch (e) { showToast('خطأ: ' + e.message, 'err'); }
+    } catch (e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
     return;
   }
   const totalCosts = GMTLedger.costsDue ? GMTLedger.costsDue(p) : GMTLedger.costsTotal(p);   /* (TASK-0378) */
@@ -7697,7 +7699,7 @@ async function markPurchaseCostsPaid(purchaseId) {
     }
     await loadExpenses();
     renderAccounting();
-  } catch(e) { showToast('خطأ: ' + e.message, 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 
@@ -8000,7 +8002,7 @@ async function cancelStockTransferAdmin(id) {
     renderStockTransfersAdmin();
   } catch (e) {
     await undoClaim();
-    showToast('خطأ: ' + e.message, 'err');
+    showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
   } finally { __cancelTrBusy = false; }
 }
 window.cancelStockTransferAdmin = cancelStockTransferAdmin;

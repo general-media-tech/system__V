@@ -248,3 +248,105 @@
 - **تخزين (P37):** الإيصال صورة ممسوحة صغيرة بنفس دلو `po-docs` المعروف — وبينتقل مع خطّة §١٠ (الملفّات للمستودع) لمّا تنبنى.
 - **بيانات قديمة:** شحنات أوروبا `warehouse` القديمة بلا `handover` ⇐ العرض لازم يتحمّل `{}`.
 - **خصوصية:** الإيصال فيه أسماء وعناوين ⇐ الدلو خاصّ ورابط موقَّع للأدمن (`gmt-podocs.js:70`) · ولا شي منها بالمستودع العامّ.
+
+## استكمال ١٩ ك١ — «معالجة DHL وDPD» (B1648/B1650/B1693) — مواصفة تذاكر
+
+> جلسة صغيرة تابعة للتنسيق · دراسة فقط، بلا تنفيذ. التحقّق من الكود الحالي (مو من الذاكرة) على فرع `claude/dhl-dpd-study`.
+
+### ١) المنجَز فعلاً مقابل الباقي (بالدليل)
+
+| البند | الحالة | الدليل بالكود |
+|---|---|---|
+| D14a عمود `handover` | ✅ ملفّ SQL موجود | `tools/sql/pur_d14_handover.sql` (انطبّق بموافقة المالك B1908) |
+| D14a نسخة `gmt_eu_sweep` تقرا `handover.parcels[*].n` | ❌ باقي | `grep handover tools/sql/b1541_eu_fixes.sql` فاضي · الكنس يقرا `gmt_eu_parcels` بس |
+| D14a `viaPkge` يعطي DPD رقم شركته | ❌ باقي | `tools/eu/gmt-eu-track/index.ts:110` شرط `=== 'hermes'` فقط · DPD ⇐ كشف تلقائي `cid=-1` |
+| D14b `parcelNo`/`carrierHint` | ✅ | `gmt-poship.js:61-90` + مصدّرة `:365` · `t_pur_d14_handover` |
+| D14c فصل DPD عن Hermes (طرود البيّاعين) | ✅ جزئياً | `gmt-euparcels.js:17-24` نصّ البائع يغلب · `:32` `carrierWarning` · ⚠️ رقم ١٤ خانة بلا نصّ ما يزال `hermes` (`:27`) |
+| D14d تحميل الماسح/القارئ عند الحاجة | ✅ | تسليم GMT-PKG-0034 |
+| D14e `GMTPoDocs.link` | ✅ | `gmt-podocs.js` · `t_podocs` |
+| D14f نافذة «📤 سلّمناها لـDPD» | ❌ باقي بالكامل | ما في `function handover` ولا `data-handover-open` بـ`gmt-poship.js`/`purchase.html` · التصدير `:365` بلا `handover` |
+| D14g عرض التسليم وحالته | ✅ | `gmt-poship.js:127-160` · `gmt-pcenter.js:171` |
+
+**ملاحظة:** G تعرض `handover` لكن ما في أيّ كود يكتبه (لا F ولا الكنس) ⇒ العرض اليوم فاضي عملياً.
+
+### ٢) جدول «معالجة DHL وDPD»: الحالي ← المطلوب ← الملفّ:السطر
+
+| المحور | الحالي | المطلوب | الملفّ:السطر |
+|---|---|---|---|
+| كشف الشركة من النصّ | ثلاث نسخ مكرّرة من الـregex (euparcels/poship/fromLink) | مصدر واحد: `GMTEuParcels.carrierOf` · `PoShip.carrierHint` يستدعيه | `gmt-euparcels.js:19-24` · `gmt-poship.js:61-68` |
+| كشف الشركة من الرقم | ١٤⇐hermes · ١٨-٢٠/JJD⇐dhl · ١١⇐gls · 1Z⇐ups · **DHL ١٠-١٢ خانة غير معروف** (بطاقة DHL الشائعة ١٢) | ١٠-١٢ خانة ⇐ `dhl` فقط مع قرينة نصّ؛ ١٤ بلا قرينة ⇐ `unknown` + تنبيه بدل hermes (يحتاج قرار — س٢) | `gmt-euparcels.js:27-30` · `gmt-poship.js:80-88` |
+| ١٤ خانة DPD | `dpd_long` فقط لو `%` أو ≥٢٤ رقم (باركود DPD الطويل) | نفسه + خانة الشركة بالنافذة افتراضي DPD لتسليم المستودع | `gmt-poship.js:83-86` |
+| رابط التتبّع | موجود لكلّ شركة · `trackUrl()` | DPD: اختبار رقم بدون صفر بادئ؛ DHL: يضاف رمز بريدي (موجود `DEFAULT_ZIP`) | `gmt-euparcels.js:36-38` · `:143` |
+| قائمة الاختيار | `data-sf="carrier"` بالشحنة حقل نصّ حرّ + datalist | `<select>` ثابت (dpd افتراضي · dhl · gls · hermes · ups · other) بنافذة التسليم؛ حقل الشحنة العامّ يبقى | `gmt-poship.js:252` |
+| تتبّع حيّ DPD | pkge كشف تلقائي (`cid=-1`، يكلّف حصّة) | رقم شركة «DPD Germany» من `/couriers` | `tools/eu/gmt-eu-track/index.ts:96-121` |
+| تتبّع حيّ DHL | `viaDhl` الرسمي بـ`carriers[n]==='dhl'` فقط | الكنس يمرّر `carriers` من `handover.carrier` + الرمز البريدي | `index.ts:166-171` · `gmt_eu_sweep` |
+| كتابة `handover` | لا أحد يكتبه | نافذة F + الكنس (a) | `gmt-poship.js` (جديد) |
+
+### ٣) التذاكر للمنفّذ الخارجي (Claude العادي)
+
+> عام: ما يلمس `sw.js`/`gmt-core.js`/`gmt-config.js` · ما يكتب بقاعدة حقيقية · لا `alert/confirm/prompt` (`GMTAsk`) · لا مفاتيح · كلّ تذكرة بملفّاتها فقط · اختبارات: `t_pur_d14_handover` · `t_eu_parcels` · `t_eu_track_link` · `t_owner_patterns` · `t_tool_charter`.
+
+**T1 — توحيد كشف الشركة (حجم: ص)**
+- ملفّات: تعديل `gmt-euparcels.js` (`carrierOf` ثمّ إعادة تصدير) · تعديل `gmt-poship.js` (`carrierHint` يستدعي `GMTEuParcels.carrierOf` إن وُجد وإلّا نسخته) · قراءة `tests/harness/t_pur_d14_handover.js`.
+- خطوات: ١) استخرج مصفوفة القرائن (dpd/hermes/dhl/gls/ups) لمكان واحد ٢) `carrierHint` يرجع `''` لو ما في قرينة (مثل اليوم) ٣) زِد حالات اختبار: «Versand mit DPD» · «Hermes Paket» · «DHL Paket» · رقم ١٤ بلا نصّ.
+- قبول: كلّ الاختبارات الحالية تنجح بلا تعديل توقّعاتها · لا تغيير سلوك لرقم ١٤ بلا نصّ (ينتظر س٢).
+- ممنوع: تغيير أرقام الصين · لمس `fromLink`.
+
+**T2 — DHL ١٠-١٢ خانة + سلامة `parcelNo` (حجم: ص)**
+- ملفّات: تعديل `gmt-poship.js:61-90` · اختبارات `t_pur_d14_handover.js` (إضافة).
+- خطوات: رقم ١٠ أو ١٢ خانة مع `carrierHint==='dhl'` فقط ⇐ `{carrier:'dhl', how:'dhl_short'}`؛ بلا قرينة ⇐ `null` (ما نخمّن) · رقم الهاتف يبقى مستثنى.
+- قبول: «DHL 123456789012» ⇒ dhl · «123456789012» لحاله ⇒ null · هاتف `+49…` ⇒ null.
+- ممنوع: تخمين شركة بلا قرينة.
+
+**T3 — `<select>` الشركة + نافذة «📤 سلّمناها لـ…» (= D14f، حجم: و)**
+- ملفّات: تعديل `gmt-poship.js` (دالّة `handover` + تصدير `:365` + زرّ بـ`card()` لمسار `eu_consol` وحالة `booked`) · تعديل `purchase.html` `makeImportCard` (زرّ للـ`germany` عند `idx===1`) · قراءة `orders.html` (`shipScanFile` ≈٤٤٤٨) · `gmt-docscan.js` · `gmt-podocs.js` · `gmt-receipt.js`.
+- خطوات: حسب «الخطوات ١-٧» بقسم `### PUR-D14f` أعلاه، مع: الشركة `<select>` افتراضي `dpd` (القيمة المحفوظة `handover.carrier`)؛ لو `parcelNo()` رجّع شركة ≠ المختارة ⇒ تنبيه بدون تغيير صامت؛ الحفظ بـ`save()` بحقل `handover` فقط (لا لمس `mode` ولا أعمدة مالية).
+- قبول: موبايل ٣٩٠ حسب `D14f` · الصين بلا تغيير · `t_poship` + `t_tool_charter` (`data-gmt-modal`).
+- ممنوع: `alert/confirm/prompt` · رفع للتخزين إلّا عبر `GMTPoDocs.upload` · كتابة `handover` بغير `GMTPoShip.save`.
+- يعتمد على: عمود `handover` (منطبّق) — لا يحتاج الجلسة.
+
+**T4 — اختبار «لا رجوع للخلف» لروابط DPD/DHL (حجم: ص)**
+- ملفّات: `tests/harness/t_eu_track_link.js` (إضافة) فقط.
+- خطوات: حالات `trackUrl` لكلّ شركة (DPD رقم بصفر بادئ · DHL JJD · GLS · UPS · other ⇒ '') و`fromLink` لروابط DHL/DPD حقيقية الشكل.
+- قبول: الاختبار يمرّ؛ لا تعديل بملفّات التطبيق.
+
+### ٤) للجلسة (مال · قاعدة · دالّة سحابية — ما ينعطى للخارجي)
+
+- **S1 (و) — نسخة `gmt_eu_sweep`:** تضيف أرقام `handover.parcels[*].n` للشحنات `status='warehouse'` غير الملغاة وتمرّر `carriers` من `handover.carrier` وتكتب `live` بالعمود (D14a خطوة ٣ و٦) · حفظ القديمة بـ`gmt_trash` · DDL ⇐ موافقة المالك وSQL يُراجَع قبل التنفيذ.
+- **S2 (ص) — `index.ts` `viaPkge`:** شركة DPD Germany من `/couriers` متل Hermes (`:107-115`) + نشر الدالّة (مفاتيح من أسرار الدالّة فقط).
+- **S3 — «تحمّلت»:** زرّ مالك حسب جواب س١ (لا تغيير آلي) — مجرّد علم `ready_loaded`، يُبنى مع S1.
+- **S4 — سعر تكت DPD:** خانة كلفة + «مدفوع ولا لأ» (`MONEY_INPUTS`) = مال ⇐ جلسة فقط، ومعلّق بجواب س٢ القديم.
+- لا يُنشر شي قبل نشر واحد بـ`VERSION` وبطاقة «شو الجديد» (قاعدة 6ل).
+
+### ٥) أسئلة للمالك (ما لها جواب بالملفّات)
+
+١. **رقم ١٤ خانة بلا أيّ ذكر للشركة:** يبقى يُحسب Hermes مع تنبيه ⚠️ (اليوم) · أو نخليه «غير معروف» ويطلب منك تختار DPD/Hermes؟ (توصيتي: الثاني بنافذة التسليم فقط، والطرود الواردة تبقى مع التنبيه).
+٢. **سعر تكت DPD** (سؤال ⑧ س٢ القديم): ما منسجّله بالنظام أم خانة كلفة مع «مدفوع ولا لأ»؟
+
+### ٦) ترتيب التنفيذ المقترح
+
+T1 ⇐ T2 ⇐ T4 (دفعة صغيرة بلا قاعدة) ⇐ T3 (دفعة D14f) ⇐ S1+S2 (الجلسة، بعد موافقة المالك). نشر واحد لكلّ دفعة.
+
+> **تنفيذ ١٩ ك١:** T1 ✅ (`GMTEuParcels.hint` مصدر واحد · `carrierHint` يفوّض له) · T2 ✅ (`dhl_short` بقرينة DHL فقط) · T4 ✅ (`t_eu_track_link` ١٤ حالة) — على فرع `claude/dhl-dpd-study`، بلا نشر/VERSION (ينتظر دفعة المنسّق).
+
+### تنفيذ T3 (١٩ ك١) + المتبقّي للخارجي
+
+- **T3 ✅ على الفرع** (`claude/dhl-dpd-study`، بلا نشر/VERSION): `GMTPoShip.handover(ship, inv, o)` بـ`gmt-poship.js` (نافذة `data-gmt-modal` · قائمة شركة dpd افتراضي · 📷/🖼️/PDF · `GMTDocScan.open` ⇐ `GMTReceipt.readTracking` ⇐ `parcelNo` · «➕ طرد تاني» · حفظ `status:'warehouse'` + `handover` + `GMTPoDocs.upload(kind:'bl')` + `GMTPoDocs.link` لباقي الفواتير + `GMTAudit po_handover`) · زرّ «📤 سلّمناها لـDPD» ببطاقة الشحنة (أوروبا + `booked` فقط) وببطاقة فاتورة `germany` بـ`purchase.html` (`purHandoverBtn` عند `idx===1`). مكوّنات مشتركة مستعملة بدل التكرار: `GMTLazyLib` · `GMTDocScan` · `GMTReceipt` · `GMTPoDocs` · `GMTEuParcels.CARRIERS/hint` · `GMTAudit` · `toast`. لا `alert/confirm/prompt` · لا لمس `poShipStagePay` (للصين فقط أصلاً).
+- **الاختبارات المنفَّذة (Node):** `t_pur_d14_handover` (+٤) · `syntax` · `t_owner_patterns`. **ما اشتغل بهالبيئة** (يحتاج خادم 127.0.0.1:8197): `t_tool_charter` · `t_poship` · `t_eu_parcels` · `t_podocs` — فشلها نفسه قبل التعديل.
+
+**المتبقّي للخارجي (Claude العادي):**
+
+**T5 — اختبار متصفّح للنافذة (حجم: ص)** · ملفّ جديد `tests/harness/t_pur_d14_handover_ui.js` (على نمط `t_poship.js`)، قراءة `h.js`. خطوات: افتح `purchase.html` بفاتورة `germany` + شحنة `booked` وهمية ⇐ اضغط `[data-ship-handover]` ⇐ تأكّد `[data-poship-handover][data-gmt-modal]` ⇐ اكتب رقم ١٤ خانة ⇐ حفظ ⇐ `gmt_po_shipments` فيه `status=warehouse` و`handover.carrier==='dpd'` و`handover.parcels[0].n` · بلا رقم ⇒ رسالة «حطّ رقم الطرد» ولا حفظ · طرد ثاني · زرّ رجوع الهاتف (`history.back`) يسكّر النافذة · موبايل ٣٩٠. ممنوع: قاعدة حقيقية (الخادم التجريبي بس).
+
+**T6 — فحص بصري موبايل ٣٩٠ + مسار الصورة (حجم: ص)** · بلا تعديل ملفّات تطبيق إلا لإصلاح خلل يظهر: صورة JPG من `owner-archive` لا تُنسخ للمستودع — استعمل صورة اصطناعية ببلاك/وايت باركود مولّد. تحقّق: الماسح يفتح ⇐ الرقم يتعبّى ⇐ `bad-image` مع HEIC/PDF يوجّه للمسار الصح.
+
+**للجلسة (بلا تغيير):** S1 (نسخة `gmt_eu_sweep` — DDL) · S2 (`index.ts` DPD) · S3 (علم `ready_loaded`) · S4 (سعر التكت — مال) · نشر واحد + `VERSION` + بطاقة «شو الجديد» بعد T5/T6 · وسؤالا المالك أعلاه.
+
+- **T5/T6 ✅ على الفرع:** `tests/harness/t_pur_d14_handover_ui.js` (١٩ تحقّق · ALL PASS): زرّ البطاقة (أوروبا فقط) · النافذة `data-gmt-modal` · DPD افتراضي · بلا رقم ⇒ لا حفظ · PDF ⇒ الرقم بلا ماسح · طردين ⇒ `warehouse` + `handover` · رفع فاشل ⇒ التسليم محفوظ + تنبيه · الماسح بعنوانه على ٣٩٠ ⇒ قصّ ⇒ اعتماد ⇒ «اكتب الرقم بإيدك» · ملفّ تالف ⇒ توجيه · رجوع الهاتف. **لم يُختبر:** قراءة باركود حقيقي من صورة (صورة اصطناعية بلا باركود صالح؛ صور المالك الخاصّة ما انلمست) ⇒ يبقى فحص يدوي بصورة إيصال حقيقية على الجهاز.
+- باقي الاختبارات (بخادم الاختبار): `t_poship` · `t_podocs` · `t_tool_charter` · `t_poship_stages` ✅ · `t_eu_parcels` ٦٧/٦٨ — فشل واحد (B1518 «صندوق الاستلام») **موجود أصلاً على فرع التنسيق** قبل تعديلاتي.
+
+> **تنبيه تنسيق (١٩ ك١):** `gmt_eu_sweep` عليها تعديلان حيّان (`b1555` delivered ضمن open_st + إشعار تغيّر الحالة · `b1556` مهلة `CURLOPT_TIMEOUT=60`) — ملفّاتهما على فرع `claude/eu-notify-diag`. **بند S1 (نسخة الكنس) لازم يُبنى على `pg_get_functiondef` الحيّة** مو على `b1541`، وممنوع `create or replace` من نسخة قديمة.
+
+- **S2 ✅ كود (غير منشور):** `tools/eu/gmt-eu-track/index.ts` `viaPkge`: Hermes **وDPD** ألمانيا برقم شركتهم من `/couriers` (طلب واحد للتشغيلة · كاش `cidOf`) وإلّا كشف تلقائي. **النشر للدالّة السحابية = للجلسة** (أسرار + `deploy_edge_function` — ما نُشر).
+- **S3 ✅ واجهة:** `GMTPoShip.loadedPrompt(s, today)` + شريط «📦 مرّ يوم على تسليم الطرد — تحمّلت؟ ✅ إي، تحمّلت» ببطاقة شحنة أوروبا `warehouse` (زرّ المالك — بلا تغيير آلي، حسب جواب س١) · يُفعَّل بيوم بعد `delivered_at` لكلّ الطرود أو علم `handover.ready_loaded` (الكنس = S1 للجلسة). وانصلّح تضارب اسم: زرّ التسليم صار `data-ship-ho` (كان يتشارك `data-ship-handover` مع سطر العرض).
+- اختبارات: `t_pur_d14_handover` (+٢) · `t_pur_d14_handover_ui` ١٩ · `t_poship` · `t_poship_stages` · `t_tool_charter` · `t_owner_patterns` ✅.

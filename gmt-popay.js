@@ -227,15 +227,13 @@
   async function open(p, opt) {
     opt = opt || {};
     var old = document.getElementById('gmt-popay'); if (old) old.remove();
-    var w = document.createElement('div'); w.id = 'gmt-popay';
-    w.style.cssText = 'position:fixed;inset:0;z-index:9700;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';
-    w.setAttribute('data-gmt-modal', ''); document.body.appendChild(w);
+    var MOD = GMTModal.open({ bare: true, id: 'gmt-popay' }); var w = MOD.el; /* (SH-D04h) */
     async function paint() {
       var pays = ((await req('GET', 'gmt_po_payments?purchase_id=eq.' + encodeURIComponent(p.id) + '&select=*&order=created_at.asc')) || []);
       CACHE[String(p.id)] = pays;
       var s = summary(p, pays), t = ST[s.status];
       var cell = function (k, v, c) { return '<div style="flex:1;min-width:92px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:6px 9px"><div style="font-size:10.5px;color:#64748b;font-weight:800">' + k + '</div><div style="font-weight:900;font-size:14px;' + (c ? 'color:' + c : '') + '" dir="ltr">' + v + '</div></div>'; };
-      w.innerHTML = '<div style="background:#f8fafc;border-radius:18px;width:100%;max-width:760px;overflow:hidden">' +
+      MOD.body.innerHTML = '<div style="background:#f8fafc;border-radius:18px;width:100%;max-width:760px;overflow:hidden">' +
         '<div data-popay-bar style="position:sticky;top:0;background:#f8fafc;padding:12px 14px;border-bottom:1px solid #e5e7eb;z-index:1">' +
         '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="flex:1;font-size:15px">💳 الدفعات — ' + esc(p.inv_number || '#' + p.id) + (p.supplier ? '<div style="font-size:12px;font-weight:700;color:#64748b">' + esc(g.GMTSuppliers && GMTSuppliers.canon ? GMTSuppliers.canon(p) : p.supplier) + '</div>' : '') + '</b><span style="border-radius:99px;padding:3px 10px;font-size:12px;font-weight:900;background:' + t[1] + ';color:' + t[2] + '">' + t[0] + '</span><button type="button" data-popay-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:5px 10px;font:inherit;font-weight:800;cursor:pointer">✕</button></div>' +
         /* (TASK-0378 · المالك C1121) الصينية: ① باقي بالصين (قبل ما تنشحن) ② باقي عند الوصول (شحن لسوريا · جمارك) ③ باقي ككلّ */
@@ -246,6 +244,7 @@
           (s.china && s.costs > 0.005 ? cell('باقي عند الوصول (لكيو كارجو)', s.costsDue.toFixed(2) + '$', s.costsDue > 0.005 ? '#b91c1c' : '#166534') : '') +
           (s.china ? '<div data-popay-total style="flex:1;min-width:92px;background:#0f1219;color:#fff;border-radius:12px;padding:6px 9px"><div style="font-size:10.5px;font-weight:800;opacity:.75">باقي ككلّ</div><div style="font-weight:900;font-size:14px" dir="ltr">' + s.totalRemaining.toFixed(2) + '$</div></div>' : '') +
         (s.nextDue ? cell('موعد دفع الباقي', s.nextDue + (s.overdue ? ' ⏰ فات' : ''), s.overdue ? '#b91c1c' : '') : '') + '</div>' +
+        '<div data-popay-stats style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + [['عدد الدفعات', pays.length], ['بنود التكاليف', s.costStates.length], ['غير المدفوعة', s.costStates.filter(function (c) { return c.state !== 'paid'; }).length]].map(function (x) { return '<div style="flex:1;min-width:130px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:7px 10px"><div style="font-size:11px;color:#64748b;font-weight:800">' + x[0] + '</div><b dir="ltr" style="font-size:18px;font-weight:900">' + x[1] + '</b></div>'; }).join('') + '</div>' + /* (SH-D16d) */
         (s.costs > 0.005 ? '<div data-popay-costbox style="margin-top:8px;border-radius:12px;padding:8px 11px;font-size:12.5px;font-weight:800;background:' + (s.costsDue <= 0.005 ? '#f0fdf4;border:1px solid #bbf7d0' : '#fef2f2;border:1px solid #fecaca') + '">' +
           '<div style="display:flex;gap:8px;align-items:center"><span style="flex:1">🧾 ' + (s.china ? 'عند الوصول' : 'الشحن والجمارك') + ' (' + esc(s.costParts.map(function (x) { return x[0] + ' ' + x[1].toFixed(2); }).join(' · ')) + ') = <b dir="ltr">' + s.costs.toFixed(2) + '$</b>' +
           '<div style="font-size:11.5px;color:' + (s.costsDue <= 0.005 ? '#166534' : '#991b1b') + '">' + (s.costsPaid ? '✅ اندفعت كلّها' : (s.costsDue <= 0.005 ? '✅ اندفعت مع دفعة المورّد' : '⏳ لسّا عليها دفع ' + s.costsDue.toFixed(2) + '$')) + '</div></span>' +
@@ -274,7 +273,7 @@
         }).join('') + '</div>' : (s.source === 'legacy' || s.source === 'legacy-full' ? '' : '<div style="text-align:center;color:#64748b;padding:16px 6px;font-size:13px">لسّا ما دفعت شي على هالفاتورة.</div>')) + '</div></div>';
     }
     w.addEventListener('click', async function (e) {
-      if (e.target === w || e.target.closest('[data-popay-x]')) { w.remove(); return; }
+      if (e.target === w || e.target.closest('[data-popay-x]')) { MOD.close(); return; }
       var pe = e.target.closest('[data-popay-payee]');
       if (pe && g.GMTAsk) {
         var key = pe.getAttribute('data-popay-payee'), sc1 = summary(p, of(p.id)), c1 = sc1.costStates.find(function (c) { return c.key === key; }) || {};
@@ -338,7 +337,7 @@
         await paint(); if (opt.onChange) opt.onChange(p.id, _act);
       } catch (er) { GMTAsk.alert('تعذّر: ' + (er && er.message || er), { title: 'الدفعات' }); }
     });
-    try { await paint(); } catch (er) { w.innerHTML = '<div style="background:#fff;border-radius:14px;padding:16px">تعذّر تحميل الدفعات: ' + esc(er.message) + '</div>'; }
+    try { await paint(); } catch (er) { MOD.body.innerHTML = '<div style="background:#fff;border-radius:14px;padding:16px">تعذّر تحميل الدفعات: ' + esc(er.message) + '</div>'; }
     return w;
   }
   /* المستحقّ والمتأخّر (للإشعارات ولوحة المشتريات) */
@@ -355,9 +354,8 @@
   }
   function openAging(purchases, onOpen) {
     var a = aging(purchases), old = document.getElementById('gmt-poaging'); if (old) old.remove();
-    var w = document.createElement('div'); w.id = 'gmt-poaging';
-    w.style.cssText = 'position:fixed;inset:0;z-index:9650;background:rgba(15,18,25,.5);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto;direction:rtl;font-family:inherit';
-    w.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:820px;padding:14px">' +
+    var MOD = GMTModal.open({ bare: true, id: 'gmt-poaging' }); var w = MOD.el; /* (SH-D04h) */
+    MOD.body.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:820px;padding:14px">' +
       '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:16px">📒 الآجلة — باقي للمورّدين ' + a.total.toFixed(2) + '$ · ' + a.rows.length + ' فاتورة</b><button type="button" data-ag-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:5px 10px;font:inherit;font-weight:800;cursor:pointer">✕</button></div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">' + Object.keys(a.bySupplier).sort(function (x, y) { return a.bySupplier[y] - a.bySupplier[x]; }).map(function (k) { return '<span style="background:#f1f5f9;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:800">' + esc(k) + ': ' + a.bySupplier[k].toFixed(2) + '$</span>'; }).join('') + '</div>' +
       (a.rows.length ? a.rows.map(function (x) { var p = x.p, s = x.s;
@@ -365,10 +363,9 @@
           '<b>' + esc(p.inv_number || '#' + p.id) + '</b> · ' + esc(p.supplier || '—') + ' · قيمة ' + s.value.toFixed(2) + '$ · مدفوع ' + s.paid.toFixed(2) + '$ · <b style="color:#b91c1c">باقي ' + s.remaining.toFixed(2) + '$</b>' +
           (s.nextDue ? ' · 📅 ' + esc(s.nextDue) + (s.overdue ? ' <b style="color:#b91c1c">⏰ مستحقّة</b>' : '') : '') + '</div>'; }).join('')
         : '<div style="text-align:center;color:#64748b;padding:18px">ما في شي باقي للمورّدين ✅</div>') + '</div>';
-    w.setAttribute('data-gmt-modal', ''); document.body.appendChild(w);
     w.addEventListener('click', function (e) {
-      if (e.target === w || e.target.closest('[data-ag-x]')) { w.remove(); return; }
-      var r = e.target.closest('[data-ag-row]'); if (r && onOpen) { w.remove(); onOpen(r.getAttribute('data-ag-row')); }
+      if (e.target === w || e.target.closest('[data-ag-x]')) { MOD.close(); return; }
+      var r = e.target.closest('[data-ag-row]'); if (r && onOpen) { MOD.close(); onOpen(r.getAttribute('data-ag-row')); }
     });
     return w;
   }

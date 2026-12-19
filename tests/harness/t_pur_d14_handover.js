@@ -94,3 +94,51 @@ test('purchase center adds handover history and parcel numbers to search', funct
 
 if (process.exitCode) process.exit(process.exitCode);
 process.stdout.write('\nAll PUR-D14b / PUR-D14g tests passed.\n');
+
+/* (T1/T2) DHL قصير بقرينة فقط + توحيد القرائن */
+test('T2: DHL 10/12 digits only with explicit DHL hint', function () {
+  assert.deepStrictEqual(PoShip.parcelNo('DHL 123456789012'), { n: '123456789012', carrier: 'dhl', how: 'dhl_short' });
+  assert.deepStrictEqual(PoShip.parcelNo('Paket DHL: 1234567890'), { n: '1234567890', carrier: 'dhl', how: 'dhl_short' });
+  assert.strictEqual(PoShip.parcelNo('123456789012'), null);
+  assert.strictEqual(PoShip.parcelNo('Tel: +49 15123456789 DHL'), null);
+});
+test('T1: carrierHint delegates to GMTEuParcels.hint when loaded', function () {
+  global.window = global; global.document = global.document || {};
+  require('../../gmt-euparcels.js');
+  var E = global.GMTEuParcels;
+  ['Versand mit DPD', 'Hermes Paket', 'DHL Paket', 'GLS', 'UPS', 'nichts'].forEach(function (t) {
+    assert.strictEqual(PoShip.carrierHint(t), E.hint(t));
+  });
+  assert.strictEqual(E.hint('Versand mit DPD'), 'dpd');
+  assert.strictEqual(E.carrierOf('12345678901234'), 'hermes');
+  assert.strictEqual(E.carrierOf('12345678901234', 'DPD'), 'dpd');
+});
+
+/* (T3) واجهة التسليم: التصدير + تنظيف الأرقام + زرّ البطاقة لأوروبا فقط */
+test('T3: handover exported and cleanParcels dedups/trims', function () {
+  assert.strictEqual(typeof PoShip.handover, 'function');
+  assert.deepStrictEqual(PoShip._cleanParcels([' 123 456 ', '123456', '', null, 'AB1']), ['123456', 'AB1']);
+});
+test('T3: booked eu_consol card shows handover button; china card does not', function () {
+  var eu = PoShip.card({ id: 1, ref: 'SHP-1', status: 'booked', mode: 'sea', invoice_ids: ['9'] }, { 9: { id: 9, inv_type: 'germany' } }, {});
+  assert.ok(/data-ship-ho="1"/.test(eu), 'eu button');
+  var cn = PoShip.card({ id: 2, ref: 'SHP-2', status: 'booked', mode: 'sea', invoice_ids: ['8'] }, { 8: { id: 8, inv_type: 'china' } }, {});
+  assert.ok(!/data-ship-ho=/.test(cn), 'china unchanged');
+  assert.ok(/data-ship-st="warehouse"/.test(cn), 'china keeps next button');
+});
+
+/* (S3) سؤال «تحمّلت؟» — زرّ المالك، بلا تغيير آلي */
+test('S3: loadedPrompt only the day after all parcels delivered (or ready_loaded flag)', function () {
+  var mk = function (st, parcels, extra) { return { status: st, handover: Object.assign({ carrier: 'dpd', parcels: parcels }, extra || {}) }; };
+  assert.strictEqual(PoShip.loadedPrompt(mk('warehouse', [{ n: '1', delivered_at: '2026-12-10T09:00:00Z' }]), '2026-12-10'), false);
+  assert.strictEqual(PoShip.loadedPrompt(mk('warehouse', [{ n: '1', delivered_at: '2026-12-10T09:00:00Z' }]), '2026-12-11'), true);
+  assert.strictEqual(PoShip.loadedPrompt(mk('warehouse', [{ n: '1', delivered_at: '2026-12-10' }, { n: '2' }]), '2026-12-20'), false);
+  assert.strictEqual(PoShip.loadedPrompt(mk('warehouse', [{ n: '1' }], { ready_loaded: true }), '2026-12-11'), true);
+  assert.strictEqual(PoShip.loadedPrompt(mk('loaded', [{ n: '1', delivered_at: '2026-12-01' }]), '2026-12-20'), false);
+  assert.strictEqual(PoShip.loadedPrompt(null), false);
+});
+test('S3: card shows the ask for eu_consol warehouse shipment, not china', function () {
+  var sh = { id: 3, ref: 'SHP-3', status: 'warehouse', mode: 'sea', invoice_ids: ['9'], handover: { carrier: 'dpd', parcels: [{ n: '1', delivered_at: '2020-01-01' }] } };
+  assert.ok(/data-ship-loaded-ask/.test(PoShip.card(sh, { 9: { id: 9, inv_type: 'germany' } }, {})));
+  assert.ok(!/data-ship-loaded-ask/.test(PoShip.card(Object.assign({}, sh, { invoice_ids: ['8'] }), { 8: { id: 8, inv_type: 'china' } }, {})));
+});

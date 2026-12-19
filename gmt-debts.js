@@ -294,7 +294,7 @@
       else if (t.hasAttribute('data-gd-void')) changed = await voidDebt(d);
       else if (t.hasAttribute('data-gd-rev')) changed = await reverse(find(get('data-gd-rev-debt')), get('data-gd-rev'));
       if (changed) { enrich(CTX.debts(), EVENTS); after(); refreshOpen(); if (CTX.rerender) CTX.rerender(); }
-    } catch (err) { (global.GMTAsk ? GMTAsk.alert('تعذّر: ' + (err && err.message || err)) : toast('تعذّر: ' + (err && err.message), 'err')); }
+    } catch (err) { (global.GMTAsk ? GMTAsk.alert('تعذّر: ' + (window.GMTApiErr ? GMTApiErr.say(err) : (err && (window.GMTApiErr ? GMTApiErr.say(err) : err.message) || err))) : toast('تعذّر: ' + (err && (window.GMTApiErr ? GMTApiErr.say(err) : err.message)), 'err')); }
   }
   function find(id) { return (CTX.debts() || []).find(function (x) { return String(x.id) === String(id); }); }
 

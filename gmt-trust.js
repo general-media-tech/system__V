@@ -282,7 +282,7 @@
       toast('📤 انبعت للمراجعة' + (id ? ' #' + id : '') + ' · مطابق ' + (items.length - sh - sp) + (sh ? ' · نقص ' + sh : '') + (sp ? ' · زيادة ' + sp : '') + ' — المخزون ما تغيّر لحدّ ما تعتمد بـ«🧾 مطابقة الجرد»', 'success');
       try { if (S.o.onSubmitted) S.o.onSubmitted({ id: id, items: items, branch: b }); } catch (_) {}
       paint();
-    } catch (e) { toast('⚠️ ما انبعت: ' + e.message + ' — العدّ لسّا محفوظ عالجهاز', 'error'); }
+    } catch (e) { toast('⚠️ ما انبعت: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message) + ' — العدّ لسّا محفوظ عالجهاز', 'error'); }
     finally { if (btn) { btn.disabled = false; btn.textContent = old; } }
   }
 
