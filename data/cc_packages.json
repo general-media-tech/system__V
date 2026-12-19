@@ -2271,6 +2271,63 @@
    "note": "مصحَّحة: 65 موقع مدقَّق من 119 · k أُلغيت · بوّابة pkg_gate · ينتظر P0 (محمِّل gmt-modal.js بـgmt-core.js بإذن المالك) قبل التسليم",
    "at": "2026-12-19T12:04:03+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0057-B-SH-D04-93ef83525",
+   "plan": {
+    "code": "SH",
+    "name": "المكوّنات المشتركة"
+   },
+   "items": [
+    "SH-D04i",
+    "SH-D04j",
+    "SH-D04l",
+    "SH-D04m",
+    "SH-D04n",
+    "SH-D04o",
+    "SH-D04p",
+    "SH-D04q",
+    "SH-D04r",
+    "SH-D04s",
+    "SH-D04t",
+    "SH-D04u",
+    "SH-D04v",
+    "SH-D04w"
+   ],
+   "baseline": "93ef83525",
+   "state": "review",
+   "note": "Requires architecture review — عدّل ملفّات برّا الحزمة (مسموح · A1848): ╪º┘ä╪ú┘à╪º┘å_┘ê╪º┘ä┘à╪│╪¬╪«╪»┘à┘ê┘å.html — راجع الفرق فيهن قبل الدمج",
+   "merged": [
+    "admin_pos.html",
+    "admin_store.html",
+    "gmt-brain.js",
+    "gmt-carrierstmt.js",
+    "gmt-endpoint.js",
+    "gmt-enrich-queue.js",
+    "gmt-inbound.js",
+    "gmt-logpanel.js",
+    "gmt-mufti-bank.js",
+    "gmt-nofab.js",
+    "gmt-oplog.js",
+    "gmt-order-to-invoice.js",
+    "gmt-phomemo.js",
+    "gmt-podocs.js",
+    "gmt-poreports.js",
+    "gmt-poship.js",
+    "gmt-reconcile.js",
+    "gmt-staff.js",
+    "gmt-sticker.js",
+    "gmt-suppliers.js",
+    "gmt-tools.js",
+    "gmt-undo.js",
+    "inventory.html",
+    "orders.html",
+    "pos.html",
+    "purchase.html",
+    "╪º┘ä╪ú┘à╪º┘å_┘ê╪º┘ä┘à╪│╪¬╪«╪»┘à┘ê┘å.html"
+   ],
+   "at": "2026-12-19T15:11:10+00:00",
+   "session": ""
   }
  ]
 }

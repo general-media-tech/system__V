@@ -5520,7 +5520,9 @@ function setPrinterProfile(v) { try { localStorage.setItem('gmt_printer_profile'
    ⇒ إطار مخفي بنفس الصفحة. على الكمبيوتر بتضلّ النافذة (المعاينة أوضح) ولو انحجبت بنرجع للإطار. */
 function _posPrintHtml(html, feat) {
   var mobile = /Android|iPhone|iPad/i.test(navigator.userAgent || '') || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
-  var win = mobile ? null : window.open('', '_blank', feat || undefined);
+  /* (A1863 · بلاغ «popup_blocked» فارغ من الأدمن عمرو/حلب) المنع هنا مُعالَج بالبديل (الإطار المخفيّ أدناه) ⇒ لا يُسجَّل خطأً حرجاً كاذباً */
+  var win = null;
+  if (!mobile) { window.__gmtExtOpen = 1; try { win = window.open('', '_blank', feat || undefined); } catch (_) {} finally { window.__gmtExtOpen = 0; } }
   if (win) {
     win.document.write(html); win.document.close();
     GMTPrintWhenReady /* (PRT-F01) */(win, function(){ try { win.focus(); win.print(); } catch(e){} });
