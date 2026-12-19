@@ -961,8 +961,39 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     return '🔧 <b>اللي بيركب على «' + h(core.join(' ')) + '»' + (ty ? ' (' + h(tyLbl) + ')' : '') + ':</b><br>' + li + (rows.length > top.length ? '<br>… و' + (rows.length - top.length) + ' كمان — اكتب النوع (هود/كفر/بطارية) لتضيّق' : '') +
       '<br><span style="font-size:11px;color:#526077">⚡ من دليل التوافقيات (عمود التوافق) — بلا استهلاك رصيد · تأكّد من الدليل قبل البيع</span>';
   }
+  /* ── (19 ك1 · صورة المالك: «كم فلاش ٤٣٠ عنا بالمشتريات؟» ⇐ «ما لقيت هالمعلومة بالسياق») سؤال عدد + «مشتريات/شحنات» ⇐ من الشحنات الأوروبية مباشرةً ──
+     قبل كان يبحث بالمخزون (products) بس، والأرقام العربية ٤٣٠ و«فلاش» (= Speedlite) ما كانت تتطابق مع اسم المنتج بالإنجليزي. */
+  function purchIntent(qn) {
+    var t = latinNum(qn);
+    return /(كم|قدي?ش|عدد|شو (?:في|باقي|اشترين))/.test(t) && /(مشتريات|المشتريات|شحنات|الشحنات|اشتريت|اشترينا|بالطريق|وصلت لنا)/.test(t);
+  }
+  function purchTerms(qn) {
+    var t = latinNum(qn).toLowerCase().replace(/[؟?!.,،:]/g, ' ');
+    var stop = /^(كم|قديش|قدي|عدد|شو|في|باقي|عنا|عندنا|عندك|عندكن|عندكم|بالمشتريات|المشتريات|مشتريات|بالشحنات|الشحنات|شحنات|اشتريت|اشترينا|بالطريق|وصلت|لنا|من|الى|إلى|على|عن|هل|ما|طيب|يعني|وين|و|ب|ال)$/;
+    var words = t.split(/\s+/).filter(function (w) { return w && !stop.test(w.replace(/^ب(?=ال)/, '')); });
+    var alias = { 'فلاش': 'speedlite', 'فلاشات': 'speedlite', 'فلش': 'speedlite', 'كاميرا': 'camera', 'درون': 'dji', 'دروان': 'dji' };
+    return words.map(function (w) { return alias[w] || w; });
+  }
+  async function purchAnswer(qn) {
+    var terms = purchTerms(qn); if (!terms.length) return null;
+    var key = terms.slice().sort(function (a, b) { return (/\d/.test(b) ? 1 : 0) - (/\d/.test(a) ? 1 : 0) || b.length - a.length; })[0];
+    var rows = await q('MAIN', 'gmt_eu_parcels?select=title,status,tracking,bought_at,eur_total,carrier&status=neq.cancelled&title=ilike.*' + encodeURIComponent(key) + '*&order=bought_at.desc&limit=200');
+    if (!Array.isArray(rows)) return null;
+    rows = rows.filter(function (r) { var n = String(r.title || '').toLowerCase(); return terms.every(function (x) { return n.indexOf(x) >= 0; }); });
+    if (!rows.length) return null;
+    var ST = { bought: 'اشتريت', shipped: 'انبعتت', transit: 'بالطريق', pickup: 'بنقطة الاستلام', delivered: 'سلّمتها الشركة', arrived: 'وصلت', problem: 'مشكلة' };
+    var by = {}; rows.forEach(function (r) { by[r.status] = (by[r.status] || 0) + 1; });
+    var trk = {}; rows.forEach(function (r) { if (r.tracking) trk[r.tracking] = 1; });
+    var parts = Object.keys(by).map(function (k) { return (ST[k] || k) + ' ' + by[k]; });
+    var list = rows.slice(0, 6).map(function (r) { return '• ' + h(r.title) + ' — ' + (ST[r.status] || r.status) + ' · ' + h(String(r.bought_at || '').slice(0, 10)) + (r.tracking ? '' : ' · <i>بلا رقم تتبّع</i>'); }).join('<br>');
+    return '🛒 <b>' + rows.length + ' قطعة</b> بالشحنات الأوروبية تخصّ «' + h(terms.join(' ')) + '» (' + parts.join(' · ') + ')' + (Object.keys(trk).length < rows.length ? ' <span style="font-size:11px;color:#92400e">— ملاحظة: ' + Object.keys(trk).length + ' أرقام تتبّع مختلفة فقط (ممكن طردان بنفس الرقم)</span>' : '') +
+      '<br>' + list + (rows.length > 6 ? '<br>… و' + (rows.length - 6) + ' كمان' : '') +
+      '<br><span style="font-size:11px;color:#526077">⚡ من «شحناتي بأوروبا» مباشرةً — بلا استهلاك رصيد · فواتير الصين/سوريا بمشتريات الصفحة <a href="purchase.html">purchase.html</a></span>';
+  }
   async function localAnswer(question) {
     var qn = String(question || '');
+    /* (19 ك1) سؤال عدد بالمشتريات/الشحنات ⇒ من الشحنات الأوروبية قبل المخزون */
+    if (purchIntent(qn)) { try { var pa = await purchAnswer(qn); if (pa) return pa; } catch (_) {} }
     /* (B1977 · مراجعة سجلّ العقل 16 ك1) أغلاط اتكرّرت بالسجلّ ⇒ ردود محلّية صحيحة بدل ما يروح السؤال للعقل الخارجي يتخبّط: */
     /* ① نصّ جاهز من زرّ مقترح ما انكتب مكانه شي ⇒ «(اكتب اسمه … بدل هالجملة)» (٣ مرّات بالسجلّ: #5 #11 #40) */
     if (/بدل هالجملة/.test(qn)) return '✍️ الجملة اللي ضغطتها هي <b>قالب</b>: امسح ما بين القوسين واكتب مكانه اسم المنتج (أو الباركود) أو المواصفات، وبعدين ارسل.<br><span style="font-size:11px;color:#526077">⚡ تنبيه فوريّ — بلا استهلاك رصيد</span>';
