@@ -75,7 +75,8 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 
 ### STO-F42a
 - كلام المالك: «استخدم textContent بدلاً من innerHTML … منع روابط javascript: وdata: … صورة بديلة عند فشل التحميل» (س1729)
-- الملفّات: `store.html` · `tests/harness/t_store_sanitize.js` (جديد) · للقراءة: `gmt-core.js` (`GMTUtil.esc`) · `tests/harness/h.js`
+- الملفّات: `store.html` · `tests/harness/t_store_sanitize.js` (جديد)
+- للقراءة: `GMTUtil.esc` بـ`gmt-core.js` (للقراءة فقط — ممنوع تعديله) · `tests/harness/h.js`
 - الحجم: ص · للجلسة: لا
 - الخطوات: ① غلّف بـ`escHtml(...)` المواضع الخمسة **بالضبط**: `b.title` (`:1064` ≈) · `offer.title||'عرض مميز'` ×٣ (`:2105 · :2145 · :3656` ≈) · `${b.name}` (نصّ الـoption ≈`:3568`، والـvalue يبقى بنفس تهريبه الحالي لكن بـescHtml أيضاً) — ابحث بالنمط لا بالرقم ② اختبار: بقاعدة محاكاة منتج/عرض/بانر/فرع اسمه `<img src=x onerror="window.__xss=1">` ⇐ بعد العرض `window.__xss` undefined · والنصّ ظاهر حرفياً (`innerText` يحتوي `<img`).
 - ممنوع: لمس `textContent`/نصّ الواتساب (`:709 :1815 :1830 :3053`) · تغيير `escHtml`/`GMTUtil.esc` · لمس `gmt-core.js`.
