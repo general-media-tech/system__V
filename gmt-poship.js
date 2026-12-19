@@ -303,22 +303,22 @@
     var box = document.createElement('div'); box.dir = 'rtl';
     box.style.cssText = 'background:#fff;border-radius:16px;padding:14px;width:100%;max-width:460px;box-shadow:0 20px 60px rgba(0,0,0,.25);font-family:inherit';
     w.appendChild(box); document.body.appendChild(w);
-    var INP2 = 'width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:10px;padding:8px 10px;font:inherit;font-size:13px';
+    var BTNH = BTN + ';min-height:44px;display:inline-flex;align-items:center;justify-content:center', INP2 = 'width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:10px;padding:11px 10px;font:inherit;font-size:14px';
     var pushed = false; try { history.pushState({ gmtHandover: 1 }, ''); pushed = true; } catch (_) {}
     function close(fromPop) { try { w.remove(); } catch (_) {} window.removeEventListener('popstate', onPop); if (pushed && !fromPop) { try { history.back(); } catch (_) {} } pushed = false; }
     function onPop() { pushed = false; close(true); }
     window.addEventListener('popstate', onPop);
     function paint(msg) {
-      box.innerHTML = '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">📤 سلّمناها لـ' + esc(hoCarrierName(st.carrier)) + '</b><button type="button" data-ho-back style="' + BTN + '">رجوع</button></div>' +
+      box.innerHTML = '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">📤 سلّمناها لـ' + esc(hoCarrierName(st.carrier)) + '</b><button type="button" data-ho-back style="' + BTNH + '">رجوع</button></div>' +
         '<div style="font-size:11.5px;color:#64748b;margin-top:2px">' + esc(invName(inv)) + '</div>' +
         '<label style="display:block;font-size:11.5px;font-weight:800;margin-top:10px">شركة الشحن<select data-ho-carrier style="' + INP2 + '">' + HO_CARRIERS.map(function (k) { return '<option value="' + k + '"' + (k === st.carrier ? ' selected' : '') + '>' + esc(hoCarrierName(k)) + '</option>'; }).join('') + '</select></label>' +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><label style="' + BTN + '">📷 صوّر الإيصال<input data-ho-cam type="file" accept="image/*" capture="environment" hidden></label>' +
-        '<label style="' + BTN + '">🖼️ صورة/PDF من الجهاز<input data-ho-file type="file" accept="image/*,application/pdf" hidden></label></div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><label style="' + BTNH + '">📷 صوّر الإيصال<input data-ho-cam type="file" accept="image/*" capture="environment" hidden></label>' +
+        '<label style="' + BTNH + '">🖼️ صورة/PDF من الجهاز<input data-ho-file type="file" accept="image/*,application/pdf" hidden></label></div>' +
         '<div data-ho-msg style="font-size:11.5px;color:#475569;margin-top:6px;min-height:16px">' + esc(msg || (st.file ? '📎 الإيصال جاهز: ' + st.file.name : '')) + '</div>' +
         '<div style="font-size:11.5px;font-weight:800;margin-top:8px">رقم الطرد</div>' +
         st.parcels.map(function (n, i) { return '<input data-ho-n="' + i + '" dir="ltr" value="' + esc(n) + '" placeholder="رقم الطرد" style="' + INP2 + ';margin-top:4px">'; }).join('') +
-        '<div style="display:flex;gap:6px;margin-top:8px"><button type="button" data-ho-add style="' + BTN + '">➕ طرد تاني</button></div>' +
-        '<div style="display:flex;gap:6px;margin-top:12px"><button type="button" data-ho-save style="' + BTN + ';flex:1;background:#0f172a;color:#fff;border-color:#0f172a"' + (st.busy ? ' disabled' : '') + '>💾 احفظ التسليم</button></div>';
+        '<div style="display:flex;gap:6px;margin-top:8px"><button type="button" data-ho-add style="' + BTNH + '">➕ طرد تاني</button></div>' +
+        '<div style="display:flex;gap:6px;margin-top:12px"><button type="button" data-ho-save style="' + BTNH + ';flex:1;background:#0f172a;color:#fff;border-color:#0f172a"' + (st.busy ? ' disabled' : '') + '>💾 احفظ التسليم</button></div>';
     }
     function setN(n, carrierGuess) {
       var cur = st.parcels.filter(function (x) { return String(x).trim(); });
