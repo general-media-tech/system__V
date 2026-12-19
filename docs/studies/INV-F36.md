@@ -43,7 +43,7 @@
 - العنوان: وحدة تبادل إكسل للسلّة `GMTBasketFile` (بناء + قراءة) + اختبار node
 - كلام المالك: «يصدّر … كإكسل بصيغة معينة يقبلها الجرد» (seq 2046)
 - الملفّات: `gmt-basketfile.js` (جديد) · `tests/harness/t_basketfile.js` (جديد)
-- للقراءة: `gmt-scanbasket.js` (شكل `items`: `{pid, barcode, name, qty, src}`) · `gmt-lazylib.js` (سطر 50: مفتاح `xlsx` ⇐ `lib/xlsx.full.min.js`) · `tests/harness/t_basket_core.js` (نمط اختبار السلّة)
+- للقراءة: `gmt-scanbasket.js` (شكل `items`: `{pid, barcode, name, qty, src}`) · `gmt-lazylib.js` (سطر 50: مفتاح `xlsx` ⇐ `lib/xlsx.full.min.js`) · `lib/xlsx.full.min.js` (مكتبة SheetJS — يحتاجها اختبار node) · `tests/harness/t_basket_core.js` (نمط اختبار السلّة) · `tests/harness/syntax.js`
 - الوضع الحالي: لا يوجد؛ السلّة تُحفظ بـlocalStorage فقط.
 - الخطوات:
   1. وحدة IIFE بنفس نمط `gmt-scanbasket.js` (`'use strict'`، `if (g.GMTBasketFile) return;`) تعرّف `g.GMTBasketFile = { VERSION: 1, PURPOSES, toRows, build, download, parse }`.
@@ -67,7 +67,7 @@
 - العنوان: سلال مسمّاة (حفظ/تعليق/استئناف) + ملاحظة وغرض للسلّة + نافذة «سلالي»
 - كلام المالك: «يحفظها باسم … أعمل الفاتورة بعدين … وفيها استئناف» (seq 2046)
 - الملفّات: `gmt-basketstore.js` (جديد) · `gmt-scanbasket.js` (إضافة حقول وتابعين) · `gmt-basketbar.js` (زرّ ونافذة) · `tests/harness/t_basketstore.js` (جديد) · تحديث `tests/harness/t_basket_core.js` فقط بإضافة فحوص جديدة (لا حذف)
-- للقراءة: `gmt-basketbar.js` (نمط النافذة والأزرار) · `tests/harness/t_basketbar.js`
+- للقراءة: `gmt-basketbar.js` (نمط النافذة والأزرار) · `tests/harness/t_basketbar.js` · `gmt-basketfile.js` (من المرحلة a — اربط زرّ التصدير به إن وُجد) · `tests/harness/h.js` · `tests/harness/syntax.js`
 - الوضع الحالي: `gmt_basket_v1` سلّة واحدة `{id,branch,by,at,items}`؛ `clear()` يمسحها؛ لا اسم ولا ملاحظة ولا غرض.
 - الخطوات:
   1. في `gmt-scanbasket.js`: أضف `setNote(pid, text)` (يحفظ `it.note`، 200 حرفاً حدّاً أقصى) و`setMeta(patch)` (يدمج `name`·`purpose` بالسلّة الحالية؛ `purpose` ∈ مفاتيح `GMTBasketFile.PURPOSES` أو فارغ) و`meta()` (يُرجع `{id,name,purpose,branch,by,at}`)، وصدّرها ضمن `g.GMTBasket`. لا تغيّر بقية الدوالّ ولا شكل `items` الحالي (الحقل `note` اختياري).
