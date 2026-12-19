@@ -54,7 +54,7 @@ const allFiles = [...new Set(selected.flatMap((t) => S.tickets[t].sites.map((s) 
 if (has('--selftest')) {
   console.log('SELFTEST — الجدول مقابل الملفّات الأصليّة (' + S.baseline + ' · ' + S.version + ')');
   Object.keys(S.files).forEach((f) => {
-    const t = read(f); if (t == null) { ok(false, f + ' ⇐ مفقود'); return; }
+    const t = read(f); if (t == null) { if (!ROOTMODE) { console.log('  ℹ ' + f + ' ⇐ مو بـfiles/ (مو ضمن نطاق مهمّاتك) — تجاوز'); return; } ok(false, f + ' ⇐ مفقود'); return; }
     const F = S.files[f], L = lines(t);
     const n = (t.match(RX) || []).length;
     const anchorsOk = F.anchors.every((a) => L.filter((x) => x === a.text).length === a.base);
