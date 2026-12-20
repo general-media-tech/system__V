@@ -65,9 +65,9 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 | الرمز | الأداة | العنوان | الملفّات (جديد/تعديل) | الحجم |
 |---|---|---|---|---|
 | STO-D03a | المتجر | إشعار وصول البضاعة لكلّ أنواع الفواتير + ساعات هدوء + أسماء المنتجات — **مسوّدة SQL** | `tools/sql/sto_d03_arrival_all_types.sql` · `tests/harness/t_sto_d03_sql.js` | و |
-| STO-D01a-sql | المتجر | «أعلمني لمّا يتوفّر / راقب السعر» — جدول + RPC + دالّة المطابقة — **مسوّدة SQL** | `tools/sql/sto_d01a_watch.sql` · `tests/harness/t_sto_d01a_sql.js` | و |
-| STO-D01a-ui | المتجر | أزرار «أعلمني / راقب السعر» بصفحة المنتج + وحدة عميل | `gmt-store-watch.js` (جديد) · `store.html` · `tests/harness/t_store_watch_ui.js` (جديد) | و |
-| STO-F31a-ui | المتجر | واجهة «تحقّق من رقمك» **خلف علم مطفأ** (لا خلفية — الجلسة B توصلها) | `gmt-store-verify.js` (جديد) · `gmt-store-onboard.js` · `tests/harness/t_store_verify_ui.js` (جديد) | و |
+| STO-D01d | المتجر | «أعلمني لمّا يتوفّر / راقب السعر» — جدول + RPC + دالّة المطابقة — **مسوّدة SQL** | `tools/sql/sto_d01a_watch.sql` · `tests/harness/t_sto_d01a_sql.js` | و |
+| STO-D01e | المتجر | أزرار «أعلمني / راقب السعر» بصفحة المنتج + وحدة عميل | `gmt-store-watch.js` (جديد) · `store.html` · `tests/harness/t_store_watch_ui.js` (جديد) | و |
+| STO-F31e | المتجر | واجهة «تحقّق من رقمك» **خلف علم مطفأ** (لا خلفية — الجلسة B توصلها) | `gmt-store-verify.js` (جديد) · `gmt-store-onboard.js` · `tests/harness/t_store_verify_ui.js` (جديد) | و |
 | STO-F04a | المتجر | سجلّ تعديل إعدادات المتجر والكوبونات (`GMTAudit.log` + زرّ `GMTLogPanel`) | `admin_store.html` (+ صفحات الكوبونات بعد الاستكشاف) · `tests/harness/t_store_audit_log.js` (جديد) | و |
 
 الترتيب: D03a · D01a-sql ثمّ D01a-ui (عقد الـRPC بأسفل D01a-sql) · F31a-ui مستقلّ · F04a مستقلّ.
@@ -89,7 +89,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - القبول: الاختبار ✔ · `syntax.js` · مراجعة الجلسة بمعاملة ملغاة.
 - المزالق: التوقيت ساعة الإرسال الفعلية بتحدّدها دورة `gmt_mk_kick` (كلّ دقيقة) — مو بهالدالّة · قاعدة الـ٢٠ ساعة لحملات `auto_` (`marketing/index.ts:51`) بتخفّف التكرار · `status ~* 'arriv|واصل'` موجودة فلا تغيّرها.
 
-### STO-D01a-sql
+### STO-D01d
 - العنوان: «أعلمني لمّا يتوفّر / راقب السعر» — جدول اشتراك لكلّ منتج + RPC + دالّة مطابقة (مسوّدة SQL)
 - كلام المالك: A684–685 «إشعار التوفّر · راقب السعر · الحجز المسبق · بطاقات الهدايا» (دراسة `docs/studies/STO-D01.md` §①). **هالبند = إشعار التوفّر + مراقبة السعر فقط.**
 - الملفّات: `tools/sql/sto_d01a_watch.sql` (جديد) · `tests/harness/t_sto_d01a_sql.js` (جديد) · للقراءة: `tools/sql/_live_snapshot/mk_functions_20261220.sql` · `tools/sql/B1301_store_register_reminders.sql` (نمط الحملات الشخصية بـ`target_keys`) · `tools/notify/marketing/index.ts` (كيف بيُطابَق `phone_key` بأجهزة الزبون — **اقرأه لتعرف شو المفتاح الفعلي**) · `docs/studies/STO-D01.md` §②–⑤
@@ -105,11 +105,11 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - القبول: الاختبار ✔ · `syntax.js` · مراجعة الجلسة بمعاملة ملغاة + اختبار RPC.
 - المزالق: `p_product_id` نصّ (معرّفات المتجر نصّية `p123`) · الاشتراك مرتبط بالمنتج مو الخيار · لا تخزّن الهاتف الخام · الحماية من الإساءة (إغراق اشتراكات برقم غيرك) = حدّ ٢٠ + الإشعار الواحد؛ سجّل بالتقرير «خطر: الهاتف غير متحقَّق لحدّ ما F31 يخلّص».
 
-### STO-D01a-ui
+### STO-D01e
 - العنوان: أزرار «أعلمني لمّا يتوفّر» و«راقب السعر» بصفحة المنتج + وحدة `GMTStoreWatch`
 - كلام المالك: نفس D01 (A684–685)
 - الملفّات: `gmt-store-watch.js` (جديد) · `store.html` · `tests/harness/t_store_watch_ui.js` (جديد) · للقراءة: `gmt-store-onboard.js` (التسجيل المحلّي `gmt_store_reg` اسم+رقم+مدينة · `sub_set` ≈`:81`) · `tools/sql/sto_d01a_watch.sql` (عقد الـRPC — بعد D01a-sql) · `tests/harness/t_store_onboard.js` (نمط)
-- الحجم: و · للجلسة: لا · يعتمد: STO-D01a-sql (للعقد فقط — اشتغل بالـmock)
+- الحجم: و · للجلسة: لا · يعتمد: STO-D01d (للعقد فقط — اشتغل بالـmock)
 - الوضع الحالي: بصفحة المنتج النافد بيظهر «متوفّر بتاريخ …» (من `p.incoming.eta`) بلا أيّ زرّ. ما في تخزين اشتراك لكلّ منتج.
 - الخطوات:
   1. `gmt-store-watch.js` (IIFE بنمط باقي الوحدات): `GMTStoreWatch.set(productId, kind, target)` و`clear(productId, kind)` و`has(productId, kind)` (حالة محلّية بـ`localStorage['gmt_store_watch']` مغلَّفة بـtry) · النداء: `POST {GMT_DB.MAIN.url}/rest/v1/rpc/gmt_watch_set` بجسم `{p_phone, p_product_id, p_kind, p_target}` بمفتاح القراءة العامّ (نفس ترويسات باقي المتجر) · الهاتف من `gmt_store_reg` المحلّي؛ إذا غير مسجَّل ⇒ اطلب منه التسجيل بنفس مسار الـonboard (لا تخترع نموذجاً جديداً — استعمل `GMTStoreOnboard` المصدَّر؛ اقرأ ما يصدّر).
@@ -121,7 +121,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - القبول: الاختبار ✔ (≥١٥) · `syntax.js` · `t_tool_charter` (النافذة الجديدة `data-gmt-modal`).
 - المزالق: `store.html` ضخم ومتغيّر — ابحث بالأسماء · نافذة المنتج بتنبني بعد حدث — انتظر العنصر · الخيارات (`options`): الاشتراك على المنتج الأمّ · لا تضيف طلب شبكة عند فتح الصفحة (فقط بالضغط).
 
-### STO-F31a-ui
+### STO-F31e
 - العنوان: واجهة «تحقّق من رقمك» خلف علم مطفأ — الخلفية والأمن للجلسة B
 - كلام المالك: A1352 «ايضا الحساب. لازم ينعمل نظامي. وتحقق والى اخره · مبدأيا كود تلغرام. لانه مجاني» · A1354 «ايه تمام بس اعمل لنا بوت معناها للناس للتبليغ بالكودات وهيك»
 - الملفّات: `gmt-store-verify.js` (جديد) · `gmt-store-onboard.js` · `tests/harness/t_store_verify_ui.js` (جديد) · للقراءة: `docs/studies/STO-F31.md` · `gmt-store-account.js` (`:22-23` هويّة الجهاز) · `tests/harness/t_store_onboard.js`
@@ -139,7 +139,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 ### STO-F04a
 - العنوان: سجلّ «مَن/متى/ماذا» لتعديل إعدادات المتجر والكوبونات + زرّ «📜 سجلّ»
 - كلام المالك: خطّة STO-F04 «سجلّ تعديل إعدادات المتجر وكوبوناته» (الخطّ١ §٨ج)
-- الملفّات: `admin_store.html` · ثمّ صفحات كتابة الكوبونات/إعدادات المتجر **بعد الاستكشاف** (الخطوة ١: `زبائن_المتجر.html` · `العروض_والتسعير.html` · `admin_pos.html` · `system_tools.html`) · `tests/harness/t_store_audit_log.js` (جديد) · للقراءة: `gmt-logpanel.js` (`GMTLogPanel.open({entity,title})` · `GMTLogPanel.button(opts)` — أدمن فقط) · `gmt-audit.js` (`GMTAudit.log` الحقول)
+- الملفّات: `admin_store.html` · ثمّ صفحات كتابة الكوبونات/إعدادات المتجر **بعد الاستكشاف** (الخطوة ١: `زبائن_المتجر.html` · `العروض_والتسعير.html` · `admin_pos.html` · `system_tools.html`) · `tests/harness/t_store_audit_log.js` (جديد) · للقراءة: `gmt-logpanel.js` (`GMTLogPanel.open({entity,title})` · `GMTLogPanel.button(opts)` — أدمن فقط) · `gmt-staff.js` (تعريف `GMTAudit.log` وحقوله)
 - الحجم: و · للجلسة: لا · (SH-F10b اللوحة موجودة؛ `GMTDevice` غير موجودة — **لا تعتمد عليها**)
 - الوضع الحالي: `admin_store.html` فيه `GMTAudit.log` بموضعين بس (`:2110 · :2119` تسعير .99) · الكتابات على الإعدادات والكوبونات بلا تسجيل.
 - الخطوات:
