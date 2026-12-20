@@ -2525,6 +2525,21 @@ let _orderMode      = null;   // null | 'existing' | 'new'
 let _selectedOrder  = null;   // الأوردر المختار عند _orderMode === 'existing'
 let invoiceCurrency = 'usd'; // 'usd' | 'syp'
 let exchangeRate    = (window.GMT_DEFAULT_RATE||140);
+/* (ACC-D14 · seq 2066+2072) الليرة بنقطة البيع: سعر كلّ قطعة = لأعلى(سعر$ × السعر ÷ وحدة جبر المنتج) × الوحدة (10/50/100 · الافتراضي من إعدادات الصرف)،
+   والإجمالي = مجموع الأسطر − الخصم (بلا تدوير للإجمالي). نفس الدالّة للشاشة والطباعة ⇒ ما في فرق ليرة بينهن (ج٤). */
+function posSypUnit(item) {
+  const usd = Number(item && item.price) || 0;
+  try { if (window.GMTFx && GMTFx.sypOf) return GMTFx.sypOf(usd, item.prod && item.prod.id, exchangeRate); } catch (_) {}
+  return Math.round(usd * exchangeRate);
+}
+function posSypTotal(items, finalUsd) {
+  const raw = items.reduce((s, i) => s + (Number(i.price) || 0) * i.qty, 0);
+  const syp = items.reduce((s, i) => s + posSypUnit(i) * i.qty, 0);
+  const disc = Math.max(0, raw - (Number(finalUsd) || 0));
+  return Math.max(0, syp - Math.round(disc * exchangeRate));
+}
+/* علامة سعر الكاشير: الكاشير حرّ (seq 2073) — بس إذا اختلف عن سعر الإدارة المعتمد بيبيّن وبتنعلّم الفاتورة للإدارة */
+function posRateDiffers() { const c = Number(window.GMTFx && GMTFx.rate && GMTFx.rate()) || 0; return invoiceCurrency === 'syp' && c > 0 && Math.abs(Number(exchangeRate) - c) > 0.0001 ? c : 0; }
 /* (ACC-D14) السعر المركزي وصل من القاعدة بعد التحميل ⇒ حدّث الافتراضي ما دام الكاشير ما اختار الليرة بسعر يدوي */
 document.addEventListener('gmt-fx-change', function (e) { try { if (invoiceCurrency === 'usd' && e.detail && e.detail.rate) exchangeRate = e.detail.rate; } catch (_) {} });
 // خانة السعر في واجهة العملة تُعبّأ من المصدر نفسه (لا رقم ثابت في HTML يتباعد عنه)
@@ -4056,7 +4071,9 @@ function selectCurrency(cur) {
 function updateRatePreview() {
   const rate = parseFloat(document.getElementById('exchange-rate-input').value) || (window.GMT_DEFAULT_RATE||140);
   const ex   = (65 * rate).toLocaleString('en-US');
-  document.getElementById('rate-preview-text').textContent = `مثال: 65 $ = ${ex.toLocaleString('en-US')} S.P`;
+  const _c = Number(window.GMTFx && GMTFx.rate && GMTFx.rate()) || 0;
+  const _w = _c > 0 && Math.abs(rate - _c) > 0.0001 ? ` · ⚠️ مختلف عن سعر الإدارة (${_c.toLocaleString('en-US')}) — بتنعلّم الفاتورة للإدارة` : '';
+  document.getElementById('rate-preview-text').textContent = `مثال: 65 $ = ${ex.toLocaleString('en-US')} S.P` + _w;
 }
 /* (11 ت١ · Y1) سعر الصرف: أرقام عربية/فاصلة عشرية تُحوَّل صراحةً، وغير الصالح يُرفض برسالة — كان أيّ مُدخَل غير رقمي
    (فارغ · abc · 1e3) يتحوّل بصمت إلى 140 فتُطبَع فاتورة بسعر لم يكتبه الكاشير. */
@@ -4073,6 +4090,8 @@ function confirmCurrencyModal() {
   if (invoiceCurrency === 'syp') {
     const rate = parseRateInput(document.getElementById('exchange-rate-input').value);
     if (!isFinite(rate)) { showToast('يرجى إدخال سعر صرف صحيح (رقم من 1 فأكثر)', 'err'); return; }
+    /* (ACC-D14 · ج٢) الليرة الجديدة: سعر فوق 1000 = رقم بالليرة القديمة غالباً ⇒ مرفوض */
+    if (rate > 1000) { showToast('السعر بالليرة الجديدة (مثلاً 147) — مو بالقديمة', 'err'); return; }
     exchangeRate = rate;
   } else {
     exchangeRate = (window.GMT_DEFAULT_RATE||140);
@@ -4124,7 +4143,7 @@ function buildRowsB(items) {
   var _rate  = _isSyp ? exchangeRate : 1;
   var _f = function(v){ return _isSyp ? Math.round(v*_rate).toLocaleString('en-US') : v.toFixed(2); };
   /* الليرة: سعر الوحدة مقرَّب ثم × الكمية = إجمالي السطر، ومجموع الأسطر = إجمالي الفاتورة (Y2) */
-  var _line = function(item){ return _isSyp ? (Math.round(item.price*_rate) * item.qty).toLocaleString('en-US') : (item.price * item.qty).toFixed(2); };
+  var _line = function(item){ return _isSyp ? (posSypUnit(item) * item.qty).toLocaleString('en-US') : (item.price * item.qty).toFixed(2); };
   return items.map(function(item, i) {
     /* (المالك seq B678) «البكج لما يضغطه الكاشير ينزل بالفاتورة كمجموعة منتجات» ⇒ سطر الباقة بسعرها ثمّ منتجاتها تحته بكمّياتها
        (كما تُحفظ بنود الفاتورة نفسها مكوّناتٍ «ضمن الباقة») — بلا أسعارٍ مكرّرة تحت السطر فيبقى المجموع صحيحاً */
@@ -4167,7 +4186,7 @@ function buildRowsCanon(items) {
   var _isSyp = invoiceCurrency === 'syp';
   var _rate  = _isSyp ? exchangeRate : 1;
   var _f = function(v){ return _isSyp ? Math.round(v*_rate).toLocaleString('en-US') : v.toFixed(2); };
-  var _line = function(item){ return _isSyp ? (Math.round(item.price*_rate) * item.qty).toLocaleString('en-US') : (item.price * item.qty).toFixed(2); };
+  var _line = function(item){ return _isSyp ? (posSypUnit(item) * item.qty).toLocaleString('en-US') : (item.price * item.qty).toFixed(2); };
   return items.map(function(item, i) {
     return '<tr>'
       + '<td class="col-no">' + (i+1) + '</td>'
@@ -4275,7 +4294,7 @@ function getInvoiceData() {
   };
   var _currLabel = _isSyp ? 'ليرة سورية S.P' : 'دولار أمريكي';
   /* الليرة: إجمالي الفاتورة = Σ(سعر الوحدة المقرَّب × الكمية) − الخصم المقرَّب، فيطابق مجموعُ الأسطر المطبوعة الإجمالي (Y2) */
-  var _sypRaw = _isSyp ? items.reduce(function(s2, i2){ return s2 + Math.round(i2.price * _rate) * i2.qty; }, 0) : 0;
+  var _sypRaw = _isSyp ? items.reduce(function(s2, i2){ return s2 + posSypUnit(i2) * i2.qty; }, 0) : 0;
   var _sypNet = _isSyp ? Math.max(0, _sypRaw - Math.round(_discTotalPreview * _rate)) : 0;
   var _fmtRaw = function(v){ return _isSyp ? _sypRaw.toLocaleString('en-US') + _sym : _fmtAmt(v); };
   var _fmtNet = function(v){ return _isSyp ? _sypNet.toLocaleString('en-US') + _sym : _fmtAmt(v); };
@@ -7226,7 +7245,8 @@ async function openRefundView(invoice, items) {
     origInfo.innerHTML =
       '<div>العميل: <b>' + escH(invoice.customer_name || '—') + '</b></div>' +
       '<div>التاريخ: <b>' + escH(String(invoice.created_at || '').split('T')[0]) + '</b></div>' +
-      '<div>الإجمالي: <b>$ ' + Number(invoice.total || 0).toFixed(2) + '</b></div>';
+      '<div>الإجمالي: <b>$ ' + Number(invoice.total || 0).toFixed(2) + '</b></div>' +
+      (String(invoice.currency || '').toUpperCase() === 'SYP' && Number(invoice.exchange_rate) > 0 ? '<div>💱 فاتورة بالليرة بسعر <b>' + Number(invoice.exchange_rate).toLocaleString('en-US') + '</b>' + (Number(invoice.syp_total) > 0 ? ' · دفع <b>' + Number(invoice.syp_total).toLocaleString('en-US') + ' ل.س</b>' : '') + '</div>' : '');
   }
 
   document.getElementById('refund-type-full').classList.add('active');
@@ -7292,6 +7312,13 @@ function changeRefundQty(id, delta, max) {
   updateRefundSummary();
 }
 
+/* (ACC-D14 · seq 2072 «نفسه») مرتجع فاتورة الليرة: منرجّع بالليرة بسعر فاتورته — مو بسعر اليوم */
+function refundSypOf(usd) {
+  const inv = refundInvoice || {}; if (String(inv.currency || '').toUpperCase() !== 'SYP') return 0;
+  const R = Number(inv.exchange_rate) || 0, T = Number(inv.total) || 0, S = Number(inv.syp_total) || 0;
+  if (S > 0 && T > 0) return Math.round(S * (Number(usd) || 0) / T);
+  return R > 0 ? Math.round((Number(usd) || 0) * R) : 0;
+}
 function updateRefundSummary() {
   let totalQty = 0, totalAmt = 0;
   refundItems.forEach(item => {
@@ -7307,6 +7334,9 @@ function updateRefundSummary() {
   const aEl = document.getElementById('refund-amount-total');
   if (qEl) qEl.textContent = totalQty;
   if (aEl) aEl.textContent = totalAmt.toFixed(2);
+  let sEl = document.getElementById('refund-syp-total'); const syp = refundSypOf(totalAmt);
+  if (!sEl && aEl && syp) { sEl = document.createElement('div'); sEl.id = 'refund-syp-total'; sEl.style.cssText = 'font-size:12.5px;font-weight:900;color:#166534;text-align:left;padding:2px 0'; aEl.closest('div').after(sEl); }
+  if (sEl) { sEl.style.display = syp ? '' : 'none'; sEl.textContent = syp ? '💱 ترجّع للزبون بالليرة: ' + syp.toLocaleString('en-US') + ' ل.س (بسعر فاتورته ' + Number(refundInvoice.exchange_rate).toLocaleString('en-US') + ')' : ''; }
 }
 
 /* (WAR-D02a) كفالات الفاتورة المحفوظة — قراءة آمنة ومحدّدة الأعمدة فقط. */
@@ -7523,6 +7553,9 @@ async function _confirmRefundInner() {
       cashier_name       : currentUser?.display_name || null,
       user_id            : currentUser?.id || null,
       original_invoice_id: String(refundInvoice.id),
+      currency           : String(refundInvoice.currency || '').toUpperCase() === 'SYP' ? 'SYP' : 'USD',
+      exchange_rate      : String(refundInvoice.currency || '').toUpperCase() === 'SYP' ? (Number(refundInvoice.exchange_rate) || null) : null,
+      syp_total          : refundSypOf(totalRefund) ? -refundSypOf(totalRefund) : null,
     }, { keep: ['inv_number', 'branch_key', 'total'] });
     if (refundRes.error) {
       throw new Error('فشل حفظ فاتورة الإرجاع: ' + refundRes.error + ' — لم يُعدَّل أي مخزون أو عمولة، حاول مرة أخرى');
@@ -7645,7 +7678,7 @@ async function _confirmRefundInner() {
 
     hideLoad();
     /* (POS-D01) نتيجة المرتجع لـ«🔁 استبدال» — الرصيد = النقد الراجع فعلاً (اللي انلغى من الدين ما بيصير رصيد) */
-    window.__lastRefund = { at: Date.now(), refundNo: (savedRefundInv && savedRefundInv.inv_number) || '', refundId: savedRefundInv && savedRefundInv.id, origNo: refundInvoice.inv_number || refundInvoice.id,
+    window.__lastRefund = { syp: refundSypOf(totalRefund) || 0, at: Date.now(), refundNo: (savedRefundInv && savedRefundInv.inv_number) || '', refundId: savedRefundInv && savedRefundInv.id, origNo: refundInvoice.inv_number || refundInvoice.id,
       origId: refundInvoice.id, credit: cashBack, debt: debtCancelled, total: totalRefund, customer: refundInvoice.customer_name || '', phone: refundInvoice.customer_phone || '',
       items: refundedItems.map(i => (i.product_name || i.name || '—') + ' ×' + i.refundQty), damaged: _damaged };
     showToast('✅ تم تنفيذ الإرجاع بنجاح — المبلغ: $' + totalRefund.toFixed(2), 'ok');
@@ -7701,7 +7734,7 @@ var _gmtM_SH_D04v_7 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-r
     _gmtM_SH_D04v_7.body.innerHTML = '<div style="background:#fff;border-radius:18px;max-width:380px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);text-align:center">'
       + '<div style="font-size:34px">↩️</div><div style="font-size:16px;font-weight:900;margin:4px 0">انعمل المرتجع</div>'
       + '<div style="font-size:13px;font-weight:700;color:#475569;line-height:1.9">' + (r.refundNo ? 'فاتورة المرتجع: <b>#' + escH(r.refundNo) + '</b><br>' : '') + (r.origNo ? 'من الفاتورة: <b>#' + escH(r.origNo) + '</b><br>' : '')
-      + 'المبلغ المرجَّع: <b dir="ltr">$' + (Number(amt) || 0).toFixed(2) + '</b></div>'
+      + 'المبلغ المرجَّع: <b dir="ltr">$' + (Number(amt) || 0).toFixed(2) + '</b>' + (r.syp ? '<br>💱 بالليرة: <b>' + Number(r.syp).toLocaleString('en-US') + ' ل.س</b> (بسعر فاتورته)' : '') + '</div>'
       + '<div style="display:flex;gap:8px;margin-top:14px"><button type="button" data-rd="hist" style="flex:1;background:#0f172a;color:#fff;border:none;border-radius:12px;padding:11px;font:inherit;font-weight:900;cursor:pointer">📜 سجلّ الفواتير</button>'
       + '<button type="button" data-rd="ok" style="flex:1;background:#f1f5f9;color:#0f172a;border:none;border-radius:12px;padding:11px;font:inherit;font-weight:900;cursor:pointer">تمام</button></div></div>';
     w.addEventListener('click', (e) => { const b = e.target.closest('[data-rd]'); if (!b) return; _gmtM_SH_D04v_7.close(); if (b.dataset.rd === 'hist') { try { openInvoiceHistory(); } catch (_) {} } });
@@ -8706,7 +8739,7 @@ function renderInvItemsRows() {
     const isBelowWs = ws > 0 && item.price <= ws;
     const isBelowCost = cost > 0 && item.price < cost;
     const lineTotal = isSyp
-      ? Math.round(item.price * item.qty * exchangeRate).toLocaleString('en-US') + ' S.P'
+      ? (posSypUnit(item) * item.qty).toLocaleString('en-US') + ' S.P'
       : '$' + (item.price * item.qty).toFixed(2);
     const img = item.prod.image_url
       ? '<img src="' + escH(item.prod.image_url) + '" alt="" loading="lazy" onerror="this.style.display=\'none\';this.parentNode.textContent=\'\u{1F4F7}\'">'
@@ -8787,7 +8820,7 @@ function renderPrint() {
   const totalEl = document.getElementById('pTotal');
   if (tqtyEl)  tqtyEl.textContent  = tqty;
   if (totalEl) totalEl.textContent = invoiceCurrency === 'syp'
-    ? Math.round(gt * exchangeRate).toLocaleString('en-US')
+    ? posSypTotal(Object.values(cart), gt).toLocaleString('en-US')
     : gt.toFixed(2);
 
   try { renderInvItemsRows(); } catch (_) {}   // (٧ ي-٣) الصفوف تُرسم كلّما دخلتَ المعاينة — لا عبر التحقّق وحده
@@ -9006,7 +9039,7 @@ function liveUpdateInvoice() {
   if (tqtyEl) tqtyEl.textContent = tqty;
   if (totalEl) {
     totalEl.textContent = invoiceCurrency === 'syp'
-      ? Math.round(gt * exchangeRate).toLocaleString('en-US')
+      ? posSypTotal(Object.values(cart), gt).toLocaleString('en-US')
       : gt.toFixed(2);
   }
   renderLiveA4();
@@ -10018,6 +10051,8 @@ async function _saveAndFinishInner() {
       /* (11 ت١) العملة وسعر الصرف لحظة البيع: إعادة الطباعة والتدقيق بنفس السعر. يحتاجان عمودين في invoices (SQL 36) وتُسقطان وحدهما إن غابا. */
       currency        : invoiceCurrency === 'syp' ? 'SYP' : 'USD',
       exchange_rate   : invoiceCurrency === 'syp' ? exchangeRate : null,
+      /* (ACC-D14) المبلغ بالليرة فعلياً (مجموع الأسطر المجبورة − الخصم) + سعر الإدارة لحظة البيع — العلامة بتنحسب بالقاعدة */
+      syp_total       : invoiceCurrency === 'syp' ? posSypTotal(Object.values(cart), grandTotal) : null,
       cashier_name    : currentUser?.display_name || null,
       user_id         : currentUser?.id || null,
       /* (POS-D09m/n) لقطة الملف عند البيع لإعادة الطباعة كما كانت، والحقول الاختيارية تُسقطها sbPostAdaptive إذا لم تكن موجودة. */

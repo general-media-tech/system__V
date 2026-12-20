@@ -39,7 +39,35 @@
       apply(Number(a.approved), 'db'); state.at = a.decided_at; state.by = a.decided_by;
       try { localStorage.setItem(K, JSON.stringify({ rate: Number(a.approved), at: a.decided_at, by: a.decided_by })); } catch (_) {}
     }
-    paintChip(); return state;
+    loadUnits(); paintChip(); return state;
+  }
+  /* وحدات الجبر: الخاصّة بكلّ منتج (القليلة) + الافتراضية من إعدادات الصرف — كاش محلّي لأوّل رسم */
+  var units = {}, defUnit = 50, KU = 'gmt_fx_units_v1';
+  try { var cu = JSON.parse(localStorage.getItem(KU) || 'null'); if (cu) { units = cu.u || {}; defUnit = Number(cu.d) || 50; } } catch (_) {}
+  var unitsP = null;
+  function loadUnits() {
+    if (unitsP) return unitsP;
+    unitsP = (async function () {
+      try {
+        var r = await call('gmt_product_syp?select=product_id,unit&unit=not.is.null&limit=5000'), c = await cfg(), m = {};
+        (r || []).forEach(function (x) { m[x.product_id] = Number(x.unit); });
+        units = m; defUnit = [10, 50, 100].indexOf(Number(c.default_unit)) >= 0 ? Number(c.default_unit) : 50;
+        try { localStorage.setItem(KU, JSON.stringify({ u: units, d: defUnit })); } catch (_) {}
+      } catch (_) {}
+    })();
+    return unitsP;
+  }
+  /* سعر قطعة بالليرة = لأعلى(سعر$ × السعر ÷ الوحدة) × الوحدة · نفس معادلة gmt_fx_reprice بالقاعدة */
+  function sypOf(usd, pid, rate) {
+    usd = Number(usd) || 0; rate = Number(rate) || state.rate || g.GMT_DEFAULT_RATE || 140; if (usd <= 0) return 0;
+    var u = units[pid] || defUnit || 50, v = Math.round(usd * rate * 1e6) / 1e6;
+    return Math.ceil(v / u) * u;
+  }
+  /* سعر الإدارة المعتمد بتاريخ معيّن (لعلامة سعر الكاشير بالفواتير القديمة) */
+  function rateAt(ts) {
+    var t = String(ts || ''), a = (state.rows || []).filter(function (x) { return x.status === 'approved' && x.decided_at && String(x.decided_at) <= t; })
+      .sort(function (x, y) { return String(y.decided_at).localeCompare(String(x.decided_at)); })[0];
+    return a ? Number(a.approved) : null;
   }
   /* الحركة: من آخر قراءتين **خام** (مو المقرّبة) — صعود/نزول/استقرار */
   function moveOf(rows) {
@@ -101,7 +129,7 @@
     var off = [].slice.call(b.querySelectorAll('[data-fx-off]:checked')).map(function (x) { return Number(x.getAttribute('data-fx-off')); });
     var hol = String(q('[data-fx-hol]').value || '').split(/[,،\s]+/).filter(Boolean);
     var actor = who() || String((await ask().prompt('اسمك (للسجلّ):', { title: '⚙️ إعدادات الصرف' })) || '').trim(); if (!actor) return;
-    try { await call('rpc/gmt_fx_save_cfg', { p_cfg: { times: times, off_days: off, holidays: hol, default_unit: Number(q('[data-fx-defunit]').value) }, p_actor: actor }); toast('💾 انحفظت إعدادات الصرف'); }
+    try { await call('rpc/gmt_fx_save_cfg', { p_cfg: { times: times, off_days: off, holidays: hol, default_unit: Number(q('[data-fx-defunit]').value) }, p_actor: actor }); toast('💾 انحفظت إعدادات الصرف'); unitsP = null; }
     catch (e) { toast('تعذّر الحفظ: ' + e.message, 'error'); return; }
     await refresh();
   }
@@ -232,7 +260,7 @@
       var actor = who() || String((await ask().prompt('اسمك (للسجلّ):', { title: '🔧 وحدة الجبر' })) || '').trim(); if (!actor) return;
       try { var v = await call('rpc/gmt_fx_set_unit', { p_product: sel.getAttribute('data-fx-unit'), p_unit: sel.value ? Number(sel.value) : null, p_actor: actor }); toast('🔧 انحفظت الوحدة — السعر صار ' + (v != null ? Number(v).toLocaleString('en') + ' ل.س' : '—')); }
       catch (er) { toast('تعذّر: ' + er.message, 'error'); }
-      findProducts(M.body.querySelector('[data-fx-q]').value);
+      unitsP = null; findProducts(M.body.querySelector('[data-fx-q]').value);
     });
     await refresh();
   }
@@ -253,5 +281,5 @@
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', function () { setTimeout(mountChip, 700); }); else setTimeout(mountChip, 700);
 
-  g.GMTFx = { rate: function () { return state.rate || g.GMT_DEFAULT_RATE || 140; }, state: function () { return state; }, ready: ready, load: load, openPanel: openPanel, MIN: MIN, MAX: MAX, _parse: parseNum };
+  g.GMTFx = { rate: function () { return state.rate || g.GMT_DEFAULT_RATE || 140; }, state: function () { return state; }, ready: ready, load: load, openPanel: openPanel, sypOf: sypOf, rateAt: rateAt, units: loadUnits, MIN: MIN, MAX: MAX, _parse: parseNum };
 })(window);

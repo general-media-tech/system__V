@@ -8324,7 +8324,14 @@ renderOffers = function(){
       '<section style="padding:10px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px"><b>العمولة المحفوظة</b><div style="margin-top:7px">' + commRowsHtml + '</div></section>' +
       '<section style="padding:10px;background:#f8fafc;border-radius:10px;font-size:12px">' +
       '<div style="display:flex;justify-content:space-between;font-size:17px;font-weight:900"><span>الإجمالي</span><span>' + money(inv.total,currency) + '</span></div>' +
-      (_sypRate ? '<div style="font-size:12px;color:#475569">💱 فاتورة بالليرة: ≈ ' + Math.round((Number(inv.total) || 0) * _sypRate).toLocaleString('en') + ' ل.س بسعرها المحفوظ ' + safe(_sypRate) + '</div>' : '') +
+      (_sypRate ? (function () {
+        /* (ACC-D14 · seq 2073) الكاشير حرّ بالسعر — بس إذا اختلف عن سعر الإدارة لحظة البيع ⇒ علامة */
+        var _syp = Number(inv.syp_total) > 0 ? Number(inv.syp_total) : Math.round((Number(inv.total) || 0) * _sypRate);
+        var _c = Number(inv.central_rate) || (window.GMTFx && GMTFx.rateAt ? GMTFx.rateAt(inv.created_at) : 0) || 0;
+        var _diff = _c > 0 && Math.abs(_c - _sypRate) > 0.0001;
+        return '<div style="font-size:12px;color:#475569">💱 فاتورة بالليرة: ' + (Number(inv.syp_total) > 0 ? '' : '≈ ') + _syp.toLocaleString('en') + ' ل.س بسعرها المحفوظ ' + safe(_sypRate) + '</div>' +
+          (_diff ? '<div data-fx-flag style="font-size:12px;font-weight:900;color:#b45309;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:4px 8px;margin-top:3px">⚠️ الكاشير باع بسعر ' + safe(_sypRate) + ' بدل سعر الإدارة ' + safe(_c) + ' (' + (_sypRate > _c ? '+' : '') + Math.round((_sypRate - _c) / _c * 1000) / 10 + '%)</div>' : '');
+      })() : '') +
       (discount != null && Number(discount)!==0 ? '<div>🏷️ الخصم: ' + money(discount,currency) + '</div>' : '') +
       (coupon ? '<div>🎟️ الكوبون: ' + safe(coupon) + '</div>' : '') +
       (payment ? '<div>الدفع: ' + safe(payment) + '</div>' : '') +
