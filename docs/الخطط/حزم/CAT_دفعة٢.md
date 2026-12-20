@@ -73,7 +73,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - العنوان: تنبيه تعارض الأسماء البديلة عبر المجموعات وقت الحفظ (بلا منع)
 - كلام المالك: خطّة CAT-F03 «قفل الأسماء البديلة … تعارض عبر الأقسام» (A974-٣ · A977-١٣) — النصّ الحرفي بأرشيف المالك
 - الملفّات: `gmt-product-edit.js` · `tests/harness/t_product_edit_alias.js` (جديد)
-- للقراءة: `tools/catalog/catalog_audit.js` (`:30-40` تعريف التعارض: عبارة بديلة ≥٤ حروف مشتركة بين منتجات من `group_name` مختلفة) · `tests/harness/t_product_edit.js` (نمط فتح المحرّر وزرع البيانات) · `tests/harness/h.js` · `inventory.html` · `store.html` (للقراءة فقط — أُضيفت ٢٠ ك١: بيُشار لها بالخطوات)
+- للقراءة: `tools/catalog/catalog_audit.js` (`:30-40` تعريف التعارض: عبارة بديلة ≥٤ حروف مشتركة بين منتجات من `group_name` مختلفة) · `tests/harness/t_product_edit.js` (نمط فتح المحرّر وزرع البيانات) · `tests/harness/h.js` · `inventory.html` · `store.html` (للقراءة فقط — أُضيفت ٢٠ ك١: بيُشار لها بالخطوات) · `gmt-ask.js` · `t_product_edit_merged.js` · `t_product_edit_store.js`
 - الحجم: ص · للجلسة: لا
 - الوضع الحالي: بمعالج حفظ الجرد (`gmt-product-edit.js` `:826` ≈ `var b = this, inv = collect();`) بعد فحص «بلا اسم عربي» (`:831-835` ≈) ما في أيّ فحص لتعارض الأسماء البديلة مع منتجات تانية. التقرير `catalog_audit.js` بيكشفه بس خارج المحرّر. قائمة منتجات الجرد بمتناول المحرّر: `ctx.invList()` (`:557` · `:578` ≈؛ بـ`inventory.html:8833` ⇐ `allProducts`).
 - الخطوات:

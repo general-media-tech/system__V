@@ -9,6 +9,7 @@
 <script>window.GMT_INTERNAL = 1; window.GMT_INBOX_PAGE = 1;</script>
 <script src="gmt-config.js?v=20261209b106"></script>
 <script src="gmt-core.js?v=20261214a122"></script>
+<script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01c) إعداد قنوات تيليغرام -->
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261209b105"></script>
 <script src="gmt-tools.js?v=20261220b1"></script>
@@ -20,7 +21,7 @@
 <script src="gmt-inbox.js?v=20261127b45"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-pwa.js?v=20261215b131"></script>
-<script src="gmt-whatsnew.js?v=20261215b258"></script>
+<script src="gmt-whatsnew.js?v=20261215b259"></script>
 <script src="gmt-refresh.js?v=20261124b2" defer></script>
 <!-- (TASK-B0424 · المالك seq 803 «مركز الإشعارات: سجلٌّ كامل · بحث · تصفية · أرشفة · تحديد الكل كمقروء») — صندوق كل مستخدم وحده. -->
 <style>
@@ -55,6 +56,23 @@ body{margin:0;background:#f7f7f8;color:var(--ink);font:15px/1.7 Cairo,'Segoe UI'
 .gate{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}
 .gate input{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px;font:inherit;margin:10px 0}
 .more{display:block;margin:12px auto 0}
+/* (NOTIF-F01c) إعداد القنوات — بطاقات مرنة بلا تمرير أفقي */
+.tg-panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;margin:0 0 14px}
+.tg-panel h2{font-size:16px;margin:0;font-weight:900}
+.tg-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.tg-hint{margin:0 0 12px;color:var(--mu);font-size:12px}
+.tg-row{display:grid;grid-template-columns: minmax(100px,.8fr) minmax(110px,1fr) minmax(150px,1.3fr) minmax(210px,1.6fr);gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.tg-row:first-child{border-top:0}
+.tg-cell{min-width:0;overflow-wrap:anywhere}
+.tg-cell small{display:block;color:var(--mu);font-size:11px}
+.tg-row code{font:700 13px/1.6 ui-monospace,monospace;direction:ltr;unicode-bidi:isolate}
+.tg-input{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;direction:ltr;text-align:left}
+.tg-actions{display:flex;gap:5px;flex-wrap:wrap}
+.tg-actions .btn{font-size:12px;padding:6px 8px}
+.tg-status{min-height:1.6em;margin:10px 0 0;color:var(--mu);font-size:12px}
+.tg-status.err{color:#b91c1c}.tg-status.ok{color:#166534}
+@media (max-width:760px){.tg-row{grid-template-columns:1fr 1fr}.tg-actions{grid-column:1/-1}}
+@media (max-width:420px){.tg-panel{padding:11px}.tg-row{grid-template-columns:1fr;gap:7px}.tg-actions{grid-column:auto}.tg-actions .btn{flex:1;justify-content:center}}
 @media (max-width:520px){.top h1{font-size:18px}}
 </style>
 </head>
@@ -71,6 +89,13 @@ body{margin:0;background:#f7f7f8;color:var(--ink);font:15px/1.7 Cairo,'Segoe UI'
       <button class="tab" data-box="snoozed" type="button">المؤجّل</button>
       <button class="tab" data-box="archive" type="button">الأرشيف</button>
     </div>
+    <!-- (NOTIF-F01c) لا تظهر لوحة قنوات تيليغرام إلا للأدمن -->
+    <section id="tg-channels" class="tg-panel" data-admin="📣 قنوات تيليغرام" hidden aria-labelledby="tg-title">
+      <div class="tg-head"><h2 id="tg-title">📣 قنوات تيليغرام</h2><button class="btn" id="tg-refresh" type="button">تحديث</button></div>
+      <p class="tg-hint">عدّل وجهة كل قناة أو أعدها للافتراضي. المعرّف المعروض مقنّع.</p>
+      <div id="tg-rows" aria-live="polite"></div>
+      <p id="tg-status" class="tg-status" role="status" aria-live="polite"></p>
+    </section>
     <div class="bar">
       <input id="q" type="search" placeholder="بحث في الإشعارات…" autocomplete="off">
       <select id="kind" aria-label="النوع"><option value="">كل الأنواع</option></select>
@@ -92,7 +117,123 @@ body{margin:0;background:#f7f7f8;color:var(--ink);font:15px/1.7 Cairo,'Segoe UI'
     error_new: 'خطأ جديد بالنظام', error_reopened: 'خطأ عاد للظهور', order_stuck: 'أوردرات عالقة' };  /* (NOTIF-F02) كلّ نوع بقيد gmt_push_queue له تسمية */
   var $ = function (id) { return document.getElementById(id); };
   var box = 'inbox', items = [], more = null, busy = false, qT = null;
+  var TG_CHANNELS = [
+    { key: 'admin', label: 'الأدمن' },
+    { key: 'orders', label: 'الأوردرات' },
+    { key: 'store', label: 'المتجر' },
+    { key: 'warranty', label: 'الكفالات' }
+  ];
+  var TG_VALID = /^(?:-?\d{5,20}|@[A-Za-z0-9_]{5,32})$/;
+  var tgBusy = false;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  /* (NOTIF-F01c) إعداد القنوات يقرأ من gmt_settings، والكاش محلي متزامن للإرسال. */
+  function tgStoredOverrides() {
+    try {
+      var raw = JSON.parse(localStorage.getItem('gmt_tg_channels') || '{}');
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+      var out = {};
+      TG_CHANNELS.forEach(function (c) { if (typeof raw[c.key] === 'string' && TG_VALID.test(raw[c.key].trim())) out[c.key] = raw[c.key].trim(); });
+      return out;
+    } catch (_) { return {}; }
+  }
+  function tgStatus(message, kind) {
+    var el = $('tg-status'); if (!el) return;
+    el.textContent = message || ''; el.className = 'tg-status' + (kind ? ' ' + kind : '');
+  }
+  function renderTgChannels() {
+    if (!window.GMTTgRoute) { $('tg-rows').textContent = 'وحدة توجيه القنوات غير متاحة حالياً.'; return; }
+    var saved = tgStoredOverrides();
+    $('tg-rows').innerHTML = TG_CHANNELS.map(function (c) {
+      var active = GMTTgRoute.chat(c.key), modified = Object.prototype.hasOwnProperty.call(saved, c.key);
+      return '<div class="tg-row" data-tg-row="' + c.key + '">' +
+        '<div class="tg-cell"><b>' + c.label + '</b><small>القناة</small></div>' +
+        '<div class="tg-cell"><code data-tg-effective>' + esc(GMTTgRoute.describe(active)) + '</code><small data-tg-source>' + (modified ? 'معدّل' : 'افتراضي') + '</small></div>' +
+        '<div class="tg-cell"><input class="tg-input" data-tg-input="' + c.key + '" type="text" autocomplete="off" spellcheck="false" placeholder="أدخل معرّف القناة" value="' + esc(modified ? saved[c.key] : '') + '" aria-label="معرّف قناة ' + c.label + '"></div>' +
+        '<div class="tg-actions"><button class="btn p" type="button" data-tg-action="save" data-tg-channel="' + c.key + '">حفظ</button>' +
+        '<button class="btn" type="button" data-tg-action="reset" data-tg-channel="' + c.key + '">إعادة الافتراضي</button>' +
+        '<button class="btn" type="button" data-tg-action="test" data-tg-channel="' + c.key + '">أرسل رسالة تجربة</button></div></div>';
+    }).join('');
+  }
+  function tgSame(a, b) {
+    return TG_CHANNELS.every(function (c) { return (a[c.key] || '') === (b[c.key] || ''); });
+  }
+  function tgSetBusy(value, button) {
+    tgBusy = !!value;
+    document.querySelectorAll('#tg-rows [data-tg-action]').forEach(function (b) { b.disabled = tgBusy; });
+    if (button) button.disabled = !!value;
+  }
+  async function loadTgChannels() {
+    if (!window.GMTTgRoute) return;
+    var M = window.GMT_DB && GMT_DB.MAIN;
+    if (!M || !M.url || !window.GMT_DB.headers) { renderTgChannels(); tgStatus('تعذّر الوصول لإعدادات القاعدة؛ نعرض آخر إعداد محفوظ على الجهاز.', 'err'); return; }
+    try {
+      var r = await fetch(M.url + '/rest/v1/gmt_settings?key=eq.tg_channels&select=key,value', { headers: GMT_DB.headers(M) });
+      if (!r.ok) throw new Error('تعذّر قراءة الإعدادات');
+      var rows = await r.json();
+      if (Array.isArray(rows) && rows[0] && rows[0].value != null) {
+        var cfg = typeof rows[0].value === 'string' ? JSON.parse(rows[0].value || '{}') : rows[0].value;
+        if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) throw new Error('صيغة إعداد القنوات غير صحيحة');
+        GMTTgRoute.setOverride(cfg);
+      } else {
+        /* (NOTIF-F01c) قراءة ناجحة بلا سجل تعني الافتراضي؛ لا نترك تجاوزاً قديماً بالجهاز. */
+        GMTTgRoute.setOverride(null);
+      }
+      renderTgChannels();
+      tgStatus('إعداد القنوات جاهز.', 'ok');
+    } catch (_) {
+      renderTgChannels();
+      tgStatus('تعذّر تحميل الإعداد من القاعدة؛ عم نعرض آخر إعداد محفوظ على الجهاز.', 'err');
+    }
+  }
+  async function saveTgChannels(next, channel, label) {
+    var M = window.GMT_DB && GMT_DB.MAIN;
+    if (!M || !M.url || !window.GMT_DB.headers) { tgStatus('ما قدرنا نوصل للقاعدة؛ ما انحفظ التعديل.', 'err'); return false; }
+    var button = document.querySelector('[data-tg-action][data-tg-channel="' + channel + '"]');
+    tgSetBusy(true, button);
+    try {
+      var r = await fetch(M.url + '/rest/v1/gmt_settings?on_conflict=key', {
+        method: 'POST',
+        headers: GMT_DB.headers(M, { Prefer: 'resolution=merge-duplicates,return=representation' }),
+        body: JSON.stringify({ key: 'tg_channels', value: JSON.stringify(next) })
+      });
+      if (!r.ok) throw new Error('تعذّر حفظ الإعداد');
+      var rows = await r.json(), saved = Array.isArray(rows) ? rows[0] : rows;
+      if (!saved || saved.key !== 'tg_channels' || saved.value == null) throw new Error('ما رجع تأكيد الحفظ');
+      var stored = typeof saved.value === 'string' ? JSON.parse(saved.value || '{}') : saved.value;
+      if (!stored || typeof stored !== 'object' || Array.isArray(stored) || !tgSame(stored, next)) throw new Error('الراجع من القاعدة ما طابق التعديل');
+      GMTTgRoute.setOverride(next);
+      try { if (window.GMTAudit && GMTAudit.log) await GMTAudit.log({ action: 'setting_change', entity: 'gmt_settings', entityId: 'tg_channels', field: 'tg_channels', reason: 'عدّل قناة ' + label }); } catch (_) {}
+      renderTgChannels(); tgStatus('انحفظ تعديل قناة ' + label + '.', 'ok'); return true;
+    } catch (_) {
+      tgStatus('تعذّر حفظ التعديل أو التحقّق منه. جرّب مرة تانية.', 'err'); return false;
+    } finally { tgSetBusy(false); }
+  }
+  async function tgChannelAction(event) {
+    var button = event.target.closest('[data-tg-action]'); if (!button || tgBusy) return;
+    var channel = button.getAttribute('data-tg-channel');
+    var entry = TG_CHANNELS.filter(function (c) { return c.key === channel; })[0]; if (!entry) return;
+    var action = button.getAttribute('data-tg-action');
+    if (action === 'test') {
+      tgSetBusy(true, button);
+      try {
+        var sent = await GMTTgRoute.send('✅ تجربة قناة ' + entry.label + ' — GMT', channel);
+        tgStatus(sent ? 'وصلت رسالة التجربة إلى قناة ' + entry.label + '.' : 'ما وصلت رسالة التجربة؛ تحقّق من البوت وصلاحياته.', sent ? 'ok' : 'err');
+      } catch (_) { tgStatus('تعذّر إرسال رسالة التجربة.', 'err'); }
+      finally { tgSetBusy(false); }
+      return;
+    }
+    var next = tgStoredOverrides();
+    if (action === 'save') {
+      var input = document.querySelector('[data-tg-input="' + channel + '"]');
+      var value = input ? input.value.trim() : '';
+      if (!TG_VALID.test(value)) { tgStatus('صيغة المعرّف غير صحيحة. استخدم رقماً من ٥ إلى ٢٠ خانة أو @اسم قناة.', 'err'); if (input) input.focus(); return; }
+      next[channel] = value;
+    } else if (action === 'reset') {
+      if (!Object.prototype.hasOwnProperty.call(next, channel)) { tgStatus('قناة ' + entry.label + ' على الافتراضي أصلاً.'); return; }
+      delete next[channel];
+    } else return;
+    await saveTgChannels(next, channel, entry.label);
+  }
   function ago(iso) {
     var d = new Date(iso), s = (Date.now() - d.getTime()) / 1000;
     if (s < 60) return 'الآن'; if (s < 3600) return 'منذ ' + Math.round(s / 60) + ' د'; if (s < 86400) return 'منذ ' + Math.round(s / 3600) + ' س';
@@ -151,10 +292,15 @@ body{margin:0;background:#f7f7f8;color:var(--ink);font:15px/1.7 Cairo,'Segoe UI'
   $('q').addEventListener('input', function () { clearTimeout(qT); qT = setTimeout(load, 300); });
   $('kind').addEventListener('change', function () { load(); });
   $('b-prefs').onclick = function () { if (window.GMTPush && GMTPush.openPanel) GMTPush.openPanel(); };
+  $('tg-rows').addEventListener('click', tgChannelAction);
+  $('tg-refresh').onclick = function () { if (!tgBusy) loadTgChannels(); };
   document.addEventListener('gmt:inbox', function (e) { var n = e.detail && e.detail.unread; $('n-unread').textContent = n ? '(' + n + ')' : ''; });
 
   (async function boot() {
-    try { $('b-admin').hidden = !(window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()); } catch (_) {}
+    var isAdmin = false;
+    try { isAdmin = !!(window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()); $('b-admin').hidden = !isAdmin; } catch (_) {}
+    $('tg-channels').hidden = !isAdmin;
+    if (isAdmin) loadTgChannels();
     if (!GMTInbox.ready()) await GMTInbox.viaPush();
     if (GMTInbox.ready()) open(); else gate();
   })();

@@ -14,6 +14,8 @@ window.GMT_INTERNAL = 1;</script>
 <title>General Media Tech — نقطة البيع</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
+<!-- (NOTIF-F01b) وحدة توجيه تيليغرام قبل ثوابت الصفحة -->
+<script src="gmt-tgroute.js?v=20261220a1"></script>
 <!-- ══ CONFIG ══ -->
 <script>
 const PAGE_ID = 'pos';
@@ -26,7 +28,7 @@ const CONFIG = {
 };
 // ── تيليجرام — مُعرَّف هنا أعلى الكود قبل أي استخدام
 const TG_BOT_TOKEN = 'gmt-relay';   // (17 ت1) علامة الوسيط لا مفتاح — المفتاح الحقيقي سرّ TG_BOT_TOKEN في gmt-tg (المستودع عامّ)
-const TG_CHAT_ID   = '-1003870992994';
+const TG_CHAT_ID   = window.GMTTgRoute ? window.GMTTgRoute.chat('admin') : '-1003870992994'; // (NOTIF-F01b) fallback مطابق للأصل
 </script>
 
 <style>
@@ -1292,7 +1294,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b258"></script>
+<script src="gmt-staff.js?v=20261215b259"></script>
 <script src="gmt-lazylib.js?v=20261212a97b" defer></script>
 <script src="gmt-scanbasket.js?v=20261219a1" defer></script>
 <script src="gmt-basketfile.js?v=20261219a1" defer></script>
@@ -12986,7 +12988,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b258"></script>
+<script src="gmt-whatsnew.js?v=20261215b259"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

@@ -71,6 +71,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 الترتيب: F49a ثمّ F49b ثمّ F49c (كلّ واحد بيعتمد على اللي قبله). **ما في اختبار بيقدر يقرأ صورة حقيقية بدون صور المالك** — اختبارات هالدفعة بنيوية/صافية، والتحقّق بالصورة الحقيقية (صورة seq 2043) بتعمله الجلسة بعد الدمج (ORD-F49d للجلسة).
 
 ### ORD-F49a
+- منجز: ✅ ٢٠ ك١ — قراءة SAT من نصّ الملصق (fromText/decide) بـ٣٢ تأكيداً
 - العنوان: وحدة صافية — `GMTSatLabel.decide({barcode, text, company})` تقرّر رقم سات من مصدرين
 - كلام المالك: «هات الاوردر من قرا ولا نحط رقم التتبع ولا ما عرفت تتبعوا ليش؟» (seq 2043)
 - الملفّات: `gmt-satlabel.js` · `tests/harness/t_sat_decide.js` (جديد) · للقراءة: `tests/harness/t_receipt_sat_label.js` (نمط الاختبار النقيّ بـNode — `global.window = global`) · `gmt-receipt.js:86-95`
@@ -94,9 +95,11 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - المزالق: `decide` لازم ما يرمي استثناء لأيّ مدخل (null/undefined/رقم) · تحويل `l→1` و`O→0` فقط **بعد** `SAT` وضمن التسع خانات — مو بكلّ النصّ · الأرقام العربية بتتوحّد قبل أيّ مقارنة.
 
 ### ORD-F49b
+- منجز: ✅ ٢٠ ك١ — GMTReceipt.readSat (باركود أولاً ثم OCR لاتيني) بعقد مختبَر ١٨ تأكيداً
 - العنوان: `GMTReceipt.readSat(file, opts)` — قراءة ملصق سات (باركود + نصّ لاتيني) وإرجاع قرار `GMTSatLabel.decide`
 - كلام المالك: نفس seq 2043 (الرقم ما انقرأ من صورة ملصق سات)
 - الملفّات: `gmt-receipt.js` · `tests/harness/t_sat_read_contract.js` (جديد) · للقراءة: `gmt-satlabel.js` (بعد F49a) · `gmt-receipt.js` (`readOther` ≈`:1506-1600` لنمط تحميل الصورة والتدوير وOCR اللاتيني `getOCR()`/`recognize(toPGM(...),{},{blocks:true})`، و`readTracking` ≈`:537` للباركود) · `tests/harness/t_receipt_other.js` (النمط)
+- للقراءة: `t_receipt_sat_label.js` · `t_receipt_link.js`
 - الحجم: و · للجلسة: لا · يعتمد: ORD-F49a
 - الوضع الحالي: `readOther(file,{company})` بيدعم القدموس/مسارات بس (`OTHER_CO` ≈`:1321`). ما في قارئ سات. باركود ملصق سات بيتقرأ فقط عبر `readTracking` (ZXing) ويطلع `how:'ملصق سات'`.
 - الخطوات:
@@ -112,6 +115,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - المزالق: `gmt-receipt.js` مشترك مع المفتي والقدموس ومسارات (اختباراته كتير) — **أضف فقط** ولا تعيد ترتيب · `readTracking` ممكن يشتغل بعامل (`viaWorker`) — لا تمرّر `worker:false` إلا إذا لزم · OCR اللاتيني حسّاس للتدوير: لا تدوّر قبل ما تجرّب الأصل · لا تكتب نصّ OCR الكامل بـconsole.
 
 ### ORD-F49c
+- منجز: ✅ ٢٠ ك١ — ربط orders.html بالقارئ (match/barcode/differ/printed/ambiguous/none) · اختبار المتصفّح ١٣ تأكيداً ✔ ومسح الشحن ٧ ✔
 - العنوان: ربط قارئ سات بمسح الشحن للشركة «سات» (خانة رقم التتبّع + حالة واضحة)
 - كلام المالك: seq 2043 «هات الاوردر من قرا ولا نحط رقم التتبع ولا ما عرفت تتبعوا ليش؟» — لازم الواجهة تقول **ليش** ما انقرأ
 - الملفّات: `orders.html` · `gmt-carrier-profile.js` · `tests/harness/t_company_profile.js` · `tests/harness/t_sat_ship_wiring.js` (جديد) · للقراءة: `gmt-receipt.js` (`readSat` من F49b) · `tests/harness/t_ship_scan.js` أو أقرب اختبار مسح موجود (`grep -l "shipStartEarlyRead\|scan_only" tests/harness/*.js`)

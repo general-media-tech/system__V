@@ -160,6 +160,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - العنوان: زرّ «🔗 انسخ رابط القسم» بجانب كلّ قسم بإدارة المتجر
 - كلام المالك: نفس الطلب B1470: زرّ «انسخ رابط القسم» بجانب كلّ قسم بإدارة المتجر.
 - الملفّات: `admin_store.html` · `tests/harness/t_store_cat_link.js` (نفس ملفّ D17a) · للقراءة: `docs/studies/STO-D17a` أعلاه · `gmt-product-edit.js` (`storePageUrl` ≈`:96` — نفس نمط بناء الرابط)
+- للقراءة: `store.html`
 - الحجم: ص · للجلسة: لا · يعتمد: D17a
 - الوضع الحالي: ترويسة كلّ قسم تُبنى بـ`header.innerHTML` (`admin_store.html:1692-1710` ≈) وفيها أزرار: إضافة منتج `openProdModal(null,'${cat.id}')` · تعديل `openCatModal` · حذف `confirmDelete('cat',…)` · طيّ `toggleCatCollapse`. لا يوجد زرّ نسخ رابط. `copyImgUrl(url)` (`:1445` ≈) بيستعمل `navigator.clipboard.writeText` وبيعرض toast.
 - الخطوات:

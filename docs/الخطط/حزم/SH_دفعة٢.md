@@ -98,6 +98,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - العنوان: ترحيل `posAskSecret` وبوّابات كلمة السرّ لـ`GMTGuard.require({level:'danger',…})`
 - كلام المالك: خطّة SH-F07 «GMTGuard قاعدة التأكيد الموحّدة» (دراسة `docs/studies/SH-F07.md` §①)
 - الملفّات: `inventory.html` · `admin_pos.html` · `admin_store.html` · `guarantee_admin.html` · `passwords.html` · `tests/harness/t_guard_gates.js` (جديد) · للقراءة: `gmt-guard.js` (`require_({level,summary,title,scope,okText})` ⇒ `{ok,level,by?,reason?}` · `danger` ⇐ تأكيد بملخّص + كلمة السرّ عبر `GMTAuth.ask(scope)` والأدمن المسجَّل بلا كلمة سرّ) · `gmt-staff.js` · `gmt-auth.js`
+- للقراءة: `weekly_report.html`
 - الحجم: و · مراجعة: الجلسة A (**أمن** — مراجعة المالك قبل النشر)
 - الوضع الحالي (مقيس): `posAskSecret(msg)` (`inventory.html:13018`) = `GMTAsk.prompt` بحقل كلمة سرّ؛ ٣ مواضع باستعمالها بالجرد · بوّابات `GMTAuth.check(...)`: `admin_pos.html:816` (scope `pos`) · `admin_store.html:1203` (`store`) · `guarantee_admin.html:170` (`warranty`) · `passwords.html:237` (`pos`). `weekly_report.html` بسكربت داخلي مضغوط (افحصه — إذا فيه بوّابة مشابهة أدخله وإلّا اذكر عدم الوجود).
 - الخطوات: ① لكلّ موضع بدّل **منطق السؤال** بـ`await GMTGuard.require({level:'danger', scope:'<نفس scope>', summary:'<ملخّص أثر بالعربي: شو بينعمل>'})` وإذا `!r.ok` ⇒ نفس رسالة الخطأ الحالية حرفياً ② **أبقِ** `GMTAuth.check` الخادمي/أيّ تحقّق RLS أو Edge كما هو (هاد تغيير واجهة فقط) ③ `t_guard_gates.js` لكلّ صفحة: أدمن مسجَّل (`H.ADMIN_INIT`) يدخل بلا كلمة سرّ · موظّف (`H.STAFF_INIT`) يُرفض · كلمة غلط تُرفض · الإلغاء ⇒ لا تنفيذ.
@@ -108,7 +109,8 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 ### SH-D05b
 - العنوان: ترحيل `orders.html` لمكوّن التراجع الموحّد `GMTUndoCore` (محوّل يحافظ على السلوك الحالي)
 - كلام المالك: خطّة SH-D05 «GMTUndo (٦ تنفيذات ⇒ ١) + Ctrl+Z/Y»
-- الملفّات: `orders.html` · `tests/harness/t_undo_matrix.js` (جديد أو تعديل إن وُجد) · `tests/harness/t_orders_undo.js` · للقراءة: `gmt-undo.js` (`GMTUndoCore.register/undo/redo/list/panel/clear/bindKeys`) · `docs/studies/SH-D05.md`
+- الملفّات: `orders.html` · `tests/harness/t_undo_matrix.js` (جديد) · `tests/harness/t_orders_undo.js` · للقراءة: `gmt-undo.js` (`GMTUndoCore.register/undo/redo/list/panel/clear/bindKeys`) · `docs/studies/SH-D05.md`
+- للقراءة: `inventory.html`
 - الحجم: و · مراجعة: الجلسة A (تحصيل/مال)
 - الوضع الحالي: `orders.html:1752` `window.GMTUndo = { undo: () => _ouApply('undo'), redo: …, panel … }` (تنفيذ محلّي) والأزرار `:279` ≈ بتنادي `GMTUndo.panel()`.
 - الخطوات: ① **حافظ على `window.GMTUndo` بالاسم نفسه** (غلاف) واجعل تنفيذه يستدعي `GMTUndoCore` عبر `GMTUndoCore.register('orders', {label:'الأوردرات', undo:()=>_ouApply('undo'), redo:()=>_ouApply('redo'), risky:OU_RISKY…, summary})` ② أبقِ `OU_RISKY` و`_ouRecord` كما هي · مفاتيح `localStorage` الحالية ما تنحذف ③ `t_undo_matrix.js`: صفّ «orders» بمصفوفة (تراجع/إعادة/اختصار Ctrl+Z/Y/عملية خطرة) ④ `t_orders_undo.js` **بدون تعديل توقّعاته** لازم ينجح.
@@ -119,7 +121,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 ### SH-D13b
 - العنوان: استخراج ٣ نوافذ نادرة من `inventory.html` لملفّات `inv-*.js` تُحمَّل عند الفتح (تخفيف ١٧ ألف سطر)
 - كلام المالك: خطّة SH-D13 «ميزانية أداء + تقسيم lazy لـinventory.html» (دراسة `docs/studies/SH-D13.md`)
-- الملفّات: `inv-bulkimg.js` · `inv-addcol.js` · `inv-<ثالثة>.js` (جدد) · `inventory.html` · `gmt-lazylib.js` · `tests/harness/t_inv_lazy_modals.js` (جديد) · للقراءة: `inventory.html` (`openBulkImgModal` `:9946` ≈ · `openAddColumnModal` `:8311` ≈ · `openColumnsModal` `:8277` ≈) · `gmt-lazylib.js` (جدول `REG` وطريقة تسجيل `xlsx`) · `docs/studies/SH-D13.md`
+- الملفّات: `inv-bulkimg.js` (جديد) · `inv-addcol.js` (جديد) · `inv-<ثالثة>.js` (جديد) · `inventory.html` · `gmt-lazylib.js` · `tests/harness/t_inv_lazy_modals.js` (جديد) · للقراءة: `inventory.html` (`openBulkImgModal` `:9946` ≈ · `openAddColumnModal` `:8311` ≈ · `openColumnsModal` `:8277` ≈) · `gmt-lazylib.js` (جدول `REG` وطريقة تسجيل `xlsx`) · `docs/studies/SH-D13.md`
 - الحجم: و · مراجعة: الجلسة A (ملفّ كبير مشترك)
 - الخطوات: ① **اختر النوافذ الثلاث** الأقلّ ارتباطاً بمتغيّرات الصفحة (افحص كلّ مرجع خارجي للدوالّ قبل النقل؛ المرشّحتان `openBulkImgModal` و`openAddColumnModal`؛ الثالثة اختارها بالقياس واذكر السبب بالتقرير) ② لكلّ نافذة: انقل دوالّها وCSS الخاصّ بها لـ`inv-*.js` وسجّله بـ`REG` بـ`gmt-lazylib.js` بنفس طريقة `xlsx` (`?v=` يتحدّث مع النشر) ③ اترك بالصفحة **stub بنفس الاسم العامّ** `function openBulkImgModal(...a){ return GMTLazyLib.need('inv-bulkimg').then(()=>window.__invBulkImg(...a)); }` — `onclick="openBulkImgModal()"` بالـHTML لازم يبقى شغّال ④ فشل الشبكة ⇒ `GMTAsk.alert` + إعادة محاولة ⑤ الاختبار: فتح كلّ نافذة ⇒ تظهر ومحتواها مطابق لقبل · الـstub لا يُنفَّذ مرّتين عند ضغطتين سريعتين · اعتراض فشل تحميل الملفّ ⇒ رسالة.
 - ممنوع: تغيير سلوك/نصوص النوافذ · نقل دوالّ يستعملها الجدول الرئيسي · لمس `sw.js` (غير VERSION).

@@ -224,7 +224,15 @@ textarea{width:100%;min-height:140px}
     var k = D.kpi, ib = k.items_by_status || {}, open = (ib.pending || 0) + (ib.partial || 0) + (ib.studied || 0);
     var now = (D.now || {}).sessions || {}, s = D.sessions || {}, W = D.weekly || {}, hy = D.hygiene || { counts: {}, conflicts: [], unwanted: [] }, tr = D.triage || { by_done: {}, open: [] };
     var sec = function (ic, title, sub, body, more) { return '<div class="card"><h2>' + ic + ' ' + title + (sub ? ' <span class="note">' + sub + '</span>' : '') + '</h2>' + body + (more ? '<div class="more">' + more + '</div>' : '') + '</div>'; };
-    var h = '<div class="card" style="border:2px solid var(--red,#c00)"><div class="row" style="flex-wrap:wrap;gap:8px;justify-content:space-between"><div><b>المشروع منجز ' + k.overall_progress + '%</b> <span class="note">(موزون بحجم البنود · <a href="#export">طريقة الحساب</a>)</span><div class="note">' + n(ib.done || 0) + ' بند خلص · ' + n(open) + ' باقي · ' + n(ib.owner || 0) + ' ناطر قرارك · تقريباً ' + k.remaining_range[0] + '–' + k.remaining_range[1] + ' دفعة شغل</div></div>' +
+    /* (٢٠ ك١ — طلب المالك «منجز 63 · باقي 37 · منها لكلاود العادي 5 والباقي لكلاود كود») شريط التقسيم موزون بنفس أوزان النسبة العامّة */
+    var sp = k.split, splitHtml = '';
+    if (sp) {
+      var seg = function (v, c, t) { return v > 0 ? '<div title="' + t + ' ' + v + '%" style="width:' + v + '%;background:' + c + '"></div>' : ''; };
+      splitHtml = '<div style="margin-top:10px"><div style="display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--line,#ddd)" role="img" aria-label="منجز ' + sp.done + ' بالمئة، باقي ' + sp.remaining + '">' +
+        seg(sp.done, '#2e8b57', 'منجز') + seg(sp.external, '#2b6fd6', 'كلاود العادي') + seg(sp.session, '#d98a00', 'كلاود كود') + seg(sp.owner, '#a33', 'عليك') + '</div>' +
+        '<div class="note" style="margin-top:6px"><b style="color:#2e8b57">✅ منجز ' + sp.done + '%</b> · <b>الباقي ' + sp.remaining + '%</b> ⇐ <span style="color:#2b6fd6">🤖 كلاود العادي <b>' + sp.external + '%</b></span> · <span style="color:#d98a00">🧑‍💻 كلاود كود <b>' + sp.session + '%</b></span> · <span style="color:#a33">👤 عليك (قرار/ملفّات) <b>' + sp.owner + '%</b></span> <span class="note">(كلاود العادي = ' + sp.external_of_remaining + '% من الباقي)</span></div></div>';
+    }
+    var h = '<div class="card" style="border:2px solid var(--red,#c00)"><div class="row" style="flex-wrap:wrap;gap:8px;justify-content:space-between"><div><b>المشروع منجز ' + k.overall_progress + '%</b> <span class="note">(موزون بحجم البنود · <a href="#export">طريقة الحساب</a>)</span><div class="note">' + n(ib.done || 0) + ' بند خلص · ' + n(open) + ' باقي · ' + n(ib.owner || 0) + ' ناطر قرارك · تقريباً ' + k.remaining_range[0] + '–' + k.remaining_range[1] + ' دفعة شغل</div>' + splitHtml + '</div>' +
       '<div class="row" style="gap:6px;flex-wrap:wrap"><a class="btn red" href="#chat">💬 احكيلي شي</a><a class="btn" href="#ext">🤖 شغل لـClaude العادي (' + n(k.delegable) + ')</a></div></div></div>';
     /* (seq B1656 «تعطيني حزمة جديدة لنفس الخطّة … بس تعطيني تنبيه إنّه في خطّة جديدة خدها») — حزم نزّلتها وانضافلها بنود جديدة */
     try { if (window.CCX && CCX.planState) { var fr = D.tools.map(function (t) { var st = CCX.planState(t.code); return { t: t, n: st.fresh.length, up: st.open.length }; }).filter(function (x) { return x.n; });

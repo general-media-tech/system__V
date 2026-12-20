@@ -133,6 +133,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
+  <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه الأوردرات -->
 <script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
@@ -171,7 +172,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-invoice-tpl.js?v=20261213a114" defer></script>
 <script src="gmt-suggest.js?v=20261212a94"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-staff.js?v=20261215b258"></script>
+  <script src="gmt-staff.js?v=20261215b259"></script>
 
 
 <!-- ════════ HEADER ════════ -->
@@ -1351,7 +1352,7 @@ const SUPA_URL = 'https://ysawzwtmodkqqbqoiojj.supabase.co';
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlzYXd6d3Rtb2RrcXFicW9pb2pqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0NjI0OTUsImV4cCI6MjA5MjAzODQ5NX0.g-dBDpHzMsP_0IQAKFxzWkKzc_I13bGUMeYNgcUmrKQ';
 const TABLE    = 'gmt_orders';
 const TELEGRAM_TOKEN   = 'gmt-relay';   // (17 ت1) علامة الوسيط لا مفتاح — المفتاح الحقيقي سرّ TG_BOT_TOKEN في gmt-tg (المستودع عامّ)
-const TELEGRAM_CHAT_ID = '-1003859889022';
+const TELEGRAM_CHAT_ID = window.GMTTgRoute ? window.GMTTgRoute.chat('orders') : '-1003859889022'; // (NOTIF-F01b) fallback مطابق للأصل
 // ════════════════════════════════════════════
 
 
@@ -4645,7 +4646,7 @@ function shipReadPaint(r, typed, coNote) {
     /* (TASK-0159) «أكيد» = نوع الإيصال المقروء هو الشركة المختارة (المفتي · القدموس · مسارات) ⇒ الرقم يُملأ تلقائياً */
     /* (ORD-F07b1) */
     const KIND_CO = window.GMTCarrierProfile ? GMTCarrierProfile.readerKinds() : { mufti: MUFTI_CO, qadmous: 'القدموس', masarat: 'مسارات' };
-    const T = (r && r.tracking) || { status: 'none' }, ty = (r && r.type) || {}, sure = !!KIND_CO[ty.kind] && KIND_CO[ty.kind] === shipCurCo();
+    const T = (r && r.tracking) || { status: 'none' }, ty = (r && r.type) || {}, sat = shipIsSat() && ty.kind === 'sat', sure = sat || (!!KIND_CO[ty.kind] && KIND_CO[ty.kind] === shipCurCo());
     const row = a => '<span class="flex flex-wrap gap-1.5 justify-center mt-1">' + a.join('') + '</span>';
     let h = '', cls = 'text-emerald-700', fill = null;
     if (coNote) h += '<span class="block mb-1 text-indigo-700">' + escH(coNote) + '</span>';
@@ -4658,6 +4659,11 @@ function shipReadPaint(r, typed, coNote) {
     if (T.status === 'match') {
         h += '✅ رقم التتبّع <b dir="ltr">' + escH(T.number) + '</b> — تطابق الرقم المطبوع مع الباركود (تحقّقٌ ناجح).';
         if (sure) fill = T.number; else h += row([shipTrackBtn(T.number)]);
+    } else if (sat && (T.status === 'differ' || T.status === 'ambiguous')) {
+        cls = 'text-amber-700';
+        if (_shipRcptAuto && (T.candidates || []).includes(inp.value.trim())) { inp.value = ''; _shipRcptAuto = false; }
+        h += (T.status === 'ambiguous' ? '⚠️ أكثر من رقم سات ظاهر في النصّ — اختر الرقم الصحيح:' : '⚠️ رقم الباركود لا يطابق الرقم المطبوع — اختر الرقم الصحيح:') +
+             row((T.candidates && T.candidates.length ? T.candidates : [T.barcode, T.printed]).filter(Boolean).map(n => shipTrackBtn(n)));
     } else if (T.status === 'differ') {
         cls = 'text-amber-700';
         /* (TASK-0130) رقم باركودٍ مُلئ فور قراءته ثمّ خالفه المطبوع ⇒ يُسحب من الحقل (لا يبقى رقمٌ لم يُعتمد) */
@@ -4669,11 +4675,16 @@ function shipReadPaint(r, typed, coNote) {
         if (sure) fill = T.number; else h += row([shipTrackBtn(T.number)]);
     } else if (T.status === 'printed') {
         cls = 'text-amber-700';
-        h += '🔎 قُرئ من <b>الرقم المطبوع</b> أعلى الإيصال فقط (لا باركود مقروء) — اضغط الرقم إن طابق الورقة (أو اكتبه):' +
-             row((T.candidates && T.candidates.length ? T.candidates : [T.number]).map(n => shipTrackBtn(n)));
+        if (sat) {
+            h += '🔎 مقروء من النصّ المطبوع — راجع الرقم: <b dir="ltr">' + escH(T.number) + '</b>';
+            fill = T.number;
+        } else {
+            h += '🔎 قُرئ من <b>الرقم المطبوع</b> أعلى الإيصال فقط (لا باركود مقروء) — اضغط الرقم إن طابق الورقة (أو اكتبه):' +
+                 row((T.candidates && T.candidates.length ? T.candidates : [T.number]).map(n => shipTrackBtn(n)));
+        }
     } else {
         cls = 'text-amber-700';
-        h += '⚠️ تعذر قراءة رقم التتبع — أدخله يدوياً. <button type="button" onclick="shipReadTracking(true)" class="underline">أعد المحاولة</button>';
+        h += sat ? '⚠️ ما انقرأ رقم ملصق سات — اكتبه يدوياً (SAT + ٩ أرقام).' : '⚠️ تعذر قراءة رقم التتبع — أدخله يدوياً. <button type="button" onclick="shipReadTracking(true)" class="underline">أعد المحاولة</button>';
     }
     if (typed && fill && !early) {                                             // رقم الموظف يبقى — نقارن فقط
         const mine = inp.value.trim();
@@ -4700,7 +4711,7 @@ function shipReadHooks(isMine, typed, force) {
     /* (22 ت1 · TASK-0118) كلٌّ يظهر فور قراءته: رقم الباركود (ثانية تقريباً) ثمّ الفرع — لا انتظار للقراءة كاملة */
     H.onTracking = t => {
         if (!isMine() || !t || !t.number) return;
-        if (shipCurCo() !== (t.co || MUFTI_CO)) {                     // (TASK-0157/0159) الشركة ليست شركة هذا القارئ بعد ⇒ لا يُملأ قبل أن يثبت نوع الإيصال
+        if (shipCurCo() !== (t.co || (shipIsSat() ? 'سات' : MUFTI_CO))) {                     // (TASK-0157/0159) الشركة ليست شركة هذا القارئ بعد ⇒ لا يُملأ قبل أن يثبت نوع الإيصال
             st.className = 'text-[11px] font-bold text-gray-500 mb-3';
             st.textContent = 'قُرئ باركود (' + t.number + ') — جارٍ التعرّف على شركة الإيصال…'; _shipNoteWait = String(t.number); shipNote(); return;
         }
@@ -4754,7 +4765,7 @@ let _shipPre = null, _shipNoteWait = '';
 function shipNear(A, B) { return (!A && !B) || (Array.isArray(A) && Array.isArray(B) && A.length === B.length && A.every((p, i) => Math.abs(p[0] - B[i][0]) < 0.01 && Math.abs(p[1] - B[i][1]) < 0.01)); }
 function shipPreDrop() { const p = _shipPre; _shipPre = null; if (p) p.decide(false); }
 function shipPreRead(orig, corners, poly, bp) {
-    if (!bp || !Array.isArray(corners) || !shipCanRead() || _shipOrig !== orig || !window.GMTReceipt || !GMTReceipt.readMufti) return;
+    if (!bp || !Array.isArray(corners) || !shipCanRead() || _shipOrig !== orig || !window.GMTReceipt || (shipIsSat() ? !GMTReceipt.readSat : !GMTReceipt.readMufti)) return;
     shipPreDrop();
     const pre = { orig, corners: corners.map(p => p.slice()), poly: poly ? poly.map(p => p.slice()) : null, file: null, done: false, res: null, adopted: null, gen: _shipCoGen };
     pre.decided = new Promise(ok => { pre.decide = v => { if (pre.adopted == null) pre.adopted = !!v; ok(pre.adopted); }; });
@@ -4780,7 +4791,7 @@ function shipNote() {
    والفرع (ينتظر من الماسح حدود الورقة ونسختها المقوَّمة: giveGeom({cv, corners}) — أو null فيقوّمها القارئ بنفسه) */
 function shipStartEarlyRead(orig) {
     const st = document.getElementById('ship-track-auto'), inp = document.getElementById('ship-tracking');
-    if (!st || !inp || !window.GMTReceipt || !GMTReceipt.readMufti) return;
+    if (!st || !inp || !window.GMTReceipt || (shipIsSat() ? !GMTReceipt.readSat : !GMTReceipt.readMufti)) return;
     if (!shipCanRead()) return;                                   // (TASK-0157) شركةٌ لا يُقرأ إيصالها اخترتَها بيدك ⇒ مسحٌ فقط
     if (_shipOrig !== orig || (_shipEarly && _shipEarly.orig === orig)) return;
     const gen = _shipCoGen;
@@ -4797,8 +4808,9 @@ function shipStartEarlyRead(orig) {
     /* (TASK-0159 · المالك seq 69–71) الشركة القدموس/مسارات ⇒ قارئهما مباشرةً · وإلّا قارئ المفتي: يبدأ على الصورة كما رُفعت (asIsFirst) ثمّ
        بعد القصّ والتصفية إن لم يعرف — ودليلٌ قويّ أنّ الإيصال للقدموس/مسارات (رمزه · اسمه) ⇒ يتوقّف ويُسلَّم لقارئهما (ما لم تختر الشركة بيدك) */
     const cancel = () => E.stop || _shipOrig !== orig || gen !== _shipCoGen, oco = shipOtherCo();
-    E.co = oco || MUFTI_CO;
-    E.p = (oco ? shipReadOther(orig, oco, hooks, cancel)
+    E.co = shipIsSat() ? 'سات' : (oco || MUFTI_CO);
+    E.p = (shipIsSat() ? GMTReceipt.readSat(orig, { cancel, onTracking: t => hooks.onTracking(Object.assign({ co: 'سات' }, t)) })
+        : (oco ? shipReadOther(orig, oco, hooks, cancel)
         : GMTReceipt.readMufti(orig, { asIsFirst: true, stopOnOther: !shipCoByUser(), geom: () => geomP, numDone: () => !!E.num, onNumBox: b => { if (b) E.boxes.push(b); },
             cancel, onTracking: hooks.onTracking, onBranch: hooks.onBranch })
             .then(r => {
@@ -4806,7 +4818,7 @@ function shipStartEarlyRead(orig) {
                 E.other = r.other.company;
                 if (!E.num) { st.className = 'text-[11px] font-bold text-gray-500 mb-3'; st.textContent = '🚚 يبدو إيصال «' + r.other.company + '» — جارٍ قراءة رقم التتبّع والفرع المصدر…'; }
                 return shipReadOther(orig, r.other.company, hooks, cancel, { rot: r.other.rot, codes: r.codes, handoff: true });
-            }))
+            })))
         .catch(e => ({ error: e })).then(r => { E.done = true; E.res = r && !r.error ? r : null; shipNote(); return r; });
     _shipEarly = E;
 }
@@ -4882,7 +4894,7 @@ async function shipReadTracking(force, pre) {
     }
     _shipRead = null; _shipReading = true;
     try {
-        if (!window.GMTReceipt || !GMTReceipt.readMufti) throw new Error('وحدة القراءة لم تُحمَّل');
+        if (!window.GMTReceipt || (shipIsSat() ? !GMTReceipt.readSat : !GMTReceipt.readMufti)) throw new Error('وحدة القراءة لم تُحمَّل');
         /* (TASK-0130 · المالك seq 28) «اعتماد» لا يُوقف القراءة الجارية (كانت تُوقف ثمّ تُعاد على الممسوحة). وما لم يُقرأ بعد يبدأ على
            النسخة الممسوحة فوراً بالتوازي معها: الرقم (باركود الممسوحة في العامل) — والفرع بعد انتهائها إن نقص (أدناه) */
         let scanNum = null;
@@ -4894,6 +4906,14 @@ async function shipReadTracking(force, pre) {
         let r = early ? await early.p : null;
         if (!own()) return;                                             // اختيرت صورةٌ أخرى أثناء الانتظار ⇒ لا قراءة ثانية لهذه
         if (r && r.error) r = null;
+        if (shipIsSat()) {
+            if (!r) r = await GMTReceipt.readSat(myFile, { cancel: () => !isMine(), onTracking: t => H.onTracking(Object.assign({ co: 'سات' }, t)), rot: pre && pre.rot != null ? pre.rot : undefined });
+            if (!own()) return;
+            if (r && r.error) r = null;
+            if (!(await gate(r))) return;
+            await shipReadFinish(r, H, typed, force, isMine, true);
+            return;
+        }
         const oco = shipOtherCo(), scanned = myFile !== orig;
         if (!r && oco) r = await shipReadOther(myFile, oco, H, () => !isMine(), { scanned });      // لا قراءة مبكرة (الشركة تغيّرت بعد الصورة)
         if (r && r.reader === 'other') {
@@ -4977,9 +4997,10 @@ function shipReadFinish(r, H, typed, force, isMine, noAsk) {
     /* فرعٌ اعتُمد مبكراً ثمّ تبيّن أنّ الإيصال ليس للمفتي ⇒ يعود الافتراضي (ما لم تغيّره بيدك في الأثناء) */
     const sel = document.getElementById('ship-from');
     if (H.earlyKey && !(b.confident && b.key === H.earlyKey) && sel && sel.getAttribute('data-src') === 'receipt' && sel.value === H.earlyKey) window.syncShipFromBox(null, true);
-    window.applyDetectedShipFrom({ key: b.key, confident: !!b.confident, candidates: b.candidates || [], text: b.text || '', co: r.reader === 'other' ? r.company : MUFTI_CO });
+    window.applyDetectedShipFrom({ key: b.key, confident: !!b.confident, candidates: b.candidates || [], text: b.text || '', co: (r.reader === 'other' || r.reader === 'sat') ? r.company : MUFTI_CO });
 }
 function shipIsMufti() { return ((document.getElementById('ship-company') || {}).value || '') === 'المفتي'; }
+function shipIsSat() { return !!(window.GMTCarrierProfile && GMTCarrierProfile.satReader && GMTCarrierProfile.satReader(shipCurCo())); }
 /* (TASK-0157 · المالك seq 60 «لازم يكون عندنا دوماً الأساسي هو المفتي إلا إذا غيّرنا أو حطّينا إيصال غير المفتي» + «التعرّف على الشركة من
    شكل الإيصال») — شركة نافذة الشحن موسومة: '1' افتراضيّ (المفتي) · 'saved' محفوظةٌ على الأوردر · '' اخترتَها بيدك في النافذة.
    الإيصال يُقرأ ما لم تختر بيدك شركةً غير المفتي، وما يثبت من الإيصال (إيصال المفتي · أو اسم شركةٍ أخرى مقروء فيه) يحسم الشركة
@@ -5020,7 +5041,7 @@ function applySatLabelInputForceSat(input) {
 }
 /* (seq B1249 «هافال والرافدين ما في داعي نقرا شي — بس نضيف الإيصال ونعمل له مسح وقصّ») ⇐ بلا قراءة أبداً (حتى لو الشركة جاية تلقائياً) — المسح والقصّ والإرفاق متل ما هم */
 const SHIP_NO_READ_CO = ['هافال', 'الرافدين'];
-function shipCanRead() { return !shipIsDriver() && SHIP_NO_READ_CO.indexOf(shipCurCo()) === -1 && (shipIsMufti() || !!shipOtherCo() || !shipCoByUser()); }   // (TASK-0159) والقدموس/مسارات · (TASK-0230) لا إيصال للشوفير
+function shipCanRead() { return !shipIsDriver() && SHIP_NO_READ_CO.indexOf(shipCurCo()) === -1 && (shipIsSat() || shipIsMufti() || !!shipOtherCo() || !shipCoByUser()); }   // (TASK-0159) والقدموس/مسارات · (TASK-0230) لا إيصال للشوفير
 /* ══ (TASK-0230 · المالك seq 160) «ما بين شركه شحن اترك لي خيار اسمه شوفير … بدل كلمه رقم تتبع اذا اخترنا الشركه شوفير ينكتب رقم اتصال الشوفير
    ونحن بنعطيك صوره السياره او السرفيس بدل صوره ايصال تستخرج منها رقم النمره او رقم الفانوس … تكتبهم ايضا في الملاحظات»:
    رقم الاتصال يُحفظ في خانة رقم التتبّع (tracking_number) ويُعرض «📞 الشوفير» · الصورة بلا ماسح الورق وبلا قارئ الإيصال ⇒
@@ -5195,7 +5216,7 @@ async function buildReceiptMeta(o, keep, company, finalNum) {
         v: 1, at: new Date().toISOString(), by: (typeof getOperatorName === 'function' ? getOperatorName() : '') || null,
         company: company || null, via: _shipMode, scanned: !!_shipScan, mode: _shipScan ? _shipScan.mode : null,
         type: r && r.type ? { kind: r.type.kind, why: r.type.why || '' } : null,
-        track: { status: T ? T.status : ((company === MUFTI_CO || OTHER_READ_CO.indexOf(company) !== -1) ? (_shipReading ? 'reading' : 'not_read') : 'scan_only'),
+        track: { status: T ? T.status : ((company === MUFTI_CO || company === 'سات' || OTHER_READ_CO.indexOf(company) !== -1) ? (_shipReading ? 'reading' : 'not_read') : 'scan_only'),
                  barcode: (r && r.barcode && r.barcode.number) || null, printed: (r && r.printed && r.printed.number) || null,
                  final: finalNum || null, source: src },
         branch: ((company === MUFTI_CO || OTHER_READ_CO.indexOf(company) !== -1) && sel) ? { src: sel.getAttribute('data-src') || 'none', key: sel.value || null,
@@ -5205,7 +5226,7 @@ async function buildReceiptMeta(o, keep, company, finalNum) {
 }
 /* قراءةٌ جارية لحظة الحفظ ⇒ نسأل (قد تكشف رقماً مكرّراً أو فرعاً آخر) */
 async function waitReadingOrGo() {
-    if (!_shipReading || !(shipIsMufti() || shipOtherCo())) return true;   // (TASK-0157/0159) قراءةٌ لشركةٍ لا يُقرأ إيصالها لا تؤخّر الحفظ
+    if (!_shipReading || !(shipIsMufti() || shipIsSat() || shipOtherCo())) return true;   // (TASK-0157/0159) قراءةٌ لشركةٍ لا يُقرأ إيصالها لا تؤخّر الحفظ
     const k = await GMTAsk.choose('قراءة الإيصال (رقم التتبّع والفرع) لم تنتهِ بعد.', { title: '⏳ لحظة', cancelText: 'سأنتظر',
         choices: [{ k: 'go', t: 'احفظ الآن بلا انتظار' }] });
     return k === 'go';
@@ -5345,6 +5366,10 @@ async function confirmShippingRun() {
         return;
     }
     if (warn) warn.classList.add('hidden');
+    if (company === 'سات' && !(window.GMTSatLabel && /^SAT\d{9}$/.test(GMTSatLabel.normalize(tracking)))) {
+        // (ORD-F49c) تنبيه مراجعة فقط؛ لا يمنع الحفظ إذا اختار المستخدم عدم التأكيد.
+        await GMTAsk.confirm('رقم سات لازم يكون SAT + ٩ أرقام. تحفظ هيك؟');
+    }
     const _driver = isDriverCo(company), _plate = _driver ? ((document.getElementById('ship-plate') || {}).value || '').trim() : '';
     if (_driver && String(tracking).replace(/\D/g, '').length < 7) { showToast('📞 اكتب رقم اتصال الشوفير', 'err'); const ti = document.getElementById('ship-tracking'); if (ti) ti.focus(); return; }
     if (company === MUFTI_CO && !((document.getElementById('ship-from') || {}).value)) {
@@ -7575,7 +7600,7 @@ window.copyOfficeLine = async (json) => {
 
 /* (خامساً) ما حُفظ مع الإيصال: التحقّق من الرقم · الفرع ومصدره · من أضافه · مكان الأصل · الإيصالات السابقة المحتفَظ بها */
 const RCPT_TRACK_AR = { match: '✅ تطابق المطبوع مع الباركود', differ: '⚠️ المطبوع ≠ الباركود — حُسم يدوياً', barcode: 'من الباركود فقط', printed: 'من الرقم المطبوع فقط',
-    none: 'تعذّرت القراءة', not_read: 'لم يُقرأ', reading: 'حُفظ قبل انتهاء القراءة', scan_only: 'مسحٌ فقط (شركة غير المفتي)' };
+    none: 'تعذّرت القراءة', ambiguous: '⚠️ أكتر من رقم سات بالنصّ — اختر الرقم', not_read: 'لم يُقرأ', reading: 'حُفظ قبل انتهاء القراءة', scan_only: 'مسحٌ فقط (شركة غير المفتي)' };
 const RCPT_SRC_AR = { auto: 'مُلئ تلقائياً', picked: 'اختاره الموظّف من المقروء', typed: 'كتبه الموظّف', none: 'بلا رقم' };
 const RCPT_BRANCH_AR = { receipt: 'من الإيصال', manual: 'اختيار يدوي', default: 'الافتراضي من الإعدادات', saved: 'المحفوظ سابقاً', none: 'غير محدَّد' };
 function receiptMetaHTML(o) {
@@ -12783,7 +12808,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b258"></script>
+<script src="gmt-whatsnew.js?v=20261215b259"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

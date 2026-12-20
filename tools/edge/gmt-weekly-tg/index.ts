@@ -10,6 +10,15 @@ async function secret(): Promise<string> {
   const rows = r && r.ok ? await r.json().catch(() => []) : [];
   return Array.isArray(rows) && rows[0] ? String(rows[0].v || "") : "";
 }
+// (NOTIF-D01a) قناة التقرير الأسبوعي: push_config.tg_chat_reports إن كانت معرّفاً رقمياً صالحاً، وإلّا مجموعة الأدمن (السلوك القديم). @اسم مرفوض عمداً.
+function pickChat(val: unknown, fallback: string): string {
+  return typeof val === "string" && /^-?\d{5,20}$/.test(val) ? val : fallback;
+}
+async function reportChat(): Promise<string> {
+  const r = await fetch(`${SB_URL}/rest/v1/push_config?k=eq.tg_chat_reports&select=v`, { headers: { apikey: SVC, Authorization: "Bearer " + SVC } }).catch(() => null);
+  const rows = r && r.ok ? await r.json().catch(() => []) : [];
+  return pickChat(Array.isArray(rows) && rows[0] ? rows[0].v : null, ADMIN_CHAT);
+}
 Deno.serve(async (req) => {
   if (req.method !== "POST") return j({ ok: false }, 405);
   const sec = await secret();
@@ -21,7 +30,7 @@ Deno.serve(async (req) => {
   if (!tok) return j({ ok: false, err: "no bot token" }, 503);
   const r = await fetch(`https://api.telegram.org/bot${tok}/sendMessage`, {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: ADMIN_CHAT, text, parse_mode: "HTML", link_preview_options: { is_disabled: true } }),
+    body: JSON.stringify({ chat_id: await reportChat(), text, parse_mode: "HTML", link_preview_options: { is_disabled: true } }),
     signal: AbortSignal.timeout(15000),
   }).catch(() => null);
   const d = r ? await r.json().catch(() => ({})) : {};

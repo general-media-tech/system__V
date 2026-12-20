@@ -2543,6 +2543,305 @@
    "note": "تحقّق A 20 ك1: نفس بنود 0046 المدموجة — t_sound_unlock 14 · t_store_sounds 3 · t_modal_small_screen 0 فشل · t_no_emoji_icons 36 (سقف 0 بالـ12 صفحة) · data-gmt-modal بـbrowser/phomemo/sticker/learn/scan",
    "at": "2026-12-20T16:13:33+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0062-P-ORD-8aa14d893",
+   "plan": {
+    "code": "ORD",
+    "name": "الأوردرات"
+   },
+   "items": [
+    "ORD-D09g",
+    "ORD-D11c",
+    "ORD-F49a",
+    "ORD-F49b",
+    "ORD-F49c"
+   ],
+   "baseline": "8aa14d893",
+   "state": "review",
+   "note": "Requires architecture review — عدّل ملفّات برّا الحزمة (مسموح · A1848): CLAUDE_CODE_HANDOFF.md · evidence/node-test-results.json · support/tools/__pycache__/sanitize_carrier_sample.cpython-313.pyc · support/tools/__pycache__/test_sanitize_carrier_sample.cpython-313.pyc · support/tools/sanitize_carrier_sample.py · support/tools/test_sanitize_carrier_sample.py — راجع الفرق فيهن قبل الدمج",
+   "merged": [
+    "CLAUDE_CODE_HANDOFF.md",
+    "evidence/node-test-results.json",
+    "gmt-carrier-profile.js",
+    "gmt-receipt.js",
+    "gmt-satlabel.js",
+    "orders.html",
+    "support/tools/__pycache__/sanitize_carrier_sample.cpython-313.pyc",
+    "support/tools/__pycache__/test_sanitize_carrier_sample.cpython-313.pyc",
+    "support/tools/sanitize_carrier_sample.py",
+    "support/tools/test_sanitize_carrier_sample.py",
+    "tests/fixtures/carriers/README.md",
+    "tests/harness/t_carrier_fixtures.js",
+    "tests/harness/t_company_profile.js",
+    "tests/harness/t_receipt_shape_tool.js",
+    "tests/harness/t_sat_decide.js",
+    "tests/harness/t_sat_read_contract.js",
+    "tests/harness/t_sat_ship_wiring.js",
+    "tests/harness/t_ship_scan.js",
+    "tools/receipt_shape_extract.html"
+   ],
+   "at": "2026-12-20T19:33:26+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0062-P-ORD-8aa14d893",
+   "plan": {
+    "code": "ORD",
+    "name": "الأوردرات"
+   },
+   "items": [
+    "ORD-D09g",
+    "ORD-D11c",
+    "ORD-F49a",
+    "ORD-F49b",
+    "ORD-F49c"
+   ],
+   "baseline": "8aa14d893",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "gmt-carrier-profile.js",
+    "gmt-receipt.js",
+    "gmt-satlabel.js",
+    "orders.html",
+    "support/tools/sanitize_carrier_sample.py",
+    "support/tools/test_sanitize_carrier_sample.py",
+    "tests/fixtures/carriers/README.md",
+    "tests/harness/t_carrier_fixtures.js",
+    "tests/harness/t_company_profile.js"
+   ],
+   "at": "2026-12-20T19:38:29+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0062-P-ORD-8aa14d893",
+   "plan": {
+    "code": "ORD",
+    "name": "الأوردرات"
+   },
+   "items": [
+    "ORD-D09g",
+    "ORD-D11c",
+    "ORD-F49a",
+    "ORD-F49b",
+    "ORD-F49c"
+   ],
+   "baseline": "8aa14d893",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "gmt-carrier-profile.js",
+    "gmt-receipt.js",
+    "gmt-satlabel.js",
+    "orders.html",
+    "support/tools/sanitize_carrier_sample.py",
+    "support/tools/test_sanitize_carrier_sample.py",
+    "tests/fixtures/carriers/README.md",
+    "tests/harness/t_carrier_fixtures.js",
+    "tests/harness/t_company_profile.js"
+   ],
+   "at": "2026-12-20T19:38:36+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0062-P-ORD-8aa14d893",
+   "plan": {
+    "code": "ORD",
+    "name": "الأوردرات"
+   },
+   "items": [
+    "ORD-D09g",
+    "ORD-D11c",
+    "ORD-F49a",
+    "ORD-F49b",
+    "ORD-F49c"
+   ],
+   "baseline": "8aa14d893",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "gmt-carrier-profile.js",
+    "gmt-receipt.js",
+    "gmt-satlabel.js",
+    "orders.html",
+    "support/tools/sanitize_carrier_sample.py",
+    "support/tools/test_sanitize_carrier_sample.py",
+    "tests/fixtures/carriers/README.md",
+    "tests/harness/t_carrier_fixtures.js",
+    "tests/harness/t_company_profile.js"
+   ],
+   "at": "2026-12-20T19:38:41+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0062-P-ORD-8aa14d893",
+   "plan": {
+    "code": "ORD",
+    "name": "الأوردرات"
+   },
+   "items": [
+    "ORD-D09g",
+    "ORD-D11c",
+    "ORD-F49a",
+    "ORD-F49b",
+    "ORD-F49c"
+   ],
+   "baseline": "8aa14d893",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "gmt-carrier-profile.js",
+    "gmt-receipt.js",
+    "gmt-satlabel.js",
+    "orders.html",
+    "support/tools/sanitize_carrier_sample.py",
+    "support/tools/test_sanitize_carrier_sample.py",
+    "tests/fixtures/carriers/README.md",
+    "tests/harness/t_carrier_fixtures.js",
+    "tests/harness/t_company_profile.js"
+   ],
+   "at": "2026-12-20T19:39:16+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0063-P-NOTIF-27b739bff",
+   "plan": {
+    "code": "NOTIF",
+    "name": "الإشعارات والتيليغرام والتقارير"
+   },
+   "items": [
+    "NOTIF-F01a",
+    "NOTIF-F01b",
+    "NOTIF-F01c",
+    "NOTIF-D01a"
+   ],
+   "baseline": "27b739bff",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "docs/studies/NOTIF-D01.md",
+    "docs/studies/NOTIF-F01.md",
+    "gmt-tgroute.js",
+    "tests/harness/t_notify_channels.js",
+    "tests/harness/t_tg_channels_ui.js",
+    "tests/harness/t_tgroute.js",
+    "tests/harness/t_weekly_tg_channel.js"
+   ],
+   "at": "2026-12-20T22:32:00+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0063-P-NOTIF-27b739bff",
+   "plan": {
+    "code": "NOTIF",
+    "name": "الإشعارات والتيليغرام والتقارير"
+   },
+   "items": [
+    "NOTIF-F01a",
+    "NOTIF-F01b",
+    "NOTIF-F01c",
+    "NOTIF-D01a"
+   ],
+   "baseline": "27b739bff",
+   "state": "review",
+   "note": "Requires architecture review — بدّه مراجعة الجلسة — حذف دوال/عناصر أو تعارض دمج · SQL مقترح: اقراه وطابقه مع القاعدة وخود موافقة المالك قبل التنفيذ",
+   "merged": [
+    "admin_pos.html",
+    "docs/studies/NOTIF-D01.md",
+    "docs/studies/NOTIF-F01.md",
+    "guarantee.html",
+    "orders.html",
+    "pos.html",
+    "store.html",
+    "مركز_الإشعارات.html"
+   ],
+   "at": "2026-12-20T22:32:39+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0063-P-NOTIF-27b739bff",
+   "plan": {
+    "code": "NOTIF",
+    "name": "الإشعارات والتيليغرام والتقارير"
+   },
+   "items": [
+    "NOTIF-F01a",
+    "NOTIF-F01b",
+    "NOTIF-F01c",
+    "NOTIF-D01a"
+   ],
+   "baseline": "27b739bff",
+   "state": "review",
+   "note": "Requires architecture review — بدّه مراجعة الجلسة — حذف دوال/عناصر أو تعارض دمج · SQL مقترح: اقراه وطابقه مع القاعدة وخود موافقة المالك قبل التنفيذ",
+   "merged": [
+    "admin_pos.html",
+    "docs/studies/NOTIF-D01.md",
+    "docs/studies/NOTIF-F01.md",
+    "guarantee.html",
+    "orders.html",
+    "pos.html",
+    "store.html",
+    "مركز_الإشعارات.html"
+   ],
+   "at": "2026-12-20T22:33:01+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0063-P-NOTIF-27b739bff",
+   "plan": {
+    "code": "NOTIF",
+    "name": "الإشعارات والتيليغرام والتقارير"
+   },
+   "items": [
+    "NOTIF-F01a",
+    "NOTIF-F01b",
+    "NOTIF-F01c",
+    "NOTIF-D01a"
+   ],
+   "baseline": "27b739bff",
+   "state": "review",
+   "note": "Requires architecture review — بدّه مراجعة الجلسة — حذف دوال/عناصر أو تعارض دمج · SQL مقترح: اقراه وطابقه مع القاعدة وخود موافقة المالك قبل التنفيذ",
+   "merged": [
+    "admin_pos.html",
+    "docs/studies/NOTIF-D01.md",
+    "docs/studies/NOTIF-F01.md",
+    "guarantee.html",
+    "orders.html",
+    "pos.html",
+    "store.html",
+    "مركز_الإشعارات.html"
+   ],
+   "at": "2026-12-20T22:33:13+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0063-P-NOTIF-27b739bff",
+   "plan": {
+    "code": "NOTIF",
+    "name": "الإشعارات والتيليغرام والتقارير"
+   },
+   "items": [
+    "NOTIF-F01a",
+    "NOTIF-F01b",
+    "NOTIF-F01c",
+    "NOTIF-D01a"
+   ],
+   "baseline": "27b739bff",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "admin_pos.html",
+    "docs/studies/NOTIF-D01.md",
+    "docs/studies/NOTIF-F01.md",
+    "guarantee.html",
+    "orders.html",
+    "pos.html",
+    "store.html",
+    "مركز_الإشعارات.html"
+   ],
+   "at": "2026-12-20T22:36:23+00:00",
+   "session": ""
   }
  ]
 }

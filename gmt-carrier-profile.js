@@ -4,7 +4,7 @@
   if (global.GMTCarrierProfile) return;
   const ROWS = [
     { name: 'المفتي', live: 'mufti', reader: 'mufti', transfer: true, defaultFromKey: 'orders_default_ship_from' },
-    { name: 'سات', live: 'sat', reader: null, transfer: false, defaultFromKey: null },
+    { name: 'سات', live: 'sat', reader: 'sat', transfer: false, defaultFromKey: null },
     { name: 'بابل', live: 'babel', reader: null, transfer: false, defaultFromKey: null },
     { name: 'القدموس', live: null, reader: 'qadmous', transfer: true, defaultFromKey: 'orders_default_ship_from_qadmous' },
     { name: 'مسارات', live: null, reader: 'masarat', transfer: true, defaultFromKey: 'orders_default_ship_from_masarat' },
@@ -57,13 +57,14 @@
     return row ? copy(row) : { name, live: null, reader: null, transfer: false, defaultFromKey: null };
   }
   function list() { return ROWS.map(copy); }
-  function readers() { return ROWS.filter(x => x.reader && x.reader !== 'mufti').map(x => x.name); }
-  function readerKinds() { const out = {}; ROWS.forEach(x => { if (x.reader) out[x.reader] = x.name; }); return out; }
+  function readers() { return ROWS.filter(x => x.reader && x.reader !== 'mufti' && x.reader !== 'sat').map(x => x.name); }
+  function readerKinds() { const out = {}; ROWS.forEach(x => { if (x.reader && x.reader !== 'sat') out[x.reader] = x.name; }); return out; }
+  function satReader(name) { return canon(name) === 'سات' && ROWS.some(x => x.name === 'سات' && x.reader === 'sat'); }
   function transferBase() { return ROWS.filter(x => x.transfer).map(x => x.name); }
   function defaultFromKeys() { const out = {}; ROWS.forEach(x => { if (x.defaultFromKey && x.name !== 'المفتي') out[x.name] = x.defaultFromKey; }); return out; }
   function names() { return ROWS.map(x => x.name); }
   function isDriver(value) { return !!get(value).driver; }
-  const API = { get, list, liveOf: value => get(value).live, readers, readerKinds, transferBase, defaultFromKeys, names, isDriver, canon, KEY, BUILTIN, base, overlay, setOverlay, trackOf, _clean: clean };
+  const API = { get, list, liveOf: value => get(value).live, readers, readerKinds, satReader, transferBase, defaultFromKeys, names, isDriver, canon, KEY, BUILTIN, base, overlay, setOverlay, trackOf, _clean: clean };
   global.GMTCarrierProfile = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
