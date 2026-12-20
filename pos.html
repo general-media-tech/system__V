@@ -1676,7 +1676,7 @@ window.GMT_FEATURES = [
         <div class="total-area">
           <div class="total-line">
             <span class="lbl">الإجمالي</span>
-            <span class="amt">$ <span id="cartTotal">0.00</span></span>
+            <span class="amt"><span id="cartTotalSym">$</span> <span id="cartTotal">0.00</span><small id="cartTotalUsd" style="display:block;font-size:12px;font-weight:800;color:#0f766e;text-align:left" dir="ltr"></small></span>
           </div>
           <div id="cartCommBox" style="display:none;margin-top:10px;background:#f8fafc;border:2px solid #d9dee7;border-radius:12px;overflow:hidden;">
             <div style="padding:10px 14px;display:flex;align-items:center;justify-content:space-between;">
@@ -4063,6 +4063,7 @@ function quickCurrency(cur) {
   try { if (typeof renderCart === 'function') renderCart(); } catch (_) {}
   try { renderProds(); } catch (_) {}
   try { posRefreshDetail(); } catch (_) {}
+  try { syncCartTotal(); updateFab(); } catch (_) {}
   paintPosCur();
 }
 /* (المالك seq 2079–2080) «بدي الأسعار اللي بتنعرض للكاشير لما يطّلع على سعر قطعة … تتغيّر الواجهة كلّها مباشرة»:
@@ -5272,7 +5273,7 @@ var _gmtM_SH_D04v_1 = GMTModal.open({ bare: true, id: 'gmt-exp-req' });
     '<div style="font-size:12.5px;color:#526077;margin-top:2px">يُرسَل للإدارة ويبقى <b>بانتظار الموافقة</b> — لا يُخصم من الصندوق قبلها.</div>' +
     '<label style="' + lab + '">البند (على ماذا صُرف؟)</label><input id="ex-title" style="' + inp + '" maxlength="80" placeholder="مثال: أجرة نقل · قرطاسية">' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
-      '<div><label style="' + lab + '">المبلغ</label><input id="ex-amount" type="number" min="0" step="0.01" inputmode="decimal" style="' + inp + '"></div>' +
+      '<div><label style="' + lab + '">المبلغ</label><input id="ex-amount" type="number" min="0" step="0.01" inputmode="decimal" data-fx-usd-hint="#ex-cur" data-fx-rate-from="#ex-rate" style="' + inp + '"></div>' +
       '<div><label style="' + lab + '">العملة</label><select id="ex-cur" style="' + inp + '"><option value="syp" selected>ليرة سورية</option><option value="usd">دولار $</option></select></div>' +
     '</div>' +
     '<div id="ex-rate-wrap"><label style="' + lab + '">سعر الصرف</label><input id="ex-rate" type="number" min="1" value="' + rate + '" style="' + inp + '"></div>' +
@@ -8300,7 +8301,7 @@ function _afterAddMaybeReturn() {
     };
     try { goTo = window.goTo; } catch (_) {}
     /* (٦ ج) الإجمالي يظهر في زرّ «التالي» نفسه */
-    var _paintCta = function () { try { var t = Object.values(cart).reduce(function (s, it) { return s + (Number(it.price) || 0) * (Number(it.qty) || 0); }, 0); var el = document.getElementById('ctaTotal'); if (el) el.textContent = t > 0 ? '· $' + t.toFixed(2) : ''; } catch (_) {} };
+    var _paintCta = function () { try { var t = Object.values(cart).reduce(function (s, it) { return s + (Number(it.price) || 0) * (Number(it.qty) || 0); }, 0); var el = document.getElementById('ctaTotal'); if (el) el.textContent = t > 0 ? (invoiceCurrency === 'syp' ? '· ' + posSypTotal(Object.values(cart), t).toLocaleString('en-US') + ' S.P' : '· $' + t.toFixed(2)) : ''; } catch (_) {} };
     var _fab = window.updateFab;
     if (typeof _fab === 'function') {
       window.updateFab = function () { var r = _fab.apply(this, arguments); if (sp.classList.contains('on')) { try { renderCart(); } catch (_) {} } _paintCta(); return r; };
@@ -8402,7 +8403,7 @@ function updateFab() {
   const fab   = document.getElementById('cartFab');
   const t     = cartTotal();
   document.getElementById('fabBadge').textContent = count;
-  document.getElementById('fabTotal').textContent = count ? `· $${t.toFixed(2)}` : '';
+  document.getElementById('fabTotal').textContent = count ? (invoiceCurrency === 'syp' ? '· ' + posSypTotal(Object.values(cart), t).toLocaleString('en-US') + ' S.P' : `· $${t.toFixed(2)}`) : '';
   if (count > 0) fab.classList.add('visible');
   else           fab.classList.remove('visible');
   /* (VER-3#REQ-0352) عدّاد hs-cart في الهيدر لا عنصر له (العدّاد الفعلي fabBadge) — أُزيل الكود الميّت */
@@ -8460,6 +8461,7 @@ function renderCart() {
   if (!items.length) {
     rows.innerHTML = `<div class="empty"><div class="et">السلة فارغة</div><div class="es">ارجع واختر منتجات</div></div>`;
     document.getElementById('cartTotal').textContent = '0.00';
+    { const _u = document.getElementById('cartTotalUsd'); if (_u) _u.textContent = ''; }
     document.getElementById('cartSubTitle').textContent = '0 منتجات';
     const cb = document.getElementById('cartCommBox');
     if (cb) cb.style.display = 'none';
@@ -8610,7 +8612,10 @@ function syncCartTotal() {
   const _ct = computeOrderLinkedTotal();
   const t   = _ct.finalTotal;
   const el = document.getElementById('cartTotal');
-  if (el) el.textContent = t.toFixed(2);
+  /* (seq 2078–2080) الواجهة بالليرة ⇒ المجموع بالليرة (مجموع القطع المجبورة) وتحته فوراً «≈ $» */
+  const _isS = invoiceCurrency === 'syp';
+  if (el) el.textContent = _isS ? posSypTotal(Object.values(cart), t).toLocaleString('en-US') : t.toFixed(2);
+  { const sy = document.getElementById('cartTotalSym'), us = document.getElementById('cartTotalUsd'); if (sy) sy.textContent = _isS ? 'S.P' : '$'; if (us) us.textContent = _isS && t > 0 ? '≈ $' + t.toFixed(2) : ''; }
 
   // سطر الخصم (يفضّل خصم ربط الأوردر على خصم الكوبون — لا يُجمَعان أبداً)
   let discLine = document.getElementById('cart-coupon-disc-line');

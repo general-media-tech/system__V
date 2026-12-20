@@ -39,7 +39,7 @@
       apply(Number(a.approved), 'db'); state.at = a.decided_at; state.by = a.decided_by;
       try { localStorage.setItem(K, JSON.stringify({ rate: Number(a.approved), at: a.decided_at, by: a.decided_by })); } catch (_) {}
     }
-    loadUnits(); paintChip(); return state;
+    loadUnits(); paintChip(); try { paintHome(); } catch (_) {} return state;
   }
   /* وحدات الجبر: الخاصّة بكلّ منتج (القليلة) + الافتراضية من إعدادات الصرف — كاش محلّي لأوّل رسم */
   var units = {}, defUnit = 50, KU = 'gmt_fx_units_v1';
@@ -306,6 +306,55 @@
     var mv = state.move || {}; chip.innerHTML = '💵 ' + esc(state.rate || '—') + ' S.P' + (mv.prev != null ? (mv.dir > 0 ? ' <span style="color:#D5001C">▲</span>' : mv.dir < 0 ? ' <span style="color:#166534">▼</span>' : '') : '') + (state.pending ? ' <span data-fx-dot style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#f59e0b;margin-inline-start:4px"></span>' : '');
     chip.title = state.pending ? 'سعر مقترح جديد بانتظار قرارك: ' + state.pending.proposed + ' (السوق ' + state.pending.raw + ')' : 'سعر الصرف المعتمد' + (mv.last != null ? ' · آخر سعر سوق ' + mv.last : '') + ' — اكبس للتفاصيل';
   }
+  /* (المالك seq 2078) «سعر الصرف وتقلّباته مؤشّر صعود ونزول … على الواجهة الرئيسية عندي — حطّله مكان مباشر»:
+     بطاقة بالرئيسية (أدمن): السعر المعتمد كبير + آخر سعر سوق مع سهم ونسبة التغيّر + وقت آخر قراءة + خطّ آخر القراءات + السعر المقترح المعلّق.
+     بتتحدّث لحالها لما ينجلب سعر جديد (gmt-fx-change) وكل ١٠ دقايق — والضغط بيفتح لوحة الصرف. */
+  function spark(vals) {
+    if (!vals || vals.length < 2) return '';
+    var W = 120, H = 34, mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), rg = (mx - mn) || 1;
+    var pts = vals.map(function (v, i) { return (i * W / (vals.length - 1)).toFixed(1) + ',' + (H - 3 - (v - mn) / rg * (H - 6)).toFixed(1); }).join(' ');
+    var up = vals[vals.length - 1] >= vals[0];
+    return '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><polyline fill="none" stroke="' + (up ? '#D5001C' : '#166534') + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="' + pts + '"/></svg>';
+  }
+  function homeCardHTML() {
+    var mv = state.move || {}, r = state.rate || g.GMT_DEFAULT_RATE || 140;
+    var reads = (state.rows || []).filter(function (x) { return x.raw != null && x.status !== 'error'; }).slice(0, 14).reverse();
+    var lastRead = (state.rows || []).filter(function (x) { return x.raw != null && x.status !== 'error'; })[0];
+    var when = lastRead && (lastRead.fetched_at || lastRead.decided_at) ? new Date(lastRead.fetched_at || lastRead.decided_at).toLocaleString('ar', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    var dirTxt = mv.prev == null ? '<span style="color:#64748b;font-weight:800">● أوّل قراءة</span>'
+      : mv.dir > 0 ? '<span style="color:#D5001C;font-weight:900">▲ صعود ' + Math.abs(mv.pct) + '%</span>'
+      : mv.dir < 0 ? '<span style="color:#166534;font-weight:900">▼ نزول ' + Math.abs(mv.pct) + '%</span>'
+      : '<span style="color:#64748b;font-weight:900">● ثابت</span>';
+    var pend = state.pending ? '<div data-fx-home-pend style="margin-top:8px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:800;color:#9a3412">🔔 سعر مقترح ' + esc(state.pending.proposed) + ' S.P بانتظار قرارك — اضغط للاعتماد</div>' : '';
+    return '<button type="button" data-fx-home-card onclick="GMTFx.openPanel()" style="all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;background:#fff;border:1.5px solid #e5e7eb;border-radius:16px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)" aria-label="سعر الصرف — فتح لوحة الصرف">' +
+      '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
+        '<div style="flex:1;min-width:150px"><div style="font-size:12px;font-weight:800;color:#5b6472">💱 سعر الصرف المعتمد</div>' +
+          '<div style="font-size:26px;font-weight:900;color:#0f1219;line-height:1.25" dir="ltr">1$ = <span data-fx-home-rate>' + esc(Number(r).toLocaleString('en-US')) + '</span> S.P</div></div>' +
+        '<div style="min-width:130px"><div style="font-size:12px;font-weight:800;color:#5b6472">السوق' + (mv.last != null ? ': <b dir="ltr" style="color:#0f1219">' + esc(Number(mv.last).toLocaleString('en-US')) + '</b>' : '') + '</div>' +
+          '<div data-fx-home-move style="font-size:15px">' + dirTxt + '</div>' + (when ? '<div style="font-size:11px;color:#64748b">آخر قراءة: ' + esc(when) + '</div>' : '') + '</div>' +
+        '<div data-fx-home-spark>' + spark(reads.map(function (x) { return Number(x.raw); })) + '</div>' +
+      '</div>' + pend + '</button>';
+  }
+  function homeCard() { return isAdmin() ? '<section data-fx-home aria-label="سعر الصرف">' + homeCardHTML() + '</section>' : ''; }
+  function paintHome() { var els = doc.querySelectorAll('[data-fx-home]'); for (var i = 0; i < els.length; i++) els[i].innerHTML = homeCardHTML(); }
+  doc.addEventListener('gmt-fx-change', paintHome);
+  setInterval(function () { if (doc.querySelector('[data-fx-home]') && doc.visibilityState === 'visible') load().then(paintHome).catch(function () {}); }, 600000);
+  /* (المالك seq 2078) «الفواتير اللي بتنحط فوراً يقلي كم بتساوي بالدولار إذا كانت ليرة سوري»:
+     أيّ خانة مبلغ عليها data-fx-usd-hint="<محدّد خانة العملة>" (واختياري data-fx-rate-from="<محدّد خانة السعر>")
+     ⇐ تحتها سطر حيّ «≈ $X» لما العملة ليرة — بسعر الخانة إذا انكتب، وإلا بسعر الإدارة. */
+  function usdHint(inp) {
+    try {
+      var curSel = inp.getAttribute('data-fx-usd-hint'), curEl = curSel ? doc.querySelector(curSel) : null;
+      var cur = String(curEl ? curEl.value : (inp.getAttribute('data-fx-cur') || 'syp')).toLowerCase();
+      var rSel = inp.getAttribute('data-fx-rate-from'), rEl = rSel ? doc.querySelector(rSel) : null;
+      var rate = (rEl && Number(rEl.value) > 0) ? Number(rEl.value) : (state.rate || g.GMT_DEFAULT_RATE || 140);
+      var amt = Number(inp.value) || 0, out = inp.nextElementSibling && inp.nextElementSibling.hasAttribute('data-fx-usd-out') ? inp.nextElementSibling : null;
+      if (!out) { out = doc.createElement('div'); out.setAttribute('data-fx-usd-out', ''); out.style.cssText = 'font-size:12.5px;font-weight:900;color:#0f766e;margin-top:4px;direction:rtl'; inp.insertAdjacentElement('afterend', out); }
+      out.textContent = (cur === 'syp' && amt > 0) ? '≈ $' + (Math.round(amt / rate * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' بالدولار' : '';
+    } catch (_) {}
+  }
+  doc.addEventListener('input', function (e) { var t = e.target; if (!t || !t.closest) return; if (t.hasAttribute && t.hasAttribute('data-fx-usd-hint')) usdHint(t); else { var all = doc.querySelectorAll('[data-fx-usd-hint]'); for (var i = 0; i < all.length; i++) { var sel = all[i].getAttribute('data-fx-usd-hint'), rs = all[i].getAttribute('data-fx-rate-from'); if ((sel && t.matches(sel)) || (rs && t.matches(rs))) usdHint(all[i]); } } }, true);
+  doc.addEventListener('change', function (e) { var t = e.target; if (!t || !t.matches) return; var all = doc.querySelectorAll('[data-fx-usd-hint]'); for (var i = 0; i < all.length; i++) { var sel = all[i].getAttribute('data-fx-usd-hint'); if (sel && t.matches(sel)) usdHint(all[i]); } }, true);
   function mountChip() {
     if (chip || !doc.body || !isAdmin() || !/(^|\/)(home\.html)?$/.test(location.pathname.replace(/index\.html$/, 'home.html'))) return;
     chip = doc.createElement('button'); chip.type = 'button'; chip.id = 'gmt-fx-chip'; chip.setAttribute('data-keep-fab', '1');
@@ -315,5 +364,5 @@
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', function () { setTimeout(mountChip, 700); }); else setTimeout(mountChip, 700);
 
-  g.GMTFx = { rate: function () { return state.rate || g.GMT_DEFAULT_RATE || 140; }, state: function () { return state; }, ready: ready, load: load, openPanel: openPanel, sypOf: sypOf, rateAt: rateAt, rateFor: rateFor, units: loadUnits, disp: disp, setDisp: setDisp, money: money, toggleHTML: toggleHTML, paintToggle: paintToggle, MIN: MIN, MAX: MAX, _parse: parseNum };
+  g.GMTFx = { rate: function () { return state.rate || g.GMT_DEFAULT_RATE || 140; }, state: function () { return state; }, ready: ready, load: load, openPanel: openPanel, homeCard: homeCard, usdHint: usdHint, sypOf: sypOf, rateAt: rateAt, rateFor: rateFor, units: loadUnits, disp: disp, setDisp: setDisp, money: money, toggleHTML: toggleHTML, paintToggle: paintToggle, MIN: MIN, MAX: MAX, _parse: parseNum };
 })(window);

@@ -612,7 +612,9 @@ a.btn{text-decoration:none}
     /* (HOME · B1981 «انت ادرس الواجهة للعادي وللأدمن») الترتيب من الاستعمال الفعلي (docs/studies/HOME-D03.md): الأدمن ⇐ «ينتظرك الآن» ثمّ الأرقام ثمّ الإجراءات؛
        الموظّف ⇐ الإجراءات (فاتورة/أوردر/مصروف) أوّلاً ثمّ أرقام نقطته. «الفرع الأكثر مبيعاً» (معلومة) وعقل النظام بعدهم. */
     var waitSec = '<div id="pend-slot"></div><section class="wait" id="wait-slot" aria-label="ينتظرك الآن"></section>' + (A() ? '<section class="wait" id="dist-slot" aria-label="توزيع المخزون"></section>' : '');
-    var top3 = A() ? waitSec + kpis() + qaRow() : qaRow() + kpis() + waitSec;
+    /* (المالك seq 2078) سعر الصرف وصعوده ونزوله — مكان مباشر أعلى الرئيسية للأدمن (gmt-fx.js) */
+    var fxCard = (A() && window.GMTFx && GMTFx.homeCard) ? GMTFx.homeCard() : '';
+    var top3 = A() ? fxCard + waitSec + kpis() + qaRow() : qaRow() + kpis() + waitSec;
     return top3 + hero() + brainEntry + usedRow() +
       '<div class="notes-slot"><div id="dev-slot"></div>' + wn + '</div>' +
       '<div class="row wr" style="margin-bottom:10px"><h3 style="margin:0">' + (A() ? 'كل أدواتك' : 'أدواتي') + '</h3><span class="sp"></span>' +
