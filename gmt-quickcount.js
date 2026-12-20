@@ -141,9 +141,12 @@
         count: adm ? '<a href="inventory.html?basket=1" style="text-decoration:none"><button type="button" style="width:100%">🧮 قارن مع المخزون وأنشئ تسوية</button></a>' : '',
         transfer: adm ? '<a href="inventory.html?transfer=1&basket=1" style="text-decoration:none"><button type="button" style="width:100%">🔁 حوّل لفاتورة نقل</button></a>' : '',
         sale: adm ? '<a href="pos.html?go=basket" style="text-decoration:none"><button type="button" style="width:100%">🧾 حوّل لفاتورة مبيع</button></a>' : '',
+        cust_m: '<button type="button" data-act="cust_m" class="pri">🔧 سلّم للصيانة (بتطلع من المخزون لحدّ ما ترجع)</button>',
+        cust_c: '<button type="button" data-act="cust_c" class="pri">🤝 سلّم أمانة عند حدا</button>',
+        cust_list: '<button type="button" data-act="cust_list">📋 العهدات المفتوحة</button>',
         ret: adm ? '<a href="pos.html?go=basket&as=return" style="text-decoration:none"><button type="button" style="width:100%">↩️ مرتجع على فاتورة المبيع</button></a>' : ''
       };
-      var ORD = { count: ['count', 'submit', 'export', 'save'], transfer: ['transfer', 'export', 'save'], sale: ['sale', 'export', 'save'], 'return': ['ret', 'export', 'save'] }[m.purpose] || ['export', 'save', 'submit'];
+      var ORD = { count: ['count', 'submit', 'export', 'save'], transfer: ['transfer', 'export', 'save'], sale: ['sale', 'export', 'save'], 'return': ['ret', 'export', 'save'], maintenance: ['cust_m', 'export', 'save', 'cust_list'], deposit: ['cust_c', 'export', 'save', 'cust_list'] }[m.purpose] || ['export', 'save', 'submit'];
       var rest = ['export', 'save', 'submit', 'count', 'transfer', 'sale'].filter(function (k) { return ORD.indexOf(k) < 0; });
       if (m.purpose !== 'count') rest = rest.filter(function (k) { return k !== 'submit'; });
       box.innerHTML = '<div style="font-weight:900;margin-bottom:6px">' + (m.purpose ? 'الغرض: ' + esc(F.PURPOSES[m.purpose]) + ' · ' : '') + B.items().length + ' صنف — شو بدّك تعمل فيها؟</div>' +
@@ -189,9 +192,23 @@
       else if (act === 'export') await doExport();
       else if (act === 'import') $('file').click();
       else if (act === 'submit') await doSubmit(b);
+      else if (/^cust_/.test(act || '')) await custody(act);
     });
     $('file').addEventListener('change', async function () { var f = this.files && this.files[0]; this.value = ''; if (f) await doImport(f); });
 
+    /* (INV-F36e · المالك seq 2089/2090) صيانة · أمانة ⇒ عهدة (القطع بتطلع من مخزون الفرع لحدّ ما ترجع/تنباع) */
+    function needCustody() {
+      if (g.GMTCustody) return Promise.resolve();
+      return new Promise(function (res, rej) { var sc = doc.createElement('script'); sc.src = 'gmt-custody.js?v=20261220a1'; sc.onload = function () { res(); }; sc.onerror = function () { rej(new Error('تعذّر تحميل «العهدة»')); }; doc.head.appendChild(sc); });
+    }
+    async function custody(act) {
+      try {
+        await needCustody();
+        if (act === 'cust_list') return g.GMTCustody.openPanel();
+        var r = await g.GMTCustody.fromBasket(act === 'cust_m' ? 'maintenance' : 'consign');
+        if (r) { render(); var bx = $('acts'); if (bx) bx.style.display = 'none'; say('✅ ' + r.rec.no + ' — القطع طلعت من المخزون وانسجّلت على ' + esc(r.rec.holder_name)); }
+      } catch (e) { say('تعذّر: ' + esc(e.message), 'bad'); }
+    }
     async function doSave() {
       if (!B.items().length) { say('السلّة فارغة', 'warn'); return; }
       var name = B.meta().name || $('name').value.trim();
@@ -281,6 +298,7 @@
         '<div style="margin:10px 0;padding:8px 10px;background:#f6f7f9;border-radius:10px">في سلّتك الآن: <b>' + (Number(it.qty) || 0) + '</b>' + (it.note ? ' — ' + esc(it.note) : '') + '</div>' +
         '<table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="background:#f0f1f4"><th style="padding:6px 8px;text-align:right">المكان</th><th>المخزون</th><th>في الطريق</th></tr></thead><tbody>' + rows + '</tbody></table>' +
         (extra.length ? '<div style="margin-top:6px;font-size:13px;color:#b45309">في الطريق خارج الفروع: ' + extra.map(function (k) { return esc(k) + ' ' + Number(tr[k]); }).join(' · ') + '</div>' : '') +
+        '<div data-qc-cust></div>' +
         '<button type="button" data-qc-moves style="width:100%;margin-top:12px;background:#0f1219;color:#fff">📜 شو انباع منه · شو انشرى وكيف · النقل والمرتجع</button>' +
         '<div class="row" style="margin-top:12px"><a href="' + base + 'det" target="_blank" rel="noopener" style="text-decoration:none"><button style="width:100%">التفاصيل</button></a>' +
         '<a href="' + base + 'mov" target="_blank" rel="noopener" style="text-decoration:none"><button style="width:100%">الحركة والفواتير</button></a>' +
@@ -289,6 +307,7 @@
       if (g.GMTModal) {
         var M = g.GMTModal.open({ title: 'بطاقة المنتج', body: body, size: 'md', footer: [{ text: 'إغلاق', kind: 'ghost' }] });
         /* (seq 2088) حركة المنتج بنفس الصفحة: مبيع · شراء (من مين وبكم) · نقل · مرتجع · جرد — قراءة فقط */
+        if (M && M.body) needCustody().then(function () { return g.GMTCustody.summary(it.pid); }).then(function (cs) { var el = M.body.querySelector('[data-qc-cust]'); if (el) el.innerHTML = g.GMTCustody.summaryHTML(cs); }).catch(function () {});
         if (M && M.body) M.body.addEventListener('click', function (e) { if (!(e.target.closest && e.target.closest('[data-qc-moves]'))) return; openMoves(String(it.pid), bc, p.name || it.name || ''); });
       }
       else toast('مكوّن النوافذ لم يُحمَّل', 'error');

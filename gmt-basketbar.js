@@ -11,7 +11,7 @@
   if (g.GMTBasketBar) return;
   var doc = g.document, ready = false, prodsP = null, camOn = null;
   var PURPOSES = { count: 'جرد', transfer: 'نقل', sale: 'بيع', maintenance: 'صيانة', deposit: 'إيداع', 'return': 'مرتجعات', shortage: 'نواقص' };
-  var LIBS = { GMTBasketStore: ['gmt-basketstore.js', '20261219a1'], GMTBasketFile: ['gmt-basketfile.js', '20261219a1'], GMTLazyLib: ['gmt-lazylib.js', '20261212a97b'], GMTScan: ['gmt-scan.js', '20261212a91'], GMTProdMoves: ['gmt-prodmoves.js', '20261212a99'] };
+  var LIBS = { GMTBasketStore: ['gmt-basketstore.js', '20261219a1'], GMTBasketFile: ['gmt-basketfile.js', '20261219a1'], GMTLazyLib: ['gmt-lazylib.js', '20261212a97b'], GMTScan: ['gmt-scan.js', '20261212a91'], GMTProdMoves: ['gmt-prodmoves.js', '20261212a99'], GMTCustody: ['gmt-custody.js', '20261220a1'] };
   function isAdmin() { try { return !!(g.GMTRole && g.GMTRole.isAdmin && g.GMTRole.isAdmin()); } catch (_) { return false; } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function sound(k) { try { if (g.GMTSound) g.GMTSound.play(k); } catch (_) {} try { if (k === 'scan' && navigator.vibrate) navigator.vibrate(40); } catch (_) {} }
@@ -142,9 +142,11 @@
         '<table data-bb-stock style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:#f0f1f4"><th style="padding:5px 8px;text-align:right">المكان</th><th>المخزون</th><th>في الطريق</th></tr></thead><tbody>' + rows +
         '<tr style="border-top:2px solid #e2e8f0;font-weight:900"><td style="padding:5px 8px">المجموع</td><td style="text-align:center">' + tot + '</td><td style="text-align:center;color:#b45309">' + (totT || '—') + '</td></tr></tbody></table>' +
         (extra.length ? '<div style="margin-top:6px;font-size:12px;color:#b45309">في الطريق (شحن/مستودعات خارجية): ' + extra.map(function (k) { return esc(k) + ' ' + Number(tr[k]); }).join(' · ') + '</div>' : '') +
+        '<div data-bb-cust></div>' +
         '<button type="button" data-bb-moves="' + esc(p.id) + '" data-bc="' + esc(p.barcode || '') + '" data-nm="' + esc(p.name || '') + '" style="' + WB + ';width:100%;margin-top:10px;background:#0f1219;color:#fff;font-size:13px">📜 شو انباع منه · شو انشرى وكيف · النقل والمرتجع (هون بلا ما تطلع)</button>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' + L('det', '📄 التفاصيل') + L('mov', '🧾 الحركة والفواتير (مبيع/شراء)') + L('edit', '⚙️ الإعدادات والتعديل') + '</div>' +
         '<div style="margin-top:6px;font-size:11px;color:#64748b">بتنفتح بتبويب جديد — السلّة محفوظة وما بتضيع.</div></div>';
+      need('GMTCustody').then(function () { return g.GMTCustody.summary(p.id); }).then(function (cs) { var el = ov && ov.querySelector('[data-bb-cust]'); if (el) el.innerHTML = g.GMTCustody.summaryHTML(cs); }).catch(function () {});
     } catch (e) { if (view === 'card' && ov) box.innerHTML = back + '<div style="padding:12px 2px;color:#b91c1c;font-weight:700">تعذّر تحميل البطاقة: ' + esc(e.message) + '</div>'; }
   }
 
@@ -222,14 +224,17 @@
     transfer: ['🚚 إنشاء نقل', 'فاتورة نقل بين الفروع معبّاية بالسلّة'],
     sale: ['🛒 مبيع', 'سلّة البيع بنقطة البيع'],
     ret: ['↩️ مرتجع على فاتورته', 'نقطة البيع: بتختار فاتورة المبيع ⇐ المرتجع معبّى بالسلّة'],
+    cust_m: ['🔧 سلّم للصيانة', 'القطع بتطلع من مخزون الفرع لحدّ ما ترجع (مع كلفة الصيانة)'],
+    cust_c: ['🤝 سلّم أمانة عند حدا', 'بتطلع من المخزون لحدّ ما ترجع أو تنباع ⇐ فاتورة'],
+    cust_list: ['📋 العهدات المفتوحة', 'شو برّا بالصيانة والأمانة — رجوع/بيع'],
     save: ['💾 حفظ لكمّل بعدين', 'بتلاقيها بـ📂 سلالي'],
     wa: ['💬 واتساب', 'القائمة كنصّ'], labels: ['🏷️ ملصقات', 'طباعة باركود بالكمّيات']
   };
-  var ORDER = { count: ['count', 'device', 'export', 'save'], transfer: ['transfer', 'export', 'save'], sale: ['sale', 'export', 'save'], 'return': ['ret', 'export', 'save', 'wa'], shortage: ['export', 'wa', 'save'], maintenance: ['export', 'wa', 'save'], deposit: ['export', 'save', 'wa'] };
+  var ORDER = { count: ['count', 'device', 'export', 'save'], transfer: ['transfer', 'export', 'save'], sale: ['sale', 'export', 'save'], 'return': ['ret', 'export', 'save', 'wa'], shortage: ['export', 'wa', 'save'], maintenance: ['cust_m', 'export', 'wa', 'save'], deposit: ['cust_c', 'export', 'save', 'wa'] };
   function actionsView() {
     var B = g.GMTBasket; if (!B.count()) { say('السلّة فاضية — امسح أوّلاً', 'warn'); return; }
     hideQty(); view = 'actions'; var m = B.meta(), first = ORDER[m.purpose] || ['export', 'count', 'transfer', 'sale'];
-    var all = first.concat(Object.keys(ACT).filter(function (k) { return first.indexOf(k) < 0 && (k !== 'ret' || m.purpose === 'return'); }));
+    var all = first.concat(Object.keys(ACT).filter(function (k) { return first.indexOf(k) < 0 && (k !== 'ret' || m.purpose === 'return') && (k !== 'cust_m' || m.purpose === 'maintenance') && (k !== 'cust_c' || m.purpose === 'deposit'); }));
     var href = { count: DEST.count[0], device: DEST.device[0], transfer: DEST.transfer[0], sale: DEST.sale[0], ret: DEST.ret[0] };
     ov.querySelector('[data-bb-list]').innerHTML = '<button type="button" data-bb-back style="' + WB + '">→ رجوع للسلّة</button>' +
       '<div style="margin:8px 0 4px;font-weight:900">' + (m.purpose ? 'الغرض: ' + PURPOSES[m.purpose] + ' · ' : '') + B.items().length + ' صنف · ' + B.count() + ' قطعة</div>' +
@@ -291,6 +296,11 @@
       if (t.closest('[data-bb-qty-ok]')) { confirmQty(); return; }
       if ((d = t.closest('[data-bb-ppick]'))) { B.setMeta({ purpose: d.getAttribute('data-bb-ppick') }); syncMeta(); say('الغرض: ' + PURPOSES[d.getAttribute('data-bb-ppick')] + ' — امسح هلّق (📷 أو السكانر أو يدوي)'); return; }
       if (t.closest('[data-bb-done]')) { actionsView(); return; }
+      if ((d = t.closest('[data-bb-act]')) && /^cust_/.test(d.getAttribute('data-bb-act'))) {   /* (INV-F36e) العهدة: صيانة · أمانة */
+        var ck = d.getAttribute('data-bb-act');
+        need('GMTCustody').then(function () { if (ck === 'cust_list') { close(); return g.GMTCustody.openPanel(); } return g.GMTCustody.fromBasket(ck === 'cust_m' ? 'maintenance' : 'consign').then(function (r) { if (r) { close(); } }); }).catch(function (er) { say('تعذّر: ' + er.message, 'bad'); });
+        return;
+      }
       if ((d = t.closest('[data-bb-act]'))) { var k = d.getAttribute('data-bb-act'); if (k === 'export') doExport(); else if (k === 'save') save(); else if (k === 'labels') labels(); else if (k === 'wa') { var w0 = listText(); if (w0) { try { g.open('https://wa.me/?text=' + encodeURIComponent('🧺 قائمة مسح:\n' + w0), '_blank'); } catch (_) {} } } return; }
       if ((d = t.closest('[data-bb-dest]'))) { B.setMeta({ name: ov.querySelector('[data-bb-name]').value }); if (!B.count()) { e.preventDefault(); say('السلّة فاضية — امسح أوّلاً', 'warn'); } return; }
       if ((d = t.closest('[data-bb-card]'))) { card(d.getAttribute('data-bb-card')); return; }
