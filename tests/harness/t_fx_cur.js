@@ -15,7 +15,7 @@ const GUEST = `try{ if(!sessionStorage.__g){sessionStorage.__g=1; localStorage.r
   const big = await sp.evaluate(() => { const b = document.querySelector('[data-store-cur="syp"]'); const r = b && b.getBoundingClientRect(); return r ? { h: Math.round(r.height), vis: r.width > 0 } : null; });
   ok(big && big.vis && big.h >= 40, 'المتجر: زرّ العملة ظاهر وكبير (ارتفاع ≥ 40): ' + JSON.stringify(big));
   const usdTxt = await sp.evaluate(() => (document.body.innerText.match(/.{0,12}100\.99.{0,12}/g) || []).slice(0, 3));
-  ok(usdTxt.some(t => /\$\s?100\.99|100\.99\s?\$/.test(t)), 'المتجر بالدولار: $100.99 (قاعدة السنت القديمة TASK-0339) ' + JSON.stringify(usdTxt));
+  ok(usdTxt.some(t => /\$\s?100\.99|100\.99\s?\$/.test(t)), 'المتجر بالدولار: بيعرض $100.99 (السنت للعرض بس · seq 2077) ' + JSON.stringify(usdTxt));
   await sp.evaluate(() => GMTFx.units());
   await sp.evaluate(() => document.querySelector('[data-store-cur="syp"]').click()); await sp.waitForTimeout(700);
   ok(await sp.evaluate(() => /14,140 S\.P/.test(document.body.innerText) && !/\$\s?100\.99/.test(document.body.innerText)), 'كبسة S.P ⇒ «14,140 S.P» (101×140 مجبور لأقرب 10 حسب المنتج)');
@@ -25,7 +25,7 @@ const GUEST = `try{ if(!sessionStorage.__g){sessionStorage.__g=1; localStorage.r
   ok(/28,280 S\.P/.test(cart.sub), 'السلّة بالليرة: المجموع 28,280 S.P (قطعتين): ' + JSON.stringify(cart));
   await sp.evaluate(() => submitOrder('زبون العملة', '0933777111', 'حلب', '', 'cod')); await sp.waitForTimeout(2500);
   const ord = ((await H.call('/__dump', undefined, 'GET')).gmt_orders || []).find(o => o.name === 'زبون العملة');
-  ok(ord && Math.abs(Number(ord.price) - 203.98) < 0.01, 'الطلب انحفظ بالدولار 2×100.99 + رسم 2 = 203.98$ (العرض بس بالليرة): ' + (ord && ord.price));
+  ok(ord && Math.abs(Number(ord.price) - 204) < 0.01, 'الطلب انحفظ بالسعر الحقيقي 2×101 + رسم 2 = 204$ (السنت للعرض بس) (العرض بس بالليرة): ' + (ord && ord.price));
   await st.browser.close();
   /* ── نقطة البيع ── */
   const { browser, pg } = await H.open('pos.html', { init: H.STAFF_INIT, w: 1366, h: 900, mobile: false, wait: 7000 });

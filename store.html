@@ -1780,9 +1780,13 @@ function storeRate() { return Number(window.GMTFx && GMTFx.rate && GMTFx.rate())
 function sm(v, pid) {
   v = Number(v) || 0;
   if (storeCur() === 'syp') { const n = (pid && window.GMTFx && GMTFx.sypOf) ? GMTFx.sypOf(v, pid, storeRate()) : Math.round(v * storeRate()); return n.toLocaleString('en-US') + ' S.P'; }
-  return v.toFixed(2) + ' ' + CONFIG.CURRENCY;
+  return (pid ? centShow(v) : v).toFixed(2) + ' ' + CONFIG.CURRENCY;
 }
-function smP(v, pid) { return storeCur() === 'syp' ? sm(v, pid) : CONFIG.CURRENCY + (Number(v) || 0).toFixed(2); }
+function smP(v, pid) { return storeCur() === 'syp' ? sm(v, pid) : CONFIG.CURRENCY + (pid ? centShow(v) : (Number(v) || 0)).toFixed(2); }
+/* (ACC-D14 · المالك seq 2077 «نعم تماماً هي فقط عرض») قاعدة السنت (TASK-0339) **للعرض بس** على سعر المنتج الواحد بالدولار —
+   السعر المحفوظ والسلّة والطلب والمجاميع بالسعر الحقيقي (101 ⇐ بينعرض 100.99 وبينحسب 101) */
+function centShow(v) { v = Number(v) || 0; return window.GMTPrice ? Number(GMTPrice.charm(v)) || v : v; }
+function smU(v, pid) { return storeCur() === 'syp' ? sm(v, pid) : CONFIG.CURRENCY + centShow(v).toFixed(2); }
 /* مجموع السلّة بالليرة = مجموع أسعار القطع المجبورة (متل نقطة البيع) */
 function sypCartSub() { return (store.cart || []).reduce((t, i) => t + ((window.GMTFx && GMTFx.sypOf) ? GMTFx.sypOf(parseFloat(i.price || 0), i.inv_id || i.id, storeRate()) : Math.round(parseFloat(i.price || 0) * storeRate())) * (i.qty || 1), 0); }
 function smSub(usd) { return storeCur() === 'syp' ? sypCartSub().toLocaleString('en-US') + ' S.P' : sm(usd); }
@@ -1954,7 +1958,7 @@ function showInvoice({orderId,name,phone,address,notes,payment,items,subtotal,to
             <div style="flex:1;min-width:0;">
                 <div style="font-size:13px;font-weight:600;color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(item.name)}</div>
                 ${vs?`<div style="font-size:11px;color:#5b6472;margin-top:1px;">${vs}</div>`:''}
-                <div style="font-size:11px;color:#5b6472;margin-top:2px;">الكمية: ${item.qty} × ${sm(parseFloat(item.price||0))}</div>
+                <div style="font-size:11px;color:#5b6472;margin-top:2px;">الكمية: ${item.qty} × ${smU(parseFloat(item.price||0))}</div>
             </div>
             <div style="font-size:14px;font-weight:700;color:#D5001C;flex-shrink:0;">${sm(lineTotal)}</div>
         </div>`;
@@ -2843,7 +2847,7 @@ function openProductModal(productId, opt){
     { const _t=document.getElementById('pm-title'); if(_t)_t.textContent=prod.name||''; }
     const priceEl=document.getElementById('product-modal-price');
     const base=parseFloat(prod.price||0);
-    priceEl.textContent= base>0 ? `${smP(base)}` : 'السعر عند الطلب';   /* (المالك seq 262) */
+    priceEl.textContent= base>0 ? `${smU(base)}` : 'السعر عند الطلب';   /* (المالك seq 262) */
     priceEl.dataset.basePrice=base; delete priceEl.dataset.selectedPrice;
     /* (seq B1316) «على الطريق» و«مخزون قليل» انشالوا من صفحة المنتج (المالك) */
     { const _o=gmtProdOffer(prod); let oe=document.getElementById('pm-oldprice'); if(!oe){ oe=document.createElement('s'); oe.id='pm-oldprice'; priceEl.insertAdjacentElement('afterend',oe); } oe.textContent=_o?`${smP(_o.old)}`:''; oe.style.display=_o?'':'none'; }
@@ -2928,7 +2932,7 @@ function _renderComplements(prod){
     _pmcSel=new Set(); w.classList.remove('hidden'); const row=w.querySelector('.pmc-row'); row.innerHTML='';
     const e=(window.GMTUtil&&GMTUtil.esc)?GMTUtil.esc:(x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
     list.forEach(p=>{ const b=document.createElement('button'); b.type='button'; b.className='pmc'; b.dataset.id=p.id;
-        b.innerHTML=`<span class="ck">✓</span><div class="im">${(p.images||[])[0]?`<img ${gmtThumbAttrs(p.images[0])} alt="">`:''}</div><div class="tx"><div class="nm">${e(p.short_name||p.name)}</div><div class="pr">${smP(parseFloat(p.price))}</div></div>`;
+        b.innerHTML=`<span class="ck">✓</span><div class="im">${(p.images||[])[0]?`<img ${gmtThumbAttrs(p.images[0])} alt="">`:''}</div><div class="tx"><div class="nm">${e(p.short_name||p.name)}</div><div class="pr">${smU(parseFloat(p.price))}</div></div>`;
         b.onclick=()=>{ if(_pmcSel.has(p.id))_pmcSel.delete(p.id); else _pmcSel.add(p.id); b.classList.toggle('on',_pmcSel.has(p.id)); _pmcBtn(); };
         row.appendChild(b); });
     _pmcBtn();
@@ -3026,7 +3030,7 @@ function _renderSimilarProducts(prod){
         </div>
         <div style="padding:8px;">
             <div style="font-size:11.5px;font-weight:600;color:#111;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${escHtml(sp.name)}</div>
-            <div style="font-size:13px;font-weight:700;color:#D5001C;margin-top:4px;">${smP(parseFloat(sp.price||0))}</div>
+            <div style="font-size:13px;font-weight:700;color:#D5001C;margin-top:4px;">${smU(parseFloat(sp.price||0))}</div>
         </div>`;
         card.onclick = ()=>{ closeModal('product-modal'); setTimeout(()=>openProductModal(sp.id),380); };
         row.appendChild(card);
@@ -3075,7 +3079,7 @@ function _renderVariants(prod){
         if(opt.affectsPrice){
             (opt.values||[]).forEach((v,vi)=>{
                 const b=document.createElement('button'); b.className='px-3 py-1.5 text-xs rounded-[8px] border border-gray-200 bg-light text-dark transition-colors';
-                b.textContent= parseFloat(v.price||0)>0 ? `${v.name} — ${smP(parseFloat(v.price||0))}` : v.name;   /* (seq 262) بلا «$0.00» */ if(v.barcode)b.dataset.variantBarcode=v.barcode;   /* (TASK-0318 · المالك seq 497) اسمٌ للسلّة/الطلب غير المعروض: الخيار الأساسي «Canon 700D» يظهر بلا ذكر «بودي» لكنّه يُسجَّل في الطلب «بودي أونلي» */ if(v.cart_name)b.dataset.cartName=v.cart_name;   /* و«selectedPrice» ليُسجَّل الخيار (الاسم/السعر/الباركود) في السلّة والطلب — بدونه كان خيارٌ يؤثّر على السعر يُحتسب ولا يُكتب في الطلب */ b.dataset.selectedPrice=String(v.price||0);
+                b.textContent= parseFloat(v.price||0)>0 ? `${v.name} — ${smU(parseFloat(v.price||0))}` : v.name;   /* (seq 262) بلا «$0.00» */ if(v.barcode)b.dataset.variantBarcode=v.barcode;   /* (TASK-0318 · المالك seq 497) اسمٌ للسلّة/الطلب غير المعروض: الخيار الأساسي «Canon 700D» يظهر بلا ذكر «بودي» لكنّه يُسجَّل في الطلب «بودي أونلي» */ if(v.cart_name)b.dataset.cartName=v.cart_name;   /* و«selectedPrice» ليُسجَّل الخيار (الاسم/السعر/الباركود) في السلّة والطلب — بدونه كان خيارٌ يؤثّر على السعر يُحتسب ولا يُكتب في الطلب */ b.dataset.selectedPrice=String(v.price||0);
                 b.onclick=function(){ bd.querySelectorAll('button').forEach(x=>{x.classList.remove('border-primary','bg-red-50','text-primary');x.classList.add('border-gray-200','bg-light','text-dark');}); this.classList.remove('border-gray-200','bg-light','text-dark'); this.classList.add('border-primary','bg-red-50','text-primary'); const pe=document.getElementById('product-modal-price'); const up=parseFloat(v.price||0); pe.textContent= up>0 ? `${smP((up*(_pmQty||1)))}` : 'السعر عند الطلب'; pe.dataset.selectedPrice=v.price; if(v.image)_applyVariantImage(v.image); _pmVariantInfo(prod, v); };
                 /* (المالك seq 281) «أوّل ما تُفتح صفحة المنتج بيكون عارض كل شيء متوافق … عند التحديد بتتغيّر» ⇒ الخيار المطلوب (required) لا يُختار تلقائياً
                    (يبقى التوافق كلّه ظاهراً حتى يختار الزبون، ولا يدخل السلّة قبل الاختيار)؛ إلا إن طُلب خيارٌ بعينه في الرابط/البحث */
@@ -3893,10 +3897,8 @@ function _gmtCentOff(v){ return window.GMTPrice ? GMTPrice.charm(v) : v; }
 function _gmtCentProd(p){
     if(!p||typeof p!=='object') return p;
     let x=p;
-    if(p.price!=null&&p.price!==''){ const np=_gmtCentOff(p.price); if(np!==p.price&&Number(np)!==Number(p.price)) x=Object.assign({},x,{price:np}); }
-    if(Array.isArray(p.options)&&p.options.some(o=>o&&Array.isArray(o.values)&&o.values.some(v=>v&&typeof v==='object'&&v.price!=null))){
-        x=Object.assign({},x,{options:p.options.map(o=>(o&&Array.isArray(o.values))?Object.assign({},o,{values:o.values.map(v=>(v&&typeof v==='object'&&v.price!=null&&v.price!=='')?Object.assign({},v,{price:_gmtCentOff(v.price)}):v)}):o)});
-    }
+    /* (seq 2077) السعر نفسه ما بيتغيّر — السنت للعرض بس (centShow/smU) */
+    /* خيارات القيم كمان بسعرها الحقيقي */
     return x;
 }
 function _gmtVisible(rec){
@@ -3923,7 +3925,7 @@ function _invOverlay(prods){
         /* القائمة بخيارات (بطارية · طقم …): سعرها «ابتداءً من» أدنى خيار وكمّيتها من خياراتها ⇒ لا تُمسّ */
         if (Array.isArray(p.options) && p.options.length) return p;
         const x = Object.assign({}, p);
-        if (iv.p > 0) x.price = window.GMTPrice ? GMTPrice.charm(iv.p) : iv.p;
+        if (iv.p > 0) x.price = iv.p;   /* (seq 2077) السعر الحقيقي — السنت للعرض بس */
         x.stock = iv.q;
         return x;
     });
