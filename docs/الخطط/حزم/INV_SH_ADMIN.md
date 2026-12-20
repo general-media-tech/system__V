@@ -512,6 +512,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 # حزمة B — المكوّنات المشتركة (SH)
 
 ### SH-X01 — اختبار فكّ قفل الصوت (SH-D10a)
+- منجز: ✅ مطابق SH-D10a/SH-D10b/SH-D15 (حزمة 0046/0055 متحقّقة A 20 ك1 · t_sound_unlock 14 · t_no_emoji_icons 36)
 
 **كلام المالك (SH-D10):** الصوت ما بيطلع بصفحات الزبائن لأنّ المتصفّح بيقفله لحدّ أوّل لمسة — بدّي نتأكّد إنّه بينفكّ.
 
@@ -538,6 +539,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 ---
 
 ### SH-X02 — شريط تفعيل الصوت بلا إيموجي (SH-D10b)
+- منجز: ✅ مطابق SH-D10a/SH-D10b/SH-D15 (حزمة 0046/0055 متحقّقة A 20 ك1 · t_sound_unlock 14 · t_no_emoji_icons 36)
 
 **كلام المالك:** صفحات الزبائن بلا إيموجي.
 
@@ -559,6 +561,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 ---
 
 ### SH-X03 — حارس إيموجي صفحات الزبائن (SH-D15)
+- منجز: ✅ مطابق SH-D10a/SH-D10b/SH-D15 (حزمة 0046/0055 متحقّقة A 20 ك1 · t_sound_unlock 14 · t_no_emoji_icons 36)
 
 **كلام المالك:** قاعدة المشروع (P15 بـ`t_owner_patterns.js`): ما بدّي إيموجي بصفحات الزبائن.
 
@@ -580,6 +583,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 ---
 
 ### SH-X04 — إزالة إيموجي store + track_order + guarantee
+- منجز: ✅ GMT-PKG-0046/0055 (متحقّق A 20 ك1 · اختباراته خضر)
 
 **كلام المالك:** صفحات الزبائن فصحى وبلا إيموجي.
 
@@ -608,6 +612,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 ---
 
 ### SH-X05 — إزالة إيموجي search + site + hiring
+- منجز: ✅ GMT-PKG-0046/0055 (متحقّق A 20 ك1 · اختباراته خضر)
 
 **الملفّات (تعديل):** `search.html` · `site.html` · `hiring.html` (+ `t_no_emoji_icons.js` لسقف 0)
 **للقراءة بس:** `gmt-icons.js`
@@ -624,6 +629,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 ---
 
 ### SH-X06 — اختبار النوافذ على الشاشات الصغيرة (تقرير فقط)
+- منجز: ✅ GMT-PKG-0046/0055 (متحقّق A 20 ك1 · اختباراته خضر)
 
 **كلام المالك:** الموبايل واللابتوب لازم يشتغلوا بدون تمرير أفقي ولا أزرار مخفيّة.
 
@@ -651,6 +657,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 ---
 
 ### SH-X07 — `data-gmt-modal` لـgmt-browser و gmt-phomemo
+- منجز: ✅ GMT-PKG-0046/0055 (متحقّق A 20 ك1 · اختباراته خضر)
 
 **كلام المالك (SH-F17 · قاعدة دستور الأداة الجديدة):** أيّ نافذة ملء الشاشة لازم تنغلق بزرّ الرجوع (`GMTBack`).
 
@@ -682,6 +689,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 ---
 
 ### SH-X08 — `data-gmt-modal` لـgmt-sticker و gmt-learn
+- منجز: ✅ GMT-PKG-0046/0055 (متحقّق A 20 ك1 · اختباراته خضر)
 
 **الملفّات (تعديل):** `gmt-sticker.js` · `gmt-learn.js` · `tests/harness/t_tool_charter.js`
 **يعتمد على:** SH-X07 (نفس `t_tool_charter.js` — نفّذ بعده أو ادمج التعديلين).
@@ -702,6 +710,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 ---
 
 ### SH-X09 — `data-gmt-modal` لواجهة كاميرا gmt-scan
+- منجز: ✅ GMT-PKG-0046/0055 (متحقّق A 20 ك1 · اختباراته خضر)
 
 **الملفّات (تعديل):** `gmt-scan.js` · `tests/harness/t_tool_charter.js`
 **يعتمد على:** SH-X08 (نفس `t_tool_charter.js`).

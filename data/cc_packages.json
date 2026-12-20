@@ -2536,6 +2536,13 @@
    "note": "تحقّق A 20 ك1: t_admin_tools_hidden_from_staff 38 · t_admin_b2 7 · t_admin_item_imgs 5 · t_admin_tabs_smoke 84 · t_no_emoji_icons 36",
    "at": "2026-12-20T16:04:25+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0055-SH-D10a-SH-D10b",
+   "state": "verified",
+   "note": "تحقّق A 20 ك1: نفس بنود 0046 المدموجة — t_sound_unlock 14 · t_store_sounds 3 · t_modal_small_screen 0 فشل · t_no_emoji_icons 36 (سقف 0 بالـ12 صفحة) · data-gmt-modal بـbrowser/phomemo/sticker/learn/scan",
+   "at": "2026-12-20T16:13:33+00:00",
+   "session": ""
   }
  ]
 }
