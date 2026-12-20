@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
   const key = Deno.env.get('SPTODAY_API_KEY') || '';
   if (!key) { await fin({ status: 'no_key', message: 'ما في مفتاح SP-Today بأسرار الخادم' }); return j({ ok: false, status: 'no_key' }); }
   const api = cfg.api || {};
-  if (!api.url || !(api.path || api.path_sell || api.path_buy)) { await fin({ status: 'no_config', message: 'رابط الـAPI أو مسار السعر مو مضبوط بالإعدادات' }); return j({ ok: false, status: 'no_config' }); }
+  if (!api.url || !(api.path || api.path_sell || api.path_buy || api.path_cities)) { await fin({ status: 'no_config', message: 'رابط الـAPI أو مسار السعر مو مضبوط بالإعدادات' }); return j({ ok: false, status: 'no_config' }); }
 
   let url = String(api.url); const headers: Record<string, string> = { Accept: 'application/json' };
   if (api.auth === 'query') url += (url.includes('?') ? '&' : '?') + encodeURIComponent(api.name || 'api_key') + '=' + encodeURIComponent(key);
@@ -72,9 +72,20 @@ Deno.serve(async (req) => {
   }
   let o: any = null; try { o = JSON.parse(txt); } catch (_) { /* */ }
   if (!o) { await fin({ status: 'invalid', http: res.status, message: 'الرد مو JSON' }); return j({ ok: false, status: 'invalid' }); }
-  const buy = num(pick(o, api.path_buy || '')), sell = num(pick(o, api.path_sell || '')), one = num(pick(o, api.path || ''));
-  const w = api.use || 'sell';
-  let raw = isFinite(one) ? one : w === 'buy' ? buy : w === 'mid' && isFinite(buy) && isFinite(sell) ? (buy + sell) / 2 : sell;
+  let buy = num(pick(o, api.path_buy || '')), sell = num(pick(o, api.path_sell || ''));
+  const one = num(pick(o, api.path || ''));
+  let w = api.use || 'sell', market: string | null = api.market || null;
+  /* (seq 2086) «أعلى سعر»: من كلّ المدن، أعلى رقم بين الشراء والمبيع — والسوق = المدينة يلي طلع منها */
+  if (w === 'max' && api.path_cities) {
+    const cs = pick(o, api.path_cities) || {};
+    let best = NaN;
+    for (const c of Object.keys(cs)) {
+      const b = num(cs[c]?.buy), sl = num(cs[c]?.sell), top = Math.max(isFinite(b) ? b : -1, isFinite(sl) ? sl : -1);
+      if (top > 0 && !(top <= best)) { best = top; buy = b; sell = sl; market = c; }
+    }
+    w = 'max';
+  }
+  let raw = isFinite(one) ? one : w === 'max' ? Math.max(isFinite(buy) ? buy : -1, isFinite(sell) ? sell : -1) : w === 'buy' ? buy : w === 'mid' && isFinite(buy) && isFinite(sell) ? (buy + sell) / 2 : sell;
   if (!isFinite(raw) || raw <= 0) { await fin({ status: 'invalid', http: res.status, message: 'ما لقيت رقم صحيح بالمسار المحدّد · ' + safe(txt) }); return j({ ok: false, status: 'invalid' }); }
   let fac = 1;
   if (api.divide) { fac = Number(api.divide) || 1; raw = raw / fac; }
@@ -82,7 +93,7 @@ Deno.serve(async (req) => {
   if (raw > 1000 && raw / 100 >= 50 && raw / 100 <= 1000) { raw = raw / 100; fac = fac * 100; }
   if (raw < 50 || raw > 1000) { await fin({ status: 'invalid', http: res.status, raw, message: raw > 1000 ? 'الرقم كبير — يبدو بالليرة القديمة، ما انعتمد' : 'رقم غير منطقي، ما انعتمد' }); return j({ ok: false, status: 'invalid', raw }); }
   raw = Math.round(raw * 100) / 100;
-  const { data: rid, error: e2 } = await sb.rpc('gmt_fx_propose', { p_raw: raw, p_source: 'sp-today', p_actor: 'SP-Today', p_note: slot.indexOf('test') === 0 ? 'اختبار اتصال' : null, p_buy: isFinite(buy) ? Math.round(buy / fac * 100) / 100 : null, p_sell: isFinite(sell) ? Math.round(sell / fac * 100) / 100 : null, p_market: api.market || null });
+  const { data: rid, error: e2 } = await sb.rpc('gmt_fx_propose', { p_raw: raw, p_source: 'sp-today', p_actor: 'SP-Today', p_note: slot.indexOf('test') === 0 ? 'اختبار اتصال' : null, p_buy: isFinite(buy) ? Math.round(buy / fac * 100) / 100 : null, p_sell: isFinite(sell) ? Math.round(sell / fac * 100) / 100 : null, p_market: market });
   if (e2) { await fin({ status: 'error', http: res.status, raw, message: 'تعذّر الحفظ: ' + e2.message }); return j({ ok: false, status: 'error' }); }
   await fin({ status: 'ok', http: res.status, raw, rate_id: rid, message: 'تمام' });
   return j({ ok: true, status: 'ok', raw, slot });

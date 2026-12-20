@@ -80,7 +80,7 @@
     var r = (rows || []).filter(function (x) { return x.raw != null && x.status !== 'error'; });
     if (r.length < 2) return { dir: 0, last: r[0] ? Number(r[0].raw) : null, prev: null, pct: 0 };
     var a = Number(r[0].raw), b = Number(r[1].raw);
-    return { dir: a > b ? 1 : a < b ? -1 : 0, last: a, prev: b, pct: b ? Math.round((a - b) / b * 10000) / 100 : 0 };
+    return { dir: a > b ? 1 : a < b ? -1 : 0, last: a, prev: b, city: r[0].market || '', pct: b ? Math.round((a - b) / b * 10000) / 100 : 0 };
   }
   function arrow(d) { return d > 0 ? '<b style="color:#D5001C">▲ صعود</b>' : d < 0 ? '<b style="color:#166534">▼ نزول</b>' : '<b style="color:#64748b">● استقرار</b>'; }
   async function cfg() { try { var r = await call('gmt_settings?select=value&key=eq.fx_cfg'); return JSON.parse((r && r[0] && r[0].value) || '{}'); } catch (_) { return {}; } }
@@ -173,14 +173,14 @@
     return '<div data-fx-panel style="direction:rtl">' +
       '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">' +
         '<div style="' + BOX + ';background:#0f1219;color:#fff;border-bottom:3px solid #D5001C"><div style="font-size:11px;opacity:.8">المعتمد بالنظام</div><div data-fx-rate style="font-size:22px;font-weight:900">1$ = ' + esc(state.rate || '—') + '</div></div>' +
-        '<div style="' + BOX + ';background:#f1f5f9;color:#0f1219"><div style="font-size:11px;color:#64748b">آخر سعر سوق (خام)</div><div data-fx-raw style="font-size:20px;font-weight:900">' + esc(mv.last != null ? mv.last : '—') + '</div><div style="font-size:11px">' + arrow(mv.dir) + (mv.prev != null ? ' <span dir="ltr">' + (mv.pct > 0 ? '+' : '') + mv.pct + '%</span>' : '') + '</div></div>' +
+        '<div style="' + BOX + ';background:#f1f5f9;color:#0f1219"><div style="font-size:11px;color:#64748b">آخر سعر سوق' + (mv.city ? ' · ' + esc(cityOf(mv.city)) : '') + '</div><div data-fx-raw style="font-size:20px;font-weight:900">' + esc(mv.last != null ? mv.last : '—') + '</div><div style="font-size:11px">' + arrow(mv.dir) + (mv.prev != null ? ' <span dir="ltr">' + (mv.pct > 0 ? '+' : '') + mv.pct + '%</span>' : '') + '</div></div>' +
         '<div style="' + BOX + ';background:#fff;border:2px dashed ' + (p ? '#f59e0b' : '#cbd5e1') + '"><div style="font-size:11px;color:#64748b">المقترح (لأعلى لأقرب ٥)</div><div style="font-size:20px;font-weight:900;color:' + (p ? '#b45309' : '#64748b') + '">' + esc(p ? p.proposed : '—') + '</div><div style="font-size:11px;color:#64748b">' + (p ? 'بانتظار قرارك' : 'لا شي معلّق') + '</div></div></div>' +
       '<div style="font-size:11px;color:#64748b;margin-top:6px">اعتمده ' + esc(state.by || '—') + ' · ' + esc(when(state.at)) + ' · المزامنة القادمة: <b data-fx-next>' + esc(nextSync(c)) + '</b> · المصدر: SP-Today — <span data-fx-conn>' + connTxt(sync) + '</span></div>' +
       (p ? '<div data-fx-pending style="margin-top:10px;padding:10px;border:2px solid #f59e0b;background:#fffbeb;border-radius:12px">' +
           '<div style="font-weight:900">🔔 سعر جديد مقترح بانتظار قرارك</div>' +
           '<div style="font-size:13px;margin-top:4px">سعر السوق: <b>' + esc(p.raw) + '</b>' + (p.raw_buy || p.raw_sell ? ' (شراء ' + esc(p.raw_buy != null ? scale(p.raw_buy) : '—') + ' · مبيع ' + esc(p.raw_sell != null ? scale(p.raw_sell) : '—') + ')' : '') +
           ' ⇐ المقترح: <b style="font-size:16px">' + esc(p.proposed) + '</b> بدل المعتمد <b>' + esc(state.rate) + '</b></div>' +
-          '<div style="font-size:11px;color:#64748b">المصدر: ' + esc(p.source === 'sp-today' ? 'SP-Today' : 'إدخال يدوي') + ' · ' + esc(when(p.fetched_at)) + '</div>' +
+          '<div style="font-size:11px;color:#64748b">المصدر: ' + esc(p.source === 'sp-today' ? 'SP-Today' + (p.market ? ' · أعلى سعر: ' + cityOf(p.market) : '') : 'إدخال يدوي') + ' · ' + esc(when(p.fetched_at)) + '</div>' +
           adviceHTML(p) +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' +
             '<button type="button" data-fx-approve="' + p.id + '" style="flex:1;min-height:40px;border:0;border-radius:10px;background:#D5001C;color:#fff;font-weight:900;font-family:inherit;cursor:pointer">✅ اعتمد ' + esc(p.proposed) + ' وحدّث الأسعار</button>' +
@@ -362,6 +362,8 @@
       row('لو اعتمدت', esc(a.ifApprove)) + row('لو أبقيت', esc(a.ifKeep)) +
       '<div style="font-size:11px;color:#64748b;margin-top:4px">التوصية رأي بس — القرار إلك، وما في شي بينعتمد لحاله.</div></div>';
   }
+  var CITY = { damascus: 'دمشق', aleppo: 'حلب', homs: 'حمص', hama: 'حماة', idlib: 'إدلب', latakia: 'اللاذقية', tartus: 'طرطوس', daraa: 'درعا', deir_ez_zor: 'دير الزور', raqqa: 'الرقة', hasakah: 'الحسكة', qamishli: 'القامشلي' };
+  function cityOf(m) { return m ? (CITY[m] || m) : ''; }
   function homeCardHTML() {
     var mv = state.move || {}, r = state.rate || g.GMT_DEFAULT_RATE || 140;
     var reads = (state.rows || []).filter(function (x) { return x.raw != null && x.status !== 'error'; }).slice(0, 14).reverse();
@@ -376,7 +378,7 @@
       '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
         '<div style="flex:1;min-width:150px"><div style="font-size:12px;font-weight:800;color:#5b6472">💱 سعر الصرف المعتمد</div>' +
           '<div style="font-size:26px;font-weight:900;color:#0f1219;line-height:1.25" dir="ltr">1$ = <span data-fx-home-rate>' + esc(Number(r).toLocaleString('en-US')) + '</span> S.P</div></div>' +
-        '<div style="min-width:130px"><div style="font-size:12px;font-weight:800;color:#5b6472">السوق' + (mv.last != null ? ': <b dir="ltr" style="color:#0f1219">' + esc(Number(mv.last).toLocaleString('en-US')) + '</b>' : '') + '</div>' +
+        '<div style="min-width:130px"><div style="font-size:12px;font-weight:800;color:#5b6472">السوق' + (lastRead && lastRead.market ? ' (' + esc(cityOf(lastRead.market)) + ')' : '') + (mv.last != null ? ': <b dir="ltr" style="color:#0f1219">' + esc(Number(mv.last).toLocaleString('en-US')) + '</b>' : '') + '</div>' +
           '<div data-fx-home-move style="font-size:15px">' + dirTxt + '</div>' + (when ? '<div style="font-size:11px;color:#64748b">آخر قراءة: ' + esc(when) + '</div>' : '') + '</div>' +
         '<div data-fx-home-spark>' + spark(reads.map(function (x) { return Number(x.raw); })) + '</div>' +
       '</div>' + pend + '</button>';
