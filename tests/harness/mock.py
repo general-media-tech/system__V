@@ -507,7 +507,7 @@ class H(BaseHTTPRequestHandler):
         if m:
             fn = m.group(1)
             if fn == 'gmt_usage': return self.reply(200, [])
-            if fn in ('gmt_fx_propose', 'gmt_fx_decide', 'gmt_fx_current', 'gmt_fx_set_unit', 'gmt_fx_reprice'):   # (ACC-D14) سعر الصرف المركزي — كالقاعدة
+            if fn in ('gmt_fx_propose', 'gmt_fx_decide', 'gmt_fx_current', 'gmt_fx_set_unit', 'gmt_fx_reprice', 'gmt_fx_reprice_current', 'gmt_fx_save_cfg'):   # (ACC-D14) سعر الصرف المركزي — كالقاعدة
                 import math, datetime
                 R, L, b = tbl('gmt_fx_rates'), tbl('gmt_fx_log'), (body or {})
                 now = datetime.datetime.utcnow().isoformat() + '+00:00'
@@ -530,6 +530,29 @@ class H(BaseHTTPRequestHandler):
                         e.update({'usd_price': price, 'rate': rate, 'syp_price': math.ceil(round(price * rate, 6) / u) * u, 'priced_at': now, 'run_id': run}); n += 1
                     RUNS.append({'id': run, 'rate_id': rid, 'rate': rate, 'actor': actor, 'status': 'done', 'started_at': now, 'finished_at': now, 'total': n + sk, 'repriced': n, 'skipped': sk, 'failed': 0})
                     return {'run': run, 'total': n + sk, 'repriced': n, 'skipped': sk, 'failed': 0, 'rate': rate, 'default_unit': du}
+                if fn == 'gmt_fx_reprice_current':
+                    if not (b.get('p_actor') or '').strip(): return self.reply(400, {'code': 'P0001', 'message': 'الاسم مطلوب'})
+                    rp = _reprice(_cur(), b['p_actor'])
+                    L.append({'id': len(L) + 1, 'at': now, 'actor': b['p_actor'], 'action': 'reprice', 'old_rate': _cur(), 'new_rate': _cur(), 'detail': {'reprice': rp}})
+                    return self.reply(200, rp)
+                if fn == 'gmt_fx_save_cfg':
+                    if not (b.get('p_actor') or '').strip(): return self.reply(400, {'code': 'P0001', 'message': 'الاسم مطلوب'})
+                    c = b.get('p_cfg') or {}; ST = tbl('gmt_settings'); row = [r for r in ST if r.get('key') == 'fx_cfg']
+                    if not row: ST.append({'key': 'fx_cfg', 'value': '{}'}); row = [ST[-1]]
+                    cur = json.loads(row[0].get('value') or '{}'); nx = dict(cur)
+                    if 'times' in c:
+                        if not (1 <= len(c['times']) <= 2) or not all(re.match(r'^([01]\d|2[0-3]):[0-5]\d$', t) for t in c['times']): return self.reply(400, {'code': 'P0001', 'message': 'وقت غير صالح'})
+                        nx['times'] = c['times']
+                    if 'off_days' in c: nx['off_days'] = sorted(set(int(x) for x in c['off_days']))
+                    if 'holidays' in c:
+                        if not all(re.match(r'^\d{4}-\d{2}-\d{2}$', d) for d in c['holidays']): return self.reply(400, {'code': 'P0001', 'message': 'تاريخ غير صالح'})
+                        nx['holidays'] = c['holidays']
+                    if 'default_unit' in c:
+                        if int(c['default_unit']) not in (10, 50, 100): return self.reply(400, {'code': 'P0001', 'message': 'الوحدة 10 أو 50 أو 100'})
+                        nx['default_unit'] = int(c['default_unit'])
+                    row[0]['value'] = json.dumps(nx)
+                    L.append({'id': len(L) + 1, 'at': now, 'actor': b['p_actor'], 'action': 'cfg', 'detail': {'old': cur, 'new': nx}})
+                    return self.reply(200, nx)
                 if fn == 'gmt_fx_reprice': return self.reply(200, _reprice(float(b.get('p_rate')), b.get('p_actor'), b.get('p_rate_id')))
                 if fn == 'gmt_fx_set_unit':
                     u = b.get('p_unit')
@@ -548,7 +571,7 @@ class H(BaseHTTPRequestHandler):
                     for r in R:
                         if r.get('status') == 'proposed': r['status'] = 'superseded'
                     nid = max([r.get('id') or 0 for r in R] + [0]) + 1; pr = math.ceil(raw / 5.0) * 5
-                    R.append({'id': nid, 'pair': 'USD/SYP', 'source': b.get('p_source') or 'manual', 'raw': raw, 'proposed': pr, 'approved': None, 'status': 'proposed', 'fetched_at': now})
+                    R.append({'id': nid, 'pair': 'USD/SYP', 'source': b.get('p_source') or 'manual', 'raw': raw, 'proposed': pr, 'approved': None, 'status': 'same' if pr == _cur() else 'proposed', 'fetched_at': now})
                     L.append({'id': len(L) + 1, 'at': now, 'actor': b.get('p_actor'), 'action': 'propose', 'rate_id': nid, 'old_rate': _cur(), 'new_rate': pr})
                     return self.reply(200, nid)
                 rr = [r for r in R if str(r.get('id')) == str(b.get('p_id'))]
