@@ -87,7 +87,7 @@
         name: p.name,
         /* السعر كما هو معروض على المتجر. لا نُشتقّ سعراً ولا نحوّل عملة هنا:
            أي حساب في المتصفّح قد يخالف ما يراه الزبون على البطاقة. */
-        price: (p.price === undefined || p.price === null || p.price === '') ? '' : ('$' + p.price),
+        price: (p.price === undefined || p.price === null || p.price === '') ? '' : ((typeof global.gmtMoney === 'function' && global.gmtMoney(Number(p.price), p.inv_id || p.id)) || ('$' + p.price)),   /* (seq 2100) بالليرة إذا الزبون مختارها */
         available: !isFinite(q) ? true : q > 0,
         url: p.store_url || p.url || ''
       };

@@ -86,10 +86,10 @@
   }
   function couponHTML(c) {
     var cond = [];
-    if (Number(c.min_purchase) > 0) cond.push('على طلب بقيمة ' + c.min_purchase + '$ أو أكثر');
+    if (Number(c.min_purchase) > 0) cond.push('على طلب بقيمة ' + money('fixed', Number(c.min_purchase)) + ' أو أكثر');
     if (c.scope === 'acc') cond.push('على الإكسسوارات');
-    else if (c.scope === 'cap') cond.push('الكاميرات والعدسات بحدّ أقصى ' + (c.main_cap || 25) + '$');
-    if (c.discount_type === 'percent' && Number(c.max_discount) > 0) cond.push('بحدّ أقصى ' + c.max_discount + '$');
+    else if (c.scope === 'cap') cond.push('الكاميرات والعدسات بحدّ أقصى ' + money('fixed', Number(c.main_cap || 25)));
+    if (c.discount_type === 'percent' && Number(c.max_discount) > 0) cond.push('بحدّ أقصى ' + money('fixed', Number(c.max_discount)));
     if (c.expires_at) cond.push('صالح حتى ' + day(c.expires_at));
     return '<div class="ac-cp" data-ac-coupon="' + esc(c.code) + '"><div class="v">' + esc(money(c.discount_type, Number(c.discount_value))) + '</div>' +
       '<div class="m"><b>' + esc(KIND[c.kind] || KIND.gift) + '</b><br><code>' + esc(c.code) + '</code>' + (cond.length ? '<br>' + esc(cond.join(' · ')) : '') + '</div>' +

@@ -1,0 +1,57 @@
+// (seq 2100 + 2101 «المتجر: أشياء ما بتتغير سعرها على الليرة · الباقات لسا بالدولار · زرّ العملة مو واضح للشخص العادي»)
+// ① شريط العملة ظاهر أعلى المتجر بكلمات «دولار / ليرة» (مو رمز لحاله) وبقلب كبسة وحدة
+// ② بعد S.P: الباقات (بطاقة + نافذة التفاصيل المفتوحة) · التوصيل · «وفّر» · اقتراحات البحث — ولا مبلغ ظاهر بالدولار
+// ③ رجعة $ ⇐ الباقات بالدولار
+const H = require('./h.js');
+let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
+const B = H.BASE;
+const st = { categories: [{ id: 'c_bundles', name: 'باقات وعروض', order: 0 }, { id: 'c0', name: 'قسم', order: 1 }], banners: [], offers: [], branches: [],
+  products: [{ id: 'a', name: 'منتج أ', price: 400, stock: 5, category_id: 'c0', images: ['logo.jpg'] }, { id: 'b', name: 'منتج ب', price: 125, stock: 5, category_id: 'c0', images: ['logo.jpg'] }] };
+const GUEST = `try{ if(!sessionStorage.__g){sessionStorage.__g=1; localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); } }catch(e){}`;
+(async () => {
+  await H.seed();
+  await H.call('/rest/v1/gmt_fx_rates', { id: 1, pair: 'USD/SYP', source: 'manual', raw: 140, proposed: 140, approved: 140, status: 'approved', decided_by: 'النظام', decided_at: '2026-12-20T00:00:00+00:00' });
+  await H.call('/rest/v1/gmt_store', [{ id: 1, updated_at: '2026-12-20T10:00:00Z', ...st }]);
+  await H.call('/rest/v1/gmt_offers', { name: 'باقة العملة', offer_type: 'bundle', offer_price: 300, original_price: 525, is_active: true, description: 'وصف', targets: { site: true, store: true, cats: ['c_bundles'] },
+    image_url: 'logo.jpg', images: ['logo.jpg'], products: JSON.stringify([{ id: 'a', name: 'منتج أ', qty: 1, price: 400 }, { id: 'b', name: 'منتج ب', qty: 1, price: 125 }]) });
+  const o = await H.open('logo.jpg', { init: GUEST, w: 390, h: 844, mobile: true, wait: 0 });
+  await o.ctx.route(/home\.json/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(st) }));
+  await o.pg.goto(B + 'store.html', { waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(5500);
+  const pg = o.pg;
+
+  console.log('— ① الشريط');
+  const bar = await pg.evaluate(() => { const e = document.getElementById('store-cur-bar'); const r = e && e.getBoundingClientRect(); const bs = [...(e ? e.querySelectorAll('[data-store-cur]') : [])];
+    return { vis: !!(r && r.height > 30 && r.top < 400), txt: e ? e.innerText.replace(/\s+/g, ' ') : '', h: bs.map(b => Math.round(b.getBoundingClientRect().height)) }; });
+  ok(bar.vis, 'شريط العملة ظاهر بأعلى المتجر بلا تمرير');
+  ok(/عملة عرض الأسعار/.test(bar.txt) && /دولار/.test(bar.txt) && /ليرة/.test(bar.txt), 'فيه كلمات واضحة «اختر عملة عرض الأسعار · دولار · ليرة»: ' + bar.txt);
+  ok(bar.h.length === 2 && bar.h.every(h => h >= 40), 'الزرّان كبار (ارتفاع ≥ 40): ' + bar.h.join(','));
+  const fl = await pg.evaluate(() => document.getElementById('store-cur').innerText.replace(/\s+/g, ' '));
+  ok(/دولار/.test(fl) && /ليرة/.test(fl), 'الزرّ العائم كمان بكلمات: ' + fl);
+
+  console.log('— ② بالليرة');
+  await pg.evaluate(() => { const b = document.querySelector('#store-cur-bar [data-store-cur="syp"]'); b.click(); }); await pg.waitForTimeout(800);
+  ok(await pg.evaluate(() => [...document.querySelectorAll('[data-store-cur]')].filter(b => b.getAttribute('aria-pressed') === 'true').every(b => b.getAttribute('data-store-cur') === 'syp')), 'الاختيار ظاهر مضغوط على الليرة (الشريط والعائم)');
+  const card = await pg.evaluate(() => { const e = document.querySelector('[data-pkg]'); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
+  ok(/S\.P/.test(card) && !/\$/.test(card), 'بطاقة الباقة بالليرة (300×140 = 42,000): ' + card.slice(0, 90));
+  await pg.evaluate(() => document.querySelector('[data-pkg]').click()); await pg.waitForTimeout(1000);
+  const det = await pg.evaluate(() => (document.getElementById('package-content') || {}).innerText || '');
+  ok(/42,000 S\.P/.test(det) && !/\$\s?\d/.test(det) && !/\d\s?\$/.test(det), 'نافذة الباقة بالليرة بلا ولا $ (السعر · قبل الخصم · توفّر)');
+  await pg.evaluate(() => document.querySelector('#package-modal [data-store-cur="usd"], [data-store-cur="usd"]').click()); await pg.waitForTimeout(800);
+  const det2 = await pg.evaluate(() => (document.getElementById('package-content') || {}).innerText || '');
+  ok(/\$\s?300/.test(det2) && !/S\.P/.test(det2), 'نافذة الباقة المفتوحة رجعت للدولار مباشرة بلا إغلاق');
+  await pg.evaluate(() => document.querySelector('[data-store-cur="syp"]').click()); await pg.waitForTimeout(800);
+  const det3 = await pg.evaluate(() => (document.getElementById('package-content') || {}).innerText || '');
+  ok(/42,000 S\.P/.test(det3) && !/\$\s?\d/.test(det3), 'والنافذة المفتوحة بتتبدّل لليرة بدون ما نسكّرها');
+  await pg.evaluate(() => { try { closeModal('package-modal'); } catch (_) {} });
+
+  const misc = await pg.evaluate(() => ({ del: (() => { try { return (typeof sm === 'function') ? sm(1) : ''; } catch (e) { return 'ERR'; } })(),
+    pk: (typeof _pkgMoney === 'function') ? _pkgMoney(300) : '', money: window.gmtMoney ? window.gmtMoney(300) : '' }));
+  ok(/S\.P$/.test(misc.del) && /S\.P/.test(misc.pk) && misc.money === '42,000 S.P', 'sm / _pkgMoney / gmtMoney بالليرة: ' + JSON.stringify(misc));
+
+  console.log('— ③ رجعة $');
+  await pg.evaluate(() => document.querySelector('#store-cur-bar [data-store-cur="usd"]').click()); await pg.waitForTimeout(800);
+  const card2 = await pg.evaluate(() => (document.querySelector('[data-pkg]') || {}).innerText || '');
+  ok(/\$\s?300/.test(card2) && !/S\.P/.test(card2), 'بطاقة الباقة رجعت $: ' + card2.replace(/\s+/g, ' ').slice(0, 70));
+  await o.browser.close();
+  console.log(`\nt_store_fx_all: ${pass} ✔ / ${fails} ✘`); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

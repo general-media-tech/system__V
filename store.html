@@ -337,7 +337,7 @@ window.GMT_PUBLIC = 1;</script>
   <script src="gmt-camfinder.js?v=20261116e"></script>
   <script src="gmt-studio.js?v=20261220a1"></script>   <!-- (TASK-A0522 · المالك seq 744) «🎬 جهّز استوديوك» -->   <!-- (TASK-A0518 · المالك seq 744–745) «🎯 إكسسوارات كاميرتك» -->   <!-- (TASK-A0509) «كمّل طقمك»: ربط كلّ منتج بما يلزمه فعلاً -->   <!-- (seq 221) البحث بالتوافق في المتجر: «هود 18-55» · «غطاء عدسة 85» -->
   <script src="gmt-shipping-offices.js?v=20261220a1" defer></script>   <!-- (TASK-0361 · seq 637) بنك مكاتب شركات الشحن في اختيار مكان الوصول -->
-  <script src="gmt-shop-assistant.js?v=20261010b"></script>
+  <script src="gmt-shop-assistant.js?v=20261220a1"></script>
   <script>
     /* رابط الوسيط العامّ — انشر gmt-shop أوّلاً ثمّ ضع رابطه هنا.
        (ملفّ _edge_function_gmt-shop.ts وSQL 38 على قاعدة المتجر) */
@@ -383,10 +383,10 @@ window.GMT_PUBLIC = 1;</script>
 
 <!-- ══ HEADER ═════════════════════════════════ -->
 <header class="flex items-center justify-between px-4 py-3 bg-white sticky top-0 z-50 border-b border-gray-50">
-    <!-- (seq 2076) زرّ تغيير العملة كبير وواضح: $ دولار / S.P ليرة سورية — عرض بس، الطلب بالدولار -->
-    <div id="store-cur" role="group" aria-label="العملة" style="position:fixed;bottom:84px;left:12px;z-index:60;display:inline-flex;border:2px solid #0f1219;border-radius:999px;overflow:hidden;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.18)">
-      <button type="button" data-store-cur="usd" style="border:0;padding:9px 16px;font:inherit;font-size:16px;font-weight:900;cursor:pointer;min-height:44px" dir="ltr">$</button>
-      <button type="button" data-store-cur="syp" style="border:0;padding:9px 14px;font:inherit;font-size:15px;font-weight:900;cursor:pointer;min-height:44px" dir="ltr">S.P</button>
+    <!-- (seq 2076 · 2100) زرّ العملة العائم بكلمات واضحة (يظلّ ظاهراً أثناء التمرير) + شريط ثابت تحت الهيدر — عرض بس، الطلب بالدولار -->
+    <div id="store-cur" role="group" aria-label="اختر عملة عرض الأسعار" style="position:fixed;bottom:84px;left:12px;z-index:60;display:inline-flex;border:2px solid #0f1219;border-radius:999px;overflow:hidden;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.18)">
+      <button type="button" data-store-cur="usd" style="border:0;padding:9px 14px;font:inherit;font-size:14px;font-weight:900;cursor:pointer;min-height:44px" dir="rtl">دولار $</button>
+      <button type="button" data-store-cur="syp" style="border:0;padding:9px 14px;font:inherit;font-size:14px;font-weight:900;cursor:pointer;min-height:44px" dir="rtl">ليرة S.P</button>
     </div>
     <div class="flex items-center gap-4 text-[26px] text-gray-800">
         <i data-action="menu" class="ph ph-list cursor-pointer hover:text-primary transition-colors"></i>
@@ -416,6 +416,15 @@ window.GMT_PUBLIC = 1;</script>
         </div>
     </div>
 </header>
+
+<!-- (seq 2100 «زرّ الليرة أو الدولار مو واضح للشخص العادي») شريط ثابت أعلى المتجر: نصّ صريح + زرّان بكلمات — أي زائر بيعرف إنه يقدر يبدّل العملة -->
+<div id="store-cur-bar" data-store-cur-bar style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:10px 14px;background:#f8fafc;border-bottom:1px solid #e5e7eb">
+  <span style="font-size:14px;font-weight:800;color:#0f1219">اختر عملة عرض الأسعار:</span>
+  <span role="group" aria-label="اختر عملة عرض الأسعار" style="display:inline-flex;border:2px solid #0f1219;border-radius:999px;overflow:hidden;background:#fff">
+    <button type="button" data-store-cur="usd" style="border:0;padding:9px 18px;font:inherit;font-size:15px;font-weight:900;cursor:pointer;min-height:44px" dir="rtl">دولار أمريكي $</button>
+    <button type="button" data-store-cur="syp" style="border:0;padding:9px 18px;font:inherit;font-size:15px;font-weight:900;cursor:pointer;min-height:44px" dir="rtl">ليرة سورية S.P</button>
+  </span>
+</div>
 
 <script>
 /* (TASK-0346) زرّا «تحديث» و«الرئيسية» داخل التطبيق: التطبيق المثبَّت (لابتوب/هاتف) بلا شريط متصفّح ولا زرّ تحديث أو رجوع */
@@ -1727,7 +1736,7 @@ function renderCartItems() {
     const couponDisc = _od.disc;
     DELIVERY_FEE = storeOrderFee(Math.max(0, total - couponDisc));
     const totalWithDelivery = Math.max(0, total - couponDisc) + DELIVERY_FEE;
-    try { const _dv = document.querySelector('#cart-delivery-display .font-medium'); if (_dv) _dv.textContent = DELIVERY_FEE.toFixed(2) + ' $'; } catch (_) {}
+    try { const _dv = document.querySelector('#cart-delivery-display .font-medium'); if (_dv) _dv.textContent = sm(DELIVERY_FEE); } catch (_) {}
     try { _storeTierBar(); } catch (_) {}
     const summaryWrap = document.getElementById('cart-summary-wrap');
     const deliveryDisplay = document.getElementById('cart-delivery-display');
@@ -1787,7 +1796,7 @@ function smP(v, pid) { return storeCur() === 'syp' ? sm(v, pid) : CONFIG.CURRENC
    السعر المحفوظ والسلّة والطلب والمجاميع بالسعر الحقيقي (101 ⇐ بينعرض 100.99 وبينحسب 101) */
 function centShow(v) { v = Number(v) || 0; return window.GMTPrice ? Number(GMTPrice.charm(v)) || v : v; }
 /* (seq 2082) للوحدات الخارجيّة بالمتجر (قوائمي · الأستوديو · الكوبونات): مبلغ بعملة العرض */
-window.gmtMoney = function (v) { return storeCur() === 'syp' ? sm(v) : null; };   /* بالدولار: كل وحدة بتضلّ على شكلها */
+window.gmtMoney = function (v, pid) { return storeCur() === 'syp' ? sm(v, pid) : null; };   /* بالدولار: كل وحدة بتضلّ على شكلها */
 function smU(v, pid) { return storeCur() === 'syp' ? sm(v, pid) : CONFIG.CURRENCY + centShow(v).toFixed(2); }
 /* مجموع السلّة بالليرة = مجموع أسعار القطع المجبورة (متل نقطة البيع) */
 function sypCartSub() { return (store.cart || []).reduce((t, i) => t + ((window.GMTFx && GMTFx.sypOf) ? GMTFx.sypOf(parseFloat(i.price || 0), i.inv_id || i.id, storeRate()) : Math.round(parseFloat(i.price || 0) * storeRate())) * (i.qty || 1), 0); }
@@ -2066,7 +2075,7 @@ function offerPriceHTML(offer){
     return `<div style="display:flex;align-items:baseline;gap:8px;margin:0 0 10px;flex-wrap:wrap;">
         <span style="font-size:18px;font-weight:800;color:#D5001C;">${sm(p)}</span>
         ${save?`<span style="font-size:13px;color:#5b6472;text-decoration:line-through;">${sm(op)}</span>
-        <span style="font-size:11px;font-weight:800;color:#15803d;background:#f0fdf4;border-radius:999px;padding:2px 8px;">وفّر ${save.toFixed(2)}</span>`:''}
+        <span style="font-size:11px;font-weight:800;color:#15803d;background:#f0fdf4;border-radius:999px;padding:2px 8px;">وفّر ${sm(save)}</span>`:''}
     </div>`;
 }
 
@@ -3406,7 +3415,7 @@ async function _gmtLensCard(d){
     }
     const pad = document.createElement('div'); pad.style.cssText = 'padding:14px 18px 0'; box.appendChild(pad);
     const nm = document.getElementById('product-modal-name'); if (nm) { const h = nm.cloneNode(true); h.removeAttribute('id'); h.className = 'font-bold text-lg'; h.style.cssText = 'margin:0 0 6px;font-size:20px;font-weight:700;-webkit-line-clamp:unset;display:block'; pad.appendChild(h); }
-    if (d.price > 0) { const pr = document.createElement('div'); pr.style.cssText = 'color:#D5001C;font-weight:700;font-size:18px;margin-bottom:8px'; pr.textContent = '$' + d.price.toFixed(2); pad.appendChild(pr); }
+    if (d.price > 0) { const pr = document.createElement('div'); pr.style.cssText = 'color:#D5001C;font-weight:700;font-size:18px;margin-bottom:8px'; pr.textContent = smU(d.price, (typeof _pmId !== 'undefined' && _pmId) ? ((store.products || []).find(function (q) { return String(q.id) === String(_pmId); }) || {}).inv_id || _pmId : undefined); pad.appendChild(pr); }
     ['product-modal-description', 'product-modal-specs'].forEach(id => { const el = document.getElementById(id); if (el && !el.classList.contains('hidden')) { const k = el.cloneNode(true); k.removeAttribute('id'); k.classList.remove('hidden'); pad.appendChild(k); } });
     document.body.appendChild(box);
     try {
@@ -4058,7 +4067,7 @@ async function loadPackages(force){
 }
 /* (seq 516) «قسم الباقات كثير سيء وكبير … إيموجي بدل الإشارة … لا يعرض كل المنتجات ولا السعر قبل الخصم ولا الخصم ولا المجموع
    ولا صفحات المنتجات ولا صورها» ⇒ كرت الباقة بحجم كرت المنتج وأسلوبه (أيقونات Phosphor لا إيموجي)، وصفحة تفاصيلٍ كاملة. */
-function _pkgMoney(n){ return '$' + (Number(n) || 0).toFixed(2); }   /* بصيغة أسعار المتجر نفسها ($55.00) */
+function _pkgMoney(n){ return smP(n); }   /* بصيغة أسعار المتجر نفسها ($55.00) */
 function _pkgCount(n){ return n === 1 ? 'منتج واحد' : n === 2 ? 'منتجان' : n <= 10 ? n + ' منتجات' : n + ' منتجاً'; }
 /* منتج المتجر لمكوّن الباقة: رابطه المحفوظ (#product=) ⇐ أو القائمة المربوطة بمنتج الجرد (inv_id أو خياراتها) */
 function _pkgItemSid(x){
@@ -4327,7 +4336,7 @@ function paintStoreCur(){ const c = storeCur(); document.querySelectorAll('[data
 document.addEventListener('click', function (e) { const b = e.target.closest && e.target.closest('[data-store-cur]'); if (!b) return; if (window.GMTFx && GMTFx.setDisp) GMTFx.setDisp(b.getAttribute('data-store-cur')); });
 /* (المالك seq 2081 «حتى بالمتجر» — الواجهة كلّها مباشرة) نافذة القطعة المفتوحة بيتبدّل سعرها كمان بلا ما تنسكّر */
 function _pmRepaintPrice(){ try { const el = document.getElementById('product-modal-price'); const m = document.getElementById('product-modal'); if (!el || !m || m.classList.contains('hidden') || !_pmId) return; const prod = (store.products || []).find(p => String(p.id) === String(_pmId)); const v = Number(el.dataset.selectedPrice || el.dataset.basePrice) || 0; if (v > 0) el.textContent = (_pmQty || 1) > 1 ? smP(v * _pmQty) : smU(v, prod && (prod.inv_id || prod.id)); } catch (_) {} }
-document.addEventListener('gmt-fx-disp', function () { paintStoreCur(); _pmRepaintPrice(); try { renderProducts(); } catch (_) {} try { renderCartItems(); } catch (_) {} try { renderOffers(); } catch (_) {} try { renderPackages(); } catch (_) {} });
+document.addEventListener('gmt-fx-disp', function () { paintStoreCur(); _pmRepaintPrice(); try { renderProducts(); } catch (_) {} try { renderCartItems(); } catch (_) {} try { renderOffers(); } catch (_) {} try { renderPackages(); } catch (_) {} try { const pm = document.getElementById('package-modal'); if (pm && pm.classList.contains('active') && window._pkgOpenId) openPackageDetail(window._pkgOpenId); } catch (_) {} /* (seq 2101) نافذة الباقة المفتوحة بتتبدّل كمان */ });
 document.addEventListener('gmt-fx-change', function () { if (storeCur() === 'syp') { try { renderProducts(); renderCartItems(); } catch (_) {} } });
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintStoreCur); else setTimeout(paintStoreCur, 0);
 function renderAll(){
@@ -4425,7 +4434,7 @@ fab.onclick=()=>{
  f.onsubmit=e=>{e.preventDefault();const q=i.value.trim();if(!q)return;i.value='';say(q,1);const r=find(q);
   say(r.length?'هذه أقرب المنتجات إلى طلبك:':'لم نجد منتجاً مطابقاً. جرّب اسم المنتج أو الماركة، أو تواصل معنا.');
   if(!r.length)log.append(gmtWaBtn(q));
-  r.forEach(p=>{const b=el('button','display:block;width:100%;text-align:right;border:1px solid #eee;border-radius:12px;background:#fff;padding:10px;margin:4px 0;font:inherit',p.name+' — '+(+p.price>0?'$'+(+p.price).toFixed(2):'السعر عند الطلب')+(+p.stock>0?' — متوفر':''));b.type='button';b.onclick=()=>{m.remove();openProductModal(p.id)};log.append(b)});
+  r.forEach(p=>{const b=el('button','display:block;width:100%;text-align:right;border:1px solid #eee;border-radius:12px;background:#fff;padding:10px;margin:4px 0;font:inherit',p.name+' — '+(+p.price>0?smU(+p.price,p.inv_id||p.id):'السعر عند الطلب')+(+p.stock>0?' — متوفر':''));b.type='button';b.onclick=()=>{m.remove();openProductModal(p.id)};log.append(b)});
   log.scrollTop=log.scrollHeight};
  say('مرحباً بك. اكتب ما تبحث عنه.');s.append(head,log,f);m.append(s);document.body.append(m);i.focus();
 };
@@ -4439,12 +4448,12 @@ window.gmtNoResultHelp=function(box,q){
  const ws=String(q).toLowerCase().split(/\s+/).filter(w=>w.length>2),av=store.products.filter(p=>+p.stock>0),near=av.filter(p=>ws.some(w=>String(p.name).toLowerCase().includes(w)));
  const d=document.createElement('div');d.className='px-4 pb-6';d.style.padding='0 16px 24px';d.append(gmtWaBtn(q));
  const list=(near.length?near:av).slice(0,4);if(list.length){const h=document.createElement('p');h.textContent='قد يهمك';h.style.fontWeight='700';d.append(h)}
- list.forEach(p=>{const b=document.createElement('button');b.type='button';b.className='gmt-sug';b.textContent=p.name+(+p.price>0?' — $'+(+p.price).toFixed(2):'');b.style.cssText='display:block;width:100%;text-align:right;border:1px solid #eee;border-radius:12px;background:#fff;color:#111;padding:10px;margin:4px 0;font:inherit';b.onclick=()=>openProductModal(p.id);d.append(b)});
+ list.forEach(p=>{const b=document.createElement('button');b.type='button';b.className='gmt-sug';b.textContent=p.name+(+p.price>0?' — '+smU(+p.price,p.inv_id||p.id):'');b.style.cssText='display:block;width:100%;text-align:right;border:1px solid #eee;border-radius:12px;background:#fff;color:#111;padding:10px;margin:4px 0;font:inherit';b.onclick=()=>openProductModal(p.id);d.append(b)});
  box.append(d)};
 </script>
-<script src="gmt-store-onboard.js?v=20261203b89"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
-<script src="gmt-store-ref.js?v=20261203b93"></script>   <!-- (seq B1326 · STO-D04/D06) «رشّح لصديق» -->
-<script src="gmt-store-account.js?v=20261220a3"></script>   <!-- (seq B1328 · STO-D10/D12) «حسابي» + «شارك ستوري» -->
+<script src="gmt-store-onboard.js?v=20261220a1"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
+<script src="gmt-store-ref.js?v=20261220a1"></script>   <!-- (seq B1326 · STO-D04/D06) «رشّح لصديق» -->
+<script src="gmt-store-account.js?v=20261220a4"></script>   <!-- (seq B1328 · STO-D10/D12) «حسابي» + «شارك ستوري» -->
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

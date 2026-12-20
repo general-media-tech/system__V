@@ -54,7 +54,8 @@
     return b.replace(/\/?$/, '/');
   }
   function link(code) { return base() + 'store.html?ref=' + encodeURIComponent(code) + '&src=ref'; }
-  function reward(r) { return r.discount_type === 'percent' ? Math.round(r.discount_value) + '%' : (Math.round(r.discount_value * 100) / 100) + '$'; }
+  function mny(v) { v = Math.round((Number(v) || 0) * 100) / 100; if (typeof window.gmtMoney === 'function') { try { var m = window.gmtMoney(v); if (m) return m; } catch (_) {} } return v + '$'; }   /* (seq 2100) عملة العرض */
+  function reward(r) { return r.discount_type === 'percent' ? Math.round(r.discount_value) + '%' : mny(r.discount_value); }
 
   var CSS = '#gmt-ref{position:fixed;inset:0;z-index:2147482000;background:rgba(17,17,17,.5);display:flex;align-items:flex-end;justify-content:center;font-family:Tajawal,Cairo,system-ui,sans-serif;direction:rtl;color:#111}' +
     '#gmt-ref .rf-s{background:#fff;width:100%;max-width:460px;border-radius:18px 18px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;box-shadow:0 -8px 30px rgba(0,0,0,.12)}' +
@@ -101,7 +102,7 @@
         return;
       }
       var cps = (r.coupons || []).map(function (c) {
-        return '<div class="rf-cp" data-rf-coupon><code>' + esc(c.code) + '</code><small>خصم ' + (c.discount_type === 'percent' ? Math.round(c.discount_value) + '%' : c.discount_value + '$') +
+        return '<div class="rf-cp" data-rf-coupon><code>' + esc(c.code) + '</code><small>خصم ' + (c.discount_type === 'percent' ? Math.round(c.discount_value) + '%' : mny(c.discount_value)) +
           (c.expires_at ? ' — صالح حتى ' + esc(String(c.expires_at).slice(0, 10)) : '') + ' · أدخله في خانة الكوبون في السلّة</small></div>';
       }).join('');
       sheet('<h3>رشّح لصديق واحصل على ' + esc(reward(r)) + '</h3>' +

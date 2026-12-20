@@ -57,11 +57,15 @@ const waText = u => { const m = /[?&]text=([^&#;]*)/.exec(u); return m ? decodeU
   // قبل المدّة ⇐ تأكيد
   await pg.evaluate(() => openStoryForCustomer('سامر', '0944111222')); await pg.waitForTimeout(700);
   let dlg = [];
+  /* (ADM-X02) التأكيد صار GMTAsk.confirm (نافذة بالصفحة) — المتصفّح احتياط بس ⇐ نلتقط الاتنين ونجاوب «لا» */
   pg.once('dialog', d => { dlg.push(d.message()); d.dismiss(); });
+  await pg.evaluate(() => { window.__cm = []; if (window.GMTAsk) GMTAsk.confirm = async m => { window.__cm.push(String(m)); return false; }; });
   await pg.click('[data-sg-give]'); await pg.waitForTimeout(900);
+  dlg = dlg.concat(await pg.evaluate(() => window.__cm || []));
   db = await H.call('/__dump');
   ok(dlg.length === 1 && /مرّة كلّ 30 يوم/.test(dlg[0]) && db.gmt_coupons.filter(c => c.kind === 'story').length === 1, 'تاني مرّة قبل ٣٠ يوم ⇐ سؤال تأكيد · «لا» ⇐ ما انعطى');
   pg.once('dialog', d => { d.accept(); });
+  await pg.evaluate(() => { if (window.GMTAsk) GMTAsk.confirm = async () => true; });
   await pg.click('[data-sg-give]'); await pg.waitForTimeout(1200);
   db = await H.call('/__dump');
   ok(db.gmt_coupons.filter(c => c.kind === 'story' && c.phone_key === key('944111222')).length === 2 && (db.gmt_audit || []).some(a => a.action === 'story_grant' && /قبل المدّة/.test(a.reason || '')), '«إي» ⇐ انعطى كوبون تاني (مسجّل «قبل المدّة»)');
