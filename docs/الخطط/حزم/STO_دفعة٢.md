@@ -84,7 +84,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
   6. `GMTListTools.enhance(tableEl)` بعد البناء (زيّ `sales_log.html` — اقرأ كيف بيستدعيها) لتصدير CSV؛ أضف `<script src="gmt-listtools.js">` بنفس نمط باقي السكربتات بالصفحة (مع `?v=` نفسها المستعملة لباقي ملفّاتنا).
   7. اختبار `t_store_price_diff_report.js` (`H.open('admin_store.html',{init:H.ADMIN_INIT,…})`): بالمحاكاة اعترض `fetch` لـ`home.json` (بـ`pg.route` أو `pg.evaluate` تبدّل `window.fetch`) وأرجع منتجين متجر بفرق + منتج بلا فرق + منتج بباركود غير موجود بالجرد؛ وازرع جدول `products` (`H.call('/rest/v1/products', rows)`) ⇒ يظهر الفرق الصحيح للاثنين فقط · الاتجاه · المجموع · قسم «غير قابل للمطابقة» فيه الأخير · `reqs` لا فيها أيّ POST/PATCH/PUT/DELETE · ٣٩٠ و١٣٦٦ بلا تمرير أفقي.
 - ممنوع: أيّ كتابة على القاعدتين · لمس `gmt-store-sync.js` · إيموجي بالأزرار · عرض كلفة الشراء · تعديل منطق `switchTab`.
-- القبول: الاختبار ✔ (≥١٢ تأكيد) · `syntax.js` · `t_tool_charter` (التبويب الجديد ما بيفتح نافذة جديدة — فما بيحتاج `data-gmt-modal`) · `t_owner_patterns`.
+- القبول: الاختبار ✔ (≥١٢ تأكيد) · `syntax.js` · `t_tool_charter` (التبويب الجديد ما بيفتح نافذة جديدة — فما بيحتاج `data-gmt-modal`) · `t_owner_patterns`. · (اختبارات المتصفّح: كتابتها شرط تسليمك وتشغيلها عند الجلسة — لا تدّعي نجاحها)
 - المزالق: `home.json` بيحمل السعر نصّاً أحياناً — `Number()` · `D`/`H` معرَّفان بنطاق دالّة معيّنة — إذا مو بمتناول الكود الجديد استعمل `window.GMT_DB.MAIN` (`url` + `key`) بنفس الترويسات `{apikey, Authorization:'Bearer '+key}` · باركودات فاضية كتير — لا تحسبها «مكرّرة» · الأسعار بنفس العملة (دولار) — لا تحويل.
 
 ### STO-F02b

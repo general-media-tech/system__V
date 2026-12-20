@@ -104,7 +104,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
   ٢) CSS ≥١٠٢٤ (جنب `#product-modal` `:44-47`): `#cart-modal{align-items:center;background:rgba(15,18,25,.45)}` · `#cart-modal .modal-sheet{max-width:1080px;width:92vw;height:88vh;border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.25);display:grid;grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:auto minmax(0,1fr) auto}` · الرأس `grid-column:1/-1` · حاوية التذييل `display:contents` (بتتعطّل `max-height` inline بـ`!important` على أبنائها أو بـ`display:contents`) · `#co-form{grid-column:1;grid-row:2/4;overflow-y:auto;padding:16px 24px}` · `#cart-items{grid-column:2;grid-row:2;overflow-y:auto}` · `#co-sum{grid-column:2;grid-row:3;position:sticky;bottom:0;background:#fff;border-top:1px solid #f0f0f0;padding:12px 20px}` — (RTL: العمود ١ = يمين).
   ٣) الاختبار (متصفّح + محاكاة): ١٣٦٦×٨٢٠: `#co-form` يمين `#cart-items` (`x` أكبر) · زرّ `#checkout-btn` **ظاهر بدون تمرير** داخل الـviewport · `scrollWidth<=innerWidth` · ٣٩٠×٨٤٤ و٨٠٠×٩٠٠: التخطيط القديم (`#co-form` تحت `#cart-items` · عمود واحد) · ملء الحقول والضغط بنفس سلوك اليوم (`processCheckout` يتنادى مرّة · نفس الـPOST) · كلّ الـids الأصليّة موجودة وفريدة.
 - ممنوع: تغيير `processCheckout`/التحقّق/الحقول/النصوص · لمس `admin_store.html` · `gmt-core.js` · إضافة حقل · أيّ فرق ≤١٠٢٣px.
-- القبول: الاختبار ✔ (١٢ تأكيد على الأقلّ) · `syntax.js` · `t_store_*` الموجودة بلا تغيّر · لقطتان بالتقرير.
+- القبول: الاختبار ✔ (١٢ تأكيد على الأقلّ) · `syntax.js` · `t_store_*` الموجودة بلا تغيّر · لقطتان بالتقرير. · (اختبارات المتصفّح: كتابتها شرط تسليمك وتشغيلها عند الجلسة — لا تدّعي نجاحها)
 - المزالق: `max-height:55vh` inline على الحاوية — لا تحذفه (الموبايل بيحتاجه)، عطّله بـCSS ≥١٠٢٤ فقط · لا تستعمل `nth-child` (الأبناء بيتغيّروا) — استعمل الـwrappers · `#cart-modal` بيتحرّك بـ`translateX` ⇐ تأكّد إنّ الـ`active` على ١٣٦٦ بيعرض مركزياً بلا انزلاق جانبي ملحوظ.
 
 ### STO-F32a
@@ -138,7 +138,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - الحجم: ص · للجلسة: لا
 - الخطوات: ① عدّل `inApp()` (`:28`) لتشمل: `WhatsApp` · `Telegram` · `Messenger|FB_IAB` (موجود) · `GSA/` (تطبيق جوجل) · `GmailApp` · أندرويد WebView: `/Android.*; wv\)/` أو `/Android.*Version\/\d+\.\d+.*Chrome/` — **بدون** أن تطابق Chrome/Samsung/Edge العاديين ② اختبار نقيّ (node): حمّل الوحدة بـ`navigator.userAgent` مزوَّر (أو اكشف الدالّة بتصدير `_inApp` اختبارياً **بدون تغيير سلوك**) لقائمة UA: واتساب أندرويد · واتساب iOS · Instagram · Chrome أندرويد · Chrome iOS · Safari iOS · Samsung Internet · Edge · Firefox ⇒ `inapp` للأربعة الأولى فقط.
 - ممنوع: تغيير `install()`/`openInBrowser()`/`notifState` · أيّ تغيير بنصوص حالة `manual`/`ios` · لمس `store.html`/`sw.js`/`gmt-core.js`.
-- القبول: الاختبار ✔ (٩ حالات UA على الأقلّ) · `t_store_onboard` الموجود بلا تغيّر · `syntax.js`.
+- القبول: الاختبار ✔ (٩ حالات UA على الأقلّ) · `t_store_onboard` الموجود بلا تغيّر · `syntax.js`. · (اختبارات المتصفّح: كتابتها شرط تسليمك وتشغيلها عند الجلسة — لا تدّعي نجاحها)
 - المزالق: UA واتساب iOS ما فيه كلمة واضحة أحياناً (`AppleWebKit` بلا `Safari/`) — اعتمد على غياب `Safari/` مع iOS + `Mobile/` · لا تعتبر Chrome iOS (`CriOS`) in-app.
 
 ### STO-D17a
