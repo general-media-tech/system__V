@@ -4351,7 +4351,7 @@ function openAddExpenseModal(isGeneral) {
 
     <div id="exp-exchange-wrap" style="margin-bottom:12px;">
       <label style="font-size:11px;font-weight:800;color:var(--text2);display:block;margin-bottom:5px;">سعر الصرف (كما في الفواتير) *</label>
-      <input type="number" id="exp-exchange-rate" placeholder="مثال: 140" min="0" step="1"
+      <input type="number" id="exp-exchange-rate" placeholder="فاضي = سعر الإدارة اليوم" min="0" step="1"
         style="width:100%;border:2px solid var(--border);border-radius:10px;padding:11px 14px;
                font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;outline:none;box-sizing:border-box;">
     </div>
@@ -4414,7 +4414,9 @@ async function saveExpense(isGeneral) {
   const title      = document.getElementById('exp-title')?.value.trim();
   const amount     = parseFloat(document.getElementById('exp-amount')?.value);
   const currency   = document.getElementById('exp-currency')?.value || 'usd';
-  const exchangeRate = currency === 'syp' ? parseFloat(document.getElementById('exp-exchange-rate')?.value) : null;
+  /* (ACC-D14 · seq 2077 «مصروف بالليرة … ثمّ التقفيل بيتحوّل دولار») خانة السعر فاضية ⇐ سعر الإدارة اليوم (متل نقطة البيع) */
+  const _expRateRaw = (document.getElementById('exp-exchange-rate')?.value || '').trim();
+  const exchangeRate = currency === 'syp' ? (_expRateRaw === '' ? ((window.GMTFx && GMTFx.rate()) || Number(window.GMT_DEFAULT_RATE) || NaN) : parseFloat(_expRateRaw)) : null;
   const note       = document.getElementById('exp-note')?.value.trim();
   const kind       = document.getElementById('exp-kind')?.value || 'تشغيلي';
   const autoApprove = document.getElementById('exp-auto-approve')?.checked || false;
