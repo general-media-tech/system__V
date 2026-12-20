@@ -32,6 +32,8 @@
   /* ٢) من القاعدة */
   async function load() {
     var rows = await call('gmt_fx_rates?select=id,status,raw,raw_buy,raw_sell,proposed,approved,source,market,fetched_at,decided_by,decided_at&order=id.desc&limit=40');
+    /* seq 2107: السعر اليدوي يبقى كما كتبه المالك (162 ما يصير 165) — الرفع لأقرب ٥ للمصدر الآلي بس؛ جبر القطع بوحدة الجبر منفصل */
+    (rows || []).forEach(function (x) { if (x.source === 'manual' && x.raw != null) { x._dbProposed = x.proposed; x.proposed = Number(x.raw); } });
     state.rows = rows || []; state.move = moveOf(state.rows);
     var a = (rows || []).filter(function (x) { return x.status === 'approved'; }).sort(function (x, y) { return String(y.decided_at).localeCompare(String(x.decided_at)) || y.id - x.id; })[0];
     state.pending = (rows || []).filter(function (x) { return x.status === 'proposed'; })[0] || null;
@@ -174,7 +176,7 @@
       '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">' +
         '<div style="' + BOX + ';background:#0f1219;color:#fff;border-bottom:3px solid #D5001C"><div style="font-size:11px;opacity:.8">المعتمد بالنظام</div><div data-fx-rate style="font-size:22px;font-weight:900">1$ = ' + esc(state.rate || '—') + '</div></div>' +
         '<div style="' + BOX + ';background:#f1f5f9;color:#0f1219"><div style="font-size:11px;color:#64748b">آخر سعر سوق' + (mv.city ? ' · ' + esc(cityOf(mv.city)) : '') + '</div><div data-fx-raw style="font-size:20px;font-weight:900">' + esc(mv.last != null ? mv.last : '—') + '</div><div style="font-size:11px">' + arrow(mv.dir) + (mv.prev != null ? ' <span dir="ltr">' + (mv.pct > 0 ? '+' : '') + mv.pct + '%</span>' : '') + '</div></div>' +
-        '<div style="' + BOX + ';background:#fff;border:2px dashed ' + (p ? '#f59e0b' : '#cbd5e1') + '"><div style="font-size:11px;color:#64748b">المقترح (لأعلى لأقرب ٥)</div><div style="font-size:20px;font-weight:900;color:' + (p ? '#b45309' : '#64748b') + '">' + esc(p ? p.proposed : '—') + '</div><div style="font-size:11px;color:#64748b">' + (p ? 'بانتظار قرارك' : 'لا شي معلّق') + '</div></div></div>' +
+        '<div style="' + BOX + ';background:#fff;border:2px dashed ' + (p ? '#f59e0b' : '#cbd5e1') + '"><div style="font-size:11px;color:#64748b">المقترح (الآلي لأعلى لأقرب ٥ · اليدوي كما كتبته)</div><div style="font-size:20px;font-weight:900;color:' + (p ? '#b45309' : '#64748b') + '">' + esc(p ? p.proposed : '—') + '</div><div style="font-size:11px;color:#64748b">' + (p ? 'بانتظار قرارك' : 'لا شي معلّق') + '</div></div></div>' +
       '<div style="font-size:11px;color:#64748b;margin-top:6px">اعتمده ' + esc(state.by || '—') + ' · ' + esc(when(state.at)) + ' · المزامنة القادمة: <b data-fx-next>' + esc(nextSync(c)) + '</b> · المصدر: SP-Today — <span data-fx-conn>' + connTxt(sync) + '</span></div>' +
       (p ? '<div data-fx-pending style="margin-top:10px;padding:10px;border:2px solid #f59e0b;background:#fffbeb;border-radius:12px">' +
           '<div style="font-weight:900">🔔 سعر جديد مقترح بانتظار قرارك</div>' +
@@ -230,6 +232,7 @@
   async function refresh() { if (!M) { paintChip(); return; } var op = !!M.body.querySelector('[data-fx-settings][open]'), h = await panelHTML(); if (!M) return; M.setBody(h); if (op) { var d = M.body.querySelector('[data-fx-settings]'); if (d) d.open = true; } paintChip(); }
   async function decide(id, action, rate) {
     var actor = who(); if (!actor) { actor = String((await ask().prompt('اسمك (للسجلّ):', { title: '💵 الليرة الآن' })) || '').trim(); if (!actor) return; }
+    if (action === 'approve' && rate == null && state.pending && String(state.pending.id) === String(id) && state.pending._dbProposed != null) rate = Number(state.pending.proposed);
     try { var r = await call('rpc/gmt_fx_decide', { p_id: Number(id), p_action: action, p_actor: actor, p_rate: rate == null ? null : rate }); if (action === 'approve') { var lg = ((await call('gmt_fx_log?select=detail&action=eq.approve&order=id.desc&limit=1')) || [])[0], rp = lg && lg.detail && lg.detail.reprice;
         toast('✅ صار السعر المعتمد ' + r + (rp ? ' · انسعّر ' + rp.repriced + ' منتج' + (rp.skipped ? ' (' + rp.skipped + ' بلا سعر دولار)' : '') : '')); } else toast('⏸️ بقي السعر ' + r + ' — ما تغيّر ولا سعر'); }
     catch (e) { toast('تعذّر: ' + e.message, 'error'); }
@@ -285,7 +288,7 @@
   }
   function money(usd, o) {
     o = o || {}; var n = Number(usd) || 0, cur = o.cur || disp();
-    if (cur === 'syp') { var r = state.rate || g.GMT_DEFAULT_RATE || 140, v = o.pid ? sypOf(n, o.pid, r) : Math.round(n * r); return v.toLocaleString('en-US') + ' S.P'; }
+    if (cur === 'syp') { var r = state.rate || g.GMT_DEFAULT_RATE || 140, v = o.pid ? sypOf(n, o.pid, r) : Math.round(n * r); return '\u2066' + v.toLocaleString('en-US') + ' S.P\u2069'; }   /* (seq 2105) «الأرقام معكوسة S.P 60,450» — بصفحة عربيّة (RTL) كان «S.P» يطلع يسار الرقم ⇐ عزل LTR فيظهر «60,450 S.P» */
     return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 2 });
   }
   /* زرّ التبديل: صفحات بتطلبه بـ<span data-fx-toggle></span> (أو GMTFx.toggle(el)) */

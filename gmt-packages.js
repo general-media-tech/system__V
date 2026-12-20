@@ -76,6 +76,13 @@
     if (!_snapP) _snapP = fetch(new URL('p/packages.json', location.href.replace(/[^/]*$/, '')).href, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return j && Array.isArray(j.offers) ? j : null; }).catch(function () { return null; });
     return _snapP;
   }
+  /* (المالك seq 2105 «طلبت بكجات الإضاءة دوماً قبل عروض الكاميرات من بعد إذنك») 0 = إضاءة · 1 = غيرها · 2 = كاميرات (باسم الباقة؛ الإضاءة تغلب لو الاسم فيه الاثنين) */
+  function kindOf(p) {
+    var n = String((p && p.name) || '');
+    if (/إضاءة|اضاءة|إنارة|ضوء|لايت|light|softbox|سوفت\s*بوكس|\bYM-?\s*\d|\bRGB\b/i.test(n)) return 0;
+    if (/كاميرا|كاميرات|camera|\bEOS\b|canon|كانون|mirrorless|ميرورليس|DSLR/i.test(n)) return 2;
+    return 1;
+  }
   async function forStore() {
     var now = new Date().toISOString(), snap = null, all;
     /* (seq B1625 · B1616 «تتوقف قاعدة ما يفشل المشروع كلّه») القاعدة الرئيسية ما ردّت ⇐ نسخة الباقات العامّة بالموقع نفسه p/packages.json
@@ -110,7 +117,7 @@
           original: items.every(function (x) { return x.price > 0; }) && sum > 0 ? sum : (Number(o.original_price) || sum),
           ends_at: o.ends_at || null, cats: t.cats, own: t.own, rank: rankOf(o) };
       }).filter(function (p) { return p.items.length && p.price > 0; })
-      .map(function (p, i) { p._i = i; return p; }).sort(function (a, b) { return (a.rank - b.rank) || (a._i - b._i); });   /* ثابت: نفس الـrank ⇐ الأحدث أوّل */
+      .map(function (p, i) { p._i = i; p._k = kindOf(p); return p; }).sort(function (a, b) { return (a._k - b._k) || (a.rank - b.rank) || (a._i - b._i); });   /* (seq 2105) بكجات الإضاءة دوماً قبل بكجات الكاميرات · ثمّ الـrank · ثابت: نفس الـrank ⇐ الأحدث أوّل */
   }
 
   /* ── المنتجات للاختيار (صفحاتٌ من ١٠٠٠ — حدّ القاعدة) ── */

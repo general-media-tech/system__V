@@ -18,25 +18,25 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   await pg.evaluate(() => { window.__ans = ['14700']; document.querySelector('[data-fx-manual]').click(); });
   await pg.waitForTimeout(800);
   ok(await pg.evaluate(() => !document.querySelector('[data-fx-pending]')), 'سعر بالليرة القديمة (14700) مرفوض — ما انضاف اقتراح');
-  /* سعر السوق 147 ⇒ المقترح 150 */
+  /* سعر السوق اليدوي 147 ⇒ المقترح 147 نفسه (seq 2107: اليدوي ما بينرفع لأقرب ٥) */
   await pg.evaluate(() => { window.__ans = ['١٤٧']; document.querySelector('[data-fx-manual]').click(); });
   await pg.waitForFunction(() => document.querySelector('[data-fx-pending]'), null, { timeout: 6000 }).catch(() => {});
   const pd = await pg.evaluate(() => ({ t: (document.querySelector('[data-fx-pending]') || {}).textContent || '', rate: window.GMT_DEFAULT_RATE, dot: !!document.querySelector('#gmt-fx-chip [data-fx-dot]') }));
-  ok(/147/.test(pd.t) && /150/.test(pd.t) && pd.rate === 140 && pd.dot, 'سوق ١٤٧ (أرقام عربية) ⇒ مقترح 150 · المعتمد بعده 140 · نقطة تنبيه بالشارة: ' + JSON.stringify(pd).slice(0, 160));
+  ok(/147/.test(pd.t) && !/150/.test(pd.t) && pd.rate === 140 && pd.dot, 'سوق ١٤٧ (أرقام عربية) يدوي ⇒ مقترح 147 بلا رفع · المعتمد بعده 140 · نقطة تنبيه بالشارة: ' + JSON.stringify(pd).slice(0, 160));
   /* إبقاء الحالي */
   await pg.evaluate(() => { window.__ans = ['عمرو']; document.querySelector('[data-fx-keep]').click(); });
   await pg.waitForFunction(() => !document.querySelector('[data-fx-pending]'), null, { timeout: 6000 }).catch(() => {});
   ok(await pg.evaluate(() => window.GMT_DEFAULT_RATE === 140 && !document.querySelector('[data-fx-pending]')), '⏸️ إبقاء ⇒ ضلّ 140');
   ok((await (await fetch(H.M + '/rest/v1/gmt_product_syp?select=product_id')).json()).length === 0, '⏸️ الإبقاء ما سعّر ولا منتج');
   /* اقتراح جديد ⇒ اعتماد */
-  await pg.evaluate(() => { window.__ans = ['148']; document.querySelector('[data-fx-manual]').click(); });
+  await pg.evaluate(() => { window.__ans = ['150']; document.querySelector('[data-fx-manual]').click(); });
   await pg.waitForFunction(() => document.querySelector('[data-fx-approve]'), null, { timeout: 6000 }).catch(() => {});
   await pg.evaluate(() => { window.__ans = ['عمرو']; document.querySelector('[data-fx-approve]').click(); });
   await pg.waitForFunction(() => window.GMT_DEFAULT_RATE === 150 && document.querySelectorAll('[data-fx-log] > div').length >= 4, null, { timeout: 6000 }).catch(() => {});
   const ap = await pg.evaluate(() => ({ rate: window.GMT_DEFAULT_RATE, cache: JSON.parse(localStorage.getItem('gmt_fx_rate_v1') || '{}').rate, log: [...document.querySelectorAll('[data-fx-log] > div')].length, chip: document.getElementById('gmt-fx-chip').textContent }));
   ok(ap.rate === 150 && ap.cache === 150 && ap.log >= 4 && /150/.test(ap.chip), '✅ اعتماد ⇒ 150 بالنظام + الكاش + السجلّ (اقتراح/إبقاء/اقتراح/اعتماد): ' + JSON.stringify(ap));
   const mvT = await pg.evaluate(() => ({ raw: (document.querySelector('[data-fx-raw]') || {}).textContent, up: /صعود/.test((document.querySelector('[data-fx-raw]') || {}).parentElement.textContent), rows: document.querySelectorAll('[data-fx-hist] tbody tr').length, next: (document.querySelector('[data-fx-next]') || {}).textContent, run: (document.querySelector('[data-fx-run]') || {}).textContent }));
-  ok(mvT.raw === '148' && mvT.up && mvT.rows === 3 && /12:00|19:30/.test(mvT.next) && /انسعّر 12/.test(mvT.run), 'الحركة من الخام (147⇐148 صعود) · سجلّ القراءات · المزامنة القادمة · ملخّص التسعير: ' + JSON.stringify(mvT));
+  ok(mvT.raw === '150' && mvT.up && mvT.rows === 3 && /12:00|19:30/.test(mvT.next) && /انسعّر 12/.test(mvT.run), 'الحركة من الخام (147⇐148 صعود) · سجلّ القراءات · المزامنة القادمة · ملخّص التسعير: ' + JSON.stringify(mvT));
   const sy = await (await fetch(H.M + '/rest/v1/gmt_product_syp?select=product_id,syp_price,unit,rate')).json();
   const pr = await (await fetch(H.M + '/rest/v1/products?select=id,price')).json(), byP = Object.fromEntries(pr.map(x => [x.id, x.price]));
   const bad = sy.filter(x => x.syp_price !== Math.ceil(byP[x.product_id] * 150 / 50) * 50 || x.rate !== 150);
@@ -55,10 +55,10 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(await pg.evaluate(() => /بانتظار مفتاح/.test((document.querySelector('[data-fx-conn]') || {}).textContent || '')), 'حالة الاتصال: ما صار جلب ⇒ «بانتظار مفتاح الـAPI»');
   await H.call('/rest/v1/gmt_fx_sync_runs', { id: 1, day: '2026-12-20', slot: '12:00', status: 'no_key', message: 'SPTODAY_API_KEY غير مضبوط', started_at: '2026-12-20T09:00:00+00:00' });
   /* سعر سوق = المعتمد ⇒ «نفس المعتمد» بلا قرار */
-  await pg.evaluate(() => { window.__ans = ['149']; document.querySelector('[data-fx-manual]').click(); });
+  await pg.evaluate(() => { window.__ans = ['150']; document.querySelector('[data-fx-manual]').click(); });
   await pg.waitForFunction(() => /نفس المعتمد/.test((document.querySelector('[data-fx-hist]') || {}).textContent || ''), null, { timeout: 6000 }).catch(() => {});
   const sm = await pg.evaluate(() => ({ same: /نفس المعتمد/.test(document.querySelector('[data-fx-hist]').textContent), pend: !!document.querySelector('[data-fx-pending]'), conn: document.querySelector('[data-fx-conn]').textContent }));
-  ok(sm.same && !sm.pend && /🔑/.test(sm.conn), 'سوق 149 ⇒ مقترح 150 = المعتمد ⇒ «نفس المعتمد» بلا قرار · حالة الاتصال 🔑 من آخر محاولة: ' + JSON.stringify(sm));
+  ok(sm.same && !sm.pend && /🔑/.test(sm.conn), 'سوق 150 يدوي = المعتمد ⇒ «نفس المعتمد» بلا قرار · حالة الاتصال 🔑 من آخر محاولة: ' + JSON.stringify(sm));
   /* ⚙️ الإعدادات: مواعيد · عطلة · وحدة افتراضية ⇒ القاعدة + السجلّ */
   await pg.evaluate(() => { const d = document.querySelector('[data-fx-settings]'); d.open = true; d.querySelector('[data-fx-t1]').value = '11:45'; d.querySelector('[data-fx-off="5"]').checked = false; d.querySelector('[data-fx-off="6"]').checked = true; d.querySelector('[data-fx-hol]').value = '2027-01-01, 2027-04-10'; d.querySelector('[data-fx-defunit]').value = '100'; window.__ans = ['عمرو']; d.querySelector('[data-fx-savecfg]').click(); });
   let cf = {};

@@ -296,10 +296,10 @@ a.btn{text-decoration:none}
 <script src="gmt-brand.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-core.js?v=20261214a122"></script>
-<script src="gmt-fx.js?v=20261220a9"></script><!-- (ACC-D14) سعر الصرف المركزي -->
+<script src="gmt-fx.js?v=20261220b2"></script><!-- (ACC-D14) سعر الصرف المركزي -->
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261209b105"></script>
-<script src="gmt-tools.js?v=20261208b101"></script>
+<script src="gmt-tools.js?v=20261220b1"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261209b105"></script>
 <script src="gmt-icons.js?v=20261125b23"></script>
@@ -345,7 +345,7 @@ a.btn{text-decoration:none}
   })(), $ = function (i) { return document.getElementById(i); };
   if (T._stub) {
     (function retry(n) {
-      var sc = document.createElement('script'); sc.src = 'gmt-tools.js?v=20261208b101' + Date.now();
+      var sc = document.createElement('script'); sc.src = 'gmt-tools.js?v=20261220b1' + Date.now();
       sc.onload = function () { if (window.GMTTools) { T = window.GMTTools; try { render(); } catch (_) {} } };
       sc.onerror = function () { if (n < 3) setTimeout(function () { retry(n + 1); }, 3000 * (n + 1)); };
       document.head.appendChild(sc);
@@ -387,6 +387,11 @@ a.btn{text-decoration:none}
     if (r === 'admin' && Array.isArray(saved) && lsGet('gmt_q_add_pricing', '') !== '1') {
       if (saved.indexOf('inventory.html?check=no_price') < 0) { saved.push('inventory.html?check=no_price'); lsSet(LS_Q + r, JSON.stringify(saved)); }
       lsSet('gmt_q_add_pricing', '1');
+    }
+    /* (المالك seq 2102) «بحثت عن العملاء لأدخل عند عميل وأعطيه الكوبون وما لقيته — ثبّته لي بالواجهة» ⇒ «العملاء» تُضاف مرّةً واحدة لقائمة الأدمن المحفوظة (ويبقى حذفها بيده) */
+    if (r === 'admin' && Array.isArray(saved) && lsGet('gmt_q_add_customers', '') !== '1') {
+      if (saved.indexOf('admin_pos.html?tab=customers') < 0) { var ci = saved.indexOf('admin_pos.html'); saved.splice(ci >= 0 ? ci + 1 : saved.length, 0, 'admin_pos.html?tab=customers'); lsSet(LS_Q + r, JSON.stringify(saved)); }
+      lsSet('gmt_q_add_customers', '1');
     }
     /* (TASK-B0509 · المالك seq 825) صفحة «الإدارة» الجامعة تُضاف مرّةً واحدة لقائمة الأدمن المحفوظة (ويبقى حذفها بيده) */
     if (r === 'admin' && Array.isArray(saved) && lsGet('gmt_q_add_hub', '') !== '1') {
@@ -1480,7 +1485,7 @@ a.btn{text-decoration:none}
 <script src="gmt-brain.js?v=20261212a95"></script>
 <script src="gmt-scanbasket.js?v=20261219a1"></script>
 <script src="gmt-basketbar.js?v=20261220a5"></script><!-- (LNS-D05 ب) سلّة المسح للأدمن -->
-<script src="gmt-whatsnew.js?v=20261215b251"></script>
+<script src="gmt-whatsnew.js?v=20261215b252"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

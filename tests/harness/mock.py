@@ -192,6 +192,11 @@ class H(BaseHTTPRequestHandler):
             t = sorted([x for x in (j.get('tiers') or []) if float(x.get('min') or 0) > 0 and 0 < float(x.get('off') or 0) < float(x.get('min') or 0)], key=lambda x: float(x['min']))
             if not t: return {'on': False}
             return {'on': True, 'title': j.get('title') or '', 'tiers': t, 'scope': 'acc' if j.get('scope') == 'acc' else 'all', 'ends_at': j.get('ends_at') or None}
+        if fn == 'gmt_story_public':   # (STO-D16a) معلومات العرض العامّة بلا بيانات زبائن
+            _rows = [r for r in tbl('gmt_settings') if r.get('key') == 'store_story']
+            try: _j2 = _j.loads(_rows[0].get('value') or '{}') if _rows else {}
+            except Exception: _j2 = {}
+            return {'on': bool(_j2.get('on')) and bool(_j2.get('handle')) and float(_j2.get('discount_value') or 0) > 0, 'handle': _j2.get('handle'), 'discount_type': _j2.get('discount_type') or 'fixed', 'discount_value': float(_j2.get('discount_value') or 0), 'every_days': int(_j2.get('every_days') or 30)}
         if fn in ('gmt_store_me', 'gmt_coupon_attach', 'gmt_customer_coupons', 'gmt_story_claim', 'gmt_story_decide', 'gmt_story_grant'):   # (seq B1328) كـtools/sql/B1328_store_account.sql
             rows = [r for r in tbl('gmt_settings') if r.get('key') == 'store_story']
             try: j = _j.loads(rows[0].get('value') or '{}') if rows else {}
@@ -633,7 +638,7 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(200, 'TRF-%05d' % ((max(nums) if nums else 0) + 1))
             if fn in ('gmt_pw_check','gmt_pw_change','gmt_pw_set') and not OPTS.get('no_pw_fn'):
                 return self.reply(200, self.pw_rpc(fn, body or {}))
-            if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum','gmt_store_tiers','gmt_ref_mine','gmt_ref_claim','gmt_ref_rewards','gmt_cart_ping','gmt_cart_reminders','gmt_store_me','gmt_coupon_attach','gmt_customer_coupons','gmt_story_claim','gmt_story_decide','gmt_story_grant') and not OPTS.get('no_coupon_fn'):
+            if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum','gmt_store_tiers','gmt_ref_mine','gmt_ref_claim','gmt_ref_rewards','gmt_cart_ping','gmt_cart_reminders','gmt_store_me','gmt_coupon_attach','gmt_customer_coupons','gmt_story_claim','gmt_story_decide','gmt_story_grant','gmt_story_public') and not OPTS.get('no_coupon_fn'):
                 return self.reply(200, self.coupon_rpc(fn, body or {}))
             if fn in ('gmt_stock_snapshot','gmt_stock_snapshot_void','gmt_stock_balance','gmt_stock_moves_list','gmt_stock_loss_classify','gmt_stock_pending_transfers','gmt_stock_close','gmt_stocktake_post') and not OPTS.get('no_bal_fn'):
                 try: return self.reply(200, self.bal_rpc(fn, body or {}))
