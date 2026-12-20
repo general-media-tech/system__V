@@ -22,14 +22,20 @@ function sourceOf(url) {
 function core(label) { const runs = String(label).replace(/[0-9٠-٩]+/g, ' ').match(/[A-Za-z\u0600-\u06FF]{2,}(?:[ \u00a0][A-Za-z\u0600-\u06FF]{2,})*/g) || []; const best = runs.sort((a, b) => b.length - a.length)[0] || ''; return best.split(/[ \u00a0]/).slice(0, 2).join(' '); }   /* أوّل كلمتين: ممكن بينهم وسم span بالمصدر */
 /* النصّ مقسوم بين وسوم (span) ⇒ Playwright hasText ما بيلقاه: مقارنة بلا فراغات */
 const presentLoose = (pg, raw) => pg.evaluate(({ sel, l }) => { const w = s => String(s).replace(/\s+/g, ''); return Array.from(document.querySelectorAll(sel)).filter(e => w(e.textContent).includes(w(l))).length; }, { sel: SEL, l: clean(raw) }).catch(() => 0);
+/* (SH-D21 · الجولة ٢ → SH-D22 · ٢٠ ك١) خريطة «الوصول» للأزرار المخفيّة/الديناميكية: tests/harness/reach/<المهمّة>.js
+     module.exports = { 'inventory.html': { 'نصّ الزرّ': async (pg) => { …يفتح النافذة/التبويب/الوضع اللي بيظهّره… } } }
+   قبل ما نبحث عن الزرّ بننفّذ دالّة وصوله (لو موجودة) **داخل نافذة قياس الكتابة**: أيّ POST/PATCH/PUT/DELETE أثناء الوصول = فشل («reach يكتب»).
+   فشلها بيتسجّل بـreachFailed (مو فشل اختبار) والأزرار الخطرة ما بتنضغط ولو وصلنا لها. بعد النقر: Escape. */
+function loadReach(task) { try { return require('./reach/' + task + '.js'); } catch (_) { return {}; } }
 async function run(task, PAGES) {
-  const strict = process.env.STRICT_REACH === '1';
-  const r = { clicked: 0, changed: 0, absent: [], dynamicNotInDom: [], noDomExpected: [], backgroundWrites: [], rpcCalls: [], hiddenContextual: [], possiblyDead: [], writes: [], errors: [], dangerPresent: 0 };
+  const strict = process.env.STRICT_REACH === '1', REACH = loadReach(task);
+  const r = { clicked: 0, changed: 0, absent: [], dynamicNotInDom: [], noDomExpected: [], backgroundWrites: [], rpcCalls: [], hiddenContextual: [], reachRun: 0, reachFailed: [], possiblyDead: [], writes: [], errors: [], dangerPresent: 0 };
   for (const [url, groups] of Object.entries(PAGES)) {
     await H.seed();
     const opened = await H.open(url, { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000, mobile: false });
     const { browser, pg } = opened;
     try {
+      const VP0 = pg.viewportSize();
       pg.on('dialog', d => d.dismiss().catch(() => {}));
       /* الكتابة تُقاس بالطلبات (POST/PATCH/PUT/DELETE على جدول) — مو بلقطة القاعدة (القراءة بتظهّر جداول فاضية ⇒ إنذار كاذب). rpc ⇒ قائمة مراجعة (أغلبها قراءة). */
       let win = null;
@@ -47,6 +53,14 @@ async function run(task, PAGES) {
       }
       for (const raw of groups.safe) {
         const label = clean(raw), l = loc(raw);
+        { const cur = pg.viewportSize(); if (VP0 && cur && (cur.width !== VP0.width || cur.height !== VP0.height)) await pg.setViewportSize(VP0).catch(() => {}); }   /* (وصول للجوّال بيغيّر الحجم) رجّعه قبل كلّ زرّ */
+        const rr = (REACH[url] || {})[label] || (REACH[url] || {})[raw];
+        if (rr) {
+          win = { tables: [], rpc: [] };
+          try { await rr(pg); r.reachRun++; await pg.waitForTimeout(350); } catch (e) { r.reachFailed.push(url + ' :: ' + label + ' — ' + String(e).slice(0, 90)); }
+          if (win.tables.length || win.rpc.length) r.writes.push(url + ' :: [reach] ' + label + ' ⇐ ' + win.tables.concat(win.rpc).join(', '));
+          win = null;
+        }
         const n = await l.count().catch(() => 0);
         if (!n) { if (await presentLoose(pg, raw)) { r.hiddenContextual.push(url + ' :: ' + label + ' [نصّ بأكثر من وسم]'); } else missing('safe', raw); continue; }
         let target = null;
