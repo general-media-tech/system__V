@@ -4087,6 +4087,7 @@ async function loadPackages(force){
 }
 /* (seq 516) «قسم الباقات كثير سيء وكبير … إيموجي بدل الإشارة … لا يعرض كل المنتجات ولا السعر قبل الخصم ولا الخصم ولا المجموع
    ولا صفحات المنتجات ولا صورها» ⇒ كرت الباقة بحجم كرت المنتج وأسلوبه (أيقونات Phosphor لا إيموجي)، وصفحة تفاصيلٍ كاملة. */
+/* seq 2118 «٩٩ بآخر الرقم»: سعر كلّ منتج داخل الباقة بالدولار بيطلع بقاعدة ٩٩ (للعرض بس) — سعر الباقة نفسه ما بيتغيّر */
 function _pkgMoney(n){ return smP(n); }   /* بصيغة أسعار المتجر نفسها ($55.00) */
 function _pkgCount(n){ return n === 1 ? 'منتج واحد' : n === 2 ? 'منتجان' : n <= 10 ? n + ' منتجات' : n + ' منتجاً'; }
 /* منتج المتجر لمكوّن الباقة: رابطه المحفوظ (#product=) ⇐ أو القائمة المربوطة بمنتج الجرد (inv_id أو خياراتها) */
@@ -4251,7 +4252,7 @@ function openPackageDetail(id){
         return `<div ${sid ? `onclick="_openPkgItem('${escHtml(sid)}')" role="button"` : ''} class="flex items-center gap-3 py-2.5 border-b border-gray-100" style="${sid ? 'cursor:pointer' : ''}">
             <div class="w-14 h-14 rounded-[12px] bg-light overflow-hidden flex-shrink-0 flex items-center justify-center">${img ? `<img src="${escHtml(img)}" alt="" loading="lazy" class="w-full h-full object-contain">` : '<i class="ph ph-image text-gray-300 text-xl"></i>'}</div>
             <div class="flex-1 min-w-0"><div class="text-[13px] font-medium line-clamp-2" style="line-height:1.45">${escHtml(x.name)}</div>
-                <div class="text-[11.5px] text-gray-500 mt-0.5">${x.price > 0 ? _pkgMoney(x.price) + (x.qty > 1 ? ' × ' + x.qty + ' = ' + _pkgMoney(line) : '') : 'الكمية ' + x.qty}</div></div>
+                <div class="text-[11.5px] text-gray-500 mt-0.5">${x.price > 0 ? smU(x.price) + (x.qty > 1 ? ' × ' + x.qty + ' = ' + (storeCur() === 'syp' ? _pkgMoney(line) : CONFIG.CURRENCY + (centShow(x.price) * x.qty).toFixed(2)) : '') : 'الكمية ' + x.qty}</div></div>
             ${sid ? '<span class="text-[11px] text-primary font-medium flex items-center gap-0.5 flex-shrink-0">صفحته<i class="ph ph-caret-left"></i></span>' : ''}</div>`;
     }).join('');
     document.getElementById('package-content').innerHTML = `
