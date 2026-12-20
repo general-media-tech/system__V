@@ -150,13 +150,13 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-inbox.js?v=20261127b45" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261209b105"></script>
-<script src="gmt-shipping-offices.js?v=20261213a109"></script>
-<script src="gmt-carrier-profile.js?v=20261214ord07"></script>
+<script src="gmt-shipping-offices.js?v=20261220a1"></script>
+<script src="gmt-carrier-profile.js?v=20261220a1"></script>
 <script src="gmt-satlabel.js?v=20261213ord04"></script>
 <script src="gmt-trackfix.js?v=20261214ord46"></script>
 <script src="gmt-mufti-bank.js?v=20261127b45"></script>
 <script src="gmt-mufti-live.js?v=20261207a64" defer></script><!-- (TASK-0223) قراءة المفتي الحيّة + الشريط والمستطيل — مشتركة مع موقع التتبّع -->
-<script src="gmt-mufti-review.js?v=20261121b" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
+<script src="gmt-mufti-review.js?v=20261220a1" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
 <script src="gmt-carrierstmt.js?v=20261205a41" defer></script>
 <script src="gmt-podocs.js?v=20261212a97b" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
 <script src="gmt-labels.js?v=20261128a1" defer></script><script src="gmt-poreceive.js?v=20261208b100" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
@@ -215,6 +215,11 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             <button type="button" onclick="openMuftiSite()" data-hint="يفتح موقع تتبّع شحنات المفتي مباشرةً — تُدخل رقم التتبّع هناك."
                     class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
                 🔎 التحقق من الشحنة <span class="text-[9px] font-black text-red">المفتي</span>
+            </button>
+            <!-- (ORD-D09d · المالك seq 2092 «قائمة وتقرير بس») ختم السنة: الأوردرات اللي لسّا مفتوحة قبل أوّل السنة — قراءة فقط -->
+            <button type="button" onclick="openYearEndOrders()" data-year-end data-hint="ختم السنة: كلّ الأوردرات اللي لسّا مفتوحة (جديد · محضّرة · بالطريق · ناطرة تحصيل) قبل ١/١ — مجاميع حسب الحالة والشركة + تنزيل Excel. ما بيقفل شي."
+                    class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
+                📅 ختم السنة
             </button>
             <!-- (١٨ ت1 · تعديلك الإلزامي) «إعداد ضمن إعدادات نظام الأوردرات باسم الفرع الافتراضي لشركة الشحن» -->
             <button type="button" onclick="openOrdersSettings()" data-hint="إعدادات الأوردرات: الفرع الافتراضي لشركة الشحن (المفتي) — للمخوَّل."
@@ -6247,6 +6252,58 @@ document.addEventListener('click', e => {
     a.href = URL.createObjectURL(blob); a.download = 'متأخرة-' + day + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 });
 
+/* (ORD-D09d · المالك seq 2092 «قائمة وتقرير بس») 📅 ختم السنة — الأوردرات المفتوحة قبل ١/١ من القاعدة نفسها (مو من الفلتر ولا من المحمّل):
+   مجاميع حسب الحالة والشركة · الأقدم أوّلاً · تنزيل CSV. ما بيقفل ولا بينقل شي — القفل مع إقفال الموازنة (BAL). */
+const YE_OPEN = ['pending', 'prepared', 'shipped', 'delivered'];
+const YE_LBL = { pending: 'جديد', prepared: 'محضّرة', shipped: 'بالطريق', delivered: 'ناطرة تحصيل' };
+function yearEndSummary(list, cutoff) {
+    const rows = (list || []).filter(o => YE_OPEN.indexOf(o.status) >= 0 && String(o.created_at || '') < cutoff)
+        .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+    const by = (k) => rows.reduce((m, o) => { const key = k(o) || '—'; m[key] = m[key] || { n: 0, due: 0 }; m[key].n++; m[key].due += orderDue(o); return m; }, {});
+    return { rows, n: rows.length, due: rows.reduce((t, o) => t + orderDue(o), 0), byStatus: by(o => o.status), byCo: by(o => o.shipping_company) };
+}
+window.yearEndSummary = yearEndSummary;
+window.openYearEndOrders = async function () {
+    if (window.GMTRole && GMTRole.requireAdmin) { if (!(await GMTRole.requireAdmin('ختم السنة للأوردرات'))) return; }
+    const now = new Date(), y = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
+    const cutoff = y + '-01-01';
+    const ov = document.createElement('div');
+    ov.id = 'year-end-orders'; ov.setAttribute('data-gmt-modal', '');
+    ov.className = 'fixed inset-0 z-[200] bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4';
+    ov.innerHTML = '<div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 text-right max-h-[90vh] overflow-auto" role="dialog" aria-modal="true"><h3 class="text-lg font-black">📅 ختم السنة — الأوردرات المفتوحة قبل ' + cutoff + '</h3><p class="text-[12px] font-bold text-gray-500 mt-2" data-ye-body>لحظة…</p></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-ye-close]')) ov.remove(); });
+    let list = [];
+    try {
+        const r = await fetch(`${SUPA_URL}/rest/v1/gmt_orders?select=*&status=in.(${YE_OPEN.join(',')})&created_at=lt.${cutoff}&order=created_at.asc&limit=5000`, { headers: SB_HEADERS });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        list = await r.json();
+    } catch (err) { const b = ov.querySelector('[data-ye-body]'); b.className = 'text-[12px] font-black text-red-600 mt-2'; b.textContent = '❌ ما قدرت جيب الأوردرات: ' + (err && err.message || err); return; }
+    const S = yearEndSummary(list, cutoff), m = v => '$' + Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+    const tbl = (obj, lbl) => '<table class="w-full text-[12px] mt-2"><tbody>' + Object.keys(obj).sort((a, b) => obj[b].due - obj[a].due).map(k => '<tr class="border-b border-gray-100"><td class="py-1.5 font-black">' + escH(lbl ? (lbl[k] || k) : k) + '</td><td class="text-center">' + obj[k].n + '</td><td class="text-left font-black" dir="ltr">' + m(obj[k].due) + '</td></tr>').join('') + '</tbody></table>';
+    const days = o => Math.floor((Date.now() - new Date(o.created_at).getTime()) / 864e5);
+    const ref = o => o.serial_code || o.order_number || o.id;
+    ov.querySelector('[data-ye-body]').outerHTML =
+        '<p class="text-[12px] font-bold text-gray-600 mt-2 leading-relaxed">قائمة وتقرير بس — ما بيتقفل ولا بينتقل شي. القفل بيجي مع إقفال الموازنة.</p>' +
+        '<div class="grid grid-cols-2 gap-2 mt-3"><div class="bg-gray-50 rounded-2xl p-3 text-center"><div class="text-2xl font-black" data-ye-n>' + S.n + '</div><div class="text-[11px] font-bold text-gray-500">أوردر مفتوح</div></div>' +
+        '<div class="bg-amber-50 rounded-2xl p-3 text-center"><div class="text-2xl font-black text-amber-800" data-ye-due dir="ltr">' + m(S.due) + '</div><div class="text-[11px] font-bold text-amber-700">لسّا للتحصيل</div></div></div>' +
+        (S.n ? '<h4 class="text-sm font-black mt-4">حسب الحالة</h4>' + tbl(S.byStatus, YE_LBL) + '<h4 class="text-sm font-black mt-4">حسب الشركة</h4>' + tbl(S.byCo) +
+        '<h4 class="text-sm font-black mt-4">الأقدم أوّلاً' + (S.n > 30 ? ' (أوّل ٣٠ — الكلّ بالتنزيل)' : '') + '</h4><div class="mt-1" data-ye-list>' +
+        S.rows.slice(0, 30).map(o => '<div class="flex justify-between gap-2 text-[12px] py-1.5 border-b border-gray-100"><span class="font-black">' + escH(String(ref(o))) + ' · ' + escH(o.name || '') + '</span><span class="text-gray-500 shrink-0">' + escH(YE_LBL[o.status] || o.status) + ' · ' + escH(o.shipping_company || '—') + ' · ' + days(o) + ' يوم</span></div>').join('') + '</div>'
+        : '<p class="text-sm font-black text-emerald-700 mt-4">✅ ما في ولا أوردر مفتوح قبل ' + cutoff + '.</p>') +
+        '<div class="flex gap-2 mt-4">' + (S.n ? '<button type="button" data-ye-csv class="flex-1 bg-dark text-white py-3 rounded-xl font-black">⬇️ تنزيل Excel</button>' : '') +
+        '<button type="button" data-ye-close class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-black">سكّر</button></div>';
+    const csv = ov.querySelector('[data-ye-csv]');
+    if (csv) csv.addEventListener('click', () => {
+        const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+        const lines = ['# ختم السنة — الأوردرات المفتوحة قبل ' + cutoff + ' · ' + S.n + ' أوردر · للتحصيل ' + S.due.toFixed(2) + '$',
+            ['الأوردر', 'التاريخ', 'الزبون', 'الهاتف', 'الشركة', 'رقم التتبّع', 'الحالة', 'القيمة $', 'للتحصيل $', 'الأيام'].map(q).join(',')]
+            .concat(S.rows.map(o => [ref(o), String(o.created_at || '').slice(0, 10), o.name, o.phone, o.shipping_company, o.tracking_number || o.tracking || '', YE_LBL[o.status] || o.status, orderValue(o), orderDue(o), days(o)].map(q).join(',')));
+        const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'GMT-orders-year-end-' + cutoff + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    });
+};
+
 /* (ORD-D09) عناصر «المتابعة» لأوردر واحد (مجمَّد · عالق · متأخّر) — مصدر واحد، تُستدعى لكلّ الأوردرات قبل الفلتر */
 function lateItemsFor(o, now) {
     const out = [];
@@ -7595,6 +7652,106 @@ function fillCompanySelects() {
 }
 document.addEventListener('DOMContentLoaded', fillCompanySelects);
 
+/* (ORD-F07c · المالك seq 2092 «إي هلّق») شركات الشحن المضافة من ⚙️ ⇒ بكلّ قوائم الشركة (الفلتر · الإضافة · التعديل · الشحن) قبل «شوفير» */
+function addCustomCompanyOptions() {
+    if (!window.GMTCarrierProfile) return;
+    const extra = GMTCarrierProfile.list().filter(x => x.custom).map(x => x.name);
+    extra.forEach(c => { if (SHIP_COMPANIES.indexOf(c) < 0) SHIP_COMPANIES.splice(Math.max(0, SHIP_COMPANIES.indexOf('شوفير')), 0, c); });
+    ['filter-company', 'in-company', 'edit-company', 'ship-company'].forEach(id => {
+        const sel = document.getElementById(id); if (!sel) return;
+        extra.forEach(c => {
+            if ([...sel.options].some(o => o.value === c)) return;
+            const drv = [...sel.options].find(o => o.value === 'شوفير');
+            sel.insertBefore(new Option(c, c), drv || null);
+        });
+    });
+}
+async function loadCompanyProfiles() {
+    if (!window.GMTCarrierProfile) return;
+    try {
+        const r = await fetch(`${SUPA_URL}/rest/v1/gmt_settings?key=eq.${GMTCarrierProfile.KEY}&select=value`, { headers: SB_HEADERS });
+        if (!r.ok) return;
+        const rows = await r.json(); let arr = [];
+        try { arr = rows && rows[0] ? JSON.parse(rows[0].value || '[]') : []; } catch (_) { arr = []; }
+        const now = JSON.stringify(GMTCarrierProfile._clean(arr)), had = JSON.stringify(GMTCarrierProfile.overlay());
+        if (now !== had) {
+            GMTCarrierProfile.setOverlay(arr);
+            showToast('🚚 تحدّثت شركات الشحن من الإعدادات — حدّث الصفحة لتسري بالكامل', 'info');
+        }
+    } catch (_) {}
+}
+document.addEventListener('DOMContentLoaded', () => { addCustomCompanyOptions(); loadCompanyProfiles(); });
+
+/* (ORD-F07c) ⚙️ «🚚 شركات الشحن»: رابط التتبّع ({n} = رقم الشحنة) · «إلها حوالة» · إضافة شركة جديدة.
+   الأسماء الأصلية ما بتتغيّر (محفوظة على الأوردرات) · الفرع الافتراضي من نفس نافذة ⚙️ للشركات اللي إلها مكاتب بالدليل. */
+window.openCompanyProfiles = async function () {
+    if (!window.GMTCarrierProfile) return;
+    if (window.GMTRole && GMTRole.requireAdmin) { if (!(await GMTRole.requireAdmin('تعديل شركات الشحن'))) return; }
+    const old = GMTCarrierProfile.overlay();
+    const rows = GMTCarrierProfile.list().filter(x => !x.driver).map(x => {
+        const o = old.find(y => y.name === x.name) || {};
+        return { name: x.name, track: o.track || '', transfer: !!x.transfer, custom: !!x.custom };
+    });
+    const ov = document.createElement('div');
+    ov.id = 'company-profiles'; ov.setAttribute('data-gmt-modal', '');
+    ov.className = 'fixed inset-0 z-[210] bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4';
+    const rowHTML = (r, i) => '<div class="border border-gray-200 rounded-2xl p-3 mt-2" data-cp-row="' + i + '">' +
+        (r.custom ? '<input data-cp-name class="w-full p-2 bg-gray-50 border border-gray-200 rounded-xl text-sm font-black" placeholder="اسم الشركة" value="' + escH(r.name) + '">'
+                  : '<div class="text-sm font-black text-gray-800" data-cp-fixed="' + escH(r.name) + '">🚚 ' + escH(r.name) + '</div>') +
+        '<input data-cp-track dir="ltr" class="w-full mt-2 p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold" placeholder="رابط التتبّع (اختياري) — {n} = رقم الشحنة" value="' + escH(r.track) + '">' +
+        '<label class="flex items-center gap-2 mt-2 text-[12px] font-black text-gray-700"><input type="checkbox" data-cp-transfer' + (r.transfer ? ' checked' : '') + '> 💸 إلها حوالة (التحصيل بيرجع حوالة)</label>' +
+        (r.custom ? '<button type="button" data-cp-del class="mt-2 text-[11px] font-black text-red-600">🗑️ شيل الشركة</button>' : '') + '</div>';
+    const paint = () => {
+        ov.innerHTML = '<div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 text-right max-h-[90vh] overflow-auto" role="dialog" aria-modal="true">' +
+            '<h3 class="text-lg font-black mb-1">🚚 شركات الشحن</h3>' +
+            '<p class="text-[11px] font-bold text-gray-500 leading-relaxed">رابط التتبّع الفاضي = الرابط المعتمد بالنظام. اكتب <b dir="ltr">{n}</b> مكان رقم الشحنة ليفتح الشحنة مباشرة. الأسماء الأصلية ثابتة لأنّها محفوظة على الأوردرات.</p>' +
+            rows.map(rowHTML).join('') +
+            '<button type="button" data-cp-add class="w-full mt-3 bg-emerald-50 text-emerald-800 py-2.5 rounded-xl font-black text-sm">➕ ضيف شركة شحن</button>' +
+            '<p id="cp-msg" class="text-[11px] font-black mt-2"></p>' +
+            '<div class="flex gap-2 mt-4"><button type="button" data-cp-save class="flex-1 bg-dark text-white py-3 rounded-xl font-black">حفظ</button>' +
+            '<button type="button" data-cp-cancel class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-black">إلغاء</button></div></div>';
+    };
+    const read = () => [...ov.querySelectorAll('[data-cp-row]')].forEach(el => {
+        const r = rows[+el.getAttribute('data-cp-row')]; if (!r) return;
+        const n = el.querySelector('[data-cp-name]'); if (n) r.name = n.value.trim();
+        r.track = el.querySelector('[data-cp-track]').value.trim();
+        r.transfer = el.querySelector('[data-cp-transfer]').checked;
+    });
+    paint(); document.body.appendChild(ov);
+    const msg = t => { const m = ov.querySelector('#cp-msg'); m.className = 'text-[11px] font-black mt-2 text-red-600'; m.textContent = t; };
+    ov.addEventListener('click', async (e) => {
+        if (e.target === ov || e.target.closest('[data-cp-cancel]')) return ov.remove();
+        if (e.target.closest('[data-cp-add]')) { read(); rows.push({ name: '', track: '', transfer: false, custom: true }); paint(); const ins = ov.querySelectorAll('[data-cp-name]'); if (ins.length) ins[ins.length - 1].focus(); return; }
+        const del = e.target.closest('[data-cp-del]');
+        if (del) { read(); rows.splice(+del.closest('[data-cp-row]').getAttribute('data-cp-row'), 1); paint(); return; }
+        if (!e.target.closest('[data-cp-save]')) return;
+        read();
+        const names = rows.map(r => r.name);
+        if (rows.some(r => r.custom && !r.name)) return msg('اكتب اسم الشركة الجديدة أو شيلها.');
+        if (names.some((n, i) => names.indexOf(n) !== i)) return msg('في اسم شركة مكرّر.');
+        if (rows.some(r => r.custom && GMTCarrierProfile.BUILTIN.indexOf(r.name) >= 0 || r.name === 'شوفير')) return msg('هالاسم موجود أصلاً بالشركات.');
+        if (rows.some(r => r.track && !/^https?:\/\//i.test(r.track))) return msg('رابط التتبّع لازم يبدأ بـ https://');
+        /* بنحفظ بس اللي تغيّر عن الأصل + كلّ الشركات المضافة */
+        const out = rows.filter(r => { const b = GMTCarrierProfile.base(r.name); return r.custom || !b || r.track || !!b.transfer !== r.transfer; })
+            .map(r => ({ name: r.name, track: r.track, transfer: r.transfer }));
+        const btn = ov.querySelector('[data-cp-save]'); if (btn.disabled) return; btn.disabled = true; btn.textContent = 'لحظة…';
+        try {
+            const value = JSON.stringify(out);
+            const r = await fetch(`${SUPA_URL}/rest/v1/gmt_settings?on_conflict=key`, {
+                method: 'POST', headers: { ...SB_HEADERS, 'Prefer': 'resolution=merge-duplicates,return=representation' },
+                body: JSON.stringify([{ key: GMTCarrierProfile.KEY, value, updated_at: new Date().toISOString() }])
+            });
+            const back = r.ok ? await r.json() : null;
+            if (!r.ok || !Array.isArray(back) || !back.some(x => x && x.key === GMTCarrierProfile.KEY && x.value === value)) throw new Error(r.ok ? 'لم يتأكّد الحفظ في القاعدة' : 'HTTP ' + r.status);
+            GMTCarrierProfile.setOverlay(out);
+            try { if (window.GMTOpLog && GMTOpLog.log) GMTOpLog.log({ action: 'update', entity: 'gmt_settings', entityName: 'شركات الشحن', before: JSON.stringify(old), after: value }); } catch (_) {}
+            ov.remove();
+            showToast('✅ انحفظت شركات الشحن — الصفحة رح تتحدّث لتسري', 'ok');
+            setTimeout(() => { try { location.reload(); } catch (_) {} }, 1200);
+        } catch (err) { btn.disabled = false; btn.textContent = 'حفظ'; msg('❌ لم يُحفظ: ' + (err && err.message || err) + ' — لم يتغيّر شيء.'); }
+    });
+};
+
 /* `which` = 'in' (نافذة الإضافة) أو 'edit' (نافذة التعديل). الافتراضي 'in'
    كي لا ينكسر أي نداءٍ قديم. */
 function officeSuggest(val, which) {
@@ -7922,6 +8079,7 @@ window.openOrdersSettings = async function () {
         Object.keys(SHIPFROM_CO_KEYS).map((co, i) => '<label for="os-ship-from-' + i + '" class="block text-[12px] font-black text-gray-700 mt-3 mb-1">🏢 الفرع الافتراضي — ' + escH(co) + '</label>' +
             '<select id="os-ship-from-' + i + '" data-co="' + escH(co) + '" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-black text-gray-700"></select>').join('') +
         '<p class="text-[11px] font-bold text-gray-500 mt-2 leading-relaxed">يُستعمل فقط حين لا تختار الفرع ولا يُقرأ من الإيصال بثقة. يسري على الأوردرات الجديدة فقط — الأوردرات السابقة تبقى على فرعها.</p>' +
+        '<button type="button" id="os-cos" data-admin="شركات الشحن" class="w-full mt-3 bg-emerald-50 text-emerald-800 py-2.5 rounded-xl font-black text-sm">🚚 شركات الشحن — إضافة شركة · رابط التتبّع · الحوالة</button>' +
         '<button type="button" id="os-bank" data-admin="بنك فروع المفتي" class="w-full mt-3 bg-indigo-50 text-indigo-800 py-2.5 rounded-xl font-black text-sm">🏦 بنك فروع المفتي — الأسماء البديلة · التعطيل · مراجعة التصحيحات</button>' +
         (d.key ? '' : '<p class="text-[11px] font-black text-red-600 mt-2">⚠️ ' + escH(d.why) + '</p>') +
         '<p id="os-msg" class="text-[11px] font-black mt-2"></p>' +
@@ -7936,6 +8094,7 @@ window.openOrdersSettings = async function () {
     ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
     ov.querySelector('#os-cancel').addEventListener('click', close);
     ov.querySelector('#os-bank').addEventListener('click', () => { close(); if (window.GMTMuftiBank) GMTMuftiBank.openManager(); });
+    ov.querySelector('#os-cos').addEventListener('click', () => { close(); openCompanyProfiles(); });
     ov.querySelector('#os-save').addEventListener('click', async () => {
         const v = sel.value, msg = ov.querySelector('#os-msg'), btn = ov.querySelector('#os-save');
         if (!v || !muftiOfficeByKey(v)) { msg.className = 'text-[11px] font-black mt-2 text-red-600'; msg.textContent = 'اختر فرعاً من دليل فروع المفتي.'; return; }

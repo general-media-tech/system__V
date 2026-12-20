@@ -80,9 +80,16 @@
       /* (TASK-0240 · seq 164 · 183) المرتجعة عند المفتي ⇒ «↩️ سجّله مرتجعاً» (السبب · التكاليف · من دفعها · مرتجع الفاتورة) */
       var extra = (opt && opt.ret && typeof g.orderMarkReturned === 'function' && (o.status === 'shipped' || o.status === 'delivered'))
         ? '<button type="button" onclick="orderMarkReturned(' + JSON.stringify(o.id).replace(/"/g, '&quot;') + ')" data-mr-markret class="mr-btn mr-go" style="background:#c2410c;border-color:#c2410c">↩️ أنشئ مرتجعاً</button>' : '';
-      if (!out.length && !extra) return '';
+      /* (ORD-F04c · المالك seq 2092 «إي ضيفه») زرّ رابع: 💬 راسل الفرع المُرسِل (الحوالة) — نفس openSenderBranch بالأوردرات
+         (بلا فرع محفوظ بيسأل من أيّ مكتب سلّمت وبيحفظه) · قبل «تأكيد الاستلام» */
+      var snd = (typeof g.openSenderBranch === 'function' && !(opt && opt.ret))
+        ? '<button type="button" onclick="openSenderBranch(' + JSON.stringify(o.id).replace(/"/g, '&quot;') + ')" data-mr-sender class="w-10 h-10 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-center text-emerald-700 text-lg shrink-0" title="راسل الفرع المُرسِل (الحوالة)" data-hint="راسل الفرع المُرسِل للتأكّد من حوالة هالشحنة — كليشة جاهزة على واتساب">💬</button>' : '';
+      if (!out.length && !extra && !snd) return '';
       out.forEach(function (b) { if (/requestConfirm/.test(b.getAttribute('onclick'))) b.classList.add('flex-1'); });
-      return '<div class="flex gap-2">' + extra + out.map(function (b) { return b.outerHTML; }).join('') + '</div>';
+      var html = out.map(function (b) { return b.outerHTML; });
+      var ci = -1; out.forEach(function (b, i) { if (/requestConfirm/.test(b.getAttribute('onclick'))) ci = i; });
+      if (snd) { if (ci >= 0) html.splice(ci, 0, snd); else html.push(snd); }
+      return '<div class="flex gap-2">' + extra + html.join('') + '</div>';
     } catch (_) { return ''; }
   }
   /* (TASK-0222 · المالك seq 152) «ايضا في صحين للي تبلغ كانت موجوده زامنها ايضا»: شارة «✓✓ بُلِّغ بالوصول» نفسها من بطاقة الأوردر

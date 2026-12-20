@@ -12,6 +12,36 @@
     { name: 'الرافدين', live: null, reader: null, transfer: false, defaultFromKey: null },
     { name: 'شوفير', live: null, reader: null, transfer: false, defaultFromKey: null, driver: true }
   ];
+  /* (ORD-F07c · المالك seq 2092 «إي هلّق») ملفّ الشركة قابل للتعديل من ⚙️ إعدادات الأوردرات:
+     gmt_settings.company_profiles = [{name, track, transfer}] ⇐ فوق ROWS (القاعدة بتغلب).
+     نسخة محلّية (localStorage) بتنقرا عند التحميل لأنّ ثوابت الصفحات بتنحسب وقت التحميل. */
+  const LS = 'gmt_company_profiles', KEY = 'company_profiles', BUILTIN = ROWS.map(x => x.name), BASE = ROWS.map(x => Object.assign({}, x));
+  function base(name) { const b = BASE.find(x => x.name === name); return b ? Object.assign({}, b) : null; }
+  function clean(arr) {
+    return (Array.isArray(arr) ? arr : []).map(x => x && typeof x === 'object' ? {
+      name: String(x.name || '').trim().slice(0, 40),
+      track: /^https?:\/\//i.test(String(x.track || '').trim()) ? String(x.track).trim().slice(0, 300) : '',
+      transfer: !!x.transfer
+    } : null).filter(x => x && x.name);
+  }
+  let OVER = [];
+  function apply(arr) {
+    OVER = clean(arr);
+    OVER.forEach(o => {
+      const row = ROWS.find(x => x.name === o.name);
+      if (row) { row.transfer = o.transfer; row.track = o.track || null; row.custom = false; }
+      else ROWS.splice(ROWS.findIndex(x => x.driver) < 0 ? ROWS.length : ROWS.findIndex(x => x.driver), 0,
+        { name: o.name, live: null, reader: null, transfer: o.transfer, defaultFromKey: null, track: o.track || null, custom: true });
+    });
+  }
+  try { if (global.localStorage) apply(JSON.parse(global.localStorage.getItem(LS) || '[]')); } catch (_) {}
+  function setOverlay(arr) { try { if (global.localStorage) global.localStorage.setItem(LS, JSON.stringify(clean(arr))); } catch (_) {} }
+  function overlay() { return OVER.map(o => Object.assign({}, o)); }
+  function trackOf(value, num) {
+    const row = ROWS.find(x => x.name === canon(value)); const t = row && row.track; if (!t) return null;
+    const n = String(num == null ? '' : num).trim();
+    return /\{n\}/.test(t) ? (n ? t.replace('{n}', encodeURIComponent(n)) : t.replace(/[?&][^?&=]*=\{n\}/, '').replace('{n}', '')) : t;
+  }
   const copy = row => Object.assign({}, row);
   function canon(value) {
     const raw = String(value || '').trim();
@@ -33,7 +63,7 @@
   function defaultFromKeys() { const out = {}; ROWS.forEach(x => { if (x.defaultFromKey && x.name !== 'المفتي') out[x.name] = x.defaultFromKey; }); return out; }
   function names() { return ROWS.map(x => x.name); }
   function isDriver(value) { return !!get(value).driver; }
-  const API = { get, list, liveOf: value => get(value).live, readers, readerKinds, transferBase, defaultFromKeys, names, isDriver, canon };
+  const API = { get, list, liveOf: value => get(value).live, readers, readerKinds, transferBase, defaultFromKeys, names, isDriver, canon, KEY, BUILTIN, base, overlay, setOverlay, trackOf, _clean: clean };
   global.GMTCarrierProfile = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
