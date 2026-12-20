@@ -262,6 +262,11 @@
 
 
     /* بطاقة المنتج: مخزونه بكلّ فرع + «في الطريق» + روابط التفاصيل/الحركة والفواتير/التعديل (inventory.html?pid=&view=) */
+    function openMoves(pid, bc, nm) {
+      var go = function () { g.GMTProdMoves.open(pid, { barcode: bc || '', name: nm || '' }); if (!doc.getElementById('gmt-mm-z')) { var st = doc.createElement('style'); st.id = 'gmt-mm-z'; st.textContent = '#movement-modal{z-index:100000 !important}'; doc.head.appendChild(st); } };
+      if (g.GMTProdMoves) return go();
+      var sc = doc.createElement('script'); sc.src = 'gmt-prodmoves.js?v=20261212a99'; sc.onload = go; sc.onerror = function () { toast('تعذّر تحميل «حركة المنتج»', 'error'); }; doc.head.appendChild(sc);
+    }
     function openCard(it) {
       if (!isAdm()) return;
       var p = S.byId[String(it.pid)] || {}, bc = it.barcode || p.barcode || '', tr = (p.in_transit && typeof p.in_transit === 'object') ? p.in_transit : {};
@@ -275,11 +280,16 @@
         '<div style="margin:10px 0;padding:8px 10px;background:#f6f7f9;border-radius:10px">في سلّتك الآن: <b>' + (Number(it.qty) || 0) + '</b>' + (it.note ? ' — ' + esc(it.note) : '') + '</div>' +
         '<table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="background:#f0f1f4"><th style="padding:6px 8px;text-align:right">المكان</th><th>المخزون</th><th>في الطريق</th></tr></thead><tbody>' + rows + '</tbody></table>' +
         (extra.length ? '<div style="margin-top:6px;font-size:13px;color:#b45309">في الطريق خارج الفروع: ' + extra.map(function (k) { return esc(k) + ' ' + Number(tr[k]); }).join(' · ') + '</div>' : '') +
+        '<button type="button" data-qc-moves style="width:100%;margin-top:12px;background:#0f1219;color:#fff">📜 شو انباع منه · شو انشرى وكيف · النقل والمرتجع</button>' +
         '<div class="row" style="margin-top:12px"><a href="' + base + 'det" target="_blank" rel="noopener" style="text-decoration:none"><button style="width:100%">التفاصيل</button></a>' +
         '<a href="' + base + 'mov" target="_blank" rel="noopener" style="text-decoration:none"><button style="width:100%">الحركة والفواتير</button></a>' +
         '<a href="' + base + 'edit" target="_blank" rel="noopener" style="text-decoration:none"><button style="width:100%">الإعدادات والتعديل</button></a></div>' +
         '<div style="margin-top:8px;font-size:12px;color:#5b6472">تُفتح بنافذة جديدة؛ سلّتك محفوظة ولا تضيع.</div>';
-      if (g.GMTModal) g.GMTModal.open({ title: 'بطاقة المنتج', body: body, size: 'md', footer: [{ text: 'إغلاق', kind: 'ghost' }] });
+      if (g.GMTModal) {
+        var M = g.GMTModal.open({ title: 'بطاقة المنتج', body: body, size: 'md', footer: [{ text: 'إغلاق', kind: 'ghost' }] });
+        /* (seq 2088) حركة المنتج بنفس الصفحة: مبيع · شراء (من مين وبكم) · نقل · مرتجع · جرد — قراءة فقط */
+        if (M && M.body) M.body.addEventListener('click', function (e) { if (!(e.target.closest && e.target.closest('[data-qc-moves]'))) return; openMoves(String(it.pid), bc, p.name || it.name || ''); });
+      }
       else toast('مكوّن النوافذ لم يُحمَّل', 'error');
     }
 

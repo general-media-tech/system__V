@@ -11,7 +11,7 @@
   if (g.GMTBasketBar) return;
   var doc = g.document, ready = false, prodsP = null, camOn = null;
   var PURPOSES = { count: 'جرد', transfer: 'نقل', sale: 'بيع', maintenance: 'صيانة', deposit: 'إيداع', 'return': 'مرتجعات', shortage: 'نواقص' };
-  var LIBS = { GMTBasketStore: ['gmt-basketstore.js', '20261219a1'], GMTBasketFile: ['gmt-basketfile.js', '20261219a1'], GMTLazyLib: ['gmt-lazylib.js', '20261212a97b'], GMTScan: ['gmt-scan.js', '20261212a91'] };
+  var LIBS = { GMTBasketStore: ['gmt-basketstore.js', '20261219a1'], GMTBasketFile: ['gmt-basketfile.js', '20261219a1'], GMTLazyLib: ['gmt-lazylib.js', '20261212a97b'], GMTScan: ['gmt-scan.js', '20261212a91'], GMTProdMoves: ['gmt-prodmoves.js', '20261212a99'] };
   function isAdmin() { try { return !!(g.GMTRole && g.GMTRole.isAdmin && g.GMTRole.isAdmin()); } catch (_) { return false; } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function sound(k) { try { if (g.GMTSound) g.GMTSound.play(k); } catch (_) {} try { if (k === 'scan' && navigator.vibrate) navigator.vibrate(40); } catch (_) {} }
@@ -113,6 +113,12 @@
   }
 
   /* بطاقة المنتج (أدمن فقط): مخزون كلّ فرع + في الطريق + روابط */
+  /* (seq 2088 · INV-F36 · المالك seq 2051 «شو مباع منه شو مشترى منه كيف اشتريته») حركة المنتج جوّا الجهاز — نفس مكوّن الجرد (قراءة فقط) */
+  async function openMoves(pid, bc, nm) {
+    try { await need('GMTProdMoves'); } catch (e) { say(e.message, 'bad'); return; }
+    g.GMTProdMoves.open(String(pid), { barcode: bc || '', name: nm || '' });
+    if (!doc.getElementById('gmt-mm-z')) { var st = doc.createElement('style'); st.id = 'gmt-mm-z'; st.textContent = '#movement-modal{z-index:100000 !important}'; doc.head.appendChild(st); }   /* فوق نافذة السلّة */
+  }
   async function card(pid) {
     if (!isAdmin()) return; var it = g.GMTBasket.items().filter(function (i) { return String(i.pid) === String(pid); })[0]; if (!it) return;
     view = 'card'; var box = ov.querySelector('[data-bb-list]');
@@ -136,6 +142,7 @@
         '<table data-bb-stock style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:#f0f1f4"><th style="padding:5px 8px;text-align:right">المكان</th><th>المخزون</th><th>في الطريق</th></tr></thead><tbody>' + rows +
         '<tr style="border-top:2px solid #e2e8f0;font-weight:900"><td style="padding:5px 8px">المجموع</td><td style="text-align:center">' + tot + '</td><td style="text-align:center;color:#b45309">' + (totT || '—') + '</td></tr></tbody></table>' +
         (extra.length ? '<div style="margin-top:6px;font-size:12px;color:#b45309">في الطريق (شحن/مستودعات خارجية): ' + extra.map(function (k) { return esc(k) + ' ' + Number(tr[k]); }).join(' · ') + '</div>' : '') +
+        '<button type="button" data-bb-moves="' + esc(p.id) + '" data-bc="' + esc(p.barcode || '') + '" data-nm="' + esc(p.name || '') + '" style="' + WB + ';width:100%;margin-top:10px;background:#0f1219;color:#fff;font-size:13px">📜 شو انباع منه · شو انشرى وكيف · النقل والمرتجع (هون بلا ما تطلع)</button>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' + L('det', '📄 التفاصيل') + L('mov', '🧾 الحركة والفواتير (مبيع/شراء)') + L('edit', '⚙️ الإعدادات والتعديل') + '</div>' +
         '<div style="margin-top:6px;font-size:11px;color:#64748b">بتنفتح بتبويب جديد — السلّة محفوظة وما بتضيع.</div></div>';
     } catch (e) { if (view === 'card' && ov) box.innerHTML = back + '<div style="padding:12px 2px;color:#b91c1c;font-weight:700">تعذّر تحميل البطاقة: ' + esc(e.message) + '</div>'; }
@@ -279,6 +286,7 @@
       var t = e.target; if (t === ov || t.closest('[data-bb-close]')) return close();
       var d;
       if (t.closest('[data-bb-note]') || t.closest('[data-bb-code]') || t.closest('[data-bb-name]') || t.closest('[data-bb-purpose]') || t.closest('[data-bb-link]') || t.closest('[data-bb-qty-in]') || t.closest('[data-bb-askqty]')) return;
+      if ((d = t.closest('[data-bb-moves]'))) { openMoves(d.getAttribute('data-bb-moves'), d.getAttribute('data-bc'), d.getAttribute('data-nm')); return; }
       if (t.closest('[data-bb-qty-ok]')) { confirmQty(); return; }
       if ((d = t.closest('[data-bb-ppick]'))) { B.setMeta({ purpose: d.getAttribute('data-bb-ppick') }); syncMeta(); say('الغرض: ' + PURPOSES[d.getAttribute('data-bb-ppick')] + ' — امسح هلّق (📷 أو السكانر أو يدوي)'); return; }
       if (t.closest('[data-bb-done]')) { actionsView(); return; }

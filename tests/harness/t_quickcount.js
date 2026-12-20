@@ -30,6 +30,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const card = await pg.evaluate(() => { const m = document.querySelector('[data-gmt-modal]'); return m && m.innerText; });
   ok(card && /المخزون/.test(card) && /في الطريق/.test(card) && /5/.test(card) && /3/.test(card), 'البطاقة تعرض مخزون الفروع + «في الطريق»');
   ok(await pg.evaluate(() => [...document.querySelectorAll('[data-gmt-modal] a')].map(a => a.getAttribute('href')).join(' ')).then(h => /view=det/.test(h) && /view=mov/.test(h) && /view=edit/.test(h) && h.includes('bc=' + encodeURIComponent(BC[0]))), 'روابط التفاصيل والحركة والتعديل بباركود المنتج');
+  // (seq 2088) «📜 شو انباع منه · شو انشرى وكيف» ⇒ حركة المنتج بنفس الصفحة (فوق البطاقة)
+  await pg.locator('[data-qc-moves]').click();
+  await pg.waitForFunction(() => { const m = document.getElementById('movement-modal'); return m && /من وين أجا/.test(m.innerText); }, null, { timeout: 8000 }).catch(() => {});
+  ok(await pg.evaluate(() => { const m = document.getElementById('movement-modal'); return !!m && getComputedStyle(m).display !== 'none' && Number(getComputedStyle(m).zIndex) >= 100000 && /حركة المنتج/.test(m.innerText) && /من وين أجا/.test(m.innerText); }), 'البطاقة: «📜 حركة المنتج» بتفتح المبيع/الشراء/النقل بنفس الصفحة');
+  await pg.evaluate(() => { const m = document.getElementById('movement-modal'); if (m) m.remove(); });
   await pg.evaluate(() => GMTModal.closeAll());
   // حفظ باسم ثمّ تفريغ ثمّ فتح
   await pg.locator('[data-act="save"]').click(); await sleep(400);

@@ -80,6 +80,11 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     for (let i = 0; i < 40 && !document.querySelector('[data-bb-stock]'); i++) await new Promise(r => setTimeout(r, 150));
     return { stock: document.querySelectorAll('[data-bb-stock] tbody tr').length, links: [...document.querySelectorAll('[data-bb-link]')].map(a => a.getAttribute('href').replace(/.*view=/, '')) }; }, P);
   ok(cd.stock >= 2 && cd.links.join() === 'det,mov,edit', 'بطاقة المنتج: مخزون الفروع + المجموع + تفاصيل/حركة وفواتير/إعدادات: ' + JSON.stringify(cd));
+  /* (seq 2088) «📜 حركة المنتج» بنفس الصفحة فوق نافذة السلّة */
+  await pg.evaluate(() => document.querySelector('[data-bb-moves]').click());
+  await pg.waitForFunction(() => { const m = document.getElementById('movement-modal'); return m && /من وين أجا/.test(m.innerText); }, null, { timeout: 8000 }).catch(() => {});
+  ok(await pg.evaluate(() => { const m = document.getElementById('movement-modal'); return !!m && Number(getComputedStyle(m).zIndex) >= 100000 && /حركة المنتج/.test(m.innerText) && /من وين أجا/.test(m.innerText); }), 'بطاقة المنتج: «📜 شو انباع · شو انشرى» بتفتح حركة المنتج فوق السلّة');
+  await pg.evaluate(() => { const m = document.getElementById('movement-modal'); if (m) m.remove(); });
   /* (seq 2070) الغرض أوّلاً ⇐ مسح ⇐ رقم */
   const fl = await pg.evaluate(async () => { const B = window.GMTBasket; B.clear(); B.setMeta({ purpose: '' }); document.querySelector('[data-bb-back]') && document.querySelector('[data-bb-back]').click();
     window.GMTBasketBar.close(); window.GMTBasketBar.open(); const W = ms => new Promise(r => setTimeout(r, ms)); await W(100);
