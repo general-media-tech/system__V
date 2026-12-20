@@ -669,13 +669,13 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                  (كي لا تتضارب مع فاتورة نقطة البيع والمحاسبة). ظاهرة وقابلة للتعديل
                  والتصفير — لا زيادة خفيّة على الزبون. -->
             <div class="rounded-xl border border-amber-100 bg-amber-50/60 p-3">
-                <label class="block text-[11px] font-black text-amber-700 mb-1.5">🚚 أجور الشحن (تُضاف على المطلوب تحصيله)</label>
+                <label class="block text-[11px] font-black text-amber-700 mb-1.5">🛡️ رسم الأوردر — احتياط مرتجعات (2$ · و1$ تحت 20$)</label>
                 <div class="flex gap-2 items-center">
                     <input id="in-ship-fee" type="text" inputmode="numeric" data-amt="int" autocomplete="off" value="0"
                            oninput="onShipFeeInput()" class="flex-1 p-3 bg-white text-amber-800 rounded-lg text-sm font-black border border-amber-200">
                     <button type="button" onclick="resetShipFee()" class="px-3 py-3 rounded-lg bg-white border border-amber-200 text-amber-700 text-[11px] font-black shrink-0">إعادة الاقتراح</button>
                 </div>
-                <p id="ship-fee-note" class="text-[10px] text-gray-400 font-bold mt-1.5">لا تُضاف تلقائياً — اكتب الرقم إن أردت.</p>
+                <p id="ship-fee-note" class="text-[10px] text-gray-400 font-bold mt-1.5">بتنضاف تلقائياً على المبلغ — فيك تغيّرها أو تصفّرها.</p>
                 <div id="ship-fee-hint"></div>
             </div>
             <!-- (2026-08-26 · طلب المالك) شركة الشحن اختيارية هنا — من يعتمد الشحن يحدّدها.
@@ -9256,13 +9256,9 @@ function resetCollectField() {
 function suggestShippingFee(price, qty) {
     const p = Number(price) || 0;
     if (p <= 0) return 0;                         // استثناء ①
-    let fee = p <= 50  ? 1
-            : p <= 150 ? 2
-            : p <= 400 ? 3
-            : p <= 900 ? 4
-            :            5;
-    if ((Number(qty) || 1) >= 4) fee += 1;        // حجم الأوردر: قطع كثيرة ⇒ طرد أكبر
-    return Math.min(5, Math.max(1, Math.round(fee)));   // 1–5 · صحيح بلا فواصل
+    /* (ACC-D14 · seq 2056 + 2073) قرار المالك: رسم ثابت = احتياط مرتجعات (مو أجار شحن) —
+       2$ لكلّ أوردر، و1$ إذا قيمته أقل من 20$ (20$ بالضبط ⇐ 2$). بيحلّ محلّ جدول 1–5$ القديم. */
+    return p < 20 ? 1 : 2;
 }
 window.suggestShippingFee = suggestShippingFee;
 

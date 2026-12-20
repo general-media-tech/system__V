@@ -1719,7 +1719,9 @@ function renderCartItems() {
        يفترقا مرّةً أخرى عند أي تعديل مستقبلي. */
     const _od = storeOrderDiscount(total);   /* (B1325) الكوبون أو الدرجة — الأكبر */
     const couponDisc = _od.disc;
+    DELIVERY_FEE = storeOrderFee(Math.max(0, total - couponDisc));
     const totalWithDelivery = Math.max(0, total - couponDisc) + DELIVERY_FEE;
+    try { const _dv = document.querySelector('#cart-delivery-display .font-medium'); if (_dv) _dv.textContent = DELIVERY_FEE.toFixed(2) + ' $'; } catch (_) {}
     try { _storeTierBar(); } catch (_) {}
     const summaryWrap = document.getElementById('cart-summary-wrap');
     const deliveryDisplay = document.getElementById('cart-delivery-display');
@@ -1762,7 +1764,9 @@ function renderCartItems() {
     try { _storeWelcomeHint(); } catch(_){}
 }
 
-const DELIVERY_FEE = 1; // أجور التوصيل
+/* (ACC-D14 · seq 2073) رسم الأوردر = احتياط مرتجعات: 2$ لكلّ طلب، و1$ إذا قيمته (بعد الخصم) أقل من 20$ — نفس قاعدة الأوردرات */
+function storeOrderFee(base) { base = Number(base) || 0; return base <= 0 ? 0 : base < 20 ? 1 : 2; }
+let DELIVERY_FEE = 2; // أجور التوصيل — بتنحسب لكلّ طلب بـstoreOrderFee
 
 let _orderSubmitting = false;   // 🔒 (2026-08-26) قفل إعادة الدخول — يمنع الطلب المزدوج من الضغط المكرّر
 async function submitOrder(name, phone, address, notes, payment) {
@@ -1807,6 +1811,7 @@ async function submitOrder(name, phone, address, notes, payment) {
     /* (seq B1301) كوبون الترحيب صار شخصي (بالتسجيل) ومطبَّق بالسلّة متل أيّ كوبون ⇐ بينختم فوق · بعد الطلب بينشال من الجهاز */
     const _od = storeOrderDiscount(subtotal);   // (B1325) خصم الكوبون أو الدرجة — الأكبر
     const couponDisc = _od.disc;
+    DELIVERY_FEE = storeOrderFee(Math.max(0, subtotal - couponDisc));
     const total = Math.max(0, subtotal - couponDisc) + DELIVERY_FEE;
     const tierInfo = _od.by === 'tier' ? { min: _od.tier.cur.min, off: couponDisc.toFixed(2) } : null;
     // بيانات الكوبون تُحفظ بالأوردر لتنتقل لفاتورة الكاشير عند التحويل (ثمّ يُختم هناك)
