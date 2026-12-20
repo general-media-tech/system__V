@@ -66,6 +66,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 | ORD-D11c | الأوردرات | أداة متصفّح تحسب بصمة إيصال من صورة محلّية (أرقام فقط) | `tools/receipt_shape_extract.html` (جديد) · `tests/harness/t_receipt_shape_tool.js` (جديد) | ص |
 
 ### ORD-D11c
+- منجز: ✅ ٢٠ ك١ — أداة بصمة شكل الإيصال tools/receipt_shape_extract.html تشتغل محلّياً بلا رفع (٩ تأكيدات متصفّح ✔) · المعايرة على صور المالك لاحقاً
 - العنوان: أداة متصفّح تحسب بصمة إيصال من صورة محلّية (أرقام فقط) — للمالك/الجلسة يشغّلوها
 - كلام المالك: هافال/الرافدين — «مسح وقصّ بلا قراءة»؛ تنبيه عدم تطابق الشركة (دراسة `docs/studies/ORD-D11.md`)
 - الملفّات: `tools/receipt_shape_extract.html` (جديد) · `tests/harness/t_receipt_shape_tool.js` (جديد) · للقراءة: `gmt-receipt-shape.js` (`signature` · `classify` · `classifyImage` · `isBlank`) · `tests/harness/t_receipt_shape_core.js`

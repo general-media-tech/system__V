@@ -2730,6 +2730,118 @@
    ],
    "at": "2026-12-20T22:32:00+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0063-P-NOTIF-27b739bff",
+   "plan": {
+    "code": "NOTIF",
+    "name": "الإشعارات والتيليغرام والتقارير"
+   },
+   "items": [
+    "NOTIF-F01a",
+    "NOTIF-F01b",
+    "NOTIF-F01c",
+    "NOTIF-D01a"
+   ],
+   "baseline": "27b739bff",
+   "state": "review",
+   "note": "Requires architecture review — بدّه مراجعة الجلسة — حذف دوال/عناصر أو تعارض دمج · SQL مقترح: اقراه وطابقه مع القاعدة وخود موافقة المالك قبل التنفيذ",
+   "merged": [
+    "admin_pos.html",
+    "docs/studies/NOTIF-D01.md",
+    "docs/studies/NOTIF-F01.md",
+    "guarantee.html",
+    "orders.html",
+    "pos.html",
+    "store.html",
+    "مركز_الإشعارات.html"
+   ],
+   "at": "2026-12-20T22:32:39+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0063-P-NOTIF-27b739bff",
+   "plan": {
+    "code": "NOTIF",
+    "name": "الإشعارات والتيليغرام والتقارير"
+   },
+   "items": [
+    "NOTIF-F01a",
+    "NOTIF-F01b",
+    "NOTIF-F01c",
+    "NOTIF-D01a"
+   ],
+   "baseline": "27b739bff",
+   "state": "review",
+   "note": "Requires architecture review — بدّه مراجعة الجلسة — حذف دوال/عناصر أو تعارض دمج · SQL مقترح: اقراه وطابقه مع القاعدة وخود موافقة المالك قبل التنفيذ",
+   "merged": [
+    "admin_pos.html",
+    "docs/studies/NOTIF-D01.md",
+    "docs/studies/NOTIF-F01.md",
+    "guarantee.html",
+    "orders.html",
+    "pos.html",
+    "store.html",
+    "مركز_الإشعارات.html"
+   ],
+   "at": "2026-12-20T22:33:01+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0063-P-NOTIF-27b739bff",
+   "plan": {
+    "code": "NOTIF",
+    "name": "الإشعارات والتيليغرام والتقارير"
+   },
+   "items": [
+    "NOTIF-F01a",
+    "NOTIF-F01b",
+    "NOTIF-F01c",
+    "NOTIF-D01a"
+   ],
+   "baseline": "27b739bff",
+   "state": "review",
+   "note": "Requires architecture review — بدّه مراجعة الجلسة — حذف دوال/عناصر أو تعارض دمج · SQL مقترح: اقراه وطابقه مع القاعدة وخود موافقة المالك قبل التنفيذ",
+   "merged": [
+    "admin_pos.html",
+    "docs/studies/NOTIF-D01.md",
+    "docs/studies/NOTIF-F01.md",
+    "guarantee.html",
+    "orders.html",
+    "pos.html",
+    "store.html",
+    "مركز_الإشعارات.html"
+   ],
+   "at": "2026-12-20T22:33:13+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0063-P-NOTIF-27b739bff",
+   "plan": {
+    "code": "NOTIF",
+    "name": "الإشعارات والتيليغرام والتقارير"
+   },
+   "items": [
+    "NOTIF-F01a",
+    "NOTIF-F01b",
+    "NOTIF-F01c",
+    "NOTIF-D01a"
+   ],
+   "baseline": "27b739bff",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "admin_pos.html",
+    "docs/studies/NOTIF-D01.md",
+    "docs/studies/NOTIF-F01.md",
+    "guarantee.html",
+    "orders.html",
+    "pos.html",
+    "store.html",
+    "مركز_الإشعارات.html"
+   ],
+   "at": "2026-12-20T22:36:23+00:00",
+   "session": ""
   }
  ]
 }

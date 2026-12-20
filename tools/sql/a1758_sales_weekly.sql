@@ -66,3 +66,9 @@ insert into gmt_notify_rules (kind, label, priority, to_admin, to_branch, popup,
 -- نوع جديد بقائمة gmt_push_queue_kind_check: 'sales_weekly' (أُضيف للقيد — إضافة فقط).
 -- push_config.weekly_tg_url = <SUPABASE_URL>/functions/v1/gmt-weekly-tg (مصدرها tools/edge/gmt-weekly-tg/index.ts · verify_jwt=false · بسرّ cron_secret).
 -- pg_cron: gmt_sales_weekly '13 6 * * 6' (السبت 9:13 دمشق). تجربة: select gmt_sales_weekly(false) ⇐ نصّ بلا إرسال.
+
+-- (NOTIF-D01a) اقتراح فقط بعد موافقة المالك: اختيار قناة منفصلة للتقرير الأسبوعي.
+-- لا تنفّذ هذا السطر قبل اعتماد معرّف المجموعة والتحقق من صلاحية البوت فيها.
+-- INSERT INTO push_config (k, v) VALUES ('tg_chat_reports', '<CHAT_ID>')
+--   ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v;
+-- التراجع المقترح بعد الموافقة: DELETE FROM push_config WHERE k = 'tg_chat_reports';

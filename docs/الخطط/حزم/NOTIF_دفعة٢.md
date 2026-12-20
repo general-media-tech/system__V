@@ -69,6 +69,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 الترتيب: F01a ثمّ F01b ثمّ F01c · D01a مستقلّ. **تحقّق للجلسة قبل تفعيل أيّ مجموعة جديدة:** وسيط `gmt-tg` (خارج المستودع) بيقبل أيّ `chat_id`؟
 
 ### NOTIF-F01a
+- منجز: ✅ ٢٠ ك١ — وحدة gmt-tgroute.js (٢٧ تأكيداً) · القنوات الأربع + fallback للأدمن
 - العنوان: وحدة `GMTTgRoute` — توجيه قنوات تيليغرام (افتراضي = المعرّفات الحالية) + تجاوز من الإعدادات
 - كلام المالك: س1176 «نشغل ايضا العقل بقوه اكبر ونشغل بوتات تيليجرام …» + خطّة NOTIF-F01 «فرز القنوات (الأدمن · الأوردرات · المتجر · الكفالات)»
 - الملفّات: `gmt-tgroute.js` (جديد) · `tests/harness/t_tgroute.js` (جديد)
@@ -80,6 +81,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - المزالق: المعرّفات بالمستودع عامّة وهاد مقبول (بلا مفتاح البوت ما بيرسل) · `localStorage` بـtry (وضع خاصّ) · لا تفرض `html:false` — اترك الخيارات للمستدعي.
 
 ### NOTIF-F01b
+- منجز: ✅ ٢٠ ك١ — توجيه 5 صفحات (orders/pos/admin_pos/store/guarantee) عبر GMTTgRoute مع fallback القديم · ٤٥ تأكيداً
 - العنوان: ترحيل الصفحات الخمس لـ`GMTTgRoute` + اختبار «لا إشعار لقناة غلط» (`t_notify_channels`)
 - كلام المالك: خطّة NOTIF-F01 قبول: «لا إشعار يذهب لبوت الفواتير خطأً»
 - الملفّات: `orders.html` (`TELEGRAM_CHAT_ID` `:1354`) · `pos.html` (`TG_CHAT_ID` `:29`) · `admin_pos.html` (`:1988` `TG_BOT`) · `store.html` (`CONFIG.TELEGRAM_CHAT_ID` `:590`) · `guarantee.html` (`TELEGRAM_CHAT_ID` `:827`) · `tests/harness/t_notify_channels.js` (جديد) · للقراءة: `gmt-tgroute.js` (بعد F01a) · `docs/studies/NOTIF-F01.md` §②
@@ -90,6 +92,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - المزالق: `store.html` ثابتها داخل كائن `CONFIG` يتحدّد وقت التحميل — الوحدة لازم تتحمّل قبله · `pos.html` فيها نسخ `sendTelegram` عدّة (`:11475` الأساسية) — غيّر الثابت لا الدوالّ · `guarantee.html` بسكربت داخلي — عدّل بحذر.
 
 ### NOTIF-F01c
+- منجز: ✅ ٢٠ ك١ — لوحة «📣 قنوات تيليغرام» بمركز الإشعارات للأدمن (حفظ/تراجع/تجربة/قناع المعرّف/تدقيق) · اختبار متصفّح ٢٥ تأكيداً ✔
 - العنوان: واجهة «📣 قنوات تيليغرام» بمركز الإشعارات (ضبط + رسالة تجربة)
 - كلام المالك: س1176 (نفس F01)
 - الملفّات: `مركز_الإشعارات.html` · `tests/harness/t_tg_channels_ui.js` (جديد) · للقراءة: `gmt-tgroute.js` · `orders.html` (`openOrdersSettings` `:8071` — نمط حفظ `gmt_settings` بـ`on_conflict=key` والتحقّق من الراجع)
@@ -100,6 +103,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - المزالق: `chat_id` المجموعات العادية سالب بدون `-100` — الصيغة تقبله · الحفظ مرّة وحدة لكلّ ضغطة (تعطيل الزرّ أثناءه).
 
 ### NOTIF-D01a
+- (٢٠ ك١ — المنفَّذ: pickChat بدالّة gmt-weekly-tg + تعليق SQL مقترح بلا تنفيذ؛ **باقي**: معرّف مجموعة التقرير من المالك + صفّ push_config.tg_chat_reports + نشر الدالّة بموافقته)
 - العنوان: التقرير الأسبوعي بقناة قابلة للضبط (fallback الأدمن)
 - كلام المالك: س1176 + بند D01 «٣) تقرير أسبوعي بقناة»
 - الملفّات: `tools/edge/gmt-weekly-tg/index.ts` · `tests/harness/t_weekly_tg_channel.js` (جديد) · للقراءة: `tools/sql/a1758_sales_weekly.sql` · `docs/studies/NOTIF-D01.md`

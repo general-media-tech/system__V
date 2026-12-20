@@ -76,7 +76,10 @@ def main():
         except OSError: pass
     if moved: print('نُقلت من support/: ' + ' · '.join(moved))
     merged = [m for m in rep.get('merged', [])] + moved
-    tests = sorted({os.path.basename(m)[:-3] for m in merged if re.match(r'(support/)?tests/harness/t_.*\.js$', m)})
+    try: allowed = json.load(open(man, encoding='utf8')).get('allowed_files') or []
+    except Exception: allowed = []
+    # اختبارات التسليم = كلّ t_*.js مدموج أو مسموح بالـmanifest وموجود (حتى لو ما تغيّر — بيتحقّق إنو لسّا بينجح مع الدمج الثلاثي)
+    tests = sorted({os.path.basename(m)[:-3] for m in merged + allowed if re.match(r'(support/)?tests/harness/t_.*\.js$', m) and os.path.exists(os.path.join(ROOT, m))})
     pys = [m for m in merged if re.search(r'test_[^/]*\.py$', m)]
     # خوادم الاختبار
     started = []
@@ -108,7 +111,10 @@ def main():
     for f in fails: print('  ✖ ' + f)
     miss = [m for m in rep.get('missing', []) if not os.path.exists(os.path.join(ROOT, m))]
     if miss: print('ملفّات متوقّعة ناقصة فعلاً: ' + ' · '.join(miss[:6]))
-    print('⇐ ' + ('جاهز للنشر (commit + release حسب الحالة)' if not fails else 'فيه فشل — صلّحه أنت (الأسرع) أو رجّعه للمنفّذ بسطر الفشل فوق'))
+    for q in rep.get('sql', []): print('  ⚠ SQL مقترح (للقراءة + موافقة المالك قبل التنفيذ): ' + q['file'] + '  ⇐ ' + q['copy'])
+    for r in rep.get('removed', [])[:4]: print('  ⚠ انحذف من %s: %s' % (r['file'], ' '.join(r['names'][:6])))
+    review = bool(rep.get('sql') or rep.get('removed'))
+    print('⇐ ' + ('فيه فشل — صلّحه أنت (الأسرع) أو رجّعه للمنفّذ بسطر الفشل فوق' if fails else ('الكود مدموج ومفحوص — بقي مراجعة السطور ⚠ فوق' if review else 'جاهز للنشر (commit + release حسب الحالة)')))
     sys.exit(1 if fails else 0)
 
 

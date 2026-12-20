@@ -75,6 +75,8 @@ function initScript(admin) {
     await admin.locator('[data-tg-input="orders"]').fill('-1001111222333');
     await admin.locator('[data-tg-action="save"][data-tg-channel="orders"]').click();
     await admin.waitForFunction(() => window.__posts.length === 1);
+    await admin.waitForFunction(() => window.__audit.length === 1);   // التدقيق بعد ردّ الحفظ (غير متزامن)
+    await admin.waitForFunction(() => document.querySelector('[data-tg-row="orders"] [data-tg-source]').innerText === 'معدّل');
     const saved = await admin.evaluate(() => ({ post: window.__posts[0], row: document.querySelector('[data-tg-row="orders"]'), audit: window.__audit }));
     ok(saved.post.payload.key === 'tg_channels', 'الحفظ يرسل المفتاح tg_channels');
     ok(JSON.parse(saved.post.payload.value).orders === '-1001111222333', 'الحفظ يرسل التجاوز الصحيح للقناة المختارة');
@@ -90,6 +92,7 @@ function initScript(admin) {
 
     await admin.locator('[data-tg-action="reset"][data-tg-channel="orders"]').click();
     await admin.waitForFunction(() => window.__posts.length === 2);
+    await admin.waitForFunction(() => document.querySelector('[data-tg-row="orders"] [data-tg-source]').innerText === 'افتراضي');
     const resetValue = await admin.evaluate(() => JSON.parse(window.__posts[1].payload.value));
     ok(!Object.prototype.hasOwnProperty.call(resetValue, 'orders'), 'إعادة الافتراضي تزيل تجاوز القناة المحددة فقط');
     ok(await admin.locator('[data-tg-row="orders"] [data-tg-source]').innerText() === 'افتراضي', 'إعادة الافتراضي تعيد وسم المصدر');
@@ -107,7 +110,7 @@ function initScript(admin) {
     const staff = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await staff.addInitScript(initScript(false));
     await staff.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'domcontentloaded' });
-    await staff.waitForSelector('#tg-channels');
+    await staff.waitForSelector('#tg-channels', { state: 'attached' });
     ok(!(await staff.locator('#tg-channels').isVisible()), 'الموظف لا يرى قسم قنوات تيليغرام');
     ok(await staff.evaluate(() => document.querySelector('#tg-channels').hidden), 'قسم القنوات يبقى مخفياً في DOM لغير الأدمن');
 

@@ -14,6 +14,8 @@ window.GMT_INTERNAL = 1;</script>
 <title>General Media Tech — نقطة البيع</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
+<!-- (NOTIF-F01b) وحدة توجيه تيليغرام قبل ثوابت الصفحة -->
+<script src="gmt-tgroute.js?v=20261220a1"></script>
 <!-- ══ CONFIG ══ -->
 <script>
 const PAGE_ID = 'pos';
@@ -26,7 +28,7 @@ const CONFIG = {
 };
 // ── تيليجرام — مُعرَّف هنا أعلى الكود قبل أي استخدام
 const TG_BOT_TOKEN = 'gmt-relay';   // (17 ت1) علامة الوسيط لا مفتاح — المفتاح الحقيقي سرّ TG_BOT_TOKEN في gmt-tg (المستودع عامّ)
-const TG_CHAT_ID   = '-1003870992994';
+const TG_CHAT_ID   = window.GMTTgRoute ? window.GMTTgRoute.chat('admin') : '-1003870992994'; // (NOTIF-F01b) fallback مطابق للأصل
 </script>
 
 <style>
