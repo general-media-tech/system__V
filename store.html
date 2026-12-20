@@ -2123,7 +2123,8 @@ function renderOffers(){
     const existing = document.getElementById('offers-section');
     if(existing) existing.remove();
     
-    const offers = store.offers || [];
+    /* seq 2117 «شيل البنر — سيّء»: البكج (bundle) بينعرض أصلاً ببطاقة «باقات وعروض» بصورته وسعره ⇒ ما بنكرّره ببنر نصّ فوقها */
+    const offers = (store.offers || []).filter(function(o){ return !(o && o.offer_type === 'bundle'); });
     if(!offers.length) return;
     
     const area = document.querySelector('[data-container="products-area"]');

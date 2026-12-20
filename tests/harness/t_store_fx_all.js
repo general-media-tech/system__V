@@ -5,7 +5,7 @@
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const B = H.BASE;
-const st = { categories: [{ id: 'c_bundles', name: 'باقات وعروض', order: 0 }, { id: 'c0', name: 'قسم', order: 1 }], banners: [], offers: [], branches: [],
+const st = { categories: [{ id: 'c_bundles', name: 'باقات وعروض', order: 0 }, { id: 'c0', name: 'قسم', order: 1 }], banners: [], offers: [{ id: 'o1', title: 'بكج صناعة المحتوى', offer_type: 'bundle', price: 300, old_price: 525, description: 'السعر: 300 $ بدل 525 $', images: ['logo.jpg'] }], branches: [],
   products: [{ id: 'a', name: 'منتج أ', price: 400, stock: 5, category_id: 'c0', images: ['logo.jpg'] }, { id: 'b', name: 'منتج ب', price: 125, stock: 5, category_id: 'c0', images: ['logo.jpg'] }] };
 const GUEST = `try{ if(!sessionStorage.__g){sessionStorage.__g=1; localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); } }catch(e){}`;
 (async () => {
@@ -58,6 +58,7 @@ const GUEST = `try{ if(!sessionStorage.__g){sessionStorage.__g=1; localStorage.c
   /* seq 2105/2114: نصّ وصف العرض الحرّ («السعر: 300 $ بدل 525 $») بيتبع عملة العرض كمان */
   const dsy = await pg.evaluate(() => offerDescText('بكج المحتوى — السعر: 300 $ بدل 525 $ — عرض مستمر'));
   ok(/S\.P/.test(dsy) && !/\$/.test(dsy) && /42,000 S\.P/.test(dsy.replace(/[\u2066\u2069]/g, '')), 'وصف العرض بالليرة: ' + dsy.replace(/[\u2066\u2069]/g, ''));
+  ok(await pg.evaluate(() => !document.getElementById('offers-section')), 'ما في بنر نصّ للبكج فوق الباقات (seq 2117)');
   console.log('— ③ رجعة $');
   await pg.evaluate(() => document.querySelector('#store-cur-bar [data-store-cur="usd"]').click()); await pg.waitForTimeout(800);
   const card2 = await pg.evaluate(() => (document.querySelector('[data-pkg]') || {}).innerText || '');
