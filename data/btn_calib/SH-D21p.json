@@ -1,0 +1,635 @@
+{
+ "id": "SH-D21p",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "center.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "🏠 نظرة عامة",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-t=\"over\"]",
+     "tag": "button",
+     "inside": "#tabs"
+    },
+    {
+     "raw": "📚 الميزات",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-t=\"feat\"]",
+     "tag": "button",
+     "inside": "#tabs"
+    },
+    {
+     "raw": "📜 قواعد المالك",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-t=\"rules\"]",
+     "tag": "button",
+     "inside": "#tabs"
+    },
+    {
+     "raw": "🗺️ رحلة المشروع",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-t=\"journey\"]",
+     "tag": "button",
+     "inside": "#tabs"
+    },
+    {
+     "raw": "🛡️ البوتات",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-t=\"bots\"]",
+     "tag": "button",
+     "inside": "#tabs"
+    },
+    {
+     "raw": "🧪 التجريب",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-t=\"tests\"]",
+     "tag": "button",
+     "inside": "#tabs"
+    },
+    {
+     "raw": "📊 تقارير الأخطاء",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-t=\"reports\"]",
+     "tag": "button",
+     "inside": "#tabs"
+    },
+    {
+     "raw": "📖 دليل المستخدم",
+     "status": "visible",
+     "count": 3,
+     "selector": "[data-t=\"guide\"]",
+     "tag": "button",
+     "inside": "#tabs"
+    },
+    {
+     "raw": "📂 التوثيق والسجلات",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-t=\"docs\"]",
+     "tag": "button",
+     "inside": "#tabs"
+    },
+    {
+     "raw": "الجلسات (سجلّ العمل)",
+     "status": "code"
+    },
+    {
+     "raw": "ما نُشر للمستخدمين",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-j=\"news\"]",
+     "tag": "button",
+     "inside": "#jr-tabs",
+     "src": {
+      "file": "center.html",
+      "line": 155,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🛡️ افتح صفحة بوتات الحماية",
+     "status": "hidden",
+     "count": 2,
+     "selector": "[data-gwn-pos=\"1\"]",
+     "tag": "a",
+     "inside": "#p-bots",
+     "src": {
+      "file": "center.html",
+      "line": 298,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🧪 شغّل كل الاختبارات الآن",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#run-tests",
+     "tag": "button",
+     "inside": "#p-tests",
+     "src": {
+      "file": "center.html",
+      "line": 316,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "📊 التقرير الأسبوعي (آخر 7 أيام)",
+     "status": "code"
+    },
+    {
+     "raw": "🔄 التقارير الحيّة (المراقب)",
+     "status": "code"
+    },
+    {
+     "raw": "👔 تقرير المالك",
+     "status": "hidden",
+     "count": 2,
+     "selector": "[data-doc=\"تقرير_المالك_بلغة_واضحة.md\"]",
+     "tag": "button",
+     "inside": "#p-reports",
+     "src": {
+      "file": "center.html",
+      "line": 326,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🗄️ أخطاء SQL",
+     "status": "hidden",
+     "count": 2,
+     "selector": "[data-doc=\"سجل_أخطاء_SQL_الخفية.md\"]",
+     "tag": "button",
+     "inside": "#p-reports",
+     "src": {
+      "file": "center.html",
+      "line": 327,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🔧 خطة الصيانة",
+     "status": "hidden",
+     "count": 2,
+     "selector": "[data-doc=\"خطة_الصيانة.md\"]",
+     "tag": "button",
+     "inside": "#p-reports",
+     "src": {
+      "file": "center.html",
+      "line": 328,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🏗️ خطة إعادة التأهيل الشاملة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-doc=\"خطة_إعادة_التأهيل_الشاملة.md\"]",
+     "tag": "button",
+     "inside": "#p-changelog",
+     "src": {
+      "file": "center.html",
+      "line": 336,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🚀 دليل النشر والتحديث",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-doc=\"دليل_النشر_والتحديث_2026-07-24.md\"]",
+     "tag": "button",
+     "inside": "#p-changelog",
+     "src": {
+      "file": "center.html",
+      "line": 338,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "📖 افتح دليل المستخدم الكامل (زر بزر)",
+     "status": "code"
+    },
+    {
+     "raw": "🔑 افتح صفحة إدارة كلمات السر",
+     "status": "hidden",
+     "count": 2,
+     "selector": "[data-gwn-pos=\"1\"]",
+     "tag": "a",
+     "inside": "#p-passwords",
+     "src": {
+      "file": "center.html",
+      "line": 358,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "📌 ملخص الجلسة الكامل",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-doc=\"📌_ملخص_الجلسة_الكامل_2026-08-03.md\"]",
+     "tag": "button",
+     "inside": "#p-docs",
+     "src": {
+      "file": "center.html",
+      "line": 372,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🧭 خطة الأسئلة والنقاش",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-doc=\"خطة_الأسئلة_والنقاش.md\"]",
+     "tag": "button",
+     "inside": "#p-docs",
+     "src": {
+      "file": "center.html",
+      "line": 373,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "📒 سجل النواقص والقرارات",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-doc=\"سجل_النواقص_وسجل_القرارات.md\"]",
+     "tag": "button",
+     "inside": "#p-docs",
+     "src": {
+      "file": "center.html",
+      "line": 374,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🔍 التدقيق الشامل",
+     "status": "hidden",
+     "count": 2,
+     "selector": "[data-doc=\"التدقيق_الشامل_2026-08-03.md\"]",
+     "tag": "button",
+     "inside": "#p-docs",
+     "src": {
+      "file": "center.html",
+      "line": 375,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🔑 ملخص التسليم",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-doc=\"ملخص_تسليم_الجلسة_2026-08-03.md\"]",
+     "tag": "button",
+     "inside": "#p-docs",
+     "src": {
+      "file": "center.html",
+      "line": 376,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🗄️ سجل أخطاء SQL",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-doc=\"سجل_أخطاء_SQL_الخفية.md\"]",
+     "tag": "button",
+     "inside": "#p-docs",
+     "src": {
+      "file": "center.html",
+      "line": 381,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "📋 سجل الجلسة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-doc=\"سجل_الجلسة_الكامل_2026-07-16.md\"]",
+     "tag": "button",
+     "inside": "#p-docs",
+     "src": {
+      "file": "center.html",
+      "line": 384,
+      "fn": "setTimeout"
+     }
+    }
+   ]
+  },
+  {
+   "page": "center.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "🚚 النقل بين الفروع",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-t=\"transfer\"]",
+     "tag": "button",
+     "inside": "#tabs"
+    },
+    {
+     "raw": "📝 اقرأ سجل التعديلات الكامل",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-doc=\"سجل_التعديلات.md\"]",
+     "tag": "button",
+     "inside": "#p-changelog",
+     "src": {
+      "file": "center.html",
+      "line": 335,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🧭 دليل المحادثة الجديدة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-doc=\"دليل_المحادثة_الجديدة.md\"]",
+     "tag": "button",
+     "inside": "#p-changelog",
+     "src": {
+      "file": "center.html",
+      "line": 337,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "📝 ملاحظات وخطة التعديل",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-doc=\"ملاحظات_وخطة_التعديل_القادم.md\"]",
+     "tag": "button",
+     "inside": "#p-changelog",
+     "src": {
+      "file": "center.html",
+      "line": 339,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "👔 تقرير المالك بلغة واضحة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-doc=\"تقرير_المالك_بلغة_واضحة.md\"]",
+     "tag": "button",
+     "inside": "#p-docs",
+     "src": {
+      "file": "center.html",
+      "line": 379,
+      "fn": "setTimeout"
+     }
+    }
+   ]
+  },
+  {
+   "page": "admin_store.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "البانر الرئيسي",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"switchTab('banner')\"]",
+     "tag": "button",
+     "inside": "button"
+    },
+    {
+     "raw": "الأقسام والمنتجات",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"switchTab('catalog')\"]",
+     "tag": "button",
+     "inside": "button"
+    },
+    {
+     "raw": "إدارة العروض",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"switchTab('offers')\"]",
+     "tag": "button",
+     "inside": "button"
+    },
+    {
+     "raw": "التقييمات",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"switchTab('reviews')\"]",
+     "tag": "button",
+     "inside": "button"
+    },
+    {
+     "raw": "معاينة المتجر",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"openVisualEditor()\"]",
+     "tag": "button",
+     "inside": "button"
+    },
+    {
+     "raw": "نص",
+     "status": "visible",
+     "count": 1,
+     "selector": "#pm-desc-btn-r",
+     "tag": "button",
+     "inside": "#prod-desc-wrap"
+    },
+    {
+     "raw": "ألوان الكروما",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"gmtChromaColors()\"]",
+     "tag": "button",
+     "inside": "#prod-modal"
+    },
+    {
+     "raw": "أسعار .99 لكل المتجر",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"gmtPrices99()\"]",
+     "tag": "button",
+     "inside": "#prod-modal"
+    },
+    {
+     "raw": "استرجاع الأسعار",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"gmtPricesUndo()\"]",
+     "tag": "button",
+     "inside": "#prod-modal"
+    },
+    {
+     "raw": "حر",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"cropSetRatio('free',this)\"]",
+     "tag": "button",
+     "inside": "#crop-controls"
+    },
+    {
+     "raw": "✅ استخدام هذه الصورة",
+     "status": "visible",
+     "count": 1,
+     "selector": "#crop-apply-btn",
+     "tag": "button",
+     "inside": "#crop-modal-box"
+    },
+    {
+     "raw": "رابط URL",
+     "status": "absent",
+     "src": {
+      "file": "admin_store.html",
+      "line": 2721,
+      "fn": "_veBuildProductForm"
+     }
+    },
+    {
+     "raw": "🔗 ادمج",
+     "status": "absent",
+     "src": {
+      "file": "admin_store.html",
+      "line": 3220,
+      "fn": "onclick"
+     }
+    }
+   ]
+  },
+  {
+   "page": "admin_store.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "إضافة بانر",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"openBannerModal()\"]",
+     "tag": "button",
+     "inside": "#tab-banner"
+    },
+    {
+     "raw": "فرع جديد",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"openBranchModal()\"]",
+     "tag": "button",
+     "inside": "#tab-branches",
+     "src": {
+      "file": "admin_store.html",
+      "line": 746,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "بانر جديد",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"addCatBannerSlide()\"]",
+     "tag": "button",
+     "inside": "#cat-modal"
+    },
+    {
+     "raw": "قسم جديد",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"openQuickCatModal()\"]",
+     "tag": "button",
+     "inside": "#prod-modal"
+    },
+    {
+     "raw": "ارفع صور من الجهاز",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"inlineUpload('prod-images','prod-imgs-prev','multi')\"]",
+     "tag": "button",
+     "inside": "#prod-modal"
+    },
+    {
+     "raw": "خيار جديد",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"addVariantGroup()\"]",
+     "tag": "button",
+     "inside": "#prod-modal"
+    },
+    {
+     "raw": "ارفع صورة",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"inlineUpload('banner-image','banner-img-prev','single')\"]",
+     "tag": "button",
+     "inside": "#banner-modal"
+    },
+    {
+     "raw": "حذف التقييم",
+     "status": "absent",
+     "src": {
+      "file": "admin_store.html",
+      "line": 1515,
+      "fn": "renderReviewsAdmin"
+     }
+    },
+    {
+     "raw": "تعديل وإسناد قسم",
+     "status": "absent",
+     "src": {
+      "file": "admin_store.html",
+      "line": 1665,
+      "fn": "renderCatalogAdmin"
+     }
+    },
+    {
+     "raw": "إضافة قيمة",
+     "status": "absent",
+     "src": {
+      "file": "admin_store.html",
+      "line": 2124,
+      "fn": "addVariantGroup"
+     }
+    },
+    {
+     "raw": "رفع من الجهاز",
+     "status": "absent",
+     "src": {
+      "file": "admin_store.html",
+      "line": 2720,
+      "fn": "_veBuildProductForm"
+     }
+    },
+    {
+     "raw": "💾 حفظ التغييرات",
+     "status": "absent",
+     "src": {
+      "file": "admin_store.html",
+      "line": 2731,
+      "fn": "_veBuildProductForm"
+     }
+    },
+    {
+     "raw": "🗑️ حذف هذا المنتج",
+     "status": "absent",
+     "src": {
+      "file": "admin_store.html",
+      "line": 2732,
+      "fn": "_veBuildProductForm"
+     }
+    },
+    {
+     "raw": "حذف البانر",
+     "status": "absent",
+     "src": {
+      "file": "admin_store.html",
+      "line": 2879,
+      "fn": "_veBuildCategoryForm"
+     }
+    },
+    {
+     "raw": "🗑️ حذف هذا القسم",
+     "status": "absent",
+     "src": {
+      "file": "admin_store.html",
+      "line": 2913,
+      "fn": "_veBuildCategoryForm"
+     }
+    },
+    {
+     "raw": "إضافة بانر جديد",
+     "status": "absent",
+     "src": {
+      "file": "admin_store.html",
+      "line": 3029,
+      "fn": "_veBuildBannerForm"
+     }
+    }
+   ]
+  }
+ ]
+}

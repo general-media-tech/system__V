@@ -1,0 +1,356 @@
+{
+ "id": "SH-D21f",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "orders.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "📋 انسخ الرقم وافتح موقع المفتي",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#vs-open",
+     "tag": "button",
+     "inside": "#verifyShipModal",
+     "src": {
+      "file": "orders.html",
+      "line": 975,
+      "fn": null
+     }
+    },
+    {
+     "raw": "محجوز 0",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#res-tab-reserved",
+     "tag": "button",
+     "inside": "#reservationsPanel"
+    },
+    {
+     "raw": "وصل 0",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#res-tab-arrived",
+     "tag": "button",
+     "inside": "#reservationsPanel"
+    },
+    {
+     "raw": "اضغط ⇐ أوردرات بس",
+     "status": "absent"
+    },
+    {
+     "raw": "$ · أوردر",
+     "status": "absent"
+    },
+    {
+     "raw": "شُحنت بلا رقم تتبّع — اضغط لإضافته",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 2358,
+      "fn": "trackBtnHTML"
+     }
+    },
+    {
+     "raw": "تتبّع الشحنة لدى",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 2366,
+      "fn": "trackBtnHTML"
+     }
+    },
+    {
+     "raw": "لا رابط تتبّعٍ مسجَّلٌ لهذه الشركة عندنا",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 2390,
+      "fn": "trackBtnHTML"
+     }
+    },
+    {
+     "raw": "↩️ أعادتها الشركة — أنشئ مرتجعاً",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 2450,
+      "fn": "cardHTML"
+     }
+    },
+    {
+     "raw": "☀️ فكّ التجميد",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 451,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "مرتبطة بفاتورة — مرتجع أو فكّ الارتباط",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 2468,
+      "fn": "cardHTML"
+     }
+    },
+    {
+     "raw": "🧾 فاتورة # ↗",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 2479,
+      "fn": "cardHTML"
+     }
+    },
+    {
+     "raw": "تبليغ التجميد",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 2527,
+      "fn": "add"
+     }
+    },
+    {
+     "raw": "مراسلة الزبون على واتساب",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 2528,
+      "fn": "add"
+     }
+    },
+    {
+     "raw": "مشاركة PDF — يذهب مباشرةً لواتساب",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 2539,
+      "fn": "add"
+     }
+    },
+    {
+     "raw": "طباعة فاتورة",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 2542,
+      "fn": "add"
+     }
+    },
+    {
+     "raw": "فرع شركة الشحن",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 2548,
+      "fn": "add"
+     }
+    },
+    {
+     "raw": "تواصل مع الزبون على واتساب (بُلِّغ بالوصول)",
+     "status": "code"
+    },
+    {
+     "raw": "عرض إيصال الشحن",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 161,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "✅ إنهاء — محصَّل مسبقاً",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 2840,
+      "fn": "deliveredButtonsHTML"
+     }
+    },
+    {
+     "raw": "escH(it.t) + (it.off ? ' ' : '')",
+     "status": "code"
+    },
+    {
+     "raw": "أعد المحاولة",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 4672,
+      "fn": "row"
+     }
+    },
+    {
+     "raw": "تخطَّ هذا الإيصال ⇐ التالي",
+     "status": "absent"
+    },
+    {
+     "raw": "✔ صح",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 261,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "✖ لا — اختر غيره",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 5616,
+      "fn": "esc"
+     }
+    },
+    {
+     "raw": "📥 مو لزبون — شحنة جاية إلنا (فاتورة شراء)",
+     "status": "code"
+    },
+    {
+     "raw": "تخطَّ هذا الإيصال",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 5602,
+      "fn": "esc"
+     }
+    }
+   ]
+  },
+  {
+   "page": "orders.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "حذف الطلب (لسلّة المحذوفات)",
+     "status": "code"
+    },
+    {
+     "raw": "اعتماد الشحن وإرسال الكليشيه",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#ship-confirm-btn",
+     "tag": "button",
+     "inside": "#shipModal",
+     "src": {
+      "file": "orders.html",
+      "line": 949,
+      "fn": null
+     }
+    },
+    {
+     "raw": "تأكيد التحصيل",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#fud-collect-btn",
+     "tag": "button",
+     "inside": "#followUpDetailModal",
+     "src": {
+      "file": "orders.html",
+      "line": 1068,
+      "fn": null
+     }
+    },
+    {
+     "raw": "تصدير CSV فقط",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"executeExport(false)\"]",
+     "tag": "button",
+     "inside": "#exportModal",
+     "src": {
+      "file": "orders.html",
+      "line": 1120,
+      "fn": null
+     }
+    },
+    {
+     "raw": "حجز جديد",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"openAddReservationModal()\"]",
+     "tag": "button",
+     "inside": "#reservationsPanel",
+     "src": {
+      "file": "orders.html",
+      "line": 1140,
+      "fn": null
+     }
+    },
+    {
+     "raw": "إضافة قطعة أخرى",
+     "status": "hidden",
+     "count": 2,
+     "selector": "[onclick=\"addResItemRow()\"]",
+     "tag": "button",
+     "inside": "#addReservationModal",
+     "src": {
+      "file": "orders.html",
+      "line": 1192,
+      "fn": null
+     }
+    },
+    {
+     "raw": "حفظ الحجز",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#saveResBtn",
+     "tag": "button",
+     "inside": "#addReservationModal",
+     "src": {
+      "file": "orders.html",
+      "line": 1215,
+      "fn": null
+     }
+    },
+    {
+     "raw": "حذف الحجز",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"deleteReservation()\"]",
+     "tag": "button",
+     "inside": "#editReservationModal",
+     "src": {
+      "file": "orders.html",
+      "line": 1264,
+      "fn": null
+     }
+    },
+    {
+     "raw": "خيارات أخرى: ربط فاتورة نقل · المرتجع · الفرع المُرسِل · التحقق…",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 2517,
+      "fn": "moreBtnHTML"
+     }
+    },
+    {
+     "raw": "✂️ إعادة المسح / تعديل الزوايا",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 4597,
+      "fn": "sameQ"
+     }
+    },
+    {
+     "raw": "🧾 افتح شاشة الشحن — راجع واعتمد",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 5710,
+      "fn": "btn"
+     }
+    }
+   ]
+  }
+ ]
+}

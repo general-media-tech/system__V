@@ -1,0 +1,306 @@
+{
+ "id": "SH-D21c",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "inventory.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "افتح بالجدول",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 4857,
+      "fn": "paint"
+     }
+    },
+    {
+     "raw": "مكان النقص ←",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 4831,
+      "fn": "invStaleBlock"
+     }
+    },
+    {
+     "raw": "🎨 برومبت صورةٍ للعرض",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 5015,
+      "fn": "bulkMakeOffer"
+     }
+    },
+    {
+     "raw": "🖨 PDF / طباعة",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 5335,
+      "fn": "gmtBuyList"
+     }
+    },
+    {
+     "raw": "↶ تراجع عن آخر خطوة ( متاحة)",
+     "status": "code"
+    },
+    {
+     "raw": "«الجسر»",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 5158,
+      "fn": "item"
+     }
+    },
+    {
+     "raw": "كيف تكوّن السعر — فواتير الشراء",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 6327,
+      "fn": "renderColCell"
+     }
+    },
+    {
+     "raw": "باركود — عرض وطباعة",
+     "status": "absent"
+    },
+    {
+     "raw": "📶 طابعة الملصقات",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 7507,
+      "fn": "onclick"
+     }
+    },
+    {
+     "raw": "👁️ أظهر الجملة والكلفة",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 7616,
+      "fn": "_mask"
+     }
+    },
+    {
+     "raw": "إدارة هذا المنتج — الوصف · المتجر · التصنيف · المواصفات",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 7690,
+      "fn": "_mask"
+     }
+    },
+    {
+     "raw": "مواصفات تلقائية من علي بابا — بصورة المنتج واسمه",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 7691,
+      "fn": "_mask"
+     }
+    },
+    {
+     "raw": "📸 يحتاج تصوير — · صوّره الآن",
+     "status": "absent"
+    },
+    {
+     "raw": "طبّق على منتج",
+     "status": "absent"
+    },
+    {
+     "raw": "اطلبه من المتجر",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 9689,
+      "fn": "card"
+     }
+    },
+    {
+     "raw": "اعرض ما وُجد الآن — والعقل يكمل خلفها",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 11254,
+      "fn": "show"
+     }
+    },
+    {
+     "raw": "⏹ أوقف العقل",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 11441,
+      "fn": "btn"
+     }
+    },
+    {
+     "raw": "◧ قارنها واحداً واحداً",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 11444,
+      "fn": "btn"
+     }
+    },
+    {
+     "raw": "أظهر المخفيّة ( )",
+     "status": "code"
+    },
+    {
+     "raw": "في الجسر",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 11462,
+      "fn": "btn"
+     }
+    },
+    {
+     "raw": "أعد بحث العقل",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 11736,
+      "fn": "inp"
+     }
+    },
+    {
+     "raw": "🧩 أنشئه في المتجر منتجاً واحداً بخيارات",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 11753,
+      "fn": "inp"
+     }
+    },
+    {
+     "raw": "✕ ليست خيارات لمنتجٍ واحد",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 11754,
+      "fn": "inp"
+     }
+    },
+    {
+     "raw": "⚡ اختلاف الأسعار بين الجرد والمتجر ←",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 11876,
+      "fn": "_bulkPriceHead"
+     }
+    },
+    {
+     "raw": "% نسبة",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 12006,
+      "fn": "bulkBuildPriceModal"
+     }
+    },
+    {
+     "raw": "$ قيمة ثابتة",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 12007,
+      "fn": "bulkBuildPriceModal"
+     }
+    },
+    {
+     "raw": "تطبيق على منتج",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "page": "inventory.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "تصدير PNG",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"exportStockTransferPNG(stCurrentDetail?.id)\"]",
+     "tag": "button",
+     "inside": "div",
+     "src": {
+      "file": "inventory.html",
+      "line": 4140,
+      "fn": null
+     }
+    },
+    {
+     "raw": "حفظ العرض",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 5019,
+      "fn": "bulkMakeOffer"
+     }
+    },
+    {
+     "raw": "ربط بالمتجر (عبر أداة Bridge)",
+     "status": "code"
+    },
+    {
+     "raw": "🔓 تعديل يدوي (صلاحية سيادية)",
+     "status": "code"
+    },
+    {
+     "raw": "ربط بالمتجر",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 2675,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "كشف حركة المنتج (بيع · إرجاع · نقل · شراء)",
+     "status": "code"
+    },
+    {
+     "raw": "🗑 حذف هذا المنتج",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 3691,
+      "fn": "chip"
+     }
+    },
+    {
+     "raw": "📄 إنشاء الكتالوج",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 9589,
+      "fn": "onclick"
+     }
+    },
+    {
+     "raw": "صفحة منتجه الأساسيّ — ومنها « أضف منتجاً من الجرد خياراً هنا»",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 11673,
+      "fn": "byBc"
+     }
+    },
+    {
+     "raw": "📊 تصدير منتج إلى Excel/CSV",
+     "status": "absent"
+    }
+   ]
+  }
+ ]
+}

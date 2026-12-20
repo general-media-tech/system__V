@@ -1,0 +1,283 @@
+{
+ "id": "SH-D21d",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "inventory.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "تعيين",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 3712,
+      "fn": "chip"
+     }
+    },
+    {
+     "raw": "خصم −",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 12150,
+      "fn": "bulkBuildInventoryModal"
+     }
+    },
+    {
+     "raw": "🎲 توليد باركود للمنتجات بدونه ( )",
+     "status": "code"
+    },
+    {
+     "raw": "سلّة المحذوفات",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 3691,
+      "fn": "chip"
+     }
+    },
+    {
+     "raw": "↺ تراجع",
+     "status": "visible",
+     "count": 2,
+     "selector": "[onclick=\"gmtInvUndoPanel()\"]",
+     "tag": "button",
+     "inside": "#toolbar"
+    },
+    {
+     "raw": "＋ فرعي",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 6744,
+      "fn": "_chip"
+     }
+    },
+    {
+     "raw": "تغيير كلمة السرّ",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 12969,
+      "fn": "posRenderSec"
+     }
+    },
+    {
+     "raw": "escHtml((p.name||'').slice(0,26)) + ' ( )",
+     "status": "code"
+    },
+    {
+     "raw": "✔ حدّد الكل",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 13509,
+      "fn": "stPickRender"
+     }
+    },
+    {
+     "raw": "🔄 أعِد العدّ",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 13815,
+      "fn": "stRcResultHtml"
+     }
+    },
+    {
+     "raw": "فكّ العلق",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 14034,
+      "fn": "stOpenSettlements"
+     }
+    },
+    {
+     "raw": "⟳ أعِد المحاولة لكل الأصناف الناقصة ( )",
+     "status": "code"
+    },
+    {
+     "raw": "يفتح رصيد هذا الصنف في لتكتب الرصيد الصحيح هنا دون مغادرة الشاشة",
+     "status": "absent"
+    },
+    {
+     "raw": "🖨️ طباعة المحدَّد",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 15142,
+      "fn": "onclick"
+     }
+    },
+    {
+     "raw": "🔄 أعِد العدّ وسوِّ الناقص ( )",
+     "status": "code"
+    },
+    {
+     "raw": "📷 تصوير مباشر",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 15686,
+      "fn": "_movedOf"
+     }
+    },
+    {
+     "raw": "الكلّ المفتوح",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 16209,
+      "fn": "stOpenMultiLabels"
+     }
+    },
+    {
+     "raw": "تحديد كلّ الظاهر",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 16209,
+      "fn": "stOpenMultiLabels"
+     }
+    },
+    {
+     "raw": "إزالة القطعة الإضافية",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 16250,
+      "fn": "stMlPreview"
+     }
+    },
+    {
+     "raw": "🖨️ اطبع الملصقات",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 16333,
+      "fn": "printTransferLabels"
+     }
+    },
+    {
+     "raw": "تخطي",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 10024,
+      "fn": "saveBulkImages"
+     }
+    },
+    {
+     "raw": "تحديد الظاهر",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"athToggleAll(true)\"]",
+     "tag": "button",
+     "inside": "#ath-step1",
+     "src": {
+      "file": "inventory.html",
+      "line": 17058,
+      "fn": "showWelcomeSlidesForce"
+     }
+    }
+   ]
+  },
+  {
+   "page": "inventory.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "🗑️ حذف منتج (للسلّة)",
+     "status": "code"
+    },
+    {
+     "raw": "حذف التصنيف (المنتجات والمجموعات تبقى)",
+     "status": "code"
+    },
+    {
+     "raw": "مسح التحديد",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 13510,
+      "fn": "stPickRender"
+     }
+    },
+    {
+     "raw": "⟳ انقل الكل ( بنداً)",
+     "status": "code"
+    },
+    {
+     "raw": "انقل المتاح فقط",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 13738,
+      "fn": "stSettleCss"
+     }
+    },
+    {
+     "raw": "(enough?'أعِد المحاولة ( )':'انقل المتاح ( )')",
+     "status": "code"
+    },
+    {
+     "raw": "ارفع المصدر وأضِف",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 13642,
+      "fn": "stCloseScanner"
+     }
+    },
+    {
+     "raw": "لم تُنقل",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 13638,
+      "fn": "stCloseScanner"
+     }
+    },
+    {
+     "raw": "🧹 تجهيز فاتورة التفريغ",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 14994,
+      "fn": "onclick"
+     }
+    },
+    {
+     "raw": "📎 رفع صورة التوقيع",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 15685,
+      "fn": "_movedOf"
+     }
+    },
+    {
+     "raw": "📤 أرسل الفاتورة للفرع",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 15693,
+      "fn": "_movedOf"
+     }
+    },
+    {
+     "raw": "👑 أؤكّد أنا الاستلام",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 15695,
+      "fn": "_movedOf"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,370 @@
+{
+ "id": "SH-D21e",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "orders.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "👤 زبائن المتجر المسجّلين",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-signups-link]",
+     "tag": "a",
+     "inside": "#ord-tools"
+    },
+    {
+     "raw": "🔔 إشعارات هذا الجهاز",
+     "status": "visible",
+     "count": 1,
+     "selector": "#push-btn",
+     "tag": "button",
+     "inside": "#ord-tools"
+    },
+    {
+     "raw": "🔎 التحقق من الشحنة المفتي",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"openMuftiSite()\"]",
+     "tag": "button",
+     "inside": "#ord-tools"
+    },
+    {
+     "raw": "أماكن الوصول",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-gwn-pos=\"1\"]",
+     "tag": "a",
+     "inside": "#ord-tools"
+    },
+    {
+     "raw": "الحجوزات 0",
+     "status": "absent"
+    },
+    {
+     "raw": "🗑️ الأوردرات المحذوفة",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-orders-trash]",
+     "tag": "a",
+     "inside": "#ord-tools"
+    },
+    {
+     "raw": "الملخّص الشهري",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"openMonthlyReport()\"]",
+     "tag": "button",
+     "inside": "#ord-tools"
+    },
+    {
+     "raw": "🧠 عقل النظام",
+     "status": "visible",
+     "count": 2,
+     "selector": "[onclick=\"window.GMTBrain ? GMTBrain.open() : showToast('عقل النظام غير محمّل','err')\"]",
+     "tag": "button",
+     "inside": "#ord-tools"
+    },
+    {
+     "raw": "❔ المساعدة",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"openHelpMenu()\"]",
+     "tag": "button",
+     "inside": "#ord-tools"
+    },
+    {
+     "raw": "المزيد من الأدوات ⋯",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#ord-more-btn",
+     "tag": "button",
+     "inside": "#ord-tools"
+    },
+    {
+     "raw": "قيد التجهيز $0",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-stat-tab=\"pending\"]",
+     "tag": "button",
+     "inside": "#stats-detail"
+    },
+    {
+     "raw": "في الطريق $0",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-stat-tab=\"shipped\"]",
+     "tag": "button",
+     "inside": "#stats-detail"
+    },
+    {
+     "raw": "بانتظار التحصيل $0",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-stat-tab=\"delivered\"]",
+     "tag": "button",
+     "inside": "#stats-detail"
+    },
+    {
+     "raw": "تم التحصيل $0",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-stat-tab=\"completed\"]",
+     "tag": "button",
+     "inside": "#stats-detail"
+    },
+    {
+     "raw": "مرتجع لم يُستلم $0",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-stat-tab=\"returned\"]",
+     "tag": "button",
+     "inside": "#stats-detail"
+    },
+    {
+     "raw": "قيد التجهيز 0",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tab-pending",
+     "tag": "button",
+     "inside": "#tab-pending"
+    },
+    {
+     "raw": "محضّرة 0",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tab-prepared",
+     "tag": "button",
+     "inside": "#tab-prepared"
+    },
+    {
+     "raw": "❄️ مجمّدة 0",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tab-frozen",
+     "tag": "button",
+     "inside": "#tab-frozen"
+    },
+    {
+     "raw": "في الطريق 0",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tab-shipped",
+     "tag": "button",
+     "inside": "#tab-shipped"
+    },
+    {
+     "raw": "📍 وصلت 0",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tab-arrived",
+     "tag": "button",
+     "inside": "#tab-arrived"
+    },
+    {
+     "raw": "✅ استلمها الزبون 0",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tab-got",
+     "tag": "button",
+     "inside": "#tab-got"
+    },
+    {
+     "raw": "بانتظار التحصيل 0",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tab-delivered",
+     "tag": "button",
+     "inside": "#tab-delivered"
+    },
+    {
+     "raw": "📥 لازم نستلمها 0",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tab-inbound",
+     "tag": "button",
+     "inside": "#tab-inbound"
+    },
+    {
+     "raw": "↩️ المرتجعات 0",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tab-returned",
+     "tag": "button",
+     "inside": "#tab-returned"
+    },
+    {
+     "raw": "تم التحصيل 0",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tab-completed",
+     "tag": "button",
+     "inside": "#tab-completed"
+    },
+    {
+     "raw": "✕ إزالة الفلتر",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#clear-filters-btn",
+     "tag": "button",
+     "inside": "#appContent",
+     "src": {
+      "file": "orders.html",
+      "line": 429,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "⟳ افحص الآن",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"carrierCheckNow(true)\"]",
+     "tag": "button",
+     "inside": "#section-arrived",
+     "src": {
+      "file": "orders.html",
+      "line": 484,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "⟳ حدّث الحالة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"GMTInbound && GMTInbound.refresh(null, true)\"]",
+     "tag": "button",
+     "inside": "#section-inbound",
+     "src": {
+      "file": "orders.html",
+      "line": 539,
+      "fn": null
+     }
+    },
+    {
+     "raw": "📊 تقرير المرتجعات",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"returnsReport()\"]",
+     "tag": "button",
+     "inside": "#section-returned",
+     "src": {
+      "file": "orders.html",
+      "line": 562,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🔗 تغيير رابط التتبع المُرسل للزبائن",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"resetTrackUrl()\"]",
+     "tag": "button",
+     "inside": "#section-completed",
+     "src": {
+      "file": "orders.html",
+      "line": 589,
+      "fn": null
+     }
+    },
+    {
+     "raw": "⬇️ عبّي الحقول تلقائياً",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"smartFillFromPaste()\"]",
+     "tag": "button",
+     "inside": "#addModal",
+     "src": {
+      "file": "orders.html",
+      "line": 623,
+      "fn": null
+     }
+    },
+    {
+     "raw": "إعادة الاقتراح",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"resetShipFee()\"]",
+     "tag": "button",
+     "inside": "#addModal",
+     "src": {
+      "file": "orders.html",
+      "line": 683,
+      "fn": null
+     }
+    }
+   ]
+  },
+  {
+   "page": "orders.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "✅ بانتظار التأكيد 0",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tab-confirm",
+     "tag": "button",
+     "inside": "#tab-confirm"
+    },
+    {
+     "raw": "📄 عبّي من مستند (فاتورة مبيع · نقل · شراء · دين)",
+     "status": "code"
+    },
+    {
+     "raw": "إضافة منتج آخر",
+     "status": "hidden",
+     "count": 2,
+     "selector": "[onclick=\"addItemRow('add')\"]",
+     "tag": "button",
+     "inside": "#addModal",
+     "src": {
+      "file": "orders.html",
+      "line": 658,
+      "fn": null
+     }
+    },
+    {
+     "raw": "✅ إنشاء الأوردر",
+     "status": "hidden",
+     "count": 1,
+     "selector": null,
+     "tag": "button",
+     "inside": "#prevHost",
+     "src": {
+      "file": "orders.html",
+      "line": 705,
+      "fn": null
+     }
+    },
+    {
+     "raw": "حفظ الطلب",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#saveBtn",
+     "tag": "button",
+     "inside": "#addModal",
+     "src": {
+      "file": "orders.html",
+      "line": 768,
+      "fn": null
+     }
+    },
+    {
+     "raw": "حفظ التعديلات",
+     "status": "hidden",
+     "count": 2,
+     "selector": "#saveEditBtn",
+     "tag": "button",
+     "inside": "#editModal",
+     "src": {
+      "file": "orders.html",
+      "line": 872,
+      "fn": null
+     }
+    }
+   ]
+  }
+ ]
+}

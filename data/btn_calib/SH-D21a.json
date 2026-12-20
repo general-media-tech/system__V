@@ -1,0 +1,423 @@
+{
+ "id": "SH-D21a",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "inventory.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "الاتصال والبدء",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"initSupabase()\"]",
+     "tag": "button",
+     "inside": "#supabase-config",
+     "src": {
+      "file": "inventory.html",
+      "line": 2382,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🎮 وضع التجربة المحلية",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"initDemo()\"]",
+     "tag": "button",
+     "inside": "#supabase-config",
+     "src": {
+      "file": "inventory.html",
+      "line": 2390,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "عدسة GMT — صوّر المنتج أو علبته فيجد اسمه في الجرد",
+     "status": "absent",
+     "src": {
+      "file": "inventory.html",
+      "line": 2430,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "إدارة الأعمدة",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"openColumnsModal()\"]",
+     "tag": "button",
+     "inside": "#topbar"
+    },
+    {
+     "raw": "استيراد بيانات",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"openImportModal()\"]",
+     "tag": "button",
+     "inside": "#topbar"
+    },
+    {
+     "raw": "▾ إخفاء الملخّص",
+     "status": "visible",
+     "count": 1,
+     "selector": "#stats-toggle",
+     "tag": "button",
+     "inside": "#app"
+    },
+    {
+     "raw": "⚙︎ فلاتر أخرى",
+     "status": "visible",
+     "count": 1,
+     "selector": "#inv-more-flt",
+     "tag": "button",
+     "inside": "#filter-bar"
+    },
+    {
+     "raw": "قائمة: صورة كبيرة + العدد + السعر",
+     "status": "code"
+    },
+    {
+     "raw": "قائمة الشراء",
+     "status": "visible",
+     "count": 2,
+     "selector": "[onclick=\"gmtBuyList()\"]",
+     "tag": "button",
+     "inside": "#toolbar"
+    },
+    {
+     "raw": "🧪 فحص المنتجات",
+     "status": "visible",
+     "count": 2,
+     "selector": "[onclick=\"invOpenCheck('one_img')\"]",
+     "tag": "button",
+     "inside": "#toolbar"
+    },
+    {
+     "raw": "سجل العمليات",
+     "status": "visible",
+     "count": 2,
+     "selector": "[onclick=\"gmtOpLogOpen()\"]",
+     "tag": "button",
+     "inside": "#toolbar"
+    },
+    {
+     "raw": "كميّاته في الجرد",
+     "status": "visible",
+     "count": 1,
+     "selector": "#mode-link-btn",
+     "tag": "button",
+     "inside": "#toolbar"
+    },
+    {
+     "raw": "🧐 بحاجة مراجعة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#review-btn",
+     "tag": "button",
+     "inside": "#toolbar",
+     "src": {
+      "file": "inventory.html",
+      "line": 2688,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "📸 التصوير",
+     "status": "hidden",
+     "count": 2,
+     "selector": "#photo-btn",
+     "tag": "button",
+     "inside": "#toolbar",
+     "src": {
+      "file": "inventory.html",
+      "line": 2345,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🔎 متصفّح المنتجات",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#browser-btn",
+     "tag": "button",
+     "inside": "#toolbar",
+     "src": {
+      "file": "inventory.html",
+      "line": 2701,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "🧾 مطابقة الجرد",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#reconcile-btn",
+     "tag": "button",
+     "inside": "#toolbar",
+     "src": {
+      "file": "inventory.html",
+      "line": 2696,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "بدون باركود",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"bulkSetFilter(this)\"]",
+     "tag": "button",
+     "inside": "#bulk-filter-row",
+     "src": {
+      "file": "inventory.html",
+      "line": 2787,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "فيها باركود",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"bulkSetFilter(this)\"]",
+     "tag": "button",
+     "inside": "#bulk-filter-row",
+     "src": {
+      "file": "inventory.html",
+      "line": 2788,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "مخزون منخفض ⚠️",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"bulkSetFilter(this)\"]",
+     "tag": "button",
+     "inside": "#bulk-filter-row",
+     "src": {
+      "file": "inventory.html",
+      "line": 2790,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "بدون رابط متجر",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"bulkSetFilter(this)\"]",
+     "tag": "button",
+     "inside": "#bulk-filter-row",
+     "src": {
+      "file": "inventory.html",
+      "line": 2791,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "فيها رابط متجر",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"bulkSetFilter(this)\"]",
+     "tag": "button",
+     "inside": "#bulk-filter-row",
+     "src": {
+      "file": "inventory.html",
+      "line": 2792,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "💲 بدون سعر — تسعير",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"bulkSetFilter(this)\"]",
+     "tag": "button",
+     "inside": "#bulk-filter-row",
+     "src": {
+      "file": "inventory.html",
+      "line": 2794,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "بلا مجموعة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"bulkSetFilter(this)\"]",
+     "tag": "button",
+     "inside": "#bulk-filter-row",
+     "src": {
+      "file": "inventory.html",
+      "line": 2642,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "تحديد الكل ( 0 )",
+     "status": "code"
+    },
+    {
+     "raw": "مجموعة إضافيّة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"bulkExtraGroup()\"]",
+     "tag": "button",
+     "inside": "#bulk-bar",
+     "src": {
+      "file": "inventory.html",
+      "line": 2850,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "كتالوج PDF",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"bulkCatalog()\"]",
+     "tag": "button",
+     "inside": "#bulk-bar",
+     "src": {
+      "file": "inventory.html",
+      "line": 2869,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "مواصفات وتوافقيات",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"bulkEnrich()\"]",
+     "tag": "button",
+     "inside": "#bulk-bar",
+     "src": {
+      "file": "inventory.html",
+      "line": 2873,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "غير مرتبطة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#gm-atab-free",
+     "tag": "button",
+     "inside": "div",
+     "src": {
+      "file": "inventory.html",
+      "line": 2979,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "تطبيق التغييرات",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"gmApplyAssign()\"]",
+     "tag": "button",
+     "inside": "div",
+     "src": {
+      "file": "inventory.html",
+      "line": 2984,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "⚠️ نفذ المخزون",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"closeMoreSheet(); setFilter('zero', document.querySelector('[data-filter=zero]'));\"]",
+     "tag": "button",
+     "inside": "#more-sheet",
+     "src": {
+      "file": "inventory.html",
+      "line": 3103,
+      "fn": null
+     }
+    },
+    {
+     "raw": "التصوير",
+     "status": "hidden",
+     "count": 2,
+     "selector": "#photo-btn",
+     "tag": "button",
+     "inside": "#toolbar",
+     "src": {
+      "file": "inventory.html",
+      "line": 2345,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "طباعة ملصقات",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"window.location.href='labels.html'\"]",
+     "tag": "button",
+     "inside": "#more-sheet",
+     "src": {
+      "file": "inventory.html",
+      "line": 3178,
+      "fn": null
+     }
+    }
+   ]
+  },
+  {
+   "page": "inventory.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "رفع صور bulk",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"openBulkImgModal()\"]",
+     "tag": "button",
+     "inside": "#topbar"
+    },
+    {
+     "raw": "ربط القطع بفواتير الشراء",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"reportUnlinkedProducts()\"]",
+     "tag": "button",
+     "inside": "#topbar"
+    },
+    {
+     "raw": "وضع التعديل",
+     "status": "visible",
+     "count": 1,
+     "selector": "#edit-mode-btn",
+     "tag": "button",
+     "inside": "#toolbar"
+    },
+    {
+     "raw": "نقل إلى مجموعة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"bulkMoveToGroup()\"]",
+     "tag": "button",
+     "inside": "#bulk-bar",
+     "src": {
+      "file": "inventory.html",
+      "line": 2835,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "النقل بين الفروع",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#more-transfer-btn",
+     "tag": "button",
+     "inside": "#more-sheet",
+     "src": {
+      "file": "inventory.html",
+      "line": 3118,
+      "fn": null
+     }
+    }
+   ]
+  }
+ ]
+}

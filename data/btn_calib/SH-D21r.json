@@ -1,0 +1,513 @@
+{
+ "id": "SH-D21r",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "guarantee.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "إصدار الشهادة",
+     "status": "visible",
+     "count": 1,
+     "selector": "#generateBtn",
+     "tag": "button",
+     "inside": "#admin-view"
+    },
+    {
+     "raw": "تحميل الشهادة (PDF)",
+     "status": "code"
+    },
+    {
+     "raw": "تفاصيل الضمان",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"toggleDetailsView()\"]",
+     "tag": "button",
+     "inside": "#warranty-view",
+     "src": {
+      "file": "guarantee.html",
+      "line": 208,
+      "fn": null
+     }
+    },
+    {
+     "raw": "من نحن",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-gmt-link=\"site#about\"]",
+     "tag": "a",
+     "inside": "#warranty-view",
+     "src": {
+      "file": "guarantee.html",
+      "line": 549,
+      "fn": null
+     }
+    },
+    {
+     "raw": "زيارة موقعنا الالكتروني",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-gmt-link=\"site\"]",
+     "tag": "a",
+     "inside": "#warranty-view",
+     "src": {
+      "file": "guarantee.html",
+      "line": 553,
+      "fn": null
+     }
+    },
+    {
+     "raw": "وكلاؤنا",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-gmt-link=\"site#agents\"]",
+     "tag": "a",
+     "inside": "#warranty-view",
+     "src": {
+      "file": "guarantee.html",
+      "line": 557,
+      "fn": null
+     }
+    },
+    {
+     "raw": "العودة للشهادة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"toggleDetailsView()\"]",
+     "tag": "button",
+     "inside": "#details-view",
+     "src": {
+      "file": "guarantee.html",
+      "line": 574,
+      "fn": null
+     }
+    },
+    {
+     "raw": "فهمت، العودة للوثيقة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"toggleDetailsView()\"]",
+     "tag": "button",
+     "inside": "#details-view",
+     "src": {
+      "file": "guarantee.html",
+      "line": 614,
+      "fn": null
+     }
+    },
+    {
+     "raw": "ابدأ",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"goToAgreementView()\"]",
+     "tag": "button",
+     "inside": "#activation-welcome-view",
+     "src": {
+      "file": "guarantee.html",
+      "line": 636,
+      "fn": null
+     }
+    },
+    {
+     "raw": "تحقق الآن",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#biometricBtn",
+     "tag": "button",
+     "inside": "#biometricBox",
+     "src": {
+      "file": "guarantee.html",
+      "line": 767,
+      "fn": null
+     }
+    },
+    {
+     "raw": "تفعيل الكفالة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#activateBtn",
+     "tag": "button",
+     "inside": "#signature-view",
+     "src": {
+      "file": "guarantee.html",
+      "line": 487,
+      "fn": null
+     }
+    },
+    {
+     "raw": "عرض شهادة الكفالة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"finishActivationFlow()\"]",
+     "tag": "button",
+     "inside": "#activation-success-view",
+     "src": {
+      "file": "guarantee.html",
+      "line": 633,
+      "fn": null
+     }
+    },
+    {
+     "raw": "esc(o.phone || '') + (o.src ?",
+     "status": "code"
+    }
+   ]
+  },
+  {
+   "page": "guarantee.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "حفظ QR",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#downloadQrBtn",
+     "tag": "button",
+     "inside": "#adminQrContainer",
+     "src": {
+      "file": "guarantee.html",
+      "line": 253,
+      "fn": null
+     }
+    },
+    {
+     "raw": "إنشاء ملصق",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#printStickerBtn",
+     "tag": "button",
+     "inside": "#resultSection",
+     "src": {
+      "file": "guarantee.html",
+      "line": 262,
+      "fn": null
+     }
+    },
+    {
+     "raw": "تأكيد الإلغاء",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"confirmCancel()\"]",
+     "tag": "button",
+     "inside": "#cancelModal",
+     "src": {
+      "file": "guarantee.html",
+      "line": 328,
+      "fn": null
+     }
+    },
+    {
+     "raw": "مسح التوقيع",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"clearSignaturePad()\"]",
+     "tag": "button",
+     "inside": "#signature-view",
+     "src": {
+      "file": "guarantee.html",
+      "line": 744,
+      "fn": null
+     }
+    }
+   ]
+  },
+  {
+   "page": "bridge.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "مواصفات وتوافقيات بالذكاء الاصطناعي (تخضع لمراجعتك)",
+     "status": "code"
+    },
+    {
+     "raw": "إعدادات الاتصال",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"toggleConfig()\"]",
+     "tag": "button",
+     "inside": "#header"
+    },
+    {
+     "raw": "💲 المنتجات بلا سعر — سعّرها ←",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-gwn-pos=\"1\"]",
+     "tag": "a",
+     "inside": "#tab-diff",
+     "src": {
+      "file": "bridge.html",
+      "line": 301,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🧠 اسأل العقل: أيّها نفس المنتج؟",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#ml-ai-btn",
+     "tag": "button",
+     "inside": "#modal-link",
+     "src": {
+      "file": "bridge.html",
+      "line": 338,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "سعر الجرد — يُطبَّق على المتجر",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#ml-btn-inv",
+     "tag": "button",
+     "inside": "#ml-price-section"
+    },
+    {
+     "raw": "سعر المتجر — يُطبَّق على الجرد",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#ml-btn-store",
+     "tag": "button",
+     "inside": "#ml-price-section"
+    },
+    {
+     "raw": "⚡ مزامنة",
+     "status": "absent",
+     "src": {
+      "file": "bridge.html",
+      "line": 417,
+      "fn": "setTimeout"
+     }
+    }
+   ]
+  },
+  {
+   "page": "bridge.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "💾 حفظ وإعادة تحميل",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"applyConfig()\"]",
+     "tag": "button",
+     "inside": "#config-panel",
+     "src": {
+      "file": "bridge.html",
+      "line": 238,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "💾 حفظ الربط",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#ml-save-btn",
+     "tag": "button",
+     "inside": "#modal-link",
+     "src": {
+      "file": "bridge.html",
+      "line": 379,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "اعتمد سعر الجرد",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#ms-btn-inv",
+     "tag": "button",
+     "inside": "#modal-sync",
+     "src": {
+      "file": "bridge.html",
+      "line": 432,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "اعتمد سعر المتجر",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#ms-btn-store",
+     "tag": "button",
+     "inside": "#modal-sync",
+     "src": {
+      "file": "bridge.html",
+      "line": 433,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "اعتمده للاثنين",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#ms-btn-custom",
+     "tag": "button",
+     "inside": "#modal-sync",
+     "src": {
+      "file": "bridge.html",
+      "line": 439,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🔗 ربط بالجرد",
+     "status": "absent",
+     "src": {
+      "file": "bridge.html",
+      "line": 1084,
+      "fn": "renderTab2"
+     }
+    },
+    {
+     "raw": "📸 أضفها كلّها للمتجر",
+     "status": "absent",
+     "src": {
+      "file": "bridge.html",
+      "line": 1142,
+      "fn": "renderTab3"
+     }
+    },
+    {
+     "raw": "🖼️ أضف للمتجر",
+     "status": "absent",
+     "src": {
+      "file": "bridge.html",
+      "line": 1155,
+      "fn": "renderTab3"
+     }
+    }
+   ]
+  },
+  {
+   "page": "quote.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "↩ البوابة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-gmt-dup-home=\"1\"]",
+     "tag": "a",
+     "inside": null,
+     "src": {
+      "file": "quote.html",
+      "line": 63,
+      "fn": null
+     }
+    },
+    {
+     "raw": "✍️ سطر يدوي (منتج غير موجود في النظام)",
+     "status": "code"
+    },
+    {
+     "raw": "٣ أيام",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-fu=\"3\"]",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "📂 العروض المحفوظة",
+     "status": "visible",
+     "count": 1,
+     "selector": "#q-list-btn",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "🖨️ طباعة / PDF",
+     "status": "visible",
+     "count": 1,
+     "selector": "#q-print",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "🧾 حوّل لفاتورة",
+     "status": "visible",
+     "count": 1,
+     "selector": "#q-inv",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "صارت فاتورة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-f=\"converted\"]",
+     "tag": "button",
+     "inside": "#q-list-f",
+     "src": {
+      "file": "quote.html",
+      "line": 100,
+      "fn": null
+     }
+    },
+    {
+     "raw": "ما تمّت",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-f=\"lost\"]",
+     "tag": "button",
+     "inside": "#q-list-f",
+     "src": {
+      "file": "quote.html",
+      "line": 100,
+      "fn": null
+     }
+    },
+    {
+     "raw": "📅 تذكير بكرا",
+     "status": "absent",
+     "src": {
+      "file": "quote.html",
+      "line": 266,
+      "fn": "w"
+     }
+    },
+    {
+     "raw": "❌ ما تمّ",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-f=\"lost\"]",
+     "tag": "button",
+     "inside": "#q-list-f",
+     "src": {
+      "file": "quote.html",
+      "line": 100,
+      "fn": null
+     }
+    }
+   ]
+  },
+  {
+   "page": "quote.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "💾 حفظ العرض",
+     "status": "visible",
+     "count": 1,
+     "selector": "#q-save",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "🆕 عرض جديد (تفريغ)",
+     "status": "code"
+    },
+    {
+     "raw": "💬 إرسال على واتساب",
+     "status": "visible",
+     "count": 1,
+     "selector": "#q-wa",
+     "tag": "button",
+     "inside": null
+    }
+   ]
+  }
+ ]
+}

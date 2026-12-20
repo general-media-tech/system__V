@@ -1,0 +1,288 @@
+{
+ "id": "SH-D21g",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "orders.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "استعمل المسجّل",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 5906,
+      "fn": "validatePhone"
+     }
+    },
+    {
+     "raw": "عرض الشهور السابقة ▾",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 6125,
+      "fn": "toggleMonthArchive"
+     }
+    },
+    {
+     "raw": "سجلّ المنتج: الحركة والفواتير",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 6661,
+      "fn": "openFollowUpDetail"
+     }
+    },
+    {
+     "raw": "📎 أرفق الصورة الآن",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 7359,
+      "fn": "showAttachBar"
+     }
+    },
+    {
+     "raw": "📋 انسخ النص",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 7360,
+      "fn": "showAttachBar"
+     }
+    },
+    {
+     "raw": "إعادة تصوير",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 7997,
+      "fn": "paintShipFromSrc"
+     }
+    },
+    {
+     "raw": "🏦 بنك فروع المفتي — الأسماء البديلة · التعطيل · مراجعة التصحيحات",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 8083,
+      "fn": "openOrdersSettings"
+     }
+    },
+    {
+     "raw": "حالة مراسلة الفرع المُرسِل (الحوالة) — اضغط لتغييرها",
+     "status": "code"
+    },
+    {
+     "raw": "📤 مراسلة الفرع المُرسِل للتأكد من الحوالة",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 2551,
+      "fn": "add"
+     }
+    },
+    {
+     "raw": "عرض بطاقة الأوردر",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 8623,
+      "fn": "vsCardHTML"
+     }
+    },
+    {
+     "raw": "تشابه %",
+     "status": "absent"
+    },
+    {
+     "raw": "📋 انسخهم",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 8855,
+      "fn": "mountUnknownPanel"
+     }
+    },
+    {
+     "raw": "📍 عنوان/وجهة",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 8894,
+      "fn": "splitUnknown"
+     }
+    },
+    {
+     "raw": "🔎 جرّب أرقام مشابهة",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 9087,
+      "fn": "carrierChipHTML"
+     }
+    },
+    {
+     "raw": "🔍 العدسة: صوّر المنتج أو علبته",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 10301,
+      "fn": "addItemRow"
+     }
+    },
+    {
+     "raw": "✓ كما كُتب' + (raw ?",
+     "status": "code"
+    },
+    {
+     "raw": "(img ? ' ' : ' ') + ' ' + ' ' + ' اختَر",
+     "status": "code"
+    },
+    {
+     "raw": "📦 القطعة وصلت",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 10771,
+      "fn": "resCardHTML"
+     }
+    },
+    {
+     "raw": "طباعة فاتورة الحجز المبدئية",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 10805,
+      "fn": "resCardHTML"
+     }
+    },
+    {
+     "raw": "مشاركة صورة الفاتورة المبدئية",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 10805,
+      "fn": "resCardHTML"
+     }
+    },
+    {
+     "raw": "↺ إعادة فتح المرتجع",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 2624,
+      "fn": "cardMoreItems"
+     }
+    },
+    {
+     "raw": "✅ استلمناه مباشرة",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 11374,
+      "fn": "d"
+     }
+    },
+    {
+     "raw": "✕ ليس مرتجعاً",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 11374,
+      "fn": "d"
+     }
+    },
+    {
+     "raw": "🏁 إغلاق نهائي — انتهى",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 11391,
+      "fn": "wrap"
+     }
+    },
+    {
+     "raw": "📷 ).photo_tg ? 'صورة تانية' : 'صورة'}",
+     "status": "code"
+    },
+    {
+     "raw": "مرتجع' + (g.qty ? ' · قطعة' : '')",
+     "status": "code"
+    },
+    {
+     "raw": "تحديد الكل",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 6397,
+      "fn": "paint"
+     }
+    },
+    {
+     "raw": "🖨️ اطبع المحدَّد ( )",
+     "status": "code"
+    }
+   ]
+  },
+  {
+   "page": "orders.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "⬇️ تصدير · طلب",
+     "status": "absent"
+    },
+    {
+     "raw": "✂️ قسّم من جديد",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 8847,
+      "fn": "mountUnknownPanel"
+     }
+    },
+    {
+     "raw": "المقترح $ — اعتمده",
+     "status": "absent"
+    },
+    {
+     "raw": "نقل لقسم الطلبات",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 10772,
+      "fn": "resCardHTML"
+     }
+    },
+    {
+     "raw": "🗑 حذف الأوردر (للسلّة)",
+     "status": "code"
+    },
+    {
+     "raw": "📣 بلّغ من سيستلمه",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 11389,
+      "fn": "wrap"
+     }
+    },
+    {
+     "raw": "🔁 إعادة الشحن (للتجهيز من جديد)",
+     "status": "code"
+    },
+    {
+     "raw": "إلغاء الكل",
+     "status": "absent",
+     "src": {
+      "file": "orders.html",
+      "line": 12424,
+      "fn": "onclick"
+     }
+    }
+   ]
+  }
+ ]
+}
