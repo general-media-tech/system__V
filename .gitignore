@@ -8,3 +8,6 @@ tests/harness/rfq_*.xlsx
 # نسخ عمل مؤقّتة للوكلاء — لا تُحفظ
 .claude/worktrees/
 .lens_raw/
+
+# تسليمات للمنفّذ الخارجي (ZIP) — ناتج مؤقّت لا يُحفظ بالمستودع
+/out/
