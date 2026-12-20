@@ -11687,7 +11687,7 @@ window.returnReopen = async (id) => {
 window.orderReship = async (id) => {
     const o = orders.find(x => x.id == id); if (!o || o.status !== 'returned' || returnClosed(o)) return;
     const r = returnInfoOf(o) || {};
-    if (r.stage !== 'received' && !(await GMTAsk.confirm('المرتجع لم يُؤكَّد استلامه بعد. تعيده للتجهيز على كل حال؟', { title: '������ إعادة الشحن', okText: 'نعم' }))) return;
+    if (r.stage !== 'received' && !(await GMTAsk.confirm('المرتجع لم يُؤكَّد استلامه بعد. تعيده للتجهيز على كل حال؟', { title: '🔁 إعادة الشحن', okText: 'نعم' }))) return;
     const ok = await _ordAdmOk('«' + (o.name || '') + '» يعود إلى «قيد التجهيز» ليُشحن من جديد (رقم تتبّعٍ وإيصالٌ جديدان).\nسجلّ المرتجع وتكاليفه يبقى على الأوردر.', { title: '🔁 إعادة الشحن', okText: 'أعِده للتجهيز' });
     if (!ok) return;
     /* 🐞 (ORD-D03 · seq A1356 «المخزون مرّة واحدة») — كان بعد «استلمناه» (المخزون رجع: مرتجع الفاتورة أو إرجاع أوردر المتجر) وإعادة الشحن

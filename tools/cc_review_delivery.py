@@ -137,6 +137,13 @@ def main():
         if rel not in allowed:
             rep.setdefault('extra', []).append(rel)
         theirs = open(os.path.join(a.delivery, rel_open), 'rb').read()
+        # (٢٠ ك١) سبب رفض/كسر حقيقي: المنفّذ أحياناً بيكتب إيموجي كـ«surrogate pairs» (UTF-8 غير صالح: \xed\xa0…) ⇒ بيكسر release.py وبيطلع � بالمتصفّح ⇒ إصلاح آلي قبل الدمج
+        if re.search(rb'\xed[\xa0-\xbf][\x80-\xbf]', theirs):
+            try:
+                theirs = theirs.decode('utf-8', errors='surrogatepass').encode('utf-16', 'surrogatepass').decode('utf-16').encode('utf-8')
+                rep.setdefault('utf8_repaired', []).append(rel)
+            except Exception:
+                rep['rejected'].append(rel + ' (UTF-8 غير صالح وما انصلّح)'); continue
         b = git_show(file_base.get(rel, base), rel)
         cur_p = os.path.join(ROOT, rel)
         cur = open(cur_p, 'rb').read() if os.path.exists(cur_p) else None

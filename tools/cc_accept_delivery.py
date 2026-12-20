@@ -59,6 +59,7 @@ def main():
     print('مدموج %d · جديد %d · تعارض %d · مرفوض %d · نفايات مُتجاهَلة %d' % (
         len(rep.get('merged', [])), len(rep.get('new', [])), len(rep.get('conflicts', [])),
         len(rep.get('rejected', [])), len(rep.get('junk_ignored', []))))
+    if rep.get('utf8_repaired'): print('  🔧 UTF-8 انصلّح آلياً (إيموجي surrogate): ' + ' · '.join(rep['utf8_repaired']))
     if rep.get('rejected') or rep.get('conflicts') or rep.get('syntax'):
         for k in ('rejected', 'conflicts', 'syntax'):
             for x in rep.get(k, [])[:6]: print('  ✖ %s: %s' % (k, str(x)[:160]))

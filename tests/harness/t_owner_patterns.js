@@ -334,4 +334,11 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 { const r = require('child_process').spawnSync('python3', ['tools/cc_ticket_lint.py', '--ci'], { cwd: ROOT, encoding: 'utf8' });
   ok(r.status === 0, 'P66: تذاكر الحزم سليمة (python3 tools/cc_ticket_lint.py --ci --fix يصلّح الآلي): ' + String(r.stdout || r.stderr).split('\n').filter(l => l && !/^—/.test(l)).slice(0, 3).join(' | ').slice(0, 300)); }
 
+/* ── P67 (٢٠ ك١): كلّ html/js/md لازم يكون UTF-8 صالحاً — إيموجي مكتوب كـsurrogate pairs (\xED\xA0…) بيطلع � بالمتصفّح وبيكسر release.py بصمت
+   (لقيناه بتسليم المنفّذ الخارجي لـorders.html — cc_review_delivery بيصلّحه آلياً هلّق) */
+{ const cp = require('child_process'); const dec = new TextDecoder('utf-8', { fatal: true }); const badF = [];
+  for (const f of cp.execSync('git -c core.quotepath=off ls-files "*.html" "*.js" "*.md"', { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').filter(Boolean)) {
+    try { dec.decode(fs.readFileSync(path.join(ROOT, f))); } catch (_) { if (fs.existsSync(path.join(ROOT, f))) badF.push(f); } }
+  ok(badF.length === 0, 'P67: ملفّات بـUTF-8 غير صالح (إيموجي surrogate؟): ' + badF.slice(0, 4).join(' · ')); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
