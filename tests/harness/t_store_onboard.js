@@ -59,10 +59,10 @@ const sheet = pg => pg.evaluate(() => { const b = document.getElementById('gmt-o
   /* ⑦ الكوبون الشخصي بينطبق لحالو بالسلّة ⇐ بينختم بالطلب */
   await pg.click('#gmt-ob [data-ob-act="close"]');
   await pg.evaluate(() => { store.cart = [{ id: 's3', name: 'حقيبة صغيرة', price: 40, qty: 1, category_ids: ['c2'] }]; renderCartItems(); }); await pg.waitForTimeout(1200);
-  ok(await pg.evaluate(() => /✅/.test(document.getElementById('store-coupon-status').textContent) && /^W-/.test(document.getElementById('store-coupon-code').value)), 'السلّة: كوبون الترحيب انطبق لحالو (' + await pg.evaluate(() => document.getElementById('store-coupon-code').value) + ')');
+  ok(await pg.evaluate(() => /✅|كوبون نشط/.test(document.getElementById('store-coupon-status').textContent) && /^W-/.test(document.getElementById('store-coupon-code').value)), 'السلّة: كوبون الترحيب انطبق لحالو (' + await pg.evaluate(() => document.getElementById('store-coupon-code').value + ' | ' + document.getElementById('store-coupon-status').textContent) + ')');
   await pg.evaluate(() => submitOrder('رنا الأحمد', '0966111222', 'حلب', '', 'cod')); await pg.waitForTimeout(1500);
   db = await H.call('/__dump'); let o = await lastOrder();
-  ok(Math.abs(Number(o.price) - 37) < 0.01 && /🎁 هديّة الترحيب W-/.test(o.notes || '') && (db.gmt_coupons || []).find(c => c.kind === 'welcome').is_used === true, 'الطلب: 40 − 10% + 1 = 37$ · الكوبون انختم · ملاحظة الأوردر «🎁 هديّة الترحيب»: ' + o.price);
+  ok(Math.abs(Number(o.price) - 38) < 0.01 && /🎁 هديّة الترحيب W-/.test(o.notes || '') && (db.gmt_coupons || []).find(c => c.kind === 'welcome').is_used === true, 'الطلب: 40 − 10% + رسم الأوردر 2 = 38$ · الكوبون انختم · ملاحظة الأوردر «🎁 هديّة الترحيب»: ' + o.price);
   ok(await pg.evaluate(() => !localStorage.getItem('gmt_store_wcoupon')), 'بعد الطلب الكوبون انشال من الجهاز');
   const again = await regIn(pg, 'رنا الأحمد', '+963 966 111 222');
   ok(again.ok && !again.coupon && again.why === 'had_welcome', 'نفس الرقم (بصيغة ثانية) بيسجّل مرّة ثانية ⇐ ما في كوبون ثاني');
@@ -115,13 +115,13 @@ const sheet = pg => pg.evaluate(() => { const b = document.getElementById('gmt-o
   await pg.waitForTimeout(600);
   ok(await pg.evaluate(() => /سجّل واحصل على الكوبون/.test((document.getElementById('store-welcome-hint') || {}).innerText || '')), 'السلّة لغير المسجَّل: «عرض الترحيب … سجّل واحصل على الكوبون»');
   await pg.evaluate(() => { document.getElementById('store-coupon-code').value = 'SAVE5'; return validateStoreCoupon(); }); await pg.waitForTimeout(400);
-  ok(/✅/.test(await pg.evaluate(() => document.getElementById('store-coupon-status').textContent)), 'الكوبون SAVE5 انقبل (كان «❌ غير موجود» لأنّو بيسأل قاعدة المتجر)');
+  ok(/✅|كوبون نشط/.test(await pg.evaluate(() => document.getElementById('store-coupon-status').textContent)), 'الكوبون SAVE5 انقبل (كان «❌ غير موجود» لأنّو بيسأل قاعدة المتجر)');
   await pg.evaluate(() => submitOrder('زبون', '0933000111', 'دمشق', '', 'cod')); await pg.waitForTimeout(1500);
   db = await H.call('/__dump');
   const cp = (db.gmt_coupons || []).find(c => c.code === 'SAVE5');
   const o1 = await lastOrder();
   ok(cp && cp.is_used === true && /^ORD-/.test(cp.order_ref || ''), 'إرسال الطلب ⇐ الكوبون انختم بالقاعدة بمرجع الطلب (ما بينستعمل مرّة ثانية)');
-  ok(Math.abs(Number(o1.price) - 27) < 0.01 && /🎟️ كوبون SAVE5/.test(o1.notes || ''), 'الأوردر: 31 − 5 + 1 توصيل = 27$ وملاحظته فيها «🎟️ كوبون SAVE5» للموظّف: ' + o1.price);
+  ok(Math.abs(Number(o1.price) - 28) < 0.01 && /🎟️ كوبون SAVE5/.test(o1.notes || ''), 'الأوردر: 31 − 5 + رسم الأوردر 2 = 28$ وملاحظته فيها «🎟️ كوبون SAVE5» للموظّف: ' + o1.price);
   await cart([{ id: 's2', name: 'منتج 2', price: 32, qty: 1 }]);
   await pg.evaluate(() => { document.getElementById('store-coupon-code').value = 'SAVE5'; return validateStoreCoupon(); }); await pg.waitForTimeout(400);
   ok(/مستخدَم/.test(await pg.evaluate(() => document.getElementById('store-coupon-status').textContent)), 'نفس الكوبون مرّة ثانية ⇐ «❌ مستخدَم مسبقاً»');
@@ -143,10 +143,10 @@ const sheet = pg => pg.evaluate(() => { const b = document.getElementById('gmt-o
   };
   let sc = await scoped('زبون كاميرا', '0955000333');
   ok(sc.main, 'الكاميرا = جهاز رئيسي (قسم «كاميرات») · الحقيبة = إكسسوار');
-  ok(Math.abs(Number(sc.o.price) - 337) < 0.01, '«الإكسسوارات بس»: كاميرا 300 + حقيبة 40 ⇐ الخصم 10% على الحقيبة بس (4$) ⇐ 337$: ' + sc.o.price);
+  ok(Math.abs(Number(sc.o.price) - 338) < 0.01, '«الإكسسوارات بس»: كاميرا 300 + حقيبة 40 ⇐ الخصم 10% على الحقيبة بس (4$) + رسم 2 ⇐ 338$: ' + sc.o.price);
   await H.call('/rest/v1/gmt_settings?key=eq.store_welcome', { value: JSON.stringify({ on: true, title: 'عرض الترحيب', discount_type: 'percent', discount_value: 10, min_purchase: 20, scope: 'cap', main_cap: 25 }) }, 'PATCH');
   sc = await scoped('زبون كاميرا ٢', '0955000444');
-  ok(Math.abs(Number(sc.o.price) - 312) < 0.01, '«الكلّ والأجهزة ≤ 25$»: الكاميرا 10% = 30 ⇐ 25 + الحقيبة 4 = 29$ ⇐ 312$: ' + sc.o.price);
+  ok(Math.abs(Number(sc.o.price) - 313) < 0.01, '«الكلّ والأجهزة ≤ 25$»: الكاميرا 10% = 30 ⇐ 25 + الحقيبة 4 = 29$ + رسم 2 ⇐ 313$: ' + sc.o.price);
 
   console.log('— ⑩ تطبيق المتجر مستقلّ + الدومين الجديد');
   ({ browser, pg } = await H.open('home.html?app=store', { init: GUEST, wait: 3000 }));

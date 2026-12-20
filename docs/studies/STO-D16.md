@@ -35,6 +35,7 @@
 ## ⑦ مواصفات المراحل (صيغة الحزمة)
 
 ### STO-D16a
+- منجز: ✅ b252–b254: `gmt-store-account.js` (شاشة الزائر: خطوات + زرّ كاميرا إنستغرام + نسخ التاغ) · `gmt-story-staff.js` · `gmt_story_registered` — اختبارات `t_store_story_guest` · `t_story_staff_link`
 - العنوان: شاشة «شارك ستوري» للزائر بلا تسجيل مسبق + زرّ يفتح كاميرا ستوري إنستغرام + اختبار
 - الملفّات: `gmt-store-account.js` · `tests/harness/mock.py` · `tests/harness/t_store_story_guest.js` (جديد)
 - للقراءة: `tests/harness/t_store_account.js` · `gmt-store-account.js:134` · `tests/harness/h.js`
