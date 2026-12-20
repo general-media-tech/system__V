@@ -53,7 +53,10 @@
     el.classList.add('qc');
     el.innerHTML =
       '<div class="row"><input data-q="name" placeholder="اسم الجرد (مثال: رف ٣ — درعا)" maxlength="80"><select data-q="purpose"></select><select data-q="branch"></select></div>' +
-      '<div class="row scan"><input data-q="code" placeholder="امسح الباركود هنا" autocomplete="off" inputmode="text"></div>' +
+      '<div data-q="pick" style="display:none;margin:8px 0"><div style="font-weight:900;margin-bottom:6px">١) شو بدّك تعمل؟ اختار أوّلاً:</div><div data-q="picks" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px"></div></div>' +
+      '<div class="row scan" data-q="scanrow"><input data-q="code" placeholder="امسح الباركود هنا" autocomplete="off" inputmode="text"><button type="button" data-act="cam" title="مسح بكاميرا الهاتف" aria-label="مسح بكاميرا الهاتف" style="flex:0 0 auto;font-size:20px;min-width:54px">📷</button></div>' +
+      '<div class="row"><button type="button" data-act="done" class="pri" style="font-size:16px;min-height:48px">✅ خلصت — شو بدّك تعمل فيها؟</button></div>' +
+      '<div data-q="acts" style="display:none;border:2px solid #D5001C;border-radius:14px;padding:10px;margin:8px 0;background:#fff"></div>' +
       '<div class="msg" data-q="msg"></div><div class="last" data-q="last" style="display:none"></div>' +
       '<div class="tot"><span data-q="t-lines">0 صنف</span><span data-q="t-qty">0 قطعة</span></div>' +
       '<div class="row"><button data-act="undo">تراجع عن آخر مسحة</button><button data-act="save">حفظ باسم</button><button data-act="clear">تفريغ</button></div>' +
@@ -64,14 +67,18 @@
       '<div style="font-weight:900;margin-top:14px">البنود (الأحدث أوّلاً)</div><div data-q="list"></div>';
     var $ = function (k) { return el.querySelector('[data-q="' + k + '"]'); };
     var selP = $('purpose'), selB = $('branch');
-    selP.innerHTML = Object.keys(F.PURPOSES).map(function (k) { return '<option value="' + k + '">' + F.PURPOSES[k] + '</option>'; }).join('');
+    selP.innerHTML = '<option value="">— الغرض —</option>' + Object.keys(F.PURPOSES).map(function (k) { return '<option value="' + k + '">' + F.PURPOSES[k] + '</option>'; }).join('');
+    /* (المالك seq 2077 «السكنر السريع … ما بيسألني عن الإجراء بعد الكاميرا … اخترت جرد ⇐ سكانر ⇐ رقم ⇐ ثمّ التصدير أو تسوية أو نقل أو مبيع»):
+       ١) الغرض أوّلاً ⇐ ٢) مسح (سكانر أو 📷 كاميرا) ⇐ ٣) خانة العدد بتنفتح لحالها: رقم + Enter (ومن الكاميرا بترجع للقطعة الجاية) ⇐ ٤) «✅ خلصت» ⇐ الإجراءات والأنسب للغرض أوّلاً */
+    $('picks').innerHTML = Object.keys(F.PURPOSES).map(function (k) { return '<button type="button" data-pick="' + k + '" style="min-height:46px;font-size:15px;font-weight:900">' + F.PURPOSES[k] + '</button>'; }).join('');
+    function paintPick() { var has = !!B.meta().purpose; $('pick').style.display = has ? 'none' : ''; $('scanrow').style.opacity = has ? '' : '.45'; }
 
     function say(html, cls) { $('msg').innerHTML = html ? '<span style="color:' + (cls === 'bad' ? '#b91c1c' : cls === 'warn' ? '#b45309' : '#15803d') + '">' + html + '</span>' : ''; }
     function branchName(k) { var b = S.branches.filter(function (x) { return x.key === k; })[0]; return b ? b.name : k; }
 
     function syncMeta() {
       var m = B.meta();
-      $('name').value = m.name || ''; selP.value = m.purpose || 'count';
+      $('name').value = m.name || ''; selP.value = m.purpose || ''; try { paintPick(); } catch (_) {}
       if (m.branch && S.branches.some(function (b) { return b.key === m.branch; })) { S.branch = m.branch; selB.value = m.branch; }
       $('code').focus && 0;
     }
@@ -81,7 +88,7 @@
       $('list').innerHTML = items.slice().reverse().map(function (i) {
         var pid = esc(i.pid), unk = i.unknown;
         return '<div class="it' + (unk ? ' unk' : '') + '" data-pid="' + pid + '"><div><div class="n">' + (unk ? 'باركود غير معروف' : esc(i.name)) + '</div><div class="bc">' + esc(i.barcode) + '</div></div>' +
-          '<input type="number" inputmode="numeric" min="1" data-f="qty" value="' + (Number(i.qty) || 1) + '" aria-label="الكمية">' +
+          '<input type="text" inputmode="numeric" autocomplete="off" data-f="qty" value="' + (Number(i.qty) || 1) + '" aria-label="الكمية">' +
           '<input class="note" data-f="note" placeholder="ملاحظة" maxlength="200" value="' + esc(i.note || '') + '">' +
           '<div class="acts"><button data-act="plus">+1</button><button data-act="minus">−1</button>' + ((unk || !isAdm()) ? '' : '<button data-act="card">بطاقة المنتج</button>') + '<button data-act="del">حذف</button></div></div>';
       }).join('') || '<div style="color:#5b6472;padding:10px 0">لا بنود بعد — ابدأ بالمسح.</div>';
@@ -110,12 +117,53 @@
       if (r && r.unknown) r = B.addUnknown(code, qty || 1);
       cue(r && r.ok ? (r.unknown ? 'error' : 'scan') : 'error');
       S.last = code; showLast(r, code); render();
+      if (r && r.ok) focusQty(r.pid || (B.items().slice(-1)[0] || {}).pid, S.src === 'camera');
+    }
+    function focusQty(pid, fromCam) {
+      setTimeout(function () {
+        var q = pid ? el.querySelector('[data-pid="' + String(pid).replace(/"/g, '') + '"] [data-f="qty"]') : null;
+        if (!q) q = el.querySelector('[data-q="list"] [data-f="qty"]');
+        if (!q) return; q._fromCam = !!fromCam; q.focus(); try { q.select(); } catch (_) {}
+      }, 30);
+    }
+    function camera() {
+      if (!(g.GMTScan && g.GMTScan.camera)) { say('الكاميرا مو متاحة بهالجهاز', 'warn'); return; }
+      if (!B.meta().purpose) { say('اختار شو بدّك تعمل أوّلاً', 'warn'); paintPick(); return; }
+      g.GMTScan.camera(function (c) { S.src = 'camera'; scan(c); S.src = ''; }, { title: '📷 امسح القطعة — بعدها اكتب العدد' });
+    }
+    function showActs() {
+      var m = B.meta(), box = $('acts'), adm = isAdm();
+      if (!B.items().length) { say('السلّة فاضية — امسح شي أوّلاً', 'warn'); return; }
+      var A = {
+        export: '<button type="button" data-act="export" class="pri">⬇️ تصدير إكسل</button>',
+        save: '<button type="button" data-act="save">💾 حفظ باسم وكمّل بعدين</button>',
+        submit: '<button type="button" data-act="submit" class="red">📤 إرسال للإدارة للمراجعة</button>',
+        count: adm ? '<a href="inventory.html?basket=1" style="text-decoration:none"><button type="button" style="width:100%">🧮 قارن مع المخزون وأنشئ تسوية</button></a>' : '',
+        transfer: adm ? '<a href="inventory.html?transfer=1&basket=1" style="text-decoration:none"><button type="button" style="width:100%">🔁 حوّل لفاتورة نقل</button></a>' : '',
+        sale: adm ? '<a href="pos.html?go=basket" style="text-decoration:none"><button type="button" style="width:100%">🧾 حوّل لفاتورة مبيع</button></a>' : ''
+      };
+      var ORD = { count: ['count', 'submit', 'export', 'save'], transfer: ['transfer', 'export', 'save'], sale: ['sale', 'export', 'save'] }[m.purpose] || ['export', 'save', 'submit'];
+      var rest = ['export', 'save', 'submit', 'count', 'transfer', 'sale'].filter(function (k) { return ORD.indexOf(k) < 0; });
+      if (m.purpose !== 'count') rest = rest.filter(function (k) { return k !== 'submit'; });
+      box.innerHTML = '<div style="font-weight:900;margin-bottom:6px">' + (m.purpose ? 'الغرض: ' + esc(F.PURPOSES[m.purpose]) + ' · ' : '') + B.items().length + ' صنف — شو بدّك تعمل فيها؟</div>' +
+        '<div style="display:grid;gap:6px">' + ORD.concat(rest).map(function (k) { return A[k]; }).filter(Boolean).join('') + '</div>';
+      box.style.display = ''; box.scrollIntoView && box.scrollIntoView({ block: 'nearest' });
     }
 
     /* ── أحداث ── */
-    $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); scan(this.value); this.value = ''; } });
+    $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (!B.meta().purpose) { say('اختار شو بدّك تعمل أوّلاً', 'warn'); paintPick(); return; } scan(this.value); this.value = ''; } });
+    el.addEventListener('keydown', function (e) {
+      var t = e.target; if (e.key !== 'Enter' || !t || t.getAttribute('data-f') !== 'qty') return;
+      e.preventDefault(); var row = t.closest('[data-pid]'), pid = row && row.getAttribute('data-pid'), v = String(t.value || '').trim(), cam = t._fromCam;
+      var cur = B.items().filter(function (i) { return i.pid === pid; })[0];
+      if (/[^0-9]/.test(v) || v.length > 5) { if (cur) t.value = cur.qty; t.blur(); scan(v); return; }   /* سكانر ضرب بخانة العدد ⇒ مسحة جديدة مو عدد */
+      if (v === '' || !(Math.floor(Number(v)) > 0)) { if (cur) t.value = cur.qty; }   /* Enter فاضي/صفر ⇒ العدد ما بيتغيّر (ولا بينحذف البند) */
+      t.blur();   /* الـblur بيطلق «change» ⇒ B.set + render (مرّة وحدة — بلا رسم مزدوج) */
+      if (cam) camera(); else { var c = $('code'); c && c.focus(); }
+    });
+    el.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-pick]'); if (!b) return; var k = b.getAttribute('data-pick'); B.setMeta({ purpose: k }); selP.value = k; paintPick(); render(); say('الغرض: ' + esc(F.PURPOSES[k]) + ' — امسح القطعة (سكانر أو 📷)', ''); var c = $('code'); c && c.focus(); });
     $('name').addEventListener('change', function () { B.setMeta({ name: this.value }); });
-    selP.addEventListener('change', function () { B.setMeta({ purpose: this.value }); render(); });
+    selP.addEventListener('change', function () { B.setMeta({ purpose: this.value }); paintPick(); render(); });
     selB.addEventListener('change', function () { S.branch = this.value; B.setMeta({ branch: this.value }); });
     el.addEventListener('change', function (e) {
       var t = e.target, row = t.closest && t.closest('[data-pid]'); if (!row) return; var pid = row.getAttribute('data-pid');
@@ -135,6 +183,8 @@
       else if (act === 'save') await doSave();
       else if (act === 'open' && srow) await doOpen(srow.getAttribute('data-sid'));
       else if (act === 'rm' && srow) { if (await ask().confirm('حذف هذه السلّة المحفوظة؟', { title: 'حذف' })) { ST.remove(srow.getAttribute('data-sid')); renderSaved(); } }
+      else if (act === 'cam') camera();
+      else if (act === 'done') showActs();
       else if (act === 'export') await doExport();
       else if (act === 'import') $('file').click();
       else if (act === 'submit') await doSubmit(b);
