@@ -93,6 +93,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - العنوان: «أعلمني لمّا يتوفّر / راقب السعر» — جدول اشتراك لكلّ منتج + RPC + دالّة مطابقة (مسوّدة SQL)
 - كلام المالك: A684–685 «إشعار التوفّر · راقب السعر · الحجز المسبق · بطاقات الهدايا» (دراسة `docs/studies/STO-D01.md` §①). **هالبند = إشعار التوفّر + مراقبة السعر فقط.**
 - الملفّات: `tools/sql/sto_d01a_watch.sql` (جديد) · `tests/harness/t_sto_d01a_sql.js` (جديد) · للقراءة: `tools/sql/_live_snapshot/mk_functions_20261220.sql` · `tools/sql/B1301_store_register_reminders.sql` (نمط الحملات الشخصية بـ`target_keys`) · `tools/notify/marketing/index.ts` (كيف بيُطابَق `phone_key` بأجهزة الزبون — **اقرأه لتعرف شو المفتاح الفعلي**) · `docs/studies/STO-D01.md` §②–⑤
+- للقراءة: `inventory.html` · `store.html`
 - الحجم: و · للجلسة: لا (التنفيذ بعد موافقة المالك)
 - الوضع الحالي: الاشتراك عامّ بمواضيع (`restock/discounts…`) · «وصلت بضاعة» حملة وحدة · `gmt_mk_price_event` بيسجّل `price_drop` لكلّ المنتجات وبيطلع منها «ملخّص ٦ المسا» للكلّ. مفتاح الشخص بحملات `target_keys` = `md5('gmt-welcome|' || آخر ٩ أرقام الهاتف)` (انظر `gmt_welcome_claim`).
 - الخطوات:

@@ -73,7 +73,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - العنوان: تنبيه تعارض الأسماء البديلة عبر المجموعات وقت الحفظ (بلا منع)
 - كلام المالك: خطّة CAT-F03 «قفل الأسماء البديلة … تعارض عبر الأقسام» (A974-٣ · A977-١٣) — النصّ الحرفي بأرشيف المالك
 - الملفّات: `gmt-product-edit.js` · `tests/harness/t_product_edit_alias.js` (جديد)
-- للقراءة: `tools/catalog/catalog_audit.js` (`:30-40` تعريف التعارض: عبارة بديلة ≥٤ حروف مشتركة بين منتجات من `group_name` مختلفة) · `tests/harness/t_product_edit.js` (نمط فتح المحرّر وزرع البيانات) · `tests/harness/h.js`
+- للقراءة: `tools/catalog/catalog_audit.js` (`:30-40` تعريف التعارض: عبارة بديلة ≥٤ حروف مشتركة بين منتجات من `group_name` مختلفة) · `tests/harness/t_product_edit.js` (نمط فتح المحرّر وزرع البيانات) · `tests/harness/h.js` · `inventory.html` · `store.html` (للقراءة فقط — أُضيفت ٢٠ ك١: بيُشار لها بالخطوات)
 - الحجم: ص · للجلسة: لا
 - الوضع الحالي: بمعالج حفظ الجرد (`gmt-product-edit.js` `:826` ≈ `var b = this, inv = collect();`) بعد فحص «بلا اسم عربي» (`:831-835` ≈) ما في أيّ فحص لتعارض الأسماء البديلة مع منتجات تانية. التقرير `catalog_audit.js` بيكشفه بس خارج المحرّر. قائمة منتجات الجرد بمتناول المحرّر: `ctx.invList()` (`:557` · `:578` ≈؛ بـ`inventory.html:8833` ⇐ `allProducts`).
 - الخطوات:
@@ -91,7 +91,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - العنوان: أداة `brand_suggest.js` — اقتراح ماركة للمنتجات بلا ماركة (قائمة مراجعة)
 - كلام المالك: خطّة CAT-F03 «تصنيف الماركة (٣٣٤ بلا ماركة)» — الإحصاء من تقرير `catalog_audit.js`
 - الملفّات: `tools/catalog/brand_suggest.js` (جديد) · `tests/harness/t_brand_suggest.js` (جديد) · `tests/harness/fixtures/brand_mini.json` (جديد)
-- للقراءة: `tools/catalog/catalog_audit.js` (نمط تحميل `gmt-config.js` بـ`vm` وقراءة `products` بالمفتاح العامّ `:12-30` وخيار `--from <fixture>` و`--md`) · `gmt-product-edit.js` (`guessBrand(p, known)` `:39` — **مصدَّرة** `GMTProductEdit.guessBrand` `:894`) · `tests/harness/t_catalog_audit.js` (نمط الاختبار) · `tests/harness/fixtures/catalog_mini.json`
+- للقراءة: `tools/catalog/catalog_audit.js` (نمط تحميل `gmt-config.js` بـ`vm` وقراءة `products` بالمفتاح العامّ `:12-30` وخيار `--from <fixture>` و`--md`) · `gmt-product-edit.js` (`guessBrand(p, known)` `:39` — **مصدَّرة** `GMTProductEdit.guessBrand` `:894`) · `tests/harness/t_catalog_audit.js` (نمط الاختبار) · `tests/harness/fixtures/catalog_mini.json` · `gmt-config.js` (للقراءة فقط — أُضيفت ٢٠ ك١: بيُشار لها بالخطوات)
 - الحجم: ص · للجلسة: لا
 - الوضع الحالي: تقرير الاكتمال بيعدّ المنتجات بلا ماركة (٣٣٤) لكن ما بيقترح. المحرّر بيخمّن الماركة وقت التعديل فقط (`autoBrand` `:256`) — منتج بمنتج.
 - الخطوات:

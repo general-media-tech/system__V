@@ -72,7 +72,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - العنوان: تبويب «فروق الأسعار» بإدارة المتجر — يقابل سعر المتجر بسعر الجرد بالباركود (قراءة فقط)
 - كلام المالك: «أسعار المتجر ≠ الجرد (١٤+١٢ خياراً) — وحّد الكلّ» (دراسة STO-F02 §① — النصّ الحرفي هناك)
 - الملفّات: `admin_store.html` · `tests/harness/t_store_price_diff_report.js` (جديد)
-- للقراءة: `gmt-store-sync.js` (`HOME_PATH='store/home.json'` `:169`) · `store.html` (`:3839-3846` طريقة قراءة `home.json` من `GMT_DB.MAIN`) · `gmt-listtools.js` (`GMTListTools.enhance/csv` `:102`) · `tests/harness/h.js` · `tests/harness/t_store_search_filters.js` (نمط الزرع)
+- للقراءة: `gmt-store-sync.js` (`HOME_PATH='store/home.json'` `:169`) · `store.html` (`:3839-3846` طريقة قراءة `home.json` من `GMT_DB.MAIN`) · `gmt-listtools.js` (`GMTListTools.enhance/csv` `:102`) · `tests/harness/h.js` · `tests/harness/t_store_search_filters.js` (نمط الزرع) · `sales_log.html` (للقراءة فقط — أُضيفت ٢٠ ك١: بيُشار لها بالخطوات)
 - الحجم: و · للجلسة: لا
 - الوضع الحالي: `admin_store.html` تبويباته أزرار `switchTab('<اسم>')` (`:675-690`) ومحتواها `<div id="tab-<اسم>" class="tab-content">` (`:698` ≈). ما في تقرير فروق. `admin_store.html` ما بيحمّل `gmt-listtools.js` (موجود بـ`sales_log.html`). منتجات الجرد بتنقرأ من القاعدة الرئيسية بـ`D.url + '/rest/v1/products?…'` مع `H` (انظر `:3310-3320` ≈ نمط الطلب والترويسات).
 - الخطوات:

@@ -69,6 +69,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - العنوان: أداة متصفّح تحسب بصمة إيصال من صورة محلّية (أرقام فقط) — للمالك/الجلسة يشغّلوها
 - كلام المالك: هافال/الرافدين — «مسح وقصّ بلا قراءة»؛ تنبيه عدم تطابق الشركة (دراسة `docs/studies/ORD-D11.md`)
 - الملفّات: `tools/receipt_shape_extract.html` (جديد) · `tests/harness/t_receipt_shape_tool.js` (جديد) · للقراءة: `gmt-receipt-shape.js` (`signature` · `classify` · `classifyImage` · `isBlank`) · `tests/harness/t_receipt_shape_core.js`
+- للقراءة: `docs/studies/ORD-D11.md`
 - الحجم: ص · للجلسة: لا
 - الوضع الحالي: `gmt-receipt-shape.js` (النواة النقيّة، مدموجة) بتحسب بصمة ٣٣ رقم لصورة. ما في أداة بتشغّلها على صور المالك الحقيقية وبتطلّع الأرقام بدون ما تحفظ/ترفع الصورة.
 - الخطوات: ① صفحة HTML مستقلّة (ملف واحد + `<script src="../gmt-receipt-shape.js">`): اختيار عدّة صور محلّية (`<input type="file" multiple accept="image/*">`) + حقل «اسم الشركة (هافال/الرافدين/غيره)» لكلّ دفعة ② لكلّ صورة: ارسمها على `canvas` (بتكبير ≤١٢٠٠px) وطبّق `GMTReceiptShape.signature(imageData.data, w, h)` (التوقيع `gmt-receipt-shape.js:34`: `rgba, w, h`) ③ اعرض جدولاً (اسم ملفّ مقطوع · الـ٣٣ رقم) وزرّ «نسخ JSON» يطلّع `{"company":"…","signatures":[[…٣٣ رقم…],…]}` بدون أيّ صورة ولا اسم ملفّ ④ **ما في أيّ طلب شبكة ولا حفظ** (الصور بالذاكرة فقط) ⑤ أضف سطر تعليمات عربي: «صوّر الإيصال مسطّحاً بإضاءة عادية — ٣ إلى ٥ صور لكلّ شركة».
