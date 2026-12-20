@@ -118,6 +118,10 @@ def main():
                 continue
             files.append((re.sub(r'^files/', '', rel), rel))
 
+    # (٢٠ ك١ · طلب المالك: وفّر التوكنز) نفايات بيئة المنفّذ بتنتجاهل صامتة: __pycache__/.pyc · سجلّ اختباراته · ملفّات تسليمه الإضافية — ما بتندمج ولا بتخلّي القرار «بدّه مراجعة»
+    JUNK = re.compile(r'(^|/)(__pycache__/|evidence/|node-test-results[^/]*\.json$|CLAUDE_CODE_HANDOFF\.md$)|\.pyc$|\.log$')
+    rep['junk_ignored'] = sorted(r for r, _ in files if JUNK.search(r))
+    files = [(r, o) for r, o in files if not JUNK.search(r)]
     for rel, rel_open in sorted(files):
         if SQL.search(rel):
             dst = os.path.join(out_dir, 'sql', os.path.basename(rel))
@@ -151,6 +155,9 @@ def main():
             if a.apply:
                 os.makedirs(os.path.dirname(cur_p) or '.', exist_ok=True)
                 open(cur_p, 'wb').write(theirs)
+            continue
+        if b is None and cur is not None and theirs == cur:
+            rep['unchanged'].append(rel)   # (٢٠ ك١) انطبق قبل (إعادة تشغيل) ⇐ مو رفض
             continue
         if b is None or cur is None:
             rep['rejected'].append(rel + ' (مو موجود بالأساس/المستودع — ملفّ جديد بدّه قرار الجلسة)')
@@ -217,7 +224,7 @@ def main():
         d = ('Requires architecture review', 'عدّل ملفّات برّا الحزمة (مسموح · A1848): ' + ' · '.join(rep['extra'][:6]) + ' — راجع الفرق فيهن قبل الدمج')
     elif not rep['merged'] and not rep['sql']:
         d = ('Needs correction', 'ما في تعديل فعلي')
-    elif man.get('done') is False:
+    elif man.get('done') is False and not re.search(r'pending', str(man.get('delivery_status', '')), re.I):
         d = ('Waiting for integration', 'الذراع قال ما خلّص — كمّل بنصّ الاستكمال')
     elif rep['docs_missing']:
         d = ('Needs correction', 'ناقص ' + ' · '.join(rep['docs_missing']) + ' — اطلب منه يكتب شو اشتغل وكيف والبرومبتات (B1608)')

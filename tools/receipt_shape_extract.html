@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>استخراج بصمة الإيصال — GMT</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f5f5; color: #171717; }
+    main { width: min(100% - 24px, 920px); margin: 24px auto; }
+    header, section { background: #fff; border: 1px solid #e5e5e5; border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+    h1 { font-size: 21px; margin: 0 0 8px; }
+    p { margin: 8px 0; line-height: 1.65; }
+    .hint { color: #525252; font-size: 13px; }
+    label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+    input[type="text"], input[type="file"] { width: 100%; padding: 11px; border: 1px solid #d4d4d4; border-radius: 9px; background: white; font: inherit; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 12px; align-items: end; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button { border: 1px solid #171717; background: #171717; color: white; border-radius: 9px; padding: 10px 15px; font: inherit; font-weight: 700; cursor: pointer; }
+    button.secondary { background: white; color: #171717; border-color: #d4d4d4; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    #status { min-height: 22px; margin-top: 10px; font-size: 13px; color: #525252; }
+    #json-output { display: block; width: 100%; min-height: 116px; margin-top: 8px; padding: 10px; border: 1px solid #d4d4d4; border-radius: 9px; background: #fafafa; color: #171717; direction: ltr; text-align: left; font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    #json-output:focus { outline: 2px solid #777; outline-offset: 1px; }
+    #status.error { color: #b91c1c; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; direction: ltr; text-align: left; }
+    th, td { border-bottom: 1px solid #e5e5e5; padding: 9px 7px; vertical-align: top; }
+    th { background: #fafafa; font-weight: 700; }
+    td.vector { overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; line-height: 1.5; }
+    .empty { color: #737373; text-align: center; padding: 22px; }
+    @media (max-width: 620px) { main { margin: 12px auto; } header, section { padding: 14px; } .grid { grid-template-columns: 1fr; } h1 { font-size: 19px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>استخراج بصمة الإيصال</h1>
+      <p class="hint">تعالج هذه الصفحة الصور داخل المتصفّح فقط. لا تُرفع الصور ولا تُحفَظ، ويحتوي JSON الناتج على اسم الشركة والأرقام فقط.</p>
+      <p class="hint"><strong>صوّر الإيصال مسطّحاً بإضاءة عادية — ٣ إلى ٥ صور لكلّ شركة.</strong> استخدم الصورة بالاتجاه الأصلي؛ البصمة حسّاسة للأبعاد والدوران.</p>
+    </header>
+    <section>
+      <div class="grid">
+        <div>
+          <label for="company">اسم الشركة (هافال/الرافدين/غيره)</label>
+          <input id="company" type="text" list="companies" value="هافال" maxlength="80" autocomplete="off">
+          <datalist id="companies"><option value="هافال"><option value="الرافدين"><option value="غيره"></datalist>
+        </div>
+        <div>
+          <label for="images">صور الإيصالات</label>
+          <input id="images" type="file" accept="image/*" multiple>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="copy" type="button" disabled>نسخ JSON</button>
+        <button id="clear" class="secondary" type="button">مسح النتائج</button>
+      </div>
+      <label for="json-output" style="margin-top:12px">JSON الناتج (يمكن تحديده ونسخه يدوياً أيضاً)</label>
+      <textarea id="json-output" rows="5" readonly spellcheck="false" placeholder="سيظهر هنا JSON الذي يحتوي اسم الشركة والبصمات الرقمية فقط."></textarea>
+      <div id="status" role="status" aria-live="polite">اختر صورة أو أكثر للبدء.</div>
+    </section>
+    <section>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>FILE</th><th>33-NUMBER SIGNATURE</th></tr></thead>
+          <tbody id="rows"><tr><td class="empty" colspan="2">لا توجد صور بعد.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script src="../gmt-receipt-shape.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const picker = document.getElementById('images');
+      const company = document.getElementById('company');
+      const rows = document.getElementById('rows');
+      const status = document.getElementById('status');
+      const copy = document.getElementById('copy');
+      const clear = document.getElementById('clear');
+      const output = document.getElementById('json-output');
+      let signatures = [];
+      function payloadText() { return JSON.stringify({ company: String(company.value || '').trim(), signatures: signatures.map(x => x.signature) }); }
+      function syncOutput() { output.value = signatures.length ? payloadText() : ''; }
+      function setStatus(message, error) {
+        status.textContent = message;
+        status.className = error ? 'error' : '';
+      }
+      function shortName(name) {
+        name = String(name || 'صورة').replace(/[\\/]/g, '');
+        return name.length > 34 ? name.slice(0, 15) + '…' + name.slice(-14) : name;
+      }
+      function showRows() {
+        rows.textContent = '';
+        if (!signatures.length) {
+          const tr = document.createElement('tr'), td = document.createElement('td');
+          td.colSpan = 2; td.className = 'empty'; td.textContent = 'لا توجد صور بعد.'; tr.appendChild(td); rows.appendChild(tr);
+          copy.disabled = true; syncOutput(); return;
+        }
+        signatures.forEach(item => {
+          const tr = document.createElement('tr'), name = document.createElement('td'), vector = document.createElement('td');
+          name.textContent = shortName(item.name); vector.className = 'vector'; vector.textContent = item.signature.join(', ');
+          tr.append(name, vector); rows.appendChild(tr);
+        });
+        copy.disabled = false; syncOutput();
+      }
+      async function loadPixels(file) {
+        if (typeof createImageBitmap === 'function') {
+          let bitmap;
+          try { bitmap = await createImageBitmap(file); }
+          catch (_) { bitmap = null; }
+          if (bitmap) {
+            try {
+              const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+              const width = Math.max(1, Math.round(bitmap.width * scale));
+              const height = Math.max(1, Math.round(bitmap.height * scale));
+              const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+              const ctx = canvas.getContext('2d', { willReadFrequently: true });
+              if (!ctx) throw new Error('تعذّر تجهيز لوحة الصورة');
+              ctx.drawImage(bitmap, 0, 0, width, height);
+              return ctx.getImageData(0, 0, width, height);
+            } finally { if (bitmap.close) bitmap.close(); }
+          }
+        }
+        const url = URL.createObjectURL(file);
+        try {
+          const img = await new Promise((resolve, reject) => {
+            const el = new Image(); el.onload = () => resolve(el); el.onerror = () => reject(new Error('تعذّر فتح الصورة')); el.src = url;
+          });
+          const scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+          const width = Math.max(1, Math.round(img.naturalWidth * scale));
+          const height = Math.max(1, Math.round(img.naturalHeight * scale));
+          const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (!ctx) throw new Error('تعذّر تجهيز لوحة الصورة');
+          ctx.drawImage(img, 0, 0, width, height);
+          return ctx.getImageData(0, 0, width, height);
+        } finally { URL.revokeObjectURL(url); }
+      }
+      picker.addEventListener('change', async () => {
+        signatures = []; showRows(); copy.disabled = true;
+        const files = Array.from(picker.files || []).filter(file => /^image\//i.test(file.type));
+        if (!files.length) { setStatus('اختر ملفات صور صالحة.', true); return; }
+        setStatus('جارٍ حساب البصمات محلياً…'); picker.disabled = true;
+        let errors = 0;
+        try {
+          for (const file of files) {
+            try {
+              const pixels = await loadPixels(file);
+              const vector = GMTReceiptShape.signature(pixels.data, pixels.width, pixels.height);
+              if (!Array.isArray(vector) || vector.length !== 33 || vector.some(n => !Number.isFinite(n))) throw new Error('البصمة الناتجة غير صالحة');
+              signatures.push({ name: file.name, signature: vector.map(Number) });
+            } catch (_) { errors++; }
+          }
+          showRows();
+          setStatus('اكتملت معالجة ' + signatures.length + ' صورة' + (errors ? '، وتعذّر فتح ' + errors + '.' : '.') , errors > 0);
+        } finally { picker.disabled = false; }
+      });
+      company.addEventListener('input', syncOutput);
+      copy.addEventListener('click', async () => {
+        syncOutput();
+        try {
+          if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('الحافظة غير متاحة');
+          await navigator.clipboard.writeText(output.value);
+          setStatus('نُسخ JSON: ' + signatures.length + ' بصمة، دون صور أو أسماء ملفات.');
+        } catch (_) {
+          output.focus(); output.select();
+          let copied = false; try { copied = !!document.execCommand('copy'); } catch (_) {}
+          setStatus(copied ? 'نُسخ JSON: ' + signatures.length + ' بصمة.' : 'حدّد نصّ JSON الظاهر أدناه وانسخه يدوياً؛ لم تُرفع الصور أو تُحفظ.', !copied);
+        }
+      });
+      clear.addEventListener('click', () => {
+        signatures = []; picker.value = ''; showRows(); setStatus('مُسحت النتائج من الذاكرة.');
+      });
+      showRows();
+    })();
+  </script>
+</body>
+</html>

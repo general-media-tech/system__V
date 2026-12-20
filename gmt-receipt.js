@@ -1503,6 +1503,81 @@
     } else out.city = city;
     return out;
   }
+  /* (ORD-F49b) قارئ ملصق سات: باركود أولاً ثمّ OCR لاتيني للصورة كاملة عند غياب رقم سات مطبوع.
+     لا يُغيّر مسار المفتي أو القدموس/مسارات؛ وتُلغى روابط الصورة دائماً بعد انتهاء OCR. */
+  async function readSat(file, opts) {
+    opts = opts || {};
+    if (!global.GMTSatLabel || typeof global.GMTSatLabel.decide !== 'function') throw new Error('GMTSatLabel غير محمّلة');
+    var cancelled = function () { try { return !!(opts.cancel && opts.cancel()); } catch (_) { return true; } };
+    var rawCodes = [], codeResult = null, barcodeNumber = null, barcodeRaw = '', text = '', textNumber = null, rot = opts.rot == null ? 0 : Number(opts.rot), L = null;
+    if (cancelled()) {
+      return { company: 'سات', type: { kind: 'sat', why: 'ملصق سات' }, barcode: null, printed: null,
+        tracking: global.GMTSatLabel.decide({ company: 'سات' }), text: '', reader: 'sat', rot: rot, cancelled: true };
+    }
+    var addRaw = function (v) { if (typeof v === 'string' && v.trim() && rawCodes.indexOf(v) === -1) rawCodes.push(v); };
+    var collect = function (v) {
+      if (!v) return;
+      if (typeof v === 'string') { addRaw(v); return; }
+      if (Array.isArray(v)) { v.forEach(collect); return; }
+      if (typeof v !== 'object') return;
+      addRaw(v.raw);
+      if (Array.isArray(v.all)) v.all.forEach(collect);
+      /* بعض نتائج قارئ ZXing لا تُعيد raw منفصلاً؛ الرقم هنا نتيجة القراءة نفسها. */
+      addRaw(v.number);
+    };
+    var supplied = Object.prototype.hasOwnProperty.call(opts, 'codes') && opts.codes !== undefined && opts.codes !== null;
+    if (supplied) { codeResult = opts.codes; collect(opts.codes); }
+    else {
+      var tracker = global.GMTReceipt && typeof global.GMTReceipt.readTracking === 'function' ? global.GMTReceipt.readTracking : readTracking;
+      try {
+        codeResult = await tracker(file, { ocr: false, budgetMs: opts.budgetMs || 8000, stop: cancelled });
+        collect(codeResult);
+      } catch (_) { codeResult = null; }
+    }
+    for (var i = 0; i < rawCodes.length; i++) {
+      var parsed = global.GMTSatLabel.parse(rawCodes[i], { company: 'سات' });
+      if (parsed && parsed.ok) { barcodeNumber = parsed.number; barcodeRaw = rawCodes[i]; break; }
+    }
+    if (barcodeNumber && typeof opts.onTracking === 'function') {
+      try { opts.onTracking({ status: 'barcode', number: barcodeNumber }); } catch (_) {}
+    }
+    if (cancelled()) {
+      var stopped = global.GMTSatLabel.decide({ barcode: barcodeNumber, text: '', company: 'سات' });
+      return { company: 'سات', type: { kind: 'sat', why: 'ملصق سات' }, barcode: barcodeNumber ? { number: barcodeNumber, raw: barcodeRaw } : null,
+        printed: null, tracking: stopped, text: '', reader: 'sat', rot: rot, cancelled: true };
+    }
+    /* مواصفة F49b: إذا أعطى الباركود رقم سات صالحاً نتوقف هنا؛ OCR مخصّص فقط لحالة غياب رقم سات من الباركود. */
+    if (barcodeNumber) {
+      return { company: 'سات', type: { kind: 'sat', why: 'ملصق سات' }, barcode: { number: barcodeNumber, raw: barcodeRaw },
+        printed: null, tracking: global.GMTSatLabel.decide({ barcode: barcodeNumber, company: 'سات' }), text: '', reader: 'sat', rot: rot };
+    }
+    try {
+      L = await loadImage(file);
+      var worker = await getOCR();
+      /* (ORD-F49b) جرّب الصورة الأصلية أولاً دائماً؛ opts.rot يقدّم أول زاوية تدوير بعد الأصل فقط. */
+      var requested = rot, rotations = [];
+      [0, requested, 90, 180, 270].forEach(function (r) {
+        r = ((Number(r) % 360) + 360) % 360;
+        if ([0, 90, 180, 270].indexOf(r) !== -1 && rotations.indexOf(r) === -1) rotations.push(r);
+      });
+      var found = [];
+      for (var j = 0; j < rotations.length && !cancelled(); j++) {
+        var angle = rotations[j], cv = canvasOf(L.im, angle, 2000);
+        var res = await worker.recognize(toPGM(cv), {}, { blocks: true, text: true });
+        var attempt = String((res && res.data && res.data.text) || '');
+        if (attempt.trim()) text = text ? text + '\n' + attempt : attempt;
+        var matches = global.GMTSatLabel.fromText(attempt);
+        if (matches.length) { found = matches; textNumber = matches.length === 1 ? matches[0] : null; rot = angle; break; }
+        if (j === 0) rot = angle;
+      }
+      var decision = global.GMTSatLabel.decide({ barcode: barcodeNumber, text: text, company: 'سات' });
+      return { company: 'سات', type: { kind: 'sat', why: 'ملصق سات' },
+        barcode: barcodeNumber ? { number: barcodeNumber, raw: barcodeRaw } : null,
+        printed: textNumber ? { number: textNumber } : null, tracking: decision,
+        text: text, reader: 'sat', rot: rot, cancelled: cancelled() || undefined };
+    } finally { if (L && L.url) { try { URL.revokeObjectURL(L.url); } catch (_) {} } }
+  }
+
   async function readOther(file, opts) {
     opts = opts || {};
     var t0 = Date.now(), co = OTHER_CO[opts.company] ? opts.company : null;
@@ -1801,5 +1876,5 @@
       .sort(function (a, b) { return (b.conf + Math.min(b.number.length, 6) * 4) - (a.conf + Math.min(a.number.length, 6) * 4); }).slice(0, 6);
     return { candidates: cands, city: city };
   }
-  global.GMTReceipt = { _extractNumber: extractNumber, readRecvPhone: readRecvPhone, _receiverPhoneOf: receiverPhoneOf, _phonesOf: phonesOf, readPlate: readPlate, _bankOther: bankOther, _receiverOf: receiverOf, readReceiver: readReceiver, warm: warm, processIn: processIn, _araBox: araBox, _araCanvas: araCanvas, _CELL: CELL, _foreignFooter: foreignFooter, _companyOf: companyOf, _otherOf: otherOf, readOther: readOther, _qadNumber: qadNumber, _masFromQR: masFromQR, _matchOther: matchOther, _otherSource: otherSource, _core: CORE_FILE, readTracking: readTracking, readMufti: readMufti, _skel: skel, _sourceSegment: sourceSegment, _matchBranch: matchBranch, _receiptType: receiptType, extractNumber: extractNumber, _latin: latin, _rank: rankCandidates, _digitsOfWord: digitsOfWord, _crop: crop, _enhance: enhance };
+  global.GMTReceipt = { _extractNumber: extractNumber, readRecvPhone: readRecvPhone, _receiverPhoneOf: receiverPhoneOf, _phonesOf: phonesOf, readPlate: readPlate, _bankOther: bankOther, _receiverOf: receiverOf, readReceiver: readReceiver, warm: warm, processIn: processIn, _araBox: araBox, _araCanvas: araCanvas, _CELL: CELL, _foreignFooter: foreignFooter, _companyOf: companyOf, _otherOf: otherOf, readOther: readOther, readSat: readSat, _qadNumber: qadNumber, _masFromQR: masFromQR, _matchOther: matchOther, _otherSource: otherSource, _core: CORE_FILE, readTracking: readTracking, readMufti: readMufti, _skel: skel, _sourceSegment: sourceSegment, _matchBranch: matchBranch, _receiptType: receiptType, extractNumber: extractNumber, _latin: latin, _rank: rankCandidates, _digitsOfWord: digitsOfWord, _crop: crop, _enhance: enhance };
 })(typeof window !== 'undefined' ? window : self);

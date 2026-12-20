@@ -7,7 +7,10 @@ const src = fs.readFileSync(path.join(ROOT, 'tools', 'orders', 'gmt-carrier', 'i
 const a = src.indexOf('const dec ='), b = src.indexOf('async function get(');
 if (a < 0 || b < 0 || b < a) { console.error('✘ ما لقيت حدود المحلّلين بـindex.ts (const dec = … async function get()'); process.exit(1); }
 const OUT = '/tmp/gmt-out'; fs.mkdirSync(OUT, { recursive: true });
-const file = path.join(OUT, 'carrier_parse.mts'); fs.writeFileSync(file, src.slice(a, b));
+const file = path.join(OUT, 'carrier_parse.mjs');
+// The production module is TypeScript but this parser-only slice is JS-compatible after removing its three type annotations.
+const parserJs = src.slice(a, b).replace(/: string\[\]/g, '').replace(/: string\b/g, '').replace(/: number\b/g, '');
+fs.writeFileSync(file, parserJs);
 const rd = n => fs.readFileSync(path.join(FX, n), 'utf8');
 (async () => {
   const { parseSat, parseBabel } = await import(pathToFileURL(file).href);
@@ -38,9 +41,39 @@ const rd = n => fs.readFileSync(path.join(FX, n), 'utf8');
   /* مراحل ثابتة */
   const { SAT_STEPS, BABEL_STEPS } = await import(pathToFileURL(file).href);
   ok(SAT_STEPS.length === 4 && BABEL_STEPS.length === 4 && SAT_STEPS[3] === 'وصلك' && BABEL_STEPS[3] === 'تم التسليم', 'تسميات المراحل الأربع ثابتة');
+  /* ORD-D09g — أربع نسخ حقيقية منظّفة بجانب العينات المصطنعة.
+     فشل parser على HTML حيّ معروفٌ تحذيرياً (known-fail) ولا يُخفى بتعديل المحلّل. */
+  const realSpecs = [
+    { name: 'sat_real_found.html', number: 'SAT000000001', parse: parseSat, found: true, label: 'سات / found' },
+    { name: 'sat_real_notfound.html', number: 'SAT000000001', parse: parseSat, found: false, label: 'سات / notfound' },
+    { name: 'babel_real_found.html', number: 'BAB000000001', parse: parseBabel, found: true, label: 'بابل / found' },
+    { name: 'babel_real_notfound.html', number: 'BAB000000001', parse: parseBabel, found: false, label: 'بابل / notfound' }
+  ];
+  const realHtml = []; let knownFail = 0;
+  for (const spec of realSpecs) {
+    const full = path.join(FX, spec.name);
+    if (!fs.existsSync(full)) { console.log('  ⏭ بانتظار ملفّات المالك: ' + spec.name); continue; }
+    const html = rd(spec.name); realHtml.push(html);
+    let r = null, err = ''; try { r = spec.parse(spec.number, html); } catch (e) { err = String(e && e.message || e); }
+    const good = spec.found
+      ? !!(r && r.ok && r.found && Number(r.level) >= 1 && Array.isArray(r.steps) && r.steps.length === 4)
+      : !!(r && r.ok && r.found === false);
+    if (good) {
+      ok(true, spec.label + ' ⇒ found=' + r.found + (spec.found ? ' · level=' + r.level + ' · status=' + String(r.status || '').slice(0, 70) : ''));
+    } else {
+      knownFail++;
+      console.warn('  ⚠ known-fail ' + spec.label + ': ' + (err || (r ? JSON.stringify({ ok: r.ok, found: r.found, error: r.error, level: r.level, status: r.status }) : 'parser threw')));
+    }
+  }
+  if (realHtml.length === 4) ok(true, 'وجود صفحات HTML الحقيقية الأربع'); else console.log('  ⏭ ORD-D09g معلّقة: بانتظار ملفات HTML الحقيقية الأربع من المالك (سات/بابل found/notfound)');
+  if (realHtml.length === 4) ok(!/\b09\d{8}\b|\+963|@\w+\.\w+/.test(realHtml.join('\n')), 'الصفحات الحقيقية بلا هواتف سورية أو إيميل');
+  if (realHtml.length === 4) ok(realSpecs.every(x => fs.statSync(path.join(FX, x.name)).size <= 200 * 1024), 'كلّ صفحة حقيقية ≤ ٢٠٠ كيلوبايت');
+  if (realHtml.length === 4) ok(realHtml.every(x => x.includes('مستلم تجريبي')), 'اسم المستلم الحقيقي مستبدل بـ«مستلم تجريبي»');
+  if (knownFail) console.warn('  ⚠ عدد known-fail للمحلّل على الصفحات الحقيقية: ' + knownFail + ' (لا يُخفى بتعديل المحلّل)');
+
   /* لكلّ عيّنة: ما فيها بيانات زبائن حقيقية (أرقام هاتف/أسماء) */
   const all = fs.readdirSync(FX).filter(f => f.endsWith('.html')).map(rd).join('\n');
-  ok(!/\b09\d{8}\b|\+963|@\w+\.\w+/.test(all), 'العيّنات بلا أرقام هاتف/إيميل');
+  ok(!/\b09\d{8}\b|\+963|@\w+\.\w+/.test(all), 'العيّنات المصطنعة/الحقيقية بلا أرقام هاتف/إيميل');
   ok(fs.readdirSync(FX).filter(f => f.endsWith('.html')).length >= 8, 'العيّنات ≥ ٨ ملفّات');
   console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -565,6 +565,14 @@ def parse_plans(text=None):
         for it in t['items']:
             it['arm'] = arm_of(it['id'])
             it['delegable'], it['why'] = delegable(it, t)
+        # (٢٠ ك١ — طلب المالك «منجز X · باقي Y · منها لكلاود العادي Z») تذكرة حزمة بمعرّف «<بند><حرف>» وأبوها موجود بنفس الأداة = **مرحلة** من أبيها
+        # (مو بند وزنه مستقلّ) ⇐ ما بتنفخ المقام ولا بتكرّر عدّ نفس الشغل، وبيتقدّم أبوها بنسبة مراحله الخالصة.
+        _ids = {x['id'] for x in t['items']}
+        for it in t['items']:
+            if it.get('pkg') and not it.get('stage'):
+                m = re.match(r'^(.*\d)([a-z])$', it['id'])
+                if m and m.group(1) in _ids and m.group(1) != it['id']:
+                    it['stage'] = True; it['parent'] = m.group(1)
         t['arms'] = dict(collections.Counter(it['arm'] for it in t['items']))
         w_all = w_done = 0.0
         cnt = collections.Counter()
@@ -1465,6 +1473,32 @@ def main():
     ic = collections.Counter(it['status'] for it in allitems)
     tc = collections.Counter(t['status'] for t in tasks)
     rem = W - D
+    # (٢٠ ك١) تقسيم الباقي: كلاود العادي (مراحل/بنود مفوَّضة) · كلاود كود (الجلسات) · عليك (قرار/بيانات) — موزون بنفس أوزان النسبة العامّة
+    ext_w = ses_w = own_w = 0.0
+    for _t in tools:
+        _stg = collections.defaultdict(list)
+        for _x in _t['items']:
+            if _x.get('parent'): _stg[_x['parent']].append(_x)
+        for _it in _t['items']:
+            if _it['status'] == 'cancelled' or _it.get('stage'): continue
+            _w = SIZE_W.get(_it['size'], 0.5); _ss = _stg.get(_it['id'])
+            if _ss and _it['status'] != 'done':
+                for _x in _ss:
+                    _r = _w / len(_ss) * (1 - CREDIT.get(_x['status'], 0.0))
+                    if _r <= 0: continue
+                    if _x['status'] in ('owner', 'deferred'): own_w += _r
+                    elif _x.get('delegable'): ext_w += _r
+                    else: ses_w += _r
+            else:
+                _r = _w * (1 - CREDIT.get(_it['status'], 0.0))
+                if _r <= 0: continue
+                if _it['status'] in ('owner', 'deferred'): own_w += _r
+                elif _it.get('delegable'): ext_w += _r
+                else: ses_w += _r
+    _pc = lambda v: round(100 * v / W, 1) if W else 0.0
+    split = {'done': _pc(D), 'remaining': _pc(rem), 'external': _pc(ext_w), 'owner': _pc(own_w)}
+    split['session'] = round(split['remaining'] - split['external'] - split['owner'], 1)
+    split['external_of_remaining'] = round(100 * ext_w / rem, 1) if rem else 0.0
     seqs = sorted({int(re.sub(r'\D', '', m['seq'])) for m in msgs if re.sub(r'\D', '', m['seq'])})
     gaps = []
     if seqs:
@@ -1503,6 +1537,7 @@ def main():
         },
         'kpi': {
             'overall_progress': round(100 * D / W, 1) if W else 0,
+            'split': split,
             'tools': len(tools), 'tools_done': sum(1 for t in tools if t['progress'] >= 99.9),
             'tools_active': sum(1 for t in tools if 0 < t['progress'] < 99.9), 'tools_not_started': sum(1 for t in tools if t['progress'] == 0),
             'items': len(allitems), 'items_by_status': dict(ic),

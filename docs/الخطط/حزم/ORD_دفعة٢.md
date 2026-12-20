@@ -97,6 +97,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - العنوان: `GMTReceipt.readSat(file, opts)` — قراءة ملصق سات (باركود + نصّ لاتيني) وإرجاع قرار `GMTSatLabel.decide`
 - كلام المالك: نفس seq 2043 (الرقم ما انقرأ من صورة ملصق سات)
 - الملفّات: `gmt-receipt.js` · `tests/harness/t_sat_read_contract.js` (جديد) · للقراءة: `gmt-satlabel.js` (بعد F49a) · `gmt-receipt.js` (`readOther` ≈`:1506-1600` لنمط تحميل الصورة والتدوير وOCR اللاتيني `getOCR()`/`recognize(toPGM(...),{},{blocks:true})`، و`readTracking` ≈`:537` للباركود) · `tests/harness/t_receipt_other.js` (النمط)
+- للقراءة: `t_receipt_sat_label.js` · `t_receipt_link.js`
 - الحجم: و · للجلسة: لا · يعتمد: ORD-F49a
 - الوضع الحالي: `readOther(file,{company})` بيدعم القدموس/مسارات بس (`OTHER_CO` ≈`:1321`). ما في قارئ سات. باركود ملصق سات بيتقرأ فقط عبر `readTracking` (ZXing) ويطلع `how:'ملصق سات'`.
 - الخطوات:

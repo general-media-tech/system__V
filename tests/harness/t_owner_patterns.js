@@ -328,4 +328,10 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   ok(/if \(amt && !_actingCommEdited\) amt\.value = auto\.toFixed\(2\)/.test(p), 'P65: عمولة الأدمن بتبدأ بالمحسوب وبتنعدّل يدوياً');
   ok(/created_by: 'admin',/.test(a) && /some\(r => r\.created_by === 'admin'\)/.test(p), 'P65: عمولة عدّلها الأدمن ⇐ المرتجع بيعكس من قيمته اليدويّة'); }
 
+/* ── P66 (٢٠ ك١ — «وفّر التوكنز: لا ترسم وتفحص وترجع تصلّح»): تذاكر الحزم الجديدة تُفحَص آلياً قبل ما تنبعت للمنفّذ الخارجي:
+   ملفّ ناتج مذكور بالخطوات وما هو بـ«الملفّات» · ملفّ موجود مذكور وما هو بـ«الملفّات»/«للقراءة» · ملفّ بلا «(جديد)» · ملفّ محميّ بالقائمة.
+   (سبب جذري لخروج المنفّذ عن النطاق: tools/sanitize_carrier_sample.py كان بالخطوات وما هو بالقائمة ⇒ حطّه بـsupport/) */
+{ const r = require('child_process').spawnSync('python3', ['tools/cc_ticket_lint.py', '--ci'], { cwd: ROOT, encoding: 'utf8' });
+  ok(r.status === 0, 'P66: تذاكر الحزم سليمة (python3 tools/cc_ticket_lint.py --ci --fix يصلّح الآلي): ' + String(r.stdout || r.stderr).split('\n').filter(l => l && !/^—/.test(l)).slice(0, 3).join(' | ').slice(0, 300)); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

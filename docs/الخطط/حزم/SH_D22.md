@@ -96,7 +96,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - العنوان: وصول الأزرار المخفيّة/الديناميكية لمهمّة SH-D21a (inventory.html)
 - كلام المالك: س2006 «اختبار «الزرّ يفعل شيء» لـ٨٢٤ زرّ بلا اختبار (٥١ صفحة)» — الجولة الثانية للمخفي والديناميكي
 - الملفّات: `tests/harness/reach/SH-D21a.js` (جديد)
-- للقراءة: `tests/harness/_btn_audit.js` · `tests/harness/reach/SH-D21a.js` (المثال المجرَّب) · `tests/harness/t_btn_inventory_a.js` · `data/btn_calib/SH-D21a.json` · `tests/harness/h.js` · `inventory.html`
+- للقراءة: `tests/harness/_btn_audit.js` · `tests/harness/reach/SH-D21a.js` (المثال المجرَّب) · `tests/harness/t_btn_inventory_a.js` · `data/btn_calib/SH-D21a.json` · `tests/harness/h.js` · `inventory.html` · `labels.html`
 - الحجم: و · للجلسة: لا
 - الوضع الحالي: الاختبار t_btn_inventory_a.js بينقر المرئي بس؛ 21 زرّ مخفي و1 ديناميكي ما بتنقر. القائمة (من المعايرة الحيّة — النصّ بالضبط هو مفتاح الخريطة):
   - `inventory.html` · [مخفي] «الاتصال والبدء» · داخل `#supabase-config` · سلكته: `button` · المحدّد `[onclick="initSupabase()"]` · يُبنى بـ`setTimeout()` (inventory.html:2382)
