@@ -521,7 +521,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
-<script src="gmt-fx.js?v=20261220a3"></script><!-- (ACC-D14) سعر الصرف المركزي -->
+<script src="gmt-fx.js?v=20261220a4"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
@@ -4201,7 +4201,7 @@ function renderExpenses() {
 
 /* (٨ ث — تدقيق المطابقة) «مراجعة المصاريف آخر الشهر»: المعتمدة مجمّعةً شهراً شهراً بمجموع كل شهر،
    والمعلّقة تُعتمد دفعةً واحدة بمصدر دفعٍ واحد تختاره. */
-function _expUSD(e) { return e.currency === 'usd' ? Number(e.amount) || 0 : (Number(e.amount) || 0) / (Number(e.exchange_rate) || (window.GMT_DEFAULT_RATE || 140)); }
+function _expUSD(e) { return e.currency === 'usd' ? Number(e.amount) || 0 : (Number(e.amount) || 0) / (Number(e.exchange_rate) || ((window.GMTFx && GMTFx.rateFor) ? GMTFx.rateFor(e) : 0) || (window.GMT_DEFAULT_RATE || 140)); }   /* (ACC-D14 · ج٣) بلا سعر ⇒ سعر الإدارة بتاريخه */
 function _expByMonthHtml(list) {
   const groups = {};
   list.slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))).forEach(e => {
@@ -7187,7 +7187,7 @@ var _gmtM_SH_D04r_5 = GMTModal.open({ bare: true, id: 'gmt-stmt' });
 
 async function buildStatement(ym, bk, seller, cust, preWin) {
   const inM = d => __ymLocal(d || '') === ym;
-  const usd = e => e.currency === 'usd' || !e.currency ? Number(e.amount) || 0 : (Number(e.amount) || 0) / (Number(e.exchange_rate) || (window.GMT_DEFAULT_RATE || 140));
+  const usd = e => e.currency === 'usd' || !e.currency ? Number(e.amount) || 0 : (Number(e.amount) || 0) / (Number(e.exchange_rate) || ((window.GMTFx && GMTFx.rateFor) ? GMTFx.rateFor(e) : 0) || (window.GMT_DEFAULT_RATE || 140));
   const isRet = i => String(i.sale_type || '').includes('مرتجع') || Number(i.total) < 0;
   const cq = (cust || '').toLowerCase();
   const invs = allInvoices.filter(i => inM(i.created_at) && (!bk || i.branch_key === bk) && (!seller || i.cashier_name === seller) &&

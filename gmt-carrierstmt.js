@@ -121,7 +121,7 @@ var _gmtM_SH_D04i_6 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-c
     (expenses || []).forEach(function (e) {
       if (!e || e.voided) return; var k = String(e.kind || ''), c = String(e.category || '');
       if (!(k === 'مصاريف الأوردرات المرتجعة' || (k === 'خسائر' && /^مرتجع/.test(c)))) return;
-      if (!inR(e.created_at)) return; var a = Number(e.amount) || 0; if (String(e.currency || 'usd').toLowerCase() === 'syp') { var fx = Number(e.exchange_rate) || 0; a = fx > 0 ? a / fx : 0; }
+      if (!inR(e.created_at)) return; var a = Number(e.amount) || 0; if (String(e.currency || 'usd').toLowerCase() === 'syp') { var fx = Number(e.exchange_rate) || ((window.GMTFx && GMTFx.rateFor) ? GMTFx.rateFor(e) : 0) || 0; a = fx > 0 ? a / fx : 0; }   /* (ACC-D14 · ج٥) */
       R.losses = r2(R.losses + a); R.nLoss++;
     });
     R.net = r2(R.extra - R.losses); return R;

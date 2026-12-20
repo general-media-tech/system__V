@@ -26,7 +26,7 @@
   function usdOf(r) {
     var a = Number(r.amount) || 0, cur = String(r.currency || 'USD').toUpperCase();
     if (cur === 'USD') return a;
-    var x = Number(r.exchange_rate) || 0; return x > 0 ? a / x : 0;
+    var x = Number(r.exchange_rate) || ((window.GMTFx && GMTFx.rateFor) ? GMTFx.rateFor(r) : 0) || 0; return x > 0 ? a / x : 0;   /* (ACC-D14 · ج٥) بلا سعر ⇒ سعر الإدارة بتاريخه — مو صفر */
   }
 
   /* ── الكشف: مدين (ما بقي على فاتورة) · دائن (سند · مرتجع فاتورة دين) · رصيد متراكم بالتاريخ ── */

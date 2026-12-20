@@ -24,6 +24,12 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   await pg.waitForFunction(() => /ل\.س/.test((document.querySelector('[data-amt-card]') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
   ok(await pg.evaluate(() => /12,880 ل\.س/.test((document.querySelector('[data-amt-card]') || {}).textContent || '')), 'إعادة فتح الصفحة ⇒ ضلّ العرض بالليرة');
   await a.browser.close();
+  /* الجرد: سعر المنتج بالليرة = مجبور حسب وحدته (4.99$ ⇐ 700 ل.س) */
+  await H.call('/rest/v1/products', [{ name: 'منتج عرض الليرة', barcode: 'FXDISP1', price: 4.99, cost_price: 2, daraa: 3 }]);
+  const iv = await H.open('inventory.html', { init: H.ADMIN_INIT + 'try{localStorage.setItem("gmt_disp_cur","syp")}catch(e){};', w: 1366, h: 900, mobile: false, wait: 7000 });
+  await iv.pg.waitForFunction(() => /(^|\n|\s)700 ل\.س/.test(document.body.innerText), null, { timeout: 9000 }).catch(() => {});
+  ok(await iv.pg.evaluate(() => /(^|\n|\s)700 ل\.س/.test(document.body.innerText) && !/\$4\.99/.test(document.body.innerText)), 'الجرد بالليرة: 4.99$ ⇐ «700 ل.س» (مجبور لأقرب 50)');
+  await iv.browser.close();
   const st = await H.open('orders.html', { init: H.STAFF_INIT, w: 1366, h: 900, mobile: false, wait: 6000 });
   ok(await st.pg.evaluate(() => { const e = document.getElementById('fx-uncollected'); return !e || e.classList.contains('hidden'); }), 'الموظّف: ما بيشوف مجموع غير المحصّل');
   await st.browser.close();

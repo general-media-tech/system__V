@@ -2307,6 +2307,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
+  <script src="gmt-fx.js?v=20261220a4"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-packages.js?v=20261212a85" defer></script>
   <script src="gmt-browser.js?v=20261128a3" defer></script>
@@ -2849,6 +2850,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
       <button data-admin="مجموعة إضافيّة" onclick="bulkExtraGroup()" class="u-btn u-btn--second u-btn--sm" style="height:38px;flex:0 0 auto;" data-hint="ازدواجيّة المجموعة: تبقى القطع في مجموعتها الأساسيّة وتظهر أيضاً في مجموعةٍ ثانية.">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="3" width="12" height="12" rx="2"/><rect x="9" y="9" width="12" height="12" rx="2"/></svg>مجموعة إضافيّة
       </button>
+      <span data-fx-toggle style="flex:0 0 auto;align-self:center"></span><!-- (ACC-D14) عملة العرض $ / ل.س -->
       <button data-admin="تعديل الأسعار" onclick="bulkOpenModal('price')" class="u-btn u-btn--second u-btn--sm" style="height:38px;flex:0 0 auto;">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>الأسعار
       </button>
@@ -6003,6 +6005,13 @@ function getPagedProducts() {
 // ============================================
 // RENDER TABLE
 // ============================================
+document.addEventListener('gmt-fx-disp', function () { try { renderAll(); } catch (_) {} });   /* (ACC-D14) تبديل عملة العرض */
+/* (ACC-D14) سعر المستهلك حسب عملة العرض: بالليرة = سعر المنتج المجبور حسب وحدته (gmt_product_syp) */
+function invPriceTxt(p, sep) {
+  const v = Number(p && p.price) || 0; if (!(v > 0)) return '—';
+  if (window.GMTFx && GMTFx.disp && GMTFx.disp() === 'syp') return GMTFx.sypOf(v, p.id).toLocaleString('en-US') + ' ل.س';
+  return '$' + (sep || '') + formatNum(v);
+}
 function renderTable() {
   renderTableHead();
   /* (١٨ ت١) الجدول غير ظاهر (قائمة الهاتف/البطاقات) ⇒ لا نرسم ٢٠٠٠ صفّ لا يراها أحد؛ renderAll ترسمه حين يُختار */
@@ -6335,7 +6344,7 @@ function renderColCell(p, col) {
     return `<td style="display:none!important"></td>`;
   } else if (col.key === 'price') {
     const priceVal = Number(p.price) || 0;
-    return `<td class="price-cell editable-price" data-product-id="${p.id}" data-col-key="price" title="دابل كليك للتعديل السريع" ondblclick="startInlineEdit(this,'${p.id}','price',${priceVal})">${priceVal > 0 ? '$ ' + formatNum(priceVal) : '—'}</td>`;
+    return `<td class="price-cell editable-price" data-product-id="${p.id}" data-col-key="price" title="دابل كليك للتعديل السريع" ondblclick="startInlineEdit(this,'${p.id}','price',${priceVal})">${priceVal > 0 ? ((window.GMTFx && GMTFx.disp && GMTFx.disp() === 'syp') ? '<span data-syp-price>' + GMTFx.sypOf(priceVal, p.id).toLocaleString('en-US') + ' ل.س</span><span style="display:block;font-size:10px;color:#94a3b8">$ ' + formatNum(priceVal) + '</span>' : '$ ' + formatNum(priceVal)) : '—'}</td>`;   /* (ACC-D14) بالليرة = سعر المنتج المجبور حسب وحدته */
   } else if (col.type === 'number' && col.includeInTotal) {
     const qty = Number(p[col.key]) || 0;
     const cls = qty === 0 ? 'zero' : qty <= 2 ? 'low' : 'good';
@@ -6432,7 +6441,7 @@ function renderCards() {
           <!-- (ش) البند ٧٣: «صفّ المنتج: صورة كبيرة + اسم + عدد + سعر» — السعر صار في البطاقة -->
           <div style="text-align:center;">
             <div class="card-total-label">السعر</div>
-            <div class="card-total" style="color:var(--red);" dir="ltr">${Number(p.price) > 0 ? '$' + formatNum(p.price) : '—'}</div>
+            <div class="card-total" style="color:var(--red);" dir="ltr">${invPriceTxt(p)}</div>
           </div>
           <div class="card-actions">
             <button class="btn btn-ghost btn-sm" onclick="openDetailModal('${p.id}')">تفاصيل</button>
@@ -6482,7 +6491,7 @@ function renderList() {
     return `<div class="sl-row" data-id="${p.id}" data-longpress="openDetailModal('${p.id}')" onclick="openDetailModal('${p.id}')" title="اضغط أو اضغط طويلاً: التفاصيل">
       <div class="sl-img">${img}</div>
       <div class="sl-mid"><div class="sl-name">${escHtml(p.name)}</div>${sub ? `<div class="sl-sub" dir="auto">${sub}</div>` : ''}
-        <div class="sl-price" dir="ltr">${Number(p.price) > 0 ? '$' + formatNum(p.price) : '—'}${extra}</div></div>
+        <div class="sl-price" dir="ltr">${invPriceTxt(p)}${extra}</div></div>
       <div class="sl-qty ${cls}"><b>${n}</b><span>${escHtml(lbl)}</span></div>
     </div>`;
   }).join('');
@@ -7579,7 +7588,7 @@ function openDetailModal(id) {
     </div>
     <div class="detail-stat">
       <div class="ds-label">سعر المستهلك</div>
-      <div class="ds-value">${p.price > 0 ? '$ ' + formatNum(p.price) : '—'}</div>
+      <div class="ds-value">${invPriceTxt(p, ' ')}</div>
       ${(() => { const o = allOffers.find(x => x.product_id === p.id); return o ? `<div style="font-size:10px;font-weight:800;color:#c2410c;margin-top:2px;">🏷️ عرض: ${Number(o.offer_price).toFixed(2)}$</div>` : ''; })()}
     </div>
     <div class="detail-stat">
@@ -7619,7 +7628,7 @@ function openDetailModal(id) {
       </div>
       <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center;">
         <div style="font-size:9px;color:var(--text3);margin-bottom:3px;font-weight:600;">سعر المستهلك</div>
-        <div style="font-size:14px;font-weight:800;color:var(--success);">${p.price > 0 ? '$ ' + formatNum(p.price) : '—'}</div>
+        <div style="font-size:14px;font-weight:800;color:var(--success);">${p.price > 0 ? '$ ' + formatNum(p.price) : '—'}${p.price > 0 && window.GMTFx && GMTFx.sypOf ? '<div data-syp-detail style="font-size:11px;color:#64748b">' + GMTFx.sypOf(p.price, p.id).toLocaleString('en-US') + ' ل.س</div>' : ''}</div>
       </div>
     </div>
     ${_isAdm

@@ -53,6 +53,7 @@
         (r || []).forEach(function (x) { m[x.product_id] = Number(x.unit); });
         units = m; defUnit = [10, 50, 100].indexOf(Number(c.default_unit)) >= 0 ? Number(c.default_unit) : 50;
         try { localStorage.setItem(KU, JSON.stringify({ u: units, d: defUnit })); } catch (_) {}
+        if (disp() === 'syp') { try { doc.dispatchEvent(new CustomEvent('gmt-fx-disp', { detail: { cur: 'syp' } })); } catch (_) {} }
       } catch (_) {}
     })();
     return unitsP;
@@ -68,6 +69,11 @@
     var t = String(ts || ''), a = (state.rows || []).filter(function (x) { return x.status === 'approved' && x.decided_at && String(x.decided_at) <= t; })
       .sort(function (x, y) { return String(y.decided_at).localeCompare(String(x.decided_at)); })[0];
     return a ? Number(a.approved) : null;
+  }
+  /* (ACC-D14 · ج٣/ج٥) سعر سطر بالليرة: سعره المحفوظ؛ إذا ما إله ⇒ سعر الإدارة المعتمد بتاريخه (مو الحيّ ولا الصفر) */
+  function rateFor(line, rateKey) {
+    line = line || {}; var x = Number(line[rateKey || 'exchange_rate']) || 0; if (x > 0) return x;
+    return rateAt(line.created_at || line.at || line.date) || state.rate || g.GMT_DEFAULT_RATE || 140;
   }
   /* الحركة: من آخر قراءتين **خام** (مو المقرّبة) — صعود/نزول/استقرار */
   function moveOf(rows) {
@@ -309,5 +315,5 @@
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', function () { setTimeout(mountChip, 700); }); else setTimeout(mountChip, 700);
 
-  g.GMTFx = { rate: function () { return state.rate || g.GMT_DEFAULT_RATE || 140; }, state: function () { return state; }, ready: ready, load: load, openPanel: openPanel, sypOf: sypOf, rateAt: rateAt, units: loadUnits, disp: disp, setDisp: setDisp, money: money, toggleHTML: toggleHTML, paintToggle: paintToggle, MIN: MIN, MAX: MAX, _parse: parseNum };
+  g.GMTFx = { rate: function () { return state.rate || g.GMT_DEFAULT_RATE || 140; }, state: function () { return state; }, ready: ready, load: load, openPanel: openPanel, sypOf: sypOf, rateAt: rateAt, rateFor: rateFor, units: loadUnits, disp: disp, setDisp: setDisp, money: money, toggleHTML: toggleHTML, paintToggle: paintToggle, MIN: MIN, MAX: MAX, _parse: parseNum };
 })(window);
