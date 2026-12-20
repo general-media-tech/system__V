@@ -10857,7 +10857,7 @@ async function openDailyClose() {
   try {
     const base = `${CONFIG.SUPABASE_URL}/rest/v1`;
     const [rInv, rTr, rComm, rExp] = await Promise.all([
-      fetchBranchInvoices(base, h, 'total,paid_amount,customer_name,sale_type,discount_amount,coupon_code,created_at'),
+      fetchBranchInvoices(base, h, 'total,paid_amount,customer_name,sale_type,discount_amount,coupon_code,created_at,currency,syp_total'),
       fetch(`${base}/branch_transfers?branch_key=eq.${branch.key}&select=amount,type,created_at`, {headers:h}),
       fetch(`${base}/invoice_commissions?branch_key=eq.${branch.key}&select=amount,created_at`, {headers:h}),
       fetch(`${base}/gmt_expenses?branch_key=eq.${branch.key}&approved=is.true&select=amount,currency,exchange_rate,is_general,created_at,note`, {headers:h}),
@@ -10895,6 +10895,10 @@ async function openDailyClose() {
       /* قيود دفتر الشراء [PO:…] خروجُ نقدٍ (يظهر خصمه في «مصاريف الصندوق» أدناه) لا مصروفُ تشغيل (مراجعة ACCT-6) */
       expenses   : expAll.filter(e => isToday(e) && !/\[PO:[^\]]+\]/.test(String(e.note||''))).reduce((s,e)=>s+usd(e.amount,e.currency,e.exchange_rate),0),
     };
+    /* (ACC-D14 · seq 2077) «الصندوق كلّه بالليرة ثمّ التقفيل بيتحوّل دولار»: الليرة المتوقّعة اليوم = مبيعات الليرة النقديّة + مرتجعاتها (سالبة) − مصاريف الليرة */
+    const isSyp = (c) => String(c||'').toLowerCase() === 'syp';
+    S.sypExpected = Math.round(invToday.filter(i => isSyp(i.currency) && !String(i.sale_type||'').includes('آجل')).reduce((s,i)=>s+num(i.syp_total),0)
+      - expAll.filter(e => isToday(e) && isSyp(e.currency) && !e.is_general).reduce((s,e)=>s+num(e.amount),0));
     _dcData = { box, S, warn, branchKey: branch.key, branchName: branch.name };
 
     renderDailyCloseModal();
@@ -10906,6 +10910,18 @@ async function openDailyClose() {
 
 /* (POS-D05 · P22) تاريخ ترويسة التقفيل من ساعة الخادم — نفس close_date المحفوظ (قبل: ساعة الجهاز ⇒ ممكن يبيّن يوم غير اللي بيتخزّن) */
 function _dcDateLabel() { try { return new Date(_srvToday() + 'T00:00:00').toLocaleDateString('ar-EG'); } catch (_) { return String(_srvToday()); } }
+/* (ACC-D14 · seq 2077) عدّ الليرة + الدولار ⇒ المعدود بالدولار بسعر الإدارة اليوم (التقفيل بيتحوّل دولار) */
+function dcCloseRate() { return (window.GMTFx && GMTFx.rate()) || Number(window.GMT_DEFAULT_RATE) || 0; }
+function dcFromParts() {
+  const syp = Number((document.getElementById('dc-count-syp') || {}).value) || 0;
+  const usd = Number((document.getElementById('dc-count-usd') || {}).value) || 0;
+  const rate = dcCloseRate();
+  const sypUsd = rate > 0 ? syp / rate : 0;
+  const lab = document.querySelector('[data-dc-syp-usd]');
+  if (lab) lab.textContent = syp > 0 ? ('الليرة المعدودة ≈ ' + sypUsd.toFixed(2) + ' $') : '';
+  const el = document.getElementById('dc-counted');
+  if (el) { el.value = (syp > 0 || usd > 0) ? (usd + sypUsd).toFixed(2) : ''; dcUpdateVariance(); }
+}
 function renderDailyCloseModal() {
   const { box, S } = _dcData;
   /* (POS-D05 · F7 «مطابقة بسند القبض») GMTCash.expected = المقبوض + التحصيلات − المُرحّل − مصاريف الصندوق: البطاقة كانت تنسى «التحصيلات» فما بتجمع. كلّ الأرقام من GMTCash نفسه (مصدر واحد) */
@@ -10949,7 +10965,17 @@ var _gmtM_SH_D04w_5 = GMTModal.open({ bare: true, dismissible: false, id: 'daily
           <div style="display:flex;justify-content:space-between;padding:7px 0 0;border-top:1px dashed #cbd5e1;margin-top:5px;font-size:15px;"><span style="font-weight:900;">المتوقّع بالدرج</span><b style="color:#0f766e;">${f(box.expected)}</b></div>
         </div>
         ${_dcNotes}
-        <label style="font-size:13px;font-weight:800;color:#0f172a;display:block;margin-bottom:6px;">الكاش المعدود فعلياً</label>
+        <div data-dc-syp style="border:1.5px solid #e2e8f0;border-radius:12px;padding:10px;margin-bottom:10px;background:#f8fafc;">
+          <div style="font-size:13px;font-weight:900;color:#0f172a;margin-bottom:6px;">عُدّ الدرج بالعملتين</div>
+          <div style="display:flex;gap:8px;">
+            <label style="flex:1;font-size:12px;font-weight:800;color:#334155;">S.P ليرة
+              <input id="dc-count-syp" type="number" step="1" min="0" inputmode="numeric" placeholder="0" oninput="dcFromParts()" style="width:100%;padding:11px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:16px;font-weight:800;font-family:inherit;text-align:center;"></label>
+            <label style="flex:1;font-size:12px;font-weight:800;color:#334155;">$ دولار
+              <input id="dc-count-usd" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0" oninput="dcFromParts()" style="width:100%;padding:11px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:16px;font-weight:800;font-family:inherit;text-align:center;"></label>
+          </div>
+          <div style="font-size:11px;color:#526077;margin-top:6px;">الليرة المتوقّعة من مبيعات اليوم: <b data-dc-syp-exp>${(Number(S.sypExpected)||0).toLocaleString('en-US')} S.P</b> · <span data-dc-syp-usd></span></div>
+        </div>
+        <label style="font-size:13px;font-weight:800;color:#0f172a;display:block;margin-bottom:6px;">الكاش المعدود فعلياً (بالدولار)</label>
         <input id="dc-counted" type="number" step="0.01" inputmode="decimal" placeholder="عُدّ الدرج وأدخل المبلغ" oninput="dcUpdateVariance()"
                style="width:100%;padding:13px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:16px;font-weight:800;font-family:inherit;text-align:center;">
         <div id="dc-variance" style="text-align:center;margin:12px 0;font-size:15px;font-weight:900;color:#5b6472;">— أدخل الكاش المعدود —</div>
@@ -10994,6 +11020,10 @@ async function saveDailyClose() {
     close_date: _srvToday(),
     cash_received: box.cashReceived, transferred: box.transferred, cash_expenses: box.cashExpenses,
     expected_cash: box.expected, counted_cash: counted, variance: +(counted - box.expected).toFixed(2),
+    counted_syp: Number((document.getElementById('dc-count-syp') || {}).value) || null,
+    counted_usd: (document.getElementById('dc-count-usd') || {}).value === '' ? null : Number(document.getElementById('dc-count-usd').value),
+    close_rate: (Number((document.getElementById('dc-count-syp') || {}).value) > 0) ? dcCloseRate() : null,
+    expected_syp: Number(S.sypExpected) || null,
     sales_total: S.salesTotal, invoices_count: S.invCount, cash_sales: S.cashSales, credit_sales: S.creditSales,
     refunds_total: S.refunds, discounts_total: S.discounts, coupons_total: S.coupons,
     commissions_total: S.commissions, expenses_total: S.expenses,
@@ -11048,7 +11078,7 @@ function printDailyClose(p) {
     </table><hr>
     <table>
       ${row('المقبوض فعلياً', f(p.cash_received))}${(p.collected || 0) > 0.004 ? row('+ تحصيلات (سندات قبض)', f(p.collected)) : ''}${row('− المُرحّل', f(p.transferred))}${row('− مصاريف الصندوق', f(p.cash_expenses))}
-      ${row('المتوقّع بالدرج', f(p.expected_cash), true)}${row('الكاش المعدود', f(p.counted_cash), true)}
+      ${row('المتوقّع بالدرج', f(p.expected_cash), true)}${row('الكاش المعدود', f(p.counted_cash), true)}${Number(p.counted_syp) > 0 ? row('منها ليرة معدودة', Number(p.counted_syp).toLocaleString('en-US') + ' S.P') : ''}
       ${row('الفرق', vTxt, true)}
     </table><hr>
     <div class="sub">${p.closed_by ? 'أغلقه: ' + p.closed_by + ' · ' : ''}${new Date().toLocaleString('ar-EG')}</div>
