@@ -1296,7 +1296,7 @@ window.GMT_FEATURES = [
 <script src="gmt-lazylib.js?v=20261212a97b" defer></script>
 <script src="gmt-scanbasket.js?v=20261219a1" defer></script>
 <script src="gmt-basketfile.js?v=20261219a1" defer></script>
-<script src="gmt-basketrecv.js?v=20261219a1" defer></script>
+<script src="gmt-basketrecv.js?v=20261220a1" defer></script>
 <script src="gmt-custledger.js?v=20261220a1"></script>
 <script src="gmt-quotes.js?v=20261207a56"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
@@ -5579,13 +5579,13 @@ async function _pushGo(go, q) {
     else if (go === 'orders') { if (typeof setOrderMode === 'function') setOrderMode('existing'); }
     /* (TASK-B0551 · A0587 «جهاز المستودع») بطاقتا الجرد والملصقات تفتحان هنا مباشرةً */
     else if (go === 'count') { if (typeof openStockCount === 'function') openStockCount(); }
-    else if (go === 'basket') { if (window.GMTBasketRecv) GMTBasketRecv.open({ target: 'pos' }); }
+    else if (go === 'basket') { if (window.GMTBasketRecv) GMTBasketRecv.open({ target: 'pos', purpose: window._pushGoAs || '' }); }
     else if (go === 'barcodes') { if (typeof openBarcodeModal === 'function') openBarcodeModal(); }
   } catch (e) { console.warn('[push] go:', e && e.message); }
 }
 (function () {
   const m = location.search.match(/[?&]go=(incoming|offers|prices|orders|count|barcodes|basket)/); let go = m && m[1], q = null;
-  try { q = new URLSearchParams(location.search).get('q'); } catch (_) {}
+  try { q = new URLSearchParams(location.search).get('q'); window._pushGoAs = new URLSearchParams(location.search).get('as') || ''; } catch (_) {}
   if (go) { let n = 0; const t = setInterval(() => { n++;
     const ready = typeof currentUser !== 'undefined' && currentUser && typeof branch !== 'undefined' && branch && branch.key && typeof allProducts !== 'undefined' && allProducts.length;
     if (ready) { clearInterval(t); try { history.replaceState(null, '', location.pathname); } catch (_) {} _pushGo(go, q); } else if (n > 120) clearInterval(t); }, 500); }
@@ -5626,6 +5626,25 @@ function printByProfile() {
 window.getPrinterProfile = getPrinterProfile; window.setPrinterProfile = setPrinterProfile; window.printByProfile = printByProfile;
 document.addEventListener('DOMContentLoaded', () => { const sel = document.getElementById('printer-profile'); if (sel) sel.value = getPrinterProfile(); });
 
+/* (seq 2089 «منربط المرتجع») مرتجع من جهاز الجرد/سلّة المسح: نفس شاشة المرتجع على الفاتورة الأصلية — «جزئي» ومعبّاية بكمّيات السلّة
+   (مسقوفة بكمّية كلّ سطر بالفاتورة) · الكاشير بيراجع ويأكّد متل أيّ مرتجع — ولا مسار مال/مخزون جديد */
+window.posStartBasketReturn = async function (invId, want) {
+  try {
+    if (!allHistoryInvoices.find(i => String(i.id) === String(invId))) {
+      const r = await sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/invoices?id=eq.' + encodeURIComponent(invId) + '&select=*', { headers: sbHeaders() }, 8000);
+      const d = r.ok ? await r.json() : []; if (d && d[0]) allHistoryInvoices.push(d[0]);
+    }
+    await startRefundFromHistory(invId);
+    if (!refundInvoice || String(refundInvoice.id) !== String(invId) || !Array.isArray(refundItems)) return false;
+    setRefundType('partial');
+    const left = Object.assign({}, want || {});
+    refundItems.forEach(it => { const iid = it.id || it.product_id, pid = String(it.product_id || ''); const q = Math.max(0, Math.min(Number(it.qty) || 0, Number(left[pid]) || 0)); refundSelections[iid] = q; if (pid) left[pid] = (Number(left[pid]) || 0) - q; });
+    renderRefundItemsList(); updateRefundSummary();
+    const miss = Object.keys(left).filter(k => Number(left[k]) > 0).length;
+    showToast('↩️ المرتجع معبّى من السلّة — راجعه وأكّد' + (miss ? ' · ' + miss + ' صنف مو بهالفاتورة' : ''), 'ok');
+    return true;
+  } catch (e) { showToast('تعذّر فتح المرتجع: ' + e.message, 'err'); return false; }
+};
 async function startRefundFromHistory(invId) {
   /* (٧ ط) كانت نافذة «تفاصيل الفاتورة» تبقى مفتوحةً فوق شاشة المرتجع ⇒ يضغط «↩ مرتجع» ولا يرى شيئاً */
   try { closeInvDetailModal(); } catch (_) {}

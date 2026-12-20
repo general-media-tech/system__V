@@ -4,7 +4,8 @@
      • جرد  ⇒ يُرسَل كطلب مراجعة بـ stock_counts (المخزون ما يتغيّر قبل الاعتماد — نفس مسار العدّ الدوّار)
      • نقل  ⇒ يفتح أداة النقل معبّأة (المصدر = فرع الجهاز · الكمية مسقوفة برصيد المصدر) والإدارة تختار الوجهة وتحفظ
      • بيع  ⇒ بنقطة البيع: يعبّئ السلّة (مسقوفة برصيد الفرع) — يُفتح من نقطة البيع نفسها
-     • صيانة/إيداع/مرتجعات/نواقص ⇒ لا أداة وجهة لها بعد: قائمة مقارنة قابلة للتصدير (انظر الدراسة)
+     • مرتجعات ⇒ بنقطة البيع: فواتير المبيع يلي فيها القطع ⇐ تختار ⇐ مرتجع نقطة البيع نفسه «جزئي» معبّى (seq 2089)
+     • صيانة/إيداع/نواقص ⇒ لا أداة وجهة لها بعد: قائمة مقارنة قابلة للتصدير (انظر الدراسة)
    للأدمن فقط بالمخزون (يرى كلّ الفروع/الفرق) · بنقطة البيع لأيّ موظّف بلا أعمدة الفرق.
      GMTBasketRecv.open({ target:'inventory'|'pos' })
    ═════════════════════════════════════════════════════════════════ */
@@ -45,6 +46,10 @@
     });
     return { rows: rows, unknown: unknown };
   }
+  async function getJ(path) {
+    var M = creds(), r = await fetch(M.url + '/rest/v1/' + path, { headers: { apikey: M.key, Authorization: 'Bearer ' + M.key } });
+    if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
+  }
   function fromBasket() {
     var B = g.GMTBasket; if (!B) return null; var items = B.items();
     return items.length ? { meta: B.meta(), items: items.map(function (i) { return { barcode: i.barcode, qty: i.qty, note: i.note || '', unknown: !!i.unknown }; }), errors: [] } : null;
@@ -81,13 +86,15 @@
         if (S.purpose === 'count') act += '<button class="btn btn-primary" data-r="act-count">إرسال كجرد للمراجعة</button>';
         else if (S.purpose === 'transfer') act += '<label>الوجهة <select data-r="to" class="form-select"><option value="">— اختر —</option>' + brs.filter(function (b) { return b.key !== S.branch; }).map(function (b) { return '<option value="' + esc(b.key) + '">' + esc(b.name) + '</option>'; }).join('') + '</select></label> <button class="btn btn-primary" data-r="act-transfer">افتح بفاتورة نقل</button>';
         else if (S.purpose === 'sale') act += '<span style="color:#5b6472">البيع من نقطة البيع: افتحها واختر «استقبال سلّة جهاز».</span>';
+        else if (S.purpose === 'return') act += '<span style="color:#5b6472">المرتجع من نقطة البيع (على فاتورة المبيع نفسها): افتحها واختر «استقبال سلّة جهاز».</span>';
         else act += '<span style="color:#5b6472">لا أداة وجهة لهذا الغرض بعد — صدّر القائمة وتابعها يدوياً.</span>';
       } else {
         if (S.purpose === 'sale') act += '<button class="btn btn-primary" data-r="act-sale">أضف للسلّة</button>';
-        else act += '<span style="color:#5b6472">نقطة البيع تستقبل غرض «بيع» فقط.</span>';
+        else if (S.purpose === 'return') act += '<button class="btn btn-primary" data-r="act-return">↩️ دوّر على فاتورة المبيع وارجع عليها</button>';
+        else act += '<span style="color:#5b6472">نقطة البيع تستقبل «بيع» و«مرتجعات» بس.</span>';
       }
       act += ' <button class="btn btn-ghost" data-r="exp">تصدير إكسل</button>';
-      body.innerHTML = h + '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:end">' + act + '</div><div data-r="msg" style="margin-top:8px;font-weight:800"></div>';
+      body.innerHTML = h + '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:end">' + act + '</div><div data-r="msg" style="margin-top:8px;font-weight:800"></div><div data-r="retlist"></div>';
     }
     function say(t, bad) { var e = body.querySelector('[data-r="msg"]'); if (e) e.innerHTML = '<span style="color:' + (bad ? '#b91c1c' : '#15803d') + '">' + esc(t) + '</span>'; }
     function load(d) { S.data = d; S.purpose = (d.meta && F().PURPOSES[d.meta.purpose]) ? d.meta.purpose : 'count'; S.branch = (d.meta && d.meta.branch && brs.some(function (b) { return b.key === d.meta.branch; })) ? d.meta.branch : (target === 'pos' && g.branch ? g.branch.key : ''); draw(); }
@@ -100,6 +107,8 @@
       else if (r === 'act-count') await actCount(b);
       else if (r === 'act-transfer') actTransfer();
       else if (r === 'act-sale') actSale();
+      else if (r === 'act-return') await actReturn(b);
+      else if (r === 'ret-pick') { if (typeof g.posStartBasketReturn !== 'function') { say('نقطة البيع غير جاهزة', true); return; } var want = S._want || {}; m.close(); g.posStartBasketReturn(b.getAttribute('data-inv'), want); }
     });
     body.addEventListener('change', async function (e) {
       var t = e.target, r = t.getAttribute && t.getAttribute('data-r');
@@ -145,6 +154,36 @@
       try { renderStSelectedList(); recalcStSummary(); stSaveDraft(); } catch (_) {}
       m.close(); toast('✅ أُضيف ' + added + ' صنف لفاتورة النقل' + (capped ? ' · ' + capped + ' كمياتها خُفّضت لرصيد المصدر' : '') + (none ? ' · ' + none + ' بلا رصيد بالمصدر' : '') + (cmp.unknown.length ? ' · ' + cmp.unknown.length + ' غير معروف تُرك' : '') + ' — راجع الكميات ثمّ احفظ', 'ok');
     }
+    /* (seq 2089 «منربط المرتجع») مرتجع من جهاز الجرد = مرتجع نقطة البيع نفسه على فاتورة المبيع الأصلية:
+       نلاقي فواتير المبيع يلي فيها هالقطع ⇐ تختار وحدة ⇐ شاشة المرتجع بتنفتح «جزئي» ومعبّاية (مسقوفة بكمّية الفاتورة) — ولا مسار مال/مخزون جديد */
+    async function actReturn(btn) {
+      var cmp = compare(S.data, S.branch || ''), want = {};
+      cmp.rows.forEach(function (r) { want[String(r.p.id)] = (want[String(r.p.id)] || 0) + (Number(r.dev) || 0); });
+      var ids = Object.keys(want), box = body.querySelector('[data-r="retlist"]');
+      if (!ids.length) { say('ما في ولا صنف معروف بالسلّة', true); return; }
+      btn.disabled = true; say('جارٍ البحث عن فواتير المبيع…');
+      try {
+        var lines = await getJ('invoice_items?product_id=in.(' + ids.join(',') + ')&select=invoice_id,product_id,qty&order=created_at.desc&limit=600');
+        var byInv = {}; (lines || []).forEach(function (l) { var k = String(l.invoice_id); (byInv[k] = byInv[k] || []).push(l); });
+        var invIds = Object.keys(byInv).slice(0, 120);
+        var invs = invIds.length ? await getJ('invoices?id=in.(' + invIds.join(',') + ')&select=id,inv_number,customer_name,created_at,total,sale_type,is_refund,branch_key&order=created_at.desc') : [];
+        invs = (invs || []).filter(function (v) { return !(v.is_refund || Number(v.total) < 0 || String(v.sale_type || '').indexOf('مرتجع') >= 0); });
+        var rows = invs.map(function (v) {
+          var got = {}, pcs = 0; (byInv[String(v.id)] || []).forEach(function (l) { var pid = String(l.product_id); var q = Math.min(Number(l.qty) || 0, (want[pid] || 0) - (got[pid] || 0)); if (q > 0) { got[pid] = (got[pid] || 0) + q; pcs += q; } });
+          return { v: v, kinds: Object.keys(got).length, pcs: pcs };
+        }).filter(function (x) { return x.pcs > 0; }).sort(function (a, b) { return b.kinds - a.kinds || String(b.v.created_at).localeCompare(String(a.v.created_at)); }).slice(0, 15);
+        S._want = want;
+        if (!rows.length) { say('ما لقيت فاتورة مبيع فيها هالقطع — المرتجع لازم يكون على فاتورته', true); box.innerHTML = ''; return; }
+        say('اختار فاتورة المبيع (الأكتر تطابقاً أوّلاً):');
+        box.innerHTML = '<div style="display:grid;gap:6px;margin-top:6px">' + rows.map(function (x) {
+          var v = x.v, d = String(v.created_at || '').slice(0, 10);
+          return '<button type="button" data-r="ret-pick" data-inv="' + esc(v.id) + '" style="text-align:right;padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-family:inherit;cursor:pointer">' +
+            '<b>فاتورة #' + esc(v.inv_number || v.id) + '</b> · ' + esc(v.customer_name || 'زبون نقدي') + ' · ' + esc(d) +
+            '<div style="font-size:12px;color:#5b6472">فيها ' + x.kinds + ' من ' + ids.length + ' صنف · ' + x.pcs + ' قطعة بترجع · الإجمالي $' + (Number(v.total) || 0).toFixed(2) + '</div></button>';
+        }).join('') + '</div>';
+      } catch (e) { say('تعذّر البحث: ' + e.message, true); }
+      finally { btn.disabled = false; }
+    }
     function actSale() {
       if (typeof cart === 'undefined' || !g.branch) { say('نقطة البيع غير جاهزة', true); return; }
       var cmp = compare(S.data, g.branch.key), added = 0, capped = 0, none = 0;
@@ -158,6 +197,8 @@
       m.close(); toast('✅ أُضيف ' + added + ' صنف للسلّة' + (capped ? ' · ' + capped + ' خُفّضت لرصيد الفرع' : '') + (none ? ' · ' + none + ' بلا رصيد' : '') + (cmp.unknown.length ? ' · ' + cmp.unknown.length + ' غير معروف تُرك' : ''), 'ok');
     }
     draw();
+    /* (seq 2089) جاي من «↩️ مرتجع» بالسلّة ⇒ سلّة هذا الجهاز بغرض المرتجع مباشرة */
+    if (opts.purpose && F().PURPOSES[opts.purpose]) { var _d = fromBasket(); if (_d) { load(_d); S.purpose = opts.purpose; draw(); } }
     return m;
   }
   g.GMTBasketRecv = { open: open, compare: compare };

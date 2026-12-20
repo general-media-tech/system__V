@@ -140,9 +140,10 @@
         submit: '<button type="button" data-act="submit" class="red">📤 إرسال للإدارة للمراجعة</button>',
         count: adm ? '<a href="inventory.html?basket=1" style="text-decoration:none"><button type="button" style="width:100%">🧮 قارن مع المخزون وأنشئ تسوية</button></a>' : '',
         transfer: adm ? '<a href="inventory.html?transfer=1&basket=1" style="text-decoration:none"><button type="button" style="width:100%">🔁 حوّل لفاتورة نقل</button></a>' : '',
-        sale: adm ? '<a href="pos.html?go=basket" style="text-decoration:none"><button type="button" style="width:100%">🧾 حوّل لفاتورة مبيع</button></a>' : ''
+        sale: adm ? '<a href="pos.html?go=basket" style="text-decoration:none"><button type="button" style="width:100%">🧾 حوّل لفاتورة مبيع</button></a>' : '',
+        ret: adm ? '<a href="pos.html?go=basket&as=return" style="text-decoration:none"><button type="button" style="width:100%">↩️ مرتجع على فاتورة المبيع</button></a>' : ''
       };
-      var ORD = { count: ['count', 'submit', 'export', 'save'], transfer: ['transfer', 'export', 'save'], sale: ['sale', 'export', 'save'] }[m.purpose] || ['export', 'save', 'submit'];
+      var ORD = { count: ['count', 'submit', 'export', 'save'], transfer: ['transfer', 'export', 'save'], sale: ['sale', 'export', 'save'], 'return': ['ret', 'export', 'save'] }[m.purpose] || ['export', 'save', 'submit'];
       var rest = ['export', 'save', 'submit', 'count', 'transfer', 'sale'].filter(function (k) { return ORD.indexOf(k) < 0; });
       if (m.purpose !== 'count') rest = rest.filter(function (k) { return k !== 'submit'; });
       box.innerHTML = '<div style="font-weight:900;margin-bottom:6px">' + (m.purpose ? 'الغرض: ' + esc(F.PURPOSES[m.purpose]) + ' · ' : '') + B.items().length + ' صنف — شو بدّك تعمل فيها؟</div>' +

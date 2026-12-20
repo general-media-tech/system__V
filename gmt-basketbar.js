@@ -213,7 +213,7 @@
     var sc = doc.createElement('script'); sc.src = 'gmt-labels.js?v=' + (g.GMT_VER || '20261215b206'); sc.onload = go; sc.onerror = function () { toast('تعذّر تحميل أداة الملصقات'); }; doc.head.appendChild(sc);
   }
   /* الوجهات: بتفتح الأداة والسلّة نفسها بتنقرا هناك (نفس الجهاز) */
-  var DEST = { count: ['inventory.html?basket=1', '📊 جرد/مقارنة مع المخزون'], transfer: ['inventory.html?transfer=1&basket=1', '🚚 فاتورة نقل'], sale: ['pos.html?go=basket', '🛒 سلّة البيع'], device: ['مستودع.html#quick', '⚡ جهاز الجرد (إرسال جرد للإدارة)'] };
+  var DEST = { count: ['inventory.html?basket=1', '📊 جرد/مقارنة مع المخزون'], transfer: ['inventory.html?transfer=1&basket=1', '🚚 فاتورة نقل'], sale: ['pos.html?go=basket', '🛒 سلّة البيع'], ret: ['pos.html?go=basket&as=return', '↩️ مرتجع'], device: ['مستودع.html#quick', '⚡ جهاز الجرد (إرسال جرد للإدارة)'] };
   /* (seq 2070) بالآخر: «شو بدّك تعمل فيها؟» — الإجراء المناسب للغرض أوّلاً */
   var ACT = {
     export: ['⬇️ تصدير إكسل', 'ملف بالباركود والعدد والملاحظات'],
@@ -221,15 +221,16 @@
     device: ['📤 إرسال جرد للإدارة', 'جهاز الجرد: بينبعت للمراجعة'],
     transfer: ['🚚 إنشاء نقل', 'فاتورة نقل بين الفروع معبّاية بالسلّة'],
     sale: ['🛒 مبيع', 'سلّة البيع بنقطة البيع'],
+    ret: ['↩️ مرتجع على فاتورته', 'نقطة البيع: بتختار فاتورة المبيع ⇐ المرتجع معبّى بالسلّة'],
     save: ['💾 حفظ لكمّل بعدين', 'بتلاقيها بـ📂 سلالي'],
     wa: ['💬 واتساب', 'القائمة كنصّ'], labels: ['🏷️ ملصقات', 'طباعة باركود بالكمّيات']
   };
-  var ORDER = { count: ['count', 'device', 'export', 'save'], transfer: ['transfer', 'export', 'save'], sale: ['sale', 'export', 'save'], 'return': ['export', 'save', 'wa'], shortage: ['export', 'wa', 'save'], maintenance: ['export', 'wa', 'save'], deposit: ['export', 'save', 'wa'] };
+  var ORDER = { count: ['count', 'device', 'export', 'save'], transfer: ['transfer', 'export', 'save'], sale: ['sale', 'export', 'save'], 'return': ['ret', 'export', 'save', 'wa'], shortage: ['export', 'wa', 'save'], maintenance: ['export', 'wa', 'save'], deposit: ['export', 'save', 'wa'] };
   function actionsView() {
     var B = g.GMTBasket; if (!B.count()) { say('السلّة فاضية — امسح أوّلاً', 'warn'); return; }
     hideQty(); view = 'actions'; var m = B.meta(), first = ORDER[m.purpose] || ['export', 'count', 'transfer', 'sale'];
-    var all = first.concat(Object.keys(ACT).filter(function (k) { return first.indexOf(k) < 0; }));
-    var href = { count: DEST.count[0], device: DEST.device[0], transfer: DEST.transfer[0], sale: DEST.sale[0] };
+    var all = first.concat(Object.keys(ACT).filter(function (k) { return first.indexOf(k) < 0 && (k !== 'ret' || m.purpose === 'return'); }));
+    var href = { count: DEST.count[0], device: DEST.device[0], transfer: DEST.transfer[0], sale: DEST.sale[0], ret: DEST.ret[0] };
     ov.querySelector('[data-bb-list]').innerHTML = '<button type="button" data-bb-back style="' + WB + '">→ رجوع للسلّة</button>' +
       '<div style="margin:8px 0 4px;font-weight:900">' + (m.purpose ? 'الغرض: ' + PURPOSES[m.purpose] + ' · ' : '') + B.items().length + ' صنف · ' + B.count() + ' قطعة</div>' +
       all.map(function (k, n) {
