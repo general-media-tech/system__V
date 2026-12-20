@@ -79,10 +79,11 @@
   }
   /* الحركة: من آخر قراءتين **خام** (مو المقرّبة) — صعود/نزول/استقرار */
   function moveOf(rows) {
-    var r = (rows || []).filter(function (x) { return x.raw != null && x.status !== 'error'; });
-    if (r.length < 2) return { dir: 0, last: r[0] ? Number(r[0].raw) : null, prev: null, pct: 0 };
+    /* seq 2111: «سعر السوق» = قراءات الموقع الحقيقية فقط — الرقم اللي المالك كتبه يدوياً ما بيحلّ محلّ سعر السوق */
+    var r = (rows || []).filter(function (x) { return x.raw != null && x.status !== 'error' && x.source !== 'manual'; });
+    if (r.length < 2) return { dir: 0, last: r[0] ? Number(r[0].raw) : null, prev: null, pct: 0, at: r[0] ? r[0].fetched_at : null, city: r[0] ? (r[0].market || '') : '' };
     var a = Number(r[0].raw), b = Number(r[1].raw);
-    return { dir: a > b ? 1 : a < b ? -1 : 0, last: a, prev: b, city: r[0].market || '', pct: b ? Math.round((a - b) / b * 10000) / 100 : 0 };
+    return { dir: a > b ? 1 : a < b ? -1 : 0, last: a, prev: b, city: r[0].market || '', at: r[0].fetched_at, pct: b ? Math.round((a - b) / b * 10000) / 100 : 0 };
   }
   function arrow(d) { return d > 0 ? '<b style="color:#D5001C">▲ صعود</b>' : d < 0 ? '<b style="color:#166534">▼ نزول</b>' : '<b style="color:#64748b">● استقرار</b>'; }
   async function cfg() { try { var r = await call('gmt_settings?select=value&key=eq.fx_cfg'); return JSON.parse((r && r[0] && r[0].value) || '{}'); } catch (_) { return {}; } }
@@ -175,7 +176,7 @@
     return '<div data-fx-panel style="direction:rtl">' +
       '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">' +
         '<div style="' + BOX + ';background:#0f1219;color:#fff;border-bottom:3px solid #D5001C"><div style="font-size:11px;opacity:.8">المعتمد بالنظام</div><div data-fx-rate style="font-size:22px;font-weight:900">1$ = ' + esc(state.rate || '—') + '</div></div>' +
-        '<div style="' + BOX + ';background:#f1f5f9;color:#0f1219"><div style="font-size:11px;color:#64748b">آخر سعر سوق' + (mv.city ? ' · ' + esc(cityOf(mv.city)) : '') + '</div><div data-fx-raw style="font-size:20px;font-weight:900">' + esc(mv.last != null ? mv.last : '—') + '</div><div style="font-size:11px">' + arrow(mv.dir) + (mv.prev != null ? ' <span dir="ltr">' + (mv.pct > 0 ? '+' : '') + mv.pct + '%</span>' : '') + '</div></div>' +
+        '<div style="' + BOX + ';background:#f1f5f9;color:#0f1219"><div style="font-size:11px;color:#64748b">آخر سعر سوق حقيقي' + (mv.city ? ' · ' + esc(cityOf(mv.city)) : '') + (mv.at ? ' · ' + esc(new Date(new Date(mv.at).getTime() + 3 * 3600e3).toISOString().slice(5, 16).replace('T', ' ')) : '') + '</div><div data-fx-raw style="font-size:20px;font-weight:900">' + esc(mv.last != null ? mv.last : '—') + '</div><div style="font-size:11px">' + arrow(mv.dir) + (mv.prev != null ? ' <span dir="ltr">' + (mv.pct > 0 ? '+' : '') + mv.pct + '%</span>' : '') + '</div></div>' +
         '<div style="' + BOX + ';background:#fff;border:2px dashed ' + (p ? '#f59e0b' : '#cbd5e1') + '"><div style="font-size:11px;color:#64748b">المقترح (الآلي لأعلى لأقرب ٥ · اليدوي كما كتبته)</div><div style="font-size:20px;font-weight:900;color:' + (p ? '#b45309' : '#64748b') + '">' + esc(p ? p.proposed : '—') + '</div><div style="font-size:11px;color:#64748b">' + (p ? 'بانتظار قرارك' : 'لا شي معلّق') + '</div></div></div>' +
       '<div style="font-size:11px;color:#64748b;margin-top:6px">اعتمده ' + esc(state.by || '—') + ' · ' + esc(when(state.at)) + ' · المزامنة القادمة: <b data-fx-next>' + esc(nextSync(c)) + '</b> · المصدر: SP-Today — <span data-fx-conn>' + connTxt(sync) + '</span></div>' +
       (p ? '<div data-fx-pending style="margin-top:10px;padding:10px;border:2px solid #f59e0b;background:#fffbeb;border-radius:12px">' +
@@ -238,11 +239,15 @@
     catch (e) { toast('تعذّر: ' + e.message, 'error'); }
     await refresh();
   }
+  var _pt = null;
   async function openPanel() {
     if (!isAdmin()) { toast('للإدارة فقط', 'warn'); return; }
     if (!g.GMTModal) { toast('مكوّن النوافذ ما تحمّل', 'error'); return; }
-    M = g.GMTModal.open({ title: '💵 الليرة الآن', body: '<div style="padding:16px;color:#64748b">جارٍ التحميل…</div>', size: 'md', id: 'gmt-fx-panel', onClose: function () { M = null; }, footer: [{ text: 'إغلاق', kind: 'ghost' }] });
+    M = g.GMTModal.open({ title: '💵 الليرة الآن', body: '<div style="padding:16px;color:#64748b">جارٍ التحميل…</div>', size: 'md', id: 'gmt-fx-panel', onClose: function () { M = null; if (_pt) { clearInterval(_pt); _pt = null; } }, footer: [{ text: 'إغلاق', kind: 'ghost' }] });
     M.el.setAttribute('data-gmt-modal', 'static');
+    /* seq 2111: الشاشة بتتحدّث لحالها كلّ دقيقة وهي مفتوحة (قراءة من القاعدة بس — ولا طلب لـSP-Today) ما لم يكن المستخدم عم يكتب */
+    if (_pt) clearInterval(_pt);
+    _pt = setInterval(function () { if (!M || doc.visibilityState !== 'visible') return; var ae = doc.activeElement; if (ae && M.body.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return; refresh().catch(function () {}); }, 60000);
     M.body.addEventListener('click', async function (e) {
       var t = e.target.closest('button'); if (!t) return;
       if (t.hasAttribute('data-fx-approve')) {

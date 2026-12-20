@@ -61,7 +61,7 @@
       }
       _sg.code = r.code; _sg.phone = phone; _sg.name = name;
       _sg.msg = 'مرحباً' + (name ? ' ' + name : '') + '،\nشكراً لمشاركتك الستوري 🙏 هذا كوبون الخصم الخاص بك على متجر GMT: ' + r.code +
-        (r.discount_value ? ' (' + money(r.discount_type, Number(r.discount_value)) + ')' : '') + '\nالكوبون مضاف إلى حسابك ويعمل برقمك فقط.' +
+        (r.discount_value ? ' (' + money(r.discount_type, Number(r.discount_value)) + ')' : '') + '\nلاستخدامه: ادخل إلى المتجر ' + (global.location ? global.location.origin + '/store.html' : '') + ' وسجّل الدخول بالاسم ورقم الهاتف نفسه، وفعّل الإشعارات؛ تجد الكوبون في حسابك ويعمل برقمك فقط.' +
         (r.expires_at ? '\nصالح حتى ' + day(r.expires_at) + '.' : '');
       if (out) out.innerHTML = '<div class="ac-cp" data-sg-done><div class="v">' + esc(r.discount_value ? money(r.discount_type, Number(r.discount_value)) : '🎁') + '</div><div class="m">انعمل الكوبون: <code>' + esc(r.code) + '</code>' +
         (r.registered ? '<br>بينضاف لحسابه + إشعار' : '<br>الزبون لسّا مو مسجّل بالمتجر — الكوبون بيستنّاه لمّا يسجّل برقمه') + '</div></div>' +
