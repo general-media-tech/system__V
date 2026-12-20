@@ -733,6 +733,7 @@ class H(BaseHTTPRequestHandler):
                     return self.reply(409, {'code': '23505', 'message': 'duplicate key value violates unique constraint "%s_pkey"' % t})
                 if 'id' not in r: r['id'] = str(uuid.uuid4()) if t == 'products' else next(SEQ)
                 r.setdefault('created_at','2026-10-07T00:00:00Z')
+                if t in ('gmt_buy_plans', 'gmt_buy_plan_items'): r.setdefault('voided', False)   # كالقاعدة الحيّة: voided NOT NULL default false
                 if t == 'gmt_eu_parcels': r['created_at'] = __import__('datetime').datetime.utcnow().isoformat() + '+00:00'; r.pop('eur_total', None); r.setdefault('status', 'bought'); _eu_fix(r)
                 tbl(t).append(r); out.append(r)
             if t == 'products': _transit_fix({str(x.get('id')) for x in out})
