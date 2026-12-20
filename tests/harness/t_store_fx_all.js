@@ -66,6 +66,10 @@ const GUEST = `try{ if(!sessionStorage.__g){sessionStorage.__g=1; localStorage.c
   const card2 = await pg.evaluate(() => (document.querySelector('[data-pkg]') || {}).innerText || '');
   ok(/\$\s?300/.test(card2) && !/S\.P/.test(card2), 'بطاقة الباقة رجعت $: ' + card2.replace(/\s+/g, ' ').slice(0, 70));
   ok(await pg.evaluate(() => offerDescText('السعر: 300 $ بدل 525 $') === 'السعر: 300 $ بدل 525 $'), 'وصف العرض بالدولار يبقى نصّه كما هو');
+  /* seq 2118: سعر كلّ منتج داخل نافذة الباقة بالدولار بقاعدة ٩٩ (400 ⇒ 399.99) — سعر الباقة نفسه 300.00 */
+  await pg.evaluate(() => { const id = (store.packages[0] || {}).id; if (id) openPackageDetail(id); }); await pg.waitForTimeout(900);
+  const pm = await pg.evaluate(() => (document.getElementById('package-modal') || document.body).innerText.replace(/\s+/g, ' '));
+  ok(/399\.99/.test(pm) && /124\.99|125\.00/.test(pm) && /300\.00/.test(pm), 'داخل الباقة: منتج أ 399.99 (٩٩) وسعر الباقة 300.00: ' + (pm.match(/\$\s?[\d.,]+/g) || []).slice(0, 8).join(' '));
   await o.browser.close();
   console.log(`\nt_store_fx_all: ${pass} ✔ / ${fails} ✘`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
