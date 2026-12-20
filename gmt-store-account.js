@@ -59,9 +59,7 @@
   }
   function act(a, b) {
     if (a === 'close') return close();
-    if (a === 'sg-give') return staffGive(false);
-    if (a === 'sg-wa') return staffWa();
-    if (a === 'sg-cust') return story();
+    if (/^sg-/.test(a)) { if (a === 'sg-cust') return story(); if (global.GMTStoryStaff) return global.GMTStoryStaff.act(a); return; }
     if (a === 'reg') { close(); if (global.GMTStoreOnboard) global.GMTStoreOnboard.open(); return; }
     if (a === 'use') return useCoupon(b.getAttribute('data-code'));
     if (a === 'ref') { close(); if (global.GMTStoreRef) global.GMTStoreRef.open(); return; }
@@ -210,76 +208,14 @@
   }
 
 
-  /* ══ (seq 2098) نفس رابط الستوري من جهاز الأدمن/الموظّف ⇐ «أعطه كوبون الستوري» — المالك: «نفس الرابط ولكن من جهاز
-     الادمن او جهاز الموظف يفتح وينشا له الكوبون بعد ما الشخص يشاركنا ستوري … ندخل على محادثته وندخل من نفس الرابط».
-     · الرابط بالرسالة: store.html?story=1&o=<رقم الأوردر> (من الأوردرات) أو &inv=<رقم الفاتورة> (من نقطة البيع) ⇐ بيعبّي الاسم والرقم.
-     · الكوبون من gmt_story_grant نفسها (نفس قيمة وشروط إعداد الستوري · «مرّة كلّ N يوم» بتنسأل) — الخادم بيرفض بلا جلسة موظّف.
-     · الزبون ما بيشوف هالورقة أبداً: جهاز بلا جلسة موظّف ⇐ مسار الزبون العادي. ══ */
+  /* (seq 2098) رابط الستوري من جهاز موظّف ⇐ ورقة «أعطه الكوبون» بملفّ الموظّف gmt-story-staff.js (بينحمّل بس على جهاز فيه جلسة موظّف) */
   function staffDev() { try { return !!JSON.parse(ls('gmt_session') || 'null'); } catch (_) { return false; } }
-  function staffBy() { try { var s = JSON.parse(ls('gmt_session') || 'null') || {}; return String(s.display_name || s.name || s.username || ''); } catch (_) { return ''; } }
-  function rest(path) {
-    var d = db(); if (!d) return Promise.resolve(null);
-    return fetch(d.url + '/rest/v1/' + path, { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } })
-      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
-  }
-  function whoFromLink(q) {
-    var o = q.get('o'), inv = q.get('inv');
-    if (o) return rest('gmt_orders?select=name,phone,serial_code&or=(serial_code.eq.' + encodeURIComponent(o) + (/^\d+$/.test(o) ? ',id.eq.' + o : '') + ')&limit=1')
-      .then(function (r) { var x = Array.isArray(r) && r[0]; return x ? { name: x.name || '', phone: x.phone || '', ref: 'أوردر ' + (x.serial_code || o) } : { ref: 'أوردر ' + o }; });
-    if (inv && /^\d+$/.test(inv)) return rest('invoices?select=customer_name,customer_phone,inv_number&id=eq.' + inv + '&limit=1')
-      .then(function (r) { var x = Array.isArray(r) && r[0]; return x ? { name: x.customer_name || '', phone: x.customer_phone || '', ref: 'فاتورة ' + (x.inv_number || inv) } : { ref: 'فاتورة ' + inv }; });
-    return Promise.resolve({});
-  }
-  var _sg = null;
   function staffStory() {
-    var q = new URLSearchParams(global.location.search);
-    sheet('store-story-staff', '<h3>📸 كوبون ستوري</h3><p class="ac-sub">جارٍ التحميل…</p>');
-    whoFromLink(q).then(function (w) {
-      _sg = w || {};
-      sheet('store-story-staff', '<h3>📸 كوبون ستوري — من جهاز الموظّف</h3>' +
-        '<p class="ac-sub">الزبون شارك الستوري؟ عبّي/تأكّد من بياناته واكبس «أعطه الكوبون» — بينضاف لحسابه بالمتجر وبيمشي برقمه بس.' + (_sg.ref ? '<br><b>' + esc(_sg.ref) + '</b>' : '') + '</p>' +
-        '<label style="font-size:12px;font-weight:700">الاسم</label><input class="ac-in" style="direction:rtl;font-family:Tajawal,Cairo,sans-serif" data-sg-name value="' + esc(_sg.name || '') + '">' +
-        '<label style="font-size:12px;font-weight:700">رقم الموبايل</label><input class="ac-in" inputmode="tel" data-sg-phone value="' + esc(_sg.phone || '') + '">' +
-        '<label style="font-size:12px;font-weight:700">حسابه على إنستغرام (اختياري)</label><input class="ac-in" data-sg-handle placeholder="username" autocomplete="off">' +
-        '<button type="button" class="ac-b w" data-ac="sg-give"><i class="ph ph-gift"></i> شارك ستوري — أعطه الكوبون</button>' +
-        '<div data-sg-res style="margin-top:10px"></div>' +
-        '<button type="button" class="ac-b g w" style="margin-top:8px" data-ac="sg-cust">شوف الصفحة متل الزبون</button>');
-    });
-  }
-  function staffGive(force) {
-    var g = function (k) { var i = _box && _box.querySelector('[data-sg-' + k + ']'); return String((i && i.value) || '').trim(); };
-    var name = g('name'), phone = g('phone').replace(/[^\d+]/g, ''), handle = g('handle').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '');
-    if (phone.replace(/\D/g, '').length < 9) { toast('اكتب رقم موبايل الزبون صحيح', 'error'); return; }
-    if (handle && !/^[A-Za-z0-9._]{2,30}$/.test(handle)) { toast('اسم حساب إنستغرام غلط — أحرف إنكليزية وأرقام ونقطة وشحطة سفلية بس', 'error'); return; }
-    var b = _box && _box.querySelector('[data-ac="sg-give"]'); if (b) b.disabled = true;
-    rpc('gmt_story_grant', { p_phone: phone, p_name: name, p_handle: handle || null, p_by: staffBy(), p_force: !!force }).then(function (r) {
-      if (b) b.disabled = false;
-      var out = _box && _box.querySelector('[data-sg-res]');
-      if (r && r.why === 'wait') {
-        var again = global.confirm('آخر كوبون ستوري إله انعطى بتاريخ ' + day(r.last_at) + ' — والإعداد مرّة كلّ ' + r.every_days + ' يوم.\nبدّك تعطيه كوبون كمان؟');
-        if (again) staffGive(true); return;
-      }
-      if (!r || !r.ok || !r.code) {
-        var w = r && r.why;
-        toast(w === 'staff_only' ? 'لازم تكون داخل بحساب موظّف على هالجهاز' : w === 'no_reward' ? 'إعداد الستوري لسّا بلا قيمة كوبون — من إدارة نقطة البيع ⇐ 📸 ستوري وخذ كوبون' : w === 'phone' ? 'رقم الموبايل غلط' : 'تعذّر إنشاء الكوبون — جرّب مرّة تانية', 'error');
-        return;
-      }
-      _sg.code = r.code; _sg.phone = phone; _sg.name = name;
-      _sg.msg = 'مرحباً' + (name ? ' ' + name : '') + '،\nشكراً لمشاركتك الستوري 🙏 هذا كوبون الخصم الخاص بك على متجر GMT: ' + r.code +
-        (r.discount_value ? ' (' + money(r.discount_type, Number(r.discount_value)) + ')' : '') + '\nالكوبون مضاف إلى حسابك ويعمل برقمك فقط.' +
-        (r.expires_at ? '\nصالح حتى ' + day(r.expires_at) + '.' : '');
-      if (out) out.innerHTML = '<div class="ac-cp" data-sg-done><div class="v">' + esc(r.discount_value ? money(r.discount_type, Number(r.discount_value)) : '🎁') + '</div><div class="m">انعمل الكوبون: <code>' + esc(r.code) + '</code>' +
-        (r.registered ? '<br>بينضاف لحسابه + إشعار' : '<br>الزبون لسّا مو مسجّل بالمتجر — الكوبون بيستنّاه لمّا يسجّل برقمه') + '</div></div>' +
-        '<button type="button" class="ac-b w" data-ac="sg-wa"><i class="ph ph-whatsapp-logo"></i> ابعتله الكوبون بواتساب</button>';
-      try { if (global.GMTAudit && global.GMTAudit.log) global.GMTAudit.log({ action: 'story_grant', entity: 'gmt_coupons', entityId: r.code, reason: 'كوبون ستوري من رابط الستوري · ' + (name || '') + (_sg.ref ? ' · ' + _sg.ref : '') }); } catch (_) {}
-    });
-  }
-  function staffWa() {
-    if (!_sg || !_sg.msg) return;
-    var d = String(_sg.phone || '').replace(/\D/g, ''); if (/^0/.test(d)) d = '963' + d.slice(1);
-    var u = 'https://wa.me/' + d + '?text=' + encodeURIComponent(_sg.msg);
-    if (global.GMTWhatsApp && global.GMTWhatsApp.open) { try { global.GMTWhatsApp.open(_sg.phone, _sg.msg); return; } catch (_) {} }
-    global.open(u, '_blank');
+    if (global.GMTStoryStaff) return global.GMTStoryStaff.open();
+    var sc = doc.createElement('script'); sc.src = 'gmt-story-staff.js?v=20261220a1';
+    sc.onload = function () { if (global.GMTStoryStaff) global.GMTStoryStaff.open(); else story(); };
+    sc.onerror = function () { story(); };
+    doc.head.appendChild(sc);
   }
   /* ── الدخول: أيقونة بأعلى المتجر · ?open=account (من الإشعارات) · ?story=1 (الرابط اللي منبعته للزبون) ── */
   function boot() {
@@ -296,5 +232,6 @@
     var t = setInterval(function () { n++; if (doc.getElementById('gmt-ob') && n < 240) return; clearInterval(t); if (regd()) (to === 'story' ? story : open)(); }, 500);
   });
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else boot();
-  global.GMTStoreAccount = { open: open, story: story, staffStory: staffStory, close: close, load: load };
+  global.GMTStoreAccount = { open: open, story: story, staffStory: staffStory, close: close, load: load,
+    _k: { sheet: sheet, rpc: rpc, esc: esc, money: money, day: day, toast: toast, ls: ls, db: db, box: function () { return _box; } } };
 })(window);
