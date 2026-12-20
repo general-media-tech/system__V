@@ -1,0 +1,269 @@
+{
+ "id": "SH-D21m",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "admin_pos.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "✓ تعليم كمستخدَم",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 6153,
+      "fn": "renderCoupons"
+     }
+    },
+    {
+     "raw": "% نسبة مئوية",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 6195,
+      "fn": "openCreateCouponModal"
+     }
+    },
+    {
+     "raw": "👥 زبائن المتجر ⇐ 📸 طلبات الستوري",
+     "status": "absent"
+    },
+    {
+     "raw": "✅ شارك ستوري — أعطه الكوبون",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 6472,
+      "fn": "openStoryForCustomer"
+     }
+    },
+    {
+     "raw": "💬 ابعتله على واتساب — الكود + كيف ياخد كوبون كلّ مرّة",
+     "status": "code"
+    },
+    {
+     "raw": "📊 قياس الحملة",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 6543,
+      "fn": "st"
+     }
+    },
+    {
+     "raw": "✅ ابدأ الاستخدام",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 6852,
+      "fn": "render"
+     }
+    },
+    {
+     "raw": "تخطي الشرح",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 6855,
+      "fn": "render"
+     }
+    },
+    {
+     "raw": "عرض الكشف وطباعته",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 7176,
+      "fn": "openStatement"
+     }
+    },
+    {
+     "raw": "✏️ رصيد افتتاحيّ",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 7056,
+      "fn": "accEditOpening"
+     }
+    },
+    {
+     "raw": "💵 دخل مال للصندوق",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 6988,
+      "fn": "accFinMove"
+     }
+    },
+    {
+     "raw": "➖ طلع مال",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 6988,
+      "fn": "accFinMove"
+     }
+    },
+    {
+     "raw": "📜 حركات الصندوق ( )",
+     "status": "code"
+    },
+    {
+     "raw": "⚙️ مصدر المال",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 6974,
+      "fn": "accLoadOpening"
+     }
+    },
+    {
+     "raw": "اعرض كل الفترة",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 7504,
+      "fn": "_row"
+     }
+    },
+    {
+     "raw": "راجعها وأخصمها",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 7518,
+      "fn": "_row"
+     }
+    },
+    {
+     "raw": "🧾 تفاصيل كاملة",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 8344,
+      "fn": "openSaleReview"
+     }
+    },
+    {
+     "raw": "⏭️ لاحقاً",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 2152,
+      "fn": "offerCustomerFeedback"
+     }
+    }
+   ]
+  },
+  {
+   "page": "admin_pos.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "$ مبلغ ثابت",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 6196,
+      "fn": "openCreateCouponModal"
+     }
+    },
+    {
+     "raw": "إنشاء الكوبون",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 6223,
+      "fn": "openCreateCouponModal"
+     }
+    },
+    {
+     "raw": "💾 حفظ العرض",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 5938,
+      "fn": "openCreateOfferModal"
+     }
+    },
+    {
+     "raw": "💾 إنشاء الكود",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 6560,
+      "fn": "st"
+     }
+    },
+    {
+     "raw": "اربطها الآن",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 7390,
+      "fn": "_remD"
+     }
+    },
+    {
+     "raw": "✅ تسجيل الدفع — تم دفع هذه التكاليف",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 7670,
+      "fn": "purchaseCostsPendingRowHtml"
+     }
+    },
+    {
+     "raw": "إنشاء فاتورة نقل",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 7788,
+      "fn": "renderStockTransfersAdmin"
+     }
+    },
+    {
+     "raw": "🖨️ طباعة فاتورة النقل",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 6734,
+      "fn": "deleteCoupon"
+     }
+    },
+    {
+     "raw": "✅ تأكيد الاستلام (يفتح أداة النقل)",
+     "status": "code"
+    },
+    {
+     "raw": "❌ إلغاء فاتورة النقل وإعادة الكمية للفرع المُصدِّر",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 7929,
+      "fn": "openStockTransferDetailAdmin"
+     }
+    },
+    {
+     "raw": "حفظ الأسماء",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 1221,
+      "fn": "openRenameBranchModal"
+     }
+    },
+    {
+     "raw": "✏️ تعديل المبلغ",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 1460,
+      "fn": "renderOverview"
+     }
+    }
+   ]
+  }
+ ]
+}

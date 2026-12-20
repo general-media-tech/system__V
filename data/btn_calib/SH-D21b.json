@@ -1,0 +1,464 @@
+{
+ "id": "SH-D21b",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "inventory.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "فرز القديمة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"openAthenaeumTool();\"]",
+     "tag": "button",
+     "inside": "#more-sheet",
+     "src": {
+      "file": "inventory.html",
+      "line": 3185,
+      "fn": null
+     }
+    },
+    {
+     "raw": "📊 سجل الفرع",
+     "status": "hidden",
+     "count": 2,
+     "selector": "[onclick=\"closeMoreSheet(); openBranchLedger();\"]",
+     "tag": "button",
+     "inside": "#more-sheet",
+     "src": {
+      "file": "inventory.html",
+      "line": 3197,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🎓 إعادة الجولة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"closeMoreSheet(); restartTour();\"]",
+     "tag": "button",
+     "inside": "#more-sheet",
+     "src": {
+      "file": "inventory.html",
+      "line": 3202,
+      "fn": null
+     }
+    },
+    {
+     "raw": "📊 Excel (موردين)",
+     "status": "code"
+    },
+    {
+     "raw": "تحديد الكل",
+     "status": "hidden",
+     "count": 3,
+     "selector": "[onclick=\"bulkSelectAllFiltered()\"]",
+     "tag": "button",
+     "inside": "#bulk-select-all-bar",
+     "src": {
+      "file": "inventory.html",
+      "line": 2810,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "window.frames[window.frames.length-1].print(),500)\">🖨️ طباعة",
+     "status": "code"
+    },
+    {
+     "raw": "📦 حسب المخزون",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"setCLQtyFromStock()\"]",
+     "tag": "button",
+     "inside": "#cl-qty-section",
+     "src": {
+      "file": "inventory.html",
+      "line": 3891,
+      "fn": null
+     }
+    },
+    {
+     "raw": "تحميل PDF",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#cl-generate-btn",
+     "tag": "button",
+     "inside": "div",
+     "src": {
+      "file": "inventory.html",
+      "line": 3916,
+      "fn": null
+     }
+    },
+    {
+     "raw": "📊 سجل الفرع الشامل",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"openBranchLedger()\"]",
+     "tag": "button",
+     "inside": "#transfer-panel",
+     "src": {
+      "file": "inventory.html",
+      "line": 3941,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🏷️ باركودات عدّة فواتير",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#st-mlabels-btn",
+     "tag": "button",
+     "inside": "#transfer-panel",
+     "src": {
+      "file": "inventory.html",
+      "line": 3948,
+      "fn": null
+     }
+    },
+    {
+     "raw": "📝 استئناف المسوّدة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"stResumeDraft()\"]",
+     "tag": "button",
+     "inside": "#transfer-panel",
+     "src": {
+      "file": "inventory.html",
+      "line": 3951,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🚚 من فاتورة شراء",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"stOpenPicker('inv')\"]",
+     "tag": "button",
+     "inside": "#st-products-section",
+     "src": {
+      "file": "inventory.html",
+      "line": 4031,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🗂️ من مجموعة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"stOpenPicker('grp')\"]",
+     "tag": "button",
+     "inside": "#st-products-section",
+     "src": {
+      "file": "inventory.html",
+      "line": 4032,
+      "fn": null
+     }
+    },
+    {
+     "raw": "📷 سكان باركود",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"stOpenScanner()\"]",
+     "tag": "button",
+     "inside": "#st-products-section",
+     "src": {
+      "file": "inventory.html",
+      "line": 4033,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🔄 تحديث المنتجات",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#st-reload-btn",
+     "tag": "button",
+     "inside": "div",
+     "src": {
+      "file": "inventory.html",
+      "line": 4101,
+      "fn": null
+     }
+    },
+    {
+     "raw": "إغلاق (تبقى مسوّدة)",
+     "status": "code"
+    }
+   ]
+  },
+  {
+   "page": "inventory.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "🚚 نقل المخزون",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"closeMoreSheet(); switchAppMode('transfer');\"]",
+     "tag": "button",
+     "inside": "#more-sheet",
+     "src": {
+      "file": "inventory.html",
+      "line": 2015,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🗑 حذف المنتج",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#pm2-del-btn",
+     "tag": "button",
+     "inside": "div",
+     "src": {
+      "file": "inventory.html",
+      "line": 3328,
+      "fn": null
+     }
+    },
+    {
+     "raw": "حفظ المنتج",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"saveProduct()\"]",
+     "tag": "button",
+     "inside": "div",
+     "src": {
+      "file": "inventory.html",
+      "line": 3333,
+      "fn": null
+     }
+    },
+    {
+     "raw": "عمود جديد",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"openAddColumnModal()\"]",
+     "tag": "button",
+     "inside": "div",
+     "src": {
+      "file": "inventory.html",
+      "line": 3410,
+      "fn": "chip"
+     }
+    },
+    {
+     "raw": "حفظ العمود",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"saveColumn()\"]",
+     "tag": "button",
+     "inside": "div",
+     "src": {
+      "file": "inventory.html",
+      "line": 3487,
+      "fn": "chip"
+     }
+    },
+    {
+     "raw": "✅ تأكيد الاستيراد",
+     "status": "hidden",
+     "count": 2,
+     "selector": "[onclick=\"importJsonData()\"]",
+     "tag": "button",
+     "inside": "#json-preview",
+     "src": {
+      "file": "inventory.html",
+      "line": 3517,
+      "fn": "chip"
+     }
+    },
+    {
+     "raw": "🧩 تعديل كل شيء",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#detail-full-btn",
+     "tag": "button",
+     "inside": "div",
+     "src": {
+      "file": "inventory.html",
+      "line": 3674,
+      "fn": "chip"
+     }
+    },
+    {
+     "raw": "🗑️ حذف (للسلّة)",
+     "status": "code"
+    },
+    {
+     "raw": "إلغاء الكل",
+     "status": "hidden",
+     "count": 3,
+     "selector": "[onclick=\"gcClearAll()\"]",
+     "tag": "button",
+     "inside": "div",
+     "src": {
+      "file": "inventory.html",
+      "line": 3720,
+      "fn": "chip"
+     }
+    },
+    {
+     "raw": "🚚 فاتورة نقل للمحدّد",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"stFromSelection([...gcSelectedIds], 'group-create-modal')\"]",
+     "tag": "button",
+     "inside": "div",
+     "src": {
+      "file": "inventory.html",
+      "line": 2845,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "حفظ المجموعة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"saveGroupCreate()\"]",
+     "tag": "button",
+     "inside": "div",
+     "src": {
+      "file": "inventory.html",
+      "line": 3730,
+      "fn": "chip"
+     }
+    },
+    {
+     "raw": "حفظ التصنيف",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#cat-save-btn",
+     "tag": "button",
+     "inside": "div",
+     "src": {
+      "file": "inventory.html",
+      "line": 3769,
+      "fn": "chip"
+     }
+    },
+    {
+     "raw": "إنشاء نقطة البيع",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#pos-create-btn",
+     "tag": "button",
+     "inside": "div",
+     "src": {
+      "file": "inventory.html",
+      "line": 3797,
+      "fn": null
+     }
+    },
+    {
+     "raw": "💾 حفظ الصور المرتبطة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"saveBulkImages()\"]",
+     "tag": "button",
+     "inside": "#bulk-img-footer",
+     "src": {
+      "file": "inventory.html",
+      "line": 3825,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🧾 تسوية معلّقة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"stOpenSettlements()\"]",
+     "tag": "button",
+     "inside": "#transfer-panel",
+     "src": {
+      "file": "inventory.html",
+      "line": 3944,
+      "fn": null
+     }
+    },
+    {
+     "raw": "فاتورة نقل جديدة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#new-transfer-invoice-btn",
+     "tag": "button",
+     "inside": "#transfer-panel",
+     "src": {
+      "file": "inventory.html",
+      "line": 2677,
+      "fn": "invMoreFiltersSync"
+     }
+    },
+    {
+     "raw": "🧹 تفريغ نقطة بيع",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#drain-pos-btn",
+     "tag": "button",
+     "inside": "#transfer-panel",
+     "src": {
+      "file": "inventory.html",
+      "line": 3954,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🧾 فاتورة إعادة إنشاء",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#rebuild-pos-btn",
+     "tag": "button",
+     "inside": "#transfer-panel",
+     "src": {
+      "file": "inventory.html",
+      "line": 3958,
+      "fn": null
+     }
+    },
+    {
+     "raw": "➕ أضف المحدّد",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"stPickApply()\"]",
+     "tag": "button",
+     "inside": "#st-pick-ov",
+     "src": {
+      "file": "inventory.html",
+      "line": 4052,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🗑 امسح المسوّدة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"stClearDraft()\"]",
+     "tag": "button",
+     "inside": "div",
+     "src": {
+      "file": "inventory.html",
+      "line": 4104,
+      "fn": null
+     }
+    },
+    {
+     "raw": "حفظ وإرسال",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"saveStockTransfer()\"]",
+     "tag": "button",
+     "inside": "div",
+     "src": {
+      "file": "inventory.html",
+      "line": 4108,
+      "fn": null
+     }
+    }
+   ]
+  }
+ ]
+}

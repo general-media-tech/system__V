@@ -123,13 +123,15 @@
       .then(function (w) { return (w && w.on) ? w : { on: false }; });
     return _welcome;
   }
+  /* (seq 2100) مبلغ بعملة العرض المختارة بالمتجر ($ أو S.P) */
+  function mny(v) { if (typeof global.gmtMoney === 'function') { try { var m = global.gmtMoney(Number(v) || 0); if (m) return m; } catch (_) {} } return num(v) + '$'; }
   function offerText(w) {
     if (!w || !w.on) return '';
-    var v = w.discount_type === 'fixed' ? num(w.discount_value) + '$' : num(w.discount_value) + '%';
+    var v = w.discount_type === 'fixed' ? mny(w.discount_value) : num(w.discount_value) + '%';
     var t = 'خصم ' + v + ' على الإكسسوارات في أوّل طلب';
-    if (w.scope === 'cap') t = 'خصم ' + v + ' على أوّل طلب، وحتى ' + num(w.main_cap || 25) + '$ على الكاميرات والعدسات';
-    if (Number(w.max_discount) > 0 && w.discount_type !== 'fixed') t += ' (بحدّ أقصى ' + num(w.max_discount) + '$)';
-    if (Number(w.min_purchase) > 0) t += ' — للطلبات من ' + num(w.min_purchase) + '$';
+    if (w.scope === 'cap') t = 'خصم ' + v + ' على أوّل طلب، وحتى ' + mny(w.main_cap || 25) + ' على الكاميرات والعدسات';
+    if (Number(w.max_discount) > 0 && w.discount_type !== 'fixed') t += ' (بحدّ أقصى ' + mny(w.max_discount) + ')';
+    if (Number(w.min_purchase) > 0) t += ' — للطلبات من ' + mny(w.min_purchase);
     return t;
   }
   function claim(phone, ref, subtotal) {

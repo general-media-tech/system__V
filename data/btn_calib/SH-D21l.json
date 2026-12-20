@@ -1,0 +1,272 @@
+{
+ "id": "SH-D21l",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "admin_pos.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "💸 أنا مدين (مَدين)",
+     "status": "code"
+    },
+    {
+     "raw": "✅ تحصيل كامل + عمولة كدين عليّ",
+     "status": "code"
+    },
+    {
+     "raw": "🔄 تحصيل مع اقتطاع العمولة",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 3970,
+      "fn": "branchDebtInvoiceRowHtml"
+     }
+    },
+    {
+     "raw": "🏪 مصروف فرع",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 4163,
+      "fn": "_isDr"
+     }
+    },
+    {
+     "raw": "✓ موافقة على الكل ( )",
+     "status": "code"
+    },
+    {
+     "raw": "📇 جهات الاتصال",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 4766,
+      "fn": "renderCustomers"
+     }
+    },
+    {
+     "raw": "🔄 مزامنة العملاء من كل مكان",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 4767,
+      "fn": "renderCustomers"
+     }
+    },
+    {
+     "raw": "renderCustomers())\">🔄 تحديث",
+     "status": "code"
+    },
+    {
+     "raw": "تعيين المصدر",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 4875,
+      "fn": "totalSpent"
+     }
+    },
+    {
+     "raw": "🚫 حظر العميل",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 4887,
+      "fn": "totalSpent"
+     }
+    },
+    {
+     "raw": "📋 فواتيره",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 4807,
+      "fn": "exportCustomersVcf"
+     }
+    },
+    {
+     "raw": "✏️ الاسم والعنوان",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 4730,
+      "fn": "editCustomerInfo"
+     }
+    },
+    {
+     "raw": "👤 الملف الكامل",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 4894,
+      "fn": "totalSpent"
+     }
+    },
+    {
+     "raw": "(sub ? ' ' : '')",
+     "status": "code"
+    },
+    {
+     "raw": "📦 من أوردر",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 5073,
+      "fn": "row"
+     }
+    },
+    {
+     "raw": "🏷️ عرض على منتج",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 5714,
+      "fn": "renderOffers"
+     }
+    },
+    {
+     "raw": "📋 نسخ للنشر",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 5751,
+      "fn": "renderOffers"
+     }
+    },
+    {
+     "raw": "✅ تحديد الكل",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 5813,
+      "fn": "renderProductSelector"
+     }
+    },
+    {
+     "raw": "🏷️ منتج فردي",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 5900,
+      "fn": "openCreateOfferModal"
+     }
+    },
+    {
+     "raw": "📦 باقة منتجات",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 5721,
+      "fn": "renderOffers"
+     }
+    },
+    {
+     "raw": "📋 نسخ الكود",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 6152,
+      "fn": "renderCoupons"
+     }
+    }
+   ]
+  },
+  {
+   "page": "admin_pos.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "تأكيد التحصيل",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 3446,
+      "fn": "openPartialCollectModal"
+     }
+    },
+    {
+     "raw": "✅ تمت التسوية",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 3732,
+      "fn": "renderDebts"
+     }
+    },
+    {
+     "raw": "💾 حفظ الدين",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 3850,
+      "fn": "openAddManualDebtModal"
+     }
+    },
+    {
+     "raw": "💵 تحصيل كامل المبلغ ( $) دفعة واحدة",
+     "status": "code"
+    },
+    {
+     "raw": "💰 تحصيل مبلغ جزئي (أدخل الرقم)",
+     "status": "code"
+    },
+    {
+     "raw": "👤 مسحوبات شخصية للمدير",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 4168,
+      "fn": "_isDr"
+     }
+    },
+    {
+     "raw": "✅ رفع الحظر",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 4886,
+      "fn": "totalSpent"
+     }
+    },
+    {
+     "raw": "✅ إنشاء الفاتورة وخصمها من مخزون الفرع",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 5302,
+      "fn": "renderAdminInvoice"
+     }
+    },
+    {
+     "raw": "فكّ الربط",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 5380,
+      "fn": "aiShowLinkedOrder"
+     }
+    },
+    {
+     "raw": "حفظ العرض ونشره",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 5938,
+      "fn": "openCreateOfferModal"
+     }
+    },
+    {
+     "raw": "＋ إنشاء كوبون",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 6096,
+      "fn": "renderCoupons"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -14,7 +14,9 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function store() { try { return (g.__gmtStore && g.__gmtStore()) || {}; } catch (_) { return {}; } }
   function cur() { try { return typeof CONFIG !== 'undefined' && CONFIG.CURRENCY ? CONFIG.CURRENCY : '$'; } catch (_) { return '$'; } }
-  function money(v) { var r = Math.round(v * 100) / 100; return cur() + (Number.isInteger(r) ? String(r) : r.toFixed(2)); }
+  function money(v) { if (typeof g.gmtMoney === 'function') { try { var _m = g.gmtMoney(v); if (_m) return _m; } catch (_) {} } var r = Math.round(v * 100) / 100; return cur() + (Number.isInteger(r) ? String(r) : r.toFixed(2)); }   /* (seq 2082) بالمتجر: نفس عملة العرض $ / S.P */
+  function rerender() { try { var m = document.getElementById('gls'); if (m && m.classList.contains('on')) render(); } catch (_) {} }
+  document.addEventListener('gmt-fx-disp', rerender);
   function product(id) { var P = store().products || []; for (var i = 0; i < P.length; i++) if (String(P[i].id) === String(id)) return P[i]; return null; }
   function priceOf(p) { return p ? (parseFloat(p.price || 0) || 0) : 0; }
   function clampQty(q) { q = parseInt(q, 10); return isNaN(q) || q < 1 ? 1 : Math.min(q, MAX_QTY); }

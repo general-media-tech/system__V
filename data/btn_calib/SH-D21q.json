@@ -1,0 +1,495 @@
+{
+ "id": "SH-D21q",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "admin_site.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "نظرة عامة",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 386,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "إعدادات الموقع",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 392,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "وكلاؤنا المعتمدون",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 400,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "السلايدر الرئيسي",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 404,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "بطاقات الخدمات",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 408,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "البانرات",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 412,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "الروابط السريعة",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 416,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "لماذا تختارنا",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 420,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "الأخبار والعروض",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 424,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "الفوتر / السوشيال",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 428,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "معاينة الموقع",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 444,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "اختبار الاتصال",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 469,
+      "fn": "setTimeout"
+     }
+    }
+   ]
+  },
+  {
+   "page": "admin_site.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "قائمة التنقل",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 396,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "💾 حفظ التغييرات",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 504,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "＋ إضافة رابط",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 517,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "＋ إضافة وكيل",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 529,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "＋ إضافة شريحة",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 540,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "＋ إضافة بطاقة",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 552,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "＋ إضافة",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 517,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "＋ إضافة خبر",
+     "status": "absent",
+     "src": {
+      "file": "admin_site.html",
+      "line": 610,
+      "fn": "setTimeout"
+     }
+    }
+   ]
+  },
+  {
+   "page": "home.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "ic('home') + label",
+     "status": "code"
+    },
+    {
+     "raw": "ic(x.ic) + label + (lk && !pill ? ' ' : '')",
+     "status": "code"
+    },
+    {
+     "raw": "حساب آخر",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-act=\"accts\"]",
+     "tag": "button",
+     "inside": "#dev"
+    },
+    {
+     "raw": "مركز الإشعارات",
+     "status": "absent",
+     "src": {
+      "file": "home.html",
+      "line": 456,
+      "fn": "topbar"
+     }
+    },
+    {
+     "raw": "(lk ? ' ' : '')",
+     "status": "code"
+    },
+    {
+     "raw": "فتح مساعد عقل النظام",
+     "status": "absent",
+     "src": {
+      "file": "home.html",
+      "line": 611,
+      "fn": "home"
+     }
+    },
+    {
+     "raw": "تمّ' : ic('edit', 16) + 'تخصيص')",
+     "status": "code"
+    },
+    {
+     "raw": "إزالة من هذا الجهاز",
+     "status": "absent",
+     "src": {
+      "file": "home.html",
+      "line": 648,
+      "fn": "acctRows"
+     }
+    },
+    {
+     "raw": "ic('store', 16) + esc(b.name)",
+     "status": "code"
+    },
+    {
+     "raw": "تتبّع الشحنة",
+     "status": "absent",
+     "src": {
+      "file": "home.html",
+      "line": 729,
+      "fn": "auth"
+     }
+    },
+    {
+     "raw": "التوظيف",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-tool=\"أدمن_التوظيف.html\"]",
+     "tag": "a",
+     "inside": "#dev"
+    },
+    {
+     "raw": "حساب بانتظار موافقتك ' + ' — يتصفّحون فقط حتى توافق موافقة ←",
+     "status": "code"
+    },
+    {
+     "raw": "غيّرها الآن",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-gwn-pos=\"1\"]",
+     "tag": "a",
+     "inside": "#dev-slot"
+    },
+    {
+     "raw": "أكمل الآن",
+     "status": "absent",
+     "src": {
+      "file": "home.html",
+      "line": 1094,
+      "fn": "fillDevice"
+     }
+    },
+    {
+     "raw": "ic(a.ic, 18) + esc(a.t)",
+     "status": "code"
+    },
+    {
+     "raw": "ic(a.ic, 16) + esc(a.t)",
+     "status": "code"
+    }
+   ]
+  },
+  {
+   "page": "home.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "ما الجديد",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-act=\"news\"]",
+     "tag": "button",
+     "inside": "#dev"
+    },
+    {
+     "raw": "حساب جديد",
+     "status": "absent",
+     "src": {
+      "file": "home.html",
+      "line": 124,
+      "fn": null
+     }
+    },
+    {
+     "raw": "= 12 ? ' disabled' : '') + '> أضف أداة",
+     "status": "code"
+    }
+   ]
+  },
+  {
+   "page": "مركز_القيادة.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "أعد المحاولة",
+     "status": "absent",
+     "src": {
+      "file": "مركز_القيادة.html",
+      "line": 178,
+      "fn": "load"
+     }
+    },
+    {
+     "raw": "esc(t[1]) + (cnt[t[0]] ? ' ' : '')",
+     "status": "code"
+    },
+    {
+     "raw": "التقرير الأسبوعي وتقارير الحارس",
+     "status": "visible",
+     "count": 1,
+     "selector": null,
+     "tag": "a",
+     "inside": null
+    },
+    {
+     "raw": "مركز المعرفة",
+     "status": "visible",
+     "count": 1,
+     "selector": null,
+     "tag": "a",
+     "inside": null
+    },
+    {
+     "raw": "القسم بالخطّة ↗",
+     "status": "absent",
+     "src": {
+      "file": "مركز_القيادة.html",
+      "line": 420,
+      "fn": "draw"
+     }
+    },
+    {
+     "raw": "📦 جهّز حزمة لذراع خارجي",
+     "status": "absent",
+     "src": {
+      "file": "مركز_القيادة.html",
+      "line": 428,
+      "fn": "draw"
+     }
+    },
+    {
+     "raw": "انسخ الحزمة",
+     "status": "absent",
+     "src": {
+      "file": "مركز_القيادة.html",
+      "line": 440,
+      "fn": "onclick"
+     }
+    },
+    {
+     "raw": "نزّلها .md",
+     "status": "absent",
+     "src": {
+      "file": "مركز_القيادة.html",
+      "line": 440,
+      "fn": "onclick"
+     }
+    },
+    {
+     "raw": "📋 انسخ نصّ الاستئناف",
+     "status": "absent",
+     "src": {
+      "file": "مركز_القيادة.html",
+      "line": 546,
+      "fn": "stateHTML"
+     }
+    },
+    {
+     "raw": "📦 انسخ الحزمة",
+     "status": "absent",
+     "src": {
+      "file": "مركز_القيادة.html",
+      "line": 440,
+      "fn": "onclick"
+     }
+    },
+    {
+     "raw": "📋 انسخ الطلب للجلسة",
+     "status": "absent",
+     "src": {
+      "file": "مركز_القيادة.html",
+      "line": 578,
+      "fn": "vReady"
+     }
+    },
+    {
+     "raw": "✔ سلّمت ⇐ الجاية",
+     "status": "absent"
+    },
+    {
+     "raw": "كلّ شي JSON",
+     "status": "absent",
+     "src": {
+      "file": "مركز_القيادة.html",
+      "line": 835,
+      "fn": "vExport"
+     }
+    },
+    {
+     "raw": "الرسائل JSON",
+     "status": "absent",
+     "src": {
+      "file": "مركز_القيادة.html",
+      "line": 835,
+      "fn": "vExport"
+     }
+    },
+    {
+     "raw": "البنود CSV",
+     "status": "absent",
+     "src": {
+      "file": "مركز_القيادة.html",
+      "line": 835,
+      "fn": "vExport"
+     }
+    },
+    {
+     "raw": "ملخّص Markdown",
+     "status": "absent",
+     "src": {
+      "file": "مركز_القيادة.html",
+      "line": 835,
+      "fn": "vExport"
+     }
+    },
+    {
+     "raw": "انسخ التعليمات",
+     "status": "absent",
+     "src": {
+      "file": "مركز_القيادة.html",
+      "line": 836,
+      "fn": "vExport"
+     }
+    }
+   ]
+  },
+  {
+   "page": "مركز_القيادة.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "احفظ وانسخ للجلسة",
+     "status": "absent",
+     "src": {
+      "file": "مركز_القيادة.html",
+      "line": 805,
+      "fn": "vAdd"
+     }
+    }
+   ]
+  }
+ ]
+}

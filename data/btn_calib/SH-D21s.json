@@ -1,0 +1,448 @@
+{
+ "id": "SH-D21s",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "system_tools.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "→ رجوع للرئيسية",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-gwn-pos=\"1\"]",
+     "tag": "a",
+     "inside": null
+    },
+    {
+     "raw": "↺ صفّر العلامات",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tst-reset",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "🧰 افحص حالة الأدوات",
+     "status": "visible",
+     "count": 1,
+     "selector": "#ts-run",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "🚦 افحص النشر",
+     "status": "visible",
+     "count": 1,
+     "selector": "#pv-run",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "🚀 نزّل كل شيء الآن",
+     "status": "visible",
+     "count": 1,
+     "selector": "#wu-run",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "↺ أعد التجهيز من الصفر",
+     "status": "visible",
+     "count": 1,
+     "selector": "#wu-reset",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "👁️ فحص سريع (قراءة فقط)",
+     "status": "code"
+    },
+    {
+     "raw": "🔬 الفحص العميق الكامل",
+     "status": "visible",
+     "count": 1,
+     "selector": "#di-full",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "📋 انسخ التقرير",
+     "status": "visible",
+     "count": 1,
+     "selector": "#di-copy",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "🧹 نظّف بيانات الفحص",
+     "status": "visible",
+     "count": 1,
+     "selector": "#di-clean",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "🔬 افحص المخطط الآن",
+     "status": "visible",
+     "count": 1,
+     "selector": "#doc-run",
+     "tag": "button",
+     "inside": "#doc-card"
+    },
+    {
+     "raw": "📋 انسخ SQL",
+     "status": "absent",
+     "src": {
+      "file": "system_tools.html",
+      "line": 662,
+      "fn": "run"
+     }
+    }
+   ]
+  },
+  {
+   "page": "system_tools.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "📋 انسخ النتيجة لإرسالها",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tst-copy",
+     "tag": "button",
+     "inside": null
+    }
+   ]
+  },
+  {
+   "page": "checks.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "▶️ ابدأ الفحص الشامل",
+     "status": "visible",
+     "count": 1,
+     "selector": "#run",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "📋 نسخ التقرير الكامل",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#copyall",
+     "tag": "button",
+     "inside": null,
+     "src": {
+      "file": "checks.html",
+      "line": 90,
+      "fn": null
+     }
+    },
+    {
+     "raw": "الفاحص المركزي — صفحةً صفحة",
+     "status": "absent",
+     "src": {
+      "file": "checks.html",
+      "line": 104,
+      "fn": null
+     }
+    },
+    {
+     "raw": "بوتات الحماية",
+     "status": "absent",
+     "src": {
+      "file": "checks.html",
+      "line": 105,
+      "fn": null
+     }
+    },
+    {
+     "raw": "لوحة التجريب",
+     "status": "absent",
+     "src": {
+      "file": "checks.html",
+      "line": 106,
+      "fn": null
+     }
+    },
+    {
+     "raw": "التشخيص القديم",
+     "status": "absent",
+     "src": {
+      "file": "checks.html",
+      "line": 107,
+      "fn": null
+     }
+    },
+    {
+     "raw": "أدوات المالك",
+     "status": "absent",
+     "src": {
+      "file": "checks.html",
+      "line": 108,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🧠 اسأل العقل عن هذا التقرير",
+     "status": "absent",
+     "src": {
+      "file": "checks.html",
+      "line": 452,
+      "fn": "handToBrain"
+     }
+    }
+   ]
+  },
+  {
+   "page": "checks.html",
+   "kind": "danger",
+   "buttons": []
+  },
+  {
+   "page": "scanner.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "📷 تصوير صفحة",
+     "status": "visible",
+     "count": 1,
+     "selector": "#b-cam",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "🖼 اختيار صور",
+     "status": "visible",
+     "count": 1,
+     "selector": "#b-pick",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "🔤 استخراج النصّ",
+     "status": "visible",
+     "count": 1,
+     "selector": "#b-ocr",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "⬇ تنزيل نصّ",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#b-txt",
+     "tag": "button",
+     "inside": "#ocrout",
+     "src": {
+      "file": "scanner.html",
+      "line": 122,
+      "fn": null
+     }
+    },
+    {
+     "raw": "التالي: ضعه على الصفحة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#sig-next",
+     "tag": "button",
+     "inside": "#sig-1",
+     "src": {
+      "file": "scanner.html",
+      "line": 138,
+      "fn": null
+     }
+    },
+    {
+     "raw": "↩ إعادة الرسم",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#sig-back",
+     "tag": "button",
+     "inside": "#sig-2",
+     "src": {
+      "file": "scanner.html",
+      "line": 146,
+      "fn": null
+     }
+    }
+   ]
+  },
+  {
+   "page": "scanner.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "🗑 مسح كل الصفحات",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#b-clear",
+     "tag": "button",
+     "inside": "#keep",
+     "src": {
+      "file": "scanner.html",
+      "line": 84,
+      "fn": null
+     }
+    }
+   ]
+  },
+  {
+   "page": "إدارة_الإشعارات.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "📊 الإحصائيات",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-t=\"stats\"]",
+     "tag": "button",
+     "inside": "#app"
+    },
+    {
+     "raw": "فحص البوت",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#mk-ch-test",
+     "tag": "button",
+     "inside": "#t-camps",
+     "src": {
+      "file": "إدارة_الإشعارات.html",
+      "line": 107,
+      "fn": null
+     }
+    },
+    {
+     "raw": "مركز الإشعارات",
+     "status": "absent",
+     "src": {
+      "file": "إدارة_الإشعارات.html",
+      "line": 251,
+      "fn": "loadCamps"
+     }
+    }
+   ]
+  },
+  {
+   "page": "إدارة_الإشعارات.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "⚙️ قواعد الإرسال",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-t=\"rules\"]",
+     "tag": "button",
+     "inside": "#app"
+    },
+    {
+     "raw": "إرسال / جدولة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#mk-send",
+     "tag": "button",
+     "inside": "#t-camps",
+     "src": {
+      "file": "إدارة_الإشعارات.html",
+      "line": 102,
+      "fn": null
+     }
+    },
+    {
+     "raw": "حفظ كمسودّة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#mk-draft",
+     "tag": "button",
+     "inside": "#t-camps",
+     "src": {
+      "file": "إدارة_الإشعارات.html",
+      "line": 102,
+      "fn": null
+     }
+    },
+    {
+     "raw": "حفظ الأعضاء",
+     "status": "absent",
+     "src": {
+      "file": "إدارة_الإشعارات.html",
+      "line": 222,
+      "fn": "renderGroups"
+     }
+    }
+   ]
+  },
+  {
+   "page": "الأمان_والمستخدمون.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "أنشئ مستخدم التجربة في كل الفروع",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"makeTestUsers()\"]",
+     "tag": "button",
+     "inside": "#s-users",
+     "src": {
+      "file": "الأمان_والمستخدمون.html",
+      "line": 227,
+      "fn": null
+     }
+    },
+    {
+     "raw": "إزالة كلمة هذا الجهاز (لتسري كلمة القاعدة)",
+     "status": "code"
+    },
+    {
+     "raw": "اعرض الكل",
+     "status": "absent",
+     "src": {
+      "file": "الأمان_والمستخدمون.html",
+      "line": 606,
+      "fn": "renderUsers"
+     }
+    },
+    {
+     "raw": "✓ موافقة على الحساب",
+     "status": "absent",
+     "src": {
+      "file": "الأمان_والمستخدمون.html",
+      "line": 631,
+      "fn": "cardOf"
+     }
+    },
+    {
+     "raw": "🧩 الصلاحيات' + (_g ? ' ( )' : '')",
+     "status": "code"
+    }
+   ]
+  },
+  {
+   "page": "الأمان_والمستخدمون.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "حفظ للجميع",
+     "status": "absent",
+     "src": {
+      "file": "الأمان_والمستخدمون.html",
+      "line": 493,
+      "fn": "renderPasswords"
+     }
+    },
+    {
+     "raw": "حفظ الصلاحيات",
+     "status": "absent",
+     "src": {
+      "file": "الأمان_والمستخدمون.html",
+      "line": 876,
+      "fn": "openPerms"
+     }
+    }
+   ]
+  }
+ ]
+}

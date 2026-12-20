@@ -1,0 +1,430 @@
+{
+ "id": "SH-D21h",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "pos.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "إظهار/إخفاء كلمة المرور",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 1385,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "تغيير الفرع",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"backToBranchPicker()\"]",
+     "tag": "button",
+     "inside": "#login-screen",
+     "src": {
+      "file": "pos.html",
+      "line": 1399,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "📥 صندوق الإشعارات",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-gmt-bell]",
+     "tag": "a",
+     "inside": "#hdr-more-menu",
+     "src": {
+      "file": "pos.html",
+      "line": 1455,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "إحصائيات الفرع",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"closeHdrMoreMenu();openBranchStats()\"]",
+     "tag": "button",
+     "inside": "#hdr-more-menu",
+     "src": {
+      "file": "pos.html",
+      "line": 1467,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "تحديث البيانات",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"closeHdrMoreMenu();forceRefreshCache()\"]",
+     "tag": "button",
+     "inside": "#hdr-more-menu",
+     "src": {
+      "file": "pos.html",
+      "line": 1480,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "شرح النظام",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"closeHdrMoreMenu();showWelcomeSlidesForce()\"]",
+     "tag": "button",
+     "inside": "#hdr-more-menu",
+     "src": {
+      "file": "pos.html",
+      "line": 1484,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🧠 عقل النظام",
+     "status": "visible",
+     "count": 2,
+     "selector": "#gmt-brain-btn",
+     "tag": "button",
+     "inside": "#gmt-refresh-bar"
+    },
+    {
+     "raw": "شو هالزر؟",
+     "status": "hidden",
+     "count": 1,
+     "selector": null,
+     "tag": "button",
+     "inside": "#hdr-more-menu",
+     "src": {
+      "file": "pos.html",
+      "line": 1495,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🎓 الجولة التعليمية",
+     "status": "hidden",
+     "count": 1,
+     "selector": null,
+     "tag": "button",
+     "inside": "#hdr-more-menu",
+     "src": {
+      "file": "pos.html",
+      "line": 1499,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "طباعة باركود",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"closeHdrMoreMenu();openBarcodeModal()\"]",
+     "tag": "button",
+     "inside": "#hdr-more-menu",
+     "src": {
+      "file": "pos.html",
+      "line": 1209,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🧾 ملف الفاتورة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#gmt-invoice-profile-menu",
+     "tag": "button",
+     "inside": "#hdr-more-menu",
+     "src": {
+      "file": "pos.html",
+      "line": 1260,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "👥 زبائني",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#gmt-mycust-menu",
+     "tag": "button",
+     "inside": "#hdr-more-menu",
+     "src": {
+      "file": "pos.html",
+      "line": 1272,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "جرد المخزون",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"closeHdrMoreMenu();openStockCount()\"]",
+     "tag": "button",
+     "inside": "#hdr-more-menu",
+     "src": {
+      "file": "pos.html",
+      "line": 1513,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "📡 ماسح الأدمن",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#gmt-adminscan-menu",
+     "tag": "button",
+     "inside": "#hdr-more-menu",
+     "src": {
+      "file": "pos.html",
+      "line": 1515,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "تقرير المنتجات (مبيعاً/راكد)",
+     "status": "code"
+    },
+    {
+     "raw": "تقرير المبيعات",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"openSalesReport()\"]",
+     "tag": "button",
+     "inside": "#branch-stats-bar",
+     "src": {
+      "file": "pos.html",
+      "line": 1582,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "تقفيل اليوم",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"openDailyClose()\"]",
+     "tag": "button",
+     "inside": "#branch-stats-bar",
+     "src": {
+      "file": "pos.html",
+      "line": 1588,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "عدسة GMT — صوّر المنتج",
+     "status": "hidden",
+     "count": 2,
+     "selector": "[onclick=\"posOpenLens()\"]",
+     "tag": "button",
+     "inside": "#v-products",
+     "src": {
+      "file": "pos.html",
+      "line": 1607,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "إتمام الفاتورة 0",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#cartFab",
+     "tag": "button",
+     "inside": "#v-products"
+    },
+    {
+     "raw": "رجوع إلى المنتجات",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 1655,
+      "fn": null
+     }
+    },
+    {
+     "raw": "التالي — بيانات العميل",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"goTo('v-checkout'); renderCheckout()\"]",
+     "tag": "button",
+     "inside": "#v-cart",
+     "src": {
+      "file": "pos.html",
+      "line": 1701,
+      "fn": null
+     }
+    },
+    {
+     "raw": "رجوع إلى السلة",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 1712,
+      "fn": null
+     }
+    },
+    {
+     "raw": "📦 شحن (مدفوعة نقداً)",
+     "status": "code"
+    },
+    {
+     "raw": "🔍 أوردر موجود",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#order-mode-existing",
+     "tag": "button",
+     "inside": "#partialPaymentBox",
+     "src": {
+      "file": "pos.html",
+      "line": 1790,
+      "fn": null
+     }
+    },
+    {
+     "raw": "💵 دولار أمريكي",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#btn-curr-usd",
+     "tag": "button",
+     "inside": "#currency-modal-box",
+     "src": {
+      "file": "pos.html",
+      "line": 2234,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🇸🇾 ليرة سورية",
+     "status": "hidden",
+     "count": 2,
+     "selector": "#checkout-btn-syp",
+     "tag": "button",
+     "inside": "#v-checkout",
+     "src": {
+      "file": "pos.html",
+      "line": 1859,
+      "fn": null
+     }
+    },
+    {
+     "raw": "التالي — مراجعة الفاتورة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"if(validateCheckout()){goTo('v-print');renderPrint()}\"]",
+     "tag": "button",
+     "inside": "#v-checkout",
+     "src": {
+      "file": "pos.html",
+      "line": 1902,
+      "fn": null
+     }
+    }
+   ]
+  },
+  {
+   "page": "pos.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "إنشاء كفالة",
+     "status": "hidden",
+     "count": 2,
+     "selector": "[onclick=\"openGuaranteeSystem()\"]",
+     "tag": "button",
+     "inside": "#main-app",
+     "src": {
+      "file": "pos.html",
+      "line": 1206,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🔁 نقل بالمسح",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#gmt-scantransfer-menu",
+     "tag": "button",
+     "inside": "#hdr-more-menu",
+     "src": {
+      "file": "pos.html",
+      "line": 1516,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "تسجيل مصروف",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"openExpenseRequest()\"]",
+     "tag": "button",
+     "inside": "#branch-stats-bar",
+     "src": {
+      "file": "pos.html",
+      "line": 1587,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "مسح باركود بالكاميرا",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 1608,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "مسح الكل",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"clearCart()\"]",
+     "tag": "button",
+     "inside": "#v-cart",
+     "src": {
+      "file": "pos.html",
+      "line": 1662,
+      "fn": null
+     }
+    },
+    {
+     "raw": "➕ إنشاء أوردر جديد",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#order-mode-new",
+     "tag": "button",
+     "inside": "#partialPaymentBox",
+     "src": {
+      "file": "pos.html",
+      "line": 1797,
+      "fn": null
+     }
+    },
+    {
+     "raw": "✕ إلغاء الربط",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"clearSelectedOrder()\"]",
+     "tag": "button",
+     "inside": "#order-selected-badge",
+     "src": {
+      "file": "pos.html",
+      "line": 1812,
+      "fn": null
+     }
+    },
+    {
+     "raw": "تعديل الأسعار",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"goTo('v-cart')\"]",
+     "tag": "button",
+     "inside": "#print-action-bar",
+     "src": {
+      "file": "pos.html",
+      "line": 1945,
+      "fn": null
+     }
+    }
+   ]
+  }
+ ]
+}

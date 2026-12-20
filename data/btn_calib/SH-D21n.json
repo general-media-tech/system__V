@@ -1,0 +1,345 @@
+{
+ "id": "SH-D21n",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "purchase.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "⚡ مشتريات فورية تنزيل فوري على نقطة البيع",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"openInstantMode()\"]",
+     "tag": "button",
+     "inside": "#purchase-type-modal"
+    },
+    {
+     "raw": "استيراد عرض سعر مورّد",
+     "status": "visible",
+     "count": 1,
+     "selector": "#rfq-btn",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "شرح النظام",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"showWelcomeSlidesForce()\"]",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "الجولة",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"restartTour()\"]",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "في الطريق 0",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tab-btn-transit",
+     "tag": "button",
+     "inside": "#tab-btn-transit"
+    },
+    {
+     "raw": "وصلت 0",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tab-btn-arrived",
+     "tag": "button",
+     "inside": "#tab-btn-arrived"
+    },
+    {
+     "raw": "فورية 0",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tab-btn-instant",
+     "tag": "button",
+     "inside": "#tab-btn-instant"
+    },
+    {
+     "raw": "🧭 وين صارت",
+     "status": "visible",
+     "count": 1,
+     "selector": "#btn-pcenter",
+     "tag": "button",
+     "inside": "#appContent"
+    },
+    {
+     "raw": "🏭 الموردون",
+     "status": "visible",
+     "count": 1,
+     "selector": "#btn-po-suppliers",
+     "tag": "button",
+     "inside": "#appContent"
+    },
+    {
+     "raw": "🇩🇪 أوروبية / ألمانيا",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#btn-germany",
+     "tag": "button",
+     "inside": "#addModal",
+     "src": {
+      "file": "purchase.html",
+      "line": 492,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🇨🇳 صينية",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#btn-china",
+     "tag": "button",
+     "inside": "#addModal",
+     "src": {
+      "file": "purchase.html",
+      "line": 274,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🚢 دخلت الشحن اليوم",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"markShippedToday()\"]",
+     "tag": "button",
+     "inside": "#addModal",
+     "src": {
+      "file": "purchase.html",
+      "line": 588,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "↩️ تراجع عن آخر زيادة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"GMTPoExtra.undo()\"]",
+     "tag": "button",
+     "inside": "#addModal",
+     "src": {
+      "file": "purchase.html",
+      "line": 619,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🔍 العدسة: صوّر المنتج أو علبته",
+     "status": "hidden",
+     "count": 2,
+     "selector": "[onclick=\"purLens('cart')\"]",
+     "tag": "button",
+     "inside": "#addModal",
+     "src": {
+      "file": "purchase.html",
+      "line": 624,
+      "fn": null
+     }
+    },
+    {
+     "raw": "تحميل النموذج",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"dlTemplate()\"]",
+     "tag": "button",
+     "inside": "#addModal",
+     "src": {
+      "file": "purchase.html",
+      "line": 652,
+      "fn": null
+     }
+    },
+    {
+     "raw": "توزيع على سعر الشراء",
+     "status": "hidden",
+     "count": 2,
+     "selector": "[onclick=\"calcCosts()\"]",
+     "tag": "button",
+     "inside": "#addModal",
+     "src": {
+      "file": "purchase.html",
+      "line": 683,
+      "fn": null
+     }
+    },
+    {
+     "raw": "معاينة وطباعة الفاتورة",
+     "status": "hidden",
+     "count": 2,
+     "selector": "[onclick=\"openInvModal()\"]",
+     "tag": "button",
+     "inside": "#addModal",
+     "src": {
+      "file": "purchase.html",
+      "line": 749,
+      "fn": null
+     }
+    },
+    {
+     "raw": "الشحن والمرفقات",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#inv-ship-btn",
+     "tag": "button",
+     "inside": "#inv-edit-tools",
+     "src": {
+      "file": "purchase.html",
+      "line": 1004,
+      "fn": null
+     }
+    },
+    {
+     "raw": "💡 عبّئ الأسعار الناقصة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#inv-fill-btn",
+     "tag": "button",
+     "inside": "#inv-edit-tools",
+     "src": {
+      "file": "purchase.html",
+      "line": 1008,
+      "fn": null
+     }
+    },
+    {
+     "raw": "📎 مستندات المورّد (فاتورة · باكينج · بيان · بوليصة)",
+     "status": "code"
+    },
+    {
+     "raw": "نسخة HTML",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"exportInvHTML()\"]",
+     "tag": "button",
+     "inside": "#inv-toolbar",
+     "src": {
+      "file": "purchase.html",
+      "line": 1048,
+      "fn": null
+     }
+    }
+   ]
+  },
+  {
+   "page": "purchase.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "🚢 مشتريات استيراد أوروبية / صينية مع تسجيل شحنة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"openImportMode()\"]",
+     "tag": "button",
+     "inside": "#purchase-type-modal"
+    },
+    {
+     "raw": "فاتورة شراء جديدة",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"showTypeChooser()\"]",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "إضافة للفاتورة",
+     "status": "hidden",
+     "count": 2,
+     "selector": "[onclick=\"importExcel()\"]",
+     "tag": "button",
+     "inside": "#excel-prev",
+     "src": {
+      "file": "purchase.html",
+      "line": 666,
+      "fn": null
+     }
+    },
+    {
+     "raw": "حفظ سحابياً",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#saveBtn",
+     "tag": "button",
+     "inside": "#addModal",
+     "src": {
+      "file": "purchase.html",
+      "line": 753,
+      "fn": null
+     }
+    },
+    {
+     "raw": "✅ خلص الجرد؟ شيل خيار «التسوية» المؤقّت",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#ins-count-off",
+     "tag": "button",
+     "inside": "#instantModal",
+     "src": {
+      "file": "purchase.html",
+      "line": 832,
+      "fn": null
+     }
+    },
+    {
+     "raw": "تأكيد وإنزال فوري",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#ins-saveBtn",
+     "tag": "button",
+     "inside": "#instantModal",
+     "src": {
+      "file": "purchase.html",
+      "line": 922,
+      "fn": null
+     }
+    },
+    {
+     "raw": "حفظ وإضافة للفاتورة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"saveNewProd()\"]",
+     "tag": "button",
+     "inside": "#npModal",
+     "src": {
+      "file": "purchase.html",
+      "line": 970,
+      "fn": null
+     }
+    },
+    {
+     "raw": "حفظ التعديلات",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#inv-save-btn",
+     "tag": "button",
+     "inside": "#inv-toolbar",
+     "src": {
+      "file": "purchase.html",
+      "line": 994,
+      "fn": null
+     }
+    },
+    {
+     "raw": "حفظ الفاتورة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#inv-cloud-btn",
+     "tag": "button",
+     "inside": "#inv-toolbar",
+     "src": {
+      "file": "purchase.html",
+      "line": 998,
+      "fn": null
+     }
+    }
+   ]
+  }
+ ]
+}

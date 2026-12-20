@@ -15,7 +15,7 @@
 <script src="gmt-tools.js?v=20261208b101"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261209b105"></script>
-<script src="gmt-ask.js?v=20261212a94"></script>
+<script src="gmt-ask.js?v=20261220a2"></script>
 <script src="gmt-oplog.js?v=20261215b142"></script>
 <script src="gmt-scan.js?v=20261212a91"></script>
 <script src="gmt-scanrecv.js?v=20261125b22"></script>
@@ -51,10 +51,13 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:16px/1.6 'Segoe UI',Tahoma
   <div class="top"><a class="btn" href="home.html">→ الرئيسيّة</a><h1>📦 جهاز المستودع</h1></div>
   <div class="cards">
     <a class="card on" data-card="recv" href="#recv"><span class="ic">📥</span><b>استلام البضائع</b><span>امسح أيّ قطعة ⇐ بتنفتح فاتورتها وبتستلم قطعة قطعة</span></a>
+    <a class="card" data-card="quick" href="#quick"><span class="ic">⚡</span><b>جرد سريع</b><span>امسح وسجّل العدد والملاحظة · احفظ باسم وكمّل بعدين · تصدير إكسل</span></a>
+    <a class="card" data-card="custody" href="#" onclick="event.preventDefault();(function(){if(window.GMTCustody)return GMTCustody.openPanel();var sc=document.createElement('script');sc.src='gmt-custody.js?v=20261220a1';sc.onload=function(){GMTCustody.openPanel()};document.head.appendChild(sc)})()"><span class="ic">📋</span><b>العهدات المفتوحة</b><span>قطع بالصيانة · بضاعة أمانة عند حدا — رجّع أو سجّل مبيع</span></a>
     <a class="card" data-card="count" href="pos.html?go=count"><span class="ic">🧮</span><b>الجرد</b><span>مطابقة الموجود مع النظام بالمسح</span></a>
     <a class="card" data-card="move" href="pos.html?go=incoming"><span class="ic">🔁</span><b>نقل البضائع</b><span>استلام النقل الوارد بين الفروع</span></a>
     <a class="card" data-card="labels" href="pos.html?go=barcodes"><span class="ic">🏷️</span><b>طباعة الملصقات</b><span>باركود المنتج · العدد · طابعة الملصقات</span></a>
   </div>
+  <div class="panel" id="quick" style="display:none"><b style="font-size:16px">⚡ جرد سريع</b><div style="font-size:13px;color:var(--mu);margin:4px 0 8px">يعمل بالسكانر (ضربة باركود + Enter). العدّ يُحفظ على الجهاز تلقائياً، وتقدر تحفظه باسم وتكمّل لاحقاً.</div><div id="quick-mount"></div></div>
   <div class="panel" id="recv">
     <b style="font-size:16px">📥 استلام بضاعة واصلة</b>
     <div style="font-size:13px;color:var(--mu);margin:4px 0 10px">امسح باركود <b>أيّ قطعة</b> من الشحنة (أو اكتبه وEnter) — بلاقيلك فاتورتها المفتوحة.</div>
@@ -127,11 +130,29 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:16px/1.6 'Segoe UI',Tahoma
   window.GMTWarehouse = { find: find, reload: loadOpen, open: function () { return OPEN; } };
 })();
 </script>
+<script src="gmt-lazylib.js?v=20261212a97b"></script>
+<script src="gmt-scanbasket.js?v=20261219a1"></script>
+<script src="gmt-basketfile.js?v=20261219a1"></script>
+<script src="gmt-basketstore.js?v=20261219a1"></script>
+<script src="gmt-basketrecv.js?v=20261220a1"></script>
+<script src="gmt-quickcount.js?v=20261220a4"></script>
+<script>
+(function () {
+  var panels = { recv: document.getElementById('recv'), quick: document.getElementById('quick') }, mounted = false;
+  function show(k) {
+    Object.keys(panels).forEach(function (n) { if (panels[n]) panels[n].style.display = n === k ? '' : 'none'; });
+    document.querySelectorAll('.card[data-card="recv"],.card[data-card="quick"]').forEach(function (c) { c.classList.toggle('on', c.getAttribute('data-card') === k); });
+    if (k === 'quick' && !mounted && window.GMTQuickCount) { mounted = true; GMTQuickCount.mount(document.getElementById('quick-mount'), { who: function () { try { return (window.GMTRole && GMTRole.name && GMTRole.name()) || ''; } catch (_) { return ''; } } }); }
+  }
+  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('.card[data-card="quick"],.card[data-card="recv"]'); if (!a) return; e.preventDefault(); show(a.getAttribute('data-card')); });
+  if (location.hash === '#quick') show('quick');
+})();
+</script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261206a51" defer></script>
 <script src="gmt-pwa.js?v=20261215b131"></script>
-<script src="gmt-whatsnew.js?v=20261215b231"></script>
+<script src="gmt-whatsnew.js?v=20261215b251"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

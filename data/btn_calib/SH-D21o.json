@@ -1,0 +1,278 @@
+{
+ "id": "SH-D21o",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "purchase.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "طباعة النشرة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"printPriceList()\"]",
+     "tag": "button",
+     "inside": "#inv-toolbar",
+     "src": {
+      "file": "purchase.html",
+      "line": 1075,
+      "fn": null
+     }
+    },
+    {
+     "raw": "JSON هذه الفاتورة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"exportInvJSON()\"]",
+     "tag": "button",
+     "inside": "#inv-toolbar",
+     "src": {
+      "file": "purchase.html",
+      "line": 1123,
+      "fn": null
+     }
+    },
+    {
+     "raw": "✔ تطبيق الكلفة الواصلة على الفاتورة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#pack-apply",
+     "tag": "button",
+     "inside": "#packModal",
+     "src": {
+      "file": "purchase.html",
+      "line": 1160,
+      "fn": null
+     }
+    },
+    {
+     "raw": "eh(_shipStageLbl(k,rt))+(k===cur?' (الحالية)':'')",
+     "status": "code"
+    },
+    {
+     "raw": "➕ أنشئ شحنة للفاتورة",
+     "status": "absent",
+     "src": {
+      "file": "purchase.html",
+      "line": 1407,
+      "fn": "paint"
+     }
+    },
+    {
+     "raw": "🔄 جرّب هلّق",
+     "status": "absent",
+     "src": {
+      "file": "purchase.html",
+      "line": 1526,
+      "fn": "purLoadFail"
+     }
+    },
+    {
+     "raw": "🛃 البيان الجمركي: الكراتين · البند الجمركي · الوزن · الرسوم",
+     "status": "absent",
+     "src": {
+      "file": "purchase.html",
+      "line": 1742,
+      "fn": "makeImportCard"
+     }
+    },
+    {
+     "raw": "عرض الفاتورة",
+     "status": "absent",
+     "src": {
+      "file": "purchase.html",
+      "line": 1755,
+      "fn": "makeImportCard"
+     }
+    },
+    {
+     "raw": "🔄 غيّر المرحلة",
+     "status": "absent",
+     "src": {
+      "file": "purchase.html",
+      "line": 1351,
+      "fn": "poShipStagePay"
+     }
+    },
+    {
+     "raw": "📎 المستندات: فاتورة المورّد الورقية",
+     "status": "absent",
+     "src": {
+      "file": "purchase.html",
+      "line": 1787,
+      "fn": "makeInstantCard"
+     }
+    },
+    {
+     "raw": "ℹ️ تفاصيل",
+     "status": "absent"
+    },
+    {
+     "raw": "رجّع للتلقائي",
+     "status": "absent",
+     "src": {
+      "file": "purchase.html",
+      "line": 3730,
+      "fn": "_exEditLink"
+     }
+    },
+    {
+     "raw": "📥 استخراج بدون صور + ZIP",
+     "status": "code"
+    },
+    {
+     "raw": "🔍 عرض السعر الأصلي (بدون التكاليف)",
+     "status": "code"
+    },
+    {
+     "raw": "طبّق على الكل",
+     "status": "absent",
+     "src": {
+      "file": "purchase.html",
+      "line": 5432,
+      "fn": "_canRecv"
+     }
+    },
+    {
+     "raw": "📥 استيراد للنظام",
+     "status": "absent",
+     "src": {
+      "file": "purchase.html",
+      "line": 5955,
+      "fn": "onerror"
+     }
+    },
+    {
+     "raw": "🖨️ طباعة النشرة ( منتج)",
+     "status": "code"
+    },
+    {
+     "raw": "✅ تطبيق القرارات المختارة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"applyConflictDecisions()\"]",
+     "tag": "button",
+     "inside": "#conflictModal",
+     "src": {
+      "file": "purchase.html",
+      "line": 7277,
+      "fn": "gmtAutoCompat"
+     }
+    },
+    {
+     "raw": "✏️ كل شيء من الفاتورة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"applyAllFromInv()\"]",
+     "tag": "button",
+     "inside": "#conflictModal",
+     "src": {
+      "file": "purchase.html",
+      "line": 7280,
+      "fn": "gmtAutoCompat"
+     }
+    },
+    {
+     "raw": "💾 احتفظ بالمخزون",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"skipAllConflicts()\"]",
+     "tag": "button",
+     "inside": "#conflictModal",
+     "src": {
+      "file": "purchase.html",
+      "line": 7128,
+      "fn": "skipAllConflicts"
+     }
+    },
+    {
+     "raw": "تخطي",
+     "status": "absent",
+     "src": {
+      "file": "purchase.html",
+      "line": 7209,
+      "fn": "importAllInvoicesJSON"
+     }
+    }
+   ]
+  },
+  {
+   "page": "purchase.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "تصدير الكل",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"exportAllInvoicesJSON()\"]",
+     "tag": "button",
+     "inside": "#inv-toolbar",
+     "src": {
+      "file": "purchase.html",
+      "line": 1126,
+      "fn": null
+     }
+    },
+    {
+     "raw": "💳 الدفعات للمورّد",
+     "status": "absent",
+     "src": {
+      "file": "purchase.html",
+      "line": 1740,
+      "fn": "makeImportCard"
+     }
+    },
+    {
+     "raw": "وصلت — ترحيل للمخزون",
+     "status": "absent",
+     "src": {
+      "file": "purchase.html",
+      "line": 1762,
+      "fn": "makeImportCard"
+     }
+    },
+    {
+     "raw": "💳 تسجيل دفعة للمورّد",
+     "status": "absent",
+     "src": {
+      "file": "purchase.html",
+      "line": 1786,
+      "fn": "makeInstantCard"
+     }
+    },
+    {
+     "raw": "حذف المنتج من الفاتورة",
+     "status": "absent",
+     "src": {
+      "file": "purchase.html",
+      "line": 2413,
+      "fn": "dualCell"
+     }
+    },
+    {
+     "raw": "غيّر الربط",
+     "status": "absent",
+     "src": {
+      "file": "purchase.html",
+      "line": 3722,
+      "fn": "_exLinkCell"
+     }
+    },
+    {
+     "raw": "⚖️ كلّ النواقص (سعر · ربط · كمية · مورّد) في أداة التسويات ←",
+     "status": "code"
+    },
+    {
+     "raw": "💾 حفظ JSON جديد",
+     "status": "absent",
+     "src": {
+      "file": "purchase.html",
+      "line": 5954,
+      "fn": "onerror"
+     }
+    }
+   ]
+  }
+ ]
+}

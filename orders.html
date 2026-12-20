@@ -133,13 +133,14 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
+<script src="gmt-fx.js?v=20261220a9"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261124b3" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-longpress.js?v=20261004" defer></script>
-  <script src="gmt-ask.js?v=20261212a94" defer></script>
+  <script src="gmt-ask.js?v=20261220a2" defer></script>
   <script src="gmt-stock.js?v=20261212a102" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-render.js?v=20261025t" defer></script><!-- (TASK-0105) المُصيِّر الداخلي لصورة/PDF الأوردر (بلا خدمة خارجية) -->
@@ -149,13 +150,13 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-inbox.js?v=20261127b45" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261209b105"></script>
-<script src="gmt-shipping-offices.js?v=20261213a109"></script>
-<script src="gmt-carrier-profile.js?v=20261214ord07"></script>
+<script src="gmt-shipping-offices.js?v=20261220a1"></script>
+<script src="gmt-carrier-profile.js?v=20261220a1"></script>
 <script src="gmt-satlabel.js?v=20261213ord04"></script>
 <script src="gmt-trackfix.js?v=20261214ord46"></script>
 <script src="gmt-mufti-bank.js?v=20261127b45"></script>
 <script src="gmt-mufti-live.js?v=20261207a64" defer></script><!-- (TASK-0223) قراءة المفتي الحيّة + الشريط والمستطيل — مشتركة مع موقع التتبّع -->
-<script src="gmt-mufti-review.js?v=20261121b" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
+<script src="gmt-mufti-review.js?v=20261220a1" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
 <script src="gmt-carrierstmt.js?v=20261205a41" defer></script>
 <script src="gmt-podocs.js?v=20261212a97b" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
 <script src="gmt-labels.js?v=20261128a1" defer></script><script src="gmt-poreceive.js?v=20261208b100" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
@@ -170,7 +171,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-invoice-tpl.js?v=20261213a114" defer></script>
 <script src="gmt-suggest.js?v=20261212a94"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-staff.js?v=20261215b231"></script>
+  <script src="gmt-staff.js?v=20261215b251"></script>
 
 
 <!-- ════════ HEADER ════════ -->
@@ -190,6 +191,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             </div>
             <!-- (TASK-B0509) «🔔 الإشعارات» و«📥 الصندوق» كانا هنا بجانب جرس الشريط العلويّ — ثلاثة أزرار إشعارات في ترويسة واحدة.
                  الصندوق صار جرس الشريط العلويّ الموحَّد (كل الصفحات)، وإعداد إشعارات هذا الجهاز انتقل إلى «المزيد» تحت. -->
+            <span data-fx-toggle class="shrink-0"></span><!-- (ACC-D14) عملة العرض $ / ل.س لكلّ مستخدم -->
+            <span id="fx-uncollected" class="shrink-0 hidden text-[10px] font-black text-gray-600 bg-gray-50 border border-gray-200 rounded-full px-2 py-1" title="قيمة الأوردرات المفتوحة اللي لسا ما انحصّلت — بالدولار وقيمتها بالليرة بسعر الإدارة اليوم"></span>
             <div id="conn-badge" class="mr-auto lg:mr-0 flex items-center gap-1.5 bg-gray-100 rounded-full px-3 py-1.5 text-[10px] font-bold text-gray-500">
                 <div id="conn-dot" class="w-2 h-2 rounded-full bg-gray-400"></div>
                 <span id="conn-text">يتصل...</span>
@@ -212,6 +215,11 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             <button type="button" onclick="openMuftiSite()" data-hint="يفتح موقع تتبّع شحنات المفتي مباشرةً — تُدخل رقم التتبّع هناك."
                     class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
                 🔎 التحقق من الشحنة <span class="text-[9px] font-black text-red">المفتي</span>
+            </button>
+            <!-- (ORD-D09d · المالك seq 2092 «قائمة وتقرير بس») ختم السنة: الأوردرات اللي لسّا مفتوحة قبل أوّل السنة — قراءة فقط -->
+            <button type="button" onclick="openYearEndOrders()" data-year-end data-hint="ختم السنة: كلّ الأوردرات اللي لسّا مفتوحة (جديد · محضّرة · بالطريق · ناطرة تحصيل) قبل ١/١ — مجاميع حسب الحالة والشركة + تنزيل Excel. ما بيقفل شي."
+                    class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
+                📅 ختم السنة
             </button>
             <!-- (١٨ ت1 · تعديلك الإلزامي) «إعداد ضمن إعدادات نظام الأوردرات باسم الفرع الافتراضي لشركة الشحن» -->
             <button type="button" onclick="openOrdersSettings()" data-hint="إعدادات الأوردرات: الفرع الافتراضي لشركة الشحن (المفتي) — للمخوَّل."
@@ -668,13 +676,13 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                  (كي لا تتضارب مع فاتورة نقطة البيع والمحاسبة). ظاهرة وقابلة للتعديل
                  والتصفير — لا زيادة خفيّة على الزبون. -->
             <div class="rounded-xl border border-amber-100 bg-amber-50/60 p-3">
-                <label class="block text-[11px] font-black text-amber-700 mb-1.5">🚚 أجور الشحن (تُضاف على المطلوب تحصيله)</label>
+                <label class="block text-[11px] font-black text-amber-700 mb-1.5">🛡️ رسم الأوردر — احتياط مرتجعات (2$ · و1$ تحت 20$)</label>
                 <div class="flex gap-2 items-center">
                     <input id="in-ship-fee" type="text" inputmode="numeric" data-amt="int" autocomplete="off" value="0"
                            oninput="onShipFeeInput()" class="flex-1 p-3 bg-white text-amber-800 rounded-lg text-sm font-black border border-amber-200">
                     <button type="button" onclick="resetShipFee()" class="px-3 py-3 rounded-lg bg-white border border-amber-200 text-amber-700 text-[11px] font-black shrink-0">إعادة الاقتراح</button>
                 </div>
-                <p id="ship-fee-note" class="text-[10px] text-gray-400 font-bold mt-1.5">لا تُضاف تلقائياً — اكتب الرقم إن أردت.</p>
+                <p id="ship-fee-note" class="text-[10px] text-gray-400 font-bold mt-1.5">بتنضاف تلقائياً على المبلغ — فيك تغيّرها أو تصفّرها.</p>
                 <div id="ship-fee-hint"></div>
             </div>
             <!-- (2026-08-26 · طلب المالك) شركة الشحن اختيارية هنا — من يعتمد الشحن يحدّدها.
@@ -1962,7 +1970,23 @@ document.addEventListener('click', e => {
         sel.value = sel.value === v ? '' : v; render();
     }
 });
+/* (ACC-D14 · seq 2056) «كلّ يوم قدّيش مجموع القيم غير المحصّلة بالليرة» — الدولار ثابت، الليرة بسعر الإدارة اليوم */
+function paintUncollected() {
+    const el = document.getElementById('fx-uncollected'); if (!el) return;
+    if (!(window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin())) { el.classList.add('hidden'); return; }   /* أرقام إجمالية ⇒ للإدارة بس */
+    let usd = 0, n = 0;
+    (typeof orders !== 'undefined' ? orders : []).forEach(o => {
+        if (!o || o.is_deleted || ['completed', 'cancelled', 'returned'].indexOf(o.status) >= 0) return;
+        const c = collectOf(o); if (c > 0) { usd += c; n++; }
+    });
+    const r = Number(window.GMTFx && GMTFx.rate && GMTFx.rate()) || Number(window.GMT_DEFAULT_RATE) || 0;
+    if (!n || !r) { el.classList.add('hidden'); return; }
+    el.classList.remove('hidden');
+    el.textContent = '📦 غير محصّل (' + n + '): $' + (Math.round(usd * 100) / 100).toLocaleString('en-US') + ' ≈ ' + Math.round(usd * r).toLocaleString('en-US') + ' S.P';
+}
+document.addEventListener('gmt-fx-change', function () { try { paintUncollected(); } catch (_) {} });
 function render() {
+    try { paintUncollected(); } catch (_) {}
     const q          = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
     const fCompany   = (document.getElementById('filter-company')?.value || '');
     const fBranch    = (document.getElementById('filter-branch')?.value  || '');
@@ -2035,15 +2059,15 @@ function render() {
 
     // إجمالي غير محصّل
     const grand = sumP + sumPr + sumS + sumD + sumR + sumRA;   // (TASK-A0532) المرتجع القائم خرج من sumS/sumD إلى sumRA — المجموع نفسه
-    setText('grandTotal',  '$' + grand.toLocaleString());
+    setText('grandTotal',  fxM(grand));
     /* (seq B1047 «عملت مرتجع بس ما نزل من المجموع») بقاعدة seq 187 يبقى المرتجع في المجموع حتى «✅ استلمناه» — يُقال ذلك تحت المجموع بدل أن يبدو خطأً */
-    { const n = document.getElementById('grandRetNote'); if (n) { const v = sumR + sumRA; n.style.display = v ? '' : 'none'; n.textContent = v ? 'منها مرتجعات لم نستلمها بعد: $' + v.toLocaleString() + ' — تخرج حين تضغط «استلمناه»' : ''; } }
-    setText('sumPending',  '$' + sumP.toLocaleString());
-    setText('sumPrepared', '$' + sumPr.toLocaleString());
-    setText('sumShipped',  '$' + sumS.toLocaleString());
-    setText('sumDelivered','$' + sumD.toLocaleString());
-    setText('sumCompleted','$' + sumC.toLocaleString());
-    setText('sumReturning','$' + (sumR + sumRA).toLocaleString());
+    { const n = document.getElementById('grandRetNote'); if (n) { const v = sumR + sumRA; n.style.display = v ? '' : 'none'; n.textContent = v ? 'منها مرتجعات لم نستلمها بعد: ' + fxM(v) + ' — تخرج حين تضغط «استلمناه»' : ''; } }
+    setText('sumPending',  fxM(sumP));
+    setText('sumPrepared', fxM(sumPr));
+    setText('sumShipped',  fxM(sumS));
+    setText('sumDelivered',fxM(sumD));
+    setText('sumCompleted',fxM(sumC));
+    setText('sumReturning',fxM(sumR + sumRA));
 
     /* (seq B1272 «هذول اللي قصدت عليهم يكونوا مثل الجرد — من اكبس على تم التحصيل · بانتظار التحصيل · في الطريق …») المربّعات صارت أزرار:
        المرحلة ⇐ تبويبها · الفرع ⇐ فلتر الفرع (ضغطة تانية بترجّع الكلّ) — نفس الفلاتر تحت (ما في منطق تاني) */
@@ -2051,7 +2075,7 @@ function render() {
       document.getElementById('branch-totals').innerHTML = Object.entries(branchTot).map(([b,v]) => `
         <button type="button" data-stat-br="${escH(b||'')}" class="bg-white p-3 rounded-xl border ${_fb && _fb === b ? 'border-dark ring-2 ring-gray-300' : 'border-gray-100'} card-shadow text-center w-full" title="اضغط ⇐ أوردرات ${escH(b||'—')} بس">
             <p class="text-[8px] text-gray-400 font-bold mb-1">${escH(b||'—')}</p>
-            <p class="text-sm font-black text-gray-700">$${v.toLocaleString()}</p>
+            <p class="text-sm font-black text-gray-700">${fxM(v)}</p>
         </button>`).join('');
       document.querySelectorAll('[data-stat-tab]').forEach(el => { const on = currentTab === el.getAttribute('data-stat-tab'); el.classList.toggle('ring-2', on); el.classList.toggle('ring-gray-800', on); }); }
 
@@ -2065,7 +2089,7 @@ function render() {
             const op = _coOpen === c, nb = Object.keys(companyFrom[c] || {}).filter(k => k).length;
             return `<button type="button" data-co="${escH(c)}" aria-expanded="${op}" class="bg-white p-3 rounded-xl border ${op ? 'border-orange-400 ring-2 ring-orange-200' : 'border-orange-100'} card-shadow text-center w-full">
                 <p class="text-[8px] text-orange-400 font-black mb-1">🚚 ${escH(c)}</p>
-                <p class="text-sm font-black text-gray-700">$${v.toLocaleString()}</p>
+                <p class="text-sm font-black text-gray-700">${fxM(v)}</p>
                 <p class="text-[9px] font-bold text-gray-400 mt-0.5">${op ? '▲ إخفاء الأفرع' : nb ? '▼ أفرع الحوالات (' + nb + ')' : '▼ التفاصيل'}</p>
             </button>`; }).join('');
         const cb = document.getElementById('company-branches'), cf = _coOpen ? (companyFrom[_coOpen] || {}) : null;
@@ -2077,7 +2101,7 @@ function render() {
                     const lbl = k ? shipFromLabel(k.split('::')[1]) : 'بلا فرعٍ محدَّد (أو لا مبلغ للتحصيل)', on = k && fSendNow === k;
                     return `<button type="button" ${k ? `data-sk="${escH(k)}"` : 'disabled'} class="flex items-center justify-between gap-2 w-full text-right bg-white rounded-lg px-3 py-2 border ${on ? 'border-orange-500 ring-1 ring-orange-300' : 'border-orange-100'} ${k ? 'hover:border-orange-300' : 'opacity-70 cursor-default'}">
                         <span class="text-xs font-black text-gray-700">${escH(_coOpen)} · ${escH(lbl)}</span>
-                        <span class="text-xs font-black text-gray-800 shrink-0">$${x.v.toLocaleString()} <span class="text-[10px] text-gray-400 font-bold">· ${x.n} أوردر</span></span></button>`; }).join('') +
+                        <span class="text-xs font-black text-gray-800 shrink-0">${fxM(x.v)} <span class="text-[10px] text-gray-400 font-bold">· ${x.n} أوردر</span></span></button>`; }).join('') +
                 '</div>' + (fSendNow ? '<button type="button" data-sk="" class="mt-1.5 text-[11px] font-black text-orange-700 underline px-1">✕ إلغاء فلتر الفرع</button>' : '') + '</div>';
             cb.classList.remove('hidden');
         } else if (cb) { cb.classList.add('hidden'); cb.innerHTML = ''; }
@@ -2115,7 +2139,7 @@ function render() {
     setText('badge-pending',   groups.pending.length);
     setText('badge-frozen',    groups.frozen.length);
     setText('badge-confirm',   groups.confirm.length);
-    { const fs = document.getElementById('frozen-sum'); if (fs) { fs.textContent = groups.frozen.length ? '$' + sumF.toLocaleString() + ' مجمَّد' : ''; fs.classList.toggle('hidden', !groups.frozen.length); } }
+    { const fs = document.getElementById('frozen-sum'); if (fs) { fs.textContent = groups.frozen.length ? fxM(sumF) + ' مجمَّد' : ''; fs.classList.toggle('hidden', !groups.frozen.length); } }
     setText('badge-prepared',  groups.prepared.length);
     setText('badge-shipped',   groups.shipped.length);
     setText('badge-arrived',   groups.arrived.length);
@@ -2209,6 +2233,11 @@ function renderCardsChunked(list, arr, seq, chunk) {
 }
 /* البحث: رسمٌ واحد بعد توقّف الكتابة لحظة — لا رسمٌ كامل مع كل حرف */
 function renderSoon() { clearTimeout(_renderSoonT); _renderSoonT = setTimeout(render, 250); }
+/* (seq 2097 «هدول ما تحولو» — زرّ S.P مختار والمجاميع ضلّت $) كلّ مبلغ **عرض** بالصفحة من مصدر واحد: GMTFx.money (عرض بس — الحساب بالدولار).
+   ما بيمسّ: رسائل الزبون/الفروع · الملصق المطبوع · خانات الإدخال وحوالات الشركات (قيم محاسبية بالدولار). */
+function fxM(n) { const v = Number(n) || 0; try { if (window.GMTFx && GMTFx.money) return GMTFx.money(v); } catch (_) {} return '$' + v.toLocaleString(); }
+window.fxM = fxM;
+document.addEventListener('gmt-fx-disp', function () { try { renderSoon(); } catch (_) {} try { if (typeof renderReservations === 'function') renderReservations(); } catch (_) {} });   /* (ACC-D14) تبديل عملة العرض ⇒ إعادة رسم المبالغ */
 window.renderSoon = renderSoon;
 
 function emptyHTML() {
@@ -4204,7 +4233,7 @@ window.renderSelectEditList = () => {
                     <p class="text-[11px] font-bold text-gray-500">${escH(o.phone||'')} · ${escH(o.product||'')}</p>
                 </div>
                 <div class="text-left">
-                    <p class="font-black text-red text-sm">$${orderValue(o).toLocaleString()}</p>${dueLineHTML(o)}
+                    <p class="font-black text-red text-sm">${fxM(orderValue(o))}</p>${dueLineHTML(o)}
                     <p class="text-[10px] font-bold text-gray-400 mt-0.5">${statusAr(o.status)}</p>
                 </div>
             </div>`).join('')
@@ -6055,7 +6084,7 @@ function buildMonthlyReport() {
 
 /* صفّ شهر في الأرشيف — نفس الهوية البصرية (بطاقات بحدّ جانبي وشريط تقدّم) */
 function monthRowHTML(m, hero) {
-    const f = n => '$' + (Number(n) || 0).toLocaleString();
+    const f = n => fxM(n);   /* (seq 2097) عرض بعملة الزرّ */
     const openC = m.pending + m.prepared + m.shipped + m.delivered;
     const openA = m.pendingAmt + m.preparedAmt + m.shippedAmt + m.deliveredAmt;
     const got   = Math.max(0, m.total - openA);                     // (TASK-0166) المحصَّل = المكتمل + المدفوع مسبقاً من الجاري
@@ -6102,7 +6131,7 @@ window.toggleMonthArchive = () => {
 
 window.openMonthlyReport = () => {
     const rows = buildMonthlyReport();
-    const f = n => '$' + (Number(n) || 0).toLocaleString();
+    const f = n => fxM(n);   /* (seq 2097) عرض بعملة الزرّ */
     const old = document.getElementById('monthlyReport'); if (old) old.remove();
     const now = new Date();
     const curKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
@@ -6226,6 +6255,58 @@ document.addEventListener('click', e => {
     const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'متأخرة-' + day + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 });
+
+/* (ORD-D09d · المالك seq 2092 «قائمة وتقرير بس») 📅 ختم السنة — الأوردرات المفتوحة قبل ١/١ من القاعدة نفسها (مو من الفلتر ولا من المحمّل):
+   مجاميع حسب الحالة والشركة · الأقدم أوّلاً · تنزيل CSV. ما بيقفل ولا بينقل شي — القفل مع إقفال الموازنة (BAL). */
+const YE_OPEN = ['pending', 'prepared', 'shipped', 'delivered'];
+const YE_LBL = { pending: 'جديد', prepared: 'محضّرة', shipped: 'بالطريق', delivered: 'ناطرة تحصيل' };
+function yearEndSummary(list, cutoff) {
+    const rows = (list || []).filter(o => YE_OPEN.indexOf(o.status) >= 0 && String(o.created_at || '') < cutoff)
+        .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+    const by = (k) => rows.reduce((m, o) => { const key = k(o) || '—'; m[key] = m[key] || { n: 0, due: 0 }; m[key].n++; m[key].due += orderDue(o); return m; }, {});
+    return { rows, n: rows.length, due: rows.reduce((t, o) => t + orderDue(o), 0), byStatus: by(o => o.status), byCo: by(o => o.shipping_company) };
+}
+window.yearEndSummary = yearEndSummary;
+window.openYearEndOrders = async function () {
+    if (window.GMTRole && GMTRole.requireAdmin) { if (!(await GMTRole.requireAdmin('ختم السنة للأوردرات'))) return; }
+    const now = new Date(), y = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
+    const cutoff = y + '-01-01';
+    const ov = document.createElement('div');
+    ov.id = 'year-end-orders'; ov.setAttribute('data-gmt-modal', '');
+    ov.className = 'fixed inset-0 z-[200] bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4';
+    ov.innerHTML = '<div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 text-right max-h-[90vh] overflow-auto" role="dialog" aria-modal="true"><h3 class="text-lg font-black">📅 ختم السنة — الأوردرات المفتوحة قبل ' + cutoff + '</h3><p class="text-[12px] font-bold text-gray-500 mt-2" data-ye-body>لحظة…</p></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-ye-close]')) ov.remove(); });
+    let list = [];
+    try {
+        const r = await fetch(`${SUPA_URL}/rest/v1/gmt_orders?select=*&status=in.(${YE_OPEN.join(',')})&created_at=lt.${cutoff}&order=created_at.asc&limit=5000`, { headers: SB_HEADERS });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        list = await r.json();
+    } catch (err) { const b = ov.querySelector('[data-ye-body]'); b.className = 'text-[12px] font-black text-red-600 mt-2'; b.textContent = '❌ ما قدرت جيب الأوردرات: ' + (err && err.message || err); return; }
+    const S = yearEndSummary(list, cutoff), m = v => '$' + Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+    const tbl = (obj, lbl) => '<table class="w-full text-[12px] mt-2"><tbody>' + Object.keys(obj).sort((a, b) => obj[b].due - obj[a].due).map(k => '<tr class="border-b border-gray-100"><td class="py-1.5 font-black">' + escH(lbl ? (lbl[k] || k) : k) + '</td><td class="text-center">' + obj[k].n + '</td><td class="text-left font-black" dir="ltr">' + m(obj[k].due) + '</td></tr>').join('') + '</tbody></table>';
+    const days = o => Math.floor((Date.now() - new Date(o.created_at).getTime()) / 864e5);
+    const ref = o => o.serial_code || o.order_number || o.id;
+    ov.querySelector('[data-ye-body]').outerHTML =
+        '<p class="text-[12px] font-bold text-gray-600 mt-2 leading-relaxed">قائمة وتقرير بس — ما بيتقفل ولا بينتقل شي. القفل بيجي مع إقفال الموازنة.</p>' +
+        '<div class="grid grid-cols-2 gap-2 mt-3"><div class="bg-gray-50 rounded-2xl p-3 text-center"><div class="text-2xl font-black" data-ye-n>' + S.n + '</div><div class="text-[11px] font-bold text-gray-500">أوردر مفتوح</div></div>' +
+        '<div class="bg-amber-50 rounded-2xl p-3 text-center"><div class="text-2xl font-black text-amber-800" data-ye-due dir="ltr">' + m(S.due) + '</div><div class="text-[11px] font-bold text-amber-700">لسّا للتحصيل</div></div></div>' +
+        (S.n ? '<h4 class="text-sm font-black mt-4">حسب الحالة</h4>' + tbl(S.byStatus, YE_LBL) + '<h4 class="text-sm font-black mt-4">حسب الشركة</h4>' + tbl(S.byCo) +
+        '<h4 class="text-sm font-black mt-4">الأقدم أوّلاً' + (S.n > 30 ? ' (أوّل ٣٠ — الكلّ بالتنزيل)' : '') + '</h4><div class="mt-1" data-ye-list>' +
+        S.rows.slice(0, 30).map(o => '<div class="flex justify-between gap-2 text-[12px] py-1.5 border-b border-gray-100"><span class="font-black">' + escH(String(ref(o))) + ' · ' + escH(o.name || '') + '</span><span class="text-gray-500 shrink-0">' + escH(YE_LBL[o.status] || o.status) + ' · ' + escH(o.shipping_company || '—') + ' · ' + days(o) + ' يوم</span></div>').join('') + '</div>'
+        : '<p class="text-sm font-black text-emerald-700 mt-4">✅ ما في ولا أوردر مفتوح قبل ' + cutoff + '.</p>') +
+        '<div class="flex gap-2 mt-4">' + (S.n ? '<button type="button" data-ye-csv class="flex-1 bg-dark text-white py-3 rounded-xl font-black">⬇️ تنزيل Excel</button>' : '') +
+        '<button type="button" data-ye-close class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-black">سكّر</button></div>';
+    const csv = ov.querySelector('[data-ye-csv]');
+    if (csv) csv.addEventListener('click', () => {
+        const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+        const lines = ['# ختم السنة — الأوردرات المفتوحة قبل ' + cutoff + ' · ' + S.n + ' أوردر · للتحصيل ' + S.due.toFixed(2) + '$',
+            ['الأوردر', 'التاريخ', 'الزبون', 'الهاتف', 'الشركة', 'رقم التتبّع', 'الحالة', 'القيمة $', 'للتحصيل $', 'الأيام'].map(q).join(',')]
+            .concat(S.rows.map(o => [ref(o), String(o.created_at || '').slice(0, 10), o.name, o.phone, o.shipping_company, o.tracking_number || o.tracking || '', YE_LBL[o.status] || o.status, orderValue(o), orderDue(o), days(o)].map(q).join(',')));
+        const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'GMT-orders-year-end-' + cutoff + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    });
+};
 
 /* (ORD-D09) عناصر «المتابعة» لأوردر واحد (مجمَّد · عالق · متأخّر) — مصدر واحد، تُستدعى لكلّ الأوردرات قبل الفلتر */
 function lateItemsFor(o, now) {
@@ -6533,7 +6614,7 @@ function renderFollowUpList() {
                         ${o.tracking_number ? `<p class="text-[10px] font-black text-amber-600 mt-0.5">${isDriverCo(o.shipping_company) ? '📞 ' : '🔖 '}${escH(o.tracking_number)}</p>` : ''}
                     </div>
                     <div class="text-left shrink-0 flex flex-col items-end gap-1">
-                        <p class="font-black text-red text-base">$${orderValue(o).toLocaleString()}</p>${dueLineHTML(o)}
+                        <p class="font-black text-red text-base">${fxM(orderValue(o))}</p>${dueLineHTML(o)}
                         <span class="text-[9px] text-amber-600 font-bold bg-amber-50 px-2 py-0.5 rounded-full">اضغط للتفاصيل ←</span>
                     </div>
                 </div>
@@ -6549,7 +6630,7 @@ window.openFollowUpDetail = (id) => {
     window._currentFudOrderId = id;  // لتتبع الأوردر الحالي في الـ detail view
 
     document.getElementById('fud-name').textContent  = o.name || '';
-    document.getElementById('fud-price').textContent = '$' + orderValue(o).toLocaleString() +
+    document.getElementById('fud-price').textContent = fxM(orderValue(o)) +
         (collectOf(o) < orderValue(o) - 0.004 ? ' · للتحصيل $' + collectOf(o).toLocaleString() : '');   // (TASK-0166)
     document.getElementById('fud-phone').textContent = o.phone || '—';
     document.getElementById('fud-addr').textContent  = o.address || '—';
@@ -7575,6 +7656,106 @@ function fillCompanySelects() {
 }
 document.addEventListener('DOMContentLoaded', fillCompanySelects);
 
+/* (ORD-F07c · المالك seq 2092 «إي هلّق») شركات الشحن المضافة من ⚙️ ⇒ بكلّ قوائم الشركة (الفلتر · الإضافة · التعديل · الشحن) قبل «شوفير» */
+function addCustomCompanyOptions() {
+    if (!window.GMTCarrierProfile) return;
+    const extra = GMTCarrierProfile.list().filter(x => x.custom).map(x => x.name);
+    extra.forEach(c => { if (SHIP_COMPANIES.indexOf(c) < 0) SHIP_COMPANIES.splice(Math.max(0, SHIP_COMPANIES.indexOf('شوفير')), 0, c); });
+    ['filter-company', 'in-company', 'edit-company', 'ship-company'].forEach(id => {
+        const sel = document.getElementById(id); if (!sel) return;
+        extra.forEach(c => {
+            if ([...sel.options].some(o => o.value === c)) return;
+            const drv = [...sel.options].find(o => o.value === 'شوفير');
+            sel.insertBefore(new Option(c, c), drv || null);
+        });
+    });
+}
+async function loadCompanyProfiles() {
+    if (!window.GMTCarrierProfile) return;
+    try {
+        const r = await fetch(`${SUPA_URL}/rest/v1/gmt_settings?key=eq.${GMTCarrierProfile.KEY}&select=value`, { headers: SB_HEADERS });
+        if (!r.ok) return;
+        const rows = await r.json(); let arr = [];
+        try { arr = rows && rows[0] ? JSON.parse(rows[0].value || '[]') : []; } catch (_) { arr = []; }
+        const now = JSON.stringify(GMTCarrierProfile._clean(arr)), had = JSON.stringify(GMTCarrierProfile.overlay());
+        if (now !== had) {
+            GMTCarrierProfile.setOverlay(arr);
+            showToast('🚚 تحدّثت شركات الشحن من الإعدادات — حدّث الصفحة لتسري بالكامل', 'info');
+        }
+    } catch (_) {}
+}
+document.addEventListener('DOMContentLoaded', () => { addCustomCompanyOptions(); loadCompanyProfiles(); });
+
+/* (ORD-F07c) ⚙️ «🚚 شركات الشحن»: رابط التتبّع ({n} = رقم الشحنة) · «إلها حوالة» · إضافة شركة جديدة.
+   الأسماء الأصلية ما بتتغيّر (محفوظة على الأوردرات) · الفرع الافتراضي من نفس نافذة ⚙️ للشركات اللي إلها مكاتب بالدليل. */
+window.openCompanyProfiles = async function () {
+    if (!window.GMTCarrierProfile) return;
+    if (window.GMTRole && GMTRole.requireAdmin) { if (!(await GMTRole.requireAdmin('تعديل شركات الشحن'))) return; }
+    const old = GMTCarrierProfile.overlay();
+    const rows = GMTCarrierProfile.list().filter(x => !x.driver).map(x => {
+        const o = old.find(y => y.name === x.name) || {};
+        return { name: x.name, track: o.track || '', transfer: !!x.transfer, custom: !!x.custom };
+    });
+    const ov = document.createElement('div');
+    ov.id = 'company-profiles'; ov.setAttribute('data-gmt-modal', '');
+    ov.className = 'fixed inset-0 z-[210] bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4';
+    const rowHTML = (r, i) => '<div class="border border-gray-200 rounded-2xl p-3 mt-2" data-cp-row="' + i + '">' +
+        (r.custom ? '<input data-cp-name class="w-full p-2 bg-gray-50 border border-gray-200 rounded-xl text-sm font-black" placeholder="اسم الشركة" value="' + escH(r.name) + '">'
+                  : '<div class="text-sm font-black text-gray-800" data-cp-fixed="' + escH(r.name) + '">🚚 ' + escH(r.name) + '</div>') +
+        '<input data-cp-track dir="ltr" class="w-full mt-2 p-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold" placeholder="رابط التتبّع (اختياري) — {n} = رقم الشحنة" value="' + escH(r.track) + '">' +
+        '<label class="flex items-center gap-2 mt-2 text-[12px] font-black text-gray-700"><input type="checkbox" data-cp-transfer' + (r.transfer ? ' checked' : '') + '> 💸 إلها حوالة (التحصيل بيرجع حوالة)</label>' +
+        (r.custom ? '<button type="button" data-cp-del class="mt-2 text-[11px] font-black text-red-600">🗑️ شيل الشركة</button>' : '') + '</div>';
+    const paint = () => {
+        ov.innerHTML = '<div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 text-right max-h-[90vh] overflow-auto" role="dialog" aria-modal="true">' +
+            '<h3 class="text-lg font-black mb-1">🚚 شركات الشحن</h3>' +
+            '<p class="text-[11px] font-bold text-gray-500 leading-relaxed">رابط التتبّع الفاضي = الرابط المعتمد بالنظام. اكتب <b dir="ltr">{n}</b> مكان رقم الشحنة ليفتح الشحنة مباشرة. الأسماء الأصلية ثابتة لأنّها محفوظة على الأوردرات.</p>' +
+            rows.map(rowHTML).join('') +
+            '<button type="button" data-cp-add class="w-full mt-3 bg-emerald-50 text-emerald-800 py-2.5 rounded-xl font-black text-sm">➕ ضيف شركة شحن</button>' +
+            '<p id="cp-msg" class="text-[11px] font-black mt-2"></p>' +
+            '<div class="flex gap-2 mt-4"><button type="button" data-cp-save class="flex-1 bg-dark text-white py-3 rounded-xl font-black">حفظ</button>' +
+            '<button type="button" data-cp-cancel class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-black">إلغاء</button></div></div>';
+    };
+    const read = () => [...ov.querySelectorAll('[data-cp-row]')].forEach(el => {
+        const r = rows[+el.getAttribute('data-cp-row')]; if (!r) return;
+        const n = el.querySelector('[data-cp-name]'); if (n) r.name = n.value.trim();
+        r.track = el.querySelector('[data-cp-track]').value.trim();
+        r.transfer = el.querySelector('[data-cp-transfer]').checked;
+    });
+    paint(); document.body.appendChild(ov);
+    const msg = t => { const m = ov.querySelector('#cp-msg'); m.className = 'text-[11px] font-black mt-2 text-red-600'; m.textContent = t; };
+    ov.addEventListener('click', async (e) => {
+        if (e.target === ov || e.target.closest('[data-cp-cancel]')) return ov.remove();
+        if (e.target.closest('[data-cp-add]')) { read(); rows.push({ name: '', track: '', transfer: false, custom: true }); paint(); const ins = ov.querySelectorAll('[data-cp-name]'); if (ins.length) ins[ins.length - 1].focus(); return; }
+        const del = e.target.closest('[data-cp-del]');
+        if (del) { read(); rows.splice(+del.closest('[data-cp-row]').getAttribute('data-cp-row'), 1); paint(); return; }
+        if (!e.target.closest('[data-cp-save]')) return;
+        read();
+        const names = rows.map(r => r.name);
+        if (rows.some(r => r.custom && !r.name)) return msg('اكتب اسم الشركة الجديدة أو شيلها.');
+        if (names.some((n, i) => names.indexOf(n) !== i)) return msg('في اسم شركة مكرّر.');
+        if (rows.some(r => r.custom && GMTCarrierProfile.BUILTIN.indexOf(r.name) >= 0 || r.name === 'شوفير')) return msg('هالاسم موجود أصلاً بالشركات.');
+        if (rows.some(r => r.track && !/^https?:\/\//i.test(r.track))) return msg('رابط التتبّع لازم يبدأ بـ https://');
+        /* بنحفظ بس اللي تغيّر عن الأصل + كلّ الشركات المضافة */
+        const out = rows.filter(r => { const b = GMTCarrierProfile.base(r.name); return r.custom || !b || r.track || !!b.transfer !== r.transfer; })
+            .map(r => ({ name: r.name, track: r.track, transfer: r.transfer }));
+        const btn = ov.querySelector('[data-cp-save]'); if (btn.disabled) return; btn.disabled = true; btn.textContent = 'لحظة…';
+        try {
+            const value = JSON.stringify(out);
+            const r = await fetch(`${SUPA_URL}/rest/v1/gmt_settings?on_conflict=key`, {
+                method: 'POST', headers: { ...SB_HEADERS, 'Prefer': 'resolution=merge-duplicates,return=representation' },
+                body: JSON.stringify([{ key: GMTCarrierProfile.KEY, value, updated_at: new Date().toISOString() }])
+            });
+            const back = r.ok ? await r.json() : null;
+            if (!r.ok || !Array.isArray(back) || !back.some(x => x && x.key === GMTCarrierProfile.KEY && x.value === value)) throw new Error(r.ok ? 'لم يتأكّد الحفظ في القاعدة' : 'HTTP ' + r.status);
+            GMTCarrierProfile.setOverlay(out);
+            try { if (window.GMTOpLog && GMTOpLog.log) GMTOpLog.log({ action: 'update', entity: 'gmt_settings', entityName: 'شركات الشحن', before: JSON.stringify(old), after: value }); } catch (_) {}
+            ov.remove();
+            showToast('✅ انحفظت شركات الشحن — الصفحة رح تتحدّث لتسري', 'ok');
+            setTimeout(() => { try { location.reload(); } catch (_) {} }, 1200);
+        } catch (err) { btn.disabled = false; btn.textContent = 'حفظ'; msg('❌ لم يُحفظ: ' + (err && err.message || err) + ' — لم يتغيّر شيء.'); }
+    });
+};
+
 /* `which` = 'in' (نافذة الإضافة) أو 'edit' (نافذة التعديل). الافتراضي 'in'
    كي لا ينكسر أي نداءٍ قديم. */
 function officeSuggest(val, which) {
@@ -7902,6 +8083,7 @@ window.openOrdersSettings = async function () {
         Object.keys(SHIPFROM_CO_KEYS).map((co, i) => '<label for="os-ship-from-' + i + '" class="block text-[12px] font-black text-gray-700 mt-3 mb-1">🏢 الفرع الافتراضي — ' + escH(co) + '</label>' +
             '<select id="os-ship-from-' + i + '" data-co="' + escH(co) + '" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-black text-gray-700"></select>').join('') +
         '<p class="text-[11px] font-bold text-gray-500 mt-2 leading-relaxed">يُستعمل فقط حين لا تختار الفرع ولا يُقرأ من الإيصال بثقة. يسري على الأوردرات الجديدة فقط — الأوردرات السابقة تبقى على فرعها.</p>' +
+        '<button type="button" id="os-cos" data-admin="شركات الشحن" class="w-full mt-3 bg-emerald-50 text-emerald-800 py-2.5 rounded-xl font-black text-sm">🚚 شركات الشحن — إضافة شركة · رابط التتبّع · الحوالة</button>' +
         '<button type="button" id="os-bank" data-admin="بنك فروع المفتي" class="w-full mt-3 bg-indigo-50 text-indigo-800 py-2.5 rounded-xl font-black text-sm">🏦 بنك فروع المفتي — الأسماء البديلة · التعطيل · مراجعة التصحيحات</button>' +
         (d.key ? '' : '<p class="text-[11px] font-black text-red-600 mt-2">⚠️ ' + escH(d.why) + '</p>') +
         '<p id="os-msg" class="text-[11px] font-black mt-2"></p>' +
@@ -7916,6 +8098,7 @@ window.openOrdersSettings = async function () {
     ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
     ov.querySelector('#os-cancel').addEventListener('click', close);
     ov.querySelector('#os-bank').addEventListener('click', () => { close(); if (window.GMTMuftiBank) GMTMuftiBank.openManager(); });
+    ov.querySelector('#os-cos').addEventListener('click', () => { close(); openCompanyProfiles(); });
     ov.querySelector('#os-save').addEventListener('click', async () => {
         const v = sel.value, msg = ov.querySelector('#os-msg'), btn = ov.querySelector('#os-save');
         if (!v || !muftiOfficeByKey(v)) { msg.className = 'text-[11px] font-black mt-2 text-red-600'; msg.textContent = 'اختر فرعاً من دليل فروع المفتي.'; return; }
@@ -8948,7 +9131,7 @@ function paintActionBadges(groups) {
     const dEl = document.getElementById('badge-delivered');
     if (dEl) dEl.className = groups.delivered.length ? _BADGE_RED : 'inline-block bg-red-50 text-red-600 px-2 py-0.5 rounded-full text-xs mr-1 font-black';
     const rets = (typeof orders !== 'undefined' ? orders : []).filter(carrierReturned);
-    const money = a => '$' + a.reduce((t, o) => t + collectOf(o), 0).toLocaleString();
+    const money = a => { const v = a.reduce((t, o) => t + collectOf(o), 0); return (window.GMTFx && GMTFx.money) ? GMTFx.money(v) : '$' + v.toLocaleString(); };
     const chip = (n, txt, sub, tab, extra) => `<button type="button" onclick="${tab ? "switchTab('" + tab + "')" : extra}" class="flex items-center gap-1.5 bg-white border border-red-200 rounded-xl px-2.5 py-1.5 text-[12px] font-black text-red-700 shadow-sm"><span class="${_BADGE_RED}">${n}</span>${escH(txt)}${sub ? '<span class="text-[10.5px] font-bold text-gray-500">' + escH(sub) + '</span>' : ''}</button>`;
     const parts = [];
     if (notify.length) parts.push(chip(notify.length, 'وصلت — بلّغ الزبون', '', 'arrived'));
@@ -9090,13 +9273,13 @@ function orderDue(o) { return o && o.status === 'completed' ? 0 : collectOf(o); 
 function dueLineHTML(o) {
     const v = orderValue(o), c = collectOf(o);
     if (!(v > 0) || c >= v - 0.004) return '';
-    return `<span class="block text-[10px] font-black ${c > 0 ? 'text-amber-700' : 'text-emerald-700'}" data-due-line>${c > 0 ? 'للتحصيل $' + Number(c).toLocaleString() : '✓ محصّلة مسبقاً'}</span>`;
+    return `<span class="block text-[10px] font-black ${c > 0 ? 'text-amber-700' : 'text-emerald-700'}" data-due-line>${c > 0 ? 'للتحصيل ' + fxM(c) : '✓ محصّلة مسبقاً'}</span>`;
 }
 
 /* (TASK-0152 · seq 57 «الأوردر اللي حطّيت تحصيله صفر يطلع قيمته صفر في البطاقات … يطلع 19 مشطوبة إنه محصّلة، أو 35 ومحصّل منها 20
    فيطلع 35 · 15 فقط للتحصيل») — البطاقة تُظهر قيمة الطلب دائماً (هي ما يدخل المجموع)، ومعها حالة التحصيل. */
 function orderAmountHTML(o, cls) {
-    const p = Number(o && o.price) || 0, c = collectOf(o), f = n => '$' + Number(n).toLocaleString();
+    const p = Number(o && o.price) || 0, c = collectOf(o), f = n => (window.GMTFx && GMTFx.money) ? GMTFx.money(n) : '$' + Number(n).toLocaleString();   /* (ACC-D14) عملة العرض لكلّ مستخدم */
     if (p > 0 && c <= 0)
         return `<span class="text-left leading-tight shrink-0" data-amt-card="paid"><span class="${cls} font-black text-lg line-through decoration-2 opacity-60">${f(p)}</span><span class="block text-[10px] font-black text-emerald-700">✓ محصّلة مسبقاً</span></span>`;
     if (c > p) return `<span class="${cls} font-black text-lg" data-amt-card="full">${f(c)}</span>`;   // (TASK-0166) أجور الشحن ⇒ رقمٌ واحد كامل
@@ -9255,13 +9438,9 @@ function resetCollectField() {
 function suggestShippingFee(price, qty) {
     const p = Number(price) || 0;
     if (p <= 0) return 0;                         // استثناء ①
-    let fee = p <= 50  ? 1
-            : p <= 150 ? 2
-            : p <= 400 ? 3
-            : p <= 900 ? 4
-            :            5;
-    if ((Number(qty) || 1) >= 4) fee += 1;        // حجم الأوردر: قطع كثيرة ⇒ طرد أكبر
-    return Math.min(5, Math.max(1, Math.round(fee)));   // 1–5 · صحيح بلا فواصل
+    /* (ACC-D14 · seq 2056 + 2073) قرار المالك: رسم ثابت = احتياط مرتجعات (مو أجار شحن) —
+       2$ لكلّ أوردر، و1$ إذا قيمته أقل من 20$ (20$ بالضبط ⇐ 2$). بيحلّ محلّ جدول 1–5$ القديم. */
+    return p < 20 ? 1 : 2;
 }
 window.suggestShippingFee = suggestShippingFee;
 
@@ -9496,6 +9675,16 @@ function firstName(full) {
    كشرط، وتوقيع باسم شخص. بلا قوائم ولا أرقام ولا تعداد.
    ⚠️ ولا نستعمل «استبيان» ولا «تقييم»: كلمتان تُحوّلان الرسالة إلى نموذج فوراً.
    ══════════════════════════════════════════════════════════════════════════ */
+/* (seq 2098) «الزبون اللي بنبيعه بنعطيه رساله اوردر فيها رابط انه يحط ستوري تعلموا كيف … ونفس الرابط من جهاز الادمن او
+   الموظف يفتح وينشا له الكوبون». الرابط بيحمل رقم الأوردر: الزبون بيشوف شرح الستوري، وجهاز الموظّف بيشوف «أعطه الكوبون». */
+function storyLinkFor(o) {
+    const id = o && (o.serial_code || o.id);
+    const q = 'store.html?story=1' + (id ? '&o=' + encodeURIComponent(id) : '');
+    let b = (window.GMT_LINKS && GMT_LINKS.base) || '';
+    if (!/^https?:\/\//.test(b)) { try { return new URL(q, location.href).href; } catch (_) { return q; } }
+    return b.replace(/\/?$/, '/') + q;
+}
+window.storyLinkFor = storyLinkFor;
 function afterDeliveryText(o) {
     const nm = firstName(o && o.name);
     const L = [];
@@ -9506,6 +9695,7 @@ function afterDeliveryText(o) {
         L.push('');
         L.push('وإذا حبيت تشاركنا ستوري، منبعتلك كوبون لطلبك الجاي لحدّ $'
                + AFTER_DELIVERY_COUPON + ' 🎁');
+        L.push('كيف؟ من هون: ' + storyLinkFor(o));
     }
     return L.join('\n');
 }
@@ -9575,7 +9765,7 @@ function buildNoticeText(o, mode) {
                    (collectOf(o) > 0 ? '💵 المبلغ المطلوب عند الاستلام: *$' + collectOf(o).toLocaleString() + '*\n' : '');
     } else if (mode === 'new') {
         /* كليشة استلام الطلب — نصّ المالك حرفياً بصياغة مرتّبة */
-        const cUrl = getCouponUrl();
+        const cUrl = storyLinkFor(o) || getCouponUrl();   /* (seq 2098) رابط الستوري برقم الأوردر أوّلاً */
         midBlock = (dest ? '📍 وجهة الشحنة: ' + dest + '\n' : '') +
                    (collectOf(o) > 0 ? '💵 المبلغ المطلوب عند الاستلام: *$' + collectOf(o).toLocaleString() + '*\n' : '') +
                    '\n📨 *سيصلك منّا تبليغان آخران:*\n' +
@@ -10558,9 +10748,9 @@ function renderReservations() {
         if (r.status !== 'converted') totRem += parseFloat(r.remaining)||0;
         if (groups[r.status]) groups[r.status].push(r);
     });
-    setText('res-stat-total',     '$' + totFull.toLocaleString());
-    setText('res-stat-deposit',   '$' + totDep.toLocaleString());
-    setText('res-stat-remaining', '$' + totRem.toLocaleString());
+    setText('res-stat-total',     fxM(totFull));
+    setText('res-stat-deposit',   fxM(totDep));
+    setText('res-stat-remaining', fxM(totRem));
     setText('res-badge-reserved', groups.reserved.length);
     setText('res-badge-arrived',  groups.arrived.length);
 
@@ -12232,7 +12422,7 @@ window.openBulkPrint = () => {
             '<input type="checkbox" class="bp-chk w-4 h-4 accent-[#D5001C]" value="' + o.id + '" checked>' +
             '<span class="flex-1"><span class="block text-[13px] font-black text-gray-800">' + escH(o.name || '—') + '</span>' +
             '<span class="block text-[10px] text-gray-400 font-bold">' + escH(o.serial_code || '#' + o.id) +
-            ' · ' + escH(o.branch || '') + ' · $' + orderValue(o).toLocaleString() + '</span></span>' +
+            ' · ' + escH(o.branch || '') + ' · ' + fxM(orderValue(o)) + '</span></span>' +
             '<span class="text-[10px] font-black px-2 py-1 rounded-lg ' +
             (o.status === 'pending' ? 'bg-gray-100 text-gray-600">⏳ بالانتظار' : 'bg-blue-50 text-blue-600">📦 جاهز') +
             '</span></label>';
@@ -12592,7 +12782,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b231"></script>
+<script src="gmt-whatsnew.js?v=20261215b251"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

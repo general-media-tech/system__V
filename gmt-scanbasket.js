@@ -11,7 +11,7 @@
   'use strict';
   if (g.GMTBasket) return;
   var K = 'gmt_basket_v1', IDX = null, BYID = {}, HIST = [];
-  function load() { try { var j = JSON.parse(localStorage.getItem(K) || 'null'); if (j && Array.isArray(j.items)) return j; } catch (_) {} return { id: 'b' + Date.now().toString(36), branch: '', by: '', at: Date.now(), items: [] }; }
+  function load() { try { var j = JSON.parse(localStorage.getItem(K) || 'null'); if (j && Array.isArray(j.items)) return j; } catch (_) {} return { id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), branch: '', by: '', at: Date.now(), items: [] }; }
   function save(b) { b.at = Date.now(); try { localStorage.setItem(K, JSON.stringify(b)); } catch (_) {} try { document.dispatchEvent(new CustomEvent('gmt-basket-change', { detail: { count: count() } })); } catch (_) {} return b; }
   function setProducts(list) {
     BYID = {}; (list || []).forEach(function (p) { if (p && p.id != null) BYID[String(p.id)] = p; });
@@ -53,5 +53,29 @@
       if (e.key && e.key.length === 1) { if (buf && now - last > GAP) buf = ''; buf += e.key; last = now; }
     }, true);
   }
-  g.GMTBasket = { setProducts: setProducts, add: add, set: set, remove: remove, undoLast: undoLast, items: items, count: count, clear: clear, to: to, listen: listen };
+  /* (INV-F36b) ملاحظة لكلّ بند + اسم/غرض للسلّة + لقطة واستعادة (للسلال المسمّاة) — لا تغيير بشكل items القديم */
+  var PURPOSE_KEYS = ['count', 'transfer', 'sale', 'maintenance', 'deposit', 'return', 'shortage'];
+  function setNote(pid, text) { var b = load(), it = b.items.filter(function (i) { return String(i.pid) === String(pid); })[0]; if (!it) return false; text = String(text == null ? '' : text).trim().slice(0, 200); if (text) it.note = text; else delete it.note; save(b); return true; }
+  function setMeta(patch) {
+    patch = patch || {}; var b = load();
+    if ('name' in patch) { var n = String(patch.name == null ? '' : patch.name).trim().slice(0, 80); if (n) b.name = n; else delete b.name; }
+    if ('purpose' in patch) { if (PURPOSE_KEYS.indexOf(patch.purpose) >= 0) b.purpose = patch.purpose; else delete b.purpose; }
+    if ('branch' in patch) b.branch = String(patch.branch || '');
+    if ('by' in patch) b.by = String(patch.by || '');
+    save(b); return meta();
+  }
+  function meta() { var b = load(); return { id: b.id, name: b.name || '', purpose: b.purpose || '', branch: b.branch || '', by: b.by || '', at: b.at || 0 }; }
+  /* باركود غير معروف: يُحفظ بالسلّة (pid = u:<باركود>) كي لا يضيع بالملف ويُراجَع عند الإدارة (PB-23: لا منتج بلا قرار) */
+  function addUnknown(code, qty) {
+    code = String(code == null ? '' : code).trim(); if (!code) return { ok: false };
+    qty = Number(qty) > 0 ? Math.floor(Number(qty)) : 1;
+    var b = load(), pid = 'u:' + code, it = b.items.filter(function (i) { return i.pid === pid; })[0];
+    if (it) it.qty += qty; else b.items.push({ pid: pid, barcode: code, name: '', qty: qty, src: 'scan', unknown: true });
+    HIST.push({ pid: pid, qty: qty }); if (HIST.length > 50) HIST.shift(); save(b);
+    return { ok: true, unknown: true, pid: pid, qty: (it || b.items[b.items.length - 1]).qty };
+  }
+  function snapshot() { return JSON.parse(JSON.stringify(load())); }
+  function restore(snap) { if (!snap || !Array.isArray(snap.items)) return false; HIST = []; var b = JSON.parse(JSON.stringify(snap)); save(b); return true; }
+  g.GMTBasket = { setProducts: setProducts, add: add, set: set, remove: remove, undoLast: undoLast, items: items, count: count, clear: clear, to: to, listen: listen,
+                  setNote: setNote, setMeta: setMeta, addUnknown: addUnknown, meta: meta, snapshot: snapshot, restore: restore, PURPOSE_KEYS: PURPOSE_KEYS };
 })(window);

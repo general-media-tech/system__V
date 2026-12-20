@@ -507,6 +507,87 @@ class H(BaseHTTPRequestHandler):
         if m:
             fn = m.group(1)
             if fn == 'gmt_usage': return self.reply(200, [])
+            if fn in ('gmt_fx_propose', 'gmt_fx_decide', 'gmt_fx_current', 'gmt_fx_set_unit', 'gmt_fx_reprice', 'gmt_fx_reprice_current', 'gmt_fx_save_cfg'):   # (ACC-D14) سعر الصرف المركزي — كالقاعدة
+                import math, datetime
+                R, L, b = tbl('gmt_fx_rates'), tbl('gmt_fx_log'), (body or {})
+                now = datetime.datetime.utcnow().isoformat() + '+00:00'
+                def _cur():
+                    a = sorted([r for r in R if r.get('status') == 'approved'], key=lambda r: (str(r.get('decided_at') or ''), r.get('id') or 0))
+                    return a[-1]['approved'] if a else None
+                if fn == 'gmt_fx_current': return self.reply(200, _cur())
+                SY, RUNS = tbl('gmt_product_syp'), tbl('gmt_fx_reprice_runs')
+                def _reprice(rate, actor, rid=None):
+                    du = 50
+                    try: du = int(json.loads(([r for r in tbl('gmt_settings') if r.get('key') == 'fx_cfg'] or [{'value': '{}'}])[0]['value']).get('default_unit') or 50)
+                    except Exception: pass
+                    run = len(RUNS) + 1; byp = {str(x['product_id']): x for x in SY}; n = sk = 0
+                    for pr in tbl('products'):
+                        price = float(pr.get('price') or 0)
+                        if price <= 0: sk += 1; continue
+                        e = byp.get(str(pr['id']))
+                        if not e: e = {'product_id': str(pr['id']), 'unit': None}; SY.append(e); byp[str(pr['id'])] = e
+                        u = e.get('unit') or du
+                        e.update({'usd_price': price, 'rate': rate, 'syp_price': math.ceil(round(price * rate, 6) / u) * u, 'priced_at': now, 'run_id': run}); n += 1
+                    RUNS.append({'id': run, 'rate_id': rid, 'rate': rate, 'actor': actor, 'status': 'done', 'started_at': now, 'finished_at': now, 'total': n + sk, 'repriced': n, 'skipped': sk, 'failed': 0})
+                    return {'run': run, 'total': n + sk, 'repriced': n, 'skipped': sk, 'failed': 0, 'rate': rate, 'default_unit': du}
+                if fn == 'gmt_fx_reprice_current':
+                    if not (b.get('p_actor') or '').strip(): return self.reply(400, {'code': 'P0001', 'message': 'الاسم مطلوب'})
+                    rp = _reprice(_cur(), b['p_actor'])
+                    L.append({'id': len(L) + 1, 'at': now, 'actor': b['p_actor'], 'action': 'reprice', 'old_rate': _cur(), 'new_rate': _cur(), 'detail': {'reprice': rp}})
+                    return self.reply(200, rp)
+                if fn == 'gmt_fx_save_cfg':
+                    if not (b.get('p_actor') or '').strip(): return self.reply(400, {'code': 'P0001', 'message': 'الاسم مطلوب'})
+                    c = b.get('p_cfg') or {}; ST = tbl('gmt_settings'); row = [r for r in ST if r.get('key') == 'fx_cfg']
+                    if not row: ST.append({'key': 'fx_cfg', 'value': '{}'}); row = [ST[-1]]
+                    cur = json.loads(row[0].get('value') or '{}'); nx = dict(cur)
+                    if 'times' in c:
+                        if not (1 <= len(c['times']) <= 2) or not all(re.match(r'^([01]\d|2[0-3]):[0-5]\d$', t) for t in c['times']): return self.reply(400, {'code': 'P0001', 'message': 'وقت غير صالح'})
+                        nx['times'] = c['times']
+                    if 'off_days' in c: nx['off_days'] = sorted(set(int(x) for x in c['off_days']))
+                    if 'holidays' in c:
+                        if not all(re.match(r'^\d{4}-\d{2}-\d{2}$', d) for d in c['holidays']): return self.reply(400, {'code': 'P0001', 'message': 'تاريخ غير صالح'})
+                        nx['holidays'] = c['holidays']
+                    if 'default_unit' in c:
+                        if int(c['default_unit']) not in (10, 50, 100): return self.reply(400, {'code': 'P0001', 'message': 'الوحدة 10 أو 50 أو 100'})
+                        nx['default_unit'] = int(c['default_unit'])
+                    row[0]['value'] = json.dumps(nx)
+                    L.append({'id': len(L) + 1, 'at': now, 'actor': b['p_actor'], 'action': 'cfg', 'detail': {'old': cur, 'new': nx}})
+                    return self.reply(200, nx)
+                if fn == 'gmt_fx_reprice': return self.reply(200, _reprice(float(b.get('p_rate')), b.get('p_actor'), b.get('p_rate_id')))
+                if fn == 'gmt_fx_set_unit':
+                    u = b.get('p_unit')
+                    if u is not None and int(u) not in (10, 50, 100): return self.reply(400, {'code': 'P0001', 'message': 'الوحدة لازم 10 أو 50 أو 100'})
+                    pr = [r for r in tbl('products') if str(r['id']) == str(b.get('p_product'))]
+                    if not pr: return self.reply(400, {'code': 'P0001', 'message': 'المنتج غير موجود'})
+                    e = [x for x in SY if str(x['product_id']) == str(b.get('p_product'))]
+                    e = e[0] if e else (SY.append({'product_id': str(b.get('p_product'))}) or SY[-1])
+                    rate, price = _cur(), float(pr[0].get('price') or 0); uu = int(u) if u is not None else 50
+                    e.update({'unit': int(u) if u is not None else None, 'usd_price': price, 'rate': rate, 'syp_price': (math.ceil(round(price * rate, 6) / uu) * uu) if price > 0 else None, 'priced_at': now})
+                    L.append({'id': len(L) + 1, 'at': now, 'actor': b.get('p_actor'), 'action': 'unit', 'old_rate': rate, 'new_rate': rate, 'detail': {'new_unit': u}})
+                    return self.reply(200, e['syp_price'])
+                if fn == 'gmt_fx_propose':
+                    raw = float(b.get('p_raw') or 0)
+                    if raw < 50 or raw > 1000: return self.reply(400, {'code': 'P0001', 'message': 'سعر غير منطقي (%s)' % raw})
+                    for r in R:
+                        if r.get('status') == 'proposed': r['status'] = 'superseded'
+                    nid = max([r.get('id') or 0 for r in R] + [0]) + 1; pr = math.ceil(raw / 5.0) * 5
+                    R.append({'id': nid, 'pair': 'USD/SYP', 'source': b.get('p_source') or 'manual', 'raw': raw, 'proposed': pr, 'approved': None, 'status': 'same' if pr == _cur() else 'proposed', 'fetched_at': now})
+                    L.append({'id': len(L) + 1, 'at': now, 'actor': b.get('p_actor'), 'action': 'propose', 'rate_id': nid, 'old_rate': _cur(), 'new_rate': pr})
+                    return self.reply(200, nid)
+                rr = [r for r in R if str(r.get('id')) == str(b.get('p_id'))]
+                if not (b.get('p_actor') or '').strip(): return self.reply(400, {'code': 'P0001', 'message': 'لازم اسم المعتمِد'})
+                if not rr or rr[0].get('status') != 'proposed': return self.reply(400, {'code': 'P0001', 'message': 'الاقتراح غير موجود أو انحسم'})
+                r, old = rr[0], _cur()
+                if b.get('p_action') == 'approve':
+                    v = float(b.get('p_rate') or r['proposed'])
+                    if v < 50 or v > 1000: return self.reply(400, {'code': 'P0001', 'message': 'سعر غير منطقي'})
+                    r.update({'status': 'approved', 'approved': v, 'decided_by': b['p_actor'], 'decided_at': now})
+                    rp = _reprice(v, b['p_actor'], r['id'])
+                    L.append({'id': len(L) + 1, 'at': now, 'actor': b['p_actor'], 'action': 'approve', 'rate_id': r['id'], 'old_rate': old, 'new_rate': v, 'detail': {'raw': r.get('raw'), 'proposed': r.get('proposed'), 'pct': round((v - old) / old * 100, 2) if old else None, 'reprice': rp}}); return self.reply(200, v)
+                if b.get('p_action') == 'keep':
+                    r.update({'status': 'kept', 'decided_by': b['p_actor'], 'decided_at': now})
+                    L.append({'id': len(L) + 1, 'at': now, 'actor': b['p_actor'], 'action': 'keep', 'rate_id': r['id'], 'old_rate': old, 'new_rate': old}); return self.reply(200, old)
+                return self.reply(400, {'code': 'P0001', 'message': 'إجراء غير معروف'})
             if fn in ('gmt_cc_accounts_list', 'gmt_cc_links_status', 'gmt_cc_questions_status'): return self.reply(200, [])  # (seq A1754 · CC-W7)
             if fn == 'gmt_cc_deliveries_status':  # (seq A1753) حالة رفعات Claude العادي — بلا محتوى
                 return self.reply(200, [{k: r.get(k) for k in ('id','package','file_name','tool','size','uploaded_at','picked_at','picked_by')} for r in tbl('gmt_cc_deliveries')][::-1][:int((body or {}).get('p_limit') or 60)])

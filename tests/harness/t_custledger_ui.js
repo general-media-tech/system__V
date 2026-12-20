@@ -19,10 +19,10 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   await pg.evaluate(() => { window.__ans.push({ reg: '1', limit: '150' }); document.querySelector('[data-gacc-reg]').click(); }); await pg.waitForTimeout(800);
   let D = await H.call('/__dump', undefined, 'GET'); let c = D.gmt_customers.find(x => x.id === C.id);
   ok(c.is_regular === true && Number(c.credit_limit) === 150, '⭐ صار عميلاً دائماً بحدّ 150$');
-  await pg.evaluate(() => { window.__ans.push({ amount: '440000', currency: 'SYP', rate: '11000', method: 'cash', note: 'دفعة أولى' }); document.querySelector('[data-gacc-rcpt]').click(); }); await pg.waitForTimeout(900);
-  ok(/^60\.00\$/.test(await bal()), '📥 قبض 440000 ل.س بسعر 11000 = 40$ ⇒ الرصيد 60$: ' + await bal());
+  await pg.evaluate(() => { window.__ans.push({ amount: '4400', currency: 'SYP', rate: '110', method: 'cash', note: 'دفعة أولى' }); document.querySelector('[data-gacc-rcpt]').click(); }); await pg.waitForTimeout(900);
+  ok(/^60\.00\$/.test(await bal()), '📥 قبض 4400 S.P بسعر 110 (ليرة جديدة) = 40$ ⇒ الرصيد 60$: ' + await bal());
   D = await H.call('/__dump', undefined, 'GET'); const R = (D.gmt_receipts || [])[0] || {};
-  ok(R.customer_id === C.id && Number(R.amount) === 440000 && R.currency === 'SYP' && Number(R.exchange_rate) === 11000, 'السند محفوظ بعملته وسعره وصاحبه');
+  ok(R.customer_id === C.id && Number(R.amount) === 4400 && R.currency === 'SYP' && Number(R.exchange_rate) === 110, 'السند محفوظ بعملته وسعره وصاحبه');
   const L1 = () => H.call('/__dump', undefined, 'GET').then(d => d.invoices.find(x => x.inv_number === 'L-1'));
   let i1 = await L1();
   ok(Number(i1.remaining_amount) === 60 && Number(i1.paid_amount) === 60 && i1.payment_status === 'partial', '(B0543) السند دخل الفاتورة كتحصيل دين (الباقي 60 · المدفوع 60) ⇒ بيوصل الصندوق: ' + i1.remaining_amount + '/' + i1.paid_amount);

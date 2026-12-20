@@ -1,0 +1,344 @@
+{
+ "id": "SH-D21v",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "زبائن_المتجر.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "↩️ الافتراضية",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-sg-tpl-reset]",
+     "tag": "button",
+     "inside": "#tplbox",
+     "src": {
+      "file": "زبائن_المتجر.html",
+      "line": 48,
+      "fn": null
+     }
+    },
+    {
+     "raw": "✅ موافقة — أعطه الكوبون",
+     "status": "absent",
+     "src": {
+      "file": "زبائن_المتجر.html",
+      "line": 96,
+      "fn": "paintStory"
+     }
+    }
+   ]
+  },
+  {
+   "page": "زبائن_المتجر.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "💾 حفظ الكليشة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-sg-tpl-save]",
+     "tag": "button",
+     "inside": "#tplbox",
+     "src": {
+      "file": "زبائن_المتجر.html",
+      "line": 48,
+      "fn": null
+     }
+    }
+   ]
+  },
+  {
+   "page": "مستودع.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "🏷️ طباعة الملصقات باركود المنتج · العدد · طابعة الملصقات",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-card=\"labels\"]",
+     "tag": "a",
+     "inside": null
+    }
+   ]
+  },
+  {
+   "page": "مستودع.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "🧮 الجرد مطابقة الموجود مع النظام بالمسح",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-card=\"count\"]",
+     "tag": "a",
+     "inside": null
+    },
+    {
+     "raw": "🔁 نقل البضائع استلام النقل الوارد بين الفروع",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "page": "passwords.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "↻ تحميل القيم الحالية",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"loadAll()\"]",
+     "tag": "button",
+     "inside": "#app"
+    },
+    {
+     "raw": "→ رجوع لمركز المعرفة",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-gwn-pos=\"1\"]",
+     "tag": "a",
+     "inside": "#app"
+    }
+   ]
+  },
+  {
+   "page": "passwords.html",
+   "kind": "danger",
+   "buttons": []
+  },
+  {
+   "page": "أداة_التسويات.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "نسخ التقرير",
+     "status": "visible",
+     "count": 1,
+     "selector": "#cp",
+     "tag": "button",
+     "inside": null
+    }
+   ]
+  },
+  {
+   "page": "أداة_التسويات.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "فحصٌ جديد",
+     "status": "visible",
+     "count": 1,
+     "selector": "#rl",
+     "tag": "button",
+     "inside": null
+    }
+   ]
+  },
+  {
+   "page": "ردود_سريعة.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "فتح في المتجر",
+     "status": "absent",
+     "src": {
+      "file": "ردود_سريعة.html",
+      "line": 196,
+      "fn": "search"
+     }
+    }
+   ]
+  },
+  {
+   "page": "ردود_سريعة.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "حفظ القالب",
+     "status": "visible",
+     "count": 6,
+     "selector": "[data-a=\"keep\"]",
+     "tag": "button",
+     "inside": "#tpls"
+    }
+   ]
+  },
+  {
+   "page": "طلبات_غير_متوفرة.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "نسخ القائمة (الأعلى طلباً)",
+     "status": "code"
+    },
+    {
+     "raw": "تمّ توفيره / عولج",
+     "status": "absent",
+     "src": {
+      "file": "طلبات_غير_متوفرة.html",
+      "line": 160,
+      "fn": "paint"
+     }
+    }
+   ]
+  },
+  {
+   "page": "طلبات_غير_متوفرة.html",
+   "kind": "danger",
+   "buttons": []
+  },
+  {
+   "page": "deploy_plan.html",
+   "kind": "safe",
+   "buttons": []
+  },
+  {
+   "page": "deploy_plan.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "🖨️ طباعة / حفظ PDF",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"window.print()\"]",
+     "tag": "button",
+     "inside": null
+    }
+   ]
+  },
+  {
+   "page": "plan.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "🖨️ اطبع الخطة",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"window.print()\"]",
+     "tag": "button",
+     "inside": null
+    }
+   ]
+  },
+  {
+   "page": "plan.html",
+   "kind": "danger",
+   "buttons": []
+  },
+  {
+   "page": "user_guide.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "🖨️ طباعة / PDF",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"window.print()\"]",
+     "tag": "button",
+     "inside": null,
+     "src": {
+      "file": "user_guide.html",
+      "line": 677,
+      "fn": null
+     }
+    }
+   ]
+  },
+  {
+   "page": "user_guide.html",
+   "kind": "danger",
+   "buttons": []
+  },
+  {
+   "page": "خريطة_الطريق.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "→ رجوع للبوابة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-gmt-dup-home=\"1\"]",
+     "tag": "a",
+     "inside": null,
+     "src": {
+      "file": "خريطة_الطريق.html",
+      "line": 70,
+      "fn": null
+     }
+    }
+   ]
+  },
+  {
+   "page": "خريطة_الطريق.html",
+   "kind": "danger",
+   "buttons": []
+  },
+  {
+   "page": "دليل_التوافقيات_والمواصفات.html",
+   "kind": "safe",
+   "buttons": []
+  },
+  {
+   "page": "دليل_التوافقيات_والمواصفات.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "احذف من الدليل",
+     "status": "absent",
+     "src": {
+      "file": "دليل_التوافقيات_والمواصفات.html",
+      "line": 367,
+      "fn": "render"
+     }
+    }
+   ]
+  },
+  {
+   "page": "سلة_المحذوفات.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "↺ استرجاع",
+     "status": "absent",
+     "src": {
+      "file": "سلة_المحذوفات.html",
+      "line": 21,
+      "fn": null
+     }
+    }
+   ]
+  },
+  {
+   "page": "سلة_المحذوفات.html",
+   "kind": "danger",
+   "buttons": []
+  },
+  {
+   "page": "شو_الجديد.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "→ رجوع للبوابة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-gmt-dup-home=\"1\"]",
+     "tag": "a",
+     "inside": null,
+     "src": {
+      "file": "شو_الجديد.html",
+      "line": 80,
+      "fn": "setTimeout"
+     }
+    }
+   ]
+  },
+  {
+   "page": "شو_الجديد.html",
+   "kind": "danger",
+   "buttons": []
+  }
+ ]
+}

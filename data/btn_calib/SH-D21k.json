@@ -1,0 +1,270 @@
+{
+ "id": "SH-D21k",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "admin_pos.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "؟ الشرح",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"showWelcomeSlidesForce()\"]",
+     "tag": "button",
+     "inside": "#topbar"
+    },
+    {
+     "raw": "نظرة عامة",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"switchTab('overview')\"]",
+     "tag": "button",
+     "inside": "#main-tabs"
+    },
+    {
+     "raw": "💰 الصندوق والتسويات",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"switchTab('transfers')\"]",
+     "tag": "button",
+     "inside": "#main-tabs"
+    },
+    {
+     "raw": "📋 جرود النقاط",
+     "status": "visible",
+     "count": 1,
+     "selector": "#admin-sc-tab",
+     "tag": "button",
+     "inside": "#main-tabs"
+    },
+    {
+     "raw": "🔒 سجل التقفيلات",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"switchTab('closings')\"]",
+     "tag": "button",
+     "inside": "#main-tabs"
+    },
+    {
+     "raw": "إدارة الحساب ↗",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 1332,
+      "fn": "renderUsersList"
+     }
+    },
+    {
+     "raw": "مصاريف بانتظار موافقتك مراجعة ←",
+     "status": "absent"
+    },
+    {
+     "raw": "✓ الموافقة على الكلّ ( ) بالعمولات المحسوبة",
+     "status": "code"
+    },
+    {
+     "raw": "كل الفواتير",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"switchTab('invoices')\"]",
+     "tag": "button",
+     "inside": "#app-content"
+    },
+    {
+     "raw": "أظهرها وحدها",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 1671,
+      "fn": "need"
+     }
+    },
+    {
+     "raw": "✅ الموافقة على العمولة وإخطار الفرع",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 1937,
+      "fn": "serialCodesOf"
+     }
+    },
+    {
+     "raw": "🔄 تحصيل فاتورة — إبقاء العمولة ديناً للفرع",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 1951,
+      "fn": "serialCodesOf"
+     }
+    },
+    {
+     "raw": "✅ موافقة وإخطار الفرع",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 2025,
+      "fn": "approveCommission"
+     }
+    },
+    {
+     "raw": "✅ موافقة على العمولة",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 1937,
+      "fn": "serialCodesOf"
+     }
+    },
+    {
+     "raw": "=total?'disabled':''}>‹",
+     "status": "code"
+    },
+    {
+     "raw": "إعادة ضبط",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 2970,
+      "fn": "renderCommissions"
+     }
+    },
+    {
+     "raw": "راجِعها وصفّرها",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 3175,
+      "fn": "_t9_scan"
+     }
+    },
+    {
+     "raw": "صفّر الـ عمولة وسجّل السبب",
+     "status": "absent"
+    },
+    {
+     "raw": "💵 سحب من صندوق",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 3341,
+      "fn": "onclick"
+     }
+    },
+    {
+     "raw": "💵 سحب من الصندوق",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 3378,
+      "fn": "onclick"
+     }
+    },
+    {
+     "raw": "💰 بدون عمولات",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 3367,
+      "fn": "onclick"
+     }
+    },
+    {
+     "raw": "💵 مع خصم العمولات",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 3427,
+      "fn": "openPartialCollectModal"
+     }
+    }
+   ]
+  },
+  {
+   "page": "admin_pos.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "🚚 نقل المخزون",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"switchTab('stocktransfers')\"]",
+     "tag": "button",
+     "inside": "#main-tabs"
+    },
+    {
+     "raw": "➕ أصل جديد",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 1117,
+      "fn": "fmt"
+     }
+    },
+    {
+     "raw": "💾 حفظ الأصل",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 1144,
+      "fn": "openAddAssetModal"
+     }
+    },
+    {
+     "raw": "💾 حفظ الأسماء",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 1221,
+      "fn": "openRenameBranchModal"
+     }
+    },
+    {
+     "raw": "✏️ تعديل اسم فرع",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 1257,
+      "fn": "renderUsers"
+     }
+    },
+    {
+     "raw": "＋ موظف جديد ↗",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 1258,
+      "fn": "renderUsers"
+     }
+    },
+    {
+     "raw": "تعديل المبلغ",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 1460,
+      "fn": "renderOverview"
+     }
+    },
+    {
+     "raw": "0️⃣ رفض وتصفير العمولة (تبقى بالسجل)",
+     "status": "code"
+    },
+    {
+     "raw": "💵 تحصيل كامل المبلغ + العمولة معاً",
+     "status": "code"
+    },
+    {
+     "raw": "حفظ العمولة",
+     "status": "absent",
+     "src": {
+      "file": "admin_pos.html",
+      "line": 1978,
+      "fn": "serialCodesOf"
+     }
+    }
+   ]
+  }
+ ]
+}

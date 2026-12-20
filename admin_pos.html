@@ -521,6 +521,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
+<script src="gmt-fx.js?v=20261220a9"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
@@ -529,7 +530,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-sound.js?v=20261124b3" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-longpress.js?v=20261004" defer></script>
-  <script src="gmt-ask.js?v=20261212a94" defer></script>
+  <script src="gmt-ask.js?v=20261220a2" defer></script>
   <script src="gmt-stock.js?v=20261212a102" defer></script>
   <script src="gmt-reconcile.js?v=20261212a97" defer></script><!-- (TASK-A0574) مراجعة جرود نقاط البيع -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
@@ -552,9 +553,9 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-carrierstmt.js?v=20261205a41" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261202b59"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261205a30"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
-  <script src="gmt-staff.js?v=20261215b231"></script>
+  <script src="gmt-staff.js?v=20261215b251"></script>
   <script src="gmt-podocs.js?v=20261212a97b"></script><!-- (POS-S01f) إيصال «📤 بعت للإدارة» من التخزين الخاصّ -->
-  <script src="gmt-custledger.js?v=20261127b47"></script>
+  <script src="gmt-custledger.js?v=20261220a1"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
      index.html**. أي: كلفةٌ بلا مقابل. (تأكّدتُ: لا نداءَ له في هذا الملفّ.) -->
@@ -718,7 +719,7 @@ async function loadCostData() {
     const prods = await _sbAll('/rest/v1/products?select=id,name,net_cost,cost_price');
     _costById = {}; _costByName = {};
     prods.forEach(p => { const c = Number(p.cost_price) || 0;   /* (TASK-A0594 · المالك seq A1147) الكلفة = cost_price (الشراء + التكاليف الموزّعة) — net_cost هو «الحدّ الأدنى للبيع» لا الكلفة */ if (c > 0) { _costById[String(p.id)] = c; if (p.name) _costByName[String(p.name).trim()] = c; } });
-    const items = await _sbAll('/rest/v1/invoice_items?select=invoice_id,product_id,product_name,qty,unit_price,total');
+    const items = await _sbAll('/rest/v1/invoice_items?select=invoice_id,product_id,product_name,qty,unit_price,total,cost_price');
     _itemsByInv = {};
     items.forEach(it => { (_itemsByInv[String(it.invoice_id)] = _itemsByInv[String(it.invoice_id)] || []).push(it); });
     _costReady = true;
@@ -730,7 +731,8 @@ function invCost(invId) {
   if (!items.length) return { cost: 0, known: false };
   let cost = 0, known = true;
   items.forEach(it => {
-    const c = _costById[String(it.product_id)] || _costByName[String(it.product_name || '').trim()] || 0;
+    /* (ACC-D14 · seq 2075 «يوم البيع») الكلفة المحفوظة مع البند لحظة البيع أوّلاً — الكلفة الحاليّة بس للبنود القديمة اللي انحفظت بلا كلفة */
+    const c = (Number(it.cost_price) > 0 ? Number(it.cost_price) : 0) || _costById[String(it.product_id)] || _costByName[String(it.product_name || '').trim()] || 0;
     if (!c) known = false;
     cost += c * Math.abs(Number(it.qty) || 0);
   });
@@ -2133,8 +2135,10 @@ function feedbackMessage(inv) {
   const it = (inv.items || [])[0];
   const prod = it ? String(it.name || it.product_name || '').trim() : '';
   const br = String(inv.branch_name || '').trim();
-  let link = 'store.html?story=1';
-  try { link = new URL('store.html?story=1', location.href).href; } catch (_) {}
+  /* (seq 2098) الرابط بيحمل رقم الفاتورة ⇐ لمّا الموظّف يفتحه من محادثة الزبون بيطلعله «أعطه كوبون الستوري» معبّى */
+  const q = 'store.html?story=1' + (inv && inv.id ? '&inv=' + encodeURIComponent(inv.id) : '');
+  let link = q;
+  try { link = new URL(q, location.href).href; } catch (_) {}
   return 'أهلاً' + (name ? ' ' + name : '') + ' 👋 شكراً لأنّك اشتريت من GMT' + (br ? ' ' + br : '') + ' 🙏 — كيف لقيت ' +
     (prod || 'مشترياتك') + '؟ وكيف كانت الخدمة معك؟ رأيك بيهمّنا.\n\n' +
     'وإذا حابب تشاركنا ستوري لمشترياتك مع منشن لحسابنا، منعطيك كوبون خصم على مشترياتك الجاية 🎁 — من هون:\n' + link +
@@ -4200,7 +4204,7 @@ function renderExpenses() {
 
 /* (٨ ث — تدقيق المطابقة) «مراجعة المصاريف آخر الشهر»: المعتمدة مجمّعةً شهراً شهراً بمجموع كل شهر،
    والمعلّقة تُعتمد دفعةً واحدة بمصدر دفعٍ واحد تختاره. */
-function _expUSD(e) { return e.currency === 'usd' ? Number(e.amount) || 0 : (Number(e.amount) || 0) / (Number(e.exchange_rate) || (window.GMT_DEFAULT_RATE || 140)); }
+function _expUSD(e) { return e.currency === 'usd' ? Number(e.amount) || 0 : (Number(e.amount) || 0) / (Number(e.exchange_rate) || ((window.GMTFx && GMTFx.rateFor) ? GMTFx.rateFor(e) : 0) || (window.GMT_DEFAULT_RATE || 140)); }   /* (ACC-D14 · ج٣) بلا سعر ⇒ سعر الإدارة بتاريخه */
 function _expByMonthHtml(list) {
   const groups = {};
   list.slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))).forEach(e => {
@@ -4332,7 +4336,7 @@ function openAddExpenseModal(isGeneral) {
     <div style="display:flex;gap:8px;margin-bottom:12px;">
       <div style="flex:2;">
         <label style="font-size:11px;font-weight:800;color:var(--text2);display:block;margin-bottom:5px;">المبلغ *</label>
-        <input type="number" id="exp-amount" placeholder="0.00" min="0" step="0.01"
+        <input type="number" id="exp-amount" placeholder="0.00" min="0" step="0.01" data-fx-usd-hint="#exp-currency" data-fx-rate-from="#exp-exchange-rate"
           style="width:100%;border:2px solid var(--border);border-radius:10px;padding:11px 14px;
                  font-family:'Cairo',sans-serif;font-size:16px;font-weight:900;outline:none;box-sizing:border-box;">
       </div>
@@ -4349,7 +4353,7 @@ function openAddExpenseModal(isGeneral) {
 
     <div id="exp-exchange-wrap" style="margin-bottom:12px;">
       <label style="font-size:11px;font-weight:800;color:var(--text2);display:block;margin-bottom:5px;">سعر الصرف (كما في الفواتير) *</label>
-      <input type="number" id="exp-exchange-rate" placeholder="مثال: 140" min="0" step="1"
+      <input type="number" id="exp-exchange-rate" placeholder="فاضي = سعر الإدارة اليوم" min="0" step="1"
         style="width:100%;border:2px solid var(--border);border-radius:10px;padding:11px 14px;
                font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;outline:none;box-sizing:border-box;">
     </div>
@@ -4412,7 +4416,9 @@ async function saveExpense(isGeneral) {
   const title      = document.getElementById('exp-title')?.value.trim();
   const amount     = parseFloat(document.getElementById('exp-amount')?.value);
   const currency   = document.getElementById('exp-currency')?.value || 'usd';
-  const exchangeRate = currency === 'syp' ? parseFloat(document.getElementById('exp-exchange-rate')?.value) : null;
+  /* (ACC-D14 · seq 2077 «مصروف بالليرة … ثمّ التقفيل بيتحوّل دولار») خانة السعر فاضية ⇐ سعر الإدارة اليوم (متل نقطة البيع) */
+  const _expRateRaw = (document.getElementById('exp-exchange-rate')?.value || '').trim();
+  const exchangeRate = currency === 'syp' ? (_expRateRaw === '' ? ((window.GMTFx && GMTFx.rate()) || Number(window.GMT_DEFAULT_RATE) || NaN) : parseFloat(_expRateRaw)) : null;
   const note       = document.getElementById('exp-note')?.value.trim();
   const kind       = document.getElementById('exp-kind')?.value || 'تشغيلي';
   const autoApprove = document.getElementById('exp-auto-approve')?.checked || false;
@@ -7186,7 +7192,7 @@ var _gmtM_SH_D04r_5 = GMTModal.open({ bare: true, id: 'gmt-stmt' });
 
 async function buildStatement(ym, bk, seller, cust, preWin) {
   const inM = d => __ymLocal(d || '') === ym;
-  const usd = e => e.currency === 'usd' || !e.currency ? Number(e.amount) || 0 : (Number(e.amount) || 0) / (Number(e.exchange_rate) || (window.GMT_DEFAULT_RATE || 140));
+  const usd = e => e.currency === 'usd' || !e.currency ? Number(e.amount) || 0 : (Number(e.amount) || 0) / (Number(e.exchange_rate) || ((window.GMTFx && GMTFx.rateFor) ? GMTFx.rateFor(e) : 0) || (window.GMT_DEFAULT_RATE || 140));
   const isRet = i => String(i.sale_type || '').includes('مرتجع') || Number(i.total) < 0;
   const cq = (cust || '').toLowerCase();
   const invs = allInvoices.filter(i => inM(i.created_at) && (!bk || i.branch_key === bk) && (!seller || i.cashier_name === seller) &&
@@ -8135,7 +8141,7 @@ renderOffers = function(){
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b231"></script>
+<script src="gmt-whatsnew.js?v=20261215b251"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
@@ -8293,7 +8299,9 @@ renderOffers = function(){
     const existing = (allInvoices || []).find(x => String(x.id) === String(inv.id));
     if (!existing) allInvoices.push(inv);
     const date = inv.created_at ? new Date(inv.created_at).toLocaleString('ar-SY') : '—';
-    const currency = inv.currency || inv.money_currency || inv.currency_code || '$';
+    /* (ACC-D14 ج٦) المبالغ بالفاتورة مخزّنة بالدولار دايماً — كان ينكتب جنبها «SYP» لفاتورة الليرة. هلّق $ + ما يعادلها بسعرها المحفوظ */
+    const currency = '$';
+    const _sypRate = String(inv.currency || '').toUpperCase() === 'SYP' ? Number(inv.exchange_rate) || 0 : 0;
     const order = !!(inv.order_id || inv.order_serial);
     const itemHtml = itemsError ? '<div style="padding:12px;color:#b91c1c;background:#fff7f7;border-radius:9px">تعذّر جلب البنود. لا يمكن تأكيد تفاصيل المنتجات أو اعتبارها صفراً.</div>' : items.length ? items.map(item => {
       const sn = serialsOf(item);
@@ -8321,6 +8329,14 @@ renderOffers = function(){
       '<section style="padding:10px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px"><b>العمولة المحفوظة</b><div style="margin-top:7px">' + commRowsHtml + '</div></section>' +
       '<section style="padding:10px;background:#f8fafc;border-radius:10px;font-size:12px">' +
       '<div style="display:flex;justify-content:space-between;font-size:17px;font-weight:900"><span>الإجمالي</span><span>' + money(inv.total,currency) + '</span></div>' +
+      (_sypRate ? (function () {
+        /* (ACC-D14 · seq 2073) الكاشير حرّ بالسعر — بس إذا اختلف عن سعر الإدارة لحظة البيع ⇒ علامة */
+        var _syp = Number(inv.syp_total) > 0 ? Number(inv.syp_total) : Math.round((Number(inv.total) || 0) * _sypRate);
+        var _c = Number(inv.central_rate) || (window.GMTFx && GMTFx.rateAt ? GMTFx.rateAt(inv.created_at) : 0) || 0;
+        var _diff = _c > 0 && Math.abs(_c - _sypRate) > 0.0001;
+        return '<div style="font-size:12px;color:#475569">💱 فاتورة بالليرة: ' + (Number(inv.syp_total) > 0 ? '' : '≈ ') + _syp.toLocaleString('en') + ' ل.س بسعرها المحفوظ ' + safe(_sypRate) + '</div>' +
+          (_diff ? '<div data-fx-flag style="font-size:12px;font-weight:900;color:#b45309;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:4px 8px;margin-top:3px">⚠️ الكاشير باع بسعر ' + safe(_sypRate) + ' بدل سعر الإدارة ' + safe(_c) + ' (' + (_sypRate > _c ? '+' : '') + Math.round((_sypRate - _c) / _c * 1000) / 10 + '%)</div>' : '');
+      })() : '') +
       (discount != null && Number(discount)!==0 ? '<div>🏷️ الخصم: ' + money(discount,currency) + '</div>' : '') +
       (coupon ? '<div>🎟️ الكوبون: ' + safe(coupon) + '</div>' : '') +
       (payment ? '<div>الدفع: ' + safe(payment) + '</div>' : '') +

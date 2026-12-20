@@ -28,10 +28,10 @@ const errsOf = o => (o.errs || []).filter(x => !NOISE.test(x));
   ok(s1.ls.length === 1 && s1.ls[0].name === 'تجهيز استوديو' && s1.ls[0].items.map(i => i.id).join() === 'p1,p2', 'القائمة محفوظة بمنتجين: ' + JSON.stringify(s1.ls[0].items));
   await pg.evaluate(() => { GMTLists.close(); closeModal('product-modal'); });
   await pg.evaluate(() => { closeSidebar && 0; document.getElementById('sidebar-lists-link').click(); }); await wait(600);
-  /* المتجر يعدّل السعر الظاهر (100 ⇒ 99.99) ⇒ المجموع المتوقّع يُحسب من أسعار المتجر نفسه */
+  /* (seq 2077) السنت للعرض بس ⇒ المجموع بالأسعار الحقيقية (100 + 50.5) */
   const exp = await pg.evaluate(() => String(Math.round((parseFloat(__gmtStore().products.find(p => p.id === 'p1').price) + parseFloat(__gmtStore().products.find(p => p.id === 'p2').price)) * 100) / 100));
   const home = await pg.evaluate(() => document.querySelector('#gls [data-list]').innerText);
-  ok(exp === '150.49' && /2 منتج/.test(home) && home.includes('$' + exp), 'قوائمي: عدد المنتجات والمجموع بالأسعار الحالية (' + exp + '): ' + home.replace(/\s+/g, ' '));
+  ok(exp === '150.5' && /2 منتج/.test(home) && home.includes('$' + exp), 'قوائمي: عدد المنتجات والمجموع بالأسعار الحالية (' + exp + '): ' + home.replace(/\s+/g, ' '));
   /* ② رابط المشاركة */
   const link = await pg.evaluate(() => GMTLists.linkFor(GMTLists.load()[0]));
   ok(/#list=.+~p1\.1,p2\.1$/.test(link) && !/price|100|50/.test(link.split('~')[1]), 'الرابط يحمل المعرّفات والكمّيات فقط: ' + link);

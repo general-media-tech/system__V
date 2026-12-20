@@ -28,10 +28,11 @@
 ### SH-D21a
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — inventory.html (1/4) (37 زرّ)
 - الملفّات: tests/harness/t_btn_inventory_a.js
-- للقراءة: inventory.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: inventory.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21a.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21a.json` (ظاهر 11 · مخفي 23 · مو موجود عند الفتح 1 · شظيّة كود 2)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21a.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_inventory_a.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -48,10 +49,11 @@
 ### SH-D21b
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — inventory.html (2/4) (37 زرّ)
 - الملفّات: tests/harness/t_btn_inventory_b.js
-- للقراءة: inventory.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: inventory.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21b.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21b.json` (ظاهر 0 · مخفي 33 · مو موجود عند الفتح 0 · شظيّة كود 4)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21b.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_inventory_b.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -68,10 +70,11 @@
 ### SH-D21c
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — inventory.html (3/4) (37 زرّ)
 - الملفّات: tests/harness/t_btn_inventory_c.js
-- للقراءة: inventory.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: inventory.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21c.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21c.json` (ظاهر 0 · مخفي 1 · مو موجود عند الفتح 31 · شظيّة كود 5)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21c.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_inventory_c.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -88,10 +91,11 @@
 ### SH-D21d
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — inventory.html (4/4) (34 زرّ)
 - الملفّات: tests/harness/t_btn_inventory_d.js
-- للقراءة: inventory.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: inventory.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21d.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21d.json` (ظاهر 1 · مخفي 1 · مو موجود عند الفتح 24 · شظيّة كود 8)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21d.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_inventory_d.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -108,10 +112,11 @@
 ### SH-D21e
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — orders.html (1/3) (38 زرّ)
 - الملفّات: tests/harness/t_btn_orders_e.js
-- للقراءة: orders.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: orders.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21e.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21e.json` (ظاهر 19 · مخفي 17 · مو موجود عند الفتح 1 · شظيّة كود 1)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21e.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_orders_e.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -128,10 +133,11 @@
 ### SH-D21f
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — orders.html (2/3) (38 زرّ)
 - الملفّات: tests/harness/t_btn_orders_f.js
-- للقراءة: orders.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: orders.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21f.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21f.json` (ظاهر 0 · مخفي 10 · مو موجود عند الفتح 24 · شظيّة كود 4)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21f.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_orders_f.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -148,10 +154,11 @@
 ### SH-D21g
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — orders.html (3/3) (36 زرّ)
 - الملفّات: tests/harness/t_btn_orders_g.js
-- للقراءة: orders.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: orders.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21g.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21g.json` (ظاهر 0 · مخفي 0 · مو موجود عند الفتح 28 · شظيّة كود 8)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21g.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_orders_g.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -168,10 +175,11 @@
 ### SH-D21h
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — pos.html (1/3) (35 زرّ)
 - الملفّات: tests/harness/t_btn_pos_h.js
-- للقراءة: pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21h.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21h.json` (ظاهر 1 · مخفي 28 · مو موجود عند الفتح 4 · شظيّة كود 2)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21h.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_pos_h.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -188,10 +196,11 @@
 ### SH-D21i
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — pos.html (2/3) (35 زرّ)
 - الملفّات: tests/harness/t_btn_pos_i.js
-- للقراءة: pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21i.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21i.json` (ظاهر 0 · مخفي 23 · مو موجود عند الفتح 10 · شظيّة كود 2)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21i.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_pos_i.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -208,10 +217,11 @@
 ### SH-D21j
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — pos.html (3/3) (35 زرّ)
 - الملفّات: tests/harness/t_btn_pos_j.js
-- للقراءة: pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21j.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21j.json` (ظاهر 0 · مخفي 1 · مو موجود عند الفتح 34 · شظيّة كود 0)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21j.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_pos_j.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -228,10 +238,11 @@
 ### SH-D21k
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — admin_pos.html (1/3) (32 زرّ)
 - الملفّات: tests/harness/t_btn_admin_pos_k.js
-- للقراءة: admin_pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: admin_pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21k.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21k.json` (ظاهر 7 · مخفي 0 · مو موجود عند الفتح 21 · شظيّة كود 4)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21k.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_admin_pos_k.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -248,10 +259,11 @@
 ### SH-D21l
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — admin_pos.html (2/3) (32 زرّ)
 - الملفّات: tests/harness/t_btn_admin_pos_l.js
-- للقراءة: admin_pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: admin_pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21l.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21l.json` (ظاهر 0 · مخفي 0 · مو موجود عند الفتح 25 · شظيّة كود 7)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21l.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_admin_pos_l.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -268,10 +280,11 @@
 ### SH-D21m
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — admin_pos.html (3/3) (30 زرّ)
 - الملفّات: tests/harness/t_btn_admin_pos_m.js
-- للقراءة: admin_pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: admin_pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21m.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21m.json` (ظاهر 0 · مخفي 0 · مو موجود عند الفتح 27 · شظيّة كود 3)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21m.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_admin_pos_m.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -288,10 +301,11 @@
 ### SH-D21n
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — purchase.html (1/2) (30 زرّ)
 - الملفّات: tests/harness/t_btn_purchase_n.js
-- للقراءة: purchase.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: purchase.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21n.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21n.json` (ظاهر 9 · مخفي 20 · مو موجود عند الفتح 0 · شظيّة كود 1)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21n.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_purchase_n.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -308,10 +322,11 @@
 ### SH-D21o
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — purchase.html (2/2) (29 زرّ)
 - الملفّات: tests/harness/t_btn_purchase_o.js
-- للقراءة: purchase.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: purchase.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21o.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21o.json` (ظاهر 0 · مخفي 7 · مو موجود عند الفتح 17 · شظيّة كود 5)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21o.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_purchase_o.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -328,10 +343,11 @@
 ### SH-D21p
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — صفحات صغيرة — center.html · admin_store.html (63 زرّ)
 - الملفّات: tests/harness/t_btn_center_p.js
-- للقراءة: center.html · admin_store.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: center.html · admin_store.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21p.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21p.json` (ظاهر 27 · مخفي 21 · مو موجود عند الفتح 11 · شظيّة كود 4)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21p.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_center_p.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -350,10 +366,11 @@
 ### SH-D21q
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — صفحات صغيرة — admin_site.html · home.html · مركز_القيادة.html (57 زرّ)
 - الملفّات: tests/harness/t_btn_admin_site_q.js
-- للقراءة: admin_site.html · home.html · مركز_القيادة.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: admin_site.html · home.html · مركز_القيادة.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21q.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21q.json` (ظاهر 6 · مخفي 0 · مو موجود عند الفتح 41 · شظيّة كود 10)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21q.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_admin_site_q.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -374,10 +391,11 @@
 ### SH-D21r
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — صفحات صغيرة — guarantee.html · bridge.html · quote.html (45 زرّ)
 - الملفّات: tests/harness/t_btn_guarantee_r.js
-- للقراءة: guarantee.html · bridge.html · quote.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: guarantee.html · bridge.html · quote.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21r.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21r.json` (ظاهر 8 · مخفي 27 · مو موجود عند الفتح 5 · شظيّة كود 5)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21r.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_guarantee_r.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -398,10 +416,11 @@
 ### SH-D21s
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — صفحات صغيرة — system_tools.html · checks.html · scanner.html · إدارة_الإشعارات.html · الأمان_والمستخدمون (42 زرّ)
 - الملفّات: tests/harness/t_btn_system_tools_s.js
-- للقراءة: system_tools.html · checks.html · scanner.html · إدارة_الإشعارات.html · الأمان_والمستخدمون.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: system_tools.html · checks.html · scanner.html · إدارة_الإشعارات.html · الأمان_والمستخدمون.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21s.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21s.json` (ظاهر 17 · مخفي 9 · مو موجود عند الفتح 13 · شظيّة كود 3)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21s.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_system_tools_s.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -426,10 +445,11 @@
 ### SH-D21t
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — صفحات صغيرة — admin_sovereign.html · ما_يجب_شراؤه.html · backup.html · guarantee_admin.html · sales_log. (40 زرّ)
 - الملفّات: tests/harness/t_btn_admin_sovereign_t.js
-- للقراءة: admin_sovereign.html · ما_يجب_شراؤه.html · backup.html · guarantee_admin.html · sales_log.html · مركز_الإشعارات.html · central_inspector.html · guard_bots.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: admin_sovereign.html · ما_يجب_شراؤه.html · backup.html · guarantee_admin.html · sales_log.html · مركز_الإشعارات.html · central_inspector.html · guard_bots.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21t.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21t.json` (ظاهر 17 · مخفي 10 · مو موجود عند الفتح 12 · شظيّة كود 1)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21t.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_admin_sovereign_t.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -460,10 +480,11 @@
 ### SH-D21u
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — صفحات صغيرة — morning.html · weekly_report.html · أدمن_التوظيف.html · أماكن_الوصول.html · مراجعة_الأسعار (41 زرّ)
 - الملفّات: tests/harness/t_btn_morning_u.js
-- للقراءة: morning.html · weekly_report.html · أدمن_التوظيف.html · أماكن_الوصول.html · مراجعة_الأسعار_والمشتريات.html · deal.html · guard_bots_19.html · labels.html · preview_ui2.html · العروض_والتسعير.html · المنتجات.html · تفعيل_عقل_النظام.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: morning.html · weekly_report.html · أدمن_التوظيف.html · أماكن_الوصول.html · مراجعة_الأسعار_والمشتريات.html · deal.html · guard_bots_19.html · labels.html · preview_ui2.html · العروض_والتسعير.html · المنتجات.html · تفعيل_عقل_النظام.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21u.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: و
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21u.json` (ظاهر 24 · مخفي 4 · مو موجود عند الفتح 7 · شظيّة كود 6)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21u.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_morning_u.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.
@@ -502,10 +523,11 @@
 ### SH-D21v
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — صفحات صغيرة — زبائن_المتجر.html · مستودع.html · passwords.html · أداة_التسويات.html · ردود_سريعة.html ·  (21 زرّ)
 - الملفّات: tests/harness/t_btn_misc_v.js
-- للقراءة: زبائن_المتجر.html · مستودع.html · passwords.html · أداة_التسويات.html · ردود_سريعة.html · طلبات_غير_متوفرة.html · deploy_plan.html · plan.html · user_guide.html · خريطة_الطريق.html · دليل_التوافقيات_والمواصفات.html · سلة_المحذوفات.html · شو_الجديد.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js
+- للقراءة: زبائن_المتجر.html · مستودع.html · passwords.html · أداة_التسويات.html · ردود_سريعة.html · طلبات_غير_متوفرة.html · deploy_plan.html · plan.html · user_guide.html · خريطة_الطريق.html · دليل_التوافقيات_والمواصفات.html · سلة_المحذوفات.html · شو_الجديد.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21v.json` (**المعايرة — اقراها أوّلاً**)
 - الحجم: ص
-- للجلسة: معايرة قوائم الأزرار (safe/danger) على الصفحة الحيّة بمتصفّح حقيقي — الخارجي بلا Playwright فاختباراته تفتح الصفحة وتنقر 0 زرّ (19 ك1)
+- للجلسة: لا — ✅ المعايرة انعملت بمتصفّح حقيقي (الجلسة A · 20 ك1 · المالك seq 2095): `data/btn_calib/SH-D21v.json` (ظاهر 9 · مخفي 5 · مو موجود عند الفتح 6 · شظيّة كود 1)
 - الخطوات:
+  0. **المعايرة أوّلاً** (`data/btn_calib/SH-D21v.json`): لكلّ زرّ `status` · `selector` · `src`. `visible` ⇐ اكبسه بالـ`selector` مباشرة · `hidden` ⇐ موجود بس مخفي: افتح حاويته (`inside`) أو استدعِ دالّة `src.fn` أوّلاً · `absent` ⇐ بيتبنى بـ`src.fn` (`src.file:src.line`) بعد فعل/بيانات: جرّب تفتحه، وإذا ما انوصل سجّله «ما انوصل» (مو فشل) · `code` ⇐ شظيّة من الاستخراج الساكن: **تجاهلها** (لا تعدّها زرّ ناقص). الاختبار **ما بيفشل** على `absent`/`code`؛ بيفشل بس على `pageerror` أو زرّ `visible` آمن انكبس وما غيّر شي.
   1. اكتب اختباراً واحداً `tests/harness/t_btn_misc_v.js` على نمط `t_modal_contract.js`: `H.open('<الصفحة>', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 4000 })`، ويجمع `pageerror`/`console.error` (تجاهل ٤xx/٥٠٣/favicon كما بباقي الاختبارات).
   2. **أزرار آمنة (اكبسها):** لكلّ زرّ بقائمة «الآمنة» أدناه: ابحث عنه بنصّه (`page.locator('button, [role=button], a').filter({ hasText: <النصّ بلا إيموجي> }).first()`). إذا ما كان ظاهراً افتح التبويب/القائمة اللي بتحويه أوّلاً (اكبس تبويبه)، وإذا ما قدرت توصله اكتبه بـREPORT.md «ما انوصل: <النصّ>» (مو فشل).
   3. بعد الكبس: لازم يصير **تغيّر مرئي** — نافذة بتنفتح (`[data-gmt-modal]`) أو تبويب بيتبدّل أو نصّ بيظهر/يختفي أو Toast أو انتقال صفحة (`waitForNavigation`). سجّل DOM قبل/بعد (عدد العناصر + `innerText.length`) — إذا ما تغيّر شي ⇒ اكتبه بـREPORT.md «زرّ ميّت محتمل: <النصّ>» وما تفشّل الاختبار.

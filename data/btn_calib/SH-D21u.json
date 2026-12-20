@@ -1,0 +1,468 @@
+{
+ "id": "SH-D21u",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "morning.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "↩ البوابة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-gmt-dup-home=\"1\"]",
+     "tag": "a",
+     "inside": null,
+     "src": {
+      "file": "morning.html",
+      "line": 52,
+      "fn": null
+     }
+    },
+    {
+     "raw": "… طلبات معلّقة",
+     "status": "absent"
+    },
+    {
+     "raw": "… طلبات غير متوفّرة (٧ أيام)",
+     "status": "code"
+    }
+   ]
+  },
+  {
+   "page": "morning.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "… تحويلات لم تُستلم",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "page": "weekly_report.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "↻ تحديث التقرير",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"loadReport()\"]",
+     "tag": "button",
+     "inside": "#app"
+    },
+    {
+     "raw": "📋 نسخ التقرير",
+     "status": "visible",
+     "count": 1,
+     "selector": "#guard-copy",
+     "tag": "button",
+     "inside": "#guard-card"
+    },
+    {
+     "raw": "→ رجوع لمركز المعرفة",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-gwn-pos=\"1\"]",
+     "tag": "a",
+     "inside": "#app"
+    }
+   ]
+  },
+  {
+   "page": "weekly_report.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "📤 أرسل ملخّصاً للمطوّر (تيليغرام)",
+     "status": "code"
+    }
+   ]
+  },
+  {
+   "page": "أدمن_التوظيف.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "الكل ( )",
+     "status": "code"
+    },
+    {
+     "raw": "تنزيل ' + esc(v.name || 'الملف') + (v.sizeLabel ? ' ( )' : '')",
+     "status": "code"
+    }
+   ]
+  },
+  {
+   "page": "أدمن_التوظيف.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "تصدير CSV",
+     "status": "visible",
+     "count": 1,
+     "selector": "#csv",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "حفظ الحالة والملاحظة",
+     "status": "absent",
+     "src": {
+      "file": "أدمن_التوظيف.html",
+      "line": 128,
+      "fn": "paintDet"
+     }
+    }
+   ]
+  },
+  {
+   "page": "أماكن_الوصول.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "→ رجوع للأوردرات",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-gwn-pos=\"1\"]",
+     "tag": "a",
+     "inside": null
+    },
+    {
+     "raw": "كل الشركات",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-co]",
+     "tag": "button",
+     "inside": "#chips"
+    },
+    {
+     "raw": "esc(c) + (t ? ' 📡' : '')",
+     "status": "code"
+    },
+    {
+     "raw": "نسخ العنوان",
+     "status": "visible",
+     "count": 226,
+     "selector": "[data-copy]",
+     "tag": "button",
+     "inside": "#list"
+    }
+   ]
+  },
+  {
+   "page": "أماكن_الوصول.html",
+   "kind": "danger",
+   "buttons": []
+  },
+  {
+   "page": "مراجعة_الأسعار_والمشتريات.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "🧭 وين راح المشترى",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-tab=\"tr\"]",
+     "tag": "button",
+     "inside": "button"
+    },
+    {
+     "raw": "⇐ وحّد الكلّ على الجرد ( )",
+     "status": "code"
+    }
+   ]
+  },
+  {
+   "page": "مراجعة_الأسعار_والمشتريات.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "فحصٌ جديد",
+     "status": "visible",
+     "count": 1,
+     "selector": "#rl",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "اعتمد هالسعر بالجرد والمتجر",
+     "status": "absent",
+     "src": {
+      "file": "مراجعة_الأسعار_والمشتريات.html",
+      "line": 122,
+      "fn": "priceCell"
+     }
+    }
+   ]
+  },
+  {
+   "page": "deal.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "🔓 تحرير النص",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#btn-edit",
+     "tag": "button",
+     "inside": "#actions",
+     "src": {
+      "file": "deal.html",
+      "line": 114,
+      "fn": "setTimeout"
+     }
+    }
+   ]
+  },
+  {
+   "page": "deal.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "🆕 عقد جديد",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#btn-new",
+     "tag": "button",
+     "inside": "#actions",
+     "src": {
+      "file": "deal.html",
+      "line": 115,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🖨️ اعتماد وطباعة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#btn-print",
+     "tag": "button",
+     "inside": "#actions",
+     "src": {
+      "file": "deal.html",
+      "line": 117,
+      "fn": "setTimeout"
+     }
+    }
+   ]
+  },
+  {
+   "page": "guard_bots_19.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "🧪 تشغيل الاختبارات الوهمية",
+     "status": "absent",
+     "src": {
+      "file": "guard_bots_19.html",
+      "line": 87,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "📋 نسخ كل التقارير",
+     "status": "absent",
+     "src": {
+      "file": "guard_bots_19.html",
+      "line": 87,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "💰 دفتر المال فقط",
+     "status": "absent",
+     "src": {
+      "file": "guard_bots_19.html",
+      "line": 97,
+      "fn": "setTimeout"
+     }
+    }
+   ]
+  },
+  {
+   "page": "guard_bots_19.html",
+   "kind": "danger",
+   "buttons": []
+  },
+  {
+   "page": "labels.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "تحديد كل الظاهر",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"selectAllShown()\"]",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "🔄 تحديث المعاينة",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"render()\"]",
+     "tag": "button",
+     "inside": null
+    }
+   ]
+  },
+  {
+   "page": "labels.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "مسح التحديد",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"clearSel()\"]",
+     "tag": "button",
+     "inside": null
+    }
+   ]
+  },
+  {
+   "page": "preview_ui2.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "① الإنترو",
+     "status": "visible",
+     "count": 2,
+     "selector": "[data-tab=\"intro\"]",
+     "tag": "button",
+     "inside": "button"
+    },
+    {
+     "raw": "③ الهيدرات المتحرّكة",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-tab=\"hdr\"]",
+     "tag": "button",
+     "inside": "button"
+    },
+    {
+     "raw": "↻ أعد الإنترو",
+     "status": "visible",
+     "count": 1,
+     "selector": "#replay",
+     "tag": "button",
+     "inside": null
+    }
+   ]
+  },
+  {
+   "page": "preview_ui2.html",
+   "kind": "danger",
+   "buttons": []
+  },
+  {
+   "page": "العروض_والتسعير.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "إدارة الكوبونات ← أدمن نقاط البيع",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-gwn-pos=\"1\"]",
+     "tag": "a",
+     "inside": "#app"
+    }
+   ]
+  },
+  {
+   "page": "العروض_والتسعير.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "إنشاء عرض ← الجرد ⇠ جماعي ⇠ عرض",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-gwn-pos=\"1\"]",
+     "tag": "a",
+     "inside": "#app"
+    },
+    {
+     "raw": "تسعير جديد ← الجرد ⇠ جماعي ⇠ تسعير",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-gwn-pos=\"1\"]",
+     "tag": "a",
+     "inside": "#app"
+    }
+   ]
+  },
+  {
+   "page": "المنتجات.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "عدسة GMT — صوّر المنتج أو علبته",
+     "status": "visible",
+     "count": 1,
+     "selector": "#lens",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "🖨 كتالوج النتائج",
+     "status": "visible",
+     "count": 1,
+     "selector": "#cat",
+     "tag": "button",
+     "inside": null
+    }
+   ]
+  },
+  {
+   "page": "المنتجات.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "مسح الباركود بالكاميرا",
+     "status": "visible",
+     "count": 1,
+     "selector": "#scan",
+     "tag": "button",
+     "inside": null
+    }
+   ]
+  },
+  {
+   "page": "تفعيل_عقل_النظام.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "حالة البحث الآن",
+     "status": "visible",
+     "count": 1,
+     "selector": "#s-status",
+     "tag": "button",
+     "inside": "#gmt-search-plan"
+    },
+    {
+     "raw": "ولّد الأمر",
+     "status": "visible",
+     "count": 1,
+     "selector": "#k-gen",
+     "tag": "button",
+     "inside": "#gmt-keys20"
+    },
+    {
+     "raw": "كم مفتاحاً في الوسيط الآن؟",
+     "status": "visible",
+     "count": 1,
+     "selector": "#k-status",
+     "tag": "button",
+     "inside": "#gmt-keys20"
+    }
+   ]
+  },
+  {
+   "page": "تفعيل_عقل_النظام.html",
+   "kind": "danger",
+   "buttons": []
+  }
+ ]
+}

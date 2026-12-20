@@ -26,7 +26,7 @@
   function usdOf(r) {
     var a = Number(r.amount) || 0, cur = String(r.currency || 'USD').toUpperCase();
     if (cur === 'USD') return a;
-    var x = Number(r.exchange_rate) || 0; return x > 0 ? a / x : 0;
+    var x = Number(r.exchange_rate) || ((window.GMTFx && GMTFx.rateFor) ? GMTFx.rateFor(r) : 0) || 0; return x > 0 ? a / x : 0;   /* (ACC-D14 · ج٥) بلا سعر ⇒ سعر الإدارة بتاريخه — مو صفر */
   }
 
   /* ── الكشف: مدين (ما بقي على فاتورة) · دائن (سند · مرتجع فاتورة دين) · رصيد متراكم بالتاريخ ── */
@@ -133,19 +133,23 @@
   async function addReceipt(c, branchKey) {
     if (!global.GMTAsk) return null;
     var v = await GMTAsk.form('سند قبض من «' + (c.name || '') + '» — يُنقص دينه ويدخل الصندوق.', { title: '📥 قبض دفعة', icon: 'edit', okText: 'سجّل السند',
-      fields: [{ k: 'amount', label: 'المبلغ', type: 'number', placeholder: '0' },
-        { k: 'currency', label: 'العملة', options: [{ v: 'USD', t: 'دولار $' }, { v: 'SYP', t: 'ليرة سورية' }] },
-        { k: 'rate', label: 'سعر الصرف (للّيرة فقط)', type: 'number', placeholder: 'مثلاً 11000' },
+      /* (seq 2087) مبلغ الليرة ⇒ «≈ $X بالدولار» فوراً تحته (بالسعر المكتوب أو سعر الإدارة اليوم) */
+      fields: [{ k: 'amount', label: 'المبلغ', type: 'number', placeholder: '0', attrs: { 'data-fx-usd-hint': '#gcl-rc-cur', 'data-fx-rate-from': '#gcl-rc-rate' } },
+        { k: 'currency', label: 'العملة', options: [{ v: 'USD', t: 'دولار $' }, { v: 'SYP', t: 'ليرة سورية S.P' }], attrs: { id: 'gcl-rc-cur' } },
+        { k: 'rate', label: 'سعر الصرف (للّيرة فقط — فاضي = سعر الإدارة اليوم ' + ((window.GMTFx && GMTFx.rate && GMTFx.rate()) || window.GMT_DEFAULT_RATE || 140) + ')', type: 'number', attrs: { id: 'gcl-rc-rate' }, placeholder: 'ليرة جديدة لكلّ $ — مثلاً ' + (window.GMT_DEFAULT_RATE || 140) },
         { k: 'method', label: 'الطريقة', options: [{ v: 'cash', t: 'نقداً' }, { v: 'transfer', t: 'حوالة' }, { v: 'other', t: 'أخرى' }] },
         { k: 'note', label: 'ملاحظة', placeholder: 'اختياري' }],
       submit: function (x) {
         if (!(Number(x.amount) > 0)) return { error: 'اكتب مبلغاً أكبر من صفر', field: 'amount' };
+        /* (ACC-D14 · seq 2075 «اي») الآجل: الدين ثابت بالدولار، والليرة بسعر يوم التحصيل ⇒ فاضي = سعر الإدارة المعتمد اليوم */
+        if (x.currency !== 'USD' && !(Number(x.rate) > 0)) x.rate = Number(window.GMT_DEFAULT_RATE) || 0;
         if (x.currency !== 'USD' && !(Number(x.rate) > 0)) return { error: 'اكتب سعر الصرف لليرة', field: 'rate' };
+        if (x.currency !== 'USD' && Number(x.rate) > 1000) return { error: 'السعر بالليرة الجديدة (مثلاً 147)', field: 'rate' };
         return true;
       } });
     if (!v) return null;
     var row = { customer_id: c.id, customer_name: c.name || null, customer_phone: c.phone || null, amount: Number(v.amount), currency: v.currency || 'USD',
-      exchange_rate: v.currency !== 'USD' ? Number(v.rate) : null, method: v.method || 'cash', note: v.note || null, branch_key: branchKey || c.branch_key || null, received_by: who(), voided: false };
+      exchange_rate: v.currency !== 'USD' ? (Number(v.rate) || Number(window.GMT_DEFAULT_RATE) || null) : null, method: v.method || 'cash', note: v.note || null, branch_key: branchKey || c.branch_key || null, received_by: who(), voided: false };
     var res = await rest('POST', 'gmt_receipts', row, 'return=representation');
     /* (TASK-B0543) كان السند يُنقص الرصيد بالكشف فقط ولا يدخل الصندوق ⇒ يتوزّع على فواتيره المفتوحة (الأقدم أوّلاً) كتحصيل دين عاديّ */
     var rec = res && res[0];

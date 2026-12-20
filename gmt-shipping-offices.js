@@ -677,8 +677,8 @@
   }
 
   global.GMTOffices = { data: OFFICES, companyInText: companyInText, stripCompany: stripCompany, resolve: resolve, pickWithin: pickWithin, sameName: sameName, bare: bare, mapNorm: mapNorm, removeNorm: removeNorm, meat: meat, mainOffices: MAIN_OFFICE, mainOffice: mainOffice, isCity: isCity, trackUrls: TRACK_URLS, canonCompany: canonCompany,
-    trackUrlOf: function (c, n) { var k = canonCompany(c), t = TRACK_BY_NUM[k], num = String(n == null ? '' : n).trim(); return (t && num) ? t.replace('{n}', encodeURIComponent(num)) : (TRACK_URLS[k] || null); },
+    trackUrlOf: function (c, n) { try { var cp = window.GMTCarrierProfile && window.GMTCarrierProfile.trackOf && window.GMTCarrierProfile.trackOf(c, n); if (cp) return cp; } catch (_) {} /* (ORD-F07c) */ var k = canonCompany(c), t = TRACK_BY_NUM[k], num = String(n == null ? '' : n).trim(); return (t && num) ? t.replace('{n}', encodeURIComponent(num)) : (TRACK_URLS[k] || null); },
     trackOpensNumber: function (c) { return !!TRACK_BY_NUM[canonCompany(c)]; },
     noTracking: NO_TRACKING,
-    noTrackingWhy: function (c) { return NO_TRACKING[canonCompany(c)] || null; }, all: all, search: search, cities: cities, coverage: coverage, companies: companies, norm: norm };
+    noTrackingWhy: function (c) { try { if (window.GMTCarrierProfile && window.GMTCarrierProfile.trackOf && window.GMTCarrierProfile.trackOf(c, '')) return null; } catch (_) {} return NO_TRACKING[canonCompany(c)] || null; }, all: all, search: search, cities: cities, coverage: coverage, companies: companies, norm: norm };
 })(window);

@@ -2385,6 +2385,164 @@
    "note": "حزمة الكلاود العادي: حارس «الدين لا يزيد» — عدّاد الميزات بلا اختبار (SH-D07)",
    "at": "2026-12-19T16:14:26+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0060-B-INV-NEXT-148f2f325",
+   "plan": "INV",
+   "items": [
+    "INV-F36a",
+    "INV-F36b"
+   ],
+   "baseline": "148f2f325",
+   "state": "issued",
+   "note": "الجرد السريع بالأجهزة اليدوية: تبادل إكسل + سلال مسمّاة (INV-F36 a/b)",
+   "at": "2026-12-19T21:12:19+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0060-B-INV-NEXT-148f2f325",
+   "state": "dropped",
+   "note": "نفّذتها الجلسة A بنفسها (b232: gmt-basketfile/basketstore/quickcount/basketrecv) بطلب المالك seq 2053",
+   "at": "2026-12-19T21:38:14+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0061-B-PUR-NEXT-e05d17382",
+   "plan": "PUR",
+   "items": [
+    "PUR-R11a1",
+    "PUR-R11a2",
+    "PUR-R11a3"
+   ],
+   "baseline": "e05d17382",
+   "state": "issued",
+   "note": "دفعة كاملة بجلسة A (تنسيق الجلسات الثلاث) — مراجعة بـcc_review_delivery واحدة واحدة",
+   "at": "2026-12-19T21:42:36+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0061-B-BAL-NEXT-e05d17382",
+   "plan": "BAL",
+   "items": [
+    "BAL-X01",
+    "BAL-X02",
+    "BAL-X03",
+    "BAL-X04",
+    "BAL-X05",
+    "BAL-X06",
+    "BAL-X07",
+    "BAL-X08",
+    "BAL-X09",
+    "BAL-X10"
+   ],
+   "baseline": "e05d17382",
+   "state": "issued",
+   "note": "دفعة كاملة بجلسة A (تنسيق الجلسات الثلاث) — مراجعة بـcc_review_delivery واحدة واحدة",
+   "at": "2026-12-19T21:42:36+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0061-B-ORD-NEXT-e05d17382",
+   "plan": "ORD",
+   "items": [
+    "ORD-F46"
+   ],
+   "baseline": "e05d17382",
+   "state": "issued",
+   "note": "دفعة كاملة بجلسة A (تنسيق الجلسات الثلاث) — مراجعة بـcc_review_delivery واحدة واحدة",
+   "at": "2026-12-19T21:42:36+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0061-B-STO-NEXT-e05d17382",
+   "plan": "STO",
+   "items": [
+    "STO-D17a",
+    "STO-D17b",
+    "STO-F30a",
+    "STO-F32a",
+    "STO-F42a",
+    "STO-F42b",
+    "STO-F43a",
+    "STO-F44a"
+   ],
+   "baseline": "e05d17382",
+   "state": "issued",
+   "note": "دفعة كاملة بجلسة A (تنسيق الجلسات الثلاث) — مراجعة بـcc_review_delivery واحدة واحدة",
+   "at": "2026-12-19T21:42:36+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0061-B-NOTIF-NEXT-e05d17382",
+   "plan": "NOTIF",
+   "items": [
+    "NOTIF-X01",
+    "NOTIF-X02",
+    "NOTIF-X03",
+    "NOTIF-X04",
+    "NOTIF-X05",
+    "NOTIF-X06",
+    "NOTIF-X07"
+   ],
+   "baseline": "e05d17382",
+   "state": "issued",
+   "note": "دفعة كاملة بجلسة A (تنسيق الجلسات الثلاث) — مراجعة بـcc_review_delivery واحدة واحدة",
+   "at": "2026-12-19T21:42:36+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0061-B-BRAIN-NEXT-e05d17382",
+   "plan": "BRAIN",
+   "items": [
+    "BRAIN-X01",
+    "BRAIN-X02",
+    "BRAIN-X03",
+    "BRAIN-X04",
+    "BRAIN-X05",
+    "BRAIN-X06"
+   ],
+   "baseline": "e05d17382",
+   "state": "issued",
+   "note": "دفعة كاملة بجلسة A (تنسيق الجلسات الثلاث) — مراجعة بـcc_review_delivery واحدة واحدة",
+   "at": "2026-12-19T21:42:36+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0061-B-WEB-NEXT-e05d17382",
+   "plan": "WEB",
+   "items": [
+    "WEB-X01",
+    "WEB-X02",
+    "WEB-X03",
+    "WEB-X05",
+    "WEB-X06"
+   ],
+   "baseline": "e05d17382",
+   "state": "issued",
+   "note": "دفعة كاملة بجلسة A (تنسيق الجلسات الثلاث) — مراجعة بـcc_review_delivery واحدة واحدة",
+   "at": "2026-12-19T21:42:36+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0044-P-INV-65121de",
+   "state": "verified",
+   "note": "تحقّق A 20 ك1: t_inv_missing_filters 8 · t_inv_missing_report 4 · t_bridge_link_img_stock 8 · t_bridge_zero_last 7 · t_inv_cycle_count 20 · t_move_log_links 15 · t_po_transit_report 23 · t_inv_emoji_attrs 4",
+   "at": "2026-12-20T16:04:25+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0047-P-ADMIN-65121de",
+   "state": "verified",
+   "note": "تحقّق A 20 ك1: t_admin_tools_hidden_from_staff 38 · t_admin_b2 7 · t_admin_item_imgs 5 · t_admin_tabs_smoke 84 · t_no_emoji_icons 36",
+   "at": "2026-12-20T16:04:25+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0055-SH-D10a-SH-D10b",
+   "state": "verified",
+   "note": "تحقّق A 20 ك1: نفس بنود 0046 المدموجة — t_sound_unlock 14 · t_store_sounds 3 · t_modal_small_screen 0 فشل · t_no_emoji_icons 36 (سقف 0 بالـ12 صفحة) · data-gmt-modal بـbrowser/phomemo/sticker/learn/scan",
+   "at": "2026-12-20T16:13:33+00:00",
+   "session": ""
   }
  ]
 }

@@ -1,0 +1,477 @@
+{
+ "id": "SH-D21t",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "admin_sovereign.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "أدمن الموقع",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tab-admin_site",
+     "tag": "button",
+     "inside": "#tab-admin_site"
+    },
+    {
+     "raw": "إدارة الكفالات",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tab-warranty_admin",
+     "tag": "button",
+     "inside": "#tab-warranty_admin"
+    },
+    {
+     "raw": "العقود",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tab-contracts",
+     "tag": "button",
+     "inside": "#tab-contracts"
+    },
+    {
+     "raw": "النسخ الاحتياطي",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tab-backup",
+     "tag": "button",
+     "inside": "#tab-backup"
+    },
+    {
+     "raw": "↗ نافذة مستقلة",
+     "status": "absent",
+     "src": {
+      "file": "admin_sovereign.html",
+      "line": 350,
+      "fn": "buildPane"
+     }
+    }
+   ]
+  },
+  {
+   "page": "admin_sovereign.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "إنشاء كفالة",
+     "status": "visible",
+     "count": 1,
+     "selector": "#tab-warranty_create",
+     "tag": "button",
+     "inside": "#tab-warranty_create"
+    }
+   ]
+  },
+  {
+   "page": "ما_يجب_شراؤه.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "تحديد الكلّ",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#f-all",
+     "tag": "button",
+     "inside": "#tab-low",
+     "src": {
+      "file": "ما_يجب_شراؤه.html",
+      "line": 93,
+      "fn": null
+     }
+    },
+    {
+     "raw": "تحديث البيانات",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#f-rs",
+     "tag": "button",
+     "inside": "#tab-low",
+     "src": {
+      "file": "ما_يجب_شراؤه.html",
+      "line": 93,
+      "fn": null
+     }
+    },
+    {
+     "raw": "ملف طلب عرض سعر (Excel)",
+     "status": "code"
+    },
+    {
+     "raw": "طباعة / PDF",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#b-pr",
+     "tag": "button",
+     "inside": "#bar",
+     "src": {
+      "file": "ما_يجب_شراؤه.html",
+      "line": 108,
+      "fn": null
+     }
+    },
+    {
+     "raw": "نسخ كنصّ",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#b-cp",
+     "tag": "button",
+     "inside": "#bar",
+     "src": {
+      "file": "ما_يجب_شراؤه.html",
+      "line": 109,
+      "fn": null
+     }
+    },
+    {
+     "raw": "استيراد عرض السعر ←",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#b-im",
+     "tag": "button",
+     "inside": "#bar",
+     "src": {
+      "file": "ما_يجب_شراؤه.html",
+      "line": 110,
+      "fn": null
+     }
+    }
+   ]
+  },
+  {
+   "page": "ما_يجب_شراؤه.html",
+   "kind": "danger",
+   "buttons": []
+  },
+  {
+   "page": "backup.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "نسخةٌ الآن",
+     "status": "visible",
+     "count": 1,
+     "selector": "#abk-now",
+     "tag": "button",
+     "inside": "#auto-bk"
+    },
+    {
+     "raw": "⬇ تنزيل JSON",
+     "status": "absent",
+     "src": {
+      "file": "backup.html",
+      "line": 506,
+      "fn": "paint"
+     }
+    }
+   ]
+  },
+  {
+   "page": "backup.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "💾 إنشاء النسخة وتنزيلها",
+     "status": "visible",
+     "count": 1,
+     "selector": "#go",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "♻️ استعادة كلّ الجداول",
+     "status": "absent",
+     "src": {
+      "file": "backup.html",
+      "line": 309,
+      "fn": "onchange"
+     }
+    },
+    {
+     "raw": "استعادة",
+     "status": "absent",
+     "src": {
+      "file": "backup.html",
+      "line": 117,
+      "fn": "setTimeout"
+     }
+    }
+   ]
+  },
+  {
+   "page": "guarantee_admin.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "سجلّ الكفالات",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"openWarrantiesLog()\"]",
+     "tag": "button",
+     "inside": "#mainContent"
+    },
+    {
+     "raw": "افحص الاتصال بقاعدة الكفالات",
+     "status": "visible",
+     "count": 1,
+     "selector": "[onclick=\"probeWarrantyDb()\"]",
+     "tag": "button",
+     "inside": "#mainContent"
+    },
+    {
+     "raw": "عرض الكلّ",
+     "status": "absent",
+     "src": {
+      "file": "guarantee_admin.html",
+      "line": 458,
+      "fn": "esc"
+     }
+    },
+    {
+     "raw": "عرض شهادة الكفالة",
+     "status": "absent",
+     "src": {
+      "file": "guarantee_admin.html",
+      "line": 473,
+      "fn": "esc"
+     }
+    }
+   ]
+  },
+  {
+   "page": "guarantee_admin.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "تأكيد الإلغاء",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"confirmCancel()\"]",
+     "tag": "button",
+     "inside": "#cancelModal",
+     "src": {
+      "file": "guarantee_admin.html",
+      "line": 145,
+      "fn": "setTimeout"
+     }
+    }
+   ]
+  },
+  {
+   "page": "sales_log.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "↩ البوابة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-gmt-dup-home=\"1\"]",
+     "tag": "a",
+     "inside": null,
+     "src": {
+      "file": "sales_log.html",
+      "line": 84,
+      "fn": "__GMT_SHELL_EXEC_INLINE"
+     }
+    },
+    {
+     "raw": "🏬 حسب الفرع",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-t=\"branches\"]",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "📅 حسب اليوم",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-t=\"days\"]",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "📊 مقارنة الشهور",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-t=\"months\"]",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "⚠️ فجوات",
+     "status": "visible",
+     "count": 1,
+     "selector": "[data-t=\"gaps\"]",
+     "tag": "button",
+     "inside": null
+    }
+   ]
+  },
+  {
+   "page": "sales_log.html",
+   "kind": "danger",
+   "buttons": []
+  },
+  {
+   "page": "مركز_الإشعارات.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "🛠️ إدارة الإشعارات",
+     "status": "visible",
+     "count": 1,
+     "selector": "#b-admin",
+     "tag": "a",
+     "inside": null
+    },
+    {
+     "raw": "المؤجّل",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[data-box=\"snoozed\"]",
+     "tag": "button",
+     "inside": "#main",
+     "src": {
+      "file": "مركز_الإشعارات.html",
+      "line": 71,
+      "fn": null
+     }
+    },
+    {
+     "raw": "✓ تحديد الكل كمقروء",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#b-all",
+     "tag": "button",
+     "inside": "#main",
+     "src": {
+      "file": "مركز_الإشعارات.html",
+      "line": 25,
+      "fn": null
+     }
+    },
+    {
+     "raw": "إرجاع من الأرشيف",
+     "status": "absent",
+     "src": {
+      "file": "مركز_الإشعارات.html",
+      "line": 118,
+      "fn": "row"
+     }
+    },
+    {
+     "raw": "أجّله ساعتين",
+     "status": "absent",
+     "src": {
+      "file": "مركز_الإشعارات.html",
+      "line": 120,
+      "fn": "row"
+     }
+    }
+   ]
+  },
+  {
+   "page": "مركز_الإشعارات.html",
+   "kind": "danger",
+   "buttons": []
+  },
+  {
+   "page": "central_inspector.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "▶️ ابدأ الفحص الشامل",
+     "status": "visible",
+     "count": 1,
+     "selector": "#run",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "⏹ إيقاف",
+     "status": "visible",
+     "count": 1,
+     "selector": "#stop",
+     "tag": "button",
+     "inside": null
+    },
+    {
+     "raw": "📋 نسخ التقرير الكامل",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#copyall",
+     "tag": "button",
+     "inside": null,
+     "src": {
+      "file": "central_inspector.html",
+      "line": 169,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "🔗 احصر كل الروابط",
+     "status": "visible",
+     "count": 1,
+     "selector": "#lr-run",
+     "tag": "button",
+     "inside": "#lr"
+    }
+   ]
+  },
+  {
+   "page": "central_inspector.html",
+   "kind": "danger",
+   "buttons": []
+  },
+  {
+   "page": "guard_bots.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "🧪 تشغيل الاختبارات الوهمية",
+     "status": "absent",
+     "src": {
+      "file": "guard_bots.html",
+      "line": 99,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "📋 نسخ كل التقارير",
+     "status": "absent",
+     "src": {
+      "file": "guard_bots.html",
+      "line": 99,
+      "fn": "setTimeout"
+     }
+    },
+    {
+     "raw": "💰 دفتر المال فقط",
+     "status": "absent",
+     "src": {
+      "file": "guard_bots.html",
+      "line": 110,
+      "fn": "setTimeout"
+     }
+    }
+   ]
+  },
+  {
+   "page": "guard_bots.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "🗑️ مسح التقارير القديمة",
+     "status": "absent",
+     "src": {
+      "file": "guard_bots.html",
+      "line": 109,
+      "fn": "setTimeout"
+     }
+    }
+   ]
+  }
+ ]
+}

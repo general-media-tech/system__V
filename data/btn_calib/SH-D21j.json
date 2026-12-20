@@ -1,0 +1,323 @@
+{
+ "id": "SH-D21j",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "pos.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "تحميل فواتير أقدم",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 5147,
+      "fn": "renderInvoiceHistory"
+     }
+    },
+    {
+     "raw": "🧾 شوف السجلّ",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 5398,
+      "fn": "_posCashNotify"
+     }
+    },
+    {
+     "raw": "📤 سجّل إنّي بعت",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 5466,
+      "fn": "openSendRemit"
+     }
+    },
+    {
+     "raw": "🧾 حراري",
+     "status": "hidden",
+     "count": 2,
+     "selector": "[onclick=\"openPrintThermal()\"]",
+     "tag": "button",
+     "inside": "#invoice-editor-wrap",
+     "src": {
+      "file": "pos.html",
+      "line": 2100,
+      "fn": null
+     }
+    },
+    {
+     "raw": "عدسة GMT — صوّر المنتج أو علبته فيجد اسمه ويحدّده",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 5955,
+      "fn": "renderBcManualTab"
+     }
+    },
+    {
+     "raw": "☑️ كل منتجات فرعي بكمياتها",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 5958,
+      "fn": "renderBcManualTab"
+     }
+    },
+    {
+     "raw": "🧠 اسأل العقل عن « »",
+     "status": "absent"
+    },
+    {
+     "raw": "📷 صوّره بالعدسة",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 6399,
+      "fn": "scRenderList"
+     }
+    },
+    {
+     "raw": "عرض أخرى",
+     "status": "absent"
+    },
+    {
+     "raw": "↩️ شيل",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 2441,
+      "fn": null
+     }
+    },
+    {
+     "raw": "وين أعداده؟ — الكمّية بكلّ فرع وآخر حركاته",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 6430,
+      "fn": "scRenderList"
+     }
+    },
+    {
+     "raw": "🧠 اسأل العقل عن هالمنتج",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 6469,
+      "fn": "onclick"
+     }
+    },
+    {
+     "raw": "صورة التوقيع",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 6554,
+      "fn": "scSaveDraft"
+     }
+    },
+    {
+     "raw": "✅ ابدأ البيع",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 7092,
+      "fn": "render"
+     }
+    },
+    {
+     "raw": "تخطي",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 379,
+      "fn": null
+     }
+    },
+    {
+     "raw": "إنقاص الكمية",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 7383,
+      "fn": "renderRefundItemsList"
+     }
+    },
+    {
+     "raw": "زيادة الكمية",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 7386,
+      "fn": "renderRefundItemsList"
+     }
+    },
+    {
+     "raw": "📜 سجلّ الفواتير",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 7826,
+      "fn": "_showRefundDone"
+     }
+    },
+    {
+     "raw": "إزالة من الفاتورة",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 8557,
+      "fn": "renderCart"
+     }
+    },
+    {
+     "raw": "↩️ تراجع آخر قراءة",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 9037,
+      "fn": "paint"
+     }
+    },
+    {
+     "raw": "اختيار هذه الصورة",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 10678,
+      "fn": "posOfferGalleryHTML"
+     }
+    },
+    {
+     "raw": "🧩 بيعها منتجات منفصلة بخصم العرض",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 10780,
+      "fn": "openProductDetail"
+     }
+    },
+    {
+     "raw": "🧾 سجلّ الفواتير والحركة",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 10781,
+      "fn": "openProductDetail"
+     }
+    },
+    {
+     "raw": "فاتورة # · · اضغط لفتح مسار المرتجع القائم",
+     "status": "absent"
+    }
+   ]
+  },
+  {
+   "page": "pos.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "إرسال للموافقة",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 5284,
+      "fn": "openExpenseRequest"
+     }
+    },
+    {
+     "raw": "📷 صوّر أو اختار صورة التحويل",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 5462,
+      "fn": "openSendRemit"
+     }
+    },
+    {
+     "raw": "مسح التحديد",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 5959,
+      "fn": "renderBcManualTab"
+     }
+    },
+    {
+     "raw": "↩️ أعد العدّ وأرسل من جديد",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 6584,
+      "fn": "_scLoadMine"
+     }
+    },
+    {
+     "raw": "إضافة للفاتورة",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 8117,
+      "fn": "renderProds"
+     }
+    },
+    {
+     "raw": "الكاميرا — امسح أرقام القطع",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 9024,
+      "fn": "posSerialOpen"
+     }
+    },
+    {
+     "raw": "✏️ كلّ التفاصيل والتعديل",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 10781,
+      "fn": "openProductDetail"
+     }
+    },
+    {
+     "raw": "حفظ التقفيل وطباعته",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 11063,
+      "fn": "_gmtClose"
+     }
+    },
+    {
+     "raw": "مسح IMEI أو سيريال",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 13035,
+      "fn": "openPosRefundFinder"
+     }
+    },
+    {
+     "raw": "تفريغ القائمة",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 13209,
+      "fn": "openAdminScanner"
+     }
+    },
+    {
+     "raw": "✅ أنشئ فاتورة النقل",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 1516,
+      "fn": "setTimeout"
+     }
+    }
+   ]
+  }
+ ]
+}

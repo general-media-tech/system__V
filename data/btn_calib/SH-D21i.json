@@ -1,0 +1,406 @@
+{
+ "id": "SH-D21i",
+ "at": "2026-12-20",
+ "note": "معايرة الجلسة A بمتصفّح حقيقي على mock — visible=ظاهر عند الفتح · hidden=موجود بس مخفي (افتح تبويبه/نافذته أوّلاً) · absent=مو موجود عند الفتح (بيطلع بعد بيانات/حالة — «ما انوصل» مسموح) · code=شظيّة كود من الاستخراج (تجاهلها)",
+ "groups": [
+  {
+   "page": "pos.html",
+   "kind": "safe",
+   "buttons": [
+    {
+     "raw": "سعر صرف الدولار",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 1946,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🖨 اطبع بطابعتي",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"printByProfile()\"]",
+     "tag": "button",
+     "inside": "#printer-profile-row",
+     "src": {
+      "file": "pos.html",
+      "line": 2102,
+      "fn": null
+     }
+    },
+    {
+     "raw": "طباعة A4",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"openPrintA4()\"]",
+     "tag": "button",
+     "inside": "#invoice-editor-wrap",
+     "src": {
+      "file": "pos.html",
+      "line": 2107,
+      "fn": null
+     }
+    },
+    {
+     "raw": "صورة — A4",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"exportPNG('a4')\"]",
+     "tag": "button",
+     "inside": "#invoice-editor-wrap",
+     "src": {
+      "file": "pos.html",
+      "line": 2111,
+      "fn": null
+     }
+    },
+    {
+     "raw": "طباعة حرارية",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"openPrintThermal()\"]",
+     "tag": "button",
+     "inside": "#invoice-editor-wrap",
+     "src": {
+      "file": "pos.html",
+      "line": 2115,
+      "fn": null
+     }
+    },
+    {
+     "raw": "صورة — حراري",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"exportPNG('thermal')\"]",
+     "tag": "button",
+     "inside": "#invoice-editor-wrap",
+     "src": {
+      "file": "pos.html",
+      "line": 2119,
+      "fn": null
+     }
+    },
+    {
+     "raw": "طباعة / تنزيل الفاتورة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"goTo('v-print')\"]",
+     "tag": "button",
+     "inside": "#v-success",
+     "src": {
+      "file": "pos.html",
+      "line": 2172,
+      "fn": null
+     }
+    },
+    {
+     "raw": "💵 دولار أمريكي USD - $",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#btn-curr-usd",
+     "tag": "button",
+     "inside": "#currency-modal-box"
+    },
+    {
+     "raw": "🇸🇾 ليرة سورية SYP - S.P",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#btn-curr-syp",
+     "tag": "button",
+     "inside": "#currency-modal-box"
+    },
+    {
+     "raw": "↩️ مرتجع كلي",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#refund-type-full",
+     "tag": "button",
+     "inside": "#v-refund",
+     "src": {
+      "file": "pos.html",
+      "line": 2297,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🔄 مرتجع جزئي",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#refund-type-partial",
+     "tag": "button",
+     "inside": "#v-refund",
+     "src": {
+      "file": "pos.html",
+      "line": 2300,
+      "fn": null
+     }
+    },
+    {
+     "raw": "تحديث قائمة الفواتير",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 2378,
+      "fn": null
+     }
+    },
+    {
+     "raw": "قارئ الباركود — وجّه الكاميرا إلى باركود القطعة",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 2434,
+      "fn": null
+     }
+    },
+    {
+     "raw": "عدسة GMT — صوّر المنتج أو علبته فيجد اسمه في الجرد",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 2436,
+      "fn": null
+     }
+    },
+    {
+     "raw": "غير مجرود",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#scf-uncounted",
+     "tag": "button",
+     "inside": "#sc-filters",
+     "src": {
+      "file": "pos.html",
+      "line": 2449,
+      "fn": null
+     }
+    },
+    {
+     "raw": "فروقات",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#scf-diff",
+     "tag": "button",
+     "inside": "#sc-filters",
+     "src": {
+      "file": "pos.html",
+      "line": 2450,
+      "fn": null
+     }
+    },
+    {
+     "raw": "➕ منتج غير معرَّف",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"scNewProduct()\"]",
+     "tag": "button",
+     "inside": "#sc-admin",
+     "src": {
+      "file": "pos.html",
+      "line": 2454,
+      "fn": null
+     }
+    },
+    {
+     "raw": "= المسجّل لما لم يُعَدّ",
+     "status": "code"
+    },
+    {
+     "raw": "📦 منتجات فرعي",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#bc-tab-manual",
+     "tag": "button",
+     "inside": "#barcode-modal",
+     "src": {
+      "file": "pos.html",
+      "line": 2481,
+      "fn": null
+     }
+    },
+    {
+     "raw": "📶 طابعة الملصقات",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#bc-phomemo-btn",
+     "tag": "button",
+     "inside": "#barcode-modal",
+     "src": {
+      "file": "pos.html",
+      "line": 2488,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🖨️ توليد وطباعة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#bc-generate-btn",
+     "tag": "button",
+     "inside": "#barcode-modal",
+     "src": {
+      "file": "pos.html",
+      "line": 1209,
+      "fn": null
+     }
+    },
+    {
+     "raw": "استلم الآن",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 3326,
+      "fn": "loadIncomingTransfers"
+     }
+    },
+    {
+     "raw": "🏷️ باركودات الفاتورة",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 3427,
+      "fn": "viewIncomingItems"
+     }
+    },
+    {
+     "raw": "افتح الجرد",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 3783,
+      "fn": "_scReturnedNotice"
+     }
+    }
+   ]
+  },
+  {
+   "page": "pos.html",
+   "kind": "danger",
+   "buttons": [
+    {
+     "raw": "حفظ الفاتورة نهائياً",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#btn-save-invoice",
+     "tag": "button",
+     "inside": "#invoice-editor-wrap",
+     "src": {
+      "file": "pos.html",
+      "line": 2080,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🛡️ إنشاء كفالة لهذه الفاتورة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"openWarrantyForInvoice()\"]",
+     "tag": "button",
+     "inside": "#v-success",
+     "src": {
+      "file": "pos.html",
+      "line": 2175,
+      "fn": null
+     }
+    },
+    {
+     "raw": "✓ تأكيد واستمرار",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"confirmCurrencyModal()\"]",
+     "tag": "button",
+     "inside": "#currency-modal-box",
+     "src": {
+      "file": "pos.html",
+      "line": 2263,
+      "fn": null
+     }
+    },
+    {
+     "raw": "تأكيد الإرجاع",
+     "status": "hidden",
+     "count": 1,
+     "selector": "#btn-confirm-refund",
+     "tag": "button",
+     "inside": "#v-refund",
+     "src": {
+      "file": "pos.html",
+      "line": 2360,
+      "fn": null
+     }
+    },
+    {
+     "raw": "⓪ تصفير ما لم يُعَدّ",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"scBulk('zero')\"]",
+     "tag": "button",
+     "inside": "#sc-admin",
+     "src": {
+      "file": "pos.html",
+      "line": 2455,
+      "fn": null
+     }
+    },
+    {
+     "raw": "🧾 اعتماد كفاتورة إعادة إنشاء (سيادي)",
+     "status": "code"
+    },
+    {
+     "raw": "💾 حفظ ومتابعة لاحقاً",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"scSaveDraft()\"]",
+     "tag": "button",
+     "inside": "#stockcount-modal",
+     "src": {
+      "file": "pos.html",
+      "line": 2466,
+      "fn": null
+     }
+    },
+    {
+     "raw": "📤 إرسال للإدارة للمراجعة",
+     "status": "hidden",
+     "count": 1,
+     "selector": "[onclick=\"scFinishAndReport()\"]",
+     "tag": "button",
+     "inside": "#stockcount-modal",
+     "src": {
+      "file": "pos.html",
+      "line": 2467,
+      "fn": null
+     }
+    },
+    {
+     "raw": "حفظ الملف",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 4998,
+      "fn": "_gmtClose"
+     }
+    },
+    {
+     "raw": "استعادة الافتراضي",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 4998,
+      "fn": "_gmtClose"
+     }
+    },
+    {
+     "raw": "إلغاء فلتر العميل",
+     "status": "absent",
+     "src": {
+      "file": "pos.html",
+      "line": 5075,
+      "fn": "renderInvoiceHistory"
+     }
+    }
+   ]
+  }
+ ]
+}

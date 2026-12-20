@@ -21,7 +21,7 @@
   }
   function ep() { return ls('gmt_store_push_ep') || ''; }
   function regd() { return !!ls('gmt_store_reg') && !!ep(); }
-  function money(t, v) { return t === 'percent' ? Math.round(v) + '%' : (Math.round(v * 100) / 100) + '$'; }
+  function money(t, v) { if (t === 'percent') return Math.round(v) + '%'; if (typeof global.gmtMoney === 'function') { try { var _m = global.gmtMoney(v); if (_m) return _m; } catch (_) {} } return (Math.round(v * 100) / 100) + '$'; }   /* (seq 2082) عملة العرض */
   function day(s) { return s ? String(s).slice(0, 10) : ''; }
   var KIND = { welcome: 'هديّة الترحيب', referral: 'مكافأة ترشيح صديق', story: 'مكافأة مشاركة الستوري', gift: 'هديّة من GMT' };
 
@@ -59,6 +59,7 @@
   }
   function act(a, b) {
     if (a === 'close') return close();
+    if (/^sg-/.test(a)) { if (a === 'sg-cust') return story(); if (global.GMTStoryStaff) return global.GMTStoryStaff.act(a); return; }
     if (a === 'reg') { close(); if (global.GMTStoreOnboard) global.GMTStoreOnboard.open(); return; }
     if (a === 'use') return useCoupon(b.getAttribute('data-code'));
     if (a === 'ref') { close(); if (global.GMTStoreRef) global.GMTStoreRef.open(); return; }
@@ -85,10 +86,10 @@
   }
   function couponHTML(c) {
     var cond = [];
-    if (Number(c.min_purchase) > 0) cond.push('على طلب بقيمة ' + c.min_purchase + '$ أو أكثر');
+    if (Number(c.min_purchase) > 0) cond.push('على طلب بقيمة ' + money('fixed', Number(c.min_purchase)) + ' أو أكثر');
     if (c.scope === 'acc') cond.push('على الإكسسوارات');
-    else if (c.scope === 'cap') cond.push('الكاميرات والعدسات بحدّ أقصى ' + (c.main_cap || 25) + '$');
-    if (c.discount_type === 'percent' && Number(c.max_discount) > 0) cond.push('بحدّ أقصى ' + c.max_discount + '$');
+    else if (c.scope === 'cap') cond.push('الكاميرات والعدسات بحدّ أقصى ' + money('fixed', Number(c.main_cap || 25)));
+    if (c.discount_type === 'percent' && Number(c.max_discount) > 0) cond.push('بحدّ أقصى ' + money('fixed', Number(c.max_discount)));
     if (c.expires_at) cond.push('صالح حتى ' + day(c.expires_at));
     return '<div class="ac-cp" data-ac-coupon="' + esc(c.code) + '"><div class="v">' + esc(money(c.discount_type, Number(c.discount_value))) + '</div>' +
       '<div class="m"><b>' + esc(KIND[c.kind] || KIND.gift) + '</b><br><code>' + esc(c.code) + '</code>' + (cond.length ? '<br>' + esc(cond.join(' · ')) : '') + '</div>' +
@@ -206,13 +207,23 @@
     });
   }
 
+
+  /* (seq 2098) رابط الستوري من جهاز موظّف ⇐ ورقة «أعطه الكوبون» بملفّ الموظّف gmt-story-staff.js (بينحمّل بس على جهاز فيه جلسة موظّف) */
+  function staffDev() { try { return !!JSON.parse(ls('gmt_session') || 'null'); } catch (_) { return false; } }
+  function staffStory() {
+    if (global.GMTStoryStaff) return global.GMTStoryStaff.open();
+    var sc = doc.createElement('script'); sc.src = 'gmt-story-staff.js?v=20261220a1';
+    sc.onload = function () { if (global.GMTStoryStaff) global.GMTStoryStaff.open(); else story(); };
+    sc.onerror = function () { story(); };
+    doc.head.appendChild(sc);
+  }
   /* ── الدخول: أيقونة بأعلى المتجر · ?open=account (من الإشعارات) · ?story=1 (الرابط اللي منبعته للزبون) ── */
   function boot() {
     try {
       var i = doc.querySelector('[data-action="account"]'); if (i && !i.__acc) { i.__acc = 1; i.addEventListener('click', function (e) { e.preventDefault(); open(); }); }
       var q = new URLSearchParams(global.location.search);
       if (q.get('open') === 'account') setTimeout(open, 900);
-      else if (q.get('story') === '1') setTimeout(story, 900);
+      else if (q.get('story') === '1') setTimeout(staffDev() ? staffStory : story, 900);
     } catch (_) {}
   }
   /* سجّل من نافذة «أهلاً فيك» وهو جاي من رابط الستوري/حسابي ⇐ بعد ما تتسكّر بيرجع لنفس المكان */
@@ -221,5 +232,6 @@
     var t = setInterval(function () { n++; if (doc.getElementById('gmt-ob') && n < 240) return; clearInterval(t); if (regd()) (to === 'story' ? story : open)(); }, 500);
   });
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else boot();
-  global.GMTStoreAccount = { open: open, story: story, close: close, load: load };
+  global.GMTStoreAccount = { open: open, story: story, staffStory: staffStory, close: close, load: load,
+    _k: { sheet: sheet, rpc: rpc, esc: esc, money: money, day: day, toast: toast, ls: ls, db: db, box: function () { return _box; } } };
 })(window);
