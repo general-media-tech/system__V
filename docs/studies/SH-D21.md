@@ -26,6 +26,7 @@
 ## ⑦ مواصفات المراحل (صيغة الحزمة)
 
 ### SH-D21a
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — inventory.html (1/4) (37 زرّ)
 - الملفّات: tests/harness/t_btn_inventory_a.js
 - للقراءة: inventory.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21a.json` (**المعايرة — اقراها أوّلاً**)
@@ -47,6 +48,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21b
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — inventory.html (2/4) (37 زرّ)
 - الملفّات: tests/harness/t_btn_inventory_b.js
 - للقراءة: inventory.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21b.json` (**المعايرة — اقراها أوّلاً**)
@@ -68,6 +70,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21c
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — inventory.html (3/4) (37 زرّ)
 - الملفّات: tests/harness/t_btn_inventory_c.js
 - للقراءة: inventory.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21c.json` (**المعايرة — اقراها أوّلاً**)
@@ -89,6 +92,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21d
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — inventory.html (4/4) (34 زرّ)
 - الملفّات: tests/harness/t_btn_inventory_d.js
 - للقراءة: inventory.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21d.json` (**المعايرة — اقراها أوّلاً**)
@@ -110,6 +114,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21e
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — orders.html (1/3) (38 زرّ)
 - الملفّات: tests/harness/t_btn_orders_e.js
 - للقراءة: orders.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21e.json` (**المعايرة — اقراها أوّلاً**)
@@ -131,6 +136,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21f
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — orders.html (2/3) (38 زرّ)
 - الملفّات: tests/harness/t_btn_orders_f.js
 - للقراءة: orders.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21f.json` (**المعايرة — اقراها أوّلاً**)
@@ -152,6 +158,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21g
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — orders.html (3/3) (36 زرّ)
 - الملفّات: tests/harness/t_btn_orders_g.js
 - للقراءة: orders.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21g.json` (**المعايرة — اقراها أوّلاً**)
@@ -173,6 +180,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21h
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — pos.html (1/3) (35 زرّ)
 - الملفّات: tests/harness/t_btn_pos_h.js
 - للقراءة: pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21h.json` (**المعايرة — اقراها أوّلاً**)
@@ -194,6 +202,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21i
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — pos.html (2/3) (35 زرّ)
 - الملفّات: tests/harness/t_btn_pos_i.js
 - للقراءة: pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21i.json` (**المعايرة — اقراها أوّلاً**)
@@ -215,6 +224,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21j
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — pos.html (3/3) (35 زرّ)
 - الملفّات: tests/harness/t_btn_pos_j.js
 - للقراءة: pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21j.json` (**المعايرة — اقراها أوّلاً**)
@@ -236,6 +246,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21k
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — admin_pos.html (1/3) (32 زرّ)
 - الملفّات: tests/harness/t_btn_admin_pos_k.js
 - للقراءة: admin_pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21k.json` (**المعايرة — اقراها أوّلاً**)
@@ -257,6 +268,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21l
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — admin_pos.html (2/3) (32 زرّ)
 - الملفّات: tests/harness/t_btn_admin_pos_l.js
 - للقراءة: admin_pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21l.json` (**المعايرة — اقراها أوّلاً**)
@@ -278,6 +290,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21m
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — admin_pos.html (3/3) (30 زرّ)
 - الملفّات: tests/harness/t_btn_admin_pos_m.js
 - للقراءة: admin_pos.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21m.json` (**المعايرة — اقراها أوّلاً**)
@@ -299,6 +312,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21n
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — purchase.html (1/2) (30 زرّ)
 - الملفّات: tests/harness/t_btn_purchase_n.js
 - للقراءة: purchase.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21n.json` (**المعايرة — اقراها أوّلاً**)
@@ -320,6 +334,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21o
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — purchase.html (2/2) (29 زرّ)
 - الملفّات: tests/harness/t_btn_purchase_o.js
 - للقراءة: purchase.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21o.json` (**المعايرة — اقراها أوّلاً**)
@@ -341,6 +356,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21p
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — صفحات صغيرة — center.html · admin_store.html (63 زرّ)
 - الملفّات: tests/harness/t_btn_center_p.js
 - للقراءة: center.html · admin_store.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21p.json` (**المعايرة — اقراها أوّلاً**)
@@ -364,6 +380,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21q
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — صفحات صغيرة — admin_site.html · home.html · مركز_القيادة.html (57 زرّ)
 - الملفّات: tests/harness/t_btn_admin_site_q.js
 - للقراءة: admin_site.html · home.html · مركز_القيادة.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21q.json` (**المعايرة — اقراها أوّلاً**)
@@ -389,6 +406,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21r
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — صفحات صغيرة — guarantee.html · bridge.html · quote.html (45 زرّ)
 - الملفّات: tests/harness/t_btn_guarantee_r.js
 - للقراءة: guarantee.html · bridge.html · quote.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21r.json` (**المعايرة — اقراها أوّلاً**)
@@ -414,6 +432,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21s
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — صفحات صغيرة — system_tools.html · checks.html · scanner.html · إدارة_الإشعارات.html · الأمان_والمستخدمون (42 زرّ)
 - الملفّات: tests/harness/t_btn_system_tools_s.js
 - للقراءة: system_tools.html · checks.html · scanner.html · إدارة_الإشعارات.html · الأمان_والمستخدمون.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21s.json` (**المعايرة — اقراها أوّلاً**)
@@ -443,6 +462,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21t
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — صفحات صغيرة — admin_sovereign.html · ما_يجب_شراؤه.html · backup.html · guarantee_admin.html · sales_log. (40 زرّ)
 - الملفّات: tests/harness/t_btn_admin_sovereign_t.js
 - للقراءة: admin_sovereign.html · ما_يجب_شراؤه.html · backup.html · guarantee_admin.html · sales_log.html · مركز_الإشعارات.html · central_inspector.html · guard_bots.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21t.json` (**المعايرة — اقراها أوّلاً**)
@@ -478,6 +498,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21u
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — صفحات صغيرة — morning.html · weekly_report.html · أدمن_التوظيف.html · أماكن_الوصول.html · مراجعة_الأسعار (41 زرّ)
 - الملفّات: tests/harness/t_btn_morning_u.js
 - للقراءة: morning.html · weekly_report.html · أدمن_التوظيف.html · أماكن_الوصول.html · مراجعة_الأسعار_والمشتريات.html · deal.html · guard_bots_19.html · labels.html · preview_ui2.html · العروض_والتسعير.html · المنتجات.html · تفعيل_عقل_النظام.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21u.json` (**المعايرة — اقراها أوّلاً**)
@@ -521,6 +542,7 @@
 - المزالق: بعض الأزرار بتحتاج بيانات (فاتورة/منتج) تنزرع أوّلاً — استعمل `await H.seed()` أو اتركها «ما انوصل» · الأزرار اللي بتفتح `window.open`/تنزيل ملفّ: اعتبر الكبس ناجح إذا انطلق الحدث بلا خطأ · نصّ الزرّ ممكن يتكرّر بالصفحة — خذ أوّل ظاهر.
 
 ### SH-D21v
+- منجز: ✅ ٢٠ ك١ — الملفّ موجود ومُعاد بناؤه حول `_btn_audit.js` (SH-61 + E3) · التغطية الساكنة ٣٧٫٧٪ ⇒ المتبقّي = جولة SH-D22
 - العنوان: اختبار «الزرّ يفعل شيء» لأزرار بلا أيّ اختبار — صفحات صغيرة — زبائن_المتجر.html · مستودع.html · passwords.html · أداة_التسويات.html · ردود_سريعة.html ·  (21 زرّ)
 - الملفّات: tests/harness/t_btn_misc_v.js
 - للقراءة: زبائن_المتجر.html · مستودع.html · passwords.html · أداة_التسويات.html · ردود_سريعة.html · طلبات_غير_متوفرة.html · deploy_plan.html · plan.html · user_guide.html · خريطة_الطريق.html · دليل_التوافقيات_والمواصفات.html · سلة_المحذوفات.html · شو_الجديد.html · gmt-btnindex.js · docs/مصفوفة_الأزرار.md · tests/harness/h.js · tests/harness/mock.py · tests/harness/README.md · tests/harness/t_modal_contract.js · `data/btn_calib/SH-D21v.json` (**المعايرة — اقراها أوّلاً**)
