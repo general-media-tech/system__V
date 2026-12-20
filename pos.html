@@ -1252,6 +1252,7 @@ window.GMT_FEATURES = [
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
+<script src="gmt-fx.js?v=20261220a1"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-prodmoves.js?v=20261212a99" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
@@ -2241,6 +2242,7 @@ window.GMT_FEATURES = [
             الإدارة ستحتسب أنك قبضت بالدولار $1، وليس بالليرة السورية.<br>
             أي نقص أو زيادة ناتجة عن فرق الصرف أنت مسؤول عنه.
           </div>
+          <div id="fx-central-note" style="margin:6px 0;font-size:12px;font-weight:800;color:#166534"></div><!-- (ACC-D14) السعر المركزي المعتمد -->
           <div class="rate-input-row">
             <label>1 $ =</label>
             <input type="text" inputmode="decimal" id="exchange-rate-input" value="140"
@@ -2523,6 +2525,8 @@ let _orderMode      = null;   // null | 'existing' | 'new'
 let _selectedOrder  = null;   // الأوردر المختار عند _orderMode === 'existing'
 let invoiceCurrency = 'usd'; // 'usd' | 'syp'
 let exchangeRate    = (window.GMT_DEFAULT_RATE||140);
+/* (ACC-D14) السعر المركزي وصل من القاعدة بعد التحميل ⇒ حدّث الافتراضي ما دام الكاشير ما اختار الليرة بسعر يدوي */
+document.addEventListener('gmt-fx-change', function (e) { try { if (invoiceCurrency === 'usd' && e.detail && e.detail.rate) exchangeRate = e.detail.rate; } catch (_) {} });
 // خانة السعر في واجهة العملة تُعبّأ من المصدر نفسه (لا رقم ثابت في HTML يتباعد عنه)
 document.addEventListener('DOMContentLoaded', function(){
   var _ri = document.getElementById('exchange-rate-input');
@@ -4035,6 +4039,7 @@ function openCurrencyModal() {
   document.getElementById('btn-curr-syp').classList.toggle('active', invoiceCurrency === 'syp');
   document.getElementById('exchange-rate-input').value = exchangeRate;
   document.getElementById('syp-rate-box').classList.toggle('show', invoiceCurrency === 'syp');
+  try { var _fxn = document.getElementById('fx-central-note'); if (_fxn) _fxn.textContent = '💵 سعر الإدارة المعتمد اليوم: 1$ = ' + (window.GMTFx ? GMTFx.rate() : (window.GMT_DEFAULT_RATE || 140)) + ' ل.س'; } catch (_) {}
   updateRatePreview();
   document.getElementById('currency-modal').classList.add('open');
 }

@@ -507,6 +507,36 @@ class H(BaseHTTPRequestHandler):
         if m:
             fn = m.group(1)
             if fn == 'gmt_usage': return self.reply(200, [])
+            if fn in ('gmt_fx_propose', 'gmt_fx_decide', 'gmt_fx_current'):   # (ACC-D14) سعر الصرف المركزي — كالقاعدة
+                import math, datetime
+                R, L, b = tbl('gmt_fx_rates'), tbl('gmt_fx_log'), (body or {})
+                now = datetime.datetime.utcnow().isoformat() + '+00:00'
+                def _cur():
+                    a = sorted([r for r in R if r.get('status') == 'approved'], key=lambda r: (str(r.get('decided_at') or ''), r.get('id') or 0))
+                    return a[-1]['approved'] if a else None
+                if fn == 'gmt_fx_current': return self.reply(200, _cur())
+                if fn == 'gmt_fx_propose':
+                    raw = float(b.get('p_raw') or 0)
+                    if raw < 50 or raw > 1000: return self.reply(400, {'code': 'P0001', 'message': 'سعر غير منطقي (%s)' % raw})
+                    for r in R:
+                        if r.get('status') == 'proposed': r['status'] = 'superseded'
+                    nid = max([r.get('id') or 0 for r in R] + [0]) + 1; pr = math.ceil(raw / 5.0) * 5
+                    R.append({'id': nid, 'pair': 'USD/SYP', 'source': b.get('p_source') or 'manual', 'raw': raw, 'proposed': pr, 'approved': None, 'status': 'proposed', 'fetched_at': now})
+                    L.append({'id': len(L) + 1, 'at': now, 'actor': b.get('p_actor'), 'action': 'propose', 'rate_id': nid, 'old_rate': _cur(), 'new_rate': pr})
+                    return self.reply(200, nid)
+                rr = [r for r in R if str(r.get('id')) == str(b.get('p_id'))]
+                if not (b.get('p_actor') or '').strip(): return self.reply(400, {'code': 'P0001', 'message': 'لازم اسم المعتمِد'})
+                if not rr or rr[0].get('status') != 'proposed': return self.reply(400, {'code': 'P0001', 'message': 'الاقتراح غير موجود أو انحسم'})
+                r, old = rr[0], _cur()
+                if b.get('p_action') == 'approve':
+                    v = float(b.get('p_rate') or r['proposed'])
+                    if v < 50 or v > 1000: return self.reply(400, {'code': 'P0001', 'message': 'سعر غير منطقي'})
+                    r.update({'status': 'approved', 'approved': v, 'decided_by': b['p_actor'], 'decided_at': now})
+                    L.append({'id': len(L) + 1, 'at': now, 'actor': b['p_actor'], 'action': 'approve', 'rate_id': r['id'], 'old_rate': old, 'new_rate': v}); return self.reply(200, v)
+                if b.get('p_action') == 'keep':
+                    r.update({'status': 'kept', 'decided_by': b['p_actor'], 'decided_at': now})
+                    L.append({'id': len(L) + 1, 'at': now, 'actor': b['p_actor'], 'action': 'keep', 'rate_id': r['id'], 'old_rate': old, 'new_rate': old}); return self.reply(200, old)
+                return self.reply(400, {'code': 'P0001', 'message': 'إجراء غير معروف'})
             if fn in ('gmt_cc_accounts_list', 'gmt_cc_links_status', 'gmt_cc_questions_status'): return self.reply(200, [])  # (seq A1754 · CC-W7)
             if fn == 'gmt_cc_deliveries_status':  # (seq A1753) حالة رفعات Claude العادي — بلا محتوى
                 return self.reply(200, [{k: r.get(k) for k in ('id','package','file_name','tool','size','uploaded_at','picked_at','picked_by')} for r in tbl('gmt_cc_deliveries')][::-1][:int((body or {}).get('p_limit') or 60)])

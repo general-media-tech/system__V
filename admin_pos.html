@@ -521,6 +521,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
+<script src="gmt-fx.js?v=20261220a1"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
@@ -8293,7 +8294,9 @@ renderOffers = function(){
     const existing = (allInvoices || []).find(x => String(x.id) === String(inv.id));
     if (!existing) allInvoices.push(inv);
     const date = inv.created_at ? new Date(inv.created_at).toLocaleString('ar-SY') : '—';
-    const currency = inv.currency || inv.money_currency || inv.currency_code || '$';
+    /* (ACC-D14 ج٦) المبالغ بالفاتورة مخزّنة بالدولار دايماً — كان ينكتب جنبها «SYP» لفاتورة الليرة. هلّق $ + ما يعادلها بسعرها المحفوظ */
+    const currency = '$';
+    const _sypRate = String(inv.currency || '').toUpperCase() === 'SYP' ? Number(inv.exchange_rate) || 0 : 0;
     const order = !!(inv.order_id || inv.order_serial);
     const itemHtml = itemsError ? '<div style="padding:12px;color:#b91c1c;background:#fff7f7;border-radius:9px">تعذّر جلب البنود. لا يمكن تأكيد تفاصيل المنتجات أو اعتبارها صفراً.</div>' : items.length ? items.map(item => {
       const sn = serialsOf(item);
@@ -8321,6 +8324,7 @@ renderOffers = function(){
       '<section style="padding:10px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px"><b>العمولة المحفوظة</b><div style="margin-top:7px">' + commRowsHtml + '</div></section>' +
       '<section style="padding:10px;background:#f8fafc;border-radius:10px;font-size:12px">' +
       '<div style="display:flex;justify-content:space-between;font-size:17px;font-weight:900"><span>الإجمالي</span><span>' + money(inv.total,currency) + '</span></div>' +
+      (_sypRate ? '<div style="font-size:12px;color:#475569">💱 فاتورة بالليرة: ≈ ' + Math.round((Number(inv.total) || 0) * _sypRate).toLocaleString('en') + ' ل.س بسعرها المحفوظ ' + safe(_sypRate) + '</div>' : '') +
       (discount != null && Number(discount)!==0 ? '<div>🏷️ الخصم: ' + money(discount,currency) + '</div>' : '') +
       (coupon ? '<div>🎟️ الكوبون: ' + safe(coupon) + '</div>' : '') +
       (payment ? '<div>الدفع: ' + safe(payment) + '</div>' : '') +

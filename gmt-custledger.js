@@ -135,7 +135,7 @@
     var v = await GMTAsk.form('سند قبض من «' + (c.name || '') + '» — يُنقص دينه ويدخل الصندوق.', { title: '📥 قبض دفعة', icon: 'edit', okText: 'سجّل السند',
       fields: [{ k: 'amount', label: 'المبلغ', type: 'number', placeholder: '0' },
         { k: 'currency', label: 'العملة', options: [{ v: 'USD', t: 'دولار $' }, { v: 'SYP', t: 'ليرة سورية' }] },
-        { k: 'rate', label: 'سعر الصرف (للّيرة فقط)', type: 'number', placeholder: 'مثلاً 11000' },
+        { k: 'rate', label: 'سعر الصرف (للّيرة فقط)', type: 'number', placeholder: 'ليرة جديدة لكلّ $ — مثلاً ' + (window.GMT_DEFAULT_RATE || 140) },
         { k: 'method', label: 'الطريقة', options: [{ v: 'cash', t: 'نقداً' }, { v: 'transfer', t: 'حوالة' }, { v: 'other', t: 'أخرى' }] },
         { k: 'note', label: 'ملاحظة', placeholder: 'اختياري' }],
       submit: function (x) {
