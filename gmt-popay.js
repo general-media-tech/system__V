@@ -305,10 +305,12 @@
             var goOn = await GMTAsk.confirm(why + '.\n\nإذا هالمبلغ للتكاليف (شحن · جمارك · نقل · تحويل…) ⇐ علّم التكلفة ✅ «اندفعت» جنبها بنفس النافذة — مو دفعة للمورّد.\n\nبدّك تسجّلها دفعة إضافية للمورّد رغم هيك؟', { title: '💳 الفاتورة مدفوعة', okText: 'إي، دفعة للمورّد', cancelText: 'لا — للتكاليف' });
             if (!goOn) return;
           }
+          /* (ACC-D14 · seq 2075 «يوم الفاتورة») سعر اليورو بيتجمّد يوم الفاتورة: دفعة باليورو بلا سعر ⇐ سعر فاتورتها (eur_rate = $ لكلّ €) */
+          var _invFx = Number(p.eur_rate) > 0 ? Math.round(1 / Number(p.eur_rate) * 1e6) / 1e6 : 0;
           var v = await GMTAsk.form('دفعة للمورّد على ' + (p.inv_number || '') + ' — الباقي ' + s.remaining.toFixed(2) + '$', { title: '💳 دفعة جديدة', okText: 'سجّل الدفعة',
             fields: [{ k: 'amount', label: 'المبلغ', type: 'number', value: s.remaining > 0 ? s.remaining : '' },
               { k: 'currency', label: 'العملة', options: [{ v: 'USD', t: 'دولار $' }, { v: 'EUR', t: 'يورو €' }, { v: 'CNY', t: 'يوان ¥' }, { v: 'SYP', t: 'ليرة سورية' }] },
-              { k: 'fx_rate', label: 'سعر الصرف (كم وحدة = ١$) — لغير الدولار', type: 'number', placeholder: 'مثلاً 0.92 لليورو · 7.2 لليوان' },
+              { k: 'fx_rate', label: 'سعر الصرف (كم وحدة = ١$) — لغير الدولار' + (_invFx ? ' · لليورو فاضي = سعر يوم الفاتورة (1€ = ' + Number(p.eur_rate) + '$)' : ''), type: 'number', placeholder: 'مثلاً 0.92 لليورو · 7.2 لليوان' },
               { k: 'method', label: 'الطريقة', options: [{ v: 'transfer', t: 'حوالة' }, { v: 'bank', t: 'تحويل بنكي' }, { v: 'cash', t: 'نقداً' }, { v: 'other', t: 'أخرى' }] },
               { k: 'ref_no', label: 'رقم الإيصال/الحوالة', placeholder: 'اختياري' },
               { k: 'paid_at', label: 'تاريخ الدفع', type: 'date', value: today() },
@@ -318,11 +320,12 @@
               { k: 'note', label: 'ملاحظة', placeholder: 'اختياري' }],
             submit: function (x) {
               if (!(num(x.amount) > 0)) return { error: 'اكتب مبلغاً أكبر من صفر', field: 'amount' };
-              if (x.currency !== 'USD' && !(num(x.fx_rate) > 0)) return { error: 'اكتب سعر الصرف (لا جمع عملات بلا سعر صرف)', field: 'fx_rate' };
+              if (x.currency !== 'USD' && !(num(x.fx_rate) > 0) && !(x.currency === 'EUR' && _invFx)) return { error: 'اكتب سعر الصرف (لا جمع عملات بلا سعر صرف)', field: 'fx_rate' };
 
               return true;
             } });
           if (!v) return;
+          if (v.currency === 'EUR' && !(num(v.fx_rate) > 0) && _invFx) v.fx_rate = _invFx;
           /* (A1215) «من وين؟» بس إذا الكاش ما بيكفّي */
           var _sr = await askSrcIfShort(usdOf({ amount: v.amount, currency: v.currency, fx_rate: v.currency === 'USD' ? null : num(v.fx_rate) }));
           if (!_sr) return; v.src = _sr.src; v.lender = _sr.lender;

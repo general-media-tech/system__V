@@ -7577,6 +7577,7 @@ async function _confirmRefundInner() {
       qty            : item.refundQty,
       unit_price     : round2(Number(item.unit_price || item.price || 0) * _ratio),
       wholesale_price: Number(item.wholesale_price || 0),
+      cost_price     : Number(item.cost_price || 0) || null,   /* (ACC-D14 · seq 2075) كلفة المرتجع = كلفة يوم البيعة الأصلية */
       total          : round2(Number(item.unit_price || item.price || 0) * item.refundQty * _ratio),
     }));
     const rit = await sbPostAdaptive('/rest/v1/invoice_items', refundItemsPayload, { keep: ['invoice_id', 'product_id', 'qty'] });

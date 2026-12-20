@@ -36,7 +36,14 @@ const closeDialogs = async pg => { for (let i = 0; i < 5 && await pg.evaluate(()
   await pg.evaluate(() => confirmRefund().catch(() => {})); await pg.waitForTimeout(2500); await closeDialogs(pg);
   const rf = ((await dump()).invoices || []).filter(i => String(i.original_invoice_id) === String(inv.id));
   ok(rf.length === 1 && rf[0].currency === 'SYP' && Number(rf[0].exchange_rate) === 140 && Number(rf[0].syp_total) === -15540, 'فاتورة المرتجع: SYP بسعر 140 و−15,540 ل.س: ' + JSON.stringify(rf.map(x => ({ c: x.currency, r: x.exchange_rate, s: x.syp_total, t: x.total }))));
+  const ri = ((await dump()).invoice_items || []).filter(it => String(it.invoice_id) === String(rf[0] && rf[0].id)).map(it => Number(it.cost_price)).sort((x, y) => x - y);
+  ok(ri.join() === '2,70', 'بنود المرتجع بكلفة يوم البيعة الأصلية (2 و70): ' + ri.join());
   await browser.close();
+  /* الربح بكلفة يوم البيع (seq 2075): البند المحفوظ بكلفته يتقدّم على كلفة المنتج الحاليّة */
+  const ac = await H.open('admin_pos.html', { init: H.ADMIN_INIT, w: 1366, h: 900, mobile: false, wait: 6000 });
+  const pc = await ac.pg.evaluate(() => { _costById = { P: 70, Q: 30 }; _costByName = {}; _itemsByInv = { X: [{ product_id: 'P', qty: 2, cost_price: 60 }, { product_id: 'Q', qty: 1, cost_price: 0 }] }; return invCost('X'); });
+  ok(pc.cost === 150 && pc.known, 'الكلفة: بند محفوظ بـ60 (الحاليّة 70) ⇐ 60×2 + بند قديم بلا كلفة ⇐ الحاليّة 30 = 150: ' + JSON.stringify(pc));
+  await ac.browser.close();
   /* مراجعة البيع عند الإدارة: علامة «الكاشير باع بسعر مختلف» */
   const [IV] = await H.call('/rest/v1/invoices', [{ inv_number: 'FXR-1', branch_key: 'daraa', branch_name: 'درعا', total: 10, currency: 'SYP', exchange_rate: 145, central_rate: 140, syp_total: 1450, cashier_name: 'سامر', created_at: '2026-12-20T10:00:00+00:00' }]);
   const ad = await H.open('admin_pos.html', { init: H.ADMIN_INIT, w: 1366, h: 900, mobile: false, wait: 6000 });

@@ -719,7 +719,7 @@ async function loadCostData() {
     const prods = await _sbAll('/rest/v1/products?select=id,name,net_cost,cost_price');
     _costById = {}; _costByName = {};
     prods.forEach(p => { const c = Number(p.cost_price) || 0;   /* (TASK-A0594 · المالك seq A1147) الكلفة = cost_price (الشراء + التكاليف الموزّعة) — net_cost هو «الحدّ الأدنى للبيع» لا الكلفة */ if (c > 0) { _costById[String(p.id)] = c; if (p.name) _costByName[String(p.name).trim()] = c; } });
-    const items = await _sbAll('/rest/v1/invoice_items?select=invoice_id,product_id,product_name,qty,unit_price,total');
+    const items = await _sbAll('/rest/v1/invoice_items?select=invoice_id,product_id,product_name,qty,unit_price,total,cost_price');
     _itemsByInv = {};
     items.forEach(it => { (_itemsByInv[String(it.invoice_id)] = _itemsByInv[String(it.invoice_id)] || []).push(it); });
     _costReady = true;
@@ -731,7 +731,8 @@ function invCost(invId) {
   if (!items.length) return { cost: 0, known: false };
   let cost = 0, known = true;
   items.forEach(it => {
-    const c = _costById[String(it.product_id)] || _costByName[String(it.product_name || '').trim()] || 0;
+    /* (ACC-D14 · seq 2075 «يوم البيع») الكلفة المحفوظة مع البند لحظة البيع أوّلاً — الكلفة الحاليّة بس للبنود القديمة اللي انحفظت بلا كلفة */
+    const c = (Number(it.cost_price) > 0 ? Number(it.cost_price) : 0) || _costById[String(it.product_id)] || _costByName[String(it.product_name || '').trim()] || 0;
     if (!c) known = false;
     cost += c * Math.abs(Number(it.qty) || 0);
   });
