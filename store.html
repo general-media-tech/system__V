@@ -2118,13 +2118,18 @@ function offerItemsHTML(offer, limit){
     </div>`;
 }
 
+function visibleStoreOffers(){
+    const _pkgNames = new Set((store.packages || []).map(function(p){ return String((p && (p.name || p.title)) || '').trim(); }).filter(Boolean));
+    return (store.offers || []).filter(function(o){ return !(o && (o.offer_type === 'bundle' || _pkgNames.has(String(o.title || '').trim()))); });
+}
 function renderOffers(){
     // Remove existing offers section if any
     const existing = document.getElementById('offers-section');
     if(existing) existing.remove();
     
     /* seq 2117 «شيل البنر — سيّء»: البكج (bundle) بينعرض أصلاً ببطاقة «باقات وعروض» بصورته وسعره ⇒ ما بنكرّره ببنر نصّ فوقها */
-    const offers = (store.offers || []).filter(function(o){ return !(o && o.offer_type === 'bundle'); });
+    /* مرآة قديمة بلا offer_type ⇒ نعرفها باسم الباقة نفسه (لازم باقات المتجر تكون محمّلة — renderOffers بتنعاد بعد تحميلها) */
+    const offers = visibleStoreOffers();
     if(!offers.length) return;
     
     const area = document.querySelector('[data-container="products-area"]');
@@ -3670,7 +3675,7 @@ window.onBranchSelect = function(val){
 // OFFERS MODAL (opened via button only)
 // ══════════════════════════════════════════════
 function openOffersModal(){
-    const offers = store.offers || [];
+    const offers = visibleStoreOffers();
     let modal = document.getElementById('offers-modal');
     if(!modal){
         modal = document.createElement('div');
@@ -4071,6 +4076,7 @@ async function loadPackages(force){
     try {
         store.packages = window.GMTPackages ? await GMTPackages.forStore() : [];
         _pkgTry = 0; try { localStorage.setItem(_PKG_CACHE, JSON.stringify({ t: Date.now(), p: store.packages })); } catch (_) {}
+        try { renderOffers(); } catch (_) {}   /* seq 2118: بعد ما تنحمّل الباقات بنخفي مرآة البكج النصّية */
     } catch (e) {
         console.warn('[باقات] تعذّر التحميل:', e && e.message);
         if (!(store.packages && store.packages.length)) { try { const c = JSON.parse(localStorage.getItem(_PKG_CACHE) || 'null'); store.packages = (c && Array.isArray(c.p)) ? c.p : []; } catch (_) { store.packages = []; } }
