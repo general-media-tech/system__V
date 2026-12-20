@@ -73,20 +73,43 @@
     }).join('') : '<div style="padding:14px 4px;color:#64748b;font-size:13px;font-weight:700">السلّة فاضية — امسح باركود بالسكانر، أو اكبس 📷 كاميرا، أو اكتب الباركود فوق.</div>';
     ov.querySelector('[data-bb-total]').textContent = its.length + ' صنف · ' + B.count() + ' قطعة';
   }
-  function syncMeta() { if (!ov) return; var m = g.GMTBasket.meta(); ov.querySelector('[data-bb-name]').value = m.name || ''; ov.querySelector('[data-bb-purpose]').value = m.purpose || ''; }
+  function syncMeta() { if (!ov) return; var m = g.GMTBasket.meta(); ov.querySelector('[data-bb-name]').value = m.name || ''; ov.querySelector('[data-bb-purpose]').value = m.purpose || ''; if (typeof paintPick === 'function') paintPick(); }
 
   /* إضافة باركود (كاميرا/يدوي): معروف ⇐ +١ · مجهول ⇐ يُحفظ بالسلّة «غير معروف» ليُراجَع (ما بيضيع) */
+  function askQty() { try { return localStorage.getItem('gmt_bb_askqty') !== '0'; } catch (_) { return true; } }
   function addCode(code, src) {
     code = String(code || '').trim(); if (!code) return null; var B = g.GMTBasket, r = B.add(code, 1, src);
     if (r && r.ok) { sound('scan'); toast('🧺 ' + (r.name || code) + ' × ' + r.qty); }
     else { r = B.addUnknown(code, 1); sound('warn'); toast('🧺 باركود غير معروف — انحفظ للمراجعة: ' + code, 'warn'); }
-    paintBtn(); paintList(); return r;
+    paintBtn(); paintList();
+    if (r && r.pid && askQty()) showQty(r.pid, src);
+    return r;
+  }
+  /* (seq 2070) «باخد سكانر وبحط رقم»: بعد كلّ مسحة خانة العدد ⇐ Enter ⇐ (من الكاميرا) الكاميرا بترجع للقطعة الجاية */
+  var qtyFor = null, qtySrc = '';
+  function showQty(pid, src) {
+    if (!ov) open(); var it = g.GMTBasket.items().filter(function (i) { return String(i.pid) === String(pid); })[0]; if (!it) return;
+    qtyFor = String(pid); qtySrc = src || ''; var box = ov.querySelector('[data-bb-qtybox]');
+    box.style.display = 'block';
+    box.querySelector('[data-bb-qty-name]').textContent = it.unknown ? '❓ ' + it.barcode : (it.name || it.barcode);
+    var inp = box.querySelector('[data-bb-qty-in]'); inp.value = it.qty; setTimeout(function () { try { inp.focus(); inp.select(); } catch (_) {} }, 60);
+  }
+  function hideQty() { qtyFor = null; if (ov) ov.querySelector('[data-bb-qtybox]').style.display = 'none'; }
+  function confirmQty() {
+    if (!ov || !qtyFor) return; var inp = ov.querySelector('[data-bb-qty-in]'), v = String(inp.value || '').trim(), src = qtySrc;
+    /* سكانر لوحة المفاتيح كتب باركود بخانة العدد ⇒ هي مسحة جديدة مو عدد */
+    if (v.length > 5 || (g.GMTBasket.items().length && !/^\d+$/.test(v) && v)) { hideQty(); addCode(v, 'scanner'); return; }
+    var n = Math.floor(Number(v));
+    if (n > 0) g.GMTBasket.set(qtyFor, n); else if (v === '0') g.GMTBasket.remove(qtyFor);
+    hideQty(); paintList(); paintBtn();
+    if (src === 'camera') setTimeout(camera, 150);
   }
   /* 📷 الكاميرا: ما بتشتغل إلا لما تنكبس (تحميل gmt-scan.js عند أوّل كبسة) */
   async function camera() {
     try { await need('GMTScan'); } catch (e) { toast(e.message, 'error'); return; }
     var list = await loadProducts();
-    camOn = g.GMTScan.camera(function (code) { addCode(code, 'camera'); }, { continuous: true, title: '📷 سلّة المسح — امسح قطعة قطعة', known: list });
+    var one = askQty();
+    camOn = g.GMTScan.camera(function (code) { addCode(code, 'camera'); }, { continuous: !one, title: one ? '📷 امسح القطعة — بعدها اكتب العدد' : '📷 سلّة المسح — امسح قطعة قطعة', known: list });
   }
 
   /* بطاقة المنتج (أدمن فقط): مخزون كلّ فرع + في الطريق + روابط */
@@ -184,7 +207,36 @@
   }
   /* الوجهات: بتفتح الأداة والسلّة نفسها بتنقرا هناك (نفس الجهاز) */
   var DEST = { count: ['inventory.html?basket=1', '📊 جرد/مقارنة مع المخزون'], transfer: ['inventory.html?transfer=1&basket=1', '🚚 فاتورة نقل'], sale: ['pos.html?go=basket', '🛒 سلّة البيع'], device: ['مستودع.html#quick', '⚡ جهاز الجرد (إرسال جرد للإدارة)'] };
-  function close() { if (ov) { ov.remove(); ov = null; view = 'list'; } }
+  /* (seq 2070) بالآخر: «شو بدّك تعمل فيها؟» — الإجراء المناسب للغرض أوّلاً */
+  var ACT = {
+    export: ['⬇️ تصدير إكسل', 'ملف بالباركود والعدد والملاحظات'],
+    count: ['⚖️ إنشاء تسوية (جرد)', 'مقارنة مع المخزون ⇐ الفروقات ⇐ اعتماد التسوية'],
+    device: ['📤 إرسال جرد للإدارة', 'جهاز الجرد: بينبعت للمراجعة'],
+    transfer: ['🚚 إنشاء نقل', 'فاتورة نقل بين الفروع معبّاية بالسلّة'],
+    sale: ['🛒 مبيع', 'سلّة البيع بنقطة البيع'],
+    save: ['💾 حفظ لكمّل بعدين', 'بتلاقيها بـ📂 سلالي'],
+    wa: ['💬 واتساب', 'القائمة كنصّ'], labels: ['🏷️ ملصقات', 'طباعة باركود بالكمّيات']
+  };
+  var ORDER = { count: ['count', 'device', 'export', 'save'], transfer: ['transfer', 'export', 'save'], sale: ['sale', 'export', 'save'], 'return': ['export', 'save', 'wa'], shortage: ['export', 'wa', 'save'], maintenance: ['export', 'wa', 'save'], deposit: ['export', 'save', 'wa'] };
+  function actionsView() {
+    var B = g.GMTBasket; if (!B.count()) { say('السلّة فاضية — امسح أوّلاً', 'warn'); return; }
+    hideQty(); view = 'actions'; var m = B.meta(), first = ORDER[m.purpose] || ['export', 'count', 'transfer', 'sale'];
+    var all = first.concat(Object.keys(ACT).filter(function (k) { return first.indexOf(k) < 0; }));
+    var href = { count: DEST.count[0], device: DEST.device[0], transfer: DEST.transfer[0], sale: DEST.sale[0] };
+    ov.querySelector('[data-bb-list]').innerHTML = '<button type="button" data-bb-back style="' + WB + '">→ رجوع للسلّة</button>' +
+      '<div style="margin:8px 0 4px;font-weight:900">' + (m.purpose ? 'الغرض: ' + PURPOSES[m.purpose] + ' · ' : '') + B.items().length + ' صنف · ' + B.count() + ' قطعة</div>' +
+      all.map(function (k, n) {
+        var st = 'display:flex;flex-direction:column;align-items:flex-start;width:100%;box-sizing:border-box;margin-top:6px;padding:9px 12px;border-radius:11px;text-decoration:none;font-family:inherit;cursor:pointer;text-align:right;' + (n === 0 ? 'background:#D5001C;color:#fff;border:0' : 'background:#fff;color:#0f1219;border:1px solid #cbd5e1');
+        var inner = '<b style="font-size:14px">' + ACT[k][0] + '</b><span style="font-size:11px;opacity:.8">' + ACT[k][1] + '</span>';
+        return href[k] ? '<a href="' + href[k] + '" data-bb-dest="' + k + '" style="' + st + '">' + inner + '</a>' : '<button type="button" data-bb-act="' + k + '" style="' + st + '">' + inner + '</button>';
+      }).join('');
+  }
+  function paintPick() {
+    if (!ov) return; var m = g.GMTBasket.meta(), box = ov.querySelector('[data-bb-pick]');
+    box.innerHTML = m.purpose ? '' : '<div style="font-size:12px;font-weight:900;margin-bottom:4px">شو بدّك تعمل؟ اختار أوّلاً:</div><div style="display:flex;gap:5px;flex-wrap:wrap">' +
+      Object.keys(PURPOSES).map(function (k) { return '<button type="button" data-bb-ppick="' + k + '" style="' + WB + ';background:#fff">' + PURPOSES[k] + '</button>'; }).join('') + '</div>';
+  }
+  function close() { if (ov) { ov.remove(); ov = null; view = 'list'; qtyFor = null; } }
   function open() {
     if (ov) return; var B = g.GMTBasket; view = 'list';
     ov = doc.createElement('div'); ov.id = 'gmt-basket-ov'; ov.setAttribute('data-gmt-modal', 'static'); ov._gmtClose = close;
@@ -194,8 +246,14 @@
       '<div style="background:#0f1219;color:#fff;padding:11px 14px;border-bottom:3px solid #D5001C;display:flex;align-items:center;gap:8px"><b style="flex:1">🧺 سلّة المسح</b><span data-bb-total style="font-size:12px;font-weight:700"></span><button type="button" data-bb-close aria-label="إغلاق" style="border:0;background:transparent;color:#fff;font-size:18px;cursor:pointer">✕</button></div>' +
       '<div style="padding:8px 14px 0;display:flex;gap:6px"><input data-bb-name maxlength="80" placeholder="اسم السلّة (للحفظ والإكمال بعدين)" style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;font:inherit;font-size:13px"><select data-bb-purpose style="border:1px solid #cbd5e1;border-radius:8px;padding:6px;font:inherit;font-size:13px">' + opts + '</select></div>' +
       '<div style="padding:8px 14px;display:flex;gap:6px;border-bottom:1px solid #e2e8f0"><button type="button" data-bb-cam style="' + WB + ';background:#0f1219;color:#fff;border-color:#0f1219">📷 كاميرا</button><input data-bb-code dir="ltr" inputmode="text" placeholder="باركود يدوي…" style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;font:inherit;font-size:13px"><button type="button" data-bb-add style="' + WB + '">＋</button></div>' +
+      '<div data-bb-pick style="padding:6px 14px 0"></div>' +
+      '<div data-bb-qtybox style="display:none;margin:8px 14px 0;padding:9px 10px;border:2px solid #D5001C;border-radius:12px;background:#fff5f5"><div style="font-size:12px;color:#64748b;font-weight:800">العدد لـ <b data-bb-qty-name style="color:#0f1219"></b></div>' +
+        '<div style="display:flex;gap:6px;margin-top:5px"><input data-bb-qty-in inputmode="numeric" style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:9px;padding:8px;font:inherit;font-size:20px;font-weight:900;text-align:center"><button type="button" data-bb-qty-ok style="border:0;border-radius:9px;background:#D5001C;color:#fff;font-weight:900;font-family:inherit;padding:0 16px;cursor:pointer">✓ تمام</button></div>' +
+        '<div style="font-size:11px;color:#64748b;margin-top:4px">اكتب العدد واكبس Enter — من الكاميرا بترجع لحالها للقطعة الجاية.</div></div>' +
       '<div data-bb-list style="padding:6px 14px;overflow:auto;flex:1"></div>' +
       '<div data-bb-msg style="padding:0 14px;font-size:12px;font-weight:700;min-height:2px"></div>' +
+      '<div style="padding:8px 14px 0;display:flex;gap:8px;align-items:center"><button type="button" data-bb-done style="flex:1;min-height:42px;border:0;border-radius:11px;background:#0f1219;color:#fff;font-weight:900;font-family:inherit;cursor:pointer;font-size:14px">✅ خلصت — شو بدّك تعمل فيها؟</button>' +
+        '<label style="font-size:11px;font-weight:800;color:#475569;display:flex;align-items:center;gap:3px;white-space:nowrap"><input type="checkbox" data-bb-askqty' + (askQty() ? ' checked' : '') + '>اسأل العدد</label></div>' +
       '<div style="padding:8px 14px;border-top:1px solid #e2e8f0;display:flex;gap:6px;flex-wrap:wrap">' +
       '<button type="button" data-bb-save style="' + WB + '">💾 حفظ</button>' +
       '<button type="button" data-bb-saved style="' + WB + '">📂 سلالي</button>' +
@@ -206,20 +264,25 @@
       '<button type="button" data-bb-labels style="' + WB + '">🏷️ ملصقات</button>' +
       '<button type="button" data-bb-wa style="' + WB + '">💬 واتساب</button>' +
       '<button type="button" data-bb-clear style="' + WB + ';color:#b91c1c">🗑️ فرّغ</button></div>' +
-      '<div style="padding:0 14px 10px"><div style="font-size:11px;color:#64748b;font-weight:800;margin-bottom:5px">وين بدّك تبعتها؟</div><div style="display:flex;gap:6px;flex-wrap:wrap">' +
-      Object.keys(DEST).map(function (k) { return '<a href="' + DEST[k][0] + '" data-bb-dest="' + k + '" style="' + WB + ';display:inline-flex;align-items:center;text-decoration:none;color:#0f1219;font-size:12px;background:#fff7ed;border-color:#fdba74">' + DEST[k][1] + '</a>'; }).join('') +
-      '</div></div></div>';
+      '<div style="height:10px"></div></div>';
     doc.body.appendChild(ov); syncMeta(); paintList();
     var inp = ov.querySelector('[data-bb-code]');
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); addCode(inp.value, 'manual'); inp.value = ''; } });
     ov.querySelector('[data-bb-name]').addEventListener('change', function (e) { B.setMeta({ name: e.target.value }); });
-    ov.querySelector('[data-bb-purpose]').addEventListener('change', function (e) { B.setMeta({ purpose: e.target.value }); });
+    ov.querySelector('[data-bb-purpose]').addEventListener('change', function (e) { B.setMeta({ purpose: e.target.value }); paintPick(); });
+    var qin = ov.querySelector('[data-bb-qty-in]');
+    qin.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); confirmQty(); } });
+    ov.querySelector('[data-bb-askqty]').addEventListener('change', function (e) { try { localStorage.setItem('gmt_bb_askqty', e.target.checked ? '1' : '0'); } catch (_) {} if (!e.target.checked) hideQty(); });
     ov.querySelector('[data-bb-file]').addEventListener('change', function (e) { var f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) doImport(f).catch(function (er) { say('تعذّر الاستيراد: ' + er.message, 'bad'); }); });
     ov.addEventListener('change', function (e) { var n = e.target.closest && e.target.closest('[data-bb-note]'); if (n) B.setNote(n.getAttribute('data-bb-note'), n.value); });
     ov.addEventListener('click', function (e) {
       var t = e.target; if (t === ov || t.closest('[data-bb-close]')) return close();
       var d;
-      if (t.closest('[data-bb-note]') || t.closest('[data-bb-code]') || t.closest('[data-bb-name]') || t.closest('[data-bb-purpose]') || t.closest('[data-bb-link]')) return;
+      if (t.closest('[data-bb-note]') || t.closest('[data-bb-code]') || t.closest('[data-bb-name]') || t.closest('[data-bb-purpose]') || t.closest('[data-bb-link]') || t.closest('[data-bb-qty-in]') || t.closest('[data-bb-askqty]')) return;
+      if (t.closest('[data-bb-qty-ok]')) { confirmQty(); return; }
+      if ((d = t.closest('[data-bb-ppick]'))) { B.setMeta({ purpose: d.getAttribute('data-bb-ppick') }); syncMeta(); say('الغرض: ' + PURPOSES[d.getAttribute('data-bb-ppick')] + ' — امسح هلّق (📷 أو السكانر أو يدوي)'); return; }
+      if (t.closest('[data-bb-done]')) { actionsView(); return; }
+      if ((d = t.closest('[data-bb-act]'))) { var k = d.getAttribute('data-bb-act'); if (k === 'export') doExport(); else if (k === 'save') save(); else if (k === 'labels') labels(); else if (k === 'wa') { var w0 = listText(); if (w0) { try { g.open('https://wa.me/?text=' + encodeURIComponent('🧺 قائمة مسح:\n' + w0), '_blank'); } catch (_) {} } } return; }
       if ((d = t.closest('[data-bb-dest]'))) { B.setMeta({ name: ov.querySelector('[data-bb-name]').value }); if (!B.count()) { e.preventDefault(); say('السلّة فاضية — امسح أوّلاً', 'warn'); } return; }
       if ((d = t.closest('[data-bb-card]'))) { card(d.getAttribute('data-bb-card')); return; }
       if (t.closest('[data-bb-back]')) { view = 'list'; paintList(); return; }
@@ -255,10 +318,11 @@
     g.GMTBasket.listen({ onScan: function (r, code) {
       if (r && r.ok) { sound('scan'); toast('🧺 ' + (r.name || code) + ' × ' + r.qty); } else { sound('warn'); toast('🧺 باركود مجهول: ' + code + ' — ضيفه من الخانة اليدوية إذا بدّك تحفظه'); }
       paintBtn(); paintList();
+      if (r && r.ok && r.pid && askQty() && ov) showQty(r.pid, 'scanner');
     } });
     doc.addEventListener('gmt-basket-change', function () { paintBtn(); paintList(); });
     paintBtn();
   }
-  g.GMTBasketBar = { init: init, open: open, close: close, _labels: labels, _loadProducts: loadProducts, _addCode: addCode, _card: card, _camera: camera, _need: need };
+  g.GMTBasketBar = { init: init, open: open, close: close, _actions: actionsView, _labels: labels, _loadProducts: loadProducts, _addCode: addCode, _card: card, _camera: camera, _need: need };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', function () { setTimeout(init, 600); }); else setTimeout(init, 600);
 })(window);
