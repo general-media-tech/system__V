@@ -1,0 +1,3 @@
+-- seq 2107/2110 (موافقة المالك): gmt_fx_propose — السعر اليدوي يبقى كما كتبه (162 ما يصير 165)؛ الرفع لأقرب ٥ للمصدر الآلي بس.
+-- مطبَّق بالقاعدة كهجرة fx_propose_manual_not_rounded. السطر الوحيد المتغيّر:
+--   v_prop := case when coalesce(p_source,'manual') = 'manual' then p_raw else ceil(p_raw / 5.0) * 5 end;

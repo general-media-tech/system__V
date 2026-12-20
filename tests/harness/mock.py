@@ -575,7 +575,7 @@ class H(BaseHTTPRequestHandler):
                     if raw < 50 or raw > 1000: return self.reply(400, {'code': 'P0001', 'message': 'سعر غير منطقي (%s)' % raw})
                     for r in R:
                         if r.get('status') == 'proposed': r['status'] = 'superseded'
-                    nid = max([r.get('id') or 0 for r in R] + [0]) + 1; pr = math.ceil(raw / 5.0) * 5
+                    nid = max([r.get('id') or 0 for r in R] + [0]) + 1; pr = raw if (b.get('p_source') or 'manual') == 'manual' else math.ceil(raw / 5.0) * 5   # seq 2110: اليدوي بلا تقريب
                     R.append({'id': nid, 'pair': 'USD/SYP', 'source': b.get('p_source') or 'manual', 'raw': raw, 'proposed': pr, 'approved': None, 'status': 'same' if pr == _cur() else 'proposed', 'fetched_at': now})
                     L.append({'id': len(L) + 1, 'at': now, 'actor': b.get('p_actor'), 'action': 'propose', 'rate_id': nid, 'old_rate': _cur(), 'new_rate': pr})
                     return self.reply(200, nid)
