@@ -2522,6 +2522,20 @@
    "note": "دفعة كاملة بجلسة A (تنسيق الجلسات الثلاث) — مراجعة بـcc_review_delivery واحدة واحدة",
    "at": "2026-12-19T21:42:36+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0044-P-INV-65121de",
+   "state": "verified",
+   "note": "تحقّق A 20 ك1: t_inv_missing_filters 8 · t_inv_missing_report 4 · t_bridge_link_img_stock 8 · t_bridge_zero_last 7 · t_inv_cycle_count 20 · t_move_log_links 15 · t_po_transit_report 23 · t_inv_emoji_attrs 4",
+   "at": "2026-12-20T16:04:25+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0047-P-ADMIN-65121de",
+   "state": "verified",
+   "note": "تحقّق A 20 ك1: t_admin_tools_hidden_from_staff 38 · t_admin_b2 7 · t_admin_item_imgs 5 · t_admin_tabs_smoke 84 · t_no_emoji_icons 36",
+   "at": "2026-12-20T16:04:25+00:00",
+   "session": ""
   }
  ]
 }

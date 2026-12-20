@@ -94,11 +94,13 @@
 - للجلسة: بيعتمد BAL-B3 (إقفال الفترة — ❓) وقرار المالك §⑧-١ · مال/محاسبة ⇐ لا يُسلَّم.
 
 ### ORD-D09e
+- منجز: ✅ موجود (موافقة المالك ١٦ ك١ «اعملوا لأنه انا بدي اياه وموافق») — «💸 سجلّ حوالات الشركات» (`gmt_carrier_remits`): الحوالة ⇐ الأوردرات اللي غطّتها ⇐ المتوقَّع × الفعلي ⇐ الفرق بسبب · إلغاء void بلا حذف · `t_carrier_remits` 14
 - العنوان: 🧠 تسوية حوالات الشركات
 - الحجم: و
 - للجلسة: مطابقة مبالغ (`collect_amount` × `transfer_state` × كشف الشركة `GMTCarrierStmt`) = مال ⇐ دراسة بالجلسة + §⑧-٢.
 
 ### ORD-D09f
+- منجز: ✅ 20261220 — t_carrier_remits 14 · t_ord_d09_late_csv 7 · t_carrier_fixtures 17 · t_ord_year_end 7
 - العنوان: 🧠 تشغيل الاختبارات + «شو الجديد» ضمن دفعة الأوردرات
 - الحجم: ص
 - للجلسة: `t_carrier_fixtures.js` · `t_ord_d09_late_csv.js` · `t_carrierstmt_diff.js` · `syntax.js` · `scan_hidden.js` · `t_owner_patterns.js`.
