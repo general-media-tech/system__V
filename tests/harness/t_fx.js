@@ -5,6 +5,8 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   await H.seed();
   await H.call('/rest/v1/gmt_fx_rates', { id: 1, pair: 'USD/SYP', source: 'manual', raw: 140, proposed: 140, approved: 140, status: 'approved', decided_by: 'النظام', decided_at: '2026-12-20T00:00:00+00:00' });
   const A = 'try{localStorage.removeItem("gmt_fx_rate_v1")}catch(e){};';
+  await H.call('/rest/v1/gmt_settings', { key: 'fx_cfg', value: JSON.stringify({ default_unit: 50, times: ['12:00', '19:30'], off_days: [5], holidays: [] }) });
+  await H.call('/rest/v1/invoices', { invoice_number: 'OLD-FX-1', total: 103.27, currency: 'SYP', exchange_rate: 140, branch_key: 'haleb' });
   const a = await H.open('home.html', { init: H.ADMIN_INIT + A, w: 1366, h: 900, mobile: false, wait: 4500 });
   const pg = a.pg;
   await pg.waitForFunction(() => window.GMTFx && document.getElementById('gmt-fx-chip'), null, { timeout: 8000 }).catch(() => {});
@@ -25,6 +27,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   await pg.evaluate(() => { window.__ans = ['عمرو']; document.querySelector('[data-fx-keep]').click(); });
   await pg.waitForFunction(() => !document.querySelector('[data-fx-pending]'), null, { timeout: 6000 }).catch(() => {});
   ok(await pg.evaluate(() => window.GMT_DEFAULT_RATE === 140 && !document.querySelector('[data-fx-pending]')), '⏸️ إبقاء ⇒ ضلّ 140');
+  ok((await (await fetch(H.M + '/rest/v1/gmt_product_syp?select=product_id')).json()).length === 0, '⏸️ الإبقاء ما سعّر ولا منتج');
   /* اقتراح جديد ⇒ اعتماد */
   await pg.evaluate(() => { window.__ans = ['148']; document.querySelector('[data-fx-manual]').click(); });
   await pg.waitForFunction(() => document.querySelector('[data-fx-approve]'), null, { timeout: 6000 }).catch(() => {});
@@ -32,8 +35,22 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   await pg.waitForFunction(() => window.GMT_DEFAULT_RATE === 150 && document.querySelectorAll('[data-fx-log] > div').length >= 4, null, { timeout: 6000 }).catch(() => {});
   const ap = await pg.evaluate(() => ({ rate: window.GMT_DEFAULT_RATE, cache: JSON.parse(localStorage.getItem('gmt_fx_rate_v1') || '{}').rate, log: [...document.querySelectorAll('[data-fx-log] > div')].length, chip: document.getElementById('gmt-fx-chip').textContent }));
   ok(ap.rate === 150 && ap.cache === 150 && ap.log >= 4 && /150/.test(ap.chip), '✅ اعتماد ⇒ 150 بالنظام + الكاش + السجلّ (اقتراح/إبقاء/اقتراح/اعتماد): ' + JSON.stringify(ap));
+  const mvT = await pg.evaluate(() => ({ raw: (document.querySelector('[data-fx-raw]') || {}).textContent, up: /صعود/.test((document.querySelector('[data-fx-raw]') || {}).parentElement.textContent), rows: document.querySelectorAll('[data-fx-hist] tbody tr').length, next: (document.querySelector('[data-fx-next]') || {}).textContent, run: (document.querySelector('[data-fx-run]') || {}).textContent }));
+  ok(mvT.raw === '148' && mvT.up && mvT.rows === 3 && /12:00|19:30/.test(mvT.next) && /انسعّر 12/.test(mvT.run), 'الحركة من الخام (147⇐148 صعود) · سجلّ القراءات · المزامنة القادمة · ملخّص التسعير: ' + JSON.stringify(mvT));
+  const sy = await (await fetch(H.M + '/rest/v1/gmt_product_syp?select=product_id,syp_price,unit,rate')).json();
+  const pr = await (await fetch(H.M + '/rest/v1/products?select=id,price')).json(), byP = Object.fromEntries(pr.map(x => [x.id, x.price]));
+  const bad = sy.filter(x => x.syp_price !== Math.ceil(byP[x.product_id] * 150 / 50) * 50 || x.rate !== 150);
+  ok(sy.length === 12 && !bad.length, 'الاعتماد سعّر كلّ منتج = لأعلى(السعر$×150÷50)×50 · الدولار ما تغيّر: ' + sy.length + ' منتج، غلط ' + bad.length);
+  const inv = await (await fetch(H.M + '/rest/v1/invoices?select=total,exchange_rate&invoice_number=eq.OLD-FX-1')).json();
+  ok(inv[0] && inv[0].total === 103.27 && inv[0].exchange_rate === 140, 'الفاتورة القديمة ما تغيّرت (103.27$ بسعر 140): ' + JSON.stringify(inv));
+  /* وحدة جبر خاصّة لمنتج */
+  await pg.evaluate(() => { const q = document.querySelector('[data-fx-q]'); q.value = 'تجربة 1'; document.querySelector('[data-fx-find]').click(); });
+  await pg.waitForFunction(() => document.querySelector('[data-fx-unit]'), null, { timeout: 6000 }).catch(() => {});
+  const un = await pg.evaluate(async () => { const sel = document.querySelector('[data-fx-prow] [data-fx-unit]'), id = sel.getAttribute('data-fx-unit'); window.__ans = ['عمرو']; sel.value = '100'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+    for (let i = 0; i < 30; i++) { await new Promise(r => setTimeout(r, 150)); const x = await (await fetch('http://127.0.0.1:8197/rest/v1/gmt_product_syp?select=unit,syp_price,usd_price&product_id=eq.' + id)).json(); if (x[0] && x[0].unit === 100) return x[0]; } return null; });
+  ok(un && un.syp_price === Math.ceil(un.usd_price * 150 / 100) * 100, 'وحدة جبر 100 لمنتج ⇒ انحسب لحاله: ' + JSON.stringify(un));
   const db = await (await fetch(H.M + '/rest/v1/gmt_fx_log?select=action,old_rate,new_rate&order=id.asc')).json();
-  ok(db.map(x => x.action).join() === 'propose,keep,propose,approve' && db[3].old_rate === 140 && db[3].new_rate === 150, 'سجلّ الاعتماد بالقاعدة: ' + JSON.stringify(db));
+  ok(db.map(x => x.action).slice(0, 4).join() === 'propose,keep,propose,approve' && db[3].old_rate === 140 && db[3].new_rate === 150, 'سجلّ الاعتماد بالقاعدة: ' + JSON.stringify(db));
   await a.browser.close();
   /* نقطة البيع (موظّف): تقرأ المركزي من القاعدة بلا كاش + ملاحظة نافذة العملة */
   const s = await H.open('pos.html', { init: H.STAFF_INIT + A, w: 1366, h: 900, mobile: false, wait: 5000 });

@@ -31,7 +31,8 @@
   }
   /* ٢) من القاعدة */
   async function load() {
-    var rows = await call('gmt_fx_rates?select=id,status,raw,raw_buy,raw_sell,proposed,approved,source,market,fetched_at,decided_by,decided_at&status=in.(approved,proposed)&order=id.desc&limit=20');
+    var rows = await call('gmt_fx_rates?select=id,status,raw,raw_buy,raw_sell,proposed,approved,source,market,fetched_at,decided_by,decided_at&order=id.desc&limit=40');
+    state.rows = rows || []; state.move = moveOf(state.rows);
     var a = (rows || []).filter(function (x) { return x.status === 'approved'; }).sort(function (x, y) { return String(y.decided_at).localeCompare(String(x.decided_at)) || y.id - x.id; })[0];
     state.pending = (rows || []).filter(function (x) { return x.status === 'proposed'; })[0] || null;
     if (a && ok(a.approved)) {
@@ -39,6 +40,26 @@
       try { localStorage.setItem(K, JSON.stringify({ rate: Number(a.approved), at: a.decided_at, by: a.decided_by })); } catch (_) {}
     }
     paintChip(); return state;
+  }
+  /* الحركة: من آخر قراءتين **خام** (مو المقرّبة) — صعود/نزول/استقرار */
+  function moveOf(rows) {
+    var r = (rows || []).filter(function (x) { return x.raw != null && x.status !== 'error'; });
+    if (r.length < 2) return { dir: 0, last: r[0] ? Number(r[0].raw) : null, prev: null, pct: 0 };
+    var a = Number(r[0].raw), b = Number(r[1].raw);
+    return { dir: a > b ? 1 : a < b ? -1 : 0, last: a, prev: b, pct: b ? Math.round((a - b) / b * 10000) / 100 : 0 };
+  }
+  function arrow(d) { return d > 0 ? '<b style="color:#D5001C">▲ صعود</b>' : d < 0 ? '<b style="color:#166534">▼ نزول</b>' : '<b style="color:#64748b">● استقرار</b>'; }
+  async function cfg() { try { var r = await call('gmt_settings?select=value&key=eq.fx_cfg'); return JSON.parse((r && r[0] && r[0].value) || '{}'); } catch (_) { return {}; } }
+  /* موعد المزامنة القادمة (توقيت دمشق UTC+3 · بلا أيام العطلة) */
+  function nextSync(c) {
+    var times = (c.times || ['12:00', '19:30']).slice().sort(), off = c.off_days || [5], hol = c.holidays || [];
+    var now = new Date(Date.now() + 3 * 3600e3);
+    for (var d = 0; d < 9; d++) {
+      var day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + d)), iso = day.toISOString().slice(0, 10);
+      if (off.indexOf(day.getUTCDay()) >= 0 || hol.indexOf(iso) >= 0) continue;
+      for (var i = 0; i < times.length; i++) { var hm = times[i].split(':'), t = new Date(day.getTime() + (Number(hm[0]) * 60 + Number(hm[1] || 0)) * 60e3); if (t > now) return (d === 0 ? 'اليوم' : d === 1 ? 'بكرا' : iso) + ' ' + times[i]; }
+    }
+    return '—';
   }
   var ready = (function () { return new Promise(function (res) { function go() { load().then(res, function () { res(state); }); } if (db()) go(); else setTimeout(go, 400); }); })();
 
@@ -53,37 +74,72 @@
   var M = null;
   async function panelHTML() {
     await load().catch(function () {});
-    var log = []; try { log = await call('gmt_fx_log?select=at,actor,action,old_rate,new_rate,detail&order=id.desc&limit=15') || []; } catch (_) {}
-    var p = state.pending, A = { approve: '✅ اعتماد', keep: '⏸️ إبقاء', propose: '📥 اقتراح', seed: '🌱 بداية' };
+    var log = [], c = await cfg(), run = null;
+    try { log = await call('gmt_fx_log?select=at,actor,action,old_rate,new_rate,detail&order=id.desc&limit=12') || []; } catch (_) {}
+    try { run = ((await call('gmt_fx_reprice_runs?select=id,rate,actor,status,finished_at,total,repriced,skipped,failed&order=id.desc&limit=1')) || [])[0] || null; } catch (_) {}
+    var p = state.pending, mv = state.move || { dir: 0 }, A = { approve: '✅ اعتماد', keep: '⏸️ إبقاء', propose: '📥 قراءة', seed: '🌱 بداية', unit: '🔧 وحدة جبر' };
+    var BOX = 'border-radius:12px;padding:9px 10px;text-align:center';
+    var hist = (state.rows || []).filter(function (x) { return x.raw != null; }).slice(0, 15);
     return '<div data-fx-panel style="direction:rtl">' +
-      '<div style="text-align:center;padding:12px;background:#0f1219;color:#fff;border-radius:14px;border-bottom:3px solid #D5001C">' +
-        '<div style="font-size:12px;opacity:.8;font-weight:700">السعر المعتمد بالنظام (ليرة جديدة)</div>' +
-        '<div data-fx-rate style="font-size:30px;font-weight:900">1$ = ' + esc(state.rate || '—') + ' ل.س</div>' +
-        '<div style="font-size:11px;opacity:.8">اعتمده ' + esc(state.by || '—') + ' · ' + esc(when(state.at)) + '</div></div>' +
+      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">' +
+        '<div style="' + BOX + ';background:#0f1219;color:#fff;border-bottom:3px solid #D5001C"><div style="font-size:11px;opacity:.8">المعتمد بالنظام</div><div data-fx-rate style="font-size:22px;font-weight:900">1$ = ' + esc(state.rate || '—') + '</div></div>' +
+        '<div style="' + BOX + ';background:#f1f5f9;color:#0f1219"><div style="font-size:11px;color:#64748b">آخر سعر سوق (خام)</div><div data-fx-raw style="font-size:20px;font-weight:900">' + esc(mv.last != null ? mv.last : '—') + '</div><div style="font-size:11px">' + arrow(mv.dir) + (mv.prev != null ? ' <span dir="ltr">' + (mv.pct > 0 ? '+' : '') + mv.pct + '%</span>' : '') + '</div></div>' +
+        '<div style="' + BOX + ';background:#fff;border:2px dashed ' + (p ? '#f59e0b' : '#cbd5e1') + '"><div style="font-size:11px;color:#64748b">المقترح (لأعلى لأقرب ٥)</div><div style="font-size:20px;font-weight:900;color:' + (p ? '#b45309' : '#64748b') + '">' + esc(p ? p.proposed : '—') + '</div><div style="font-size:11px;color:#64748b">' + (p ? 'بانتظار قرارك' : 'لا شي معلّق') + '</div></div></div>' +
+      '<div style="font-size:11px;color:#64748b;margin-top:6px">اعتمده ' + esc(state.by || '—') + ' · ' + esc(when(state.at)) + ' · المزامنة القادمة: <b data-fx-next>' + esc(nextSync(c)) + '</b> · المصدر: SP-Today — <b style="color:#b45309">بانتظار مفتاح الـAPI</b></div>' +
       (p ? '<div data-fx-pending style="margin-top:10px;padding:10px;border:2px solid #f59e0b;background:#fffbeb;border-radius:12px">' +
-          '<div style="font-weight:900">🔔 سعر جديد بانتظار قرارك</div>' +
+          '<div style="font-weight:900">🔔 سعر جديد مقترح بانتظار قرارك</div>' +
           '<div style="font-size:13px;margin-top:4px">سعر السوق: <b>' + esc(p.raw) + '</b>' + (p.raw_buy || p.raw_sell ? ' (شراء ' + esc(p.raw_buy || '—') + ' · مبيع ' + esc(p.raw_sell || '—') + ')' : '') +
-          ' ⇐ المقترح (لأعلى لأقرب ٥): <b style="font-size:16px">' + esc(p.proposed) + '</b></div>' +
+          ' ⇐ المقترح: <b style="font-size:16px">' + esc(p.proposed) + '</b> بدل المعتمد <b>' + esc(state.rate) + '</b></div>' +
           '<div style="font-size:11px;color:#64748b">المصدر: ' + esc(p.source === 'sp-today' ? 'SP-Today' : 'إدخال يدوي') + ' · ' + esc(when(p.fetched_at)) + '</div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' +
-            '<button type="button" data-fx-approve="' + p.id + '" style="flex:1;min-height:38px;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:900;font-family:inherit;cursor:pointer">✅ اعتمد ' + esc(p.proposed) + '</button>' +
-            '<button type="button" data-fx-other="' + p.id + '" style="min-height:38px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-weight:800;font-family:inherit;cursor:pointer;padding:0 10px">✏️ رقم آخر</button>' +
-            '<button type="button" data-fx-keep="' + p.id + '" style="min-height:38px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-weight:800;font-family:inherit;cursor:pointer;padding:0 10px">⏸️ أبقِ ' + esc(state.rate) + '</button></div>' +
-          '<div style="font-size:11px;color:#92400e;margin-top:6px">الاعتماد بيغيّر سعر العرض والحساب للعمليات الجديدة فقط — الفواتير والقيود القديمة محفوظة بسعرها.</div></div>'
-        : '<div style="margin-top:10px;font-size:12px;color:#64748b;font-weight:700">ما في سعر جديد بانتظار القرار.</div>') +
+            '<button type="button" data-fx-approve="' + p.id + '" style="flex:1;min-height:40px;border:0;border-radius:10px;background:#D5001C;color:#fff;font-weight:900;font-family:inherit;cursor:pointer">✅ اعتمد ' + esc(p.proposed) + ' وحدّث الأسعار</button>' +
+            '<button type="button" data-fx-keep="' + p.id + '" style="min-height:40px;border:1px solid #0f1219;border-radius:10px;background:#fff;font-weight:900;font-family:inherit;cursor:pointer;padding:0 10px">⏸️ أبقِ ' + esc(state.rate) + '</button>' +
+            '<button type="button" data-fx-other="' + p.id + '" style="min-height:40px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-weight:800;font-family:inherit;cursor:pointer;padding:0 10px">✏️ رقم آخر</button></div>' +
+          '<div style="font-size:11px;color:#92400e;margin-top:6px">الاعتماد بيعيد تسعير المنتجات بالليرة (كلّ منتج حسب وحدة جبره) — الفواتير والقيود القديمة ما بتتغيّر. الإبقاء ما بيغيّر ولا سعر.</div></div>'
+        : '') +
       '<button type="button" data-fx-manual style="margin-top:10px;width:100%;min-height:38px;border:1px dashed #94a3b8;border-radius:10px;background:#f8fafc;font-weight:800;font-family:inherit;cursor:pointer">➕ أدخل سعر السوق يدوياً</button>' +
-      '<div style="margin-top:6px;font-size:11px;color:#64748b">الجلب التلقائي من SP-Today (مرّتين بيوم الدوام): بانتظار مفتاح الـAPI — بينحفظ بأسرار الخادم فقط.</div>' +
-      '<div style="margin-top:12px;font-weight:900;font-size:13px">🧾 سجلّ سعر الصرف</div>' +
+      '<div style="margin-top:12px;font-weight:900;font-size:13px">🏷️ أسعار المنتجات بالليرة</div>' +
+      '<div data-fx-run style="font-size:12px;margin-top:3px">' + (run ? 'آخر تسعير: بسعر <b>' + esc(run.rate) + '</b> · ' + esc(when(run.finished_at)) + ' · انسعّر <b>' + esc(run.repriced) + '</b> منتج' + (run.skipped ? ' · ' + esc(run.skipped) + ' بلا سعر دولار' : '') + (run.failed ? ' · <b style="color:#D5001C">' + esc(run.failed) + ' فشل</b>' : '') + (run.status !== 'done' ? ' · <b style="color:#D5001C">' + esc(run.status) + '</b>' : '') : 'ما انعمل تسعير بعد.') + ' · وحدة الجبر الافتراضية: <b>' + esc(c.default_unit || 50) + '</b></div>' +
+      '<div style="display:flex;gap:6px;margin-top:6px"><input data-fx-q placeholder="ابحث منتج (اسم أو باركود) لتشوف سعره أو تغيّر وحدة جبره" style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;font:inherit;font-size:12.5px"><button type="button" data-fx-find style="border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;font-weight:800;font-family:inherit;cursor:pointer;padding:0 10px">🔎</button></div>' +
+      '<div data-fx-prods style="font-size:12.5px"></div>' +
+      '<div style="margin-top:12px;font-weight:900;font-size:13px">📈 سجلّ القراءات</div>' +
+      '<div style="overflow:auto"><table data-fx-hist style="width:100%;border-collapse:collapse;font-size:12px;margin-top:4px"><thead><tr style="background:#f0f1f4"><th style="padding:4px;text-align:right">التاريخ</th><th>الوقت</th><th>الخام</th><th>المقترح</th><th>المعتمد</th><th>الحركة</th></tr></thead><tbody>' +
+        (hist.length ? hist.map(function (x, k) {
+          var nx = hist[k + 1], d = nx ? (Number(x.raw) > Number(nx.raw) ? 1 : Number(x.raw) < Number(nx.raw) ? -1 : 0) : null, t = new Date(x.fetched_at), h = Number(new Date(t.getTime() + 3 * 3600e3).toISOString().slice(11, 13));
+          var ap = x.status === 'approved' ? '<b>' + esc(x.approved) + '</b>' : x.status === 'kept' ? 'أُبقي' : x.status === 'proposed' ? '<span style="color:#b45309">معلّق</span>' : '—';
+          return '<tr style="border-top:1px solid #f1f5f9"><td style="padding:4px">' + esc(new Date(t.getTime() + 3 * 3600e3).toISOString().slice(0, 10)) + '</td><td style="text-align:center">' + (h < 13 ? 'صباحاً' : 'مساءً') + '</td><td style="text-align:center">' + esc(x.raw) + '</td><td style="text-align:center">' + esc(x.proposed) + '</td><td style="text-align:center">' + ap + '</td><td style="text-align:center">' + (d == null ? '—' : arrow(d)) + '</td></tr>';
+        }).join('') : '<tr><td colspan="6" style="padding:6px;color:#64748b">لا قراءات بعد.</td></tr>') + '</tbody></table></div>' +
+      '<div style="margin-top:12px;font-weight:900;font-size:13px">🧾 سجلّ الاعتماد</div>' +
       '<div data-fx-log style="font-size:12px">' + (log.length ? log.map(function (l) {
-        return '<div style="display:flex;gap:6px;border-top:1px solid #f1f5f9;padding:5px 0"><span style="min-width:70px;font-weight:800">' + (A[l.action] || esc(l.action)) + '</span><span style="flex:1">' +
+        var rp = l.detail && l.detail.reprice, pc = l.detail && l.detail.pct;
+        return '<div style="display:flex;gap:6px;border-top:1px solid #f1f5f9;padding:5px 0"><span style="min-width:74px;font-weight:800">' + (A[l.action] || esc(l.action)) + '</span><span style="flex:1">' +
+          (l.action === 'unit' ? 'وحدة ' + esc((l.detail || {}).old_unit || 'افتراضي') + ' ⇐ ' + esc((l.detail || {}).new_unit || 'افتراضي') :
           (l.old_rate != null && l.new_rate != null && l.old_rate !== l.new_rate ? esc(l.old_rate) + ' ⇐ <b>' + esc(l.new_rate) + '</b>' : '<b>' + esc(l.new_rate != null ? l.new_rate : '—') + '</b>') +
+          (pc != null ? ' <span dir="ltr">(' + (pc > 0 ? '+' : '') + esc(pc) + '%)</span>' : '') + (rp ? ' · انسعّر ' + esc(rp.repriced) + ' منتج' : '')) +
           (l.actor ? ' · ' + esc(l.actor) : '') + '</span><span style="color:#64748b">' + esc(when(l.at)) + '</span></div>';
       }).join('') : '<div style="color:#64748b">لا حركات بعد.</div>') + '</div></div>';
+  }
+  /* بحث منتج: الدولار · الليرة · وحدة الجبر (تغييرها بيعيد حسابه بالسعر المعتمد) */
+  async function findProducts(q) {
+    var box = M && M.body.querySelector('[data-fx-prods]'); if (!box) return; q = String(q || '').trim();
+    if (q.length < 2) { box.innerHTML = '<div style="color:#64748b;padding:4px">اكتب حرفين عالأقل.</div>'; return; }
+    box.innerHTML = '<div style="color:#64748b;padding:4px">جارٍ البحث…</div>';
+    try {
+      var e = encodeURIComponent('*' + q.replace(/[*,()]/g, ' ') + '*');
+      var ps = await call('products?select=id,name,barcode,price&or=(name.ilike.' + e + ',barcode.ilike.' + e + ')&limit=8') || [];
+      var sy = ps.length ? await call('gmt_product_syp?select=product_id,unit,syp_price,rate&product_id=in.(' + ps.map(function (x) { return x.id; }).join(',') + ')') || [] : [];
+      var by = {}; sy.forEach(function (x) { by[x.product_id] = x; });
+      box.innerHTML = ps.length ? ps.map(function (x) { var s2 = by[x.id] || {};
+        return '<div data-fx-prow="' + esc(x.id) + '" style="display:flex;align-items:center;gap:6px;border-top:1px solid #f1f5f9;padding:6px 0"><span style="flex:1;min-width:0"><b>' + esc(x.name) + '</b><br><span style="color:#64748b">' + esc(x.price != null ? x.price : '—') + '$ ⇐ <b style="color:#0f1219">' + (s2.syp_price != null ? Number(s2.syp_price).toLocaleString('en') + ' ل.س' : '—') + '</b>' + (s2.rate ? ' (بسعر ' + esc(s2.rate) + ')' : '') + '</span></span>' +
+          '<select data-fx-unit="' + esc(x.id) + '" style="border:1px solid #cbd5e1;border-radius:8px;padding:4px;font:inherit;font-size:12px"><option value="">افتراضي</option>' + [10, 50, 100].map(function (u) { return '<option value="' + u + '"' + (s2.unit === u ? ' selected' : '') + '>جبر ' + u + '</option>'; }).join('') + '</select></div>';
+      }).join('') : '<div style="color:#64748b;padding:4px">ما في نتائج.</div>';
+    } catch (er) { box.innerHTML = '<div style="color:#D5001C;padding:4px">تعذّر البحث: ' + esc(er.message) + '</div>'; }
   }
   async function refresh() { if (M) M.setBody(await panelHTML()); paintChip(); }
   async function decide(id, action, rate) {
     var actor = who(); if (!actor) { actor = String((await ask().prompt('اسمك (للسجلّ):', { title: '💵 الليرة الآن' })) || '').trim(); if (!actor) return; }
-    try { var r = await call('rpc/gmt_fx_decide', { p_id: Number(id), p_action: action, p_actor: actor, p_rate: rate == null ? null : rate }); toast(action === 'approve' ? '✅ صار السعر المعتمد ' + r : '⏸️ بقي السعر ' + r); }
+    try { var r = await call('rpc/gmt_fx_decide', { p_id: Number(id), p_action: action, p_actor: actor, p_rate: rate == null ? null : rate }); if (action === 'approve') { var lg = ((await call('gmt_fx_log?select=detail&action=eq.approve&order=id.desc&limit=1')) || [])[0], rp = lg && lg.detail && lg.detail.reprice;
+        toast('✅ صار السعر المعتمد ' + r + (rp ? ' · انسعّر ' + rp.repriced + ' منتج' + (rp.skipped ? ' (' + rp.skipped + ' بلا سعر دولار)' : '') : '')); } else toast('⏸️ بقي السعر ' + r + ' — ما تغيّر ولا سعر'); }
     catch (e) { toast('تعذّر: ' + e.message, 'error'); }
     await refresh();
   }
@@ -96,18 +152,27 @@
       var t = e.target.closest('button'); if (!t) return;
       if (t.hasAttribute('data-fx-approve')) {
         var p = state.pending; if (!p) return;
-        if (await ask().confirm('اعتماد السعر ' + p.proposed + ' ل.س بدل ' + state.rate + '؟\nبيطبَّق على العمليات الجديدة فقط.', { title: '✅ اعتماد سعر الصرف' })) decide(p.id, 'approve');
+        if (await ask().confirm('اعتماد السعر ' + p.proposed + ' ل.س بدل ' + state.rate + ' وإعادة تسعير المنتجات بالليرة؟\nالفواتير القديمة ما بتتغيّر.', { title: '✅ اعتماد السعر وتحديث الأسعار' })) { t.disabled = true; decide(p.id, 'approve'); }
       } else if (t.hasAttribute('data-fx-keep')) { decide(t.getAttribute('data-fx-keep'), 'keep'); }
       else if (t.hasAttribute('data-fx-other')) {
         var v = ok(parseNum(await ask().prompt('السعر اللي بدّك تعتمده (ليرة جديدة لكلّ دولار، بين ' + MIN + ' و' + MAX + '):', { title: '✏️ اعتماد رقم آخر' })));
         if (!v) { toast('رقم غير منطقي — بالليرة الجديدة (مثلاً 145)', 'warn'); return; }
         decide(t.getAttribute('data-fx-other'), 'approve', v);
+      } else if (t.hasAttribute('data-fx-find')) { findProducts(M.body.querySelector('[data-fx-q]').value);
       } else if (t.hasAttribute('data-fx-manual')) {
         var raw = ok(parseNum(await ask().prompt('سعر السوق الحالي (ليرة جديدة لكلّ دولار — مثلاً 147):', { title: '➕ سعر السوق' })));
         if (!raw) { toast('رقم غير منطقي — بالليرة الجديدة بين ' + MIN + ' و' + MAX, 'warn'); return; }
         try { await call('rpc/gmt_fx_propose', { p_raw: raw, p_source: 'manual', p_actor: who() || null }); } catch (e2) { toast('تعذّر: ' + e2.message, 'error'); }
         await refresh();
       }
+    });
+    M.body.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-fx-q]')) { e.preventDefault(); findProducts(e.target.value); } });
+    M.body.addEventListener('change', async function (e) {
+      var sel = e.target.closest && e.target.closest('[data-fx-unit]'); if (!sel) return;
+      var actor = who() || String((await ask().prompt('اسمك (للسجلّ):', { title: '🔧 وحدة الجبر' })) || '').trim(); if (!actor) return;
+      try { var v = await call('rpc/gmt_fx_set_unit', { p_product: sel.getAttribute('data-fx-unit'), p_unit: sel.value ? Number(sel.value) : null, p_actor: actor }); toast('🔧 انحفظت الوحدة — السعر صار ' + (v != null ? Number(v).toLocaleString('en') + ' ل.س' : '—')); }
+      catch (er) { toast('تعذّر: ' + er.message, 'error'); }
+      findProducts(M.body.querySelector('[data-fx-q]').value);
     });
     await refresh();
   }
@@ -116,8 +181,8 @@
   var chip = null;
   function paintChip() {
     if (!chip) return;
-    chip.innerHTML = '💵 ' + esc(state.rate || '—') + ' ل.س' + (state.pending ? ' <span data-fx-dot style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#f59e0b;margin-inline-start:4px"></span>' : '');
-    chip.title = state.pending ? 'سعر جديد بانتظار قرارك: ' + state.pending.proposed : 'سعر الصرف المعتمد — اكبس للتفاصيل';
+    var mv = state.move || {}; chip.innerHTML = '💵 ' + esc(state.rate || '—') + ' ل.س' + (mv.prev != null ? (mv.dir > 0 ? ' <span style="color:#D5001C">▲</span>' : mv.dir < 0 ? ' <span style="color:#166534">▼</span>' : '') : '') + (state.pending ? ' <span data-fx-dot style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#f59e0b;margin-inline-start:4px"></span>' : '');
+    chip.title = state.pending ? 'سعر مقترح جديد بانتظار قرارك: ' + state.pending.proposed + ' (السوق ' + state.pending.raw + ')' : 'سعر الصرف المعتمد' + (mv.last != null ? ' · آخر سعر سوق ' + mv.last : '') + ' — اكبس للتفاصيل';
   }
   function mountChip() {
     if (chip || !doc.body || !isAdmin() || !/(^|\/)(home\.html)?$/.test(location.pathname.replace(/index\.html$/, 'home.html'))) return;
