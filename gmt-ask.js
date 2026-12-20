@@ -159,6 +159,7 @@
           if (f.placeholder) el.placeholder = f.placeholder;
           if (f.dir) el.style.direction = f.dir;
           if (f.autocomplete) el.setAttribute('autocomplete', f.autocomplete);
+          if (f.attrs) Object.keys(f.attrs).forEach(function (a) { el.setAttribute(a, f.attrs[a]); });   /* (seq 2087) خصائص إضافية — مثلاً تلميح ≈$ لمبلغ الليرة */
           fields.push({ k: f.k, el: el, lb: lb });
         });
         errEl = document.createElement('div'); errEl.className = 'gmtask-er'; errEl.setAttribute('aria-live', 'polite');
@@ -296,7 +297,7 @@
         title: opts.title || 'اختيار', icon: opts.icon || 'ask',
         choices: opts.choices || [], cancelText: opts.cancelText, image: opts.image });
     },
-    /* GMTAsk.form('رسالة', { title, icon, okText, fields:[{k,label,type,placeholder,value,dir,options:[{v,t}]}], submit(vals) }) ⇒ القيم/result أو null */
+    /* GMTAsk.form('رسالة', { title, icon, okText, fields:[{k,label,type,placeholder,value,dir,attrs,options:[{v,t}]}], submit(vals) }) ⇒ القيم/result أو null */
     form: function (message, opts) {
       opts = opts || {};
       return dialog({ kind: 'form', message: message,

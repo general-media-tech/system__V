@@ -133,9 +133,10 @@
   async function addReceipt(c, branchKey) {
     if (!global.GMTAsk) return null;
     var v = await GMTAsk.form('سند قبض من «' + (c.name || '') + '» — يُنقص دينه ويدخل الصندوق.', { title: '📥 قبض دفعة', icon: 'edit', okText: 'سجّل السند',
-      fields: [{ k: 'amount', label: 'المبلغ', type: 'number', placeholder: '0' },
-        { k: 'currency', label: 'العملة', options: [{ v: 'USD', t: 'دولار $' }, { v: 'SYP', t: 'ليرة سورية' }] },
-        { k: 'rate', label: 'سعر الصرف (للّيرة فقط — فاضي = سعر الإدارة اليوم ' + (window.GMT_DEFAULT_RATE || 140) + ')', type: 'number', placeholder: 'ليرة جديدة لكلّ $ — مثلاً ' + (window.GMT_DEFAULT_RATE || 140) },
+      /* (seq 2087) مبلغ الليرة ⇒ «≈ $X بالدولار» فوراً تحته (بالسعر المكتوب أو سعر الإدارة اليوم) */
+      fields: [{ k: 'amount', label: 'المبلغ', type: 'number', placeholder: '0', attrs: { 'data-fx-usd-hint': '#gcl-rc-cur', 'data-fx-rate-from': '#gcl-rc-rate' } },
+        { k: 'currency', label: 'العملة', options: [{ v: 'USD', t: 'دولار $' }, { v: 'SYP', t: 'ليرة سورية S.P' }], attrs: { id: 'gcl-rc-cur' } },
+        { k: 'rate', label: 'سعر الصرف (للّيرة فقط — فاضي = سعر الإدارة اليوم ' + ((window.GMTFx && GMTFx.rate && GMTFx.rate()) || window.GMT_DEFAULT_RATE || 140) + ')', type: 'number', attrs: { id: 'gcl-rc-rate' }, placeholder: 'ليرة جديدة لكلّ $ — مثلاً ' + (window.GMT_DEFAULT_RATE || 140) },
         { k: 'method', label: 'الطريقة', options: [{ v: 'cash', t: 'نقداً' }, { v: 'transfer', t: 'حوالة' }, { v: 'other', t: 'أخرى' }] },
         { k: 'note', label: 'ملاحظة', placeholder: 'اختياري' }],
       submit: function (x) {
