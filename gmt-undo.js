@@ -10,7 +10,7 @@
 (function (g) {
   'use strict';
   if (g.GMTUndoCore) return;
-  var MAX = 15, S = {};   /* scope → { undo:[…], redo:[…] } */
+  var MAX = 15, S = {}, EXT = {};   /* scope → { undo:[…], redo:[…] } · EXT: محوّلات المخازن الخارجية */
   function st(sc) { sc = sc || 'default'; return S[sc] || (S[sc] = { undo: [], redo: [] }); }
   function persist(sc) { try { localStorage.setItem('gmt_undo_' + sc + '_v1', JSON.stringify(st(sc).undo.map(function (e) { return { label: e.label, at: e.at }; }))); } catch (_) {} }
   function say(m) { try { if (g.GMTUI && g.GMTUI.toast) g.GMTUI.toast(m); else if (g.GMTAsk && g.GMTAsk.alert) g.GMTAsk.alert(m); } catch (_) {} }
@@ -22,6 +22,10 @@
   }
   async function confirmRisky(e) { if (!e.risky) return true; try { return !!(g.GMTAsk && await g.GMTAsk.confirm(typeof e.summary === 'function' ? e.summary() : (e.summary || e.label), { title: 'تراجع عن عملية حسّاسة', danger: true })); } catch (_) { return false; } }
   async function run(scope, dir) {
+    if (EXT[scope || 'default']) {   /* مخزن خارجي (محوّل attach): هو بيتولّى التخزين والتأكيد والتحذيرات — المكوّن بيوحّد الواجهة/الاختصارات/القائمة بس */
+      try { var rr = await EXT[scope || 'default'][dir](); return rr && rr.ok === false ? { ok: false, reason: 'cancel', msg: rr.msg } : { ok: true, label: rr && rr.msg, msg: rr && rr.msg }; }
+      catch (er) { say('ما قدرت أرجّع: ' + (er && er.message || er)); return { ok: false, reason: 'fail', error: String(er && er.message || er) }; }
+    }
     var s = st(scope), from = dir === 'undo' ? s.undo : s.redo, to = dir === 'undo' ? s.redo : s.undo, e = from[from.length - 1];
     if (!e) return { ok: false, reason: 'empty' };
     if (typeof e[dir] !== 'function') return { ok: false, reason: 'no_fn' };
@@ -30,8 +34,11 @@
     from.pop(); to.push(e); persist(scope);
     return { ok: true, label: e.label };
   }
-  function list(scope) { var s = st(scope); return { undo: s.undo.map(function (e) { return { label: e.label, at: e.at, risky: e.risky }; }), redo: s.redo.map(function (e) { return { label: e.label, at: e.at }; }) }; }
-  function clear(scope) { S[scope || 'default'] = { undo: [], redo: [] }; persist(scope || 'default'); }
+  /* (SH-D05b) محوّل لمخزن قائم (مثل الأوردرات: كومة محفوظة بـlocalStorage + تأكيد مبالغ/حالة + دمج الكتابات المتتالية):
+     attach(scope, { undo():Promise<{ok,msg}>, redo():Promise<{ok,msg}>, list():{undo:[{label,at,risky}],redo:[…]} }) — ما بيخزّن ولا بيأكّد لحاله */
+  function attach(scope, adapter) { if (adapter && typeof adapter.undo === 'function' && typeof adapter.redo === 'function' && typeof adapter.list === 'function') EXT[scope || 'default'] = adapter; return !!EXT[scope || 'default']; }
+  function list(scope) { if (EXT[scope || 'default']) { try { var x = EXT[scope || 'default'].list() || {}; return { undo: x.undo || [], redo: x.redo || [] }; } catch (_) { return { undo: [], redo: [] }; } } var s = st(scope); return { undo: s.undo.map(function (e) { return { label: e.label, at: e.at, risky: e.risky }; }), redo: s.redo.map(function (e) { return { label: e.label, at: e.at }; }) }; }
+  function clear(scope) { if (EXT[scope || 'default']) return; S[scope || 'default'] = { undo: [], redo: [] }; persist(scope || 'default'); }
   function panel(scope) {
 var _gmtM_SH_D04j_15 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-undo-panel' });
     var L = list(scope), w = _gmtM_SH_D04j_15.el; w.setAttribute('data-gmt-modal', ''); w.id = 'gmt-undo-panel';
@@ -53,5 +60,5 @@ var _gmtM_SH_D04j_15 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-
       else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); run(sc, 'redo'); }
     });
   }
-  g.GMTUndoCore = { register: register, undo: function (sc) { return run(sc, 'undo'); }, redo: function (sc) { return run(sc, 'redo'); }, list: list, clear: clear, panel: panel, bindKeys: bindKeys, MAX: MAX };
+  g.GMTUndoCore = { register: register, attach: attach, undo: function (sc) { return run(sc, 'undo'); }, redo: function (sc) { return run(sc, 'redo'); }, list: list, clear: clear, panel: panel, bindKeys: bindKeys, MAX: MAX };
 })(window);

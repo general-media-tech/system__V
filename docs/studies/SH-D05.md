@@ -53,6 +53,7 @@
 - للجلسة: —
 
 ### SH-D05b
+- منجز: ✅ ٢٠ ك١ — محوّل GMTUndoCore.attach (المخزن والتأكيد والتحذيرات بقيت بالأوردرات) · gmt-undo.js محمّل بـorders · t_undo_matrix ١٤ تأكيداً ✔ · t_orders_undo ٨ ✔ بلا تعديل توقّعاته · t_undo_core ✔
 - العنوان: ترحيل `orders.html` إلى المكوّن (محوّل يحافظ على سلوك التراجع الحالي) + `t_undo_matrix` أوّل صفّ
 - الملفّات: orders.html · tests/harness/t_orders_undo.js · tests/harness/t_undo_matrix.js
 - للقراءة: gmt-docscan.js

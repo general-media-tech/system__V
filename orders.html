@@ -142,6 +142,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-longpress.js?v=20261004" defer></script>
   <script src="gmt-ask.js?v=20261220a2" defer></script>
+  <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-stock.js?v=20261212a102" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-render.js?v=20261025t" defer></script><!-- (TASK-0105) المُصيِّر الداخلي لصورة/PDF الأوردر (بلا خدمة خارجية) -->
@@ -1718,10 +1719,10 @@ function _ouShow(v) { if (v == null || v === '') return '—'; if (typeof v === 
 async function _ouApply(kind) {
     const fromK = kind === 'undo' ? OU_LS : OR_LS, toK = kind === 'undo' ? OR_LS : OU_LS;
     const list = _ouRd(fromK); const st = list[list.length - 1];
-    if (!st) return { msg: kind === 'undo' ? 'لا تعديل للتراجع عنه' : 'لا تعديل لإعادته' };
+    if (!st) return { ok: false, msg: kind === 'undo' ? 'لا تعديل للتراجع عنه' : 'لا تعديل لإعادته' };
     const target = kind === 'undo' ? st.before : st.after, expect = kind === 'undo' ? st.after : st.before;
     const o = orders.find(x => String(x.id) === st.id);
-    if (!o) { list.pop(); _ouWr(fromK, list); return { msg: 'الأوردر لم يعد موجوداً — أُزيلت الخطوة' }; }
+    if (!o) { list.pop(); _ouWr(fromK, list); return { ok: false, msg: 'الأوردر لم يعد موجوداً — أُزيلت الخطوة' }; }
     const keys = Object.keys(target);
     const changedSince = keys.filter(k => !_ouSame(o[k], expect[k]));
     const risky = keys.filter(k => OU_RISKY.indexOf(k) >= 0);
@@ -1730,7 +1731,7 @@ async function _ouApply(kind) {
         const warn = (changedSince.length ? '\n\n⚠️ عُدّل هذا الأوردر بعد خطوتك (' + changedSince.map(k => OU_LBL[k]).join('، ') + ') — ستُكتب القيم فوق التعديل الأحدث.' : '') +
             (keys.indexOf('status') >= 0 ? '\n\nالتبليغ الذي وصل الزبون لا يُستعاد — تُعاد الحالة في النظام فقط.' : '');
         const ok = await GMTAsk.confirm((kind === 'undo' ? 'تتراجع عن' : 'تعيد') + ' تعديل «' + _ouText(st) + '»؟\n\n' + lines + warn, { title: kind === 'undo' ? '↶ تراجع' : '↷ إعادة', okText: kind === 'undo' ? 'تراجع' : 'إعادة' });
-        if (!ok) return { msg: 'أُلغي' };
+        if (!ok) return { ok: false, msg: 'أُلغي' };
     }
     _ouBypass = true;
     try { await _sbUpdateRaw(st.id, target); } catch (e) { _ouBypass = false; throw e; }
@@ -1740,7 +1741,7 @@ async function _ouApply(kind) {
     const back = _ouRd(toK); back.push(st); _ouWr(toK, back);
     try { render(); } catch (_) {}
     try { if (window.GMTOpLog) GMTOpLog.log({ action: kind === 'undo' ? 'order_undo' : 'order_redo', entity: 'gmt_orders', entityId: st.id, entityName: st.serial || st.who, details: { fields: keys } }); } catch (_) {}
-    return { msg: (kind === 'undo' ? '↶ تراجعتَ عن: ' : '↷ أُعيد: ') + _ouText(st) };
+    return { ok: true, msg: (kind === 'undo' ? '↶ تراجعتَ عن: ' : '↷ أُعيد: ') + _ouText(st) };
 }
 function _ouPanel() {
     const u = _ouRd(OU_LS).slice().reverse(), r = _ouRd(OR_LS).slice().reverse();
@@ -1751,6 +1752,17 @@ function _ouPanel() {
     setTimeout(() => { const box = [...document.querySelectorAll('.gmtask-ov .gmtask-bd')].pop(); if (box) box.innerHTML = (u.length ? u.map(st => row(st, 'قابل للتراجع')).join('') : '<div style="padding:10px;color:#5b6472">لا تعديلات بعد على هذا الجهاز</div>') + (r.length ? '<div style="padding:6px 10px;font-weight:800;color:#5b6472">قابل للإعادة</div>' + r.map(st => row(st, 'قابل للإعادة')).join('') : '') + '<div style="padding:8px 10px;color:#5b6472;font-size:11.5px">الحذف يُسترجع من «سلّة المحذوفات» · التبليغات المرسلة لا تُستعاد</div>'; }, 60);
 }
 window.GMTUndo = { undo: () => _ouApply('undo'), redo: () => _ouApply('redo'), panel: _ouPanel };
+/* (SH-D05b) نفس المخزن عبر المكوّن الموحّد: القائمة/الاختصارات/المصفوفة من GMTUndoCore، والتخزين والتأكيد والتحذيرات بقيت هون */
+function _ouAttachCore() { try {
+    if (window.GMTUndoCore && GMTUndoCore.attach) GMTUndoCore.attach('orders', {
+        undo: () => _ouApply('undo'), redo: () => _ouApply('redo'),
+        list: () => ({
+            undo: _ouRd(OU_LS).slice().reverse().map(st => ({ label: _ouText(st), at: st.at, risky: Object.keys(st.after).some(k => OU_RISKY.indexOf(k) >= 0) })),
+            redo: _ouRd(OR_LS).slice().reverse().map(st => ({ label: _ouText(st), at: st.at }))
+        })
+    });
+} catch (_) {} }
+if (window.GMTUndoCore) _ouAttachCore(); else document.addEventListener('DOMContentLoaded', _ouAttachCore);   /* gmt-undo.js بـdefer */
 document.addEventListener('keydown', e => {
     if (window.parent !== window && window.parent.GMT_WS_SHELL) return;          /* داخل مساحة العمل: القشرة تمرّرها */
     const t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));

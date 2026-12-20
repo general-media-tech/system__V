@@ -107,6 +107,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - المزالق: الأدمن «المسجَّل» معرَّف بـ`GMTAuth` (accountAdmin) — لا تعرّف منطقاً جديداً · نصّ الملخّص لازم يوصف الأثر (الدستور) لا يكون عامّاً «متأكّد؟» · `await` داخل معالجات `onclick` الموجودة — لا تكسر الربط.
 
 ### SH-D05b
+- منجز: ✅ ٢٠ ك١ — محوّل GMTUndoCore.attach (المخزن والتأكيد والتحذيرات بقيت بالأوردرات) · gmt-undo.js محمّل بـorders · t_undo_matrix ١٤ تأكيداً ✔ · t_orders_undo ٨ ✔ بلا تعديل توقّعاته · t_undo_core ✔
 - العنوان: ترحيل `orders.html` لمكوّن التراجع الموحّد `GMTUndoCore` (محوّل يحافظ على السلوك الحالي)
 - كلام المالك: خطّة SH-D05 «GMTUndo (٦ تنفيذات ⇒ ١) + Ctrl+Z/Y»
 - الملفّات: `orders.html` · `tests/harness/t_undo_matrix.js` (جديد) · `tests/harness/t_orders_undo.js` · للقراءة: `gmt-undo.js` (`GMTUndoCore.register/undo/redo/list/panel/clear/bindKeys`) · `docs/studies/SH-D05.md`
