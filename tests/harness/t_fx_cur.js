@@ -19,6 +19,9 @@ const GUEST = `try{ if(!sessionStorage.__g){sessionStorage.__g=1; localStorage.r
   await sp.evaluate(() => GMTFx.units());
   await sp.evaluate(() => document.querySelector('[data-store-cur="syp"]').click()); await sp.waitForTimeout(700);
   ok(await sp.evaluate(() => /14,140 S\.P/.test(document.body.innerText) && !/\$\s?100\.99/.test(document.body.innerText)), 'كبسة S.P ⇒ «14,140 S.P» (101×140 مجبور لأقرب 10 حسب المنتج)');
+  const lm = await sp.evaluate(() => ({ g: window.gmtMoney ? window.gmtMoney(101) : '', l: (() => { try { GMTLists.open(); return document.getElementById('gls').innerText; } catch (e) { return 'ERR ' + e.message; } })() }));
+  await sp.evaluate(() => { try { GMTLists.close(); } catch (_) {} });
+  ok(lm.g === '14,140 S.P' && !/\$/.test(lm.l), '«قوائمي» والأستوديو والكوبونات بنفس العملة (gmtMoney 101 ⇒ 14,140 S.P): ' + JSON.stringify(lm.g));
   for (let k = 0; k < 2; k++) await sp.evaluate(() => { openProductModal('s_fx'); productModalAddToCart(); try { closeModal('product-modal'); } catch (e) {} }); await sp.waitForTimeout(500);
   await sp.evaluate(() => { try { renderCartItems(); } catch (e) {} });
   const cart = await sp.evaluate(() => ({ sub: (document.getElementById('cart-subtotal-display') || {}).textContent || '', tot: (document.getElementById('cart-total-display') || document.getElementById('cart-total') || {}).textContent || '' }));
@@ -29,9 +32,15 @@ const GUEST = `try{ if(!sessionStorage.__g){sessionStorage.__g=1; localStorage.r
   await st.browser.close();
   /* ── نقطة البيع ── */
   const { browser, pg } = await H.open('pos.html', { init: H.STAFF_INIT, w: 1366, h: 900, mobile: false, wait: 7000 });
-  const btn = await pg.evaluate(() => { const b = document.getElementById('checkout-btn-syp'); const cs = getComputedStyle(b); return { h: parseFloat(cs.minHeight), oc: b.getAttribute('onclick') }; });
-  ok(btn.h >= 56 && /quickCurrency\('syp'\)/.test(btn.oc), 'نقطة البيع: زرّ «S.P ليرة سورية» كبير وبيبدّل بكبسة وحدة: ' + JSON.stringify(btn));
-  const pr = await pg.evaluate(pid => { newInvoice(); addToCartFromDetail(pid); quickCurrency('syp'); renderPrint(); return { cur: invoiceCurrency, rate: exchangeRate, html: document.documentElement.innerHTML }; }, P.id);
+  /* (seq 2079–2080) الزرّ الكبير فوق المنتجات بيقلب الواجهة كلّها · زرّا شاشة الدفع رجعوا لحجمهم الطبيعي */
+  const top = await pg.evaluate(() => { const b = document.querySelector('#pos-cur [data-pos-cur="syp"]'); const r = b && b.getBoundingClientRect(); const c = document.getElementById('checkout-btn-syp'); return { h: r ? Math.round(r.height) : 0, chk: parseFloat(getComputedStyle(c).minHeight) || 0, oc: c.getAttribute('onclick') }; });
+  ok(top.h >= 44 && top.chk < 56 && /quickCurrency\('syp'\)/.test(top.oc), 'نقطة البيع: زرّ $ | S.P كبير فوق المنتجات · زرّا الدفع بحجمهم الطبيعي: ' + JSON.stringify(top));
+  const flip = await pg.evaluate(async pid => { const card = () => { const el = [...document.querySelectorAll('.prod-card')].find(c => /فلاش العملة/.test(c.textContent)); return el ? el.innerText.replace(/\s+/g, ' ') : ''; };
+    const before = card(); document.querySelector('#pos-cur [data-pos-cur="syp"]').click(); await new Promise(r => setTimeout(r, 300));
+    const after = card(); openProductDetail(pid); await new Promise(r => setTimeout(r, 200)); const det = (document.querySelector('.pd-prices-row') || {}).innerText || '';
+    return { before, after, det: det.replace(/\s+/g, ' '), cur: invoiceCurrency, pref: GMTFx.disp() }; }, P.id);
+  ok(/101\.00 \$/.test(flip.before) && /14,140 S\.P/.test(flip.after) && /14,140 S\.P/.test(flip.det) && flip.cur === 'syp' && flip.pref === 'syp', 'كبسة S.P ⇒ كرت القطعة وتفاصيلها 14,140 S.P والفاتورة بالليرة: ' + JSON.stringify(flip));
+  const pr = await pg.evaluate(pid => { newInvoice(); addToCartFromDetail(pid); renderPrint(); return { cur: invoiceCurrency, rate: exchangeRate, html: document.documentElement.innerHTML }; }, P.id);
   const prt = await pg.evaluate(() => { const fr = [...document.querySelectorAll('iframe')].map(f => { try { return f.contentDocument.body.innerText; } catch (e) { return ''; } }).join('\n'); const el = document.getElementById('print-area') || document.getElementById('v-print') || document.body; return (el.innerText || '') + '\n' + fr; });
   ok(pr.cur === 'syp' && pr.rate === 140, 'كبسة الليرة ⇒ فاتورة ليرة بسعر الإدارة 140 بلا نافذة');
   ok(/S\.P/.test(prt) && !/الصرف|1\$ ?=|Exchange/i.test(prt.replace(/تعديل سعر الصرف لهالفاتورة/g, '')), 'الفاتورة المعروضة: العملة S.P بس — بلا سعر صرف');

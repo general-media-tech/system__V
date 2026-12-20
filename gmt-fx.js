@@ -284,7 +284,7 @@
   }
   function money(usd, o) {
     o = o || {}; var n = Number(usd) || 0, cur = o.cur || disp();
-    if (cur === 'syp') { var r = state.rate || g.GMT_DEFAULT_RATE || 140, v = o.pid ? sypOf(n, o.pid, r) : Math.round(n * r); return v.toLocaleString('en-US') + ' ل.س'; }
+    if (cur === 'syp') { var r = state.rate || g.GMT_DEFAULT_RATE || 140, v = o.pid ? sypOf(n, o.pid, r) : Math.round(n * r); return v.toLocaleString('en-US') + ' S.P'; }
     return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 2 });
   }
   /* زرّ التبديل: صفحات بتطلبه بـ<span data-fx-toggle></span> (أو GMTFx.toggle(el)) */
@@ -292,7 +292,7 @@
     var c = disp(), B = 'border:0;padding:4px 9px;font:inherit;font-size:11.5px;font-weight:900;cursor:pointer;';
     return '<span style="display:inline-flex;border:1px solid #cbd5e1;border-radius:999px;overflow:hidden;background:#fff;vertical-align:middle" title="عملة العرض (عرض بس — الحساب بالدولار)">' +
       '<button type="button" data-fx-disp="usd" style="' + B + (c === 'usd' ? 'background:#0f1219;color:#fff' : 'background:#fff;color:#0f1219') + '">$</button>' +
-      '<button type="button" data-fx-disp="syp" style="' + B + (c === 'syp' ? 'background:#D5001C;color:#fff' : 'background:#fff;color:#0f1219') + '">ل.س</button></span>';
+      '<button type="button" data-fx-disp="syp" style="' + B + (c === 'syp' ? 'background:#D5001C;color:#fff' : 'background:#fff;color:#0f1219') + '">S.P</button></span>';
   }
   function paintToggle() { [].forEach.call(doc.querySelectorAll('[data-fx-toggle]'), function (el) { el.innerHTML = toggleHTML(); }); }
   doc.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-fx-disp]'); if (b) { e.preventDefault(); setDisp(b.getAttribute('data-fx-disp')); } });
@@ -303,7 +303,7 @@
   var chip = null;
   function paintChip() {
     if (!chip) return;
-    var mv = state.move || {}; chip.innerHTML = '💵 ' + esc(state.rate || '—') + ' ل.س' + (mv.prev != null ? (mv.dir > 0 ? ' <span style="color:#D5001C">▲</span>' : mv.dir < 0 ? ' <span style="color:#166534">▼</span>' : '') : '') + (state.pending ? ' <span data-fx-dot style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#f59e0b;margin-inline-start:4px"></span>' : '');
+    var mv = state.move || {}; chip.innerHTML = '💵 ' + esc(state.rate || '—') + ' S.P' + (mv.prev != null ? (mv.dir > 0 ? ' <span style="color:#D5001C">▲</span>' : mv.dir < 0 ? ' <span style="color:#166534">▼</span>' : '') : '') + (state.pending ? ' <span data-fx-dot style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#f59e0b;margin-inline-start:4px"></span>' : '');
     chip.title = state.pending ? 'سعر مقترح جديد بانتظار قرارك: ' + state.pending.proposed + ' (السوق ' + state.pending.raw + ')' : 'سعر الصرف المعتمد' + (mv.last != null ? ' · آخر سعر سوق ' + mv.last : '') + ' — اكبس للتفاصيل';
   }
   function mountChip() {

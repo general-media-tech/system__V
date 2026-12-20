@@ -21,7 +21,7 @@
   }
   function ep() { return ls('gmt_store_push_ep') || ''; }
   function regd() { return !!ls('gmt_store_reg') && !!ep(); }
-  function money(t, v) { return t === 'percent' ? Math.round(v) + '%' : (Math.round(v * 100) / 100) + '$'; }
+  function money(t, v) { if (t === 'percent') return Math.round(v) + '%'; if (typeof global.gmtMoney === 'function') { try { var _m = global.gmtMoney(v); if (_m) return _m; } catch (_) {} } return (Math.round(v * 100) / 100) + '$'; }   /* (seq 2082) عملة العرض */
   function day(s) { return s ? String(s).slice(0, 10) : ''; }
   var KIND = { welcome: 'هديّة الترحيب', referral: 'مكافأة ترشيح صديق', story: 'مكافأة مشاركة الستوري', gift: 'هديّة من GMT' };
 

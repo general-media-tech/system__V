@@ -309,7 +309,7 @@ window.GMT_PUBLIC = 1;</script>
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
-  <script src="gmt-fx.js?v=20261220a5"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
+  <script src="gmt-fx.js?v=20261220a6"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-packages.js?v=20261212a85"></script>
   <script src="gmt-store-sync.js?v=20261122n" defer></script>
@@ -333,9 +333,9 @@ window.GMT_PUBLIC = 1;</script>
   <script>window.GMT_COMPAT_NOLOAD = true;</script>
   <script src="gmt-compat-kb.js?v=20261208a79"></script>
   <script src="gmt-kit.js?v=20261212a90"></script>
-  <script src="gmt-lists.js?v=20261130a24"></script>   <!-- «📋 قوائمي»: قوائم تجميع المشتريات + مشاركتها برابط #list= -->
+  <script src="gmt-lists.js?v=20261220a1"></script>   <!-- «📋 قوائمي»: قوائم تجميع المشتريات + مشاركتها برابط #list= -->
   <script src="gmt-camfinder.js?v=20261116e"></script>
-  <script src="gmt-studio.js?v=20261116i"></script>   <!-- (TASK-A0522 · المالك seq 744) «🎬 جهّز استوديوك» -->   <!-- (TASK-A0518 · المالك seq 744–745) «🎯 إكسسوارات كاميرتك» -->   <!-- (TASK-A0509) «كمّل طقمك»: ربط كلّ منتج بما يلزمه فعلاً -->   <!-- (seq 221) البحث بالتوافق في المتجر: «هود 18-55» · «غطاء عدسة 85» -->
+  <script src="gmt-studio.js?v=20261220a1"></script>   <!-- (TASK-A0522 · المالك seq 744) «🎬 جهّز استوديوك» -->   <!-- (TASK-A0518 · المالك seq 744–745) «🎯 إكسسوارات كاميرتك» -->   <!-- (TASK-A0509) «كمّل طقمك»: ربط كلّ منتج بما يلزمه فعلاً -->   <!-- (seq 221) البحث بالتوافق في المتجر: «هود 18-55» · «غطاء عدسة 85» -->
   <script src="gmt-shipping-offices.js?v=20261213a109" defer></script>   <!-- (TASK-0361 · seq 637) بنك مكاتب شركات الشحن في اختيار مكان الوصول -->
   <script src="gmt-shop-assistant.js?v=20261010b"></script>
   <script>
@@ -1786,6 +1786,8 @@ function smP(v, pid) { return storeCur() === 'syp' ? sm(v, pid) : CONFIG.CURRENC
 /* (ACC-D14 · المالك seq 2077 «نعم تماماً هي فقط عرض») قاعدة السنت (TASK-0339) **للعرض بس** على سعر المنتج الواحد بالدولار —
    السعر المحفوظ والسلّة والطلب والمجاميع بالسعر الحقيقي (101 ⇐ بينعرض 100.99 وبينحسب 101) */
 function centShow(v) { v = Number(v) || 0; return window.GMTPrice ? Number(GMTPrice.charm(v)) || v : v; }
+/* (seq 2082) للوحدات الخارجيّة بالمتجر (قوائمي · الأستوديو · الكوبونات): مبلغ بعملة العرض */
+window.gmtMoney = function (v) { return storeCur() === 'syp' ? sm(v) : null; };   /* بالدولار: كل وحدة بتضلّ على شكلها */
 function smU(v, pid) { return storeCur() === 'syp' ? sm(v, pid) : CONFIG.CURRENCY + centShow(v).toFixed(2); }
 /* مجموع السلّة بالليرة = مجموع أسعار القطع المجبورة (متل نقطة البيع) */
 function sypCartSub() { return (store.cart || []).reduce((t, i) => t + ((window.GMTFx && GMTFx.sypOf) ? GMTFx.sypOf(parseFloat(i.price || 0), i.inv_id || i.id, storeRate()) : Math.round(parseFloat(i.price || 0) * storeRate())) * (i.qty || 1), 0); }
@@ -4323,7 +4325,9 @@ function _gmtIncompleteNote(){
 /* (seq 2076) تبديل عملة العرض بالمتجر ⇒ إعادة رسم الأسعار والسلّة */
 function paintStoreCur(){ const c = storeCur(); document.querySelectorAll('[data-store-cur]').forEach(b => { const on = b.getAttribute('data-store-cur') === c; b.style.background = on ? (c === 'syp' ? '#D5001C' : '#0f1219') : '#fff'; b.style.color = on ? '#fff' : '#0f1219'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
 document.addEventListener('click', function (e) { const b = e.target.closest && e.target.closest('[data-store-cur]'); if (!b) return; if (window.GMTFx && GMTFx.setDisp) GMTFx.setDisp(b.getAttribute('data-store-cur')); });
-document.addEventListener('gmt-fx-disp', function () { paintStoreCur(); try { renderProducts(); } catch (_) {} try { renderCartItems(); } catch (_) {} try { renderOffers(); } catch (_) {} try { renderPackages(); } catch (_) {} });
+/* (المالك seq 2081 «حتى بالمتجر» — الواجهة كلّها مباشرة) نافذة القطعة المفتوحة بيتبدّل سعرها كمان بلا ما تنسكّر */
+function _pmRepaintPrice(){ try { const el = document.getElementById('product-modal-price'); const m = document.getElementById('product-modal'); if (!el || !m || m.classList.contains('hidden') || !_pmId) return; const prod = (store.products || []).find(p => String(p.id) === String(_pmId)); const v = Number(el.dataset.selectedPrice || el.dataset.basePrice) || 0; if (v > 0) el.textContent = (_pmQty || 1) > 1 ? smP(v * _pmQty) : smU(v, prod && (prod.inv_id || prod.id)); } catch (_) {} }
+document.addEventListener('gmt-fx-disp', function () { paintStoreCur(); _pmRepaintPrice(); try { renderProducts(); } catch (_) {} try { renderCartItems(); } catch (_) {} try { renderOffers(); } catch (_) {} try { renderPackages(); } catch (_) {} });
 document.addEventListener('gmt-fx-change', function () { if (storeCur() === 'syp') { try { renderProducts(); renderCartItems(); } catch (_) {} } });
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintStoreCur); else setTimeout(paintStoreCur, 0);
 function renderAll(){
@@ -4440,7 +4444,7 @@ window.gmtNoResultHelp=function(box,q){
 </script>
 <script src="gmt-store-onboard.js?v=20261203b89"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
 <script src="gmt-store-ref.js?v=20261203b93"></script>   <!-- (seq B1326 · STO-D04/D06) «رشّح لصديق» -->
-<script src="gmt-store-account.js?v=20261203b94"></script>   <!-- (seq B1328 · STO-D10/D12) «حسابي» + «شارك ستوري» -->
+<script src="gmt-store-account.js?v=20261220a1"></script>   <!-- (seq B1328 · STO-D10/D12) «حسابي» + «شارك ستوري» -->
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

@@ -2307,7 +2307,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
-  <script src="gmt-fx.js?v=20261220a5"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
+  <script src="gmt-fx.js?v=20261220a6"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-packages.js?v=20261212a85" defer></script>
   <script src="gmt-browser.js?v=20261128a3" defer></script>
@@ -6009,7 +6009,7 @@ document.addEventListener('gmt-fx-disp', function () { try { renderAll(); } catc
 /* (ACC-D14) سعر المستهلك حسب عملة العرض: بالليرة = سعر المنتج المجبور حسب وحدته (gmt_product_syp) */
 function invPriceTxt(p, sep) {
   const v = Number(p && p.price) || 0; if (!(v > 0)) return '—';
-  if (window.GMTFx && GMTFx.disp && GMTFx.disp() === 'syp') return GMTFx.sypOf(v, p.id).toLocaleString('en-US') + ' ل.س';
+  if (window.GMTFx && GMTFx.disp && GMTFx.disp() === 'syp') return GMTFx.sypOf(v, p.id).toLocaleString('en-US') + ' S.P';
   return '$' + (sep || '') + formatNum(v);
 }
 function renderTable() {

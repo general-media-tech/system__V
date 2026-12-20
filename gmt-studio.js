@@ -119,6 +119,9 @@
     });
     document.body.appendChild(m); return m;
   }
+  /* (seq 2082) بالمتجر: نفس عملة العرض $ / S.P · وبيرسم من جديد لما تتبدّل وهو مفتوح */
+  function sMoney(v) { if (typeof g.gmtMoney === 'function') { try { var _m = g.gmtMoney(v); if (_m) return _m; } catch (_) {} } return '$' + (Number(v) || 0).toFixed(2); }
+  document.addEventListener('gmt-fx-disp', function () { try { var m = document.getElementById('gst'); if (m && m.offsetParent !== null) render(); } catch (_) {} });
   function render() {
     var body = el().querySelector('[data-body]'), h = '';
     h += '<div class="lbl">١ · نوع الاستوديو</div><div class="types">' + Object.keys(TYPES).map(function (k) { return '<button type="button" class="ty' + (V.type === k ? ' on' : '') + '" data-act="type" data-v="' + k + '"><b>' + TYPES[k].icon + '</b>' + esc(TYPES[k].name) + '</button>'; }).join('') + '</div>';
@@ -130,10 +133,10 @@
       else {
         h += k.items.map(function (it) {
           var img = (it.p.images || [])[0] || '';
-          return '<div class="row">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : '') + '<div class="t"><div class="s">' + esc(it.label) + (it.qty > 1 ? ' × ' + it.qty : '') + '</div><div class="n" data-act="open" data-v="' + esc(it.p.id) + '">' + esc(it.p.short_name || it.p.name) + '</div><div class="p">$' + (price(it.p) * it.qty).toFixed(2) + '</div></div>' +
+          return '<div class="row">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : '') + '<div class="t"><div class="s">' + esc(it.label) + (it.qty > 1 ? ' × ' + it.qty : '') + '</div><div class="n" data-act="open" data-v="' + esc(it.p.id) + '">' + esc(it.p.short_name || it.p.name) + '</div><div class="p">' + sMoney(price(it.p) * it.qty) + '</div></div>' +
             (it.n > 1 ? '<button type="button" class="sw" data-act="swap" data-v="' + esc(it.slot) + '">بدّل</button>' : '') + '</div>';
         }).join('');
-        h += '<div class="tot"><span>المجموع</span><span>$' + k.total.toFixed(2) + '</span></div>';
+        h += '<div class="tot"><span>المجموع</span><span>' + sMoney(k.total) + '</span></div>';
         h += '<div class="acts"><button type="button" class="a1" data-act="cart">أضف الكلّ للسلّة</button><button type="button" class="a2" data-act="list">📋 احفظه قائمة</button></div>';
         h += '<div class="acts"><button type="button" class="a2" data-act="share">مشاركة الطقم</button></div>';
         h += '<div class="note">الأسعار أسعار المتجر الحالية · «بدّل» لاختيار قطعة غيرها · تحتاج مساعدة؟ تواصل معنا على واتساب.</div>';

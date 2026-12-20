@@ -1252,7 +1252,7 @@ window.GMT_FEATURES = [
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
-<script src="gmt-fx.js?v=20261220a5"></script><!-- (ACC-D14) سعر الصرف المركزي -->
+<script src="gmt-fx.js?v=20261220a6"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-prodmoves.js?v=20261212a99" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
@@ -1629,6 +1629,10 @@ window.GMT_FEATURES = [
         <button class="cat-pill on" onclick="setCat('all',this)"><span class="cn">الكل</span></button>
       </div>
 
+      <div id="pos-cur" role="group" aria-label="عملة الأسعار" style="display:flex;gap:0;margin:6px 0 10px;border:2px solid #D5001C;border-radius:14px;overflow:hidden;max-width:360px;">
+        <button type="button" data-pos-cur="usd" onclick="posSetCur('usd')" style="flex:1;min-height:48px;border:0;font-size:18px;font-weight:900;font-family:inherit;cursor:pointer;background:#D5001C;color:#fff;">$ دولار</button>
+        <button type="button" data-pos-cur="syp" onclick="posSetCur('syp')" style="flex:1;min-height:48px;border:0;font-size:18px;font-weight:900;font-family:inherit;cursor:pointer;background:#fff;color:#0f172a;">S.P ليرة</button>
+      </div>
       <div class="sec-label" id="prodsLabel">جارٍ التحميل...</div>
       <div class="products-grid" id="prodsGrid"></div>
     </div>
@@ -1847,10 +1851,10 @@ window.GMT_FEATURES = [
         <div class="card-body">
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <!-- (seq 2076) زرّ تغيير العملة كبير وواضح — كبسة وحدة بتبدّل (بسعر الإدارة المعتمد)، وتعديل السعر من الرابط تحت -->
-            <button type="button" id="checkout-btn-usd" class="sale-type-btn active" onclick="quickCurrency('usd')" style="min-height:58px;font-size:17px;font-weight:900" data-hint="الفاتورة بالدولار">
+            <button type="button" id="checkout-btn-usd" class="sale-type-btn active" onclick="quickCurrency('usd')" data-hint="الفاتورة بالدولار">
               <span dir="ltr" style="font-size:22px">$</span> دولار
             </button>
-            <button type="button" id="checkout-btn-syp" class="sale-type-btn" onclick="quickCurrency('syp')" style="min-height:58px;font-size:17px;font-weight:900" data-hint="الفاتورة بالليرة السورية — بسعر الإدارة المعتمد">
+            <button type="button" id="checkout-btn-syp" class="sale-type-btn" onclick="quickCurrency('syp')" data-hint="الفاتورة بالليرة السورية — بسعر الإدارة المعتمد">
               <span dir="ltr" style="font-size:18px">S.P</span> ليرة سورية
             </button>
           </div>
@@ -4057,7 +4061,34 @@ function quickCurrency(cur) {
   updateCurrencyUI();
   try { renderPrint(); } catch (_) {}
   try { if (typeof renderCart === 'function') renderCart(); } catch (_) {}
+  try { renderProds(); } catch (_) {}
+  try { posRefreshDetail(); } catch (_) {}
+  paintPosCur();
 }
+/* (المالك seq 2079–2080) «بدي الأسعار اللي بتنعرض للكاشير لما يطّلع على سعر قطعة … تتغيّر الواجهة كلّها مباشرة»:
+   زرّ $ | S.P كبير فوق المنتجات ⇒ أسعار القطع (المستهلك والجملة) وتفاصيل القطعة والسلّة والمجموع وعملة الفاتورة كلّها بتقلب بكبسة.
+   الليرة = سعر الإدارة × الدولار مجبور لكلّ منتج على وحدته (نفس المتجر وإعادة التسعير). الاختيار بيتذكّر لكلّ مستخدم. */
+/* عند الفتح: عملة الواجهة المحفوظة للكاشير + تحديث سعر الإدارة لما ينجلب */
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => { try { if (posDispCur() === 'syp' && invoiceCurrency !== 'syp' && !Object.keys(cart || {}).length) quickCurrency('syp'); else paintPosCur(); } catch (_) {} }, 400));
+document.addEventListener('gmt-fx-change', () => { try { if (invoiceCurrency === 'syp' && !Object.keys(cart || {}).length) quickCurrency('syp'); } catch (_) {} });
+function posDispCur() { try { return (window.GMTFx && GMTFx.disp && GMTFx.disp() === 'syp') ? 'syp' : 'usd'; } catch (_) { return 'usd'; } }
+function posSetCur(cur) { cur = cur === 'syp' ? 'syp' : 'usd'; try { window.GMTFx && GMTFx.setDisp && GMTFx.setDisp(cur); } catch (_) {} quickCurrency(cur); }
+function paintPosCur() {
+  document.querySelectorAll('[data-pos-cur]').forEach(b => {
+    const on = b.getAttribute('data-pos-cur') === invoiceCurrency;
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.style.background = on ? '#D5001C' : '#fff'; b.style.color = on ? '#fff' : '#0f172a';
+  });
+}
+function posPriceTxt(usd, pid) {
+  usd = Number(usd) || 0;
+  if (invoiceCurrency === 'syp') {
+    let v; try { v = (window.GMTFx && GMTFx.sypOf) ? GMTFx.sypOf(usd, pid, exchangeRate) : Math.round(usd * exchangeRate); } catch (_) { v = Math.round(usd * exchangeRate); }
+    return v.toLocaleString('en-US') + ' <span class="unit">S.P</span>';
+  }
+  return usd.toFixed(2) + ' <span class="unit">$</span>';
+}
+function posRefreshDetail() { const m = document.querySelector('.pd-prices-row'); if (m && window._pdOpenId != null && typeof openProductDetail === 'function') openProductDetail(window._pdOpenId); }
 function openCurrencyModal() {
   // sync UI to current state
   document.getElementById('btn-curr-usd').classList.toggle('active', invoiceCurrency === 'usd');
@@ -7845,8 +7876,9 @@ function newInvoice() {
   { const _md = document.getElementById('haleb-manual-discount'); if (_md) _md.value = ''; }   // الخصم اليدوي لا يبقى للفاتورة التالية (M2)
   saleType = 'نقدي';
   _cashShip = false; try { _applyShipUi(); } catch (_) {}   // POS-D08b
-  invoiceCurrency = 'usd';
-  exchangeRate    = (window.GMT_DEFAULT_RATE||140);
+  /* (seq 2079–2080) عملة الواجهة يلي اختارها الكاشير بتضلّ للفاتورة الجديدة — الواجهة كلّها بنفس العملة */
+  invoiceCurrency = posDispCur();
+  exchangeRate    = (window.GMTFx && GMTFx.rate) ? GMTFx.rate() : (window.GMT_DEFAULT_RATE||140);
 
   // ── إعادة ضبط الكوبون ──
   _activeCoupon = null;
@@ -8062,7 +8094,7 @@ function renderProds() {
         <div class="prod-name" style="color:#92400e;font-weight:900;">${escH(p.name)}</div>
         ${p._offer_desc ? `<div style="font-size:9px;color:#5b6472;font-weight:600;line-height:1.4;margin-bottom:3px;">${escH(p._offer_desc.substring(0,60))}</div>` : ''}
         <div class="prod-price" style="color:#b45309;">
-          ${retail > 0 ? retail.toFixed(2) + ' <span class="unit">$</span>' : ''}
+          ${retail > 0 ? posPriceTxt(retail, p.id) : ''}
         </div>
         ${p._offer_type==='bundle' && p._offer_items?.length
           ? `<div style="font-size:9px;color:#5b6472;margin-top:2px;">${p._offer_items.length} منتجات</div>`
@@ -8086,9 +8118,9 @@ function renderProds() {
         : `<div class="prod-icon-ph"><span class="ph-cam"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><small>مكان الصورة</small></span></div>`}
       <div class="prod-name">${escH(p.name)}</div>
       <div class="prod-price">
-        ${retail > 0 ? retail.toFixed(2) + ' <span class="unit">$</span>' : '<span class="unit">بدون سعر</span>'}
+        ${retail > 0 ? posPriceTxt(retail, p.id) : '<span class="unit">بدون سعر</span>'}
       </div>
-      ${wholesale > 0 ? `<div class="prod-ws-tag">جملة: ${wholesale.toFixed(2)}$</div>` : ''}
+      ${wholesale > 0 ? `<div class="prod-ws-tag">جملة: ${posPriceTxt(wholesale, p.id).replace(/<[^>]+>/g, '')}</div>` : ''}
       ${addBtn}
     </div>`;
   });
@@ -10621,6 +10653,7 @@ function posOfferBodyHTML(p) {
 function openProductDetail(id) {
   const p = allProducts.find(x => x.id === id || String(x.id) === String(id));
   if (!p) { showToast('هالمنتج مو بالقائمة المحمّلة حالياً — حدّث الصفحة أو ابحث عنه', 'inf'); return; }   /* (P10 · seq A1229) ما في رجوع صامت */
+  window._pdOpenId = p.id;   /* (seq 2080) لإعادة رسم أسعار التفاصيل عند تبديل العملة */
   setTimeout(() => { const gw = document.querySelector('#pd-content [data-gal-wrap]'); if (gw && window.GMTGallery) (GMTGallery.inline || GMTGallery.badge)(gw, Object.assign({}, p, { image_url: imgSrc(p) || p.image_url }), p.name); }, 0);   // (TASK-0208) التقليب داخل الصورة   // (TASK-0197) «🖼️ N صور»
   const qty       = Number(p[branch.key]) || 0;
   const totalQty  = getTotalStock(p);
@@ -10670,11 +10703,11 @@ function openProductDetail(id) {
       <div class="pd-prices-row">
         <div class="pd-price-box retail">
           <div class="pb-label">سعر المستهلك</div>
-          <div class="pb-val">${retail > 0 ? '$ ' + retail.toFixed(2) : '—'}</div>
+          <div class="pb-val">${retail > 0 ? posPriceTxt(retail, p.id) : '—'}</div>
         </div>
         <div class="pd-price-box wholesale">
           <div class="pb-label">سعر الجملة</div>
-          <div class="pb-val">${wholesale > 0 ? '$ ' + wholesale.toFixed(2) : '—'}</div>
+          <div class="pb-val">${wholesale > 0 ? posPriceTxt(wholesale, p.id) : '—'}</div>
         </div>
       </div>
 
