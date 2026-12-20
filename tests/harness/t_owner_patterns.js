@@ -254,7 +254,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   const all = [].concat.apply([], cj.tools.map(t => t.items)), open = all.filter(i => ['pending', 'studied', 'partial'].includes(i.status)).length, dl = all.filter(i => i.delegable);
   ok(!/def study_spec/.test(b) && /DELEG_CAP = 0\.6/.test(b) && /def cap_delegation/.test(b) && dl.length <= open * 0.6 && !dl.some(i => i.spec && i.spec.study), 'P50: الخارجي بينفّذ بس — ' + dl.length + ' من ' + open + ' مفتوح (سقف بالوزن · B1704) ولا دراسة بالتفويض (B1694)');
   const R = fs.existsSync(path.join(ROOT, 'docs/studies/README.md')) ? fs.readFileSync(path.join(ROOT, 'docs/studies/README.md'), 'utf8') : '', q = all.filter(i => i.study_queue);
-  ok(q.length && cj.kpi.study_queue === q.length && /## الجلسة A/.test(R) && /## الجلسة B/.test(R) && q.every(i => R.includes(i.id)), 'P50ب: 📝 طابور الدراسة للجلسات A/B/C بـdocs/studies/README.md (' + q.length + ' بند)');
+  ok(cj.kpi.study_queue === q.length &&   /* (٢٠ ك١ — أمر المالك «ما بدي شي ينتظر دراسة الجلسات») الطابور ممكن يكون فاضي (٠ بند = الهدف) */ /## الجلسة A/.test(R) && /## الجلسة B/.test(R) && q.every(i => R.includes(i.id)), 'P50ب: 📝 طابور الدراسة للجلسات A/B/C بـdocs/studies/README.md (' + q.length + ' بند)');
   ok(/data-ccs-kinds/.test(x) && /ناطر دراسة بالجلسات/.test(x) && !/📝 بند دراسة/.test(x), 'P50ج: المركز بيفرّق «💻 جاهز للتنفيذ» عن «📝 ناطر دراسة بالجلسات» · ولا دراسة بالحزمة'); }
 
 /* ── P51 (B1712 «خطأ كارثي: فاتورة النقل — بعد التعديل ما طلعت الفروع») كلّ مسار بيفتح نافذة النقل بيعبّي القائمتين بالدالّة الموحّدة */
