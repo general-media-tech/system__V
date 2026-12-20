@@ -103,7 +103,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <link rel="stylesheet" href="gmt-layout.css?v=20261215b159"><!-- (SH-D09 · ORD-D08b) مكوّن تخطيط اللابتوب -->
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="gmt-tools.js?v=20261208b101"></script>
+<script src="gmt-tools.js?v=20261220b1"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261209b105"></script>
 <style>/* (TASK-B0509) على الهاتف: الأدوات الأقلّ استعمالاً خلف «المزيد من الأدوات» */@media (max-width:1023px){#ord-tools:not(.ord-open) .ord-x{display:none!important}}/* (seq B1047 «زرّ المزيد من الأدوات على الكمبيوتر ما عم يغيّر شي») lg:hidden غير موجود في CSS المبنيّ ⇒ الزرّ ظهر على الكمبيوتر بلا عمل (الأدوات كلّها ظاهرة هناك) */@media (min-width:1024px){#ord-more-btn{display:none!important}}/* صيد النمط: أصنافٌ مستعملة هنا وغير موجودة في lib/tailwind.css المبنيّ ⇒ النوافذ لا تأخذ عرضها المقصود على الكمبيوتر */@media (min-width:640px){.sm\:max-w-md{max-width:28rem}.sm\:rounded-3xl{border-radius:1.5rem}.sm\:w-\[420px\]{width:420px}.sm\:w-\[460px\]{width:460px}}@media (min-width:768px){.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (min-width:1024px){.lg\:hidden{display:none!important}}</style>
@@ -133,7 +133,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
-<script src="gmt-fx.js?v=20261220a9"></script><!-- (ACC-D14) سعر الصرف المركزي -->
+<script src="gmt-fx.js?v=20261220b2"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
 <script src="gmt-bidi.js?v=20261007z"></script>
@@ -676,7 +676,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                  (كي لا تتضارب مع فاتورة نقطة البيع والمحاسبة). ظاهرة وقابلة للتعديل
                  والتصفير — لا زيادة خفيّة على الزبون. -->
             <div class="rounded-xl border border-amber-100 bg-amber-50/60 p-3">
-                <label class="block text-[11px] font-black text-amber-700 mb-1.5">🛡️ رسم الأوردر — احتياط مرتجعات (2$ · و1$ تحت 20$)</label>
+                <label class="block text-[11px] font-black text-amber-700 mb-1.5">🛡️ رسم الأوردر — احتياط مرتجعات (2$ · 1$ تحت 20$ · 5$ فوق 500$)</label>
                 <div class="flex gap-2 items-center">
                     <input id="in-ship-fee" type="text" inputmode="numeric" data-amt="int" autocomplete="off" value="0"
                            oninput="onShipFeeInput()" class="flex-1 p-3 bg-white text-amber-800 rounded-lg text-sm font-black border border-amber-200">
@@ -9440,7 +9440,8 @@ function suggestShippingFee(price, qty) {
     if (p <= 0) return 0;                         // استثناء ①
     /* (ACC-D14 · seq 2056 + 2073) قرار المالك: رسم ثابت = احتياط مرتجعات (مو أجار شحن) —
        2$ لكلّ أوردر، و1$ إذا قيمته أقل من 20$ (20$ بالضبط ⇐ 2$). بيحلّ محلّ جدول 1–5$ القديم. */
-    return p < 20 ? 1 : 2;
+    /* seq 2108: فوق 500$ ⇒ 5$ (500 بالضبط ⇒ 2$) */
+    return p < 20 ? 1 : p > 500 ? 5 : 2;
 }
 window.suggestShippingFee = suggestShippingFee;
 

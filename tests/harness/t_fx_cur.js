@@ -21,7 +21,7 @@ const GUEST = `try{ if(!sessionStorage.__g){sessionStorage.__g=1; localStorage.r
   ok(await sp.evaluate(() => /14,140 S\.P/.test(document.body.innerText) && !/\$\s?100\.99/.test(document.body.innerText)), 'كبسة S.P ⇒ «14,140 S.P» (101×140 مجبور لأقرب 10 حسب المنتج)');
   const lm = await sp.evaluate(() => ({ g: window.gmtMoney ? window.gmtMoney(101) : '', l: (() => { try { GMTLists.open(); return document.getElementById('gls').innerText; } catch (e) { return 'ERR ' + e.message; } })() }));
   await sp.evaluate(() => { try { GMTLists.close(); } catch (_) {} });
-  ok(lm.g === '14,140 S.P' && !/\$/.test(lm.l), '«قوائمي» والأستوديو والكوبونات بنفس العملة (gmtMoney 101 ⇒ 14,140 S.P): ' + JSON.stringify(lm.g));
+  ok(String(lm.g).replace(/[\u2066\u2069]/g, '') === '14,140 S.P' && !/\$/.test(lm.l), '«قوائمي» والأستوديو والكوبونات بنفس العملة (gmtMoney 101 ⇒ 14,140 S.P): ' + JSON.stringify(lm.g));
   for (let k = 0; k < 2; k++) await sp.evaluate(() => { openProductModal('s_fx'); productModalAddToCart(); try { closeModal('product-modal'); } catch (e) {} }); await sp.waitForTimeout(500);
   await sp.evaluate(() => { try { renderCartItems(); } catch (e) {} });
   const cart = await sp.evaluate(() => ({ sub: (document.getElementById('cart-subtotal-display') || {}).textContent || '', tot: (document.getElementById('cart-total-display') || document.getElementById('cart-total') || {}).textContent || '' }));

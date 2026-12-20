@@ -260,7 +260,7 @@
      يريد بضغطةٍ طويلة (هاتف) أو كبسةٍ يمنى (كمبيوتر). */
   var QUICK_DEFAULT = {
     /* (2026-10-04 م) كما في نموذجك المعتمد حرفياً — «كل أدواتك» */
-    admin: ['pos.html', 'inventory.html', 'orders.html', 'admin_pos.html', 'الإدارة.html', 'store.html', 'track_order.html', 'inventory.html?check=no_price'],   /* (TASK-B0509) + الإدارة */   /* (المالك seq 262) «أداة التسعير على الواجهة الرئيسية» */
+    admin: ['pos.html', 'inventory.html', 'orders.html', 'admin_pos.html', 'الإدارة.html', 'store.html', 'track_order.html', 'inventory.html?check=no_price', 'admin_pos.html?tab=customers'],   /* (المالك seq 2102) «ما لقيت زرّ العملاء — ثبّته لي بالواجهة» */   /* (TASK-B0509) + الإدارة */   /* (المالك seq 262) «أداة التسعير على الواجهة الرئيسية» */
     staff: ['pos.html', 'inventory.html', 'orders.html', 'sales_log.html', 'track_order.html', 'guarantee.html']
   };
 

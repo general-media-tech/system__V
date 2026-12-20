@@ -66,7 +66,9 @@
     if (a === 'story') return story();
     if (a === 'back') return open();
     if (a === 'img') return shareImage(b);
-    if (a === 'insta') { var u = 'https://instagram.com/' + encodeURIComponent((_me && _me.story && _me.story.handle) || ''); if (global.GMTOpenExt) global.GMTOpenExt(u); else global.open(u, '_blank'); return; }
+    if (a === 'insta' || a === 'insta-cam') return instaCamera();
+    if (a === 'insta-page') { var u = 'https://instagram.com/' + encodeURIComponent(_pubHandle || (_me && _me.story && _me.story.handle) || ''); if (global.GMTOpenExt) global.GMTOpenExt(u); else global.open(u, '_blank'); return; }
+    if (a === 'copy-tag') return copyTag();
     if (a === 'claim') return claim(b);
   }
   function useCoupon(code) {
@@ -132,12 +134,48 @@
   }
 
   /* ── الستوري ── */
+  /* (STO-D16a · المالك seq 2103 «لازم تفتح عنده تعليمات كيف نشارك ستوري ورابط صفحتنا مباشرة مع الكاميرا ومع تاغ لنا») الزائر بلا حساب
+     بيشوف التعليمات والمكافأة فوراً (gmt_story_public — بلا بيانات زبائن) · زرّ كاميرا الستوري · نسخ التاغ · وبعدها «سجّل بالاسم ورقم الهاتف» */
+  var _pubHandle = '';
+  function pub() {
+    return rpc('gmt_story_public', {}).then(function (r) { return r && typeof r === 'object' ? r : { err: true }; });
+  }
+  function instaCamera() {
+    var h = _pubHandle || (_me && _me.story && _me.story.handle) || '';
+    var mobile = /Android|iPhone|iPad/i.test((global.navigator && global.navigator.userAgent) || '');
+    var web = 'https://instagram.com/' + (h ? encodeURIComponent(h) : '');
+    if (!mobile) { if (global.GMTOpenExt) global.GMTOpenExt('https://instagram.com/'); else global.open('https://instagram.com/', '_blank'); return; }
+    var left = false, onHide = function () { left = true; };
+    doc.addEventListener('visibilitychange', onHide, { once: true });
+    global.location.href = 'instagram://story-camera';
+    setTimeout(function () { doc.removeEventListener('visibilitychange', onHide); if (!left && !doc.hidden) { if (global.GMTOpenExt) global.GMTOpenExt(web); else global.open(web, '_blank'); } }, 1200);
+  }
+  function copyTag() {
+    var h = _pubHandle || (_me && _me.story && _me.story.handle) || ''; if (!h) return;
+    var t = '@' + h;
+    try { if (global.navigator.clipboard && global.navigator.clipboard.writeText) { global.navigator.clipboard.writeText(t).then(function () { toast('تم نسخ ' + t, 'success'); }, function () { toast(t, 'success'); }); return; } } catch (_) {}
+    toast(t, 'success');
+  }
   function story() {
     if (!regd()) {
       _after = 'story';
-      sheet('store-story', '<h3>شارك ستوري واحصل على كوبون</h3><p class="ac-sub">سجّل حسابك وفعّل الإشعارات أوّلاً، ليصل الكوبون إلى حسابك.</p>' +
-        '<button type="button" class="ac-b w" data-ac="reg"><i class="ph ph-user-plus"></i> تسجيل</button>');
-      return Promise.resolve();
+      sheet('store-story', '<h3>شارك ستوري</h3><p class="ac-sub" data-ac-guest>جارٍ التحميل…</p>');
+      return pub().then(function (p) {
+        if (!_box) return;
+        if (p.err) { sheet('store-story', '<h3>شارك ستوري</h3><p class="ac-sub">تعذّر التحميل — أعد المحاولة.</p><button type="button" class="ac-b g w" data-ac="story">إعادة المحاولة</button>'); return; }
+        if (!p.on || !p.handle) { sheet('store-story', '<h3>شارك ستوري</h3><p class="ac-sub">العرض غير متاح حالياً.</p><button type="button" class="ac-b g w" data-ac="close">إغلاق</button>'); return; }
+        _pubHandle = String(p.handle); var h = esc(_pubHandle);
+        sheet('store-story', '<h3>شارك ستوري واحصل على ' + esc(money(p.discount_type, Number(p.discount_value))) + '</h3>' +
+          '<p class="ac-sub">شاركنا تجربتك مع منتجاتنا على ستوري إنستغرام، ونضيف لك كوبون خصم.</p>' +
+          '<div class="ac-st" data-ac-step="photo"><b class="n">1</b><div>صوّر المنتج الذي استلمته منّا (صورة أو فيديو قصير).</div></div>' +
+          '<div class="ac-st" data-ac-step="post"><b class="n">2</b><div>انشره على ستوري حسابك، واكتب رأيك فيه، واذكر حسابنا <b dir="ltr">@' + h + '</b> بالإشارة (منشن).' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' +
+            '<button type="button" class="ac-b" data-ac="insta-cam"><i class="ph ph-camera"></i> افتح كاميرا الستوري</button>' +
+            '<button type="button" class="ac-b g" data-ac="insta-page"><i class="ph ph-instagram-logo"></i> صفحتنا على إنستغرام</button>' +
+            '<button type="button" class="ac-b g" data-ac="copy-tag"><i class="ph ph-copy"></i> نسخ @' + h + '</button></div></div></div>' +
+          '<div class="ac-st" data-ac-step="reg"><b class="n">3</b><div style="flex:1">بعد نشر الستوري، ادخل إلى المتجر وسجّل بالاسم ورقم الهاتف وفعّل الإشعارات؛ يصلك الكوبون بإشعار ويظهر في حسابك بعد مراجعة الستوري.' +
+            '<button type="button" class="ac-b w" style="margin-top:8px" data-ac="reg"><i class="ph ph-user-plus"></i> سجّل بالاسم ورقم الهاتف</button></div></div>');
+      });
     }
     var go = _me && _me.ok ? Promise.resolve(_me) : load();
     sheet('store-story', '<h3>شارك ستوري</h3><p class="ac-sub">جارٍ التحميل…</p>');

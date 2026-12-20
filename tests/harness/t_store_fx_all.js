@@ -46,7 +46,14 @@ const GUEST = `try{ if(!sessionStorage.__g){sessionStorage.__g=1; localStorage.c
 
   const misc = await pg.evaluate(() => ({ del: (() => { try { return (typeof sm === 'function') ? sm(1) : ''; } catch (e) { return 'ERR'; } })(),
     pk: (typeof _pkgMoney === 'function') ? _pkgMoney(300) : '', money: window.gmtMoney ? window.gmtMoney(300) : '' }));
-  ok(/S\.P$/.test(misc.del) && /S\.P/.test(misc.pk) && misc.money === '42,000 S.P', 'sm / _pkgMoney / gmtMoney بالليرة: ' + JSON.stringify(misc));
+  ok(/S\.P\u2069?$/.test(misc.del) && /S\.P/.test(misc.pk) && String(misc.money).replace(/[\u2066\u2069]/g, '') === '42,000 S.P', 'sm / _pkgMoney / gmtMoney بالليرة: ' + JSON.stringify(misc));
+
+  /* (seq 2105 «الأرقام معكوسة وS.P بدل 60,450 S.P») بصفحة RTL: الرقم لازم يكون يسار «S.P» بصرياً (60,450 S.P) */
+  const vis = await pg.evaluate(() => { const el = [...document.querySelectorAll('[data-pkg] *')].find(e => !e.children.length && /\d\s?S\.P/.test(e.textContent));
+    if (!el) return null; const tn = [...el.childNodes].find(n => n.nodeType === 3 && /S\.P/.test(n.textContent)); if (!tn) return null; const t = tn.textContent; const i = t.indexOf('S.P'), d = t.search(/\d/);
+    const r1 = document.createRange(); r1.setStart(tn, d); r1.setEnd(tn, i); const r2 = document.createRange(); r2.setStart(tn, i); r2.setEnd(tn, i + 3);
+    return { numLeft: Math.round(r1.getBoundingClientRect().left), spLeft: Math.round(r2.getBoundingClientRect().left) }; });
+  ok(vis && vis.numLeft < vis.spLeft, 'الرقم يسار «S.P» بصرياً (60,450 S.P مو S.P 60,450): ' + JSON.stringify(vis));
 
   console.log('— ③ رجعة $');
   await pg.evaluate(() => document.querySelector('#store-cur-bar [data-store-cur="usd"]').click()); await pg.waitForTimeout(800);
