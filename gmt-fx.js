@@ -111,7 +111,7 @@
   function connTxt(r) {
     if (!r) return '<b style="color:#b45309">ما صار جلب بعد — بانتظار مفتاح الـAPI</b>';
     var S = { ok: ['#166534', '✅ متّصل'], same: ['#166534', '✅ متّصل (السعر ما تغيّر)'], running: ['#b45309', '⏳ عم يجلب'], no_key: ['#b45309', '🔑 بانتظار مفتاح الـAPI'], no_config: ['#b45309', '🔧 بانتظار إعداد رابط الـAPI'], invalid: ['#D5001C', '⚠️ قيمة غير منطقية'], error: ['#D5001C', '❌ فشل'] }[r.status] || ['#64748b', r.status];
-    return '<b style="color:' + S[0] + '">' + S[1] + '</b> · آخر محاولة ' + esc(when(r.finished_at || r.started_at)) + (r.slot === 'test' ? ' (اختبار)' : '') + (r.message && r.status !== 'ok' ? ' — ' + esc(String(r.message).slice(0, 120)) : '');
+    return '<b style="color:' + S[0] + '">' + S[1] + '</b> · آخر محاولة ' + esc(when(r.finished_at || r.started_at)) + (String(r.slot || '').indexOf('test') === 0 ? ' (اختبار)' : '') + (r.message && r.status !== 'ok' ? ' — ' + esc(String(r.message).slice(0, 120)) : '');
   }
   var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   function settingsHTML(c) {
@@ -178,9 +178,10 @@
       '<div style="font-size:11px;color:#64748b;margin-top:6px">اعتمده ' + esc(state.by || '—') + ' · ' + esc(when(state.at)) + ' · المزامنة القادمة: <b data-fx-next>' + esc(nextSync(c)) + '</b> · المصدر: SP-Today — <span data-fx-conn>' + connTxt(sync) + '</span></div>' +
       (p ? '<div data-fx-pending style="margin-top:10px;padding:10px;border:2px solid #f59e0b;background:#fffbeb;border-radius:12px">' +
           '<div style="font-weight:900">🔔 سعر جديد مقترح بانتظار قرارك</div>' +
-          '<div style="font-size:13px;margin-top:4px">سعر السوق: <b>' + esc(p.raw) + '</b>' + (p.raw_buy || p.raw_sell ? ' (شراء ' + esc(p.raw_buy || '—') + ' · مبيع ' + esc(p.raw_sell || '—') + ')' : '') +
+          '<div style="font-size:13px;margin-top:4px">سعر السوق: <b>' + esc(p.raw) + '</b>' + (p.raw_buy || p.raw_sell ? ' (شراء ' + esc(p.raw_buy != null ? scale(p.raw_buy) : '—') + ' · مبيع ' + esc(p.raw_sell != null ? scale(p.raw_sell) : '—') + ')' : '') +
           ' ⇐ المقترح: <b style="font-size:16px">' + esc(p.proposed) + '</b> بدل المعتمد <b>' + esc(state.rate) + '</b></div>' +
           '<div style="font-size:11px;color:#64748b">المصدر: ' + esc(p.source === 'sp-today' ? 'SP-Today' : 'إدخال يدوي') + ' · ' + esc(when(p.fetched_at)) + '</div>' +
+          adviceHTML(p) +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' +
             '<button type="button" data-fx-approve="' + p.id + '" style="flex:1;min-height:40px;border:0;border-radius:10px;background:#D5001C;color:#fff;font-weight:900;font-family:inherit;cursor:pointer">✅ اعتمد ' + esc(p.proposed) + ' وحدّث الأسعار</button>' +
             '<button type="button" data-fx-keep="' + p.id + '" style="min-height:40px;border:1px solid #0f1219;border-radius:10px;background:#fff;font-weight:900;font-family:inherit;cursor:pointer;padding:0 10px">⏸️ أبقِ ' + esc(state.rate) + '</button>' +
@@ -316,6 +317,51 @@
     var up = vals[vals.length - 1] >= vals[0];
     return '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><polyline fill="none" stroke="' + (up ? '#D5001C' : '#166534') + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="' + pts + '"/></svg>';
   }
+  /* (seq 2085) مستشار القرار: لمّا يجي سعر مقترح — شو عم يصير بالسوق (صعود/نزول/تذبذب، أعلى/أدنى الأسبوع، فرق الشراء والمبيع)
+     وشو بيصير لو اعتمدت أو أبقيت · التوصية رأي بس — القرار للمالك دايماً (ما في شي بينعتمد لحاله) */
+  function scale(v) { v = Number(v); return isFinite(v) && v > 1000 ? v / 100 : v; }
+  function advise(p, rows, rate) {
+    if (!p) return null;
+    var cur = Number(rate) || 0, raw = Number(p.raw), prop = Number(p.proposed);
+    var reads = (rows || []).filter(function (x) { return x.raw != null && x.status !== 'error'; });
+    var r2 = function (n) { return Math.round(n * 100) / 100; };
+    var gap = cur ? r2((raw - cur) / cur * 100) : 0, chg = cur ? r2((prop - cur) / cur * 100) : 0;
+    var vals = reads.slice(0, 6).map(function (x) { return Number(x.raw); }), dirs = [];
+    for (var i = 0; i + 1 < vals.length; i++) dirs.push(vals[i] > vals[i + 1] ? 1 : vals[i] < vals[i + 1] ? -1 : 0);
+    var streak = 0; for (var k = 0; k < dirs.length && dirs[k] !== 0 && dirs[k] === dirs[0]; k++) streak++;
+    var flips = 0; for (var f = 0; f + 1 < Math.min(dirs.length, 3); f++) if (dirs[f] && dirs[f + 1] && dirs[f] !== dirs[f + 1]) flips++;
+    var since = Date.now() - 7 * 864e5, wk = reads.filter(function (x) { return new Date(x.fetched_at).getTime() >= since; }).map(function (x) { return Number(x.raw); });
+    var hi = wk.length ? Math.max.apply(null, wk) : raw, lo = wk.length ? Math.min.apply(null, wk) : raw;
+    var buy = p.raw_buy != null ? scale(p.raw_buy) : null, sell = p.raw_sell != null ? scale(p.raw_sell) : null;
+    var a = Math.abs(gap), up = gap > 0, v, why;
+    if (a < 1.5) { v = 'keep'; why = 'الفرق بين السوق والمعتمد صغير (' + a + '%) — تغيير كلّ الأسعار ما بيستاهل.'; }
+    else if (flips && a < 5) { v = 'wait'; why = 'السوق عم يطلع وينزل (متذبذب) والفرق ' + a + '% بس — الأحسن تستنى القراءة الجاية قبل ما تغيّر.'; }
+    else if (up) { v = 'approve'; why = 'السوق أعلى من المعتمد بـ' + a + '% — كلّ مبيع بالليرة عم يدخلك أقلّ من قيمته بالدولار بحوالي ' + a + '%.'; }
+    else if (a >= 3) { v = 'approve'; why = 'السوق نزل تحت المعتمد بـ' + a + '% — زبون الليرة عم يدفع أكتر من السوق، النزول بيخلّيك منافس.'; }
+    else { v = 'keep'; why = 'السوق نزل شوي (' + a + '%) — الإبقاء ما بيخسّرك، بس راقب القراءات الجاية.'; }
+    var ex = 100, now = Math.round(ex * cur), aft = Math.round(ex * prop);
+    return {
+      verdict: v, why: why, gap: gap, chg: chg, up: up, streak: streak, sdir: dirs[0] || 0, flips: flips, hi: hi, lo: lo, buy: buy, sell: sell,
+      ifApprove: 'أسعار الليرة بت' + (chg >= 0 ? 'طلع' : 'نزل') + ' حوالي ' + Math.abs(chg) + '% (مثلاً منتج بـ' + ex + '$: ' + now.toLocaleString('en-US') + ' ⇐ ' + aft.toLocaleString('en-US') + ' S.P) · الفواتير القديمة ما بتتغيّر.',
+      ifKeep: up ? 'الأسعار بتضلّ متل ما هي، والفرق ' + a + '% بيضلّ عليك بكلّ قبض بالليرة لحدّ ما تعتمد.' : 'الأسعار بتضلّ متل ما هي، والزبون بالليرة بيدفع أعلى من السوق بـ' + a + '%.'
+    };
+  }
+  function adviceHTML(p, compact) {
+    var a = advise(p, state.rows, state.rate); if (!a) return '';
+    var V = { approve: ['✅', 'التوصية: اعتمد', '#166534', '#f0fdf4'], keep: ['⏸️', 'التوصية: أبقِ المعتمد', '#334155', '#f8fafc'], wait: ['⏳', 'التوصية: استنى القراءة الجاية', '#92400e', '#fffbeb'] }[a.verdict];
+    var dir = a.sdir > 0 ? '<b style="color:#D5001C">▲ صعود</b>' : a.sdir < 0 ? '<b style="color:#166534">▼ نزول</b>' : '<b style="color:#64748b">● ثابت</b>';
+    var trend = dir + (a.streak > 1 ? ' (' + a.streak + ' قراءات ورا بعض)' : '') + (a.flips ? ' · <b style="color:#b45309">متذبذب</b>' : '');
+    if (compact) return '<div data-fx-advice="' + a.verdict + '" style="margin-top:4px;font-size:12px;color:' + V[2] + '">' + V[0] + ' ' + V[1] + ' — ' + esc(a.why) + '</div>';
+    var row = function (k, v) { return '<div style="display:flex;gap:6px;padding:2px 0"><span style="color:#64748b;min-width:92px">' + k + '</span><span>' + v + '</span></div>'; };
+    return '<div data-fx-advice="' + a.verdict + '" style="margin-top:8px;border:1px solid #e5e7eb;border-radius:10px;padding:8px 10px;background:' + V[3] + ';font-size:12.5px">' +
+      '<div style="font-weight:900;color:' + V[2] + '">' + V[0] + ' ' + V[1] + '</div><div style="margin:2px 0 6px">' + esc(a.why) + '</div>' +
+      row('اتّجاه السوق', trend) +
+      row('السوق ↔ المعتمد', '<b dir="ltr">' + (a.gap > 0 ? '+' : '') + a.gap + '%</b> (' + (a.up ? 'السوق أعلى' : a.gap < 0 ? 'السوق أدنى' : 'متساويين') + ')') +
+      row('أعلى/أدنى أسبوع', '<b dir="ltr">' + esc(a.hi) + '</b> / <b dir="ltr">' + esc(a.lo) + '</b>') +
+      (a.buy != null || a.sell != null ? row('شراء · مبيع', '<b dir="ltr">' + esc(a.buy != null ? a.buy : '—') + '</b> · <b dir="ltr">' + esc(a.sell != null ? a.sell : '—') + '</b>' + (a.buy != null && a.sell != null ? ' (الفرق ' + esc(Math.round((a.sell - a.buy) * 100) / 100) + ')' : '')) : '') +
+      row('لو اعتمدت', esc(a.ifApprove)) + row('لو أبقيت', esc(a.ifKeep)) +
+      '<div style="font-size:11px;color:#64748b;margin-top:4px">التوصية رأي بس — القرار إلك، وما في شي بينعتمد لحاله.</div></div>';
+  }
   function homeCardHTML() {
     var mv = state.move || {}, r = state.rate || g.GMT_DEFAULT_RATE || 140;
     var reads = (state.rows || []).filter(function (x) { return x.raw != null && x.status !== 'error'; }).slice(0, 14).reverse();
@@ -325,7 +371,7 @@
       : mv.dir > 0 ? '<span style="color:#D5001C;font-weight:900">▲ صعود ' + Math.abs(mv.pct) + '%</span>'
       : mv.dir < 0 ? '<span style="color:#166534;font-weight:900">▼ نزول ' + Math.abs(mv.pct) + '%</span>'
       : '<span style="color:#64748b;font-weight:900">● ثابت</span>';
-    var pend = state.pending ? '<div data-fx-home-pend style="margin-top:8px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:800;color:#9a3412">🔔 سعر مقترح ' + esc(state.pending.proposed) + ' S.P بانتظار قرارك — اضغط للاعتماد</div>' : '';
+    var pend = state.pending ? '<div data-fx-home-pend style="margin-top:8px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:800;color:#9a3412">🔔 سعر مقترح ' + esc(state.pending.proposed) + ' S.P بانتظار قرارك — اضغط للاعتماد' + adviceHTML(state.pending, true) + '</div>' : '';
     return '<button type="button" data-fx-home-card onclick="GMTFx.openPanel()" style="all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;background:#fff;border:1.5px solid #e5e7eb;border-radius:16px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)" aria-label="سعر الصرف — فتح لوحة الصرف">' +
       '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
         '<div style="flex:1;min-width:150px"><div style="font-size:12px;font-weight:800;color:#5b6472">💱 سعر الصرف المعتمد</div>' +
@@ -364,5 +410,5 @@
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', function () { setTimeout(mountChip, 700); }); else setTimeout(mountChip, 700);
 
-  g.GMTFx = { rate: function () { return state.rate || g.GMT_DEFAULT_RATE || 140; }, state: function () { return state; }, ready: ready, load: load, openPanel: openPanel, homeCard: homeCard, usdHint: usdHint, sypOf: sypOf, rateAt: rateAt, rateFor: rateFor, units: loadUnits, disp: disp, setDisp: setDisp, money: money, toggleHTML: toggleHTML, paintToggle: paintToggle, MIN: MIN, MAX: MAX, _parse: parseNum };
+  g.GMTFx = { rate: function () { return state.rate || g.GMT_DEFAULT_RATE || 140; }, state: function () { return state; }, ready: ready, load: load, openPanel: openPanel, homeCard: homeCard, usdHint: usdHint, sypOf: sypOf, rateAt: rateAt, rateFor: rateFor, units: loadUnits, disp: disp, setDisp: setDisp, money: money, toggleHTML: toggleHTML, paintToggle: paintToggle, MIN: MIN, MAX: MAX, _advise: advise, _parse: parseNum };
 })(window);

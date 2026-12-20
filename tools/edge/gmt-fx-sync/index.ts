@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
   let cfg: any = {}; try { cfg = JSON.parse(cr?.value || '{}'); } catch (_) { cfg = {}; }
   const now = damascus();
   let slot = '';
-  if (body.test) slot = 'test';
+  if (body.test) slot = 'test@' + String(Math.floor(now.mins / 60)).padStart(2, '0') + ':' + String(now.mins % 60).padStart(2, '0');   /* (seq 2083) اختبار فاشل ما بيحجز اختبار اليوم — الواجهة بتحدّ مرّة باليوم */
   else {
     if ((cfg.off_days || [5]).indexOf(now.wd) !== -1) return j({ ok: true, skip: 'off_day' });
     if ((cfg.holidays || []).indexOf(now.day) !== -1) return j({ ok: true, skip: 'holiday' });
@@ -76,10 +76,13 @@ Deno.serve(async (req) => {
   const w = api.use || 'sell';
   let raw = isFinite(one) ? one : w === 'buy' ? buy : w === 'mid' && isFinite(buy) && isFinite(sell) ? (buy + sell) / 2 : sell;
   if (!isFinite(raw) || raw <= 0) { await fin({ status: 'invalid', http: res.status, message: 'ما لقيت رقم صحيح بالمسار المحدّد · ' + safe(txt) }); return j({ ok: false, status: 'invalid' }); }
-  if (api.divide) raw = raw / Number(api.divide);
+  let fac = 1;
+  if (api.divide) { fac = Number(api.divide) || 1; raw = raw / fac; }
+  /* (seq 2083) SP-Today بيرجّع بالليرة القديمة (14850) ⇒ الجديدة ÷100 (148.5) — احتياط حتى لو ما انضبط divide · والشراء/المبيع بنفس القسمة */
+  if (raw > 1000 && raw / 100 >= 50 && raw / 100 <= 1000) { raw = raw / 100; fac = fac * 100; }
   if (raw < 50 || raw > 1000) { await fin({ status: 'invalid', http: res.status, raw, message: raw > 1000 ? 'الرقم كبير — يبدو بالليرة القديمة، ما انعتمد' : 'رقم غير منطقي، ما انعتمد' }); return j({ ok: false, status: 'invalid', raw }); }
   raw = Math.round(raw * 100) / 100;
-  const { data: rid, error: e2 } = await sb.rpc('gmt_fx_propose', { p_raw: raw, p_source: 'sp-today', p_actor: 'SP-Today', p_note: slot === 'test' ? 'اختبار اتصال' : null, p_buy: isFinite(buy) ? buy : null, p_sell: isFinite(sell) ? sell : null, p_market: api.market || null });
+  const { data: rid, error: e2 } = await sb.rpc('gmt_fx_propose', { p_raw: raw, p_source: 'sp-today', p_actor: 'SP-Today', p_note: slot.indexOf('test') === 0 ? 'اختبار اتصال' : null, p_buy: isFinite(buy) ? Math.round(buy / fac * 100) / 100 : null, p_sell: isFinite(sell) ? Math.round(sell / fac * 100) / 100 : null, p_market: api.market || null });
   if (e2) { await fin({ status: 'error', http: res.status, raw, message: 'تعذّر الحفظ: ' + e2.message }); return j({ ok: false, status: 'error' }); }
   await fin({ status: 'ok', http: res.status, raw, rate_id: rid, message: 'تمام' });
   return j({ ok: true, status: 'ok', raw, slot });
