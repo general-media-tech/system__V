@@ -64,13 +64,13 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 
 | الرمز | الأداة | العنوان | الملفّات (تعديل) | الحجم |
 |---|---|---|---|---|
-| ORD-SAT1 | الأوردرات | وحدة صافية: قرار رقم سات من (باركود + نصّ) | `gmt-satlabel.js` · `tests/harness/t_sat_decide.js` (جديد) | ص |
-| ORD-SAT2 | الأوردرات | `GMTReceipt.readSat(file,opts)` — قراءة ملصق سات | `gmt-receipt.js` · `tests/harness/t_sat_read_contract.js` (جديد) | و |
-| ORD-SAT3 | الأوردرات | ربط القارئ بمسح الشحن للشركة «سات» + نصوص الحالة | `orders.html` · `gmt-carrier-profile.js` · `tests/harness/t_company_profile.js` · `tests/harness/t_sat_ship_wiring.js` (جديد) | و |
+| ORD-F49a | الأوردرات | وحدة صافية: قرار رقم سات من (باركود + نصّ) | `gmt-satlabel.js` · `tests/harness/t_sat_decide.js` (جديد) | ص |
+| ORD-F49b | الأوردرات | `GMTReceipt.readSat(file,opts)` — قراءة ملصق سات | `gmt-receipt.js` · `tests/harness/t_sat_read_contract.js` (جديد) | و |
+| ORD-F49c | الأوردرات | ربط القارئ بمسح الشحن للشركة «سات» + نصوص الحالة | `orders.html` · `gmt-carrier-profile.js` · `tests/harness/t_company_profile.js` · `tests/harness/t_sat_ship_wiring.js` (جديد) | و |
 
-الترتيب: SAT1 ثمّ SAT2 ثمّ SAT3 (كلّ واحد بيعتمد على اللي قبله). **ما في اختبار بيقدر يقرأ صورة حقيقية بدون صور المالك** — اختبارات هالدفعة بنيوية/صافية، والتحقّق بالصورة الحقيقية (صورة seq 2043) بتعمله الجلسة بعد الدمج (ORD-SAT4 للجلسة).
+الترتيب: F49a ثمّ F49b ثمّ F49c (كلّ واحد بيعتمد على اللي قبله). **ما في اختبار بيقدر يقرأ صورة حقيقية بدون صور المالك** — اختبارات هالدفعة بنيوية/صافية، والتحقّق بالصورة الحقيقية (صورة seq 2043) بتعمله الجلسة بعد الدمج (ORD-F49d للجلسة).
 
-### ORD-SAT1
+### ORD-F49a
 - العنوان: وحدة صافية — `GMTSatLabel.decide({barcode, text, company})` تقرّر رقم سات من مصدرين
 - كلام المالك: «هات الاوردر من قرا ولا نحط رقم التتبع ولا ما عرفت تتبعوا ليش؟» (seq 2043)
 - الملفّات: `gmt-satlabel.js` · `tests/harness/t_sat_decide.js` (جديد) · للقراءة: `tests/harness/t_receipt_sat_label.js` (نمط الاختبار النقيّ بـNode — `global.window = global`) · `gmt-receipt.js:86-95`
@@ -93,11 +93,11 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - القبول: `node tests/harness/t_sat_decide.js` ⇒ ALL PASS · `node tests/harness/t_receipt_sat_label.js` بلا تغيّر · `node tests/harness/syntax.js`.
 - المزالق: `decide` لازم ما يرمي استثناء لأيّ مدخل (null/undefined/رقم) · تحويل `l→1` و`O→0` فقط **بعد** `SAT` وضمن التسع خانات — مو بكلّ النصّ · الأرقام العربية بتتوحّد قبل أيّ مقارنة.
 
-### ORD-SAT2
+### ORD-F49b
 - العنوان: `GMTReceipt.readSat(file, opts)` — قراءة ملصق سات (باركود + نصّ لاتيني) وإرجاع قرار `GMTSatLabel.decide`
 - كلام المالك: نفس seq 2043 (الرقم ما انقرأ من صورة ملصق سات)
-- الملفّات: `gmt-receipt.js` · `tests/harness/t_sat_read_contract.js` (جديد) · للقراءة: `gmt-satlabel.js` (بعد SAT1) · `gmt-receipt.js` (`readOther` ≈`:1506-1600` لنمط تحميل الصورة والتدوير وOCR اللاتيني `getOCR()`/`recognize(toPGM(...),{},{blocks:true})`، و`readTracking` ≈`:537` للباركود) · `tests/harness/t_receipt_other.js` (النمط)
-- الحجم: و · للجلسة: لا · يعتمد: ORD-SAT1
+- الملفّات: `gmt-receipt.js` · `tests/harness/t_sat_read_contract.js` (جديد) · للقراءة: `gmt-satlabel.js` (بعد F49a) · `gmt-receipt.js` (`readOther` ≈`:1506-1600` لنمط تحميل الصورة والتدوير وOCR اللاتيني `getOCR()`/`recognize(toPGM(...),{},{blocks:true})`، و`readTracking` ≈`:537` للباركود) · `tests/harness/t_receipt_other.js` (النمط)
+- الحجم: و · للجلسة: لا · يعتمد: ORD-F49a
 - الوضع الحالي: `readOther(file,{company})` بيدعم القدموس/مسارات بس (`OTHER_CO` ≈`:1321`). ما في قارئ سات. باركود ملصق سات بيتقرأ فقط عبر `readTracking` (ZXing) ويطلع `how:'ملصق سات'`.
 - الخطوات:
   1. دالّة غير متزامنة `async function readSat(file, opts)` بجانب `readOther`، `opts = { cancel, onTracking, rot, codes, budgetMs }`. تمشي بالترتيب:
@@ -111,11 +111,11 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - القبول: `node tests/harness/t_sat_read_contract.js` ⇒ ALL PASS (≥٨ تأكيدات) · `t_receipt_other.js` و`t_receipt_sat_label.js` و`t_receipt_link.js` بلا تغيّر · `syntax.js`.
 - المزالق: `gmt-receipt.js` مشترك مع المفتي والقدموس ومسارات (اختباراته كتير) — **أضف فقط** ولا تعيد ترتيب · `readTracking` ممكن يشتغل بعامل (`viaWorker`) — لا تمرّر `worker:false` إلا إذا لزم · OCR اللاتيني حسّاس للتدوير: لا تدوّر قبل ما تجرّب الأصل · لا تكتب نصّ OCR الكامل بـconsole.
 
-### ORD-SAT3
+### ORD-F49c
 - العنوان: ربط قارئ سات بمسح الشحن للشركة «سات» (خانة رقم التتبّع + حالة واضحة)
 - كلام المالك: seq 2043 «هات الاوردر من قرا ولا نحط رقم التتبع ولا ما عرفت تتبعوا ليش؟» — لازم الواجهة تقول **ليش** ما انقرأ
-- الملفّات: `orders.html` · `gmt-carrier-profile.js` · `tests/harness/t_company_profile.js` · `tests/harness/t_sat_ship_wiring.js` (جديد) · للقراءة: `gmt-receipt.js` (`readSat` من SAT2) · `tests/harness/t_ship_scan.js` أو أقرب اختبار مسح موجود (`grep -l "shipStartEarlyRead\|scan_only" tests/harness/*.js`)
-- الحجم: و · للجلسة: لا · يعتمد: ORD-SAT2
+- الملفّات: `orders.html` · `gmt-carrier-profile.js` · `tests/harness/t_company_profile.js` · `tests/harness/t_sat_ship_wiring.js` (جديد) · للقراءة: `gmt-receipt.js` (`readSat` من F49b) · `tests/harness/t_ship_scan.js` أو أقرب اختبار مسح موجود (`grep -l "shipStartEarlyRead\|scan_only" tests/harness/*.js`)
+- الحجم: و · للجلسة: لا · يعتمد: ORD-F49b
 - الوضع الحالي: `gmt-carrier-profile.js:7` سات `reader: null` ⇒ `GMTCarrierProfile.readers()` (`:30`) ما بتشملها ⇒ `OTHER_READ_CO` (`orders.html:4805`) = `['القدموس','مسارات']` فقط ⇒ `shipOtherCo()` (`:4807`) فاضية لسات ⇒ مسح ملصق سات بيعمل صورة بلا قراءة، وحالة التتبّع `scan_only` (`:5169` ≈) بنصّ «مسحٌ فقط (شركة …)» (`RCPT_TRACK_AR` `:7496` ≈: `match · differ · barcode · printed · none · not_read · reading · scan_only`). اختبار `t_company_profile.js:5` بيثبّت `readers()==['القدموس','مسارات']`.
 - الخطوات:
   1. **لا تغيّر `readers()`** (بيدخل القدموس/مسارات بمسار `readOther` المعقّد: فرع · دمج · `shipMergeOther`). بدلها بـ`gmt-carrier-profile.js` زيد حقل `reader: 'sat'` لسات **و**فلتر الدالّة `readers()` يضلّ يستثني `'sat'` أيضاً (`x.reader && x.reader !== 'mufti' && x.reader !== 'sat'`) + دالّة جديدة `satReader(name)` ترجّع `true` لسات فقط، وصدّرها. حدّث `readerKinds()` ما يتأثّر (راجع ما يستعمله `orders.html:4618` — لازم ما يُدخل `sat` بمنطق القدموس/مسارات؛ إذا يدخلها فاستثنِ `'sat'` هناك).
@@ -132,5 +132,5 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - القبول: الاختبار الجديد ✔ (≥١٠ تأكيدات) · `t_company_profile` ✔ · اختبارات المسح الموجودة (`grep -l shipStartEarlyRead tests/harness/*.js`) بلا تغيّر · `t_tool_charter` · `syntax.js` · `t_wn_try`.
 - المزالق: `orders.html` ضخم — ابحث بالأسماء لا بالأرقام · `hooks.onTracking` بتنادى من أكتر من مكان (لا تضاعف الملء) · `scan_only` (بـ`_shipMeta` ≈`:5169`) بيتحدّد وقت **الحفظ** (`_shipMeta`) فإذا القراءة ما خلصت (`_shipReading`) لازم يضلّ `reading` مو `not_read` · الأرقام الوهمية فقط بالاختبار.
 
-### ORD-SAT4 — للجلسة (مو للمنفّذ الخارجي)
+**(للجلسة — مو للمنفّذ الخارجي) ORD-F49d**
 - بعد الدمج: تشغيل الاختبارات + اختبار بصورة المالك الحقيقية (seq 2043) — **الصورة بالأرشيف الخاصّ فقط**؛ قياس: هل الباركود بينقرأ؟ هل النصّ بينقرأ؟ + لقطات + «شو الجديد» ضمن دفعة الأوردرات.

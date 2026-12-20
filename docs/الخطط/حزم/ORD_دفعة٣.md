@@ -61,12 +61,12 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 
 | الرمز | الأداة | العنوان | الملفّات (تعديل) | الحجم |
 |---|---|---|---|---|
-| ORD-D09c-X | الأوردرات | عيّنات سات/بابل الحقيقية منظّفة + توسيع اختبار المحلّلين | `tests/fixtures/carriers/*_real.html` (جديد) · `tests/fixtures/carriers/README.md` · `tests/harness/t_carrier_fixtures.js` | ص |
+| ORD-D09g | الأوردرات | عيّنات سات/بابل الحقيقية منظّفة + توسيع اختبار المحلّلين | `tests/fixtures/carriers/*_real.html` (جديد) · `tests/fixtures/carriers/README.md` · `tests/harness/t_carrier_fixtures.js` | ص |
 
-### ORD-D09c-X
+### ORD-D09g
 - العنوان: عيّنات HTML حقيقية منظّفة لسات وبابل (بجانب المصطنعة) + تأكيدات المحلّلين عليها
 - كلام المالك: «ما عم يصير تزامن» (A1149) — الخطّة: «تفشل الصفحة إن تغيّر HTML الشركة»
-- الملفّات: `tests/fixtures/carriers/sat_real_found.html` · `sat_real_notfound.html` · `babel_real_found.html` · `babel_real_notfound.html` (كلّها جديدة) · `tests/fixtures/carriers/README.md` · `tests/harness/t_carrier_fixtures.js`
+- الملفّات: `tests/fixtures/carriers/sat_real_found.html` (جديد) · `tests/fixtures/carriers/sat_real_notfound.html` (جديد) · `tests/fixtures/carriers/babel_real_found.html` (جديد) · `tests/fixtures/carriers/babel_real_notfound.html` (جديد) · `tests/fixtures/carriers/README.md` · `tests/harness/t_carrier_fixtures.js`
 - للقراءة: `tools/orders/gmt-carrier/index.ts` (`parseSat` `:17` ≈ · `parseBabel` `:32` ≈ · روابط الجلب `:58-59`: سات `https://sat-cargo.com/track?q=<رقم>` · بابل `https://www.babel-express.com/track?awb=<رقم>`) · `tests/harness/t_carrier_fixtures.js` (الموجود — ١٧ تأكيداً) · `tests/fixtures/carriers/README.md`
 - الحجم: ص · للجلسة: لا
 - **المطلوب من المالك أوّلاً (📮):** رقم شحنة **سات** واحد منتهي/وصل وآخر غير موجود، ورقم **بابل** كذلك — أو (إذا موقع الشركة ما بيفتح عندك) الصفحة محفوظة كملفّ HTML («حفظ الصفحة باسم»). ابدأ بطلب هالأرقام من المالك بـ`REPORT.md` قسم «📮 أسئلة للمالك» **وانتظر** — ما تخترع أرقاماً.
@@ -80,5 +80,5 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - القبول: `node tests/harness/t_carrier_fixtures.js` ⇒ ALL PASS (القديم + الجديد) · `node tests/harness/syntax.js` · الـ`grep` الصفري موثّق بالتقرير.
 - المزالق: بابل صفحة Next.js — البيانات داخل `self.__next_f.push([1,"…"])` كسلسلة JSON-escaped؛ التنظيف لازم يحافظ على الهروب (`\"`) · موقع الشركة ممكن يحجب الجلب الآلي (Cloudflare/403) — هون ما تحاول تتحايل: اطلب الملفّ المحفوظ من المالك · الصفحة ممكن تكون تتغيّر بين الجلب والاختبار — أرّخ تاريخ الجلب.
 
-### ORD-D09c-Y — للجلسة (مو للمنفّذ الخارجي)
+**(للجلسة — مو للمنفّذ الخارجي) ORD-D09h**
 - قرار الفحص الدوري للعيّنة الحيّة بالبوت (الإنذار «🛑 البوت واقف» موجود أصلاً — `carrier_sweep.sql`) + «شو الجديد».
