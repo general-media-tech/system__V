@@ -250,7 +250,7 @@
   function staffDev() { try { return !!JSON.parse(ls('gmt_session') || 'null'); } catch (_) { return false; } }
   function staffStory() {
     if (global.GMTStoryStaff) return global.GMTStoryStaff.open();
-    var sc = doc.createElement('script'); sc.src = 'gmt-story-staff.js?v=20261220a2';
+    var sc = doc.createElement('script'); sc.src = 'gmt-story-staff.js?v=20261220a3';
     sc.onload = function () { if (global.GMTStoryStaff) global.GMTStoryStaff.open(); else story(); };
     sc.onerror = function () { story(); };
     doc.head.appendChild(sc);

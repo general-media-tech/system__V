@@ -41,18 +41,28 @@
         '<button type="button" class="ac-b g w" style="margin-top:8px" data-ac="sg-cust">شوف الصفحة متل الزبون</button>');
     });
   }
-  function staffGive(force) {
+  /* seq 2102/2114: قبل الإعطاء نسأل القاعدة «الزبون مسجّل بالمتجر؟» — غير مسجّل ⇒ تأكيد (الكوبون بيستنّاه لحتى يسجّل بالاسم والهاتف ويفعّل الإشعارات) */
+  function staffGive(force, regOk) {
     var g = function (k) { var i = box() && box().querySelector('[data-sg-' + k + ']'); return String((i && i.value) || '').trim(); };
     var name = g('name'), phone = g('phone').replace(/[^\d+]/g, ''), handle = g('handle').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '');
     if (phone.replace(/\D/g, '').length < 9) { toast('اكتب رقم موبايل الزبون صحيح', 'error'); return; }
     if (handle && !/^[A-Za-z0-9._]{2,30}$/.test(handle)) { toast('اسم حساب إنستغرام غلط — أحرف إنكليزية وأرقام ونقطة وشحطة سفلية بس', 'error'); return; }
+    if (!regOk) {
+      var bb = box() && box().querySelector('[data-ac="sg-give"]'); if (bb) bb.disabled = true;
+      rpc('gmt_story_registered', { p_phone: phone }).then(function (c) {
+        if (bb) bb.disabled = false;
+        if (c && c.ok && c.registered === false && !global.confirm('هالزبون لسّا مو مسجّل بالمتجر.\nلازم يسجّل دخول بالاسم ورقم الهاتف نفسه ويفعّل الإشعارات لحتى يشوف الكوبون.\nبدّك تعطيه الكوبون وهو بيستنّاه؟')) return;
+        staffGive(force, true);
+      }).catch(function () { if (bb) bb.disabled = false; staffGive(force, true); });
+      return;
+    }
     var b = box() && box().querySelector('[data-ac="sg-give"]'); if (b) b.disabled = true;
     rpc('gmt_story_grant', { p_phone: phone, p_name: name, p_handle: handle || null, p_by: staffBy(), p_force: !!force }).then(function (r) {
       if (b) b.disabled = false;
       var out = box() && box().querySelector('[data-sg-res]');
       if (r && r.why === 'wait') {
         var again = global.confirm('آخر كوبون ستوري إله انعطى بتاريخ ' + day(r.last_at) + ' — والإعداد مرّة كلّ ' + r.every_days + ' يوم.\nبدّك تعطيه كوبون كمان؟');
-        if (again) staffGive(true); return;
+        if (again) staffGive(true, true); return;
       }
       if (!r || !r.ok || !r.code) {
         var w = r && r.why;

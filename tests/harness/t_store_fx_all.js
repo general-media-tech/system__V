@@ -55,10 +55,14 @@ const GUEST = `try{ if(!sessionStorage.__g){sessionStorage.__g=1; localStorage.c
     return { numLeft: Math.round(r1.getBoundingClientRect().left), spLeft: Math.round(r2.getBoundingClientRect().left) }; });
   ok(vis && vis.numLeft < vis.spLeft, 'الرقم يسار «S.P» بصرياً (60,450 S.P مو S.P 60,450): ' + JSON.stringify(vis));
 
+  /* seq 2105/2114: نصّ وصف العرض الحرّ («السعر: 300 $ بدل 525 $») بيتبع عملة العرض كمان */
+  const dsy = await pg.evaluate(() => offerDescText('بكج المحتوى — السعر: 300 $ بدل 525 $ — عرض مستمر'));
+  ok(/S\.P/.test(dsy) && !/\$/.test(dsy) && /42,000 S\.P/.test(dsy.replace(/[\u2066\u2069]/g, '')), 'وصف العرض بالليرة: ' + dsy.replace(/[\u2066\u2069]/g, ''));
   console.log('— ③ رجعة $');
   await pg.evaluate(() => document.querySelector('#store-cur-bar [data-store-cur="usd"]').click()); await pg.waitForTimeout(800);
   const card2 = await pg.evaluate(() => (document.querySelector('[data-pkg]') || {}).innerText || '');
   ok(/\$\s?300/.test(card2) && !/S\.P/.test(card2), 'بطاقة الباقة رجعت $: ' + card2.replace(/\s+/g, ' ').slice(0, 70));
+  ok(await pg.evaluate(() => offerDescText('السعر: 300 $ بدل 525 $') === 'السعر: 300 $ بدل 525 $'), 'وصف العرض بالدولار يبقى نصّه كما هو');
   await o.browser.close();
   console.log(`\nt_store_fx_all: ${pass} ✔ / ${fails} ✘`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

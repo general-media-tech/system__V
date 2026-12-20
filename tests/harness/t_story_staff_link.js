@@ -32,7 +32,11 @@ const waText = u => { const m = /[?&]text=([^&#;]*)/.exec(u); return m ? decodeU
   let st = await pg.evaluate(() => ({ n: (document.querySelector('[data-sg-name]') || {}).value, p: (document.querySelector('[data-sg-phone]') || {}).value, t: (document.getElementById('gmt-acc') || {}).innerText || '' }));
   ok(st.n === 'هادي سليم' && st.p === '0944555666', 'الورقة معبّاية من الأوردر: ' + st.n + ' · ' + st.p);
   ok(/أوردر STY-77/.test(st.t) && /أعطه الكوبون/.test(st.t), 'فيها رقم الأوردر وزرّ «أعطه الكوبون»');
-  await pg.fill('[data-sg-handle]', 'hadi.s'); await pg.click('[data-ac="sg-give"]');
+  /* seq 2114: زبون غير مسجّل بالمتجر ⇒ تأكيد قبل الإعطاء (لا = ما بينعمل كوبون) */
+  const dlg = []; pg.once('dialog', d => { dlg.push(d.message()); d.dismiss(); });
+  await pg.fill('[data-sg-handle]', 'hadi.s'); await pg.click('[data-ac="sg-give"]'); await pg.waitForTimeout(1200);
+  ok(dlg.length === 1 && /مو مسجّل/.test(dlg[0]) && /الإشعارات/.test(dlg[0]) && !(await pg.$('[data-sg-done]')), 'غير مسجّل ⇒ سؤال «لسّا مو مسجّل…الإشعارات» والرفض ما بيعمل كوبون: ' + JSON.stringify(dlg).slice(0, 120));
+  pg.once('dialog', d => d.accept()); await pg.click('[data-ac="sg-give"]');
   await pg.waitForSelector('[data-sg-done]', { timeout: 6000 }).catch(() => {});
   const code = await pg.evaluate(() => { const c = document.querySelector('[data-sg-done] code'); return c ? c.textContent : ''; });
   const db = await H.call('/__dump');

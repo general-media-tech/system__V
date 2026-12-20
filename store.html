@@ -2073,6 +2073,12 @@ window.downloadInvoice = function(){
    القديم») — المرآة في gmt-staff.js صارت ترسل price و old_price و products،
    وهنا نرسمها. كلا الطرفين لازمان: مصدرٌ يرسل وواجهةٌ تعرض.
    ══════════════════════════════════════════════════════════════════════════ */
+/* وصف العرض نصّ حرّ كتبه الموظّف بالدولار («السعر: 300 $ بدل 525 $») ⇒ لمّا العرض بالليرة كلّ «رقم $» بيتحوّل بسعر الإدارة */
+function offerDescText(t){
+    t = String(t == null ? '' : t);
+    if (storeCur() !== 'syp') return t;
+    return t.replace(/(\d[\d,]*(?:\.\d+)?)\s*\$/g, function(_, n){ var v = Number(String(n).replace(/,/g, '')); return isFinite(v) ? sm(v) : _; });
+}
 function offerPriceHTML(offer){
     const p  = Number(offer && offer.price);
     const op = Number(offer && offer.old_price);
@@ -2149,7 +2155,7 @@ function renderOffers(){
         </div>
         <div style="padding:14px;">
             <h4 style="font-size:15px;font-weight:700;color:#111;margin:0 0 6px;">${offer.title||'عرض مميز'}</h4>
-            ${offer.description?`<p style="font-size:12.5px;color:#666;line-height:1.6;margin:0 0 10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escHtml(offer.description)}</p>`:''}
+            ${offer.description?`<p style="font-size:12.5px;color:#666;line-height:1.6;margin:0 0 10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escHtml(offerDescText(offer.description))}</p>`:''}
             ${offerPriceHTML(offer)}
             ${offerItemsHTML(offer, 3)}
             <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#5b6472;">
@@ -2191,7 +2197,7 @@ function openOfferDetail(offer){
         <h2 style="font-size:19px;font-weight:800;color:#111;margin:0 0 8px;">${offer.title||'عرض مميز'}</h2>
         ${offer.end_date?`<div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#5b6472;margin-bottom:12px;"><i class="ph ph-calendar-blank"></i><span>${isExpired?'انتهى في:':'ينتهي في:'} ${new Date(offer.end_date).toLocaleDateString('ar-EG')}</span></div>`:''}
         ${offerPriceHTML(offer)}
-        ${offer.description?`<div style="font-size:13.5px;color:#555;line-height:1.8;white-space:pre-line;">${escHtml(offer.description)}</div>`:''}
+        ${offer.description?`<div style="font-size:13.5px;color:#555;line-height:1.8;white-space:pre-line;">${escHtml(offerDescText(offer.description))}</div>`:''}
         ${offerItemsHTML(offer, 0)}
     </div>`;
     
@@ -3700,7 +3706,7 @@ function openOffersModal(){
             </div>
             <div style="padding:14px;">
                 <h4 style="font-size:15px;font-weight:700;color:#111;margin:0 0 6px;">${offer.title||'عرض مميز'}</h4>
-                ${offer.description?`<p style="font-size:12.5px;color:#666;line-height:1.6;margin:0 0 10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${offer.description}</p>`:''}
+                ${offer.description?`<p style="font-size:12.5px;color:#666;line-height:1.6;margin:0 0 10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escHtml(offerDescText(offer.description))}</p>`:''}
                 <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#5b6472;">
                     <i class="ph ph-calendar-blank"></i>
                     <span>${offer.end_date?`ينتهي: ${new Date(offer.end_date).toLocaleDateString('ar-EG')}`:'عرض مستمر'}</span>
@@ -4459,7 +4465,7 @@ window.gmtNoResultHelp=function(box,q){
 </script>
 <script src="gmt-store-onboard.js?v=20261220a1"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
 <script src="gmt-store-ref.js?v=20261220a1"></script>   <!-- (seq B1326 · STO-D04/D06) «رشّح لصديق» -->
-<script src="gmt-store-account.js?v=20261220a6"></script>   <!-- (seq B1328 · STO-D10/D12) «حسابي» + «شارك ستوري» -->
+<script src="gmt-store-account.js?v=20261220a7"></script>   <!-- (seq B1328 · STO-D10/D12) «حسابي» + «شارك ستوري» -->
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
