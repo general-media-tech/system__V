@@ -191,6 +191,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             </div>
             <!-- (TASK-B0509) «🔔 الإشعارات» و«📥 الصندوق» كانا هنا بجانب جرس الشريط العلويّ — ثلاثة أزرار إشعارات في ترويسة واحدة.
                  الصندوق صار جرس الشريط العلويّ الموحَّد (كل الصفحات)، وإعداد إشعارات هذا الجهاز انتقل إلى «المزيد» تحت. -->
+            <span data-fx-toggle class="shrink-0"></span><!-- (ACC-D14) عملة العرض $ / ل.س لكلّ مستخدم -->
+            <span id="fx-uncollected" class="shrink-0 hidden text-[10px] font-black text-gray-600 bg-gray-50 border border-gray-200 rounded-full px-2 py-1" title="قيمة الأوردرات المفتوحة اللي لسا ما انحصّلت — بالدولار وقيمتها بالليرة بسعر الإدارة اليوم"></span>
             <div id="conn-badge" class="mr-auto lg:mr-0 flex items-center gap-1.5 bg-gray-100 rounded-full px-3 py-1.5 text-[10px] font-bold text-gray-500">
                 <div id="conn-dot" class="w-2 h-2 rounded-full bg-gray-400"></div>
                 <span id="conn-text">يتصل...</span>
@@ -1963,7 +1965,23 @@ document.addEventListener('click', e => {
         sel.value = sel.value === v ? '' : v; render();
     }
 });
+/* (ACC-D14 · seq 2056) «كلّ يوم قدّيش مجموع القيم غير المحصّلة بالليرة» — الدولار ثابت، الليرة بسعر الإدارة اليوم */
+function paintUncollected() {
+    const el = document.getElementById('fx-uncollected'); if (!el) return;
+    if (!(window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin())) { el.classList.add('hidden'); return; }   /* أرقام إجمالية ⇒ للإدارة بس */
+    let usd = 0, n = 0;
+    (typeof orders !== 'undefined' ? orders : []).forEach(o => {
+        if (!o || o.is_deleted || ['completed', 'cancelled', 'returned'].indexOf(o.status) >= 0) return;
+        const c = collectOf(o); if (c > 0) { usd += c; n++; }
+    });
+    const r = Number(window.GMTFx && GMTFx.rate && GMTFx.rate()) || Number(window.GMT_DEFAULT_RATE) || 0;
+    if (!n || !r) { el.classList.add('hidden'); return; }
+    el.classList.remove('hidden');
+    el.textContent = '📦 غير محصّل (' + n + '): $' + (Math.round(usd * 100) / 100).toLocaleString('en-US') + ' ≈ ' + Math.round(usd * r).toLocaleString('en-US') + ' ل.س';
+}
+document.addEventListener('gmt-fx-change', function () { try { paintUncollected(); } catch (_) {} });
 function render() {
+    try { paintUncollected(); } catch (_) {}
     const q          = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
     const fCompany   = (document.getElementById('filter-company')?.value || '');
     const fBranch    = (document.getElementById('filter-branch')?.value  || '');
@@ -2210,6 +2228,7 @@ function renderCardsChunked(list, arr, seq, chunk) {
 }
 /* البحث: رسمٌ واحد بعد توقّف الكتابة لحظة — لا رسمٌ كامل مع كل حرف */
 function renderSoon() { clearTimeout(_renderSoonT); _renderSoonT = setTimeout(render, 250); }
+document.addEventListener('gmt-fx-disp', function () { try { renderSoon(); } catch (_) {} });   /* (ACC-D14) تبديل عملة العرض ⇒ إعادة رسم المبالغ */
 window.renderSoon = renderSoon;
 
 function emptyHTML() {
@@ -8949,7 +8968,7 @@ function paintActionBadges(groups) {
     const dEl = document.getElementById('badge-delivered');
     if (dEl) dEl.className = groups.delivered.length ? _BADGE_RED : 'inline-block bg-red-50 text-red-600 px-2 py-0.5 rounded-full text-xs mr-1 font-black';
     const rets = (typeof orders !== 'undefined' ? orders : []).filter(carrierReturned);
-    const money = a => '$' + a.reduce((t, o) => t + collectOf(o), 0).toLocaleString();
+    const money = a => { const v = a.reduce((t, o) => t + collectOf(o), 0); return (window.GMTFx && GMTFx.money) ? GMTFx.money(v) : '$' + v.toLocaleString(); };
     const chip = (n, txt, sub, tab, extra) => `<button type="button" onclick="${tab ? "switchTab('" + tab + "')" : extra}" class="flex items-center gap-1.5 bg-white border border-red-200 rounded-xl px-2.5 py-1.5 text-[12px] font-black text-red-700 shadow-sm"><span class="${_BADGE_RED}">${n}</span>${escH(txt)}${sub ? '<span class="text-[10.5px] font-bold text-gray-500">' + escH(sub) + '</span>' : ''}</button>`;
     const parts = [];
     if (notify.length) parts.push(chip(notify.length, 'وصلت — بلّغ الزبون', '', 'arrived'));
@@ -9097,7 +9116,7 @@ function dueLineHTML(o) {
 /* (TASK-0152 · seq 57 «الأوردر اللي حطّيت تحصيله صفر يطلع قيمته صفر في البطاقات … يطلع 19 مشطوبة إنه محصّلة، أو 35 ومحصّل منها 20
    فيطلع 35 · 15 فقط للتحصيل») — البطاقة تُظهر قيمة الطلب دائماً (هي ما يدخل المجموع)، ومعها حالة التحصيل. */
 function orderAmountHTML(o, cls) {
-    const p = Number(o && o.price) || 0, c = collectOf(o), f = n => '$' + Number(n).toLocaleString();
+    const p = Number(o && o.price) || 0, c = collectOf(o), f = n => (window.GMTFx && GMTFx.money) ? GMTFx.money(n) : '$' + Number(n).toLocaleString();   /* (ACC-D14) عملة العرض لكلّ مستخدم */
     if (p > 0 && c <= 0)
         return `<span class="text-left leading-tight shrink-0" data-amt-card="paid"><span class="${cls} font-black text-lg line-through decoration-2 opacity-60">${f(p)}</span><span class="block text-[10px] font-black text-emerald-700">✓ محصّلة مسبقاً</span></span>`;
     if (c > p) return `<span class="${cls} font-black text-lg" data-amt-card="full">${f(c)}</span>`;   // (TASK-0166) أجور الشحن ⇒ رقمٌ واحد كامل

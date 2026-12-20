@@ -265,6 +265,34 @@
     await refresh();
   }
 
+  /* ── عملة العرض لكلّ مستخدم (seq 2056–2058): الدولار أساس الحساب، والعرض $ أو ل.س حسب اختيار كلّ مستخدم على جهازه ──
+     العرض بس: المبالغ المخزّنة ما بتتغيّر. المبالغ الإجمالية بالليرة = $ × السعر المعتمد (بلا تدوير — seq 2072)، وسعر القطعة بجبر منتجها. */
+  var KD = 'gmt_disp_cur';
+  function dispKey() { return KD + ':' + (who() || '-'); }
+  function disp() { try { var v = localStorage.getItem(dispKey()) || localStorage.getItem(KD); return v === 'syp' ? 'syp' : 'usd'; } catch (_) { return 'usd'; } }
+  function setDisp(v) {
+    v = v === 'syp' ? 'syp' : 'usd';
+    try { localStorage.setItem(dispKey(), v); localStorage.setItem(KD, v); } catch (_) {}
+    try { doc.dispatchEvent(new CustomEvent('gmt-fx-disp', { detail: { cur: v } })); } catch (_) {}
+    paintToggle();
+  }
+  function money(usd, o) {
+    o = o || {}; var n = Number(usd) || 0, cur = o.cur || disp();
+    if (cur === 'syp') { var r = state.rate || g.GMT_DEFAULT_RATE || 140, v = o.pid ? sypOf(n, o.pid, r) : Math.round(n * r); return v.toLocaleString('en-US') + ' ل.س'; }
+    return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  }
+  /* زرّ التبديل: صفحات بتطلبه بـ<span data-fx-toggle></span> (أو GMTFx.toggle(el)) */
+  function toggleHTML() {
+    var c = disp(), B = 'border:0;padding:4px 9px;font:inherit;font-size:11.5px;font-weight:900;cursor:pointer;';
+    return '<span style="display:inline-flex;border:1px solid #cbd5e1;border-radius:999px;overflow:hidden;background:#fff;vertical-align:middle" title="عملة العرض (عرض بس — الحساب بالدولار)">' +
+      '<button type="button" data-fx-disp="usd" style="' + B + (c === 'usd' ? 'background:#0f1219;color:#fff' : 'background:#fff;color:#0f1219') + '">$</button>' +
+      '<button type="button" data-fx-disp="syp" style="' + B + (c === 'syp' ? 'background:#D5001C;color:#fff' : 'background:#fff;color:#0f1219') + '">ل.س</button></span>';
+  }
+  function paintToggle() { [].forEach.call(doc.querySelectorAll('[data-fx-toggle]'), function (el) { el.innerHTML = toggleHTML(); }); }
+  doc.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-fx-disp]'); if (b) { e.preventDefault(); setDisp(b.getAttribute('data-fx-disp')); } });
+  doc.addEventListener('gmt-fx-change', function () { if (disp() === 'syp') { try { doc.dispatchEvent(new CustomEvent('gmt-fx-disp', { detail: { cur: 'syp' } })); } catch (_) {} } });
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', paintToggle); else setTimeout(paintToggle, 0);
+
   /* ── شارة الرئيسية (أدمن): «💵 140 ل.س» + نقطة لما في سعر معلّق ── */
   var chip = null;
   function paintChip() {
@@ -281,5 +309,5 @@
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', function () { setTimeout(mountChip, 700); }); else setTimeout(mountChip, 700);
 
-  g.GMTFx = { rate: function () { return state.rate || g.GMT_DEFAULT_RATE || 140; }, state: function () { return state; }, ready: ready, load: load, openPanel: openPanel, sypOf: sypOf, rateAt: rateAt, units: loadUnits, MIN: MIN, MAX: MAX, _parse: parseNum };
+  g.GMTFx = { rate: function () { return state.rate || g.GMT_DEFAULT_RATE || 140; }, state: function () { return state; }, ready: ready, load: load, openPanel: openPanel, sypOf: sypOf, rateAt: rateAt, units: loadUnits, disp: disp, setDisp: setDisp, money: money, toggleHTML: toggleHTML, paintToggle: paintToggle, MIN: MIN, MAX: MAX, _parse: parseNum };
 })(window);
