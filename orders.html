@@ -2059,15 +2059,15 @@ function render() {
 
     // إجمالي غير محصّل
     const grand = sumP + sumPr + sumS + sumD + sumR + sumRA;   // (TASK-A0532) المرتجع القائم خرج من sumS/sumD إلى sumRA — المجموع نفسه
-    setText('grandTotal',  '$' + grand.toLocaleString());
+    setText('grandTotal',  fxM(grand));
     /* (seq B1047 «عملت مرتجع بس ما نزل من المجموع») بقاعدة seq 187 يبقى المرتجع في المجموع حتى «✅ استلمناه» — يُقال ذلك تحت المجموع بدل أن يبدو خطأً */
-    { const n = document.getElementById('grandRetNote'); if (n) { const v = sumR + sumRA; n.style.display = v ? '' : 'none'; n.textContent = v ? 'منها مرتجعات لم نستلمها بعد: $' + v.toLocaleString() + ' — تخرج حين تضغط «استلمناه»' : ''; } }
-    setText('sumPending',  '$' + sumP.toLocaleString());
-    setText('sumPrepared', '$' + sumPr.toLocaleString());
-    setText('sumShipped',  '$' + sumS.toLocaleString());
-    setText('sumDelivered','$' + sumD.toLocaleString());
-    setText('sumCompleted','$' + sumC.toLocaleString());
-    setText('sumReturning','$' + (sumR + sumRA).toLocaleString());
+    { const n = document.getElementById('grandRetNote'); if (n) { const v = sumR + sumRA; n.style.display = v ? '' : 'none'; n.textContent = v ? 'منها مرتجعات لم نستلمها بعد: ' + fxM(v) + ' — تخرج حين تضغط «استلمناه»' : ''; } }
+    setText('sumPending',  fxM(sumP));
+    setText('sumPrepared', fxM(sumPr));
+    setText('sumShipped',  fxM(sumS));
+    setText('sumDelivered',fxM(sumD));
+    setText('sumCompleted',fxM(sumC));
+    setText('sumReturning',fxM(sumR + sumRA));
 
     /* (seq B1272 «هذول اللي قصدت عليهم يكونوا مثل الجرد — من اكبس على تم التحصيل · بانتظار التحصيل · في الطريق …») المربّعات صارت أزرار:
        المرحلة ⇐ تبويبها · الفرع ⇐ فلتر الفرع (ضغطة تانية بترجّع الكلّ) — نفس الفلاتر تحت (ما في منطق تاني) */
@@ -2075,7 +2075,7 @@ function render() {
       document.getElementById('branch-totals').innerHTML = Object.entries(branchTot).map(([b,v]) => `
         <button type="button" data-stat-br="${escH(b||'')}" class="bg-white p-3 rounded-xl border ${_fb && _fb === b ? 'border-dark ring-2 ring-gray-300' : 'border-gray-100'} card-shadow text-center w-full" title="اضغط ⇐ أوردرات ${escH(b||'—')} بس">
             <p class="text-[8px] text-gray-400 font-bold mb-1">${escH(b||'—')}</p>
-            <p class="text-sm font-black text-gray-700">$${v.toLocaleString()}</p>
+            <p class="text-sm font-black text-gray-700">${fxM(v)}</p>
         </button>`).join('');
       document.querySelectorAll('[data-stat-tab]').forEach(el => { const on = currentTab === el.getAttribute('data-stat-tab'); el.classList.toggle('ring-2', on); el.classList.toggle('ring-gray-800', on); }); }
 
@@ -2089,7 +2089,7 @@ function render() {
             const op = _coOpen === c, nb = Object.keys(companyFrom[c] || {}).filter(k => k).length;
             return `<button type="button" data-co="${escH(c)}" aria-expanded="${op}" class="bg-white p-3 rounded-xl border ${op ? 'border-orange-400 ring-2 ring-orange-200' : 'border-orange-100'} card-shadow text-center w-full">
                 <p class="text-[8px] text-orange-400 font-black mb-1">🚚 ${escH(c)}</p>
-                <p class="text-sm font-black text-gray-700">$${v.toLocaleString()}</p>
+                <p class="text-sm font-black text-gray-700">${fxM(v)}</p>
                 <p class="text-[9px] font-bold text-gray-400 mt-0.5">${op ? '▲ إخفاء الأفرع' : nb ? '▼ أفرع الحوالات (' + nb + ')' : '▼ التفاصيل'}</p>
             </button>`; }).join('');
         const cb = document.getElementById('company-branches'), cf = _coOpen ? (companyFrom[_coOpen] || {}) : null;
@@ -2101,7 +2101,7 @@ function render() {
                     const lbl = k ? shipFromLabel(k.split('::')[1]) : 'بلا فرعٍ محدَّد (أو لا مبلغ للتحصيل)', on = k && fSendNow === k;
                     return `<button type="button" ${k ? `data-sk="${escH(k)}"` : 'disabled'} class="flex items-center justify-between gap-2 w-full text-right bg-white rounded-lg px-3 py-2 border ${on ? 'border-orange-500 ring-1 ring-orange-300' : 'border-orange-100'} ${k ? 'hover:border-orange-300' : 'opacity-70 cursor-default'}">
                         <span class="text-xs font-black text-gray-700">${escH(_coOpen)} · ${escH(lbl)}</span>
-                        <span class="text-xs font-black text-gray-800 shrink-0">$${x.v.toLocaleString()} <span class="text-[10px] text-gray-400 font-bold">· ${x.n} أوردر</span></span></button>`; }).join('') +
+                        <span class="text-xs font-black text-gray-800 shrink-0">${fxM(x.v)} <span class="text-[10px] text-gray-400 font-bold">· ${x.n} أوردر</span></span></button>`; }).join('') +
                 '</div>' + (fSendNow ? '<button type="button" data-sk="" class="mt-1.5 text-[11px] font-black text-orange-700 underline px-1">✕ إلغاء فلتر الفرع</button>' : '') + '</div>';
             cb.classList.remove('hidden');
         } else if (cb) { cb.classList.add('hidden'); cb.innerHTML = ''; }
@@ -2139,7 +2139,7 @@ function render() {
     setText('badge-pending',   groups.pending.length);
     setText('badge-frozen',    groups.frozen.length);
     setText('badge-confirm',   groups.confirm.length);
-    { const fs = document.getElementById('frozen-sum'); if (fs) { fs.textContent = groups.frozen.length ? '$' + sumF.toLocaleString() + ' مجمَّد' : ''; fs.classList.toggle('hidden', !groups.frozen.length); } }
+    { const fs = document.getElementById('frozen-sum'); if (fs) { fs.textContent = groups.frozen.length ? fxM(sumF) + ' مجمَّد' : ''; fs.classList.toggle('hidden', !groups.frozen.length); } }
     setText('badge-prepared',  groups.prepared.length);
     setText('badge-shipped',   groups.shipped.length);
     setText('badge-arrived',   groups.arrived.length);
@@ -2233,7 +2233,11 @@ function renderCardsChunked(list, arr, seq, chunk) {
 }
 /* البحث: رسمٌ واحد بعد توقّف الكتابة لحظة — لا رسمٌ كامل مع كل حرف */
 function renderSoon() { clearTimeout(_renderSoonT); _renderSoonT = setTimeout(render, 250); }
-document.addEventListener('gmt-fx-disp', function () { try { renderSoon(); } catch (_) {} });   /* (ACC-D14) تبديل عملة العرض ⇒ إعادة رسم المبالغ */
+/* (seq 2097 «هدول ما تحولو» — زرّ S.P مختار والمجاميع ضلّت $) كلّ مبلغ **عرض** بالصفحة من مصدر واحد: GMTFx.money (عرض بس — الحساب بالدولار).
+   ما بيمسّ: رسائل الزبون/الفروع · الملصق المطبوع · خانات الإدخال وحوالات الشركات (قيم محاسبية بالدولار). */
+function fxM(n) { const v = Number(n) || 0; try { if (window.GMTFx && GMTFx.money) return GMTFx.money(v); } catch (_) {} return '$' + v.toLocaleString(); }
+window.fxM = fxM;
+document.addEventListener('gmt-fx-disp', function () { try { renderSoon(); } catch (_) {} try { if (typeof renderReservations === 'function') renderReservations(); } catch (_) {} });   /* (ACC-D14) تبديل عملة العرض ⇒ إعادة رسم المبالغ */
 window.renderSoon = renderSoon;
 
 function emptyHTML() {
@@ -4229,7 +4233,7 @@ window.renderSelectEditList = () => {
                     <p class="text-[11px] font-bold text-gray-500">${escH(o.phone||'')} · ${escH(o.product||'')}</p>
                 </div>
                 <div class="text-left">
-                    <p class="font-black text-red text-sm">$${orderValue(o).toLocaleString()}</p>${dueLineHTML(o)}
+                    <p class="font-black text-red text-sm">${fxM(orderValue(o))}</p>${dueLineHTML(o)}
                     <p class="text-[10px] font-bold text-gray-400 mt-0.5">${statusAr(o.status)}</p>
                 </div>
             </div>`).join('')
@@ -6080,7 +6084,7 @@ function buildMonthlyReport() {
 
 /* صفّ شهر في الأرشيف — نفس الهوية البصرية (بطاقات بحدّ جانبي وشريط تقدّم) */
 function monthRowHTML(m, hero) {
-    const f = n => '$' + (Number(n) || 0).toLocaleString();
+    const f = n => fxM(n);   /* (seq 2097) عرض بعملة الزرّ */
     const openC = m.pending + m.prepared + m.shipped + m.delivered;
     const openA = m.pendingAmt + m.preparedAmt + m.shippedAmt + m.deliveredAmt;
     const got   = Math.max(0, m.total - openA);                     // (TASK-0166) المحصَّل = المكتمل + المدفوع مسبقاً من الجاري
@@ -6127,7 +6131,7 @@ window.toggleMonthArchive = () => {
 
 window.openMonthlyReport = () => {
     const rows = buildMonthlyReport();
-    const f = n => '$' + (Number(n) || 0).toLocaleString();
+    const f = n => fxM(n);   /* (seq 2097) عرض بعملة الزرّ */
     const old = document.getElementById('monthlyReport'); if (old) old.remove();
     const now = new Date();
     const curKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
@@ -6610,7 +6614,7 @@ function renderFollowUpList() {
                         ${o.tracking_number ? `<p class="text-[10px] font-black text-amber-600 mt-0.5">${isDriverCo(o.shipping_company) ? '📞 ' : '🔖 '}${escH(o.tracking_number)}</p>` : ''}
                     </div>
                     <div class="text-left shrink-0 flex flex-col items-end gap-1">
-                        <p class="font-black text-red text-base">$${orderValue(o).toLocaleString()}</p>${dueLineHTML(o)}
+                        <p class="font-black text-red text-base">${fxM(orderValue(o))}</p>${dueLineHTML(o)}
                         <span class="text-[9px] text-amber-600 font-bold bg-amber-50 px-2 py-0.5 rounded-full">اضغط للتفاصيل ←</span>
                     </div>
                 </div>
@@ -6626,7 +6630,7 @@ window.openFollowUpDetail = (id) => {
     window._currentFudOrderId = id;  // لتتبع الأوردر الحالي في الـ detail view
 
     document.getElementById('fud-name').textContent  = o.name || '';
-    document.getElementById('fud-price').textContent = '$' + orderValue(o).toLocaleString() +
+    document.getElementById('fud-price').textContent = fxM(orderValue(o)) +
         (collectOf(o) < orderValue(o) - 0.004 ? ' · للتحصيل $' + collectOf(o).toLocaleString() : '');   // (TASK-0166)
     document.getElementById('fud-phone').textContent = o.phone || '—';
     document.getElementById('fud-addr').textContent  = o.address || '—';
@@ -9269,7 +9273,7 @@ function orderDue(o) { return o && o.status === 'completed' ? 0 : collectOf(o); 
 function dueLineHTML(o) {
     const v = orderValue(o), c = collectOf(o);
     if (!(v > 0) || c >= v - 0.004) return '';
-    return `<span class="block text-[10px] font-black ${c > 0 ? 'text-amber-700' : 'text-emerald-700'}" data-due-line>${c > 0 ? 'للتحصيل $' + Number(c).toLocaleString() : '✓ محصّلة مسبقاً'}</span>`;
+    return `<span class="block text-[10px] font-black ${c > 0 ? 'text-amber-700' : 'text-emerald-700'}" data-due-line>${c > 0 ? 'للتحصيل ' + fxM(c) : '✓ محصّلة مسبقاً'}</span>`;
 }
 
 /* (TASK-0152 · seq 57 «الأوردر اللي حطّيت تحصيله صفر يطلع قيمته صفر في البطاقات … يطلع 19 مشطوبة إنه محصّلة، أو 35 ومحصّل منها 20
@@ -9671,6 +9675,16 @@ function firstName(full) {
    كشرط، وتوقيع باسم شخص. بلا قوائم ولا أرقام ولا تعداد.
    ⚠️ ولا نستعمل «استبيان» ولا «تقييم»: كلمتان تُحوّلان الرسالة إلى نموذج فوراً.
    ══════════════════════════════════════════════════════════════════════════ */
+/* (seq 2098) «الزبون اللي بنبيعه بنعطيه رساله اوردر فيها رابط انه يحط ستوري تعلموا كيف … ونفس الرابط من جهاز الادمن او
+   الموظف يفتح وينشا له الكوبون». الرابط بيحمل رقم الأوردر: الزبون بيشوف شرح الستوري، وجهاز الموظّف بيشوف «أعطه الكوبون». */
+function storyLinkFor(o) {
+    const id = o && (o.serial_code || o.id);
+    const q = 'store.html?story=1' + (id ? '&o=' + encodeURIComponent(id) : '');
+    let b = (window.GMT_LINKS && GMT_LINKS.base) || '';
+    if (!/^https?:\/\//.test(b)) { try { return new URL(q, location.href).href; } catch (_) { return q; } }
+    return b.replace(/\/?$/, '/') + q;
+}
+window.storyLinkFor = storyLinkFor;
 function afterDeliveryText(o) {
     const nm = firstName(o && o.name);
     const L = [];
@@ -9681,6 +9695,7 @@ function afterDeliveryText(o) {
         L.push('');
         L.push('وإذا حبيت تشاركنا ستوري، منبعتلك كوبون لطلبك الجاي لحدّ $'
                + AFTER_DELIVERY_COUPON + ' 🎁');
+        L.push('كيف؟ من هون: ' + storyLinkFor(o));
     }
     return L.join('\n');
 }
@@ -9750,7 +9765,7 @@ function buildNoticeText(o, mode) {
                    (collectOf(o) > 0 ? '💵 المبلغ المطلوب عند الاستلام: *$' + collectOf(o).toLocaleString() + '*\n' : '');
     } else if (mode === 'new') {
         /* كليشة استلام الطلب — نصّ المالك حرفياً بصياغة مرتّبة */
-        const cUrl = getCouponUrl();
+        const cUrl = storyLinkFor(o) || getCouponUrl();   /* (seq 2098) رابط الستوري برقم الأوردر أوّلاً */
         midBlock = (dest ? '📍 وجهة الشحنة: ' + dest + '\n' : '') +
                    (collectOf(o) > 0 ? '💵 المبلغ المطلوب عند الاستلام: *$' + collectOf(o).toLocaleString() + '*\n' : '') +
                    '\n📨 *سيصلك منّا تبليغان آخران:*\n' +
@@ -10733,9 +10748,9 @@ function renderReservations() {
         if (r.status !== 'converted') totRem += parseFloat(r.remaining)||0;
         if (groups[r.status]) groups[r.status].push(r);
     });
-    setText('res-stat-total',     '$' + totFull.toLocaleString());
-    setText('res-stat-deposit',   '$' + totDep.toLocaleString());
-    setText('res-stat-remaining', '$' + totRem.toLocaleString());
+    setText('res-stat-total',     fxM(totFull));
+    setText('res-stat-deposit',   fxM(totDep));
+    setText('res-stat-remaining', fxM(totRem));
     setText('res-badge-reserved', groups.reserved.length);
     setText('res-badge-arrived',  groups.arrived.length);
 
@@ -12407,7 +12422,7 @@ window.openBulkPrint = () => {
             '<input type="checkbox" class="bp-chk w-4 h-4 accent-[#D5001C]" value="' + o.id + '" checked>' +
             '<span class="flex-1"><span class="block text-[13px] font-black text-gray-800">' + escH(o.name || '—') + '</span>' +
             '<span class="block text-[10px] text-gray-400 font-bold">' + escH(o.serial_code || '#' + o.id) +
-            ' · ' + escH(o.branch || '') + ' · $' + orderValue(o).toLocaleString() + '</span></span>' +
+            ' · ' + escH(o.branch || '') + ' · ' + fxM(orderValue(o)) + '</span></span>' +
             '<span class="text-[10px] font-black px-2 py-1 rounded-lg ' +
             (o.status === 'pending' ? 'bg-gray-100 text-gray-600">⏳ بالانتظار' : 'bg-blue-50 text-blue-600">📦 جاهز') +
             '</span></label>';

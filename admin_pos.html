@@ -2135,8 +2135,10 @@ function feedbackMessage(inv) {
   const it = (inv.items || [])[0];
   const prod = it ? String(it.name || it.product_name || '').trim() : '';
   const br = String(inv.branch_name || '').trim();
-  let link = 'store.html?story=1';
-  try { link = new URL('store.html?story=1', location.href).href; } catch (_) {}
+  /* (seq 2098) الرابط بيحمل رقم الفاتورة ⇐ لمّا الموظّف يفتحه من محادثة الزبون بيطلعله «أعطه كوبون الستوري» معبّى */
+  const q = 'store.html?story=1' + (inv && inv.id ? '&inv=' + encodeURIComponent(inv.id) : '');
+  let link = q;
+  try { link = new URL(q, location.href).href; } catch (_) {}
   return 'أهلاً' + (name ? ' ' + name : '') + ' 👋 شكراً لأنّك اشتريت من GMT' + (br ? ' ' + br : '') + ' 🙏 — كيف لقيت ' +
     (prod || 'مشترياتك') + '؟ وكيف كانت الخدمة معك؟ رأيك بيهمّنا.\n\n' +
     'وإذا حابب تشاركنا ستوري لمشترياتك مع منشن لحسابنا، منعطيك كوبون خصم على مشترياتك الجاية 🎁 — من هون:\n' + link +
