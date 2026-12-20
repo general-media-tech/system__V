@@ -130,7 +130,7 @@
     var data = {
       invoice_date: dateStr, invoice_time: timeStr,
       invoice_number: String(order.ref || '—'),
-      currency: 'دولار أمريكي',
+      currency: 'دولار أمريكي $',
       branch_name: 'المتجر الإلكتروني', center_name: ' ',
       invoice_type: 'طلب من المتجر الإلكتروني',
       customer_name: order.name || '—', customer_phone: order.phone || '—', customer_address: order.address || '',
@@ -158,16 +158,16 @@
     q = q || {}; o = o || {};
     var syp = q.currency === 'syp', rate = Number(q.rate) || 1, cv = function (v) { return syp ? Math.round(v * rate) : v; };
     var fmt = syp ? function (v) { return Math.round(v).toLocaleString('en-US'); } : function (v) { return v.toFixed(2); };
-    var money = function (v) { return fmt(Math.abs(v)) + (syp ? ' ل.س' : ' $'); };
+    var money = function (v) { return fmt(Math.abs(v)) + (syp ? ' S.P' : ' $'); };   /* (seq 2076) رمز الليرة S.P */
     var items = (q.items || []).map(function (x) { return { name: x.name || '—', qty: Number(x.qty) || 1, price: cv(Number(x.price) || 0), note: x.note || '' }; });
     var sub = items.reduce(function (t, x) { return t + x.price * x.qty; }, 0), disc = cv(Number(q.discount) || 0), total = Math.max(0, sub - disc);
     var d = q.created_at ? new Date(q.created_at) : new Date(), pad = function (n) { return n < 10 ? '0' + n : String(n); }, ds = function (x) { return pad(x.getDate()) + '/' + pad(x.getMonth() + 1) + '/' + x.getFullYear(); };
     var days = Math.max(1, Number(q.valid_days) || 7), until = new Date(d.getTime() + days * 864e5);
     var dateStr = ds(d), timeStr = pad(d.getHours()) + ':' + pad(d.getMinutes()), base = publicBase();
-    var disclaimer = 'عرض سعر صادر من النظام الإلكتروني ولا يُعدّ فاتورة رسمية · صالح حتى ' + ds(until) + (syp ? ' · سعر الصرف ' + rate.toLocaleString('en-US') : '');
+    var disclaimer = 'عرض سعر صادر من النظام الإلكتروني ولا يُعدّ فاتورة رسمية · صالح حتى ' + ds(until);   /* (seq 2076) سعر الصرف ما بينطبع أبداً — العملة بس */
     var data = {
       invoice_date: dateStr, invoice_time: timeStr, invoice_number: String(q.ref || '—'),
-      currency: syp ? 'ليرة سورية' : 'دولار أمريكي', branch_name: q.branch || 'الإدارة', center_name: ' ',
+      currency: syp ? 'ليرة سورية S.P' : 'دولار أمريكي $', branch_name: q.branch || 'الإدارة', center_name: ' ',
       invoice_type: ds(until) + ' (' + days + ' ' + (days === 1 ? 'يوم' : days <= 10 ? 'أيام' : 'يوماً') + ')',
       customer_name: q.name || '—', customer_phone: q.phone || '—', customer_address: '',
       invoice_total: money(sub), cash_payment: money(0), discount: money(disc), net_total: money(total),

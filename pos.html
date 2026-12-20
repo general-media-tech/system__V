@@ -1252,7 +1252,7 @@ window.GMT_FEATURES = [
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
-<script src="gmt-fx.js?v=20261220a4"></script><!-- (ACC-D14) سعر الصرف المركزي -->
+<script src="gmt-fx.js?v=20261220a5"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-prodmoves.js?v=20261212a99" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
@@ -1846,13 +1846,15 @@ window.GMT_FEATURES = [
         <div class="card-title">عملة الفاتورة</div>
         <div class="card-body">
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <button type="button" id="checkout-btn-usd" class="sale-type-btn active" onclick="openCurrencyModal()" data-hint="ضبط سعر صرف الدولار المستعمل في الفوترة — يؤثّر على كل الفواتير الجديدة.">
-              💵 دولار أمريكي
+            <!-- (seq 2076) زرّ تغيير العملة كبير وواضح — كبسة وحدة بتبدّل (بسعر الإدارة المعتمد)، وتعديل السعر من الرابط تحت -->
+            <button type="button" id="checkout-btn-usd" class="sale-type-btn active" onclick="quickCurrency('usd')" style="min-height:58px;font-size:17px;font-weight:900" data-hint="الفاتورة بالدولار">
+              <span dir="ltr" style="font-size:22px">$</span> دولار
             </button>
-            <button type="button" id="checkout-btn-syp" class="sale-type-btn" onclick="openCurrencyModal()" data-hint="ضبط سعر صرف الدولار المستعمل في الفوترة — يؤثّر على كل الفواتير الجديدة.">
-              🇸🇾 ليرة سورية
+            <button type="button" id="checkout-btn-syp" class="sale-type-btn" onclick="quickCurrency('syp')" style="min-height:58px;font-size:17px;font-weight:900" data-hint="الفاتورة بالليرة السورية — بسعر الإدارة المعتمد">
+              <span dir="ltr" style="font-size:18px">S.P</span> ليرة سورية
             </button>
           </div>
+          <button type="button" onclick="openCurrencyModal()" style="margin-top:6px;width:100%;background:none;border:0;color:#64748b;font:inherit;font-size:11.5px;font-weight:800;text-decoration:underline;cursor:pointer">✏️ تعديل سعر الصرف لهالفاتورة</button>
           <div id="checkout-rate-display" style="display:none;margin-top:8px;font-size:11px;font-weight:700;color:#78350f;background:#fef3c7;border-radius:8px;padding:6px 10px;text-align:center;"></div>
         </div>
       </div>
@@ -4048,6 +4050,14 @@ function getTransitStock(p) {
 // ══════════════════════════════════════════════
 // CURRENCY FUNCTIONS
 // ══════════════════════════════════════════════
+/* (seq 2076) تبديل العملة بكبسة وحدة: الليرة بسعر الإدارة المعتمد (الكاشير بيعدّله من «تعديل سعر الصرف» إذا بدّه) */
+function quickCurrency(cur) {
+  invoiceCurrency = cur === 'syp' ? 'syp' : 'usd';
+  exchangeRate = (window.GMTFx && GMTFx.rate) ? GMTFx.rate() : (window.GMT_DEFAULT_RATE || 140);
+  updateCurrencyUI();
+  try { renderPrint(); } catch (_) {}
+  try { if (typeof renderCart === 'function') renderCart(); } catch (_) {}
+}
 function openCurrencyModal() {
   // sync UI to current state
   document.getElementById('btn-curr-usd').classList.toggle('active', invoiceCurrency === 'usd');
@@ -4292,7 +4302,7 @@ function getInvoiceData() {
       ? Math.round(v * _rate).toLocaleString('en-US') + _sym
       : v.toFixed(2) + _sym;
   };
-  var _currLabel = _isSyp ? 'ليرة سورية S.P' : 'دولار أمريكي';
+  var _currLabel = _isSyp ? 'ليرة سورية S.P' : 'دولار أمريكي $';   /* (seq 2076) العملة بس — سعر الصرف ما بينطبع أبداً */
   /* الليرة: إجمالي الفاتورة = Σ(سعر الوحدة المقرَّب × الكمية) − الخصم المقرَّب، فيطابق مجموعُ الأسطر المطبوعة الإجمالي (Y2) */
   var _sypRaw = _isSyp ? items.reduce(function(s2, i2){ return s2 + posSypUnit(i2) * i2.qty; }, 0) : 0;
   var _sypNet = _isSyp ? Math.max(0, _sypRaw - Math.round(_discTotalPreview * _rate)) : 0;
@@ -4318,7 +4328,7 @@ function getInvoiceData() {
     customer_address: '',
     invoice_total   : _fmtRaw(rawTotal),
     cash_payment    : _fmtAmt(partialPaid),
-    discount        : _discTotalPreview > 0 ? _fmtAmt(_discTotalPreview) : (_isSyp ? '0 ل.س' : '0.00 $'),
+    discount        : _discTotalPreview > 0 ? _fmtAmt(_discTotalPreview) : (_isSyp ? '0 S.P' : '0.00 $'),
     net_total       : remaining > 0 ? _fmtAmt(remaining) + ' (متبقي)' : _fmtNet(total),
     total_qty       : String(totalQty),
     balance_before  : (_owedB != null) ? _fmtAmt(_owedB) : '—',
@@ -4333,7 +4343,7 @@ function getInvoiceData() {
     print_date      : dateStr + ' ' + timeStr,
     subtotal        : _fmtRaw(rawTotal),
     tax_rate        : '0',
-    tax             : _isSyp ? '0 ل.س' : '0.00 $',
+    tax             : _isSyp ? '0 S.P' : '0.00 $',
     grand_total     : _fmtNet(total),
     salesman_name   : branch ? branch.name : '—',
     ITEMS_ROWS      : '',
@@ -4542,6 +4552,10 @@ function buildHistoricalInvoiceData(invoiceRow, itemsRows) {
   var isSyp = String(invoiceRow.currency || '').toUpperCase() === 'SYP' && Number(invoiceRow.exchange_rate) > 0;
   var rate  = isSyp ? Number(invoiceRow.exchange_rate) : 1;
   var fmt   = function(v) { return isSyp ? Math.round(Math.abs(v) * rate).toLocaleString('en-US') + ' S.P' : Math.abs(v).toFixed(2) + ' $'; };
+  /* (ACC-D14) الإجمالي بالليرة = المبلغ المحفوظ لحظة البيع (مجموع الأسطر المجبورة) — مو إعادة حساب */
+  var _sypT = isSyp ? Math.abs(Number(invoiceRow.syp_total) || 0) : 0;
+  var fmtT  = function(v) { return _sypT ? _sypT.toLocaleString('en-US') + ' S.P' : fmt(v); };
+  var fmtG  = function(v) { return _sypT ? (_sypT + Math.round(disc * rate)).toLocaleString('en-US') + ' S.P' : fmt(v); };
   var totalQty    = (itemsRows||[]).reduce(function(s,i){ return s + (Number(i.qty)||0); }, 0);
   var websiteQR   = makeQRImgSrc(QR_INSTAGRAM_URL, 58, '1f348f');
   var couponQR    = makeQRImgSrc(QR_COUPON_URL,    58, 'b91c1c');
@@ -4550,7 +4564,7 @@ function buildHistoricalInvoiceData(invoiceRow, itemsRows) {
     invoice_date    : dateStr,
     invoice_time    : timeStr,
     invoice_number  : String(invoiceRow.inv_number || invoiceRow.id),
-    currency        : isSyp ? 'ليرة سورية S.P' : 'دولار أمريكي',
+    currency        : isSyp ? 'ليرة سورية S.P' : 'دولار أمريكي $',
     logo            : 'logo.jpg',
     branch_name     : invoiceRow.branch_name || branch?.name || '—',
     center_name     : _historicalCenterLine(invoiceRow),
@@ -4558,10 +4572,10 @@ function buildHistoricalInvoiceData(invoiceRow, itemsRows) {
     customer_name   : invoiceRow.customer_name || 'عميل نقدي',
     customer_phone  : invoiceRow.customer_phone || '—',
     customer_address: '',
-    invoice_total   : fmt(gross),
+    invoice_total   : fmtG(gross),
     cash_payment    : fmt(paid),
-    discount        : disc ? fmt(disc) : (isSyp ? '0 ل.س' : '0.00 $'),
-    net_total       : remaining > 0 ? fmt(remaining) + ' (متبقي)' : fmt(total),
+    discount        : disc ? fmt(disc) : (isSyp ? '0 S.P' : '0.00 $'),
+    net_total       : remaining > 0 ? fmt(remaining) + ' (متبقي)' : fmtT(total),
     total_qty       : String(totalQty),
     balance_before  : '—',
     balance_after   : remaining > 0 ? fmt(remaining) : (isSyp ? '0 S.P' : '0.00 $'),
@@ -4573,10 +4587,10 @@ function buildHistoricalInvoiceData(invoiceRow, itemsRows) {
     coupon_qr       : couponQR,
     management_phone: MGMT_PHONE_NUM,
     print_date      : dateStr + ' ' + timeStr,
-    subtotal        : fmt(gross),
+    subtotal        : fmtG(gross),
     tax_rate        : '0',
-    tax             : isSyp ? '0 ل.س' : '0.00 $',
-    grand_total     : fmt(total),
+    tax             : isSyp ? '0 S.P' : '0.00 $',
+    grand_total     : fmtT(total),
     salesman_name   : invoiceRow.branch_name || branch?.name || '—',
     ITEMS_ROWS      : '',
     logo_url        : CONFIG.LOGO_URL || '',
