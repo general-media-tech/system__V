@@ -13167,6 +13167,7 @@ const ST_DRAFT_KEY = 'gmt_st_draft_v1';
 function stSaveDraft(){
   try{
     try{ stState.title = (document.getElementById('st-title')?.value||'').trim(); }catch(e){}
+    if(stState.editingId) return;   /* (INV-F35b) تعديل فاتورة قائمة ما بيتحفظ كمسوّدة محلّية — استئنافه كان بيتخطّى بوّابة كلمة السرّ والسبب */
     const has = stState.fromBranch || stState.toBranch || Object.keys(stState.items||{}).length || stState.title;
     if(!has){ localStorage.removeItem(ST_DRAFT_KEY); stDraftBadge(); return; }
     localStorage.setItem(ST_DRAFT_KEY, JSON.stringify({ at: Date.now(), state: stState }));
@@ -14424,119 +14425,47 @@ async function stEditTransfer(transferId){
           'المخزون دخل الفرع المستقبِل فعلاً. استعمل «🔁 تكرار» لإنشاء فاتورة جديدة.');
     return;
   }
-  /* (INV-F17 · B1712 «اعدل على الكميات او اعدل من وين لوين بدون فك الفاتورة») المعلّقة الكاملة ⇐ تعديل بمكانها بلا فكّ:
-     بتنفتح بنفس النافذة، والحفظ بيحرّك **الفرق بس** (GMTStock.editTransfer). الناقصة (needs_settlement) بتضلّ على الفكّ. */
-  if(tr.status === 'pending' && window.GMTStock && GMTStock.editTransfer){
-    showLoading('جارٍ فتح الفاتورة…');
-    let its=[]; try{ its=stRows(await sbFetch('GET','/rest/v1/stock_transfer_items?transfer_id=eq.'+transferId+'&select=*')); }catch(_){}
-    hideLoading();
-    if(!its.some(it=>it.deduction_failed || (it.requested_qty!=null && Number(it.requested_qty)>Number(it.qty)))){
-      const fresh={};
-      its.forEach(it=>{
-        const p=(allProducts||[]).find(x=>String(x.id) === String(it.product_id));
-        const k=it.product_id; const q=Number(it.qty)||0;
-        if(fresh[k]){ fresh[k].qty+=q; fresh[k].oldQty+=q; fresh[k].maxAvail+=q; return; }
-        fresh[k]={ id:k, name:it.product_name||(p&&p.name)||'—', barcode:it.barcode||(p&&p.barcode)||'', image_url:it.image_url||(p&&p.image_url)||'',
-          qty:q, oldQty:q, unit_cost:Number(it.unit_cost)||0, sale_price:Number(it.sale_price)||0,
-          maxAvail:(p?(Number(p[tr.from_branch])||0):0)+q };
-      });
-      closeModal('st-detail-modal');
-      stState={ fromBranch:tr.from_branch, toBranch:tr.to_branch, items:fresh, title:tr.title||'',
-        editingId:tr.id, editingNo:tr.transfer_number||'', editingFrom:tr.from_branch };
-      try{
-        stFillBranchSelects(tr.from_branch, tr.to_branch);
-        const ti=document.getElementById('st-title'); if(ti) ti.value=tr.title||'';
-        document.getElementById('new-stock-transfer-modal').style.display='flex';
-        document.getElementById('st-products-section').style.display='';
-        renderStProductSearch(); renderStSelectedList(); recalcStSummary(); stEditBadge();
-      }catch(e){}
-      showToast('✏️ عدّل الكمّيات أو الفروع واحفظ — بيتحرّك الفرق بس، بلا فكّ','ok');
-      return;
-    }
+  /* (INV-F35 · قاعدة المالك B1713 «اساسا ممنوع تنفك الفاتورة خلص بس تعديل سيادي» · B1712 «ما لازم يسالني فقط ممكن اعدل على الكميات او اعدل من وين لوين بدون فك الفاتورة»)
+     كلّ فاتورة غير مستلَمة (معلّقة · تحتاج تسوية · مسوّدة) بتتعدّل **بمكانها**: نفس الرقم ونفس الفاتورة، والمخزون بيتحرّك بالفرق بس (GMTStock.editTransfer).
+     ما في فكّ ولا إلغاء ولا إرجاع كامل للمصدر أبداً. غير المسوّدة ⇐ كلمة سرّ سيادية + سبب إجباري (بيتسجّلوا بالتدقيق وبملاحظة الفاتورة). */
+  if(!(window.GMTStock && GMTStock.editTransfer)){ showToast('تعذّر تحميل وحدة المخزون — حدّث الصفحة','error'); return; }
+  const _isDraft = tr.status === 'draft';
+  let _reason = '';
+  if(!_isDraft){
+    if(!(await GMTAuth.gate('sovereign', '✏️ تعديل فاتورة نقل ' + (tr.transfer_number||'') + ' بمكانها — الكمّيات/الفروع (بلا فكّ)'))) return;
+    const _why = await GMTAsk.prompt('سبب تعديل الفاتورة «' + (tr.transfer_number||'') + '» (إجباري — بيتسجّل بالتدقيق وبالفاتورة):', { suggest:['تصحيح كمّية','تغيير الفرع','إضافة/حذف صنف'] });
+    if(_why === null || _why === undefined) return;
+    _reason = String(_why).trim();
+    if(_reason.length < 3){ showToast('السبب إجباري (٣ أحرف على الأقل) — ما تغيّر شي','error'); return; }
   }
-  if(!await GMTAsk.confirm('✏️ تعديل الفاتورة ' + (tr.transfer_number||'') + '؟\n\n' +
-              'ستُفكّ الفاتورة: تعود الكميات إلى الفرع المُصدِّر وتُفتح كمسوّدة للتعديل،\n' +
-              'ثم تحفظها من جديد. لا يختلّ المخزون.')) return;
-  showLoading('جارٍ فكّ الفاتورة…');
-  /* 🛡️ (2026-08-24) قفل ذرّي: بلا هذا، ضغطتان على «تعديل» تُعيدان الكميات
-     **مرّتين** إلى الفرع المُصدِّر ⇒ تضخّم مخزون. من يفوز بتبديل الحالة يُكمل. */
-  try{
-    const _cl = await sbFetch('PATCH',
-      `/rest/v1/branch_stock_transfers?id=eq.${transferId}&status=in.(pending,needs_settlement,draft)`,
-      { status:'reopening' }, { Prefer:'return=representation' });
-    const _rw = Array.isArray(_cl?.data)?_cl.data:(Array.isArray(_cl)?_cl:[]);
-    if(_rw.length!==1){
-      hideLoading();
-      showToast('⛔ الفاتورة يجري تعديلها الآن أو تغيّرت حالتها — لم يُلمس المخزون','error');
-      try{ await loadStockTransfers(); }catch(e){}
-      return;
-    }
-  }catch(e){
-    hideLoading(); showToast('تعذّر بدء التعديل: '+((window.GMTApiErr ? GMTApiErr.say(e) : e.message)||e),'error'); return;
-  }
-  let items=[];
-  try{
-    const r=await sbFetch('GET','/rest/v1/stock_transfer_items?transfer_id=eq.'+transferId+'&select=*');
-    items=stRows(r);
-  }catch(e){}
-  /* (11 ت١ · T-11) كان `try{ await sbFetch(...) }catch{failed++}` — وsbFetch لا ترمي أبداً (تُرجع {error}) ⇒ فشل الإعادة لا يُعَدّ، والفاتورة
-     تُلغى على أي حال والمخزون لم يرجع. الآن: كل إعادة تُفحَص (GMTStock مع القراءة التحقّقية)، وعند أول فشل يُتراجَع عمّا أُعيد
-     وتعود الفاتورة كما كانت ولا تُلغى. وكميّة المسوّدة = **المطلوب** (تشمل الأصناف الناقصة) لا المنقول فقط. */
-  const _prev = tr.status === 'draft' ? 'draft' : (tr.status === 'needs_settlement' ? 'needs_settlement' : 'pending');
-  const _undo = async () => { try{ await sbFetch('PATCH','/rest/v1/branch_stock_transfers?id=eq.'+transferId+'&status=eq.reopening',{status:_prev}); }catch (_e) { window.gmtSwallow && gmtSwallow('تراجع: إعادة حالة فاتورة النقل', _e, true); } };
-  const done=[]; let failedItem=null;
-  for(const it of items){
-    const v=stView(it,tr);
-    if(v.moved<=0) continue;                       // لم يُخصم منه شيء
-    /* (INV-F17-٣ · A1824) كلّ إعادة موسومة بمرجع الفكّ ⇐ لو انقطع الاتصال والفاتورة علقت على «جارٍ التعديل»، «فكّ العالقة» بيعرف من سجلّ الحركة شو رجع بالضبط */
-    try{ window.GMTStockCtx && GMTStockCtx('transfer_reopen', 'REOPEN:'+transferId); }catch(_){}
-    const mv=await GMTStock.move('add', it.product_id, tr.from_branch, v.moved);
-    if(!mv.ok){ failedItem={name:v.name,err:mv.error}; break; }
-    done.push({pid:it.product_id,q:v.moved});
-  }
-  if(failedItem){
-    for(const d of done){ try{ window.GMTStockCtx && GMTStockCtx('transfer_reopen', 'REOPEN:'+transferId); await GMTStock.move('deduct', d.pid, tr.from_branch, d.q); }catch(_){} }   // تراجع عمّا أُعيد (موسوم بنفس المرجع ⇐ الصافي صفر)
-    await _undo(); hideLoading();
-    await GMTAsk.alert('تعذّرت إعادة «'+failedItem.name+'» إلى مخزون المصدر ('+(failedItem.err||'')+').\n\nلم يتغيّر شيء: عادت الفاتورة كما كانت، ويمكن إعادة المحاولة.',{title:'تعذّر فكّ الفاتورة'});
-    try{ await loadStockTransfers(); }catch(_){}
-    return;
-  }
-  const restored=done.length, failed=0;
-  try{
-    const cr=await sbFetch('PATCH','/rest/v1/branch_stock_transfers?id=eq.'+transferId+'&status=eq.reopening',
-      { status:'cancelled', note: (tr.note?tr.note+' | ':'') + 'فُكَّت للتعديل ' + new Date().toLocaleString('ar-SY') },{Prefer:'return=representation'});
-    if(cr.error || !stRows(cr).length) throw new Error(cr.error||'لم تُحدَّث الحالة');
-    if(window.GMTAudit) await GMTAudit.log({ action:'transfer_reopen', entity:'branch_stock_transfers',
-      entityId:transferId, entityName:tr.transfer_number, reason:'فكّ الفاتورة للتعديل — أُعيد '+restored+' صنف للمصدر' });
-    stLogMove(transferId, tr.transfer_number, 'reopen', 'فُكَّت للتعديل');
-  }catch(e){
-    /* المخزون عاد لكن الحالة لم تُختم: نُبلغ بوضوح لئلا تُعاد العملية فيعود المخزون مرّتين */
-    hideLoading();
-    await GMTAsk.alert('أُعيدت الكميات إلى المصدر لكن تعذّر ختم الفاتورة «مُلغاة» ('+(e.message||e)+').\n\n⛔ لا تضغط «تعديل» مرّة أخرى على هذه الفاتورة — أبلغ الإدارة لتصحيح حالتها يدوياً.',{title:'الحالة لم تُحدَّث'});
-    return;
-  }
+  showLoading('جارٍ فتح الفاتورة…');
+  let its=[]; let _rd=null;
+  try{ _rd = await sbFetch('GET','/rest/v1/stock_transfer_items?transfer_id=eq.'+transferId+'&select=*'); its=stRows(_rd); }catch(_){}
   hideLoading();
-  // افتحها كمسوّدة
+  if(!its.length || (_rd && _rd.error)){ showToast('⛔ تعذّر قراءة بنود الفاتورة — ما تغيّر شي','error'); return; }
   const fresh={};
-  items.forEach(it=>{
-    const p=(allProducts||[]).find(x=>String(x.id) === String(it.product_id)); if(!p) return;
+  its.forEach(it=>{
+    const p=(allProducts||[]).find(x=>String(x.id) === String(it.product_id));
+    const k=it.product_id; const q=Number(it.qty)||0;
     const _v=stView(it,tr);
-    fresh[it.product_id]={ id:it.product_id, name:it.product_name||p.name, barcode:it.barcode||p.barcode||'',
-      image_url:it.image_url||p.image_url||'', qty:(_v.req||Number(it.qty)||1),
-      unit_cost:Number(it.unit_cost)||0, sale_price:Number(it.sale_price)||0,
-      maxAvail:(Number(p[tr.from_branch])||0)+(_v.moved||0) };
+    const disp = _isDraft ? q : (_v.req || q);                 /* الناقص بيبدأ من المطلوب كلّه (التسوية بتتمّ بالتعديل) */
+    const moved = _isDraft ? 0 : q;                            /* المنقول فعلاً (المسوّدة ما انخصم منها شي) */
+    if(fresh[k]){ fresh[k].qty+=disp; fresh[k].oldQty+=moved; fresh[k].maxAvail+=moved; return; }
+    fresh[k]={ id:k, name:it.product_name||(p&&p.name)||'—', barcode:it.barcode||(p&&p.barcode)||'', image_url:it.image_url||(p&&p.image_url)||'',
+      qty:disp, oldQty:moved, unit_cost:Number(it.unit_cost)||0, sale_price:Number(it.sale_price)||0,
+      maxAvail:(p?(Number(p[tr.from_branch])||0):0)+moved };
   });
   closeModal('st-detail-modal');
-  stState={ fromBranch:tr.from_branch, toBranch:tr.to_branch, items:fresh, title:tr.title||'' };
+  stState={ fromBranch:tr.from_branch, toBranch:tr.to_branch, items:fresh, title:tr.title||'',
+    editingId:tr.id, editingNo:tr.transfer_number||'', editingFrom:tr.from_branch, editReason:_reason, editStatus:tr.status||'' };
   try{
     stFillBranchSelects(tr.from_branch, tr.to_branch);
     const ti=document.getElementById('st-title'); if(ti) ti.value=tr.title||'';
     document.getElementById('new-stock-transfer-modal').style.display='flex';
     document.getElementById('st-products-section').style.display='';
-    renderStProductSearch(); renderStSelectedList(); recalcStSummary(); stSaveDraft();
+    renderStProductSearch(); renderStSelectedList(); recalcStSummary(); stEditBadge();
   }catch(e){}
-  await loadProducts();
-  showToast('✏️ فُتحت للتعديل — عدّل ثم احفظ من جديد','ok');
+  showToast('✏️ عدّل الكمّيات أو الفروع واحفظ — بيتحرّك الفرق بس، والفاتورة بتضلّ بنفس رقمها بلا فكّ','ok');
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -15385,10 +15314,10 @@ async function _saveStockTransferInner() {
   if (stState.editingId) {
     showLoading('جارٍ حفظ التعديل…');
     const _ed = await GMTStock.editTransfer({ id: stState.editingId, from: fromKey, fromName: fromCol?.displayName || fromKey,
-      to: toKey, toName: toCol?.displayName || toKey, items: items, by: creator,
+      to: toKey, toName: toCol?.displayName || toKey, items: items, by: creator, reason: stState.editReason || '',
       title: (document.getElementById('st-title')?.value||'').trim() || null });
     hideLoading();
-    if (!_ed.ok) return GMTAsk.alert('⛔ ما انحفظ التعديل: ' + (_ed.error || '؟'));
+    if (!_ed.ok) { if (_ed.stuck) { try { await loadStockTransfers(); await loadProducts(); } catch (_) {} } return GMTAsk.alert((_ed.stuck ? '⚠️ ' : '⛔ ما انحفظ التعديل: ') + (_ed.error || '؟')); }
     try { stLogMove(stState.editingId, stState.editingNo, 'edit', 'عُدّلت بمكانها (' + _ed.moves + ' حركة)'); } catch (_) {}
     try { localStorage.removeItem(ST_DRAFT_KEY); stDraftBadge(); } catch (e) {}
     if (_ed.rowErr && _ed.rowErr.length) showToast('⚠️ المخزون تعدّل صح، بس بنود ما انكتبت: ' + _ed.rowErr.slice(0, 3).join('، '), 'error');
