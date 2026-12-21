@@ -438,6 +438,10 @@
 
     /* ── 🧩 تفكيك لقطع ── */
     function parcelById(id) { return LIST.find(function (x) { return String(x.id) === String(id); }); }
+    /* (PUR-F36 · المالك ٢١ ك١ «امنع نفس رقم التتبّع لشحنتين … ممكن تختلط بالاستلام») رقم تتبّع واحد = شحنة واحدة (غير الملغاة) */
+    function normTrack(x) { return String(x == null ? '' : x).replace(/\s+/g, '').toUpperCase(); }
+    function dupTrack(tv, exceptId) { var n = normTrack(tv); if (!n) return null; return LIST.find(function (x) { return x.status !== 'cancelled' && String(x.id) !== String(exceptId) && normTrack(x.tracking) === n; }) || null; }
+    function dupMsg(d) { return '⛔ هذا الرقم مستعمل لقطعة تانية: «' + String(d.title || '').slice(0, 45) + '» — الرقم الواحد لشحنة وحدة. تأكد من الرقم الصحيح'; }
     function rateFor(s) {
       var iv = s && s.invoice_id != null ? inv().find(function (x) { return String(x.id) === String(s.invoice_id); }) : null;
       if (iv) { if (rateOf(iv)) return rateOf(iv); var its = arr(iv.items_snapshot); for (var i = 0; i < its.length; i++) { var rt = its[i] && its[i].eur && num(its[i].eur.rate); if (rt > 0) return rt; } }
@@ -654,6 +658,7 @@
         var ps = parcelById(at.getAttribute('data-eu-addtrack')); if (!ps) return;
         var tv = await ask('رقم التتبّع للقطعة «' + String(ps.title || '').slice(0, 40) + '»؟ (الصقه أو اكتبه)');
         tv = String(tv == null ? '' : tv).replace(/\s+/g, '').trim(); if (!tv) return;
+        var d1 = dupTrack(tv, ps.id); if (d1) { toast(dupMsg(d1), 'err'); return; }
         var pt = { tracking: tv, updated_at: new Date().toISOString(), updated_by: who() || null };
         if (!ps.carrier || ps.carrier === 'other') { var cg = carrierOf(tv, [ps.title, ps.note, ps.status_note].join(' ')); if (cg && cg !== 'other') pt.carrier = cg; }
         try {
@@ -668,7 +673,7 @@
       if (t.closest('[data-eu-showdone]')) { st.showDone = true; paintList(); return; }
       var hb = t.closest('[data-eu-hist-btn]'); if (hb) { var hid = hb.getAttribute('data-eu-hist-btn'); st.hist = st.hist === hid ? null : hid; paintBoxes(); return; }
       if (t.closest('[data-eu-retry]')) { t.closest('[data-eu-retry]').disabled = true; await loadAll(); paintList(); if (LOADERR) toast('لسّا الاتصال مقطوع — جرّب بعد شوي', 'err'); return; }
-      var gt = t.closest('[data-eu-got]'); if (gt) { var gs = parcelById(gt.getAttribute('data-eu-got')); if (!gs) return; gt.disabled = true;
+      var gt = t.closest('[data-eu-got]'); if (gt) { var gs = parcelById(gt.getAttribute('data-eu-got')); if (!gs) return; var d3 = dupTrack(gs.tracking, gs.id); if (d3) { toast('⛔ ما بنأكّد الوصول: رقم هالقطعة نفسه على «' + String(d3.title || '').slice(0, 40) + '» — صحّح الرقم أولاً (ممكن تختلط الشحنتين)', 'err'); return; } gt.disabled = true;
         try { var gr = await patchStatus(gs, 'arrived'); if (gr) { await loadAll(); toast('✅ تمام — صارت «وصلتني». صوّرها بـ«📷 صوّرها»', 'ok'); } paintList(); } catch (err) { toast('تعذّر: ' + emsg(err), 'err'); paintList(); } return; }
       if (t.closest('[data-eu-copyall]')) {
         var nums = LIST.filter(function (x) { return isOpen(x) && x.tracking; }).map(function (x) { return String(x.tracking).replace(/\s+/g, ''); });
@@ -703,6 +708,7 @@
       if (t.closest('[data-eu-save]')) {
         var v = readForm(); if (!v.title) { toast('اكتب اسم القطعة', 'err'); return; }
         var isNew = st.edit === 'new', cur = isNew ? null : LIST.find(function (s) { return String(s.id) === String(st.edit); });
+        var d2 = v.status !== 'cancelled' ? dupTrack(v.tracking, isNew ? null : st.edit) : null; if (d2) { toast(dupMsg(d2), 'err'); return; }
         if (v.status === 'cancelled' && (!cur || cur.status !== 'cancelled')) { var why = await ask('سبب إلغاء القطعة؟ (ما بتنحذف — بتضلّ بالسجلّ)'); if (!why || !String(why).trim()) { toast('لازم تكتب سبب الإلغاء', 'err'); return; } v.cancel_reason = String(why).trim(); }
         try {
           var r;
