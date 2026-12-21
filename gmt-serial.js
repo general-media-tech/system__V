@@ -32,9 +32,27 @@
     list.push({ code: code, kind: kind, why: why, sure: !!sure });
   }
 
+  /* (المالك ٢١ ك١ seq 2174/2176 «دَرِّب القارئ على أشكال أرقام العلب والمنتجات») عيّنات حقيقيّة:
+       • ملصق DJI: «EAN: 6937224131774 · UPC: 190021157231 · S/N: 1581FA6QC261E01C34JJ · الموديل NE2003» ⇒ EAN/UPC = باركود الشركة (واحد لكلّ علب الموديل) · S/N = رقم القطعة.
+       • ملصق قاعدة Canon: «NO. 063031001611 · DS126431 · DC 7.4V» ⇒ ١٢ رقماً بعد «NO.» = رقم القطعة · DS126431 = رمز الموديل (ما هو رقم قطعة!).
+     ⇒ makers[] (EAN/UPC) و model[] (رموز موديل) بحقول منفصلة — ما بتدخل بـcandidates ولا بتأثّر على clear. */
+  function eanOk(d) {
+    d = String(d || ''); if (!/^\d+$/.test(d) || (d.length !== 13 && d.length !== 12 && d.length !== 8)) return false;
+    var a = d.slice(0, -1).split('').reverse().map(Number), sum = 0; for (var i = 0; i < a.length; i++) sum += a[i] * (i % 2 === 0 ? 3 : 1);
+    return (10 - sum % 10) % 10 === Number(d.slice(-1));
+  }
+  function modelLike(t) { return /^(?:DS\d{6}|[A-Z]{1,4}\d{3,6}|[A-Z]{2,4}-?\d{2,4}[A-Z]?)$/.test(String(t || '').toUpperCase()) && !/^\d+$/.test(t); }
   function parse(raw) {
     var s = latin(raw).replace(/ /g, ' ').trim(), out = [];
-    if (!s) return { candidates: [], clear: false };
+    if (!s) return { candidates: [], clear: false, makers: [], model: [] };
+    var makers = [], model = [];
+    var reMk = /\b(EAN|UPC|GTIN|BARCODE)\s*(?:-?\s*\d{1,2})?\s*[:#=\-]?\s*(\d{8,14})\b/gi, mk;
+    while ((mk = reMk.exec(s))) { if (!makers.some(function (x) { return x.code === mk[2]; })) makers.push({ code: mk[2], type: mk[1].toUpperCase() === 'BARCODE' ? (mk[2].length === 12 ? 'UPC' : 'EAN') : mk[1].toUpperCase(), ok: eanOk(mk[2]) }); }
+    var reMd = /\b(DS\d{6})\b/gi, md; while ((md = reMd.exec(s))) if (model.indexOf(md[1].toUpperCase()) < 0) model.push(md[1].toUpperCase());
+    var reMd2 = /(?:MODEL|TYPE|موديل|الموديل)\s*(?:NO\.?)?\s*[:#=\-]?\s*([A-Z]{1,4}-?\d{2,6}[A-Z]?)\b/gi; while ((md = reMd2.exec(s))) if (model.indexOf(md[1].toUpperCase()) < 0) model.push(md[1].toUpperCase());
+    /* ملصق Canon: «NO.» + ١٠–١٤ رقماً (بوجود كلمة CANON أو رمز DS…) ⇒ رقم قطعة موثوق */
+    var reNo = /\bNO\.?\s*[:#=]?\s*([0-9]{10,14})\b/gi, no;
+    if (/CANON/i.test(s) || model.length) while ((no = reNo.exec(s))) add(out, no[1], 'serial', 'ملصق Canon «NO.»', true);
     /* ① حقولٌ موسومة: «IMEI: …» · «IMEI1/IMEI2» · «S/N» · «SN» · «Serial No» · «الرقم التسلسلي» */
     var reImei = /IMEI\s*\d?\s*[:#=\-]?\s*([0-9][0-9\s\-]{13,20}[0-9])/gi, m;
     while ((m = reImei.exec(s))) { var d = m[1].replace(/\D/g, ''); if (d.length === 15 && luhn(d)) add(out, d, 'imei', 'موسوم IMEI · Luhn ✓', true); else if (d.length >= 14 && d.length <= 16) add(out, d, 'imei', 'موسوم IMEI لكن التحقّق (Luhn) لم ينجح', false); }
@@ -43,17 +61,20 @@
     /* ② GS1 (باركود ثنائي الأبعاد): المعرّف (21) = رقم تسلسلي · مفصولٌ بـ GS أو بين قوسين */
     var reGs = /\(21\)([A-Z0-9\-]{4,20})|\x1d21([A-Z0-9\-]{4,20})/gi;
     while ((m = reGs.exec(s))) add(out, m[1] || m[2], 'serial', 'GS1 (21)', true);
-    if (out.length) return { candidates: out, clear: out.length === 1 && out[0].sure };
+    if (out.length) return { candidates: out, clear: out.length === 1 && out[0].sure, makers: makers, model: model };
     /* ③ بلا وسم: كلّ «كلمة» مرشّحة — ١٥ رقماً تحقّق Luhn ⇒ IMEI · أحرف وأرقام مختلطة ⇒ رقم تسلسلي · رقمٌ صرف بغير ذلك ⇒ غير واضح */
     var toks = s.split(/[\s,;|]+/).map(function (t) { return t.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, ''); }).filter(Boolean);
     toks.forEach(function (t) {
       var d = t.replace(/\D/g, '');
+      if (makers.some(function (x) { return x.code === d; }) || model.indexOf(t.toUpperCase()) >= 0) return;   /* باركود شركة/رمز موديل معروف بالقراءة ⇒ مو رقم قطعة */
       if (/^\d+$/.test(t.replace(/-/g, ''))) {
         if (d.length === 15 && luhn(d)) add(out, d, 'imei', '١٥ رقماً · Luhn ✓', true);
+        else if (d.length === 13 && eanOk(d)) { if (!makers.some(function (x) { return x.code === d; })) makers.push({ code: d, type: 'EAN', ok: true }); }   /* EAN-13 سليم ⇒ باركود شركة */
         else if (d.length >= 8) add(out, d, 'serial', 'رقمٌ صرف — قد يكون باركود صنف لا رقم قطعة', false);
-      } else if (/[A-Za-z]/.test(t) && /\d/.test(t) && t.replace(/-/g, '').length >= 6) add(out, t, 'serial', 'أحرف وأرقام', true);
+      } else if (modelLike(t)) { if (model.indexOf(t.toUpperCase()) < 0) model.push(t.toUpperCase()); }   /* رمز موديل (NE2003 · RC151 · DEN225) ⇒ مو رقم قطعة */
+      else if (/[A-Za-z]/.test(t) && /\d/.test(t) && t.replace(/-/g, '').length >= 6) add(out, t, 'serial', 'أحرف وأرقام', true);
     });
-    return { candidates: out, clear: out.length === 1 && out[0].sure };
+    return { candidates: out, clear: out.length === 1 && out[0].sure, makers: makers, model: model };
   }
   /* ما يحتاجه المنتج: من إعداده (products.serial_req) — لا افتراض بالتصنيف (المالك: «لا تفترض … اجعل الإدارة قادرة على التحكم») */
   function need(p) { var v = String((p && p.serial_req) || '').trim(); return /^(serial|imei|both)$/.test(v) ? v : ''; }
@@ -82,7 +103,7 @@
   /* أرقام بند فاتورة (invoice_items.serials — jsonb أو نصّ) */
   function codesOf(item) { var v = item && item.serials; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { v = []; } } return (Array.isArray(v) ? v : []).map(function (x) { return x && (x.code || x); }).filter(Boolean); }
 
-  var api = { parse: parse, luhn: luhn, norm: norm, need: need, fits: fits, markReturned: markReturned, codesOf: codesOf };
+  var api = { eanOk: eanOk, parse: parse, luhn: luhn, norm: norm, need: need, fits: fits, markReturned: markReturned, codesOf: codesOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') global.GMTSerial = api;
 })(typeof window !== 'undefined' ? window : globalThis);
