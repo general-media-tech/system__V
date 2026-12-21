@@ -230,7 +230,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-poship.js?v=20261212a97b"></script><!-- (TASK-B0559 · A1004 P6) شحنات المشتريات N↔N -->
   <script src="gmt-euparse.js?v=20261208b99"></script><!-- قراءة رسالة الشراء (B1490) -->
   <script src="gmt-eurusd.js?v=20261221a1"></script><!-- (PUR-F39) سعر الدولار مقابل اليورو — يدوي -->
-  <script src="gmt-euparcels.js?v=20261215b285"></script><!-- شحناتي بأوروبا -->
+  <script src="gmt-euparcels.js?v=20261215b287"></script><!-- شحناتي بأوروبا -->
   <script src="gmt-poextra.js?v=20261212a85"></script><!-- (PUR-R14 · B1676/B1680) ➕ استلمت زيادة بالفاتورة -->
   <script src="gmt-podocs.js?v=20261212a97b"></script>
   <script src="gmt-poreceive.js?v=20261208b100"></script><!-- (ORD-F21) «📦 استلمت» نسخة وحدة مع الأوردرات -->
@@ -250,7 +250,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-packing.js?v=20261125b30" defer></script>
 <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b285"></script>
+<script src="gmt-staff.js?v=20261215b287"></script>
 <script src="gmt-store-sync.js?v=20261122n"></script>   <!-- (TASK-0339) سعر الجرد ⇐ المتجر فوراً -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -1032,6 +1032,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
       <button onclick="printBarcodes()"
         class="bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-lg font-black text-xs flex items-center gap-1.5">
         <i data-lucide="scan-barcode" class="w-4 h-4"></i> باركودات
+      </button>
+      <button onclick="prepReport()" title="تقرير تجهيز المستودع: باركودات للطباعة + النواقص المسجّلة بالملاحظات"
+        class="bg-amber-600 hover:bg-amber-700 px-3 py-1.5 rounded-lg font-black text-xs flex items-center gap-1.5">
+        <i data-lucide="clipboard-list" class="w-4 h-4"></i> تقرير التجهيز
       </button>
     </div>
     <details class="relative no-print" data-inv-grp="docs">
@@ -5799,6 +5803,51 @@ function printBarcodes(){
   else if(!ok) toast('لا توجد باركودات','err');
 }
 
+
+/* (INV-IMEI · المالك ٢١ ك١ seq 2185) «تقرير بس تختم الفاتورة»: قبل ما توصل البضاعة للمستودع يطبعوا الباركودات ويجهّزوا النواقص
+   (كراتين · جلدة فيو فايندر · مراوح · شاحن…) فما يتفاجأ حدا. النواقص بتنقرأ من ملاحظات كلّ سطر (⚠️/ناقص…) + `missing` المنظَّم إن وُجد. */
+const PREP_KINDS=[['كرتون','📦 كراتين'],['كراتين','📦 كراتين'],['علبة','📦 كراتين'],['جلدة','👁️ جلدة/كاب'],['فيو فايندر','👁️ جلدة/كاب'],['eyecup','👁️ جلدة/كاب'],
+  ['مراوح','🌀 مراوح'],['مروحة','🌀 مراوح'],['شاحن','🔌 شاحن'],['كيبل','🔌 كيبل'],['كابل','🔌 كيبل'],['بطار','🔋 بطارية'],['وصلات','🔗 وصلات'],['حقيب','👜 حقيبة'],['ستاب','🔧 قطع']];
+function prepShort(it){
+  const r=it._raw||{}, out=[];
+  const m=r.missing||it.missing; if(Array.isArray(m)) m.forEach(x=>x&&out.push(String(x))); else if(m) out.push(String(m));
+  String(it.notes||'').split(/[·|\n]/).forEach(seg=>{
+    seg=seg.trim(); if(!seg) return;
+    if(/ناقص|⚠️|مفقود|بلا\s+كرتون|ما\s+(الها|إلها|الو)\s+كرتون/.test(seg) && !/باركود|قيمتها|كلفتها|مفصول/.test(seg)) out.push(seg.replace(/^[⚠️\s:—-]+/,''));
+  });
+  return Array.from(new Set(out));
+}
+function prepReport(){
+  if(!d_items_ref.length){toast('لا توجد بنود','err');return;}
+  const num=(document.querySelector('#invPage .inv-field[data-field="invNum"]')||document.querySelector('#invPage .inv-field[data-field="invNum2"]'))?.textContent?.trim()||'—';
+  const rows=d_items_ref.filter(it=>!(String(it.qty)==='0'));
+  const kinds={}; let nShort=0;
+  const bc=rows.map(it=>{
+    const raw=it._raw||{}, code=it.product?.barcode||it.barcode||'', isBox=/كرتونة\s+(شحن\s+)?فارغة|كراتين/.test(it.name||'');
+    const state=raw.asset?'أصل للمحل — بلا باركود':isBox?'كرتونة فارغة — مو للبيع (مخزون كراتين)':!(it.product?.id||it.id)||it.unlinked?'⛔ غير مربوط بمنتج — اربطه قبل الاستلام':!code?'⚠️ بلا باركود':'جاهز للطباعة';
+    return '<tr><td>'+eh(it.name||it.product?.name||'')+'</td><td class="c">'+Number(it.qty||0)+'</td><td class="c mono">'+eh(code||'—')+'</td><td'+(state==='جاهز للطباعة'?'':' class="w"')+'>'+eh(state)+'</td></tr>';
+  }).join('');
+  const sh=rows.map(it=>{
+    const l=prepShort(it); if(!l.length) return '';
+    nShort+=l.length;
+    l.forEach(t=>PREP_KINDS.forEach(k=>{ if(t.toLowerCase().indexOf(k[0])>=0) kinds[k[1]]=(kinds[k[1]]||0)+1; }));
+    return '<tr><td>'+eh(it.name||it.product?.name||'')+'</td><td class="c">'+Number(it.qty||0)+'</td><td>'+l.map(t=>'<div class="sh">⚠️ '+eh(t)+'</div>').join('')+'</td></tr>';
+  }).join('');
+  const chips=Object.keys(kinds).map(k=>'<span class="chip">'+eh(k)+' ×'+kinds[k]+'</span>').join('');
+  const w=window.open('','_blank'); if(!w){toast('السماح بالنوافذ المنبثقة مطلوب','err');return;}
+  w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير التجهيز — '+eh(num)+'</title><style>'
+   +'body{font-family:Tahoma,Arial,sans-serif;margin:18px;color:#111}h1{font-size:20px;margin:0 0 4px;color:#D5001C}h2{font-size:15px;margin:18px 0 6px;border-right:5px solid #D5001C;padding-right:8px}'
+   +'.sub{color:#555;font-size:12px;margin-bottom:10px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #ddd;padding:6px 8px;text-align:right}th{background:#f3f4f6}'
+   +'.c{text-align:center}.mono{font-family:monospace;direction:ltr}.w{background:#fff7ed;color:#9a3412;font-weight:700}.sh{margin:2px 0;color:#9a3412;font-weight:700}'
+   +'.chip{display:inline-block;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:20px;padding:3px 10px;margin:2px;font-weight:700;font-size:12px}'
+   +'.ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;padding:8px 12px;border-radius:10px;font-weight:700}.bar{margin-bottom:12px}.bar button{padding:7px 14px;border:0;border-radius:8px;background:#047857;color:#fff;font-weight:900;cursor:pointer;margin-left:6px}'
+   +'@media print{.bar{display:none}}</style></head><body><div class="bar"><button onclick="window.print()">🖨️ طباعة التقرير</button><button onclick="opener&&opener.printBarcodes&&opener.printBarcodes()" style="background:#374151">🏷️ طباعة الباركودات</button></div>'
+   +'<h1>📋 تقرير تجهيز المستودع — '+eh(num)+'</h1><div class="sub">'+rows.length+' بند · '+nShort+' نقص مسجّل · '+eh(new Date().toLocaleString('ar-SY'))+'</div>'
+   +'<h2>⚠️ النواقص المسجّلة (حضّروها قبل وصول البضاعة)</h2>'+(nShort?('<div>'+chips+'</div><table><tr><th>البند</th><th>الكمية</th><th>الناقص</th></tr>'+sh+'</table>'):'<div class="ok">✅ ما في نواقص مسجّلة بهالفاتورة</div>')
+   +'<h2>🏷️ الباركودات للطباعة</h2><table><tr><th>البند</th><th>الكمية</th><th>الباركود</th><th>الحالة</th></tr>'+bc+'</table></body></html>');
+  w.document.close();
+}
+
 // ── EXPORT HTML BACKUP (نسخة احتياطية HTML كاملة بالصور) ──
 async function exportInvHTML(){
   if(!d_items_ref.length&&!ships.length){toast('لا توجد بيانات','err');return;}
@@ -7588,7 +7637,7 @@ try {
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b285"></script>
+<script src="gmt-whatsnew.js?v=20261215b287"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
