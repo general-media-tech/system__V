@@ -14,6 +14,18 @@ const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { con
   await pg.evaluate(() => document.getElementById('slipGo').click()); await pg.waitForFunction(() => window.__w.some(a => a[0] === 0x1d && a[1] === 0x76), null, { timeout: 25000 }).catch(() => {});
   const heads = await pg.evaluate(() => window.__w.filter(a => a[0] === 0x1d && a[1] === 0x76).map(a => [a[4] | a[5] << 8, a[6] | a[7] << 8]));
   ok(heads.length >= 1 && heads.every(h => h[0] === 48), 'أُرسلت صور بعرض ٤٨ بايت للطابعة: ' + JSON.stringify(heads).slice(0, 80));
+  // وحدات (seq 2238): ذاكرة المطبوع + وضع «أوردراً أوردراً» + تخطّي ما طُبع
+  await pg.waitForFunction(() => !document.getElementById('slipPrev'), null, { timeout: 15000 }).catch(() => {});
+  const mem = await pg.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('gmt_order_slips_printed') || '{}')).length); ok(mem >= 1, 'بعد الطباعة انحفظ الأوردر كـ«طُبع ملصقه» (' + mem + ')');
+  await pg.evaluate(() => window.openBulkPrint()); await pg.waitForSelector('#bulkPrint .bp-chk', { timeout: 6000 });
+  ok(await pg.evaluate(() => /طُبع ملصقه/.test(document.getElementById('bulkPrint').innerText)), 'قائمة الجماعية تعلّم «🏷️ طُبع ملصقه»');
+  await pg.evaluate(() => window.bulkSlipPrint()); await pg.waitForSelector('#slipPrev #slipGo', { timeout: 20000 });
+  ok(await pg.evaluate(() => document.getElementById('sp-skip').checked && document.getElementById('slipGo').disabled), 'تخطّي المطبوع مفعّل افتراضياً ⇒ لا شيء للطباعة');
+  await pg.evaluate(() => { const k = document.getElementById('sp-skip'); k.checked = false; k.dispatchEvent(new Event('change')); const m = document.getElementById('sp-mode'); m.value = 'step'; m.dispatchEvent(new Event('change')); });
+  ok(await pg.evaluate(() => /اطبع التالي \(1 \/ 1\)/.test(document.getElementById('slipGo').textContent)), 'وضع أوردراً أوردراً: «اطبع التالي (1 / 1)»');
+  const n0 = await pg.evaluate(() => window.__w.filter(a => a[0] === 0x1d && a[1] === 0x76).length);
+  await pg.evaluate(() => document.getElementById('slipGo').click()); await pg.waitForFunction((n) => window.__w.filter(a => a[0] === 0x1d && a[1] === 0x76).length > n, n0, { timeout: 25000 }).catch(() => {});
+  ok(await pg.evaluate((n) => window.__w.filter(a => a[0] === 0x1d && a[1] === 0x76).length === n + 1, n0), 'كبسة «اطبع التالي» أرسلت ملصقاً واحداً فقط');
   const amt = await pg.evaluate(async () => { await slipLoad(); const o = orders.find(x => /لوجين/.test(x.name)); return o ? slipAmount(o) : null; });
   ok(amt && /S\.P/.test(amt) && !/[\u2066\u2069]/.test(amt), 'المبلغ بالليرة S.P بلا رموز اتّجاه: ' + amt);
   const fit = await pg.evaluate(async () => { const t = slipTpl(), r = await GMTTpl.renderTemplate(t, Object.assign(slipData(orders.find(x => /لوجين/.test(x.name))), { amount: '12,500,000 S.P' }), { dpm: 8 }); return r.errors.length; }); ok(fit === 0, 'مبلغ طويل (ثماني خانات) يمرّ بلا أخطاء رسم');
