@@ -1267,6 +1267,7 @@ window.GMT_FEATURES = [
   <script src="gmt-gallery.js?v=20261127b45" defer></script>
   <script src="gmt-specs.js?v=20261103a" defer></script><!-- (TASK-0236) جدول المواصفات في تفاصيل المنتج -->
   <script src="gmt-ask.js?v=20261220a2" defer></script>
+  <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custsrc.js?v=20261213a111"></script><!-- (POS-D09b) قاموس مصادر الزبائن -->
 <script src="gmt-custsync.js?v=20261213a114"></script><!-- (TASK-B0511) سجلّ الزبون الواحد -->
@@ -13276,7 +13277,7 @@ var _gmtM_SH_D04w_7 = GMTModal.open({ bare: true, dismissible: false });
     root.querySelector('[data-st-rows]').addEventListener('change',e=>{const inp=e.target.closest('[data-st="qty"]');if(!inp)return;const x=_stRows[Number(inp.dataset.i)];if(x)x.qty=Math.max(1,Math.floor(Number(inp.value)||1));stPersist();stRender();});
     root.querySelector('[data-st-camera]').onclick=()=>{if(!global.GMTScan||!GMTScan.camera){root.querySelector('[data-st-msg]').textContent='الكاميرا غير متاحة؛ استخدم قارئ الباركود.';return;}try{if(_stCamStop)_stCamStop();_stCamStop=GMTScan.camera(stAdd,{continuous:true,title:'امسح منتجات النقل بالتتابع'})||null;}catch(e){apiError(e.message);}};
     root.querySelector('[data-st-close]').onclick=()=>{if(_stCamStop)_stCamStop();root._gmtClose();};
-    root.querySelector('[data-st-clear]').onclick=async()=>{const ok=global.GMTAsk?await GMTAsk.confirm('تفريغ قائمة النقل الحالية؟',{title:'تأكيد',danger:true}):confirm('تفريغ قائمة النقل؟');if(ok){_stRows=[];_stUnknown=[];stPersist();stRender();}};
+    root.querySelector('[data-st-clear]').onclick=async()=>{/* SH-F08: تفريغ محلّي قابل للاسترجاع ⇒ فوراً + «↶ تراجع»؛ بدون المكوّن ⇒ التأكيد القديم */const U=global.GMTUndoCore;if(U&&U.act){if(!_stRows.length&&!_stUnknown.length)return;const sr=_stRows,su=_stUnknown;U.act('pos-transfer',{label:'تفريغ قائمة النقل',run:()=>{_stRows=[];_stUnknown=[];stPersist();stRender();},undo:()=>{_stRows=sr;_stUnknown=su;stPersist();stRender();}},{seconds:10});return;}const ok=global.GMTAsk?await GMTAsk.confirm('تفريغ قائمة النقل الحالية؟',{title:'تأكيد',danger:true}):confirm('تفريغ قائمة النقل؟');if(ok){_stRows=[];_stUnknown=[];stPersist();stRender();}};
     root.querySelector('[data-st-create]').onclick=async()=>{
       if(_stBusy)return; if(!_stRows.length)return apiError('امسح منتجاً واحداً على الأقل'); if(!_stFrom||!_stTo||_stFrom===_stTo)return apiError('يجب اختيار فرعين مختلفين');
       const from=_stBranches.find(x=>x.key_name===_stFrom)||{},to=_stBranches.find(x=>x.key_name===_stTo)||{};
