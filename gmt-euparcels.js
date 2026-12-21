@@ -35,6 +35,7 @@
     if (/^\d{14}$/.test(t)) return 'hermes';
     if (/^(00)?\d{18,20}$/.test(t) || /^JJD\d+/i.test(t)) return 'dhl';
     if (/^\d{11}$/.test(t)) return 'gls';
+    if (/^\d{12}$/.test(t)) return 'dhl';   /* (PUR-F40) DHL Paket ١٢ رقم — مثل 358110318601 عندنا */
     return 'other';
   }
   function carrierWarning(tracking, carrier, ctx) {
@@ -268,6 +269,11 @@
     var usd = inv && s.status !== 'cancelled' ? (rt ? '<span data-eu-usd title="1€ = ' + rt + '$" style="' + NUM + '">≈ ' + money2(tot * rt) + '$</span><span data-eu-rate-note style="' + NUM + ';display:block;text-align:right;font-size:11px;font-weight:700;color:var(--u-ink-3,#5b6472)">\u200E1€ = ' + rt + '$\u200E</span>' : '<span data-eu-norate style="font-size:12px;font-weight:800;color:var(--gmt-warning,#b45309)">! سعر صرف الفاتورة ناقص</span>') : '<span style="color:var(--u-ink-3,#5b6472)">—</span>';
     /* (المالك ٢١ ك١) لون لكلّ حالة: بانتظار الاستلام = أحمر GMT · واصلة وما أكّدتها = عنبري · بلا رقم تتبّع = برتقالي متقطّع (تنبيه) · بالطريق = أزرق · وصلتني = أخضر · مشكلة = أحمر غامق · ملغاة = رمادي */
     var noTr = !hasTr && ['bought', 'shipped', 'transit'].indexOf(s.status) >= 0;
+    /* (PUR-F40 · المالك ٢١ ك١ «لها رقم تتبّع وما في زرّ تتبّع أو تحديد الشركة») الرقم موجود والشركة «غيرها» ⇒ ما في رابط ولا فحص تلقائي. هلّق: صفّ تنبيه + اقتراح من شكل الرقم بكبسة + باقي الشركات */
+    var carG = hasTr && (!s.carrier || s.carrier === 'other') ? carrierOf(s.tracking, '') : '';
+    var noCarr = hasTr && (!s.carrier || s.carrier === 'other') && s.status !== 'cancelled' ? '<div data-eu-nocarrier style="margin-top:8px;padding:8px 10px;border:1.5px solid var(--gmt-warning,#b45309);border-radius:var(--u-r2,14px)"><div style="font-size:12.5px;font-weight:800;color:var(--gmt-warning,#b45309);margin-bottom:6px">! شركة الشحن غير محدّدة — لهيك ما في تتبّع</div><div style="display:flex;gap:6px;flex-wrap:wrap">' +
+      (carG && carG !== 'other' ? '<button type="button" data-eu-setcarr="' + carG + '" data-eu-id="' + esc(s.id) + '" class="u-btn u-btn--primary u-btn--sm">✓ هي ' + esc(CARRIERS[carG]) + '</button>' : '') +
+      Object.keys(CARRIERS).filter(function (k) { return k !== 'other' && k !== carG; }).map(function (k) { return '<button type="button" data-eu-setcarr="' + k + '" data-eu-id="' + esc(s.id) + '" class="u-btn u-btn--second u-btn--sm">' + esc(CARRIERS[k]) + '</button>'; }).join('') + '</div></div>' : '';
     var CT = s.status === 'pickup' ? ['#D5001C', '#fef2f2', '🏪 بانتظار استلامك — روح خدها'] : s.status === 'delivered' ? ['#b45309', '#fffbeb', '📬 واصلة — أكّد إنها وصلتك'] : s.status === 'problem' ? ['#dc2626', '#fef2f2', '⚠️ فيها مشكلة'] : noTr ? ['#ea580c', '#fff7ed', '🔢 بلا رقم تتبّع — ما فينا نتتبّعها'] : s.status === 'arrived' ? ['#15803d', '#f0fdf4', ''] : s.status === 'cancelled' ? ['#64748b', '#f1f5f9', ''] : ['#2563eb', '#eff6ff', ''];
     return '<div data-eu-card="' + esc(s.id) + '" data-eu-tone="' + (noTr ? 'notrack' : s.status) + '" class="u-card u-card--tight" style="margin-bottom:10px;min-width:0;overflow:hidden;border-color:' + CT[0] + '55;' + (noTr ? 'border-style:dashed;border-width:1.5px;' : '') + 'background:linear-gradient(180deg,' + CT[1] + ' 0,#fff 46px);box-shadow:inset -5px 0 0 ' + CT[0] + ',var(--u-sh-1,0 1px 2px rgba(15,18,25,.05));' + (dim ? 'opacity:.85;' : '') + '">' +
       (CT[2] ? '<div data-eu-ribbon style="margin:-2px -4px 8px 0;padding:5px 10px;font-size:12px;font-weight:800;color:' + CT[0] + ';border-bottom:1px solid ' + CT[0] + '33">' + CT[2] + '</div>' : '') +
@@ -279,7 +285,7 @@
       '<div class="u-info" style="grid-template-columns:1fr 1fr;margin-top:10px;border-radius:var(--u-r2,14px)">' +
       (hasTr ? '<div data-eu-trackbox style="grid-column:1/-1;padding:10px 14px;min-width:0"><div class="u-info__k">رقم التتبّع</div><div style="' + NUM + ';font-size:19px;font-weight:900;letter-spacing:.3px;color:var(--u-ink,#0f1219);word-break:break-all;text-align:right">' + esc(s.tracking) + '</div>' +
         '<div style="display:flex;gap:8px;margin-top:8px"><button data-eu-copy="' + esc(s.tracking) + '" title="انسخ الرقم" aria-label="نسخ رقم التتبّع" class="u-btn u-btn--second u-btn--sm" style="flex:1">📋 نسخ</button>' +
-        (url ? '<a data-eu-track href="' + esc(url) + '" target="_blank" rel="noopener" class="u-btn u-btn--dark u-btn--sm" style="flex:1;text-decoration:none">🔎 تتبّع</a>' : '') + '</div></div>'
+        (url ? '<a data-eu-track href="' + esc(url) + '" target="_blank" rel="noopener" class="u-btn u-btn--dark u-btn--sm" style="flex:1;text-decoration:none">🔎 تتبّع</a>' : '') + '<a data-eu-track4 href="https://www.4tracking.net/ar/tjax/track?nums=' + encodeURIComponent(String(s.tracking).replace(/\s+/g, '')) + '" target="_blank" rel="noopener" title="تتبّع بموقع 4tracking — بيجمع شركات كتير" class="u-btn u-btn--ghost u-btn--sm" style="text-decoration:none">4tracking</a></div>' + noCarr + '</div>'
         : (s.status !== 'cancelled' ? '<div data-eu-notrack style="grid-column:1/-1;padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1"><div class="u-info__k">رقم التتبّع</div><div class="u-info__v" style="color:var(--gmt-warning,#b45309)">! لسّا ما انكتب</div></div><button data-eu-addtrack="' + esc(s.id) + '" class="u-btn u-btn--second u-btn--sm">🔢 أضف الرقم</button></div>' : '')) +
       cell('شركة الشحن', carr, { top: hasTr || s.status !== 'cancelled' }) + cell('الشراء', s.bought_at ? esc(ago(s.bought_at)) : '—', { top: hasTr || s.status !== 'cancelled', sep: true }) +
       cell('المبلغ', '<span style="' + NUM + '">' + money2(tot) + '€</span>', { top: true, vs: 'font-size:17px' }) + cell('بالدولار', usd, { top: true, sep: true, vs: 'font-size:17px' }) + '</div>' +
@@ -452,7 +458,7 @@
     function paint() {
       var cur = st.edit && st.edit !== 'new' ? LIST.find(function (s) { return String(s.id) === String(st.edit); }) : null;
       box.innerHTML = '<div class="u-head" style="align-items:center"><span class="u-head__name">📦 شحناتي بأوروبا</span><span class="u-head__sep"></span><span class="u-head__sub">المشتريات الأوروبية</span>' +
-        '<span style="margin-inline-start:auto;display:flex;gap:6px;align-items:center"><button data-eu-new class="u-btn u-btn--primary u-btn--sm">＋ قطعة جديدة</button><button data-eu-copyall title="انسخ أرقام كلّ الطرود اللي لسّا ما وصلت — الصقها بموقع الشركة مرّة وحدة" class="u-btn u-btn--second u-btn--sm">📋 الأرقام</button><button data-eu-x class="u-btn u-btn--ghost u-btn--sm" aria-label="إغلاق">✕</button></span></div>' +
+        '<span style="margin-inline-start:auto;display:flex;gap:6px;align-items:center"><button data-eu-new class="u-btn u-btn--primary u-btn--sm">＋ قطعة جديدة</button><button data-eu-track4all title="بينسخ الأرقام المفتوحة (حتى ١٠) ويفتح موقع 4tracking — بتلصقهم هناك رقم بكلّ سطر" class="u-btn u-btn--second u-btn--sm">🔎 تتبّع الكل</button><button data-eu-copyall title="انسخ أرقام كلّ الطرود اللي لسّا ما وصلت — الصقها بموقع الشركة مرّة وحدة" class="u-btn u-btn--second u-btn--sm">📋 الأرقام</button><button data-eu-x class="u-btn u-btn--ghost u-btn--sm" aria-label="إغلاق">✕</button></span></div>' +
         '<details data-eu-where style="margin-bottom:8px;border:1.5px solid #e2e8f0;border-radius:12px;padding:6px 10px;background:#f8fafc"><summary style="cursor:pointer;font-size:12.5px;font-weight:900;color:#0f172a">✏️ وين بعدّل أو بضيف منتجات مع الشحنة؟</summary>' +
           '<div style="font-size:12px;font-weight:700;line-height:1.9;color:#334155;margin-top:4px">' +
           '① <b>قطعة وحدة فيها كذا شي</b> (كاميرا + بطارية…) ⇐ عالقطعة ⇐ <b>🧩 فكّك</b> ⇐ كلّ قطعة باسمها ونسبتها ⇐ «تطبيق عالفاتورة»<br>' +
@@ -743,12 +749,31 @@
         } catch (err) { toast('تعذّر الحفظ: ' + emsg(err), 'err'); }
         return;
       }
+      var sc = t.closest('[data-eu-setcarr]'); if (sc) {
+        var pc = parcelById(sc.getAttribute('data-eu-id')), nk = sc.getAttribute('data-eu-setcarr'); if (!pc || !CARRIERS[nk]) return;
+        try {
+          var rc = await req('PATCH', 'gmt_eu_parcels?id=eq.' + encodeURIComponent(pc.id), { carrier: nk, updated_at: new Date().toISOString(), updated_by: who() || null });
+          if (!rc || !rc.length) { toast('ما انحفظت الشركة — جرّب مرّة تانية', 'err'); return; }
+          audit({ action: 'eu_parcel_carrier', entity: 'gmt_eu_parcels', entityId: String(pc.id), entityName: pc.title, field: 'شركة الشحن', oldValue: pc.carrier || '', newValue: nk });
+          await loadAll(); paintList(); toast('✅ الشركة: ' + CARRIERS[nk] + ' — صار فيه زرّ تتبّع وبينفحص تلقائياً');
+        } catch (err) { toast('تعذّر الحفظ: ' + emsg(err), 'err'); }
+        return;
+      }
       var mo = t.closest('[data-eu-more]'); if (mo) { var mid = mo.getAttribute('data-eu-more'); st.more[mid] = !st.more[mid]; paintList(); return; }
       if (t.closest('[data-eu-showdone]')) { st.showDone = true; paintList(); return; }
       var hb = t.closest('[data-eu-hist-btn]'); if (hb) { var hid = hb.getAttribute('data-eu-hist-btn'); st.hist = st.hist === hid ? null : hid; paintBoxes(); return; }
       if (t.closest('[data-eu-retry]')) { t.closest('[data-eu-retry]').disabled = true; await loadAll(); paintList(); if (LOADERR) toast('لسّا الاتصال مقطوع — جرّب بعد شوي', 'err'); return; }
       var gt = t.closest('[data-eu-got]'); if (gt) { var gs = parcelById(gt.getAttribute('data-eu-got')); if (!gs) return; var d3 = dupTrack(gs.tracking, gs.id); if (d3) { toast('⛔ ما بنأكّد الوصول: رقم هالقطعة نفسه على «' + String(d3.title || '').slice(0, 40) + '» — صحّح الرقم أولاً (ممكن تختلط الشحنتين)', 'err'); return; } gt.disabled = true;
         try { var gr = await patchStatus(gs, 'arrived'); if (gr) { await loadAll(); toast('✅ تمام — صارت «وصلتني». صوّرها بـ«📷 صوّرها»', 'ok'); } paintList(); } catch (err) { toast('تعذّر: ' + emsg(err), 'err'); paintList(); } return; }
+      if (t.closest('[data-eu-track4all]')) {
+        var n4 = LIST.filter(function (x) { return isOpen(x) && x.tracking; }).map(function (x) { return String(x.tracking).replace(/\s+/g, ''); });
+        n4 = n4.filter(function (x, i) { return n4.indexOf(x) === i; });
+        if (!n4.length) { toast('ما في أرقام تتبّع مفتوحة', 'err'); return; }
+        var cut4 = n4.length > 10; n4 = n4.slice(0, 10);   /* الموقع بيقبل حتى ١٠ أرقام، رقم لكلّ سطر */
+        try { await navigator.clipboard.writeText(n4.join('\n')); toast('اننسخ ' + n4.length + ' رقم' + (cut4 ? ' (أوّل ١٠ بس — الموقع حدّه ١٠)' : '') + ' ✅ — الصقهم بخانة الموقع', 'ok'); } catch (_) { toast('انسخهم يدوياً: ' + n4.join(' '), 'err'); }
+        try { window.open('https://www.4tracking.net/ar', '_blank', 'noopener'); } catch (_) {}
+        return;
+      }
       if (t.closest('[data-eu-copyall]')) {
         var nums = LIST.filter(function (x) { return isOpen(x) && x.tracking; }).map(function (x) { return String(x.tracking).replace(/\s+/g, ''); });
         nums = nums.filter(function (x, i) { return nums.indexOf(x) === i; });
@@ -773,7 +798,7 @@
       }
       var ap = t.closest('[data-eu-apply]'); if (ap) { rpcSplit('gmt_eu_apply_split', ap.getAttribute('data-eu-apply'), 'تطبيق التفكيك: سطر القطعة المجمّعة بالفاتورة رح ينستبدل بالقطع المفكّكة بنفس المجموع بالضبط. تكمّل؟', 'انطبّق التفكيك على الفاتورة ✅'); return; }
       var un = t.closest('[data-eu-undo]'); if (un) { rpcSplit('gmt_eu_undo_split', un.getAttribute('data-eu-undo'), 'التراجع: رح يرجع سطر القطعة المجمّعة بالفاتورة متل ما كان. تكمّل؟', 'رجع سطر الفاتورة متل ما كان ✅'); return; }
-      if (t.closest('[data-eu-track]')) return;   /* (B1487) رابط عادي target=_blank — المتصفّح ما بيمنعه (كان window.open ⇒ «popup_blocked») */
+      if (t.closest('[data-eu-track]') || t.closest('[data-eu-track4]')) return;   /* (B1487) رابط عادي target=_blank — المتصفّح ما بيمنعه (كان window.open ⇒ «popup_blocked») */
       if (t.closest('[data-eu-parse]')) { fillFromPaste(); return; }
       var rt = t.closest('[data-eu-rate]'); if (rt) { setRate(rt.getAttribute('data-eu-rate')); return; }
       var sy = t.closest('[data-eu-sync]'); if (sy) { syncNow(sy); return; }
