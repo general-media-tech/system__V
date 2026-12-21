@@ -6821,19 +6821,29 @@ window.gmtDeleteNote = async function () {
     const o = orders.find(x => x.id == id);
     if (!o) return;
     if (!o.notes) { showToast('لا توجد ملاحظة لحذفها', 'inf'); return; }
-    if (!await GMTAsk.confirm('حذف الملاحظة؟ (نسخته بتضلّ بسلّة المحذوفات)')) return;
-    try {
+    /* SH-F08: حذف ملاحظة قابل للعكس (نخزّن النصّ القديم) ⇒ فوراً + «↶ تراجع»؛ بدون المكوّن ⇒ التأكيد القديم */
+    const U = window.GMTUndoCore, old = o.notes;
+    const paint = (txt) => {
+        const notesEl = document.getElementById('fud-notes'), notesBlock = document.getElementById('fud-notes-block');
+        if (notesEl) notesEl.textContent = txt || '';
+        if (notesBlock) notesBlock.classList.toggle('hidden', !txt);
+    };
+    const patch = async (val) => {
         const r = await fetch(`${SUPA_URL}/rest/v1/${TABLE}?id=eq.${id}`, {
             method: 'PATCH',
             headers: { ...SB_HEADERS, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-            body: JSON.stringify({ notes: null })
+            body: JSON.stringify({ notes: val })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
-        o.notes = null;
-        const notesEl    = document.getElementById('fud-notes');
-        const notesBlock = document.getElementById('fud-notes-block');
-        if (notesEl) notesEl.textContent = '';
-        if (notesBlock) notesBlock.classList.add('hidden');
+        o.notes = val; paint(val);
+    };
+    try {
+        if (U && U.act) {
+            await U.act('order-note', { label: 'حذف ملاحظة الأوردر', run: () => patch(null), undo: () => patch(old) }, { seconds: 10 });
+            return;
+        }
+        if (!await GMTAsk.confirm('حذف الملاحظة؟')) return;
+        await patch(null);
         showToast('🗑 تم حذف الملاحظة', 'ok');
     } catch(e) {
         showToast('❌ فشل الحذف: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');

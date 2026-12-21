@@ -13207,11 +13207,28 @@ async function stLoadDraft(){
   }catch(e){ return false; }
 }
 async function stClearDraft(){
+  /* SH-F08: مسوّدة محلّية قابلة للاسترجاع ⇒ فوراً + «↶ تراجع»؛ بدون المكوّن ⇒ التأكيد القديم */
+  const U=window.GMTUndoCore;
+  const wipe=()=>{
+    try{ localStorage.removeItem(ST_DRAFT_KEY); }catch(e){}
+    stState = { fromBranch:'', toBranch:'', items:{} };
+    try{ renderStSelectedList(); recalcStSummary(); }catch(e){}
+    stDraftBadge();
+  };
+  if(U && U.act){
+    let raw=null; try{ raw=localStorage.getItem(ST_DRAFT_KEY); }catch(e){}
+    const prev=stState;
+    await U.act('inv-st-draft',{ label:'مسح مسوّدة فاتورة النقل', run:wipe, undo:()=>{
+      try{ if(raw!=null) localStorage.setItem(ST_DRAFT_KEY, raw); }catch(e){}
+      stState=prev;
+      try{ const el=document.getElementById('st-title'); if(el) el.value=(prev&&prev.title)||''; }catch(e){}
+      try{ renderStSelectedList(); recalcStSummary(); }catch(e){}
+      stDraftBadge();
+    }},{seconds:10});
+    return;
+  }
   if(!await GMTAsk.confirm('مسح المسوّدة نهائياً؟')) return;
-  try{ localStorage.removeItem(ST_DRAFT_KEY); }catch(e){}
-  stState = { fromBranch:'', toBranch:'', items:{} };
-  try{ renderStSelectedList(); recalcStSummary(); }catch(e){}
-  stDraftBadge();
+  wipe();
   showToast('🗑 مُسحت المسوّدة','warning');
 }
 /* ══════════════════════════════════════════════════════════════════════════
