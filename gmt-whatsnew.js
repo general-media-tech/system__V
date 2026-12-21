@@ -34,6 +34,10 @@
      v (رقم الدفعة) · t (العنوان) · d (شو صار) · w (ليش — العطل الذي أُصلح)
      pages (الصفحات المعنيّة · فارغة = الكلّ) · tag (نوع البند) */
   var NEWS = [
+    /* دفعة gmt-v20261215b302 (الأدمن) */
+    { v: 1007, tag: 'b301', at: '2026-12-21T22:39:50Z', t: 'معاينة الرول + طباعة بوحدات + إضافة التتبّع الحيّ', pages: ['purchase.html', 'inventory.html'],
+      d: '🎞️ نافذة طباعة الملصقات: معاينة الرول كاملاً (الملصقات ورا بعضها مع حدود القص) وملخّص العدد والطول، واختيار كرتونة/منتج أو دفعة كاملة بفاصل بين الوحدات، وطباعة وحدة بوحدة مع توقّف وتذكّر ما طُبع. 🧩 شحناتي بأوروبا: زرّ «تحديث حيّ» وإضافة كروم للتثبيت تجلب حالة الشحنات من 4tracking عبر متصفّحك وتعرضها على الكروت.',
+      w: 'المالك seq 2217/2223' },
     /* دفعة gmt-v20261215b301 (الجلسة A) */
     { v: 1006, tag: 'إصلاح', at: '2026-12-21T22:37:16Z', t: 'العقل: إصلاح خطأ بحث المشتريات بالأسماء البديلة', pages: ['admin_pos.html', 'admin_site.html', 'admin_sovereign.html', 'admin_store.html', 'backup.html', 'bridge.html', 'center.html', 'central_inspector.html', 'check.html', 'checks.html', 'deal.html', 'deploy_plan.html', 'full_docs.html', 'guarantee.html', 'guarantee_admin.html', 'guard_bots.html', 'guard_bots_19.html', 'home.html', 'inventory.html', 'labels.html', 'orders.html', 'passwords.html', 'plan.html', 'pos.html', 'purchase.html', 'system_tools.html', 'test_board.html', 'user_guide.html', 'weekly_report.html', 'دراسة_كيبورد_المبيعات.html', 'مركز_القيادة.html'],
       d: '• تصحيح استعلام كان يفشل بالقاعدة لمّا العقل يعرّف المنتج من اسمه البديل بأسئلة المشتريات والشحنات',
