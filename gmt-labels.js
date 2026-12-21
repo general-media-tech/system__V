@@ -69,6 +69,16 @@
   .gsp { grid-column: 1 / -1; }
   /* (TASK-A0590 · المالك seq A1131/A1137 «على الهاتف … إطارات خارجة») ورقة A4 ثابتة 210مم أعرض من الهاتف ⇒ تمرير أفقيّ. على الشاشة فقط نصغّر المعاينة بعرض الشاشة (--z من السكربت)؛ الطباعة لا تتأثّر */
   @media screen { html, body { overflow-x: hidden; } #pages { zoom: var(--z, 1); } .bar { max-width: 100vw; } }
+  /* (المالك ٢١ ك١ seq 2193 «بدي احدد أيّ باركود وأطبعه») لوحة اختيار: صفّ لكل باركود (تحديد + عدد النسخ) — بكلّ مكان بيستعمل ورقة الملصقات */
+  .sel { display: none; background: #1b1b1b; color: #fff; padding: 8px 12px; max-height: 42vh; overflow: auto; font-size: 12px; font-weight: 700; }
+  .sel.on { display: block; }
+  .sel .tl { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+  .sel .tl button { background: #374151; color: #fff; border: none; border-radius: 8px; padding: 4px 10px; font: inherit; cursor: pointer; }
+  .sel label.r { display: flex; gap: 8px; align-items: center; padding: 3px 0; border-top: 1px solid #2d2d2d; }
+  .sel label.r .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sel label.r .c { font-family: monospace; direction: ltr; color: #9ca3af; font-size: 11px; }
+  .sel input[type=number] { width: 58px; border-radius: 6px; border: none; padding: 2px 6px; font: inherit; }
+  @media print { .sel { display: none !important; } }
   @media print {
     html, body { background: #fff; }
     .bar { display: none !important; }
@@ -79,9 +89,11 @@
   <span id="cnt"></span>
   <select id="lay"></select>
   <select id="grp" hidden><option value="flow">الكراتين متتالية بفاصل</option><option value="page">كلّ كرتونة بورقة جديدة</option></select>
+  <button id="selbtn" title="اختيار أيّ باركود تطبعه وعدد نسخه">☑️ اختيار الباركودات</button>
   <button onclick="window.print()">🖨️ طباعة</button>
   <button id="pm" title="طباعة مباشرة على طابعة الملصقات الحراريّة (Phomemo M110 · بلوتوث) — الباركود وسط الملصق بلا خطوط قصّ">📶 طابعة الملصقات</button>
 </div>
+<div class="sel" id="sel"></div>
 <div id="pages"></div>
 <script src="${base}lib/JsBarcode.all.min.js?v=20261003"><\/script>
 <script>
@@ -137,6 +149,27 @@
       catch (e) { s.parentNode.innerHTML = '<div class="nobc">باركود غير صالح</div>'; }
     });
   }
+  /* ☑️ اختيار الباركودات: ALL = الأصل · L = المحدّد (النسخ حسب خانة العدد) — الطباعة العاديّة والحراريّة بيقرؤوا L */
+  var ALL = L.slice(), panel = document.getElementById('sel'), keys = [], info = {};
+  ALL.forEach(function (x) { var k = x.barcode + '|' + x.name; if (!info[k]) { info[k] = { name: x.name, barcode: x.barcode, n: 0 }; keys.push(k); } info[k].n++; });
+  function applySel() {
+    var want = {}, kept = {}, last = {}, out = [];
+    keys.forEach(function (k, i) { var cb = panel.querySelector('input[data-i="' + i + '"][type=checkbox]'), q = panel.querySelector('input[data-i="' + i + '"][type=number]');
+      want[k] = cb && cb.checked ? Math.max(0, Math.min(9999, parseInt(q && q.value, 10) || 0)) : 0; });
+    ALL.forEach(function (x) { var k = x.barcode + '|' + x.name; last[k] = x; kept[k] = kept[k] || 0; if (kept[k] < want[k]) { out.push(x); kept[k]++; } });
+    keys.forEach(function (k) { while (kept[k] < want[k]) { out.push(last[k]); kept[k]++; } });
+    L = out; draw();
+  }
+  function buildPanel() {
+    var h = '<div class="tl"><b>اختر الباركودات وعدد نسخ كلّ واحد</b><button type="button" data-a="all">تحديد الكلّ</button><button type="button" data-a="none">إلغاء الكلّ</button></div>';
+    keys.forEach(function (k, i) { var o = info[k]; h += '<label class="r"><input type="checkbox" data-i="' + i + '" checked><span class="n">' + esc(o.name) + '</span><span class="c">' + esc(o.barcode || 'بلا باركود') + '</span><input type="number" min="0" max="9999" data-i="' + i + '" value="' + o.n + '"></label>'; });
+    panel.innerHTML = h;
+    panel.onchange = function (e) { if (e.target && e.target.tagName === 'INPUT') applySel(); };
+    panel.onclick = function (e) { var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a'); if (!a) return;
+      panel.querySelectorAll('input[type=checkbox]').forEach(function (c) { c.checked = a === 'all'; }); applySel(); };
+  }
+  buildPanel();
+  document.getElementById('selbtn').onclick = function () { panel.classList.toggle('on'); };
   sel.onchange = function () { try { localStorage.setItem('gmt_labels_layout', sel.value); } catch (e) {} draw(); }; grp.onchange = draw;
   /* (TASK-A0586 · المالك seq A1023) الملصقات نفسها مباشرةً على الطابعة الحراريّة (كلّ منتج بعدد نسخه) */
   document.getElementById('pm').onclick = function () {
