@@ -30,23 +30,23 @@
 
 ### INV-F40a
 - العنوان: بحث `maker_barcode` (باركود الشركة المصنّعة) بنقطة البيع والجرد وصفحة المنتجات — قراءة فقط
-- الوضع الحالي: `products.maker_barcode` موجود بالقاعدة (INV-F38) لكن **ما انذكر بأيّ ملفّ js/html**. البحث اليوم بالباركود/`search_terms`/`alt_names` (`pos.html:3864` · `:3987` مصفوفات الأعمدة).
+- الوضع الحالي: `products.maker_barcode` موجود بالقاعدة (INV-F38) لكن **ما انذكر بأيّ ملفّ كود**. أماكن البحث/المسح الفعلية: **(١)** `gmt-suggest.js:561-563` `productText(p)` (يجمع name/short/barcode/…/alt_names/search_terms — البحث الذكي `hitsProduct` بيعتمد عليه بكلّ الصفحات) **(٢)** مسح الباركود بـ`gmt-adminscan.js:27-34` `productMatches` (بيطابق `p.barcode` و`p.barcodes` فقط) **(٣)** أعمدة الاستعلام الاختيارية بـ`pos.html:3864` (`_xc`) و`:3987` (`_xc2`) **(٤)** مطابِقات نصّية بـ`pos.html:6047 · 6382 · 8070` و`inventory.html:5861 · 6858` و`المنتجات.html:87`.
 - الحجم: ص
 - للجلسة: لا
-- الملفّات: `pos.html` · `inventory.html` · `المنتجات.html` · `tests/harness/t_maker_barcode_search.js` (جديد)
+- الملفّات: `gmt-suggest.js` · `gmt-adminscan.js` · `pos.html` · `inventory.html` · `المنتجات.html` · `tests/harness/t_maker_barcode_search.js` (جديد)
 - للقراءة: `gmt-scan.js` (حلّ الباركود) · `tests/harness/t_pos_btn_labels.js` · `tests/harness/h.js` · `tests/harness/mock.py`
-- الخطوات: ١) أضف `maker_barcode` لقوائم أعمدة الاستعلام بالثلاث صفحات (مكان `search_terms`/`alt_names`) ٢) بالبحث: تطابق تامّ على `maker_barcode` ⇒ يفتح/يحدّد المنتج مثل الباركود ٣) صفحة المنتجات: خانة «باركود الشركة» تُعرض فقط (**بلا حفظ** — الحفظ مرحلة للجلسة) ٤) عمود مفقود بقاعدة قديمة ⇒ لا يكسر (`select` بدون العمود إذا فشل).
+- الخطوات: ١) `gmt-suggest.js` `productText`: أضف `p.maker_barcode` للمصفوفة ٢) `gmt-adminscan.js` `productMatches`: طابِق كمان `normBarcode(p.maker_barcode)` (تطابق تامّ) ٣) `pos.html`: أضف `'maker_barcode'` لـ`_xc` و`_xc2` (الأعمدة الاختيارية — عمود مفقود بقاعدة قديمة ما يكسر الاستعلام: نفس آلية الباقي) وأضف `|| (p.maker_barcode||'').includes(q)` لمطابِقات `:6047 · :6382 · :8070` ٤) `inventory.html`: نفس الإضافة بمطابِقَي `:5861 · :6858` (وحمّل العمود إن كان الاستعلام بأعمدة محدّدة) ٥) `المنتجات.html:87`: أضف `p.maker_barcode` لقائمة النصّ المبحوث ٦) صفحة المنتجات: خانة «باركود الشركة» **تُعرض فقط** (بلا حفظ — الحفظ مرحلة للجلسة F40c) ٧) أيّ مطابِق تاني تلاقيه بـ`grep -n "alt_names"` على نفس نمط البحث — أضفه (لا تخترع صفحات).
 - ممنوع: أيّ DDL أو SQL تنفيذي · أيّ كتابة على `gmt_serials` أو `warranties` أو أرقام مالية (كلفة/سعر) · تعديل `sw.js`/`gmt-core.js`/`gmt-config.js` · تفاصيل أمنية/مفاتيح · بيانات زبائن/أرقام حقيقية بالاختبارات (اصطناعية فقط) · حفظ/تعديل `maker_barcode` · تغيير ترتيب النتائج
 - القبول: `node tests/harness/t_maker_barcode_search.js` ✔ (منتج `maker_barcode="X1"` ⇒ البحث بـX1 بيجيبه بكلّ صفحة · منتج بلا `maker_barcode` ⇒ لا تأثير) · `t_pos_btn_labels` ما انكسر · `syntax.js` (اختبارات المتصفّح: كتابتها شرطك)
 - المزالق: ملفّات ضخمة: ابحث بالأسماء · لا تضيف `maker_barcode` لـ`select=*` إن كان `*` أصلاً.
 ### INV-F40b
 - العنوان: بطاقة «n مسجَّلة من m بالمخزون» عند مسح باركودنا لمنتج `serial_req` + زرّ فتح الجهاز — عرض فقط
-- الوضع الحالي: مسح IMEI بيفتح بطاقة الجهاز (`gmt-adminscan.js:43-47` serial-new/serial-sold · `pos.html:13119` استعلام `gmt_serials` · `:13144` البطاقة). **مسح باركود المنتج ما بيعرض عدّاد الأرقام** (لا شي).
+- الوضع الحالي: ماسح الأدمن كلّه **داخل `pos.html`** (`openAdminScanner` · `_as` · `asRender` `:13128` · `resolveScanSerial` `:~13116` يقرأ `gmt_serials?code=eq.…` · بطاقة الجهاز `:~13144`)؛ النواة `gmt-adminscan.js` (١٢٦ سطر) نموذج بيانات بلا واجهة. مسح IMEI بيفتح بطاقة الجهاز؛ **مسح باركود المنتج ما بيعرض عدّاد الأرقام**.
 - الحجم: و
 - للجلسة: لا
-- الملفّات: `gmt-adminscan.js` · `pos.html` · `tests/harness/t_serial_count_card.js` (جديد)
-- للقراءة: `gmt-serial.js` · `سجل_الأجهزة.html` (`:86` بحث بالرقم) · `tests/harness/t_adminscan_sold.js` · `tests/harness/t_device_lookup.js` · `tests/harness/h.js` · `tests/harness/mock.py`
-- الخطوات: ١) عند مسح باركودنا لمنتج `serial_req != null`: بطاقة صغيرة «٣ مسجَّلة من ٥» (n = عدد `gmt_serials` بحالة `in_stock` للمنتج · m = رصيد المنتج بالفرع) + «الباقي ٢ بلا رقم» ٢) زرّ «🔍 عرض الأرقام» ⇒ قائمة الأرقام (قراءة) وكلّ رقم يفتح بطاقة الجهاز الموجودة ٣) `n==0` ⇒ نصّ «ما في أرقام مسجَّلة بعد».
+- الملفّات: `pos.html` · `tests/harness/t_serial_count_card.js` (جديد)
+- للقراءة: `gmt-serial.js` · `سجل_الأجهزة.html` (`:86` بحث بالرقم) · `tests/harness/t_adminscan_sold.js` · `tests/harness/t_device_lookup.js` · `tests/harness/h.js` · `tests/harness/mock.py` · `gmt-adminscan.js`
+- الخطوات: ١) بـ`asRender` (`pos.html:13128`) لكلّ سطر منتج `GMTSerial.need(prod)` غير فاضي: شريحة «🔢 n مسجَّلة من m» — n = عدد `gmt_serials` بحالة `in_stock` للمنتج (استعلام قراءة واحد مجمَّع لكلّ المنتجات الظاهرة + كاش للجلسة، بنفس نمط `resolveScanSerial` وترويسات `sbHeaders()`) · m = رصيد المنتج بالفرع الحالي = `Number(p[branch.key]) || 0` (نفس نمط `pos.html:3703`) ٢) «الباقي k بلا رقم» إذا n<m وتحذير ناعم إذا n>m ٣) زرّ «🔍 الأرقام» ⇒ قائمة الأرقام (قراءة) وكلّ رقم يفتح بطاقة الجهاز الموجودة (`resolveScanSerial` ثمّ البطاقة) ٤) `n==0` ⇒ «ما في أرقام مسجَّلة بعد» ٥) منتج بلا `serial_req` ⇒ لا شريحة ٦) **ما يكتب شي**.
 - ممنوع: أيّ DDL أو SQL تنفيذي · أيّ كتابة على `gmt_serials` أو `warranties` أو أرقام مالية (كلفة/سعر) · تعديل `sw.js`/`gmt-core.js`/`gmt-config.js` · تفاصيل أمنية/مفاتيح · بيانات زبائن/أرقام حقيقية بالاختبارات (اصطناعية فقط) · زرّ «إضافة رقم» (كتابة — مرحلة F40c للجلسة)
 - القبول: `node tests/harness/t_serial_count_card.js` ✔ (مسح باركود منتج بـ٣ أرقام و٥ رصيد ⇒ «٣ من ٥» · منتج بلا `serial_req` ⇒ لا بطاقة · `n==0` ⇒ نصّ فاضي) · `t_adminscan_sold` و`t_device_lookup` ما انكسروا · `syntax.js` (اختبارات المتصفّح: كتابتها شرطك)
 - المزالق: ما تطلع بطاقة لمنتج بلا `serial_req` · الرصيد بالفرع المحدَّد مو الإجمالي · لا استعلام ثقيل بكلّ مسح (استعلام واحد `count`).
