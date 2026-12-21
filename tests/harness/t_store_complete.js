@@ -1,7 +1,7 @@
 // (TASK-0372 · المالك seq 653) «لما يطلب منتج تقترح له الآخر ويعمل بكج» ⇒ «كمّل طقمك» في صفحة المنتج
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
-const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 const C = (id, name, parent) => Object.assign({ id, name, order: 1 }, parent ? { parent_id: parent } : {});
 const cats = [C('a', 'كاميرات كانون'), C('a1', 'كاميرات', 'a'), C('b', 'إكسسوارات الكاميرا'), C('b1', 'بطاريات وشواحن', 'b'), C('b2', 'ذواكر ووصلات', 'b'), C('b3', 'حقائب', 'b'),
   C('c', 'ترايبود وجيمبال'), C('c1', 'ترايبود', 'c'), C('d', 'إضاءة الاستوديو'), C('d1', 'رؤوس الإضاءة', 'd'), C('d2', 'سوفت بوكس ومعدّلات', 'd'), C('d3', 'ستاندات', 'd'), C('d4', 'ألواح LED', 'd'), C('z', 'أخرى'), C('z1', 'متفرقات', 'z')];

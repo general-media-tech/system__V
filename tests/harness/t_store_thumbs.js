@@ -10,7 +10,7 @@ const files = fs.readdirSync(path.join(ROOT, 'img/p/web/shixin')).filter(f => /\
 const cats = Array.from({ length: 20 }, (_, i) => ({ id: 'c' + i, name: 'قسم ' + i, order: i }));
 const prods = files.map((f, i) => ({ id: 's_' + i, name: 'منتج ' + i, price: 10 + i, category_id: 'c' + (i % 20),
   images: [H.BASE + 'img/p/web/shixin/' + f, H.BASE + 'img/p/web/shixin/' + files[(i + 1) % files.length]] }));
-const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 (async () => {
   await H.seed();
   const rec = { store: { categories: cats, banners: [], offers: [], branches: [], products: prods } };

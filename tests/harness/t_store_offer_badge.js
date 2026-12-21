@@ -1,7 +1,7 @@
 // (TASK-0371 · المالك seq 653) «الأشياء اللي عليها عرض بيطلع علامة عرض وسعر مشطوب ومغيَّر»
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
-const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 const day = 864e5, iso = d => new Date(Date.now() + d).toISOString();
 const store = { categories: [{ id: 'c0', name: 'قسم', order: 0 }], banners: [], offers: [], branches: [], products: [
   { id: 'o_1', inv_id: 'inv-1', name: 'منتج بعرض مؤقّت', price: 34.99, category_id: 'c0', images: [] },

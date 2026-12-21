@@ -8,7 +8,7 @@ const cats = [{ id: 'P', name: 'إضاءة', order: 0 }, { id: 'P1', name: 'أل
 const prods = [];
 ['P1', 'P2', 'P4', 'Q1'].forEach((c, ci) => { for (let k = 0; k < 6; k++) prods.push({ id: c + '_' + k, name: 'منتج ' + c + ' ' + k, price: 10 + k, category_id: c, images: [IMG[(ci * 2 + k) % IMG.length]] }); });
 const st = { categories: cats, banners: [], offers: [], branches: [], products: prods };
-const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 (async () => {
   await H.seed();
   await H.call('/rest/v1/gmt_store', [{ id: 1, updated_at: '2026-11-14T10:00:00Z', ...st }]);

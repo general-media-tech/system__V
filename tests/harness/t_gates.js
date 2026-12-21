@@ -1,11 +1,11 @@
 const H = require('./h.js');
 const ok = (c, m) => console.log((c ? '✔ ' : '✘ ') + m);
-const GUEST = `try{ localStorage.setItem('gmt_whatsnew_seen','999'); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_branch','haleb'); }catch(e){} window.print=()=>{};`;
+const GUEST = `try{ localStorage.setItem('gmt_whatsnew_seen','999999'); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); localStorage.setItem('gmt_branch','haleb'); }catch(e){} window.print=()=>{};`;
 const vis = (pg, sel) => pg.evaluate(s => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.display !== 'none' && !e.hidden; }, sel);
 const fill = async (pg, n, p) => { const ins = await pg.$$('.gmtask-ov .gmtask-in'); await ins[0].fill(n); await ins[1].fill(p); };
 (async () => {
   await H.seed();
-  const STAFF = `try{ localStorage.setItem('gmt_whatsnew_seen','999'); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_session', JSON.stringify({id:2,username:'samer',display_name:'سامر',branch_key:'daraa',branch_name:'درعا'})); localStorage.setItem('gmt_branch','daraa'); }catch(e){} window.print=()=>{};`;
+  const STAFF = `try{ localStorage.setItem('gmt_whatsnew_seen','999999'); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); localStorage.setItem('gmt_session', JSON.stringify({id:2,username:'samer',display_name:'سامر',branch_key:'daraa',branch_name:'درعا'})); localStorage.setItem('gmt_branch','daraa'); }catch(e){} window.print=()=>{};`;
   // ١) موظّف يفتح «الأدمن الكلي»: قفل الصلاحية (حساب باسم) ثم القفل الداخلي بلا كلمة سيادية ثانية
   let { browser, pg, errs } = await H.open('admin_sovereign.html', { init: STAFF, w: 1280, h: 800, wait: 2500, mobile: false });
   ok(await vis(pg, '[data-lk="admin"]'), 'قفل الصلاحية الخارجي ظاهر لموظف');

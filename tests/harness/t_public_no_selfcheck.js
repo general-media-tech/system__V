@@ -3,7 +3,7 @@
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const PAR = `(function(){var F=window.fetch;window.__hp=0;window.__hmax=0;window.fetch=function(u,o){var h=o&&String(o.method||'').toUpperCase()==='HEAD';if(h){__hp++;__hmax=Math.max(__hmax,__hp);}var p=F.apply(this,arguments);if(h){p.then(function(){__hp--},function(){__hp--});}return p;};})();`;
-const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 (async () => {
   await H.seed();
   for (const [page, init, expectRun] of [['store.html', VISITOR, false], ['guarantee.html', VISITOR, false], ['home.html', H.ADMIN_INIT + "try{localStorage.removeItem('gmt_selfcheck_last')}catch(e){}" + PAR, true]]) {

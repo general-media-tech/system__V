@@ -3,7 +3,7 @@ const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const prods = [{ id: 'v1', name: 'كاميرا كانون R50', price: 700, category_id: 'c0' }, { id: 'v2', name: 'حقيبة ظهر', price: 30, category_id: 'c0' }, { id: 'v3', name: 'ميكروفون لاسلكي', price: 60, category_id: 'c0' }];
 const st = { categories: [{ id: 'c0', name: 'قسم', order: 0 }], banners: [], offers: [], branches: [], products: prods };
-const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 const FAKE_SR = `window.__srStarted=0; window.webkitSpeechRecognition=function(){ const me=this; window.__sr=me; this.start=function(){ window.__srStarted++; me.__lang=me.lang; }; this.stop=function(){ me.onend&&me.onend(); }; }; window.SpeechRecognition=window.webkitSpeechRecognition;`;
 async function page(init) {
   const o = await H.open('logo.jpg', { init: VISITOR + init, w: 412, h: 860, mobile: true, wait: 0 });

@@ -2,7 +2,7 @@
 // نسخة جديدة تُنشر والصفحة مفتوحة ⇒ صفحات الزبون: لا شريط «تتوفّر نسخة جديدة» · صفحات الموظّفين: الشريط يظهر كما كان
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
-const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_whatsnew_seen','999'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); localStorage.setItem('gmt_whatsnew_seen','999'); }catch(e){}`;
 (async () => {
   await H.seed();
   for (const [page, isPublic, init] of [['store.html', true, VISITOR], ['guarantee.html', true, VISITOR], ['track_order.html', true, VISITOR], ['site.html', true, VISITOR], ['home.html', false, H.ADMIN_INIT], ['inventory.html', false, H.ADMIN_INIT]]) {

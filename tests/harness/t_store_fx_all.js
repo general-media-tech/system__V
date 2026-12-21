@@ -9,7 +9,7 @@ const st = { categories: [{ id: 'c_bundles', name: 'باقات وعروض', orde
     /* مرآة قديمة بلا offer_type: بتنعرف باسم الباقة (seq 2118) */
     { id: 'o2', title: 'باقة العملة', description: 'السعر: 300 $ بدل 525 $', images: ['logo.jpg'] }], branches: [],
   products: [{ id: 'a', name: 'منتج أ', price: 400, stock: 5, category_id: 'c0', images: ['logo.jpg'] }, { id: 'b', name: 'منتج ب', price: 125, stock: 5, category_id: 'c0', images: ['logo.jpg'] }] };
-const GUEST = `try{ if(!sessionStorage.__g){sessionStorage.__g=1; localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); } }catch(e){}`;
+const GUEST = `try{ if(!sessionStorage.__g){sessionStorage.__g=1; localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); } }catch(e){}`;
 (async () => {
   await H.seed();
   await H.call('/rest/v1/gmt_fx_rates', { id: 1, pair: 'USD/SYP', source: 'manual', raw: 140, proposed: 140, approved: 140, status: 'approved', decided_by: 'النظام', decided_at: '2026-12-20T00:00:00+00:00' });

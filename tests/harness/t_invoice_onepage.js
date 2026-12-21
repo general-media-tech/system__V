@@ -5,7 +5,7 @@ const pages = buf => (buf.toString('latin1').match(/\/Type\s*\/Page(?![s\w])/g) 
 const st = { categories: [{ id: 'c0', name: 'قسم', order: 0 }], banners: [], offers: [], branches: [], products: [{ id: 'x1', name: 'منتج', price: 10, category_id: 'c0' }] };
 (async () => {
   await H.seed(); await H.call('/rest/v1/gmt_store', [{ id: 1, updated_at: '2026-11-14T10:00:00Z', ...st }]);
-  const o = await H.open('logo.jpg', { init: `try{localStorage.clear();localStorage.setItem('gmt_intro_seen_build','x')}catch(e){}`, w: 412, h: 860, mobile: true, wait: 0 });
+  const o = await H.open('logo.jpg', { init: `try{localStorage.clear();localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now()))}catch(e){}`, w: 412, h: 860, mobile: true, wait: 0 });
   await o.ctx.route(/home\.json/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(st) }));
   await o.pg.goto(H.BASE + 'store.html', { waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(4500);
   const mk = n => ({ ref: 'ORD-1', name: 'زبون', phone: '0931', address: 'دمشق', notes: '', payment: 'cod', delivery: 1, subtotal: n * 10, total: n * 10 + 1, items: Array.from({ length: n }, (_, i) => ({ name: 'منتج رقم ' + (i + 1) + ' باسمٍ طويل نسبياً لاختبار الالتفاف', qty: 1 + (i % 3), price: 10 })) });
