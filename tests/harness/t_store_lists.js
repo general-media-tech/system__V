@@ -2,7 +2,7 @@
 const H = require('./h.js');
 let pass = 0, fails = 0; const ok = (c, m) => { if (c) { pass++; console.log('  ✔', m); } else { fails++; console.log('  ✘', m); } };
 const NOISE = /vibrate|favicon|net::ERR|Failed to load resource/i;
-const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 const C = (id, name) => ({ id, name, order: 1 });
 const Pr = (id, name, price) => ({ id, name, price, category_id: 'c1', category_ids: ['c1'], images: [], stock: 5 });
 const prods = [Pr('p1', 'منتج أول', 100), Pr('p2', 'منتج ثاني', 50.5), Pr('p3', 'منتج بلا سعر', 0)];

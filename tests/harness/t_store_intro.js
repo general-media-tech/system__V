@@ -52,7 +52,7 @@ async function probe({ storeDelay = 0, cached = false } = {}) {
   ok(b.ms < 2400, 'زيارة ثانية (الكتالوج محفوظ): يختفي خلال ' + b.ms + ' مللي');
 
   const c = await probe({ storeDelay: 7000 });
-  ok(c.ms < 4800, 'الكتالوج بطيء (٧ث): السقف يُخفي الانترو خلال ' + c.ms + ' مللي');
+  ok(c.ms < 8300, 'الكتالوج بطيء (٧ث): السقف (٧٫٥ث للفيديو السينمائي) يُخفي الانترو خلال ' + c.ms + ' مللي');
   ok(c.shown, 'والمنتجات تظهر حين يصل الكتالوج');
 
   const real = a.errs.concat(b.errs, c.errs);

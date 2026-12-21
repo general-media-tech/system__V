@@ -34,6 +34,10 @@
      v (رقم الدفعة) · t (العنوان) · d (شو صار) · w (ليش — العطل الذي أُصلح)
      pages (الصفحات المعنيّة · فارغة = الكلّ) · tag (نوع البند) */
   var NEWS = [
+    /* دفعة gmt-v20261215b313 (كل المستخدمين) */
+    { v: 1018, tag: 'b310', at: '2026-12-21T23:33:00Z', t: 'الإنترو السينمائي بالتطبيق وعند إنشاء الحساب', pages: ['home.html', 'store.html'],
+      d: 'الإنترو السينمائي بالصوت صار بالتطبيق: أوّل تشغيل، أوّل فتح بعد التثبيت، وبعد كل تحديث (مرّة لكل نسخة وبفاصل ٦ ساعات)، وعند إنشاء حساب جديد بالمتجر. فيه «تخطّي»، وإن تعذّر الفيديو ترجع الشرائح.',
+      w: 'طلب المالك' },
     /* دفعة gmt-v20261215b312 (الجلسة A) */
     { v: 1017, tag: 'تحسين', at: '2026-12-21T23:30:00Z', t: 'التحديث الصامت: ينزّل لحاله ويتثبّت بدون ضغط', pages: ['admin_pos.html', 'admin_site.html', 'admin_sovereign.html', 'admin_store.html', 'backup.html', 'bridge.html', 'center.html', 'central_inspector.html', 'check.html', 'checks.html', 'deal.html', 'deploy_plan.html', 'full_docs.html', 'guarantee.html', 'guarantee_admin.html', 'guard_bots.html', 'guard_bots_19.html', 'hiring.html', 'home.html', 'inventory.html', 'labels.html', 'orders.html', 'passwords.html', 'plan.html', 'pos.html', 'purchase.html', 'scanner.html', 'search.html', 'site.html', 'store.html', 'system_tools.html', 'test_board.html', 'track_order.html', 'user_guide.html', 'weekly_report.html', 'أداة_التسويات.html', 'أدمن_التوظيف.html', 'إدارة_الإشعارات.html', 'الإدارة.html', 'العروض_والتسعير.html', 'المنتجات.html', 'ردود_سريعة.html', 'زبائن_المتجر.html', 'سجل_الأجهزة.html', 'سجل_العمليات.html', 'سلة_المحذوفات.html', 'طلبات_غير_متوفرة.html', 'ما_يجب_شراؤه.html', 'مراجعة_الأسعار_والمشتريات.html', 'مركز_الإشعارات.html', 'مركز_القيادة.html', 'مستودع.html'],
       d: '• لمّا تنزل نسخة جديدة بتتنزّل بالخلفية بدون شاشة «جاري التحديث»\n• وبتتثبّت لحالها لمّا تفتح التطبيق بعد غياب أو لمّا يصير بالخلفية — بس إذا ما في شغل مفتوح (نافذة · كتابة · شغل غير محفوظ)\n• إذا علق التحديث مرّتين: زرّ «إصلاح كامل» بيمسح ملفّات التطبيق المخزَّنة بس (بياناتك ما بتنمسّ) وبيفتح من جديد\n• طرد DHL: حفظ «وصلتني» ما عاد يفشل بسبب لمسة البوت',

@@ -8,7 +8,7 @@ const st = { categories: cats, banners: [], offers: [], branches: [], products: 
 (async () => {
   await H.seed(); await H.call('/rest/v1/gmt_store', [{ id: 1, updated_at: '2026-11-14T10:00:00Z', ...st }]);
   for (const [w, mobile, label] of [[390, true, 'هاتف'], [1366, false, 'كمبيوتر']]) {
-    const o = await H.open('logo.jpg', { init: `try{localStorage.clear();localStorage.setItem('gmt_intro_seen_build','x')}catch(e){}`, w, h: 860, mobile, wait: 0 });
+    const o = await H.open('logo.jpg', { init: `try{localStorage.clear();localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now()))}catch(e){}`, w, h: 860, mobile, wait: 0 });
     await o.ctx.route(/home\.json/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(st) }));
     await o.pg.goto(H.BASE + 'store.html', { waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(5000);
     await o.pg.evaluate(() => openCategoriesModal()); await o.pg.waitForTimeout(700);

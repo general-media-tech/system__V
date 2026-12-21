@@ -2,7 +2,7 @@
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const dump = () => H.call('/__dump', undefined, 'GET');
-const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 (async () => {
   await H.seed();
   await H.call('/rest/v1/gmt_customers', [{ name: null, phone: '0933000003', branch_name: 'حمص' }, { name: 'اسم قديم', phone: '0933000004', branch_name: 'حلب' }]);

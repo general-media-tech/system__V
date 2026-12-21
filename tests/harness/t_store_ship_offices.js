@@ -1,7 +1,7 @@
 // (TASK-0361 · المالك seq 637) «اربط بنك معلومات شركات الشحن … في المتجر لما يدخل عنوانه — في البداية المفتي حصراً ثمّ يعرض له الخيارات الأخرى»
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
-const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 (async () => {
   await H.seed();
   const store = { categories: [{ id: 'c0', name: 'قسم', order: 0 }], banners: [], offers: [], branches: [{ name: 'فرعنا في حلب', province: 'حلب' }], products: [{ id: 's_1', name: 'منتج الشحن', price: 25, category_id: 'c0', images: [] }] };

@@ -2,7 +2,7 @@
 // «شو الجديد» التفاعلي: بطاقة الرئيسية · نقاط الروابط · «جرّبها» يوصل للميزة · الضغط يطفئ العلامة · زرّ الهاتف ظاهر
 const { open, seed } = require('./h.js');
 const LATEST_V = Math.max.apply(null, (require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'gmt-whatsnew.js'), 'utf8').match(/\{ v: (\d+), tag:/g) || ['{ v: 999,']).map(x => +x.match(/\d+/)[0]));   // آخر دفعة — كان ثابتاً ٩٩٩ وانكسر لمّا وصلت v ١٠٠٠
-const INIT = (seenV, staff) => `try{ localStorage.setItem('gmt_whatsnew_seen','${seenV}'); if (!localStorage.getItem('gmt_wn_tried')) { var _t = {}; for (var _v = 59; _v < 5000; _v++) _t[_v] = 1; localStorage.setItem('gmt_wn_tried', JSON.stringify(_t)); } localStorage.setItem('gmt_intro_seen_build','x');
+const INIT = (seenV, staff) => `try{ localStorage.setItem('gmt_whatsnew_seen','${seenV}'); if (!localStorage.getItem('gmt_wn_tried')) { var _t = {}; for (var _v = 59; _v < 5000; _v++) _t[_v] = 1; localStorage.setItem('gmt_wn_tried', JSON.stringify(_t)); } localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now()));
  localStorage.setItem('gmt_session', JSON.stringify(${staff ? "{id:2,username:'samer',display_name:'سامر',branch_key:'daraa',branch_name:'درعا'}" : "{id:1,username:'t',display_name:'فاحص',branch_key:'haleb',branch_name:'حلب'}"}));
  localStorage.setItem('gmt_branch','${staff ? 'daraa' : 'haleb'}');
  ${staff ? "sessionStorage.removeItem('gmt_admin_mode'); sessionStorage.setItem('gmt_tab_seen','1');" : "sessionStorage.setItem('gmt_admin_mode','1'); localStorage.setItem('gmt_operator_name','فاحص النظام');"} }catch(e){}

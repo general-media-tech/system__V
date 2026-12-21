@@ -4,7 +4,7 @@ const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const B = H.BASE, IMG = B + 'img/p/s/pkg_content_creator_2026-11-14.jpg';
 const st = { categories: [{ id: 'c_bundles', name: 'باقات وعروض', order: 0 }], banners: [], offers: [], branches: [], products: [] };
-const ONCE = `try{ if(!sessionStorage.getItem('__c')){ localStorage.clear(); sessionStorage.setItem('__c','1'); } localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const ONCE = `try{ if(!sessionStorage.getItem('__c')){ localStorage.clear(); sessionStorage.setItem('__c','1'); } localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 const items = JSON.stringify([{ id: 'a', name: 'Led 660 pro', qty: 1, price: 77.4 }, { id: 'b', name: 'Stand 205 cm ستاند', qty: 2, price: 10 }]);
 const mk = (name, created, rank) => ({ name, offer_type: 'bundle', offer_price: 80, original_price: 97.4, is_active: true,
   targets: Object.assign({ store: true, cats: ['c_bundles'] }, rank == null ? {} : { rank }), image_url: IMG, images: [IMG], products: items, created_at: created });

@@ -7,7 +7,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  âœ” ' : '  â
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const plus = n => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
 const dmy = d => d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear(), dm = d => d.getDate() + '/' + (d.getMonth() + 1);
-const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 const d30 = plus(30);
 (async () => {
   await H.seed();

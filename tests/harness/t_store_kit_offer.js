@@ -13,7 +13,7 @@ const kits = { built_at: '2026-11-14T10:00:00Z', kits: {
   p3_2: { ids: ['p3_2', 'غائب'], sum: 400, offer: 350 },              // قطعة غائبة ⇒ لا يُعرض
 } };
 const st = { categories: cats, banners: [], offers: [], branches: [], products: prods };
-const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 (async () => {
   await H.seed();
   await H.call('/rest/v1/gmt_store', [{ id: 1, updated_at: '2026-11-14T10:00:00Z', ...st }]);

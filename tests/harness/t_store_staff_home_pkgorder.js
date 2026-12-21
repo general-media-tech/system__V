@@ -6,7 +6,7 @@ const st = { categories: [{ id: 'c_bundles', name: 'باقات وعروض', orde
   products: [{ id: 'a', name: 'منتج أ', price: 400, stock: 5, category_id: 'c0', images: ['logo.jpg'] }] };
 const mk = (name, price, extra) => ({ name, offer_type: 'bundle', offer_price: price, original_price: price + 100, is_active: true, description: 'x', targets: Object.assign({ site: true, store: true, cats: ['c_bundles'] }, extra || {}),
   image_url: 'logo.jpg', images: ['logo.jpg'], products: JSON.stringify([{ id: 'a', name: 'منتج أ', qty: 1, price: price + 100 }]) });
-const VISITOR = "try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}";
+const VISITOR = "try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}";
 (async () => {
   await H.seed();
   await H.call('/rest/v1/gmt_store', [{ id: 1, updated_at: '2026-12-20T10:00:00Z', ...st }]);
