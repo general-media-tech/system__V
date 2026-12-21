@@ -167,6 +167,18 @@ Deno.serve(async (req) => {
   try { const b = await req.json(); nums = (b && b.nums || []).map((x: unknown) => String(x || '').replace(/\s+/g, '')).filter((x: string) => /^[A-Za-z0-9]{8,40}$/.test(x)); carriers = b && b.carriers && typeof b.carriers === 'object' ? b.carriers : {}; zips = b && b.zips && typeof b.zips === 'object' ? b.zips : {}; } catch (_) { return J({ ok: false, error: 'bad_json' }, 400); }
   nums = [...new Set(nums)].slice(0, 40);
   if (!nums.length) return J({ ok: true, out: [] });
+  /* (PUR-F41 · المالك ٢١ ك١ «رمز المستلم ثابت — أنا بعطيك ياه») كنس القاعدة (gmt_eu_sweep) ما بيبعت zips أبداً ⇒ DHL كان ياخد «NotFound» دايماً.
+     الآن: لأرقام DHL الناقصة نقرأ الرمز الافتراضي من gmt_settings.eu_default_recipient_zip (خاصّ بالقاعدة — مو بالكود). */
+  try {
+    const need = nums.filter((n) => carriers[n] === 'dhl' && !zips[n]);
+    const su = Deno.env.get('SUPABASE_URL') || '', sk = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+    if (need.length && su && sk) {
+      const r = await fetch(su + '/rest/v1/gmt_settings?key=eq.eu_default_recipient_zip&select=value', { headers: { apikey: sk, Authorization: 'Bearer ' + sk } });
+      const rows = r.ok ? await r.json().catch(() => []) : [];
+      const dz = String(rows && rows[0] && rows[0].value || '').replace(/^"|"$/g, '').replace(/\s+/g, '');
+      if (/^[0-9A-Za-z-]{3,10}$/.test(dz)) for (const n of need) zips[n] = dz;
+    }
+  } catch (_) { /* بلا رمز = السلوك القديم */ }
   /* التوزيع: DHL ⇐ بابها الرسمي (إذا في مفتاح) · الباقي ⇐ pkge · وإلّا البدائل القديمة */
   if (kdhl || kpk) {
     const dhlN = kdhl ? nums.filter((n) => carriers[n] === 'dhl') : [];
