@@ -23,10 +23,10 @@
 
   /* ══ ١) موديلات الطابعات ══ verified = ما تثبّت من الكود/البروتوكول المفتوح ولا نعرض غيره كحقيقة */
   var MODELS = {
-    'phomemo-m110': { name: 'Phomemo M110 / M110 Pro', protocol: 'phomemo', conns: ['bluetooth'], dpi: 203, maxW: 48, autoCut: false, mediaDetect: false,
+    'phomemo-m110': { name: 'Phomemo M110 / M110 Pro', protocol: 'phomemo', conns: ['bluetooth'], dpi: 203, maxW: 50, printW: 48, autoCut: false, mediaDetect: false,
       prefixes: ['M110', 'M1', 'Phomemo', 'Q'], paperTypes: ['die-cut', 'gap'],
       verified: { dpi: true, protocol: true, gapCmd: true, maxW: false, autoCut: false, mediaDetect: false },
-      note: '٢٠٣ نقطة/إنش (٨ نقاط/مم) والبروتوكول مثبتان بالاختبار على البايتات. أقصى عرض طباعة ٤٨مم مأخوذ من مواصفات المصنّع ولم يُختبر على الجهاز. القصّ الآلي واكتشاف الرول: غير مدعومين/غير مثبتين.' },
+      note: '٢٠٣ نقطة/إنش (٨ نقاط/مم) والبروتوكول مثبتان بالاختبار على البايتات. عرض الرول ٢٠–٥٠مم والطباعة الفعلية ٤٨مم (مواصفات المصنّع — لم تُختبر على الجهاز). القصّ الآلي واكتشاف الرول: غير مدعومين/غير مثبتين.' },
     'system': { name: 'طابعة النظام (ويندوز · أندرويد · A4)', protocol: 'system', conns: ['system'], dpi: null, maxW: null, autoCut: false, mediaDetect: false,
       prefixes: [], paperTypes: ['a4', 'sheet'], verified: {},
       note: 'تُرسَل المهمّة لنافذة طباعة النظام؛ اسم الطابعة وعرض الورق يظلّان بيد النظام (المتصفّح لا يكشفهما).' },
@@ -45,7 +45,7 @@
   };
   var PRESETS = [
     ['40×30 مم', 'die-cut', 40, 30], ['50×30 مم', 'die-cut', 50, 30], ['40×20 مم', 'die-cut', 40, 20], ['30×20 مم', 'die-cut', 30, 20],
-    ['50×25 مم', 'die-cut', 50, 25], ['30×15 مم', 'die-cut', 30, 15], ['48×30 مم', 'die-cut', 48, 30], ['ورقة A4', 'a4', 210, 297]
+    ['50×25 مم', 'die-cut', 50, 25], ['30×15 مم', 'die-cut', 30, 15], ['48×30 مم', 'die-cut', 48, 30], ['48×78 مم (ملصق أوردر)', 'die-cut', 48, 78], ['50×80 مم', 'die-cut', 50, 80], ['ورقة A4', 'a4', 210, 297]
   ];
   function newMedia(o) {
     o = o || {};
@@ -171,7 +171,8 @@
       if (!(m.w > 0) || !(m.h > 0)) er.push('مقاس الوسيط غير صالح (' + m.w + '×' + m.h + ')');
       if (m.h > 2000) er.push('طول الملصق أكبر من ٢٠٠٠مم');
       if (m.margins.l + m.margins.r >= m.w || m.margins.t + m.margins.b >= m.h) er.push('الهوامش تأكل كامل الملصق — صغّرها');
-      var maxW = p.maxW || M.maxW;
+      var maxW = (M.printW && p.maxW === M.printW) ? M.maxW : (p.maxW || M.maxW);   /* طابعات محفوظة قديماً بـ٤٨ ⇒ نرفعها لعرض الرول ٥٠ */
+      if (M.printW && job && job.labelW && job.labelW > M.printW + 0.01 && job.labelW <= (maxW || 999)) wr.push('منطقة الطباعة الفعلية ' + M.printW + 'مم — الزيادة عنها (' + job.labelW + 'مم) قد تُقصّ على الأطراف');
       if (maxW && m.w > maxW) er.push('عرض الرول ' + m.w + 'مم أكبر من أقصى عرض تطبعه «' + p.name + '» (' + maxW + 'مم)');
       if (M.paperTypes.length && M.paperTypes.indexOf(m.type) < 0) {
         if (m.type === 'a4') er.push('«' + p.name + '» طابعة ملصقات — ورق A4 لطابعة النظام');

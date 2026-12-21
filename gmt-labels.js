@@ -178,7 +178,7 @@
     if (window.GMTPhomemo && window.GMTModal) return go();
     /* (PRT-F07 · عطل قديم) نافذة الورقة منفصلة ⇒ GMTModal غير محمَّل فيها (منذ ترحيل SH-D04j) فكان الزرّ يفشل بصمت */
     var ld = function (src, cb) { var s = document.createElement('script'); s.src = src; s.onload = cb; document.head.appendChild(s); };
-    ld('${base}gmt-modal.js?v=20261215b297', function () { ld('${base}gmt-phomemo.js?v=20261215b297', go); });
+    ld('${base}gmt-modal.js?v=20261215b298', function () { ld('${base}gmt-phomemo.js?v=20261215b298', go); });
   };
   function fitZ() { var w = document.documentElement.clientWidth || innerWidth, pw = 793.7 + 16; document.documentElement.style.setProperty('--z', w < pw ? (w / pw).toFixed(3) : '1'); }
   fitZ(); window.addEventListener('resize', fitZ);

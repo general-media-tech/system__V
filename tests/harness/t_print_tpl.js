@@ -8,7 +8,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   await pg.addScriptTag({ url: H.BASE + 'gmt-print-tpl.js?t=' + Date.now() }); await pg.evaluate((b) => { GMTTpl.setBase(b); localStorage.clear(); }, H.BASE);
   // ① كلّ القوالب الجاهزة تُرسم بلا أخطاء وبأبعاد المليمتر الصحيحة
   const R1 = await pg.evaluate(async () => { const out = []; for (const t of GMTTpl.SYS) { const r = await GMTTpl.renderTemplate(t, GMTTpl.sampleData()); const d = r.canvas.getContext('2d').getImageData(0, 0, r.w, r.h).data; let ink = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 128) ink++; out.push({ id: t.id, w: r.w, h: r.h, e: r.errors, ink, tw: t.w, th: t.h }); } return out; });
-  ok(R1.length === 10, '① ١٠ قوالب جاهزة (صغير/متوسّط/كبير/باركود/تسلسلي/كرتونة/شحنة/كفالة/معلومات/مخصّص)');
+  ok(R1.length === 11, '① ١١ قالباً جاهزاً (+ملصق الأوردر الصغير؛ صغير/متوسّط/كبير/باركود/تسلسلي/كرتونة/شحنة/كفالة/معلومات/مخصّص)');
   ok(R1.filter(x => x.id !== 'sys_custom').every(x => x.e.length === 0 && x.ink > 200), '① كلّها تُرسم بلا أخطاء وفيها حبر: ' + R1.filter(x => x.e.length).map(x => x.id + ':' + x.e[0]).join(' | '));
   ok(R1.every(x => x.w === Math.round(x.tw * 8 / 8) * 8 && x.h === Math.round(x.th * 8)), '① الأبعاد = المليمتر × ٨ نقاط');
   // ② العربي + المتغيّرات
