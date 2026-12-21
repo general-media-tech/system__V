@@ -308,7 +308,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 - العنوان: كلّ تبليغ للزبون (استلمنا طلبه · انشحن · وصلت شحنته) بينكتب بـ«📜 سجلّ المراسلات» — مين · إيمتى · شو الرسالة
 - كلام المالك: «لقيت الزر ولكن … مو نظامي في شيء غلط ادرس الموضوع» (seq A1163) — والخطّة: «سجلّ مَن/متى/ماذا لكلّ تبليغ»
 - الملفّات: `orders.html` · `tests/harness/t_ord_f04_notify_log.js` (جديد)
-- للقراءة: `tests/harness/t_orders_sender_msg.js` (**نفس هيكل الاختبار — انسخه**) · `h.js` · `mock.py` · `README.md` · `gmt-mufti-review.js` (بيستدعي نفس الدوال — لا تعديل)
+- للقراءة: `tests/harness/t_orders_sender_msg.js` (**نفس هيكل الاختبار — انسخه**) · `h.js` · `mock.py` · `README.md` · `gmt-mufti-review.js` (بيستدعي نفس الدوال — لا تعديل) · `t_mufti_review.js`
 - الوضع الحالي: `markNotified(o, mode)` (≈٩١٩٨) بيكتب العمود `notified_*_at` بس (`NOTIFY_COL` ≈٩١٩٧) بلا أيّ سجلّ · `CONTACT_KINDS` (≈٧٩٠٠، **سطر واحد طويل**) فيه ٦ أنواع بس · `openContactLog` (≈٧٩٠٥) بيعرض ٣ أسطر «extra» من الأعمدة (`notified_new_at/ship_at/arrival_at`) دايماً حتى لو في سطر سجلّ للتبليغ نفسه ⇒ تكرار. المستدعون: `openShipNotice` (سطرين `markNotified(o, 'shipped')` ≈٩٢٢٧ و٩٢٣٥) · `shareOrder` (≈٩٢٥٠) · `notifyOrderReceived` (≈٩٢٦٧) · و`gmt-mufti-review.js` بيعيد استعمال `shareOrder` فبيتغطّى تلقائياً.
 - الخطوات:
   1. `CONTACT_KINDS`: ضيف **٦ مفاتيح بآخره قبل `}`** (بلا ما تغيّر ولا مفتاح موجود، وبلا ما تحوّله لعدّة أسطر):
@@ -430,7 +430,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 - منجز: ✅ 20261216 — تسليم GMT-PKG-0045 مدموج · تحقّق A: اختباره خضر
 - كلام المالك: بلاغ B1553 (رقم قرأه الماسح غلط ⇒ «لم نجد شحنة»): «الوقاية: لمّا الشركة تقول ما لقينا ⇐ يجرّب الأرقام المتشابهة … ويقترح الصحيح (**بلا تعديل لحاله — المستخدم بيأكّد**)»
 - الملفّات: `orders.html` · `tests/harness/t_ord_f46_trackfix.js` (جديد) — **بعد ORD-F46a (لازم `gmt-trackfix.js` (جديد — بتنخلق بتذكرتها) يكون موجود)**
-- للقراءة: `gmt-trackfix.js` (جديد — بتنخلق بتذكرتها) (من F46a) · `tests/harness/t_receipt_mismatch.js` · `h.js` · `mock.py`
+- للقراءة: `gmt-trackfix.js` (جديد — بتنخلق بتذكرتها) (من F46a) · `tests/harness/t_receipt_mismatch.js` · `h.js` · `mock.py` · `gmt-shipping-offices.js`
 - الوضع الحالي: بطاقة المشحون اللي `carrier_live.cls==='nf'` بتعرض `❔ الرقم غير موجود عند الشركة` (`carrierChipHTML` ≈٨٤٩٥ `map.nf` والسطر الأخير ≈٨٥٢٥ بيرسم `<span …>${escH(m[0])}</span>`) — بلا أيّ مخرج. `carrierFetch(provider, nums)` (≈٨٦٠٧) بتسأل شركة سات/بابل (حدّ **١٠ أرقام بالطلب**) وبترجّع خريطة `{ [رقم]: {ok, found, level, status…} }` · `carrierProvider(o)` · `carrierNum(o)` (≈٨٦٠١، بيرجّع الرقم مكبَّر) · تبديل الرقم بتعديل الأوردر بيعمل: `data.carrier_live = null` + `GMTAudit.log({ action:'tracking_fix', … field:'tracking_number', oldValue, newValue, reason:'تبديل رقم التتبّع' })` (≈٤٢٨٩–٤٢٩٤) — **نفس النمط منتبعه**.
 - الخطوات:
   1. بـ`orders.html` حمّل الوحدة: `<script src="gmt-trackfix.js?v=20261214ord46"></script>` **مباشرةً بعد** سطر `<script src="gmt-shipping-offices.js?v=…">` (≈١٤٨).
@@ -466,7 +466,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 - منجز: ✅ 20261216 — تسليم GMT-PKG-0045 مدموج · تحقّق A: اختباره خضر
 - كلام المالك: «هذول كلهم لازم تعطيهم نفس الاوبو» (seq A1143) — الخطّة ORD-F07 ⇐ «إضافة شركة = سطر»
 - الملفّات: `orders.html` · `tests/harness/t_company_profile_wire.js` (جديد) — **بعد ORD-F07a (لازم `gmt-carrier-profile.js` (جديد — بتنخلق بتذكرتها) موجود)**
-- للقراءة: `gmt-carrier-profile.js` (جديد — بتنخلق بتذكرتها) (من F07a) · `tests/harness/t_orders_company.js` · `t_ord_carrier_line.js` · `t_receipt_other.js` · `h.js` · `mock.py`
+- للقراءة: `gmt-carrier-profile.js` (جديد — بتنخلق بتذكرتها) (من F07a) · `tests/harness/t_orders_company.js` · `t_ord_carrier_line.js` · `t_receipt_other.js` · `h.js` · `mock.py` · `gmt-shipping-offices.js` · `gmt-inbound.js` · `t_inbound_tabs.js` · `t_orders_sender_msg.js`
 - الوضع الحالي: ثوابت مكتوبة بالإيد: `KIND_CO` (داخل `shipReadPaint` ≈٤٥٦١) · `OTHER_READ_CO` (≈٤٧٤٧) · `SHIPFROM_CO_KEYS` (≈٧٣٢٠) · `TRANSFER_COS` (≈٧٧٤٨) · `carrierProvider(o)` (≈٨٥٩٤) · وبـ`transferCos()` (≈٧٧٥١) الاستثناء `co !== 'شوفير'`.
 - الخطوات:
   1. حمّل: `<script src="gmt-carrier-profile.js?v=20261214ord07"></script>` بعد سطر `gmt-shipping-offices.js` (≈١٤٨) — **بلا defer** (الثوابت بتنقرا وقت التحميل).
@@ -502,7 +502,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 - العنوان: «📣 بلّغ الفرع المستلم» — رسالة جاهزة لفرعنا اللي لازم يستلم الشحنة (على البطاقات الثلاث)
 - كلام المالك: «شحنات اللي جايه لعندي فيها كثير ناقص مثلا عرض الايصال **او مراسله الفرع** …» (seq B1660)
 - الملفّات: `gmt-inbound.js` · `tests/harness/t_ord_f45_branch_msg.js` (جديد) — **بعد ORD-F45a (بيستعمل `contactLog(kind,id)`)**
-- للقراءة: `tests/harness/t_inbound_free.js` · `t_inbound_trf.js` · `h.js` · `mock.py`
+- للقراءة: `tests/harness/t_inbound_free.js` · `t_inbound_trf.js` · `h.js` · `mock.py` · `scan_hidden.js` · `tests/harness/scan_hidden.js` · `orders.html`
 - الوضع الحالي: الموجود 🏢 = مكتب **شركة الشحن** بالوجهة (`contactOffice` ≈٩٩١ · `contactTrfOffice` ≈٨٨٥ · `contactFreeOffice` ≈٣٩٩). **ما في ولا رقم لفروعنا بأيّ مكان بالنظام** (مو بالقاعدة ولا بـ`GMTBranch`) ⇒ ما منخترع رقم: منفتح واتساب «اختار المحادثة» والرسالة جاهزة.
 - الخطوات:
   1. دالّة `branchMsgText(kind, x, arrived)` (نصّ بسطور، لهجة موظّفين) **بهالترتيب حرفياً**:
@@ -646,7 +646,7 @@ console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); proc
 - منجز: ✅ 20261216 — تسليم GMT-PKG-0045 مدموج · تحقّق A: اختباره خضر
 - كلام المالك: «اصور هذا الملصق … امسح الباركود لحاله …» (seq A1027) — **جواب §⑧-١ وصل (A1854):** صوّر ملصقاً مسبقاً فارغاً: نصّ الباركود عليه «SAT» + ٩ أرقام، **بنفس شكل رقم الإيصال المطبوع** (SAT + ٩ أرقام) ⇒ الربط مؤكَّد.
 - الملفّات: `orders.html` · `tests/harness/t_satlabel_ship.js` (جديد)
-- للقراءة: `gmt-satlabel.js` (من ORD-D04b — **لازم منجز قبل**) · `tests/harness/t_receipt_other.js` (فتح نافذة الشحن وتعبيتها) · `h.js` · `mock.py` · `README.md`
+- للقراءة: `gmt-satlabel.js` (من ORD-D04b — **لازم منجز قبل**) · `tests/harness/t_receipt_other.js` (فتح نافذة الشحن وتعبيتها) · `h.js` · `mock.py` · `README.md` · `gmt-shipping-offices.js` · `t_mufti2.js`
 - الوضع الحالي: خانة رقم التتبّع `#ship-tracking` (`orders.html:863` · `oninput="_shipRcptAuto=false"`) · `#ship-track-auto` (`:864` سطر حالة) · الشركة `#ship-company` (`:892`) · `shipCurCo()` `:4748` · `shipCoByUser()` `:4901` · نمط الاختيار التلقائي `shipCompanyFromReceipt` `:4994–5003`.
 - الخطوات:
   1. `<script src="gmt-satlabel.js?v=20261213ord04"></script>` بعد `gmt-shipping-offices.js` (≈148).

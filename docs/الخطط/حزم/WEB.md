@@ -16,7 +16,7 @@
 - العنوان: إتاحة الموقع الرسمي — عنوان `h1` · إظهار رابط «تخطّي» عند التركيز · احترام «تقليل الحركة» بالتدوير التلقائي · أزرار الفروع/الوكلاء بحالة `aria-pressed`
 - كلام المالك: «تحسين محركات البحث SEO وسرعة الموقع وإمكانية الوصول.» (م-A1592 · 12 ك١ 2026) · «لا تنشئ وظيفة موجودة بالفعل بنسخة ثانية.»
 - الملفّات: `site.html` (وبس) · `tests/harness/t_web_x01_site_a11y.js` (جديد)
-- للقراءة: `tests/harness/t_site_hero_mobile.js` (نمط الفتح + تجهيز `hero_slides` بالقاعدة الوهمية) · `tests/harness/t_site_legacy_links.js:7` (سطور `post('/rest/v1/hero_slides', …)` — انسخ حقولها) · `tests/harness/t_customer_portal.js`
+- للقراءة: `tests/harness/t_site_hero_mobile.js` (نمط الفتح + تجهيز `hero_slides` بالقاعدة الوهمية) · `tests/harness/t_site_legacy_links.js:7` (سطور `post('/rest/v1/hero_slides', …)` — انسخ حقولها) · `tests/harness/t_customer_portal.js` · `t_site.js` · `t_site2.js` · `t_site3.js` · `t_site_banner.js` · `t_site_banner_ratio.js` · `t_site_seo.js` · `t_selfcheck_site.js` · `t_no_dark.js`
 - الوضع الحالي (كلّ رقم سطر متحقَّق بـ`site.html`):
   - **لا `<h1>` بالصفحة** (الشرائح تولّد `<h2>` بـ`:525`) ⇐ الصفحة بلا عنوان رئيسي.
   - رابط التخطّي موجود `:250` `<a class="sr" href="#main">تخطّي إلى المحتوى</a>` لكن `.sr` (`:50`) = `position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)` **بلا أيّ حالة `:focus`** ⇐ لمّا يوصله لوحة المفاتيح ما بيبيّن شي. والهدف `<main id="main">` `:306` بلا `tabindex`.
@@ -61,7 +61,7 @@
 - العنوان: صفحة تتبّع الشحنة العامّة — السماح بتكبير الصفحة · ربط التسمية بحقل البحث · اسم لزرّ البحث · ميتا SEO
 - كلام المالك: «تحسين محركات البحث SEO وسرعة الموقع وإمكانية الوصول.» (م-A1592 · 12 ك١ 2026) · الخطّة: `حسب_الأداة.md` WEB-D03 «بوّابة عملاء موحّدة (تتبّع + كفالة + متجر + توظيف)» — هالصفحة هي واجهتها العامّة للتتبّع.
 - الملفّات: `track_order.html` (وبس) · `tests/harness/t_web_x02_track_a11y.js` (جديد)
-- للقراءة: `sitemap.xml` (فيه `track_order.html` ⇐ الـcanonical لازم يطابقه) · `tests/harness/t_site_seo.js` (نمط فحص الميتا) · `tests/harness/t_customer_portal.js`
+- للقراءة: `sitemap.xml` (فيه `track_order.html` ⇐ الـcanonical لازم يطابقه) · `tests/harness/t_site_seo.js` (نمط فحص الميتا) · `tests/harness/t_customer_portal.js` · `gmt-road.js` · `gmt-launch.js` · `t_site_legacy_links.js` · `t_ord_f46_trackfix.js` · `t_eu_track_link.js` · `t_intro_gate.js` · `t_launch_intro.js` · `t_public_no_update_bar.js`
 - الوضع الحالي (متحقَّق):
   - `track_order.html:10`: `<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">` ⇐ **بيمنع الزبون ضعيف النظر من تكبير الصفحة** (WCAG 1.4.4).
   - `:11` `<title>GMT | تتبع الشحنة</title>` — وما في `description` ولا `canonical` ولا `og:*` (الصفحة موجودة بـ`sitemap.xml`).
@@ -103,7 +103,7 @@
 - العنوان: المتجر العامّ — نصّ بديل (`alt`) لصور المنتجات والعروض الناقصة · canonical + robots
 - كلام المالك: «تحسين محركات البحث SEO وسرعة الموقع وإمكانية الوصول.» (م-A1592 · 12 ك١ 2026) · بالخطّة: `SEO للموقع: meta description + وسوم og:` (`docs/أرشيف_المالك/٦_خطة_التنفيذ.md:2252`) — الوصف وـog موجودين بـ`store.html` وناقص canonical.
 - الملفّات: `store.html` (وبس) · `tests/harness/t_web_x03_store_alt.js` (جديد)
-- للقراءة: `store.html:1428` (`gmtThumbAttrs`) · `store.html:612` (`escHtml`) · `tests/harness/t_site_seo.js` (نمط) · `tests/harness/t_store_gallery.js`
+- للقراءة: `store.html:1428` (`gmtThumbAttrs`) · `store.html:612` (`escHtml`) · `tests/harness/t_site_seo.js` (نمط) · `tests/harness/t_store_gallery.js` · `site.html` · `t_store_compare.js` · `t_store_inv_images.js` · `t_store_intro.js` · `t_price_store_sync.js`
 - الوضع الحالي: بعد جرد كلّ وسم `<img` بالملفّ (٢٧ سطراً فيه `<img`) **٧ قوالب JS بلا خاصّية `alt` أصلاً** ⇐ قارئ الشاشة بيقرا اسم الملفّ، والمحرّكات بلا نصّ:
   - `:1700` صورة صفّ السلّة (`item.images[0]` · الاسم مكتوب جنبها `:1703`) — `<img ${gmtThumbAttrs(item.images[0])} class="w-full h-full object-contain img-blend">`
   - `:1927` صورة سطر الفاتورة المطبوعة (`item.images[0]` · الاسم جنبها)
@@ -142,8 +142,8 @@
 ### WEB-X04
 - العنوان: صفحة `404.html` للموقع (GitHub Pages بتعرضها تلقائياً لأيّ رابط غلط) — عربية فصحى + روابط للصفحات الرئيسية
 - كلام المالك: «تحسين محركات البحث SEO وسرعة الموقع وإمكانية الوصول.» (م-A1592 · 12 ك١ 2026) · الخطّة: `حسب_الأداة.md ≈٤٣٥٥` «④ مضادّ: 301 · Schema · هاتف · **صفحة 404**» + `tests/harness/t_site_legacy_links.js:1` (الروابط القديمة كانت «٤٠٤ على GitHub Pages» ولا صفحة تستقبل الزائر).
-- الملفّات: `404.html` (**جديد** — جذر المستودع بجنب `site.html`) · `tests/harness/t_web_x04_404.js` (جديد)
-- للقراءة: `site.html:22-23` (canonical/robots) · `site.html:48-51` (ألوان/تركيز) · `sitemap.xml` · `tests/harness/t_no_dark.js:1-3` (النظام فاتح فقط) · `tests/harness/sweep.js:9` (بيمسح كلّ `*.html` فيشمل الصفحة الجديدة)
+- الملفّات: `404.html` (جديد) (**جديد** — جذر المستودع بجنب `site.html`) · `tests/harness/t_web_x04_404.js` (جديد)
+- للقراءة: `site.html:22-23` (canonical/robots) · `site.html:48-51` (ألوان/تركيز) · `sitemap.xml` · `tests/harness/t_no_dark.js:1-3` (النظام فاتح فقط) · `tests/harness/sweep.js:9` (بيمسح كلّ `*.html` فيشمل الصفحة الجديدة) · `ابق_على_اطلاع.html` · `store.html` · `track_order.html` · `search.html` · `t_assets_versions.js` · `t_site_seo.js`
 - الوضع الحالي: `ls 404.html` ⇐ غير موجود. أيّ رابط غلط على `general-media-tech.github.io/system__V/…` بيعطي صفحة GitHub الافتراضية الإنجليزية بلا هوية ولا طريق للرجوع.
 - للجلسة: لا (إضافة الملفّ الجديد إلى `sw.js` precache **لا لزوم لها** — GitHub Pages بتخدمه مباشرة)
 - الحجم: ص (≈٥٥ سطر ملفّ جديد)
@@ -186,7 +186,7 @@
 - العنوان: بوّابة التوظيف — ربط كلّ عنوان سؤال بحقله (`aria-labelledby` / `for`) + `aria-required` + ميتا SEO
 - كلام المالك: «تحسين محركات البحث SEO وسرعة الموقع وإمكانية الوصول.» (م-A1592 · 12 ك١ 2026) · الخطّة: `حسب_الأداة.md` WEB-D03 «دمج التوظيف» (بوّابة عملاء موحّدة تشمل `hiring.html`).
 - الملفّات: `hiring.html` (وبس) · `tests/harness/t_web_x05_hiring_labels.js` (جديد)
-- للقراءة: `hiring.html:1038-1190` (`stepHtml`) · `hiring.html:842` (`STEPS`) · `hiring.html:1188` (`bindStepEvents` — ما تعدّله) · `tests/harness/t_hiring_counters.js` (نمط) · `sitemap.xml`
+- للقراءة: `hiring.html:1038-1190` (`stepHtml`) · `hiring.html:842` (`STEPS`) · `hiring.html:1188` (`bindStepEvents` — ما تعدّله) · `tests/harness/t_hiring_counters.js` (نمط) · `sitemap.xml` · `t_public_no_update_bar.js` · `t_customer_portal.js` · `t_no_dark.js` · `t_emoji.js`
 - الوضع الحالي (متحقَّق):
   - `stepHtml(step)` `:1038` بيبدأ بـ`<div class="q-label">${step.label}…</div>` `:1040` — **`div` مو `label`** ⇐ ولا حقل مربوط بسؤاله لقارئ الشاشة (٠ مرّة `aria-labelledby`/`for` بالملفّ).
   - الحقول المنتجة: `text :1047` · `number :1050` · `location` (مدخلان `…-gov` `:1057` و`…-city` `:1064`) · `contact` (`…-phone` `:1073` و`…-email` `:1077`) · `select :1087` · `social` (`…-link` `:1119`) · `textarea :1134` · `typingtest` (`#typingInput` `:1167`) · `referral` (`…-other` `:1178`). والـ`<label class="field-label">` الأربعة (`:1056 :1063 :1072 :1076`) **بلا `for`**.
@@ -225,7 +225,7 @@
 - العنوان: صفحة البحث عن الكفالة العامّة — السماح بالتكبير · ربط التسمية بالحقل · أسماء للأزرار الأيقونية · دور حوار لنافذة «أنواع الكفالات» · ميتا SEO
 - كلام المالك: «تحسين محركات البحث SEO وسرعة الموقع وإمكانية الوصول.» (م-A1592 · 12 ك١ 2026) · الخطّة: `حسب_الأداة.md` WEB-D03 «بوّابة عملاء موحّدة (تتبّع + كفالة + …)» — `search.html` هي الواجهة العامّة للكفالة (بالـ`sitemap.xml`).
 - الملفّات: `search.html` (وبس) · `tests/harness/t_web_x06_search_a11y.js` (جديد)
-- للقراءة: `search.html:98-120` · `search.html:136-142` · `search.html:233-248` (`openWarrantyModal`/`closeWarrantyModal`) · `tests/harness/t_compat_search.js` · `sitemap.xml`
+- للقراءة: `search.html:98-120` · `search.html:136-142` · `search.html:233-248` (`openWarrantyModal`/`closeWarrantyModal`) · `tests/harness/t_compat_search.js` · `sitemap.xml` · `guarantee.html` · `t_site.js` · `t_site_legacy_links.js` · `t_customer_portal.js` · `t_public_no_update_bar.js`
 - الوضع الحالي (متحقَّق):
   - `search.html:9`: `<meta name="viewport" … maximum-scale=1.0, user-scalable=no">` ⇐ يمنع التكبير.
   - `:10` `<title>Canon General Media Tech - البحث عن الكفالة</title>` — وما في `description` ولا `canonical` ولا `og:*`.
