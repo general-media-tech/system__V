@@ -1,6 +1,7 @@
 // (كل ما بعد 58 يُعلَّم مُجرَّباً — منذ TASK-0170 كل بندٍ له نقطة تلقائياً · والموظّف «داخل التطبيق» gmt_tab_seen كي لا يُحوَّل لنقطة بيعه — TASK-0030) كي يبقى بند 58 الذي يختبره هذا الملفّ في البطاقة — البطاقة تعرض عدداً محدوداً)
 // «شو الجديد» التفاعلي: بطاقة الرئيسية · نقاط الروابط · «جرّبها» يوصل للميزة · الضغط يطفئ العلامة · زرّ الهاتف ظاهر
 const { open, seed } = require('./h.js');
+const LATEST_V = Math.max.apply(null, (require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'gmt-whatsnew.js'), 'utf8').match(/\{ v: (\d+), tag:/g) || ['{ v: 999,']).map(x => +x.match(/\d+/)[0]));   // آخر دفعة — كان ثابتاً ٩٩٩ وانكسر لمّا وصلت v ١٠٠٠
 const INIT = (seenV, staff) => `try{ localStorage.setItem('gmt_whatsnew_seen','${seenV}'); if (!localStorage.getItem('gmt_wn_tried')) { var _t = {}; for (var _v = 59; _v < 5000; _v++) _t[_v] = 1; localStorage.setItem('gmt_wn_tried', JSON.stringify(_t)); } localStorage.setItem('gmt_intro_seen_build','x');
  localStorage.setItem('gmt_session', JSON.stringify(${staff ? "{id:2,username:'samer',display_name:'سامر',branch_key:'daraa',branch_name:'درعا'}" : "{id:1,username:'t',display_name:'فاحص',branch_key:'haleb',branch_name:'حلب'}"}));
  localStorage.setItem('gmt_branch','${staff ? 'daraa' : 'haleb'}');
@@ -12,7 +13,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✓', m); } else { fail++
   await seed();
   for (const [w, staff] of [[390, false], [1366, false], [390, true]]) {
     console.log(`— home ${w} ${staff ? 'staff' : 'admin'}`);
-    const { browser, pg, errs } = await open('home.html', { init: INIT(999, staff), w, mobile: w < 700, wait: 6000 });
+    const { browser, pg, errs } = await open('home.html', { init: INIT(LATEST_V, staff), w, mobile: w < 700, wait: 6000 });
     const r = await pg.evaluate(() => {
       const c = document.getElementById('wn-home'); const fab = document.getElementById('gmt-wn-fab');
       const vis = el => { if (!el) return false; const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(el).display !== 'none'; };
