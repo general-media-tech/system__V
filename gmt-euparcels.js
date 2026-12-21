@@ -461,11 +461,12 @@
           '④ <b>بعد الاستلام</b> ⇐ أيّ فرق بيصير بتسوية (أداة التسويات)</div></details>' +
         '<div data-eu-bot style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:12px;font-weight:800;color:#475569"></div>' +
         '<div data-eu-stalled></div>' +
-        '<div data-eu-sum style="display:block;min-width:0;max-width:100%;margin-bottom:8px"></div>' +
+        '<div data-eurusd-slot></div>' +         '<div data-eu-sum style="display:block;min-width:0;max-width:100%;margin-bottom:8px"></div>' +
         (st.edit !== null ? form(cur, inv()) : '') +
         '<input data-eu-q type="search" value="' + esc(st.q) + '" placeholder="🔍 ابحث: القطعة · رقم التتبّع · البائع · ملاحظة" class="u-field" style="margin-bottom:8px">' +
         '<div class="u-tabs" style="margin-bottom:6px">' + FILTERS.map(function (t) { return '<button data-eu-f="' + t[0] + '" class="u-tab">' + t[1] + '</button>'; }).join('') + '</div>' +
         '<div data-eu-list data-gmt-list data-gmt-title="شحناتي بأوروبا"></div>';
+      try { if (window.GMTEurUsd) GMTEurUsd.mount(box.querySelector('[data-eurusd-slot]')); } catch (_) {}
       paintList(); paintBot(); paintHist();
     }
     var BOT = null;
