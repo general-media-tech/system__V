@@ -1294,7 +1294,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b298"></script>
+<script src="gmt-staff.js?v=20261215b299"></script>
 <script src="gmt-lazylib.js?v=20261212a97b" defer></script>
 <script src="gmt-scanbasket.js?v=20261219a1" defer></script>
 <script src="gmt-basketfile.js?v=20261219a1" defer></script>
@@ -6027,7 +6027,7 @@ function bcPhomemo() {
   if (withBc.length < items.length) showToast('⚠️ ' + (items.length - withBc.length) + ' منتج بلا باركود تُخطّي', 'inf');
   const go = () => { closeBarcodeModal(); window.GMTPhomemo.open(withBc); };
   if (window.GMTPhomemo) return go();
-  const s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b298'; s.onload = go; s.onerror = () => showToast('تعذّر تحميل الطابعة', 'err'); document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b299'; s.onload = go; s.onerror = () => showToast('تعذّر تحميل الطابعة', 'err'); document.head.appendChild(s);
 }
 window.bcPhomemo = bcPhomemo;
 function bcSelSummary() {
@@ -12988,7 +12988,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b298"></script>
+<script src="gmt-whatsnew.js?v=20261215b299"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

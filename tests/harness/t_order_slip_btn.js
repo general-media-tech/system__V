@@ -9,7 +9,7 @@ const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { con
   const btns = await pg.evaluate((id) => document.querySelectorAll('button[onclick="printOrderSlip(' + id + ')"]').length, o.id); ok(btns >= 1, 'زرّ «🏷️ ملصق» ظاهر ببطاقة الأوردر (' + btns + ')');
   await pg.evaluate((id) => window.printOrderSlip(id), o.id); await pg.waitForFunction(() => window.__w.some(a => a[0] === 0x1d && a[1] === 0x76), null, { timeout: 20000 }).catch(() => {});
   const heads = await pg.evaluate(() => window.__w.filter(a => a[0] === 0x1d && a[1] === 0x76).map(a => [a[4] | a[5] << 8, a[6] | a[7] << 8]));
-  ok(heads.length === 1 && heads[0][0] === 48 && heads[0][1] === 624, 'أُرسلت صورة ٤٨ بايت × ٦٢٤ سطر (٤٨×٧٨مم) للطابعة: ' + JSON.stringify(heads));
+  ok(heads.length === 1 && heads[0][0] === 48 && heads[0][1] === 632, 'أُرسلت صورة ٤٨ بايت × ٦٣٢ سطر (٤٨×٧٩مم) للطابعة: ' + JSON.stringify(heads));
   const log = await pg.evaluate(() => JSON.parse(localStorage.getItem('gmt_print_log_v1') || '[]')[0]); ok(log && log.ok !== false, 'سُجّلت المهمّة بسجلّ الطباعة');
   ok(!errs.filter(e => !/favicon|manifest|Failed to load resource/.test(e)).length, 'لا أخطاء JS: ' + JSON.stringify(errs.slice(0, 2)));
   await browser.close(); console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
