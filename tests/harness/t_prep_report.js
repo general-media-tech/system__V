@@ -24,6 +24,12 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     ok(/⚠️ كرتونة<\/td><td class="c"><b>×2<\/b><\/td><td>Canon 700D جديد/.test(html), '«ناقص كرتونتين» ⇒ سطر «كرتونة ×2» + اسم البند Canon 700D جديد');
     ok(/⚠️ شاحن<\/td><td class="c"><b>×1/.test(html) && /⚠️ جلدة فيو فايندر<\/td><td class="c"><b>×1/.test(html), 'أوبن بوكس: شاحن ×1 وجلدة ×1 كلّ واحد بسطر مع بنده');
     ok(!/قطعة 1|IMEI \/ S-N/.test(html), 'ما في سطر لكلّ قطعة (قائمة نقص بالعدد فقط)');
+    // زرّ «طباعة الباركودات» بالتقرير لازم يشتغل من نافذة التقرير نفسها (بلا opener)
+    const pg2 = await browser.newPage();
+    await pg2.setContent(html, { waitUntil: 'domcontentloaded' });
+    const r2 = await pg2.evaluate(() => { let b = ''; window.open = () => ({ document: { write: s => { b += s; }, close() {} } }); window.alert = () => {}; printLabels(); return { len: b.length, hasCode: /2230998299331/.test(b), hasName: /Canon 700D/.test(b), noBox: !/كرتونة فارغة DJI Neo 2/.test(b) }; });
+    ok(r2.len > 2000 && r2.hasCode && r2.hasName, 'زرّ طباعة الباركودات بنافذة التقرير بيبني ورقة الملصقات بنفسه (بلا opener) · ' + r2.len);
+    await pg2.close();
     ok(errs.filter(e => !/favicon|ERR_|Failed to load resource/i.test(e)).length === 0, 'بلا أخطاء JS ' + errs.slice(0, 2));
   } finally { await browser.close(); }
   console.log('\n' + pass + ' ✔ / ' + fails + ' ✘'); process.exit(fails ? 1 : 0);
