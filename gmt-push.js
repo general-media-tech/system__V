@@ -87,15 +87,19 @@
   }
   async function feed() { var s = await currentSub(); if (!s) return { ok: false, items: [] }; return call({ action: 'feed', endpoint: s.endpoint, auth: s.auth }); }
   function ago(iso) { try { var m = Math.round((Date.now() - new Date(iso).getTime()) / 60000); return m < 1 ? 'الآن' : m < 60 ? 'قبل ' + m + ' د' : m < 1440 ? 'قبل ' + Math.round(m / 60) + ' س' : 'قبل ' + Math.round(m / 1440) + ' يوم'; } catch (_) { return ''; } }
-  /* (seq 2240) الخادم يسمح بـ٣ إشعارات تجربة بالساعة لكلّ جهاز ويردّ 429 — والـ429 كانت تنسجّل «خطأ حرج» وتتكرّر بتقرير الساعة.
-     نفس الحدّ هنا على الجهاز ⇒ ما بنوصل للخادم أصلاً، وبنقول للمستخدم متى يجرّب من جديد. */
-  var TEST_LS = 'gmt_push_test_ts', TEST_MAX = 3, TEST_WIN = 3600000;
-  function testTimes() { var t = Date.now(), a = []; try { a = JSON.parse(lsGet(TEST_LS, '[]')) || []; } catch (_) {} return a.filter(function (x) { return t - x < TEST_WIN; }); }
+  /* (المالك seq 2236 «🚨 خطأ حرج HTTP 429 push-subscribe — تجارب كثيرة»): الخادم يحدّ «تجربة إشعار» بـ٣/ساعة وبيردّ 429 ⇒ gmt-core بيسجّلها خطأً حرجاً.
+     الجهاز بيعدّ تجاربه محلّياً ويرفض الرابعة برسالة واضحة بدون طلب شبكة ⇒ لا 429 ولا تنبيه تيليغرام. */
+  var TEST_MAX = 3, TEST_WIN = 3600000;
+  function testQuota() {
+    var now = Date.now(), a = [];
+    try { a = (JSON.parse(lsGet('gmt_push_tests', '[]')) || []).filter(function (t) { return now - t < TEST_WIN; }); } catch (_) { a = []; }
+    return { list: a, left: Math.max(0, TEST_MAX - a.length), waitMin: a.length >= TEST_MAX ? Math.max(1, Math.ceil((TEST_WIN - (now - a[0])) / 60000)) : 0 };
+  }
   async function test() {
     var s = await currentSub(); if (!s) return { ok: false, msg: 'الجهاز غير مشترك' };
-    var a = testTimes();
-    if (a.length >= TEST_MAX) { var mins = Math.max(1, Math.ceil((a[0] + TEST_WIN - Date.now()) / 60000)); return { ok: false, limited: true, msg: 'وصلت حدّ إشعارات التجربة (٣ بالساعة) — جرّب بعد ' + mins + ' دقيقة' }; }
-    a.push(Date.now()); lsSet(TEST_LS, JSON.stringify(a));
+    var q = testQuota();
+    if (!q.left) return { ok: false, err: 'rate', msg: 'جرّبت ٣ مرّات هالساعة — جرّب بعد ' + q.waitMin + ' دقيقة' };
+    q.list.push(Date.now()); lsSet('gmt_push_tests', JSON.stringify(q.list));
     return call({ action: 'test', endpoint: s.endpoint, auth: s.auth });
   }
   /* مزامنة أسبوعيّة (أو عند تغيّر الحساب/الفرع) — تُبقي last_seen_at وتنقل الاشتراك للمستخدم الجديد */
