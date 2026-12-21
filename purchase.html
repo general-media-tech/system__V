@@ -230,7 +230,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-poship.js?v=20261212a97b"></script><!-- (TASK-B0559 · A1004 P6) شحنات المشتريات N↔N -->
   <script src="gmt-euparse.js?v=20261208b99"></script><!-- قراءة رسالة الشراء (B1490) -->
   <script src="gmt-eurusd.js?v=20261221a1"></script><!-- (PUR-F39) سعر الدولار مقابل اليورو — يدوي -->
-  <script src="gmt-euparcels.js?v=20261215b289"></script><!-- شحناتي بأوروبا -->
+  <script src="gmt-euparcels.js?v=20261215b290"></script><!-- شحناتي بأوروبا -->
   <script src="gmt-poextra.js?v=20261212a85"></script><!-- (PUR-R14 · B1676/B1680) ➕ استلمت زيادة بالفاتورة -->
   <script src="gmt-podocs.js?v=20261212a97b"></script>
   <script src="gmt-poreceive.js?v=20261208b100"></script><!-- (ORD-F21) «📦 استلمت» نسخة وحدة مع الأوردرات -->
@@ -250,7 +250,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-packing.js?v=20261125b30" defer></script>
 <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b289"></script>
+<script src="gmt-staff.js?v=20261215b290"></script>
 <script src="gmt-store-sync.js?v=20261122n"></script>   <!-- (TASK-0339) سعر الجرد ⇐ المتجر فوراً -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -1036,6 +1036,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
       <button onclick="prepReport()" title="تقرير تجهيز المستودع: باركودات للطباعة + النواقص المسجّلة بالملاحظات"
         class="bg-amber-600 hover:bg-amber-700 px-3 py-1.5 rounded-lg font-black text-xs flex items-center gap-1.5">
         <i data-lucide="clipboard-list" class="w-4 h-4"></i> تقرير التجهيز
+      </button>
+      <button onclick="sealCompile()" title="ختم التجميع: الفاتورة تصير «جاهزة للشحن» ويطلع تقرير تجهيز المستودع"
+        class="bg-emerald-700 hover:bg-emerald-800 px-3 py-1.5 rounded-lg font-black text-xs flex items-center gap-1.5">
+        <i data-lucide="lock" class="w-4 h-4"></i> ختم التجميع
       </button>
     </div>
     <details class="relative no-print" data-inv-grp="docs">
@@ -5817,6 +5821,31 @@ function prepShort(it){
   });
   return Array.from(new Set(out));
 }
+/* (المالك ٢١ ك١ seq 2189-2190) مرحلة «ختم التجميع ⇒ جاهزة للشحن»: لمّا تنتهي الفاتورة من التجميع تنختم (import_log.sealed_at/sealed_by)
+   ويطلع تقرير التجهيز (نواقص + باركودات) حتى المستودع يجهّز قبل ما توصل البضاعة. فتح الختم بسبب إجباري. */
+async function sealCompile(){
+  const s=_invOpenRow(); if(!s||s.id==null){toast('احفظ الفاتورة أولاً ثم اختمها','err');return;}
+  if(s.transferred){toast('الفاتورة مُرحَّلة للمخزون — مختومة أصلاً','err');return;}
+  if(s.sealed_at){
+    if(!(await GMTAsk.confirm('الفاتورة '+s.inv_number+' مختومة «جاهزة للشحن» من '+new Date(s.sealed_at).toLocaleString('ar-SY')+'.\n\nتفتح الختم لتعدّل؟'))) return;
+    const reason=await GMTAsk.prompt('سبب فتح الختم (إجباري — يُحفَظ بالسجل):');
+    if(!reason||!reason.trim()){alert('⛔ السبب إجباري.');return;}
+    try{
+      await sb('PATCH',`/rest/v1/import_log?id=eq.${s.id}`,{sealed_at:null,sealed_by:null,shipping_notes:((s.shipping_notes||'')+'\n[فتح ختم التجميع '+new Date().toISOString().slice(0,16)+': '+reason.trim()+']').trim()},{Prefer:'return=minimal'});
+      s.sealed_at=null; s.sealed_by=null; toast('🔓 انفتح الختم — الفاتورة عادت قيد التجميع','ok');
+    }catch(e){toast('خطأ: '+(window.GMTApiErr?GMTApiErr.say(e):e.message),'err');}
+    return;
+  }
+  const bad=(d_items_ref||[]).filter(it=>!(String(it.qty)==='0')&&(it.unlinked||!(it.product?.id||it.id))&&!/كرتونة\s+(شحن\s+)?فارغة|كراتين/.test(it.name||''));
+  const warn=bad.length?'\n\n⚠️ '+bad.length+' بند غير مربوط بمنتج (بيتمنع استلامه بالمستودع لحدّ ما ينربط):\n• '+bad.slice(0,6).map(x=>x.name).join('\n• '):'';
+  if(!(await GMTAsk.confirm('ختم تجميع الفاتورة '+s.inv_number+'؟\n\nبتصير «جاهزة للشحن» ويطلع تقرير تجهيز المستودع (النواقص + الباركودات).'+warn))) return;
+  try{
+    const now=new Date().toISOString();
+    await sb('PATCH',`/rest/v1/import_log?id=eq.${s.id}`,{sealed_at:now,sealed_by:'purchases'},{Prefer:'return=minimal'});
+    s.sealed_at=now; s.sealed_by='purchases';
+    toast('🔒 انختمت — جاهزة للشحن','ok'); prepReport();
+  }catch(e){toast('خطأ: '+(window.GMTApiErr?GMTApiErr.say(e):e.message),'err');}
+}
 function prepReport(){
   if(!d_items_ref.length){toast('لا توجد بنود','err');return;}
   const num=(document.querySelector('#invPage .inv-field[data-field="invNum"]')||document.querySelector('#invPage .inv-field[data-field="invNum2"]'))?.textContent?.trim()||'—';
@@ -5853,7 +5882,7 @@ function prepReport(){
    +'.chip{display:inline-block;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:20px;padding:3px 10px;margin:2px;font-weight:700;font-size:12px}'
    +'tr.h td{background:#eef2ff;font-weight:900;color:#1f348f}.n{font-weight:400;font-size:11px;color:#9a3412}.g{color:#166534;font-weight:700}.ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;padding:8px 12px;border-radius:10px;font-weight:700}.bar{margin-bottom:12px}.bar button{padding:7px 14px;border:0;border-radius:8px;background:#047857;color:#fff;font-weight:900;cursor:pointer;margin-left:6px}'
    +'@media print{.bar{display:none}}</style></head><body><div class="bar"><button onclick="window.print()">🖨️ طباعة التقرير</button><button onclick="opener&&opener.printBarcodes&&opener.printBarcodes()" style="background:#374151">🏷️ طباعة الباركودات</button></div>'
-   +'<h1>📋 تقرير تجهيز المستودع — '+eh(num)+'</h1><div class="sub">'+rows.length+' بند · '+nShort+' نقص مسجّل · '+eh(new Date().toLocaleString('ar-SY'))+'</div>'
+   +'<h1>📋 تقرير تجهيز المستودع — '+eh(num)+'</h1>'+(_invOpenRow()?.sealed_at?'<div class="ok" style="margin-bottom:6px">🔒 مختومة — جاهزة للشحن · '+eh(new Date(_invOpenRow().sealed_at).toLocaleString('ar-SY'))+'</div>':'')+'<div class="sub">'+rows.length+' بند · '+nShort+' نقص مسجّل · '+eh(new Date().toLocaleString('ar-SY'))+'</div>'
    +'<h2>⚠️ النواقص المسجّلة (حضّروها قبل وصول البضاعة)</h2>'+(nShort?('<div>'+chips+'</div><table><tr><th>الناقص</th><th style="width:70px">العدد</th><th>لأيّ بند</th></tr>'+sh+'</table>'+(complete.length?'<div class="ok" style="margin-top:8px">✅ بلا نواقص: '+complete.map(eh).join(' · ')+'</div>':'')):'<div class="ok">✅ ما في نواقص مسجّلة بهالفاتورة</div>')
    +'<h2>🏷️ الباركودات للطباعة</h2><table><tr><th>البند</th><th>الكمية</th><th>الباركود</th><th>الحالة</th></tr>'+bc+'</table></body></html>');
   w.document.close();
@@ -7648,7 +7677,7 @@ try {
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b289"></script>
+<script src="gmt-whatsnew.js?v=20261215b290"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
