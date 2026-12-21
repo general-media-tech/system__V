@@ -152,7 +152,19 @@
   /* (A1916 «دوماً رمز المستلم البريدي لـDHL») الافتراضي من gmt_settings.eu_default_recipient_zip (خاصّ بالقاعدة — مو بالكود) */
   var DEFAULT_ZIP = '';
   function loadDefaultZip() { return req('GET', 'gmt_settings?key=eq.eu_default_recipient_zip&select=value').then(function (r) { DEFAULT_ZIP = String(r && r[0] && r[0].value || '').trim(); }).catch(function () {}); }
-  async function loadAll() { loadDefaultZip(); var e0 = null, rows = await req('GET', 'gmt_eu_parcels?select=*&order=created_at.desc&limit=2000').catch(function (e) { e0 = e; return null; }); if (rows) { LIST = rows; LOADERR = ''; } else LOADERR = (e0 && e0.message) || 'تعذّر الاتصال'; return LIST; }
+  /* (PUR-F40 · المالك ٢١ ك١ «غيّرها إنت تلقائياً») رقم تتبّع + شركة «غيرها»/فاضية + الشكل بيدلّ على شركة ⇒ بنعيّنها لحالنا (مرّة لكلّ قطعة بالجلسة) + سجلّ */
+  var AUTOC = {}, REPAINT = null;
+  function autoCarriers() {
+    LIST.forEach(function (x) {
+      if (!x || AUTOC[x.id] || !String(x.tracking || '').trim() || x.status === 'cancelled' || (x.carrier && x.carrier !== 'other')) return;
+      var cg = carrierOf(x.tracking, [x.title, x.note, x.status_note].join(' ')); if (!cg || cg === 'other') return;
+      AUTOC[x.id] = 1;
+      req('PATCH', 'gmt_eu_parcels?id=eq.' + encodeURIComponent(x.id) + '&carrier=eq.' + encodeURIComponent(x.carrier || 'other'), { carrier: cg, updated_at: new Date().toISOString(), updated_by: (who() || 'تلقائي') + ' (شركة تلقائياً)' }).then(function (r) {
+        if (r && r.length) { x.carrier = cg; audit({ action: 'eu_parcel_carrier', entity: 'gmt_eu_parcels', entityId: String(x.id), entityName: x.title, field: 'شركة الشحن', oldValue: 'other', newValue: cg + ' (تلقائي)' }); try { if (REPAINT) REPAINT(); } catch (_) {} }
+      }).catch(function () {});
+    });
+  }
+  async function loadAll() { loadDefaultZip(); var e0 = null, rows = await req('GET', 'gmt_eu_parcels?select=*&order=created_at.desc&limit=2000').catch(function (e) { e0 = e; return null; }); if (rows) { LIST = rows; LOADERR = ''; autoCarriers(); } else LOADERR = (e0 && e0.message) || 'تعذّر الاتصال'; return LIST; }
   function ask(msg, def) { return g.GMTAsk && GMTAsk.prompt ? GMTAsk.prompt(msg, { value: def == null ? '' : String(def) }) : Promise.resolve(g.prompt(msg, def == null ? '' : String(def))); }
   function sure(msg) { return g.GMTAsk && GMTAsk.confirm ? GMTAsk.confirm(msg) : Promise.resolve(g.confirm(msg)); }
   /* (B1541 · المالك B1541 «الادمن بس بيحقله») الاستلام = للأدمن بس */
@@ -371,6 +383,7 @@
     var box = document.createElement('div'); box.dir = 'rtl';
     box.style.cssText = 'background:#f1f5f9;border-radius:16px;padding:12px;width:100%;max-width:760px;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.25);font-family:inherit;overflow-x:hidden';
     w.appendChild(box); document.body.appendChild(w);
+    REPAINT = function () { try { paintList(); } catch (_) {} };
     var st = { f: 'all', q: '', edit: null, autoCarrier: true, carrierContext: '', split: null, ph: null, more: {}, hist: null, showDone: false };
     var inv = function () { try { return (typeof o.invoices === 'function' ? o.invoices() : o.invoices) || []; } catch (_) { return []; } };
     var FILTERS = [['all', 'الكلّ'], ['open', 'مفتوحة'], ['arrived', 'وصلتني'], ['problem', 'مشاكل'], ['cancelled', 'ملغاة']];
