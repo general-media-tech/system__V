@@ -70,6 +70,17 @@
   - الأزرار بـ`orders.html:279` تستدعي `GMTUndo.panel()` ⇒ يجب تبقى صالحة.
 - للجلسة: مال/تحصيل (الأوردرات — الجلسة A)
 
+### SH-D05c
+- منجز: ✅ ٢١ ك١ — محوّل GMTUndoCore.attach("inventory") بـinventory.html (المخزن localStorage والتأكيد والتجميع burst بقوا بالجرد) · gmt-undo.js محمَّل · t_undo_matrix صفّ inventory ✔ (٢٢ تأكيداً بالمجموع) · t_inv_bulk_delete_undo ✔
+- العنوان: ترحيل تراجع الجرد (`undoLast`) لمحوّل المكوّن الموحّد
+- الحجم: ص
+- للجلسة: مخزون (الجرد — الجلسة A)
+- الملفّات: `inventory.html` · `tests/harness/t_undo_matrix.js`
+- الخطوات: محوّل `attach("inventory")` فوق `undoLast`/`rd(LS_U)` + صفّ مصفوفة.
+- ممنوع: تغيير سلوك التراجع/التأكيد/مفاتيح localStorage.
+- القبول: `t_undo_matrix` صفّ inventory ✔ · `t_inv_bulk_delete_undo` ✔.
+- المزالق: الجرد ما فيه «إعادة» ⇒ redo يرجّع ok:false.
+
 ## ⑧ أسئلة للمالك
 هل تريد أن يكون تراجع المشتريات/الفواتير ضمن نفس اللوحة؟ (اليوم التراجع المالي محصور بالأوردرات).
 
