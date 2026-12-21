@@ -57,7 +57,7 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   await pg.selectOption('#tgt', 'arrived'); await sleep(800);
   d = await H.call('/__dump', undefined, 'GET'); const A = d.gmt_eu_parcels.find(x => x.title === 'عدسة كاميرا');
   ok(A.status === 'arrived' && A.stage_dates.arrived, 'الحالة arrived بالقاعدة');
-  ok(await pg.evaluate(() => /وصلتني/.test([...document.querySelectorAll('[data-eu-pill]')].map(p => p.innerText).join('|')) && /1\s*\S*\s*وصلتني/.test(document.querySelector('[data-eu-sum]').innerText)), 'الشارة والملخّص تحدّثوا');
+  ok(await pg.evaluate(() => /وصلتني/.test([...document.querySelectorAll('[data-eu-pill]')].map(p => p.innerText).join('|')) && /مستلمة\s*\n?\s*1/.test(document.querySelector('[data-eu-sum]').innerText)), 'الشارة والملخّص تحدّثوا');
   await pg.click('[data-eu-f="arrived"]'); await sleep(150);
   ok(await pg.evaluate(() => document.querySelectorAll('[data-eu-card]').length === 1), 'فلتر وصلتني');
   /* تعديل */
@@ -141,7 +141,7 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   await pg.click('[data-eu-card="pk-1"] [data-eu-more]'); await sleep(200);
   ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card="pk-1"]').innerText; return /من البائع/.test(c) && !/B1470|seq/.test(c); }), '(PUR-F37) الملاحظة بتظهر تحت «المزيد» ومن غير مراجع داخلية');
   await pg.click('[data-eu-card="pk-1"] [data-eu-more]'); await sleep(150);
-  ok(await pg.evaluate(() => /1\s*\S*\s*لازم تتصرّف/.test(document.querySelector('[data-eu-sum]').innerText) && /المفتوح ≈/.test(document.querySelector('[data-eu-sum]').innerText)), '(B1518) الملخّص: لازم تتصرّف + المفتوح بالدولار');
+  ok(await pg.evaluate(() => /بانتظار الاستلام\s*\n?\s*1/.test(document.querySelector('[data-eu-sum]').innerText) && !!document.querySelector('[data-eu-bans] [data-eu-ban]') && /المفتوح ≈/.test(document.querySelector('[data-eu-sum]').innerText)), '(B1518) الملخّص: لازم تتصرّف + المفتوح بالدولار');
   await pg.click('[data-eu-card="pk-1"] [data-eu-more]'); await sleep(150); await pg.click('[data-eu-card="pk-1"] [data-eu-hist-btn]'); await sleep(150);
   ok(await pg.evaluate(() => { const p = document.querySelector('[data-eu-card="pk-1"] [data-eu-path]'); return !!p && /ناطرك بنقطة الاستلام/.test(p.innerText) && /أخدت الطرد/.test(p.innerText); }), '(B1518) «📜 مسار الطرد» بالعربي');
   await pg.evaluate(() => { window.__clip = null; try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__clip = t; return Promise.resolve(); } }, configurable: true }); } catch (_) {} });

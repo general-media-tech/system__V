@@ -35,6 +35,7 @@
     if (/^\d{14}$/.test(t)) return 'hermes';
     if (/^(00)?\d{18,20}$/.test(t) || /^JJD\d+/i.test(t)) return 'dhl';
     if (/^\d{11}$/.test(t)) return 'gls';
+    if (/^\d{12}$/.test(t)) return 'dhl';   /* (PUR-F40) DHL Paket ١٢ رقم — مثل 358110318601 عندنا */
     return 'other';
   }
   function carrierWarning(tracking, carrier, ctx) {
@@ -237,57 +238,77 @@
   function pickupBox(s) {
     if (s.status !== 'pickup') return '';
     var e = s.auto_event || {}, P = pickupInfo(e.event, e.event_at);
-    if (!P) return '<div data-eu-pickup style="margin-top:7px;background:#fef3c7;border:1.5px solid #fcd34d;border-radius:12px;padding:8px 10px;font-size:12.5px;font-weight:900;color:#92400e">📍 الطرد ناطرك بنقطة الاستلام — روح استلمه</div>';
+    if (!P) return '<div data-eu-pickup style="margin-top:7px;background:#fff;border:1.5px solid var(--gmt-warning,#b45309);border-radius:var(--u-r2,14px);padding:8px 10px;font-size:12.5px;font-weight:900;color:#92400e">📍 الطرد ناطرك بنقطة الاستلام — روح استلمه</div>';
     var urgent = P.left != null && P.left <= 2, left = P.left == null ? '' : P.left < 0 ? 'انتهت المهلة من ' + (-P.left) + ' يوم!' : P.left === 0 ? 'اليوم آخر يوم!' : 'باقي ' + P.left + ' أيام';
-    return '<div data-eu-pickup style="margin-top:7px;background:' + (urgent ? '#fee2e2' : '#fef3c7') + ';border:1.5px solid ' + (urgent ? '#fca5a5' : '#fcd34d') + ';border-radius:12px;padding:8px 10px;min-width:0">' +
+    return '<div data-eu-pickup style="margin-top:7px;background:#fff;border:1.5px solid ' + (urgent ? 'var(--u-brand,#D5001C)' : 'var(--gmt-warning,#b45309)') + ';border-radius:var(--u-r2,14px);padding:8px 10px;min-width:0">' +
       '<div style="font-size:13px;font-weight:900;color:' + (urgent ? '#991b1b' : '#92400e') + '">📍 روح استلمه' + (P.until ? ' قبل ' + esc(P.until.slice(8, 10) + '/' + P.until.slice(5, 7)) : '') + (left ? ' · ' + esc(left) : '') + '</div>' +
       '<div style="font-size:12px;font-weight:700;color:#334155;margin-top:3px;word-break:break-word;overflow-wrap:anywhere">🏪 ' + esc(P.shop) + '</div>' +
       '<a data-eu-map href="' + esc(P.map) + '" target="_blank" rel="noopener" style="' + BTN + ';display:inline-block;text-decoration:none;margin-top:5px">🗺️ عالخريطة</a></div>';
   }
-  /* (PUR-F37 · المالك ٢١ ك١ «عشوائية وما هي واضحة وفيها كتابة كتير · رقم التتبّع صغير · نوع الشركة صغير · بدها ألوان أكتر متل الأوردرات أو أحسن») */
-  var ACC = { bought: '#64748b', shipped: '#0284c7', transit: '#4f46e5', pickup: '#f59e0b', delivered: '#0891b2', arrived: '#16a34a', problem: '#dc2626', cancelled: '#9ca3af' };
-  var CARR_CLR = { hermes: ['#0a67c2', '#fff'], dhl: ['#ffcc00', '#d40511'], dpd: ['#dc0032', '#fff'], gls: ['#061ab1', '#ffd100'], ups: ['#351c15', '#ffb500'], post: ['#ffcc00', '#111'], other: ['#64748b', '#fff'] };
+  /* (PUR-F37 · المالك ٢١ ك١ «أبسط وأسهل وفيه كلّ شي وبنفس فلسفتنا») — نسخة ٣ على «الهوية البصرية ٢٫٠» (gmt-ui.css):
+     • هويّة واحدة: أبيض + أحمر GMT للفعل الأساسي فقط · لا نيلي/تركواز/بنفسجي/أخضر ممتلئ
+     • الحالة تُقال بأيقونة + نصّ + لون دلالي (✓ نجاح · ! تنبيه · ✕ خطأ) لا باللون وحده
+     • بطاقة معلومات عمودين: تسمية رمادية صغيرة فوق قيمة عريضة (نمط الفاتورة ③) — وأحمر ممتلئ للإجراء الأهمّ فقط */
+  var PILL = { bought: ['u-pill--quiet', '🛒 اشتريتها'], shipped: ['u-pill--quiet', '📤 انبعتت'], transit: ['u-pill--quiet', '🚚 بالطريق'], pickup: ['u-pill--warn', '! 🏪 بمحطّة الاستلام'],
+    delivered: ['u-pill--warn', '! 📬 سلّمتها الشركة'], arrived: ['u-pill--ok', '✓ وصلتني'], problem: ['u-pill--danger', '✕ مشكلة'], cancelled: ['u-pill--quiet', '✕ ملغاة'] };
+  var CARR_DOT = { hermes: '#0a67c2', dhl: '#e0a800', dpd: '#dc0032', gls: '#1d4ed8', ups: '#7c4a1d', post: '#d4a000' };
+  var NUM = 'direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums';
+  function slimSteps(s) {
+    var i = stageOf(s.status); if (i < 0) return '';
+    var c = s.status === 'arrived' ? 'var(--gmt-success,#15803d)' : 'var(--u-ink,#0f1219)';
+    return '<div data-eu-steps style="display:flex;gap:3px;margin-top:10px">' + STEPS.map(function (x, k) { return '<span title="' + esc(x[1]) + '" style="flex:1;height:4px;border-radius:99px;background:' + (k <= i ? c : '#e5e7eb') + '"></span>'; }).join('') + '</div>';
+  }
+  function cell(k, v, o) { o = o || {}; return '<div style="padding:10px 14px;' + (o.span ? 'grid-column:1/-1;' : '') + (o.top ? 'border-top:1px solid var(--u-border,#e5e7eb);' : '') + (o.sep ? 'border-inline-start:1px solid var(--u-border,#e5e7eb);' : '') + 'min-width:0"><div class="u-info__k">' + k + '</div><div class="u-info__v" style="' + (o.vs || '') + '">' + v + '</div></div>'; }
   function card(s, invById, more) {
-    var c = STATUS[s.status] || STATUS.bought, acc = ACC[s.status] || ACC.bought, d = daysSince(s.bought_at), late = ['bought', 'shipped', 'transit'].indexOf(s.status) >= 0 && d != null && d > 10, inv = s.invoice_id != null ? invById[String(s.invoice_id)] : null;
+    var c = STATUS[s.status] || STATUS.bought, pl = PILL[s.status] || PILL.bought, d = daysSince(s.bought_at), late = ['bought', 'shipped', 'transit'].indexOf(s.status) >= 0 && d != null && d > 10, inv = s.invoice_id != null ? invById[String(s.invoice_id)] : null;
     var url = trackUrl(s.carrier, s.tracking, s.track_url), tot = num(s.eur_total != null ? s.eur_total : eurTotal(s)), sNote = cleanTxt(s.status_note), nNote = cleanTxt(s.note);
     if (/^تلقائي:/.test(sNote)) sNote = '';   /* (B1518) الحالة التلقائية ظاهرة بالشارة والحدث — بلا تكرار */
     var bits = [num(s.eur_price) ? 'سعر البائع ' + money2(s.eur_price) : '', num(s.eur_protection) ? 'حماية ' + money2(s.eur_protection) : '', num(s.eur_shipping) ? 'شحن ' + money2(s.eur_shipping) : '', num(s.eur_discount) ? 'خصم −' + money2(s.eur_discount) : ''].filter(Boolean);
-    var cc = CARR_CLR[s.carrier] || CARR_CLR.other, hasTr = !!String(s.tracking || '').trim(), dim = s.status === 'cancelled';
-    var BIG = 'border:0;border-radius:10px;padding:8px 13px;font:inherit;font-size:13.5px;font-weight:900;cursor:pointer;text-decoration:none;display:inline-block';
-    return '<div data-eu-card="' + esc(s.id) + '" style="border:1.5px solid ' + (late || s.status === 'problem' ? '#fca5a5' : '#e5e7eb') + ';border-inline-start:6px solid ' + acc + ';border-radius:16px;padding:11px 13px;margin-bottom:10px;background:' + (dim ? '#f8fafc' : '#fff') + ';box-shadow:0 1px 4px rgba(15,23,42,.07);min-width:0;' + (dim ? 'opacity:.72' : '') + '">' +
-      /* ١) الرأس: شركة الشحن (كبيرة وملوّنة) + الاسم + الحالة (كبيرة) */
-      '<div style="display:flex;gap:8px;align-items:center;min-width:0"><span data-eu-carrier style="flex-shrink:0;border-radius:9px;padding:5px 11px;font-size:13.5px;font-weight:900;background:' + cc[0] + ';color:' + cc[1] + '">' + esc(CARRIERS[s.carrier] || 'غيرها') + '</span>' +
-      '<b style="flex:1;font-size:15.5px;word-break:break-word;min-width:0;color:#0f172a">' + esc(s.title) + '</b>' +
-      '<span data-eu-pill style="flex-shrink:0;border-radius:99px;padding:5px 12px;font-size:12.5px;font-weight:900;background:' + acc + ';color:#fff">' + c[0] + '</span></div>' +
-      (late ? '<div data-eu-late style="margin-top:6px;font-size:12.5px;font-weight:900;color:#991b1b;background:#fee2e2;border-radius:9px;padding:4px 10px">⏳ متأخّرة — ' + d + ' يوم من الشراء</div>' : '') +
-      /* ٢) رقم التتبّع: كبير وواضح على خلفية داكنة */
-      (hasTr ? '<div data-eu-trackbox style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:9px;background:#0f172a;border-radius:12px;padding:9px 11px;min-width:0"><span dir="ltr" style="flex:1 1 100%;min-width:0;font-family:monospace;font-size:21px;font-weight:900;letter-spacing:.8px;color:#fff;word-break:break-all;text-align:center">' + esc(s.tracking) + '</span>' +
-        '<button data-eu-copy="' + esc(s.tracking) + '" title="انسخ الرقم" style="' + BIG + ';background:#334155;color:#fff;padding:7px 11px;flex:1">📋 نسخ</button>' +
-        (url ? '<a data-eu-track href="' + esc(url) + '" target="_blank" rel="noopener" style="' + BIG + ';background:#22c55e;color:#052e16;padding:7px 12px;flex:1;text-align:center">🔎 تتبّع</a>' : '') + '</div>'
-        : (s.status !== 'cancelled' ? '<div data-eu-notrack style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:9px;background:#fef3c7;border:2px dashed #f59e0b;border-radius:12px;padding:9px 11px"><b style="flex:1;font-size:14px;color:#92400e">بلا رقم تتبّع</b><button data-eu-addtrack="' + esc(s.id) + '" style="' + BIG + ';background:#0369a1;color:#fff">🔢 أضف رقم التتبّع</button></div>' : '')) +
-      pickupBox(s) + autoLine(s) + stepper(s) +
-      /* ٣) المبلغ: € و$ كبار وملوّنين */
-      '<div data-eu-money style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"><b dir="ltr" style="font-size:19px;color:#0f172a;background:#f1f5f9;border-radius:10px;padding:3px 10px">' + money2(tot) + '€</b>' +
-      (inv && s.status !== 'cancelled' ? (rateOf(inv) ? '<b data-eu-usd title="1€ = ' + rateOf(inv) + '$" dir="ltr" style="font-size:19px;color:#166534;background:#dcfce7;border-radius:10px;padding:3px 10px">≈ ' + money2(tot * rateOf(inv)) + '$</b>' : '<span data-eu-norate style="font-size:12.5px;font-weight:800;color:#b45309;background:#fef3c7;border-radius:9px;padding:3px 9px">⚠️ سعر صرف الفاتورة ناقص</span>') : '') +
-      (s.invoice_id != null ? '<a href="#" data-eu-inv="' + esc(s.invoice_id) + '" style="margin-inline-start:auto;background:#ede9fe;border-radius:99px;padding:3px 11px;font-size:12px;font-weight:900;color:#5b21b6;text-decoration:none">🧾 ' + esc(inv ? (inv.inv_number || '#' + inv.id) : '#' + s.invoice_id) + '</a>' : '') + '</div>' +
-      partsLine(s) + thumbsLine(s) + (sNote ? '<div style="font-size:12px;color:#334155;margin-top:5px;background:#f1f5f9;border-radius:8px;padding:3px 9px">💬 ' + esc(sNote) + '</div>' : '') +
-      (s.cancel_reason ? '<div style="font-size:12px;color:#991b1b;margin-top:3px">سبب الإلغاء: ' + esc(s.cancel_reason) + '</div>' : '') +
-      /* ٤) الأزرار: الإجراء الأهمّ كبير وملوّن + تعديل + «المزيد» (الباقي جوّاتها) */
-      '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;align-items:center">' +
-      (s.status === 'pickup' || s.status === 'delivered' ? '<button data-eu-got="' + esc(s.id) + '" style="' + BIG + ';background:#16a34a;color:#fff;font-size:14.5px;padding:10px 18px">' + (s.status === 'delivered' ? '✅ صارت بإيدي' : '✅ استلمتها') + '</button>' : '') +
-      (s.status === 'arrived' && !arr(s.photos).length ? '<button data-eu-photos="' + esc(s.id) + '" style="' + BIG + ';background:#0e7490;color:#fff">📷 صوّرها</button>' : '') +
-      '<button data-eu-edit="' + esc(s.id) + '" style="' + BIG + ';background:#e0e7ff;color:#3730a3">✏️ تعديل</button>' + applyBits(s) +
-      '<button data-eu-more="' + esc(s.id) + '" aria-expanded="' + (more ? 'true' : 'false') + '" style="' + BIG + ';background:#f1f5f9;color:#334155">' + (more ? '▴ أقلّ' : '⋯ المزيد') + '</button></div>' +
-      (more ? '<div data-eu-more-box style="margin-top:8px;padding-top:8px;border-top:1px dashed #e5e7eb">' +
-        '<div data-eu-meta style="font-size:12px;color:#475569;display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px">' + [s.seller ? '👤 ' + esc(s.seller) : '', SOURCES[s.source] ? esc(SOURCES[s.source]) : '', s.bought_at ? '🛒 ' + esc(ago(s.bought_at)) : ''].filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join('') +
-        (/^https?:\/\//i.test(String(s.item_url || '')) ? '<a href="' + esc(s.item_url) + '" target="_blank" rel="noopener" style="color:#0f172a">🔗 الإعلان</a>' : '') + '</div>' +
-        (bits.length > 1 ? '<div data-eu-bits style="font-size:12px;color:#64748b;margin-bottom:6px">' + esc(bits.join(' · ')) + (inv && rateOf(inv) ? ' · (1€ = ' + rateOf(inv) + '$)' : '') + '</div>' : '') +
-        (nNote ? '<div style="font-size:12px;color:#64748b;margin-bottom:6px">📝 ' + esc(nNote) + '</div>' : '') +
+    var hasTr = !!String(s.tracking || '').trim(), dim = s.status === 'cancelled', rt = inv ? rateOf(inv) : 0, act = s.status === 'pickup' || s.status === 'delivered' || s.status === 'problem';
+    var carr = s.carrier && s.carrier !== 'other' ? '<span data-eu-carrier style="display:inline-flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:10px;height:10px;border-radius:99px;background:' + (CARR_DOT[s.carrier] || '#64748b') + '"></span>' + esc(CARRIERS[s.carrier]) + '</span>' : '<span style="color:var(--u-ink-3,#5b6472)">—</span>';
+    var usd = inv && s.status !== 'cancelled' ? (rt ? '<span data-eu-usd title="1€ = ' + rt + '$" style="' + NUM + '">≈ ' + money2(tot * rt) + '$</span><span data-eu-rate-note style="' + NUM + ';display:block;text-align:right;font-size:11px;font-weight:700;color:var(--u-ink-3,#5b6472)">\u200E1€ = ' + rt + '$\u200E</span>' : '<span data-eu-norate style="font-size:12px;font-weight:800;color:var(--gmt-warning,#b45309)">! سعر صرف الفاتورة ناقص</span>') : '<span style="color:var(--u-ink-3,#5b6472)">—</span>';
+    /* (المالك ٢١ ك١) لون لكلّ حالة: بانتظار الاستلام = أحمر GMT · واصلة وما أكّدتها = عنبري · بلا رقم تتبّع = برتقالي متقطّع (تنبيه) · بالطريق = أزرق · وصلتني = أخضر · مشكلة = أحمر غامق · ملغاة = رمادي */
+    var noTr = !hasTr && ['bought', 'shipped', 'transit'].indexOf(s.status) >= 0;
+    /* (PUR-F40 · المالك ٢١ ك١ «لها رقم تتبّع وما في زرّ تتبّع أو تحديد الشركة») الرقم موجود والشركة «غيرها» ⇒ ما في رابط ولا فحص تلقائي. هلّق: صفّ تنبيه + اقتراح من شكل الرقم بكبسة + باقي الشركات */
+    var carG = hasTr && (!s.carrier || s.carrier === 'other') ? carrierOf(s.tracking, '') : '';
+    var noCarr = hasTr && (!s.carrier || s.carrier === 'other') && s.status !== 'cancelled' ? '<div data-eu-nocarrier style="margin-top:8px;padding:8px 10px;border:1.5px solid var(--gmt-warning,#b45309);border-radius:var(--u-r2,14px)"><div style="font-size:12.5px;font-weight:800;color:var(--gmt-warning,#b45309);margin-bottom:6px">! شركة الشحن غير محدّدة — لهيك ما في تتبّع</div><div style="display:flex;gap:6px;flex-wrap:wrap">' +
+      (carG && carG !== 'other' ? '<button type="button" data-eu-setcarr="' + carG + '" data-eu-id="' + esc(s.id) + '" class="u-btn u-btn--primary u-btn--sm">✓ هي ' + esc(CARRIERS[carG]) + '</button>' : '') +
+      Object.keys(CARRIERS).filter(function (k) { return k !== 'other' && k !== carG; }).map(function (k) { return '<button type="button" data-eu-setcarr="' + k + '" data-eu-id="' + esc(s.id) + '" class="u-btn u-btn--second u-btn--sm">' + esc(CARRIERS[k]) + '</button>'; }).join('') + '</div></div>' : '';
+    var CT = s.status === 'pickup' ? ['#D5001C', '#fef2f2', '🏪 بانتظار استلامك — روح خدها'] : s.status === 'delivered' ? ['#b45309', '#fffbeb', '📬 واصلة — أكّد إنها وصلتك'] : s.status === 'problem' ? ['#dc2626', '#fef2f2', '⚠️ فيها مشكلة'] : noTr ? ['#ea580c', '#fff7ed', '🔢 بلا رقم تتبّع — ما فينا نتتبّعها'] : s.status === 'arrived' ? ['#15803d', '#f0fdf4', ''] : s.status === 'cancelled' ? ['#64748b', '#f1f5f9', ''] : ['#2563eb', '#eff6ff', ''];
+    return '<div data-eu-card="' + esc(s.id) + '" data-eu-tone="' + (noTr ? 'notrack' : s.status) + '" class="u-card u-card--tight" style="margin-bottom:10px;min-width:0;overflow:hidden;border-color:' + CT[0] + '55;' + (noTr ? 'border-style:dashed;border-width:1.5px;' : '') + 'background:linear-gradient(180deg,' + CT[1] + ' 0,#fff 46px);box-shadow:inset -5px 0 0 ' + CT[0] + ',var(--u-sh-1,0 1px 2px rgba(15,18,25,.05));' + (dim ? 'opacity:.85;' : '') + '">' +
+      (CT[2] ? '<div data-eu-ribbon style="margin:-2px -4px 8px 0;padding:5px 10px;font-size:12px;font-weight:800;color:' + CT[0] + ';border-bottom:1px solid ' + CT[0] + '33">' + CT[2] + '</div>' : '') +
+      /* الاسم + الحالة */
+      '<div style="display:flex;gap:8px;align-items:flex-start;min-width:0"><b style="flex:1;min-width:0;font-size:16px;line-height:1.5;word-break:break-word;color:var(--u-ink,#0f1219)">' + esc(s.title) + '</b>' +
+      '<span data-eu-pill class="u-pill ' + pl[0] + '" style="flex-shrink:0;font-size:12px">' + pl[1] + '</span></div>' +
+      (late ? '<div data-eu-late class="u-pill u-pill--danger" style="margin-top:6px">✕ متأخّرة — ' + d + ' يوم من الشراء</div>' : '') +
+      /* بطاقة المعلومات: التتبّع (سطر كامل) ثمّ الشركة | الشراء ثمّ € | $ */
+      '<div class="u-info" style="grid-template-columns:1fr 1fr;margin-top:10px;border-radius:var(--u-r2,14px)">' +
+      (hasTr ? '<div data-eu-trackbox style="grid-column:1/-1;padding:10px 14px;min-width:0"><div class="u-info__k">رقم التتبّع</div><div style="' + NUM + ';font-size:19px;font-weight:900;letter-spacing:.3px;color:var(--u-ink,#0f1219);word-break:break-all;text-align:right">' + esc(s.tracking) + '</div>' +
+        '<div style="display:flex;gap:8px;margin-top:8px"><button data-eu-copy="' + esc(s.tracking) + '" title="انسخ الرقم" aria-label="نسخ رقم التتبّع" class="u-btn u-btn--second u-btn--sm" style="flex:1">📋 نسخ</button>' +
+        (url ? '<a data-eu-track href="' + esc(url) + '" target="_blank" rel="noopener" class="u-btn u-btn--dark u-btn--sm" style="flex:1;text-decoration:none">🔎 تتبّع</a>' : '') + '<a data-eu-track4 href="https://www.4tracking.net/ar/tjax/track?nums=' + encodeURIComponent(String(s.tracking).replace(/\s+/g, '')) + '" target="_blank" rel="noopener" title="تتبّع بموقع 4tracking — بيجمع شركات كتير" class="u-btn u-btn--ghost u-btn--sm" style="text-decoration:none">4tracking</a></div>' + noCarr + '</div>'
+        : (s.status !== 'cancelled' ? '<div data-eu-notrack style="grid-column:1/-1;padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1"><div class="u-info__k">رقم التتبّع</div><div class="u-info__v" style="color:var(--gmt-warning,#b45309)">! لسّا ما انكتب</div></div><button data-eu-addtrack="' + esc(s.id) + '" class="u-btn u-btn--second u-btn--sm">🔢 أضف الرقم</button></div>' : '')) +
+      cell('شركة الشحن', carr, { top: hasTr || s.status !== 'cancelled' }) + cell('الشراء', s.bought_at ? esc(ago(s.bought_at)) : '—', { top: hasTr || s.status !== 'cancelled', sep: true }) +
+      cell('المبلغ', '<span style="' + NUM + '">' + money2(tot) + '€</span>', { top: true, vs: 'font-size:17px' }) + cell('بالدولار', usd, { top: true, sep: true, vs: 'font-size:17px' }) + '</div>' +
+      pickupBox(s) + autoLine(s) + slimSteps(s) +
+      partsLine(s) + thumbsLine(s) + (sNote ? '<div style="font-size:12px;font-weight:700;color:var(--u-ink-2,#334155);margin-top:8px">💬 ' + esc(sNote) + '</div>' : '') +
+      (s.cancel_reason ? '<div style="font-size:12px;color:var(--gmt-danger,#dc2626);margin-top:4px">سبب الإلغاء: ' + esc(s.cancel_reason) + '</div>' : '') +
+      /* الأزرار: الإجراء الأساسيّ أحمر ممتلئ (وحده) · الباقي إطار/شفّاف */
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px;align-items:center">' +
+      (s.status === 'pickup' || s.status === 'delivered' ? '<button data-eu-got="' + esc(s.id) + '" class="u-btn u-btn--primary">' + (s.status === 'delivered' ? '✅ صارت بإيدي' : '✅ استلمتها') + '</button>' : '') +
+      (s.status === 'arrived' && !arr(s.photos).length ? '<button data-eu-photos="' + esc(s.id) + '" class="u-btn u-btn--primary">📷 صوّرها</button>' : '') +
+      '<button data-eu-edit="' + esc(s.id) + '" class="u-btn u-btn--second u-btn--sm">✏️ تعديل</button>' + applyBits(s) +
+      (s.invoice_id != null ? '<a href="#" data-eu-inv="' + esc(s.invoice_id) + '" class="u-pill u-pill--quiet" style="text-decoration:none">🧾 ' + esc(inv ? (inv.inv_number || '#' + inv.id) : '#' + s.invoice_id) + '</a>' : '') +
+      '<button data-eu-more="' + esc(s.id) + '" aria-expanded="' + (more ? 'true' : 'false') + '" class="u-btn u-btn--ghost u-btn--sm" style="margin-inline-start:auto">' + (more ? '▴ أقلّ' : '⋯ المزيد') + '</button></div>' +
+      (more ? '<div data-eu-more-box style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--u-border,#e5e7eb)">' +
+        '<div data-eu-meta style="font-size:12px;color:var(--u-ink-2,#334155);display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px">' + [s.seller ? '👤 ' + esc(s.seller) : '', SOURCES[s.source] ? esc(SOURCES[s.source]) : ''].filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join('') +
+        (/^https?:\/\//i.test(String(s.item_url || '')) ? '<a href="' + esc(s.item_url) + '" target="_blank" rel="noopener" style="color:var(--u-ink,#0f1219)">🔗 الإعلان</a>' : '') + '</div>' +
+        (bits.length > 1 ? '<div data-eu-bits style="font-size:12px;color:var(--u-ink-3,#5b6472);margin-bottom:6px">' + esc(bits.join(' · ')) + '</div>' : '') +
+        (nNote ? '<div style="font-size:12px;color:var(--u-ink-3,#5b6472);margin-bottom:6px">📝 ' + esc(nNote) + '</div>' : '') +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
         '<label style="font-size:11.5px;font-weight:800;display:flex;gap:4px;align-items:center">الحالة يدوي<select data-eu-st="' + esc(s.id) + '" style="' + INP + ';width:auto;padding:4px 7px;font-size:12px">' + opts(STATUS, s.status) + '</select></label>' +
-        '<button data-eu-split="' + esc(s.id) + '" style="' + BTN + '">🧩 فكّك لقطع</button>' +
-        (s.status === 'arrived' && !arr(s.photos).length ? '' : '<button data-eu-photos="' + esc(s.id) + '" style="' + BTN + '">📷 صور الوصول</button>') +
-        (arr(s.auto_hist).length ? '<button data-eu-hist-btn="' + esc(s.id) + '" style="' + BTN + '">📜 مسار الطرد</button>' : '') + '</div></div>' : '') +
+        '<button data-eu-split="' + esc(s.id) + '" class="u-btn u-btn--second u-btn--sm">🧩 فكّك لقطع</button>' +
+        (s.status === 'arrived' && !arr(s.photos).length ? '' : '<button data-eu-photos="' + esc(s.id) + '" class="u-btn u-btn--second u-btn--sm">📷 صور الوصول</button>') +
+        (arr(s.auto_hist).length ? '<button data-eu-hist-btn="' + esc(s.id) + '" class="u-btn u-btn--second u-btn--sm">📜 مسار الطرد</button>' : '') + '</div></div>' : '') +
       '<div data-eu-hist-slot="' + esc(s.id) + '"></div><div data-eu-split-slot="' + esc(s.id) + '"></div><div data-eu-ph-slot="' + esc(s.id) + '"></div></div>';
   }
   /* 📜 مسار الطرد (auto_hist) — كلّ محطّة بالعربي */
@@ -353,10 +374,34 @@
     var st = { f: 'all', q: '', edit: null, autoCarrier: true, carrierContext: '', split: null, ph: null, more: {}, hist: null, showDone: false };
     var inv = function () { try { return (typeof o.invoices === 'function' ? o.invoices() : o.invoices) || []; } catch (_) { return []; } };
     var FILTERS = [['all', 'الكلّ'], ['open', 'مفتوحة'], ['arrived', 'وصلتني'], ['problem', 'مشاكل'], ['cancelled', 'ملغاة']];
+    /* (PUR-F38 · المالك ٢١ ك١ «بنرات تقلب فيها يمين يسار: بالطريق · واصلة · بانتظار الاستلام · مستلمة … وبس انختمت الفاتورة بيروحوا من قوائم الشراء») */
+    var BANS = [['way', '🚚', 'بالطريق', ['bought', 'shipped', 'transit']], ['delivered', '📬', 'واصلة', ['delivered']], ['pickup', '🏪', 'بانتظار الاستلام', ['pickup']], ['arrived', '✅', 'مستلمة', ['arrived']]];
+    /* لون كل مجموعة = دلالي من الهوية (أزرق معلومة · عنبري تنبيه · أحمر GMT للمطلوب منك · أخضر نجاح · رمادي أرشيف) — بالحركة نفسها: دخول متتابع + نبض لـ«بانتظار الاستلام» + ضغط */
+    var TONE = { way: ['#2563eb', '#eff6ff'], delivered: ['#b45309', '#fffbeb'], pickup: ['#D5001C', '#fef2f2'], arrived: ['#15803d', '#f0fdf4'], problem: ['#dc2626', '#fef2f2'], cancelled: ['#64748b', '#f1f5f9'], closed: ['#64748b', '#f1f5f9'] };
+    (function () {
+      if (document.querySelector('style[data-eu-anim]')) return;
+      var st0 = document.createElement('style'); st0.setAttribute('data-eu-anim', '');
+      st0.textContent = '@keyframes euIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}' +
+        '@keyframes euPulse{0%{box-shadow:0 0 0 0 rgba(213,0,28,.45)}70%{box-shadow:0 0 0 10px rgba(213,0,28,0)}100%{box-shadow:0 0 0 0 rgba(213,0,28,0)}}' +
+        '@keyframes euGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}' +
+        '[data-eu-ban]{animation:euIn .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*70ms);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}' +
+        '[data-eu-ban]:hover{transform:translateY(-3px);box-shadow:0 8px 18px rgba(15,18,25,.12)}[data-eu-ban]:active{transform:scale(.96)}' +
+        '[data-eu-ban] [data-eu-chip]{transition:transform .25s ease}[data-eu-ban]:hover [data-eu-chip]{transform:rotate(-8deg) scale(1.12)}' +
+        '[data-eu-ban][data-eu-hot] [data-eu-chip]{animation:euPulse 1.8s ease-out infinite}' +
+        '[data-eu-card]{animation:euIn .4s cubic-bezier(.2,.8,.2,1) both}[data-eu-steps] > *{transform-origin:right center;animation:euGrow .6s ease-out both}' +
+        '@media (prefers-reduced-motion:reduce){[data-eu-ban],[data-eu-card],[data-eu-steps] > *,[data-eu-ban][data-eu-hot] [data-eu-chip]{animation:none!important;transition:none!important}}';
+      document.head.appendChild(st0);
+    })();
+    function invClosed(s) { var iv = s && s.invoice_id != null ? inv().find(function (x) { return String(x.id) === String(s.invoice_id); }) : null; return !!iv && iv.status === 'arrived'; }   /* فاتورة التجميع انختمت (وصلت كلّها) ⇒ قطعها بالأرشيف */
     function shown() {
       var q = st.q.trim().toLowerCase();
       return LIST.filter(function (s) {
-        if (st.f === 'open' && !isOpen(s)) return false; if ((st.f === 'arrived' || st.f === 'problem' || st.f === 'cancelled') && s.status !== st.f) return false;
+        var cl = invClosed(s);
+        if (st.f === 'closed') { if (!cl) return false; } else if (cl) return false;
+        if (st.f === 'open' && !isOpen(s)) return false;
+        var B = BANS.filter(function (b) { return b[0] === st.f; })[0];
+        if (B && B[3].indexOf(s.status) < 0) return false;
+        if ((st.f === 'problem' || st.f === 'cancelled') && s.status !== st.f) return false;
         return !q || [s.title, s.tracking, s.seller, s.note].some(function (x) { return String(x || '').toLowerCase().indexOf(q) >= 0; });
       }).sort(byNewest);
     }
@@ -371,26 +416,49 @@
       else el.innerHTML = GROUPS.map(function (G) {
         var R = L.filter(function (s) { return G[2].indexOf(s.status) >= 0; }); if (!R.length) return '';
         var lim = G[0] === 'done' && !st.showDone ? 3 : G[0] === 'x' && !st.showDone ? 0 : R.length;
-        return '<div data-eu-group="' + G[0] + '" style="margin-bottom:6px"><div style="font-size:12.5px;font-weight:900;color:#334155;margin:6px 2px">' + G[1] + ' <span style="color:#64748b">(' + R.length + ')</span></div>' +
+        return '<div data-eu-group="' + G[0] + '" style="margin-bottom:6px"><div class="u-section" style="margin-top:14px">' + G[1] + ' <span style="color:var(--u-ink-3,#5b6472);font-weight:800">(' + R.length + ')</span></div>' +
           R.slice(0, lim).map(C).join('') + (R.length > lim ? '<button data-eu-showdone style="' + BTN + ';width:100%;margin-bottom:6px">عرض الكلّ (' + R.length + ')</button>' : '') + '</div>';
       }).join('');
       paintBoxes();
-      var noRate = 0, sm = summary(LIST), act = LIST.filter(function (s) { return s.status === 'pickup' || s.status === 'delivered' || s.status === 'problem'; }).length, usd = 0;
-      LIST.forEach(function (s) { if (isOpen(s)) { var iv = s.invoice_id != null ? byId[String(s.invoice_id)] : null; var rt0 = iv ? rateOf(iv) : 0; if (rt0) usd += num(s.eur_total != null ? s.eur_total : eurTotal(s)) * rt0; else noRate++; } });
-      var tile = function (n, t, bg, col) { return '<div style="flex:1;min-width:84px;background:' + bg + ';border-radius:12px;padding:7px 9px"><div style="font-size:17px;font-weight:900;color:' + col + '">' + n + '</div><div style="font-size:11px;font-weight:800;color:#475569">' + t + '</div></div>'; };
+      var ACTV = LIST.filter(function (s) { return !invClosed(s); }), noRate = 0, sm = summary(ACTV), usd = 0;
+      ACTV.forEach(function (s) { if (isOpen(s)) { var iv = s.invoice_id != null ? byId[String(s.invoice_id)] : null; var rt0 = iv ? rateOf(iv) : 0; if (rt0) usd += num(s.eur_total != null ? s.eur_total : eurTotal(s)) * rt0; else noRate++; } });
       (function () { var el = box.querySelector('[data-eu-stalled]'); if (!el) return;
         var rows = LIST.map(function (s) { return [s, stallWhy(s)]; }).filter(function (x) { return x[1]; });
-        el.innerHTML = rows.length ? '<div data-eu-stalled-list style="border:1.5px solid #fcd34d;background:#fffbeb;border-radius:12px;padding:8px 10px;margin-bottom:8px"><div style="font-weight:900;font-size:12.5px;color:#92400e;margin-bottom:4px">⏸️ شحنات بلا تحديث (' + rows.length + ')</div>' +
-          rows.map(function (x) { return '<div style="font-size:12px;font-weight:700;color:#451a03;padding:2px 0">• ' + esc(x[0].title || x[0].name || x[0].item || x[0].tracking) + ' — <span style="color:#b45309">' + esc(x[1]) + '</span>' + (/^https?:\/\//i.test(String(x[0].item_url || '')) ? ' <a href="' + esc(x[0].item_url) + '" target="_blank" rel="noopener" style="color:#0f172a;font-weight:900">🔗 افتح الإعلان</a>' : '') + '</div>'; }).join('') + '</div>' : ''; })();
-      box.querySelector('[data-eu-sum]').innerHTML = '<div style="display:flex;gap:6px;flex-wrap:wrap;width:100%">' + tile(act, '📍 لازم تتصرّف', act ? '#fef3c7' : '#fff', act ? '#92400e' : '#334155') + tile(sm.open - act, '🚚 بالطريق', '#fff', '#0f172a') + tile(sm.arrived, '✅ وصلتني', '#fff', '#166534') +
-        tile('<span dir="ltr">' + money2(sm.eurOpen) + '€</span>', '💶 المفتوح ≈ ' + money2(usd) + '$' + (noRate ? ' (+' + noRate + ' بلا سعر صرف)' : ''), '#fff', '#0f172a') + '</div>' +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + I.filter(function (x) { return x && x.inv_type === 'germany' && x.status === 'transit'; }).map(function (x) { return '<button data-eu-rate="' + esc(x.id) + '" title="متوسّط سعر الصرف لهالفاتورة — كلّ قطعها بتتسعّر عليه لحدّ ما تنختم" style="' + BTN + ';border-radius:99px">💱 ' + esc(x.inv_number || '#' + x.id) + ': 1€ = ' + (rateOf(x) || '؟') + '$ ✏️</button>'; }).join('') + '</div>';
-      box.querySelectorAll('[data-eu-f]').forEach(function (b) { var on = b.getAttribute('data-eu-f') === st.f; b.style.background = on ? '#0f1219' : '#fff'; b.style.color = on ? '#fff' : '#334155'; });
+        el.innerHTML = rows.length ? '<details data-eu-stalled-list style="border:1.5px solid var(--gmt-warning,#b45309);background:#fff;border-radius:var(--u-r2,14px);padding:8px 12px;margin-bottom:8px"><summary style="cursor:pointer;font-weight:900;font-size:13px;color:var(--gmt-warning,#b45309)">! ⏸️ شحنات بلا تحديث (' + rows.length + ') <span style="font-weight:700;color:var(--u-ink-3,#5b6472)">— اضغط للتفاصيل</span></summary><div style="margin-top:4px">' +
+          rows.map(function (x) { return '<div style="font-size:12px;font-weight:700;color:#451a03;padding:2px 0">• ' + esc(x[0].title || x[0].name || x[0].item || x[0].tracking) + ' — <span style="color:#b45309">' + esc(x[1]) + '</span>' + (/^https?:\/\//i.test(String(x[0].item_url || '')) ? ' <a href="' + esc(x[0].item_url) + '" target="_blank" rel="noopener" style="color:#0f172a;font-weight:900">🔗 افتح الإعلان</a>' : '') + '</div>'; }).join('') + '</div></details>' : ''; })();
+      /* البنرات: تُقلَّب يميناً/يساراً (scroll-snap) · الضغط يصفّي · الضغط على الفعّال يرجع للكلّ */
+      var banOf = function (key, ico, title, sts, hot, ix) {
+        var R = ACTV.filter(function (x) { return key === 'closed' ? false : key === 'problem' || key === 'cancelled' ? x.status === key : sts.indexOf(x.status) >= 0; });
+        if (key === 'closed') R = LIST.filter(invClosed);
+        var eur = 0, u2 = 0; R.forEach(function (x) { var t = num(x.eur_total != null ? x.eur_total : eurTotal(x)), iv = x.invoice_id != null ? byId[String(x.invoice_id)] : null, r = iv ? rateOf(iv) : 0; eur += t; u2 += r ? t * r : 0; });
+        var on = st.f === key, heads = R.slice(0, 2).map(function (x) { return '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">• ' + esc(String(x.title || '').slice(0, 26)) + '</div>'; }).join('');
+        var tn = TONE[key] || TONE.closed, hotOn = hot && R.length > 0;
+        return '<button type="button" data-eu-f="' + key + '" data-eu-ban' + (hotOn ? ' data-eu-hot' : '') + ' aria-pressed="' + (on ? 'true' : 'false') + '" class="u-card u-card--tight u-card--flat" style="--i:' + (ix || 0) + ';flex:0 0 46%;min-width:146px;scroll-snap-align:start;text-align:start;cursor:pointer;font:inherit;position:relative;overflow:hidden;padding-top:14px;border-color:' + (on ? tn[0] : 'var(--u-border,#e2e8f0)') + ';background:' + (on ? tn[1] : '#fff') + ';box-shadow:inset 0 4px 0 ' + tn[0] + (on ? ',0 0 0 2px ' + tn[0] + '33' : '') + '">' +
+          '<div style="display:flex;align-items:center;gap:8px"><span data-eu-chip style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:' + tn[1] + ';color:' + tn[0] + ';font-size:17px;flex:none">' + ico + '</span>' +
+          '<span style="font-size:12.5px;font-weight:800;color:var(--u-ink-2,#334155);line-height:1.25">' + title + '</span></div>' +
+          '<div style="display:flex;align-items:baseline;gap:6px;margin-top:6px"><span data-eu-count style="font-size:30px;line-height:1.1;font-weight:900;color:' + (R.length ? tn[0] : 'var(--u-ink-3,#94a3b8)') + '">' + R.length + '</span><span style="font-size:11px;font-weight:700;color:var(--u-ink-3,#5b6472)">' + (R.length === 1 ? 'شحنة' : 'شحنات') + '</span></div>' +
+          '<div dir="ltr" style="text-align:right;font-size:11.5px;font-weight:800;color:var(--u-ink-2,#334155);font-variant-numeric:tabular-nums">' + money2(eur) + '€' + (u2 ? ' ≈ ' + money2(u2) + '$' : '') + '</div>' +
+          '<div style="margin-top:4px;font-size:11px;font-weight:600;color:var(--u-ink-3,#5b6472);min-height:30px">' + heads + '</div></button>';
+      };
+      var bans = BANS.map(function (b, k) { return banOf(b[0], b[1], b[2], b[3], b[0] === 'pickup', k); }).join('');
+      var nProb = ACTV.filter(function (x) { return x.status === 'problem'; }).length, nCan = ACTV.filter(function (x) { return x.status === 'cancelled'; }).length, nClosed = LIST.filter(invClosed).length;
+      if (nProb) bans += banOf('problem', '⚠️', 'مشاكل', [], true, 4);
+      if (nCan) bans += banOf('cancelled', '✖️', 'ملغاة', [], false, 5);
+      if (nClosed) bans += banOf('closed', '🗄️', 'فواتير مختومة', [], false, 6);
+      box.querySelector('[data-eu-sum]').innerHTML =
+        '<div data-eu-total style="font-size:12.5px;font-weight:800;color:var(--u-ink-2,#334155);margin-bottom:6px">💶 المفتوح ≈ <span dir="ltr" style="font-variant-numeric:tabular-nums">' + money2(usd) + '$</span> · <span dir="ltr" style="font-variant-numeric:tabular-nums">' + money2(sm.eurOpen) + '€</span>' + (noRate ? ' (+' + noRate + ' بلا سعر صرف)' : '') + '</div>' +
+        '<div style="position:relative"><div data-eu-bans role="group" aria-label="مجموعات الشحنات — اسحب يميناً أو يساراً" style="display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:2px 1px 6px;scrollbar-width:thin">' + bans + '</div>' +
+        '<div style="display:flex;gap:6px;justify-content:flex-end;align-items:center;margin-top:2px"><span style="flex:1;font-size:11px;font-weight:700;color:var(--u-ink-3,#5b6472)">↔ اسحب لتشوف باقي المجموعات</span>' +
+        '<button type="button" data-eu-nav="-1" class="u-btn u-btn--ghost u-btn--sm" aria-label="السابق">›</button><button type="button" data-eu-nav="1" class="u-btn u-btn--ghost u-btn--sm" aria-label="التالي">‹</button></div></div>' +
+        (st.f !== 'all' ? '<button type="button" data-eu-f="all" class="u-btn u-btn--second u-btn--sm" style="margin-top:4px">✕ عرض الكلّ</button>' : '') +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + I.filter(function (x) { return x && x.inv_type === 'germany' && x.status === 'transit'; }).map(function (x) { return '<button data-eu-rate="' + esc(x.id) + '" title="متوسّط سعر الصرف لهالفاتورة — كلّ قطعها بتتسعّر عليه لحدّ ما تنختم" class="u-btn u-btn--second u-btn--sm">💱 سعر الصرف · ' + esc(x.inv_number || '#' + x.id) + ': <bdi dir="ltr">\u200E1€ = ' + (rateOf(x) || '؟') + '$\u200E</bdi> ✏️</button>'; }).join('') + '</div>';
+      box.querySelectorAll('.u-tab[data-eu-f]').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-eu-f') === st.f); });
+      box.querySelectorAll('[data-eu-ban]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-eu-f') === st.f ? 'true' : 'false'); });
     }
     function paint() {
       var cur = st.edit && st.edit !== 'new' ? LIST.find(function (s) { return String(s.id) === String(st.edit); }) : null;
-      box.innerHTML = '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><div style="flex:1;font-weight:900;font-size:16px;min-width:140px">📦 شحناتي بأوروبا</div>' +
-        '<button data-eu-new style="border:0;background:#D5001C;color:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer">＋ قطعة جديدة</button><button data-eu-copyall title="انسخ أرقام كلّ الطرود اللي لسّا ما وصلت — الصقها بموقع الشركة مرّة وحدة" style="' + BTN + '">📋 كلّ الأرقام</button><button data-eu-x style="' + BTN + '">✕</button></div>' +
+      box.innerHTML = '<div class="u-head" style="align-items:center"><span class="u-head__name">📦 شحناتي بأوروبا</span><span class="u-head__sep"></span><span class="u-head__sub">المشتريات الأوروبية</span>' +
+        '<span style="margin-inline-start:auto;display:flex;gap:6px;align-items:center"><button data-eu-new class="u-btn u-btn--primary u-btn--sm">＋ قطعة جديدة</button><button data-eu-track4all title="بينسخ الأرقام المفتوحة (حتى ١٠) ويفتح موقع 4tracking — بتلصقهم هناك رقم بكلّ سطر" class="u-btn u-btn--second u-btn--sm">🔎 تتبّع الكل</button><button data-eu-copyall title="انسخ أرقام كلّ الطرود اللي لسّا ما وصلت — الصقها بموقع الشركة مرّة وحدة" class="u-btn u-btn--second u-btn--sm">📋 الأرقام</button><button data-eu-x class="u-btn u-btn--ghost u-btn--sm" aria-label="إغلاق">✕</button></span></div>' +
         '<details data-eu-where style="margin-bottom:8px;border:1.5px solid #e2e8f0;border-radius:12px;padding:6px 10px;background:#f8fafc"><summary style="cursor:pointer;font-size:12.5px;font-weight:900;color:#0f172a">✏️ وين بعدّل أو بضيف منتجات مع الشحنة؟</summary>' +
           '<div style="font-size:12px;font-weight:700;line-height:1.9;color:#334155;margin-top:4px">' +
           '① <b>قطعة وحدة فيها كذا شي</b> (كاميرا + بطارية…) ⇐ عالقطعة ⇐ <b>🧩 فكّك</b> ⇐ كلّ قطعة باسمها ونسبتها ⇐ «تطبيق عالفاتورة»<br>' +
@@ -399,11 +467,12 @@
           '④ <b>بعد الاستلام</b> ⇐ أيّ فرق بيصير بتسوية (أداة التسويات)</div></details>' +
         '<div data-eu-bot style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:12px;font-weight:800;color:#475569"></div>' +
         '<div data-eu-stalled></div>' +
-        '<div data-eu-sum style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>' +
+        '<div data-eurusd-slot></div>' +         '<div data-eu-sum style="display:block;min-width:0;max-width:100%;margin-bottom:8px"></div>' +
         (st.edit !== null ? form(cur, inv()) : '') +
-        '<input data-eu-q type="search" value="' + esc(st.q) + '" placeholder="🔍 ابحث: القطعة · رقم التتبّع · البائع · ملاحظة" style="' + INP + ';margin-bottom:8px">' +
-        '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px">' + FILTERS.map(function (t) { return '<button data-eu-f="' + t[0] + '" style="border:0;border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;font-weight:900;cursor:pointer">' + t[1] + '</button>'; }).join('') + '</div>' +
+        '<input data-eu-q type="search" value="' + esc(st.q) + '" placeholder="🔍 ابحث: القطعة · رقم التتبّع · البائع · ملاحظة" class="u-field" style="margin-bottom:8px">' +
+        '<div class="u-tabs" style="margin-bottom:6px">' + FILTERS.map(function (t) { return '<button data-eu-f="' + t[0] + '" class="u-tab">' + t[1] + '</button>'; }).join('') + '</div>' +
         '<div data-eu-list data-gmt-list data-gmt-title="شحناتي بأوروبا"></div>';
+      try { if (window.GMTEurUsd) GMTEurUsd.mount(box.querySelector('[data-eurusd-slot]')); } catch (_) {}
       paintList(); paintBot(); paintHist();
     }
     var BOT = null;
@@ -414,7 +483,7 @@
       else if (v.err) { txt = '⚠️ آخر دورة ما زبطت: ' + v.err; col = '#991b1b'; bg = '#fee2e2'; }
       else txt = '🤖 بيتحدّث لحاله كلّ ٥ دقايق' + (v.ok_at || v.at ? ' · آخر نجاح ' + relT(v.ok_at || v.at) : '') + (v.err_at ? ' · آخر فشل ' + relT(v.err_at) : '');
       if (!v.err && v.ok_at && Date.now() - new Date(v.ok_at).getTime() > 3 * 3600e3) { txt = '⚠️ التتبّع واقف — آخر نجاح ' + relT(v.ok_at) + (v.last_err ? ' · ' + v.last_err : ''); col = '#991b1b'; bg = '#fee2e2'; }
-      el.innerHTML = '<span style="flex:1;min-width:150px;background:' + bg + ';color:' + col + ';border-radius:10px;padding:5px 9px;word-break:break-word">' + esc(txt) + '</span><button data-eu-sync style="' + BTN + '">🔄 حدّث هلّق</button>';
+      el.innerHTML = '<span style="flex:1;min-width:150px;' + (v.err || bg !== '#fff' ? 'background:' + bg + ';border-radius:10px;padding:5px 9px;' : '') + 'color:' + col + ';font-size:11.5px;word-break:break-word">' + esc(txt) + '</span><button data-eu-sync style="' + BTN + '">🔄 حدّث هلّق</button>';
       /* (B1541 · «ادمج الشغلات المتعلّقة ببعض») صحّة بوتات التتبّع التانية بنفس السطر — gmt_tracking_health (قراءة بس) */
       var oth = (HEALTH && HEALTH.bots || []).filter(function (b) { return b && b.key !== 'eu'; });
       if (oth.length) el.innerHTML += '<div data-eu-health style="flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap">' + oth.map(function (b) {
@@ -661,7 +730,8 @@
       if (t === w || t.closest('[data-eu-x]')) { w.remove(); return; }
       if (t.closest('[data-eu-new]')) { st.edit = 'new'; st.autoCarrier = true; paint(); return; }
       if (t.closest('[data-eu-cancel-form]')) { st.edit = null; paint(); return; }
-      var f = t.closest('[data-eu-f]'); if (f) { st.f = f.getAttribute('data-eu-f'); paintList(); return; }
+      var nv = t.closest('[data-eu-nav]'); if (nv) { var bs = box.querySelector('[data-eu-bans]'); if (bs) bs.scrollBy({ left: Number(nv.getAttribute('data-eu-nav')) * -Math.max(140, bs.clientWidth * 0.7), behavior: 'smooth' }); return; }   /* RTL: scrollLeft سالب ⇒ التالي = يسار */
+      var f = t.closest('[data-eu-f]'); if (f) { var fk = f.getAttribute('data-eu-f'); st.f = (f.hasAttribute('data-eu-ban') && st.f === fk) ? 'all' : fk; paintList(); return; }
       var ed = t.closest('[data-eu-edit]'); if (ed) { st.edit = ed.getAttribute('data-eu-edit'); st.autoCarrier = false; paint(); var F = box.querySelector('[data-eu-form]'); if (F) F.scrollIntoView({ block: 'start' }); return; }
       /* (PUR-F35 · المالك B1947 «حتى القطعة القديمة اللي ما لها رقم تتبّع ممكن أضيف رقم بدل الإيصال») زرّ سريع: الرقم بكبسة بلا ما تفتح نموذج التعديل */
       var at = t.closest('[data-eu-addtrack]'); if (at) {
@@ -679,12 +749,31 @@
         } catch (err) { toast('تعذّر الحفظ: ' + emsg(err), 'err'); }
         return;
       }
+      var sc = t.closest('[data-eu-setcarr]'); if (sc) {
+        var pc = parcelById(sc.getAttribute('data-eu-id')), nk = sc.getAttribute('data-eu-setcarr'); if (!pc || !CARRIERS[nk]) return;
+        try {
+          var rc = await req('PATCH', 'gmt_eu_parcels?id=eq.' + encodeURIComponent(pc.id), { carrier: nk, updated_at: new Date().toISOString(), updated_by: who() || null });
+          if (!rc || !rc.length) { toast('ما انحفظت الشركة — جرّب مرّة تانية', 'err'); return; }
+          audit({ action: 'eu_parcel_carrier', entity: 'gmt_eu_parcels', entityId: String(pc.id), entityName: pc.title, field: 'شركة الشحن', oldValue: pc.carrier || '', newValue: nk });
+          await loadAll(); paintList(); toast('✅ الشركة: ' + CARRIERS[nk] + ' — صار فيه زرّ تتبّع وبينفحص تلقائياً');
+        } catch (err) { toast('تعذّر الحفظ: ' + emsg(err), 'err'); }
+        return;
+      }
       var mo = t.closest('[data-eu-more]'); if (mo) { var mid = mo.getAttribute('data-eu-more'); st.more[mid] = !st.more[mid]; paintList(); return; }
       if (t.closest('[data-eu-showdone]')) { st.showDone = true; paintList(); return; }
       var hb = t.closest('[data-eu-hist-btn]'); if (hb) { var hid = hb.getAttribute('data-eu-hist-btn'); st.hist = st.hist === hid ? null : hid; paintBoxes(); return; }
       if (t.closest('[data-eu-retry]')) { t.closest('[data-eu-retry]').disabled = true; await loadAll(); paintList(); if (LOADERR) toast('لسّا الاتصال مقطوع — جرّب بعد شوي', 'err'); return; }
       var gt = t.closest('[data-eu-got]'); if (gt) { var gs = parcelById(gt.getAttribute('data-eu-got')); if (!gs) return; var d3 = dupTrack(gs.tracking, gs.id); if (d3) { toast('⛔ ما بنأكّد الوصول: رقم هالقطعة نفسه على «' + String(d3.title || '').slice(0, 40) + '» — صحّح الرقم أولاً (ممكن تختلط الشحنتين)', 'err'); return; } gt.disabled = true;
         try { var gr = await patchStatus(gs, 'arrived'); if (gr) { await loadAll(); toast('✅ تمام — صارت «وصلتني». صوّرها بـ«📷 صوّرها»', 'ok'); } paintList(); } catch (err) { toast('تعذّر: ' + emsg(err), 'err'); paintList(); } return; }
+      if (t.closest('[data-eu-track4all]')) {
+        var n4 = LIST.filter(function (x) { return isOpen(x) && x.tracking; }).map(function (x) { return String(x.tracking).replace(/\s+/g, ''); });
+        n4 = n4.filter(function (x, i) { return n4.indexOf(x) === i; });
+        if (!n4.length) { toast('ما في أرقام تتبّع مفتوحة', 'err'); return; }
+        var cut4 = n4.length > 10; n4 = n4.slice(0, 10);   /* الموقع بيقبل حتى ١٠ أرقام، رقم لكلّ سطر */
+        try { await navigator.clipboard.writeText(n4.join('\n')); toast('اننسخ ' + n4.length + ' رقم' + (cut4 ? ' (أوّل ١٠ بس — الموقع حدّه ١٠)' : '') + ' ✅ — الصقهم بخانة الموقع', 'ok'); } catch (_) { toast('انسخهم يدوياً: ' + n4.join(' '), 'err'); }
+        try { window.open('https://www.4tracking.net/ar', '_blank', 'noopener'); } catch (_) {}
+        return;
+      }
       if (t.closest('[data-eu-copyall]')) {
         var nums = LIST.filter(function (x) { return isOpen(x) && x.tracking; }).map(function (x) { return String(x.tracking).replace(/\s+/g, ''); });
         nums = nums.filter(function (x, i) { return nums.indexOf(x) === i; });
@@ -709,7 +798,7 @@
       }
       var ap = t.closest('[data-eu-apply]'); if (ap) { rpcSplit('gmt_eu_apply_split', ap.getAttribute('data-eu-apply'), 'تطبيق التفكيك: سطر القطعة المجمّعة بالفاتورة رح ينستبدل بالقطع المفكّكة بنفس المجموع بالضبط. تكمّل؟', 'انطبّق التفكيك على الفاتورة ✅'); return; }
       var un = t.closest('[data-eu-undo]'); if (un) { rpcSplit('gmt_eu_undo_split', un.getAttribute('data-eu-undo'), 'التراجع: رح يرجع سطر القطعة المجمّعة بالفاتورة متل ما كان. تكمّل؟', 'رجع سطر الفاتورة متل ما كان ✅'); return; }
-      if (t.closest('[data-eu-track]')) return;   /* (B1487) رابط عادي target=_blank — المتصفّح ما بيمنعه (كان window.open ⇒ «popup_blocked») */
+      if (t.closest('[data-eu-track]') || t.closest('[data-eu-track4]')) return;   /* (B1487) رابط عادي target=_blank — المتصفّح ما بيمنعه (كان window.open ⇒ «popup_blocked») */
       if (t.closest('[data-eu-parse]')) { fillFromPaste(); return; }
       var rt = t.closest('[data-eu-rate]'); if (rt) { setRate(rt.getAttribute('data-eu-rate')); return; }
       var sy = t.closest('[data-eu-sync]'); if (sy) { syncNow(sy); return; }

@@ -297,6 +297,7 @@ a.btn{text-decoration:none}
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-core.js?v=20261214a122"></script>
 <script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف المركزي -->
+<script src="gmt-eurusd.js?v=20261221a1"></script><!-- (PUR-F39) سعر الدولار مقابل اليورو — يدوي -->
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261209b105"></script>
 <script src="gmt-tools.js?v=20261220b1"></script>
@@ -619,6 +620,7 @@ a.btn{text-decoration:none}
     var waitSec = '<div id="pend-slot"></div><section class="wait" id="wait-slot" aria-label="ينتظرك الآن"></section>' + (A() ? '<section class="wait" id="dist-slot" aria-label="توزيع المخزون"></section>' : '');
     /* (المالك seq 2078) سعر الصرف وصعوده ونزوله — مكان مباشر أعلى الرئيسية للأدمن (gmt-fx.js) */
     var fxCard = (A() && window.GMTFx && GMTFx.homeCard) ? GMTFx.homeCard() : '';
+    fxCard += (A() && window.GMTEurUsd) ? '<section data-eurusd-slot aria-label="سعر الدولار مقابل اليورو"></section>' : '';   /* (PUR-F39 · المالك ٢١ ك١) لوحة € ⇐ $ يدوية — الرئيسية والمشتريات فقط */
     var top3 = A() ? fxCard + waitSec + kpis() + qaRow() : qaRow() + kpis() + waitSec;
     return top3 + hero() + brainEntry + usedRow() +
       '<div class="notes-slot"><div id="dev-slot"></div>' + wn + '</div>' +
@@ -801,6 +803,7 @@ a.btn{text-decoration:none}
       d.innerHTML = '<div class="app">' + side() + '<div class="col">' + topbar() + '<main class="main" id="main">' + home() + '</main>' + pill() + '</div></div>';
       var ph = $('gmt-refresh-bar'); if (oldBar && ph) ph.parentNode.replaceChild(oldBar, ph);
       fillPending();
+      try { var eu = document.querySelector('[data-eurusd-slot]'); if (eu && window.GMTEurUsd) GMTEurUsd.mount(eu); } catch (_) {}
       fillSessNote();
       fillWait();
       fillDist();
@@ -1485,7 +1488,7 @@ a.btn{text-decoration:none}
 <script src="gmt-brain.js?v=20261212a95"></script>
 <script src="gmt-scanbasket.js?v=20261219a1"></script>
 <script src="gmt-basketbar.js?v=20261220a5"></script><!-- (LNS-D05 ب) سلّة المسح للأدمن -->
-<script src="gmt-whatsnew.js?v=20261215b271"></script>
+<script src="gmt-whatsnew.js?v=20261215b279"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
