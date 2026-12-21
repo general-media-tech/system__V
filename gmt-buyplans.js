@@ -53,7 +53,13 @@
     var t = $('#bp-toast'); if (!t) { t = document.createElement('div'); t.id = 'bp-toast'; t.setAttribute('data-keep-fab', '1'); t.setAttribute('role', 'status'); document.body.appendChild(t); }
     t.innerHTML = '<span>' + esc(msg) + '</span>' + (undoFn ? '<button type="button">↶ تراجع</button>' : '');
     t.className = 'on';
-    if (undoFn) t.querySelector('button').onclick = async function () { t.className = ''; try { await undoFn(); toast('رجّعناها متل ما كانت'); } catch (e) { fail(e); } };
+    var UC = window.GMTUndoCore, entry = null;
+    if (undoFn && UC && UC.offer) entry = UC.offer('buyplans', { label: String(msg).slice(0, 80), undo: undoFn, onFail: fail }, { bar: false });   /* (SH-D05d) بنسجّلها بالمكوّن الموحّد (Ctrl+Z/القائمة) والزرّ هون بيمرّ منه */
+    if (undoFn) t.querySelector('button').onclick = async function () {
+      t.className = '';
+      if (entry) { var r = await UC.undoEntry('buyplans', entry); if (r && r.ok) toast('رجّعناها متل ما كانت'); return; }
+      try { await undoFn(); toast('رجّعناها متل ما كانت'); } catch (e) { fail(e); }
+    };
     clearTimeout(toast._t); toast._t = setTimeout(function () { t.className = ''; }, undoFn ? 9000 : 3500);
   }
   function fail(e) { try { GMTAsk.alert('ما زبطت: ' + ((e && e.message) || e) + '\nجرّب مرّة تانية — ما انمسح شي.', { title: 'ما انحفظ', icon: 'danger' }); } catch (_) { alert(e && e.message); } }

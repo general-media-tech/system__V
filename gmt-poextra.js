@@ -129,7 +129,7 @@
   function go() {
     var P = S && S.P; if (!P || !P.ok) return; var c = C(); if (!c) return;
     var o = opts(), cashEl = document.getElementById('in-cash-payment');
-    U.push({ key: key(), cart: c.map(copyLine), cash: cashEl ? cashEl.value : null });
+    U.push({ key: key(), cart: c.map(copyLine), cash: cashEl ? cashEl.value : null, label: 'زيادة «' + ((o.product && o.product.name) || '') + '»', at: Date.now() });
     apply(c, o, P);
     if (o.kind === 'paid' && cashEl) {
       var add = P.q * P.unit;
@@ -141,11 +141,11 @@
     say('✅ انضافت «' + (o.product.name || '') + '» — اضغط «حفظ» الفاتورة لتتثبّت', 'ok');
   }
   function undo() {
-    var u = U.pop(); if (!u || u.key !== key()) { U = []; undoBtn(); return; }
+    var u = U.pop(); if (!u || u.key !== key()) { U = []; undoBtn(); return false; }
     var c = C(); c.splice.apply(c, [0, c.length].concat(u.cart));
     var cashEl = document.getElementById('in-cash-payment'); if (cashEl && u.cash != null) cashEl.value = u.cash;
     try { renderCart(); updateSum(); } catch (_) {}
-    undoBtn(); say('↩️ رجعت الفاتورة متل ما كانت قبل آخر زيادة', 'ok');
+    undoBtn(); say('↩️ رجعت الفاتورة متل ما كانت قبل آخر زيادة', 'ok'); return true;
   }
   function undoBtn() {
     var b = document.querySelector('[data-xr-undo]'); if (!b) return;
@@ -192,4 +192,15 @@
   }
 
   g.GMTPoExtra = { open: open, undo: undo, refresh: undoBtn, plan: plan, apply: apply };
+  /* (SH-D05d) نفس المخزن (مكدّس الذاكرة المربوط بالفاتورة المفتوحة) عبر المكوّن الموحّد — المحوّل بس بيوحّد القائمة/المصفوفة، والتنفيذ هو `undo` نفسه */
+  function attachCore() {
+    try {
+      if (g.GMTUndoCore && g.GMTUndoCore.attach) g.GMTUndoCore.attach('poextra', {
+        undo: async function () { return undo() ? { ok: true, msg: '↩️ رجعت الفاتورة' } : { ok: false, msg: 'لا زيادة للتراجع عنها' }; },
+        redo: async function () { return { ok: false, msg: 'ما في إعادة للزيادة — ضيفها من جديد' }; },
+        list: function () { return { undo: U.filter(function (u) { return u.key === key(); }).slice().reverse().map(function (u) { return { label: u.label || 'زيادة', at: u.at, risky: false }; }), redo: [] }; }
+      });
+    } catch (_) {}
+  }
+  if (g.GMTUndoCore) attachCore(); else if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', attachCore);
 })(window);

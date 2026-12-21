@@ -81,6 +81,18 @@
 - القبول: `t_undo_matrix` صفّ inventory ✔ · `t_inv_bulk_delete_undo` ✔.
 - المزالق: الجرد ما فيه «إعادة» ⇒ redo يرجّع ok:false.
 
+### SH-D05d
+- منجز: ✅ ٢١ ك١ — `gmt-poextra.js` (مكدّس زيادة الفاتورة) عبر `attach("poextra")` · `gmt-buyplans.js` (٧ مواضع «↶ تراجع ٩ث») عبر `offer("buyplans")` + `undoEntry` (الزرّ بيمرّ من المكوّن — لا تراجع مزدوج) · المكوّن صار فيه `offer`/`undoEntry`/`onFail`/`act` · `t_undo_core` ١٥ ✔ · `t_po_extra` ٢٣ ✔ · `t_buy_plans` ٣٤ ✔
+- **قرار:** `gmt-docscan.js` **ما انرحّل عمداً** — تراجعه/إعادته (`undo`/`redo` بـ`:1223-1431`) هو «حالة تحرير» لنقاط قصّ الصورة داخل نافذة المحرّر (لقطات هندسية بالذاكرة، Ctrl+Z محصور بالنافذة) مو عملية أعمال؛ دمجه بالمكوّن بيخرّب سلوكه ومعناه.
+- العنوان: ترحيل مكدّسات التراجع المتبقّية (poextra · buyplans) للمكوّن الموحّد
+- الحجم: و
+- للجلسة: المشتريات (الجلسة B/A)
+- الملفّات: `gmt-poextra.js` · `gmt-buyplans.js` · `gmt-undo.js` · `purchase.html` · `ما_يجب_شراؤه.html`
+- الخطوات: محوّل `poextra` + `offer` لـ`buyplans` + `<script src="gmt-undo.js">`.
+- ممنوع: تغيير سلوك التراجع الظاهر.
+- القبول: `t_po_extra` + `t_buy_plans` + `t_undo_core` ✔.
+- المزالق: `purchase.html` بيحمّل gmt-undo.js قبل gmt-poextra.js.
+
 ## ⑧ أسئلة للمالك
 هل تريد أن يكون تراجع المشتريات/الفواتير ضمن نفس اللوحة؟ (اليوم التراجع المالي محصور بالأوردرات).
 
