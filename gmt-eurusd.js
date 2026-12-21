@@ -33,40 +33,60 @@
   function market(force) {
     if (MK && !force && Date.now() - MK.t < MKTTL) return Promise.resolve(MK);
     try { var c = JSON.parse(localStorage.getItem(MKKEY) || 'null'); if (c && !force && Date.now() - c.t < MKTTL && c.rate > 0) { MK = c; return Promise.resolve(MK); } } catch (_) {}
-    var fin = function (rate, date, src) { var r = Number(rate); if (!(r > 0.5 && r < 3)) return null; MK = { rate: r, date: date || '', src: src, t: Date.now() }; try { localStorage.setItem(MKKEY, JSON.stringify(MK)); } catch (_) {} return MK; };
-    var E = g.GMTEndpoint, dbp = E && E.settingFresh ? Promise.resolve(E.settingFresh('eur_usd_market')).then(function (v) { try { var o = typeof v === 'string' ? JSON.parse(v) : v; var age = Date.now() - Date.parse(o && o.at || ''); return o && o.rate > 0.5 && o.rate < 3 && age < 36 * 3600e3 ? fin(o.rate, o.date, (o.src || 'السوق') + ' · تلقائي') : null; } catch (_) { return null; } }).catch(function () { return null; }) : Promise.resolve(null);
-    return dbp.then(function (m0) { return m0 || fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=USD').then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { return d && d.rates ? fin(d.rates.USD, d.date, 'البنك المركزي الأوروبي') : null; })
+    var fin = function (rate, date, src, hist) { var r = Number(rate); if (!(r > 0.5 && r < 3)) return null; var hs = Array.isArray(hist) ? hist.map(Number).filter(function (x) { return x > 0.5 && x < 3; }).slice(-14) : []; if (!hs.length || hs[hs.length - 1] !== r) hs.push(r); MK = { rate: r, date: date || '', src: src, hist: hs, t: Date.now() }; try { localStorage.setItem(MKKEY, JSON.stringify(MK)); } catch (_) {} return MK; };
+    var E = g.GMTEndpoint, dbp = E && E.settingFresh ? Promise.resolve(E.settingFresh('eur_usd_market')).then(function (v) { try { var o = typeof v === 'string' ? JSON.parse(v) : v; var age = Date.now() - Date.parse(o && o.at || ''); return o && o.rate > 0.5 && o.rate < 3 && age < 36 * 3600e3 ? fin(o.rate, o.date, (o.src || 'السوق') + ' · تلقائي', o.hist) : null; } catch (_) { return null; } }).catch(function () { return null; }) : Promise.resolve(null);
+    return dbp.then(function (m0) { var st = new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10); return m0 || fetch('https://api.frankfurter.dev/v1/' + st + '..?base=EUR&symbols=USD').then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (!d || !d.rates) return null; var ks = Object.keys(d.rates).sort(), ser = ks.filter(function (k) { return d.rates[k] && typeof d.rates[k] === 'object'; }); if (ser.length) return fin(d.rates[ser[ser.length - 1]].USD, ser[ser.length - 1], 'البنك المركزي الأوروبي', ser.map(function (k) { return d.rates[k].USD; })); return fin(d.rates.USD, d.date, 'البنك المركزي الأوروبي'); })
       .then(function (m) { if (m) return m; return fetch('https://open.er-api.com/v6/latest/EUR').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { return d && d.rates ? fin(d.rates.USD, String(d.time_last_update_utc || '').slice(5, 16), 'open.er-api') : null; }); })
       .catch(function () { return MK; }); });
   }
-  function mkRow(m, mk) {
-    if (!mk || !(mk.rate > 0)) return '<div data-eurusd-mkt style="margin-top:6px;font-size:11.5px;font-weight:700;color:var(--u-ink-3,#5b6472)">سعر السوق: تعذّر الجلب هلّق — حاول بعد شوي</div>';
-    var sug = ceil5(mk.rate), cur = m && m.rate > 0 ? m.rate : 0, diff = cur ? Math.round((sug - cur) * 100) : 0, adm = isAdmin();
-    var tone = !cur ? '#b45309' : diff === 0 ? '#15803d' : '#b45309';
-    var line = !cur ? 'ما في سعر معتمد — السوق بيقول' : diff === 0 ? '✓ المعتمد مطابق للسوق' : (diff > 0 ? '▲ السوق طلع' : '▼ السوق نزل') + ' · لو اعتمدت بتصير ' + sug.toFixed(2) + '$';
-    return '<div data-eurusd-mkt style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--u-border,#e2e8f0);display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div style="flex:1;min-width:150px"><div dir="ltr" style="text-align:right;font-size:13px;font-weight:800;color:var(--u-ink-2,#334155);font-variant-numeric:tabular-nums">السوق: 1€ = ' + mk.rate.toFixed(4) + '$</div>' +
-      '<div style="font-size:11.5px;font-weight:700;color:' + tone + '">' + line + ' · ' + esc(mk.src) + (mk.date ? ' · ' + esc(mk.date) : '') + '</div></div>' +
-      (adm && (!cur || diff !== 0) ? '<button type="button" data-eurusd-adopt="' + mk.rate + '" class="u-btn u-btn--primary u-btn--sm">✓ اعتمد ' + sug.toFixed(2) + '$</button>' : '') + '</div>';
+  /* نفس بطاقة «سعر الصرف المعتمد» بالرئيسية (gmt-fx.js · homeCardHTML): بطاقة بيضا · رقم كبير · السوق مع ▲/▼ ونسبة · خطّ آخر القراءات · صندوق «سعر مقترح» */
+  function spark(vals) {
+    if (!vals || vals.length < 2) return '';
+    var W = 120, H = 34, mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), rg = (mx - mn) || 1;
+    var pts = vals.map(function (v, i) { return (i * W / (vals.length - 1)).toFixed(1) + ',' + (H - 3 - (v - mn) / rg * (H - 6)).toFixed(1); }).join(' ');
+    var up = vals[vals.length - 1] >= vals[0];
+    return '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><polyline fill="none" stroke="' + (up ? '#D5001C' : '#166534') + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="' + pts + '"/></svg>';
   }
-  function card(m, compact) {
-    var has = m && m.rate > 0, adm = isAdmin();
-    return '<div data-eurusd class="u-card u-card--tight" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;border-color:#2563eb55;box-shadow:inset -5px 0 0 #2563eb;background:linear-gradient(180deg,#eff6ff 0,#fff 40px)">' +
-      '<span aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#eff6ff;color:#2563eb;font-size:17px;flex:none">💶</span>' +
-      '<div style="flex:1;min-width:150px"><div style="font-size:12px;font-weight:800;color:var(--u-ink-3,#5b6472)">سعر الدولار مقابل اليورو' + (compact ? '' : ' · المعتمد يدوي') + '</div>' +
-      (has ? '<div data-eurusd-val dir="ltr" style="text-align:right;font-size:22px;font-weight:900;color:var(--u-ink,#0f1219);font-variant-numeric:tabular-nums">1€ = ' + m.rate.toFixed(2) + '$' + (m.raw && Math.abs(m.raw - m.rate) > 0.0004 ? ' <span style="font-size:11.5px;font-weight:700;color:var(--u-ink-3,#5b6472)">(كتبت ' + m.raw + ' ⇐ جبر للأعلى)</span>' : '') + '</div>' +
-        '<div data-eurusd-at style="font-size:11.5px;font-weight:700;color:var(--u-ink-3,#5b6472)">آخر تحديث: ' + esc(when(m.at) || '—') + (m.by ? ' · ' + esc(m.by) : '') + '</div>'
-        : '<div data-eurusd-val style="font-size:14px;font-weight:800;color:#b45309">! ما في سعر محدّد بعد' + (adm ? ' — اضغط «حدّث»' : '') + '</div>') + '</div>' +
-      (adm ? '<button type="button" data-eurusd-set class="u-btn u-btn--second u-btn--sm">✏️ حدّث السعر</button>' : '') + '<div data-eurusd-mktslot style="flex:1 0 100%">' + (MK ? mkRow(m, MK) : '') + '</div></div>';
+  function mvOf(mk) {
+    var h = mk && mk.hist || [], prev = h.length > 1 ? Number(h[h.length - 2]) : null;
+    if (!(prev > 0)) return { prev: null, dir: 0, pct: 0 };
+    var d = Math.round((mk.rate - prev) / prev * 10000) / 100;
+    return { prev: prev, dir: d > 0 ? 1 : d < 0 ? -1 : 0, pct: Math.abs(d) };
+  }
+  function card(m, mk, compact) {
+    var has = m && m.rate > 0, adm = isAdmin(), mv = mvOf(mk);
+    var T = 'font-size:12px;font-weight:800;color:#5b6472', DIM = 'font-size:11px;color:#64748b';
+    var dirTxt = !mk ? '' : mv.prev == null ? '<span style="color:#64748b;font-weight:800">● أوّل قراءة</span>'
+      : mv.dir > 0 ? '<span style="color:#D5001C;font-weight:900">▲ صعود ' + mv.pct + '%</span>'
+      : mv.dir < 0 ? '<span style="color:#166534;font-weight:900">▼ نزول ' + mv.pct + '%</span>'
+      : '<span style="color:#64748b;font-weight:900">● ثابت</span>';
+    var big = has ? '<div data-eurusd-val style="font-size:26px;font-weight:900;color:#0f1219;line-height:1.25" dir="ltr">1€ = ' + m.rate.toFixed(2) + '$</div>' +
+        (m.raw && Math.abs(m.raw - m.rate) > 0.0004 ? '<div style="' + DIM + '">كتبت ' + m.raw + ' ⇐ جبر للأعلى</div>' : '')
+      : '<div data-eurusd-val style="font-size:15px;font-weight:900;color:#b45309;line-height:1.5">! ما في سعر محدّد بعد' + (adm ? ' — اضغط «حدّث السعر»' : '') + '</div>';
+    var mkt = mk && mk.rate > 0 ? '<div data-eurusd-mkt style="min-width:130px"><div style="' + T + '">السوق: <b dir="ltr" style="color:#0f1219">1€ = ' + mk.rate.toFixed(4) + '$</b></div>' +
+        '<div style="font-size:15px">' + dirTxt + '</div><div style="' + DIM + '">' + esc(mk.src) + (mk.date ? ' · ' + esc(mk.date) : '') + '</div></div>' +
+        '<div data-eurusd-spark>' + spark(mk.hist) + '</div>'
+      : '<div data-eurusd-mkt style="min-width:130px;' + DIM + '">سعر السوق: تعذّر الجلب هلّق — حاول بعد شوي</div>';
+    var box = '';
+    if (mk && mk.rate > 0) {
+      var sug = ceil5(mk.rate), cur = has ? m.rate : 0, diff = cur ? Math.round((sug - cur) * 100) : 0;
+      if (cur && diff === 0) box = '<div data-eurusd-match style="margin-top:8px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:800;color:#166534">✓ المعتمد مطابق للسوق</div>';
+      else if (adm) box = '<button type="button" data-eurusd-adopt="' + mk.rate + '" style="all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;margin-top:8px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:800;color:#9a3412">🔔 سعر مقترح ' + sug.toFixed(2) + '$ بانتظار قرارك' + (cur ? ' (' + (diff > 0 ? 'السوق طلع' : 'السوق نزل') + ')' : '') + ' — اضغط للاعتماد</button>';
+    }
+    var foot = '<div style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid #f1f5f9;padding-top:8px"><div data-eurusd-at style="flex:1;min-width:140px;' + DIM + '">' + (has ? 'آخر تحديث: ' + esc(when(m.at) || '—') + (m.by ? ' · ' + esc(String(m.by).split(' (')[0].slice(0, 24)) : '') : 'ما انكتب سعر بعد') + '</div>' +
+      (adm ? '<button type="button" data-eurusd-set style="all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #e5e7eb;border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:900;color:#0f1219;box-shadow:0 1px 3px rgba(0,0,0,.05)">✏️ حدّث السعر</button>' : '') + '</div>';
+    return '<div data-eurusd style="box-sizing:border-box;background:#fff;border:1.5px solid #e5e7eb;border-radius:16px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)">' +
+      '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:150px"><div style="' + T + '">💶 سعر الدولار مقابل اليورو' + (compact ? '' : ' · المعتمد يدوي') + '</div>' + big + '</div>' + mkt + '</div>' + box + foot + '</div>';
   }
   function mount(el) {
     if (!el) return;
-    var paint = function (m) { el.innerHTML = card(m, false); };
-    load().then(function (m) { paint(m); market().then(function (mk) { var sl = el.querySelector('[data-eurusd-mktslot]'); if (sl) sl.innerHTML = mkRow(m, mk); }); });
+    var paint = function (m) { el.innerHTML = card(m, MK, false); };
+    load().then(function (m) { paint(m); market().then(function () { paint(mem || m); }); });
     if (el.__eurusd) return; el.__eurusd = 1;
     el.addEventListener('click', function (e) {
       var ad = e.target.closest && e.target.closest('[data-eurusd-adopt]');
-      if (ad) { save(String(ad.getAttribute('data-eurusd-adopt'))).then(function (r) { try { if (typeof g.showToast === 'function') g.showToast(r.system ? 'اعتمدت: 1€ = ' + r.rate.toFixed(2) + '$' : (r.why || 'ما انحفظ'), r.system ? 'ok' : 'err'); } catch (_) {} if (r.system) { paint(mem); market().then(function (mk) { var sl = el.querySelector('[data-eurusd-mktslot]'); if (sl) sl.innerHTML = mkRow(mem, mk); }); try { document.dispatchEvent(new CustomEvent('gmt-eurusd-changed', { detail: mem })); } catch (_) {} } }); return; }
+      if (ad) { save(String(ad.getAttribute('data-eurusd-adopt'))).then(function (r) { try { if (typeof g.showToast === 'function') g.showToast(r.system ? 'اعتمدت: 1€ = ' + r.rate.toFixed(2) + '$' : (r.why || 'ما انحفظ'), r.system ? 'ok' : 'err'); } catch (_) {} if (r.system) { paint(mem); try { document.dispatchEvent(new CustomEvent('gmt-eurusd-changed', { detail: mem })); } catch (_) {} } }); return; }
       var b = e.target.closest && e.target.closest('[data-eurusd-set]'); if (!b) return;
       var A = g.GMTAsk || { prompt: function (m) { return Promise.resolve(g.prompt(m)); } };
       Promise.resolve(A.prompt('كم دولار = 1 يورو؟ مثلاً 1.17 — بيتجبر للأعلى لأقرب 5 سنت', { title: 'سعر الدولار مقابل اليورو', value: mem && mem.raw ? String(mem.raw) : '', inputType: 'text', dir: 'ltr' })).then(function (v) {
