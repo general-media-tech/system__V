@@ -136,7 +136,11 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   await pg.click('[data-eu-x]'); await pg.click('#btn-eu-parcels'); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
   ok(await pg.evaluate(() => { const g = document.querySelector('[data-eu-group]'); return !!g && g.getAttribute('data-eu-group') === 'act' && !!g.querySelector('[data-eu-card="pk-1"]') && !!document.querySelector('[data-eu-group="way"]'); }), '(B1518) المجموعات: «لازم تتصرّف» فوق (نقطة الاستلام) ثمّ «بالطريق»');
   ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card="pk-1"]'), b = c.querySelector('[data-eu-pickup]'); return !!b && /روح استلمه قبل/.test(b.innerText) && /باقي [78] أيام/.test(b.innerText) && /Kiosk Mitte/.test(b.innerText) && /maps/.test(b.querySelector('[data-eu-map]').href) && !!c.querySelector('[data-eu-got]') && !!c.querySelector('[data-eu-steps]'); }), '(B1518) صندوق الاستلام: المحلّ + آخر يوم + خريطة + «استلمتها» + شريط المراحل');
-  ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card="pk-1"]').innerText; return !/B1470|seq/.test(c) && !/تلقائي: جاهزة/.test(c) && /من البائع/.test(c); }), '(B1518) بلا مراجع داخلية (seq) ولا تكرار «تلقائي:»');
+  ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card="pk-1"]').innerText; return !/B1470|seq/.test(c) && !/تلقائي: جاهزة/.test(c); }), '(B1518) بلا مراجع داخلية (seq) ولا تكرار «تلقائي:»');
+  /* (PUR-F37) الملاحظة الطويلة صارت تحت «المزيد» (كتابة أقلّ بالكرت) */
+  await pg.click('[data-eu-card="pk-1"] [data-eu-more]'); await sleep(200);
+  ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card="pk-1"]').innerText; return /من البائع/.test(c) && !/B1470|seq/.test(c); }), '(PUR-F37) الملاحظة بتظهر تحت «المزيد» ومن غير مراجع داخلية');
+  await pg.click('[data-eu-card="pk-1"] [data-eu-more]'); await sleep(150);
   ok(await pg.evaluate(() => /1\s*\S*\s*لازم تتصرّف/.test(document.querySelector('[data-eu-sum]').innerText) && /المفتوح ≈/.test(document.querySelector('[data-eu-sum]').innerText)), '(B1518) الملخّص: لازم تتصرّف + المفتوح بالدولار');
   await pg.click('[data-eu-card="pk-1"] [data-eu-more]'); await sleep(150); await pg.click('[data-eu-card="pk-1"] [data-eu-hist-btn]'); await sleep(150);
   ok(await pg.evaluate(() => { const p = document.querySelector('[data-eu-card="pk-1"] [data-eu-path]'); return !!p && /ناطرك بنقطة الاستلام/.test(p.innerText) && /أخدت الطرد/.test(p.innerText); }), '(B1518) «📜 مسار الطرد» بالعربي');
@@ -151,7 +155,7 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   await pg.evaluate(() => { GMTAsk.prompt = async () => '1.2'; });   /* (B1541) GMTAsk.prompt بدل prompt الأصلي */
   await pg.click('[data-eu-rate="981"]'); await sleep(600);
   d = await H.call('/__dump', undefined, 'GET');
-  ok(Number((d.import_log || []).find(x => x.id === 981).eur_rate) === 1.2 && await pg.evaluate(() => /1€ = 1\.2\$/.test(document.querySelector('[data-eu-rate="981"]').textContent) && [...document.querySelectorAll('[data-eu-usd]')].some(e => /1€ = 1\.2\$/.test(e.textContent))), '(B1492) السعر انحفظ بالفاتورة + البطاقات بالدولار على 1.2');
+  ok(Number((d.import_log || []).find(x => x.id === 981).eur_rate) === 1.2 && await pg.evaluate(() => /1€ = 1\.2\$/.test(document.querySelector('[data-eu-rate="981"]').textContent) && [...document.querySelectorAll('[data-eu-usd]')].some(e => /1€ = 1\.2\$/.test(e.getAttribute('title') || ''))), '(B1492) السعر انحفظ بالفاتورة + البطاقات بالدولار على 1.2');
   /* (B1541) «سلّمتها الشركة» ≠ «وصلتني» · التأكيد للأدمن بس · الحفظ المشروط · بلا سعر صرف افتراضي */
   await H.call('/rest/v1/gmt_eu_parcels', [{ id: 'dl-1', title: 'طرد سلّمته الشركة', status: 'delivered', carrier: 'dhl', tracking: '00340434161094049999', eur_price: 20, eur_total: 20, created_at: '2026-12-05T00:00:00Z', updated_at: '2026-12-05T00:00:00Z', auto_code: 'Delivered', auto_status: 'انسلّمت' },
     { id: 'nr-1', title: 'قطعة فاتورتها بلا سعر', status: 'transit', carrier: 'dhl', eur_price: 30, eur_total: 30, invoice_id: 983, created_at: '2026-12-05T00:00:00Z' }]);
