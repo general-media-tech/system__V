@@ -56,9 +56,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const t3 = await tot(), cash = await pg.inputValue('#in-cash-payment');
   ok(Math.abs(t3 - t0 - 10) < 0.01 && Math.abs(Number(cash) - t0) < 0.01, 'الزيادة المدفوعة بتزيد المجموع ١٠$ و«لسّا ما دفعتها» ⇐ المدفوع ضلّ ' + cash + ' (المتبقّي ١٠$)');
 
+  /* (SH-D05d) المحوّل: نفس المخزن عبر المكوّن الموحّد — الزيادة ظاهرة بقائمته */
+  const uc0 = await pg.evaluate(() => (window.GMTUndoCore ? GMTUndoCore.list('poextra').undo.map(x => x.label) : null));
+  ok(Array.isArray(uc0) && uc0.length >= 1 && /زيادة/.test(uc0[0]), 'poextra: الزيادة بقائمة GMTUndoCore: ' + JSON.stringify(uc0));
   /* ↩️ تراجع */
   await pg.click('[data-xr-undo]'); await sleep(250);
   ok(Math.abs((await tot()) - t0) < 0.01 && (await pg.inputValue('#in-cash-payment')) === '', 'تراجع عن آخر زيادة ⇐ رجع المجموع وخانة المدفوع متل ما كانوا');
+  const uc1 = await pg.evaluate(() => GMTUndoCore.list('poextra').undo.length);
+  ok(uc1 === uc0.length - 1, 'poextra: بعد التراجع الخطوة طلعت من قائمة المكوّن (' + uc0.length + ' ⇒ ' + uc1 + ')');
 
   /* 💾 الحفظ العادي ⇐ eur ما بيضيع (كان بيضيع بأيّ تعديل لفاتورة أوروبا) + extra محفوظ */
   await pg.evaluate(async () => { window.GMTAsk && (GMTAsk.confirm = async () => true); try { await saveShipment(); } catch (e) {} }); await sleep(2500);

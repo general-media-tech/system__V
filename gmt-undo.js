@@ -30,7 +30,7 @@
     if (!e) return { ok: false, reason: 'empty' };
     if (typeof e[dir] !== 'function') return { ok: false, reason: 'no_fn' };
     if (!(await confirmRisky(e))) return { ok: false, reason: 'cancel' };
-    try { await e[dir](); } catch (er) { say('ما قدرت أرجّع: ' + (er && er.message || er)); return { ok: false, reason: 'fail', error: String(er && er.message || er) }; }
+    try { await e[dir](); } catch (er) { if (typeof e.onFail === 'function') { try { e.onFail(er); } catch (_) {} } else say('ما قدرت أرجّع: ' + (er && er.message || er)); return { ok: false, reason: 'fail', error: String(er && er.message || er) }; }
     from.pop(); to.push(e); persist(scope);
     return { ok: true, label: e.label };
   }
@@ -82,16 +82,21 @@ var _gmtM_SH_D04j_15 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-
     var s = st(scope), i = s.undo.indexOf(entry);
     if (i < 0) return { ok: false, reason: 'gone' };
     if (i === s.undo.length - 1) return run(scope, 'undo');
-    try { await entry.undo(); } catch (er) { say('ما قدرت أرجّع: ' + (er && er.message || er)); return { ok: false, reason: 'fail' }; }
+    try { await entry.undo(); } catch (er) { if (typeof entry.onFail === 'function') { try { entry.onFail(er); } catch (_) {} } else say('ما قدرت أرجّع: ' + (er && er.message || er)); return { ok: false, reason: 'fail' }; }
     s.undo.splice(i, 1); persist(scope); return { ok: true, label: entry.label };
   }
-  async function act(scope, e, o) {
+  /* offer: العملية **انعملت أصلاً** بكود المستدعي — بنسجّل تراجعها بس (+ شريط ١٠ث إلا لو bar:false والمستدعي عنده واجهته).
+     e: { label, undo, redo?, onFail?(err) } · o: { seconds, bar, say } — بيرجّع الـentry (لـundoEntry) */
+  function offer(scope, e, o) {
     o = o || {}; var sec = o.seconds || 10;
-    await e.run();
-    var s = st(scope), entry = { label: e.label || 'عملية', undo: e.undo, redo: e.redo, risky: false, at: Date.now() };
+    var s = st(scope), entry = { label: e.label || 'عملية', undo: e.undo, redo: e.redo, onFail: e.onFail, risky: false, at: Date.now() };
     s.undo.push(entry); if (s.undo.length > MAX) s.undo.shift(); s.redo.length = 0; persist(scope);
     if (o.bar !== false) showBar(entry.label, sec, function () { return undoEntry(scope, entry); });
     return entry;
   }
-  g.GMTUndoCore = { register: register, attach: attach, act: act, hideBar: hideBar, undo: function (sc) { return run(sc, 'undo'); }, redo: function (sc) { return run(sc, 'redo'); }, list: list, clear: clear, panel: panel, bindKeys: bindKeys, MAX: MAX };
+  async function act(scope, e, o) {
+    await e.run();   /* يرمي عند الفشل ⇒ ما بيتسجّل */
+    return offer(scope, e, o);
+  }
+  g.GMTUndoCore = { register: register, attach: attach, act: act, offer: offer, undoEntry: undoEntry, hideBar: hideBar, undo: function (sc) { return run(sc, 'undo'); }, redo: function (sc) { return run(sc, 'redo'); }, list: list, clear: clear, panel: panel, bindKeys: bindKeys, MAX: MAX };
 })(window);
