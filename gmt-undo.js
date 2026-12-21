@@ -13,7 +13,7 @@
   var MAX = 15, S = {}, EXT = {};   /* scope → { undo:[…], redo:[…] } · EXT: محوّلات المخازن الخارجية */
   function st(sc) { sc = sc || 'default'; return S[sc] || (S[sc] = { undo: [], redo: [] }); }
   function persist(sc) { try { localStorage.setItem('gmt_undo_' + sc + '_v1', JSON.stringify(st(sc).undo.map(function (e) { return { label: e.label, at: e.at }; }))); } catch (_) {} }
-  function say(m) { try { if (g.GMTUI && g.GMTUI.toast) g.GMTUI.toast(m); else if (g.GMTAsk && g.GMTAsk.alert) g.GMTAsk.alert(m); } catch (_) {} }
+  function say(m) { try { if (g.GMTUI && g.GMTUI.toast) g.GMTUI.toast(m); else if (typeof g.showToast === 'function') g.showToast(m, 'ok'); else if (g.GMTAsk && g.GMTAsk.alert) g.GMTAsk.alert(m); } catch (_) {} }
   function register(scope, e) {
     var s = st(scope); e = e || {};
     s.undo.push({ label: e.label || 'عملية', undo: e.undo, redo: e.redo, risky: !!e.risky, summary: e.summary, at: Date.now() });
@@ -60,5 +60,38 @@ var _gmtM_SH_D04j_15 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-
       else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); run(sc, 'redo'); }
     });
   }
-  g.GMTUndoCore = { register: register, attach: attach, undo: function (sc) { return run(sc, 'undo'); }, redo: function (sc) { return run(sc, 'redo'); }, list: list, clear: clear, panel: panel, bindKeys: bindKeys, MAX: MAX };
+  /* ── (ADMIN-F03c · SH-F08) «نفّذ فوراً + ↶ تراجع ١٠ث» بدل نافذة التأكيد للعمليات غير الخطرة والقابلة للعكس ──
+     act(scope, { label, run():Promise, undo():Promise }, { seconds:10 }): يشغّل run **فوراً** (إن فشل ⇒ يرمي والمستدعي بيعالج وما بيتسجّل شي)،
+     بعدها بيسجّل الخطوة بالكومة (Ctrl+Z والقائمة بيشتغلوا بعد انتهاء الشريط) وبيعرض شريط «↶ تراجع (n)» ١٠ث.
+     العمليات المالية/الإبطال/اللي ما بتنعكس بتضلّ تأكيداً (قرار a55) — ما تستعملها هون. */
+  var _bar = null, _barT = null;
+  function hideBar() { if (_barT) { clearInterval(_barT); _barT = null; } if (_bar && _bar.parentNode) _bar.parentNode.removeChild(_bar); _bar = null; }
+  function showBar(label, sec, onUndo) {
+    if (typeof document === 'undefined' || !document.body) return;
+    hideBar();
+    var d = document.createElement('div'); d.setAttribute('role', 'status'); d.setAttribute('data-gmt-undo-bar', '1');
+    d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:100000;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px;background:#111827;color:#fff;border-radius:14px;padding:11px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font:700 13.5px/1.4 Tahoma,sans-serif;direction:rtl';
+    var t = document.createElement('span'); t.style.cssText = 'flex:1;min-width:0;overflow-wrap:anywhere'; t.textContent = '✅ ' + label;
+    var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-u', '1'); b.style.cssText = 'border:0;background:#fff;color:#111827;border-radius:10px;padding:7px 12px;font:800 13px Tahoma,sans-serif;cursor:pointer;white-space:nowrap';
+    var left = sec; b.textContent = '↶ تراجع (' + left + ')';
+    b.onclick = function () { hideBar(); Promise.resolve(onUndo()).then(function (r) { if (r && r.ok) say('↶ تراجعتَ عن: ' + label); }); };
+    d.appendChild(t); d.appendChild(b); document.body.appendChild(d); _bar = d;
+    _barT = setInterval(function () { left--; if (left <= 0) hideBar(); else b.textContent = '↶ تراجع (' + left + ')'; }, 1000);
+  }
+  async function undoEntry(scope, entry) {
+    var s = st(scope), i = s.undo.indexOf(entry);
+    if (i < 0) return { ok: false, reason: 'gone' };
+    if (i === s.undo.length - 1) return run(scope, 'undo');
+    try { await entry.undo(); } catch (er) { say('ما قدرت أرجّع: ' + (er && er.message || er)); return { ok: false, reason: 'fail' }; }
+    s.undo.splice(i, 1); persist(scope); return { ok: true, label: entry.label };
+  }
+  async function act(scope, e, o) {
+    o = o || {}; var sec = o.seconds || 10;
+    await e.run();
+    var s = st(scope), entry = { label: e.label || 'عملية', undo: e.undo, redo: e.redo, risky: false, at: Date.now() };
+    s.undo.push(entry); if (s.undo.length > MAX) s.undo.shift(); s.redo.length = 0; persist(scope);
+    if (o.bar !== false) showBar(entry.label, sec, function () { return undoEntry(scope, entry); });
+    return entry;
+  }
+  g.GMTUndoCore = { register: register, attach: attach, act: act, hideBar: hideBar, undo: function (sc) { return run(sc, 'undo'); }, redo: function (sc) { return run(sc, 'redo'); }, list: list, clear: clear, panel: panel, bindKeys: bindKeys, MAX: MAX };
 })(window);
