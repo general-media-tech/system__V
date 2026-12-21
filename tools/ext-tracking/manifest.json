@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "GMT — تتبّع الشحنات الحيّ",
+  "version": "1.0.0",
+  "description": "يجلب حالة الشحنات من 4tracking عبر متصفّحك أنت ويعرضها داخل نظام GMT. لا يخزّن مفاتيح ولا يرسل شيئاً لأيّ خادم آخر.",
+  "host_permissions": ["https://www.4tracking.net/*", "https://general-media-tech.github.io/system__V/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://www.4tracking.net/*"], "js": ["track.js"], "run_at": "document_idle" },
+    { "matches": ["https://general-media-tech.github.io/system__V/*"], "js": ["bridge.js"], "run_at": "document_start" }
+  ]
+}
