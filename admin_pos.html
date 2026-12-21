@@ -554,7 +554,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-carrierstmt.js?v=20261205a41" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261202b59"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261205a30"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
-  <script src="gmt-staff.js?v=20261215b302"></script>
+  <script src="gmt-staff.js?v=20261215b303"></script>
   <script src="gmt-podocs.js?v=20261212a97b"></script><!-- (POS-S01f) إيصال «📤 بعت للإدارة» من التخزين الخاصّ -->
   <script src="gmt-custledger.js?v=20261220a1"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
@@ -7497,6 +7497,21 @@ function renderAccounting() {
         <table style="width:100%;border-collapse:collapse;font-size:11.5px"><tr style="color:#64748b;font-weight:800"><td>الشهر</td><td>من جيبه</td><td>سحب</td><td>الصافي</td><td>غير موثَّق</td></tr>
           ${OA.months.slice(0, 12).map(m => `<tr style="border-top:1px solid #f1f5f9"><td dir="ltr">${m.ym}</td><td dir="ltr">${_m(m.funded)}</td><td dir="ltr">${_m(m.drawings)}</td><td dir="ltr" style="font-weight:900">${_m(m.net)}</td><td dir="ltr">${_m(m.unknown)}</td></tr>`).join('')}
         </table>
+        ${(() => { const G = GMTLedger.ownerGrowth ? GMTLedger.ownerGrowth(_lctx) : null; if (!G || !G.months.length) return '';
+          /* (ACC-D01 م٢ · جواب المالك 19 ك١) ما بيدفعه من جيبه = مستحقّ له، وسحوباته الشخصية من أموال الشركة بتتقاصّ منه */
+          const T = G.total, bal = T.ownerBalance;
+          return `<div data-owner-growth style="margin-top:12px;border-top:1px dashed #cbd5e1;padding-top:10px">
+            <div style="font-size:12px;font-weight:900;color:#0f172a">📈 النموّ والمستحقّ (ما دفعته من جيبك = مستحقّ لك · سحوباتك الشخصية بتنقص منه)</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+              ${[['إيداعات (رأس مال)', T.deposits, '#15803d'], ['دفعته من جيبك', T.paidPurchases + T.paidSubs + T.paidOps, '#0369a1'], ['سحوباتك الشخصية', T.drawings, '#b91c1c'], ['تسوية مستحقّات', T.settlements, '#7c3aed'], ['صافي الضخّ', T.netInjected, '#0f172a']]
+                .map(([k, v, c]) => `<div style="flex:1;min-width:110px;background:#f8fafc;border-radius:10px;padding:7px 9px"><div style="font-size:10.5px;font-weight:800;color:#64748b">${k}</div><div style="font-size:15px;font-weight:900;color:${c}" dir="ltr">${_m(v)}</div></div>`).join('')}
+            </div>
+            <div data-owner-balance style="background:${bal >= 0 ? '#ecfdf5' : '#fef2f2'};border-radius:10px;padding:8px 10px;font-size:12px;font-weight:900;color:${bal >= 0 ? '#047857' : '#b91c1c'}">${bal >= 0 ? '💰 المستحقّ لك على الشركة: <span dir="ltr">' + _m(bal) + '</span>' : '⚠️ سحبت أكتر من مستحقّك بـ <span dir="ltr">' + _m(-bal) + '</span> — الفرق من رأس مالك'}</div>
+            <table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px"><tr style="color:#64748b;font-weight:800"><td>الشهر</td><td>إيداع</td><td>من جيبك</td><td>سحب</td><td>تسوية</td><td>صافي الضخّ</td><td>رصيدك</td></tr>
+              ${G.months.slice(0, 12).map(m => `<tr style="border-top:1px solid #f1f5f9"><td dir="ltr">${m.ym}</td><td dir="ltr">${_m(m.deposits)}</td><td dir="ltr">${_m(m.paidPurchases + m.paidSubs + m.paidOps)}</td><td dir="ltr">${_m(m.drawings)}</td><td dir="ltr">${_m(m.settlements)}</td><td dir="ltr" style="font-weight:900">${_m(m.netInjected)}</td><td dir="ltr">${_m(m.ownerBalance)}</td></tr>`).join('')}
+            </table>
+            <div style="font-size:10.5px;color:#64748b;margin-top:4px;line-height:1.7">الاشتراكات (انستغرام · Claude …) والمصاريف المدفوعة من جيبك محسوبة هون حتى لو ما إلها فاتورة شراء · تسوية المستحقّات = لمّا ترجّع الشركة لك مبلغاً دفعته قبل.</div>
+          </div>`; })()}
         <div style="font-size:10.5px;color:#64748b;margin-top:6px;line-height:1.7">النموّ الحقيقي = ربح الشغل بلا ما يدخل فيه ضخّ المالك · الإيداعات والسحوبات المفصّلة والودائع والجمعية بالمراحل الجاية (F3–F4).</div>
       </div>`; })()}
 
@@ -8142,7 +8157,7 @@ renderOffers = function(){
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b302"></script>
+<script src="gmt-whatsnew.js?v=20261215b303"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
