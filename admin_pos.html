@@ -532,6 +532,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-longpress.js?v=20261004" defer></script>
   <script src="gmt-ask.js?v=20261220a2" defer></script>
+  <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-stock.js?v=20261212a102" defer></script>
   <script src="gmt-reconcile.js?v=20261212a97" defer></script><!-- (TASK-A0574) مراجعة جرود نقاط البيع -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
@@ -6054,12 +6055,14 @@ async function openPackageEditor(id) {
 window.openPackageEditor = openPackageEditor;
 
 async function deleteOffer(id) {
-  if (!await GMTAsk.confirm('حذف هذا العرض؟')) return;
   try {
-    await sb('DELETE', `/rest/v1/gmt_offers?id=eq.${id}`, null, { Prefer: 'return=minimal' });
-    showToast('✅ تم حذف العرض', 'ok');
-    renderOffers();
-  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
+    const rows = await sb('GET', `/rest/v1/gmt_offers?id=eq.${id}&select=*`), row = Array.isArray(rows) ? rows[0] : null;
+    if (!row) { showToast('العرض غير موجود', 'err'); return; }
+    await _adminAct('حذف العرض «' + (row.name || '') + '»', {
+      run: async () => { await sb('DELETE', `/rest/v1/gmt_offers?id=eq.${id}`, null, { Prefer: 'return=minimal' }); renderOffers(); },
+      undo: async () => { await sb('POST', '/rest/v1/gmt_offers', row, { Prefer: 'return=minimal' }); renderOffers(); }
+    }, 'حذف هذا العرض؟');
+  } catch (e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 async function copyOfferText(id) {
@@ -6600,12 +6603,23 @@ async function saveCampaignCode() {
     showToast('✅ انعمل الكود ' + code, 'ok'); openCampaignCodes();
   } catch (e) { if (btn) { btn.disabled = false; btn.textContent = '💾 إنشاء الكود'; } showToast('⛔ ما انحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
+/* (ADMIN-F03c) تشغيل/إيقاف كود الحملة: التشغيل فوري كما كان؛ الإيقاف صار «فوراً + ↶ تراجع ١٠ث» بدل نافذة التأكيد (قابل للعكس: فيك ترجّعه) */
+async function _adminAct(label, spec, confirmMsg, confirmOpts) {
+  if (window.GMTUndoCore && GMTUndoCore.act) { await GMTUndoCore.act('admin', Object.assign({ label: label }, spec)); return true; }
+  if (!(await GMTAsk.confirm(confirmMsg, confirmOpts))) return false;   /* بلا المكوّن ⇒ السلوك القديم بالتأكيد */
+  await spec.run(); return true;
+}
+document.addEventListener('DOMContentLoaded', function () { try { if (window.GMTUndoCore) GMTUndoCore.bindKeys(function () { return 'admin'; }); } catch (_) {} });   /* Ctrl/⌘+Z خارج حقول الإدخال ⇒ آخر عملية أدمن قابلة للتراجع */
 async function toggleCampaignCode(code, on) {
-  if (!on && !(await GMTAsk.confirm('توقيف الكود ' + code + '؟ الزبائن ما عاد بيقدروا يستعملوه (فيك ترجّعه).', { title: 'إيقاف كود الحملة', okText: 'أوقفه' }))) return;
+  const setActive = async (v) => {
+    await sb('PATCH', '/rest/v1/gmt_campaign_codes?code=eq.' + encodeURIComponent(code), { active: !!v, updated_at: new Date().toISOString() });
+    try { await GMTAudit?.log?.({ action: v ? 'campaign_code_on' : 'campaign_code_off', entity: 'gmt_campaign_codes', entityId: code, reason: v ? 'تشغيل كود الحملة' : 'إيقاف كود الحملة' }); } catch (_) {}
+    openCampaignCodes();
+  };
   try {
-    await sb('PATCH', '/rest/v1/gmt_campaign_codes?code=eq.' + encodeURIComponent(code), { active: !!on, updated_at: new Date().toISOString() });
-    try { await GMTAudit?.log?.({ action: on ? 'campaign_code_on' : 'campaign_code_off', entity: 'gmt_campaign_codes', entityId: code, reason: on ? 'تشغيل كود الحملة' : 'إيقاف كود الحملة' }); } catch (_) {}
-    showToast(on ? '▶️ الكود رجع شغّال' : '⏸️ الكود موقوف', 'ok'); openCampaignCodes();
+    if (on) { await setActive(true); showToast('▶️ الكود رجع شغّال', 'ok'); return; }
+    await _adminAct('إيقاف الكود ' + code, { run: () => setActive(false), undo: () => setActive(true) },
+      'توقيف الكود ' + code + '؟ الزبائن ما عاد بيقدروا يستعملوه (فيك ترجّعه).', { title: 'إيقاف كود الحملة' });
   } catch (e) { showToast('⛔ ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
@@ -6712,21 +6726,24 @@ function copyCouponCode(code) {
 }
 
 async function markCouponUsed(id) {
-  if (!await GMTAsk.confirm('تعليم هذا الكوبون كمستخدَم؟')) return;
   try {
-    await sb('PATCH', `/rest/v1/gmt_coupons?id=eq.${id}`, { is_used: true, used_at: new Date().toISOString() }, { Prefer: 'return=minimal' });
-    showToast('✅ تم تعليم الكوبون كمستخدَم', 'ok');
-    renderCoupons();
-  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
+    await _adminAct('تعليم كوبون كمستخدَم', {
+      run: async () => { await sb('PATCH', `/rest/v1/gmt_coupons?id=eq.${id}`, { is_used: true, used_at: new Date().toISOString() }, { Prefer: 'return=minimal' }); renderCoupons(); },
+      undo: async () => { await sb('PATCH', `/rest/v1/gmt_coupons?id=eq.${id}`, { is_used: false, used_at: null }, { Prefer: 'return=minimal' }); renderCoupons(); }
+    }, 'تعليم هذا الكوبون كمستخدَم؟');
+  } catch (e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 async function deleteCoupon(id) {
-  if (!await GMTAsk.confirm('حذف هذا الكوبون؟')) return;
   try {
-    await sb('DELETE', `/rest/v1/gmt_coupons?id=eq.${id}`, null, { Prefer: 'return=minimal' });
-    showToast('✅ تم حذف الكوبون', 'ok');
-    renderCoupons();
-  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
+    /* لقطة الصفّ قبل الحذف ⇐ التراجع بيعيد إدراجه كما كان */
+    const rows = await sb('GET', `/rest/v1/gmt_coupons?id=eq.${id}&select=*`), row = Array.isArray(rows) ? rows[0] : null;
+    if (!row) { showToast('الكوبون غير موجود', 'err'); return; }
+    await _adminAct('حذف كوبون ' + (row.code || ''), {
+      run: async () => { await sb('DELETE', `/rest/v1/gmt_coupons?id=eq.${id}`, null, { Prefer: 'return=minimal' }); renderCoupons(); },
+      undo: async () => { await sb('POST', '/rest/v1/gmt_coupons', row, { Prefer: 'return=minimal' }); renderCoupons(); }
+    }, 'حذف هذا الكوبون؟');
+  } catch (e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 // ══════════════════════════════════════════
