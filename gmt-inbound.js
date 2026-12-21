@@ -1098,9 +1098,13 @@ var _gmtM_SH_D04i_10 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-
     var entityName = kind === 'po' ? (x.inv_number || '') : kind === 'trf' ? (x.transfer_number || '') : (x.sender_name || '');
     var branch = kind === 'trf' ? brName(x.to_branch, x.to_branch_name) : brName(x.dest_branch);
     try { if (typeof copyToClipboard === 'function') copyToClipboard(txt); } catch (_) {}
-    try { g.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); } catch (_) {}
+    /* (المالك seq 2126–2127 «الارقام انساها وحط واحد فقط حاليا… اي (رقم المتجر)») رقم واتساب واحد لكلّ الفروع هلّق = رقم المتجر (GMT_STORE_WHATSAPP)؛
+       رقم لكلّ فرع لاحقاً: g.GMT_BRANCH_WA = { haleb: '9639…', homs: '…' } — ما بيلزم تعديل بغير هالسطر */
+    var bkey = kind === 'trf' ? x.to_branch : x.dest_branch;
+    var bwa = String(((g.GMT_BRANCH_WA || {})[bkey]) || g.GMT_STORE_WHATSAPP || '').replace(/\D/g, '');
+    try { g.open('https://wa.me/' + bwa + '?text=' + encodeURIComponent(txt), '_blank'); } catch (_) {}
     try { g.GMTAudit && GMTAudit.log({ action: 'order_contact', entity: entity, entityId: String(id), entityName: entityName, field: 'branch', newValue: 'الفرع ' + branch, reason: txt.slice(0, 300), sovereign: false }); } catch (_) {}
-    try { showToast('📋 الرسالة منسوخة — اختار محادثة الفرع بواتساب', 'ok'); } catch (_) {}
+    try { showToast(bwa ? '📋 الرسالة منسوخة وانفتحت محادثة واتساب — الرسالة جاهزة' : '📋 الرسالة منسوخة — اختار محادثة الفرع بواتساب', 'ok'); } catch (_) {}
     return txt;
   }
   async function contactLog(kind, id) {

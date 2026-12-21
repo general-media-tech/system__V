@@ -7,5 +7,6 @@ yes(po.startsWith('مرحبا، في شحنة جاية لعندكم بالفرع
 const trf=ctx.fn('trf',{to_branch:'daraa',from_branch:'haleb',transfer_number:'TR-2',shipment:{shipping_company:'بابل',tracking_number:'B2'},live:{stage:'road'}});yes(trf.includes('🔁 نقل: TR-2 · من haleb'),'تفصيل النقل وفروعه');yes(trf.includes('🕓 لسّا بالطريق — بلّغونا لمّا توصل'),'مرحلة الطريق');
 const free=ctx.fn('free',{dest_branch:'homs',sender_name:'مرسل',shipping_company:'سات',tracking_number:'S3'});yes(free.includes('👤 من: مرسل'),'تفصيل الشحنة الحرّة');
 yes(/copyToClipboard\(txt\)/.test(s)&&/g\.open\('https:\/\/wa\.me\/.+encodeURIComponent\(txt\)/.test(s),'الرسالة تنسخ وتفتح واتساب برابط نصّي');yes(/field: 'branch'/.test(s)&&/reason: txt\.slice\(0, 300\)/.test(s),'سجل audit يحمل الفرع ونص الرسالة');
+yes(/GMT_BRANCH_WA/.test(s)&&/g\.GMT_STORE_WHATSAPP/.test(s)&&/g\.open\('https:\/\/wa\.me\/' \+ bwa/.test(s),'(seq 2127) محادثة مباشرة برقم واتساب المتجر لكلّ الفروع هلّق + GMT_BRANCH_WA لرقم كلّ فرع لاحقاً');
 for(const attr of ['data-inbound-branch','data-trf-branch','data-free-branch'])yes(s.includes(attr),'زرّ '+attr+' موجود');
 console.log(`ALL PASS (${n})`);
