@@ -87,7 +87,17 @@
   }
   async function feed() { var s = await currentSub(); if (!s) return { ok: false, items: [] }; return call({ action: 'feed', endpoint: s.endpoint, auth: s.auth }); }
   function ago(iso) { try { var m = Math.round((Date.now() - new Date(iso).getTime()) / 60000); return m < 1 ? 'الآن' : m < 60 ? 'قبل ' + m + ' د' : m < 1440 ? 'قبل ' + Math.round(m / 60) + ' س' : 'قبل ' + Math.round(m / 1440) + ' يوم'; } catch (_) { return ''; } }
-  async function test() { var s = await currentSub(); if (!s) return { ok: false, msg: 'الجهاز غير مشترك' }; return call({ action: 'test', endpoint: s.endpoint, auth: s.auth }); }
+  /* (seq 2240) الخادم يسمح بـ٣ إشعارات تجربة بالساعة لكلّ جهاز ويردّ 429 — والـ429 كانت تنسجّل «خطأ حرج» وتتكرّر بتقرير الساعة.
+     نفس الحدّ هنا على الجهاز ⇒ ما بنوصل للخادم أصلاً، وبنقول للمستخدم متى يجرّب من جديد. */
+  var TEST_LS = 'gmt_push_test_ts', TEST_MAX = 3, TEST_WIN = 3600000;
+  function testTimes() { var t = Date.now(), a = []; try { a = JSON.parse(lsGet(TEST_LS, '[]')) || []; } catch (_) {} return a.filter(function (x) { return t - x < TEST_WIN; }); }
+  async function test() {
+    var s = await currentSub(); if (!s) return { ok: false, msg: 'الجهاز غير مشترك' };
+    var a = testTimes();
+    if (a.length >= TEST_MAX) { var mins = Math.max(1, Math.ceil((a[0] + TEST_WIN - Date.now()) / 60000)); return { ok: false, limited: true, msg: 'وصلت حدّ إشعارات التجربة (٣ بالساعة) — جرّب بعد ' + mins + ' دقيقة' }; }
+    a.push(Date.now()); lsSet(TEST_LS, JSON.stringify(a));
+    return call({ action: 'test', endpoint: s.endpoint, auth: s.auth });
+  }
   /* مزامنة أسبوعيّة (أو عند تغيّر الحساب/الفرع) — تُبقي last_seen_at وتنقل الاشتراك للمستخدم الجديد */
   async function resync() {
     if (PUBLIC || !supported() || lsGet('gmt_push_on', '') !== '1') return;
