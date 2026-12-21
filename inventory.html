@@ -2324,6 +2324,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-sound.js?v=20261124b3" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-ask.js?v=20261220a2" defer></script>
+  <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-oplog.js?v=20261215b142" defer></script>
   <script src="gmt-stock.js?v=20261212a102" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
@@ -2340,7 +2341,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-enrich-queue.js?v=20261124b3"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b309"></script>
+<script src="gmt-staff.js?v=20261215b310"></script>
 <script src="gmt-prodmoves.js?v=20261212a99"></script>
 <script src="gmt-photoboard.js?v=20261207a60"></script><!-- (INV-D05) لوحة التصوير -->
 <script src="gmt-trust.js?v=20261207a62"></script><!-- (INV-D06 ⑧②) ثقة الرقم + العدّ الدوّار -->
@@ -5605,6 +5606,22 @@ var _gmtM_SH_D04s_8 = GMTModal.open({ bare: true });
   window.gmtInvUndo = undoLast; window.gmtInvUndoPanel = openUndoPanel;
   /* (TASK-B0516) مساحة العمل تمرّر Ctrl+Z لهذه الصفحة — تراجعٌ حقيقيّ (القيم القديمة · المحذوف · فرق الكميّة)؛ لا «إعادة» هنا فلا نعرضها */
   window.GMTUndo = { undo: function () { return undoLast(); }, panel: openUndoPanel };
+  /* (SH-D05c) نفس المخزن عبر المكوّن الموحّد GMTUndoCore (محوّل — المخزن بـlocalStorage والتأكيد والتجميع بـburst بقوا هون): القائمة/المصفوفة من المكوّن، والتنفيذ هو `undoLast` نفسه */
+  function _attachUndoCore() {
+    try {
+      if (!(window.GMTUndoCore && GMTUndoCore.attach)) return;
+      GMTUndoCore.attach('inventory', {
+        undo: async function () { var n0 = rd(LS_U).length; await undoLast(); var n1 = rd(LS_U).length; return n1 < n0 ? { ok: true, msg: '↶ تمّ التراجع' } : { ok: false, msg: n0 ? 'أُلغي أو لم يكتمل' : 'لا خطوة للتراجع عنها' }; },
+        redo: async function () { return { ok: false, msg: 'ما في إعادة بالجرد' }; },
+        list: function () {
+          var u = rd(LS_U), order = [], by = {};
+          u.forEach(function (a) { if (!by[a.burst]) { by[a.burst] = []; order.push(a.burst); } by[a.burst].push(a); });
+          return { undo: order.reverse().map(function (b) { var st = by[b]; return { label: st[0].text + (st.length > 1 ? ' (+' + (st.length - 1) + ')' : ''), at: st[0].at, risky: st.some(function (a) { return a.kind === 'delete' || a.kind === 'stock'; }) }; }), redo: [] };
+        }
+      });
+    } catch (_) {}
+  }
+  if (window.GMTUndoCore) _attachUndoCore(); else document.addEventListener('DOMContentLoaded', _attachUndoCore);   /* gmt-undo.js بـdefer */
   window.gmtOpLogOpen = function () { if (window.GMTOpLog) GMTOpLog.open({ cat: 'stock' }); else showToast('سجل العمليات لم يُحمَّل بعد — أعد المحاولة بعد لحظة', 'warning'); };
   document.addEventListener('DOMContentLoaded', paintUndoBtn);
   document.addEventListener('keydown', function (e) {
@@ -7476,7 +7493,7 @@ function invPhomemo(id) {
   var p = (allProducts || []).find(function (x) { return String(x.id) === String(id); }); if (!p || !p.barcode) return;
   var go = function () { var o = document.getElementById('bc-overlay'); if (o) { if (o._gmtClose) o._gmtClose(); else o.remove(); } GMTPhomemo.open([{ name: p.name || '', barcode: p.barcode, qty: 1 }]); };
   if (window.GMTPhomemo) return go();
-  var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b309'; s.onload = go; s.onerror = function () { showToast('تعذّر تحميل الطابعة', 'error'); }; document.head.appendChild(s);
+  var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b310'; s.onload = go; s.onerror = function () { showToast('تعذّر تحميل الطابعة', 'error'); }; document.head.appendChild(s);
 }
 window.invPhomemo = invPhomemo;
 async function openBarcodeFor(id) {
@@ -17261,7 +17278,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b309"></script>
+<script src="gmt-whatsnew.js?v=20261215b310"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

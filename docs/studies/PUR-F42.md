@@ -31,23 +31,23 @@
 
 ### PUR-F42a
 - العنوان: شارة «🔒 جاهزة للشحن» بقائمة المشتريات وشاشة «شحناتي بأوروبا» (قراءة `sealed_at`)
-- الوضع الحالي: الشارة «🔒 مختومة» موجودة داخل تقرير التجهيز فقط (`purchase.html:5896`)؛ `sealed_at` ما بيظهر بقائمة المشتريات ولا بـ«شحناتي بأوروبا» (grep بـ`orders.html`/`inventory.html` ⇒ صفر؛ `gmt-euparcels.js` ما انفحص بالتفصيل).
+- الوضع الحالي: الشارة «🔒 مختومة» موجودة داخل تقرير التجهيز فقط (`purchase.html:5896`). `sealed_at` ما بيظهر بقائمة المشتريات (`render()` `purchase.html:1660`) ولا بـ«شحناتي بأوروبا»: هاي الشاشة (`gmt-euparcels.js`) بتعرض **قطع/طرود** كلّ وحدة مربوطة بـ**فاتورة تجميع** (`s.invoice_id` ⇐ `import_log` من نوع `germany`) وبتعرضها كحبّة «🧾 رقم الفاتورة» (`gmt-euparcels.js:312`)؛ قائمة الفواتير تجيها من `purchase.html` (`GMTEuParcels.open({ invoices:()=>ships })` `:1334`) و`ships` محمَّلة بـ`select=*` (`:1543`) ⇒ **`sealed_at` موجود أصلاً بالبيانات — بلا تغيير استعلام**.
 - الحجم: ص
 - للجلسة: لا
 - الملفّات: `purchase.html` · `gmt-euparcels.js` · `tests/harness/t_seal_badge.js` (جديد)
 - للقراءة: `tests/harness/t_seal_compile.js` · `tests/harness/t_prep_report.js` · `tests/harness/h.js` · `tests/harness/mock.py` · `orders.html` · `inventory.html`
-- الخطوات: ١) بصفّ الفاتورة بقائمة المشتريات: شارة «🔒 جاهزة للشحن» إذا `sealed_at` ٢) نفس الشارة ببطاقة الفاتورة بـ«شحناتي بأوروبا» (`gmt-euparcels.js`) ٣) `sealed_at` فاضي ⇒ لا شارة (ما تغيّر شي) ٤) الاستعلامات تضيف العمود `sealed_at` فقط.
+- الخطوات: ١) `purchase.html` `render()` (`:1660`): بصفّ الفاتورة بجانب شارة الحالة شارة «🔒 جاهزة للشحن» إذا `s.sealed_at` (ابحث بـ`grep -n "inv_number" purchase.html` داخل `render` عن بناء الصفّ) ٢) `gmt-euparcels.js`: بجانب حبّة «🧾 فاتورة التجميع» (`:312`) أضف «🔒 جاهزة للشحن» إذا `inv.sealed_at` (الفاتورة = العنصر من `inv()` بنفس `invoice_id`) ٣) `sealed_at` فاضي ⇒ لا شارة ٤) ما تعدّل استعلام ولا حفظ.
 - ممنوع: أيّ DDL أو SQL تنفيذي · أيّ كتابة على `gmt_serials` أو `warranties` أو أرقام مالية (كلفة/سعر) · تعديل `sw.js`/`gmt-core.js`/`gmt-config.js` · تفاصيل أمنية/مفاتيح · بيانات زبائن/أرقام حقيقية بالاختبارات (اصطناعية فقط) · تغيير سلوك الختم نفسه · حفظ أيّ شي
 - القبول: `node tests/harness/t_seal_badge.js` ✔ (فاتورة بـ`sealed_at` ⇒ شارة بالقائمتين · بلا ⇒ لا شارة) · `t_seal_compile.js` (٤) و`t_prep_report.js` (١١) ما انكسروا · `syntax.js` (اختبارات المتصفّح: كتابتها شرطك)
 - المزالق: عمود `sealed_at` بقاعدة قديمة ممكن ما يكون ⇒ استعلام بدونه عند الفشل · لا تفتح الفاتورة عند الضغط على الشارة (معلومة فقط).
 ### PUR-F42b
 - العنوان: زرّ «🔒 ختم التجميع» من «شحناتي بأوروبا» بنفس منطق `sealCompile()`
-- الوضع الحالي: `sealCompile()` بـ`purchase.html:5826-5848` (تحذير غير المربوط `:5838` · PATCH `sealed_at/sealed_by` `:5844` · فتح الختم بسبب إجباري `:5829-5836`)؛ زرّه `:1040` داخل الفاتورة فقط.
+- الوضع الحالي: `sealCompile()` (`purchase.html:5826-5848`) **بلا وسائط**: بتشتغل على الفاتورة المفتوحة (`_invOpenRow()` `:1206` ⇐ `window._invOpen`) — وبتفحص تحذير غير المربوط (`:5838`) وPATCH `sealed_at/sealed_by` (`:5844`) وفتح الختم بسبب إجباري (`:5829-5836`)؛ زرّها `:1040` داخل الفاتورة فقط. شاشة «شحناتي بأوروبا» (`gmt-euparcels.js`) ما فيها زرّ ختم ولا بتعرف `sealCompile`.
 - الحجم: ص
 - للجلسة: لا
-- الملفّات: `gmt-euparcels.js` · `purchase.html` · `tests/harness/t_seal_from_parcels.js` (جديد)
+- الملفّات: `purchase.html` · `gmt-euparcels.js` · `tests/harness/t_seal_from_parcels.js` (جديد)
 - للقراءة: `tests/harness/t_seal_compile.js` · `tests/harness/h.js` · `tests/harness/mock.py`
-- الخطوات: ١) من بطاقة الفاتورة بـ«شحناتي بأوروبا»: زرّ «ختم» **يستدعي نفس الدالّة** (لا نسخة ثانية — أخرجها لـ`window.sealCompile` أو مكوّن صغير إن لزم) ٢) نفس التحذيرات والتسجيل ٣) بعد الختم الشارة (F42a) تتحدّث.
+- الخطوات: ١) `purchase.html`: عمّم الدالّة `sealCompile(rowId)` — بلا وسيط بتشتغل **بالضبط كما اليوم** (زرّ `:1040`) وبوسيط بتجيب الصفّ من `ships` بدل `_invOpenRow()` ٢) `openEuParcels` (`:1334`): مرّر `onSeal: id => sealCompile(id)` ٣) `gmt-euparcels.js`: ببطاقة القطعة المربوطة بفاتورة تجميع غير مختومة وغير مرحَّلة (`!inv.transferred && !inv.sealed_at`) زرّ صغير «🔒 ختم» (فقط إذا `o.onSeal`) يستدعي `o.onSeal(invoice_id)` ثمّ يعيد الرسم ٤) **نفس التحذيرات والتسجيل** (الدالّة هي المصدر — لا نسخة تانية) ٥) بعد الختم الشارة (F42a) تتحدّث.
 - ممنوع: أيّ DDL أو SQL تنفيذي · أيّ كتابة على `gmt_serials` أو `warranties` أو أرقام مالية (كلفة/سعر) · تعديل `sw.js`/`gmt-core.js`/`gmt-config.js` · تفاصيل أمنية/مفاتيح · بيانات زبائن/أرقام حقيقية بالاختبارات (اصطناعية فقط) · نسخ منطق الختم بدل استدعائه · قفل تعديل البنود (F42c)
 - القبول: `node tests/harness/t_seal_from_parcels.js` ✔ (ختم من البطاقة ⇒ PATCH بـ`sealed_at/sealed_by` مرّة وحدة · نفس رسالة التحذير لبند غير مربوط) · `t_seal_compile.js` ما انكسر · `syntax.js` (اختبارات المتصفّح: كتابتها شرطك)
 - المزالق: الاعتماد على F42a · الختم بيحتاج صلاحية (نفس شرط الزرّ الأصلي).
