@@ -20,7 +20,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await pg.evaluate(() => { openProductModal('s1'); }); await sleep(400);
     await pg.evaluate(() => productModalAddToCart()); await sleep(400);
     const c1 = await pg.evaluate(() => JSON.parse(localStorage.getItem('gmt_cart') || '[]'));
-    ok(c1.length === 1 && Number(c1[0].price) === 29.99, W + ': المسعّر يدخل السلّة بسعره المعروض (29.99 · TASK-0340): ' + JSON.stringify(c1.map(x => x.price)));
+    ok(c1.length === 1 && Number(c1[0].price) === 30, W + ': المسعّر يدخل السلّة بسعره الكامل 30 (المعروض 29.99 للعرض بس · ACC-D14): ' + JSON.stringify(c1.map(x => x.price)));
     const real = errs.filter(e => !/status of (400|401|404|406|503)|Failed to load resource/.test(e));
     ok(!real.length, W + ': لا أخطاء JS: ' + JSON.stringify(real.slice(0, 2)));
     await browser.close();

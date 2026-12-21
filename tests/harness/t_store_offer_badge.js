@@ -26,7 +26,7 @@ const store = { categories: [{ id: 'c0', name: 'قسم', order: 0 }], banners: [
   ok(!E.badge && !E.old, 'عرضٌ أُرجع سعره ⇒ لا علامة');
   ok(!D.badge && !D.old && /\$49\.99/.test(D.text), 'منتج بلا عرض كما هو (49.99)');
   await pg.evaluate(() => openProductModal('o_1')); await pg.waitForTimeout(1200);
-  ok(await pg.evaluate(() => { const e = document.getElementById('pm-oldprice'); return !!e && e.textContent === '$45.00' && getComputedStyle(e).display !== 'none' && getComputedStyle(e).textDecorationLine.indexOf('line-through') >= 0; }), 'صفحة المنتج: السعر القديم مشطوباً بجانب السعر');
+  ok(await pg.evaluate(() => { const e = document.getElementById('pm-oldprice'); return !!e && e.textContent === '$44.99' && getComputedStyle(e).display !== 'none' && getComputedStyle(e).textDecorationLine.indexOf('line-through') >= 0; }), 'صفحة المنتج: السعر القديم مشطوباً بجانب السعر');
   await pg.evaluate(() => { closeModal('product-modal'); openProductModal('o_4'); }); await pg.waitForTimeout(900);
   ok(await pg.evaluate(() => getComputedStyle(document.getElementById('pm-oldprice')).display === 'none'), 'صفحة منتج بلا عرض: لا سعر مشطوب');
   const real = o.errs.filter(x => !/status of (400|401|404|406|503)|Failed to load resource/.test(x));

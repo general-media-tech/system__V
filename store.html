@@ -1793,18 +1793,26 @@ function storeCur() { try { return (window.GMTFx && GMTFx.disp) ? GMTFx.disp() :
 function storeRate() { return Number(window.GMTFx && GMTFx.rate && GMTFx.rate()) || Number(window.GMT_DEFAULT_RATE) || 140; }
 /* (seq 2105 «الأرقام معكوسة · S.P بدل 60,450 S.P») الصفحة RTL فكان رمز الليرة يطلع يسار الرقم ⇒ نعزل المبلغ LTR فيظهر «60,450 S.P» */
 function LTR(t) { return '\u2066' + t + '\u2069'; }
+/* (seq 2077 + 2131 «حتى بالسوري. طبّقها») قاعدة ٩٩ بالليرة = ناقص ليرة واحدة على سعر القطعة الواحدة (56,000 ⇒ 55,999) — للعرض بس، متل السنت بالدولار:
+   السعر المحفوظ والسلّة والطلب والمجاميع بالسعر الكامل. الدالّة الوحيدة: symS/sypU */
+function symS(n) { n = Number(n) || 0; return n > 1 ? n - 1 : n; }
+function sypBase(v, pid) { v = Number(v) || 0; return (pid && window.GMTFx && GMTFx.sypOf) ? GMTFx.sypOf(v, pid, storeRate()) : Math.round(v * storeRate()); }
+function sypU(v, pid) { return symS(sypBase(v, pid)); }
+function pidOfId(id) { const p = (store.products || []).find(x => String(x.id) === String(id)); return p ? (p.inv_id || p.id) : null; }
 function sm(v, pid) {
   v = Number(v) || 0;
-  if (storeCur() === 'syp') { const n = (pid && window.GMTFx && GMTFx.sypOf) ? GMTFx.sypOf(v, pid, storeRate()) : Math.round(v * storeRate()); return LTR(n.toLocaleString('en-US') + ' S.P'); }
+  if (storeCur() === 'syp') { const n = pid ? sypU(v, pid) : sypBase(v, pid); return LTR(n.toLocaleString('en-US') + ' S.P'); }
   return (pid ? centShow(v) : v).toFixed(2) + ' ' + CONFIG.CURRENCY;
 }
+/* سعر قطعة × كمّية بقاعدة ٩٩ للقطعة الواحدة (دولار: centShow × كمّية · ليرة: (السعر المقرَّب − 1) × كمّية) */
+function smQ(v, qty, pid) { qty = Number(qty) || 1; return storeCur() === 'syp' ? LTR((sypU(v, pid) * qty).toLocaleString('en-US') + ' S.P') : smP(centShow(v) * qty); }
 function smP(v, pid) { return storeCur() === 'syp' ? sm(v, pid) : CONFIG.CURRENCY + (pid ? centShow(v) : (Number(v) || 0)).toFixed(2); }
 /* (ACC-D14 · المالك seq 2077 «نعم تماماً هي فقط عرض») قاعدة السنت (TASK-0339) **للعرض بس** على سعر المنتج الواحد بالدولار —
    السعر المحفوظ والسلّة والطلب والمجاميع بالسعر الحقيقي (101 ⇐ بينعرض 100.99 وبينحسب 101) */
 function centShow(v) { v = Number(v) || 0; return window.GMTPrice ? Number(GMTPrice.charm(v)) || v : v; }
 /* (seq 2082) للوحدات الخارجيّة بالمتجر (قوائمي · الأستوديو · الكوبونات): مبلغ بعملة العرض */
 window.gmtMoney = function (v, pid) { return storeCur() === 'syp' ? sm(v, pid) : null; };   /* بالدولار: كل وحدة بتضلّ على شكلها */
-function smU(v, pid) { return storeCur() === 'syp' ? sm(v, pid) : CONFIG.CURRENCY + centShow(v).toFixed(2); }
+function smU(v, pid) { return storeCur() === 'syp' ? LTR(sypU(v, pid).toLocaleString('en-US') + ' S.P') : CONFIG.CURRENCY + centShow(v).toFixed(2); }
 /* مجموع السلّة بالليرة = مجموع أسعار القطع المجبورة (متل نقطة البيع) */
 function sypCartSub() { return (store.cart || []).reduce((t, i) => t + ((window.GMTFx && GMTFx.sypOf) ? GMTFx.sypOf(parseFloat(i.price || 0), i.inv_id || i.id, storeRate()) : Math.round(parseFloat(i.price || 0) * storeRate())) * (i.qty || 1), 0); }
 function smSub(usd) { return storeCur() === 'syp' ? LTR(sypCartSub().toLocaleString('en-US') + ' S.P') : sm(usd); }
@@ -2967,8 +2975,8 @@ function _renderComplements(prod){
         row.appendChild(b); });
     _pmcBtn();
 }
-function _pmcBtn(){ const b=document.getElementById('pmc-add'); if(!b) return; const sel=(store.products||[]).filter(p=>_pmcSel.has(p.id)); const sum=sel.reduce((t,p)=>t+(storeCur()==='syp'?parseFloat(p.price||0):centShow(parseFloat(p.price||0))),0);
-    b.disabled=!sel.length; b.textContent=sel.length?`أضف المنتج مع ${sel.length} ${sel.length===1?'قطعة':'قطع'} للسلّة (+${smP(sum)})`:'اختر قطعةً لتُضاف مع المنتج'; }
+function _pmcBtn(){ const b=document.getElementById('pmc-add'); if(!b) return; const sel=(store.products||[]).filter(p=>_pmcSel.has(p.id)); const _sy=storeCur()==='syp'; const sum=sel.reduce((t,p)=>t+(_sy?sypU(parseFloat(p.price||0),p.inv_id||p.id):centShow(parseFloat(p.price||0))),0);
+    b.disabled=!sel.length; b.textContent=sel.length?`أضف المنتج مع ${sel.length} ${sel.length===1?'قطعة':'قطع'} للسلّة (+${_sy?LTR(sum.toLocaleString('en-US')+' S.P'):smP(sum)})`:'اختر قطعةً لتُضاف مع المنتج'; }
 function pmCompleteAdd(){
     const sel=(store.products||[]).filter(p=>_pmcSel.has(p.id)); if(!sel.length) return;
     sel.forEach(p=>{ const ex=store.cart.find(i=>i._cartId===p.id); if(ex) ex.qty=(ex.qty||1)+1; else store.cart.push({...p,_cartId:p.id,price:parseFloat(p.price||0),qty:1}); });
@@ -3110,7 +3118,7 @@ function _renderVariants(prod){
             (opt.values||[]).forEach((v,vi)=>{
                 const b=document.createElement('button'); b.className='px-3 py-1.5 text-xs rounded-[8px] border border-gray-200 bg-light text-dark transition-colors';
                 b.textContent= parseFloat(v.price||0)>0 ? `${v.name} — ${smU(parseFloat(v.price||0))}` : v.name;   /* (seq 262) بلا «$0.00» */ if(v.barcode)b.dataset.variantBarcode=v.barcode;   /* (TASK-0318 · المالك seq 497) اسمٌ للسلّة/الطلب غير المعروض: الخيار الأساسي «Canon 700D» يظهر بلا ذكر «بودي» لكنّه يُسجَّل في الطلب «بودي أونلي» */ if(v.cart_name)b.dataset.cartName=v.cart_name;   /* و«selectedPrice» ليُسجَّل الخيار (الاسم/السعر/الباركود) في السلّة والطلب — بدونه كان خيارٌ يؤثّر على السعر يُحتسب ولا يُكتب في الطلب */ b.dataset.selectedPrice=String(v.price||0);
-                b.onclick=function(){ bd.querySelectorAll('button').forEach(x=>{x.classList.remove('border-primary','bg-red-50','text-primary');x.classList.add('border-gray-200','bg-light','text-dark');}); this.classList.remove('border-gray-200','bg-light','text-dark'); this.classList.add('border-primary','bg-red-50','text-primary'); const pe=document.getElementById('product-modal-price'); const up=parseFloat(v.price||0); pe.textContent= up>0 ? `${smP((storeCur()==='syp'?up:centShow(up))*(_pmQty||1))}` : 'السعر عند الطلب'; pe.dataset.selectedPrice=v.price; if(v.image)_applyVariantImage(v.image); _pmVariantInfo(prod, v); };
+                b.onclick=function(){ bd.querySelectorAll('button').forEach(x=>{x.classList.remove('border-primary','bg-red-50','text-primary');x.classList.add('border-gray-200','bg-light','text-dark');}); this.classList.remove('border-gray-200','bg-light','text-dark'); this.classList.add('border-primary','bg-red-50','text-primary'); const pe=document.getElementById('product-modal-price'); const up=parseFloat(v.price||0); pe.textContent= up>0 ? `${smQ(up,(_pmQty||1),pidOfId(_pmId))}` : 'السعر عند الطلب'; pe.dataset.selectedPrice=v.price; if(v.image)_applyVariantImage(v.image); _pmVariantInfo(prod, v); };
                 /* (المالك seq 281) «أوّل ما تُفتح صفحة المنتج بيكون عارض كل شيء متوافق … عند التحديد بتتغيّر» ⇒ الخيار المطلوب (required) لا يُختار تلقائياً
                    (يبقى التوافق كلّه ظاهراً حتى يختار الزبون، ولا يدخل السلّة قبل الاختيار)؛ إلا إن طُلب خيارٌ بعينه في الرابط/البحث */
                 if(_pmWantVariant ? _pmVarMatch(v,_pmWantVariant) : (vi===0&&!opt.required))setTimeout(()=>b.click(),0);
@@ -3333,7 +3341,7 @@ function pmZoomOpen(i){
 
 
 window.productModalSlide=function(dir){ const t=_pmImgs.length; if(!t)return; _pmIdx=(_pmIdx+dir+t)%t; _updatePMSlider(); };
-window.productModalChangeQty=function(dir){ if(!_pmId)return; const prod=store.products.find(p=>String(p.id) === String(_pmId)); const rawStock=prod?.stock!==undefined?parseInt(prod.stock):0; const stock=(rawStock&&rawStock>0)?rawStock:9999; _pmQty=Math.min(Math.max(1,_pmQty+dir),stock); document.getElementById('product-qty-display').textContent=_pmQty; const pe=document.getElementById('product-modal-price'); if(pe){const bp=pe.dataset.selectedPrice?parseFloat(pe.dataset.selectedPrice):parseFloat(pe.dataset.basePrice||0); pe.textContent= bp>0 ? `${smP((storeCur()==='syp'?bp:centShow(bp))*_pmQty)}` : 'السعر عند الطلب';} };
+window.productModalChangeQty=function(dir){ if(!_pmId)return; const prod=store.products.find(p=>String(p.id) === String(_pmId)); const rawStock=prod?.stock!==undefined?parseInt(prod.stock):0; const stock=(rawStock&&rawStock>0)?rawStock:9999; _pmQty=Math.min(Math.max(1,_pmQty+dir),stock); document.getElementById('product-qty-display').textContent=_pmQty; const pe=document.getElementById('product-modal-price'); if(pe){const bp=pe.dataset.selectedPrice?parseFloat(pe.dataset.selectedPrice):parseFloat(pe.dataset.basePrice||0); pe.textContent= bp>0 ? `${smQ(bp,_pmQty,pidOfId(_pmId))}` : 'السعر عند الطلب';} };
 
 function productModalAddToCart(){
     if(!_pmId)return;
@@ -4252,7 +4260,7 @@ function openPackageDetail(id){
         return `<div ${sid ? `onclick="_openPkgItem('${escHtml(sid)}')" role="button"` : ''} class="flex items-center gap-3 py-2.5 border-b border-gray-100" style="${sid ? 'cursor:pointer' : ''}">
             <div class="w-14 h-14 rounded-[12px] bg-light overflow-hidden flex-shrink-0 flex items-center justify-center">${img ? `<img src="${escHtml(img)}" alt="" loading="lazy" class="w-full h-full object-contain">` : '<i class="ph ph-image text-gray-300 text-xl"></i>'}</div>
             <div class="flex-1 min-w-0"><div class="text-[13px] font-medium line-clamp-2" style="line-height:1.45">${escHtml(x.name)}</div>
-                <div class="text-[11.5px] text-gray-500 mt-0.5">${x.price > 0 ? smU(x.price) + (x.qty > 1 ? ' × ' + x.qty + ' = ' + (storeCur() === 'syp' ? _pkgMoney(line) : CONFIG.CURRENCY + (centShow(x.price) * x.qty).toFixed(2)) : '') : 'الكمية ' + x.qty}</div></div>
+                <div class="text-[11.5px] text-gray-500 mt-0.5">${x.price > 0 ? smU(x.price, pidOfId(sid)) + (x.qty > 1 ? ' × ' + x.qty + ' = ' + smQ(x.price, x.qty, pidOfId(sid)) : '') : 'الكمية ' + x.qty}</div></div>
             ${sid ? '<span class="text-[11px] text-primary font-medium flex items-center gap-0.5 flex-shrink-0">صفحته<i class="ph ph-caret-left"></i></span>' : ''}</div>`;
     }).join('');
     document.getElementById('package-content').innerHTML = `
@@ -4356,7 +4364,7 @@ function _gmtIncompleteNote(){
 function paintStoreCur(){ const c = storeCur(); document.querySelectorAll('[data-store-cur]').forEach(b => { const on = b.getAttribute('data-store-cur') === c; b.style.background = on ? (c === 'syp' ? '#D5001C' : '#0f1219') : '#fff'; b.style.color = on ? '#fff' : '#0f1219'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
 document.addEventListener('click', function (e) { const b = e.target.closest && e.target.closest('[data-store-cur]'); if (!b) return; if (window.GMTFx && GMTFx.setDisp) GMTFx.setDisp(b.getAttribute('data-store-cur')); });
 /* (المالك seq 2081 «حتى بالمتجر» — الواجهة كلّها مباشرة) نافذة القطعة المفتوحة بيتبدّل سعرها كمان بلا ما تنسكّر */
-function _pmRepaintPrice(){ try { const el = document.getElementById('product-modal-price'); const m = document.getElementById('product-modal'); if (!el || !m || m.classList.contains('hidden') || !_pmId) return; const prod = (store.products || []).find(p => String(p.id) === String(_pmId)); const v = Number(el.dataset.selectedPrice || el.dataset.basePrice) || 0; if (v > 0) el.textContent = (_pmQty || 1) > 1 ? (storeCur() === 'syp' ? smP(v * _pmQty) : smP(centShow(v) * _pmQty)) : smU(v, prod && (prod.inv_id || prod.id)); } catch (_) {} }
+function _pmRepaintPrice(){ try { const el = document.getElementById('product-modal-price'); const m = document.getElementById('product-modal'); if (!el || !m || m.classList.contains('hidden') || !_pmId) return; const prod = (store.products || []).find(p => String(p.id) === String(_pmId)); const v = Number(el.dataset.selectedPrice || el.dataset.basePrice) || 0; if (v > 0) el.textContent = (_pmQty || 1) > 1 ? smQ(v, _pmQty, prod && (prod.inv_id || prod.id)) : smU(v, prod && (prod.inv_id || prod.id)); } catch (_) {} }
 document.addEventListener('gmt-fx-disp', function () { paintStoreCur(); _pmRepaintPrice(); try { renderProducts(); } catch (_) {} try { renderCartItems(); } catch (_) {} try { renderOffers(); } catch (_) {} try { renderPackages(); } catch (_) {} try { const pm = document.getElementById('package-modal'); if (pm && pm.classList.contains('active') && window._pkgOpenId) openPackageDetail(window._pkgOpenId); } catch (_) {} /* (seq 2101) نافذة الباقة المفتوحة بتتبدّل كمان */ });
 document.addEventListener('gmt-fx-change', function () { if (storeCur() === 'syp') { try { renderProducts(); renderCartItems(); } catch (_) {} } });
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintStoreCur); else setTimeout(paintStoreCur, 0);

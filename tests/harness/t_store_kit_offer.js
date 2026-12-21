@@ -32,7 +32,7 @@ const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen
   await o.pg.evaluate(() => openProductModal('p0_0'));
   await o.pg.waitForTimeout(1500);
   const pm = await o.pg.evaluate(() => { const w = document.getElementById('pm-kit'); return { shown: w && !w.classList.contains('hidden'), txt: w ? w.innerText.replace(/\s+/g, ' ') : '', items: w ? w.querySelectorAll('.pk-it').length : 0 }; });
-  ok(pm.shown && pm.items === 3 && /وفّر حوالي \$45/.test(pm.txt) && /بحوالي \$255/.test(pm.txt) && /\$299\.97/.test(pm.txt), '② صفحة المنتج: «عرض الطقم» بقطعه الثلاث والمجموع وبحوالي والوفر ' + pm.txt.slice(0, 140));
+  ok(pm.shown && pm.items === 3 && /وفّر حوالي \$45/.test(pm.txt) && /بحوالي \$255/.test(pm.txt) && /\$300/.test(pm.txt), '② صفحة المنتج: «عرض الطقم» بقطعه الثلاث والمجموع وبحوالي والوفر ' + pm.txt.slice(0, 140));
   ok(/لا يُطبَّق تلقائياً/.test(pm.txt) && !/تكلفة|cost/i.test(pm.txt), '② مكتوب أنّه تقريبي ولا يُطبَّق على السلّة · ولا ذكر للتكلفة');
   const cart0 = await o.pg.evaluate(() => store.cart.length);
   await o.pg.evaluate(() => document.querySelector('#pm-kit button').click());
