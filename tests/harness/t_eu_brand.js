@@ -34,6 +34,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     ok(await pg.evaluate(() => { const t = document.querySelector('[data-eu-f].is-on'); return !!t && t.classList.contains('u-tab') && !!document.querySelector('.u-tabs'); }), 'التصفية تبويبات (u-tab) والفعّال is-on');
     await pg.click('[data-eu-f="arrived"]'); await sleep(200);
     ok(await pg.evaluate(() => document.querySelectorAll('[data-eu-card]').length === 1), 'تبويب «وصلتني» يصفّي');
+    // (PUR-F38) بنرات تُقلَّب + ألوان الحالات
+    await pg.click('[data-eu-f="all"].u-tab'); await sleep(200);
+    ok(await pg.evaluate(() => { const b = document.querySelector('[data-eu-bans]'); const k = [...document.querySelectorAll('[data-eu-ban]')].map(x => x.getAttribute('data-eu-f')); return !!b && getComputedStyle(b).overflowX === 'auto' && ['way', 'delivered', 'pickup', 'arrived'].every(x => k.indexOf(x) >= 0); }), 'بنرات: بالطريق · واصلة · بانتظار الاستلام · مستلمة بشريط يُقلَّب');
+    ok(await pg.evaluate(() => { const t = [...document.querySelectorAll('[data-eu-card]')].map(c => c.getAttribute('data-eu-tone')); return t.length > 0 && t.every(Boolean) && [...document.querySelectorAll('[data-eu-card][data-eu-tone="pickup"] [data-eu-ribbon]')].every(r => /استلام/.test(r.innerText)); }), 'كلّ كرت له لون حالة (data-eu-tone) وشريط بانتظار الاستلام');
+    ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card][data-eu-tone="notrack"]'); return !c || (getComputedStyle(c).borderStyle.indexOf('dashed') >= 0 && /رقم تتبّع/.test(c.querySelector('[data-eu-ribbon]').innerText)); }), 'بلا رقم تتبّع: حدّ متقطّع + تنبيه');
+    await pg.click('[data-eu-ban][data-eu-f="pickup"]'); await sleep(200);
+    ok(await pg.evaluate(() => document.querySelectorAll('[data-eu-card]').length >= 1 && [...document.querySelectorAll('[data-eu-card]')].every(c => c.getAttribute('data-eu-tone') === 'pickup')), 'ضغط بنر «بانتظار الاستلام» بيصفّي');
+    await pg.click('[data-eu-ban][data-eu-f="pickup"]'); await sleep(200);
+    ok(await pg.evaluate(() => document.querySelectorAll('[data-eu-card]').length > 1), 'ضغط البنر الفعّال تاني بيرجع للكلّ');
+    await pg.click('[data-eu-f="all"].u-tab'); await sleep(150);
     // الترويسة بنمط الهوية
     ok(await pg.evaluate(() => !!document.querySelector('[data-euparcels] .u-head .u-head__name') && !!document.querySelector('[data-euparcels] .u-head .u-head__sep')), 'الترويسة: اسم | فاصل | وصف + خطّ أحمر');
     ok(errs.filter(e => !/favicon|ERR_|Failed to load resource/i.test(e)).length === 0, 'بلا أخطاء JS');

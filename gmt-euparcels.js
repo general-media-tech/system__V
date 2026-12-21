@@ -266,7 +266,11 @@
     var hasTr = !!String(s.tracking || '').trim(), dim = s.status === 'cancelled', rt = inv ? rateOf(inv) : 0, act = s.status === 'pickup' || s.status === 'delivered' || s.status === 'problem';
     var carr = s.carrier && s.carrier !== 'other' ? '<span data-eu-carrier style="display:inline-flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:10px;height:10px;border-radius:99px;background:' + (CARR_DOT[s.carrier] || '#64748b') + '"></span>' + esc(CARRIERS[s.carrier]) + '</span>' : '<span style="color:var(--u-ink-3,#5b6472)">—</span>';
     var usd = inv && s.status !== 'cancelled' ? (rt ? '<span data-eu-usd title="1€ = ' + rt + '$" style="' + NUM + '">≈ ' + money2(tot * rt) + '$</span><span data-eu-rate-note style="' + NUM + ';display:block;text-align:right;font-size:11px;font-weight:700;color:var(--u-ink-3,#5b6472)">\u200E1€ = ' + rt + '$\u200E</span>' : '<span data-eu-norate style="font-size:12px;font-weight:800;color:var(--gmt-warning,#b45309)">! سعر صرف الفاتورة ناقص</span>') : '<span style="color:var(--u-ink-3,#5b6472)">—</span>';
-    return '<div data-eu-card="' + esc(s.id) + '" class="u-card u-card--tight" style="margin-bottom:10px;min-width:0;' + (act ? 'border-color:rgba(213,0,28,.35);box-shadow:inset -4px 0 0 var(--u-brand,#D5001C),var(--u-sh-1,0 1px 2px rgba(15,18,25,.05));' : '') + (dim ? 'opacity:.85;background:var(--u-surface-2,#f7f8fa);' : '') + '">' +
+    /* (المالك ٢١ ك١) لون لكلّ حالة: بانتظار الاستلام = أحمر GMT · واصلة وما أكّدتها = عنبري · بلا رقم تتبّع = برتقالي متقطّع (تنبيه) · بالطريق = أزرق · وصلتني = أخضر · مشكلة = أحمر غامق · ملغاة = رمادي */
+    var noTr = !hasTr && ['bought', 'shipped', 'transit'].indexOf(s.status) >= 0;
+    var CT = s.status === 'pickup' ? ['#D5001C', '#fef2f2', '🏪 بانتظار استلامك — روح خدها'] : s.status === 'delivered' ? ['#b45309', '#fffbeb', '📬 واصلة — أكّد إنها وصلتك'] : s.status === 'problem' ? ['#dc2626', '#fef2f2', '⚠️ فيها مشكلة'] : noTr ? ['#ea580c', '#fff7ed', '🔢 بلا رقم تتبّع — ما فينا نتتبّعها'] : s.status === 'arrived' ? ['#15803d', '#f0fdf4', ''] : s.status === 'cancelled' ? ['#64748b', '#f1f5f9', ''] : ['#2563eb', '#eff6ff', ''];
+    return '<div data-eu-card="' + esc(s.id) + '" data-eu-tone="' + (noTr ? 'notrack' : s.status) + '" class="u-card u-card--tight" style="margin-bottom:10px;min-width:0;overflow:hidden;border-color:' + CT[0] + '55;' + (noTr ? 'border-style:dashed;border-width:1.5px;' : '') + 'background:linear-gradient(180deg,' + CT[1] + ' 0,#fff 46px);box-shadow:inset -5px 0 0 ' + CT[0] + ',var(--u-sh-1,0 1px 2px rgba(15,18,25,.05));' + (dim ? 'opacity:.85;' : '') + '">' +
+      (CT[2] ? '<div data-eu-ribbon style="margin:-2px -4px 8px 0;padding:5px 10px;font-size:12px;font-weight:800;color:' + CT[0] + ';border-bottom:1px solid ' + CT[0] + '33">' + CT[2] + '</div>' : '') +
       /* الاسم + الحالة */
       '<div style="display:flex;gap:8px;align-items:flex-start;min-width:0"><b style="flex:1;min-width:0;font-size:16px;line-height:1.5;word-break:break-word;color:var(--u-ink,#0f1219)">' + esc(s.title) + '</b>' +
       '<span data-eu-pill class="u-pill ' + pl[0] + '" style="flex-shrink:0;font-size:12px">' + pl[1] + '</span></div>' +
@@ -364,10 +368,34 @@
     var st = { f: 'all', q: '', edit: null, autoCarrier: true, carrierContext: '', split: null, ph: null, more: {}, hist: null, showDone: false };
     var inv = function () { try { return (typeof o.invoices === 'function' ? o.invoices() : o.invoices) || []; } catch (_) { return []; } };
     var FILTERS = [['all', 'الكلّ'], ['open', 'مفتوحة'], ['arrived', 'وصلتني'], ['problem', 'مشاكل'], ['cancelled', 'ملغاة']];
+    /* (PUR-F38 · المالك ٢١ ك١ «بنرات تقلب فيها يمين يسار: بالطريق · واصلة · بانتظار الاستلام · مستلمة … وبس انختمت الفاتورة بيروحوا من قوائم الشراء») */
+    var BANS = [['way', '🚚', 'بالطريق', ['bought', 'shipped', 'transit']], ['delivered', '📬', 'واصلة', ['delivered']], ['pickup', '🏪', 'بانتظار الاستلام', ['pickup']], ['arrived', '✅', 'مستلمة', ['arrived']]];
+    /* لون كل مجموعة = دلالي من الهوية (أزرق معلومة · عنبري تنبيه · أحمر GMT للمطلوب منك · أخضر نجاح · رمادي أرشيف) — بالحركة نفسها: دخول متتابع + نبض لـ«بانتظار الاستلام» + ضغط */
+    var TONE = { way: ['#2563eb', '#eff6ff'], delivered: ['#b45309', '#fffbeb'], pickup: ['#D5001C', '#fef2f2'], arrived: ['#15803d', '#f0fdf4'], problem: ['#dc2626', '#fef2f2'], cancelled: ['#64748b', '#f1f5f9'], closed: ['#64748b', '#f1f5f9'] };
+    (function () {
+      if (document.querySelector('style[data-eu-anim]')) return;
+      var st0 = document.createElement('style'); st0.setAttribute('data-eu-anim', '');
+      st0.textContent = '@keyframes euIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}' +
+        '@keyframes euPulse{0%{box-shadow:0 0 0 0 rgba(213,0,28,.45)}70%{box-shadow:0 0 0 10px rgba(213,0,28,0)}100%{box-shadow:0 0 0 0 rgba(213,0,28,0)}}' +
+        '@keyframes euGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}' +
+        '[data-eu-ban]{animation:euIn .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*70ms);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}' +
+        '[data-eu-ban]:hover{transform:translateY(-3px);box-shadow:0 8px 18px rgba(15,18,25,.12)}[data-eu-ban]:active{transform:scale(.96)}' +
+        '[data-eu-ban] [data-eu-chip]{transition:transform .25s ease}[data-eu-ban]:hover [data-eu-chip]{transform:rotate(-8deg) scale(1.12)}' +
+        '[data-eu-ban][data-eu-hot] [data-eu-chip]{animation:euPulse 1.8s ease-out infinite}' +
+        '[data-eu-card]{animation:euIn .4s cubic-bezier(.2,.8,.2,1) both}[data-eu-steps] > *{transform-origin:right center;animation:euGrow .6s ease-out both}' +
+        '@media (prefers-reduced-motion:reduce){[data-eu-ban],[data-eu-card],[data-eu-steps] > *,[data-eu-ban][data-eu-hot] [data-eu-chip]{animation:none!important;transition:none!important}}';
+      document.head.appendChild(st0);
+    })();
+    function invClosed(s) { var iv = s && s.invoice_id != null ? inv().find(function (x) { return String(x.id) === String(s.invoice_id); }) : null; return !!iv && iv.status === 'arrived'; }   /* فاتورة التجميع انختمت (وصلت كلّها) ⇒ قطعها بالأرشيف */
     function shown() {
       var q = st.q.trim().toLowerCase();
       return LIST.filter(function (s) {
-        if (st.f === 'open' && !isOpen(s)) return false; if ((st.f === 'arrived' || st.f === 'problem' || st.f === 'cancelled') && s.status !== st.f) return false;
+        var cl = invClosed(s);
+        if (st.f === 'closed') { if (!cl) return false; } else if (cl) return false;
+        if (st.f === 'open' && !isOpen(s)) return false;
+        var B = BANS.filter(function (b) { return b[0] === st.f; })[0];
+        if (B && B[3].indexOf(s.status) < 0) return false;
+        if ((st.f === 'problem' || st.f === 'cancelled') && s.status !== st.f) return false;
         return !q || [s.title, s.tracking, s.seller, s.note].some(function (x) { return String(x || '').toLowerCase().indexOf(q) >= 0; });
       }).sort(byNewest);
     }
@@ -386,17 +414,40 @@
           R.slice(0, lim).map(C).join('') + (R.length > lim ? '<button data-eu-showdone style="' + BTN + ';width:100%;margin-bottom:6px">عرض الكلّ (' + R.length + ')</button>' : '') + '</div>';
       }).join('');
       paintBoxes();
-      var noRate = 0, sm = summary(LIST), act = LIST.filter(function (s) { return s.status === 'pickup' || s.status === 'delivered' || s.status === 'problem'; }).length, usd = 0;
-      LIST.forEach(function (s) { if (isOpen(s)) { var iv = s.invoice_id != null ? byId[String(s.invoice_id)] : null; var rt0 = iv ? rateOf(iv) : 0; if (rt0) usd += num(s.eur_total != null ? s.eur_total : eurTotal(s)) * rt0; else noRate++; } });
-      var tile = function (n, t, hot) { return '<div class="u-card u-card--tight u-card--flat" style="flex:1;min-width:84px;padding:9px 11px;' + (hot ? 'border-color:rgba(213,0,28,.4);' : '') + '"><div style="font-size:11.5px;font-weight:800;color:var(--u-ink-3,#5b6472)">' + t + '</div><div style="font-size:24px;line-height:1.2;font-weight:900;color:' + (hot ? 'var(--u-brand,#D5001C)' : 'var(--u-ink,#0f1219)') + '">' + n + '</div></div>'; };
+      var ACTV = LIST.filter(function (s) { return !invClosed(s); }), noRate = 0, sm = summary(ACTV), usd = 0;
+      ACTV.forEach(function (s) { if (isOpen(s)) { var iv = s.invoice_id != null ? byId[String(s.invoice_id)] : null; var rt0 = iv ? rateOf(iv) : 0; if (rt0) usd += num(s.eur_total != null ? s.eur_total : eurTotal(s)) * rt0; else noRate++; } });
       (function () { var el = box.querySelector('[data-eu-stalled]'); if (!el) return;
         var rows = LIST.map(function (s) { return [s, stallWhy(s)]; }).filter(function (x) { return x[1]; });
         el.innerHTML = rows.length ? '<details data-eu-stalled-list style="border:1.5px solid var(--gmt-warning,#b45309);background:#fff;border-radius:var(--u-r2,14px);padding:8px 12px;margin-bottom:8px"><summary style="cursor:pointer;font-weight:900;font-size:13px;color:var(--gmt-warning,#b45309)">! ⏸️ شحنات بلا تحديث (' + rows.length + ') <span style="font-weight:700;color:var(--u-ink-3,#5b6472)">— اضغط للتفاصيل</span></summary><div style="margin-top:4px">' +
           rows.map(function (x) { return '<div style="font-size:12px;font-weight:700;color:#451a03;padding:2px 0">• ' + esc(x[0].title || x[0].name || x[0].item || x[0].tracking) + ' — <span style="color:#b45309">' + esc(x[1]) + '</span>' + (/^https?:\/\//i.test(String(x[0].item_url || '')) ? ' <a href="' + esc(x[0].item_url) + '" target="_blank" rel="noopener" style="color:#0f172a;font-weight:900">🔗 افتح الإعلان</a>' : '') + '</div>'; }).join('') + '</div></details>' : ''; })();
-      box.querySelector('[data-eu-sum]').innerHTML = '<div style="display:flex;gap:6px;flex-wrap:wrap;width:100%">' + tile(act, '📍 لازم تتصرّف', act > 0) + tile(sm.open - act, '🚚 بالطريق') + tile(sm.arrived, '✅ وصلتني') +
-        tile('<span dir="ltr" style="font-variant-numeric:tabular-nums">' + money2(sm.eurOpen) + '€</span>', '💶 المفتوح ≈ ' + money2(usd) + '$' + (noRate ? ' (+' + noRate + ' بلا سعر صرف)' : '')) + '</div>' +
+      /* البنرات: تُقلَّب يميناً/يساراً (scroll-snap) · الضغط يصفّي · الضغط على الفعّال يرجع للكلّ */
+      var banOf = function (key, ico, title, sts, hot, ix) {
+        var R = ACTV.filter(function (x) { return key === 'closed' ? false : key === 'problem' || key === 'cancelled' ? x.status === key : sts.indexOf(x.status) >= 0; });
+        if (key === 'closed') R = LIST.filter(invClosed);
+        var eur = 0, u2 = 0; R.forEach(function (x) { var t = num(x.eur_total != null ? x.eur_total : eurTotal(x)), iv = x.invoice_id != null ? byId[String(x.invoice_id)] : null, r = iv ? rateOf(iv) : 0; eur += t; u2 += r ? t * r : 0; });
+        var on = st.f === key, heads = R.slice(0, 2).map(function (x) { return '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">• ' + esc(String(x.title || '').slice(0, 26)) + '</div>'; }).join('');
+        var tn = TONE[key] || TONE.closed, hotOn = hot && R.length > 0;
+        return '<button type="button" data-eu-f="' + key + '" data-eu-ban' + (hotOn ? ' data-eu-hot' : '') + ' aria-pressed="' + (on ? 'true' : 'false') + '" class="u-card u-card--tight u-card--flat" style="--i:' + (ix || 0) + ';flex:0 0 46%;min-width:146px;scroll-snap-align:start;text-align:start;cursor:pointer;font:inherit;position:relative;overflow:hidden;padding-top:14px;border-color:' + (on ? tn[0] : 'var(--u-border,#e2e8f0)') + ';background:' + (on ? tn[1] : '#fff') + ';box-shadow:inset 0 4px 0 ' + tn[0] + (on ? ',0 0 0 2px ' + tn[0] + '33' : '') + '">' +
+          '<div style="display:flex;align-items:center;gap:8px"><span data-eu-chip style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:' + tn[1] + ';color:' + tn[0] + ';font-size:17px;flex:none">' + ico + '</span>' +
+          '<span style="font-size:12.5px;font-weight:800;color:var(--u-ink-2,#334155);line-height:1.25">' + title + '</span></div>' +
+          '<div style="display:flex;align-items:baseline;gap:6px;margin-top:6px"><span data-eu-count style="font-size:30px;line-height:1.1;font-weight:900;color:' + (R.length ? tn[0] : 'var(--u-ink-3,#94a3b8)') + '">' + R.length + '</span><span style="font-size:11px;font-weight:700;color:var(--u-ink-3,#5b6472)">' + (R.length === 1 ? 'شحنة' : 'شحنات') + '</span></div>' +
+          '<div dir="ltr" style="text-align:right;font-size:11.5px;font-weight:800;color:var(--u-ink-2,#334155);font-variant-numeric:tabular-nums">' + money2(eur) + '€' + (u2 ? ' ≈ ' + money2(u2) + '$' : '') + '</div>' +
+          '<div style="margin-top:4px;font-size:11px;font-weight:600;color:var(--u-ink-3,#5b6472);min-height:30px">' + heads + '</div></button>';
+      };
+      var bans = BANS.map(function (b, k) { return banOf(b[0], b[1], b[2], b[3], b[0] === 'pickup', k); }).join('');
+      var nProb = ACTV.filter(function (x) { return x.status === 'problem'; }).length, nCan = ACTV.filter(function (x) { return x.status === 'cancelled'; }).length, nClosed = LIST.filter(invClosed).length;
+      if (nProb) bans += banOf('problem', '⚠️', 'مشاكل', [], true, 4);
+      if (nCan) bans += banOf('cancelled', '✖️', 'ملغاة', [], false, 5);
+      if (nClosed) bans += banOf('closed', '🗄️', 'فواتير مختومة', [], false, 6);
+      box.querySelector('[data-eu-sum]').innerHTML =
+        '<div data-eu-total style="font-size:12.5px;font-weight:800;color:var(--u-ink-2,#334155);margin-bottom:6px">💶 المفتوح ≈ <span dir="ltr" style="font-variant-numeric:tabular-nums">' + money2(usd) + '$</span> · <span dir="ltr" style="font-variant-numeric:tabular-nums">' + money2(sm.eurOpen) + '€</span>' + (noRate ? ' (+' + noRate + ' بلا سعر صرف)' : '') + '</div>' +
+        '<div style="position:relative"><div data-eu-bans role="group" aria-label="مجموعات الشحنات — اسحب يميناً أو يساراً" style="display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:2px 1px 6px;scrollbar-width:thin">' + bans + '</div>' +
+        '<div style="display:flex;gap:6px;justify-content:flex-end;align-items:center;margin-top:2px"><span style="flex:1;font-size:11px;font-weight:700;color:var(--u-ink-3,#5b6472)">↔ اسحب لتشوف باقي المجموعات</span>' +
+        '<button type="button" data-eu-nav="-1" class="u-btn u-btn--ghost u-btn--sm" aria-label="السابق">›</button><button type="button" data-eu-nav="1" class="u-btn u-btn--ghost u-btn--sm" aria-label="التالي">‹</button></div></div>' +
+        (st.f !== 'all' ? '<button type="button" data-eu-f="all" class="u-btn u-btn--second u-btn--sm" style="margin-top:4px">✕ عرض الكلّ</button>' : '') +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + I.filter(function (x) { return x && x.inv_type === 'germany' && x.status === 'transit'; }).map(function (x) { return '<button data-eu-rate="' + esc(x.id) + '" title="متوسّط سعر الصرف لهالفاتورة — كلّ قطعها بتتسعّر عليه لحدّ ما تنختم" class="u-btn u-btn--second u-btn--sm">💱 سعر الصرف · ' + esc(x.inv_number || '#' + x.id) + ': <bdi dir="ltr">\u200E1€ = ' + (rateOf(x) || '؟') + '$\u200E</bdi> ✏️</button>'; }).join('') + '</div>';
-      box.querySelectorAll('[data-eu-f]').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-eu-f') === st.f); });
+      box.querySelectorAll('.u-tab[data-eu-f]').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-eu-f') === st.f); });
+      box.querySelectorAll('[data-eu-ban]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-eu-f') === st.f ? 'true' : 'false'); });
     }
     function paint() {
       var cur = st.edit && st.edit !== 'new' ? LIST.find(function (s) { return String(s.id) === String(st.edit); }) : null;
@@ -410,7 +461,7 @@
           '④ <b>بعد الاستلام</b> ⇐ أيّ فرق بيصير بتسوية (أداة التسويات)</div></details>' +
         '<div data-eu-bot style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:12px;font-weight:800;color:#475569"></div>' +
         '<div data-eu-stalled></div>' +
-        '<div data-eu-sum style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>' +
+        '<div data-eu-sum style="display:block;min-width:0;max-width:100%;margin-bottom:8px"></div>' +
         (st.edit !== null ? form(cur, inv()) : '') +
         '<input data-eu-q type="search" value="' + esc(st.q) + '" placeholder="🔍 ابحث: القطعة · رقم التتبّع · البائع · ملاحظة" class="u-field" style="margin-bottom:8px">' +
         '<div class="u-tabs" style="margin-bottom:6px">' + FILTERS.map(function (t) { return '<button data-eu-f="' + t[0] + '" class="u-tab">' + t[1] + '</button>'; }).join('') + '</div>' +
@@ -672,7 +723,8 @@
       if (t === w || t.closest('[data-eu-x]')) { w.remove(); return; }
       if (t.closest('[data-eu-new]')) { st.edit = 'new'; st.autoCarrier = true; paint(); return; }
       if (t.closest('[data-eu-cancel-form]')) { st.edit = null; paint(); return; }
-      var f = t.closest('[data-eu-f]'); if (f) { st.f = f.getAttribute('data-eu-f'); paintList(); return; }
+      var nv = t.closest('[data-eu-nav]'); if (nv) { var bs = box.querySelector('[data-eu-bans]'); if (bs) bs.scrollBy({ left: Number(nv.getAttribute('data-eu-nav')) * -Math.max(140, bs.clientWidth * 0.7), behavior: 'smooth' }); return; }   /* RTL: scrollLeft سالب ⇒ التالي = يسار */
+      var f = t.closest('[data-eu-f]'); if (f) { var fk = f.getAttribute('data-eu-f'); st.f = (f.hasAttribute('data-eu-ban') && st.f === fk) ? 'all' : fk; paintList(); return; }
       var ed = t.closest('[data-eu-edit]'); if (ed) { st.edit = ed.getAttribute('data-eu-edit'); st.autoCarrier = false; paint(); var F = box.querySelector('[data-eu-form]'); if (F) F.scrollIntoView({ block: 'start' }); return; }
       /* (PUR-F35 · المالك B1947 «حتى القطعة القديمة اللي ما لها رقم تتبّع ممكن أضيف رقم بدل الإيصال») زرّ سريع: الرقم بكبسة بلا ما تفتح نموذج التعديل */
       var at = t.closest('[data-eu-addtrack]'); if (at) {
