@@ -30,10 +30,12 @@
       '<div class="tb" data-tb></div><div class="bd" data-bd></div></div>';
     var $ = function (s) { return root.querySelector(s); };
     $('[data-x]').onclick = root._gmtClose; root.addEventListener('click', function (e) { if (e.target === root) root._gmtClose(); });
-    var TABS = [['printers', '🖨️ الطابعات'], ['media', '🎞️ الرولات'], ['set', '⚙️ الإعدادات'], ['tests', '🧪 اختبارات'], ['log', '📜 السجلّ']];
+    var TABS = [['printers', '🖨️ الطابعات'], ['media', '🎞️ الرولات'], ['set', '⚙️ الإعدادات'], ['tests', '🧪 اختبارات'], ['tpl', '🎨 القوالب'], ['log', '📜 السجلّ']];
     function tabs() { $('[data-tb]').innerHTML = TABS.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (cur === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join(''); $('[data-tb]').onclick = function (e) { var b = e.target.closest('[data-t]'); if (b) { cur = b.getAttribute('data-t'); st = ''; draw(); } }; }
     function pOpts(sel) { return P.printers().map(function (p) { return '<option value="' + p.id + '"' + (p.id === sel ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join(''); }
-    function mOpts(sel) { return P.media().map(function (m) { return '<option value="' + m.id + '"' + (m.id === sel ? ' selected' : '') + '>' + esc(m.name) + ' — ' + m.w + '×' + m.h + '</option>'; }).join(''); }
+    /* الرولات المناسبة للطابعة المختارة فقط — طابعة الملصقات ما بتطبع A4 فلا نعرضه لها (A4 لطابعة النظام) */
+    function okFor(m, pid) { var p = P.getPrinter(pid || selP), M = p && P.MODELS[p.model]; if (!M || !M.paperTypes.length) return true; return M.paperTypes.indexOf(m.type) >= 0 || m.type === 'continuous' || m.type === 'thermal' || m.type === 'blackmark'; }
+    function mOpts(sel) { return P.media().filter(function (m) { return okFor(m) || m.id === sel; }).map(function (m) { return '<option value="' + m.id + '"' + (m.id === sel ? ' selected' : '') + '>' + esc(m.name) + ' — ' + m.w + '×' + m.h + '</option>'; }).join(''); }
     function pair() { return '<div class="row"><label>الطابعة<select data-sp>' + pOpts(selP) + '</select></label><label>الرول<select data-sm>' + mOpts(selM) + '</select></label></div>'; }
     function bindPair() { var a = $('[data-sp]'), b = $('[data-sm]'); if (a) a.onchange = function () { selP = a.value; draw(); }; if (b) b.onchange = function () { selM = b.value; draw(); }; }
     function msg(t, bad) { var e = $('[data-msg]'); if (e) { e.textContent = t || ''; e.className = 'nt ' + (bad ? 'bad' : 'good'); } }
@@ -70,7 +72,7 @@
           '<div class="row"><label>ربط بطابعة معيّنة<select data-mf-pr><option value="">كلّ الطابعات</option>' + pOpts((m.printers || [])[0]) + '</select></label></div>' +
           '<div class="row"><button class="b g" data-a="mdef">⭐ افتراضي</button><button class="b" data-a="mcopy">⧉ نسخ</button><button class="b r" data-a="mdel">🗑 حذف</button></div></div>';
       }
-      h += '<div class="row"><button class="b p" data-a="madd">➕ رول مخصّص</button><label>مقاس جاهز<select data-preset><option value="">— اختر لإضافته —</option>' + P.PRESETS.map(function (x, i) { return '<option value="' + i + '">' + x[0] + ' (' + P.MEDIA_TYPES[x[1]].name.split(' (')[0] + ')</option>'; }).join('') + '</select></label></div><div data-msg class="nt"></div>';
+      h += '<div class="row"><button class="b p" data-a="madd">➕ رول مخصّص</button><label>مقاس جاهز<select data-preset><option value="">— اختر لإضافته —</option>' + P.PRESETS.map(function (x, i) { return okFor({ type: x[1] }) ? '<option value="' + i + '">' + x[0] + ' (' + P.MEDIA_TYPES[x[1]].name.split(' (')[0] + ')</option>' : ''; }).join('') + '</select></label></div><div data-msg class="nt"></div>';
       return h;
     }
     function vSet() {
@@ -88,13 +90,22 @@
         '<div class="row"><button class="b p" data-test="connect">📶 اختبار اتّصال</button><button class="b" data-test="print">🖨️ اختبار طباعة</button><button class="b" data-test="dims">📏 اختبار أبعاد</button><button class="b" data-test="calib">🎯 اختبار معايرة</button></div>' +
         '<div class="nt">«المعايرة»: يُطبع خطّ أعلى وأسفل الملصق وصليب بالمركز — إن انزاح، عدّل الإزاحة من تبويب ⚙️ وأعد الاختبار. نجاح الإرسال ≠ تأكيد ظهوره على الورق (الطابعة لا تُرجع تأكيداً).</div><div data-msg class="nt"></div>';
     }
+    function vTpl() {
+      var T = global.GMTTpl, h = '<div class="nt" style="margin-bottom:6px">قوالب الملصقات: صمّم مرّة وطبعها على أيّ منتج/كرتونة/شحنة/كفالة. القوالب الجاهزة ⭐ للقراءة فقط — التعديل ينشئ نسخة.</div><div class="row"><button class="b p" data-a="dsg">🎨 فتح محرّر القوالب</button></div>';
+      if (T) h += T.list().map(function (t) { return '<div class="card"><div class="row"><b style="flex:1">' + (t.sys ? '⭐ ' : '') + esc(t.name) + '</b><span class="tag">' + esc(T.KINDS[t.kind] || t.kind) + '</span><span class="tag">' + t.w + '×' + t.h + '</span><button class="b" data-dsg="' + t.id + '">تعديل</button></div></div>'; }).join(''); else h += '<div class="nt">اضغط «فتح محرّر القوالب» لتحميل الطبقة.</div>';
+      return h;
+    }
+    function openDsg(id) {
+      var base = '', ld = function (src, ok) { if (ok()) return Promise.resolve(); return new Promise(function (res, rej) { var s = doc.createElement('script'); s.src = base + src + '?v=20261215b295'; s.onload = res; s.onerror = function () { rej(new Error('تعذّر تحميل ' + src)); }; doc.head.appendChild(s); }); };
+      ld('gmt-print-tpl.js', function () { return !!global.GMTTpl; }).then(function () { return ld('gmt-print-designer.js', function () { return !!(global.GMTTpl && global.GMTTpl.openDesigner); }); }).then(function () { root._gmtClose(); global.GMTTpl.openDesigner(id); }).catch(function (e) { st = { t: '❌ ' + e.message, bad: 1 }; draw(); });
+    }
     function vLog() {
       var L = P.getLog(), pn = function (id) { var p = P.getPrinter(id); return p ? p.name : '—'; };
       return '<div class="row"><b style="flex:1">آخر ' + L.length + ' عملية</b><button class="b r" data-a="clr">مسح السجلّ</button></div>' + (L.slice(0, 80).map(function (e) {
         return '<div class="card"><div class="' + (e.ok ? 'good' : 'bad') + '">' + (e.ok ? '✔' : '✘') + ' ' + esc(e.op || '') + ' · ' + esc(pn(e.printerId)) + '</div><div class="nt">' + esc((e.at || '').slice(0, 19).replace('T', ' ')) + (e.job ? ' · ' + esc(e.job) : '') + '<br>' + esc(e.reason || '') + (e.result ? ' ⇒ ' + esc(e.result) : '') + '</div></div>'; }).join('') || '<div class="nt">السجلّ فاضي.</div>');
     }
     function draw() {
-      tabs(); var h = cur === 'printers' ? vPrinters() : cur === 'media' ? vMedia() : cur === 'set' ? vSet() : cur === 'tests' ? vTests() : vLog();
+      tabs(); var h = cur === 'printers' ? vPrinters() : cur === 'media' ? vMedia() : cur === 'set' ? vSet() : cur === 'tests' ? vTests() : cur === 'tpl' ? vTpl() : vLog();
       $('[data-bd]').innerHTML = h; bindPair(); wire(); msg(st.t, st.bad);
     }
     function wire() {
@@ -116,6 +127,8 @@
       bd.querySelectorAll('[data-a="madd"]').forEach(function (b) { b.onclick = function () { selM = P.addMedia({ name: 'رول مخصّص', type: 'die-cut', w: 40, h: 30 }).id; draw(); }; });
       var ps = bd.querySelector('[data-preset]'); if (ps) ps.onchange = function () { if (ps.value === '') return; var x = P.PRESETS[+ps.value]; selM = P.addMedia({ name: x[0], type: x[1], w: x[2], h: x[3] }).id; draw(); };
       bd.querySelectorAll('[data-sf]').forEach(function (el) { el.onchange = function () { var patch = {}; patch[el.getAttribute('data-sf')] = +el.value; P.setSettings(selP, selM, patch); draw(); }; });
+      bd.querySelectorAll('[data-a="dsg"]').forEach(function (b) { b.onclick = function () { openDsg(); }; });
+      bd.querySelectorAll('[data-dsg]').forEach(function (b) { b.onclick = function () { openDsg(b.getAttribute('data-dsg')); }; });
       bd.querySelectorAll('[data-a="clr"]').forEach(function (b) { b.onclick = function () { if (global.confirm('مسح سجلّ الطباعة التقني؟')) { P.clearLog(); draw(); } }; });
       bd.querySelectorAll('[data-test]').forEach(function (b) { b.onclick = async function () {
         b.disabled = true; msg('⏳ ' + b.textContent + '…'); var r;
