@@ -15,17 +15,15 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
         { name: 'منتج بلا باركود', qty: 1, product: { id: 'p4' }, notes: 'ملاحظة عادية' }];
       prepReport(); return buf;
     });
-    ok(/ناقصها: كرتونتين/.test(html) && /ناقصها: شاحن/.test(html), 'النواقص انقرأت من الملاحظات');
+    ok(/كرتونة/.test(html) && /شاحن/.test(html), 'النواقص انقرأت من الملاحظات');
     ok(!/كلفتها مفصولة/.test(html) && !/بطاريتها داخلها/.test(html), 'جمل غير النواقص (كلفة/بطاريتها داخلها) ما دخلت كنواقص');
     ok(/مراوح/.test(html) && /وصلات/.test(html), 'حقل missing المنظَّم انقرأ');
     ok(/📦 كراتين/.test(html) && /👁️ جلدة/.test(html) && /🔌 شاحن/.test(html) && /🌀 مراوح/.test(html), 'ملخّص أنواع النواقص (كراتين/جلدة/شاحن/مراوح)');
     ok(/⚠️ بلا باركود/.test(html), 'بند بلا باركود مُعلَّم');
     ok(/كرتونة فارغة — مو للبيع/.test(html), 'الكرتونة الفارغة ما بتنطلب لها باركود');
-    ok(/قطعة 1/.test(html) && /قطعة 2/.test(html) && /قطعة 3/.test(html), 'كلّ قطعة بسطر لحالها (٣ كاميرات ⇒ قطعة ١ و٢ و٣)');
-    const u=html.split('Canon 700D جديد')[1].split('<tr class="h"')[0];
-    ok((u.match(/ناقصها: كرتونتين|ناقصها: كرتون/g) || []).length === 2 && /✅ كاملة/.test(u), '«ناقص كرتونتين» من ٣ ⇒ قطعتان ناقصتين والثالثة كاملة');
-    ok(/ناقصها: شاحن/.test(html) && /ناقصها: جلدة فيو فايندر/.test(html), 'أوبن بوكس: «شاحن + جلدة» انفصلوا لنقصين على القطعة');
-    ok(/IMEI \/ S-N/.test(html), 'خانة رقم القطعة (IMEI) بكلّ سطر');
+    ok(/⚠️ كرتونة<\/td><td class="c"><b>×2<\/b><\/td><td>Canon 700D جديد/.test(html), '«ناقص كرتونتين» ⇒ سطر «كرتونة ×2» + اسم البند Canon 700D جديد');
+    ok(/⚠️ شاحن<\/td><td class="c"><b>×1/.test(html) && /⚠️ جلدة فيو فايندر<\/td><td class="c"><b>×1/.test(html), 'أوبن بوكس: شاحن ×1 وجلدة ×1 كلّ واحد بسطر مع بنده');
+    ok(!/قطعة 1|IMEI \/ S-N/.test(html), 'ما في سطر لكلّ قطعة (قائمة نقص بالعدد فقط)');
     ok(errs.filter(e => !/favicon|ERR_|Failed to load resource/i.test(e)).length === 0, 'بلا أخطاء JS ' + errs.slice(0, 2));
   } finally { await browser.close(); }
   console.log('\n' + pass + ' ✔ / ' + fails + ' ✘'); process.exit(fails ? 1 : 0);
