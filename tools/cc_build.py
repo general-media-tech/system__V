@@ -1487,13 +1487,13 @@ def main():
                     _r = _w / len(_ss) * (1 - CREDIT.get(_x['status'], 0.0))
                     if _r <= 0: continue
                     if _x['status'] in ('owner', 'deferred'): own_w += _r
-                    elif _x.get('delegable'): ext_w += _r
+                    elif _x.get('delegable') or str(_x.get('why') or '').startswith('عنده حزمة'): ext_w += _r   # حزمة عند Claude العادي = شغله هو
                     else: ses_w += _r
             else:
                 _r = _w * (1 - CREDIT.get(_it['status'], 0.0))
                 if _r <= 0: continue
                 if _it['status'] in ('owner', 'deferred'): own_w += _r
-                elif _it.get('delegable'): ext_w += _r
+                elif _it.get('delegable') or str(_it.get('why') or '').startswith('عنده حزمة'): ext_w += _r
                 else: ses_w += _r
     _pc = lambda v: round(100 * v / W, 1) if W else 0.0
     split = {'done': _pc(D), 'remaining': _pc(rem), 'external': _pc(ext_w), 'owner': _pc(own_w)}
