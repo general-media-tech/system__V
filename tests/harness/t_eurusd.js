@@ -23,6 +23,24 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const t = await pg.evaluate(() => document.querySelector('[data-eurusd]').innerText);
     ok(/1€ = 1\.20\$/.test(t.replace(/\s+/g, ' ')) && /كتبت 1\.17/.test(t) && /آخر تحديث/.test(t), 'اللوحة: 1€ = 1.20$ + (كتبت 1.17) + آخر تحديث · ' + t.replace(/\s+/g, ' ').slice(0, 90));
     ok(await pg.evaluate(() => !window.__eurusdTimer && !/setInterval/.test(GMTEurUsd.mount.toString() + GMTEurUsd.load.toString())), 'بلا تحديث تلقائي (لا مؤقّت)');
+    // سعر السوق اليومي (يتحدّث بالشاشة) + اعتماد يدوي بكبسة
+    await pg.route('**/api.frankfurter.dev/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ amount: 1, base: 'EUR', date: '2026-12-18', rates: { USD: 1.0704 } }) }));
+    await pg.evaluate(() => localStorage.removeItem('gmt_eurusd_mkt'));
+    await pg.evaluate(async () => { await GMTEurUsd.market(true); GMTEurUsd.mount(document.querySelector('[data-eurusd-slot]')); }); await sleep(900);
+    const mk = await pg.evaluate(() => (document.querySelector('[data-eurusd-mkt]') || { innerText: '' }).innerText.replace(/\s+/g, ' '));
+    ok(/1€ = 1\.0704\$/.test(mk) && /البنك المركزي الأوروبي/.test(mk) && /1\.10/.test(mk), 'سعر السوق ظاهر (1.0704$ · البنك المركزي) + اقتراح 1.10 · ' + mk.slice(0, 120));
+    ok(await pg.evaluate(() => !!document.querySelector('[data-eurusd-adopt]')), 'السعر المعتمد (1.20 اللي كتبته) غير السوق ⇒ زرّ «اعتمد»');
+    // السعر اللي بتحدّثه القاعدة تلقائياً (gmt-eur-sync) أولى من جلب المتصفّح
+    await pg.evaluate(async () => { await GMTEndpoint.setSetting('eur_usd_market', JSON.stringify({ rate: 1.0650, date: '2026-12-21', src: 'البنك المركزي الأوروبي', at: new Date().toISOString() })); localStorage.removeItem('gmt_eurusd_mkt'); });
+    const dbm = await pg.evaluate(async () => JSON.stringify(await GMTEurUsd.market(true)));
+    ok(/"rate":1\.065/.test(dbm) && /تلقائي/.test(dbm), 'سعر السوق من القاعدة (تلقائي) يتقدّم على جلب المتصفّح · ' + dbm.slice(0, 120));
+    await pg.evaluate(async () => { await GMTEndpoint.setSetting('eur_usd_market', JSON.stringify({ rate: 1.0650, date: '2026-12-10', src: 'x', at: '2026-12-10T00:00:00Z' })); localStorage.removeItem('gmt_eurusd_mkt'); });
+    const old = await pg.evaluate(async () => JSON.stringify(await GMTEurUsd.market(true)));
+    ok(/"rate":1\.0704/.test(old), 'قيمة القاعدة أقدم من ٣٦ ساعة ⇒ رجوع لجلب المتصفّح · ' + old.slice(0, 100));
+    await pg.evaluate(async () => { await GMTEndpoint.setSetting('eur_usd_market', ''); localStorage.removeItem('gmt_eurusd_mkt'); await GMTEurUsd.market(true); GMTEurUsd.mount(document.querySelector('[data-eurusd-slot]')); }); await sleep(700);
+    await pg.click('[data-eurusd-adopt]'); await sleep(900);
+    const t2 = await pg.evaluate(() => document.querySelector('[data-eurusd]').innerText.replace(/\s+/g, ' '));
+    ok(/1€ = 1\.10\$/.test(t2) && /مطابق للسوق/.test(t2) && !/اعتمد 1\.10/.test(t2), 'بعد الاعتماد: 1.10 ومطابق للسوق وبلا زرّ · ' + t2.slice(0, 110));
     ok(errs.filter(e => !/favicon|ERR_|Failed to load resource/i.test(e)).length === 0, 'بلا أخطاء JS ' + errs.slice(0, 2));
   } finally { await browser.close(); }
   { /* الرئيسية: اللوحة للأدمن، بنفس القيمة المحفوظة */
@@ -30,7 +48,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     try {
       await sleep(800);
       const t = await h.pg.evaluate(() => { const e = document.querySelector('[data-eurusd-slot] [data-eurusd]'); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
-      ok(/1€ = 1\.20\$/.test(t) && /آخر تحديث/.test(t), 'الرئيسية: اللوحة ظاهرة بالقيمة المحفوظة · ' + t.slice(0, 80));
+      ok(/1€ = 1\.10\$/.test(t) && /آخر تحديث/.test(t), 'الرئيسية: اللوحة ظاهرة بالقيمة المحفوظة · ' + t.slice(0, 80));
       ok(await h.pg.evaluate(() => !!document.querySelector('[data-eurusd-set]')), 'الرئيسية: زرّ التحديث للأدمن');
     } finally { await h.browser.close(); }
   }
