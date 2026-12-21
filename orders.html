@@ -174,7 +174,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-invoice-tpl.js?v=20261213a114" defer></script>
 <script src="gmt-suggest.js?v=20261212a94"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-staff.js?v=20261215b298"></script>
+  <script src="gmt-staff.js?v=20261215b300"></script>
 
 
 <!-- ════════ HEADER ════════ -->
@@ -12797,7 +12797,7 @@ window.draftOrderFromForm = draftOrderFromForm;
    عن قصد لا يمرّ بـGMTFx: المبلغ بالدولار كما بالورقة المطبوعة (PRT-F23 بانتظار قرار المالك). */
 window.printOrderSlip = async (id) => {
     const o = orders.find(x => x.id == id); if (!o) return;
-    const ld = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src + '?v=20261215b298'; sc.onload = res; sc.onerror = () => rej(new Error('تعذّر تحميل ' + src)); document.head.appendChild(sc); });
+    const ld = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src + '?v=20261215b300'; sc.onload = res; sc.onerror = () => rej(new Error('تعذّر تحميل ' + src)); document.head.appendChild(sc); });
     try {
         showToast('🏷️ جارٍ تجهيز الملصق…', 'ok');
         await ld('lib/JsBarcode.all.min.js', () => !!window.JsBarcode).catch(() => {});
@@ -12805,7 +12805,7 @@ window.printOrderSlip = async (id) => {
         GMTPrint.ensureDefaults();
         const t = GMTTpl.defaultFor('order') || GMTTpl.get('sys_orderslip'), items = parseItemsFromOrder(o) || [];
         const amt = collectOf(o), q = items.reduce((n, i) => n + (Number(i.qty || i.quantity || 1) || 1), 0);
-        const data = { order: o.serial_code || ('#' + o.id), receiver: o.name || '', phone: o.phone || '', address: o.address || '', branch: o.branch ? 'من فرع ' + o.branch : '', custom1: o.shipping_company ? 'الشحن: ' + o.shipping_company : '', amount: '$' + (Math.round(amt * 100) / 100).toLocaleString('en-US'), custom2: q ? q + ' قطعة' : '' };
+        const data = { order: o.serial_code || ('#' + o.id), receiver: o.name || '', phone: o.phone || '', address: o.address || '', custom1: o.shipping_company ? 'الشحن: ' + o.shipping_company : '', amount: '$' + (Math.round(amt * 100) / 100).toLocaleString('en-US'), custom2: q ? q + ' قطعة' : '' };
         const r = await GMTTpl.renderTemplate(t, data, { dpm: 8 });
         if (r.errors.length) return showToast('❌ ' + r.errors[0], 'err');
         const A = GMTPrint.active(), me = GMTPrint.media().filter(m => Math.abs(m.w - t.w) < .01 && Math.abs(m.h - t.h) < .01 && m.type === 'die-cut')[0] || GMTPrint.mediaForSize(t.w, t.h);   /* لا نغيّر رول المستخدم الافتراضي إن وُجد رول بنفس المقاس */
@@ -12882,7 +12882,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b298"></script>
+<script src="gmt-whatsnew.js?v=20261215b300"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261118g"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
