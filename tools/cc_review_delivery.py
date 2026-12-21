@@ -144,6 +144,19 @@ def main():
                 rep.setdefault('utf8_repaired', []).append(rel)
             except Exception:
                 rep['rejected'].append(rel + ' (UTF-8 غير صالح وما انصلّح)'); continue
+        # (٢٠ ك١) المنفّذ بيستبدل ملفّ دراسة كامل بنسخة مختصرة ⇒ الدمج الآلي بيمسح هيكل ①–⑨ وسطر «مراجَعة ✅» (البند بيرجع لطابور الدراسة) ⇒ ما بنستبدل: بنلحق نسخته كقسم «تحديث تسليم المنفّذ»
+        if rel.startswith('docs/studies/') and rel.endswith('.md') and os.path.exists(cur_p_early := os.path.join(ROOT, rel)):
+            try:
+                cur_t = open(cur_p_early, encoding='utf8').read(); th_t = theirs.decode('utf8', 'replace')
+                if (len(re.findall(r'(?m)^## ', th_t)) < 0.7 * len(re.findall(r'(?m)^## ', cur_t))) or ('مراجَعة ✅' in cur_t[:600] and 'مراجَعة ✅' not in th_t[:600]):
+                    if th_t.strip() != cur_t.strip() and 'تحديث تسليم المنفّذ الخارجي' not in cur_t:
+                        rep.setdefault('study_appended', []).append(rel)
+                        if a.apply:
+                            body = '\n'.join(l for i, l in enumerate(th_t.split('\n')) if not (i == 0 and l.startswith('# '))).strip('\n')
+                            open(cur_p_early, 'w', encoding='utf8').write(cur_t.rstrip('\n') + '\n\n## تحديث تسليم المنفّذ الخارجي (' + (man.get('package') or 'تسليم') + ')\n> (أُلحق كما سلّمه — هيكل الدراسة ①–⑨ وحالتها فوق بقيت؛ الدمج الآلي كان رح يستبدلها)\n' + body + '\n')
+                    continue
+            except Exception:
+                pass
         b = git_show(file_base.get(rel, base), rel)
         cur_p = os.path.join(ROOT, rel)
         cur = open(cur_p, 'rb').read() if os.path.exists(cur_p) else None

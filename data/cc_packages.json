@@ -2842,6 +2842,133 @@
    ],
    "at": "2026-12-20T22:36:23+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0064-P-PUR-27b739bff",
+   "plan": {
+    "code": "PUR",
+    "name": "المشتريات"
+   },
+   "items": [
+    "PUR-D05a",
+    "PUR-D13a",
+    "PUR-F26a",
+    "PUR-F32a",
+    "PUR-F33a",
+    "PUR-D11a",
+    "PUR-D12a",
+    "PUR-F16a",
+    "PUR-D21a",
+    "PUR-D22a"
+   ],
+   "baseline": "27b739bff",
+   "state": "review",
+   "note": "Requires architecture review — بدّه مراجعة الجلسة — حذف دوال/عناصر أو تعارض دمج · SQL مقترح: اقراه وطابقه مع القاعدة وخود موافقة المالك قبل التنفيذ",
+   "merged": [
+    "00_#U0627#U0628#U062f#U0623_#U0647#U0648#U0646.md",
+    "OWNER_DECISIONS_2026-12-21.md",
+    "docs/studies/PUR-D11.md",
+    "docs/studies/PUR-D12.md",
+    "docs/studies/PUR-D22.md",
+    "docs/studies/PUR-F03.md",
+    "docs/studies/PUR-F16.md",
+    "docs/studies/PUR-F33.md",
+    "tests/harness/t_po_proforma_b1874.js"
+   ],
+   "at": "2026-12-21T09:07:38+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0064-P-PUR-27b739bff",
+   "plan": {
+    "code": "PUR",
+    "name": "المشتريات"
+   },
+   "items": [
+    "PUR-D05a",
+    "PUR-D13a",
+    "PUR-F26a",
+    "PUR-F32a",
+    "PUR-F33a",
+    "PUR-D11a",
+    "PUR-D12a",
+    "PUR-F16a",
+    "PUR-D21a",
+    "PUR-D22a"
+   ],
+   "baseline": "27b739bff",
+   "state": "review",
+   "note": "Requires architecture review — بدّه مراجعة الجلسة — حذف دوال/عناصر أو تعارض دمج · SQL مقترح: اقراه وطابقه مع القاعدة وخود موافقة المالك قبل التنفيذ",
+   "merged": [
+    "docs/studies/PUR-D11.md",
+    "docs/studies/PUR-D12.md",
+    "docs/studies/PUR-D22.md",
+    "docs/studies/PUR-F03.md",
+    "docs/studies/PUR-F16.md",
+    "docs/studies/PUR-F33.md"
+   ],
+   "at": "2026-12-21T09:07:43+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0064-P-PUR-27b739bff",
+   "plan": {
+    "code": "PUR",
+    "name": "المشتريات"
+   },
+   "items": [
+    "PUR-D05a",
+    "PUR-D13a",
+    "PUR-F26a",
+    "PUR-F32a",
+    "PUR-F33a",
+    "PUR-D11a",
+    "PUR-D12a",
+    "PUR-F16a",
+    "PUR-D21a",
+    "PUR-D22a"
+   ],
+   "baseline": "27b739bff",
+   "state": "review",
+   "note": "Requires architecture review — بدّه مراجعة الجلسة — حذف دوال/عناصر أو تعارض دمج · SQL مقترح: اقراه وطابقه مع القاعدة وخود موافقة المالك قبل التنفيذ",
+   "merged": [
+    "docs/studies/PUR-D11.md",
+    "docs/studies/PUR-D12.md",
+    "docs/studies/PUR-D22.md",
+    "docs/studies/PUR-F03.md",
+    "docs/studies/PUR-F16.md",
+    "docs/studies/PUR-F33.md"
+   ],
+   "at": "2026-12-21T09:07:47+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0064-P-PUR-27b739bff",
+   "plan": {
+    "code": "PUR",
+    "name": "المشتريات"
+   },
+   "items": [
+    "PUR-D05a",
+    "PUR-D13a",
+    "PUR-F26a",
+    "PUR-F32a",
+    "PUR-F33a",
+    "PUR-D11a",
+    "PUR-D12a",
+    "PUR-F16a",
+    "PUR-D21a",
+    "PUR-D22a"
+   ],
+   "baseline": "27b739bff",
+   "state": "review",
+   "note": "Requires architecture review — بدّه مراجعة الجلسة — حذف دوال/عناصر أو تعارض دمج · SQL مقترح: اقراه وطابقه مع القاعدة وخود موافقة المالك قبل التنفيذ",
+   "merged": [
+    "docs/studies/PUR-D11.md",
+    "docs/studies/PUR-D12.md"
+   ],
+   "at": "2026-12-21T09:08:52+00:00",
+   "session": ""
   }
  ]
 }
