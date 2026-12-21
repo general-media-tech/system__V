@@ -39,7 +39,7 @@
 - الحجم: و
 - للجلسة: لا
 - الملفّات: `gmt-serial-entry.js` (جديد) · `tests/harness/t_serial_entry.js` (جديد)
-- للقراءة: `pos.html` (نافذة الأرقام `:8972-9090`: n/الكمية · منع التكرار) · `gmt-serial.js` (parse · Luhn · GS1) · `tests/harness/t_serial_pos.js` · `tests/harness/t_serial_scan.js` · `tests/harness/h.js` · `tests/harness/mock.py` · `gmt-salefeed.js`
+- للقراءة: `pos.html` (نافذة الأرقام `:8972-9090`: n/الكمية · منع التكرار) · `gmt-serial.js` (parse · Luhn · GS1) · `tests/harness/t_serial_pos.js` · `tests/harness/t_serial_scan.js` · `tests/harness/h.js` · `tests/harness/mock.py`
 - الخطوات: ١) نمط UMD كـ`gmt-salefeed.js` · `window.GMTSerialEntry.open({ product, qty, existing:[…], kind:"imei"|"sn", onSave(list) })` · يرجّع الأرقام بالـcallback **بس** (ما بيكتب بالقاعدة) ٢) نافذة `data-gmt-modal` (دستور ٦ي): n/الكمية · حقل كتابة + لصق متعدّد الأسطر · زرّ سكنر (قارئ USB = لوحة المفاتيح) · زرّ كاميرا (يستعمل `GMTScan` إن وُجد، وإلّا يخفي الزرّ) ٣) تحقّق بـ`GMTSerial.parse` (Luhn للـIMEI) + منع التكرار داخل القائمة + رسالة عربية لكلّ رفض ٤) ما يلمس `pos.html` (استخراجها لاحقاً بقرار الجلسة).
 - ممنوع: أيّ DDL أو SQL تنفيذي · أيّ كتابة على `gmt_serials` أو `warranties` أو أرقام مالية (كلفة/سعر) · تعديل `sw.js`/`gmt-core.js`/`gmt-config.js` · تفاصيل أمنية/مفاتيح · بيانات زبائن/أرقام حقيقية بالاختبارات (اصطناعية فقط) · تعديل `pos.html` (هذا مكوّن جديد بس)
 - القبول: `node tests/harness/t_serial_entry.js` ✔ (متصفّح حقيقي 390 و1366: فتح · لصق ٣ أسطر ⇒ ٣ أرقام · IMEI بـLuhn غلط ⇒ رفض برسالة · تكرار ⇒ رفض · n/الكمية · Escape/رجوع الهاتف يغلق) · `node tests/harness/syntax.js` · `node tests/harness/t_tool_charter.js` (اختبارات المتصفّح: كتابتها شرط تسليمك وتشغيلها عند الجلسة — لا تدّعي نجاحها)
@@ -50,7 +50,7 @@
 - الحجم: و
 - للجلسة: لا
 - الملفّات: `purchase.html` · `tests/harness/t_purchase_serials_ui.js` (جديد)
-- للقراءة: `gmt-serial-entry.js` (من F39a — لازم منجز) · `gmt-poitem.js` · `gmt-scanrecv.js` · `gmt-poreceive.js` · `tests/harness/t_prep_report.js` · `tests/harness/h.js` · `tests/harness/mock.py` · `gmt-basketrecv.js` · `t_seal_compile.js`
+- للقراءة: `gmt-serial-entry.js` (من F39a — لازم منجز) · `gmt-poitem.js` · `gmt-scanrecv.js` · `gmt-poreceive.js` · `tests/harness/t_prep_report.js` · `tests/harness/h.js` · `tests/harness/mock.py`
 - الخطوات: ١) بكلّ سطر منتج `serial_req != null` (اقرأه من `prods`) زرّ «🔢 أرقام (n/m)» بجانب الكمية ⇒ يفتح `GMTSerialEntry` ٢) الأرقام بتنحفظ **داخل سطر الفاتورة** `it.serials = [..]` ضمن نفس حفظ الفاتورة الحالي (نفس `PATCH`/`POST` الموجود — بلا استدعاء جديد ولا عمود جديد) ٣) شارة «n/m أرقام» بالسطر وتحذير ناعم (مش مانع) إذا n<m عند الاستلام ٤) ما يكتب `gmt_serials` (مرحلة F39d للجلسة).
 - ممنوع: أيّ DDL أو SQL تنفيذي · أيّ كتابة على `gmt_serials` أو `warranties` أو أرقام مالية (كلفة/سعر) · تعديل `sw.js`/`gmt-core.js`/`gmt-config.js` · تفاصيل أمنية/مفاتيح · بيانات زبائن/أرقام حقيقية بالاختبارات (اصطناعية فقط) · تغيير حساب المبالغ/الكلفة/الشحن بالفاتورة · أيّ عمود جديد بـ`import_log`
 - القبول: `node tests/harness/t_purchase_serials_ui.js` ✔ (فاتورة بسطر بكمية ٣ ومنتج `serial_req` ⇒ الزرّ ظاهر · إدخال ٣ أرقام ⇒ `it.serials.length===3` بالـPATCH الوهمي · منتج بلا `serial_req` ⇒ ما في زرّ) · `t_prep_report.js` و`t_seal_compile.js` ما انكسروا · `syntax.js` · `t_tool_charter` (اختبارات المتصفّح: كتابتها شرطك وتشغيلها عند الجلسة)
