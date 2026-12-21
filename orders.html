@@ -2073,10 +2073,11 @@ function render() {
     if (clearBtn) clearBtn.classList.toggle('hidden', !fCompany && !fBranch && !fSend && !fTransfer);
 
     // إجمالي غير محصّل
-    const grand = sumP + sumPr + sumS + sumD + sumR + sumRA;   // (TASK-A0532) المرتجع القائم خرج من sumS/sumD إلى sumRA — المجموع نفسه
+    /* (المالك ٢١ ك١ «المرتجعات هاي لوحة لازم تعطيني شو معي» — يعكس قاعدة seq 187) المرتجع غير المستلم **خارج** المجموع الكلي من لحظة إنشائه؛ بيبقى ظاهر لحاله بمربّع «مرتجع لم يُستلم» */
+    const grand = sumP + sumPr + sumS + sumD;
     setText('grandTotal',  fxM(grand));
     /* (seq B1047 «عملت مرتجع بس ما نزل من المجموع») بقاعدة seq 187 يبقى المرتجع في المجموع حتى «✅ استلمناه» — يُقال ذلك تحت المجموع بدل أن يبدو خطأً */
-    { const n = document.getElementById('grandRetNote'); if (n) { const v = sumR + sumRA; n.style.display = v ? '' : 'none'; n.textContent = v ? 'منها مرتجعات لم نستلمها بعد: ' + fxM(v) + ' — تخرج حين تضغط «استلمناه»' : ''; } }
+    { const n = document.getElementById('grandRetNote'); if (n) { const v = sumR + sumRA; n.style.display = v ? '' : 'none'; n.textContent = v ? 'خارج المجموع: مرتجعات لم نستلمها بعد ' + fxM(v) : ''; } }
     setText('sumPending',  fxM(sumP));
     setText('sumPrepared', fxM(sumPr));
     setText('sumShipped',  fxM(sumS));
@@ -2200,7 +2201,7 @@ function render() {
         }
         if (show && st === 'returned') {   /* (TASK-0260) ثلاث مراحل */
             ['transit', 'arrived', 'received'].forEach(k => { const a = groups.returned.filter(o => returnStageOf(o) === k); setText('badge-ret-' + k, a.length); renderCardsChunked(document.getElementById('list-ret-' + k), a, seq, currentTab === 'all' ? 12 : CARD_CHUNK); });
-            setText('ret-sum', (sumR + sumRA) ? 'قيمة المرتجعات قبل استلامنا: $' + (sumR + sumRA).toLocaleString() + ' — تبقى ضمن «المجموع الكلي» حتى «✅ استلمناه»' : '');
+            setText('ret-sum', (sumR + sumRA) ? 'قيمة المرتجعات قبل استلامنا: $' + (sumR + sumRA).toLocaleString() + ' — خارج «المجموع الكلي»' : '');
             /* (TASK-A0532) المغلقة نهائياً: مطويّة — تُفتح عند الحاجة (السجلّ والتقرير يحسبانها) */
             setText('badge-ret-closed', groups.retClosed.length);
             const _cw = document.getElementById('ret-closed-wrap'); if (_cw) _cw.classList.toggle('hidden', !groups.retClosed.length || currentTab !== 'returned');
