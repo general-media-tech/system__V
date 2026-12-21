@@ -175,8 +175,10 @@
   document.getElementById('pm').onclick = function () {
     var agg = {}, order = []; L.forEach(function (x) { var k = x.barcode + '|' + x.name; if (!agg[k]) { agg[k] = { name: x.name, barcode: x.barcode, qty: 0 }; order.push(k); } agg[k].qty++; });
     var go = function () { window.GMTPhomemo.open(order.map(function (k) { return agg[k]; }), { base: '${base}' }); };
-    if (window.GMTPhomemo) return go();
-    var s = document.createElement('script'); s.src = '${base}gmt-phomemo.js?v=20261128a1'; s.onload = go; document.head.appendChild(s);
+    if (window.GMTPhomemo && window.GMTModal) return go();
+    /* (PRT-F07 · عطل قديم) نافذة الورقة منفصلة ⇒ GMTModal غير محمَّل فيها (منذ ترحيل SH-D04j) فكان الزرّ يفشل بصمت */
+    var ld = function (src, cb) { var s = document.createElement('script'); s.src = src; s.onload = cb; document.head.appendChild(s); };
+    ld('${base}gmt-modal.js?v=20261215b296', function () { ld('${base}gmt-phomemo.js?v=20261215b296', go); });
   };
   function fitZ() { var w = document.documentElement.clientWidth || innerWidth, pw = 793.7 + 16; document.documentElement.style.setProperty('--z', w < pw ? (w / pw).toFixed(3) : '1'); }
   fitZ(); window.addEventListener('resize', fitZ);

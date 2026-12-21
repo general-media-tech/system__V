@@ -1,0 +1,342 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   gmt-print.js — GMT Print Engine (PRT-F07 · PROMPT 1 · المالك seq 2208)
+   «محرك طباعة مركزي يفصل: تعريف الطابعة · إعدادات الوسائط · تصميم الملصقات · إرسال الأوامر · مراقبة النتائج»
+   ─────────────────────────────────────────────────────────────────────────────
+   الطبقات:
+     ١) MODELS   : موديلات الطابعات المعروفة + ما هو مثبَت منها فعلاً (verified) وما هو غير مثبت — لا نفترض قصّاً آلياً ولا اكتشاف رول.
+     ٢) MEDIA    : أنواع الوسائط (die-cut · continuous · gap · blackmark · thermal · a4) + مقاسات جاهزة/مخصّصة.
+     ٣) config   : طابعات + رولات + إعدادات لكلّ (طابعة × رول) على حدة ⇒ localStorage + gmt_settings(print_config) فتبقى بعد تحديث الصفحة وتسجيل الدخول.
+     ٤) validate : يمنع مهمّة مقاسها أكبر من قدرة الطابعة أو وسيطها غير صالح — ويشرح السبب قبل التنفيذ.
+     ٥) drivers  : phomemo (بلوتوث · المثبَت) · system (طباعة النظام/A4). طابعة مستقبلية = driver جديد بلا مسّ التصميم.
+     ٦) log      : سجلّ أخطاء/مهامّ تقنيّ (الطابعة · المهمّة · الوقت · السبب · نتيجة المعالجة).
+   لا مفاتيح ولا بيانات اتّصال سريّة هنا — اسم الجهاز البلوتوثي فقط.
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function (global) {
+  'use strict';
+  if (global.GMTPrint) return;
+  var LS = 'gmt_print_v1', LOGLS = 'gmt_print_log_v1', DONELS = 'gmt_print_done_v1', KEY = 'print_config', DB = 'gmt_print';
+  var doc = global.document;
+  var now = function () { return new Date().toISOString(); };
+  var uid = function (p) { return (p || 'x') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); };
+  var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
+  var num = function (v, d) { var n = Number(v); return isFinite(n) ? n : d; };
+
+  /* ══ ١) موديلات الطابعات ══ verified = ما تثبّت من الكود/البروتوكول المفتوح ولا نعرض غيره كحقيقة */
+  var MODELS = {
+    'phomemo-m110': { name: 'Phomemo M110 / M110 Pro', protocol: 'phomemo', conns: ['bluetooth'], dpi: 203, maxW: 48, autoCut: false, mediaDetect: false,
+      prefixes: ['M110', 'M1', 'Phomemo', 'Q'], paperTypes: ['die-cut', 'gap'],
+      verified: { dpi: true, protocol: true, gapCmd: true, maxW: false, autoCut: false, mediaDetect: false },
+      note: '٢٠٣ نقطة/إنش (٨ نقاط/مم) والبروتوكول مثبتان بالاختبار على البايتات. أقصى عرض طباعة ٤٨مم مأخوذ من مواصفات المصنّع ولم يُختبر على الجهاز. القصّ الآلي واكتشاف الرول: غير مدعومين/غير مثبتين.' },
+    'system': { name: 'طابعة النظام (ويندوز · أندرويد · A4)', protocol: 'system', conns: ['system'], dpi: null, maxW: null, autoCut: false, mediaDetect: false,
+      prefixes: [], paperTypes: ['a4', 'sheet'], verified: {},
+      note: 'تُرسَل المهمّة لنافذة طباعة النظام؛ اسم الطابعة وعرض الورق يظلّان بيد النظام (المتصفّح لا يكشفهما).' },
+    'other-bt': { name: 'طابعة أخرى (بلوتوث) — يدوي', protocol: 'none', conns: [], dpi: null, maxW: null, autoCut: false, mediaDetect: false,
+      prefixes: [], paperTypes: [], verified: {}, note: 'تُسجَّل للمرجع فقط — لا driver لها بعد (لا يُعرض اتّصال غير قابل للتنفيذ).' }
+  };
+
+  /* ══ ٢) الوسائط ══ */
+  var MEDIA_TYPES = {
+    'die-cut':   { name: 'ملصقات مقصوصة مسبقاً (Die-cut)', fixedH: true,  gap: true,  mark: false, continuous: false },
+    'gap':       { name: 'رول بفواصل (Gap)',               fixedH: true,  gap: true,  mark: false, continuous: false },
+    'blackmark': { name: 'رول بعلامة سوداء (Black Mark)',  fixedH: true,  gap: false, mark: true,  continuous: false },
+    'continuous':{ name: 'رول أبيض متّصل (Continuous) — قصّ يدوي', fixedH: false, gap: false, mark: false, continuous: true },
+    'thermal':   { name: 'ورق حراري متّصل (Thermal)',      fixedH: false, gap: false, mark: false, continuous: true },
+    'a4':        { name: 'أوراق ملصقات A4 (متعدّدة)',       fixedH: true,  gap: false, mark: false, continuous: false }
+  };
+  var PRESETS = [
+    ['40×30 مم', 'die-cut', 40, 30], ['50×30 مم', 'die-cut', 50, 30], ['40×20 مم', 'die-cut', 40, 20], ['30×20 مم', 'die-cut', 30, 20],
+    ['50×25 مم', 'die-cut', 50, 25], ['30×15 مم', 'die-cut', 30, 15], ['48×30 مم', 'die-cut', 48, 30], ['ورقة A4', 'a4', 210, 297]
+  ];
+  function newMedia(o) {
+    o = o || {};
+    return { id: o.id || uid('m'), name: o.name || 'رول جديد', type: MEDIA_TYPES[o.type] ? o.type : 'die-cut', w: num(o.w, 40), h: num(o.h, 30), gap: num(o.gap, 3),
+      margins: { t: num(o.margins && o.margins.t, 2), r: num(o.margins && o.margins.r, 2), b: num(o.margins && o.margins.b, 2), l: num(o.margins && o.margins.l, 2) },
+      orient: o.orient === 'landscape' ? 'landscape' : 'portrait', sensor: o.sensor || (o.type === 'blackmark' ? 'mark' : (o.type === 'continuous' || o.type === 'thermal') ? 'none' : 'gap'),
+      feed: o.feed || 'auto', cutGap: num(o.cutGap, 3), printers: o.printers || [], at: now() };
+  }
+  /* منطقة الطباعة الفعلية = المقاس − الهوامش */
+  function printArea(m) { return { w: +(m.w - m.margins.l - m.margins.r).toFixed(2), h: +(m.h - m.margins.t - m.margins.b).toFixed(2) }; }
+
+  /* ══ ٣) الإعدادات ══ */
+  function emptyCfg() { return { v: 1, at: '', printers: [], media: PRESETS.map(function (p) { return newMedia({ id: 'preset_' + p[2] + 'x' + p[3] + p[1], name: p[0], type: p[1], w: p[2], h: p[3] }); }), profiles: {}, def: { printer: '', media: '' } }; }
+  var C = null;
+  function load() {
+    if (C) return C;
+    try { C = JSON.parse(global.localStorage.getItem(LS) || 'null'); } catch (_) { C = null; }
+    if (!C || !C.printers) C = emptyCfg();
+    if (!C.profiles) C.profiles = {}; if (!C.def) C.def = { printer: '', media: '' };
+    return C;
+  }
+  function emit() { try { global.dispatchEvent(new CustomEvent('gmt-print-changed')); } catch (_) {} }
+  function save(noSync) {
+    C.at = now();
+    try { global.localStorage.setItem(LS, JSON.stringify(C)); } catch (_) {}
+    emit(); if (!noSync) sync(); return C;
+  }
+  /* مزامنة gmt_settings(print_config): آخر كتابة تغلب (at) — لا تُرفع إلا الطابعات/الرولات/الإعدادات (بلا أيّ سرّ) */
+  function dbInfo() { var d = global.GMT_DB && global.GMT_DB.MAIN; return d && d.url ? d : null; }
+  function sync() {
+    var d = dbInfo(); if (!d) return Promise.resolve({ ok: false, why: 'لا اتصال بالقاعدة' });
+    var H = { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' };
+    return global.fetch(d.url + '/rest/v1/gmt_settings?on_conflict=key', { method: 'POST', headers: H, body: JSON.stringify({ key: KEY, value: JSON.stringify(load()) }) })
+      .then(function (r) { return { ok: r.ok, why: r.ok ? '' : 'HTTP ' + r.status }; }).catch(function (e) { return { ok: false, why: e && e.message }; });
+  }
+  function pull() {
+    var d = dbInfo(); if (!d) return Promise.resolve(false);
+    return global.fetch(d.url + '/rest/v1/gmt_settings?key=eq.' + KEY + '&select=value', { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } })
+      .then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+        if (!rows || !rows[0] || !rows[0].value) return false;
+        var v = rows[0].value; try { if (typeof v === 'string') v = JSON.parse(v); } catch (_) { return false; }
+        if (!v || !v.printers || (load().at && v.at && v.at <= load().at)) return false;
+        C = v; if (!C.profiles) C.profiles = {}; if (!C.def) C.def = { printer: '', media: '' }; save(true); return true;
+      }).catch(function () { return false; });
+  }
+
+  /* — طابعات — */
+  function newPrinter(o) {
+    o = o || {}; var m = MODELS[o.model] || MODELS['phomemo-m110'], mid = MODELS[o.model] ? o.model : 'phomemo-m110';
+    return { id: o.id || uid('p'), name: o.name || m.name, model: mid, conn: o.conn || (m.conns[0] || ''), enabled: o.enabled !== false, dpi: o.dpi || m.dpi, maxW: o.maxW || m.maxW,
+      device: o.device || null, detected: o.detected || null, lastError: '', lastOk: '', at: now() };
+  }
+  function printers() { return load().printers; }
+  function getPrinter(id) { return printers().filter(function (p) { return p.id === id; })[0] || null; }
+  function addPrinter(o) { var p = newPrinter(o); load().printers.push(p); if (!C.def.printer) C.def.printer = p.id; save(); return p; }
+  function updatePrinter(id, patch) { var p = getPrinter(id); if (!p) return null; Object.keys(patch || {}).forEach(function (k) { if (k !== 'id') p[k] = patch[k]; }); p.at = now(); save(); return p; }
+  function removePrinter(id) {
+    load().printers = C.printers.filter(function (p) { return p.id !== id; });
+    Object.keys(C.profiles).forEach(function (k) { if (k.indexOf(id + '|') === 0) delete C.profiles[k]; });   /* إعدادات الطابعة المحذوفة فقط — لا تمسّ غيرها */
+    if (C.def.printer === id) C.def.printer = C.printers[0] ? C.printers[0].id : ''; save(); return true;
+  }
+  function setDefaultPrinter(id) { if (getPrinter(id)) { load().def.printer = id; save(); } return C.def.printer; }
+
+  /* — وسائط — */
+  function mediaList() { return load().media; }
+  function getMedia(id) { return mediaList().filter(function (m) { return m.id === id; })[0] || null; }
+  function addMedia(o) { var m = newMedia(o); load().media.push(m); if (!C.def.media) C.def.media = m.id; save(); return m; }
+  function updateMedia(id, patch) {
+    var m = getMedia(id); if (!m) return null;
+    Object.keys(patch || {}).forEach(function (k) { if (k === 'margins') Object.assign(m.margins, patch.margins); else if (k !== 'id') m[k] = patch[k]; }); m.at = now(); save(); return m;
+  }
+  function copyMedia(id, name) { var m = getMedia(id); if (!m) return null; var c = clone(m); c.id = uid('m'); c.name = name || (m.name + ' (نسخة)'); c.at = now(); load().media.push(c); save(); return c; }
+  function removeMedia(id) {
+    load().media = C.media.filter(function (m) { return m.id !== id; });
+    Object.keys(C.profiles).forEach(function (k) { if (k.slice(-(id.length + 1)) === '|' + id) delete C.profiles[k]; });
+    if (C.def.media === id) C.def.media = C.media[0] ? C.media[0].id : ''; save(); return true;
+  }
+  function setDefaultMedia(id) { if (getMedia(id)) { load().def.media = id; save(); } return C.def.media; }
+
+  /* — إعدادات (طابعة × رول): كلّ زوج مستقلّ ولا تتداخل — */
+  var PROF_DEF = { speed: 5, dens: 12, orient: 'portrait', offX: 0, offY: 0, feed: 0, feedAfter: 0, copies: 1, dpi: 0, scale: 100 };
+  function settingsFor(pid, mid) { return Object.assign({}, PROF_DEF, (load().profiles[pid + '|' + mid]) || {}); }
+  function setSettings(pid, mid, patch) {
+    var k = pid + '|' + mid, cur = load().profiles[k] || {};
+    var n = Object.assign({}, cur, patch || {});
+    n.speed = Math.max(1, Math.min(5, Math.round(num(n.speed, 5)))); n.dens = Math.max(1, Math.min(15, Math.round(num(n.dens, 12))));
+    n.copies = Math.max(1, Math.min(500, Math.round(num(n.copies, 1)))); n.offX = Math.max(-10, Math.min(10, num(n.offX, 0))); n.offY = Math.max(-10, Math.min(10, num(n.offY, 0)));
+    C.profiles[k] = n; save(); return settingsFor(pid, mid);
+  }
+  /* أوّل استعمال: طابعة Phomemo افتراضية (الوحيدة المثبَتة) كي لا ينكسر المسار القائم — تُعدَّل/تُعرَّف من ⚙️ */
+  function ensureDefaults() { load(); if (!C.printers.length) { var p = newPrinter({ model: 'phomemo-m110', name: 'Phomemo M110' }); C.printers.push(p); C.def.printer = p.id; save(true); } return active(); }
+  function mediaForSize(w, h, type) {   /* رول بنفس المقاس (أو يُنشأ) ويُعتمد افتراضياً */
+    var m = mediaList().filter(function (x) { return Math.abs(x.w - w) < .01 && Math.abs(x.h - h) < .01 && (!type || x.type === type); })[0];
+    if (!m) m = addMedia({ name: w + '×' + h + ' مم', type: type || 'die-cut', w: w, h: h });
+    setDefaultMedia(m.id); return m;
+  }
+  function active() {
+    load(); var p = getPrinter(C.def.printer) || printers()[0] || null, m = getMedia(C.def.media) || mediaList()[0] || null;
+    return { printer: p, media: m, settings: p && m ? settingsFor(p.id, m.id) : Object.assign({}, PROF_DEF) };
+  }
+
+  /* ══ قدرات المنصّة الفعلية — لا نعرض اتّصالاً غير قابل للتنفيذ ══ */
+  function platform() {
+    var n = global.navigator || {};
+    return { bluetooth: !!n.bluetooth, usb: !!n.usb, system: typeof global.print === 'function', wifi: false,
+      why: { usb: n.usb ? 'WebUSB متاح لكن لا driver USB لطابعاتنا بعد' : 'المتصفّح لا يدعم WebUSB', wifi: 'المتصفّح لا يتصل مباشرةً بطابعة Wi-Fi (يلزم وسيط/تطبيق) — غير مدعوم',
+             bluetooth: n.bluetooth ? '' : 'استعمل Chrome على أندرويد أو الكمبيوتر (لا يعمل على آيفون)' } };
+  }
+  function connectionsFor(modelId) {
+    var m = MODELS[modelId] || MODELS['phomemo-m110'], pl = platform();
+    return m.conns.filter(function (c) { return pl[c]; });
+  }
+
+  /* ══ ٤) التحقّق قبل الإرسال ══ */
+  function validate(job) {
+    var er = [], wr = [], A = active();
+    var p = job && job.printerId ? getPrinter(job.printerId) : A.printer, m = job && job.mediaId ? getMedia(job.mediaId) : A.media;
+    if (!p) er.push('ما في طابعة معرّفة — أضف طابعة من ⚙️ إعدادات الطباعة');
+    if (!m) er.push('ما في وسيط/رول محدّد — اختر رولاً من ⚙️ إعدادات الطباعة');
+    if (p && !p.enabled) er.push('الطابعة «' + p.name + '» معطّلة');
+    if (p && m) {
+      var M = MODELS[p.model] || MODELS['phomemo-m110'];
+      if (!(m.w > 0) || !(m.h > 0)) er.push('مقاس الوسيط غير صالح (' + m.w + '×' + m.h + ')');
+      if (m.h > 2000) er.push('طول الملصق أكبر من ٢٠٠٠مم');
+      if (m.margins.l + m.margins.r >= m.w || m.margins.t + m.margins.b >= m.h) er.push('الهوامش تأكل كامل الملصق — صغّرها');
+      var maxW = p.maxW || M.maxW;
+      if (maxW && m.w > maxW) er.push('عرض الرول ' + m.w + 'مم أكبر من أقصى عرض تطبعه «' + p.name + '» (' + maxW + 'مم)');
+      if (M.paperTypes.length && M.paperTypes.indexOf(m.type) < 0) {
+        if (m.type === 'a4') er.push('«' + p.name + '» طابعة ملصقات — ورق A4 لطابعة النظام');
+        else wr.push('نوع الوسيط «' + MEDIA_TYPES[m.type].name + '» لم يثبت أمره لـ«' + M.name + '» — سيطبع بوضع الطابعة الحالي بلا أمر نوع الورق، جرّب «اختبار المعايرة» أوّلاً');
+      }
+      if (M.protocol === 'system' && m.type !== 'a4' && m.type !== 'continuous') wr.push('طابعة النظام: عرض الورق بيد إعدادات نافذة الطباعة');
+      if (M.protocol === 'none') er.push('«' + p.name + '» بلا driver — لا يمكن الطباعة عليها بعد');
+      if (job && job.labelW && job.labelH) {
+        var fits = m.type === 'continuous' || m.type === 'thermal' ? (job.labelW <= m.w + 0.01) : (job.labelW <= m.w + 0.01 && job.labelH <= m.h + 0.01);   /* المتّصل: الطول حرّ */
+        if (!fits) er.push('التصميم ' + job.labelW + '×' + job.labelH + 'مم أكبر من الوسيط ' + m.w + '×' + (m.type === 'continuous' || m.type === 'thermal' ? '∞' : m.h) + 'مم');
+      }
+      if (job && job.copies != null && !(job.copies >= 1)) er.push('عدد النسخ غير صالح');
+    }
+    return { ok: !er.length, errors: er, warnings: wr, printer: p, media: m };
+  }
+
+  /* ══ ٦) السجلّ التقني ══ */
+  function getLog() { try { return JSON.parse(global.localStorage.getItem(LOGLS) || '[]'); } catch (_) { return []; } }
+  function log(e) {
+    var L = getLog(); e = Object.assign({ at: now(), ok: true }, e || {});
+    L.unshift(e); if (L.length > 300) L.length = 300;
+    try { global.localStorage.setItem(LOGLS, JSON.stringify(L)); } catch (_) {}
+    if (e.printerId && getPrinter(e.printerId)) { var p = getPrinter(e.printerId); if (e.ok) p.lastOk = e.at; else p.lastError = (e.reason || '') + ' · ' + e.at.slice(0, 16); try { global.localStorage.setItem(LS, JSON.stringify(C)); } catch (_) {} }
+    emit(); return e;
+  }
+  function clearLog() { try { global.localStorage.removeItem(LOGLS); } catch (_) {} emit(); }
+
+  /* ══ ٥) السائقون (drivers) ══ */
+  var drivers = {
+    phomemo: {
+      connect: function () { return global.GMTPhomemo ? global.GMTPhomemo.connect() : Promise.reject(new Error('محرّك Phomemo غير محمَّل')); },
+      info: function () { return global.GMTPhomemo ? global.GMTPhomemo.deviceInfo() : { connected: false, name: '', id: '' }; },
+      print: function (cv, st, onChunk) { return global.GMTPhomemo.printCanvas(cv, st, onChunk); },
+      disconnect: function () { if (global.GMTPhomemo) global.GMTPhomemo.disconnect(); }
+    },
+    system: {
+      connect: function () { return Promise.resolve(true); },
+      info: function () { return { connected: true, name: 'طابعة النظام', id: '' }; },
+      print: function (cv) {
+        var w = global.open('', '_blank'); if (!w) return Promise.reject(new Error('المتصفّح منع نافذة الطباعة — اسمح بالنوافذ المنبثقة'));
+        w.document.write('<html dir="rtl"><body style="margin:0"><img src="' + cv.toDataURL('image/png') + '" style="max-width:100%"><script>onload=function(){print()}<\/script></body></html>'); w.document.close(); return Promise.resolve(true);
+      },
+      disconnect: function () {}
+    }
+  };
+  function driverOf(p) { var M = MODELS[p.model] || MODELS['phomemo-m110']; return drivers[M.protocol] || null; }
+
+  /* ══ تعرّف الطابعة: اسم الجهاز البلوتوثي ⇒ الموديل. اكتشاف الرول/القصّ: غير مثبت ⇒ إعداد يدوي صريح ══ */
+  function modelFromName(name) {
+    name = String(name || ''); var hit = null;
+    Object.keys(MODELS).forEach(function (k) { MODELS[k].prefixes.forEach(function (px) { if (!hit && name.toLowerCase().indexOf(px.toLowerCase()) === 0) hit = k; }); });
+    return hit;
+  }
+  function identify(printerId) {
+    var p = getPrinter(printerId || active().printer && active().printer.id); if (!p) return Promise.reject(new Error('اختر طابعة أوّلاً'));
+    var drv = driverOf(p); if (!drv) return Promise.reject(new Error('لا driver لهذه الطابعة'));
+    return drv.connect().then(function () {
+      var inf = drv.info(), mid = modelFromName(inf.name), M = MODELS[mid || p.model];
+      var det = { name: inf.name || '(بلا اسم)', model: mid, modelName: mid ? MODELS[mid].name : '', via: 'اسم جهاز البلوتوث', at: now(),
+        mediaDetect: M.verified && M.verified.mediaDetect ? true : false, autoCut: M.verified && M.verified.autoCut ? true : false,
+        note: mid ? ('تعرّفت على «' + MODELS[mid].name + '» من اسم الجهاز «' + inf.name + '».') : ('اسم الجهاز «' + inf.name + '» غير معروف عندي — اختر الموديل يدوياً.') + ' نوع الرول وعرضه لا يُقرآن من الطابعة: يُدخلان يدوياً.' };
+      updatePrinter(p.id, { device: { name: inf.name, id: inf.id }, detected: det, model: mid || p.model, dpi: p.dpi || M.dpi });
+      log({ op: 'identify', printerId: p.id, ok: true, reason: det.note }); return det;
+    }).catch(function (e) { log({ op: 'identify', printerId: p.id, ok: false, reason: e && e.message || String(e), result: 'لم يُغيَّر شيء' }); throw e; });
+  }
+
+  /* ══ صور الاختبار (حسب دقة الطابعة) ══ */
+  function dpm(p) { return ((p && p.dpi) || 203) / 25.4; }
+  function testCanvas(kind, p, m, st) {
+    var d = dpm(p), W = Math.round(m.w * d / 8) * 8, H = Math.round(Math.min(m.h, 200) * d), cv = doc.createElement('canvas'); cv.width = W; cv.height = H;
+    var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#000'; g.strokeStyle = '#000'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    var offX = Math.round((st && st.offX || 0) * d), offY = Math.round((st && st.offY || 0) * d);
+    g.save(); g.translate(offX, offY);
+    var f = function (px, wgt) { g.font = (wgt || 800) + ' ' + px + 'px Cairo, Tahoma, Arial, sans-serif'; };
+    if (kind === 'dims') {   /* اختبار أبعاد: إطار على حدود منطقة الطباعة + تدريج كلّ ٥مم + المقاس نصّاً */
+      var ar = printArea(m), L = Math.round(m.margins.l * d), T = Math.round(m.margins.t * d), aw = Math.round(ar.w * d), ah = Math.round(ar.h * d);
+      g.lineWidth = 2; g.strokeRect(L + 1, T + 1, aw - 2, ah - 2);
+      for (var x = 0; x <= ar.w; x += 5) { var xx = L + Math.round(x * d); g.fillRect(xx, T, 2, x % 10 === 0 ? 14 : 8); }
+      for (var y = 0; y <= ar.h; y += 5) { var yy = T + Math.round(y * d); g.fillRect(L, yy, y % 10 === 0 ? 14 : 8, 2); }
+      f(Math.max(12, Math.round(H * 0.12))); g.fillText(m.w + '×' + m.h + ' مم', W / 2, H / 2 - 8); f(Math.max(10, Math.round(H * 0.07)), 700); g.fillText(Math.round(d * 8) / 8 + ' نقطة/مم · ' + W + '×' + H, W / 2, H / 2 + Math.round(H * 0.1));
+    } else if (kind === 'calib') {   /* معايرة: خطّ سميك أعلى وأسفل الملصق + صليب بالمركز + مسطرة إزاحة ±٣مم */
+      g.restore(); g.save(); g.translate(offX, offY);
+      g.fillRect(0, 0, W, 4); g.fillRect(0, H - 4, W, 4); g.fillRect(W / 2 - 1, 0, 2, H); g.fillRect(0, H / 2 - 1, W, 2);
+      for (var k = -3; k <= 3; k++) { g.fillRect(W / 2 + Math.round(k * d), H / 2 - 8, 2, 16); g.fillRect(W / 2 - 8, H / 2 + Math.round(k * d), 16, 2); }
+      f(Math.max(10, Math.round(H * 0.09)), 700); g.fillText('معايرة · إزاحة ' + (st ? st.offX : 0) + '/' + (st ? st.offY : 0) + ' مم', W / 2, Math.round(H * 0.25));
+    } else {   /* اختبار طباعة */
+      f(Math.max(14, Math.round(H * 0.16))); g.fillText('GMT · اختبار طباعة', W / 2, Math.round(H * 0.3)); f(Math.max(10, Math.round(H * 0.09)), 700);
+      g.fillText((p ? p.name : '') + ' · ' + m.w + '×' + m.h + 'مم', W / 2, Math.round(H * 0.52)); g.fillText(new Date().toLocaleString('ar'), W / 2, Math.round(H * 0.7));
+    }
+    g.restore(); return cv;
+  }
+
+  /* ══ إرسال مهمّة: تحقّق ⇒ سجلّ ⇒ driver ⇒ سجلّ النتيجة · معرّف فريد يمنع التكرار بالضغط المتكرّر/التحديث ══ */
+  var busy = {};
+  function done() { try { return JSON.parse(global.sessionStorage.getItem(DONELS) || '{}'); } catch (_) { return {}; } }
+  function markDone(id) { var d = done(); d[id] = Date.now(); try { global.sessionStorage.setItem(DONELS, JSON.stringify(d)); } catch (_) {} }
+  async function printCanvas(cv, job, onChunk) {
+    job = job || {}; var id = job.id || uid('job'), A = active(), v = validate(Object.assign({ labelW: job.labelW, labelH: job.labelH }, job.printerId ? { printerId: job.printerId } : {}, job.mediaId ? { mediaId: job.mediaId } : {}));
+    var base = { op: job.op || 'print', job: id, kind: job.kind || '', printerId: v.printer && v.printer.id };
+    if (done()[id]) { log(Object.assign(base, { ok: false, reason: 'مهمّة منفّذة سابقاً — لم تُعد', result: 'تجاهل' })); return { ok: false, duplicate: true, id: id }; }
+    if (busy[id]) return { ok: false, duplicate: true, id: id };
+    if (!v.ok) { log(Object.assign(base, { ok: false, reason: v.errors.join(' · '), result: 'مُنعت قبل الإرسال' })); return { ok: false, errors: v.errors, id: id }; }
+    var p = v.printer, m = v.media, drv = driverOf(p), st = Object.assign(settingsFor(p.id, m.id), job.settings || {});
+    var paper = (MODELS[p.model].paperTypes.indexOf(m.type) < 0) ? 'none' : 'gap';
+    busy[id] = 1;
+    try {
+      for (var c = 0; c < Math.max(1, job.copies || st.copies || 1); c++) await drv.print(cv, Object.assign({}, st, { paper: paper }), onChunk);
+      markDone(id); log(Object.assign(base, { ok: true, result: 'أُرسلت للطابعة (' + (job.copies || st.copies || 1) + ' نسخة) — لا تأكيد فعلي بالورق' }));
+      return { ok: true, id: id, warnings: v.warnings };
+    } catch (e) { log(Object.assign(base, { ok: false, reason: e && e.message || String(e), result: 'فشل — لم تُعلَّم مكتملة (يمكن إعادة المحاولة)' })); return { ok: false, error: e && e.message || String(e), id: id }; }
+    finally { delete busy[id]; }
+  }
+  async function runTest(kind, printerId, mediaId) {
+    var p = getPrinter(printerId) || active().printer, m = getMedia(mediaId) || active().media;
+    if (kind === 'connect') {
+      if (!p) throw new Error('ما في طابعة'); var drv = driverOf(p); if (!drv) throw new Error('لا driver');
+      try { await drv.connect(); var inf = drv.info(); log({ op: 'test-connect', printerId: p.id, ok: true, reason: 'متّصل: ' + inf.name }); return { ok: true, info: inf }; }
+      catch (e) { log({ op: 'test-connect', printerId: p.id, ok: false, reason: e && e.message, result: 'فشل الاتّصال' }); return { ok: false, error: e && e.message }; }
+    }
+    if (!p || !m) return { ok: false, error: 'اختر طابعة ورول' };
+    var st = settingsFor(p.id, m.id), cv = testCanvas(kind, p, m, st);
+    return printCanvas(cv, { op: 'test-' + kind, kind: 'test', id: uid('test'), labelW: m.w, labelH: Math.min(m.h, 200), printerId: p.id, mediaId: m.id, copies: 1 });
+  }
+
+  /* ══ الرول المتّصل: ملصقات متتالية على شريط واحد بلا هدر + أماكن قصّ بين كلّ باركود وباركود (طلب المالك seq 2209) ══
+     الفاصل الأدنى بين ملصقين = gapMm (٣مم افتراضياً: خطّ القصّ بالمنتصف ⇒ ١٫٥مم كلّ جهة) — لا هوامش فارغة كبيرة. تغيير المجموعة (كرتونة/حزمة) = خطّ كامل سميك + فاصل أعرض قليلاً
+     داخل المجموعة: خطّ متقطّع رفيع. الشريط يُقسَّم تلقائياً كلّ maxMm (الحدّ الأقصى لطول مهمّة واحدة على M110 غير مثبت ⇒ ٤٠٠مم افتراضياً قابلة للتعديل). */
+  function stripCanvas(cvs, o) {
+    o = o || {}; var d = o.dpm || 8, gap = Math.round((o.gapMm == null ? 3 : o.gapMm) * d), ggap = Math.round((o.groupGapMm == null ? 5 : o.groupGapMm) * d), gr = o.groups || [];
+    var W = 0, H = 0, i; for (i = 0; i < cvs.length; i++) { W = Math.max(W, cvs[i].width); H += cvs[i].height; }
+    var gaps = []; for (i = 0; i < cvs.length - 1; i++) { gaps.push(gr[i] !== gr[i + 1] ? ggap : gap); H += gaps[i]; }
+    var cv = doc.createElement('canvas'); cv.width = W; cv.height = Math.max(1, H); var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#000';
+    var y = 0, cuts = [];
+    for (i = 0; i < cvs.length; i++) {
+      g.drawImage(cvs[i], Math.round((W - cvs[i].width) / 2), y); y += cvs[i].height;
+      if (i < cvs.length - 1) {
+        var my = y + Math.floor(gaps[i] / 2), grp = gr[i] !== gr[i + 1]; cuts.push({ y: my, group: grp });
+        if (o.cutMarks !== false) {
+          if (grp) { g.fillRect(0, my - 1, W, 3); }                       /* حدّ مجموعة: خطّ سميك كامل */
+          else { for (var x = 0; x < W; x += 12) g.fillRect(x, my, 6, 1); }   /* داخل المجموعة: متقطّع رفيع */
+          g.fillRect(0, my - 3, 5, 7); g.fillRect(W - 5, my - 3, 5, 7);   /* علامتا قصّ بالحافّتين */
+        }
+        y += gaps[i];
+      }
+    }
+    return { canvas: cv, heightMm: +(H / d).toFixed(1), count: cvs.length, cuts: cuts };
+  }
+  function stripsFor(cvs, o) {   /* تقسيم لشرائط ≤ maxMm — الحدّ يُفضَّل عند تغيّر المجموعة */
+    o = o || {}; var d = o.dpm || 8, max = Math.round((o.maxMm || 400) * d), gap = Math.round((o.gapMm == null ? 3 : o.gapMm) * d), gr = o.groups || [], out = [], cur = [], curG = [], h = 0;
+    cvs.forEach(function (c, i) { var add = c.height + (cur.length ? gap : 0); if (cur.length && h + add > max) { out.push({ c: cur, g: curG }); cur = []; curG = []; h = 0; add = c.height; } cur.push(c); curG.push(gr[i]); h += add; });
+    if (cur.length) out.push({ c: cur, g: curG });
+    return out.map(function (x) { return stripCanvas(x.c, Object.assign({}, o, { groups: x.g })); });
+  }
+  /* مقدار الطول المستهلك من رول متّصل (للتقدير) */
+  function continuousLength(count, labelH, gap) { return +(count * (labelH + (gap || 0))).toFixed(1); }
+
+  load();
+  global.GMTPrint = {
+    MODELS: MODELS, MEDIA_TYPES: MEDIA_TYPES, PRESETS: PRESETS, PROF_DEF: PROF_DEF,
+    config: load, save: save, sync: sync, pull: pull,
+    printers: printers, getPrinter: getPrinter, addPrinter: addPrinter, updatePrinter: updatePrinter, removePrinter: removePrinter, setDefaultPrinter: setDefaultPrinter,
+    media: mediaList, getMedia: getMedia, addMedia: addMedia, updateMedia: updateMedia, copyMedia: copyMedia, removeMedia: removeMedia, setDefaultMedia: setDefaultMedia, printArea: printArea,
+    ensureDefaults: ensureDefaults, mediaForSize: mediaForSize, settingsFor: settingsFor, setSettings: setSettings, active: active, platform: platform, connectionsFor: connectionsFor,
+    validate: validate, log: log, getLog: getLog, clearLog: clearLog, identify: identify, modelFromName: modelFromName,
+    testCanvas: testCanvas, runTest: runTest, printCanvas: printCanvas, continuousLength: continuousLength, stripCanvas: stripCanvas, stripsFor: stripsFor, drivers: drivers, newMedia: newMedia
+  };
+  try { pull(); } catch (_) {}
+})(window);
