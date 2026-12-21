@@ -70,9 +70,28 @@
   var HAS_AR = /[\u0600-\u06FF\u0750-\u077F]/;
   function fontOf(el, px) { return (el.weight || 700) + ' ' + px + 'px ' + ({ mono: 'Consolas, monospace', arial: 'Arial, sans-serif', tahoma: 'Tahoma, sans-serif' }[el.font] || 'Cairo, Tahoma, Arial, sans-serif'); }
   function wrap(g, txt, maxW, maxLines) {
+    if (txt.indexOf('\n') >= 0) { var ex = txt.split('\n').map(function (z) { return z.trim(); }).filter(Boolean); if (ex.length > maxLines) { ex = ex.slice(0, maxLines); } return ex; }
     var words = txt.split(/\s+/), lines = [], cur = '';
     words.forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (g.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; } }); if (cur) lines.push(cur);
     if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] += '…'; } return lines;
+  }
+
+  /* ── (المالك seq 2224) أدوات الحراري الأبيض/الأسود: «الأحمر» = حبر مصمت، و«الورديّ/الرماديّ» = تظليل نقطي (Bayer 4×4)، وأيقونات خطّية صغيرة ── */
+  var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  function halftone(g, x, y, w, h, level) { if (level <= 0) return; if (level >= 1) { g.fillRect(x, y, w, h); return; } x = Math.round(x); y = Math.round(y); for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) if (level > (BAYER[((y + j) & 3) * 4 + ((x + i) & 3)] + .5) / 16) g.fillRect(x + i, y + j, 1, 1); }
+  /* (المالك seq 2226: «لا نقاط») تدرّج لوني بخطوط مائلة رفيعة: pitch = المسافة، thick = السماكة (نقطة) — العين تقرؤه «لوناً» وسط بين الأبيض والأسود */
+  function hatch(g, x, y, w, h, pitch, thick) { x = Math.round(x); y = Math.round(y); for (var j = 0; j < h; j++) { var st = (((-(x + y + j)) % pitch) + pitch) % pitch; for (var i = st; i < w; i += pitch) g.fillRect(x + i, y + j, Math.min(thick, w - i), 1); } }
+  function rrPath(g, ax, ay, aw, ah, r0) { g.beginPath(); g.moveTo(ax + r0, ay); g.arcTo(ax + aw, ay, ax + aw, ay + ah, r0); g.arcTo(ax + aw, ay + ah, ax, ay + ah, r0); g.arcTo(ax, ay + ah, ax, ay, r0); g.arcTo(ax, ay, ax + aw, ay, r0); g.closePath(); }
+  function drawIcon(g, kind, x, y, w, h, th, col) {
+    var cx = x + w / 2, cy = y + h / 2, m = Math.min(w, h); g.save(); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = Math.max(1, th); g.lineCap = 'round'; g.lineJoin = 'round';
+    if (kind === 'user') { g.beginPath(); g.arc(cx, y + h * .3, m * .2, 0, 6.2832); g.stroke(); g.beginPath(); g.arc(cx, y + h * .98, m * .38, 3.4, 6.02); g.stroke(); }
+    else if (kind === 'phone') { rrPath(g, cx - m * .24, y + h * .04, m * .48, h * .92, m * .1); g.stroke(); g.beginPath(); g.moveTo(cx - m * .08, y + h * .84); g.lineTo(cx + m * .08, y + h * .84); g.stroke(); }
+    else if (kind === 'pin') { g.beginPath(); g.moveTo(cx, y + h * .97); g.bezierCurveTo(cx - m * .56, y + h * .52, cx - m * .42, y + h * .04, cx, y + h * .04); g.bezierCurveTo(cx + m * .42, y + h * .04, cx + m * .56, y + h * .52, cx, y + h * .97); g.closePath(); g.stroke(); g.beginPath(); g.arc(cx, y + h * .38, m * .13, 0, 6.2832); g.fill(); }
+    else if (kind === 'truck') { g.strokeRect(x + w * .02, y + h * .22, w * .56, h * .5); g.beginPath(); g.moveTo(x + w * .58, y + h * .38); g.lineTo(x + w * .82, y + h * .38); g.lineTo(x + w * .98, y + h * .56); g.lineTo(x + w * .98, y + h * .72); g.lineTo(x + w * .58, y + h * .72); g.stroke(); [.22, .8].forEach(function (k) { g.beginPath(); g.arc(x + w * k, y + h * .78, m * .12, 0, 6.2832); g.fillStyle = col; g.fill(); }); }
+    else if (kind === 'box') { g.beginPath(); g.moveTo(cx, y + h * .04); g.lineTo(x + w * .94, y + h * .27); g.lineTo(x + w * .94, y + h * .73); g.lineTo(cx, y + h * .96); g.lineTo(x + w * .06, y + h * .73); g.lineTo(x + w * .06, y + h * .27); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(x + w * .06, y + h * .27); g.lineTo(cx, y + h * .5); g.lineTo(x + w * .94, y + h * .27); g.moveTo(cx, y + h * .5); g.lineTo(cx, y + h * .96); g.stroke(); }
+    else if (kind === 'cal') { rrPath(g, x + w * .08, y + h * .16, w * .84, h * .76, m * .1); g.stroke(); g.beginPath(); g.moveTo(x + w * .08, y + h * .4); g.lineTo(x + w * .92, y + h * .4); g.moveTo(x + w * .3, y + h * .04); g.lineTo(x + w * .3, y + h * .28); g.moveTo(x + w * .7, y + h * .04); g.lineTo(x + w * .7, y + h * .28); g.stroke(); }
+    else if (kind === 'coin') { g.beginPath(); g.arc(cx, cy, m * .46, 0, 6.2832); g.stroke(); g.font = '900 ' + Math.round(m * .6) + 'px Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', cx, cy + m * .03); }
+    g.restore();
   }
   function drawText(g, el, txt, d, W) {
     var x = el.x * d, y = el.y * d, w = el.w * d, h = el.h * d, px = Math.max(6, Math.round(num(el.size, 3) * d)), maxL = Math.max(1, num(el.lines, 1)), minPx = Math.round(1.2 * d), lines;
@@ -85,6 +104,7 @@
     }
     var lh2 = px * 1.15, y0 = y + (h - lines.length * lh2) / 2 + lh2 / 2, al = el.align || (rtl ? 'right' : 'left');
     g.textAlign = al === 'center' ? 'center' : (al === 'right' ? 'right' : 'left'); var ax = al === 'center' ? x + w / 2 : (al === 'right' ? x + w : x);
+    if (el.halo > 0) { g.save(); g.strokeStyle = '#fff'; g.lineJoin = 'round'; g.lineWidth = Math.max(2, el.halo * d * 2); lines.forEach(function (l, i) { g.strokeText(l, ax, y0 + i * lh2); }); g.restore(); }
     lines.forEach(function (l, i) { g.fillText(l, ax, y0 + i * lh2); });
     return px / d;   /* الحجم الفعلي بالمم بعد التقليص */
   }
@@ -124,21 +144,25 @@
         if (!im) rep.warnings.push('«' + label + '»: الصورة غير موجودة/لم تُحمَّل');
         else if (el.wm) {   /* علامة مائية للحراري (أبيض/أسود فقط): تنقيط Bayer خفيف خلف النصّ فلا يُضعف قراءته */
           var sc0 = Math.min(w / im.naturalWidth, h / im.naturalHeight), dw0 = Math.max(1, Math.round(im.naturalWidth * sc0)), dh0 = Math.max(1, Math.round(im.naturalHeight * sc0)), t0 = doc.createElement('canvas'); t0.width = dw0; t0.height = dh0; var g0 = t0.getContext('2d'); g0.drawImage(im, 0, 0, dw0, dh0);
-          var id0 = g0.getImageData(0, 0, dw0, dh0), BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], dens = num(el.wm, .3) > 1 ? 1 : num(el.wm, .3), ox0 = Math.round(x + (w - dw0) / 2), oy0 = Math.round(y + (h - dh0) / 2); g.fillStyle = '#000';
-          for (var py = 0; py < dh0; py++) for (var pxx = 0; pxx < dw0; pxx++) { var k0 = (py * dw0 + pxx) * 4, a0 = id0.data[k0 + 3] / 255, dk = a0 * (1 - (.299 * id0.data[k0] + .587 * id0.data[k0 + 1] + .114 * id0.data[k0 + 2]) / 255); if (dk * dens > (BY[(py & 3) * 4 + (pxx & 3)] + .5) / 16) g.fillRect(ox0 + pxx, oy0 + py, 1, 1); }
+          var id0 = g0.getImageData(0, 0, dw0, dh0), BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], dens = num(el.wm, .3) > 1 ? 1 : num(el.wm, .3), ox0 = Math.round(x + (w - dw0) / 2), oy0 = Math.round(y + (h - dh0) / 2), hp = Math.max(3, Math.round(1 / Math.max(.04, dens))); g.fillStyle = '#000';
+          for (var py = 0; py < dh0; py++) for (var pxx = 0; pxx < dw0; pxx++) { var k0 = (py * dw0 + pxx) * 4, a0 = id0.data[k0 + 3] / 255, dk = a0 * (1 - (.299 * id0.data[k0] + .587 * id0.data[k0 + 1] + .114 * id0.data[k0 + 2]) / 255); if (dk > .35 && ((pxx - py) % hp + hp) % hp === 0) g.fillRect(ox0 + pxx, oy0 + py, 1, 1); }
         } else {
           var sc = Math.min(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * sc, dh = im.naturalHeight * sc;
           if (im.naturalWidth < w * 0.6) rep.warnings.push('«' + label + '»: دقّة الصورة منخفضة (' + im.naturalWidth + ' نقطة لعرض ' + Math.round(w) + ')');
           g.imageSmoothingEnabled = true; g.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
           if (el.mono !== false) { var id = g.getImageData(Math.max(0, Math.floor(x)), Math.max(0, Math.floor(y)), Math.ceil(w), Math.ceil(h)); for (var i = 0; i < id.data.length; i += 4) { var lum = .299 * id.data[i] + .587 * id.data[i + 1] + .114 * id.data[i + 2], a = id.data[i + 3]; var b = (a < 100 || lum > 150) ? 255 : 0; id.data[i] = id.data[i + 1] = id.data[i + 2] = b; id.data[i + 3] = 255; } g.putImageData(id, Math.max(0, Math.floor(x)), Math.max(0, Math.floor(y))); }
         }
+      } else if (el.type === 'icon') {
+        drawIcon(g, el.icon || 'box', x, y, w, h, num(el.stroke, .25) * d, el.inv ? '#fff' : '#000');
       } else if (el.type === 'line') {
-        g.fillStyle = '#000'; var t = Math.max(1, Math.round(num(el.stroke, .3) * d)); if (h > w) g.fillRect(x + (w - t) / 2, y, t, h); else g.fillRect(x, y + (h - t) / 2, w, t);
+        g.fillStyle = '#000'; var t = Math.max(1, Math.round(num(el.stroke, .3) * d));
+        if (el.dash > 0 && w >= h) { var dl = Math.max(2, Math.round(el.dash * d)); for (var dx = 0; dx < w; dx += dl * 2) g.fillRect(x + dx, y + (h - t) / 2, Math.min(dl, w - dx), t); } else if (h > w) g.fillRect(x + (w - t) / 2, y, t, h); else g.fillRect(x, y + (h - t) / 2, w, t);
       } else if (el.type === 'rect') {
         var t2 = Math.max(1, Math.round(num(el.stroke, .3) * d)); g.fillStyle = '#000';
+        if (el.tint > 0 || el.hatch) { g.save(); if (el.r > 0) rrPath(g, x, y, w, h, Math.min(num(el.r, 1) * d, w / 2, h / 2)); else { g.beginPath(); g.rect(x, y, w, h); } g.clip(); if (el.hatch) hatch(g, x, y, w, h, el.hatch[0], el.hatch[1]); else halftone(g, x, y, w, h, el.tint); g.restore(); }
         if (el.r > 0) {   /* زوايا مستديرة كبطاقات الورقة الأساسية */
           var rr = Math.min(num(el.r, 1) * d, w / 2, h / 2), rp = function (ax, ay, aw, ah, r0) { g.beginPath(); g.moveTo(ax + r0, ay); g.arcTo(ax + aw, ay, ax + aw, ay + ah, r0); g.arcTo(ax + aw, ay + ah, ax, ay + ah, r0); g.arcTo(ax, ay + ah, ax, ay, r0); g.arcTo(ax, ay, ax + aw, ay, r0); g.closePath(); };
-          rp(x, y, w, h, rr); if (el.fill) g.fill(); else { rp(x + t2 / 2, y + t2 / 2, w - t2, h - t2, Math.max(0, rr - t2 / 2)); g.lineWidth = t2; g.strokeStyle = '#000'; g.stroke(); }
+          rp(x, y, w, h, rr); if (el.fill) g.fill(); else if (!el.nb) { rp(x + t2 / 2, y + t2 / 2, w - t2, h - t2, Math.max(0, rr - t2 / 2)); g.lineWidth = t2; g.strokeStyle = '#000'; g.stroke(); }
         } else if (el.fill) g.fillRect(x, y, w, h); else { g.fillRect(x, y, w, t2); g.fillRect(x, y + h - t2, w, t2); g.fillRect(x, y, t2, h); g.fillRect(x + w - t2, y, t2, h); }
       }
     } catch (e) { rep.errors.push('«' + label + '»: ' + (e && e.message || e)); }
@@ -192,31 +216,37 @@
     sys('shipment', 'ملصق شحنة (100×150 — طابعة عريضة)', 'shipment', 100, 150, [E.t({ name: 'رقم الشحنة', text: '{{order}}', x: 4, y: 4, w: 92, h: 12, size: 9 }), E.b({ name: 'باركود الشحنة', value: '{{order}}', x: 4, y: 18, w: 92, h: 30 }), E.l({ y: 52, w: 92 }), E.t({ name: 'المستلم', text: 'إلى: {{receiver}}', x: 4, y: 56, w: 92, h: 10, size: 6.5 }), E.t({ name: 'الهاتف', text: '{{phone}}', x: 4, y: 67, w: 92, h: 8, size: 5.5 }), E.t({ name: 'العنوان', text: '{{city}} — {{address}}', x: 4, y: 76, w: 92, h: 16, size: 5, lines: 2 }), E.l({ y: 96, w: 92 }), E.t({ name: 'المرسل', text: 'من: {{sender}}', x: 4, y: 100, w: 70, h: 8, size: 4.5 }), E.t({ name: 'شركة الشحن', text: '{{carrier}}', x: 4, y: 110, w: 60, h: 10, size: 6 }), E.q({ name: 'QR', value: '{{order}}', x: 72, y: 100, w: 24, h: 24 })]),
     sys('warranty', 'ملصق كفالة (48×30)', 'warranty', 48, 30, [E.i({ x: 1, y: 1, w: 12, h: 6 }), E.t({ name: 'عنوان', text: 'كفالة {{warranty_level}}', x: 14, y: 1, w: 33, h: 5, size: 3.6 }), E.t({ name: 'المنتج', text: '{{name}}', x: 1, y: 8, w: 46, h: 4, size: 3, weight: 700 }), E.t({ name: 'الرقم', text: '{{serial}}', x: 1, y: 12.5, w: 33, h: 3.6, size: 2.8, font: 'mono' }), E.t({ name: 'الانتهاء', text: 'حتى {{warranty_end}}', x: 1, y: 17, w: 33, h: 4, size: 3 }), E.q({ name: 'QR تحقّق', value: '{{serial}}', x: 35, y: 12, w: 12, h: 12 }), E.l({ y: 26, w: 46 })]),
     sys('info', 'ملصق معلومات (48×30)', 'info', 48, 30, [E.t({ name: 'العنوان', text: '{{name}}', x: 1, y: 1, w: 46, h: 6, size: 4 }), E.l({ y: 8, w: 46 }), E.t({ name: 'سطر ١', text: '{{custom1}}', x: 1, y: 9.5, w: 46, h: 5, size: 3.2 }), E.t({ name: 'سطر ٢', text: '{{custom2}}', x: 1, y: 15, w: 46, h: 5, size: 3.2 }), E.t({ name: 'سطر ٣', text: '{{custom3}}', x: 1, y: 20.5, w: 46, h: 5, size: 3.2 })]),
-    sys('orderslip', 'ملصق الأوردر الصغير (48×68 — M110)', 'order', 48, 68, [
-      /* إعادة تصميم (المالك: «سيّء جداً»): نفس روح ورقة الأوردر الأساسية — خفيفة وهادئة: ترويسة (الشعار + اسم الشركة + «نظام إدارة أوردرات الشحن» + شارة الرقم) · خطّ رفيع · بطاقة بحدّ رفيع بصفوف «عنوان صغير/قيمة عريضة» · كتلة «قيمة الطلب · يُحصَّل عند التسليم» (الأحمر ⇒ أسود) · «شكراً لثقتكم» */
-      E.i({ name: 'علامة مائية', x: 10, y: 14, w: 28, h: 24.7, src: '{{logo:eye}}', wm: .07 }),
-      E.i({ name: 'الشعار', x: 40.6, y: 1.2, w: 6.2, h: 5.5, src: '{{logo:eye}}', mono: true }),
-      E.t({ name: 'اسم الشركة', text: 'مجموعة ميديا تيك', x: 14.4, y: 1.1, w: 25.2, h: 3.4, size: 3, weight: 900, align: 'right' }),
-      E.t({ name: 'وصف النظام', text: 'نظام إدارة أوردرات الشحن', x: 14.4, y: 4.4, w: 25.2, h: 2.4, size: 1.9, weight: 600, align: 'right' }),
-      { id: uid(), type: 'rect', name: 'شارة الرقم', x: 1.2, y: 1.8, w: 12, h: 4.6, stroke: .25, r: 1.4, rot: 0 },
-      E.t({ name: 'رقم الأوردر', text: '{{order}}', x: 1.4, y: 2, w: 11.6, h: 4.2, size: 2.9, weight: 900, rtl: 'ltr', align: 'center' }),
-      E.l({ name: 'خطّ الترويسة', x: 1.2, y: 8, w: 45.6, h: .5, stroke: .5 }),
-      { id: uid(), type: 'rect', name: 'بطاقة البيانات', x: 1.2, y: 9.8, w: 45.6, h: 34.6, stroke: .22, r: 1.8, rot: 0 },
-      E.t({ name: 'عنوان المستلم', text: 'اسم الزبون', x: 3, y: 10.6, w: 42, h: 2.4, size: 2, weight: 600 }),
-      E.t({ name: 'المستلم', text: '{{receiver}}', x: 3, y: 12.7, w: 42, h: 5.2, size: 4.6, weight: 900, lines: 1 }),
-      E.l({ name: 'فاصل ١', x: 3, y: 18.6, w: 42, h: .15, stroke: .15 }),
-      E.t({ name: 'عنوان الهاتف', text: 'رقم الهاتف', x: 3, y: 19.4, w: 42, h: 2.4, size: 2, weight: 600 }),
-      E.t({ name: 'الهاتف', text: '{{phone}}', x: 3, y: 21.4, w: 42, h: 4.6, size: 4.2, weight: 900, rtl: 'ltr', align: 'right' }),
-      E.l({ name: 'فاصل ٢', x: 3, y: 26.7, w: 42, h: .15, stroke: .15 }),
-      E.t({ name: 'عنوان الوجهة', text: 'عنوان التسليم', x: 3, y: 27.5, w: 42, h: 2.4, size: 2, weight: 600 }),
-      E.t({ name: 'الوجهة', text: '{{address}}', x: 3, y: 29.6, w: 42, h: 11.2, size: 3.3, weight: 800, lines: 3 }),
-      E.t({ name: 'الشحن والقطع', text: '{{custom1}}   {{custom2}}', x: 3, y: 41, w: 42, h: 3, size: 2.2, weight: 700 }),
-      { id: uid(), type: 'rect', name: 'كتلة التحصيل', x: 1.2, y: 46.2, w: 45.6, h: 15, fill: true, r: 2, stroke: .3, rot: 0 },
-      E.t({ name: 'عنوان التحصيل', text: 'قيمة الطلب', x: 2.4, y: 47, w: 43.2, h: 2.8, size: 2.5, weight: 800, align: 'center', inv: true }),
-      E.t({ name: 'المبلغ', text: '{{amount}}', x: 2.4, y: 49.6, w: 43.2, h: 8, size: 8, weight: 900, align: 'center', inv: true }),
-      E.t({ name: 'يحصّل عند التسليم', text: 'يُحصَّل عند التسليم', x: 2.4, y: 57.8, w: 43.2, h: 2.6, size: 2, weight: 700, align: 'center', inv: true }),
-      E.l({ name: 'خطّ التذييل', x: 1.2, y: 63.4, w: 45.6, h: .25, stroke: .25 }),
-      E.t({ name: 'التذييل', text: 'شكراً لثقتكم — مجموعة ميديا تيك التجارية', x: 1.2, y: 64.4, w: 45.6, h: 3, size: 2.3, weight: 800, align: 'center' })]),
+    sys('orderslip', 'ملصق الأوردر الصغير (48×66 — M110)', 'order', 48, 66, [
+      /* المالك seq 2224–2228: نفس الورقة الأساسية مختصرة · «لا نقاط ولا خطوط بكسلية» ⇒ التباين بالوزن والحجم والإطار فقط (حدّ سميك للتوكيد · عناوين خفيفة · قيم عريضة) · شارة شركة الشحن فوق الوجهة ولا تتكرّر بها */
+      E.i({ name: 'الشعار', x: 40.2, y: 1.3, w: 6.6, h: 5.8, src: '{{logo:eye}}', mono: true }),
+      E.l({ name: 'فاصل الترويسة', x: 38.9, y: 1.7, w: .25, h: 5.2, stroke: .25 }),
+      E.t({ name: 'اسم الشركة', text: 'مجموعة ميديا تيك', x: 13.4, y: 1.3, w: 25, h: 3.5, size: 3.1, weight: 900, align: 'right' }),
+      E.t({ name: 'وصف النظام', text: 'نظام إدارة أوردرات الشحن', x: 13.4, y: 4.7, w: 25, h: 2.4, size: 1.85, weight: 500, align: 'right' }),
+      { id: uid(), type: 'rect', name: 'شارة الرقم', x: 1.2, y: 1.7, w: 11.6, h: 5.2, stroke: .5, r: 1.5, rot: 0 },
+      E.t({ name: 'رقم الأوردر', text: '{{order}}', x: 1.4, y: 1.9, w: 11.2, h: 4.8, size: 3.2, weight: 900, rtl: 'ltr', align: 'center' }),
+      E.l({ name: 'خطّ الترويسة', x: 1.2, y: 8.7, w: 45.6, h: .8, stroke: .8 }),
+      { id: uid(), type: 'rect', name: 'بطاقة البيانات', x: 1.2, y: 10.7, w: 45.6, h: 32.4, stroke: .22, r: 1.8, rot: 0 },
+      E.i({ name: 'أيقونة الاسم', type: 'icon', icon: 'user', x: 43.2, y: 11.5, w: 2.5, h: 2.5, stroke: .22 }),
+      E.t({ name: 'عنوان الزبون', text: 'اسم الزبون', x: 3, y: 11.5, w: 39.6, h: 2.4, size: 1.9, weight: 500 }),
+      E.t({ name: 'الزبون', text: '{{receiver}}', x: 3, y: 13.7, w: 42.4, h: 5.2, size: 4.6, weight: 900, lines: 1 }),
+      E.l({ name: 'فاصل ١', x: 3, y: 19.5, w: 42.4, h: .15, stroke: .15, dash: .5 }),
+      E.i({ name: 'أيقونة الهاتف', type: 'icon', icon: 'phone', x: 43.2, y: 20.3, w: 2.5, h: 2.5, stroke: .22 }),
+      E.t({ name: 'عنوان الهاتف', text: 'رقم الهاتف', x: 3, y: 20.3, w: 39.6, h: 2.4, size: 1.9, weight: 500 }),
+      E.t({ name: 'الهاتف', text: '{{phone}}', x: 3, y: 22.5, w: 42.4, h: 4.6, size: 4.2, weight: 800, rtl: 'ltr', align: 'right' }),
+      E.l({ name: 'فاصل ٢', x: 3, y: 27.7, w: 42.4, h: .15, stroke: .15, dash: .5 }),
+      E.i({ name: 'أيقونة الوجهة', type: 'icon', icon: 'pin', x: 43.2, y: 28.5, w: 2.5, h: 2.7, stroke: .22 }),
+      { id: uid(), type: 'rect', name: 'شارة الشركة', x: 3, y: 28.3, w: 17.5, h: 3.4, stroke: .55, r: 1.7, rot: 0 },
+      E.t({ name: 'شركة الشحن', text: '{{custom1}}', x: 3.2, y: 28.4, w: 17.1, h: 3.2, size: 2.7, weight: 900, align: 'center' }),
+      E.t({ name: 'عنوان الوجهة', text: 'الوجهة', x: 21, y: 28.5, w: 21.6, h: 2.4, size: 1.9, weight: 500 }),
+      E.t({ name: 'الوجهة', text: '{{address}}', x: 3, y: 32.2, w: 42.4, h: 9.6, size: 4.4, weight: 900, lines: 2 }),
+      { id: uid(), type: 'rect', name: 'كتلة التحصيل', x: 1.2, y: 44.8, w: 45.6, h: 15.2, stroke: .9, r: 2.2, rot: 0 },
+      E.i({ name: 'أيقونة التحصيل', type: 'icon', icon: 'coin', x: 40.4, y: 48.6, w: 5.2, h: 5.2, stroke: .3 }),
+      E.t({ name: 'عنوان التحصيل', text: 'قيمة الطلب', x: 3, y: 45.7, w: 36.6, h: 2.8, size: 2.4, weight: 800, align: 'center' }),
+      E.t({ name: 'المبلغ', text: '{{amount}}', x: 3, y: 48.4, w: 36.6, h: 8, size: 8.2, weight: 900, align: 'center' }),
+      E.t({ name: 'يحصّل عند التسليم', text: 'يُحصَّل عند التسليم', x: 3, y: 56.4, w: 36.6, h: 2.6, size: 1.9, weight: 700, align: 'center' }),
+      E.l({ name: 'خطّ التذييل ١', x: 1.2, y: 62, w: 45.6, h: .45, stroke: .45 }),
+      E.l({ name: 'خطّ التذييل ٢', x: 1.2, y: 63, w: 45.6, h: .15, stroke: .15 }),
+      E.t({ name: 'التذييل', text: 'شكراً لثقتكم — مجموعة ميديا تيك التجارية', x: 1.2, y: 63.8, w: 45.6, h: 2.6, size: 2.3, weight: 800, align: 'center' })]),
     sys('custom', 'ملصق مخصّص (فارغ ٤٠×٣٠)', 'custom', 40, 30, [])];
 
   /* ══ المخزن ══ */

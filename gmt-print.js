@@ -43,9 +43,19 @@
     'thermal':   { name: 'ورق حراري متّصل (Thermal)',      fixedH: false, gap: false, mark: false, continuous: true },
     'a4':        { name: 'أوراق ملصقات A4 (متعدّدة)',       fixedH: true,  gap: false, mark: false, continuous: false }
   };
+
+  /* وقت الطباعة يؤخذ اسم المنطقة فقط (المالك seq 2228): «حمص — جرة شياح» — بلا شارع/بناء/طابق/رقم ولا هاتف */
+  var CUT = /^(?:شارع|ش\.|جانب|بجانب|مقابل|قرب|بناء|بناية|طابق|ط\.|رقم|مبنى|ساحة|هاتف|موبايل)$/;
+  function shortArea(addr) {
+    var seg = String(addr || '').split(/[—–|،,\/\n]|\s-\s/).map(function (x) { return x.trim(); }).filter(Boolean), parts;
+    if (seg.length >= 2) parts = seg.slice(0, 2);
+    else { var w = (seg[0] || '').split(/\s+/), i = -1; for (var k = 1; k < w.length; k++) if (CUT.test(w[k])) { i = k; break; } var ww = i > 0 ? w.slice(0, i) : w.slice(0, 4); parts = [ww[0], ww.slice(1).join(' ')]; }
+    parts = parts.map(function (x) { var t = x.split(/\s+/), j = -1; for (var k = 1; k < t.length; k++) if (CUT.test(t[k])) { j = k; break; } return (j > 0 ? t.slice(0, j).join(' ') : x).replace(/[0-9٠-٩+]+/g, '').trim(); }).filter(Boolean);
+    return parts.join(' — ');
+  }
   var PRESETS = [
     ['40×30 مم', 'die-cut', 40, 30], ['50×30 مم', 'die-cut', 50, 30], ['40×20 مم', 'die-cut', 40, 20], ['30×20 مم', 'die-cut', 30, 20],
-    ['50×25 مم', 'die-cut', 50, 25], ['30×15 مم', 'die-cut', 30, 15], ['48×30 مم', 'die-cut', 48, 30], ['48×68 مم (ملصق أوردر)', 'die-cut', 48, 68], ['50×80 مم', 'die-cut', 50, 80], ['ورقة A4', 'a4', 210, 297]
+    ['50×25 مم', 'die-cut', 50, 25], ['30×15 مم', 'die-cut', 30, 15], ['48×30 مم', 'die-cut', 48, 30], ['48×66 مم (ملصق أوردر)', 'die-cut', 48, 66], ['50×80 مم', 'die-cut', 50, 80], ['ورقة A4', 'a4', 210, 297]
   ];
   function newMedia(o) {
     o = o || {};
@@ -331,6 +341,7 @@
 
   load();
   global.GMTPrint = {
+    shortArea: shortArea,
     MODELS: MODELS, MEDIA_TYPES: MEDIA_TYPES, PRESETS: PRESETS, PROF_DEF: PROF_DEF,
     config: load, save: save, sync: sync, pull: pull,
     printers: printers, getPrinter: getPrinter, addPrinter: addPrinter, updatePrinter: updatePrinter, removePrinter: removePrinter, setDefaultPrinter: setDefaultPrinter,

@@ -105,6 +105,8 @@ const STUB = (name) => {
   await pg.waitForSelector('#gmt-pm [data-prbar]', { timeout: 5000 }); await pg.waitForTimeout(400);
   const T10 = await pg.evaluate(() => document.querySelector('#gmt-pm [data-prbar]').innerText);
   ok(/طابعة/.test(T10) && /إعدادات الطباعة/.test(T10), '⑧ نافذة Phomemo فيها شريط الطابعة/الرول + زرّ ⚙️: ' + T10.replace(/\s+/g, ' ').slice(0, 70));
+  const SA = await pg.evaluate(() => ['حمص — جرة شياح — شارع الحمرا بناء 5', 'حلب - الفرقان، جانب الصيدلية', 'درعا دوار الحمامة جانب الفرن 0933123456'].map(x => GMTPrint.shortArea(x)));
+  ok(SA[0] === 'حمص — جرة شياح' && SA[1] === 'حلب — الفرقان' && SA[2] === 'درعا — دوار الحمامة', '⑨ shortArea: المنطقة فقط بلا شارع/بناء/رقم/هاتف: ' + SA.join(' | '));
   ok(!errs.length, 'لا أخطاء JS: ' + JSON.stringify(errs.slice(0, 2)));
   await b.close();
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);

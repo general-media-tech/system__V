@@ -12805,7 +12805,8 @@ window.printOrderSlip = async (id) => {
         GMTPrint.ensureDefaults();
         const t = GMTTpl.defaultFor('order') || GMTTpl.get('sys_orderslip'), items = parseItemsFromOrder(o) || [];
         const amt = collectOf(o), q = items.reduce((n, i) => n + (Number(i.qty || i.quantity || 1) || 1), 0);
-        const data = { order: o.serial_code || ('#' + o.id), receiver: o.name || '', phone: o.phone || '', address: o.address || '', custom1: o.shipping_company ? 'الشحن: ' + o.shipping_company : '', amount: '$' + (Math.round(amt * 100) / 100).toLocaleString('en-US'), custom2: q ? q + ' قطعة' : '' };
+        const dest = GMTPrint.shortArea(o.address);   /* المنطقة فقط (seq 2228) — شركة الشحن بشارتها فوق */
+        const data = { order: o.serial_code || ('#' + o.id), receiver: o.name || '', phone: o.phone || '', address: dest, custom1: o.shipping_company || '—', amount: '$' + (Math.round(amt * 100) / 100).toLocaleString('en-US'), };
         const r = await GMTTpl.renderTemplate(t, data, { dpm: 8 });
         if (r.errors.length) return showToast('❌ ' + r.errors[0], 'err');
         const A = GMTPrint.active(), me = GMTPrint.media().filter(m => Math.abs(m.w - t.w) < .01 && Math.abs(m.h - t.h) < .01 && m.type === 'die-cut')[0] || GMTPrint.mediaForSize(t.w, t.h);   /* لا نغيّر رول المستخدم الافتراضي إن وُجد رول بنفس المقاس */
