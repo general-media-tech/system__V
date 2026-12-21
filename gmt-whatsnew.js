@@ -34,6 +34,10 @@
      v (رقم الدفعة) · t (العنوان) · d (شو صار) · w (ليش — العطل الذي أُصلح)
      pages (الصفحات المعنيّة · فارغة = الكلّ) · tag (نوع البند) */
   var NEWS = [
+    /* دفعة gmt-v20261215b301 (الجلسة A) */
+    { v: 1006, tag: 'إصلاح', at: '2026-12-21T22:37:16Z', t: 'العقل: إصلاح خطأ بحث المشتريات بالأسماء البديلة', pages: ['admin_pos.html', 'admin_site.html', 'admin_sovereign.html', 'admin_store.html', 'backup.html', 'bridge.html', 'center.html', 'central_inspector.html', 'check.html', 'checks.html', 'deal.html', 'deploy_plan.html', 'full_docs.html', 'guarantee.html', 'guarantee_admin.html', 'guard_bots.html', 'guard_bots_19.html', 'home.html', 'inventory.html', 'labels.html', 'orders.html', 'passwords.html', 'plan.html', 'pos.html', 'purchase.html', 'system_tools.html', 'test_board.html', 'user_guide.html', 'weekly_report.html', 'دراسة_كيبورد_المبيعات.html', 'مركز_القيادة.html'],
+      d: '• تصحيح استعلام كان يفشل بالقاعدة لمّا العقل يعرّف المنتج من اسمه البديل بأسئلة المشتريات والشحنات',
+      w: 'طلب المالك' },
     /* دفعة gmt-v20261215b300 (الموظّف/الأدمن) */
     { v: 1005, tag: 'b300', at: '2026-12-21T22:31:01Z', t: 'ملصق الأوردر الصغير: تصميم جديد خفيف على روح الورقة الأساسية', pages: ['orders.html'],
       d: 'أُعيد تصميم الملصق الصغير بالكامل: ترويسة بشعار واسم الشركة ورقم الأوردر، بطاقة بيانات خفيفة بعناوين صغيرة وقيم عريضة، كتلة «قيمة الطلب · يُحصَّل عند التسليم»، وتذييل شكر — بلا فرع وبلا كلمتي Canon وGENERAL.',
