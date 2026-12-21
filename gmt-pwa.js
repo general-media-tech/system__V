@@ -171,6 +171,20 @@
     clearTimeout(updWatch);
     updWatch = setTimeout(function () { updStuck(why); }, ms);
   }
+  function stuckCount() {   /* كم مرّة علق التحديث بآخر ٣٠ دقيقة (بما فيها هاي) */
+    try { var o = JSON.parse(localStorage.getItem('gmt_upd_stuck') || '{}'); var n = (o.t && Date.now() - o.t < 1800000 ? o.n : 0) + 1; localStorage.setItem('gmt_upd_stuck', JSON.stringify({ n: n, t: Date.now() })); return n; } catch (_) { return 1; }
+  }
+  function hardRepair() {
+    try { setUpdStage('جاري الإصلاح — بنمسح ملفّات التطبيق المخزَّنة وبنحمّلها من جديد…'); } catch (_) {}
+    var gone = false, done = function () { if (gone) return; gone = true; try { localStorage.removeItem('gmt_upd_stuck'); } catch (_) {} try { var u = location.href.split('#')[0]; location.replace(u + (u.indexOf('?') < 0 ? '?' : '&') + '_u=' + Date.now()); } catch (_) { try { location.reload(); } catch (__) {} } };
+    try {
+      var jobs = [];
+      if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.filter(function (r) { var w = r.active || r.waiting || r.installing; return w && /\/sw\.js(\?|$)/.test(w.scriptURL || ''); }).map(function (r) { return r.unregister(); })); }));
+      if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k === 'gmt-pages'; }).map(function (k) { return caches.delete(k); })); }));   /* كاش القشرة بس — صور المنتجات/OCR/إعدادات الإشعارات تبقى */
+      Promise.all(jobs).then(done, done);
+    } catch (_) { done(); }
+    setTimeout(done, 8000);
+  }
   function updStuck(why) {
     updLog('stuck:' + why);
     var o = document.getElementById('gmt-upd-ov'); if (!o || o.getAttribute('data-stuck')) return;
@@ -182,8 +196,14 @@
     w.innerHTML = '<button type="button" id="gmt-upd-retry" style="padding:10px 18px;border-radius:10px;border:0;background:#D5001C;color:#fff;font:800 14px Cairo,Tahoma,sans-serif">إعادة المحاولة</button>';
     (o.firstElementChild || o).appendChild(w);
     /* (B1894 · من الفيديو: «إعادة المحاولة» + «تفاصيل») التفاصيل = آخر أحداث التحديث بأوقاتها — بتساعد نعرف وين وقف */
+    w.innerHTML += '<button type="button" id="gmt-upd-fix" style="padding:10px 18px;border-radius:10px;border:1px solid #fecaca;background:#fff5f5;color:#b91c1c;font:800 14px Cairo,Tahoma,sans-serif">إصلاح كامل</button>';
     w.innerHTML += '<button type="button" id="gmt-upd-det" style="padding:10px 18px;border-radius:10px;border:1px solid #e5e7eb;background:#fff;color:#334155;font:800 14px Cairo,Tahoma,sans-serif">تفاصيل</button>';
-    document.getElementById('gmt-upd-retry').onclick = function () { updLog('retry'); reloaded = true; setUpdStage('جاري إعادة المحاولة…'); try { location.reload(); } catch (_) {} };
+    /* (المالك 21 ك١ «هاي صايره فشلت وقاعد المحاولة هاي صايره دوما» — شاشة «تعذّر الاتصال» عند ٩١٪ والجهاز على b131 والجديدة b307)
+       «إعادة المحاولة» كانت إعادة تحميل عادية ⇒ نفس الحلقة. هلّق: أوّل مرّة إعادة تحميل بلا كاش (_u=) · تعلّق مرّتين ورا بعض ⇒ «إصلاح كامل» تلقائياً: بيمسح كاش ملفّات التطبيق (gmt-pages) وبيلغي تسجيل عامل الخدمة
+       ويعيد فتح الصفحة من الشبكة — البيانات والجلسة والإعدادات (localStorage) ما بتنمسّ. */
+    var sn = stuckCount();
+    document.getElementById('gmt-upd-retry').onclick = function () { updLog('retry'); reloaded = true; if (sn >= 2) { hardRepair(); return; } setUpdStage('جاري إعادة المحاولة…'); try { var u = location.href.split('#')[0]; location.replace(u + (u.indexOf('?') < 0 ? '?' : '&') + '_u=' + Date.now()); } catch (_) {} };
+    document.getElementById('gmt-upd-fix').onclick = function () { updLog('repair-click'); reloaded = true; hardRepair(); };
     document.getElementById('gmt-upd-det').onclick = function () {
       var pre = document.getElementById('gmt-upd-log'); if (pre) { pre.remove(); return; }
       var L = []; try { L = JSON.parse(localStorage.getItem('gmt_upd_log') || '[]'); } catch (_) {}
@@ -325,9 +345,110 @@
       .catch(function () { finish(null); });
   }
 
+  /* ════════════════════════════════════════════════════════════════════
+     (المالك 21 ك١ «كل ما بدنا نحدّث التطبيق عم نستغرق وقت … يتنزّل تلقائياً بالخلفية ويتثبّت لحاله … المستخدم فقط يعمل ريفرش · وحتى بدون رفرش»)
+     كان: اكتشاف نسخة جديدة ⇒ شريط فوراً ⇒ ضغطتك ⇒ شاشة «جاري التحديث» وانتظار التنزيل. هلّق:
+       ١) اكتشاف نسخة ⇒ تنزيل صامت بالخلفية (reg.update) بلا شريط ولا شاشة — الشريط القديم احتياط لو طوّل التنزيل >٩٠ث.
+       ٢) النسخة صارت جاهزة ⇒ شريط خفيف «تحديث الآن» (ضغطة = فورية لأنها منزَّلة) + تطبيق تلقائي لحاله بلحظة آمنة:
+          • الصفحة صارت مخفيّة ≥٢٠ث (أو رجعت لها بعد غياب ≥٦٠ث = «فتحت التطبيق») ⇒ إعادة تحميل صامتة وحدة.
+          • «لحظة آمنة» = لا نافذة/طبقة مفتوحة · لا حقل نصّ عليه كتابة · لا حارس «شغل غير محفوظ» (beforeunload.preventDefault بصفحة الكاشير/الماسح/المصمّم) · لا إعادة تحميل تلقائية قبلها بأقلّ من ٣ دقايق.
+       ٣) صفحات الزبون (PUBLIC) والإطارات الداخلية (iframe) بلا تغيير. ما انلمس sw.js. */
+  var UT = function () { var t = window.GMT_UPD_TIMING || {}; return { hidden: t.hidden != null ? t.hidden : 20000, away: t.away != null ? t.away : 60000, bg: t.bg != null ? t.bg : 90000, cycle: t.cycle != null ? t.cycle : 180000 }; };
+  var AUTO = { ready: false, worker: null, bg: false, applied: false, hiddenAt: 0, ctl: false, hTimer: null };
+  function topFrame() { try { return window.top === window.self; } catch (_) { return false; } }
+  function autoOn() { return !PUBLIC && topFrame(); }
+  function visibleBig(el) {
+    try { var c = getComputedStyle(el); if (c.display === 'none' || c.visibility === 'hidden') return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; } catch (_) { return false; }
+  }
+  function busyLayer() {
+    try {
+      var ms = document.querySelectorAll('[data-gmt-modal]'); for (var i = 0; i < ms.length; i++) { if (ms[i].id === 'gmt-pwa-bar') continue; if (visibleBig(ms[i])) return true; }
+      var kids = document.body ? document.body.children : [];
+      for (var j = 0; j < kids.length; j++) {
+        var k = kids[j]; if (k.id === 'gmt-pwa-bar' || k.id === 'gmt-wn-ov' || k.id === 'gmt-refresh-bar' || k.id === 'gmt-upd-ov') continue;
+        var c = getComputedStyle(k); if (c.position !== 'fixed' || c.display === 'none' || c.visibility === 'hidden' || c.pointerEvents === 'none') continue;
+        var r = k.getBoundingClientRect(); if (r.width > innerWidth * 0.6 && r.height > innerHeight * 0.6) return true;
+      }
+    } catch (_) { return true; }
+    return false;
+  }
+  function typing() {
+    var a = document.activeElement; if (!a) return false;
+    if (/^(INPUT|TEXTAREA)$/.test(a.tagName)) return !!String(a.value || '').trim() && !/^(button|submit|checkbox|radio|range|file)$/i.test(a.type || '');
+    return !!a.isContentEditable && !!String(a.textContent || '').trim();
+  }
+  function dirtyGuard() {   /* بروفة beforeunload: أيّ صفحة فيها شغل غير محفوظ بتعمل preventDefault — ونرجّع علامة __gmtLeaving زي ما كانت */
+    var was = window.__gmtLeaving;
+    try { var e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return !!e.defaultPrevented; }
+    catch (_) { return true; }
+    finally { try { window.__gmtLeaving = was; } catch (_) {} }
+  }
+  function recentAuto() { try { var t = +sessionStorage.getItem('gmt_auto_apply_at') || 0; return t && Date.now() - t < UT().cycle; } catch (_) { return false; } }
+  function safeNow() { return autoOn() && !userAsked && !reloaded && !recentAuto() && !busyLayer() && !typing() && !dirtyGuard(); }
+  function waitActive(w, cb) {
+    if (!w || w.state === 'activated' || AUTO.ctl) { cb(); return; }
+    var done = false, go = function () { if (!done) { done = true; cb(); } };
+    try { w.addEventListener('statechange', function () { if (w.state === 'activated') go(); }); } catch (_) {}
+    setTimeout(go, 8000);
+  }
+  function applySilently(why) {
+    if (AUTO.applied || !AUTO.ready || !safeNow()) return false;
+    AUTO.applied = true;
+    try { sessionStorage.setItem('gmt_auto_apply_at', String(Date.now())); sessionStorage.setItem('gmt_upd_auto', '1'); } catch (_) {}
+    try { updLog('auto:' + why); } catch (_) {}
+    var go = function () { try { location.reload(); } catch (_) {} };
+    navigator.serviceWorker.getRegistration().then(function (reg) {
+      var w = AUTO.worker || (reg && (reg.waiting || reg.installing)) || null;
+      if (reg && reg.waiting) { try { reg.waiting.postMessage('skipWaiting'); } catch (_) {} }
+      waitActive(w, go);
+    }).catch(go);
+    return true;
+  }
+  function schedHidden() {
+    clearTimeout(AUTO.hTimer);
+    AUTO.hTimer = setTimeout(function () { if (document.hidden) applySilently('hidden'); }, UT().hidden);
+  }
+  function onVisible() {   /* «فتحت التطبيق»: رجعت للصفحة بعد غياب ≥ away ⇒ تحديث صامت بلحظة آمنة */
+    clearTimeout(AUTO.hTimer);
+    var away = AUTO.hiddenAt ? Date.now() - AUTO.hiddenAt : 0; AUTO.hiddenAt = 0;
+    if (away >= UT().away) setTimeout(function () { applySilently('open'); }, 250);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!AUTO.ready || !autoOn()) return;
+    if (document.hidden) { AUTO.hiddenAt = Date.now(); schedHidden(); return; }
+    onVisible();
+  });
+  window.__gmtAuto = { apply: applySilently, state: AUTO, safe: safeNow, repair: function () { hardRepair(); }, visible: function (awayMs) { AUTO.hiddenAt = Date.now() - awayMs; onVisible(); } };   /* خطّاف للاختبار فقط (مثل __gmtCheckVer) */
+  /* نسخة جاهزة (منزَّلة): شريط خفيف + تطبيق تلقائي بلحظة آمنة. الاحتياط: الشريط القديم كما هو */
+  function readyOrBanner(worker) {
+    if (!autoOn()) { banner(function () { applyNow(worker); }); return; }
+    AUTO.ready = true; if (worker) AUTO.worker = worker;
+    banner(function () { applyNow(AUTO.worker || worker); });
+    if (document.hidden) { AUTO.hiddenAt = AUTO.hiddenAt || Date.now(); schedHidden(); }
+  }
+  /* اكتشاف نسخة جديدة بفحص sw.js: نزّلها بالخلفية بدل ما نسأل المستخدم — الشريط بس لو طوّل التنزيل */
+  function bgOrBanner() {
+    if (!autoOn()) { banner(hardUpdate); return; }
+    if (AUTO.ready || AUTO.bg) return; AUTO.bg = true;
+    navigator.serviceWorker.getRegistration().then(function (reg) {
+      if (!reg) { banner(hardUpdate); return; }
+      reg.update().catch(function () {});
+      setTimeout(function () { if (!AUTO.ready) { AUTO.bg = false; banner(hardUpdate); } }, UT().bg);
+    }).catch(function () { banner(hardUpdate); });
+  }
+  try {
+    if (sessionStorage.getItem('gmt_upd_auto') === '1') {
+      sessionStorage.removeItem('gmt_upd_auto');
+      var _ta = function () { var d = document.createElement('div'); d.id = 'gmt-upd-auto'; d.setAttribute('role', 'status');
+        d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483000;text-align:center;font:800 12px system-ui,sans-serif;padding:5px 8px;background:#ecfdf5;color:#047857;border-bottom:1px solid #a7f3d0;pointer-events:none;transition:opacity .4s';
+        d.textContent = '✅ تحدّث النظام تلقائياً لآخر نسخة'; document.body.appendChild(d); setTimeout(function () { d.style.opacity = '0'; }, 2200); setTimeout(function () { d.remove(); }, 2700); };
+      if (document.body) _ta(); else document.addEventListener('DOMContentLoaded', _ta);
+    }
+  } catch (_) {}
+
   navigator.serviceWorker.register('sw.js').then(function (reg) {
     // عامل منتظر بالفعل ⇒ نسخة جديدة جاهزة
-    if (reg.waiting) banner(function () { applyNow(reg.waiting); });
+    if (reg.waiting) readyOrBanner(reg.waiting);
 
     reg.addEventListener('updatefound', function () {
       var nw = reg.installing;
@@ -335,7 +456,7 @@
       nw.addEventListener('statechange', function () {
         // مثبَّت + يوجد عامل مسيطر ⇒ هذا تحديث لا تثبيت أول
         if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-          banner(function () { applyNow(nw); });
+          readyOrBanner(nw);
         }
       });
     });
@@ -373,7 +494,7 @@
     readVer().then(function (v) {
       if (!v) return;
       if (!baseVer) { baseVer = v; return; }
-      if (v !== baseVer) banner(hardUpdate);
+      if (v !== baseVer) bgOrBanner();
     });
   }
   global_onload(function () { checkVer(); setInterval(checkVer, 5 * 60 * 1000); });
@@ -389,6 +510,7 @@
     if (userAsked) { reloadNow('controllerchange'); return; }
     if (!hadCtl) { hadCtl = true; return; }                       // أوّل تثبيت: الصفحة نفسها، لا جديد فيها
     if (PUBLIC) return;                                            // صفحة زبون: النسخة الجديدة للفتحة التالية — بلا شريط ولا إعادة تحميل
+    AUTO.ctl = true; if (autoOn()) { AUTO.ready = true; banner(function () { installing(); reloadNow('active'); }); if (document.hidden) { AUTO.hiddenAt = AUTO.hiddenAt || Date.now(); schedHidden(); } return; }
     banner(function () { installing(); reloadNow('active'); });   // نسخةٌ جديدة صارت نشطة — أنت تقرّر متى
   });
 })();
