@@ -73,7 +73,7 @@
     if (txt.indexOf('\n') >= 0) { var ex = txt.split('\n').map(function (z) { return z.trim(); }).filter(Boolean); if (ex.length > maxLines) { ex = ex.slice(0, maxLines); } return ex; }
     var words = txt.split(/\s+/), lines = [], cur = '';
     words.forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (g.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; } }); if (cur) lines.push(cur);
-    if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] += '…'; } return lines;
+    if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] += '…'; lines.cut = true; } return lines;
   }
 
   /* ── (المالك seq 2224) أدوات الحراري الأبيض/الأسود: «الأحمر» = حبر مصمت، و«الورديّ/الرماديّ» = تظليل نقطي (Bayer 4×4)، وأيقونات خطّية صغيرة ── */
@@ -99,7 +99,7 @@
     var rtl = el.rtl === 'ltr' ? false : (el.rtl === 'rtl' ? true : HAS_AR.test(txt)); g.direction = rtl ? 'rtl' : 'ltr';
     for (;;) {
       g.font = fontOf(el, px); lines = wrap(g, txt, w, maxL);
-      var lh = px * 1.15, fits = lines.length * lh <= h + 0.5 && lines.every(function (l) { return g.measureText(l).width <= w + 0.5; });
+      var lh = px * 1.15, fits = !lines.cut && lines.length * lh <= h + 0.5 && lines.every(function (l) { return g.measureText(l).width <= w + 0.5; });
       if (fits || el.fit === 'none' || px <= minPx) break; px -= 1;
     }
     var lh2 = px * 1.15, y0 = y + (h - lines.length * lh2) / 2 + lh2 / 2, al = el.align || (rtl ? 'right' : 'left');
@@ -217,33 +217,33 @@
     sys('warranty', 'ملصق كفالة (48×30)', 'warranty', 48, 30, [E.i({ x: 1, y: 1, w: 12, h: 6 }), E.t({ name: 'عنوان', text: 'كفالة {{warranty_level}}', x: 14, y: 1, w: 33, h: 5, size: 3.6 }), E.t({ name: 'المنتج', text: '{{name}}', x: 1, y: 8, w: 46, h: 4, size: 3, weight: 700 }), E.t({ name: 'الرقم', text: '{{serial}}', x: 1, y: 12.5, w: 33, h: 3.6, size: 2.8, font: 'mono' }), E.t({ name: 'الانتهاء', text: 'حتى {{warranty_end}}', x: 1, y: 17, w: 33, h: 4, size: 3 }), E.q({ name: 'QR تحقّق', value: '{{serial}}', x: 35, y: 12, w: 12, h: 12 }), E.l({ y: 26, w: 46 })]),
     sys('info', 'ملصق معلومات (48×30)', 'info', 48, 30, [E.t({ name: 'العنوان', text: '{{name}}', x: 1, y: 1, w: 46, h: 6, size: 4 }), E.l({ y: 8, w: 46 }), E.t({ name: 'سطر ١', text: '{{custom1}}', x: 1, y: 9.5, w: 46, h: 5, size: 3.2 }), E.t({ name: 'سطر ٢', text: '{{custom2}}', x: 1, y: 15, w: 46, h: 5, size: 3.2 }), E.t({ name: 'سطر ٣', text: '{{custom3}}', x: 1, y: 20.5, w: 46, h: 5, size: 3.2 })]),
     sys('orderslip', 'ملصق الأوردر الصغير (48×66 — M110)', 'order', 48, 66, [
+      /* سلّم التباين (seq 2230): ١ أغمق = أسود مصمت بنصّ أبيض (شارتا الرقم والشركة) · ٢ داكن = قيم عريضة ٩٠٠ · ٣ إطار سميك = قيمة الطلب · ٤ أشفّ = عناوين رفيعة ٤٠٠ بحجم صغير وخطوط متقطّعة رفيعة. بلا نقاط. */
       /* المالك seq 2224–2228: نفس الورقة الأساسية مختصرة · «لا نقاط ولا خطوط بكسلية» ⇒ التباين بالوزن والحجم والإطار فقط (حدّ سميك للتوكيد · عناوين خفيفة · قيم عريضة) · شارة شركة الشحن فوق الوجهة ولا تتكرّر بها */
-      E.i({ name: 'الشعار', x: 40.2, y: 1.3, w: 6.6, h: 5.8, src: '{{logo:eye}}', mono: true }),
+      E.i({ name: 'الشعار', x: 39.9, y: 1.0, w: 7.2, h: 6.3, src: '{{logo:eye}}', mono: true }),
       E.l({ name: 'فاصل الترويسة', x: 38.9, y: 1.7, w: .25, h: 5.2, stroke: .25 }),
       E.t({ name: 'اسم الشركة', text: 'مجموعة ميديا تيك', x: 13.4, y: 1.3, w: 25, h: 3.5, size: 3.1, weight: 900, align: 'right' }),
-      E.t({ name: 'وصف النظام', text: 'نظام إدارة أوردرات الشحن', x: 13.4, y: 4.7, w: 25, h: 2.4, size: 1.85, weight: 500, align: 'right' }),
-      { id: uid(), type: 'rect', name: 'شارة الرقم', x: 1.2, y: 1.7, w: 11.6, h: 5.2, stroke: .5, r: 1.5, rot: 0 },
-      E.t({ name: 'رقم الأوردر', text: '{{order}}', x: 1.4, y: 1.9, w: 11.2, h: 4.8, size: 3.2, weight: 900, rtl: 'ltr', align: 'center' }),
+      E.t({ name: 'وصف النظام', text: 'نظام إدارة أوردرات الشحن', x: 13.4, y: 4.7, w: 25, h: 2.4, size: 1.85, weight: 400, align: 'right' }),
+      { id: uid(), type: 'rect', name: 'شارة الرقم', x: 1.2, y: 1.7, w: 11.6, h: 5.2, stroke: .5, fill: true, r: 1.5, rot: 0 },
+      E.t({ name: 'رقم الأوردر', text: '{{order}}', x: 1.4, y: 1.9, w: 11.2, h: 4.8, size: 3.2, weight: 900, rtl: 'ltr', align: 'center', inv: true }),
       E.l({ name: 'خطّ الترويسة', x: 1.2, y: 8.7, w: 45.6, h: .8, stroke: .8 }),
       { id: uid(), type: 'rect', name: 'بطاقة البيانات', x: 1.2, y: 10.7, w: 45.6, h: 32.4, stroke: .22, r: 1.8, rot: 0 },
       E.i({ name: 'أيقونة الاسم', type: 'icon', icon: 'user', x: 43.2, y: 11.5, w: 2.5, h: 2.5, stroke: .22 }),
-      E.t({ name: 'عنوان الزبون', text: 'اسم الزبون', x: 3, y: 11.5, w: 39.6, h: 2.4, size: 1.9, weight: 500 }),
+      E.t({ name: 'عنوان الزبون', text: 'اسم الزبون', x: 3, y: 11.5, w: 39.6, h: 2.4, size: 1.9, weight: 400 }),
       E.t({ name: 'الزبون', text: '{{receiver}}', x: 3, y: 13.7, w: 42.4, h: 5.2, size: 4.6, weight: 900, lines: 1 }),
       E.l({ name: 'فاصل ١', x: 3, y: 19.5, w: 42.4, h: .15, stroke: .15, dash: .5 }),
       E.i({ name: 'أيقونة الهاتف', type: 'icon', icon: 'phone', x: 43.2, y: 20.3, w: 2.5, h: 2.5, stroke: .22 }),
-      E.t({ name: 'عنوان الهاتف', text: 'رقم الهاتف', x: 3, y: 20.3, w: 39.6, h: 2.4, size: 1.9, weight: 500 }),
+      E.t({ name: 'عنوان الهاتف', text: 'رقم الهاتف', x: 3, y: 20.3, w: 39.6, h: 2.4, size: 1.9, weight: 400 }),
       E.t({ name: 'الهاتف', text: '{{phone}}', x: 3, y: 22.5, w: 42.4, h: 4.6, size: 4.2, weight: 800, rtl: 'ltr', align: 'right' }),
       E.l({ name: 'فاصل ٢', x: 3, y: 27.7, w: 42.4, h: .15, stroke: .15, dash: .5 }),
       E.i({ name: 'أيقونة الوجهة', type: 'icon', icon: 'pin', x: 43.2, y: 28.5, w: 2.5, h: 2.7, stroke: .22 }),
-      { id: uid(), type: 'rect', name: 'شارة الشركة', x: 3, y: 28.3, w: 17.5, h: 3.4, stroke: .55, r: 1.7, rot: 0 },
-      E.t({ name: 'شركة الشحن', text: '{{custom1}}', x: 3.2, y: 28.4, w: 17.1, h: 3.2, size: 2.7, weight: 900, align: 'center' }),
-      E.t({ name: 'عنوان الوجهة', text: 'الوجهة', x: 21, y: 28.5, w: 21.6, h: 2.4, size: 1.9, weight: 500 }),
+      { id: uid(), type: 'rect', name: 'شارة الشركة', x: 3, y: 28.3, w: 17.5, h: 3.4, stroke: .55, fill: true, r: 1.7, rot: 0 },
+      E.t({ name: 'شركة الشحن', text: '{{custom1}}', x: 3.2, y: 28.4, w: 17.1, h: 3.2, size: 2.7, weight: 900, align: 'center', inv: true }),
+      E.t({ name: 'عنوان الوجهة', text: 'الوجهة', x: 21, y: 28.5, w: 21.6, h: 2.4, size: 1.9, weight: 400 }),
       E.t({ name: 'الوجهة', text: '{{address}}', x: 3, y: 32.2, w: 42.4, h: 9.6, size: 4.4, weight: 900, lines: 2 }),
       { id: uid(), type: 'rect', name: 'كتلة التحصيل', x: 1.2, y: 44.8, w: 45.6, h: 15.2, stroke: .9, r: 2.2, rot: 0 },
-      E.i({ name: 'أيقونة التحصيل', type: 'icon', icon: 'coin', x: 40.4, y: 48.6, w: 5.2, h: 5.2, stroke: .3 }),
-      E.t({ name: 'عنوان التحصيل', text: 'قيمة الطلب', x: 3, y: 45.7, w: 36.6, h: 2.8, size: 2.4, weight: 800, align: 'center' }),
-      E.t({ name: 'المبلغ', text: '{{amount}}', x: 3, y: 48.4, w: 36.6, h: 8, size: 8.2, weight: 900, align: 'center' }),
-      E.t({ name: 'يحصّل عند التسليم', text: 'يُحصَّل عند التسليم', x: 3, y: 56.4, w: 36.6, h: 2.6, size: 1.9, weight: 700, align: 'center' }),
+      E.t({ name: 'عنوان التحصيل', text: 'قيمة الطلب', x: 3, y: 45.7, w: 42.4, h: 2.8, size: 2.4, weight: 800, align: 'center' }),
+      E.t({ name: 'المبلغ', text: '{{amount}}', x: 3, y: 48.4, w: 42.4, h: 8, size: 8.2, weight: 900, align: 'center' }),
+      E.t({ name: 'يحصّل عند التسليم', text: 'يُحصَّل عند التسليم', x: 3, y: 56.4, w: 42.4, h: 2.6, size: 1.9, weight: 700, align: 'center' }),
       E.l({ name: 'خطّ التذييل ١', x: 1.2, y: 62, w: 45.6, h: .45, stroke: .45 }),
       E.l({ name: 'خطّ التذييل ٢', x: 1.2, y: 63, w: 45.6, h: .15, stroke: .15 }),
       E.t({ name: 'التذييل', text: 'شكراً لثقتكم — مجموعة ميديا تيك التجارية', x: 1.2, y: 63.8, w: 45.6, h: 2.6, size: 2.3, weight: 800, align: 'center' })]),
