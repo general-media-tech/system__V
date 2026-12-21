@@ -45,13 +45,19 @@
   };
 
   /* وقت الطباعة يؤخذ اسم المنطقة فقط (المالك seq 2228): «حمص — جرة شياح» — بلا شارع/بناء/طابق/رقم ولا هاتف */
-  var CUT = /^(?:شارع|ش\.|جانب|بجانب|مقابل|قرب|بناء|بناية|طابق|ط\.|رقم|مبنى|ساحة|هاتف|موبايل)$/;
+  var CUT = /^(?:شارع|ش\.|جانب|بجانب|مقابل|قرب|بناء|بناية|طابق|ط\.|رقم|مبنى|ساحة|هاتف|موبايل|توصيل|توصيل\.|الى|إلى|العنوان|فندق|مول)$/;
+  var GOVS = ['ريف دمشق', 'دير الزور', 'دمشق', 'حلب', 'حمص', 'حماة', 'اللاذقية', 'طرطوس', 'إدلب', 'ادلب', 'درعا', 'السويداء', 'القنيطرة', 'الرقة', 'الحسكة'];
+  function cutAtWord(x) { var t = String(x).trim().split(/\s+/), j = -1; for (var k = 1; k < t.length; k++) if (CUT.test(t[k])) { j = k; break; } return (j > 0 ? t.slice(0, j).join(' ') : t.join(' ')).replace(/[0-9٠-٩+]+/g, '').trim(); }
+  /* صيغة عناوين فروع شركات الشحن بالنظام: «المحافظة — الحيّ · التفصيل ☎ هاتف» ⇒ نأخذ «المحافظة — الحيّ» فقط (seq 2228/2231).
+     نصّ حرّ بلا فواصل («حمص جوره الشياح بجانب الفرن») ⇒ المحافظة المعروفة + كلمات الحيّ حتى أوّل كلمة تفصيل. */
   function shortArea(addr) {
-    var seg = String(addr || '').split(/[—–|،,\/\n]|\s-\s/).map(function (x) { return x.trim(); }).filter(Boolean), parts;
-    if (seg.length >= 2) parts = seg.slice(0, 2);
-    else { var w = (seg[0] || '').split(/\s+/), i = -1; for (var k = 1; k < w.length; k++) if (CUT.test(w[k])) { i = k; break; } var ww = i > 0 ? w.slice(0, i) : w.slice(0, 4); parts = [ww[0], ww.slice(1).join(' ')]; }
-    parts = parts.map(function (x) { var t = x.split(/\s+/), j = -1; for (var k = 1; k < t.length; k++) if (CUT.test(t[k])) { j = k; break; } return (j > 0 ? t.slice(0, j).join(' ') : x).replace(/[0-9٠-٩+]+/g, '').trim(); }).filter(Boolean);
-    return parts.join(' — ');
+    var t = String(addr || '').replace(/☎.*$/, '').replace(/(?:\+?\d[\d\s-]{6,})/g, ' ').split('·')[0].replace(/\s+/g, ' ').trim();
+    var seg = t.split(/\s*[—–|،,\/\n]\s*|\s-\s/).map(function (x) { return x.trim(); }).filter(Boolean);
+    if (seg.length >= 2) return [cutAtWord(seg[0]), cutAtWord(seg[1])].filter(Boolean).join(' — ');
+    var one = seg[0] || '', gv = null; for (var i = 0; i < GOVS.length; i++) if (one.indexOf(GOVS[i]) === 0) { gv = GOVS[i]; break; }
+    if (gv) { var rest = one.slice(gv.length).trim(); rest = rest ? cutAtWord('x ' + rest).replace(/^x\s*/, '') : ''; var rw = rest.split(/\s+/).filter(Boolean); if (rw.length && CUT.test(rw[0])) rest = ''; return rest ? gv + ' — ' + rest.split(/\s+/).slice(0, 3).join(' ') : gv; }
+    var w = one.split(/\s+/), n = w.length; for (var k = 1; k < w.length; k++) if (CUT.test(w[k])) { n = k; break; } w = w.slice(0, Math.min(n, 4));
+    return w.length > 1 ? w[0] + ' — ' + w.slice(1).join(' ') : (w[0] || '');
   }
   var PRESETS = [
     ['40×30 مم', 'die-cut', 40, 30], ['50×30 مم', 'die-cut', 50, 30], ['40×20 مم', 'die-cut', 40, 20], ['30×20 مم', 'die-cut', 30, 20],
