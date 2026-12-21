@@ -70,6 +70,13 @@ const GUEST = `try{ if(!sessionStorage.__g){sessionStorage.__g=1; localStorage.c
   await pg.evaluate(() => { const id = (store.packages[0] || {}).id; if (id) openPackageDetail(id); }); await pg.waitForTimeout(900);
   const pm = await pg.evaluate(() => (document.getElementById('package-modal') || document.body).innerText.replace(/\s+/g, ' '));
   ok(/399\.99/.test(pm) && /124\.99|125\.00/.test(pm) && /300\.00/.test(pm), 'داخل الباقة: منتج أ 399.99 (٩٩) وسعر الباقة 300.00: ' + (pm.match(/\$\s?[\d.,]+/g) || []).slice(0, 8).join(' '));
+  /* seq 2130 «الاسعار كلها بالسوري بدون ٩٩»: بالليرة ما في أيّ أثر لقاعدة ٩٩ — السعر الكامل × السعر ثمّ التقريب */
+  await pg.evaluate(() => document.querySelector('[data-store-cur="syp"]').click()); await pg.waitForTimeout(800);
+  const sy = await pg.evaluate(() => { const pid = (store.products.find(p => parseFloat(p.price) >= 100) || store.products[0] || {}); const id = pid.inv_id || pid.id, v = parseFloat(pid.price) || 400;
+    const n = x => String(x).replace(/[\u2066\u2069]/g, ''), ref = n(sm(v, id));
+    return { ref, smU: n(smU(v, id)), smP: n(smP(v, id)), want: n(GMTFx.sypOf(v, id).toLocaleString('en-US') + ' S.P'), pm: n(document.getElementById('package-modal') ? document.getElementById('package-modal').innerText : '') }; });
+  ok(sy.ref === sy.want && sy.smU === sy.ref && sy.smP === sy.ref, 'بالليرة: sm = smU = smP = السعر الكامل مقرَّباً (بلا ٩٩): ' + JSON.stringify(sy).slice(0, 150));
+  ok(!/\.99|\b399\b/.test(sy.pm), 'نافذة الباقة بالليرة بلا ٩٩ ولا 399');
   await o.browser.close();
   console.log(`\nt_store_fx_all: ${pass} ✔ / ${fails} ✘`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
