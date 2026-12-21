@@ -70,14 +70,14 @@ const GUEST = `try{ if(!sessionStorage.__g){sessionStorage.__g=1; localStorage.c
   await pg.evaluate(() => { const id = (store.packages[0] || {}).id; if (id) openPackageDetail(id); }); await pg.waitForTimeout(900);
   const pm = await pg.evaluate(() => (document.getElementById('package-modal') || document.body).innerText.replace(/\s+/g, ' '));
   ok(/399\.99/.test(pm) && /124\.99|125\.00/.test(pm) && /300\.00/.test(pm), 'داخل الباقة: منتج أ 399.99 (٩٩) وسعر الباقة 300.00: ' + (pm.match(/\$\s?[\d.,]+/g) || []).slice(0, 8).join(' '));
-  /* seq 2130–2131 «حتى بالسوري. طبّقها»: قاعدة ٩٩ بالليرة = ناقص ليرة على سعر القطعة الواحدة (56,000 ⇒ 55,999) — عرض فقط، والسعر الكامل ما بيتغيّر */
+  /* seq 2130–2132 «حتى بالسوري. طبّقها · لا ناقص جزء من الليرة»: قاعدة ٩٩ بالليرة = ناقص 0.01 على سعر القطعة الواحدة (56,000 ⇒ 55,999.99) — عرض فقط */
   await pg.evaluate(() => document.querySelector('[data-store-cur="syp"]').click()); await pg.waitForTimeout(800);
   const sy = await pg.evaluate(() => { const pr = (store.products.find(p => parseFloat(p.price) >= 100) || store.products[0] || {}); const id = pr.inv_id || pr.id, v = parseFloat(pr.price) || 400;
-    const n = x => String(x).replace(/[\u2066\u2069]/g, ''), full = GMTFx.sypOf(v, id), f = x => x.toLocaleString('en-US') + ' S.P';
-    return { full: f(full), sym: f(full - 1), sm: n(sm(v, id)), smU: n(smU(v, id)), smP: n(smP(v, id)), smNoPid: n(sm(v)), q3: n(smQ(v, 3, id)), q3want: f((full - 1) * 3),
+    const n = x => String(x).replace(/[\u2066\u2069]/g, ''), full = GMTFx.sypOf(v, id), f2 = x => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' S.P';
+    return { full: full.toLocaleString('en-US') + ' S.P', sym: f2(full - 0.01), sm: n(sm(v, id)), smU: n(smU(v, id)), smP: n(smP(v, id)), smNoPid: n(sm(v)), q3: n(smQ(v, 3, id)), q3want: f2(Math.round((full - 0.01) * 3 * 100) / 100),
       pkgFull: n(_pkgMoney(300)) }; });
-  ok(sy.sm === sy.sym && sy.smU === sy.sym && sy.smP === sy.sym && sy.sm !== sy.full, 'بالليرة: سعر القطعة الواحدة بقاعدة ٩٩ (…٩٩٩) مو الكامل: ' + JSON.stringify(sy).slice(0, 170));
-  ok(sy.q3 === sy.q3want && sy.pkgFull === '42,000 S.P', 'القطعة × 3 = (السعر−1)×3 · وسعر الباقة نفسه كامل (42,000) · ' + sy.q3);
+  ok(sy.sm === sy.sym && sy.smU === sy.sym && sy.smP === sy.sym && /\.99 S\.P$/.test(sy.sm), 'بالليرة: سعر القطعة الواحدة ناقص جزء من الليرة (…999.99) مو الكامل: ' + JSON.stringify(sy).slice(0, 170));
+  ok(sy.q3 === sy.q3want && sy.pkgFull === '42,000 S.P' && sy.smNoPid === sy.full, 'القطعة × 3 = (السعر−0.01)×3 · سعر الباقة والسلّة كاملة · ' + sy.q3);
   await o.browser.close();
   console.log(`\nt_store_fx_all: ${pass} ✔ / ${fails} ✘`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

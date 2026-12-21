@@ -1793,26 +1793,27 @@ function storeCur() { try { return (window.GMTFx && GMTFx.disp) ? GMTFx.disp() :
 function storeRate() { return Number(window.GMTFx && GMTFx.rate && GMTFx.rate()) || Number(window.GMT_DEFAULT_RATE) || 140; }
 /* (seq 2105 «الأرقام معكوسة · S.P بدل 60,450 S.P») الصفحة RTL فكان رمز الليرة يطلع يسار الرقم ⇒ نعزل المبلغ LTR فيظهر «60,450 S.P» */
 function LTR(t) { return '\u2066' + t + '\u2069'; }
-/* (seq 2077 + 2131 «حتى بالسوري. طبّقها») قاعدة ٩٩ بالليرة = ناقص ليرة واحدة على سعر القطعة الواحدة (56,000 ⇒ 55,999) — للعرض بس، متل السنت بالدولار:
-   السعر المحفوظ والسلّة والطلب والمجاميع بالسعر الكامل. الدالّة الوحيدة: symS/sypU */
-function symS(n) { n = Number(n) || 0; return n > 1 ? n - 1 : n; }
+/* (seq 2077 + 2131 + 2132 «حتى بالسوري. طبّقها… لا ناقص جزء من الليرة») قاعدة ٩٩ بالليرة = ناقص جزء من الليرة (0.01) على سعر القطعة الواحدة
+   (56,000 ⇒ 55,999.99) — للعرض بس، متل السنت بالدولار: السعر المحفوظ والسلّة والطلب والمجاميع بالسعر الكامل. الدالّة الوحيدة: symS/sypU/fmtSym */
+function symS(n) { n = Number(n) || 0; return n >= 1 ? Math.round((n - 0.01) * 100) / 100 : n; }
+function fmtSym(n) { return LTR(Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' S.P'); }
 function sypBase(v, pid) { v = Number(v) || 0; return (pid && window.GMTFx && GMTFx.sypOf) ? GMTFx.sypOf(v, pid, storeRate()) : Math.round(v * storeRate()); }
 function sypU(v, pid) { return symS(sypBase(v, pid)); }
 function pidOfId(id) { const p = (store.products || []).find(x => String(x.id) === String(id)); return p ? (p.inv_id || p.id) : null; }
 function sm(v, pid) {
   v = Number(v) || 0;
-  if (storeCur() === 'syp') { const n = pid ? sypU(v, pid) : sypBase(v, pid); return LTR(n.toLocaleString('en-US') + ' S.P'); }
+  if (storeCur() === 'syp') { if (pid) return fmtSym(sypU(v, pid)); return LTR(sypBase(v, pid).toLocaleString('en-US') + ' S.P'); }
   return (pid ? centShow(v) : v).toFixed(2) + ' ' + CONFIG.CURRENCY;
 }
 /* سعر قطعة × كمّية بقاعدة ٩٩ للقطعة الواحدة (دولار: centShow × كمّية · ليرة: (السعر المقرَّب − 1) × كمّية) */
-function smQ(v, qty, pid) { qty = Number(qty) || 1; return storeCur() === 'syp' ? LTR((sypU(v, pid) * qty).toLocaleString('en-US') + ' S.P') : smP(centShow(v) * qty); }
+function smQ(v, qty, pid) { qty = Number(qty) || 1; return storeCur() === 'syp' ? fmtSym(Math.round(sypU(v, pid) * qty * 100) / 100) : smP(centShow(v) * qty); }
 function smP(v, pid) { return storeCur() === 'syp' ? sm(v, pid) : CONFIG.CURRENCY + (pid ? centShow(v) : (Number(v) || 0)).toFixed(2); }
 /* (ACC-D14 · المالك seq 2077 «نعم تماماً هي فقط عرض») قاعدة السنت (TASK-0339) **للعرض بس** على سعر المنتج الواحد بالدولار —
    السعر المحفوظ والسلّة والطلب والمجاميع بالسعر الحقيقي (101 ⇐ بينعرض 100.99 وبينحسب 101) */
 function centShow(v) { v = Number(v) || 0; return window.GMTPrice ? Number(GMTPrice.charm(v)) || v : v; }
 /* (seq 2082) للوحدات الخارجيّة بالمتجر (قوائمي · الأستوديو · الكوبونات): مبلغ بعملة العرض */
 window.gmtMoney = function (v, pid) { return storeCur() === 'syp' ? sm(v, pid) : null; };   /* بالدولار: كل وحدة بتضلّ على شكلها */
-function smU(v, pid) { return storeCur() === 'syp' ? LTR(sypU(v, pid).toLocaleString('en-US') + ' S.P') : CONFIG.CURRENCY + centShow(v).toFixed(2); }
+function smU(v, pid) { return storeCur() === 'syp' ? fmtSym(sypU(v, pid)) : CONFIG.CURRENCY + centShow(v).toFixed(2); }
 /* مجموع السلّة بالليرة = مجموع أسعار القطع المجبورة (متل نقطة البيع) */
 function sypCartSub() { return (store.cart || []).reduce((t, i) => t + ((window.GMTFx && GMTFx.sypOf) ? GMTFx.sypOf(parseFloat(i.price || 0), i.inv_id || i.id, storeRate()) : Math.round(parseFloat(i.price || 0) * storeRate())) * (i.qty || 1), 0); }
 function smSub(usd) { return storeCur() === 'syp' ? LTR(sypCartSub().toLocaleString('en-US') + ' S.P') : sm(usd); }
@@ -2976,7 +2977,7 @@ function _renderComplements(prod){
     _pmcBtn();
 }
 function _pmcBtn(){ const b=document.getElementById('pmc-add'); if(!b) return; const sel=(store.products||[]).filter(p=>_pmcSel.has(p.id)); const _sy=storeCur()==='syp'; const sum=sel.reduce((t,p)=>t+(_sy?sypU(parseFloat(p.price||0),p.inv_id||p.id):centShow(parseFloat(p.price||0))),0);
-    b.disabled=!sel.length; b.textContent=sel.length?`أضف المنتج مع ${sel.length} ${sel.length===1?'قطعة':'قطع'} للسلّة (+${_sy?LTR(sum.toLocaleString('en-US')+' S.P'):smP(sum)})`:'اختر قطعةً لتُضاف مع المنتج'; }
+    b.disabled=!sel.length; b.textContent=sel.length?`أضف المنتج مع ${sel.length} ${sel.length===1?'قطعة':'قطع'} للسلّة (+${_sy?fmtSym(Math.round(sum*100)/100):smP(sum)})`:'اختر قطعةً لتُضاف مع المنتج'; }
 function pmCompleteAdd(){
     const sel=(store.products||[]).filter(p=>_pmcSel.has(p.id)); if(!sel.length) return;
     sel.forEach(p=>{ const ex=store.cart.find(i=>i._cartId===p.id); if(ex) ex.qty=(ex.qty||1)+1; else store.cart.push({...p,_cartId:p.id,price:parseFloat(p.price||0),qty:1}); });
