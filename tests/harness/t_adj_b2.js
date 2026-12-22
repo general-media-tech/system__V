@@ -23,8 +23,12 @@ const setAct = (pg, re, v) => pg.evaluate(([re, v]) => { const r = [...document.
   const openRc = async pick => { await pg.evaluate(p => GMTReconcile.open({ sb: sbFetch, products: () => allProducts, operator: 'أدمن الاختبار', pick: p }), pick); await pg.waitForSelector('#gmt-rc [data-ix]', { timeout: 8000 }); await sleep(400); };
   await pg.evaluate(() => { window.__nativeConfirm = 0; window.confirm = () => { window.__nativeConfirm++; return true; }; });
 
+  /* ٠) (A1941) وديعة من عدد الفرع ⇐ إشعار بسطرها حتى ما تنحسب عجز */
+  await H.call('/rest/v1/gmt_custody', [{ kind: 'consign', holder_name: 'بلال', branch_key: 'haleb', status: 'open', items: [{ pid: A.id, name: A.name, qty: 2, back: 0, sold: 0, held: true }], log: [], created_at: '2026-12-01T00:00:00Z' }]);
   /* ١) رقم صحيح بس */
   await openRc(81);
+  const hd = await pg.$$eval('#gmt-rc [data-rc-held]', x => x.map(e => e.textContent));
+  ok(hd.length === 1 && /2 عند ناس \(بلال × 2\)/.test(hd[0]), 'مطابقة الجرد: إشعار الوديعة بسطر منتجها بس: ' + hd.join('|'));
   await setAct(pg, 'LED', '12abc'); await sleep(150);
   let st = await pg.evaluate(() => ({ v: [...document.querySelectorAll('#gmt-rc [data-ix]')].find(x => /LED/.test(x.innerText)).querySelector('[data-act]').value, msg: document.querySelector('#gmt-rc [data-msg]').textContent }));
   ok(st.v === '3' && /مو عدد/.test(st.msg), '«12abc» ما بينقرا 12 بصمت ⇐ رسالة + القيمة رجعت 3: ' + JSON.stringify(st));

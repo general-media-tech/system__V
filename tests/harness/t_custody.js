@@ -57,14 +57,14 @@ const get = async (path) => H.call('/rest/v1/' + path, undefined, 'GET');
   await pg.evaluate(async () => { const s = document.createElement('script'); s.src = 'gmt-custody.js?v=t'; document.head.appendChild(s); for (let i = 0; i < 30 && !window.GMTCustody; i++) await new Promise(r => setTimeout(r, 100)); GMTCustody.fromBasket('consign'); });
   await fillForm(pg, { 0: 'أبو خالد', 1: '0944000222' });
   C = (await get('gmt_custody?select=*')).filter(x => x.kind === 'consign'); pr = await get('products?select=id,daraa');
-  ok(C.length === 1 && C[0].status === 'open' && q(P[0]) === 3, 'أمانة عند أبو خالد: انفتحت والمخزون نقص (5 ⇒ 3)');
+  ok(C.length === 1 && C[0].status === 'open' && q(P[0]) === 5 && C[0].items.every(x => x.held), 'وديعة عند أبو خالد: انفتحت والمخزون ما نقص (5)');
   await pg.evaluate(async () => { const d = document.querySelector('[data-cu-view]'); if (d) GMTModal.of(d).close(); await new Promise(r => setTimeout(r, 400)); GMTCustody.openPanel(); }); await pg.waitForFunction(() => document.querySelector('[data-custody-panel] [data-cu-sold]'), null, { timeout: 8000 });
   await pg.evaluate(() => document.querySelector('[data-custody-panel] [data-cu-sold]').click());
   await fillForm(pg, { 0: '2', 1: '0' });
   await sleep(800);
   C = (await get('gmt_custody?select=*')).filter(x => x.kind === 'consign'); pr = await get('products?select=id,daraa');
   const cs = await pg.evaluate(P => ({ q: cart[P] && cart[P].qty, keys: Object.keys(cart), name: document.getElementById('custName').value }), P[0]);
-  ok(C[0].items[0].sold === 2 && C[0].status === 'open' && q(P[0]) === 5, 'انباعت 2: رجعت عالفرع (5) لتنخصم بالفاتورة · العهدة مفتوحة للقطعة التانية');
+  ok(C[0].items[0].sold === 2 && C[0].status === 'open' && q(P[0]) === 5, 'انباعت 2: المخزون متل ما هو (5) لتنخصم بالفاتورة · العهدة مفتوحة للقطعة التانية');
   ok(cs.q === 2 && cs.name === 'أبو خالد', 'نقطة البيع: السلّة فيها القطعتين باسم «أبو خالد» ' + JSON.stringify(cs));
   // مدخل قائمة الترويسة «📋 العهدات المفتوحة»
   await pg.evaluate(() => { document.querySelectorAll('[data-gmt-modal]').forEach(m => m.remove()); window.GMTCustody = window.GMTCustody; posOpenCustody(); });
