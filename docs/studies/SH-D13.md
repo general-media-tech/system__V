@@ -63,3 +63,9 @@
 
 ## ⑨ المخاطر
 دوالّ مستدعاة من نصوص HTML تنكسر إن تغيّر الاسم ⇒ stub بنفس الاسم + `t_all_buttons`. تضخّم عدد الطلبات ⇒ نحمّل عند الفتح فقط. جلسة B تعدّل inventory.html أحياناً ⇒ دمج قبل الدفع.
+
+## تنفيذ الجلسة — 22 ك1 (SH-D13b · الدفعة الأولى)
+- ✅ **نافذة «رفع صور عدّة منتجات»** انتقلت من `inventory.html` لـ`inv-bulkimg.js` (١١١ سطر) وبتتحمّل عند أوّل فتح عبر `GMTLazyLib.need('invbulkimg')`؛ بالصفحة stubs بنفس الأسماء العامّة (`openBulkImgModal` · `handleBulkImgSelect` · `saveBulkImages`) والوحدة بتستبدلها بالنسخة الفعليّة. الاختبار `t_inv_lazy_modals.js` (١٠).
+- ✅ **نافذة «إضافة/تعديل عمود»** (`openAddColumnModal` · `openEditColumnModal` · `onColTypeChange` · `saveColumn`) انتقلت لـ`inv-addcol.js` بنفس الطريقة (`GMTLazyLib.need('invaddcol')` + stubs). `t_inv_lazy_modals.js` صار ١٦ تأكيد (فتح · تبديل النوع · حفظ عمود فعلي).
+- ⏸️ **النافذة الثالثة** (الدراسة طلبت ٣) لسّا ما انحدّدت — بدها قراءة أقسام `inventory.html` لاختيار نافذة نادرة ما يستعملها الجدول الرئيسي.
+- ملاحظة: `t_all_buttons` فيه ٢٨ «حرج» قديمة (مستودع.html/شو_الجديد.html) بنفس العدد قبل/بعد التعديل — خارج هالمهمّة.
