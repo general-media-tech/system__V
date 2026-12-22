@@ -93,7 +93,7 @@
       try {
         S.cus = (await rest('GET', 'gmt_custody?select=*&status=eq.open&limit=5000')) || []; S.cusCost = {};
         S.fz = null; if (!S.cus.length) return;
-        if (!global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b375'; s.onload = ok; s.onerror = function () { no(new Error('custody')); }; document.head.appendChild(s); });
+        if (!global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b376'; s.onload = ok; s.onerror = function () { no(new Error('custody')); }; document.head.appendChild(s); });
         var ids = {}; S.cus.forEach(function (r) { (r.items || []).forEach(function (x) { ids[String(x.pid)] = 1; }); });
         ((await rest('GET', 'products?select=id,cost_price&id=in.(' + Object.keys(ids).map(encodeURIComponent).join(',') + ')')) || []).forEach(function (p) { S.cusCost[String(p.id)] = n(p.cost_price); });
       } catch (_) { S.cus = null; }

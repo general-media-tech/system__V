@@ -97,8 +97,8 @@
       return h;
     }
     function openDsg(id) {
-      var base = '', ld = function (src, ok) { if (ok()) return Promise.resolve(); return new Promise(function (res, rej) { var s = doc.createElement('script'); s.src = base + src + '?v=20261215b295'; s.onload = res; s.onerror = function () { rej(new Error('تعذّر تحميل ' + src)); }; doc.head.appendChild(s); }); };
-      ld('gmt-print-tpl.js', function () { return !!global.GMTTpl; }).then(function () { return ld('gmt-print-designer.js', function () { return !!(global.GMTTpl && global.GMTTpl.openDesigner); }); }).then(function () { root._gmtClose(); global.GMTTpl.openDesigner(id); }).catch(function (e) { st = { t: '❌ ' + e.message, bad: 1 }; draw(); });
+      var base = '', ld = function (src, ok) { if (ok()) return Promise.resolve(); return new Promise(function (res, rej) { var s = doc.createElement('script'); s.src = base + src; s.onload = res; s.onerror = function () { rej(new Error('تعذّر تحميل المحرّر')); }; doc.head.appendChild(s); }); };
+      ld('gmt-print-tpl.js?v=20261215b373', function () { return !!global.GMTTpl; }).then(function () { return ld('gmt-print-designer.js?v=20261215b373', function () { return !!(global.GMTTpl && global.GMTTpl.openDesigner); }); }).then(function () { root._gmtClose(); global.GMTTpl.openDesigner(id); }).catch(function (e) { st = { t: '❌ ' + e.message, bad: 1 }; draw(); });
     }
     function vLog() {
       var L = P.getLog(), pn = function (id) { var p = P.getPrinter(id); return p ? p.name : '—'; };
@@ -114,7 +114,7 @@
       var opt = function (v, t, c) { return '<option value="' + v + '"' + (String(c) === String(v) ? ' selected' : '') + '>' + t + '</option>'; };
       return '<div class="row"><div class="card" style="flex:1;margin:0;text-align:center"><b style="font-size:20px">' + op + '</b><div class="nt">بدها شغل</div></div><div class="card" style="flex:1;margin:0;text-align:center"><b style="font-size:20px">' + today + '</b><div class="nt">ملصق اليوم</div></div><div class="card" style="flex:1;margin:0;text-align:center"><b style="font-size:20px">' + T.length + '</b><div class="nt">مهمّة بالسجلّ</div></div></div>' +
         '<div class="row"><input data-tq placeholder="🔍 منتج · باركود · أوردر · كرتونة · موظّف" value="' + esc(JF.q) + '" style="flex:1 1 160px"><select data-jst>' + opt('all', 'كلّ الحالات', JF.st) + opt('open', 'بدها شغل', JF.st) + Object.keys(Q.ST).map(function (k) { return opt(k, Q.ST[k], JF.st); }).join('') + '</select><select data-jd>' + opt(0, 'كلّ الأيام', JF.days) + opt(1, 'آخر يوم', JF.days) + opt(7, 'آخر ٧ أيام', JF.days) + opt(30, 'آخر ٣٠ يوم', JF.days) + '</select></div>' +
-        '<div class="row"><button class="b p" data-jx="xls">📥 اطبع من ملفّ إكسل</button><button class="b" data-jx="csv"' + (L.length ? '' : ' disabled') + '>⬇ تصدير السجلّ</button></div>' + (vf ? vVerify() : '') + '<div data-msg class="nt"></div>' +
+        '<div class="row"><button class="b p" data-jx="xls">📥 اطبع من ملفّ إكسل</button><button class="b" data-jx="seq">🔢 أرقام متتابعة</button><button class="b" data-jx="csv"' + (L.length ? '' : ' disabled') + '>⬇ تصدير السجلّ</button></div>' + (vf ? vVerify() : '') + (sq ? vSeq() : '') + '<div data-msg class="nt"></div>' +
         (L.slice(0, 80).map(function (j) {
           var can = j.items && j.items.length, B = function (a, t, c) { return '<button class="b ' + (c || '') + '" data-ja="' + a + '">' + t + '</button>'; }, b = '';
           if (j.st === 'printing') b = B('pause', '⏸ إيقاف') + B('cancel', '✖ إلغاء', 'r');
@@ -126,6 +126,14 @@
         }).join('') || '<div class="nt" style="padding:14px;text-align:center">ما في مهامّ بهالفلتر. أيّ طباعة بتعملها بتتسجّل هون لحالها.</div>') + (L.length > 80 ? '<div class="nt">ظاهر آخر ٨٠ من ' + L.length + ' — ضيّق بالبحث.</div>' : '') +
         '<div class="nt">«انبعتت» يعني وصلت للطابعة. الطابعة ما بترجّع خبر إذا طلعت عالورق، فأنت بتأكّد.</div>';
     }
+    /* (PRT-F34) أرقام متتابعة — بتقترح البداية بعد آخر رقم انطبع من هالجهاز */
+    var sq = null;
+    function vSeq() {
+      var L = function (t, k, v, w, x) { return '<label style="flex:1 1 ' + w + 'px;min-width:0">' + t + '<input data-sq="' + k + '" value="' + esc(v) + '" autocomplete="off" style="width:100%"' + (x || '') + '></label>'; };
+      return '<div class="card" data-seq><div class="row"><b style="flex:1">🔢 أرقام متتابعة (كراتين · رفوف · صناديق)</b><button class="b" data-jx="sqx">✕</button></div><div class="row">' + L('الكتابة فوق (اختياري)', 'title', sq.title, 160) + L('البادئة', 'prefix', sq.prefix, 80, ' dir="ltr"') + '</div><div class="row">' + L('من', 'from', sq.from, 60, ' inputmode="numeric"') + L('إلى', 'to', sq.to, 60, ' inputmode="numeric"') + L('عدد الخانات', 'pad', sq.pad, 60, ' inputmode="numeric"') + '</div><div class="nt">' + (sq.last ? 'آخر رقم انطبع من هالجهاز بهالبادئة: <b dir="ltr">' + esc(sq.last) + '</b>. ' : '') + 'هدول للترقيم بس، ما بينربطوا بمنتج.</div><div class="row"><button class="b g" data-jx="sqgo">🖨️ كمّل للطباعة</button></div></div>';
+    }
+    function sqRead() { root.querySelectorAll('[data-sq]').forEach(function (i) { sq[i.getAttribute('data-sq')] = i.value; }); }
+    function sqNext() { var u = P.queue.seqUsed(String(sq.prefix || '').replace(/[^A-Za-z0-9-]/g, '').toUpperCase()), p = u.pad || +sq.pad || 3; sq.last = u.last || ''; sq.pad = p; sq.from = String(u.last + 1); sq.to = String(u.last + 10); }
     /* (PRT-F29) التأكّد بالمسح: كاميرا أو سكانر أو كتابة */
     var vf = null;
     function vVerify() {
@@ -140,13 +148,17 @@
       var ask = function (t) { return global.GMTAsk && global.GMTAsk.confirm ? global.GMTAsk.confirm(t, { title: '🖨️ طباعة' }) : Promise.resolve(global.confirm(t)); }, prompt_ = function (t, v) { return global.GMTAsk && global.GMTAsk.prompt ? global.GMTAsk.prompt(t, { value: v }) : Promise.resolve(global.prompt(t, v)); };
       var qi = bd.querySelector('[data-tq]'); if (qi) qi.onchange = function () { JF.q = qi.value; draw(); };
       var a = bd.querySelector('[data-jst]'); if (a) a.onchange = function () { JF.st = a.value; draw(); }; var d = bd.querySelector('[data-jd]'); if (d) d.onchange = function () { JF.days = +d.value; draw(); };
-      var pm = function () { return global.GMTPhomemo ? Promise.resolve() : new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b370'; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل محرّك الطابعة')); }; doc.head.appendChild(s); }); };
+      var pm = function () { return global.GMTPhomemo ? Promise.resolve() : new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b373'; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل محرّك الطابعة')); }; doc.head.appendChild(s); }); };
       var jsb = function () { return global.JsBarcode ? Promise.resolve() : new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'lib/JsBarcode.all.min.js?v=20261003'; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل راسم الباركود')); }; doc.head.appendChild(s); }); };
       var go = async function (id) { await pm(); await jsb(); var pr = Q.run(id, { onProgress: function (i, t) { msg('🖨️ ' + i + ' / ' + t); } }); setTimeout(function () { if (cur === 'tasks' && root.isConnected) draw(); }, 60); say(await pr); };
       var vi = bd.querySelector('[data-vfi]'); if (vi) { var hit = function (code) { code = String(code || '').trim(); if (!code || !vf) return; vf.code = code; vf.r = Q.scan(vf.id, code); draw(); }; vi.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); hit(vi.value); } }; try { if (global.GMTScan && global.GMTScan.camera) { var cb = doc.createElement('button'); cb.className = 'b'; cb.type = 'button'; cb.textContent = '📷 كاميرا'; cb.onclick = function () { global.GMTScan.camera(hit); }; vi.parentNode.appendChild(cb); } } catch (_) {} vi.focus(); }
+      var spx = bd.querySelector('[data-sq="prefix"]'); if (spx) spx.onchange = function () { sqRead(); sqNext(); draw(); };
       bd.querySelectorAll('[data-jx]').forEach(function (b) { b.onclick = async function () {
         var k = b.getAttribute('data-jx');
-        if (k === 'vfx') { vf = null; draw(); } else if (k === 'vfok') { Q.confirm(vf.id, true); vf = null; st = { t: '✔ تأكّدت إنّها طلعت عالورق' }; draw(); }
+        if (k === 'seq') { sq = { title: 'كرتونة', prefix: 'BOX-', pad: 3 }; sqNext(); draw(); } else if (k === 'sqx') { sq = null; draw(); }
+        else if (k === 'sqgo') { sqRead(); var sr = Q.seq(sq); if (sr.error) { st = { t: '❌ ' + sr.error, bad: 1 }; draw(); return; } if (sr.again && !(await ask(sr.again + ' رقم من هدول انطبعوا قبل. تطبعهم مرّة تانية؟'))) return;
+          try { await pm(); await jsb(); sq = null; root._gmtClose(); global.GMTPhomemo.open(sr.items); } catch (e) { st = { t: '❌ ' + (e && e.message || e), bad: 1 }; draw(); } }
+        else if (k === 'vfx') { vf = null; draw(); } else if (k === 'vfok') { Q.confirm(vf.id, true); vf = null; st = { t: '✔ تأكّدت إنّها طلعت عالورق' }; draw(); }
         else if (k === 'csv') { var u = URL.createObjectURL(new Blob([Q.toCsv(Q.list(JF))], { type: 'text/csv;charset=utf-8' })), l = doc.createElement('a'); l.href = u; l.download = 'gmt-print-log-' + loc(new Date().toISOString()).slice(0, 10) + '.csv'; l.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 1500); }
         else if (k === 'xls') { var f = doc.createElement('input'); f.type = 'file'; f.accept = '.xlsx,.xls,.csv'; f.setAttribute('data-xf', ''); f.style.display = 'none'; root.appendChild(f); f.onchange = async function () {
           var file = f.files[0]; f.remove(); if (!file) return;

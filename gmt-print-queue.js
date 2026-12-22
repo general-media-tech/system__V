@@ -161,6 +161,15 @@
     var need = {}; (j.items || []).forEach(function (i) { need[i.barcode] = i.name || i.barcode; }); var left = Object.keys(need).filter(function (b) { return !seen[b]; });
     return { ok: !!it, name: it ? it.name || it.barcode : '', left: left.map(function (b) { return need[b]; }), all: !left.length };
   }
+  /* ── (PRT-F34 · متل «batch numbering» ببرنامج الطابعة) أرقام متتابعة: بادئة حرف إنكليزي + رقم بخانات ثابتة ⇒ ما بتتخبّط مع باركودات المنتجات (كلّها أرقام) ── */
+  function seqUsed(prefix) { var used = {}, last = 0, wide = 0, re = new RegExp('^' + prefix + '(\\d+)$'); all().forEach(function (j) { flat(j.items).slice(0, j.sent || 0).forEach(function (i) { var m = re.exec(i.barcode); if (m) { used[i.barcode] = 1; if (+m[1] > last) { last = +m[1]; wide = m[1].length; } } }); }); return { used: used, last: last, pad: wide }; }
+  function seq(o) {
+    var px = dig(String(o.prefix || '')).trim().toUpperCase(), f = Number(dig(o.from)), t = Number(dig(o.to)), pad = Math.max(1, Math.min(8, Math.round(Number(dig(o.pad)) || 3)));
+    if (!/^[A-Z][A-Z0-9-]{0,9}$/.test(px)) return { items: [], error: 'البادئة لازم تبلّش بحرف إنكليزي (متل BOX-) وما تزيد عن ١٠ أحرف' };
+    if (!(f >= 0) || !(t >= f) || f % 1 || t % 1) return { items: [], error: 'الأرقام مو صحيحة — «إلى» لازم تكون قدّ «من» أو أكبر' }; if (t - f + 1 > 1000) return { items: [], error: 'أكتر شي ١٠٠٠ رقم بالدفعة' };
+    var u = seqUsed(px), items = [], again = 0; for (var n = f; n <= t; n++) { var c = px + ('00000000' + n).slice(-Math.max(pad, String(n).length)); if (u.used[c]) again++; items.push({ name: String(o.title || '').trim(), barcode: c, qty: 1 }); }
+    return { items: items, again: again };
+  }
   /* ── (PRT-F29) ملفّ إكسل/CSV ⇒ ملصقات ── العناوين عربي أو إنكليزي · أيّ سطر ناقص بيطلع بالتقرير مع سببه، ما بينحذف بصمت */
   var COLS = { name: ['name', 'product', 'الاسم', 'اسم المنتج', 'المنتج', 'اسم'], barcode: ['barcode', 'ean', 'upc', 'باركود', 'الباركود', 'باركود المنتج'], qty: ['qty', 'quantity', 'count', 'copies', 'العدد', 'الكمية', 'الكميه', 'عدد القطع', 'عدد'], grp: ['carton', 'كرتونة', 'الكرتونة', 'رقم الكرتونة'],
     price: ['price', 'السعر', 'سعر', 'سعر البيع'], model: ['model', 'الموديل', 'موديل المنتج', 'موديل'], serial: ['serial', 'sn', 'imei', 'السيريال', 'الرقم التسلسلي', 'سيريال'], sku: ['sku'], branch: ['branch', 'الفرع'], customer: ['customer', 'الزبون', 'اسم العميل', 'العميل'], order: ['order', 'رقم الطلب', 'الأوردر'], custom1: ['custom1', 'حقل مخصّص ١'], custom2: ['custom2', 'حقل مخصّص ٢'], custom3: ['custom3', 'حقل مخصّص ٣'] };
@@ -183,5 +192,5 @@
   }
 
   recover();
-  P.queue = { scan: scan, parseRows: parseRows, toCsv: toCsv, ST: ST, add: add, run: run, pause: pause, back: back, cancel: cancel, remove: remove, confirm: confirm, reprint: reprint, record: record, list: list, get: get, recentSame: recentSame, recover: recover, roll: roll, titleOf: titleOf, readable: readable, checkItems: checkItems, _flat: flat };
+  P.queue = { seq: seq, seqUsed: seqUsed, scan: scan, parseRows: parseRows, toCsv: toCsv, ST: ST, add: add, run: run, pause: pause, back: back, cancel: cancel, remove: remove, confirm: confirm, reprint: reprint, record: record, list: list, get: get, recentSame: recentSame, recover: recover, roll: roll, titleOf: titleOf, readable: readable, checkItems: checkItems, _flat: flat };
 })(typeof window !== 'undefined' ? window : globalThis);
