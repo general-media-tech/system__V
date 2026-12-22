@@ -10,8 +10,8 @@
   'use strict';
   if (g.GMTBasketBar) return;
   var doc = g.document, ready = false, prodsP = null, camOn = null;
-  var PURPOSES = { count: 'جرد', transfer: 'نقل', sale: 'بيع', maintenance: 'صيانة', deposit: 'إيداع', 'return': 'مرتجعات', shortage: 'نواقص' };
-  var LIBS = { GMTBasketStore: ['gmt-basketstore.js', '20261219a1'], GMTBasketFile: ['gmt-basketfile.js', '20261219a1'], GMTLazyLib: ['gmt-lazylib.js', '20261212a97b'], GMTScan: ['gmt-scan.js', '20261212a91'], GMTProdMoves: ['gmt-prodmoves.js', '20261212a99'], GMTCustody: ['gmt-custody.js', '20261215b358'] };
+  var PURPOSES = { count: 'جرد', transfer: 'نقل', sale: 'بيع', maintenance: 'صيانة', deposit: 'وديعة عند حدا', 'return': 'مرتجعات', shortage: 'نواقص' };
+  var LIBS = { GMTBasketStore: ['gmt-basketstore.js', '20261219a1'], GMTBasketFile: ['gmt-basketfile.js', '20261219a1'], GMTLazyLib: ['gmt-lazylib.js', '20261212a97b'], GMTScan: ['gmt-scan.js', '20261212a91'], GMTProdMoves: ['gmt-prodmoves.js', '20261212a99'], GMTCustody: ['gmt-custody.js', '20261215b361'] };
   function isAdmin() { try { return !!(g.GMTRole && g.GMTRole.isAdmin && g.GMTRole.isAdmin()); } catch (_) { return false; } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function sound(k) { try { if (g.GMTSound) g.GMTSound.play(k); } catch (_) {} try { if (k === 'scan' && navigator.vibrate) navigator.vibrate(40); } catch (_) {} }
@@ -77,8 +77,10 @@
 
   /* إضافة باركود (كاميرا/يدوي): معروف ⇐ +١ · مجهول ⇐ يُحفظ بالسلّة «غير معروف» ليُراجَع (ما بيضيع) */
   function askQty() { try { return localStorage.getItem('gmt_bb_askqty') !== '0'; } catch (_) { return true; } }
+  /* (seq 2298) مسح رقم فاتورة وديعة (CUS-0001) ⇐ بتنفتح الفاتورة، مو بضاعة */
+  function custodyCode(code) { if (!/^CUS-\d{1,8}$/i.test(String(code || '').trim())) return false; need('GMTCustody').then(function () { return g.GMTCustody.openDoc(String(code)); }).catch(function (e) { toast('تعذّر: ' + e.message, 'warn'); }); return true; }
   function addCode(code, src) {
-    code = String(code || '').trim(); if (!code) return null; var B = g.GMTBasket, r = B.add(code, 1, src);
+    code = String(code || '').trim(); if (!code) return null; if (custodyCode(code)) return null; var B = g.GMTBasket, r = B.add(code, 1, src);
     if (r && r.ok) { sound('scan'); toast('🧺 ' + (r.name || code) + ' × ' + r.qty); }
     else { r = B.addUnknown(code, 1); sound('warn'); toast('🧺 باركود غير معروف — انحفظ للمراجعة: ' + code, 'warn'); }
     paintBtn(); paintList();
@@ -225,8 +227,8 @@
     sale: ['🛒 مبيع', 'سلّة البيع بنقطة البيع'],
     ret: ['↩️ مرتجع على فاتورته', 'نقطة البيع: بتختار فاتورة المبيع ⇐ المرتجع معبّى بالسلّة'],
     cust_m: ['🔧 سلّم للصيانة', 'القطع بتطلع من مخزون الفرع لحدّ ما ترجع (مع كلفة الصيانة)'],
-    cust_c: ['🤝 سلّم أمانة عند حدا', 'بتطلع من المخزون لحدّ ما ترجع أو تنباع ⇐ فاتورة'],
-    cust_list: ['📋 العهدات المفتوحة', 'شو برّا بالصيانة والأمانة — رجوع/بيع'],
+    cust_c: ['🤝 فاتورة وديعة عند حدا', 'بتطلع من المخزون لحدّ ما ترجع أو تنباع · مع عقد أو بلا عقد'],
+    cust_list: ['📋 سجلّ الودائع', 'شو برّا ومع مين — رجوع · بيع · طباعة'],
     save: ['💾 حفظ لكمّل بعدين', 'بتلاقيها بـ📂 سلالي'],
     wa: ['💬 واتساب', 'القائمة كنصّ'], labels: ['🏷️ ملصقات', 'طباعة باركود بالكمّيات']
   };
@@ -335,6 +337,7 @@
     var list = await loadProducts(); g.GMTBasket.setProducts(list); ready = true;
     /* السكانر (لوحة مفاتيح): المجهول ما بينضاف — ممكن يكون كتابة عادية */
     g.GMTBasket.listen({ onScan: function (r, code) {
+      if (custodyCode(code)) return;
       if (r && r.ok) { sound('scan'); toast('🧺 ' + (r.name || code) + ' × ' + r.qty); } else { sound('warn'); toast('🧺 باركود مجهول: ' + code + ' — ضيفه من الخانة اليدوية إذا بدّك تحفظه'); }
       paintBtn(); paintList();
       if (r && r.ok && r.pid && askQty() && ov) showQty(r.pid, 'scanner');
