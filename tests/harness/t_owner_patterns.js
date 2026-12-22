@@ -343,7 +343,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 
 /* ── P68 (٢٢ ك١ · t_all_buttons): كلّ عنصر بـpages ببطاقات «شو الجديد» = اسم صفحة واحدة موجودة (بلا فاصلة) — كان ٢٢ بطاقة بـ'a.html,b.html' كعنصر واحد ⇒ رابط مكسور */
 { const wn = fs.readFileSync(path.join(ROOT, 'gmt-whatsnew.js'), 'utf8'); const bad = [];
-  for (const m of wn.matchAll(/pages:\s*\[([^\]]*)\]/g)) for (const x of m[1].matchAll(/'([^']*)'|"([^"]*)"/g)) { const v = x[1] || x[2] || '';
+  for (const m of wn.matchAll(/pages:\s*\[([^\]]*)\]/g)) for (const x of m[1].matchAll(/'([^']*)'|"([^"]*)"/g)) { const v = (x[1] || x[2] || '').replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));   /* «\u0627…» = نفس الاسم بالعربي (بطاقة b370) */
     if (/,/.test(v) || !/\.html$/.test(v) || !fs.existsSync(path.join(ROOT, v))) bad.push(v.slice(0, 40)); }
   ok(bad.length === 0, 'P68: عناصر pages ببطاقات «شو الجديد» لازم صفحة واحدة موجودة: ' + bad.slice(0, 3).join(' · ')); }
 
