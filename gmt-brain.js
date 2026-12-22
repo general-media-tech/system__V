@@ -194,14 +194,19 @@
   }
   function loadBank() {
     if (global.GMT_BRAIN_BANK) return Promise.resolve(global.GMT_BRAIN_BANK);
-    return new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brainbank.js?v=20261125b26'; sc.onload = function () { res(global.GMT_BRAIN_BANK || []); }; sc.onerror = function () { res([]); }; document.head.appendChild(sc); });
+    return new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brainbank.js?v=20261215b365'; sc.onload = function () { res(global.GMT_BRAIN_BANK || []); }; sc.onerror = function () { res([]); }; document.head.appendChild(sc); });
   }
   /* (BRAIN-D06) مصادر الجواب من البيانات الحيّة: مخزون · عالطريق · سعر · أوردر · مبيعات · نواقص · أفريج — تحميل كسول لأوّل سؤال */
   var SRC_P = null;
   function loadSources() {
     if (global.GMTBrainSources) return Promise.resolve(global.GMTBrainSources);
-    if (!SRC_P) SRC_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-sources.js?v=20261215b334'; sc.onload = function () { res(global.GMTBrainSources || null); }; sc.onerror = function () { SRC_P = null; res(null); }; document.head.appendChild(sc); });
+    if (!SRC_P) SRC_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-sources.js?v=20261215b365'; sc.onload = function () { res(global.GMTBrainSources || null); }; sc.onerror = function () { SRC_P = null; res(null); }; document.head.appendChild(sc); });
     return SRC_P;
+  }
+  function noCost(x) {
+    if (Array.isArray(x)) return x.map(noCost);
+    if (!x || typeof x !== 'object') return x;
+    var o = {}; Object.keys(x).forEach(function (k) { if (!/^(cost|net_cost|landed|buy_|unit_cost|orig_unit|cost_)/.test(k)) o[k] = noCost(x[k]); }); return o;
   }
   function srcCtx() {
     var ad = false, bk = ''; try { ad = !!(global.GMTRole && GMTRole.isAdmin()); } catch (_) {}
@@ -1410,11 +1415,11 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
       '<br><span style="font-size:11px;color:#526077">🧭 من مركز القيادة (آخر مزامنة ' + esc(String((C && C.generated_at) || '').slice(0, 10)) + ') — بلا استهلاك رصيد</span>' };
   }
   /* ══ (BRAIN-D06 · seq 2204) الموزّع: gmt-brain-router.js بيفهم السؤال ⇐ gmt-brain-sources.js بيجاوب بالأرقام ══ */
-  var RT_V = '20261222a1', RT_P = null;
+  var RT_P = null;
   function ensureRouter() {
     if (RT_P) return RT_P;
     var srcs = loadSources();
-    var rt = global.GMTBrainRouter ? Promise.resolve(true) : new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-router.js?v=' + RT_V; sc.onload = function () { res(true); }; sc.onerror = function () { RT_P = null; res(false); }; document.head.appendChild(sc); });
+    var rt = global.GMTBrainRouter ? Promise.resolve(true) : new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-router.js?v=20261215b365'; sc.onload = function () { res(true); }; sc.onerror = function () { RT_P = null; res(false); }; document.head.appendChild(sc); });
     return (RT_P = Promise.all([rt, Promise.resolve(srcs).catch(function () {})]).then(function () { return global.GMTBrainRouter || null; }));
   }
   function histAdd(question, a, slots) { if (slots && /ما في منتج بهالاسم|وما لقيت شي/.test(String(a || ''))) slots.notFound = true; HIST.push({ q: question, a: String(a || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 1200), slots: slots || null }); if (HIST.length > 20) HIST.shift(); }
@@ -1484,6 +1489,8 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     var ctx = collectContext();
     // أرفق البيانات الحيّة المتعلّقة بالسؤال — كي يجيب من بياناتك لا من معرفته
     try { ctx.liveData = await collectLiveData(question); } catch (e) { ctx.liveData = { error: 'تعذّر جلب البيانات الحيّة' }; }
+    /* الكلفة للإدارة بس: بتنشال من البيانات اللي بتروح للذكاء مع سؤال الموظّف (متل باقي أجوبة العقل) */
+    if (srcCtx().role !== 'admin') ctx.liveData = noCost(ctx.liveData);
     /* (19 ك1) سؤال مشتريات/شحنات ما لقى له جواب محلّي ⇒ الذكاء الاصطناعي يشوف قائمة الشحنات الأوروبية الحيّة بدل «ما لقيت بالسياق» */
     try { if (purchIntent(question)) { var pl = await purchLive(); if (pl) { ctx.liveData = ctx.liveData || {}; ctx.liveData.euParcels = pl; ctx.liveData.euParcelsNote = 'قائمة الشحنات الأوروبية الحيّة (t=الاسم · s=الحالة: bought اشتريت · shipped انبعتت · transit بالطريق · pickup بنقطة الاستلام · delivered سلّمتها الشركة · arrived وصلت · trk=عندها رقم تتبّع). عدّ منها وطابق المنتج بالاسم/الموديل/التصنيف حتى لو الكتابة بالعربي أو الأرقام عربية.'; } } } catch (_) {}
     /* (TASK-B0546) صفحات النظام المتعلّقة بالسؤال — كي يعرف «وين» كلّ شي بدل «ما لقيت بالسياق» */

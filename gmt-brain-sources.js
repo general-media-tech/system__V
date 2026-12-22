@@ -386,7 +386,8 @@
     /* ① «فاتورة نواقص» معلّقة على الفرع (seq B1034): بضاعة استلمها وما رجعت */
     var html = '', facts = { who: who }, out = [];
     var tr = await c.q('MAIN', 'branch_stock_transfers?select=id,transfer_number,from_branch,from_branch_name,title&status=eq.shortage&order=created_at.desc&limit=100');
-    tr = (Array.isArray(tr) ? tr : []).filter(function (t) { return (c.admin || t.from_branch === c.branchKey) && (hit(t.from_branch_name) || hit(t.title) || brHit.some(function (b) { return b.key_name === t.from_branch; })); });
+    var off = !Array.isArray(tr);   /* القاعدة ما ردّت ⇒ ما منقول «ما لقيت» */
+    tr = (off ? [] : tr).filter(function (t) { return (c.admin || t.from_branch === c.branchKey) && (hit(t.from_branch_name) || hit(t.title) || brHit.some(function (b) { return b.key_name === t.from_branch; })); });
     if (tr.length) {
       var it = await c.q('MAIN', 'stock_transfer_items?select=transfer_id,product_name,qty&transfer_id=in.(' + tr.map(function (t) { return t.id; }).join(',') + ')&limit=2000'); if (!Array.isArray(it)) return null;
       var pcs = it.reduce(function (s, x) { return s + num(x.qty); }, 0); facts.pending_items = it.length; facts.pending_pieces = pcs; out = it.slice().sort(function (a, b) { return num(b.qty) - num(a.qty); });
@@ -396,6 +397,7 @@
     /* ② مورّد بهالاسم: منتجاته اللي تحت الحدّ الأدنى */
     if (c.admin) {
       var hist = await c.q('MAIN', 'v_product_purchase_history?select=product_id,supplier&supplier=ilike.*' + who.replace(/[*(),"]/g, ' ').trim().split(/\s+/).map(like).join('*') + '*&limit=5000');
+      if (!Array.isArray(hist)) off = true;
       var ids = {}; (Array.isArray(hist) ? hist : []).forEach(function (r) { if (r.product_id) ids[r.product_id] = 1; });
       if (Object.keys(ids).length) {
         var rows = await c.q('MAIN', 'products?select=*&min_stock=gt.0&limit=3000'), low = lowOf((Array.isArray(rows) ? rows : []).filter(function (p) { return ids[p.id]; }), cols.all.filter(function (b) { return b.is_branch === true || b.is_branch === 'true'; }));
@@ -403,6 +405,7 @@
         html += (html ? '<br><br>' : '') + '📉 من منتجات المورّد «' + h(who) + '» (' + Object.keys(ids).length + ' منتج): ' + (low.length ? '<b>' + low.length + ' تحت حدّها الأدنى</b>:<br>' + lowList(low, h) : '✅ ما في شي تحت الحدّ الأدنى') + '<br>📋 خطّة الشراء: <a href="ما_يجب_شراؤه.html" style="font-weight:900">ما يجب شراؤه</a>';
       }
     }
+    if (!html && off) return null;
     if (!html) return brHit.length ? { html: '✅ ما في نواقص معلّقة على «' + h(who) + '» هلّق.' + foot('من فواتير النقل مباشرةً'), rows: [], facts: Object.assign(facts, { pending_pieces: 0 }), empty: false }
       : { html: '❌ ما لقيت فرع ولا مورّد باسم «' + h(who) + '».' + foot('من فواتير النقل والمشتريات'), rows: [], facts: facts, empty: true };
     return { html: html + foot('من فواتير النقل والمشتريات مباشرةً'), rows: out, facts: facts, empty: false };

@@ -37,9 +37,13 @@ const cam = { category: 'الكاميرات › كاميرات كانون جدي
   mode = 'down'; t = await o.ask('شو رأيك بترتيب المعرض للعيد'); ok(/مشغول/.test(t) && !/Supabase|سجلّات/.test(t), 'الذكاء واقع ⇐ رسالة بسيطة');
   t = await o.ask('كم 250D عنا بحلب'); ok(/حلب.{0,6}2/.test(t), 'والمخزون شغّال والذكاء واقع');
   t = await o.ask('اكتب بوست عرض لإنستغرام لكاميرا 250D'); ok(/body only/.test(t) && /500/.test(t), 'بوست والذكاء واقع ⇐ كليشة بسعر الجرد');
+  mode = 'ok'; const spy = async pg => { let b = null; const on = r => { if (/functions\/v1\/gmt-brain/.test(r.url())) b = r.postData(); }; pg.on('request', on); await pg.evaluate(() => GMTBrain.ask('__LLM__كم باقي مخزون 250D؟')).catch(() => {}); pg.off('request', on); return b || ''; };
+  await H.call('/rest/v1/products?id=eq.' + P[0].id, { cost_price: 431.5, net_cost: 440 }, 'PATCH');
+  const bA = await spy(o.pg); ok(/cost_price/.test(bA), 'الأدمن: الكلفة بتوصل للذكاء');
   const e1 = o.errs.filter(e => !/favicon|404|Failed to load|502/.test(e)); ok(!e1.length, 'بلا أخطاء جافاسكربت: ' + e1.slice(0, 2).join(' | '));
   await o.browser.close(); mode = 'ok';
   o = await open(H.STAFF_INIT); await o.ask('كم كاميرا 250D عنا'); t = await o.ask('شو افريجها'); ok(/للإدارة بس/.test(t) && !/431|450/.test(t), 'الموظّف ما بيشوف متوسط الشراء حتى بالمتابعة');
+  const bS = await spy(o.pg); ok(/250D/.test(bS) && !/cost_price|net_cost|431\.5/.test(bS), 'الموظّف: الكلفة ما بتطلع للذكاء أصلاً');
   await o.browser.close();
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); console.log('FAIL crash'); process.exit(1); });
