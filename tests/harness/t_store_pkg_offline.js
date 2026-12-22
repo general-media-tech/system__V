@@ -24,7 +24,7 @@ const names = pg => pg.evaluate(() => { const sec = document.querySelector('[dat
   /* ① تحميل عادي ⇒ الترتيب حسب rank + النسخة بتنحفظ بالجهاز */
   await o.pg.goto(B + 'store.html', { waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(6000);
   let n = await names(o.pg);
-  ok(n.join('|') === 'باقة بلا ترتيب|باقة إضاءة جديدة|باقة صناعة محتوى|باقة إضاءة 500|باقة كاميرا', '① الترتيب: الجديد بلا ترتيب ⇐ 1 ⇐ 2 ⇐ 3 ⇐ الكاميرا (100) آخر شي: ' + n.join(' · '));
+  ok(n.join('|') === 'باقة إضاءة جديدة|باقة إضاءة 500|باقة بلا ترتيب|باقة صناعة محتوى|باقة كاميرا', '① الترتيب: الإضاءة أولاً (seq 2105) ⇐ الباقي حسب rank ⇐ الكاميرا آخر شي: ' + n.join(' · '));
   ok(await o.pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('gmt_store_pkg_cache_v1')).p.length === 5; } catch (_) { return false; } }), '② آخر نسخة ناجحة انحفظت بالجهاز');
 
   /* ③ القاعدة بتردّ 502 مرّتين ⇒ العروض ما بتختفي (من الجهاز) · وبعد الإعادة بترجع من القاعدة */
