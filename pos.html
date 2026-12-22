@@ -280,6 +280,18 @@ input, textarea, select { font-size: 16px; }
 }
 /* (B1896) شاشة الإحصائيات لحالها: لمّا تنفتح ما في منتجات ولا «التالي» تحتها — قوائم بالسحب لجنب */
 body.pos-stats-on .view, body.pos-stats-on .bottom-bar { display: none !important; }
+#bp-hdr { display:flex; align-items:center; gap:12px; padding:10px 12px 4px; }
+#bp-back { border:1.5px solid var(--border); background:var(--surface2); border-radius:10px; padding:7px 12px; font-family:'Cairo',sans-serif; font-size:12.5px; font-weight:800; cursor:pointer; color:var(--text); }
+#bp-title { font-size:16px; font-weight:900; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#bp-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; padding:8px 12px; position:sticky; top:56px; background:var(--white); z-index:5; border-bottom:1px solid var(--border); }
+#bp-tabs button { border:0; background:var(--surface2); border-radius:12px; padding:10px 4px; font-family:'Cairo',sans-serif; font-size:12.5px; font-weight:900; cursor:pointer; color:var(--text2); }
+#bp-tabs button.on { background:var(--red); color:#fff; }
+.bp-pane { display:none; }
+.bp-pane.on { display:block; }
+#bp-cash, #bp-goods { max-width:760px; margin:0 auto; padding:12px 12px 90px; }
+#mv-ov.mv-inline { position:static; background:none; padding:0; z-index:auto; }
+#mv-ov.mv-inline .mv-box { max-width:none; max-height:none; border:1px solid var(--border); }
+#mv-ov.mv-inline .mv-hd [aria-label="إغلاق"] { display:none; }
 #bs-tabs { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding:10px 12px 6px; position:sticky; top:0; background:var(--white); z-index:2; }
 #bs-tabs button { flex:0 0 auto; border:1.5px solid var(--border); background:var(--surface2); border-radius:99px; padding:6px 13px; font-family:'Cairo',sans-serif; font-size:12px; font-weight:900; cursor:pointer; color:var(--text2); }
 #bs-tabs button.on { background:#1a1a1a; border-color:#1a1a1a; color:#fff; }
@@ -1296,7 +1308,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
   <script src="gmt-labels.js?v=20261215b326"></script>
-<script src="gmt-staff.js?v=20261215b323"></script>
+<script src="gmt-staff.js?v=20261222b1"></script>
 <script src="gmt-lazylib.js?v=20261212a97b" defer></script>
 <script src="gmt-scanbasket.js?v=20261219a1" defer></script>
 <script src="gmt-basketfile.js?v=20261215b357" defer></script>
@@ -1441,7 +1453,8 @@ window.GMT_FEATURES = [
         <div class="hdr-stat-val" id="hs-items">0</div>
         <div class="hdr-stat-lbl">صنف</div>
       </div>
-      <button class="hdr-btn" id="moves-btn" onclick="openMovesLog()" title="سجل الحركة: كل ما دخل فرعك وخرج منه — نقل · تسوية · استلام مشتريات · مبيعات · مرتجعات">📒 سجل الحركة</button>
+      <button class="hdr-btn" id="gmt-branch-btn" style="flex-shrink:0" onclick="openBranchPage('overview')" title="فرعي: الأرقام · الصندوق حركة بحركة · البضاعة" data-hint="صفحة فرعك كاملة: نظرة عامة · الصندوق (كلّ حركة ورصيدها) · البضاعة">📊 فرعي</button>
+      <button class="hdr-btn" id="moves-btn" onclick="openMovesLog()" title="سجل الحركة: كل ما دخل فرعك وخرج منه — نقل · تسوية · استلام مشتريات · مبيعات · مرتجعات"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>📒 سجل الحركة</span></button>
       <button class="hdr-btn" id="pos-refund-entry" onclick="openPosRefundFinder()" title="إنشاء مرتجع لبيع من هذه النقطة"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg><span>مرتجع</span></button>
       <button class="hdr-btn" onclick="openInvoiceHistory()">
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
@@ -1520,7 +1533,7 @@ window.GMT_FEATURES = [
           <button class="hdr-more-item" id="gmt-adminscan-menu" style="display:none" data-hint="امسح منتجات وأجهزة متعددة ثم اختر إجراءً؛ لا يغيّر المخزون مباشرة." onclick="closeHdrMoreMenu();openAdminScanner()">📡 ماسح الأدمن</button>
           <button class="hdr-more-item" id="gmt-scantransfer-menu" style="display:none" data-hint="انقل منتجات بين فرعين بقراءة الباركود ثم أنشئ فاتورة النقل عبر المسار المعتمد." onclick="closeHdrMoreMenu();openScanTransfer()">🔁 نقل بالمسح</button>
           <!-- (A1842 · بلاغ المالك 14 ك1) «سجلّ حركة الصندوق مو ظاهر ولا اله أثر ولا في هيك زرّ — عرفته من شو الجديد» ⇐ كان جوّا «إحصائيات الفرع» المخفيّة؛ هلّق مدخلان مباشران -->
-          <button class="hdr-more-item" id="gmt-cashlog-menu" data-hint="سجلّ كلّ حركات صندوقك: بعت للإدارة · عمولات · تصحيحات · وبالطريق." onclick="closeHdrMoreMenu();openSendRemit('log')">
+          <button class="hdr-more-item" id="gmt-cashlog-menu" data-hint="كلّ حركات صندوقك: شو دخل وشو طلع والرصيد بعد كلّ حركة." onclick="closeHdrMoreMenu();openBranchPage('cash')">
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"/></svg>
             🧾 سجلّ حركات صندوقي
           </button>
@@ -1544,7 +1557,20 @@ window.GMT_FEATURES = [
   </header>
 
   <!-- ══ BRANCH STATS BAR ══ -->
-  <div id="branch-stats-bar">
+  <!-- (POS-S01n) «📊 فرعي»: صفحة كاملة بـ٣ تبويبات — نظرة عامة (الأرقام + القوائم) · الصندوق (كشف الحركة) · البضاعة (سجل الحركة) -->
+  <div id="branch-stats-bar" data-gmt-modal="static">
+    <div id="bp-hdr">
+      <button type="button" id="bp-back" onclick="closeBranchStats()" aria-label="رجوع">→ رجوع</button>
+      <b id="bp-title">📊 فرعي</b>
+    </div>
+    <div id="bp-tabs" role="tablist">
+      <button type="button" role="tab" data-bp="overview" onclick="setBranchTab('overview')">📊 نظرة عامة</button>
+      <button type="button" role="tab" data-bp="cash" onclick="setBranchTab('cash')">💵 الصندوق</button>
+      <button type="button" role="tab" data-bp="goods" onclick="setBranchTab('goods')">📦 البضاعة</button>
+    </div>
+    <div id="bp-cash" class="bp-pane"></div>
+    <div id="bp-goods" class="bp-pane"><div id="bp-goods-sum"></div><div id="bp-goods-log"></div></div>
+    <div id="bp-overview" class="bp-pane">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;border-bottom:1px solid var(--border);">
       <div style="padding:12px 14px;border-left:1px solid var(--border);">
         <div style="font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">إجمالي المبيعات</div>
@@ -1552,8 +1578,9 @@ window.GMT_FEATURES = [
         <div style="font-size:10px;color:var(--text3);font-weight:600;" id="bs-inv-count">— فاتورة</div>
         <div id="bs-frozen" style="display:none;font-size:10.5px;font-weight:800;color:#D5001C;margin-top:3px;" title="مبلغ موجود بفواتير آجلة (شحن) وبانتظار الاستلام/التحصيل — ما دخل الصندوق بعد"></div>
       </div>
-      <div style="padding:12px 14px;">
-        <div style="font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">في الصندوق (غير مرحّل)</div>
+      <!-- (POS-F25 · «لمّا بيكبس بيعرف ليش الستّة من وين إجت») الرقم بينكبس ⇐ كشف الصندوق حركة بحركة -->
+      <div id="bs-pending-why" role="button" tabindex="0" onclick="setBranchTab('cash')" onkeydown="if(event.key==='Enter')setBranchTab('cash')" title="من وين إجا هالرقم؟" style="padding:12px 14px;cursor:pointer;">
+        <div style="font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">في الصندوق (غير مرحّل) <span style="color:#1d4ed8;white-space:nowrap;">· من وين؟ ‹</span></div>
         <div style="font-size:20px;font-weight:900;color:var(--warning);" id="bs-pending">—</div>
         <div style="font-size:10px;color:var(--text3);font-weight:600;" id="bs-transferred-sub">مرحّل: — $</div>
       </div>
@@ -1595,6 +1622,7 @@ window.GMT_FEATURES = [
         تقفيل اليوم
       </button>
       <button onclick="closeBranchStats()" style="background:var(--surface2);border:1.5px solid var(--border);border-radius:10px;padding:9px 14px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;cursor:pointer;color:var(--text2);">إغلاق</button>
+    </div>
     </div>
   </div>
 
@@ -3279,13 +3307,18 @@ function _movesExport() {
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   showToast('⬇️ صُدِّر ' + (L.length - 1) + ' بنداً', 'ok');
 }
+/* (POS-S01n) «📒 سجل الحركة» صار تبويب «📦 البضاعة» بصفحة «فرعي» — نفس العناصر والمنطق، بس جوّا الصفحة بدل نافذة فوقها */
 async function openMovesLog() {
+  if (!branch || !branch.key) return;
+  return openBranchPage('goods');
+}
+async function _mountMovesLog() {
   if (!branch || !branch.key) return;
   let ov = document.getElementById('mv-ov');
   if (!ov) {
-    ov = document.createElement('div'); ov.id = 'mv-ov';
-    ov.innerHTML = '<style>#mv-ov{position:fixed;inset:0;z-index:99993;background:rgba(15,23,42,.88);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl}' +
-      '#mv-ov .mv-box{background:#fff;border-radius:14px;max-width:760px;width:100%;max-height:92vh;display:flex;flex-direction:column;overflow:hidden}' +
+    ov = document.createElement('div'); ov.id = 'mv-ov'; ov.className = 'mv-inline';
+    ov.innerHTML = '<style>#mv-ov{display:flex;align-items:center;justify-content:center;direction:rtl}' +
+      '#mv-ov .mv-box{background:#fff;border-radius:14px;width:100%;display:flex;flex-direction:column;overflow:hidden}' +
       '#mv-ov .mv-hd{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #e2e8f0}' +
       '#mv-ov .mv-tools{padding:10px 12px;border-bottom:1px solid #eef1f5;display:flex;flex-direction:column;gap:8px}' +
       '#mv-ov .mv-chips{display:flex;gap:6px;overflow-x:auto}#mv-ov .mv-chips button{flex:0 0 auto;border:1px solid #d6dbe2;background:#fff;border-radius:999px;padding:5px 11px;font:700 12px inherit;cursor:pointer}' +
@@ -3300,11 +3333,10 @@ async function openMovesLog() {
       '<div class="mv-box"><div class="mv-hd"><b style="font-size:15px">📒 سجل الحركة — <span id="mv-br"></span></b><button title="إغلاق" aria-label="إغلاق" onclick="document.getElementById(\'mv-ov\').style.display=\'none\'" style="background:none;border:none;font-size:22px;cursor:pointer;color:#526077">×</button></div>' +
       '<div class="mv-tools"><div class="mv-chips">' + [['all', 'الكل'], ['in', 'داخل'], ['out', 'خارج'], ['trf', 'نقل'], ['adj', 'تسوية'], ['buy', 'مشتريات'], ['sale', 'مبيعات ومرتجعات']].map(([k, l]) => '<button data-f="' + k + '"' + (k === 'all' ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
       '<input id="mv-q" placeholder="ابحث باسم منتج أو باركود ⇒ حركاته وحدها" autocomplete="off"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="mv-sum" id="mv-sum"></div><button type="button" id="mv-xls" style="border:1px solid #15803d;color:#15803d;background:#fff;border-radius:10px;padding:5px 11px;font:800 12px inherit;cursor:pointer;white-space:nowrap">⬇️ إكسل</button></div></div><div id="mv-body"></div></div>';
-    document.body.appendChild(ov);
+    document.getElementById('bp-goods-log').appendChild(ov);
     ov.querySelector('.mv-chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; _movesF = b.dataset.f; ov.querySelectorAll('.mv-chips button').forEach(x => x.classList.toggle('on', x === b)); _movesRender(); };
     ov.querySelector('#mv-q').oninput = () => _movesRender();
     ov.querySelector('#mv-xls').onclick = _movesExport;
-    ov.addEventListener('click', e => { if (e.target === ov) ov.style.display = 'none'; });
     document.getElementById('mv-body').addEventListener('click', e => {
       const b = e.target.closest('[data-mv-print]'); if (!b) return;
       e.preventDefault(); e.stopPropagation();
@@ -5479,6 +5511,7 @@ var _gmtM_SH_D04v_3 = GMTModal.open({ bare: true, id: 'gmt-send-remit' });
     '<div style="font-size:17px;font-weight:900;color:#0f172a">📤 صندوقي — بعت للإدارة · ' + escH(branch.name || branch.key) + '</div>' +
     '<div style="font-size:12.5px;color:#526077;margin-top:2px">بيطلع من صندوقك فوراً وبيضلّ <b>⏳ بالطريق</b> لحتى تأكّد الإدارة إنّه وصل.</div>' +
     '<div id="sr-box" style="margin-top:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:800;color:#0f172a">…</div>' +
+    '<button type="button" id="sr-open-stmt" style="width:100%;margin-top:6px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:12px;padding:9px;font:inherit;font-size:13px;font-weight:900;cursor:pointer">📒 من وين إجا هالرقم؟ — كلّ حركات صندوقي</button>' +
     '<label style="' + lab + '">المبلغ اللي بعته $</label><input id="sr-amount" type="number" min="0" step="0.01" inputmode="decimal" style="' + inp + ';font-size:18px;font-weight:900;text-align:center">' +
     '<label style="' + lab + '">الطريقة</label><select id="sr-method" style="' + inp + '"><option>شام كاش</option><option>حوالة</option><option>كاش لشخص</option></select>' +
     '<label style="' + lab + '">📷 صورة التحويل (إجباريّة)</label><button id="sr-photo" type="button" style="' + inp + ';cursor:pointer;font-weight:800;color:#0369a1">📷 صوّر أو اختار صورة التحويل</button>' +
@@ -5488,12 +5521,13 @@ var _gmtM_SH_D04v_3 = GMTModal.open({ bare: true, id: 'gmt-send-remit' });
     '<div style="display:flex;gap:8px;margin-top:6px"><button id="sr-save" style="flex:1;background:#0f766e;color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:900;cursor:pointer">📤 سجّل إنّي بعت</button>' +
     '<button id="sr-x" style="background:#f1f5f9;color:#334155;border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:800;cursor:pointer">إغلاق</button></div>' +
     '<div style="margin-top:16px;font-size:13px;font-weight:900;color:#0f172a">⏳ بالطريق — ناطرة تأكيد الإدارة</div><div id="sr-list" style="margin-top:6px;font-size:12.5px;color:#526077">…</div>' +
-    '<div style="margin-top:16px;font-size:13px;font-weight:900;color:#0f172a">🧾 سجلّ حركات صندوقي</div><div id="sr-log" style="margin-top:6px;font-size:12.5px;color:#334155;max-height:260px;overflow:auto">…</div>' +
+    '<div style="margin-top:16px;font-size:13px;font-weight:900;color:#0f172a">🔔 إشعارات الإدارة</div><div id="sr-log" style="margin-top:6px;font-size:12.5px;color:#334155;max-height:260px;overflow:auto">…</div>' +
   '</div>';
   
   const $ = (id) => w.querySelector('#' + id);
   let file = null;
   $('sr-x').onclick = () => _gmtM_SH_D04v_3.close();
+  $('sr-open-stmt').onclick = () => { _gmtM_SH_D04v_3.close(); openBranchPage('cash'); };
   w.addEventListener('click', (e) => { if (e.target === w) _gmtM_SH_D04v_3.close(); });
   $('sr-photo').onclick = async () => {
     const f = await _posPickPhoto(); if (!f) return;
@@ -11234,13 +11268,64 @@ function printDailyClose(p) {
   GMTPrintWhenReady(win, () => { try { win.focus(); win.print(); } catch(e){} });   /* (PRT-F01) */
 }
 
-async function openBranchStats() {
+/* ══ (POS-S01n) «📊 فرعي» — صفحة وحدة بـ٣ تبويبات. القاعدة: ولا رقم بينحسب هون — كلّه من statementCore/GMTCash (نفس «كشفي») ══ */
+const _bpOpen = () => getComputedStyle(document.getElementById('branch-stats-bar')).display !== 'none';
+let _bpTab = '';
+async function openBranchPage(tab) {
+  if (!branch || !branch.key) { showToast('اختر الفرع أوّلاً', 'err'); return; }
+  let t = tab; if (!t) { try { t = sessionStorage.getItem('gmt_bp_tab'); } catch (_) {} }
   const bar = document.getElementById('branch-stats-bar');
+  bar._gmtClose = closeBranchStats;
+  bar.style.display = 'block'; document.body.classList.add('pos-stats-on'); try { window.scrollTo(0, 0); } catch (_) {}
+  document.getElementById('bp-title').textContent = '📊 فرعي — ' + (branch.name || branch.key);
+  await setBranchTab(t);
+}
+async function setBranchTab(t) {
+  t = /^(cash|goods)$/.test(t) ? t : 'overview'; _bpTab = t;
+  try { sessionStorage.setItem('gmt_bp_tab', t); } catch (_) {}
+  document.querySelectorAll('#bp-tabs [data-bp]').forEach(b => { const on = b.dataset.bp === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+  document.querySelectorAll('#branch-stats-bar > .bp-pane').forEach(p => p.classList.toggle('on', p.id === 'bp-' + t));
+  try { window.scrollTo(0, 0); } catch (_) {}
+  if (t === 'cash') return _bpCash();
+  if (t === 'goods') return _bpGoods();
+  return loadBranchStats();
+}
+window.openBranchPage = openBranchPage; window.setBranchTab = setBranchTab;
+const _bpWait = '<div style="padding:30px;text-align:center;font-weight:800;color:var(--text3)">⏳ عم نجيب الحركات…</div>';
+const _bpFail = (e, again) => '<div style="padding:24px;text-align:center;font-weight:800;color:#b91c1c">تعذّرت القراءة: ' + escH((e && e.message) || String(e)) + '<br><button type="button" onclick="' + again + '" style="margin-top:10px;background:#f1f5f9;border:0;border-radius:12px;padding:10px 18px;font:inherit;font-weight:900;cursor:pointer;color:#0f172a">🔄 جرّب مرّة تانية</button></div>';
+async function _bpCash() {
+  const host = document.getElementById('bp-cash'), bk = branch.key;
+  if (!window.GMTSettlements || !GMTSettlements.cashMount) { host.innerHTML = _bpFail('حدّث الصفحة — الكشف ما تحمّل', 'location.reload()'); return; }
+  if (!host.querySelector('[data-cash-stmt]') || host.dataset.bk !== bk) host.innerHTML = _bpWait;
+  try {
+    const { R, admin } = await _stmtFetch();
+    if (bk !== branch.key) return;
+    host.dataset.bk = bk;
+    GMTSettlements.cashMount(host, R, { self: !admin, period: 'month', onFull: openMyStatement, onRefresh: _bpCash });
+  } catch (e) { host.innerHTML = _bpFail(e, 'setBranchTab(\'cash\')'); }
+}
+/* ملخّص البضاعة = نفس بطاقة 📦 بـ«كشفي» (M.goods) لهالشهر · تحته سجلّ الحركة بفلاتره وبحثه وطباعته */
+async function _bpGoods() {
+  const sum = document.getElementById('bp-goods-sum'); sum.innerHTML = _bpWait;
+  const log = _mountMovesLog();
+  try {
+    const { R, goodsErr } = await _stmtFetch();
+    if (goodsErr) throw goodsErr;
+    const ym = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 7), G = GMTSettlements.statementMonth(R, ym).goods;
+    const line = (l, q, c) => '<div style="background:' + c[1] + ';color:' + c[0] + ';border-radius:12px;padding:9px;text-align:center"><div style="font-size:11.5px;font-weight:800">' + l + '</div><div style="font-size:18px;font-weight:900" dir="ltr">' + (q > 0 ? '+' : '') + q + '</div></div>';
+    const g = ['#047857', '#ecfdf5'], r = ['#b91c1c', '#fef2f2'];
+    sum.innerHTML = '<div data-bp-goods style="border:1.5px solid #bae6fd;background:#f0f9ff;border-radius:16px;padding:12px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px"><b style="font-size:14px;color:#0369a1">📦 حركة البضاعة — هالشهر</b><small style="color:#64748b;font-weight:700">بالقطع</small></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + line('↓ استلام وتحويل واصل', G.k.in[0], g) + line('↓ مرتجع من زبون', G.k.ref[0], g) + line('↑ مبيع', G.k.sale[0], r) + line('↑ تحويل صادر', G.k.out[0], r) + '</div>' +
+      '<div data-bp-goods-eq style="margin-top:9px;font-size:12px;font-weight:800;color:#475569;text-align:center">أوّل الشهر <b dir="ltr">' + G.openQ + '</b> ⇐ هلّق <b dir="ltr">' + G.closeQ + '</b> قطعة · قيمتها بالجملة <b dir="ltr">' + (window.GMTFx && GMTFx.money ? GMTFx.money(G.closeV) : G.closeV.toFixed(2) + ' $') + '</b><div style="font-size:10.5px;color:#64748b;font-weight:700">من الحركات المسجّلة بس (نفس «كشفي») — العدد الفعلي من «جرد المخزون»</div></div></div>';
+  } catch (e) { sum.innerHTML = _bpFail(e, 'setBranchTab(\'goods\')'); }
+  await log;
+}
+document.addEventListener('gmt-fx-disp', () => { if (_bpTab === 'goods' && _bpOpen()) _bpGoods(); });
+async function openBranchStats() {
   /* (٧ ط) كان يقرأ style.display ('' في البداية لأنّ الإخفاء من CSS) فيظنّه مفتوحاً ويُغلقه
      ⇒ الضغطة الأولى على «إحصائيات الفرع» لا تفعل شيئاً. الحالة الحقيقيّة من المتصفّح نفسه. */
-  if (getComputedStyle(bar).display !== 'none') { closeBranchStats(); return; }
-  bar.style.display = 'block'; document.body.classList.add('pos-stats-on'); try { window.scrollTo(0, 0); } catch (_) {}
-  await loadBranchStats();
+  if (_bpOpen() && _bpTab === 'overview') { closeBranchStats(); return; }
+  await openBranchPage('overview');
 }
 
 function closeBranchStats() {
@@ -11282,23 +11367,25 @@ async function _stmtGoods(bk, inv, get) {
 }
 async function _stmtFetch() {
   const bk = encodeURIComponent(branch.key), H = sbHeaders(), base = CONFIG.SUPABASE_URL + '/rest/v1/';
-  const get = (q) => sbFetchTimeout(base + q, { headers: H }, 10000).then(r => r.ok ? r.json() : []).catch(() => []);
+  /* (POS-S01m) كلّ الصفوف صفحة صفحة (الخادم بيقصّ على ١٠٠٠) · وفشل القراءة = رسالة، مو كشف بصفر */
+  const one = async (q) => { const r = await sbFetchTimeout(base + q, { headers: H }, 10000); if (!r.ok) throw new Error('الخادم ردّ ' + r.status); return r.json(); };
+  const get = (q) => window.GMTFetchAll ? GMTFetchAll(one, q) : one(q);
   const [inv, cm, tr] = await Promise.all([
-    get('invoices?branch_key=eq.' + bk + '&select=*&order=created_at.asc&limit=2000'),
-    get('invoice_commissions?branch_key=eq.' + bk + '&select=*&limit=2000'),
-    get('branch_transfers?branch_key=eq.' + bk + '&select=*&limit=2000')]);
+    get('invoices?branch_key=eq.' + bk + '&select=*&order=created_at.asc'),
+    get('invoice_commissions?branch_key=eq.' + bk + '&select=*'),
+    get('branch_transfers?branch_key=eq.' + bk + '&select=*')]);
   const admin = !!(currentUser && currentUser.acting_admin) || (window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin());
   const me = admin ? '' : (currentUser && (currentUser.display_name || currentUser.username)) || '';
   const mine = me && (cm || []).some(c => (c.cashier_name || '') === me) ? me : '';
   /* (POS-F27 م٥) حركة البضاعة بالقطع + قيمتها بسعر الجملة (عرض بس) */
-  let goods = []; try { goods = await _stmtGoods(bk, inv, get); } catch (_) { goods = []; }
-  return { R: GMTSettlements.statementCore({ invoices: inv, comms: cm, transfers: tr, cashier: mine, goods }), admin, mine };
+  let goods = [], goodsErr = null; try { goods = await _stmtGoods(bk, inv, get); } catch (e) { goods = []; goodsErr = e; }
+  return { R: GMTSettlements.statementCore({ invoices: inv, comms: cm, transfers: tr, cashier: mine, goods }), admin, mine, goodsErr };
 }
 let _bsPane = 0;
 async function _paintStatsLists() {
   const bar = document.getElementById('branch-stats-bar'); if (!bar || !window.GMTSettlements || !GMTSettlements.statementMonth) return;
   let box = document.getElementById('bs-lists');
-  if (!box) { box = document.createElement('div'); box.id = 'bs-lists'; bar.appendChild(box); }
+  if (!box) { box = document.createElement('div'); box.id = 'bs-lists'; document.getElementById('bp-overview').appendChild(box); }
   box.innerHTML = '<div style="padding:16px;text-align:center;font-weight:800;color:var(--text3)">⏳ عم نجيب حركات هالأسبوع…</div>';
   const { R, admin } = await _stmtFetch();
   /* (B1900) فترة التحاسب = الأسبوع (خميس ← أربعاء) */
@@ -11378,7 +11465,10 @@ async function loadBranchStats() {
     } catch (_) {}
     { const _bp = document.getElementById('bs-pending'); _bp.textContent = pending.toFixed(2) + ' $'; _bp.style.color = pending < -0.005 ? '#D5001C' : '';
       _bp.title = pending < -0.005 ? 'بالسالب: الإدارة سحبت أكتر من الموجود — دين على الإدارة للنقطة، بيتسكّر من المبيع الجاي' : ''; }
-    document.getElementById('bs-transferred-sub').textContent = (pending < -0.005 ? 'بالسالب = دين على الإدارة للنقطة · ' : '') + 'مرحّل: ' + ((_cxB && _cxB.transferred != null) ? _cxB.transferred : totalTransferred).toFixed(2) + ' $';
+    /* (POS-S01n) «مرحّل» كان من _cxB.transferred: بيعدّ عمولة الموظّف من الدرج والسحب المعكوس كأنّهم راحوا للإدارة (528 بدل 250) ⇐ هلّق نفس رقم «📤 للإدارة» بالكشف */
+    const _wd = (window.GMTSettlements && GMTSettlements.statementMonth) ? GMTSettlements.statementMonth(GMTSettlements.statementCore({ transfers: trData }), 'ALL').cats.wd : null;
+    const _sentAdm = (window.GMTSettlements && GMTSettlements.statementMonth) ? (_wd ? -_wd.sum : 0) : totalTransferred;
+    document.getElementById('bs-transferred-sub').textContent = (pending < -0.005 ? 'بالسالب = دين على الإدارة للنقطة · ' : '') + 'مرحّل للإدارة: ' + _sentAdm.toFixed(2) + ' $';
     document.getElementById('bs-comm-total').textContent      = commTotal.toFixed(2) + ' $';
     document.getElementById('bs-comm-unpaid-sub').textContent = 'غير مقبوضة: ' + commUnpaid.toFixed(2) + ' $';
     document.getElementById('bs-comm-paid').textContent       = commPaid.toFixed(2) + ' $';
@@ -11387,7 +11477,7 @@ async function loadBranchStats() {
     if (dueDue) dueDue.textContent = commUnpaid.toFixed(2) + ' $';
     const expEl = document.getElementById('bs-expenses');
     if (expEl) expEl.textContent = '—';
-    _paintStatsLists().catch(() => {});
+    _paintStatsLists().catch((e) => { const b = document.getElementById('bs-lists'); if (b) b.innerHTML = _bpFail(e, 'setBranchTab(\'overview\')'); });
   } catch(e) {
     showToast('خطأ في تحميل الإحصائيات', 'err');
   }
