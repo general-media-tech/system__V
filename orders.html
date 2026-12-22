@@ -12882,7 +12882,7 @@ window.bulkSlipPrint = async () => {
             go.disabled = false; $('#slipSkip').style.display = st.mode === 'step' && q.length > 1 ? '' : 'none';
             go.textContent = st.mode === 'step' ? '🖨️ اطبع التالي (' + (st.step + 1) + ' / ' + q.length + ') — ' + (q[st.step].serial_code || '#' + q[st.step].id) : '🖨️ اطبع الدفعة (' + q.length + ')';
         };
-        const send = async (cv, ref) => { const res = await GMTPrint.printCanvas(cv, { op: 'order-slip', kind: 'order', ref: ref, labelW: t.w, labelH: Math.round(cv.height / 8), printerId: A.printer && A.printer.id, mediaId: me ? me.id : undefined }); if (!res.ok) throw new Error(res.error || (res.errors || []).join(' · ') || 'تعذّرت الطباعة'); };
+        const send = async (cv, ref) => { const res = await GMTPrint.printCanvas(cv, { op: 'order-slip', kind: 'order', ref: ref, labelW: t.w, labelH: Math.round(cv.height / 8), printerId: A.printer && A.printer.id, mediaId: me ? me.id : undefined, title: ref === 'bulk' ? 'ملصقات أوردرات (شريط)' : 'ملصق أوردر #' + ref }); if (!res.ok) throw new Error(res.error || (res.errors || []).join(' · ') || 'تعذّرت الطباعة'); };
         $('#sp-mode').onchange = e => { st.mode = e.target.value; st.step = 0; paint(); };
         $('#sp-skip').onchange = e => { st.skip = e.target.checked; st.step = 0; paint(); };
         $('#sp-clear').onclick = () => { slipClearDone(); st.skip = false; paint(); showToast('مُسحت ذاكرة المطبوع', 'ok'); };
@@ -12893,7 +12893,7 @@ window.bulkSlipPrint = async () => {
                 const q = queue();
                 if (st.mode === 'step') { const o = q[st.step]; await send(cache[o.id], o.id); slipMark([o.id]); showToast('✔ أُرسل ' + (o.serial_code || '#' + o.id), 'ok'); st.step = 0; if (!queue().length) { showToast('✔ انتهت كلّ الملصقات', 'ok'); } }
                 else {
-                    if (cont) { const strips = GMTPrint.stripsFor(q.map(o => cache[o.id]), { dpm: 8, maxMm: 400, gapMm: 4, cutMarks: true }); for (const s of strips) await send(s.canvas, 'bulk'); }
+                    if (cont) { const strips = GMTPrint.stripsFor(q.map(o => cache[o.id]), { dpm: 8, maxMm: 400, gapMm: 4, cutMarks: true }); let _k = 0; for (const s of strips) { await send(s.canvas, 'bulk'); slipMark(q.slice(_k, _k + s.count).map(o => o.id)); _k += s.count; } }   /* (PRT-F28) نعلّم كلّ شريط لحاله ⇒ لو انقطعت بالنصّ الإعادة بتكمّل بلا تكرار */
                     else { for (const o of q) { await send(cache[o.id], o.id); slipMark([o.id]); } }
                     slipMark(q.map(o => o.id)); showToast('✔ أُرسلت ' + q.length + ' ملصقات للطابعة', 'ok'); w.remove(); window.__slipRefreshBadges && window.__slipRefreshBadges(); return;
                 }

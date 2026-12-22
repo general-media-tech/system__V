@@ -17,7 +17,7 @@ const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { con
   await pg.evaluate(() => document.querySelectorAll('#gmt-pm [data-uk]')[0].click()); await pg.waitForTimeout(500); await pg.evaluate(() => document.querySelectorAll('#gmt-pm [data-uk]')[2].click()); await pg.waitForTimeout(700);
   const sum2 = await pg.innerText('#gmt-pm [data-roll]'); ok(/4 ملصق/.test(sum2) && /1 وحدة/.test(sum2), '③ تحديد كرتونة ٢ فقط ⇒ ٤ ملصقات · وحدة واحدة');
   ok(/اطبع \(4 ملصق\)/.test(await pg.innerText('#gmt-pm [data-go]')), '③ زرّ الطباعة يعكس العدد المحدَّد');
-  await pg.click('#gmt-pm [data-go]'); await pg.waitForFunction(() => /طُبع/.test(document.querySelector('#gmt-pm [data-st]').textContent), null, { timeout: 20000 }); await pg.waitForTimeout(300);
+  await pg.click('#gmt-pm [data-go]'); await pg.waitForFunction(() => /انبعت|طُبع/.test(document.querySelector('#gmt-pm [data-st]').textContent), null, { timeout: 20000 }); await pg.waitForTimeout(300);
   const printedBytes = await pg.evaluate(() => window.__w.filter(a => a[0] === 0x1d && a[1] === 0x76).length); ok(printedBytes >= 1, '③ طُبعت الكرتونة المحدَّدة فقط (مهمّة/مهامّ: ' + printedBytes + ')');
   // وضع وحدة بوحدة + توقّف + استئناف بعد إغلاق/فتح
   await pg.evaluate(() => { localStorage.removeItem('gmt_print_units_v1'); document.querySelector('#gmt-pm')._gmtClose(); }); await pg.waitForTimeout(300);

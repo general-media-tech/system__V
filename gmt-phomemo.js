@@ -112,6 +112,7 @@
     for (var i = 0; i < list.length; i++) {
       var it = list[i], key = it.barcode + '|' + it.name;
       var cv = cache[key] || (cache[key] = render(it, c)); if (!cv.ok) throw new Error(cv.error);
+      if (c.shouldStop && c.shouldStop()) return i;   /* (PRT-F28) إيقاف/إلغاء بين ملصق وملصق — ما بينقصّ ملصق بالنصّ */
       if (!S.ch || !(S.dev && S.dev.gatt.connected)) ch = await connect();   // الطابعة قد تقطع لحظةً بعد كلّ ملصق
       await sendJob(ch, jobOf(cv.canvas, c));
       if (onProgress) onProgress(i + 1, list.length);
@@ -126,12 +127,14 @@
     list.forEach(function (it) { var key = it.barcode + '|' + it.name, r = cache[key] || (cache[key] = render(it, cc)); if (!r.ok) throw new Error(r.error); cvs.push(r.canvas); grp.push(it.grp == null ? '' : it.grp); });
     var strips = PE.stripsFor(cvs, { dpm: DPM, groups: grp, gapMm: c.gapMm, maxMm: c.maxMm, cutMarks: true }), ch = await connect(), done = 0;
     for (var i = 0; i < strips.length; i++) {
+      if (c.shouldStop && c.shouldStop()) return done;
       if (!S.ch || !(S.dev && S.dev.gatt.connected)) ch = await connect();
       await sendJob(ch, jobOf(strips[i].canvas, c)); done += strips[i].count; if (onProgress) onProgress(done, list.length);
     }
     return list.length;
   }
   /* ── النافذة ── */
+  var JB = 'border:0;border-radius:12px;background:#e2e8f0;color:#0f172a;padding:10px 12px;font:inherit;font-weight:800;font-size:12.5px;cursor:pointer;white-space:nowrap';
   function open(items, opts) {
     opts = opts || {};
     var old = doc.getElementById('gmt-pm'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
@@ -159,7 +162,7 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
       '<div data-units style="display:none;margin:6px 0"></div><div data-roll style="display:none;margin:6px 0"></div>' +
       '<div data-st style="font-size:12.5px;font-weight:800;color:#0f766e;min-height:18px;margin-bottom:6px;overflow-wrap:anywhere"></div>' +
       '</div>' +
-      '<div style="flex:0 0 auto;display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid #e5e7eb;background:#fff"><button data-go style="flex:1;background:#D5001C;color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:900;font-size:15px;cursor:pointer">🖨️ اطبع</button></div></div>';
+      '<div data-job style="flex:0 0 auto;display:flex;gap:8px;padding:0 14px"></div><div style="flex:0 0 auto;display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid #e5e7eb;background:#fff"><button data-jobs title="المهامّ والسجلّ" style="' + JB + '">📋 المهامّ</button><button data-hold title="احفظها بالمهامّ واطبعها بعدين" style="' + JB + '">🕒 بعدين</button><button data-go style="flex:1;background:#D5001C;color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:900;font-size:15px;cursor:pointer">🖨️ اطبع</button></div></div>';
     
     var $ = function (s) { return root.querySelector(s); }, st = function (t, bad) { $('[data-st]').textContent = t || ''; $('[data-st]').style.color = bad ? '#b91c1c' : '#0f766e'; };
     /* (PRT-F07 · P1) شريط «الطابعة · الرول · ⚙️ إعدادات الطباعة» + سرعة/إزاحة الزوج الفعّال + تحقّق قبل الإرسال + سجلّ تقني */
@@ -177,12 +180,15 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
       var b = opts.base || '', a = doc.createElement('script'); a.src = b + 'gmt-print.js?v=20261215b323'; a.onload = function () { var u = doc.createElement('script'); u.src = b + 'gmt-print-ui.js?v=20261215b323'; u.onload = engineReady; doc.head.appendChild(u); }; doc.head.appendChild(a);
     })();
     function readCfg() { var s = $('[data-size]').value.split('x'); c = Object.assign({}, c, { w: +s[0], h: +s[1], dens: +$('[data-dens]').value, name: $('[data-name]').checked, code: $('[data-code]').checked, strip: $('[data-strip]').checked }); var pe = PE(), A = pe && pe.ensureDefaults && pe.ensureDefaults(); if (A && A.media && pe.MEDIA_TYPES[A.media.type].fixedH && A.media.type !== 'a4' && (A.media.w !== c.w || A.media.h !== c.h)) { pe.mediaForSize(c.w, c.h, A.media.type); A = pe.active(); } if (A && A.printer && A.media) { var ps = pe.settingsFor(A.printer.id, A.media.id); c.speed = ps.speed; c.offX = ps.offX; c.offY = ps.offY; } saveCfg({ w: c.w, h: c.h, dens: c.dens, name: c.name, code: c.code, strip: c.strip }); return c; }
+    var chk = 0;
     function prev() {
       readCfg(); if (!list.length) { st('لا منتج بباركود', true); return; }
       var r = render(list[0], c); if (!r.ok) { st(r.error, true); return; }
       var p = $('[data-prev]'); p.width = r.canvas.width; p.height = r.canvas.height; p.getContext('2d').drawImage(r.canvas, 0, 0);
       p.style.width = Math.min(300, r.canvas.width * 0.9) + 'px'; p.style.maxWidth = '100%'; p.style.height = 'auto';
       $('[data-pn]').textContent = c.w + '×' + c.h + ' مم · ' + r.canvas.width + '×' + r.canvas.height + ' نقطة' + (list.length > 1 ? ' · معاينة الأوّل' : '');
+      /* (PRT-F28) نفكّ الباركود من نفس صورة الطباعة — إذا ما انقرأ هون ما رح ينقرأ عالورق */
+      var Qc = PE() && PE().queue, my = ++chk; if (Qc && Qc.readable) Qc.readable(r.canvas, list[0].barcode).then(function (x) { if (my === chk && root.isConnected) $('[data-pn]').textContent += x.ok ? ' · ✅ بينقرأ' : ' · ⚠ ما انقرأ على هالمقاس — كبّر الملصق'; }).catch(function () {});
     }
     ['[data-size]', '[data-dens]', '[data-name]', '[data-code]', '[data-strip]'].forEach(function (s) { $(s).onchange = function () { prev(); U.shown = 36; if (root._plan) root._plan(); }; });
 
@@ -240,6 +246,25 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
     root._gmtClose = function () { if (root.parentNode) _gmtM_SH_D04j_8.close(); };
     $('[data-x]').onclick = function () { root._gmtClose(); };
     root.addEventListener('click', function (e) { if (e.target === root) root._gmtClose(); });
+    var ask = function (t) { return global.GMTAsk && global.GMTAsk.confirm ? global.GMTAsk.confirm(t, { title: '🖨️ طباعة' }) : Promise.resolve(global.confirm(t)); };
+    /* تشغيل مهمّة من الطابور داخل النافذة: زرّ ⏸ أثناء الإرسال · وعند الانقطاع «▶ كمّل الباقي» من نفس المكان */
+    async function runJob(id, prog, done) {
+      var Q = global.GMTPrint.queue, box = $('[data-job]'); box.innerHTML = '<button data-ps style="' + JB + '">⏸ إيقاف</button>'; box.querySelector('[data-ps]').onclick = function () { Q.pause(id); st('⏸ بيوقف بعد هالملصق…'); };
+      var r = await Q.run(id, { onProgress: prog }), jj = r.job || {}; box.innerHTML = '';
+      if (r.ok) { if (done) done(); return r; }
+      st((r.stopped ? '⏸ وقّفت' : '❌ ' + (r.error || 'توقّفت')) + ' — انبعت ' + (jj.sent || 0) + ' من ' + (jj.total || 0), !r.stopped);
+      if (jj.total > jj.sent) {
+        box.innerHTML = '<button data-rs style="' + JB + ';background:#16a34a;color:#fff">▶ كمّل الباقي (' + (jj.total - jj.sent) + ')</button><button data-cn style="' + JB + '">✖ ألغِ الباقي</button>';
+        box.querySelector('[data-rs]').onclick = async function () { if (S.busy) return; S.busy = true; $('[data-go]').disabled = true; try { var r2 = await runJob(id, prog, done); if (r2.ok) { st('✅ انبعت ' + r2.job.sent + ' ملصقاً للطابعة — تأكّد من الورق'); renderUnits(); drawRoll(); } } catch (e) { st('❌ ' + (e && e.message || e), true); } S.busy = false; $('[data-go]').disabled = false; goLabel(); };
+        box.querySelector('[data-cn]').onclick = function () { Q.cancel(id); box.innerHTML = ''; st('أُلغي الباقي — انبعت ' + jj.sent + ' من ' + jj.total); };
+      }
+      return r;
+    }
+    $('[data-jobs]').onclick = function () { var pe = PE(); if (pe) pe.openSettings('jobs'); else st('محرّك الطباعة عم يتحمّل — جرّب بعد ثانية', true); };
+    $('[data-hold]').onclick = function () {
+      var pe = PE(), Q = pe && pe.queue; if (!Q) return st('محرّك الطباعة عم يتحمّل — جرّب بعد ثانية', true);
+      try { readCfg(); if (single && $('[data-qty]')) list[0].qty = Math.max(1, Math.min(200, +$('[data-qty]').value || 1)); var it = allU().length > 1 ? listSel() : list; Q.add({ kind: 'label', items: it, cfg: c, title: Q.titleOf(it) }); st('📋 انحفظت بالمهامّ — بتطبعها وقت ما بدّك'); } catch (e) { st('❌ ' + (e && e.message || e), true); }
+    };
     $('[data-go]').onclick = async function () {
       if (S.busy) return; S.busy = true; var b = this; b.disabled = true;
       try {
@@ -248,9 +273,18 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
         st('📶 الاتّصال بالطابعة…');
         var stepU = (allU().length > 1 && U.mode === 'step') ? nextUnit() : null, toPrint = stepU ? stepU.items : (allU().length > 1 ? listSel() : list);
         if (!toPrint.length || !labelsOf(toPrint).length) { st('لا ملصقات محدَّدة للطباعة', true); S.busy = false; b.disabled = false; return; }
-        var n; try { n = await printItems(toPrint, c, function (i, t) { st('🖨️ ' + i + ' / ' + t); }); if (stepU) markPrinted(stepU.key); else if (allU().length > 1) selUnits().forEach(function (u) { markPrinted(u.key); }); } catch (e) { if (pe) pe.log({ op: 'print-labels', printerId: pv && pv.printer && pv.printer.id, ok: false, reason: e && e.message || String(e), result: 'توقّفت — ' + 'ما أُعيد إرسال شي تلقائياً' }); throw e; }
-        if (pe) pe.log({ op: 'print-labels', printerId: pv && pv.printer && pv.printer.id, ok: true, result: n + ' ملصق أُرسل للطابعة' });
-        st('✅ طُبع ' + n + ' ملصقاً' + (stepU ? ' — وحدة «' + stepU.label.slice(0, 24) + '» (توقّفت هنا — اضغط للتالية)' : '') + (pv && pv.warnings.length ? ' — ⚠ ' + pv.warnings[0] : '')); renderUnits(); drawRoll();
+        /* (PRT-F28) عبر الطابور: كلّ ملصق انبعت بيتسجّل فوراً ⇒ إذا انقطع البلوتوث «كمّل الباقي» بيكمّل من محلّه وما بيعيد اللي طلع */
+        var Q = pe && pe.queue, n, stepMark = function () { if (stepU) markPrinted(stepU.key); else if (allU().length > 1) selUnits().forEach(function (u) { markPrinted(u.key); }); };
+        var prog = function (i, t) { st('🖨️ ' + i + ' / ' + t); };
+        if (Q) {
+          var spec = { kind: 'label', items: toPrint, cfg: c, title: stepU ? stepU.label : Q.titleOf(toPrint) }, dup = Q.recentSame(spec);
+          if (dup && !(await ask('نفس الدفعة انبعتت للطابعة قبل شوي (' + dup.total + ' ملصق). تطبعها مرّة تانية؟'))) { st('ما انطبع شي — نفس الدفعة كانت منبعتة', true); S.busy = false; goLabel(); return; }
+          if (Q.checkItems) { st('🔍 عم أفحص قراءة الباركودات…'); var ck = null; try { ck = await Q.checkItems(toPrint, c); } catch (_) {} if (ck && ck.bad.length && !(await ask('⚠ ' + ck.bad.length + ' من ' + ck.checked + ' باركود ما انقرأوا على مقاس ' + c.w + '×' + c.h + ':\n' + ck.bad.slice(0, 5).map(function (x) { return '• ' + (x.name || x.barcode); }).join('\n') + '\n\nتطبع هيك؟ (الأحسن مقاس أكبر)'))) { st('ما انطبع شي — كبّر المقاس وجرّب', true); S.busy = false; goLabel(); return; } st('📶 الاتّصال بالطابعة…'); }
+          var jb = Q.add(spec), r = await runJob(jb.id, prog, stepMark);
+          if (!r.ok) { S.busy = false; goLabel(); return; }
+          n = r.job.sent;
+        } else { n = await printItems(toPrint, c, prog); stepMark(); }
+        st('✅ انبعت ' + n + ' ملصقاً للطابعة — تأكّد من الورق' + (stepU ? ' — وحدة «' + stepU.label.slice(0, 24) + '» (توقّفت هنا — اضغط للتالية)' : '') + (pv && pv.warnings.length ? ' — ⚠ ' + pv.warnings[0] : '')); renderUnits(); drawRoll();
         try { if (global.GMTSound && GMTSound.cue) GMTSound.cue('ok'); } catch (_) {}
       } catch (e) { st('❌ ' + (e && e.message || e), true); }
       S.busy = false; b.disabled = false; goLabel();
