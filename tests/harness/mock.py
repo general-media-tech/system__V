@@ -609,10 +609,14 @@ class H(BaseHTTPRequestHandler):
                 rows = [r for r in tbl('products') if str(r['id']) == str(pid)]
                 if not rows: return self.reply(400, {'code':'P0001','message':'المنتج %s غير موجود' % pid})
                 r = rows[0]; cur = float(r.get(br) or 0)
+                # (INV-F02) كالقاعدة: نفس رقم العمليّة على نفس المنتج/الفرع ⇒ 409 بلا تغيير
+                op = unquote(self.headers.get('x-gmt-op') or ''); OP = (op, str(pid), br)
+                if op and OP in tbl('_stock_ops'): return self.reply(409, {'code':'23505','message':'GMT_DUP_OP: الحركة مسجّلة من قبل — ما تغيّرت الكمّية'})
                 delta = qty if fn=='add_branch_stock' else -abs(qty)
                 # (TASK-0149) كالقاعدة الآن: الخصم فوق الرصيد يُرفض (false) ولا يتغيّر شيء · الإضافة بفرقٍ سالب تتوقّف عند الصفر
                 if fn=='deduct_branch_stock' and cur + delta < 0: return self.reply(200, False)
                 r[br] = max(0, cur + delta)
+                if op: tbl('_stock_ops').append(OP)
                 if br in ('china', 'germany'): _transit_fix({str(pid)})
                 return self.reply(200, r[br])
             if fn in ('gmt_eu_apply_split', 'gmt_eu_undo_split'):   # كالقاعدة: يختم/يمسح split_applied_at
