@@ -12,5 +12,6 @@
 | `coins` | [WobbleBoxx — Level up, Power up, Coin get](https://opengameart.org/content/level-up-power-up-coin-get-13-sounds) | 13 |
 | `uisounds` | [HaelDB — UI Sounds](https://opengameart.org/content/ui-sounds-0) | 11 |
 | `swishes` | [artisticdude — Swishes](https://opengameart.org/content/swishes-sound-pack) | 13 |
+| `extra` | CC0: [Car Sound Effects Pack](https://opengameart.org/content/car-sound-effects-pack-low-quality) · [Doorbell](https://opengameart.org/content/doorbell) · [Doorbell ring](https://opengameart.org/content/doorbell-ring) · [Pleasing Bell](https://opengameart.org/content/pleasing-bell-sound-effect) · [Purchasing Sound Effect](https://opengameart.org/content/purchasing-sound-effect) | 8 |
 
 الفهرس: `catalog.json` (يُبنى بـ`python3 tools/sound_lib_build.py`). التشغيل: `gmt-sound-lib.js` · المعاينة: `sound_library.html`.

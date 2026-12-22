@@ -649,7 +649,8 @@
   }
   function libPlay(name, opt, m) {
     try {
-      var f = LIB_MAP[name]; if (!f || (opt && opt.synth) || !libOn()) return false;
+      var PK = {}; try { PK = JSON.parse(localStorage.getItem('gmt_snd_pick') || '{}'); } catch (_) {}        /* (A1860) اختيار المالك من «المولَّد مقابل المكتبة» */
+      var f = PK[name] || LIB_MAP[name]; if (!f || (opt && opt.synth) || !libOn()) return false;
       var L = global.GMTSoundLib; if (!L) { libEnsure(); return false; }
       if (!L.ready(f)) { L.preload([f]); return false; }
       L.play(f, { force: true, volume: (curMul > 0 ? Math.min(1, .85 * curMul) : .85), rate: curDetune ? Math.pow(2, curDetune / 1200) : 1 });
