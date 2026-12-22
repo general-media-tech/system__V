@@ -26,12 +26,11 @@ const H = require('./h.js'), R = require('../../gmt-serial-receive.js'); let fai
   ok(!errs.filter(e => !/favicon|ERR_|Failed to load|404|400/.test(e)).length, 'بلا أخطاء JS ' + errs.slice(0, 2)); await browser.close();
   // ③ بطاقة الجهاز
   await H.call('/rest/v1/gmt_serials', [{ code: 'SNCOST0001', kind: 'serial', product_name: 'كاميرا', status: 'in_stock', branch_key: 'haleb', purchase_ref: 'EU-T', purchase_cost: 112, purchased_at: '2026-11-30T00:00:00Z', history: [{ at: '2026-12-22T10:00:00Z', ev: 'purchase_received', ref: 'EU-T' }] }, { code: 'SNCOST0002', kind: 'serial', product_name: 'كاميرا', status: 'in_stock', purchase_cost: 132, history: [{ at: '2026-12-22T10:00:00Z', ev: 'purchase_received', avg: true }] }, { code: 'SNCOST0003', kind: 'serial', product_name: 'كاميرا', status: 'in_stock', history: [] }]);
-  for (const admin of [true, false]) {
-    const d = await H.open('سجل_الأجهزة.html?q=SNCOST0001', { init: admin ? H.ADMIN_INIT : H.STAFF_INIT, w: 390, h: 844, wait: 4500 }); await d.pg.waitForSelector('[data-dev]'); const t = async c => { if (c) { await d.pg.evaluate(c => GMTDeviceLookup.search(c), c); } return d.pg.textContent('[data-dev]'); };
-    const a = await t();
-    if (admin) { ok(/رأس مالها: \$112\.00/.test(a) && !/متوسط/.test(a) && /EU-T/.test(a) && /٢٠٢٦|2026/.test(a), 'مسح الرقم ⇒ رأس مالها الفعلي وتاريخ شرائها: ' + a.replace(/\s+/g, ' ').slice(0, 130)); ok(/\$132\.00 \(متوسط الفاتورة\)/.test(await t('SNCOST0002')), 'المتوسط مكتوب إنّه متوسط'); ok(/مو مسجّل/.test(await t('SNCOST0003')), 'قطعة قديمة بلا كلفة ⇒ «مو مسجّل» مو صفر'); }
-    else ok(!/رأس مالها/.test(a), 'الموظّف ما بيشوف رأس المال');
-    await d.browser.close();
-  }
+  const d = await H.open('سجل_الأجهزة.html?q=SNCOST0001', { init: H.ADMIN_INIT, w: 390, h: 844, wait: 4500 }); await d.pg.waitForSelector('[data-dev]'); const t = async c => { await d.pg.evaluate(c => GMTDeviceLookup.search(c), c); return d.pg.textContent('[data-dev]'); };
+  const a = await t('SNCOST0001');
+  ok(/رأس مالها: \$112\.00/.test(a) && !/متوسط/.test(a) && /EU-T/.test(a) && /٢٠٢٦|2026/.test(a), 'مسح الرقم ⇒ رأس مالها الفعلي وتاريخ شرائها: ' + a.replace(/\s+/g, ' ').slice(0, 130));
+  ok(/\$132\.00 \(متوسط الفاتورة\)/.test(await t('SNCOST0002')), 'المتوسط مكتوب إنّه متوسط'); ok(/مو مسجّل/.test(await t('SNCOST0003')), 'قطعة قديمة بلا كلفة ⇒ «مو مسجّل» مو صفر');
+  await d.pg.evaluate(() => { GMTRole.isAdmin = () => false; }); const st = await t('SNCOST0001'); ok(/SNCOST0001/.test(st) && !/رأس مالها|112/.test(st), 'موظّف معه صلاحية الصفحة ⇒ بيشوف الجهاز بلا رأس المال'); await d.browser.close();
+  const e = await H.open('سجل_الأجهزة.html?q=SNCOST0001', { init: H.STAFF_INIT, w: 390, h: 844, wait: 4500 }); const lk = await e.pg.evaluate(() => ({ t: document.body.innerText, all: document.body.textContent })); ok(/تحتاج صلاحية/.test(lk.t) && !/رأس مالها: /.test(lk.all), 'موظّف بلا صلاحية ⇒ الصفحة مقفولة وما في كلفة حتى ورا القفل'); await e.browser.close();
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('✘ ' + e.message); process.exit(1); });
