@@ -17,6 +17,8 @@ const PUSH = perm => `;(function(){ window.__subs=[]; window.Notification = func
   try { Object.defineProperty(navigator, 'serviceWorker', { get: () => ({ getRegistration: async () => reg, register: async () => reg, ready: Promise.resolve(reg), getRegistrations: async () => [], addEventListener(){}, controller: null }) }); } catch(_) {} })();`;
 const sheet = pg => pg.evaluate(() => { const b = document.getElementById('gmt-ob'); return b ? { modal: b.getAttribute('data-gmt-modal'), txt: b.innerText, gift: !!b.querySelector('[data-ob-gift]'), order: [...b.querySelectorAll('[data-ob-reg],[data-ob-install]')].map(x => x.hasAttribute('data-ob-reg') ? 'r' : 'i').join('') } : null; });
 
+/* الإنترو الجديد (seq 2232) بيسبق الشاشة ومدّته بتختلف حسب الجهاز ⇒ منستنّى الشاشة نفسها مو وقتاً ثابتاً */
+const up = pg => pg.waitForSelector('#gmt-ob', { timeout: 15000 }).then(() => pg.waitForTimeout(500)).catch(() => {});
 (async () => {
   await H.seed();
   await H.call('/rest/v1/gmt_store', [{ id: 1, categories: [{ id: 'c1', name: 'كاميرات' }, { id: 'c2', name: 'حقائب' }], products: Array.from({ length: 6 }, (_, i) => ({ id: 's' + i, name: 'منتج ' + i, price: 30 + i, category_ids: ['c2'], images: [] })), banners: [] }]);
@@ -29,6 +31,7 @@ const sheet = pg => pg.evaluate(() => { const b = document.getElementById('gmt-o
 
   console.log('— ① أوّل فتح (أندرويد): تسجيل + إشعارات ⇐ زبون جديد + كوبون أسبوع (seq B1301)');
   let { browser, pg, errs } = await H.open('store.html?onboard=1', { init: GUEST + UA(ANDROID) + PUSH('default'), wait: 6500 });
+  await up(pg);
   let s = await sheet(pg);
   ok(!!s && s.modal === 'store-onboard', 'شاشة «مرحباً بك» طلعت لحالها أوّل ما فتح المتجر (data-gmt-modal)');
   ok(s && /إنشاء حساب/.test(s.txt) && /لديّ حساب/.test(s.txt) && /تثبيت التطبيق/.test(s.txt) && /General Media Tech/.test(s.txt) && /سجّل واحصل على كوبون خصم/.test(s.txt), 'نموذج رسمي (B1317): «سجّل واحصل على كوبون خصم» · إنشاء حساب / لديّ حساب · تثبيت التطبيق — تحت شعار الشركة');
@@ -39,7 +42,7 @@ const sheet = pg => pg.evaluate(() => { const b = document.getElementById('gmt-o
   await pg.click('#gmt-ob [data-ob-act="register"]'); await pg.waitForTimeout(400);
   ok(/اسمك/.test(await pg.evaluate(() => document.querySelector('#gmt-ob [data-ob-err]').textContent)), 'بلا اسم ⇐ «اكتب اسمك الكامل» (ما بيتسجّل)');
   await pg.fill('#gmt-ob [data-ob-name]', 'رنا الأحمد'); await pg.fill('#gmt-ob [data-ob-phone]', '0966 111 222'); await pg.selectOption('#gmt-ob [data-ob-city]', 'حلب');
-  await pg.click('#gmt-ob [data-ob-act="register"]'); await pg.waitForTimeout(1200); await pg.evaluate(() => { const k = document.querySelector('[data-gi-skip]'); if (k) k.click(); }); await pg.waitForTimeout(900);
+  await pg.click('#gmt-ob [data-ob-act="register"]'); await pg.waitForTimeout(1200); await pg.waitForFunction(() => !document.getElementById('gmt-intro-vid'), null, { timeout: 12000 }); await pg.waitForTimeout(900);
   const set = subs.find(b => b.action === 'sub_set');
   ok(!!set && JSON.stringify(set.topics) === JSON.stringify(['offers', 'new_products', 'discounts', 'restock']), 'التسجيل ⇐ اشتراك إشعارات حقيقي: العروض · الجديد · التخفيضات · وصول البضاعة');
   let db = await H.call('/__dump');
@@ -70,6 +73,7 @@ const sheet = pg => pg.evaluate(() => { const b = document.getElementById('gmt-o
 
   /* «لديّ حساب»: جهاز ثاني بنفس الرقم ⇐ دخول بالرقم بس */
   ({ browser, pg } = await H.open('store.html?onboard=1', { init: GUEST + UA(ANDROID) + PUSH('granted') + ";localStorage.setItem('gmt_store_push_on','1');", wait: 6000 }));
+  await up(pg);
   await MK(pg);
   await pg.click('#gmt-ob [data-ob-act="mode-login"]'); await pg.waitForTimeout(300);
   ok(await pg.evaluate(() => !document.querySelector('#gmt-ob [data-ob-name]') && !!document.querySelector('#gmt-ob [data-ob-phone]') && /تسجيل الدخول/.test(document.querySelector('#gmt-ob [data-ob-act="register"]').textContent)), '«لديّ حساب» ⇐ الرقم بس وزرّ «تسجيل الدخول»');
@@ -80,11 +84,13 @@ const sheet = pg => pg.evaluate(() => { const b = document.getElementById('gmt-o
   await browser.close();
 
   ({ browser, pg } = await H.open('store.html?onboard=1', { init: GUEST + UA(ANDROID) + PUSH('default'), wait: 6000 }));
+  await up(pg);
   await pg.click('#gmt-ob [data-ob-act="later"]'); await pg.waitForTimeout(300);
   const st = await pg.evaluate(() => JSON.parse(localStorage.getItem('gmt_store_ob_v1') || '{}'));
   ok(!(await sheet(pg)) && st.later === 1 && st.nextAt > Date.now() + 2 * 864e5, '«لاحقاً» ⇐ بتسكر وبترجع بعد ٣ أيام (مو كلّ فتحة)');
   await browser.close();
   ({ browser, pg } = await H.open('store.html', { init: GUEST + UA(ANDROID) + PUSH('default') + `;localStorage.setItem('gmt_ob_force','1');`, wait: 9000 }));
+  await up(pg);
   ok(!!(await sheet(pg)), 'زائر أوّل مرّة ⇐ الشاشة بتطلع لحالها');
   await browser.close();
   ({ browser, pg } = await H.open('store.html', { init: GUEST + UA(ANDROID) + PUSH('default') + `;localStorage.setItem('gmt_ob_force','1');localStorage.setItem('gmt_store_reg','{"name":"س","at":1}');`, wait: 9000 }));
@@ -93,6 +99,7 @@ const sheet = pg => pg.evaluate(() => { const b = document.getElementById('gmt-o
 
   console.log('— ② آيفون (سفاري بلا تثبيت)');
   ({ browser, pg } = await H.open('store.html?onboard=1', { init: GUEST + UA(IPHONE), wait: 6000 }));
+  await up(pg);
   s = await sheet(pg);
   ok(s && s.order === 'ir', 'آيفون: «تثبيت» أوّل وبعدين التسجيل (الإشعارات ما بتشتغل إلّا من التطبيق المثبَّت): ' + (s && s.order));
   ok(s && /ثبّت التطبيق أولاً/.test(s.txt) && await pg.evaluate(() => document.querySelector('#gmt-ob [data-ob-act="register"]').disabled), 'التسجيل مقفول لحتى يثبّت ويفتح من التطبيق');
@@ -102,6 +109,7 @@ const sheet = pg => pg.evaluate(() => { const b = document.getElementById('gmt-o
 
   console.log('— ③ متصفّح إنستغرام + إشعارات مرفوضة');
   ({ browser, pg } = await H.open('store.html?onboard=1', { init: GUEST + UA(INSTA) + PUSH('denied'), wait: 6000 }));
+  await up(pg);
   s = await sheet(pg);
   ok(s && /فتح في المتصفّح/.test(s.txt), 'من جوّا إنستغرام ⇐ زرّ «فتح في المتصفّح» (ما بيقدر يثبّت من جوّاه)');
   ok(s && /طريقة التفعيل/.test(s.txt) && /الأذونات/.test(s.txt), 'الإشعارات مرفوضة قبل ⇐ خطوات الإعدادات لأندرويد بالضبط');

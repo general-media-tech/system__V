@@ -34,16 +34,16 @@ const get = async (path) => H.call('/rest/v1/' + path, undefined, 'GET');
   ok((C[0].items || []).length === 2 && C[0].items[0].qty === 2, 'بنود العهدة محفوظة بالكمّيات');
   ok(await pg.evaluate(() => !(window.GMTBasket && GMTBasket.count())), 'السلّة تفرّغت بعد التسليم (ما بتنسلّم مرّتين)');
   // رجوع جزئي (قطعة من الأوّل) بلا كلفة
-  await pg.evaluate(() => GMTCustody.openPanel()); await pg.waitForFunction(() => document.querySelector('[data-cu-back]'), null, { timeout: 8000 });
+  await pg.evaluate(async () => { const d = document.querySelector('[data-cu-view]'); if (d) GMTModal.of(d).close(); await new Promise(r => setTimeout(r, 400)); GMTCustody.openPanel(); }); await pg.waitForFunction(() => document.querySelector('[data-custody-panel] [data-cu-back]'), null, { timeout: 8000 });
   const pt = await pg.evaluate(() => document.querySelector('[data-custody-panel]').innerText);
   ok(/صيانة أبو أحمد/.test(pt) && !/انباعت/.test(pt), 'لوحة العهدات: الصيانة ظاهرة (بلا «انباعت» — للأمانة بس)');
-  await pg.evaluate(() => document.querySelector('[data-cu-back]').click());
+  await pg.evaluate(() => document.querySelector('[data-custody-panel] [data-cu-back]').click());
   await fillForm(pg, { 0: '1', 1: '0' });
   C = await get('gmt_custody?select=*'); pr = await get('products?select=id,daraa');
   ok(C[0].status === 'open' && C[0].items[0].back === 1 && q(P[0]) === 4, 'رجوع جزئي: رجعت قطعة (المخزون 4) والعهدة لسّا مفتوحة');
   // الباقي مع كلفة صيانة 15$ مدفوعة
-  await pg.waitForFunction(() => document.querySelector('[data-cu-back]'), null, { timeout: 8000 });
-  await pg.evaluate(() => document.querySelector('[data-cu-back]').click());
+  await pg.waitForFunction(() => document.querySelector('[data-custody-panel] [data-cu-back]'), null, { timeout: 8000 });
+  await pg.evaluate(() => document.querySelector('[data-custody-panel] [data-cu-back]').click());
   await fillForm(pg, { 2: '15', 3: 'usd', 4: '1' });
   C = await get('gmt_custody?select=*'); pr = await get('products?select=id,daraa');
   const E = (await get('gmt_expenses?select=*')).filter(x => x.category === 'صيانة');
@@ -58,8 +58,8 @@ const get = async (path) => H.call('/rest/v1/' + path, undefined, 'GET');
   await fillForm(pg, { 0: 'أبو خالد', 1: '0944000222' });
   C = (await get('gmt_custody?select=*')).filter(x => x.kind === 'consign'); pr = await get('products?select=id,daraa');
   ok(C.length === 1 && C[0].status === 'open' && q(P[0]) === 3, 'أمانة عند أبو خالد: انفتحت والمخزون نقص (5 ⇒ 3)');
-  await pg.evaluate(() => GMTCustody.openPanel()); await pg.waitForFunction(() => document.querySelector('[data-cu-sold]'), null, { timeout: 8000 });
-  await pg.evaluate(() => document.querySelector('[data-cu-sold]').click());
+  await pg.evaluate(async () => { const d = document.querySelector('[data-cu-view]'); if (d) GMTModal.of(d).close(); await new Promise(r => setTimeout(r, 400)); GMTCustody.openPanel(); }); await pg.waitForFunction(() => document.querySelector('[data-custody-panel] [data-cu-sold]'), null, { timeout: 8000 });
+  await pg.evaluate(() => document.querySelector('[data-custody-panel] [data-cu-sold]').click());
   await fillForm(pg, { 0: '2', 1: '0' });
   await sleep(800);
   C = (await get('gmt_custody?select=*')).filter(x => x.kind === 'consign'); pr = await get('products?select=id,daraa');
@@ -68,11 +68,11 @@ const get = async (path) => H.call('/rest/v1/' + path, undefined, 'GET');
   ok(cs.q === 2 && cs.name === 'أبو خالد', 'نقطة البيع: السلّة فيها القطعتين باسم «أبو خالد» ' + JSON.stringify(cs));
   // مدخل قائمة الترويسة «📋 العهدات المفتوحة»
   await pg.evaluate(() => { document.querySelectorAll('[data-gmt-modal]').forEach(m => m.remove()); window.GMTCustody = window.GMTCustody; posOpenCustody(); });
-  const ent = await pg.waitForFunction(() => document.querySelector('[data-cu-sold]'), null, { timeout: 8000 }).then(() => true).catch(() => false);
+  const ent = await pg.waitForFunction(() => document.querySelector('[data-custody-panel] [data-cu-sold]'), null, { timeout: 8000 }).then(() => true).catch(() => false);
   ok(ent && await pg.evaluate(() => !!document.querySelector('[data-pos-custody]')), 'نقطة البيع: زرّ «📋 العهدات المفتوحة» بالقائمة بيفتح اللوحة');
   // بطاقة المنتج: «🤝 أمانة عند» للقطعة الباقية
   const sm = await pg.evaluate(async P => GMTCustody.summaryHTML(await GMTCustody.summary(P)), P[1]);
-  ok(/أمانة عند/.test(sm) && /أبو خالد 1/.test(sm), 'بطاقة المنتج: «🤝 أمانة عند: أبو خالد 1»');
+  ok(/عند ناس/.test(sm) && /أبو خالد 1/.test(sm), 'بطاقة المنتج: «🤝 عند ناس: أبو خالد 1»');
   await r.browser.close();
   console.log(fails ? 'FAIL ' + fails : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

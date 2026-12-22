@@ -15,7 +15,7 @@ const meta = (h, k) => (new RegExp('<meta (?:property|name)="' + k + '" content=
     const f = path.join(ROOT, 'p', id.replace(/[^A-Za-z0-9_-]/g, '_') + '.html');
     if (!fs.existsSync(f)) { bad.push(id + ':ناقصة'); continue; }
     const h = fs.readFileSync(f, 'utf8'), img = meta(h, 'og:image'), t = meta(h, 'og:title');
-    if (!t || !/^https:\/\//.test(img) || !h.includes('store.html#product=' + encodeURIComponent(id))) bad.push(id);
+    if (!t || !/^https:\/\//.test(img) || !h.includes(/^k_/.test(id) ? 'store.html#package=' + encodeURIComponent(id.slice(2)) : 'store.html#product=' + encodeURIComponent(id))   /* k_ = صفحة باقة */) bad.push(id);
     if (/gmt-icon-512/.test(img)) same++;
     if (img.indexOf(SITE) === 0) { const L = path.join(ROOT, decodeURIComponent(img.slice(SITE.length).split('?')[0])); if (!fs.existsSync(L)) bad.push(id + ':صورة مفقودة'); else if (fs.statSync(L).size > 600 * 1024) big.push(id); }
   }

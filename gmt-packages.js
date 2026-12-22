@@ -123,6 +123,7 @@
        (بتنعمل من القاعدة: نفس الحقول اللي بيعرضها المتجر بس) ⇐ الزبون الجديد بيشوف الباقة ومكوّناتها حتى لو القاعدة واقفة */
     try { all = await fetchAll({ active: true }); }
     catch (e) { snap = await loadSnap(); if (!snap) throw e; all = snap.offers || []; }
+    forStore.snapAt = snap ? (Date.parse(snap.made || '') || 1) : 0;   /* (STO-F63) >0 ⇒ هالقائمة من النسخة الاحتياطية مو من القاعدة */
     var rows = all.filter(function (o) { return targetsOf(o).store && !isEnded(o); });
     /* (seq 515) «يضغط على عرض المنتجات وياخذها لصفحة كل منتج» ⇒ رابط كلّ مكوّن في المتجر (store_url «#product=») */
     var sid = {}, inv = {};
@@ -253,7 +254,7 @@
       $('[data-catsbox]').style.display = $('[data-store]').checked ? '' : 'none';
     }
     $('[data-store]').addEventListener('change', paintCats);
-    if (!g.GMTSimilar && !doc.querySelector('script[src*="gmt-similar.js"]')) { var sc = doc.createElement('script'); sc.src = 'gmt-similar.js?v=20261215b334'; sc.onload = function () { if (w.isConnected) paint(); }; doc.head.appendChild(sc); }
+    if (!g.GMTSimilar && !doc.querySelector('script[src*="gmt-similar.js"]')) { var sc = doc.createElement('script'); sc.src = 'gmt-similar.js?v=20261215b362'; sc.onload = function () { if (w.isConnected) paint(); }; doc.head.appendChild(sc); }
     var BY = null;
     products().then(function (a) {
       PR = a; BY = {}; a.forEach(function (p) { BY[String(p.id)] = p; });

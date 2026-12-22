@@ -23,6 +23,12 @@
     Object.keys(load()).forEach(function (k) { n = Math.max(n, pkgNo(k)); });
     return ('000' + (n + 1)).slice(-4);
   }
+  /* (المالك seq 2297 «خلي ملف الحزمة من هلا ورايح لمّا بنزّله ينكتب بالعربي معه اسمها») اسم الملف = اسم الخطّة بالعربي + رقم الحزمة + التاريخ */
+  function arName(p) {
+    var t = null; try { t = H().D.tools.find(function (x) { return x.code === p.tool; }); } catch (e) {}
+    var nm = String((t && t.name) || p.toolName || p.tool || '').replace(/[\\\/:*?"<>|«»\u200e\u200f]/g, ' ').trim().replace(/\s+/g, '_'), n = pkgNo(p.id || p.package);
+    return 'حزمة_' + (nm || 'عمل') + (n ? '_' + ('000' + n).slice(-4) : '') + '_' + String(p.created || new Date().toISOString()).slice(0, 10) + '.zip';
+  }
   function dlvName(id, r) { var n = pkgNo(id); return (n ? 'GMT-DLV-' + ('000' + n).slice(-4) : 'DELIVERY-' + id) + '-r' + (r || 1) + '.zip'; }
   function load() { try { return JSON.parse(localStorage.getItem('cc_pkgs') || '{}'); } catch (e) { return {}; } }
   function save(o) { try { localStorage.setItem('cc_pkgs', JSON.stringify(o)); } catch (e) {} }
@@ -290,7 +296,7 @@
   }
   function redownload(p) {
     return getZip(p.id).then(function (hit) {
-      if (hit && hit.blob) { download(hit.blob, hit.name || (p.id + '.zip')); upsert(p, {}, { ev: 'redownload', from: 'device', simple: 1 }); return 'same'; }
+      if (hit && hit.blob) { download(hit.blob, arName(p)); upsert(p, {}, { ev: 'redownload', from: 'device', simple: 1 }); return 'same'; }
       var C = H(), t = C.D.tools.find(function (x) { return x.code === p.tool; }); if (!t) return Promise.reject(new Error('الخطّة ' + p.tool + ' مو موجودة'));
       var ids = (p.items || []).filter(function (i) { return C.IDX()[i]; }); if (!ids.length) return Promise.reject(new Error('بنود الحزمة مو موجودة بالخطّة هلّق'));
       var pk;
@@ -301,7 +307,7 @@
       }).then(function (F) { return zipPkg(pk, F); }).then(function (z) {
         var T = texts(pk);
         return loadZip().then(function (Z) { return Z.loadAsync(z.blob); }).then(function (zz) { zz.file('00_ابدأ_هون.md', startHere(pk, T)); return zz.generateAsync({ type: 'blob' }); }).then(function (blob) {
-          var nm = 'GMT_' + p.tool + '_' + String(pk.created).slice(0, 10) + '_نسخة.zip';
+          var nm = arName(pk);
           download(blob, nm); putZip(p.id, blob, nm); upsert(p, {}, { ev: 'redownload', from: 'rebuild', simple: 1 }); return 'rebuilt';
         });
       });
@@ -464,7 +470,7 @@
       if (b) {
         var pk2 = box._pk, F2 = box._F; b.disabled = true; b.textContent = '⏳ عم جهّز…';
         zipPkg(pk2, F2).then(function (z) {
-          download(z.blob, pk2.id + '.zip'); putZip(pk2.id, z.blob, pk2.id + '.zip');
+          download(z.blob, arName(pk2)); putZip(pk2.id, z.blob, arName(pk2));
           upsert(pk2, { state: 'external', updated: new Date().toISOString(), downloaded: new Date().toISOString(), size: z.blob.size, files: pk2.allowed, fresh: F2.ok, manifest: z.man }, { ev: 'download', fresh: F2.ok });
           global.__ccLastKit = { id: pk2.id, size: z.blob.size, man: z.man };
           b.textContent = '✔ نزلت — ارفعها بمحادثة جديدة'; b.disabled = false;
@@ -596,6 +602,20 @@
       if ((p.created || '') < ERA && ['ready', 'superseded', 'rejected', 'accepted', 'verified'].indexOf(p.state) < 0) { upsert(p, { state: 'superseded', updated: new Date().toISOString(), superseded_by: 'A1740' }, { ev: 'era_reset', simple: 1 }); n++; } });
     return n;
   }
+  /* (المالك seq 2297 «اللي ما رفعته ارجع خليها جاهزة للتنزيل لأنّه أنا ضيّعتها») مرّة وحدة على كلّ جهاز: الحزم يلي نزلت بـ22/12 وما رجعت نتيجتها ⇐ بنودها «جاهزة» من جديد.
+     حزمة الطباعة 0072 مستثناة — هيّ يلي انرفعت بمحادثة كلاود. الملف القديم إذا انلقى ورجعت نتيجته بينقبل عادي. */
+  var LOST = { flag: 'cc_lost_2297', from: '2026-12-22T00:00:00Z', to: '2026-12-22T14:25:00Z', keep: /^GMT-PKG-0072-P-PRT-/ };
+  function releaseLost() {
+    try { if (localStorage.getItem(LOST.flag)) return 0; } catch (e) { return 0; }
+    var P = load(), n = 0;
+    Object.keys(P).forEach(function (k) {
+      var p = P[k], at = p.downloaded || p.created || '';
+      if (at < LOST.from || at > LOST.to || (p.state !== 'external' && p.state !== 'stale') || LOST.keep.test(p.id) || (p.deliveries || []).length || regOf(p)) return;
+      upsert(p, { state: 'superseded', updated: new Date().toISOString(), superseded_by: 'seq2297' }, { ev: 'lost_by_owner', simple: 1 }); n++;
+    });
+    try { localStorage.setItem(LOST.flag, String(n)); } catch (e) {}
+    return n;
+  }
   var RECV = {}, RECV_AT = 0, RECV_SIG = '', RECV_HTML = ''; // (seq A1753) رفعات الصندوق حسب الحزمة — مصدر الحقيقة مو ذاكرة الجهاز
   /* (seq A1769 «الخطط اللي انا سلمت نتيجتها هون عدلها انها هنيك») سجلّ الحزم بالمستودع (data/cc_packages.json ⇐ D.packages) مصدر حقيقة تاني:
      حزمة الجلسة راجعتها/دمجتها/لغتها ⇐ بتنعرض «وصلت» حتى لو انرفعت بالمحادثة مو بالصندوق — بالرقم (GMT-PKG-0036) لأنّ اللاحقة ممكن تختلف */
@@ -653,7 +673,7 @@
         (rs.length > 1 ? ' · ' + rs.length + ' نسخ' : '') + ' · ' + (picked ? 'استلمتها ' + esc(picked.picked_by || 'الجلسة') : '⏳ ناطرة جلستها تسحبها') + '</span>' +
         '<label class="btn" style="cursor:pointer">⬆️ رفع نسخة مصحّحة<input type="file" data-sup multiple accept=".zip,.html,.js,.json,.md,.css" hidden></label></div>');
     });
-    st.open.forEach(function (p) { if (W7.show === p.id && (W7.links[p.id] || p.link)) { var l = W7.links[p.id] || { token: p.link, account_id: p.accountId }; out.push(msgBox(w7Msg(Object.assign({ toolName: t.name }, p), l.token, l.account_id), linkUrl(l.token) + '&zip=1')); } });
+    st.open.forEach(function (p) { if (W7.show === p.id && (W7.links[p.id] || p.link)) { var l = W7.links[p.id] || { token: p.link, account_id: p.accountId }; out.push(msgBox(w7Msg(Object.assign({ toolName: t.name }, p), l.token, l.account_id), linkUrl(l.token) + '&zip=1', arName(p))); } });
     if (st.open.length || (st.up || []).length) out.push('<div class="ccs-box" data-ccs-upbox></div>');
     out.push('</div>');
     return out.join('');
@@ -740,13 +760,13 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { fallback(); }); else fallback();
     function fallback() { var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (_) {} ta.remove(); }
   }
-  function msgBox(txt, zipUrl) {
+  function msgBox(txt, zipUrl, name) {
     var esc = H().esc;
     return '<div class="li" data-w7box style="margin-top:8px;border:2px dashed #16a34a;border-radius:12px;padding:10px">' +
       '<div style="font-weight:800;margin-bottom:6px">📋 انسخ هالرسالة والصقها بمحادثة جديدة</div>' +
       '<textarea readonly data-w7msg style="width:100%;min-height:150px;font-size:13px;direction:rtl">' + esc(txt) + '</textarea>' +
       '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn red" type="button" data-w7copy>📋 انسخ الرسالة</button>' +
-      (zipUrl ? '<a class="btn" href="' + esc(zipUrl) + '" target="_blank" rel="noopener" data-w7zip>⬇️ الملف المباشر (ZIP)</a>' : '') + '</div></div>';
+      (zipUrl ? '<a class="btn" href="' + esc(zipUrl) + '" target="_blank" rel="noopener" data-w7zip="' + esc(name || '') + '">⬇️ الملف المباشر (ZIP)</a>' : '') + '</div></div>';
   }
   /* تحويل الحزمة لرابط: ملفّات النصّ + الـZIP ⇐ gmt_cc_link_put */
   function w7Publish(pk, zz, blob, nm, accId) {
@@ -786,6 +806,11 @@
   function w7Bind(el, rerender) {
     el.addEventListener('click', function (e) {
       var t = e.target;
+      /* (seq 2297) «الملف المباشر» بينزل باسمه العربي: منجيبه ومنسمّيه هون · إذا ما زبط ⇐ الرابط العادي */
+      var wz = t.closest('[data-w7zip]'); if (wz && wz.getAttribute('data-w7zip')) {
+        e.preventDefault(); if (wz._busy) return; wz._busy = true; var was = wz.textContent; wz.textContent = '⏳ عم ينزل…';
+        fetch(wz.href).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); }).then(function (b) { download(b, wz.getAttribute('data-w7zip')); }, function () { location.href = wz.href; }).then(function () { wz._busy = false; wz.textContent = was; });
+        return; }
       var cp = t.closest('[data-w7copy]'); if (cp) { var bx = cp.closest('[data-w7box]'); copyTxt(bx.querySelector('[data-w7msg]').value, cp); return; }
       var use = t.closest('[data-w7use]'); if (use) { try { localStorage.setItem('cc_w7_acc', use.getAttribute('data-w7use')); } catch (_) {} rerender(); return; }
       var lim = t.closest('[data-w7limit]'); if (lim) { var id = lim.getAttribute('data-w7limit'); rpc('gmt_cc_account_limit', { p_id: +id, p_until: new Date(Date.now() + 5 * 36e5).toISOString() }).then(function () { try { localStorage.removeItem('cc_w7_acc'); } catch (_) {} return w7Load(true); }).then(rerender); return; }
@@ -803,12 +828,12 @@
         var pid = again.getAttribute('data-w7again'), P = load(), pk = P[pid] || { id: pid }, l2 = W7.links[pid] || (pk.link ? { token: pk.link, account_id: pk.accountId } : null);
         var resume = again.hasAttribute('data-w7resume'), a2 = resume ? accPick() : null;
         var row = again.closest('.ccs-row'), old = row.querySelector('[data-w7box]'); if (old) old.remove();
-        if (l2) again.parentNode.insertAdjacentHTML('afterend', msgBox(w7Msg(Object.assign({ toolName: pk.tool }, pk), l2.token, resume && a2 ? a2.id : l2.account_id, resume), linkUrl(l2.token) + '&zip=1'));
+        if (l2) again.parentNode.insertAdjacentHTML('afterend', msgBox(w7Msg(Object.assign({ toolName: pk.tool }, pk), l2.token, resume && a2 ? a2.id : l2.account_id, resume), linkUrl(l2.token) + '&zip=1', arName(pk)));
         return; }
     });
   }
   function simple(el) {
-    forgetOld();
+    forgetOld(); releaseLost();
     var C = H(), esc = C.esc, rows = simpleTools(), D = C.D;
     var nNew = rows.filter(function (x) { return x.st.fresh.length; }).length, nWait = rows.reduce(function (a, x) { return a + x.st.open.length; }, 0);
     var ver = (D.packages || []).filter(function (p) { return p.state === 'verified'; }), verItems = ver.reduce(function (a, p) { return a + (p.items || []).length; }, 0);
@@ -833,10 +858,10 @@
           var acc = accPick(); if (acc) pk.account = accName(acc.id);
           var zz0;
           return loadZip().then(function (Z) { return Z.loadAsync(z.blob); }).then(function (zz) { zz0 = zz; zz.file('00_ابدأ_هون.md', startHere(pk, T)); return zz.generateAsync({ type: 'blob' }); }).then(function (blob) {
-            var nm = 'GMT_' + code + '_' + pk.created.slice(0, 16).replace(/[:T]/g, '-') + '.zip';
+            var nm = arName(pk), srvNm = 'GMT_' + code + '_' + pk.created.slice(0, 16).replace(/[:T]/g, '-') + '.zip';   // اسم السيرفر لاتيني (ترويسة التنزيل ما بتقبل عربي)
             putZip(pk.id, blob, nm);
             /* (seq A1754) رابط + رسالة للنسخ بدل التنزيل؛ إذا فشل الرابط ⇐ تنزيل عادي متل قبل */
-            return w7Publish(pk, zz0, blob, nm, acc && acc.id).then(function (tok) { W7.show = pk.id; return { link: tok }; }, function () { download(blob, nm); return {}; }).then(function (lk) {
+            return w7Publish(pk, zz0, blob, srvNm, acc && acc.id).then(function (tok) { W7.show = pk.id; return { link: tok }; }, function () { download(blob, nm); return {}; }).then(function (lk) {
               upsert(pk, { state: 'external', updated: new Date().toISOString(), downloaded: new Date().toISOString(), size: blob.size, files: pk.allowed, fresh: F.ok, manifest: z.man, link: lk.link || null, accountId: acc ? acc.id : null, account: pk.account || null }, { ev: lk.link ? 'link' : 'download', fresh: F.ok, simple: 1, account: acc ? acc.id : null });
             });
           });

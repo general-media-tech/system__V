@@ -510,6 +510,9 @@ class H(BaseHTTPRequestHandler):
                 self.rfile.read(int(self.headers.get('Content-Length') or 0))
                 return self.reply(400, {'code': 'PGRST102', 'details': None, 'hint': None, 'message': 'Content-Type not acceptable: ' + (ct or '(none)')})
         path, q, body = self.parse()
+        # (seq 2294) كـPostgREST الحيّ: دفعة صفوف مفاتيحها مختلفة بلا ?columns= ⇒ 400 (من الصفحات فقط؛ بذر الاختبارات بلا apikey حرّ)
+        if method == 'POST' and path.startswith('/rest/v1/') and self.headers.get('apikey') and 'columns=' not in self.path and isinstance(body, list) and body and all(isinstance(r, dict) for r in body) and any(set(r) != set(body[0]) for r in body):
+            return self.reply(400, {'code': 'PGRST102', 'details': None, 'hint': None, 'message': 'All object keys must match'})
         if path == '/__reset': DB.clear(); OPTS.pop('max_rows', None); return self.reply(200, {})
         if path == '/__opts': OPTS.update(body or {}); return self.reply(200, OPTS)
         if path == '/__dump': return self.reply(200, DB)
@@ -676,7 +679,7 @@ class H(BaseHTTPRequestHandler):
         if not m: return self.reply(404, {'message':'not found'})
         t = m.group(1)
         if t.startswith('_'): return self.reply(401, {'code':'42501','message':'permission denied'})
-        if t in MISSING: return self.reply(404, {'code':'42P01','message':'relation "%s" does not exist' % t})
+        if t in MISSING or t in OPTS.get('missing', []): return self.reply(404, {'code':'42P01','message':'relation "%s" does not exist' % t})
         if method == 'GET':
             rows = self.filt(t, q)
             if t in SCHEMA: rows = [dict({c: None for c in SCHEMA[t]}, **r) for r in rows]
@@ -720,6 +723,7 @@ class H(BaseHTTPRequestHandler):
                 vs = [(r or {}).get(col) for r in rows if (r or {}).get(col) is not None]
                 if len(vs) != len(set(map(str, vs))) or any(str(x.get(col)) in set(map(str, vs)) for x in tbl(t) if x.get(col) is not None):
                     return self.reply(409, {'code': '23505', 'message': 'duplicate key value violates unique constraint "uq_%s_%s"' % (t, col)})
+            _dep_now = __import__('datetime').datetime.utcnow().isoformat() + '+00:00'
             out = []
             oc = dict(q).get('on_conflict'); merge = 'merge-duplicates' in (self.headers.get('Prefer') or ''); ignore = 'ignore-duplicates' in (self.headers.get('Prefer') or '')
             for r in rows:
@@ -728,10 +732,12 @@ class H(BaseHTTPRequestHandler):
                     ocs = [c.strip() for c in oc.split(',')]
                     ex = [x for x in tbl(t) if all(x.get(c) == r.get(c) for c in ocs)]
                     if ex: ex[0].update(r); out.append(ex[0]); continue
-                if oc and ignore and any(x.get(oc) == r.get(oc) for x in tbl(t)): continue   # (TASK-0187) ON CONFLICT DO NOTHING: لا يُعاد في الردّ
+                if oc and ignore and any(all(str(x.get(c)) == str(r.get(c)) for c in oc.split(',')) and all(r.get(c) is not None for c in oc.split(',')) for x in tbl(t)): continue   # (TASK-0187) ON CONFLICT DO NOTHING: لا يُعاد في الردّ
                 if t in OPTS.get('pk_unique', []) and r.get('id') is not None and any(str(x.get('id')) == str(r['id']) for x in tbl(t)):   # (SH-F12) كالقاعدة: المفتاح الأساسي فريد
                     return self.reply(409, {'code': '23505', 'message': 'duplicate key value violates unique constraint "%s_pkey"' % t})
                 if 'id' not in r: r['id'] = str(uuid.uuid4()) if t == 'products' else next(SEQ)
+                if t == 'gmt_custody' and not r.get('no'): r['no'] = 'CUS-%04d' % (len(tbl('gmt_custody')) + 1)   # كالقاعدة: gmt_custody_no_seq
+                if t in ('gmt_deposits', 'gmt_deposit_events'): r.setdefault('created_at', _dep_now)   # (ACC-D03) كالقاعدة: default now() — نفس اللحظة لكلّ صفوف الطلب
                 r.setdefault('created_at','2026-10-07T00:00:00Z')
                 if t in ('gmt_buy_plans', 'gmt_buy_plan_items'): r.setdefault('voided', False)   # كالقاعدة الحيّة: voided NOT NULL default false
                 if t == 'gmt_eu_parcels': r['created_at'] = __import__('datetime').datetime.utcnow().isoformat() + '+00:00'; r.pop('eur_total', None); r.setdefault('status', 'bought'); _eu_fix(r)

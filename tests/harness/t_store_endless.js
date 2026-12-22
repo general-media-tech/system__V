@@ -58,7 +58,7 @@ const info = () => ({
   await bottom(4);
   const e2 = await o.pg.evaluate(() => document.querySelectorAll('section[data-cat-repeat]').length);
   ok(e2 === 20, '⑤ لا يُضاف شيء بعد النهاية ' + e2);
-  await o.pg.evaluate(() => { window.__wa = []; window.open = u => { window.__wa.push(u); return null; }; document.querySelector('[data-end-wa]').click(); document.querySelector('[data-end-top]').click(); });
+  await o.pg.evaluate(() => { window.__wa = []; window.open = u => { window.__wa.push(u); return {}; /* null = نافذة ممنوعة ⇒ GMTOpenExt بينقل الصفحة نفسها (TASK-A0555) */ }; document.querySelector('[data-end-wa]').click(); document.querySelector('[data-end-top]').click(); });
   await o.pg.waitForTimeout(1500);
   const btn = await o.pg.evaluate(() => ({ wa: (window.__wa[0] || ''), y: Math.round(pageYOffset) }));
   ok(/^https:\/\/wa\.me\/\d+\?text=/.test(btn.wa) && btn.y < 50, '⑤ زرّا النهاية: واتساب · للأعلى ' + JSON.stringify(btn).slice(0, 90));
