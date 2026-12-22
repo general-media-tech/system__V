@@ -105,7 +105,7 @@
       if (!w || branchWord(w) || stopWord(w) || kindWord(w)) return;
       if (/[\u0600-\u06FF]/.test(w)) {
         var x = w.replace(/^(?:و|ف)?(?:بال|عال|لل|هال|ال)(?=[\u0600-\u06FF]{3,})/, ''), y = x.replace(/^[بل](?=[\u0600-\u06FF]{3,})/, '');
-        w = al(x) || al(y) || x;
+        w = al(x) || al(y) || alNear(x) || x;
         if (w === 'كي' && out.length && /^\d+$/.test(out[out.length - 1])) w = 'k';       /* «ميني 4 كي» */
         if (/^(?:دي|د)$/.test(w) && out.length && /^\d+$/.test(out[out.length - 1])) w = 'd'; /* «250 دي» */
         if (w.length < 2 && !/[a-z]/.test(w)) return;
@@ -119,6 +119,12 @@
   }
   var ALN = {}; Object.keys(ALIAS).forEach(function (k) { ALN[norm(k)] = ALIAS[k]; });
   function al(w) { return Object.prototype.hasOwnProperty.call(ALN, w) ? ALN[w] : null; }
+  /* غلطة حرف واحد باسم معروف («كانزن» ⇐ كانون · س2312) — بس للكلمات ٥ حروف وفوق وبنفس الطول وأوّل حرف */
+  function alNear(w) {
+    if (w.length < 5) return null; var hit = null;
+    Object.keys(ALN).forEach(function (k) { if (k.length !== w.length || k[0] !== w[0] || !/^[\u0600-\u06FF]+$/.test(k)) return; var d = 0; for (var i = 0; i < k.length; i++) if (k[i] !== w[i]) d++; if (d === 1) hit = hit && hit !== ALN[k] ? '' : ALN[k]; });
+    return hit || null;
+  }
 
   /* ── المطابقة ── */
   function hitAt(tok, q, i) {   /* المقطع q بيطابق مقطع المنتج رقم i؟ */
@@ -426,6 +432,35 @@
         (W.length && N ? '<br><span style="font-size:12px;color:#475569">' + N + ' منتج بنفس الاسم بلا أفريج (ما إلو فاتورة شراء)</span>' : '') + foot('نفس رقم الموازنة (متوسّط الكلفة الواصلة)') };
   }
 
+  /* ══ (س2312 «شو أعلى سعر دفعناه بفلاش كانون 430») أسعار الشراء الفعلية قطعة قطعة: طرود أوروبا (واصل مع الشحن والحماية) + فواتير الشراء — للإدارة بس ══ */
+  async function paid(slots, c) {
+    var h = c.h;
+    if (!c.admin) return { html: '🔒 أسعار الشراء للإدارة بس.' + foot('صلاحيات'), rows: [], facts: { denied: true }, empty: false };
+    if (!normTerms(slots).length && !slots.kind) return { html: '🔎 عن أيّ منتج؟ مثلاً: «أعلى سعر دفعناه بفلاش 430».' + foot('سؤال ناقص اسم المنتج'), rows: [], facts: {}, empty: true, need: 'product' };
+    var A = await c.q('MAIN', 'gmt_eu_parcels?select=title,status,bought_at,eur_price,eur_total,items&status=neq.cancelled&order=bought_at.desc&limit=1000');
+    var V = await c.q('MAIN', 'import_log?select=inv_number,inv_date,currency,items_snapshot&order=inv_date.desc&limit=1000');
+    if (!Array.isArray(A) || !Array.isArray(V)) return null;
+    var arr = function (x) { if (typeof x === 'string') { try { x = JSON.parse(x); } catch (_) { x = null; } } return Array.isArray(x) ? x : []; };
+    var pick = function (L) { return pickProducts(L, slots).filter(function (x) { return x.k !== 'box' || slots.kind === 'box'; }).map(function (x) { return x.p._r; }); };
+    var multi = 0, P = pick(A.map(function (r) { var it = arr(r.items); return { name: r.title, alt_names: it.length === 1 ? it[0].name : '', _r: { n: r.title, d: String(r.bought_at || '').slice(0, 10), q: it.length === 1 ? num(it[0].qty) || 1 : 1, many: it.length > 1, v: num(r.eur_total), s: num(r.eur_price) } }; }))
+      .filter(function (x) { if (x.many) { multi++; return false; } return x.v > 0; });
+    P.forEach(function (x) { x.v = Math.round(x.v / x.q * 100) / 100; x.s = Math.round(x.s / x.q * 100) / 100; });
+    var I = []; V.forEach(function (v) { arr(v.items_snapshot).forEach(function (i) { if (i && num(i.unit_price) > 0 && !(i.eur && (i.eur.from_parcel || i.eur.from_parcels))) I.push({ name: i.name, _r: { n: i.name, d: String(v.inv_date || '').slice(0, 10), v: num(i.unit_price), inv: v.inv_number, q: num(i.qty) || 1, cur: v.currency || 'USD' } }); }); });
+    I = pick(I).filter(function (x) { return x.cur === 'USD'; });
+    if (!P.length && !I.length) return { html: '❌ ما لقيت شراء مسجَّل لـ' + label(slots, h) + '.' + foot('من طرود أوروبا وفواتير الشراء'), rows: [], facts: { found: 0 }, empty: true };
+    var dir = slots.dir || 'max', f2 = function (x, e) { return '<b dir="ltr">' + (e ? '' : '$') + (Math.round(x * 100) / 100) + (e ? '€' : '') + '</b>'; };
+    var three = function (L, line) {
+      var S = L.slice().sort(function (a, b) { return b.v - a.v; }), D = L.slice().sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
+      var T = { max: ['الأعلى', S[0]], min: ['الأرخص', S[S.length - 1]], last: ['آخر شراء', D[0]] }, o = [dir].concat(['max', 'min', 'last'].filter(function (k) { return k !== dir; }));
+      return (L.length > 1 ? o : [dir]).map(function (k) { return '• ' + (L.length > 1 ? T[k][0] + ': ' : '') + line(T[k][1]); }).join('<br>');
+    };
+    var html = '💶 <b>كم دفعنا بـ' + label(slots, h) + '</b><br>';
+    if (P.length) html += 'من أوروبا (' + P.length + ' مرّة شراء · واصل مع الشحن والحماية):<br>' + three(P, function (x) { return f2(x.v, 1) + (x.s > 0 && x.s !== x.v ? ' (للبائع ' + f2(x.s, 1) + ')' : '') + ' · ' + h(x.d) + (x.q > 1 ? ' · للقطعة من ' + x.q : ''); });
+    if (I.length) html += (P.length ? '<br><br>' : '') + 'من فواتير الشراء (' + I.length + ' سطر):<br>' + three(I, function (x) { return f2(x.v) + ' للقطعة · ' + h(x.inv || '') + ' · ' + h(x.d); });
+    if (multi) html += '<br><span style="font-size:12px;color:#475569">ما حسبت ' + multi + ' طرد فيه أكتر من غرض (السعر مجمّع).</span>';
+    return { html: html + foot('من طرود أوروبا وفواتير الشراء'), rows: P.concat(I).slice(0, 20), facts: { found: P.length + I.length, eur: P.length, usd: I.length }, empty: false };
+  }
+
   /* ══ التوافق — نفس compatAnswer بالعقل (ما في نسخة تانية) ══ */
   async function compat(slots) {
     var t = normTerms(slots); if (!t.length || !global.GMTBrain || !GMTBrain._localAnswer) return null;
@@ -433,7 +468,7 @@
     return a && /دليل التوافقيات/.test(a) ? { html: a, rows: [], facts: { product: t.join(' ') }, empty: false } : null;
   }
 
-  var MAP = { stock: stock, price: stock, inbound: inbound, order: order, sales: sales, shortage: shortage, average: average, compat: compat };
+  var MAP = { stock: stock, price: stock, inbound: inbound, order: order, sales: sales, shortage: shortage, average: average, paid: paid, compat: compat };
   function can(slots) { return !!(slots && Object.prototype.hasOwnProperty.call(MAP, slots.intent)); }
   async function answer(slots, ctx) {
     if (!can(slots)) return null;
@@ -461,6 +496,12 @@
     var S = function (intent, o) { return Object.assign({ intent: intent, product: terms.join(' ') || null, terms: terms, kind: kind, status: null, branch: br, supplier: null, customer: null, orderNo: null, budget: null, count: COUNT.test(n), followUp: false, confidence: 0.8, by: 'rules' }, o || {}); };
     var model = terms.some(isModel), has = terms.length > 0 || !!kind;
     if (/(?:افريج|افرج|افريدج|افيريج|(?:^|\s)average)/.test(n) && !HOW.test(n) || /(?:متوسط|وسطي|معدل)\s\S*(?:كلف|تكلف|شرا)/.test(n) && !HOW.test(n)) return S('average', { terms: terms.filter(function (t) { return !/كلف|شرا/.test(t); }), product: terms.join(' ') || null });
+    /* كم دفعنا / أعلى·أرخص·آخر سعر شراء ⇐ أسعار الشراء الفعلية (مو سعر البيع) */
+    var top = /(?:^|\s)و?(?:ال)?(?:اعلي|اغلي|اكتر|اكثر)(?:\s|$)/.test(n) ? 'max' : /(?:^|\s)و?(?:ال)?(?:ارخص|اقل|اوطي|ادني)(?:\s|$)/.test(n) ? 'min' : /(?:^|\s)و?(?:ا?خر)(?:\s|$)/.test(n) ? 'last' : '';
+    if (!/زبون|زباين|موظف|راتب|مصروف|ديون|عمول/.test(n) && !HOW.test(n) && (/(?:^|\s)(?:دفعنا\S*|دفعت\S*|دافعين\S*)(?:\s|$)/.test(n) || /(?:^|\s)سعر (?:ال)?شرا/.test(n) || top && /سعر|بكم|بقديش/.test(n) && /(?:^|\s)(?:اشترينا\S*|اشتريت\S*|شرينا\S*|جبنا\S*|شراء?|الشراء?)(?:\s|$)/.test(n))) {
+      var pt = terms.filter(function (t) { return !/^و?(?:ال)?(?:اعل[يى]|اغل[يى]|اكتر|اكثر|ارخص|اقل|اوطي|ادني|ا?خر|دفع\S*|دافع\S*|شرا\S*|مره|جبنا\S*)$/.test(t); });
+      if (pt.length || kind || top) return S('paid', { dir: top || 'max', terms: pt, product: pt.join(' ') || null });
+    }
     if ((/(?:كم|قديش|شو)\s(?:بعنا|بعت|بعتو|المبيعات|مبيعات)|مبيعات اليوم|مبيعاتنا اليوم/.test(n)) && !model && !kind) return /(?:شهر|اسبوع|امبارح|مبارح|سنه|الماضي)/.test(n) ? null : S('sales', { terms: [], product: null });
     if (/(?:^|\s)(?:ال)?(?:نواقص|ناقص\S*|نقص)(?:\s|$)/.test(n) && !HOW.test(n)) {
       var sup = n.replace(/.*?(?:^|\s)(?:ال)?(?:نواقص|ناقص\S*|نقص)(?=\s|$)/, '').split(' ').filter(function (w) { return w && !/^(?:ال)?(?:مورد|فرع|شركه|محل)$/.test(w) && (branchWord(w) || !stopWord(w)); }).map(function (w) { return branchWord(w) || w.replace(/^(?:لل|ل|ب)(?=[\u0600-\u06FF]{3,})/, ''); });

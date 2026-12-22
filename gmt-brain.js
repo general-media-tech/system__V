@@ -1228,7 +1228,7 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     var SR = await loadSources(), sl = SR ? SR.fromQuestion(qn) : null, srcMiss = false;
     if (sl && !(sl.bare && /واط|وات|ميجا|انش|إنش/.test(qn))) {
       var ra = await SR.answer(sl, srcCtx());
-      if (ra && ra.html && (!ra.empty || ra.need || ra.facts.found === 0 && !sl.bare && /[a-z0-9]/i.test(sl.product || '') || sl.intent === 'shortage' || sl.intent === 'average')) return ra.html;
+      if (ra && ra.html && (!ra.empty || ra.need || ra.facts.found === 0 && !sl.bare && /[a-z0-9]/i.test(sl.product || '') || sl.intent === 'shortage' || sl.intent === 'average' || sl.intent === 'paid')) return ra.html;
       srcMiss = !!(ra && ra.empty);
     }
     if (shortageIntent(qn)) {
