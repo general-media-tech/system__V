@@ -153,7 +153,7 @@
       }; });
       bd.querySelectorAll('[data-a="grp"]').forEach(function (b) { b.onclick = function () {
         var go = function () { root._gmtClose(); global.GMTPrintGroups.open(); }; if (global.GMTPrintGroups) return go();
-        var s = doc.createElement('script'); s.src = BASE + 'gmt-print-groups.js?v=20261215b331'; s.onload = go; s.onerror = function () { msg('❌ تعذّر تحميل المجموعات — تأكّد من الإنترنت وأعد المحاولة', true); }; doc.head.appendChild(s);
+        var s = doc.createElement('script'); s.src = BASE + 'gmt-print-groups.js?v=20261215b336'; s.onload = go; s.onerror = function () { msg('❌ تعذّر تحميل المجموعات — تأكّد من الإنترنت وأعد المحاولة', true); }; doc.head.appendChild(s);
       }; });
       bd.querySelectorAll('[data-a="clr"]').forEach(function (b) { b.onclick = function () { if (global.confirm('مسح السجلّ التقني؟ يُمسح معه «📒 سجلّ الطباعة» على هذا الجهاز.')) { P.clearLog(); draw(); } }; });
       bd.querySelectorAll('[data-test]').forEach(function (b) { b.onclick = async function () {
