@@ -150,7 +150,9 @@ const DBS = {
     key:(window.GMT_DB && GMT_DB.MAIN && GMT_DB.MAIN.key) || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlzYXd6d3Rtb2RrcXFicW9pb2pqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0NjI0OTUsImV4cCI6MjA5MjAzODQ5NX0.g-dBDpHzMsP_0IQAKFxzWkKzc_I13bGUMeYNgcUmrKQ',
     tables:['products','inv_columns','inventory','invoices','invoice_items','invoice_commissions','gmt_settlements','shipments','stock_receipts','stock_moves','stock_counts','branch_transfers','branch_stock_transfers','stock_transfer_items','gmt_orders','gmt_offers','gmt_coupons','gmt_users','gmt_customers','gmt_expenses','gmt_manual_debts','gmt_settings','import_log','period_locks','agents','gmt_audit','gmt_trash','gmt_daily_closes',
       /* (P0-أ · seq A1371–A1372) الجداول الماليّة اللي كانت ناقصة من النسخ */
-      'gmt_po_payments','gmt_fin_moves','gmt_debt_events','gmt_assets','gmt_po_docs','gmt_po_shipments','gmt_fiscal_years','gmt_suppliers','import_log_history','branch_cash_transfers','gmt_serials','gmt_quotes','gmt_shipments'] },
+      'gmt_po_payments','gmt_fin_moves','gmt_debt_events','gmt_assets','gmt_po_docs','gmt_po_shipments','gmt_fiscal_years','gmt_suppliers','import_log_history','branch_cash_transfers','gmt_serials','gmt_quotes','gmt_shipments',
+      'gmt_deposits','gmt_deposit_events'],   /* (ACC-D03) بانتظار موافقة المالك: 404 = لسّا ما انعملوا ⇐ فاضي بلا خطأ */
+    optional:['gmt_deposits','gmt_deposit_events'] },
   store:{ name:'المتجر', url:(window.GMT_DB && GMT_DB.STORE && GMT_DB.STORE.url) || 'https://tupldwylzrkjzqtaiscv.supabase.co',
     key:(window.GMT_DB && GMT_DB.STORE && GMT_DB.STORE.key) || '',
     tables:['gmt_store'], bucket:'gmt-images' },
@@ -169,11 +171,13 @@ const log = (m, cls='inf') => { const L=$('log'); L.classList.add('on'); L.inner
 const prog = p => { $('bar').classList.add('on'); $('bari').style.width = p + '%'; };
 
 async function fetchTable(db, table) {
+  const opt = (db.optional || []).indexOf(table) >= 0;
   const out = []; let from = 0; const step = 1000;
   for (;;) {
     const r = await fetch(`${db.url}/rest/v1/${table}?select=*&limit=${step}&offset=${from}`, {
-      headers: { apikey: db.key, Authorization: 'Bearer ' + db.key },
+      headers: { apikey: db.key, Authorization: 'Bearer ' + db.key }, gmtMaybeMissing: opt,
     });
+    if (opt && r.status === 404) return [];
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const rows = await r.json();
     if (!Array.isArray(rows)) throw new Error('استجابة غير متوقعة');

@@ -48,6 +48,7 @@ const pad = n => String(n).padStart(2, '0');
     await pg.click('[data-dep-new]'); await pg.waitForSelector('[data-dep-save]');
     await fill(pg, { name: 'مودِع تجريبي', amount: '1000', rate: '7' }); await pg.click('[data-dep-save]');
     ok(/دخل المال الصندوق/.test(await err(pg)), W + ': ما جاوب «دخل الصندوق؟» ⇒ رسالة واضحة وما بينحفظ');
+    await fill(pg, { name: 'دائن تجريبي' }); ok(/انتبه.*40\.00\$.*مرّتين/.test(await what(pg)), W + ': مسجّل إله دين «إلو عندي» بنفس الاسم ⇒ تنبيه «رح تنحسب مرّتين»'); await fill(pg, { name: 'مودِع تجريبي' });
     await fill(pg, { cash: 'admin' }); const w1 = await what(pg);
     ok(/1000\.00\$/.test(w1) && /مو ربح ولا رأس مال/.test(w1) && /70\.00\$/.test(w1) && /الصندوق بيزيد/.test(w1), W + ': «شو بيصير؟» حيّ: ' + w1.slice(0, 130)); await shot(pg, 'new-' + W);
     ok(await pg.evaluate(() => !!document.querySelector('[data-gmt-modal] [data-dep-save]')) && await over(pg) <= 0, W + ': النافذة بـdata-gmt-modal وبلا تمرير أفقي');
