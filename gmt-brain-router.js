@@ -22,7 +22,7 @@
    'موجود موجوده موجودين متوفر متوفره متوفرين باقي باقيه بقي بقيان ضايل ضايله ضل ضلت قطعه قطع حبه حبات وحده وحدات واحد عدد عددها عددهم مجموع اجمالي الكل كل كلها كلهم هلق هلا الان حاليا اليوم لسا لسه لساتها بعد بس فقط لازم ' +
    'بدي بدنا طيب طب يعني اي لا ولا او و يا لو سمحت ممكن سالتك سالت قصدي اقصد بقصد المقصود سعر سعره سعرها سعرهم اسعار بكم بقديش ثمن حقه حقها دولار مخزون مخزن مستودع جرد فرع فروع طريق عالطريق شحنات شحنه مشتريات مشترى ' +
    'اشترينا اشتريت اشتريناها شرا شراء شرينا طلبنا جبنا جاي جايه جايين جايينا واصل واصله واصلين وصل وصلت وصلو وصلوا انبعت انبعتت منها منه منهم فيها فيهم صار صارو صاروا صارت اوروبا اوروبيه بعنا بعت بعتو انباع انباعت مبيعات مبيوع هالشهر الشهر شهر متوسط متوسطها متوسطه وسطي معدل كلفه كلفتها كلفته تكلفه ' +
-   'افريج الافريج افرج افريدج افريجها average نواقص ناقص ناقصه ناقصين كمان ايضا مثلا شي منتج منتجات غرض اعطيني عطيني قلي قللي خبرني شوف اجمال جديد مستعمل هون هنيك هناك تبع تبعها حاله').split(' ').forEach(function (w) { if (w) STOP[w] = 1; });
+   'تمام اوكي يلا ايوا ايه بعدين ثم افريج الافريج افرج افريدج افريجها average نواقص ناقص ناقصه ناقصين كمان ايضا مثلا شي منتج منتجات غرض اعطيني عطيني قلي قللي خبرني شوف اجمال جديد مستعمل هون هنيك هناك تبع تبعها حاله').split(' ').forEach(function (w) { if (w) STOP[w.replace(/ى$/, 'ي')] = 1; });
 
   function digits(s) { return String(s == null ? '' : s).replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 0x660; }).replace(/[۰-۹]/g, function (c) { return c.charCodeAt(0) - 0x6F0; }).replace(/٫/g, '.'); }
   function nrm(s) {
@@ -64,7 +64,7 @@
     if (has(/نواقص|ناقص|خلصان|قرب يخلص|تحت الحد|لازم نشتري|شو نشتري/, t)) return ['shortage', 0.85];
     if (has(/اوردر|طلبيه|رقم التتبع|رقم تتبع/, t)) return ['order', 0.85];
     if (has(/ و?(?:بعنا|بعت|بعتو|انباع|انباعت|المبيعات|مبيعات|مبيوع) /, t)) return ['sales', 0.85];
-    var road = has(/(?:عال|بال|في ال|على ال|ع ال)طريق/, t);
+    var road = has(/(?:عال|بال|في ال|علي ال|ع ال)طريق/, t);
     if (road && has(/مخزون| سواء | عنا .* او | او .* عنا /, t)) return ['stock', 0.9];   /* «سواء عنا أو عالطريق» ⇐ الاتنين */
     if (road || has(/شحنات|شحنه|شحنتنا|مشتريات| اشترينا| اشتريت| شرينا| جاي(?:ه|ين|ينا)? | واصل(?:ه|ين)? |لس[اه] ما وصل| انبعت| اوروبا|باوروبا| و?وصل(?:ت|و|وا)? /, t)) return ['inbound', 0.9];
     if (has(/ [بو]?سعر(?:ه|ها|هم)? |بكم|بقديش|اسعار| ثمن| حقها | حقه /, t)) return ['price', 0.9];
@@ -73,7 +73,7 @@
   }
   function statusOf(t, intent) {
     if (intent === 'stock') return has(/طريق/, t) ? 'any' : null;
-    if (has(/(?:عال|بال|في ال|على ال|ع ال)طريق|لس[اه] ما وصل| جاي| انبعت/, t)) return 'on_way';
+    if (has(/(?:عال|بال|في ال|علي ال|ع ال)طريق|لس[اه] ما وصل| جاي| انبعت/, t)) return 'on_way';
     if (has(/ و?(?:وصل|وصلت|وصلو|وصلوا|واصل|واصله|واصلين) /, t)) return 'arrived';
     if (has(/ اشترينا| اشتريت| شرينا/, t)) return 'bought';
     return null;
@@ -96,7 +96,7 @@
     /* نصّ تعليمات «اعتمد وسجّل … بالذاكرة» مو سؤال (كان يطلع ترشيح إضاءة) */
     if (/^(?:يا عقل |رجاء |من فضلك )?و?(?:اعتمد|سجل|احفظ|خزن|تذكر|تعلم|حط ببالك|خلي ببالك|من (?:اليوم|هلق))(?: |$)/.test(t) && has(/ذاكر|ببالك|المعلومات|القواعد|القاعده|التعليمات|السياس|دايما|دائما/, t)) { s.intent = 'chat'; s.hint = 'policy'; s.confidence = 1; return s; }
     if (t.length > 350) return s;   /* نصّ ملصوق طويل ⇐ مو للمطابقة بالكلمات */
-    if (/^(?:مرحبا|مرحبتين|اهلا|اهلين|هلا|سلام|السلام|شلونك|كيفك|صباح|مسا|شكرا|يسلمو|تمام|اوكي|ok|لا|نعم)(?: |$)/.test(t) && t.split(' ').length <= 4 && !has(/ عنا | كم | سعر/, t)) { s.intent = 'chat'; s.confidence = 0.95; return s; }
+    if (/^(?:مرحبا|مرحبتين|اهلا|اهلين|هلا|سلام|السلام|شلونك|كيفك|صباح|مسا|شكرا|يسلمو|تمام|اوكي|ok|لا|نعم)(?: |$)/.test(t) && t.split(' ').length <= 4 && !has(/ عنا | كم | سعر| بس | قصدي | لازم | هي | هو /, t)) { s.intent = 'chat'; s.confidence = 0.95; return s; }
     if (has(/ذكاء اصطناعي|ردود تلقا|روبوت|مين انت|شو انت|شو بتعرف تعمل|شو فيك تعمل/, t)) { s.intent = 'chat'; s.hint = 'self'; s.confidence = 0.95; return s; }
 
     var it = intentOf(t), words = t.split(' '), brs = [], lead = /^(?:طيب |طب |و)/.test(t);
@@ -117,6 +117,15 @@
     s.terms = s.terms.slice(0, 8); s.raw = s.raw.slice(0, 8);
     s.branch = brs.length === 1 ? brs[0] : null;
     if (it) { s.intent = it[0]; s.confidence = it[1]; }
+    /* الجملة الكاملة: قراءة المصادر (gmt-brain-sources.js fromQuestion) هي المرجع لكلمات المنتج/النوع ⇐ قاموس واحد وفهم واحد */
+    if (!it || LIVE.concat('shortage').indexOf(s.intent) >= 0) {
+      var fq = null; try { fq = global.GMTBrainSources && GMTBrainSources.fromQuestion ? GMTBrainSources.fromQuestion(q0) : null; } catch (_) {}
+      if (fq && (fq.product || !s.terms.some(strong))) {
+        s.terms = (fq.terms || []).slice(0, 8); s.raw = s.terms.slice(); s.kind = fq.kind || s.kind; s.supplier = fq.supplier || null;
+        if (!fq.bare && s.intent !== 'average') { it = [fq.intent, 0.9]; s.intent = fq.intent; s.confidence = 0.9; s.status = fq.status || statusOf(t, fq.intent); }
+        if (fq.intent === 'shortage' && fq.supplier) return s;
+      }
+    }
     var strongs = s.terms.filter(strong), P = null;
 
     if (['howto', 'where', 'post', 'warranty', 'advise', 'compat'].indexOf(s.intent) >= 0) {   /* كلمات الشرح مو اسم منتج */
