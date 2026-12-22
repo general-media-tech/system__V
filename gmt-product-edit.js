@@ -900,7 +900,10 @@
         if (Object.keys(patch).length) {
           var r = await ctx.saveInv(patch);
           if (r && r.error) throw new Error('الجرد: ' + r.error);
+          var _obc = 'barcode' in patch ? String(p.barcode || '').trim() : '';
           Object.assign(p, patch);
+          /* (A1948) تغيّر الباركود ⇒ الملصقات المطبوعة بالقديم بتضلّ شغّالة */
+          if (_obc && _obc !== String(patch.barcode || '').trim() && global.GMTOldCodes) try { await global.GMTOldCodes.add(_obc, p.id); } catch (_) { _arWarn += ' · ⚠️ الباركود القديم ما انربط'; }
         }
         var st = null;
         if (sUpd) {
