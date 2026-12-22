@@ -3,12 +3,89 @@
    كلّ سؤال بكلامنا + الجواب الصحيح المتوقَّع — GMTBrain.selfTest() بيشغّلهم على الطبقة الفوريّة (بلا رصيد) وبيعطي علامة وقائمة الغلط.
    أنواع:  where — لازم الجواب يدلّ على الصفحة f (أيّ واحدة من القائمة)
            how   — لازم الجواب (شرح فوري) يطابق has
+           src   — لازم يروح للمصدر الحيّ الصحّ (gmt-brain-sources.js): src المصدر · has كلمات المنتج · kind النوع · status · branch · supplier
            advise— لازم يفهم: grp (نوع المنتج من مجموعات الجرد) · mode/max/min/target (الميزانية) · watt
    أيّ سؤال جديد غلط فيه العقل بالاستعمال ⇐ ينضاف هون مع جوابه الصحيح ⇐ بيصير جزء من العلامة لكلّ نشر.
    ═════════════════════════════════════════════════════════════════════ */
 (function (g) {
   'use strict';
   var B = [
+    /* ══ (BRAIN-D06) الأسئلة الحقيقية اللي فشل فيها العقل + صيغها بالعامّي — مصادر البيانات الحيّة ══ */
+    /* أسئلة حقيقية فشلت بسجلّ العقل (gmt_brain_log) */
+    { q: 'Dji avata', t: 'src', src: 'stock', has: 'dji avata' },
+    { q: 'Avata2', t: 'src', src: 'stock', has: 'avata2' },
+    { q: 'Mini 4k', t: 'src', src: 'stock', has: 'mini 4k' },
+    { q: 'كم 250d  عندما مع عدسة', t: 'src', src: 'stock', has: '250d عدسه', kind: 'camera' },
+    { q: 'كم 250 عندنا ؟', t: 'src', src: 'stock', has: '250' },
+    { q: 'كم. حقيبة كتف عندنا', t: 'src', src: 'stock', has: 'كتف', kind: 'bag' },
+    { q: 'كم كمرات 250d', t: 'src', src: 'stock', has: '250d', kind: 'camera' },
+    { q: 'انا طلبت اعرف كم عدد الكمرات 250d', t: 'src', src: 'stock', has: '250d', kind: 'camera' },
+    { q: 'بدي انت تعرفلي سواء عنا بالمخزون او على الطريق', t: 'src', src: 'stock', has: '', status: 'any' },
+    { q: 'كم نيو 2 كومبو عندنا عالطريق', t: 'src', src: 'inbound', has: 'neo 2 combo', status: 'on_way' },
+    { q: 'كم فلاش ٤٣٠ على الطريق؟', t: 'src', src: 'inbound', has: '430', kind: 'flash', status: 'on_way' },
+    { q: 'طيب شو مجموع نواقص هاني ؟', t: 'src', src: 'shortage', supplier: 'هاني' },
+    { q: 'هل تعرف الافريج تبعنا للمنتجات ؟', t: 'src', src: 'average', has: '' },
+    { q: 'من وين اسوي فاتورة نقل', t: 'where', f: ['inventory.html?transfer=1', 'admin_pos.html?tab=stocktransfers'] },
+    { q: 'بدي اتحمم رب طابعة الملصقات الصغيرة من وين فيني جربها او شو فيني اطبع تجربة', t: 'where', f: ['labels.html'] },
+    { q: 'لا لا طابعة الليبل مش A4 تبعت باركودات او كفالة', t: 'where', f: ['labels.html'] },
+    { q: 'كيف بيتحسب رقم الصندوق بالنظام؟ وشو بيزيده وشو بينقّصه؟', t: 'how', has: /المقبوض مو الإجمالي[\s\S]*مصاريف الصندوق/ },
+    /* المخزون بالعامّي */
+    { q: 'قديش باقي عنا من mini 4 pro', t: 'src', src: 'stock', has: 'mini 4 pro' },
+    { q: 'قدي عنا اكشن 5', t: 'src', src: 'stock', has: 'action 5' },
+    { q: 'ضايل عنا r50 ؟', t: 'src', src: 'stock', has: 'r50' },
+    { q: 'في عنا a6400؟', t: 'src', src: 'stock', has: 'a6400' },
+    { q: 'عندك 90d', t: 'src', src: 'stock', has: '90d' },
+    { q: 'كم حبة 600d عنا', t: 'src', src: 'stock', has: '600d' },
+    { q: 'كم بطارية lp-e17 عنا', t: 'src', src: 'stock', kind: 'battery' },
+    { q: 'كم ترايبود عنا', t: 'src', src: 'stock', kind: 'tripod', has: '' },
+    { q: 'كم الكفر ٢٥٠d عنا', t: 'src', src: 'stock', has: '250d', kind: 'case' },
+    { q: 'عدد كاميرات ٢٥٠ دي بالمخزون', t: 'src', src: 'stock', has: '250d', kind: 'camera' },
+    { q: 'كم افاتا ٢ عنا', t: 'src', src: 'stock', has: 'avata 2' },
+    { q: 'كم 250d بدرعا', t: 'src', src: 'stock', has: '250d', branch: 'درعا' },
+    { q: 'كم r50 بفرع حلب', t: 'src', src: 'stock', has: 'r50', branch: 'حلب' },
+    { q: 'هل يوجد osmo pocket 3 عنا', t: 'src', src: 'stock', has: 'osmo pocket 3' },
+    { q: 'كم مايك dji عنا', t: 'src', src: 'stock', has: 'dji', kind: 'mic' },
+    { q: 'شو في عنا من r6', t: 'src', src: 'stock', has: 'r6' },
+    { q: 'كم عدسة 50mm عنا', t: 'src', src: 'stock', kind: 'lens' },
+    /* عالطريق */
+    { q: 'كم افاتا جاي', t: 'src', src: 'inbound', has: 'avata', status: 'on_way' },
+    { q: 'شو جاينا عالطريق', t: 'src', src: 'inbound', has: '', status: 'on_way' },
+    { q: 'في mini 4k عالطريق؟', t: 'src', src: 'inbound', has: 'mini 4k', status: 'on_way' },
+    { q: 'قديش 250d جاية من الصين', t: 'src', src: 'inbound', has: '250d', status: 'on_way' },
+    { q: 'كم neo 2 لسا ما وصل', t: 'src', src: 'inbound', has: 'neo 2', status: 'on_way' },
+    { q: 'كم فلاش اشترينا', t: 'src', src: 'inbound', kind: 'flash', status: 'any' },
+    { q: 'عنا او جاي نيو 2', t: 'src', src: 'stock', has: 'neo 2', status: 'any' },
+    { q: 'mini 4k بالمخزون وعالطريق', t: 'src', src: 'stock', has: 'mini 4k', status: 'any' },
+    /* السعر */
+    { q: 'بكم 250d', t: 'src', src: 'price', has: '250d' },
+    { q: 'قديش سعر mini 4k', t: 'src', src: 'price', has: 'mini 4k' },
+    { q: 'شو سعر الافاتا 2', t: 'src', src: 'price', has: 'avata 2' },
+    { q: 'قديش حق r50', t: 'src', src: 'price', has: 'r50' },
+    { q: 'سعر بطارية lp-e6', t: 'src', src: 'price', kind: 'battery' },
+    { q: 'بقديش نيو 2 كومبو', t: 'src', src: 'price', has: 'neo 2 combo' },
+    { q: 'اسعار كاميرات كانون', t: 'src', src: 'price', kind: 'camera' },
+    /* مبيعات · نواقص · أفريج · أوردر */
+    { q: 'كم مبيعات اليوم', t: 'src', src: 'sales' },
+    { q: 'قديش بعنا اليوم', t: 'src', src: 'sales' },
+    { q: 'شو مبيعاتنا اليوم', t: 'src', src: 'sales' },
+    { q: 'كم بعنا اليوم بدرعا', t: 'src', src: 'sales', branch: 'درعا' },
+    { q: 'نواقص درعا', t: 'src', src: 'shortage', supplier: 'درعا' },
+    { q: 'شو ناقص على هاني', t: 'src', src: 'shortage', supplier: 'هاني' },
+    { q: 'كم نواقص المورد سامي', t: 'src', src: 'shortage', supplier: 'سامي' },
+    { q: 'افريج 250d', t: 'src', src: 'average', has: '250d' },
+    { q: 'شو افريج mini 4k عنا', t: 'src', src: 'average', has: 'mini 4k' },
+    { q: 'متوسط كلفة r50', t: 'src', src: 'average', has: 'r50' },
+    { q: 'وين وصل اوردر سامي', t: 'how', has: /من الأوردرات مباشرةً/ },
+    { q: 'شو صار باوردر ابو محمد', t: 'how', has: /من الأوردرات مباشرةً/ },
+    { q: 'وين صار طلب خالد', t: 'how', has: /من الأوردرات مباشرةً/ },
+    /* وين / كيف */
+    { q: 'كيف بعمل فاتورة نقل من حلب لدرعا', t: 'where', f: ['inventory.html?transfer=1', 'admin_pos.html?tab=stocktransfers'] },
+    { q: 'وين بنقل بضاعة لفرع تاني', t: 'where', f: ['inventory.html?transfer=1', 'admin_pos.html?tab=stocktransfers'] },
+    { q: 'كيف بجرب طابعة الليبل', t: 'where', f: ['labels.html'] },
+    { q: 'وين اختبار طابعة الباركود', t: 'where', f: ['labels.html'] },
+    { q: 'شلون بينحسب الصندوق', t: 'how', has: /المقبوض مو الإجمالي/ },
+    { q: 'ليش رقم الصندوق غير المبيعات', t: 'how', has: /المقبوض مو الإجمالي/ },
+    { q: 'شو بينقص من الصندوق', t: 'how', has: /المقبوض مو الإجمالي/ },
     /* ── وين (الصفحات والأدوات) ── */
     { q: 'وين بعمل عرض سعر', t: 'where', f: ['quote.html'] },
     { q: 'بدي اعمل عرض سعر لزبون', t: 'where', f: ['quote.html'] },
