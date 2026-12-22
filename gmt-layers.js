@@ -39,7 +39,7 @@
     var s = doc.createElement('style'); s.id = 'gmt-layers-css';
     s.textContent =
       '#gmt-lh{position:fixed;inset:0;z-index:8500;display:none;flex-direction:column;background:#fff}' +
-      '#gmt-lh.on{display:flex}' +
+      '#gmt-lh.on{display:flex}body:has(#gmt-lh.on)>#gmt-fx-chip{display:none!important}' +   /* (A1951) سعر الصرف العايم كان يغطّي زرّ «اطبع» جوّا الأدوات */
       '#gmt-ls{flex:none;display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) 6px max(8px,env(safe-area-inset-left,0px));background:#fff;border-bottom:1px solid rgba(15,18,25,.08);font-family:Cairo,"Segoe UI",Tahoma,sans-serif}' +
       '#gmt-ls .lh{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid rgba(15,18,25,.10);border-radius:11px;background:#fff;color:#0f1219;font:800 13px inherit;cursor:pointer;flex:none}' +
       '#gmt-ls .lh:hover{border-color:#D5001C;color:#D5001C}' +
