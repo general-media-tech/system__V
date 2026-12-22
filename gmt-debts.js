@@ -193,6 +193,7 @@
         /* (A1213 ب٧) زحمة أزرار ⇐ «🚚 أوردر» و«🗑 إبطال» تحت «⋯» */
         '<details class="gd-more" style="display:inline-block;position:relative"><summary class="gd-btn" style="list-style:none;cursor:pointer" title="المزيد">⋯</summary>' +
           '<div style="position:absolute;inset-inline-end:0;top:110%;z-index:5;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:150px;box-shadow:0 8px 24px rgba(2,6,23,.15)">' +
+          '<button class="gd-btn" data-gd-doc="' + esc(d.id) + '" title="سند دين ينطبع: الأصل والدفعات والباقي والتوقيع">🖨️ سند الدين</button>' +
           '<a class="gd-btn" href="orders.html?fromdoc=debt:' + esc(d.id) + '" title="أوردر شحن من هالدين (seq A1212)" style="text-decoration:none">🚚 أوردر شحن</a>' +
           '<button class="gd-btn" data-gd-void="' + esc(d.id) + '" style="background:#fef2f2;color:#b91c1c" title="إبطال بسبب — ما بينحذف">🗑 إبطال</button></div></details>' +
       '</div></div>';
@@ -276,7 +277,7 @@
     el.addEventListener('click', function (e) { onAction(e, function () { renderSection(el); }); });
   }
   async function onAction(e, after) {
-    var t = e.target.closest('[data-gd-pay],[data-gd-edit],[data-gd-log],[data-gd-void],[data-gd-person],[data-gd-view],[data-gd-print],[data-gd-csv],[data-gd-rev],[data-gd-inv]');
+    var t = e.target.closest('[data-gd-pay],[data-gd-edit],[data-gd-log],[data-gd-void],[data-gd-person],[data-gd-view],[data-gd-print],[data-gd-csv],[data-gd-rev],[data-gd-inv],[data-gd-doc]');
     if (!t) return;
     e.preventDefault();
     var get = function (a) { return t.getAttribute(a); };
@@ -285,6 +286,7 @@
       if (t.hasAttribute('data-gd-print')) { printList(filtered(allRows())); return; }
       if (t.hasAttribute('data-gd-csv')) { csvList(filtered(allRows())); return; }
       if (t.hasAttribute('data-gd-inv')) { var r = invRows().find(function (x) { return String(x.id) === get('data-gd-inv'); }); if (r && CTX.openInvoice) CTX.openInvoice(r); return; }
+      if (t.hasAttribute('data-gd-doc')) { printDoc(find(get('data-gd-doc'))); return; }
       if (t.hasAttribute('data-gd-person')) { openPerson(get('data-gd-person')); return; }
       var d = find(get('data-gd-pay') || get('data-gd-edit') || get('data-gd-log') || get('data-gd-void') || get('data-gd-rev-debt'));
       var changed = false;
@@ -513,6 +515,24 @@
       '<h2>' + esc(title) + '</h2><div style="font-size:11px;color:#64748b;margin-bottom:10px">' + new Date().toLocaleString('ar-SY') + '</div>' + html + '<script>setTimeout(function(){print()},300)<\/script></body></html>');
     w.document.close();
   }
+  /* (ACC-F03 «فواتير الدين») سند لكلّ دين: الأصل · الدفعات (بلا المعكوسة) · الباقي · التوقيع — نفس شكل العقود (css/style.css) */
+  function docHTML(d, evs) {
+    var und = {}; (evs || []).forEach(function (e) { if (e.kind === 'reverse') und[String(e.ref_event)] = 1; });
+    var L = (evs || []).filter(function (e) { return (e.kind === 'payment' || e.kind === 'writeoff') && !und[String(e.id)]; }).slice().sort(function (a, b) { return String(a.at || a.created_at).localeCompare(String(b.at || b.created_at)) || String(a.created_at || '').localeCompare(String(b.created_at || '')); });
+    var rem = remainOf(d), mine = d.direction !== 'i_owe', nm = esc(d.person_name || '—'), left = num(d.amount), no = 'D-' + String(d.id).slice(0, 8).toUpperCase(), day = function (x) { return '<span dir="ltr">' + esc(String(x || '').slice(0, 10)) + '</span>'; };
+    var row = function (k, v) { return '<tr><td class="k">' + k + '</td><td>' + v + '</td></tr>'; };
+    return '<div class="sheet"><div class="c-head"><div class="logo">General Media Tech<small>جنرال ميديا تك — سند دين</small></div><div class="meta">الرقم: <b style="color:#C00012" dir="ltr">' + esc(no) + '</b><br>طُبع: ' + day(today()) + '</div></div>' +
+      '<div class="c-title">' + (rem > 0.005 ? 'سند دين' : 'سند دين — مسدَّد بالكامل') + '<small>' + (mine ? 'مبلغ مترتّب للشركة بذمّة: ' : 'مبلغ مترتّب على الشركة لصالح: ') + nm + '</small></div>' +
+      '<table class="c-data">' + row(mine ? 'المدين' : 'الدائن', nm + (d.phone ? ' — <span dir="ltr">' + esc(d.phone) + '</span>' : '')) + row('المبلغ الأصلي', '<b dir="ltr">' + money(d.amount) + '</b>') + row('تاريخ الدين', day(d.created_at)) + (d.due_date ? row('موعد السداد', day(d.due_date)) : '') + (d.linked_invoice_number ? row('فاتورة', '<span dir="ltr">#' + esc(d.linked_invoice_number) + '</span>') : '') + (d.note ? row('البيان', esc(d.note)) : '') + '</table>' +
+      (L.length ? '<table class="c-data c-table"><tr><th style="width:24%">التاريخ</th><th>الحركة</th><th style="width:20%">المبلغ</th><th style="width:20%">الباقي بعدها</th></tr>' + L.map(function (e) { left = r2(left - num(e.amount)); return '<tr><td>' + day(e.at || e.created_at) + '</td><td>' + (e.kind === 'writeoff' ? 'مسامحة' : 'دفعة') + (e.note ? ' — ' + esc(e.note) : '') + '</td><td dir="ltr" style="text-align:center">' + money(e.amount) + '</td><td dir="ltr" style="text-align:center">' + money(Math.max(0, left)) + '</td></tr>'; }).join('') + '</table>' : '') +
+      '<div class="c-note" style="font-size:14px">الباقي حتى تاريخه: <b dir="ltr">' + money(rem) + '</b></div>' +
+      '<div class="sign-grid"><div class="sign-box"><span class="role">' + (mine ? 'المدين' : 'الدائن') + '</span><div class="ln">الاسم: ' + nm + '</div><div class="ln">التوقيع: ____________________</div></div><div class="sign-box"><span class="role">عن الشركة</span><div class="ln">الاسم: ________________</div><div class="ln">التوقيع والختم: ____________________</div></div></div></div>';
+  }
+  function printDoc(d) {
+    if (!d) return; if (!global.GMTPrintOpen) { toast('مكوّن الطباعة ما انحمّل — حدّث الصفحة', 'err'); return; }
+    var base = location.href.replace(/[^\/]*([?#].*)?$/, '');
+    global.GMTPrintOpen('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>سند دين — ' + esc(d.person_name) + '</title><base href="' + esc(base) + '"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap"><link rel="stylesheet" href="css/style.css?v=20261010b"><style>@page{size:A4;margin:8mm}@media print{.sheet{padding:6mm 4mm 14mm}}</style></head><body>' + docHTML(d, byDebt(EVENTS)[String(d.id)] || []) + '</body></html>', { say: function (m) { toast(m, 'err'); } });
+  }
   function printList(list) { printWin('💳 الديون', tableOf(list)); }
   function printPerson(X) {
     printWin('كشف حساب — ' + X.p.name, '<p><b>إلي عنده:</b> ' + money(X.p.owedMe) + ' · <b>إلو عندي:</b> ' + money(X.p.iOwe) + ' · <b>الصافي:</b> ' + (X.p.net >= 0 ? 'إلي ' : 'إلو ') + money(Math.abs(X.p.net)) + '</p>' + tableOf(X.ds) +
@@ -568,7 +588,7 @@
              amount: due, remaining: due, _paid: 0, created_at: o.shipped_at || o.created_at, ref: ref, ref_q: o.serial_code || o.order_number || String(o.id),
              note: (o.name ? 'الزبون: ' + o.name : '') + (o.status === 'delivered' ? ' · ✅ وصل للزبون' : ' · 🚚 بالطريق') + (o.transfer_state === 'asked' ? ' · 📨 انطلبت الحوالة' : '') };
   }
-  global.GMTDebts = { normName: normName, summarize: summarize, enrich: enrich, persons: persons, cashMoves: cashMoves, isOpen: isOpen, remainOf: remainOf, overdue: overdue,
+  global.GMTDebts = { _docHTML: docHTML, normName: normName, summarize: summarize, enrich: enrich, persons: persons, cashMoves: cashMoves, isOpen: isOpen, remainOf: remainOf, overdue: overdue,
     loadEvents: loadEvents, events: function () { return EVENTS; }, setEvents: function (e) { EVENTS = e || []; },
     init: function (ctx) { CTX = ctx; }, setFilter: function (f) { f = f || {}; ['q', 'dir', 'status', 'view', 'src'].forEach(function (k) { if (f[k] != null) ST[k] = f[k]; }); if (f.src) { ST.view = 'debts'; ST.dir = 'all'; } }, fromSale: fromSale, fromPurchase: fromPurchase, forwarderRow: forwarderRow, FORWARDER: FORWARDER, fromOrder: fromOrder, openOrders: openOrders, orderDue: orderDue, SRC: SRC, renderSection: renderSection, openNew: openNew, openPerson: openPerson, openLog: openLog, pay: pay, edit: edit, DIR: DIR };
 })(typeof window !== 'undefined' ? window : globalThis);
