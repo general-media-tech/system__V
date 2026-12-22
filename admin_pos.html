@@ -8502,6 +8502,7 @@ renderOffers = function(){
   }
   async function pollSales() {
     if (!started || pollBusy || document.visibilityState !== 'visible') return;
+    if (!feedAllowed()) { stop(); return; }
     const tabs = $('main-tabs'); if (!tabs || getComputedStyle(tabs).display === 'none') return;
     pollBusy = true;
     try {
@@ -8517,7 +8518,15 @@ renderOffers = function(){
     } catch (e) { console.warn('[sale-feed] polling error:', e); }
     finally { pollBusy = false; }
   }
+  /* (ADMIN-F08 · موافقة المالك ٢٢ ك١) مبيعات وعمولات كلّ الفروع ⇒ للأدمن بس: الموظّف الممنوح تبويباً واحداً كان يشوف الزرّ ويفتح الفواتير */
+  function feedAllowed() { try { return !!(global.GMTRole && global.GMTRole.isAdmin()); } catch (_) { return false; } }
+  function stop() {
+    if (!started) return;
+    started = false; dropdownOpen = false; clearInterval(pollTimer); pollTimer = null; pending = [];
+    const w = $('gmt-sale-feed-wrap'), p = $('gmt-sale-feed-panel'); if (p) p.remove(); if (w) w.remove();
+  }
   function start() {
+    if (!feedAllowed()) { stop(); return; }
     if (started || !global.GMTSaleFeed || typeof global.sb !== 'function') return;
     started = true; loadPending(); createHost(); renderDropdown();
     try { feed = GMTSaleFeed.create({ branch:'all', store:global.localStorage, read:readSales }); }
@@ -8532,6 +8541,8 @@ renderOffers = function(){
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tryStart(); pollSales(); } });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tryStart); else setTimeout(tryStart, 0);
   try { const tabs = $('main-tabs'); if (tabs && global.MutationObserver) new MutationObserver(tryStart).observe(tabs,{attributes:true,attributeFilter:['style','class']}); } catch (_) {}
+  /* دخول/خروج الأدمن من نفس الصفحة (gmt-is-adm على html) ⇒ الزرّ بيطلع/بيختفي فوراً بلا تحديث */
+  try { if (global.MutationObserver) new MutationObserver(() => { if (feedAllowed() !== started) { if (started) stop(); else tryStart(); } }).observe(document.documentElement,{attributes:true,attributeFilter:['class']}); } catch (_) {}
 
   function serialsOf(item) {
     let v = item && item.serials; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { v = []; } }
@@ -8539,6 +8550,7 @@ renderOffers = function(){
   }
   function money(v, currency) { const n = Number(v); return Number.isFinite(n) ? n.toFixed(2) + ' ' + safe(currency || '$') : '—'; }
   async function openSaleReview(invId) {
+    if (!feedAllowed()) return showToast('مراجعة المبيعات للأدمن 🔒','err');
     const title = $('modal-title'), body = $('modal-body'), overlay = $('modal');
     if (!title || !body || !overlay) return showToast('نافذة المراجعة غير جاهزة','err');
     title.textContent = 'مراجعة البيع'; body.innerHTML = '<div style="padding:22px;text-align:center;color:#64748b">جارٍ تحميل الفاتورة والبنود والعمولة المحفوظة…</div>'; overlay.style.display = 'flex';
