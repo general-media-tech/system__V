@@ -53,7 +53,11 @@
     html2canvas: { src: 'lib/html2canvas.min.js', probe: function () { return !!global.html2canvas; }, label: 'محوّل الورقة إلى صورة' },
     /* (PUR-D14d) أدوات المشتريات الثقيلة لا تُحمّل إلا عند طلب المسح/قراءة الإيصال. */
     docscan: { src: 'gmt-docscan.js', probe: function () { return !!global.GMTDocScan; }, label: 'الماسح الضوئي' },
-    receipt: { src: 'gmt-receipt.js', probe: function () { return !!global.GMTReceipt; }, label: 'قارئ رقم الإيصال' }
+    receipt: { src: 'gmt-receipt.js', probe: function () { return !!global.GMTReceipt; }, label: 'قارئ رقم الإيصال' },
+    /* (SH-D13b) نوافذ الجرد النادرة — تُحمَّل عند أوّل فتح */
+    invbulkimg: { src: 'inv-bulkimg.js', probe: function () { return !!global.GMTInvBulkImg; }, label: 'رفع صور عدّة منتجات' },
+    invaddcol: { src: 'inv-addcol.js', probe: function () { return !!global.GMTInvAddCol; }, label: 'إضافة/تعديل عمود' },
+    invcombinedlabel: { src: 'inv-combinedlabel.js', probe: function () { return !!global.GMTInvCombinedLabel; }, label: 'الملصق المدمج' }
   };
 
   var inflight = {};   /* الاسم ⇒ Promise — ضغطتان متتاليتان لا تُنزّلان مرّتين */
