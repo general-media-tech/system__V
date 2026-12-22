@@ -23,7 +23,8 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(!L.some(x => /بلا أثر/.test(x) && /صوّر المنتج/.test(x)), '«صوّر المنتج / العلبة» (يفتح منتقي الملفّات) ⇒ لا «زر بلا أثر»: ' + JSON.stringify(L.filter(x => /بلا أثر/.test(x))));
   await clear(); await pg.click('#cambtn'); await pg.waitForTimeout(2600); L = await grab();
   ok(!L.some(x => /بلا أثر/.test(x) && /كاميرا تجريبية/.test(x)), 'زرّ يفتح الكاميرا ⇒ لا «زر بلا أثر»');
-  await clear(); await pg.click('#deadbtn'); await pg.waitForTimeout(2600); L = await grab();
+  /* أوّل ضغطة بتحمّل مكتبة الأصوات، ونشاط الخلفية (فحص ذاتي · عقل) بينحسب «أثراً» لو وقع بنفس الثانيتين ⇒ حتى ٥ ضغطات */
+  await clear(); for (let k = 0; k < 5; k++) { await pg.click('#deadbtn'); await pg.waitForTimeout(2600); L = await grab(); if (L.some(x => /زر تجريبي ميّت/.test(x))) break; }
   ok(L.some(x => /بلا أثر/.test(x) && /زر تجريبي ميّت/.test(x)), 'زرّ ميّت حقيقي ما زال يُسجَّل');
   await browser.close();
   console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')');

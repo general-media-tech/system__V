@@ -3357,7 +3357,7 @@ var _gmtM_SH_D04n_5 = GMTModal.open({ bare: true, dismissible: false, id: 'intg-
       <div style="background:linear-gradient(135deg,#1a1a1a,#2a1215);color:#fff;padding:14px 18px;border-bottom:3px solid #D5001C;display:flex;align-items:center;gap:10px;">
         <div style="flex:1;"><div style="font-size:16px;font-weight:900;">🔗 تدقيق الفواتير والجرد</div>
         <div style="font-size:11px;color:#cbd5e1;">كل قطعة بالجرد لها فاتورة · كل بند فاتورة له قطعة · لا فواتير مكررة</div></div>
-        <button onclick="_gmtM_SH_D04n_5.close()" style="background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:9px;padding:7px 12px;font-weight:800;font-family:inherit;cursor:pointer;">إغلاق</button>
+        <button onclick="GMTModal.of(this).close()" style="background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:9px;padding:7px 12px;font-weight:800;font-family:inherit;cursor:pointer;">إغلاق</button>
       </div>
       <div id="intg-body" style="padding:18px;"><div style="text-align:center;padding:30px;color:#5b6472;font-weight:800;font-size:13px;">⏳ جارٍ الفحص…</div></div>
     </div>`;
@@ -3387,7 +3387,7 @@ var _gmtM_SH_D04n_5 = GMTModal.open({ bare: true, dismissible: false, id: 'intg-
 
   /* حركة المنتج نافذةٌ بطبقة 1000 واللوحة 9000 ⇒ كانت تنفتح **خلفها**: ترفعها فوق اللوحة */
   window.__intgMov = function (id, bc) {
-    const up = () => { const m = document.getElementById('movement-modal'); if (m) m.style.zIndex = '9600'; };
+    const up = () => { const m = document.getElementById('movement-modal'); if (m) m.style.zIndex = '99500'; };   /* (PUR-F48) اللوحة صارت GMTModal (99000) ⇒ 9600 كانت تفتح السجلّ وراها */
     try { Promise.resolve(window.openProductMovement(id, bc)).then(up, up); } catch (_) {}
     up(); setTimeout(up, 50);
   };
@@ -3881,7 +3881,7 @@ var _gmtM_SH_D04o_1 = GMTModal.open({ bare: true, dismissible: false, id: 'settl
             <div style="font-size:16px;font-weight:900;">🧾 الحساب الجاري — ${esc(b.display_name)}</div>
             <div style="font-size:11px;color:#cbd5e1;">كل عملية تُسجَّل برقم — ولا عمولة تُدفع مرتين</div>
           </div>
-          <button onclick="_gmtM_SH_D04o_1.close()" style="background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:9px;padding:7px 12px;font-weight:800;font-family:inherit;cursor:pointer;">إغلاق</button>
+          <button onclick="GMTModal.of(this).close()" style="background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:9px;padding:7px 12px;font-weight:800;font-family:inherit;cursor:pointer;">إغلاق</button>
         </div>
 
         <div style="padding:16px;">

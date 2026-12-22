@@ -101,6 +101,8 @@
     });
     Object.keys(P).forEach(function (k) { if (k !== 'count') P[k] = r2(P[k]); });
     s.purchases = P;
+    /* (ACC-D03) كلفة التمويل = أرباح الودائع المستحقّة بالفترة — سطر لحالها، ما بتنضاف للمصاريف ولا بتنطرح من الربح فوق */
+    if (typeof ctx.financeCost === 'function') { var fc = r2(ctx.financeCost(range)); if (fc) s.financeCost = fc; }
     return s;
   }
 
@@ -126,6 +128,9 @@
     var sum = function (a, f) { return r2(a.reduce(function (s, x) { return s + num(f(x)); }, 0)); };
     var pay = { arrival: sum(arrival, function (x) { return x.amount; }), suppliers: sum(sup, function (x) { return x.amount; }), costs: sum(costsDue, function (x) { return x.amount; }), commissions: sum(commDue, function (x) { return x.amount; }), manual: sum(iOwe, function (x) { return x.amount; }), deposits: sum(deps, function (x) { return x.deposit; }) };
     pay.total = r2(pay.suppliers + pay.costs + pay.commissions + pay.manual + pay.deposits);
+    /* (ACC-D03) ودائع بربح شهري = التزام علينا (الأصل + الأرباح المستحقّة) — ctx.financing من GMTDeposits.liability() · null = ما في ودائع ⇐ ولا خانة زايدة */
+    var fin = ctx.financing || null;
+    if (fin && !fin.error && (num(fin.total) || fin.n)) { pay.financing = r2(fin.total); pay.total = r2(pay.total + pay.financing); }
     /* (F1ج · seq A1196) أوردرات الشحن المشحونة/الواصلة اللي لسّا ما تحصّلت = لنا عند شركات الشحن */
     var ordOpen = (g.GMTDebts && GMTDebts.openOrders) ? GMTDebts.openOrders(ctx.orders || []) : [];
     var rec = { customers: sum(debts, function (x) { return x.remaining_amount != null ? x.remaining_amount : x.total; }), manual: sum(owedMe, function (x) { return x.amount; }), orders: sum(ordOpen, function (x) { return x._due; }) };
@@ -136,13 +141,15 @@
       ? r2(ctx.assetsList.filter(function (a) { return a && !a.voided && String(a.currency || 'usd') !== 'syp'; }).reduce(function (s, a) { return s + num(a.value); }, 0))
       : r2((ctx.expenses || []).filter(function (e) { return e && !e.voided && e.approved !== false && Lg && !Lg.poInfo(e) && Lg.isCapital(e); }).reduce(function (s, e) { return s + Lg.usd(e); }, 0));
     var stock = ctx.stock || { value: 0, units: 0, noCost: 0 };
-    return { cash: r2(cash), receivables: rec, payables: pay, stock: stock, assets: assets, net: r2(cash + rec.total + num(stock.value) + assets - pay.total),
-      lists: { suppliers: sup.sort(function (a, b) { return b.amount - a.amount; }), costs: costsDue, commissions: commDue.length, manualIOwe: iOwe, manualOwedMe: owedMe, deposits: deps.length, debts: debts.length } };
+    /* (ACC-D06 · A1179 «بيبقوا خارج المخزون ولكن بيدخل في الجرد») القطع يلي عند ناس = لنا بالكلفة — ctx.custody من GMTCustody.outOf */
+    var cus = ctx.custody || { value: 0, qty: 0, noCost: 0 };
+    return { cash: r2(cash), receivables: rec, payables: pay, stock: stock, custody: cus, assets: assets, net: r2(cash + rec.total + num(stock.value) + num(cus.value) + assets - pay.total),
+      financingError: !!(fin && fin.error) || undefined, lists: { financing: fin && !fin.error ? fin : null, suppliers: sup.sort(function (a, b) { return b.amount - a.amount; }), costs: costsDue, commissions: commDue.length, manualIOwe: iOwe, manualOwedMe: owedMe, deposits: deps.length, debts: debts.length } };
   }
   function closeSnapshot(ctx, year) {
     var S = summary(ctx, yearRange(year)), P = position(ctx);
-    return { year: year, at: new Date().toISOString(), summary: { sales: S.sales, returns: S.returns, cash: S.cash, credit: S.credit, collections: S.collections, expenses: S.expenses, assets: S.assets, drawings: S.drawings, supplierPaid: S.supplierPaid, costsPaid: S.costsPaid, commPaid: S.commPaid, profit: S.profit && S.profit.profit, purchases: S.purchases },
-      position: { cash: P.cash, receivables: P.receivables, payables: P.payables, stock: P.stock, assets: P.assets, net: P.net }, suppliers: P.lists.suppliers.slice(0, 200), costs: P.lists.costs.slice(0, 200) };
+    return { year: year, at: new Date().toISOString(), summary: { sales: S.sales, returns: S.returns, cash: S.cash, credit: S.credit, collections: S.collections, expenses: S.expenses, assets: S.assets, drawings: S.drawings, supplierPaid: S.supplierPaid, costsPaid: S.costsPaid, commPaid: S.commPaid, profit: S.profit && S.profit.profit, purchases: S.purchases, financeCost: S.financeCost },
+      position: { cash: P.cash, receivables: P.receivables, payables: P.payables, stock: P.stock, custody: { value: num(P.custody.value), qty: num(P.custody.qty), noCost: num(P.custody.noCost) }, assets: P.assets, net: P.net }, suppliers: P.lists.suppliers.slice(0, 200), costs: P.lists.costs.slice(0, 200) };
   }
   function csv(J) {
     var q = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -163,8 +170,9 @@
       req('GET', 'gmt_po_payments?select=purchase_id,amount,currency,fx_rate,usd,kind,paid_at,paid_by,due_at,created_at,voided&limit=10000'),
       req('GET', 'gmt_receipts?select=id,customer_name,amount,currency,exchange_rate,method,branch_key,received_by,created_at,voided&limit=10000'),
       req('GET', 'gmt_fiscal_years?select=*&order=year.asc'),
-      req('GET', 'inv_columns?select=key_name,include_in_total')]);
-    var names = ['دفعات المورّدين', 'سندات القبض', 'إقفالات السنوات', 'أعمدة المخزون'];
+      req('GET', 'inv_columns?select=key_name,include_in_total'),
+      req('GET', 'gmt_custody?select=*&status=eq.open&limit=5000')]);
+    var names = ['دفعات المورّدين', 'سندات القبض', 'إقفالات السنوات', 'أعمدة المخزون', 'القطع يلي عند ناس'];
     got.forEach(function (rows, i) { if (!Array.isArray(rows)) throw new Error('مصدر ' + names[i] + ' لم يُرجع قائمة صالحة'); });
     var cols = got[3].filter(function (c) { return c && c.include_in_total; }).map(function (c) { return c.key_name; }).filter(function (k) { return /^[a-z0-9_]+$/i.test(k); });
     var stock = { value: 0, units: 0, noCost: 0 }, stockReady = cols.length > 0;
@@ -174,7 +182,13 @@
       rows.forEach(function (p) { var q = cols.reduce(function (s, k) { return s + Math.max(0, num(p[k])); }, 0); if (!q) return; var c = num(p.cost_price) || 0; stock.units += q; if (c > 0) stock.value += q * c; else stock.noCost += q; });
       stock.value = r2(stock.value);
     }
-    return { poPays: got[0], receipts: got[1], closed: got[2], stock: stock, stockReady: stockReady };
+    var custody = { value: 0, qty: 0, noCost: 0 };
+    if (got[4].length) {
+      if (!g.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b362'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل «عند ناس»')); }; document.head.appendChild(s); });
+      var cp = {}; (await req('GET', 'products?select=id,cost_price&limit=20000') || []).forEach(function (p) { cp[String(p.id)] = num(p.cost_price); });
+      var O = g.GMTCustody.outOf(got[4], function (id) { return cp[id] || 0; }); custody = { value: O.value, qty: O.qty, noCost: O.noCost };
+    }
+    return { poPays: got[0], receipts: got[1], closed: got[2], stock: stock, stockReady: stockReady, custody: custody };
   }
   function who() { try { return (g.GMTRole && GMTRole.name && GMTRole.name()) || ''; } catch (_) { return ''; } }
 
@@ -209,6 +223,7 @@
           line('🧾 مقبوض من المبيعات', S.cash, '#15803d') + line('💵 تحصيل ديون زبائن', S.collections, '#15803d') + line('🏭 دفعات للمورّدين', -S.supplierPaid, '#b91c1c') + line('🛃 شحن وجمارك', -S.costsPaid, '#b91c1c') +
           line('💸 مصاريف', -S.expenses, '#b91c1c') + line('🏗️ أصول (معدّات/تجهيز)', -S.assets, '#b91c1c') + line('🤝 عمولات', -S.commPaid, '#b91c1c') + line('👤 سحوبات شخصية', -S.drawings, '#b91c1c') +
           '<div style="display:flex;padding:6px 0;font-size:14px;font-weight:900"><span style="flex:1">الصافي</span><b dir="ltr" style="color:' + (S.netCash < 0 ? '#b91c1c' : '#15803d') + '">' + fmt(S.netCash) + '$</b></div></div>' +
+          (S.financeCost ? '<div data-bk-fincost style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:8px 12px;margin-top:10px">' + line('🏦 كلفة التمويل (أرباح الودائع المستحقّة بالسنة)', -S.financeCost, '#b91c1c') + (pr.profit != null ? line('الربح بعد كلفة التمويل', r2(pr.profit - S.financeCost), pr.profit - S.financeCost < 0 ? '#b91c1c' : '#15803d') : '') + '<div style="font-size:11px;color:#94a3b8;padding-top:4px">مو محسوبة بالمصاريف ولا بالربح فوق — ردّ أصل الوديعة مو كلفة.</div></div>' : '') +
           '<div style="font-weight:900;margin:12px 0 4px">بالشهر</div><div style="overflow:auto;border:1px solid #e5e7eb;border-radius:12px;background:#fff"><table data-gmt-nosearch data-gmt-nocsv style="width:100%;border-collapse:collapse;font-size:12px"><tr style="background:#f1f5f9"><th style="padding:6px;text-align:right">الشهر</th><th>المبيعات</th><th>دخل</th><th>طلع</th><th>منها مورّدين</th><th>مصاريف</th><th>الصافي</th></tr>' +
           (S.months.length ? S.months.slice().reverse().map(function (m) { return '<tr style="border-top:1px solid #f1f5f9"><td style="padding:6px" dir="ltr">' + m.m + '</td><td style="text-align:center">' + fmt(m.sales) + '</td><td style="text-align:center;color:#15803d">' + fmt(m.in) + '</td><td style="text-align:center;color:#b91c1c">' + fmt(m.out) + '</td><td style="text-align:center">' + fmt(m.supplier) + '</td><td style="text-align:center">' + fmt(m.expenses) + '</td><td style="text-align:center;font-weight:900">' + fmt(m.net) + '</td></tr>'; }).join('') : '<tr><td colspan="7" style="padding:10px;text-align:center;color:#64748b">ما في حركات بهالسنة.</td></tr>') + '</table></div>';
       }
@@ -216,9 +231,11 @@
         body = '<div style="font-size:11.5px;color:#64748b;margin-bottom:8px">هلّق (' + ymd(new Date().toISOString()) + ') — من كلّ السنين</div>' +
           '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px">' +
           '<div style="background:#fff;border:1px solid #bbf7d0;border-radius:12px;padding:8px 12px"><div style="font-weight:900;color:#15803d;margin-bottom:4px">✅ ما لنا</div>' + line('💰 الصندوق المركزي', P.cash) + line('🧾 ديون الزبائن (آجل)', P.receivables.customers, null, P.lists.debts + ' فاتورة') + line('📝 ديون يدوية لنا', P.receivables.manual) + (P.receivables.orders ? line('📦 أوردرات شحن بانتظار التحصيل', P.receivables.orders) : '') +
-          (C.stockReady ? line('📦 البضاعة بالمخزون (بالكلفة)', P.stock.value, null, P.stock.noCost ? P.stock.noCost + ' قطعة بلا كلفة ما انحسبت' : '') : '<div style="padding:5px 0;color:#b45309;font-size:12px">📦 قيمة المخزون غير متاحة: لم تُحدّد أعمدة مخزون معتمدة.</div>') + line('🏗️ الأصول (معدّات/تجهيز)', P.assets) + '</div>' +
+          (C.stockReady ? line('📦 البضاعة بالمخزون (بالكلفة)', P.stock.value, null, P.stock.noCost ? P.stock.noCost + ' قطعة بلا كلفة ما انحسبت' : '') : '<div style="padding:5px 0;color:#b45309;font-size:12px">📦 قيمة المخزون غير متاحة: لم تُحدّد أعمدة مخزون معتمدة.</div>') + (P.custody.qty ? '<div data-bk-custody>' + line('🤝 بضاعة عند ناس (بالكلفة)', P.custody.value, null, P.custody.qty + ' قطعة' + (P.custody.noCost ? ' · منها ' + P.custody.noCost + ' بلا كلفة ما انحسبت' : '')) + '</div>' : '') + line('🏗️ الأصول (معدّات/تجهيز)', P.assets) + '</div>' +
           '<div style="background:#fff;border:1px solid #fecaca;border-radius:12px;padding:8px 12px"><div style="font-weight:900;color:#b91c1c;margin-bottom:4px">⏳ علينا (مترتّب)</div>' + line('🏭 للمورّدين', P.payables.suppliers, '#b91c1c', P.lists.suppliers.length + ' فاتورة') + line('🛃 شحن وجمارك لسّا عليها (الصين ⇐ كيو كارجو)', P.payables.costs, '#b91c1c', P.lists.costs.length + ' فاتورة') + (P.payables.arrival > 0.005 ? line('🚢 تكاليف شحنات بالطريق (عند الوصول — برّا المجموع)', P.payables.arrival, '#64748b') : '') +
-          line('🤝 عمولات ما اندفعت', P.payables.commissions, '#b91c1c') + line('📝 ديون يدوية علينا', P.payables.manual, '#b91c1c') + line('🎟️ عرابين زبائن (بضاعة لازم نسلّمها)', P.payables.deposits, '#b91c1c', P.lists.deposits + ' حجز') + '</div></div>' +
+          line('🤝 عمولات ما اندفعت', P.payables.commissions, '#b91c1c') + line('📝 ديون يدوية علينا', P.payables.manual, '#b91c1c') + line('🎟️ عرابين زبائن (بضاعة لازم نسلّمها)', P.payables.deposits, '#b91c1c', P.lists.deposits + ' حجز') +
+          (P.payables.financing != null ? '<div data-bk-financing>' + line('🏦 ودائع ناس معنا بربح شهري', P.payables.financing, '#b91c1c', 'أصل ' + fmt(P.lists.financing.principal) + ' + أرباح ' + fmt(P.lists.financing.profit)) + '</div>' : '') +
+          (P.financingError ? '<div data-bk-financing-err style="padding:5px 0;color:#b45309;font-size:12px;font-weight:800">🏦 الودائع ما تحمّلت — «علينا» ناقص. حدّث الصفحة.</div>' : '') + '</div></div>' +
           '<div style="background:#0f1219;color:#fff;border-radius:12px;padding:10px 12px;margin-top:10px;display:flex;align-items:center"><span style="flex:1;font-weight:900">الصافي التقديري (ما لنا − ما علينا)' + (C.stockReady ? '' : ' · غير مكتمل') + '</span><b dir="ltr" style="font-size:18px">' + fmt(P.net) + '$</b></div>' +
           (P.lists.suppliers.length ? '<div style="font-weight:900;margin:12px 0 4px">🏭 الدفعات المترتّبة للمورّدين</div><div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:4px 12px">' + P.lists.suppliers.map(function (x) { return line(esc(x.inv) + ' · ' + esc(x.supplier), x.amount, '#b91c1c', x.due ? '📅 ' + x.due : ''); }).join('') + '</div>' : '') +
           (P.lists.costs.length ? '<div style="font-weight:900;margin:12px 0 4px">🛃 شحن وجمارك لسّا عليها</div><div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:4px 12px">' + P.lists.costs.map(function (x) { return line(esc(x.inv), x.amount, '#b91c1c'); }).join('') + '</div>' : '');
@@ -257,6 +274,7 @@
       if (t.closest('[data-bk-csv]')) { var b = new Blob([csv(journal(ctx(), yearRange(st.year)))], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'السجل_المالي_' + st.year + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); return; }
       if (t.closest('[data-bk-close]')) {
         if (!X || !X.stockReady) { if (typeof g.toast === 'function') g.toast('الإقفال متوقف: بيانات المخزون غير مكتملة', 'err'); return; }
+        if (position(ctx()).financingError) { if (typeof g.toast === 'function') g.toast('الإقفال متوقف: الودائع ما تحمّلت — حدّث الصفحة', 'err'); return; }
         var ok = g.GMTAsk && GMTAsk.confirm ? await GMTAsk.confirm('تقفل سنة ' + st.year + ' وتحفظ أرقامها كمدوّر للسنة الجديدة؟', { title: '🔒 إقفال السنة' }) : g.confirm('إقفال السنة؟');
         if (!ok) return;
         try {

@@ -89,6 +89,7 @@
        (بتنعمل من القاعدة: نفس الحقول اللي بيعرضها المتجر بس) ⇐ الزبون الجديد بيشوف الباقة ومكوّناتها حتى لو القاعدة واقفة */
     try { all = await fetchAll({ active: true }); }
     catch (e) { snap = await loadSnap(); if (!snap) throw e; all = snap.offers || []; }
+    forStore.snapAt = snap ? (Date.parse(snap.made || '') || 1) : 0;   /* (STO-F63) >0 ⇒ هالقائمة من النسخة الاحتياطية مو من القاعدة */
     var rows = all.filter(function (o) { return targetsOf(o).store && !(o.ends_at && o.ends_at < now); });
     /* (seq 515) «يضغط على عرض المنتجات وياخذها لصفحة كل منتج» ⇒ رابط كلّ مكوّن في المتجر (store_url «#product=») */
     var sid = {}, inv = {};

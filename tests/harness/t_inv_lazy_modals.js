@@ -32,5 +32,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const before = await pg.evaluate(() => columns.length);
   await pg.evaluate(() => { document.getElementById('col-display-name').value = 'عمود اختبار كسول'; return saveColumn(); }); await sleep(1500);
   ok(await pg.evaluate(b => columns.length === b + 1 && columns.some(c => c.displayName === 'عمود اختبار كسول') && document.getElementById('add-column-modal').style.display === 'none', before), 'حفظ عمود جديد يشتغل (يُضاف + تُغلق النافذة)');
+  // ③ الملصق المدمج (QR + باركود)
+  ok(!/async function generateCombinedLabelPDF/.test(inv) && /function generateCombinedLabelPDF\(/.test(inv) && /invcombinedlabel:/.test(fs.readFileSync('gmt-lazylib.js', 'utf8')), 'الملصق المدمج: الجسم خرج من الصفحة + stub + مسجَّل');
+  ok(/function loadLibAsync/.test(inv), 'loadLibAsync بقيت بالصفحة (يستعملها غيره)');
+  ok(await pg.evaluate(() => !window.GMTInvCombinedLabel && !document.querySelector('script[src*="inv-combinedlabel"]')), 'الملصق المدمج: غير محمَّل عند الإقلاع');
+  await pg.evaluate(() => openCombinedLabelModal('full')); await sleep(1500);
+  ok(await pg.evaluate(() => !!window.GMTInvCombinedLabel && document.getElementById('combined-label-modal').style.display !== 'none'), 'الملصق المدمج: حُمِّل عند الفتح والنافذة ظهرت');
+  ok(await pg.evaluate(() => !String(setCLQty).includes('_invLazyStub') && !String(generateCombinedLabelPDF).includes('_invLazyStub') && !String(onCLProductChange).includes('_invLazyStub')), 'الملصق المدمج: الأسماء العامّة صارت الفعليّة');
+  await pg.evaluate(() => setCLQty(5)); ok(await pg.evaluate(() => document.getElementById('cl-qty').value) === '5', 'setCLQty(5) يضبط الكمّية');
   console.log(`\nنجح ${pass} · فشل ${fails}`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

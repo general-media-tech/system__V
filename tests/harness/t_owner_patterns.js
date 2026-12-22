@@ -341,4 +341,20 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
     try { dec.decode(fs.readFileSync(path.join(ROOT, f))); } catch (_) { if (fs.existsSync(path.join(ROOT, f))) badF.push(f); } }
   ok(badF.length === 0, 'P67: ملفّات بـUTF-8 غير صالح (إيموجي surrogate؟): ' + badF.slice(0, 4).join(' · ')); }
 
+/* ── P68 (٢٢ ك١ · t_all_buttons): كلّ عنصر بـpages ببطاقات «شو الجديد» = اسم صفحة واحدة موجودة (بلا فاصلة) — كان ٢٢ بطاقة بـ'a.html,b.html' كعنصر واحد ⇒ رابط مكسور */
+{ const wn = fs.readFileSync(path.join(ROOT, 'gmt-whatsnew.js'), 'utf8'); const bad = [];
+  for (const m of wn.matchAll(/pages:\s*\[([^\]]*)\]/g)) for (const x of m[1].matchAll(/'([^']*)'|"([^"]*)"/g)) { const v = x[1] || x[2] || '';
+    if (/,/.test(v) || !/\.html$/.test(v) || !fs.existsSync(path.join(ROOT, v))) bad.push(v.slice(0, 40)); }
+  ok(bad.length === 0, 'P68: عناصر pages ببطاقات «شو الجديد» لازم صفحة واحدة موجودة: ' + bad.slice(0, 3).join(' · ')); }
+
+/* ── P69 (٢٢ ك١ · PUR-F50): صفحة فيها GMTModal.open لازم تحمّل gmt-modal.js بوسم بالرأس — بلاه الروابط اللي بتفتح نافذة لحالها (?audit=1) كانت تسبق التحميل وتفشل بصمت */
+{ const cp = require('child_process'); const bad = cp.execSync('git -c core.quotepath=off ls-files "*.html"', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(f => f && !/^(tests|docs)\//.test(f) && fs.existsSync(path.join(ROOT, f)))
+    .filter(f => { const t = fs.readFileSync(path.join(ROOT, f), 'utf8'); return /GMTModal\.open\(/.test(t) && !/<script src="gmt-modal\.js/.test(t); });
+  ok(bad.length === 0, 'P69: صفحات بتستعمل GMTModal بلا وسم gmt-modal.js: ' + bad.join(' · ')); }
+
+/* ── P70 (٢٢ ك١ · SH-F21): onclick بالنصّ ما بيشوف متغيّر محلّي ⇒ `onclick="_gmtM_….close()"` = زرّ إغلاق ميّت (٤ نوافذ منها إغلاق اليوم) — استعمل GMTModal.of(this).close() */
+{ const cp = require('child_process'); const bad = cp.execSync('git -c core.quotepath=off ls-files "*.html" "*.js"', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(f => f && !/^(tests|docs|tools|lib)\//.test(f) && fs.existsSync(path.join(ROOT, f)))
+    .filter(f => /\son[a-z]+=\\?["'][^"'\n]*_gmtM_\w+\./.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+  ok(bad.length === 0, 'P70: onclick بينادي متغيّر نافذة محلّي (زرّ ميّت): ' + bad.join(' · ')); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

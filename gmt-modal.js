@@ -24,6 +24,13 @@
     var s = doc.createElement('style'); s.id = STYLE_ID;
     s.textContent =
       'body.gmt-modal-open{overflow:hidden}' +
+      /* (PUR-F48 · 22 ك1) رسائل الصفحات وشاشة «جارٍ…» طبقتها 90–9999 ⇒ كانت تطلع **ورا** النافذة (99000) وما بتنشاف. طول ما في نافذة مفتوحة ⇒ فوقها */
+      /* (PUR-F48) .gmt-modal-bg مستعمل بلوحة نقطة البيع (شاشة «جارٍ…») و«فحص صحّة القاعدة» وما كان إله تعريف بأيّ مكان ⇒ كان ينكتب أسفل الصفحة */
+      '.gmt-modal-bg{position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.6);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl}' +
+      '.gmt-modal-bg>.gmt-card,.gmt-modal-bg>.gmt-modal{background:#fff;color:#0f172a;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.3);max-height:calc(100vh - 24px);overflow:auto}' +
+      '.gmt-modal-bg>.gmt-card{padding:18px 20px}.gmt-modal-bg>.gmt-modal{width:100%}' +
+      'body.gmt-modal-open :is(#toast-box,#toast-wrap,#toast-container,#admin-toast,#toast){z-index:2147481000!important}' +
+      'body.gmt-modal-open :is(#loading-overlay,.gmt-modal-bg[style*="9800"]){z-index:99900!important}' +
       '.gmt-modal-ov{position:fixed;inset:0;z-index:99000;background:rgba(15,18,25,.6);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;font-family:inherit}' +
       '.gmt-modal-box{background:#fff;color:#0f172a;border-radius:16px;width:100%;display:flex;flex-direction:column;max-height:calc(100dvh - 24px);max-height:calc(100vh - 24px);overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35)}' +
       '@supports (height:100dvh){.gmt-modal-box{max-height:calc(100dvh - 24px)}}' +
@@ -56,7 +63,32 @@
     } else put(host, f);
   }
   function top() { return stack[stack.length - 1] || null; }
-  function sync() { try { doc.body.classList.toggle('gmt-modal-open', stack.length > 0); } catch (_) {} }
+  function sync() { try { doc.body.classList.toggle('gmt-modal-open', stack.length > 0); } catch (_) {} if (stack.length) watch(); else unwatch(); }
+
+  /* (SH-D04 · 22 ك1) «آخر نافذة انفتحت = فوق»: نوافذ الصفحات القديمة طبقتها 130–9700 ⇒ لو انفتحت **من جوّا** GMTModal (99000) كانت تطلع وراها.
+     طول ما في GMTModal مفتوحة منراقب: نافذة ([data-gmt-modal] أو .modal-overlay) ظهرت بعدها ⇒ طبقتها فوق، وGMTModal تالية فوقها كمان.
+     اللي كانت مفتوحة قبل (تحتها) ما بتنلمس · عند إغلاق الكلّ أو إخفاء النافذة بترجع طبقتها الأصلية · GMTAsk والرسائل أعلى دايماً. */
+  var SEL = '[data-gmt-modal],.modal-overlay', BASE = 99000, zTop = BASE, raised = [], under = [], mo = null;
+  function shown(el) { var c = g.getComputedStyle(el); return c.display !== 'none' && c.visibility !== 'hidden' && c.position === 'fixed'; }
+  function isRaised(el) { return raised.some(function (r) { return r.el === el; }); }
+  function lower(r) { if (r.v) r.el.style.setProperty('z-index', r.v, r.p); else r.el.style.removeProperty('z-index'); }
+  function check(el) {
+    if (!el || el.nodeType !== 1 || !el.matches(SEL) || el.classList.contains('gmt-modal-ov')) return;
+    if (!shown(el)) { under = under.filter(function (x) { return x !== el; }); raised = raised.filter(function (r) { if (r.el !== el) return true; lower(r); return false; }); return; }
+    if (under.indexOf(el) >= 0 || isRaised(el) || (parseInt(g.getComputedStyle(el).zIndex, 10) || 0) > zTop || zTop > BASE + 700) return;
+    raised.push({ el: el, v: el.style.getPropertyValue('z-index'), p: el.style.getPropertyPriority('z-index') });
+    el.style.setProperty('z-index', String(++zTop), 'important');
+  }
+  function beforeOpen(ov) {   /* اللي ظاهر هلّق بيضلّ تحت النافذة الجديدة */
+    try { [].forEach.call(doc.querySelectorAll(SEL), function (el) { if (!el.classList.contains('gmt-modal-ov') && !isRaised(el) && under.indexOf(el) < 0 && shown(el)) under.push(el); }); } catch (_) {}
+    if (zTop > BASE) ov.style.zIndex = String(++zTop);
+  }
+  function watch() {
+    if (mo || !g.MutationObserver) return;
+    mo = new g.MutationObserver(function (ms) { try { ms.forEach(function (x) { if (x.type === 'childList') [].forEach.call(x.addedNodes, check); else check(x.target); }); } catch (_) {} });
+    mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+  }
+  function unwatch() { if (mo) { mo.disconnect(); mo = null; } raised.forEach(lower); raised = []; under = []; zTop = BASE; }
 
   function open(o) {
     o = o || {}; css();
@@ -84,16 +116,22 @@
     m.setFooter = function (f) { putFooter(foot, f, m); };
     /* رجوع/Esc: onBack أوّلاً (نافذة بخطوات) وإلا إغلاق — dismissible:false ⇒ لا Esc ولا خلفية ولا رجوع */
     function back(reason) {
-      if (typeof o.onBack === 'function') { var r; try { r = o.onBack(m); } catch (_) {} if (r !== false) return; }
+      if (typeof o.onBack === 'function' && !m._asked) { var r; try { r = o.onBack(m); } catch (_) {} if (r !== false) return; }
+      m._asked = false;
       if (o.dismissible !== false) m.close(reason);
     }
-    ov._gmtClose = function () { back('back'); };
+    /* (SH-F21) زرّ رجوع الهاتف بيبعت 'back' (gmt-back.js) ⇒ dismissible:false بترفض · النداء من الكود (بعد الحفظ · استبدال نافذة قديمة) ⇒ بيسكّر فعلاً —
+       كان يرفض الاتنين فتضلّ «إغلاق اليوم» مفتوحة بعد التأكيد والنوافذ تتكدّس فوق بعضها */
+    ov._gmtClose = function (why) { if (o.dismissible === false && why !== 'back') m.close('api'); else back('back'); };
+    ov.__gmtM = m;
+    /* رجوع الهاتف بنافذة فيها خطوات: true ⇒ ضلّت مفتوحة وgmt-back بيرجّع خطوة التاريخ (بلاها الرجوع التاني كان يطلّع من الصفحة) */
+    ov._gmtBack = function () { if (typeof o.onBack !== 'function') return false; var r; try { r = o.onBack(m); } catch (_) {} if (r !== false) return true; m._asked = true; return false; };
     x.addEventListener('click', function () { m.close('x'); });
     ov.addEventListener('mousedown', function (e) { if (e.target === ov) ov.__down = true; else ov.__down = false; });
     ov.addEventListener('click', function (e) { if (e.target === ov && ov.__down) back('backdrop'); });
     ov.addEventListener('keydown', function (e) { if (e.key === 'Escape' && top() === m) { e.stopPropagation(); back('esc'); } });
     putFooter(foot, o.footer, m);
-    m._prev = doc.activeElement; stack.push(m); doc.body.appendChild(ov); sync();
+    m._prev = doc.activeElement; beforeOpen(ov); stack.push(m); doc.body.appendChild(ov); sync();
     setTimeout(function () {
       try { var f = body.querySelector('[autofocus],input:not([type=hidden]),textarea,select') || foot.querySelector('.primary') || x; if (f && f.focus) f.focus(); } catch (_) {}
     }, 30);
@@ -104,5 +142,8 @@
     closeAll: function () { stack.slice().reverse().forEach(function (m) { m.close('all'); }); },
     count: function () { return stack.length; },
     top: top,
+    /* (SH-F21) النافذة اللي فيها العنصر — لأزرار onclick بالنصّ: `onclick="GMTModal.of(this).close()"`. متغيّر محلّي (_gmtM_…) بـonclick ما بينشاف ⇒ زرّ ميّت */
+    of: function (el) { var o = el && el.closest && el.closest('.gmt-modal-ov'); return (o && o.__gmtM) || { close: function () {} }; },
   };
+  try { css(); } catch (_) {}   /* (PUR-F48) الطبقات و.gmt-modal-bg لازم يكونوا جاهزين قبل أوّل نافذة */
 })(typeof window !== 'undefined' ? window : this);

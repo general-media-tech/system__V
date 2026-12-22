@@ -734,9 +734,7 @@
       html += '</tbody>' + (tot ? '<tfoot><tr><td colspan="6"><b>المجموع</b></td><td class="c"><b>' + tot.toFixed(2) + '</b></td></tr></tfoot>' : '') + '</table>';
     });
     html += '</body></html>'; g.__lastBuyPlanPrint = html;
-    var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px'; document.body.appendChild(f);
-    f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
-    g.GMTPrintWhenReady(f.contentWindow, function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (_) {} setTimeout(function () { f.remove(); }, 60000); });   /* (PRT-F01) */
+    g.GMTPrintOpen(html, { frame: true });   /* (PRT-D01d) */
   }
   function copyText(items) {
     var pl = planOf(S.cur), t = pl.name + ' — ' + new Date().toISOString().slice(0, 10) + '\n';

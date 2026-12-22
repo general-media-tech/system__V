@@ -552,10 +552,13 @@
   /* يرجع اسم الشركة إن ذُكرت في النص، وإلا '' */
   function companyInText(text) {
     var hay = ' ' + norm(text) + ' ';
+    var words = ' ' + hay.replace(/[^0-9a-z\u0621-\u064a]+/g, ' ') + ' ';
     var best = '', bestLen = 0;
     Object.keys(COMPANY_ALIASES).forEach(function (co) {
       COMPANY_ALIASES[co].forEach(function (a) {
         var n = norm(a);
+        /* (المالك 22 ك١ «اسم شركة الشحن ما عم ينكتب») «سات» ٣ أحرف ⇒ كانت ما بتنعرف أبداً. الاسم القصير لازم يكون كلمة لحالها («ساتر» مو سات) */
+        if (n.length < 4) { if (n.length > bestLen && (words.indexOf(' ' + n + ' ') !== -1 || words.indexOf(' ال' + n + ' ') !== -1)) { best = co; bestLen = n.length; } return; }
         if (n.length >= 4 && hay.indexOf(n) !== -1 && n.length > bestLen) { best = co; bestLen = n.length; }
       });
     });

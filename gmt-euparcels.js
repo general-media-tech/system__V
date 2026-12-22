@@ -170,6 +170,10 @@
   /* (B1541 · المالك B1541 «الادمن بس بيحقله») الاستلام = للأدمن بس */
   function isAdm() { try { return !!(g.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()); } catch (_) { return false; } }
   function toast(m, k) { if (typeof g.toast === 'function') g.toast(m, k); }
+  /* (SH-F10) السجلّ بيقول شو تغيّر بالقطعة: الخانة · قبل · بعد */
+  var EF_AR = { title: 'الاسم', status: 'الحالة', tracking: 'رقم التتبّع', carrier: 'شركة الشحن', source: 'المصدر', seller: 'البائع', item_url: 'رابط القطعة', track_url: 'رابط التتبّع', status_note: 'ملاحظة الحالة', recipient_zip: 'الرمز البريدي', eur_price: 'السعر €', eur_protection: 'الحماية €', eur_shipping: 'الشحن €', eur_discount: 'الخصم €', invoice_id: 'الفاتورة', bought_at: 'تاريخ الشراء', note: 'الملاحظة', cancel_reason: 'سبب الإلغاء' };
+  function stName(k) { return (STATUS[k] || [k || ''])[0]; }
+  function efText(ch, o) { return Object.keys(ch).filter(function (k) { return EF_AR[k]; }).map(function (k) { var x = o ? o[k] : null; return EF_AR[k] + ': ' + (x == null || x === '' ? '—' : k === 'status' ? stName(x) : k === 'carrier' ? (CARRIERS[x] || x) : k === 'source' ? (SOURCES[x] || x) : String(x).slice(0, 80)); }).join(' · '); }
   function audit(a) { try { g.GMTAudit && GMTAudit.log(a); } catch (_) {} }
   function byNewest(a, b) { return String(b.created_at || '') < String(a.created_at || '') ? -1 : String(b.created_at || '') > String(a.created_at || '') ? 1 : 0; }
 
@@ -765,7 +769,7 @@
       /* (B1541) مشروط على الحالة اللي شايفها — إذا البوت غيّرها بالأثناء ما منكتب فوقها */
       var r = await req('PATCH', 'gmt_eu_parcels?id=eq.' + encodeURIComponent(s.id) + '&status=eq.' + encodeURIComponent(s.status), patch);
       if (!r || !r.length) { toast('الحالة انتغيّرت من مكان تاني (البوت أو جهاز تاني) — حدّثتلك القائمة، جرّب مرّة تانية', 'err'); await loadAll(); return false; }
-      audit({ action: 'eu_parcel_status', entity: 'gmt_eu_parcels', entityId: String(s.id), entityName: s.title, newValue: s.status + ' → ' + k });
+      audit({ action: 'eu_parcel_status', entity: 'gmt_eu_parcels', entityId: String(s.id), entityName: s.title, field: 'الحالة', oldValue: stName(s.status), newValue: stName(k) + (patch.cancel_reason ? ' — ' + patch.cancel_reason : '') });
       return r;
     }
     w.addEventListener('click', async function (e) {
@@ -787,7 +791,7 @@
         try {
           var rr = await req('PATCH', 'gmt_eu_parcels?id=eq.' + encodeURIComponent(ps.id), pt);
           if (!rr || !rr.length) { toast('ما انحفظ الرقم — جرّب مرّة تانية', 'err'); return; }
-          audit({ action: 'eu_parcel_tracking', entity: 'gmt_eu_parcels', entityId: String(ps.id), entityName: ps.title, field: 'رقم التتبّع', newValue: tv });
+          audit({ action: 'eu_parcel_tracking', entity: 'gmt_eu_parcels', entityId: String(ps.id), entityName: ps.title, field: 'رقم التتبّع', oldValue: ps.tracking || '', newValue: tv });
           await loadAll(); paintList(); toast('✅ انحفظ رقم التتبّع' + (pt.carrier ? ' · الشركة: ' + (CARRIERS[pt.carrier] || pt.carrier) : '') + (carrierWarning(tv, pt.carrier || ps.carrier, [ps.title, ps.note, ps.status_note].join(' ')) ? ' — ⚠️ رقم ١٤ خانة ممكن يكون Hermes أو DPD: تأكّد من الشركة (✏️ تعديل)' : ''), 'ok');
         } catch (err) { toast('تعذّر الحفظ: ' + emsg(err), 'err'); }
         return;
@@ -859,19 +863,21 @@
         var d2 = v.status !== 'cancelled' ? dupTrack(v.tracking, isNew ? null : st.edit) : null; if (d2) { toast(dupMsg(d2), 'err'); return; }
         if (v.status === 'cancelled' && (!cur || cur.status !== 'cancelled')) { var why = await ask('سبب إلغاء القطعة؟ (ما بتنحذف — بتضلّ بالسجلّ)'); if (!why || !String(why).trim()) { toast('لازم تكتب سبب الإلغاء', 'err'); return; } v.cancel_reason = String(why).trim(); }
         try {
-          var r;
+          var r, ch = {};
           if (v.status === 'arrived' && (!cur || cur.status !== 'arrived') && !isAdm()) { toast('تأكيد «وصلتني» للأدمن بس', 'err'); return; }
           if (isNew) { v.updated_at = new Date().toISOString(); v.created_by = who() || null; v.updated_by = v.created_by; r = await req('POST', 'gmt_eu_parcels', v); }
           else {
             /* (B1541) بنبعت اللي تغيّر بس، ومشروط على آخر تعديل شفناه — ما منمسح حالة غيّرها البوت بالأثناء */
-            var ch = {}; Object.keys(v).forEach(function (k) { var a0 = cur ? cur[k] : undefined, b0 = v[k]; if (/^eur_/.test(k)) { if (num(a0) !== num(b0)) ch[k] = b0; } else if (String(a0 == null ? '' : a0) !== String(b0 == null ? '' : b0)) ch[k] = b0; });
+            Object.keys(v).forEach(function (k) { var a0 = cur ? cur[k] : undefined, b0 = v[k]; if (/^eur_/.test(k)) { if (num(a0) !== num(b0)) ch[k] = b0; } else if (String(a0 == null ? '' : a0) !== String(b0 == null ? '' : b0)) ch[k] = b0; });
             if (!Object.keys(ch).length) { st.edit = null; paint(); toast('ما في تغيير', 'ok'); return; }
             ch.updated_at = new Date().toISOString(); ch.updated_by = who() || null;
             r = await req('PATCH', 'gmt_eu_parcels?id=eq.' + encodeURIComponent(st.edit) + (cur && cur.updated_at ? '&updated_at=eq.' + encodeURIComponent(cur.updated_at) : ''), ch);
             if (!r || !r.length) { await loadAll(); toast('القطعة انعدّلت من مكان تاني (البوت أو جهاز تاني) بالأثناء — فتحتلك آخر نسخة، عيد تعديلك', 'err'); paint(); return; }
           }
           var row = r && r[0];
-          audit({ action: isNew ? 'eu_parcel_add' : (cur && cur.status !== v.status ? 'eu_parcel_status' : 'eu_parcel_edit'), entity: 'gmt_eu_parcels', entityId: String(row ? row.id : st.edit), entityName: v.title, newValue: v.tracking + ' · ' + eurTotal(v) + '€ · ' + v.status });
+          audit({ action: isNew ? 'eu_parcel_add' : (cur && cur.status !== v.status ? 'eu_parcel_status' : 'eu_parcel_edit'), entity: 'gmt_eu_parcels', entityId: String(row ? row.id : st.edit), entityName: v.title,
+            field: isNew ? '' : Object.keys(ch).filter(function (k) { return EF_AR[k]; }).map(function (k) { return EF_AR[k]; }).join('، '),
+            oldValue: isNew ? '' : efText(ch, cur), newValue: isNew ? (v.tracking ? v.tracking + ' · ' : '') + eurTotal(v) + '€ · ' + stName(v.status) : efText(ch, v) });
           await loadAll(); st.edit = null; paint(); toast('انحفظت ✅', 'ok');
         } catch (err) { toast('تعذّر الحفظ: ' + emsg(err), 'err'); }
       }

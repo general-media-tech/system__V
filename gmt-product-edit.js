@@ -541,10 +541,10 @@
       paintImgs();
       if (op) wireUnopt(sp, op);
       if ($('[data-pe-unlink]')) $('[data-pe-unlink]').onclick = async function () {
-        var ask = global.GMTAsk && GMTAsk.confirm ? GMTAsk.confirm('يُفكّ ربط «' + (p.name || '') + '» بمنتج المتجر «' + (sp.name || '') + '».\nيبقى المنتجان كما هما (الاسم والسعر والصور والمواصفات) — فقط لا يعودان مربوطين، ويعود كلٌّ منهما «غير مربوط» في الجسر والمتشابهات.', { title: '🔓 فكّ الارتباط', okText: 'فكّ الارتباط', cancelText: 'تراجع' }) : Promise.resolve(true);
+        var ask = global.GMTUndoCore && GMTUndoCore.offer ? Promise.resolve(true) : global.GMTAsk && GMTAsk.confirm ? GMTAsk.confirm('يُفكّ ربط «' + (p.name || '') + '» بمنتج المتجر «' + (sp.name || '') + '».\nيبقى المنتجان كما هما (الاسم والسعر والصور والمواصفات) — فقط لا يعودان مربوطين، ويعود كلٌّ منهما «غير مربوط» في الجسر والمتشابهات.', { title: '🔓 فكّ الارتباط', okText: 'فكّ الارتباط', cancelText: 'تراجع' }) : Promise.resolve(true);
         if (!(await ask)) return;
-        var b = this, bc = String(p.barcode || '').trim(); b.disabled = true;
-        try { await unlinkStore(sp.id, bc); say('✅ فُكّ الارتباط — المنتجان مستقلّان الآن'); loadStore(); if (ctx.onSaved) try { ctx.onSaved(p, { inv: { store_url: null }, unlink: sp.id }); } catch (_) {} }
+        var b = this, bc = String(p.barcode || '').trim(), url0 = p.store_url; b.disabled = true;
+        try { var was = await unlinkStore(sp.id, bc); offerRelink(url0, function (arr) { return relinkRows(arr, was); }); say('✅ فُكّ الارتباط — المنتجان مستقلّان الآن'); loadStore(); if (ctx.onSaved) try { ctx.onSaved(p, { inv: { store_url: null }, unlink: sp.id }); } catch (_) {} }
         catch (er) { b.disabled = false; say('❌ لم يُفكّ: ' + (er && er.message || er), true); }
       };
       $('[data-pe-addimg]').onclick = function () { var i = $('[data-pe-newimg]'), u = realImg(i.value); if (isHttp(u) && S.imgs.indexOf(u) === -1) { i.value = ''; addFromLink(u); } };
@@ -714,17 +714,27 @@
     }
     function wireUnopt(sp, op) {
       $('[data-pe-unopt]').onclick = async function () {
-        var ask = global.GMTAsk && GMTAsk.confirm ? GMTAsk.confirm('يُفكّ ربط «' + (p.name || '') + '» بالخيار «' + (op.v.name || '') + '» في «' + (sp.name || '') + '».\nيبقى الخيار ظاهراً في المتجر (بلا ربط) ويبقى منتج الجرد كما هو.', { title: '🔓 أخرجه من الخيار', okText: 'فكّ الربط', cancelText: 'تراجع' }) : Promise.resolve(true);
+        var ask = global.GMTUndoCore && GMTUndoCore.offer ? Promise.resolve(true) : global.GMTAsk && GMTAsk.confirm ? GMTAsk.confirm('يُفكّ ربط «' + (p.name || '') + '» بالخيار «' + (op.v.name || '') + '» في «' + (sp.name || '') + '».\nيبقى الخيار ظاهراً في المتجر (بلا ربط) ويبقى منتج الجرد كما هو.', { title: '🔓 أخرجه من الخيار', okText: 'فكّ الربط', cancelText: 'تراجع' }) : Promise.resolve(true);
         if (!(await ask)) return;
-        var b = this; b.disabled = true;
+        var b = this, url0 = p.store_url, was = null; b.disabled = true;
         try {
           await storeWrite(function (arr) {
             var t = arr.filter(function (x) { return x && String(x.id) === String(sp.id); })[0], o2 = t && GMTSpecs._optOf(t, p); if (!o2) return null;
+            was = { oi: o2.oi, vi: o2.vi, name: o2.v.name, inv_id: o2.v.inv_id, barcode: o2.v.barcode };
             var c = Object.assign({}, o2.v); delete c.inv_id; if (p.barcode && String(c.barcode || '').trim() === String(p.barcode).trim()) delete c.barcode;
             return arr.map(function (x) { return x !== t ? x : Object.assign({}, x, { options: x.options.map(function (o, oi) { return oi !== o2.oi ? o : Object.assign({}, o, { values: o.values.map(function (w, wi) { return wi === o2.vi ? c : w; }) }); }) }); });
           });
           var r = await ctx.saveInv({ store_url: null }); if (r && r.error) throw new Error('الجرد: ' + r.error);
           p.store_url = ''; say('✅ فُكّ الربط — الخيار باقٍ في المتجر بلا ربط'); loadStore();
+          if (was) offerRelink(url0, function (arr) {
+            var hit = false, out = arr.map(function (x) {
+              var ov = x && String(x.id) === String(sp.id) && x.options && x.options[was.oi], v = ov && ov.values && ov.values[was.vi];
+              if (!v || v.name !== was.name || v.inv_id != null) return x; hit = true;
+              var c = Object.assign({}, v); if (was.inv_id != null) c.inv_id = was.inv_id; if (was.barcode && !c.barcode) c.barcode = was.barcode;
+              return Object.assign({}, x, { options: x.options.map(function (o, oi) { return oi !== was.oi ? o : Object.assign({}, o, { values: o.values.map(function (w, wi) { return wi === was.vi ? c : w; }) }); }) });
+            });
+            return hit ? out : null;
+          });
           if (ctx.onSaved) try { ctx.onSaved(p, { inv: { store_url: null }, unlink: sp.id }); } catch (_) {}
         } catch (er) { b.disabled = false; say('❌ لم يُفكّ: ' + (er && er.message || er), true); }
       };
@@ -732,11 +742,14 @@
     /* فكّ الارتباط في الجهتين: منتج المتجر يفقد inv_id (والباركود المنقول إليه عند الربط وحده، كي لا يُعاد ربطه بالباركود) ·
        ومنتج الجرد يفقد store_url — لا شيء آخر يُمسّ */
     async function unlinkStore(sid, bc) {
+      var was = [];
       await storeWrite(function (arr) {
+        was = [];
         return arr.map(function (x) {
           if (!x) return x;
           var mine = String(x.id) === String(sid) || (x.inv_id != null && String(x.inv_id) === String(p.id));
           if (!mine) return x;
+          was.push({ id: String(x.id), inv_id: x.inv_id, barcode: x.barcode });
           var o = Object.assign({}, x); if (o.inv_id != null && String(o.inv_id) === String(p.id)) o.inv_id = null;
           if (bc && String(o.barcode || '').trim() === bc) o.barcode = '';
           return o;
@@ -744,6 +757,28 @@
       });
       var r = await ctx.saveInv({ store_url: null }); if (r && r.error) throw new Error('الجرد: ' + r.error);
       p.store_url = '';
+      return was;
+    }
+    /* (SH-F08) «↶ تراجع» عن فكّ الربط: بيرجّع الربط نفسه وبس (inv_id · الباركود · الرابط) — وإذا انربط بشي تاني بالأثناء ما بيكتب فوقه */
+    function relinkRows(arr, was) {
+      var n = 0, bad = false, out = arr.map(function (x) {
+        var w = x && was.filter(function (z) { return z.id === String(x.id); })[0]; if (!w) return x; n++;
+        if (x.inv_id != null && String(x.inv_id) !== String(w.inv_id)) bad = true;
+        var o = Object.assign({}, x); if (w.inv_id !== undefined) o.inv_id = w.inv_id; if (!String(o.barcode || '').trim() && w.barcode) o.barcode = w.barcode; return o;
+      });
+      return n && !bad ? out : null;
+    }
+    function offerRelink(url0, restore) {
+      if (!(global.GMTUndoCore && GMTUndoCore.offer)) return;
+      GMTUndoCore.offer('product-link', { label: 'فُكّ ربط «' + (p.name || '') + '» بالمتجر', undo: async function () {
+        if (p.store_url) throw new Error('المنتج انربط من جديد بالأثناء — ما غيّرت شي');
+        var miss = false; await storeWrite(function (arr) { var o = restore(arr); miss = !o; return o; });
+        if (miss) throw new Error('منتج المتجر تغيّر ربطه بالأثناء — ما غيّرت شي');
+        var r = await ctx.saveInv({ store_url: url0 || null }); if (r && r.error) throw new Error('الجرد: ' + r.error);
+        p.store_url = url0 || '';
+        try { if ($('[data-pe-store]')) { say('↶ رجع الربط متل ما كان'); loadStore(); } } catch (_) {}
+        if (ctx.onSaved) try { ctx.onSaved(p, { inv: { store_url: url0 || null } }); } catch (_) {}
+      } });
     }
     /* (TASK-0247 · المالك seq 165) «الربط بالمتجر او الانشاء» — من هذه الصفحة نفسها (كان: «اربطه من الجسر») */
     function unlinked(sec, rec) {
