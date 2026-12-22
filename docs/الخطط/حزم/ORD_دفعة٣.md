@@ -64,6 +64,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 | ORD-D09g | الأوردرات | عيّنات سات/بابل الحقيقية منظّفة + توسيع اختبار المحلّلين | `tests/fixtures/carriers/*_real.html` (جديد) · `tests/fixtures/carriers/README.md` · `tests/harness/t_carrier_fixtures.js` | ص |
 
 ### ORD-D09g
+- منجز: ✅ ٢٢ ك١ (الجلسة A القديمة) — ٤ عيّنات حقيقية منظّفة · `t_carrier_fixtures` ٢٥ ✔ · «بابل / موجودة» لمّا يصير أوّل أوردر بابل
 - العنوان: عيّنات HTML حقيقية منظّفة لسات وبابل (بجانب المصطنعة) + تأكيدات المحلّلين عليها
 - كلام المالك: «ما عم يصير تزامن» (A1149) — الخطّة: «تفشل الصفحة إن تغيّر HTML الشركة»
 - الملفّات: `tests/fixtures/carriers/sat_real_found.html` (جديد) · `tests/fixtures/carriers/sat_real_notfound.html` (جديد) · `tests/fixtures/carriers/babel_real_found.html` (جديد) · `tests/fixtures/carriers/babel_real_notfound.html` (جديد) · `tests/fixtures/carriers/README.md` · `tests/harness/t_carrier_fixtures.js`

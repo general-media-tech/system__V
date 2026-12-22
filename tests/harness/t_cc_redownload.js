@@ -1,5 +1,6 @@
 /* (seq B1689 «لما عم نزل الملف ما فيني ارجع انزله مره ثانيه … ممكن اضيع النسخه») — بمتصفّح حقيقي:
    نزّل خطّة ⇐ بيطلع «⬇️ نزّل نفس الملف مرّة تانية» ⇐ بينزل نفس الملف بالضبط (نفس الحجم والاسم) · وبعد مسح نسخة الجهاز ⇐ بينبني بنفس رقم الحزمة */
+process.env.LC_ALL = 'C.UTF-8';   // بلا هيك كروميوم بيسمّي الملف العربي «download»
 const H = require('./h.js'), fs = require('fs'), os = require('os'), path = require('path');
 let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); c ? pass++ : fails++; };
 (async () => {
@@ -14,6 +15,7 @@ let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const [d2] = await Promise.all([pg.waitForEvent('download', { timeout: 30000 }), pg.click(sel + ' [data-sredl]')]);
   const f2 = path.join(TD, '2.zip'); await d2.saveAs(f2); await pg.waitForTimeout(2500);
   ok(d2.suggestedFilename() === d1.suggestedFilename() && fs.readFileSync(f1).equals(fs.readFileSync(f2)), 'نزل نفس الملف بالضبط (' + d1.suggestedFilename() + ')');
+  ok(/^حزمة_[\u0621-\u064A].*_\d{4}_\d{4}-\d{2}-\d{2}\.zip$/.test(d1.suggestedFilename()), 'اسم الملف بالعربي مع اسم الخطّة (seq 2297): ' + d1.suggestedFilename());
   await pg.evaluate(() => new Promise(ok => { const r = indexedDB.deleteDatabase('gmt_cc_zips'); r.onsuccess = r.onerror = r.onblocked = () => ok(); }));
   await pg.waitForTimeout(300);
   const [d3] = await Promise.all([pg.waitForEvent('download', { timeout: 40000 }), pg.click(sel + ' [data-sredl]')]);
@@ -22,6 +24,11 @@ let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(id(f3) === id(f1), 'بلا نسخة بالجهاز ⇐ انبنى بنفس رقم الحزمة (' + id(f3) + ')'); await pg.waitForTimeout(2500);
   ok(/3 مرّات/.test(await pg.textContent(sel + ' [data-sredl-was]')), 'بيعدّ كم مرّة نزلت: ' + (await pg.textContent(sel + ' [data-sredl-was]')));
   ok(await pg.evaluate(() => Object.values(JSON.parse(localStorage.getItem('cc_pkgs') || '{}')).length === 1), 'ما انعملت حزمة جديدة — نفس الحزمة');
+  /* (seq 2297) حزم 22/12 يلي ضاعت بترجع «جاهزة» مرّة وحدة — إلا حزمة الطباعة 0072، والأقدم ما بينلمس */
+  const rel = await pg.evaluate(() => { const O = JSON.parse(localStorage.getItem('cc_pkgs')), k = Object.keys(O)[0], b = O[k], mk = (n, dl) => { const i = 'GMT-PKG-0' + n; O[i] = Object.assign({}, b, { id: i, created: dl, downloaded: dl, deliveries: [], state: 'external' }); return i; };
+    const a = mk('973-P-CAT-x', '2026-12-22T09:10:00Z'), c = mk('072-P-PRT-x', '2026-12-22T08:55:00Z'), d = mk('974-P-LNS-x', '2026-12-18T08:55:00Z'); localStorage.setItem('cc_pkgs', JSON.stringify(O)); localStorage.removeItem('cc_lost_2297');
+    CCX.simple(document.querySelector('#ccs')); let P = JSON.parse(localStorage.getItem('cc_pkgs')); const r = [a, c, d].map(i => P[i].state); P[a].state = 'external'; localStorage.setItem('cc_pkgs', JSON.stringify(P)); CCX.simple(document.querySelector('#ccs')); return r.concat(JSON.parse(localStorage.getItem('cc_pkgs'))[a].state).join(); });
+  ok(rel === 'superseded,external,external,external', 'اللي ضاعت رجعت جاهزة · الطباعة 0072 والأقدم بقيوا · وما بتنعاد مرّة تانية (' + rel + ')');
   const je = errs.filter(e => !/Failed to load resource/.test(e)); ok(!je.length, 'بلا أخطاء JS: ' + JSON.stringify(je.slice(0, 3)));
   await browser.close();
   console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

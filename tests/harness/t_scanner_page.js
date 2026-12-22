@@ -25,7 +25,7 @@ const pgBtn = (pg, i, label) => pg.evaluate(([i, label]) => { const b = document
 (async () => {
   // صورٌ للاختبار (مُصطنعة): مستقيم · مائل على خشب · منحنٍ
   const gen = await H.open('orders.html', { w: 800, h: 800, wait: 1500, mobile: false });
-  await gen.pg.addScriptTag({ content: fs.readFileSync('/home/user/system__V/tests/harness/docscan_gen.js', 'utf8') });
+  await gen.pg.addScriptTag({ content: fs.readFileSync(__dirname + '/docscan_gen.js', 'utf8') });
   const specs = [{ bg: 'wood', quad: [[.18, .12], [.84, .16], [.80, .86], [.14, .82]] }, { bg: 'dark', curve: 0.035, quad: [[.15, .12], [.85, .12], [.85, .88], [.15, .88]] }];
   const files = [];
   for (let i = 0; i < specs.length; i++) {
@@ -157,6 +157,14 @@ const pgBtn = (pg, i, label) => pg.evaluate(([i, label]) => { const b = document
   ok(await pg.evaluate(() => !document.getElementById('sig-2').hidden && !document.getElementById('sig-rm').hidden), 'توقيعٌ موجود ⇒ يُفتح على وضعه مباشرةً');
   await pg.click('#sig-rm'); await sleep(400);
   ok(await pg.evaluate(() => !window.__scanner.pages[0].sig && !document.querySelector('#pages .pg .sg')), 'إزالة التوقيع');
+  /* (SH-F08) المسح فوري و«↶ تراجع» بيرجّع الصفحات بترتيبها — وبعد إعادة الفتح كمان */
+  const ids0 = await pg.evaluate(() => window.__scanner.pages.map(p => p.id).join());
+  await pg.click('#b-clear'); await sleep(300);
+  ok(await pg.evaluate(() => window.__scanner.pages.length) === 0, 'مسح الكلّ فوري بلا سؤال');
+  await pg.click('[data-gmt-undo-bar] [data-u]'); await sleep(1500);
+  ok(await pg.evaluate(() => window.__scanner.pages.map(p => p.id).join()) === ids0 && ids0.length > 0, '«↶ تراجع» رجّع الصفحات بترتيبها', ids0);
+  await pg.reload({ waitUntil: 'domcontentloaded' }); await sleep(3000);
+  ok(await pg.evaluate(() => window.__scanner.pages.map(p => p.id).join()) === ids0, 'والصفحات المرجَّعة محفوظة بعد إعادة الفتح');
   await pg.click('#b-clear'); await sleep(300);
   await pg.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /امسحها/.test(x.textContent) && x.offsetParent); if (b) b.click(); });
   await sleep(400); await pg.reload({ waitUntil: 'domcontentloaded' }); await sleep(3000);

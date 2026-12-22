@@ -56,7 +56,11 @@
     /* (A1821 · لقطة المالك: شريطين «تتوفّر نسخة جديدة» فوق بعض بالأوردرات) — حارس تاني بالنصّ مش بس بالـid:
        أيّ شريط سابق بنفس النصّ (نسخة سكربت تانية/قديمة بنفس الصفحة) ⇐ ما منعمل واحد جديد */
     try { if ([].some.call(document.querySelectorAll('body > div'), function (e) { return /تتوفّر نسخة جديدة من النظام/.test(e.textContent || '') && e.querySelector('button'); })) return; } catch (_) {}
-    if (inCycle()) { onUpdate(); return; }   /* (A1769) نفس دورة التحديث ⇐ بلا ضغطة تانية */
+    if (inCycle()) {
+      /* (SH-F22) فتحنا الصفحة بالقوّة بهالدورة ⇒ الباقي بصمت: إشارة تشغيل بلا شاشة ولا إعادة تحميل تانية (حماية من حلقة) */
+      try { if (Date.now() - (+sessionStorage.getItem('gmt_upd_forced') || 0) < 120000) { navigator.serviceWorker.getRegistration().then(function (r) { if (r && r.waiting) r.waiting.postMessage('skipWaiting'); }).catch(function () {}); return; } } catch (_) {}
+      onUpdate(); return;
+    }   /* (A1769) نفس دورة التحديث ⇐ بلا ضغطة تانية */
     try { window.dispatchEvent(new CustomEvent('gmt-update-available')); } catch (_) {}   /* (TASK-0032) صوت «نسخة جديدة» في gmt-sound.js */
     var b = document.createElement('div');
     b.id = 'gmt-pwa-bar';
@@ -338,6 +342,18 @@
         else if (ins.state === 'redundant') updStuck('install-failed');
       });
       if (!reg.waiting && !ins) { setTimeout(function () { reloadNow('no-worker'); }, 300); return; }
+      /* (SH-F22 · «التحديث علق») المتصفّح ما بيشغّل النسخة الجديدة طول ما في طلب معلّق عند القديمة (صورة/اتصال بطيء) ⇒ كانت الشاشة تستنّى ٤٠ث
+         وتقول «علق» والنسخة منزّلة وجاهزة. هلّق: جاهزة وناطرة ~٤ث ⇒ منفتح الصفحة لحالها (بيوقّف الطلبات المعلّقة فتشتغل الجديدة). مرّة وحدة بالدورة. */
+      var idle = 0;
+      (function force() {
+        if (reloaded) return;
+        navigator.serviceWorker.getRegistration().then(function (r) {
+          if (reloaded) return;
+          if (r && r.waiting) { kick(r.waiting); idle++; } else if (r && !r.installing) idle++; else idle = 0;
+          if (idle > 4) { try { sessionStorage.setItem('gmt_upd_forced', String(Date.now())); } catch (_) {} reloadNow('waiting-stalled'); return; }
+          setTimeout(force, 1000);
+        }).catch(function () { setTimeout(force, 1500); });
+      })();
     } else { setTimeout(function () { reloadNow('no-reg'); }, 300); }
   }
   try {

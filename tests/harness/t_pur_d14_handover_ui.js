@@ -56,7 +56,8 @@ function tinyPdf(text) {
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'T6: الماسح بموبايل ٣٩٠ بلا تمرير أفقي');
   const clickBtn = (re) => pg.evaluate((src) => { const b = [...document.querySelectorAll('.gds-top ~ * button')].find(x => new RegExp(src).test(x.textContent) && !x.disabled); if (b) b.click(); return !!b; }, re);
   await clickBtn('قصّ وتحسين'); await pg.waitForFunction(() => [...document.querySelectorAll('button')].some(b => /اعتماد/.test(b.textContent)), null, { timeout: 20000 }).catch(() => {});
-  await clickBtn('اعتماد'); await pg.waitForFunction(() => !document.querySelector('.gds-top'), null, { timeout: 15000 }).catch(() => {}); await sleep(6000);
+  await clickBtn('اعتماد'); await pg.waitForFunction(() => !document.querySelector('.gds-top'), null, { timeout: 15000 }).catch(() => {});
+  await pg.waitForFunction(() => /ما انقرأ|راجع|بإيدك|تعذّرت/.test((document.querySelector('[data-ho-msg]') || {}).innerText || ''), null, { timeout: 25000 }).catch(() => {});   /* قراءة الصورة مدّتها حسب الجهاز */
   ok(await pg.$('.gds-top') === null && await pg.$('[data-poship-handover]') !== null, 'T6: بعد الاعتماد النافذة باقية والماسح سكّر');
   ok(await pg.evaluate(() => /ما انقرأ|راجع|بإيدك|تعذّرت/.test((document.querySelector('[data-ho-msg]') || {}).innerText || '')), 'T6: صورة بلا باركود ⇒ «اكتب الرقم بإيدك» (بلا انهيار)');
   await pg.setInputFiles('[data-ho-file]', { name: 'bad.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not an image') });

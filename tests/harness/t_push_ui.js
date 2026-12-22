@@ -31,7 +31,7 @@ const STUB = (supported) => `
   const pf = calls.find(c => c.action === 'prefs');
   ok(pf && pf.prefs.price === false && pf.endpoint.indexOf('TEST') > 0 && pf.auth === 'A'.repeat(22), 'إطفاء «الأسعار» ⇒ prefs بإثبات الجهاز');
   // استقبال إشعار والصفحة مفتوحة
-  await o.pg.evaluate(() => { window.__ev = []; addEventListener('gmt-push', e => window.__ev.push(e.detail.k)); const h = window.__swl.find(x => x[0] === 'message'); h[1]({ data: { type: 'gmt-push', d: { t: '📦 فاتورة نقل واردة', b: 'TRF-1', k: 'transfer', u: 'pos.html?go=incoming' } } }); });
+  await o.pg.evaluate(() => { window.__ev = []; addEventListener('gmt-push', e => window.__ev.push(e.detail.k)); /* متل المتصفّح: الرسالة بتوصل لكلّ المستمعين (gmt-pwa.js بيسمع كمان وبينسجّل أوّل) */ window.__swl.filter(x => x[0] === 'message').forEach(h => h[1]({ data: { type: 'gmt-push', d: { t: '📦 فاتورة نقل واردة', b: 'TRF-1', k: 'transfer', u: 'pos.html?go=incoming' } } })); });
   await o.pg.waitForTimeout(400);
   const rx = await o.pg.evaluate(() => ({ ev: window.__ev, strip: (document.getElementById('gmt-push-strip') || {}).textContent || '', last: window.GMTSound && GMTSound.last() }));
   ok(rx.ev[0] === 'transfer' && /فاتورة نقل واردة/.test(rx.strip), 'الإشعار والصفحة مفتوحة ⇒ حدث gmt-push + شريط: ' + rx.strip);

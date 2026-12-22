@@ -33,6 +33,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const bv = (D.gmt_product_basis || []).filter(x => String(x.product_id) === String(B.id));
   ok(bv.length === 1 && bv[0].voided === true && !!bv[0].voided_at, '② «↩ فكّ» ⇐ ملغى بالسجلّ (مو محذوف)');
   ok(await pg.evaluate(id => !!document.querySelector('[data-sp-nblink="' + id + '"]'), String(B.id)), '② ورجع لقائمة «بلا أساس»');
+  // (SH-F08) «↶ تراجع» بيلغي الإلغاء — وبعدها منفكّه من جديد لنكمّل
+  await pg.click('[data-gmt-undo-bar] [data-u]'); await sleep(900);
+  D = await H.call('/__dump', undefined, 'GET'); const bu = (D.gmt_product_basis || []).filter(x => String(x.product_id) === String(B.id));
+  ok(bu.length === 1 && bu[0].voided === false && !bu[0].voided_at && await pg.evaluate(() => !!document.querySelector('[data-sp-nbun]')), '② «↶ تراجع» رجّع الربط بالقاعدة والقائمة');
   // ③ بفاتورة موجودة
   await answers([{ sup: key, how: 'inv' }, { inv: '991' }]);
   await pg.evaluate(id => document.querySelector('[data-sp-nblink="' + id + '"]').click(), String(C.id)); await sleep(1800);

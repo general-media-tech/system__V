@@ -219,9 +219,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-core.js?v=20261214a122"></script>
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-ledger.js?v=20261215b342"></script>
-  <script src="gmt-modal.js?v=20261217b212"></script> <!-- (SH-D04f/g/h) -->
+  <script src="gmt-modal.js?v=20261222b351"></script> <!-- (SH-D04f/g/h) -->
   <script src="gmt-poitem.js?v=20261212a99"></script><!-- (TASK-B0555 · A988) بند الفاتورة ⇐ ملفّ المنتج -->
-  <script src="gmt-scan.js?v=20261212a91" defer></script>
+  <script src="gmt-scan.js?v=20261215b355" defer></script>
   <script src="gmt-scanrecv.js?v=20261125b22"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
   <script src="gmt-back.js?v=20261202b59"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
@@ -232,9 +232,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-euparse.js?v=20261208b99"></script><!-- قراءة رسالة الشراء (B1490) -->
   <script src="gmt-eurusd.js?v=20261221a1"></script><!-- (PUR-F39) سعر الدولار مقابل اليورو — يدوي -->
   <script src="gmt-euparcels.js?v=20261215b323"></script><!-- شحناتي بأوروبا -->
-  <script src="gmt-spare-boxes.js?v=20261215b323" defer></script><!-- مخزون الكراتين الاحتياطي (أدمن) -->
+  <script src="gmt-spare-boxes.js?v=20261215b358" defer></script><!-- مخزون الكراتين الاحتياطي (أدمن) -->
   <script src="gmt-serial.js?v=20261125b16" defer></script>
-  <script src="gmt-serial-entry.js?v=20261215b323" defer></script><!-- إدخال أرقام الأجهزة بسطر الشراء (INV-F39a/b) -->
+  <script src="gmt-serial-entry.js?v=20261215b355" defer></script><!-- إدخال أرقام الأجهزة بسطر الشراء (INV-F39a/b) -->
   <script src="gmt-serial-receive.js?v=20261215b323"></script><!-- تسجيل أرقام الأجهزة بالاستلام (INV-F39d) -->
   <script src="gmt-undo.js?v=20261220a2"></script>
   <script src="gmt-poextra.js?v=20261212a85"></script><!-- (PUR-R14 · B1676/B1680) ➕ استلمت زيادة بالفاتورة -->
@@ -250,7 +250,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-ask.js?v=20261215b342" defer></script>
   <script src="gmt-stock.js?v=20261212a102" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b342" defer></script>
+  <script src="gmt-notify.js?v=20261215b362" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261209b105"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
@@ -6557,7 +6557,7 @@ async function saveInvCloud(){
       render();
       toast('✅ تم حفظ الفاتورة سحابياً','ok');
     }
-  }catch(e){ if(e&&(window.GMTApiErr ? GMTApiErr.say(e) : e.message)==='__handled__'){} else {toast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err');console.error('saveInvCloud:',e);} }
+  }catch(e){ if(e&&e.message==='__handled__'){/* (PUR-F49) السبب انعرض فوق — المقارنة كانت على نصّ GMTApiErr.say المترجَم فما بتطابق وبتطلع رسالة تانية فوق السبب */} else {toast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err');console.error('saveInvCloud:',e);} }
   if(btn){btn.disabled=false;btn.innerHTML='<i data-lucide="cloud-upload" style="width:14px;height:14px"></i> حفظ سحابي';lucide.createIcons();}
 }
 
@@ -7140,7 +7140,8 @@ function restartTour(){
   setTimeout(()=>{
     panel.style.display='block';
     showSlide(0);
-    setInterval(()=>{idx=(idx+1)%slides.length;showSlide(idx);},2500);
+    /* (PUR-F49) كان المؤقّت بيضلّ شغّال للأبد ورا الصفحة بعد ما يخلص التحميل ⇒ بيوقف أوّل ما تختفي شاشة التحميل */
+    const tm=setInterval(()=>{ if(!panel.getClientRects().length){clearInterval(tm);return;} idx=(idx+1)%slides.length;showSlide(idx);},2500);
   },800);
   function showSlide(i){
     const s=slides[i];
@@ -7786,15 +7787,15 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b346"></script>
+<script src="gmt-pwa.js?v=20261215b362"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b346"></script>
+<script src="gmt-whatsnew.js?v=20261215b362"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
-<script src="gmt-intro.js?v=20261215b346"></script>
+<script src="gmt-intro.js?v=20261215b348"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
      فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.
      وكشفه قياسُ التخطيط: زرّا 🧠 و🎓 متداخلان في سبع صفحات. -->
