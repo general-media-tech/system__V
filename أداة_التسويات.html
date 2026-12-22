@@ -15,11 +15,12 @@
 <script src="gmt-tools.js?v=20261221a1"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261209b105"></script>
-<script src="gmt-suggest.js?v=20261222b1"></script><!-- (CAT-F02) البحث المشترك -->
+<script src="gmt-suggest.js?v=20261215b385"></script><!-- (CAT-F02) البحث المشترك -->
+<script src="gmt-fields.js?v=20261215b385"></script>
 <script src="gmt-ask.js?v=20261215b342"></script>
 <script src="gmt-oplog.js?v=20261215b337"></script>
 <script src="gmt-print-open.js?v=20261215b337"></script>
-<script src="gmt-balance.js?v=20261215b369"></script>
+<script src="gmt-balance.js?v=20261215b385"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
 <!-- ══ (١١ ت١ — Notes ٩ ت١ ٦:٣٦ ص) «اجمع كل شيء يحتاج إلى تسوية: فواتير النقل · البيع · الشراء · أيّ فاتورة · حتى هذه الأغلاط (لوحة التدقيق) — في أداة واحدة
@@ -154,7 +155,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   function num(v) { var n = parseFloat(v); return isFinite(n) ? n : 0; }
   /* (TASK-A0588 · المالك seq A1141 «انسى سعر الشراء الأساسي … اعرض لي التكلفة بعد الجمارك وأجور الشحن» · «أشياء ما لها سعر مع أنها مسعّرة»)
      الكلفة = الواصلة (net_cost) أوّلاً ثمّ سعر الشراء — كانت سعر الشراء وحده ⇒ ٣٧ منتجاً كلفتها الواصلة معروفة ظهرت «بلا كلفة» */
-  function costOf(p) { return Math.round(num(p && p.cost_price) * 100) / 100; }   /* (TASK-A0594 · المالك seq A1147) الكلفة = cost_price (الشراء + التكاليف الموزّعة) — net_cost هو «الحدّ الأدنى للبيع» لا الكلفة */
+  function costOf(p) { return window.GMTFields ? GMTFields._rawCost(p) : Math.round(num(p && p.cost_price) * 100) / 100; }   /* (TASK-A0594 · المالك seq A1147) الكلفة = cost_price (الشراء + التكاليف الموزّعة) — net_cost هو «الحدّ الأدنى للبيع» لا الكلفة */
   async function purGaps() {
     var r = { id: 'pg', title: 'فواتير شراء فيها نقص (سعر · ربط · كمية · مورّد · مجموع)',
       what: 'فاتورة شراء في أحد بنودها نقص: سعر شراء 0، أو بندٌ غير مربوط بمنتجٍ في الجرد، أو كمية 0 — أو ينقصها المورّد أو التاريخ، أو مجموعها لا يساوي مجموع بنودها.',

@@ -22,7 +22,7 @@
   'use strict';
   if (global.GMTMergeReview) return;
   const T = 'gmt_merge_review';
-  const QTY = ((global.GMTBranch && global.GMTBranch.keys) ? global.GMTBranch.keys('audit') : ['homs', 'daraa', 'haleb', 'kurani', 'sarmada', 'fakhouri', 'hny_sbyl', 'germany', 'china']).concat(['count']);
+  const QTY = ((global.GMTBranch && global.GMTBranch.keys) ? global.GMTBranch.keys('audit') : ['homs', 'daraa', 'haleb', 'kurani', 'sarmada', 'fakhouri', 'hny_sbyl', 'germany', 'china']);   /* (CAT-F07) حقل count القديم ما عاد مصدر كمية — الفروع بس */
   const SEEN = 'gmt_mr_seen';
   let rows = [], prods = new Map(), store = null, idx = 0, busy = false, el = null;
 
@@ -130,7 +130,7 @@
     let cols = '';
     if (r.kind === 'merge') {
       cols = prodCard(subj, '🆕 هذا المنتج', '') + (r.cands || []).map((c, i) => prodCard(prods.get(String(c.id)), '📦 ' + (c.label || 'عندك في الجرد'),
-        `<button class="mr-yes" data-mr="merge" data-i="${i}">✅ نعم هو نفسه — ادمجهما</button>`)).join('');
+        mergeBtn(subj && prods.get(String(c.id)) ? variantDiff(subj.name, prods.get(String(c.id)).name) : [], i))).join('');
     } else if (r.kind === 'link' && !r.subject_id) {
       const sc = (r.cands || []).find(c => c && c.store_id) || {};
       cols = storeCard(store && store.get(String(sc.store_id)), '') + (r.cands || []).map((c, i) => c && c.id ? prodCard(prods.get(String(c.id)), '📦 ' + (c.label || 'عندك في الجرد'),
@@ -178,26 +178,12 @@
     return r.filter(Boolean);
   }
   /* (المالك seq 260) «دمجت منتجين واحد منهم برو والثاني مو برو — اصطد هذا النمط» ⇒ فرق الإصدار يمنع الدمج إلا بتأكيدٍ صريح */
-  function variantsOf(s) {
-    s = ' ' + String(s || '').toLowerCase().replace(/[_\-\/·.,()]/g, ' ') + ' ';
-    const t = new Set();
-    if (/(\bpro\b|برو|\d\s?p\b)/.test(s)) t.add('برو');
-    if (/(combo|compo|كومبو|كمبو)/.test(s)) t.add('كومبو');
-    if (/(mark\s?iii|mk\s?iii|\biii\b|\d\s?iii\b|مارك\s?3)/.test(s)) t.add('Mark III');
-    else if (/(mark\s?ii|mk\s?ii|\bii\b|\d\s?ii\b|مارك\s?2)/.test(s)) t.add('Mark II');
-    ['max', 'plus', 'ultra', 'lite', 'mini', 'se'].forEach(w => { if (new RegExp('\\b' + w + '\\b').test(s)) t.add(w); });
-    return t;
-  }
-  const VW = /^(pro|combo|compo|mark|mk|ii|iii|max|plus|ultra|lite|mini|se|p|c|n|s|f|o|single|standart|standard|standrt|كفر|سيليكون|فلاش|برو|كومبو)$/;
-  function baseWords(s) {
-    return new Set(String(s || '').toLowerCase().replace(/(\d)(iii|ii|p)\b/g, '$1').split(/[^a-z0-9؀-ۿ]+/).filter(w => w.length > 1 && !VW.test(w)));
-  }
-  function variantDiff(a, b) {
-    const WA = baseWords(a), WB = baseWords(b); let common = false; WA.forEach(w => { if (WB.has(w)) common = true; });
-    if (!common) return [];   /* لا كلمة موديل مشتركة ⇒ لا يُحكم بفرق إصدار */
-    const A = variantsOf(a), B = variantsOf(b), d = [];
-    A.forEach(x => { if (!B.has(x)) d.push(x); }); B.forEach(x => { if (!A.has(x)) d.push(x); });
-    return d;
+  /* (CAT-D01) القاعدة صارت بمكان واحد: gmt-similar.js (برو · ماكس · بلس · ميني · اير · كومبو · Mark II/III/IV). إذا الملفّ ما تحمّل ⇒ ما منفترض إنهم نفس الشي */
+  function variantDiff(a, b) { return global.GMTSimilar ? (GMTSimilar.shares(a, b) ? GMTSimilar.diff(a, b) : []) /* لا كلمة مشتركة ⇒ لا يُحكم */ : ['ما قدرت أتأكّد من الإصدار']; }
+  /* زرّ الدمج: فرق إصدار ⇒ تحذير وزرّ محايد بدل اقتراح أخضر */
+  function mergeBtn(vd, i) {
+    return vd.length ? `<div class="mr-vd">⚠️ إصدارين مختلفين: ${esc(vd.join('، '))} — غالباً منتجين منفصلين</div><button class="mr-yes mr-soft" data-mr="merge" data-i="${i}">ادمجهما مع هيك</button>`
+      : `<button class="mr-yes" data-mr="merge" data-i="${i}">✅ نعم هو نفسه — ادمجهما</button>`;
   }
   async function doMerge(r, c) {
     const pa = prods.get(String(c.id)), pb = prods.get(String(r.subject_id)), vd = pa && pb ? variantDiff(pa.name, pb.name) : [];
@@ -226,6 +212,8 @@
       });
     });
     if (![...byFinal.values()].some(g => g.length)) throw new Error('لم تحدّد شيئاً للدمج');
+    const odd = []; byFinal.forEach((L, f) => L.forEach(it => { const a = prods.get(String(f)), b = prods.get(it.id), d = a && b ? variantDiff(a.name, b.name) : []; if (d.length) odd.push('«' + b.name + '» و«' + a.name + '» (' + d.join('، ') + ')'); }));
+    if (odd.length && !(global.GMTAsk && GMTAsk.confirm && await GMTAsk.confirm('⚠️ فرق إصدار بـ' + odd.length + ' من المحدَّد:\n' + odd.slice(0, 6).join('\n') + '\n\nادمجهم مع هيك؟', { title: 'تأكيد قبل الدمج', icon: 'danger', okText: 'نعم، نفسه', cancelText: 'لا' }))) throw new Error('لم يُدمج شي: في فرق إصدار — شيل التحديد عنه أو أكّده');
     const done = [], fail = [], groups = [...byFinal.entries()];
     const total = groups.reduce((s, g) => s + g[1].length, 0); let n = 0;
     const tick = () => setProg('⏳ يدمج… ' + n + ' / ' + total + ' — لا تغلق الصفحة', total ? n / total : 0);
@@ -257,7 +245,10 @@
     if (add.length) patch.alt_names = [alt].concat(add).filter(Boolean).join('، ');
     if (!realSpecs(a.specs).length && realSpecs(b.specs).length) patch.specs = b.specs;
     if (!a.compat && b.compat) patch.compat = b.compat;
-    if (!imgsOf(a).length && imgsOf(b).length) { patch.image_url = b.image_url || imgsOf(b)[0]; patch.images = imgsOf(b); }
+    /* (CAT-F07) كانت صور المكرّر تنتقل بس إذا الباقي بلا صور ⇒ بتضيع. هلّق بتنضاف كلّها بعد صور الباقي بلا تكرار، وصورته الأساسية ما بتتغيّر */
+    const ph = global.GMTSimilar && GMTSimilar.photosPatch(a, b);
+    if (ph) { delete ph._added; Object.assign(patch, ph); }
+    else if (!global.GMTSimilar && !imgsOf(a).length && imgsOf(b).length) { patch.image_url = b.image_url || imgsOf(b)[0]; patch.images = imgsOf(b); }
     /* (المالك seq 276) «منتجات دمجناها لساتهم يطلعوا في المتجر كمنتج مختلف» ⇒ قائمةٌ واحدة في المتجر:
        صور المحذوف تُجمع في قائمة الباقي وقائمته تُحذف؛ وإن لم يكن للباقي قائمة تنتقل قائمة المحذوف إليه (gmt-store-sync.js) */
     if (global.GMTStoreSync) {
@@ -431,7 +422,7 @@
   .mr-ov-stages{background:#fff;border:1px solid #e3e6ee;border-radius:12px;padding:8px 10px;margin-bottom:10px}.mr-ov-top{font-size:13px;color:#3b4250;margin-bottom:6px}.mr-ov-top .mr-bar{margin-top:4px}
   .mr-chips{display:flex;flex-wrap:wrap;gap:6px}.mr-chip{border:1px solid #d6dae3;background:#f6f7fb;border-radius:999px;padding:5px 10px;font-size:12.5px;cursor:pointer;color:#0f1219}.mr-chip.on{background:#0f1219;color:#fff;border-color:#0f1219}.mr-chip.ok{background:#e7f6ee;border-color:#9fd8b8;color:#0b6b37}
   .mr-peek-b{border:1px solid #d6dae3;background:#fff;border-radius:8px;padding:2px 8px;font-size:12px;cursor:pointer;margin-inline-start:6px}.mr-peek:not(:empty){margin:6px 0 10px}
-  .mr-bk{border-top:1px solid #eef0f4;padding:6px 0}.mr-bk-h{font-weight:900;font-size:13.5px;color:#0f1219}.mr-bk ul{margin:4px 0 0;padding-inline-start:18px;font-size:12.5px;color:#3b4250}.mr-warn{color:#b42318}`;
+  .mr-bk{border-top:1px solid #eef0f4;padding:6px 0}.mr-bk-h{font-weight:900;font-size:13.5px;color:#0f1219}.mr-bk ul{margin:4px 0 0;padding-inline-start:18px;font-size:12.5px;color:#3b4250}.mr-warn{color:#b42318}.mr-vd{margin-top:auto;background:#fffbeb;border:1.5px solid #fcd34d;color:#92400e;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:800;line-height:1.6}.mr-soft{margin-top:6px;background:#fff;color:#334155;border:1.5px solid #cbd5e1}`;
   function close() { if (el) { el.remove(); el = null; } }
   async function open(opts) {
     if (el) return;

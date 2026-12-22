@@ -232,14 +232,14 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-poship.js?v=20261212a97b"></script><!-- (TASK-B0559 · A1004 P6) شحنات المشتريات N↔N -->
   <script src="gmt-euparse.js?v=20261208b99"></script><!-- قراءة رسالة الشراء (B1490) -->
   <script src="gmt-eurusd.js?v=20261221a1"></script><!-- (PUR-F39) سعر الدولار مقابل اليورو — يدوي -->
-  <script src="gmt-euparcels.js?v=20261215b323"></script><!-- شحناتي بأوروبا -->
+  <script src="gmt-euparcels.js?v=20261215b385"></script><!-- شحناتي بأوروبا -->
   <script src="gmt-spare-boxes.js?v=20261215b358" defer></script><!-- مخزون الكراتين الاحتياطي (أدمن) -->
   <script src="gmt-serial.js?v=20261125b16" defer></script>
   <script src="gmt-serial-entry.js?v=20261215b371" defer></script><!-- إدخال أرقام الأجهزة بسطر الشراء (INV-F39a/b) -->
   <script src="gmt-serial-receive.js?v=20261215b323"></script><!-- تسجيل أرقام الأجهزة بالاستلام (INV-F39d) -->
   <script src="gmt-undo.js?v=20261220a2"></script>
-  <script src="gmt-suggest.js?v=20261222b1"></script><!-- (CAT-F02) البحث المشترك -->
-  <script src="gmt-poextra.js?v=20261212a85"></script><!-- (PUR-R14 · B1676/B1680) ➕ استلمت زيادة بالفاتورة -->
+  <script src="gmt-suggest.js?v=20261215b385"></script><!-- (CAT-F02) البحث المشترك -->
+  <script src="gmt-poextra.js?v=20261215b385"></script><!-- (PUR-R14 · B1676/B1680) ➕ استلمت زيادة بالفاتورة -->
   <script src="gmt-podocs.js?v=20261212a97b"></script>
   <script src="gmt-poreceive.js?v=20261208b100"></script><!-- (ORD-F21) «📦 استلمت» نسخة وحدة مع الأوردرات -->
   <script src="gmt-xlmap.js?v=20261215b126"></script><!-- (TASK-B0564 · A989–A991) النظام يتعلّم شكل ملف كلّ مورّد --><!-- (TASK-B0560 · A1004 P6) أرشيف المستندات الخاصّ -->
@@ -249,6 +249,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-sound.js?v=20261221a1" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-longpress.js?v=20261004" defer></script>
+  <script src="gmt-similar.js?v=20261215b385" defer></script>
+  <script src="gmt-fields.js?v=20261215b385" defer></script>
   <script src="gmt-ask.js?v=20261215b342" defer></script>
   <script src="gmt-stock.js?v=20261215b374" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
@@ -977,7 +979,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
       </div>
     </div>
   </div>
-  <button type="button" onclick="saveNewProd()"
+  <button type="button" onclick="npSaveChecked()"
     class="w-full mt-4 bg-gmt-red text-white py-3 rounded-xl font-black text-sm shadow flex justify-center items-center gap-2 hover:bg-red-700">
     <i data-lucide="check" class="w-5 h-5"></i> حفظ وإضافة للفاتورة
   </button>
@@ -1226,6 +1228,7 @@ async function sb(method,path,body=null,xtra={}){
   const ct=r.headers.get('content-type')||'';
   const d=ct.includes('json')?await r.json():{};
   if(!r.ok){throw new Error(Array.isArray(d)?'err':String(d?.message||d?.error||'HTTP '+r.status).replace(/^GMT_[A-Z_]+:\s*/,''));}   /* (TASK-A0548) رسالة قاعدة فواتير الشراء بلا رمزها التقني */
+  if(method==='POST' && path.indexOf('/rest/v1/products')===0){ try{_npReviewNote(d);}catch(_){} }   /* (CAT-D01) كلّ منتج جديد من أيّ فاتورة ⇐ «بحاجة مراجعة» */
   if(method!=='GET' && path.indexOf('/rest/v1/import_log')===0){ try{ledgerAfterWrite(method,path,d);}catch(_){} }   /* (٨ ج) أيّ تعديلٍ على فاتورة شراء ⇒ يتبدّل المصروف والمحاسبة تلقائياً */
   return d;
 }
@@ -2909,6 +2912,34 @@ function updateSum(){
 
 // ── NEW PRODUCT ──────────────────────────────────────────
 let _npForInstant=false;
+/* (CAT-D01) منتجات انعملت من الفاتورة ⇐ شريط برابط «بحاجة مراجعة» (صفحة المنتجات) — بيضلّ لحدّ ما تسكّره */
+let _npNew=[], _npNewT=0;
+function _npReviewNote(d){
+  (Array.isArray(d)?d:[d]).forEach(p=>{ if(p&&p.id&&!_npNew.some(x=>String(x.id)===String(p.id))) _npNew.push({id:p.id,name:p.name||''}); });
+  if(!_npNew.length) return; clearTimeout(_npNewT);
+  _npNewT=setTimeout(()=>{
+    let b=document.getElementById('np-review'); if(!b){ b=document.createElement('div'); b.id='np-review'; b.style.cssText='position:sticky;top:0;z-index:40;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff7ed;border:1.5px solid #fdba74;color:#9a3412;border-radius:12px;margin:8px;padding:10px 12px;font-weight:800;font-size:13px'; document.body.insertBefore(b,document.body.firstChild); }
+    b.textContent=''; const t=document.createElement('span'); t.style.cssText='flex:1;min-width:170px';
+    t.textContent=(_npNew.length===1?'منتج جديد':_npNew.length+' منتجات جديدة')+' من الفاتورة بحاجة مراجعة: '+_npNew.slice(0,3).map(x=>x.name).join(' · ')+(_npNew.length>3?' …':'');
+    const a=document.createElement('a'); a.href='المنتجات.html?care=new'; a.target='_blank'; a.textContent='راجعها'; a.style.cssText='background:#c2410c;color:#fff;border-radius:10px;padding:7px 14px;text-decoration:none';
+    const x=document.createElement('button'); x.type='button'; x.textContent='سكّر'; x.style.cssText='background:#fff;border:1px solid #fdba74;border-radius:10px;padding:6px 12px;font-weight:800'; x.onclick=()=>{ b.remove(); _npNew=[]; };
+    b.append(t,a,x);
+  },1200);
+}
+/* (CAT-D02) زرّ «حفظ وإضافة للفاتورة»: قبل تعريف منتج جديد — شكله موجود؟ «هاد هو» ⇐ بينضاف الموجود لنفس المكان */
+async function npSaveChecked(){
+  const name=document.getElementById('np-name').value.trim();
+  if(name&&window.GMTSimilar){
+    const r=await GMTSimilar.askNew(name,prods,{barcode:document.getElementById('np-bar').value.trim()});
+    if(r.use){
+      const inv=_npFromInvView, ins=_npForInstant, xr=window.__xrNewProdCb, p=r.use; closeNpModal();
+      if(inv) invAddExisting(p.id); else if(ins) insAddToCart(p.id); else if(typeof xr==='function') xr(p); else addToCart(p.id);
+      toast('أُضيف الموجود «'+p.name+'» — ما انعمل منتج جديد','ok'); return;
+    }
+    if(!r.go) return;
+  }
+  saveNewProd();
+}
 let _npFromInvView=false;
 function openNpModal(text=''){_npForInstant=false;_openNpModal(text);}
 function openNpModalForInstant(text=''){_npForInstant=true;_openNpModal(text);}
@@ -4027,7 +4058,7 @@ async function importExcel(){
     try{ const _nc=Number(row.netCost)||0; if(prod&&prod.id!=null&&!String(prod.id).startsWith('-')&&_nc>0){ const _lb=_lastBuy(prod.id,(document.getElementById('in-currency')||{}).value||'USD'); if(_lb&&_lb.unit>0){ const _r=_nc/_lb.unit; if(_r>1.5||_r<0.5) priceJumps.push(row.name.slice(0,30)+' ('+_lb.unit+' ⇐ '+_nc+')'); } } }catch(_){}
     if(!prod){const _sg=(row.group!==undefined?String(row.group||'').trim():_suggestGroup(row.name));prod={id:-(Date.now()+Math.random()),group_name:_sg||undefined,_groupAuto:!!_sg,name:row.name,barcode:row.barcode||genBar(),price:row.price||0,wholesale_price:row.wholePrice||0,net_cost:row.minPrice||0,image_url:row.image_url||null,_pending:true,_excelRow:row};prods.push(prod);pendingNew.push(prod);}
     const ex=cart.find(c=>c.product.id===prod.id);
-    if(ex){ex.qty+=row.qty;}else{cart.unshift({product:prod,qty:row.qty,isNew:true,unitPrice:Number(row.netCost)||Number(prod.net_cost)||0,minPrice:Number(row.minPrice)||(prod._pending?0:_priceSeed(prod).minPrice),wholePrice:Number(row.wholePrice)||_priceSeed(prod).wholePrice,salePrice:Number(row.price)||_priceSeed(prod).salePrice,notes:row.notes||''});added++;}
+    if(ex){ex.qty+=row.qty;}else{cart.unshift({product:prod,qty:row.qty,isNew:true,unitPrice:Number(row.netCost)||(prod._pending?0:((_lastBuy(prod.id,(document.getElementById('in-currency')||{}).value||'USD')||{}).unit||0)), /* (CAT-D02) كان net_cost = الحدّ الأدنى للبيع مو سعر شراء ⇐ آخر شراء بنفس العملة أو 0 */ minPrice:Number(row.minPrice)||(prod._pending?0:_priceSeed(prod).minPrice),wholePrice:Number(row.wholePrice)||_priceSeed(prod).wholePrice,salePrice:Number(row.price)||_priceSeed(prod).salePrice,notes:row.notes||''});added++;}
   }
   btnReset();renderCart();updateSum();clearExcel();
   if(priceJumps.length)setTimeout(()=>toast('💲 '+priceJumps.length+' بنداً سعر شرائه تغيّر كتير عن آخر شراء (أكتر من ٥٠٪) — راجعه: '+priceJumps.slice(0,3).join(' · '),'warn'),3200);
