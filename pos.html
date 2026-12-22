@@ -5061,11 +5061,11 @@ var _gmtM_SH_D04u_7 = GMTModal.open({ bare: true, id: 'gmt-invoice-profile-modal
     var p = read(), localKey = _invoiceProfileLocalKey(), remoteOK = false, remoteError = '';
     try {
       if (!window.GMTAccount || typeof GMTAccount.saveProfile !== 'function') throw new Error('خدمة حفظ الملف الشخصي غير متاحة');
-      var _hist = GMTInvoiceProfile.pushHistory(_invoiceProfileHist(), p, new Date().toISOString());   /* (POS-D09p) */
+      var _hist = GMTInvoiceProfile.pushHistory(_invoiceProfileHist(), p, _srvIso());   /* (POS-D09p) */
       var result = await GMTAccount.saveProfile(owner, Object.assign({}, p, { history: _hist }));
       if (result === false || (result && result.ok === false)) throw new Error((result && result.error) || 'لم يؤكد الخادم الحفظ');
       remoteOK = true;
-      _invoiceProfileKeepHist(Object.assign({}, p, { history: _hist, updated_at: new Date().toISOString() }));
+      _invoiceProfileKeepHist(Object.assign({}, p, { history: _hist, updated_at: _srvIso() }));
     } catch (e) { remoteError = (e && e.message) || String(e); }
     try {
       localStorage.setItem(localKey, JSON.stringify(p));
