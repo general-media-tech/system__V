@@ -1,6 +1,6 @@
 const H = require('./h.js');
 const OUT = __dirname + '/';
-const GUEST = `try{ localStorage.setItem('gmt_whatsnew_seen','999'); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); localStorage.setItem('gmt_branch','haleb'); }catch(e){} window.print=()=>{}; window.open=()=>null;`;
+const GUEST = `try{ localStorage.setItem('gmt_whatsnew_seen','999999'); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); localStorage.setItem('gmt_branch','haleb'); }catch(e){} window.print=()=>{}; window.open=()=>null;`;
 const ok = (c, m) => console.log((c ? '✔ ' : '✘ ') + m);
 (async () => {
   await H.seed();

@@ -10,9 +10,9 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     window.open = () => fake;
     const t = { id: 77, transfer_number: 'TRF-T77', status: 'pending', created_at: new Date().toISOString(), from_branch: 'warehouse', to_branch: 'daraa' };
     await GMTTransferPrint.print(t, {
-      products: [{ id: 'p1', price: 1, wholesale_price: 1, net_cost: 1 }],
-      fetchItems: async () => [{ product_id: 'p1', product_name: 'كاميرا اختبار', qty: 2, unit_cost: 333.33, sale_price: 90 }],
-      fetchPrices: async ids => ids.includes('p1') ? [{ id: 'p1', price: 120, wholesale_price: 100, net_cost: 110 }] : []
+      products: [{ id: 'a1b2c3d4-0000-4000-8000-000000000001', price: 1, wholesale_price: 1, net_cost: 1 }],
+      fetchItems: async () => [{ product_id: 'a1b2c3d4-0000-4000-8000-000000000001', product_name: 'كاميرا اختبار', qty: 2, unit_cost: 333.33, sale_price: 90 }],
+      fetchPrices: async ids => ids.includes('a1b2c3d4-0000-4000-8000-000000000001') ? [{ id: 'a1b2c3d4-0000-4000-8000-000000000001', price: 120, wholesale_price: 100, net_cost: 110 }] : []
     });
     return buf;
   });

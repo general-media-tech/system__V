@@ -1,4 +1,5 @@
 // (seq 2240) زرّ «إشعار تجربة» يحدّ نفسه ٣ بالساعة على الجهاز ⇒ ما بيوصل 429 للخادم ولا بيتسجّل «خطأ حرج»
+process.chdir(require('path').join(__dirname, '../..'));   // بيقرا ملفّات من جذر المشروع — بيمشي من أيّ مجلّد
 const vm = require('vm'), fs = require('fs');
 let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); c ? pass++ : fails++; };
 const store = {}; let calls = 0;

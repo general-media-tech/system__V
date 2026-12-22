@@ -3,7 +3,7 @@
 // الآن كل بندٍ بصفحاتٍ (pages) يأخذ نقطته تلقائياً. هذا الاختبار حارس النمط: أحدث البنود دائماً «لم تجرّبها» حتى تُجرَّب.
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
-const INIT = H.ADMIN_INIT.replace("localStorage.setItem('gmt_whatsnew_seen','999');", "localStorage.setItem('gmt_whatsnew_seen','999'); localStorage.removeItem('gmt_wn_tried');");
+const INIT = H.ADMIN_INIT.replace("localStorage.setItem('gmt_whatsnew_seen','999999');", "localStorage.setItem('gmt_whatsnew_seen','999999'); localStorage.removeItem('gmt_wn_tried');");
 (async () => {
   await H.seed();
   // ٠) حارسٌ ثابت: كل بندٍ من v73 فصاعداً له صفحات (أو go) ⇒ له نقطة — بندٌ بلا صفحات = لكل الصفحات بلا مكانٍ يُشار إليه

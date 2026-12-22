@@ -1,4 +1,5 @@
 // (SH-D13b) نافذة «رفع صور عدّة منتجات» انتقلت لـinv-bulkimg.js وتُحمَّل عند أوّل فتح — بنفس السلوك
+process.chdir(require('path').join(__dirname, '../..'));   // بيقرا ملفّات من جذر المشروع — بيمشي من أيّ مجلّد
 const H = require('./h.js'); const fs = require('fs');
 let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));

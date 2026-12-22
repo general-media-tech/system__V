@@ -1,4 +1,5 @@
 // (INV-F40a) باركود الشركة المصنِّعة (products.maker_barcode) صار يُبحَث ويُمسَح: البحث الذكي · ماسح الأدمن · أعمدة نقطة البيع · مُطبِّع الجرد
+process.chdir(require('path').join(__dirname, '../..'));   // بيقرا ملفّات من جذر المشروع — بيمشي من أيّ مجلّد
 const H = require('./h.js'); const fs = require('fs'); const sleep = ms => new Promise(r => setTimeout(r, ms));
 let f = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) f++; };
 (async () => {

@@ -29,7 +29,7 @@
       note: '٢٠٣ نقطة/إنش (٨ نقاط/مم) والبروتوكول مثبتان بالاختبار على البايتات. عرض الرول ٢٠–٥٠مم والطباعة الفعلية ٤٨مم (مواصفات المصنّع — لم تُختبر على الجهاز). القصّ الآلي واكتشاف الرول: غير مدعومين/غير مثبتين.' },
     /* (PRT-F30 · طابعة المالك) QUIN M102 (عائلة Q485 · تطبيق Print Master): نفس أوامر M110/M120، وبتعطي «إذن» لكلّ دفعة على FF03 */
     'quin-m102': { name: 'QUIN M102', protocol: 'phomemo', conns: ['bluetooth'], dpi: 203, maxW: 50, printW: 48, autoCut: false, mediaDetect: false,
-      prefixes: ['M102', 'Q485'], paperTypes: ['die-cut', 'gap'],
+      prefixes: ['M102', 'Q485'], paperTypes: ['die-cut', 'gap'], defMedia: [40, 30, 'die-cut'],   /* (C2351) رول المالك الدائم للباركودات: White-4030 مقطّع 40×30 */
       verified: { dpi: true, protocol: false, gapCmd: false, maxW: false, autoCut: false, mediaDetect: false },
       note: '٢٠٣ نقطة/إنش (من شاشة الطابعة). أوامرها من عائلة M110، والإرسال بينظّم حاله حسب إذن الطابعة. جرّب «دفعة مرقّمة» من 🧪 اختبارات للتأكّد على ورقك.' },
     'system': { name: 'طابعة النظام (ويندوز · أندرويد · A4)', protocol: 'system', conns: ['system'], dpi: null, maxW: null, autoCut: false, mediaDetect: false,
@@ -142,7 +142,10 @@
   function printers() { return load().printers; }
   function getPrinter(id) { return printers().filter(function (p) { return p.id === id; })[0] || null; }
   function addPrinter(o) { var p = newPrinter(o); load().printers.push(p); if (!C.def.printer) C.def.printer = p.id; save(); return p; }
-  function updatePrinter(id, patch) { var p = getPrinter(id); if (!p) return null; Object.keys(patch || {}).forEach(function (k) { if (k !== 'id') p[k] = patch[k]; }); p.at = now(); save(); return p; }
+  function updatePrinter(id, patch) { var p = getPrinter(id); if (!p) return null; var was = p.model; Object.keys(patch || {}).forEach(function (k) { if (k !== 'id') p[k] = patch[k]; }); p.at = now(); save();
+    /* (C2351) أوّل ما تتعرّف الطابعة على موديلها ⇒ رولها المعروف يصير الافتراضي (مرّة وحدة — بعدها اختيار المالك بيضلّ) */
+    var dm = patch && patch.model && patch.model !== was && MODELS[patch.model] && MODELS[patch.model].defMedia; if (dm && C.def.printer === p.id) mediaForSize(dm[0], dm[1], dm[2]);
+    return p; }
   function removePrinter(id) {
     load().printers = C.printers.filter(function (p) { return p.id !== id; });
     Object.keys(C.profiles).forEach(function (k) { if (k.indexOf(id + '|') === 0) delete C.profiles[k]; });   /* إعدادات الطابعة المحذوفة فقط — لا تمسّ غيرها */
@@ -457,7 +460,7 @@
   try {
     if (!global.GMTPrint.queue && doc && doc.head) {
       var me = doc.currentScript && doc.currentScript.src || '', at = me.indexOf('gmt-print.js'), qs = doc.createElement('script');
-      qs.src = (at > 0 ? me.slice(0, at) : '') + 'gmt-print-queue.js?v=20261215b382'; doc.head.appendChild(qs);
+      qs.src = (at > 0 ? me.slice(0, at) : '') + 'gmt-print-queue.js?v=20261215b389'; doc.head.appendChild(qs);
     }
   } catch (_) {}
 })(window);
