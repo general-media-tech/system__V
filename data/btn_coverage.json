@@ -1,9 +1,9 @@
 {
  "summary": {
   "buttons": 1385,
-  "covered": 533,
-  "uncovered": 852,
-  "pct": 38.5
+  "covered": 536,
+  "uncovered": 849,
+  "pct": 38.7
  },
  "pages": {
   "admin_pos.html": {
@@ -72,7 +72,7 @@
   },
   "inventory.html": {
    "buttons": 255,
-   "covered": 106
+   "covered": 107
   },
   "labels.html": {
    "buttons": 7,
@@ -84,7 +84,7 @@
   },
   "orders.html": {
    "buttons": 186,
-   "covered": 64
+   "covered": 65
   },
   "passwords.html": {
    "buttons": 6,
@@ -104,7 +104,7 @@
   },
   "purchase.html": {
    "buttons": 96,
-   "covered": 30
+   "covered": 31
   },
   "quote.html": {
    "buttons": 23,

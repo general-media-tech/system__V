@@ -4786,7 +4786,42 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     const host = document.querySelector('#st-dlg [data-stmt-host]') || document.querySelector('[data-stmt-host]');
     statementMount(host, R, 'كشف حساب ' + (b.display_name || S.branchKey) + (S.cashier ? ' · ' + S.cashier : ' · كلّ الموظّفين'), {}, () => { (function (old) { if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); } })(document.getElementById('st-dlg'));  render(); });
   }
-  window.GMTSettlements = { open, statement, statementRows, statementCore, statementMonth, weekOf, statementHtml, statementMount, statementPrint, monthName, doSettle, doWithdraw, paySingle, compute, stampPay, rejectSent, sentRows, reverseMove, closePeriod, periodSummary, loadLocks };
+  /* ══ (ADMIN-F07 · المالك seq 2325 «ما بعرف شو إلي وشو إله وشو عليه … سجلّ متل اللي داخل نقطة البيع») ══
+     نظرة عامة بإدارة النقاط: لكلّ فرع «عليه إلك · إله عندك · الصافي» + آخر الحركات + «📜 كشف الحساب» — كلّه من statementRows (نفس «كشفي») بلا حسبة تانية. */
+  function acctOf(key) {
+    const R = statementRows(key, ''), over = Math.max(0, r2(-R.box)), comm = Math.max(0, R.owed), back = Math.max(0, r2(-R.owed));
+    return { R, over, comm, back, his: r2(comm + over), mine: r2(Math.max(0, R.box) + back), net: R.net };
+  }
+  function acctSection(keys, active) {
+    const one = !!active && active !== 'all', brs = window.branches || [];
+    const list = (one ? [active] : (keys || [])).map((k) => ({ k, b: brs.find((x) => x.key_name === k) || {}, A: acctOf(k) })).filter((x) => one || x.A.R.B.length || x.A.R.C.length);
+    if (!list.length) return '';
+    const cell = (lbl, v, c, sub) => `<div style="flex:1;min-width:0;text-align:center;background:#f8fafc;border-radius:12px;padding:9px 6px;"><div style="font-size:11.5px;font-weight:800;color:#475569;">${lbl}</div><div style="font-size:17px;font-weight:900;color:${v > 0.005 ? c : '#64748b'};" dir="ltr">${money(v)}</div><div style="font-size:10.5px;color:#64748b;font-weight:700;">${sub}</div></div>`;
+    const card = (x) => {
+      const A = x.A, R = A.R, n = A.net, tone = n > 0.005 ? ['#fffbeb', '#b45309', 'لازم يحوّلك ' + money(n)] : n < -0.005 ? ['#f5f3ff', '#6d28d9', 'إله عندك ' + money(-n)] : ['#f0fdf4', '#15803d', 'خالصين'];
+      const hisSub = A.over > 0.005 ? (A.comm > 0.005 ? 'عمولة ' + money(A.comm) + ' + حوّل زيادة ' + money(A.over) : 'حوّل زيادة عن الصندوق') : A.comm > 0.005 ? 'عمولة ما انقبضت' : 'ما في عمولة باقية';
+      const mv = R.B.filter((m) => m.cat !== 'fix').map((m) => ({ at: m.at, t: m.t, v: m.eff })).concat(R.C.filter((m) => m.plus || /جيب/.test(m.t)).map((m) => (m.plus ? { at: m.at, t: '💜 ' + m.t + ' (إله)', v: m.plus, c: 1 } : { at: m.at, t: '💜 عمولة ' + m.t.replace('👤 ', ''), v: -m.minus, c: 1 }))).sort((p, q) => q.at.localeCompare(p.at)).slice(0, one ? 6 : 2);
+      return `<div data-acct="${esc(x.k)}" style="background:#fff;border:1.5px solid #e5e7eb;border-radius:16px;padding:12px;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px;"><b style="flex:1;font-size:15px;">${x.b.icon || '🏪'} ${esc(x.b.display_name || x.k)}</b><span data-acct-net style="background:${tone[0]};color:${tone[1]};border-radius:999px;padding:5px 12px;font-size:13px;font-weight:900;">${tone[2]}</span></div>
+        <div style="display:flex;gap:8px;">${cell('عليه إلك', A.mine, '#b45309', A.back > 0.005 ? 'صندوق + عمولة مرتجعة' : 'بالصندوق، لسّا ما حوّله')}${cell('إله عندك', A.his, '#6d28d9', hisSub)}</div>
+        ${mv.length ? `<div style="margin-top:9px;font-size:12px;font-weight:700;">${mv.map((m) => `<div style="display:flex;gap:8px;padding:5px 2px;border-top:1px solid #f1f5f9;"><span dir="ltr" style="color:#64748b;white-space:nowrap;">${esc(String(m.at).slice(8, 10) + '/' + String(m.at).slice(5, 7))}</span><span style="flex:1;min-width:0;overflow-wrap:anywhere;">${esc(m.t)}</span><b dir="ltr" style="color:${m.c ? '#6d28d9' : m.v < 0 ? '#c2410c' : '#047857'};white-space:nowrap;">${m.v > 0 ? '+' : ''}${m.v.toFixed(2)}</b></div>`).join('')}</div>` : ''}
+        <button type="button" data-acct-open="${esc(x.k)}" style="width:100%;margin-top:9px;background:#0f172a;color:#fff;border:0;border-radius:12px;padding:11px;font:inherit;font-size:13.5px;font-weight:900;cursor:pointer;">📜 كشف الحساب الكامل</button>
+      </div>`;
+    };
+    return `<div id="ov-acct"><div class="sec-head"><div class="sec-title">🧮 الحساب بينك وبين ${one ? 'الفرع' : 'الفروع'}</div></div>${list.map(card).join('')}</div>`;
+  }
+  /* الكشف بنافذته لحاله (بلا لوحة التسويات تحته) */
+  function openStatement(key) {
+    const b = (window.branches || []).find((x) => x.key_name === key) || {}, old = document.getElementById('gmt-acct-stmt'); if (old && old._gmtClose) old._gmtClose();
+    const M = GMTModal.open({ bare: true, id: 'gmt-acct-stmt' }), w = M.el;
+    w.id = 'gmt-acct-stmt'; w.setAttribute('data-gmt-modal', ''); w._gmtClose = () => M.close();
+    M.body.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:640px;width:100%;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.25)"></div>';
+    statementMount(M.body.firstChild, statementRows(key, ''), 'كشف حساب ' + (b.display_name || key), {}, () => M.close());
+  }
+  document.addEventListener('keydown', (e) => { const x = (e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-acct-open][role="button"]') && e.target; if (x) { e.preventDefault(); x.click(); } });
+  document.addEventListener('click', (e) => { const x = e.target.closest && e.target.closest('[data-acct-open]'); if (!x) return; const k = x.getAttribute('data-acct-open');
+    if (k && k !== 'all') return openStatement(k); const s = document.getElementById('ov-acct'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  window.GMTSettlements = { open, statement, statementRows, acctOf, acctSection, openStatement, statementCore, statementMonth, weekOf, statementHtml, statementMount, statementPrint, monthName, doSettle, doWithdraw, paySingle, compute, stampPay, rejectSent, sentRows, reverseMove, closePeriod, periodSummary, loadLocks };
 
   /* ══ زر عائم بالأدمن ══ */
   function mount() {
