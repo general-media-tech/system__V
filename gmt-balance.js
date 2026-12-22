@@ -177,7 +177,7 @@
       if (S.to || !S.cus || !S.cus.length || !global.GMTCustody) return '';
       var c = {}; S.rows.forEach(function (x) { c[String(x.product_id)] = n(x.cost_price); });
       var O = global.GMTCustody.outOf(S.cus, function (id) { return c[id] || 0; }, S.b); if (!O.qty) return '';
-      return '<div class="cd o" data-bal-custody title="' + esc(O.people.map(function (p) { return p.name + ' × ' + p.qty; }).join(' · ')) + '"><small>🤝 عند ناس (لسّا إلنا)</small><b>' + fmt(O.qty) + '</b> قطعة · ' + money(O.value) + '</div>';
+      return '<div class="cd o" data-bal-custody title="' + esc(O.people.map(function (p) { return p.name + ' × ' + p.qty; }).join(' · ')) + '"><small>🤝 عند ناس (لسّا إلنا)</small><b>' + fmt(O.qty) + '</b> قطعة · ' + money(O.value) + (O.heldQty ? ' <small>(' + (O.heldQty === O.qty ? 'كلّها' : fmt(O.heldQty) + ' منها') + ' من ضمن عدد الفرع)</small>' : '') + '</div>';
     }
     function catsHtml(all) {
       var g = {}; all.filter(function (x) { return !S.q || String(x.category).toLowerCase().indexOf(S.q.toLowerCase()) >= 0 || String(x.product_name).toLowerCase().indexOf(S.q.toLowerCase()) >= 0; })

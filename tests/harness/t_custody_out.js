@@ -20,7 +20,15 @@ const shot = async (pg, n) => { if (SHOT) await pg.screenshot({ path: path.join(
   await pg.evaluate(() => { const b = document.querySelector('[data-ho-save]'); b.click(); b.click(); }); await sleep(3500);
   let C = await get('gmt_custody?select=*'), pr = (await get('products?select=id,haleb,daraa')).find(x => String(x.id) === P[0]);
   ok(C.length === 1 && C[0].items[0].qty === 2 && C[0].log[0].purpose === 'loan' && C[0].log[0].due === '2099-01-05' && C[0].kind === 'consign', 'ضغطتين ⇒ تسليمة وحدة (إعارة · موعد رجوع)');
-  ok(Number(pr.haleb) === 4, 'المتاح بحلب نقص 2 (' + pr.haleb + ')');
+  ok(Number(pr.haleb) === 6 && C[0].items[0].held === true, 'مخزون حلب ما نقص (' + pr.haleb + ')');
+  ok(/كلّها محسوبة بعدد الفرع/.test(await pg.innerText('[data-out-held]')), 'إشعار: محسوبة بعدد الفرع بس مو موجودة فيه');
+  const w2 = await pg.evaluate(async id => { const a = await GMTCustody.create({ kind: 'loan', holder_name: 'فحص', branch_key: 'haleb', items: [{ pid: id, name: 'x', qty: 5 }] });
+    const b = await GMTCustody.create({ kind: 'loan', holder_name: 'فحص', branch_key: 'haleb', before: true, items: [{ pid: id, name: 'x', qty: 5 }] }); const r = await GMTCustody.giveBack(b.rec, { [id]: 5 });
+    return { bad: a.bad.length, st: a.rec.status, bn: b.bad.length, back: r.rec.status, O: (({ addQty, heldQty, addValue }) => ({ addQty, heldQty, addValue }))(GMTCustody.outOf([{ status: 'open', holder_name: 'أ', branch_key: 'h', created_at: '', items: [{ pid: 1, qty: 2, held: true }, { pid: 1, qty: 1 }] }], () => 10)) }; }, P[0]);
+  pr = (await get('products?select=id,haleb')).find(x => String(x.id) === P[0]);
+  ok(w2.bad === 1 && w2.st === 'closed', 'الموجود 6 ومنهم 2 برّا ⇒ ما بينعطى 5 لحدا تاني');
+  ok(w2.bn === 0 && w2.back === 'closed' && Number(pr.haleb) === 6, '«طالعة من قبل» بتنسجّل، ورجوعها ما بيزيد المخزون (' + pr.haleb + ')');
+  ok(w2.O.addQty === 1 && w2.O.heldQty === 2 && w2.O.addValue === 10, 'الحسابات: اللي من عدد الفرع ما بينحسب مرّتين ' + JSON.stringify(w2.O));
   ok(await pg.innerText('[data-out-qty]') === '2', 'رقم «عند ناس» صار 2 بلا تحديث الصفحة');
   // ── ناس أكتر · فرعين · اسم مكتوب بطريقتين · متأخّر · راجع جزء
   const mk = (h, br, items, extra, act) => ({ kind: 'consign', holder_name: h, branch_key: br, status: 'open', items, created_at: '2026-12-01T10:00:00Z', log: [Object.assign({ act: 'open', at: '2026-12-01T10:00:00Z' }, extra || {})] });
