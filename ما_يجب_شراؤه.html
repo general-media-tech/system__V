@@ -15,10 +15,11 @@
 <script src="gmt-tools.js?v=20261221a1"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261209b105"></script>
-<script src="gmt-ask.js?v=20261220a2"></script>
+<script src="gmt-ask.js?v=20261215b342"></script>
 <script src="gmt-lazylib.js?v=20261212a97b"></script>
 <script src="gmt-undo.js?v=20261220a2"></script>
-<script src="gmt-buyplans.js?v=20261207a67"></script>
+<script src="gmt-print-open.js?v=20261215b337"></script>
+<script src="gmt-buyplans.js?v=20261215b337"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
 <!-- ══ (١١ ت١ — Notes ٨ ت١ ٨:١٢م) «أداة إنشاء المشتريات اللي لازم نشتريها… بدها تطوير: تعرض لي كل المنتجات مخزونها أقل من ١٠ قطع
@@ -498,10 +499,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     }
     html += '</body></html>';
     window.__lastBuyPrint = html;
-    var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px'; document.body.appendChild(f);
-    f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
-    var go = function () { try { f.contentWindow.focus(); f.contentWindow.print(); /* GMTPrintWhenReady callback */ } catch (_) {} setTimeout(function () { f.remove(); }, 60000); };
-    GMTPrintWhenReady(f.contentWindow, go);   /* (PRT-F01) */
+    GMTPrintOpen(html, { frame: true });   /* (PRT-D01d) */
   }
   function copyText() {
     var items = selected(), extra = freeSel(); if (!items.length && !extra.length) { GMTAsk.alert('حدّد منتجاً واحداً على الأقلّ.', { title: 'لا شيء محدّد' }); return; }
@@ -534,9 +532,9 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 </script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-notify.js?v=20261206a51" defer></script>
-<script src="gmt-pwa.js?v=20261215b335"></script>
-<script src="gmt-whatsnew.js?v=20261215b335"></script>
+<script src="gmt-notify.js?v=20261215b342" defer></script>
+<script src="gmt-pwa.js?v=20261215b342"></script>
+<script src="gmt-whatsnew.js?v=20261215b342"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

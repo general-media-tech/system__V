@@ -10,7 +10,7 @@ const SKIP = /^(lib|tests|tools|docs|handoffs|\.claude|node_modules|supabase)\//
 const METRICS = [
   { key: 'getUserMedia', label: '📷 فتح الكاميرا `getUserMedia(`', re: /getUserMedia\s*\(/g, home: ['gmt-core.js'], plan: 'LNS-D02 ✅ (GMTCamera)' },
   { key: 'jsbarcode', label: '▮▮ رسم باركود `JsBarcode(`', re: /\bJsBarcode\s*\(/g, home: ['gmt-labels.js'], plan: 'PRT-D01 (GMTBarcodeSvg.draw)' },
-  { key: 'print', label: '🖨️ طباعة مباشرة `print()`', re: /(?:^|[^\w$.])(?:window\.|w\.|win\.|pw\.|wnd\.|frame\.contentWindow\.)?print\s*\(\s*\)/g, home: [], plan: 'PRT-D01 (GMTPrint.open)' },
+  { key: 'print', label: '🖨️ طباعة مباشرة `print()`', re: /(?:^|[^\w$.])(?:window\.|w\.|win\.|pw\.|wnd\.|frame\.contentWindow\.)?print\s*\(\s*\)/g, home: ['gmt-print-open.js'], plan: 'PRT-D01 (GMTPrintOpen)' },
   { key: 'modal', label: '🪟 نافذة يدويّة `position:fixed;inset:0`', re: /position\s*:\s*fixed\s*;\s*inset\s*:\s*0/g, home: [], plan: 'SH-D04 (`GMTUI.modal` بـgmt-core.js)' },
   { key: 'toast', label: '🔔 تعريف `function showToast(`', re: /function\s+showToast\s*\(/g, home: [], plan: 'SH-D08 (`GMTUI.toast` بـgmt-core.js)' },
 ];

@@ -80,9 +80,9 @@ input[type=file]{width:100%;background:#f8fafc;border:1px dashed var(--line);bor
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261221a1" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
-  <script src="gmt-ask.js?v=20261220a2" defer></script>
+  <script src="gmt-ask.js?v=20261215b342" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261206a51" defer></script>
+  <script src="gmt-notify.js?v=20261215b342" defer></script>
   <script src="gmt-auth.js?v=20261209b105"></script>
   <script src="gmt-staff.js?v=20261215b323"></script>
 
@@ -150,7 +150,9 @@ const DBS = {
     key:(window.GMT_DB && GMT_DB.MAIN && GMT_DB.MAIN.key) || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlzYXd6d3Rtb2RrcXFicW9pb2pqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0NjI0OTUsImV4cCI6MjA5MjAzODQ5NX0.g-dBDpHzMsP_0IQAKFxzWkKzc_I13bGUMeYNgcUmrKQ',
     tables:['products','inv_columns','inventory','invoices','invoice_items','invoice_commissions','gmt_settlements','shipments','stock_receipts','stock_moves','stock_counts','branch_transfers','branch_stock_transfers','stock_transfer_items','gmt_orders','gmt_offers','gmt_coupons','gmt_users','gmt_customers','gmt_expenses','gmt_manual_debts','gmt_settings','import_log','period_locks','agents','gmt_audit','gmt_trash','gmt_daily_closes',
       /* (P0-أ · seq A1371–A1372) الجداول الماليّة اللي كانت ناقصة من النسخ */
-      'gmt_po_payments','gmt_fin_moves','gmt_debt_events','gmt_assets','gmt_po_docs','gmt_po_shipments','gmt_fiscal_years','gmt_suppliers','import_log_history','branch_cash_transfers','gmt_serials','gmt_quotes','gmt_shipments'] },
+      'gmt_po_payments','gmt_fin_moves','gmt_debt_events','gmt_assets','gmt_po_docs','gmt_po_shipments','gmt_fiscal_years','gmt_suppliers','import_log_history','branch_cash_transfers','gmt_serials','gmt_quotes','gmt_shipments',
+      'gmt_deposits','gmt_deposit_events'],   /* (ACC-D03) بانتظار موافقة المالك: 404 = لسّا ما انعملوا ⇐ فاضي بلا خطأ */
+    optional:['gmt_deposits','gmt_deposit_events'] },
   store:{ name:'المتجر', url:(window.GMT_DB && GMT_DB.STORE && GMT_DB.STORE.url) || 'https://tupldwylzrkjzqtaiscv.supabase.co',
     key:(window.GMT_DB && GMT_DB.STORE && GMT_DB.STORE.key) || '',
     tables:['gmt_store'], bucket:'gmt-images' },
@@ -169,11 +171,13 @@ const log = (m, cls='inf') => { const L=$('log'); L.classList.add('on'); L.inner
 const prog = p => { $('bar').classList.add('on'); $('bari').style.width = p + '%'; };
 
 async function fetchTable(db, table) {
+  const opt = (db.optional || []).indexOf(table) >= 0;
   const out = []; let from = 0; const step = 1000;
   for (;;) {
     const r = await fetch(`${db.url}/rest/v1/${table}?select=*&limit=${step}&offset=${from}`, {
-      headers: { apikey: db.key, Authorization: 'Bearer ' + db.key },
+      headers: { apikey: db.key, Authorization: 'Bearer ' + db.key }, gmtMaybeMissing: opt,
     });
+    if (opt && r.status === 404) return [];
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const rows = await r.json();
     if (!Array.isArray(rows)) throw new Error('استجابة غير متوقعة');
@@ -467,7 +471,7 @@ async function doRestoreAll(dbKey, fname) {
 }
 </script><!-- 🎓 النظام التعليمي (يستبدل gmt-tour) -->
   <script src="gmt-guide-backup.js?v=20261003"></script>
-<script src="gmt-pwa.js?v=20261215b335"></script>
+<script src="gmt-pwa.js?v=20261215b342"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
@@ -475,9 +479,9 @@ async function doRestoreAll(dbKey, fname) {
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b335"></script>
+<script src="gmt-whatsnew.js?v=20261215b342"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
-<script src="gmt-intro.js?v=20261222a1"></script>
+<script src="gmt-intro.js?v=20261215b342"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
      فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.
      وكشفه قياسُ التخطيط: زرّا 🧠 و🎓 متداخلان في سبع صفحات. -->
@@ -523,6 +527,6 @@ async function doRestoreAll(dbKey, fname) {
   setTimeout(paint, 300);
 })();
 </script>
-<script src="gmt-autobackup.js?v=20261206a50"></script>
+<script src="gmt-autobackup.js?v=20261215b342"></script>
 </body>
 </html>

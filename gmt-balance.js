@@ -246,10 +246,9 @@
       say('⬇️ انحفظ ملف Excel (' + (t.split('\n').length - 1) + ' سطر)');
     };
     $('[data-print]').onclick = function () {
-      if (!S.snap) return; var w = global.open('', '_blank'); if (!w) { say('⚠️ اسمح بالنوافذ المنبثقة للطباعة'); return; }
+      if (!S.snap) return;
       var body = $('[data-body]').innerHTML;
-      w.document.write('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>الموازنة — ' + esc(S.snap.label) + '</title><style>body{font-family:Cairo,Tahoma,sans-serif;margin:12px;color:#111}table{border-collapse:collapse;width:100%;font-size:10.5px;margin-bottom:12px}th,td{border:1px solid #ccc;padding:3px 5px;text-align:center}td.nm{text-align:right}.cards{display:flex;gap:8px;flex-wrap:wrap}.cd{border:1px solid #ccc;border-radius:8px;padding:6px 10px}.cd small{display:block;color:#555}.m,.bad{color:#b91c1c;font-weight:800}.pl{color:#1d4ed8}.ex{font-size:11px;margin:8px 0}button,input,select{display:none}@media print{tr{page-break-inside:avoid}}</style></head><body><h2>📊 الموازنة — ' + esc(S.snap.label) + (S.b ? ' · ' + esc(brName(S.b)) : '') + '</h2><div>' + new Date().toLocaleString('ar-SY') + '</div>' + body + '<script>print()<\/script></body></html>');
-      w.document.close();
+      global.GMTPrintOpen('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>الموازنة — ' + esc(S.snap.label) + '</title><style>body{font-family:Cairo,Tahoma,sans-serif;margin:12px;color:#111}table{border-collapse:collapse;width:100%;font-size:10.5px;margin-bottom:12px}th,td{border:1px solid #ccc;padding:3px 5px;text-align:center}td.nm{text-align:right}.cards{display:flex;gap:8px;flex-wrap:wrap}.cd{border:1px solid #ccc;border-radius:8px;padding:6px 10px}.cd small{display:block;color:#555}.m,.bad{color:#b91c1c;font-weight:800}.pl{color:#1d4ed8}.ex{font-size:11px;margin:8px 0}button,input,select{display:none}@media print{tr{page-break-inside:avoid}}</style></head><body><h2>📊 الموازنة — ' + esc(S.snap.label) + (S.b ? ' · ' + esc(brName(S.b)) : '') + '</h2><div>' + new Date().toLocaleString('ar-SY') + '</div>' + body + '</body></html>', { say: function (m) { say('⚠️ ' + m); } });   /* (PRT-D01d) */
     };
     $('[data-snap]').onclick = guard(async function () {
       if (global.GMTRole && GMTRole.isAdmin && !GMTRole.isAdmin()) { say('🔒 للأدمن بس'); return; }

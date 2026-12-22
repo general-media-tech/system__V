@@ -1,13 +1,13 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    gmt-print-ui.js — واجهة إعدادات الطباعة (PRT-F07 · PROMPT 1 · المالك seq 2208)
    «حط تعرّف على الطابعة وهذول الإعدادات في كلّ مكان فيه طباعة»
-   GMTPrint.openSettings([tab])  — نافذة: 🖨️ الطابعات · 🎞️ الرولات (+ الرول المركّب) · 📋 المهامّ · ⚙️ الإعدادات · 🧪 اختبارات · 📜 السجلّ
+   GMTPrint.openSettings([tab])  — نافذة: 📋 المهامّ · 🖨️ الطابعات · 🎞️ الرولات (+ الرول المركّب) · ⚙️ الإعدادات · 🧪 اختبارات · 📒 سجلّ الطباعة · 📜 السجلّ التقني · 🗂️ المجموعات
    GMTPrint.bar(el)              — شريط مصغّر «طابعة · رول · ⚙️» يُحقن بكلّ نافذة طباعة (يتحدّث تلقائياً)
    ═══════════════════════════════════════════════════════════════════════════ */
 (function (global) {
   'use strict';
   var P = global.GMTPrint; if (!P || P.openSettings) return;
-  var doc = global.document;
+  var doc = global.document, BASE = (function () { try { return doc.currentScript.src.replace(/gmt-print-ui\.js.*$/, ''); } catch (_) { return ''; } })();
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var CSS = '#gmt-prs,#gmt-prs *{box-sizing:border-box}#gmt-prs{font-family:inherit}#gmt-prs .tb{display:flex;gap:4px;overflow-x:auto;padding:0 10px 6px;border-bottom:1px solid #e5e7eb}' +
     '#gmt-prs .tb button{border:0;background:#f1f5f9;border-radius:10px;padding:7px 11px;font:inherit;font-weight:800;font-size:12.5px;cursor:pointer;white-space:nowrap}#gmt-prs .tb button.on{background:#D5001C;color:#fff}' +
@@ -30,9 +30,9 @@
       '<div class="tb" data-tb></div><div class="bd" data-bd></div></div>';
     var $ = function (s) { return root.querySelector(s); };
     $('[data-x]').onclick = root._gmtClose; root.addEventListener('click', function (e) { if (e.target === root) root._gmtClose(); });
-    var TABS = [['jobs', '📋 المهامّ'], ['printers', '🖨️ الطابعات'], ['media', '🎞️ الرولات'], ['set', '⚙️ الإعدادات'], ['tests', '🧪 اختبارات'], ['tpl', '🎨 القوالب'], ['log', '📜 تقني']];
+    var TABS = [['tasks', '📋 المهامّ'], ['printers', '🖨️ الطابعات'], ['media', '🎞️ الرولات'], ['set', '⚙️ الإعدادات'], ['tests', '🧪 اختبارات'], ['tpl', '🎨 القوالب'], ['jobs', '📒 سجلّ الطباعة'], ['groups', '🗂️ المجموعات'], ['log', '📜 السجلّ التقني']], jf = { r: '', q: '' };
+    function tabs() { $('[data-tb]').innerHTML = TABS.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (cur === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join(''); var on = $('[data-tb] .on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' }); $('[data-tb]').onclick = function (e) { var b = e.target.closest('[data-t]'); if (b) { cur = b.getAttribute('data-t'); st = ''; draw(); } }; }
     var JF = { st: 'all', q: '', days: 0, kind: 'all' };
-    function tabs() { $('[data-tb]').innerHTML = TABS.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (cur === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join(''); $('[data-tb]').onclick = function (e) { var b = e.target.closest('[data-t]'); if (b) { cur = b.getAttribute('data-t'); st = ''; draw(); } }; }
     function pOpts(sel) { return P.printers().map(function (p) { return '<option value="' + p.id + '"' + (p.id === sel ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join(''); }
     /* الرولات المناسبة للطابعة المختارة فقط — طابعة الملصقات ما بتطبع A4 فلا نعرضه لها (A4 لطابعة النظام) */
     function okFor(m, pid) { var p = P.getPrinter(pid || selP), M = p && P.MODELS[p.model]; if (!M || !M.paperTypes.length) return true; return M.paperTypes.indexOf(m.type) >= 0 || m.type === 'continuous' || m.type === 'thermal' || m.type === 'blackmark'; }
@@ -42,18 +42,18 @@
     function msg(t, bad) { var e = $('[data-msg]'); if (e) { e.textContent = t || ''; e.className = 'nt ' + (bad ? 'bad' : 'good'); } }
 
     function vPrinters() {
-      var pl = P.platform(), h = '<div class="nt" style="margin-bottom:8px">اتّصالات متاحة على هذا الجهاز: ' + ['bluetooth:بلوتوث', 'usb:USB', 'wifi:Wi-Fi', 'system:طابعة النظام'].map(function (x) { var k = x.split(':')[0]; return '<span class="tag ' + (pl[k] ? '' : 'warn') + '">' + x.split(':')[1] + (pl[k] ? ' ✓' : ' ✗') + '</span>'; }).join('') + '<br>USB/Wi-Fi: ' + esc(pl.why.usb) + ' · ' + esc(pl.why.wifi) + '</div>';
+      var pl = P.platform(), h = '<div class="nt" style="margin-bottom:8px">اتّصالات متاحة على هذا الجهاز: ' + ['bluetooth:بلوتوث', 'usb:USB', 'serial:Serial', 'wifi:Wi-Fi', 'system:طابعة النظام'].map(function (x) { var k = x.split(':')[0]; return '<span class="tag ' + (pl[k] ? '' : 'warn') + '">' + x.split(':')[1] + (pl[k] ? ' ✓' : ' ✗') + '</span>'; }).join('') + '<br>USB/Wi-Fi: ' + esc(pl.why.usb) + ' · ' + esc(pl.why.serial) + ' · ' + esc(pl.why.wifi) + '</div>';
       h += P.printers().map(function (p) {
         var M = P.MODELS[p.model] || {}, isDef = (P.active().printer || {}).id === p.id, conns = P.connectionsFor(p.model);
         return '<div class="card' + (isDef ? ' def' : '') + (p.enabled ? '' : ' off') + '" data-pid="' + p.id + '">' +
           '<div class="row"><b style="flex:1">' + esc(p.name) + (isDef ? ' <span class="good">· الافتراضية</span>' : '') + '</b></div>' +
           '<div class="row"><label>الاسم<input data-f="name" value="' + esc(p.name) + '"></label><label>الموديل<select data-f="model">' + Object.keys(P.MODELS).map(function (k) { return '<option value="' + k + '"' + (k === p.model ? ' selected' : '') + '>' + esc(P.MODELS[k].name) + '</option>'; }).join('') + '</select></label>' +
-          '<label>الاتّصال<select data-f="conn">' + (conns.length ? conns : ['—']).map(function (c) { return '<option value="' + c + '"' + (c === p.conn ? ' selected' : '') + '>' + ({ bluetooth: 'بلوتوث', system: 'طابعة النظام', usb: 'USB', wifi: 'Wi-Fi' }[c] || c) + '</option>'; }).join('') + '</select></label></div>' +
-          '<div class="row"><label>الدقّة (نقطة/إنش)<input data-f="dpi" type="number" value="' + (p.dpi || '') + '" style="width:90px"></label><label>أقصى عرض (مم)<input data-f="maxW" type="number" value="' + (p.maxW || '') + '" style="width:90px"></label></div>' +
+          '<label>الاتّصال<select data-f="conn">' + (conns.length ? conns : ['—']).map(function (c) { return '<option value="' + c + '"' + (c === p.conn ? ' selected' : '') + '>' + ({ bluetooth: 'بلوتوث', system: 'طابعة النظام', usb: 'USB', serial: 'Serial', wifi: 'Wi-Fi' }[c] || c) + '</option>'; }).join('') + '</select></label>' + (M.languages ? '<label>لغة الأوامر<select data-f="language">' + M.languages.map(function (l) { return '<option value="' + l + '"' + ((p.language || M.language) === l ? ' selected' : '') + '>' + l + '</option>'; }).join('') + '</select></label>' : '') + '</div>' +
+          '<div class="row"><label>الدقّة (نقطة/إنش)<input data-f="dpi" type="number" value="' + (p.dpi || '') + '" style="width:90px"></label><label>أقصى عرض (مم)<input data-f="maxW" type="number" value="' + (p.maxW || '') + '" style="width:90px"></label>' + (M.protocol === 'transport' && p.conn === 'serial' ? '<label>سرعة Serial (baud)<input data-f="serialBaudRate" type="number" min="1200" max="921600" step="1" value="' + (p.serialBaudRate || 9600) + '" style="width:110px" title="9600 افتراضي غير مؤكّد؛ راجع دليل الطابعة"></label>' : '') + '</div>' +
           '<div class="nt">' + (p.detected ? '🔎 ' + esc(p.detected.note) : 'لم تُعرَّف بعد من الجهاز — اضغط «تعرّف على الطابعة» (شغّلها وقرّبها).') + '</div>' +
           '<div class="nt">' + esc(M.note || '') + '</div>' +
           (p.lastError ? '<div class="nt bad">آخر خطأ: ' + esc(p.lastError) + '</div>' : '') + (p.lastOk ? '<div class="nt good">آخر إرسال ناجح: ' + esc(p.lastOk.slice(0, 16).replace('T', ' ')) + '</div>' : '') +
-          '<div class="row"><button class="b p" data-a="identify">🔎 تعرّف على الطابعة</button><button class="b g" data-a="def">⭐ افتراضية</button><button class="b" data-a="toggle">' + (p.enabled ? '⏸ تعطيل' : '▶ تفعيل') + '</button><button class="b r" data-a="del">🗑 حذف</button></div></div>';
+          '<div class="row">' + (p.conn === 'usb' && pl.usb ? '<button class="b p" data-a="connect">🔌 ربط طابعة USB</button>' : '') + (p.conn === 'serial' && pl.serial ? '<button class="b p" data-a="connect">🔌 ربط Serial</button>' : '') + '<button class="b p" data-a="identify">🔎 تعرّف على الطابعة</button><button class="b g" data-a="def">⭐ افتراضية</button><button class="b" data-a="toggle">' + (p.enabled ? '⏸ تعطيل' : '▶ تفعيل') + '</button><button class="b r" data-a="del">🗑 حذف</button></div>' + ((p.conn === 'usb' && !pl.usb) ? '<div class="nt warn">زرّ الربط مخفيّ: ' + esc(pl.why.usb) + '</div>' : '') + ((p.conn === 'serial' && !pl.serial) ? '<div class="nt warn">زرّ الربط مخفيّ: ' + esc(pl.why.serial) + '</div>' : '') + '</div>';
       }).join('') || '<div class="nt">ما في طابعات — أضف أوّل طابعة.</div>';
       h += '<div class="row"><button class="b p" data-a="add">➕ إضافة طابعة (Phomemo M110)</button><button class="b" data-a="addsys">➕ طابعة النظام (A4)</button></div><div data-msg class="nt"></div>';
       return h;
@@ -88,7 +88,7 @@
     function vTests() {
       var p = P.getPrinter(selP), m = P.getMedia(selM), v = P.validate({ printerId: selP, mediaId: selM });
       return pair() + '<div class="card">' + (v.errors.length ? '<div class="bad">' + v.errors.map(esc).join('<br>') + '</div>' : '<div class="good">الإعدادات صالحة للطباعة</div>') + (v.warnings.length ? '<div class="warn">' + v.warnings.map(esc).join('<br>') + '</div>' : '') + '</div>' +
-        '<div class="row"><button class="b p" data-test="connect">📶 اختبار اتّصال</button><button class="b" data-test="print">🖨️ اختبار طباعة</button><button class="b" data-test="dims">📏 اختبار أبعاد</button><button class="b" data-test="calib">🎯 اختبار معايرة</button></div>' +
+        '<div class="row"><button class="b p" data-test="connect">📶 اختبار اتّصال</button><button class="b" data-test="print">🖨️ اختبار طباعة</button><button class="b" data-test="dims">📏 اختبار أبعاد</button><button class="b" data-test="calib">🎯 اختبار معايرة</button><button class="b" data-test="batch">🔢 دفعة مرقّمة (٥ ملصقات)</button></div>' +
         '<div class="nt">«المعايرة»: يُطبع خطّ أعلى وأسفل الملصق وصليب بالمركز — إن انزاح، عدّل الإزاحة من تبويب ⚙️ وأعد الاختبار. نجاح الإرسال ≠ تأكيد ظهوره على الورق (الطابعة لا تُرجع تأكيداً).</div><div data-msg class="nt"></div>';
     }
     function vTpl() {
@@ -108,12 +108,12 @@
     /* (PRT-F28 · PROMPT 4) المهامّ والسجلّ: منتظرة · عم تنبعت · موقوفة · انبعتت · طلعت عالورق · فشلت · انقطعت · ملغاة */
     var STC = { queued: 'warn', printing: 'good', paused: 'warn', sent: 'good', done: 'good', failed: 'bad', interrupted: 'bad', cancelled: 'nt' }, KN = { label: 'باركود', order: 'أوردر', carton: 'كرتونة', product: 'منتج', canvas: 'ملصق' };
     var loc = function (t) { var d = new Date(t); if (isNaN(d)) return ''; var z = function (n) { return ('0' + n).slice(-2); }; return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); };   /* وقت الجهاز لا UTC */
-    function vJobs() {
-      var Q = P.queue; if (!Q) return '<div class="nt">سجلّ الطباعة عم يتحمّل…</div>'; Q.recover();
+    function vTasks() {
+      var Q = P.queue; if (!Q) return '<div class="nt">المهامّ عم تتحمّل…</div>'; Q.recover();
       var L = Q.list(JF), T = Q.list({}), op = Q.list({ st: 'open' }).length, today = T.filter(function (j) { return loc(j.end || j.at).slice(0, 10) === loc(new Date().toISOString()).slice(0, 10); }).reduce(function (n, j) { return n + (j.sent || 0); }, 0);
       var opt = function (v, t, c) { return '<option value="' + v + '"' + (String(c) === String(v) ? ' selected' : '') + '>' + t + '</option>'; };
       return '<div class="row"><div class="card" style="flex:1;margin:0;text-align:center"><b style="font-size:20px">' + op + '</b><div class="nt">بدها شغل</div></div><div class="card" style="flex:1;margin:0;text-align:center"><b style="font-size:20px">' + today + '</b><div class="nt">ملصق اليوم</div></div><div class="card" style="flex:1;margin:0;text-align:center"><b style="font-size:20px">' + T.length + '</b><div class="nt">مهمّة بالسجلّ</div></div></div>' +
-        '<div class="row"><input data-jq placeholder="🔍 منتج · باركود · أوردر · كرتونة · موظّف" value="' + esc(JF.q) + '" style="flex:1 1 160px"><select data-jst>' + opt('all', 'كلّ الحالات', JF.st) + opt('open', 'بدها شغل', JF.st) + Object.keys(Q.ST).map(function (k) { return opt(k, Q.ST[k], JF.st); }).join('') + '</select><select data-jd>' + opt(0, 'كلّ الأيام', JF.days) + opt(1, 'آخر يوم', JF.days) + opt(7, 'آخر ٧ أيام', JF.days) + opt(30, 'آخر ٣٠ يوم', JF.days) + '</select></div>' +
+        '<div class="row"><input data-tq placeholder="🔍 منتج · باركود · أوردر · كرتونة · موظّف" value="' + esc(JF.q) + '" style="flex:1 1 160px"><select data-jst>' + opt('all', 'كلّ الحالات', JF.st) + opt('open', 'بدها شغل', JF.st) + Object.keys(Q.ST).map(function (k) { return opt(k, Q.ST[k], JF.st); }).join('') + '</select><select data-jd>' + opt(0, 'كلّ الأيام', JF.days) + opt(1, 'آخر يوم', JF.days) + opt(7, 'آخر ٧ أيام', JF.days) + opt(30, 'آخر ٣٠ يوم', JF.days) + '</select></div>' +
         '<div class="row"><button class="b p" data-jx="xls">📥 اطبع من ملفّ إكسل</button><button class="b" data-jx="csv"' + (L.length ? '' : ' disabled') + '>⬇ تصدير السجلّ</button></div>' + (vf ? vVerify() : '') + '<div data-msg class="nt"></div>' +
         (L.slice(0, 80).map(function (j) {
           var can = j.items && j.items.length, B = function (a, t, c) { return '<button class="b ' + (c || '') + '" data-ja="' + a + '">' + t + '</button>'; }, b = '';
@@ -135,14 +135,14 @@
         (left.length ? '' : '<div class="row"><button class="b g" data-jx="vfok">✔ كلّ الأصناف مطابقة — أكّد إنّها طلعت</button></div>') + '</div>';
     }
     function xlsLib() { if (global.XLSX) return Promise.resolve(); if (global.GMTLazyLib) return global.GMTLazyLib.need('xlsx'); return new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'lib/xlsx.full.min.js?v=20261003'; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل قارئ الإكسل')); }; doc.head.appendChild(s); }); }
-    function wireJobs(bd) {
+    function wireTasks(bd) {
       var Q = P.queue; if (!Q) return; var say = function (r) { st = r.ok ? { t: '✔ انبعتت ' + r.job.sent + ' من ' + r.job.total } : { t: (r.stopped ? '⏸ وقفت' : '❌ ' + (r.error || (r.already ? 'هالمهمّة خالصة' : r.busy ? 'هالمهمّة شغّالة هلّق' : 'توقّفت'))) + (r.job ? ' — انبعت ' + r.job.sent + ' من ' + r.job.total : ''), bad: !r.stopped }; };
       var ask = function (t) { return global.GMTAsk && global.GMTAsk.confirm ? global.GMTAsk.confirm(t, { title: '🖨️ طباعة' }) : Promise.resolve(global.confirm(t)); }, prompt_ = function (t, v) { return global.GMTAsk && global.GMTAsk.prompt ? global.GMTAsk.prompt(t, { value: v }) : Promise.resolve(global.prompt(t, v)); };
-      var qi = bd.querySelector('[data-jq]'); if (qi) qi.onchange = function () { JF.q = qi.value; draw(); };
+      var qi = bd.querySelector('[data-tq]'); if (qi) qi.onchange = function () { JF.q = qi.value; draw(); };
       var a = bd.querySelector('[data-jst]'); if (a) a.onchange = function () { JF.st = a.value; draw(); }; var d = bd.querySelector('[data-jd]'); if (d) d.onchange = function () { JF.days = +d.value; draw(); };
       var pm = function () { return global.GMTPhomemo ? Promise.resolve() : new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b331'; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل محرّك الطابعة')); }; doc.head.appendChild(s); }); };
       var jsb = function () { return global.JsBarcode ? Promise.resolve() : new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'lib/JsBarcode.all.min.js?v=20261003'; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل راسم الباركود')); }; doc.head.appendChild(s); }); };
-      var go = async function (id) { await pm(); await jsb(); var pr = Q.run(id, { onProgress: function (i, t) { msg('🖨️ ' + i + ' / ' + t); } }); setTimeout(function () { if (cur === 'jobs' && root.isConnected) draw(); }, 60); say(await pr); };
+      var go = async function (id) { await pm(); await jsb(); var pr = Q.run(id, { onProgress: function (i, t) { msg('🖨️ ' + i + ' / ' + t); } }); setTimeout(function () { if (cur === 'tasks' && root.isConnected) draw(); }, 60); say(await pr); };
       var vi = bd.querySelector('[data-vfi]'); if (vi) { var hit = function (code) { code = String(code || '').trim(); if (!code || !vf) return; vf.code = code; vf.r = Q.scan(vf.id, code); draw(); }; vi.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); hit(vi.value); } }; try { if (global.GMTScan && global.GMTScan.camera) { var cb = doc.createElement('button'); cb.className = 'b'; cb.type = 'button'; cb.textContent = '📷 كاميرا'; cb.onclick = function () { global.GMTScan.camera(hit); }; vi.parentNode.appendChild(cb); } } catch (_) {} vi.focus(); }
       bd.querySelectorAll('[data-jx]').forEach(function (b) { b.onclick = async function () {
         var k = b.getAttribute('data-jx');
@@ -179,19 +179,36 @@
         '<div class="nt">' + (r ? 'تركّب ' + esc(r.at.slice(0, 10)) + ' · انطبع ' + r.used + ' ملصق · ' + (r.usedMm / 1000).toFixed(2) + ' م' + (r.waste ? ' · هدر/اختبار ' + r.waste : '') + ' — تقدير، الطابعة ما فيها حسّاس كمّية.' : 'سجّل الرول لمّا تركّبه، والنظام بيعدّ شو بقي منه.') + '</div>' +
         '<div class="row"><label>' + (cont ? 'طوله (متر)' : 'كم ملصق فيه') + '<input data-roll-n type="number" min="1" step="' + (cont ? '0.5' : '1') + '" value="' + (r ? (r.labels || r.meters || '') : '') + '" style="width:100px"></label><button class="b p" data-roll-in>🧻 ركّبت رول جديد</button></div></div>';
     }
+    /* (PRT-F12) 📒 من طبع · ماذا · كم · أيّ طابعة ورول · متى · النتيجة — عمليات هذا الجهاز، الأحدث أوّلاً */
+    function jobRows() {
+      var all = P.getLog().filter(P.isJob), q = jf.q.trim().toLowerCase();
+      var L = all.filter(function (e) { return (!jf.r || (jf.r === 'ok') === !!e.ok) && (!q || [e.who, P.JOB_KIND[e.op], e.title, e.group, e.ref, e.printer, e.media, e.result, e.reason].join(' ').toLowerCase().indexOf(q) >= 0); });
+      return '<div class="nt" data-jn>' + L.length + ' من ' + all.length + ' عملية على هذا الجهاز</div>' + (L.slice(0, 150).map(function (e) {
+        var pr = e.printer || (P.getPrinter(e.printerId) || {}).name || '—';
+        return '<div class="card" data-job><div class="row" style="margin:0"><b class="' + (e.ok ? 'good' : 'bad') + '">' + (e.ok ? '✔ أُرسلت' : '✘ فشلت') + '</b><b style="flex:1;min-width:120px;overflow-wrap:anywhere">' + esc(P.JOB_KIND[e.op]) + (e.group || e.title ? ' — ' + esc(e.group || e.title) : '') + '</b><span class="tag">' + (e.count == null ? '—' : esc(e.count) + ' ملصق') + '</span></div>' +
+          '<div class="nt" style="color:#334155">👤 ' + esc(e.who || 'غير معروف') + ' · 🖨️ ' + esc(pr) + ' · 🎞️ ' + esc(e.media || '—') + (e.ref ? ' · مرجع ' + esc(e.ref) : '') + '<br>🕒 ' + esc(new Date(e.at).toLocaleString('ar-SY', { dateStyle: 'medium', timeStyle: 'short' })) + (e.ok ? '' : '<br><span class="bad">' + esc(e.reason || '') + (e.result ? ' ⇒ ' + esc(e.result) : '') + '</span>') + '</div></div>'; }).join('') || '<div class="nt">' + (all.length ? 'لا نتائج لهذا الفلتر.' : 'لا عمليات طباعة على هذا الجهاز بعد.') + '</div>');
+    }
+    function vJobs() {
+      var adm = false; try { adm = !!(global.GMTRole && global.GMTRole.isAdmin && global.GMTRole.isAdmin() && global.GMTOpLog && global.GMTOpLog.open); } catch (_) {}
+      return '<div class="row"><input data-jq type="search" placeholder="بحث: موظّف · منتج · طابعة…" aria-label="بحث بسجلّ الطباعة" value="' + esc(jf.q) + '" style="flex:1 1 150px"><select data-jr aria-label="النتيجة">' + [['', 'كلّ النتائج'], ['ok', '✔ أُرسلت'], ['bad', '✘ فشلت']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === jf.r ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+        (adm ? '<div class="row"><button class="b" data-a="jall">🌐 طباعة باقي الأجهزة (سجلّ العمليات)</button></div>' : '') + '<div class="nt">«أُرسلت» = وصلت للطابعة؛ الطابعة لا تؤكّد خروج الورق.</div><div data-jl>' + jobRows() + '</div>';
+    }
+    function vGroups() { return '<div class="nt" style="margin-bottom:8px">مجموعات ملصقات محفوظة بالاسم على هذا الجهاز (مثل كراتين فاتورة)، وطابور يطبعها ورا بعض ويتوقّف بين كلّ مجموعتين.</div><div class="row"><button class="b p" data-a="grp">🗂️ فتح المجموعات والطابور</button></div><div data-msg class="nt"></div>'; }
     function draw() {
-      tabs(); var h = cur === 'jobs' ? vJobs() : cur === 'printers' ? vPrinters() : cur === 'media' ? vMedia() : cur === 'set' ? vSet() : cur === 'tests' ? vTests() : cur === 'tpl' ? vTpl() : vLog();
-      $('[data-bd]').innerHTML = h; bindPair(); wire(); if (cur === 'jobs') wireJobs($('[data-bd]'));
-      if (cur === 'media') { var rc = doc.createElement('div'), mm = P.getMedia(selM) || P.media()[0]; rc.innerHTML = rollCard(mm); $('[data-bd]').appendChild(rc); var ri = rc.querySelector('[data-roll-in]'); if (ri) ri.onclick = function () { var n = Number(rc.querySelector('[data-roll-n]').value) || 0; if (n <= 0) { st = { t: 'اكتب الكمّية أوّلاً', bad: 1 }; return draw(); } var ct = (P.MEDIA_TYPES[mm.type] || {}).continuous; P.queue.roll.install(mm.id, ct ? { meters: n } : { labels: n }); st = { t: '✔ تسجّل الرول الجديد' }; draw(); }; } msg(st.t, st.bad);
+      tabs(); var h = cur === 'printers' ? vPrinters() : cur === 'media' ? vMedia() : cur === 'set' ? vSet() : cur === 'tests' ? vTests() : cur === 'tpl' ? vTpl() : cur === 'tasks' ? vTasks() : cur === 'jobs' ? vJobs() : cur === 'groups' ? vGroups() : vLog();
+      $('[data-bd]').innerHTML = h; bindPair(); wire(); if (cur === 'tasks') wireTasks($('[data-bd]'));
+      if (cur === 'media') { var rc = doc.createElement('div'), mm = P.getMedia(selM) || P.media()[0]; rc.innerHTML = rollCard(mm); $('[data-bd]').appendChild(rc); var ri = rc.querySelector('[data-roll-in]'); if (ri) ri.onclick = function () { var n = Number(rc.querySelector('[data-roll-n]').value) || 0; if (n <= 0) { st = { t: 'اكتب الكمّية أوّلاً', bad: 1 }; return draw(); } var ct = (P.MEDIA_TYPES[mm.type] || {}).continuous; P.queue.roll.install(mm.id, ct ? { meters: n } : { labels: n }); st = { t: '✔ تسجّل الرول الجديد' }; draw(); }; }
+      msg(st.t, st.bad);
+      if (!root.contains(doc.activeElement)) { root.tabIndex = -1; root.style.outline = 'none'; root.focus({ preventScroll: true }); }   /* Esc يبقى يعمل بعد إعادة الرسم */
     }
     function wire() {
       var bd = $('[data-bd]');
-      bd.querySelectorAll('[data-pid] [data-f]').forEach(function (el) { el.onchange = function () { var id = el.closest('[data-pid]').getAttribute('data-pid'), k = el.getAttribute('data-f'), v = el.value; if (k === 'dpi' || k === 'maxW') v = +v || null; var patch = {}; patch[k] = v; if (k === 'model') { var M = P.MODELS[v]; patch.dpi = M.dpi; patch.maxW = M.maxW; patch.conn = P.connectionsFor(v)[0] || ''; } P.updatePrinter(id, patch); draw(); }; });
+      bd.querySelectorAll('[data-pid] [data-f]').forEach(function (el) { el.onchange = function () { var id = el.closest('[data-pid]').getAttribute('data-pid'), k = el.getAttribute('data-f'), v = el.value; if (k === 'dpi' || k === 'maxW' || k === 'serialBaudRate') v = +v || null; var patch = {}; patch[k] = v; if (k === 'model') { var M = P.MODELS[v]; patch.serialBaudRate = 9600; patch.dpi = M.dpi; patch.maxW = M.maxW; patch.conn = P.connectionsFor(v)[0] || M.conns[0] || ''; patch.language = M.language || 'TSPL'; } P.updatePrinter(id, patch); draw(); }; });
       bd.querySelectorAll('[data-pid] [data-a]').forEach(function (b) { b.onclick = async function () {
         var id = b.closest('[data-pid]').getAttribute('data-pid'), a = b.getAttribute('data-a');
         if (a === 'def') { P.setDefaultPrinter(id); selP = id; draw(); } else if (a === 'toggle') { P.updatePrinter(id, { enabled: !P.getPrinter(id).enabled }); draw(); }
         else if (a === 'del') { if (global.confirm('حذف الطابعة وإعداداتها؟ (لا يُمسّ غيرها)')) { P.removePrinter(id); selP = (P.active().printer || {}).id || ''; draw(); } }
-        else if (a === 'identify') { b.disabled = true; msg('📶 الاتّصال…'); try { var d = await P.identify(id); st = { t: '✔ ' + d.note }; } catch (e) { st = { t: '❌ ' + (e && e.message || e), bad: 1 }; } draw(); }
+        else if (a === 'connect' || a === 'identify') { b.disabled = true; msg('📶 جارٍ طلب الإذن والاتّصال…'); try { var result = a === 'connect' ? await P.runTest('connect', id) : await P.identify(id); if (result && result.ok === false) throw new Error(result.error || 'فشل الاتصال'); st = { t: '✔ ' + (result.note || (result.info && result.info.name) || 'تم الاتصال') }; } catch (e) { st = { t: '❌ ' + (e && e.message || e), bad: 1 }; } draw(); }
       }; });
       bd.querySelectorAll('[data-a="add"]').forEach(function (b) { b.onclick = function () { var p = P.addPrinter({ model: 'phomemo-m110', name: 'Phomemo M110' }); selP = p.id; draw(); }; });
       bd.querySelectorAll('[data-a="addsys"]').forEach(function (b) { b.onclick = function () { var p = P.addPrinter({ model: 'system', name: 'طابعة النظام (A4)' }); selP = p.id; draw(); }; });
@@ -205,11 +222,21 @@
       bd.querySelectorAll('[data-sf]').forEach(function (el) { el.onchange = function () { var patch = {}; patch[el.getAttribute('data-sf')] = +el.value; P.setSettings(selP, selM, patch); draw(); }; });
       bd.querySelectorAll('[data-a="dsg"]').forEach(function (b) { b.onclick = function () { openDsg(); }; });
       bd.querySelectorAll('[data-dsg]').forEach(function (b) { b.onclick = function () { openDsg(b.getAttribute('data-dsg')); }; });
-      bd.querySelectorAll('[data-a="clr"]').forEach(function (b) { b.onclick = function () { if (global.confirm('مسح سجلّ الطباعة التقني؟')) { P.clearLog(); draw(); } }; });
+      var jq = bd.querySelector('[data-jq]'), jr = bd.querySelector('[data-jr]'), jp = function () { jf.q = jq.value; jf.r = jr.value; bd.querySelector('[data-jl]').innerHTML = jobRows(); };
+      if (jq) { jq.oninput = jp; jr.onchange = jp; }
+      bd.querySelectorAll('[data-a="jall"]').forEach(function (b) { b.onclick = async function () {
+        if (global.GMTOpLog.labels && global.GMTOpLog.labels.actions) global.GMTOpLog.labels.actions.print_job = 'طباعة';
+        await global.GMTOpLog.open({ cat: 'system' }); var i = doc.querySelector('#gmt-oplog-ov .ol-q'); if (i) { i.value = 'طباعة'; i.dispatchEvent(new Event('input', { bubbles: true })); }
+      }; });
+      bd.querySelectorAll('[data-a="grp"]').forEach(function (b) { b.onclick = function () {
+        var go = function () { root._gmtClose(); global.GMTPrintGroups.open(); }; if (global.GMTPrintGroups) return go();
+        var s = doc.createElement('script'); s.src = BASE + 'gmt-print-groups.js?v=20261215b337'; s.onload = go; s.onerror = function () { msg('❌ تعذّر تحميل المجموعات — تأكّد من الإنترنت وأعد المحاولة', true); }; doc.head.appendChild(s);
+      }; });
+      bd.querySelectorAll('[data-a="clr"]').forEach(function (b) { b.onclick = function () { if (global.confirm('مسح السجلّ التقني؟ يُمسح معه «📒 سجلّ الطباعة» على هذا الجهاز.')) { P.clearLog(); draw(); } }; });
       bd.querySelectorAll('[data-test]').forEach(function (b) { b.onclick = async function () {
         b.disabled = true; msg('⏳ ' + b.textContent + '…'); var r;
         try { r = await P.runTest(b.getAttribute('data-test'), selP, selM); } catch (e) { r = { ok: false, error: e && e.message || String(e) }; }
-        st = r.ok ? { t: '✔ تمّ ' + (r.info ? '— متّصل: ' + r.info.name : '— أُرسل للطابعة (تأكّد بالنظر للورق)') } : { t: '❌ ' + (r.error || (r.errors || []).join(' · ') || (r.duplicate ? 'مكرّر' : 'فشل')), bad: 1 }; draw();
+        st = r.ok ? { t: r.note ? '✔ ' + r.note : '✔ تمّ ' + (r.info ? '— متّصل: ' + r.info.name : '— أُرسل للطابعة (تأكّد بالنظر للورق)') } : { t: '❌ ' + (r.error || (r.errors || []).join(' · ') || (r.duplicate ? 'مكرّر' : 'فشل')), bad: 1 }; draw();
       }; });
     }
     draw(); return root;

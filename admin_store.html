@@ -626,9 +626,10 @@ window.GMT_INTERNAL = 1;</script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261221a1" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
-  <script src="gmt-ask.js?v=20261220a2" defer></script>
+  <script src="gmt-ask.js?v=20261215b342" defer></script>
+  <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261206a51" defer></script>
+  <script src="gmt-notify.js?v=20261215b342" defer></script>
   <script src="gmt-auth.js?v=20261209b105"></script>
   <script src="gmt-staff.js?v=20261215b323"></script>
   <script src="gmt-store-sync.js?v=20261122n" defer></script>
@@ -763,6 +764,17 @@ window.GMT_INTERNAL = 1;</script>
                 <div style="display:flex;gap:8px"><input id="cs-phone-input" dir="ltr" inputmode="tel" placeholder="963…" class="flex-1 bg-white border border-gray-200 rounded-[10px] p-3 text-sm outline-none">
                 <button type="button" onclick="saveCsPhone()" class="bg-primary text-white text-sm px-4 rounded-[10px]">حفظ</button></div>
                 <div id="cs-phone-msg" class="text-xs mt-2" style="color:#5b6472"></div>
+            </div>
+            <!-- (STO-F61 · seq A1727) نصوص صفحة «التوصيل والكفالة والتواصل» بالمتجر (gmt-store-info.js) -->
+            <div class="bg-white rounded-[14px] p-4 mt-5" style="border:1px solid #eee" id="store-info-admin">
+                <div class="font-bold text-sm mb-1">📄 صفحة «التوصيل والكفالة» بالمتجر</div>
+                <p class="text-xs text-gray-400 mb-3">التوصيل والكفالة والتواصل بيطلعوا لحالهم. شروط الإرجاع بتكتبها إنت: فارغة ⇒ القسم مخفي عن الزبون.</p>
+                <label class="text-xs font-bold" for="si-returns">الإرجاع والاستبدال (كلّ شرط بسطر)</label>
+                <textarea id="si-returns" rows="4" maxlength="2000" class="w-full bg-white border border-gray-200 rounded-[10px] p-3 text-sm outline-none mt-1 mb-3"></textarea>
+                <label class="text-xs font-bold" for="si-delivery">ملاحظة إضافية عن التوصيل (اختياري)</label>
+                <textarea id="si-delivery" rows="2" maxlength="1000" class="w-full bg-white border border-gray-200 rounded-[10px] p-3 text-sm outline-none mt-1 mb-3"></textarea>
+                <button type="button" id="si-save" onclick="saveStoreInfo()" class="bg-primary text-white text-sm px-4 py-2 rounded-[10px]">حفظ</button>
+                <div id="si-msg" class="text-xs mt-2" style="color:#5b6472"></div>
             </div>
         </div>
 
@@ -1095,18 +1107,6 @@ window.GMT_INTERNAL = 1;</script>
 </div>
 
 <!-- ══ CONFIRM DELETE ════════════════════════ -->
-<div id="confirm-modal" class="modal-overlay">
-    <div class="modal-box text-center">
-        <i class="ph ph-trash text-4xl text-red-400 block mb-3"></i>
-        <h3 class="font-bold text-base mb-2">تأكيد الحذف</h3>
-        <p class="text-sm text-gray-500 mb-5">حذف؟ النسخة بتضلّ بسلّة المحذوفات وبترجع بنقرة.</p>
-        <div class="flex gap-2">
-            <button id="confirm-delete-btn" class="flex-1 bg-red-500 text-white rounded-[10px] py-3 font-bold hover:bg-red-600">حذف</button>
-            <button onclick="closeModal('confirm-modal')" class="flex-1 bg-light text-gray-600 rounded-[10px] py-3 font-medium">إلغاء</button>
-        </div>
-    </div>
-</div>
-
 <!-- ══ PRODUCT PREVIEW MODAL ════════════════ -->
 <div id="preview-modal" class="modal-overlay" style="z-index:250;">
     <div class="modal-box" style="max-width:480px;padding:0;overflow:hidden;border-radius:20px;">
@@ -1271,6 +1271,26 @@ async function _branchesSave(list){
         body:JSON.stringify({key:_BR_KEY,value:JSON.stringify(list||[]),updated_at:new Date().toISOString()})});
     if(!r.ok) throw new Error('HTTP '+r.status+' '+(await r.text().catch(()=>'')).slice(0,120));
     const back=await r.json().catch(()=>[]); if(!Array.isArray(back)||!back.length) throw new Error('لم يُحفظ (لا صفّ بعد الكتابة)');
+}
+/* (STO-F61) نصوص صفحة معلومات المتجر: gmt_settings · key=store_info */
+let _siLoaded=false;
+async function loadStoreInfo(){
+    const D=_brDB(), m=document.getElementById('si-msg'); if(!D||_siLoaded) return;
+    try{ const r=await fetch(D.url+'/rest/v1/gmt_settings?key=eq.store_info&select=value',{headers:D.H}); if(!r.ok) throw new Error('HTTP '+r.status);
+         const rows=await r.json(); let v={}; try{ v=JSON.parse((rows[0]&&rows[0].value)||'{}')||{}; }catch(_){}
+         document.getElementById('si-returns').value=v.returns||''; document.getElementById('si-delivery').value=v.delivery||''; _siLoaded=true; m.textContent=''; }
+    catch(e){ m.textContent='⚠️ ما قدرت أقرا النصوص الحالية — حدّث الصفحة قبل ما تحفظ'; }
+}
+async function saveStoreInfo(){
+    const D=_brDB(), m=document.getElementById('si-msg'), b=document.getElementById('si-save');
+    if(!D||!_siLoaded){ m.textContent='⚠️ النصوص الحالية لسّا ما انقرت — حدّث الصفحة وجرّب'; return; }   /* حتى ما نمسح نصّاً محفوظاً */
+    b.disabled=true;
+    try{ const v={returns:document.getElementById('si-returns').value.trim(),delivery:document.getElementById('si-delivery').value.trim()};
+         const r=await fetch(D.url+'/rest/v1/gmt_settings?on_conflict=key',{method:'POST',headers:{...D.H,Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({key:'store_info',value:JSON.stringify(v),updated_at:new Date().toISOString()})});
+         if(!r.ok) throw new Error('HTTP '+r.status); const back=await r.json().catch(()=>[]); if(!Array.isArray(back)||!back.length) throw new Error('لم يُحفظ');
+         m.textContent='✅ انحفظ'+(v.returns?' — قسم الإرجاع ظاهر للزبون':' — قسم الإرجاع مخفي'); }
+    catch(e){ m.textContent='❌ ما انحفظ: '+(window.GMTApiErr?GMTApiErr.say(e):e.message); }
+    b.disabled=false;
 }
 async function updateField(field,value){
     if (field === 'branches') return _branchesSave(value);
@@ -1464,7 +1484,7 @@ function switchTab(tab){
     document.getElementById('tab-'+tab).classList.remove('hidden');
     const btn=document.querySelector('[data-tab="'+tab+'"]'); btn.classList.add('active'); btn.classList.remove('text-gray-500');
     if(tab==='upload')loadStorageImages();
-    if(tab==='branches')renderBranchesAdmin();
+    if(tab==='branches'){renderBranchesAdmin();loadStoreInfo();}
     if(tab==='reviews')renderReviewsAdmin();
 }
 
@@ -2311,18 +2331,7 @@ window.saveBranch = async function(){
     }catch(e){ showToast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); }
 };
 
-window.confirmDeleteBranch = function(id){
-    document.getElementById('confirm-delete-btn').onclick = async()=>{
-        try{
-            adminData.branches = (adminData.branches||[]).filter(b=>b.id!==id);
-            await updateField('branches',adminData.branches);
-            renderBranchesAdmin();
-            showToast('تم حذف الفرع ✓');
-        }catch(e){ showToast('فشل: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); }
-        closeModal('confirm-modal');
-    };
-    openModal('confirm-modal');
-};
+window.confirmDeleteBranch = function(id){ return confirmDelete('branch',id); };
 
 // ══════════════════════════════════════════════
 // VISUAL EDITOR — iframe postMessage bridge
@@ -2856,11 +2865,7 @@ function _veBindProductForm(prod, isMobile=false) {
 
     // Delete
     document.getElementById('ve-prod-delete').onclick = async () => {
-        if (!await GMTAsk.confirm(`حذف "${prod.name}"؟ (نسخته بتضلّ بسلّة المحذوفات)`)) return;
-        confirmDelete('prod', prod.id);
-        _afterDelete();
-        _veResetPanel();
-        setTimeout(() => reloadPreviewIframe(), 800);
+        await confirmDelete('prod', prod.id, () => { _afterDelete(); _veResetPanel(); setTimeout(() => reloadPreviewIframe(), 800); });
     };
 }
 
@@ -2993,11 +2998,7 @@ function _veBindCategoryForm(cat, isMobile=false) {
     };
 
     document.getElementById('ve-cat-delete').onclick = async () => {
-        if (!await GMTAsk.confirm(`حذف قسم "${cat.name}" وجميع منتجاته؟`)) return;
-        confirmDelete('cat', cat.id);
-        _afterDelete();
-        _veResetPanel();
-        setTimeout(() => reloadPreviewIframe(), 800);
+        await confirmDelete('cat', cat.id, () => { _afterDelete(); _veResetPanel(); setTimeout(() => reloadPreviewIframe(), 800); });
     };
 }
 
@@ -3060,9 +3061,7 @@ function _veBindBannerForm(isMobile=false) {
     };
 
     window._veDeleteBanner = async function(bannerId) {
-        if (!await GMTAsk.confirm('حذف هذا البانر؟')) return;
-        confirmDelete('banner', bannerId);
-        setTimeout(() => { _veRenderPanel('banner', '__main__'); reloadPreviewIframe(); }, 600);
+        await confirmDelete('banner', bannerId, () => setTimeout(() => { _veRenderPanel('banner', '__main__'); reloadPreviewIframe(); }, 600));
     };
 
     window._veAddNewBanner = function() {
@@ -3202,17 +3201,55 @@ window.previewProduct=function(){
 // ══════════════════════════════════════════════
 // DELETE
 // ══════════════════════════════════════════════
-function confirmDelete(type,id){
-    document.getElementById('confirm-delete-btn').onclick=async()=>{
-        try{
-            if(type==='cat'){adminData.categories=adminData.categories.filter(c=>c.id!==id);await updateField('categories',adminData.categories);renderCatalogAdmin();}
-            else if(type==='prod'){adminData.products=adminData.products.filter(p=>p.id!==id);await updateField('products',adminData.products);renderCatalogAdmin();}
-            else if(type==='banner'){adminData.banners=adminData.banners.filter(b=>b.id!==id);await updateField('banners',adminData.banners);renderBannersAdmin();}
-            showToast('تم الحذف ✓');
-        }catch(e){showToast('فشل: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error');}
-        closeModal('confirm-modal');
-    };
-    openModal('confirm-modal');
+/* (STO-F62 · 22 ك1) الحذف هون تعديل على مصفوفة JSON بقاعدة المتجر ⇒ لاقط السلّة (gmt-account: DELETE فقط) ما كان ينسخها،
+   والشاشة كانت توعد «النسخة بتضلّ بسلّة المحذوفات» · والمحرّر المرئي كان يسأل مرّتين ويسكّر اللوحة قبل التأكيد.
+   هلّق: سؤال واحد ⇐ نسخة بالسلّة **قبل** الحذف (ما انحفظت ⇒ ما منحذف) ⇐ حذف ⇐ «↶ تراجع ١٠ث» · وبعدها من سلّة المحذوفات. */
+const _DEL = {
+    prod:   { f:'products',   n:'المنتج',  r:()=>renderCatalogAdmin() },
+    cat:    { f:'categories', n:'القسم',   r:()=>renderCatalogAdmin() },
+    banner: { f:'banners',    n:'البانر',  r:()=>renderBannersAdmin() },
+    branch: { f:'branches',   n:'الفرع',   r:()=>renderBranchesAdmin() }
+};
+async function _storeTrash(field, item, index, extra){
+    const D=_brDB(); if(!D) throw new Error('إعداد القاعدة الرئيسية غير متاح');
+    let who='الإدارة'; try{ who=sessionStorage.getItem('gmt_admin_name')||localStorage.getItem('gmt_operator_name')||who; }catch(_){}
+    const r=await fetch(D.url+'/rest/v1/gmt_trash',{method:'POST',headers:{...D.H,Prefer:'return=representation'},
+        body:JSON.stringify([{tbl:'gmt_store.'+field,db:'store',row_id:String(item.id==null?'':item.id),label:String(item.name||item.title||item.id||'').slice(0,120),
+            data:Object.assign({store_field:field,store_item:item,index:index},extra||{}),deleted_by:who,page:'admin_store.html'}])});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const rows=await r.json().catch(()=>[]); return rows&&rows[0]&&rows[0].id;
+}
+async function _storeTrashDone(id){
+    const D=_brDB(); if(!D||id==null) return;
+    try{ await fetch(D.url+'/rest/v1/gmt_trash?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{...D.H,Prefer:'return=minimal'},body:JSON.stringify({restored_at:new Date().toISOString()})}); }catch(_){}
+}
+let _delBusy=false;
+async function confirmDelete(type,id,after){
+    const K=_DEL[type], find=()=>(adminData[K.f]||[]).findIndex(x=>String(x.id)===String(id)); if(_delBusy) return false;
+    if(find()<0){ showToast('ما عاد موجود — حدّث الصفحة','error'); return false; }
+    const item=adminData[K.f][find()], name=String(item.name||item.title||'').trim();
+    const inCat=type==='cat'?(adminData.products||[]).filter(p=>String(p.category_id)===String(id)||(Array.isArray(p.category_ids)&&p.category_ids.map(String).includes(String(id)))).length:0;
+    const ask='حذف '+K.n+(name?' «'+name+'»':'')+'؟'+(inCat?'\nفيه '+inCat+' منتج: المنتجات ما بتنحذف، بس ما بيضلّ إلها هالقسم.':'')+'\nالنسخة بتنحفظ بسلّة المحذوفات.';
+    if(!await GMTAsk.confirm(ask,{title:'حذف '+K.n,danger:true,okText:'احذف'})) return false;
+    const refresh=()=>{ K.r(); if(typeof after==='function') try{ after(); }catch(_){} };
+    _delBusy=true; let trashId=null, before=adminData[K.f], ix=find();
+    try{
+        if(ix<0) return false;
+        try{ trashId=await _storeTrash(K.f,item,ix); }catch(e){ showToast('ما حذفت شي: ما قدرت أحفظ نسخة بالسلّة ('+(e&&e.message||e)+')','error'); return false; }
+        before=adminData[K.f]; adminData[K.f]=before.filter(x=>String(x.id)!==String(id));
+        try{ await updateField(K.f,adminData[K.f]); }
+        catch(e){ adminData[K.f]=before; _storeTrashDone(trashId); showToast('فشل الحذف: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); return false; }
+    } finally { _delBusy=false; }
+    refresh();
+    const label='انحذف '+K.n+(name?' «'+name.slice(0,40)+'»':'');
+    if(!(window.GMTUndoCore&&GMTUndoCore.offer)){ showToast('تم الحذف ✓'); return true; }
+    GMTUndoCore.offer('store-admin',{ label:label, undo:async()=>{
+        const now=adminData[K.f]||[]; if(now.some(x=>String(x.id)===String(id))) return;
+        const back=now.slice(); back.splice(Math.min(ix,back.length),0,item); adminData[K.f]=back;
+        try{ await updateField(K.f,back); }catch(e){ adminData[K.f]=now; throw e; }
+        _storeTrashDone(trashId); refresh();
+    }},{seconds:10});
+    return true;
 }
 
 // ══════════════════════════════════════════════
@@ -3298,6 +3335,7 @@ var _gmtM_SH_D04l_10 = GMTModal.open({ bare: true, id: 'merge-modal' });
         const ca=String(a.compat||'').trim(), cb=String(b.compat||'').trim(); if(cb&&ca.indexOf(cb)===-1) m.compat=ca?ca+' · '+cb:cb;
         go.disabled=true; go.textContent='⏳ …'; msg.textContent='';
         try{
+            await _storeTrash('products',b,adminData.products.indexOf(b),{merged_into:a.id,merged_before:a});   /* (STO-F62) نسخة (ب) و(أ) قبل الدمج */
             adminData.products=adminData.products.filter(p=>p!==b).map(p=>p===a?m:p);
             await updateField('products',adminData.products);
             const moved=await _mgRelinkInv(b.id,a.id);
@@ -3691,7 +3729,7 @@ window.renderBranchesAdmin=renderBranchesAdmin;
 // ═ أداة العروض الموحّدة: تبويب العروض هنا صار واجهة للأداة المشتركة (نفسها في أدمن نقاط البيع) ═
 renderOffersAdmin = function(){ GMTOffersTool.mount('gmt-offers-mount-store'); };
 </script><!-- 🎓 النظام التعليمي (يستبدل gmt-tour) -->
-<script src="gmt-pwa.js?v=20261215b335"></script>
+<script src="gmt-pwa.js?v=20261215b342"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
@@ -3699,9 +3737,9 @@ renderOffersAdmin = function(){ GMTOffersTool.mount('gmt-offers-mount-store'); }
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b335"></script>
+<script src="gmt-whatsnew.js?v=20261215b342"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
-<script src="gmt-intro.js?v=20261222a1"></script>
+<script src="gmt-intro.js?v=20261215b342"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
      فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.
      وكشفه قياسُ التخطيط: زرّا 🧠 و🎓 متداخلان في سبع صفحات. -->

@@ -73,14 +73,11 @@
   function finish(id, st, err, from) {
     var j = patch(id, { st: st, err: err || '', end: now(), beat: 0 }); if (!j) return;
     roll.use(j.mid, j.sent - from, j.cfg, st === 'failed' ? 1 : 0);
-    P.log({ op: 'print-labels', job: id, printerId: j.pid, ok: st !== 'failed', reason: err || '', result: (j.sent) + ' من ' + j.total + ' أُرسل' });
-    if (st !== 'paused') audit(j);
-  }
-  function audit(j) {
-    try { if (global.GMTAudit && global.GMTAudit.log) global.GMTAudit.log({ action: j.reprintOf ? 'print_reprint' : 'print_job', entity: 'print', entityId: j.id, entityName: j.title, field: j.kind, newValue: j.sent + '/' + j.total + ' · ' + ST[j.st], reason: (j.pn || '') + ' · ' + (j.mn || '') + (j.cfg && j.cfg.tplN ? ' · قالب ' + j.cfg.tplN + ' ن' + j.cfg.tplV : '') + (j.err ? ' · ' + String(j.err).slice(0, 120) : ''), sovereign: false }); } catch (_) {}
+    var one = (j.items || []).length === 1 ? j.items[0] : null;   /* سطر واحد بسجلّ الطباعة + سجلّ العمليات المشترك (P.log بيخفي الأرقام) */
+    P.log({ op: 'print-labels', kind: 'barcode', job: id, printerId: j.pid, mediaId: j.mid, ok: st !== 'failed', count: j.sent, ref: one ? one.barcode : '', title: (j.reprintOf ? '🔁 إعادة · ' : '') + j.title + (j.cfg && j.cfg.tplN ? ' · قالب ' + j.cfg.tplN + ' ن' + j.cfg.tplV : ''), reason: err || '', result: j.sent + ' من ' + j.total + ' ملصق أُرسل للطابعة' + (st === 'failed' ? ' — ما أُعيد إرسال شي تلقائياً' : '') });
   }
   function pause(id) { if (live[id]) { stop[id] = 'pause'; return true; } var j = get(id); if (j && j.st === 'queued') { patch(id, { st: 'paused' }); return true; } return false; }
-  function cancel(id) { if (live[id]) { stop[id] = 'cancel'; return true; } var j = get(id); if (j && ['queued', 'paused', 'failed', 'interrupted'].indexOf(j.st) >= 0) { audit(patch(id, { st: 'cancelled', end: now() })); return true; } return false; }
+  function cancel(id) { if (live[id]) { stop[id] = 'cancel'; return true; } var j = get(id); if (j && ['queued', 'paused', 'failed', 'interrupted'].indexOf(j.st) >= 0) { patch(id, { st: 'cancelled', end: now() }); return true; } return false; }
   /* الحذف لغير المنفَّذ فقط: مهمّة طلع منها ولو ملصق واحد تبقى بالسجلّ */
   function remove(id) { var j = get(id); if (!j || live[id] || j.sent > 0 || ['queued', 'paused', 'cancelled', 'failed', 'interrupted'].indexOf(j.st) < 0) return false; store(all().filter(function (x) { return x.id !== id; })); return true; }
   /* تأكيد الورق: الطابعة ما بترجّع تأكيداً ⇒ المستخدم بيقول. ok=false مع from ⇒ ترجع ناقصة من هالملصق وتتكمّل من محلّها */
@@ -102,7 +99,7 @@
     var n = Math.max(1, job.copies || 1), L = all(), id = res.id || ('pj_' + Date.now().toString(36)); if (L.some(function (x) { return x.id === id; })) return get(id);
     var j = { id: id, kind: job.kind || 'canvas', op: job.op || '', title: job.title || (job.op === 'order-slip' ? 'ملصق أوردر ' + (job.ref === 'bulk' ? '(شريط)' : '#' + job.ref) : 'ملصق'), ref: String(job.ref == null ? '' : job.ref), by: w.by, br: w.br, at: now(), end: now(), st: res.ok ? 'sent' : 'failed', items: null, img: img, w: job.labelW, h: job.labelH,
       total: n, sent: res.ok ? n : 0, tries: 1, err: res.ok ? '' : (res.error || (res.errors || []).join(' · ') || ''), pid: meta && meta.printer && meta.printer.id || '', pn: meta && meta.printer && meta.printer.name || '', mid: meta && meta.media && meta.media.id || '', mn: meta && meta.media ? meta.media.w + '×' + meta.media.h : '', reprintOf: job.reprintOf || '' };
-    L.unshift(j); store(L); if (res.ok) roll.use(j.mid, n, { h: job.labelH, strip: false }, 0); audit(j); return j;
+    L.unshift(j); store(L); if (res.ok) roll.use(j.mid, n, { h: job.labelH, strip: false }, 0); return j;
   }
   function list(f) {
     f = f || {}; var q = String(f.q || '').trim().toLowerCase(), t = Date.now(), days = Number(f.days) || 0;

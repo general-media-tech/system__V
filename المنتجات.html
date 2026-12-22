@@ -9,6 +9,7 @@
 <script>window.GMT_INTERNAL = 1;</script>
 <script src="gmt-config.js?v=20261209b106"></script>
 <script src="gmt-core.js?v=20261214a122"></script>
+<script src="gmt-print-open.js?v=20261215b337"></script>
 <script src="gmt-suggest.js?v=20261222b1"></script>
 <script src="gmt-scan.js?v=20261212a91" defer></script>
 <script src="gmt-lens.js?v=20261212a91" defer></script>
@@ -115,11 +116,9 @@ body{padding-bottom:64px}
   }
   function catalog() {
     var list = filtered(); if (!list.length) return;
-    var w = window.open('', '_blank'); if (!w) return;
-    w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>كتالوج ' + esc(grp || 'المنتجات') + '</title><style>body{font-family:Cairo,Tahoma,Arial,sans-serif;margin:10mm;color:#1e293b}h1{color:#1f348f;font-size:18px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}.c{border:1px solid #d6dfee;border-radius:3mm;padding:3mm;break-inside:avoid}.c img{width:100%;height:42mm;object-fit:contain}.c b{display:block;font-size:12px}.c span{color:#D5001C;font-weight:900}</style></head><body><h1>مجموعة ميديا تيك التجارية — ' + esc(grp || 'كتالوج') + '</h1><div class="g">' +
+    GMTPrintOpen('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>كتالوج ' + esc(grp || 'المنتجات') + '</title><style>body{font-family:Cairo,Tahoma,Arial,sans-serif;margin:10mm;color:#1e293b}h1{color:#1f348f;font-size:18px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}.c{border:1px solid #d6dfee;border-radius:3mm;padding:3mm;break-inside:avoid}.c img{width:100%;height:42mm;object-fit:contain}.c b{display:block;font-size:12px}.c span{color:#D5001C;font-weight:900}</style></head><body><h1>مجموعة ميديا تيك التجارية — ' + esc(grp || 'كتالوج') + '</h1><div class="g">' +
       list.map(function (p) { return '<div class="c">' + (p.image_url ? '<img src="' + esc(p.image_url) + '">' : '') + '<b>' + esc(p.name) + '</b><span>$' + (Number(p.price) || 0) + '</span></div>'; }).join('') +
-      '</div><script>setTimeout(function(){print()},800)<\/script></body></html>');
-    w.document.close();
+      '</div></body></html>');   /* (PRT-D01d) بينطر صور الكتالوج — كانت مهلة 800ms ثابتة */
   }
   /* مسحٌ بالكاميرا حيث يدعمه المتصفّح (BarcodeDetector) — وإلا قارئ الباركود يكتب في خانة البحث مباشرةً */
   async function scan() {
@@ -150,7 +149,7 @@ body{padding-bottom:64px}
   load();
 })();
 </script>
-<script src="gmt-ask.js?v=20261220a2"></script>
+<script src="gmt-ask.js?v=20261215b342"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
 <!-- (2026-10-05 ش) وثيقة التصميم ٢٠–٢١: «لا أزرار عائمة في كل السيستم» — الحارس على كل صفحةٍ داخليّة -->
@@ -158,9 +157,9 @@ body{padding-bottom:64px}
 <!-- (١١ ت١ ٢٠٢٦ — ملاحظات) الشريط العلويّ الموحَّد: تحديث · إشعارات · ما الجديد · الرئيسية. كانت هذه الصفحة الداخلية خارجه
      (الصفحات الخمس الأحدث بناءً)، فلا زرّ تحديث ولا رجوع ولا جرس — وقرارك ت٥: «زرّ التحديث في كل شاشة». -->
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-notify.js?v=20261206a51" defer></script>
-<script src="gmt-pwa.js?v=20261215b335"></script>
-<script src="gmt-whatsnew.js?v=20261215b335"></script>
+<script src="gmt-notify.js?v=20261215b342" defer></script>
+<script src="gmt-pwa.js?v=20261215b342"></script>
+<script src="gmt-whatsnew.js?v=20261215b342"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

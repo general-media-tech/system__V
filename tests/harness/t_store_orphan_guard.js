@@ -27,7 +27,7 @@ const store = () => H.call('/rest/v1/gmt_store?id=eq.1&select=*', undefined, 'GE
   // ② منتجٌ موجود ⇒ يُنشأ
   await pg.evaluate(id => invOpenFullEdit(id), B.id);
   const m2 = await create(), s2 = await store();
-  ok(/✅/.test(m2) && s2.products.some(x => String(x.inv_id) === String(B.id)), '② منتج موجود ⇒ يُنشأ بالمتجر كما كان: ' + m2.slice(0, 60));
+  ok(/أُنشئ في المتجر/.test(m2) && s2.products.some(x => String(x.inv_id) === String(B.id)), '② منتج موجود ⇒ يُنشأ بالمتجر كما كان: ' + m2.slice(0, 60));
   ok(!errs.filter(e => !/favicon|404|400|406|503/.test(e)).length, 'لا أخطاء JS: ' + JSON.stringify(errs.filter(e => !/favicon|404|400|406|503/.test(e)).slice(0, 2)));
   await browser.close();
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);

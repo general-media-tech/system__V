@@ -19,8 +19,8 @@ FILES.forEach(f => {
   }
 });
 ok(n >= 2, 'انفحصت ' + n + ' استدعاءات JsBarcode مباشرة (الباقي صار عبر المكوّن)');
-let draws = 0; FILES.forEach(f => { draws += (R(f).match(/GMTBarcodeSvg\.draw\(/g) || []).length; });
-ok(draws >= 5, 'استدعاءات GMTBarcodeSvg.draw (هامشها محسوب بالمكوّن): ' + draws + ' (≥٥: الجرد ٤ + الملصقات ١)');
+let draws = 0; FILES.concat(FILES.indexOf('inv-combinedlabel.js') < 0 ? ['inv-combinedlabel.js'] : []).forEach(f => { draws += (R(f).match(/GMTBarcodeSvg\.draw\(/g) || []).length; });
+ok(draws >= 5, 'استدعاءات GMTBarcodeSvg.draw (هامشها محسوب بالمكوّن): ' + draws + ' (≥٥: الجرد ٢ + inv-combinedlabel ٢ + الملصقات ١)');
 const gl = R('gmt-labels.js');
 ok(/Math\.max\(o\.quiet \|\| 10, 10\)/.test(gl) && /q \* w/.test(gl), 'GMTBarcodeSvg.draw: هامش = max(quiet,10) × width (محسوب)');
 ok(/mods \+ 20/.test(R('gmt-phomemo.js')), 'gmt-phomemo.js: بيوسّط بـmods + 20 (٢٠ وحدة حول الشريط) — استثناء مكتوب');

@@ -62,6 +62,9 @@
       'border:1.5px solid #e2e8f0;border-radius:11px;font-size:14px;font-family:inherit;outline:none;background:#f8fafc}',
       '.gmtask-in:focus{border-color:' + BRAND + ';background:#fff}',
       '.gmtask-lb{margin:12px 20px -6px;font-size:12px;font-weight:800;color:#475569}',
+      /* (ACC-D01 م٣) opts.live(القيم) ⇐ سطر «شو بيصير؟» بيتحدّث مع الكتابة · warn ⇒ أصفر */
+      '.gmtask-live{margin:12px 20px 0;padding:9px 12px;border-radius:11px;background:#f1f5f9;color:#0f172a;font-size:12.5px;font-weight:700;line-height:1.8;white-space:pre-line}',
+      '.gmtask-live.warn{background:#fef3c7;color:#92400e}',
       '.gmtask-er{margin:8px 20px 0;min-height:1.2em;font-size:12.5px;font-weight:700;color:#b91c1c;line-height:1.6}',
       '.gmtask-ft{display:flex;gap:9px;padding:16px 20px 18px;justify-content:flex-start;position:sticky;bottom:0;background:#fff;box-shadow:0 -8px 14px -10px rgba(2,6,23,.18);z-index:1}',
       '.gmtask-b{flex:1;padding:11px 14px;border:0;border-radius:11px;font-size:14px;font-weight:800;',
@@ -145,7 +148,7 @@
       /* (١١ ت١) نموذج متعدّد الحقول — لدخول الأدمن (اسم + كلمة سرّ) وإضافة الحسابات.
          opts.submit(values) ⇒ {error:'..'} يُبقي النافذة مفتوحةً ويعرض الخطأ داخلها (كلمة سرّ خاطئة لا تُغلقها)،
          وأيّ شيء آخر يُغلقها ويُرجَع (result إن وُجدت وإلّا القيم). */
-      var fields = null, errEl = null;
+      var fields = null, errEl = null, liveEl = null;
       if (opts.kind === 'form') {
         fields = [];
         (opts.fields || []).forEach(function (f) {
@@ -163,6 +166,17 @@
           fields.push({ k: f.k, el: el, lb: lb });
         });
         errEl = document.createElement('div'); errEl.className = 'gmtask-er'; errEl.setAttribute('aria-live', 'polite');
+        if (typeof opts.live === 'function') {
+          liveEl = document.createElement('div'); liveEl.className = 'gmtask-live'; liveEl.setAttribute('data-gmtask-live', '1');
+          var paintLive = function () {
+            var vals = {}, r = ''; fields.forEach(function (f) { vals[f.k] = f.el.value; });
+            try { r = opts.live(vals, fields) || ''; } catch (_) { r = ''; }
+            var t = typeof r === 'string' ? r : (r.text || '');
+            liveEl.textContent = t; liveEl.style.display = t ? '' : 'none'; liveEl.classList.toggle('warn', !!r.warn);
+          };
+          fields.forEach(function (f) { f.el.addEventListener('input', paintLive); f.el.addEventListener('change', paintLive); });
+          paintLive();
+        }
       }
 
       var ft = document.createElement('div');
@@ -265,9 +279,9 @@
       if (fields && fields.length >= 5) {
         bx.classList.add('wide'); var grid = document.createElement('div'); grid.className = 'gmtask-grid';
         fields.forEach(function (f) { var c = document.createElement('div'); c.className = 'gmtask-cell' + ((f.full || f.el.tagName === 'TEXTAREA' || /note|ملاحظ/i.test(String(f.k || ''))) ? ' full' : ''); c.appendChild(f.lb); c.appendChild(f.el); grid.appendChild(c); });
-        bx.appendChild(grid); bx.appendChild(errEl);
+        bx.appendChild(grid); if (liveEl) bx.appendChild(liveEl); bx.appendChild(errEl);
       }
-      else if (fields) { fields.forEach(function (f) { bx.appendChild(f.lb); bx.appendChild(f.el); }); bx.appendChild(errEl); }
+      else if (fields) { fields.forEach(function (f) { bx.appendChild(f.lb); bx.appendChild(f.el); }); if (liveEl) bx.appendChild(liveEl); bx.appendChild(errEl); }
       bx.appendChild(ft);
       ov.appendChild(bx);
       (document.body || document.documentElement).appendChild(ov);
@@ -297,12 +311,12 @@
         title: opts.title || 'اختيار', icon: opts.icon || 'ask',
         choices: opts.choices || [], cancelText: opts.cancelText, image: opts.image });
     },
-    /* GMTAsk.form('رسالة', { title, icon, okText, fields:[{k,label,type,placeholder,value,dir,attrs,options:[{v,t}]}], submit(vals) }) ⇒ القيم/result أو null */
+    /* GMTAsk.form('رسالة', { title, icon, okText, fields:[{k,label,type,placeholder,value,dir,attrs,options:[{v,t}]}], submit(vals), live(vals) ⇒ نصّ | {text,warn} }) ⇒ القيم/result أو null */
     form: function (message, opts) {
       opts = opts || {};
       return dialog({ kind: 'form', message: message,
         title: opts.title || 'إدخال', icon: opts.icon || 'edit',
-        fields: opts.fields || [], submit: opts.submit,
+        fields: opts.fields || [], submit: opts.submit, live: opts.live,
         okText: opts.okText, cancelText: opts.cancelText });
     },
     prompt: function (message, opts) {

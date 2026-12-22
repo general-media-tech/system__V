@@ -44,6 +44,7 @@
   };
   var CAT_AR = { all: 'الكل', stock: 'المخزون', orders: 'الأوردرات والزبائن', money: 'الفواتير والمال', accounts: 'الحسابات', system: 'النظام' };
   var ACT_AR = { // أحداثٌ يدويّة
+    print_job: 'طباعة',   // (PRT-F12)
     admin_login: 'دخول أدمن', admin_add: 'إضافة حساب أدمن', admin_pw: 'تغيير كلمة سرّ أدمن', admin_remove: 'حذف حساب أدمن',
     admin_logout: 'خروج أدمن', admin_login_fail: 'محاولة دخول أدمن فاشلة', policy_orders_lock: 'قفل الأوردرات', user_pw: 'تغيير كلمة سرّ مستخدم', user_rename: 'تغيير اسم مستخدم',
     user_lock: 'قفل جهاز مستخدم', user_toggle: 'إيقاف/تفعيل مستخدم', user_delete: 'حذف مستخدم', user_approve: 'موافقة على حساب',
