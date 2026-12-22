@@ -44,20 +44,35 @@
     'a4':        { name: 'أوراق ملصقات A4 (متعدّدة)',       fixedH: true,  gap: false, mark: false, continuous: false }
   };
 
-  /* وقت الطباعة يؤخذ اسم المنطقة فقط (المالك seq 2228): «حمص — جرة شياح» — بلا شارع/بناء/طابق/رقم ولا هاتف */
-  var CUT = /^(?:شارع|ش\.|جانب|بجانب|مقابل|قرب|بناء|بناية|طابق|ط\.|رقم|مبنى|ساحة|هاتف|موبايل|توصيل|توصيل\.|الى|إلى|العنوان|فندق|مول)$/;
-  var GOVS = ['ريف دمشق', 'دير الزور', 'دمشق', 'حلب', 'حمص', 'حماة', 'اللاذقية', 'طرطوس', 'إدلب', 'ادلب', 'درعا', 'السويداء', 'القنيطرة', 'الرقة', 'الحسكة'];
-  function cutAtWord(x) { var t = String(x).trim().split(/\s+/), j = -1; for (var k = 1; k < t.length; k++) if (CUT.test(t[k])) { j = k; break; } return (j > 0 ? t.slice(0, j).join(' ') : t.join(' ')).replace(/[0-9٠-٩+]+/g, '').trim(); }
-  /* صيغة عناوين فروع شركات الشحن بالنظام: «المحافظة — الحيّ · التفصيل ☎ هاتف» ⇒ نأخذ «المحافظة — الحيّ» فقط (seq 2228/2231).
-     نصّ حرّ بلا فواصل («حمص جوره الشياح بجانب الفرن») ⇒ المحافظة المعروفة + كلمات الحيّ حتى أوّل كلمة تفصيل. */
+  /* وقت الطباعة: «المحافظة — المنطقة» فقط، بلا أيّ تفصيل للموقع (المالك seq 2228/2231/2260/2261 · الدراسة: docs/studies/PRT-F22.md).
+     ١) نشيل الهاتف وما بعد «·» والأقواس · ٢) نشيل اسم شركة الشحن وحشو «شحن/شركة/فرع/توصيل» (الشركة مكتوبة لحالها) · ٣) المحافظة من أيّ مكان بالنصّ وباسمها الموحّد
+     ٤) المنطقة = أوّل جزء باقٍ، بلا «خلف/جانب…» بأوّله، ونوقف عند أوّل كلمة تفصيل (شارع/بناء/مقابل…) وبحدّ ٣ كلمات. */
+  var words = function (x) { return String(x).trim().split(/\s+/).filter(Boolean); }, setOf = function (x) { var o = {}; words(x).forEach(function (w) { o[w] = 1; }); return o; };
+  var PREP = setOf('خلف جانب جنب بجانب مقابل قرب أمام امام فوق تحت غرب شرق شرقي غربي شمال جنوب منتصف قبل بعد عند');
+  var CUT = Object.assign(setOf('شارع ش بناء بناية طابق ط رقم مبنى ساحة هاتف موبايل فندق مول مفرق دخلة صيدلية كازية مدرسة جامع طريق أول اول'), PREP);
+  var NOISE = setOf('شركة شركه شحن الشحن مع فرع حصرا حصراً غالبا غالباً او أو توصيل الى إلى العنوان عنوان مدينة محافظة');
+  var CARR = setOf('المفتي مفتي القدموس قدموس القدوس قدوس مسارات الرافدين الرافظين هافال سات شوفير الأهلية الاهلية');
+  var GOVS = [['ريف دمشق'], ['دير الزور', 'ديرالزور', 'دير الزور'], ['دمشق', 'الشام'], ['حلب'], ['حمص'], ['حماة', 'حماه'], ['اللاذقية', 'لاذقية', 'اللاذقيه', 'لاذقيه'], ['طرطوس'], ['إدلب', 'ادلب', 'أدلب'], ['درعا'], ['السويداء', 'سويداء', 'السويدا'], ['القنيطرة', 'قنيطرة'], ['الرقة', 'رقة', 'الرقه'], ['الحسكة', 'حسكة', 'الحسكه']];
+  function findGov(w) {   /* أوّل محافظة بترتيب النصّ */
+    for (var i = 0; i < w.length; i++) for (var g = 0; g < GOVS.length; g++) for (var k = 0; k < GOVS[g].length; k++) { var p = GOVS[g][k].split(' '); if (w.slice(i, i + p.length).join(' ') === p.join(' ')) return { name: GOVS[g][0], at: i, n: p.length }; }
+    return null;
+  }
   function shortArea(addr) {
-    var t = String(addr || '').replace(/☎.*$/, '').replace(/(?:\+?\d[\d\s-]{6,})/g, ' ').split('·')[0].replace(/\s+/g, ' ').trim();
-    var seg = t.split(/\s*[—–|،,\/\n]\s*|\s-\s/).map(function (x) { return x.trim(); }).filter(Boolean);
-    if (seg.length >= 2) return [cutAtWord(seg[0]), cutAtWord(seg[1])].filter(Boolean).join(' — ');
-    var one = seg[0] || '', gv = null; for (var i = 0; i < GOVS.length; i++) if (one.indexOf(GOVS[i]) === 0) { gv = GOVS[i]; break; }
-    if (gv) { var rest = one.slice(gv.length).trim(); rest = rest ? cutAtWord('x ' + rest).replace(/^x\s*/, '') : ''; var rw = rest.split(/\s+/).filter(Boolean); if (rw.length && CUT.test(rw[0])) rest = ''; return rest ? gv + ' — ' + rest.split(/\s+/).slice(0, 3).join(' ') : gv; }
-    var w = one.split(/\s+/), n = w.length; for (var k = 1; k < w.length; k++) if (CUT.test(w[k])) { n = k; break; } w = w.slice(0, Math.min(n, 4));
-    return w.length > 1 ? w[0] + ' — ' + w.slice(1).join(' ') : (w[0] || '');
+    var t = String(addr || '').replace(/☎.*$/, '').replace(/(?:\+?[\d٠-٩][\d٠-٩\s-]{6,})/g, ' ').split('·')[0].replace(/[().\[\]«»"]/g, ' ').replace(/\s+/g, ' ').trim(), last = '', gov = '';
+    var seg = t.split(/\s*[—–|،,\/\n]\s*|\s*-\s+|\s+-\s*/).map(function (x) { return words(x.replace(/[0-9٠-٩+]+/g, ' ')).filter(function (w) { if (CARR[w]) last = w; return !CARR[w] && !NOISE[w]; }); });
+    for (var i = 0; i < seg.length && !gov; i++) { var g = findGov(seg[i]); if (g) { gov = g.name; seg[i] = seg[i].slice(0, g.at).concat(seg[i].slice(g.at + g.n)); } }
+    var area = function (w) {
+      w = w.slice(); while (w.length > 1 && PREP[w[0]]) w.shift(); if (w.length === 1 && CUT[w[0]]) return '';
+      var n = w.length; for (var k = 1; k < w.length; k++) if (CUT[w[k]] || w[k] === w[0]) { n = k; break; }
+      return w.slice(0, Math.min(n, 3)).join(' ');
+    };
+    if (gov) {   /* «حلب فندق كذا» = تفصيل لا منطقة، أمّا «حلب — شارع كذا» فاسم فرع */
+      var f = seg.filter(function (x) { return x.length; }), a = f.length ? area(f[0]) : '';
+      if (a && seg.length < 2 && CUT[f[0][0]] && !PREP[f[0][0]] && !/^(ساحة|مول)$/.test(f[0][0])) a = '';
+      return a && (findGov(words(a)) || {}).name !== gov ? gov + ' — ' + a : gov;
+    }
+    var L = seg.filter(function (x) { return x.length; }), one = L.length ? area(L[0]) : ''; if (!one) return last;
+    var two = L.length > 1 && !CUT[L[1][0]] ? area(L[1]) : ''; return two && two !== one ? one + ' — ' + two : one;
   }
   var PRESETS = [
     ['40×30 مم', 'die-cut', 40, 30], ['50×30 مم', 'die-cut', 50, 30], ['40×20 مم', 'die-cut', 40, 20], ['30×20 مم', 'die-cut', 30, 20],
@@ -207,8 +222,33 @@
 
   /* ══ ٦) السجلّ التقني ══ */
   function getLog() { try { return JSON.parse(global.localStorage.getItem(LOGLS) || '[]'); } catch (_) { return []; } }
+  /* (PRT-F12) سجلّ الطباعة: من · ماذا · كم · أيّ طابعة ورول · متى · النتيجة — سطر لكلّ مهمّة (لا لكلّ ملصق).
+     محلّياً دائماً (gmt_print_log_v1)، ونسخة بسجلّ العمليات المشترك GMTOpLog إن كان محمَّلاً — بلا هاتف ولا عنوان ولا اسم زبون ولا اسم مجموعة يكتبه الموظّف. */
+  var JOB_KIND = { 'print-labels': 'ملصقات باركود', 'print-group': 'مجموعة ملصقات', 'order-slip': 'ملصق أوردر', 'template-sample': 'عيّنة قالب', 'test-print': 'اختبار طباعة', 'test-dims': 'اختبار أبعاد', 'test-calib': 'اختبار معايرة', print: 'طباعة' };
+  function isJob(e) { return !!(e && JOB_KIND[e.op] && e.result !== 'تجاهل'); }
+  function who() {
+    try { if (global.GMTRole && global.GMTRole.isAdmin && global.GMTRole.isAdmin()) { var n = global.GMTRole.name && global.GMTRole.name(); return n ? 'الأدمن ' + n : 'الأدمن'; } } catch (_) {}
+    try { var u = global.currentUser || JSON.parse(global.localStorage.getItem('gmt_session') || 'null'); if (u && (u.display_name || u.username)) return u.display_name || u.username; } catch (_) {}
+    try { return global.localStorage.getItem('gmt_operator_name') || 'غير معروف'; } catch (_) { return 'غير معروف'; }
+  }
+  var noPhone = function (t) { return String(t == null ? '' : t).replace(/(?:\+|\b00)\d[\d\s-]{7,16}\d|\b0?9\d{8}\b/g, '•••'); };
+  function audit(e) {   /* لا يعطّل الطباعة مهما حصل */
+    try {
+      var O = global.GMTOpLog; if (!O || typeof O.log !== 'function' || !isJob(e)) return;
+      if (O.labels && O.labels.actions && !O.labels.actions.print_job) O.labels.actions.print_job = 'طباعة';
+      O.log({ action: 'print_job', entity: 'print', entityId: e.ref != null && e.ref !== '' ? noPhone(e.ref).slice(0, 40) : (e.job || null), entityName: JOB_KIND[e.op] + (e.title ? ' — ' + noPhone(e.title).slice(0, 60) : ''),
+        newValue: { 'النتيجة': e.ok ? 'أُرسلت' : 'فشلت', 'العدد': e.count == null ? '—' : e.count, 'الطابعة': noPhone(e.printer) || '—', 'الرول': noPhone(e.media) || '—' },
+        reason: e.ok ? null : noPhone(e.reason).slice(0, 160), meta: { op: e.op, job: e.job || null, ok: !!e.ok, count: e.count == null ? null : e.count } });
+    } catch (_) {}
+  }
   function log(e) {
     var L = getLog(); e = Object.assign({ at: now(), ok: true }, e || {});
+    if (isJob(e)) {
+      var lp = e.printerId && getPrinter(e.printerId), lm = e.mediaId && getMedia(e.mediaId);
+      ['ref', 'title', 'reason'].forEach(function (k) { if (e[k] != null && e[k] !== '') e[k] = noPhone(e[k]); });
+      if (!e.who) e.who = who(); if (!e.printer && lp) e.printer = lp.name; if (!e.media && lm) e.media = lm.name + (lm.name.indexOf(String(lm.w)) < 0 ? ' ' + lm.w + '×' + lm.h : '');
+      audit(e);
+    }
     L.unshift(e); if (L.length > 300) L.length = 300;
     try { global.localStorage.setItem(LOGLS, JSON.stringify(L)); } catch (_) {}
     if (e.printerId && getPrinter(e.printerId)) { var p = getPrinter(e.printerId); if (e.ok) p.lastOk = e.at; else p.lastError = (e.reason || '') + ' · ' + e.at.slice(0, 16); try { global.localStorage.setItem(LS, JSON.stringify(C)); } catch (_) {} }
@@ -287,11 +327,12 @@
   function markDone(id) { var d = done(); d[id] = Date.now(); try { global.sessionStorage.setItem(DONELS, JSON.stringify(d)); } catch (_) {} }
   async function printCanvas(cv, job, onChunk) {
     job = job || {}; var id = job.id || uid('job'), A = active(), v = validate(Object.assign({ labelW: job.labelW, labelH: job.labelH }, job.printerId ? { printerId: job.printerId } : {}, job.mediaId ? { mediaId: job.mediaId } : {}));
-    var base = { op: job.op || 'print', job: id, kind: job.kind || '', printerId: v.printer && v.printer.id };
+    var base = { op: job.op || 'print', job: id, kind: job.kind || '', printerId: v.printer && v.printer.id, mediaId: v.media && v.media.id, ref: job.ref, count: job.count || Math.max(1, job.copies || 1) };
     if (done()[id]) { log(Object.assign(base, { ok: false, reason: 'مهمّة منفّذة سابقاً — لم تُعد', result: 'تجاهل' })); return { ok: false, duplicate: true, id: id }; }
     if (busy[id]) return { ok: false, duplicate: true, id: id };
     if (!v.ok) { log(Object.assign(base, { ok: false, reason: v.errors.join(' · '), result: 'مُنعت قبل الإرسال' })); return { ok: false, errors: v.errors, id: id }; }
     var p = v.printer, m = v.media, drv = driverOf(p), st = Object.assign(settingsFor(p.id, m.id), job.settings || {});
+    base.count = job.count || Math.max(1, job.copies || st.copies || 1);
     var paper = (MODELS[p.model].paperTypes.indexOf(m.type) < 0) ? 'none' : 'gap';
     busy[id] = 1;
     try {
@@ -353,7 +394,7 @@
     printers: printers, getPrinter: getPrinter, addPrinter: addPrinter, updatePrinter: updatePrinter, removePrinter: removePrinter, setDefaultPrinter: setDefaultPrinter,
     media: mediaList, getMedia: getMedia, addMedia: addMedia, updateMedia: updateMedia, copyMedia: copyMedia, removeMedia: removeMedia, setDefaultMedia: setDefaultMedia, printArea: printArea,
     ensureDefaults: ensureDefaults, mediaForSize: mediaForSize, settingsFor: settingsFor, setSettings: setSettings, active: active, platform: platform, connectionsFor: connectionsFor,
-    validate: validate, log: log, getLog: getLog, clearLog: clearLog, identify: identify, modelFromName: modelFromName,
+    validate: validate, log: log, getLog: getLog, isJob: isJob, JOB_KIND: JOB_KIND, clearLog: clearLog, identify: identify, modelFromName: modelFromName,
     testCanvas: testCanvas, runTest: runTest, printCanvas: printCanvas, continuousLength: continuousLength, stripCanvas: stripCanvas, stripsFor: stripsFor, drivers: drivers, newMedia: newMedia
   };
   try { pull(); } catch (_) {}

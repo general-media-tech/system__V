@@ -71,17 +71,16 @@
   }
 
   /* ── رقم النسخة: أيُّ تغيّرٍ فيه = «تحديث» ─────────────────────────────── */
+  /* (A1863 «الانترو ما عم يطلع وقت التحديث») كان يقرأ رقم gmt-core.js وهو ثابت أسابيع ⇒ ما بيكتشف أيّ تحديث.
+     رقم gmt-pwa.js بيترفع مع كلّ نشر وموحّد بكلّ الصفحات (t_assets_versions). ما انلقى ⇒ '' = «ما منعرف» (مو «تحديث»). */
   function buildId() {
     try {
-      var m = (doc.currentScript && doc.currentScript.src || '').match(/[?&]v=([\w.-]+)/);
-      if (m) return m[1];
+      var any = doc.querySelector('script[src*="gmt-pwa.js?v="]') || doc.querySelector('script[src*="gmt-whatsnew.js?v="]');
+      var m = any && any.src.match(/[?&]v=([\w.-]+)/); if (m) return m[1];
     } catch (_) {}
-    try {
-      var any = doc.querySelector('script[src*="gmt-core.js?v="]');
-      if (any) { var m2 = any.src.match(/[?&]v=([\w.-]+)/); if (m2) return m2[1]; }
-    } catch (_) {}
-    return 'v0';
+    return '';
   }
+  function isUpdate(seen) { var b = buildId(); return !!b && seen !== b; }
 
   function installedAsApp() {
     try {
@@ -102,6 +101,8 @@
        الآن: الانترو **في الرئيسيّة وحدها**، ومرّةً على الجهاز (وبعد التثبيت) — لا عند كل تحديث ولا في الأدوات.
        وما تغيّر في النظام يُقرأ من «ما الجديد». */
     if (!/(^|\/)(home|index)\.html$/.test(location.pathname) && !/\/$/.test(location.pathname)) return null;
+    /* (A1863) الفيديو انعرض كاملاً بشاشة التحديث نفسها ⇒ لا نعيده بعد فتح النسخة */
+    try { if (sessionStorage.getItem('gmt_upd_vid') === '1' && buildId()) { sessionStorage.removeItem('gmt_upd_vid'); markSeen(); return null; } } catch (_) {}
     if (!seen) return 'أوّل تشغيلٍ على هذا الجهاز';
     try {
       if (installedAsApp() && localStorage.getItem('gmt_intro_seen_app') !== '1') return 'أوّل فتحٍ بعد التثبيت';
@@ -113,18 +114,18 @@
        بالمتصفّح العاديّ يبقى الخنق القديم (لا إزعاج). التنقّل داخل التطبيق ما يعيده (الرئيسيّة وحدها + مرّة بالجلسة). */
     try {
       if (installedAsApp()) {
-        var upd = seen !== buildId(), sess = sessionStorage.getItem('gmt_intro_sess') === '1';
+        var upd = isUpdate(seen), sess = sessionStorage.getItem('gmt_intro_sess') === '1';
         if (upd || !sess) { return upd ? 'تحديثٌ جديد (التطبيق)' : 'فتح التطبيق'; }
         return null;
       }
     } catch (_) {}
-    try { var last = +localStorage.getItem('gmt_intro_vid_ts') || 0; if (seen !== buildId() && Date.now() - last > 6 * 3600 * 1000) return 'تحديثٌ جديد'; } catch (_) {}
+    try { var last = +localStorage.getItem('gmt_intro_vid_ts') || 0; if (isUpdate(seen) && Date.now() - last > 6 * 3600 * 1000) return 'تحديثٌ جديد'; } catch (_) {}
     return null;
   }
 
   function markSeen() {
     try {
-      localStorage.setItem(LS_SEEN, buildId()); localStorage.setItem('gmt_intro_vid_ts', String(Date.now()));
+      localStorage.setItem(LS_SEEN, buildId() || localStorage.getItem(LS_SEEN) || 'v0'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now()));
       if (installedAsApp()) { localStorage.setItem('gmt_intro_seen_app', '1'); sessionStorage.setItem('gmt_intro_sess', '1'); }
     } catch (_) {}
   }
@@ -586,7 +587,7 @@
     /* الصفحات تُسجّل ما تنتظره: GMTIntro.task(fetchProducts()) */
     task: function (p) { try { if (p && p.then) tasks.push(p); } catch (_) {} },
     show: function () { if (!host && !closed) run(); },
-    maybe: maybe, playVideo: playVideo,
+    maybe: maybe, playVideo: playVideo, markSeen: markSeen,
     /* سطرُ التحميل أسفل الانترو — «تحميل المنتجات: ١٢٠٠ منتج» */
     say: function (t) { try { if (host && !closed) say(String(t || '')); } catch (_) {} },
     running: function () { return !!host && !closed; },

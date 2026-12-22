@@ -188,6 +188,7 @@
   function updStuck(why) {
     updLog('stuck:' + why);
     var o = document.getElementById('gmt-upd-ov'); if (!o || o.getAttribute('data-stuck')) return;
+    updVideoOff();
     o.setAttribute('data-stuck', why);
     var b = document.getElementById('gmt-upd-bar'); if (b) b.style.background = '#f59e0b';
     setUpdStage('التحديث علق عند ' + Math.floor(updPct) + '% — النت بطيء أو انقطع');
@@ -234,6 +235,26 @@
   }
   window.__gmtUpdStuck = updStuck;
   window.__gmtUpdShow = function () { installing(); };
+  /* (A1863 «الانترو الجديد لسا ما عم يطلع وقت التحديث») الفيديو نفسه بقلب شاشة التحديث: بيلعب (بصوت إن انسمح) والشريط والنسبة تحته،
+     وبيعيد حاله بلا صوت إذا طوّل التنزيل. تعذّر الفيديو/«علق» ⇒ كرت اللوجو المتحرّك القديم كما هو. */
+  function updVideo(o) {
+    try {
+      sessionStorage.removeItem('gmt_upd_vid');
+      var top = o.firstElementChild, v = document.createElement('video');
+      v.id = 'gmt-upd-vid'; v.src = 'gmt-intro.mp4'; v.preload = 'auto'; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+      v.style.cssText = 'display:none;flex:1;min-height:0;width:100%;object-fit:contain;background:#fff';
+      o.insertBefore(v, top);
+      var quiet = false; try { quiet = localStorage.getItem('gmt_sound') === 'off'; } catch (_) {}
+      v.addEventListener('playing', function () { if (o.getAttribute('data-stuck')) return; v.style.display = 'block'; top.style.display = 'none'; o.style.background = '#fff'; });
+      v.addEventListener('ended', function () { try { sessionStorage.setItem('gmt_upd_vid', '1'); } catch (_) {} v.muted = true; v.currentTime = 0; var p = v.play(); if (p && p.catch) p.catch(function () {}); });
+      v.addEventListener('error', function () { updVideoOff(); });
+      v.muted = quiet; var p = v.play(); if (p && p.catch) p.catch(function () { v.muted = true; var q = v.play(); if (q && q.catch) q.catch(function () { updVideoOff(); }); });
+    } catch (_) {}
+  }
+  function updVideoOff() {
+    var v = document.getElementById('gmt-upd-vid'); if (!v) return; var top = v.nextElementSibling;
+    try { v.pause(); } catch (_) {} v.remove(); if (top) top.style.display = 'flex';
+  }
   function installing() {
     try { sessionStorage.setItem('gmt_upd_done', '1'); sessionStorage.setItem('gmt_upd_cycle', String(Date.now())); } catch (_) {}
     function go() {
@@ -293,6 +314,7 @@
         '#gmt-upd-ov[data-stuck] #gmt-upd-card,#gmt-upd-ov[data-stuck] #gmt-upd-bar::after,#gmt-upd-ov[data-stuck] #gmt-upd-pill,#gmt-upd-ov[data-stuck] .gu-ring,#gmt-upd-ov[data-stuck] .gu-dot{animation:none}' +
         /* (A1856 «الانترو شاشة ثابتة مانها فيديو … بدي تحافظ على الحركة») «تقليل الحركة» بالجهاز كان يلغي كلّ شي ⇐ هلّق بيلغي الطفو بس والباقي (حلقات · لمعة · نبض · نقاط) يضلّ شغّال */
         '@media (prefers-reduced-motion:reduce){#gmt-upd-card{animation:guPop .6s ease both !important}}'; document.head.appendChild(st); } catch (_) {}
+      updVideo(o);
       setUpd(updPct || 2); updLog('start');
       showVers(ver, ''); readVer().then(function (v) { if (v) showVers('', v); });
     }
@@ -325,6 +347,15 @@
       /* (B1894 · من الفيديو: ✓ «تم تجهيز النظام بنجاح» · «● النظام جاهز» · ١٠٠٪) الـ١٠٠٪ الحقيقية بتنشاف هون بس — لمّا النسخة الجديدة فتحت فعلاً.
          ثانية ونص وبتختفي لحالها (أو بلمسة) — بدل الإشعار الصغير. */
       var _t = function () {
+        /* (A1863) هالشاشة الثابتة كانت تغطّي الانترو بعد التحديث. الفيديو ما خلص بشاشة التحديث ⇒ نعرضه هلّق بدلها (الرئيسيّة بتعرضه لحالها) */
+        try {
+          var I = window.GMTIntro, seenVid = sessionStorage.getItem('gmt_upd_vid') === '1';
+          if (I && !PUBLIC && topFrame()) {
+            if ((I.running && I.running()) || (I.why && I.why())) return;
+            if (!seenVid && !window.GMT_INTRO_MANUAL && I.playVideo) { I.playVideo().then(function () { if (I.markSeen) I.markSeen(); }); return; }
+            if (seenVid) { sessionStorage.removeItem('gmt_upd_vid'); if (I.markSeen) I.markSeen(); }
+          }
+        } catch (_) {}
         var d = document.createElement('div'); d.id = 'gmt-upd-done'; d.setAttribute('data-gmt-modal', 'static'); d._gmtClose = function () { d.remove(); return true; };
         d.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:radial-gradient(120% 70% at 50% 30%,#fff 0%,#f6f7f9 70%,#eef0f3 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,sans-serif;direction:rtl;transition:opacity .45s ease';
         d.innerHTML = '<div style="width:120px;height:120px;border-radius:30px;background:#fff;box-shadow:0 18px 50px rgba(15,18,25,.12);display:flex;align-items:center;justify-content:center"><img src="logo.png" alt="GMT" style="width:96px;height:auto" onerror="this.style.display=\'none\'"></div>' +
@@ -336,7 +367,7 @@
         d.onclick = function () { d.remove(); };
         document.body.appendChild(d);
         setTimeout(function () { d.style.opacity = '0'; }, 1300); setTimeout(function () { d.remove(); }, 1800); };
-      if (document.body) _t(); else document.addEventListener('DOMContentLoaded', _t);
+      if (document.readyState !== 'loading') _t(); else document.addEventListener('DOMContentLoaded', function () { setTimeout(_t, 0); });
     }
   } catch (_) {}
   function applyNow(worker) {
