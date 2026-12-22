@@ -31,7 +31,8 @@ async function probe(init, label, w) {
     const g = await probe(H.STAFF_INIT + `try{localStorage.setItem('gmt_grants_2', JSON.stringify(['purchase.html']));}catch(e){}`, 'granted', w);
     try { await H.call('/rest/v1/gmt_settings?key=eq.tool_grants_2', null, 'DELETE'); } catch (_) {}
     ok(g.ids.includes('imports_not_transferred') && !g.ids.includes('transfers_unconfirmed') && !g.ids.includes('expenses_pending'), 'الموظّف الممنوح «المشتريات»: يظهر بندها فقط — ' + g.ids.join(','));
-    ok(!a.errs.length && !s.errs.length && !g.errs.length, 'لا أخطاء JS ' + [...a.errs, ...s.errs, ...g.errs].slice(0, 2).join(' / '));
+    const js = [...a.errs, ...s.errs, ...g.errs].filter(e => !/Failed to load resource/.test(e));   /* أسعار اليورو من مواقع خارجية: ما إلها ردّ ببيئة الاختبار */
+    ok(!js.length, 'لا أخطاء JS ' + js.slice(0, 2).join(' / '));
   }
   // الجرد: تبويب «النقل» للموظّف يطلب كلمة الأدمن ولا تُفتح الفواتير
   for (const w of [390, 1366]) {

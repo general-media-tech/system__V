@@ -25,7 +25,7 @@ const pgBtn = (pg, i, label) => pg.evaluate(([i, label]) => { const b = document
 (async () => {
   // صورٌ للاختبار (مُصطنعة): مستقيم · مائل على خشب · منحنٍ
   const gen = await H.open('orders.html', { w: 800, h: 800, wait: 1500, mobile: false });
-  await gen.pg.addScriptTag({ content: fs.readFileSync('/home/user/system__V/tests/harness/docscan_gen.js', 'utf8') });
+  await gen.pg.addScriptTag({ content: fs.readFileSync(__dirname + '/docscan_gen.js', 'utf8') });
   const specs = [{ bg: 'wood', quad: [[.18, .12], [.84, .16], [.80, .86], [.14, .82]] }, { bg: 'dark', curve: 0.035, quad: [[.15, .12], [.85, .12], [.85, .88], [.15, .88]] }];
   const files = [];
   for (let i = 0; i < specs.length; i++) {
