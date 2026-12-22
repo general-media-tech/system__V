@@ -171,6 +171,7 @@
           '<label>باركود الشركة المصنِّعة (EAN/UPC على العلبة)<input data-f="maker_barcode" dir="ltr" inputmode="numeric" placeholder="مثلاً 4960999617947" value="' + esc(p.maker_barcode || '') + '"></label>' +
           '<label>الرقم التسلسلي عند البيع<select data-f="serial_req">' + [['', 'لا يلزم'], ['serial', 'رقم تسلسلي (Serial)'], ['imei', 'IMEI (هاتف)'], ['both', 'Serial أو IMEI']].map(function (o) { return '<option value="' + o[0] + '"' + (String(p.serial_req || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
           '<p class="pe-note">إن لزم: نقطة البيع تطلب مسح رقم كلّ قطعة (بعدد الكمية) ولا تحفظ الفاتورة ناقصة · الرقم يظهر بالفاتورة ويمرّ للكفالة.</p>' +
+          (p.barcode ? '<p class="pe-note"><a data-pe-serials href="سجل_الأجهزة.html?q=' + encodeURIComponent(p.barcode) + '" target="_blank" rel="noopener" style="font-weight:900;color:#1f348f">🔢 قطع هالمنتج وأرقامها (n من m) + إضافة رقم</a></p>' : '') +
           '<p class="pe-note">الأسماء الأخرى تُضاف لكلمات البحث: الجرد ونقطة البيع والأوردرات يجدون المنتج بها.</p>' +
           /* (TASK-0233) صورة الجرد هنا أيضاً — كانت في نافذة «تعديل المنتج» وحدها */
           /* (TASK-0259 · المالك seq 184 «عم يستبدل الصوره القديمه … لازم اتعامل مع الصور مثل ما تعاملي مع المتجر … في المتجر ترتيبها غير
