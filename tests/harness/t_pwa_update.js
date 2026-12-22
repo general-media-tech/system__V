@@ -59,6 +59,8 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ')
   VER = 'A';
   const ctx = await br.newContext({ viewport: { width: 390, height: 800 } }); await ctx.addInitScript(H.ADMIN_INIT);
   const pg = await ctx.newPage();
+  /* التحديث التلقائي بيعيد تحميل الصفحة لحاله ⇒ ممكن يقطع goto بنفس اللحظة (ERR_ABORTED) ⇒ محاولة تانية */
+  { const g0 = pg.goto.bind(pg); pg.goto = (u, x) => g0(u, x = Object.assign({ waitUntil: 'domcontentloaded' }, x)).catch(async e => { if (!/ERR_ABORTED|interrupted/.test(String(e))) throw e; await pg.waitForTimeout(1200); return g0(u, x); }); }
   await pg.goto(B + 'home.html'); await pg.waitForTimeout(3500); await pg.goto(B + 'home.html'); await pg.waitForTimeout(2500);
   const mk = () => pg.evaluate(() => (document.documentElement.outerHTML.match(/MARK(\w)/) || [])[1]);
   ok(await pg.evaluate(() => !!navigator.serviceWorker.controller) && (await mk()) === 'A', 'التطبيق مثبَّت وعامل الخدمة يتحكّم · النسخة A');
