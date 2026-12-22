@@ -2241,7 +2241,7 @@ tr.inv-grp-sep span,.inv-grp-sep-card span{display:inline-block;font-size:12px;f
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="gmt-tools.js?v=20261220b1"></script>
+<script src="gmt-tools.js?v=20261221a1"></script>
 <script src="gmt-planbadge.js?v=20261207a68"></script><!-- (PUR-F21 دَين ①) «🛒 بخطّة شراء» -->
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261209b105"></script>
@@ -2321,7 +2321,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-cat.js?v=20261019a"></script>
   <script src="gmt-transfer-print.js?v=20261213a114"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
-  <script src="gmt-sound.js?v=20261124b3" defer></script>
+  <script src="gmt-sound.js?v=20261221a1" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-ask.js?v=20261220a2" defer></script>
   <script src="gmt-undo.js?v=20261220a2" defer></script>
@@ -2341,7 +2341,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-enrich-queue.js?v=20261124b3"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b321"></script>
+<script src="gmt-staff.js?v=20261215b323"></script>
 <script src="gmt-prodmoves.js?v=20261212a99"></script>
 <script src="gmt-photoboard.js?v=20261207a60"></script><!-- (INV-D05) لوحة التصوير -->
 <script src="gmt-trust.js?v=20261207a62"></script><!-- (INV-D06 ⑧②) ثقة الرقم + العدّ الدوّار -->
@@ -7493,7 +7493,7 @@ function invPhomemo(id) {
   var p = (allProducts || []).find(function (x) { return String(x.id) === String(id); }); if (!p || !p.barcode) return;
   var go = function () { var o = document.getElementById('bc-overlay'); if (o) { if (o._gmtClose) o._gmtClose(); else o.remove(); } GMTPhomemo.open([{ name: p.name || '', barcode: p.barcode, qty: 1 }]); };
   if (window.GMTPhomemo) return go();
-  var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b321'; s.onload = go; s.onerror = function () { showToast('تعذّر تحميل الطابعة', 'error'); }; document.head.appendChild(s);
+  var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b323'; s.onload = go; s.onerror = function () { showToast('تعذّر تحميل الطابعة', 'error'); }; document.head.appendChild(s);
 }
 window.invPhomemo = invPhomemo;
 async function openBarcodeFor(id) {
@@ -17289,13 +17289,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b131"></script>
+<script src="gmt-pwa.js?v=20261215b324"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b321"></script>
+<script src="gmt-whatsnew.js?v=20261215b324"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
