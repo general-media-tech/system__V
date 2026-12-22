@@ -2312,7 +2312,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-packages.js?v=20261220a1" defer></script>
   <script src="gmt-browser.js?v=20261128a3" defer></script>
   <script src="gmt-reconcile.js?v=20261212a97" defer></script>
-  <script src="gmt-balance.js?v=20261207a78" defer></script>
+  <script src="gmt-balance.js?v=20261222d1" defer></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
   <script src="gmt-suggest.js?v=20261212a94"></script>
   <script src="gmt-buyfrom.js?v=20261212a94" defer></script><!-- (INV-F33 · A1735) من وين اشتريناه -->
@@ -2341,6 +2341,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-enrich-queue.js?v=20261124b3"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-labels.js?v=20261215b326"></script>
+  <script src="gmt-print-open.js?v=20261222d1"></script><!-- (PRT-D01d) -->
 <script src="gmt-staff.js?v=20261215b323"></script>
 <script src="gmt-prodmoves.js?v=20261212a99"></script>
 <script src="gmt-photoboard.js?v=20261207a60"></script><!-- (INV-D05) لوحة التصوير -->
@@ -5365,7 +5366,7 @@ var _gmtM_SH_D04s_7 = GMTModal.open({ bare: true, id: 'gmt-buy' });
     if (e.target === w) { _gmtM_SH_D04s_7.close(); return; }
     const k = e.target.closest('[data-k]') && e.target.closest('[data-k]').getAttribute('data-k'); if (!k) return;
     if (k === 'x') _gmtM_SH_D04s_7.close();
-    else if (k === 'pdf') { const win = window.open('', '_blank'); if (!win) return showToast('اسمح بالنوافذ المنبثقة', 'error'); win.document.write(docHtml().replace('</body>', '<script>setTimeout(function(){print()},400)<\/script></body>')); win.document.close(); }
+    else if (k === 'pdf') GMTPrintOpen(docHtml(), { say: m => showToast(m, 'error') });   /* (PRT-D01d) */
     else if (k === 'html') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([docHtml()], { type: 'text/html' })); a.download = 'purchase_list_' + new Date().toISOString().slice(0, 10) + '.html'; a.click(); }
     else if (k === 'tg') {
       const T = window.GMT_TELEGRAM; if (!T || !T.token) return showToast('بوت تيليغرام غير معرّف في هذه الصفحة', 'error');
@@ -7527,9 +7528,8 @@ var _gmtM_SH_D04t_1 = GMTModal.open({ bare: true, id: 'bc-overlay' });
     '</div>';
   var host = document.getElementById('bc-host');
   try {
-    if (typeof JsBarcode === 'undefined' && window.GMTLazyLib && window.GMTLazyLib.names.indexOf('jsbarcode') !== -1) {
-      await window.GMTLazyLib.need('jsbarcode');
-    }
+    /* (PRT-D01) «jsbarcode» مو مسجّلة بـGMTLazyLib ⇒ كانت النافذة تقول «مكتبة الباركود غير محمَّلة» وما ترسم شي */
+    try { await loadLibAsync('JsBarcode', 'lib/JsBarcode.all.min.js?v=20261003', () => typeof JsBarcode !== 'undefined'); } catch (_) { /* الرسالة تحت */ }
     if (typeof JsBarcode !== 'undefined') {
       var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       host.appendChild(svg);
@@ -7547,13 +7547,10 @@ window.openBarcodeFor = openBarcodeFor;
 function printBarcodeBox() {
   var box = document.getElementById('bc-box');
   if (!box) return;
-  var w = window.open('', '_blank', 'width=420,height=380');
-  if (!w) { showToast('المتصفّح منع نافذة الطباعة', 'error'); return; }
-  w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">' +
+  GMTPrintOpen('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">' +
     '<title>باركود</title><style>body{font-family:Cairo,sans-serif;margin:0;padding:14px;text-align:center}' +
     'button{display:none}@page{margin:6mm}</style></head><body>' + box.innerHTML +
-    '<script>window.onload=function(){window.print();}<\/script></body></html>');
-  w.document.close();
+    '</body></html>', { features: 'width=420,height=380', say: function (m) { showToast(m, 'error'); } });   /* (PRT-D01d) */
 }
 window.printBarcodeBox = printBarcodeBox;
 
@@ -10158,10 +10155,7 @@ function loadQRLib(cb) { cb(); }
 function printPriceCards() {
   const content = document.getElementById('price-cards-content').innerHTML;
   invSnd('labelPrint');
-  const w = window.open('', '_blank');
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>بطاقات السعر</title></head><body>${content}</body></html>`);
-  w.document.close();
-  GMTPrintWhenReady /* (PRT-F01) */(w, () => w.print());   /* (TASK-A0579) */
+  GMTPrintOpen(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>بطاقات السعر</title></head><body>${content}</body></html>`, { say: m => showToast(m, 'error') });   /* (PRT-D01d) كانت ترمي خطأ إذا انمنعت النافذة */
 }
 
 // ── Lazy-load JsBarcode only when needed ──
