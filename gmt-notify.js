@@ -341,7 +341,7 @@
           if (r.status === 404) { try { sessionStorage.setItem('gmt_no_deposits', '1'); } catch (_) {} return { n: 0 }; }
           if (!r.ok) return { err: 'HTTP ' + r.status };
           if (!(await r.json()).length) return { n: 0 };
-          if (!global.GMTDeposits) await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'gmt-deposits.js?v=20261220a1'; s.onload = res; s.onerror = function () { rej(new Error('تعذّر تحميل وحدة الودائع')); }; document.head.appendChild(s); });
+          if (!global.GMTDeposits) await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'gmt-deposits.js?v=20261215b338'; s.onload = res; s.onerror = function () { rej(new Error('تعذّر تحميل وحدة الودائع')); }; document.head.appendChild(s); });
           return await global.GMTDeposits.dueCount();
         } catch (e) { return { err: (e && e.message) || 'تعذّر الاتصال' }; }
       },
@@ -361,7 +361,7 @@
           if (!r.ok) return { err: 'HTTP ' + r.status };
           var row = (await r.json())[0], doc = null; try { doc = row && JSON.parse(row.value); } catch (_) { return { err: 'قائمة الاشتراكات ما عم تنقرا' }; }
           if (!doc || !(doc.items || []).length) return { n: 0 };
-          if (!global.GMTSubs) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-subs.js?v=20261215b332'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل الاشتراكات')); }; document.head.appendChild(s); });
+          if (!global.GMTSubs) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-subs.js?v=20261215b338'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل الاشتراكات')); }; document.head.appendChild(s); });
           return { n: await global.GMTSubs.dueNow() };
         } catch (e) { return { err: (e && e.message) || 'تعذّر الاتصال' }; }
       },
