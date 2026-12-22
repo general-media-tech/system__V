@@ -3387,7 +3387,7 @@ var _gmtM_SH_D04n_5 = GMTModal.open({ bare: true, dismissible: false, id: 'intg-
 
   /* حركة المنتج نافذةٌ بطبقة 1000 واللوحة 9000 ⇒ كانت تنفتح **خلفها**: ترفعها فوق اللوحة */
   window.__intgMov = function (id, bc) {
-    const up = () => { const m = document.getElementById('movement-modal'); if (m) m.style.zIndex = '9600'; };
+    const up = () => { const m = document.getElementById('movement-modal'); if (m) m.style.zIndex = '99500'; };   /* (PUR-F48) اللوحة صارت GMTModal (99000) ⇒ 9600 كانت تفتح السجلّ وراها */
     try { Promise.resolve(window.openProductMovement(id, bc)).then(up, up); } catch (_) {}
     up(); setTimeout(up, 50);
   };

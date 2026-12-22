@@ -9,8 +9,8 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     { id: 961, inv_number: 'IMP-WH-1', inv_type: 'china', status: 'transit', supplier: 'مورد', transferred: false, total_amount: 50, items_snapshot: [{ id: A.id, name: A.name, barcode: 'W-A', qty: 2, unit_price: 10 }, { id: B.id, name: B.name, qty: 3, unit_price: 10 }], created_at: '2026-11-20T00:00:00Z' },
     { id: 962, inv_number: 'IMP-WH-DONE', inv_type: 'china', status: 'arrived', transferred: true, total_amount: 10, items_snapshot: [{ id: A.id, name: A.name, qty: 1 }], created_at: '2026-11-19T00:00:00Z' }]);
   let { browser, ctx, pg, errs } = await H.open('مستودع.html', { init: H.STAFF_INIT, w: 390, h: 844, wait: 4000 });
-  const t = await pg.evaluate(() => ({ cards: document.querySelectorAll('[data-card]').length, open: [...document.querySelectorAll('#open [data-recv]')].map(a => a.dataset.recv), txt: document.body.innerText }));
-  ok(t.cards === 4, '٤ بطاقات كبيرة: استلام · جرد · نقل · ملصقات');
+  const t = await pg.evaluate(() => ({ cards: [...document.querySelectorAll('[data-card]')].map(c => c.dataset.card), open: [...document.querySelectorAll('#open [data-recv]')].map(a => a.dataset.recv), txt: document.body.innerText }));
+  ok(['quick', 'custody', 'count', 'move', 'labels'].every(k => t.cards.includes(k)), 'بطاقات المستودع كلّها: ' + t.cards.join(' · '));
   ok(t.open.join() === '961', 'الفواتير المفتوحة بس (المستلمة كاملة ما بتطلع): ' + t.open.join());
   ok(/2 صنف · 5 قطعة باقية/.test(t.txt) && !/\$/.test(t.txt), 'الباقي بالقطع — وبلا أسعار');
   await pg.fill('#code', 'XYZ'); await pg.press('#code', 'Enter'); await pg.waitForTimeout(500);

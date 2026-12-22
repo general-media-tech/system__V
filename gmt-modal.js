@@ -24,6 +24,13 @@
     var s = doc.createElement('style'); s.id = STYLE_ID;
     s.textContent =
       'body.gmt-modal-open{overflow:hidden}' +
+      /* (PUR-F48 · 22 ك1) رسائل الصفحات وشاشة «جارٍ…» طبقتها 90–9999 ⇒ كانت تطلع **ورا** النافذة (99000) وما بتنشاف. طول ما في نافذة مفتوحة ⇒ فوقها */
+      /* (PUR-F48) .gmt-modal-bg مستعمل بلوحة نقطة البيع (شاشة «جارٍ…») و«فحص صحّة القاعدة» وما كان إله تعريف بأيّ مكان ⇒ كان ينكتب أسفل الصفحة */
+      '.gmt-modal-bg{position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.6);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl}' +
+      '.gmt-modal-bg>.gmt-card,.gmt-modal-bg>.gmt-modal{background:#fff;color:#0f172a;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.3);max-height:calc(100vh - 24px);overflow:auto}' +
+      '.gmt-modal-bg>.gmt-card{padding:18px 20px}.gmt-modal-bg>.gmt-modal{width:100%}' +
+      'body.gmt-modal-open :is(#toast-box,#toast-wrap,#toast-container,#admin-toast,#toast){z-index:2147481000!important}' +
+      'body.gmt-modal-open :is(#loading-overlay,.gmt-modal-bg[style*="9800"]){z-index:99900!important}' +
       '.gmt-modal-ov{position:fixed;inset:0;z-index:99000;background:rgba(15,18,25,.6);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;font-family:inherit}' +
       '.gmt-modal-box{background:#fff;color:#0f172a;border-radius:16px;width:100%;display:flex;flex-direction:column;max-height:calc(100dvh - 24px);max-height:calc(100vh - 24px);overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35)}' +
       '@supports (height:100dvh){.gmt-modal-box{max-height:calc(100dvh - 24px)}}' +
@@ -105,4 +112,5 @@
     count: function () { return stack.length; },
     top: top,
   };
+  try { css(); } catch (_) {}   /* (PUR-F48) الطبقات و.gmt-modal-bg لازم يكونوا جاهزين قبل أوّل نافذة */
 })(typeof window !== 'undefined' ? window : this);

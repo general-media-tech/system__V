@@ -12,7 +12,7 @@ async function setup(mobile) {
   const o = await H.open('orders.html', mobile ? { w: 390, h: 800, wait: 2500 } : { w: 1366, h: 900, wait: 2500, mobile: false });
   o.pg.on('response', r => { if (r.status() >= 400) console.log('    (طلب الصفحة', r.status(), r.url().slice(0, 110) + ')'); });
   if (DEV) { await o.pg.evaluate(() => { delete window.GMTDocScan; }); await o.pg.addScriptTag({ content: fs.readFileSync(DEV, 'utf8') }); }
-  await o.pg.addScriptTag({ content: fs.readFileSync('/home/user/system__V/tests/harness/docscan_gen.js', 'utf8') });
+  await o.pg.addScriptTag({ content: fs.readFileSync(__dirname + '/docscan_gen.js', 'utf8') });
   return o;
 }
 /* يفتح الماسح على صورة: spec (مُصطنعة) أو مسار ملف أو 'blank' (لا مستند) */

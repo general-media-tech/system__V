@@ -347,4 +347,9 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
     if (/,/.test(v) || !/\.html$/.test(v) || !fs.existsSync(path.join(ROOT, v))) bad.push(v.slice(0, 40)); }
   ok(bad.length === 0, 'P68: عناصر pages ببطاقات «شو الجديد» لازم صفحة واحدة موجودة: ' + bad.slice(0, 3).join(' · ')); }
 
+/* ── P69 (٢٢ ك١ · PUR-F50): صفحة فيها GMTModal.open لازم تحمّل gmt-modal.js بوسم بالرأس — بلاه الروابط اللي بتفتح نافذة لحالها (?audit=1) كانت تسبق التحميل وتفشل بصمت */
+{ const cp = require('child_process'); const bad = cp.execSync('git -c core.quotepath=off ls-files "*.html"', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(f => f && !/^(tests|docs)\//.test(f) && fs.existsSync(path.join(ROOT, f)))
+    .filter(f => { const t = fs.readFileSync(path.join(ROOT, f), 'utf8'); return /GMTModal\.open\(/.test(t) && !/<script src="gmt-modal\.js/.test(t); });
+  ok(bad.length === 0, 'P69: صفحات بتستعمل GMTModal بلا وسم gmt-modal.js: ' + bad.join(' · ')); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
