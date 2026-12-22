@@ -1646,6 +1646,8 @@ function _isInCart(prodId) {
 
 function _quickAddToCart(prod, btnEl) {
     if (!(parseFloat(prod.price||0) > 0) && !(prod.options||[]).some(o=>o&&o.affectsPrice)) { openProductModal(prod.id); showToast('سعر هذا المنتج عند الطلب — تواصل معنا وسنعطيك السعر','error'); return; }   /* (المالك seq 262) */
+    /* (CAT-F09) مقاسات كلّ واحد منها منتج لحاله بالجرد ⇒ لازم يختار المقاس أوّلاً (كان السهم السريع يضيف الأساسي) */
+    if (new Set((prod.options||[]).flatMap(o => ((o&&o.values)||[]).map(v => v && v.inv_id)).filter(Boolean).map(String)).size > 1) { openProductModal(prod.id); showToast('اختر ' + ((prod.options.find(o=>o&&(o.values||[]).some(v=>v&&v.inv_id))||{}).type || 'الخيار') + ' أوّلاً','info'); return; }
     const rawStock = prod.stock !== undefined ? parseInt(prod.stock) : 0;
     const stock = (rawStock && rawStock > 0) ? rawStock : 9999;
     const cid = prod.id;
@@ -3350,13 +3352,13 @@ function pmZoomOpen(i){
 
 
 window.productModalSlide=function(dir){ const t=_pmImgs.length; if(!t)return; _pmIdx=(_pmIdx+dir+t)%t; _updatePMSlider(); };
-window.productModalChangeQty=function(dir){ if(!_pmId)return; const prod=store.products.find(p=>String(p.id) === String(_pmId)); const rawStock=prod?.stock!==undefined?parseInt(prod.stock):0; const stock=(rawStock&&rawStock>0)?rawStock:9999; _pmQty=Math.min(Math.max(1,_pmQty+dir),stock); document.getElementById('product-qty-display').textContent=_pmQty; const pe=document.getElementById('product-modal-price'); if(pe){const bp=pe.dataset.selectedPrice?parseFloat(pe.dataset.selectedPrice):parseFloat(pe.dataset.basePrice||0); pe.textContent= bp>0 ? `${smQ(bp,_pmQty,pidOfId(_pmId))}` : 'السعر عند الطلب';} };
+window.productModalChangeQty=function(dir){ if(!_pmId)return; const prod=store.products.find(p=>String(p.id) === String(_pmId)); const rawStock=prod?.stock!==undefined?parseInt(prod.stock):0; const stock=prod?_optStock(prod,_collectVariants(),(rawStock&&rawStock>0)?rawStock:9999):9999; _pmQty=Math.min(Math.max(1,_pmQty+dir),stock); document.getElementById('product-qty-display').textContent=_pmQty; const pe=document.getElementById('product-modal-price'); if(pe){const bp=pe.dataset.selectedPrice?parseFloat(pe.dataset.selectedPrice):parseFloat(pe.dataset.basePrice||0); pe.textContent= bp>0 ? `${smQ(bp,_pmQty,pidOfId(_pmId))}` : 'السعر عند الطلب';} };
 
 function productModalAddToCart(){
     if(!_pmId)return;
     const prod=store.products.find(p=>String(p.id) === String(_pmId)); if(!prod)return;
     const rawStock2=prod.stock!==undefined?parseInt(prod.stock):0;
-    const stock=(rawStock2&&rawStock2>0)?rawStock2:9999;
+    const stock=_optStock(prod,_collectVariants(),(rawStock2&&rawStock2>0)?rawStock2:9999);   /* (CAT-F09) كلّ مقاس بمخزونه */
     const pe=document.getElementById('product-modal-price');
     const up=pe?.dataset.selectedPrice?parseFloat(pe.dataset.selectedPrice):parseFloat(prod.price||0);
     /* (المالك seq 262) منتجٌ بلا سعر بعد ⇒ لا يدخل السلّة بصفر */
@@ -4002,7 +4004,7 @@ async function _invRefresh(){
         try { const r = await (await fetch(D.url + '/rest/v1/inv_columns?is_branch=eq.true&include_in_total=eq.true&select=key_name&order=sort_order.asc', { headers: H })).json();
               const ks = (r || []).map(x => String(x.key_name || '')).filter(k => /^[a-z][a-z0-9_]*$/.test(k) && k !== 'germany' && k !== 'china'); if (ks.length) keys = ks; } catch (_) {}
         /* (seq B1321) من كلّ قوائم المتجر مو بس الظاهرة — بوّابة الاكتمال بتخفي القائمة اللي سعرها 0 لحتى يوصل سعر الجرد، فلازم ينطلب سعرها */
-        const ids = [...new Set((((_lastRec && Array.isArray(_lastRec.products)) ? _lastRec.products : null) || store.products || []).map(p => p && p.inv_id).filter(v => v != null && v !== '').map(String))].filter(v => /^[0-9a-f-]{8,}$/i.test(v));
+        const ids = [...new Set((((_lastRec && Array.isArray(_lastRec.products)) ? _lastRec.products : null) || store.products || []).flatMap(p => p ? [p.inv_id].concat(...(Array.isArray(p.options) ? p.options : []).map(o => ((o && o.values) || []).map(v => v && v.inv_id))) : []).filter(v => v != null && v !== '').map(String))].filter(v => /^[0-9a-f-]{8,}$/i.test(v));
         if (!ids.length) return;
         const m = {};
         for (let i = 0; i < ids.length; i += 120) {
@@ -4337,7 +4339,7 @@ function openPackageDetail(id){
 /* سطر الباقة في الطلب ⇒ مكوّناتها بأسعارٍ موزَّعة (مجموعها سعر الباقة) — فيتحوّل الطلب لفاتورة بخصم مخزون كلّ قطعة */
 function _orderLines(items){
     const out = [];
-    (items || []).forEach(i => {
+    (items || []).map(_asVariant).forEach(i => {
         if (Array.isArray(i.package_items) && i.package_items.length && window.GMTPackages) {
             /* (TASK-B0418 · seq 727 «الأسعار مي زابطة») سعر القطعة بأربع خانات (15.0986) كان يُعرَض 15.10 فلا يطابق «السعر × الكمية» ولا مجموع الفاتورة
                بسنتٍ أو اثنين ⇒ نُقسّم السطر بسعرين بالسنت (الأغلب بسعرٍ والباقي بسعرٍ أعلى بسنت) فيطابق كلّ سطرٍ ومجموعُه الإجماليَّ تماماً. */
@@ -4357,6 +4359,30 @@ function _orderLines(items){
         } else out.push(i);
     });
     return out;
+}
+/* (CAT-F09 · المالك B1467 «شنطة كتف S/M/L — منتج واحد بـ٣ مقاسات») الخيار المختار إله منتجه بالجرد ⇒ سطر الطلب بياخد **منتجه هو**: رقمه وباركوده وصورته واسم المقاس.
+   كان الطلب ينزل باسم ورقم المنتج الأساسي (الصغير) مهما اختار الزبون ⇒ ينخصم المخزون من المقاس الغلط. */
+function _optValue(i){
+    const sel = (i && Array.isArray(i.selectedVariants) && i.selectedVariants) || []; if (!sel.length) return [];
+    const p = (store.products || []).find(x => String(x.id) === String(i.id)) || i, out = [];
+    sel.forEach(sv => { const n = String((sv && (sv.name || sv.value)) || '').trim(); let hit = null;
+        (p.options || []).forEach(o => ((o && o.values) || []).forEach(v => { if (hit || !v || typeof v !== 'object') return;
+            if ((v.name === n || v.cart_name === n) && (!sv.barcode || !v.barcode || String(v.barcode) === String(sv.barcode))) hit = v; }));
+        out.push({ n, v: hit }); });
+    return out;
+}
+function _asVariant(i){
+    const ch = _optValue(i).filter(x => x.n); if (!ch.length) return i;
+    const own = ch.map(x => x.v).filter(v => v && v.inv_id != null && v.inv_id !== '')[0], bc = ch.map(x => x.v).filter(v => v && v.barcode)[0], add = ch.filter(x => !(x.v && Array.isArray(x.v.with) && x.v.with.length)).map(x => x.n).filter(n => String(i.name || '').indexOf(n) === -1);   // «مع مرافق» إله سطره الخاصّ
+    const r = Object.assign({}, i, { name: String(i.name || '') + (add.length ? ' — ' + add.join(' · ') : '') });
+    if (own) { r.inv_id = own.inv_id; r.barcode = own.barcode || (String(own.inv_id) === String(i.inv_id) ? i.barcode : '') || ''; } else if (bc) { r.barcode = bc.barcode; if (String(bc.barcode) !== String(i.barcode || '')) r.inv_id = null; }
+    const im = ch.map(x => x.v).filter(v => v && v.image)[0]; if (im) r.image_url = im.image;
+    return r;
+}
+/* مخزون الخيار المختار (كقاعدة المنتج البسيط: معروف وأكبر من صفر ⇐ حدّ أعلى للكمّية) */
+function _optStock(p, sel, dflt){
+    const v = _optValue({ id: p.id, options: p.options, selectedVariants: sel }).map(x => x.v).filter(v => v && v.inv_id != null && _invMap && _invMap[String(v.inv_id)])[0];
+    if (!v) return dflt; const q = parseInt(_invMap[String(v.inv_id)].q); return q > 0 ? q : 9999;
 }
 function _variantWith(i){
     if (!i || !Array.isArray(i.selectedVariants) || !i.selectedVariants.length) return null;

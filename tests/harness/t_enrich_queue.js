@@ -86,7 +86,7 @@ const BRAIN = `window.__calls = []; window.__brainStub = function () {
     await pg.click('#gmt-enrich-q [data-img-store="https://img.example/a.png"]');
     await until(async () => /المتجر|❌/.test(await pg.innerText('#gmt-enrich-q [data-img-msg]')));
     let sp = (await store()).products.find(x => x.id === 'p_1') || {};
-    ok(JSON.stringify(sp.images) === JSON.stringify(['https://x.example/old.jpg', 'https://img.example/a.png']), W + ': أُضيفت لصور منتج المتجر وبقيت القديمة: ' + JSON.stringify(sp.images));
+    ok(sp.images.length === 2 && sp.images[0] === 'https://x.example/old.jpg' && /\/products-images\//.test(sp.images[1]), W + ': أُضيفت لصور منتج المتجر من مخزننا (CAT-D04: مو برابط الموقع الغريب) وبقيت القديمة: ' + JSON.stringify(sp.images));
 
     // ٤) التعديل ثمّ «💾 حفظ والتالي»: يُحفظ ما عدّلتَه (مسحتَ صفّاً · أضفتَ صفّاً · كتبتَ الوصف) ثمّ ينقلك للجاهز التالي
     await pg.evaluate(() => { const b = document.querySelector('#gmt-enrich-q [data-q-card]');

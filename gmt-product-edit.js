@@ -93,6 +93,8 @@
     }
     throw new Error('الكتالوج يتغيّر من جهةٍ أخرى — أعد المحاولة');
   }
+  /* (CAT-F02) بحث القوائم الثلاث (ربط · خيار · إضافة خيار) من المحرّك المشترك — وما لقي شي ⇒ [] فيشتغل البحث القديم بالكلمات */
+  function pick(q, list) { var G = global.GMTSuggest; q = String(q || '').trim(); return q && G && G.search ? G.search(q, list, 8) : []; }
   function storePageUrl(id) { try { return new URL('store.html', global.location.href).href + '#product=' + encodeURIComponent(id); } catch (_) { return 'store.html#product=' + encodeURIComponent(id); } }
   function isHttp(u) { return /^https?:\/\//i.test(String(u || '')); }
   function realImg(u) { return global.GMTUtil && GMTUtil.imgUrl ? GMTUtil.imgUrl(u) : String(u || '').trim(); }   // (TASK-0258) رابط نتيجة غوغل ⇒ الصورة
@@ -205,7 +207,7 @@
             '<a data-pe-ali target="_blank" rel="noopener" title="نتائج علي بابا باسم المنتج — تجد صفحته فتلصق رابطها في «🔄 إعادة البحث التلقائي»">علي بابا ↗</a>' +
             (ctx.uploadImage ? '<label class="pe-up" title="صورة أو أكثر من جهازك (حدّد عدّة صور معاً) — تُضاف للجرد ونقطة البيع والمتجر">📷 من جهازك<input type="file" accept="image/*" multiple data-pe-file hidden></label>' : '') +
             /* (TASK-0256 · seq 181) «في هذه الشاشه لا يوجد اضافه صور او روابط صور» */
-            '<div class="pe-imglink"><input data-pe-linkimg dir="ltr" placeholder="🔗 الصق رابط صورة — يُنزّلها النظام لمخزننا"><button type="button" data-pe-linkadd>+ أضف</button></div>' +
+            '<div class="pe-imglink"><input data-pe-linkimg dir="ltr" placeholder="🔗 الصق رابط صورة أو أكتر — يُنزّلها النظام لمخزننا"><button type="button" data-pe-linkadd>+ أضف</button></div>' +
           '</div><div data-pe-rows></div>' +
           '<button type="button" data-pe-addrow>+ بند</button>' +
           '<div class="pe-2" style="margin-top:10px"><label>الموديل<input data-f="__model" value="' + esc(sp0.__model) + '"></label><label>التوافق (متوافق مع)<input data-f="compat" value="' + esc(p.compat) + '"></label></div>' +
@@ -386,8 +388,10 @@
        (ويصير هو صورة الجرد عند «💾 احفظ») · بلا صورة ⇐ يقول ذلك. النافذة تُفتح مع الضغطة نفسها كي لا يحجبها المتصفّح. */
     var linkIn = $('[data-pe-linkimg]');
     $('[data-pe-linkadd]').onclick = function () {
-      var u = realImg(linkIn.value); if (!isHttp(u)) { say('الصق رابط صورة يبدأ بـ https', true); return; }
-      linkIn.value = ''; addFromLink(u);
+      /* (CAT-D04 · المالك B1556) أكتر من رابط بلصقة وحدة ⇒ بينزلوا واحد ورا التاني */
+      var us = linkIn.value.replace(/(https?:\/\/)/gi, ' $1').split(/\s+/).map(realImg).filter(isHttp).filter(function (x, i, a) { return a.indexOf(x) === i; });
+      if (!us.length) { say('الصق رابط صورة يبدأ بـ https', true); return; }
+      linkIn.value = ''; (async function () { for (var i = 0; i < us.length; i++) await addFromLink(us[i]); if (us.length > 1) say('🖼️ انضافت ' + us.length + ' صور من الروابط — «💾 احفظ»'); })();
     };
     /* (seq 181 «عدسة غوغل مو شغالة»: الزرّ تحت صورة الجرد كان معطّلاً لصورةٍ مضمَّنة) ⇒ الزرّان ينفّذان الشيء نفسه */
     $('[data-pe-lens]').addEventListener('click', function (e) { e.preventDefault(); $('[data-pe-lensgo]').click(); });
@@ -569,12 +573,14 @@
             return '<span style="display:inline-block;background:' + (lab ? '#f0fdf4' : '#f9fafb') + ';border:1px solid #e5e7eb;border-radius:8px;padding:2px 8px;margin:2px">' + esc(vName(v)) +
               (o.affectsPrice && v && v.price != null ? ' · $' + esc(v.price) : '') + '<small style="color:#6b7280;font-weight:700"> — ' + (lab ? '🔗 ' + esc(lab) : 'غير مربوط بالجرد') + '</small></span>'; }).join('') + '</div>'; }).join('')
           : '<p class="pe-note" style="margin:0">لا خيارات بعد.</p>') +
-        (typeof ctx.invList === 'function' ? '<div class="pe-btns" style="margin-top:6px"><button type="button" data-pe-optadd>➕ أضف منتجاً من الجرد خياراً هنا</button></div><div data-pe-optbox hidden></div>' : '') +
+        (typeof ctx.invList === 'function' ? '<div class="pe-btns" style="margin-top:6px"><button type="button" data-pe-optadd>➕ أضف منتجاً من الجرد خياراً هنا</button>' + (typeof ctx.saveInvOf === 'function' ? '<button type="button" data-pe-optnew>📏 مقاس/خيار جديد (مو موجود بالجرد)</button>' : '') + '</div><div data-pe-optbox hidden></div><div data-pe-newbox hidden></div>' : '') +
         '<p class="pe-note" style="margin:2px 0 0">في المتجر منتجٌ واحد يختار الزبون خياره · في الجرد والفاتورة كلّ خيارٍ منتجٌ مستقلّ.</p></div>';
     }
     function wireOptAdd(sp, prods) {
       var b = $('[data-pe-optadd]'), box = $('[data-pe-optbox]'); if (!b || !box) return;
+      wireOptNew(sp);
       b.onclick = function () {
+        var nb0 = $('[data-pe-newbox]'); if (nb0) nb0.hidden = true;
         box.hidden = !box.hidden; if (box.hidden) return;
         box.innerHTML = '<input data-po-q placeholder="ابحث في الجرد باسم المنتج أو باركوده"><div data-po-list></div><div data-po-form></div>';
         var q = box.querySelector('[data-po-q]'), list = box.querySelector('[data-po-list]');
@@ -583,11 +589,48 @@
           var t = q.value.trim().toLowerCase(), ws = t ? t.split(/\s+/) : String(sp.name || '').toLowerCase().split(/[\s\-_/·،,()]+/).filter(function (w) { return w.length > 1; });
           var sc = pool.map(function (x) { var n = String(x.name || '').toLowerCase(), k = t && String(x.barcode || '') === t ? 10 : ws.filter(function (w) { return n.indexOf(w) !== -1; }).length; return { x: x, k: t ? (k === ws.length || k === 10 ? k : 0) : k }; })
             .filter(function (o) { return o.k > 0; }).sort(function (a, c) { return c.k - a.k; }).slice(0, 8);
+          var gs = pick(t, pool); if (gs.length) sc = gs.map(function (x) { return { x: x }; });
           list.innerHTML = sc.length ? sc.map(function (o) { var x = o.x; return '<div class="pe-cand">' + (x.image_url ? '<img alt="" src="' + esc(x.image_url) + '">' : '') + '<span>' + esc(x.name) + '<small>$' + esc(x.price) + (x.barcode ? ' · ' + esc(x.barcode) : '') + '</small></span><button type="button" data-po-pick="' + esc(x.id) + '">اختر</button></div>'; }).join('')
             : '<p class="pe-note">لا منتج جردٍ غير مربوط بهذا الاسم — اكتب جزءاً من اسمه أو باركوده.</p>';
         }
         q.addEventListener('input', paint); paint(); q.focus();
         list.onclick = function (e) { var k = e.target.closest('[data-po-pick]'); if (!k) return; var x = pool.filter(function (y) { return String(y.id) === k.getAttribute('data-po-pick'); })[0]; if (x) optForm(box.querySelector('[data-po-form]'), sp, x, false); };
+      };
+    }
+    /* (CAT-F09 · المالك B1467 «شنطة كتف S/M/L بـ٢٠/٢٨/٣٠ — منتج واحد بـ٣ مقاسات») المقاس اللي لسّا مو معرّف: بينعمل منتج جرد لحاله (سعره · باركوده · كمّيته)
+       بنفس الماركة والقسم والصور، وبعدها بيصير خيار بنفس منتج المتجر. السعر فاضي ⇒ 0 (ما منخترع سعر)، وما منّسخ مواصفات القياس (بتختلف). */
+    var SIZE = /(?:^|[\s\-–—(])(?:سمول|ميديوم|لارج|اكس لارج|إكس لارج|صغير[ةه]?|وسط|متوسط[ةه]?|كبير[ةه]?|small|medium|large|xl|xxl|[sml])\)?\s*$/i;
+    function wireOptNew(sp) {
+      var b = $('[data-pe-optnew]'), box = $('[data-pe-newbox]'); if (!b || !box) return;
+      b.onclick = function () {
+        box.hidden = !box.hidden; $('[data-pe-optbox]').hidden = true; if (box.hidden) return;
+        var base = String(p.name || '').replace(SIZE, '').trim() || p.name;
+        box.innerHTML = '<div style="border:1.5px dashed #93c5fd;border-radius:12px;padding:8px 10px;margin-top:8px">' +
+          '<div class="pe-2"><label>المقاس/الخيار كما يراه الزبون<input data-pn-v placeholder="مثلاً: وسط M"></label><label>سعره $ <small>(فاضي = بلا سعر هلّق)</small><input data-pn-p type="number" step="0.01" min="0" inputmode="decimal"></label></div>' +
+          '<div class="pe-2"><label>اسمه بالجرد<input data-pn-n value="' + esc(base) + '"></label><label>باركوده <small>(فاضي = توليد)</small><input data-pn-b dir="ltr"></label></div>' +
+          '<p class="pe-note" style="margin:2px 0 6px">بينعمل منتج جرد مستقلّ بكمّية 0 — كمّيته بتزيد من فاتورة الشراء أو التسوية. القياسات بتكتبها بصفحته.</p>' +
+          '<button type="button" class="p" data-pn-go>📏 أنشئه بالجرد</button><div data-pn-form></div></div>';
+        var v = box.querySelector('[data-pn-v]'), n = box.querySelector('[data-pn-n]'), touched = false; n.oninput = function () { touched = true; };
+        v.oninput = function () { if (!touched) n.value = (base + ' ' + v.value.trim()).trim(); }; v.focus();
+        box.querySelector('[data-pn-go]').onclick = async function () {
+          var go = this, val = v.value.trim(), nm = n.value.trim(), G = global.GMTSuggest, bc = box.querySelector('[data-pn-b]').value.trim(), L = ctx.invList() || [];
+          if (!val) { say('❌ اكتب المقاس', true); return; }
+          if (!nm || L.some(function (x) { return x && String(x.name || '').trim() === nm; })) { say('❌ في منتج بنفس الاسم بالجرد — استعمل «➕ أضف منتجاً من الجرد» أو غيّر الاسم', true); return; }
+          if (G && G.hasArabic && !G.hasArabic({ name: nm, alt_names: p.alt_names })) { say('❌ ' + G.NEED_AR, true); return; }
+          if (bc && L.some(function (x) { return x && String(x.barcode || '') === bc; })) { say('❌ هالباركود لمنتج تاني', true); return; }
+          var D = (global.GMT_DB && GMT_DB.MAIN) || ((global.GMT_CONFIG || {}).DATABASES || {}).MAIN; if (!D) { say('❌ إعدادات القاعدة ما انحمّلت', true); return; }
+          var row = { name: nm, price: num(box.querySelector('[data-pn-p]').value) || 0, barcode: bc || (typeof global.generateBarcode === 'function' ? global.generateBarcode() : null) };
+          ['group_name', 'category', 'brand', 'cat_main', 'cat_sub', 'image_url', 'images', 'compat'].forEach(function (k) { if (p[k] != null && p[k] !== '') row[k] = p[k]; });
+          go.disabled = true;
+          try {
+            var r = await fetch(D.url + '/rest/v1/products', { method: 'POST', headers: { apikey: D.key, Authorization: 'Bearer ' + D.key, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(row) });
+            var j = await r.json().catch(function () { return null; }), q = Array.isArray(j) ? j[0] : j; if (!r.ok || !q || !q.id) throw new Error((j && j.message) || ('HTTP ' + r.status));
+            if (L.indexOf(q) === -1) L.push(q);
+            go.hidden = true; say('✅ انعمل «' + nm + '» بالجرد — هلّق أضفه خياراً تحت');
+            var F = box.querySelector('[data-pn-form]'); optForm(F, sp, q, false); F.querySelector('[data-po-name]').value = val;
+            var os = Array.isArray(sp.options) ? sp.options : []; if (!os.length) F.querySelector('[data-po-type]').value = 'المقاس';
+          } catch (er) { go.disabled = false; say('❌ ما انعمل: ' + (er && er.message || er), true); }
+        };
       };
     }
     /* استمارة الإضافة: المجموعة (موجودة/جديدة) · القيمة (جديدة/قيمةٌ قائمة غير مربوطة) · الاسم الظاهر للزبون · السعر */
@@ -723,6 +766,7 @@
           else { sc = mine.filter(function (w) { return n.indexOf(w) !== -1; }).length + (bc && String(x.barcode || '').trim() === bc ? 10 : 0); }
           return { x: x, sc: sc };
         }).filter(function (o) { return o.sc > 0; }).sort(function (a, b) { return b.sc - a.sc; }).slice(0, 8);
+        var gs = pick(qq, free); if (gs.length) scored = gs.map(function (x) { return { x: x }; });
         list.innerHTML = scored.length ? scored.map(function (o) { var x = o.x, im = Array.isArray(x.images) && x.images[0];
           return '<div class="pe-cand">' + (im ? '<img alt="" src="' + esc(im) + '">' : '') + '<span>' + esc(x.name) + '<small>$' + esc(x.price) + (x.barcode ? ' · ' + esc(x.barcode) : '') + '</small></span><button type="button" data-linkto="' + esc(x.id) + '">اربط</button></div>'; }).join('')
           : '<p class="pe-note">لا منتج مطابق — اكتب جزءاً من الاسم، أو «➕ إنشاء في المتجر».</p>';
@@ -753,6 +797,7 @@
         var t = asq.value.trim().toLowerCase(), ws = words(t || $('[data-f="name"]').value);
         var sc = prods.filter(Boolean).map(function (x) { var n = String(x.name || '').toLowerCase(); return { x: x, k: t && n.indexOf(t) !== -1 ? 10 : ws.filter(function (w) { return n.indexOf(w) !== -1; }).length }; })
           .filter(function (o) { return o.k > 0; }).sort(function (a, c) { return c.k - a.k; }).slice(0, 8);
+        var gs = pick(t, prods.filter(Boolean)); if (gs.length) sc = gs.map(function (x) { return { x: x }; });
         aslist.innerHTML = sc.length ? sc.map(function (o) { var x = o.x, im = Array.isArray(x.images) && x.images[0], no = (x.options || []).reduce(function (a, g) { return a + ((g && g.values) || []).length; }, 0);
           return '<div class="pe-cand">' + (im ? '<img alt="" src="' + esc(im) + '">' : '') + '<span>' + esc(x.name) + '<small>$' + esc(x.price) + (no ? ' · ' + no + ' خيارات' : '') + '</small></span><button type="button" data-as-pick="' + esc(x.id) + '">اختر</button></div>'; }).join('')
           : '<p class="pe-note">لا منتج مطابق — اكتب جزءاً من الاسم.</p>';

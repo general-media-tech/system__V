@@ -428,13 +428,20 @@
              specs_source: (it.res && it.res.source) || (it.res && it.res.from_memory ? 'ai-memory' : 'alibaba'),
              specs_checked_at: new Date().toISOString(), specs_checked_by: S.operator || 'عقل النظام' };
   }
+  /* (CAT-D04 · المالك B1556 «لما بحط روابط … اداة لحالها تنزل وترفع»): الرابط بينزل وبينرفع لمخزننا قبل ما ينحطّ بالمتجر — كان ينحفظ رابط الموقع الغريب
+     نفسه فتختفي الصورة لمّا يحذفها. الموقع مانع التنزيل ⇒ الرابط كما هو (وبينقال). */
+  async function toOurs(url) {
+    url = String(url || ''); if (!/^https?:/i.test(url) || /\/storage\/v1\/object\/public\//.test(url) || typeof S.upload !== 'function') return url;
+    var up = S.upload, b = await imgBlob(url); if (!b) return url;
+    try { return (await up(b, 'store')) || url; } catch (_) { return url; }
+  }
   async function imageTo(it, url, file, where) {
     var msg = S.ov.querySelector('[data-img-msg]'), say = function (t, ok) { if (msg) { msg.style.color = ok ? '#15803d' : '#b91c1c'; msg.textContent = t; } };
     try {
       say('لحظة…', true);
       if (where === 'store') {
-        if (!url && file) { var up0 = await S.upload(file, 'store'); url = up0; }
-        await S.storeAddImages(it.p, [url]); say('✅ أُضيفت لصور المنتج في المتجر', true); return;
+        if (file) url = await S.upload(file, 'store'); else url = await toOurs(url);
+        await S.storeAddImages(it.p, [url]); say(/\/storage\/v1\/object\/public\//.test(url) ? '✅ أُضيفت لصور المنتج في المتجر' : '✅ أُضيفت لصور المتجر برابطها (الموقع مانع تنزيلها)', true); return;
       }
       var blob = file || await imgBlob(url);
       if (!blob) throw new Error('تعذّر تنزيل الصورة — جرّب صورةً أخرى أو ارفعها من جهازك');
@@ -473,7 +480,7 @@
       var urls = [].map.call(box.querySelectorAll('[data-img-pick]:checked'), function (c) { return c.getAttribute('data-img-pick'); });
       var m1 = box.querySelector('[data-img-msg]');
       if (!urls.length) { if (m1) { m1.style.color = '#b91c1c'; m1.textContent = 'علّم الصور أوّلاً (٥–٦)'; } return; }
-      try { if (m1) { m1.style.color = '#15803d'; m1.textContent = 'لحظة…'; } await S.storeAddImages(it.p, urls); if (m1) m1.textContent = '✅ أُضيفت ' + urls.length + ' صور لصور المنتج في المتجر'; }
+      try { if (m1) { m1.style.color = '#15803d'; m1.textContent = 'لحظة…'; } for (var q = 0; q < urls.length; q++) { if (m1) m1.textContent = '⬇️ عم نزّل وارفع ' + (q + 1) + '/' + urls.length + '…'; urls[q] = await toOurs(urls[q]); } await S.storeAddImages(it.p, urls); if (m1) m1.textContent = '✅ أُضيفت ' + urls.length + ' صور لصور المنتج في المتجر'; }
       catch (e2) { if (m1) { m1.style.color = '#b91c1c'; m1.textContent = '❌ ' + ((e2 && e2.message) || e2); } }
       return;
     }
