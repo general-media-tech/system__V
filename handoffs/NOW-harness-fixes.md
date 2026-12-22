@@ -5,10 +5,10 @@
   - FAIL t_admin_page rc=1 |   name: 'TimeoutError'
   - FAIL t_adv_pos_limits rc=2 | page.evaluate: TypeError: Cannot read properties of undefined (reading 'length')
   - FAIL t_acting_admin rc=124 | 
-  - FAIL t_b0394_props rc=1 |   ✘ ١٠ «⬇️ إكسل» ينزّل ملفّاً بالعربية (BOM) فيه الحركات: moves_daraa_2026-12-22.csv · "﻿التا�
+  - FAIL t_b0394_props rc=1 |   ✘ ١٠ «⬇️ إكسل» ينزّل ملفّاً بالعربية (BOM) فيه الحركات: moves_daraa_2026-12-22.csv · "﻿التا
   - FAIL t_all_buttons rc=124 | ⚠️ ردود_سريعة.html لم تُفتح: Error: page.waitForTimeout: Target page, context or browser has been closed
   - FAIL t_bar rc=1 |   name: 'TimeoutError'
-  - FAIL t_brain_advise2 rc=1 |   ✘ سبب الاختيار لكلّ منتج (60 واط ✓ · القوّة مو مذكورة): فهمت: النوع: إضاءة · ~50 و�
+  - FAIL t_brain_advise2 rc=1 |   ✘ سبب الاختيار لكلّ منتج (60 واط ✓ · القوّة مو مذكورة): فهمت: النوع: إضاءة · ~50 و
   - FAIL t_branch_registry rc=1 | Error: ENOENT: no such file or directory, open 'bridge.html'
   - FAIL t_btn_coverage_guard rc=1 |   ✘ الوضع الحالي لا يزيد الأزرار غير المغطّاة
   - FAIL t_btnindex_diff rc=1 |   ✘ ⑤ فهرس البحث gmt-btnindex.js محدّث (1385 / 1375) — إذا لأ: python3 tools/gen_btn_index.py
