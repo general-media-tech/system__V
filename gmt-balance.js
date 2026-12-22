@@ -88,8 +88,21 @@
       var s = (pick && S.snaps.find(function (x) { return String(x.id) === String(pick); })) || live.find(function (x) { return (x.kind === 'opening' || x.kind === 'closing') && !S.closedFrom[x.id]; }) || live[0] || null;   /* بداية الفترة المفتوحة */
       S.snap = s; if (s) $('[data-s]').value = String(s.id);
     }
+    /* (seq 2327) 🧊 مجمّد = وديعة/إعارة عند ناس: محسوبة على فرعها (حلب) بس برّاه ومو للبيع، ولمّا ترجع بترجع لعنده. ما بتغيّر المعادلة — بتنعرض لحالها */
+    async function loadCus() {
+      try {
+        S.cus = (await rest('GET', 'gmt_custody?select=*&status=eq.open&limit=5000')) || []; S.cusCost = {};
+        S.fz = null; if (!S.cus.length) return;
+        if (!global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b369'; s.onload = ok; s.onerror = function () { no(new Error('custody')); }; document.head.appendChild(s); });
+        var ids = {}; S.cus.forEach(function (r) { (r.items || []).forEach(function (x) { ids[String(x.pid)] = 1; }); });
+        ((await rest('GET', 'products?select=id,cost_price&id=in.(' + Object.keys(ids).map(encodeURIComponent).join(',') + ')')) || []).forEach(function (p) { S.cusCost[String(p.id)] = n(p.cost_price); });
+      } catch (_) { S.cus = null; }
+    }
+    function frozen(b) { return S.cus && S.cus.length && global.GMTCustody ? global.GMTCustody.outOf(S.cus, function (id) { return (S.cusCost || {})[id] || 0; }, b || '') : null; }
+    /* سطر ثابت بيترك أثر المجمّد مع اللقطة/الإقفال نفسه */
+    function frozenNote() { var O = frozen(''); return O && O.heldQty ? '🧊 مجمّد عند ناس: ' + Object.keys(O.branches).filter(function (k) { return O.branches[k].held; }).map(function (k) { return brName(k) + ' ' + O.branches[k].held + ' قطعة (' + money(O.branches[k].heldValue) + ')'; }).join(' · ') : ''; }
     async function loadBal() {
-      if (!S.snap) { S.rows = []; paint(); return; }
+      if (!S.snap) { S.rows = []; await loadCus(); paint(); return; }
       say('⏳ حساب الموازنة…');
       var r = await rest('POST', 'rpc/gmt_stock_balance', { p_snapshot: S.snap.id, p_to: pto(), p_branch: null }); S.mv = {}; S.sel = {};
       S.rows = Array.isArray(r) ? r : [];
@@ -97,11 +110,7 @@
       $('[data-b]').innerHTML = '<option value="">كلّ الفروع</option>' + Object.keys(bs).sort().map(function (k) { return '<option value="' + esc(k) + '"' + (S.b === k ? ' selected' : '') + '>' + esc(brName(k)) + '</option>'; }).join('');
       try { S.pend = (await rest('POST', 'rpc/gmt_stock_pending_transfers', {})) || []; } catch (_) { S.pend = S.pend || []; }
       $('[data-np]').textContent = S.pend.length ? '(' + S.pend.length + ')' : '';
-      /* (ACC-D06) «عند ناس»: للعلم بس — انحسبت أصلاً «نقل صادر» فما بتدخل بالمعادلة */
-      try {
-        S.cus = (await rest('GET', 'gmt_custody?select=*&status=eq.open&limit=5000')) || [];
-        if (S.cus.length && !global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b369'; s.onload = ok; s.onerror = function () { no(new Error('custody')); }; document.head.appendChild(s); });
-      } catch (_) { S.cus = null; }
+      await loadCus();
       say(''); if (S.tab === 'loss' || S.tab === 'unsrc') await loadMoves(S.tab === 'loss' ? 'loss' : 'unsourced'); paint();
       loadMoves('loss').then(function () { counts(); }).catch(function () {}); loadMoves('unsourced').then(function () { counts(); }).catch(function () {});
     }
@@ -142,6 +151,7 @@
       if (!det && S.tab === 'arch') { $('[data-body]').innerHTML = archHtml(); return; }
       if (!det) {
         $('[data-body]').innerHTML = '<div class="em">ما في لقطة مخزون لسّا.<br>بعد ما تخلص تسويات الفروع (حمص · درعا · حلب) خذ <b>«🟢 لقطة افتتاحي»</b> — هيّ نقطة البداية (طلبك: «فواتير التسوية هي الإدخالات الحاليّة»).<br>من بعدها كلّ شراء ونقل وبيع وجرد بينحسب لحالو، وآخر السنة <b>«🔴 لقطة ختامي»</b> بتطلّع العجز والزيادة.<br><br><button type="button" class="g" data-snap2>📸 خذ لقطة هلّق…</button></div>';
+        var fz = cusCard(); if (fz) $('[data-body]').insertAdjacentHTML('beforeend', '<div class="cards">' + fz + '</div>');
         var b2 = $('[data-snap2]'); if (b2) b2.onclick = $('[data-snap]').onclick; return;
       }
       var all = S.rows.filter(function (x) { return !S.b || x.branch_key === S.b; });
@@ -164,20 +174,24 @@
       /* ملخّص الفروع */
       var bk = {}; all.forEach(function (x) { (bk[x.branch_key] = bk[x.branch_key] || []).push(x); });
       var bt = '<div class="tw"><table data-bal-branches><tr><th>الفرع</th>' + COLS.map(function (c) { return '<th>' + c[1] + '</th>'; }).join('') + '<th>قيمة العجز</th></tr>' +
-        Object.keys(bk).sort().map(function (k) { var r = bk[k]; return '<tr><td class="nm">' + esc(brName(k)) + '</td>' + COLS.map(function (c) { return cell(c[0], sum(r, c[0])); }).join('') + '<td class="m">' + money(-val(r, 'settle_down')) + '</td></tr>'; }).join('') + '</table></div>';
+        Object.keys(bk).sort().map(function (k) { var r = bk[k]; return '<tr><td class="nm">' + esc(brName(k)) + '</td>' + COLS.map(function (c) { return cell(c[0], sum(r, c[0])); }).join('') + '<td class="m">' + money(-val(r, 'settle_down')) + '</td></tr>' + frozenRow(k, r); }).join('') + '</table></div>';
       var pt = '<div class="tw"><table data-bal-rows><tr><th>المنتج</th><th>الفرع</th>' + COLS.map(function (c) { return '<th>' + c[1] + '</th>'; }).join('') + '</tr>' +
-        rows.slice(0, 600).map(function (x) { return '<tr><td class="nm">' + esc(x.product_name) + '</td><td>' + esc(brName(x.branch_key)) + '</td>' + COLS.map(function (c) { return cell(c[0], x[c[0]]); }).join('') + '</tr>'; }).join('') +
+        rows.slice(0, 600).map(function (x) { return '<tr><td class="nm">' + esc(x.product_name) + frozenTag(x) + '</td><td>' + esc(brName(x.branch_key)) + '</td>' + COLS.map(function (c) { return cell(c[0], x[c[0]]); }).join('') + '</tr>'; }).join('') +
         (rows.length ? '' : '<tr><td colspan="14" class="em">ما في شي بهالفلتر.</td></tr>') + '</table></div>' + (rows.length > 600 ? '<div class="msg">عرض أوّل ٦٠٠ من ' + rows.length + ' — استعمل البحث أو الفرع أو ⬇️ Excel للكلّ</div>' : '');
       $('[data-f]').style.display = S.tab === 'sheet' ? '' : 'none';
       var main = S.tab === 'pend' ? pendHtml() : S.tab === 'arch' ? archHtml() : S.tab === 'cats' ? catsHtml(all) : S.tab === 'loss' ? lossHtml() : S.tab === 'unsrc' ? unsHtml() : bt + pt;
       $('[data-body]').innerHTML = cards + (S.tab === 'sheet' ? ex : '') + main;
     }
     /* 🗂️ الأقسام: فرع × قسم — القيمة بالبداية والمتوقَّع والعجز والزيادة (BAL-F04 ملخّص الفرع/الفئة) */
+    function frozenRow(k, r) {
+      if (S.to) return ''; var O = frozen(k), B = O && O.branches[k]; if (!B || !B.held) return '';
+      return '<tr data-bal-frozen="' + esc(k) + '"><td class="nm" style="color:#0e7490">↳ 🧊 مجمّد عند ناس</td><td colspan="' + (COLS.length + 1) + '" style="text-align:right;color:#0e7490;font-weight:800;white-space:normal">' + fmt(B.held) + ' قطعة · ' + money(B.heldValue) + ' — محسوبة على ' + esc(brName(k)) + ' بس برّاها. الموجود فيها فعلياً: ' + fmt(sum(r, 'current_qty') - B.held) + '</td></tr>';
+    }
+    function frozenTag(x) { if (S.to) return ''; var O = S.fz || (S.fz = frozen('')), B = O && O.branches[x.branch_key], q = B && B.prods[String(x.product_id)]; return q ? ' <span class="rs" data-bal-fz style="background:#ecfeff;color:#0e7490" title="مجمّد عند ناس">🧊 ' + q + '</span>' : ''; }
     function cusCard() {
-      if (S.to || !S.cus || !S.cus.length || !global.GMTCustody) return '';
-      var c = {}; S.rows.forEach(function (x) { c[String(x.product_id)] = n(x.cost_price); });
-      var O = global.GMTCustody.outOf(S.cus, function (id) { return c[id] || 0; }, S.b); if (!O.qty) return '';
-      return '<div class="cd o" data-bal-custody title="' + esc(O.people.map(function (p) { return p.name + ' × ' + p.qty; }).join(' · ')) + '"><small>🤝 عند ناس (لسّا إلنا)</small><b>' + fmt(O.qty) + '</b> قطعة · ' + money(O.value) + (O.heldQty ? ' <small>(' + (O.heldQty === O.qty ? 'كلّها' : fmt(O.heldQty) + ' منها') + ' من ضمن عدد الفرع)</small>' : '') + '</div>';
+      if (S.to) return ''; var O = frozen(S.b); if (!O || !O.qty) return ''; var all = O.heldQty === O.qty;
+      return '<div class="cd o" data-bal-custody title="' + esc(O.people.map(function (p) { return p.name + ' × ' + p.qty; }).join(' · ')) + '"><small>' + (all ? '🧊 مجمّد عند ناس (محسوب على فرعه)' : '🤝 عند ناس (لسّا إلنا)') + '</small><b>' + fmt(O.qty) + '</b> قطعة · ' + money(O.value) + (O.heldQty && !all ? ' <small>🧊 مجمّد منها: ' + fmt(O.heldQty) + '</small>' : '') +
+        '<small>' + esc(O.people.slice(0, 4).map(function (p) { return p.name + ' ' + p.qty; }).join(' · ')) + '</small></div>';
     }
     function catsHtml(all) {
       var g = {}; all.filter(function (x) { return !S.q || String(x.category).toLowerCase().indexOf(S.q.toLowerCase()) >= 0 || String(x.product_name).toLowerCase().indexOf(S.q.toLowerCase()) >= 0; })
@@ -268,7 +282,7 @@
       if (lbl == null || !String(lbl).trim()) return; lbl = String(lbl).trim();
       var kind = /افتتاح/.test(lbl) ? 'opening' : /ختام/.test(lbl) ? 'closing' : /شهر/.test(lbl) ? 'monthly' : 'manual';
       say('⏳ عم تنأخد لقطة كلّ الفروع…');
-      var r = await rest('POST', 'rpc/gmt_stock_snapshot', { p_label: lbl, p_kind: kind, p_by: ctx.operator || 'الأدمن', p_note: null });
+      var r = await rest('POST', 'rpc/gmt_stock_snapshot', { p_label: lbl, p_kind: kind, p_by: ctx.operator || 'الأدمن', p_note: (await loadCus(), frozenNote()) || null });
       var id = r && r.id; audit('stock_snapshot', lbl + ' · ' + (KIND[kind] || kind));
       await loadSnaps(id); await loadBal();
       var t = r && r.totals || {}; say('✅ انأخدت «' + lbl + '» (' + (KIND[kind] || kind) + '): ' + Object.keys(t).map(function (k) { return brName(k) + ' ' + fmt(t[k].qty); }).join(' · ') + ' قطعة');
@@ -285,7 +299,7 @@
       var lbl = global.GMTAsk && GMTAsk.prompt ? await GMTAsk.prompt('اسم الإقفال', { title: '🔒 إقفال الموازنة', okText: 'اقفل', suggest: ['ختامي ٢٠٢٦', 'نهاية الشهر', 'ختامي بعد الجرد'] }) : global.prompt('اسم الإقفال');
       if (lbl == null || !String(lbl).trim()) return; lbl = String(lbl).trim();
       say('⏳ عم ينقفل…');
-      var r = await rest('POST', 'rpc/gmt_stock_close', { p_snapshot: S.snap.id, p_label: lbl, p_by: ctx.operator || 'الأدمن', p_note: warn.length ? 'ساعة الإقفال: ' + warn.join(' · ') : null });
+      var r = await rest('POST', 'rpc/gmt_stock_close', { p_snapshot: S.snap.id, p_label: lbl, p_by: ctx.operator || 'الأدمن', p_note: [warn.length ? 'ساعة الإقفال: ' + warn.join(' · ') : '', (await loadCus(), frozenNote())].filter(Boolean).join(' · ') || null });
       audit('stock_close', lbl + ' · من «' + S.snap.label + '»' + (warn.length ? ' · ' + warn.join(' · ') : ''));
       /* (BAL-F05) قيود الجرد: خسارة المخزون بند منفصل (غير نقدي ⇐ ما بتلمس الصندوق ولا الربح النقدي) — بتنرحّل بعد الإقفال؛ فشلها ما بيلغي الإقفال */
       var stk = ''; try { var pr = await rest('POST', 'rpc/gmt_stocktake_post', { p_closing: r && r.id, p_by: ctx.operator || 'الأدمن' }); stk = ' · 🧾 ' + (pr && pr.entries || 0) + ' قيد جرد (صافي ' + money(pr && pr.net_effect_usd) + ')'; audit('stocktake_post', lbl + ' · ' + JSON.stringify(pr || {})); } catch (e) { stk = ' · ⚠️ قيود الجرد ما انرحّلت: ' + String(e && e.message || e).slice(0, 80); }

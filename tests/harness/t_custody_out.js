@@ -21,7 +21,7 @@ const shot = async (pg, n) => { if (SHOT) await pg.screenshot({ path: path.join(
   let C = await get('gmt_custody?select=*'), pr = (await get('products?select=id,haleb,daraa')).find(x => String(x.id) === P[0]);
   ok(C.length === 1 && C[0].items[0].qty === 2 && C[0].log[0].purpose === 'loan' && C[0].log[0].due === '2099-01-05' && C[0].kind === 'consign', 'ضغطتين ⇒ تسليمة وحدة (إعارة · موعد رجوع)');
   ok(Number(pr.haleb) === 6 && C[0].items[0].held === true, 'مخزون حلب ما نقص (' + pr.haleb + ')');
-  ok(/كلّها محسوبة بعدد الفرع/.test(await pg.innerText('[data-out-held]')), 'إشعار: محسوبة بعدد الفرع بس مو موجودة فيه');
+  ok(/كلّها مجمّدة: محسوبة على حلب بس برّاها ومو للبيع/.test(await pg.innerText('[data-out-held]')), 'إشعار (seq 2327): مجمّدة — محسوبة على حلب بس برّاها');
   const w2 = await pg.evaluate(async id => { const a = await GMTCustody.create({ kind: 'loan', holder_name: 'فحص', branch_key: 'haleb', items: [{ pid: id, name: 'x', qty: 5 }] });
     const b = await GMTCustody.create({ kind: 'loan', holder_name: 'فحص', branch_key: 'haleb', before: true, items: [{ pid: id, name: 'x', qty: 5 }] }); const r = await GMTCustody.giveBack(b.rec, { [id]: 5 });
     return { bad: a.bad.length, st: a.rec.status, bn: b.bad.length, back: r.rec.status, O: (({ addQty, heldQty, addValue }) => ({ addQty, heldQty, addValue }))(GMTCustody.outOf([{ status: 'open', holder_name: 'أ', branch_key: 'h', created_at: '', items: [{ pid: 1, qty: 2, held: true }, { pid: 1, qty: 1 }] }], () => 10)) }; }, P[0]);
