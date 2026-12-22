@@ -23,6 +23,7 @@ const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { con
   ok(await pg.evaluate(() => document.getElementById('sp-skip').checked && document.getElementById('slipGo').disabled), 'تخطّي المطبوع مفعّل افتراضياً ⇒ لا شيء للطباعة');
   await pg.evaluate(() => { const k = document.getElementById('sp-skip'); k.checked = false; k.dispatchEvent(new Event('change')); const m = document.getElementById('sp-mode'); m.value = 'step'; m.dispatchEvent(new Event('change')); });
   ok(await pg.evaluate(() => /اطبع التالي \(1 \/ 1\)/.test(document.getElementById('slipGo').textContent)), 'وضع أوردراً أوردراً: «اطبع التالي (1 / 1)»');
+  for (const v of ['cut', 'cont']) { await pg.selectOption('#sp-roll', v); const d = await pg.evaluate(() => { const c = document.querySelector('#slipPrevBody canvas'); return [c.width, c.height]; }); ok(d[1] > d[0] && d[1] === 640, 'المعاينة بالطول متل الورق (' + v + '): ' + d.join('×')); }
   const n0 = await pg.evaluate(() => window.__w.filter(a => a[0] === 0x1d && a[1] === 0x76).length);
   await pg.evaluate(() => document.getElementById('slipGo').click()); await pg.waitForFunction((n) => window.__w.filter(a => a[0] === 0x1d && a[1] === 0x76).length > n, n0, { timeout: 25000 }).catch(() => {});
   ok(await pg.evaluate((n) => window.__w.filter(a => a[0] === 0x1d && a[1] === 0x76).length === n + 1, n0), 'كبسة «اطبع التالي» أرسلت ملصقاً واحداً فقط');

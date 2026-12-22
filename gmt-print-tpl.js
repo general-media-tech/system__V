@@ -19,10 +19,10 @@
   var VARS = [
     ['name', 'اسم المنتج', 'بطارية LP-E17 نورمال كوبي'], ['model', 'موديل المنتج', 'LP-E17'], ['internal', 'رقم المنتج الداخلي', 'P-10452'], ['sku', 'SKU', 'GMT-LPE17-C'],
     ['barcode', 'باركود المنتج', '6290000123456'], ['serial', 'الرقم التسلسلي', 'GMT-2612-000417'], ['price', 'السعر', '15$'], ['date', 'تاريخ الطباعة', ''],
-    ['buy_date', 'تاريخ الشراء', '2026-12-21'], ['warranty_end', 'تاريخ انتهاء الكفالة', '2027-12-21'], ['warranty_level', 'مستوى الكفالة', 'Standard'], ['customer', 'اسم العميل', 'محمد خير'],
+    ['buy_date', 'تاريخ الشراء', '2026-12-21'], ['sale_date', 'تاريخ البيع', '2026-12-21'], ['invoice_no', 'رقم الفاتورة', 'INV-001'], ['warranty_months', 'مدّة الكفالة', 'سنة واحدة'], ['publicBase', 'رابط الموقع العام', 'https://example.invalid/'], ['warranty_end', 'تاريخ انتهاء الكفالة', '2027-12-21'], ['warranty_level', 'مستوى الكفالة', 'Standard'], ['customer', 'اسم العميل', 'محمد خير'],
     ['order', 'رقم الطلب/الشحنة', 'ORD-20261221-07'], ['carton', 'رقم الكرتونة', 'C-0012'], ['qty', 'عدد القطع', '12'], ['sender', 'المرسل', 'GENERAL MEDIA TECH'],
     ['receiver', 'المستلم', 'محمد خير'], ['phone', 'هاتف المستلم', '0900000000'], ['city', 'المحافظة', 'دمشق'], ['address', 'العنوان', 'المزّة — شارع الجلاء'], ['branch', 'الفرع', 'فرع الشام'],
-    ['carrier', 'شركة الشحن', 'DHL'], ['amount', 'المبلغ المطلوب (التحصيل)', '$55'], ['custom1', 'حقل مخصّص ١', ''], ['custom2', 'حقل مخصّص ٢', ''], ['custom3', 'حقل مخصّص ٣', '']];
+    ['carrier', 'شركة الشحن', 'DHL'], ['tracking', 'رقم التتبّع', 'TRK-001'], ['amount', 'المبلغ المطلوب (التحصيل)', '$55'], ['custom1', 'حقل مخصّص ١', ''], ['custom2', 'حقل مخصّص ٢', ''], ['custom3', 'حقل مخصّص ٣', '']];
   var LOGOS = [['genrallogo', 'شعار GMT', 'genrallogo.png'], ['canonlogo', 'شعار Canon', 'canonlogo.png'], ['logo', 'الشعار العامّ', 'logo.png'], ['eye', 'عين GMT (بدون كلمات)', 'gmt-eye.png']];
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function sampleData() { var o = {}; VARS.forEach(function (v) { o[v[0]] = v[2]; }); o.date = today(); return o; }
@@ -253,7 +253,7 @@
     sys('barcode', 'ملصق باركود فقط (40×20)', 'barcode', 40, 20, [E.b({ x: 1, y: 1, w: 38, h: 18 })]),
     sys('serial', 'ملصق رقم تسلسلي (40×30)', 'serial', 40, 30, [E.t({ name: 'الاسم', x: 1, y: 1, w: 38, h: 4.5, size: 3.2 }), E.b({ name: 'الرقم التسلسلي', value: '{{serial}}', x: 1, y: 6, w: 38, h: 15 }), E.t({ name: 'الباركود', text: '{{barcode}}', x: 1, y: 22, w: 38, h: 4, size: 2.8, weight: 600, font: 'mono' })]),
     sys('carton', 'ملصق كرتونة (48×30)', 'carton', 48, 30, [E.t({ name: 'رقم الكرتونة', text: 'كرتونة {{carton}}', x: 14, y: 1, w: 33, h: 6, size: 4.6 }), E.q({ name: 'QR', value: '{{carton}}', x: 1, y: 1, w: 12, h: 12 }), E.t({ name: 'العدد', text: '{{qty}} قطعة', x: 14, y: 8, w: 33, h: 4, size: 3 }), E.l({ y: 14, w: 46 }), E.b({ name: 'باركود الكرتونة', value: '{{carton}}', x: 1, y: 15.5, w: 46, h: 13 })]),
-    sys('shipment', 'ملصق شحنة (100×150 — طابعة عريضة)', 'shipment', 100, 150, [E.t({ name: 'رقم الشحنة', text: '{{order}}', x: 4, y: 4, w: 92, h: 12, size: 9 }), E.b({ name: 'باركود الشحنة', value: '{{order}}', x: 4, y: 18, w: 92, h: 30 }), E.l({ y: 52, w: 92 }), E.t({ name: 'المستلم', text: 'إلى: {{receiver}}', x: 4, y: 56, w: 92, h: 10, size: 6.5 }), E.t({ name: 'الهاتف', text: '{{phone}}', x: 4, y: 67, w: 92, h: 8, size: 5.5 }), E.t({ name: 'العنوان', text: '{{city}} — {{address}}', x: 4, y: 76, w: 92, h: 16, size: 5, lines: 2 }), E.l({ y: 96, w: 92 }), E.t({ name: 'المرسل', text: 'من: {{sender}}', x: 4, y: 100, w: 70, h: 8, size: 4.5 }), E.t({ name: 'شركة الشحن', text: '{{carrier}}', x: 4, y: 110, w: 60, h: 10, size: 6 }), E.q({ name: 'QR', value: '{{order}}', x: 72, y: 100, w: 24, h: 24 })]),
+    sys('shipment', 'ملصق شحنة (100×150 — طابعة عريضة)', 'shipment', 100, 150, [E.t({ name: 'رقم الشحنة', text: '{{order}}', x: 4, y: 3, w: 92, h: 12, size: 9 }), E.b({ name: 'باركود التتبّع', value: '{{tracking}}', x: 4, y: 17, w: 92, h: 28 }), E.l({ y: 47, w: 92 }), E.t({ name: 'المستلم', text: 'إلى: {{receiver}}', x: 4, y: 51, w: 92, h: 9, size: 6.5 }), E.t({ name: 'الهاتف', text: 'هاتف: {{phone}}', x: 4, y: 61, w: 92, h: 7, size: 5.5 }), E.t({ name: 'العنوان الكامل', text: '{{address}}', x: 4, y: 69, w: 92, h: 21, size: 5.2, lines: 3 }), E.l({ y: 93, w: 92 }), E.t({ name: 'المرسل', text: 'من: {{sender}}', x: 4, y: 97, w: 64, h: 7, size: 5 }), E.t({ name: 'الفرع', text: 'الفرع: {{branch}}', x: 4, y: 105, w: 64, h: 7, size: 5 }), E.t({ name: 'شركة الشحن', text: '{{carrier}}', x: 4, y: 113, w: 64, h: 8, size: 5.5 }), E.q({ name: 'QR التتبّع', value: '{{tracking}}', x: 75, y: 97, w: 21, h: 21 }), E.t({ name: 'COD', text: 'المطلوب تحصيله: {{amount}}', x: 4, y: 125, w: 92, h: 15, size: 8, weight: 900 })]),
     sys('warranty', 'ملصق كفالة (48×30)', 'warranty', 48, 30, [E.i({ x: 1, y: 1, w: 12, h: 6 }), E.t({ name: 'عنوان', text: 'كفالة {{warranty_level}}', x: 14, y: 1, w: 33, h: 5, size: 3.6 }), E.t({ name: 'المنتج', text: '{{name}}', x: 1, y: 8, w: 46, h: 4, size: 3, weight: 700 }), E.t({ name: 'الرقم', text: '{{serial}}', x: 1, y: 12.5, w: 33, h: 3.6, size: 2.8, font: 'mono' }), E.t({ name: 'الانتهاء', text: 'حتى {{warranty_end}}', x: 1, y: 17, w: 33, h: 4, size: 3 }), E.q({ name: 'QR تحقّق', value: '{{serial}}', x: 35, y: 12, w: 12, h: 12 }), E.l({ y: 26, w: 46 })]),
     sys('info', 'ملصق معلومات (48×30)', 'info', 48, 30, [E.t({ name: 'العنوان', text: '{{name}}', x: 1, y: 1, w: 46, h: 6, size: 4 }), E.l({ y: 8, w: 46 }), E.t({ name: 'سطر ١', text: '{{custom1}}', x: 1, y: 9.5, w: 46, h: 5, size: 3.2 }), E.t({ name: 'سطر ٢', text: '{{custom2}}', x: 1, y: 15, w: 46, h: 5, size: 3.2 }), E.t({ name: 'سطر ٣', text: '{{custom3}}', x: 1, y: 20.5, w: 46, h: 5, size: 3.2 })]),
     orderSlip(),
@@ -297,6 +297,24 @@
   function remove(id) { load(); var t = S.list.filter(function (x) { return x.id === id; })[0]; if (!t) return false; S.list = S.list.filter(function (x) { return x.id !== id; }); Object.keys(S.def).forEach(function (k) { if (S.def[k] === id) delete S.def[k]; }); save(); return true; }
   function setDefault(kind, id) { load().def[kind] = id; save(); }
   function defaultFor(kind) { var id = load().def[kind], t = id && get(id); if (t) return t; return SYS.filter(function (x) { return x.kind === kind; })[0] || SYS[1]; }
+  /* طباعة موحّدة لنوع قالب معروف فقط — لا يسمح بالافتراضي العامّ عند غياب نوع مطابق. */
+  async function printKind(kind, data, opts) {
+    opts = opts || {};
+    if (!Object.prototype.hasOwnProperty.call(KINDS, kind) || kind === 'custom') throw new Error('نوع ملصق غير مسموح: ' + kind);
+    var tpl = opts.template || (opts.templateId ? get(opts.templateId) : defaultFor(kind));
+    if (!tpl || tpl.kind !== kind) throw new Error('لا يوجد قالب معتمد مطابق لنوع «' + kind + '»');
+    var rendered = await renderTemplate(tpl, data || {}, { dpm: opts.dpm || 8 });
+    if (rendered.errors.length) return { ok: false, errors: rendered.errors, warnings: rendered.warnings, canvas: rendered.canvas, render: rendered, template: tpl, preview: true };
+    var P = global.GMTPrint; if (!P || typeof P.printCanvas !== 'function') throw new Error('محرّك GMTPrint غير محمّل');
+    var A = P.active(), printerId = opts.printerId || (A.printer && A.printer.id), mediaId = opts.mediaId || '';
+    if (!mediaId) { var same = P.media().filter(function (m) { return Math.abs(m.w - tpl.w) < .01 && Math.abs(m.h - tpl.h) < .01; })[0];
+      mediaId = same ? same.id : P.addMedia({ name: tpl.w + '×' + tpl.h + ' مم (' + kind + ')', type: 'die-cut', w: tpl.w, h: tpl.h }).id; }
+    var me = P.media().filter(function (m) { return m.id === mediaId; })[0] || null, sz = printSize(tpl, me), out = toPrint(rendered.canvas, tpl, opts.dpm || 8, me);   /* قالب «بالطول» يُدوَّر على عرض الرول */
+    var valid = P.validate({ printerId: printerId, mediaId: mediaId, labelW: sz.w, labelH: sz.h });
+    if (!valid.ok) return { ok: false, errors: valid.errors, warnings: valid.warnings, canvas: rendered.canvas, render: rendered, template: tpl, preview: true };
+    var sent = await P.printCanvas(out, { op: opts.op || ('print-' + kind), kind: kind, ref: opts.ref, id: opts.id, labelW: sz.w, labelH: sz.h, printerId: printerId, mediaId: mediaId, copies: opts.copies, settings: opts.settings });
+    return Object.assign({}, sent, { canvas: rendered.canvas, render: rendered, template: tpl, preview: !sent.ok });
+  }
   function restore(id, v) { var t = get(id); if (!t || t.sys) return null; var h = (t.history || []).filter(function (x) { return x.v === v; })[0]; if (!h) return null; var c = clone(t); c.els = clone(h.els); c.w = h.w; c.h = h.h; return saveTpl(c); }
   /* تصدير/استيراد: تحقّق من النسخة؛ الاستيراد لا يستبدل قالباً موجوداً — يُنشئ نسخة بمعرّف جديد */
   function exportTpl(ids) { return JSON.stringify({ gmtTpl: FMT, at: now(), list: (ids || list().filter(function (t) { return !t.sys; }).map(function (t) { return t.id; })).map(function (id) { var t = clone(get(id)); delete t.history; return t; }) }); }
@@ -317,7 +335,7 @@
   function addImage(name, dataUrl) { load(); if (dataUrl.length > 95000) throw new Error('الصورة كبيرة — صغّرها (≤ ٧٠ كيلوبايت)'); if (S.imgs.length >= 20) throw new Error('مكتبة الصور ممتلئة (٢٠)'); var im = { id: uid('img'), name: name, src: dataUrl }; S.imgs.push(im); save(); return im; }
   function images() { return load().imgs; }
 
-  global.GMTTpl = { VARS: VARS, LOGOS: LOGOS, KINDS: KINDS, FORMATS: FORMATS, SYS: SYS, E: E, uid: uid, sampleData: sampleData, fill: fill, renderTemplate: renderTemplate, printSize: printSize, toPrint: toPrint, checkAgainstMedia: checkAgainstMedia, resizeTemplate: resizeTemplate,
+  global.GMTTpl = { VARS: VARS, LOGOS: LOGOS, KINDS: KINDS, FORMATS: FORMATS, SYS: SYS, E: E, uid: uid, sampleData: sampleData, fill: fill, renderTemplate: renderTemplate, printSize: printSize, toPrint: toPrint, printKind: printKind, checkAgainstMedia: checkAgainstMedia, resizeTemplate: resizeTemplate,
     list: list, get: get, newTpl: newTpl, save: saveTpl, duplicate: duplicate, remove: remove, setDefault: setDefault, defaultFor: defaultFor, restore: restore, exportTpl: exportTpl, importTpl: importTpl,
     saveDraft: saveDraft, getDraft: getDraft, clearDraft: clearDraft, addImage: addImage, images: images, sync: sync, pull: pull, validBarcode: validBarcode, setBase: function (b) { BASE = b || ''; }, clone: clone };
   load(); try { pull(); } catch (_) {}

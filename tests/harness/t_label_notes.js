@@ -18,7 +18,9 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     ok(r[1].includes('لون أسود') && !/منقول من الحجوزات|عربون مدفوع/.test(r[1]), W + ': «منقول من الحجوزات | عربون» لا يُطبع وملاحظة الموظّف تبقى');
     ok(!/تم إنشاء هذا الأوردر/.test(r[2]), W + ': أوردرٌ ملاحظته من النظام وحده ⇒ خانة الملاحظات فارغة (كما في القالب)');
     const card = await pg.evaluate(id => (document.getElementById('card-' + id) || {}).innerText || '', o1.id);
-    ok(/تم إنشاء هذا الأوردر/.test(card) && /أجور شحن/.test(card), W + ': البطاقة (داخلية) تُبقي الملاحظات كاملة');
+    /* (B1867) البطاقة بتبيّن ملاحظة الموظّف بس، وسطور النظام بتضلّ محفوظة كاملة بالأوردر وبتفاصيله */
+    ok(/اتصل قبل التوصيل/.test(card) && !/تم إنشاء هذا الأوردر|أجور شحن/.test(card), W + ': البطاقة: ملاحظة الموظّف بلا سطور النظام');
+    ok(await pg.evaluate(id => { const o = orders.find(x => x.id == id); return /تم إنشاء هذا الأوردر/.test(o.notes) && /أجور شحن/.test(o.notes); }, o1.id), W + ': الملاحظات الكاملة محفوظة بالأوردر');
     ok(!errs.filter(e => !/status of (400|503)/.test(e)).length, W + ': لا أخطاء JS ' + errs.slice(0, 2).join(' / '));
     await browser.close();
   }
