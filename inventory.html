@@ -4125,7 +4125,7 @@ window.pm2Sync=pm2Sync;
           📜 السجلّ
         </button>
         <!-- ✏️ [T18] تعديل الفاتورة (المعلّقة فقط) -->
-        <button class="btn btn-ghost btn-sm" onclick="stEditTransfer(stCurrentDetail?.id)" title="تعديل فاتورة معلّقة — تُفكّ وتُفتح كمسوّدة">
+        <button class="btn btn-ghost btn-sm" onclick="stEditTransfer(stCurrentDetail?.id)" title="عدّل الفاتورة بمكانها — نفس الرقم وبلا فكّ">
           ✏️ تعديل
         </button>
         <!-- 🔁 [T5] تكرار الفاتورة لفرع آخر -->
@@ -4834,7 +4834,33 @@ window.invStaleBlock = invStaleBlock;
 /* ══ (2026-10-06) البند ٨٦ ووثيقة التصميم ٥٠: «في الفاحص لما يكون في نقص — زرّ يعرض مكان النقص · وزرّ رفع صورةٍ
    مباشرةً من التقرير». تقرير «ناقصو البيانات»: بلا صورة · بلا باركود · بلا سعر · بلا مجموعة — لكل منتجٍ
    زرٌّ يذهب لمكان النقص نفسه: «📷 رفع صورة» يرفعها هنا فوراً، والباقي يفتح نافذة المنتج على الحقل الناقص. ══ */
+/* (A1844 · «ما في داعي كل شوي يفتح المنتج … قائمة اللي بدهم تعديل» + «تعبئة تلقائية للأسعار من فواتير أخرى») الناقص بينكتب بسطره */
+const INV_MISS_FILL = {
+  cost: { col: 'cost_price', t: 'الكلفة $', step: '0.01' },
+  price: { col: 'price', t: 'سعر المبيع $', step: '0.01' },
+  minp: { col: 'net_cost', t: 'أدنى سعر بيع $', step: '0.01' },
+  min: { col: 'min_stock', t: 'حدّ التنبيه (قطع)', step: '1' }
+};
+let _missCost = null;
+/* آخر سعر شراء لكلّ منتج: فاتورة شراء واصلة بالدولار بس — لا تسوية (سعرها تقديري) ولا بالطريق ولا ملغاة */
+async function invMissCostMap() {
+  if (_missCost) return _missCost;
+  const r = await sbFetch('GET', '/rest/v1/import_log?select=id,inv_number,supplier,inv_date,status,currency,shipping_notes,items_snapshot,cost_transport,cost_shipping,cost_customs,cost_local&status=eq.arrived&order=inv_date.desc,id.desc&limit=1000');
+  if (!r || r.error || !Array.isArray(r.data)) return {};
+  const m = {};
+  r.data.forEach(v => {
+    if (/تسوية/.test([v.supplier, v.inv_number, v.shipping_notes].join(' ')) || (v.currency && v.currency !== 'USD')) return;
+    let its = v.items_snapshot; if (typeof its === 'string') { try { its = JSON.parse(its); } catch (_) { its = []; } }
+    const extra = ['cost_transport', 'cost_shipping', 'cost_customs', 'cost_local'].some(k => Number(v[k]) > 0);
+    (Array.isArray(its) ? its : []).forEach(it => {
+      const u = Number(it && it.unit_price), id = String((it && it.id) || '');
+      if (id && u > 0 && !m[id]) m[id] = { u: +u.toFixed(4), inv: v.inv_number || ('#' + v.id), extra };
+    });
+  });
+  return (_missCost = m);
+}
 function openMissingReport() {
+  _missCost = null;
   const P = allProducts || [];
   const groups = [
     { k: 'img', t: 'بلا صورة', f: p => !p.image_url },
@@ -4842,12 +4868,42 @@ function openMissingReport() {
     { k: 'price', t: 'بلا سعر', f: p => invIsMissing(p, 'price'), table: 'price' },
     { k: 'grp', t: 'بلا مجموعة', f: p => !p.group_name },
     { k: 'cost', t: 'بلا كلفة', f: p => invIsMissing(p, 'cost'), admin: true, table: 'cost' },
-    { k: 'min', t: 'بلا حدّ أدنى', f: p => invIsMissing(p, 'min'), table: 'min' }
+    { k: 'min', t: 'بلا حدّ أدنى', f: p => invIsMissing(p, 'min'), table: 'min' },
+    { k: 'minp', t: 'بلا أدنى سعر بيع', f: p => invIsMissing(p, 'minp'), admin: true }
   ].filter(g => !g.admin || invIsAdminForMissing());
   const old = document.getElementById('gmt-missing'); if (old) old.remove();
   const w = document.createElement('div'); w.id = 'gmt-missing'; w.setAttribute('data-keep-fab', '1');
   GMTUI.cover(w,'z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:inherit');
-  let cur = 'img';
+  let cur = 'img', buy = {};
+  const canFill = () => !!INV_MISS_FILL[cur] && invIsAdminForMissing();
+  const fillHTML = p => {
+    const F = INV_MISS_FILL[cur], b = cur === 'cost' ? buy[String(p.id)] : null;
+    return `<div data-fill="${escHtml(String(p.id))}" style="flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-inline-start:50px">
+      <input data-fv type="number" min="0" step="${F.step}" inputmode="decimal" placeholder="${F.t}" aria-label="${F.t}" style="height:36px;width:130px;border:1.5px solid #E4E6EE;border-radius:9px;padding:0 9px;font:inherit;font-size:13px;font-weight:700">
+      <button type="button" data-fs style="height:36px;padding:0 16px;border:0;border-radius:9px;background:#D5001C;color:#fff;font:inherit;font-size:13px;font-weight:800;cursor:pointer">حفظ</button>
+      ${b ? `<button type="button" data-fb="${b.u}" style="min-height:36px;border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;border-radius:9px;padding:4px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer">$${b.u} من فاتورة ${escHtml(b.inv)}${b.extra ? ' (بلا مصاريفها)' : ''}</button>` : ''}</div>`;
+  };
+  const save = async row => {
+    const F = INV_MISS_FILL[cur], k = cur, id = row.dataset.fill, p = P.find(x => String(x.id) === id), inp = row.querySelector('[data-fv]'), btn = row.querySelector('[data-fs]');
+    const v = Number(inp.value); if (!p || btn.disabled) return;
+    if (!(v > 0) || (k === 'min' && !Number.isInteger(v))) { showToast('اكتب رقماً صحيحاً أكبر من صفر', 'warning'); inp.focus(); return; }
+    btn.disabled = true;
+    const sale = k === 'price' ? v : Number(p.price) || 0, cost = k === 'cost' ? v : Number(p.cost_price) || 0, low = k === 'minp' ? v : Number(p.net_cost) || 0;
+    const bad = k === 'min' ? '' : (sale && cost && sale < cost) ? `سعر المبيع ($${sale}) أقلّ من الكلفة ($${cost})` : (k !== 'cost' && sale && low > sale) ? `أدنى سعر ($${low}) أعلى من سعر المبيع ($${sale})` : (k === 'minp' && cost && low < cost) ? `أدنى سعر ($${low}) أقلّ من الكلفة ($${cost})` : '';
+    if (bad && !(await GMTAsk.confirm(bad + ' — أحفظه؟', { title: 'تأكّد من الرقم', okText: 'احفظ' }))) { btn.disabled = false; return; }
+    btn.textContent = '…';
+    /* الشرط بالرابط: إذا حدا عبّاها قبلك ما منكتب فوقه */
+    const r = await sbFetch('PATCH', `/rest/v1/products?id=eq.${encodeURIComponent(id)}&or=(${F.col}.is.null,${F.col}.eq.0)`, { [F.col]: v }, { Prefer: 'return=representation' });
+    if (!r || r.error) { btn.disabled = false; btn.textContent = 'حفظ'; showToast('❌ ما انحفظ: ' + ((r && (r.error.message || r.error)) || ''), 'error'); return; }
+    if (!Array.isArray(r.data) || !r.data.length) { btn.disabled = false; btn.textContent = 'حفظ'; showToast('هالمنتج تعبّى من مكان تاني — حدّث الصفحة لتشوف رقمه', 'warning'); return; }
+    const old = p[F.col]; p[F.col] = v;
+    try { if (window.GMTAudit) GMTAudit.log({ action: 'missing_fill', entity: 'products', entityId: id, entityName: p.name, field: F.col, oldValue: old, newValue: v, reason: 'تقرير النقص', sovereign: false }); } catch (_) {}
+    showToast('✅ ' + F.t + ' «' + p.name + '»: ' + v, 'success');
+    const host = row.closest('[data-miss-row]'), nx = host && host.nextElementSibling; if (host) host.remove();
+    const cnt = w.querySelector(`[data-g="${k}"] [data-n]`), g = groups.find(x => x.k === k); if (cnt && g) cnt.textContent = P.filter(g.f).length;
+    const ni = nx && nx.querySelector('[data-fv]'); if (ni) ni.focus();
+    try { applyFilters(); } catch (_) {}
+  };
   const paint = () => {
     const g = groups.find(x => x.k === cur) || groups[0];
     const all = P.filter(g.f);
@@ -4856,23 +4912,29 @@ function openMissingReport() {
     const ordered = stocked.concat(zero), list = ordered.slice(0, 300);
     w.innerHTML = `<div style="width:100%;max-width:720px;max-height:90vh;overflow:auto;background:#fff;border-radius:22px;padding:16px">
       <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px">🔎 تقرير النقص</b><button data-x style="border:0;background:#f1f5f9;border-radius:10px;padding:6px 12px;font:inherit;font-weight:800;cursor:pointer">إغلاق</button></div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0">${groups.map(x => `<button data-g="${x.k}" style="border:1px solid ${x.k === cur ? '#D5001C' : '#e5e7eb'};background:${x.k === cur ? '#D5001C' : '#fff'};color:${x.k === cur ? '#fff' : '#334155'};border-radius:99px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer">${x.t} (${P.filter(x.f).length})</button>`).join('')}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0">${groups.map(x => `<button data-g="${x.k}" style="border:1px solid ${x.k === cur ? '#D5001C' : '#e5e7eb'};background:${x.k === cur ? '#D5001C' : '#fff'};color:${x.k === cur ? '#fff' : '#334155'};border-radius:99px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer">${x.t} (<span data-n>${P.filter(x.f).length}</span>)</button>`).join('')}
       ${g.table ? `<button type="button" data-table="${g.table}" style="border:1px solid #e5e7eb;background:#f8fafc;color:#475569;border-radius:8px;padding:4px 8px;font:inherit;font-size:11px;font-weight:800;cursor:pointer">افتح بالجدول</button>` : ''}</div>
-      ${list.length ? list.map(p => `<div style="display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid #f1f5f9;min-width:0">
+      ${list.length ? list.map(p => `<div data-miss-row style="display:flex;flex-wrap:${canFill() ? 'wrap' : 'nowrap'};align-items:center;gap:10px;padding:8px 4px;border-top:1px solid #f1f5f9;min-width:0">
           <img src="${escHtml(p.image_url || IMG_PLACEHOLDER)}" width="40" height="40" loading="lazy" decoding="async" style="width:40px;height:40px;object-fit:cover;border-radius:6px;flex:none" alt="">
           <span style="flex:1;min-width:0;font-size:13.5px;font-weight:700;overflow-wrap:anywhere">${escHtml(p.name)}<small style="display:block;color:#5b6472;font-weight:600">${escHtml(p.barcode || '—')} · ${escHtml(p.group_name || '—')}</small></span>
           ${cur === 'img' ? `<label style="border:1px solid #e5e7eb;border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap">📷 رفع صورة<input type="file" accept="image/*" data-up="${escHtml(String(p.id))}" hidden></label>` : ''}
-          <button data-go="${escHtml(String(p.id))}" style="border:1px solid #e5e7eb;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap">مكان النقص ←</button>
+          <button data-go="${escHtml(String(p.id))}" style="border:1px solid #e5e7eb;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap">مكان النقص ←</button>${canFill() ? fillHTML(p) : ''}
         </div>`).join('') : '<div style="color:#15803d;font-weight:800;padding:14px">✓ لا نقص في هذا البند.</div>'}
       ${ordered.length > 300 ? `<div style="color:#5b6472;font-size:12px;padding:8px">عرضنا ٣٠٠ من ${ordered.length}</div>` : ''}</div>`;
   };
   paint(); document.body.appendChild(w);
   w.addEventListener('click', e => {
     if (e.target === w || e.target.closest('[data-x]')) { w.remove(); return; }
-    const g = e.target.closest('[data-g]'); if (g) { cur = g.dataset.g; paint(); return; }
+    const g = e.target.closest('[data-g]'); if (g) { cur = g.dataset.g; paint();
+      if (cur === 'cost' && canFill()) invMissCostMap().then(m => { buy = m; if (cur !== 'cost' || !w.isConnected) return;   /* الاقتراح بينضاف للسطر بلا ما يمسح اللي عم ينكتب */
+        w.querySelectorAll('[data-fill]').forEach(el => { const p = P.find(x => String(x.id) === el.dataset.fill), typed = el.querySelector('[data-fv]'); if (p && m[String(p.id)] && !typed.value && document.activeElement !== typed) el.outerHTML = fillHTML(p); }); }).catch(() => {});
+      return; }
+    const fb = e.target.closest('[data-fb]'); if (fb) { const row = fb.closest('[data-fill]'); row.querySelector('[data-fv]').value = fb.dataset.fb; save(row); return; }
+    const fs = e.target.closest('[data-fs]'); if (fs) { save(fs.closest('[data-fill]')); return; }
     const table = e.target.closest('[data-table]'); if (table) { const k = table.dataset.table; w.remove(); invSetMiss(k); return; }
     const go = e.target.closest('[data-go]'); if (go) { w.remove(); try { openProductModal(go.dataset.go); } catch (_) { openDetailModal(go.dataset.go); } return; }
   });
+  w.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-fv]')) { e.preventDefault(); save(e.target.closest('[data-fill]')); } });
   w.addEventListener('change', async e => {
     const inp = e.target.closest('[data-up]'); if (!inp || !inp.files || !inp.files[0]) return;
     const id = inp.dataset.up, file = inp.files[0];
@@ -5826,6 +5888,7 @@ function invIsMissing(p, k) {
   if (k === 'cost') return !(Number(p && p.cost_price) > 0);
   if (k === 'min') return !(Number(p && p.min_stock) > 0);
   if (k === 'price') return !(Number(p && p.price) > 0);
+  if (k === 'minp') return !(Number(p && p.net_cost) > 0);
   return false;
 }
 function invIsAdminForMissing() {
