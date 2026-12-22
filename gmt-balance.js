@@ -97,6 +97,11 @@
       $('[data-b]').innerHTML = '<option value="">كلّ الفروع</option>' + Object.keys(bs).sort().map(function (k) { return '<option value="' + esc(k) + '"' + (S.b === k ? ' selected' : '') + '>' + esc(brName(k)) + '</option>'; }).join('');
       try { S.pend = (await rest('POST', 'rpc/gmt_stock_pending_transfers', {})) || []; } catch (_) { S.pend = S.pend || []; }
       $('[data-np]').textContent = S.pend.length ? '(' + S.pend.length + ')' : '';
+      /* (ACC-D06) «عند ناس»: للعلم بس — انحسبت أصلاً «نقل صادر» فما بتدخل بالمعادلة */
+      try {
+        S.cus = (await rest('GET', 'gmt_custody?select=*&status=eq.open&limit=5000')) || [];
+        if (S.cus.length && !global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b353'; s.onload = ok; s.onerror = function () { no(new Error('custody')); }; document.head.appendChild(s); });
+      } catch (_) { S.cus = null; }
       say(''); if (S.tab === 'loss' || S.tab === 'unsrc') await loadMoves(S.tab === 'loss' ? 'loss' : 'unsourced'); paint();
       loadMoves('loss').then(function () { counts(); }).catch(function () {}); loadMoves('unsourced').then(function () { counts(); }).catch(function () {});
     }
@@ -149,6 +154,7 @@
         '<div class="cd r"><small>🔻 عجز الجرد</small><b>' + fmt(shortQ) + '</b> قطعة · ' + money(shortV) + '</div>' +
         '<div class="cd k"><small>🔺 زيادة الجرد</small><b>' + fmt(overQ) + '</b> قطعة · ' + money(overV) + '</div>' +
         (S.pend && S.pend.length ? '<div class="cd o"><small>🚚 طلع ولسّا ما وصل</small><b>' + fmt(S.pend.reduce(function (s, x) { return s + n(x.qty); }, 0)) + '</b> قطعة · ' + S.pend.length + ' نقل</div>' : '') +
+        cusCard() +
         (S.to ? '' : '<div class="cd ' + (gaps ? 'r' : 'k') + '"><small>سلامة السجلّ</small><b>' + (gaps ? '⚠️ ' + gaps : '✅') + '</b> ' + (gaps ? 'منتج تغيّر بلا سطر' : 'كلّ تغيير مسجّل') + '</div>') + '</div>';
       var ex = '<div class="ex"><b>شو هاد؟</b> لكلّ منتج بكلّ فرع: البداية من اللقطة «' + esc(det.label) + '» + الشراء والنقل الوارد والمرتجع ± بديل الكفالة − النقل الصادر والمبيعات ± فواتير التسوية (الجرد) ± التعديلات اليدويّة = المتوقَّع. ' +
         'العجز والزيادة = فواتير التسوية من الجرد بعد اللقطة · القيمة بالكلفة. «فرق السجلّ» لازم يكون صفر — غيره يعني كمّية تغيّرت بلا أثر (بلّغ).' +
@@ -167,6 +173,12 @@
       $('[data-body]').innerHTML = cards + (S.tab === 'sheet' ? ex : '') + main;
     }
     /* 🗂️ الأقسام: فرع × قسم — القيمة بالبداية والمتوقَّع والعجز والزيادة (BAL-F04 ملخّص الفرع/الفئة) */
+    function cusCard() {
+      if (S.to || !S.cus || !S.cus.length || !global.GMTCustody) return '';
+      var c = {}; S.rows.forEach(function (x) { c[String(x.product_id)] = n(x.cost_price); });
+      var O = global.GMTCustody.outOf(S.cus, function (id) { return c[id] || 0; }, S.b); if (!O.qty) return '';
+      return '<div class="cd o" data-bal-custody title="' + esc(O.people.map(function (p) { return p.name + ' × ' + p.qty; }).join(' · ')) + '"><small>🤝 عند ناس (لسّا إلنا)</small><b>' + fmt(O.qty) + '</b> قطعة · ' + money(O.value) + '</div>';
+    }
     function catsHtml(all) {
       var g = {}; all.filter(function (x) { return !S.q || String(x.category).toLowerCase().indexOf(S.q.toLowerCase()) >= 0 || String(x.product_name).toLowerCase().indexOf(S.q.toLowerCase()) >= 0; })
         .forEach(function (x) { var k = x.branch_key + '\u0001' + x.category; (g[k] = g[k] || []).push(x); });
