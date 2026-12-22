@@ -604,13 +604,13 @@
   }
   /* (المالك seq 2297 «اللي ما رفعته ارجع خليها جاهزة للتنزيل لأنّه أنا ضيّعتها») مرّة وحدة على كلّ جهاز: الحزم يلي نزلت بـ22/12 وما رجعت نتيجتها ⇐ بنودها «جاهزة» من جديد.
      حزمة الطباعة 0072 مستثناة — هيّ يلي انرفعت بمحادثة كلاود. الملف القديم إذا انلقى ورجعت نتيجته بينقبل عادي. */
-  var LOST = { flag: 'cc_lost_2297', from: '2026-12-22T00:00:00Z', to: '2026-12-22T16:00:00Z', keep: [72] };
+  var LOST = { flag: 'cc_lost_2297', from: '2026-12-22T00:00:00Z', to: '2026-12-22T14:25:00Z', keep: /^GMT-PKG-0072-P-PRT-/ };
   function releaseLost() {
     try { if (localStorage.getItem(LOST.flag)) return 0; } catch (e) { return 0; }
     var P = load(), n = 0;
     Object.keys(P).forEach(function (k) {
       var p = P[k], at = p.downloaded || p.created || '';
-      if (at < LOST.from || at > LOST.to || (p.state !== 'external' && p.state !== 'stale') || LOST.keep.indexOf(pkgNo(p.id)) >= 0 || (p.deliveries || []).length || regOf(p)) return;
+      if (at < LOST.from || at > LOST.to || (p.state !== 'external' && p.state !== 'stale') || LOST.keep.test(p.id) || (p.deliveries || []).length || regOf(p)) return;
       upsert(p, { state: 'superseded', updated: new Date().toISOString(), superseded_by: 'seq2297' }, { ev: 'lost_by_owner', simple: 1 }); n++;
     });
     try { localStorage.setItem(LOST.flag, String(n)); } catch (e) {}
