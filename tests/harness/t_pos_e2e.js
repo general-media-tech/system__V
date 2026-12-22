@@ -6,7 +6,8 @@ const dump = () => H.call('/__dump', undefined, 'GET');
 const near = (a, b) => Math.abs(Number(a) - Number(b)) < 0.006;
 const round = x => Math.round(x * 100) / 100;
 const W = Number(process.env.W || 390), MOB = W < 700;
-const closeDialogs = async pg => { for (let i = 0; i < 5 && await pg.evaluate(() => !!document.querySelector('.gmtask-ov')); i++) { await pg.click('.gmtask-ov .gmtask-b.pri').catch(() => pg.keyboard.press('Escape')); await pg.waitForTimeout(300); } };
+const closeDialogs = async pg => { for (let i = 0; i < 5 && await pg.evaluate(() => !!document.querySelector('.gmtask-ov')); i++) { await pg.click('.gmtask-ov .gmtask-b.pri').catch(() => pg.keyboard.press('Escape')); await pg.waitForTimeout(300); }
+  await pg.evaluate(() => { const d = document.getElementById('gmt-refund-done'); if (d && window.GMTModal) GMTModal.of(d).close(); }); };   /* نافذة «تمّ الإرجاع» */
 const view = pg => pg.evaluate(() => (document.querySelector('.view.active') || {}).id || '');
 
 async function sell(pg, { lines, name, phone, type, partial, coupon, price }) {

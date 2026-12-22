@@ -67,7 +67,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   await b2.pg.route(/\/rest\/v1\/products\?.*(image_url|store_url)/, r => { tries++; r.fulfill({ status: 400, contentType: 'application/json', body: '{"code":"42703","message":"column products.image_url does not exist"}' }); });
   await b2.pg.evaluate(async () => { document.getElementById('tb').innerHTML = ''; await load(); });
   const r2 = await b2.pg.evaluate(() => ({ rows: document.querySelectorAll('#tb tr td input[type=checkbox]').length, thumbs: document.querySelectorAll('#tb img.l-thumb').length, err: /تعذّر/.test(document.getElementById('tb').textContent) }));
-  ok(tries === 1 && r2.rows === 3 && r2.thumbs === 0 && !r2.err, 'قاعدةٌ بلا image_url/store_url (٤٠٠) ⇒ استعلامٌ أدنى: القائمة تُحمَّل بلا مصغّرات ولا خطأ: ' + JSON.stringify([tries, r2]));
+  ok(tries === 2 /* الكامل ثمّ بلا group_name/brand ثمّ الأدنى */ && r2.rows === 3 && r2.thumbs === 0 && !r2.err, 'قاعدةٌ بلا image_url/store_url (٤٠٠) ⇒ استعلامٌ أدنى: القائمة تُحمَّل بلا مصغّرات ولا خطأ: ' + JSON.stringify([tries, r2]));
   await b2.browser.close();
 
   const real = errs.filter(e => !/status of (400|401|404|406|503)|Failed to load resource/.test(e));

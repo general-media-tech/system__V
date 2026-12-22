@@ -2311,8 +2311,8 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-packages.js?v=20261220a1" defer></script>
   <script src="gmt-browser.js?v=20261128a3" defer></script>
-  <script src="gmt-reconcile.js?v=20261215b365" defer></script>
-  <script src="gmt-balance.js?v=20261215b365" defer></script>
+  <script src="gmt-reconcile.js?v=20261215b377" defer></script>
+  <script src="gmt-balance.js?v=20261215b369" defer></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
   <script src="gmt-suggest.js?v=20261222b1"></script>
   <script src="gmt-buyfrom.js?v=20261212a94" defer></script><!-- (INV-F33 · A1735) من وين اشتريناه -->
@@ -2327,14 +2327,14 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-modal.js?v=20261222b351" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
   <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-oplog.js?v=20261215b337" defer></script>
-  <script src="gmt-stock.js?v=20261215b367" defer></script>
+  <script src="gmt-stock.js?v=20261215b374" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b367" defer></script>
+  <script src="gmt-notify.js?v=20261215b369" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261209b105"></script>
   <script src="gmt-scan.js?v=20261215b363"></script>
-  <script src="gmt-custody.js?v=20261215b367" defer></script><!-- (ACC-D06) «عند ناس» -->
-  <script src="gmt-dist.js?v=20261215b363"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
+  <script src="gmt-custody.js?v=20261215b377" defer></script><!-- (ACC-D06) «عند ناس» -->
+  <script src="gmt-dist.js?v=20261215b377"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
   <script src="gmt-longpress.js?v=20261004" defer></script>
 <script src="gmt-enrich.js?v=20261127b45"></script>
 <script src="gmt-specs.js?v=20261103a"></script>
@@ -6717,6 +6717,7 @@ function updateStats() {
       /* (INV-D02 · A1384) حركة كلّ فرع آخر ٧ أيام · أقسام الفرع المختار (الضغط = فلتر القسم الموجود) · Excel بالمعروض */
       moves: window._invMoves7 || undefined,
       outs: window.GMTCustody ? GMTCustody.outByBranch() : undefined,
+      held: window.GMTCustody && GMTCustody.heldByBranch ? GMTCustody.heldByBranch() : undefined,   /* (seq 2327) المودعات مجمّدة: من العدد بس مو موجودة فعلياً */
       catOf: p => ((window.GMTCat && GMTCat.parts) ? (GMTCat.parts(p.category || '')[0] || '') : String(p.category || '').split('/')[0].trim()),
       section: currentCategory ? ((window.GMTCat && GMTCat.parts) ? (GMTCat.parts(currentCategory)[0] || '') : currentCategory) : '',
       onSection: c => { if (!c) return; setCategory(c); },
@@ -7578,7 +7579,7 @@ function invPhomemo(id) {
   var p = (allProducts || []).find(function (x) { return String(x.id) === String(id); }); if (!p || !p.barcode) return;
   var go = function () { var o = document.getElementById('bc-overlay'); if (o) { if (o._gmtClose) o._gmtClose(); else o.remove(); } GMTPhomemo.open([{ name: p.name || '', barcode: p.barcode, qty: 1, data: { price: p.price ? '$' + Number(p.price).toFixed(2) : '', model: p.short || '' } }]); };
   if (window.GMTPhomemo) return go();
-  var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b363'; s.onload = go; s.onerror = function () { showToast('تعذّر تحميل الطابعة', 'error'); }; document.head.appendChild(s);
+  var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b384'; s.onload = go; s.onerror = function () { showToast('تعذّر تحميل الطابعة', 'error'); }; document.head.appendChild(s);
 }
 window.invPhomemo = invPhomemo;
 async function openBarcodeFor(id) {
@@ -16378,275 +16379,8 @@ window.addEventListener('message', async function(e) {
      النداء — وكان محجوباً بـ`window.GMTTraining && …` أي حارسٌ يُسكت لا
      يُصلح (نفس نمط القاعدة ١٨٩). فأُزيل النداء صريحاً لا بالصمت. -->
 <script>
-/* ══ gmt-tour.js (embedded) ══ */
-/**
- * gmt-tour.js — مكتبة الجولة التعليمية الموجّهة لـ GMT Systems
- * متوافقة مع استخدام new GMTTour(steps, storageKey)
- * الإصدار: 2.0
- */
-
-(function () {
-  'use strict';
-
-  class GMTTour {
-    constructor(steps, storageKey) {
-      this.steps = steps || [];
-      this.storageKey = storageKey || 'gmt_tour_done';
-      this.currentStep = 0;
-      this.active = false;
-      this._overlay = null;
-      this._tooltip = null;
-      this._spotlight = null;
-      this._injectStyles();
-    }
-
-    _injectStyles() {
-      if (document.getElementById('gmt-tour-styles')) return;
-      const s = document.createElement('style');
-      s.id = 'gmt-tour-styles';
-      s.textContent = `
-#gmt-tour-overlay {
-  position: fixed; inset: 0; z-index: 888888;
-  pointer-events: none; font-family: 'Cairo', sans-serif;
-}
-#gmt-tour-overlay.active { pointer-events: all; }
-
-#gmt-tour-spotlight {
-  position: fixed; pointer-events: none; z-index: 888889;
-  border-radius: 10px;
-  box-shadow: 0 0 0 9999px rgba(0,0,0,0.62);
-  border: 2.5px solid #D5001C;
-  transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
-  outline: none;
-}
-
-#gmt-tour-box {
-  position: fixed; z-index: 888890;
-  background: #fff; border-radius: 14px;
-  box-shadow: 0 10px 36px rgba(0,0,0,0.28);
-  width: 280px; max-width: calc(100vw - 24px);
-  overflow: hidden; font-family: 'Cairo', sans-serif;
-  transition: top 0.3s ease, left 0.3s ease;
-}
-
-#gmt-tour-box-head {
-  background: #D5001C; padding: 10px 14px;
-  display: flex; align-items: center; gap: 8px;
-}
-#gmt-tour-icon { font-size: 20px; flex-shrink: 0; }
-#gmt-tour-title {
-  color: #fff; font-size: 13px; font-weight: 900; flex: 1;
-}
-#gmt-tour-counter {
-  background: rgba(255,255,255,0.22); color: #fff;
-  font-size: 10px; font-weight: 900;
-  border-radius: 999px; padding: 2px 8px; white-space: nowrap;
-}
-#gmt-tour-box-body { padding: 12px 14px 6px; }
-#gmt-tour-desc {
-  font-size: 12px; color: #374151; font-weight: 600; line-height: 1.75; margin: 0;
-}
-#gmt-tour-box-foot {
-  padding: 10px 14px; display: flex; gap: 8px;
-  border-top: 1px solid #f3f4f6; align-items: center;
-}
-.gmt-tour-btn {
-  padding: 7px 14px; border-radius: 8px; border: none;
-  font-size: 12px; font-weight: 800; cursor: pointer;
-  font-family: 'Cairo', sans-serif; transition: all 0.2s;
-  display: inline-flex; align-items: center; gap: 5px;
-}
-.gmt-tour-btn.next { background: #D5001C; color: #fff; flex: 1; justify-content: center; }
-.gmt-tour-btn.next:hover { background: #B0001A; }
-.gmt-tour-btn.prev { background: #f5f6fa; color: #5b6472; border: 1.5px solid #e5e7eb; }
-.gmt-tour-btn.prev:hover { background: #eceef5; }
-.gmt-tour-btn.skip { background: transparent; color:#5b6472; font-size: 11px; padding: 7px 8px; }
-.gmt-tour-btn.skip:hover { color: #374151; }
-
-/* Progress dots */
-#gmt-tour-dots {
-  display: flex; gap: 4px; justify-content: center;
-  padding: 0 14px 10px; flex-wrap: wrap;
-}
-.gmt-tour-dot {
-  width: 6px; height: 6px; border-radius: 999px;
-  background: #e5e7eb; transition: all 0.3s; cursor: pointer;
-}
-.gmt-tour-dot.active { width: 16px; background: #D5001C; }
-      `;
-      document.head.appendChild(s);
-    }
-
-    start() {
-      if (this.active) return;
-      this.active = true;
-      this.currentStep = 0;
-      this._build();
-      this._show(0);
-    }
-
-    _build() {
-      this._destroy();
-
-      const overlay = document.createElement('div');
-      overlay.id = 'gmt-tour-overlay';
-      overlay.className = 'active';
-      document.body.appendChild(overlay);
-      this._overlay = overlay;
-
-      const spot = document.createElement('div');
-      spot.id = 'gmt-tour-spotlight';
-      spot.style.opacity = '0';
-      document.body.appendChild(spot);
-      this._spotlight = spot;
-
-      const box = document.createElement('div');
-      box.id = 'gmt-tour-box';
-      document.body.appendChild(box);
-      this._tooltip = box;
-    }
-
-    _show(idx) {
-      if (idx >= this.steps.length) { this._complete(); return; }
-      const step = this.steps[idx];
-      const total = this.steps.length;
-
-      const targetEl = step.target ? document.querySelector(step.target) : null;
-      this._updateSpotlight(targetEl);
-
-      // Build tooltip HTML
-      this._tooltip.innerHTML = `
-        <div id="gmt-tour-box-head">
-          <span id="gmt-tour-icon">${step.icon || '💡'}</span>
-          <div id="gmt-tour-title">${step.title || ''}</div>
-          <span id="gmt-tour-counter">${idx + 1}/${total}</span>
-        </div>
-        <div id="gmt-tour-box-body">
-          <p id="gmt-tour-desc">${step.description || ''}</p>
-        </div>
-        <div id="gmt-tour-dots">
-          ${this.steps.map((_, i) =>
-            `<div class="gmt-tour-dot${i === idx ? ' active' : ''}" 
-              onclick="window._gmtTourInst && window._gmtTourInst._show(${i})"></div>`
-          ).join('')}
-        </div>
-        <div id="gmt-tour-box-foot">
-          <button class="gmt-tour-btn skip" onclick="window._gmtTourInst && window._gmtTourInst.end()">تخطي</button>
-          ${idx > 0 ? `<button class="gmt-tour-btn prev" onclick="window._gmtTourInst && window._gmtTourInst._show(${idx - 1})">←</button>` : ''}
-          <button class="gmt-tour-btn next" onclick="window._gmtTourInst && window._gmtTourInst._show(${idx + 1})">
-            ${idx === total - 1 ? 'إنهاء ✓' : 'التالي ←'}
-          </button>
-        </div>
-      `;
-
-      this._positionTooltip(this._tooltip, targetEl);
-      window._gmtTourInst = this;
-    }
-
-    _updateSpotlight(el) {
-      const spot = this._spotlight;
-      if (!spot) return;
-      if (!el) { spot.style.opacity = '0'; return; }
-      const rect = el.getBoundingClientRect();
-      const pad = 5;
-      spot.style.opacity = '1';
-      spot.style.top    = (rect.top  - pad + window.scrollY) + 'px';
-      spot.style.left   = (rect.left - pad) + 'px';
-      spot.style.width  = (rect.width  + pad * 2) + 'px';
-      spot.style.height = (rect.height + pad * 2) + 'px';
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
-    _positionTooltip(box, targetEl) {
-      const tw = 280;
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      let top, left;
-
-      if (targetEl) {
-        const rect = targetEl.getBoundingClientRect();
-        // try below
-        if (rect.bottom + 200 < vh) {
-          top  = rect.bottom + 12 + window.scrollY;
-          left = Math.max(8, Math.min(rect.left, vw - tw - 8));
-        } else {
-          // try above
-          top  = rect.top - 12 + window.scrollY;
-          left = Math.max(8, Math.min(rect.left, vw - tw - 8));
-          // adjust top after render
-          requestAnimationFrame(() => {
-            const bh = box.offsetHeight;
-            box.style.top = (rect.top - bh - 12 + window.scrollY) + 'px';
-          });
-        }
-      } else {
-        top  = window.scrollY + vh / 2 - 120;
-        left = vw / 2 - tw / 2;
-      }
-      box.style.top  = top  + 'px';
-      box.style.left = left + 'px';
-    }
-
-    _complete() {
-      this.active = false;
-      try { localStorage.setItem(this.storageKey, 'true'); } catch (e) {}
-
-      // Show completion toast
-      const toast = document.createElement('div');
-      toast.style.cssText = `
-        position:fixed;bottom:80px;left:50%;transform:translateX(-50%);
-        background:#15803d;color:#fff;padding:12px 24px;border-radius:12px;
-        font-family:'Cairo',sans-serif;font-size:13px;font-weight:800;
-        z-index:999999;box-shadow:0 4px 16px rgba(0,0,0,0.25);
-        animation:gmtFadeIn 0.3s ease;white-space:nowrap;
-      `;
-      toast.textContent = '🎉 أنهيت الجولة التعليمية!';
-      document.body.appendChild(toast);
-      setTimeout(() => toast.remove(), 3000);
-
-      this._destroy();
-    }
-
-    end() {
-      this.active = false;
-      try { localStorage.setItem(this.storageKey, 'true'); } catch (e) {}
-      this._destroy();
-    }
-
-    _destroy() {
-      ['gmt-tour-overlay','gmt-tour-spotlight','gmt-tour-box'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.remove();
-      });
-    }
-  }
-
-  window.GMTTour = GMTTour;
-})();
-
-</script>
-<script>
-const inventoryTourSteps = [
-  { target: '#search-input', icon: '🔍', title: 'البحث عن منتج', description: 'اكتب اسم المنتج أو الباركود هنا للوصول إليه فوراً ضمن كل الفروع.' },
-  { target: '#mode-btn-inventory', icon: '📦', title: 'وضع الجرد', description: 'هذا هو العرض الرئيسي لكل منتجاتك وكمياتها في كل فرع.' },
-  { target: '#mode-btn-transfer', icon: '🚚', title: 'النقل بفاتورة رسمية', description: 'أنشئ فاتورة نقل رسمية بين فرعين — تُخصم الكمية فوراً من المُصدِّر، وتبقى "في الطريق" حتى يؤكّد المستلم استلامها بتوقيع أو صورة.' },
-  { target: '#add-product-btn', icon: '➕', title: 'إضافة منتج جديد', description: 'أضف منتجاً جديداً مع صورته وكمياته بكل الفروع من هنا.' },
-  { target: '#mode-btn-storelink', icon: '🔗', title: 'ربط المتجر', description: 'يفتح أداة الربط بالمتجر (Bridge) بتبويب جديد — لربط منتجاتك بصفحات المتجر الإلكتروني عبر الباركود.' },
-];
-if (typeof GMTTour !== 'undefined') {
-  window._gmtTour = new GMTTour(inventoryTourSteps, 'tour_done_' + PAGE_ID);
-} else {
-  console.warn('[gmt-tour] لم يتم تحميل gmt-tour.js — تأكد من رفعه بجانب هذا الملف. الجولة التعليمية ستكون معطّلة لكن باقي الصفحة تعمل بشكل طبيعي.');
-}
-
-// ── دوال الجولة التعليمية (مطلوبة من HTML) ──
-function restartTour() {
-  if (typeof startInteractiveTraining === 'function') {
-    if (typeof startInteractiveTraining==="function") startInteractiveTraining(true);
-  } else if (window._gmtTour) {
-    window._gmtTour.start();
-  }
-}
+/* (INV · SH-D13) الجولة القديمة (GMTTour) انشالت: كانت ميّتة — الزرّ بيفتح «دليل الجرد» (GMTGuide بـgmt-staff) */
+function restartTour() { if (window.GMTGuide) GMTGuide.start(); else showToast('الدليل لسّا عم يتحمّل — جرّب بعد لحظة', 'info'); }
 function showWelcomeSlidesForce() {
   try { localStorage.removeItem('gmt_onboarded_' + PAGE_ID); } catch(e) {}
   if (typeof showWelcomeSlides === 'function') showWelcomeSlides();
@@ -16960,13 +16694,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b367"></script>
+<script src="gmt-pwa.js?v=20261215b384"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b367"></script>
+<script src="gmt-whatsnew.js?v=20261215b384"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

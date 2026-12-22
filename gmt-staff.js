@@ -3975,8 +3975,8 @@ var _gmtM_SH_D04o_1 = GMTModal.open({ bare: true, dismissible: false, id: 'settl
           </div>
         </div>
       </div>`;
-    if (!ov.parentNode) 
-    try { wireSent(ov); } catch (_) {}
+    /* (SH-F24 · 22 ك1) كان فوقها «if (!ov.parentNode)» معلّق من تحويل النوافذ ⇒ «✅ استلمت» و«✗ ما وصل» بلا أيّ أثر */
+    try { wireSent(ov); } catch (e) { console.warn('[التسويات] أزرار التحويلات', e); }
     try { ov.querySelectorAll('[data-rev]').forEach((b) => { b.onclick = () => reverseMove(b.dataset.rev); }); } catch (_) {}
 
     document.getElementById('st-branch').onchange = (e) => { S.branchKey = e.target.value; S.cashier = ''; render(); };
@@ -4276,6 +4276,22 @@ var _gmtM_SH_D04o_1 = GMTModal.open({ bare: true, dismissible: false, id: 'settl
       expenses: r2(r.cashExpenses), other: r2(neg('kasr') + neg('emp_debt') - (r.collected || 0)), reversals: r2(r.reversals || 0),
       opening: r2(opening), closing: r2(closing),
     };
+  }
+  /* (POS-S01k · ④.٨) الشهر المقفول لقطة ثابتة: إذا حساب اليوم لنفس الفترة طلع غيرها ⇒ حدا عدّل/لغى شي بعد القفل. كاشف بس — ما بيمنع ولا بيصلّح */
+  function lockState(rows, branchKey, ym) {
+    const L = (rows || []).filter((x) => x && x.kind === 'month_close' && String(x.period_from || '').slice(0, 7) === ym)[0]; if (!L) return null;
+    let sn = L.snapshot; if (typeof sn === 'string') { try { sn = JSON.parse(sn); } catch (_) { sn = null; } } sn = sn && sn.summary;
+    const was = sn || { closing: L.cash_after, opening: L.cash_before, sent: L.withdraw_amount }, now = periodSummary(branchKey, String(L.period_from).slice(0, 10), String(L.period_to).slice(0, 10));
+    const N = { opening: 'رصيد الافتتاح', sales: 'المبيع النقدي', sent: 'المحوَّل للإدارة', commBox: 'عمولات من الصندوق', expenses: 'المصاريف', other: 'حركات أخرى', reversals: 'التصحيحات', closing: 'رصيد الإقفال' };
+    const diffs = Object.keys(N).filter((k) => was[k] != null && isFinite(Number(was[k])) && Math.abs(r2(Number(was[k])) - r2(now[k])) > 0.009).map((k) => ({ k, t: N[k], was: r2(was[k]), now: r2(now[k]) }));
+    return { no: L.settlement_no || ('GMT-S-' + String(L.id).padStart(5, '0')), at: L.created_at, closing: r2(was.closing), diffs };
+  }
+  function lockHtml(K) {
+    if (!K) return '';
+    const bad = K.diffs.length;
+    return `<div data-stmt-lock="${bad ? 'changed' : 'ok'}" style="border:1.5px solid ${bad ? '#fecaca' : '#bbf7d0'};background:${bad ? '#fef2f2' : '#f0fdf4'};color:${bad ? '#b91c1c' : '#166534'};border-radius:12px;padding:8px 10px;margin-bottom:8px;font-weight:900;line-height:1.8;">🔒 الشهر مقفول من ${esc(String(K.at || '').slice(0, 10))} (${esc(K.no)}) على ${money(K.closing)}${bad
+      ? '<br>⚠️ في شي تغيّر بعد القفل:' + K.diffs.map((d) => `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:800;"><span>${d.t}</span><span dir="ltr">${money(d.was)} → ${money(d.now)}</span></div>`).join('') + '<div style="font-size:11px;font-weight:700;">شوف «سجلّ العمليات» مين عدّل. التصحيح الصحّ بينكتب بتاريخ الشهر الحالي.</div>'
+      : ' · وما تغيّر شي بعد القفل ✓'}</div>`;
   }
   function summaryText(b, P, kind) {
     const title = kind === 'month' ? '🔒 قفل شهر ' + P.from.slice(0, 7) : '🗓️ تقفيل أسبوع ' + P.from + ' ← ' + P.to;
@@ -4698,6 +4714,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
           <div style="font-size:15px;font-weight:900;">📜 ${esc(title)}</div>
           <select data-stmt-mon style="max-width:55%;border:1.5px solid #e5e7eb;border-radius:9px;padding:5px 8px;font:inherit;font-weight:900;"><optgroup label="أسبوع التحاسب (خميس ← أربعاء)">${weeks.map(optOf).join('')}</optgroup><optgroup label="الشهر">${mons.map(optOf).join('')}</optgroup></select>
         </div>
+        ${!self && opt.locks ? (() => { try { return lockHtml(lockState(opt.locks, R.branchKey, ym)); } catch (_) { return ''; } })() : ''}
         <div data-stmt-eq style="border:1.5px solid #e5e7eb;border-radius:14px;padding:10px;background:#fff;">
           <div style="display:flex;justify-content:space-between;color:#475569;font-weight:900;padding:2px 4px;"><span>📦 رصيد افتتاح الصندوق <small>(مدوّر من ${ym.startsWith('W:') ? 'الأسبوع' : 'الشهر'} الماضي)</small></span><b dir="ltr">${money(M.open)}</b></div>
           ${order.map(catLine).join('') || '<div style="text-align:center;color:#94a3b8;padding:8px;">ما في حركات بهالشهر</div>'}
@@ -4768,6 +4785,8 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     if (!opt.self && R.branchKey && typeof window.sb === 'function') {
       window.sb('GET', '/rest/v1/gmt_statement_signs?branch_key=eq.' + encodeURIComponent(R.branchKey) + (R.cashier ? '&cashier_name=eq.' + encodeURIComponent(R.cashier) : '') + '&order=signed_at.desc&limit=30')
         .then((rows) => { opt.signs = Array.isArray(rows) ? rows : []; if (host.isConnected) paint(); }).catch(() => {});
+      if (!R.cashier) window.sb('GET', '/rest/v1/gmt_settlements?branch_key=eq.' + encodeURIComponent(R.branchKey) + '&kind=eq.month_close&select=*&order=created_at.desc&limit=60')
+        .then((rows) => { if (Array.isArray(rows) && rows.length) { opt.locks = rows; if (host.isConnected) paint(); } }).catch(() => {});
     }
   }
   function statementPrint() {
@@ -4786,7 +4805,42 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     const host = document.querySelector('#st-dlg [data-stmt-host]') || document.querySelector('[data-stmt-host]');
     statementMount(host, R, 'كشف حساب ' + (b.display_name || S.branchKey) + (S.cashier ? ' · ' + S.cashier : ' · كلّ الموظّفين'), {}, () => { (function (old) { if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); } })(document.getElementById('st-dlg'));  render(); });
   }
-  window.GMTSettlements = { open, statement, statementRows, statementCore, statementMonth, weekOf, statementHtml, statementMount, statementPrint, monthName, doSettle, doWithdraw, paySingle, compute, stampPay, rejectSent, sentRows, reverseMove, closePeriod, periodSummary, loadLocks };
+  /* ══ (ADMIN-F07 · المالك seq 2325 «ما بعرف شو إلي وشو إله وشو عليه … سجلّ متل اللي داخل نقطة البيع») ══
+     نظرة عامة بإدارة النقاط: لكلّ فرع «عليه إلك · إله عندك · الصافي» + آخر الحركات + «📜 كشف الحساب» — كلّه من statementRows (نفس «كشفي») بلا حسبة تانية. */
+  function acctOf(key) {
+    const R = statementRows(key, ''), over = Math.max(0, r2(-R.box)), comm = Math.max(0, R.owed), back = Math.max(0, r2(-R.owed));
+    return { R, over, comm, back, his: r2(comm + over), mine: r2(Math.max(0, R.box) + back), net: R.net };
+  }
+  function acctSection(keys, active) {
+    const one = !!active && active !== 'all', brs = window.branches || [];
+    const list = (one ? [active] : (keys || [])).map((k) => ({ k, b: brs.find((x) => x.key_name === k) || {}, A: acctOf(k) })).filter((x) => one || x.A.R.B.length || x.A.R.C.length);
+    if (!list.length) return '';
+    const cell = (lbl, v, c, sub) => `<div style="flex:1;min-width:0;text-align:center;background:#f8fafc;border-radius:12px;padding:9px 6px;"><div style="font-size:11.5px;font-weight:800;color:#475569;">${lbl}</div><div style="font-size:17px;font-weight:900;color:${v > 0.005 ? c : '#64748b'};" dir="ltr">${money(v)}</div><div style="font-size:10.5px;color:#64748b;font-weight:700;">${sub}</div></div>`;
+    const card = (x) => {
+      const A = x.A, R = A.R, n = A.net, tone = n > 0.005 ? ['#fffbeb', '#b45309', 'لازم يحوّلك ' + money(n)] : n < -0.005 ? ['#f5f3ff', '#6d28d9', 'إله عندك ' + money(-n)] : ['#f0fdf4', '#15803d', 'خالصين'];
+      const hisSub = A.over > 0.005 ? (A.comm > 0.005 ? 'عمولة ' + money(A.comm) + ' + حوّل زيادة ' + money(A.over) : 'حوّل زيادة عن الصندوق') : A.comm > 0.005 ? 'عمولة ما انقبضت' : 'ما في عمولة باقية';
+      const mv = R.B.filter((m) => m.cat !== 'fix').map((m) => ({ at: m.at, t: m.t, v: m.eff })).concat(R.C.filter((m) => m.plus || /جيب/.test(m.t)).map((m) => (m.plus ? { at: m.at, t: '💜 ' + m.t + ' (إله)', v: m.plus, c: 1 } : { at: m.at, t: '💜 عمولة ' + m.t.replace('👤 ', ''), v: -m.minus, c: 1 }))).sort((p, q) => q.at.localeCompare(p.at)).slice(0, one ? 6 : 2);
+      return `<div data-acct="${esc(x.k)}" style="background:#fff;border:1.5px solid #e5e7eb;border-radius:16px;padding:12px;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px;"><b style="flex:1;font-size:15px;">${x.b.icon || '🏪'} ${esc(x.b.display_name || x.k)}</b><span data-acct-net style="background:${tone[0]};color:${tone[1]};border-radius:999px;padding:5px 12px;font-size:13px;font-weight:900;">${tone[2]}</span></div>
+        <div style="display:flex;gap:8px;">${cell('عليه إلك', A.mine, '#b45309', A.back > 0.005 ? 'صندوق + عمولة مرتجعة' : 'بالصندوق، لسّا ما حوّله')}${cell('إله عندك', A.his, '#6d28d9', hisSub)}</div>
+        ${mv.length ? `<div style="margin-top:9px;font-size:12px;font-weight:700;">${mv.map((m) => `<div style="display:flex;gap:8px;padding:5px 2px;border-top:1px solid #f1f5f9;"><span dir="ltr" style="color:#64748b;white-space:nowrap;">${esc(String(m.at).slice(8, 10) + '/' + String(m.at).slice(5, 7))}</span><span style="flex:1;min-width:0;overflow-wrap:anywhere;">${esc(m.t)}</span><b dir="ltr" style="color:${m.c ? '#6d28d9' : m.v < 0 ? '#c2410c' : '#047857'};white-space:nowrap;">${m.v > 0 ? '+' : ''}${m.v.toFixed(2)}</b></div>`).join('')}</div>` : ''}
+        <button type="button" data-acct-open="${esc(x.k)}" style="width:100%;margin-top:9px;background:#0f172a;color:#fff;border:0;border-radius:12px;padding:11px;font:inherit;font-size:13.5px;font-weight:900;cursor:pointer;">📜 كشف الحساب الكامل</button>
+      </div>`;
+    };
+    return `<div id="ov-acct"><div class="sec-head"><div class="sec-title">🧮 الحساب بينك وبين ${one ? 'الفرع' : 'الفروع'}</div></div>${list.map(card).join('')}</div>`;
+  }
+  /* الكشف بنافذته لحاله (بلا لوحة التسويات تحته) */
+  function openStatement(key) {
+    const b = (window.branches || []).find((x) => x.key_name === key) || {}, old = document.getElementById('gmt-acct-stmt'); if (old && old._gmtClose) old._gmtClose();
+    const M = GMTModal.open({ bare: true, id: 'gmt-acct-stmt' }), w = M.el;
+    w.id = 'gmt-acct-stmt'; w.setAttribute('data-gmt-modal', ''); w._gmtClose = () => M.close();
+    M.body.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:640px;width:100%;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.25)"></div>';
+    statementMount(M.body.firstChild, statementRows(key, ''), 'كشف حساب ' + (b.display_name || key), {}, () => M.close());
+  }
+  document.addEventListener('keydown', (e) => { const x = (e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-acct-open][role="button"]') && e.target; if (x) { e.preventDefault(); x.click(); } });
+  document.addEventListener('click', (e) => { const x = e.target.closest && e.target.closest('[data-acct-open]'); if (!x) return; const k = x.getAttribute('data-acct-open');
+    if (k && k !== 'all') return openStatement(k); const s = document.getElementById('ov-acct'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  window.GMTSettlements = { open, statement, statementRows, acctOf, acctSection, openStatement, lockState, statementCore, statementMonth, weekOf, statementHtml, statementMount, statementPrint, monthName, doSettle, doWithdraw, paySingle, compute, stampPay, rejectSent, sentRows, reverseMove, closePeriod, periodSummary, loadLocks };
 
   /* ══ زر عائم بالأدمن ══ */
   function mount() {

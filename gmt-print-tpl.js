@@ -156,7 +156,8 @@
           var sc = Math.min(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * sc, dh = im.naturalHeight * sc;
           if (im.naturalWidth < w * 0.6) rep.warnings.push('«' + label + '»: دقّة الصورة منخفضة (' + im.naturalWidth + ' نقطة لعرض ' + Math.round(w) + ')');
           g.imageSmoothingEnabled = true; g.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
-          if (el.mono !== false) { var id = g.getImageData(Math.max(0, Math.floor(x)), Math.max(0, Math.floor(y)), Math.ceil(w), Math.ceil(h)); for (var i = 0; i < id.data.length; i += 4) { var lum = .299 * id.data[i] + .587 * id.data[i + 1] + .114 * id.data[i + 2], a = id.data[i + 3]; var b = (a < 100 || lum > 150) ? 255 : 0; id.data[i] = id.data[i + 1] = id.data[i + 2] = b; id.data[i + 3] = 255; } g.putImageData(id, Math.max(0, Math.floor(x)), Math.max(0, Math.floor(y))); }
+          if (el.mono === 'photo') photo(g, Math.round(x + (w - dw) / 2), Math.round(y + (h - dh) / 2), Math.round(dw), Math.round(dh), num(el.light, 0));
+          else if (el.mono !== false) { var id = g.getImageData(Math.max(0, Math.floor(x)), Math.max(0, Math.floor(y)), Math.ceil(w), Math.ceil(h)); for (var i = 0; i < id.data.length; i += 4) { var lum = .299 * id.data[i] + .587 * id.data[i + 1] + .114 * id.data[i + 2], a = id.data[i + 3]; var b = (a < 100 || lum > 150) ? 255 : 0; id.data[i] = id.data[i + 1] = id.data[i + 2] = b; id.data[i + 3] = 255; } g.putImageData(id, Math.max(0, Math.floor(x)), Math.max(0, Math.floor(y))); }
         }
       } else if (el.type === 'icon') {
         drawIcon(g, el.icon || 'box', x, y, w, h, num(el.stroke, .25) * d, el.inv ? '#fff' : '#000');
@@ -186,6 +187,14 @@
   function toPrint(cv, tpl, d, media) {
     if (!tpl.turn) return cv; d = d || 8; var o = doc.createElement('canvas'); o.width = Math.floor(printSize(tpl, media).w * d / 8 + .01) * 8; o.height = cv.width; var g = o.getContext('2d');
     g.fillStyle = '#fff'; g.fillRect(0, 0, o.width, o.height); g.imageSmoothingEnabled = false; g.translate(Math.round((o.width - cv.height) / 2) + cv.height, 0); g.rotate(Math.PI / 2); g.drawImage(cv, 0, 0); return o;
+  }
+  /* (PRT-F35 · PROMPT 5-1) صورة منتج بتدرّجاتها على طابعة أبيض/أسود (Floyd–Steinberg). اختياري — الشعارات بتضلّ حدّيّة نضيفة. light: −٥٠ أغمق … +٥٠ أفتح */
+  function photo(g, x, y, w, h, light) {
+    x = Math.max(0, x); y = Math.max(0, y); w = Math.min(w, g.canvas.width - x); h = Math.min(h, g.canvas.height - y); if (w < 1 || h < 1) return;
+    var id = g.getImageData(x, y, w, h), D = id.data, L = new Float32Array(w * h), k = Math.max(-50, Math.min(50, light)) * 2.55, i;
+    for (i = 0; i < L.length; i++) { var a = D[i * 4 + 3] / 255; L[i] = (.299 * D[i * 4] + .587 * D[i * 4 + 1] + .114 * D[i * 4 + 2]) * a + 255 * (1 - a); if (L[i] < 250) L[i] += k; }
+    for (var py = 0; py < h; py++) for (var px = 0; px < w; px++) { i = py * w + px; var v = L[i] < 128 ? 0 : 255, er = L[i] - v; if (px + 1 < w) L[i + 1] += er * 7 / 16; if (py + 1 < h) { if (px) L[i + w - 1] += er * 3 / 16; L[i + w] += er * 5 / 16; if (px + 1 < w) L[i + w + 1] += er / 16; } D[i * 4] = D[i * 4 + 1] = D[i * 4 + 2] = v; D[i * 4 + 3] = 255; }
+    g.putImageData(id, x, y);
   }
   async function renderTemplate(tpl, data, o) {
     o = o || {}; await cairo(); var d = o.dpm || 8, W = Math.round(tpl.w * d / 8) * 8, H = Math.round(tpl.h * d), rep = { warnings: [], errors: [], missing: [] };
@@ -335,7 +344,7 @@
   function addImage(name, dataUrl) { load(); if (dataUrl.length > 95000) throw new Error('الصورة كبيرة — صغّرها (≤ ٧٠ كيلوبايت)'); if (S.imgs.length >= 20) throw new Error('مكتبة الصور ممتلئة (٢٠)'); var im = { id: uid('img'), name: name, src: dataUrl }; S.imgs.push(im); save(); return im; }
   function images() { return load().imgs; }
 
-  global.GMTTpl = { VARS: VARS, LOGOS: LOGOS, KINDS: KINDS, FORMATS: FORMATS, SYS: SYS, E: E, uid: uid, sampleData: sampleData, fill: fill, renderTemplate: renderTemplate, printSize: printSize, toPrint: toPrint, printKind: printKind, checkAgainstMedia: checkAgainstMedia, resizeTemplate: resizeTemplate,
+  global.GMTTpl = { qr: async function (t) { return (await zxing()) ? qrMatrix(t) : null; }, VARS: VARS, LOGOS: LOGOS, KINDS: KINDS, FORMATS: FORMATS, SYS: SYS, E: E, uid: uid, sampleData: sampleData, fill: fill, renderTemplate: renderTemplate, printSize: printSize, toPrint: toPrint, printKind: printKind, checkAgainstMedia: checkAgainstMedia, resizeTemplate: resizeTemplate,
     list: list, get: get, newTpl: newTpl, save: saveTpl, duplicate: duplicate, remove: remove, setDefault: setDefault, defaultFor: defaultFor, restore: restore, exportTpl: exportTpl, importTpl: importTpl,
     saveDraft: saveDraft, getDraft: getDraft, clearDraft: clearDraft, addImage: addImage, images: images, sync: sync, pull: pull, validBarcode: validBarcode, setBase: function (b) { BASE = b || ''; }, clone: clone };
   load(); try { pull(); } catch (_) {}

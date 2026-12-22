@@ -6,7 +6,7 @@ const A = [{ grp: 'كرتونة 1', name: '700D', barcode: '6290000000011', qty:
 (async () => {
   const { chromium } = require('playwright'); const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 390, height: 844 } }); const errs = []; pg.on('pageerror', e => errs.push(e.message));
   const boot = async () => { await pg.goto(H.BASE + 'robots.txt').catch(() => {}); await pg.setContent('<html><body></body></html>'); for (const f of ['lib/JsBarcode.all.min.js', 'gmt-modal.js', 'gmt-ask.js', 'gmt-print.js', 'gmt-print-ui.js', 'gmt-phomemo.js']) await pg.addScriptTag({ url: H.BASE + f + '?t=' + Date.now() }); await pg.evaluate(STUB); };
-  await boot(); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('gmt_phomemo_v1', JSON.stringify({ w: 40, h: 30, dens: 10, name: true, code: true })); });
+  await boot(); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('gmt_phomemo_v1', JSON.stringify({ w: 40, h: 30, dens: 10, sep: false, name: true, code: true })); });
   const openPm = async (I, o) => { await pg.evaluate(([I, o]) => { GMTPhomemo.open(I, Object.assign({ base: location.origin + '/' }, o || {})); }, [I, o]); await pg.waitForTimeout(400); };
   const ask = async (v) => { await pg.waitForSelector('.gmtask-ov.in .gmtask-in'); await pg.fill('.gmtask-ov.in .gmtask-in', v); await pg.keyboard.press('Enter'); await pg.waitForTimeout(350); };
   const pick = async (t) => { await pg.waitForSelector('.gmtask-ov.in'); await pg.click('.gmtask-ov.in button:has-text("' + t + '")'); await pg.waitForTimeout(350); };

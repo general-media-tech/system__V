@@ -343,7 +343,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 
 /* ── P68 (٢٢ ك١ · t_all_buttons): كلّ عنصر بـpages ببطاقات «شو الجديد» = اسم صفحة واحدة موجودة (بلا فاصلة) — كان ٢٢ بطاقة بـ'a.html,b.html' كعنصر واحد ⇒ رابط مكسور */
 { const wn = fs.readFileSync(path.join(ROOT, 'gmt-whatsnew.js'), 'utf8'); const bad = [];
-  for (const m of wn.matchAll(/pages:\s*\[([^\]]*)\]/g)) for (const x of m[1].matchAll(/'([^']*)'|"([^"]*)"/g)) { const v = x[1] || x[2] || '';
+  for (const m of wn.matchAll(/pages:\s*\[([^\]]*)\]/g)) for (const x of m[1].matchAll(/'([^']*)'|"([^"]*)"/g)) { const v = (x[1] || x[2] || '').replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));   /* «\u0627…» = نفس الاسم بالعربي (بطاقة b370) */
     if (/,/.test(v) || !/\.html$/.test(v) || !fs.existsSync(path.join(ROOT, v))) bad.push(v.slice(0, 40)); }
   ok(bad.length === 0, 'P68: عناصر pages ببطاقات «شو الجديد» لازم صفحة واحدة موجودة: ' + bad.slice(0, 3).join(' · ')); }
 
@@ -356,5 +356,10 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 { const cp = require('child_process'); const bad = cp.execSync('git -c core.quotepath=off ls-files "*.html" "*.js"', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(f => f && !/^(tests|docs|tools|lib)\//.test(f) && fs.existsSync(path.join(ROOT, f)))
     .filter(f => /\son[a-z]+=\\?["'][^"'\n]*_gmtM_\w+\./.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
   ok(bad.length === 0, 'P70: onclick بينادي متغيّر نافذة محلّي (زرّ ميّت): ' + bad.join(' · ')); }
+
+/* ── P71 (٢٢ ك١ · SH-F24): «if (!ov.parentNode)» معلّق بآخر السطر (انحذف appendChild وضلّ شرطه) ⇒ السطر اللي بعده ما بيتنفّذ أبداً — هيك ماتوا «✅ استلمت» و«✗ ما وصل» ── */
+{ const cp = require('child_process'); const bad = cp.execSync('git -c core.quotepath=off ls-files "*.html" "*.js"', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(f => f && !/^(tests|docs|tools|lib)\//.test(f) && fs.existsSync(path.join(ROOT, f)))
+    .filter(f => /if ?\(!?\w+\.(parentNode|isConnected)\) *\n/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+  ok(bad.length === 0, 'P71: شرط parentNode معلّق بآخر السطر (بيبلع السطر اللي بعده): ' + bad.join(' · ')); }
 
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

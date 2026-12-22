@@ -118,6 +118,9 @@ def main():
     if a.dry_run: print('✅ dry-run نظيف — جاهز للنشر الفعلي'); return
     sh('git', 'ls-files', '-m', 'tests/harness/wnt_*', check=False)
     for f in [x for x in sh('git', '-c', 'core.quotepath=off', 'ls-files', '-m').stdout.split('\n') if 'wnt_' in x]: sh('git', 'checkout', '--', f, check=False)
+    # (SH-D03) قياس تغطية الأزرار بيتجدّد مع كلّ نشر — بطاقة «صحّة النظام» بالتقرير الأسبوعي بتقراه (فشله ما بيوقف النشر)
+    try: subprocess.run(['python3', 'tools/btn_coverage.py', '--json', 'data/btn_coverage.json'], cwd=ROOT, capture_output=True, timeout=60)
+    except Exception as e: print('   ⚠ قياس الأزرار ما انعمل:', e)
     sh('git', 'add', '-A'); sh('git', 'commit', '-q', '-m', 'b%d: %s%s' % (build, a.title, TRAILER))
     sh('git', 'fetch', '-q', 'origin', a.live); sh('git', 'fetch', '-q', 'origin', PEER, check=False)
     r = sh('git', 'merge', '-q', '--no-edit', 'origin/' + a.live, check=False)

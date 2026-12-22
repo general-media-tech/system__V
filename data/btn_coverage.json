@@ -1,14 +1,14 @@
 {
  "summary": {
-  "buttons": 1325,
-  "covered": 499,
-  "uncovered": 826,
-  "pct": 37.7
+  "buttons": 1385,
+  "covered": 537,
+  "uncovered": 848,
+  "pct": 38.8
  },
  "pages": {
   "admin_pos.html": {
-   "buttons": 143,
-   "covered": 49
+   "buttons": 145,
+   "covered": 53
   },
   "admin_site.html": {
    "buttons": 25,
@@ -35,8 +35,8 @@
    "covered": 4
   },
   "central_inspector.html": {
-   "buttons": 6,
-   "covered": 2
+   "buttons": 11,
+   "covered": 4
   },
   "checks.html": {
    "buttons": 8,
@@ -71,11 +71,11 @@
    "covered": 21
   },
   "inventory.html": {
-   "buttons": 251,
-   "covered": 103
+   "buttons": 255,
+   "covered": 107
   },
   "labels.html": {
-   "buttons": 5,
+   "buttons": 7,
    "covered": 2
   },
   "morning.html": {
@@ -83,8 +83,8 @@
    "covered": 3
   },
   "orders.html": {
-   "buttons": 164,
-   "covered": 52
+   "buttons": 186,
+   "covered": 65
   },
   "passwords.html": {
    "buttons": 6,
@@ -95,16 +95,16 @@
    "covered": 0
   },
   "pos.html": {
-   "buttons": 171,
-   "covered": 66
+   "buttons": 178,
+   "covered": 69
   },
   "preview_ui2.html": {
    "buttons": 4,
    "covered": 1
   },
   "purchase.html": {
-   "buttons": 86,
-   "covered": 27
+   "buttons": 96,
+   "covered": 31
   },
   "quote.html": {
    "buttons": 23,
@@ -112,11 +112,11 @@
   },
   "sales_log.html": {
    "buttons": 7,
-   "covered": 2
+   "covered": 3
   },
   "scanner.html": {
    "buttons": 14,
-   "covered": 7
+   "covered": 8
   },
   "system_tools.html": {
    "buttons": 14,
@@ -135,8 +135,8 @@
    "covered": 2
   },
   "أداة_التسويات.html": {
-   "buttons": 7,
-   "covered": 5
+   "buttons": 9,
+   "covered": 6
   },
   "أدمن_التوظيف.html": {
    "buttons": 6,
@@ -175,8 +175,8 @@
    "covered": 0
   },
   "ردود_سريعة.html": {
-   "buttons": 5,
-   "covered": 3
+   "buttons": 7,
+   "covered": 4
   },
   "زبائن_المتجر.html": {
    "buttons": 12,
@@ -204,15 +204,15 @@
   },
   "ما_يجب_شراؤه.html": {
    "buttons": 16,
-   "covered": 10
+   "covered": 11
   },
   "مراجعة_الأسعار_والمشتريات.html": {
    "buttons": 6,
    "covered": 2
   },
   "مركز_الإشعارات.html": {
-   "buttons": 14,
-   "covered": 9
+   "buttons": 18,
+   "covered": 12
   },
   "مركز_القيادة.html": {
    "buttons": 24,

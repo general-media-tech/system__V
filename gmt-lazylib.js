@@ -55,6 +55,7 @@
     docscan: { src: 'gmt-docscan.js', probe: function () { return !!global.GMTDocScan; }, label: 'الماسح الضوئي' },
     receipt: { src: 'gmt-receipt.js', probe: function () { return !!global.GMTReceipt; }, label: 'قارئ رقم الإيصال' },
     /* (SH-D13b) نوافذ الجرد النادرة — تُحمَّل عند أوّل فتح */
+    posscantools: { src: 'pos-scantools.js', probe: function () { return !!global.GMTPosScanTools; }, label: 'نوافذ المسح والمرتجع بنقطة البيع' },
     invbulkimg: { src: 'inv-bulkimg.js', probe: function () { return !!global.GMTInvBulkImg; }, label: 'رفع صور عدّة منتجات' },
     invaddcol: { src: 'inv-addcol.js', probe: function () { return !!global.GMTInvAddCol; }, label: 'إضافة/تعديل عمود' },
     invcombinedlabel: { src: 'inv-combinedlabel.js', probe: function () { return !!global.GMTInvCombinedLabel; }, label: 'الملصق المدمج' }
@@ -86,7 +87,8 @@
       s.async = false;                 /* ترتيبٌ محفوظ إن طُلبت أكثر من واحدة */
       s.dataset.lazylib = src;
       s.addEventListener('load', function () { s.dataset.loaded = '1'; resolve(); });
-      s.addEventListener('error', function () { reject(new Error('فشل تحميل ' + src)); });
+      /* (SH-D13 · 22 ك1) الوسم الفاشل لازم ينشال: كان يضلّ بالصفحة ⇒ المحاولة التانية تفكّره «محمَّل» وتوقع لحد تحديث الصفحة (إكسل · PDF · الماسح) */
+      s.addEventListener('error', function () { s.remove(); reject(new Error('فشل تحميل ' + src)); });
       document.head.appendChild(s);
     });
   }
@@ -100,6 +102,8 @@
   }
 
   global.GMTLazyLib = {
+    /* (SH-D13) يجيب ملفّ الأداة للكاش بهدوء بلا ما يشغّله — حتى تفتح النافذة لو انقطع النت بعدين */
+    warm: function (name) { try { var l = REG[name]; if (l && !l.probe() && navigator.onLine !== false) fetch(l.src + V).catch(function () {}); } catch (_) {} },
     /* أسماء المكتبات المُدارة — يقرؤها ملفّ الفحص */
     names: Object.keys(REG),
 
