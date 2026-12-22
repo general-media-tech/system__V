@@ -173,7 +173,8 @@
   sel.onchange = function () { try { localStorage.setItem('gmt_labels_layout', sel.value); } catch (e) {} draw(); }; grp.onchange = draw;
   /* (TASK-A0586 · المالك seq A1023) الملصقات نفسها مباشرةً على الطابعة الحراريّة (كلّ منتج بعدد نسخه) */
   document.getElementById('pm').onclick = function () {
-    var agg = {}, order = []; L.forEach(function (x) { var k = x.barcode + '|' + x.name; if (!agg[k]) { agg[k] = { name: x.name, barcode: x.barcode, qty: 0 }; order.push(k); } agg[k].qty++; });
+    /* (PRT-F20 · seq 2209) كرتونة كرتونة: الباركودات بتنحمل مع رقم كرتونتها (grp) ⇒ نافذة Phomemo بتطبع «كلّ كرتونة بفاصل/كرتونة كرتونة/الكلّ» */
+    var agg = {}, order = []; L.forEach(function (x) { var g = x.group == null ? '' : String(x.group), k = g + '|' + x.barcode + '|' + x.name; if (!agg[k]) { agg[k] = { name: x.name, barcode: x.barcode, qty: 0 }; if (g) agg[k].grp = g; order.push(k); } agg[k].qty++; });
     var go = function () { window.GMTPhomemo.open(order.map(function (k) { return agg[k]; }), { base: '${base}' }); };
     if (window.GMTPhomemo && window.GMTModal) return go();
     /* (PRT-F07 · عطل قديم) نافذة الورقة منفصلة ⇒ GMTModal غير محمَّل فيها (منذ ترحيل SH-D04j) فكان الزرّ يفشل بصمت */

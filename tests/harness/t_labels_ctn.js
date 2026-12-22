@@ -20,6 +20,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.evaluate(() => printBarcodes()); await sleep(300);
   const html = (await pg.evaluate(() => window.__html))[0] || '';
   const v = await ctx.newPage(); await v.setContent(html, { waitUntil: 'load' }); await v.waitForTimeout(800);
+  // (PRT-F20 · seq 2209) زرّ الطابعة الحرارية بالورقة بيرسل الباركودات مع رقم كرتونتها (grp)
+  const pm = await v.evaluate(async () => { window.__pm = null; window.GMTPhomemo = { open: (it) => { window.__pm = it; } }; window.GMTModal = {}; const b = document.getElementById('pm'); if (!b) return 'nobtn'; b.click(); await new Promise(r => setTimeout(r, 300)); return window.__pm; });
+  ok(Array.isArray(pm) && pm.length === 3 && pm.map(x => x.grp).join('|') === 'كرتونة 1/3|كرتونة 2/3|كرتونة 3/3' && pm.map(x => x.qty).join() === '25,20,30', 'الطباعة الحرارية بتستلم ٣ كراتين بـ grp وكمّياتها: ' + JSON.stringify(pm));
   const r1 = await v.evaluate(() => ({ heads: [...document.querySelectorAll('.gh')].map(x => x.textContent), labels: document.querySelectorAll('.lb').length, svg: document.querySelectorAll('.bc svg rect, .bc svg path').length > 0, cnt: document.getElementById('cnt').textContent, pages: document.querySelectorAll('.page').length, grpShown: !document.getElementById('grp').hidden,
     order: [...document.querySelectorAll('.gh, .lb')].map(x => x.classList.contains('gh') ? 'H' : x.querySelector('.nm').textContent).filter((x, i, a) => x === 'H' || a[i - 1] !== x) }));
   ok(r1.heads.length === 3 && /كرتونة 1\/3\s*25 ملصق/.test(r1.heads[0]) && /كرتونة 2\/3\s*20 ملصق/.test(r1.heads[1]) && /كرتونة 3\/3\s*30 ملصق/.test(r1.heads[2]), 'رؤوس الكراتين بالترتيب وعدد ملصقات كلّ كرتونة: ' + r1.heads.join(' | '));
