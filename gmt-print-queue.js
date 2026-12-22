@@ -34,13 +34,13 @@
   function who() { try { var s = JSON.parse(global.localStorage.getItem('gmt_session') || 'null') || {}; return { by: s.display_name || s.username || global.localStorage.getItem('gmt_operator_name') || '', br: s.branch_name || s.branch_key || '' }; } catch (_) { return { by: '', br: '' }; } }
   function hash(t) { var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return Math.abs(h).toString(36); }
   function flat(items) { var o = []; (items || []).forEach(function (it) { for (var k = 0; k < Math.max(0, Math.round(Number(it.qty) || 0)); k++) o.push(it); }); return o; }
-  function sigOf(spec) { return hash((spec.kind || '') + '|' + (spec.items || []).map(function (i) { return [i.grp == null ? '' : i.grp, i.barcode, i.qty].join(':'); }).join(';') + '|' + (spec.cfg ? spec.cfg.w + 'x' + spec.cfg.h : '')); }
+  function sigOf(spec) { return hash((spec.kind || '') + '|' + (spec.items || []).map(function (i) { return [i.grp == null ? '' : i.grp, i.barcode, i.qty].concat(i.data ? [JSON.stringify(i.data)] : []).join(':'); }).join(';') + '|' + (spec.cfg ? spec.cfg.w + 'x' + spec.cfg.h + (spec.cfg.tpl ? '#' + spec.cfg.tpl + 'v' + spec.cfg.tplV : '') : '')); }
 
   /* ── الإنشاء ── */
   function add(spec) {
-    spec = spec || {}; var A = P.active(), w = who(), items = (spec.items || []).map(function (i) { return { grp: i.grp, name: i.name || '', barcode: String(i.barcode || '').trim(), qty: Math.max(0, Math.round(Number(i.qty) || 0)) }; }).filter(function (i) { return i.qty > 0 && i.barcode; });
+    spec = spec || {}; var A = P.active(), w = who(), items = (spec.items || []).map(function (i) { return { grp: i.grp, data: i.data || undefined, name: i.name || '', barcode: String(i.barcode || '').trim(), qty: Math.max(0, Math.round(Number(i.qty) || 0)) }; }).filter(function (i) { return i.qty > 0 && i.barcode; });
     var j = { id: spec.id || ('pj_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), kind: spec.kind || 'label', title: spec.title || titleOf(items), ref: spec.ref || '', by: w.by, br: w.br, at: now(), st: 'queued', sig: sigOf({ kind: spec.kind || 'label', items: items, cfg: spec.cfg }),
-      items: items, cfg: spec.cfg ? { w: spec.cfg.w, h: spec.cfg.h, dens: spec.cfg.dens, speed: spec.cfg.speed, name: spec.cfg.name, code: spec.cfg.code, strip: !!spec.cfg.strip, gapMm: spec.cfg.gapMm, maxMm: spec.cfg.maxMm, paper: spec.cfg.paper, offX: spec.cfg.offX, offY: spec.cfg.offY } : null,
+      items: items, cfg: spec.cfg ? { w: spec.cfg.w, h: spec.cfg.h, dens: spec.cfg.dens, speed: spec.cfg.speed, name: spec.cfg.name, code: spec.cfg.code, strip: !!spec.cfg.strip, gapMm: spec.cfg.gapMm, maxMm: spec.cfg.maxMm, paper: spec.cfg.paper, offX: spec.cfg.offX, offY: spec.cfg.offY, tpl: spec.cfg.tpl || '', tplV: spec.cfg.tplV || 0, tplN: spec.cfg.tplN || '' } : null,
       total: flat(items).length, sent: 0, tries: 0, err: '', pid: A.printer && A.printer.id || '', pn: A.printer && A.printer.name || '', mid: A.media && A.media.id || '', mn: A.media ? A.media.w + '×' + A.media.h : '', reprintOf: spec.reprintOf || '' };
     if (!j.total) throw new Error('لا ملصقات للطباعة');
     var L = all(); if (L.some(function (x) { return x.id === j.id; })) return get(j.id);   /* نفس المعرّف ⇒ نفس المهمّة، لا نسخة ثانية */
@@ -77,7 +77,7 @@
     if (st !== 'paused') audit(j);
   }
   function audit(j) {
-    try { if (global.GMTAudit && global.GMTAudit.log) global.GMTAudit.log({ action: j.reprintOf ? 'print_reprint' : 'print_job', entity: 'print', entityId: j.id, entityName: j.title, field: j.kind, newValue: j.sent + '/' + j.total + ' · ' + ST[j.st], reason: (j.pn || '') + ' · ' + (j.mn || '') + (j.err ? ' · ' + String(j.err).slice(0, 120) : ''), sovereign: false }); } catch (_) {}
+    try { if (global.GMTAudit && global.GMTAudit.log) global.GMTAudit.log({ action: j.reprintOf ? 'print_reprint' : 'print_job', entity: 'print', entityId: j.id, entityName: j.title, field: j.kind, newValue: j.sent + '/' + j.total + ' · ' + ST[j.st], reason: (j.pn || '') + ' · ' + (j.mn || '') + (j.cfg && j.cfg.tplN ? ' · قالب ' + j.cfg.tplN + ' ن' + j.cfg.tplV : '') + (j.err ? ' · ' + String(j.err).slice(0, 120) : ''), sovereign: false }); } catch (_) {}
   }
   function pause(id) { if (live[id]) { stop[id] = 'pause'; return true; } var j = get(id); if (j && j.st === 'queued') { patch(id, { st: 'paused' }); return true; } return false; }
   function cancel(id) { if (live[id]) { stop[id] = 'cancel'; return true; } var j = get(id); if (j && ['queued', 'paused', 'failed', 'interrupted'].indexOf(j.st) >= 0) { audit(patch(id, { st: 'cancelled', end: now() })); return true; } return false; }
@@ -143,12 +143,13 @@
     var im = g.getImageData(0, 0, t.width, t.height), a = im.data; for (var i = 0; i < a.length; i += 4) { var v = 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2] < 140 ? 0 : 255; a[i] = a[i + 1] = a[i + 2] = v; } g.putImageData(im, 0, 0);
     var hints = new Map(); hints.set(Z.DecodeHintType.TRY_HARDER, true); var txt = '';
     try { var r = new Z.MultiFormatReader(); r.setHints(hints); txt = r.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(t))), hints).getText(); } catch (_) { txt = ''; }
-    return { ok: !!txt && (expect == null || String(txt).trim() === String(expect).trim()), text: txt };
+    return { ok: !!txt && (expect == null || [].concat(expect).some(function (e) { return String(txt).trim() === String(e).trim(); })), text: txt };
   }
   /* يفحص الأصناف المختلفة (حتى ٦٠ صنفاً) ويرجّع يلي ما انقرأ */
   async function checkItems(items, c) {
     var PM = global.GMTPhomemo, seen = {}, bad = [], n = 0; if (!PM) return { checked: 0, bad: [] };
-    for (var i = 0; i < items.length && n < 60; i++) { var it = items[i]; if (!it.barcode || seen[it.barcode]) continue; seen[it.barcode] = 1; n++; var r = PM.render(it, c); if (!r.ok) { bad.push({ name: it.name, barcode: it.barcode, why: r.error }); continue; } var x = await readable(r.canvas, it.barcode); if (!x.ok) bad.push({ name: it.name, barcode: it.barcode, why: 'الباركود طويل على هالمقاس وما انقرأ' }); }
+    for (var i = 0; i < items.length && n < 60; i++) { var it = items[i]; var k = it.barcode + (c.tpl ? '|' + JSON.stringify([it.grp, it.data]) : ''); if (!it.barcode || seen[k]) continue; seen[k] = 1; n++; var r = await PM.renderAny(it, c); if (!r.ok) { bad.push({ name: it.name, barcode: it.barcode, why: r.error }); continue; }
+      if (r.missing && r.missing.length) { bad.push({ name: it.name, barcode: it.barcode, why: 'ناقص: ' + r.missing.join('، ') }); continue; } if (c.tpl && !r.codes.length) continue; var x = await readable(r.canvas, c.tpl ? r.codes : it.barcode); if (!x.ok) bad.push({ name: it.name, barcode: it.barcode, why: 'الباركود طويل على هالمقاس وما انقرأ' }); }
     return { checked: n, bad: bad };
   }
 

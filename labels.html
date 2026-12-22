@@ -254,7 +254,7 @@ function selectAllShown(){ shown().forEach(p => sel[p.id] = sel[p.id]||1); rende
 function clearSel(){ sel = {}; renderTable(); render(); }
 
 /* (TASK-0326 · المالك seq 524) الافتراضي: ورقة A4 كاملة بلا هوامش — ملصق رفيع طويل بالاسم والشريط فقط (gmt-labels.js) */
-function _thinItems(){ return Object.keys(sel).map(id => { const p = products.find(x => String(x.id) === String(id)); return p ? { name: p.name, barcode: p.barcode || '', qty: sel[id] || 1 } : null; }).filter(Boolean); }
+function _thinItems(){ return Object.keys(sel).map(id => { const p = products.find(x => String(x.id) === String(id)); return p ? { name: p.name, barcode: p.barcode || '', qty: sel[id] || 1, data: { price: p.price ? '$' + Number(p.price).toFixed(2) : '', model: p.short || '' } } : null; }).filter(Boolean); }
 /* (PRT-F18 · PRT-F28) الطباعة الحرارية من هالصفحة — تحميل كسول لنفس المحرّك المستعمل بالجرد ونقطة البيع */
 function _lbLoad(list){ return list.reduce((p, f) => p.then(() => f[1]() ? null : new Promise((ok, bad) => { const s = document.createElement('script'); s.src = f[0]; s.onload = ok; s.onerror = () => bad(new Error('تعذّر تحميل ' + f[0].split('?')[0])); document.head.appendChild(s); })), Promise.resolve()); }
 const _LB_PRINT = [['gmt-modal.js?v=20261215b331', () => !!window.GMTModal], ['gmt-print.js?v=20261215b331', () => !!window.GMTPrint], ['gmt-print-ui.js?v=20261215b331', () => !!(window.GMTPrint && GMTPrint.openSettings)], ['gmt-phomemo.js?v=20261215b331', () => !!window.GMTPhomemo]];
