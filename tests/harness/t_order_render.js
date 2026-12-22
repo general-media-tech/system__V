@@ -65,7 +65,7 @@ const ADMIN_NAMED = H.ADMIN_INIT + `try{sessionStorage.setItem('gmt_admin_name',
       const op = window.print; window.print = () => { window.__printCalls++; };
       let dl = null; const oc = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) dl = this.download; else oc.call(this); };
       try { if (navigator.canShare) navigator.canShare = () => false; } catch (_) {}
-      await shareOrderPdf(id);
+      const sh = shareOrderPdf(id); for (let i = 0; i < 60 && !document.querySelector('#sc-go'); i++) await new Promise(r => setTimeout(r, 100)); document.querySelector('#sc-go').click(); await sh;   /* (PRT-F23) اختيار العملة قبل المشاركة */
       HTMLAnchorElement.prototype.click = oc; window.print = op;
       return { dl, prints: window.__printCalls };
     }, o.id);
