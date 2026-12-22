@@ -70,7 +70,7 @@ var _gmtM_SH_D04j_15 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-
     if (typeof document === 'undefined' || !document.body) return;
     hideBar();
     var d = document.createElement('div'); d.setAttribute('role', 'status'); d.setAttribute('data-gmt-undo-bar', '1');
-    d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:100000;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px;background:#111827;color:#fff;border-radius:14px;padding:11px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font:700 13.5px/1.4 Tahoma,sans-serif;direction:rtl';
+    d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:2147483600;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px;background:#111827;color:#fff;border-radius:14px;padding:11px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font:700 13.5px/1.4 Tahoma,sans-serif;direction:rtl';
     var t = document.createElement('span'); t.style.cssText = 'flex:1;min-width:0;overflow-wrap:anywhere'; t.textContent = '✅ ' + label;
     var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-u', '1'); b.style.cssText = 'border:0;background:#fff;color:#111827;border-radius:10px;padding:7px 12px;font:800 13px Tahoma,sans-serif;cursor:pointer;white-space:nowrap';
     var left = sec; b.textContent = '↶ تراجع (' + left + ')';

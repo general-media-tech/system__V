@@ -191,11 +191,18 @@ var _gmtM_SH_D04i_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-s
     }
     async function unlinkBasis(id) {
       var b = BASIS.find(function (y) { return String(y.id) === String(id); }); if (!b) return;
-      if (!(await GMTAsk.confirm('تفكّ ربط «' + (b.product_name || '') + '» عن «' + b.supplier_name + '»؟ (بيضلّ بالسجلّ ملغى)'))) return;
+      var U = g.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null;   /* (SH-F08) فوراً + تراجع: السطر بيضلّ بالقاعدة ملغى، والتراجع بيلغي الإلغاء */
+      if (!U && !(await GMTAsk.confirm('تفكّ ربط «' + (b.product_name || '') + '» عن «' + b.supplier_name + '»؟ (بيضلّ بالسجلّ ملغى)'))) return;
       await req('PATCH', 'gmt_product_basis?id=eq.' + encodeURIComponent(b.id), { voided: true, voided_by: who() || null, voided_at: new Date().toISOString() }, 'return=minimal');
       b.voided = true; BASIS = BASIS.filter(function (y) { return !y.voided; });
       try { g.GMTAudit && GMTAudit.log({ action: 'product_basis_void', entity: 'gmt_product_basis', entityId: b.id, entityName: b.product_name, oldValue: b.supplier_name }); } catch (_) {}
       list();
+      if (U) U.offer('suppliers', { label: 'فُكّ ربط «' + (b.product_name || '') + '» عن «' + b.supplier_name + '»', undo: async function () {
+        await req('PATCH', 'gmt_product_basis?id=eq.' + encodeURIComponent(b.id), { voided: false, voided_by: null, voided_at: null }, 'return=minimal');
+        b.voided = false; if (BASIS.indexOf(b) < 0) BASIS.unshift(b);
+        try { g.GMTAudit && GMTAudit.log({ action: 'product_basis_add', entity: 'gmt_product_basis', entityId: b.id, entityName: b.product_name, oldValue: 'ملغى', newValue: b.supplier_name + ' (تراجع)' }); } catch (_) {}
+        list();
+      } });
     }
     var showNB = false, showPY = false, openPY = '';
     /* (seq B1237 · خطّة PUR-B3) حساب جهات التكاليف: شحن الصين⇐سوريا بيندفع لكيو كارجو مو للمورّد ⇐ لكلّ جهة: المجموع · المدفوع · الباقي · سطورها */
