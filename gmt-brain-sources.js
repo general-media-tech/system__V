@@ -89,7 +89,7 @@
    'باقي بقي ضايل ضل موجود موجوده موجودين متوفر متوفره متوفرين مخزون مخزن مستودع محل محلات جرد فرع فروع الفرع قطعه قطع حبه حبات وحده وحدات نوع انواع موديل منتج منتجات منتجاتنا بضاعه شي اشي ' +
    'طريق عالطريق بالطريق جاي جايي جايه جايين جاييه جايينا جاينا جايتنا ناطرين منتظرين ناطر وصل وصلت وصلو وصلوا واصل واصله وصلنا لسا لسه ما ماوصل لساته مشتريات مشترى شحنات شحنه شحن اشترينا اشتريت شرينا شريت مشتري اوروبا اوروبيه اوروبي ' +
    'سعر سعرو سعره سعرها اسعار بكم بقديش حق حقه حقها ثمن بيطلع كلفه كلفته كلفتها كلفنا تكلفه افريج الافريج افرج افريدج افيريج متوسط وسطي معدل average avg price stock تبعنا تبع تبعت تبعيت تبعون تبعات ' +
-   'بدي بدنا بدك اعرف تعرف تعرفلي تعرفو بتعرف شوف شوفلي اعطيني عطيني قلي قللي قول خبرني فيك فيني ممكن لوسمحت سمحت طلبت سالتك قصدي قصدك بس فقط طيب طب يعني هلق هلا اليوم حاليا الان كلها كلهم كلن كلو كل اجمالي اجمالا بالاجمال مجموع بالمجموع المجموع تماما ' +
+   'بدي بدنا بدك اعرف تعرف تعرفلي تعرفو بتعرف شوف شوفلي اعطيني عطيني قلي قللي قول خبرني فيك فيني ممكن لوسمحت سمحت طلبت سالتك قصدي قصدك بس فقط طيب طب تمام اوكي ok okay يلا ايوا ايوه اي نعم بعدين ثم حاليا يعني هلق هلا اليوم حاليا الان كلها كلهم كلن كلو كل اجمالي اجمالا بالاجمال مجموع بالمجموع المجموع تماما ' +
    'وين وينا وينن باي اي اين كان كانت صار صارت حاله الحاله لحد لازم رح عم بيركب يركب بتركب ركب بيناسب مناسب مناسبه متوافق بالله والله يسلمو شكرا مرحبا اهلا اهلين سلام معلم استاذ please').split(' ').forEach(function (w) { w = norm(w); if (w) STOP[w] = 1; });
   /* فروعنا + مواقع العبور — بتنقرا من جدول الأعمدة وقت الجواب؛ هون بس لنشيلها من اسم المنتج */
   var BRANCH_W = ['حلب', 'درعا', 'حمص', 'سرمدا', 'فاخوري', 'كوراني', 'هاني', 'رييسي', 'رئيسي', 'صين', 'المانيا', 'دمشق', 'شام', 'ادلب', 'اعظميه', 'سبيل'];
@@ -245,7 +245,10 @@
       if (oth.length) { var o1 = rowsOf(oth, cols); return { html: '❌ ما في <b>' + h(KIND_AR[slots.kind] || slots.kind) + '</b> بهالاسم ' + label({ terms: slots.terms, product: slots.product }, h) + ' بقائمتنا.<br>الموجود بنفس الموديل: ' + o1.slice(0, 5).map(function (r) { return h(r.name) + ' (' + r.total + ')'; }).join(' · ') + foot('من الجرد مباشرةً'), rows: [], facts: { product: label(slots, String), found: 0 }, empty: true }; }
     }
     if (!L.length && !(terms.length === 1 && /^\d+$/.test(terms[0]))) {                     /* غلطة حرف («60ss») ⇒ أقرب اسم — ومنقول إنّه تقريبي */
-      try { if (global.GMTSuggest && GMTSuggest.fuzzyProducts) { L = GMTSuggest.fuzzyProducts(all, terms.join(' ')).slice(0, 6).map(function (p) { return { p: p, k: productKind(p) }; }); if (slots.kind) L = L.filter(function (x) { return x.k === slots.kind || x.k == null; }); near = L.length > 0; } } catch (_) {}
+      /* «Avata 2» مو عنا بس «Avata» عنا ⇒ أقرب شي بنفس العيلة، ومنقولها صراحةً */
+      var base = terms.map(function (t) { return t.replace(/^([a-z]{3,})\d{1,2}$/, '$1'); }).filter(function (t) { return !/^\d{1,2}$/.test(t); });
+      if (base.some(function (t) { return /[a-z]{3,}/.test(t) && !/^(?:dji|canon|sony|nikon|godox|sigma|tamron|yongnuo|neewer|smallrig|gopro|insta|combo|lens|pro|max|plus|mark)$/.test(t); }) && base.join(' ') !== terms.join(' ')) { L = pickProducts(all, { terms: base, kind: slots.kind }).filter(function (x) { return slots.kind || MAIN[x.k]; }); near = L.length > 0; }
+      if (!L.length) try { if (global.GMTSuggest && GMTSuggest.fuzzyProducts) { L = GMTSuggest.fuzzyProducts(all, terms.join(' ')).slice(0, 6).map(function (p) { return { p: p, k: productKind(p) }; }); if (slots.kind) L = L.filter(function (x) { return x.k === slots.kind || x.k == null; }); near = L.length > 0; } } catch (_) {}
     }
     var ps = terms.length ? await parcels(c, slots) : null, open = (ps || []).filter(openP).length, arr = (ps || []).length - open;
     if (!L.length) {
