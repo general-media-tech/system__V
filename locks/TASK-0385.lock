@@ -1,7 +1,0 @@
-task: TASK-0385
-session: session_012mdFKkM4fy6ac1SEVVfNqp
-branch: claude/tender-tesla-1x135d
-files: tools/catalog/catalog_audit.js docs/تقرير_اكتمال_الكتالوج.md docs/منتجات_المتجر_الناقصة.md
-claimed_at: 2026-12-22T18:39:08Z
-status: ACTIVE
-release: scripts/gov.sh release TASK-0385
