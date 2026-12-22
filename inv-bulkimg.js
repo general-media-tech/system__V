@@ -176,7 +176,10 @@
     const p = byId(r.pid); if (!p || !r.undo) return;
     note(r, '⏳ عم رجّع اللي كان…');
     try {
-      await patchInv(p, r.undo); audit(p, 'photo_undo', 'توزيع الصور: تراجع', r.url, r.undo.image_url);
+      /* منشيل صورتنا بس من القائمة الحاليّة — مو منرجّع القائمة القديمة كلّها (كانت بتطيّر صورة تانية انحفظت لنفس المنتج بعدها) */
+      const cur = await fresh(p), left = imgsOf(cur).filter(u => u !== r.url), back = { images: left.length || r.undo.images ? left : null, image_url: cur.image_url === r.url ? (left.indexOf(r.undo.image_url) >= 0 ? r.undo.image_url : left[0] || null) : cur.image_url || null };
+      if (cur.image_meta && typeof cur.image_meta === 'object' && !Array.isArray(cur.image_meta)) { back.image_meta = Object.assign({}, cur.image_meta); delete back.image_meta[r.url]; if (!Object.keys(back.image_meta).length && !r.undo.image_meta) back.image_meta = null; }
+      await patchInv(p, back); audit(p, 'photo_undo', 'توزيع الصور: تراجع', r.url, r.undo.image_url);
       if (r.stored && window.GMTSpecs && GMTSpecs.pushToStore) await GMTSpecs.pushToStore(p, { only: (sp, op) => op ? (op.v.image === r.url ? { __opt: { image: null } } : 'same') : (Array.isArray(sp.images) && sp.images.indexOf(r.url) !== -1 ? { images: sp.images.filter(u => u !== r.url) } : 'same') });
       r.undo = null; r.st = 'ready'; note(r, '↩️ رجع متل ما كان'); try { renderAll(); } catch (_) {}
     } catch (e) { note(r, 'تعذّر التراجع: ' + errTxt(e), 1); }

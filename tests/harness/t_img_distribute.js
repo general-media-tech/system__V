@@ -54,6 +54,13 @@ const store = () => H.call('/rest/v1/gmt_store?id=eq.1&select=*', undefined, 'GE
     /* ⑤ تراجع */
     await clickIn(0, '[data-ib-a=undo]'); await until(() => !GMTInvBulkImg.rows[0].undo);
     const u0 = await row(id(0)), us = (await store()).products[0]; ok(u0.image_url === OLD && u0.images.length === 1 && us.images.length === 2, 'التراجع رجّع الجرد والمتجر');
+    /* ⑤ب صورتين لنفس المنتج ⇐ تراجع الأولى ما بيشيل التانية */
+    await pg.evaluate(async b => { const u = Uint8Array.from(atob(b), c => c.charCodeAt(0)); await handleBulkImgSelect([new File([u], 'BOYA BY-V20 a.png', { type: 'image/png' }), new File([u, new Uint8Array(3)], 'BOYA BY-V20 b.png', { type: 'image/png' })]); }, b64); await until(() => GMTInvBulkImg.rows.slice(-2).every(r => r.st === 'ready'));
+    const before = await row(id(2)); await pg.evaluate(i => { GMTInvBulkImg.rows.slice(-2).forEach(r => { r.pid = i; }); return saveBulkImages(); }, id(2)); await until(() => GMTInvBulkImg.rows.slice(-2).every(r => r.st === 'saved'));
+    const n2 = await pg.evaluate(() => GMTInvBulkImg.rows.length), k2 = await row(id(2)); await clickIn(n2 - 2, '[data-ib-a=undo]'); await until(() => !GMTInvBulkImg.rows[GMTInvBulkImg.rows.length - 2].undo);
+    const w2 = await row(id(2)); ok(k2.images.length === before.images.length + 2 && w2.images.length === before.images.length + 1 && w2.image_url === k2.image_url, 'تراجع عن صورة ⇐ الصورة التانية لنفس المنتج ضلّت');
+    await clickIn(n2 - 1, '[data-ib-a=undo]'); await until(() => !GMTInvBulkImg.rows[GMTInvBulkImg.rows.length - 1].undo);
+    const w3 = await row(id(2)); ok(w3.image_url === before.image_url && w3.images.length === before.images.length, 'وتراجع التانية ⇐ رجع متل ما كان'); await pg.evaluate(() => { GMTInvBulkImg.rows.splice(-2); });
     /* ⑥ ملفّ: اسمه اسم المنتج · واسم كاميرا ما بيخمّن · وصورة خربانة برسالة */
     await pg.evaluate(async b => { const u = Uint8Array.from(atob(b), c => c.charCodeAt(0)); await handleBulkImgSelect([new File([u], 'BOYA BY-V20.png', { type: 'image/png' }), new File([u], 'IMG_20261208_1933.png', { type: 'image/png' }), new File([new Uint8Array([1, 2])], 'خربان.png', { type: 'image/png' })]); }, b64); await pg.waitForTimeout(600);
     R = await pg.evaluate(() => GMTInvBulkImg.rows.slice(-3).map(r => ({ pid: String(r.pid || ''), st: r.st, err: r.err || '' })));
