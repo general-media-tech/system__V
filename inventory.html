@@ -2312,7 +2312,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-packages.js?v=20261220a1" defer></script>
   <script src="gmt-browser.js?v=20261128a3" defer></script>
   <script src="gmt-reconcile.js?v=20261212a97" defer></script>
-  <script src="gmt-balance.js?v=20261215b357" defer></script>
+  <script src="gmt-balance.js?v=20261215b358" defer></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
   <script src="gmt-suggest.js?v=20261222b1"></script>
   <script src="gmt-buyfrom.js?v=20261212a94" defer></script><!-- (INV-F33 · A1735) من وين اشتريناه -->
@@ -2329,12 +2329,12 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-oplog.js?v=20261215b337" defer></script>
   <script src="gmt-stock.js?v=20261212a102" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b357" defer></script>
+  <script src="gmt-notify.js?v=20261215b358" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261209b105"></script>
   <script src="gmt-scan.js?v=20261215b355"></script>
-  <script src="gmt-custody.js?v=20261215b357" defer></script><!-- (ACC-D06) «عند ناس» -->
-  <script src="gmt-dist.js?v=20261215b357"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
+  <script src="gmt-custody.js?v=20261215b358" defer></script><!-- (ACC-D06) «عند ناس» -->
+  <script src="gmt-dist.js?v=20261215b358"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
   <script src="gmt-longpress.js?v=20261004" defer></script>
 <script src="gmt-enrich.js?v=20261127b45"></script>
 <script src="gmt-specs.js?v=20261103a"></script>
@@ -2348,7 +2348,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-prodmoves.js?v=20261212a99"></script>
 <script src="gmt-photoboard.js?v=20261207a60"></script><!-- (INV-D05) لوحة التصوير -->
 <script src="gmt-trust.js?v=20261207a62"></script><!-- (INV-D06 ⑧②) ثقة الرقم + العدّ الدوّار -->
-<script src="gmt-spare-boxes.js?v=20261215b357" defer></script><!-- مخزون الكراتين الفارغة (أدمن) -->
+<script src="gmt-spare-boxes.js?v=20261215b358" defer></script><!-- مخزون الكراتين الفارغة (أدمن) -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
      index.html**. أي: كلفةٌ بلا مقابل. (تأكّدتُ: لا نداءَ له في هذا الملفّ.) -->
@@ -10548,18 +10548,17 @@ async function bulkMoveToGroup() {
 
   showLoading('جارٍ نقل ' + targets.length + ' قطعة إلى «' + name + '»...');
   const ids = targets.map(p => p.id);
-  ids.forEach(id => { const p = allProducts.find(x => String(x.id) === String(id)); if (p) p.group_name = name; });
-  /* (٨ ت) قائمة «جماعي» نسخةٌ مستقلّة (bulkAllProducts) — كانت تبقى على المجموعة القديمة حتى إعادة التحميل */
-  try { (bulkAllProducts || []).forEach(p => { if (ids.indexOf(p.id) >= 0) p.group_name = name; }); } catch (_) {}
+  /* (seq 1939) المعروض ما بيتغيّر إلا بعد ما تقبل القاعدة — كان ينقلب قبل الحفظ فيبيّن «منقول» وهو ما انحفظ */
+  const applyLocal = list => [allProducts, bulkAllProducts].forEach(a => (a || []).forEach(p => { if (list.some(id => String(id) === String(p.id))) p.group_name = name; }));
 
   let failed = 0;
   if (!isDemo) {
     for (let i = 0; i < ids.length; i += 10) {
       const batch = ids.slice(i, i + 10);
       const { error } = await sbFetch('PATCH', `/rest/v1/products?id=in.(${batch.join(',')})`, { group_name: name });
-      if (error) { failed += batch.length; console.error('bulkMoveToGroup:', error); }
+      if (error) { failed += batch.length; console.error('bulkMoveToGroup:', error); } else applyLocal(batch);
     }
-  }
+  } else applyLocal(ids);
   hideLoading();
   if (failed) {
     /* لا نقول «تمّ» وقد فشل بعضُه — الرقمُ الصادقُ أنفعُ من البشارة. */
@@ -11732,6 +11731,13 @@ async function bulkDoPrice() {
     return;
   }
 
+  /* (seq 1939) −١٠٠٪ وأقلّ = سعر صفر أو سالب ⇐ مرفوض · وتحت الكلفة/الحدّ الأدنى ⇐ سؤال بالأسماء قبل الحفظ */
+  if (isPct && fields.some(f => f.pct <= -100)) { showToast('⚠️ النسبة لازم تكون أكبر من −100 — السعر ما بيصير صفر أو سالب', 'err'); return; }
+  const _next = p => { const o = {}; fields.forEach(f => { if (isPct) { const c = Number(p[f.key]) || 0; if (c > 0) o[f.key] = Math.round(c * (1 + f.pct / 100) * 100) / 100; } else o[f.key] = f.fixed; }); return o; };
+  const _low = targets.map(p => { const n = _next(p), sale = Number(n.price != null ? n.price : p.price) || 0, cost = Number(p.cost_price) || 0, min = Number(n.net_cost != null ? n.net_cost : p.net_cost) || 0;
+    if (!sale || !Object.keys(n).length) return ''; return cost && sale < cost ? (p.name + ': $' + sale + ' تحت الكلفة $' + cost) : (min > sale ? (p.name + ': $' + sale + ' تحت أدنى سعر بيع $' + min) : ''); }).filter(Boolean);
+  if (_low.length && !(await GMTAsk.confirm(_low.length + ' منتج رح يصير سعره تحت الكلفة أو تحت أدنى سعر بيع:\n\n' + _low.slice(0, 8).map(x => '• ' + x).join('\n') + (_low.length > 8 ? '\n…و' + (_low.length - 8) + ' غيرهم' : '') + '\n\nأحفظ؟', { title: 'أسعار منخفضة', okText: 'احفظ' }))) return;
+
   /* (ش) تخفيضٌ مؤقّت: نحفظ السعر الحاليّ وموعد العودة قبل التغيير */
   const _temp = document.getElementById('bprice-temp')?.checked;
   let _until = null;
@@ -11757,30 +11763,25 @@ async function bulkDoPrice() {
     } catch (_) { hideLoading(); showToast('❌ لا اتصال — لم يُغيَّر شيء', 'err'); return; }
   }
   for(const p of targets) {
-    const payload={};
-    fields.forEach(f => {
-      if (isPct) {
-        // النسبة تُطبَّق فقط لو القيمة الحالية موجودة (>0)
-        const cur = Number(p[f.key]) || 0;
-        if (cur > 0) payload[f.key] = Math.round(cur*(1+f.pct/100)*100)/100;
-      } else {
-        payload[f.key] = f.fixed;
-      }
-    });
+    const payload=_next(p), _old=Number(p.price)||0;
     if(!Object.keys(payload).length) continue;
     try {
-      if(url&&key){ const r=await fetch(`${url}/rest/v1/products?id=eq.${encodeURIComponent(p.id)}`,{method:'PATCH',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(payload)}); if(r.ok){Object.assign(p,payload);ok++;}else fail++; }
+      if(url&&key){ const r=await fetch(`${url}/rest/v1/products?id=eq.${encodeURIComponent(p.id)}`,{method:'PATCH',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(payload)}); if(r.ok){Object.assign(p,payload);ok++;
+        try{ if(window.GMTAudit) GMTAudit.log({ action:'price_set', entity:'products', entityId:p.id, entityName:p.name, field:Object.keys(payload).join('،'), oldValue:_old, newValue:payload.price!=null?payload.price:JSON.stringify(payload), reason:'تعديل أسعار جماعي'+(_temp?' (مؤقّت)':''), sovereign:false }); }catch(_){}
+      }else fail++; }
       else { fail++; }
     } catch{ fail++; }
   }
   hideLoading();
   if(typeof allProducts!=='undefined') targets.forEach(p=>{ const i=allProducts.findIndex(x=>String(x.id) === String(p.id)); if(i>=0) Object.assign(allProducts[i],p); });
+  if(!ok&&!fail){ showToast('ما تغيّر شي — المنتجات المحدّدة بلا سعر حالي حتى تنحسب عليه النسبة. استعمل «قيمة ثابتة».','warning'); return; }
+  bulkUpdateStats(); bulkRenderList();
   showToast(fail===0?`✅ تم تحديث أسعار ${ok} منتج`:(ok===0?`❌ فشل الاتصال بقاعدة البيانات — لم يُحفظ أي تغيير`:`⚠️ نجح ${ok} — فشل ${fail}`));
 
   // مزامنة تلقائية مع المتجر للمنتجات المرتبطة (فقط إذا تغيّر سعر المفرد)
   if (fields.some(f => f.key === 'price')) {
     const linked = targets.filter(p=>p.store_url&&p.barcode);
-    if(linked.length){
+    if(ok&&linked.length){
       showToast(`🔄 جارٍ مزامنة ${linked.length} منتج مع المتجر...`,'info');
       for(const p of linked) await syncPriceToStore(p).catch(()=>{});
     }
@@ -11808,7 +11809,8 @@ function bulkBuildInventoryModal(t) {
       <button onclick="bulkSetInvMode('subtract')" id="binv-sub" style="flex:1;padding:9px;border-radius:11px;background:#F5F6FA;border:2px solid #E4E6EE;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;color:#4B5563;">خصم −</button>
     </div>
     <input type="hidden" id="binv-mode-val" value="set">
-    <div class="form-group"><label class="form-label">الكمية</label><input id="binv-qty" type="number" class="form-input" value="0" min="0" step="1"></div>
+    <div class="form-group"><label class="form-label">الكمية</label><input id="binv-qty" type="text" inputmode="numeric" class="form-input" value="" placeholder="اكتب الكمّية" autocomplete="off"></div>
+    <div style="font-size:11px;color:#5b6472;font-weight:700;margin:-4px 0 12px;">«تعيين» = الموجود فعلاً بالفرع · كلّ تغيير بتطلعله فاتورة تسوية بسجلّ الفرع.</div>
     <button onclick="bulkDoInventory()" style="width:100%;padding:14px;background:#c2410c;color:white;border:none;border-radius:13px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:800;cursor:pointer;">تطبيق على ${t.length} منتج</button>`;
 }
 
@@ -11819,10 +11821,21 @@ function bulkSetInvMode(m) {
 window.bulkSetInvMode = bulkSetInvMode;
 
 async function bulkDoInventory() {
+  if (bulkDoInventory._busy) { showToast('عم ينحفظ التعديل السابق…', 'info'); return; }
+  bulkDoInventory._busy = true;
+  try { return await _bulkDoInventory(); } finally { bulkDoInventory._busy = false; }
+}
+/* (seq 1939) نفس مسار «تعديل الكميات» لمنتج واحد: قراءة حديثة ⇐ معاينة قبل/بعد ⇐ فاتورة تسوية (GMTStock.rebuild).
+   كان يكتب مباشرة بلا سؤال ولا فاتورة، وخانة الكمّية جاهزة على ٠ بوضع «تعيين» ⇐ كبسة وحدة تصفّر كلّ المحدَّد. */
+async function _bulkDoInventory() {
   const targets=bulkGetSelectedProducts();
+  if (!targets.length) { showToast('اختر منتجاً على الأقل', 'warning'); return; }
   const mode=document.getElementById('binv-mode-val')?.value||'set';
-  const qty=parseInt(document.getElementById('binv-qty')?.value||'0');
+  const raw=String(document.getElementById('binv-qty')?.value||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
   const qtyKey=document.getElementById('binv-branch')?.value||'';
+  if (!/^\d{1,6}$/.test(raw)) { showToast('اكتب الكمّية رقم صحيح (بلا كسور ولا أحرف)', 'warning'); return; }
+  const qty=parseInt(raw,10);
+  if (!qty && mode!=='set') { showToast('الكمّية صفر — ما في شي يتغيّر', 'warning'); return; }
 
   // حماية: تأكد أن العمود المستهدف ليس عمود "في الطريق" المحمي
   const targetCol = (typeof columns !== 'undefined' ? columns : []).find(c => c.key === qtyKey);
@@ -11831,40 +11844,48 @@ async function bulkDoInventory() {
     showToast('🔒 لا يمكن تعديل أعمدة "في الطريق" يدوياً — تُحدَّث حصراً من فواتير الاستيراد', 'error');
     return;
   }
+  if (window.GMTRole && GMTRole.requireAdmin && !(await GMTRole.requireAdmin('تعديل الكميات'))) return;
+  if (!window.GMTStock || !GMTStock.rebuild) { showToast('وحدة المخزون لم تُحمَّل بعد — أعد المحاولة بعد ثانية', 'error'); return; }
 
-  bulkCloseModal(); showLoading(`جارٍ تحديث مخزون ${targets.length} منتج...`);
-  const {url,key}=getMainSBConfig();
-  let ok=0,fail=0;
-  for(const p of targets){
-    if(!url||!key){ fail++; continue; }
-    try{
-      // (2026-08-26) [OWN-STOCK-TRUTH] كان يقرأ الكمية من نسخة الصفحة المحلية ثم يكتب
-      //   قيمة مطلقة ⇒ أي بيع/نقل حدث أثناء فتح الصفحة **يُمحى**. الآن الإضافة والطرح
-      //   يمرّان عبر RPC ذرّي يحسب على القاعدة نفسها (نفس دالة النقل بين الفروع).
-      let r;
-      if(mode==='add' || mode==='subtract'){
-        const delta = (mode==='add' ? qty : -qty);
-        r = await fetch(`${url}/rest/v1/rpc/add_branch_stock`,{
-          method:'POST',
-          headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},
-          body:JSON.stringify({p_product_id:p.id, p_branch_key:qtyKey, p_qty:delta})
-        });
-        if(r.ok){ p[qtyKey] = Math.max(0,(Number(p[qtyKey]||0))+delta); ok++; } else fail++;
-      } else {
-        // وضع «تعيين»: قيمة مطلقة مقصودة (تصحيح جرد فعلي)
-        r = await fetch(`${url}/rest/v1/products?id=eq.${encodeURIComponent(p.id)}`,{
-          method:'PATCH',
-          headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=minimal'},
-          body:JSON.stringify({[qtyKey]:qty})
-        });
-        if(r.ok){ p[qtyKey]=qty; ok++; } else fail++;
-      }
-    }catch{fail++;}
+  const fresh = new Map();
+  for (let i = 0; i < targets.length; i += 60) {
+    const g = await sbFetch('GET', `/rest/v1/products?id=in.(${targets.slice(i, i + 60).map(p => encodeURIComponent(p.id)).join(',')})&select=id,${qtyKey}`);
+    if (!g || g.error || !Array.isArray(g.data)) { showToast('❌ ما قدرنا نقرا الكمّيات الحالية — ما تغيّر شي', 'error'); return; }
+    g.data.forEach(r => fresh.set(String(r.id), Number(r[qtyKey]) || 0));
   }
+  const brName = targetCol.displayName || qtyKey;
+  const ch = targets.filter(p => fresh.has(String(p.id))).map(p => { const b = fresh.get(String(p.id)); return { p, before: b, after: mode === 'set' ? qty : mode === 'add' ? b + qty : b - qty }; });
+  const neg = ch.filter(r => r.after < 0);
+  if (neg.length) { await GMTAsk.alert('الخصم أكبر من الموجود بـ«' + brName + '» — ما تغيّر شي:\n' + neg.slice(0, 10).map(r => '• ' + r.p.name + ': موجود ' + r.before + ' والخصم ' + qty).join('\n') + (neg.length > 10 ? '\n…و' + (neg.length - 10) + ' غيرهم' : ''), { title: 'ما بيكفّي' }); return; }
+  const todo = ch.filter(r => r.after !== r.before);
+  if (!todo.length) { showToast('لا تغيير — الكمّيات هيك أصلاً', 'info'); return; }
+  const zero = todo.filter(r => r.after === 0).length;
+  const ok = await GMTAsk.confirm(todo.slice(0, 12).map(r => '• ' + r.p.name + ': ' + r.before + ' ⇐ ' + r.after).join('\n') + (todo.length > 12 ? '\n…و' + (todo.length - 12) + ' غيرهم' : '') +
+    (zero ? '\n\n⚠️ ' + zero + ' منتج رح يصير صفر.' : '') + '\n\nبتطلع فاتورة تسوية بسجلّ «' + brName + '».', { title: '🧾 تعديل ' + todo.length + ' منتج — ' + brName, okText: 'اعتماد' });
+  if (!ok) return;
+  if (window.GMTAuth && GMTAuth.ask && !(await GMTAuth.ask('sovereign', '🔒 تعديل كمّيات ' + todo.length + ' منتج — ' + brName))) return;
+
+  bulkCloseModal(); showLoading(`جارٍ تحديث مخزون ${todo.length} منتج...`);
+  const by = (window.GMTRole && GMTRole.name && GMTRole.name()) || localStorage.getItem('gmt_operator_name') || 'الأدمن';
+  let R = null;
+  try {
+    R = await GMTStock.rebuild({ branch: { key: qtyKey, name: brName }, mode: 'local', by, receivedBy: by, titleTag: 'تعديل جماعي', kind: 'فاتورة تسوية — تعديل جماعي من الجرد',
+      lines: todo.map(r => ({ product_id: r.p.id, name: r.p.name || '', barcode: r.p.barcode || '', image_url: (r.p.image_url && !/^data:/.test(r.p.image_url)) ? r.p.image_url : '',
+        before: r.before, after: r.after, unit_cost: Number(r.p.cost_price) || 0, sale_price: Number(r.p.price) || 0 })) });
+  } catch (e) { R = { error: (e && e.message) || 'تعذّر', applied: 0, failed: [], numbers: [] }; }
+  /* المعروض = اللي بالقاعدة فعلاً */
+  try {
+    for (let i = 0; i < todo.length; i += 60) {
+      const g = await sbFetch('GET', `/rest/v1/products?id=in.(${todo.slice(i, i + 60).map(r => encodeURIComponent(r.p.id)).join(',')})&select=id,${qtyKey}`);
+      ((g && g.data) || []).forEach(r => [allProducts, bulkAllProducts].forEach(a => { const x = (a || []).find(y => String(y.id) === String(r.id)); if (x) x[qtyKey] = Number(r[qtyKey]) || 0; }));
+    }
+  } catch (_) {}
   hideLoading();
-  if(typeof allProducts!=='undefined') targets.forEach(p=>{ const i=allProducts.findIndex(x=>String(x.id) === String(p.id)); if(i>=0) allProducts[i][qtyKey]=p[qtyKey]; });
+  try { renderAll(); } catch (_) {}
   bulkUpdateStats(); bulkRenderList();
-  showToast(fail===0?`✅ تم تحديث مخزون ${ok} منتج`:(ok===0?`❌ فشل الاتصال — لم يُحفظ أي تغيير`:`⚠️ نجح ${ok} — فشل ${fail}`));
+  const bad = (R && R.failed) || [];
+  if (R && R.applied && !bad.length && !R.error) { invSnd('invQty'); showToast('✅ تعدّل مخزون ' + R.applied + ' منتج — ' + (R.numbers || []).join(' + '), 'success'); }
+  else await GMTAsk.alert((R && R.error ? '❌ ' + R.error : '✅ تعدّل ' + ((R && R.applied) || 0)) + (bad.length ? '\n\n⚠️ ما انطبّق:\n' + bad.slice(0, 10).map(b => '• ' + b.name + ': ' + b.why).join('\n') : ''), { title: 'لم تكتمل كلّها' });
 }
 window.bulkDoInventory = bulkDoInventory;
 
@@ -11890,6 +11911,15 @@ function bulkBuildMetaModal(t) {
     <button onclick="bulkDoMeta()" style="width:100%;padding:14px;background:#D5001C;color:white;border:none;border-radius:13px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:800;cursor:pointer;">تطبيق على ${t.length} منتج</button>`;
 }
 
+/* باركود داخلي (200…) برقم تحقّق صحيح ومو مستعمل عند أيّ منتج */
+function bulkNewBarcode() {
+  const used=new Set([...(allProducts||[]),...(bulkAllProducts||[])].map(p=>String(p.barcode||'').trim()).filter(Boolean));
+  bulkNewBarcode._l=Math.max(Date.now(),(bulkNewBarcode._l||0)+1);
+  for(;;bulkNewBarcode._l++){
+    const b='200'+String(bulkNewBarcode._l).slice(-9); let sum=0; for(let i=0;i<12;i++) sum+=parseInt(b[i])*(i%2?3:1);
+    const c=b+((10-(sum%10))%10); if(!used.has(c)) return c;
+  }
+}
 async function bulkDoMeta() {
   const targets=bulkGetSelectedProducts();
   let g=document.getElementById('bmeta-group')?.value||'';
@@ -11900,12 +11930,14 @@ async function bulkDoMeta() {
   const altEl=document.getElementById('bmeta-alt'); const alt=altEl?altEl.value.trim():null;
   const genB=document.getElementById('bmeta-gen-barcode')?.checked;
   if(!g&&!link&&!genB&&!cat&&!brand&&alt===null){showToast('لم تحدد أي تغيير','warning');return;}
+  if(link&&!/^https?:\/\/\S+$/i.test(link)){showToast('الرابط لازم يبدأ بـ https://','warning');return;}
+  if(link&&targets.length>1&&!(await GMTAsk.confirm('نفس الرابط رح ينحطّ على '+targets.length+' منتجات — أكيد؟',{title:'رابط واحد لأكتر من منتج',okText:'حطّه'}))) return;
   bulkCloseModal(); showLoading(`جارٍ تحديث بيانات ${targets.length} منتج...`);
   const {url,key}=getMainSBConfig(); let ok=0,fail=0;
   for(const p of targets){
     const payload={};
     if(g) payload.group_name=g;
-    if(link) payload.store_link=link;
+    if(link) payload.store_url=link;   /* (seq 1939) كان store_link — عمود مو موجود ⇐ الحفظ كلّه كان ينرفض */
     if(cat) payload.category=cat;
     if(brand) payload.brand=brand;
     if(alt!==null){ payload.alt_names=alt||null;
@@ -11913,7 +11945,7 @@ async function bulkDoMeta() {
       const cur=String(p.search_terms||'').split(/\s*[,،·]\s*/).filter(Boolean);
       alt.split(/\s*[,،·]\s*/).filter(Boolean).forEach(a=>{ if(!cur.includes(a)) cur.push(a); });
       payload.search_terms=cur.join(' · ')||null; }
-    if(genB&&!(p.barcode||'').trim()) payload.barcode='200'+String(Date.now()).slice(-9)+((10-([...('200'+String(Date.now()).slice(-9))].reduce((s,d,i)=>s+parseInt(d)*(i%2?3:1),0)%10))%10);
+    if(genB&&!(p.barcode||'').trim()) payload.barcode=bulkNewBarcode();
     if(!Object.keys(payload).length) continue;
     try{
       if(url&&key){ const r=await fetch(`${url}/rest/v1/products?id=eq.${encodeURIComponent(p.id)}`,{method:'PATCH',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(payload)}); if(r.ok){Object.assign(p,payload);ok++;}else fail++; }
@@ -11940,9 +11972,7 @@ async function bulkDoGenBarcodes() {
   bulkCloseModal(); showLoading(`جارٍ توليد باركود لـ ${targets.length} منتج...`);
   const {url,key}=getMainSBConfig(); let ok=0,fail=0;
   for(const p of targets){
-    const base='200'+String(Date.now()+ok).slice(-9);
-    let sum=0; for(let i=0;i<12;i++) sum+=parseInt(base[i])*(i%2?3:1);
-    const barcode=base+((10-(sum%10))%10);
+    const barcode=bulkNewBarcode();
     try{
       if(url&&key){ const r=await fetch(`${url}/rest/v1/products?id=eq.${encodeURIComponent(p.id)}`,{method:'PATCH',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({barcode})}); if(r.ok){p.barcode=barcode;ok++;}else fail++; }
       else{ fail++; }
@@ -16930,13 +16960,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b357"></script>
+<script src="gmt-pwa.js?v=20261215b359"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b357"></script>
+<script src="gmt-whatsnew.js?v=20261215b359"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

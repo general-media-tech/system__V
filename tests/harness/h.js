@@ -38,7 +38,8 @@ async function open(url, { init = ADMIN_INIT, w = 390, h = 800, wait = 4000, mob
   const pg = await ctx.newPage(); const errs = []; const reqs = []; const r404 = [];
   pg.on('response', r => { if (r.status() === 404) r404.push(r.url().replace(/^https?:\/\/[^/]+/, '').slice(0, 120)); });
   pg.on('pageerror', e => errs.push(String(e).slice(0, 200)));
-  pg.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 200)); });
+  pg.on('console', m => { if (m.type() === 'error' && /^Failed to load resource/.test(m.text()) && /\/\/(api\.frankfurter\.dev\/|open\.er-api\.com\/|[a-z]+\.supabase\.co\/functions\/v1\/gmt-tg\/)/.test((m.location() || {}).url || '')) return;   /* أسعار الصرف ووسيط تيليغرام: محجوبين/بلا ضبط ببيئة الاختبار */
+    if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 200)); });
   await ctx.route('**/*.supabase.co/**', async route => {
     const u = route.request().url(); const i = u.indexOf('/rest/v1/');
     if (/\/functions\/v1\/gmt-tg\//.test(u)) return route.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false,"relay":"not_configured"}' });   // كالواقع: المرحّل غير مضبوط بعد
