@@ -5860,6 +5860,7 @@ function _bcItems(){
   const all=live.map(it=>{ const r=it._raw||{}, o={barcode:it.product?.barcode||it.barcode||'',name:it.name||it.product?.name||'',qty:Number(it.qty)||1,group:hasCtn?(_ctn(it)||'خارج الباكينج ليست'):''};
     const bc=String(o.barcode).trim(), p=byId[String(r.id||it.id||(it.product&&it.product.id)||'')];
     if(bc&&prods.length&&!byBc[bc]){ if(p&&p.barcode){ o.old=bc; o.oldName=o.name; o.barcode=p.barcode; o.name=p.name||o.name; } else o.unknown=true; }
+    if(r.ctn!=null) o.ctn=r.ctn;
     if(r.ctn!=null&&_iid) o.gl=new URL('purchase.html?open='+encodeURIComponent(_iid)+'&ctn='+encodeURIComponent(r.ctn),location.href).href;
     return o; });
   return {hasCtn,items:all,assets:d_items_ref.filter(it=>(it._raw||{}).asset).length,noBc:all.filter(x=>!String(x.barcode).trim()),old:all.filter(x=>x.old),unknown:all.filter(x=>x.unknown)};
@@ -5894,7 +5895,7 @@ async function printBarcodes(){
 /* (PRT-F33 · المالك 22 ك1 «خاصة طباعة الباركودات الجماعية للفاتورة الصينية») دغري على طابعة الملصقات: كرتونة كرتونة أو كلّها، بعدد القطع */
 async function printBarcodesRoll(ctn){
   if(!d_items_ref.length){toast('لا توجد منتجات','err');return;}
-  const B=_bcItems(); if(typeof ctn==='number'||typeof ctn==='string'){ const f=x=>String(x.group).split(' ')[1]===String(ctn)||String(x.group).indexOf('كرتونة '+ctn+'/')===0; ['items','old','unknown','noBc'].forEach(k=>{B[k]=B[k].filter(f);}); }
+  const B=_bcItems(); if(typeof ctn==='number'||typeof ctn==='string'){ const f=x=>x.ctn!=null&&String(x.ctn)===String(ctn); ['items','old','unknown','noBc'].forEach(k=>{B[k]=B[k].filter(f);}); }
   if(!(await _bcConfirm(B))) return;
   const items=B.items.filter(x=>String(x.barcode).trim()).map(x=>{const o={name:x.name,barcode:x.barcode,qty:x.qty};if(x.group)o.grp=x.group;if(x.gl)o.gl=x.gl;return o;});
   if(!items.length){toast('لا توجد باركودات','err');return;}
