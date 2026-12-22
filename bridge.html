@@ -179,6 +179,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-sound.js?v=20261221a1" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-ask.js?v=20261215b342" defer></script>
+  <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-stock.js?v=20261212a102" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-notify.js?v=20261215b358" defer></script>
@@ -1499,44 +1500,67 @@ async function mlSave(){
   hideLoading();
 }
 window.mlSave=mlSave;
+/* (SH-F08) فكّ الربط: فوراً + «↶ تراجع ١٠ث» — التراجع بيرجّع الربط نفسه (inv_id والباركود والرابط) وبس، وإذا انربط بشي تاني بالأثناء ما بيكتب فوقه */
+const _unU=()=>window.GMTUndoCore&&GMTUndoCore.offer?GMTUndoCore:null;
+function _unOffer(invP,url,label,restore){
+  const U=_unU(); if(!U)return false;
+  U.offer('bridge',{label,undo:async()=>{
+    const now=invProds.find(x=>String(x.id)===String(invP.id));
+    if(now&&now.store_url)throw new Error('المنتج انربط من جديد بالأثناء — ما غيّرت شي');
+    let miss=false; const r=await saveStoreProducts(fresh=>{ const o=restore(fresh); miss=!o; return o; });
+    if(miss)throw new Error('منتج المتجر تغيّر ربطه بالأثناء — ما غيّرت شي');
+    await patchInv(invP.id,{store_url:url||null}); invP.store_url=url||null; if(now)now.store_url=url||null;
+    updateStats(); buildGroupBars(); renderTab1(); renderTab2(); renderTab3();
+  }});
+  return true;
+}
 /* (المالك seq 221 «بدي ميزة كثير ضرورية في فكّ ارتباط — ربطت منتج بس بدي أفكّ ارتباطه») الجسر يربط بالباركود نفسه في الجهتين:
    الفكّ = منتج المتجر يفقد الباركود المنقول من الجرد و inv_id · منتج الجرد يفقد store_url — ولا شيء آخر (الاسم والسعر والصور كما هي) */
 async function unlinkPair(invId){
   const invP=invProds.find(x=>String(x.id)===String(invId)); if(!invP)return;
   const sp=getStoreMatch(invP)||storeProds.find(x=>x&&x.inv_id!=null&&String(x.inv_id)===String(invId));
   if(!sp){ const om=optMatch(invP); if(om) return unlinkOpt(invP,om); toast('ℹ️ هذا المنتج غير مربوط');return;}
-  if(!(await GMTAsk.confirm('يُفكّ ربط «'+(invP.name||'')+'» (الجرد) بـ«'+(sp.name||sp.short_name||'')+'» (المتجر).\nيبقى المنتجان كما هما — فقط لا يعودان مربوطين.',{title:'🔓 فكّ الارتباط',okText:'فكّ الارتباط',cancelText:'تراجع'})))return;
+  if(!_unU()&&!(await GMTAsk.confirm('يُفكّ ربط «'+(invP.name||'')+'» (الجرد) بـ«'+(sp.name||sp.short_name||'')+'» (المتجر).\nيبقى المنتجان كما هما — فقط لا يعودان مربوطين.',{title:'🔓 فكّ الارتباط',okText:'فكّ الارتباط',cancelText:'تراجع'})))return;
   showLoading('أفكّ الارتباط…');
   try{
-    const bc=String(invP.barcode||'').trim();
-    await saveStoreProducts(fresh=>fresh.map(x=>{
+    const bc=String(invP.barcode||'').trim(), url0=invP.store_url; let was=[];
+    await saveStoreProducts(fresh=>(was=[],fresh).map(x=>{
       if(!x||!(String(x.id)===String(sp.id)||(x.inv_id!=null&&String(x.inv_id)===String(invId))))return x;
+      was.push({id:String(x.id),inv_id:x.inv_id,barcode:x.barcode});
       const o={...x}; if(o.inv_id!=null&&String(o.inv_id)===String(invId))o.inv_id=null; if(bc&&String(o.barcode||'').trim()===bc)o.barcode=''; return o;
     }));
     await patchInv(invId,{store_url:null});
     invP.store_url=null;
     updateStats(); buildGroupBars(); renderTab1(); renderTab2(); renderTab3();
-    toast('✅ فُكّ الارتباط — المنتجان مستقلّان الآن');
+    if(!_unOffer(invP,url0,'فُكّ ربط «'+(invP.name||'')+'» — المنتجان مستقلّان الآن',fresh=>{
+      const by=new Map(was.map(w=>[w.id,w])); let n=0,bad=false;
+      const out=fresh.map(x=>{ const w=x&&by.get(String(x.id)); if(!w)return x; n++; if(x.inv_id!=null&&String(x.inv_id)!==String(w.inv_id))bad=true; const o={...x}; if(w.inv_id!==undefined)o.inv_id=w.inv_id; if(!String(o.barcode||'').trim()&&w.barcode)o.barcode=w.barcode; return o; });
+      return n&&!bad?out:null;
+    })) toast('✅ فُكّ الارتباط — المنتجان مستقلّان الآن');
   }catch(e){toast('❌ '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message));}
   hideLoading();
 }
 window.unlinkPair=unlinkPair;
 /* (seq 223) فكّ منتج جردٍ هو خيارٌ في منتج متجر: القيمة تفقد inv_id وباركوده وتبقى ظاهرةً في المتجر · الجرد يفقد store_url */
 async function unlinkOpt(invP, om){
-  if(!(await GMTAsk.confirm('يُفكّ ربط «'+(invP.name||'')+'» بالخيار «'+(om.v.name||'')+'» في «'+(om.sp.name||'')+'».\nيبقى الخيار ظاهراً في المتجر (بلا ربط) ويبقى منتج الجرد كما هو.',{title:'🔓 فكّ الارتباط',okText:'فكّ الارتباط',cancelText:'تراجع'})))return;
+  if(!_unU()&&!(await GMTAsk.confirm('يُفكّ ربط «'+(invP.name||'')+'» بالخيار «'+(om.v.name||'')+'» في «'+(om.sp.name||'')+'».\nيبقى الخيار ظاهراً في المتجر (بلا ربط) ويبقى منتج الجرد كما هو.',{title:'🔓 فكّ الارتباط',okText:'فكّ الارتباط',cancelText:'تراجع'})))return;
   showLoading('أفكّ الارتباط…');
   try{
-    const bc=String(invP.barcode||'').trim(), id=String(invP.id);
-    await saveStoreProducts(fresh=>fresh.map(x=>{
+    const bc=String(invP.barcode||'').trim(), id=String(invP.id), url0=invP.store_url; let was=[];
+    await saveStoreProducts(fresh=>(was=[],fresh).map(x=>{
       if(!x||String(x.id)!==String(om.sp.id)||!Array.isArray(x.options))return x;
-      return {...x,options:x.options.map(o=>({...o,values:((o&&o.values)||[]).map(v=>{
+      return {...x,options:x.options.map((o,oi)=>({...o,values:((o&&o.values)||[]).map((v,vi)=>{
         if(!v||typeof v!=='object'||!((v.inv_id!=null&&String(v.inv_id)===id)||(bc&&String(v.barcode||'').trim()===bc)))return v;
-        const c={...v}; delete c.inv_id; if(bc&&String(c.barcode||'').trim()===bc)delete c.barcode; return c; })}))};
+        was.push({oi,vi,name:v.name,inv_id:v.inv_id,barcode:v.barcode}); const c={...v}; delete c.inv_id; if(bc&&String(c.barcode||'').trim()===bc)delete c.barcode; return c; })}))};
     }));
     await patchInv(invP.id,{store_url:null});
     invP.store_url=null;
     updateStats(); buildGroupBars(); renderTab1(); renderTab2(); renderTab3();
-    toast('✅ فُكّ الارتباط — الخيار باقٍ في المتجر بلا ربط');
+    if(!_unOffer(invP,url0,'فُكّ ربط «'+(invP.name||'')+'» — الخيار باقٍ في المتجر',fresh=>{
+      let n=0; const out=fresh.map(x=>{ if(!x||String(x.id)!==String(om.sp.id)||!Array.isArray(x.options))return x;
+        return {...x,options:x.options.map((o,oi)=>({...o,values:((o&&o.values)||[]).map((v,vi)=>{ const w=was.find(z=>z.oi===oi&&z.vi===vi&&v&&z.name===v.name); if(!w||v.inv_id!=null)return v; n++; const c={...v}; if(w.inv_id!=null)c.inv_id=w.inv_id; if(w.barcode&&!c.barcode)c.barcode=w.barcode; return c; })}))}; });
+      return n===was.length&&n?out:null;
+    })) toast('✅ فُكّ الارتباط — الخيار باقٍ في المتجر بلا ربط');
   }catch(e){toast('❌ '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message));}
   hideLoading();
 }
