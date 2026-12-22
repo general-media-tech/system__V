@@ -19,10 +19,10 @@
   var VARS = [
     ['name', 'اسم المنتج', 'بطارية LP-E17 نورمال كوبي'], ['model', 'موديل المنتج', 'LP-E17'], ['internal', 'رقم المنتج الداخلي', 'P-10452'], ['sku', 'SKU', 'GMT-LPE17-C'],
     ['barcode', 'باركود المنتج', '6290000123456'], ['serial', 'الرقم التسلسلي', 'GMT-2612-000417'], ['price', 'السعر', '15$'], ['date', 'تاريخ الطباعة', ''],
-    ['buy_date', 'تاريخ الشراء', '2026-12-21'], ['warranty_end', 'تاريخ انتهاء الكفالة', '2027-12-21'], ['warranty_level', 'مستوى الكفالة', 'Standard'], ['customer', 'اسم العميل', 'محمد خير'],
+    ['buy_date', 'تاريخ الشراء', '2026-12-21'], ['sale_date', 'تاريخ البيع', '2026-12-21'], ['invoice_no', 'رقم الفاتورة', 'INV-001'], ['warranty_months', 'مدّة الكفالة', 'سنة واحدة'], ['publicBase', 'رابط الموقع العام', 'https://example.invalid/'], ['warranty_end', 'تاريخ انتهاء الكفالة', '2027-12-21'], ['warranty_level', 'مستوى الكفالة', 'Standard'], ['customer', 'اسم العميل', 'محمد خير'],
     ['order', 'رقم الطلب/الشحنة', 'ORD-20261221-07'], ['carton', 'رقم الكرتونة', 'C-0012'], ['qty', 'عدد القطع', '12'], ['sender', 'المرسل', 'GENERAL MEDIA TECH'],
     ['receiver', 'المستلم', 'محمد خير'], ['phone', 'هاتف المستلم', '0900000000'], ['city', 'المحافظة', 'دمشق'], ['address', 'العنوان', 'المزّة — شارع الجلاء'], ['branch', 'الفرع', 'فرع الشام'],
-    ['carrier', 'شركة الشحن', 'DHL'], ['amount', 'المبلغ المطلوب (التحصيل)', '$55'], ['custom1', 'حقل مخصّص ١', ''], ['custom2', 'حقل مخصّص ٢', ''], ['custom3', 'حقل مخصّص ٣', '']];
+    ['carrier', 'شركة الشحن', 'DHL'], ['tracking', 'رقم التتبّع', 'TRK-001'], ['amount', 'المبلغ المطلوب (التحصيل)', '$55'], ['custom1', 'حقل مخصّص ١', ''], ['custom2', 'حقل مخصّص ٢', ''], ['custom3', 'حقل مخصّص ٣', '']];
   var LOGOS = [['genrallogo', 'شعار GMT', 'genrallogo.png'], ['canonlogo', 'شعار Canon', 'canonlogo.png'], ['logo', 'الشعار العامّ', 'logo.png'], ['eye', 'عين GMT (بدون كلمات)', 'gmt-eye.png']];
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function sampleData() { var o = {}; VARS.forEach(function (v) { o[v[0]] = v[2]; }); o.date = today(); return o; }
@@ -94,13 +94,19 @@
     g.restore();
   }
   function drawText(g, el, txt, d, W) {
-    var x = el.x * d, y = el.y * d, w = el.w * d, h = el.h * d, px = Math.max(6, Math.round(num(el.size, 3) * d)), maxL = Math.max(1, num(el.lines, 1)), minPx = Math.round(1.2 * d), lines;
+    var x = el.x * d, y = el.y * d, w = el.w * d, h = el.h * d, px = Math.max(6, Math.round(num(el.size, 3) * d)), maxL = Math.max(1, num(el.lines, 1)), minPx = Math.round(1.2 * d), lines, x0 = x, w0 = w;
+    if (el.pill) { x += num(el.pill.pad, 1) * d; w -= 2 * num(el.pill.pad, 1) * d; maxL = 1; }
     g.textBaseline = 'middle'; g.fillStyle = el.inv ? '#fff' : '#000';   /* inv = نصّ أبيض على كتلة سوداء (بديل الأحمر بالطابعة الحرارية) */
     var rtl = el.rtl === 'ltr' ? false : (el.rtl === 'rtl' ? true : HAS_AR.test(txt)); g.direction = rtl ? 'rtl' : 'ltr';
     for (;;) {
       g.font = fontOf(el, px); lines = wrap(g, txt, w, maxL);
-      var lh = px * 1.15, fits = !lines.cut && lines.length * lh <= h + 0.5 && lines.every(function (l) { return g.measureText(l).width <= w + 0.5; });
+      var lh = px * 1.15, fits = !lines.cut && (el.pill || lines.length * lh <= h + 0.5) && lines.every(function (l) { return g.measureText(l).width <= w + 0.5; });
       if (fits || el.fit === 'none' || px <= minPx) break; px -= 1;
+    }
+    if (el.pill) {   /* (المالك seq 2260) صندوق أسود بنصّ أبيض يعرض/يرتفع مع طول الرقم: min أدنى عرض · pad هامش كلّ جهة · h ارتفاعه بالحجم الكامل · cx مركزه المفضّل (مم) */
+      var P = el.pill, mt = g.measureText(lines[0] || ''), k = px / Math.max(6, Math.round(num(el.size, 3) * d)), bw = Math.min(w0, Math.max(num(P.min, 0) * d, mt.width + 2 * num(P.pad, 1) * d)), bh = Math.min(h, num(P.h, el.h) * d * Math.max(.8, k)), cx = Math.min(x0 + w0 - bw / 2, Math.max(x0 + bw / 2, P.cx != null ? P.cx * d : x0 + w0 / 2)), cy = y + h / 2;
+      g.fillStyle = '#000'; rrPath(g, Math.round(cx - bw / 2), Math.round(cy - bh / 2), Math.round(bw), Math.round(bh), Math.min(num(P.r, 1) * d, bh / 2)); g.fill();
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(lines[0] || '', cx, cy + ((mt.actualBoundingBoxAscent || 0) - (mt.actualBoundingBoxDescent || 0)) / 2); return px / d;
     }
     var lh2 = px * 1.15, y0 = y + (h - lines.length * lh2) / 2 + lh2 / 2, al = el.align || (rtl ? 'right' : 'left');
     g.textAlign = al === 'center' ? 'center' : (al === 'right' ? 'right' : 'left'); var ax = al === 'center' ? x + w / 2 : (al === 'right' ? x + w : x);
@@ -168,8 +174,21 @@
     } catch (e) { rep.errors.push('«' + label + '»: ' + (e && e.message || e)); }
     g.restore();
   }
+  /* الكانفاس لا ينتظر الخطّ من نفسه ⇒ أوّل ملصق كان يطلع بخطّ بديل. نحمّل Cairo المحلّي (يعمل أوفلاين) مرّة واحدة وبحدّ ٤ ثوانٍ */
+  var fontP = null;
+  function cairo() {
+    if (fontP) return fontP; if (!doc.fonts || !global.FontFace) return (fontP = Promise.resolve());
+    var one = function (f, r) { return new global.FontFace('Cairo', 'url(' + BASE + 'lib/fonts/' + f + ')', { weight: '200 1000', unicodeRange: r }).load().then(function (x) { doc.fonts.add(x); }).catch(function () {}); };
+    return (fontP = Promise.race([Promise.all([one('Cairo-var-arabic.woff2', 'U+0600-06FF,U+0750-077F,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE80-FEFC'), one('Cairo-var-latin.woff2', 'U+0000-00FF,U+2000-200B,U+2012-2044,U+20AC')]), new Promise(function (ok) { setTimeout(ok, 4000); })]));
+  }
+  /* (المالك seq 2260) قالب عريض أطول من راس الطابعة (tpl.turn = 90): يُصمَّم ويُعاين أفقياً ويُطبع مدوّراً على طول الرول، بمنتصف عرض الرول الفعلي (seq 2262: رول المالك ≈٣٨مم) */
+  function printSize(tpl, media) { return tpl.turn ? { w: Math.max(Math.min(num(tpl.headW, 48), media && media.w > 0 ? media.w : 48), tpl.h), h: tpl.w } : { w: tpl.w, h: tpl.h }; }
+  function toPrint(cv, tpl, d, media) {
+    if (!tpl.turn) return cv; d = d || 8; var o = doc.createElement('canvas'); o.width = Math.floor(printSize(tpl, media).w * d / 8 + .01) * 8; o.height = cv.width; var g = o.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, o.width, o.height); g.imageSmoothingEnabled = false; g.translate(Math.round((o.width - cv.height) / 2) + cv.height, 0); g.rotate(Math.PI / 2); g.drawImage(cv, 0, 0); return o;
+  }
   async function renderTemplate(tpl, data, o) {
-    o = o || {}; var d = o.dpm || 8, W = Math.round(tpl.w * d / 8) * 8, H = Math.round(tpl.h * d), rep = { warnings: [], errors: [], missing: [] };
+    o = o || {}; await cairo(); var d = o.dpm || 8, W = Math.round(tpl.w * d / 8) * 8, H = Math.round(tpl.h * d), rep = { warnings: [], errors: [], missing: [] };
     var cv = doc.createElement('canvas'); cv.width = W; cv.height = H; var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
     var data2 = Object.assign({ date: today() }, data || {});
     for (var i = 0; i < tpl.els.length; i++) {
@@ -184,6 +203,7 @@
   function checkAgainstMedia(tpl, media) {
     var w = [];
     if (!media) return w;
+    if (tpl.turn) { var ps = printSize(tpl, media); if (tpl.h > media.w + .01 || (media.type !== 'continuous' && media.type !== 'thermal' && ps.h > media.h + .01)) w.push('الملصق ' + tpl.w + '×' + tpl.h + ' يُطبع بالطول ويحتاج رول بعرض ' + tpl.h + ' وطول ' + tpl.w + ' على الأقلّ'); return w; }
     var m = media.margins || { t: 0, r: 0, b: 0, l: 0 };
     tpl.els.forEach(function (el) { if (el.hide) return; if (el.x < m.l - .01 || el.y < m.t - .01 || el.x + el.w > tpl.w - m.r + .01 || el.y + el.h > tpl.h - m.b + .01) w.push('«' + (el.name || el.type) + '»: خارج منطقة الطباعة الآمنة للرول (هوامش ' + m.l + '/' + m.t + ')'); });
     if (tpl.w > media.w + .01 || (media.type !== 'continuous' && media.type !== 'thermal' && tpl.h > media.h + .01)) w.push('مقاس القالب ' + tpl.w + '×' + tpl.h + ' أكبر من الرول ' + media.w + '×' + media.h);
@@ -206,6 +226,26 @@
     l: function (o) { return Object.assign({ id: uid(), type: 'line', x: 1, y: 10, w: 38, h: .3, stroke: .3, rot: 0 }, o); }
   };
   function sys(id, name, kind, w, h, els) { return { id: 'sys_' + id, sys: true, name: name, kind: kind, w: w, h: h, els: els, v: 1, status: 'approved', at: '2026-12-21T00:00:00Z' }; }
+  /* (المالك seq 2260) ملصق الأوردر الصغير = صورة المالك 1000550708 حرفياً: كلّ إحداثيّة تحت بالبكسل من الصورة (إطارها 23..1752 × 97..799) وP تحوّلها لمم.
+     ٨٠×٣٤مم يُطبع بالطول على رول ٥٠. الشعار والأيقونات مقصوصة من الصورة نفسها (١-بت، نقطتان لكلّ نقطة طباعة). */
+  var ART = {"logo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAVgAAAD4AQAAAACBfMO3AAAHu0lEQVR42u2Zv47kuBHGf6SEaQWLa8HRZi2/wcLRwknLb7KPcKED45oGDPjCe4R7FK3tYMJ7BA3gYEPuYQP2QK1yQKlbIiVKe7jEwDYwMxp1qVisPx+rPikh+ojm1Ma30Qv3/gUvZuG+ivXeciDrdun9D8DN7NEr/vGj3aH31f/5sseG58HqBSMk/IxfnKJvIntv+XBxcJs2fAnsTsla4CINyLa9xlsKnKOdBP/3oERE7MLmQht6+A7gO/i0ZW8H3wMoQ7dlb0vmL6y3JWVDyxt/8QYxGzY0vPMXGTQbNjxuNJEjAr03FPCigQqb1us4iDj870Nar6OAH+FqyGOnhS47SwdwFImcpkOX1T7TfgUjab0GGdx6kYZLMneMkn4sizbMtECWTIYdHcSFDp7bK+RjYbyShw7WQUYW/DI+pnEp2Y7yngW1Suek4+yrBziJyVL2OuobHBocWOo+pbdFnC9KOEhLMm4Kh2qAdqGE5rKtxvIE8JYbJSYh2+S0FABPQBFURoQ7QxEpMHnSZxzvRdRw7oIgB3pLYQhBRatTexPo/dbgLVYFCRE8W0EB1wJy0vjb+4yguNZoOoxL6a0dFTd4RpHGX4e0XKQFJWKUNNl6XTikRaQZyk3ahKxV0iiRbig3aVUSJ9GQGbCUmDLhB6t9BtQMDpN0PuTey69R5sSypgBKX9E+41Zk20lmGWiZJ3CgVyjx+hrt7dnoYQYUjLB6JtsUPZXcS4/gyIj19n5ti3F6w4a6G6Fio47Lbjw8fUQSecbJIVbEAZk0mcwLbsEPZs010Tk0eqqnSstWKGiW9rXssyEIAv12j9jim9SSJJ5hNdhJtOyarI9u82XNEws23K4rrlvKs2KXf2dhLYSd+bvD3vwrZPkmOym131tv8xvtNU4lZNUKLPwOfiiDeizTeqvRIJuuzfar/CDjsjr+Ts+RrEgtotcqM58avyI72U4uKb02v1dcfBTOZevhrIo8uxk3U/TzgAe9p6ZVxLta1et3V0tkhg5h3Q7rmj4ukllLmwlHaf3s3nF2JPsS4/zSmo5kv1720Plh7w2OOmi8Qr1172+V0QkQyHrEVQb4gI2Rfbk/UyINYS+n5+BrSgzv4QkatR2Lhid4D0bT5CnZpqBF2azxjVTC3p5zx9FfdxxkvF6bC8c5q9s4hxRWjyf2J8owiXWQYmrsIVuqfqvXMEOe1dRdmMQz65tsHM07EBcMnDpszirPUXQoXIiZ85lMifW3WrKNmawUCl/OFXkEPFGu5/AMVyiijNABPjUZXA0/QrkAjNNPx+nOfFz6kFQgYHeOMkKTdKFsuIwb+RJFl+zXpwJPOMqkH8x0fgtDHM5ZYpTf3Afa6KiLOZABd8SQ5rksp5Ev6bf4koJPZAZ4Rx/XrQTByEQs/vcGv6O5wbHhb2DjXjHioy53Sua0weHdJfqY8ItwcqTuXhc6CQmdxujpTV6uGNX9HLss5EhvuSdHx7+pGsrgCvBfeLuJqQZKuFVLp6FEpCMc+0W2N+J0r2O0YnZ7cT4eCMpN2Wy8eLeDB3+pWJjPl2UHg7NuR09wWDN3qX/wYPL9/vcBB7dLb9YAf933ngHRS28DlmW/zTj/H7Kq2CksYuHiwfxilYhTYoCTZ9k9ESmOi4iGn+CnIXOtgPMZYh1ca0Bw4GgA6WFkqc8tF7G+0o4Wr7jnIGI5i2hegduKga9Af2+ZB1LaLE+GIdf2y0yknTAyXkc3kW2WB6zisUx/lzXRq6S1+UnL2jQxPvooaN1HxFEcrlG2g7N9HDndGufk/1PSI55DbsnEImQiYrlYDiItXIZYOJ5QZsrKPT5v5stoKOAviYR9uEJbSvjTcqTUPJgaqhmAmnXaTbeJAT7IEB0+HNMKb0aTdbNVOGaiV7F3TF98Dzn//GG8p7fWnzhRm1H6Rel78tyUqifOdmsc3qzTz4E/Tu29KVVOGtU52dPP9zadQs3ku78XvpJMtxPPusRsKhG3Uu/EyWqYbRdlq3l61LjHjVC2nCeP2Y/VGVju1HjIRxVj8tRjE6EW9J6kv7dGmTxe3ArtYEo+BHI50Ry0D8XaQCZr9ne7z6EfgsLSQXap2XU/qz+9r9S8bB3cMQFCmkcR6hR5GCCHroLKrUnF2C5ReMN1IxOf63KN0V/Ah4LXmdvK2XXbc5TOxw8NUv/qa17V41k1qVZK79cXpXQOHxe4MhxQBBx/mgh3HdUdCLRKbCZ6l2TWwVCHZ0s9fwWgQrPrO8Bo7/xy0QY1P8K0H3s+rCfPVDYfqa2FhDCe7RrASJPBOJcvJJqZb7uF95N/K29GUTz2Wvm9K+GWq35X7nzr17/JfqXs83Se7w79QXr8j/xbxF7E8zCWs3SI/LM/3bmKftqgB83UF+pBQM+PEIl7HrvO992bqSJqrPT9bDo5OLaP7v3w0YE0k1X1vJEt4/Pwo65HPJt33kUbGaaVGYBN+x2ZGdp9nMr+Y27vO4CXB07l93UGkLnmj+U+J8/AeZtt2COsHzuazDddInc0cLIL4HgxE0JELzXTn38IjMn1XTbPV8aW+S290Lz1qz347IFPMZzfZB7jAngp4HNVA9357hdVU/+5jW3olj1bPTPNB2XnJ1ZdmukBXk1s0I+8eYrnvYJ60LsD1/PRa/8DGq9+bpGWP/EAAAAASUVORK5CYII=", "user": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAA/AQAAAACUE5ZxAAAAtklEQVR42rXQMU4DQQxG4W+tiKSIRG6wHCVHW27CTTJH2TLlIFEENKwpJhEs0FAwjZ/8y7beyMxpzKwym21mDZo3BGfZYWYiKBRkYswaoBISCAsu9MgKGtrv0Z9g87WzWUWB3aoz4EAw8XCLjsgsdPdq6O470Tff2fflQzlhuPo9Bx6PkDnfxnGfNbzihXDGO+HpeqyPj9UCtjU6NNHAIi4gRf2mPMXcoXx6lV7nn//zj2/q5fABYNRL+JxdKJcAAAAASUVORK5CYII=", "phone": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADcAAAA4AQAAAABx9l0+AAAAuElEQVR42nXPwW0CMRSE4W+dCDghKgh0EkqhkmSlNLalbAl7XCHkycEGJSg5jWfsN/6ffCVJHepLRcoVKGuaLt3PRihMUKaeM7eTY5JaWHp+v1+f/H+663roeoGBIGUc/p475zlvnKeHb7yHxvl4t+ucrw++G5SigvBZj1VG7+u2FszrlUy2s4/i5DqbZIG9rLCRViO1/z/85uLc+rP82LtIKjaFYeycZ3aSLLwV7LlIklGVJLdt/QZlilFS6XpoggAAAABJRU5ErkJggg==", "pin": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAABDAQAAAADyz7tFAAAAvklEQVR42m3QwY2DUAwE0PcHpHCItJRACVsCnS2lUQol5BitEN4DQclhT/aMxp6xVW23KnVQFb9M1MatYmOn0CqFkgPm7CBP2AIeecDzRLJpi93q66HL6vvuCHPoWU5V1SIaBGY5m2vL/+VgvRCqsPg5tLAehG3Hqlt1VugyQX9tGWG40ABj+g+jKWemy6igcmYPNDG7MhMTvRgZ3uTA+EY90zkyX2QrTcn5l6Dxetb79qknjC/JQBjGT0k/8QerMja6YLp+iQAAAABJRU5ErkJggg==", "truck": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHUAAABKAQAAAACtUyZpAAABi0lEQVR42o2TPY7UQBCFvy5bawdInnCy7SMQEsDOwEk4yErbEHErjAQ5R/DewGELef0IuuzxGDRaJ+1XXa9+X6MRAE6SpIz6gruCDcf+2fKT/ZSfzeLP//3/wc8hpC0/Qad8wUCzizfdigfMYD9W9DQDVfT66/l74PxyzU/YeQPPYCdJSw30Hj8VGPf5h2t8AOT8Jkhjl2vC5b4F05aQr/n1hM03+rMZ2xoCWNg6iBpxSZkKP10aNu9zGXxd2vRovFvX3QBwXJmOq7XWF4Bpv4+dP9bv7Nrdv1ovr8XjzXt6uN/kB9AANASVOVXKQEOnAQzecOfbPYLB4bnMN/6swSDGmABOH74CPQ80PXRkTsDEI9UAd2GkSxg8MgN/bCSDQS7CYYAzBuM6owmMQFcG3r/3fb39+A2AT78iZgxln6Qv0FqYHbYBONT+OAEj3Q92LX9sXX/JahDdkOTz++36eQCQBhd5olI2L35RlS1KgkiZT7suoQWDuoiOIwcwqGhdip/L++mfJEkKUv4LjDuOpgA5pbcAAAAASUVORK5CYII="};
+  function orderSlip() {
+    var K = 78 / 1729, X = function (v) { return +(1 + (v - 23) * K).toFixed(2); }, Y = function (v) { return +(1.17 + (v - 97) * K).toFixed(2); }, M = function (v) { return +(v * K).toFixed(2); };
+    var box = function (x0, y0, x1, y1, o) { return Object.assign({ x: X(x0), y: Y(y0), w: M(x1 - x0), h: M(y1 - y0) }, o); };
+    var pic = function (n, k, x0, y0, x1, y1) { return E.i(box(x0, y0, x1, y1, { name: n, src: ART[k] })); }, bar = function (n, x, y0, y1) { return E.l({ name: n, x: +(X(x) - .15).toFixed(2), y: Y(y0), w: .3, h: M(y1 - y0), stroke: .25 }); };
+    var row = function (n, v, y0, y1, o) { return E.t(box(980, y0, 1722, y1, Object.assign({ name: n, text: v, align: 'left', weight: 800 }, o))); };
+    var t = sys('orderslip', 'ملصق الأوردر الصغير (80×34 — بالطول على رول 50)', 'order', 80, 34, [
+      { id: uid(), type: 'rect', name: 'الإطار', x: 1, y: 1.17, w: 78, h: 31.67, stroke: .28, r: 3.15, rot: 0 },
+      pic('الشعار', 'logo', 126, 142, 602, 485), bar('فاصل الشعار', 662, 141, 493),
+      pic('أيقونة الاسم', 'user', 768, 166, 851, 253), pic('أيقونة الهاتف', 'phone', 775, 290, 851, 367), pic('أيقونة العنوان', 'pin', 780, 393, 847, 486),
+      row('الزبون', '{{receiver}}', 149, 279, { size: 4.75 }), row('الهاتف', '{{phone}}', 274, 410, { size: 5.15, rtl: 'ltr' }), row('العنوان', '{{address}}', 396, 522, { size: 4.8 }),
+      pic('أيقونة الشحن', 'truck', 101, 591, 263, 693), bar('فاصل الشحن', 326, 576, 699),
+      E.t(box(345, 588, 877, 690, { name: 'شركة الشحن', text: '{{custom1}}', size: 2.4, weight: 800, align: 'center' })), bar('فاصل المبلغ', 988, 576, 700),
+      E.t(box(1160, 534, 1659, 606, { name: 'عنوان المبلغ', text: 'مبلغ التحصيل', size: 2.35, weight: 800, align: 'center' })),
+      E.t(box(1012, 604, 1716, 711, { name: 'المبلغ', text: '{{amount}}', size: 4.45, weight: 800, rtl: 'ltr', pill: { min: M(499), pad: M(42), h: M(99), r: M(26), cx: X(1409) } })),
+      E.t(box(560, 722, 1210, 790, { name: 'التذييل', text: 'مجموعة ميديتك التجارية', size: 2.15, weight: 800, align: 'center' }))]);
+    t.turn = 90; t.headW = 48; return t;
+  }
   var SYS = [
     sys('small', 'ملصق منتج صغير (30×20)', 'product', 30, 20, [E.t({ name: 'الاسم', x: 1, y: .8, w: 28, h: 3.4, size: 2.6 }), E.b({ x: 1, y: 4.4, w: 28, h: 13.5 })]),
     sys('medium', 'ملصق منتج متوسّط (40×30)', 'product', 40, 30, [E.t({ name: 'الاسم', x: 1, y: 1, w: 38, h: 5.5, size: 3.4, lines: 2 }), E.b({ x: 1, y: 7.5, w: 38, h: 20 })]),
@@ -213,40 +253,10 @@
     sys('barcode', 'ملصق باركود فقط (40×20)', 'barcode', 40, 20, [E.b({ x: 1, y: 1, w: 38, h: 18 })]),
     sys('serial', 'ملصق رقم تسلسلي (40×30)', 'serial', 40, 30, [E.t({ name: 'الاسم', x: 1, y: 1, w: 38, h: 4.5, size: 3.2 }), E.b({ name: 'الرقم التسلسلي', value: '{{serial}}', x: 1, y: 6, w: 38, h: 15 }), E.t({ name: 'الباركود', text: '{{barcode}}', x: 1, y: 22, w: 38, h: 4, size: 2.8, weight: 600, font: 'mono' })]),
     sys('carton', 'ملصق كرتونة (48×30)', 'carton', 48, 30, [E.t({ name: 'رقم الكرتونة', text: 'كرتونة {{carton}}', x: 14, y: 1, w: 33, h: 6, size: 4.6 }), E.q({ name: 'QR', value: '{{carton}}', x: 1, y: 1, w: 12, h: 12 }), E.t({ name: 'العدد', text: '{{qty}} قطعة', x: 14, y: 8, w: 33, h: 4, size: 3 }), E.l({ y: 14, w: 46 }), E.b({ name: 'باركود الكرتونة', value: '{{carton}}', x: 1, y: 15.5, w: 46, h: 13 })]),
-    sys('shipment', 'ملصق شحنة (100×150 — طابعة عريضة)', 'shipment', 100, 150, [E.t({ name: 'رقم الشحنة', text: '{{order}}', x: 4, y: 4, w: 92, h: 12, size: 9 }), E.b({ name: 'باركود الشحنة', value: '{{order}}', x: 4, y: 18, w: 92, h: 30 }), E.l({ y: 52, w: 92 }), E.t({ name: 'المستلم', text: 'إلى: {{receiver}}', x: 4, y: 56, w: 92, h: 10, size: 6.5 }), E.t({ name: 'الهاتف', text: '{{phone}}', x: 4, y: 67, w: 92, h: 8, size: 5.5 }), E.t({ name: 'العنوان', text: '{{city}} — {{address}}', x: 4, y: 76, w: 92, h: 16, size: 5, lines: 2 }), E.l({ y: 96, w: 92 }), E.t({ name: 'المرسل', text: 'من: {{sender}}', x: 4, y: 100, w: 70, h: 8, size: 4.5 }), E.t({ name: 'شركة الشحن', text: '{{carrier}}', x: 4, y: 110, w: 60, h: 10, size: 6 }), E.q({ name: 'QR', value: '{{order}}', x: 72, y: 100, w: 24, h: 24 })]),
+    sys('shipment', 'ملصق شحنة (100×150 — طابعة عريضة)', 'shipment', 100, 150, [E.t({ name: 'رقم الشحنة', text: '{{order}}', x: 4, y: 3, w: 92, h: 12, size: 9 }), E.b({ name: 'باركود التتبّع', value: '{{tracking}}', x: 4, y: 17, w: 92, h: 28 }), E.l({ y: 47, w: 92 }), E.t({ name: 'المستلم', text: 'إلى: {{receiver}}', x: 4, y: 51, w: 92, h: 9, size: 6.5 }), E.t({ name: 'الهاتف', text: 'هاتف: {{phone}}', x: 4, y: 61, w: 92, h: 7, size: 5.5 }), E.t({ name: 'العنوان الكامل', text: '{{address}}', x: 4, y: 69, w: 92, h: 21, size: 5.2, lines: 3 }), E.l({ y: 93, w: 92 }), E.t({ name: 'المرسل', text: 'من: {{sender}}', x: 4, y: 97, w: 64, h: 7, size: 5 }), E.t({ name: 'الفرع', text: 'الفرع: {{branch}}', x: 4, y: 105, w: 64, h: 7, size: 5 }), E.t({ name: 'شركة الشحن', text: '{{carrier}}', x: 4, y: 113, w: 64, h: 8, size: 5.5 }), E.q({ name: 'QR التتبّع', value: '{{tracking}}', x: 75, y: 97, w: 21, h: 21 }), E.t({ name: 'COD', text: 'المطلوب تحصيله: {{amount}}', x: 4, y: 125, w: 92, h: 15, size: 8, weight: 900 })]),
     sys('warranty', 'ملصق كفالة (48×30)', 'warranty', 48, 30, [E.i({ x: 1, y: 1, w: 12, h: 6 }), E.t({ name: 'عنوان', text: 'كفالة {{warranty_level}}', x: 14, y: 1, w: 33, h: 5, size: 3.6 }), E.t({ name: 'المنتج', text: '{{name}}', x: 1, y: 8, w: 46, h: 4, size: 3, weight: 700 }), E.t({ name: 'الرقم', text: '{{serial}}', x: 1, y: 12.5, w: 33, h: 3.6, size: 2.8, font: 'mono' }), E.t({ name: 'الانتهاء', text: 'حتى {{warranty_end}}', x: 1, y: 17, w: 33, h: 4, size: 3 }), E.q({ name: 'QR تحقّق', value: '{{serial}}', x: 35, y: 12, w: 12, h: 12 }), E.l({ y: 26, w: 46 })]),
     sys('info', 'ملصق معلومات (48×30)', 'info', 48, 30, [E.t({ name: 'العنوان', text: '{{name}}', x: 1, y: 1, w: 46, h: 6, size: 4 }), E.l({ y: 8, w: 46 }), E.t({ name: 'سطر ١', text: '{{custom1}}', x: 1, y: 9.5, w: 46, h: 5, size: 3.2 }), E.t({ name: 'سطر ٢', text: '{{custom2}}', x: 1, y: 15, w: 46, h: 5, size: 3.2 }), E.t({ name: 'سطر ٣', text: '{{custom3}}', x: 1, y: 20.5, w: 46, h: 5, size: 3.2 })]),
-    sys('orderslip', 'ملصق الأوردر الصغير (48×66 — M110)', 'order', 48, 66, [
-      /* سلّم التباين (seq 2230): ١ أغمق = أسود مصمت بنصّ أبيض (شارتا الرقم والشركة) · ٢ داكن = قيم عريضة ٩٠٠ · ٣ إطار سميك = قيمة الطلب · ٤ أشفّ = عناوين رفيعة ٤٠٠ بحجم صغير وخطوط متقطّعة رفيعة. بلا نقاط. */
-      /* المالك seq 2224–2228: نفس الورقة الأساسية مختصرة · «لا نقاط ولا خطوط بكسلية» ⇒ التباين بالوزن والحجم والإطار فقط (حدّ سميك للتوكيد · عناوين خفيفة · قيم عريضة) · شارة شركة الشحن فوق الوجهة ولا تتكرّر بها */
-      E.i({ name: 'الشعار', x: 39.9, y: 1.0, w: 7.2, h: 6.3, src: '{{logo:eye}}', mono: true }),
-      E.l({ name: 'فاصل الترويسة', x: 38.9, y: 1.7, w: .25, h: 5.2, stroke: .25 }),
-      E.t({ name: 'اسم الشركة', text: 'مجموعة ميديا تيك', x: 13.4, y: 1.3, w: 25, h: 3.5, size: 3.1, weight: 900, align: 'right' }),
-      E.t({ name: 'وصف النظام', text: 'نظام إدارة أوردرات الشحن', x: 13.4, y: 4.7, w: 25, h: 2.4, size: 1.85, weight: 400, align: 'right' }),
-      { id: uid(), type: 'rect', name: 'شارة الرقم', x: 1.2, y: 1.7, w: 11.6, h: 5.2, stroke: .5, fill: true, r: 1.5, rot: 0 },
-      E.t({ name: 'رقم الأوردر', text: '{{order}}', x: 1.4, y: 1.9, w: 11.2, h: 4.8, size: 3.2, weight: 900, rtl: 'ltr', align: 'center', inv: true }),
-      E.l({ name: 'خطّ الترويسة', x: 1.2, y: 8.7, w: 45.6, h: .8, stroke: .8 }),
-      { id: uid(), type: 'rect', name: 'بطاقة البيانات', x: 1.2, y: 10.7, w: 45.6, h: 32.4, stroke: .22, r: 1.8, rot: 0 },
-      E.i({ name: 'أيقونة الاسم', type: 'icon', icon: 'user', x: 43.2, y: 11.5, w: 2.5, h: 2.5, stroke: .22 }),
-      E.t({ name: 'عنوان الزبون', text: 'اسم الزبون', x: 3, y: 11.5, w: 39.6, h: 2.4, size: 1.9, weight: 400 }),
-      E.t({ name: 'الزبون', text: '{{receiver}}', x: 3, y: 13.7, w: 42.4, h: 5.2, size: 4.6, weight: 900, lines: 1 }),
-      E.l({ name: 'فاصل ١', x: 3, y: 19.5, w: 42.4, h: .15, stroke: .15, dash: .5 }),
-      E.i({ name: 'أيقونة الهاتف', type: 'icon', icon: 'phone', x: 43.2, y: 20.3, w: 2.5, h: 2.5, stroke: .22 }),
-      E.t({ name: 'عنوان الهاتف', text: 'رقم الهاتف', x: 3, y: 20.3, w: 39.6, h: 2.4, size: 1.9, weight: 400 }),
-      E.t({ name: 'الهاتف', text: '{{phone}}', x: 3, y: 22.5, w: 42.4, h: 4.6, size: 4.2, weight: 800, rtl: 'ltr', align: 'right' }),
-      E.l({ name: 'فاصل ٢', x: 3, y: 27.7, w: 42.4, h: .15, stroke: .15, dash: .5 }),
-      E.i({ name: 'أيقونة الوجهة', type: 'icon', icon: 'pin', x: 43.2, y: 28.5, w: 2.5, h: 2.7, stroke: .22 }),
-      { id: uid(), type: 'rect', name: 'شارة الشركة', x: 3, y: 28.3, w: 17.5, h: 3.4, stroke: .55, fill: true, r: 1.7, rot: 0 },
-      E.t({ name: 'شركة الشحن', text: '{{custom1}}', x: 3.2, y: 28.4, w: 17.1, h: 3.2, size: 2.7, weight: 900, align: 'center', inv: true }),
-      E.t({ name: 'عنوان الوجهة', text: 'الوجهة', x: 21, y: 28.5, w: 21.6, h: 2.4, size: 1.9, weight: 400 }),
-      E.t({ name: 'الوجهة', text: '{{address}}', x: 3, y: 32.2, w: 42.4, h: 9.6, size: 4.4, weight: 900, lines: 2 }),
-      { id: uid(), type: 'rect', name: 'كتلة التحصيل', x: 1.2, y: 44.8, w: 45.6, h: 15.2, stroke: .9, r: 2.2, rot: 0 },
-      E.t({ name: 'عنوان التحصيل', text: 'قيمة الطلب', x: 3, y: 45.7, w: 42.4, h: 2.8, size: 2.4, weight: 800, align: 'center' }),
-      E.t({ name: 'المبلغ', text: '{{amount}}', x: 3, y: 48.4, w: 42.4, h: 8, size: 8.2, weight: 900, align: 'center' }),
-      E.t({ name: 'يحصّل عند التسليم', text: 'يُحصَّل عند التسليم', x: 3, y: 56.4, w: 42.4, h: 2.6, size: 1.9, weight: 700, align: 'center' }),
-      E.l({ name: 'خطّ التذييل ١', x: 1.2, y: 62, w: 45.6, h: .45, stroke: .45 }),
-      E.l({ name: 'خطّ التذييل ٢', x: 1.2, y: 63, w: 45.6, h: .15, stroke: .15 }),
-      E.t({ name: 'التذييل', text: 'شكراً لثقتكم — مجموعة ميديا تيك التجارية', x: 1.2, y: 63.8, w: 45.6, h: 2.6, size: 2.3, weight: 800, align: 'center' })]),
+    orderSlip(),
     sys('custom', 'ملصق مخصّص (فارغ ٤٠×٣٠)', 'custom', 40, 30, [])];
 
   /* ══ المخزن ══ */
@@ -287,6 +297,24 @@
   function remove(id) { load(); var t = S.list.filter(function (x) { return x.id === id; })[0]; if (!t) return false; S.list = S.list.filter(function (x) { return x.id !== id; }); Object.keys(S.def).forEach(function (k) { if (S.def[k] === id) delete S.def[k]; }); save(); return true; }
   function setDefault(kind, id) { load().def[kind] = id; save(); }
   function defaultFor(kind) { var id = load().def[kind], t = id && get(id); if (t) return t; return SYS.filter(function (x) { return x.kind === kind; })[0] || SYS[1]; }
+  /* طباعة موحّدة لنوع قالب معروف فقط — لا يسمح بالافتراضي العامّ عند غياب نوع مطابق. */
+  async function printKind(kind, data, opts) {
+    opts = opts || {};
+    if (!Object.prototype.hasOwnProperty.call(KINDS, kind) || kind === 'custom') throw new Error('نوع ملصق غير مسموح: ' + kind);
+    var tpl = opts.template || (opts.templateId ? get(opts.templateId) : defaultFor(kind));
+    if (!tpl || tpl.kind !== kind) throw new Error('لا يوجد قالب معتمد مطابق لنوع «' + kind + '»');
+    var rendered = await renderTemplate(tpl, data || {}, { dpm: opts.dpm || 8 });
+    if (rendered.errors.length) return { ok: false, errors: rendered.errors, warnings: rendered.warnings, canvas: rendered.canvas, render: rendered, template: tpl, preview: true };
+    var P = global.GMTPrint; if (!P || typeof P.printCanvas !== 'function') throw new Error('محرّك GMTPrint غير محمّل');
+    var A = P.active(), printerId = opts.printerId || (A.printer && A.printer.id), mediaId = opts.mediaId || '';
+    if (!mediaId) { var same = P.media().filter(function (m) { return Math.abs(m.w - tpl.w) < .01 && Math.abs(m.h - tpl.h) < .01; })[0];
+      mediaId = same ? same.id : P.addMedia({ name: tpl.w + '×' + tpl.h + ' مم (' + kind + ')', type: 'die-cut', w: tpl.w, h: tpl.h }).id; }
+    var me = P.media().filter(function (m) { return m.id === mediaId; })[0] || null, sz = printSize(tpl, me), out = toPrint(rendered.canvas, tpl, opts.dpm || 8, me);   /* قالب «بالطول» يُدوَّر على عرض الرول */
+    var valid = P.validate({ printerId: printerId, mediaId: mediaId, labelW: sz.w, labelH: sz.h });
+    if (!valid.ok) return { ok: false, errors: valid.errors, warnings: valid.warnings, canvas: rendered.canvas, render: rendered, template: tpl, preview: true };
+    var sent = await P.printCanvas(out, { op: opts.op || ('print-' + kind), kind: kind, ref: opts.ref, id: opts.id, labelW: sz.w, labelH: sz.h, printerId: printerId, mediaId: mediaId, copies: opts.copies, settings: opts.settings });
+    return Object.assign({}, sent, { canvas: rendered.canvas, render: rendered, template: tpl, preview: !sent.ok });
+  }
   function restore(id, v) { var t = get(id); if (!t || t.sys) return null; var h = (t.history || []).filter(function (x) { return x.v === v; })[0]; if (!h) return null; var c = clone(t); c.els = clone(h.els); c.w = h.w; c.h = h.h; return saveTpl(c); }
   /* تصدير/استيراد: تحقّق من النسخة؛ الاستيراد لا يستبدل قالباً موجوداً — يُنشئ نسخة بمعرّف جديد */
   function exportTpl(ids) { return JSON.stringify({ gmtTpl: FMT, at: now(), list: (ids || list().filter(function (t) { return !t.sys; }).map(function (t) { return t.id; })).map(function (id) { var t = clone(get(id)); delete t.history; return t; }) }); }
@@ -307,7 +335,7 @@
   function addImage(name, dataUrl) { load(); if (dataUrl.length > 95000) throw new Error('الصورة كبيرة — صغّرها (≤ ٧٠ كيلوبايت)'); if (S.imgs.length >= 20) throw new Error('مكتبة الصور ممتلئة (٢٠)'); var im = { id: uid('img'), name: name, src: dataUrl }; S.imgs.push(im); save(); return im; }
   function images() { return load().imgs; }
 
-  global.GMTTpl = { VARS: VARS, LOGOS: LOGOS, KINDS: KINDS, FORMATS: FORMATS, SYS: SYS, E: E, uid: uid, sampleData: sampleData, fill: fill, renderTemplate: renderTemplate, checkAgainstMedia: checkAgainstMedia, resizeTemplate: resizeTemplate,
+  global.GMTTpl = { VARS: VARS, LOGOS: LOGOS, KINDS: KINDS, FORMATS: FORMATS, SYS: SYS, E: E, uid: uid, sampleData: sampleData, fill: fill, renderTemplate: renderTemplate, printSize: printSize, toPrint: toPrint, printKind: printKind, checkAgainstMedia: checkAgainstMedia, resizeTemplate: resizeTemplate,
     list: list, get: get, newTpl: newTpl, save: saveTpl, duplicate: duplicate, remove: remove, setDefault: setDefault, defaultFor: defaultFor, restore: restore, exportTpl: exportTpl, importTpl: importTpl,
     saveDraft: saveDraft, getDraft: getDraft, clearDraft: clearDraft, addImage: addImage, images: images, sync: sync, pull: pull, validBarcode: validBarcode, setBase: function (b) { BASE = b || ''; }, clone: clone };
   load(); try { pull(); } catch (_) {}
