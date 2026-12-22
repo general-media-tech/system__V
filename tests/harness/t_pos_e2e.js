@@ -7,6 +7,8 @@ const near = (a, b) => Math.abs(Number(a) - Number(b)) < 0.006;
 const round = x => Math.round(x * 100) / 100;
 const W = Number(process.env.W || 390), MOB = W < 700;
 const closeDialogs = async pg => { for (let i = 0; i < 5 && await pg.evaluate(() => !!document.querySelector('.gmtask-ov')); i++) { await pg.click('.gmtask-ov .gmtask-b.pri').catch(() => pg.keyboard.press('Escape')); await pg.waitForTimeout(300); } };
+/* (POS-F24b) نافذة المرتجع ما بتتسكّر لحالها ⇐ منكبس «تمام» */
+const refundDone = async pg => { const b = await pg.waitForSelector('#gmt-refund-done [data-rd="ok"]', { timeout: 6000 }).catch(() => null); if (!b) return false; await b.click(); await pg.waitForTimeout(600); return (await view(pg)) === 'v-invoices'; };
 const view = pg => pg.evaluate(() => (document.querySelector('.view.active') || {}).id || '');
 
 async function sell(pg, { lines, name, phone, type, partial, coupon, price }) {
@@ -41,7 +43,7 @@ async function sell(pg, { lines, name, phone, type, partial, coupon, price }) {
     { name: 'بطارية LP-E17', barcode: 'LPE17', price: 30, net_cost: 15, daraa: 10 },
     { name: 'صندوق إضاءة', barcode: 'BOX1', price: 90, wholesale_price: 70, net_cost: 60, daraa: 1 }]);
   await H.call('/rest/v1/gmt_coupons', { code: 'GMT10', discount_type: 'percent', discount_value: 10, is_used: false });
-  const { browser, ctx, pg, errs } = await H.open('pos.html', { init: H.STAFF_INIT + ';window.open=function(u){(window.__opened=window.__opened||[]).push(String(u));return null;};', w: W, mobile: MOB, wait: 7000 });
+  const { browser, ctx, pg, errs } = await H.open('pos.html', { init: H.STAFF_INIT + ';window.open=function(u){(window.__opened=window.__opened||[]).push(String(u));return {closed:false,focus(){}};};', w: W, mobile: MOB, wait: 7000 });
   const stock = async id => Number(((await dump()).products.find(p => String(p.id) === String(id)) || {}).daraa);
   const invOf = async name => (await dump()).invoices.filter(i => i.customer_name === name);
 
@@ -168,6 +170,7 @@ async function sell(pg, { lines, name, phone, type, partial, coupon, price }) {
   await pg.evaluate(() => { const it = refundItems.find(i => /R50/.test(i.product_name || '')); refundSelections = {}; refundItems.forEach(i => refundSelections[i.id || i.product_id] = 0); refundSelections[it.id || it.product_id] = 1; updateRefundSummary(); });
   await pg.fill('#refund-reason', 'الزبون غيّر رأيه').catch(() => {});
   await pg.click('#btn-confirm-refund'); await pg.waitForTimeout(2500); await closeDialogs(pg);
+  ok(await refundDone(pg), 'نافذة «انعمل المرتجع» بتضلّ لحتى يكبس «تمام» وبيرجع لسجلّ الفواتير');
   D = await dump();
   const rinv = D.invoices.find(i => String(i.original_invoice_id) === String(inv1.id));
   ok(rinv && near(rinv.total, -700) && rinv.sale_type === 'مرتجع' && near(rinv.paid_amount, -700), 'فاتورة مرتجع −700 (نقداً للزبون): ' + (rinv && rinv.inv_number + ' · ' + rinv.total));
@@ -179,7 +182,7 @@ async function sell(pg, { lines, name, phone, type, partial, coupon, price }) {
   /* إرجاعٌ ثانٍ للقطعة نفسها يُقصّ بما بيع فعلاً */
   await pg.evaluate(async () => { openInvoiceHistory(); await new Promise(r => setTimeout(r, 1500)); });
   await pg.evaluate(id => startRefundFromHistory(id), inv1.id); await pg.waitForTimeout(1500);
-  await pg.click('#btn-confirm-refund'); await pg.waitForTimeout(2500); await closeDialogs(pg);
+  await pg.click('#btn-confirm-refund'); await pg.waitForTimeout(2500); await closeDialogs(pg); await refundDone(pg);
   D = await dump();
   const rs = D.invoices.filter(i => String(i.original_invoice_id) === String(inv1.id));
   const back = rs.reduce((s, i) => s + Number(i.total), 0);
