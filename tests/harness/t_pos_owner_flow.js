@@ -60,10 +60,10 @@ const kill = async (pg, wait = 6500) => { await pg.evaluate(() => { window.dispa
   await pg.fill('#partialPaymentAmount', '30'); await pg.selectOption('#prepaidWhere', 'نقداً في الفرع'); await pg.fill('#custNotes', 'ملاحظة لازم ترجع');
   await pg.evaluate(() => { const ok1 = validateCheckout(); if (ok1) { goTo('v-print'); renderPrint(); } }); await pg.waitForTimeout(400);
   await pg.fill('#couponCode', 'OWF10'); await pg.click('[onclick="applyCouponCode()"]'); await pg.waitForTimeout(1000);
-  const paper = await pg.evaluate(() => (document.getElementById('invoice-a4-live').shadowRoot || document.getElementById('invoice-a4-live')).textContent.includes('90.00'));
+  const paper = await pg.evaluate(() => (document.getElementById('invoice-a4-live').shadowRoot || document.getElementById('invoice-a4-live')).textContent).then(t => /10\.00/.test(t) && /60\.00/.test(t));   /* خصم 10 · المتبقّي 90−30 */
   const before = await pg.evaluate(() => ({ v: (document.querySelector('.view.active') || {}).id, tot: document.getElementById('pTotal').textContent, ref: _saleRef }));
   await pg.evaluate(() => { _saleRef = _saleRef || mkSaleRef(); }); const ref = await pg.evaluate(() => _saleRef);
-  ok(before.tot === '90.00' && paper === true, 'الكوبون ⇐ «الإجمالي» والورقة صاروا 90 فوراً متل اللي رح ينحفظ: ' + before.tot);
+  ok(before.tot === '90.00' && paper === true, 'الكوبون ⇐ «الإجمالي» 90 والورقة (خصم 10 · متبقّي 60) تحدّثوا فوراً متل اللي رح ينحفظ: ' + before.tot);
   ok(!(await invs('زبون المسوّدة')).length && await stock(P.id) === 5, 'وصلنا للمعاينة ⇐ ولا فاتورة انحفظت ولا مخزون نقص');
   await kill(pg);
   const aft = await pg.evaluate(() => ({ v: (document.querySelector('.view.active') || {}).id, tot: document.getElementById('pTotal').textContent, n: Object.keys(cart).length, st: saleType,

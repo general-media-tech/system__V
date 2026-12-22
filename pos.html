@@ -3921,7 +3921,14 @@ async function _loadProductsFromServer(isFirst = false) {
   }
 }
 
+/* ترتيب واحد دايماً (عروض · مجموعة · اسم): الفتح السريع من ذاكرة الجهاز كان يطلّع المنتجات بترتيب عشوائي (بالمعرّف) غير ترتيب السيرفر ⇐ كلّ فتحة القطعة بمحلّ تاني */
+const _prodCollator = new Intl.Collator('ar', { numeric: true });
+function _sortProducts(list) {
+  const rank = p => p._is_offer ? 0 : p.group_name ? 1 : 2;
+  return list.sort((a, b) => rank(a) - rank(b) || (a._is_offer ? 0 : _prodCollator.compare(a.group_name || '', b.group_name || '') || _prodCollator.compare(a.name || '', b.name || '')));
+}
 function _finalizeProductsUI() {
+  _sortProducts(allProducts);
   document.getElementById('hs-items').textContent = allProducts.filter(p=>!p._is_offer).length;
   const groupSet = new Set();
   allProducts.forEach(p => { if (p.group_name) groupSet.add(p.group_name); try { (window.GMTProdGroup ? GMTProdGroup.extras(p) : []).forEach(g => groupSet.add(g)); } catch (_) {} });
