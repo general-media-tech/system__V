@@ -21,5 +21,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.evaluate(() => { const f = new File([new Uint8Array([137, 80, 78, 71])], 'تجربة.png', { type: 'image/png' }); handleBulkImgSelect([f]); });
   ok(await pg.evaluate(() => document.querySelectorAll('#bulk-img-rows select').length === 1 && document.getElementById('bulk-img-footer').style.display === 'flex'), 'اختيار صورة ⇒ صفّ ربط + زرّ الحفظ');
   ok(await pg.evaluate(() => document.getElementById('bulk-img-drop').dataset.invBulkBound === '1'), 'السحب والإفلات مربوط');
+  // ② نافذة إضافة/تعديل عمود
+  ok(!/async function saveColumn\(/.test(inv) && /function saveColumn\(/.test(inv) && /invaddcol:/.test(fs.readFileSync('gmt-lazylib.js', 'utf8')), 'إضافة عمود: الجسم خرج من الصفحة + stub + مسجَّلة');
+  ok(await pg.evaluate(() => !window.GMTInvAddCol && !document.querySelector('script[src*="inv-addcol"]')), 'إضافة عمود: غير محمَّلة عند الإقلاع');
+  await pg.evaluate(() => openAddColumnModal()); await sleep(1200);
+  ok(await pg.evaluate(() => !!window.GMTInvAddCol && document.getElementById('add-column-modal').style.display === 'flex'), 'إضافة عمود: حُمِّلت عند الفتح والنافذة ظهرت');
+  ok(await pg.evaluate(() => !String(onColTypeChange).includes('_invLazyStub') && !String(saveColumn).includes('_invLazyStub')), 'إضافة عمود: الأسماء العامّة صارت الفعليّة');
+  await pg.evaluate(() => { document.getElementById('col-type').value = 'select'; onColTypeChange('select'); });
+  ok(await pg.evaluate(() => document.getElementById('col-select-options').style.display === 'block'), 'نوع «اختيار» بيُظهر خانة الخيارات');
+  const before = await pg.evaluate(() => columns.length);
+  await pg.evaluate(() => { document.getElementById('col-display-name').value = 'عمود اختبار كسول'; return saveColumn(); }); await sleep(1500);
+  ok(await pg.evaluate(b => columns.length === b + 1 && columns.some(c => c.displayName === 'عمود اختبار كسول') && document.getElementById('add-column-modal').style.display === 'none', before), 'حفظ عمود جديد يشتغل (يُضاف + تُغلق النافذة)');
   console.log(`\nنجح ${pass} · فشل ${fails}`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

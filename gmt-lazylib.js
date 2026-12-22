@@ -55,7 +55,8 @@
     docscan: { src: 'gmt-docscan.js', probe: function () { return !!global.GMTDocScan; }, label: 'الماسح الضوئي' },
     receipt: { src: 'gmt-receipt.js', probe: function () { return !!global.GMTReceipt; }, label: 'قارئ رقم الإيصال' },
     /* (SH-D13b) نوافذ الجرد النادرة — تُحمَّل عند أوّل فتح */
-    invbulkimg: { src: 'inv-bulkimg.js', probe: function () { return !!global.GMTInvBulkImg; }, label: 'رفع صور عدّة منتجات' }
+    invbulkimg: { src: 'inv-bulkimg.js', probe: function () { return !!global.GMTInvBulkImg; }, label: 'رفع صور عدّة منتجات' },
+    invaddcol: { src: 'inv-addcol.js', probe: function () { return !!global.GMTInvAddCol; }, label: 'إضافة/تعديل عمود' }
   };
 
   var inflight = {};   /* الاسم ⇒ Promise — ضغطتان متتاليتان لا تُنزّلان مرّتين */
