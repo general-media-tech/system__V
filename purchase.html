@@ -5738,7 +5738,7 @@ try{const _rv=new URLSearchParams(location.search).get('recv');if(_rv){const _t=
     if(seen&&!ov&&!_adm){clearInterval(_w);setTimeout(()=>{location.href='مستودع.html';},1800);}   /* انتهى الترحيل أو أُلغي ⇐ رجوع للجهاز */
     if(++n>2400)clearInterval(_w);},250);}},400);setTimeout(()=>clearInterval(_t),25000);}}catch(_){}
 /* ?open=<id> — فتح فاتورةٍ بمعرّفها (من أداة التسويات) لا برقمها الذي قد يتكرّر */
-try{const _o=new URLSearchParams(location.search).get('open');if(_o){const _t=setInterval(()=>{if(ships&&ships.length){clearInterval(_t);if(!purOpenById(_o)) toast('لم تُوجد الفاتورة #'+_o,'err'); else if(new URLSearchParams(location.search).get('fill')==='1') setTimeout(()=>{ try{ if(!invEditMode) toggleInvEdit(); purFillZeroPrices(true); }catch(_){} },700);   /* (seq B1031) «فتح وتعبئة» من أداة التسويات */}},400);setTimeout(()=>clearInterval(_t),20000);}}catch(_){}
+try{const _o=new URLSearchParams(location.search).get('open');if(_o){const _t=setInterval(()=>{if(ships&&ships.length){clearInterval(_t);if(!purOpenById(_o)) toast('لم تُوجد الفاتورة #'+_o,'err'); else if(new URLSearchParams(location.search).get('ctn')) setTimeout(()=>openCarton(new URLSearchParams(location.search).get('ctn')),500); else if(new URLSearchParams(location.search).get('fill')==='1') setTimeout(()=>{ try{ if(!invEditMode) toggleInvEdit(); purFillZeroPrices(true); }catch(_){} },700);   /* (seq B1031) «فتح وتعبئة» من أداة التسويات */}},400);setTimeout(()=>clearInterval(_t),20000);}}catch(_){}
 /* قبل الحفظ: بندٌ بكمية وبسعر شراء 0 ⇒ تأكيد (لا منع — قد يكون هديةً فعلاً) */
 async function purConfirmZero(list){
   const z=(list||[]).filter(c=>c&&_pgNum(c.qty)>0&&_pgNum(c.unitPrice)<=0);
@@ -5854,28 +5854,55 @@ function _bcItems(){
   const _ctn=it=>{const r=it._raw||{};return r.ctn!=null?('كرتونة '+r.ctn+(r.ctn_of?'/'+r.ctn_of:'')):'';};
   const hasCtn=d_items_ref.some(it=>_ctn(it));
   const live=d_items_ref.filter(it=>!(String(it.qty)==='0')&&!(it._raw||{}).asset);
-  const all=live.map(it=>({barcode:it.product?.barcode||it.barcode||'',name:it.name||it.product?.name||'',qty:Number(it.qty)||1,group:hasCtn?(_ctn(it)||'خارج الباكينج ليست'):''}));
-  return {hasCtn,items:all,assets:d_items_ref.filter(it=>(it._raw||{}).asset).length,noBc:all.filter(x=>!String(x.barcode).trim())};
+  /* (PRT-F37) باركود البند تغيّر بالنظام بعد الشراء (دمج/ربط) ⇒ القديم ما بينقرا بنقطة البيع: منطبع الحاليّ ومنخبّر */
+  const byBc={},byId={}; (prods||[]).forEach(p=>{ if(p.barcode) byBc[String(p.barcode).trim()]=p; if(p.maker_barcode) byBc[String(p.maker_barcode).trim()]=p; byId[String(p.id)]=p; });
+  const _iid=(typeof _invOpenRow==='function'&&_invOpenRow()||{}).id;
+  const all=live.map(it=>{ const r=it._raw||{}, o={barcode:it.product?.barcode||it.barcode||'',name:it.name||it.product?.name||'',qty:Number(it.qty)||1,group:hasCtn?(_ctn(it)||'خارج الباكينج ليست'):''};
+    const bc=String(o.barcode).trim(), p=byId[String(r.id||it.id||(it.product&&it.product.id)||'')];
+    if(bc&&prods.length&&!byBc[bc]){ if(p&&p.barcode){ o.old=bc; o.oldName=o.name; o.barcode=p.barcode; o.name=p.name||o.name; } else o.unknown=true; }
+    if(r.ctn!=null&&_iid) o.gl=new URL('purchase.html?open='+encodeURIComponent(_iid)+'&ctn='+encodeURIComponent(r.ctn),location.href).href;
+    return o; });
+  return {hasCtn,items:all,assets:d_items_ref.filter(it=>(it._raw||{}).asset).length,noBc:all.filter(x=>!String(x.barcode).trim()),old:all.filter(x=>x.old),unknown:all.filter(x=>x.unknown)};
+}
+/* سؤال واحد قبل الطباعة إذا في بنود باركودها تغيّر — «تخطّيهم» لأنّ البند ممكن يكون انربط بمنتج غلط */
+async function _bcConfirm(B){
+  if(B.old.length){
+    const k=await GMTAsk.choose(B.old.length+' بند باركودهم القديم ما عاد ينقرا بالنظام، وهاد باركودهم هلّق:\n'+B.old.slice(0,8).map(x=>'• '+x.oldName+(x.oldName!==x.name?' ⇐ '+x.name:'')+' ('+x.barcode+')').join('\n')+(B.old.length>8?'\n… و'+(B.old.length-8)+' غيرهم':''),
+      {title:'باركودات تغيّرت',cancelText:'رجوع',choices:[{k:'cur',t:'اطبع الباركود الحاليّ',pri:1},{k:'skip',t:'اطبع الباقي بلاهم'}]});
+    if(!k) return false; if(k==='skip') B.items=B.items.filter(x=>!x.old);
+  }
+  if(B.unknown.length) toast('⚠️ '+B.unknown.length+' بند ما إلهم منتج بالنظام لسّا (باركودهم ما رح ينقرا قبل ما ينضافوا): '+B.unknown.slice(0,3).map(x=>x.name).join(' · '),'err');
+  return true;
+}
+/* (PRT-F36) محتويات كرتونة: من مسح QR لصقة الكرتونة (?open=…&ctn=…) */
+function openCarton(n){
+  const L=d_items_ref.filter(it=>String((it._raw||{}).ctn)===String(n)); if(!L.length){ toast('ما في كرتونة رقم '+n+' بهالفاتورة','err'); return; }
+  const of=(L[0]._raw||{}).ctn_of, tot=L.reduce((a,i)=>a+(Number(i.qty)||0),0), inv=(typeof _invOpenRow==='function'&&_invOpenRow()||{}).inv_number||'';
+  GMTModal.open({id:'pur-ctn',title:'📦 كرتونة '+n+(of?'/'+of:'')+(inv?' · '+inv:''),size:'md',
+    body:'<div data-ctn-sum style="font-size:13px;font-weight:800;margin-bottom:8px">'+L.length+' بند · '+tot+' قطعة</div>'+L.map(i=>{const src=i.image_url||(i._raw||{}).image_url||(i.product&&i.product.image_url)||'';return '<div data-ctn-row style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #e5e7eb">'+(src?'<img src="'+eh(src)+'" width="48" height="48" loading="lazy" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:8px;flex:none">':'<span style="width:48px;height:48px;border-radius:8px;background:#f1f5f9;flex:none"></span>')+'<div style="flex:1;min-width:0;overflow-wrap:anywhere"><div style="font-weight:800;font-size:13px">'+eh(i.name||(i.product&&i.product.name)||'')+'</div><div dir="ltr" style="font-size:11px;color:#6b7280;text-align:right">'+eh(((prods||[]).find(p=>String(p.id)===String(i.id||(i._raw||{}).id))||{}).barcode||(i.product&&i.product.barcode)||i.barcode||'')+'</div></div><b style="font-size:15px;white-space:nowrap">× '+eh(i.qty)+'</b></div>';}).join(''),
+    footer:[{text:'🖨️ باركودات هالكرتونة',kind:'primary',onClick:()=>{printBarcodesRoll(n);}},{text:'إغلاق',kind:'ghost'}]});
 }
 function _bcAssetsToast(n){ if(n) setTimeout(()=>toast('ℹ️ '+n+' بنداً أصلاً للمحل — بلا باركود','ok'),400); }
-function printBarcodes(){
+async function printBarcodes(){
   if(!d_items_ref.length){toast('لا توجد منتجات','err');return;}
   /* (TASK-0326 · المالك seq 524) ورقة A4 كاملة بلا هوامش: ملصق رفيع طويل — الاسم والشريط فقط — gmt-labels.js */
-  const B=_bcItems(); _bcAssetsToast(B.assets);
+  const B=_bcItems(); if(!(await _bcConfirm(B))) return; _bcAssetsToast(B.assets);
   const ok=window.GMTLabels&&GMTLabels.openSheet(B.items,{title:'باركودات — GMT'+(B.hasCtn?' · حسب الكراتين':'')});
   if(ok===null) toast('السماح بالنوافذ المنبثقة مطلوب','err');
   else if(!ok) toast('لا توجد باركودات','err');
 }
 /* (PRT-F33 · المالك 22 ك1 «خاصة طباعة الباركودات الجماعية للفاتورة الصينية») دغري على طابعة الملصقات: كرتونة كرتونة أو كلّها، بعدد القطع */
-function printBarcodesRoll(){
+async function printBarcodesRoll(ctn){
   if(!d_items_ref.length){toast('لا توجد منتجات','err');return;}
-  const B=_bcItems(), items=B.items.filter(x=>String(x.barcode).trim()).map(x=>{const o={name:x.name,barcode:x.barcode,qty:x.qty};if(x.group)o.grp=x.group;return o;});
+  const B=_bcItems(); if(typeof ctn==='number'||typeof ctn==='string'){ const f=x=>String(x.group).split(' ')[1]===String(ctn)||String(x.group).indexOf('كرتونة '+ctn+'/')===0; ['items','old','unknown','noBc'].forEach(k=>{B[k]=B[k].filter(f);}); }
+  if(!(await _bcConfirm(B))) return;
+  const items=B.items.filter(x=>String(x.barcode).trim()).map(x=>{const o={name:x.name,barcode:x.barcode,qty:x.qty};if(x.group)o.grp=x.group;if(x.gl)o.gl=x.gl;return o;});
   if(!items.length){toast('لا توجد باركودات','err');return;}
   _bcAssetsToast(B.assets);
   const go=()=>{ GMTPhomemo.open(items);
     if(B.noBc.length) toast('⚠️ '+B.noBc.length+' بند بلا باركود ما رح ينطبع: '+B.noBc.slice(0,3).map(x=>x.name).join(' · ')+(B.noBc.length>3?' …':''),'err'); };
   if(window.GMTPhomemo) return go();
-  const s=document.createElement('script'); s.src='gmt-phomemo.js?v=20261215b373'; s.onload=go; s.onerror=()=>toast('تعذّر تحميل الطابعة — تأكّد من الإنترنت','err'); document.head.appendChild(s);
+  const s=document.createElement('script'); s.src='gmt-phomemo.js?v=20261215b382'; s.onload=go; s.onerror=()=>toast('تعذّر تحميل الطابعة — تأكّد من الإنترنت','err'); document.head.appendChild(s);
 }
 
 
@@ -6043,7 +6070,7 @@ function prepReport(){
   let sheetJs='null', rollJs='null';
   try{
     const B=_bcItems(), _hc=B.hasCtn, lbl=B.items.filter(x=>x.barcode&&!/كرتونة\s+(شحن\s+)?فارغة|كراتين/.test(x.name));
-    if(lbl.length) rollJs=JSON.stringify(lbl.map(x=>x.group?{name:x.name,barcode:x.barcode,qty:x.qty,grp:x.group}:{name:x.name,barcode:x.barcode,qty:x.qty})).replace(/</g,'\\u003c');
+    if(lbl.length) rollJs=JSON.stringify(lbl.map(x=>x.group?{name:x.name,barcode:x.barcode,qty:x.qty,grp:x.group,gl:x.gl}:{name:x.name,barcode:x.barcode,qty:x.qty})).replace(/</g,'\\u003c');
     if(window.GMTLabels&&lbl.length){
       const base=(location.href||'').replace(/[^/]*([?#].*)?$/,'');
       sheetJs=JSON.stringify(GMTLabels.sheetHtml(GMTLabels.expand(lbl),{base,title:'باركودات — GMT'+(_hc?' · حسب الكراتين':'')})).replace(/<\//g,'<\\/');
@@ -6060,7 +6087,7 @@ function prepReport(){
    +'<h1>📋 تقرير تجهيز المستودع — '+eh(num)+'</h1>'+(_invOpenRow()?.sealed_at?'<div class="ok" style="margin-bottom:6px">🔒 مختومة — جاهزة للشحن · '+eh(new Date(_invOpenRow().sealed_at).toLocaleString('ar-SY'))+'</div>':'')+'<div class="sub">'+rows.length+' بند · '+nShort+' نقص مسجّل · '+eh(new Date().toLocaleString('ar-SY'))+'</div>'
    +'<h2>⚠️ النواقص المسجّلة (حضّروها قبل وصول البضاعة)</h2>'+(nShort?('<div>'+chips+'</div><table><tr><th>الناقص</th><th style="width:70px">العدد</th><th>لأيّ بند</th></tr>'+sh+'</table>'+(complete.length?'<div class="ok" style="margin-top:8px">✅ بلا نواقص: '+complete.map(eh).join(' · ')+'</div>':'')):'<div class="ok">✅ ما في نواقص مسجّلة بهالفاتورة</div>')
    +'<h2>🏷️ الباركودات للطباعة</h2><table><tr><th>البند</th><th>الكمية</th><th>الباركود</th><th>الحالة</th></tr>'+bc+'</table><scr'+'ipt>var SHEET='+sheetJs+';function printLabels(){if(!SHEET){alert("ما في باركودات للطباعة");return;}var x=window.open("","_blank");if(!x){alert("السماح بالنوافذ المنبثقة مطلوب");return;}x.document.write(SHEET);x.document.close();}'
-   +'var ROLL='+rollJs+',BASE='+JSON.stringify((location.href||'').replace(/[^/]*([?#].*)?$/,''))+';function printRoll(){if(!ROLL){alert("ما في باركودات للطباعة");return;}var go=function(){GMTPhomemo.open(ROLL,{base:BASE});};if(window.GMTPhomemo)return go();var ld=function(u,cb){var s=document.createElement("script");s.src=BASE+u;s.onload=cb;s.onerror=function(){alert("تعذّر تحميل الطابعة — تأكّد من الإنترنت");};document.head.appendChild(s);};ld("gmt-modal.js?v=20261222b351",function(){ld("gmt-phomemo.js?v=20261215b373",go);});}</scr'+'ipt></body></html>');
+   +'var ROLL='+rollJs+',BASE='+JSON.stringify((location.href||'').replace(/[^/]*([?#].*)?$/,''))+';function printRoll(){if(!ROLL){alert("ما في باركودات للطباعة");return;}var go=function(){GMTPhomemo.open(ROLL,{base:BASE});};if(window.GMTPhomemo)return go();var ld=function(u,cb){var s=document.createElement("script");s.src=BASE+u;s.onload=cb;s.onerror=function(){alert("تعذّر تحميل الطابعة — تأكّد من الإنترنت");};document.head.appendChild(s);};ld("gmt-modal.js?v=20261222b351",function(){ld("gmt-phomemo.js?v=20261215b382",go);});}</scr'+'ipt></body></html>');
   w.document.close();
 }
 
@@ -7849,13 +7876,13 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b380"></script>
+<script src="gmt-pwa.js?v=20261215b382"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b380"></script>
+<script src="gmt-whatsnew.js?v=20261215b382"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

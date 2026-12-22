@@ -4277,6 +4277,22 @@ var _gmtM_SH_D04o_1 = GMTModal.open({ bare: true, dismissible: false, id: 'settl
       opening: r2(opening), closing: r2(closing),
     };
   }
+  /* (POS-S01k · ④.٨) الشهر المقفول لقطة ثابتة: إذا حساب اليوم لنفس الفترة طلع غيرها ⇒ حدا عدّل/لغى شي بعد القفل. كاشف بس — ما بيمنع ولا بيصلّح */
+  function lockState(rows, branchKey, ym) {
+    const L = (rows || []).filter((x) => x && x.kind === 'month_close' && String(x.period_from || '').slice(0, 7) === ym)[0]; if (!L) return null;
+    let sn = L.snapshot; if (typeof sn === 'string') { try { sn = JSON.parse(sn); } catch (_) { sn = null; } } sn = sn && sn.summary;
+    const was = sn || { closing: L.cash_after, opening: L.cash_before, sent: L.withdraw_amount }, now = periodSummary(branchKey, String(L.period_from).slice(0, 10), String(L.period_to).slice(0, 10));
+    const N = { opening: 'رصيد الافتتاح', sales: 'المبيع النقدي', sent: 'المحوَّل للإدارة', commBox: 'عمولات من الصندوق', expenses: 'المصاريف', other: 'حركات أخرى', reversals: 'التصحيحات', closing: 'رصيد الإقفال' };
+    const diffs = Object.keys(N).filter((k) => was[k] != null && isFinite(Number(was[k])) && Math.abs(r2(Number(was[k])) - r2(now[k])) > 0.009).map((k) => ({ k, t: N[k], was: r2(was[k]), now: r2(now[k]) }));
+    return { no: L.settlement_no || ('GMT-S-' + String(L.id).padStart(5, '0')), at: L.created_at, closing: r2(was.closing), diffs };
+  }
+  function lockHtml(K) {
+    if (!K) return '';
+    const bad = K.diffs.length;
+    return `<div data-stmt-lock="${bad ? 'changed' : 'ok'}" style="border:1.5px solid ${bad ? '#fecaca' : '#bbf7d0'};background:${bad ? '#fef2f2' : '#f0fdf4'};color:${bad ? '#b91c1c' : '#166534'};border-radius:12px;padding:8px 10px;margin-bottom:8px;font-weight:900;line-height:1.8;">🔒 الشهر مقفول من ${esc(String(K.at || '').slice(0, 10))} (${esc(K.no)}) على ${money(K.closing)}${bad
+      ? '<br>⚠️ في شي تغيّر بعد القفل:' + K.diffs.map((d) => `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:800;"><span>${d.t}</span><span dir="ltr">${money(d.was)} → ${money(d.now)}</span></div>`).join('') + '<div style="font-size:11px;font-weight:700;">شوف «سجلّ العمليات» مين عدّل. التصحيح الصحّ بينكتب بتاريخ الشهر الحالي.</div>'
+      : ' · وما تغيّر شي بعد القفل ✓'}</div>`;
+  }
   function summaryText(b, P, kind) {
     const title = kind === 'month' ? '🔒 قفل شهر ' + P.from.slice(0, 7) : '🗓️ تقفيل أسبوع ' + P.from + ' ← ' + P.to;
     return [title + ' · ' + (b.display_name || S.branchKey),
@@ -4698,6 +4714,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
           <div style="font-size:15px;font-weight:900;">📜 ${esc(title)}</div>
           <select data-stmt-mon style="max-width:55%;border:1.5px solid #e5e7eb;border-radius:9px;padding:5px 8px;font:inherit;font-weight:900;"><optgroup label="أسبوع التحاسب (خميس ← أربعاء)">${weeks.map(optOf).join('')}</optgroup><optgroup label="الشهر">${mons.map(optOf).join('')}</optgroup></select>
         </div>
+        ${!self && opt.locks ? (() => { try { return lockHtml(lockState(opt.locks, R.branchKey, ym)); } catch (_) { return ''; } })() : ''}
         <div data-stmt-eq style="border:1.5px solid #e5e7eb;border-radius:14px;padding:10px;background:#fff;">
           <div style="display:flex;justify-content:space-between;color:#475569;font-weight:900;padding:2px 4px;"><span>📦 رصيد افتتاح الصندوق <small>(مدوّر من ${ym.startsWith('W:') ? 'الأسبوع' : 'الشهر'} الماضي)</small></span><b dir="ltr">${money(M.open)}</b></div>
           ${order.map(catLine).join('') || '<div style="text-align:center;color:#94a3b8;padding:8px;">ما في حركات بهالشهر</div>'}
@@ -4768,6 +4785,8 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     if (!opt.self && R.branchKey && typeof window.sb === 'function') {
       window.sb('GET', '/rest/v1/gmt_statement_signs?branch_key=eq.' + encodeURIComponent(R.branchKey) + (R.cashier ? '&cashier_name=eq.' + encodeURIComponent(R.cashier) : '') + '&order=signed_at.desc&limit=30')
         .then((rows) => { opt.signs = Array.isArray(rows) ? rows : []; if (host.isConnected) paint(); }).catch(() => {});
+      if (!R.cashier) window.sb('GET', '/rest/v1/gmt_settlements?branch_key=eq.' + encodeURIComponent(R.branchKey) + '&kind=eq.month_close&select=*&order=created_at.desc&limit=60')
+        .then((rows) => { if (Array.isArray(rows) && rows.length) { opt.locks = rows; if (host.isConnected) paint(); } }).catch(() => {});
     }
   }
   function statementPrint() {
@@ -4821,7 +4840,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
   document.addEventListener('keydown', (e) => { const x = (e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-acct-open][role="button"]') && e.target; if (x) { e.preventDefault(); x.click(); } });
   document.addEventListener('click', (e) => { const x = e.target.closest && e.target.closest('[data-acct-open]'); if (!x) return; const k = x.getAttribute('data-acct-open');
     if (k && k !== 'all') return openStatement(k); const s = document.getElementById('ov-acct'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  window.GMTSettlements = { open, statement, statementRows, acctOf, acctSection, openStatement, statementCore, statementMonth, weekOf, statementHtml, statementMount, statementPrint, monthName, doSettle, doWithdraw, paySingle, compute, stampPay, rejectSent, sentRows, reverseMove, closePeriod, periodSummary, loadLocks };
+  window.GMTSettlements = { open, statement, statementRows, acctOf, acctSection, openStatement, lockState, statementCore, statementMonth, weekOf, statementHtml, statementMount, statementPrint, monthName, doSettle, doWithdraw, paySingle, compute, stampPay, rejectSent, sentRows, reverseMove, closePeriod, periodSummary, loadLocks };
 
   /* ══ زر عائم بالأدمن ══ */
   function mount() {

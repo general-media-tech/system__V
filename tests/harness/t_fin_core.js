@@ -44,4 +44,25 @@ ok(L.fundSource(exp[0]) === 'cash' && L.fundSource(exp[2]) === 'cash', 'الإع
   ok(R.lines.branchIn === 100, 'درعا: الإدارة تستلم المحوَّل (remit) فقط = 100 — السحب/comm_box/الملغاة ما بتدخل');
   ok(R.lines.commPaid === 0, 'درعا: عمولات مدفوعة من الدرج بنفس التسوية ما بتنطرح من صندوق الإدارة');
 })();
+/* (POS-S01b · 22 ك1) مسحوبات شخصية من صندوق الفرع · تحويل بالطريق · درج المقرّ */
+{
+  const at = '2026-12-10T10:00:00Z', T = (id, bk, type, amount, o) => Object.assign({ id, branch_key: bk, type, amount, status: 'received', created_at: at }, o || {});
+  const cc = (transfers, comm) => L.centralCash({ invoices: [], transfers, comm: comm || [], expenses: [], isMgmt: k => k === 'haleb', opening: 1000 }, null);
+  let c = cc([T(1, 'daraa', 'drawing', 50)]);
+  ok(c.total === 1000 && c.lines.branchIn === 0 && c.lines.branchDrawings === 50, 'سحب شخصي من صندوق درعا ⇒ صندوق الإدارة ما بيتغيّر');
+  let oa = L.ownerAccount({ expenses: [], transfers: [T(1, 'daraa', 'drawing', 50), T(2, 'haleb', 'drawing', 30), T(3, 'daraa', 'drawing', 99, { status: 'cancelled' }), T(4, 'daraa', 'reversal', 50, { reversed_of: 1 })] });
+  ok(oa.drawings === 30 && oa.net === -30, 'حساب المالك: 50 + 30 − عكس 50 = 30 (الملغاة برّا): ' + oa.drawings);
+  let g = L.ownerGrowth({ expenses: [], transfers: [T(1, 'daraa', 'drawing', 50)] });
+  ok(g.total.drawings === 50 && g.total.ownerBalance === -50, 'و«حساب المالك والنموّ» بيعرفها');
+  c = cc([T(1, 'haleb', 'drawing', 30), T(2, 'haleb', 'kasr', 5), T(3, 'haleb', 'comm_box', 10, { settlement_id: 7, kind: 'commission' })], [{ id: 1, branch_key: 'haleb', amount: 10, paid: true, settlement_id: 7, paid_at: at }]);
+  ok(c.total === 955 && c.lines.commPaid === 10, 'من درج المقرّ: 1000 − 30 − 5 − 10 (العمولة مرّة وحدة) = 955: ' + c.total);
+  c = cc([T(1, 'haleb', 'drawing', 30), T(2, 'haleb', 'reversal', 30, { reversed_of: 1 })]); ok(c.total === 1000, 'العكس بيرجّع الرصيد');
+  c = cc([T(1, 'daraa', 'remit', 200, { status: 'pending', kind: 'pos_sent' })]); ok(c.total === 1000 && c.lines.inTransit === 200, '«بعت للإدارة» قبل التأكيد = بالطريق مو بالصندوق');
+  c = cc([T(1, 'daraa', 'remit', 200, { kind: 'pos_sent' })]); ok(c.total === 1200, 'وبعد «استلمت» بتدخل');
+  c = cc([T(1, 'daraa', 'remit', 120, { status: 'pending' })]); ok(c.total === 1120, 'الصفوف القديمة pending بلا نوع = واصلة (متل قبل)');
+  c = cc([], [{ id: 1, branch_key: 'daraa', amount: 9, paid: true, paid_from: 'branch_box', paid_at: at }]); ok(c.total === 1000, 'عمولة موسومة «من صندوق الفرع» ما بتنطرح من الإدارة');
+  global.GMTCash = global.GMTCash || { invCash: i => Number(i.total) || 0 }; const B = require('../../gmt-books.js') && (window.GMTBooks || require('../../gmt-books.js'));
+  const S = B.summary({ invoices: [], transfers: [T(1, 'daraa', 'drawing', 50), T(5, 'daraa', 'comm_box', 10, { kind: 'commission', settlement_id: 7 })], comm: [{ id: 1, branch_key: 'daraa', amount: 10, paid: true, settlement_id: 7, paid_at: at }], expenses: [], purchases: [] }, null);
+  ok(S.drawings === 50 && S.commPaid === 10 && S.netCash === -60, 'الدفتر السنوي: السحب 50 مرّة والعمولة 10 مرّة: ' + [S.drawings, S.commPaid, S.netCash]);
+}
 console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
