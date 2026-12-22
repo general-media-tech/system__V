@@ -194,7 +194,7 @@
   }
   function loadBank() {
     if (global.GMT_BRAIN_BANK) return Promise.resolve(global.GMT_BRAIN_BANK);
-    return new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brainbank.js?v=20261215b365'; sc.onload = function () { res(global.GMT_BRAIN_BANK || []); }; sc.onerror = function () { res([]); }; document.head.appendChild(sc); });
+    return new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brainbank.js?v=20261215b368'; sc.onload = function () { res(global.GMT_BRAIN_BANK || []); }; sc.onerror = function () { res([]); }; document.head.appendChild(sc); });
   }
   /* (BRAIN-D06) مصادر الجواب من البيانات الحيّة: مخزون · عالطريق · سعر · أوردر · مبيعات · نواقص · أفريج — تحميل كسول لأوّل سؤال */
   var SRC_P = null;
@@ -229,6 +229,9 @@
           var a = String(await localAnswer(b.q) || '');
           if (b.t === 'where') { okk = (b.f || []).some(function (f) { return a.indexOf('href="' + h(f) + '"') >= 0; }); if (!okk) why = a ? 'دلّ على غير صفحة: ' + ((a.match(/href="([^"]+)"/) || [])[1] || 'بلا رابط') : 'ما عرف'; }
           else { okk = b.has.test(a.replace(/<[^>]+>/g, ' ')); if (!okk) why = a ? 'الشرح ما فيه المطلوب' : 'ما عرف'; }
+        } else if (b.t === 'buy') {   /* (BRAIN-F21) سؤال سعر شراء: has = كلمات المنتج بعد الترجمة · no = مو سؤال سعر شراء */
+          await loadSources(); var bi = buyPriceIntent(tidyQ(b.q)), bt = bi ? buyTerms(tidyQ(b.q)).join(' ') : '';
+          okk = b.no ? !bi : (bi && bt === b.has); why = okk ? '' : 'سعر شراء=' + bi + ' · المنتج «' + bt + '»';
         } else if (b.t === 'src') {   /* (BRAIN-D06) أيّ مصدر لازم يجاوب: src · st الحالة · kind النوع · has كلمات المنتج · br الفرع · sup المورّد */
           var SR = await loadSources(), sl = SR && SR.fromQuestion(tidyQ(b.q)), er = [];
           if (!sl) er.push('ما عرف أيّ مصدر'); else {
@@ -1089,8 +1092,10 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
   var SYN = { speedlite: ['speedlite', 'فلاش', 'flash', 'سبيدلايت'], camera: ['camera', 'كاميرا', 'body', 'بودي', 'kit'], canon: ['canon', 'كانون'], nikon: ['nikon', 'نيكون'], sony: ['sony', 'سوني'], godox: ['godox', 'جودوكس', 'غودوكس'], sigma: ['sigma', 'سيغما', 'سيجما'], tamron: ['tamron', 'تامرون'], yongnuo: ['yongnuo', 'يونغنو', 'يونجنو'], 'عدسة': ['عدسة', 'عدسه', 'lens', 'mm'], 'بطارية': ['بطارية', 'بطاريه', 'battery', 'battry'], mavic: ['mavic', 'مافيك'] };
   var BRAND_AR = { 'كانون': 'canon', 'نيكون': 'nikon', 'سوني': 'sony', 'جودوكس': 'godox', 'غودوكس': 'godox', 'سيغما': 'sigma', 'سيجما': 'sigma', 'تامرون': 'tamron', 'يونغنو': 'yongnuo', 'مافيك': 'mavic' };
   function buyTerms(qn) {
-    var t = latinNum(qn).replace(/[؟?!.,،:()«»"]/g, ' ').replace(/(^|\s)(?:شو|كم|بكم|بقديش|بئديش|قديش|هو|هي|كان|كانت|سعر|السعر|بسعر|شراء|الشراء|شرا|كلفة|كلفه|الكلفة|تكلفة|التكلفة|مرة|مرّة|شي|شروة|فيه|فيها|عليه|لل|ب|ل|من|على|لحد|هلق|هلأ|اله|إله)(?=\s|$)/g, '$1').replace(/(^|\s)(?:شو|كم|سعر|ب|ل|كان)(?=\s|$)/g, '$1');
+    var AL = (global.GMTBrainSources && GMTBrainSources.ALIAS) || {};
+    var t = latinNum(qn).replace(/ـ/g, '').replace(/[؟?!.,،:()«»"]/g, ' ').replace(/(^|\s)(?:شو|كم|بكم|بقديش|بئديش|قديش|هو|هي|كان|كانت|سعر|السعر|بسعر|شراء|الشراء|شرا|كلفة|كلفه|الكلفة|تكلفة|التكلفة|مرة|مرّة|شي|شروة|فيه|فيها|عليه|لل|ب|ل|من|على|لحد|هلق|هلأ|اله|إله)(?=\s|$)/g, '$1').replace(/(^|\s)(?:شو|كم|سعر|ب|ل|كان)(?=\s|$)/g, '$1');
     t = t.split(/\s+/).filter(function (w) { return w && !BUY_VERB.test(w + ' ') && !/^(?:دفعنا|اشتري|شرينا|جبنا|جبت|كل[ّ]?ف)/.test(w) && !(BUY_TOP.test(w) || BUY_LOW.test(w) || BUY_AVG.test(w) || /^(آخر|اخر)$/.test(w)); }).join(' ');
+    t = t.split(/\s+/).map(function (w) { var c = w.replace(/^ب(?:ال)?/, ''); return c !== w && c.length > 2 && (AL[c] || SYN[c] || BRAND_AR[c]) ? c : w; }).join(' ');   /* «بفلاش» = «فلاش» */
     return purchTerms(t).filter(function (w) { return w.length > 1 || /\d/.test(w); }).map(function (w) {
       if (/^ب/.test(w) && SYN[w.slice(1)]) w = w.slice(1);   /* «بعدسة» = «عدسة» */
       if (/^[؀-ۿ]{4,}$/.test(w)) { var c = w.replace(/^(?:ال|لل|بال)/, ''), k = Object.keys(BRAND_AR).filter(function (b) { return c === b || (b.length >= 5 && near1(c, b)); })[0]; if (k) return BRAND_AR[k]; }

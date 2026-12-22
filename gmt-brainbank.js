@@ -357,7 +357,19 @@
     { q: 'وين الجرد', t: 'where', f: ['inventory.html'] },
     { q: 'وين الأوردرات', t: 'where', f: ['orders.html'] },
     { q: 'وين نقطة البيع', t: 'where', f: ['pos.html'] },
-    { q: 'وين الرئيسية', t: 'where', f: ['home.html'] }
+    { q: 'وين الرئيسية', t: 'where', f: ['home.html'] },
+    /* (BRAIN-F21 · صورة المالك 22 ك1) سعر الشراء — كانت «ما لقيت هالمعلومة بالسياق» */
+    { q: 'شو اعلى سعر دفعناه ب فلاش كانزن 430', t: 'buy', has: 'speedlite canon 430' },
+    { q: 'شو أعلى سعر دفعناه بفلاش كانون ٤٣٠؟', t: 'buy', has: 'speedlite canon 430' },
+    { q: 'أرخص سعر اشترينا فيه كاميرا 700d', t: 'buy', has: 'camera 700d' },
+    { q: 'بكم اشترينا فلاش 430', t: 'buy', has: 'speedlite 430' },
+    { q: 'بقديش جبنا 700d', t: 'buy', has: '700d' },
+    { q: 'آخر سعر دفعناه بـ 430ex', t: 'buy', has: '430ex' },
+    { q: 'اغلى سعر شراء كانون 700d', t: 'buy', has: 'canon 700d' },
+    { q: 'كم دفعنا بعدسة 18-135', t: 'buy', has: 'عدسة 18-135' },
+    { q: 'كم فلاش 430 اشترينا', t: 'buy', no: 1 },
+    { q: 'شو متوسط سعر شراء فلاش 430', t: 'buy', no: 1 },
+    { q: 'كيف بسجّل سعر الشراء', t: 'buy', no: 1 }
   ];
   g.GMT_BRAIN_BANK = B;
   if (typeof module !== 'undefined' && module.exports) module.exports = B;
