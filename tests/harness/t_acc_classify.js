@@ -93,6 +93,12 @@ ok(c.nature === 'owner_in' && c.ownerEffect === 70, 'nature ما بتناسب ا
 }
 // ── توافق رجعي ──
 ok(typeof L.ownerAccount === 'function' && typeof L.centralCash === 'function', 'ownerAccount/centralCash لسا موجودين (طبقة قراءة فقط)');
+/* (ACC-D03 × F1ب) ربح وديعة دفعه المالك من جيبه = مستحقّ له (مو إيداع) — والضخّ الملغى ما بينعدّ */
+{ const mv2 = v => ({ kind: 'owner_in', amount: 70, box: 'admin', at: '2026-12-05', ref: 'dep-own:e1', voided: v });
+  let q = L.ownerGrowth({ expenses: [], finMoves: [mv2(false)] }).total;
+  ok(q.deposits === 0 && q.paidOps === 70 && q.ownerBalance === 70, 'ربح وديعة من جيبه ⇒ مستحقّ 70 مو إيداع');
+  q = L.ownerGrowth({ expenses: [], finMoves: [mv2(true)] }).total;
+  ok(q.deposits === 0 && q.ownerBalance === 0, 'انعكس الحدث ⇒ صفر'); }
 const oa = L.ownerAccount({ expenses: ctx.expenses, finMoves: ctx.finMoves });
 ok(oa && typeof oa.net === 'number', 'ownerAccount بيشتغل كالسابق ← net=' + oa.net);
 console.log(fails ? `FAIL ${fails}` : 'ALL PASS'); process.exit(fails ? 1 : 0);

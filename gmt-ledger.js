@@ -287,10 +287,11 @@
   /* (ACC-D01 م٣ · F1ب seq A1201 · قرار المالك 19 ك١ «مستحقّ») «من جيبي» = ضخّ owner_in مربوط بدفعة (ref) + الدفعة من الصندوق.
      هالضخّ مو إيداع رأس مال: هو مال دفعه المالك عن الشركة ⇐ مستحقّ له، ومرّة وحدة (الدفعة نفسها «من الصندوق» فما بتنعدّ).
      بيرجّع null = إيداع عادي (بلا ref · أو الدفعة المربوطة ملغاة والمال ضلّ بالصندوق) · وإلّا { field, dup: المصروف اللي بيحمل نفس المال }.
-       exp:<id> مصروف · po_pay:<دفعة> · po:<فاتورة> · po_cost:<فاتورة>:<خانات> */
+       exp:<id> مصروف · po_pay:<دفعة> · po:<فاتورة> · po_cost:<فاتورة>:<خانات> · dep-own:<حدث وديعة> */
   var LINK_RE = /^(exp|po_pay|po_cost|po):([^:]+)/;
   function pocketLink(f, ctx) {
     if (!f || f.kind !== 'owner_in') return null;
+    if (/^dep-own:/.test(String(f.ref || ''))) return { field: 'paidOps' };   /* (ACC-D03) ربح/ردّ وديعة دفعه المالك من جيبه ⇐ مستحقّ له (العكس بيلغي الضخّ نفسه) */
     var m = LINK_RE.exec(String(f.ref || '')); if (!m) return null;
     var list = ctx && ctx.expenses, id = m[2];
     if (m[1] === 'exp') {

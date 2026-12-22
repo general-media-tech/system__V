@@ -676,7 +676,7 @@ class H(BaseHTTPRequestHandler):
         if not m: return self.reply(404, {'message':'not found'})
         t = m.group(1)
         if t.startswith('_'): return self.reply(401, {'code':'42501','message':'permission denied'})
-        if t in MISSING: return self.reply(404, {'code':'42P01','message':'relation "%s" does not exist' % t})
+        if t in MISSING or t in OPTS.get('missing', []): return self.reply(404, {'code':'42P01','message':'relation "%s" does not exist' % t})
         if method == 'GET':
             rows = self.filt(t, q)
             if t in SCHEMA: rows = [dict({c: None for c in SCHEMA[t]}, **r) for r in rows]
@@ -720,6 +720,7 @@ class H(BaseHTTPRequestHandler):
                 vs = [(r or {}).get(col) for r in rows if (r or {}).get(col) is not None]
                 if len(vs) != len(set(map(str, vs))) or any(str(x.get(col)) in set(map(str, vs)) for x in tbl(t) if x.get(col) is not None):
                     return self.reply(409, {'code': '23505', 'message': 'duplicate key value violates unique constraint "uq_%s_%s"' % (t, col)})
+            _dep_now = __import__('datetime').datetime.utcnow().isoformat() + '+00:00'
             out = []
             oc = dict(q).get('on_conflict'); merge = 'merge-duplicates' in (self.headers.get('Prefer') or ''); ignore = 'ignore-duplicates' in (self.headers.get('Prefer') or '')
             for r in rows:
@@ -728,10 +729,11 @@ class H(BaseHTTPRequestHandler):
                     ocs = [c.strip() for c in oc.split(',')]
                     ex = [x for x in tbl(t) if all(x.get(c) == r.get(c) for c in ocs)]
                     if ex: ex[0].update(r); out.append(ex[0]); continue
-                if oc and ignore and any(x.get(oc) == r.get(oc) for x in tbl(t)): continue   # (TASK-0187) ON CONFLICT DO NOTHING: لا يُعاد في الردّ
+                if oc and ignore and any(all(str(x.get(c)) == str(r.get(c)) for c in oc.split(',')) and all(r.get(c) is not None for c in oc.split(',')) for x in tbl(t)): continue   # (TASK-0187) ON CONFLICT DO NOTHING: لا يُعاد في الردّ
                 if t in OPTS.get('pk_unique', []) and r.get('id') is not None and any(str(x.get('id')) == str(r['id']) for x in tbl(t)):   # (SH-F12) كالقاعدة: المفتاح الأساسي فريد
                     return self.reply(409, {'code': '23505', 'message': 'duplicate key value violates unique constraint "%s_pkey"' % t})
                 if 'id' not in r: r['id'] = str(uuid.uuid4()) if t == 'products' else next(SEQ)
+                if t in ('gmt_deposits', 'gmt_deposit_events'): r.setdefault('created_at', _dep_now)   # (ACC-D03) كالقاعدة: default now() — نفس اللحظة لكلّ صفوف الطلب
                 r.setdefault('created_at','2026-10-07T00:00:00Z')
                 if t in ('gmt_buy_plans', 'gmt_buy_plan_items'): r.setdefault('voided', False)   # كالقاعدة الحيّة: voided NOT NULL default false
                 if t == 'gmt_eu_parcels': r['created_at'] = __import__('datetime').datetime.utcnow().isoformat() + '+00:00'; r.pop('eur_total', None); r.setdefault('status', 'bought'); _eu_fix(r)

@@ -316,6 +316,37 @@
       run: function () { return countOf('gmt_manual_debts', 'settled=is.false&voided=is.false&due_date=lt.' + new Date().toISOString().slice(0, 10)); },
       tone: 'warn'
     },
+    /* (ACC-D11 «تذكير دفع») الديون يلي موعدها اليوم أو خلال ٣ أيّام — المتأخّر سطره فوق */
+    {
+      id: 'debts_due_soon',
+      admin: true,
+      title: 'ديون موعدها قرب',
+      why: 'دين (علينا أو لنا) موعده اليوم أو خلال ٣ أيّام ولسّا مو مسدَّد.',
+      go: { label: 'الديون', href: 'admin_pos.html?tab=debts' },
+      run: function () { var t = Date.now(), d = function (n) { return new Date(t + n * 864e5).toISOString().slice(0, 10); }; return countOf('gmt_manual_debts', 'settled=is.false&voided=is.false&due_date=gte.' + d(0) + '&due_date=lte.' + d(3)); },
+      tone: 'info'
+    },
+    /* (ACC-D03) ربح الودائع: قبل ٣ أيّام ولحدّ ما يندفع — سطر واحد لكلّ استحقاق (وديعة + شهر). الجدول مو موجود (404) ⇐ صفر بهدوء وما منعيد السؤال بنفس الجلسة */
+    {
+      id: 'deposits_due',
+      admin: true,
+      title: 'أرباح ودائع لازم تندفع',
+      why: 'ربح شهري لمودِع موعده فات أو جاي خلال ٣ أيّام.',
+      go: { label: 'الودائع', href: 'admin_pos.html?tab=debts' },
+      run: async function () {
+        try { if (sessionStorage.getItem('gmt_no_deposits') === '1') return { n: 0 }; } catch (_) {}
+        var d = db(); if (!d) return { err: 'لا مفاتيح قاعدة في هذه الصفحة' };
+        try {
+          var r = await fetch(d.url + '/rest/v1/gmt_deposits?select=id&limit=1', { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key }, gmtMaybeMissing: true });
+          if (r.status === 404) { try { sessionStorage.setItem('gmt_no_deposits', '1'); } catch (_) {} return { n: 0 }; }
+          if (!r.ok) return { err: 'HTTP ' + r.status };
+          if (!(await r.json()).length) return { n: 0 };
+          if (!global.GMTDeposits) await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'gmt-deposits.js?v=20261220a1'; s.onload = res; s.onerror = function () { rej(new Error('تعذّر تحميل وحدة الودائع')); }; document.head.appendChild(s); });
+          return await global.GMTDeposits.dueCount();
+        } catch (e) { return { err: (e && e.message) || 'تعذّر الاتصال' }; }
+      },
+      tone: 'warn'
+    },
     {
       /* (ACC-D05) اشتراك قرب موعده (٣ أيام) أو حان أو تأخّر — كلّ دورة بتنعدّ مرّة وحدة لحتى تندفع أو تتخطّاها. الحساب بـgmt-subs.js (بينحمّل بس إذا في اشتراكات) */
       id: 'subs_due',

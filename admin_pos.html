@@ -551,6 +551,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-ledger.js?v=20261213a114"></script>
   <script src="gmt-debts.js?v=20261206a50"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
   <script src="gmt-modal.js?v=20261217b212"></script> <!-- (SH-D04f/g/h) -->
+  <script src="gmt-deposits.js?v=20261220a1"></script><!-- (ACC-D03) ودائع بربح شهري + مستحقّات قريبة -->
   <script src="gmt-popay.js?v=20261206a50"></script>
   <script src="gmt-subs.js?v=20261215b332"></script><!-- (ACC-D05) الاشتراكات والمصاريف المتكرّرة -->
   <script src="gmt-carrierstmt.js?v=20261205a41" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
@@ -3640,6 +3641,8 @@ async function loadManualDebts() {
     const rows = await _sbAll('/rest/v1/gmt_manual_debts?order=created_at.desc');
     allManualDebts = (Array.isArray(rows) ? rows : []).filter(r => !r.voided);   // إخفاء المُبطَل (يبقى بالقاعدة للتدقيق)
   } catch(e) { allManualDebts = []; }
+  /* (ACC-D03) الودائع: الجدول مو موجود ⇐ بيرجع بهدوء وكلّ شي بيضلّ متل ما هو */
+  const _dep = window.GMTDeposits ? GMTDeposits.load() : null;
   /* (F2) الباقي من سجلّ الدفعات — الدفعة الجزئية بتنقص الدين (مو «تمّت التسوية» كلّ أو لا شي) */
   if (window.GMTDebts) {
     await Promise.all([GMTDebts.loadEvents(), window.GMTPoPay ? GMTPoPay.loadAll().catch(() => null) : null]);
@@ -3647,6 +3650,13 @@ async function loadManualDebts() {
     GMTDebts.init({ debts: () => allManualDebts, customers: () => allCustomers || [],
       invoiceDebts: debtInvoiceRows, openInvoice: openDebtInvoice,
       rerender: () => { try { gmtRefreshBox(); } catch (_) {} if (activeTab === 'debts') renderDebts(); } });
+  }
+  if (_dep) {
+    GMTDeposits.init({ debts: () => allManualDebts.concat(window.GMTDebts ? debtInvoiceRows() : []), box: () => window.GMT_BOX || gmtRefreshBox(),
+      finChanged: async () => { await accLoadOpening(); gmtRefreshBox(); }, rerender: () => { if (activeTab === 'debts') renderDebts(); },
+      openDebt: id => { const r = allManualDebts.concat(debtInvoiceRows()).find(x => String(x.id) === String(id)); if (!r) return;
+        GMTDebts.setFilter({ src: r.src || 'manual', dir: 'all', status: 'open', q: r.person_name || '' }); const el = document.getElementById('gd-sec'); GMTDebts.renderSection(el); el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+    await _dep;
   }
 }
 /* (seq A1197) «مو بس الديون اليدوية — فواتير بيع أو شراء بالدين» ⇐ نفس التبويب:
@@ -3734,6 +3744,7 @@ function renderDebts() {
         ➕ تسجيل دين جديد
       </button>
     </div>
+    <div id="gdue-sec"></div><div id="gdep-sec"></div><!-- (ACC-D03/D11) مستحقّات قريبة + ودائع — فاضيين إذا ما في شي -->
     ${_gd ? `<div style="font-size:11.5px;color:var(--text3);font-weight:700;margin:-4px 0 10px">مين إلي عنده ومين إلو عندي — كلّ دين بدفعاته وسجلّه، وكلّ شخص بكشف حسابه. «✅ تمت التسوية» صارت «💵 دفعة» (جزئية أو كاملة).</div><div id="gd-sec"></div>` : `
     <!-- ملخص الديون اليدوية -->
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;">
@@ -3768,6 +3779,7 @@ function renderDebts() {
     ${branchCards || '<div class="empty-state"><div class="ico">✅</div><div style="font-weight:700;">لا توجد فواتير غير محصَّلة</div></div>'}
   `;
   if (_gd) GMTDebts.renderSection(document.getElementById('gd-sec'));
+  if (window.GMTDeposits) GMTDeposits.mount(document.getElementById('gdep-sec'), document.getElementById('gdue-sec'));
 }
 
 function manualDebtCardHtml(d) {
@@ -7123,6 +7135,8 @@ function accFinMovesList() {
   document.getElementById('modal').style.display = 'flex';
 }
 async function accFinMoveVoid(id) {
+  /* (ACC-D03) حركة طالعة من وديعة ⇐ بتنعكس من كشف الوديعة (وإلا الصندوق بيختلف عن الوديعة) */
+  if (/^dep(-own)?:/.test(String((allFinMoves.find(x => String(x.id) === String(id)) || {}).ref || ''))) { showToast('هالحركة من وديعة — اعكسها من «كشف حسابه» بتبويب الديون', 'err'); return; }
   const why = await GMTAsk.prompt('إلغاء هالحركة — ما بتنحذف، بتضلّ بالسجلّ. ليش؟ (إجباري)');
   if (why == null) return; if (!String(why).trim()) { showToast('السبب إجباري', 'err'); return; }
   try {
@@ -7403,7 +7417,8 @@ async function openBooks(){
   if (allAssets === null) { try { await loadAssets(); } catch (_) {} }   /* (A1207) الأصول من سجلّها (gmt_assets) */
   GMTBooks.open(()=>({ assetsList: Array.isArray(allAssets) ? allAssets : null, invoices: allInvoices, transfers: allTransfers, comm: allComm, expenses: allExpenses, purchases: allPurchases,
     debts: allDebts, manualDebts: allManualDebts, reservations: allReservationsAcc, isMgmt: isHalebBranch, isExcluded: isExcludedBranch,
-    opening: accOpeningBalance, costFn: invCost, debtEvents: window.GMTDebts ? GMTDebts.events() : null, finMoves: allFinMoves, orders: allOrdersAcc }));
+    opening: accOpeningBalance, costFn: invCost, debtEvents: window.GMTDebts ? GMTDebts.events() : null, finMoves: allFinMoves, orders: allOrdersAcc,
+    financing: window.GMTDeposits ? GMTDeposits.liability() : null, financeCost: window.GMTDeposits ? r => GMTDeposits.cost(d => GMTLedger.inRange(d, r)) : null }));   /* (ACC-D03) */
 }
 window.openBooks=openBooks;
 try{ if(new URLSearchParams(location.search).get('books')==='1'){ const _t=setInterval(()=>{ if(document.querySelector('[data-books-open]')){ clearInterval(_t); openBooks(); } },500); setTimeout(()=>clearInterval(_t),25000); } }catch(_){}
@@ -7641,6 +7656,8 @@ function renderAccounting() {
         ${LP.drawings > 0.004 ? `<br>خارج الربح: المسحوبات الشخصية للمدير (حسابٌ مستقلّ) ${_m(LP.drawings)}` : ''}
         ${LP.poOut > 0.004 ? `<br>خارج الربح: مشتريات وجمارك دُفعت (خروج نقد، كلفتها داخل كلفة البضاعة) ${_m(LP.poOut)}` : ''}
       </div>`}
+      ${(() => { const F = window.GMTDeposits ? GMTDeposits.cost(d => GMTLedger.inRange(d, _range)) : 0;   /* (ACC-D03) سطر مستقلّ — ما بيغيّر رقم الربح فوق */
+          return F > 0.004 ? `<div data-fin-cost style="font-size:10.5px;font-weight:700;margin-top:6px;line-height:1.9;border-top:1px solid rgba(255,255,255,.25);padding-top:6px">🏦 كلفة التمويل (أرباح الودائع المستحقّة) ${_m(F)} — مو محسوبة فوق · الربح بعدها ${_m(LP.profit - F)}</div>` : ''; })()}
     </div>
 
     ${_legacyList.length ? `
