@@ -413,7 +413,7 @@
      net(فرع، منتج) = صافي الحركات · fresh = الفاتورة من بعد ما صار الإنشاء يكتب رقمها على الخصم (القديمة ما منحكم عليها من السجلّ) */
   var PSEUDO = { rebuild: 1, count: 1 };
   async function ledgerOf(t) {
-    var id = String((t && t.id) || ''), num = String((t && t.transfer_number) || ''), out = { ok: false, status: 0, map: {}, fresh: !!(t && t.sent_at) };
+    var id = String((t && t.id) || ''), num = String((t && t.transfer_number) || ''), out = { ok: false, status: 0, map: {}, fresh: false };
     var refs = [id, num, 'EDIT:' + id, 'REOPEN:' + id].filter(function (x) { return x && x !== 'EDIT:' && x !== 'REOPEN:'; });
     if (!id && !num) return out;
     for (var off = 0; off < 20000; off += 1000) {
@@ -428,6 +428,8 @@
       if (r.data.length < 1000) break;
     }
     out.ok = true;
+    /* ولا خصم مرقّم والفاتورة من الإنشاء الجديد (sent_at): «ما انخصم شي» — بس إذا السجلّ شغّال فعلاً (فيه حركات بعدها)، غير هيك ما منحكم */
+    if (!out.fresh && t.sent_at) { var lv = await rest('GET', 'stock_moves?created_at=gte.' + encodeURIComponent(t.sent_at) + '&select=id&limit=1'); out.fresh = lv.ok && Array.isArray(lv.data) && lv.data.length > 0; }
     return out;
   }
   function netOf(L, branch, pid) { return (L && L.map[branch] && L.map[branch][String(pid)]) || 0; }

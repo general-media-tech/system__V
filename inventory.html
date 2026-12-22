@@ -2344,6 +2344,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-staff.js?v=20261215b323"></script>
 <script src="gmt-prodmoves.js?v=20261212a99"></script>
 <script src="gmt-photoboard.js?v=20261207a60"></script><!-- (INV-D05) لوحة التصوير -->
+<script src="gmt-stockproof.js?v=20261222s1" defer></script><!-- (INV-F03) المخزون مقابل المستندات -->
 <script src="gmt-trust.js?v=20261207a62"></script><!-- (INV-D06 ⑧②) ثقة الرقم + العدّ الدوّار -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -2651,6 +2652,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
       تراجع <span data-undo-count style="font-size:11px;color:var(--text3)"></span>
     </button>
 
+    <button class="btn btn-sm" id="sproof-btn" onclick="openStockProof()" style="display:none;background:#fff7ed;color:#9a3412;border:1.5px solid #fdba74;font-weight:800;" title="كلّ منتج رقم مخزونه بفرع غير مجموع مستنداته (فواتير · نقل · جرد) — مع السبب ومين عدّل. قراءة بس">🧮 مخزون ≠ مستندات</button><!-- (INV-F03) -->
     <button class="btn btn-ghost btn-sm" onclick="gmtOpLogOpen()" title="سجلّ العمليات: من فعل ماذا ومتى (للأدمن)">
       <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.3l3.4 2"/></svg>
       سجل العمليات
@@ -3142,6 +3144,10 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
       <span class="more-action-label">العدّ الدوّار</span>
     </button>
 
+    <!-- (INV-F03) 🧮 المخزون مقابل المستندات من الموبايل -->
+    <button class="more-action-btn" id="sproof-more" data-admin="مخزون ≠ مستندات" onclick="closeMoreSheet(); openStockProof();">
+      <div class="more-action-icon">🧮</div><span class="more-action-label">مخزون ≠ مستندات</span>
+    </button>
     <button class="more-action-btn" onclick="closeMoreSheet(); openMissingReport();">
       <div class="more-action-icon">🔎</div><span class="more-action-label">تقرير النقص</span>
     </button>
@@ -6584,12 +6590,13 @@ async function invLoadTransitInvoices() {
 /* (TASK-A0593 · المالك seq A1155 «يتحدّث مع كلّ تغيير: سعر · بيع · فاتورة شراء · وصول») تحديثٌ حيّ للوحة التوزيع:
    كلّ ٤٥ث (والصفحة ظاهرة) سؤالٌ صغير «هل تغيّر شيء؟» (آخر تعديل منتج · آخر حركة مخزون · آخر تعديل فاتورة شراء) ⇒ إن تغيّر:
    تُجلب الأسعار والكلفة والكمّيات فقط وتُدمج في allProducts + فواتير «بالطريق» ⇒ تُعاد اللوحة وحدها (لا الجدول — ولا أثناء التعديل). */
-let _invLiveSig = '', _invLiveBusy = false;
+let _invLiveSig = '', _invLiveBusy = false, _invLiveAt = 0;
 async function invDistLive(force) {
   if (_invLiveBusy || isDemo || document.hidden || !Array.isArray(allProducts) || !allProducts.length) return;
-  _invLiveBusy = true;
+  if (!force && Date.now() - _invLiveAt < 15000) return;   /* الرجوع للصفحة بيطلق focus وvisibilitychange مع بعض */
+  _invLiveBusy = true; _invLiveAt = Date.now();
   try {
-    const one = async (path) => { const r = await sbFetch('GET', path); const a = Array.isArray(r) ? r : (r && Array.isArray(r.data) ? r.data : []); return a[0] || {}; };
+    const one = async (path) => { const r = await sbFetch('GET', path); if (r && r.error) throw new Error(r.error);   /* نت ضعيف ⇐ جولة جاية (كان الفشل ينحسب «تغيّر» ⇐ تحميل كلّ المنتجات من جديد على أضعف نت) */ const a = Array.isArray(r) ? r : (r && Array.isArray(r.data) ? r.data : []); return a[0] || {}; };
     const [pu, sm, il] = await Promise.all([
       one('/rest/v1/products?select=updated_at&order=updated_at.desc.nullslast&limit=1'),
       one('/rest/v1/stock_moves?select=id&order=id.desc&limit=1'),
@@ -8442,6 +8449,7 @@ function paintReviewBtn() {
   const bb = document.getElementById('browser-btn'); if (bb) bb.style.display = on && window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin() ? '' : 'none';
   const phb = document.getElementById('photo-btn'); if (phb) { phb.style.display = on ? '' : 'none'; paintPhotoN(); }
   const cyb = document.getElementById('cycle-btn'); if (cyb) { cyb.style.display = on && _invIsAdmin() ? '' : 'none'; if (on && _invIsAdmin()) paintCycleN(); }
+  const spb = document.getElementById('sproof-btn'); if (spb) spb.style.display = _invIsAdmin() ? '' : 'none';   /* بالوضعين: الجرد وإدارة المنتجات */
   const cym = document.getElementById('cycle-more'); if (cym) cym.style.display = _invIsAdmin() ? '' : 'none';
   const rcb = document.getElementById('reconcile-btn'); if (rcb) rcb.style.display = on && window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin() ? '' : 'none';
   const blb = document.getElementById('balance-btn'); if (blb) blb.style.display = rcb ? rcb.style.display : 'none';
@@ -8488,6 +8496,12 @@ function openCycleCount(tab) {
   });
 }
 window.openCycleCount = openCycleCount;
+/* (INV-F03) 🧮 كلّ منتج رقمه ≠ مجموع مستنداته — gmt-stockproof.js (قراءة بس؛ التصحيح من «مطابقة الجرد») */
+function openStockProof() {
+  if (!window.GMTStockProof) { showToast('التقرير لسّا عم يتحمّل — جرّب بعد ثانية', 'warning'); return; }
+  GMTStockProof.open({ branches: _invPhotoBranches(), onReconcile: () => openReconcile() });
+}
+window.openStockProof = openStockProof;
 /* ══ (المالك seq 207 · 208) «منتجات كثيرة تحمل نفس الصورة ونفس التصنيف (الأغطية · الكفرات) — ما في داعي نرفع لكل واحدة صور جديدة،
    كلهم يكونوا نفس الصورة أو نفس الصور لتخفيف استهلاك القاعدة والرفع اليدوي» · «الأساسية الأحمر والصور الأخرى تُعرض — لكلٍّ أكثر من صورة».
    الصور المتطابقة المحتوى (المرفوعة مرّةً لكل منتج) تُجمع ببصمتها ⇒ تختار الأساسية (والمشتركة معها) ⇒ تصير **رابطاً واحداً** لكل المنتجات،
@@ -14437,12 +14451,22 @@ async function sendStockTransferTG(text) {
 // ─────────────────────────────────────────────
 // تحميل سجل فواتير النقل + تحديث الشارة
 // ─────────────────────────────────────────────
-async function loadStockTransfers() {
+let _stLoading = null, _stLoadFail = 0;
+/* (سجلّ الأخطاء ١٠–٢١ ك١: «فواتير النقل ١٥ث/٢١ث · Failed to fetch») طلب واحد بالمرّة (كان كلّ دقيقة طلب جديد فوق المعلّق) */
+function loadStockTransfers() { return _stLoading || (_stLoading = _loadStockTransfers().finally(() => { _stLoading = null; })); }
+async function _loadStockTransfers() {
   if (isDemo) { allStockTransfers = []; stTransfersLoaded = true; renderStockTransferList(); updateStockTransferBadge(); if (document.getElementById('st-mlabels')) stMlRender(); return; }
   const { data, error } = await sbFetch('GET', '/rest/v1/branch_stock_transfers?select=*&order=created_at.desc&limit=300');
   if (!error) {
     allStockTransfers = Array.isArray(data) ? data : [];
-    stSetupMissing = false;
+    stSetupMissing = false; _stLoadFail = 0;
+  } else if (/شبكة|fetch|انقطع|HTTP 5|timeout/i.test(String(error)) && !/does not exist/i.test(String(error))) {
+    /* نت ضعيف: القائمة القديمة بتضلّ (كانت بتفضى وكأنّه ما في فواتير نقل) */
+    if (++_stLoadFail === 1) { const w = document.getElementById('transfer-panel-list'); if (w && w.offsetParent) showToast('📶 ما قدرنا نحدّث فواتير النقل — المعروض آخر نسخة، وبيتحدّث لحاله', 'warning'); }
+    if (allStockTransfers.length) return;
+    const pl = document.getElementById('transfer-panel-list');   /* ولا نسخة قديمة: منقول «ما وصلت» مو «ما في فواتير» */
+    if (pl) pl.innerHTML = '<div data-st-loadfail style="text-align:center;padding:32px 16px;font-weight:800;color:var(--text2);line-height:1.9">📶 ما قدرنا نجيب فواتير النقل — النت ضعيف.<br><button class="btn btn-sm" onclick="loadStockTransfers()">↻ جرّب كمان مرّة</button></div>';
+    return;
   } else {
     // فحص دفاعي حرج: لو الجدول غير موجود، فهذا يعني سكربت transfer_setup.sql
     // لم يُشغَّل بعد على قاعدة البيانات — يجب تنبيه المستخدم بوضوح بدل الفشل الصامت
@@ -14467,7 +14491,8 @@ function updateStockTransferBadge() {
 function startStockTransferPolling() {
   if (stNotifPollStarted) return;
   stNotifPollStarted = true;
-  setInterval(() => { if (!isDemo) loadStockTransfers(); }, 60000);
+  setInterval(() => { if (!isDemo && !document.hidden) loadStockTransfers(); }, 60000);   /* الصفحة بالخلفيّة ⇐ ولا طلب (كانت بتطلع بالسجلّ «استغرق ٥٩٤١ ثانية») */
+  document.addEventListener('visibilitychange', () => { if (!isDemo && !document.hidden) setTimeout(loadStockTransfers, 1500); });
 }
 
 // ─────────────────────────────────────────────
