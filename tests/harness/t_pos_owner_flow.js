@@ -59,6 +59,8 @@ const kill = async (pg, wait = 6500) => { await pg.evaluate(() => { window.dispa
   await pg.type('#custName', 'زبون المسوّدة', { delay: 5 }); await pg.type('#custPhone', '0944555666', { delay: 5 });
   await pg.fill('#partialPaymentAmount', '30'); await pg.selectOption('#prepaidWhere', 'نقداً في الفرع'); await pg.fill('#custNotes', 'ملاحظة لازم ترجع');
   await pg.evaluate(() => { const ok1 = validateCheckout(); if (ok1) { goTo('v-print'); renderPrint(); } }); await pg.waitForTimeout(400);
+  const pv = await pg.evaluate(() => { const im = document.getElementById('invoice-a4-live').shadowRoot.querySelector('img'); return [Math.round(im.getBoundingClientRect().width), document.getElementById('print-action-bar').offsetHeight]; });
+  ok(pv[0] > 10 && pv[0] < 130 && pv[1] <= 80, 'معاينة الورقة منسّقة (الشعار ' + pv[0] + 'px مو بعرض الشاشة) والشريط فوق مضغوط (' + pv[1] + 'px)');
   await pg.fill('#couponCode', 'OWF10'); await pg.click('[onclick="applyCouponCode()"]'); await pg.waitForTimeout(1000);
   const paper = await pg.evaluate(() => (document.getElementById('invoice-a4-live').shadowRoot || document.getElementById('invoice-a4-live')).textContent).then(t => /10\.00/.test(t) && /60\.00/.test(t));   /* خصم 10 · المتبقّي 90−30 */
   const before = await pg.evaluate(() => ({ v: (document.querySelector('.view.active') || {}).id, tot: document.getElementById('pTotal').textContent, ref: _saleRef }));

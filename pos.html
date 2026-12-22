@@ -1226,6 +1226,8 @@ window.GMT_FEATURES = [
 <script src="gmt-account.js?v=20261209b105"></script>
 <style id="gmt-cv-grid">
 /* (٧ ط · «تعليق وتقطيع») المتصفّح يتخطّى رسم البطاقات خارج الشاشة — ٢٠٠٠ منتج لا تُرسم كلّها مع كل حرف بحث */
+/* (موبايل) عنوان المعاينة كان بينزل ٥ أسطر وبياكل الشاشة وهي مثبّتة فوق ⇐ سطرين بس */
+@media (max-width:480px){#print-action-bar > div:not([style*="100%"]) > div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 #prodsGrid > *{content-visibility:auto;contain-intrinsic-size:auto 240px}
 </style>
 </head>
@@ -4768,6 +4770,7 @@ function exportPNG(mode, sendToTelegram=false) {
     + finalHtml.replace(/<html[^>]*>|<\/html>|<body[^>]*>|<\/body>|<!DOCTYPE[^>]*>/gi,'')
     + '<script>'
     + 'window.onload=function(){'
+    + '  if(typeof html2canvas!=="function")return;'   /* بلا نت والمكتبة مو بالذاكرة ⇐ بلا خطأ (المهلة بتنظّف الإطار) */
     + '  var el=document.querySelector("' + (mode==='thermal'?'body':'.page') + '")||document.body;'
     + '  html2canvas(el,{scale:2,useCORS:true,allowTaint:true,width:' + captureWidth + (mode==='thermal'?',windowWidth:264':',windowWidth:794') + '}).then(function(canvas){'
     + '    var msg={type:"png_ready",dataUrl:canvas.toDataURL("image/png"),filename:"invoice_' + String(invNum) + '_' + mode + '.png",sendToTelegram:' + sendToTelegram + '};'
@@ -9264,7 +9267,8 @@ function renderLiveA4() {
        وتنسيقٌ عامّ للجداول يكسر نقطة البيع كلّها) ⇒ تُرسم الفاتورة داخل
        **Shadow DOM**: تنسيقُها معها حرفاً، معزولٌ عن الصفحة — فالمعاينة = ما يُطبع.
        ══════════════════════════════════════════════════════════════════════ */
-    const css  = ((full.match(/<style[^>]*>([\s\S]*?)<\/style>/i) || [])[1] || '')
+    /* كلّ وسوم <style> بالقالب مو أوّل واحد: من لمّا انضاف وسم الخطوط (gmt-print-fonts) بأوّل القالب، المعاينة صارت بلا تنسيق — شعار عملاق ونصّ معفوس */
+    const css  = [...full.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1]).join('\n')
       .replace(/@page\s*\{[^}]*\}/g, '')
       .replace(/html\s*,\s*body\s*\{/g, ':host{display:block;direction:rtl;');
     const body = ((full.match(/<body[^>]*>([\s\S]*)<\/body>/i) || [])[1] || full);
