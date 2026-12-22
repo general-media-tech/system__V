@@ -3,10 +3,11 @@ const H = require('./h.js');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ✔ ' + m); } else { fail++; console.log('  ✘ ' + m); } };
 const BK = 'daraa';
+const AT = (m) => new Date(Date.now() - m * 60000).toISOString();   /* تاريخ نسبي: الاختبار بيفحص «هالأسبوع» — 14/12 الثابت طلع من الأسبوع وصار يفشل على الأساس */
 async function seed() {
   await H.seed();
-  await H.call('/rest/v1/invoices', [{ id: 9201, inv_number: 'T-1', branch_key: BK, branch_name: 'درعا', total: 130, paid_amount: 130, remaining_amount: 0, payment_status: 'paid', customer_name: 'زبون', sale_type: 'cash', created_at: '2026-12-14T10:00:00Z' }]);
-  await H.call('/rest/v1/invoice_commissions', [{ id: 8201, invoice_id: 9201, branch_key: BK, amount: 10, approved: true, approved_at: '2026-12-14T10:05:00Z', paid: false, created_at: '2026-12-14T10:00:00Z' }]);
+  await H.call('/rest/v1/invoices', [{ id: 9201, inv_number: 'T-1', branch_key: BK, branch_name: 'درعا', total: 130, paid_amount: 130, remaining_amount: 0, payment_status: 'paid', customer_name: 'زبون', sale_type: 'cash', created_at: AT(9) }]);
+  await H.call('/rest/v1/invoice_commissions', [{ id: 8201, invoice_id: 9201, branch_key: BK, amount: 10, approved: true, approved_at: AT(4), paid: false, created_at: AT(9) }]);
 }
 async function openPage(q) {
   const r = await H.open('admin_pos.html' + (q || ''), { init: H.ADMIN_INIT + `;window.GMTSandbox={active:true};`, w: 390, h: 860, wait: 6000 });
