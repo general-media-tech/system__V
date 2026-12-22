@@ -61,6 +61,11 @@
       var c = Lg ? Lg.expClass(e) : 'op';
       out.push({ at: e.created_at, kind: c === 'capital' ? 'asset' : c === 'drawing' ? 'drawing' : 'expense', title: (e.title || 'مصروف') + (e.kind && c === 'op' ? ' · ' + e.kind : ''), ref: e.id, amount: -r2(Lg ? Lg.usd(e) : num(e.amount)), branch: e.branch_key || (e.is_general ? 'الإدارة' : ''), by: e.requested_by || e.created_by || '' });
     });
+    /* (POS-S01b) سحب شخصي من صندوق نقطة البيع. العمولة من الصندوق بتضلّ «عمولة» وحدة (الدفتر للشركة كلّها ⇒ مين ما دفعها هي مصروف) */
+    (Lg && Lg.drawerDraws ? Lg.drawerDraws(ctx) : []).forEach(function (d) {
+      if (!inR(d.at, range)) return;
+      out.push({ at: d.at, kind: 'drawing', title: (d.amount < 0 ? 'رجوع مسحوبات شخصية' : 'مسحوبات شخصية') + ' من صندوق نقطة البيع', ref: d.id, amount: -r2(d.amount), branch: d.branch, by: '' });
+    });
     (ctx.comm || []).forEach(function (c) {
       if (!c || !c.paid || c.zeroed) return; var at = c.paid_at || c.created_at; if (!inR(at, range)) return;
       out.push({ at: at, kind: 'comm', title: 'عمولة' + (c.cashier_name ? ' · ' + c.cashier_name : '') + (c.note ? ' · ' + c.note : ''), ref: c.invoice_id, amount: -r2(num(c.amount)), branch: c.branch_key || '', by: c.cashier_name || '' });

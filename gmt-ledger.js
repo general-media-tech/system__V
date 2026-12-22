@@ -233,6 +233,21 @@
     return function (e) { return map.has(e) ? map.get(e) : fundSource(e); };
   }
   /* حساب المالك بالشهر: دفعه من جيبه للمشروع (مشتريات/جمارك) · مسحوباته · الصافي (ضخّ − سحب) */
+  /* (POS-S01b) «مسحوبات شخصية» من صندوق نقطة البيع (branch_transfers type='drawing') = مال أخده المالك ⇒ بحسابه وبالدفتر.
+     العكس (reversal) سطر سالب بتاريخه · الملغى ما بينعدّ. بترجع [{at, amount, branch, id}] */
+  function drawerDraws(ctx) {
+    var by = {}, out = [];
+    (ctx.transfers || []).forEach(function (t) { if (t && t.id != null) by[t.id] = t; });
+    (ctx.transfers || []).forEach(function (t) {
+      if (!t || t.status === 'cancelled') return;
+      var at = t.created_at || t.transfer_date, a = Math.abs(num(t.amount));
+      if (t.type === 'drawing') { out.push({ at: at, amount: a, branch: t.branch_key || '', id: t.id }); return; }
+      if (t.type !== 'reversal') return;
+      var oid = t.reversed_of || (/^reversal:(.+)$/.exec(String(t.kind || '')) || [])[1], o = oid && by[oid];
+      if (o && o.type === 'drawing') out.push({ at: at, amount: -a, branch: t.branch_key || '', id: t.id });
+    });
+    return out;
+  }
   function ownerAccount(ctx) {
     var M = {}, T = { funded: 0, drawings: 0, unknown: 0, settlements: 0 };
     /* (A1200) ضخّ/سحب المالك المسجّل صراحةً (gmt_fin_moves) */
@@ -250,6 +265,7 @@
       else if (fs === 'unknown') { m.unknown += a; T.unknown += a; }
       else if (!poInfo(e) && isDrawing(e)) { m.drawings += a; T.drawings += a; }
     });
+    drawerDraws(ctx).forEach(function (d) { var ym = String(d.at || '').slice(0, 7) || '—', m = M[ym] || (M[ym] = { ym: ym, funded: 0, drawings: 0, unknown: 0 }); m.drawings += d.amount; T.drawings += d.amount; });
     var months = Object.keys(M).sort().reverse().map(function (k) { var x = M[k]; return { ym: x.ym, funded: r2(x.funded), drawings: r2(x.drawings), unknown: r2(x.unknown), net: r2(x.funded - x.drawings) }; })
       .filter(function (x) { return x.funded || x.drawings || x.unknown; });
     return { months: months, funded: r2(T.funded), drawings: r2(T.drawings), unknown: r2(T.unknown), settlements: r2(T.settlements), net: r2(T.funded - T.drawings) };
@@ -336,6 +352,7 @@
       if (counted.indexOf(e) >= 0) return;
       if (c.paidBy === 'owner') add(ym, c.nature === 'purchase' ? 'paidPurchases' : c.nature === 'subscription' ? 'paidSubs' : 'paidOps', a);
     });
+    drawerDraws(ctx).forEach(function (d) { add(String(d.at || '').slice(0, 7) || '—', 'drawings', d.amount); });
     var fin = function (x) { var paid = x.paidPurchases + x.paidSubs + x.paidOps, net = x.deposits + paid - x.drawings;
       return { ym: x.ym, deposits: r2(x.deposits), paidPurchases: r2(x.paidPurchases), paidSubs: r2(x.paidSubs), paidOps: r2(x.paidOps), drawings: r2(x.drawings), settlements: r2(x.settlements), unknown: r2(x.unknown),
                netInjected: r2(net),
@@ -350,7 +367,8 @@
   function centralCash(ctx, range) {
     var isMgmt = ctx.isMgmt || function () { return false; };
     var L = { opening: 0, salesCash: 0, collections: 0, branchIn: 0, drawerExp: 0, commPaid: 0,
-              expCentral: 0, capitalCentral: 0, drawingsCentral: 0, purchasesPaid: 0, importPaid: 0, ownerFunded: 0, unknownFunded: 0, debtIn: 0, debtOut: 0, ownerIn: 0, ownerOut: 0, otherIn: 0, otherOut: 0 };
+              expCentral: 0, capitalCentral: 0, drawingsCentral: 0, purchasesPaid: 0, importPaid: 0, ownerFunded: 0, unknownFunded: 0, debtIn: 0, debtOut: 0, ownerIn: 0, ownerOut: 0, otherIn: 0, otherOut: 0,
+              branchDrawings: 0, kasr: 0, inTransit: 0 };   /* آخر ٣ للعرض بس — ما بيدخلوا total */
     var full = !range || (!range.ym && !range.from && !range.to);
     if (full) L.opening = r2(num(ctx.opening));
 
@@ -360,6 +378,11 @@
         : ((i.paid_amount != null && i.paid_amount !== '') ? num(i.paid_amount) : num(i.total));
       L.salesCash += v - num(i.paid_external);
     });
+    function drawerOut(type, a, mg) {
+      if (type === 'drawing') { L.branchDrawings += a; if (mg) L.drawingsCentral += a; }
+      else if (type === 'comm_box') { if (mg) L.commPaid += a; }
+      else { L.kasr += a; if (mg) L.drawerExp += a; }
+    }
     var _trById = {};
     (ctx.transfers || []).forEach(function (t) { if (t && t.id != null) _trById[t.id] = t; });
     (ctx.transfers || []).forEach(function (t) {
@@ -367,13 +390,17 @@
       if (t.status === 'cancelled') return;                                   /* (POS-S01b) مرفوضة ⇐ ما وصلت */
       var mg = isMgmt(t.branch_key), a = num(t.amount);
       /* (POS-S01b) أنواع ما بتدخل صندوق الإدارة نقداً: عمولة من الدرج · كسر · دين موظّف · سحب لجيب المالك */
-      if (/^(comm_box|kasr|emp_debt|drawing)$/.test(t.type || '')) return;
+      /* من درج فرع عادي ⇒ ما بتمسّ صندوق الإدارة. من درج المقرّ ⇒ الكاش طلع فعلاً من الصندوق (مبيعات المقرّ محسوبة فيه) ⇒ بتنطرح */
+      if (/^(comm_box|kasr|emp_debt|drawing)$/.test(t.type || '')) { drawerOut(t.type, a, mg); return; }
+      /* 📤 الموظّف كتب «بعت» والأدمن لسّا ما أكّد ⇒ بالطريق، مو بالصندوق (الصفوف القديمة pending بلا kind = واصلة) */
+      if ((t.type || 'remit') === 'remit' && t.status === 'pending' && t.kind === 'pos_sent') { if (!mg) L.inTransit += a; return; }
       if (t.type === 'reversal') {                                            /* عكس: عكس أثر الأصل على الإدارة */
         var oid = t.reversed_of || (/^reversal:(.+)$/.exec(String(t.kind || '')) || [])[1], o = oid && _trById[oid];
         var ot = o ? o.type : 'remit';
         if (ot === 'collection') { if (mg) L.collections -= Math.abs(a); }
         else if (ot === 'expense') { if (mg) L.drawerExp -= -a; }
-        else if (!/^(comm_box|kasr|emp_debt|drawing)$/.test(ot || '') && !mg) L.branchIn -= Math.abs(a);
+        else if (/^(comm_box|kasr|emp_debt|drawing)$/.test(ot || '')) drawerOut(ot, -(o ? num(o.amount) : a), mg);
+        else if (!mg) L.branchIn -= Math.abs(a);
         return;
       }
       if (t.type === 'collection') { if (mg) L.collections += Math.abs(a); return; }
@@ -385,7 +412,7 @@
     (ctx.transfers || []).forEach(function (t) { if (t && t.kind === 'commission' && t.settlement_id != null) drawerPaidSet[String(t.settlement_id)] = 1; });
     (ctx.comm || []).forEach(function (c) {
       if (!c || !c.paid || c.zeroed) return;
-      if (c.settlement_id != null && drawerPaidSet[String(c.settlement_id)]) return;
+      if (c.paid_from === 'branch_box' || (c.settlement_id != null && drawerPaidSet[String(c.settlement_id)])) return;
       if (!inRange(c.paid_at || c.created_at, range)) return;
       L.commPaid += num(c.amount);
     });
@@ -612,7 +639,7 @@
     return syncPurchase(api, Object.assign({}, p, { cash_payment: 0, costs_paid: false, cost_status: null }), Object.assign({ reduceReason: 'حذف الفاتورة' }, opts || {}, { allowReduce: true }));   /* حذف فاتورة = عكس صريح */
   }
 
-  window.GMTLedger = {
+  window.GMTLedger = { drawerDraws: drawerDraws,
     centralCash: centralCash, profit: profit, supplierPayable: supplierPayable,
     syncPurchase: syncPurchase, reversePurchase: reversePurchase, drift: drift, fundSource: fundSource, sourcesOf: sourcesOf, liveCash: liveCash, costKeys: costKeys, costStatusOf: costStatusOf, paidCosts: paidCosts, ownerAccount: ownerAccount, classify: classify, ownerGrowth: ownerGrowth, natureOf: natureOf, pocketLink: pocketLink, detUuid: detUuid, finCfg: finCfg, payerOf: payerOf,
     desired: desired, paidGoods: paidGoods, isArchival: isArchival, costsTotal: costsTotal, supplierDue: supplierDue, shipWithInvoice: shipWithInvoice, isChina: isChina, coveredByInvoice: coveredByInvoice, costsDue: costsDue, ledgerRows: ledgerRows, poInfo: poInfo,
