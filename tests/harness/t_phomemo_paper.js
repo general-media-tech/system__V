@@ -13,7 +13,7 @@ const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { con
   const dens = v => pg.evaluate(x => { const i = document.querySelector('#gmt-pm [data-dens]'); i.value = x; i.dispatchEvent(new Event('input', { bubbles: true })); }, v);
   const media = () => pg.evaluate(() => { const r = window.__w.filter(a => a[0] === 0x1f && a[1] === 0x11).map(a => a[2]); window.__w.length = 0; return r; });
   const print = async () => { await pg.evaluate(() => { if (window.GMTAsk) GMTAsk.confirm = async () => true; document.querySelector('#gmt-pm [data-st]').textContent = ''; }); await pg.click('#gmt-pm [data-go]'); await pg.waitForFunction(() => /✅ انبعت|❌|⛔/.test(document.querySelector('#gmt-pm [data-st]').textContent), null, { timeout: 30000 }); return pg.innerText('#gmt-pm [data-st]'); };
-  await pg.evaluate(() => localStorage.clear()); await open();
+  await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('gmt_phomemo_v1', JSON.stringify({ sep: false })); }); await open();
   const kinds = await pg.$$eval('#gmt-pm [data-rk] option', o => o.map(x => x.textContent)); ok(/مقطّعة/.test(kinds[0]) && /متّصل/.test(kinds[1]), '① اختيار الورق ظاهر: ' + kinds.join(' | '));
   ok(await pg.isVisible('#gmt-pm [data-prid]'), '① «اربط الطابعة» زرّ (بدل «غير معرَّفة» بلا فعل)');
   await dens(4); const g4 = await grey(); await dens(12); const g12 = await grey(); await dens(15); const g15 = await grey();

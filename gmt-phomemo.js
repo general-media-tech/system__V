@@ -34,7 +34,10 @@
     if (c.offX || c.offY) g.translate(Math.round((c.offX || 0) * DPM), Math.round((c.offY || 0) * DPM));   /* (PRT-F07) إزاحة المعايرة (مم) */
     var code = String(item.barcode || '').trim(), name = String(item.name || '').trim();
     var nameH = c.name && name ? Math.round(H * 0.2) : 0, codeH = c.code ? Math.round(H * 0.16) : 0;
-    var bcH = H - 2 * M - nameH - codeH; if (bcH < H * 0.35) { nameH = 0; bcH = H - 2 * M - codeH; }
+    /* (PRT-F33 · الفاتورة الصينية) اسم طويل كان يصغر لحدّ ما ينقرا أو ينقصّ آخره (قطر الفلتر/الموديل) ⇒ سطرين مقروئين والباركود بيقصر شوي بس */
+    var two = null;
+    if (nameH && H >= 200) { g.font = '800 20px Cairo, Tahoma, Arial, sans-serif'; if (g.measureText(name).width > W - 2 * M) { two = split2(g, name); nameH = Math.round(H * 0.27); } }
+    var bcH = H - 2 * M - nameH - codeH; if (bcH < H * 0.35) { nameH = 0; two = null; bcH = H - 2 * M - codeH; }
     /* الباركود بعرض وحدةٍ صحيح (حادّ على الحراريّ) وفي الوسط أفقياً */
     var tmp = doc.createElement('canvas');
     try { global.JsBarcode(tmp, code, { format: 'CODE128', displayValue: false, margin: 0, height: 10, width: 1 }); } catch (e) { return { ok: false, error: 'باركود غير صالح: ' + code }; }
@@ -45,9 +48,34 @@
     g.imageSmoothingEnabled = false; g.drawImage(bc, bx, by, Math.min(bw, avail), bcH);
     var fit = function (txt, px, maxW) { var s = px; g.font = '800 ' + s + 'px Cairo, Tahoma, Arial, sans-serif'; while (s > 10 && g.measureText(txt).width > maxW) { s -= 1; g.font = '800 ' + s + 'px Cairo, Tahoma, Arial, sans-serif'; } return s; };
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
-    if (nameH) { var nm = name; fit(nm, Math.round(nameH * 0.7), W - 2 * M); while (nm.length > 4 && g.measureText(nm).width > W - 2 * M) nm = nm.slice(0, -2); g.fillText(nm, W / 2, M + nameH / 2); }
+    if (two) { var px = Math.min(fit(two[0], Math.round(nameH * 0.46), W - 2 * M), fit(two[1], Math.round(nameH * 0.46), W - 2 * M)); g.font = '800 ' + px + 'px Cairo, Tahoma, Arial, sans-serif'; two.forEach(function (t, i) { while (t.length > 4 && g.measureText(t).width > W - 2 * M) t = t.slice(0, -2); g.fillText(t, W / 2, M + nameH * (i ? 0.72 : 0.24)); }); }
+    else if (nameH) { var nm = name; fit(nm, Math.round(nameH * 0.7), W - 2 * M); while (nm.length > 4 && g.measureText(nm).width > W - 2 * M) nm = nm.slice(0, -2); g.fillText(nm, W / 2, M + nameH / 2); }
     if (codeH) { g.direction = 'ltr'; fit(code, Math.round(codeH * 0.75), W - 2 * M); g.fillText(code, W / 2, by + bcH + codeH / 2 + 1); }
     return { ok: true, canvas: cv };
+  }
+  /* يقسم الاسم عند الفراغ الأقرب للتساوي بعرض السطرين */
+  function split2(g, t) { var w = t.split(/\s+/), best = null, bd = 1e9; for (var i = 1; i < w.length; i++) { var a = w.slice(0, i).join(' '), b = w.slice(i).join(' '), d = Math.max(g.measureText(a).width, g.measureText(b).width); if (d < bd) { bd = d; best = [a, b]; } } return best || [t.slice(0, Math.ceil(t.length / 2)), t.slice(Math.ceil(t.length / 2))]; }
+  /* (PRT-F33 · seq 2217 «بين كلّ كرتونة وكرتونة حدّ فاصل») على الملصقات المقطّعة ما في خطّ قصّ ⇒ لصقة عنوان قبل كلّ كرتونة: اسمها وعدد باركوداتها */
+  function renderHead(title, sub, c) {
+    var W = Math.round(c.w * DPM / 8) * 8, H = Math.round(c.h * DPM), cv = doc.createElement('canvas'), g; cv.width = W; cv.height = H; g = cv.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#000'; if (c.offX || c.offY) g.translate(Math.round((c.offX || 0) * DPM), Math.round((c.offY || 0) * DPM));
+    g.fillRect(12, 12, W - 24, H - 24); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
+    var put = function (t, px, y) { do { g.font = '900 ' + px + 'px Cairo, Tahoma, Arial, sans-serif'; px--; } while (px > 12 && g.measureText(t).width > W - 48); g.fillText(t, W / 2, y); };
+    put(String(title), Math.round(H * 0.24), H * 0.4); put(String(sub), Math.round(H * 0.14), H * 0.7); return cv;
+  }
+  /* (PRT-F33 · seq 2270 «الوحدة فيها باركودين بدون أسامي تحت بعض») باركودين على لصقة وحدة وعلامتين قصّ صغار عالأطراف بالنصّ */
+  function renderPair(a, b, c) {
+    var hc = Object.assign({}, c, { h: c.h / 2, name: false, code: true, tight: true, offX: 0, offY: 0 }), x = render(a, hc), y = render(b, hc); if (!x.ok) return x; if (!y.ok) return y;
+    var W = x.canvas.width, H = Math.round(c.h * DPM), cv = doc.createElement('canvas'), g; cv.width = W; cv.height = H; g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    if (c.offX || c.offY) g.translate(Math.round((c.offX || 0) * DPM), Math.round((c.offY || 0) * DPM));
+    var ih = x.canvas.height - 12; g.drawImage(x.canvas, 0, 0, W, ih); g.drawImage(y.canvas, 0, H - ih, W, ih); g.fillStyle = '#000'; g.fillRect(0, H / 2 - 1, 14, 2); g.fillRect(W - 14, H / 2 - 1, 14, 2);
+    return { ok: true, canvas: cv };
+  }
+  /* الشاشة بتنطفي ⇒ الهاتف بيوقّف الصفحة والطباعة بتنقطع بنصّ الدفعة ⇒ منخلّيها شاعلة طول الطباعة */
+  async function awake(fn) {
+    var lk = null, on = true, get = async function () { try { if (on && global.navigator && navigator.wakeLock && doc.visibilityState === 'visible') { lk = await navigator.wakeLock.request('screen'); if (!on && lk) lk.release().catch(function () {}); } } catch (_) {} };
+    await get(); doc.addEventListener('visibilitychange', get);
+    try { return await fn(); } finally { on = false; doc.removeEventListener('visibilitychange', get); try { if (lk) lk.release().catch(function () {}); } catch (_) {} }
   }
   /* (PRT-F29) الملصق إمّا العادي (render) أو قالب محفوظ (c.tpl = رقم القالب · c.tplV = نسخته ⇒ إعادة الطباعة بتطلع متل الأصل) */
   function tplLib() {
@@ -142,21 +170,25 @@
     if (!(S.fc && S.fc.on)) { var mm = parts.reduce(function (h, p) { return p.rows ? p.rows / DPM : h; }, 0), left = mm * 50 - (Date.now() - t0); if (left > 0) await sleep(left); }
   }
   /* يطبع قائمة: كلّ عنصرٍ بعدد نسخه — ملصقٌ ملصق (مهمّة لكلّ ملصق كما تتطلّب M110) */
-  async function printItems(items, c, onProgress) {
+  function printItems(items, c, onProgress) { return awake(function () { return printAll(items, c, onProgress); }); }
+  async function printAll(items, c, onProgress) {
     c = c || cfg(); var list = [];
     (items || []).forEach(function (it) { var n = Math.max(0, Math.round(Number(it.qty) || 0)); for (var k = 0; k < n; k++) list.push(it); });
     if (c.strip) return printStrip(list, c, onProgress);
     if (!list.length) throw new Error('لا ملصقات للطباعة');
     var bad = list.filter(function (it) { return !String(it.barcode || '').trim(); });
     if (bad.length) throw new Error(bad.length + ' ملصقاً بلا باركود — عرّف باركود المنتج أوّلاً');
-    var ch = await connect(), cache = {};
-    for (var i = 0; i < list.length; i++) {
-      var it = list[i], key = keyOf(it, c);
-      var cv = cache[key] || (cache[key] = await renderAny(it, c)); if (!cv.ok) throw new Error(cv.error);
+    var ch = await connect(), cache = {}, last = c.prevGrp == null ? null : String(c.prevGrp), cnt = c.grpN || {};
+    if (!c.grpN) list.forEach(function (x) { var g = x.grp == null ? '' : String(x.grp); cnt[g] = (cnt[g] || 0) + 1; });
+    var push = async function (cv) { if (!S.ch || !(S.dev && S.dev.gatt.connected)) ch = await connect(); await sendJob(ch, jobOf(cv, c)); if (c.phys) c.phys.n++; };   // الطابعة قد تقطع لحظةً بعد كلّ ملصق
+    for (var i = 0; i < list.length;) {
+      var it = list[i], nx = list[i + 1], pair = c.two && !c.tpl && nx && String(nx.grp == null ? '' : nx.grp) === String(it.grp == null ? '' : it.grp), key = pair ? '2|' + keyOf(it, c) + '||' + keyOf(nx, c) : keyOf(it, c);
+      var cv = cache[key] || (cache[key] = pair ? renderPair(it, nx, c) : await renderAny(it, c)); if (!cv.ok) throw new Error(cv.error);
       if (c.shouldStop && c.shouldStop()) return i;   /* (PRT-F28) إيقاف/إلغاء بين ملصق وملصق — ما بينقصّ ملصق بالنصّ */
-      if (!S.ch || !(S.dev && S.dev.gatt.connected)) ch = await connect();   // الطابعة قد تقطع لحظةً بعد كلّ ملصق
-      await sendJob(ch, jobOf(cv.canvas, c));
-      if (onProgress) onProgress(i + 1, list.length);
+      var g = it.grp == null ? '' : String(it.grp);
+      if (c.sep && g && g !== last) await push(renderHead(g, (cnt[g] || 0) + ' باركود', c));
+      last = g; await push(cv.canvas); i += pair ? 2 : 1;
+      if (onProgress) onProgress(i, list.length);
     }
     return list.length;
   }
@@ -220,7 +252,7 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
     _gmtM_SH_D04j_8.body.innerHTML = '<style>#gmt-pm,#gmt-pm *{box-sizing:border-box}#gmt-pm label{min-width:0;max-width:100%}#gmt-pm select{max-width:100%}#gmt-pm canvas{max-width:100%;height:auto}</style>' +
       '<div data-box style="background:#fff;width:100%;max-width:520px;max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;overflow:hidden;border-radius:18px 18px 0 0;min-width:0">' +
       '<div data-body style="flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:14px 14px 6px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain">' +
-      '<div style="display:flex;align-items:center;gap:8px;min-width:0"><b style="flex:1;min-width:0;font-size:15px;overflow-wrap:anywhere">🖨️ طابعة الملصقات (بلوتوث) — Phomemo M110' + (opts.group ? '<span data-gname style="display:block;font-size:12px;color:#0f766e">🗂️ ' + esc(opts.group.name) + '</span>' : '') + '</b><button data-x style="border:0;background:none;font-size:20px;cursor:pointer">✕</button></div>' +
+      '<div style="display:flex;align-items:center;gap:8px;min-width:0"><b style="flex:1;min-width:0;font-size:15px;overflow-wrap:anywhere">🖨️ طابعة الملصقات (بلوتوث)' + (opts.group ? '<span data-gname style="display:block;font-size:12px;color:#0f766e">🗂️ ' + esc(opts.group.name) + '</span>' : '') + '</b><button data-x style="border:0;background:none;font-size:20px;cursor:pointer">✕</button></div>' +
       '<div data-prbar style="font-size:11.5px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:#f8fafc;border-radius:10px;padding:6px 8px;margin:4px 0"></div>' +
       '<div style="font-size:11.5px;color:#64748b;margin:4px 0 8px">الطابعة ما بتخبّرنا شو الورق اللي جوّاها — اختر نوعه ومقاسه هون مرّة وحدة وبيضلّ محفوظ.</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;font-weight:700">' +
@@ -230,7 +262,10 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
         '<span data-cus style="display:none;align-items:center;gap:4px"><input data-cw type="number" min="15" max="50" step="1" placeholder="عرض" aria-label="عرض الملصق مم" style="width:60px;font:inherit;padding:4px">×<input data-ch type="number" min="8" max="200" step="1" placeholder="طول" aria-label="طول الملصق مم" style="width:60px;font:inherit;padding:4px"> مم <button data-cok type="button" style="border:0;background:#0f1219;color:#fff;border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer">تمام</button></span>' +
         '<label>الكثافة <input data-dens type="range" min="4" max="15" value="' + c.dens + '" style="width:90px;max-width:100%;vertical-align:middle"> <span data-dn style="font-size:11px;color:#64748b">' + densName(c.dens) + '</span></label>' +
         '<label><input data-name type="checkbox"' + (c.name ? ' checked' : '') + '> الاسم</label><label><input data-code type="checkbox"' + (c.code ? ' checked' : '') + '> الرقم</label>' +
-        (single ? '<label>العدد <input data-qty type="number" min="1" max="200" value="' + Math.max(1, list[0].qty || 1) + '" style="width:64px;font:inherit;padding:4px"></label>' : '<span>' + list.reduce(function (s, x) { return s + x.qty; }, 0) + ' ملصقاً من ' + list.length + ' منتجاً</span>') +
+        (single ? '<label>العدد <input data-qty type="number" min="1" max="1000" value="' + Math.max(1, list[0].qty || 1) + '" style="width:64px;font:inherit;padding:4px"></label>' : '<span>' + list.reduce(function (s, x) { return s + x.qty; }, 0) + ' ملصقاً من ' + list.length + ' منتجاً</span>') +
+        '<label data-twow title="باركودين تحت بعض على نفس اللصقة، بلا أسماء — نصّ عدد اللصقات"><input data-two type="checkbox"' + (c.two ? ' checked' : '') + '> باركودين باللصقة</label>' +
+        (list.some(function (x) { return x.grp != null && x.grp !== ''; }) ? '<label data-sepw title="لصقة سودا عليها اسم الكرتونة وعدد باركوداتها قبل كلّ كرتونة"><input data-sep type="checkbox"' + (c.sep === false ? '' : ' checked') + '> لصقة عنوان لكلّ كرتونة</label>' : '') +
+        (list.reduce(function (s, x) { return s + x.qty; }, 0) > 100 ? '<label title="بتوقف لحالها حتى تبدّل الرول وبعدها «كمّل الباقي». 0 = بلا وقفة">وقفة كلّ <input data-rolln type="number" min="0" max="5000" value="' + (c.rollN || 0) + '" style="width:66px;font:inherit;padding:4px"> لصقة</label>' : '') +
       '</div>' +
       '<div style="background:#f1f5f9;border-radius:12px;padding:10px;margin:10px 0;text-align:center;overflow:hidden"><canvas data-prev style="max-width:100%;background:#fff;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.15);image-rendering:pixelated"></canvas><div data-pn style="font-size:11px;color:#64748b;margin-top:4px"></div></div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"><button data-gsave style="flex:1 1 150px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:10px;padding:8px 10px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer">💾 احفظها كمجموعة</button><button data-gopen style="flex:1 1 150px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:10px;padding:8px 10px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer">🗂️ المجموعات والطابور</button></div>' +
@@ -264,12 +299,13 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
       var b = opts.base || '', a = doc.createElement('script'); a.src = b + 'gmt-print.js?v=20261215b363'; a.onload = function () { var u = doc.createElement('script'); u.src = b + 'gmt-print-ui.js?v=20261215b363'; u.onload = engineReady; doc.head.appendChild(u); }; doc.head.appendChild(a);
     })();
     function readCfg() {
-      var pe = PE(), T0 = c.tpl && global.GMTTpl && global.GMTTpl.get(c.tpl), base = { dens: +$('[data-dens]').value, strip: $('[data-rk]').value === 'cont' }, s = $('[data-size]').value.split('x'); if (s.length < 2) s = [c.w, c.h];
+      var pe = PE(), T0 = c.tpl && global.GMTTpl && global.GMTTpl.get(c.tpl), base = { dens: +$('[data-dens]').value, strip: $('[data-rk]').value === 'cont', two: $('[data-two]').checked, sep: $('[data-sep]') ? $('[data-sep]').checked : c.sep, rollN: $('[data-rolln]') ? Math.max(0, Math.round(+$('[data-rolln]').value || 0)) : c.rollN }, s = $('[data-size]').value.split('x'); if (s.length < 2) s = [c.w, c.h];
       if (T0) c = Object.assign({}, c, base, { w: T0.w, h: T0.h, tplV: T0.v, tplN: T0.name });
       else c = Object.assign({}, c, base, { w: +s[0], h: +s[1], tplV: 0, tplN: '', name: $('[data-name]').checked, code: $('[data-code]').checked });
       var A = pe && pe.ensureDefaults && pe.ensureDefaults(); if (A) rollFor(pe, A.media);
       c = jobCfg(c);
-      if (T0) saveCfg(Object.assign(cfg(), { dens: c.dens, strip: c.strip, tpl: c.tpl })); else saveCfg({ w: c.w, h: c.h, dens: c.dens, name: c.name, code: c.code, strip: c.strip, tpl: c.tpl || '' });
+      if (T0) saveCfg(Object.assign(cfg(), { dens: c.dens, strip: c.strip, two: c.two, sep: c.sep, rollN: c.rollN, tpl: c.tpl })); else saveCfg({ two: c.two, sep: c.sep, rollN: c.rollN, w: c.w, h: c.h, dens: c.dens, name: c.name, code: c.code, strip: c.strip, tpl: c.tpl || '' });
+      var ct = !!c.strip; $('[data-twow]').style.display = ct || c.tpl ? 'none' : ''; if ($('[data-sepw]')) $('[data-sepw]').style.display = ct ? 'none' : '';
       return c;
     }
     /* الرول الفعّال يتبع الاختيار هون: مقطّع بنفس المقاس، أو متّصل بنفس العرض (يُنشأ إن لم يوجد) */
@@ -283,7 +319,7 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
     async function prev() {
       readCfg(); $('[data-dn]').textContent = densName(c.dens); if (!list.length) { st('لا منتج بباركود', true); return; }
       if (c.tpl && !global.GMTTpl) return;   /* القوالب لسّا عم تنحمّل — fillTpl بيعيد الرسم */
-      var my = ++chk, r; try { r = await renderAny(list[0], c.strip ? Object.assign({}, c, { tight: true }) : c); } catch (e) { r = { ok: false, error: e && e.message || String(e) }; }
+      var my = ++chk, r; try { r = c.two && !c.strip && !c.tpl ? Object.assign(renderPair(list[0], list[1] && list[0].qty < 2 ? list[1] : list[0], c), { codes: [] }) : await renderAny(list[0], c.strip ? Object.assign({}, c, { tight: true }) : c); } catch (e) { r = { ok: false, error: e && e.message || String(e) }; }
       if (my !== chk || !root.isConnected) return; if (!r.ok) { st(r.error, true); return; }
       var p = $('[data-prev]'); p.width = r.canvas.width; p.height = r.canvas.height; p.getContext('2d').drawImage(r.canvas, 0, 0); shade(p, c.dens);
       p.style.width = Math.min(300, r.canvas.width * 0.9) + 'px'; p.style.maxWidth = '100%'; p.style.height = 'auto';
@@ -302,7 +338,7 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
         sel.onchange = function () { c.tpl = sel.value; var t = c.tpl && T.get(c.tpl); c.tplV = t ? t.v : 0; saveCfg(Object.assign(cfg(), { tpl: c.tpl })); tplUi(); prev(); U.shown = 36; if (root._plan) root._plan(); };
       }).catch(function () {});
     })();
-    ['[data-size]', '[data-dens]', '[data-name]', '[data-code]', '[data-rk]'].forEach(function (s) { $(s).onchange = function () {
+    ['[data-size]', '[data-dens]', '[data-name]', '[data-code]', '[data-rk]', '[data-two]', '[data-sep]', '[data-rolln]'].forEach(function (s) { if (!$(s)) return; $(s).onchange = function () {
       if (s === '[data-size]') { var o = this.value === 'other'; $('[data-cus]').style.display = o ? 'inline-flex' : 'none'; if (o) { $('[data-cw]').focus(); return; } }
       prev(); U.shown = 36; if (root._plan) root._plan(); }; });
     $('[data-dens]').oninput = prev;   /* المعاينة تتغيّر مع سحب الشريط مباشرةً */
@@ -361,12 +397,12 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
     /* تشغيل مهمّة من الطابور داخل النافذة: زرّ ⏸ أثناء الإرسال · وعند الانقطاع «▶ كمّل الباقي» من نفس المكان */
     async function runJob(id, prog, done) {
       var Q = global.GMTPrint.queue, box = $('[data-job]'); box.innerHTML = '<button data-ps style="' + JB + '">⏸ إيقاف</button>'; box.querySelector('[data-ps]').onclick = function () { Q.pause(id); st('⏸ بيوقف بعد هالملصق…'); };
-      var r = await Q.run(id, { onProgress: prog }), jj = r.job || {}; box.innerHTML = '';
+      var r = await Q.run(id, { onProgress: prog, max: c.rollN || 0 }), jj = r.job || {}; box.innerHTML = '';
       if (r.ok) { if (done) done(); return r; }
-      st((r.stopped ? '⏸ وقّفت' : '❌ ' + (r.error || 'توقّفت')) + ' — انبعت ' + (jj.sent || 0) + ' من ' + (jj.total || 0), !r.stopped);
+      st((r.stopped === 'roll' ? '🎞️ بدّل الرول وكمّل' : r.stopped ? '⏸ وقّفت' : '❌ ' + (/GATT|disconnect|NetworkError/i.test(r.error || '') ? 'انقطع الاتّصال بالطابعة' : r.error || 'توقّفت')) + ' — انبعت ' + (jj.sent || 0) + ' من ' + (jj.total || 0), !r.stopped);
       if (jj.total > jj.sent) {
-        box.innerHTML = '<button data-rs style="' + JB + ';background:#16a34a;color:#fff">▶ كمّل الباقي (' + (jj.total - jj.sent) + ')</button><button data-cn style="' + JB + '">✖ ألغِ الباقي</button>';
-        box.querySelector('[data-rs]').onclick = async function () { if (S.busy) return; S.busy = true; $('[data-go]').disabled = true; try { var r2 = await runJob(id, prog, done); if (r2.ok) { st('✅ انبعت ' + r2.job.sent + ' ملصقاً للطابعة — تأكّد من الورق'); renderUnits(); drawRoll(); } } catch (e) { st('❌ ' + (e && e.message || e), true); } S.busy = false; $('[data-go]').disabled = false; goLabel(); };
+        box.style.flexWrap = 'wrap'; box.innerHTML = (jj.sent ? '<label style="flex:1 1 100%;font-size:12px;font-weight:800">كم باركود ما طلع عالورق من آخر اللي انبعت؟ <input data-bk type="number" min="0" max="' + jj.sent + '" value="0" style="width:60px;font:inherit;padding:4px"></label>' : '') + '<button data-rs style="' + JB + ';background:#16a34a;color:#fff">▶ كمّل الباقي (' + (jj.total - jj.sent) + ')</button><button data-cn style="' + JB + '">✖ ألغِ الباقي</button>';
+        box.querySelector('[data-rs]').onclick = async function () { if (S.busy) return; S.busy = true; $('[data-go]').disabled = true; var bk = box.querySelector('[data-bk]'); if (bk && +bk.value > 0) Q.back(id, +bk.value); try { var r2 = await runJob(id, prog, done); if (r2.ok) { st('✅ انبعت ' + r2.job.sent + ' ملصقاً للطابعة — تأكّد من الورق'); renderUnits(); drawRoll(); } } catch (e) { st('❌ ' + (e && e.message || e), true); } S.busy = false; $('[data-go]').disabled = false; goLabel(); };
         box.querySelector('[data-cn]').onclick = function () { Q.cancel(id); box.innerHTML = ''; st('أُلغي الباقي — انبعت ' + jj.sent + ' من ' + jj.total); };
       }
       return r;
@@ -374,10 +410,10 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
     $('[data-jobs]').onclick = function () { var pe = PE(); if (pe) pe.openSettings('tasks'); else st('محرّك الطباعة عم يتحمّل — جرّب بعد ثانية', true); };
     $('[data-hold]').onclick = function () {
       var pe = PE(), Q = pe && pe.queue; if (!Q) return st('محرّك الطباعة عم يتحمّل — جرّب بعد ثانية', true);
-      try { readCfg(); if (single && $('[data-qty]')) list[0].qty = Math.max(1, Math.min(200, +$('[data-qty]').value || 1)); var it = allU().length > 1 ? listSel() : list; Q.add({ kind: 'label', items: it, cfg: c, title: Q.titleOf(it) }); st('📋 انحفظت بالمهامّ — بتطبعها وقت ما بدّك'); } catch (e) { st('❌ ' + (e && e.message || e), true); }
+      try { readCfg(); if (single && $('[data-qty]')) list[0].qty = Math.max(1, Math.min(1000, +$('[data-qty]').value || 1)); var it = allU().length > 1 ? listSel() : list; Q.add({ kind: 'label', items: it, cfg: c, title: Q.titleOf(it) }); st('📋 انحفظت بالمهامّ — بتطبعها وقت ما بدّك'); } catch (e) { st('❌ ' + (e && e.message || e), true); }
     };
     /* (PRT-F11) مجموعات محفوظة على هذا الجهاز + طابور — وحدة مستقلّة تُحمَّل عند الحاجة */
-    var syncQty = function () { if (single && $('[data-qty]')) list[0].qty = Math.max(1, Math.min(200, +$('[data-qty]').value || 1)); };
+    var syncQty = function () { if (single && $('[data-qty]')) list[0].qty = Math.max(1, Math.min(1000, +$('[data-qty]').value || 1)); };
     var withGroups = function (fn) {
       if (S.busy) return st('⏳ الطباعة جارية — انتظر انتهاءها', true);
       if (global.GMTPrintGroups) return fn(global.GMTPrintGroups);
@@ -395,7 +431,7 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
         if (!toPrint.length || !labelsOf(toPrint).length) { st('لا ملصقات محدَّدة للطباعة', true); S.busy = false; b.disabled = false; return; }
         /* (PRT-F28) عبر الطابور: كلّ ملصق انبعت بيتسجّل فوراً ⇒ إذا انقطع البلوتوث «كمّل الباقي» بيكمّل من محلّه وما بيعيد اللي طلع */
         var Q = pe && pe.queue, n, stepMark = function () { if (stepU) markPrinted(stepU.key); else if (allU().length > 1 || opts.group) selUnits().forEach(function (u) { markPrinted(u.key); }); };
-        var prog = function (i, t) { st('🖨️ ' + i + ' / ' + t); };
+        var p0 = 0, i0 = 0, prog = function (i, t) { var now = Date.now(); if (!p0 || i < i0) { p0 = now; i0 = i; } var m = i - i0 >= 5 ? Math.ceil((now - p0) / (i - i0) * (t - i) / 60000) : 0; st('🖨️ ' + i + ' / ' + t + (m > 1 ? ' · باقي حوالي ' + m + (m < 11 ? ' دقايق' : ' دقيقة') : '') + (t > 30 ? ' — خلّي الصفحة مفتوحة' : '')); };
         if (Q) {
           var spec = { kind: 'label', items: toPrint, cfg: c, title: stepU ? stepU.label : Q.titleOf(toPrint) }, dup = Q.recentSame(spec);
           if (dup && !(await ask('نفس الدفعة انبعتت للطابعة قبل شوي (' + dup.total + ' ملصق). تطبعها مرّة تانية؟'))) { st('ما انطبع شي — نفس الدفعة كانت منبعتة', true); S.busy = false; goLabel(); return; }
@@ -423,5 +459,5 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
   }
   function deviceInfo() { return { connected: !!(S.dev && S.dev.gatt && S.dev.gatt.connected && S.ch), name: S.dev ? S.dev.name || '' : '', id: S.dev ? S.dev.id || '' : '', flow: S.fc ? { on: S.fc.on, grants: S.fc.grants, mtu: S.fc.mtu, stalls: S.fc.stalls } : null }; }
   function disconnect() { try { if (S.dev && S.dev.gatt && S.dev.gatt.connected) S.dev.gatt.disconnect(); } catch (_) {} S.ch = null; }
-  global.GMTPhomemo = { open: open, render: render, raster: raster, jobOf: jobOf, printItems: printItems, renderAny: renderAny, printCanvas: printCanvas, deviceInfo: deviceInfo, disconnect: disconnect, connect: connect, units: units, jobCfg: jobCfg, _S: S };
+  global.GMTPhomemo = { open: open, render: render, raster: raster, jobOf: jobOf, printItems: printItems, renderPair: renderPair, renderHead: renderHead, renderAny: renderAny, printCanvas: printCanvas, deviceInfo: deviceInfo, disconnect: disconnect, connect: connect, units: units, jobCfg: jobCfg, _S: S };
 })(window);

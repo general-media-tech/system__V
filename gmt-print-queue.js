@@ -40,7 +40,7 @@
   function add(spec) {
     spec = spec || {}; var A = P.active(), w = who(), items = (spec.items || []).map(function (i) { return { grp: i.grp, data: i.data || undefined, name: i.name || '', barcode: String(i.barcode || '').trim(), qty: Math.max(0, Math.round(Number(i.qty) || 0)) }; }).filter(function (i) { return i.qty > 0 && i.barcode; });
     var j = { id: spec.id || ('pj_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), kind: spec.kind || 'label', title: spec.title || titleOf(items), ref: spec.ref || '', by: w.by, br: w.br, at: now(), st: 'queued', sig: sigOf({ kind: spec.kind || 'label', items: items, cfg: spec.cfg }),
-      items: items, cfg: spec.cfg ? { w: spec.cfg.w, h: spec.cfg.h, dens: spec.cfg.dens, speed: spec.cfg.speed, name: spec.cfg.name, code: spec.cfg.code, strip: !!spec.cfg.strip, gapMm: spec.cfg.gapMm, maxMm: spec.cfg.maxMm, paper: spec.cfg.paper, offX: spec.cfg.offX, offY: spec.cfg.offY, tpl: spec.cfg.tpl || '', tplV: spec.cfg.tplV || 0, tplN: spec.cfg.tplN || '' } : null,
+      items: items, cfg: spec.cfg ? { w: spec.cfg.w, h: spec.cfg.h, dens: spec.cfg.dens, speed: spec.cfg.speed, name: spec.cfg.name, code: spec.cfg.code, strip: !!spec.cfg.strip, two: !!spec.cfg.two && !spec.cfg.strip, sep: spec.cfg.sep !== false && !spec.cfg.strip, gapMm: spec.cfg.gapMm, maxMm: spec.cfg.maxMm, paper: spec.cfg.paper, offX: spec.cfg.offX, offY: spec.cfg.offY, tpl: spec.cfg.tpl || '', tplV: spec.cfg.tplV || 0, tplN: spec.cfg.tplN || '' } : null,
       total: flat(items).length, sent: 0, tries: 0, err: '', pid: A.printer && A.printer.id || '', pn: A.printer && A.printer.name || '', mid: A.media && A.media.id || '', mn: A.media ? A.media.w + '×' + A.media.h : '', reprintOf: spec.reprintOf || '' };
     if (!j.total) throw new Error('لا ملصقات للطباعة');
     var L = all(); if (L.some(function (x) { return x.id === j.id; })) return get(j.id);   /* نفس المعرّف ⇒ نفس المهمّة، لا نسخة ثانية */
@@ -58,24 +58,28 @@
     var PM = global.GMTPhomemo; if (!PM || !PM.printItems) throw new Error('محرّك الطابعة غير محمَّل');
     live[id] = 1; stop[id] = ''; var from = j.sent, base = from;
     patch(id, { st: 'printing', start: j.start || now(), beat: Date.now(), tab: TAB, tries: (j.tries || 0) + 1, err: '' });
-    var rest = [], skip = from; flat(j.items).forEach(function (it) { if (skip > 0) { skip--; return; } rest.push(Object.assign({}, it, { qty: 1 })); });
+    var rest = [], skip = from, grpN = {}, prevGrp = null, F = flat(j.items); F.forEach(function (x) { var g = x.grp == null ? '' : String(x.grp); grpN[g] = (grpN[g] || 0) + 1; }); if (from > 0 && F[from - 1]) prevGrp = F[from - 1].grp;
+    var phys = { n: 0 };   /* كم لصقة فعليّة طلعت بهالجولة (مع لصقات العناوين) ⇐ وقفة تبديل الرول وحساب الباقي بالرول */
+    F.forEach(function (it) { if (skip > 0) { skip--; return; } rest.push(Object.assign({}, it, { qty: 1 })); });
     try {
-      await PM.printItems(rest, Object.assign({}, j.cfg || {}, { shouldStop: function () { return stop[id]; } }), function (n) {
+      await PM.printItems(rest, Object.assign({}, j.cfg || {}, { phys: phys, grpN: grpN, prevGrp: prevGrp, shouldStop: function () { if (!stop[id] && o.max > 0 && phys.n >= o.max) stop[id] = 'roll'; return stop[id]; } }), function (n) {
         var s = base + n; patch(id, { sent: s, beat: Date.now() }); if (o.onProgress) o.onProgress(s, j.total);
       });
       var why = stop[id], cur = get(id);
-      if (why && cur.sent < cur.total) { finish(id, why === 'cancel' ? 'cancelled' : 'paused', '', from); return { ok: false, stopped: why, job: get(id) }; }
-      finish(id, 'sent', '', from); return { ok: true, job: get(id) };
+      if (why && cur.sent < cur.total) { finish(id, why === 'cancel' ? 'cancelled' : 'paused', '', from, phys.n); return { ok: false, stopped: why, job: get(id) }; }
+      finish(id, 'sent', '', from, phys.n); return { ok: true, job: get(id) };
     } catch (e) {
-      finish(id, 'failed', e && e.message || String(e), from); return { ok: false, error: e && e.message || String(e), job: get(id) };
+      finish(id, 'failed', e && e.message || String(e), from, phys.n); return { ok: false, error: e && e.message || String(e), job: get(id) };
     } finally { delete live[id]; delete stop[id]; }
   }
-  function finish(id, st, err, from) {
+  function finish(id, st, err, from, used) {
     var j = patch(id, { st: st, err: err || '', end: now(), beat: 0 }); if (!j) return;
-    roll.use(j.mid, j.sent - from, j.cfg, st === 'failed' ? 1 : 0);
+    roll.use(j.mid, used || Math.max(0, j.sent - from), j.cfg, st === 'failed' ? 1 : 0);
     var one = (j.items || []).length === 1 ? j.items[0] : null;   /* سطر واحد بسجلّ الطباعة + سجلّ العمليات المشترك (P.log بيخفي الأرقام) */
     P.log({ op: 'print-labels', kind: 'barcode', job: id, printerId: j.pid, mediaId: j.mid, ok: st !== 'failed', count: j.sent, ref: one ? one.barcode : '', title: (j.reprintOf ? '🔁 إعادة · ' : '') + j.title + (j.cfg && j.cfg.tplN ? ' · قالب ' + j.cfg.tplN + ' ن' + j.cfg.tplV : ''), reason: err || '', result: j.sent + ' من ' + j.total + ' ملصق أُرسل للطابعة' + (st === 'failed' ? ' — ما أُعيد إرسال شي تلقائياً' : '') });
   }
+  /* آخر كم باركود انبعت وما طلع (خلص الرول) ⇒ منرجع لورا ومنكمّل من هونيك */
+  function back(id, n) { var j = get(id); if (!j || live[id] || ['paused', 'failed', 'interrupted'].indexOf(j.st) < 0) return j; return patch(id, { sent: Math.max(0, j.sent - Math.max(0, Math.round(Number(n) || 0))) }); }
   function pause(id) { if (live[id]) { stop[id] = 'pause'; return true; } var j = get(id); if (j && j.st === 'queued') { patch(id, { st: 'paused' }); return true; } return false; }
   function cancel(id) { if (live[id]) { stop[id] = 'cancel'; return true; } var j = get(id); if (j && ['queued', 'paused', 'failed', 'interrupted'].indexOf(j.st) >= 0) { patch(id, { st: 'cancelled', end: now() }); return true; } return false; }
   /* الحذف لغير المنفَّذ فقط: مهمّة طلع منها ولو ملصق واحد تبقى بالسجلّ */
@@ -142,10 +146,10 @@
     try { var r = new Z.MultiFormatReader(); r.setHints(hints); txt = r.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(t))), hints).getText(); } catch (_) { txt = ''; }
     return { ok: !!txt && (expect == null || [].concat(expect).some(function (e) { return String(txt).trim() === String(e).trim(); })), text: txt };
   }
-  /* يفحص الأصناف المختلفة (حتى ٦٠ صنفاً) ويرجّع يلي ما انقرأ */
+  /* يفحص كلّ الأصناف المختلفة (سقف ٤٠٠ — الفاتورة الصينية فيها ٩٩ بند) ويرجّع يلي ما انقرأ */
   async function checkItems(items, c) {
     var PM = global.GMTPhomemo, seen = {}, bad = [], n = 0; if (!PM) return { checked: 0, bad: [] };
-    for (var i = 0; i < items.length && n < 60; i++) { var it = items[i]; var k = it.barcode + (c.tpl ? '|' + JSON.stringify([it.grp, it.data]) : ''); if (!it.barcode || seen[k]) continue; seen[k] = 1; n++; var r = await PM.renderAny(it, c); if (!r.ok) { bad.push({ name: it.name, barcode: it.barcode, why: r.error }); continue; }
+    for (var i = 0; i < items.length && n < 400; i++) { var it = items[i]; var k = it.barcode + (c.tpl ? '|' + JSON.stringify([it.grp, it.data]) : ''); if (!it.barcode || seen[k]) continue; seen[k] = 1; n++; var r = c.two && !c.tpl && !c.strip && PM.renderPair ? PM.renderPair(it, it, c) : await PM.renderAny(it, c); if (!r.ok) { bad.push({ name: it.name, barcode: it.barcode, why: r.error }); continue; }
       if (r.missing && r.missing.length) { bad.push({ name: it.name, barcode: it.barcode, why: 'ناقص: ' + r.missing.join('، ') }); continue; } if (c.tpl && !r.codes.length) continue; var x = await readable(r.canvas, c.tpl ? r.codes : it.barcode); if (!x.ok) bad.push({ name: it.name, barcode: it.barcode, why: 'الباركود طويل على هالمقاس وما انقرأ' }); }
     return { checked: n, bad: bad };
   }
@@ -179,5 +183,5 @@
   }
 
   recover();
-  P.queue = { scan: scan, parseRows: parseRows, toCsv: toCsv, ST: ST, add: add, run: run, pause: pause, cancel: cancel, remove: remove, confirm: confirm, reprint: reprint, record: record, list: list, get: get, recentSame: recentSame, recover: recover, roll: roll, titleOf: titleOf, readable: readable, checkItems: checkItems, _flat: flat };
+  P.queue = { scan: scan, parseRows: parseRows, toCsv: toCsv, ST: ST, add: add, run: run, pause: pause, back: back, cancel: cancel, remove: remove, confirm: confirm, reprint: reprint, record: record, list: list, get: get, recentSame: recentSame, recover: recover, roll: roll, titleOf: titleOf, readable: readable, checkItems: checkItems, _flat: flat };
 })(typeof window !== 'undefined' ? window : globalThis);

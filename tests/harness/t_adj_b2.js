@@ -28,7 +28,8 @@ const setAct = (pg, re, v) => pg.evaluate(([re, v]) => { const r = [...document.
   /* ١) رقم صحيح بس */
   await openRc(81);
   const hd = await pg.$$eval('#gmt-rc [data-rc-held]', x => x.map(e => e.textContent));
-  ok(hd.length === 1 && /2 عند ناس \(بلال × 2\)/.test(hd[0]), 'مطابقة الجرد: إشعار الوديعة بسطر منتجها بس: ' + hd.join('|'));
+  ok(hd.length === 1 && /2 مجمّد عند ناس \(بلال × 2\)/.test(hd[0]), 'مطابقة الجرد: إشعار الوديعة بسطر منتجها بس: ' + hd.join('|'));
+  await H.call('/rest/v1/gmt_custody?holder_name=eq.' + encodeURIComponent('بلال'), { status: 'closed' }, 'PATCH');   // الحسبة نفسها بـt_adj_held
   await setAct(pg, 'LED', '12abc'); await sleep(150);
   let st = await pg.evaluate(() => ({ v: [...document.querySelectorAll('#gmt-rc [data-ix]')].find(x => /LED/.test(x.innerText)).querySelector('[data-act]').value, msg: document.querySelector('#gmt-rc [data-msg]').textContent }));
   ok(st.v === '3' && /مو عدد/.test(st.msg), '«12abc» ما بينقرا 12 بصمت ⇐ رسالة + القيمة رجعت 3: ' + JSON.stringify(st));

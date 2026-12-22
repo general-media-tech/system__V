@@ -248,7 +248,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-longpress.js?v=20261004" defer></script>
   <script src="gmt-ask.js?v=20261215b342" defer></script>
-  <script src="gmt-stock.js?v=20261215b369" defer></script>
+  <script src="gmt-stock.js?v=20261215b374" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-notify.js?v=20261215b369" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
@@ -1036,9 +1036,13 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
         class="bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-lg font-black text-xs flex items-center gap-1.5">
         <i data-lucide="printer" class="w-4 h-4"></i> طباعة
       </button>
-      <button onclick="printBarcodes()"
+      <button onclick="printBarcodesRoll()" title="كلّ باركودات الفاتورة على طابعة الملصقات — كرتونة كرتونة أو كلّها"
         class="bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-lg font-black text-xs flex items-center gap-1.5">
-        <i data-lucide="scan-barcode" class="w-4 h-4"></i> باركودات
+        <i data-lucide="printer" class="w-4 h-4"></i> باركودات عالطابعة
+      </button>
+      <button onclick="printBarcodes()" title="ورقة ملصقات على طابعة الورق"
+        class="bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-lg font-black text-xs flex items-center gap-1.5">
+        <i data-lucide="scan-barcode" class="w-4 h-4"></i> باركودات ورقة
       </button>
       <button onclick="prepReport()" title="تقرير تجهيز المستودع: باركودات للطباعة + النواقص المسجّلة بالملاحظات"
         class="bg-amber-600 hover:bg-amber-700 px-3 py-1.5 rounded-lg font-black text-xs flex items-center gap-1.5">
@@ -5843,20 +5847,35 @@ let _tt;
 function toast(msg,type='ok'){const c=document.getElementById('toast-box');const el=document.createElement('div');el.className='t-msg '+type;el.textContent=msg;c.innerHTML='';c.appendChild(el);clearTimeout(_tt);_tt=setTimeout(()=>c.innerHTML='',3500);}
 
 // ── PRINT BARCODES ────────────────────────────────────────
+/* بنود الباركودات — مكان واحد لورقة A4 وللطابعة ولتقرير التجهيز.
+   (TASK-0356 · المالك seq 549) «حسب ترتيب الكراتين — كلّ كرتونة باركوداتها مجموعةٌ لحالها»: من رقم كرتونة الباكينج ليست · بندٌ كمّيته 0 لا يُطبع
+   (TASK-B0519 · المالك seq 832) الأصل (أداة للمحل لا للبيع) لا يُطبع له باركود */
+function _bcItems(){
+  const _ctn=it=>{const r=it._raw||{};return r.ctn!=null?('كرتونة '+r.ctn+(r.ctn_of?'/'+r.ctn_of:'')):'';};
+  const hasCtn=d_items_ref.some(it=>_ctn(it));
+  const live=d_items_ref.filter(it=>!(String(it.qty)==='0')&&!(it._raw||{}).asset);
+  const all=live.map(it=>({barcode:it.product?.barcode||it.barcode||'',name:it.name||it.product?.name||'',qty:Number(it.qty)||1,group:hasCtn?(_ctn(it)||'خارج الباكينج ليست'):''}));
+  return {hasCtn,items:all,assets:d_items_ref.filter(it=>(it._raw||{}).asset).length,noBc:all.filter(x=>!String(x.barcode).trim())};
+}
+function _bcAssetsToast(n){ if(n) setTimeout(()=>toast('ℹ️ '+n+' بنداً أصلاً للمحل — بلا باركود','ok'),400); }
 function printBarcodes(){
   if(!d_items_ref.length){toast('لا توجد منتجات','err');return;}
   /* (TASK-0326 · المالك seq 524) ورقة A4 كاملة بلا هوامش: ملصق رفيع طويل — الاسم والشريط فقط — gmt-labels.js */
-  /* (TASK-0356 · المالك seq 549) «الباركودات تنطبع حسب ترتيب الكراتين — كلّ كرتونة باركوداتها مجموعةٌ لحالها»: بندٌ عليه رقم كرتونة
-     (من الباكينج ليست) ⇒ ملصقاته في مجموعة «كرتونة N/M» بترتيب الفاتورة · بندٌ كمّيته 0 لا يُطبع */
-  const _ctn=it=>{const r=it._raw||{};return r.ctn!=null?('كرتونة '+r.ctn+(r.ctn_of?'/'+r.ctn_of:'')):'';};
-  const _hasCtn=d_items_ref.some(it=>_ctn(it));
-  /* (TASK-B0519 · المالك seq 832) الأصل (أداة للمحل لا للبيع) لا يُطبع له باركود */
-  const _assets=d_items_ref.filter(it=>(it._raw||{}).asset).length;
-  if(_assets) setTimeout(()=>toast('ℹ️ '+_assets+' بنداً أصلاً للمحل — بلا باركود','ok'),400);
-  const items=d_items_ref.filter(item=>!(String(item.qty)==='0')&&!(item._raw||{}).asset).map(item=>({barcode:item.product?.barcode||item.barcode||'',name:item.name||item.product?.name||'',qty:Number(item.qty)||1,group:_hasCtn?(_ctn(item)||'خارج الباكينج ليست'):''}));
-  const ok=window.GMTLabels&&GMTLabels.openSheet(items,{title:'باركودات — GMT'+(_hasCtn?' · حسب الكراتين':'')});
+  const B=_bcItems(); _bcAssetsToast(B.assets);
+  const ok=window.GMTLabels&&GMTLabels.openSheet(B.items,{title:'باركودات — GMT'+(B.hasCtn?' · حسب الكراتين':'')});
   if(ok===null) toast('السماح بالنوافذ المنبثقة مطلوب','err');
   else if(!ok) toast('لا توجد باركودات','err');
+}
+/* (PRT-F33 · المالك 22 ك1 «خاصة طباعة الباركودات الجماعية للفاتورة الصينية») دغري على طابعة الملصقات: كرتونة كرتونة أو كلّها، بعدد القطع */
+function printBarcodesRoll(){
+  if(!d_items_ref.length){toast('لا توجد منتجات','err');return;}
+  const B=_bcItems(), items=B.items.filter(x=>String(x.barcode).trim()).map(x=>{const o={name:x.name,barcode:x.barcode,qty:x.qty};if(x.group)o.grp=x.group;return o;});
+  if(!items.length){toast('لا توجد باركودات','err');return;}
+  _bcAssetsToast(B.assets);
+  const go=()=>{ GMTPhomemo.open(items);
+    if(B.noBc.length) toast('⚠️ '+B.noBc.length+' بند بلا باركود ما رح ينطبع: '+B.noBc.slice(0,3).map(x=>x.name).join(' · ')+(B.noBc.length>3?' …':''),'err'); };
+  if(window.GMTPhomemo) return go();
+  const s=document.createElement('script'); s.src='gmt-phomemo.js?v=20261215b370'; s.onload=go; s.onerror=()=>toast('تعذّر تحميل الطابعة — تأكّد من الإنترنت','err'); document.head.appendChild(s);
 }
 
 
@@ -6021,11 +6040,10 @@ function prepReport(){
   const sh=list.map(o=>'<tr><td class="sh">⚠️ '+eh(o.label)+'</td><td class="c"><b>×'+o.cnt+'</b></td><td>'+eh(o.item)+'</td></tr>').join('');
   const chips=Object.keys(kinds).map(k=>'<span class="chip">'+eh(k)+' ×'+kinds[k]+'</span>').join('');
   /* ورقة الباركودات تنبني هون وتنحقن بنافذة التقرير نفسها — الزرّ ما بيعتمد على النافذة الأمّ (كان opener.printBarcodes ينحجب كـpopup) */
-  let sheetJs='null';
+  let sheetJs='null', rollJs='null';
   try{
-    const _c=n=>{const r=n._raw||{};return r.ctn!=null?('كرتونة '+r.ctn+(r.ctn_of?'/'+r.ctn_of:'')):'';};
-    const _hc=d_items_ref.some(_c);
-    const lbl=d_items_ref.filter(it=>!(String(it.qty)==='0')&&!(it._raw||{}).asset&&!/كرتونة\s+(شحن\s+)?فارغة|كراتين/.test(it.name||'')).map(it=>({barcode:it.product?.barcode||it.barcode||'',name:it.name||it.product?.name||'',qty:Number(it.qty)||1,group:_hc?(_c(it)||'خارج الباكينج ليست'):''})).filter(x=>x.barcode);
+    const B=_bcItems(), _hc=B.hasCtn, lbl=B.items.filter(x=>x.barcode&&!/كرتونة\s+(شحن\s+)?فارغة|كراتين/.test(x.name));
+    if(lbl.length) rollJs=JSON.stringify(lbl.map(x=>x.group?{name:x.name,barcode:x.barcode,qty:x.qty,grp:x.group}:{name:x.name,barcode:x.barcode,qty:x.qty})).replace(/</g,'\\u003c');
     if(window.GMTLabels&&lbl.length){
       const base=(location.href||'').replace(/[^/]*([?#].*)?$/,'');
       sheetJs=JSON.stringify(GMTLabels.sheetHtml(GMTLabels.expand(lbl),{base,title:'باركودات — GMT'+(_hc?' · حسب الكراتين':'')})).replace(/<\//g,'<\\/');
@@ -6038,10 +6056,11 @@ function prepReport(){
    +'.c{text-align:center}.mono{font-family:monospace;direction:ltr}.w{background:#fff7ed;color:#9a3412;font-weight:700}.sh{margin:2px 0;color:#9a3412;font-weight:700}'
    +'.chip{display:inline-block;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:20px;padding:3px 10px;margin:2px;font-weight:700;font-size:12px}'
    +'tr.h td{background:#eef2ff;font-weight:900;color:#1f348f}.n{font-weight:400;font-size:11px;color:#9a3412}.g{color:#166534;font-weight:700}.ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;padding:8px 12px;border-radius:10px;font-weight:700}.bar{margin-bottom:12px}.bar button{padding:7px 14px;border:0;border-radius:8px;background:#047857;color:#fff;font-weight:900;cursor:pointer;margin-left:6px}'
-   +'@media print{.bar{display:none}}</style></head><body><div class="bar"><button onclick="window.print()">🖨️ طباعة التقرير</button><button onclick="printLabels()" style="background:#374151">🏷️ طباعة الباركودات</button></div>'
+   +'@media print{.bar{display:none}}</style></head><body><div class="bar"><button onclick="window.print()">🖨️ طباعة التقرير</button><button onclick="printRoll()" style="background:#374151">🏷️ الباركودات عالطابعة</button><button onclick="printLabels()" style="background:#374151">📄 الباركودات ورقة</button></div>'
    +'<h1>📋 تقرير تجهيز المستودع — '+eh(num)+'</h1>'+(_invOpenRow()?.sealed_at?'<div class="ok" style="margin-bottom:6px">🔒 مختومة — جاهزة للشحن · '+eh(new Date(_invOpenRow().sealed_at).toLocaleString('ar-SY'))+'</div>':'')+'<div class="sub">'+rows.length+' بند · '+nShort+' نقص مسجّل · '+eh(new Date().toLocaleString('ar-SY'))+'</div>'
    +'<h2>⚠️ النواقص المسجّلة (حضّروها قبل وصول البضاعة)</h2>'+(nShort?('<div>'+chips+'</div><table><tr><th>الناقص</th><th style="width:70px">العدد</th><th>لأيّ بند</th></tr>'+sh+'</table>'+(complete.length?'<div class="ok" style="margin-top:8px">✅ بلا نواقص: '+complete.map(eh).join(' · ')+'</div>':'')):'<div class="ok">✅ ما في نواقص مسجّلة بهالفاتورة</div>')
-   +'<h2>🏷️ الباركودات للطباعة</h2><table><tr><th>البند</th><th>الكمية</th><th>الباركود</th><th>الحالة</th></tr>'+bc+'</table><scr'+'ipt>var SHEET='+sheetJs+';function printLabels(){if(!SHEET){alert("ما في باركودات للطباعة");return;}var x=window.open("","_blank");if(!x){alert("السماح بالنوافذ المنبثقة مطلوب");return;}x.document.write(SHEET);x.document.close();}</scr'+'ipt></body></html>');
+   +'<h2>🏷️ الباركودات للطباعة</h2><table><tr><th>البند</th><th>الكمية</th><th>الباركود</th><th>الحالة</th></tr>'+bc+'</table><scr'+'ipt>var SHEET='+sheetJs+';function printLabels(){if(!SHEET){alert("ما في باركودات للطباعة");return;}var x=window.open("","_blank");if(!x){alert("السماح بالنوافذ المنبثقة مطلوب");return;}x.document.write(SHEET);x.document.close();}'
+   +'var ROLL='+rollJs+',BASE='+JSON.stringify((location.href||'').replace(/[^/]*([?#].*)?$/,''))+';function printRoll(){if(!ROLL){alert("ما في باركودات للطباعة");return;}var go=function(){GMTPhomemo.open(ROLL,{base:BASE});};if(window.GMTPhomemo)return go();var ld=function(u,cb){var s=document.createElement("script");s.src=BASE+u;s.onload=cb;s.onerror=function(){alert("تعذّر تحميل الطابعة — تأكّد من الإنترنت");};document.head.appendChild(s);};ld("gmt-modal.js?v=20261222b351",function(){ld("gmt-phomemo.js?v=20261215b370",go);});}</scr'+'ipt></body></html>');
   w.document.close();
 }
 
@@ -7830,13 +7849,13 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b371"></script>
+<script src="gmt-pwa.js?v=20261215b375"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b371"></script>
+<script src="gmt-whatsnew.js?v=20261215b375"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
