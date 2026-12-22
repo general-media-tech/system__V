@@ -203,6 +203,8 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   /* (B1493) «فاتوره فيها صف لليورو» + «سعر الشراء الاصلي» */
   await pg.evaluate(() => { document.querySelectorAll('[data-euparcels]').forEach(x => x.remove()); openInvFromList('982'); }); await sleep(900);
   ok(await pg.evaluate(() => { const l = document.querySelector('#invPage [data-inv-eur]'), t = document.querySelector('#invPage [data-inv-eur-total]'); return !!l && /118\.94€/.test(l.textContent) && /سعر البائع 110\.00€/.test(l.textContent) && !!t && /118\.94€ · 110\.00€/.test(t.textContent) && /1€ = 1\.1\$/.test(t.textContent); }), '(B1493) الفاتورة الأوروبية: سطر اليورو لكلّ قطعة + صفّ «باليورو (واصل · سعر البائع الأصلي)»');
+  /* (22 ك١) كلفة اليورو كانت جوّا خانة الاسم ⇒ بالحفظ انكتبت باسم المنتج وظهرت بالمتجر — لازم تضلّ برّاها */
+  ok(await pg.evaluate(() => { const L = document.querySelectorAll('#invPage [data-inv-eur]'); return L.length > 0 && ![...L].some(x => x.closest('[contenteditable="true"]')) && ![...document.querySelectorAll('#invPage .inv-name')].some(n => /€|سعر البائع|× 1\.1/.test(n.textContent)); }), 'خانة اسم البند بالفاتورة ما فيها سعر الشراء (ما بينحفظ باسم المنتج)');
   const real = errs.filter(e => !/favicon|404|400|406|status of 503/.test(e));
   ok(!real.length, 'لا أخطاء JS: ' + JSON.stringify(real.slice(0, 2)));
   await browser.close();

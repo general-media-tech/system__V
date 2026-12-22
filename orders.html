@@ -41,6 +41,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
         /* (TASK-A0532) أضيق الهواتف (≤380): ثمانية أيقونات «في الطريق» بسطرٍ واحد بلا قصّ — 32px وفراغ 4px */
         @media (max-width: 380px) { [data-card-icons] { gap: 4px !important; } [data-card-icons] > button, [data-card-icons] > a, [data-card-icons] > div > button { width: 32px !important; height: 32px !important; min-width: 32px; } [data-card-icons] button[onclick*="openCardMore"] { width: 36px !important; height: 36px !important; min-width: 36px; } }
         /* (ORD-F45 · فحص بصري ١٩ ك١) أزرار أجرة الشحن نصّية — ما بتنحشر بمربّع الأيقونة ٣٦px (كان النصّ ينقصّ ويتراكب) */
+        [data-card-icons] > button[onclick^="printOrderSlip"], [data-card-icons] > button[onclick^="storeOrderInvoice"], [data-card-icons] > button[onclick^="notifyOrderFrozen"] { width: auto !important; padding-inline: 8px; white-space: nowrap; }   /* (ORD-F50) أزرار عليها كلمة: النصّ كان يطلع برّا الزرّ */
         [data-card-icons] > button[data-inbound-fee], [data-card-icons] > button[data-trf-fee], [data-card-icons] > div > button[data-trf-fee] { width: auto !important; min-width: 36px; padding-inline: 8px; white-space: nowrap; }
         button:not(:disabled), a:not(:disabled) { opacity:1 !important; touch-action:manipulation; }
         .status-badge { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:20px; font-size:10px; font-weight:800; }
@@ -2537,8 +2538,8 @@ function moreBtnHTML(o) {
     return `<button onclick="openCardMore(${o.id})" class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-lg font-black leading-none" title="خيارات أخرى: ربط فاتورة نقل · المرتجع · الفرع المُرسِل · التحقق…" aria-label="خيارات أخرى" data-card-more>⋮</button>`;
 }
 function otherButtonsHTML(o, c, actionBtn) {
-    const icons = [];    // كل عنصر {h: html, w: عرضه بوحدة زرّ 40px}
-    const add = (h, w) => { if (h) icons.push({ h: h, w: w || 1 }); };
+    let icons = [];    // كل عنصر {h: html, w: عرضه بوحدة زرّ 40px, drop: ترتيب نزوله لـ⋮ لمّا يضيق السطر (١ = أوّل النازلين)}
+    const add = (h, w, drop) => { if (h) icons.push({ h: h, w: w || 1, drop: drop || 0 }); };
     /* ⛔ (2026-10-03 · قرار المالك ت٨) أُزيل **زرّ واتساب الزبون** من بطاقات الأوردرات: «احذف واتساب الزبون من البطاقات · أبقِ
        واتساب المكاتب» — والتبليغاتُ المفيدة كلّها تلقائيّةٌ أصلاً (الشحن عند اعتماده · استلام الطلب عند إنشائه · الشكر عند تأكيد
        الاستلام). ما بقي: واتساب **المكاتب** (التواصل مع مكتب الشحن). */
@@ -2553,22 +2554,22 @@ function otherButtonsHTML(o, c, actionBtn) {
     add((o.status !== 'completed' && o.status !== 'returned') ? `<button onclick="custNotify(${o.id})" data-hint="إشعار للزبون على جهازه بخصوص طلبه — يصله إن فعّل إشعارات طلبه من صفحة التتبّع، ويبقى في سجلّ طلبه"
                     class="w-10 h-10 bg-white border border-gray-200 rounded-xl flex items-center justify-center text-gray-700 hover:bg-gray-50 transition-colors shrink-0" title="إشعار للزبون" data-cust-notify>
                 <i data-lucide="bell-ring" class="w-4 h-4"></i>
-            </button>` : '');
+            </button>` : '', 1, 2);
     /* 📤 طلبك ١٢٠: «زرّ مشاركة PDF في كل مكان لا حفظ وطباعة فقط». زرُّ الطباعة بقي كما هو — أُضيف بجانبه لا بدلاً منه. */
-    add(isStoreOrder(o) ? `<button onclick="storeOrderInvoice(${o.id})" class="h-10 px-3 bg-white border border-red-200 rounded-xl flex items-center justify-center gap-1 text-red-700 text-[11px] font-black hover:bg-red-50 transition-colors shrink-0" title="فاتورة طلب المتجر — بالأسعار التي طلبها الزبون">🧾 فاتورته</button>` : '', 2);
+    add(isStoreOrder(o) ? `<button onclick="storeOrderInvoice(${o.id})" class="h-10 px-3 bg-white border border-red-200 rounded-xl flex items-center justify-center gap-1 text-red-700 text-[11px] font-black hover:bg-red-50 transition-colors shrink-0" title="فاتورة طلب المتجر — بالأسعار التي طلبها الزبون">🧾 فاتورته</button>` : '', 2, 3);
     add(`<button onclick="shareOrderPdf(${o.id})" class="w-10 h-10 bg-slate-900 border border-slate-900 rounded-xl flex items-center justify-center text-white hover:bg-slate-700 transition-colors shrink-0" title="مشاركة PDF — يذهب مباشرةً لواتساب">
                 <i data-lucide="share-2" class="w-4 h-4"></i>
             </button>`);
     add(`<button onclick="printOrder(${o.id})" class="w-10 h-10 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-center text-gray-400 hover:text-gray-700 transition-colors shrink-0" title="طباعة فاتورة">
                 <i data-lucide="printer" class="w-4 h-4"></i>
             </button>`);
-    add(`<button onclick="printOrderSlip(${o.id})" class="h-10 px-2 bg-white border border-gray-200 rounded-xl flex items-center justify-center text-[11px] font-black text-gray-700 hover:bg-gray-50 transition-colors shrink-0" title="ملصق صغير (٤٨مم) على طابعة الملصقات: الاسم · الهاتف · الوجهة · التحصيل">🏷️ ملصق</button>`);
+    add(`<button onclick="printOrderSlip(${o.id})" class="h-10 px-2 bg-white border border-gray-200 rounded-xl flex items-center justify-center text-[11px] font-black text-gray-700 hover:bg-gray-50 transition-colors shrink-0" title="ملصق صغير (٤٨مم) على طابعة الملصقات: الاسم · الهاتف · الوجهة · التحصيل">🏷️ ملصق</button>`, 1.6);
     if (shipPrinter()) add(`<button onclick="printShipmentLabel(${o.id})" ${shipmentCanPrint(o) ? '' : 'disabled'} class="h-10 px-2 bg-white border border-gray-200 rounded-xl flex items-center justify-center text-[11px] font-black text-gray-700 hover:bg-gray-50 transition-colors shrink-0 disabled:opacity-40" title="ملصق شحنة 100×150 مم على الطابعة العريضة">📦</button>`);
     add(trackBtnHTML(o));
     /* (2026-09-26 · طلب المالك) لا زرّ لتبليغ استلام الطلب إطلاقاً: «مجرّد ما أدخلنا الطلب لحاله راح ينقلنا على الواتساب» ⇒ تلقائي فقط.
        (2026-09-26 · بلاغ المالك) «بعد تأكيد الاستلام ما في داعي لكي يكون في زرّ تبليغ» ⇒ «تبليغ وصول» لحالة **الشحن وحدها**. */
     add((o.status === 'shipped' || o.status === 'delivered') ? `<button onclick="contactShipOffice(${o.id})" data-hint="مراسلة فرع شركة الشحن بخصوص هذه الشحنة — رسالة جاهزة على واتساب بزنس"
-                     class="w-10 h-10 bg-white border border-gray-200 rounded-xl flex items-center justify-center text-gray-600 hover:text-red-600" title="فرع شركة الشحن">🏢</button>` : '');
+                     class="w-10 h-10 bg-white border border-gray-200 rounded-xl flex items-center justify-center text-gray-600 hover:text-red-600" title="فرع شركة الشحن">🏢</button>` : '', 1, 1);
     add((hasSenderInfo(o) && o.status === 'delivered') ? `<button onclick="contactSendingBranch(${o.id})" data-hint="مراسلة الفرع المُرسِل (لا المستلِم) للتأكد من حوالة هذه الشحنة — كليشة جاهزة على واتساب بزنس: تاريخ الشحن والوجهة واسم المستلم والحوالة."
                      class="h-10 px-2.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-center text-emerald-700 text-[11px] font-black hover:bg-emerald-100 shrink-0" title="مراسلة الفرع المُرسِل للتأكد من الحوالة">💸 الحوالة</button>` : '', 2);
     if (o.status === 'shipped' && o.notified_arrival_at && o.phone) {
@@ -2594,11 +2595,16 @@ function otherButtonsHTML(o, c, actionBtn) {
     add(moreBtnHTML(o));
     /* الزرّ الرئيسيّ يحتاج ≈ ١٥٠px ليبقى نصّه بسطرٍ واحد: يتّسع معه ٣ أزرار صغيرة بعرض ٣٩٠px، وما زاد ينزل لسطرٍ ثانٍ
        (TASK-0152: كانت ٤ — زرّ واتساب «قيد التجهيز» جعلها ٤ فضاق «📦 إرسال للشحن» إلى ٩٨px) */
-    const units = icons.reduce((n, x) => n + x.w, 0);
+    let units = icons.reduce((n, x) => n + x.w, 0);
+    /* (ORD-F50) «في الطريق» صار ٩ أزرار بسطر ٣٢٠px ⇒ «إشعار للزبون» طلع برّا البطاقة. السطر التاني بيساع ٧٫٦ وحدة (٦ أيقونات + «ملصق») على ٣٦٠ و٣٩٠:
+       الزايد بينزل لـ⋮ بالترتيب (فرع الشحن ⇐ إشعار الزبون ⇐ فاتورة المتجر) والإيصال بيضلّ ظاهر — كلّها موجودة بـcardMoreItems، ما انحذف شي */
+    if (units > 3) for (let d = 1; d <= 3 && units > 7.61; d++) {
+        const k = icons.findIndex(x => x.drop === d); if (k >= 0) { units -= icons[k].w; icons.splice(k, 1); }
+    }
     const html = icons.map(x => x.h).join('');
     return units <= 3
         ? `<div class="flex gap-2">${actionBtn}${html}</div>`
-        : `<div class="flex gap-2">${actionBtn}</div><div class="flex gap-1.5 mt-2 justify-end flex-nowrap overflow-x-auto" data-card-icons>${html}</div>`;
+        : `<div class="flex gap-2">${actionBtn}</div><div class="flex gap-1 mt-2 justify-end flex-wrap" data-card-icons>${html}</div>`;
 }
 
 /* ══ (18 ت1 · لقطتك ٢) بطاقة «بانتظار التحصيل» ══════════════════════════════
@@ -2629,6 +2635,7 @@ function cardMoreItems(o) {
     }
     /* (TASK-0179 · seq 106) تبليغ الشحن يدوياً — حين لم يُفتح واتساب تلقائياً بعد «اعتماد الشحن» أو للإعادة */
     if (o.status === 'shipped') items.push({ ic: '📲', t: o.notified_ship_at ? 'تبليغ الشحن — أُرسل ✓ (أعد الإرسال)' : 'تبليغ الشحن للزبون', off: 'رسالة «تم شحن طلبك» برقم التتبّع على واتساب بزنس', on: 'shipNoticeManual(' + o.id + ')' });
+    if (o.status === 'shipped' || o.status === 'delivered' || (isStoreOrder(o) && o.status !== 'completed' && o.status !== 'returned')) items.push({ ic: '🔔', t: 'إشعار للزبون على جهازه', off: 'بيوصله إذا فعّل إشعارات طلبه من صفحة التتبّع', on: 'custNotify(' + o.id + ')' });   // (ORD-F50)
     if (o.status === 'shipped' || o.status === 'delivered' || o.status === 'returned') items.push({ ic: '🏢', t: 'مراسلة فرع الوجهة (شركة الشحن)', on: 'contactShipOffice(' + o.id + ')' });
     /* (TASK-0240 · seq 164 · 183) شُحن وعاد ⇐ مرتجع: السبب · أجور الشحن ذهاباً وإياباً · من دفعها · مرتجع الفاتورة */
     const _ra = returnActive(o);
@@ -13033,16 +13040,16 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b342"></script>
+<script src="gmt-pwa.js?v=20261215b345"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b342"></script>
+<script src="gmt-whatsnew.js?v=20261215b345"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
-<script src="gmt-intro.js?v=20261215b342"></script>
+<script src="gmt-intro.js?v=20261215b345"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
 <script>/* GMT_EMOJI_ATTRIBUTE_GUARD — تنظيف السمات النصية التي لا يحوّلها gmt-icons تلقائياً. */
 (function(){var RX=/[\u{1F300}-\u{1FAFF}\u2600-\u2604\u2607-\u262F\u2638-\u27BF\u2B50\u2B55\u2B06\u2B07\u23F0\u23F3\u231A\u231B\u2139][\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]*/gu, A=['title','placeholder','aria-label','alt'];function clean(e){if(!e||e.nodeType!==1||e.closest&&e.closest('[data-keep-emoji]'))return;A.forEach(function(k){if(e.hasAttribute(k)){var v=e.getAttribute(k),n=v.replace(RX,'').replace(/\s{2,}/g,' ').trim();if(n!==v)e.setAttribute(k,n);}});}function boot(){clean(document.body);document.querySelectorAll('*').forEach(clean);try{new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes')clean(m.target);else m.addedNodes.forEach(function(n){if(n.nodeType===1){clean(n);n.querySelectorAll&&n.querySelectorAll('*').forEach(clean);}});});}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:A});}catch(_){}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();})();
