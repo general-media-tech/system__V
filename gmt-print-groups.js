@@ -32,9 +32,9 @@
   function script(src, ok) { return ok() ? Promise.resolve() : new Promise(function (res, rej) { var s = doc.createElement('script'); s.src = BASE + src; s.onload = res; s.onerror = function () { rej(new Error('تعذّر تحميل ' + src.split('?')[0])); }; doc.head.appendChild(s); }); }
   function ensure() {
     return script('gmt-modal.js?v=20261217b212', function () { return !!global.GMTModal; })
-      .then(function () { return script('gmt-ask.js?v=20261215b339', function () { return !!global.GMTAsk; }); })
+      .then(function () { return script('gmt-ask.js?v=20261215b340', function () { return !!global.GMTAsk; }); })
       .then(function () { return script('lib/JsBarcode.all.min.js?v=20261003', function () { return !!global.JsBarcode; }); })
-      .then(function () { return script('gmt-print.js?v=20261215b339', function () { return !!global.GMTPrint; }); })
+      .then(function () { return script('gmt-print.js?v=20261215b340', function () { return !!global.GMTPrint; }); })
       .then(function () { return script('gmt-phomemo.js?v=20261215b337', function () { return !!global.GMTPhomemo; }); });
   }
 

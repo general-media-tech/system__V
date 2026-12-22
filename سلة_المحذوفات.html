@@ -15,7 +15,7 @@
 <script src="gmt-tools.js?v=20261221a1"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261209b105"></script>
-<script src="gmt-ask.js?v=20261215b339"></script>
+<script src="gmt-ask.js?v=20261215b340"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
 <!-- ══ (2026-10-05 ر) البند ١٦: «سلّة محذوفات للمشروع كلّه قابلة للاسترجاع أو الحذف النهائي».
@@ -53,7 +53,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:#f8fafc;border-radius:1
   'use strict';
   var NAMES = { gmt_orders: 'أوردر', invoices: 'فاتورة', invoice_items: 'بند فاتورة', gmt_customers: 'زبون', products: 'منتج',
     gmt_expenses: 'مصروف', branch_stock_transfers: 'فاتورة نقل', stock_transfer_items: 'بند نقل', gmt_users: 'مستخدم',
-    warranties: 'كفالة', coupons: 'كوبون', offers: 'عرض', branch_transfers: 'ترحيل صندوق', invoice_commissions: 'عمولة' };
+    warranties: 'كفالة', 'gmt_store.products': 'منتج بالمتجر', 'gmt_store.categories': 'قسم بالمتجر', 'gmt_store.banners': 'بانر بالمتجر', 'gmt_store.branches': 'فرع بالمتجر', coupons: 'كوبون', offers: 'عرض', branch_transfers: 'ترحيل صندوق', invoice_commissions: 'عمولة' };
   var $ = function (id) { return document.getElementById(id); };
   var rows = [];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -85,6 +85,25 @@ pre{white-space:pre-wrap;word-break:break-all;background:#f8fafc;border-radius:1
         '<pre hidden>' + esc(JSON.stringify(x.data, null, 2)) + '</pre></div>';
     }).join('');
   }
+  /* (STO-F62) عناصر المتجر مصفوفات JSON (gmt_store صفّ واحد · الفروع بـgmt_settings) ⇒ الاسترجاع = إدراج بالمصفوفة بمكانها، والكتابة مشروطة بأنّ الصفّ ما تغيّر */
+  async function restoreStoreItem(x) {
+    var f = x.data.store_field, it = x.data.store_item, S = window.GMT_DB && GMT_DB.STORE, M = main();
+    if (['products', 'categories', 'banners', 'branches'].indexOf(f) < 0 || !it || it.id == null) throw new Error('نسخة غير مكتملة');
+    if (f !== 'branches' && !S) throw new Error('إعداد قاعدة المتجر غير محمّل');
+    for (var i = 0; i < 3; i++) {
+      var br = f === 'branches', D = br ? M : S, q = br ? 'gmt_settings?key=eq.store_branches' : 'gmt_store?id=eq.1';
+      var g = await fetch(D.url + '/rest/v1/' + q + '&select=' + (br ? 'value,updated_at' : f + ',updated_at'), { headers: H(D) }); if (!g.ok) throw new Error('HTTP ' + g.status);
+      var row = (await g.json())[0]; if (!row) throw new Error('صفّ المتجر غير موجود');
+      var list = br ? JSON.parse(row.value || '[]') : (row[f] || []); if (!Array.isArray(list)) throw new Error('بيانات المتجر غير متوقّعة');
+      if (list.some(function (y) { return y && String(y.id) === String(it.id); })) return 'exists';
+      list = list.slice(); list.splice(Math.min(Math.max(0, Number(x.data.index) || 0), list.length), 0, it);
+      var body = { updated_at: new Date().toISOString() }; if (br) body.value = JSON.stringify(list); else body[f] = list;
+      var w = await fetch(D.url + '/rest/v1/' + q + '&updated_at=' + (row.updated_at ? 'eq.' + encodeURIComponent(row.updated_at) : 'is.null'), { method: 'PATCH', headers: H(D, { Prefer: 'return=representation' }), body: JSON.stringify(body) });
+      if (!w.ok) throw new Error('HTTP ' + w.status);
+      if ((await w.json()).length) return 'ok';
+    }
+    throw new Error('المتجر عم يتعدّل هلّق من جهاز تاني — جرّب بعد لحظة');
+  }
   $('box').addEventListener('click', async function (e) {
     var b = e.target.closest('[data-a]'); if (!b) return;
     var it = b.closest('[data-id]'), id = +it.getAttribute('data-id'), x = rows.find(function (r) { return r.id === id; }); if (!x) return;
@@ -92,6 +111,13 @@ pre{white-space:pre-wrap;word-break:break-all;background:#f8fafc;border-radius:1
     if (a === 'show') { var pr = it.querySelector('pre'); pr.hidden = !pr.hidden; return; }
     if (a === 'restore') {
       if (!(await GMTAsk.confirm('استرجاع «' + (x.label || x.row_id) + '» كما كان قبل الحذف؟', { title: 'استرجاع', okText: 'استرجاع' }))) return;
+      if (x.data && x.data.store_item) {
+        try { var done = await restoreStoreItem(x); if (done === 'exists') { GMTAsk.alert('موجودٌ أصلاً بالمتجر — لم يُسترجَع شيء.'); return; } }
+        catch (er) { GMTAsk.alert('تعذّر الاسترجاع: ' + (er && er.message || er)); return; }
+        await fetch(d.url + '/rest/v1/gmt_trash?id=eq.' + id, { method: 'PATCH', headers: H(d, { Prefer: 'return=minimal' }), body: JSON.stringify({ restored_at: new Date().toISOString() }) });
+        rows = rows.filter(function (r2) { return r2.id !== id; }); paint(); return;
+      }
+      if (/^gmt_store\b/.test(x.tbl) || x.db === 'store') { GMTAsk.alert('هاي نسخة تقنية كاملة أخدتها جلسة قبل تعديل كبير، ما بترجع بنقرة. اطلب استرجاعها من الجلسة.'); return; }
       var tdb = dbOf(x.db || 'MAIN');
       var r = await fetch(tdb.url + '/rest/v1/' + x.tbl, { method: 'POST', headers: H(tdb, { Prefer: 'return=minimal' }), body: JSON.stringify(x.data) });
       if (!r.ok) { var t = ''; try { t = (await r.json()).message || ''; } catch (_) {} GMTAsk.alert(r.status === 409 ? 'موجودٌ أصلاً بنفس الرقم — لم يُسترجَع شيء.' : 'تعذّر الاسترجاع: ' + (t || r.status)); return; }
@@ -108,9 +134,9 @@ pre{white-space:pre-wrap;word-break:break-all;background:#f8fafc;border-radius:1
 <!-- (١١ ت١ ٢٠٢٦ — ملاحظات) الشريط العلويّ الموحَّد: تحديث · إشعارات · ما الجديد · الرئيسية. كانت هذه الصفحة الداخلية خارجه
      (الصفحات الخمس الأحدث بناءً)، فلا زرّ تحديث ولا رجوع ولا جرس — وقرارك ت٥: «زرّ التحديث في كل شاشة». -->
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-notify.js?v=20261215b339" defer></script>
-<script src="gmt-pwa.js?v=20261215b339"></script>
-<script src="gmt-whatsnew.js?v=20261215b339"></script>
+<script src="gmt-notify.js?v=20261215b340" defer></script>
+<script src="gmt-pwa.js?v=20261215b340"></script>
+<script src="gmt-whatsnew.js?v=20261215b340"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

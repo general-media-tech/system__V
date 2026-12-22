@@ -21,7 +21,7 @@ const errsOf = o => (o.errs || []).filter(x => !NOISE.test(x));
   ok(await pg.evaluate(() => !!document.getElementById('product-modal-list-btn')), 'زرّ «📋 أضف لقائمة» في نافذة المنتج');
   await pg.evaluate(() => document.getElementById('product-modal-list-btn').click()); await wait(300);
   await pg.fill('#gls [data-gls-name]', 'تجهيز استوديو'); await pg.click('#gls [data-act="newadd"]'); await wait(300);
-  await pg.evaluate(() => { GMTLists.close(); closeModal('product-modal'); openProductModal('p2'); }); await wait(700);
+  await pg.evaluate(() => GMTLists.close()); await wait(500); await pg.evaluate(() => closeModal('product-modal')); await wait(500); await pg.evaluate(() => openProductModal('p2')); await wait(700);   /* بسرعة زبون: الإغلاق بيرجّع التاريخ لا-تزامنياً */
   await pg.evaluate(() => document.getElementById('product-modal-list-btn').click()); await wait(300);
   await pg.evaluate(() => document.querySelector('#gls [data-act="addto"]').click()); await wait(300);
   const s1 = await pg.evaluate(() => ({ ls: JSON.parse(localStorage.getItem('gmt_lists_v1')) }));
