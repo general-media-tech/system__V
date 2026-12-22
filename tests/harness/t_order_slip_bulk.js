@@ -13,7 +13,7 @@ const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { con
   const n = await pg.evaluate(() => document.querySelectorAll('#slipPrev canvas').length); ok(n >= 1, 'معاينة الملصقات ظهرت (' + n + ' صورة)');
   await pg.evaluate(() => document.getElementById('slipGo').click()); await pg.waitForFunction(() => window.__w.some(a => a[0] === 0x1d && a[1] === 0x76), null, { timeout: 25000 }).catch(() => {});
   const heads = await pg.evaluate(() => window.__w.filter(a => a[0] === 0x1d && a[1] === 0x76).map(a => [a[4] | a[5] << 8, a[6] | a[7] << 8]));
-  ok(heads.length >= 1 && heads.every(h => h[0] === 48), 'أُرسلت صور بعرض ٤٨ بايت للطابعة: ' + JSON.stringify(heads).slice(0, 80));
+  ok(heads.length >= 1 && heads.every(h => h[0] === 40), 'أُرسلت صور بعرض الرول ٤٠ بايت للطابعة: ' + JSON.stringify(heads).slice(0, 80));
   // وحدات (seq 2238): ذاكرة المطبوع + وضع «أوردراً أوردراً» + تخطّي ما طُبع
   await pg.waitForFunction(() => !document.getElementById('slipPrev'), null, { timeout: 15000 }).catch(() => {});
   const mem = await pg.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('gmt_order_slips_printed') || '{}')).length); ok(mem >= 1, 'بعد الطباعة انحفظ الأوردر كـ«طُبع ملصقه» (' + mem + ')');
