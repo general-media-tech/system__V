@@ -70,6 +70,7 @@
     if (B.k) text(B.k, [code], fit(code, codeH * 0.75, mw), L.k, false);
     Object.keys(B).forEach(function (k) { var b = B[k]; if (b.x < -1 || b.y < -1 || b.x + b.w > W + 1 || b.y + b.h > H + 1) warn.push({ n: 'الاسم', b: 'الباركود', k: 'الرقم' }[k] + ' طالع برّا اللصقة'); });
     if (B.b.x < 10 * unit || W - B.b.x - bw < 10 * unit) { if (L.b.x || L.b.u) warn.push('الباركود قريب من الحافّة — خلّيله بياض عالجنبين'); }
+    if (unit === 1 && !L.b.u) warn.push('العرض قليل على هالباركود: خطوطه رفيعة كتير والكاميرا غالباً ما بتقراه — استعمل عرض 40 مم أو أكتر');
     [['n', 'الاسم'], ['k', 'الرقم']].forEach(function (z) { var q = B[z[0]]; if (q && q.y + q.h * 0.85 > B.b.y && q.y + q.h * 0.15 < B.b.y + bcH && q.x < B.b.x + bw && q.x + q.w > B.b.x) warn.push(z[1] + ' راكب فوق الباركود'); });
     return { ok: true, canvas: cv, boxes: B, warnings: warn };
   }
