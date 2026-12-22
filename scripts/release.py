@@ -44,6 +44,27 @@ def bump(text, old, new):
     return text.replace(old, new)
 
 
+def retag(texts, changed, new):
+    """(٢٢ ك١) كلّ ملفّ js تغيّر محتواه ⇒ رقم ?v= تبعه بيترفع وين ما انذكر — بلاه المتصفّح بيضلّ لحدّ ١٠ دقايق على النسخة القديمة مع صفحة جديدة.
+    texts: {مسار: نصّ} بتتعدّل بمكانها · ملفّ js انرفع فيه رقم = تغيّر هو كمان (سلسلة التحميل الكسول). بترجع الملفّات اللي انكتب فيها."""
+    todo, done, wrote = list(changed), set(), set()
+    while todo:
+        j = todo.pop()
+        if j in done or not j.endswith('.js'): continue
+        done.add(j)
+        rx = re.compile(r'(?<![\w./-])((?:\./)?' + re.escape(j) + r'\?v=)[\w.]+')
+        for f, t in texts.items():
+            t2 = rx.sub(lambda m: m.group(1) + new, t)
+            if t2 != t:
+                texts[f] = t2; wrote.add(f)
+                if f.endswith('.js') and f not in done: todo.append(f)
+        lz = texts.get('gmt-lazylib.js')
+        if lz and ("src: '" + j + "'") in lz:      # رقم موحَّد لملفّات التحميل عند الحاجة
+            t2 = re.sub(r"var V = '\?v=[\w.]+'", "var V = '?v=" + new + "'", lz)
+            if t2 != lz: texts['gmt-lazylib.js'] = t2; wrote.add('gmt-lazylib.js'); todo.append('gmt-lazylib.js')
+    return wrote
+
+
 def make_card(build, ver, vnum, title, body, pages, tag, who, why, at):
     esc = lambda x: str(x).replace('\\', '\\\\').replace("'", "\\'")
     pages = [x.strip() for p in pages for x in str(p).replace(',', ' ').split() if x.strip()]   # (t_all_buttons) --pages a.html,b.html كانت تنكتب عنصراً واحداً ⇒ رابط مكسور بـ«شو الجديد»
@@ -63,6 +84,10 @@ def self_test():
     c = make_card(163, '20261215', 861, "عنوان 'اختبار'", 'سطر ١\nسطر ٢', ['orders.html'], 'جديد', 'الجلسة A', 'طلب', '2026-12-16T00:00:00Z')
     ok &= "\\'اختبار\\'" in c and 'سطر ١\\nسطر ٢' in c and 'gmt-v20261215b163' in c
     ok &= bump('a?v=20261215b162 b', '20261215b162', '20261215b163') == 'a?v=20261215b163 b'
+    T = {'a.html': '<script src="gmt-x.js?v=1"></script><script src="gmt-xy.js?v=1"></script><script src="gmt-lazylib.js?v=1">', 'gmt-y.js': "s.src='gmt-x.js?v=1'", 'b.html': 'gmt-y.js?v=1', 'gmt-lazylib.js': "var V = '?v=1'; z: { src: 'lz.js' }"}
+    w = retag(T, ['gmt-x.js', 'lz.js', 'old.html'], 'N')
+    ok &= 'gmt-x.js?v=N' in T['a.html'] and 'gmt-xy.js?v=1' in T['a.html'] and T['b.html'] == 'gmt-y.js?v=N'
+    ok &= "'?v=N'" in T['gmt-lazylib.js'] and 'gmt-lazylib.js?v=N' in T['a.html'] and w == {'a.html', 'b.html', 'gmt-y.js', 'gmt-lazylib.js'}
     print('SELF-TEST', 'PASS' if ok else 'FAIL'); return 0 if ok else 1
 
 
@@ -87,6 +112,7 @@ def main():
     sw_p, wn_p = os.path.join(ROOT, 'sw.js'), os.path.join(ROOT, 'gmt-whatsnew.js')
     sw, wn = open(sw_p, encoding='utf-8').read(), open(wn_p, encoding='utf-8').read()
     if len(sw.encode('utf-8')) < SW_MIN or not cur_version(sw): sys.exit('✘ sw.js غير سليم (%d بايت) — استرجعه من الفرع الحيّ قبل النشر' % len(sw.encode('utf-8')))
+    if not a.dry_run: subprocess.run(['python3', 'tools/gen_btn_index.py'], cwd=ROOT, capture_output=True, timeout=60)   # فهرس البحث 🔎 يعرف الأزرار الجديدة
     ver, n0 = cur_version(sw); build = next_build(sw, wn); old, new = '%sb%d' % (ver, n0), '%sb%d' % (ver, build)
     vnum = max([int(x) for x in re.findall(r'\{ v: (\d+),', wn)] or [0]) + 1
     print('٢) النسخة: %s ⇐ %s · بطاقة v=%d' % (old, new, vnum))
@@ -101,6 +127,17 @@ def main():
             except Exception: continue
             if old in t: open(p, 'w', encoding='utf-8').write(bump(t, old, new)); n += 1
         print('٣) رفع الإصدار بـ%d ملفّ' % n)
+        base = sh('git', 'log', '-1', '--format=%H', 'origin/' + a.live, '--', 'sw.js').stdout.strip()
+        ch = [f for f in sh('git', '-c', 'core.quotepath=off', 'diff', '--name-only', base, '--', '*.js').stdout.split('\n') if f in set(files) and f != 'sw.js'] if base else []
+        # الملفّات اللي تغيّر فيها رقم النسخة بس (خطوة ٣ فوق) مو «متغيّرة»
+        ch = [f for f in ch if re.sub(r'\?v=[\w.]+', '', sh('git', 'show', base + ':' + f, check=False).stdout or '') != re.sub(r'\?v=[\w.]+', '', open(os.path.join(ROOT, f), encoding='utf-8').read())]
+        tx = {}
+        for f in files:
+            if f == 'sw.js': continue
+            try: tx[f] = open(os.path.join(ROOT, f), encoding='utf-8').read()
+            except Exception: pass
+        for f in retag(tx, ch, new): open(os.path.join(ROOT, f), 'w', encoding='utf-8').write(tx[f])
+        print('   ↑ رقم جديد لـ%d ملفّ js تغيّر: %s' % (len(ch), ' '.join(ch)[:300]))
         card = make_card(build, ver, vnum, a.title, a.body, a.pages, a.tag, a.who, a.why, datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'))
         m = re.search(r'    /\* دفعة gmt-v\d{8}b\d+', wn)
         if not m: sys.exit('✘ ما لقيت موقع إدراج البطاقة بـgmt-whatsnew.js')

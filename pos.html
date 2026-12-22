@@ -10007,7 +10007,7 @@ async function _saveAndFinishInner() {
   const items = Object.values(cart);
   if (!items.length) { showToast('السلة فارغة', 'err'); return; }
   /* (seq 2296 «ما ضرورية يعني ما إجبارية») الرقم اختياري: ناقص ⇒ البيع يكمل عادي. الممنوع بس أرقام أكتر من الكمية (نقصت الكمية بعد الإدخال) */
-  { const _over = items.flatMap(posSerialUnits).filter(i => (i.serials || []).length > (Number(i.qty) || 0));
+  { const _over = items.flatMap(posSerialUnits).filter(i => (i.serials || []).length > Math.max(0, Number(i.qty) || 0));
     if (_over.length) { showToast('🔢 عدد الأرقام أكتر من الكمية: ' + _over.map(i => i.prod.name + ' (' + i.serials.length + '/' + i.qty + ')').join('، ') + ' — احذف الزايد', 'err'); try { posSerialOpen(_over[0].key); } catch (_) {} return; } }
 
   /* 🔒 (2026-08-26) [OWN-ENFORCE-AT-SAVE] حظر الزبون كان يُطبَّق عند **اختياره من القائمة**
