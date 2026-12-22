@@ -148,7 +148,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-render.js?v=20261025t" defer></script><!-- (TASK-0105) المُصيِّر الداخلي لصورة/PDF الأوردر (بلا خدمة خارجية) -->
   <script src="gmt-orders-lock.js?v=20261024e" defer></script><!-- (TASK-0105) شارة «قفل الأوردرات» في الترويسة + أزرار رسالة الحجب -->
   <script src="gmt-notify.js?v=20261206a51" defer></script>
-  <script src="gmt-push.js?v=20261122t" defer></script>
+  <script src="gmt-push.js?v=20261215b317" defer></script>
   <script src="gmt-inbox.js?v=20261127b45" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261209b105"></script>
@@ -174,7 +174,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-invoice-tpl.js?v=20261213a114" defer></script>
 <script src="gmt-suggest.js?v=20261212a94"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-staff.js?v=20261215b319"></script>
+  <script src="gmt-staff.js?v=20261215b320"></script>
 
 
 <!-- ════════ HEADER ════════ -->
@@ -12810,7 +12810,7 @@ window.draftOrderFromForm = draftOrderFromForm;
    عن قصد لا يمرّ بـGMTFx: المبلغ بالدولار كما بالورقة المطبوعة (PRT-F23 بانتظار قرار المالك). */
 /* تحميل كسول لمحرّك الطباعة + تجهيز بيانات الملصق (مشترك بين الفردي والجماعي) */
 const slipLoad = async () => {
-    const ld = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src + '?v=20261215b319'; sc.onload = res; sc.onerror = () => rej(new Error('تعذّر تحميل ' + src)); document.head.appendChild(sc); });
+    const ld = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src + '?v=20261215b320'; sc.onload = res; sc.onerror = () => rej(new Error('تعذّر تحميل ' + src)); document.head.appendChild(sc); });
     await ld('lib/JsBarcode.all.min.js', () => !!window.JsBarcode).catch(() => {});
     await ld('gmt-phomemo.js', () => !!window.GMTPhomemo); await ld('gmt-print.js', () => !!window.GMTPrint); await ld('gmt-print-tpl.js', () => !!window.GMTTpl);
     GMTPrint.ensureDefaults();
@@ -12972,7 +12972,7 @@ try {
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b319"></script>
+<script src="gmt-whatsnew.js?v=20261215b320"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b313"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
