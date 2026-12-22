@@ -943,8 +943,10 @@ function setF1(f,el){ f1Filter=f; document.querySelectorAll('[id^=f1-]').forEach
 /* مِصفاة تبويب الجرد — مُستخلَصة كي يستعملها العرض والإثراء معاً.
    نسخة ثانية من المِصفاة تعني أنّ الزرّ يُثري غير ما يراه المالك على الشاشة. */
 function tab1List(){
-  const list = invProds.filter(p=>{
-    if(f1Search && !(p.name||'').toLowerCase().includes(f1Search) && !(p.barcode||'').includes(f1Search)) return false;
+  /* (CAT-F02) البحث المشترك بدل includes: كلّ كلمة بأيّ ترتيب + البديل والماركة */
+  const _S=window.GMTSuggest, _src=f1Search&&_S&&_S.filter?_S.filter(f1Search,invProds):invProds;
+  const list = _src.filter(p=>{
+    if(f1Search && _src===invProds && !(p.name||'').toLowerCase().includes(f1Search) && !(p.barcode||'').includes(f1Search)) return false;   /* احتياط بلا GMTSuggest */
     if(f1Group && (p.group_name||'')!==f1Group) return false;
     if(f1Filter==='linked')   return isInvLinked(p);
     if(f1Filter==='unlinked') return !isInvLinked(p);
@@ -1044,8 +1046,9 @@ function setF2(f,el){ f2Filter=f; document.querySelectorAll('[id^=f2-]').forEach
 
 function renderTab2(q){
   if(q!==undefined) f2Search=q.toLowerCase().trim();
-  let list = storeProds.filter(sp=>{
-    if(f2Search && !(sp.name||'').toLowerCase().includes(f2Search) && !(sp.barcode||'').includes(f2Search)) return false;
+  const _S=window.GMTSuggest, _src=f2Search&&_S&&_S.filter?_S.filter(f2Search,storeProds,sp=>({name:sp.name,short:sp.short_name,barcode:sp.barcode,alt_names:sp.alt_names,brand:sp.brand})):storeProds;   /* (CAT-F02) */
+  let list = _src.filter(sp=>{
+    if(f2Search && _src===storeProds && !(sp.name||'').toLowerCase().includes(f2Search) && !(sp.barcode||'').includes(f2Search)) return false;   /* احتياط بلا GMTSuggest */
     if(f2Group){
       const cat = storeCats.find(c=>c.id===(sp.category_ids?.[0]||sp.category_id));
       if((cat?.name||'')!==f2Group) return false;

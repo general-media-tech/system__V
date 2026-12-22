@@ -15,6 +15,7 @@
 <script src="gmt-tools.js?v=20261221a1"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261209b105"></script>
+<script src="gmt-suggest.js?v=20261222b1"></script><!-- (CAT-F02) البحث المشترك -->
 <script src="gmt-ask.js?v=20261215b342"></script>
 <script src="gmt-lazylib.js?v=20261212a97b"></script>
 <script src="gmt-undo.js?v=20261220a2"></script>
@@ -286,13 +287,14 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   /* ── القائمة المصفّاة ── */
   function visible() {
     var f = S.f, q = f.q.trim().toLowerCase();
-    var list = S.prods.filter(function (p) {
+    var G = window.GMTSuggest, src = q && G && G.filter ? G.filter(f.q, S.prods) : S.prods;   /* (CAT-F02) البحث المشترك */
+    var list = src.filter(function (p) {
       var s = stockOf(p, f.br);
       if (!(s < f.th)) return false;
       if (f.zero && s > 0) return false;
       if (f.gr && p.group_name !== f.gr) return false;
       if (f.og && originOf(p).type !== f.og) return false;
-      if (q && (String(p.name || '') + ' ' + String(p.barcode || '')).toLowerCase().indexOf(q) < 0) return false;
+      if (q && src === S.prods && (String(p.name || '') + ' ' + String(p.barcode || '')).toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
     var so = f.so;

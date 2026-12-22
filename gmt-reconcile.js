@@ -259,8 +259,8 @@ var _gmtM_SH_D04i_9 = GMTModal.open({ bare: true, id: 'gmt-rc-loss' });
         '<div class="d ' + cls(i) + '">' + (d == null ? '—' : (d > 0 ? '+' : '') + d) + '</div></div>';
     }
     function restHtml() {
-      var q = S.q.toLowerCase();
-      return S.rest.filter(function (p) { return !q || String(p.name).toLowerCase().indexOf(q) >= 0; }).map(function (p) {
+      var q = S.q.toLowerCase(), G = global.GMTSuggest;   /* (CAT-F02) البحث المشترك */
+      return (q && G && G.filter ? G.filter(S.q, S.rest) : S.rest.filter(function (p) { return !q || String(p.name).toLowerCase().indexOf(q) >= 0; })).map(function (p) {
         var v = Number(p[bk]) || 0;
         return '<div class="row off"><span></span><div class="ph">' + (p.image_url ? '<img src="' + esc(p.image_url) + '" loading="lazy" data-lb="' + esc(p.image_url) + '" alt="">' : '') + '</div>' +
           '<div class="cnt"><div class="lbl">لم يُعدّ في الجرد</div><div class="note">' + (heldN(p.id) ? 'بيضلّ ' + heldN(p.id) + ' (المودع) عند «تصفير الفرع»' : 'يصير 0 عند «تصفير الفرع»') + '</div>' + heldNote(p.id) + '</div><div class="pr"><div class="nm">' + esc(p.name) + '</div></div>' +

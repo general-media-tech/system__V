@@ -80,12 +80,12 @@ body{padding-bottom:64px}
     paint();
   }
   function filtered() {
-    var q = nz($('q').value.trim());
+    var q = nz($('q').value.trim()), hit = q && window.GMTSuggest && GMTSuggest.filter ? new Set(GMTSuggest.filter($('q').value, all)) : null;   /* (CAT-F02) الاسم أوّلاً ثمّ المجموعة احتياط */
     return all.filter(function (p) {
       if (grp && p.group_name !== grp) return false;
       if (!q) return true;
       /* (٨ ت) البحث المشترك: كل كلمة بأيّ ترتيب + الماركة والمجموعة والتصنيف + «جودوكس»/«100 وات» */
-      if (window.GMTSuggest && GMTSuggest.hitsProduct) return GMTSuggest.hitsProduct($('q').value, p);
+      if (hit) return hit.has(p);
       return nz([p.name, p.short, p.barcode, p.alt_names, p.brand, p.search_terms, p.group_name, p.category, p.maker_barcode].join(' ')).indexOf(q) >= 0;
     });
   }

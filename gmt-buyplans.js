@@ -518,7 +518,7 @@
     var paint = function () {
       var q = N($('#bp-pq', sh.el).value), ps = prods();
       if (!ps.length) { $('#bp-pl', sh.el).innerHTML = '<div class="em">المنتجات لسّا عم تتحمّل…</div>'; return; }
-      var r = q ? ps.filter(function (p) { return N(p.name + ' ' + (p.barcode || '')).indexOf(q) >= 0; }) : ps.slice(0, 0);
+      var G = window.GMTSuggest, r = q && G && G.search ? G.search($('#bp-pq', sh.el).value, ps) : q ? ps.filter(function (p) { return N(p.name + ' ' + (p.barcode || '')).indexOf(q) >= 0; }) : ps.slice(0, 0);
       $('#bp-pl', sh.el).innerHTML = !q ? '<div class="em">اكتب اسم أو باركود</div>' : r.slice(0, 40).map(function (p) {
         var s = stockStudy({ product_id: p.id, name: p.name });
         return '<div class="bp-pr" data-p="' + esc(p.id) + '">' + (p.image_url ? '<img loading="lazy" alt="" src="' + esc(p.image_url) + '">' : '<img alt="">') + '<div style="flex:1"><b style="font-size:13.5px">' + esc(p.name) + '</b><div style="font-size:11.5px;color:#5b6472">' + esc(p.barcode || '') + (s ? ' · عنّا ' + fq(s.br) + (s.tr ? ' · على الطريق ' + fq(s.tr) : '') : '') + '</div></div><span class="btn">＋</span></div>';

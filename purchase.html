@@ -238,6 +238,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-serial-entry.js?v=20261215b371" defer></script><!-- إدخال أرقام الأجهزة بسطر الشراء (INV-F39a/b) -->
   <script src="gmt-serial-receive.js?v=20261215b323"></script><!-- تسجيل أرقام الأجهزة بالاستلام (INV-F39d) -->
   <script src="gmt-undo.js?v=20261220a2"></script>
+  <script src="gmt-suggest.js?v=20261222b1"></script><!-- (CAT-F02) البحث المشترك -->
   <script src="gmt-poextra.js?v=20261212a85"></script><!-- (PUR-R14 · B1676/B1680) ➕ استلمت زيادة بالفاتورة -->
   <script src="gmt-podocs.js?v=20261212a97b"></script>
   <script src="gmt-poreceive.js?v=20261208b100"></script><!-- (ORD-F21) «📦 استلمت» نسخة وحدة مع الأوردرات -->
@@ -946,6 +947,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <div class="space-y-3">
     <div><label class="block text-[10px] font-bold text-gray-500 mb-1">اسم المنتج *</label>
       <input type="text" id="np-name" class="w-full p-2.5 bg-gray-50 rounded-xl outline-none text-sm font-bold border border-gray-200"></div>
+    <div><label class="block text-[10px] font-bold text-gray-500 mb-1" for="np-alt">اسمه بالعربي / أسماء أخرى (إلزامي إذا الاسم فوق بلا عربي)</label>
+      <input type="text" id="np-alt" placeholder="مثلاً: هولدر موبايل، حامل جوال" class="w-full p-2.5 bg-gray-50 rounded-xl outline-none text-sm font-bold border border-gray-200"></div>
     <div class="grid grid-cols-2 gap-3">
       <div><label class="block text-[10px] font-bold text-gray-500 mb-1">وصف مختصر</label>
         <input type="text" id="np-short" class="w-full p-2.5 bg-gray-50 rounded-xl outline-none text-sm font-bold border border-gray-200"></div>
@@ -2072,15 +2075,21 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('#addModal .relative'))document.getElementById('ac-list').style.display='none';
 });
 
+/* (CAT-F02 · CAT-F03) بحث المنتجات الواحد لقوائم المشتريات الثلاثة: أوّل ٨ بالأقرب (النوع قبل الإكسسوار) · (CAT-F08) شارة الأوبن بوكس */
+function purProdSearch(q,list){
+  if(window.GMTSuggest&&GMTSuggest.search) return GMTSuggest.search(q,list||[],8);
+  const ql=String(q||'').toLowerCase(); return (list||[]).filter(p=>((p.name||'')+' '+(p.short||'')+' '+(p.barcode||'')).toLowerCase().includes(ql)).slice(0,8);
+}
+function purCondTag(p){ return window.GMTSuggest&&GMTSuggest.condTag?GMTSuggest.condTag(p):''; }
 function doInsAC(q){
   const list=document.getElementById('ins-ac-list');
   if(!q){list.style.display='none';return;}
   const ql=q.toLowerCase();
-  const matched=prods.filter(p=>(p.name||'').toLowerCase().includes(ql)||(p.short||'').toLowerCase().includes(ql)||(p.barcode||'').toLowerCase().includes(ql)).slice(0,8);
+  const matched=purProdSearch(q,prods);
   let html=matched.map(p=>{
     const hn=eh(p.name||'').replace(new RegExp(er(q),'gi'),m=>`<b style="color:var(--gmt-red)">${m}</b>`);
     const img=p.image_url?`<img class="ac-thumb" src="${eh(p.image_url)}" data-orig-src="${eh(p.image_url)}" onerror="this.outerHTML='<div class=ac-thumb-ph>📦</div>'">`:`<div class="ac-thumb-ph">📦</div>`;
-    return `<div class="ac-item" onclick="insAddToCart('${p.id}')">${img}<div><div class="text-xs font-bold text-gray-800">${hn}</div><div class="text-[10px] text-gray-400">${p.barcode||''}</div></div></div>`;
+    return `<div class="ac-item" onclick="insAddToCart('${p.id}')">${img}<div><div class="text-xs font-bold text-gray-800">${hn}${purCondTag(p)}</div><div class="text-[10px] text-gray-400">${p.barcode||''}</div></div></div>`;
   }).join('');
   html+=`<div class="ac-new" onclick="openNpModalForInstant('${eh(q)}')"><i data-lucide="plus" style="width:13px;height:13px;flex-shrink:0"></i> تعريف منتج جديد: "<b>${eh(q)}</b>"</div>`;
   list.innerHTML=html;list.style.display='block';lucide.createIcons();
@@ -2132,7 +2141,7 @@ async function saveInstantPurchase(){
     for(const item of insCart){
       if(!item.product._pending)continue;
       try{
-        const np={name:item.product.name,barcode:item.product.barcode,price:item.product.price||0,wholesale_price:Number(item.wholePrice)||Number(item.product.wholesale_price)||0,net_cost:item.product.net_cost||0,image_url:item.product.image_url||null};if(item.product.group_name)np.group_name=item.product.group_name;
+        const np={name:item.product.name,barcode:item.product.barcode,price:item.product.price||0,wholesale_price:Number(item.wholePrice)||Number(item.product.wholesale_price)||0,net_cost:item.product.net_cost||0,image_url:item.product.image_url||null};if(item.product.group_name)np.group_name=item.product.group_name;_npAlt(np,item.product);
         getAllBranchKeys().forEach(k=>{if(np[k]===undefined)np[k]=0;});
         const res=await sb('POST','/rest/v1/products',np);
         const saved=Array.isArray(res)?res[0]:res;
@@ -2771,11 +2780,11 @@ function doAC(q){
   const list=document.getElementById('ac-list');
   if(!q){closeAC();return;}
   const ql=q.toLowerCase();
-  const matched=prods.filter(p=>(p.name||'').toLowerCase().includes(ql)||(p.short||'').toLowerCase().includes(ql)||(p.barcode||'').toLowerCase().includes(ql)).slice(0,8);
+  const matched=purProdSearch(q,prods);
   let html=matched.map(p=>{
     const hn=eh(p.name||'').replace(new RegExp(er(q),'gi'),m=>`<b style="color:var(--gmt-red)">${m}</b>`);
     const img=p.image_url?`<img class="ac-thumb" src="${eh(p.image_url)}" data-orig-src="${eh(p.image_url)}" onerror="this.outerHTML='<div class=ac-thumb-ph>📦</div>'">`:`<div class="ac-thumb-ph">📦</div>`;
-    return `<div class="ac-item" onclick="addToCart('${p.id}')">${img}<div><div class="text-xs font-bold text-gray-800">${hn}</div><div class="text-[10px] text-gray-400">${p.barcode||''}</div></div></div>`;
+    return `<div class="ac-item" onclick="addToCart('${p.id}')">${img}<div><div class="text-xs font-bold text-gray-800">${hn}${purCondTag(p)}</div><div class="text-[10px] text-gray-400">${p.barcode||''}</div></div></div>`;
   }).join('');
   html+=`<div class="ac-new" onclick="openNpModal('${eh(q)}')"><i data-lucide="plus" style="width:13px;height:13px;flex-shrink:0"></i> تعريف منتج جديد: "<b>${eh(q)}</b>"</div>`;
   list.innerHTML=html;list.style.display='block';lucide.createIcons();
@@ -2906,7 +2915,7 @@ function openNpModalForInstant(text=''){_npForInstant=true;_openNpModal(text);}
 function _openNpModal(text){
   closeAC();document.getElementById('ins-ac-list').style.display='none';imgUrl='';
   document.getElementById('np-name').value=text;
-  ['np-short','np-min','np-whole','np-price'].forEach(id=>document.getElementById(id).value='');
+  ['np-alt','np-short','np-min','np-whole','np-price'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('np-bar').value=genBar();
   document.getElementById('np-img').value='';
   document.getElementById('np-prev').classList.add('hidden');
@@ -2928,16 +2937,21 @@ function closeNpModal(){window.__xrNewProdCb=null;document.getElementById('npMod
   try{pb.style.width='65%';const url=await upload(`products/${Date.now()}.${file.name.split('.').pop()||'jpg'}`,file);pb.style.width='100%';imgUrl=url;prev.src=url;ps.textContent='✅ تم';ps.style.color='#047857';setTimeout(()=>{pw.style.display='none';},800);}
   catch(e){pw.style.display='none';ps.textContent='❌ '+e.message;ps.style.color='#dc2626';imgUrl='';}
 }
+/* (CAT-F03) الأسماء الأخرى بتنكتب مع المنتج الجديد (وبكلمات البحث متل نافذة المنتج) + الوصف المختصر اللي كان عم يضيع */
+function _npAlt(np,p){ if(!p)return np; if(p.alt_names){np.alt_names=p.alt_names;np.search_terms=String(p.alt_names).split(/\s*[,،·]\s*/).filter(Boolean).join(' · ');} if(p.short)np.short=p.short; return np; }
 function saveNewProd(){
   const name=document.getElementById('np-name').value.trim();
   if(!name){toast('يجب إدخال اسم المنتج','err');return;}
+  /* (CAT-F03 · س1170) منتج جديد ⇐ اسم عربي أو تعريف استخدام إلزامي */
+  const _altN=document.getElementById('np-alt').value.trim();
+  if(window.GMTSuggest&&GMTSuggest.hasArabic&&!GMTSuggest.hasArabic({name,alt_names:_altN})){toast(GMTSuggest.NEED_AR,'err');document.getElementById('np-alt').focus();return;}
   try{
     // ── منتج معلّق محلياً فقط — لا يُحفظ بقاعدة البيانات إلا عند حفظ الفاتورة فعلياً ──
     // (تماماً كآلية استيراد Excel: id مؤقت سالب + _pending=true)
     const row={
       id:-(Date.now()+Math.random()),
       _pending:true,
-      name,short:document.getElementById('np-short').value.trim()||null,
+      name,short:document.getElementById('np-short').value.trim()||null,alt_names:_altN||null,
       price:parseFloat(document.getElementById('np-price').value)||0,
       wholesale_price:parseFloat(document.getElementById('np-whole').value)||0,
       net_cost:parseFloat(document.getElementById('np-min').value)||0,
@@ -3757,10 +3771,10 @@ async function extractZipFiles(buffer){
   return files;
 }
 /* (TASK-B0567) خانة «ينربط بـ» بالمعاينة: شو المنتج وكيف عرفه · ✏️ تغيير (منتج تاني · منتج جديد · تلقائي) */
-const _EXH={manual:['✋','اخترته إنت'],barcode:['🏷️','بالباركود'],name:['✅','نفس الاسم'],invname:['🧠','عرفه من فاتورة سابقة'],tokens:['⚠️','تقريبي — تأكّد'],code:['⚠️','بكود الموديل — تأكّد'],new:['🆕','منتج جديد (اخترته)'],none:['🆕','منتج جديد']};
+const _EXH={manual:['✋','اخترته إنت'],barcode:['🏷️','بالباركود'],name:['✅','نفس الاسم'],cond:['✅','نفس الاسم والحالة (جديد/أوبن بوكس)'],invname:['🧠','عرفه من فاتورة سابقة'],tokens:['⚠️','تقريبي — تأكّد'],code:['⚠️','بكود الموديل — تأكّد'],new:['🆕','منتج جديد (اخترته)'],none:['🆕','منتج جديد']};
 function _exLinkCell(r,i){
-  const m=_exMatch(r), h=_EXH[m.how]||_EXH.none, col=(m.how==='tokens'||m.how==='code')?'#b45309':m.prod?'#065f46':'#1f348f';
-  return `<td data-ex-link="${i}" style="padding:4px 6px;font-size:11px;max-width:220px"><div style="display:flex;gap:4px;align-items:center"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;color:${col}" title="${eh(m.prod?m.prod.name:'منتج جديد')}">${h[0]} ${m.prod?eh(m.prod.name):'منتج جديد'}</span><button type="button" onclick="_exEditLink(${i})" title="غيّر الربط" style="border:1px solid #e5e7eb;background:#fff;border-radius:6px;padding:0 5px;cursor:pointer">✏️</button></div><div style="color:#64748b;font-size:10px">${h[1]}${m.amb?' · '+m.amb+' منتجات بنفس الاسم':''}</div></td>`;
+  const m=_exMatch(r), h=_EXH[m.how]||_EXH.none, col=(m.how==='tokens'||m.how==='code'||m.cond)?'#b45309':m.prod?'#065f46':'#1f348f';
+  return `<td data-ex-link="${i}" style="padding:4px 6px;font-size:11px;max-width:220px"><div style="display:flex;gap:4px;align-items:center"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;color:${col}" title="${eh(m.prod?m.prod.name:'منتج جديد')}">${h[0]} ${m.prod?eh(m.prod.name):'منتج جديد'}</span><button type="button" onclick="_exEditLink(${i})" title="غيّر الربط" style="border:1px solid #e5e7eb;background:#fff;border-radius:6px;padding:0 5px;cursor:pointer">✏️</button></div><div style="color:#64748b;font-size:10px">${h[1]}${m.cond?' · ⚠️ منها جديد وأوبن بوكس — اختار ✏️':m.amb?' · '+m.amb+' منتجات بنفس الاسم':''}</div></td>`;
 }
 function _exEditLink(i){
   const td=document.querySelector('[data-ex-link="'+i+'"]'); if(!td) return;
@@ -3925,7 +3939,26 @@ function prodByModelCode(name){
   if(m&&!m[3]){ const rx=new RegExp(m[1]+'\\s*-?\\s*'+m[2]+'\\s*-?\\s*(III|II|IV)(?![a-z0-9])','i'); hits=hits.filter(p=>!rx.test(String(p.name||'').replace(/[－–—_]/g,'-'))); }
   return hits.length===1?hits[0]:null;
 }
+/* (CAT-F08 · A1779 «Canon 50 stm وnew منتجين: وحدة جديد ووحدة اوبن بوكس») حالة القطعة بسطر الفاتورة بتفرز بين النسختين:
+   «… open box/used» ⇐ نسخة الأوبن بوكس · «… new» ⇐ الجديدة · بلا كلمة وعنّا التنتين ⇐ ما منحزر: ⚠️ منعلّمها لتختار إنت.
+   اختيارك اليدوي والباركود واسم الفاتورة المتعلَّم ما بينلمسوا. */
+const _condKeyC=new Map();
+function _condKey(n){ n=String(n||''); let k=_condKeyC.get(n); if(k===undefined){ k=GMTSuggest.key(GMTSuggest.condStrip(n)); _condKeyC.set(n,k); } return k; }
 function _exMatch(row){
+  const m=_exMatchBase(row), S=window.GMTSuggest;
+  if(!S||!S.cond||/^(new|manual|barcode|itemno|invname)$/.test(m.how||'')) return m;
+  const rc=S.cond(String(row.name||'')), k=_condKey(row.name); if(!k) return m;
+  if(!rc&&!m.prod) return m;
+  const open=p=>S.cond(p)==='open', sib=prods.filter(p=>p&&p.name&&!String(p.id).startsWith('-')&&_condKey(p.name)===k);
+  if(rc){
+    const want=sib.filter(p=>rc==='open'?open(p):!open(p));
+    if(m.prod&&(rc==='open')===open(m.prod)) return m;
+    if(want.length===1) return {prod:want[0],how:'cond'};
+    return m.prod?{prod:null,how:null}:m;   /* عنّا النسخة التانية بس ⇐ هاد منتج جديد مو هي */
+  }
+  return sib.some(open)&&sib.some(p=>!open(p))?Object.assign({},m,{amb:sib.length,cond:true}):m;
+}
+function _exMatchBase(row){
   if(row.forceNew) return {prod:null,how:'new'};
   if(row.linkId!=null){ const p=prods.find(x=>String(x.id)===String(row.linkId)); if(p) return {prod:p,how:'manual'}; }
   const nl=String(row.name||'').toLowerCase();
@@ -3987,7 +4020,8 @@ async function importExcel(){
     if(!row.name)continue;const nl=row.name.toLowerCase();
     /* (١١ ت١) المطابقة بالباركود أوّلاً (ملف عرض السعر) — ثم بالاسم كما كان */
     const _m=_exMatch(row); let prod=_m.prod;
-    if(_m.how==='invname'||_m.how==='tokens'||_m.how==='code'){byInvName++; if(_m.amb) ambiguous.push(row.name+' ⇐ '+_m.amb+' منتجات');}
+    if(_m.how==='invname'||_m.how==='tokens'||_m.how==='code'){byInvName++; if(_m.amb&&!_m.cond) ambiguous.push(row.name+' ⇐ '+_m.amb+' منتجات');}
+    if(_m.cond) ambiguous.push(row.name+' ⇐ في منها جديد وأوبن بوكس');   /* (CAT-F08) */
     if(prod&&(_m.how==='manual'||_m.how==='tokens'||_m.how==='code')&&await _learnInvName(prod,row.name,row.netCost)) learned++;
     /* (PUR-F35 ⑰ · PUR-F33) تحذير قفزة السعر: سعر الشراء بالفاتورة غير آخر شراء بأكتر من ٥٠٪ (فوق أو تحت) */
     try{ const _nc=Number(row.netCost)||0; if(prod&&prod.id!=null&&!String(prod.id).startsWith('-')&&_nc>0){ const _lb=_lastBuy(prod.id,(document.getElementById('in-currency')||{}).value||'USD'); if(_lb&&_lb.unit>0){ const _r=_nc/_lb.unit; if(_r>1.5||_r<0.5) priceJumps.push(row.name.slice(0,30)+' ('+_lb.unit+' ⇐ '+_nc+')'); } } }catch(_){}
@@ -3998,6 +4032,8 @@ async function importExcel(){
   btnReset();renderCart();updateSum();clearExcel();
   if(priceJumps.length)setTimeout(()=>toast('💲 '+priceJumps.length+' بنداً سعر شرائه تغيّر كتير عن آخر شراء (أكتر من ٥٠٪) — راجعه: '+priceJumps.slice(0,3).join(' · '),'warn'),3200);
   if(ambiguous.length)setTimeout(()=>toast('⚠️ '+ambiguous.length+' بنداً اسمه في الفاتورة يطابق أكثر من منتج (مثل ألوان الكفر الواحد) — رُبط بأوّلها، راجعه في السلّة: '+ambiguous.slice(0,3).join(' · '),'warn'),2600);
+  /* (CAT-F03) استيراد ملف المورّد: ما منوقف الفاتورة — بس منقلك مين بلا اسم عربي لتعرّفه */
+  { const _na=window.GMTSuggest&&GMTSuggest.hasArabic?pendingNew.filter(x=>!GMTSuggest.hasArabic(x)):[]; if(_na.length)setTimeout(()=>toast('🔤 '+_na.length+' منتج جديد بلا اسم عربي — عرّفهم من بطاقة المنتج بالجرد: '+_na.slice(0,3).map(x=>String(x.name).slice(0,28)).join(' · ')+(_na.length>3?' …':''),'warn'),4000); }
   const newCount=pendingNew.length;
   toast('✅ '+added+' منتج في الفاتورة'+(newCount?' — '+newCount+' جديد سيُحفظ عند "حفظ سحابياً"':'')+(learned?' · 🧠 تعلّم '+learned+' اسم مورّد جديد':'')+(byInvName?' · 🏷️ '+byInvName+' عُرف باسمه في فاتورة سابقة':'')+(_imgRes.up?' · 🖼️ رُفعت '+_imgRes.up+' صورة':'')+(_imgRes.fail?' · ⚠️ '+_imgRes.fail+' صورة لم تُرفع (بقيت في الملف المحلّي)':''),_imgRes.fail?'err':'ok');
 }
@@ -4707,6 +4743,7 @@ async function saveInvEdits(){
           price:item.salePrice||0, wholesale_price:item.wholePrice||0,
           net_cost:item.minPrice||0, cost_price:item.unitPrice||0
         };
+        _npAlt(np,item.product);
         getAllBranchKeys().forEach(k=>{if(np[k]===undefined)np[k]=0;});
         const res=await sb('POST','/rest/v1/products',np);
         const saved=Array.isArray(res)?res[0]:res;
@@ -5096,7 +5133,7 @@ async function saveShipment(){
     // ── أولاً: احفظ المنتجات الجديدة (pending) ──
     for(const item of cart){
       if(!item.product._pending)continue;
-      try{const np={name:item.product.name,barcode:item.product.barcode,price:item.product.price||0,wholesale_price:Number(item.wholePrice)||Number(item.product.wholesale_price)||0,net_cost:item.product.net_cost||0,image_url:item.product.image_url||null};if(item.product.group_name)np.group_name=item.product.group_name;if(item.product._excelRow&&item.product._excelRow.name)np.invoice_names=[{n:String(item.product._excelRow.name),src:'فاتورة شراء (Excel)',usd:Number(item.product._excelRow.netCost)||null,at:new Date().toISOString().slice(0,10)}];/* (TASK-0287) اسم الفاتورة ثابت */if(item.product._excelRow&&Array.isArray(item.product._excelRow.images)&&item.product._excelRow.images.length>1)np.images=item.product._excelRow.images.filter(u=>u&&!String(u).startsWith('data:'));   /* (B1107) صور المونتاج */getAllBranchKeys().forEach(k=>{if(np[k]===undefined)np[k]=0;});const res=await sb('POST','/rest/v1/products',np);const saved=Array.isArray(res)?res[0]:res;if(saved?.id){const oldId=item.product.id;item.product.id=saved.id;item.product._pending=false;const pi=prods.findIndex(p=>String(p.id) === String(oldId));if(pi>=0)prods[pi]=item.product;}}catch(e){console.warn('خطأ حفظ منتج جديد:',e);}
+      try{const np={name:item.product.name,barcode:item.product.barcode,price:item.product.price||0,wholesale_price:Number(item.wholePrice)||Number(item.product.wholesale_price)||0,net_cost:item.product.net_cost||0,image_url:item.product.image_url||null};if(item.product.group_name)np.group_name=item.product.group_name;_npAlt(np,item.product);if(item.product._excelRow&&item.product._excelRow.name)np.invoice_names=[{n:String(item.product._excelRow.name),src:'فاتورة شراء (Excel)',usd:Number(item.product._excelRow.netCost)||null,at:new Date().toISOString().slice(0,10)}];/* (TASK-0287) اسم الفاتورة ثابت */if(item.product._excelRow&&Array.isArray(item.product._excelRow.images)&&item.product._excelRow.images.length>1)np.images=item.product._excelRow.images.filter(u=>u&&!String(u).startsWith('data:'));   /* (B1107) صور المونتاج */getAllBranchKeys().forEach(k=>{if(np[k]===undefined)np[k]=0;});const res=await sb('POST','/rest/v1/products',np);const saved=Array.isArray(res)?res[0]:res;if(saved?.id){const oldId=item.product.id;item.product.id=saved.id;item.product._pending=false;const pi=prods.findIndex(p=>String(p.id) === String(oldId));if(pi>=0)prods[pi]=item.product;}}catch(e){console.warn('خطأ حفظ منتج جديد:',e);}
     }
 
     if(editId){
@@ -6709,13 +6746,11 @@ function invDoAC(q){
   const list=document.getElementById('inv-ac-list'); if(!list)return;
   if(!q){invCloseAC();return;}
   const ql=q.toLowerCase();
-  const matched=(typeof prods!=='undefined'?prods:[]).filter(p=>
-    (p.name||'').toLowerCase().includes(ql)||(p.short||'').toLowerCase().includes(ql)||
-    (p.barcode||'').toLowerCase().includes(ql)).slice(0,8);
+  const matched=purProdSearch(q,typeof prods!=='undefined'?prods:[]);
   let html=matched.map(p=>{
     const hn=eh(p.name||'').replace(new RegExp(er(q),'gi'),m=>`<b style="color:var(--gmt-red)">${m}</b>`);
     const img=p.image_url?`<img class="ac-thumb" src="${eh(p.image_url)}" data-orig-src="${eh(p.image_url)}" onerror="this.outerHTML='<div class=ac-thumb-ph>📦</div>'">`:`<div class="ac-thumb-ph">📦</div>`;
-    return `<div class="ac-item" onclick="invAddExisting('${p.id}')">${img}<div><div class="text-xs font-bold text-gray-800">${hn}</div><div class="text-[10px] text-gray-400">${p.barcode||''}</div></div></div>`;
+    return `<div class="ac-item" onclick="invAddExisting('${p.id}')">${img}<div><div class="text-xs font-bold text-gray-800">${hn}${purCondTag(p)}</div><div class="text-[10px] text-gray-400">${p.barcode||''}</div></div></div>`;
   }).join('');
   html+=`<div class="ac-new" onclick="addProductFromInv('${eh(q)}')"><i data-lucide="plus" style="width:13px;height:13px;flex-shrink:0"></i> تعريف منتج جديد: "<b>${eh(q)}</b>"</div>`;
   list.innerHTML=html; list.style.display='block';
@@ -6749,7 +6784,7 @@ function addProductFromInv(presetName){
   modal.style.zIndex='900';
   modal.classList.remove('hidden');
   document.getElementById('np-name').value=(typeof presetName==='string'&&presetName)?presetName:'';
-  ['np-short','np-min','np-whole','np-price'].forEach(id=>document.getElementById(id).value='');
+  ['np-alt','np-short','np-min','np-whole','np-price'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('np-bar').value=genBar();
   document.getElementById('np-img').value='';
   document.getElementById('np-prev').classList.add('hidden');
