@@ -1394,16 +1394,11 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
   var RT_V = '20261222a1', RT_P = null;
   function ensureRouter() {
     if (RT_P) return RT_P;
-    var srcs = null; try { srcs = typeof loadSources === 'function' ? loadSources() : null; } catch (_) {}
+    var srcs = loadSources();
     var rt = global.GMTBrainRouter ? Promise.resolve(true) : new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-router.js?v=' + RT_V; sc.onload = function () { res(true); }; sc.onerror = function () { RT_P = null; res(false); }; document.head.appendChild(sc); });
     return (RT_P = Promise.all([rt, Promise.resolve(srcs).catch(function () {})]).then(function () { return global.GMTBrainRouter || null; }));
   }
-  function srcCtx() {
-    var adm = false, bk = ''; try { adm = !!(global.GMTRole && GMTRole.isAdmin()); } catch (_) {}
-    try { bk = (JSON.parse(localStorage.getItem('gmt_session') || 'null') || {}).branch_key || ''; } catch (_) {}
-    return { q: q, h: h, role: adm ? 'admin' : 'staff', branchKey: bk };
-  }
-  function histAdd(question, a, slots) { HIST.push({ q: question, a: String(a || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 1200), slots: slots || null }); if (HIST.length > 20) HIST.shift(); }
+  function histAdd(question, a, slots) { if (slots && /ما في منتج بهالاسم|وما لقيت شي/.test(String(a || ''))) slots.notFound = true; HIST.push({ q: question, a: String(a || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 1200), slots: slots || null }); if (HIST.length > 20) HIST.shift(); }
   /* الذكاء مشغول (429/502/503/504 أو انقطاع) ⇐ محاولة تانية وحدة بعد شوي، وبعدها رسالة بسيطة بدل كلام السجلّات والمفاتيح */
   function busyErr(st) {
     var m = st ? '🙏 الذكاء الاصطناعي مشغول هلّق (ممكن خلص حدّه المجاني لهالوقت). جرّب كمان شوي.' : '📡 ما قدرت أوصل للذكاء الاصطناعي — تأكّد من الإنترنت وجرّب كمان مرّة.';
