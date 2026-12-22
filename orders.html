@@ -175,6 +175,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-custsync.js?v=20261213a114"></script><!-- (TASK-B0511) سجلّ الزبون الواحد: الناقص يُحفظ والمختلف يُسأل عنه -->
 <script src="gmt-invoice-tpl.js?v=20261213a114" defer></script>
 <script src="gmt-suggest.js?v=20261222b1"></script>
+<script src="gmt-oldcodes.js?v=20261215b385" defer></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-staff.js?v=20261215b323"></script>
 
@@ -741,6 +742,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             <div id="prevHost" class="hidden rounded-2xl border-2 border-gray-200 overflow-hidden bg-gray-50">
                 <div class="px-3 py-2 bg-white border-b border-gray-100 flex items-center justify-between gap-2">
                     <span class="text-[11.5px] font-black text-gray-500">🖨️ هكذا ستُطبع — راجِعها ثمّ أنشئ</span>
+                    <select id="prev-cur" aria-label="عملة المبلغ على الورقة" onchange="openOrderPreview()" class="ms-auto border border-gray-200 rounded-lg px-2 py-1 bg-white text-[11px] font-black text-gray-600"><option value="syp">بالليرة</option><option value="usd">بالدولار</option></select>
                     <button type="button" onclick="closeOrderPreview()" class="text-[11px] font-black text-gray-400 hover:text-red">إخفاء</button>
                 </div>
                 <div id="prevBody" class="bg-white" style="height:58vh;overflow:auto;-webkit-overflow-scrolling:touch"></div>
@@ -7022,15 +7024,16 @@ window.orderOriginLabel = orderOriginLabel;
 
 /* 📤 طلبك ١٢٠ — مشاركةُ ورقة الأوردر كـPDF (نفس ورقة الطباعة حرفاً بحرف) */
 async function shareOrderPdf(id) {
-    const t0 = Date.now();
     const o = orders.find(x => x.id == id);
     if (!o) { showToast('الأوردر غير موجود', 'err'); return; }
     if (!window.GMTShare) { showToast('وحدةُ المشاركة غير محمَّلة', 'err'); return; }
+    const cur = await askSheetCur(o, '📤 مشاركة PDF'); if (!cur) return;
+    const t0 = Date.now();   /* بعد الاختيار: المهلة تُحسب من آخر ضغطة */
     showToast('⏳ جارٍ تجهيز PDF…', 'ok');
     const name = 'أوردر-' + (o.serial_code || o.id);
     /* (TASK-0105) PDF يُبنى داخلياً (GMTRender) ثم يُشارَك؛ بلا مشاركة ملفّات ⇒ تنزيل مباشر — لا حوار طباعة (الطباعة زرّ «طباعة» وحده)
        fit:'one-page' ⇒ ورقة الأوردر ورقةٌ واحدة في الـPDF أيضاً */
-    const r = await window.GMTShare.sheet(buildOrderSheetHTML(o, false), name, { width: SHEET_BASE_W, t0, fit: 'one-page' });
+    const r = await window.GMTShare.sheet(buildOrderSheetHTML(o, false, cur), name, { width: SHEET_BASE_W, t0, fit: 'one-page' });
     if (r === 'shared') showToast('✅ تمّت المشاركة', 'ok');
 }
 window.shareOrderPdf = shareOrderPdf;
@@ -8893,7 +8896,7 @@ function pickProd(btn, jsonName) {
 window.prodSuggest = prodSuggest; window.hideProdSug = hideProdSug; window.pickProd = pickProd;
 /* (LNS-D01 · «العدسة بكلّ مكان» A977 · A1137 · B1290) العدسة بتتحمّل لمّا تنطلب بس (الصفحة ما بتتقل) */
 function gmtLensOpen(opts){ const go=()=>{ try{ GMTLens.open(opts); }catch(e){ (window.showToast||window.toast||alert)('تعذّر فتح العدسة: '+(e.message||e),'err'); } };
-  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261212a91'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
+  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b385'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
 window.gmtLensOpen=gmtLensOpen;
 async function orderRowLens(btn) {
     const row = btn.closest('.item-row'), inp = row && row.querySelector('[data-field="name"]'); if (!inp) return;
@@ -11997,7 +12000,37 @@ function brandLogoTag(style) {
     return '<img src="logo.jpg" alt="General Media Tech" style="' + (style || '') + '" onerror="this.style.display=\'none\'">';
 }
 
-function buildOrderSheetHTML(o, withPrint) {
+/* (PRT-F23 · المالك seq 2330: «بالليرة تلقائيا مع خيار الدولار متل الملصق الصغير») عملة مبلغ الورقة الكبيرة:
+   كلّ مسار طباعة/PDF يمرّر 'syp' تلقائياً أو ما اختاره الموظّف؛ بلا تمرير تبقى بالدولار (صورة الزبون · تيليغرام · ورقة الحجز). */
+const sheetAmount = (o, cur) => cur === 'syp' && window.GMTFx && GMTFx.money ? slipAmount(o, 'syp')
+    : '$' + collectOf(o).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/* سعر الصرف الحالي قبل ما ينكتب المبلغ (GMTFx.ready وعدٌ لا دالّة) */
+const sheetRate = async () => { try { if (window.GMTFx) await Promise.race([GMTFx.ready, new Promise(r => setTimeout(r, 4000))]); } catch (_) {} };
+const curOpts = '<option value="syp">المبلغ بالليرة</option><option value="usd">المبلغ بالدولار</option>';
+/* نافذة صغيرة قبل طباعة/مشاركة ورقة أوردر واحد: العملة (ليرة تلقائياً) والمبلغ كما سينطبع */
+async function askSheetCur(o, label) {
+    await sheetRate();
+    const old = document.getElementById('sheetCur'); if (old) old.remove();
+    return new Promise(res => {
+        const w = document.createElement('div'); w.id = 'sheetCur'; w.setAttribute('data-gmt-modal', '');
+        w.className = 'fixed inset-0 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-3'; w.style.zIndex = '9050';
+        w.innerHTML = '<div class="bg-white rounded-2xl w-full max-w-xs shadow-2xl p-4 grid gap-3">' +
+            '<div class="flex items-center justify-between"><h3 class="text-sm font-black text-gray-800">ورقة الأوردر ' + escH(o.serial_code || '#' + o.id) + '</h3>' +
+            '<button type="button" id="sc-x" aria-label="إغلاق" class="w-8 h-8 rounded-xl bg-gray-100 text-gray-500 font-black">✕</button></div>' +
+            '<select id="sc-cur" aria-label="عملة المبلغ" class="border border-gray-200 rounded-lg px-2 py-2.5 bg-white text-[13px] font-black">' + curOpts + '</select>' +
+            '<p id="sc-amt" dir="ltr" class="text-center text-xl font-black text-red"></p>' +
+            '<button type="button" id="sc-go" class="bg-red text-white py-3 rounded-xl text-[13px] font-black">' + label + '</button></div>';
+        document.body.appendChild(w);
+        const sel = w.querySelector('#sc-cur'), show = () => { w.querySelector('#sc-amt').textContent = sheetAmount(o, sel.value); };
+        const end = v => { w.remove(); res(v); };
+        sel.onchange = show; show();
+        w.onclick = e => { if (e.target === w) end(null); };
+        w.querySelector('#sc-x').onclick = () => end(null);
+        w.querySelector('#sc-go').onclick = () => end(sel.value);
+    });
+}
+
+function buildOrderSheetHTML(o, withPrint, cur) {
     /* ══ إيصال الشحن — القالب المرجعي المعتمد (2026-08-26 · طلب المالك) ══
        الشكل من الصورة المرجعية: ترويسة باسم الشركة و«GMT» بفاصل · بطاقة معلومات
        بأيقونات في عمودين · عنوان قسم بخط جانبي · جدول بترقيم وترويسة فاتحة ·
@@ -12005,7 +12038,7 @@ function buildOrderSheetHTML(o, withPrint) {
        تذييل بخطّين. المحتوى والبيانات كما هي — التغيير في الشكل فقط.
        • حالة الطلب أُزيلت ⇐ صار مكانها **شركة الشحن** (تظهر إن حُدّدت). */
     const items = parseItemsFromOrder(o);
-    const grandTotal = collectOf(o);                 // المطلوب تحصيله (= الكامل ما لم يُعدَّل)
+    const amountTxt = sheetAmount(o, cur);           // المطلوب تحصيله (= الكامل ما لم يُعدَّل) بعملة الورقة
     const date = new Date(o.created_at || Date.now());
     const dateStr = date.toLocaleDateString('ar-SY', { day:'2-digit', month:'long', year:'numeric' });
     /* 🔒 (2026-09-26) الملاحظات الداخلية **لا تُطبع للزبون**: سطر مُدخِل الأوردر وسطر
@@ -12210,7 +12243,7 @@ function buildOrderSheetHTML(o, withPrint) {
         '.pay-t .ci { width:26px; height:26px; flex-shrink:0; color:#fff; opacity:.95; }' +
         '.pay-t .ci svg { width:100%; height:100%; }' +
         '.pay-t .l { font-size:11px; font-weight:800; color:#fff; letter-spacing:0; opacity:.92; }' +
-        '.pay-t .v { font-size:34px; font-weight:900; line-height:1.02; direction:ltr;' +
+        '.pay-t .v { font-size:' + (amountTxt.length > 11 ? 28 : 34) + 'px; font-weight:900; line-height:1.02; direction:ltr; unicode-bidi:isolate; white-space:nowrap;' +   /* بالليرة ممكن سبع خانات */
                     'letter-spacing:0; color:#fff; }' +
         '.pay-t .sub { display:block; font-size:9.5px; font-weight:700; color:#fff; opacity:.85; margin-top:2px; }' +
         '.pay-n { flex:1; min-width:0; padding:11px 14px; }' +
@@ -12389,8 +12422,7 @@ function buildOrderSheetHTML(o, withPrint) {
               '<path d="M3 15.2c1.2-.7 2.3-.6 3.2 0l2.1 1.4h3.4c.8 0 1.4.6 1.4 1.3 0 .7-.6 1.3-1.4 1.3H9"/>' +
               '<path d="M9.6 16.6h4.6l4.3-2.2c.8-.4 1.7-.1 2.1.6.4.7.2 1.6-.6 2.1l-5.2 3.1c-.5.3-1 .4-1.6.4H6.2L3 18.4"/>' +
             '</svg></span>' +
-            '<span class="tx"><span class="l">قيمة الطلب</span><br><span class="v">$' +
-            grandTotal.toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 }) + '</span>' +
+            '<span class="tx"><span class="l">قيمة الطلب</span><br><span class="v">' + amountTxt + '</span>' +
             '<span class="sub">يُحصَّل عند التسليم</span></span></div>' +
           '<div class="pay-n"><div class="nh"><span class="i">' + ico.note + '</span><span class="t">ملاحظات</span></div>' +
             (notes
@@ -12511,6 +12543,7 @@ window.openBulkPrint = () => {
         '<div class="px-4 py-2 border-b border-gray-100 flex gap-2">' +
           '<button onclick="bulkPrintToggle(true)" class="flex-1 text-[11px] font-black text-gray-600 bg-gray-50 border border-gray-200 rounded-lg py-2">تحديد الكل</button>' +
           '<button onclick="bulkPrintToggle(false)" class="flex-1 text-[11px] font-black text-gray-600 bg-gray-50 border border-gray-200 rounded-lg py-2">إلغاء الكل</button>' +
+          '<select id="bp-cur" aria-label="عملة المبلغ على الورقة" class="flex-1 text-[11px] font-black text-gray-600 bg-white border border-gray-200 rounded-lg px-2 py-2">' + curOpts + '</select>' +
         '</div>' +
         '<div class="overflow-auto flex-1">' + rows + '</div>' +
         /* (TASK-0167 · المالك seq 80/86 «ممكن ينطبع PDF وممكن يتشارك فوراً — مشاركة PDF للأوردرات للطباعة الجماعية») */
@@ -12537,7 +12570,9 @@ function bulkPrintCount() {
     setText('bp-count', n);
 }
 
-window.doBulkPrint = () => {
+window.doBulkPrint = async () => {
+    var cur = (document.getElementById('bp-cur') || {}).value || 'syp';
+    await sheetRate();
     var ids = [...document.querySelectorAll('.bp-chk:checked')].map(function (c) { return c.value; });
     if (!ids.length) { showToast('ما حدّدت ولا طلب', 'err'); return; }
     var picked = ids.map(function (id) { return orders.find(function (o) { return String(o.id) === String(id); }); })
@@ -12547,7 +12582,7 @@ window.doBulkPrint = () => {
        الآن: كل فاتورة تُوضع **كما تخرج حرفياً** داخل إطار مستقل (srcdoc) بأنماطها كاملة،
        ويُضبط الإطار على نصف الورقة فقط — بلا أي تعديل على محتواها. */
     var frames = picked.map(function (o, i) {
-        var doc = buildOrderSheetHTML(o, false);
+        var doc = buildOrderSheetHTML(o, false, cur);
         return '<div class="half"><iframe class="sheet" id="bpf' + i + '" srcdoc="' +
                doc.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"></iframe></div>';
     }).join('');
@@ -12604,15 +12639,16 @@ window.doBulkPdf = async () => {
     var ids = [...document.querySelectorAll('.bp-chk:checked')].map(function (c) { return c.value; });
     if (!ids.length) { showToast('ما حدّدت ولا طلب', 'err'); return; }
     var picked = ids.map(function (id) { return orders.find(function (o) { return String(o.id) === String(id); }); }).filter(Boolean);
-    var btn = document.querySelector('[data-bulk-pdf]'), t0 = Date.now();
+    var btn = document.querySelector('[data-bulk-pdf]'), t0 = Date.now(), cur = (document.getElementById('bp-cur') || {}).value || 'syp';
     _bulkPdfBusy = true;
     try {
+        await sheetRate();
         if (!window.GMTRender || !GMTRender.pdfFromPages) throw new Error('المُصيِّر لم يُحمَّل — حدّث الصفحة');
         var PW = 1240, PH = Math.round(1240 * 297 / 210), CW = PW / 2, CH = PH / 2, pages = [];
         for (var i = 0; i < picked.length; i++) {
             if (btn) btn.textContent = '⏳ ' + (i + 1) + ' / ' + picked.length;
             if (i % 4 === 0) { var pg = document.createElement('canvas'); pg.width = PW; pg.height = PH; var cx = pg.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, PW, PH); pages.push(pg); }
-            var sc = await GMTRender.toCanvas(buildOrderSheetHTML(picked[i], false), { width: SHEET_BASE_W, scale: 2 });
+            var sc = await GMTRender.toCanvas(buildOrderSheetHTML(picked[i], false, cur), { width: SHEET_BASE_W, scale: 2 });
             var q = i % 4, col = q % 2, row = Math.floor(q / 2), k = Math.min(CW / sc.width, CH / sc.height);
             var w = sc.width * k, h = sc.height * k, x = (col === 0 ? CW : 0) + (CW - w) / 2, y = row * CH;   // RTL: الأوّل يميناً
             var c = pages[pages.length - 1].getContext('2d');
@@ -12666,7 +12702,7 @@ function draftOrderFromForm() {
     };
 }
 
-function openOrderPreview() {
+async function openOrderPreview() {
     const host = document.getElementById('prevHost');
     const body = document.getElementById('prevBody');
     if (!host || !body) return;
@@ -12676,9 +12712,10 @@ function openOrderPreview() {
     const items = getItemsFromModal('add');
     if (!items.length || !items[0].name) { showToast('أدخل منتجاً واحداً على الأقل', 'err'); return; }
 
+    await sheetRate();
     const o = draftOrderFromForm();
     let html = '';
-    try { html = buildOrderSheetHTML(o, false); }
+    try { html = buildOrderSheetHTML(o, false, (document.getElementById('prev-cur') || {}).value || 'syp'); }
     catch (e) { showToast('تعذّرت المعاينة: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); return; }
 
     /* ══ معاينة **واقعية** — (2026-09-27 · بلاغ المالك: «بدّي تظهر لي معاينة واقعية»)
@@ -12792,7 +12829,7 @@ window.closeOrderPreview = closeOrderPreview;
 window.draftOrderFromForm = draftOrderFromForm;
 
 /* 🏷️ ملصق الأوردر الصغير (PRT-F22 · المالك seq 2212/2213): قالب sys_orderslip = صورة المالك seq 2260 حرفياً (٨٠×٣٤ يُطبع بالطول على رول ٥٠) — اسم · هاتف · المنطقة فقط · الشركة · مبلغ التحصيل.
-   عن قصد لا يمرّ بـGMTFx: المبلغ بالدولار كما بالورقة المطبوعة (PRT-F23 بانتظار قرار المالك). */
+   المبلغ بالليرة تلقائياً مع خيار الدولار — مثل الورقة الكبيرة (PRT-F23). */
 /* تحميل كسول لمحرّك الطباعة + تجهيز بيانات الملصق (مشترك بين الفردي والجماعي) */
 const slipLoad = async () => {
     const ld = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src + '?v=20261215b342'; sc.onload = res; sc.onerror = () => rej(new Error('تعذّر تحميل ' + src)); document.head.appendChild(sc); });
@@ -12892,7 +12929,7 @@ window.bulkSlipPrint = () => {
 const openSlips = async (sel, single) => {   /* single = من زرّ بطاقة أوردر واحد (بلا تخطّي/دفعات) */
     try {
         showToast('🏷️ جارٍ تجهيز المعاينة…', 'ok'); await slipLoad();
-        try { if (window.GMTFx && GMTFx.ready) await Promise.race([GMTFx.ready(), new Promise(r => setTimeout(r, 4000))]); } catch (_) {}   /* سعر الصرف الحالي قبل ما ينكتب المبلغ */
+        await sheetRate();   /* سعر الصرف الحالي قبل ما ينكتب المبلغ */
         let cur = 'syp';
         const t = slipTpl(), cache = {}, flat = {}, bad = [];   /* flat = الرسم الأفقي · cache = مدوّر على الرول المختار (للمعاينة والطباعة) */
         const draw = async () => { bad.length = 0; for (const o of sel) { const r = await GMTTpl.renderTemplate(t, slipData(o, cur), { dpm: 8 }); if (r.errors.length) bad.push((o.serial_code || o.id) + ': ' + r.errors[0]); else { flat[o.id] = r.canvas; } } };
@@ -12956,10 +12993,11 @@ const openSlips = async (sel, single) => {   /* single = من زرّ بطاقة 
     } catch (e) { showToast('❌ ' + (e && e.message || e), 'err'); }
 };
 
-window.printOrder = (id) => {
+window.printOrder = async (id) => {
     const o = orders.find(x => x.id == id);
     if (!o) return;
-    const fullHTML = buildOrderSheetHTML(o, false);
+    const cur = await askSheetCur(o, '🖨️ اطبع الورقة'); if (!cur) return;
+    const fullHTML = buildOrderSheetHTML(o, false, cur);
 
     // استخدم iframe مخفي لتجنب مشاكل الـ popup blocker والـ CSS
     let iframe = document.getElementById('__print_iframe__');
@@ -13017,14 +13055,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b382"></script>
+<script src="gmt-pwa.js?v=20261215b385"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b382"></script>
+<script src="gmt-whatsnew.js?v=20261215b385"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

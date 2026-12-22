@@ -638,6 +638,7 @@
 
         /* نجاح القراءة (حيّة أو من صورة) — المسار الواحد القديم نفسه */
         function deliver(code, how, meta) {
+            code = curCode(code);
             try { if (global.GMTCamera) GMTCamera.set('found', how); } catch (e) {}
             if (opts.continuous) {
                 var t = Date.now(); if (how === 'camera' && code === last.code && t - last.at < 2500) return;
@@ -848,7 +849,7 @@
                 if (!code) { toast('لم أجد باركوداً في الصورة — صوّر الملصق عن قرب وبإضاءة جيّدة', 'err'); return; }
                 try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
                 try { if (global.GMTSound) GMTSound.play('scan'); } catch (e) {}
-                if (onCode) onCode(code, 'photo', { labelText: labelText });
+                if (onCode) onCode(curCode(code), 'photo', { labelText: labelText });
             }).catch(function (e) { toast('تعذّرت قراءة الصورة: ' + ((e && e.message) || e), 'err'); });
         });
         inp.click();
@@ -896,6 +897,8 @@
     }
 
     /* ── ② السكانر المربوط ────────────────────────────────────────────────── */
+    /* (A1948) باركود قديم لمنتج مدموج ⇒ باركوده الحاليّ (gmt-oldcodes.js) */
+    function curCode(c) { return global.GMTOldCodes ? global.GMTOldCodes.to(c) : c; }
     function listen(onCode, opt) {
         if (_listening) return;                 // منصتٌ واحد لكل صفحة
         _listening = true;
@@ -920,7 +923,7 @@
                 if (code.length >= minLen) {
                     e.preventDefault();          // لا نُرسل النموذج بضغطة السكانر
                     try { if (global.GMTSound) GMTSound.play('scan'); } catch (e2) {}      /* (١١ ت١) صفير القراءة */
-                    if (onCode) onCode(code, 'scanner');
+                    if (onCode) onCode(curCode(code), 'scanner');
                 }
                 return;
             }

@@ -18,7 +18,7 @@
     var idx = Object.create(null);
     (items || []).forEach(function (it) {
       if (!it || it.id == null || String(it.id) === '') return;
-      var codes = [it.barcode].concat(extra ? (extra(String(it.id)) || []) : []).filter(Boolean);
+      var codes = [it.barcode, g.GMTOldCodes ? g.GMTOldCodes.to(it.barcode) : ''].concat(extra ? (extra(String(it.id)) || []) : []).filter(Boolean);
       codes.forEach(function (c) { variants(c).forEach(function (v) { if (!idx[v]) idx[v] = String(it.id); }); });
     });
     return idx;

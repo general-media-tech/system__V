@@ -66,7 +66,7 @@
       if (px0 >= 3) { g.fillRect(20, y0, side, side); g.fillStyle = '#000'; for (var qy = 0; qy < qr.n; qy++) for (var qx = 0; qx < qr.n; qx++) if (qr.get(qx, qy)) g.fillRect(20 + (qx + 4) * px0, y0 + (qy + 4) * px0, px0, px0); g.fillStyle = '#fff'; cx = (20 + side + W - 12) / 2; mw = W - 12 - (20 + side) - 12; }
     }
     var put = function (t, px, y) { do { g.font = '900 ' + px + 'px Cairo, Tahoma, Arial, sans-serif'; px--; } while (px > 12 && g.measureText(t).width > mw); g.fillText(t, cx, y); };
-    var tt = String(title), sp = cx !== W / 2 ? tt.lastIndexOf(' ') : -1;   /* جنب الـQR: «كرتونة» فوق ورقمها كبير تحتها */
+    var tt = String(title), sp = cx !== W / 2 ? tt.indexOf(' ') : -1;   /* جنب الـQR: «كرتونة» فوق ورقمها كبير تحتها */
     if (sp > 0) { put(tt.slice(0, sp), Math.round(H * 0.13), H * 0.26); put(tt.slice(sp + 1), Math.round(H * 0.3), H * 0.48); }
     else put(tt, Math.round(H * 0.24), H * 0.4);
     put(String(sub), Math.round(H * 0.14), H * 0.7); return cv;

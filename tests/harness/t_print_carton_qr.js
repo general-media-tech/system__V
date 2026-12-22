@@ -5,7 +5,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await H.seed();
   const P = await H.call('/rest/v1/products', [{ name: 'فلتر أ', barcode: '6290000000011', price: 5 }, { name: 'بانيل R900 الجديد', barcode: '6290000000028', price: 5 }, { name: 'ستاند ج', barcode: '62900000000355', price: 5 }]);
   const L = (i, bc, q, c, nm) => ({ id: P[i].id, name: nm || P[i].name, barcode: bc || P[i].barcode, qty: q, unit_price: 2, ctn: c, ctn_of: 12 });
-  await H.call('/rest/v1/import_log', [{ id: 996, inv_number: 'CN-2026-0996', inv_type: 'china', status: 'transit', items_snapshot: [L(0, '', 3, 1), L(1, '9378706924137', 2, 11, 'E900-3 قديم'), L(2, '', 4, 11), { name: 'منتج مو معرّف', barcode: '6299999999999', qty: 1, unit_price: 1, ctn: 12, ctn_of: 12 }] }]);
+  await H.call('/rest/v1/import_log', [{ id: 996, inv_number: 'CN-2026-0996', inv_type: 'china', status: 'transit', items_snapshot: [L(0, '', 3, 1), L(1, '9378706924137', 2, 11, 'E900-3 قديم'), L(2, '', 4, 11), { name: 'منتج مو معرّف', barcode: '6299999999999', qty: 1, unit_price: 1, ctn: 12, ctn_of: 12 }, { id: P[0].id, name: 'فلتر أ', barcode: P[0].barcode, qty: 7, unit_price: 1, ctn: 'مختلطة (3+5)' }] }]);
   const { browser, pg, errs } = await H.open('purchase.html?open=996&ctn=11', { init: H.ADMIN_INIT, w: 390, h: 800, mobile: true, wait: 6000 });
   try {
     await pg.waitForSelector('[data-ctn-row]', { timeout: 15000 });
@@ -28,6 +28,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     ok(r.bc === '6290000000028' && r.old === '9378706924137', 'بيطبع باركود النظام مو القديم');
     ok(r.unk.join() === 'منتج مو معرّف' && r.kept, 'بند بلا منتج بينخبَّر عنه · ورابط الكرتونة بيضلّ بالمهمّة المحفوظة');
     ok(r.heads[0] === '40x30:open=996&ctn=11' && r.heads[1] === '50x30:open=996&ctn=11', 'QR لصقة الكرتونة بينقرا وبيودّي عالكرتونة الصحّ: ' + r.heads.join(' · '));
+    await pg.evaluate(() => { document.getElementById('gmt-pm')._gmtClose(); openCarton('مختلطة (3+5)'); }); await sleep(400); await click('باركودات هالكرتونة'); await pg.waitForSelector('#gmt-pm [data-go]', { timeout: 8000 }); await sleep(500);
+    const mx = await pg.evaluate(async () => { const x = _bcItems().items.find(i => i.qty === 7), cv = GMTPhomemo.renderHead(x.group, '7 باركود', { w: 40, h: 30 }, await GMTPhomemo.qrOf(x.gl)); return { q: (document.querySelector('#gmt-pm [data-qty]') || {}).value, u: new URL((await GMTPrint.queue.readable(cv)).text).searchParams.get('ctn') }; });
+    ok(mx.q === '7' && mx.u === 'مختلطة (3+5)', 'كرتونة اسمها نصّ «مختلطة (…)»: الطباعة والـQR شغّالين: ' + JSON.stringify(mx));
     const js = errs.filter(e => !/favicon|ERR_|Failed to load resource|404/i.test(e)); ok(!js.length, 'بلا أخطاء JS ' + js.slice(0, 2));
   } finally { await browser.close(); }
   console.log(fails ? `FAIL ${fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
