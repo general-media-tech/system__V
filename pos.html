@@ -10828,6 +10828,8 @@ function closeProductDetail() {
 // BARCODE SCANNER
 // ══════════════════════════════════════════════
 async function openScanner() {
+  /* (seq 2270 «كاميرا النظام ما عم تقرا باركود») كانت هون نسخة ماسح قديمة لحالها (بلا تركيز ولا دقّة عالية ولا القارئ الأصلي للجهاز) ⇒ الماسح المشترك نفسه اللي بكلّ النظام */
+  if (window.GMTScan && GMTScan.camera && window.GMTCamera && GMTCamera.supported()) { GMTScan.camera(code => handleBarcode(code), { title: '📷 امسح باركود المنتج' }); return; }
   document.getElementById('scanner-overlay').classList.add('open');
   scanActive = true;
 
@@ -10889,7 +10891,7 @@ function closeScanner() {
 }
 
 function handleBarcode(code) {
-  const p = allProducts.find(x => (x.barcode||'').trim() === code.trim());
+  const p = allProducts.find(x => (x.barcode||'').trim() === code.trim()) || allProducts.find(x => String(x.maker_barcode||'').trim() && String(x.maker_barcode).trim() === code.trim());   /* باركود الشركة عالعلبة (INV-F40) */
   if (p) {
     closeScanner();
     setTimeout(() => openProductDetail(p.id), 200);
