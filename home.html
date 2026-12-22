@@ -685,7 +685,7 @@ a.btn{text-decoration:none}
           toast('اكتب كلمة سرّ «' + ((x && x.name) || uname) + '»'); return;
         }
         /* داخلٌ بحسابٍ آخر: لا نخرج منه قبل أن تصحّ كلمة السرّ الجديدة */
-        closeAll();
+        await closeAllWait();   /* الرجوع (history.back) بيوصل متأخّر ⇒ كان يسكّر نافذة كلمة السرّ لحظة ما تنفتح، والضغطة كأنّها ما عملت شي */
         var res = await GMTAsk.form('الدخول بحساب «' + ((x && x.name) || uname) + '» — يحتاج كلمة سرّه (لم يُفعَّل «تذكّر هذا الجهاز» له).', {
           title: 'حسابات هذا الجهاز', icon: 'edit', okText: 'دخول',
           fields: [{ k: 'pw', label: 'كلمة السرّ', type: 'password', placeholder: '••••', dir: 'ltr', autocomplete: 'current-password' }],
@@ -1140,6 +1140,16 @@ a.btn{text-decoration:none}
   function push(el, onClose) { stack.push({ el: el, onClose: onClose }); try { history.pushState({ l: stack.length }, ''); } catch (_) {} }
   function closeTop(fromPop) { var l = stack.pop(); if (!l) return; if (l.el && l.el.parentNode) l.el.parentNode.removeChild(l.el); try { l.onClose && l.onClose(); } catch (_) {} if (!fromPop) { try { history.back(); } catch (_) {} } }
   function closeAll() { while (stack.length) closeTop(false); }
+  /* يسكّر الطبقات وبيستنّى رجوع المتصفّح يخلص قبل ما تنفتح نافذة تانية فوقها */
+  function closeAllWait() {
+    if (!stack.length) return Promise.resolve();
+    return new Promise(function (res) {
+      var left = stack.length, t = setTimeout(done, 600);
+      function done() { clearTimeout(t); window.removeEventListener('popstate', h); res(); }
+      function h() { if (--left <= 0) setTimeout(done, 0); }
+      window.addEventListener('popstate', h); closeAll();
+    });
+  }
   window.addEventListener('popstate', function () { if (stack.length) closeTop(true); });
   function modal(html, cls) {
     if (stack.length) closeAll();
