@@ -205,7 +205,7 @@
     });
     root.tabIndex = 0; root.style.outline = 'none';
     var onHide = function () { if (dirty) T.saveDraft(cur); }; global.addEventListener('pagehide', onHide); global.addEventListener('beforeunload', onHide);   /* لا يضيع التصميم عند الإغلاق/الانقطاع */
-    if (!PE) { var s = doc.createElement('script'); s.src = 'gmt-print.js?v=20261215b340'; s.onload = function () { PE = global.GMTPrint; draw(); }; doc.head.appendChild(s); }
+    if (!PE) { var s = doc.createElement('script'); s.src = 'gmt-print.js?v=20261215b341'; s.onload = function () { PE = global.GMTPrint; draw(); }; doc.head.appendChild(s); }
     draw(); return root;
   }
   T.openDesigner = openDesigner;
