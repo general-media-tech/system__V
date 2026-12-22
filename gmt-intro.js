@@ -108,6 +108,16 @@
     } catch (_) {}
     /* (المالك seq 2233 «حطه بالتطبيق وبعد كل تحديث») بعد كلّ تحديث — مرّة لكلّ نسخة وبالرئيسيّة وحدها (شكوى ٢٠٢٦-١٠-٠٦ لا تزال سارية: لا انترو بكلّ تنقّل)،
        وبخنق ٦ ساعات لأنّ النشر بالنظام يتكرّر عدّة مرّات باليوم فلا يصير الانترو إزعاجاً */
+    /* (A1862 المالك «حطّ الانترو عند الفتح وعند التحديث — أندرويد جديد») داخل التطبيق المثبَّت (أندرويد/آيفون):
+       ① كلّ فتحٍ للتطبيق (مرّة لكلّ جلسة تطبيق — sessionStorage) ② وكلّ تحديث بلا خنق الـ٦ ساعات (النشر يتكرّر عدّة مرّات باليوم فكان لا يظهر أبداً).
+       بالمتصفّح العاديّ يبقى الخنق القديم (لا إزعاج). التنقّل داخل التطبيق ما يعيده (الرئيسيّة وحدها + مرّة بالجلسة). */
+    try {
+      if (installedAsApp()) {
+        var upd = seen !== buildId(), sess = sessionStorage.getItem('gmt_intro_sess') === '1';
+        if (upd || !sess) { return upd ? 'تحديثٌ جديد (التطبيق)' : 'فتح التطبيق'; }
+        return null;
+      }
+    } catch (_) {}
     try { var last = +localStorage.getItem('gmt_intro_vid_ts') || 0; if (seen !== buildId() && Date.now() - last > 6 * 3600 * 1000) return 'تحديثٌ جديد'; } catch (_) {}
     return null;
   }
@@ -115,7 +125,7 @@
   function markSeen() {
     try {
       localStorage.setItem(LS_SEEN, buildId()); localStorage.setItem('gmt_intro_vid_ts', String(Date.now()));
-      if (installedAsApp()) localStorage.setItem('gmt_intro_seen_app', '1');
+      if (installedAsApp()) { localStorage.setItem('gmt_intro_seen_app', '1'); sessionStorage.setItem('gmt_intro_sess', '1'); }
     } catch (_) {}
   }
 
