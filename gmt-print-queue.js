@@ -153,6 +153,34 @@
     return { checked: n, bad: bad };
   }
 
+  /* ── (PRT-F29) التأكّد بالمسح ── الموظّف بيمسح الملصق اللي طلع: موجود بالمهمّة؟ وكم صنف ضايل ما انمسح */
+  function scan(id, code) {
+    code = String(code || '').trim(); var j = get(id); if (!j || !code) return { ok: false }; var it = (j.items || []).filter(function (i) { return i.barcode === code || (i.data && Object.keys(i.data).some(function (k) { return String(i.data[k]) === code; })); })[0];
+    var seen = Object.assign({}, j.seen || {}); if (it) { seen[it.barcode] = (seen[it.barcode] || 0) + 1; patch(id, { seen: seen }); }
+    var need = {}; (j.items || []).forEach(function (i) { need[i.barcode] = i.name || i.barcode; }); var left = Object.keys(need).filter(function (b) { return !seen[b]; });
+    return { ok: !!it, name: it ? it.name || it.barcode : '', left: left.map(function (b) { return need[b]; }), all: !left.length };
+  }
+  /* ── (PRT-F29) ملفّ إكسل/CSV ⇒ ملصقات ── العناوين عربي أو إنكليزي · أيّ سطر ناقص بيطلع بالتقرير مع سببه، ما بينحذف بصمت */
+  var COLS = { name: ['name', 'product', 'الاسم', 'اسم المنتج', 'المنتج', 'اسم'], barcode: ['barcode', 'ean', 'upc', 'باركود', 'الباركود', 'باركود المنتج'], qty: ['qty', 'quantity', 'count', 'copies', 'العدد', 'الكمية', 'الكميه', 'عدد القطع', 'عدد'], grp: ['carton', 'كرتونة', 'الكرتونة', 'رقم الكرتونة'],
+    price: ['price', 'السعر', 'سعر', 'سعر البيع'], model: ['model', 'الموديل', 'موديل المنتج', 'موديل'], serial: ['serial', 'sn', 'imei', 'السيريال', 'الرقم التسلسلي', 'سيريال'], sku: ['sku'], branch: ['branch', 'الفرع'], customer: ['customer', 'الزبون', 'اسم العميل', 'العميل'], order: ['order', 'رقم الطلب', 'الأوردر'], custom1: ['custom1', 'حقل مخصّص ١'], custom2: ['custom2', 'حقل مخصّص ٢'], custom3: ['custom3', 'حقل مخصّص ٣'] };
+  var nrm = function (t) { return String(t == null ? '' : t).trim().toLowerCase().replace(/[\u064b-\u0652]/g, '').replace(/[أإآ]/g, 'ا'); }, dig = function (t) { return String(t).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }); };
+  function parseRows(rows) {
+    rows = rows || []; var map = null, at = -1;
+    for (var h = 0; h < Math.min(rows.length, 10) && !map; h++) { var m = {}; (rows[h] || []).forEach(function (c, i) { var n = nrm(c); Object.keys(COLS).forEach(function (k) { if (n && m[k] == null && COLS[k].some(function (a) { return nrm(a) === n; })) m[k] = i; }); }); if (m.barcode != null || m.serial != null) { map = m; at = h; } }
+    if (!map) return { items: [], bad: [], error: 'ما لقيت عمود «باركود» — لازم أوّل سطر يكون عناوين (الاسم · الباركود · العدد)' };
+    var items = [], bad = []; for (var r = at + 1; r < rows.length; r++) {
+      var row = rows[r] || [], g = function (k) { var v = map[k] == null ? '' : row[map[k]]; return v == null ? '' : String(v).trim(); }; if (!row.some(function (v) { return v != null && String(v).trim() !== ''; })) continue;
+      var bc = dig(g('barcode') || g('serial')), q = g('qty') === '' ? 1 : Number(dig(g('qty'))), why = !bc ? 'بلا باركود' : /^\d+(\.\d+)?e\+?\d+$/i.test(bc) ? 'الباركود مكتوب بصيغة علميّة بالإكسل — خلّي العمود «نصّ»' : /[^\x20-\x7e]/.test(bc) ? 'الباركود فيه أحرف ما بتنطبع' : !(q > 0) || Math.round(q) !== q ? 'العدد مو صحيح' : q > 1000 ? 'العدد أكبر من ١٠٠٠' : '';
+      if (why) { bad.push({ row: r + 1, name: g('name') || bc, why: why }); continue; }
+      var d = {}; Object.keys(map).forEach(function (k) { if (['name', 'barcode', 'qty', 'grp'].indexOf(k) < 0 && g(k)) d[k] = g(k); }); var it = { name: g('name'), barcode: bc, qty: q }; if (g('grp')) it.grp = g('grp'); if (Object.keys(d).length) it.data = d; items.push(it);
+    }
+    return { items: items, bad: bad, cols: Object.keys(map) };
+  }
+  function toCsv(L) {
+    var c = function (v) { v = String(v == null ? '' : v); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };   /* الخليّة اللي بتبلّش بـ= ما بتنفّذ كمعادلة */
+    return '\ufeff' + [['التاريخ', 'العنوان', 'النوع', 'الحالة', 'انبعت', 'الكلّ', 'الموظّف', 'الفرع', 'الطابعة', 'المقاس', 'القالب', 'نسخة القالب', 'إعادة', 'الخطأ']].concat((L || []).map(function (j) { return [j.end || j.at, j.title, j.kind, ST[j.st] || j.st, j.sent, j.total, j.by, j.br, j.pn, j.mn, j.cfg && j.cfg.tplN || '', j.cfg && j.cfg.tplV || '', j.reprintOf ? 'نعم' : '', j.err]; })).map(function (r) { return r.map(c).join(','); }).join('\r\n');
+  }
+
   recover();
-  P.queue = { ST: ST, add: add, run: run, pause: pause, cancel: cancel, remove: remove, confirm: confirm, reprint: reprint, record: record, list: list, get: get, recentSame: recentSame, recover: recover, roll: roll, titleOf: titleOf, readable: readable, checkItems: checkItems, _flat: flat };
+  P.queue = { scan: scan, parseRows: parseRows, toCsv: toCsv, ST: ST, add: add, run: run, pause: pause, cancel: cancel, remove: remove, confirm: confirm, reprint: reprint, record: record, list: list, get: get, recentSame: recentSame, recover: recover, roll: roll, titleOf: titleOf, readable: readable, checkItems: checkItems, _flat: flat };
 })(typeof window !== 'undefined' ? window : globalThis);

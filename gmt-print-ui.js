@@ -113,18 +113,28 @@
       var L = Q.list(JF), T = Q.list({}), op = Q.list({ st: 'open' }).length, today = T.filter(function (j) { return loc(j.end || j.at).slice(0, 10) === loc(new Date().toISOString()).slice(0, 10); }).reduce(function (n, j) { return n + (j.sent || 0); }, 0);
       var opt = function (v, t, c) { return '<option value="' + v + '"' + (String(c) === String(v) ? ' selected' : '') + '>' + t + '</option>'; };
       return '<div class="row"><div class="card" style="flex:1;margin:0;text-align:center"><b style="font-size:20px">' + op + '</b><div class="nt">بدها شغل</div></div><div class="card" style="flex:1;margin:0;text-align:center"><b style="font-size:20px">' + today + '</b><div class="nt">ملصق اليوم</div></div><div class="card" style="flex:1;margin:0;text-align:center"><b style="font-size:20px">' + T.length + '</b><div class="nt">مهمّة بالسجلّ</div></div></div>' +
-        '<div class="row"><input data-jq placeholder="🔍 منتج · باركود · أوردر · كرتونة · موظّف" value="' + esc(JF.q) + '" style="flex:1 1 160px"><select data-jst>' + opt('all', 'كلّ الحالات', JF.st) + opt('open', 'بدها شغل', JF.st) + Object.keys(Q.ST).map(function (k) { return opt(k, Q.ST[k], JF.st); }).join('') + '</select><select data-jd>' + opt(0, 'كلّ الأيام', JF.days) + opt(1, 'آخر يوم', JF.days) + opt(7, 'آخر ٧ أيام', JF.days) + opt(30, 'آخر ٣٠ يوم', JF.days) + '</select></div><div data-msg class="nt"></div>' +
+        '<div class="row"><input data-jq placeholder="🔍 منتج · باركود · أوردر · كرتونة · موظّف" value="' + esc(JF.q) + '" style="flex:1 1 160px"><select data-jst>' + opt('all', 'كلّ الحالات', JF.st) + opt('open', 'بدها شغل', JF.st) + Object.keys(Q.ST).map(function (k) { return opt(k, Q.ST[k], JF.st); }).join('') + '</select><select data-jd>' + opt(0, 'كلّ الأيام', JF.days) + opt(1, 'آخر يوم', JF.days) + opt(7, 'آخر ٧ أيام', JF.days) + opt(30, 'آخر ٣٠ يوم', JF.days) + '</select></div>' +
+        '<div class="row"><button class="b p" data-jx="xls">📥 اطبع من ملفّ إكسل</button><button class="b" data-jx="csv"' + (L.length ? '' : ' disabled') + '>⬇ تصدير السجلّ</button></div>' + (vf ? vVerify() : '') + '<div data-msg class="nt"></div>' +
         (L.slice(0, 80).map(function (j) {
           var can = j.items && j.items.length, B = function (a, t, c) { return '<button class="b ' + (c || '') + '" data-ja="' + a + '">' + t + '</button>'; }, b = '';
           if (j.st === 'printing') b = B('pause', '⏸ إيقاف') + B('cancel', '✖ إلغاء', 'r');
           else if (['queued', 'paused', 'failed', 'interrupted'].indexOf(j.st) >= 0) b = (can ? B('run', j.sent ? '▶ كمّل الباقي (' + (j.total - j.sent) + ')' : '▶ اطبع (' + j.total + ')', 'g') : j.img ? B('re', '🔁 أعد المحاولة', 'g') : '') + B('cancel', '✖ إلغاء') + (j.sent ? '' : B('del', '🗑 حذف', 'r'));
-          else { if (j.st === 'sent') b = B('ok', '✔ طلعت عالورق', 'g') + (can ? B('bad', '✘ ما طلعت كلّها') : ''); if (can || j.img) b += B('re', '🔁 إعادة طباعة'); }
+          else { if (j.st === 'sent') b = B('ok', '✔ طلعت عالورق', 'g') + (can ? B('bad', '✘ ما طلعت كلّها') + B('vf', '🔎 تأكّد بالمسح') : ''); if (can || j.img) b += B('re', '🔁 إعادة طباعة'); }
           return '<div class="card" data-jid="' + esc(j.id) + '"><div class="row"><b style="flex:1;min-width:0;overflow-wrap:anywhere">' + esc(j.title) + '</b><span class="' + (STC[j.st] || '') + '">' + esc(Q.ST[j.st] || j.st) + '</span></div>' +
             '<div class="nt"><span class="tag">' + esc(KN[j.kind] || j.kind) + '</span>' + (j.reprintOf ? '<span class="tag">🔁 إعادة</span>' : '') + '<b>' + j.sent + ' / ' + j.total + '</b> ملصق · ' + esc(loc(j.at)) + (j.by ? ' · ' + esc(j.by) : '') + (j.pn ? ' · ' + esc(j.pn) : '') + (j.mn ? ' · ' + esc(j.mn) + ' مم' : '') + (j.cfg && j.cfg.tplN ? ' · 🎨 ' + esc(j.cfg.tplN) + ' (نسخة ' + j.cfg.tplV + ')' : '') + '</div>' +
             (j.err ? '<div class="nt bad">' + esc(j.err) + '</div>' : '') + '<div class="row">' + b + '</div></div>';
         }).join('') || '<div class="nt" style="padding:14px;text-align:center">ما في مهامّ بهالفلتر. أيّ طباعة بتعملها بتتسجّل هون لحالها.</div>') + (L.length > 80 ? '<div class="nt">ظاهر آخر ٨٠ من ' + L.length + ' — ضيّق بالبحث.</div>' : '') +
         '<div class="nt">«انبعتت» يعني وصلت للطابعة. الطابعة ما بترجّع خبر إذا طلعت عالورق، فأنت بتأكّد.</div>';
     }
+    /* (PRT-F29) التأكّد بالمسح: كاميرا أو سكانر أو كتابة */
+    var vf = null;
+    function vVerify() {
+      var j = P.queue.get(vf.id); if (!j) { vf = null; return ''; } var need = {}; (j.items || []).forEach(function (i) { need[i.barcode] = i.name || i.barcode; }); var ks = Object.keys(need), sn = j.seen || {}, left = ks.filter(function (k) { return !sn[k]; });
+      return '<div class="card" data-vf style="border:2px solid #0ea5e9"><div class="row"><b style="flex:1;min-width:0;overflow-wrap:anywhere">🔎 امسح ملصقات «' + esc(j.title) + '»</b><button class="b" data-jx="vfx">✕</button></div><div class="row"><input data-vfi placeholder="امسح الملصق أو اكتب رقمه" autocomplete="off" style="flex:1 1 160px"></div>' +
+        (vf.r ? '<div class="' + (vf.r.ok ? 'good' : 'bad') + '">' + (vf.r.ok ? '✔ مطابق: ' + esc(vf.r.name) : '✘ ' + esc(vf.code) + ' مو من هالمهمّة') + '</div>' : '') + '<div class="nt"><b>' + (ks.length - left.length) + ' / ' + ks.length + '</b> صنف انمسح' + (left.length ? ' · ضايل: ' + left.slice(0, 4).map(function (k) { return esc(need[k]); }).join('، ') + (left.length > 4 ? ' +' + (left.length - 4) : '') : '') + '</div>' +
+        (left.length ? '' : '<div class="row"><button class="b g" data-jx="vfok">✔ كلّ الأصناف مطابقة — أكّد إنّها طلعت</button></div>') + '</div>';
+    }
+    function xlsLib() { if (global.XLSX) return Promise.resolve(); if (global.GMTLazyLib) return global.GMTLazyLib.need('xlsx'); return new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'lib/xlsx.full.min.js?v=20261003'; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل قارئ الإكسل')); }; doc.head.appendChild(s); }); }
     function wireJobs(bd) {
       var Q = P.queue; if (!Q) return; var say = function (r) { st = r.ok ? { t: '✔ انبعتت ' + r.job.sent + ' من ' + r.job.total } : { t: (r.stopped ? '⏸ وقفت' : '❌ ' + (r.error || (r.already ? 'هالمهمّة خالصة' : r.busy ? 'هالمهمّة شغّالة هلّق' : 'توقّفت'))) + (r.job ? ' — انبعت ' + r.job.sent + ' من ' + r.job.total : ''), bad: !r.stopped }; };
       var ask = function (t) { return global.GMTAsk && global.GMTAsk.confirm ? global.GMTAsk.confirm(t, { title: '🖨️ طباعة' }) : Promise.resolve(global.confirm(t)); }, prompt_ = function (t, v) { return global.GMTAsk && global.GMTAsk.prompt ? global.GMTAsk.prompt(t, { value: v }) : Promise.resolve(global.prompt(t, v)); };
@@ -133,12 +143,27 @@
       var pm = function () { return global.GMTPhomemo ? Promise.resolve() : new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b331'; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل محرّك الطابعة')); }; doc.head.appendChild(s); }); };
       var jsb = function () { return global.JsBarcode ? Promise.resolve() : new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'lib/JsBarcode.all.min.js?v=20261003'; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل راسم الباركود')); }; doc.head.appendChild(s); }); };
       var go = async function (id) { await pm(); await jsb(); var pr = Q.run(id, { onProgress: function (i, t) { msg('🖨️ ' + i + ' / ' + t); } }); setTimeout(function () { if (cur === 'jobs' && root.isConnected) draw(); }, 60); say(await pr); };
+      var vi = bd.querySelector('[data-vfi]'); if (vi) { var hit = function (code) { code = String(code || '').trim(); if (!code || !vf) return; vf.code = code; vf.r = Q.scan(vf.id, code); draw(); }; vi.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); hit(vi.value); } }; try { if (global.GMTScan && global.GMTScan.camera) { var cb = doc.createElement('button'); cb.className = 'b'; cb.type = 'button'; cb.textContent = '📷 كاميرا'; cb.onclick = function () { global.GMTScan.camera(hit); }; vi.parentNode.appendChild(cb); } } catch (_) {} vi.focus(); }
+      bd.querySelectorAll('[data-jx]').forEach(function (b) { b.onclick = async function () {
+        var k = b.getAttribute('data-jx');
+        if (k === 'vfx') { vf = null; draw(); } else if (k === 'vfok') { Q.confirm(vf.id, true); vf = null; st = { t: '✔ تأكّدت إنّها طلعت عالورق' }; draw(); }
+        else if (k === 'csv') { var u = URL.createObjectURL(new Blob([Q.toCsv(Q.list(JF))], { type: 'text/csv;charset=utf-8' })), l = doc.createElement('a'); l.href = u; l.download = 'gmt-print-log-' + loc(new Date().toISOString()).slice(0, 10) + '.csv'; l.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 1500); }
+        else if (k === 'xls') { var f = doc.createElement('input'); f.type = 'file'; f.accept = '.xlsx,.xls,.csv'; f.setAttribute('data-xf', ''); f.style.display = 'none'; root.appendChild(f); f.onchange = async function () {
+          var file = f.files[0]; f.remove(); if (!file) return;
+          try {
+            msg('⏳ عم أقرا الملفّ…'); await xlsLib(); var wb = global.XLSX.read(await file.arrayBuffer(), { type: 'array', raw: true }), rows = global.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' }), r = Q.parseRows(rows);
+            if (r.error || !r.items.length) throw new Error(r.error || 'ما في ولا سطر صالح للطباعة' + (r.bad[0] ? ' — السطر ' + r.bad[0].row + ': ' + r.bad[0].why : ''));
+            var n = r.items.reduce(function (a, i) { return a + i.qty; }, 0); if (r.bad.length && !(await ask('بالملفّ ' + r.items.length + ' صنف جاهز (' + n + ' ملصق)، و' + r.bad.length + ' سطر فيه مشكلة ما رح ينطبع:\n' + r.bad.slice(0, 6).map(function (x) { return '• سطر ' + x.row + ' ' + x.name + ' — ' + x.why; }).join('\n') + (r.bad.length > 6 ? '\n+' + (r.bad.length - 6) : '') + '\n\nنكمّل بالجاهز؟'))) { msg(''); return; }
+            await pm(); await jsb(); root._gmtClose(); global.GMTPhomemo.open(r.items);
+          } catch (e) { st = { t: '❌ ' + (e && e.message || e), bad: 1 }; draw(); }
+        }; f.click(); }
+      }; });
       bd.querySelectorAll('[data-ja]').forEach(function (b) { b.onclick = async function () {
         var id = b.closest('[data-jid]').getAttribute('data-jid'), k = b.getAttribute('data-ja'), j = Q.get(id); b.disabled = true; st = '';
         try {
           if (k === 'run') await go(id);
           else if (k === 'pause') { Q.pause(id); st = { t: '⏸ بتوقف بعد هالملصق' }; } else if (k === 'cancel') { Q.cancel(id); } else if (k === 'del') { if (await ask('تحذف هالمهمّة؟ ما انطبع منها شي.')) Q.remove(id); }
-          else if (k === 'ok') Q.confirm(id, true);
+          else if (k === 'vf') vf = { id: id, r: null }; else if (k === 'ok') Q.confirm(id, true);
           else if (k === 'bad') { var f = await prompt_('من أيّ ملصق بلّش ما يطلع؟ (١ إلى ' + j.total + ')', '1'); if (f != null && f !== '') { Q.confirm(id, false, f); st = { t: 'صارت ناقصة — اضغط «كمّل الباقي» لتطبع من الملصق ' + (Q.get(id).sent + 1) }; } }
           else if (k === 're') { if (await ask('إعادة طباعة «' + j.title + '» (' + j.total + ' ملصق)؟ بتتسجّل كإعادة، ما بتنشئ شي جديد.')) {
             var n = Q.reprint(id); if (n && n.id) await go(n.id);
