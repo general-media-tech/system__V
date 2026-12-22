@@ -23,7 +23,8 @@
     if (global[name]) return Promise.resolve(true);
     return new Promise(function (res) { var s = doc.createElement('script'); s.src = src; s.onload = function () { res(!!global[name]); }; s.onerror = function () { res(false); }; doc.head.appendChild(s); });
   }
-  function loadScan() { return loadOnce('GMTScan', 'gmt-scan.js?v=20261215b363').then(function () { return global.GMTScan || null; }); }   /* (seq A1357) القارئ العميق للصورة */
+  function curCode(c) { return global.GMTOldCodes ? String(global.GMTOldCodes.to(c)) : String(c); }   /* (A1948) ملصق قديم ⇒ الباركود الحاليّ */
+  function loadScan() { return loadOnce('GMTScan', 'gmt-scan.js?v=20261215b386').then(function () { return global.GMTScan || null; }); }   /* (seq A1357) القارئ العميق للصورة */
   function needMatch() { return loadOnce('GMTMatch', 'gmt-match.js?v=20261122y'); }
   function needLocal() { loadOnce('GMTSuggest', 'gmt-suggest.js?v=20261123e'); return loadOnce('GMTLensLocal', 'gmt-lens-local.js?v=20261201b49'); }   /* البحث بخوارزمية النظام نفسها (seq A1009) */
   function fileToCanvas(file) {
@@ -198,7 +199,7 @@
       var by = new Map(), LL = global.GMTLensLocal;
       function row(p) { var k = String(p.id); if (!by.has(k)) by.set(k, { item: p, vis: 0, txt: 0, bc: false, score: 0 }); return by.get(k); }
       (S.vis || []).forEach(function (r) { row(r.item).vis = r.vis; });
-      if (S.code) { var lc = S.code.toLowerCase(); list.forEach(function (p) { if (p.barcode && String(p.barcode).toLowerCase() === lc) row(p).bc = true; }); }
+      if (S.code) { var lc = curCode(S.code).toLowerCase(); list.forEach(function (p) { if (p.barcode && String(p.barcode).toLowerCase() === lc) row(p).bc = true; }); }
       if (S.words.length && LL) list.forEach(function (p) { var t = LL.textScore(S.words, p); if (t > 0) row(p).txt = t; });
       if (S.typed || S.read) rankBy(S.read, S.typed, list).forEach(function (r) { var x = row(r.item); x.txt = Math.max(x.txt, Math.min(1, r.score)); });
       if (S.scope) {                                     /* «📂 النوع» و«🔗 متوافق مع»: كلّ منتجات النوع (أو ما يركب) مرتّبةً بشبه الصورة */
@@ -514,7 +515,7 @@
     }
     function bcHit() {
       if (!S.code || !ctx.onBarcode || S.bcDone) return false;
-      var c = String(S.code).trim(), hit = freshList().find(function (p) { return p && p.barcode && String(p.barcode).trim() === c; });
+      var c = String(curCode(S.code)).trim(), hit = freshList().find(function (p) { return p && p.barcode && String(p.barcode).trim() === c; });
       if (!hit) return false;
       S.bcDone = true; try { if (navigator.vibrate) navigator.vibrate(60); } catch (_) {}
       close(); try { ctx.onBarcode(hit, c); } catch (_) {} return true;

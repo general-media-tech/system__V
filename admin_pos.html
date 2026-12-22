@@ -546,6 +546,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
        الذي تستعمله صفحة الأوردرات — فما يُطابَق هناك يُطابَق هنا. -->
   <script src="gmt-transfer-print.js?v=20261213a114"></script>
   <script src="gmt-suggest.js?v=20261222b1"></script>
+  <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-ledger.js?v=20261215b342"></script>
@@ -847,6 +848,79 @@ async function doLogout() {
 // ══════════════════════════════════════════
 // BOOT
 // ══════════════════════════════════════════
+/* ══ (ADMIN-F04c) تحميل كسول للأداة المنفردة ══
+   SRC = كلّ مصدر بتقراه الشاشات من مصفوفة عامّة (مصدر جديد بينضاف هون بس ⇐ الإقلاع الكامل والترقية بيقروا من نفس القائمة).
+   المحمِّل بيرجّع false إذا فشل. need = مصادر التبويب المثبتة (الخريطة بالدليل: docs/studies/ADMIN-F04.md §ADMIN-F04c) —
+   وأيّ تبويب مش بـTAB_SRC (المال والمخزون) ⇐ كلّ المصادر. القاعدة: ولا شاشة بتعرض صفر أو قائمة فاضية لأنّ مصدرها ما انحمّل. */
+const _srcSeen = async (path, seen) => { const r = await sb('GET', path); return !Array.isArray(r) || !r.length || !!seen(r[0]); };
+const SRC = {
+  invoices:     { t: 'الفواتير',           f: () => loadInvoices() },
+  transfers:    { t: 'حركات الصندوق',      f: () => loadTransfers() },
+  commissions:  { t: 'العمولات',           f: () => loadCommissions() },
+  tgConfig:     { t: 'التبليغ',            f: () => loadTgConfig() },
+  debts:        { t: 'الفواتير الآجلة',    f: () => loadDebts() },
+  manualDebts:  { t: 'الديون',             f: () => loadManualDebts(),   /* gmt-debts بيبلع فشل سجلّ الدفعات ⇐ منتأكّد إنّو وصل */
+                  ok: () => (!window.GMTDeposits || GMTDeposits.status() !== 'error') && (!window.GMTDebts || _srcSeen('/rest/v1/gmt_debt_events?select=id&order=created_at.desc&limit=1', x => GMTDebts.events().some(e => String(e.id) === String(x.id)))) },
+  expenses:     { t: 'المصاريف',           f: () => loadExpenses() },
+  purchases:    { t: 'فواتير الشراء',      f: () => loadPurchases(),     /* ونفس الشي دفعات المورّدين (gmt-popay) */
+                  ok: () => !window.GMTPoPay || _srcSeen('/rest/v1/gmt_po_payments?select=purchase_id&order=created_at.asc&limit=1', x => GMTPoPay.of(x.purchase_id).length) },
+  opening:      { t: 'رصيد وحركات الصندوق', f: () => accLoadOpening() },
+  orders:       { t: 'الأوردرات',          f: () => loadOrdersForAccounting() },
+  reservations: { t: 'الحجوزات',           f: () => loadReservationsForAccounting() },
+  customers:    { t: 'العملاء',            f: () => loadCustomers().then(() => true) },   /* فشله بيبيّن بشريطه الخاصّ (_customersLoadError) */
+  stockMoves:   { t: 'نقل المخزون',        f: () => loadStockTransfersAdmin() }     /* تبويبه بيعيد القراءة بكلّ فتح */
+};
+const SRC_ALL = Object.keys(SRC);
+const TAB_SRC = { customers: ['invoices', 'customers'], users: [], assets: [], offers: [], coupons: [] };
+let _srcLazy = false, _srcOk = {}, _srcP = {}, _srcAllP = null;
+/* المنفردة بس (شريط التبويبات مخفي ⇐ ما في مؤشّر مبيعات ولا شارات)، وبلا رابط بيفتح نافذة مال فوقها، ومسموحة للمستخدم */
+function _lazyBoot(solo) {
+  if (!solo) return false;
+  const q = new URLSearchParams(location.search), tab = q.get('tab');
+  if (!TAB_SRC[tab] || ['withdraw', 'books', 'counts', 'add'].some(k => q.has(k))) return false;
+  const g = window.GMTPerm && GMTPerm.tabGrants ? GMTPerm.tabGrants('admin_pos.html') : null;
+  return !(g && g.length && g.indexOf(tab) < 0);
+}
+const _srcMiss = k => _srcLazy && !_srcOk[k];
+/* بيحمّل الناقص بس، ونداءين سوا = طلب واحد، والفاشل بينعاد بالمحاولة الجاية. بيرجّع قائمة الفاشل. */
+async function ensureSources(keys) {
+  const bad = [];
+  await Promise.all(keys.map(async k => {
+    if (_srcOk[k]) return;
+    if (!_srcP[k]) _srcP[k] = (async () => {
+      try { const r = await SRC[k].f(); _srcOk[k] = r !== false && (!SRC[k].ok || !!(await SRC[k].ok())); } catch (_) { _srcOk[k] = false; }
+      delete _srcP[k];
+    })();
+    await _srcP[k];
+    if (!_srcOk[k]) bad.push(k);
+  }));
+  return bad;
+}
+/* من أداة منفردة لشاشة مال: كلّ المصادر سوا من جديد (لقطة وحدة — مو فواتير من ربع ساعة مع حوالات هلّق) */
+function _srcLoadAll() {
+  if (!_srcAllP) { _srcOk = {}; _srcAllP = ensureSources(SRC_ALL).then(bad => {
+    _srcAllP = null;
+    if (!bad.length) { _srcLazy = false; try { gmtRefreshBox(); } catch (_) {} _loadCostThenRender(); }
+    return bad;
+  }); }
+  return _srcAllP;
+}
+const _srcLoadingHtml = () => '<div class="empty-state" data-src-loading><div style="font-size:32px;">⏳</div><p style="margin-top:8px;font-weight:700;">جارٍ التحميل...</p></div>';
+const _srcErrHtml = bad => '<div role="alert" data-src-err style="background:#fef2f2;border:1.5px solid #fecaca;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:13px;font-weight:800;color:#991b1b;line-height:1.8;">ما قدرنا نحمّل: '
+  + bad.map(k => SRC[k].t).join(' · ') + '<br><button class="btn btn-sm" data-src-retry style="margin-top:8px;background:#991b1b;color:#fff;border:0;" onclick="switchTab(activeTab)">🔄 جرّب مرّة تانية</button></div>';
+async function _switchWhenLoaded(tab) {
+  const c = document.getElementById('app-content');
+  c.innerHTML = _srcLoadingHtml();
+  const bad = await (TAB_SRC[tab] ? ensureSources(TAB_SRC[tab]) : _srcLoadAll());
+  if (activeTab !== tab) return;                       /* راح لتبويب تاني وهو ناطر */
+  if (!bad.length) return switchTab(tab);
+  if (tab === 'customers') { renderCustomers(); return; }   /* سجلّ العملاء بيضلّ شغّال، وعدد/مجموع الفواتير «—» مع إعادة محاولة */
+  c.innerHTML = _srcErrHtml(bad);
+}
+function _loadCostThenRender() {
+  loadCostData().then(() => { try { if (activeTab === 'invoices' || activeTab === 'overview' || activeTab === 'accounting') switchTab(activeTab); } catch (_) {} });
+}
+
 async function bootApp() {
   document.getElementById('page-loader').style.display = 'flex';
   document.getElementById('topbar').style.display = 'flex';
@@ -866,16 +940,19 @@ async function bootApp() {
   try {
     const cols = await sb('GET', '/rest/v1/inv_columns?is_branch=eq.true&order=sort_order.asc&select=key_name,display_name,icon');
     branches = Array.isArray(cols) ? cols : [];
-    await Promise.all([loadInvoices(), loadTransfers(), loadCommissions(), loadTgConfig(), loadDebts(), loadManualDebts(), loadExpenses(), loadPurchases(), accLoadOpening(), loadOrdersForAccounting(), loadReservationsForAccounting(), loadCustomers(), loadStockTransfersAdmin()]);
+    /* (ADMIN-F04c) أداة منفردة معروفة المصادر ⇐ بتحمّل مصادرها بس (switchTab بيستنّاها) · غير هيك: كلّ المصادر متل ما كان */
+    _srcOk = {}; _srcLazy = _lazyBoot(_solo);
+    if (!_srcLazy) await Promise.all(SRC_ALL.map(k => SRC[k].f()));
     try { gmtRefreshBox(); } catch (_) {}   /* (A1203) الكاش الفعلي ⇐ نوافذ الدفع بتسأل «من وين؟» إذا ما بيكفّي */
     /* (٨ ت) رابطٌ مباشر لتبويب: admin_pos.html?tab=customers (أداة «العملاء» من الرئيسيّة) */
     { let _t0 = 'overview'; try { const _tg0 = window.GMTPerm && GMTPerm.tabGrants ? GMTPerm.tabGrants('admin_pos.html') : null; if (_tg0 && _tg0.length) _t0 = _tg0[0]; } catch (_) {} try { const q = new URLSearchParams(location.search).get('tab'); if (q && /^[a-zA-Z]+$/.test(q) && document.querySelector(`.main-tab[onclick="switchTab('${q}')"]`)) _t0 = q; } catch (_) {}
+      if (_srcLazy) { document.getElementById('app-content').innerHTML = _srcLoadingHtml(); await switchTab(_t0); } else
       switchTab(_t0);
       /* (TASK-0204 · المالك seq 135) «مصروف» من الرئيسيّة للأدمن ⇒ هنا (لا نقطة البيع): ?tab=expenses&add=general|drawing|branch */
       /* (B1880) «تسجيل السحب صعب الوصول» ⇐ رابط مباشر من نقطة البيع: ?tab=transfers&withdraw=<فرع> */
       try { const _wd = new URLSearchParams(location.search).get('withdraw'); if (_wd && /^[\w-]+$/.test(_wd)) { let _n = 0; const _ti = setInterval(() => { _n++; const _b = (window.branches || []).find(x => x.key_name === _wd); if ((_b && window.GMTSettlements && window.GMTBoxOps) || _n > 40) { clearInterval(_ti); if (_b) openPartialCollectModal(_wd, _b.display_name || _wd, 0, 0); } }, 250); } } catch (_) {}
       try { const _ad = new URLSearchParams(location.search).get('add'); if (_t0 === 'expenses' && /^(general|drawing|branch)$/.test(_ad || '')) openAddExpenseModal(_ad === 'drawing' ? 'drawing' : _ad === 'general'); } catch (_) {}
-      loadCostData().then(() => { try { if (activeTab === 'invoices' || activeTab === 'overview' || activeTab === 'accounting') switchTab(activeTab); } catch (_) {} });
+      if (!_srcLazy) _loadCostThenRender();
       if (_t0 !== 'overview') try { document.querySelectorAll('.main-tab').forEach(b => b.classList.toggle('active', (b.getAttribute('onclick') || '').indexOf("'" + _t0 + "'") >= 0)); } catch (_) {} }
   } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
   document.getElementById('page-loader').style.display = 'none';
@@ -908,23 +985,23 @@ async function loadInvoices() {
       catch (e0) { lastErr = e0; }
     }
     if (lastErr) throw lastErr;
-    allInvoices = rows;
+    allInvoices = rows; return true;
   } catch(e) {
     try {
       const rows = await sb('GET', '/rest/v1/invoices?order=created_at.desc&limit=500&select=id,inv_number,branch_key,branch_name,total,items_count,customer_name,customer_phone,created_at');
       allInvoices = Array.isArray(rows) ? rows : [];
-    } catch(e2) { allInvoices = []; }
+    } catch(e2) { allInvoices = []; return false; }
   }
 }
 async function loadTransfers() {
   try {
     allTransfers = await _sbAll('/rest/v1/branch_transfers?order=created_at.desc');   /* (٨ ث) كلّها — الصندوق يُحسب من أوّل حركة */
-  } catch(e) { allTransfers = []; }
+  } catch(e) { allTransfers = []; return false; }
 }
 async function loadCommissions() {
   try {
     allComm = await _sbAll('/rest/v1/invoice_commissions?order=created_at.desc');   /* (٨ ث) كلّها */
-  } catch(e) { allComm = []; }
+  } catch(e) { allComm = []; return false; }
 }
 /* (11 ت١ · B1) «فواتير غير محصَّلة» كانت تضمّ كل فاتورة بيعها «آجل» حتى المسدَّدة بالكامل (المتبقّي 0) فيتضخّم العدّ وتُعرَض للتحصيل ثانيةً.
    المفتوح = متبقٍّ > 0، أو قديمةٌ بلا حقول دفع (لا remaining ولا حالة) فنفترضها مفتوحة حتى يُراجعها المالك. */
@@ -947,7 +1024,7 @@ async function loadDebts() {
         (r.payment_status && r.payment_status !== 'paid') ||
         (r.remaining_amount && Number(r.remaining_amount) > 0)
       );
-    } catch(e2) { allDebts = []; }
+    } catch(e2) { allDebts = []; return false; }
   }
 }
 
@@ -1046,6 +1123,8 @@ function switchTab(tab) {
     const m = (t.getAttribute('onclick') || '').match(/switchTab\('([^']+)'\)/);
     t.classList.toggle('active', !!m && m[1] === tab);
   });
+  /* (ADMIN-F04c) المصادر الناقصة بتتحمّل قبل الرسم (بس بعد فتح أداة منفردة — بالفتح العادي كلّها محمّلة والمسار متزامن متل ما كان) */
+  if (_srcLazy && !(TAB_SRC[tab] && TAB_SRC[tab].every(k => _srcOk[k]))) return _switchWhenLoaded(tab);
   // ملاحظة هامة: تبويب 'commissions' المستقل أُزيل من الواجهة ودُمج داخل تبويب 'invoices'.
   // الفرع أدناه يُعاد توجيهه عمداً لمنع الوصول لمسار قديم (_cv3_approve) كان يكتب
   // خطأً في جدول commissions بدلاً من invoice_commissions — خطأ تزامن صامت تم اكتشافه وإصلاحه.
@@ -3661,10 +3740,11 @@ async function sendTelegram(text) {
 let allManualDebts = [];
 
 async function loadManualDebts() {
+  let bad = false;
   try {
     const rows = await _sbAll('/rest/v1/gmt_manual_debts?order=created_at.desc');
     allManualDebts = (Array.isArray(rows) ? rows : []).filter(r => !r.voided);   // إخفاء المُبطَل (يبقى بالقاعدة للتدقيق)
-  } catch(e) { allManualDebts = []; }
+  } catch(e) { allManualDebts = []; bad = true; }
   /* (ACC-D03) الودائع: الجدول مو موجود ⇐ بيرجع بهدوء وكلّ شي بيضلّ متل ما هو */
   const _dep = window.GMTDeposits ? GMTDeposits.load() : null;
   /* (F2) الباقي من سجلّ الدفعات — الدفعة الجزئية بتنقص الدين (مو «تمّت التسوية» كلّ أو لا شي) */
@@ -3682,6 +3762,7 @@ async function loadManualDebts() {
         GMTDebts.setFilter({ src: r.src || 'manual', dir: 'all', status: 'open', q: r.person_name || '' }); const el = document.getElementById('gd-sec'); GMTDebts.renderSection(el); el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
     await _dep;
   }
+  return !bad;
 }
 /* (seq A1197) «مو بس الديون اليدوية — فواتير بيع أو شراء بالدين» ⇐ نفس التبويب:
    فواتير البيع غير المحصَّلة (allDebts) = إلي عنده · فواتير الشراء اللي باقي عليها (GMTPoPay.summary — نفس الميزانية) = إلو عندي.
@@ -4165,19 +4246,21 @@ let allExpenses = [];
 let allPurchases = [];   // import_log — فواتير الشراء (محلي + مستورد)
 
 async function loadPurchases() {
+  let bad = false;
   try {
     const rows = await sb('GET', '/rest/v1/import_log?order=created_at.desc&limit=1000');
     allPurchases = Array.isArray(rows) ? rows : [];
-  } catch(e) { allPurchases = []; }
+  } catch(e) { allPurchases = []; bad = true; }
   /* (seq A1228) دفعات المورّد لازمة لحساب «التكاليف الباقية» (الصينية: دفعة المورّد بتغطّي جزء) */
   try { if (window.GMTPoPay && GMTPoPay.loadAll) await GMTPoPay.loadAll(); } catch (_) {}
+  return !bad;
 }
 
 async function loadExpenses() {
   try {
     const rows = await _sbAll('/rest/v1/gmt_expenses?order=created_at.desc');   /* (مراجعة ACCT-13) كلّها صفحةً صفحة — الصندوق المتراكم يحتاج كل المصاريف */
     allExpenses = (Array.isArray(rows) ? rows : []).filter(r => !r.voided);   // إخفاء المُبطَل (يبقى بالقاعدة للتدقيق)
-  } catch(e) { allExpenses = []; }
+  } catch(e) { allExpenses = []; return false; }
 }
 
 function renderExpenses() {
@@ -4806,6 +4889,7 @@ function renderCustomers() {
   const searchId = 'cust-search-' + Date.now();
   c.innerHTML = `
     ${_customersLoadError ? '<div role="status" style="padding:10px 12px;margin-bottom:10px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;font-size:12px;font-weight:800">' + (_customersLoadFallback ? 'تعذّر الوصول إلى سجلّ العملاء؛ المعروض أسماء مستخرجة من الفواتير فقط. عناوينها غير معروفة، لذلك لا تدخل في فلتر «بلا عنوان».' : 'تعذّر تحديث سجلّ العملاء؛ المعروض آخر نسخة ناجحة محمّلة. قد تكون قديمة.') + ' افحص الاتصال ثم اضغط «تحديث». التفاصيل: ' + escH((_customersLoadError && _customersLoadError.message) || 'خطأ غير محدد') + '</div>' : ''}
+    ${_srcMiss('invoices') ? _srcErrHtml(['invoices']) : ''}
     ${branchFilterHtml()}
     <div class="filter-row">
       <input class="filter-input" type="search" id="${searchId}"
@@ -4939,8 +5023,8 @@ function renderCustomerList(searchId) {
           ${cust.notes ? `<div style="font-size:11px;color:#78350f;background:#fffbeb;border-radius:8px;padding:4px 8px;margin-top:5px;">📝 ${escH(cust.notes)}</div>` : ''}
         </div>
         <div style="text-align:left;">
-          <div style="font-size:13px;font-weight:900;color:var(--success);">${spent.toFixed(2)} $</div>
-          <div style="font-size:10px;color:var(--text3);">${cnt} فاتورة</div>
+          <div style="font-size:13px;font-weight:900;color:var(--success);">${_srcMiss('invoices') ? '—' : spent.toFixed(2) + ' $'}</div>
+          <div style="font-size:10px;color:var(--text3);">${_srcMiss('invoices') ? '—' : cnt} فاتورة</div>
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -5230,6 +5314,7 @@ async function toggleBlockCustomer(custId, block, name) {
 }
 
 function viewCustomerInvoices(phone, name) {
+  if (_srcMiss('invoices')) { showToast('الفواتير ما تحمّلت — اضغط «جرّب مرّة تانية»', 'err'); return; }   /* (ADMIN-F04c) */
   const invs = allInvoices.filter(i => i.customer_phone === phone);
   document.getElementById('modal-title').textContent = `فواتير: ${name}`;
   if (!invs.length) {
@@ -6995,14 +7080,14 @@ async function loadOrdersForAccounting() {
   try {
     allOrdersAcc = await _sbAll('/rest/v1/gmt_orders?select=id,branch,status,price,collect_amount,shipping_company,ship_from_office,transfer_state,name,serial_code,order_number,shipped_at,created_at,is_deleted,notes,delivered_at');
     if (!Array.isArray(allOrdersAcc)) allOrdersAcc = [];
-  } catch(e) { allOrdersAcc = []; }
+  } catch(e) { allOrdersAcc = []; return false; }
 }
 
 async function loadReservationsForAccounting() {
   try {
     allReservationsAcc = await _sbAll('/rest/v1/gmt_reservations?select=*');
     if (!Array.isArray(allReservationsAcc)) allReservationsAcc = [];
-  } catch(e) { allReservationsAcc = []; }
+  } catch(e) { allReservationsAcc = []; return false; }
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -7038,6 +7123,7 @@ let allFinMoves = [];
 /* (seq A1203) الكاش الفعلي (جرد نقدي من تاريخ + حركات بعده) ⇐ window.GMT_BOX للنوافذ · ونسخة بـgmt_settings.cash_live لصفحة المشتريات (تنبيه) */
 let _boxSaved = null;
 function gmtRefreshBox() {
+  if (_srcLazy) return null;   /* (ADMIN-F04c) مصادر الصندوق ما انحمّلت ⇐ ما منحسب ولا منكتب cash_live بأرقام ناقصة */
   if (!window.GMTLedger || !GMTLedger.liveCash) return null;
   const B = GMTLedger.liveCash({ invoices: allInvoices, transfers: allTransfers, comm: allComm, expenses: allExpenses, isMgmt: isHalebBranch, isExcluded: isExcludedBranch,
     opening: 0, debtEvents: window.GMTDebts ? GMTDebts.events() : null, finMoves: allFinMoves });
@@ -7048,18 +7134,20 @@ function gmtRefreshBox() {
 }
 window.gmtRefreshBox = gmtRefreshBox;   /* (A1200) مال دخل/طلع من الصندوق برّا البيع والشراء: ضخّ المالك · سحبه · إضافات */
 async function accLoadOpening() {
-  try { const fm = await sb('GET', '/rest/v1/gmt_fin_moves?order=at.desc,created_at.desc&limit=2000'); allFinMoves = Array.isArray(fm) ? fm : ((fm && fm.data) || []); } catch (_) { allFinMoves = []; }
+  let bad = false;
+  try { const fm = await sb('GET', '/rest/v1/gmt_fin_moves?order=at.desc,created_at.desc&limit=2000'); allFinMoves = Array.isArray(fm) ? fm : ((fm && fm.data) || []); } catch (_) { allFinMoves = []; bad = true; }
   try {
     const r = await sb('GET', '/rest/v1/gmt_settings?key=eq.acc_opening_balance&select=value');
     const row = (Array.isArray(r) ? r : (r && r.data) || [])[0];
     accOpeningBalance = row ? (parseFloat(row.value) || 0) : 0;
-  } catch (e) { accOpeningBalance = 0; }
+  } catch (e) { accOpeningBalance = 0; bad = true; }
   /* (F1) إعداد «مصدر المال»: أسماء المالك (دفعها من جيبه = تمويل) وتاريخ البداية النظيفة — gmt_settings.fin_cfg */
   try {
     const f = await sb('GET', '/rest/v1/gmt_settings?key=eq.fin_cfg&select=value');
     const fr = (Array.isArray(f) ? f : (f && f.data) || [])[0];
     if (fr && fr.value) { try { window.GMT_FIN = JSON.parse(fr.value); } catch (_) {} }
-  } catch (_) {}
+  } catch (_) { bad = true; }
+  return !bad;
 }
 /* (A1200) «علّمني الطريقة: لمّا يدخل مال للكاش — ضخّ · دين · إضافات — لحتى الدفع ما يكون برّا الكاش أو ينعرف من وين اندفع» */
 /* (ACC-D01 م٣) سياق الدفتر الواحد (بطاقات المحاسبة · «شو بيصير؟») */
@@ -8189,7 +8277,7 @@ async function cancelStockTransferAdmin(id) {
 window.cancelStockTransferAdmin = cancelStockTransferAdmin;
 
 // تحديث الشارة بشكل دوري حتى لو المستخدم لم يفتح التاب
-setInterval(() => { loadStockTransfersAdmin().catch(() => {}); }, 60000);
+setInterval(() => { if (_srcLazy) return; loadStockTransfersAdmin().catch(() => {}); }, 60000);
 
 </script>
 <script>
@@ -8306,14 +8394,14 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b384"></script>
+<script src="gmt-pwa.js?v=20261215b387"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b384"></script>
+<script src="gmt-whatsnew.js?v=20261215b387"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
