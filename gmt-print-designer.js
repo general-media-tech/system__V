@@ -174,7 +174,7 @@
     }
     async function preview(m, my) {
       var rows = [sample, Object.assign({}, sample, { name: 'بطارية LP-E17', barcode: '6290000123457', serial: 'GMT-2612-000418', model: 'LP-E17', qty: '10', carton: 'C-0013' }), Object.assign({}, sample, { name: 'فلاش Canon 430EX II أوبن بوكس', barcode: '5481238472330', serial: 'GMT-2612-000419', carton: 'C-0014' })];
-      var n = mode === 'one' ? 1 : 3, cvs = [], first = null; for (var i = 0; i < n; i++) { var r = await T.renderTemplate(cur, rows[i], { dpm: 8 }); if (!first) first = r; cvs.push(r.canvas); } if (my !== rid) return; rep = first;
+      var n = mode === 'one' ? 1 : 3, cvs = [], first = null; for (var i = 0; i < n; i++) { var r = await T.renderTemplate(cur, rows[i], { dpm: 8 }); if (!first) first = r; cvs.push(mode === 'roll' ? T.toPrint(r.canvas, cur, 8) : r.canvas); } if (my !== rid) return; rep = first;
       var html = '', S = ppm * zoom / 8;   /* بكسل شاشة لكلّ نقطة طباعة */
       if (mode === 'one') { html = '<div style="padding:16px;text-align:center"><div class="nt">معاينة بالحجم الحقيقي ×' + zoom.toFixed(2) + ' (' + cur.w + '×' + cur.h + 'مم)</div></div>'; }
       else if (mode === 'set') html = '<div style="padding:16px"><div class="nt">مجموعة ٣ ملصقات (بيانات مختلفة) — الفواصل = حدود القصّ</div></div>';
@@ -190,7 +190,7 @@
       var d = (pr.dpi || 203) / 25.4, r = await T.renderTemplate(cur, sample, { dpm: d });
       if (r.errors.length) { msg = '❌ لا يمكن الطباعة: ' + r.errors[0]; topBar(); return; }
       msg = '⏳ جاري إرسال العيّنة…'; topBar();
-      var res = await PE.printCanvas(r.canvas, { op: 'template-sample', kind: 'template', labelW: cur.w, labelH: cur.h, printerId: pr.id, mediaId: me.id, settings: { dens: st.dens || undefined, speed: st.speed || undefined } });
+      var ps = T.printSize(cur, me), res = await PE.printCanvas(T.toPrint(r.canvas, cur, d, me), { op: 'template-sample', kind: 'template', labelW: ps.w, labelH: ps.h, printerId: pr.id, mediaId: me.id, settings: { dens: st.dens || undefined, speed: st.speed || undefined } });
       if (res.ok) { cur.lastOk = { printerId: pr.id, mediaId: me.id, at: new Date().toISOString(), dens: st.dens, speed: st.speed }; if (T.get(cur.id) && !T.get(cur.id).sys) { var s0 = T.get(cur.id); s0.lastOk = cur.lastOk; } dirty = true; msg = '✔ أُرسلت العيّنة — قارن المطبوع بالشاشة، ثم احفظ (تُحفظ آخر إعدادات ناجحة)'; }
       else msg = '❌ ' + (res.error || (res.errors || []).join(' · ') || (res.duplicate ? 'مكرّر' : 'فشل')); changed();
     }
@@ -205,7 +205,7 @@
     });
     root.tabIndex = 0; root.style.outline = 'none';
     var onHide = function () { if (dirty) T.saveDraft(cur); }; global.addEventListener('pagehide', onHide); global.addEventListener('beforeunload', onHide);   /* لا يضيع التصميم عند الإغلاق/الانقطاع */
-    if (!PE) { var s = doc.createElement('script'); s.src = 'gmt-print.js?v=20261215b337'; s.onload = function () { PE = global.GMTPrint; draw(); }; doc.head.appendChild(s); }
+    if (!PE) { var s = doc.createElement('script'); s.src = 'gmt-print.js?v=20261215b339'; s.onload = function () { PE = global.GMTPrint; draw(); }; doc.head.appendChild(s); }
     draw(); return root;
   }
   T.openDesigner = openDesigner;
