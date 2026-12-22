@@ -9,7 +9,7 @@
 <script>window.GMT_INTERNAL = 1;</script>
 <script src="gmt-config.js?v=20261209b106"></script>
 <script src="gmt-core.js?v=20261214a122"></script>
-<script src="gmt-suggest.js?v=20261212a94"></script>
+<script src="gmt-suggest.js?v=20261222b1"></script>
 <script src="gmt-scan.js?v=20261212a91" defer></script>
 <script src="gmt-lens.js?v=20261212a91" defer></script>
 <script src="gmt-compat-kb.js?v=20261208a79"></script>
@@ -84,7 +84,7 @@ body{padding-bottom:64px}
       if (!q) return true;
       /* (٨ ت) البحث المشترك: كل كلمة بأيّ ترتيب + الماركة والمجموعة والتصنيف + «جودوكس»/«100 وات» */
       if (window.GMTSuggest && GMTSuggest.hitsProduct) return GMTSuggest.hitsProduct($('q').value, p);
-      return nz([p.name, p.short, p.barcode, p.alt_names, p.brand, p.search_terms, p.group_name, p.category].join(' ')).indexOf(q) >= 0;
+      return nz([p.name, p.short, p.barcode, p.alt_names, p.brand, p.search_terms, p.group_name, p.category, p.maker_barcode].join(' ')).indexOf(q) >= 0;
     });
   }
   function paint() {
@@ -159,8 +159,8 @@ body{padding-bottom:64px}
      (الصفحات الخمس الأحدث بناءً)، فلا زرّ تحديث ولا رجوع ولا جرس — وقرارك ت٥: «زرّ التحديث في كل شاشة». -->
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261206a51" defer></script>
-<script src="gmt-pwa.js?v=20261215b331"></script>
-<script src="gmt-whatsnew.js?v=20261215b331"></script>
+<script src="gmt-pwa.js?v=20261215b333"></script>
+<script src="gmt-whatsnew.js?v=20261215b333"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

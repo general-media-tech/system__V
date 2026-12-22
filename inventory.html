@@ -2314,7 +2314,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-reconcile.js?v=20261212a97" defer></script>
   <script src="gmt-balance.js?v=20261207a78" defer></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
-  <script src="gmt-suggest.js?v=20261212a94"></script>
+  <script src="gmt-suggest.js?v=20261222b1"></script>
   <script src="gmt-buyfrom.js?v=20261212a94" defer></script><!-- (INV-F33 · A1735) من وين اشتريناه -->
   <script src="gmt-match.js?v=20261122y"></script>
   <script src="gmt-compat-kb.js?v=20261208a79"></script>
@@ -5715,6 +5715,7 @@ function normalizeProduct(p) {
     brand: p.brand || '',
     alt_names: p.alt_names || '',
     search_terms: p.search_terms || '',
+    maker_barcode: p.maker_barcode || '',      /* (INV-F40a) كان المُطبِّع يُسقطه */
     /* (25 ت1 · TASK-0162) المواصفات والتوافق (SQL ٢١) — كان المُطبِّع يُسقطها فلا تظهر في «تفاصيل المنتج» ولا يحملها الجسر بعد إعادة التحميل */
     specs: p.specs || null,
     compat: p.compat || '',
@@ -5879,7 +5880,8 @@ function applyFilters() {
       (p.group_name || '').toLowerCase().includes(q) ||
       (p.alt_names || '').toLowerCase().includes(q) ||      /* (ر) الأسماء البديلة */
       (p.brand || '').toLowerCase().includes(q) ||
-      (p.search_terms || '').toLowerCase().includes(q)
+      (p.search_terms || '').toLowerCase().includes(q) ||
+      (p.maker_barcode || '').toLowerCase().includes(q)      /* (INV-F40a) */
     );
   }
 
@@ -17289,13 +17291,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b331"></script>
+<script src="gmt-pwa.js?v=20261215b333"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b331"></script>
+<script src="gmt-whatsnew.js?v=20261215b333"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

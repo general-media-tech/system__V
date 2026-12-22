@@ -560,7 +560,7 @@
   const _HAY = (typeof WeakMap !== 'undefined') ? new WeakMap() : null;
   function productText(p) {
       p = p || {};
-      return [p.name, p.short, p.barcode, p.group_name, p.category, p.brand, p.alt_names, p.search_terms, p.short_name]
+      return [p.name, p.short, p.barcode, p.group_name, p.category, p.brand, p.alt_names, p.search_terms, p.short_name, p.maker_barcode]   /* (INV-F40a) باركود الشركة المصنِّعة */
           .filter(Boolean).join(' ');
   }
   /* (TASK-0185 · المالك seq 118 «أكتب هود عدسة 50 STM 1.8 فهو لحاله يعطيني اسم الغطاء أو الهود … مسجّل في دليل التوافقيات، نفس الشيء البطاريات
