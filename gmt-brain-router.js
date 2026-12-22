@@ -41,7 +41,12 @@
   function kindOf(w) { for (var i = 0; i < KINDS.length; i++) { var re = KINDS[i][1]; if (anyForm(w, function (x) { return re.test(x); })) return KINDS[i][0]; } return null; }
   function branchOf(w) { return anyForm(w, function (x) { return BRANCHES.indexOf(x) >= 0; }).replace(/^رئيسيه$/, 'رئيسي'); }
   /* «نيو» ⇐ neo: القاموس واحد بـgmt-brain-sources.js */
-  function aliasOf(w) { var A = (global.GMTBrainSources && GMTBrainSources.ALIAS) || {}, f = anyForm(w, function (x) { return typeof A[x] === 'string'; }); return f ? A[f] : ''; }
+  var ALN = null, ALN_OF = null;
+  function aliasOf(w) {
+    var A = (global.GMTBrainSources && GMTBrainSources.ALIAS) || {};
+    if (ALN_OF !== A) { ALN = {}; ALN_OF = A; Object.keys(A).forEach(function (k) { if (typeof A[k] === 'string') ALN[nrm(k)] = A[k]; }); }
+    var f = anyForm(w, function (x) { return typeof ALN[x] === 'string'; }); return f ? ALN[f] : '';
+  }
   function clean(w) { return String(w || '').replace(/[^a-z0-9.\-\u0600-\u06ff]/gi, '').slice(0, 30); }
   function strong(w) { return /[a-z0-9]/i.test(w); }   /* كلمة موديل: لاتيني أو رقم */
   function blank() { return { intent: 'unknown', product: null, terms: [], raw: [], kind: null, status: null, branch: null, supplier: null, customer: null, orderNo: null, budget: null, count: false, followUp: false, confidence: 0.2, by: 'rules' }; }
