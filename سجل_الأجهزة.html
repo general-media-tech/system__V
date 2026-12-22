@@ -35,7 +35,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.top h1{margin:0;font-size:20px;flex:1}
 .btn{border:1.5px solid var(--ln);background:#fff;border-radius:11px;padding:8px 13px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;color:inherit;text-decoration:none}
 .btn.k{background:#0f1219;color:#fff;border-color:#0f1219}
-.sb{display:flex;gap:8px;margin:6px 0 12px}.sb input{flex:1;padding:10px 12px;border:1.5px solid var(--ln);border-radius:12px;font:inherit;font-size:15px;direction:ltr}
+.sb{display:flex;gap:8px;margin:6px 0 12px}.sb input{flex:1;min-width:0;padding:10px 12px;border:1.5px solid var(--ln);border-radius:12px;font:inherit;font-size:15px;direction:ltr}
 .card{background:#fff;border:1px solid var(--ln);border-radius:18px;padding:12px 14px;box-shadow:0 10px 30px rgba(15,18,25,.05);margin-bottom:12px;border-inline-start:5px solid #94a3b8}
 .card.g{border-inline-start-color:#16a34a}.card.r{border-inline-start-color:#dc2626}.card.o{border-inline-start-color:#f59e0b}
 .hd{font-weight:900;font-size:15.5px;margin-bottom:4px}.kv{font-size:13px;line-height:1.9}.kv b{font-weight:900}
@@ -82,7 +82,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   var ST = { sold: ['مبيع', 'g'], in_stock: ['بالمخزون', 'o'], returned: ['مرتجع', 'o'], warranty: ['بالكفالة/الصيانة', 'o'], void: ['ملغى', 'r'] };
   /* (INV-F41a) الموظّف: أعمدة بلا كلفة الشراء — ما بتنطلب من القاعدة أصلاً */
   var SCOLS = 'id,code,kind,product_id,product_name,status,branch_key,purchase_ref,sale_invoice_id,sale_inv_number,customer_name,customer_phone,sold_at,history,missing,notes,void_reason,created_at';
-  var GS = window.GMTSerialStock, seq = 0;
+  var GS = window.GMTSerialStock, seq = 0, BR = {}, brP = null;   /* أسماء الفروع بدل مفاتيحها */
+  function brNames() { return brP || (brP = get(GMT_DB.MAIN, 'inv_columns?select=key_name,display_name').then(function (r) { r.forEach(function (c) { BR[c.key_name] = c.display_name || c.key_name; }); }).catch(function () { brP = null; })); }
   async function search(raw) {
     raw = String(raw || '').trim(); if (!raw) return; tab('find'); var my = ++seq, devs = [], prods = [];
     var p = GMTSerial.parse(raw), codes = p.candidates.map(function (c) { return c.code; });
@@ -90,7 +91,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     var M = GMT_DB.MAIN, W = GMT_DB.WARRANTY;
     var invQ = String(($('inv') && $('inv').value) || '').trim().replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x660); }).toUpperCase(); /* (WAR-D01g) */
     $('out').innerHTML = '<div class="em">جارٍ البحث…</div>';
-    var html = '';
+    var html = ''; await brNames();
     for (var i = 0; i < codes.length; i++) {
       var code = codes[i], like = encodeURIComponent('*' + code + '*');
       var res = await Promise.all([
@@ -133,7 +134,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
           '📦 <b>' + esc(s.product_name || '—') + '</b>' + (s.product_id ? ' <a href="inventory.html?pid=' + encodeURIComponent(s.product_id) + '&view=mov" target="_blank" rel="noopener">📜</a>' : '') + '<br>' +
           (s.sale_inv_number ? '🧾 فاتورة البيع: <b dir="ltr">' + esc(s.sale_inv_number) + '</b> · ' + dt(s.sold_at) + '<br>' : '') +
           (s.customer_name || s.customer_phone ? '👤 ' + esc(s.customer_name || '') + ' <span dir="ltr">' + esc(s.customer_phone || '') + '</span><br>' : '') +
-          (s.branch_key ? '🏪 ' + esc(s.branch_key) + '<br>' : '') + (s.purchase_ref ? '🛒 شراء: ' + esc(s.purchase_ref) + '<br>' : '') +
+          (s.branch_key ? '🏪 ' + esc(BR[s.branch_key] || s.branch_key) + '<br>' : '') + (s.purchase_ref ? '🛒 شراء: ' + esc(s.purchase_ref) + '<br>' : '') +
           (s.status === 'void' && s.void_reason ? '🚫 سبب الإلغاء: ' + esc(s.void_reason) + '<br>' : '') +
           '</div><div data-dev-x="' + esc(s.id) + '"></div>' + ((s.history || []).length ? '<div class="tl">' + s.history.map(function (h) { return '<div>' + dt(h.at) + ' · ' + esc({ sold: 'بِيع', in_stock: 'دخل المخزون', returned: 'أُرجع', transfer: 'نُقل', warranty: '🛡️ كفالة', purchase_received: '📦 وصل من الشراء', purchase_linked: '🧾 انربط بفاتورة شرائه', registered: '🔢 تسجّل رقمه', missing: '🧩 النواقص', cost: '💰 بيانات الشراء', void: '🚫 انلغى الرقم' }[h.ev] || h.ev) + (h.ref ? ' · ' + esc(h.ref) : '') + (h.by ? ' · ' + esc(h.by) : '') + '</div>'; }).join('') + '</div>' : '') + '</div>';
       });
