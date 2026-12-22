@@ -21,7 +21,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ')
 (async () => {
   await new Promise(res => srv.listen(0, '127.0.0.1', res)); const B = 'http://127.0.0.1:' + srv.address().port + '/';
   await H.seed();
-  const br = await chromium.launch();
+  const br = await chromium.launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1'] });   /* لا إنترنت ببيئة الاختبار ⇒ الخارجي يفشل فوراً بدل ما يعلق */
   for (const [page, init] of [['home.html', H.ADMIN_INIT], ['store.html', H.ADMIN_INIT], ['pos.html', H.STAFF_INIT], ['inventory.html', H.ADMIN_INIT]]) {
     VER = 'A';
     const ctx = await br.newContext({ viewport: { width: W, height: HH }, isMobile: W < 700, hasTouch: W < 700 });
@@ -46,10 +46,14 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ')
     }
     /* (seq A1768/A1769) «تحديث الآن» ⇐ شاشة لوجو + دائرة بس (مو سلايدات الانترو) · وضغطة وحدة: بعد الرجوع ما في شريط تاني */
     if (page === 'inventory.html' && st.bar) {
+      await pg.evaluate(() => { window.__oldPage = 1; });
       await pg.click('#gmt-pwa-go'); await pg.waitForTimeout(150);
       const ov = await pg.evaluate(() => { const o = document.getElementById('gmt-upd-ov'); return o ? { logo: !!o.querySelector('img[src*="logo"]'), spin: !!o.querySelector("#gmt-upd-bar") && /\d+%/.test(o.textContent), txt: o.textContent.trim(), intro: !!document.querySelector('#gmt-intro,.gmt-intro') } : null; }).catch(() => null);
       ok(!ov || (ov.logo && ov.spin && /جاري (التحديث|البحث عن تحديثات|تحميل التحديث|تثبيت التحديث|تجهيز)/.test(ov.txt) && !ov.intro), 'تحديث الآن: شاشة لوجو + شريط تقدّم ونسبة «جاري …» بمراحل الفيديو (A1849) بلا سلايدات — ' + JSON.stringify(ov));
-      await pg.waitForLoadState('load').catch(() => {}); await pg.waitForTimeout(7000);
+      /* التحديث بيعرض الإنترو (٥٫٤ث) قبل إعادة التحميل ⇒ منستنّى الصفحة الجديدة فعلاً (العلامة راحت) وبعدها منفحص — وقت ثابت كان يلقط الشريط القديم */
+      let fresh = false; for (let k = 0; k < 40 && !fresh; k++) { await pg.waitForTimeout(700); fresh = await pg.evaluate(() => !window.__oldPage && document.readyState === 'complete').catch(() => false); }
+      const why = fresh ? '' : await pg.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(), o = document.getElementById('gmt-upd-ov'); return JSON.stringify({ log: localStorage.getItem('gmt_upd_log'), ov: o && o.innerText.slice(0, 160), w: r && [r.installing && r.installing.state, r.waiting && r.waiting.state, r.active && r.active.state], old: window.__oldPage, rs: document.readyState, vid: [...document.querySelectorAll('video')].map(v => [v.currentTime, v.ended, v.paused, v.readyState]) }); }).catch(e => String(e).slice(0, 120));
+      ok(fresh, 'تحديث الآن: الصفحة انعاد تحميلها فعلاً ' + why); await pg.waitForTimeout(6000);
       const again = await pg.evaluate(() => !!document.getElementById('gmt-pwa-bar'));
       ok(!again, 'ضغطة وحدة: بعد التحديث ما بيرجع يطلب «تحديث الآن» مرّة تانية');
     }
@@ -67,8 +71,9 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ')
   VER = 'B';
   await pg.goto(B + 'inventory.html'); await pg.waitForTimeout(1200); await pg.goto(B + 'home.html'); await pg.waitForTimeout(1800);
   ok((await mk()) === 'B', 'بعد النشر بثوانٍ: الرئيسية تُفتح بالنسخة الجديدة B لا القديمة من كاش المتصفّح (max-age=600)');
-  VER = 'C'; await pg.goto(B + 'home.html'); await pg.waitForTimeout(1500);
-  ok((await mk()) === 'C', 'نشرٌ ثانٍ: النسخة C فوراً');
+  /* تبويب جديد: Playwright بيعلّق التنقّل من صفحة نسختها الجديدة «ناطرة» (مو بكروم الحقيقي — انظر t_pwa_stuck) */
+  VER = 'C'; await pg.close(); const pgC = await ctx.newPage(); await pgC.goto(B + 'home.html', { waitUntil: 'domcontentloaded' }); await pgC.waitForTimeout(1500);
+  ok((await pgC.evaluate(() => (document.documentElement.outerHTML.match(/MARK(\w)/) || [])[1])) === 'C', 'نشرٌ ثانٍ: النسخة C فوراً');
   await ctx.close();
   // ③ (seq 336/340 «ما عم يوصل على تطبيق الكمبيوتر») حتى لو لم يُطلق المتصفّح أحداث عامل الخدمة إطلاقاً: فحص رقم الإصدار وحده يُظهر الشريط
   VER = 'D';
