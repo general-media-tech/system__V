@@ -191,11 +191,18 @@ var _gmtM_SH_D04i_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-s
     }
     async function unlinkBasis(id) {
       var b = BASIS.find(function (y) { return String(y.id) === String(id); }); if (!b) return;
-      if (!(await GMTAsk.confirm('تفكّ ربط «' + (b.product_name || '') + '» عن «' + b.supplier_name + '»؟ (بيضلّ بالسجلّ ملغى)'))) return;
+      var U = g.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null;   /* (SH-F08) فوراً + تراجع: السطر بيضلّ بالقاعدة ملغى، والتراجع بيلغي الإلغاء */
+      if (!U && !(await GMTAsk.confirm('تفكّ ربط «' + (b.product_name || '') + '» عن «' + b.supplier_name + '»؟ (بيضلّ بالسجلّ ملغى)'))) return;
       await req('PATCH', 'gmt_product_basis?id=eq.' + encodeURIComponent(b.id), { voided: true, voided_by: who() || null, voided_at: new Date().toISOString() }, 'return=minimal');
       b.voided = true; BASIS = BASIS.filter(function (y) { return !y.voided; });
       try { g.GMTAudit && GMTAudit.log({ action: 'product_basis_void', entity: 'gmt_product_basis', entityId: b.id, entityName: b.product_name, oldValue: b.supplier_name }); } catch (_) {}
       list();
+      if (U) U.offer('suppliers', { label: 'فُكّ ربط «' + (b.product_name || '') + '» عن «' + b.supplier_name + '»', undo: async function () {
+        await req('PATCH', 'gmt_product_basis?id=eq.' + encodeURIComponent(b.id), { voided: false, voided_by: null, voided_at: null }, 'return=minimal');
+        b.voided = false; if (BASIS.indexOf(b) < 0) BASIS.unshift(b);
+        try { g.GMTAudit && GMTAudit.log({ action: 'product_basis_add', entity: 'gmt_product_basis', entityId: b.id, entityName: b.product_name, oldValue: 'ملغى', newValue: b.supplier_name + ' (تراجع)' }); } catch (_) {}
+        list();
+      } });
     }
     var showNB = false, showPY = false, openPY = '';
     /* (seq B1237 · خطّة PUR-B3) حساب جهات التكاليف: شحن الصين⇐سوريا بيندفع لكيو كارجو مو للمورّد ⇐ لكلّ جهة: المجموع · المدفوع · الباقي · سطورها */
@@ -281,10 +288,9 @@ var _gmtM_SH_D04i_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-s
           : '<div style="color:#64748b">ما في فواتير.</div>') + '</div>';
     }
     function printSt(x) {
-      var st = statement(x, payOf), ww = window.open('', '_blank'); if (!ww) return;
-      ww.document.write('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>كشف حساب ' + esc(x.name) + '</title><style>body{font-family:Tahoma,sans-serif;padding:20px}table{width:100%;border-collapse:collapse;font-size:12px}td,th{border:1px solid #ddd;padding:5px}</style></head><body><h2>كشف حساب المورّد: ' + esc(x.name) + '</h2><p>' + new Date().toLocaleDateString('ar-SY') + ' · اشترينا ' + x.value.toFixed(2) + '$ · دفعنا ' + x.paid.toFixed(2) + '$ · الباقي علينا ' + st.balance.toFixed(2) + '$ · (الأحدث فوق)</p><table><tr><th>التاريخ</th><th>البيان</th><th>المرجع</th><th>فاتورة</th><th>دفعنا</th><th>الباقي بعدها</th></tr>' +
-        st.newest.map(function (r) { return '<tr><td>' + esc(r.at) + '</td><td>' + esc(r.text) + '</td><td dir="ltr">' + esc(r.ref) + '</td><td>' + (r.debit ? r.debit.toFixed(2) : '') + '</td><td>' + (r.credit ? r.credit.toFixed(2) : '') + '</td><td><b>' + r.balance.toFixed(2) + '</b></td></tr>'; }).join('') + '</table><script>print()<\/script></body></html>');
-      ww.document.close();
+      var st = statement(x, payOf);
+      window.GMTPrintOpen('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>كشف حساب ' + esc(x.name) + '</title><style>body{font-family:Tahoma,sans-serif;padding:20px}table{width:100%;border-collapse:collapse;font-size:12px}td,th{border:1px solid #ddd;padding:5px}</style></head><body><h2>كشف حساب المورّد: ' + esc(x.name) + '</h2><p>' + new Date().toLocaleDateString('ar-SY') + ' · اشترينا ' + x.value.toFixed(2) + '$ · دفعنا ' + x.paid.toFixed(2) + '$ · الباقي علينا ' + st.balance.toFixed(2) + '$ · (الأحدث فوق)</p><table><tr><th>التاريخ</th><th>البيان</th><th>المرجع</th><th>فاتورة</th><th>دفعنا</th><th>الباقي بعدها</th></tr>' +
+        st.newest.map(function (r) { return '<tr><td>' + esc(r.at) + '</td><td>' + esc(r.text) + '</td><td dir="ltr">' + esc(r.ref) + '</td><td>' + (r.debit ? r.debit.toFixed(2) : '') + '</td><td>' + (r.credit ? r.credit.toFixed(2) : '') + '</td><td><b>' + r.balance.toFixed(2) + '</b></td></tr>'; }).join('') + '</table></body></html>');   /* (PRT-D01d) */
     }
     async function refresh(keyWant) { await load(); var G = groups(ships(), SUPS, payOf), x = G.find(function (y) { return y.key === keyWant; }); if (x) profile(x); else list(); if (o.onChange) o.onChange(); }
     w.addEventListener('input', function (e) { var t = e.target.closest('[data-sp-q]'); if (t) { q = t.value; list._focus = true; list(); list._focus = false; } });

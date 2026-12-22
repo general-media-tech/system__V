@@ -20,6 +20,7 @@
       '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:14px">🔢 أرقام القطع — ' + esc(o.name || '') + '</b><button type="button" data-se-x aria-label="إغلاق" style="width:32px;height:32px;border-radius:50%;background:#f1f5f9;font-size:16px">✕</button></div>' +
       '<div style="font-size:11px;color:#64748b;font-weight:700;margin:4px 0 8px">امسح رقم كلّ قطعة أو اكتبه أو الصق عدّة أسطر — ' + (need === 'imei' ? 'IMEI (١٥ خانة)' : need === 'serial' ? 'رقم تسلسلي' : 'IMEI أو رقم تسلسلي') + '</div>' +
       '<div style="display:flex;gap:6px"><input data-se-in dir="ltr" autocomplete="off" inputmode="text" placeholder="امسح أو اكتب ثمّ Enter" style="flex:1;padding:9px 10px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:14px"><button type="button" data-se-cam style="border:1.5px solid #cbd5e1;border-radius:10px;padding:0 12px;font-size:16px" title="كاميرا">📷</button></div>' +
+      '<button type="button" data-se-photo style="display:block;width:100%;margin-top:6px;border:1.5px solid #e2e8f0;border-radius:10px;padding:9px;background:#f8fafc;font-size:13px;font-weight:800;font-family:inherit">📸 ما انقرا الباركود؟ صوّر الرقم</button>' +
       '<div data-se-msg style="min-height:20px;font-size:12px;font-weight:800;margin:6px 0"></div><div data-se-list></div>' +
       '<button type="button" data-se-ok style="width:100%;margin-top:8px;background:#D5001C;color:#fff;border-radius:12px;padding:11px;font-size:13px;font-weight:900">💾 حفظ الأرقام</button></div>';
     var $ = function (q) { return w.querySelector(q); };
@@ -54,6 +55,7 @@
       if (e.target === w || e.target.closest('[data-se-x]')) return close();
       var d = e.target.closest('[data-se-del]'); if (d) { list.splice(Number(d.dataset.seDel), 1); paint(); return; }
       if (e.target.closest('[data-se-cam]')) { if (g.GMTScan && g.GMTScan.camera) g.GMTScan.camera(function (code) { take(code, true); }, { continuous: true, title: 'امسح أرقام القطع' }); else msg('الكاميرا غير متاحة هون — استعمل الماسح أو اكتب', '#64748b'); return; }
+      if (e.target.closest('[data-se-photo]')) { if (g.GMTScan && g.GMTScan.serialPhoto) g.GMTScan.serialPhoto(function (code) { take(code, true); }, { need: need }); else msg('قراءة الصورة غير متاحة هون — اكتب الرقم', '#64748b'); return; }   /* (seq 2296) */
       if (e.target.closest('[data-se-ok]')) { try { await o.onSave(list.map(function (x) { return { code: x.code, kind: x.kind }; })); close(); } catch (err) { msg('⛔ ' + (err && err.message || err)); } }
     });
     doc.body.appendChild(w); paint(); setTimeout(function () { try { inp.focus(); } catch (_) {} }, 50);

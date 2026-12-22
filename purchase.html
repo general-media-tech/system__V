@@ -218,22 +218,23 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-sync.js?v=20261205a48"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
   <script src="gmt-apierr.js?v=20261214a122"></script>
-  <script src="gmt-ledger.js?v=20261213a114"></script>
-  <script src="gmt-modal.js?v=20261217b212"></script> <!-- (SH-D04f/g/h) -->
+  <script src="gmt-ledger.js?v=20261215b342"></script>
+  <script src="gmt-modal.js?v=20261222b351"></script> <!-- (SH-D04f/g/h) -->
   <script src="gmt-poitem.js?v=20261212a99"></script><!-- (TASK-B0555 · A988) بند الفاتورة ⇐ ملفّ المنتج -->
-  <script src="gmt-scan.js?v=20261212a91" defer></script>
+  <script src="gmt-scan.js?v=20261215b355" defer></script>
   <script src="gmt-scanrecv.js?v=20261125b22"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
   <script src="gmt-back.js?v=20261202b59"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
-  <script src="gmt-suppliers.js?v=20261202b54"></script><!-- (TASK-B0548 · A1004 P3) الموردون -->
+  <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
+  <script src="gmt-suppliers.js?v=20261215b337"></script><!-- (TASK-B0548 · A1004 P3) الموردون -->
   <script src="gmt-poreports.js?v=20261130a22"></script><!-- (TASK-B0558 · A1004 P6) تقارير المشتريات -->
   <script src="gmt-pcenter.js?v=20261212a97b"></script><!-- (B1542–B1543) 🧭 وين صارت + مرحلة وحدة لكلّ الفواتير والشحنات -->
   <script src="gmt-poship.js?v=20261212a97b"></script><!-- (TASK-B0559 · A1004 P6) شحنات المشتريات N↔N -->
   <script src="gmt-euparse.js?v=20261208b99"></script><!-- قراءة رسالة الشراء (B1490) -->
   <script src="gmt-eurusd.js?v=20261221a1"></script><!-- (PUR-F39) سعر الدولار مقابل اليورو — يدوي -->
   <script src="gmt-euparcels.js?v=20261215b323"></script><!-- شحناتي بأوروبا -->
-  <script src="gmt-spare-boxes.js?v=20261215b323" defer></script><!-- مخزون الكراتين الاحتياطي (أدمن) -->
+  <script src="gmt-spare-boxes.js?v=20261215b358" defer></script><!-- مخزون الكراتين الاحتياطي (أدمن) -->
   <script src="gmt-serial.js?v=20261125b16" defer></script>
-  <script src="gmt-serial-entry.js?v=20261215b323" defer></script><!-- إدخال أرقام الأجهزة بسطر الشراء (INV-F39a/b) -->
+  <script src="gmt-serial-entry.js?v=20261215b355" defer></script><!-- إدخال أرقام الأجهزة بسطر الشراء (INV-F39a/b) -->
   <script src="gmt-serial-receive.js?v=20261215b323"></script><!-- تسجيل أرقام الأجهزة بالاستلام (INV-F39d) -->
   <script src="gmt-undo.js?v=20261220a2"></script>
   <script src="gmt-poextra.js?v=20261212a85"></script><!-- (PUR-R14 · B1676/B1680) ➕ استلمت زيادة بالفاتورة -->
@@ -246,10 +247,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-sound.js?v=20261221a1" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-longpress.js?v=20261004" defer></script>
-  <script src="gmt-ask.js?v=20261220a2" defer></script>
+  <script src="gmt-ask.js?v=20261215b342" defer></script>
   <script src="gmt-stock.js?v=20261212a102" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261206a51" defer></script>
+  <script src="gmt-notify.js?v=20261215b362" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261209b105"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
@@ -4142,12 +4143,13 @@ function buildInv(data){
       actEl+=`<button type="button" data-miss-open="${idx}" class="no-print" title="النواقص المسجَّلة لهالبند (كرتونة · جلدة · مراوح · شاحن…) — بتظهر بتقرير التجهيز" style="border:0;background:${_mn?'#fff7ed':'#f8fafc'};color:${_mn?'#9a3412':'#475569'};border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:900;cursor:pointer">🧩 نواقص${_mn?' ('+_mn+')':''}</button>`; }
       if(_pid&&!item.isNew&&!(item._raw&&item._raw.asset)) actEl+=`<a data-inv-prod data-gwn-off href="inventory.html?pid=${encodeURIComponent(String(_pid))}&view=mov" target="_blank" rel="noopener" class="no-print" title="سجلّ المنتج: الحركة والفواتير" style="background:#f1f5f9;color:#334155;border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:800;text-decoration:none">📜 السجلّ</a>`; }
     /* (PUR-F24 · seq B1493 «او ممكن انت تعطيني ايضا فاتوره فيها صف لليورو · ولسعر الشراء الاصلي انا بحتفظ بسعر شراء الاصلي») سطر اليورو تحت كلّ قطعة أوروبية: الواصل € · سعر البائع الأصلي · سعر الصرف — بيطبع */
+    /* (22 ك١) لازم يضلّ **برّا** خانة الاسم القابلة للتعديل: كان جوّاها ⇐ قراءة الاسم عند الحفظ أخدت سطر الكلفة معه، وانكتبت كلفة الشراء باسم المنتج وبالمتجر */
     const eurLine=it=>{const e=it&&it._raw&&it._raw.eur; if(!e||e.total==null) return ''; const n=x=>Number(x||0).toFixed(2); const parts=[]; if(Number(e.price)>0&&Number(e.price)!==Number(e.total)) parts.push('سعر البائع '+n(e.price)+'€'); if(Number(e.protection)>0) parts.push('حماية '+n(e.protection)); if(Number(e.eu_shipping)>0) parts.push('شحن '+n(e.eu_shipping)); if(Math.abs(Number(e.discount))>0) parts.push('خصم '+n(Math.abs(e.discount))); return `<div data-inv-eur style="font-size:10px;font-weight:800;color:#1e3a8a;margin-top:2px;">💶 ${n(e.total)}€${parts.length?' ('+eh(parts.join(' · '))+')':''}${e.rate?' × '+eh(String(e.rate)):''}${e.from_combo?' · من كومبو «'+eh(e.from_combo)+'» '+eh(String(e.pct||''))+'%':''}</div>`;};
     const fmt=v=>v&&Number(v)>0?Number(v).toFixed(2):'';let _cellN=0;
     /* (seq B1094) «سعر التكلفة الحقيقي» = الشراء بعد التكاليف — للعرض فقط (يُحسب من _costedOf بـ_applyPriceView) · لا contenteditable ⇒ خارج قراءة الخلايا والتنقّل */
     const realCell=i=>`<td class="col-real" style="border:2px solid #222;text-align:center;padding:2px 2px;vertical-align:middle;background:#f0fdf4"><div data-real-u style="display:block;color:#065f46;font-size:11px;font-weight:900;min-width:44px;"></div><div data-real-t style="color:#065f46;font-size:10px;font-weight:700;margin-top:1px;border-top:1px solid #bbf7d0;min-height:13px;"></div></td>`;
     const dualCell=(cls,unitVal,qty)=>{const uid='dc_'+idx+'_'+(_cellN++);const tot=unitVal&&qty?(Number(unitVal)*qty).toFixed(2):'';return `<td class="${cls}" style="border:2px solid #222;text-align:center;padding:2px 2px;vertical-align:middle;"><div contenteditable="true" class="editable" data-uid="${uid}_u" oninput="var t=document.querySelector('[data-uid=${uid}_t]');if(t){var v=parseFloat(this.textContent)||0;t.textContent=v&&${qty}?(v*${qty}).toFixed(2):''}" style="display:block;color:#111;font-size:11px;font-weight:700;min-width:44px;">${unitVal||''}</div><div data-uid="${uid}_t" style="color:#D5001C;font-size:10px;font-weight:700;margin-top:1px;border-top:1px solid #ffd6da;min-height:13px;">${tot}</div></td>`;};
-    return `<tr><td style="border:2px solid #222;text-align:center;padding:3px 2px;font-size:11px;vertical-align:middle;">${idx+1}</td><td class="col-img" style="border:2px solid #222;text-align:center;padding:2px 1px;vertical-align:middle;">${imgEl}</td><td style="border:2px solid #222;padding:3px 5px;font-size:${fs};text-align:right;vertical-align:middle;"><div contenteditable="true" class="editable inv-name" style="display:block;text-align:right;min-width:60px;">${eh(item.name||'')}${eurLine(item)}</div>${actEl?'<div class="no-print" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px">'+actEl+'</div>':''}</td><td class="col-qty" style="border:2px solid #222;text-align:center;padding:3px 2px;font-size:12px;vertical-align:middle;"><div contenteditable="true" class="editable" style="display:block;min-width:24px;">${item.qty!=null&&item.qty!==''?item.qty:''}</div></td>${dualCell('col-purchase',fmt(item.unitPrice),item.qty)}${realCell(idx)}${dualCell('col-min',fmt(item.minPrice),item.qty)}${dualCell('col-whole',fmt(item.wholePrice),item.qty)}${dualCell('col-sale',fmt(item.salePrice),item.qty)}<td class="col-notes" style="border:2px solid #222;padding:3px 5px;font-size:11px;text-align:right;vertical-align:middle;"><div contenteditable="true" class="editable" style="display:block;min-width:50px;text-align:right;">${eh(item.notes||'')}</div></td><td style="border:2px solid #222;text-align:center;padding:2px;vertical-align:middle;width:26px;" class="no-print"><button onclick="deleteInvItem(${idx})" style="background:#fee2e2;border:1px solid #fca5a5;border-radius:5px;cursor:pointer;color:#dc2626;font-size:13px;padding:3px 6px;font-weight:900;" title="حذف المنتج من الفاتورة">🗑</button></td></tr>`;
+    return `<tr><td style="border:2px solid #222;text-align:center;padding:3px 2px;font-size:11px;vertical-align:middle;">${idx+1}</td><td class="col-img" style="border:2px solid #222;text-align:center;padding:2px 1px;vertical-align:middle;">${imgEl}</td><td style="border:2px solid #222;padding:3px 5px;font-size:${fs};text-align:right;vertical-align:middle;"><div contenteditable="true" class="editable inv-name" style="display:block;text-align:right;min-width:60px;">${eh(item.name||'')}</div>${eurLine(item)}${actEl?'<div class="no-print" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px">'+actEl+'</div>':''}</td><td class="col-qty" style="border:2px solid #222;text-align:center;padding:3px 2px;font-size:12px;vertical-align:middle;"><div contenteditable="true" class="editable" style="display:block;min-width:24px;">${item.qty!=null&&item.qty!==''?item.qty:''}</div></td>${dualCell('col-purchase',fmt(item.unitPrice),item.qty)}${realCell(idx)}${dualCell('col-min',fmt(item.minPrice),item.qty)}${dualCell('col-whole',fmt(item.wholePrice),item.qty)}${dualCell('col-sale',fmt(item.salePrice),item.qty)}<td class="col-notes" style="border:2px solid #222;padding:3px 5px;font-size:11px;text-align:right;vertical-align:middle;"><div contenteditable="true" class="editable" style="display:block;min-width:50px;text-align:right;">${eh(item.notes||'')}</div></td><td style="border:2px solid #222;text-align:center;padding:2px;vertical-align:middle;width:26px;" class="no-print"><button onclick="deleteInvItem(${idx})" style="background:#fee2e2;border:1px solid #fca5a5;border-radius:5px;cursor:pointer;color:#dc2626;font-size:13px;padding:3px 6px;font-weight:900;" title="حذف المنتج من الفاتورة">🗑</button></td></tr>`;
   }).join('');
   const reHide=()=>{hiddenCols.forEach(cls=>{document.querySelectorAll(`#invPage .${cls}`).forEach(el=>{el.style.display='none';});});};setTimeout(reHide,30);
   setTimeout(()=>{try{_applyPriceView();}catch(_){}},0);   /* (TASK-0338) سعر الشراء مع التكاليف افتراضياً */
@@ -6555,7 +6557,7 @@ async function saveInvCloud(){
       render();
       toast('✅ تم حفظ الفاتورة سحابياً','ok');
     }
-  }catch(e){ if(e&&(window.GMTApiErr ? GMTApiErr.say(e) : e.message)==='__handled__'){} else {toast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err');console.error('saveInvCloud:',e);} }
+  }catch(e){ if(e&&e.message==='__handled__'){/* (PUR-F49) السبب انعرض فوق — المقارنة كانت على نصّ GMTApiErr.say المترجَم فما بتطابق وبتطلع رسالة تانية فوق السبب */} else {toast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err');console.error('saveInvCloud:',e);} }
   if(btn){btn.disabled=false;btn.innerHTML='<i data-lucide="cloud-upload" style="width:14px;height:14px"></i> حفظ سحابي';lucide.createIcons();}
 }
 
@@ -7138,7 +7140,8 @@ function restartTour(){
   setTimeout(()=>{
     panel.style.display='block';
     showSlide(0);
-    setInterval(()=>{idx=(idx+1)%slides.length;showSlide(idx);},2500);
+    /* (PUR-F49) كان المؤقّت بيضلّ شغّال للأبد ورا الصفحة بعد ما يخلص التحميل ⇒ بيوقف أوّل ما تختفي شاشة التحميل */
+    const tm=setInterval(()=>{ if(!panel.getClientRects().length){clearInterval(tm);return;} idx=(idx+1)%slides.length;showSlide(idx);},2500);
   },800);
   function showSlide(i){
     const s=slides[i];
@@ -7784,15 +7787,15 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b334"></script>
+<script src="gmt-pwa.js?v=20261215b362"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b334"></script>
+<script src="gmt-whatsnew.js?v=20261215b362"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
-<script src="gmt-intro.js?v=20261222a1"></script>
+<script src="gmt-intro.js?v=20261215b348"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
      فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.
      وكشفه قياسُ التخطيط: زرّا 🧠 و🎓 متداخلان في سبع صفحات. -->

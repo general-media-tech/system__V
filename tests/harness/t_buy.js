@@ -1,7 +1,7 @@
 const H = require('./h.js');
 const fs = require('fs');
 const OUT = __dirname + '/';
-const XLSX = require('/home/user/system__V/lib/xlsx.full.min.js');
+const XLSX = require('../../lib/xlsx.full.min.js');
 const ok = (c, m) => console.log((c ? '✔ ' : '✘ ') + m);
 // صورة PNG صغيرة صالحة (مربع أحمر 40x40)
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC';

@@ -20,13 +20,21 @@ const store = () => H.call('/rest/v1/gmt_store?id=eq.1&select=*', undefined, 'GE
     await pg.waitForSelector('#gmt-pe [data-pe-unlink]', { timeout: 10000 }).catch(() => {});
     const t = await pg.evaluate(() => (document.querySelector('#gmt-pe .pe-linked') || {}).innerText || '');
     ok(/مربوط بـ «لوح اضائة 660 pro»/.test(t), 'صفحة المنتج: «🔗 مربوط بـ …» مع زرّ «🔓 فكّ الارتباط»: ' + t.replace(/\s+/g, ' '));
-    await pg.evaluate(() => { GMTAsk.confirm = async () => true; document.querySelector('#gmt-pe [data-pe-unlink]').click(); });
+    await pg.evaluate(() => { window.__asked = 0; GMTAsk.confirm = async () => { window.__asked++; return true; }; document.querySelector('#gmt-pe [data-pe-unlink]').click(); });
     await pg.waitForSelector('#gmt-pe [data-pe-link]', { timeout: 10000 }).catch(() => {});
     const a = await inv(A.id), s = await store(), sa = s.products.find(x => x.id === 's_a');
     ok(!a.store_url && sa.inv_id == null && !sa.barcode && sa.name === 'لوح اضائة 660 pro' && sa.price === 65 && sa.description === 'وصف المتجر' && a.name === 'Led 660 pro' && a.barcode === 'BCA660',
       '«🔓 فكّ الارتباط» ⇒ الجرد بلا رابط · المتجر بلا inv_id ولا الباركود المنقول · الاسم والسعر والوصف كما هي: ' + JSON.stringify({ su: a.store_url, inv_id: sa.inv_id, bc: sa.barcode }));
     const after = await pg.evaluate(() => ({ unl: !!document.querySelector('#gmt-pe [data-pe-link]'), msg: (document.querySelector('#gmt-pe [data-pe-msg]') || document.querySelector('#gmt-pe')).innerText.match(/فُكّ الارتباط[^\n]*/) }));
     ok(after.unl, 'بعد الفكّ: الصفحة تعرض «غير مربوط» مع «🔗 ربط · ➕ إنشاء»');
+    /* (SH-F08) بلا سؤال + «↶ تراجع» ظاهر وبينكبس فوق صفحة المنتج */
+    ok(await pg.evaluate(() => window.__asked) === 0, 'فكّ الربط بلا نافذة تأكيد');
+    const hit = await pg.evaluate(() => { const b = document.querySelector('[data-gmt-undo-bar] [data-u]'); if (!b) return 'لا شريط'; const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e === b; });
+    ok(hit === true, 'شريط «↶ تراجع» فوق النافذة وبينكبس: ' + hit);
+    await pg.click('[data-gmt-undo-bar] [data-u]'); await sleep(1500);
+    const a2 = await inv(A.id), sa2 = (await store()).products.find(x => x.id === 's_a');
+    ok(a2.store_url === 'https://x/store.html#product=s_a' && String(sa2.inv_id) === String(A.id) && sa2.barcode === 'BCA660' && sa2.price === 65, 'التراجع رجّع الربط متل ما كان: ' + JSON.stringify({ su: a2.store_url, bc: sa2.barcode }));
+    ok(await pg.evaluate(() => !!document.querySelector('#gmt-pe [data-pe-unlink]')), 'والصفحة رجعت تعرض «مربوط»');
     const real = errs.filter(e => !/status of (400|401|404|406|503)|Failed to load resource/.test(e));
     ok(!real.length, 'لا أخطاء JS (الجرد): ' + JSON.stringify(real.slice(0, 2)));
     await browser.close();
@@ -39,6 +47,15 @@ const store = () => H.call('/rest/v1/gmt_store?id=eq.1&select=*', undefined, 'GE
   await o.pg.evaluate(id => { GMTAsk.confirm = async () => true; return unlinkPair(id); }, B.id); await sleep(800);
   const b2 = await inv(B.id), s2 = await store(), sb = s2.products.find(x => x.id === 's_b');
   ok(!b2.store_url && !sb.barcode && sb.name === 'MM4028-RGBW', 'الجسر: «🔓 فكّ» ⇒ الجرد بلا رابط والمتجر بلا الباركود المنقول: ' + JSON.stringify({ su: b2.store_url, bc: sb.barcode }));
+  await o.pg.click('[data-gmt-undo-bar] [data-u]'); await sleep(1500);
+  const b3 = await inv(B.id), sb3 = (await store()).products.find(x => x.id === 's_b');
+  ok(b3.store_url === 'https://x/store.html#product=s_b' && sb3.barcode === 'BCB4028', 'الجسر: «↶ تراجع» رجّع الربط: ' + JSON.stringify({ su: b3.store_url, bc: sb3.barcode }));
+  /* انربط بشي تاني قبل التراجع ⇒ ما منكتب فوقه */
+  await o.pg.evaluate(id => unlinkPair(id), B.id); await sleep(800);
+  const st3 = await store(); await H.call('/rest/v1/gmt_store?id=eq.1', { products: st3.products.map(x => x.id === 's_b' ? { ...x, inv_id: 'other' } : x) }, 'PATCH');
+  await o.pg.click('[data-gmt-undo-bar] [data-u]'); await sleep(1200);
+  const b4 = await inv(B.id), sb4 = (await store()).products.find(x => x.id === 's_b');
+  ok(sb4.inv_id === 'other' && !b4.store_url, 'انربط بمنتج تاني بالأثناء ⇒ التراجع ما كتب فوقه');
   const real = o.errs.filter(e => !/status of (400|401|404|406|503)|Failed to load resource/.test(e));
   ok(!real.length, 'لا أخطاء JS (الجسر): ' + JSON.stringify(real.slice(0, 2)));
   await o.browser.close();

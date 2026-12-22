@@ -22,6 +22,8 @@
     ['gmt_po_payments', ''], ['gmt_fin_moves', ''], ['gmt_manual_debts', ''], ['gmt_debt_events', ''], ['gmt_assets', ''], ['gmt_fiscal_years', ''],
     ['gmt_suppliers', ''], ['import_log', ''], ['invoice_commissions', ''], ['gmt_shipments', '']
   ];
+  /* (ACC-D03) جداول بانتظار موافقة المالك: 404 = لسّا ما انعملت ⇐ بتنتخطّى بلا خطأ · ولمّا تنعمل بتنسخ لحالها */
+  var OPTIONAL = [['gmt_deposits', ''], ['gmt_deposit_events', '']];
   function isAdmin() { try { return !!(global.GMTRole && GMTRole.isAdmin()); } catch (_) { return false; } }
   function db() { var D = global.GMT_DB && global.GMT_DB.MAIN; return D && D.url && D.key ? D : null; }
   function idb() {
@@ -34,10 +36,11 @@
   }
   function tx(mode, fn) { return idb().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction(ST, mode); var s = t.objectStore(ST); var out = fn(s); t.oncomplete = function () { res(out && out.result !== undefined ? out.result : out); }; t.onerror = function () { rej(t.error); }; }); }); }
   function list() { return idb().then(function (d) { return new Promise(function (res) { var r = d.transaction(ST).objectStore(ST).getAll(); r.onsuccess = function () { res((r.result || []).sort(function (a, b) { return a.id < b.id ? 1 : -1; })); }; r.onerror = function () { res([]); }; }); }); }
-  async function fetchAll(D, t, q) {
+  async function fetchAll(D, t, q, optional) {
     var out = [], from = 0, step = 1000;
     for (;;) {
-      var r = await fetch(D.url + '/rest/v1/' + t + '?select=*' + q + '&limit=' + step + '&offset=' + from, { headers: { apikey: D.key, Authorization: 'Bearer ' + D.key } });
+      var r = await fetch(D.url + '/rest/v1/' + t + '?select=*' + q + '&limit=' + step + '&offset=' + from, { headers: { apikey: D.key, Authorization: 'Bearer ' + D.key }, gmtMaybeMissing: !!optional });
+      if (optional && r.status === 404) return null;
       if (!r.ok) throw new Error('HTTP ' + r.status);
       var rows = await r.json(); out = out.concat(rows);
       if (rows.length < step || out.length > 60000) break; from += step;
@@ -50,6 +53,10 @@
     for (var i = 0; i < TABLES.length; i++) {
       try { var rows = await fetchAll(D, TABLES[i][0], TABLES[i][1]); tables[TABLES[i][0]] = rows; counts[TABLES[i][0]] = rows.length; }
       catch (e) { errs.push(TABLES[i][0] + ': ' + (e && e.message)); }
+    }
+    for (var j = 0; j < OPTIONAL.length; j++) {
+      try { var ro = await fetchAll(D, OPTIONAL[j][0], OPTIONAL[j][1], true); if (ro === null) break; tables[OPTIONAL[j][0]] = ro; counts[OPTIONAL[j][0]] = ro.length; }
+      catch (e) { errs.push(OPTIONAL[j][0] + ': ' + (e && e.message)); }
     }
     var snap = { id: new Date().toISOString(), manual: !!manual, tables: tables, counts: counts, errors: errs, bytes: JSON.stringify(tables).length };
     await tx('readwrite', function (s) { return s.put(snap); });

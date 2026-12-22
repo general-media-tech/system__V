@@ -17,7 +17,7 @@ LIVE = 'claude/tender-tesla-1x135d'   # ⚠️ هذا الفرع هو اللي �
 PEER = 'claude/wonderful-noether-fxb1fi'
 GATES = ['syntax', 't_owner_patterns', 't_assets_versions', 't_tool_charter', 't_wn_try', 't_probe_marker']
 SW_MIN = 20000
-TRAILER = ('\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n'
+TRAILER = os.environ.get('GMT_TRAILER') or ('\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n'
            'Claude-Session: https://claude.ai/code/session_01XEjHNW9dqo1zWS8cEcUN7i')
 
 
@@ -46,6 +46,7 @@ def bump(text, old, new):
 
 def make_card(build, ver, vnum, title, body, pages, tag, who, why, at):
     esc = lambda x: str(x).replace('\\', '\\\\').replace("'", "\\'")
+    pages = [x.strip() for p in pages for x in str(p).replace(',', ' ').split() if x.strip()]   # (t_all_buttons) --pages a.html,b.html كانت تنكتب عنصراً واحداً ⇒ رابط مكسور بـ«شو الجديد»
     pg = ', '.join("'" + esc(p) + "'" for p in pages)
     b = '\\n'.join(esc(line) for line in str(body).replace('\\n', '\n').split('\n'))
     return ("    /* دفعة gmt-v%sb%d (%s) */\n" % (ver, build, esc(who)) +

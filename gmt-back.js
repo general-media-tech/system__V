@@ -30,9 +30,11 @@
   function gone(el) { var i = stack.indexOf(el); if (i < 0) return; stack.splice(i, 1); owed(); }
   function closeEl(el) {
     el.__gmtBackClosing = true;
-    try { if (typeof el._gmtClose === 'function') { el._gmtClose(); if (!alive(el)) return; } } catch (_) {}
+    try { if (typeof el._gmtClose === 'function') { el._gmtClose('back'); if (!alive(el)) return; } } catch (_) {}
     var x = el.querySelector(CLOSE); if (x) { try { x.click(); } catch (_) {} if (!alive(el)) return; }
     try { doc.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); } catch (_) {}
+    /* (SH-F21) GMTModal (data-gmt-modal="static") اللي ما إلها ✕ معروف: كانت تضلّ مفتوحة وخطوة التاريخ راحت ⇒ الرجوع التاني يطلّع من الصفحة. إغلاقها الرسمي بيرجّع التمرير كمان */
+    if (doc.body.contains(el) && el.__gmtM) { el.__gmtM.close('back'); return; }
     if (doc.body.contains(el) && !isStatic(el)) el.remove();
   }
   /* بمرحلة الالتقاط ⇒ قبل مستمعي الصفحة (طبقات الرئيسيّة · gmt-layers) — وإذا الحدث إلنا بنوقفه عنهم */

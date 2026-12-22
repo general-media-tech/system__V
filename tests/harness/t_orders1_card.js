@@ -28,12 +28,17 @@ const SHOT = '/tmp/claude-0/-home-user-system--V/dfe65fb9-bcc1-5e5a-be94-906828e
       const over = btns.filter(b => { const r = b.getBoundingClientRect(); return r.width > 0 && (r.right > cardR.right + 1 || r.left < cardR.left - 1); }).length;
       return { prim: pr && { w: Math.round(pr.width), h: Math.round(pr.height) }, more: !!more, mw: mr && Math.round(mr.width), over: over, hs: document.documentElement.scrollWidth > innerWidth + 2 };
     }, id);
+    /* (ORD-F50) اللي نزل من السطر لازم يكون بقائمة ⋮ */
+    const mi = await pg.evaluate(id => cardMoreItems(orders.find(x => x.id == id)).map(x => x.on || ''), S);
+    ok(mi.some(x => /^custNotify/.test(x)) && mi.some(x => /^contactShipOffice/.test(x)), 'في الطريق: إشعار الزبون وفرع الشحن موجودان بـ⋮');
     for (const [nm, id] of [['قيد التجهيز', P], ['في الطريق', S], ['مكتمل', C], ['متجر', ST]]) {
       const g = await geo(id);
       ok(g && g.prim && g.more, nm + ': الزرّ الرئيسي و⋮ موجودان ' + JSON.stringify(g));
       /* المعيار: سطرٌ واحد (ارتفاع ≤ 48) وعرضٌ يتّسع لنصّه — على 360 (أضيق هاتف شائع) 140px تكفي «📦 إرسال للشحن» بسطرٍ واحد */
       ok(g && g.prim && g.prim.h <= 48 && g.prim.w >= (w < 380 ? 140 : 150), nm + ': الزرّ الرئيسي واضح بسطرٍ واحد ' + (g && JSON.stringify(g.prim)));
       ok(g && g.over === 0 && !g.hs, nm + ': لا شيء مقصوص ولا طفح أفقي');
+      const rows = await pg.evaluate(id => { const c = document.querySelector('#card-' + id + ' [data-card-icons]'); return c ? new Set([...c.children].map(b => Math.round(b.getBoundingClientRect().top))).size : 1; }, id);
+      ok(rows === 1, nm + ': الأيقونات بسطر واحد (' + rows + ')');
       ok(g && g.mw >= 36, nm + ': زرّ ⋮ بحجم قابل للّمس (' + (g && g.mw) + 'px)');
     }
     // ⋮ لأوردر في الطريق (مفتي): الفرع المُرسِل + البحث + ربط فاتورة نقل

@@ -71,17 +71,16 @@
   }
 
   /* ── رقم النسخة: أيُّ تغيّرٍ فيه = «تحديث» ─────────────────────────────── */
+  /* (A1863 «الانترو ما عم يطلع وقت التحديث») كان يقرأ رقم gmt-core.js وهو ثابت أسابيع ⇒ ما بيكتشف أيّ تحديث.
+     رقم gmt-pwa.js بيترفع مع كلّ نشر وموحّد بكلّ الصفحات (t_assets_versions). ما انلقى ⇒ '' = «ما منعرف» (مو «تحديث»). */
   function buildId() {
     try {
-      var m = (doc.currentScript && doc.currentScript.src || '').match(/[?&]v=([\w.-]+)/);
-      if (m) return m[1];
+      var any = doc.querySelector('script[src*="gmt-pwa.js?v="]') || doc.querySelector('script[src*="gmt-whatsnew.js?v="]');
+      var m = any && any.src.match(/[?&]v=([\w.-]+)/); if (m) return m[1];
     } catch (_) {}
-    try {
-      var any = doc.querySelector('script[src*="gmt-core.js?v="]');
-      if (any) { var m2 = any.src.match(/[?&]v=([\w.-]+)/); if (m2) return m2[1]; }
-    } catch (_) {}
-    return 'v0';
+    return '';
   }
+  function isUpdate(seen) { var b = buildId(); return !!b && seen !== b; }
 
   function installedAsApp() {
     try {
@@ -102,6 +101,8 @@
        الآن: الانترو **في الرئيسيّة وحدها**، ومرّةً على الجهاز (وبعد التثبيت) — لا عند كل تحديث ولا في الأدوات.
        وما تغيّر في النظام يُقرأ من «ما الجديد». */
     if (!/(^|\/)(home|index)\.html$/.test(location.pathname) && !/\/$/.test(location.pathname)) return null;
+    /* (A1863) الفيديو انعرض كاملاً بشاشة التحديث نفسها ⇒ لا نعيده بعد فتح النسخة */
+    try { if (sessionStorage.getItem('gmt_upd_vid') === '1' && buildId()) { sessionStorage.removeItem('gmt_upd_vid'); markSeen(); return null; } } catch (_) {}
     if (!seen) return 'أوّل تشغيلٍ على هذا الجهاز';
     try {
       if (installedAsApp() && localStorage.getItem('gmt_intro_seen_app') !== '1') return 'أوّل فتحٍ بعد التثبيت';
@@ -113,18 +114,18 @@
        بالمتصفّح العاديّ يبقى الخنق القديم (لا إزعاج). التنقّل داخل التطبيق ما يعيده (الرئيسيّة وحدها + مرّة بالجلسة). */
     try {
       if (installedAsApp()) {
-        var upd = seen !== buildId(), sess = sessionStorage.getItem('gmt_intro_sess') === '1';
+        var upd = isUpdate(seen), sess = sessionStorage.getItem('gmt_intro_sess') === '1';
         if (upd || !sess) { return upd ? 'تحديثٌ جديد (التطبيق)' : 'فتح التطبيق'; }
         return null;
       }
     } catch (_) {}
-    try { var last = +localStorage.getItem('gmt_intro_vid_ts') || 0; if (seen !== buildId() && Date.now() - last > 6 * 3600 * 1000) return 'تحديثٌ جديد'; } catch (_) {}
+    try { var last = +localStorage.getItem('gmt_intro_vid_ts') || 0; if (isUpdate(seen) && Date.now() - last > 6 * 3600 * 1000) return 'تحديثٌ جديد'; } catch (_) {}
     return null;
   }
 
   function markSeen() {
     try {
-      localStorage.setItem(LS_SEEN, buildId()); localStorage.setItem('gmt_intro_vid_ts', String(Date.now()));
+      localStorage.setItem(LS_SEEN, buildId() || localStorage.getItem(LS_SEEN) || 'v0'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now()));
       if (installedAsApp()) { localStorage.setItem('gmt_intro_seen_app', '1'); sessionStorage.setItem('gmt_intro_sess', '1'); }
     } catch (_) {}
   }
@@ -398,6 +399,7 @@
     var w = waiters.splice(0); w.forEach(function (f) { try { f(true); } catch (_) {} });
     if (!host) return;
     host.classList.add('gi-out');
+    try { if (host._cine) host._cine.stop(); } catch (_) {}
     setTimeout(function () {
       try { if (host && host.parentNode) host.parentNode.removeChild(host); } catch (_) {}
       try { doc.documentElement.style.overflow = ''; } catch (_) {}
@@ -513,29 +515,20 @@
      أوّلاً، وبعد الدخول تستدعي `maybe()` مع مهامّ التحميل — فيُعرض **مرّةً واحدة على
      الجهاز** (وأوّل فتحٍ بعد التثبيت)، ويُغلق حين تنتهي شاشاته وتجهز البيانات. */
 
-  /* ═══ الانترو السينمائي (المالك seq 2232/2233): gmt-intro.mp4 — ٥٫٤ث · ٩:١٦ · صوت. بدل الشرائح بكلّ مواضعه،
-     والشرائح تبقى احتياطاً إن تعذّر الفيديو. يُقفل فقط بعد نهايته (أو «تخطّي») **وجهوزِ البيانات** ورائه. ═══ */
-  var VID_SRC = 'gmt-intro.mp4';
+  /* ═══ الانترو السينمائي: GMTCine (gmt-pwa.js) — حركة HTML/SVG على كامل الشاشة بنفس لقطات فيديو المالك، بلا مشغّل فيديو وبلا «تخطّي»/«الصوت»
+     (المالك ٢٢ ك١ «الانترو عم يطلع كأنه فيديو معروض»). الشرائح تبقى احتياطاً. يُقفل بعد نهايته **وجهوزِ البيانات** ورائه. ═══ */
   function vidHost(extra, id) {
-    var h = doc.createElement('div'); h.id = id || 'gmt-intro'; h.setAttribute('data-keep-fab', '1'); h.setAttribute('data-gi-video', '1'); h.setAttribute('role', 'status');
-    h.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#fff;display:flex;align-items:center;justify-content:center;transition:opacity ' + TAIL + 'ms ease';
-    var B = 'position:absolute;top:max(14px,env(safe-area-inset-top));z-index:2;border:0;border-radius:999px;background:rgba(15,18,25,.72);color:#fff;font:800 12px/1 inherit;padding:9px 14px;cursor:pointer;';
-    h.innerHTML = '<style>[data-gi-video].gi-out{opacity:0}</style><video src="' + VID_SRC + '" playsinline webkit-playsinline preload="auto" style="width:100%;height:100%;object-fit:contain;background:#fff"></video>' +
-      '<button type="button" data-gi-skip style="' + B + 'inset-inline-end:14px">تخطّي ›</button><button type="button" data-gi-snd style="' + B + 'inset-inline-start:14px;display:none">🔊 الصوت</button>' +
-      '<div id="gi-load" style="position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font:700 12px/1.4 inherit;color:#555;direction:rtl">' + (extra || '') + '</div>';
+    var h = doc.createElement('div'); h.id = id || 'gmt-intro'; h.setAttribute('data-keep-fab', '1'); h.setAttribute('data-gi-cine', '1'); h.setAttribute('role', 'status');
+    h.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;padding:0;z-index:2147483000;background:#000;transition:opacity ' + TAIL + 'ms ease';
+    h.innerHTML = '<style>[data-gi-cine].gi-out{opacity:0}</style>' +
+      '<div id="gi-load" style="position:absolute;z-index:2;bottom:max(26px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font:700 12px/1.4 Cairo,Tahoma,sans-serif;color:#64748b;direction:rtl">' + (extra || '') + '</div>';
     return h;
   }
-  /* يشغّل الفيديو (بصوت إن سُمح وإلّا بلا صوت + زرّ) ويستدعي cb عند النهاية/التخطّي، وfail عند التعذّر */
+  /* cb عند النهاية، وfail إذا GMTCine مو موجود (صفحة بلا gmt-pwa.js أو متصفّح قديم) */
   function vidPlay(h, onEnd, onFail) {
-    var v = h.querySelector('video'), snd = h.querySelector('[data-gi-snd]'), sk = h.querySelector('[data-gi-skip]'), fin = false, started = false;
-    function end(ok) { if (fin) return; fin = true; try { v.pause(); } catch (_) {} (ok ? onEnd : onFail)(); }
-    v.addEventListener('ended', function () { end(true); });
-    v.addEventListener('error', function () { end(false); });
-    sk.addEventListener('click', function (e) { e.stopPropagation(); end(true); });
-    if (snd) snd.addEventListener('click', function (e) { e.stopPropagation(); v.muted = false; snd.style.display = 'none'; });
-    var go = function () { if (started) return; started = true; v.muted = false; var pr = v.play(); if (pr && pr.catch) pr.catch(function () { v.muted = true; var p2 = v.play(); if (p2 && p2.then) p2.then(function () { if (snd) snd.style.display = 'block'; }).catch(function () { end(false); }); }); };
-    if (v.readyState >= 3) go(); else v.addEventListener('canplay', go, { once: true });
-    setTimeout(function () { if (!started && !fin) end(false); }, 3500);   /* ما جهز بـ٣٫٥ث ⇒ احتياط */
+    var c = null; try { c = global.GMTCine && global.GMTCine.play(h, { onEnd: onEnd }); } catch (_) {}
+    if (!c) { setTimeout(onFail, 0); return; }
+    h._cine = c;
   }
   function runVideo(why) {
     var vEnded = false, ready = false, cap;
@@ -555,7 +548,7 @@
   function playVideo() {
     return new Promise(function (resolve) {
       try {
-        var h = vidHost('', 'gmt-intro-vid'), done = function () { try { h.classList.add('gi-out'); setTimeout(function () { try { h.remove(); } catch (_) {} try { doc.documentElement.style.overflow = ''; } catch (_) {} resolve(true); }, TAIL + 40); } catch (_) { resolve(false); } };
+        var h = vidHost('', 'gmt-intro-vid'), done = function () { try { h.classList.add('gi-out'); if (h._cine) h._cine.stop(); setTimeout(function () { try { h.remove(); } catch (_) {} try { doc.documentElement.style.overflow = ''; } catch (_) {} resolve(true); }, TAIL + 40); } catch (_) { resolve(false); } };
         doc.body.appendChild(h); try { doc.documentElement.style.overflow = 'hidden'; } catch (_) {}
         vidPlay(h, done, function () { try { h.remove(); } catch (_) {} try { doc.documentElement.style.overflow = ''; } catch (_) {} resolve(false); });
       } catch (_) { resolve(false); }
@@ -571,7 +564,7 @@
         if (closed || isPublicPage()) { resolve(false); return; }
         var why = reason();
         if (!why) { resolve(false); return; }
-        console.info('[GMT] انترو النظام (فيديو): ' + why);
+        console.info('[GMT] انترو النظام (سينمائي): ' + why);
         waiters.push(resolve);
         runVideo(why);
       } catch (e) {
@@ -586,7 +579,7 @@
     /* الصفحات تُسجّل ما تنتظره: GMTIntro.task(fetchProducts()) */
     task: function (p) { try { if (p && p.then) tasks.push(p); } catch (_) {} },
     show: function () { if (!host && !closed) run(); },
-    maybe: maybe, playVideo: playVideo,
+    maybe: maybe, playVideo: playVideo, markSeen: markSeen,
     /* سطرُ التحميل أسفل الانترو — «تحميل المنتجات: ١٢٠٠ منتج» */
     say: function (t) { try { if (host && !closed) say(String(t || '')); } catch (_) {} },
     running: function () { return !!host && !closed; },
