@@ -54,6 +54,7 @@ for (const page of pages) {
       const name = c[1];
       out.checked++;
       if (BUILTIN.has(name) || defs.has(name)) continue;
+      if (new RegExp('window\\.' + name.replace(/\$/g, '\\$') + '\\b|typeof\\s+' + name.replace(/\$/g, '\\$') + '\\b').test(code)) continue;   // محروس بـwindow.X ⇒ تحميل كسول مقصود
       if (/^\s*\([^)]*\)\s*\{/.test(code.slice(c.index + c[0].length - 1))) continue;   // تعريف دالّة مختصر {click(){}} لا استدعاء
       if (/^(event|this|el|e|b|btn|x|t|i|n|r|p|d|o)$/.test(name)) continue;   // متغيّرات محلّية داخل قالب
       const line = html.slice(0, m.index).split('\n').length;
