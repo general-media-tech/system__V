@@ -8,7 +8,7 @@
 
   var INTENTS = ['stock', 'inbound', 'price', 'order', 'shortage', 'compat', 'average', 'sales', 'warranty', 'errors', 'howto', 'where', 'advise', 'post', 'chat', 'unknown'];
   var STATUS = ['on_way', 'arrived', 'bought', 'any'];
-  var LIVE = ['stock', 'inbound', 'price', 'average', 'sales'];   /* نيّات بتكفّي بسؤال المتابعة */
+  var LIVE = ['stock', 'inbound', 'price', 'average', 'paid', 'sales'];   /* نيّات بتكفّي بسؤال المتابعة */
   var KINDS = [   /* على النصّ المطبَّع (ه بدل ة · ا بدل أ) — الكلمة لحالها بلا بادئات */
     ['camera', /^(كاميرا|كاميرات|كمرا|كمرات|كميرا|كاميره|camera|cameras)$/], ['lens', /^(عدسه|عدسات|lens|lenses)$/],
     ['battery', /^(بطاريه|بطاريات|battery)$/], ['charger', /^(شاحن|شواحن|charger)$/], ['case', /^(كفر|كفرات|غلاف|case)$/],
@@ -121,7 +121,7 @@
     if (!it || LIVE.concat('shortage').indexOf(s.intent) >= 0) {
       var fq = null; try { fq = global.GMTBrainSources && GMTBrainSources.fromQuestion ? GMTBrainSources.fromQuestion(q0) : null; } catch (_) {}
       if (fq && (fq.product || !s.terms.some(strong))) {
-        s.terms = (fq.terms || []).slice(0, 8); s.raw = s.terms.slice(); s.kind = fq.kind || s.kind; s.supplier = fq.supplier || null;
+        s.terms = (fq.terms || []).slice(0, 8); s.raw = s.terms.slice(); s.kind = fq.kind || s.kind; s.supplier = fq.supplier || null; s.dir = fq.dir || null;
         if (!fq.bare && s.intent !== 'average') { it = [fq.intent, 0.9]; s.intent = fq.intent; s.confidence = 0.9; s.status = fq.status || statusOf(t, fq.intent); }
         if (fq.intent === 'shortage' && fq.supplier) return s;
       }
@@ -232,7 +232,7 @@
     if (s.hint === 'need_product') return '🔎 عن أيّ منتج؟ اكتب <b>اسمه أو الباركود</b>' + (s.intent === 'price' ? ' وبعطيك سعره' : ' وبقلّك كم باقي وبأيّ فرع') + ' — مثلاً: «كم 250D عنا بدرعا».' + FOOT;
     return '';
   }
-  var SRC_L = { stock: ['الجرد', 'inventory.html'], price: ['الجرد', 'inventory.html'], inbound: ['المشتريات والشحنات', 'purchase.html'], average: ['المشتريات', 'purchase.html'], order: ['الأوردرات', 'orders.html'], shortage: ['ما يجب شراؤه', 'ما_يجب_شراؤه.html'], sales: ['نقطة البيع', 'pos.html'] };
+  var SRC_L = { stock: ['الجرد', 'inventory.html'], price: ['الجرد', 'inventory.html'], inbound: ['المشتريات والشحنات', 'purchase.html'], average: ['المشتريات', 'purchase.html'], paid: ['المشتريات', 'purchase.html'], order: ['الأوردرات', 'orders.html'], shortage: ['ما يجب شراؤه', 'ما_يجب_شراؤه.html'], sales: ['نقطة البيع', 'pos.html'] };
   function honest(s, question) {
     var w = SRC_L[s.intent] || SRC_L.stock, what = s.product || s.customer || s.orderNo || s.supplier || '';
     return '🔎 دوّرت بـ<b>' + hx(w[0]) + '</b>' + (what ? ' على «<b dir="auto">' + hx(what) + '</b>»' : '') + (s.branch ? ' بفرع ' + hx(s.branch) : '') + ' وما لقيت شي.<br>جرّب اكتب الاسم متل ما هو بالنظام أو الباركود، أو شوف بإيدك: <a href="' + hx(w[1]) + '" style="font-weight:900">' + hx(w[0]) + '</a>' +
@@ -257,7 +257,7 @@
   }
   async function route(question, history) { var r = await resolve(question, history, true); return r.html ? { html: r.html, src: r.src, slots: r.slots, empty: !!r.empty } : null; }
   /* أسئلة localAnswer (بيقرا الجملة لحالها) بيفهمها غلط أكيد ⇐ الموزّع قبله: متابعة · قالب · نصّ تعليمات · متوسط · فرع محدّد · «الكاميرا» */
-  function first(s) { return !!s && s.confidence >= 0.75 && (s.hint === 'template' || s.hint === 'policy' || s.followUp || s.intent === 'average' || (['stock', 'price'].indexOf(s.intent) >= 0 && (!!s.branch || s.kind === 'camera' || s.status === 'any') && !!s.product)); }
+  function first(s) { return !!s && s.confidence >= 0.75 && (s.hint === 'template' || s.hint === 'policy' || s.followUp || s.intent === 'average' || s.intent === 'paid' || (['stock', 'price'].indexOf(s.intent) >= 0 && (!!s.branch || s.kind === 'camera' || s.status === 'any') && !!s.product)); }
   /* كتابة بوست ⇐ منتخطّى localAnswer (كان يطلع ترشيح منتجات بدل البوست) */
   function skipLocal(s) { return !!s && s.intent === 'post' && s.confidence >= 0.9; }
 
