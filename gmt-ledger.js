@@ -40,7 +40,18 @@
   }
   /* (TASK-0204 · المالك seq 135) «المسحوبات الشخصية للمدير … لا تُسجَّل كمصروفٍ تشغيلي للشركة» ⇐ حسابٌ مستقلّ:
      لا تدخل مصاريف التشغيل ولا تُطرح من الربح، لكنّها نقدٌ خرج فعلاً فتنقص الصندوق في سطرٍ وحدها */
+  /* (ACC-D01 م٤) عمود nature اختياري: صالح ومناسب لنوع الصفّ ⇐ بيغلب · غير هيك null ⇐ الاستنتاج القديم بالحرف */
+  var EXP_NAT = ['purchase', 'operating', 'subscription', 'personal_draw', 'owner_settlement', 'other'];
+  var MOVE_NAT = { owner_in: ['owner_in'], owner_out: ['personal_draw', 'owner_settlement'], other_in: ['other'],
+                   other_out: ['other', 'purchase', 'operating', 'subscription', 'personal_draw', 'owner_settlement'] };
+  function natureOf(x) {
+    var n = x && x.nature; if (!n) return null;
+    return (MOVE_NAT[x.kind] || EXP_NAT).indexOf(n) >= 0 ? n : null;
+  }
   function isDrawing(e) {
+    var n = natureOf(e);
+    if (n === 'personal_draw' || n === 'owner_settlement') return true;   /* مال راح للمالك — مو مصروف تشغيل */
+    if (n && n !== 'other') return false;
     return /^مسحوبات/.test(String((e && e.kind) || '')) || /النوع:\s*مسحوبات/.test(String((e && e.note) || ''));
   }
   function paidByAdmin(e) { return /دفعتها الإدارة/.test(String((e && e.note) || '')); }
@@ -256,30 +267,64 @@
     x = x || {};
     var a = Math.abs(num(x.amount)), txt = [x.kind, x.title, x.category, x.note, x.party].filter(Boolean).join(' ');
     var isMove = x.kind === 'owner_in' || x.kind === 'owner_out' || x.kind === 'other_in' || x.kind === 'other_out';
-    var out = { nature: 'other', paidBy: 'cash', ownerEffect: 0, affectsCash: true, amount: a };
+    var out = { nature: 'other', paidBy: 'cash', ownerEffect: 0, affectsCash: true, amount: a }, nat = natureOf(x);   /* (م٤) nature الصريح أوّلاً */
     if (isMove) {   /* حركة gmt_fin_moves */
       if (x.kind === 'owner_in') { out.nature = 'owner_in'; out.ownerEffect = a; return out; }
-      if (x.kind === 'owner_out') { out.nature = SETTLE_RE.test(txt) ? 'owner_settlement' : 'personal_draw'; out.ownerEffect = -a; return out; }
-      out.nature = 'other'; return out;
+      if (x.kind === 'owner_out') { out.nature = nat || (SETTLE_RE.test(txt) ? 'owner_settlement' : 'personal_draw'); out.ownerEffect = -a; return out; }
+      out.nature = nat || 'other';
+      if (nat === 'personal_draw' || nat === 'owner_settlement') out.ownerEffect = -a;
+      return out;
     }
     var po = poInfo(x), fs = po ? fundSource(x) : (/من:\s*جيب/.test(String(x.note || '')) ? 'owner' : /من:\s*(?:صندوق|الصندوق|الكاش)/.test(String(x.note || '')) ? 'cash' : 'cash');
     out.paidBy = fs;
-    if (SETTLE_RE.test(txt)) { out.nature = 'owner_settlement'; out.ownerEffect = -a; return out; }
-    if (isDrawing(x) || (!po && PERSONAL_RE.test(txt) && fs !== 'owner')) { out.nature = 'personal_draw'; out.ownerEffect = -a; return out; }
-    out.nature = po ? 'purchase' : (SUB_RE.test(txt) ? 'subscription' : 'operating');
+    if (nat ? nat === 'owner_settlement' : SETTLE_RE.test(txt)) { out.nature = 'owner_settlement'; out.ownerEffect = -a; return out; }
+    if (nat ? nat === 'personal_draw' : isDrawing(x) || (!po && PERSONAL_RE.test(txt) && fs !== 'owner')) { out.nature = 'personal_draw'; out.ownerEffect = -a; return out; }
+    out.nature = nat ? nat : po ? 'purchase' : (SUB_RE.test(txt) ? 'subscription' : 'operating');
     if (fs === 'owner') { out.ownerEffect = a; out.affectsCash = false; }   /* مدفوع من جيب المالك ⇒ تمويل منه (مو خروج من الصندوق) */
     if (fs === 'unknown') out.affectsCash = false;
     return out;
   }
+  /* (ACC-D01 م٣ · F1ب seq A1201 · قرار المالك 19 ك١ «مستحقّ») «من جيبي» = ضخّ owner_in مربوط بدفعة (ref) + الدفعة من الصندوق.
+     هالضخّ مو إيداع رأس مال: هو مال دفعه المالك عن الشركة ⇐ مستحقّ له، ومرّة وحدة (الدفعة نفسها «من الصندوق» فما بتنعدّ).
+     بيرجّع null = إيداع عادي (بلا ref · أو الدفعة المربوطة ملغاة والمال ضلّ بالصندوق) · وإلّا { field, dup: المصروف اللي بيحمل نفس المال }.
+       exp:<id> مصروف · po_pay:<دفعة> · po:<فاتورة> · po_cost:<فاتورة>:<خانات> */
+  var LINK_RE = /^(exp|po_pay|po_cost|po):([^:]+)/;
+  function pocketLink(f, ctx) {
+    if (!f || f.kind !== 'owner_in') return null;
+    var m = LINK_RE.exec(String(f.ref || '')); if (!m) return null;
+    var list = ctx && ctx.expenses, id = m[2];
+    if (m[1] === 'exp') {
+      if (!list) return { field: 'paidOps' };
+      var e = list.filter(function (x) { return x && String(x.id) === id; })[0];
+      if (!e || e.voided || !e.approved) return null;
+      var c = classify(e);
+      return { field: c.nature === 'purchase' ? 'paidPurchases' : c.nature === 'subscription' ? 'paidSubs' : 'paidOps', dup: c.paidBy === 'owner' ? e : null };
+    }
+    var pid = id, part = m[1] === 'po_cost' ? 'c' : 'g';
+    if (m[1] === 'po_pay') {
+      var p = ((ctx && ctx.poPays) || []).filter(function (x) { return x && String(x.id) === id; })[0];
+      if (p && p.voided) return null;
+      pid = p ? String(p.purchase_id) : null;
+    }
+    if (pid == null) return { field: 'paidPurchases' };
+    var rows = ledgerRows(list, pid).filter(function (x) { return poInfo(x).part === part && x.approved; });
+    if (m[1] !== 'po_pay' && rows.length && sumRows(rows, part) <= 0.005) return null;   /* الفاتورة انلغت وانعكست دفعاتها */
+    /* نفس المال مكتوب «من: جيب المالك» على القيد كمان (علامة صريحة · نفس المبلغ واليوم) ⇐ ما بينعدّ مرّتين */
+    var day = localYMD(f.at || f.created_at);
+    return { field: 'paidPurchases', dup: rows.filter(function (x) { return /من:\s*جيب/.test(String(x.note || '')) && Math.abs(usd(x) - num(f.amount)) < 0.005 && localYMD(x.created_at) === day; })[0] || null };
+  }
   /* حساب المالك والنموّ بالشهر: إيداعات + مدفوع شخصياً (مشتريات/اشتراكات/مصاريف) − سحوبات = صافي الضخّ · وتسوية المستحقّات تخفّض «المستحقّ له».
-     cfg.pocketPaid: 'owed' (الافتراضي — قرار المالك 19 ك1: ما دفعه من جيبه = مستحقّ له، والسحوبات الشخصية تتقاصّ منه) | 'capital' (رأس مال دائم) — قرار المالك ⑧-٢ بالدراسة. إيداعاته owner_in = رأس مال دائم دائماً. */
+     cfg.pocketPaid: 'owed' (الافتراضي — قرار المالك 19 ك1: ما دفعه من جيبه = مستحقّ له، والسحوبات الشخصية تتقاصّ منه) | 'capital' (رأس مال دائم) — قرار المالك ⑧-٢ بالدراسة. إيداعاته owner_in بلا دفعة مربوطة = رأس مال دائم دائماً. */
   function ownerGrowth(ctx, cfg) {
     cfg = cfg || {}; var pocket = cfg.pocketPaid === 'capital' ? 'capital' : 'owed';
     var M = {}, T = { deposits: 0, paidPurchases: 0, paidSubs: 0, paidOps: 0, drawings: 0, settlements: 0, unknown: 0 };
     var add = function (ym, f, a) { var m = M[ym] || (M[ym] = { ym: ym, deposits: 0, paidPurchases: 0, paidSubs: 0, paidOps: 0, drawings: 0, settlements: 0, unknown: 0 }); m[f] += a; T[f] += a; };
+    var counted = [];   /* قيود انعدّت من حركة ضخّها المربوطة */
     (ctx.finMoves || []).forEach(function (f) {
       if (!f || f.voided) return; var c = classify(f), ym = String(f.at || f.created_at || '').slice(0, 7) || '—', a = num(f.amount);
-      if (c.nature === 'owner_in') add(ym, 'deposits', a); else if (c.nature === 'personal_draw') add(ym, 'drawings', a); else if (c.nature === 'owner_settlement') add(ym, 'settlements', a);
+      var lk = c.nature === 'owner_in' ? pocketLink(f, ctx) : null;
+      if (lk) { add(ym, lk.field, a); if (lk.dup) counted.push(lk.dup); }
+      else if (c.nature === 'owner_in') add(ym, 'deposits', a); else if (c.nature === 'personal_draw') add(ym, 'drawings', a); else if (c.nature === 'owner_settlement') add(ym, 'settlements', a);
     });
     ledgerAll(ctx.expenses).forEach(function (e) {
       if (!e || !e.approved || e.voided) return;
@@ -287,6 +332,7 @@
       if (c.nature === 'personal_draw') { add(ym, 'drawings', a); return; }
       if (c.nature === 'owner_settlement') { add(ym, 'settlements', a); return; }
       if (c.paidBy === 'unknown') { add(ym, 'unknown', a); return; }
+      if (counted.indexOf(e) >= 0) return;
       if (c.paidBy === 'owner') add(ym, c.nature === 'purchase' ? 'paidPurchases' : c.nature === 'subscription' ? 'paidSubs' : 'paidOps', a);
     });
     var fin = function (x) { var paid = x.paidPurchases + x.paidSubs + x.paidOps, net = x.deposits + paid - x.drawings;
@@ -567,7 +613,7 @@
 
   window.GMTLedger = {
     centralCash: centralCash, profit: profit, supplierPayable: supplierPayable,
-    syncPurchase: syncPurchase, reversePurchase: reversePurchase, drift: drift, fundSource: fundSource, sourcesOf: sourcesOf, liveCash: liveCash, costKeys: costKeys, costStatusOf: costStatusOf, paidCosts: paidCosts, ownerAccount: ownerAccount, classify: classify, ownerGrowth: ownerGrowth, finCfg: finCfg, payerOf: payerOf,
+    syncPurchase: syncPurchase, reversePurchase: reversePurchase, drift: drift, fundSource: fundSource, sourcesOf: sourcesOf, liveCash: liveCash, costKeys: costKeys, costStatusOf: costStatusOf, paidCosts: paidCosts, ownerAccount: ownerAccount, classify: classify, ownerGrowth: ownerGrowth, natureOf: natureOf, pocketLink: pocketLink, detUuid: detUuid, finCfg: finCfg, payerOf: payerOf,
     desired: desired, paidGoods: paidGoods, isArchival: isArchival, costsTotal: costsTotal, supplierDue: supplierDue, shipWithInvoice: shipWithInvoice, isChina: isChina, coveredByInvoice: coveredByInvoice, costsDue: costsDue, ledgerRows: ledgerRows, poInfo: poInfo,
     expClass: expClass, isDrawing: isDrawing, isCapital: isCapital, cashSource: cashSource, usd: usd, inRange: inRange, localYMD: localYMD
   };
