@@ -135,7 +135,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-sync.js?v=20261205a48"></script>
   <script src="gmt-core.js?v=20261214a122"></script>
   <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه الأوردرات -->
-<script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف المركزي -->
+<script src="gmt-fx.js?v=20261220b3"></script><script src="gmt-ordcur.js?v=20261215b343"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
 <script src="gmt-bidi.js?v=20261007z"></script>
@@ -175,7 +175,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-custsync.js?v=20261213a114"></script><!-- (TASK-B0511) سجلّ الزبون الواحد: الناقص يُحفظ والمختلف يُسأل عنه -->
 <script src="gmt-invoice-tpl.js?v=20261213a114" defer></script>
 <script src="gmt-suggest.js?v=20261222b1"></script>
-<script src="gmt-oldcodes.js?v=20261215b385" defer></script>
+<script src="gmt-oldcodes.js?v=20261215b386" defer></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-staff.js?v=20261215b323"></script>
 
@@ -4209,7 +4209,7 @@ const _formAddSubmit = async (e) => {
                    لكن الرقم لا يضيع — يبقى مكتوباً في الملاحظات للمراجعة والمحاسبة. */
                 const fee = (grandTotal > 0) ? shipFeeValue() : 0;
                 const feeNote = fee > 0 ? (window.__gmtFeeFolded ? `أجور شحن ضمن الإجمالي: $${fee} (المبلغ الأصلي $${_feeBase})` : `أجور شحن مضافة على التحصيل: $${fee}`) : '';
-                return [manualNote, feeNote, _zg.note, window.__addrOnce ? ADDR_ONCE_TAG : '', autoNote].filter(Boolean).join('\n');   // (TASK-0238)
+                return [manualNote, window.GMTOrdCur && grandTotal > 0 ? GMTOrdCur.noteFor('in-price') : '', feeNote, _zg.note, window.__addrOnce ? ADDR_ONCE_TAG : '', autoNote].filter(Boolean).join('\n');   // (TASK-0238)
             })(),
             status:           'pending',
             serial_code:      serialCode,
@@ -4380,7 +4380,7 @@ document.getElementById('formEdit').onsubmit = async (e) => {
         shipping_company: ((document.getElementById('edit-company') || {}).value || '').trim() || null,
         status:          document.getElementById('edit-status').value,
         tracking_number: document.getElementById('edit-tracking').value.trim(),
-        notes:           [document.getElementById('edit-notes').value.trim(), _zg.note].filter(Boolean).join('\n'),
+        notes:           [window.GMTOrdCur ? GMTOrdCur.mergeNote(document.getElementById('edit-notes').value, 'edit-price') : document.getElementById('edit-notes').value.trim(), _zg.note].filter(Boolean).join('\n'),
     };
     /* ❄️ (TASK-0316) التجميد/فكّه من نافذة التعديل — لا يُسمح بتجميد ما شُحن، ولا بنقل المجمَّد إلى «شُحن» */
     let _frzJustOn = false;
@@ -8896,7 +8896,7 @@ function pickProd(btn, jsonName) {
 window.prodSuggest = prodSuggest; window.hideProdSug = hideProdSug; window.pickProd = pickProd;
 /* (LNS-D01 · «العدسة بكلّ مكان» A977 · A1137 · B1290) العدسة بتتحمّل لمّا تنطلب بس (الصفحة ما بتتقل) */
 function gmtLensOpen(opts){ const go=()=>{ try{ GMTLens.open(opts); }catch(e){ (window.showToast||window.toast||alert)('تعذّر فتح العدسة: '+(e.message||e),'err'); } };
-  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b385'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
+  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b386'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
 window.gmtLensOpen=gmtLensOpen;
 async function orderRowLens(btn) {
     const row = btn.closest('.item-row'), inp = row && row.querySelector('[data-field="name"]'); if (!inp) return;
@@ -9826,7 +9826,9 @@ function trackLinkFor(o) {
     return base + (ref ? (base.indexOf('?') === -1 ? '?o=' : '&o=') + encodeURIComponent(ref) : '');
 }
 
-function buildNoticeText(o, mode) {
+function buildNoticeText(o, mode, cur) {
+    cur = cur || (window.GMTOrdCur ? GMTOrdCur.msgCur(o) : 'usd');   /* (ORD-F51) */
+    const amt = window.GMTOrdCur ? GMTOrdCur.txt(o, collectOf(o), cur) : '$' + collectOf(o).toLocaleString();
     const dest = (o.address || '').trim();
     const head = mode === 'arrived' ? 'يسعدنا إبلاغك بأنه *وصلت شحنتك* 📬\n'
                : mode === 'new'     ? 'يسعدنا إبلاغك بأنه *تم استلام طلبكم* 📝\n'
@@ -9839,12 +9841,12 @@ function buildNoticeText(o, mode) {
                    (o.tracking_number ? trkLine(o) + ': *' + o.tracking_number + '*\n' : '') +
                    '\n🙏 يُرجى استلام الشحنة في أقرب وقت' +
                    (o.shipping_company && !isDriverCo(o.shipping_company) ? ' من مكتب ' + o.shipping_company : '') + '.\n' +
-                   (collectOf(o) > 0 ? '💵 المبلغ المطلوب عند الاستلام: *$' + collectOf(o).toLocaleString() + '*\n' : '');
+                   (collectOf(o) > 0 ? '💵 المبلغ المطلوب عند الاستلام: *' + amt + '*\n' : '');
     } else if (mode === 'new') {
         /* كليشة استلام الطلب — نصّ المالك حرفياً بصياغة مرتّبة */
         const cUrl = storyLinkFor(o) || getCouponUrl();   /* (seq 2098) رابط الستوري برقم الأوردر أوّلاً */
         midBlock = (dest ? '📍 وجهة الشحنة: ' + dest + '\n' : '') +
-                   (collectOf(o) > 0 ? '💵 المبلغ المطلوب عند الاستلام: *$' + collectOf(o).toLocaleString() + '*\n' : '') +
+                   (collectOf(o) > 0 ? '💵 المبلغ المطلوب عند الاستلام: *' + amt + '*\n' : '') +
                    '\n📨 *سيصلك منّا تبليغان آخران:*\n' +
                    '• عند *شحن* الطلب\n' +
                    '• عند *وصوله* إلى مكتب الاستلام\n' +
@@ -9933,10 +9935,11 @@ function openShipNotice(o, auto) {
 window.shipNoticeManual = (id) => openShipNotice(orders.find(x => x.id == id), true);
 
 /* التبليغ اليدوي (الوصول) — بلا صورة */
-window.shareOrder = (id, mode) => {
+window.shareOrder = async (id, mode) => {
     const o = orders.find(x => x.id == id);
     if (!o) return;
-    const txt = buildNoticeText(o, mode || 'arrived');
+    const cur = window.GMTOrdCur && (mode || 'arrived') !== 'shipped' ? await GMTOrdCur.ask(o, 'ابعت', collectOf(o), GMTOrdCur.msgCur(o)) : 'usd'; if (!cur) return;
+    const txt = buildNoticeText(o, mode || 'arrived', cur);
     const win = openWhatsAppChat(o.phone, txt);
     if (!win) { showManualNotice(o, txt); return; }
     markNotified(o, mode || 'arrived', txt);
@@ -9952,7 +9955,7 @@ window.notifyOrderReceived = async (o) => {
     const txt = buildNoticeText(o, 'new');
     const ok = await notifyWithSheet(
         o,
-        buildOrderSheetHTML(o, false),
+        buildOrderSheetHTML(o, false, window.GMTOrdCur ? GMTOrdCur.msgCur(o) : 'usd'),
         'order-' + (o.serial_code || o.id) + '.jpg',
         txt
     );
@@ -10725,6 +10728,7 @@ function resetAddForm() {
 window.resetAddForm = resetAddForm;
 
 function initAddModal() {
+    try { GMTOrdCur.open('in-price'); } catch (_) {}   /* (ORD-F51) المبلغ بالليرة أو بالدولار */
     window.__pendingDoc = null;   /* (A1212) فتح جديد ⇐ ما في رابط معلّق من مرّة سابقة */
     resetAddForm();
     addItemCounter = 0;
@@ -10751,6 +10755,7 @@ function initEditModal(o) {
     if (priceEl) priceEl.value = (o.price !== undefined && o.price !== null) ? o.price : 0;
     const collEl = document.getElementById('edit-collect');           // (TASK-0152) المراد تحصيله يظهر ويُعدَّل
     if (collEl) collEl.value = collectOf(o);
+    try { GMTOrdCur.open('edit-price', o); } catch (_) {}
 }
 
 // ═══════════════════════════════════════════════════════
@@ -12049,7 +12054,7 @@ function buildOrderSheetHTML(o, withPrint, cur) {
        كل سطرٍ يكتبه النظام وحده لا يُطبع على الكليشيه: «تم إنشاء هذا الأوردر بواسطة» · أجور الشحن (مضافة على التحصيل أو ضمن الإجمالي) ·
        سبب القيمة الصفرية ومن أذن بها (TASK-0152) · «منقول من الحجوزات | عربون مدفوع». تبقى محفوظةً في الأوردر (البطاقة والقاعدة)،
        وما كتبتَه أنت في الملاحظات يُطبع كما هو. */
-    const INTERNAL_NOTE_RE = /^\s*(?:أجور شحن (?:مضافة على التحصيل|ضمن الإجمالي)\s*:|تم إنشاء هذا الأوردر بواسطة\s*:|💲 .*— السبب:)/;
+    const INTERNAL_NOTE_RE = /^\s*(?:💱 بالليرة على سعر |أجور شحن (?:مضافة على التحصيل|ضمن الإجمالي)\s*:|تم إنشاء هذا الأوردر بواسطة\s*:|💲 .*— السبب:)/;
     const INTERNAL_SEG_RE = /^\s*(?:منقول من الحجوزات|عربون مدفوع\s*:.*)\s*$/;
     const notes = String(o.notes || '').split('\n')
                     .filter(l => !INTERNAL_NOTE_RE.test(l))
@@ -12693,7 +12698,7 @@ function draftOrderFromForm() {
         qty: items.reduce((s, i) => s + i.qty, 0),
         price: price,
         collect_amount: base + fee,
-        notes: g('in-notes'),
+        notes: [g('in-notes'), window.GMTOrdCur ? GMTOrdCur.noteFor('in-price') : ''].filter(Boolean).join('\n'),
         status: 'pending',
         serial_code: '— يُولَّد عند الحفظ —',
         entered_by: (typeof getOperatorName === 'function' ? getOperatorName() : '') || null,
@@ -12838,7 +12843,8 @@ const slipLoad = async () => {
     GMTPrint.ensureDefaults();
 };
 /* (seq 2285) الملصقات بالليرة دائماً مهما كانت عملة الشاشة — إلّا إذا اختار الموظّف $ من نافذة الطباعة لهالمرّة. (seq 2229) بالليرة ممكن ست خانات وأكثر فيُصغَّر الخطّ تلقائياً ليتّسع */
-const slipAmount = (o, cur) => { const v = collectOf(o); let s = (window.GMTFx && GMTFx.money) ? GMTFx.money(v, { cur: cur || 'syp' }) : '$' + (Math.round(v * 100) / 100).toLocaleString('en-US'); return String(s).replace(/[\u2066\u2067\u2068\u2069]/g, ''); };
+const slipAmount = (o, cur) => { const v = collectOf(o); if (window.GMTOrdCur) return GMTOrdCur.txt(o, v, cur || 'syp');   /* (ORD-F51) أوردر انكتب بالليرة ⇒ بيضلّ مبلغه ثابت */
+  let s = (window.GMTFx && GMTFx.money) ? GMTFx.money(v, { cur: cur || 'syp' }) : '$' + (Math.round(v * 100) / 100).toLocaleString('en-US'); return String(s).replace(/[\u2066\u2067\u2068\u2069]/g, ''); };
 const slipData = (o, cur) => ({ order: o.serial_code || ('#' + o.id), receiver: o.name || '', phone: o.phone || '', address: GMTPrint.shortArea(o.address).replace(' — ', ' - '), custom1: o.shipping_company || '—', amount: slipAmount(o, cur) });   /* المنطقة فقط (seq 2228) — شركة الشحن بشارتها فوق */
 const slipTpl = () => GMTTpl.defaultFor('order') || GMTTpl.get('sys_orderslip');
 /* قالب «بالطول» (t.turn · seq 2262): الأساس رول متّصل — الملصقات ورا بعض بطول الرول ومكان قصّ بينها — أو رول مقطّع إن اختاره الموظّف (يُحفظ على الجهاز).
@@ -13055,14 +13061,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b385"></script>
+<script src="gmt-pwa.js?v=20261215b386"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b385"></script>
+<script src="gmt-whatsnew.js?v=20261215b386"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>

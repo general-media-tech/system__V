@@ -17,11 +17,11 @@ const meta = (h, k) => (new RegExp('<meta (?:property|name)="' + k + '" content=
     const h = fs.readFileSync(f, 'utf8'), img = meta(h, 'og:image'), t = meta(h, 'og:title');
     if (!t || !/^https:\/\//.test(img) || !h.includes(/^k_/.test(id) ? 'store.html#package=' + encodeURIComponent(id.slice(2)) : 'store.html#product=' + encodeURIComponent(id))   /* k_ = صفحة باقة */) bad.push(id);
     if (/gmt-icon-512/.test(img)) same++;
-    if (img.indexOf(SITE) === 0) { const L = path.join(ROOT, decodeURIComponent(img.slice(SITE.length).split('?')[0])); if (!fs.existsSync(L)) bad.push(id + ':صورة مفقودة'); else if (fs.statSync(L).size > 600 * 1024) big.push(id); }
+    if (img.indexOf(SITE) === 0) { const L = path.join(ROOT, decodeURIComponent(img.slice(SITE.length).split('?')[0])); if (!fs.existsSync(L)) bad.push(id + ':صورة مفقودة'); else if (fs.statSync(L).size > 110 * 1024 || /\.webp/i.test(img) || !(+meta(h, 'og:image:width') > 0)) big.push(id); }
   }
   ok(!bad.length, 'كلّ صفحة: اسم المنتج + صورته (رابط مطلق) + تحويل للمتجر على المنتج نفسه: ' + JSON.stringify(bad.slice(0, 3)));
   ok(same < idx.length * 0.05, 'المعاينة صورة المنتج مو شعار المتجر (بلا صورة: ' + same + ')');
-  ok(!big.length, 'ولا صورة معاينة أكبر من ٦٠٠ ك.ب (حدّ واتساب): ' + JSON.stringify(big.slice(0, 3)));
+  ok(!big.length, 'كلّ صورة معاينة خفيفة، jpg/png، ومقاسها مكتوب (بتطلع بواتساب على نت بطيء): ' + JSON.stringify(big.slice(0, 3)));
   const st = fs.readFileSync(path.join(ROOT, 'store.html'), 'utf8');
   ok(/og:image" content="[^"]*gmt-icon-512/.test(st), 'store.html نفسه بيضلّ بشعار المتجر (للرابط العامّ)');
 
