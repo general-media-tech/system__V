@@ -5528,7 +5528,7 @@ async function _registerSerials(s,items,moved){
     if(!window.GMTSerialReceive) return;
     const lines=(items||[]).map(it=>({id:it.id,name:it.name,qty:it.qty,unit_price:it.unit_price!=null?it.unit_price:it.unitPrice,serials:it.serials||(it._raw&&it._raw.serials)||[]})).filter(l=>l.serials&&l.serials.length);
     if(!lines.length) return;
-    const plan=GMTSerialReceive.rowsFor(s,lines,{by:'purchases',moved});
+    const plan=GMTSerialReceive.rowsFor(s,lines,{by:'purchases',moved,costOf:GMTSerialReceive.landedOf(s,items)});
     if(!plan.rows.length){ if(plan.skipped.length) toast('ℹ️ أرقام '+plan.skipped.length+' ما تسجّلت (استلام جزئي/كمّية)','ok'); return; }
     const res=await GMTSerialReceive.register(plan.rows,{
       get:async codes=>{ const out=[]; for(let k=0;k<codes.length;k+=80){ const part=codes.slice(k,k+80).map(c=>'"'+String(c).replace(/"/g,'')+'"').join(','); const r=await sb('GET','/rest/v1/gmt_serials?code=in.('+encodeURIComponent(part)+')&select=code,status,product_id,purchase_invoice_id'); out.push(...(Array.isArray(r)?r:[])); } return out; },
@@ -5956,7 +5956,9 @@ async function openSerials(idx){
   const cp=it.product||(it._cartRef&&it._cartRef.product)||null;   /* مسودة جديدة: المنتج بالسلّة مو بالسطر */
   const pid=(cp&&cp.id)||it.id||(it._raw&&it._raw.id);
   const product=cp||((pid!=null&&prods||[]).find(x=>String(x.id)===String(pid)))||it._raw||null;
-  GMTSerialEntry.open({ product, qty:+it.qty||0, existing:_serialsOf(it),
+  /* (INV-F41a · seq 2176) الفاتورة بالمتوسط، والأدمن بيقدر يكتب الكلفة الأصلية وتاريخ الشراء لكلّ رقم */
+  const money=!!(window.GMTRole&&GMTRole.isAdmin&&GMTRole.isAdmin());
+  GMTSerialEntry.open({ product, qty:+it.qty||0, existing:_serialsOf(it), money, unitCost:Number(it.unitPrice!=null?it.unitPrice:it.unit_price)||0,
     check: async code=>{
       try{
         const r=await sb('GET','/rest/v1/gmt_serials?code=eq.'+encodeURIComponent(code)+'&status=neq.void&select=status,product_id,product_name,purchase_invoice_id&limit=1');
