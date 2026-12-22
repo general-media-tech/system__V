@@ -230,7 +230,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-poship.js?v=20261212a97b"></script><!-- (TASK-B0559 · A1004 P6) شحنات المشتريات N↔N -->
   <script src="gmt-euparse.js?v=20261208b99"></script><!-- قراءة رسالة الشراء (B1490) -->
   <script src="gmt-eurusd.js?v=20261221a1"></script><!-- (PUR-F39) سعر الدولار مقابل اليورو — يدوي -->
-  <script src="gmt-euparcels.js?v=20261215b321"></script><!-- شحناتي بأوروبا -->
+  <script src="gmt-euparcels.js?v=20261215b321"></script>
+  <script src="gmt-spare-boxes.js?v=20261215b321" defer></script><!-- مخزون الكراتين الاحتياطي (أدمن) --><!-- شحناتي بأوروبا -->
   <script src="gmt-undo.js?v=20261220a2"></script>
   <script src="gmt-poextra.js?v=20261212a85"></script><!-- (PUR-R14 · B1676/B1680) ➕ استلمت زيادة بالفاتورة -->
   <script src="gmt-podocs.js?v=20261212a97b"></script>
@@ -394,6 +395,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
       <button id="btn-po-suppliers" onclick="openSuppliers()" title="🏭 الموردون: ملفّ لكلّ مورّد · فواتيره · دفعاته · كشف حسابه" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-slate-700">🏭 الموردون</button>
       <button id="btn-po-reports" onclick="openPoReports()" title="📈 تقارير المشتريات: الصرف بالشهر · نسبة التكاليف · الموردون · المنتجات · ارتفاع الأسعار" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-indigo-700">📈 التقارير</button>
       <button id="btn-po-ships" onclick="openPoShip()" title="🚢 الشحنات: شحنة وحدة لعدّة فواتير · التتبّع · موعد الوصول · المتأخّرة · الاستلام" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-sky-700">🚢 الشحنات</button>
+      <button id="btn-po-boxes" onclick="GMTSpareBoxes&&GMTSpareBoxes.open()" title="📦 مخزون الكراتين الاحتياطي (أدمن): كراتين فارغة نستفيد منها + مكان تخزينها" data-admin-only style="display:none" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-sky-700">📦 كراتين</button>
       <button id="btn-eu-parcels" onclick="openEuParcels()" title="كلّ قطعة اشتريتها بأوروبا: رقم التتبّع · الحالة · السعر باليورو · فاتورة التجميع" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-sky-700">📦 شحناتي بأوروبا</button>
     </div>
 
@@ -1735,7 +1737,7 @@ const purStageHTML=(s)=>{
       <div class="flex justify-between items-start mb-3">
         <div class="flex-1 pr-2 min-w-0">
           <div class="flex items-center gap-2 mb-1"><span>${flag}</span>
-            <h4 class="font-black text-gray-800 text-sm${arrived?' line-through':''}">${eh(s.inv_number||'—')}</h4></div>
+            <h4 class="font-black text-gray-800 text-sm${arrived?' line-through':''}">${eh(s.inv_number||'—')}</h4>${s.sealed_at&&!s.transferred?'<span data-seal-badge class="bg-slate-900 text-white text-[10px] font-black px-2 py-0.5 rounded-full" title="مختومة — جاهزة للشحن">🔒 جاهزة للشحن</span>':''}</div>
           ${s.supplier?`<p class="text-[11px] text-gray-500 font-bold">🏭 ${eh(s.supplier)}</p>`:''}
           <div class="text-[10px] font-bold text-gray-400 mt-1">📅 ${fd(s.inv_date)}${s.eta_date?' · وصول: '+fd(s.eta_date):''}</div>
           ${arrived?`<p class="text-[10px] text-emerald-600 font-bold mt-1">✅ وصل${s.arrived_at?' — '+fd(s.arrived_at):''}</p>`:''}
@@ -2393,6 +2395,7 @@ function buildInstantInv(d){
     let actEl='';
     const _pid=(item.product&&item.product.id)||item.id||(item._raw&&item._raw.id);
     if(_pid&&!item.isNew&&!(item._raw&&item._raw.asset)) actEl+=`<button type="button" data-pi-open="${eh(String(_pid))}" data-pi-idx="${idx}" class="no-print" title="تفاصيل المنتج: هالشراء · أرخص مورّد · كلّ مرّات الشراء" style="border:0;background:#eef2ff;color:#1f348f;border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:900;cursor:pointer">ℹ️ تفاصيل</button>`;
+      if(!(item._raw&&item._raw.asset)){ const _mn=(typeof prepShort==='function'?prepShort(item).length:0); actEl+=`<button type="button" data-miss-open="${idx}" class="no-print" title="النواقص المسجَّلة لهالبند (كرتونة · جلدة · مراوح · شاحن…) — بتظهر بتقرير التجهيز" style="border:0;background:${_mn?'#fff7ed':'#f8fafc'};color:${_mn?'#9a3412':'#475569'};border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:900;cursor:pointer">🧩 نواقص${_mn?' ('+_mn+')':''}</button>`; }
       if(_pid&&!item.isNew&&!(item._raw&&item._raw.asset)) actEl+=`<a data-inv-prod data-gwn-off href="inventory.html?pid=${encodeURIComponent(String(_pid))}&view=mov" target="_blank" rel="noopener" class="no-print" title="سجلّ المنتج: الحركة والفواتير" style="background:#f1f5f9;color:#334155;border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:800;text-decoration:none">📜 السجلّ</a>`;
     const fmt=v=>v&&Number(v)>0?Number(v).toFixed(2):'';
     let _cellN=0;
@@ -4131,6 +4134,7 @@ function buildInv(data){
     let actEl='';
     { const _pid=(item.product&&item.product.id)||item.id||(item._raw&&item._raw.id);
       if(_pid&&!item.isNew&&!(item._raw&&item._raw.asset)) actEl+=`<button type="button" data-pi-open="${eh(String(_pid))}" data-pi-idx="${idx}" class="no-print" title="تفاصيل المنتج: هالشراء · أرخص مورّد · كلّ مرّات الشراء" style="border:0;background:#eef2ff;color:#1f348f;border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:900;cursor:pointer">ℹ️ تفاصيل</button>`;
+      if(!(item._raw&&item._raw.asset)){ const _mn=(typeof prepShort==='function'?prepShort(item).length:0); actEl+=`<button type="button" data-miss-open="${idx}" class="no-print" title="النواقص المسجَّلة لهالبند (كرتونة · جلدة · مراوح · شاحن…) — بتظهر بتقرير التجهيز" style="border:0;background:${_mn?'#fff7ed':'#f8fafc'};color:${_mn?'#9a3412':'#475569'};border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:900;cursor:pointer">🧩 نواقص${_mn?' ('+_mn+')':''}</button>`; }
       if(_pid&&!item.isNew&&!(item._raw&&item._raw.asset)) actEl+=`<a data-inv-prod data-gwn-off href="inventory.html?pid=${encodeURIComponent(String(_pid))}&view=mov" target="_blank" rel="noopener" class="no-print" title="سجلّ المنتج: الحركة والفواتير" style="background:#f1f5f9;color:#334155;border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:800;text-decoration:none">📜 السجلّ</a>`; }
     /* (PUR-F24 · seq B1493 «او ممكن انت تعطيني ايضا فاتوره فيها صف لليورو · ولسعر الشراء الاصلي انا بحتفظ بسعر شراء الاصلي») سطر اليورو تحت كلّ قطعة أوروبية: الواصل € · سعر البائع الأصلي · سعر الصرف — بيطبع */
     const eurLine=it=>{const e=it&&it._raw&&it._raw.eur; if(!e||e.total==null) return ''; const n=x=>Number(x||0).toFixed(2); const parts=[]; if(Number(e.price)>0&&Number(e.price)!==Number(e.total)) parts.push('سعر البائع '+n(e.price)+'€'); if(Number(e.protection)>0) parts.push('حماية '+n(e.protection)); if(Number(e.eu_shipping)>0) parts.push('شحن '+n(e.eu_shipping)); if(Math.abs(Number(e.discount))>0) parts.push('خصم '+n(Math.abs(e.discount))); return `<div data-inv-eur style="font-size:10px;font-weight:800;color:#1e3a8a;margin-top:2px;">💶 ${n(e.total)}€${parts.length?' ('+eh(parts.join(' · '))+')':''}${e.rate?' × '+eh(String(e.rate)):''}${e.from_combo?' · من كومبو «'+eh(e.from_combo)+'» '+eh(String(e.pct||''))+'%':''}</div>`;};
@@ -4558,6 +4562,7 @@ function _invApplyRows(vals){
     it.notes=v.notes; if(v.name) it.name=v.name; });
 }
 async function saveInvEdits(){
+  if(_sealGuard()) return;
   if(Array.isArray(d_items_ref)){
     const _v=_invReadRows();
     /* (PUR-F09) لا فاتورة فاضية — على ما كُتب الآن (حذف كلّ السطور أو كلّ الكمّيات 0) */
@@ -5809,19 +5814,63 @@ function printBarcodes(){
 }
 
 
+/* (PUR-F44 · seq 2175/2185) نواقص منظَّمة: كلّ بند عنده missing=[{k,n}] (نوع + عدد) بدل نصّ حرّ — يُحفَظ بـitems_snapshot ويقرأه تقرير التجهيز */
+const MISS_KINDS=['كرتونة','جلدة فيو فايندر','مراوح','شاحن','كيبل','بطارية','وصلات','حقيبة','ستاند/قطع'];
+function missFmt(m){ return (Array.isArray(m)?m:[]).map(x=>typeof x==='string'?x:(x&&x.k?x.k+((+x.n||1)>1?' ×'+x.n:''):'')).filter(Boolean); }
+async function openMissing(idx){
+  if(_sealGuard()) return;
+  const it=d_items_ref[idx]; if(!it) return; const row=_invOpenRow();
+  const cur=Array.isArray((it._raw||{}).missing)?(it._raw.missing).map(x=>typeof x==='string'?{k:x,n:1}:{k:String(x.k||''),n:+x.n||1}).filter(x=>x.k):[];
+  const old=document.getElementById('missBox'); if(old) old.remove();
+  const w=document.createElement('div'); w.id='missBox'; w.setAttribute('data-gmt-modal','');
+  w.style.cssText='position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;padding:12px';
+  const st=cur.slice();
+  const paint=()=>{ w.innerHTML='<div role="dialog" aria-label="نواقص البند" style="background:#fff;border-radius:20px;width:100%;max-width:440px;max-height:88vh;overflow:auto;padding:14px">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:14px;font-weight:900">🧩 نواقص: '+eh(it.name||'')+'</div><button data-m-x style="width:32px;height:32px;border-radius:10px;background:#f1f5f9;font-weight:900">✕</button></div>'+
+    '<div style="font-size:11px;color:#64748b;font-weight:700;margin:4px 0 10px">اضغط النوع لإضافة ناقص، و± لعدده. بيطلع بتقرير التجهيز لكلّ بند.</div>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">'+MISS_KINDS.map(k=>'<button data-m-add="'+eh(k)+'" style="border:1.5px solid #cbd5e1;border-radius:99px;padding:5px 10px;font-size:12px;font-weight:800;background:#fff">+ '+eh(k)+'</button>').join('')+'<button data-m-other style="border:1.5px dashed #94a3b8;border-radius:99px;padding:5px 10px;font-size:12px;font-weight:800;background:#fff">+ غير ذلك…</button></div>'+
+    (st.length?st.map((x,i)=>'<div data-m-row style="display:flex;align-items:center;gap:6px;border:1.5px solid #fed7aa;background:#fff7ed;border-radius:12px;padding:6px 10px;margin-bottom:6px"><span style="flex:1;font-size:13px;font-weight:900;color:#9a3412">'+eh(x.k)+'</span><button data-m-dec="'+i+'" style="width:28px;height:28px;border-radius:9px;border:1.5px solid #cbd5e1;font-weight:900;background:#fff">−</button><b style="min-width:20px;text-align:center">'+x.n+'</b><button data-m-inc="'+i+'" style="width:28px;height:28px;border-radius:9px;border:1.5px solid #cbd5e1;font-weight:900;background:#fff">+</button><button data-m-del="'+i+'" style="width:28px;height:28px;border-radius:9px;border:1.5px solid #fecaca;color:#b91c1c;background:#fff">🗑️</button></div>').join(''):'<p style="text-align:center;color:#64748b;font-size:12px;font-weight:700;padding:8px">لا نواقص مسجَّلة</p>')+
+    '<button data-m-ok style="width:100%;margin-top:8px;background:#D5001C;color:#fff;border-radius:12px;padding:11px;font-size:13px;font-weight:900">💾 حفظ النواقص</button></div>'; };
+  w.addEventListener('click',async e=>{ if(e.target===w){w.remove();return;} const t=e.target.closest('button'); if(!t) return;
+    if(t.hasAttribute('data-m-x')){w.remove();return;}
+    if(t.dataset.mAdd){ const f=st.find(x=>x.k===t.dataset.mAdd); if(f) f.n++; else st.push({k:t.dataset.mAdd,n:1}); paint(); return; }
+    if(t.hasAttribute('data-m-other')){ const v=await GMTAsk.prompt('اسم الناقص:'); if(v&&v.trim()){ const k=v.trim().slice(0,40), f=st.find(x=>x.k===k); if(f) f.n++; else st.push({k,n:1}); paint(); } return; }
+    if(t.dataset.mInc!=null){ st[+t.dataset.mInc].n++; paint(); return; }
+    if(t.dataset.mDec!=null){ const x=st[+t.dataset.mDec]; x.n=Math.max(1,x.n-1); paint(); return; }
+    if(t.dataset.mDel!=null){ st.splice(+t.dataset.mDel,1); paint(); return; }
+    if(t.hasAttribute('data-m-ok')){
+      try{
+        it._raw=it._raw||{}; it._raw.missing=st.map(x=>({k:x.k,n:x.n}));
+        if(row&&row.id!=null){
+          let snap=row.items_snapshot; if(typeof snap==='string'){try{snap=JSON.parse(snap);}catch(_){snap=null;}}
+          if(Array.isArray(snap)){ const bc=String((it.product&&it.product.barcode)||it.barcode||'');
+            const i=snap.findIndex(x=>x&&x.name===it.name&&(!bc||String(x.barcode||'')===bc)); const j=i>=0?i:snap.findIndex(x=>x&&x.name===it.name);
+            if(j>=0){ snap[j]=Object.assign({},snap[j],{missing:it._raw.missing}); await sb('PATCH',`/rest/v1/import_log?id=eq.${row.id}`,{items_snapshot:snap},{Prefer:'return=minimal'}); row.items_snapshot=snap; }
+            else toast('ما لقيت البند بالفاتورة المحفوظة — احفظ الفاتورة أولاً','err'); }
+        }
+        w.remove(); toast('🧩 انحفظت النواقص'+(st.length?' ('+st.length+')':''),'ok');
+        try{ const b=document.querySelector('[data-miss-open="'+idx+'"]'); if(b){ b.textContent='🧩 نواقص'+(st.length?' ('+st.length+')':''); } }catch(_){}
+      }catch(err){ toast('خطأ: '+(window.GMTApiErr?GMTApiErr.say(err):err.message),'err'); }
+    } });
+  paint(); document.body.appendChild(w);
+}
+window.openMissing=openMissing;
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-miss-open]'); if(!b) return; e.preventDefault(); e.stopPropagation(); openMissing(+b.dataset.missOpen); },true);
 /* (INV-IMEI · المالك ٢١ ك١ seq 2185) «تقرير بس تختم الفاتورة»: قبل ما توصل البضاعة للمستودع يطبعوا الباركودات ويجهّزوا النواقص
    (كراتين · جلدة فيو فايندر · مراوح · شاحن…) فما يتفاجأ حدا. النواقص بتنقرأ من ملاحظات كلّ سطر (⚠️/ناقص…) + `missing` المنظَّم إن وُجد. */
 const PREP_KINDS=[['كرتون','📦 كراتين'],['كراتين','📦 كراتين'],['علبة','📦 كراتين'],['جلدة','👁️ جلدة/كاب'],['فيو فايندر','👁️ جلدة/كاب'],['eyecup','👁️ جلدة/كاب'],
   ['مراوح','🌀 مراوح'],['مروحة','🌀 مراوح'],['شاحن','🔌 شاحن'],['كيبل','🔌 كيبل'],['كابل','🔌 كيبل'],['بطار','🔋 بطارية'],['وصلات','🔗 وصلات'],['حقيب','👜 حقيبة'],['ستاب','🔧 قطع']];
 function prepShort(it){
   const r=it._raw||{}, out=[];
-  const m=r.missing||it.missing; if(Array.isArray(m)) m.forEach(x=>x&&out.push(String(x))); else if(m) out.push(String(m));
+  const m=r.missing||it.missing; if(Array.isArray(m)) missFmt(m).forEach(x=>out.push(x)); else if(m) out.push(String(m));
   String(it.notes||'').split(/[·|\n]/).forEach(seg=>{
     seg=seg.trim(); if(!seg) return;
     if(/ناقص|⚠️|مفقود|بلا\s+كرتون|ما\s+(الها|إلها|الو)\s+كرتون/.test(seg) && !/باركود|قيمتها|كلفتها|مفصول/.test(seg)) out.push(seg.replace(/^[⚠️\s:—-]+/,''));
   });
   return Array.from(new Set(out));
 }
+/* (PUR-F42 · seq 2189) قفل التعديل وهي مختومة «جاهزة للشحن»: لا حفظ لبنودها إلا بعد فتح الختم (سبب إجباري يُسجَّل) */
+function _sealGuard(){ const r=_invOpenRow(); if(r&&r.sealed_at&&!r.transferred){ toast('🔒 الفاتورة مختومة «جاهزة للشحن» — افتح الختم أولاً (زرّ الختم أعلى الفاتورة) ثمّ عدّل','err'); return true; } return false; }
 /* (المالك ٢١ ك١ seq 2189-2190) مرحلة «ختم التجميع ⇒ جاهزة للشحن»: لمّا تنتهي الفاتورة من التجميع تنختم (import_log.sealed_at/sealed_by)
    ويطلع تقرير التجهيز (نواقص + باركودات) حتى المستودع يجهّز قبل ما توصل البضاعة. فتح الختم بسبب إجباري. */
 async function sealCompile(){
@@ -6326,6 +6375,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;}
 
 // ── SAVE INVOICE CLOUD (من المعاينة) ─────────────────────
 async function saveInvCloud(){
+  if(_sealGuard()) return;
   /* 🔧 (2026-08-18) كان يرفض الحفظ إذا فرغت القائمة ⇒ لو حذف المستخدم **كل** البنود
      لا يُحفظ الحذف أبداً وتعود البنود عند إعادة الفتح. الآن: نسمح بحفظ فاتورة مُفرَّغة
      بعد تأكيد صريح (الحذف قرار مقصود ويجب أن يصل القاعدة). */
