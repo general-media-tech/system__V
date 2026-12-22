@@ -141,13 +141,15 @@
       ? r2(ctx.assetsList.filter(function (a) { return a && !a.voided && String(a.currency || 'usd') !== 'syp'; }).reduce(function (s, a) { return s + num(a.value); }, 0))
       : r2((ctx.expenses || []).filter(function (e) { return e && !e.voided && e.approved !== false && Lg && !Lg.poInfo(e) && Lg.isCapital(e); }).reduce(function (s, e) { return s + Lg.usd(e); }, 0));
     var stock = ctx.stock || { value: 0, units: 0, noCost: 0 };
-    return { cash: r2(cash), receivables: rec, payables: pay, stock: stock, assets: assets, net: r2(cash + rec.total + num(stock.value) + assets - pay.total),
+    /* (ACC-D06 · A1179 «بيبقوا خارج المخزون ولكن بيدخل في الجرد») القطع يلي عند ناس = لنا بالكلفة — ctx.custody من GMTCustody.outOf */
+    var cus = ctx.custody || { value: 0, qty: 0, noCost: 0 };
+    return { cash: r2(cash), receivables: rec, payables: pay, stock: stock, custody: cus, assets: assets, net: r2(cash + rec.total + num(stock.value) + num(cus.value) + assets - pay.total),
       financingError: !!(fin && fin.error) || undefined, lists: { financing: fin && !fin.error ? fin : null, suppliers: sup.sort(function (a, b) { return b.amount - a.amount; }), costs: costsDue, commissions: commDue.length, manualIOwe: iOwe, manualOwedMe: owedMe, deposits: deps.length, debts: debts.length } };
   }
   function closeSnapshot(ctx, year) {
     var S = summary(ctx, yearRange(year)), P = position(ctx);
     return { year: year, at: new Date().toISOString(), summary: { sales: S.sales, returns: S.returns, cash: S.cash, credit: S.credit, collections: S.collections, expenses: S.expenses, assets: S.assets, drawings: S.drawings, supplierPaid: S.supplierPaid, costsPaid: S.costsPaid, commPaid: S.commPaid, profit: S.profit && S.profit.profit, purchases: S.purchases, financeCost: S.financeCost },
-      position: { cash: P.cash, receivables: P.receivables, payables: P.payables, stock: P.stock, assets: P.assets, net: P.net }, suppliers: P.lists.suppliers.slice(0, 200), costs: P.lists.costs.slice(0, 200) };
+      position: { cash: P.cash, receivables: P.receivables, payables: P.payables, stock: P.stock, custody: { value: num(P.custody.value), qty: num(P.custody.qty), noCost: num(P.custody.noCost) }, assets: P.assets, net: P.net }, suppliers: P.lists.suppliers.slice(0, 200), costs: P.lists.costs.slice(0, 200) };
   }
   function csv(J) {
     var q = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -168,8 +170,9 @@
       req('GET', 'gmt_po_payments?select=purchase_id,amount,currency,fx_rate,usd,kind,paid_at,paid_by,due_at,created_at,voided&limit=10000'),
       req('GET', 'gmt_receipts?select=id,customer_name,amount,currency,exchange_rate,method,branch_key,received_by,created_at,voided&limit=10000'),
       req('GET', 'gmt_fiscal_years?select=*&order=year.asc'),
-      req('GET', 'inv_columns?select=key_name,include_in_total')]);
-    var names = ['دفعات المورّدين', 'سندات القبض', 'إقفالات السنوات', 'أعمدة المخزون'];
+      req('GET', 'inv_columns?select=key_name,include_in_total'),
+      req('GET', 'gmt_custody?select=*&status=eq.open&limit=5000')]);
+    var names = ['دفعات المورّدين', 'سندات القبض', 'إقفالات السنوات', 'أعمدة المخزون', 'القطع يلي عند ناس'];
     got.forEach(function (rows, i) { if (!Array.isArray(rows)) throw new Error('مصدر ' + names[i] + ' لم يُرجع قائمة صالحة'); });
     var cols = got[3].filter(function (c) { return c && c.include_in_total; }).map(function (c) { return c.key_name; }).filter(function (k) { return /^[a-z0-9_]+$/i.test(k); });
     var stock = { value: 0, units: 0, noCost: 0 }, stockReady = cols.length > 0;
@@ -179,7 +182,13 @@
       rows.forEach(function (p) { var q = cols.reduce(function (s, k) { return s + Math.max(0, num(p[k])); }, 0); if (!q) return; var c = num(p.cost_price) || 0; stock.units += q; if (c > 0) stock.value += q * c; else stock.noCost += q; });
       stock.value = r2(stock.value);
     }
-    return { poPays: got[0], receipts: got[1], closed: got[2], stock: stock, stockReady: stockReady };
+    var custody = { value: 0, qty: 0, noCost: 0 };
+    if (got[4].length) {
+      if (!g.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b362'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل «عند ناس»')); }; document.head.appendChild(s); });
+      var cp = {}; (await req('GET', 'products?select=id,cost_price&limit=20000') || []).forEach(function (p) { cp[String(p.id)] = num(p.cost_price); });
+      var O = g.GMTCustody.outOf(got[4], function (id) { return cp[id] || 0; }); custody = { value: O.value, qty: O.qty, noCost: O.noCost };
+    }
+    return { poPays: got[0], receipts: got[1], closed: got[2], stock: stock, stockReady: stockReady, custody: custody };
   }
   function who() { try { return (g.GMTRole && GMTRole.name && GMTRole.name()) || ''; } catch (_) { return ''; } }
 
@@ -222,7 +231,7 @@
         body = '<div style="font-size:11.5px;color:#64748b;margin-bottom:8px">هلّق (' + ymd(new Date().toISOString()) + ') — من كلّ السنين</div>' +
           '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px">' +
           '<div style="background:#fff;border:1px solid #bbf7d0;border-radius:12px;padding:8px 12px"><div style="font-weight:900;color:#15803d;margin-bottom:4px">✅ ما لنا</div>' + line('💰 الصندوق المركزي', P.cash) + line('🧾 ديون الزبائن (آجل)', P.receivables.customers, null, P.lists.debts + ' فاتورة') + line('📝 ديون يدوية لنا', P.receivables.manual) + (P.receivables.orders ? line('📦 أوردرات شحن بانتظار التحصيل', P.receivables.orders) : '') +
-          (C.stockReady ? line('📦 البضاعة بالمخزون (بالكلفة)', P.stock.value, null, P.stock.noCost ? P.stock.noCost + ' قطعة بلا كلفة ما انحسبت' : '') : '<div style="padding:5px 0;color:#b45309;font-size:12px">📦 قيمة المخزون غير متاحة: لم تُحدّد أعمدة مخزون معتمدة.</div>') + line('🏗️ الأصول (معدّات/تجهيز)', P.assets) + '</div>' +
+          (C.stockReady ? line('📦 البضاعة بالمخزون (بالكلفة)', P.stock.value, null, P.stock.noCost ? P.stock.noCost + ' قطعة بلا كلفة ما انحسبت' : '') : '<div style="padding:5px 0;color:#b45309;font-size:12px">📦 قيمة المخزون غير متاحة: لم تُحدّد أعمدة مخزون معتمدة.</div>') + (P.custody.qty ? '<div data-bk-custody>' + line('🤝 بضاعة عند ناس (بالكلفة)', P.custody.value, null, P.custody.qty + ' قطعة' + (P.custody.noCost ? ' · منها ' + P.custody.noCost + ' بلا كلفة ما انحسبت' : '')) + '</div>' : '') + line('🏗️ الأصول (معدّات/تجهيز)', P.assets) + '</div>' +
           '<div style="background:#fff;border:1px solid #fecaca;border-radius:12px;padding:8px 12px"><div style="font-weight:900;color:#b91c1c;margin-bottom:4px">⏳ علينا (مترتّب)</div>' + line('🏭 للمورّدين', P.payables.suppliers, '#b91c1c', P.lists.suppliers.length + ' فاتورة') + line('🛃 شحن وجمارك لسّا عليها (الصين ⇐ كيو كارجو)', P.payables.costs, '#b91c1c', P.lists.costs.length + ' فاتورة') + (P.payables.arrival > 0.005 ? line('🚢 تكاليف شحنات بالطريق (عند الوصول — برّا المجموع)', P.payables.arrival, '#64748b') : '') +
           line('🤝 عمولات ما اندفعت', P.payables.commissions, '#b91c1c') + line('📝 ديون يدوية علينا', P.payables.manual, '#b91c1c') + line('🎟️ عرابين زبائن (بضاعة لازم نسلّمها)', P.payables.deposits, '#b91c1c', P.lists.deposits + ' حجز') +
           (P.payables.financing != null ? '<div data-bk-financing>' + line('🏦 ودائع ناس معنا بربح شهري', P.payables.financing, '#b91c1c', 'أصل ' + fmt(P.lists.financing.principal) + ' + أرباح ' + fmt(P.lists.financing.profit)) + '</div>' : '') +

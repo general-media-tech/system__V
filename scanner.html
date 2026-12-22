@@ -15,6 +15,7 @@
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261209b105"></script>
 <script src="gmt-ask.js?v=20261215b342"></script>
+<script src="gmt-undo.js?v=20261220a2" defer></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
 <script src="gmt-docscan.js?v=20261128a2"></script>
@@ -244,11 +245,19 @@ textarea{width:100%;border:1px solid var(--ln);border-radius:12px;padding:10px;f
     busy = false;
   }
   $('b-clear').onclick = async function () {
-    var yes = window.GMTAsk && GMTAsk.confirm ? await GMTAsk.confirm('تُمسح كل الصفحات (' + pages.length + ') من هذا الجهاز — صدّرها أوّلاً إن احتجتها.', { title: 'مسح كل الصفحات', okText: 'امسحها' }) : window.confirm('تُمسح كل الصفحات من هذا الجهاز؟');
+    /* (SH-F08) بلا سؤال: تنمسح فوراً و«↶ تراجع ١٠ث» بيرجّعها كلّها بترتيبها — وبلا المكوّن بيضلّ السؤال القديم */
+    if (!pages.length) return;
+    var undoable = !!(window.GMTUndoCore && GMTUndoCore.offer);
+    var yes = undoable || (window.GMTAsk && GMTAsk.confirm ? await GMTAsk.confirm('تُمسح كل الصفحات (' + pages.length + ') من هذا الجهاز — صدّرها أوّلاً إن احتجتها.', { title: 'مسح كل الصفحات', okText: 'امسحها' }) : window.confirm('تُمسح كل الصفحات من هذا الجهاز؟'));
     if (!yes) return;
-    pages.forEach(function (p) { URL.revokeObjectURL(p.url); });
+    var gone = pages.slice();
+    gone.forEach(function (p) { URL.revokeObjectURL(p.url); p.url = ''; });
     pages.length = 0; paint();
     if (persist) { tx('pages', 'readwrite', function (st) { return st.clear(); }); saveOrder(); }
+    if (undoable) { GMTUndoCore.offer('scanner', { label: 'مُسحت كل الصفحات (' + gone.length + ')', undo: async function () {
+      for (var i = 0; i < gone.length; i++) { await refresh(gone[i]); savePage(gone[i]); }
+      Array.prototype.unshift.apply(pages, gone); saveOrder(); paint();
+    } }); return; }
     toast('مُسحت كل الصفحات');
   };
 
@@ -546,9 +555,9 @@ textarea{width:100%;border:1px solid var(--ln);border-radius:12px;padding:10px;f
 </script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-notify.js?v=20261215b342" defer></script>
-<script src="gmt-pwa.js?v=20261215b346"></script>
-<script src="gmt-whatsnew.js?v=20261215b346"></script>
+<script src="gmt-notify.js?v=20261215b362" defer></script>
+<script src="gmt-pwa.js?v=20261215b362"></script>
+<script src="gmt-whatsnew.js?v=20261215b362"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

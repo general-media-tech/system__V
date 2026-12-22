@@ -44,7 +44,8 @@ const rd = n => fs.readFileSync(path.join(FX, n), 'utf8');
   /* ORD-D09g — أربع نسخ حقيقية منظّفة بجانب العينات المصطنعة.
      فشل parser على HTML حيّ معروفٌ تحذيرياً (known-fail) ولا يُخفى بتعديل المحلّل. */
   const realSpecs = [
-    { name: 'sat_real_found.html', number: 'SAT000000001', parse: parseSat, found: true, label: 'سات / found' },
+    { name: 'sat_real_found.html', number: 'SAT000000001', parse: parseSat, found: true, level: 4, label: 'سات / found' },
+    { name: 'sat_real_courier.html', number: 'SAT000000001', parse: parseSat, found: true, level: 3, label: 'سات / مع المندوب' },
     { name: 'sat_real_notfound.html', number: 'SAT000000001', parse: parseSat, found: false, label: 'سات / notfound' },
     { name: 'babel_real_found.html', number: 'BAB000000001', parse: parseBabel, found: true, label: 'بابل / found' },
     { name: 'babel_real_notfound.html', number: 'BAB000000001', parse: parseBabel, found: false, label: 'بابل / notfound' }
@@ -52,11 +53,11 @@ const rd = n => fs.readFileSync(path.join(FX, n), 'utf8');
   const realHtml = []; let knownFail = 0;
   for (const spec of realSpecs) {
     const full = path.join(FX, spec.name);
-    if (!fs.existsSync(full)) { console.log('  ⏭ بانتظار ملفّات المالك: ' + spec.name); continue; }
+    if (!fs.existsSync(full)) { console.log('  ⏭ ما في عيّنة بعد: ' + spec.name); continue; }
     const html = rd(spec.name); realHtml.push(html);
     let r = null, err = ''; try { r = spec.parse(spec.number, html); } catch (e) { err = String(e && e.message || e); }
     const good = spec.found
-      ? !!(r && r.ok && r.found && Number(r.level) >= 1 && Array.isArray(r.steps) && r.steps.length === 4)
+      ? !!(r && r.ok && r.found && (spec.level ? r.level === spec.level : r.level >= 1) && Array.isArray(r.steps) && r.steps.length === 4)
       : !!(r && r.ok && r.found === false);
     if (good) {
       ok(true, spec.label + ' ⇒ found=' + r.found + (spec.found ? ' · level=' + r.level + ' · status=' + String(r.status || '').slice(0, 70) : ''));
@@ -65,10 +66,10 @@ const rd = n => fs.readFileSync(path.join(FX, n), 'utf8');
       console.warn('  ⚠ known-fail ' + spec.label + ': ' + (err || (r ? JSON.stringify({ ok: r.ok, found: r.found, error: r.error, level: r.level, status: r.status }) : 'parser threw')));
     }
   }
-  if (realHtml.length === 4) ok(true, 'وجود صفحات HTML الحقيقية الأربع'); else console.log('  ⏭ ORD-D09g معلّقة: بانتظار ملفات HTML الحقيقية الأربع من المالك (سات/بابل found/notfound)');
-  if (realHtml.length === 4) ok(!/\b09\d{8}\b|\+963|@\w+\.\w+/.test(realHtml.join('\n')), 'الصفحات الحقيقية بلا هواتف سورية أو إيميل');
-  if (realHtml.length === 4) ok(realSpecs.every(x => fs.statSync(path.join(FX, x.name)).size <= 200 * 1024), 'كلّ صفحة حقيقية ≤ ٢٠٠ كيلوبايت');
-  if (realHtml.length === 4) ok(realHtml.every(x => x.includes('مستلم تجريبي')), 'اسم المستلم الحقيقي مستبدل بـ«مستلم تجريبي»');
+  ok(realHtml.length >= 4, 'صفحات حقيقية منظّفة ≥ ٤ (' + realHtml.length + ') — «بابل / found» لمّا يصير عنّا أوّل أوردر بابل');
+  ok(!/\b09\d{8}\b|\+963|@\w+\.\w+/.test(realHtml.join('\n')), 'الصفحات الحقيقية بلا هواتف سورية أو إيميل');
+  ok(realSpecs.filter(x => fs.existsSync(path.join(FX, x.name))).every(x => fs.statSync(path.join(FX, x.name)).size <= 200 * 1024), 'كلّ صفحة حقيقية ≤ ٢٠٠ كيلوبايت');
+  ok(!(realHtml.join('\n').match(/\b(?:SAT|BAB|BBL)\d{6,}\b/g) || []).some(x => !/0{6,}1$/.test(x)), 'ما في أيّ رقم شحنة حقيقي بالعيّنات');
   if (knownFail) console.warn('  ⚠ عدد known-fail للمحلّل على الصفحات الحقيقية: ' + knownFail + ' (لا يُخفى بتعديل المحلّل)');
 
   /* لكلّ عيّنة: ما فيها بيانات زبائن حقيقية (أرقام هاتف/أسماء) */

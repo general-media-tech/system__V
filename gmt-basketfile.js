@@ -10,7 +10,7 @@
   'use strict';
   if (g.GMTBasketFile) return;
   var VERSION = 1;
-  var PURPOSES = { count: 'جرد', transfer: 'نقل', sale: 'بيع', maintenance: 'صيانة', deposit: 'إيداع', 'return': 'مرتجعات', shortage: 'نواقص' };
+  var PURPOSES = { count: 'جرد', transfer: 'نقل', sale: 'بيع', maintenance: 'صيانة', deposit: 'وديعة عند حدا', 'return': 'مرتجعات', shortage: 'نواقص' };
   var HEAD = ['الباركود', 'الاسم', 'الكمية', 'ملاحظة', 'سيريال', 'وقت المسح'];
   var SHEET_ITEMS = 'السلّة', SHEET_INFO = 'معلومات';
 

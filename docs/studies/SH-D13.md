@@ -56,6 +56,7 @@
   - `t_all_buttons` + `t_tool_charter` (data-gmt-modal) + `t_assets_versions` + `t_inv_lazy_modals` (فتح كلّ نافذة ⇒ تظهر + الستب لا يُنفَّذ مرّتين) ALL PASS؛ inline JS ينقص ≥ ٤٠ ألف حرف.
 - المزالق:
   - `onclick="openBulkImgModal()"` بالـHTML ⇒ الاسم لازم يبقى عامّاً. فشل شبكة ⇒ `GMTAsk.alert` + إعادة محاولة.
+- منجز: ✅ 20261215b335 (٣ نوافذ: رفع الصور · إضافة عمود · الملصق المدمج · `t_inv_lazy_modals` ٢٢)
 - للجلسة: A (الجرد — ملفّ كبير مشترك)
 
 ## ⑧ أسئلة للمالك
