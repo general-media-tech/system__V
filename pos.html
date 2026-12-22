@@ -1304,6 +1304,7 @@ window.GMT_FEATURES = [
 <script src="gmt-print-open.js?v=20261215b337"></script><script src="gmt-custledger.js?v=20261215b337"></script>
 <script src="gmt-quotes.js?v=20261207a56"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
+<script src="gmt-warranty-auto.js?v=20261215b344" defer></script>
 <script src="gmt-adminscan.js?v=20261222b1"></script><!-- (POS-D09q) نواة الماسح الموحد -->
 <script src="gmt-exchange.js?v=20261207a63"></script><!-- (POS-D01 · seq A1390) 🔁 الاستبدال: مرتجع + بيع بالفرق -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
@@ -2163,6 +2164,7 @@ window.GMT_FEATURES = [
       </div>
       <div class="success-title">تمت العملية بنجاح</div>
       <div class="success-sub" id="successMsg">تم حفظ الفاتورة وإتمام عملية البيع</div>
+      <div id="success-warranty" style="display:none;max-width:400px;width:100%;margin:12px 0"></div>
       <div id="success-comm-notice" style="background:#fffbeb;border:1.5px solid #fde68a;border-radius:12px;padding:14px 16px;margin:12px 0;text-align:right;max-width:400px;width:100%;">
         <div style="font-size:13px;font-weight:900;color:#92400e;margin-bottom:6px;">💰 ملاحظة مهمة بشأن عمولتك</div>
         <div style="font-size:12px;color:#78350f;font-weight:700;line-height:1.7;">
@@ -2175,7 +2177,7 @@ window.GMT_FEATURES = [
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
           طباعة / تنزيل الفاتورة
         </button>
-        <button class="btn btn-ghost btn-full btn-lg" data-hint="أنشئ كفالة لكاميرا أو عدسة من هذه الفاتورة." onclick="openWarrantyForInvoice()" style="border-color:#f59e0b;color:#b45309;">
+        <button id="success-warranty-manual" class="btn btn-ghost btn-full btn-lg" data-hint="أنشئ كفالة لكاميرا أو عدسة من هذه الفاتورة." onclick="openWarrantyForInvoice()" style="border-color:#f59e0b;color:#b45309;">
           🛡️ إنشاء كفالة لهذه الفاتورة
         </button>
         <button class="btn btn-primary btn-full btn-lg" data-hint="ابدأ فاتورة جديدة — تُفرَّغ السلّة." onclick="newInvoice()">
@@ -4411,6 +4413,7 @@ function gmtSnapshotLastInvoice() {
     window.__lastInvItems = Object.values(cart).map(c => ({
       name: c.prod?.name || '', barcode: c.prod?.barcode || '',
       qty: c.qty, price: c.price,
+      serial: (c.serials && c.serials[0] && c.serials[0].code) || '', serials: (c.serials || []).map(s => s.code),   /* (INV-F41c) أرقام القطع تمرّ لصفحة الكفالة بعد البيع كمان */
       /* (VER-1#REQ-0055/0059) منتج الجرد وصنفه ومجموعته ⇒ صفحة الكفالة تحكم على النطاق من الحقيقة لا من النصّ */
       pid: c.prod?.id != null ? c.prod.id : null, cat: c.prod?.category || '', grp: c.prod?.group_name || '',
     }));
@@ -4422,7 +4425,19 @@ function gmtSnapshotLastInvoice() {
     window.__lastInvName  = document.getElementById('custName')?.value.trim() || '';
     window.__lastInvPhone = document.getElementById('custPhone')?.value.trim() || '';
     window.__lastInvDate  = null;
+    if (window.GMTWarrantyAuto) GMTWarrantyAuto.paint(document.getElementById('success-warranty'), null, document.getElementById('success-warranty-manual'));   /* امسح بطاقة البيع السابق */
   } catch (_) {}
+}
+/* (INV-F41c) كفالة تلقائية لكلّ كاميرا/عدسة مسجَّل رقمها — بعد نجاح الحفظ وبلا انتظار: فشلها لا يمسّ البيع */
+function posAutoWarranty(items) {
+  if (!window.GMTWarrantyAuto) return;
+  const inv = invNum, sale = { inv, customer: window.__lastInvName, phone: window.__lastInvPhone, date: _srvToday(), by: (currentUser && (currentUser.display_name || currentUser.username)) || '', items: items.map(i => ({ prod: i.prod, qty: i.qty, serials: (i.serials || []).slice() })) };
+  GMTWarrantyAuto.run(sale).then(res => {
+    if (String(window.__lastInvNo) === String(inv)) GMTWarrantyAuto.paint(document.getElementById('success-warranty'), res, document.getElementById('success-warranty-manual'));
+    else if (res.failed.length) showToast('⚠️ ما انعملت كفالة لفاتورة #' + inv + ' — اعملها من سجلّ الفواتير', 'err');
+    const nw = res.created.filter(w => !w.existed);
+    if (nw.length && window.GMTUtil && GMTUtil.tg) GMTUtil.tg('🆕 <b>كفالة جديدة (تلقائية من البيع)</b>\n\n👤 العميل: ' + escH(res.customer) + '\n🧾 رقم الفاتورة: ' + escH(inv) + nw.map(w => '\n\n📦 ' + escH(w.name) + '\n🔢 ' + escH(w.code) + '\n🔗 ' + escH(w.link)).join(''), { token: TG_BOT_TOKEN, chat: window.GMTTgRoute ? GMTTgRoute.chat('warranty') : '-5536441340', timeout: TG_TIMEOUT_MS });
+  }).catch(e => console.warn('[كفالة تلقائية]', e));
 }
 
 
@@ -7462,14 +7477,17 @@ async function cancelWarrantiesForRefund(inv, type, items) {
     const W = window.GMT_DB && GMT_DB.WARRANTY; if (!W || !W.url || !inv) return;
     const invNo = String(inv.inv_number || inv.id || '').trim(); if (!invNo) return;
     const h = { apikey: W.key, Authorization: 'Bearer ' + W.key, 'Content-Type': 'application/json' };
-    const r = await fetch(W.url + '/rest/v1/warranties?invoice_no=eq.' + encodeURIComponent(invNo) + '&status=neq.cancelled&select=short_id,product_name', { headers: h });
+    const r = await fetch(W.url + '/rest/v1/warranties?invoice_no=eq.' + encodeURIComponent(invNo) + '&status=neq.cancelled&select=short_id,product_name,serial_no', { headers: h });
     /* (INV-F17-٢) كان الفشل صامت ⇐ الإرجاع بيقول نجح والكفالة لسّا فعّالة */
     if (!r.ok) { showToast('⚠️ تمّ الإرجاع، بس ما قدرت أتحقّق من كفالات الفاتورة #' + invNo + ' — ألغِها يدوياً من الكفالة', 'err'); return; }
     const rows = await r.json(); if (!Array.isArray(rows) || !rows.length) return;
     let targets = rows;
     if (type !== 'full') {
       const names = (items || []).map(i => String(i.product_name || i.name || '').trim()).filter(Boolean);
-      targets = rows.filter(w => names.indexOf(String(w.product_name || '').trim()) >= 0);
+      /* (INV-F41c) قطعتان من نفس الموديل ورجعت وحدة ⇒ كفالة القطعة اللي ضلّت مع الزبون ما بتنلغى */
+      const _up = c => String(c || '').trim().toUpperCase(), kept = new Set();
+      (items || []).forEach(i => { const rc = (i._retCodes || []).map(_up); if (rc.length && window.GMTSerial) GMTSerial.codesOf(i).map(_up).forEach(c => { if (rc.indexOf(c) < 0) kept.add(c); }); });
+      targets = rows.filter(w => names.indexOf(String(w.product_name || '').trim()) >= 0 && !kept.has(_up(w.serial_no)));
     }
     let n = 0;
     for (const w of targets) {
@@ -10540,6 +10558,7 @@ ${escH(offerShortageNote)}
 
     // ─── ٧. نجاح ───
     gmtSnapshotLastInvoice(); // POS-5: لقطة القطع للكفالة
+    posAutoWarranty(items);
     isSaved = true;
     hideLoad();
     renderProds();
@@ -12985,16 +13004,16 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b347"></script>
+<script src="gmt-pwa.js?v=20261215b348"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b347"></script>
+<script src="gmt-whatsnew.js?v=20261215b348"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
-<script src="gmt-intro.js?v=20261215b347"></script>
+<script src="gmt-intro.js?v=20261215b348"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
 <script>
 /* POS-D09r/s/t/w + POS-D06b — واجهات القراءة/المسح؛ الكتابات الحساسة تفوّض للمسارات القائمة. */
