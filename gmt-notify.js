@@ -317,6 +317,26 @@
       tone: 'warn'
     },
     {
+      /* (ACC-D05) اشتراك قرب موعده (٣ أيام) أو حان أو تأخّر — كلّ دورة بتنعدّ مرّة وحدة لحتى تندفع أو تتخطّاها. الحساب بـgmt-subs.js (بينحمّل بس إذا في اشتراكات) */
+      id: 'subs_due',
+      admin: true,
+      title: 'اشتراكات لازم تندفع (قريبة أو متأخّرة)',
+      why: 'اشتراك أو مصروف متكرّر موعده خلال 3 أيام أو فات — ما بينحسب مصروف لحتى تسجّل دفعته.',
+      go: { label: 'الاشتراكات', href: 'admin_pos.html?tab=accounting&subs=1' },
+      run: async function () {
+        var d = db(); if (!d) return { err: 'لا مفاتيح قاعدة في هذه الصفحة' };
+        try {
+          var r = await fetch(d.url + '/rest/v1/gmt_settings?key=eq.acc_subscriptions&select=value', { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } });
+          if (!r.ok) return { err: 'HTTP ' + r.status };
+          var row = (await r.json())[0], doc = null; try { doc = row && JSON.parse(row.value); } catch (_) { return { err: 'قائمة الاشتراكات ما عم تنقرا' }; }
+          if (!doc || !(doc.items || []).length) return { n: 0 };
+          if (!global.GMTSubs) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-subs.js?v=20261215b332'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل الاشتراكات')); }; document.head.appendChild(s); });
+          return { n: await global.GMTSubs.dueNow() };
+        } catch (e) { return { err: (e && e.message) || 'تعذّر الاتصال' }; }
+      },
+      tone: 'warn'
+    },
+    {
       id: 'quotes_followup',
       admin: true,
       title: 'عروض سعر بانتظار متابعتك',

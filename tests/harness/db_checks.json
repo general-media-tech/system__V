@@ -287,5 +287,33 @@
     "correction"
    ]
   }
+ },
+ "gmt_expenses": {
+  "nature": [
+   "purchase",
+   "operating",
+   "subscription",
+   "personal_draw",
+   "owner_in",
+   "owner_settlement",
+   "other"
+  ]
+ },
+ "gmt_fin_moves": {
+  "kind": [
+   "owner_in",
+   "owner_out",
+   "other_in",
+   "other_out"
+  ],
+  "nature": [
+   "purchase",
+   "operating",
+   "subscription",
+   "personal_draw",
+   "owner_in",
+   "owner_settlement",
+   "other"
+  ]
  }
 }
