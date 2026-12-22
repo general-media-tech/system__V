@@ -1,5 +1,5 @@
 // (A1862/A1863) الانترو: ① وقت التحديث (الفيديو بقلب شاشة التحديث وبيتحرّك) ② بعد تحديث حقيقي (رقم النسخة المنشور تغيّر — بلا قيم مزوَّرة)
-//  ③ كلّ فتح للتطبيق مرّة بالجلسة ④ الفيديو خلص بشاشة التحديث ⇒ ما بينعاد ⑤ تعذّر الفيديو ⇒ كرت اللوجو القديم
+//  ③ كلّ فتح للتطبيق مرّة بالجلسة ④ الفيديو خلص بشاشة التحديث ⇒ ما بينعاد ⑤ تعذّر الانترو ⇒ كرت اللوجو القديم
 const H = require('./h.js');
 let f = 0, n = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); n++; if (!c) f++; };
 const sl = ms => new Promise(r => setTimeout(r, ms));
@@ -24,14 +24,12 @@ const shut = async pg => { await pg.evaluate(() => { try { GMTIntro.close(); } c
   ok(await intro(pg), 'فتح التطبيق من جديد ⇒ الانترو طلع'); await shut(pg);
   // وقت التحديث
   await pg.evaluate(() => window.__gmtUpdShow()); await sl(1800);
-  const V = () => pg.evaluate(() => { const v = document.getElementById('gmt-upd-vid'); if (!v) return null; const r = v.getBoundingClientRect(), p = document.getElementById('gmt-upd-pct').getBoundingClientRect(); return { t: v.currentTime, h: Math.round(r.height), w: Math.round(r.width), pct: p.height > 0 && p.bottom <= innerHeight && p.top >= r.bottom - 1 }; });
-  const h264 = await pg.evaluate(() => document.createElement('video').canPlayType('video/mp4; codecs="avc1.64001f"'));
+  const V = () => pg.evaluate(() => { const v = document.getElementById('gmt-upd-vid'); if (!v) return null; const r = v.getBoundingClientRect(), p = document.getElementById('gmt-upd-pct').getBoundingClientRect(); return { t: Math.max(...v.getAnimations({ subtree: true }).map(x => x.currentTime || 0)), full: Math.round(r.height) === innerHeight && Math.round(r.width) === innerWidth, pct: p.height > 0 && p.bottom <= innerHeight, vid: document.querySelectorAll('#gmt-upd-ov video').length }; });
   const a = await V(); await sl(700); const b = await V();
-  console.log('  · h264=' + h264, JSON.stringify([a, b]));
-  ok(a && b && b.t > a.t && b.h > 300 && b.pct, 'وقت التحديث: الفيديو ظاهر وعم يتحرّك والنسبة تحته');
+  ok(a && b && b.t > a.t && b.full && b.pct && !b.vid, 'وقت التحديث: الانترو مالي الشاشة وعم يتحرّك والنسبة ظاهرة فوقه ' + JSON.stringify([a, b]));
   if (process.argv[2]) await pg.screenshot({ path: process.argv[2] });
   await sl(5200);
-  ok(await pg.evaluate(() => sessionStorage.getItem('gmt_upd_vid') === '1' && !document.getElementById('gmt-upd-vid').paused), 'طوّل التنزيل ⇒ بيعيد حاله، ومسجَّل إنه انعرض كامل');
+  ok(await pg.evaluate(() => sessionStorage.getItem('gmt_upd_vid') === '1' && document.getElementById('gmt-upd-vid').getAnimations({ subtree: true }).some(x => x.playState === 'running')), 'طوّل التنزيل ⇒ اللوجو بيضلّ عم يتحرّك، ومسجَّل إنه انعرض كامل');
   await bump('zz901'); await pg.reload({ waitUntil: 'domcontentloaded' }); await sl(2500);
   ok(!(await intro(pg)), 'انعرض كامل وقت التحديث ⇒ ما بينعاد بعد فتح النسخة');
   // تحديث سريع: الفيديو ما لحق يخلص ⇒ بيطلع بعد الفتح، وبلا شاشة ثابتة فوقه
@@ -41,10 +39,10 @@ const shut = async pg => { await pg.evaluate(() => { try { GMTIntro.close(); } c
   // من صفحة غير الرئيسية (الجرد): ضغطة «تحديث الآن» ⇒ الفيديو بعد الفتح
   await pg.goto(H.BASE + 'inventory.html', { waitUntil: 'domcontentloaded' }); await pg.evaluate(() => { sessionStorage.setItem('gmt_upd_done', '1'); sessionStorage.removeItem('gmt_upd_vid'); });
   await pg.reload({ waitUntil: 'domcontentloaded' }); await sl(2500);
-  ok(await pg.evaluate(() => { const v = document.querySelector('#gmt-intro-vid video'); return !!v && v.currentTime > 0 && !document.getElementById('gmt-upd-done'); }), 'تحديث من صفحة الجرد ⇒ الفيديو بيطلع بعد الفتح');
-  await pg.context().route(/gmt-intro\.mp4/, r => r.abort()); await pg.reload({ waitUntil: 'domcontentloaded' }); await sl(1500);
+  ok(await pg.evaluate(() => { const v = document.querySelector('#gmt-intro-vid .gmt-cine'); return !!v && !document.getElementById('gmt-upd-done'); }), 'تحديث من صفحة الجرد ⇒ الفيديو بيطلع بعد الفتح');
+  await pg.reload({ waitUntil: 'domcontentloaded' }); await sl(1500); await pg.evaluate(() => { window.GMTCine = null; });
   await pg.evaluate(() => window.__gmtUpdShow()); await sl(1200);
-  ok(await pg.evaluate(() => !document.getElementById('gmt-upd-vid') && document.getElementById('gmt-upd-card').getBoundingClientRect().height > 100), 'تعذّر الفيديو ⇒ كرت اللوجو القديم');
+  ok(await pg.evaluate(() => !document.getElementById('gmt-upd-vid') && document.getElementById('gmt-upd-card').getBoundingClientRect().height > 100), 'تعذّر الانترو ⇒ كرت اللوجو القديم');
   const E = errs.filter(e => !/40\d|Failed|ERR_/.test(e)); ok(!E.length, 'لا أخطاء JS ' + JSON.stringify(E.slice(0, 2)));
   await browser.close(); console.log(f ? 'FAIL ' + f + ' / ' + n : 'ALL PASS (' + n + ')'); process.exit(f ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

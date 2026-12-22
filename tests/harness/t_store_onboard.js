@@ -39,7 +39,7 @@ const sheet = pg => pg.evaluate(() => { const b = document.getElementById('gmt-o
   await pg.click('#gmt-ob [data-ob-act="register"]'); await pg.waitForTimeout(400);
   ok(/اسمك/.test(await pg.evaluate(() => document.querySelector('#gmt-ob [data-ob-err]').textContent)), 'بلا اسم ⇐ «اكتب اسمك الكامل» (ما بيتسجّل)');
   await pg.fill('#gmt-ob [data-ob-name]', 'رنا الأحمد'); await pg.fill('#gmt-ob [data-ob-phone]', '0966 111 222'); await pg.selectOption('#gmt-ob [data-ob-city]', 'حلب');
-  await pg.click('#gmt-ob [data-ob-act="register"]'); await pg.waitForTimeout(1200); await pg.evaluate(() => { const k = document.querySelector('[data-gi-skip]'); if (k) k.click(); }); await pg.waitForTimeout(900);
+  await pg.click('#gmt-ob [data-ob-act="register"]'); await pg.waitForTimeout(1200); await pg.waitForFunction(() => !document.getElementById('gmt-intro-vid'), null, { timeout: 12000 }); await pg.waitForTimeout(900);
   const set = subs.find(b => b.action === 'sub_set');
   ok(!!set && JSON.stringify(set.topics) === JSON.stringify(['offers', 'new_products', 'discounts', 'restock']), 'التسجيل ⇐ اشتراك إشعارات حقيقي: العروض · الجديد · التخفيضات · وصول البضاعة');
   let db = await H.call('/__dump');

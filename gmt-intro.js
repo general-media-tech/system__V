@@ -399,6 +399,7 @@
     var w = waiters.splice(0); w.forEach(function (f) { try { f(true); } catch (_) {} });
     if (!host) return;
     host.classList.add('gi-out');
+    try { if (host._cine) host._cine.stop(); } catch (_) {}
     setTimeout(function () {
       try { if (host && host.parentNode) host.parentNode.removeChild(host); } catch (_) {}
       try { doc.documentElement.style.overflow = ''; } catch (_) {}
@@ -514,29 +515,20 @@
      أوّلاً، وبعد الدخول تستدعي `maybe()` مع مهامّ التحميل — فيُعرض **مرّةً واحدة على
      الجهاز** (وأوّل فتحٍ بعد التثبيت)، ويُغلق حين تنتهي شاشاته وتجهز البيانات. */
 
-  /* ═══ الانترو السينمائي (المالك seq 2232/2233): gmt-intro.mp4 — ٥٫٤ث · ٩:١٦ · صوت. بدل الشرائح بكلّ مواضعه،
-     والشرائح تبقى احتياطاً إن تعذّر الفيديو. يُقفل فقط بعد نهايته (أو «تخطّي») **وجهوزِ البيانات** ورائه. ═══ */
-  var VID_SRC = 'gmt-intro.mp4';
+  /* ═══ الانترو السينمائي: GMTCine (gmt-pwa.js) — حركة HTML/SVG على كامل الشاشة بنفس لقطات فيديو المالك، بلا مشغّل فيديو وبلا «تخطّي»/«الصوت»
+     (المالك ٢٢ ك١ «الانترو عم يطلع كأنه فيديو معروض»). الشرائح تبقى احتياطاً. يُقفل بعد نهايته **وجهوزِ البيانات** ورائه. ═══ */
   function vidHost(extra, id) {
-    var h = doc.createElement('div'); h.id = id || 'gmt-intro'; h.setAttribute('data-keep-fab', '1'); h.setAttribute('data-gi-video', '1'); h.setAttribute('role', 'status');
-    h.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#fff;display:flex;align-items:center;justify-content:center;transition:opacity ' + TAIL + 'ms ease';
-    var B = 'position:absolute;top:max(14px,env(safe-area-inset-top));z-index:2;border:0;border-radius:999px;background:rgba(15,18,25,.72);color:#fff;font:800 12px/1 inherit;padding:9px 14px;cursor:pointer;';
-    h.innerHTML = '<style>[data-gi-video].gi-out{opacity:0}</style><video src="' + VID_SRC + '" playsinline webkit-playsinline preload="auto" style="width:100%;height:100%;object-fit:contain;background:#fff"></video>' +
-      '<button type="button" data-gi-skip style="' + B + 'inset-inline-end:14px">تخطّي ›</button><button type="button" data-gi-snd style="' + B + 'inset-inline-start:14px;display:none">🔊 الصوت</button>' +
-      '<div id="gi-load" style="position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font:700 12px/1.4 inherit;color:#555;direction:rtl">' + (extra || '') + '</div>';
+    var h = doc.createElement('div'); h.id = id || 'gmt-intro'; h.setAttribute('data-keep-fab', '1'); h.setAttribute('data-gi-cine', '1'); h.setAttribute('role', 'status');
+    h.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;padding:0;z-index:2147483000;background:#000;transition:opacity ' + TAIL + 'ms ease';
+    h.innerHTML = '<style>[data-gi-cine].gi-out{opacity:0}</style>' +
+      '<div id="gi-load" style="position:absolute;z-index:2;bottom:max(26px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font:700 12px/1.4 Cairo,Tahoma,sans-serif;color:#64748b;direction:rtl">' + (extra || '') + '</div>';
     return h;
   }
-  /* يشغّل الفيديو (بصوت إن سُمح وإلّا بلا صوت + زرّ) ويستدعي cb عند النهاية/التخطّي، وfail عند التعذّر */
+  /* cb عند النهاية، وfail إذا GMTCine مو موجود (صفحة بلا gmt-pwa.js أو متصفّح قديم) */
   function vidPlay(h, onEnd, onFail) {
-    var v = h.querySelector('video'), snd = h.querySelector('[data-gi-snd]'), sk = h.querySelector('[data-gi-skip]'), fin = false, started = false;
-    function end(ok) { if (fin) return; fin = true; try { v.pause(); } catch (_) {} (ok ? onEnd : onFail)(); }
-    v.addEventListener('ended', function () { end(true); });
-    v.addEventListener('error', function () { end(false); });
-    sk.addEventListener('click', function (e) { e.stopPropagation(); end(true); });
-    if (snd) snd.addEventListener('click', function (e) { e.stopPropagation(); v.muted = false; snd.style.display = 'none'; });
-    var go = function () { if (started) return; started = true; v.muted = false; var pr = v.play(); if (pr && pr.catch) pr.catch(function () { v.muted = true; var p2 = v.play(); if (p2 && p2.then) p2.then(function () { if (snd) snd.style.display = 'block'; }).catch(function () { end(false); }); }); };
-    if (v.readyState >= 3) go(); else v.addEventListener('canplay', go, { once: true });
-    setTimeout(function () { if (!started && !fin) end(false); }, 3500);   /* ما جهز بـ٣٫٥ث ⇒ احتياط */
+    var c = null; try { c = global.GMTCine && global.GMTCine.play(h, { onEnd: onEnd }); } catch (_) {}
+    if (!c) { setTimeout(onFail, 0); return; }
+    h._cine = c;
   }
   function runVideo(why) {
     var vEnded = false, ready = false, cap;
@@ -556,7 +548,7 @@
   function playVideo() {
     return new Promise(function (resolve) {
       try {
-        var h = vidHost('', 'gmt-intro-vid'), done = function () { try { h.classList.add('gi-out'); setTimeout(function () { try { h.remove(); } catch (_) {} try { doc.documentElement.style.overflow = ''; } catch (_) {} resolve(true); }, TAIL + 40); } catch (_) { resolve(false); } };
+        var h = vidHost('', 'gmt-intro-vid'), done = function () { try { h.classList.add('gi-out'); if (h._cine) h._cine.stop(); setTimeout(function () { try { h.remove(); } catch (_) {} try { doc.documentElement.style.overflow = ''; } catch (_) {} resolve(true); }, TAIL + 40); } catch (_) { resolve(false); } };
         doc.body.appendChild(h); try { doc.documentElement.style.overflow = 'hidden'; } catch (_) {}
         vidPlay(h, done, function () { try { h.remove(); } catch (_) {} try { doc.documentElement.style.overflow = ''; } catch (_) {} resolve(false); });
       } catch (_) { resolve(false); }
@@ -572,7 +564,7 @@
         if (closed || isPublicPage()) { resolve(false); return; }
         var why = reason();
         if (!why) { resolve(false); return; }
-        console.info('[GMT] انترو النظام (فيديو): ' + why);
+        console.info('[GMT] انترو النظام (سينمائي): ' + why);
         waiters.push(resolve);
         runVideo(why);
       } catch (e) {
