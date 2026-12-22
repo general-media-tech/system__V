@@ -399,8 +399,13 @@
      نفسيهما («متبقٍّ من TRF-…»)، فتُختم الأصلية مستلَمةً بما وصل. وإن تعذّر نقل أيٍّ منها يُتراجَع كلّياً (لا فاتورة فارغة ولا بندٌ يتيم). */
   /* رقم فاتورة نقل جديد: الدالّة المتسلسلة في القاعدة، وإلّا رقمٌ زمنيّ فريد */
   async function newTransferNumber() {
-    var nr = await rest('POST', 'rpc/next_stock_transfer_number', {});
-    if (nr.ok && typeof nr.data === 'string' && /^TRF-/.test(nr.data)) return nr.data;
+    /* (A1943) العدّاد ممكن يتأخّر عن الفواتير (فاتورة انضافت من برّاه) ⇐ منتأكّد إنّ الرقم فاضي، وإلا ناخد اللي بعده */
+    for (var tr = 0; tr < 12; tr++) {
+      var nr = await rest('POST', 'rpc/next_stock_transfer_number', {});
+      if (!(nr.ok && typeof nr.data === 'string' && /^TRF-/.test(nr.data))) break;
+      var ex = await rest('GET', 'branch_stock_transfers?transfer_number=eq.' + encodeURIComponent(nr.data) + '&select=id&limit=1');
+      if (!(ex.ok && Array.isArray(ex.data) && ex.data.length)) return nr.data;
+    }
     var d = new Date(), p = function (x) { return String(x).padStart(2, '0'); };
     return 'TRF-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '-' + Math.random().toString(36).slice(2, 5).toUpperCase();
   }
@@ -580,9 +585,7 @@
     if (!items.length) return { ok: false, error: 'ما في بنود' };
     if (items.some(function (i) { return !(Number(i.qty) > 0); })) return { ok: false, error: 'كمية غير صالحة' };
     if (!o.creator) return { ok: false, error: 'اسم المنشئ ناقص' };
-    var nr = await rpc('next_stock_transfer_number', {});
-    var number = null; if (nr.ok) { try { number = JSON.parse(nr.value); } catch (_) { number = nr.value; } }
-    if (!number || typeof number !== 'string') number = fallbackNo();
+    var number = await newTransferNumber();
     var hr = await rest('POST', 'branch_stock_transfers?select=*', {
       transfer_number: number,
       from_branch: o.from, from_branch_name: o.fromName || o.from,
@@ -772,6 +775,7 @@
   /* (INV-F13) سياق المصدر (FLOW) بينمسح بآخر كلّ عمليّة — كان يضلّ ويوسم حركة «إضافة» عاديّة بعدها بـ«نقل داخل» ورقم فاتورة النقل */
   function flowed(fn) { return async function () { try { return await fn.apply(this, arguments); } finally { FLOW = null; } }; }
   global.GMTStock = {
+    newTransferNumber: newTransferNumber,
     move: function (k, p, b, q) { FLOW = null; return move(k, p, b, q); },
     transfer: flowed(transfer),
     receiveTransfer: flowed(receiveTransfer),
