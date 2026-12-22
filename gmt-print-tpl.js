@@ -344,7 +344,7 @@
   function addImage(name, dataUrl) { load(); if (dataUrl.length > 95000) throw new Error('الصورة كبيرة — صغّرها (≤ ٧٠ كيلوبايت)'); if (S.imgs.length >= 20) throw new Error('مكتبة الصور ممتلئة (٢٠)'); var im = { id: uid('img'), name: name, src: dataUrl }; S.imgs.push(im); save(); return im; }
   function images() { return load().imgs; }
 
-  global.GMTTpl = { VARS: VARS, LOGOS: LOGOS, KINDS: KINDS, FORMATS: FORMATS, SYS: SYS, E: E, uid: uid, sampleData: sampleData, fill: fill, renderTemplate: renderTemplate, printSize: printSize, toPrint: toPrint, printKind: printKind, checkAgainstMedia: checkAgainstMedia, resizeTemplate: resizeTemplate,
+  global.GMTTpl = { qr: async function (t) { return (await zxing()) ? qrMatrix(t) : null; }, VARS: VARS, LOGOS: LOGOS, KINDS: KINDS, FORMATS: FORMATS, SYS: SYS, E: E, uid: uid, sampleData: sampleData, fill: fill, renderTemplate: renderTemplate, printSize: printSize, toPrint: toPrint, printKind: printKind, checkAgainstMedia: checkAgainstMedia, resizeTemplate: resizeTemplate,
     list: list, get: get, newTpl: newTpl, save: saveTpl, duplicate: duplicate, remove: remove, setDefault: setDefault, defaultFor: defaultFor, restore: restore, exportTpl: exportTpl, importTpl: importTpl,
     saveDraft: saveDraft, getDraft: getDraft, clearDraft: clearDraft, addImage: addImage, images: images, sync: sync, pull: pull, validBarcode: validBarcode, setBase: function (b) { BASE = b || ''; }, clone: clone };
   load(); try { pull(); } catch (_) {}

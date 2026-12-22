@@ -7579,7 +7579,7 @@ function invPhomemo(id) {
   var p = (allProducts || []).find(function (x) { return String(x.id) === String(id); }); if (!p || !p.barcode) return;
   var go = function () { var o = document.getElementById('bc-overlay'); if (o) { if (o._gmtClose) o._gmtClose(); else o.remove(); } GMTPhomemo.open([{ name: p.name || '', barcode: p.barcode, qty: 1, data: { price: p.price ? '$' + Number(p.price).toFixed(2) : '', model: p.short || '' } }]); };
   if (window.GMTPhomemo) return go();
-  var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b373'; s.onload = go; s.onerror = function () { showToast('تعذّر تحميل الطابعة', 'error'); }; document.head.appendChild(s);
+  var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b381'; s.onload = go; s.onerror = function () { showToast('تعذّر تحميل الطابعة', 'error'); }; document.head.appendChild(s);
 }
 window.invPhomemo = invPhomemo;
 async function openBarcodeFor(id) {
@@ -16694,13 +16694,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b380"></script>
+<script src="gmt-pwa.js?v=20261215b381"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b380"></script>
+<script src="gmt-whatsnew.js?v=20261215b381"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>

@@ -56,13 +56,24 @@
   /* يقسم الاسم عند الفراغ الأقرب للتساوي بعرض السطرين */
   function split2(g, t) { var w = t.split(/\s+/), best = null, bd = 1e9; for (var i = 1; i < w.length; i++) { var a = w.slice(0, i).join(' '), b = w.slice(i).join(' '), d = Math.max(g.measureText(a).width, g.measureText(b).width); if (d < bd) { bd = d; best = [a, b]; } } return best || [t.slice(0, Math.ceil(t.length / 2)), t.slice(Math.ceil(t.length / 2))]; }
   /* (PRT-F33 · seq 2217 «بين كلّ كرتونة وكرتونة حدّ فاصل») على الملصقات المقطّعة ما في خطّ قصّ ⇒ لصقة عنوان قبل كلّ كرتونة: اسمها وعدد باركوداتها */
-  function renderHead(title, sub, c) {
+  function renderHead(title, sub, c, qr) {   /* qr = مصفوفة QR (PRT-F36): مسحه بيفتح محتويات الكرتونة */
     var W = Math.round(c.w * DPM / 8) * 8, H = Math.round(c.h * DPM), cv = doc.createElement('canvas'), g; cv.width = W; cv.height = H; g = cv.getContext('2d');
     g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#000'; if (c.offX || c.offY) g.translate(Math.round((c.offX || 0) * DPM), Math.round((c.offY || 0) * DPM));
     g.fillRect(12, 12, W - 24, H - 24); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
-    var put = function (t, px, y) { do { g.font = '900 ' + px + 'px Cairo, Tahoma, Arial, sans-serif'; px--; } while (px > 12 && g.measureText(t).width > W - 48); g.fillText(t, W / 2, y); };
-    put(String(title), Math.round(H * 0.24), H * 0.4); put(String(sub), Math.round(H * 0.14), H * 0.7); return cv;
+    var cx = W / 2, mw = W - 48;
+    if (qr) {   /* مربّع أبيض عالشمال بهامش ٤ وحدات (المنطقة الهادئة) · وحدة ≥٣ نقاط وإلا ما بينقرا ⇒ بلا QR */
+      var px0 = Math.floor(Math.min(H - 40, W * 0.56) / (qr.n + 8)), side = px0 * (qr.n + 8), y0 = Math.round((H - side) / 2);
+      if (px0 >= 3) { g.fillRect(20, y0, side, side); g.fillStyle = '#000'; for (var qy = 0; qy < qr.n; qy++) for (var qx = 0; qx < qr.n; qx++) if (qr.get(qx, qy)) g.fillRect(20 + (qx + 4) * px0, y0 + (qy + 4) * px0, px0, px0); g.fillStyle = '#fff'; cx = (20 + side + W - 12) / 2; mw = W - 12 - (20 + side) - 12; }
+    }
+    var put = function (t, px, y) { do { g.font = '900 ' + px + 'px Cairo, Tahoma, Arial, sans-serif'; px--; } while (px > 12 && g.measureText(t).width > mw); g.fillText(t, cx, y); };
+    var tt = String(title), sp = cx !== W / 2 ? tt.lastIndexOf(' ') : -1;   /* جنب الـQR: «كرتونة» فوق ورقمها كبير تحتها */
+    if (sp > 0) { put(tt.slice(0, sp), Math.round(H * 0.13), H * 0.26); put(tt.slice(sp + 1), Math.round(H * 0.3), H * 0.48); }
+    else put(tt, Math.round(H * 0.24), H * 0.4);
+    put(String(sub), Math.round(H * 0.14), H * 0.7); return cv;
   }
+  /* رابط الكرتونة ⇒ QR · أيّ فشل ⇒ لصقة العنوان بتنطبع بلا QR وما بتوقف الدفعة */
+  var qrC = {};
+  async function qrOf(url) { if (!url) return null; if (qrC[url]) return qrC[url]; try { var T = await tplLib(); return T.qr ? (qrC[url] = await T.qr(url)) : null; } catch (_) { return null; } }
   /* (PRT-F33 · seq 2270 «الوحدة فيها باركودين بدون أسامي تحت بعض») باركودين على لصقة وحدة وعلامتين قصّ صغار عالأطراف بالنصّ */
   function renderPair(a, b, c) {
     var hc = Object.assign({}, c, { h: c.h / 2, name: false, code: true, tight: true, offX: 0, offY: 0 }), x = render(a, hc), y = render(b, hc); if (!x.ok) return x; if (!y.ok) return y;
@@ -80,7 +91,7 @@
   /* (PRT-F29) الملصق إمّا العادي (render) أو قالب محفوظ (c.tpl = رقم القالب · c.tplV = نسخته ⇒ إعادة الطباعة بتطلع متل الأصل) */
   function tplLib() {
     if (global.GMTTpl) return Promise.resolve(global.GMTTpl);
-    return new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = (S.base || '') + 'gmt-print-tpl.js?v=20261215b373'; s.onload = function () { var T = global.GMTTpl, done = function () { ok(T); }; if (!T.pull) return done(); Promise.race([T.pull(), new Promise(function (r) { setTimeout(r, 2500); })]).then(done, done); }; s.onerror = function () { bad(new Error('تعذّر تحميل القوالب')); }; doc.head.appendChild(s); });
+    return new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = (S.base || '') + 'gmt-print-tpl.js?v=20261215b381'; s.onload = function () { var T = global.GMTTpl, done = function () { ok(T); }; if (!T.pull) return done(); Promise.race([T.pull(), new Promise(function (r) { setTimeout(r, 2500); })]).then(done, done); }; s.onerror = function () { bad(new Error('تعذّر تحميل القوالب')); }; doc.head.appendChild(s); });
   }
   function tplData(it) { return Object.assign({ name: it.name || '', barcode: it.barcode || '', carton: it.grp == null ? '' : String(it.grp), qty: 1 }, it.data || {}); }
   async function renderAny(it, c) {
@@ -186,7 +197,7 @@
       var cv = cache[key] || (cache[key] = pair ? renderPair(it, nx, c) : await renderAny(it, c)); if (!cv.ok) throw new Error(cv.error);
       if (c.shouldStop && c.shouldStop()) return i;   /* (PRT-F28) إيقاف/إلغاء بين ملصق وملصق — ما بينقصّ ملصق بالنصّ */
       var g = it.grp == null ? '' : String(it.grp);
-      if (c.sep && g && g !== last) await push(renderHead(g, (cnt[g] || 0) + ' باركود', c));
+      if (c.sep && g && g !== last) await push(renderHead(g, (cnt[g] || 0) + ' باركود', c, await qrOf(it.gl)));
       last = g; await push(cv.canvas); i += pair ? 2 : 1;
       if (onProgress) onProgress(i, list.length);
     }
@@ -242,7 +253,7 @@
     opts = opts || {};
     var old = doc.getElementById('gmt-pm'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
     S.base = opts.base || '';
-    var c = cfg(), list = (items || []).map(function (x) { return { kind: x.kind || x.tpl || opts.kind || undefined, grp: x.grp, data: x.data || null, name: x.name || '', barcode: String(x.barcode || '').trim(), qty: Math.max(0, Math.round(Number(x.qty != null ? x.qty : 1))) }; }).filter(function (x) { return x.barcode; });
+    var c = cfg(), list = (items || []).map(function (x) { return { kind: x.kind || x.tpl || opts.kind || undefined, grp: x.grp, gl: x.gl || undefined, data: x.data || null, name: x.name || '', barcode: String(x.barcode || '').trim(), qty: Math.max(0, Math.round(Number(x.qty != null ? x.qty : 1))) }; }).filter(function (x) { return x.barcode; });
 var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
     var root = _gmtM_SH_D04j_8.el; root.id = 'gmt-pm'; root.setAttribute('dir', 'rtl'); root.setAttribute('data-gmt-modal', '');
     /* GMTModal supplies the overlay wrapper. */   /* (TASK-A0590 · المالك seq A1131/A1137) لا إطارات خارجة على الهاتف */
@@ -459,5 +470,5 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
   }
   function deviceInfo() { return { connected: !!(S.dev && S.dev.gatt && S.dev.gatt.connected && S.ch), name: S.dev ? S.dev.name || '' : '', id: S.dev ? S.dev.id || '' : '', flow: S.fc ? { on: S.fc.on, grants: S.fc.grants, mtu: S.fc.mtu, stalls: S.fc.stalls } : null }; }
   function disconnect() { try { if (S.dev && S.dev.gatt && S.dev.gatt.connected) S.dev.gatt.disconnect(); } catch (_) {} S.ch = null; }
-  global.GMTPhomemo = { open: open, render: render, raster: raster, jobOf: jobOf, printItems: printItems, renderPair: renderPair, renderHead: renderHead, renderAny: renderAny, printCanvas: printCanvas, deviceInfo: deviceInfo, disconnect: disconnect, connect: connect, units: units, jobCfg: jobCfg, _S: S };
+  global.GMTPhomemo = { open: open, render: render, raster: raster, jobOf: jobOf, printItems: printItems, renderPair: renderPair, renderHead: renderHead, qrOf: qrOf, renderAny: renderAny, printCanvas: printCanvas, deviceInfo: deviceInfo, disconnect: disconnect, connect: connect, units: units, jobCfg: jobCfg, _S: S };
 })(window);
