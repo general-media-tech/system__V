@@ -49,5 +49,19 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const b3 = await p3.$('[data-gmt-undo-bar] [data-u]'); ok(!!b3, 'شريط «↶ تراجع» ظهر');
   if (b3) { await b3.click(); await sleep(600); }
   ok(await p3.evaluate(() => !!localStorage.getItem(ST_DRAFT_KEY) && stState.items.x1 && stState.items.x1.qty === 3), 'التراجع أعاد المسوّدة (التخزين + الحالة)');
+  // ⑤ حظر / رفع حظر عميل (admin_pos): فوراً بلا تأكيد ⇒ تراجع يرجّع الحالة السابقة بالقاعدة
+  const [cu] = await H.call('/rest/v1/gmt_customers', [{ name: 'زبون الحظر', phone: '0933555777', is_blocked: false }]);
+  const o4 = await H.open('admin_pos.html', { init: H.ADMIN_INIT, w: 390, h: 844, mobile: true, wait: 6000 });
+  const p4 = o4.pg;
+  await p4.evaluate(() => { window.__asked = 0; const old = GMTAsk.confirm; GMTAsk.confirm = async (...a) => { window.__asked++; return old.apply(GMTAsk, a); }; });
+  const blk = async () => (await (await fetch(H.M + '/rest/v1/gmt_customers?id=eq.' + cu.id + '&select=is_blocked')).json())[0].is_blocked;
+  await p4.evaluate(id => { if (!allCustomers.find(x => String(x.id) === String(id))) allCustomers.push({ id, name: 'زبون الحظر', phone: '0933555777', is_blocked: false }); }, cu.id);
+  await p4.evaluate(id => toggleBlockCustomer(id, true, 'زبون الحظر'), cu.id); await sleep(900);
+  ok(await blk() === true, 'الحظر نُفّذ فوراً بالقاعدة');
+  ok(await p4.evaluate(() => window.__asked) === 0, 'بلا نافذة تأكيد');
+  const b4 = await p4.$('[data-gmt-undo-bar] [data-u]'); ok(!!b4, 'شريط «↶ تراجع» ظهر');
+  if (b4) { await b4.click(); await sleep(900); }
+  ok(await blk() === false, 'التراجع رفع الحظر بالقاعدة');
+  ok(/U\.act|_adminAct\(\(block/.test(fs.readFileSync('admin_pos.html', 'utf8')) && /حظر العميل "\$\{name\}"؟/.test(fs.readFileSync('admin_pos.html', 'utf8')), 'احتياط التأكيد القديم موجود (حظر/رفع)');
   console.log(`\nنجح ${pass} · فشل ${fails}`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -555,7 +555,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-carrierstmt.js?v=20261205a41" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261202b59"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261205a30"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
-  <script src="gmt-staff.js?v=20261215b322"></script>
+  <script src="gmt-staff.js?v=20261215b323"></script>
   <script src="gmt-podocs.js?v=20261212a97b"></script><!-- (POS-S01f) إيصال «📤 بعت للإدارة» من التخزين الخاصّ -->
   <script src="gmt-custledger.js?v=20261220a1"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
@@ -5152,15 +5152,20 @@ async function custProfileOrder(id) {
 window.custProfileOrder = custProfileOrder;
 
 async function toggleBlockCustomer(custId, block, name) {
-  const msg = block ? `حظر العميل "${name}"؟` : `رفع الحظر عن "${name}"؟`;
-  if (!await GMTAsk.confirm(msg)) return;
-  try {
-    await sb('PATCH', `/rest/v1/gmt_customers?id=eq.${custId}`,
-      { is_blocked: block }, { Prefer: 'return=minimal' });
-    const c = allCustomers.find(x => String(x.id) === String(custId));
-    if (c) c.is_blocked = block;
-    showToast(block ? '🚫 تم حظر العميل' : '✅ تم رفع الحظر', block ? 'err' : 'ok');
+  /* SH-F08: حظر/رفع الحظر قابل للعكس تماماً (حقل واحد) ⇒ فوراً + «↶ تراجع ١٠ث»؛ بدون المكوّن ⇒ التأكيد القديم عبر _adminAct */
+  const c = allCustomers.find(x => String(x.id) === String(custId));
+  const prev = !!(c && c.is_blocked);
+  const setBlocked = async (v) => {
+    await sb('PATCH', `/rest/v1/gmt_customers?id=eq.${custId}`, { is_blocked: !!v }, { Prefer: 'return=minimal' });
+    const cc = allCustomers.find(x => String(x.id) === String(custId));
+    if (cc) cc.is_blocked = !!v;
     renderCustomers();
+  };
+  try {
+    const done = await _adminAct((block ? 'حظر العميل ' : 'رفع الحظر عن ') + name,
+      { run: () => setBlocked(block), undo: () => setBlocked(prev) },
+      block ? `حظر العميل "${name}"؟` : `رفع الحظر عن "${name}"؟`);
+    if (done) showToast(block ? '🚫 تم حظر العميل' : '✅ تم رفع الحظر', block ? 'err' : 'ok');
   } catch(e) {
     showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message) + ' (تأكد من وجود جدول gmt_customers)', 'err');
   }
@@ -8167,14 +8172,14 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b323"></script>
+<script src="gmt-pwa.js?v=20261215b324"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b323"></script>
+<script src="gmt-whatsnew.js?v=20261215b324"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b313"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
