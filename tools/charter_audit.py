@@ -30,7 +30,7 @@ def pages_of(mod):
 
 # ── (SH-D06a · SH-D16a) دستور v2: بنود ١٦–٢١ + «n/a» + مكوّن مشترك يُحسَب ✓ + درجة % لكلّ أداة ──
 HAS_TABLE = lambda s: bool(re.search(r'<table|data-gmt-list|<tbody|\.rows\b', s))
-IN_MODAL = lambda s: 'data-gmt-modal' in s
+IN_MODAL = lambda s: 'data-gmt-modal' in s or 'GMTModal.open(' in s    # (22 ك1) GMTModal بيحطّ data-gmt-modal لحاله ⇒ GMTListTools بيشتغل جوّاه (تأكّدت بالمتصفّح)
 NOTOOLS = lambda s: 'data-gmt-notools' in s
 def c_search(s):
     if not HAS_TABLE(s): return 'n/a'
