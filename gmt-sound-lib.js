@@ -14,7 +14,8 @@
     whoosh: 'swishes/swish-1', rollover: 'ui51/rollover1', switch: 'ui51/switch1', chip: 'casino/chip-lay-1', card: 'casino/card-place-1', dice: 'casino/dice-throw-1' };
   function isOn() { try { var v = localStorage.getItem('gmt_sound'); if (v === 'on') return true; if (v === 'off') return false; } catch (_) {} try { return !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return true; } }
   function vol() { try { var v = parseFloat(localStorage.getItem('gmt_pro_vol')); if (v >= 0 && v <= 1) return v; } catch (_) {} return 1; }
-  function ac() { if (!ctx) { var C = global.AudioContext || global.webkitAudioContext; if (!C) return null; try { ctx = new C(); } catch (_) { return null; } } if (ctx.state === 'suspended') try { ctx.resume(); } catch (_) {} return ctx; }
+  function ac() { if (!ctx && global.GMTSound && global.GMTSound.context) { try { ctx = global.GMTSound.context(); } catch (_) {} }
+    if (!ctx) { var C = global.AudioContext || global.webkitAudioContext; if (!C) return null; try { ctx = new C(); } catch (_) { return null; } } if (ctx.state === 'suspended') try { ctx.resume(); } catch (_) {} return ctx; }
   function load() {
     if (cat) return Promise.resolve(cat);
     return catP || (catP = fetch(BASE + 'catalog.json').then(function (r) { return r.json(); }).then(function (j) { cat = j; return j; }).catch(function () { catP = null; return { items: [], packs: {} }; }));
@@ -43,5 +44,7 @@
     f = f || {}; var q = (f.q || '').toLowerCase();
     return ((cat && cat.items) || []).filter(function (i) { return (!f.pack || i.pack === f.pack) && (!f.group || i.group === f.group) && (!q || (i.id + ' ' + i.group).toLowerCase().indexOf(q) >= 0); });
   }
-  global.GMTSoundLib = { load: load, play: play, stop: stop, list: list, preload: function (ids) { return Promise.all((ids || []).map(function (i) { return buffer(i).catch(function () {}); })); }, aliases: ALIASES, file: fileOf, isOn: isOn };
+  /* جاهزٌ بالذاكرة؟ (متزامن) — المحرّك بيستعمله ليقرّر مكتبة أو مولَّد بلا تأخير */
+  function ready(id) { return !!bufs[resolve(id)]; }
+  global.GMTSoundLib = { ready: ready, load: load, play: play, stop: stop, list: list, preload: function (ids) { return Promise.all((ids || []).map(function (i) { return buffer(i).catch(function () {}); })); }, aliases: ALIASES, file: fileOf, isOn: isOn };
 })(window);

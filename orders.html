@@ -138,7 +138,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
 <script src="gmt-bidi.js?v=20261007z"></script>
-  <script src="gmt-sound.js?v=20261124b3" defer></script>
+  <script src="gmt-sound.js?v=20261221a1" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-longpress.js?v=20261004" defer></script>
   <script src="gmt-ask.js?v=20261220a2" defer></script>
@@ -174,7 +174,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-invoice-tpl.js?v=20261213a114" defer></script>
 <script src="gmt-suggest.js?v=20261212a94"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-staff.js?v=20261215b316"></script>
+  <script src="gmt-staff.js?v=20261215b317"></script>
 
 
 <!-- ════════ HEADER ════════ -->
@@ -12502,7 +12502,7 @@ window.openBulkPrint = () => {
             '<input type="checkbox" class="bp-chk w-4 h-4 accent-[#D5001C]" value="' + o.id + '" checked>' +
             '<span class="flex-1"><span class="block text-[13px] font-black text-gray-800">' + escH(o.name || '—') + '</span>' +
             '<span class="block text-[10px] text-gray-400 font-bold">' + escH(o.serial_code || '#' + o.id) +
-            ' · ' + escH(o.branch || '') + ' · ' + fxM(orderValue(o)) + '</span></span>' +
+            ' · ' + escH(o.branch || '') + ' · ' + fxM(orderValue(o)) + (slipDone()[o.id] ? ' · 🏷️ طُبع ملصقه' : '') + '</span></span>' +
             '<span class="text-[10px] font-black px-2 py-1 rounded-lg ' +
             (o.status === 'pending' ? 'bg-gray-100 text-gray-600">⏳ بالانتظار' : 'bg-blue-50 text-blue-600">📦 جاهز') +
             '</span></label>';
@@ -12800,7 +12800,7 @@ window.draftOrderFromForm = draftOrderFromForm;
    عن قصد لا يمرّ بـGMTFx: المبلغ بالدولار كما بالورقة المطبوعة (PRT-F23 بانتظار قرار المالك). */
 /* تحميل كسول لمحرّك الطباعة + تجهيز بيانات الملصق (مشترك بين الفردي والجماعي) */
 const slipLoad = async () => {
-    const ld = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src + '?v=20261215b316'; sc.onload = res; sc.onerror = () => rej(new Error('تعذّر تحميل ' + src)); document.head.appendChild(sc); });
+    const ld = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src + '?v=20261215b317'; sc.onload = res; sc.onerror = () => rej(new Error('تعذّر تحميل ' + src)); document.head.appendChild(sc); });
     await ld('lib/JsBarcode.all.min.js', () => !!window.JsBarcode).catch(() => {});
     await ld('gmt-phomemo.js', () => !!window.GMTPhomemo); await ld('gmt-print.js', () => !!window.GMTPrint); await ld('gmt-print-tpl.js', () => !!window.GMTTpl);
     GMTPrint.ensureDefaults();
@@ -12826,35 +12826,71 @@ window.printOrderSlip = async (id) => {
 
 /* 🏷️ ملصقات جماعية (seq 2229): معاينة الرول ثمّ الطباعة — رول متّصل = شريط واحد بفاصل/علامة قصّ بين كلّ أوردر وأوردر ·
    رول مقطّع جاهز (die-cut) = ملصق لكلّ أوردر بحجم الرول */
+/* ذاكرة «طُبع ملصقه» (seq 2238 · نفس وحدات المشتريات): تُحفظ على الجهاز ٣٠ يوماً فيُستأنف بعد انقطاع/توقّف ولا يتكرّر ما طُبع */
+const SLIP_LS = 'gmt_order_slips_printed';
+const slipDone = () => { try { return JSON.parse(localStorage.getItem(SLIP_LS) || '{}') || {}; } catch (_) { return {}; } };
+const slipMark = (ids) => { const m = slipDone(), t = Date.now(); ids.forEach(i => { m[i] = t; }); Object.keys(m).forEach(k => { if (t - m[k] > 30 * 864e5) delete m[k]; }); try { localStorage.setItem(SLIP_LS, JSON.stringify(m)); } catch (_) {} };
+window.slipClearDone = () => { try { localStorage.removeItem(SLIP_LS); } catch (_) {} };
+
+/* 🏷️ ملصقات جماعية بوحدات (seq 2229/2238): وضعان — «دفعة واحدة» (رول متّصل = شريط بقصّ بين كلّ أوردر وأوردر · مقطّع جاهز = ملصق لكلّ أوردر)
+   و«أوردراً أوردراً (توقّف)» تطبع التالي بكبسة وتقدر توقف وتكمل بعدين · وما طُبع سابقاً يُعلَّم ويمكن تخطّيه */
 window.bulkSlipPrint = async () => {
     const ids = [].map.call(document.querySelectorAll('.bp-chk:checked'), c => c.value), sel = ids.map(i => orders.find(x => x.id == i)).filter(Boolean);
     if (!sel.length) return showToast('حدّد أوردراً واحداً على الأقل', 'err');
     try {
         showToast('🏷️ جارٍ تجهيز المعاينة…', 'ok'); await slipLoad();
-        const t = slipTpl(), cvs = [], bad = [];
-        for (const o of sel) { const r = await GMTTpl.renderTemplate(t, slipData(o), { dpm: 8 }); if (r.errors.length) bad.push((o.serial_code || o.id) + ': ' + r.errors[0]); else cvs.push(r.canvas); }
-        if (!cvs.length) return showToast('❌ ' + (bad[0] || 'لا ملصقات'), 'err');
+        const t = slipTpl(), cache = {}, bad = [];
+        for (const o of sel) { const r = await GMTTpl.renderTemplate(t, slipData(o), { dpm: 8 }); if (r.errors.length) bad.push((o.serial_code || o.id) + ': ' + r.errors[0]); else cache[o.id] = r.canvas; }
+        const all = sel.filter(o => cache[o.id]);
+        if (!all.length) return showToast('❌ ' + (bad[0] || 'لا ملصقات'), 'err');
         const A = GMTPrint.active(), me = slipMedia(t) || A.media, cont = !!(me && me.type !== 'die-cut' && (GMTPrint.MEDIA_TYPES[me.type] || {}).continuous);
-        const strips = cont ? GMTPrint.stripsFor(cvs, { dpm: 8, maxMm: 400, gapMm: 4, cutMarks: true }) : null;
+        const st = { mode: 'batch', skip: all.some(o => slipDone()[o.id]), step: 0, busy: false };
         const old = document.getElementById('slipPrev'); if (old) old.remove();
         const w = document.createElement('div'); w.id = 'slipPrev'; w.setAttribute('data-gmt-modal', '');
         w.className = 'fixed inset-0 z-[130] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3';
         w.onclick = e => { if (e.target === w) w.remove(); };
         w.innerHTML = '<div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl overflow-hidden" onclick="event.stopPropagation()">' +
-            '<div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between"><div><h3 class="text-sm font-black text-gray-800">🏷️ معاينة الملصقات</h3><p class="text-[10px] text-gray-400 font-bold mt-0.5">' + cvs.length + ' ملصق · ' + (cont ? 'رول متّصل: شريط بقصّ بين كلّ أوردر (' + strips.length + ' شريط)' : 'رول مقطّع جاهز: ملصق لكلّ أوردر') + (bad.length ? ' · ⚠️ ' + bad.length + ' تعذّر' : '') + '</p></div>' +
+            '<div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between"><div><h3 class="text-sm font-black text-gray-800">🏷️ ملصقات الأوردرات</h3><p id="sp-sub" class="text-[10px] text-gray-400 font-bold mt-0.5"></p></div>' +
             '<button onclick="document.getElementById(\'slipPrev\').remove()" class="w-8 h-8 rounded-xl bg-gray-100 text-gray-500 font-black">✕</button></div>' +
+            '<div class="px-4 py-2 border-b border-gray-100 flex flex-wrap gap-2 items-center text-[11px] font-black text-gray-600">' +
+              '<select id="sp-mode" class="border border-gray-200 rounded-lg px-2 py-1.5 bg-white"><option value="batch">دفعة واحدة بفاصل</option><option value="step">أوردراً أوردراً (توقّف)</option></select>' +
+              '<label class="flex items-center gap-1"><input id="sp-skip" type="checkbox" class="accent-[#D5001C]"> تخطّي ما طُبع سابقاً</label>' +
+              '<button id="sp-clear" class="ms-auto text-[10px] text-gray-400 underline">مسح ذاكرة المطبوع</button></div>' +
             '<div id="slipPrevBody" class="overflow-auto flex-1 p-3 bg-gray-100 flex flex-wrap gap-3 justify-center"></div>' +
-            '<div class="px-4 py-3 border-t border-gray-100"><button id="slipGo" class="w-full bg-red text-white py-3 rounded-xl text-[13px] font-black">🖨️ اطبع (' + cvs.length + ')</button></div></div>';
+            '<div class="px-4 py-3 border-t border-gray-100 grid grid-cols-3 gap-2"><button id="slipGo" class="col-span-2 bg-red text-white py-3 rounded-xl text-[13px] font-black"></button><button id="slipSkip" class="bg-gray-100 text-gray-600 py-3 rounded-xl text-[12px] font-black" style="display:none">تخطّي هذا</button></div></div>';
         document.body.appendChild(w);
-        const body = w.querySelector('#slipPrevBody');
-        (strips ? strips.map(s => s.canvas) : cvs).forEach(c => { const im = document.createElement('canvas'); im.width = c.width; im.height = c.height; im.getContext('2d').drawImage(c, 0, 0); im.style.cssText = 'width:' + Math.round(c.width * (strips ? .45 : .6)) + 'px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)'; body.appendChild(im); });
-        w.querySelector('#slipGo').onclick = async () => {
-            const btn = w.querySelector('#slipGo'); btn.disabled = true; btn.textContent = '⏳ جارٍ الإرسال…';
-            let okN = 0, errMsg = '';
-            const send = async (cv, ref) => { const res = await GMTPrint.printCanvas(cv, { op: 'order-slip', kind: 'order', ref: ref, labelW: t.w, labelH: strips ? Math.round(cv.height / 8) : t.h, printerId: A.printer && A.printer.id, mediaId: me ? me.id : undefined }); if (res.ok) okN++; else errMsg = res.error || (res.errors || []).join(' · ') || 'تعذّرت الطباعة'; return res.ok; };
-            try { if (strips) { for (let i = 0; i < strips.length; i++) if (!await send(strips[i].canvas, 'bulk')) break; } else { for (let i = 0; i < cvs.length; i++) if (!await send(cvs[i], sel[i].id)) break; } } catch (e) { errMsg = e && e.message || String(e); }
-            showToast(errMsg ? '❌ ' + errMsg : '✔ أُرسلت الملصقات للطابعة', errMsg ? 'err' : 'ok'); if (!errMsg) w.remove(); else { btn.disabled = false; btn.textContent = '🖨️ أعد المحاولة'; }
+        const $ = s => w.querySelector(s), body = $('#slipPrevBody'), go = $('#slipGo');
+        const queue = () => all.filter(o => !(st.skip && slipDone()[o.id]));
+        const paint = () => {
+            const q = queue(), skipped = all.length - q.length;
+            $('#sp-skip').checked = st.skip; $('#sp-mode').value = st.mode; if (st.step >= q.length) st.step = 0;
+            $('#sp-sub').textContent = q.length + ' ملصق' + (skipped ? ' · تخطّي ' + skipped + ' مطبوع' : '') + ' · ' + (cont ? 'رول متّصل (قصّ بين كل أوردر)' : 'رول مقطّع جاهز') + (bad.length ? ' · ⚠️ ' + bad.length + ' تعذّر' : '');
+            body.innerHTML = '';
+            const list = st.mode === 'step' ? q.slice(st.step, st.step + 1) : q, strips = (st.mode === 'batch' && cont && list.length) ? GMTPrint.stripsFor(list.map(o => cache[o.id]), { dpm: 8, maxMm: 400, gapMm: 4, cutMarks: true }).map(s => s.canvas) : list.map(o => cache[o.id]);
+            strips.forEach(c => { const im = document.createElement('canvas'); im.width = c.width; im.height = c.height; im.getContext('2d').drawImage(c, 0, 0); im.style.cssText = 'width:' + Math.round(c.width * (st.mode === 'batch' && cont ? .45 : .6)) + 'px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)'; body.appendChild(im); });
+            if (!q.length) { body.innerHTML = '<p class="text-[12px] font-black text-gray-500 py-6">✔ كلّ المحدَّد طُبع سابقاً — ألغِ «تخطّي ما طُبع» لإعادة الطباعة</p>'; go.disabled = true; go.textContent = '✔ لا شيء للطباعة'; $('#slipSkip').style.display = 'none'; return; }
+            go.disabled = false; $('#slipSkip').style.display = st.mode === 'step' && q.length > 1 ? '' : 'none';
+            go.textContent = st.mode === 'step' ? '🖨️ اطبع التالي (' + (st.step + 1) + ' / ' + q.length + ') — ' + (q[st.step].serial_code || '#' + q[st.step].id) : '🖨️ اطبع الدفعة (' + q.length + ')';
         };
+        const send = async (cv, ref) => { const res = await GMTPrint.printCanvas(cv, { op: 'order-slip', kind: 'order', ref: ref, labelW: t.w, labelH: Math.round(cv.height / 8), printerId: A.printer && A.printer.id, mediaId: me ? me.id : undefined }); if (!res.ok) throw new Error(res.error || (res.errors || []).join(' · ') || 'تعذّرت الطباعة'); };
+        $('#sp-mode').onchange = e => { st.mode = e.target.value; st.step = 0; paint(); };
+        $('#sp-skip').onchange = e => { st.skip = e.target.checked; st.step = 0; paint(); };
+        $('#sp-clear').onclick = () => { slipClearDone(); st.skip = false; paint(); showToast('مُسحت ذاكرة المطبوع', 'ok'); };
+        $('#slipSkip').onclick = () => { const q = queue(); st.step = (st.step + 1) % q.length; paint(); };
+        go.onclick = async () => {
+            if (st.busy) return; st.busy = true; const lbl = go.textContent; go.disabled = true; go.textContent = '⏳ جارٍ الإرسال…';
+            try {
+                const q = queue();
+                if (st.mode === 'step') { const o = q[st.step]; await send(cache[o.id], o.id); slipMark([o.id]); showToast('✔ أُرسل ' + (o.serial_code || '#' + o.id), 'ok'); st.step = 0; if (!queue().length) { showToast('✔ انتهت كلّ الملصقات', 'ok'); } }
+                else {
+                    if (cont) { const strips = GMTPrint.stripsFor(q.map(o => cache[o.id]), { dpm: 8, maxMm: 400, gapMm: 4, cutMarks: true }); for (const s of strips) await send(s.canvas, 'bulk'); }
+                    else { for (const o of q) { await send(cache[o.id], o.id); slipMark([o.id]); } }
+                    slipMark(q.map(o => o.id)); showToast('✔ أُرسلت ' + q.length + ' ملصقات للطابعة', 'ok'); w.remove(); window.__slipRefreshBadges && window.__slipRefreshBadges(); return;
+                }
+            } catch (e) { showToast('❌ ' + (e && e.message || e), 'err'); }
+            st.busy = false; paint(); window.__slipRefreshBadges && window.__slipRefreshBadges();
+        };
+        paint();
     } catch (e) { showToast('❌ ' + (e && e.message || e), 'err'); }
 };
 
@@ -12919,14 +12955,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b317"></script>
+<script src="gmt-pwa.js?v=20261215b318"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b317"></script>
+<script src="gmt-whatsnew.js?v=20261215b318"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b313"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
