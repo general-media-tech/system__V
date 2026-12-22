@@ -232,6 +232,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-eurusd.js?v=20261221a1"></script><!-- (PUR-F39) سعر الدولار مقابل اليورو — يدوي -->
   <script src="gmt-euparcels.js?v=20261215b323"></script><!-- شحناتي بأوروبا -->
   <script src="gmt-spare-boxes.js?v=20261215b323" defer></script><!-- مخزون الكراتين الاحتياطي (أدمن) -->
+  <script src="gmt-serial-receive.js?v=20261215b323"></script><!-- تسجيل أرقام الأجهزة بالاستلام (INV-F39d) -->
   <script src="gmt-undo.js?v=20261220a2"></script>
   <script src="gmt-poextra.js?v=20261212a85"></script><!-- (PUR-R14 · B1676/B1680) ➕ استلمت زيادة بالفاتورة -->
   <script src="gmt-podocs.js?v=20261212a97b"></script>
@@ -5492,6 +5493,23 @@ var _gmtM_SH_D04q_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-a
   };
 }
 
+/* (INV-F39d) تسجيل أرقام الأجهزة بسجلّ gmt_serials بعد ترحيل الفاتورة كاملةً */
+async function _registerSerials(s,items,moved){
+  try{
+    if(!window.GMTSerialReceive) return;
+    const lines=(items||[]).map(it=>({id:it.id,name:it.name,qty:it.qty,unit_price:it.unit_price!=null?it.unit_price:it.unitPrice,serials:it.serials||(it._raw&&it._raw.serials)||[]})).filter(l=>l.serials&&l.serials.length);
+    if(!lines.length) return;
+    const plan=GMTSerialReceive.rowsFor(s,lines,{by:'purchases',moved});
+    if(!plan.rows.length){ if(plan.skipped.length) toast('ℹ️ أرقام '+plan.skipped.length+' ما تسجّلت (استلام جزئي/كمّية)','ok'); return; }
+    const res=await GMTSerialReceive.register(plan.rows,{
+      get:async codes=>{ const out=[]; for(let k=0;k<codes.length;k+=80){ const part=codes.slice(k,k+80).map(c=>'"'+String(c).replace(/"/g,'')+'"').join(','); const r=await sb('GET','/rest/v1/gmt_serials?code=in.('+encodeURIComponent(part)+')&select=code,status,product_id,purchase_invoice_id'); out.push(...(Array.isArray(r)?r:[])); } return out; },
+      post:rows=>sb('POST','/rest/v1/gmt_serials',rows,{Prefer:'return=minimal'})
+    });
+    if(res.blocked) toast('⚠️ '+res.conflicts.length+' رقم متعارض (مباع/فاتورة ثانية) — ما انكتب شي: '+res.conflicts.slice(0,3).map(c=>c.code).join(' · '),'err');
+    else if(res.error) toast('⚠️ تعذّر تسجيل أرقام الأجهزة: '+res.error,'err');
+    else if(res.inserted) toast('🔢 سُجّلت '+res.inserted+' رقم جهاز بالمخزون','ok');
+  }catch(e){ console.warn('[serials-recv]',e&&e.message); }
+}
 async function executeArrival(s, src, plan){
   const items=s.items_snapshot||[];
   const moved=_movedMap(s);
@@ -5568,6 +5586,9 @@ async function executeArrival(s, src, plan){
     toast('⚠️ تم نقل المخزون لكن تعذّر تحديث حالة الفاتورة — حدّث الصفحة','err');
     console.warn('markArrived patch:',e.message);
   }
+  /* (INV-F39d · seq 2173–2176) أرقام IMEI/Serial المسجَّلة بسطور الفاتورة ⇒ gmt_serials (in_stock + فاتورة الشراء + سعر السطر + تاريخ الشراء).
+     بعد اكتمال الترحيل فقط · لا يكتب فوق سجلّ موجود · فاتورة بلا أرقام = لا شيء يتغيّر. */
+  if(patch.transferred) await _registerSerials(s,items,moved);
   render();
   try{ if(window.GMTStoreSync&&GMTStoreSync.refreshIncoming) GMTStoreSync.refreshIncoming(); }catch(_){}   /* الفاتورة وصلت ⇒ يزول «على الطريق» (seq 775) */
 
