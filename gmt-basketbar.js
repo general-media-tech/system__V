@@ -10,7 +10,7 @@
   'use strict';
   if (g.GMTBasketBar) return;
   var doc = g.document, ready = false, prodsP = null, camOn = null;
-  var PURPOSES = { count: 'جرد', transfer: 'نقل', sale: 'بيع', maintenance: 'صيانة', deposit: 'إيداع', 'return': 'مرتجعات', shortage: 'نواقص' };
+  var PURPOSES = { count: 'جرد', transfer: 'نقل', sale: 'بيع', maintenance: 'صيانة', deposit: 'وديعة عند حدا', 'return': 'مرتجعات', shortage: 'نواقص' };
   var LIBS = { GMTBasketStore: ['gmt-basketstore.js', '20261219a1'], GMTBasketFile: ['gmt-basketfile.js', '20261219a1'], GMTLazyLib: ['gmt-lazylib.js', '20261212a97b'], GMTScan: ['gmt-scan.js', '20261212a91'], GMTProdMoves: ['gmt-prodmoves.js', '20261212a99'], GMTCustody: ['gmt-custody.js', '20261215b360'] };
   function isAdmin() { try { return !!(g.GMTRole && g.GMTRole.isAdmin && g.GMTRole.isAdmin()); } catch (_) { return false; } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }

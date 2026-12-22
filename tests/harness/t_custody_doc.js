@@ -54,6 +54,7 @@ const PRINT = `;window.__printed=[];window.open=()=>({closed:false,focus(){},clo
     await pg.fill('[data-cu-q]', 'بلال'); await sleep(1200); ok(await pg.$$eval('[data-custody]', x => x.length) === 1 && await pg.evaluate(() => document.activeElement.matches('[data-cu-q]')), w + ': البحث بالاسم بيشتغل والكتابة ما بتنقطع');
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + ': بلا تمرير أفقي'); await browser.close();
   }
+  { const b = require('fs').readFileSync(path.join(__dirname, '../../gmt-basketbar.js'), 'utf8'), m = require('fs').readFileSync(path.join(__dirname, '../../مستودع.html'), 'utf8'); ok(/deposit: 'وديعة عند حدا'/.test(b) && /<b>سجلّ الودائع<\/b>/.test(m), 'نفس الاسم بسلّة المسح والمستودع'); }
   // ── الموظّف: بلا عقد
   ({ pg, browser } = await H.open('مستودع.html', { init: H.STAFF_INIT + PRINT, wait: 5000 }));
   const st = await pg.evaluate(async no => { if (!window.GMTCustody) await new Promise(r => { const s = document.createElement('script'); s.src = 'gmt-custody.js'; s.onload = r; document.head.appendChild(s); }); const W = await GMTCustody.openDoc(no); return !!W; }, NO);
