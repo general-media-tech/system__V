@@ -2347,6 +2347,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-prodmoves.js?v=20261212a99"></script>
 <script src="gmt-photoboard.js?v=20261207a60"></script><!-- (INV-D05) لوحة التصوير -->
 <script src="gmt-trust.js?v=20261207a62"></script><!-- (INV-D06 ⑧②) ثقة الرقم + العدّ الدوّار -->
+<script src="gmt-spare-boxes.js?v=20261215b323" defer></script><!-- مخزون الكراتين الفارغة (أدمن) -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
      index.html**. أي: كلفةٌ بلا مقابل. (تأكّدتُ: لا نداءَ له في هذا الملفّ.) -->
@@ -2643,6 +2644,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
     </button>
 
     <button class="btn btn-ghost btn-sm" onclick="openMissingReport()" title="تقرير النقص: بلا صورة · بلا باركود · بلا سعر · بلا مجموعة">🔎 النقص</button>
+    <button class="btn btn-ghost btn-sm" data-boxes-btn style="display:none" onclick="GMTSpareBoxes.open()" title="الكراتين الفارغة الاحتياطية (أدمن) — مو بضاعة وما بتنحسب بالمخزون">📦 كراتين فارغة</button>
     <!-- (المالك seq 217 «هي الأداة ما في إلها زرّ داخل أزرار الجرد») متشابهات المتجر والجرد وفحص المنتجات — زرّان هنا وفي «المزيد» -->
     <button class="btn btn-ghost btn-sm" data-admin="متشابهات المتجر والجرد" onclick="invOpenCheck('similar')" title="تحليلٌ كامل: منتجات المتجر غير المربوطة ⇐ أقرب منتجات الجرد (النوع · الموديل · المجموعة · الصور) ثمّ اربطهما">🔗 متشابهات المتجر والجرد</button>
     <button class="btn btn-ghost btn-sm" data-admin="فحص المنتجات" onclick="invOpenCheck('one_img')" title="فحص المنتجات: صورة واحدة · بلا مجموعة/تصنيف/مواصفات/سعر/ربط">🧪 فحص المنتجات</button>
@@ -3146,6 +3148,9 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 
     <button class="more-action-btn" onclick="closeMoreSheet(); openMissingReport();">
       <div class="more-action-icon">🔎</div><span class="more-action-label">تقرير النقص</span>
+    </button>
+    <button class="more-action-btn" data-boxes-btn style="display:none" onclick="closeMoreSheet(); GMTSpareBoxes.open();">
+      <div class="more-action-icon">📦</div><span class="more-action-label">كراتين فارغة</span>
     </button>
     <button class="more-action-btn" data-admin="متشابهات المتجر والجرد" onclick="closeMoreSheet(); invOpenCheck('similar');">
       <div class="more-action-icon">🔗</div><span class="more-action-label">متشابهات المتجر والجرد</span>
