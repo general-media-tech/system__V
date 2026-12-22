@@ -5152,15 +5152,20 @@ async function custProfileOrder(id) {
 window.custProfileOrder = custProfileOrder;
 
 async function toggleBlockCustomer(custId, block, name) {
-  const msg = block ? `حظر العميل "${name}"؟` : `رفع الحظر عن "${name}"؟`;
-  if (!await GMTAsk.confirm(msg)) return;
-  try {
-    await sb('PATCH', `/rest/v1/gmt_customers?id=eq.${custId}`,
-      { is_blocked: block }, { Prefer: 'return=minimal' });
-    const c = allCustomers.find(x => String(x.id) === String(custId));
-    if (c) c.is_blocked = block;
-    showToast(block ? '🚫 تم حظر العميل' : '✅ تم رفع الحظر', block ? 'err' : 'ok');
+  /* SH-F08: حظر/رفع الحظر قابل للعكس تماماً (حقل واحد) ⇒ فوراً + «↶ تراجع ١٠ث»؛ بدون المكوّن ⇒ التأكيد القديم عبر _adminAct */
+  const c = allCustomers.find(x => String(x.id) === String(custId));
+  const prev = !!(c && c.is_blocked);
+  const setBlocked = async (v) => {
+    await sb('PATCH', `/rest/v1/gmt_customers?id=eq.${custId}`, { is_blocked: !!v }, { Prefer: 'return=minimal' });
+    const cc = allCustomers.find(x => String(x.id) === String(custId));
+    if (cc) cc.is_blocked = !!v;
     renderCustomers();
+  };
+  try {
+    const done = await _adminAct((block ? 'حظر العميل ' : 'رفع الحظر عن ') + name,
+      { run: () => setBlocked(block), undo: () => setBlocked(prev) },
+      block ? `حظر العميل "${name}"؟` : `رفع الحظر عن "${name}"؟`);
+    if (done) showToast(block ? '🚫 تم حظر العميل' : '✅ تم رفع الحظر', block ? 'err' : 'ok');
   } catch(e) {
     showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message) + ' (تأكد من وجود جدول gmt_customers)', 'err');
   }
