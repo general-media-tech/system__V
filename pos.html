@@ -9019,6 +9019,14 @@ async function posSerialAccept(pid, raw) {
   const it = cart[pid]; if (!it || !window.GMTSerial) return { ok: false, why: 'لا بند' };
   const req = posSerialNeed(it.prod), r = GMTSerial.parse(raw);
   let c = r.candidates.filter(x => GMTSerial.fits(x, req));
+  /* (seq 2289) رقم قصير أو شكله متل رمز موديل (عدسات قديمة: ٦–٧ خانات) ⇒ لا يوقف البيع: يُعتمد بتأكيد صريح · باركود الشركة يبقى مرفوضاً */
+  if (!r.candidates.length && req !== 'imei' && !(r.makers || []).length && window.GMTAsk) {
+    const t = GMTSerial.norm(raw), p0 = it.prod || {};
+    if (/^(?=.*\d)[A-Z0-9]{4,30}$/.test(t) && t !== GMTSerial.norm(p0.barcode || '') && t !== GMTSerial.norm(p0.maker_barcode || '')) {
+      if (!await GMTAsk.confirm('«' + t + '» — هاد هو الرقم المكتوب على القطعة نفسها؟ (مو رمز الموديل ولا الباركود)', { title: '🔢 تأكيد رقم القطعة', okText: 'إي، هاد رقمها' })) return { ok: false, why: 'ما انعتمد الرقم — امسح أو اكتب رقم القطعة' };
+      c = [{ code: t, kind: 'serial', sure: true }];
+    }
+  }
   if (!c.length) return { ok: false, why: r.candidates.length ? 'القراءة لا تحوي ' + (req === 'imei' ? 'IMEI صالحاً' : 'رقماً تسلسلياً') : 'لم يُعثر على رقم في القراءة' };
   if (!(c.length === 1 && c[0].sure)) {
     if (!window.GMTAsk) return { ok: false, why: 'رقمٌ غير واضح' };
