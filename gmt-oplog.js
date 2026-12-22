@@ -102,7 +102,10 @@
     if (queue.length > MAXQ) queue.shift();
     if (!timer) timer = setTimeout(flush, FLUSH_MS);
   }
+  var LATE = [];   /* أسطر ناطرة «شو كان قبل» — بتنكتب أوّل ما يوصل الجواب، وعند إغلاق الصفحة بتنكتب فوراً بلاه (السطر ما بيضيع) */
   async function flush(keepalive) {
+    if (keepalive === true) LATE.slice().forEach(function (x) { x.go(null); });
+    else if (LATE.length) await Promise.all(LATE.map(function (x) { return x.p; }));
     clearTimeout(timer); timer = null;
     var d = db(); if (!d || !_raw || off) return;
     var rows = loadQ().concat(queue); queue = [];
@@ -237,6 +240,36 @@
       enqueue(rowOf({ action: 'write_noop', entity: g.table, entityId: g.id, entityName: label, field: method === 'DELETE' ? 'حذف' : 'تعديل', meta: { method: method } }));
     } catch (_) {}
   }
+  /* (SH-F10 · 22 ك1) «شو كان قبل؟» لأيّ تعديل ما إله نسخة بالصفحة — السجلّ الحقيقي: ٢٣٨ من ٢٦٧ تعديل منتج بـ٢١ يوم (كلفة · سعر) انكتبوا بلا القيمة القديمة.
+     القراءة بتنبعت **قبل الحفظ مباشرةً بلا انتظار** (الحفظ ما بيتأخّر ولا بيضيع لو انتقلت الصفحة). وصلت بعد الحفظ ⇒ القيم = الجديدة ⇒ منرميها: «غير معروف» أحسن من «قبل» غلط. */
+  var GRAB = /^(products|gmt_customers|gmt_manual_debts|invoice_commissions|invoices|branch_stock_transfers|gmt_settlements|import_log|gmt_orders|stock_counts|gmt_expenses|gmt_offers|gmt_coupons)$/;
+  var GRAB_NAME = { products: 'name', gmt_customers: 'name', gmt_orders: 'name', import_log: 'inv_number', branch_stock_transfers: 'transfer_number' };
+  var grabbing = 0;   /* حفظ جماعي (مئات الأسطر) ⇒ أوّل ١٢ سوا بس، ما منضاعف الطلبات */
+  function grabBefore(url, init, info) {
+    try {
+      if (grabbing >= 12) return null;
+      if (info.method !== 'PATCH' || !info.id || !info.idKey || !GRAB.test(info.table) || Array.isArray(info.body) || init.keepalive || document.visibilityState === 'hidden') return null;
+      var keys = Object.keys(info.body).filter(function (k) { return !SKIP_K[k] && !SECRET_K.test(k) && /^[a-z_0-9]+$/i.test(k); }).slice(0, 8); if (!keys.length) return null;
+      var nm = GRAB_NAME[info.table], sel = nm && keys.indexOf(nm) < 0 ? keys.concat(nm) : keys;
+      var src = new Headers(init.headers || {}), h = {}; ['apikey', 'authorization', 'accept-profile'].forEach(function (k) { if (src.get(k)) h[k] = src.get(k); });
+      if (src.get('content-profile')) h['accept-profile'] = src.get('content-profile');
+      var u = String(url).split('?')[0] + '?' + info.idKey + '=eq.' + encodeURIComponent(info.id) + '&select=' + sel.join(',') + '&limit=1';
+      grabbing++;
+      return Promise.race([
+        _raw(u, { method: 'GET', headers: h }).then(function (r) { return r.ok ? r.json() : null; }).then(function (a) { return a && a[0] || null; }).catch(function () { return null; }),
+        new Promise(function (z) { setTimeout(function () { z(null); }, 4000); })
+      ]).then(function (b) {
+        grabbing--;
+        var norm = function (v) { return v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : (v !== '' && isFinite(v) ? String(Number(v)) : String(v)); };
+        return b && keys.some(function (k) { return norm(b[k]) !== norm(info.body[k]); }) ? b : null;
+      });
+    } catch (_) { return null; }
+  }
+  function writeLate(late, write) {
+    var it = {}, end; it.p = new Promise(function (z) { end = z; });
+    it.go = function (b) { var i = LATE.indexOf(it); if (i < 0) return; LATE.splice(i, 1); try { write(b); } catch (_) {} end(); };
+    LATE.push(it); late.then(it.go, function () { it.go(null); });
+  }
   function install() {
     if (!_raw || global.__gmtOpLogFetch) return;
     global.__gmtOpLogFetch = true;
@@ -262,6 +295,7 @@
           if (g || (info && (gm === 'PATCH' || gm === 'DELETE'))) init = withCount(init);
         }
       } catch (_) { g = null; }
+      var late = info && !before && init ? grabBefore(typeof input === 'string' ? input : (input && input.url) || '', init, info) : null;
       var p = inner(input, init);
       if (!info && !g) return p;
       return p.then(function (res) {
@@ -269,7 +303,7 @@
         try { zero = !!(res && res.ok && zeroRows(res)); if (zero && g) reportNoop(g, g.method); } catch (_) {}
         if (!info) return res;
         try {
-          if (res && res.ok && !zero) {
+          var write = function (before) {
             var s = summarize(info.table, info.method, info.body, before);
             var skipEmpty = info.method !== 'DELETE' && !s.fields.length;
             if (!skipEmpty) {
@@ -284,7 +318,8 @@
                 oldValue: s.ov, newValue: s.nv, meta: { verb: info.verb[1], label: label, n: Array.isArray(info.body) ? info.body.length : 1 }
               }));
             }
-          }
+          };
+          if (res && res.ok && !zero) { if (late) writeLate(late, write); else write(before); }
         } catch (_) {}
         return res;
       });
