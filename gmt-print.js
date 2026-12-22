@@ -30,6 +30,11 @@
     'system': { name: 'طابعة النظام (ويندوز · أندرويد · A4)', protocol: 'system', conns: ['system'], dpi: null, maxW: null, autoCut: false, mediaDetect: false,
       prefixes: [], paperTypes: ['a4', 'sheet'], verified: {},
       note: 'تُرسَل المهمّة لنافذة طباعة النظام؛ اسم الطابعة وعرض الورق يظلّان بيد النظام (المتصفّح لا يكشفهما).' },
+    'xprinter': { name: 'Xprinter (موديل عريض — تحقّق من الدليل)', protocol: 'transport', conns: ['usb', 'serial'], dpi: 203, maxW: 104, language: 'TSPL', languages: ['TSPL', 'ESC/POS'], prefixes: ['Xprinter', 'XP-'], paperTypes: ['die-cut', 'gap', 'blackmark', 'continuous', 'thermal'], verified: {}, note: 'اسم عائلة عامّ. TSPL هو الاختيار الابتدائي فقط؛ طابق لغة الطباعة ومعدل Serial مع دليل موديلك قبل الاستخدام. لا يُفترض PID/VID أو دعم كل موديل.' },
+    'tsc': { name: 'TSC (موديل عريض — تحقّق من الدليل)', protocol: 'transport', conns: ['usb', 'serial'], dpi: 203, maxW: 104, language: 'TSPL', languages: ['TSPL', 'ESC/POS'], prefixes: ['TSC'], paperTypes: ['die-cut', 'gap', 'blackmark', 'continuous', 'thermal'], verified: {}, note: 'اسم عائلة عامّ. صيغة TSPL ومقاس الوسيط وسرعة Serial يجب تأكيدها من دليل الجهاز الفعلي.' },
+    'zebra': { name: 'Zebra (موديل عريض — تحقّق من الدليل)', protocol: 'transport', conns: ['usb', 'serial'], dpi: 203, maxW: 104, language: 'TSPL', languages: ['TSPL', 'ESC/POS'], prefixes: ['Zebra', 'ZD', 'GK'], paperTypes: ['die-cut', 'gap', 'blackmark', 'continuous', 'thermal'], verified: {}, note: 'اسم عائلة عامّ. لا يُفترض أن كلّ أجهزة Zebra تقبل TSPL؛ اختر اللغة المطابقة لدليل الطابعة قبل الإرسال.' },
+    'munbyn': { name: 'MUNBYN (موديل عريض — تحقّق من الدليل)', protocol: 'transport', conns: ['usb', 'serial'], dpi: 203, maxW: 104, language: 'TSPL', languages: ['TSPL', 'ESC/POS'], prefixes: ['MUNBYN', 'ITPP'], paperTypes: ['die-cut', 'gap', 'blackmark', 'continuous', 'thermal'], verified: {}, note: 'اسم عائلة عامّ. تأكّد من لغة الأوامر والطول والعرض وسرعة Serial من دليل الموديل المحدّد.' },
+    'wide-label': { name: 'ملصقات عريضة (TSPL/ESC-POS)', protocol: 'transport', conns: ['usb', 'serial'], dpi: 203, maxW: 104, language: 'TSPL', languages: ['TSPL', 'ESC/POS'], prefixes: [], paperTypes: ['die-cut', 'gap', 'blackmark', 'continuous', 'thermal'], verified: {}, note: 'موديل عامّ للطابعات العريضة؛ فعّل USB/Serial بعد التحقّق من بروتوكول الطابعة الفعلي ومقاس الوسيط. لا VID/PID مفترض ولا إعداد baud موحّد.' },
     'other-bt': { name: 'طابعة أخرى (بلوتوث) — يدوي', protocol: 'none', conns: [], dpi: null, maxW: null, autoCut: false, mediaDetect: false,
       prefixes: [], paperTypes: [], verified: {}, note: 'تُسجَّل للمرجع فقط — لا driver لها بعد (لا يُعرض اتّصال غير قابل للتنفيذ).' }
   };
@@ -76,7 +81,7 @@
   }
   var PRESETS = [
     ['40×30 مم', 'die-cut', 40, 30], ['50×30 مم', 'die-cut', 50, 30], ['40×20 مم', 'die-cut', 40, 20], ['30×20 مم', 'die-cut', 30, 20],
-    ['50×25 مم', 'die-cut', 50, 25], ['30×15 مم', 'die-cut', 30, 15], ['48×30 مم', 'die-cut', 48, 30], ['48×66 مم (ملصق أوردر)', 'die-cut', 48, 66], ['50×80 مم', 'die-cut', 50, 80], ['ورقة A4', 'a4', 210, 297]
+    ['50×25 مم', 'die-cut', 50, 25], ['30×15 مم', 'die-cut', 30, 15], ['48×30 مم', 'die-cut', 48, 30], ['100×150 مم (ملصق شحنة)', 'die-cut', 100, 150], ['48×66 مم (ملصق أوردر)', 'die-cut', 48, 66], ['50×80 مم', 'die-cut', 50, 80], ['ورقة A4', 'a4', 210, 297]
   ];
   function newMedia(o) {
     o = o || {};
@@ -127,7 +132,7 @@
   function newPrinter(o) {
     o = o || {}; var m = MODELS[o.model] || MODELS['phomemo-m110'], mid = MODELS[o.model] ? o.model : 'phomemo-m110';
     return { id: o.id || uid('p'), name: o.name || m.name, model: mid, conn: o.conn || (m.conns[0] || ''), enabled: o.enabled !== false, dpi: o.dpi || m.dpi, maxW: o.maxW || m.maxW,
-      device: o.device || null, detected: o.detected || null, lastError: '', lastOk: '', at: now() };
+      language: o.language || m.language || 'TSPL', serialBaudRate: Math.max(1200, Math.min(921600, parseInt(o.serialBaudRate, 10) || 9600)), device: o.device || null, detected: o.detected || null, lastError: '', lastOk: '', at: now() };
   }
   function printers() { return load().printers; }
   function getPrinter(id) { return printers().filter(function (p) { return p.id === id; })[0] || null; }
@@ -181,8 +186,8 @@
   /* ══ قدرات المنصّة الفعلية — لا نعرض اتّصالاً غير قابل للتنفيذ ══ */
   function platform() {
     var n = global.navigator || {};
-    return { bluetooth: !!n.bluetooth, usb: !!n.usb, system: typeof global.print === 'function', wifi: false,
-      why: { usb: n.usb ? 'WebUSB متاح لكن لا driver USB لطابعاتنا بعد' : 'المتصفّح لا يدعم WebUSB', wifi: 'المتصفّح لا يتصل مباشرةً بطابعة Wi-Fi (يلزم وسيط/تطبيق) — غير مدعوم',
+    return { bluetooth: !!n.bluetooth, usb: !!n.usb, serial: !!n.serial, system: typeof global.print === 'function', wifi: false,
+      why: { usb: n.usb ? 'WebUSB متاح — سيُطلب اختيار الجهاز بعد نقرة المستخدم' : 'المتصفّح لا يدعم WebUSB', serial: n.serial ? 'Web Serial متاح — الإذن يُطلب بعد نقرة المستخدم' : 'المتصفّح لا يدعم Web Serial', wifi: 'المتصفّح لا يتصل مباشرةً بطابعة Wi-Fi (يلزم وسيط/تطبيق) — غير مدعوم',
              bluetooth: n.bluetooth ? '' : 'استعمل Chrome على أندرويد أو الكمبيوتر (لا يعمل على آيفون)' } };
   }
   function connectionsFor(modelId) {
@@ -256,6 +261,19 @@
   }
   function clearLog() { try { global.localStorage.removeItem(LOGLS); } catch (_) {} emit(); }
 
+  /* تحميل محوّل TSPL/ESC-POS عند الحاجة فقط — لا يطلب أيّ جهاز هنا. */
+  var _tsplLoading = null;
+  function tsplEngine() {
+    if (global.GMTPrintTspl) return Promise.resolve(global.GMTPrintTspl);
+    if (_tsplLoading) return _tsplLoading;
+    _tsplLoading = new Promise(function (resolve, reject) {
+      if (!doc || !doc.createElement || !doc.head) { _tsplLoading = null; reject(new Error('تعذّر تحميل gmt-print-tspl.js')); return; }
+      var sc = doc.createElement('script'); sc.src = 'gmt-print-tspl.js?v=20261215b340';
+      sc.onload = function () { if (global.GMTPrintTspl) resolve(global.GMTPrintTspl); else { _tsplLoading = null; reject(new Error('لم يُنشأ GMTPrintTspl')); } };
+      sc.onerror = function () { _tsplLoading = null; reject(new Error('تعذّر تحميل gmt-print-tspl.js')); };
+      doc.head.appendChild(sc);
+    }); return _tsplLoading;
+  }
   /* ══ ٥) السائقون (drivers) ══ */
   var drivers = {
     phomemo: {
@@ -264,6 +282,25 @@
       print: function (cv, st, onChunk) { return global.GMTPhomemo.printCanvas(cv, st, onChunk); },
       disconnect: function () { if (global.GMTPhomemo) global.GMTPhomemo.disconnect(); }
     },
+    usb: (function () {
+      var device = null, endpoint = null, iface = null;
+      function outEndpoint(dev) { var cfg = dev && dev.configuration; if (!cfg) return null; for (var i = 0; i < cfg.interfaces.length; i++) { var it = cfg.interfaces[i]; for (var j = 0; j < it.alternates.length; j++) { var alt = it.alternates[j], ep = (alt.endpoints || []).filter(function (e) { return e.direction === 'out'; })[0]; if (ep) return { iface: it.interfaceNumber, alternate: alt.alternateSetting, endpoint: ep.endpointNumber }; } } return null; }
+      return {
+        connect: async function () { var nav = global.navigator || {}; if (!nav.usb || !nav.usb.requestDevice) throw new Error('WebUSB غير متاح في هذا المتصفّح'); device = await nav.usb.requestDevice({ filters: [{}] }); if (!device.opened) await device.open(); if (!device.configuration) await device.selectConfiguration(1); var ep = outEndpoint(device); if (!ep) throw new Error('لم يظهر منفذ إرسال USB (OUT) في الجهاز المختار'); iface = ep.iface; endpoint = ep.endpoint; await device.claimInterface(iface); if (ep.alternate) { try { await device.selectAlternateInterface(iface, ep.alternate); } catch (_) {} } return true; },
+        info: function () { return { connected: !!(device && device.opened && endpoint != null), name: device && (device.productName || device.manufacturerName || 'USB printer') || '', id: device && device.serialNumber || '' }; },
+        print: async function (cv, st) { if (!device || !device.opened || endpoint == null) throw new Error('اربط طابعة USB أوّلاً من إعدادات الطباعة'); var eng = await tsplEngine(), ctx = cv.getContext('2d'), img = ctx.getImageData(0, 0, cv.width, cv.height), opts = { widthMm: st.widthMm || st.labelW || 100, heightMm: st.heightMm || st.labelH || 150, gapMm: st.gapMm, dens: st.dens, speed: st.speed, copies: 1 }; var lang = String(st.language || 'TSPL').toUpperCase(), data = lang === 'ESC/POS' ? eng.escpos(img.data, cv.width, cv.height, opts) : eng.tspl(img.data, cv.width, cv.height, opts); var sent = await device.transferOut(endpoint, data); if (sent && sent.status && sent.status !== 'ok') throw new Error('USB transfer: ' + sent.status); return true; },
+        disconnect: async function () { if (!device) return; try { if (iface != null) await device.releaseInterface(iface); } catch (_) {} try { if (device.opened) await device.close(); } catch (_) {} device = null; endpoint = null; iface = null; }
+      };
+    })(),
+    serial: (function () {
+      var port = null;
+      return {
+        connect: async function (printerId) { var nav = global.navigator || {}; if (!nav.serial || !nav.serial.requestPort) throw new Error('Web Serial غير متاح في هذا المتصفّح'); if (port && port.writable) return true; var pr = getPrinter(printerId) || active().printer || {}; var baud = Math.max(1200, Math.min(921600, parseInt(pr.serialBaudRate, 10) || 9600)); var requested = await nav.serial.requestPort(); try { await requested.open({ baudRate: baud }); port = requested; return true; } catch (e) { try { await requested.close(); } catch (_) {} port = null; throw e; } },
+        info: function () { return { connected: !!(port && port.writable), name: port && port.writable ? 'Web Serial printer' : '', id: '' }; },
+        print: async function (cv, st) { if (!port || !port.writable) throw new Error('اربط طابعة Serial أوّلاً من إعدادات الطباعة'); var eng = await tsplEngine(), img = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), opts = { widthMm: st.widthMm || st.labelW || 100, heightMm: st.heightMm || st.labelH || 150, gapMm: st.gapMm, dens: st.dens, speed: st.speed, copies: 1 }; var lang = String(st.language || 'TSPL').toUpperCase(), data = lang === 'ESC/POS' ? eng.escpos(img.data, cv.width, cv.height, opts) : eng.tspl(img.data, cv.width, cv.height, opts), writer = port.writable.getWriter(); try { await writer.write(data); } finally { writer.releaseLock(); } return true; },
+        disconnect: async function () { if (port) { try { await port.close(); } catch (_) {} port = null; } }
+      };
+    })(),
     system: {
       connect: function () { return Promise.resolve(true); },
       info: function () { return { connected: true, name: 'طابعة النظام', id: '' }; },
@@ -274,7 +311,7 @@
       disconnect: function () {}
     }
   };
-  function driverOf(p) { var M = MODELS[p.model] || MODELS['phomemo-m110']; return drivers[M.protocol] || null; }
+  function driverOf(p) { var M = MODELS[p.model] || MODELS['phomemo-m110']; if (M.protocol === 'transport') return p.conn === 'serial' ? drivers.serial : drivers.usb; return drivers[M.protocol] || null; }
 
   /* ══ تعرّف الطابعة: اسم الجهاز البلوتوثي ⇒ الموديل. اكتشاف الرول/القصّ: غير مثبت ⇒ إعداد يدوي صريح ══ */
   function modelFromName(name) {
@@ -285,7 +322,7 @@
   function identify(printerId) {
     var p = getPrinter(printerId || active().printer && active().printer.id); if (!p) return Promise.reject(new Error('اختر طابعة أوّلاً'));
     var drv = driverOf(p); if (!drv) return Promise.reject(new Error('لا driver لهذه الطابعة'));
-    return drv.connect().then(function () {
+    return drv.connect(p.id).then(function () {
       var inf = drv.info(), mid = modelFromName(inf.name), M = MODELS[mid || p.model];
       var det = { name: inf.name || '(بلا اسم)', model: mid, modelName: mid ? MODELS[mid].name : '', via: 'اسم جهاز البلوتوث', at: now(),
         mediaDetect: M.verified && M.verified.mediaDetect ? true : false, autoCut: M.verified && M.verified.autoCut ? true : false,
@@ -336,7 +373,7 @@
     var paper = (MODELS[p.model].paperTypes.indexOf(m.type) < 0) ? 'none' : 'gap';
     busy[id] = 1;
     try {
-      for (var c = 0; c < Math.max(1, job.copies || st.copies || 1); c++) await drv.print(cv, Object.assign({}, st, { paper: paper }), onChunk);
+      for (var c = 0; c < Math.max(1, job.copies || st.copies || 1); c++) await drv.print(cv, Object.assign({}, st, { paper: paper, model: p.model, language: p.language || MODELS[p.model].language || 'TSPL', widthMm: m.w, heightMm: m.h, gapMm: (MEDIA_TYPES[m.type] || {}).continuous ? 0 : m.gap, labelW: job.labelW, labelH: job.labelH }), onChunk);
       markDone(id); log(Object.assign(base, { ok: true, result: 'أُرسلت للطابعة (' + (job.copies || st.copies || 1) + ' نسخة) — لا تأكيد فعلي بالورق' }));
       return { ok: true, id: id, warnings: v.warnings };
     } catch (e) { log(Object.assign(base, { ok: false, reason: e && e.message || String(e), result: 'فشل — لم تُعلَّم مكتملة (يمكن إعادة المحاولة)' })); return { ok: false, error: e && e.message || String(e), id: id }; }
@@ -346,7 +383,7 @@
     var p = getPrinter(printerId) || active().printer, m = getMedia(mediaId) || active().media;
     if (kind === 'connect') {
       if (!p) throw new Error('ما في طابعة'); var drv = driverOf(p); if (!drv) throw new Error('لا driver');
-      try { await drv.connect(); var inf = drv.info(); log({ op: 'test-connect', printerId: p.id, ok: true, reason: 'متّصل: ' + inf.name }); return { ok: true, info: inf }; }
+      try { await drv.connect(p.id); var inf = drv.info(); log({ op: 'test-connect', printerId: p.id, ok: true, reason: 'متّصل: ' + inf.name }); return { ok: true, info: inf }; }
       catch (e) { log({ op: 'test-connect', printerId: p.id, ok: false, reason: e && e.message, result: 'فشل الاتّصال' }); return { ok: false, error: e && e.message }; }
     }
     if (!p || !m) return { ok: false, error: 'اختر طابعة ورول' };
