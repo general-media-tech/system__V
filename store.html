@@ -315,7 +315,7 @@ window.GMT_PUBLIC = 1;</script>
   <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه إشعارات المتجر -->
   <script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
-  <script src="gmt-packages.js?v=20261215b389"></script>
+  <script src="gmt-packages.js?v=20261215b390"></script>
   <script src="gmt-store-sync.js?v=20261122n" defer></script>
   <script src="gmt-invoice-tpl.js?v=20261213a114"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
@@ -333,7 +333,7 @@ window.GMT_PUBLIC = 1;</script>
        المساعد لا يُظهر زرّه إطلاقاً إن لم يُضبط الوسيط — زرّ محادثة لا يردّ
        أسوأ من لا زرّ.
        ══════════════════════════════════════════════════════════════════════ -->
-  <script src="gmt-suggest.js?v=20261215b389"></script>
+  <script src="gmt-suggest.js?v=20261215b390"></script>
   <script>window.GMT_COMPAT_NOLOAD = true;</script>
   <script src="gmt-compat-kb.js?v=20261208a79"></script>
   <script src="gmt-kit.js?v=20261212a90"></script>
@@ -1573,7 +1573,7 @@ async function _adminFullEdit(prod) {
     if (!D || !invId) { showToast('هذا المنتج غير مربوط بالجرد — يُفتح في أدمن المتجر', 'error'); return toAdmin(); }
     const H = { apikey: D.key, Authorization: 'Bearer ' + D.key };
     try {
-        if (!window.GMTProductEdit) await _loadScript('gmt-product-edit.js?v=20261215b389');
+        if (!window.GMTProductEdit) await _loadScript('gmt-product-edit.js?v=20261215b390');
         /* (المالك seq 580) «أحياناً يكتب تعذّر التعديل لما أفتح تعديل منتج» — طلبٌ واحد بلا إعادة على شبكة ضعيفة ⇒ يفشل.
            الآن: مهلة 12ث ومحاولتان إضافيتان، وقائمة المجموعات/الأصناف (للاقتراحات فقط) لا تُوقف فتح التعديل أبداً. */
         const _get = async (url, tries) => {
@@ -4495,7 +4495,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261103a"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b388"></script>
+<script src="gmt-pwa.js?v=20261215b389"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){

@@ -254,7 +254,7 @@
       $('[data-catsbox]').style.display = $('[data-store]').checked ? '' : 'none';
     }
     $('[data-store]').addEventListener('change', paintCats);
-    if (!g.GMTSimilar && !doc.querySelector('script[src*="gmt-similar.js"]')) { var sc = doc.createElement('script'); sc.src = 'gmt-similar.js?v=20261215b389'; sc.onload = function () { if (w.isConnected) paint(); }; doc.head.appendChild(sc); }
+    if (!g.GMTSimilar && !doc.querySelector('script[src*="gmt-similar.js"]')) { var sc = doc.createElement('script'); sc.src = 'gmt-similar.js?v=20261215b390'; sc.onload = function () { if (w.isConnected) paint(); }; doc.head.appendChild(sc); }
     var BY = null;
     products().then(function (a) {
       PR = a; BY = {}; a.forEach(function (p) { BY[String(p.id)] = p; });
