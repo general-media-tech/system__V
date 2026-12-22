@@ -79,18 +79,19 @@ const STUB = `window.__S=[]; window.GMTBrainSources={ ALIAS:{'نيو':'neo','ك�
 
   console.log('⑤ 502/429');
   await pg.evaluate(() => GMTBrainRouter._reset());
-  reply = (b, n) => ({ status: 502, body: { error: 'نفد الحدّ اليومي المجاني لكل مفاتيح Gemini' } });
+  const tDown = Date.now(); reply = (b, n) => ({ status: 502, body: { error: 'نفد الحدّ اليومي المجاني لكل مفاتيح Gemini' } });
   a = await ask('شو رأيك نرتّب واجهة المعرض بالعيد'); 
   ok(/مشغول/.test(a.t) && !/Supabase|سجلّات|مفتاح|تعذّر الاتصال/.test(a.t), 'رسالة بسيطة بلا كلام تقني: ' + a.t.replace(/\n/g, ' ').slice(0, 90));
   ok(calls.filter(b => !isU(b)).length === 2, 'محاولتين بالضبط للجواب (' + calls.filter(b => !isU(b)).length + ')');
   ok(calls.filter(isU).length === 1, 'الفهم ندق مرّة وحدة');
   ok(await src('شو رأيك نرتّب واجهة المعرض بالعيد') === 'err', 'السجلّ: err ⇐ بيبيّن بلوحة «ما عرف يجاوبها»');
-  a = await ask('شو رأيك بديكور تاني للمعرض'); ok(!calls.filter(isU).length, 'الذكاء واقع ⇐ ما منرجع ندقّ عليه للفهم دقيقة');
+  a = await ask('شو رأيك بديكور تاني للمعرض'); ok(Date.now() - tDown > 55000 || !calls.filter(isU).length, 'الذكاء واقع ⇐ ما منرجع ندقّ عليه للفهم دقيقة');
   a = await ask('كم كاميرا 250D عنا بدرعا'); ok(/SRC/.test(a.t) && a.n === 0, 'والذكاء واقع: سؤال المخزون بيضلّ يجاوب');
   a = await ask('كم موظف عنا بالشركة هالسنة'); ok(/SRC|دوّرت/.test(a.t), 'فهم القواعد الضعيف بيضلّ أحسن من رسالة خطأ: ' + a.t.slice(0, 50));
   a = await ask('اكتب بوست عرض لإنستغرام لكاميرا 250D'); ok(/Canon EOS 250D/.test(a.t) && /650/.test(a.t) && /ميديا تيك/.test(a.t), 'بوست والذكاء واقع ⇐ كليشة بالسعر الحقيقي');
-  reply = (b, n) => n === 1 ? { status: 429, body: {} } : { status: 200, body: { answer: 'رجع اشتغل' } };
-  a = await ask('شو رأيك نغيّر لون المعرض'); ok(/رجع اشتغل/.test(a.t) && a.n === 2, '429 ثمّ 200 ⇐ جاوب من المحاولة التانية');
+  let k429 = 0;   /* نداء الفهم ما بينعدّ: راحة الدقيقة ممكن تخلص بجهاز بطيء */
+  reply = b => isU(b) ? { status: 502, body: {} } : ++k429 === 1 ? { status: 429, body: {} } : { status: 200, body: { answer: 'رجع اشتغل' } };
+  a = await ask('شو رأيك نغيّر لون المعرض'); ok(/رجع اشتغل/.test(a.t) && k429 === 2, '429 ثمّ 200 ⇐ جاوب من المحاولة التانية (' + k429 + '): ' + a.t.slice(0, 40));
 
   console.log('⑥ البوست والنطاق');
   reply = b => ({ status: 200, body: { answer: 'احصل من مجموعة ميديا تيك على كانون 250D بسعر 499$ بدل 700 دولار! والأصلي 650$' } });
