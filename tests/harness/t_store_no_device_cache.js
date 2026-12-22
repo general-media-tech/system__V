@@ -2,7 +2,7 @@
 // زبون جديد: لا عامل خدمة ولا كاش · زبون قديم: يُحرَّر ما خُزّن · جهاز موظّف: يبقى كما هو، وصور صفحة المتجر لا تُحفظ، وصور صفحات الموظّفين تُحفظ كما كانت
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
-const VISITOR = `try{ if(!sessionStorage.getItem('__t')){ localStorage.clear(); sessionStorage.setItem('__t','1'); } localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_whatsnew_seen','999'); }catch(e){}`;
+const VISITOR = `try{ if(!sessionStorage.getItem('__t')){ localStorage.clear(); sessionStorage.setItem('__t','1'); } localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); localStorage.setItem('gmt_whatsnew_seen','999'); }catch(e){}`;
 const IMG = 'img/p/web/ref/075b90f1_p5.jpg';
 const state = pg => pg.evaluate(async () => ({ regs: (await navigator.serviceWorker.getRegistrations()).length, caches: (await caches.keys()).filter(k => /^gmt-/.test(k)) }));
 const inImgs = (pg, img) => pg.evaluate(async img => { const c = await caches.open('gmt-imgs'); return (await c.keys()).some(r => r.url.indexOf(img) >= 0); }, IMG);

@@ -51,7 +51,7 @@ const closeDialogs = async pg => { for (let i = 0; i < 5 && await pg.evaluate(()
   await a.browser.close();
 
   // ④ نقطة البيع بلا جلسة
-  const NOSESS = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_whatsnew_seen','999'); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){} window.print=()=>{}; window.open=()=>null;`;
+  const NOSESS = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_whatsnew_seen','999'); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){} window.print=()=>{}; window.open=()=>null;`;
   const c = await H.open('pos.html', { init: NOSESS, w: 390, mobile: true, wait: 6000 });
   const ns = await c.pg.evaluate(() => ({ user: (typeof currentUser !== 'undefined' && currentUser) ? (currentUser.display_name || 'x') : null, view: (document.querySelector('.view.active') || {}).id || '', url: location.pathname.split('/').pop(), login: !!document.querySelector('#v-login.active, #login-view, .login-box, #loginOverlay, [id*="login"]') }));
   ok(!ns.user && (ns.url !== 'pos.html' || /login|branch|pick/i.test(ns.view) || ns.login), 'نقطة البيع بلا جلسة ⇒ لا مستخدم ولا شاشة بيع (شاشة الدخول): ' + JSON.stringify(ns));

@@ -988,10 +988,10 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     /* من «المنتجات»: الاسم · الاسم القصير · الأسماء البديلة · التصنيف — بالمفتاح الأطول/الرقمي */
     var key = terms.slice().sort(function (a, b) { return (/\d/.test(b) ? 1 : 0) - (/\d/.test(a) ? 1 : 0) || b.length - a.length; })[0];
     var enc = encodeURIComponent(key);
-    var rows = await q('MAIN', 'products?select=name,alt_names,invoice_names,group_name,category&or=(name.ilike.*' + enc + '*,alt_names.ilike.*' + enc + '*,invoice_names.ilike.*' + enc + '*,group_name.ilike.*' + enc + '*,category.ilike.*' + enc + '*)&limit=80');
+    var rows = await q('MAIN', 'products?select=name,alt_names,invoice_names,group_name,category&or=(name.ilike.*' + enc + '*,alt_names.ilike.*' + enc + '*,group_name.ilike.*' + enc + '*,category.ilike.*' + enc + '*)&limit=80');
     if (!Array.isArray(rows)) return [];
     var nz = function (x) { return String(x || '').toLowerCase().replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); };
-    rows = rows.filter(function (p) { var hay = nz(p.name) + ' ' + nz(p.alt_names) + ' ' + nz(p.invoice_names) + ' ' + nz(p.group_name) + ' ' + nz(p.category); return terms.every(function (t) { return hay.indexOf(nz(t)) >= 0; }); });
+    rows = rows.filter(function (p) { var hay = nz(p.name) + ' ' + nz(p.alt_names) + ' ' + nz(typeof p.invoice_names === 'string' ? p.invoice_names : JSON.stringify(p.invoice_names || '')) + ' ' + nz(p.group_name) + ' ' + nz(p.category); return terms.every(function (t) { return hay.indexOf(nz(t)) >= 0; }); });
     var tk = {}; rows.forEach(function (p) { modelTokens((p.name || '') + ' ' + (p.alt_names || '') + ' ' + (p.invoice_names || '')).forEach(function (m) { tk[m] = 1; }); });
     return Object.keys(tk);
   }

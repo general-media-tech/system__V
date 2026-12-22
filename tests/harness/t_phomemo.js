@@ -14,7 +14,7 @@ const STUB = () => {
   const { chromium } = require('playwright'); const b = await chromium.launch(); const pg = await b.newPage();
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.goto(H.BASE + 'robots.txt').catch(() => {}); await pg.setContent('<html><body></body></html>');
-  await pg.addScriptTag({ url: H.BASE + 'lib/JsBarcode.all.min.js' }); await pg.addScriptTag({ url: H.BASE + 'gmt-phomemo.js?t=' + Date.now() });
+  await pg.addScriptTag({ url: H.BASE + 'lib/JsBarcode.all.min.js' }); await pg.addScriptTag({ url: H.BASE + 'gmt-modal.js' }); await pg.addScriptTag({ url: H.BASE + 'gmt-phomemo.js?t=' + Date.now() });
   await pg.evaluate(STUB);
   await pg.evaluate(() => { localStorage.clear(); GMTPhomemo.open([{ name: 'بطارية LP-E17 نورمال كوبي', barcode: '6290000123456', qty: 1 }]); });
   await pg.waitForTimeout(500);

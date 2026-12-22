@@ -61,7 +61,10 @@ const btn = (pg, re) => pg.evaluate(src => { const b = [...document.querySelecto
   const mv = its.find(x => x.moved_from === 'i-a');
   ok(its.find(x => x.id === 'i-a').voided === true && mv && +mv.qty === 30 && mv.batch === 2 && !mv.voided, 'صفّرت المنتج ⇐ الـ30 كلّها نزلت للدفعة ٢ (بند جديد) والقديم انلغى بلا حذف');
   ok(await pg.evaluate(() => /نزل 30 للدفعة 2/.test(document.getElementById('bp-toast').innerText)), 'رسالة واضحة + زرّ تراجع');
+  const bpN0 = await pg.evaluate(() => (window.GMTUndoCore ? GMTUndoCore.list('buyplans').undo.length : -1));
+  ok(bpN0 >= 1, 'buyplans: خطوة «نزل للدفعة» مسجَّلة بالمكوّن الموحّد (Ctrl+Z/القائمة): ' + bpN0);
   await pg.click('#bp-toast button'); await sleep(1200);
+  ok(await pg.evaluate(() => GMTUndoCore.list('buyplans').undo.length) === bpN0 - 1, 'buyplans: زرّ التراجع مرّ من المكوّن (الخطوة طلعت من الكومة — لا تراجع مزدوج)');
   its = await dump('gmt_buy_plan_items');
   ok(its.find(x => x.id === 'i-a').voided === false && +its.find(x => x.id === 'i-a').qty === 30 && its.find(x => x.moved_from === 'i-a').voided === true, '(٥) ↶ تراجع: رجع البند 30 وانلغى المنقول');
   /* ✅ اشترينا 8 من 15 ⇐ 7 بتنزل */

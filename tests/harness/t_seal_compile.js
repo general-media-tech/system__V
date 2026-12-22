@@ -17,9 +17,16 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     ok(!!row.sealed_at && row.sealed_by === 'purchases', 'الختم انكتب (sealed_at + sealed_by)');
     const w = await pg.evaluate(() => window.__w);
     ok(/جاهزة للشحن/.test(w) && /شاحن/.test(w), 'طلع تقرير التجهيز مع شارة «جاهزة للشحن»');
+    // (PUR-F42) الشارة بقائمة المشتريات
+    ok(await pg.evaluate(() => { try { render(); } catch (_) {} return !!document.querySelector('[data-seal-badge]'); }), 'بطاقة الفاتورة بالقائمة عليها شارة «🔒 جاهزة للشحن»');
+    // (PUR-F42) وهي مختومة: الحفظ مقفول
+    const guard = await pg.evaluate(() => { window.__t = ''; window.toast = (m) => { window.__t += m; }; const r = (typeof _sealGuard === 'function') ? _sealGuard() : null; return { r, t: window.__t }; });
+    ok(guard.r === true && /مختومة/.test(guard.t), 'الفاتورة المختومة: الحفظ مقفول برسالة «افتح الختم أولاً»');
     await pg.evaluate(() => sealCompile()); await pg.waitForTimeout(800);
     row = (await H.call('/__dump', undefined, 'GET')).import_log.find(r => r.id === 971);
     ok(!row.sealed_at, 'ختم مرّة تانية ⇒ فتح الختم (بسبب إجباري) والعلامة انمسحت');
+    const open2 = await pg.evaluate(() => _sealGuard());
+    ok(open2 === false, 'بعد فتح الختم الحفظ مسموح');
     ok(errs.filter(e => !/favicon|ERR_|Failed to load resource/i.test(e)).length === 0, 'بلا أخطاء JS ' + errs.slice(0, 2));
   } finally { await browser.close(); }
   console.log('\n' + pass + ' ✔ / ' + fails + ' ✘'); process.exit(fails ? 1 : 0);

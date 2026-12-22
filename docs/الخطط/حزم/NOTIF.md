@@ -14,7 +14,7 @@
 - العنوان: مركز الإشعارات — تجميع بالأيّام (اليوم · أمس · تاريخ) + فلتر أهمّية (الكلّ · مهم فأعلى · حرج فقط) + عدّاد نتائج + إتاحة التبويبات
 - كلام المالك: «Notification Center Page: سجل كامل مع بحث وتصفية وأرشفة» · «Notification Bell: عدد غير المقروء · آخر الإشعارات · تصنيف · الوقت · فتح التفاصيل · تحديد الكل كمقروء» (seq 803 · م-B0957 · §سادساً) · «حتى لو نحن خارجين الاشعار يجينا» (seq 802)
 - الملفّات: مركز_الإشعارات.html · tests/harness/t_notify_center_view.js (جديد)
-- للقراءة: gmt-inbox.js (`list` :152 · `act` :154 — **لا تعدّله**) · tests/harness/t_inbox_center.js (القالب: `server()` :5-29 · الفتح :33-45) · docs/دستور_الأداة_الجديدة.md (الأحدث فوق · بحث واحد)
+- للقراءة: gmt-inbox.js (`list` :152 · `act` :154 — **لا تعدّله**) · tests/harness/t_inbox_center.js (القالب: `server()` :5-29 · الفتح :33-45) · docs/دستور_الأداة_الجديدة.md (الأحدث فوق · بحث واحد) · `t_inbox_sound.js`
 - الوضع الحالي: `مركز_الإشعارات.html`: التبويبات `.tabs` :68-73 (بلا `role="tab"` ولا `aria-selected`) · شريط البحث `.bar` :74-78 · `row(x)` :116-124 (يحمل `x.p` = ١ عادي/٢ مهم/٣ حرج و`x.at` ISO و`x.read`) · `render()` :125-128 · `load()` :129-135 (يستدعي `GMTInbox.list({box,q,kind,before,limit:50})`) · معالج التبويبات :138-142. القائمة مسطّحة بلا رؤوس أيّام، ولا فلتر أهمّية، ولا سطر عدد.
 - للجلسة: لا
 - الحجم: و
@@ -41,7 +41,7 @@
 - العنوان: لوحة تفضيلات الجهاز (`GMTPush.openPanel`) — رجوع الهاتف/Esc/إتاحة + مفتاحان للأنواع التي بلا مجموعة + «فعّل الكلّ» + سطر ساعات الهدوء (عرض فقط)
 - كلام المالك: «ادرس دراسه كامله عن كل شيء يجب ان نضع له اشعارا بحيث حتى لو نحن خارجين الاشعار يجينا» (seq 802) · «لا يُسمح بتعطيل التنبيهات الأمنية/الإدارية الإلزامية» (seq 803 §سابعاً) · «كلّ أداة بنعملها بنرجع نحسّنها بنفس النمط … حطّه كدستور» (seq B1117 — `t_tool_charter.js:1`) · ⚠️ ما يُلغيه: seq 810 (انظر أعلى الحزمة)
 - الملفّات: gmt-push.js · tests/harness/t_push_prefs_ext.js (جديد)
-- للقراءة: tools/push/push_logic.mjs (`GROUP` :27 · `wants` :137 · `isQuiet` :127 · `isHigh` :138 — **لا تعدّله**) · tests/harness/t_push_ui.js (`STUB` :4-12 · التفعيل :16-24) · gmt-back.js (:5-7 عقد النافذة) · docs/studies/NOTIF-S01.md §③ ف٢
+- للقراءة: tools/push/push_logic.mjs (`GROUP` :27 · `wants` :137 · `isQuiet` :127 · `isHigh` :138 — **لا تعدّله**) · tests/harness/t_push_ui.js (`STUB` :4-12 · التفعيل :16-24) · gmt-back.js (:5-7 عقد النافذة) · docs/studies/NOTIF-S01.md §③ ف٢ · `pos.html` · `t_push_sw.js` · `t_push_pos.js`
 - الوضع الحالي: `gmt-push.js`: `KINDS` (٩ مجموعات) :14-15 · `setPref(kind,on)` :84-87 (طلب `prefs` واحد لكلّ مفتاح) · `openPanel` :109-134: الغلاف `#gmt-push-ov` بلا `data-gmt-modal` ولا `role` ولا Esc، وإغلاقه بـ`ov.remove()` فقط (:122 و:132) ⇒ زرّ رجوع الهاتف يترك الصفحة بدل ما يسكّر اللوحة. ثمانية أنواع بلا مجموعة بـ`GROUP`: `carrier_arrived` `carrier_got` `carrier_returned` `po_arrived` `sales_weekly` `error_new` `error_reopened` `order_stuck` ⇒ **ما في مفتاح بلوحة الجهاز يكتمها** مع إنّ الخادم (`wants`) يقرأ `prefs[<النوع نفسه>] === false`.
 - للجلسة: لا
 - الحجم: و
@@ -72,7 +72,7 @@
 - العنوان: نافذة «ينتظرك» (`GMTNotify.open`) — رجوع الهاتف + Esc + منع الفتح المكرّر + «آخر تحديث» + تعطيل «تحديث» أثناء السؤال + إتاحة
 - كلام المالك: «لوحة إشعاراتٍ مركزية لكل حدثٍ في أي ملفّ» (طلب ٩١ — `gmt-notify.js:5`) · «كلّ أداة بنعملها بنرجع نحسّنها بنفس النمط … حطّه كدستور» (seq B1117)
 - الملفّات: gmt-notify.js · tests/harness/t_notify_waiting_modal.js (جديد)
-- للقراءة: gmt-back.js (:5-7 · `closeEl` :31-37) · tests/harness/t_notify_perm.js (:5-12 نمط فتح `GMTNotify.open()` على `home.html`) · docs/دستور_الأداة_الجديدة.md
+- للقراءة: gmt-back.js (:5-7 · `closeEl` :31-37) · tests/harness/t_notify_perm.js (:5-12 نمط فتح `GMTNotify.open()` على `home.html`) · docs/دستور_الأداة_الجديدة.md · `t_home_wait_items.js` · `t_inbound_deeplink.js`
 - الوضع الحالي: `open()` `gmt-notify.js:419-473`: ينشئ `div.gn-ov` (:421-422) بلا `data-gmt-modal` ولا `role`؛ `close()` :436-442 (يخزّن `LAST_SEEN_KEY` ويصفّر الشارة ويُزيل العنصر بعد ١٨٠ms) ويُربط بـ`#gn-close` :443 وبالنقر على الخلفيّة :442؛ لا يوجد Esc؛ نقرتان على الزرّ ⇒ طبقتان فوق بعض؛ `fill()` :446-470 يعيد الرسم بلا إشارة وقت ولا يعطّل زرّ التحديث (نقرات متتالية ⇒ استعلامات متراكبة). الملفّ معفى من `t_tool_charter.js` لكن النافذة كاملة الشاشة فعلاً.
 - للجلسة: لا
 - الحجم: ص
@@ -101,7 +101,7 @@
 - العنوان: اختبار تغطية — رسالة صالحة وخصوصية سليمة لكلّ نوع إشعار (من جدول `CUE` حيّاً) + حراسة «نوع جديد بلا مجموعة» (S01c)
 - كلام المالك: «ادرس دراسه كامله عن كل شيء يجب ان نضع له اشعارا» (seq 802) · «لا ترسل بيانات العملاء أو الطلبات إلى القنوات العامة» (seq 803) · خطّة `NOTIF-F02`: «م٩ اختبارات شاملة» (`docs/الخطط/حسب_الأداة.md` الأداة ١٧) · الدراسة: `NOTIF-S01.md` §③ ف٣
 - الملفّات: tests/harness/t_notify_all_kinds.js (جديد — لا غير)
-- للقراءة: tools/push/push_logic.mjs (كلّه ١٣٨ سطراً) · tests/harness/t_push_logic.js (القالب النقيّ؛ `import()` :4) · tests/harness/t_notify_kinds.js (:5-12 اقتطاع كتلة `var CUE = {` بـ`indexOf`) · gmt-push.js :16-21
+- للقراءة: tools/push/push_logic.mjs (كلّه ١٣٨ سطراً) · tests/harness/t_push_logic.js (القالب النقيّ؛ `import()` :4) · tests/harness/t_notify_kinds.js (:5-12 اقتطاع كتلة `var CUE = {` بـ`indexOf`) · gmt-push.js :16-21 · `home.html` · `orders.html` · `مركز_الإشعارات.html`
 - الوضع الحالي: `t_push_logic.js` يغطّي نقل/أوردر/عرض/سعر/نسخة/التوقيت (٥ أنواع من ٤١). `CUE` بـ`gmt-push.js` فيه ٤٢ مفتاحاً (٤١ نوعاً + `test`). **مقيس بالجلسة (٢٠ ك١):** ٣٣ نوعاً لها قالب بـ`buildMessage` · ٨ أنواع بلا قالب تحمل نصّها بنفسها (`t`/`b`/`u`): `carrier_arrived` `carrier_got` `carrier_returned` `po_arrived` `sales_weekly` `error_new` `error_reopened` `order_stuck` · وهي نفسها (مع `test`) بلا مجموعة بـ`GROUP`.
 - للجلسة: لا
 - الحجم: ص
@@ -133,7 +133,7 @@
 - العنوان: تحديث `docs/خريطة_الإشعارات_الكاملة.md` لتغطّي كلّ الأنواع الحاليّة (٤١) مع عمود `kind` + قسم «كيف تضيف نوعاً جديداً» + اختبار يحرسها (S01r)
 - كلام المالك: «ادرس دراسه كامله عن كل شيء يجب ان نضع له اشعارا» (seq 802) · خطّة `NOTIF-F02`: «م١٠ توثيق» · الدراسة `NOTIF-S01.md` §③ ف١٥ («الخريطة قديمة: ما فيها `stock_low…` ولا `po_arrived`/`carrier_*`»)
 - الملفّات: docs/خريطة_الإشعارات_الكاملة.md · tests/harness/t_notify_map_doc.js (جديد)
-- للقراءة: tools/push/push_logic.mjs (`GROUP` :27 · `buildMessage` :58-123 — نصوص العناوين) · gmt-push.js :16-21 (`CUE`) · مركز_الإشعارات.html :86-92 (`KINDS` — التسميات) · tools/notify/01_center.sql · tools/notify/04_order_stuck.sql · tools/orders/carrier_sweep.sql · tools/orders/inbound_sweep.sql · tools/sql/a1758_sales_weekly.sql · tools/sql/b1555_eu_notify_delivered.sql · tools/monitor/error_watch.sql (للمصدر والمستلمين فقط) · docs/اختبار_سيناريوهات_الإشعارات_19ك1.md
+- للقراءة: tools/push/push_logic.mjs (`GROUP` :27 · `buildMessage` :58-123 — نصوص العناوين) · gmt-push.js :16-21 (`CUE`) · مركز_الإشعارات.html :86-92 (`KINDS` — التسميات) · tools/notify/01_center.sql · tools/notify/04_order_stuck.sql · tools/orders/carrier_sweep.sql · tools/orders/inbound_sweep.sql · tools/sql/a1758_sales_weekly.sql · tools/sql/b1555_eu_notify_delivered.sql · tools/monitor/error_watch.sql (للمصدر والمستلمين فقط) · docs/اختبار_سيناريوهات_الإشعارات_19ك1.md · `t_notify_kinds.js`
 - الوضع الحالي: الوثيقة (٦١ سطراً): `## الكتالوج (28 نوعاً)` :21 بجدول من خمسة أعمدة (`النظام | الحدث | المصدر | لمن | نصّ الإشعار`) · `## التفضيلات (لكلّ جهاز)` :54 («تسع مجموعات») · `## الملفّات` :60. **ناقصة ١٣ نوعاً:** `stock_low` `stock_out` `order_late` `sales_low` `escalate` `carrier_arrived` `carrier_got` `carrier_returned` `po_arrived` `sales_weekly` `error_new` `error_reopened` `order_stuck`. لا عمود بكود النوع، ولا قسم «كيف تضيف نوعاً».
 - للجلسة: لا
 - الحجم: ص
@@ -194,7 +194,7 @@
 - العنوان: منبثقة الإجراء الحرج (`gmt-inbox.js` — «افتح الآن / لاحقاً») — زرّ الرجوع = «لاحقاً» (تأجيل) + Esc + إتاحة + تركيز
 - كلام المالك: «Popup للمهم الذي يحتاج إجراء (مثل طلب يحتاج موافقة المدير). Critical Alerts لا تختفي قبل الإجراء أو تأكيد الاطلاع» (seq 803 §سادساً · م-B0957) · «كلّ أداة بنعملها بنرجع نحسّنها بنفس النمط … حطّه كدستور» (seq B1117)
 - الملفّات: gmt-inbox.js · tests/harness/t_inbox_popup_a11y.js (جديد)
-- للقراءة: gmt-back.js (:5-7 و`CLOSE` :14 و`closeEl` :31-37) · tests/harness/t_inbox_center.js (القالب: `server()` :5-29 · جزء الرئيسية :60-69) · tests/harness/t_inbox_sound.js (:12 و:57-59)
+- للقراءة: gmt-back.js (:5-7 و`CLOSE` :14 و`closeEl` :31-37) · tests/harness/t_inbox_center.js (القالب: `server()` :5-29 · جزء الرئيسية :60-69) · tests/harness/t_inbox_sound.js (:12 و:57-59) · `home.html`
 - الوضع الحالي: `popup(id)` `gmt-inbox.js:118-131`: الغلاف `#gmt-pop-bg` بـ`role="alertdialog"` و`data-gmt-modal` (:123,126) بلا `aria-modal` ولا اسم ولا تركيز ولا Esc؛ زرّ «لاحقاً» `.later` (:130) يزيل الغلاف ويؤجّل ٣٠ دقيقة بالخادم، لكنّه **بلا `data-gmt-close`** ⇒ عند ضغط رجوع الهاتف يمسح `gmt-back` الغلاف بـ`el.remove()` **بلا تأجيل**: `shownPopup` يبقى مضبوطاً فلا تظهر المنبثقة ثانيةً حتى لو الإشعار الحرج لم يُعالَج (اختفى قبل الإجراء أو التأجيل).
 - للجلسة: لا
 - الحجم: ص

@@ -1,7 +1,7 @@
 // (TASK-A0518 · المالك seq 744–745) «🎯 إكسسوارات كاميرتك»: الشركة ⇐ الكاميرا ⇐ النوع ⇐ المتوافق فقط.
 const H = require('./h.js');
 let pass = 0, fails = 0; const ok = (c, m) => { if (c) { pass++; console.log('  ✔', m); } else { fails++; console.log('  ✘', m); } };
-const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 const C = (id, name, parent) => Object.assign({ id, name, order: 1 }, parent ? { parent_id: parent } : {});
 const cats = [C('a', 'كاميرات كانون'), C('a1', 'كاميرات', 'a'), C('a2', 'عدسات كانون', 'a'), C('b', 'إكسسوارات الكاميرا'), C('b1', 'بطاريات وشواحن', 'b'), C('b2', 'ذواكر ووصلات', 'b'), C('b3', 'حقائب', 'b'), C('b4', 'هودات وأغطية وكفرات', 'b'), C('b5', 'لوازم أخرى', 'b'), C('z', 'أخرى'), C('d', 'الدرونات'), C('d1', 'ملحقات الدرون', 'd'), C('k', 'كلّ الحقائب'), C('k1', 'حقائب الدرون', 'k')];
 const Pr = (id, name, price, cat, x) => Object.assign({ id, name, price, category_id: cat, category_ids: [cat], images: [], stock: 3 }, x || {});

@@ -4,7 +4,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
 const B = H.BASE, POSTER = B + 'img/v/DWcYG-lDJhc.jpg', GRID = B + 'img/p/s/pkg_grid_ffcdd279.jpg', IMA = B + 'logo.png', IMB = B + 'canonlogo.png', IMC = B + 'genrallogo.png', VID = 'https://general-media-tech.github.io/system__V/img/v/DWcYG-lDJhc.mp4';
 const st = { categories: [{ id: 'c_bundles', name: 'باقات وعروض', order: 0 }, { id: 'c0', name: 'قسم', order: 1 }], banners: [], offers: [], branches: [],
   products: [{ id: 'x1', name: 'منتج', price: 10, category_id: 'c0', images: [B + 'img/p/lens_f7ca8222-9a32-4975-babd-6317bd587ddf_1793191484385.png'] }] };
-const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 (async () => {
   await H.seed(); await H.call('/rest/v1/gmt_store', [{ id: 1, updated_at: '2026-11-14T10:00:00Z', ...st }]);
   await H.call('/rest/v1/gmt_offers', { name: 'بكج إضاءة MAMIN 500W RGBW الكامل', offer_type: 'bundle', offer_price: 200, original_price: 238, is_active: true, targets: { site: true, store: true, cats: ['c_bundles'] },

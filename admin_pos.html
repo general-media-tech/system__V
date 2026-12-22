@@ -495,7 +495,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
   <script src="gmt-brand.js?v=20261029z4"></script>
 <!-- (2026-10-04 ي) حارسُ الصلاحيات: الأداة تُفتح للأدمن ولمن مُنح صلاحيتها بالاسم -->
-<script src="gmt-tools.js?v=20261220b1"></script>
+<script src="gmt-tools.js?v=20261221a1"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261209b105"></script>
 </head>
@@ -528,10 +528,11 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
   <script src="gmt-packages.js?v=20261220a1" defer></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
-  <script src="gmt-sound.js?v=20261124b3" defer></script>
+  <script src="gmt-sound.js?v=20261221a1" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-longpress.js?v=20261004" defer></script>
   <script src="gmt-ask.js?v=20261220a2" defer></script>
+  <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-stock.js?v=20261212a102" defer></script>
   <script src="gmt-reconcile.js?v=20261212a97" defer></script><!-- (TASK-A0574) مراجعة جرود نقاط البيع -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
@@ -554,7 +555,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-carrierstmt.js?v=20261205a41" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261202b59"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261205a30"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
-  <script src="gmt-staff.js?v=20261215b293"></script>
+  <script src="gmt-staff.js?v=20261215b323"></script>
   <script src="gmt-podocs.js?v=20261212a97b"></script><!-- (POS-S01f) إيصال «📤 بعت للإدارة» من التخزين الخاصّ -->
   <script src="gmt-custledger.js?v=20261220a1"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
@@ -5151,15 +5152,20 @@ async function custProfileOrder(id) {
 window.custProfileOrder = custProfileOrder;
 
 async function toggleBlockCustomer(custId, block, name) {
-  const msg = block ? `حظر العميل "${name}"؟` : `رفع الحظر عن "${name}"؟`;
-  if (!await GMTAsk.confirm(msg)) return;
-  try {
-    await sb('PATCH', `/rest/v1/gmt_customers?id=eq.${custId}`,
-      { is_blocked: block }, { Prefer: 'return=minimal' });
-    const c = allCustomers.find(x => String(x.id) === String(custId));
-    if (c) c.is_blocked = block;
-    showToast(block ? '🚫 تم حظر العميل' : '✅ تم رفع الحظر', block ? 'err' : 'ok');
+  /* SH-F08: حظر/رفع الحظر قابل للعكس تماماً (حقل واحد) ⇒ فوراً + «↶ تراجع ١٠ث»؛ بدون المكوّن ⇒ التأكيد القديم عبر _adminAct */
+  const c = allCustomers.find(x => String(x.id) === String(custId));
+  const prev = !!(c && c.is_blocked);
+  const setBlocked = async (v) => {
+    await sb('PATCH', `/rest/v1/gmt_customers?id=eq.${custId}`, { is_blocked: !!v }, { Prefer: 'return=minimal' });
+    const cc = allCustomers.find(x => String(x.id) === String(custId));
+    if (cc) cc.is_blocked = !!v;
     renderCustomers();
+  };
+  try {
+    const done = await _adminAct((block ? 'حظر العميل ' : 'رفع الحظر عن ') + name,
+      { run: () => setBlocked(block), undo: () => setBlocked(prev) },
+      block ? `حظر العميل "${name}"؟` : `رفع الحظر عن "${name}"؟`);
+    if (done) showToast(block ? '🚫 تم حظر العميل' : '✅ تم رفع الحظر', block ? 'err' : 'ok');
   } catch(e) {
     showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message) + ' (تأكد من وجود جدول gmt_customers)', 'err');
   }
@@ -6054,12 +6060,14 @@ async function openPackageEditor(id) {
 window.openPackageEditor = openPackageEditor;
 
 async function deleteOffer(id) {
-  if (!await GMTAsk.confirm('حذف هذا العرض؟')) return;
   try {
-    await sb('DELETE', `/rest/v1/gmt_offers?id=eq.${id}`, null, { Prefer: 'return=minimal' });
-    showToast('✅ تم حذف العرض', 'ok');
-    renderOffers();
-  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
+    const rows = await sb('GET', `/rest/v1/gmt_offers?id=eq.${id}&select=*`), row = Array.isArray(rows) ? rows[0] : null;
+    if (!row) { showToast('العرض غير موجود', 'err'); return; }
+    await _adminAct('حذف العرض «' + (row.name || '') + '»', {
+      run: async () => { await sb('DELETE', `/rest/v1/gmt_offers?id=eq.${id}`, null, { Prefer: 'return=minimal' }); renderOffers(); },
+      undo: async () => { await sb('POST', '/rest/v1/gmt_offers', row, { Prefer: 'return=minimal' }); renderOffers(); }
+    }, 'حذف هذا العرض؟');
+  } catch (e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 async function copyOfferText(id) {
@@ -6600,12 +6608,23 @@ async function saveCampaignCode() {
     showToast('✅ انعمل الكود ' + code, 'ok'); openCampaignCodes();
   } catch (e) { if (btn) { btn.disabled = false; btn.textContent = '💾 إنشاء الكود'; } showToast('⛔ ما انحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
+/* (ADMIN-F03c) تشغيل/إيقاف كود الحملة: التشغيل فوري كما كان؛ الإيقاف صار «فوراً + ↶ تراجع ١٠ث» بدل نافذة التأكيد (قابل للعكس: فيك ترجّعه) */
+async function _adminAct(label, spec, confirmMsg, confirmOpts) {
+  if (window.GMTUndoCore && GMTUndoCore.act) { await GMTUndoCore.act('admin', Object.assign({ label: label }, spec)); return true; }
+  if (!(await GMTAsk.confirm(confirmMsg, confirmOpts))) return false;   /* بلا المكوّن ⇒ السلوك القديم بالتأكيد */
+  await spec.run(); return true;
+}
+document.addEventListener('DOMContentLoaded', function () { try { if (window.GMTUndoCore) GMTUndoCore.bindKeys(function () { return 'admin'; }); } catch (_) {} });   /* Ctrl/⌘+Z خارج حقول الإدخال ⇒ آخر عملية أدمن قابلة للتراجع */
 async function toggleCampaignCode(code, on) {
-  if (!on && !(await GMTAsk.confirm('توقيف الكود ' + code + '؟ الزبائن ما عاد بيقدروا يستعملوه (فيك ترجّعه).', { title: 'إيقاف كود الحملة', okText: 'أوقفه' }))) return;
+  const setActive = async (v) => {
+    await sb('PATCH', '/rest/v1/gmt_campaign_codes?code=eq.' + encodeURIComponent(code), { active: !!v, updated_at: new Date().toISOString() });
+    try { await GMTAudit?.log?.({ action: v ? 'campaign_code_on' : 'campaign_code_off', entity: 'gmt_campaign_codes', entityId: code, reason: v ? 'تشغيل كود الحملة' : 'إيقاف كود الحملة' }); } catch (_) {}
+    openCampaignCodes();
+  };
   try {
-    await sb('PATCH', '/rest/v1/gmt_campaign_codes?code=eq.' + encodeURIComponent(code), { active: !!on, updated_at: new Date().toISOString() });
-    try { await GMTAudit?.log?.({ action: on ? 'campaign_code_on' : 'campaign_code_off', entity: 'gmt_campaign_codes', entityId: code, reason: on ? 'تشغيل كود الحملة' : 'إيقاف كود الحملة' }); } catch (_) {}
-    showToast(on ? '▶️ الكود رجع شغّال' : '⏸️ الكود موقوف', 'ok'); openCampaignCodes();
+    if (on) { await setActive(true); showToast('▶️ الكود رجع شغّال', 'ok'); return; }
+    await _adminAct('إيقاف الكود ' + code, { run: () => setActive(false), undo: () => setActive(true) },
+      'توقيف الكود ' + code + '؟ الزبائن ما عاد بيقدروا يستعملوه (فيك ترجّعه).', { title: 'إيقاف كود الحملة' });
   } catch (e) { showToast('⛔ ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
@@ -6712,21 +6731,24 @@ function copyCouponCode(code) {
 }
 
 async function markCouponUsed(id) {
-  if (!await GMTAsk.confirm('تعليم هذا الكوبون كمستخدَم؟')) return;
   try {
-    await sb('PATCH', `/rest/v1/gmt_coupons?id=eq.${id}`, { is_used: true, used_at: new Date().toISOString() }, { Prefer: 'return=minimal' });
-    showToast('✅ تم تعليم الكوبون كمستخدَم', 'ok');
-    renderCoupons();
-  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
+    await _adminAct('تعليم كوبون كمستخدَم', {
+      run: async () => { await sb('PATCH', `/rest/v1/gmt_coupons?id=eq.${id}`, { is_used: true, used_at: new Date().toISOString() }, { Prefer: 'return=minimal' }); renderCoupons(); },
+      undo: async () => { await sb('PATCH', `/rest/v1/gmt_coupons?id=eq.${id}`, { is_used: false, used_at: null }, { Prefer: 'return=minimal' }); renderCoupons(); }
+    }, 'تعليم هذا الكوبون كمستخدَم؟');
+  } catch (e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 async function deleteCoupon(id) {
-  if (!await GMTAsk.confirm('حذف هذا الكوبون؟')) return;
   try {
-    await sb('DELETE', `/rest/v1/gmt_coupons?id=eq.${id}`, null, { Prefer: 'return=minimal' });
-    showToast('✅ تم حذف الكوبون', 'ok');
-    renderCoupons();
-  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
+    /* لقطة الصفّ قبل الحذف ⇐ التراجع بيعيد إدراجه كما كان */
+    const rows = await sb('GET', `/rest/v1/gmt_coupons?id=eq.${id}&select=*`), row = Array.isArray(rows) ? rows[0] : null;
+    if (!row) { showToast('الكوبون غير موجود', 'err'); return; }
+    await _adminAct('حذف كوبون ' + (row.code || ''), {
+      run: async () => { await sb('DELETE', `/rest/v1/gmt_coupons?id=eq.${id}`, null, { Prefer: 'return=minimal' }); renderCoupons(); },
+      undo: async () => { await sb('POST', '/rest/v1/gmt_coupons', row, { Prefer: 'return=minimal' }); renderCoupons(); }
+    }, 'حذف هذا الكوبون؟');
+  } catch (e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 // ══════════════════════════════════════════
@@ -7497,6 +7519,21 @@ function renderAccounting() {
         <table style="width:100%;border-collapse:collapse;font-size:11.5px"><tr style="color:#64748b;font-weight:800"><td>الشهر</td><td>من جيبه</td><td>سحب</td><td>الصافي</td><td>غير موثَّق</td></tr>
           ${OA.months.slice(0, 12).map(m => `<tr style="border-top:1px solid #f1f5f9"><td dir="ltr">${m.ym}</td><td dir="ltr">${_m(m.funded)}</td><td dir="ltr">${_m(m.drawings)}</td><td dir="ltr" style="font-weight:900">${_m(m.net)}</td><td dir="ltr">${_m(m.unknown)}</td></tr>`).join('')}
         </table>
+        ${(() => { const G = GMTLedger.ownerGrowth ? GMTLedger.ownerGrowth(_lctx) : null; if (!G || !G.months.length) return '';
+          /* (ACC-D01 م٢ · جواب المالك 19 ك١) ما بيدفعه من جيبه = مستحقّ له، وسحوباته الشخصية من أموال الشركة بتتقاصّ منه */
+          const T = G.total, bal = T.ownerBalance;
+          return `<div data-owner-growth style="margin-top:12px;border-top:1px dashed #cbd5e1;padding-top:10px">
+            <div style="font-size:12px;font-weight:900;color:#0f172a">📈 النموّ والمستحقّ (ما دفعته من جيبك = مستحقّ لك · سحوباتك الشخصية بتنقص منه)</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+              ${[['إيداعات (رأس مال)', T.deposits, '#15803d'], ['دفعته من جيبك', T.paidPurchases + T.paidSubs + T.paidOps, '#0369a1'], ['سحوباتك الشخصية', T.drawings, '#b91c1c'], ['تسوية مستحقّات', T.settlements, '#7c3aed'], ['صافي الضخّ', T.netInjected, '#0f172a']]
+                .map(([k, v, c]) => `<div style="flex:1;min-width:110px;background:#f8fafc;border-radius:10px;padding:7px 9px"><div style="font-size:10.5px;font-weight:800;color:#64748b">${k}</div><div style="font-size:15px;font-weight:900;color:${c}" dir="ltr">${_m(v)}</div></div>`).join('')}
+            </div>
+            <div data-owner-balance style="background:${bal >= 0 ? '#ecfdf5' : '#fef2f2'};border-radius:10px;padding:8px 10px;font-size:12px;font-weight:900;color:${bal >= 0 ? '#047857' : '#b91c1c'}">${bal >= 0 ? '💰 المستحقّ لك على الشركة: <span dir="ltr">' + _m(bal) + '</span>' : '⚠️ سحبت أكتر من مستحقّك بـ <span dir="ltr">' + _m(-bal) + '</span> — الفرق من رأس مالك'}</div>
+            <table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px"><tr style="color:#64748b;font-weight:800"><td>الشهر</td><td>إيداع</td><td>من جيبك</td><td>سحب</td><td>تسوية</td><td>صافي الضخّ</td><td>رصيدك</td></tr>
+              ${G.months.slice(0, 12).map(m => `<tr style="border-top:1px solid #f1f5f9"><td dir="ltr">${m.ym}</td><td dir="ltr">${_m(m.deposits)}</td><td dir="ltr">${_m(m.paidPurchases + m.paidSubs + m.paidOps)}</td><td dir="ltr">${_m(m.drawings)}</td><td dir="ltr">${_m(m.settlements)}</td><td dir="ltr" style="font-weight:900">${_m(m.netInjected)}</td><td dir="ltr">${_m(m.ownerBalance)}</td></tr>`).join('')}
+            </table>
+            <div style="font-size:10.5px;color:#64748b;margin-top:4px;line-height:1.7">الاشتراكات (انستغرام · Claude …) والمصاريف المدفوعة من جيبك محسوبة هون حتى لو ما إلها فاتورة شراء · تسوية المستحقّات = لمّا ترجّع الشركة لك مبلغاً دفعته قبل.</div>
+          </div>`; })()}
         <div style="font-size:10.5px;color:#64748b;margin-top:6px;line-height:1.7">النموّ الحقيقي = ربح الشغل بلا ما يدخل فيه ضخّ المالك · الإيداعات والسحوبات المفصّلة والودائع والجمعية بالمراحل الجاية (F3–F4).</div>
       </div>`; })()}
 
@@ -8135,16 +8172,16 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b131"></script>
+<script src="gmt-pwa.js?v=20261215b331"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b293"></script>
+<script src="gmt-whatsnew.js?v=20261215b331"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
-<script src="gmt-intro.js?v=20261118g"></script>
+<script src="gmt-intro.js?v=20261222a1"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
      فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.
      وكشفه قياسُ التخطيط: زرّا 🧠 و🎓 متداخلان في سبع صفحات. -->

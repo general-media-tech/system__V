@@ -3,7 +3,7 @@
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const real = e => !/favicon|404|Failed to load resource|net::/i.test(e);
-const GUEST = "try{ localStorage.removeItem('gmt_session'); localStorage.removeItem('gmt_store_reg'); localStorage.removeItem('gmt_store_push_ep'); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}" +
+const GUEST = "try{ localStorage.removeItem('gmt_session'); localStorage.removeItem('gmt_store_reg'); localStorage.removeItem('gmt_store_push_ep'); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}" +
   "window.__nav=[];window.__opened=[];window.open=function(u){window.__opened.push(String(u));return null;};window.GMTOpenExt=function(u){window.__opened.push(String(u));};";
 (async () => {
   await H.seed();

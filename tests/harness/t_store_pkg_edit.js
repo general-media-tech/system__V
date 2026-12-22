@@ -7,7 +7,7 @@ const st = { categories: [{ id: 'c_bundles', name: 'باقات وعروض', orde
   await H.seed(); await H.call('/rest/v1/gmt_store', [{ id: 1, updated_at: '2026-11-14T10:00:00Z', ...st }]);
   await H.call('/rest/v1/gmt_offers', { name: 'باقة التجربة', offer_type: 'bundle', offer_price: 50, is_active: true, targets: { site: true, store: true, cats: ['c_bundles'] }, image_url: B + 'logo.jpg', images: [B + 'logo.jpg'], products: JSON.stringify([{ id: 'a', name: 'قطعة', qty: 1, price: 60 }]) });
   // زائر: لا قلم
-  const v = await H.open('logo.jpg', { init: `try{localStorage.clear();localStorage.setItem('gmt_intro_seen_build','x')}catch(e){}`, w: 412, h: 860, mobile: true, wait: 0 });
+  const v = await H.open('logo.jpg', { init: `try{localStorage.clear();localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now()))}catch(e){}`, w: 412, h: 860, mobile: true, wait: 0 });
   await v.ctx.route(/home\.json/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(st) }));
   await v.pg.goto(B + 'store.html', { waitUntil: 'domcontentloaded' }); await v.pg.waitForTimeout(6000);
   const vis = await v.pg.evaluate(() => ({ card: !!document.querySelector('[data-pkg]'), pen: !!document.querySelector('[data-pkg] [data-pkg-edit]') }));

@@ -96,6 +96,7 @@
 > (ORD-D04e «الإنشاء التلقائي عند سات» **ملغاة بقرار المالك ٢١ ك١**: «مابدنا api — خلص بس قراءة الرقم والتتبع من موقعهم» — ما بيرجع إلا بطلب جديد.)
 
 ### ORD-D04f
+- منجز: ✅ ٢١ ك١ — t_satlabel_core (١٨) · t_satlabel_ship (١١) · t_sat_decide (٣٢) · t_receipt_sat_label (٨) ✔ شُغّلت بعد دمج تسليم الأوردرات؛ «شو الجديد» نُشر بالدفعة b259
 - العنوان: 🧠 تشغيل الاختبارات + «شو الجديد» ضمن دفعة الأوردرات
 - الحجم: ص
 - للجلسة: `t_satlabel_core.js` · `t_satlabel_ship.js` · `t_receipt_other.js` · `t_mufti2.js` · `syntax.js` · `scan_hidden.js` · `t_owner_patterns.js`.

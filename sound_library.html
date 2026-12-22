@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script>/* 🔒 صفحة داخلية — تسمح بالواجهات الداخلية (تلميحات · مفتّش · فحص ذاتي).
+   الغياب = صفحة عامّة: المنع افتراضياً كي لا يكون النسيان تسريباً. */
+window.GMT_INTERNAL = 1;</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔊 مكتبة الأصوات — GMT</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="gmt-theme.css?v=20261007z5">
+<link rel="stylesheet" href="gmt-ui.css?v=20261010b">
+<style>
+:root{--red:#D5001C;--bg:#f2f3f5;--card:#fff;--line:#e5e7eb;--muted:#5b6472}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Cairo',system-ui,Tahoma,sans-serif;background:var(--bg);color:#1f2937;padding:16px;line-height:1.7}
+.wrap{max-width:980px;margin:0 auto}
+h1{color:var(--red);font-size:22px;font-weight:900;text-align:center;margin:10px 0 2px}
+.sub{color:var(--muted);font-size:12.5px;text-align:center;margin-bottom:12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.bar input,.bar select{flex:1;min-width:150px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+.chip.on{background:var(--red);color:#fff;border-color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.s{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;align-items:center;gap:8px}
+.s button.p{width:38px;height:38px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:15px;cursor:pointer;flex:none}
+.s .n{font-weight:800;font-size:12.5px;word-break:break-all;direction:ltr;text-align:left;flex:1}
+.s .m{font-size:11px;color:var(--muted);font-weight:700}
+.cp{border:1px solid var(--line);background:#fafbfc;border-radius:8px;padding:4px 8px;font-size:11px;cursor:pointer;font:inherit}
+.cnt{color:var(--muted);font-size:12.5px;font-weight:700;margin:6px 2px}
+.al{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.al b{font-size:13.5px}.al .t{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.back{display:inline-block;margin-top:18px;color:var(--muted);text-decoration:none;font-weight:800;font-size:13px}
+</style>
+  <script src="gmt-image-guard.js?v=20261029z4"></script>
+  <script src="gmt-brand.js?v=20261029z4"></script>
+  <script src="gmt-ask.js?v=20261220a2" defer></script>
+  <script src="gmt-share.js?v=20261206a49" defer></script>
+  <script src="gmt-notify.js?v=20261206a51" defer></script>
+  <script src="gmt-sound.js?v=20261221a1" defer></script>
+  <script src="gmt-icons.js?v=20261125b23" defer></script>
+<!-- (2026-10-04 ي) حارسُ الصلاحيات: الأداة تُفتح للأدمن ولمن مُنح صلاحيتها بالاسم -->
+<script src="gmt-config.js?v=20261209b106"></script>
+<script src="gmt-core.js?v=20261214a122"></script>  <!-- (REQ-0327) الحارس GMTBug وGMTUI كبقية الصفحات الداخلية -->
+<script src="gmt-auth.js?v=20261209b105"></script>
+<script src="gmt-tools.js?v=20261221a1"></script>
+<script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
+<script src="gmt-account.js?v=20261209b105"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>🔊 مكتبة الأصوات</h1>
+  <div class="sub">398 صوت جاهز (CC0 — مجّاني للاستعمال التجاري) · اضغط ▶ للسماع · انسخ الاسم واستعمله بـ<code>GMTSoundLib.play('الاسم')</code></div>
+  <div class="al"><b>⚡ أسماء مختصرة للأحداث</b> <span class="m" style="font-size:12px;color:var(--muted)">(بتُبدَّل من gmt-sound-lib.js بلا لمس الشاشات)</span><div class="t" id="aliases"></div></div>
+  <div class="bar"><input id="q" type="search" placeholder="🔎 ابحث بالاسم (click · coin · error …)"><select id="pk"></select></div>
+  <div class="chips" id="grp"></div>
+  <div class="cnt" id="cnt"></div>
+  <div class="grid" id="grid"></div>
+  <a class="back" href="javascript:history.back()">← رجوع</a>
+</div>
+<script src="gmt-sound-lib.js?v=20261221a1"></script>
+<script>
+(function(){
+  var q=document.getElementById('q'),pk=document.getElementById('pk'),grid=document.getElementById('grid'),cnt=document.getElementById('cnt'),grp=document.getElementById('grp'),al=document.getElementById('aliases');
+  var C=null,G='';
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+  function cp(t,b){try{navigator.clipboard.writeText(t);var o=b.textContent;b.textContent='✓';setTimeout(function(){b.textContent=o;},900);}catch(_){}}
+  function row(i){var d=el('div','s'),b=el('button','p','▶');b.title='تشغيل';b.onclick=function(){GMTSoundLib.play(i.id,{force:true});};
+    var n=el('div','n',i.id),m=el('div','m',(i.ms/1000).toFixed(1)+'s'),k=el('button','cp','نسخ');k.onclick=function(){cp(i.id,k);};
+    var w=el('div');w.style.flex='1';w.appendChild(n);w.appendChild(m);d.appendChild(b);d.appendChild(w);d.appendChild(k);return d;}
+  function paint(){var L=GMTSoundLib.list({q:q.value.trim(),pack:pk.value,group:G});cnt.textContent=L.length+' صوت';grid.textContent='';L.slice(0,300).forEach(function(i){grid.appendChild(row(i));});}
+  function groups(){var s={};GMTSoundLib.list({pack:pk.value}).forEach(function(i){s[i.group]=(s[i.group]||0)+1;});grp.textContent='';
+    var a=el('button','chip'+(G?'':' on'),'الكل');a.onclick=function(){G='';groups();paint();};grp.appendChild(a);
+    Object.keys(s).sort().forEach(function(g){var b=el('button','chip'+(G===g?' on':''),g+' · '+s[g]);b.onclick=function(){G=g;groups();paint();};grp.appendChild(b);});}
+
+  GMTSoundLib.load().then(function(c){C=c;var o=el('option',null,'كلّ الحزم ('+c.count+')');o.value='';pk.appendChild(o);
+    Object.keys(c.packs).forEach(function(k){var x=el('option',null,c.packs[k]);x.value=k;pk.appendChild(x);});
+    Object.keys(GMTSoundLib.aliases).forEach(function(a){var b=el('button','chip',a);b.title=GMTSoundLib.aliases[a];b.onclick=function(){GMTSoundLib.play(a,{force:true});};al.appendChild(b);});
+    q.oninput=paint;pk.onchange=function(){G='';groups();paint();};groups();paint();});
+})();
+</script>
+<script src="gmt-pwa.js?v=20261215b331"></script>
+<script src="gmt-hints.js?v=20261208b101"></script>
+<script src="gmt-selfcheck.js?v=20261205a47"></script>
+<script src="gmt-guide-updates.js?v=20261003"></script>
+<script src="gmt-brain.js?v=20261212a95"></script>
+<!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
+     لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
+<script src="gmt-whatsnew.js?v=20261215b331"></script>
+<script src="gmt-refresh.js?v=20261124b2"></script>
+<script src="gmt-intro.js?v=20261222a1"></script>
+<!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
+     فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.
+     وكشفه قياسُ التخطيط: زرّا 🧠 و🎓 متداخلان في سبع صفحات. -->
+<script src="gmt-nofab.js?v=20261029z4"></script>
+<script src="gmt-fitrow.js?v=20261007z5"></script>
+<script src="gmt-bidi.js?v=20261007z"></script>
+</body>
+</html>

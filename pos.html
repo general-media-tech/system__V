@@ -1221,7 +1221,7 @@ window.GMT_FEATURES = [
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
   <script src="gmt-brand.js?v=20261029z4"></script>
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="gmt-tools.js?v=20261220b1"></script>
+<script src="gmt-tools.js?v=20261221a1"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261209b105"></script>
 <style id="gmt-cv-grid">
@@ -1261,12 +1261,13 @@ window.GMT_FEATURES = [
   <script src="gmt-invoice-tpl.js?v=20261213a114"></script>
 <script src="gmt-invoice-profile.js?v=20261213a112"></script><!-- (POS-D09k) تنقية ملف الفاتورة -->
 <script src="gmt-bidi.js?v=20261007z"></script>
-  <script src="gmt-sound.js?v=20261124b3" defer></script>
+  <script src="gmt-sound.js?v=20261221a1" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-longpress.js?v=20261004" defer></script>
   <script src="gmt-gallery.js?v=20261127b45" defer></script>
   <script src="gmt-specs.js?v=20261103a" defer></script><!-- (TASK-0236) جدول المواصفات في تفاصيل المنتج -->
   <script src="gmt-ask.js?v=20261220a2" defer></script>
+  <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custsrc.js?v=20261213a111"></script><!-- (POS-D09b) قاموس مصادر الزبائن -->
 <script src="gmt-custsync.js?v=20261213a114"></script><!-- (TASK-B0511) سجلّ الزبون الواحد -->
@@ -1278,7 +1279,7 @@ window.GMT_FEATURES = [
 <script src="gmt-scan.js?v=20261212a91" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-notify.js?v=20261206a51" defer></script>
-  <script src="gmt-push.js?v=20261122t" defer></script>
+  <script src="gmt-push.js?v=20261215b317" defer></script>
   <script src="gmt-inbox.js?v=20261127b45" defer></script>
   <script src="gmt-auth.js?v=20261209b105"></script>
   <!-- 📦 ترحيل منتجات الأوردر إلى الفاتورة (2026-09-27 · طلب المالك).
@@ -1293,8 +1294,8 @@ window.GMT_FEATURES = [
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
-  <script src="gmt-labels.js?v=20261128a1"></script>
-<script src="gmt-staff.js?v=20261215b293"></script>
+  <script src="gmt-labels.js?v=20261215b326"></script>
+<script src="gmt-staff.js?v=20261215b323"></script>
 <script src="gmt-lazylib.js?v=20261212a97b" defer></script>
 <script src="gmt-scanbasket.js?v=20261219a1" defer></script>
 <script src="gmt-basketfile.js?v=20261219a1" defer></script>
@@ -6027,7 +6028,7 @@ function bcPhomemo() {
   if (withBc.length < items.length) showToast('⚠️ ' + (items.length - withBc.length) + ' منتج بلا باركود تُخطّي', 'inf');
   const go = () => { closeBarcodeModal(); window.GMTPhomemo.open(withBc); };
   if (window.GMTPhomemo) return go();
-  const s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261128a1'; s.onload = go; s.onerror = () => showToast('تعذّر تحميل الطابعة', 'err'); document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b323'; s.onload = go; s.onerror = () => showToast('تعذّر تحميل الطابعة', 'err'); document.head.appendChild(s);
 }
 window.bcPhomemo = bcPhomemo;
 function bcSelSummary() {
@@ -12981,16 +12982,16 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b131"></script>
+<script src="gmt-pwa.js?v=20261215b331"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b293"></script>
+<script src="gmt-whatsnew.js?v=20261215b331"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
-<script src="gmt-intro.js?v=20261118g"></script>
+<script src="gmt-intro.js?v=20261222a1"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
 <script>
 /* POS-D09r/s/t/w + POS-D06b — واجهات القراءة/المسح؛ الكتابات الحساسة تفوّض للمسارات القائمة. */
@@ -13276,7 +13277,7 @@ var _gmtM_SH_D04w_7 = GMTModal.open({ bare: true, dismissible: false });
     root.querySelector('[data-st-rows]').addEventListener('change',e=>{const inp=e.target.closest('[data-st="qty"]');if(!inp)return;const x=_stRows[Number(inp.dataset.i)];if(x)x.qty=Math.max(1,Math.floor(Number(inp.value)||1));stPersist();stRender();});
     root.querySelector('[data-st-camera]').onclick=()=>{if(!global.GMTScan||!GMTScan.camera){root.querySelector('[data-st-msg]').textContent='الكاميرا غير متاحة؛ استخدم قارئ الباركود.';return;}try{if(_stCamStop)_stCamStop();_stCamStop=GMTScan.camera(stAdd,{continuous:true,title:'امسح منتجات النقل بالتتابع'})||null;}catch(e){apiError(e.message);}};
     root.querySelector('[data-st-close]').onclick=()=>{if(_stCamStop)_stCamStop();root._gmtClose();};
-    root.querySelector('[data-st-clear]').onclick=async()=>{const ok=global.GMTAsk?await GMTAsk.confirm('تفريغ قائمة النقل الحالية؟',{title:'تأكيد',danger:true}):confirm('تفريغ قائمة النقل؟');if(ok){_stRows=[];_stUnknown=[];stPersist();stRender();}};
+    root.querySelector('[data-st-clear]').onclick=async()=>{/* SH-F08: تفريغ محلّي قابل للاسترجاع ⇒ فوراً + «↶ تراجع»؛ بدون المكوّن ⇒ التأكيد القديم */const U=global.GMTUndoCore;if(U&&U.act){if(!_stRows.length&&!_stUnknown.length)return;const sr=_stRows,su=_stUnknown;U.act('pos-transfer',{label:'تفريغ قائمة النقل',run:()=>{_stRows=[];_stUnknown=[];stPersist();stRender();},undo:()=>{_stRows=sr;_stUnknown=su;stPersist();stRender();}},{seconds:10});return;}const ok=global.GMTAsk?await GMTAsk.confirm('تفريغ قائمة النقل الحالية؟',{title:'تأكيد',danger:true}):confirm('تفريغ قائمة النقل؟');if(ok){_stRows=[];_stUnknown=[];stPersist();stRender();}};
     root.querySelector('[data-st-create]').onclick=async()=>{
       if(_stBusy)return; if(!_stRows.length)return apiError('امسح منتجاً واحداً على الأقل'); if(!_stFrom||!_stTo||_stFrom===_stTo)return apiError('يجب اختيار فرعين مختلفين');
       const from=_stBranches.find(x=>x.key_name===_stFrom)||{},to=_stBranches.find(x=>x.key_name===_stTo)||{};

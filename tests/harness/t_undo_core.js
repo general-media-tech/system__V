@@ -33,6 +33,29 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(R.inInput === 0, 'Ctrl+Z داخل input ما بيتدخّل');
   ok(R.outInput === 'ku' && R.redoKey === 'ku,kr', 'Ctrl+Z خارج input ⇒ تراجع · Ctrl+Y ⇒ إعادة');
   ok(R.panelModal, 'اللوحة بـdata-gmt-modal');
+  /* (SH-D05d) offer/undoEntry/onFail: عملية انعملت أصلاً بكود المستدعي */
+  const O = await pg.evaluate(async () => {
+    const U = GMTUndoCore, o = {}, ops = [], errs = [];
+    U.clear('o');
+    const e1 = U.offer('o', { label: 'أ', undo: async () => ops.push('a') }, { bar: false });
+    const e2 = U.offer('o', { label: 'ب', undo: async () => ops.push('b'), onFail: er => errs.push(er.message) }, { bar: false });
+    o.n = U.list('o').undo.length;
+    o.mid = await U.undoEntry('o', e1);              /* مو الأخيرة ⇒ بينفّذ لوحده وبيشيلها بلا redo */
+    o.afterMid = [U.list('o').undo.length, U.list('o').redo.length, ops.join()];
+    o.gone = await U.undoEntry('o', e1);             /* مرّتين ⇒ gone (لا تراجع مزدوج) */
+    o.last = await U.undoEntry('o', e2);             /* الأخيرة ⇒ عبر run (بتروح للـredo) */
+    o.afterLast = [U.list('o').undo.length, U.list('o').redo.length, ops.join()];
+    const e3 = U.offer('o', { label: 'فاشلة', undo: async () => { throw new Error('boom3'); }, onFail: er => errs.push(er.message) }, { bar: false });
+    o.fail = await U.undoEntry('o', e3); o.errs = errs.join();
+    /* شريط: offer بالـbar الافتراضي */
+    U.offer('o', { label: 'بشريط', undo: async () => {} }, { seconds: 3 }); o.bar = !!document.querySelector('[data-gmt-undo-bar]'); U.hideBar(); o.barGone = !document.querySelector('[data-gmt-undo-bar]');
+    return o;
+  });
+  ok(O.n === 2 && O.mid.ok && O.afterMid.join('|') === '1|0|a', 'offer ×٢ ثمّ undoEntry لغير الأخيرة ⇒ تنفّذ وتنشال بلا redo: ' + O.afterMid);
+  ok(O.gone.ok === false && O.gone.reason === 'gone', 'undoEntry مرّتين ⇒ gone (لا تراجع مزدوج)');
+  ok(O.last.ok && O.afterLast.join('|') === '0|1|a,b', 'undoEntry للأخيرة ⇒ عبر الكومة (redo=1)');
+  ok(O.fail.ok === false && O.errs === 'boom3', 'فشل الـundo ⇒ onFail بتاع المستدعي (مو رسالة المكوّن): ' + O.errs);
+  ok(O.bar && O.barGone, 'offer بلا bar:false ⇒ شريط تراجع (وhideBar بيخفيه)');
   ok(!errs.filter(e => !/favicon|404|Failed to load/.test(e)).length, 'بلا أخطاء جافاسكربت');
   await browser.close();
   console.log(fail ? `FAIL ${fail} / ${pass + fail}` : `ALL PASS (${pass})`); process.exit(fail ? 1 : 0);

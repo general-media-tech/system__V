@@ -10,7 +10,7 @@ let fails=0,pass=0;const ok=(c,m)=>{console.log((c?'  ✔ ':'  ✘ ')+m);if(c)pa
  for(const name of PAGES){
   const sizes=(['store','track_order','guarantee','search','site','hiring'].includes(name))?[390,1366]:[1366];
   for(const w of sizes){
-   const init=H.ADMIN_INIT+`;try{localStorage.setItem('gmt_intro_seen_build','x')}catch(_){};`;
+   const init=H.ADMIN_INIT+`;try{localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now()))}catch(_){};`;
    const {browser,pg,errs}=await H.open(name+'.html',{init,w,h:w<700?844:820,mobile:w<700,wait:1800});
    const r=await pg.evaluate(rx=>{const re=new RegExp(rx+'[\\uFE0F\\u200D\\u{1F3FB}-\\u{1F3FF}]*','gu');let n=0,s=[];const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let x;while(x=walk.nextNode()){const p=x.parentElement;if(!p||/^(SCRIPT|STYLE|TEXTAREA|OPTION|PRE|CODE|SVG)$/.test(p.tagName)||p.closest('[data-keep-emoji],.gmt-ei'))continue;const b=p.getBoundingClientRect();if(b.width<1||b.height<1)continue;const m=x.nodeValue.match(re);if(m){n+=m.length;if(s.length<3)s.push(x.nodeValue.trim().slice(0,55));}}return {n,s,visible:document.querySelectorAll('body *').length};},RX);
    console.log(name.padEnd(18),(w+'px').padEnd(12),String(r.n).padEnd(8),r.visible);

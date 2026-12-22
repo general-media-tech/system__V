@@ -4,7 +4,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
 const B = H.BASE, POSTER = B + 'img/p/s/pkg_content_creator_2026-11-14.jpg', STUDIO = B + 'img/p/s/pkg_content_creator_studio_2026-11-14.jpg';
 const st = { categories: [{ id: 'c_bundles', name: 'باقات وعروض', order: 0 }, { id: 'c0', name: 'قسم', order: 1 }], banners: [], offers: [], branches: [],
   products: [{ id: 'a', name: 'منتج أ', price: 400, category_id: 'c0', images: [POSTER] }, { id: 'b', name: 'منتج ب', price: 125, category_id: 'c0', images: [STUDIO] }] };
-const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 (async () => {
   await H.seed(); await H.call('/rest/v1/gmt_store', [{ id: 1, updated_at: '2026-11-14T10:00:00Z', ...st }]);
   await H.call('/rest/v1/gmt_offers', { name: 'باقة الاختبار', offer_type: 'bundle', offer_price: 300, original_price: 525, is_active: true, description: 'وصف', targets: { site: true, store: true, cats: ['c_bundles'] },

@@ -1,7 +1,7 @@
 // (TASK-A0522 · المالك seq 744) «🎬 جهّز استوديوك»: النوع ⇐ المستوى ⇐ طقم ممّا يحتاجه الاستوديو · بدّل · أضف للسلّة · احفظه قائمة.
 const H = require('./h.js');
 let pass = 0, fails = 0; const ok = (c, m) => { if (c) { pass++; console.log('  ✔', m); } else { fails++; console.log('  ✘', m); } };
-const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 const C = (id, name, parent) => Object.assign({ id, name, order: 1 }, parent ? { parent_id: parent } : {});
 const cats = [C('m', 'المايكات والصوت'), C('m1', 'لاسلكية', 'm'), C('m2', 'كروت صوت وستاندات', 'm'), C('l', 'إضاءة الاستوديو'), C('l1', 'ألواح LED — كهرباء', 'l'), C('l2', 'ستاندات', 'l'), C('l3', 'رؤوس الإضاءة — كهرباء', 'l'), C('l4', 'سوفت بوكس ومعدّلات', 'l'), C('z', 'أخرى')];
 const IMG = ['x.jpg'];

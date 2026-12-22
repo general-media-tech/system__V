@@ -37,7 +37,7 @@ const RI = o => typeof o.return_info === 'string' ? JSON.parse(o.return_info) : 
   // ① ⋮
   const mi = await pg.evaluate(id => cardMoreItems(orders.find(o => o.id == id)).map(x => x.t), idOf('زبون رفض'));
   ok(mi.some(t => /أنشئ مرتجعاً/.test(t)), '⋮ للمشحون: «↩️ أنشئ مرتجعاً»');
-  // ② الإنشاء ⇒ بالطريق · لا مصروف · لا فاتورة · يبقى في المجموع الكلي
+  // ② الإنشاء ⇒ بالطريق · لا مصروف · لا فاتورة · يخرج من المجموع الكلي (قاعدة ٢١ ك١)
   await ans({ reason: 'رفض الزبون الاستلام', ret_company: 'المفتي', ret_tracking: 'R-1', invoice_no: '', note: '' }, []);
   await pg.evaluate(id => orderMarkReturned(id), idOf('زبون رفض')); await sleep(800);
   let d = await dump(), o1 = d.gmt_orders.find(o => o.id === idOf('زبون رفض')), r1 = RI(o1);
@@ -45,7 +45,8 @@ const RI = o => typeof o.return_info === 'string' ? JSON.parse(o.return_info) : 
   ok(o1.status === 'shipped' && !o1.returned_at && r1.stage === 'transit' && r1.ret_tracking === 'R-1' && r1.reason === 'رفض الزبون الاستلام' && !(d.gmt_expenses || []).some(e => /ORD-1/.test(e.title || '')) && q.length === 1,
     'إنشاء المرتجع ⇒ الأوردر يبقى «في الطريق» · المرتجع «↩️ بالطريق إلينا» بسببه ورقم تتبّعه · بلا مصروف ولا مرتجع فاتورة: ' + JSON.stringify({ st: r1.stage, n: q.length }));
   let g1 = await grand();
-  ok(g1.g === g0.g && g1.r === '$200', 'قبل تأكيد الاستلام يبقى في «المجموع الكلي» (لم يتغيّر ' + g0.g + ') · «مرتجع لم يُستلم» ' + g1.r + ' (مع القديم)');
+  const num = x => parseFloat(String(x).slice(1).replace(/,/g, ''));
+  ok(num(g1.g) === num(g0.g) - 100 && g1.r === '$200', '(قاعدة المالك ٢١ ك١) المرتجع غير المستلم يخرج من «المجموع الكلي» فور إنشائه: ' + g0.g + ' ⇒ ' + g1.g + ' · «مرتجع لم يُستلم» ' + g1.r + ' (مع القديم)');
   /* (TASK-A0532 · seq 897 «عملت منها مرتجع ولسه عم تطلع في الطريق») المرتجع القائم في «المرتجعات» وحدها */
   const both = await pg.evaluate(id => { switchTab('all'); const c = document.querySelector('#list-ret-transit #card-' + id);
     return { sh: !!document.querySelector('#section-shipped #card-' + id), rt: !!c, alts: c ? [...c.querySelectorAll('[data-ret-actions] button')].map(b => b.textContent.trim()) : [],
@@ -77,7 +78,7 @@ const RI = o => typeof o.return_info === 'string' ? JSON.parse(o.return_info) : 
   ok(e1 && Number(e1.amount) === 25000 && e1.currency === 'syp' && Number(e1.exchange_rate) === 125 && e1.is_general === true && e1.approved === true && String(r1.expense_id) === String(e1.id),
     'المصروف بالليرة وسعر صرفه · عامّ معتمد · مربوط بالمرتجع: ' + JSON.stringify(e1 && { a: e1.amount, c: e1.currency }));
   const g2 = await grand();
-  ok(g2.r === '$100' && g2.g === '$' + (parseFloat(g1.g.slice(1).replace(/,/g, '')) - 100).toLocaleString(), 'بعد تأكيد الاستلام فقط يخرج من «المجموع الكلي»: ' + JSON.stringify(g2));
+  ok(g2.r === '$100' && g2.g === g1.g, 'بعد تأكيد الاستلام المجموع ما بيتغيّر (المرتجع خارجه أصلاً) و«مرتجع لم يُستلم» ينزل: ' + JSON.stringify(g2));
   card = await pg.evaluate(id => { const c = document.querySelector('#section-returned #card-' + id); return { inR: !!c.closest('#list-ret-received'), reship: !!c.querySelector('[data-reship]'), t: c.innerText }; }, idOf('زبون رفض'));
   ok(card.inR && card.reship && /إغلاق نهائي/.test(card.t) && /استلمه سامر \(حلب\)/.test(card.t) && /25,000 ل\.س \(الشركة\)/.test(card.t), 'قسم «✅ استلمناه»: مين ووين وحالة البضاعة والأجور · «🔁 إعادة الشحن»');
   // ⑤ بالدولار على نقطة البيع المستلمة ⇒ بانتظار الموافقة

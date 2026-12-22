@@ -27,7 +27,7 @@ const dump = () => H.call('/__dump', undefined, 'GET');
     .concat([{ id: 'p_' + (now - 90 * 864e5), name: 'قديم', price: 5, category_id: 'c0', images: [H.BASE + 'img/p/lens_f7ca8222-9a32-4975-babd-6317bd587ddf_1793191484385.png'] }]);
   const st = { categories: [{ id: 'c0', name: 'قسم', order: 0 }], banners: [], offers: [], branches: [], products: prods };
   await H.call('/rest/v1/gmt_store', [{ id: 1, updated_at: new Date().toISOString(), ...st }]);
-  const s = await H.open('logo.jpg', { init: `try{localStorage.clear();localStorage.setItem('gmt_intro_seen_build','x')}catch(e){}`, w: 412, h: 860, mobile: true, wait: 0 });
+  const s = await H.open('logo.jpg', { init: `try{localStorage.clear();localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now()))}catch(e){}`, w: 412, h: 860, mobile: true, wait: 0 });
   await s.ctx.route(/home\.json/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(st) }));
   await s.pg.goto(H.BASE + 'store.html', { waitUntil: 'domcontentloaded' }); await s.pg.waitForTimeout(4000);
   const nw = await s.pg.evaluate(() => { const secs = [...document.querySelectorAll('[data-container="products-area"] > section[data-category-section]')]; const n = document.querySelector('section[data-category-section="__new"]');

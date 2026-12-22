@@ -6,7 +6,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
 const cats = [{ id: 'c1', name: 'عدسات', order: 1 }, { id: 'c2', name: 'إضاءة', order: 2 }];
 const prods = Array.from({ length: 8 }, (_, i) => ({ id: 's_' + i, name: 'منتج ' + i, price: 10 + i, images: [], category_id: i % 2 ? 'c2' : 'c1' }));
 const offers = [{ id: 'o1', title: 'عرض جديد', created_at: '2026-11-06T10:00:00Z', product_ids: ['s_1'], discount: 10 }];
-const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 const NO_NOTIF = `try{ delete window.Notification; }catch(e){} try{ Object.defineProperty(window,'Notification',{value:undefined,configurable:true}); delete window.Notification; }catch(e){}`;
 (async () => {
   for (const [label, init, lightOk] of [

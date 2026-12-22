@@ -11,7 +11,7 @@ const prods = [
   { id: 'f', name: 'منتج بلا مواصفات كافية', price: 10, category_id: 'c0', specs: [{ label: 'اللون', value: 'أسود' }] },
 ];
 const st = { categories: [{ id: 'c0', name: 'إضاءة', order: 0 }, { id: 'c1', name: 'عدسات', order: 1 }], banners: [], offers: [], branches: [], products: prods };
-const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 (async () => {
   await H.seed();
   await H.call('/rest/v1/gmt_store', [{ id: 1, updated_at: '2026-11-14T10:00:00Z', ...st }]);

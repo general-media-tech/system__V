@@ -6,7 +6,7 @@ const cats = Array.from({ length: 10 }, (_, i) => ({ id: 'c' + i, name: 'قسم 
 const prods = [];
 cats.forEach((c, ci) => { for (let k = 0; k < 6; k++) prods.push({ id: `p${ci}_${k}`, name: `منتج ${ci}-${k}`, price: 10 + k, category_id: c.id, category_orders: { [c.id]: k } }); });
 const st = { categories: cats, banners: [], offers: [], branches: [], products: prods };
-const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 const info = () => ({
   orig: [...document.querySelectorAll('section[data-category-section]')].map(s => s.dataset.categorySection),
   rep: [...document.querySelectorAll('section[data-cat-repeat]')].map(s => ({ c: s.dataset.catRepeat, y: +s.dataset.endlessCycle, first: s.querySelector('h4,.line-clamp-2') ? '' : '', n: s.querySelectorAll('.quick-cart-btn').length })),

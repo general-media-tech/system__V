@@ -8,7 +8,7 @@ const prods = [{ id: 'v1', name: 'رأس إضاءة بفيديو', price: 50, ca
   { id: 'v3', name: 'إضاءة قلب بفيديو الكتالوج', price: 15, category_id: 'c0', video_url: 'https://general-media-tech.github.io/system__V/img/v/cat_heart.mp4', images: [B + 'img/p/lens_f7ca8222-9a32-4975-babd-6317bd587ddf_1793191484385.png'] },
   { id: 'v2', name: 'منتج بفيديو غير مستضاف', price: 20, category_id: 'c0', video_url: 'https://www.instagram.com/reel/ZZZnotLocal/', images: [B + 'img/p/lens_f7ca8222-9a32-4975-babd-6317bd587ddf_1793191484385.png'] }];
 const st = { categories: [{ id: 'c0', name: 'قسم', order: 0 }], banners: [], offers: [], branches: [], products: prods };
-const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){} window.__open=[]; window.open=function(u){ window.__open.push(u); return null; };`;
+const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){} window.__open=[]; window.open=function(u){ window.__open.push(u); return null; };`;
 (async () => {
   await H.seed(); await H.call('/rest/v1/gmt_store', [{ id: 1, updated_at: '2026-11-14T10:00:00Z', ...st }]);
   const o = await H.open('logo.jpg', { init: VISITOR, w: 412, h: 860, mobile: true, wait: 0 });

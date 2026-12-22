@@ -309,7 +309,7 @@
       (s.status === 'pickup' || s.status === 'delivered' ? '<button data-eu-got="' + esc(s.id) + '" class="u-btn u-btn--primary">' + (s.status === 'delivered' ? '✅ صارت بإيدي' : '✅ استلمتها') + '</button>' : '') +
       (s.status === 'arrived' && !arr(s.photos).length ? '<button data-eu-photos="' + esc(s.id) + '" class="u-btn u-btn--primary">📷 صوّرها</button>' : '') +
       '<button data-eu-edit="' + esc(s.id) + '" class="u-btn u-btn--second u-btn--sm">✏️ تعديل</button>' + applyBits(s) +
-      (s.invoice_id != null ? '<a href="#" data-eu-inv="' + esc(s.invoice_id) + '" class="u-pill u-pill--quiet" style="text-decoration:none">🧾 ' + esc(inv ? (inv.inv_number || '#' + inv.id) : '#' + s.invoice_id) + '</a>' : '') +
+      (s.invoice_id != null ? '<a href="#" data-eu-inv="' + esc(s.invoice_id) + '" class="u-pill u-pill--quiet" style="text-decoration:none">🧾 ' + esc(inv ? (inv.inv_number || '#' + inv.id) : '#' + s.invoice_id) + '</a>' + (inv && inv.sealed_at && !inv.transferred ? '<span data-eu-sealed class="u-pill" title="مختومة «جاهزة للشحن» — التعديل مقفول لحدّ فتح الختم" style="background:#0f172a;color:#fff;font-weight:900">🔒 جاهزة للشحن</span>' : '') : '') +
       '<button data-eu-more="' + esc(s.id) + '" aria-expanded="' + (more ? 'true' : 'false') + '" class="u-btn u-btn--ghost u-btn--sm" style="margin-inline-start:auto">' + (more ? '▴ أقلّ' : '⋯ المزيد') + '</button></div>' +
       (more ? '<div data-eu-more-box style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--u-border,#e5e7eb)">' +
         '<div data-eu-meta style="font-size:12px;color:var(--u-ink-2,#334155);display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px">' + [s.seller ? '👤 ' + esc(s.seller) : '', SOURCES[s.source] ? esc(SOURCES[s.source]) : ''].filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join('') +
@@ -420,6 +420,32 @@
     }
     /* (B1518) الترتيب حسب «شو لازم أعمل»: لازم تتصرّف ⇐ بالطريق ⇐ وصلتني (آخر ٣ + عرض الكلّ) ⇐ ملغاة (مطويّة) */
     var GROUPS = [['act', '📍 لازم تتصرّف', ['pickup', 'delivered', 'problem']], ['way', '🚚 بالطريق', ['bought', 'shipped', 'transit']], ['done', '✅ وصلتني', ['arrived']], ['x', '✖️ ملغاة', ['cancelled']]];
+
+    /* ── (PUR-F47 · المالك seq 2223) تتبّع حيّ عبر إضافة كروم المثبَّتة بمتصفّح المالك (tools/ext-tracking): تُفتح 4tracking بتبويب خلفيّ والنتيجة تُعرض هنا.
+       عرض فقط: لا تغيّر حالة أيّ شحنة ولا تكتب بالقاعدة — «وصلتني» تبقى بقرار المالك. ── */
+    var LIVE = { ready: '', cache: {} };
+    function liveClass(t) {
+      t = String(t || '');
+      if (/delivered|تم التسليم|zugestellt|livr[ée]|consegnat|entregad/i.test(t) && !/not delivered|undelivered/i.test(t)) return { k: 'done', t: '✅ سُلّمت (حسب 4tracking) — تأكّد ثمّ اضغط «وصلتني»' };
+      if (/out for delivery|in zustellung|خارج للتسليم|en cours de livraison/i.test(t)) return { k: 'out', t: '🚚 خرجت للتسليم' };
+      if (/not found|no information|لم يتم العثور|لا توجد معلومات|keine informationen/i.test(t)) return { k: 'none', t: '❔ لسّا ما في معلومات' };
+      if (/in transit|transit|unterwegs|sorting|processed|departed|arrived at|في الطريق|قيد النقل/i.test(t)) return { k: 'way', t: '📦 بالطريق' };
+      return { k: 'raw', t: '🔎 وصلت نتيجة — افتح التتبّع للتفاصيل' };
+    }
+    function applyLive() {
+      Object.keys(LIVE.cache).forEach(function (num) {
+        var b = box.querySelector('[data-eu-copy="' + num + '"]'), tb = b && b.closest('[data-eu-trackbox]'); if (!tb) return;
+        var d = tb.querySelector('.eu-live'); if (!d) { d = document.createElement('div'); d.className = 'eu-live'; d.style.cssText = 'margin-top:6px;font-size:12px;font-weight:800;border-radius:8px;padding:5px 8px;background:#eff6ff;color:#1d4ed8'; tb.appendChild(d); }
+        var c = LIVE.cache[num]; d.textContent = c.t + ' · ' + c.at; d.title = c.raw; d.style.background = c.k === 'done' ? '#dcfce7' : c.k === 'none' ? '#fef3c7' : '#eff6ff'; d.style.color = c.k === 'done' ? '#166534' : c.k === 'none' ? '#92400e' : '#1d4ed8';
+      });
+    }
+    function setLiveBtn() { var b = box.querySelector('[data-eu-live-go]'), x = box.querySelector('[data-eu-ext]'); if (b) b.style.opacity = LIVE.ready ? '1' : '.55'; if (x) x.style.display = LIVE.ready ? 'none' : ''; }
+    g.addEventListener('message', function (e) {
+      if (e.source !== g || e.origin !== g.location.origin || !e.data) return;
+      if (e.data.gmtTrackReady) { LIVE.ready = String(e.data.gmtTrackReady); try { setLiveBtn(); } catch (_) {} }
+      if (Array.isArray(e.data.gmtTrackResult)) { var hh = new Date(); e.data.gmtTrackResult.forEach(function (it) { var c = liveClass(it.text); LIVE.cache[String(it.number)] = { k: c.k, t: c.t, raw: String(it.text || '').slice(0, 400), at: ('0' + hh.getHours()).slice(-2) + ':' + ('0' + hh.getMinutes()).slice(-2) }; }); try { applyLive(); } catch (_) {} toast('🔄 وصل تحديث ' + e.data.gmtTrackResult.length + ' شحنة', 'ok'); }
+    });
+    try { g.postMessage({ gmtTrackPing: 1 }, g.location.origin); } catch (_) {}
     function paintList() {
       var I = inv(), byId = {}; I.forEach(function (x) { byId[String(x.id)] = x; });
       var L = shown(), el = box.querySelector('[data-eu-list]'), C = function (s) { return card(s, byId, !!st.more[String(s.id)]); };
@@ -467,11 +493,12 @@
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + I.filter(function (x) { return x && x.inv_type === 'germany' && x.status === 'transit'; }).map(function (x) { return '<button data-eu-rate="' + esc(x.id) + '" title="متوسّط سعر الصرف لهالفاتورة — كلّ قطعها بتتسعّر عليه لحدّ ما تنختم" class="u-btn u-btn--second u-btn--sm">💱 سعر الصرف · ' + esc(x.inv_number || '#' + x.id) + ': <bdi dir="ltr">\u200E1€ = ' + (rateOf(x) || '؟') + '$\u200E</bdi> ✏️</button>'; }).join('') + '</div>';
       box.querySelectorAll('.u-tab[data-eu-f]').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-eu-f') === st.f); });
       box.querySelectorAll('[data-eu-ban]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-eu-f') === st.f ? 'true' : 'false'); });
+      try { applyLive(); setLiveBtn(); } catch (_) {}
     }
     function paint() {
       var cur = st.edit && st.edit !== 'new' ? LIST.find(function (s) { return String(s.id) === String(st.edit); }) : null;
       box.innerHTML = '<div class="u-head" style="align-items:center"><span class="u-head__name">📦 شحناتي بأوروبا</span><span class="u-head__sep"></span><span class="u-head__sub">المشتريات الأوروبية</span>' +
-        '<span style="margin-inline-start:auto;display:flex;gap:6px;align-items:center"><button data-eu-new class="u-btn u-btn--primary u-btn--sm">＋ قطعة جديدة</button><button data-eu-track4all title="بينسخ الأرقام المفتوحة (حتى ١٠) ويفتح موقع 4tracking — بتلصقهم هناك رقم بكلّ سطر" class="u-btn u-btn--second u-btn--sm">🔎 تتبّع الكل</button><button data-eu-copyall title="انسخ أرقام كلّ الطرود اللي لسّا ما وصلت — الصقها بموقع الشركة مرّة وحدة" class="u-btn u-btn--second u-btn--sm">📋 الأرقام</button><button data-eu-x class="u-btn u-btn--ghost u-btn--sm" aria-label="إغلاق">✕</button></span></div>' +
+        '<span style="margin-inline-start:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center;max-width:100%"><button data-eu-new class="u-btn u-btn--primary u-btn--sm">＋ قطعة جديدة</button><button data-eu-track4all title="بينسخ الأرقام المفتوحة (حتى ١٠) ويفتح موقع 4tracking — بتلصقهم هناك رقم بكلّ سطر" class="u-btn u-btn--second u-btn--sm">🔎 تتبّع الكل</button><button data-eu-live-go class="u-btn u-btn--primary u-btn--sm" title="بيفتح 4tracking بتبويب خلفيّ بمتصفّحك ويرجّع الحالة هون (بحاجة إضافة كروم)">🔄 تحديث حيّ</button><a data-eu-ext href="gmt-track-ext.zip" download class="u-btn u-btn--second u-btn--sm" style="text-decoration:none" title="إضافة كروم على الكمبيوتر — فكّ الضغط ثمّ chrome://extensions ⇐ وضع المطوّر ⇐ تحميل إضافة غير مضغوطة">🧩 تثبيت الإضافة</a><button data-eu-copyall title="انسخ أرقام كلّ الطرود اللي لسّا ما وصلت — الصقها بموقع الشركة مرّة وحدة" class="u-btn u-btn--second u-btn--sm">📋 الأرقام</button><button data-eu-x class="u-btn u-btn--ghost u-btn--sm" aria-label="إغلاق">✕</button></span></div>' +
         '<details data-eu-where style="margin-bottom:8px;border:1.5px solid #e2e8f0;border-radius:12px;padding:6px 10px;background:#f8fafc"><summary style="cursor:pointer;font-size:12.5px;font-weight:900;color:#0f172a">✏️ وين بعدّل أو بضيف منتجات مع الشحنة؟</summary>' +
           '<div style="font-size:12px;font-weight:700;line-height:1.9;color:#334155;margin-top:4px">' +
           '① <b>قطعة وحدة فيها كذا شي</b> (كاميرا + بطارية…) ⇐ عالقطعة ⇐ <b>🧩 فكّك</b> ⇐ كلّ قطعة باسمها ونسبتها ⇐ «تطبيق عالفاتورة»<br>' +
@@ -778,6 +805,12 @@
       if (t.closest('[data-eu-retry]')) { t.closest('[data-eu-retry]').disabled = true; await loadAll(); paintList(); if (LOADERR) toast('لسّا الاتصال مقطوع — جرّب بعد شوي', 'err'); return; }
       var gt = t.closest('[data-eu-got]'); if (gt) { var gs = parcelById(gt.getAttribute('data-eu-got')); if (!gs) return; var d3 = dupTrack(gs.tracking, gs.id); if (d3) { toast('⛔ ما بنأكّد الوصول: رقم هالقطعة نفسه على «' + String(d3.title || '').slice(0, 40) + '» — صحّح الرقم أولاً (ممكن تختلط الشحنتين)', 'err'); return; } gt.disabled = true;
         try { var gr = await patchStatus(gs, 'arrived'); if (gr) { await loadAll(); toast('✅ تمام — صارت «وصلتني». صوّرها بـ«📷 صوّرها»', 'ok'); } paintList(); } catch (err) { toast('تعذّر: ' + emsg(err), 'err'); paintList(); } return; }
+      if (t.closest('[data-eu-live-go]')) {
+        if (!LIVE.ready) { toast('الإضافة غير مثبّتة — اضغط «🧩 تثبيت الإضافة» (كمبيوتر كروم/إيدج)', 'err'); return; }
+        var nl = LIST.filter(function (x) { return isOpen(x) && x.tracking; }).map(function (x) { return String(x.tracking).replace(/\s+/g, ''); }); nl = nl.filter(function (x, i) { return nl.indexOf(x) === i; }).slice(0, 10);
+        if (!nl.length) { toast('ما في أرقام تتبّع مفتوحة', 'err'); return; }
+        g.postMessage({ gmtTrackAsk: { nums: nl } }, g.location.origin); toast('🔄 عم يتحدّث ' + nl.length + ' رقم… (تبويب خلفيّ بيفتح ويسكّر لحاله)', 'ok'); return;
+      }
       if (t.closest('[data-eu-track4all]')) {
         var n4 = LIST.filter(function (x) { return isOpen(x) && x.tracking; }).map(function (x) { return String(x.tracking).replace(/\s+/g, ''); });
         n4 = n4.filter(function (x, i) { return n4.indexOf(x) === i; });

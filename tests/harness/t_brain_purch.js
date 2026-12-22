@@ -36,9 +36,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m)
   // أعمدة جدول products الحيّ (19 ك1) — المحاكاة ما بتفرض الأعمدة فكنت كتبت short_name (غير موجود) وما انمسك؛ هلّق فحص ثابت
   const fs = require('fs'), src = fs.readFileSync(require('path').join(__dirname, '..', '..', 'gmt-brain.js'), 'utf8');
   const PROD_COLS = new Set(['name', 'alt_names', 'invoice_names', 'group_name', 'category', 'cat_group', 'extra_groups', 'barcode', 'price']);
-  const m = /'products\?select=([a-z_,]+)&or=\(([^']+)'/.exec(src.slice(src.indexOf('async function purchProductTokens')));
+  const m = /'products\?select=([a-z_,]+)&or=\((.*?)&limit=80'/s.exec(src.slice(src.indexOf('async function purchProductTokens')));
   const used = m ? (m[1].split(',').concat((m[2].match(/[a-z_]+(?=\.ilike)/g) || []))) : [];
+  // (21 ك1 · خطأ حرج حيّ «operator does not exist: jsonb ~~* unknown») ilike بيشتغل على أعمدة text بس — invoice_names jsonb ⇒ يُقرأ بالـselect ولا يدخل فلتر or()
+  const PROD_TEXT = new Set(['name', 'alt_names', 'group_name', 'category', 'cat_group', 'extra_groups', 'barcode']);
+  const filt = m ? (m[2].match(/[a-z_]+(?=\.ilike)/g) || []) : [];
   ok(m && used.length > 3 && used.every(c => PROD_COLS.has(c)), 'استعلام products بالعقل بيستعمل أعمدة موجودة فعلاً بالقاعدة الحيّة ← ' + used.join(','));
+  ok(filt.length >= 3 && filt.every(c => PROD_TEXT.has(c)), 'فلتر ilike بس على أعمدة text (مو jsonb مثل invoice_names) ← ' + filt.join(','));
   ok(!errs.length, 'لا أخطاء JS: ' + JSON.stringify(errs.slice(0, 2)));
   await browser.close();
   console.log(fails ? `FAIL ${fails}` : 'ALL PASS'); process.exit(fails ? 1 : 0);

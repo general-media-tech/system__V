@@ -13,7 +13,7 @@ for (let k = 0; k < 4; k++) prods.push({ id: 'b' + k, name: 'ب ' + k, price: 10
 for (let k = 0; k < 3; k++) prods.push({ id: 'a2' + k, name: 'أ٢ ' + k, price: 10, category_id: 'A2', images: [H.BASE + 'logo.png'] });
 for (let k = 0; k < 3; k++) prods.push({ id: 'c' + k, name: 'ج ' + k, price: 10, category_ids: k === 0 ? ['C', 'B'] : ['C'], category_id: 'C', images: [H.BASE + 'logo.png'] });   // قطعة واحدة مشتركة ⇒ أصليّ
 const st = { categories: cats, banners: [], offers: [], branches: [], products: prods };
-const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 (async () => {
   await H.seed();
   await H.call('/rest/v1/gmt_store', [{ id: 1, updated_at: '2026-11-14T10:00:00Z', ...st }]);

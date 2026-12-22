@@ -3,7 +3,7 @@ const H = require('./h.js');
 const fs = require('fs'), path = require('path');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const files = fs.readdirSync(path.join(__dirname, '..', '..', 'img/p/web/shixin')).filter(f => /\.jpg$/.test(f)).slice(0, 4);
-const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 const store = { categories: [{ id: 'c0', name: 'قسم', order: 0 }], banners: [], offers: [], branches: [],
   products: [{ id: 'g_1', name: 'منتج المعرض', price: 25, category_id: 'c0', images: files.map(f => H.BASE + 'img/p/web/shixin/' + f), video_url: 'https://www.instagram.com/reel/Cabc123XYZ/?igsh=abc' },
              { id: 'g_2', name: 'صورة واحدة', price: 5, category_id: 'c0', images: [H.BASE + 'img/p/web/shixin/' + files[0]] }] };

@@ -26,7 +26,7 @@ const ERR = e => !/status of (400|401|404|406|503)|Failed to load resource|favic
 (async()=>{
   await H.seed();
   for (const page of ['track_order.html','store.html','guarantee.html']) {
-    const init = FAKE + `;try{localStorage.setItem('gmt_sound','on');localStorage.setItem('gmt_intro_seen_build','x');sessionStorage.removeItem('gmt_snd_unlock_shown')}catch(_){};`;
+    const init = FAKE + `;try{localStorage.setItem('gmt_sound','on');localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now()));sessionStorage.removeItem('gmt_snd_unlock_shown')}catch(_){};`;
     const {browser,pg,errs}=await H.open(page,{init,w:390,h:800,mobile:true,wait:3000,autoplay:false,notap:true});
     if(page==='store.html'){await pg.route('**/home.json',route=>route.fulfill({status:200,contentType:'application/json',body:'{}'}));await pg.reload();await pg.waitForTimeout(1200);}
     const before=await pg.evaluate(()=>({osc:window.__au.osc,ready:!!(window.GMTSound&&GMTSound.ready&&GMTSound.ready())}));
@@ -45,7 +45,7 @@ const ERR = e => !/status of (400|401|404|406|503)|Failed to load resource|favic
   }
   // سياق يرفض resume دائماً: يجب أن يظهر شريط نصّي بلا إيموجي.
   const reject = FAKE.replace("if(this._state!=='closed'&&trusted())this._state='running';", "if(false)this._state='running';").replace("this._state=trusted()?'running':'suspended';","this._state='suspended';");   // (A1215) السياق المرفوض يبقى معلّقاً حتى لو أُنشئ داخل لمسة
-  const {browser,pg,errs}=await H.open('track_order.html',{init:reject+`;try{localStorage.setItem('gmt_sound','on');localStorage.setItem('gmt_intro_seen_build','x');sessionStorage.removeItem('gmt_snd_unlock_shown')}catch(_){}`,w:390,h:800,mobile:true,wait:3000,autoplay:false,notap:true});
+  const {browser,pg,errs}=await H.open('track_order.html',{init:reject+`;try{localStorage.setItem('gmt_sound','on');localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now()));sessionStorage.removeItem('gmt_snd_unlock_shown')}catch(_){}`,w:390,h:800,mobile:true,wait:3000,autoplay:false,notap:true});
   await pg.mouse.click(10,10); await pg.waitForTimeout(900);
   const banner=await pg.evaluate(()=>{const b=document.getElementById('gmt-snd-unlock');return b?b.textContent:'';});
   ok(banner==='فعّل الصوت','شريط تفعيل الصوت يظهر بنص بلا إيموجي عند رفض resume');

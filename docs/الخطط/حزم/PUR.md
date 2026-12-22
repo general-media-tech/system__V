@@ -11,7 +11,7 @@
 - العنوان: بناء صغير — دوالّ صافية لقراءة رقم الطرد وشركته من نصّ الإيصال/الباركود
 - كلام المالك: «تستفيد من بوت الاوردرات كيف يقرا لي شغلات» (seq 1547 · م-B1638)
 - الملفّات: gmt-poship.js
-- للقراءة: gmt-receipt.js · gmt-euparcels.js · tests/harness/t_poship_stages.js
+- للقراءة: gmt-receipt.js · gmt-euparcels.js · tests/harness/t_poship_stages.js · `tests/harness/t_pur_d14_handover.js` · `t_poship.js`
 - الوضع الحالي: `extractNumber()` (`gmt-receipt.js:86`) بياخد أقصر سلسلة ٥–١٤ رقم ⇐ بيضيّع رقم DPD جوّا باركود طويل · ما في دالّة بتعرف الشركة من الكلام.
 - للجلسة: لا
 - الحجم: ص
@@ -52,7 +52,7 @@
 - العنوان: تعديل — تحميل الماسح وقارئ الإيصال بالمشتريات عند الحاجة
 - كلام المالك: «تعمل له مسح وقص وكل مزايا الاوردرات وكام سكنر» (seq 1549 · م-B1640)
 - الملفّات: gmt-lazylib.js
-- للقراءة: gmt-docscan.js · gmt-receipt.js · orders.html
+- للقراءة: gmt-docscan.js · gmt-receipt.js · orders.html · `purchase.html`
 - الوضع الحالي: `REG` `gmt-lazylib.js:49-54` فيه ٤ مكتبات · `purchase.html` ما بيحمّل `gmt-docscan.js` ولا `gmt-receipt.js`.
 - للجلسة: لا
 - الحجم: ص

@@ -61,6 +61,7 @@
   }
 
   function ensure() {
+    libEnsure();      /* (A1859) مكتبة الأصوات الجاهزة — تحميل كسول مرّة وحدة */
     if (ctx) return ctx;
     try {
       var AC = global.AudioContext || global.webkitAudioContext;
@@ -622,8 +623,39 @@
       /* (OWN-09#49) الاهتزاز ثم التأثير البصري ثم الصوت — في الإطار نفسه بلا setTimeout */
       if (opt.buzz !== false && (m.sev === 'success' || m.sev === 'warn' || m.sev === 'error' || m.sev === 'critical')) buzz(m.sev);
       if (opt.fx) fx(opt.fx === true ? (FX_BY_SEV[m.sev] || '') : opt.fx, opt.el);     /* (لا اهتزاز في الجهاز ⇒ التأثير البصريّ هو البديل) */
-      fn();
+      if (!libPlay(name, opt, m)) fn();
     } finally { curDetune = 0; curMul = 1; }
+  }
+  /* ═══ (A1859 · «ركّبها على كل مكان بالنظام حتى الزبون») مكتبة الأصوات الجاهزة CC0 (sounds/ · gmt-sound-lib.js) ═══
+     الأصوات العامّة (نقر · فتح · إغلاق · نجاح · خطأ · تنبيه …) تُشغَّل من المكتبة؛ **أصوات الهويّة تبقى مولَّدة** (brand · store · warranty · truck · horn · login · ready · last · order · customer).
+     لو الملفّ لسّا ما انحمّل ⇒ المولَّد هالمرّة (بلا تأخير ولا صمت). إيقافها: localStorage gmt_snd_lib = 'off'. */
+  var LIB_MAP = { pop: 'interface/pluck_001', click: 'interface/click_003', tick: 'interface/tick_001', nav: 'ui51/rollover1', cash: 'casino/chips-stack-1', moneyOut: 'casino/chip-lay-1',
+    success: 'interface/confirmation_001', error: 'interface/error_001', warn: 'interface/question_001', notify: 'interface/bong_001', scan: 'ui51/click4', del: 'interface/drop_001',
+    back: 'interface/back_001', open: 'interface/open_001', close: 'interface/close_001', copy: 'interface/select_001', update: 'interface/confirmation_003', sync: 'interface/scroll_001',
+    download: 'interface/drop_003', offline: 'interface/glitch_001', online: 'interface/confirmation_002', on: 'interface/toggle_001', toggle: 'interface/toggle_002', mute: 'interface/close_003',
+    logout: 'interface/minimize_001',
+    horn: 'extra/car_horn', truck: 'extra/car_engine_start', store: 'extra/doorbell', order: 'extra/purchase' };
+  var libLoading = false;
+  function libOn() { try { return localStorage.getItem('gmt_snd_lib') !== 'off'; } catch (_) { return true; } }
+  function libEnsure() {
+    if (global.GMTSoundLib || libLoading || !libOn()) return;
+    libLoading = true;
+    try {
+      var cs = document.currentScript, v = '';
+      if (!cs) { var ss = document.getElementsByTagName('script'); for (var i = 0; i < ss.length; i++) if (/gmt-sound\.js/.test(ss[i].src || '')) { cs = ss[i]; break; } }
+      var mv = cs && /[?&]v=([\w]+)/.exec(cs.src || ''); if (mv) v = '?v=' + mv[1];
+      var el = document.createElement('script'); el.src = 'gmt-sound-lib.js' + v; el.async = true;
+      document.head.appendChild(el);
+    } catch (_) {}
+  }
+  function libPlay(name, opt, m) {
+    try {
+      var f = LIB_MAP[name]; if (!f || (opt && opt.synth) || !libOn()) return false;
+      var L = global.GMTSoundLib; if (!L) { libEnsure(); return false; }
+      if (!L.ready(f)) { L.preload([f]); return false; }
+      L.play(f, { force: true, volume: (curMul > 0 ? Math.min(1, .85 * curMul) : .85), rate: curDetune ? Math.pow(2, curDetune / 1200) : 1 });
+      return true;
+    } catch (_) { return false; }
   }
   function play(name, opt) {
     try {
@@ -1097,7 +1129,7 @@
                 '<span class="g-ico" aria-hidden="true">▶</span><span style="flex:1">' + x[1] + '</span></button>' +
               '<span class="g-badge" style="background:' + bd[0] + '">' + bd[1] + '</span></div>' +
             '<div class="g-meta"><span>' + (DESC[x[0]] || ('يُشغَّل عند: ' + x[1])) + '</span></div>' +
-            '<div class="g-meta"><code>' + x[0] + '</code><span>' + d + ' ث</span>' +
+            '<div class="g-meta"><code>' + x[0] + '</code><span>' + d + ' ث</span><span>' + (LIB_MAP[x[0]] ? '📚 مكتبة' : '🎛️ مولَّد') + '</span>' +
               '<button type="button" class="g-btn" data-snd-fx="' + x[0] + '" data-nosound style="margin-inline-start:auto;padding:3px 9px;font-size:11.5px">✨ جرّب التأثير الكامل</button></div></div>';
         }).join('');
       }).join('');
@@ -1106,7 +1138,8 @@
           '<b style="flex:1;font-size:16px">🔊 معرض الأصوات</b>' +
           '<button type="button" class="g-btn" data-snd-toggle data-nosound></button>' +
           '<button type="button" data-snd-x data-nosound aria-label="إغلاق" style="border:0;background:transparent;font-size:20px;cursor:pointer;color:var(--g-mut)">✕</button></div>' +
-        '<div style="padding:8px 16px 4px;font-size:12px;color:var(--g-mut)">اضغط أيّ صوت لتسمعه. الأصوات كلّها مصنوعة داخل النظام (بلا ملفّات · تعمل بلا إنترنت).</div>' +
+        '<div style="padding:8px 16px 4px;font-size:12px;color:var(--g-mut)">اضغط أيّ صوت لتسمعه. أصوات الواجهة من <b>مكتبة الأصوات</b> (398 صوت CC0)، وأصوات الهويّة مولَّدة داخل النظام وتعمل بلا إنترنت. <a href="sound_library.html" data-nosound style="color:#D5001C;font-weight:800">🔊 فتح المكتبة كاملة</a></div>' +
+        '<div style="padding:2px 16px 4px;display:flex;align-items:center;gap:8px;font-size:12px"><button type="button" class="g-btn" data-snd-lib data-nosound></button><span style="color:var(--g-mut)">إيقافها يرجّع الأصوات المولَّدة القديمة</span></div>' +
         '<div style="padding:4px 16px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--g-mut)"><span>🔉 المستوى</span>' +
           '<input type="range" min="0" max="1" step="0.05" data-snd-vol data-nosound style="flex:1" aria-label="مستوى الصوت"></div>' +
         '<div style="padding:4px 16px;display:flex;gap:6px;overflow-x:auto">' + chips + '</div>' +
@@ -1116,6 +1149,7 @@
       var vslider = ov.querySelector('[data-snd-vol]'); vslider.value = vol;
       var allRun = 0;
       function paint() {
+        var lb = ov.querySelector('[data-snd-lib]'); if (lb) { var lo = libOn(); lb.textContent = lo ? '📚 مكتبة الأصوات: تعمل' : '📚 مكتبة الأصوات: موقوفة'; lb.style.color = lo ? '' : '#D5001C'; }
         var t = ov.querySelector('[data-snd-toggle]'); if (!t) return;
         var on = isOn(); t.textContent = on ? 'الأصوات تعمل — كتم' : 'الأصوات مكتومة — تشغيل';
         t.style.color = on ? '' : '#D5001C';
@@ -1146,6 +1180,7 @@
         var ch = e.target.closest('[data-snd-cat]'); if (ch) { filterCat(ch.getAttribute('data-snd-cat')); return; }
         if (e.target.closest('[data-snd-all]')) { unlock(); if (allRun && ov.querySelector('[data-snd-all]').textContent.indexOf('إيقاف') >= 0) { allRun++; ov.querySelector('[data-snd-all]').textContent = '▶▶ تشغيل الكل'; } else if (isOn()) playAll(); return; }
         if (e.target.closest('[data-snd-export]')) { exportMap(); return; }
+        if (e.target.closest('[data-snd-lib]')) { try { localStorage.setItem('gmt_snd_lib', libOn() ? 'off' : 'on'); } catch (_) {} libEnsure(); paint(); return; }
         if (e.target.closest('[data-snd-toggle]')) { unlock(); setOn(!isOn()); paint(); return; }
         if (e.target === ov || e.target.closest('[data-snd-x]')) { allRun++; ov.remove(); }
       });
@@ -1170,6 +1205,7 @@
   /* GMTAudio = الاسم الجديد للواجهة نفسها (GMTSound يبقى اسماً مستعاراً) */
   global.GMTSound = {
     play: play, unlock: unlock, cue: cue, classify: classifyToast,
+    context: function () { return ensure(); },          /* (A1859) سياق صوتٍ وحيد تتشاركه المكتبة */
     on: function () { setOn(true); }, off: function () { setOn(false); },
     toggle: function () { setOn(!isOn()); },
     isOn: isOn, list: Object.keys(SOUNDS), labels: LABELS,

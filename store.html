@@ -220,6 +220,13 @@ window.GMT_PUBLIC = 1;</script>
             transition: opacity 0.8s ease, visibility 0.8s ease;
         }
         #intro-screen.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+        /* (المالك seq 2232) الإنترو السينمائي بدل شاشة الشعار: فيديو عمودي ٩:١٦ بخلفية بيضاء + صوت، «تخطّي» دائماً */
+        #intro-screen .intro-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; opacity: 0; transition: opacity .35s ease; }
+        #intro-screen.has-video .intro-video { opacity: 1; }
+        #intro-screen.has-video .intro-spacer, #intro-screen.has-video .intro-main-center, #intro-screen.has-video .intro-partners-container { visibility: hidden; }
+        #intro-screen .intro-skip, #intro-screen .intro-snd { position: absolute; top: max(14px, env(safe-area-inset-top)); z-index: 2; border: 0; border-radius: 999px; background: rgba(15,18,25,.72); color: #fff; font: 800 12px/1 inherit; padding: 9px 14px; cursor: pointer; display: none; }
+        #intro-screen .intro-skip { inset-inline-end: 14px; } #intro-screen .intro-snd { inset-inline-start: 14px; }
+        #intro-screen.has-video .intro-skip { display: block; }
         .intro-spacer { flex: 1; }
         .intro-main-center { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 400px; }
         .intro-brand-logo { width: 180px; height: auto; opacity: 0; animation: smoothFadeUp 1s cubic-bezier(0.25, 1, 0.5, 1) 0.1s forwards; }
@@ -316,7 +323,7 @@ window.GMT_PUBLIC = 1;</script>
   <script src="gmt-store-sync.js?v=20261122n" defer></script>
   <script src="gmt-invoice-tpl.js?v=20261213a114"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
-  <script src="gmt-sound.js?v=20261124b3" defer></script>
+  <script src="gmt-sound.js?v=20261221a1" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-longpress.js?v=20261004" defer></script>
   <script src="gmt-ask.js?v=20261220a2" defer></script>
@@ -368,6 +375,7 @@ window.GMT_PUBLIC = 1;</script>
 
 <!-- ══ INTRO ══════════════════════════════════ -->
 <div id="intro-screen">
+    <video class="intro-video" src="gmt-intro.mp4" playsinline webkit-playsinline preload="auto" aria-hidden="true"></video><button type="button" class="intro-skip" data-intro-skip>تخطّي ›</button><button type="button" class="intro-snd" data-intro-snd>🔊 الصوت</button>
     <div class="intro-spacer"></div>
     <div class="intro-main-center">
         <img class="intro-brand-logo" src="logo.jpg" alt="General Media Tech" onerror="this.onerror=null;this.src=(window.GMT_BRAND&&GMT_BRAND.logo)||this.src">
@@ -3753,11 +3761,25 @@ function showToast(msg,type='success'){
 const _INTRO_MIN_MS=1200, _INTRO_IMG_WAIT_MS=800, _INTRO_MAX_MS=4000;
 let _introStart=0, _contentReady=false;
 
+/* (seq 2232) الإنترو السينمائي: يشتغل بصوت إن سمح المتصفّح، وإلّا بلا صوت مع زرّ «🔊 الصوت»؛ ما بينقطع قبل نهايته (حدّ أقصى ٧٫٥ث) ولا يعطّل المتجر إن فشل تحميله */
+const _IV={v:null,on:false,end:false};
+(function(){
+    const scr=document.getElementById('intro-screen'), v=scr&&scr.querySelector('.intro-video'); if(!v)return; _IV.v=v;
+    const snd=scr.querySelector('[data-intro-snd]'), sk=scr.querySelector('[data-intro-skip]');
+    v.addEventListener('error',()=>{_IV.on=false;_IV.end=true;v.remove();});
+    v.addEventListener('ended',()=>{_IV.end=true;try{_tryCloseIntro();}catch(_){}});
+    const go=()=>{ if(_IV.on)return; _IV.on=true; scr.classList.add('has-video'); v.muted=false; v.play().catch(()=>{ v.muted=true; v.play().then(()=>{ if(snd)snd.style.display='block'; }).catch(()=>{_IV.on=false;_IV.end=true;scr.classList.remove('has-video');}); }); };
+    if(v.readyState>=3)go(); else v.addEventListener('canplay',go,{once:true});
+    setTimeout(()=>{ if(!_IV.on){_IV.end=true;} },2500);   /* ما جهز بـ٢٫٥ث ⇒ نتجاهله ونرجع لشاشة الشعار */
+    if(snd)snd.addEventListener('click',e=>{e.stopPropagation();v.muted=false;snd.style.display='none';});
+    if(sk)sk.addEventListener('click',e=>{e.stopPropagation();_IV.end=true;_closeIntro();});
+})();
 function _closeIntro(){ const scr=document.getElementById('intro-screen'); if(scr){scr.classList.add('hide');setTimeout(()=>{if(scr.parentNode)scr.remove();},850);} }
 function _tryCloseIntro(){
     if(!_contentReady)return;
     const elapsed=Date.now()-_introStart;
-    const wait=Math.max(0,_INTRO_MIN_MS-elapsed);
+    let wait=Math.max(0,_INTRO_MIN_MS-elapsed);
+    if(_IV.on&&!_IV.end&&_IV.v){ const left=Math.max(0,(_IV.v.duration||5.4)-(_IV.v.currentTime||0))*1000; wait=Math.max(wait,Math.min(left,7500)); }   /* ما نقطع الإنترو بنصّه */
     setTimeout(_doCloseIntro,wait);
 }
 function _doCloseIntro(){
@@ -3837,7 +3859,7 @@ function _storeStallGuard(){
 function _storeStallClear(){ const d=document.getElementById('gmt-stall'); if(d)d.remove(); }
 async function initStore(){
     _introStart=Date.now();
-    setTimeout(_closeIntro,_INTRO_MAX_MS);
+    setTimeout(function _mx(){ if(_IV.on&&!_IV.end&&Date.now()-_introStart<7500)return setTimeout(_mx,300); _closeIntro(); },_INTRO_MAX_MS);
     setTimeout(_storeStallGuard,12000);
     createModals(); updateCartBadge(); setupEventHandlers(); initNotifications();
     try { window._notifPlace = _notifPlace; if (window.GMTStoreOnboard) { GMTStoreOnboard.auto(); GMTStoreOnboard.welcome().then(()=>{ try{ renderCartItems(); }catch(_){} }); } } catch(_){}
@@ -4436,7 +4458,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261103a"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b131"></script>
+<script src="gmt-pwa.js?v=20261215b331"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
@@ -4481,7 +4503,7 @@ window.gmtNoResultHelp=function(box,q){
  list.forEach(p=>{const b=document.createElement('button');b.type='button';b.className='gmt-sug';b.textContent=p.name+(+p.price>0?' — '+smU(+p.price,p.inv_id||p.id):'');b.style.cssText='display:block;width:100%;text-align:right;border:1px solid #eee;border-radius:12px;background:#fff;color:#111;padding:10px;margin:4px 0;font:inherit';b.onclick=()=>openProductModal(p.id);d.append(b)});
  box.append(d)};
 </script>
-<script src="gmt-store-onboard.js?v=20261220a1"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
+<script src="gmt-store-onboard.js?v=20261215b313"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
 <script src="gmt-store-ref.js?v=20261220a1"></script>   <!-- (seq B1326 · STO-D04/D06) «رشّح لصديق» -->
 <script src="gmt-store-account.js?v=20261220a7"></script>   <!-- (seq B1328 · STO-D10/D12) «حسابي» + «شارك ستوري» -->
 <script src="gmt-warmup.js?v=20261122w"></script>

@@ -36,7 +36,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const real = errs.filter(e => !/status of (400|401|404|406|503)|Failed to load resource/.test(e));
   ok(!real.length, 'لا أخطاء JS: ' + JSON.stringify(real.slice(0, 2)));
   await browser.close();
-  const c = await H.open('store.html', { w: 390, h: 844, wait: 6000, init: "try{sessionStorage.removeItem('gmt_admin_mode');localStorage.removeItem('gmt_session');localStorage.setItem('gmt_intro_seen_build','x');}catch(e){}" });
+  const c = await H.open('store.html', { w: 390, h: 844, wait: 6000, init: "try{sessionStorage.removeItem('gmt_admin_mode');localStorage.removeItem('gmt_session');localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now()));}catch(e){}" });
   const n2 = await c.pg.evaluate(() => document.querySelectorAll('[data-admin-pen]').length);
   ok(n2 === 0, 'الزبون لا يرى القلم: ' + n2);
   await c.browser.close();

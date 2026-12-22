@@ -6,7 +6,7 @@ const st = { categories: [{ id: 'c0', name: 'قسم', order: 0 }], banners: [], 
 (async () => {
   await H.seed();
   await H.call('/rest/v1/gmt_store', [{ id: 1, updated_at: '2026-11-14T10:00:00Z', ...st }]);
-  const o = await H.open('logo.jpg', { init: `try{localStorage.clear();localStorage.setItem('gmt_intro_seen_build','x')}catch(e){}`, w: 412, h: 860, mobile: true, wait: 0 });
+  const o = await H.open('logo.jpg', { init: `try{localStorage.clear();localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now()))}catch(e){}`, w: 412, h: 860, mobile: true, wait: 0 });
   await o.ctx.route(/home\.json/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(st) }));
   await o.pg.goto(H.BASE + 'store.html', { waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(4500);
   const h = await o.pg.evaluate(() => { const d = document.createElement('div'); d.innerHTML = offerItemsHTML({ products: [{ id: 'p1', name: 'A', qty: 1 }, { name: 'B', image_url: 'https://example.com/b.jpg', qty: 2 }, { id: 'p2', name: 'C' }] }, 0); return { imgs: [...d.querySelectorAll('img')].map(i => i.getAttribute('src')), rows: d.querySelectorAll('div[style*="display:flex"]').length, ph: d.querySelectorAll('.ph-image').length }; });

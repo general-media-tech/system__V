@@ -3,7 +3,7 @@ const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const dump = async () => await H.call('/__dump', undefined, 'GET');
 const samer = async () => (await dump()).gmt_users.find(u => u.username === 'samer');
-const NONE = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_whatsnew_seen','999'); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_branch','daraa'); }catch(e){} window.print=()=>{};`;
+const NONE = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_whatsnew_seen','999'); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); localStorage.setItem('gmt_branch','daraa'); }catch(e){} window.print=()=>{};`;
 (async () => {
   // ١) الدخول من الرئيسية (GMTAccount.login) بحسابٍ قديم الصيغة ⇒ يُرحَّل
   await H.seed();

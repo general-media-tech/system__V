@@ -3,7 +3,7 @@ const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 const key = p => hash([p.name || '', (p.specs || []).map(x => String(x.label || '') + ':' + String(x.value == null ? '' : x.value)).join('|'), p.compat || '', (p.images || [])[0] || ''].join('§'));
-const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); }catch(e){}`;
+const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 const P = { id: 'p_lens 1', name: 'لوح الاختبار RL-150', price: 76, category_id: 'c0', images: [H.BASE + 'logo.jpg'], specs: [{ label: 'القدرة', value: '150 واط' }, { label: 'الطول', value: '80 سم' }], compat: 'ستاند إضاءة' };
 const Q = { id: 'p_nocard', name: 'منتج بلا بطاقة', price: 5, category_id: 'c0', images: [H.BASE + 'logo.jpg'], specs: [{ label: 'أ', value: 'ب' }] };
 const store = { categories: [{ id: 'c0', name: 'قسم', order: 0 }], banners: [], offers: [], branches: [], products: [P, Q] };

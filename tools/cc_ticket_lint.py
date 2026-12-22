@@ -20,7 +20,7 @@ EXT = r'(?:js|html|py|md|json|css|sql|ts|txt)'
 TOK = re.compile(r'(?<![\w/.\-])((?:[\w\-]+/)*[\w\-]+\.' + EXT + r')(?![\w])')
 # ملفّات بتجي بكلّ حزمة تلقائياً (مو لازم تنذكر)
 # حزم قديمة (قبل ٢٠ ك١) فيها مشاكل معروفة — مستثناة من وضع --ci (البوّابة) ولا تُعدَّل بلا إذن كاتبها؛ أيّ حزمة جديدة لازم تنظف
-LEGACY = {'BAL.md', 'BRAIN.md', 'NOTIF.md', 'ORD.md', 'PUR.md', 'WEB.md'}
+LEGACY = set()   # (٢١ ك١ — «راجع رجعياً») الحزم القديمة اتصلّحت كلها — ما بقى استثناء
 DEFAULTS = {'gmt-core.js', 'gmt-btnindex.js', 'h.js', 'mock.py', 'README.md', 'REPORT.md', 'manifest.json',
             'CHANGES.md', 'WORKLOG.md', 't_owner_patterns.js', 'syntax.js', 't_tool_charter.js', 't_wn_try.js',
             'admin_fn.js', 'btn_snapshot.json', 'btn_removed.json', '_net_guard.js'}
@@ -66,6 +66,40 @@ def parse(text):
     return lines, out
 
 
+_IDX = None
+
+
+def ident_index():
+    """GMTxxx → ملفّات الكود اللي بتذكره (للتحقّق إنو الكائن/العضو المذكور بالتذكرة موجود فعلاً — سبب «المنفّذ بيسأل/بيكرّر»: GMTPrintTpl (غلط) بدل GMTTpl · GMTPrint.setActive (ما بيوجد))."""
+    global _IDX
+    if _IDX is None:
+        _IDX = ({}, {})
+        files = os.popen('cd "%s" && git -c core.quotepath=off ls-files "*.js" "*.html"' % ROOT).read().split('\n')
+        for f in files:
+            if not f or f.startswith(('tests/', 'node_modules/', 'lib/')): continue
+            try: t = open(os.path.join(ROOT, f), encoding='utf8').read()
+            except Exception: continue
+            for m in set(re.findall(r'\bGMT[A-Za-z]+\b', t)): _IDX[0].setdefault(m, set()).add(f)
+            _IDX[1][f] = t
+    return _IDX
+
+
+def bad_idents(block):
+    """مراجع `GMTObj.member` بالتذكرة غير الموجودة بالكود وبلا علامة «(جديد)» بعدها."""
+    objs, texts = ident_index(); out = []
+    # كائنات جديدة = ملفّ gmt-xxx-yyy.js معلَّم (جديد) بنفس التذكرة ⇒ GMTXxxYyy
+    new_objs = {'GMT' + ''.join(w.capitalize() for w in m.group(1).split('-')) for m in re.finditer(r'`gmt-([\w-]+)\.js`\s*\(\s*جديد', block)}
+    for m in re.finditer(r'\b(GMT[A-Za-z]+)\.([A-Za-z_]\w*)', block):
+        obj, mem = m.group(1), m.group(2)
+        tail = block[m.end():m.end() + 40]
+        if re.match(r'[`\s\(\)\{\}A-Za-z,:\u0600-\u06FF]{0,34}\(\s*جديد', tail): continue   # معلَّم جديد
+        if obj in new_objs: continue
+        if re.search(r'function\s+' + re.escape(mem) + r'\b|\b' + re.escape(mem) + r'\s*:\s*' + re.escape(mem) + r'\b', block): continue   # عضو معرَّف بنفس التذكرة
+        if obj in objs and any(re.search(r'\b' + re.escape(mem) + r'\b', texts[f]) for f in objs[obj]): continue
+        out.append(obj + '.' + mem)
+    return sorted(set(out))
+
+
 def lint_file(path, fix=False):
     text = open(path, encoding='utf8').read()
     lines, tickets = parse(text)
@@ -85,7 +119,7 @@ def lint_file(path, fix=False):
         for m in TOK.finditer(lines[files_i]):
             p = m.group(1)
             tail = lines[files_i][m.end():m.end() + 12]
-            if not exists(p) and '(جديد)' not in tail and os.path.basename(p) not in DEFAULTS and p not in new_elsewhere():
+            if not exists(p) and not re.match(r'[`\s]*\(\s*جديد', tail) and os.path.basename(p) not in DEFAULTS and p not in new_elsewhere():
                 problems.append((tid, 'بـ«الملفّات» غير موجود وبلا «(جديد)»: ' + p))
         # بقية التذكرة (خطوات/قبول/مزالق) — باستثناء أسطر الملفّات/للقراءة/ممنوع/العنوان
         new_out, new_read = [], []
@@ -103,6 +137,8 @@ def lint_file(path, fix=False):
                     if WRITE_CTX.search(ctx) or 'جديد' in ctx: new_out.append(p)
                 else:
                     new_read.append(p)
+        for ident in bad_idents('\n'.join(lines[a:b])):
+            problems.append((tid, 'مرجع كود غير موجود (غلط اسم؟ أو لازم «(جديد)» بعده): ' + ident))
         for p in dict.fromkeys(new_out):
             problems.append((tid, 'ملفّ ناتج مذكور بالخطوات وما هو بـ«الملفّات»: ' + p))
         for p in dict.fromkeys(new_read):
