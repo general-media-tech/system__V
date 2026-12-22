@@ -132,13 +132,24 @@
     /* ── اللوحة الرئيسية ── */
     function warnings() {
       var A = PE && PE.active(), media = A && (PE.getMedia((cur.settings || {}).mediaId) || A.media), w = rep.errors.map(function (x) { return '<div class="bad">⛔ ' + esc(x) + '</div>'; }).concat(rep.warnings.map(function (x) { return '<div class="warn">⚠ ' + esc(x) + '</div>'; })).concat(T.checkAgainstMedia(cur, media).map(function (x) { return '<div class="warn">⚠ ' + esc(x) + '</div>'; }));
+      unread.forEach(function (n) { w.push('<div class="bad" data-unread>⛔ «' + esc(n) + '»: الماسح ما قدر يقراه من صورة الطباعة — كبّره أو بعّد عنه العناصر</div>'); });
       if (PE) { var v = PE.validate({ printerId: (cur.settings || {}).printerId, mediaId: (cur.settings || {}).mediaId, labelW: cur.w, labelH: cur.h }); v.errors.forEach(function (x) { w.push('<div class="bad">⛔ الطابعة: ' + esc(x) + '</div>'); }); v.warnings.forEach(function (x) { w.push('<div class="warn">⚠ ' + esc(x) + '</div>'); }); }
       $('[data-warn]').innerHTML = w.join('') || '<div class="good">✔ لا تحذيرات — التصميم صالح للطباعة</div>';
     }
+    /* (PRT-F29 · PROMPT 5/6) كلّ باركود/QR بالتصميم بينقصّ من صورة الطباعة نفسها وبينفكّ لحاله — الصغير أو المتراكب بيبيّن قبل ما تطبع */
+    var unread = [], rdT = 0;
+    async function codesCheck(cv, d) {
+      var Q = PE && PE.queue, out = []; if (!Q || !Q.readable) return null;
+      for (var i = 0; i < cur.els.length; i++) { var e = cur.els[i]; if (e.hide || (e.type !== 'barcode' && e.type !== 'qr')) continue; var want = T.fill(e.value, Object.assign({ date: '' }, sample)); if (!want) continue;
+        var sw = e.rot % 180 ? e.h : e.w, sh = e.rot % 180 ? e.w : e.h, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = doc.createElement('canvas'); k.width = Math.max(8, Math.round(sw * d)); k.height = Math.max(8, Math.round(sh * d)); var g = k.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, k.width, k.height); g.drawImage(cv, -Math.round((cx - sw / 2) * d), -Math.round((cy - sh / 2) * d));
+        var r = await Q.readable(k, null); if (!r.ok || (e.type === 'qr' || !e.format || e.format === 'CODE128') && r.text !== want) out.push(e.name || TYPES[e.type]); }
+      return out;
+    }
+    function readLater(cv, my) { clearTimeout(rdT); rdT = setTimeout(function () { codesCheck(cv, 8).then(function (o) { if (my !== rid || !root.isConnected || !o) return; unread = o; warnings(); }).catch(function () {}); }, 500); }
     async function draw() {
       var my = ++rid; topBar(); tools(); var m = $('[data-main]');
       if (mode !== 'edit') return preview(m, my);
-      var r = await T.renderTemplate(cur, sample, { dpm: 8 }); if (my !== rid) return; rep = r;
+      var r = await T.renderTemplate(cur, sample, { dpm: 8 }); if (my !== rid) return; rep = r; readLater(r.canvas, my);
       var W = cur.w * ppm * zoom, Hh = cur.h * ppm * zoom, S = ppm * zoom;
       m.innerHTML = '<div class="ws" data-ws><div class="pg" data-pg style="width:' + W + 'px;height:' + Hh + 'px;' + (gridOn ? 'background-image:linear-gradient(rgba(14,165,233,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(14,165,233,.18) 1px,transparent 1px);background-size:' + S + 'px ' + S + 'px' : '') + '"></div></div>';
       var pg = $('[data-pg]'); r.canvas.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;mix-blend-mode:multiply'; pg.appendChild(r.canvas);
@@ -189,6 +200,7 @@
       var st = cur.settings || {}, pr = PE.getPrinter(st.printerId) || PE.active().printer, me = PE.getMedia(st.mediaId) || PE.active().media; if (!pr || !me) { msg = '❌ اختر طابعة ورولاً'; topBar(); return; }
       var d = (pr.dpi || 203) / 25.4, r = await T.renderTemplate(cur, sample, { dpm: d });
       if (r.errors.length) { msg = '❌ لا يمكن الطباعة: ' + r.errors[0]; topBar(); return; }
+      var nr = null; try { nr = await codesCheck(r.canvas, d); } catch (_) {} if (nr && nr.length && !global.confirm('«' + nr.join('، ') + '» ما بينقرأ بالماسح. تطبع العيّنة هيك؟')) { msg = 'ما انطبع شي'; topBar(); return; }
       msg = '⏳ جاري إرسال العيّنة…'; topBar();
       var ps = T.printSize(cur, me), res = await PE.printCanvas(T.toPrint(r.canvas, cur, d, me), { op: 'template-sample', kind: 'template', labelW: ps.w, labelH: ps.h, printerId: pr.id, mediaId: me.id, settings: { dens: st.dens || undefined, speed: st.speed || undefined } });
       if (res.ok) { cur.lastOk = { printerId: pr.id, mediaId: me.id, at: new Date().toISOString(), dens: st.dens, speed: st.speed }; if (T.get(cur.id) && !T.get(cur.id).sys) { var s0 = T.get(cur.id); s0.lastOk = cur.lastOk; } dirty = true; msg = '✔ أُرسلت العيّنة — قارن المطبوع بالشاشة، ثم احفظ (تُحفظ آخر إعدادات ناجحة)'; }
@@ -205,7 +217,7 @@
     });
     root.tabIndex = 0; root.style.outline = 'none';
     var onHide = function () { if (dirty) T.saveDraft(cur); }; global.addEventListener('pagehide', onHide); global.addEventListener('beforeunload', onHide);   /* لا يضيع التصميم عند الإغلاق/الانقطاع */
-    if (!PE) { var s = doc.createElement('script'); s.src = 'gmt-print.js?v=20261215b342'; s.onload = function () { PE = global.GMTPrint; draw(); }; doc.head.appendChild(s); }
+    if (!PE) { var s = doc.createElement('script'); s.src = 'gmt-print.js?v=20261215b363'; s.onload = function () { PE = global.GMTPrint; draw(); }; doc.head.appendChild(s); }
     draw(); return root;
   }
   T.openDesigner = openDesigner;

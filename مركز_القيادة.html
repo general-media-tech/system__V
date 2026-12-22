@@ -19,7 +19,7 @@
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-fixed-errors.js?v=20261208b101"></script>
 <script src="gmt-syserr.js?v=20261208b101"></script>
-<script src="gmt-cc-ext.js?v=20261215b362"></script>
+<script src="gmt-cc-ext.js?v=20261215b366"></script>
 <script src="gmt-cc-chat.js?v=20261208b103"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- (seq B1587 · وثائق «PROJECT JOURNEY & COMMAND CENTER» B1563–B1586) مركز قيادة المشروع — م١:
@@ -248,6 +248,7 @@ textarea{width:100%;min-height:140px}
       ns.slice(0, 5).map(function (r) { return msgLink(r.id) + ' ' + sc(r.session) + ' ' + esc(r.summary.slice(0, 50)); }).join(' · ') + '</div><div class="row" style="margin-top:6px"><a class="btn red" href="#clean">🕳️ شوفهم كلّهم ←</a></div></div>';
     /* (seq B1647 «مكان القاعدة ما لقيته المؤشرات … لازم يكون كتير ضروري») — أوّل شي بالصفحة */
     h += '<div class="card" style="border:2px solid #92400e"><div id="db-use" class="note">جارٍ قراءة استهلاك القاعدة…</div><div class="row" style="margin-top:6px"><a class="btn" href="#db">🗄️ القاعدة والاحتياط ←</a></div></div>';
+    h += CLAIMS;
     // ١) هلّق
     var nowRows = ['A', 'B', 'C'].filter(function (x) { return now[x] || s[x]; }).map(function (x) {
       var v = now[x];
@@ -288,6 +289,7 @@ textarea{width:100%;min-height:140px}
     // ٨) دليل
     h += '<details class="card"><summary><b>🗺️ شو يعني كلّ تبويب؟</b></summary><div class="list">' + TABS.map(function (t) { return '<div class="li"><a href="#' + t[0] + '"><b>' + esc(t[1]) + '</b></a> — ' + esc(TAB_HELP[t[0]] || '') + '</div>'; }).join('') + '</div></details>';
     el.innerHTML = h;
+    claims();
     dbUse();
     errLoad().then(function (G) {
       var b = $('#err-sum'); if (!b) return;
@@ -335,6 +337,33 @@ textarea{width:100%;min-height:140px}
       '<div class="note">الدراسة الكاملة: <code>docs/الخطط/دراسة_القواعد_والاحتياط.md</code> §٨</div></div>';
     dbUse();
   }
+  /* (seq 2301 «حط بصمه … يحجزها في مركز القياده … او على الاقل زمن شو اشتغل») مين ماسك أيّ قسم — مباشر من القاعدة (tools/cc_claim.py بيكتبها) */
+  function claimHTML(rows, t) {
+    t = t || Date.now();
+    var L = (rows || []).map(function (r) { var v; try { v = JSON.parse(r.value); } catch (_) { return null; } if (!v || typeof v !== 'object') return null; v.code = String(r.key).split(':')[1]; return v; }).filter(Boolean);
+    var tn = function (c) { var x = D && D.tools.filter(function (y) { return y.code === c; })[0]; return x ? x.name : c; };
+    var who = function (v) { return '<b style="color:var(--ink)">' + esc(v.name || ('جلسة …' + String(v.session || '').slice(-6))) + '</b>'; };
+    var act = L.filter(function (v) { return v.status === 'active'; }).sort(function (a, b) { return String(b.seen).localeCompare(String(a.seen)); });
+    var inb = [], log = [];
+    L.forEach(function (v) { (v.inbox || []).forEach(function (x) { if (!x.got) inb.push([v, x]); }); (v.log || []).forEach(function (x) { log.push([v, x]); }); });
+    log.sort(function (a, b) { return String(b[1].to).localeCompare(String(a[1].to)); });
+    return '<h2>🔖 مين ماسك شو هلّق <span class="note">(' + act.length + ' قسم محجوز · مباشر)</span></h2>' +
+      (act.map(function (v) {
+        var old = t - Date.parse(v.seen) > 4 * 36e5;
+        return '<div class="li" data-claim="' + esc(v.code) + '"><div class="h">' + (old ? '😴' : '🟢') + ' <span class="chip">' + esc(tn(v.code)) + '</span> ' + who(v) + ' · بلّشت ' + esc(ago(v.since)) + ' · آخر بصمة ' + esc(ago(v.seen)) + (old ? ' · <b>ساكتة</b>' : '') + '</div><div class="t">' + esc(v.what) + '</div></div>';
+      }).join('') || '<div class="note">ولا قسم محجوز هلّق.</div>') +
+      (inb.length ? '<h3>📨 طلبات محوّلة ناطرة صاحبة القسم</h3>' + inb.slice(0, 10).map(function (x) { return '<div class="li"><div class="h"><span class="chip">' + esc(tn(x[0].code)) + '</span> ' + esc(ago(x[1].at)) + '</div><div class="t">' + esc(x[1].text) + '</div></div>'; }).join('') : '') +
+      (log.length ? '<details style="margin-top:8px"><summary>🕓 مين اشتغل قبل وإيمتى (' + log.length + ')</summary>' + log.slice(0, 30).map(function (x) { return '<div class="li"><div class="h"><span class="chip">' + esc(tn(x[0].code)) + '</span> ' + who(x[1]) + ' · خلصت ' + esc(ago(x[1].to)) + '</div><div class="t">' + esc(x[1].what) + '</div></div>'; }).join('') + '</details>' : '');
+  }
+  function claims() {
+    var b = $('#cc-claims'), M = window.GMT_DB && GMT_DB.MAIN; if (!b || !M) return;
+    fetch(M.url + '/rest/v1/gmt_settings?select=key,value&key=like.cc_claim:*', { headers: { apikey: M.key, Authorization: 'Bearer ' + M.key }, cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (rows) { var op = b.querySelector('details[open]'); b.innerHTML = claimHTML(rows); if (op && b.querySelector('details')) b.querySelector('details').open = true; })
+      .catch(function (e) { if (!b.querySelector('[data-claim]')) b.innerHTML = '<h2>🔖 مين ماسك شو هلّق</h2><div class="note">⚠️ ما قدرت اقرا البصمات (' + esc(e.message) + ')</div>'; });
+  }
+  setInterval(function () { if (!document.hidden) claims(); }, 60000);
+  var CLAIMS = '<div class="card" id="cc-claims"><h2>🔖 مين ماسك شو هلّق</h2><div class="note">جارٍ القراءة…</div></div>';
   function dbUse() {
     var b = $('#db-use'), M = window.GMT_DB && GMT_DB.MAIN; if (!b || !M) return;
     var mb = function (x) { return Math.round((x || 0) / 1048576); };
@@ -559,7 +588,7 @@ textarea{width:100%;min-height:140px}
   }
   function vSessions(el) {
     var s = D.sessions || {}, k = D.kpi;
-    var h = stateHTML() + '<div class="two">' + ['A', 'B'].map(function (x) {
+    var h = CLAIMS + stateHTML() + '<div class="two">' + ['A', 'B'].map(function (x) {
       var v = s[x] || { recent: [] };
       var tools = D.tools.filter(function (t) { return t.session === x; });
       return '<div class="card"><h2>' + sc(x) + ' ' + (x === 'A' ? 'الجرد · الأوردرات · نقطة البيع · المحاسبة · العدسة · المشترك' : 'المشتريات · المتجر · الكتالوج · الكفالة · الطباعة · المستودع · الرئيسية · الإشعارات · العقل · الموقع · طلباتي') + '</h2>' +
@@ -571,6 +600,7 @@ textarea{width:100%;min-height:140px}
     h += '<div class="card"><h2>ملفّات لمستها أكتر من جلسة خلال ٧ أيّام</h2><div class="note">منع التضارب (القسم الخامس-٣): ملفّ كود عدّلته جلستين ⇐ لازم <code>git pull</code> قبل الدفع ومراجعة إنّه ما انكتب فوق شغل أحدث. ملفّات التنسيق (docs · handoffs · السجلّ) مشتركة بطبيعتها.</div><div class="tw"><table><tr><th>الملفّ</th><th>مين وإيمتى</th><th></th></tr>' +
       sh.map(function (x) { return '<tr><td><code>' + esc(x.file) + '</code></td><td>' + Object.keys(x.by).map(function (k) { return sc(k) + ' ' + esc(ago(x.by[k])); }).join(' · ') + '</td><td>' + (x.code ? '<span class="chip s-partial">كود</span>' : '<span class="chip">تنسيق</span>') + '</td></tr>'; }).join('') + '</table></div></div>';
     el.innerHTML = h;
+    claims();
     el.onclick = function (e) { var b = e.target.closest('[data-resume]'); if (b) copy(resumeText(b.dataset.resume), b); };
   }
 
@@ -872,7 +902,7 @@ textarea{width:100%;min-height:140px}
 </script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b362"></script>
+<script src="gmt-pwa.js?v=20261215b366"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

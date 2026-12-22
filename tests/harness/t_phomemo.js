@@ -20,9 +20,9 @@ const STUB = () => {
   await pg.waitForTimeout(500);
   await pg.fill('#gmt-pm [data-qty]', '5');
   await pg.click('#gmt-pm [data-go]');
-  await pg.waitForFunction(() => /طُبع|❌/.test(document.querySelector('#gmt-pm [data-st]').textContent), null, { timeout: 30000 });
+  await pg.waitForFunction(() => /انبعت|❌/.test(document.querySelector('#gmt-pm [data-st]').textContent), null, { timeout: 30000 });
   const R = await pg.evaluate(() => ({ st: document.querySelector('#gmt-pm [data-st]').textContent, w: window.__pm, req: window.__req && window.__req.optionalServices }));
-  ok(/طُبع 5/.test(R.st), '③ «اطبع ٥» ⇒ ' + R.st);
+  ok(/انبعت 5/.test(R.st), '③ «اطبع ٥» ⇒ ' + R.st);
   const hex = a => a.map(x => x.toString(16).padStart(2, '0')).join('');
   const heads = R.w.filter(a => a[0] === 0x1d && a[1] === 0x76);
   ok(heads.length === 5 && hex(heads[0]) === '1d763000' + '2800' + 'f000', '① رأس الصورة GS v 0 · 40 بايت × 240 سطر (40×30مم): ' + (heads[0] && hex(heads[0])));
