@@ -4556,7 +4556,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     d.id = 'st-dlg';
     d.setAttribute('data-gmt-modal', ''); d._gmtClose = function () { _gmtM_SH_D04o_2.close(); };
     /* GMTModal supplies the overlay wrapper. */
-    _gmtM_SH_D04o_2.body.innerHTML = `<div style="background:#fff;border-radius:16px;padding:16px;max-width:420px;width:100%;">${html}</div>`;
+    _gmtM_SH_D04o_2.body.innerHTML = `<div style="background:#fff;border-radius:16px;padding:16px;max-width:420px;width:100%;margin:auto;">${html}</div>`;
     
   }
 
