@@ -3976,8 +3976,9 @@ async function _backgroundSync() {
     if (_allMax && new Date(lastSync).getTime() > new Date(_allMax).getTime()) _since = new Date(new Date(_allMax).getTime() - 864e5).toISOString();
     const changed = stockData.filter(s => (s.updated_at && new Date(s.updated_at).getTime() > new Date(_since).getTime()) || !_have.has(String(s.id)));
     const _srvMax = _allMax && new Date(_allMax).getTime() >= new Date(_since).getTime() ? _allMax : _since;
+    const _byId = new Map(allProducts.map(p => [String(p.id), p]));   /* (تجميد) كان بحث بكلّ المنتجات لكلّ منتج = نصف مليون مقارنة كلّ ٩٠ث */
     stockData.forEach(s => {
-      const local = allProducts.find(p => String(p.id) === String(s.id));
+      const local = _byId.get(String(s.id));
       if (!local) return;
       allBranchKeys.forEach(k => { if (s[k] !== undefined) local[k] = s[k]; });
     });
@@ -3999,20 +4000,19 @@ async function _backgroundSync() {
       })();
       if (updR.ok) {
         const updProds = await updR.json();
+        /* الأسعار والكمّيات أوّلاً: كانت بتستنّى تنزيل صورة كلّ منتج وحدة وحدة ⇐ سعر معدَّل ما بيوصل للكاشير إلا بعد دقايق عالنت الضعيف */
+        const _noImg = [];
+        const _pos = new Map(allProducts.map((p, i) => [String(p.id), i]));
         for (const up of updProds) {
-          if (up.image_url && !(await getImageBlob(up.image_url))) {
-            try {
-              const ir = await fetch(up.image_url, { mode:'cors' });
-              if (ir.ok) await saveImageBlob(up.image_url, await ir.blob());
-            } catch(e) {}
-          }
-          const blob = await getImageBlob(up.image_url);
-          if (blob) up._blob_src = URL.createObjectURL(blob);
-          const idx = allProducts.findIndex(p => String(p.id) === String(up.id));
-          if (idx >= 0) allProducts[idx] = { ...allProducts[idx], ...up };
-          else allProducts.push(up);
+          const blob = up.image_url ? await getImageBlob(up.image_url) : null;
+          if (blob) { if (!_posImgUrl.has(up.image_url)) _posImgUrl.set(up.image_url, URL.createObjectURL(blob)); up._blob_src = _posImgUrl.get(up.image_url); }
+          else if (up.image_url) _noImg.push(up.image_url);
+          const idx = _pos.has(String(up.id)) ? _pos.get(String(up.id)) : -1;
+          if (idx >= 0) { const prev = allProducts[idx]; allProducts[idx] = { ...prev, ...up }; if (!blob && prev.image_url !== up.image_url) delete allProducts[idx]._blob_src; }
+          else { _pos.set(String(up.id), allProducts.length); allProducts.push(up); }
           updateProductOffline(up);
         }
+        _saveNewImages(_noImg);
         try { _finalizeProductsUI(); } catch (_) { renderProds(); }   // التصنيفات والمجموعات الجديدة تظهر في الأزرار أيضاً
         showToast('🔄 تم تحديث البيانات من السيرفر', 'inf');
       }
@@ -4020,6 +4020,17 @@ async function _backgroundSync() {
     await setMeta('last_products_sync', _srvMax || new Date().toISOString());
     return { ok: true, changed: changed.length };   /* (TASK-A0571) */
   } catch(e) { console.warn('backgroundSync:', e.message); return { ok: false }; }
+}
+
+/* صور المنتجات الجديدة/المعدّلة للشغل بلا نت — بالخلفية، بلا ما توقّف تحديث الأسعار */
+let _saveImgRun = null;
+function _saveNewImages(urls) {
+  if (!urls.length || _saveImgRun) return;   /* اللي بيضلّ بيتنزّل بالمزامنة الجاية أو لمّا يظهر عالشاشة */
+  _saveImgRun = (async () => {
+    for (const u of [...new Set(urls)]) {
+      try { const ir = await fetch(u, { mode: 'cors' }); if (ir.ok) await saveImageBlob(u, await ir.blob()); } catch (_) {}
+    }
+  })().finally(() => { _saveImgRun = null; });
 }
 
 async function forceRefreshCache() {
@@ -4635,7 +4646,11 @@ function buildHistoricalInvoiceData(invoiceRow, itemsRows) {
   try {
     var _savedProfile = _invoiceProfileFromRow(invoiceRow);
     /* (A1841) جدول الفواتير ما فيه لقطة ملفّ ⇒ إعادة الطباعة بتاخد ملفّ الفرع الحالي (وإلّا ضلّ «درعا» للأبد) */
-    if (!_savedProfile.center_name && !_savedProfile.username_seller && !_savedProfile.header_extra && !_savedProfile.footer_extra) _savedProfile = _invoiceProfileCurrent();
+    /* (POS-D09p) النسخة اللي كانت سارية يوم البيع من سجلّ الملفّ · فاتورة أقدم من أوّل نسخة ⇐ الحالي */
+    if (GMTInvoiceProfile.isEmpty(_savedProfile)) {
+      var _atSale = GMTInvoiceProfile.at(_invoiceProfileHist(), invoiceRow.created_at);
+      if (_atSale) _savedProfile = _atSale; else _savedProfile = _invoiceProfileCurrent();
+    }
     var _baseCenter = data.center_name || '';
     var _pd = GMTInvoiceProfile.toData(_savedProfile, { center_name: _baseCenter, username_seller: data.username, header_html: '', footer_html: '' });
     data.center_name = _pd.center_name;
@@ -4932,6 +4947,10 @@ function _invoiceProfileCurrent() {
   if (!key) return {};
   try { return GMTInvoiceProfile.sanitize(window.__gmtInvoiceProfile || JSON.parse(localStorage.getItem(key) || '{}')); } catch (_) { return {}; }
 }
+/* (POS-D09p) سجلّ نسخ الملفّ (history): بينقرأ من السيرفر مع الملفّ وبينحفظ محلياً للطباعة بلا نت */
+function _invoiceProfileHistKey() { var k = _invoiceProfileOwner(); return k ? 'gmt_invoice_profile_hist_' + k : null; }
+function _invoiceProfileHist() { var k = _invoiceProfileHistKey(); try { return (k && JSON.parse(localStorage.getItem(k) || 'null')) || {}; } catch (_) { return {}; } }
+function _invoiceProfileKeepHist(v) { var k = _invoiceProfileHistKey(); if (!k) return; try { localStorage.setItem(k, JSON.stringify(v || {})); } catch (_) {} }
 function _invoiceProfileSnapshot() {
   try { return GMTInvoiceProfile.sanitize(_invoiceProfileCurrent()); } catch (_) { return null; }
 }
@@ -4970,6 +4989,7 @@ async function _loadInvoiceProfileFromServer() {
         var value = rows[0].value;
         if (typeof value === 'string') { try { value = JSON.parse(value); } catch (_) { value = {}; } }
         var clean = GMTInvoiceProfile.sanitize(value || {});
+        _invoiceProfileKeepHist(value);
         try { localStorage.setItem(localKey, JSON.stringify(clean)); } catch (_) {}
         if (currentUser) {
           if (clean.center_name) currentUser.center_name = clean.center_name; else delete currentUser.center_name;
@@ -5027,9 +5047,11 @@ var _gmtM_SH_D04u_7 = GMTModal.open({ bare: true, id: 'gmt-invoice-profile-modal
     var p = read(), localKey = _invoiceProfileLocalKey(), remoteOK = false, remoteError = '';
     try {
       if (!window.GMTAccount || typeof GMTAccount.saveProfile !== 'function') throw new Error('خدمة حفظ الملف الشخصي غير متاحة');
-      var result = await GMTAccount.saveProfile(owner, p);
+      var _hist = GMTInvoiceProfile.pushHistory(_invoiceProfileHist(), p, new Date().toISOString());   /* (POS-D09p) */
+      var result = await GMTAccount.saveProfile(owner, Object.assign({}, p, { history: _hist }));
       if (result === false || (result && result.ok === false)) throw new Error((result && result.error) || 'لم يؤكد الخادم الحفظ');
       remoteOK = true;
+      _invoiceProfileKeepHist(Object.assign({}, p, { history: _hist, updated_at: new Date().toISOString() }));
     } catch (e) { remoteError = (e && e.message) || String(e); }
     try {
       localStorage.setItem(localKey, JSON.stringify(p));
@@ -8074,6 +8096,7 @@ function renderProds() {
 
   const g = document.getElementById('prodsGrid');
   if (!list.length) {
+    g._posView = null; renderProds._tok = (renderProds._tok || 0) + 1;   /* دفعة رسم قديمة ما بتلحق بشاشة «لا نتائج» */
     const qq = (document.getElementById('searchInput').value || '').trim();
     /* (المالك seq 217) بحث التوافق المفهوم يقول ما يركب ولو لم يوجد: «بطارية Canon EOS 700D ⇐ LP-E8 — لا يوجد منه» */
     const _say = qq && window.GMTSuggest && GMTSuggest.compatSay ? GMTSuggest.compatSay(qq) : '';
@@ -8170,8 +8193,15 @@ function renderProds() {
     </div>`;
   });
   const FIRST = 90, STEP = 240;
-  g.innerHTML = _cards.slice(0, FIRST).join('');
-  let _at = FIRST;
+  /* (B1860 «كل ما احدد منتج طيّرني لبرا» · سجلّ التجميد) كلّ «+» ومزامنة (٩٠ث) كانت تمسح الشبكة وترسمها من أوّل: القائمة بتنكمش لـ٩٠ بطاقة
+     ⇐ الشاشة بتنطّ لمحلّ تاني، والصور كلّها بتنفكّ من جديد. نفس الفلتر ⇐ منبدّل البطاقات اللي تغيّرت بس، والباقي بيضلّ بمكانه. */
+  const _ids = list.map(p => String(p.id));
+  const _view = JSON.stringify([branch.key, activeStock, activeTopCat, activeCat, q]);
+  const _keep = g._posView === _view && g._posIds && g.children.length && g.children.length <= g._posIds.length;
+  const _at0 = _keep ? _patchProdGrid(g, _ids, _cards, Math.max(FIRST, g.children.length)) : 0;
+  if (!_keep) g.innerHTML = _cards.slice(0, FIRST).join('');
+  g._posView = _view; g._posIds = _ids; g._posCards = _cards;
+  let _at = _keep ? _at0 : FIRST;
   (function more() {
     if (_at >= _cards.length || renderProds._tok !== _tok) return;
     setTimeout(() => {
@@ -8180,6 +8210,25 @@ function renderProds() {
       _at += STEP; more();
     }, 0);
   })();
+}
+
+/* بيطابق البطاقات المرسومة مع القائمة الجديدة بالمعرّف: المتغيّرة بتنبدّل · اللي راحت بتنشال · الجديدة بتنحطّ بمكانها. بيرجّع كم بطاقة صار مرسوم. */
+function _patchProdGrid(g, ids, cards, limit) {
+  const kids = [...g.children], old = new Map();
+  const n = Math.min(limit, ids.length), want = new Set(ids.slice(0, n));
+  const make = html => { const t = document.createElement('template'); t.innerHTML = html; return t.content.firstElementChild; };
+  kids.forEach((el, i) => {
+    const id = g._posIds[i];
+    if (want.has(id) && !old.has(id)) old.set(id, { el, html: g._posCards[i] }); else el.remove();
+  });
+  let cur = g.firstElementChild;
+  for (let i = 0; i < n; i++) {
+    const had = old.get(ids[i]); let el = had && had.el;
+    if (el && had.html !== cards[i]) { const fresh = make(cards[i]); if (el === cur) cur = fresh; el.replaceWith(fresh); el = fresh; }
+    if (!el) el = make(cards[i]);
+    if (el === cur) cur = cur.nextElementSibling; else g.insertBefore(el, cur);
+  }
+  return n;
 }
 
 // ══════════════════════════════════════════════
@@ -10151,9 +10200,8 @@ async function _saveAndFinishInner() {
       syp_total       : invoiceCurrency === 'syp' ? posSypTotal(Object.values(cart), grandTotal) : null,
       cashier_name    : currentUser?.display_name || null,
       user_id         : currentUser?.id || null,
-      /* (POS-D09m/n) لقطة الملف عند البيع لإعادة الطباعة كما كانت، والحقول الاختيارية تُسقطها sbPostAdaptive إذا لم تكن موجودة. */
-      center_name     : (_invoiceProfileSnapshot() && _invoiceProfileSnapshot().center_name) || null,
-      print_profile   : _invoiceProfileSnapshot(),
+      /* (POS-D09p) لقطة ملفّ الفاتورة بسجلّ الملفّ نفسه (history) — ما في عمود center_name/print_profile بالقاعدة: كانت أوّل فاتورة
+         كلّ يوم تنرفض مرّتين 400 وتنعاد ⇒ بطء + إنذار «ازدواج كتابة» */
       client_ref      : _saleRef,          // (TASK-0010) هويّة عملية البيع — فريدة في القاعدة
     };
     if (_extColsMissing) { delete _invPayload.prepaid_channel; delete _invPayload.paid_external; }
@@ -12294,8 +12342,15 @@ function startNotifPolling() {
   setTimeout(checkNewNotifications, 1500);   /* (TASK-A0569) نقطة البدء من الخادم فوراً — لا تُبتلع موافقةٌ في أوّل ٣٠ث */
 }
 
+let _notifBusy = false, _notifSlowUntil = 0;
 async function checkNewNotifications() {
   if (!branch?.key || !currentUser) return;
+  /* (سجلّ الأخطاء: ٢٣ إنذار «الطلب استغرق … ثانية» من هالسؤال كلّ ٣٠ث) ما منسأل والشاشة مخفيّة، ولا فوق سؤال ما خلص، وإذا النت بطيء منريّحه دقيقتين */
+  if (_notifBusy || document.visibilityState !== 'visible' || navigator.onLine === false || Date.now() < _notifSlowUntil) return;
+  _notifBusy = true; const _t0 = Date.now();
+  try { await _checkNewNotificationsRun(); } finally { _notifBusy = false; if (Date.now() - _t0 > 4000) _notifSlowUntil = Date.now() + 120000; }
+}
+async function _checkNewNotificationsRun() {
   /* (TASK-A0569 · المالك seq 966) كانت نقطة البدء ساعةَ الجهاز (new Date) تُقارَن بوقت الخادم:
      ساعة الجهاز متقدّمة ⇒ موافقةٌ تضيع بلا إشعار · متأخّرة ⇒ تتكرّر · وموافقةٌ بين القراءة وضبط الوقت تضيع.
      الآن: نقطة البدء من الخادم نفسه (آخر approved_at موجود عند الفتح — بلا إشعار) ثمّ أكبر approved_at وصل. */
