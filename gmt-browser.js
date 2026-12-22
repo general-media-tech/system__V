@@ -58,10 +58,11 @@
     function persist() { try { localStorage.setItem(LS, JSON.stringify({ mode: F.mode, group: F.group, at: list[idx] && list[idx].id })); } catch (_) {} }
     function rebuild(keepId) {
       var q = F.q.trim().toLowerCase();
-      list = prods().filter(function (p) {
+      var all = prods(), G = window.GMTSuggest, src = q && G && G.filter ? G.filter(F.q, all) : all;   /* (CAT-F02) البحث المشترك */
+      list = src.filter(function (p) {
         if (!p || p._is_offer || !p.name) return false;
         if (F.group && (p.group_name || '') !== F.group) return false;
-        if (q && String(p.name).toLowerCase().indexOf(q) === -1 && String(p.barcode || '').toLowerCase() !== q && String(p.alt_names || '').toLowerCase().indexOf(q) === -1) return false;
+        if (q && src === all && String(p.name).toLowerCase().indexOf(q) === -1 && String(p.barcode || '').toLowerCase() !== q && String(p.alt_names || '').toLowerCase().indexOf(q) === -1) return false;
         if (F.mode === 'unreviewed') return !p.reviewed_at;
         if (F.mode === 'reviewed') return !!p.reviewed_at;
         if (F.mode === 'issues') return (ctx.reasons ? ctx.reasons(p) : []).length > 0;

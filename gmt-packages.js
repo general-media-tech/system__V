@@ -247,7 +247,7 @@
     function search(q) {
       q = String(q || '').trim().toLowerCase(); var res = $('[data-res]');
       if (!q) { res.innerHTML = ''; return; }
-      var hits = PR.filter(function (p) { return (p.name || '').toLowerCase().indexOf(q) !== -1 || String(p.barcode || '').toLowerCase() === q; }).slice(0, 30);
+      var G = window.GMTSuggest, hits = G && G.search ? G.search(q, PR, 30) : PR.filter(function (p) { return (p.name || '').toLowerCase().indexOf(q) !== -1 || String(p.barcode || '').toLowerCase() === q; }).slice(0, 30);
       res.innerHTML = hits.length ? hits.map(function (p) { return '<div class="ri" data-add="' + esc(p.id) + '"><img alt="" src="' + esc(p.image_url || '') + '" onerror="this.style.visibility=\'hidden\'"><span style="flex:1">' + esc(p.name) + '</span><b style="color:#D5001C">$' + r2(p.price).toFixed(2) + '</b></div>'; }).join('')
         : '<div class="ri" style="cursor:default;color:#94a3b8">لا نتائج</div>';
     }

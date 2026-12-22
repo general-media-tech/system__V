@@ -6870,9 +6870,9 @@ window.openGroupCreateModal = openGroupCreateModal;
 
 function filterGroupProducts() {
   const q = document.getElementById('gc-search').value.toLowerCase().trim();
-  gcFilteredProducts = q
-    ? allProducts.filter(p =>
-        (p.name || '').toLowerCase().includes(q) ||
+  gcFilteredProducts = q && window.GMTSuggest && GMTSuggest.filter ? GMTSuggest.filter(q, allProducts) : q   /* (CAT-F02) البحث المشترك */
+    ? allProducts.filter(p =>   /* احتياط */
+        /* احتياط */ (p.name || '').toLowerCase().includes(q) ||
         (p.short || '').toLowerCase().includes(q) ||
         (p.barcode || '').toLowerCase().includes(q)
       )
@@ -12263,10 +12263,12 @@ function gmRenderGroupChips(){
   }).join('');
 }
 
+/* (CAT-F02) البحث المشترك بمدير المجموعات (مجموعات · منتجات · تعيين) */
+function gmProdHits(q,list){ return window.GMTSuggest&&GMTSuggest.filter?GMTSuggest.filter(q,list):list.filter(p=>(p.name||'').toLowerCase().includes(q)); }
 function gmRenderGroups(){
   const gm=gmGetGroups(),names=Object.keys(gm).sort();
   const c=document.getElementById('gm-groups-list'); if(!c) return;
-  let filtered=gmSearchQ?names.filter(g=>g.toLowerCase().includes(gmSearchQ)||gm[g].some(p=>(p.name||'').toLowerCase().includes(gmSearchQ))):names;
+  let filtered=gmSearchQ?names.filter(g=>g.toLowerCase().includes(gmSearchQ)||gmProdHits(gmSearchQ,gm[g]).length):names;
   if(!filtered.length){c.innerHTML=`<div style="text-align:center;padding:48px 20px;color:#5b6472;"><div style="font-size:48px;opacity:.4;margin-bottom:12px;">📁</div>${names.length?'لا نتائج للبحث':'لا توجد مجموعات بعد — اضغط "مجموعة جديدة"'}</div>`;return;}
   c.innerHTML=filtered.map(g=>{
     const prods=gm[g];
@@ -12288,7 +12290,7 @@ function gmRenderProducts(){
   let list=[...gmAllProducts];
   if(gmCurrentFilter==='unlinked') list=list.filter(p=>!p.group_name);
   else if(gmCurrentFilter!=='all') list=list.filter(p=>p.group_name===gmCurrentFilter);
-  if(gmSearchQ) list=list.filter(p=>(p.name||'').toLowerCase().includes(gmSearchQ));
+  if(gmSearchQ) list=gmProdHits(gmSearchQ,list);
   const c=document.getElementById('gm-products-list'); if(!c) return;
   if(!list.length){c.innerHTML=`<div style="text-align:center;padding:48px 20px;color:#5b6472;">لا توجد منتجات</div>`;return;}
   c.innerHTML=list.map(p=>`<div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#fff;border:1.5px solid #EBEBEB;cursor:pointer;margin-bottom:8px;transition:all .18s;" onclick="gmOpenProdGroupModal('${p.id}')">
@@ -12374,7 +12376,7 @@ function gmFilterAssignList(q){
   let list=[...gmAllProducts];
   if(gmAssignTab==='current') list=list.filter(p=>p.group_name===gmAssignGroupName||gmAssignSelected.has(p.id));
   else if(gmAssignTab==='free') list=list.filter(p=>!p.group_name||p.group_name===gmAssignGroupName);
-  if(gmAssignSearch) list=list.filter(p=>(p.name||'').toLowerCase().includes(gmAssignSearch));
+  if(gmAssignSearch) list=gmProdHits(gmAssignSearch,list);
   const c=document.getElementById('gm-assign-list'); if(!c) return;
   c.innerHTML=list.map(p=>{
     const sel=gmAssignSelected.has(p.id);
@@ -14631,9 +14633,10 @@ function renderStProductSearch() {
   if (!q) { list.innerHTML = ''; list.style.display = 'none'; return; }
   const fromKey = stState.fromBranch;
   /* رتّب المتوفّر في الفرع المُصدِّر أولاً — النتائج بلا مخزون لا تفيد النقل */
-  const matches = (allProducts || []).filter(p =>
-    (p.name || '').toLowerCase().includes(q) || (p.barcode || '').includes(q)
-  ).sort((a,b)=>((Number(b[fromKey])||0)>0?1:0)-((Number(a[fromKey])||0)>0?1:0))
+  /* (CAT-F02 · CAT-F03) البحث المشترك مرتّب بالأقرب (النوع قبل الإكسسوار) ثمّ المتوفّر أوّلاً */
+  const matches = (window.GMTSuggest && GMTSuggest.search ? GMTSuggest.search(q, allProducts || []) : (allProducts || []).filter(p =>
+    /* احتياط */ (p.name || '').toLowerCase().includes(q) || (p.barcode || '').includes(q)
+  )).sort((a,b)=>((Number(b[fromKey])||0)>0?1:0)-((Number(a[fromKey])||0)>0?1:0))
    .slice(0, 25);
   if (!matches.length) {
     list.innerHTML = `<div style="padding:10px;font-size:12px;color:var(--text3);">لا نتائج</div>`;
@@ -15972,7 +15975,7 @@ function stMlProductSearch(){
   const q=(document.getElementById('st-ml-pq')||{}).value||''; const host=document.getElementById('st-ml-presults'); if(!host)return;
   if(!q.trim()){host.innerHTML='';return;}
   let found=[];
-  try{ found=window.GMTSuggest&&GMTSuggest.filterProducts?GMTSuggest.filterProducts(q,allProducts||[]):(allProducts||[]).filter(p=>(String(p.name||'')+' '+String(p.barcode||'')).toLowerCase().includes(q.toLowerCase())); }catch(_){found=[];}
+  try{ found=window.GMTSuggest&&GMTSuggest.search?GMTSuggest.search(q,allProducts||[]):(allProducts||[]).filter(p=>(String(p.name||'')+' '+String(p.barcode||'')).toLowerCase().includes(q.toLowerCase())); }catch(_){found=[];}
   host.innerHTML=(found||[]).slice(0,8).map(p=>'<button type="button" data-ml-add="'+escHtml(p.id)+'" class="btn btn-ghost btn-sm" style="margin:3px">+ '+escHtml(p.name||'منتج')+'</button>').join('')||'<small>ما لقيت منتج مطابق</small>';
   host.querySelectorAll('[data-ml-add]').forEach(b=>b.addEventListener('click',()=>stMlAddExtra(b.dataset.mlAdd,1)));
 }
@@ -16896,11 +16899,12 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
   function visible(){
     var q=norm(document.getElementById('ath-q').value), cat=document.getElementById('ath-cat').value, grp=document.getElementById('ath-grp').value,
         so=document.getElementById('ath-sort').value, zero=document.getElementById('ath-zero').checked;
-    var L = A.all.filter(function(p){
+    var S=window.GMTSuggest, rq=(document.getElementById('ath-q').value||'').trim(), src=q&&S&&S.filter?S.filter(rq,A.all):A.all;   /* (CAT-F02) البحث المشترك */
+    var L = src.filter(function(p){
       if(!zero && totalStock(p)<=0) return false;
       if(cat && p.category!==cat) return false;
       if(grp && p.group_name!==grp) return false;
-      if(q && norm(p.name).indexOf(q)<0 && norm(p.barcode).indexOf(q)<0) return false;
+      if(q && src===A.all && norm(p.name).indexOf(q)<0 && norm(p.barcode).indexOf(q)<0) return false;
       return true;
     });
     var key={ group:function(p){return (p.group_name||'\uffff')+'|'+(p.name||'');}, cat:function(p){return (p.category||'\uffff')+'|'+(p.group_name||'')+'|'+(p.name||'');}, name:function(p){return p.name||'';} }[so];
