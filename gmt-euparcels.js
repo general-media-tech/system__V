@@ -634,11 +634,14 @@
     async function newPartProduct(ri, q) {
       var S = st.split, rw = S && S.rows[ri]; if (!rw) return;
       var nm = await ask('اسم المنتج الجديد؟', String(q || rw.name || '').trim()); nm = String(nm || '').trim(); if (!nm) return;
+      /* (CAT-F03 · س1170) القطعة من بائع أوروبا اسمها لاتيني ⇐ منسأل عن تعريفها بالعربي (إلزامي للمنتج الجديد) */
+      var alt = '', AR = /[\u0600-\u06FF]/;
+      if (!AR.test(nm)) { alt = await ask('شو هي بالعربي؟ (متل «عدسة كانون 50» · «بطارية كاميرا»)', ''); if (alt == null) return; alt = String(alt).trim(); if (!AR.test(alt)) { toast('لازم اسم عربي أو تعريف استخدام للمنتج الجديد', 'err'); return; } }
       var pr = await ask('سعر مبيع «' + nm + '» بالدولار؟', rw.sale === '' || rw.sale == null ? '' : rw.sale); if (pr == null) return;
       pr = num(pr); if (!(pr > 0)) { toast('سعر المبيع لازم يكون أكبر من صفر — بيلزم لتقسيم الكلفة', 'err'); return; }
       var bc = '6' + String(Date.now()).slice(-11) + String(Math.floor(Math.random() * 100)).padStart(2, '0');
       try {
-        var r = await req('POST', 'products', { name: nm, price: pr, barcode: bc });
+        var r = await req('POST', 'products', Object.assign({ name: nm, price: pr, barcode: bc }, alt ? { alt_names: alt } : {}));
         var np = Array.isArray(r) ? r[0] : r; if (!np || np.id == null) throw new Error('ما رجع المنتج');
         if (!st.split || st.split !== S) return;
         rw.product_id = np.id; rw.barcode = np.barcode || bc; rw.pname = np.name; rw.sale = pr; if (!String(rw.name || '').trim()) rw.name = np.name;

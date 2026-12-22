@@ -7217,6 +7217,14 @@ function clearProductForm() {
 async function saveProduct() {
   const name = document.getElementById('f-name').value.trim();
   if (!name) { showToast('الرجاء إدخال اسم المنتج', 'error'); return; }
+  /* (CAT-F03 · س1170) الاسم العربي إلزامي: منتج جديد أو تغيير اسم ⇐ ما بيتسجّل بلاه · تعديل غيره (سعر/صورة) ⇐ بيمشي مع تنبيه */
+  if (window.GMTSuggest && GMTSuggest.hasArabic) {
+    const _altF = document.getElementById('f-alt-names'), _ex0 = editingProductId ? allProducts.find(p => String(p.id) === String(editingProductId)) : null;
+    if (!GMTSuggest.hasArabic({ name, alt_names: _altF ? _altF.value : (_ex0 || {}).alt_names })) {
+      if (!_ex0 || String(_ex0.name || '').trim() !== name) { showToast(GMTSuggest.NEED_AR + ' (بالاسم أو بـ«الأسماء البديلة»)', 'error'); if (_altF) _altF.focus(); return; }
+      setTimeout(() => showToast('⚠️ هالمنتج بلا اسم عربي — ضيف تعريف بـ«الأسماء البديلة»', 'warning'), 1500);
+    }
+  }
 
   showLoading('جارٍ الحفظ...');
 

@@ -289,6 +289,9 @@
       else if (ctx.img >= 0.88) { s += 0.12; why.push('صورة ' + Math.round(ctx.img * 100) + '%'); }
       else if (ctx.img >= 0.8) s += 0.04;
     }
+    /* (CAT-F08 · A1779) الجديد والأوبن بوكس منتجين ⇐ ما بينربطوا ببعض تلقائياً */
+    var G = global.GMTSuggest, o1 = G && G.cond ? G.cond(src) === 'open' : false, o2 = G && G.cond ? G.cond(item) === 'open' : false;
+    if (o1 !== o2) { s = Math.min(s * 0.6, 0.55); why.unshift(o1 ? 'وحدة أوبن بوكس والتانية جديدة' : 'وحدة جديدة والتانية أوبن بوكس'); }
     if (bDiff) { s *= 0.35; why.unshift('ماركة مختلفة'); }               // في الآخر: لا تعوّضها المجموعة ولا السعر
     if (c < 0) why.unshift('موديلٌ مختلف');
     return { score: Math.min(1, s), text: t, code: c, why: why };

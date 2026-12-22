@@ -682,6 +682,10 @@
   function condStrip(t) {
       return String(t == null ? '' : t).replace(_OPEN, ' ').replace(_NEW, ' ').replace(/\s*[—–\-·|()]\s*(?=$)/g, ' ').replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').trim();
   }
+  /* (CAT-F03 · س1170) اسم عربي أو تعريف استخدام (بالاسم أو المختصر أو الأسماء البديلة) — كلّ نموذج منتج بيسأل من هون.
+     القاعدة: منتج جديد ⇐ إلزامي · منتج موجود ⇐ بيمنع بس إذا عم تغيّر الاسم نفسه (تعديل سعر/صورة بيمشي مع تنبيه) */
+  function hasArabic(p) { return /[\u0600-\u06FF]/.test(typeof p === 'object' && p ? [p.name, p.alt_names].join(' ') : String(p == null ? '' : p)); }
+  const NEED_AR = 'اكتب اسم عربي أو تعريف استخدام (متل «هولدر موبايل» · «بطارية كاميرا») — حروف وأرقام بس ما بتبيّن شو هو المنتج وما بينلاقى بالبحث';
   /* شارة صغيرة جنب الاسم بقوائم الاختيار — نصّ ثابت (ما فيه شي من البيانات) */
   function condTag(p) {
       return condOf(p) === 'open' ? ' <span data-cond="open" style="display:inline-block;background:#fef3c7;color:#92400e;border-radius:99px;padding:0 7px;font-size:10.5px;font-weight:800;white-space:nowrap">🔓 أوبن بوكس</span>' : '';
@@ -862,7 +866,7 @@
     hits     : hits,
     hitsProduct: hitsProduct, filterProducts: filterProducts,
     filter: filterRows, search: searchProducts, rank: rankProducts, rankScore: rankScore,   /* (CAT-F02 · CAT-F03) */
-    typeOf: typeHead, cond: condOf, condStrip: condStrip, condTag: condTag,   /* (CAT-F03 · CAT-F08) */
+    hasArabic: hasArabic, NEED_AR: NEED_AR, typeOf: typeHead, cond: condOf, condStrip: condStrip, condTag: condTag,   /* (CAT-F03 · CAT-F08) */
     fuzzyProducts: fuzzyProducts, _lev: _lev, _fzTokens: _fzTokens, hitsOwnName: hitsOwnName,
     ocrReading: ocrReading,
     compatSay: compatSay,

@@ -162,6 +162,8 @@
       '<div class="pe-body">' +
         '<section><h3>📦 الجرد</h3>' +
           '<label>الاسم<input data-f="name" value="' + esc(p.name) + '"></label>' +
+          /* (CAT-F08 · A1779) الحالة مكتوبة بالاسم ⇐ البحث والفاتورة بيفرّقوا بين الجديد والأوبن بوكس · كبسة وحدة بدل كتابتها بطرق مختلفة */
+          '<div class="pe-btns" data-pe-condrow style="align-items:center"><button type="button" data-pe-cond aria-pressed="false">🔓 أوبن بوكس / مستعمل</button><span class="pe-note" data-pe-condnote style="flex:1 1 180px;margin:0"></span></div>' +
           '<div class="pe-2"><label>الاسم المختصر<input data-f="short" value="' + esc(p.short) + '"></label><label>الباركود<input data-f="barcode" dir="ltr" value="' + esc(p.barcode) + '"></label></div>' +
           '<div class="pe-2"><label>المجموعة<input data-f="group_name" list="pe-groups" value="' + esc(p.group_name) + '"></label><label>التصنيف<input data-f="category" list="pe-cats" value="' + esc(p.category) + '"></label></div>' +
           dl('pe-groups', ctx.groups) + dl('pe-cats', ctx.categories) +
@@ -823,6 +825,24 @@
       }
       return patch;
     }
+    /* (CAT-F08) زرّ الحالة: بيضيف « — أوبن بوكس» للاسم أو بيشيلها — والحفظ متل العادة */
+    (function () {
+      var G = global.GMTSuggest, row = $('[data-pe-condrow]'), b = $('[data-pe-cond]'), nm = $('[data-f="name"]'), sh = $('[data-f="short"]'), gr = $('[data-f="group_name"]'), nt = $('[data-pe-condnote]');
+      if (!row) return; if (!G || !G.cond) { row.hidden = true; return; }
+      function cur() { return G.cond({ name: nm.value, short: sh.value, group_name: gr.value, category: ($('[data-f="category"]') || {}).value }); }
+      function paint() {
+        var on = cur() === 'open', inName = G.cond(nm.value) === 'open';
+        b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.style.cssText = on ? 'background:#fef3c7;border-color:#f59e0b;color:#92400e' : '';
+        b.textContent = on && inName ? '🔓 أوبن بوكس ✓' : on ? '🔓 اكتبها بالاسم' : '🔓 أوبن بوكس / مستعمل';
+        var twin = (typeof ctx.invList === 'function' ? ctx.invList() || [] : []).filter(function (x) { return x && String(x.id) !== String(p.id) && G.key(G.condStrip(x.name)) === G.key(G.condStrip(nm.value)) && (G.cond(x) === 'open') !== on; })[0];
+        nt.textContent = on && !inName ? 'الحالة مو مبيّنة بالاسم' + (twin ? ' — وعنّا كمان «' + twin.name + '»' : '') : twin ? (on ? 'النسخة الجديدة: «' : 'وعنّا نسخة أوبن بوكس: «') + twin.name + '»' : '';
+      }
+      b.onclick = function () {
+        if (G.cond(nm.value) === 'open') nm.value = G.condStrip(nm.value); else nm.value = (G.condStrip(nm.value) + ' — أوبن بوكس').trim();
+        nm.dispatchEvent(new Event('input', { bubbles: true })); paint();
+      };
+      [nm, sh, gr].forEach(function (e) { if (e) e.addEventListener('input', paint); }); paint();
+    })();
     $('[data-pe-save]').onclick = async function () {
       var b = this, inv = collect();
       if (!inv.name) { say('❌ الاسم مطلوب', true); return; }
@@ -832,7 +852,8 @@
          لا حرف عربي بالاسم ولا بالأسماء البديلة ⇒ تغيير الاسم يُمنع حتى ينكتب اسم/تعريف عربي · وغير ذلك تنبيه بلا منع (تعديل السعر ما بيوقف) */
       var _ar = /[\u0600-\u06FF]/;
       var _noAr = !_ar.test(String(inv.name || '')) && !_ar.test(String(inv.alt_names || ''));
-      if (_noAr && 'name' in patch) { say('❌ أضف اسماً عربياً أو تعريف استخدام (مثلاً «هولدر موبايل» · «حامل كاميرا») بالاسم أو بالأسماء الأخرى — الاسم بحروف وأرقام بس ما بيبيّن شو هو', true); return; }
+      /* (CAT-F03) وكمان إذا عم تشيل الاسم العربي اللي كان موجود */
+      if (_noAr && ('name' in patch || ('alt_names' in patch && _ar.test(String(p.name || '') + String(p.alt_names || ''))))) { say('❌ أضف اسماً عربياً أو تعريف استخدام (مثلاً «هولدر موبايل» · «حامل كاميرا») بالاسم أو بالأسماء الأخرى — الاسم بحروف وأرقام بس ما بيبيّن شو هو', true); return; }
       var _arWarn = _noAr ? ' · ⚠️ المنتج بلا اسم عربي — أضف تعريف استخدام بالأسماء الأخرى' : '';
       /* (TASK-0298 · المالك seq 315) منتجٌ من عائلة (قيمة في خيارات قائمة: فلتر 58mm من «فلتر UV») ⇒ سعره ومواصفاته لقيمته لا للعائلة كلّها */
       var fam = !!(sp && global.GMTStoreSync && GMTStoreSync.famIds && String(sp.inv_id || '') !== String(p.id) && GMTStoreSync.famIds(sp).indexOf(String(p.id)) !== -1);
