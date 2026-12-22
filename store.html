@@ -220,13 +220,9 @@ window.GMT_PUBLIC = 1;</script>
             transition: opacity 0.8s ease, visibility 0.8s ease;
         }
         #intro-screen.hide { opacity: 0; visibility: hidden; pointer-events: none; }
-        /* (المالك seq 2232) الإنترو السينمائي بدل شاشة الشعار: فيديو عمودي ٩:١٦ بخلفية بيضاء + صوت، «تخطّي» دائماً */
-        #intro-screen .intro-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; opacity: 0; transition: opacity .35s ease; }
-        #intro-screen.has-video .intro-video { opacity: 1; }
-        #intro-screen.has-video .intro-spacer, #intro-screen.has-video .intro-main-center, #intro-screen.has-video .intro-partners-container { visibility: hidden; }
-        #intro-screen .intro-skip, #intro-screen .intro-snd { position: absolute; top: max(14px, env(safe-area-inset-top)); z-index: 2; border: 0; border-radius: 999px; background: rgba(15,18,25,.72); color: #fff; font: 800 12px/1 inherit; padding: 9px 14px; cursor: pointer; display: none; }
-        #intro-screen .intro-skip { inset-inline-end: 14px; } #intro-screen .intro-snd { inset-inline-start: 14px; }
-        #intro-screen.has-video .intro-skip { display: block; }
+        /* (المالك seq 2232 · ٢٢ ك١) الإنترو السينمائي (GMTCine بـgmt-pwa.js) حركة على كامل الشاشة بدل شاشة الشعار — بلا فيديو ولا أزرار */
+        #intro-screen.has-cine { background: #000; }
+        #intro-screen.has-cine .intro-spacer, #intro-screen.has-cine .intro-main-center, #intro-screen.has-cine .intro-partners-container { visibility: hidden; }
         .intro-spacer { flex: 1; }
         .intro-main-center { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 400px; }
         .intro-brand-logo { width: 180px; height: auto; opacity: 0; animation: smoothFadeUp 1s cubic-bezier(0.25, 1, 0.5, 1) 0.1s forwards; }
@@ -374,8 +370,7 @@ window.GMT_PUBLIC = 1;</script>
 
 
 <!-- ══ INTRO ══════════════════════════════════ -->
-<div id="intro-screen">
-    <video class="intro-video" src="gmt-intro.mp4" playsinline webkit-playsinline preload="auto" aria-hidden="true"></video><button type="button" class="intro-skip" data-intro-skip>تخطّي ›</button><button type="button" class="intro-snd" data-intro-snd>🔊 الصوت</button>
+<div id="intro-screen" class="has-cine">
     <div class="intro-spacer"></div>
     <div class="intro-main-center">
         <img class="intro-brand-logo" src="logo.jpg" alt="General Media Tech" onerror="this.onerror=null;this.src=(window.GMT_BRAND&&GMT_BRAND.logo)||this.src">
@@ -3763,25 +3758,19 @@ function showToast(msg,type='success'){
 const _INTRO_MIN_MS=1200, _INTRO_IMG_WAIT_MS=800, _INTRO_MAX_MS=4000;
 let _introStart=0, _contentReady=false;
 
-/* (seq 2232) الإنترو السينمائي: يشتغل بصوت إن سمح المتصفّح، وإلّا بلا صوت مع زرّ «🔊 الصوت»؛ ما بينقطع قبل نهايته (حدّ أقصى ٧٫٥ث) ولا يعطّل المتجر إن فشل تحميله */
-const _IV={v:null,on:false,end:false};
-(function(){
-    const scr=document.getElementById('intro-screen'), v=scr&&scr.querySelector('.intro-video'); if(!v)return; _IV.v=v;
-    const snd=scr.querySelector('[data-intro-snd]'), sk=scr.querySelector('[data-intro-skip]');
-    v.addEventListener('error',()=>{_IV.on=false;_IV.end=true;v.remove();});
-    v.addEventListener('ended',()=>{_IV.end=true;try{_tryCloseIntro();}catch(_){}});
-    const go=()=>{ if(_IV.on)return; _IV.on=true; scr.classList.add('has-video'); v.muted=false; v.play().catch(()=>{ v.muted=true; v.play().then(()=>{ if(snd)snd.style.display='block'; }).catch(()=>{_IV.on=false;_IV.end=true;scr.classList.remove('has-video');}); }); };
-    if(v.readyState>=3)go(); else v.addEventListener('canplay',go,{once:true});
-    setTimeout(()=>{ if(!_IV.on){_IV.end=true;} },2500);   /* ما جهز بـ٢٫٥ث ⇒ نتجاهله ونرجع لشاشة الشعار */
-    if(snd)snd.addEventListener('click',e=>{e.stopPropagation();v.muted=false;snd.style.display='none';});
-    if(sk)sk.addEventListener('click',e=>{e.stopPropagation();_IV.end=true;_closeIntro();});
-})();
-function _closeIntro(){ const scr=document.getElementById('intro-screen'); if(scr){scr.classList.add('hide');setTimeout(()=>{if(scr.parentNode)scr.remove();},850);} }
+/* (seq 2232 · ٢٢ ك١) الإنترو السينمائي: حركة GMTCine على كامل الشاشة؛ ما بينقطع قبل نهايته، وإذا مو متوفّر بترجع شاشة الشعار */
+const _IV={c:null,on:false,end:false,t0:0};
+document.addEventListener('DOMContentLoaded',()=>{
+    const scr=document.getElementById('intro-screen'); if(!scr||scr.classList.contains('hide'))return;
+    try{ _IV.c=window.GMTCine&&GMTCine.play(scr,{onEnd:()=>{_IV.end=true;try{_tryCloseIntro();}catch(_){}}}); }catch(_){}
+    if(_IV.c){ _IV.on=true; _IV.t0=Date.now(); } else { _IV.end=true; scr.classList.remove('has-cine'); }
+});
+function _closeIntro(){ const scr=document.getElementById('intro-screen'); if(scr){scr.classList.add('hide');if(_IV.c)_IV.c.stop();setTimeout(()=>{if(scr.parentNode)scr.remove();},850);} }
 function _tryCloseIntro(){
     if(!_contentReady)return;
     const elapsed=Date.now()-_introStart;
     let wait=Math.max(0,_INTRO_MIN_MS-elapsed);
-    if(_IV.on&&!_IV.end&&_IV.v){ const left=Math.max(0,(_IV.v.duration||5.4)-(_IV.v.currentTime||0))*1000; wait=Math.max(wait,Math.min(left,7500)); }   /* ما نقطع الإنترو بنصّه */
+    if(_IV.on&&!_IV.end) wait=Math.max(wait,GMTCine.END-(Date.now()-_IV.t0));   /* ما نقطع الإنترو بنصّه */
     setTimeout(_doCloseIntro,wait);
 }
 function _doCloseIntro(){
@@ -4467,7 +4456,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261103a"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b342"></script>
+<script src="gmt-pwa.js?v=20261215b343"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
