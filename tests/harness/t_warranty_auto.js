@@ -45,6 +45,15 @@ const A = 'TESTSN0001', B = 'TESTSN0002', L = 'TESTSN0003', X = 'TESTSN0004', N 
   const r3 = await sell([[LENS.id, 1, ['TESTSN0006']]], 'زبون تاني', '0999000222'); ok(r3.saved && /ما انعملت كفالة/.test(r3.box) && /البيع محفوظ/.test(r3.box) && r3.man === '', 'فشل الكفالة ⇒ البيع محفوظ والتنبيه واضح');
   await pg.unroute('**/rest/v1/warranties*');
   const r4 = await sell([[BAG.id, 1, []]], 'زبون تالت', '0999000333'); ok(r4.saved && !r4.box && r4.man === '', 'بيع بلا كاميرا ⇒ البطاقة فارغة (لا بقايا البيع السابق)');
+  // (seq 2289) المنتج مفعَّل عليه طلب الرقم: لا حفظ بلا رقم · رقم عدسة قصير يُعتمد بتأكيد · باركود المنتج مرفوض · ثمّ الكفالة لحالها
+  const [LQ] = await H.call('/rest/v1/products', [{ name: 'عدسة برقم إلزامي', barcode: '2696502061489', price: 90, wholesale_price: 80, cost_price: 60, daraa: 5, category: 'العدسات › عدسات كانون', group_name: 'عدسات', serial_req: 'both' }]);
+  await pg.evaluate(id => fetch(CONFIG.SUPABASE_URL + '/rest/v1/products?id=eq.' + id + '&select=*', { headers: sbHeaders() }).then(r => r.json()).then(a => { allProducts.push(a[0]); }), LQ.id);
+  const r5 = await sell([[LQ.id, 1, []]], 'زبون رابع', '0999000444'); ok(!r5.saved && await pg.evaluate(() => !!document.getElementById('pos-serial-ov')), 'بلا رقم ⇒ ما بينحفظ وبتفتح نافذة الأرقام');
+  const q5 = await pg.evaluate(async id => { let asked = 0; const c0 = GMTAsk.confirm; GMTAsk.confirm = async () => { asked++; return window.__yes; }; window.__yes = false; const o = [];
+    o.push(await posSerialAccept(id, '2696502061489'), asked); o.push(await posSerialAccept(id, '4051234'), asked); window.__yes = true; o.push(await posSerialAccept(id, '4051234'), asked); GMTAsk.confirm = c0; return o; }, LQ.id);
+  ok(!q5[0].ok && q5[1] === 0, 'باركود المنتج مو رقم قطعة ⇒ مرفوض بلا سؤال'); ok(!q5[2].ok && q5[3] === 1 && q5[4].ok && q5[4].code === '4051234', 'رقم من ٧ خانات ⇒ يُسأل، ويُعتمد بالموافقة بس');
+  await pg.evaluate(() => { const o = document.getElementById('pos-serial-ov'); if (o) o._gmtClose ? o._gmtClose() : o.remove(); return saveAndFinish(); }); await pg.waitForTimeout(3500); await closeDialogs(pg); D = await dump();
+  ok(await pg.evaluate(() => isSaved) && D.warranties.some(w => w.serial_no === '4051234'), 'بعد الرقم ⇒ انحفظ البيع وانعملت الكفالة لحالها');
   const bad = errs.filter(e => !/favicon|404|400|406|status of 503|ERR_FAILED|Failed to fetch/.test(e)); ok(!bad.length, 'لا أخطاء JS: ' + JSON.stringify(bad.slice(0, 2)));
   await browser.close(); console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

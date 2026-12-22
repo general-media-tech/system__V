@@ -154,7 +154,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-inbox.js?v=20261127b45" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261209b105"></script>
-<script src="gmt-shipping-offices.js?v=20261220a1"></script>
+<script src="gmt-shipping-offices.js?v=20261215b352"></script>
 <script src="gmt-carrier-profile.js?v=20261220a1"></script>
 <script src="gmt-satlabel.js?v=20261213ord04"></script>
 <script src="gmt-trackfix.js?v=20261214ord46"></script>
@@ -2965,16 +2965,35 @@ async function custSuggest(val){
    كان الشرط «مكتب واحد بالضبط» يمنع الإكمال في أغلب الحالات فيبقى العنوان مختصراً.
    الآن يمرّ عبر GMTOffices.resolve نفسه: مدينة ⇒ المكتب الافتراضي · اسم مكتب ⇒
    ذاك المكتب · والمفتي أوّلاً ما لم تُحدَّد شركة أو تُذكر في النصّ. (OWN-SINGLE-SOURCE) */
+function officeHitFor(s) {
+    const region = (typeof detectRegion === 'function') ? detectRegion(s) : '';
+    return (region && window.GMTOffices && GMTOffices.resolve) ? GMTOffices.resolve(region, gmtFormCo('in'), s) : null;   // (TASK-0157) ما ملأه النظام لا يحصر
+}
+/* (المالك 22 ك١ «كان لما اختار منطقة شحن خاصة بشركة ينكتب اسم الشركة على بطاقة الأوردر وينطبع بالملصق … ما عاد يصير»)
+   شركة الشحن من نصّ العنوان — بالترتيب: رقم مكتب مكتوب فيه ⇒ شركة مذكورة بالاسم ⇒ منطقة ما بيوصلها إلا شركة وحدة. مو واضحة ⇒ '' (ما منخمّن).
+   «جانب مكتب مسارات» معلَم مو شركة · «القدموس/بابل» بلدات كمان ⇒ لازم قبلها كلمة شحن. */
+function gmtInferCompany(addr) {
+    const s = String(addr || '').trim(); if (s.length < 2 || !window.GMTOffices) return '';
+    try {
+        const byPhone = officeCompanyOf(s); if (byPhone) return byPhone;
+        const t = s.replace(/(^|\s)(بجانب|جانب|جنب|مقابل|قرب|خلف|بجوار|عند)\s+(مكتب\s+|شركة\s+|شركه\s+)?\S+/g, ' ');
+        const c = GMTOffices.companyInText ? GMTOffices.companyInText(t) : '';
+        if (c && (!/^(القدموس|بابل)$/.test(c) || /(^|\s)(مع|عبر|على|شركة|شركه|مكتب|فرع|شحن|توصيل)\s+(ال)?(قدموس|كدموس|بابل)/.test(t))) return c;
+        const q = gmtRegionWord(s); if (q.length < 2) return '';
+        const cos = [...new Set((GMTOffices.search(q, null, 30) || []).map(o => o.company).filter(Boolean))];
+        return cos.length === 1 ? cos[0] : '';
+    } catch (_) { return ''; }
+}
+/* أوّل جزء من العنوان بلا «مدينة/ناحية/قرية…» — «مدينة معبدا» كانت ما بتلاقي ولا مكتب و«معبدا» بتلاقي */
+function gmtRegionWord(s) { return String(s || '').trim().split(/[—\-·,،.]/)[0].trim().replace(/^(مدينة|مدينه|محافظة|محافظه|منطقة|منطقه|ناحية|ناحيه|قرية|قريه|بلدة|بلده)\s+/, '').trim(); }
+window.gmtInferCompany = gmtInferCompany;
 function expandOfficeAddress(addr) {
     const s = String(addr || '').trim();
     if (!s || !window.GMTOffices) return s;
     if (/☎/.test(s)) return s;                                  // موسَّع مسبقاً
     try {
-        const co     = gmtFormCo('in');                          // (TASK-0157) ما ملأه النظام لا يحصر
-        const region = (typeof detectRegion === 'function') ? detectRegion(s) : '';
-        if (region && GMTOffices.resolve) {
-            const hit = GMTOffices.resolve(region, co, s);
-            if (hit) return hit.city + ' — ' + hit.name +
+        const hit = officeHitFor(s);
+        if (hit) { return hit.city + ' — ' + hit.name +
                             (hit.addr ? ' · ' + hit.addr : '') +
                             (hit.phone ? ' ☎ ' + hit.phone : '');
         }
@@ -2987,16 +3006,19 @@ function expandOfficeAddress(addr) {
 function autoExpandAddr() {
     const a = document.getElementById('in-addr'); if (!a) return;
     const cur = a.value.trim(); if (!cur) return;
+    /* الشركة بتنكتب مع العنوان: اللي اخترتها بإيدك ما بتتغيّر */
+    const setCo = c => { if (c && !gmtFormCo('in')) gmtSetCompany('in', c); };
     const full = expandOfficeAddress(cur);
-    if (full === cur) return;
+    if (full === cur) { setCo(gmtInferCompany(cur)); return; }
     /* (TASK-B0514 · المالك seq 829 «ما بكتب عنوان … عم تختفي … ما فيني ادخله يدويا») كان أيّ عنوانٍ يُكتب باليد فيه اسم مدينة
        («حمص الوعر») يُستبدل عند الخروج من الحقل بعنوان مكتبٍ آخر في المدينة («حمص — جورة الشياح …») فتختفي كتابتك.
        الآن يكتمل وحده فقط إن كانت كلّ كلماتك داخل عنوان المكتب (كتبتَ «حمص» أو اسم المكتب)؛ وإلا تبقى كتابتك كما هي. */
     const norm = w => (typeof spKey === 'function' ? spKey(w) : String(w || '').toLowerCase()).replace(/^ال(?=\S{2,})/, '');
     const fw = spKey(full).split(/[\s·—،,\-]+/).map(norm);
     const lost = spKey(cur).split(/[\s·—،,\-]+/).filter(w => w.length >= 2).map(norm).filter(w => !fw.some(x => x === w || x.indexOf(w) !== -1));
-    if (lost.length) { showToast('📍 أبقينا العنوان كما كتبته — لاختيار مكتب شحن اكتب اسم المدينة واختر من الاقتراحات', 'ok'); return; }
-    a.value = full; showToast('📍 العنوان اكتمل: ' + full.slice(0, 46), 'ok');
+    if (lost.length) { setCo(gmtInferCompany(cur)); showToast('📍 أبقينا العنوان كما كتبته — لاختيار مكتب شحن اكتب اسم المدينة واختر من الاقتراحات', 'ok'); return; }
+    let hitCo = ''; try { hitCo = (officeHitFor(cur) || {}).company || ''; } catch (_) {}   /* كان يكتب عنوان المكتب وينسى شركته */
+    a.value = full; setCo(hitCo || gmtInferCompany(full)); showToast('📍 العنوان اكتمل: ' + full.slice(0, 46) + (hitCo ? ' · ' + hitCo : ''), 'ok');
 }
 window.autoExpandAddr = autoExpandAddr;
 
@@ -3010,7 +3032,7 @@ function pickCust(i){
          ما زال حدد مكتب شحن يحدد كمان شو شركه الشحن»: الشركة = شركة آخر أوردرٍ له ⇒ وإلا المذكورة في العنوان ⇒ وإلا شركة المكتب
          الذي حُسم منه العنوان. تُملأ كما يملؤها اللصق الذكي (موسومة «تلقائي» — اختيارك بيدك يبقى أقوى). */
       if (!gmtFormCo('in')) {
-          const co0 = String(o.shipping_company || '').trim() || (window.GMTOffices && GMTOffices.companyInText ? GMTOffices.companyInText(o.address) : '');
+          const co0 = String(o.shipping_company || '').trim() || gmtInferCompany(o.address);
           if (co0) gmtSetCompany('in', (GMTOffices.canonCompany ? GMTOffices.canonCompany(co0) : co0) || co0);
       }
       const full = expandOfficeAddress(o.address);
@@ -4163,7 +4185,7 @@ const _formAddSubmit = async (e) => {
             qty:              totalQty,
             price:            grandTotal,
             /* المطلوب تحصيله: null إن ساوى المبلغ الكامل (السلوك الافتراضي) */
-            shipping_company: (document.getElementById('in-company') || {}).value || null,
+            shipping_company: (document.getElementById('in-company') || {}).value || gmtInferCompany(document.getElementById('in-addr').value) || null,
             /* (2026-09-26) المطلوب تحصيله = الأساس + أجور الشحن.
                يُحفظ صريحاً (لا null) كلّما وُجدت أجور، كي يظهر الرقم الصحيح على الملصق
                والرسائل ولا يعود collectOf() إلى price فيسقط أجور الشحن. */
@@ -4297,7 +4319,9 @@ window.openEditModal = async (id) => {
             dst.innerHTML = [...src.options].map(op => `<option value="${escH(op.value)}">${escH(op.value ? op.textContent : 'شركة الشحن (اختياري)')}</option>`).join('');
             const co = String(o.shipping_company || '');
             if (co && ![...dst.options].some(op => op.value === co)) dst.insertAdjacentHTML('beforeend', `<option value="${escH(co)}">${escH(co)}</option>`);
-            dst.value = co; dst.dataset.auto = '';
+            const inf = co ? '' : gmtInferCompany(o.address);   /* أوردر قديم بلا شركة ⇐ منقترحها من عنوانه (بتنحفظ مع «حفظ») */
+            if (inf && ![...dst.options].some(op => op.value === inf)) dst.insertAdjacentHTML('beforeend', `<option value="${escH(inf)}">${escH(inf)}</option>`);
+            dst.value = co || inf; dst.dataset.auto = inf ? '1' : '';
         }
     } catch (_) {}
     initEditModal(o);
@@ -8731,7 +8755,7 @@ function gmtCompanyFromRegion(pfx) {
     const a = document.getElementById((pfx === 'edit' ? 'edit' : 'in') + '-addr'); if (!a) return;
     const sel = document.getElementById((pfx === 'edit' ? 'edit' : 'in') + '-company');
     if (!sel || (sel.value && !gmtCoAuto(sel))) return;  // حدّدتَها بنفسك ⇒ لا نغيّرها (أمّا ما ملأه النظام فيُعاد حسمه)
-    const q = String(a.value || '').trim().split(/[—\-·,،]/)[0].trim(); if (q.length < 2) return;
+    const q = gmtRegionWord(a.value); if (q.length < 2) return;
     const res = GMTOffices.search(q, null, 30) || [];
     const cos = [...new Set(res.map(o => o.company).filter(Boolean))];
     if (cos.length === 1) { gmtSetCompany(pfx, cos[0]); showToast('🚚 ' + q + ': مكاتبها لـ' + cos[0] + ' — حُدّدت تلقائياً', 'ok'); }
@@ -12627,7 +12651,7 @@ function draftOrderFromForm() {
     return {
         id: null,
         name: g('in-name'), phone: g('in-phone'), address: g('in-addr'),
-        branch: g('in-branch'), shipping_company: g('in-company') || null,
+        branch: g('in-branch'), shipping_company: g('in-company') || gmtInferCompany(g('in-addr')) || null,
         product: itemsToProductString(items),
         items_json: itemsToJSON(items),
         qty: items.reduce((s, i) => s + i.qty, 0),
@@ -12992,14 +13016,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b350"></script>
+<script src="gmt-pwa.js?v=20261215b352"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b350"></script>
+<script src="gmt-whatsnew.js?v=20261215b352"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
