@@ -18,7 +18,7 @@ const GUEST = `try{ if(!sessionStorage.__g){sessionStorage.__g=1; localStorage.r
   ok(usdTxt.some(t => /\$\s?100\.99|100\.99\s?\$/.test(t)), 'المتجر بالدولار: بيعرض $100.99 (السنت للعرض بس · seq 2077) ' + JSON.stringify(usdTxt));
   await sp.evaluate(() => GMTFx.units());
   await sp.evaluate(() => document.querySelector('[data-store-cur="syp"]').click()); await sp.waitForTimeout(700);
-  ok(await sp.evaluate(() => /14,139\.99 S\.P/.test(document.body.innerText) && !/\$\s?100\.99/.test(document.body.innerText)), 'كبسة S.P ⇒ «14,139.99 S.P» (101×140 مجبور، وناقص جزء من الليرة للعرض — seq 2131/2132)');
+  ok(await sp.evaluate(() => /14,139\.99 S\.P/.test(document.body.innerText) && !/\$\s?100\.99/.test(document.body.innerText)), 'كبسة S.P ⇒ «14,139.99 S.P» (101×140 مجبور لأقرب 10 حسب المنتج · ناقص جزء من الليرة للعرض بس — seq 2130–2132)');
   const lm = await sp.evaluate(() => ({ g: window.gmtMoney ? window.gmtMoney(101) : '', l: (() => { try { GMTLists.open(); return document.getElementById('gls').innerText; } catch (e) { return 'ERR ' + e.message; } })() }));
   await sp.evaluate(() => { try { GMTLists.close(); } catch (_) {} });
   ok(String(lm.g).replace(/[\u2066\u2069]/g, '') === '14,140 S.P' && !/\$/.test(lm.l), '«قوائمي» والأستوديو والكوبونات بنفس العملة (gmtMoney 101 ⇒ 14,140 S.P): ' + JSON.stringify(lm.g));

@@ -1573,7 +1573,7 @@ async function _adminFullEdit(prod) {
     if (!D || !invId) { showToast('هذا المنتج غير مربوط بالجرد — يُفتح في أدمن المتجر', 'error'); return toAdmin(); }
     const H = { apikey: D.key, Authorization: 'Bearer ' + D.key };
     try {
-        if (!window.GMTProductEdit) await _loadScript('gmt-product-edit.js?v=20261203c2');
+        if (!window.GMTProductEdit) await _loadScript('gmt-product-edit.js?v=20261215b386');
         /* (المالك seq 580) «أحياناً يكتب تعذّر التعديل لما أفتح تعديل منتج» — طلبٌ واحد بلا إعادة على شبكة ضعيفة ⇒ يفشل.
            الآن: مهلة 12ث ومحاولتان إضافيتان، وقائمة المجموعات/الأصناف (للاقتراحات فقط) لا تُوقف فتح التعديل أبداً. */
         const _get = async (url, tries) => {
@@ -4456,7 +4456,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261103a"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b384"></script>
+<script src="gmt-pwa.js?v=20261215b389"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){

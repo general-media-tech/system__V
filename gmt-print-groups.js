@@ -35,7 +35,7 @@
       .then(function () { return script('gmt-ask.js?v=20261215b342', function () { return !!global.GMTAsk; }); })
       .then(function () { return script('lib/JsBarcode.all.min.js?v=20261003', function () { return !!global.JsBarcode; }); })
       .then(function () { return script('gmt-print.js?v=20261215b373', function () { return !!global.GMTPrint; }); })
-      .then(function () { return script('gmt-phomemo.js?v=20261215b384', function () { return !!global.GMTPhomemo; }); });
+      .then(function () { return script('gmt-phomemo.js?v=20261215b389', function () { return !!global.GMTPhomemo; }); });
   }
 
   /* ── حفظ القائمة الحاليّة باسم ── */

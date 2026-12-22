@@ -8,7 +8,7 @@ const num = s => parseInt(String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨
 async function mk(browser, reduced) {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, reducedMotion: reduced ? 'reduce' : 'no-preference' });
   await ctx.route(/^https:\/\/(?!127)/, r => r.fulfill({ status: 200, body: '', headers: { 'Content-Type': 'text/css' } }));
-  await ctx.addInitScript(`try{localStorage.setItem('gmt_whatsnew_seen','999');}catch(e){}
+  await ctx.addInitScript(`try{localStorage.setItem('gmt_whatsnew_seen','999999');}catch(e){}
     window.__hidden=0; document.addEventListener('gmt:intro-hidden',()=>{window.__hidden=performance.now();
       window.__atHide=[...document.querySelectorAll('[data-count]')].map(e=>e.textContent);});`);
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(String(e)));

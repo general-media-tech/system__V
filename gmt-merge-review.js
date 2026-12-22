@@ -287,6 +287,8 @@
     }
     const del = await rest('DELETE', 'products?id=eq.' + b.id, null, { Prefer: 'return=representation' });
     if (!Array.isArray(del) || !del.length) throw new Error('تعذّر حذف «' + b.name + '» بعد الدمج — أُضيفت أسماؤه للمنتج الأصلي');
+    /* (A1948) الملصق القديم بيضلّ يفتح المنتج الباقي */
+    if (global.GMTOldCodes) try { await global.GMTOldCodes.add(b.barcode, a.id, { from: b.id }); } catch (e) { if (typeof global.showToast === 'function') global.showToast('⚠️ اندمج المنتج بس باركوده القديم ' + (b.barcode || '') + ' ما انربط: ' + e.message, 'warning'); }
     return b;
   }
   async function doLink(r, c) {

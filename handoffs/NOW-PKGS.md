@@ -9,5 +9,5 @@
   - `scripts/release.py`: كلّ ملفّ js تغيّر بيرتفع رقم `?v=` تبعه لحاله (كان المتصفّح يضلّ لحدّ ١٠ دقايق على القديم) + فهرس البحث `gmt-btnindex.js` بيتجدّد مع النشر. `--self-test` ناجح؛ ما انجرّب بنشرة حقيقية لسّا.
   - `tests/harness/h.js`: نافذة «شو الجديد» مسكّرة بالاختبارات · `t_fx_cur` · `t_b0394_props` محدَّثين · `pos.html`: حارس كمّية سالبة.
 - **فحص الاختبارات الشامل:** وقف عند ~٢٠٠ من ٢٩٠ (الأقسام الفاضية).
-  - 🐞 **حقيقي ومفتوح (ADMIN محجوزة):** زرّ «🧾 جديدة» (`gmt-sale-feed` · `admin_pos.html` createHost) بيطلع لموظّف ممنوح تبويب واحد ⇒ لازم للأدمن بس (`t_grants_tabs`).
+  - ✅ زرّ «🧾 جديدة» انصلح وانتشر b389 (ADMIN-F08 · موافقة المالك).
   - لسّا ما انفرزوا: `t_quote` ⑤ · `t_packages` · `t_product_arabic_name` ③ · `t_noeffect` ② · `t_p0_comm_dedup` ④ (`gmt-staff.js` كتابة عمولة بلا مفتاح مصدر) · `t_rcpt_batch` · `t_swallow` · `t_inv_adv_stock`.
