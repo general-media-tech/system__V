@@ -5,8 +5,8 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✔ ' + m); } else { fail
 const BK = 'daraa';
 async function seed() {
   await H.seed();
-  await H.call('/rest/v1/invoices', [{ id: 9201, inv_number: 'T-1', branch_key: BK, branch_name: 'درعا', total: 130, paid_amount: 130, remaining_amount: 0, payment_status: 'paid', customer_name: 'زبون', sale_type: 'cash', created_at: '2026-12-14T10:00:00Z' }]);
-  await H.call('/rest/v1/invoice_commissions', [{ id: 8201, invoice_id: 9201, branch_key: BK, amount: 10, approved: true, approved_at: '2026-12-14T10:05:00Z', paid: false, created_at: '2026-12-14T10:00:00Z' }]);
+  await H.call('/rest/v1/invoices', [{ id: 9201, inv_number: 'T-1', branch_key: BK, branch_name: 'درعا', total: 130, paid_amount: 130, remaining_amount: 0, payment_status: 'paid', customer_name: 'زبون', sale_type: 'cash', created_at: D0('10:00:00') }]);
+  await H.call('/rest/v1/invoice_commissions', [{ id: 8201, invoice_id: 9201, branch_key: BK, amount: 10, approved: true, approved_at: D0('10:05:00'), paid: false, created_at: D0('10:00:00') }]);
 }
 async function openPage(q) {
   const r = await H.open('admin_pos.html' + (q || ''), { init: H.ADMIN_INIT + `;window.GMTSandbox={active:true};`, w: 390, h: 860, wait: 6000 });
@@ -27,6 +27,8 @@ async function settle(src) {
   await browser.close();
   return { msg, trs: (d.branch_transfers || []).filter(t => t.branch_key === BK), st: (d.gmt_settlements || []).filter(t => t.branch_key === BK), cm: (d.invoice_commissions || []).find(c => c.id === 8201) || {}, errs: errs.filter(e => !/404|400|Failed|favicon|ERR_/.test(e)) };
 }
+/* أوّل يوم بأسبوع التحاسب الحالي (الخميس) — كان تاريخ ثابت 14/12 فالاختبار «كبر» وطلع من الأسبوع */
+const D0 = t => { const d = new Date(); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() - 4 + 7) % 7)); return d.toISOString().slice(0, 11) + t + 'Z'; };
 (async () => {
   let R = await settle(null);
   ok(/اختار أوّل/.test(R.msg) && !R.st.length && !R.cm.paid, '① بلا اختيار المصدر ⇒ ولا كتابة وسؤال «من وين انقبضت»');

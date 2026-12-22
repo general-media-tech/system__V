@@ -146,7 +146,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await gmCatSave();
   }));
   await fireAndSee('رفع صورة (قائمة النقص)', 'invPhoto', () => ev(() => { invSnd('invPhoto'); }));   // الربط الفعلي مفحوص ساكناً أدناه
-  const src = await ev(() => document.documentElement.outerHTML.length > 0 && [...document.scripts].map(s => s.textContent).join('\n'));
+  const src = await ev(() => document.documentElement.outerHTML.length > 0 && [...document.scripts].map(s => s.textContent).join('\n')) + require('fs').readFileSync(require('path').join(__dirname, '../../inv-bulkimg.js'), 'utf8');   /* (SH-D13b) الرفع الجماعي بملفّه */
   ok(/invSnd\('invPhoto'\); showToast\('✅ رُفعت الصورة'/.test(src) && /if \(saved > 0\) invSnd\('invPhoto'\)/.test(src), 'نداءا صوت الصورة موصولان قبل toast في رفع الصورة الفردي والجماعي');
   const mm = await ev(() => { GMTSound.cue('click'); return 1; });
 
