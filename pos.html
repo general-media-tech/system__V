@@ -6028,7 +6028,7 @@ function bcPhomemo() {
   if (withBc.length < items.length) showToast('⚠️ ' + (items.length - withBc.length) + ' منتج بلا باركود تُخطّي', 'inf');
   const go = () => { closeBarcodeModal(); window.GMTPhomemo.open(withBc); };
   if (window.GMTPhomemo) return go();
-  const s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b337'; s.onload = go; s.onerror = () => showToast('تعذّر تحميل الطابعة', 'err'); document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b342'; s.onload = go; s.onerror = () => showToast('تعذّر تحميل الطابعة', 'err'); document.head.appendChild(s);
 }
 window.bcPhomemo = bcPhomemo;
 function bcSelSummary() {

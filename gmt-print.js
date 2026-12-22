@@ -24,7 +24,7 @@
   /* ══ ١) موديلات الطابعات ══ verified = ما تثبّت من الكود/البروتوكول المفتوح ولا نعرض غيره كحقيقة */
   var MODELS = {
     'phomemo-m110': { name: 'Phomemo M110 / M110 Pro', protocol: 'phomemo', conns: ['bluetooth'], dpi: 203, maxW: 50, printW: 48, autoCut: false, mediaDetect: false,
-      prefixes: ['M110', 'M1', 'Phomemo', 'Q'], paperTypes: ['die-cut', 'gap'],
+      prefixes: ['M110', 'M1', 'Phomemo', 'Q'], paperTypes: ['die-cut', 'gap', 'blackmark', 'continuous', 'thermal'],
       verified: { dpi: true, protocol: true, gapCmd: true, maxW: false, autoCut: false, mediaDetect: false },
       note: '٢٠٣ نقطة/إنش (٨ نقاط/مم) والبروتوكول مثبتان بالاختبار على البايتات. عرض الرول ٢٠–٥٠مم والطباعة الفعلية ٤٨مم (مواصفات المصنّع — لم تُختبر على الجهاز). القصّ الآلي واكتشاف الرول: غير مدعومين/غير مثبتين.' },
     'system': { name: 'طابعة النظام (ويندوز · أندرويد · A4)', protocol: 'system', conns: ['system'], dpi: null, maxW: null, autoCut: false, mediaDetect: false,
@@ -178,6 +178,8 @@
     if (!m) m = addMedia({ name: w + '×' + h + ' مم', type: type || 'die-cut', w: w, h: h });
     setDefaultMedia(m.id); return m;
   }
+  /* أمر نوع الورق لدرايفر Phomemo: بفواصل · متّصل · بعلامة سوداء */
+  function paperOf(type) { var t = MEDIA_TYPES[type] || {}; return t.continuous ? 'cont' : t.mark ? 'mark' : type === 'a4' ? 'none' : 'gap'; }
   function active() {
     load(); var p = getPrinter(C.def.printer) || printers()[0] || null, m = getMedia(C.def.media) || mediaList()[0] || null;
     return { printer: p, media: m, settings: p && m ? settingsFor(p.id, m.id) : Object.assign({}, PROF_DEF) };
@@ -370,7 +372,7 @@
     if (!v.ok) { log(Object.assign(base, { ok: false, reason: v.errors.join(' · '), result: 'مُنعت قبل الإرسال' })); return { ok: false, errors: v.errors, id: id }; }
     var p = v.printer, m = v.media, drv = driverOf(p), st = Object.assign(settingsFor(p.id, m.id), job.settings || {});
     base.count = job.count || Math.max(1, job.copies || st.copies || 1);
-    var paper = (MODELS[p.model].paperTypes.indexOf(m.type) < 0) ? 'none' : 'gap';
+    var paper = (MODELS[p.model].paperTypes.indexOf(m.type) < 0) ? 'none' : paperOf(m.type);
     busy[id] = 1;
     try {
       for (var c = 0; c < Math.max(1, job.copies || st.copies || 1); c++) await drv.print(cv, Object.assign({}, st, { paper: paper, model: p.model, language: p.language || MODELS[p.model].language || 'TSPL', widthMm: m.w, heightMm: m.h, gapMm: (MEDIA_TYPES[m.type] || {}).continuous ? 0 : m.gap, labelW: job.labelW, labelH: job.labelH }), onChunk);
@@ -431,7 +433,7 @@
     printers: printers, getPrinter: getPrinter, addPrinter: addPrinter, updatePrinter: updatePrinter, removePrinter: removePrinter, setDefaultPrinter: setDefaultPrinter,
     media: mediaList, getMedia: getMedia, addMedia: addMedia, updateMedia: updateMedia, copyMedia: copyMedia, removeMedia: removeMedia, setDefaultMedia: setDefaultMedia, printArea: printArea,
     ensureDefaults: ensureDefaults, mediaForSize: mediaForSize, settingsFor: settingsFor, setSettings: setSettings, active: active, platform: platform, connectionsFor: connectionsFor,
-    validate: validate, log: log, getLog: getLog, isJob: isJob, JOB_KIND: JOB_KIND, clearLog: clearLog, identify: identify, modelFromName: modelFromName,
+    paperOf: paperOf, validate: validate, log: log, getLog: getLog, isJob: isJob, JOB_KIND: JOB_KIND, clearLog: clearLog, identify: identify, modelFromName: modelFromName,
     testCanvas: testCanvas, runTest: runTest, printCanvas: printCanvas, continuousLength: continuousLength, stripCanvas: stripCanvas, stripsFor: stripsFor, drivers: drivers, newMedia: newMedia
   };
   try { pull(); } catch (_) {}
