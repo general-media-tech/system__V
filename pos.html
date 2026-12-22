@@ -7955,13 +7955,17 @@ function _prodRestore(a, tries) {
   const g = document.getElementById('prodsGrid'); if (!a || !g || !g._posIds) return;
   const el = g.children[g._posIds.indexOf(a.id)];
   if (!el) { if ((tries || 0) < 20) setTimeout(() => _prodRestore(a, (tries || 0) + 1), 100); return; }   /* لسّا ما انرسمت دفعتها */
-  /* البطاقات بتاخد ارتفاعها الحقيقي لمّا تقرب ⇐ منصحّح لحتى تثبت · أوّل لمسة من المستخدم بتوقّف */
-  let k = 0, still = 0, stop = false; const off = () => { stop = true; };
+  _scrollStable(el, a.top);
+}
+/* البطاقات بتاخد ارتفاعها الحقيقي لمّا تقرب ⇐ منصحّح لحتى تثبت · أوّل لمسة من المستخدم بتوقّف */
+let _scrollRun = 0;
+function _scrollStable(el, top) {
+  const run = ++_scrollRun; let k = 0, still = 0, stop = false; const off = () => { stop = true; };
   ['touchstart', 'wheel', 'mousedown'].forEach(e => window.addEventListener(e, off, { once: true, passive: true }));
   (function fix() {
-    if (stop || !el.isConnected) return;
-    const d = el.getBoundingClientRect().top - a.top;
-    if (Math.abs(d) > 1) { still = 0; window.scrollBy({ top: d, behavior: 'instant' }); } else still++;
+    if (stop || run !== _scrollRun || !el.isConnected) return;
+    const d = el.getBoundingClientRect().top - top, end = d > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+    if (Math.abs(d) > 1 && !end) { still = 0; window.scrollBy({ top: d, behavior: 'instant' }); } else still++;
     if (still < 5 && ++k < 60) requestAnimationFrame(fix);
   })();
 }
@@ -8436,7 +8440,8 @@ function _afterAddMaybeReturn() {
         document.querySelectorAll('.view').forEach(function (v) { v.classList.remove('active'); });
         vp.classList.add('active'); vc.classList.add('active'); sp.classList.add('on');
         try { renderCart(); } catch (_) {}
-        if (id === 'v-cart' && innerWidth <= 1024) vc.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        /* (B1860 «شاشة تعديل السعر ما لقيتها») النزول الناعم كان يوقف بنصّ المنتجات (ارتفاع البطاقات تقديري) ⇐ «تعديل الأسعار» ما بيبيّن السلّة */
+        if (id === 'v-cart' && innerWidth <= 1024) { var hd = document.querySelector('#main-app .header') || document.querySelector('.header'); _scrollStable(vc, Math.max(0, hd ? Math.min(hd.offsetHeight, 160) : 56)); }
         else if (id === 'v-products') { window.scrollTo(0, 0); if (!was) _prodRestore(_viewY['v-products']); }   /* (B1860) راجع من الدفع/المعاينة/السجلّ ⇐ لنفس المنتج */
         return;
       }
@@ -8447,6 +8452,7 @@ function _afterAddMaybeReturn() {
     try { goTo = window.goTo; } catch (_) {}
     /* (٦ ج) الإجمالي يظهر في زرّ «التالي» نفسه */
     var _paintCta = function () { try { var t = Object.values(cart).reduce(function (s, it) { return s + (Number(it.price) || 0) * (Number(it.qty) || 0); }, 0); var el = document.getElementById('ctaTotal'); if (el) el.textContent = t > 0 ? (invoiceCurrency === 'syp' ? '· ' + posSypTotal(Object.values(cart), t).toLocaleString('en-US') + ' S.P' : '· $' + t.toFixed(2)) : ''; } catch (_) {} };
+    window._posPaintCta = _paintCta;   /* تعديل السعر بالسلّة كمان بيحدّث رقم «التالي» (كان يضلّ 100 والسلّة 95) */
     var _fab = window.updateFab;
     if (typeof _fab === 'function') {
       window.updateFab = function () { var r = _fab.apply(this, arguments); if (sp.classList.contains('on')) { try { renderCart(); } catch (_) {} } _paintCta(); return r; };
@@ -8803,6 +8809,7 @@ function syncCartTotal() {
   const items = Object.values(cart);
   const sub = document.getElementById('cartSubTitle');
   if (sub) sub.textContent = `${items.length} منتجات · $${t.toFixed(2)}`;
+  try { if (window._posPaintCta) window._posPaintCta(); } catch (_) {}
 }
 
 function removeProd(id) {

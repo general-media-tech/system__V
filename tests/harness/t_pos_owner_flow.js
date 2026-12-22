@@ -143,8 +143,11 @@ const kill = async (pg, wait = 6500) => { await pg.evaluate(() => { window.dispa
   await ap.evaluate(id => { toggleProd(id); goTo('v-checkout'); }, P.id); await ap.type('#custName', 'زبون تعديل السعر', { delay: 5 });
   await ap.evaluate(() => goTo('v-print')); await ap.waitForTimeout(500);
   const eb = await ap.$('[data-price-edit-entry]'); ok(eb && await eb.isVisible(), 'زرّ «تعديل الأسعار» ظاهر بالمعاينة');
-  await shot(ap, '7_admin_print'); await eb.click(); await ap.waitForTimeout(500);
-  await ap.fill('#cart-pinput-' + P.id, '95'); await ap.waitForTimeout(400); await shot(ap, '8_admin_cart_price');
+  await shot(ap, '7_admin_print'); await eb.click(); await ap.waitForTimeout(900);
+  const ct = await ap.evaluate(i => { const e = document.getElementById('cart-pinput-' + i).getBoundingClientRect(); return [Math.round(document.getElementById('v-cart').getBoundingClientRect().top), Math.round(e.top), innerHeight]; }, P.id);
+  ok(ct[0] < 200 && ct[1] > 0 && ct[1] < ct[2] - 70, '«تعديل الأسعار» ⇐ السلّة وخانة السعر قدّامه فوراً (مو بنصّ المنتجات): ' + ct.join(' · '));
+  await ap.fill('#cart-pinput-' + P.id, '95'); await ap.waitForTimeout(400);
+  const cta = await ap.evaluate(() => document.getElementById('ctaTotal').textContent); ok(/95\.00/.test(cta), 'رقم زرّ «التالي» بيلحق السعر الجديد: ' + cta); await shot(ap, '8_admin_cart_price');
   await ap.evaluate(() => goTo('v-print')); await ap.waitForTimeout(400);
   const di = await ap.$('#haleb-manual-discount'); ok(di && await di.isVisible(), 'خانة «خصم على الفاتورة ككل» ظاهرة للأدمن');
   await di.scrollIntoViewIfNeeded(); await ap.fill('#haleb-manual-discount', '5'); await ap.waitForTimeout(400);
