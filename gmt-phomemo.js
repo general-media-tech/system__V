@@ -91,7 +91,7 @@
   /* (PRT-F29) الملصق إمّا العادي (render) أو قالب محفوظ (c.tpl = رقم القالب · c.tplV = نسخته ⇒ إعادة الطباعة بتطلع متل الأصل) */
   function tplLib() {
     if (global.GMTTpl) return Promise.resolve(global.GMTTpl);
-    return new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = (S.base || '') + 'gmt-print-tpl.js?v=20261215b381'; s.onload = function () { var T = global.GMTTpl, done = function () { ok(T); }; if (!T.pull) return done(); Promise.race([T.pull(), new Promise(function (r) { setTimeout(r, 2500); })]).then(done, done); }; s.onerror = function () { bad(new Error('تعذّر تحميل القوالب')); }; doc.head.appendChild(s); });
+    return new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = (S.base || '') + 'gmt-print-tpl.js?v=20261215b382'; s.onload = function () { var T = global.GMTTpl, done = function () { ok(T); }; if (!T.pull) return done(); Promise.race([T.pull(), new Promise(function (r) { setTimeout(r, 2500); })]).then(done, done); }; s.onerror = function () { bad(new Error('تعذّر تحميل القوالب')); }; doc.head.appendChild(s); });
   }
   function tplData(it) { return Object.assign({ name: it.name || '', barcode: it.barcode || '', carton: it.grp == null ? '' : String(it.grp), qty: 1 }, it.data || {}); }
   async function renderAny(it, c) {
