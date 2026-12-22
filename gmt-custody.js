@@ -271,7 +271,7 @@
   async function contractHTML(r) {
     g.GMTContracts = g.GMTContracts || { _l: [], register: function (t) { this._l.push(t); }, get types() { return this._l; } };
     var T = function () { return (g.GMTContracts.types || []).filter(function (t) { return t.id === 'custody'; })[0]; };
-    await lib('js/contracts/custody.js?v=20261215b360', function () { return !!T(); });
+    await lib('js/contracts/custody.js?v=20261215b361', function () { return !!T(); });
     var d = Object.assign(conData(r), { __no: conEv(r).no, __date: String(r.created_at || '').slice(0, 10), __barcode: await bar(r.no), __user: who() });
     return ['company', 'client'].map(function (c) { return T().render(d, c, { esc: esc }); }).join('');
   }
