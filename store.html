@@ -2780,6 +2780,7 @@ document.getElementById('main-content').classList.add('gmt-searching'); /* (STO-
     { const nz=t=>String(t||'').toLowerCase().replace(/[\s\-_–—.]+/g,''), qn=nz(q), ws=q.toLowerCase().split(/\s+/).filter(Boolean);
       const sc=p=>{ const nm=String(p.name||'').toLowerCase(), sh=String(p.short_name||'').toLowerCase(), al=String(p.alt_names||'').toLowerCase();
         let v=nz(nm).startsWith(qn)?120:nz(nm).includes(qn)?100:ws.every(w=>nm.includes(w))?70:nz(sh).includes(qn)?60:nz(al).includes(qn)?45:ws.every(w=>al.includes(w))?30:10;
+        const G=window.GMTSuggest; if(G&&G.rankScore) v=Math.max(G.rankScore(q,p),nz(sh).includes(qn)?60:0);   /* (CAT-F03) الترتيب المشترك: النوع بيغلب («ترايبود» ⇐ الترايبودات قبل حقيبة الترايبود) */
         if((+p.stock||0)>0||p.incoming) v+=3; return v; };
       const idx=new Map(matched.map((p,i)=>[p.id,i])); matched.sort((a,b)=>(sc(b)-sc(a))||(idx.get(a.id)-idx.get(b.id))); }
     const cats=[...new Set(all.flatMap(catIds).map(String))].map(id=>store.categories.find(c=>String(c.id)===id)).filter(Boolean);
