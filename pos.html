@@ -3834,7 +3834,7 @@ function _posLiveSync(o) {
   o = o || {};
   if (!_posSyncTimer) {
     _posSyncTimer = setInterval(() => _posLiveSync({}), 90000);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') _posLiveSync({ gap: 20000 }); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { _posLiveSync({ gap: 20000 }); posLoadHeld(); } });
     window.addEventListener('online', () => _posLiveSync({ gap: 0 }));
   }
   if (!navigator.onLine || _posSyncRun) return _posSyncRun;
@@ -3910,6 +3910,7 @@ async function _loadProductsFromServer(isFirst = false) {
     }
     allProducts = await _attachCachedImages(allFresh);
     _finalizeProductsUI();
+    posLoadHeld();
     hideLoad();
     if (isFirst) showToast('✅ اكتمل تحميل النظام — جاهز للعمل', 'ok');
     window.GMT_POS_SYNC = { at: Date.now(), ok: true };
@@ -5664,6 +5665,7 @@ window.posFillCustodySale = function () {
   let S = null; try { S = JSON.parse(localStorage.getItem('gmt_custody_sale') || 'null'); } catch (_) {}
   if (!S || !Array.isArray(S.items) || !S.items.length || Date.now() - (S.at || 0) > 864e5) { showToast('ما في بيع أمانة معلّق', 'inf'); return false; }
   if (branch && branch.key && S.branch && S.branch !== branch.key) { showToast('بيع الأمانة ' + S.no + ' تبع فرع تاني (' + S.branch + ')', 'err'); return false; }
+  S.items.forEach(x => { const h = _posHeld[String(x.pid)]; if (h) h.n = Math.max(0, h.n - (Number(x.qty) || 0)); });   /* عم تنباع هلّق ⇐ ما عادت عند ناس */
   let n = 0;
   S.items.forEach(x => { const p = (allProducts || []).find(q => String(q.id) === String(x.pid)); if (!p) return; const cur = cart[p.id]; cart[p.id] = cur ? Object.assign(cur, { qty: (cur.qty || 0) + x.qty }) : { prod: p, qty: x.qty, price: Number(p.price) || 0, _seq: ++_cartSeq }; n++; });
   try { const cn = document.getElementById('custName'), cp = document.getElementById('custPhone'); if (cn && !cn.value) cn.value = S.holder || ''; if (cp && !cp.value && S.phone) cp.value = S.phone; } catch (_) {}
@@ -8134,6 +8136,8 @@ function renderProds() {
       ? `<span class="prod-stock-badge empty" style="font-size:8px;padding:1px 4px;">معاينة</span>`
       : `<span class="prod-stock-badge ${qcls}">${qty}</span>`;
 
+    const held = posHeldOf(p.id);   /* (A1943) محسوبة بالفرع بس هي عند حدا */
+    const heldTag = held ? `<div data-pos-held="${escH(p.id)}" title="${escH(held.who.join(' · '))}" style="font-size:11px;font-weight:900;color:#0e7490;line-height:1.4;">🤝 ${held.n} عند ناس</div>` : '';
     // زر + للإضافة السريعة (فقط للمتوفرة)
     const decBtn = (!isExternal && inCart && !p._is_offer) ? `
       <button class="prod-quick-dec" onclick="event.stopPropagation();decProd('${p.id}')" aria-label="إنقاص قطعة"
@@ -8186,7 +8190,7 @@ function renderProds() {
       ${imgSrc(p)
         ? `<div class="prod-icon"><img src="${escH(imgSrc(p))}" alt="${escH(p.name)}" onerror="this.parentElement.outerHTML='<div class=prod-icon-ph><span class=ph-cam><small>مكان الصورة</small></span></div>'"></div>`
         : `<div class="prod-icon-ph"><span class="ph-cam"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><small>مكان الصورة</small></span></div>`}
-      <div class="prod-name">${escH(p.name)}</div>
+      <div class="prod-name">${escH(p.name)}</div>${heldTag}
       <div class="prod-price">
         ${retail > 0 ? posPriceTxt(retail, p.id) : '<span class="unit">بدون سعر</span>'}
       </div>
@@ -8467,7 +8471,31 @@ function computeOrderLinkedTotal() {
   return { rawTotal, orderDiscount, couponDiscount, manualDiscount, discount, finalTotal, couponCode, couponRejected, couponBase, couponNote };
 }
 
+/* (A1941/A1943 «بيعطينا إشعار إنه هي خارج المخزون معلّق أو مودع») القطع المودعة بتضلّ من عدد الفرع ⇐ نقطة البيع بتبيّنها وبتنبّه إذا البيع أكتر من الموجود فعلياً.
+   تنبيه بس — ما بيمنع البيع. */
+let _posHeld = {}, _posHeldWarned = {};
+function posHeldOf(id) { const h = _posHeld[String(id)]; return h && h.n > 0 ? h : null; }
+async function posLoadHeld() {
+  try {
+    if (!branch || !branch.key) return;
+    const r = await sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/gmt_custody?status=eq.open&branch_key=eq.' + encodeURIComponent(branch.key) + '&select=holder_name,items&limit=1000', { headers: sbHeaders() }, 8000);
+    if (!r.ok) return; const rows = await r.json(); if (!Array.isArray(rows)) return;
+    const m = {};
+    rows.forEach(c => (c.items || []).forEach(x => { const n = (Number(x.qty) || 0) - (Number(x.back) || 0) - (Number(x.sold) || 0); if (!x.held || n <= 0) return; const h = m[String(x.pid)] = m[String(x.pid)] || { n: 0, who: [] }; h.n += n; h.who.push(c.holder_name + ' × ' + n); }));
+    const same = JSON.stringify(m) === JSON.stringify(_posHeld); _posHeld = m; if (!same) renderProds();
+  } catch (_) {}
+}
+function posHeldCheck() {
+  Object.keys(cart || {}).forEach(id => {
+    const h = posHeldOf(id), c = cart[id]; if (!h || !c || !c.prod) { delete _posHeldWarned[id]; return; }
+    const here = Math.max(0, (Number(c.prod[branch.key]) || 0) - h.n), over = c.qty > here;
+    if (!over) { delete _posHeldWarned[id]; return; }
+    if (_posHeldWarned[id]) return; _posHeldWarned[id] = 1;
+    showToast('🤝 «' + c.prod.name + '»: الموجود فعلياً ' + here + '، و' + h.n + ' عند ' + h.who.join(' · '), 'err');
+  });
+}
 function updateFab() {
+  posHeldCheck();
   const count = Object.keys(cart).length;
   const fab   = document.getElementById('cartFab');
   const t     = cartTotal();

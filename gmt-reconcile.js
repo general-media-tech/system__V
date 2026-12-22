@@ -330,8 +330,8 @@ var _gmtM_SH_D04i_9 = GMTModal.open({ bare: true, id: 'gmt-rc-loss' });
        الاعتماد ⇐ فاتورةٌ واردة إلى الفرع (بانتظار «استلام» نقطة البيع) بكمّية كلّ سطرٍ مربوط — تُضاف فوق الموجود · لا تصفير */
     /* فاتورة تسوية واردة إلى الفرع (بانتظار «استلامها» في نقطة البيع · ومنها «🏷️ باركودات الفاتورة») — مشتركة بين «الإضافة» و«زيادة الجرد» */
     async function pendingSettle(rows, title, note) {
-      var nr = await sb('POST', '/rest/v1/rpc/next_stock_transfer_number', {});
-      var num = (nr && typeof nr.data === 'string') ? nr.data : 'TRF-' + Date.now();
+      if (!global.GMTStock || !GMTStock.newTransferNumber) return { error: 'وحدة المخزون لم تُحمَّل' };
+      var num = await GMTStock.newTransferNumber();
       var by = ctx.operator || 'الأدمن';
       var h = await sb('POST', '/rest/v1/branch_stock_transfers?select=*', { transfer_number: num, from_branch: 'rebuild', from_branch_name: 'تسوية من الجرد', to_branch: bk, to_branch_name: bn, status: 'pending', is_locked: true,
         title: title, created_by: by, note: note }, { Prefer: 'return=representation' });
