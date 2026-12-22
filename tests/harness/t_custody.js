@@ -72,7 +72,7 @@ const get = async (path) => H.call('/rest/v1/' + path, undefined, 'GET');
   ok(ent && await pg.evaluate(() => !!document.querySelector('[data-pos-custody]')), 'نقطة البيع: زرّ «📋 العهدات المفتوحة» بالقائمة بيفتح اللوحة');
   // بطاقة المنتج: «🤝 أمانة عند» للقطعة الباقية
   const sm = await pg.evaluate(async P => GMTCustody.summaryHTML(await GMTCustody.summary(P)), P[1]);
-  ok(/أمانة عند/.test(sm) && /أبو خالد 1/.test(sm), 'بطاقة المنتج: «🤝 أمانة عند: أبو خالد 1»');
+  ok(/عند ناس/.test(sm) && /أبو خالد 1/.test(sm), 'بطاقة المنتج: «🤝 عند ناس: أبو خالد 1»');
   await r.browser.close();
   console.log(fails ? 'FAIL ' + fails : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

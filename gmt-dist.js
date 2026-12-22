@@ -42,6 +42,7 @@
       '.gd-chip{border:1.5px solid #e2e8f0;background:#fff;border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;color:#334155;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.gd-chip.on{border-color:#0f766e;background:#f0fdfa;color:#0f766e}',
       '.gd-mv b{font-weight:800}',
+      '.gd-out{align-self:flex-start;font-size:11.5px;font-weight:800;color:#0e7490;background:#ecfeff;border:1px solid #a5f3fc;border-radius:99px;padding:3px 9px;cursor:pointer}',
       '.gd-sec{display:flex;flex-direction:column;gap:7px;min-width:0}',
       '.gd-sec+.gd-sec{border-top:1px dashed #e2e8f0;padding-top:10px}',
       '.gd-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px;font-size:13px;font-weight:900}',
@@ -126,6 +127,8 @@
       '<span class="gd-mini"><i style="width:' + share + '%;background:' + x.color + '"></i></span>' +
       (withVal ? '<span class="gd-val" title="للإدارة فقط">كلفة <b dir="ltr">' + usd(x.atCost) + '</b> · مبيع <b dir="ltr">' + usd(x.atSale) + '</b></span>' : '') +   /* (seq A1152) بالكلمات لا «/» */
       (o.moves && o.moves[x.key] ? moveLine(o.moves[x.key]) : '') +
+      /* (ACC-D06 · seq 2295 «يطلع لي بالمخزون بكلّ نقطة») كم قطعة من هالفرع عند ناس — الضغط (GMTCustody) بيفتح «مع مين» */
+      (o.outs && o.outs[x.key] ? '<span class="gd-out" role="button" tabindex="0" data-cust-who="" data-cust-br="' + esc(x.key) + '">🤝 عند ناس: <b>' + num(o.outs[x.key]) + '</b></span>' : '') +
       (x.invs && etaOf(x.invs) ? '<span class="gd-sub" data-eta>⏱️ أقرب وصول ' + esc(etaOf(x.invs)) + '</span>' : '') +
       (x.invs ? '<span class="gd-sub">' + (x.invs.length ? x.invs.map(function (v) { return esc(v.number) + ' (' + num(v.qty) + ')'; }).join(' · ') : 'لا فاتورة مفتوحة') + '</span>' : '') +
       '</' + (click ? 'button' : 'div') + '>';

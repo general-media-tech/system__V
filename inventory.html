@@ -2312,7 +2312,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-packages.js?v=20261220a1" defer></script>
   <script src="gmt-browser.js?v=20261128a3" defer></script>
   <script src="gmt-reconcile.js?v=20261212a97" defer></script>
-  <script src="gmt-balance.js?v=20261215b337" defer></script>
+  <script src="gmt-balance.js?v=20261215b357" defer></script>
   <script src="gmt-lens.js?v=20261212a91" defer></script>
   <script src="gmt-suggest.js?v=20261222b1"></script>
   <script src="gmt-buyfrom.js?v=20261212a94" defer></script><!-- (INV-F33 · A1735) من وين اشتريناه -->
@@ -2329,11 +2329,12 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-oplog.js?v=20261215b337" defer></script>
   <script src="gmt-stock.js?v=20261212a102" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b342" defer></script>
+  <script src="gmt-notify.js?v=20261215b357" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261209b105"></script>
   <script src="gmt-scan.js?v=20261215b355"></script>
-  <script src="gmt-dist.js?v=20261207a59"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
+  <script src="gmt-custody.js?v=20261215b357" defer></script><!-- (ACC-D06) «عند ناس» -->
+  <script src="gmt-dist.js?v=20261215b357"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
   <script src="gmt-longpress.js?v=20261004" defer></script>
 <script src="gmt-enrich.js?v=20261127b45"></script>
 <script src="gmt-specs.js?v=20261103a"></script>
@@ -2347,6 +2348,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-prodmoves.js?v=20261212a99"></script>
 <script src="gmt-photoboard.js?v=20261207a60"></script><!-- (INV-D05) لوحة التصوير -->
 <script src="gmt-trust.js?v=20261207a62"></script><!-- (INV-D06 ⑧②) ثقة الرقم + العدّ الدوّار -->
+<script src="gmt-spare-boxes.js?v=20261215b357" defer></script><!-- مخزون الكراتين الفارغة (أدمن) -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
      index.html**. أي: كلفةٌ بلا مقابل. (تأكّدتُ: لا نداءَ له في هذا الملفّ.) -->
@@ -2526,6 +2528,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
       </span>
     </div>
     <div id="branch-stats"></div>
+    <div id="inv-out" style="grid-column:1/-1;min-width:0"></div><!-- (ACC-D06 · seq 2295) 🤝 عند ناس: الكلّ · لكلّ فرع · مع مين -->
   </div>
 
   <!-- Filter Bar -->
@@ -2643,6 +2646,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
     </button>
 
     <button class="btn btn-ghost btn-sm" onclick="openMissingReport()" title="تقرير النقص: بلا صورة · بلا باركود · بلا سعر · بلا مجموعة">🔎 النقص</button>
+    <button class="btn btn-ghost btn-sm" data-boxes-btn style="display:none" onclick="GMTSpareBoxes.open()" title="الكراتين الفارغة الاحتياطية (أدمن) — مو بضاعة وما بتنحسب بالمخزون">📦 كراتين فارغة</button>
     <!-- (المالك seq 217 «هي الأداة ما في إلها زرّ داخل أزرار الجرد») متشابهات المتجر والجرد وفحص المنتجات — زرّان هنا وفي «المزيد» -->
     <button class="btn btn-ghost btn-sm" data-admin="متشابهات المتجر والجرد" onclick="invOpenCheck('similar')" title="تحليلٌ كامل: منتجات المتجر غير المربوطة ⇐ أقرب منتجات الجرد (النوع · الموديل · المجموعة · الصور) ثمّ اربطهما">🔗 متشابهات المتجر والجرد</button>
     <button class="btn btn-ghost btn-sm" data-admin="فحص المنتجات" onclick="invOpenCheck('one_img')" title="فحص المنتجات: صورة واحدة · بلا مجموعة/تصنيف/مواصفات/سعر/ربط">🧪 فحص المنتجات</button>
@@ -3146,6 +3150,9 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 
     <button class="more-action-btn" onclick="closeMoreSheet(); openMissingReport();">
       <div class="more-action-icon">🔎</div><span class="more-action-label">تقرير النقص</span>
+    </button>
+    <button class="more-action-btn" data-boxes-btn style="display:none" onclick="closeMoreSheet(); GMTSpareBoxes.open();">
+      <div class="more-action-icon">📦</div><span class="more-action-label">كراتين فارغة</span>
     </button>
     <button class="more-action-btn" data-admin="متشابهات المتجر والجرد" onclick="closeMoreSheet(); invOpenCheck('similar');">
       <div class="more-action-icon">🔗</div><span class="more-action-label">متشابهات المتجر والجرد</span>
@@ -6337,7 +6344,7 @@ function renderTableBody() {
     const totalCls = total === 0 ? 'zero' : '';
     const _lowStock = total <= (Number(p.min_stock) || 5);   // تنبيه المخزون المنخفض (حد لكل منتج، افتراضي 5)
     html += `<td class="total-cell">
-      <span class="total-badge ${totalCls}">${total}</span>${_lowStock ? ` <span title="مخزون منخفض — حد التنبيه ${(Number(p.min_stock)||5)}" style="color:#b45309;display:inline-flex;vertical-align:-2px;">${(window.GMTIcon?GMTIcon.svg('alert',13):'')}</span>` : ''}
+      <span class="total-badge ${totalCls}">${total}</span>${_lowStock ? ` <span title="مخزون منخفض — حد التنبيه ${(Number(p.min_stock)||5)}" style="color:#b45309;display:inline-flex;vertical-align:-2px;">${(window.GMTIcon?GMTIcon.svg('alert',13):'')}</span>` : ''}${invOutBadge(p.id) ? '<div style="margin-top:3px">' + invOutBadge(p.id) + '</div>' : ''}
     </td>`;
 
     // أعمدة ما بعد الإجمالي (فروع + سعر + باركود) — مع دمج "في الطريق" و"هاني"
@@ -6520,7 +6527,7 @@ function renderCards() {
         <div class="card-footer">
           <div>
             <div class="card-total-label">الإجمالي</div>
-            <div class="card-total">${total}</div>
+            <div class="card-total">${total}</div>${invOutBadge(p.id)}
           </div>
           <!-- (ش) البند ٧٣: «صفّ المنتج: صورة كبيرة + اسم + عدد + سعر» — السعر صار في البطاقة -->
           <div style="text-align:center;">
@@ -6575,7 +6582,7 @@ function renderList() {
     return `<div class="sl-row" data-id="${p.id}" data-longpress="openDetailModal('${p.id}')" onclick="openDetailModal('${p.id}')" title="اضغط أو اضغط طويلاً: التفاصيل">
       <div class="sl-img">${img}</div>
       <div class="sl-mid"><div class="sl-name">${escHtml(p.name)}</div>${sub ? `<div class="sl-sub" dir="auto">${sub}</div>` : ''}
-        <div class="sl-price" dir="ltr">${invPriceTxt(p)}${extra}</div></div>
+        <div class="sl-price" dir="ltr">${invPriceTxt(p)}${extra}</div>${invOutBadge(p.id, bkey)}</div>
       <div class="sl-qty ${cls}"><b>${n}</b><span>${escHtml(lbl)}</span></div>
     </div>`;
   }).join('');
@@ -6679,11 +6686,21 @@ setInterval(() => invDistLive(false), 45000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) invDistLive(false); });
 window.addEventListener('focus', () => invDistLive(false));
 window.invDistLive = invDistLive;
+/* (ACC-D06 · المالك seq 2293/2295) «🤝 عند ناس»: كلّ شي برّا — المجموع ولكلّ نقطة ولكلّ منتج، والضغط بيقول مع مين. الحساب كلّه بـgmt-custody.js */
+function invOutMount() {
+  const el = document.getElementById('inv-out'); if (!el || !window.GMTCustody || !allProducts.length) return;
+  if (el._on) { GMTCustody.paintOut(); return; }
+  el._on = true;
+  GMTCustody.mountOut({ el, products: () => allProducts, brName: k => (columns.find(c => c.key === k) || {}).displayName || k, onData: () => { renderAll(); if (/[?&]out=1/.test(location.search) && !el._auto) { el._auto = true; GMTCustody.openWho({}); } }, onChange: () => loadProducts() });
+}
+const invOutBadge = (id, br) => window.GMTCustody ? GMTCustody.badge(id, br) : '';
+document.addEventListener('DOMContentLoaded', () => { try { invOutMount(); } catch (_) {} });
 function updateStats() {
   invAnimNum(document.getElementById('stat-total-products'), allProducts.length);
   const totalQty = allProducts.reduce((s, p) => s + getTotal(p), 0);
   invAnimNum(document.getElementById('stat-total-qty'), totalQty);
 
+  invOutMount();
   /* (TASK-A0593 · المالك seq A1144) «هي مو مفهومة ومو واضحة»: صار المكوّن المشترك GMTDist — الموجود بالمخزن منفصلٌ عن «في الطريق»،
      لونٌ ثابتٌ لكلّ موقع، الفروع الفارغة مطويّة، وبطاقة الفرع هي الفلتر نفسه (فلا صفّ مكرَّر). الكلفة الواصلة وسعر البيع للإدارة فقط. */
   const bsDiv = document.getElementById('branch-stats');
@@ -6699,6 +6716,7 @@ function updateStats() {
       transitInvoices: window._invTransitInv || undefined,
       /* (INV-D02 · A1384) حركة كلّ فرع آخر ٧ أيام · أقسام الفرع المختار (الضغط = فلتر القسم الموجود) · Excel بالمعروض */
       moves: window._invMoves7 || undefined,
+      outs: window.GMTCustody ? GMTCustody.outByBranch() : undefined,
       catOf: p => ((window.GMTCat && GMTCat.parts) ? (GMTCat.parts(p.category || '')[0] || '') : String(p.category || '').split('/')[0].trim()),
       section: currentCategory ? ((window.GMTCat && GMTCat.parts) ? (GMTCat.parts(currentCategory)[0] || '') : currentCategory) : '',
       onSection: c => { if (!c) return; setCategory(c); },
@@ -7677,6 +7695,7 @@ function openDetailModal(id) {
     </div>
   </div>`;
 
+  if (window.GMTCustody) html += GMTCustody.prodHTML(p.id);   /* (ACC-D06) مع مين من هالمنتج */
   // Prices section — 4 fields including net_cost
   /* ══ (2026-10-04) طلبُك ══
      «في أشياء من التفاصيل مثل سعر الشراء هي بتكون **مشفّرة** في نسخة
@@ -16911,13 +16930,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b355"></script>
+<script src="gmt-pwa.js?v=20261215b357"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b355"></script>
+<script src="gmt-whatsnew.js?v=20261215b357"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
 <script src="gmt-merge-review.js?v=20261207a75" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
