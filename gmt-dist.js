@@ -128,7 +128,7 @@
       (withVal ? '<span class="gd-val" title="للإدارة فقط">كلفة <b dir="ltr">' + usd(x.atCost) + '</b> · مبيع <b dir="ltr">' + usd(x.atSale) + '</b></span>' : '') +   /* (seq A1152) بالكلمات لا «/» */
       (o.moves && o.moves[x.key] ? moveLine(o.moves[x.key]) : '') +
       /* (ACC-D06 · seq 2295 «يطلع لي بالمخزون بكلّ نقطة») كم قطعة من هالفرع عند ناس — الضغط (GMTCustody) بيفتح «مع مين» */
-      (o.outs && o.outs[x.key] ? '<span class="gd-out" role="button" tabindex="0" data-cust-who="" data-cust-br="' + esc(x.key) + '">🤝 عند ناس: <b>' + num(o.outs[x.key]) + '</b></span>' : '') +
+      (o.outs && o.outs[x.key] ? '<span class="gd-out" role="button" tabindex="0" data-cust-who="" data-cust-br="' + esc(x.key) + '">' + ((o.held || {})[x.key] ? '🧊 مجمّد عند ناس: <b>' + num(o.held[x.key]) + '</b> · موجود فعلياً: <b data-gd-here>' + num(Math.max(0, x.n - o.held[x.key])) + '</b>' + (o.outs[x.key] > o.held[x.key] ? ' · طالع من العدد: <b>' + num(o.outs[x.key] - o.held[x.key]) + '</b>' : '') : '🤝 عند ناس: <b>' + num(o.outs[x.key]) + '</b>') + '</span>' : '') +
       (x.invs && etaOf(x.invs) ? '<span class="gd-sub" data-eta>⏱️ أقرب وصول ' + esc(etaOf(x.invs)) + '</span>' : '') +
       (x.invs ? '<span class="gd-sub">' + (x.invs.length ? x.invs.map(function (v) { return esc(v.number) + ' (' + num(v.qty) + ')'; }).join(' · ') : 'لا فاتورة مفتوحة') + '</span>' : '') +
       '</' + (click ? 'button' : 'div') + '>';

@@ -355,6 +355,7 @@
     return O;
   }
   /* عدد يلي برّا لكلّ فرع: { haleb: 3 } — لبطاقات الفروع (GMTDist) */
+  function heldByBranch() { var O = ROWS ? compute() : null, m = {}; if (O) Object.keys(O.branches).forEach(function (k) { if (O.branches[k].held) m[k] = O.branches[k].held; }); return m; }
   function outByBranch() { var O = ROWS ? compute() : null, m = {}; if (O) Object.keys(O.branches).forEach(function (k) { m[k] = O.branches[k].qty; }); return m; }
   /* شارة سطر المنتج: 🤝 3 — الضغط بيفتح «مع مين» لهالمنتج */
   function badge(pid, branch) {
@@ -452,5 +453,5 @@
     return W;
   }
 
-  g.GMTCustody = { openDoc: openDoc, isNo: isNo, hasCon: hasCon, _docHTML: docHTML, _contractHTML: contractHTML, paintOut: paintOut, outByBranch: outByBranch, badge: badge, prodHTML: prodHTML, openWho: openWho, outOf: outOf, mountOut: mountOut, handOut: handOut, heldQty: heldQty, lateCount: lateCount, kindOf: kindOf, dueOf: dueOf, givenOf: givenOf, isLate: isLate, KIND: KIND, create: create, giveBack: giveBack, sold: sold, list: list, summary: summary, summaryHTML: summaryHTML, fromBasket: fromBasket, openPanel: openPanel, _left: left };
+  g.GMTCustody = { openDoc: openDoc, isNo: isNo, hasCon: hasCon, _docHTML: docHTML, _contractHTML: contractHTML, paintOut: paintOut, outByBranch: outByBranch, heldByBranch: heldByBranch, badge: badge, prodHTML: prodHTML, openWho: openWho, outOf: outOf, mountOut: mountOut, handOut: handOut, heldQty: heldQty, lateCount: lateCount, kindOf: kindOf, dueOf: dueOf, givenOf: givenOf, isLate: isLate, KIND: KIND, create: create, giveBack: giveBack, sold: sold, list: list, summary: summary, summaryHTML: summaryHTML, fromBasket: fromBasket, openPanel: openPanel, _left: left };
 })(window);

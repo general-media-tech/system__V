@@ -6717,6 +6717,7 @@ function updateStats() {
       /* (INV-D02 · A1384) حركة كلّ فرع آخر ٧ أيام · أقسام الفرع المختار (الضغط = فلتر القسم الموجود) · Excel بالمعروض */
       moves: window._invMoves7 || undefined,
       outs: window.GMTCustody ? GMTCustody.outByBranch() : undefined,
+      held: window.GMTCustody && GMTCustody.heldByBranch ? GMTCustody.heldByBranch() : undefined,   /* (seq 2327) المودعات مجمّدة: من العدد بس مو موجودة فعلياً */
       catOf: p => ((window.GMTCat && GMTCat.parts) ? (GMTCat.parts(p.category || '')[0] || '') : String(p.category || '').split('/')[0].trim()),
       section: currentCategory ? ((window.GMTCat && GMTCat.parts) ? (GMTCat.parts(currentCategory)[0] || '') : currentCategory) : '',
       onSection: c => { if (!c) return; setCategory(c); },

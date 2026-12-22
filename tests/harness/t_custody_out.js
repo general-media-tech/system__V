@@ -30,6 +30,9 @@ const shot = async (pg, n) => { if (SHOT) await pg.screenshot({ path: path.join(
   ok(w2.bn === 0 && w2.back === 'closed' && Number(pr.haleb) === 6, '«طالعة من قبل» بتنسجّل، ورجوعها ما بيزيد المخزون (' + pr.haleb + ')');
   ok(w2.O.addQty === 1 && w2.O.heldQty === 2 && w2.O.addValue === 10, 'الحسابات: اللي من عدد الفرع ما بينحسب مرّتين ' + JSON.stringify(w2.O));
   ok(await pg.innerText('[data-out-qty]') === '2', 'رقم «عند ناس» صار 2 بلا تحديث الصفحة');
+  await pg.waitForSelector('#branch-stats .gd-card[data-key="haleb"] .gd-out', { timeout: 6000 }).catch(() => {});
+  const gd = await pg.evaluate(() => { const c = document.querySelector('#branch-stats .gd-card[data-key="haleb"]'); return { t: c ? c.querySelector('.gd-out').innerText : '', n: c ? parseInt(c.querySelector('.gd-qty').textContent.replace(/,/g, '')) : 0, h: c ? parseInt((c.querySelector('[data-gd-here]') || {}).textContent) : -1 }; });
+  ok(/مجمّد عند ناس: 2/.test(gd.t) && gd.h === gd.n - 2, 'بطاقة الفرع: «مجمّد عند ناس 2 · موجود فعلياً» = العدد − 2 (' + JSON.stringify(gd) + ')');
   // ── ناس أكتر · فرعين · اسم مكتوب بطريقتين · متأخّر · راجع جزء
   const mk = (h, br, items, extra, act) => ({ kind: 'consign', holder_name: h, branch_key: br, status: 'open', items, created_at: '2026-12-01T10:00:00Z', log: [Object.assign({ act: 'open', at: '2026-12-01T10:00:00Z' }, extra || {})] });
   const it = (i, q, b) => ({ pid: P[i], barcode: prods[i].barcode, name: prods[i].name, qty: q, back: b || 0, sold: 0 });
@@ -41,7 +44,7 @@ const shot = async (pg, n) => { if (SHOT) await pg.screenshot({ path: path.join(
     ({ pg, browser, errs } = await H.open('inventory.html', { w, h, wait: 6000, mobile: w < 700 })); await pg.waitForSelector('[data-out-br]', { timeout: 15000 }); await sleep(600);
     const g = await pg.evaluate(() => ({ q: document.querySelector('[data-out-qty]').textContent, v: document.querySelector('[data-out-value]').textContent, br: [...document.querySelectorAll('[data-out-br]')].map(b => b.innerText), late: (document.querySelector('[data-out-late]') || {}).innerText || '', dist: [...document.querySelectorAll('#branch-stats .gd-out')].map(b => b.closest('.gd-card').dataset.key + ':' + b.querySelector('b').textContent).sort().join(), ov: document.documentElement.scrollWidth - innerWidth }));
     ok(g.q === '5' && g.v === '300.00$', w + ': المجموع 5 قطع بـ300$ (الراجع والمسكّر مو محسوبين) — ' + g.q + ' / ' + g.v);
-    ok(g.br.join('|') === 'من حلب: 3|من درعا: 2' && g.dist === 'daraa:2,haleb:3', w + ': لكلّ نقطة — ' + g.br.join(' · ') + ' وبطاقات الفروع ' + g.dist);
+    ok(g.br.join('|') === 'من حلب: 3|من درعا: 2' && g.dist === 'daraa:2,haleb:2' /* حلب: 2 مجمّد + 1 طالع من العدد */, w + ': لكلّ نقطة — ' + g.br.join(' · ') + ' وبطاقات الفروع ' + g.dist);
     ok(/1/.test(g.late), w + ': المتأخّر ظاهر'); ok(g.ov <= 0, w + ': بلا تمرير أفقي (' + g.ov + ')');
     await shot(pg, 'card' + w);
     await pg.click('[data-cust-who][data-cust-br=""]:not([data-cust-prod])'); await pg.waitForSelector('[data-out-person]'); await sleep(300); await shot(pg, 'who' + w);
