@@ -368,6 +368,25 @@
       tone: 'warn'
     },
     {
+      /* (ACC-D06 · A1179) معدّات عند حدا فات موعد رجوعها — الحساب بـgmt-custody.js (بينحمّل بس إذا في شي برّا) */
+      id: 'custody_late',
+      admin: true,
+      title: 'معدّات عند ناس فات موعد رجوعها',
+      why: 'أعطيناها لحدا (إعارة/أمانة/صيانة) وحدّدت موعد رجوع وفات — اتّصل فيه أو سجّل رجوعها.',
+      go: { label: 'عند ناس', href: 'inventory.html?out=1' },
+      run: async function () {
+        var d = db(); if (!d) return { err: 'لا مفاتيح قاعدة في هذه الصفحة' };
+        try {
+          var r = await fetch(d.url + '/rest/v1/gmt_custody?select=id&status=eq.open&limit=1', { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } });
+          if (!r.ok) return { err: 'HTTP ' + r.status };
+          if (!(await r.json()).length) return { n: 0 };
+          if (!global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b357'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل «عند ناس»')); }; document.head.appendChild(s); });
+          return { n: await global.GMTCustody.lateCount() };
+        } catch (e) { return { err: (e && e.message) || 'تعذّر الاتصال' }; }
+      },
+      tone: 'warn'
+    },
+    {
       id: 'quotes_followup',
       admin: true,
       title: 'عروض سعر بانتظار متابعتك',

@@ -510,6 +510,9 @@ class H(BaseHTTPRequestHandler):
                 self.rfile.read(int(self.headers.get('Content-Length') or 0))
                 return self.reply(400, {'code': 'PGRST102', 'details': None, 'hint': None, 'message': 'Content-Type not acceptable: ' + (ct or '(none)')})
         path, q, body = self.parse()
+        # (seq 2294) كـPostgREST الحيّ: دفعة صفوف مفاتيحها مختلفة بلا ?columns= ⇒ 400 (من الصفحات فقط؛ بذر الاختبارات بلا apikey حرّ)
+        if method == 'POST' and path.startswith('/rest/v1/') and self.headers.get('apikey') and 'columns=' not in self.path and isinstance(body, list) and body and all(isinstance(r, dict) for r in body) and any(set(r) != set(body[0]) for r in body):
+            return self.reply(400, {'code': 'PGRST102', 'details': None, 'hint': None, 'message': 'All object keys must match'})
         if path == '/__reset': DB.clear(); OPTS.pop('max_rows', None); return self.reply(200, {})
         if path == '/__opts': OPTS.update(body or {}); return self.reply(200, OPTS)
         if path == '/__dump': return self.reply(200, DB)
