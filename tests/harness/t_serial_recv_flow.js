@@ -22,7 +22,7 @@ const live = a => a.filter(x => x.status !== 'void');
     { id: 972, inv_number: 'PO-RF-2', inv_type: 'instant', status: 'transit', supplier: 'م', inv_date: '2026-12-03', dest_branch: 'daraa', total_amount: 90, cash_payment: 0, items_snapshot: [{ id: A.id, name: A.name, barcode: 'RF-A', qty: 1, unit_price: 90, orig_unit_price: 90, serials: [S('RFI0001I')] }] }]);
   const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT + ";try{localStorage.setItem('gmt_blind_recv','0')}catch(e){}", w: 1366, h: 900, mobile: false, wait: 7000 });
   try {
-    await pg.evaluate(() => { window.__al = []; window.alert = m => window.__al.push(String(m)); window.__asks = []; GMTAsk.alert = async m => { window.__asks.push(m); }; GMTAsk.confirm = async () => true; window.__pick = null; GMTAsk.choose = async (m, o) => { window.__asks.push(m); return window.__pick; }; GMTAsk.form = async () => ({ fee: 0 }); });
+    await pg.evaluate(() => { window.__al = []; window.alert = m => window.__al.push(String(m)); window.__asks = []; GMTAsk.alert = async m => { window.__asks.push(m); }; GMTAsk.confirm = async m => { window.__asks.push(m); return true; }; window.__pick = null; GMTAsk.choose = async (m, o) => { window.__asks.push(m); return window.__pick; }; GMTAsk.form = async () => ({ fee: 0 }); });
     // ── العرض (F39c)
     await pg.evaluate(() => openInvFromList('971')); await sleep(900);
     let v = await pg.evaluate(() => ({ lines: [...document.querySelectorAll('#invPage [data-ser-line]')].map(l => l.querySelectorAll('[data-ser-code]').length), btns: [...document.querySelectorAll('[data-ser-open]')].map(b => b.textContent.trim()), name: document.querySelector('#inv-items-tbl .inv-name').textContent.trim(), t: document.querySelector('#invPage [data-ser-line="0"]').innerText }));
@@ -36,9 +36,9 @@ const live = a => a.filter(x => x.status !== 'void');
     v = await pg.evaluate(() => ({ n: document.querySelectorAll('[data-pi-serials] a').length, vis: document.querySelector('[data-pi-serials]').getBoundingClientRect().height > 0, href: decodeURIComponent(document.querySelector('[data-pi-serials] a').getAttribute('href')) }));
     ok(v.n === 3 && v.vis && v.href === 'سجل_الأجهزة.html?q=RFA0001A', 'نافذة «ℹ️ تفاصيل»: ٣ أرقام مفتوحة وكلّ رقم رابط لبطاقته');
     await pg.screenshot({ path: OUT + '/ser_poitem_1366.png' });
-    await pg.evaluate(() => { document.querySelector('#gmt-poitem [data-pi-x]').click(); doPrint(); }); await sleep(1500);
+    await pg.evaluate(() => { document.querySelector('#gmt-poitem [data-pi-x]').click(); doPrint(); }); await sleep(1500); await pg.emulateMedia({ media: 'print' });
     v = await pg.evaluate(() => { const d = document.getElementById('inv-print-iframe').contentDocument; return { n: d.querySelectorAll('[data-ser-code]').length, vis: [...d.querySelectorAll('[data-ser-code]')].every(e => e.getBoundingClientRect().height > 0), btn: [...d.querySelectorAll('[data-ser-open]')].filter(b => b.getBoundingClientRect().height > 0).length }; });
-    ok(v.n === 4 && v.vis && v.btn === 0, 'الطباعة: الأرقام الأربعة ظاهرة والأزرار مخفية ' + JSON.stringify(v));
+    ok(v.n === 4 && v.vis && v.btn === 0, 'الطباعة: الأرقام الأربعة ظاهرة والأزرار مخفية ' + JSON.stringify(v)); await pg.emulateMedia({ media: 'screen' });
     // ── استلام جزئي: ٢ من ٣ كاميرات + الدرون لدرعا
     const arrive = async () => { await pg.evaluate(() => markArrived('971')); await pg.waitForSelector('#gmt-arrival-ov #arr-go', { timeout: 15000 }); };
     await arrive();
@@ -70,7 +70,7 @@ const live = a => a.filter(x => x.status !== 'void');
     // ── بعد الوصول: شيل رقم وحطّ غيره
     const edit = async (id, idx, del, add) => { await pg.evaluate(i => openInvFromList(i), id); await sleep(700); await pg.evaluate(i => openSerials(i), idx); await sleep(300);
       return pg.evaluate(async ({ del, add }) => { const w = document.getElementById('gmt-serial-entry'), out = []; for (const d of del) { const r = [...w.querySelectorAll('[data-se-del]')].find(b => b.parentElement.innerText.includes(d)); r.click(); } for (const a of add) { const i = w.querySelector('[data-se-in]'); i.value = a; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await new Promise(r => setTimeout(r, 450)); out.push(w.querySelector('[data-se-msg]').textContent); } w.querySelector('[data-se-ok]').click(); await new Promise(r => setTimeout(r, 2500)); return out; }, { del, add }); };
-    await edit('971', 0, ['RFA0003A'], ['RFA0009A']); L = await ser();
+    { const mm = await edit('971', 0, ['RFA0003A'], ['RFA0009A']); if (process.env.DBG) console.log(mm, await pg.evaluate(() => (document.querySelector('#gmt-serial-entry [data-se-msg]') || {}).textContent)); } L = await ser();
     ok((L.find(x => x.code === 'RFA0003A') || {}).status === 'void' && by('RFA0009A').status === 'in_stock' && by('RFA0009A').branch_key === 'haleb' && Math.abs(by('RFA0009A').purchase_cost - 110) < 0.001, 'تعديل بعد الوصول: القديم «ملغى» (بلا حذف) والجديد تسجّل فوراً بكلفته وفرعه');
     ok(await pg.evaluate(() => /RFA0009A/.test(document.querySelector('#invPage [data-ser-line="0"]').innerText)), 'سطر الفاتورة تحدّث بالرقم الجديد');
     // ── رقم مكرّر / لمنتج ثاني / أثر رجعي

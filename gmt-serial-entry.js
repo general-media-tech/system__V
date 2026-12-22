@@ -36,6 +36,10 @@
         var mk = r.makers[0].code; msg('ℹ️ ' + mk + ' باركود الشركة (واحد لكلّ العلب) — امسح رقم القطعة نفسه: S/N أو IMEI', '#b45309');
         if (o.onMaker) { try { await o.onMaker(mk, msg); } catch (_) {} } return;
       }
+      if (!c.length && !r.candidates.length && (r.model || []).length && g.GMTAsk) {   /* شكله رمز موديل (NE2003) — بس في أرقام قطع قصيرة بتشبهه ⇒ منسأل بدل ما نرفض */
+        if (await g.GMTAsk.confirm('«' + r.model[0] + '» شكله رمز موديل مو رقم قطعة.\nمتأكّد إنّه الرقم المكتوب على القطعة نفسها؟', { title: '🔢 تأكيد الرقم', okText: 'إي، رقم القطعة' })) c = [{ code: S.norm(r.model[0]), kind: 'serial', sure: true }];
+        else { msg('أُلغي', '#64748b'); return; }
+      }
       if (!c.length) { msg('⛔ ' + (r.candidates.length ? 'القراءة لا تحوي ' + (need === 'imei' ? 'IMEI صالحاً' : 'رقماً تسلسلياً') : 'ما لقيت رقم بالقراءة')); return; }
       if (!(c.length === 1 && c[0].sure)) {
         if (!g.GMTAsk) { msg('⛔ رقم غير واضح — ما انحفظ'); return; }
