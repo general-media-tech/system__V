@@ -4257,6 +4257,10 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
   const REQ_TIMEOUT = 20000;
   /* (seq B1043 «أكثر ١٥ خطأ» — صور الجرد 404/مهلة) الصور والملفّات الثابتة كبيرة على إنترنتٍ بطيء: ٢٠ث كانت تقطعها في منتصف التنزيل ⇒ ٦٠ث لها */
   const isAsset = u => /\.(jpe?g|png|webp|gif|svg|mp3|mp4|webm|pdf)(\?|$)/i.test(u) || /\/storage\/v1\/object\//.test(u);
+  /* الصفحة كانت نايمة (تبويب بالخلفية/شاشة مطفية) من وقت ما انبعت الطلب: يا انخفت بعده، يا مضى أكتر بكتير من أطول مهلة (المؤقّتات بتوقف) */
+  let _lastHidden = 0;
+  try { document.addEventListener('visibilitychange', () => { if (document.hidden) _lastHidden = Date.now(); }, true); document.addEventListener('freeze', () => { _lastHidden = Date.now(); }, true); } catch (_) {}
+  const slept = t0 => Date.now() - t0 > 90000 || (_lastHidden >= t0 && Date.now() - t0 > REQ_TIMEOUT + 5000);
   function withTimeout(init, url) {
     if (init && init.signal) return { init, done: () => {} };
     let ctrl;
@@ -4317,7 +4321,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
       const res = await REAL_FETCH(input, T.init);
       T.done();
       const took = Date.now() - started;
-      if (took > 8000) add('warn', 'بطء', `الطلب استغرق ${(took / 1000).toFixed(1)} ثانية`, method + ' ' + redact(url));
+      if (took > 8000 && !slept(started)) add('warn', 'بطء', `الطلب استغرق ${(took / 1000).toFixed(1)} ثانية`, method + ' ' + redact(url));
 
       /* (TASK-0331 · المالك seq 536 «الفحوصات») طلب الفحص الذاتي المقصود (فرع «__probe__») يُرفض عمداً ليُثبت أنّ الدالّة موجودة —
          كان يُسجَّل خطأً حقيقياً «مفتاح فرع غير صالح: __probe__» في سجلّ الأخطاء كلّ يوم. */
@@ -4376,7 +4380,10 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
           else add('warn', 'شبكة', 'تعذّر ' + L.length + ' طلب قراءة دفعة وحدة (ضعف أو انقطاع إنترنت)', _why + ' · ' + L.slice(0, 3).join(' · ')); }, 4000);
         throw err;
       }
-      add('crit', 'شبكة', method + ' ' + redact(url), _why);
+      /* (seq 2281 «خطأ حرج: الأوردرات POST gmt_audit») الجوال نيّم الصفحة ٤٣ دقيقة وبعدها صحي المؤقّت وقطع الطلب ⇒ مو عطل سيرفر.
+         بيضلّ بالسجلّ كتحذير (الكتابة ممكن ما وصلت) بس بلا إنذار «حرج» عالهاتف */
+      if (aborted && slept(started)) add('warn', 'شبكة', method + ' ' + redact(url), 'الجوال وقّف الصفحة بالخلفية والطلب ما خلص — تأكّد إنّ آخر عملية انحفظت.');
+      else add('crit', 'شبكة', method + ' ' + redact(url), _why);
       throw err;
     }
   };

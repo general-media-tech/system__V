@@ -3,7 +3,7 @@ const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { con
 (async () => {
   const { chromium } = require('playwright'); const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 412, height: 880 } }); const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.goto(H.BASE + 'robots.txt').catch(() => {}); await pg.setContent('<html><body></body></html>');
-  for (const f of ['lib/JsBarcode.all.min.js', 'gmt-modal.js', 'gmt-print.js', 'gmt-print-ui.js', 'gmt-phomemo.js']) await pg.addScriptTag({ url: H.BASE + f + '?t=' + Date.now() });
+  for (const f of ['lib/JsBarcode.all.min.js', 'gmt-modal.js', 'gmt-ask.js', 'gmt-print.js', 'gmt-print-ui.js', 'gmt-phomemo.js']) await pg.addScriptTag({ url: H.BASE + f + '?t=' + Date.now() });
   const stub = () => { window.__w = []; const ch = { properties: { writeWithoutResponse: true }, writeValueWithoutResponse: async (u) => { window.__w.push(Array.from(u)); } }; const svc = { getCharacteristic: async (u) => { if (u === 0xff02) return ch; if (u === 0xff03) return { startNotifications: async () => {} }; throw new Error('x'); } }; const dev = { name: 'M110-1', id: 'd', addEventListener() {}, gatt: { connected: true, connect: async () => ({ getPrimaryService: async (u) => { if (u === 0xff00) return svc; throw new Error('no'); } }) } }; Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: async () => dev }, configurable: true }); };
   await pg.evaluate(stub);
   const ITEMS = [{ grp: 'كرتونة 1', name: 'سوفت بوكس', barcode: '2696502061489', qty: 2 }, { grp: 'كرتونة 2', name: 'فلتر', barcode: '6290000000028', qty: 1 }];
@@ -12,7 +12,7 @@ const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { con
   const grey = () => pg.evaluate(() => { const p = document.querySelector('#gmt-pm [data-prev]'), d = p.getContext('2d').getImageData(0, 0, p.width, p.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += 255 - d[i]; return Math.round(s / 1000); });
   const dens = v => pg.evaluate(x => { const i = document.querySelector('#gmt-pm [data-dens]'); i.value = x; i.dispatchEvent(new Event('input', { bubbles: true })); }, v);
   const media = () => pg.evaluate(() => { const r = window.__w.filter(a => a[0] === 0x1f && a[1] === 0x11).map(a => a[2]); window.__w.length = 0; return r; });
-  const print = async () => { await pg.click('#gmt-pm [data-go]'); await pg.waitForFunction(() => /طُبع|❌|⛔/.test(document.querySelector('#gmt-pm [data-st]').textContent), null, { timeout: 30000 }); return pg.innerText('#gmt-pm [data-st]'); };
+  const print = async () => { await pg.evaluate(() => { if (window.GMTAsk) GMTAsk.confirm = async () => true; document.querySelector('#gmt-pm [data-st]').textContent = ''; }); await pg.click('#gmt-pm [data-go]'); await pg.waitForFunction(() => /✅ انبعت|❌|⛔/.test(document.querySelector('#gmt-pm [data-st]').textContent), null, { timeout: 30000 }); return pg.innerText('#gmt-pm [data-st]'); };
   await pg.evaluate(() => localStorage.clear()); await open();
   const kinds = await pg.$$eval('#gmt-pm [data-rk] option', o => o.map(x => x.textContent)); ok(/مقطّعة/.test(kinds[0]) && /متّصل/.test(kinds[1]), '① اختيار الورق ظاهر: ' + kinds.join(' | '));
   ok(await pg.isVisible('#gmt-pm [data-prid]'), '① «اربط الطابعة» زرّ (بدل «غير معرَّفة» بلا فعل)');
@@ -21,12 +21,12 @@ const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { con
   ok(/15/.test(await pg.innerText('#gmt-pm [data-dn]')), '② رقم الكثافة ظاهر'); await dens(12);
   ok(/^die-cut 40x30$/.test(await act()), '③ مقطّع ⇒ الرول الفعّال ' + await act());
   await pg.screenshot({ path: '/tmp/claude-0/s/484964160170/scratchpad/paper_cut.png' });
-  let s = await print(); let m = await media(); ok(/طُبع 3/.test(s) && m.length === 3 && m.every(x => x === 0x0a), '③ طباعة مقطّع: ٣ مهامّ بأمر «بفواصل» 0A');
+  let s = await print(); let m = await media(); ok(/انبعت 3/.test(s) && m.length === 3 && m.every(x => x === 0x0a), '③ طباعة مقطّع: ٣ مهامّ بأمر «بفواصل» 0A');
   await pg.waitForTimeout(400); ok(/مربوطة/.test(await pg.innerText('#gmt-pm [data-prbar]')), '③ بعد أوّل طباعة ناجحة تصير «مربوطة» لحالها');
   await pg.selectOption('#gmt-pm [data-rk]', 'cont'); await pg.waitForTimeout(500);
   ok(/^continuous 40x/.test(await act()), '④ متّصل ⇒ الرول الفعّال ' + await act()); ok(await pg.isVisible('#gmt-pm [data-rs] canvas'), '④ معاينة الشريط ظاهرة');
   await pg.screenshot({ path: '/tmp/claude-0/s/484964160170/scratchpad/paper_cont.png' });
-  s = await print(); m = await media(); ok(/طُبع 3/.test(s) && !/⚠/.test(s) && m.length >= 1 && m.every(x => x === 0x0b), '④ طباعة متّصل: أمر «متّصل» 0B وبلا تحذير — ' + s);
+  s = await print(); m = await media(); ok(/انبعت 3/.test(s) && !/⚠/.test(s) && m.length >= 1 && m.every(x => x === 0x0b), '④ طباعة متّصل: أمر «متّصل» 0B وبلا تحذير — ' + s);
   await open(); ok(await pg.inputValue('#gmt-pm [data-rk]') === 'cont', '⑤ الاختيار محفوظ بعد الإغلاق');
   await pg.selectOption('#gmt-pm [data-rk]', 'cut'); await pg.waitForTimeout(300); await pg.selectOption('#gmt-pm [data-size]', 'other');
   await pg.fill('#gmt-pm [data-cw]', '60'); await pg.fill('#gmt-pm [data-ch]', '25'); await pg.click('#gmt-pm [data-cok]'); ok(/50 مم/.test(await pg.innerText('#gmt-pm [data-st]')), '⑥ عرض أكبر من الطابعة ⇒ رفض مفهوم');

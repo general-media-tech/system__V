@@ -157,6 +157,9 @@ var _gmtM_SH_D04i_9 = GMTModal.open({ bare: true, id: 'gmt-rc-loss' });
       await liveQty(S.items.filter(function (i) { return i.id; }).map(function (i) { return String(i.id); }));
       S.items.forEach(function (i) { if (i.id && S.live[i.id]) i.system = Number(S.live[i.id][bk]) || 0; });
       await loadRest();
+      /* (A1941) الودائع من عدد الفرع بس مو على الرفّ ⇐ إشعار بالسطر حتى ما تنحسب عجز */
+      S.held = {}; try { var hr = await sb('GET', '/rest/v1/gmt_custody?status=eq.open&branch_key=eq.' + encodeURIComponent(bk) + '&select=holder_name,items&limit=1000');
+        (hr && Array.isArray(hr.data) ? hr.data : []).forEach(function (c) { (c.items || []).forEach(function (x) { var q = (Number(x.qty) || 0) - (Number(x.back) || 0) - (Number(x.sold) || 0); if (!x.held || q <= 0) return; var h = S.held[String(x.pid)] = S.held[String(x.pid)] || { n: 0, who: [] }; h.n += q; h.who.push(c.holder_name + ' × ' + q); }); }); } catch (_) {}
       var _d = rec.details, _who = (_d.source === 'pos' || _d.source === 'cycle') ? (_d.source === 'cycle' ? ' · 🔄 العدّ الدوّار «' : ' · جرد نقطة البيع «') + (rec.branch_name || rec.branch_key) + '» بواسطة ' + (rec.counted_by || '—') + ' · ' + String(rec.created_at || '').slice(0, 16).replace('T', ' ') : '';
       say(_d.status === 'applied' ? '✅ طُبّقت هذه التسوية ' + (_d.applied_at || '').slice(0, 16).replace('T', ' ') + ' — ' + (_d.numbers || []).join(' + ')
         : _d.status === 'returned' ? '↩️ أُرجعت للفرع: ' + (_d.returned_note || '') + _who
@@ -226,7 +229,7 @@ var _gmtM_SH_D04i_9 = GMTModal.open({ bare: true, id: 'gmt-rc-loss' });
       return '<div class="row' + (i.include ? '' : ' off') + '" data-ix="' + ix + '">' +
         '<input type="checkbox" data-inc ' + (i.include ? 'checked' : '') + ' ' + (i.id && !lk ? '' : 'disabled') + ' title="داخل التسوية">' +
         '<div class="ph">' + (photos || '<span style="font-size:11px;color:#9ca3af">—</span>') + '</div>' +
-        '<div class="cnt"><div class="lbl">' + esc(i.counted_as) + '</div>' + (i.note ? '<div class="note">' + esc(i.note) + '</div>' : '') + '</div>' +
+        '<div class="cnt"><div class="lbl">' + esc(i.counted_as) + '</div>' + (i.id && S.held && S.held[i.id] ? '<div class="note" data-rc-held style="color:#0e7490;font-weight:800">🤝 ' + S.held[i.id].n + ' عند ناس (' + esc(S.held[i.id].who.join(' · ')) + ') — ضيفهم على «الفعلي»</div>' : '') + (i.note ? '<div class="note">' + esc(i.note) + '</div>' : '') + '</div>' +
         '<div class="pr" style="display:flex;align-items:center;gap:8px;min-width:0">' + (liveImg ? '<img src="' + esc(liveImg) + '" width="44" height="44" loading="lazy" decoding="async" style="width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none">' : '') + '<div style="flex:1;min-width:0"><div class="nm' + (i.id ? '' : ' none') + '">' + (i.id ? esc(i.name) : '— غير مربوط بالجرد —') + '</div><input list="gmt-rc-dl" data-link' + lk + ' placeholder="' + (i.id ? 'تغيير المنتج…' : 'اربطه بمنتج…') + '"></div></div>' +
         '<div class="n">' + (i.shop == null ? '—' : i.shop) + '<small>المحلّ</small></div>' +
         '<div class="n">' + (i.store == null ? '—' : i.store) + '<small>المستودع</small></div>' +

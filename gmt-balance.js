@@ -100,7 +100,7 @@
       /* (ACC-D06) «عند ناس»: للعلم بس — انحسبت أصلاً «نقل صادر» فما بتدخل بالمعادلة */
       try {
         S.cus = (await rest('GET', 'gmt_custody?select=*&status=eq.open&limit=5000')) || [];
-        if (S.cus.length && !global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b362'; s.onload = ok; s.onerror = function () { no(new Error('custody')); }; document.head.appendChild(s); });
+        if (S.cus.length && !global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b363'; s.onload = ok; s.onerror = function () { no(new Error('custody')); }; document.head.appendChild(s); });
       } catch (_) { S.cus = null; }
       say(''); if (S.tab === 'loss' || S.tab === 'unsrc') await loadMoves(S.tab === 'loss' ? 'loss' : 'unsourced'); paint();
       loadMoves('loss').then(function () { counts(); }).catch(function () {}); loadMoves('unsourced').then(function () { counts(); }).catch(function () {});
@@ -179,7 +179,7 @@
       if (S.to || !S.cus || !S.cus.length || !global.GMTCustody) return '';
       var c = {}; S.rows.forEach(function (x) { c[String(x.product_id)] = n(x.cost_price); });
       var O = global.GMTCustody.outOf(S.cus, function (id) { return c[id] || 0; }, S.b); if (!O.qty) return '';
-      return '<div class="cd o" data-bal-custody title="' + esc(O.people.map(function (p) { return p.name + ' × ' + p.qty; }).join(' · ')) + '"><small>🤝 عند ناس (لسّا إلنا)</small><b>' + fmt(O.qty) + '</b> قطعة · ' + money(O.value) + '</div>';
+      return '<div class="cd o" data-bal-custody title="' + esc(O.people.map(function (p) { return p.name + ' × ' + p.qty; }).join(' · ')) + '"><small>🤝 عند ناس (لسّا إلنا)</small><b>' + fmt(O.qty) + '</b> قطعة · ' + money(O.value) + (O.heldQty ? ' <small>(' + (O.heldQty === O.qty ? 'كلّها' : fmt(O.heldQty) + ' منها') + ' من ضمن عدد الفرع)</small>' : '') + '</div>';
     }
     function catsHtml(all) {
       var g = {}; all.filter(function (x) { return !S.q || txtHit(String(x.category || '') + ' ' + String(x.product_name || '')); })
