@@ -12857,7 +12857,7 @@ window.bulkSlipPrint = async () => {
     if (!sel.length) return showToast('حدّد أوردراً واحداً على الأقل', 'err');
     try {
         showToast('🏷️ جارٍ تجهيز المعاينة…', 'ok'); await slipLoad();
-        const t = slipTpl(), cache = {}, flat = {}, bad = [];   /* cache = كما يخرج من الطابعة · flat = كما يُقرأ (للمعاينة) */
+        const t = slipTpl(), cache = {}, flat = {}, bad = [];   /* flat = الرسم الأفقي · cache = مدوّر على الرول المختار (للمعاينة والطباعة) */
         for (const o of sel) { const r = await GMTTpl.renderTemplate(t, slipData(o), { dpm: 8 }); if (r.errors.length) bad.push((o.serial_code || o.id) + ': ' + r.errors[0]); else { flat[o.id] = r.canvas; } }
         const all = sel.filter(o => flat[o.id]);
         if (!all.length) return showToast('❌ ' + (bad[0] || 'لا ملصقات'), 'err');
@@ -12867,7 +12867,7 @@ window.bulkSlipPrint = async () => {
         const st = { mode: 'batch', skip: all.some(o => slipDone()[o.id]), step: 0, busy: false };
         const old = document.getElementById('slipPrev'); if (old) old.remove();
         const w = document.createElement('div'); w.id = 'slipPrev'; w.setAttribute('data-gmt-modal', '');
-        w.className = 'fixed inset-0 z-[130] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3';
+        w.className = 'fixed inset-0 z-[130] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3'; w.style.zIndex = '9050';   /* فوق شريحة سعر الليرة العائمة (9000) كي لا تغطّي أزرار الطباعة */
         w.onclick = e => { if (e.target === w) w.remove(); };
         w.innerHTML = '<div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl overflow-hidden" onclick="event.stopPropagation()">' +
             '<div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between"><div><h3 class="text-sm font-black text-gray-800">🏷️ ملصقات الأوردرات</h3><p id="sp-sub" class="text-[10px] text-gray-400 font-bold mt-0.5"></p></div>' +
@@ -12887,7 +12887,7 @@ window.bulkSlipPrint = async () => {
             $('#sp-skip').checked = st.skip; $('#sp-mode').value = st.mode; if (st.step >= q.length) st.step = 0;
             $('#sp-sub').textContent = q.length + ' ملصق' + (skipped ? ' · تخطّي ' + skipped + ' مطبوع' : '') + ' · ' + (cont ? (t.turn ? 'ورا بعض بطول الرول، وقصّ بين كل أوردر' : 'رول متّصل (قصّ بين كل أوردر)') : 'رول مقطّع ' + (me ? me.w + '×' + me.h : 'جاهز')) + (bad.length ? ' · ⚠️ ' + bad.length + ' تعذّر' : '');
             body.innerHTML = '';
-            const list = st.mode === 'step' ? q.slice(st.step, st.step + 1) : q, strips = (st.mode === 'batch' && cont && list.length) ? GMTPrint.stripsFor(list.map(o => cache[o.id]), { dpm: 8, maxMm: 400, gapMm: 4, cutMarks: true }).map(s => s.canvas) : list.map(o => flat[o.id]);
+            const list = st.mode === 'step' ? q.slice(st.step, st.step + 1) : q, strips = (st.mode === 'batch' && cont && list.length) ? GMTPrint.stripsFor(list.map(o => cache[o.id]), { dpm: 8, maxMm: 400, gapMm: 4, cutMarks: true }).map(s => s.canvas) : list.map(o => cache[o.id]);   /* (seq 2266) المعاينة = كما يخرج من الطابعة دائماً (بالطول)، للمقطّع والمتّصل */
             strips.forEach(c => { const im = document.createElement('canvas'); im.width = c.width; im.height = c.height; im.getContext('2d').drawImage(c, 0, 0); im.style.cssText = 'width:' + Math.round(c.width * (st.mode === 'batch' && cont ? .45 : .6)) + 'px;max-width:100%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)'; body.appendChild(im); });
             if (!q.length) { body.innerHTML = '<p class="text-[12px] font-black text-gray-500 py-6">✔ كلّ المحدَّد طُبع سابقاً — ألغِ «تخطّي ما طُبع» لإعادة الطباعة</p>'; go.disabled = true; go.textContent = '✔ لا شيء للطباعة'; $('#slipSkip').style.display = 'none'; return; }
             go.disabled = false; $('#slipSkip').style.display = st.mode === 'step' && q.length > 1 ? '' : 'none';
