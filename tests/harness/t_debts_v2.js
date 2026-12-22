@@ -24,6 +24,10 @@ const D = window.GMTDebts;
   ok(D.cashMoves([{ id: 'x', debt_id: 'z', direction: 'owed_to_me', kind: 'create', amount: 100, cash_box: null }]).out === 0, 'دين بلا حركة كاش ما بيمسّ الصندوق');
   ok(D.overdue({ remaining: 5, due_date: '2026-01-01' }, '2026-11-29') && !D.overdue({ remaining: 0, due_date: '2026-01-01' }, '2026-11-29'), 'متأخّر = مفتوح وفات موعده');
 
+  // (ACC-F03) سند الدين: الدفعة المعكوسة ما بتنطبع · الباقي بعد كلّ دفعة · الاسم مأمّن · الاتجاه صحّ
+  { const h = D._docHTML(Object.assign({}, d1, { person_name: 'صفاء <i>', phone: '0999', due_date: '2026-12-30' }), ev.filter(e => e.debt_id === 'a'));
+    ok(h.includes('70.00$') && h.includes('30.00$') && (h.match(/40\.00\$/g) || []).length === 2 && !h.includes('10.00$') && h.includes('صفاء &lt;i&gt;') && /مترتّب للشركة بذمّة/.test(h) && !/undefined|null|NaN/.test(h), 'سند الدين: أصل 70 · دفعة 30 · باقي 40 · بلا المعكوسة');
+    ok(/مترتّب على الشركة لصالح/.test(D._docHTML(d2, [])) && /مسدَّد بالكامل/.test(D._docHTML(d3, [])), 'السند بالاتجاهين والمسدَّد'); }
   // (F1ج · A1196) أوردرات الشحن بانتظار التحصيل: المشحونة/الواصلة بس · المبلغ = المراد تحصيله · بلا المحذوفة
   const ORD = [{ id: 1, status: 'shipped', price: 100, collect_amount: 87, shipping_company: 'الحضارة', serial_code: 'S-1', name: 'زبون' },
                { id: 2, status: 'delivered', price: 3000, collect_amount: null, shipping_company: '', ship_from_office: 'المفتي', transfer_state: 'asked' },
@@ -104,6 +108,8 @@ const D = window.GMTDebts;
     ok(hscroll <= 1, W + ': لا تمرير أفقي');
     const real = errs.filter(e => !/status of (400|401|404|406|503)|Failed to load resource|favicon/.test(e));
     ok(!real.length, W + ': لا أخطاء JS ' + real.slice(0, 2).join(' / '));
+    { await pg.evaluate(() => switchTab('debts')); await pg.waitForSelector('[data-gd-q]'); await pg.fill('[data-gd-q]', ''); await new Promise(r => setTimeout(r, 400)); await pg.evaluate(() => { window.__doc = []; window.open = () => ({ closed: false, focus() {}, print() {}, document: { open() {}, close() {}, write(h) { window.__doc.push(h); } } }); const b = document.querySelector('[data-gd-doc]'); if (b) b.click(); }); await new Promise(r => setTimeout(r, 400));
+      const h = await pg.evaluate(() => window.__doc[0] || ''); ok(/سند دين/.test(h) && /التوقيع/.test(h), W + ': «⋯» ⇐ «🖨️ سند الدين» بيطبعه'); if (process.env.SHOT && W < 500) { const p2 = await pg.context().newPage(); await p2.setViewportSize({ width: 1000, height: 1250 }); await p2.goto('http://127.0.0.1:' + (process.env.BASE_PORT || 8765) + '/css/style.css'); await p2.setContent(h); await new Promise(r => setTimeout(r, 700)); await p2.screenshot({ path: process.env.SHOT + '/debt.png' }); await pg.screenshot({ path: process.env.SHOT + '/debtui.png' }); } }
     await browser.close();
   }
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`);
