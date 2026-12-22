@@ -372,7 +372,8 @@ textarea{width:100%;min-height:140px}
       return '<div style="margin:4px 0"><div>' + lbl + ': <b>' + mb(v) + 'MB</b> · ' + p + '% من حدّ المجّاني (' + mb(free) + 'MB) · ' + (Math.round(v / pro * 1000) / 10) + '% من Pro</div>' +
         '<div style="height:8px;border-radius:6px;background:#eee;overflow:hidden"><div style="height:8px;width:' + p + '%;background:' + col + '"></div></div></div>';
     };
-    fetch(M.url + '/rest/v1/rpc/gmt_usage', { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json' }, body: '{}' })
+    /* (seq 2337) قراءة بس ⇒ GET: كـPOST كان انقطاع النت ينحسب «خطأ حرج» */
+    fetch(M.url + '/rest/v1/rpc/gmt_usage', { headers: { apikey: M.key, Authorization: 'Bearer ' + M.key } })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (u) {
         var fb = u.files_bytes || 0, db = u.db_bytes || 0, warn = fb > 0.7 * 1073741824 || db > 0.7 * 524288000;
