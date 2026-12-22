@@ -70,7 +70,7 @@ def match(row, k, expr):
         except Exception: a=str(v); b=str(val)
         return {'gt':a>b,'lt':a<b,'gte':a>=b,'lte':a<=b}[op]
     if op in ('ilike',):
-        pat = '^' + re.escape(val).replace('\\*','.*').replace('%','.*') + '$'
+        pat = '^' + re.escape(val).replace('\\*','.*').replace('%','.*').replace('_','.') + '$'   # «_» = أيّ حرف واحد كـPostgreSQL
         return v is not None and re.match(pat, str(v), re.I) is not None
     if op == 'not':
         return not match(row, k, val)
