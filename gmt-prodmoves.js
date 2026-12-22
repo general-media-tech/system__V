@@ -16,7 +16,6 @@
     ['purchase', 'شراء', '#0369a1'], ['transfer_in', 'نقل وارد', '#7c3aed'], ['transfer_out', 'نقل صادر', '#7c3aed'],
     ['sales', 'بيع', '#15803d'], ['returns', 'مرتجع', '#b45309'], ['settle', 'جرد/تسوية', '#b45309'], ['manual', 'تعديل يدوي — بلا مستند', '#dc2626']];
   var STAT = { received: 'مستلمة', pending: 'بانتظار الاستلام', sent: 'مرسلة', shortage: 'فيها عجز', cancelled: 'ملغاة', arrived: 'واصلة', transit: 'بالطريق' };
-  function cleanNote(x) { return String(x || '').replace(/~[a-z0-9]{8,}$/, ''); }   /* (INV-F02) ختم المحاولة «صفحة~ختم» للتأكّد بس — ما بينعرض */
   function stName(x) { return STAT[x] || x || ''; }
   function kName(k) { var f = KINDS.find(function (x) { return x[0] === k; }); return f ? f[1] : k; }
   function kColor(k) { var f = KINDS.find(function (x) { return x[0] === k; }); return f ? f[2] : '#475569'; }
@@ -145,7 +144,7 @@
       var ref = m._h ? (m._h.transfer_number || '') + ' · ' + brName(m._h.from_branch) + ' ⇐ ' + brName(m._h.to_branch) : (m.ref_id && !UUID.test(m.ref_id) ? m.ref_id : '');
       return '<div data-pm-row class="pm-row"><b class="pm-d" dir="ltr" style="color:' + (dl >= 0 ? '#15803d' : '#dc2626') + '">' + sg(dl) + '</b>' +
         '<div class="pm-m"><div><span style="color:' + kColor(m._k) + ';font-weight:900">' + esc(kName(m._k)) + '</span> · ' + esc(brName(m.branch_key)) + ' <span class="pm-s" dir="ltr">(' + fmt(m.qty_before) + ' ⇐ ' + fmt(m.qty_after) + ')</span></div>' +
-        '<div class="pm-s">' + esc(dt(m.created_at)) + (who ? ' · ' + esc(who) : ' · <b style="color:#dc2626">مين؟ مو مسجّل</b>') + (ref ? ' · ' + esc(ref) : '') + (cleanNote(m.note) ? ' · ' + esc(cleanNote(m.note)) : '') + '</div></div>' + docBtn(i, d) + '</div>';
+        '<div class="pm-s">' + esc(dt(m.created_at)) + (who ? ' · ' + esc(who) : ' · <b style="color:#dc2626">مين؟ مو مسجّل</b>') + (ref ? ' · ' + esc(ref) : '') + (m.note ? ' · ' + esc(m.note) : '') + '</div></div>' + docBtn(i, d) + '</div>';
     }).join('');
     if (!h) h = '<div class="pm-empty">' + (S.moves.length ? 'ما في حركات بهالفلتر' : 'ما في حركات بسجلّ الكمّيات لهالمنتج') + '</div>';
     var L = S.legacy.filter(function (e) { return (!S.k || e.k === S.k); });
@@ -200,7 +199,7 @@
 
   function csv() {
     var L = [['التاريخ', 'الفرع', 'النوع', 'الحركة', 'قبل', 'بعد', 'مين', 'المستند', 'ملاحظة']];
-    rows().forEach(function (m) { L.push([dt(m.created_at), brName(m.branch_key), kName(m._k), n(m.delta), n(m.qty_before), n(m.qty_after), m.user_name || m.actor || '', m._h ? m._h.transfer_number || '' : (m.ref_id || ''), cleanNote(m.note)]); });
+    rows().forEach(function (m) { L.push([dt(m.created_at), brName(m.branch_key), kName(m._k), n(m.delta), n(m.qty_before), n(m.qty_after), m.user_name || m.actor || '', m._h ? m._h.transfer_number || '' : (m.ref_id || ''), m.note || '']); });
     var txt = '﻿' + L.map(function (r) { return r.map(function (x) { x = String(x == null ? '' : x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }).join(','); }).join('\n');
     var b = doc.getElementById('movement-modal'); if (b) b._lastCsv = txt;
     try { var a = doc.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = 'حركة_' + (S.name || S.id).replace(/[\\/:*?"<>|]/g, '_').slice(0, 40) + '.csv'; doc.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 500); } catch (_) {}

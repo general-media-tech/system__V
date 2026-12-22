@@ -13,7 +13,6 @@
   function ms(s) { var t = new Date(s || 0).getTime(); return isNaN(t) ? 0 : t; }
   function dt(s) { if (!s) return '—'; var d = new Date(s); if (isNaN(d)) return '—'; return d.getDate() + '/' + (d.getMonth() + 1) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   var PSEUDO = /^(rebuild|count)$/, DEAD = /cancel|^draft$|^rebuilding$/i;
-  function page(s) { return String(s || '').replace(/~[a-z0-9]{8,}$/, ''); }
   function kindOf(m, H) {
     var k = global.GMTProdMoves && GMTProdMoves._kindOf ? GMTProdMoves._kindOf(m, H) : 'manual';
     if (k === 'manual' && /^warranty/.test(m.ref_type || '')) return 'returns_doc';
@@ -72,7 +71,7 @@
           else if (k === 'sales' || k === 'returns') sold += d;
           else if (k === 'returns_doc' || (k === 'purchase' && m.ref_id) || (k === 'settle' && m.ref_id)) { /* مستند مرقّم */ }
           else if (k === 'purchase') add('nodoc', d, 'شراء دخل بلا رقم فاتورة — ' + dt(m.created_at) + (m.user_name ? ' · ' + m.user_name : ''), { at: m.created_at });
-          else add('manual', d, (m.ref_type === 'products_insert' ? 'منتج جديد انضاف بكمّية بلا فاتورة' : k === 'settle' ? 'تسوية بلا رقم فاتورة' : /^RAISE:/.test(m.ref_id || '') ? 'رفع المصدر لإتمام نقل ' + String(m.ref_id).slice(6) : 'تعديل يدوي') + ' — ' + dt(m.created_at) + ' · ' + (m.user_name || 'مين؟ مو مسجّل') + (page(m.note) ? ' · ' + page(m.note) : ''), { at: m.created_at });
+          else add('manual', d, (m.ref_type === 'products_insert' ? 'منتج جديد انضاف بكمّية بلا فاتورة' : k === 'settle' ? 'تسوية بلا رقم فاتورة' : /^RAISE:/.test(m.ref_id || '') ? 'رفع المصدر لإتمام نقل ' + String(m.ref_id).slice(6) : 'تعديل يدوي') + ' — ' + dt(m.created_at) + ' · ' + (m.user_name || 'مين؟ مو مسجّل') + (m.note ? ' · ' + m.note : ''), { at: m.created_at });
         });
         if (prev != null && cur !== prev) add('jump', cur - prev, 'الرقم الحالي ' + cur + ' وآخر حركة مسجّلة وقفت على ' + prev + ' — تغيّر بلا سجلّ');
         /* المستندات بعد نقطة البداية */
