@@ -164,7 +164,7 @@
     }
     if (global.GMTOpLog) go();
     else {
-      var s = document.createElement('script'); s.src = 'gmt-oplog.js?v=20261215b336'; s.onload = function () { setTimeout(go, 50); }; (document.head || document.documentElement).appendChild(s);
+      var s = document.createElement('script'); s.src = 'gmt-oplog.js?v=20261215b337'; s.onload = function () { setTimeout(go, 50); }; (document.head || document.documentElement).appendChild(s);
     }
     return items.length;
   }
