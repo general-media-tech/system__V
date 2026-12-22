@@ -28,6 +28,8 @@ ok(G.search('5002', L)[0].id === 8, 'الباركود كامل ⇐ أوّل وا
 ok(G.filter('canon 50 s', L).length === 2, 'نصّ لسّا عم ينكتب («canon 50 s») ما بيفضّي القائمة');
 const rows = [{ x: { t: 'فلاش غودكس' } }, { x: { t: 'عدسة' } }];
 ok(G.filter('godox', rows, r => ({ name: r.x.t }))[0] === rows[0] && G.search('فلاش', rows, 5, r => ({ name: r.x.t })).length === 1, 'سطور بشكل تاني عن طريق get');
+{ const M = [{ id: 1, name: 'Canon 250D مع عدسة 18-55 الإصدار الثالث' }, { id: 2, name: 'Canon 50 II', group_name: 'عدسات', alt_names: 'عدسة كانون 50' }, { id: 3, name: 'DJI Neo 2 — Fly More Combo', alt_names: 'درون' }];
+  ok(G.search('عدسة كانون 50', M)[0].id === 2 && G.typeOf(M[0].name) === '', '«عدسة كانون 50» ⇐ العدسة مو «250D مع عدسة»'); ok(ids(G.search('نيو 2 كومبو', M)) === '3', '«نيو 2 كومبو» ⇐ Neo 2 Fly More Combo'); }
 // ── الحالة
 ok(G.cond(L[6]) === 'open' && G.cond(L[7]) === 'new' && G.cond(L[8]) === 'open' && G.cond(L[9]) === 'new' && G.cond(L[10]) === 'open', 'الحالة من الاسم/الوصف القصير/المجموعة');
 ok(G.cond(L[11]) === '' && G.cond({ name: 'Canon R50', alt_names: 'كانون مستعملة' }) === '' && G.cond({ name: 'Newborn kit' }) === '', '«used for» والاسم البديل و«Newborn» ما بيعنوا حالة');

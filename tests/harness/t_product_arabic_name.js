@@ -29,7 +29,7 @@ const inv = id => H.call('/rest/v1/products?id=eq.' + id + '&select=*', undefine
   await pg.evaluate(() => { const i = document.querySelector('#gmt-pe [data-f="name"]'); i.value = 'M999'; i.dispatchEvent(new Event('input'));
     const t = document.querySelector('#gmt-pe [data-f="alt_names"]'); t.value = 'بانيل إضاءة ليد M999'; t.dispatchEvent(new Event('input')); });
   const m3 = await save(), a3 = await inv(A.id);
-  ok(/✅/.test(m3) && !/بلا اسم عربي/.test(m3) && a3.name === 'M999', '③ الاسم لاتيني والتعريف العربي بالأسماء الأخرى ⇒ يُحفظ بلا تنبيه: ' + m3.slice(0, 70) + ' · ' + a3.name + ' · ' + a3.alt_names);
+  ok(/حُفظ في الجرد/.test(m3) && !/بلا اسم عربي/.test(m3) && a3.name === 'M999', '③ الاسم لاتيني والتعريف العربي بالأسماء الأخرى ⇒ يُحفظ بلا تنبيه: ' + m3.slice(0, 70) + ' · ' + a3.name + ' · ' + a3.alt_names);
   ok(!errs.filter(e => !/favicon|404|400|406|503/.test(e)).length, 'لا أخطاء JS');
   await browser.close();
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);

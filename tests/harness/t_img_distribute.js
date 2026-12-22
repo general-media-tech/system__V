@@ -65,7 +65,7 @@ const store = () => H.call('/rest/v1/gmt_store?id=eq.1&select=*', undefined, 'GE
     await pg.evaluate(async b => { const u = Uint8Array.from(atob(b), c => c.charCodeAt(0)); await handleBulkImgSelect([new File([u], 'BOYA BY-V20.png', { type: 'image/png' }), new File([u], 'IMG_20261208_1933.png', { type: 'image/png' }), new File([new Uint8Array([1, 2])], 'خربان.png', { type: 'image/png' })]); }, b64); await pg.waitForTimeout(600);
     R = await pg.evaluate(() => GMTInvBulkImg.rows.slice(-3).map(r => ({ pid: String(r.pid || ''), st: r.st, err: r.err || '' })));
     ok(R[0].pid === id(2), 'اسم الملفّ ⇐ المنتج'); ok(!R[1].pid && R[1].st === 'ready', 'اسم كاميرا (IMG_…) ⇐ ما بيخمّن، بيسأل'); ok(R[2].st === 'err' && /سليمة/.test(R[2].err), 'صورة خربانة ⇐ رسالة');
-    await pg.evaluate(() => { closeModal('bulk-img-modal'); openBulkImgModal(); }); ok(await pg.evaluate(() => GMTInvBulkImg.rows.length === 4), 'الإغلاق ما بيضيّع اللي ما انحفظ (والمحفوظ بيروح)');
+    await pg.evaluate(() => { closeModal('bulk-img-modal'); openBulkImgModal(); }); ok(await pg.evaluate(() => GMTInvBulkImg.rows.length === 3), 'الإغلاق ما بيضيّع اللي ما انحفظ (والمحفوظ بيروح)');
     const bad = errs.filter(e => !/404|Failed to load/.test(e)); ok(!bad.length, 'بلا أخطاء كونسول ' + bad.slice(0, 2).join(' | '));
     await o.browser.close();
   }

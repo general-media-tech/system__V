@@ -40,6 +40,8 @@
       /* (٨ ت — تدقيق المطابقة) طلبك: «اكتب جودوكس أو دي جي اي … أو ابحث هيد لايت 100 وات فيعرف أنّه هيد وأنّه 100 واطيّة» */
       'جودوكس':'godox','غودوكس':'godox','جودو':'godox','غودو':'godox','نانلايت':'nanlite','نان لايت':'nanlite',
       'هيد':'head','لايت':'light','تيوب':'tube','بانل':'panel','بانيل':'panel',
+      /* (CAT-F02) أسماء الدرونات بالعربي: «نيو 2 كومبو» كان ما يلاقي «Neo 2 — Fly More Combo» */
+      'نيو':'neo','كومبو':'combo','كمبو':'combo','افاتا':'avata','فلاي':'fly','اوسمو':'osmo','بوكيت':'pocket','الترا':'ultra',
       'وات':'w','واط':'w','واطي':'w','واطيه':'w','فولت':'v','ملم':'mm','مم':'mm'
   };
   const AR_NUM = { 'واحد':'1','اثنين':'2','تنين':'2','ثلاثة':'3','ثلاثه':'3','اربعة':'4','اربعه':'4' };
@@ -712,7 +714,7 @@
       for (let i = 0; i < ws.length; i++) {
           const w = ws[i]; if (!w) continue;
           const ar = /[\u0600-\u06ff]/.test(w), k = _TW[w] || (ar ? _TW[w.replace(/^ال/, '')] : '');
-          if (ar) { if (k && !(i && _TCUT[ws[i - 1]] && lat)) return k; }
+          if (ar) { if (k && !(i && _TCUT[ws[i - 1]])) return k; }   /* «Canon 250D مع عدسة 18-55» كاميرا مو عدسة */
           else if (_TCUT[w]) cut = true;
           else if (k && !cut) lat = k;
       }
@@ -732,8 +734,9 @@
       const cq = condText(raw), b = cq ? (condStrip(raw) || raw) : raw;
       const n = prodKey(condStrip(p.name || '')), k = prodKey(b), f = k.replace(/ /g, ''), nf = n.replace(/ /g, ''), ws = k.split(' ').filter(Boolean);
       const al = String(p.alt_names || '').split(/[،,·|\n]+/).map(prodKey), alAll = ' ' + al.join(' ') + ' ';
+      const inN = function (w) { return /^\d+$/.test(w) ? new RegExp('(^|\\D)' + w + '(\\D|$)').test(n) : n.indexOf(w) >= 0; };   /* «50» مو جوّا «250» */
       let v = !f ? 10 : nf === f ? 330 : nf.indexOf(f) === 0 ? 115 : nf.indexOf(f) >= 0 ? 100
-          : ws.every(function (w) { return n.indexOf(w) >= 0; }) ? 70 : al.indexOf(k) >= 0 ? 55 : alAll.indexOf(k) >= 0 ? 45 : ws.every(function (w) { return alAll.indexOf(w) >= 0; }) ? 30 : 10;
+          : ws.every(inN) ? 70 : al.indexOf(k) >= 0 ? 55 : alAll.indexOf(k) >= 0 ? 45 : ws.every(function (w) { return alAll.indexOf(w) >= 0; }) ? 30 : 10;
       const qt = typeHead(b);
       if (qt) {
           const pt = typeHead(p.name);
