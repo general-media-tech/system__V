@@ -19,6 +19,9 @@
 <script src="gmt-oplog.js?v=20261215b142"></script>
 <script src="gmt-serial.js?v=20261125b16"></script>
 <script src="gmt-scan.js?v=20261212a91"></script>
+<script src="gmt-serial-entry.js?v=20261215b323"></script>
+<script src="gmt-serial-receive.js?v=20261215b323"></script>
+<script src="gmt-serial-stock.js?v=20261222a1"></script><!-- (INV-F40c/F41a) أجهزة بلا أرقام · النواقص · كلفة القطعة -->
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
 <!-- ══ TASK-B0538 · المالك seq B1038 §٩: «لكل جهاز سجل تسلسلي مستقل … ويجب أن نستطيع البحث عن أي جهاز باستخدام رقمه والوصول إلى تاريخه الكامل».
@@ -36,17 +39,22 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 .card{background:#fff;border:1px solid var(--ln);border-radius:18px;padding:12px 14px;box-shadow:0 10px 30px rgba(15,18,25,.05);margin-bottom:12px;border-inline-start:5px solid #94a3b8}
 .card.g{border-inline-start-color:#16a34a}.card.r{border-inline-start-color:#dc2626}.card.o{border-inline-start-color:#f59e0b}
 .hd{font-weight:900;font-size:15.5px;margin-bottom:4px}.kv{font-size:13px;line-height:1.9}.kv b{font-weight:900}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.tabs .btn{flex:1 1 auto;text-align:center}.tabs .btn.on{background:#D5001C;border-color:#D5001C;color:#fff}
 .tl div{border-top:1px dashed #e2e8f0;padding:3px 0;font-size:12.5px}.em{text-align:center;color:var(--mu);padding:22px 8px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top"><a class="btn" href="home.html">→ الرئيسيّة</a><h1>🔎 سجلّ الأجهزة</h1></div>
-  <p style="color:var(--mu);font-size:12.5px;margin:0">ابحث عن أيّ جهاز برقمه (IMEI أو الرقم التسلسلي): لمن بِيع · بأيّ فاتورة · من أيّ فرع · كفالته · وتاريخه كاملاً.</p>
+  <div class="tabs" role="tablist"><button class="btn on" data-tab="find" role="tab">🔎 بحث برقم</button><button class="btn" data-tab="need" role="tab">🔢 أجهزة بلا أرقام</button><button class="btn" data-tab="miss" role="tab">🧩 ناقصها شي</button></div>
+  <div id="pane" hidden></div>
+  <div id="find">
+  <p style="color:var(--mu);font-size:12.5px;margin:0">ابحث عن أيّ جهاز برقمه (IMEI أو الرقم التسلسلي): لمن بِيع · بأيّ فاتورة · من أيّ فرع · كفالته · وتاريخه كاملاً. ومسح باركود المنتج (تبعنا أو تبع الشركة) بيعرض كلّ قطعه وأرقامها.</p>
   <div class="sb"><input id="q" placeholder="امسح أو الصق أو اكتب الرقم ثمّ Enter" autocomplete="off"><button class="btn" id="cam">📷</button><button class="btn k" id="go">بحث</button></div>
   <!-- (WAR-D01g) رقم فاتورة البيع للمطابقة الاختيارية مع هوية الجهاز. -->
   <div class="sb"><input id="inv" placeholder="رقم فاتورة البيع اللي جايبها الزبون (اختياري — للمطابقة)" autocomplete="off" style="direction:ltr"></div>
   <div id="out"><div class="em">اكتب رقم الجهاز للبحث</div></div>
+  </div>
 </div>
 <script>
 (function () {
@@ -72,8 +80,11 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   }
   var RES = { pending: 'قيد الفحص', repair: 'إصلاح', replace: 'استبدال', refund: 'استرجاع المبلغ', rejected: 'رُفض (خارج الضمان)' };
   var ST = { sold: ['مبيع', 'g'], in_stock: ['بالمخزون', 'o'], returned: ['مرتجع', 'o'], warranty: ['بالكفالة/الصيانة', 'o'], void: ['ملغى', 'r'] };
+  /* (INV-F41a) الموظّف: أعمدة بلا كلفة الشراء — ما بتنطلب من القاعدة أصلاً */
+  var SCOLS = 'id,code,kind,product_id,product_name,status,branch_key,purchase_ref,sale_invoice_id,sale_inv_number,customer_name,customer_phone,sold_at,history,missing,notes,void_reason,created_at';
+  var GS = window.GMTSerialStock, seq = 0;
   async function search(raw) {
-    raw = String(raw || '').trim(); if (!raw) return;
+    raw = String(raw || '').trim(); if (!raw) return; tab('find'); var my = ++seq, devs = [], prods = [];
     var p = GMTSerial.parse(raw), codes = p.candidates.map(function (c) { return c.code; });
     if (!codes.length) codes = [GMTSerial.norm(raw)];
     var M = GMT_DB.MAIN, W = GMT_DB.WARRANTY;
@@ -83,7 +94,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     for (var i = 0; i < codes.length; i++) {
       var code = codes[i], like = encodeURIComponent('*' + code + '*');
       var res = await Promise.all([
-        get(M, 'gmt_serials?code=eq.' + encodeURIComponent(code) + '&select=*').catch(function () { return []; }),
+        get(M, 'gmt_serials?code=eq.' + encodeURIComponent(code) + '&select=' + SCOLS).catch(function () { return []; }),
         get(M, 'invoice_items?serials=cs.' + encodeURIComponent(JSON.stringify([{ code: code }])) + '&select=invoice_id,product_name,qty,unit_price,created_at').catch(function () { return []; }),
         warOf(W, like)
       ]);
@@ -99,7 +110,10 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
         var missingMessage = WR.err
           ? 'ما ظهر سجلّ بيع أو بند فاتورة لهذا الرقم، وتعذّر فحص الكفالة لأنّ قاعدة الكفالات لم تستجب.'
           : 'لا سجلّ لهذا الرقم في النظام (لا بيع ولا كفالة).';
-        html += '<div class="card r"><div class="hd" dir="ltr" style="text-align:right">' + esc(code) + '</div><div class="kv">' + missingMessage + '</div></div>';
+        /* (INV-F40) مو رقم جهاز ⇒ يمكن باركودنا أو باركود الشركة ⇒ كلّ قطع المنتج وأرقامها */
+        var FP = GS ? await GS.findProducts(raw).catch(function () { return []; }) : [];
+        if (FP.length) { FP.forEach(function (p) { prods.push(p.id); html += '<div class="kv" style="font-weight:800;margin-bottom:6px">📦 هاد باركود منتج — قطعه وأرقامها:</div><div data-prod-card="' + esc(p.id) + '"></div>'; }); continue; }
+        html += '<div class="card r"><div class="hd" dir="ltr" style="text-align:right">' + esc(code) + '</div><div class="kv">' + missingMessage + '</div>' + (GS ? '<button class="btn k" data-reg="' + esc(code) + '" style="margin-top:6px">➕ سجّله لجهاز بالمخزون</button>' : '') + '</div>';
         continue;
       }
       /* (WAR-D01g) شارة المطابقة تسبق بقية بطاقات هذا الجهاز. */
@@ -114,13 +128,14 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
         }
       }
       S.forEach(function (s) {
-        var st = ST[s.status] || [s.status, ''];
+        var st = ST[s.status] || [s.status, '']; devs.push(s);
         piece += '<div class="card ' + st[1] + '" data-dev="' + esc(s.code) + '"><div class="hd"><span dir="ltr">' + esc(s.code) + '</span> · ' + (s.kind === 'imei' ? 'IMEI' : 'S/N') + ' · ' + esc(st[0]) + '</div><div class="kv">' +
           '📦 <b>' + esc(s.product_name || '—') + '</b>' + (s.product_id ? ' <a href="inventory.html?pid=' + encodeURIComponent(s.product_id) + '&view=mov" target="_blank" rel="noopener">📜</a>' : '') + '<br>' +
           (s.sale_inv_number ? '🧾 فاتورة البيع: <b dir="ltr">' + esc(s.sale_inv_number) + '</b> · ' + dt(s.sold_at) + '<br>' : '') +
           (s.customer_name || s.customer_phone ? '👤 ' + esc(s.customer_name || '') + ' <span dir="ltr">' + esc(s.customer_phone || '') + '</span><br>' : '') +
           (s.branch_key ? '🏪 ' + esc(s.branch_key) + '<br>' : '') + (s.purchase_ref ? '🛒 شراء: ' + esc(s.purchase_ref) + '<br>' : '') +
-          '</div>' + ((s.history || []).length ? '<div class="tl">' + s.history.map(function (h) { return '<div>' + dt(h.at) + ' · ' + esc({ sold: 'بِيع', in_stock: 'دخل المخزون', returned: 'أُرجع', transfer: 'نُقل', warranty: '🛡️ كفالة' }[h.ev] || h.ev) + (h.ref ? ' · ' + esc(h.ref) : '') + (h.by ? ' · ' + esc(h.by) : '') + '</div>'; }).join('') + '</div>' : '') + '</div>';
+          (s.status === 'void' && s.void_reason ? '🚫 سبب الإلغاء: ' + esc(s.void_reason) + '<br>' : '') +
+          '</div><div data-dev-x="' + esc(s.id) + '"></div>' + ((s.history || []).length ? '<div class="tl">' + s.history.map(function (h) { return '<div>' + dt(h.at) + ' · ' + esc({ sold: 'بِيع', in_stock: 'دخل المخزون', returned: 'أُرجع', transfer: 'نُقل', warranty: '🛡️ كفالة', purchase_received: '📦 وصل من الشراء', purchase_linked: '🧾 انربط بفاتورة شرائه', registered: '🔢 تسجّل رقمه', missing: '🧩 النواقص', cost: '💰 بيانات الشراء', void: '🚫 انلغى الرقم' }[h.ev] || h.ev) + (h.ref ? ' · ' + esc(h.ref) : '') + (h.by ? ' · ' + esc(h.by) : '') + '</div>'; }).join('') + '</div>' : '') + '</div>';
       });
       if (II.length && !S.length) piece += '<div class="card o"><div class="hd">بنود فواتير تحمل الرقم ' + esc(code) + '</div><div class="kv">' + II.map(function (x) { return '🧾 ' + esc(x.product_name) + ' · ' + dt(x.created_at); }).join('<br>') + '</div></div>';
       if (WW.length) {
@@ -140,8 +155,25 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
       html += piece;
     }
     if (p.candidates.length > 1) html = '<div class="card o"><div class="kv">القراءة فيها أكثر من رقم — عُرض كلٌّ منها.</div></div>' + html;
+    if (my !== seq) return;   /* بحث أحدث بدأ */
     $('out').innerHTML = html;
+    devs.forEach(function (s) { var x = document.querySelector('[data-dev-x="' + s.id + '"]'); if (x && GS) GS.mountCard(x, s, { onChange: function (d) { if (d.status === 'void' || d.branch_key !== s.__b) search(raw); } }).catch(function (e) { console.warn('[device-card]', e && e.message); }); s.__b = s.branch_key; });
+    prods.forEach(function (id) { var x = document.querySelector('[data-prod-card="' + id + '"]'); if (x) GS.mountProduct(x, id).catch(function (e) { x.textContent = 'تعذّر التحميل: ' + e.message; }); });
   }
+  /* تبويبات: بحث · أجهزة بلا أرقام (n من m) · ناقصها شي — والرابط بيحفظ التبويب (?tab=need|miss) */
+  var cur = 'find';
+  function tab(t, o) {
+    if (t !== 'find' && !GS) return; if (t === cur && !(o && o.pending)) return; cur = t;
+    [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
+    $('find').hidden = t !== 'find'; $('pane').hidden = t === 'find';
+    try { history.replaceState(history.state, '', location.pathname + (t === 'find' ? '' : '?tab=' + t)); } catch (_) {}
+    if (t === 'need') GS.mountNeed($('pane'), o || {}); else if (t === 'miss') GS.mountMissing($('pane')); else $('pane').innerHTML = '';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]'); if (b) return tab(b.dataset.tab);
+    var r = e.target.closest('[data-reg]'); if (r) return tab('need', { pending: r.dataset.reg });
+    var d = e.target.closest('a[data-gss-dev]'); if (d && !e.ctrlKey && !e.metaKey) { e.preventDefault(); $('q').value = d.getAttribute('data-gss-dev'); search($('q').value); try { window.scrollTo(0, 0); } catch (_) {} }
+  });
   $('go').onclick = function () { search($('q').value); };
   $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); search($('q').value); } });
   $('inv').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); search($('q').value); } }); /* (WAR-D01g) */
@@ -149,6 +181,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   var params = new URLSearchParams(location.search), qq = params.get('q'), invp = params.get('inv');
   if (invp) $('inv').value = invp; /* (WAR-D01g) */
   if (qq) { $('q').value = qq; search(qq); }
+  else if (/^(need|miss)$/.test(params.get('tab') || '')) tab(params.get('tab'));
   window.GMTDeviceLookup = { search: search };
 })();
 </script>

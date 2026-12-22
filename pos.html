@@ -5869,6 +5869,8 @@ async function openInvDetailModal(invId) {
             </div>
           </div>`;
         }).join('');
+        /* (INV-F41b) أدمن: متوسط الكلفة الفعلية للقطع المباعة بأرقامها مقابل كلفة الفاتورة — عرض فقط */
+        if (window.GMTRole && GMTRole.isAdmin() && window.withSerialStock && window.GMTSerial && items.some(i => GMTSerial.codesOf(i).length)) { const cx = document.createElement('div'); itemsEl.after(cx); withSerialStock(S => S.saleCost(cx, items)); }
         const dbComm = comms.length>0 ? Number(comms[0].amount||totalComm) : totalComm;
         // تحديث isApproved من البيانات الطازجة المجلوبة الآن (الأدق زمنياً)
         const freshApproved = comms.length>0 ? !!comms[0].approved : isApproved;
@@ -13122,7 +13124,7 @@ var _gmtM_SH_D04w_7 = GMTModal.open({ bare: true, dismissible: false });
     const rows = await r.json(), sr = Array.isArray(rows) && rows[0];
     if (!sr) return { status: 'unregistered', code };
     const sk = String(sr.branch_key || sr.branch || '');
-    if (sk && branch && sk !== String(branch.key)) return Object.assign({}, sr, { status: 'wrong_branch', product: (allProducts || []).find(p => String(p.id) === String(sr.product_id)) || null });
+    if (sk && branch && sk !== String(branch.key)) return Object.assign({}, sr, { status: 'wrong_branch', real_status: sr.status, product: (allProducts || []).find(p => String(p.id) === String(sr.product_id)) || null });
     const product = (allProducts || []).find(p => String(p.id) === String(sr.product_id)) || (allProducts || []).find(p => String(p.name || '') === String(sr.product_name || '')) || null;
     return Object.assign({}, sr, { product });
   }
@@ -13152,14 +13154,16 @@ var _gmtM_SH_D04w_7 = GMTModal.open({ bare: true, dismissible: false });
   async function asSerialChips(root) {
     try {
       const spans = [].slice.call(root.querySelectorAll('[data-ser-chip]')); if (!spans.length || !window.GMTSerial) return;
-      const prods = {}; spans.forEach(sp => { const pid = sp.getAttribute('data-ser-chip'), p = (allProducts || []).find(q => String(q.id) === pid); if (p && GMTSerial.need(p)) prods[pid] = p; });
+      const prods = {}; spans.forEach(sp => { const pid = sp.getAttribute('data-ser-chip'), p = (allProducts || []).find(q => String(q.id) === pid); if (p && (GMTSerial.need(p) || (GMTSerial.isDevice && GMTSerial.isDevice(p)))) prods[pid] = p; });
       const pids = Object.keys(prods); if (!pids.length) return;
       const map = await asSerialCounts(pids);
       spans.forEach(sp => {
         const pid = sp.getAttribute('data-ser-chip'), p = prods[pid]; if (!p) return;
         const codes = map[pid] || [], n = codes.length, m = Number(p[branch && branch.key]) || 0;
         const note = n === 0 ? 'ما في أرقام مسجَّلة بعد' : (n < m ? 'الباقي ' + (m - n) + ' بلا رقم' : (n > m ? '⚠️ أرقام أكثر من الرصيد' : 'مكتملة'));
-        sp.innerHTML = '<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px"><span data-ser-n style="font-size:11.5px;font-weight:800;background:' + (n > m ? '#fffbeb' : '#eff6ff') + ';border:1px solid ' + (n > m ? '#fcd34d' : '#bfdbfe') + ';border-radius:999px;padding:2px 9px">🔢 ' + n + ' مسجَّلة من ' + m + '</span><small style="color:#64748b">' + esc(note) + '</small>' + (n ? '<button type="button" data-ser-list="' + esc(pid) + '" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:2px 8px;font:inherit;font-size:11px;cursor:pointer">🔍 الأرقام</button>' : '') + '</span>';
+        sp.innerHTML = '<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px"><span data-ser-n style="font-size:11.5px;font-weight:800;background:' + (n > m ? '#fffbeb' : '#eff6ff') + ';border:1px solid ' + (n > m ? '#fcd34d' : '#bfdbfe') + ';border-radius:999px;padding:2px 9px">🔢 ' + n + ' مسجَّلة من ' + m + '</span><small style="color:#64748b">' + esc(note) + '</small>' + (n ? '<button type="button" data-ser-list="' + esc(pid) + '" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:2px 8px;font:inherit;font-size:11px;cursor:pointer">🔍 الأرقام</button>' : '') + (n < m ? '<button type="button" data-ser-add="' + esc(pid) + '" style="border:0;background:#D5001C;color:#fff;border-radius:8px;padding:3px 9px;font:inherit;font-size:11px;font-weight:800;cursor:pointer">➕ إضافة رقم</button>' : '') + '</span>';
+        /* (INV-F40c) القطع بلا رقم ⇒ نافذة الإدخال المشتركة (gmt-serial-stock) */
+        const ab = sp.querySelector('[data-ser-add]'); if (ab) ab.onclick = () => withSerialStock(S => S.addFor(pid, branch.key, { onDone: () => { _serCnt.t = 0; asSerialChips(root); } }));
         const b = sp.querySelector('[data-ser-list]');
         if (b) b.onclick = () => {
           const pm = modal('gmt-adminscan-serials', '<section data-gmt-modal style="width:min(440px,100%);max-height:80vh;overflow:auto;background:#fff;border-radius:14px;padding:14px"><header style="display:flex;justify-content:space-between;align-items:center"><b>' + esc(p.name || '') + ' — ' + n + ' رقم</b><button data-close style="border:0;background:#f1f5f9;border-radius:8px;padding:4px 10px">إغلاق</button></header><div style="margin-top:8px">' + codes.map(c => '<button type="button" data-ser-code="' + esc(c) + '" style="display:block;width:100%;text-align:right;direction:ltr;border:1px solid #e2e8f0;background:#fff;border-radius:8px;padding:8px;margin-bottom:5px;font:inherit;cursor:pointer">' + esc(c) + '</button>').join('') + '</div></section>');
@@ -13169,6 +13173,13 @@ var _gmtM_SH_D04w_7 = GMTModal.open({ bare: true, dismissible: false });
       });
     } catch (_) { /* العدّاد اختياريّ — الفشل ما يكسر الماسح */ }
   }
+  /* (INV-F40c · F41a/b) وحدة أرقام المخزون بتنحمّل عند أوّل استعمال */
+  function withSerialStock(fn) {
+    const run = () => { try { const r = fn(global.GMTSerialStock); if (r && r.catch) r.catch(e => apiError(e.message)); } catch (e) { apiError(e.message); } };
+    if (global.GMTSerialStock) return run();
+    const sc = document.createElement('script'); sc.src = 'gmt-serial-stock.js?v=20261222a1'; sc.onload = run; sc.onerror = () => apiError('تعذّر تحميل أداة الأرقام — تأكّد من النت'); document.head.appendChild(sc);
+  }
+  global.withSerialStock = withSerialStock;
   async function openScanCard(result) {
     _asCard = result.serial || result;
     const s = _asCard, history = (() => { let h=s.history; if (typeof h === 'string') { try { h=JSON.parse(h); } catch (_) { h=[]; } } return Array.isArray(h) ? h.slice().sort((a,b)=>Date.parse(b.at||0)-Date.parse(a.at||0)) : []; })();
@@ -13176,6 +13187,7 @@ var _gmtM_SH_D04w_7 = GMTModal.open({ bare: true, dismissible: false });
     const status = wrong ? 'تابع لنقطة بيع أخرى' : unreg ? 'رقم غير مسجّل' : (s.status || 'حالة غير معروفة');
     const root = modal('gmt-adminscan-serial-card', '<section style="width:min(520px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:16px;padding:15px"><header style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">جهاز / رقم تسلسلي</b><button data-close style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:6px 9px;font:800 12px Cairo">إغلاق</button></header><div style="margin:12px 0;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px"><div dir="ltr" style="font-weight:900;overflow-wrap:anywhere">' + esc(s.code || s.serial_no || '') + '</div><div style="font-weight:800;margin-top:5px">' + esc(s.product_name || (s.product && s.product.name) || 'جهاز غير معروف') + '</div><div style="font-size:12px;color:' + (wrong||unreg?'#b91c1c':'#475569') + ';font-weight:800;margin-top:5px">' + esc(status) + '</div><div style="font-size:12px;margin-top:4px">الزبون: ' + esc(s.customer_name || '—') + ' · الفاتورة: ' + esc(s.sale_inv_number || s.sale_invoice_id || '—') + '</div><div style="font-size:12px">تاريخ البيع: ' + esc(s.sold_at || s.sale_date || '—') + '</div></div><div style="display:flex;gap:7px;flex-wrap:wrap" data-card-actions>' + (!wrong&&!unreg ? '<button data-card="invoice" style="flex:1;border:0;background:#111827;color:#fff;border-radius:9px;padding:9px;font:800 12px Cairo">🧾 الفاتورة</button><button data-card="warranty" style="flex:1;border:1px solid #cbd5e1;background:#fff;border-radius:9px;padding:9px;font:800 12px Cairo">🛡️ الكفالة</button><button data-card="refund" style="flex:1;border:1px solid #fecaca;background:#fff7f7;color:#b91c1c;border-radius:9px;padding:9px;font:800 12px Cairo">↩️ مرتجع</button>' : '') + '</div><div style="margin-top:12px;font-weight:900;font-size:12px">🕘 السجلّ الزمني</div><div style="margin-top:6px">' + (history.length ? history.map(ev=>'<div style="border-top:1px solid #e2e8f0;padding:7px 0;font-size:11px"><b>' + esc(ev.ev || 'حدث') + '</b> · ' + esc(ev.at || '—') + '<div style="color:#64748b">' + esc(ev.ref || '') + ' · ' + esc(ev.by || '') + '</div></div>').join('') : '<div style="font-size:11px;color:#64748b;padding:8px 0">لا توجد أحداث محفوظة في history.</div>') + '</div></section>');
     root.querySelector('[data-close]').onclick = () => root._gmtClose();
+    if (s.id && isAdmin()) { const cx = document.createElement('div'); root.querySelector('[data-card-actions]').before(cx); withSerialStock(S => S.mountCard(cx, wrong ? Object.assign({}, s, { status: s.real_status || '' }) : s)); }   /* (INV-F41a) الكلفة الفعلية وتاريخ الشراء (أدمن) + النواقص */
     root.querySelectorAll('[data-card]').forEach(b => b.onclick = async () => {
       const act = b.dataset.card;
       if (act === 'invoice') {

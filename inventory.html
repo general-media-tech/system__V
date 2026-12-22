@@ -2645,6 +2645,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
     <button class="btn btn-ghost btn-sm" data-admin="متشابهات المتجر والجرد" onclick="invOpenCheck('similar')" title="تحليلٌ كامل: منتجات المتجر غير المربوطة ⇐ أقرب منتجات الجرد (النوع · الموديل · المجموعة · الصور) ثمّ اربطهما">🔗 متشابهات المتجر والجرد</button>
     <button class="btn btn-ghost btn-sm" data-admin="فحص المنتجات" onclick="invOpenCheck('one_img')" title="فحص المنتجات: صورة واحدة · بلا مجموعة/تصنيف/مواصفات/سعر/ربط">🧪 فحص المنتجات</button>
     <button class="btn btn-ghost btn-sm" data-admin="منتجات بخيارات" onclick="invOpenCheck('variants')" title="منتجات الجرد التي هي خيارات لمنتجٍ واحد (سنجل/كومبو · لون · مقاس · قطر) ⇒ منتجٌ واحد في المتجر بخيارات (seq 221)">🧩 منتجات بخيارات</button>
+    <button class="btn btn-ghost btn-sm" data-admin="أرقام الأجهزة" onclick="window.location.href='سجل_الأجهزة.html?tab=need'" title="أجهزة بالمخزون بلا أرقام (كاميرات · درونات): n مسجَّل من m لكلّ فرع + إضافة الرقم بالماسح أو الكاميرا (INV-F40c)">🔢 أجهزة بلا أرقام</button>
 
     <button class="btn btn-ghost btn-sm" onclick="gmtInvUndoPanel()" title="تراجع (Ctrl+Z) وسجلّ الحذف والتعديل والنقل">
       <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
@@ -3153,6 +3154,9 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
     </button>
     <button class="more-action-btn" data-admin="منتجات بخيارات" onclick="closeMoreSheet(); invOpenCheck('variants');">
       <div class="more-action-icon">🧩</div><span class="more-action-label">منتجات بخيارات</span>
+    </button>
+    <button class="more-action-btn" data-admin="أرقام الأجهزة" onclick="window.location.href='سجل_الأجهزة.html?tab=need'">
+      <div class="more-action-icon">🔢</div><span class="more-action-label">أجهزة بلا أرقام</span>
     </button>
 
     <button class="more-action-btn" onclick="closeMoreSheet(); gmtInvUndoPanel();">
