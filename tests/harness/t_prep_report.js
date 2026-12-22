@@ -29,6 +29,8 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     await pg2.setContent(html, { waitUntil: 'domcontentloaded' });
     const r2 = await pg2.evaluate(() => { let b = ''; window.open = () => ({ document: { write: s => { b += s; }, close() {} } }); window.alert = () => {}; printLabels(); return { len: b.length, hasCode: /2230998299331/.test(b), hasName: /Canon 700D/.test(b), noBox: !/كرتونة فارغة DJI Neo 2/.test(b) }; });
     ok(r2.len > 2000 && r2.hasCode && r2.hasName, 'زرّ طباعة الباركودات بنافذة التقرير بيبني ورقة الملصقات بنفسه (بلا opener) · ' + r2.len);
+    const r3 = await pg2.evaluate(async () => { let got = null; window.GMTPhomemo = { open: (it, o) => { got = { it, base: o && o.base }; } }; printRoll(); return got; });
+    ok(r3 && r3.it.length === 3 && r3.it[0].qty === 3 && !!r3.base && !/فارغة/.test(JSON.stringify(r3.it)), 'زرّ «الباركودات عالطابعة» بالتقرير بيبعت البنود بعددها لنافذة الطابعة · ' + JSON.stringify(r3).slice(0, 120));
     await pg2.close();
     ok(errs.filter(e => !/favicon|ERR_|Failed to load resource/i.test(e)).length === 0, 'بلا أخطاء JS ' + errs.slice(0, 2));
   } finally { await browser.close(); }

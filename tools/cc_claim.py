@@ -40,7 +40,7 @@ SECS = {
 
 NAMES = {'session_01VfvQpuPZfT3rRP1BF1wKFd': 'فرز الخطط حسب الفئات', 'session_01VfvQpsrHCqrmf41YKF6gBH': 'DHL / DPD والمكوّنات المشتركة',
          'session_01VfvQprENS7i34kXnHnpyrQ': 'المشتريات الأوروبية والمحاسبة', 'session_01MWfC494J8Ayokvio9Ve6C9': 'ملف المشروع الكامل',
-         'session_01XEjHNW9dqo1zWS8cEcUN7i': 'الجلسة B', 'session_012mdFKnq9gfSyCSqidCKEzV': 'الجلسة C'}
+         'session_01XEjHNW9dqo1zWS8cEcUN7i': 'الجلسة B', 'session_012mdFKnq9gfSyCSqidCKEzV': 'الجلسة A2', 'session_012mdFKkM4fy6ac1SEVVfNqp': 'الجلسة C (الكتالوج)'}
 
 
 def nm(s):
