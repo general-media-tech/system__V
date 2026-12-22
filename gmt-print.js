@@ -207,8 +207,33 @@
 
   /* ══ ٦) السجلّ التقني ══ */
   function getLog() { try { return JSON.parse(global.localStorage.getItem(LOGLS) || '[]'); } catch (_) { return []; } }
+  /* (PRT-F12) سجلّ الطباعة: من · ماذا · كم · أيّ طابعة ورول · متى · النتيجة — سطر لكلّ مهمّة (لا لكلّ ملصق).
+     محلّياً دائماً (gmt_print_log_v1)، ونسخة بسجلّ العمليات المشترك GMTOpLog إن كان محمَّلاً — بلا هاتف ولا عنوان ولا اسم زبون ولا اسم مجموعة يكتبه الموظّف. */
+  var JOB_KIND = { 'print-labels': 'ملصقات باركود', 'print-group': 'مجموعة ملصقات', 'order-slip': 'ملصق أوردر', 'template-sample': 'عيّنة قالب', 'test-print': 'اختبار طباعة', 'test-dims': 'اختبار أبعاد', 'test-calib': 'اختبار معايرة', print: 'طباعة' };
+  function isJob(e) { return !!(e && JOB_KIND[e.op] && e.result !== 'تجاهل'); }
+  function who() {
+    try { if (global.GMTRole && global.GMTRole.isAdmin && global.GMTRole.isAdmin()) { var n = global.GMTRole.name && global.GMTRole.name(); return n ? 'الأدمن ' + n : 'الأدمن'; } } catch (_) {}
+    try { var u = global.currentUser || JSON.parse(global.localStorage.getItem('gmt_session') || 'null'); if (u && (u.display_name || u.username)) return u.display_name || u.username; } catch (_) {}
+    try { return global.localStorage.getItem('gmt_operator_name') || 'غير معروف'; } catch (_) { return 'غير معروف'; }
+  }
+  var noPhone = function (t) { return String(t == null ? '' : t).replace(/(?:\+|\b00)\d[\d\s-]{7,16}\d|\b0?9\d{8}\b/g, '•••'); };
+  function audit(e) {   /* لا يعطّل الطباعة مهما حصل */
+    try {
+      var O = global.GMTOpLog; if (!O || typeof O.log !== 'function' || !isJob(e)) return;
+      if (O.labels && O.labels.actions && !O.labels.actions.print_job) O.labels.actions.print_job = 'طباعة';
+      O.log({ action: 'print_job', entity: 'print', entityId: e.ref != null && e.ref !== '' ? noPhone(e.ref).slice(0, 40) : (e.job || null), entityName: JOB_KIND[e.op] + (e.title ? ' — ' + noPhone(e.title).slice(0, 60) : ''),
+        newValue: { 'النتيجة': e.ok ? 'أُرسلت' : 'فشلت', 'العدد': e.count == null ? '—' : e.count, 'الطابعة': noPhone(e.printer) || '—', 'الرول': noPhone(e.media) || '—' },
+        reason: e.ok ? null : noPhone(e.reason).slice(0, 160), meta: { op: e.op, job: e.job || null, ok: !!e.ok, count: e.count == null ? null : e.count } });
+    } catch (_) {}
+  }
   function log(e) {
     var L = getLog(); e = Object.assign({ at: now(), ok: true }, e || {});
+    if (isJob(e)) {
+      var lp = e.printerId && getPrinter(e.printerId), lm = e.mediaId && getMedia(e.mediaId);
+      ['ref', 'title', 'reason'].forEach(function (k) { if (e[k] != null && e[k] !== '') e[k] = noPhone(e[k]); });
+      if (!e.who) e.who = who(); if (!e.printer && lp) e.printer = lp.name; if (!e.media && lm) e.media = lm.name + (lm.name.indexOf(String(lm.w)) < 0 ? ' ' + lm.w + '×' + lm.h : '');
+      audit(e);
+    }
     L.unshift(e); if (L.length > 300) L.length = 300;
     try { global.localStorage.setItem(LOGLS, JSON.stringify(L)); } catch (_) {}
     if (e.printerId && getPrinter(e.printerId)) { var p = getPrinter(e.printerId); if (e.ok) p.lastOk = e.at; else p.lastError = (e.reason || '') + ' · ' + e.at.slice(0, 16); try { global.localStorage.setItem(LS, JSON.stringify(C)); } catch (_) {} }
@@ -287,11 +312,12 @@
   function markDone(id) { var d = done(); d[id] = Date.now(); try { global.sessionStorage.setItem(DONELS, JSON.stringify(d)); } catch (_) {} }
   async function printCanvas(cv, job, onChunk) {
     job = job || {}; var id = job.id || uid('job'), A = active(), v = validate(Object.assign({ labelW: job.labelW, labelH: job.labelH }, job.printerId ? { printerId: job.printerId } : {}, job.mediaId ? { mediaId: job.mediaId } : {}));
-    var base = { op: job.op || 'print', job: id, kind: job.kind || '', printerId: v.printer && v.printer.id };
+    var base = { op: job.op || 'print', job: id, kind: job.kind || '', printerId: v.printer && v.printer.id, mediaId: v.media && v.media.id, ref: job.ref, count: job.count || Math.max(1, job.copies || 1) };
     if (done()[id]) { log(Object.assign(base, { ok: false, reason: 'مهمّة منفّذة سابقاً — لم تُعد', result: 'تجاهل' })); return { ok: false, duplicate: true, id: id }; }
     if (busy[id]) return { ok: false, duplicate: true, id: id };
     if (!v.ok) { log(Object.assign(base, { ok: false, reason: v.errors.join(' · '), result: 'مُنعت قبل الإرسال' })); return { ok: false, errors: v.errors, id: id }; }
     var p = v.printer, m = v.media, drv = driverOf(p), st = Object.assign(settingsFor(p.id, m.id), job.settings || {});
+    base.count = job.count || Math.max(1, job.copies || st.copies || 1);
     var paper = (MODELS[p.model].paperTypes.indexOf(m.type) < 0) ? 'none' : 'gap';
     busy[id] = 1;
     try {
@@ -353,7 +379,7 @@
     printers: printers, getPrinter: getPrinter, addPrinter: addPrinter, updatePrinter: updatePrinter, removePrinter: removePrinter, setDefaultPrinter: setDefaultPrinter,
     media: mediaList, getMedia: getMedia, addMedia: addMedia, updateMedia: updateMedia, copyMedia: copyMedia, removeMedia: removeMedia, setDefaultMedia: setDefaultMedia, printArea: printArea,
     ensureDefaults: ensureDefaults, mediaForSize: mediaForSize, settingsFor: settingsFor, setSettings: setSettings, active: active, platform: platform, connectionsFor: connectionsFor,
-    validate: validate, log: log, getLog: getLog, clearLog: clearLog, identify: identify, modelFromName: modelFromName,
+    validate: validate, log: log, getLog: getLog, isJob: isJob, JOB_KIND: JOB_KIND, clearLog: clearLog, identify: identify, modelFromName: modelFromName,
     testCanvas: testCanvas, runTest: runTest, printCanvas: printCanvas, continuousLength: continuousLength, stripCanvas: stripCanvas, stripsFor: stripsFor, drivers: drivers, newMedia: newMedia
   };
   try { pull(); } catch (_) {}
