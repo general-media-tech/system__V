@@ -24,7 +24,7 @@ const inv = id => H.call('/rest/v1/products?id=eq.' + id + '&select=*', undefine
   await pg.evaluate(() => { const i = document.querySelector('#gmt-pe [data-f="name"]'); i.value = 'M777'; i.dispatchEvent(new Event('input'));
     const p = document.querySelector('#gmt-pe [data-f="price"]'); p.value = '55'; p.dispatchEvent(new Event('input')); });
   const m2 = await save(), a2 = await inv(A.id);
-  ok(/✅/.test(m2) && /بلا اسم عربي/.test(m2) && Number(a2.price) === 55, '② تعديل السعر ⇒ يُحفظ مع تنبيه «بلا اسم عربي»: ' + m2.slice(0, 70));
+  ok(/حُفظ في الجرد/.test(m2) && /بلا اسم عربي/.test(m2) && Number(a2.price) === 55, '② تعديل السعر ⇒ يُحفظ مع تنبيه «بلا اسم عربي»: ' + m2.slice(0, 70));
   // ③ اسم بالحروف بس مع تعريف عربي بالأسماء الأخرى ⇒ مسموح
   await pg.evaluate(() => { const i = document.querySelector('#gmt-pe [data-f="name"]'); i.value = 'M999'; i.dispatchEvent(new Event('input'));
     const t = document.querySelector('#gmt-pe [data-f="alt_names"]'); t.value = 'بانيل إضاءة ليد M999'; t.dispatchEvent(new Event('input')); });
