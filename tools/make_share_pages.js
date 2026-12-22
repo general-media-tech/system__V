@@ -11,18 +11,26 @@ const SITE = 'https://general-media-tech.github.io/system__V/';
 const safe = id => String(id).replace(/[^A-Za-z0-9_-]/g, '_');
 const noImg = [];   /* (🐞 A1388) منتجات بلا صورة بالنسخة الخفيفة ⇐ رابطها بيطلع بشعار المتجر */
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-/* واتساب ما بيعرض معاينة لصورة أكبر من ~٦٠٠ ك.ب ⇐ صورة المنتج الكبيرة بتنعمل نسخة jpg خفيفة img/share/<المعرّف>.jpg (١٢٠٠ بكسل) */
-const SHARE_IMG = path.join(ROOT, 'img', 'share'), BIG = 300 * 1024, usedImg = new Set();
+/* واتساب ما بيعرض معاينة لصورة أكبر من ~٦٠٠ ك.ب ⇐ صورة المنتج الكبيرة بتنعمل نسخة jpg خفيفة img/share/<المعرّف>.jpg */
+const SHARE_IMG = path.join(ROOT, 'img', 'share'), BIG = 60 * 1024, usedImg = new Set();
 function light(id, url) {
   if (url.indexOf(SITE) !== 0) return url;
   const local = path.join(ROOT, decodeURIComponent(url.slice(SITE.length).split('?')[0]));
-  if (!fs.existsSync(local) || fs.statSync(local).size <= BIG) return url;
+  if (!fs.existsSync(local) || (fs.statSync(local).size <= BIG && /\.(jpe?g|png)$/i.test(local))) return url;
   const name = safe(id) + '.jpg', out = path.join(SHARE_IMG, name); usedImg.add(name);
   if (!CHECK && (!fs.existsSync(out) || fs.statSync(out).mtimeMs < fs.statSync(local).mtimeMs)) {
     fs.mkdirSync(SHARE_IMG, { recursive: true });
-    require('child_process').execFileSync('python3', ['-I', '-c', 'import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1])\nif im.mode in ("RGBA","LA","P"):\n  im=im.convert("RGBA");bg=Image.new("RGB",im.size,(255,255,255));bg.paste(im,mask=im.split()[-1]);im=bg\nelse: im=im.convert("RGB")\nim.thumbnail((1200,1200))\nim.save(sys.argv[2],"JPEG",quality=80,optimize=True)', local, out]);
+    require('child_process').execFileSync('python3', ['-I', '-c', 'import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1])\nif im.mode in ("RGBA","LA","P"):\n  im=im.convert("RGBA");bg=Image.new("RGB",im.size,(255,255,255));bg.paste(im,mask=im.split()[-1]);im=bg\nelse: im=im.convert("RGB")\nim.thumbnail((600,600))\nsq=Image.new("RGB",(600,600),(255,255,255));sq.paste(im,((600-im.width)//2,(600-im.height)//2))\nsq.save(sys.argv[2],"JPEG",quality=78,optimize=True)', local, out]);
   }
   return SITE + 'img/share/' + name;
+}
+/* (المالك 22 ك1 «لما مشارك الرابط ما عم تطلع صورة المنتج») الصورة كانت صح بس تقيلة/webp وبلا مقاس ⇒ على نت بطيء واتساب بيبعت الرسالة قبل ما ينزّلها.
+   ⇐ كلّ صورة فوق ٦٠ ك.ب أو webp بتصير jpg مربّعة ٦٠٠×٦٠٠ (≈٢٥ ك.ب)، والصفحة بتكتب المقاس والنوع. */
+function dims(url) {
+  if (url.indexOf(SITE) !== 0) return ''; const f = path.join(ROOT, decodeURIComponent(url.slice(SITE.length).split('?')[0])); if (!fs.existsSync(f)) return ''; const b = fs.readFileSync(f); let w = 0, h = 0, t = '';
+  if (b[0] === 0x89 && b[1] === 0x50) { w = b.readUInt32BE(16); h = b.readUInt32BE(20); t = 'image/png'; }
+  else if (b[0] === 0xff && b[1] === 0xd8) { t = 'image/jpeg'; for (let i = 2; i + 9 < b.length;) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) { h = b.readUInt16BE(i + 5); w = b.readUInt16BE(i + 7); break; } if (m === 0xff) { i++; continue; } i += 2 + b.readUInt16BE(i + 2); } }
+  return w && h ? '<meta property="og:image:type" content="' + t + '"><meta property="og:image:width" content="' + w + '"><meta property="og:image:height" content="' + h + '">' : '';
 }
 function page(p) {
   if (!(Array.isArray(p.images) ? p.images : []).some(u => /^https:\/\//.test(String(u || '')))) noImg.push(String(p.name || p.id));   /* (🐞 A1388) */
@@ -34,7 +42,7 @@ function page(p) {
     '<title>' + esc(name) + ' — General Media Tech</title>\n' +
     '<meta property="og:type" content="product"><meta property="og:site_name" content="General Media Tech">\n' +
     '<meta property="og:title" content="' + esc(name) + '">\n<meta property="og:description" content="' + esc(desc) + '">\n' +
-    '<meta property="og:image" content="' + esc(img) + '"><meta property="og:image:alt" content="' + esc(name) + '">\n' +
+    '<meta property="og:image" content="' + esc(img) + '"><meta property="og:image:secure_url" content="' + esc(img) + '">' + dims(img) + '<meta property="og:image:alt" content="' + esc(name) + '">\n' +
     '<meta property="og:url" content="' + esc(abs) + '"><meta name="twitter:card" content="summary_large_image">\n' +
     '<meta name="twitter:title" content="' + esc(name) + '"><meta name="twitter:image" content="' + esc(img) + '">\n' +
     '<meta http-equiv="refresh" content="0;url=' + esc(target) + '"><meta name="robots" content="noindex">\n' +

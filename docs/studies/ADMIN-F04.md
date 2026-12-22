@@ -74,6 +74,35 @@
 ### ADMIN-F04c
 - العنوان: 🧠 تحميل كسول للأداة المنفردة
 - للجلسة: معماري — `bootApp` (:847) بيحمّل ١٢+ مصدر لكلّ تبويب؛ تحويله لتحميل حسب التبويب (`?tab=`) بيلمس كلّ دوال الرسم اللي بتقرأ المصفوفات العامّة + المال (`gmtRefreshBox` · المحاسبة) ⇒ خريطة «تبويب ⇐ مصادره» بالجلسة ثمّ مواصفة. خطر «صفر مخترع» لو مصدر ما انحمّل.
+- التنفيذ: محلّي (بانتظار المراجعة والنشر) — `admin_pos.html` :845–919 (`SRC` · `TAB_SRC` · `_lazyBoot` · `ensureSources` · `_srcLoadAll` · `_switchWhenLoaded`) · الاختبار `tests/harness/t_admin_lazy_tabs.js`
+
+**المصادر (`SRC` :852 — المكان الوحيد؛ الإقلاع الكامل :940 والترقية :896 بيقروا منه):** invoices · transfers · commissions · debts (+tgConfig فاضية) · manualDebts (+`gmt_debt_events` + `gmt_po_payments`) · expenses · purchases (+`gmt_po_payments`) · opening (`gmt_fin_moves` · `acc_opening_balance` · `fin_cfg`) · orders · reservations · customers · stockMoves · وبعدهم الكلفة (`products` + `invoice_items`، `loadCostData` :719).
+
+**خريطة «تبويب ⇐ مصادره» (أرقام الأسطر بـ`admin_pos.html`):**
+
+| التبويب | الرسم ومين بينادي | المصفوفات العامّة اللي بيقراها | التحميل |
+|---|---|---|---|
+| 👥 customers | `renderCustomers` :4827 ⇐ `renderCustomerList` :4915 · `viewCustomerInvoices` :5257 | `allCustomers` (:4842 · :4917 · الأزرار :4760–4909 · :5239) · `allInvoices` (العدد والمجموع :4943–4944 · «فواتيره» :5259 · احتياط `loadCustomers` :4734) | **invoices + customers** |
+| — نوافذه | الملف الكامل `openCustomerProfile` :4996 (بيقرا من القاعدة برقم الهاتف، والضغط على فاتورة بيفتح `pos.html` :5153 مو `openInvoiceDetail`) · الأوردر `custProfileOrder` :5222 ⇐ `orders.html` · المزامنة :5163 (قراءة مباشرة) · الحساب `gmt-custledger.js:76` (اتصاله الخاصّ) · الكوبون/الستوري :6259/:6555 (مباشر) | ولا مصفوفة تانية | — |
+| 👤 users | `renderUsers` :1328 ⇐ `loadUsers` · فلتر الفروع :1440 · أسماء الفروع :1274 | `branches` بس | **ولا مصدر** |
+| 🏢 assets | `renderAssets` :1188 ⇐ `loadAssets` :1181 · الإضافة والإبطال | `allAssets` (إلو) | **ولا مصدر** |
+| 🎁 offers | `renderOffers` المستبدَلة :8243 ⇐ `GMTOffersTool` (`gmt-staff.js` ~:4832، اتصاله الخاصّ) · الباقات `gmt-packages.js` (اتصاله الخاصّ) | ولا شي | **ولا مصدر** |
+| 🎟️ coupons | `renderCoupons` :6171 ونوافذه (ترحيب · حملات · درجات · رشّح · ستوري · إنشاء) — كلّها قراءة مباشرة، والمنتجات `loadProductsForAdmin` :5870 | ولا شي | **ولا مصدر** |
+| overview | :1476 (+`_t9_scan` :3219) | invoices · transfers · commissions · expenses (:1519) · الكلفة | كامل |
+| invoices | :1596 ⇐ بطاقات/جدول/`openInvoiceDetail` :1930/اعتماد وتحصيل :2127–2478 | invoices · commissions · transfers · الكلفة | كامل |
+| transfers | :3372 ⇐ `gmt-staff.js` :3771–4587 (`window.allInvoices/allComm/allTransfers`) | invoices · transfers · commissions | كامل |
+| debts | :3770 ⇐ `debtInvoiceRows` :3734 · التحصيل :4075–4208 | debts · manualDebts · purchases · customers · invoices · commissions · transfers · expenses | كامل |
+| expenses | :4228 ⇐ الحفظ/الإبطال :4542–4657 | expenses · purchases · transfers · finMoves · الكاش الفعلي | كامل |
+| accounting | :7413 ⇐ `openBooks` :7404 · `openStatement` · `gmtRefreshBox` :7066 | الكلّ | كامل |
+| stocktransfers · closings · adminInvoice | مش أدوات منفردة (بتنفتح مع الشريط) | بيقروا لحالهم | كامل (متل قبل) |
+
+**شو بيشتغل برّا التبويب:** `gmtRefreshBox` :7066 **بيكتب** `gmt_settings.cash_live` (بتقراه `purchase.html:1558`) ⇒ ممنوع بالتحميل الجزئي (:7067) · مؤشّر المبيعات (`tryStart` :8393) ما بيشتغل والشريط مخفي ⇒ `openSaleReview` ⇐ `openInvoiceDetail` ما بينوصلهم من الأداة المنفردة · شارة النقل كلّ ٦٠ث (:8145) موقوفة بالتحميل الجزئي · شارة الجرود والإشعارات (:7850 · :7963) قراءاتهم صغيرة وخاصّة فيهم · سطر الحركات `GMT_OPLOG_BEFORE.invoices` :662 بيرجّع null بلا فواتير (ما في كتابة فواتير من الأربع أدوات).
+
+**القواعد المنفّذة:** ① الكسول بس لأداة منفردة (الشريط مخفي) من `TAB_SRC`، ممنوحة للمستخدم، وبلا `withdraw/books/counts/add` بالرابط — غير هيك التحميل الكامل حرفياً متل قبل. ② أيّ `switchTab` لتبويب مصادره ناقصة ⇒ «جارٍ التحميل» ⇒ كلّ المصادر سوا من جديد (لقطة وحدة) ⇒ الرسم + `gmtRefreshBox` + الكلفة. ③ فشل ⇒ اسم المصدر + «جرّب مرّة تانية» بلا أيّ رقم؛ والعملاء بلا فواتير ⇒ السجلّ شغّال والمجموع/العدد «—». ④ مصدر جديد بينضاف بـ`SRC` بس.
+
+**القياس (قاعدة وهمية: ٣٠٠ فاتورة + ٣٠٠ أوردر، طلبات REST / كيلوبايت):** العادي ٥٦/٣٢٤ ⇐ ٥٦/٣٢٤ (نفس الطلبات حرفياً) · customers ٥٣/٣٢٤ ⇐ ٣٥/١١٥ · coupons ٥٤/٣٢٤ ⇐ ٣٤/٠٫٧ · offers ٥٤/٣٢٤ ⇐ ٣٤/٠٫٥ · users ٥٤/٣٢٤ ⇐ ٣٤/٠٫٧ · assets ~٥٤/٣٢٤ ⇐ ٣٤/٠٫٥. الـ٣٤ الباقية عدّادات `limit=1` من الوحدات المشتركة (`gmt-notify` وغيره) — مش من `bootApp`.
+
+**أثر معروف:** فتح أداة منفردة ما عاد يحدّث `cash_live` (كان بيتحدّث بكلّ فتح للصفحة) — بيتحدّث بفتح لوحة الإدارة أو أيّ تبويب مال.
 
 - الحجم: و
 ### ADMIN-F04d

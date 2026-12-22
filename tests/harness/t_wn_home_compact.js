@@ -2,7 +2,7 @@
 // كانت بطاقة الرئيسية أربعة بنودٍ بأزرارها (~٦٠٠ بكسل من شاشة ٨٤٤) ⇒ سطرٌ واحد: العدد وما لم تجرّبه و«افتح» — والقائمة بـ«جرّبها» في النافذة.
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
-const INIT = H.ADMIN_INIT.replace("localStorage.setItem('gmt_whatsnew_seen','999');", "localStorage.setItem('gmt_whatsnew_seen','999'); localStorage.removeItem('gmt_wn_tried');");
+const INIT = H.ADMIN_INIT.replace("localStorage.setItem('gmt_whatsnew_seen','999999');", "localStorage.setItem('gmt_whatsnew_seen','999999'); localStorage.removeItem('gmt_wn_tried');");
 (async () => {
   await H.seed();
   for (const W of [390, 1366]) {

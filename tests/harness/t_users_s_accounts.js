@@ -6,7 +6,7 @@ const H = require('./h.js');
 let fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) fails++; };
 const dump = () => H.call('/__dump', undefined, 'GET');
 // جهازٌ جديد: لا جلسة، لكنّ علامات الانترو/ما الجديد مضبوطة كي لا تحجب الشاشة. لا نكتب فوق شيءٍ محفوظ عند إعادة الفتح.
-const DEV_INIT = `try{ if(!localStorage.getItem('gmt_whatsnew_seen')) localStorage.setItem('gmt_whatsnew_seen','999'); if(!localStorage.getItem('gmt_intro_seen_build')) localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){} window.print=()=>{}; window.open=()=>null;`;
+const DEV_INIT = `try{ if(!localStorage.getItem('gmt_whatsnew_seen')) localStorage.setItem('gmt_whatsnew_seen','999999'); if(!localStorage.getItem('gmt_intro_seen_build')) localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){} window.print=()=>{}; window.open=()=>null;`;
 
 async function openCtx(w, h, mobile) {
   const browser = await chromium.launch();

@@ -719,8 +719,13 @@
     return a || null;
   }
   function maskMail(v) { v = String(v || '').trim(); var m = v.match(/^([^@]{1,6})[^@]*(@.+)$/); return m ? m[1] + '…' + m[2] : v.slice(0, 40); }
+  var W7P = null;   /* طلب واحد بالطريق للكلّ: كانت الرسمات المتتالية تعيد نفس القوائم ٣ مرّات بثانيتين ⇒ «خطر ازدواج» كاذب بسجلّ الأخطاء */
   function w7Load(force) {
     if (!force && Date.now() - W7.at < 15000) return Promise.resolve(W7);
+    if (!force && W7P) return W7P;
+    var mine = W7P = w7Fetch(); var off = function () { if (W7P === mine) W7P = null; }; mine.then(off, off); return mine;
+  }
+  function w7Fetch() {
     return Promise.all([rpc('gmt_cc_accounts_list').catch(function () { return []; }), rpc('gmt_cc_links_status', { p_limit: 120 }).catch(function () { return []; }), rpc('gmt_cc_questions_status', { p_limit: 40 }).catch(function () { return []; })])
       .then(function (r) {
         W7.accs = Array.isArray(r[0]) ? r[0] : []; W7.qs = Array.isArray(r[2]) ? r[2] : []; W7.links = {};

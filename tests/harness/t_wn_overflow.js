@@ -2,7 +2,7 @@ const H = require('./h.js');
 const OUT = __dirname + '/';
 (async () => {
   await H.seed();
-  const init = H.ADMIN_INIT.replace("localStorage.setItem('gmt_whatsnew_seen','999');", "localStorage.setItem('gmt_whatsnew_seen','0');");
+  const init = H.ADMIN_INIT.replace("localStorage.setItem('gmt_whatsnew_seen','999999');", "localStorage.setItem('gmt_whatsnew_seen','0');");
   const { browser, pg, errs } = await H.open('inventory.html', { init, w: 393, h: 852, wait: 4500 });
   await pg.evaluate(() => { try { switchAppMode('transfer'); } catch (e) {} });
   await pg.waitForTimeout(1500);
