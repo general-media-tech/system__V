@@ -109,6 +109,7 @@ const kill = async (pg, wait = 6500) => { await pg.evaluate(() => { window.dispa
   await pg.click('#btn-confirm-refund'); await pg.waitForSelector('#gmt-refund-done', { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(2500);
   const rd = await pg.evaluate(() => (document.getElementById('gmt-refund-done') || {}).innerText || '');
   ok(/انعمل المرتجع/.test(rd) && /R-/.test(rd), 'نافذة «انعمل المرتجع» بتضلّ مفتوحة برقمها لحتى يكبس'); await shot(pg, '5_refund_done');
+  ok(/انلغى من دينه: \$60\.00/.test(rd) && /نقداً: \$30\.00/.test(rd), 'مرتجع آجل (دافع 30 من 90) ⇐ بيقول للكاشير: دين 60 انلغى · رجّع 30 بس');
   await pg.click('#gmt-refund-done [data-rd="ok"]'); await pg.waitForTimeout(1200);
   const hist = await pg.evaluate(() => document.getElementById('inv-hist-list').innerText);
   ok(await view(pg) === 'v-invoices' && /R-/.test(hist) && await stock(P.id) === 5, '«تمام» ⇐ بيضلّ بسجلّ الفواتير والمرتجع ظاهر فيه · المخزون رجع 5');

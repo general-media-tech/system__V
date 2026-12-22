@@ -7871,7 +7871,10 @@ var _gmtM_SH_D04v_7 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-r
     _gmtM_SH_D04v_7.body.innerHTML = '<div style="background:#fff;border-radius:18px;max-width:380px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);text-align:center">'
       + '<div style="font-size:34px">↩️</div><div style="font-size:16px;font-weight:900;margin:4px 0">انعمل المرتجع</div>'
       + '<div style="font-size:13px;font-weight:700;color:#475569;line-height:1.9">' + (r.refundNo ? 'فاتورة المرتجع: <b>#' + escH(r.refundNo) + '</b><br>' : '') + (r.origNo ? 'من الفاتورة: <b>#' + escH(r.origNo) + '</b><br>' : '')
-      + 'المبلغ المرجَّع: <b dir="ltr">$' + (Number(amt) || 0).toFixed(2) + '</b>' + (r.syp ? '<br>💱 بالليرة: <b>' + Number(r.syp).toLocaleString('en-US') + ' ل.س</b> (بسعر فاتورته)' : '') + '</div>'
+      + 'المبلغ المرجَّع: <b dir="ltr">$' + (Number(amt) || 0).toFixed(2) + '</b>'
+      /* مرتجع فاتورة عليها دين: كان مكتوب المبلغ كلّه بس ⇐ الكاشير بيرجّع 90 والزبون دافع 30 (الأرقام نفسها المحفوظة بالمرتجع) */
+      + (Number(r.debt) > 0.004 ? '<br>انلغى من دينه: <b dir="ltr">$' + Number(r.debt).toFixed(2) + '</b><br>💵 رجّع للزبون نقداً: <b dir="ltr" data-rd-cash>$' + (Number(r.credit) || 0).toFixed(2) + '</b>' : '')
+      + (r.syp ? '<br>💱 بالليرة: <b>' + Number(r.syp).toLocaleString('en-US') + ' ل.س</b> (بسعر فاتورته)' : '') + '</div>'
       + '<div style="display:flex;gap:8px;margin-top:14px"><button type="button" data-rd="hist" style="flex:1;background:#0f172a;color:#fff;border:none;border-radius:12px;padding:11px;font:inherit;font-weight:900;cursor:pointer">📜 سجلّ الفواتير</button>'
       + '<button type="button" data-rd="ok" style="flex:1;background:#f1f5f9;color:#0f172a;border:none;border-radius:12px;padding:11px;font:inherit;font-weight:900;cursor:pointer">تمام</button></div></div>';
     w.addEventListener('click', (e) => { const b = e.target.closest('[data-rd]'); if (!b) return; _gmtM_SH_D04v_7.close(); if (b.dataset.rd === 'hist') { try { openInvoiceHistory(); } catch (_) {} } });
