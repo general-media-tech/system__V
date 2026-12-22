@@ -914,8 +914,9 @@
         var on = cur() === 'open', inName = G.cond(nm.value) === 'open';
         b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.style.cssText = on ? 'background:#fef3c7;border-color:#f59e0b;color:#92400e' : '';
         b.textContent = on && inName ? '🔓 أوبن بوكس ✓' : on ? '🔓 اكتبها بالاسم' : '🔓 أوبن بوكس / مستعمل';
-        var twin = (typeof ctx.invList === 'function' ? ctx.invList() || [] : []).filter(function (x) { return x && String(x.id) !== String(p.id) && G.key(G.condStrip(x.name)) === G.key(G.condStrip(nm.value)) && (G.cond(x) === 'open') !== on; })[0];
-        nt.textContent = on && !inName ? 'الحالة مو مبيّنة بالاسم' + (twin ? ' — وعنّا كمان «' + twin.name + '»' : '') : twin ? (on ? 'النسخة الجديدة: «' : 'وعنّا نسخة أوبن بوكس: «') + twin.name + '»' : '';
+        var k0 = G.key(G.condStrip(nm.value)), sib = !k0 ? [] : (typeof ctx.invList === 'function' ? ctx.invList() || [] : []).filter(function (x) { return x && String(x.id) !== String(p.id) && G.key(G.condStrip(x.name)) === k0; });
+        var twin = sib.filter(function (x) { return (G.cond(x) === 'open') !== on; })[0], same = !twin && sib[0];
+        nt.textContent = on && !inName ? 'الحالة مو مبيّنة بالاسم' + (twin ? ' — وعنّا كمان «' + twin.name + '»' : '') : twin ? (on ? 'النسخة الجديدة: «' : 'وعنّا نسخة أوبن بوكس: «') + twin.name + '»' : same ? 'في منتج تاني بنفس الاسم: «' + same.name + '» — إذا واحد منهم مستعمل اكبس الزرّ عنده' : '';
       }
       b.onclick = function () {
         if (G.cond(nm.value) === 'open') nm.value = G.condStrip(nm.value); else nm.value = (G.condStrip(nm.value) + ' — أوبن بوكس').trim();
