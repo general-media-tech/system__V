@@ -46,7 +46,7 @@ def bump(text, old, new):
 
 def make_card(build, ver, vnum, title, body, pages, tag, who, why, at):
     esc = lambda x: str(x).replace('\\', '\\\\').replace("'", "\\'")
-    pages = [x.strip() for p in pages for x in str(p).split(',') if x.strip()]   # (t_all_buttons) --pages a.html,b.html كانت تنكتب عنصراً واحداً ⇒ رابط مكسور بـ«شو الجديد»
+    pages = [x.strip() for p in pages for x in str(p).replace(',', ' ').split() if x.strip()]   # (t_all_buttons) --pages a.html,b.html كانت تنكتب عنصراً واحداً ⇒ رابط مكسور بـ«شو الجديد»
     pg = ', '.join("'" + esc(p) + "'" for p in pages)
     b = '\\n'.join(esc(line) for line in str(body).replace('\\n', '\n').split('\n'))
     return ("    /* دفعة gmt-v%sb%d (%s) */\n" % (ver, build, esc(who)) +
