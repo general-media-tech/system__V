@@ -18,7 +18,7 @@
       ⇒ غيّر VERSION في كل نشر، وسيُعرض إشعار تحديث تلقائياً.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const VERSION = 'gmt-v20261215b322';       // ⬅️ غيّره في كل نشر
+const VERSION = 'gmt-v20261215b323';       // ⬅️ غيّره في كل نشر
 const LIBS    = VERSION + '-libs';
 /* (22 ت1 · TASK-0122) ملفّات قارئ الإيصال (lib/ocr: نواة التعرّف ٣٫٩ م.ب + نموذج العربية ١٫٧ م.ب) — كانت «الشبكة أوّلاً» مثل
    صفحات الموقع، فتُطلب من الشبكة في كل فتحة صفحة (بطيءٌ على اتّصالٍ ضعيف). محتواها ثابتٌ لاسمها (tesseract.js 7.0.0)
@@ -124,7 +124,17 @@ self.addEventListener('install', (e) => {
     const wins = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' }).catch(() => []);
     const tell = (force) => { if (!force && done - last < 4) return; last = done;
       wins.forEach(w => { try { w.postMessage({ type: 'gmt-upd-progress', done, total }); } catch (_) {} }); };
-    await Promise.all(CORE.map(u => c.add(u).catch(() => failed.push(u)).finally(() => { done++; tell(done === total); })));
+    /* (المالك: «التحديث علق عند 91% بإعادة المحاولة دايماً» — تطبيق مثبّت) c.add بلا مهلة: ملفّ واحد معلَّق على نت بطيء ⇒ التثبيت كلّه ينقتل بعد دقائق ويبدأ من الصفر بحلقة.
+       هلّق: مهلة ٢٠ث لكلّ ملفّ + محاولة ثانية واحدة ⇒ التثبيت بيخلص دايماً (≤٤٠ث) والملفّ اللي فشل بيتحمّل وقت الاستعمال (failed بالتقرير). */
+    const one = async (u) => {
+      for (let k = 0; k < 2; k++) {
+        const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
+        try { const r = await fetch(u, { signal: ac.signal }); if (!r.ok) throw new Error('http ' + r.status); await c.put(u, r); return; }
+        catch (_) { if (k) throw _; }
+        finally { clearTimeout(t); }
+      }
+    };
+    await Promise.all(CORE.map(u => one(u).catch(() => failed.push(u)).finally(() => { done++; tell(done === total); })));
     if (failed.length) console.warn('[GMT sw] لم تُخزَّن عند التثبيت:', failed);
     /* (A1823 · SH-F17) «التحقق من سلامة الملفات»: نتيجة التخزين الحقيقية للصفحات المفتوحة — شاشة التحديث بتعرضها مرحلة لحالها */
     wins.forEach(w => { try { w.postMessage({ type: 'gmt-upd-verify', version: VERSION, total, failed: failed.length }); } catch (_) {} });
