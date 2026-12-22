@@ -27,6 +27,11 @@
       prefixes: ['M110', 'M1', 'Phomemo', 'Q'], paperTypes: ['die-cut', 'gap', 'blackmark', 'continuous', 'thermal'],
       verified: { dpi: true, protocol: true, gapCmd: true, maxW: false, autoCut: false, mediaDetect: false },
       note: '٢٠٣ نقطة/إنش (٨ نقاط/مم) والبروتوكول مثبتان بالاختبار على البايتات. عرض الرول ٢٠–٥٠مم والطباعة الفعلية ٤٨مم (مواصفات المصنّع — لم تُختبر على الجهاز). القصّ الآلي واكتشاف الرول: غير مدعومين/غير مثبتين.' },
+    /* (PRT-F30 · طابعة المالك) QUIN M102 (عائلة Q485 · تطبيق Print Master): نفس أوامر M110/M120، وبتعطي «إذن» لكلّ دفعة على FF03 */
+    'quin-m102': { name: 'QUIN M102', protocol: 'phomemo', conns: ['bluetooth'], dpi: 203, maxW: 50, printW: 48, autoCut: false, mediaDetect: false,
+      prefixes: ['M102', 'Q485'], paperTypes: ['die-cut', 'gap'],
+      verified: { dpi: true, protocol: false, gapCmd: false, maxW: false, autoCut: false, mediaDetect: false },
+      note: '٢٠٣ نقطة/إنش (من شاشة الطابعة). أوامرها من عائلة M110، والإرسال بينظّم حاله حسب إذن الطابعة. جرّب «دفعة مرقّمة» من 🧪 اختبارات للتأكّد على ورقك.' },
     'system': { name: 'طابعة النظام (ويندوز · أندرويد · A4)', protocol: 'system', conns: ['system'], dpi: null, maxW: null, autoCut: false, mediaDetect: false,
       prefixes: [], paperTypes: ['a4', 'sheet'], verified: {},
       note: 'تُرسَل المهمّة لنافذة طباعة النظام؛ اسم الطابعة وعرض الورق يظلّان بيد النظام (المتصفّح لا يكشفهما).' },
@@ -231,7 +236,7 @@
   function getLog() { try { return JSON.parse(global.localStorage.getItem(LOGLS) || '[]'); } catch (_) { return []; } }
   /* (PRT-F12) سجلّ الطباعة: من · ماذا · كم · أيّ طابعة ورول · متى · النتيجة — سطر لكلّ مهمّة (لا لكلّ ملصق).
      محلّياً دائماً (gmt_print_log_v1)، ونسخة بسجلّ العمليات المشترك GMTOpLog إن كان محمَّلاً — بلا هاتف ولا عنوان ولا اسم زبون ولا اسم مجموعة يكتبه الموظّف. */
-  var JOB_KIND = { 'print-labels': 'ملصقات باركود', 'print-group': 'مجموعة ملصقات', 'order-slip': 'ملصق أوردر', 'template-sample': 'عيّنة قالب', 'test-print': 'اختبار طباعة', 'test-dims': 'اختبار أبعاد', 'test-calib': 'اختبار معايرة', print: 'طباعة' };
+  var JOB_KIND = { 'print-labels': 'ملصقات باركود', 'print-group': 'مجموعة ملصقات', 'order-slip': 'ملصق أوردر', 'template-sample': 'عيّنة قالب', 'test-print': 'اختبار طباعة', 'test-dims': 'اختبار أبعاد', 'test-calib': 'اختبار معايرة', 'test-batch': 'دفعة مرقّمة', print: 'طباعة' };
   function isJob(e) { return !!(e && JOB_KIND[e.op] && e.result !== 'تجاهل'); }
   function who() {
     try { if (global.GMTRole && global.GMTRole.isAdmin && global.GMTRole.isAdmin()) { var n = global.GMTRole.name && global.GMTRole.name(); return n ? 'الأدمن ' + n : 'الأدمن'; } } catch (_) {}
@@ -317,8 +322,8 @@
 
   /* ══ تعرّف الطابعة: اسم الجهاز البلوتوثي ⇒ الموديل. اكتشاف الرول/القصّ: غير مثبت ⇒ إعداد يدوي صريح ══ */
   function modelFromName(name) {
-    name = String(name || ''); var hit = null;
-    Object.keys(MODELS).forEach(function (k) { MODELS[k].prefixes.forEach(function (px) { if (!hit && name.toLowerCase().indexOf(px.toLowerCase()) === 0) hit = k; }); });
+    name = String(name || ''); var hit = null, hl = 0;   /* أطول بادئة بتربح: M102 قبل M1 */
+    Object.keys(MODELS).forEach(function (k) { MODELS[k].prefixes.forEach(function (px) { if (name.toLowerCase().indexOf(px.toLowerCase()) === 0 && (!hit || px.length > hl)) { hit = k; hl = px.length; } }); });
     return hit;
   }
   function identify(printerId) {
@@ -374,11 +379,13 @@
     base.count = job.count || Math.max(1, job.copies || st.copies || 1);
     var paper = (MODELS[p.model].paperTypes.indexOf(m.type) < 0) ? 'none' : paperOf(m.type);
     busy[id] = 1;
+    /* (PRT-F28) كلّ مهمّة صورة (ملصق أوردر · قالب · اختبار) بتدخل سجلّ الطباعة الموحّد */
+    var rec = function (res) { try { if (global.GMTPrint.queue) global.GMTPrint.queue.record(cv, job, res, { printer: p, media: m }); } catch (_) {} };
     try {
       for (var c = 0; c < Math.max(1, job.copies || st.copies || 1); c++) await drv.print(cv, Object.assign({}, st, { paper: paper, model: p.model, language: p.language || MODELS[p.model].language || 'TSPL', widthMm: m.w, heightMm: m.h, gapMm: (MEDIA_TYPES[m.type] || {}).continuous ? 0 : m.gap, labelW: job.labelW, labelH: job.labelH }), onChunk);
-      markDone(id); log(Object.assign(base, { ok: true, result: 'أُرسلت للطابعة (' + (job.copies || st.copies || 1) + ' نسخة) — لا تأكيد فعلي بالورق' }));
+      markDone(id); rec({ ok: true, id: id }); log(Object.assign(base, { ok: true, result: 'أُرسلت للطابعة (' + (job.copies || st.copies || 1) + ' نسخة) — لا تأكيد فعلي بالورق' }));
       return { ok: true, id: id, warnings: v.warnings };
-    } catch (e) { log(Object.assign(base, { ok: false, reason: e && e.message || String(e), result: 'فشل — لم تُعلَّم مكتملة (يمكن إعادة المحاولة)' })); return { ok: false, error: e && e.message || String(e), id: id }; }
+    } catch (e) { rec({ ok: false, id: id, error: e && e.message || String(e) }); log(Object.assign(base, { ok: false, reason: e && e.message || String(e), result: 'فشل — لم تُعلَّم مكتملة (يمكن إعادة المحاولة)' })); return { ok: false, error: e && e.message || String(e), id: id }; }
     finally { delete busy[id]; }
   }
   async function runTest(kind, printerId, mediaId) {
@@ -389,7 +396,16 @@
       catch (e) { log({ op: 'test-connect', printerId: p.id, ok: false, reason: e && e.message, result: 'فشل الاتّصال' }); return { ok: false, error: e && e.message }; }
     }
     if (!p || !m) return { ok: false, error: 'اختر طابعة ورول' };
-    var st = settingsFor(p.id, m.id), cv = testCanvas(kind, p, m, st);
+    var st = settingsFor(p.id, m.id);
+    /* (PRT-F30) دفعة مرقّمة ١–٥: نقص رقم أو فراغ بيناتهم ⇒ المشكلة بالإرسال أو بحسّاس الفاصل، مو بالتصميم */
+    if (kind === 'batch') {
+      for (var b = 1; b <= 5; b++) {
+        var bc = doc.createElement('canvas'); bc.width = Math.round(m.w * dpm(p) / 8) * 8; bc.height = Math.round(Math.min(m.h, 200) * dpm(p)); var bg = bc.getContext('2d'); bg.fillStyle = '#fff'; bg.fillRect(0, 0, bc.width, bc.height); bg.fillStyle = '#000'; bg.textAlign = 'center'; bg.textBaseline = 'middle'; bg.font = '900 ' + Math.round(bc.height * 0.6) + 'px Arial, sans-serif'; bg.fillText(String(b), bc.width / 2, bc.height / 2); bg.fillRect(16, 12, bc.width - 32, 4); bg.fillRect(16, bc.height - 16, bc.width - 32, 4);
+        var br = await printCanvas(bc, { op: 'test-batch', kind: 'test', id: uid('test'), labelW: m.w, labelH: Math.min(m.h, 200), printerId: p.id, mediaId: m.id, copies: 1 }); if (!br.ok) return Object.assign(br, { error: 'توقّف عند الملصق ' + b + ' من 5 — ' + (br.error || (br.errors || []).join(' · ')) });
+      }
+      var fi = driverOf(p).info(), fl = fi && fi.flow; return { ok: true, flow: fl || null, note: 'انبعت ٥ ملصقات' + (fl && fl.on ? ' والطابعة نظّمت الإرسال' : ' على مهل') + ' — لازم يطلعوا 1 2 3 4 5 ورا بعض بلا فراغ' };
+    }
+    var cv = testCanvas(kind, p, m, st);
     return printCanvas(cv, { op: 'test-' + kind, kind: 'test', id: uid('test'), labelW: m.w, labelH: Math.min(m.h, 200), printerId: p.id, mediaId: m.id, copies: 1 });
   }
 
@@ -437,4 +453,11 @@
     testCanvas: testCanvas, runTest: runTest, printCanvas: printCanvas, continuousLength: continuousLength, stripCanvas: stripCanvas, stripsFor: stripsFor, drivers: drivers, newMedia: newMedia
   };
   try { pull(); } catch (_) {}
+  /* (PRT-F28) الطابور والسجلّ واستهلاك الرول — يتحمّل مع المحرّك بكلّ مكان بلا ما كلّ صفحة تضيفه */
+  try {
+    if (!global.GMTPrint.queue && doc && doc.head) {
+      var me = doc.currentScript && doc.currentScript.src || '', at = me.indexOf('gmt-print.js'), qs = doc.createElement('script');
+      qs.src = (at > 0 ? me.slice(0, at) : '') + 'gmt-print-queue.js?v=20261215b331'; doc.head.appendChild(qs);
+    }
+  } catch (_) {}
 })(window);

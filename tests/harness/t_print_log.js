@@ -8,21 +8,21 @@ const ITEMS = [{ grp: 'كرتونة 1', name: '700D', barcode: '6290000000011', 
   await pg.goto(H.BASE + 'robots.txt').catch(() => {}); await pg.setContent('<html><body></body></html>');
   await pg.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_session', JSON.stringify({ display_name: 'سامر' })); localStorage.setItem('gmt_phomemo_v1', JSON.stringify({ w: 40, h: 30, dens: 10, name: true, code: true })); });
   for (const f of ['lib/JsBarcode.all.min.js', 'gmt-modal.js', 'gmt-ask.js', 'gmt-print.js', 'gmt-print-ui.js', 'gmt-phomemo.js']) await pg.addScriptTag({ url: H.BASE + f + '?t=' + Date.now() });
-  await pg.evaluate(STUB);
+  await pg.evaluate(STUB); await pg.evaluate(() => { GMTAsk.confirm = async () => true; });   /* نفس الدفعة مرّتين ⇒ الطابور بيسأل (PRT-F28) */
   const jobs = () => pg.evaluate(() => GMTPrint.getLog().filter(GMTPrint.isJob));
-  const go = async (re) => { await pg.click('#gmt-pm [data-go]'); await pg.waitForFunction((r) => new RegExp(r).test(document.querySelector('#gmt-pm [data-st]').textContent), re, { timeout: 30000 }); };
+  const go = async (re) => { await pg.evaluate(() => { document.querySelector('#gmt-pm [data-st]').textContent = ''; }); await pg.click('#gmt-pm [data-go]'); await pg.waitForFunction((r) => new RegExp(r).test(document.querySelector('#gmt-pm [data-st]').textContent), re, { timeout: 30000 }); };
   // ① بلا GMTOpLog
-  await pg.evaluate((I) => GMTPhomemo.open(I), ITEMS); await pg.waitForSelector('#gmt-pm [data-uk]'); await pg.waitForTimeout(300); await go('طُبع');
+  await pg.evaluate((I) => GMTPhomemo.open(I), ITEMS); await pg.waitForSelector('#gmt-pm [data-uk]'); await pg.waitForTimeout(300); await go('✅ انبعت');
   let J = await jobs(); ok(J.length === 1 && J[0].ok && J[0].count === 3, '① ثلاثة ملصقات ⇒ سطر واحد بالعدد ٣ (بلا GMTOpLog تعمل الطباعة عادي)');
   ok(J[0].who === 'سامر' && /Phomemo/.test(J[0].printer) && /40/.test(J[0].media || ''), '① من/الطابعة/الرول: ' + [J[0].who, J[0].printer, J[0].media].join(' · '));
   // ② مع GMTOpLog ناجح
-  await pg.evaluate(() => { window.__a = []; window.GMTOpLog = { labels: { actions: {} }, log: (e) => { window.__a.push(e); return true; } }; }); await go('طُبع');
+  await pg.evaluate(() => { window.__a = []; window.GMTOpLog = { labels: { actions: {} }, log: (e) => { window.__a.push(e); return true; } }; }); await go('✅ انبعت');
   let A = await pg.evaluate(() => window.__a); ok(A.length === 1 && A[0].action === 'print_job' && A[0].newValue['العدد'] === 3 && A[0].newValue['النتيجة'] === 'أُرسلت', '② سطر واحد بسجلّ العمليات المشترك: ' + JSON.stringify(A[0] && A[0].newValue));
   // ③ فشل بمنتصف الدفعة
   await pg.evaluate(() => { window.__a.length = 0; window.__fail = 2; }); await go('❌'); A = await pg.evaluate(() => window.__a); J = await jobs();
   ok(A.length === 1 && A[0].newValue['النتيجة'] === 'فشلت' && /انقطع/.test(A[0].reason) && J[0].count === 1 && !J[0].ok, '③ الفشل يُسجَّل بسببه وبما أُرسل قبله (١ من ٣)');
   // ④ السجلّ المشترك معطوب ⇒ الطباعة تكمل
-  await pg.evaluate(() => { window.GMTOpLog.log = () => { throw new Error('boom'); }; }); await go('طُبع'); ok(!errs.length, '④ خطأ بالسجلّ المشترك لا يوقف الطباعة');
+  await pg.evaluate(() => { window.GMTOpLog.log = () => { throw new Error('boom'); }; }); await go('✅ انبعت'); ok(!errs.length, '④ خطأ بالسجلّ المشترك لا يوقف الطباعة');
   // ⑤ لا بيانات زبائن + معرّف الجهاز/الاختبارات
   A = await pg.evaluate(async () => { window.__a.length = 0; window.GMTOpLog.log = (e) => { window.__a.push(e); }; const c = document.createElement('canvas'); c.width = 320; c.height = 240; c.getContext('2d').fillRect(9, 9, 9, 9);
     GMTPrint.mediaForSize(40, 30); const o = { op: 'order-slip', kind: 'order', ref: 77, labelW: 40, labelH: 30, phone: '0999111222', receiver: 'محمد', address: 'حمص' }; const r1 = await GMTPrint.printCanvas(c, Object.assign({ id: 'jj' }, o)); const r2 = await GMTPrint.printCanvas(c, Object.assign({ id: 'jj' }, o));
