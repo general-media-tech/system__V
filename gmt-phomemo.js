@@ -180,7 +180,7 @@
     if (bad.length) throw new Error(bad.length + ' ملصقاً بلا باركود — عرّف باركود المنتج أوّلاً');
     var ch = await connect(), cache = {}, last = c.prevGrp == null ? null : String(c.prevGrp), cnt = c.grpN || {};
     if (!c.grpN) list.forEach(function (x) { var g = x.grp == null ? '' : String(x.grp); cnt[g] = (cnt[g] || 0) + 1; });
-    var push = async function (cv) { if (!S.ch || !(S.dev && S.dev.gatt.connected)) ch = await connect(); await sendJob(ch, jobOf(cv, c)); };   // الطابعة قد تقطع لحظةً بعد كلّ ملصق
+    var push = async function (cv) { if (!S.ch || !(S.dev && S.dev.gatt.connected)) ch = await connect(); await sendJob(ch, jobOf(cv, c)); if (c.phys) c.phys.n++; };   // الطابعة قد تقطع لحظةً بعد كلّ ملصق
     for (var i = 0; i < list.length;) {
       var it = list[i], nx = list[i + 1], pair = c.two && !c.tpl && nx && String(nx.grp == null ? '' : nx.grp) === String(it.grp == null ? '' : it.grp), key = pair ? '2|' + keyOf(it, c) + '||' + keyOf(nx, c) : keyOf(it, c);
       var cv = cache[key] || (cache[key] = pair ? renderPair(it, nx, c) : await renderAny(it, c)); if (!cv.ok) throw new Error(cv.error);
@@ -399,7 +399,7 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
       var Q = global.GMTPrint.queue, box = $('[data-job]'); box.innerHTML = '<button data-ps style="' + JB + '">⏸ إيقاف</button>'; box.querySelector('[data-ps]').onclick = function () { Q.pause(id); st('⏸ بيوقف بعد هالملصق…'); };
       var r = await Q.run(id, { onProgress: prog, max: c.rollN || 0 }), jj = r.job || {}; box.innerHTML = '';
       if (r.ok) { if (done) done(); return r; }
-      st((r.stopped === 'roll' ? '🎞️ بدّل الرول وكمّل' : r.stopped ? '⏸ وقّفت' : '❌ ' + (r.error || 'توقّفت')) + ' — انبعت ' + (jj.sent || 0) + ' من ' + (jj.total || 0), !r.stopped);
+      st((r.stopped === 'roll' ? '🎞️ بدّل الرول وكمّل' : r.stopped ? '⏸ وقّفت' : '❌ ' + (/GATT|disconnect|NetworkError/i.test(r.error || '') ? 'انقطع الاتّصال بالطابعة' : r.error || 'توقّفت')) + ' — انبعت ' + (jj.sent || 0) + ' من ' + (jj.total || 0), !r.stopped);
       if (jj.total > jj.sent) {
         box.style.flexWrap = 'wrap'; box.innerHTML = (jj.sent ? '<label style="flex:1 1 100%;font-size:12px;font-weight:800">كم باركود ما طلع عالورق من آخر اللي انبعت؟ <input data-bk type="number" min="0" max="' + jj.sent + '" value="0" style="width:60px;font:inherit;padding:4px"></label>' : '') + '<button data-rs style="' + JB + ';background:#16a34a;color:#fff">▶ كمّل الباقي (' + (jj.total - jj.sent) + ')</button><button data-cn style="' + JB + '">✖ ألغِ الباقي</button>';
         box.querySelector('[data-rs]').onclick = async function () { if (S.busy) return; S.busy = true; $('[data-go]').disabled = true; var bk = box.querySelector('[data-bk]'); if (bk && +bk.value > 0) Q.back(id, +bk.value); try { var r2 = await runJob(id, prog, done); if (r2.ok) { st('✅ انبعت ' + r2.job.sent + ' ملصقاً للطابعة — تأكّد من الورق'); renderUnits(); drawRoll(); } } catch (e) { st('❌ ' + (e && e.message || e), true); } S.busy = false; $('[data-go]').disabled = false; goLabel(); };
@@ -431,7 +431,7 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
         if (!toPrint.length || !labelsOf(toPrint).length) { st('لا ملصقات محدَّدة للطباعة', true); S.busy = false; b.disabled = false; return; }
         /* (PRT-F28) عبر الطابور: كلّ ملصق انبعت بيتسجّل فوراً ⇒ إذا انقطع البلوتوث «كمّل الباقي» بيكمّل من محلّه وما بيعيد اللي طلع */
         var Q = pe && pe.queue, n, stepMark = function () { if (stepU) markPrinted(stepU.key); else if (allU().length > 1 || opts.group) selUnits().forEach(function (u) { markPrinted(u.key); }); };
-        var p0 = 0, i0 = 0, prog = function (i, t) { var now = Date.now(); if (!p0 || i < i0) { p0 = now; i0 = i; } var m = i - i0 >= 5 ? Math.ceil((now - p0) / (i - i0) * (t - i) / 60000) : 0; st('🖨️ ' + i + ' / ' + t + (m > 1 ? ' · باقي حوالي ' + m + ' دقيقة' : '') + (t > 30 ? ' — خلّي الصفحة مفتوحة' : '')); };
+        var p0 = 0, i0 = 0, prog = function (i, t) { var now = Date.now(); if (!p0 || i < i0) { p0 = now; i0 = i; } var m = i - i0 >= 5 ? Math.ceil((now - p0) / (i - i0) * (t - i) / 60000) : 0; st('🖨️ ' + i + ' / ' + t + (m > 1 ? ' · باقي حوالي ' + m + (m < 11 ? ' دقايق' : ' دقيقة') : '') + (t > 30 ? ' — خلّي الصفحة مفتوحة' : '')); };
         if (Q) {
           var spec = { kind: 'label', items: toPrint, cfg: c, title: stepU ? stepU.label : Q.titleOf(toPrint) }, dup = Q.recentSame(spec);
           if (dup && !(await ask('نفس الدفعة انبعتت للطابعة قبل شوي (' + dup.total + ' ملصق). تطبعها مرّة تانية؟'))) { st('ما انطبع شي — نفس الدفعة كانت منبعتة', true); S.busy = false; goLabel(); return; }

@@ -6,7 +6,7 @@ const ITEMS = [{ grp: 'كرتونة 1', name: '700D', barcode: '6290000000011', 
 (async () => {
   const { chromium } = require('playwright'); const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 390, height: 844 } }); const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.goto(H.BASE + 'robots.txt').catch(() => {}); await pg.setContent('<html><body></body></html>');
-  await pg.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_session', JSON.stringify({ display_name: 'سامر' })); localStorage.setItem('gmt_phomemo_v1', JSON.stringify({ w: 40, h: 30, dens: 10, name: true, code: true })); });
+  await pg.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_session', JSON.stringify({ display_name: 'سامر' })); localStorage.setItem('gmt_phomemo_v1', JSON.stringify({ w: 40, h: 30, dens: 10, sep: false, name: true, code: true })); });
   for (const f of ['lib/JsBarcode.all.min.js', 'gmt-modal.js', 'gmt-ask.js', 'gmt-print.js', 'gmt-print-ui.js', 'gmt-phomemo.js']) await pg.addScriptTag({ url: H.BASE + f + '?t=' + Date.now() });
   await pg.evaluate(STUB); await pg.evaluate(() => { GMTAsk.confirm = async () => true; });   /* نفس الدفعة مرّتين ⇒ الطابور بيسأل (PRT-F28) */
   const jobs = () => pg.evaluate(() => GMTPrint.getLog().filter(GMTPrint.isJob));

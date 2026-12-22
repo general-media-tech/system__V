@@ -59,23 +59,22 @@
     live[id] = 1; stop[id] = ''; var from = j.sent, base = from;
     patch(id, { st: 'printing', start: j.start || now(), beat: Date.now(), tab: TAB, tries: (j.tries || 0) + 1, err: '' });
     var rest = [], skip = from, grpN = {}, prevGrp = null, F = flat(j.items); F.forEach(function (x) { var g = x.grp == null ? '' : String(x.grp); grpN[g] = (grpN[g] || 0) + 1; }); if (from > 0 && F[from - 1]) prevGrp = F[from - 1].grp;
-    var per = j.cfg && j.cfg.two ? 2 : 1, now1 = 0;   /* now1 = كم باركود انبعت بهالجولة (وقفة تبديل الرول) */
+    var phys = { n: 0 };   /* كم لصقة فعليّة طلعت بهالجولة (مع لصقات العناوين) ⇐ وقفة تبديل الرول وحساب الباقي بالرول */
     F.forEach(function (it) { if (skip > 0) { skip--; return; } rest.push(Object.assign({}, it, { qty: 1 })); });
     try {
-      await PM.printItems(rest, Object.assign({}, j.cfg || {}, { grpN: grpN, prevGrp: prevGrp, shouldStop: function () { if (!stop[id] && o.max > 0 && now1 / per >= o.max) stop[id] = 'roll'; return stop[id]; } }), function (n) {
-        now1 = n;
+      await PM.printItems(rest, Object.assign({}, j.cfg || {}, { phys: phys, grpN: grpN, prevGrp: prevGrp, shouldStop: function () { if (!stop[id] && o.max > 0 && phys.n >= o.max) stop[id] = 'roll'; return stop[id]; } }), function (n) {
         var s = base + n; patch(id, { sent: s, beat: Date.now() }); if (o.onProgress) o.onProgress(s, j.total);
       });
       var why = stop[id], cur = get(id);
-      if (why && cur.sent < cur.total) { finish(id, why === 'cancel' ? 'cancelled' : 'paused', '', from); return { ok: false, stopped: why, job: get(id) }; }
-      finish(id, 'sent', '', from); return { ok: true, job: get(id) };
+      if (why && cur.sent < cur.total) { finish(id, why === 'cancel' ? 'cancelled' : 'paused', '', from, phys.n); return { ok: false, stopped: why, job: get(id) }; }
+      finish(id, 'sent', '', from, phys.n); return { ok: true, job: get(id) };
     } catch (e) {
-      finish(id, 'failed', e && e.message || String(e), from); return { ok: false, error: e && e.message || String(e), job: get(id) };
+      finish(id, 'failed', e && e.message || String(e), from, phys.n); return { ok: false, error: e && e.message || String(e), job: get(id) };
     } finally { delete live[id]; delete stop[id]; }
   }
-  function finish(id, st, err, from) {
+  function finish(id, st, err, from, used) {
     var j = patch(id, { st: st, err: err || '', end: now(), beat: 0 }); if (!j) return;
-    roll.use(j.mid, Math.ceil(Math.max(0, j.sent - from) / (j.cfg && j.cfg.two && !j.cfg.tpl ? 2 : 1)), j.cfg, st === 'failed' ? 1 : 0);
+    roll.use(j.mid, used || Math.max(0, j.sent - from), j.cfg, st === 'failed' ? 1 : 0);
     var one = (j.items || []).length === 1 ? j.items[0] : null;   /* سطر واحد بسجلّ الطباعة + سجلّ العمليات المشترك (P.log بيخفي الأرقام) */
     P.log({ op: 'print-labels', kind: 'barcode', job: id, printerId: j.pid, mediaId: j.mid, ok: st !== 'failed', count: j.sent, ref: one ? one.barcode : '', title: (j.reprintOf ? '🔁 إعادة · ' : '') + j.title + (j.cfg && j.cfg.tplN ? ' · قالب ' + j.cfg.tplN + ' ن' + j.cfg.tplV : ''), reason: err || '', result: j.sent + ' من ' + j.total + ' ملصق أُرسل للطابعة' + (st === 'failed' ? ' — ما أُعيد إرسال شي تلقائياً' : '') });
   }
@@ -150,7 +149,7 @@
   /* يفحص كلّ الأصناف المختلفة (سقف ٤٠٠ — الفاتورة الصينية فيها ٩٩ بند) ويرجّع يلي ما انقرأ */
   async function checkItems(items, c) {
     var PM = global.GMTPhomemo, seen = {}, bad = [], n = 0; if (!PM) return { checked: 0, bad: [] };
-    for (var i = 0; i < items.length && n < 400; i++) { var it = items[i]; var k = it.barcode + (c.tpl ? '|' + JSON.stringify([it.grp, it.data]) : ''); if (!it.barcode || seen[k]) continue; seen[k] = 1; n++; var r = await PM.renderAny(it, c); if (!r.ok) { bad.push({ name: it.name, barcode: it.barcode, why: r.error }); continue; }
+    for (var i = 0; i < items.length && n < 400; i++) { var it = items[i]; var k = it.barcode + (c.tpl ? '|' + JSON.stringify([it.grp, it.data]) : ''); if (!it.barcode || seen[k]) continue; seen[k] = 1; n++; var r = c.two && !c.tpl && !c.strip && PM.renderPair ? PM.renderPair(it, it, c) : await PM.renderAny(it, c); if (!r.ok) { bad.push({ name: it.name, barcode: it.barcode, why: r.error }); continue; }
       if (r.missing && r.missing.length) { bad.push({ name: it.name, barcode: it.barcode, why: 'ناقص: ' + r.missing.join('، ') }); continue; } if (c.tpl && !r.codes.length) continue; var x = await readable(r.canvas, c.tpl ? r.codes : it.barcode); if (!x.ok) bad.push({ name: it.name, barcode: it.barcode, why: 'الباركود طويل على هالمقاس وما انقرأ' }); }
     return { checked: n, bad: bad };
   }
