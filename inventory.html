@@ -14451,9 +14451,13 @@ async function sendStockTransferTG(text) {
 // ─────────────────────────────────────────────
 // تحميل سجل فواتير النقل + تحديث الشارة
 // ─────────────────────────────────────────────
-let _stLoading = null, _stLoadFail = 0;
-/* (سجلّ الأخطاء ١٠–٢١ ك١: «فواتير النقل ١٥ث/٢١ث · Failed to fetch») طلب واحد بالمرّة (كان كلّ دقيقة طلب جديد فوق المعلّق) */
-function loadStockTransfers() { return _stLoading || (_stLoading = _loadStockTransfers().finally(() => { _stLoading = null; })); }
+let _stLoading = null, _stNext = null, _stLoadFail = 0;
+/* (سجلّ الأخطاء ١٠–٢١ ك١: «فواتير النقل ١٥ث/٢١ث · Failed to fetch») طلب واحد بالمرّة (كان كلّ دقيقة طلب جديد فوق المعلّق).
+   نداء أثناء طلب شغّال ⇐ واحد بس بينتظر وبيجيب من جديد (المعلّق ممكن انطلب قبل ما ننكتب) */
+function loadStockTransfers() {
+  if (_stLoading) return _stNext || (_stNext = _stLoading.then(() => { _stNext = null; return loadStockTransfers(); }));
+  return (_stLoading = _loadStockTransfers().finally(() => { _stLoading = null; }));
+}
 async function _loadStockTransfers() {
   if (isDemo) { allStockTransfers = []; stTransfersLoaded = true; renderStockTransferList(); updateStockTransferBadge(); if (document.getElementById('st-mlabels')) stMlRender(); return; }
   const { data, error } = await sbFetch('GET', '/rest/v1/branch_stock_transfers?select=*&order=created_at.desc&limit=300');
@@ -14491,7 +14495,7 @@ function updateStockTransferBadge() {
 function startStockTransferPolling() {
   if (stNotifPollStarted) return;
   stNotifPollStarted = true;
-  setInterval(() => { if (!isDemo && !document.hidden) loadStockTransfers(); }, 60000);   /* الصفحة بالخلفيّة ⇐ ولا طلب (كانت بتطلع بالسجلّ «استغرق ٥٩٤١ ثانية») */
+  setInterval(() => { if (!isDemo && !document.hidden && !_stLoading) loadStockTransfers(); }, 60000);   /* الصفحة بالخلفيّة ⇐ ولا طلب (كانت بتطلع بالسجلّ «استغرق ٥٩٤١ ثانية») */
   document.addEventListener('visibilitychange', () => { if (!isDemo && !document.hidden) setTimeout(loadStockTransfers, 1500); });
 }
 
