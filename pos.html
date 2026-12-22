@@ -1971,13 +1971,13 @@ window.GMT_FEATURES = [
           </div>
           <div>
             <label class="u-label" for="inv-cust-phone">رقم الموبايل</label>
-            <input id="inv-cust-phone" class="u-field" type="tel" placeholder="09XXXXXXXX" dir="ltr" oninput="liveUpdateInvoice()" onchange="liveUpdateInvoice()">
+            <input id="inv-cust-phone" class="u-field" type="tel" placeholder="09XXXXXXXX" dir="ltr" oninput="liveUpdateInvoice()" onchange="validatePhoneField(this);liveUpdateInvoice()">
           </div>
           <!-- (TASK-B0533 · seq B1045) العميل الدائم بالدين: رصيده وحدّه حين يُكتب رقمه -->
           <div id="inv-cust-acct" style="grid-column:1/-1;display:none;font-size:12px;font-weight:800;border-radius:10px;padding:6px 10px;"></div>
           <div>
             <label class="u-label" for="inv-sale-type">نوع البيع</label>
-            <select id="inv-sale-type" class="u-field u-select" onchange="saleType=this.value;liveUpdateInvoice()">
+            <select id="inv-sale-type" class="u-field u-select" onchange="setSaleType(this.value,document.querySelector('.sale-type-btn[data-type=&quot;'+this.value+'&quot;]'));liveUpdateInvoice()">
               <option value="نقدي">نقدي</option>
               <option value="آجل (شحن)">آجل (شحن)</option>
             </select>
@@ -10013,6 +10013,13 @@ function offerComponents(item) {
 
 async function saveAndFinish() {
   if (__saveAndFinishBusy) { try { showToast('⏳ الحفظ جارٍ — لحظة', 'info'); } catch (_) {} return; }
+  /* (B1860 «ما سيف الرقم») الرقم إلزامي للآجل بشاشة الدفع، بس من المعاينة كان بينمسح أو بينقلب النوع «آجل» وتنحفظ فاتورة دين بلا رقم */
+  if (!isSaved && saleType === 'آجل (شحن)' && !document.getElementById('custPhone')?.value.trim()) {
+    showToast('رقم الهاتف مطلوب للبيع الآجل', 'err');
+    const _pf = document.getElementById(document.getElementById('v-print').classList.contains('active') ? 'inv-cust-phone' : 'custPhone');
+    if (_pf) { _pf.classList.add('has-error'); try { _pf.scrollIntoView({ block: 'center' }); _pf.focus({ preventScroll: true }); } catch (_) {} }
+    return;
+  }
   __saveAndFinishBusy = true;
   try { return await _saveAndFinishInner.apply(this, arguments); }
   finally { __saveAndFinishBusy = false; }

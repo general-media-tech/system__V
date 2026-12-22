@@ -128,6 +128,17 @@ const kill = async (pg, wait = 6500) => { await pg.evaluate(() => { window.dispa
   ok(I && I.currency === 'SYP' && Number(I.exchange_rate) > 1 && near(I.total, 100), 'محفوظة بالليرة بسعر صرفها والإجمالي بالدولار 100: ' + JSON.stringify(I && [I.currency, I.exchange_rate, I.total]));
   await pg.evaluate(() => { newInvoice(); posSetCur('usd'); goTo('v-products'); });
 
+  console.log('⑥ب «ما سيف الرقم» — من شاشة المعاينة');
+  await pg.evaluate(id => { toggleProd(id); goTo('v-checkout'); document.getElementById('custName').value = 'زبون المعاينة'; goTo('v-print'); }, P.id); await pg.waitForTimeout(400);
+  await pg.selectOption('#inv-sale-type', 'آجل (شحن)'); await pg.waitForTimeout(300);
+  await pg.click('#btn-save-invoice'); await pg.waitForTimeout(1500);
+  ok(!(await invs('زبون المعاينة')).length && await view(pg) === 'v-print' && await pg.evaluate(() => document.activeElement.id) === 'inv-cust-phone', 'آجل بلا رقم من المعاينة ⇐ ما بتنحفظ وبيوقف عند خانة الرقم');
+  await pg.fill('#inv-cust-phone', '+963 933 444 555'); await pg.evaluate(() => document.getElementById('inv-cust-phone').blur()); await pg.waitForTimeout(700);
+  await pg.click('#btn-save-invoice'); await waitSaved(pg);
+  I = (await invs('زبون المعاينة'))[0]; const cu = (await dump()).gmt_customers.find(c => c.name === 'زبون المعاينة');
+  ok(I && I.customer_phone === '0933444555' && I.sale_type === 'آجل (شحن)' && near(I.remaining_amount, 100) && cu && cu.phone === '0933444555', 'الرقم المكتوب بالمعاينة (+963 …) انحفظ 09… على الفاتورة وبسجلّ الزبون: ' + JSON.stringify([I && I.customer_phone, cu && cu.phone]));
+  await pg.evaluate(() => { newInvoice(); goTo('v-products'); });
+
   console.log('⑦ بيع بلا إنترنت ثمّ رجوع النت');
   await pg.evaluate(id => { toggleProd(id); goTo('v-checkout'); }, P2.id); await pg.type('#custName', 'زبون أوفلاين', { delay: 5 }); await pg.evaluate(() => goTo('v-print'));
   await ctx.setOffline(true); await pg.waitForTimeout(400); await ctx.route('**/*.supabase.co/**', r => r.abort());
