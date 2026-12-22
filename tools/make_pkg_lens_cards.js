@@ -30,7 +30,7 @@ const keyOf = (name, price, grid, items) => hash([String(name || ''), String(Mat
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 720, height: 900 } });
   const font = `@font-face{font-family:Cairo;src:url(${du(path.join(ROOT, 'lib/fonts/Cairo-var-arabic.woff2'))}) format('woff2')}`;
   for (const o of offers) {
-    const id = String(o.id), its = (o.products || []).map(x => { const q = prodById[String(x.id)] || {}; return { id: String(x.id), name: x.name || q.name || '', qty: Number(x.qty) || 1, price: Number(x.price) > 0 ? Number(x.price) : (Number(q.price) || 0) }; }).filter(x => x.name);
+    const id = String(o.id), its = (o.products || []).map(x => { const q = prodById[String(x.id)] || {}; return { id: String(x.id), name: x.name || q.name || '', qty: Number(x.qty) || 1, price: Number(q.price) > 0 ? Number(q.price) : (Number(x.price) || 0) /* (CAT-F01) سعر اليوم أوّلاً */ }; }).filter(x => x.name);
     const grid = gridOf(imgsOf(o)), gf = local(grid), price = Number(o.offer_price) || 0;
     if (!gf || !its.length || !(price > 0)) { skipped++; continue; }
     const k = keyOf(o.name, price, grid, its), file = path.join(OUT, 'k_' + safe(id) + '.jpg');

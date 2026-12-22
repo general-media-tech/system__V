@@ -8,7 +8,7 @@
 import json, os, re, sys, urllib.request, datetime
 URL = 'https://ysawzwtmodkqqbqoiojj.supabase.co/rest/v1/'
 KEY = os.environ.get('SUPABASE_ANON_KEY') or sys.exit('SUPABASE_ANON_KEY ناقص')
-KEEP_T = ('store', 'cats', 'own', 'rank', 'mode', 'value', 'pos')
+KEEP_T = ('store', 'cats', 'own', 'rank', 'mode', 'value', 'pos', 'was')
 def get(q):
     r = urllib.request.Request(URL + q, headers={'apikey': KEY, 'Authorization': 'Bearer ' + KEY})
     with urllib.request.urlopen(r, timeout=30) as f: return json.load(f)
@@ -44,6 +44,14 @@ for i in range(0, len(ids), 80):
     for p in get('products?id=in.(' + ','.join(ids[i:i + 80]) + ')&select=id,price,image_url,store_url'):
         m = re.search(r'#product=([^&\s]+)', str(p.get('store_url') or ''))
         prods.append({'id': p['id'], 'price': p.get('price'), 'image_url': p.get('image_url'), 'sid': m.group(1) if m else None})
+# (CAT-F01) «قبل العرض» بصفحات المشاركة = الرقم اللي كتبه المدير (targets.was) ⇐ وإلا مجموع أسعار القطع اليوم إذا كلّها معروفة ⇐ وإلا المحفوظ (نفس GMTPackages.wasOf)
+LIVE = {p['id']: float(p.get('price') or 0) for p in prods}
+def was_of(o):
+    w = o['targets'].get('was')
+    if isinstance(w, (int, float)) and w > 0: return round(w, 2)
+    pr = [(LIVE.get(x['id']) or float(x.get('price') or 0), x['qty']) for x in o['products']]
+    return round(sum(a * q for a, q in pr), 2) if pr and all(a > 0 for a, _ in pr) else o.get('original_price')
+for o in offers: o['original_price'] = was_of(o)
 out = {'v': 1, 'made': now + 'Z', 'src': 'gmt_offers (bundle · فعّالة · بالمتجر) + products', 'offers': offers, 'products': prods}
 p = os.path.join(os.path.dirname(__file__), '..', 'p', 'packages.json')
 json.dump(out, open(p, 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
