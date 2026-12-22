@@ -1,4 +1,5 @@
 // (WAR-D01h) «🔤 صورة الملصق»: الرقم التسلسلي النصّي من صورة الملصق — محلّي، مرشّحون للاختيار، لا حفظ تلقائي
+process.chdir(require('path').join(__dirname, '../..'));   // بيقرا ملفّات من جذر المشروع — بيمشي من أيّ مجلّد
 const H = require('./h.js'), fs = require('fs');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 (async () => {

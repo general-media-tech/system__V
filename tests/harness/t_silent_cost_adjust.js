@@ -1,4 +1,5 @@
 // بلاغ المالك 16 ك١: «silent_write (cost_price)» بالمشتريات — سببه trigger القاعدة products_china_cost (تصميم) لا RLS ⇒ معلومة لا خطأ حرج
+process.chdir(require('path').join(__dirname, '../..'));   // بيقرا ملفّات من جذر المشروع — بيمشي من أيّ مجلّد
 const fs = require('fs');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const s = fs.readFileSync('gmt-staff.js', 'utf8');
