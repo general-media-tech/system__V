@@ -552,6 +552,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-debts.js?v=20261206a50"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
   <script src="gmt-modal.js?v=20261217b212"></script> <!-- (SH-D04f/g/h) -->
   <script src="gmt-popay.js?v=20261206a50"></script>
+  <script src="gmt-subs.js?v=20261215b332"></script><!-- (ACC-D05) الاشتراكات والمصاريف المتكرّرة -->
   <script src="gmt-carrierstmt.js?v=20261205a41" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261202b59"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261205a30"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
@@ -4369,6 +4370,9 @@ function openAddExpenseModal(isGeneral) {
         <option>ترويج</option><option>تصوير</option><option>شحن</option><option>جمارك</option><option>فرز</option>
         <option>ديون</option><option>خسائر</option><option>عمولات</option>
       </select>
+      ${acct === 'general' ? `<!-- (ACC-D01 م٣) طبيعة المصروف: بتنعرف لحالها من السبب والنوع — والضغطة بتثبّتها (nature) -->
+      <div id="exp-nature-row" style="margin-top:8px"><div style="font-size:11px;font-weight:800;color:var(--text2);margin-bottom:5px">طبيعته <span style="font-weight:700;color:var(--text3)">(بتتحدّد لحالها — غيّرها إذا غلط)</span></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${[['operating', 'تشغيلي'], ['subscription', 'اشتراك'], ['personal_draw', 'شخصي (سحب)']].map(([k, t]) => `<button type="button" data-exp-nature="${k}" aria-pressed="false" onclick="_expSetNature('${k}')" style="flex:1 1 90px;border:1.5px solid var(--border);background:#fff;color:#334155;border-radius:9px;padding:8px 6px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer">${t}</button>`).join('')}</div></div>` : ''}
       <div id="exp-kind-hint" style="display:none;font-size:10.5px;font-weight:800;color:#0f1219;margin-top:5px;">🏢 يُسجَّل أيضاً في «سجلّ الأصول» باسمه وقيمته وتاريخه (عند اعتماده) — ولا يُطرح من الربح.</div>
       </div>`}
 
@@ -4393,7 +4397,23 @@ function openAddExpenseModal(isGeneral) {
       💾 ${acct === 'drawing' ? 'حفظ المسحوبات' : 'حفظ المصروف'}
     </button>`;
   document.getElementById('modal').style.display = 'flex';
+  _expNature = null; _expPaintNature();
+  ['exp-title', 'exp-kind', 'exp-note'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', _expPaintNature); });
 }
+/* (ACC-D01 م٣) null = ما لمسها ⇐ ما منكتب nature والدفتر بيستنتج متل قبل */
+let _expNature = null;
+function _expPaintNature() {
+  const row = document.getElementById('exp-nature-row'); if (!row) return;
+  const v = id => document.getElementById(id)?.value || '', kind = v('exp-kind');
+  row.style.display = /^رأسمالي/.test(kind) ? 'none' : '';
+  const cur = _expNature || GMTLedger.classify({ title: v('exp-title'), kind, note: v('exp-note') }).nature;
+  row.querySelectorAll('[data-exp-nature]').forEach(b => { const on = b.getAttribute('data-exp-nature') === cur; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.style.background = on ? '#0f1219' : '#fff'; b.style.color = on ? '#fff' : '#334155'; });
+}
+function _expSetNature(k) {
+  if (k === 'personal_draw') return _expSwitchAcct('drawing');   /* الشخصي حساب لحاله — نفس الشاشة والمكتوب بيضلّ */
+  _expNature = k; _expPaintNature();
+}
+window._expSetNature = _expSetNature;
 
 /* تبديل الحساب لا يمسح ما كُتب */
 function _expSwitchAcct(v) {
@@ -4447,12 +4467,14 @@ async function saveExpense(isGeneral) {
       approved: autoApprove, approved_at: autoApprove ? new Date().toISOString() : null,
       is_general: isGeneral, created_at: createdAt, kind: isDrawing ? 'مسحوبات شخصية للمدير' : kind, requested_by: 'الإدارة',
     };
+    const _nat = isDrawing ? 'personal_draw' : (isGeneral && !/^رأسمالي/.test(kind) ? _expNature : null);
+    if (_nat) _row.nature = _nat;
     let res;
-    try { res = await sb('POST', '/rest/v1/gmt_expenses', _row); }
+    try { res = await accPostNat('gmt_expenses', _row); }
     catch (e1) {
       if (!/kind|requested_by/i.test(String(e1 && e1.message))) throw e1;
       /* SQL ٢٣ لم يُشغَّل ⇒ النوع في الملاحظة */
-      const r2 = Object.assign({}, _row); delete r2.kind; delete r2.requested_by;
+      const r2 = Object.assign({}, _row); delete r2.kind; delete r2.requested_by; delete r2.nature;
       r2.note = ['النوع: ' + kind, note].filter(Boolean).join(' · ');
       res = await sb('POST', '/rest/v1/gmt_expenses', r2);
     }
@@ -7004,17 +7026,65 @@ async function accLoadOpening() {
   } catch (_) {}
 }
 /* (A1200) «علّمني الطريقة: لمّا يدخل مال للكاش — ضخّ · دين · إضافات — لحتى الدفع ما يكون برّا الكاش أو ينعرف من وين اندفع» */
-async function accFinMove(dir) {
-  const isIn = dir === 'in';
+/* (ACC-D01 م٣) سياق الدفتر الواحد (بطاقات المحاسبة · «شو بيصير؟») */
+function accLctx() {
+  const poPays = window.GMTPoPay && GMTPoPay.of ? allPurchases.reduce((a, p) => a.concat(GMTPoPay.of(p.id)), []) : [];
+  return { invoices: allInvoices, transfers: allTransfers, comm: allComm, expenses: allExpenses,
+           isMgmt: isHalebBranch, isExcluded: isExcludedBranch, opening: accOpeningBalance,
+           debtEvents: window.GMTDebts ? GMTDebts.events() : null, finMoves: allFinMoves, poPays };
+}
+/* «الصندوق والمستحقّ قبل وبعد» لحركة لسّا ما انحفظت — من نفس دوالّ الحساب (ما في حساب تاني) */
+function accWhatIf(x) {
+  const c0 = accLctx(), c1 = Object.assign({}, c0, { finMoves: (x && x.move ? [x.move] : []).concat(c0.finMoves), expenses: (x && x.expense ? [x.expense] : []).concat(c0.expenses) });
+  const get = c => ({ cash: GMTLedger.liveCash(c).cash, owed: GMTLedger.ownerGrowth(c).total.ownerBalance });
+  const a = get(c0), b = get(c1);
+  return { cash0: a.cash, cash1: b.cash, owed0: a.owed, owed1: b.owed, short: b.cash < -0.004 && b.cash < a.cash - 0.004 };
+}
+function accMoneyTxt(n) { const v = Number(n) || 0; return (v < -0.004 ? '−' : '') + Math.abs(v).toFixed(2) + '$'; }
+function accWhatIfText(w) {
+  const o = v => v >= -0.004 ? accMoneyTxt(v) + ' إلك' : accMoneyTxt(-v) + ' ساحبها زيادة';
+  return 'الصندوق: هلّق ' + accMoneyTxt(w.cash0) + ' — بيصير ' + accMoneyTxt(w.cash1) + '\nالمستحقّ: هلّق ' + o(w.owed0) + ' — بيصير ' + o(w.owed1);
+}
+/* إرسال صفّ فيه عمود nature — إذا القاعدة لسّا بلا العمود منبعته بلاه (النوع والملاحظة بيكفّوا للاستنتاج) */
+async function accPostNat(table, row) {
+  try { return await sb('POST', '/rest/v1/' + table, row, { Prefer: 'return=representation' }); }
+  catch (e) {
+    if (!('nature' in row) || !/nature/i.test(String(e && e.message)) || /check constraint|23514/i.test(String(e && e.message))) throw e;
+    const r = Object.assign({}, row); delete r.nature;
+    return await sb('POST', '/rest/v1/' + table, r, { Prefer: 'return=representation' });
+  }
+}
+/* حركات حساب المالك الجاهزة — نفس accFinMove، بس النوع محدّد من الزرّ */
+const ACC_OWNER_MOVES = {
+  personal_draw: { title: '👤 سحب شخصي', ask: 'مصاري أخدتها من الصندوق إلك شخصياً.', okText: 'سجّل السحب', what: 'مو مصروف على الشركة — ما بينقص الربح.' },
+  owner_settlement: { title: '↩️ ردّ مستحقّات إلي', ask: 'الشركة بترجّعلك من الصندوق مبلغ دفعته من جيبك قبل.', okText: 'سجّل الردّ', what: 'مو مصروف ولا سحب شخصي — بس بينقص اللي إلك على الشركة.' }
+};
+async function accFinMove(dir, nature, prev) {
+  const isIn = dir === 'in', own = nature ? ACC_OWNER_MOVES[nature] : null; prev = prev || {};
   const opts = isIn
     ? [{ v: 'owner_in', t: '💼 ضخّ من المالك (من جيبي للصندوق)' }, { v: 'loan', t: '🤝 دين/سلفة استلمتها نقداً (بيفتح الديون)' }, { v: 'other_in', t: '➕ مصدر تاني (اكتبه بالملاحظة)' }]
     : [{ v: 'owner_out', t: '💼 سحب المالك من الصندوق' }, { v: 'other_out', t: '➖ طلع لسبب تاني (مو مصروف — اكتبه)' }];
-  const v = await GMTAsk.form(isIn ? '💵 مال دخل لصندوق الإدارة — الدفعات بعدها بتطلع منه.\n(المصروف والدفعات للمورّد بتنسجّل من نوافذها — هون بس الدخل/الطلوع اللي مو بيع ولا شراء.)' : '➖ مال طلع من صندوق الإدارة لغير مصروف أو شراء', {
+  const _day = GMTLedger.localYMD(new Date());
+  const _mv = x => ({ kind: 'owner_out', nature, amount: Math.round((parseFloat(x.amount) || 0) * 100) / 100, box: 'admin', at: x.at, note: x.note });
+  const v = own ? await GMTAsk.form(own.ask, {
+    title: own.title, okText: own.okText,
+    fields: [{ k: 'amount', label: 'المبلغ $', type: 'number', value: prev.amount || '', dir: 'ltr', attrs: { min: '0', step: '0.01', inputmode: 'decimal' } },
+             { k: 'at', label: 'التاريخ', type: 'date', value: prev.at || _day, attrs: { max: _day } },
+             { k: 'note', label: 'ملاحظة (اختياري)', value: prev.note || '' }],
+    live: x => {
+      if (!(parseFloat(x.amount) > 0)) return 'شو بيصير؟ اكتب المبلغ وبتشوف الصندوق والمستحقّ قبل وبعد.';
+      const w = accWhatIf({ move: _mv(x) }), over = nature === 'owner_settlement' && _mv(x).amount > Math.max(0, w.owed0) + 0.004;
+      return { text: 'شو بيصير؟\n' + accWhatIfText(w) + '\n' + own.what + (w.short ? '\n⚠️ الصندوق ما بيكفّي لهالمبلغ.' : '') + (over ? '\n⚠️ المبلغ أكبر من اللي إلك (' + accMoneyTxt(Math.max(0, w.owed0)) + ').' : ''), warn: w.short || over };
+    },
+    submit: x => !(parseFloat(x.amount) > 0) ? { error: 'اكتب مبلغ أكبر من صفر', field: 'amount' }
+      : !/^\d{4}-\d{2}-\d{2}$/.test(String(x.at || '')) || x.at > _day ? { error: 'التاريخ لازم يكون اليوم أو قبل', field: 'at' } : { result: Object.assign({ kind: 'owner_out' }, x) }
+  }) : await GMTAsk.form(isIn ? '💵 مال دخل لصندوق الإدارة — الدفعات بعدها بتطلع منه.\n(المصروف والدفعات للمورّد بتنسجّل من نوافذها — هون بس الدخل/الطلوع اللي مو بيع ولا شراء.)' : '➖ مال طلع من صندوق الإدارة لغير مصروف أو شراء', {
     title: isIn ? '💵 دخل مال للصندوق' : '➖ طلع مال من الصندوق', okText: 'سجّل',
     fields: [{ k: 'kind', label: 'شو هو؟', options: opts, value: opts[0].v },
              { k: 'amount', label: 'المبلغ $', type: 'number', value: '', dir: 'ltr' },
              { k: 'at', label: 'التاريخ', type: 'date', value: new Date().toISOString().slice(0, 10) },
              { k: 'note', label: 'ملاحظة (لشو / من مين)', value: '' }],
+    live: x => x.kind !== 'loan' && parseFloat(x.amount) > 0 ? (w => ({ text: 'شو بيصير؟\n' + accWhatIfText(w) + (w.short ? '\n⚠️ الصندوق ما بيكفّي لهالمبلغ.' : ''), warn: w.short }))(accWhatIf({ move: { kind: x.kind, amount: parseFloat(x.amount), box: 'admin', at: x.at, note: x.note } })) : '',
     submit: x => {
       if (x.kind === 'loan') return { result: x };
       if (!(parseFloat(x.amount) > 0)) return { error: 'اكتب مبلغ أكبر من صفر', field: 'amount' };
@@ -7023,22 +7093,31 @@ async function accFinMove(dir) {
     } });
   const x = v && (v.result || v); if (!x) return;
   if (x.kind === 'loan') { if (window.GMTDebts) GMTDebts.openNew({ direction: 'i_owe', amount: x.amount, cash_box: 'admin', note: x.note }); return; }
+  if (own) {   /* تنبيه قبل الحفظ — والرجوع بيرجّع اللي انكتب */
+    const w = accWhatIf({ move: _mv(x) }), warn = [];
+    if (w.short) warn.push('الصندوق فيه ' + accMoneyTxt(w.cash0) + ' بس — بعد هالحركة بيصير ' + accMoneyTxt(w.cash1) + '.');
+    if (nature === 'owner_settlement' && _mv(x).amount > Math.max(0, w.owed0) + 0.004) warn.push('إلك على الشركة ' + accMoneyTxt(Math.max(0, w.owed0)) + ' والمبلغ ' + accMoneyTxt(_mv(x).amount) + ' — الزيادة بتنحسب من رأس مالك.');
+    if (warn.length && !await GMTAsk.confirm(warn.join('\n') + '\n\nبدّك تسجّلها هيك؟', { title: own.title, danger: true, okText: 'سجّلها هيك', cancelText: 'رجوع' })) return accFinMove(dir, nature, x);
+    x.note = [nature === 'owner_settlement' ? 'تسوية مستحقات المالك' : '', String(x.note || '').trim()].filter(Boolean).join(' — ');
+  }
   const row = { kind: x.kind, amount: Math.round(parseFloat(x.amount) * 100) / 100, box: 'admin', at: x.at || new Date().toISOString().slice(0, 10),
     party: /^owner_/.test(x.kind) ? (GMTLedger.finCfg().ownerNames[0] || 'المالك') : null, note: String(x.note || '').trim() || null,
     created_by: (window.GMTRole && GMTRole.name && GMTRole.name()) || 'admin', voided: false };
+  if (own) row.nature = nature;
   try {
-    const r = await sb('POST', '/rest/v1/gmt_fin_moves', row, { Prefer: 'return=representation' });
+    const r = await accPostNat('gmt_fin_moves', row);
     const rec = (Array.isArray(r) ? r : ((r && r.data) || [r]))[0] || row; allFinMoves.unshift(rec);
-    try { window.GMTAudit && GMTAudit.log({ action: 'fin_move_' + x.kind, entity: 'gmt_fin_moves', entityId: rec.id, newValue: row.amount + '$ · ' + (row.note || '') }); } catch (_) {}
-    showToast('✅ انسجّل — ' + ({ owner_in: 'ضخّ المالك', owner_out: 'سحب المالك', other_in: 'دخل', other_out: 'طلع' }[x.kind]) + ' ' + row.amount.toFixed(2) + '$', 'ok');
+    try { window.GMTAudit && GMTAudit.log({ action: 'fin_move_' + x.kind, entity: 'gmt_fin_moves', entityId: rec.id, newValue: row.amount + '$ · ' + (own ? own.title + ' · ' : '') + (row.note || '') }); } catch (_) {}
+    showToast('✅ انسجّل — ' + (own ? own.title.replace(/^\S+ /, '') : {  owner_in: 'ضخّ المالك', owner_out: 'سحب المالك', other_in: 'دخل', other_out: 'طلع' }[x.kind]) + ' ' + row.amount.toFixed(2) + '$', 'ok');
     renderAccounting();
   } catch (e) { showToast('ما انسجّل: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 function accFinMovesList() {
+  const ctx = accLctx(), lbl = f => f.kind === 'owner_out' && GMTLedger.classify(f).nature === 'owner_settlement' ? '↩️ ردّ مستحقّات للمالك' : GMTLedger.pocketLink(f, ctx) ? '💼 دفعها المالك من جيبه' : (L[f.kind] || f.kind);
   const L = { owner_in: '💼 ضخّ المالك', owner_out: '💼 سحب المالك', other_in: '➕ دخل', other_out: '➖ طلع' };
   document.getElementById('modal-title').textContent = '📜 حركات الصندوق (ضخّ · سحب · إضافات) — الأحدث فوق';
   document.getElementById('modal-body').innerHTML = allFinMoves.map(f => `<div data-fin-row="${escHtml(f.id)}" style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:12px;font-weight:700;${f.voided ? 'opacity:.5;text-decoration:line-through' : ''}">
-      <div style="display:flex;justify-content:space-between;gap:8px"><b>${L[f.kind] || f.kind}</b><b dir="ltr" style="color:${/_in$/.test(f.kind) ? '#15803d' : '#b91c1c'}">${/_in$/.test(f.kind) ? '+' : '−'}${Number(f.amount).toFixed(2)}$</b></div>
+      <div style="display:flex;justify-content:space-between;gap:8px"><b>${escHtml(lbl(f))}</b><b dir="ltr" style="color:${/_in$/.test(f.kind) ? '#15803d' : '#b91c1c'}">${/_in$/.test(f.kind) ? '+' : '−'}${Number(f.amount).toFixed(2)}$</b></div>
       <div style="color:var(--text3);font-size:11px">${escHtml(f.at || '')} · ${escHtml(f.note || '')} · ${escHtml(f.created_by || '')}${f.voided ? ' · ملغاة: ' + escHtml(f.void_reason || '') : ''}</div>
       ${f.voided ? '' : `<button onclick="accFinMoveVoid('${escHtml(f.id)}')" style="margin-top:5px;border:1px solid #fecaca;background:#fff;color:#b91c1c;border-radius:8px;padding:3px 9px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer">إلغاء بسبب</button>`}</div>`).join('') || '<div style="color:var(--text3)">ما في حركات</div>';
   document.getElementById('modal').style.display = 'flex';
@@ -7053,6 +7132,11 @@ async function accFinMoveVoid(id) {
     accFinMovesList(); renderAccounting();
   } catch (e) { showToast('تعذّر: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
+/* (ACC-D05) شاشة الاشتراكات: بعد أيّ دفعة/إلغاء منعيد قراءة المصاريف والحركات */
+window.GMTSubsHost = { whatIf: accWhatIf, text: accWhatIfText, changed: async () => { await Promise.all([loadExpenses(), accLoadOpening(), loadManualDebts()]); if (activeTab === 'accounting') renderAccounting(); else try { gmtRefreshBox(); } catch (_) {} } };
+function accOpenSubs() { if (window.GMTSubs) GMTSubs.open(); else showToast('شاشة الاشتراكات ما انحمّلت — حدّث الصفحة', 'err'); }
+window.accOpenSubs = accOpenSubs;
+try { if (new URLSearchParams(location.search).get('subs') === '1') { const _t = setInterval(() => { if (document.querySelector('[data-own-subs]')) { clearInterval(_t); accOpenSubs(); } }, 400); setTimeout(() => clearInterval(_t), 25000); } } catch (_) {}
 window.accFinMove = accFinMove; window.accFinMovesList = accFinMovesList; window.accFinMoveVoid = accFinMoveVoid;
 async function accEditFinCfg() {
   const c = GMTLedger.finCfg();
@@ -7402,9 +7486,7 @@ function renderAccounting() {
   /* (٨ ج — إعادة تأهيل لوحة المحاسبة) البطاقتان كانتا تُظهران 0.00$ لأنّ الصندوق كان يُحسب لشهرٍ واحد فقط (والصندوق رصيدٌ متراكم)،
      والربح يعدّ فواتير بلا كلفة معروفة كأنّ كلفتها صفر. الآن: الصندوق منذ البداية (+ حركة الفترة)، والربح على معروفة الكلفة
      مع عدّ ما لا كلفة له وقوله، ودفعات فواتير الشراء والجمارك خروجُ نقدٍ لا مصروفُ ربح (كلفتُها داخل net_cost). */
-  const _lctx = { invoices: allInvoices, transfers: allTransfers, comm: allComm, expenses: allExpenses,
-                  isMgmt: isHalebBranch, isExcluded: isExcludedBranch, opening: accOpeningBalance,
-                  debtEvents: window.GMTDebts ? GMTDebts.events() : null, finMoves: allFinMoves };
+  const _lctx = accLctx();
   const _range = ym === 'all' ? null : { ym };
   const LC  = GMTLedger.centralCash(_lctx, null);              // منذ البداية
   const LCm = _range ? GMTLedger.centralCash(_lctx, _range) : null;   // حركة الفترة
@@ -7506,19 +7588,25 @@ function renderAccounting() {
     </div>
 
     <!-- (المركز المالي F1 · seq A1179) حساب المالك: شو دفع من جيبه للمشروع وشو سحب — بالشهر · «لحتى نعرف النمو الحقيقي» -->
-    ${(() => { const OA = GMTLedger.ownerAccount(_lctx); if (!OA.months.length) return '';
-      return `<div style="background:#fff;border:1.5px solid #e2e8f0;border-radius:16px;padding:14px 16px;margin-bottom:16px;">
+    ${(() => { const OA = GMTLedger.ownerAccount(_lctx), _ob = (attr, on, t, c) => `<button ${attr} onclick="${on}" style="flex:1 1 130px;border:1.5px solid ${c};background:#fff;color:${c};border-radius:10px;padding:9px 10px;font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer">${t}</button>`;
+      return `<div data-owner-card style="background:#fff;border:1.5px solid #e2e8f0;border-radius:16px;padding:14px 16px;margin-bottom:16px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
           <div style="font-size:13px;font-weight:900;color:#0f172a">💼 حساب المالك — ${escHtml(GMTLedger.finCfg().ownerNames.join('، '))}</div>
           <button onclick="accEditFinCfg()" style="border:1px solid #e2e8f0;background:#f8fafc;border-radius:8px;padding:4px 9px;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer">⚙️ مصدر المال</button>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
-          ${[['ضخّه للمشروع (من جيبه)', OA.funded, '#15803d'], ['سحوباته', OA.drawings, '#b91c1c'], ['الصافي اللي ضخّه', OA.net, '#0f172a'], ['مصدر غير موثَّق (قبل البداية)', OA.unknown, '#92400e']]
+        <!-- (ACC-D01 م٣) حركات المالك من مكانها — كلّها بتمرق من accFinMove -->
+        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px">
+          ${_ob('data-own-draw', "accFinMove('out','personal_draw')", '👤 سحب شخصي', '#b91c1c')}
+          ${_ob('data-own-settle', "accFinMove('out','owner_settlement')", '↩️ ردّ مستحقّات إلي', '#7c3aed')}
+          ${_ob('data-own-subs', 'accOpenSubs()', '🔁 اشتراك', '#0369a1')}
+        </div>
+        ${OA.months.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+          ${[['ضخّه للمشروع (من جيبه)', OA.funded, '#15803d'], ['سحوباته' + (OA.settlements > 0.004 ? ' (منها ' + _m(OA.settlements) + ' ردّ مستحقّات)' : ''), OA.drawings, '#b91c1c'], ['الصافي اللي ضخّه', OA.net, '#0f172a'], ['مصدر غير موثَّق (قبل البداية)', OA.unknown, '#92400e']]
             .map(([k, v, c]) => `<div style="flex:1;min-width:120px;background:#f8fafc;border-radius:10px;padding:8px 10px"><div style="font-size:10.5px;font-weight:800;color:#64748b">${k}</div><div style="font-size:16px;font-weight:900;color:${c}" dir="ltr">${_m(v)}</div></div>`).join('')}
         </div>
         <table style="width:100%;border-collapse:collapse;font-size:11.5px"><tr style="color:#64748b;font-weight:800"><td>الشهر</td><td>من جيبه</td><td>سحب</td><td>الصافي</td><td>غير موثَّق</td></tr>
           ${OA.months.slice(0, 12).map(m => `<tr style="border-top:1px solid #f1f5f9"><td dir="ltr">${m.ym}</td><td dir="ltr">${_m(m.funded)}</td><td dir="ltr">${_m(m.drawings)}</td><td dir="ltr" style="font-weight:900">${_m(m.net)}</td><td dir="ltr">${_m(m.unknown)}</td></tr>`).join('')}
-        </table>
+        </table>` : '<div style="font-size:11.5px;color:#64748b;font-weight:700;margin-top:10px">ما في حركات مسجّلة لسّا.</div>'}
         ${(() => { const G = GMTLedger.ownerGrowth ? GMTLedger.ownerGrowth(_lctx) : null; if (!G || !G.months.length) return '';
           /* (ACC-D01 م٢ · جواب المالك 19 ك١) ما بيدفعه من جيبه = مستحقّ له، وسحوباته الشخصية من أموال الشركة بتتقاصّ منه */
           const T = G.total, bal = T.ownerBalance;
@@ -7532,10 +7620,13 @@ function renderAccounting() {
             <table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px"><tr style="color:#64748b;font-weight:800"><td>الشهر</td><td>إيداع</td><td>من جيبك</td><td>سحب</td><td>تسوية</td><td>صافي الضخّ</td><td>رصيدك</td></tr>
               ${G.months.slice(0, 12).map(m => `<tr style="border-top:1px solid #f1f5f9"><td dir="ltr">${m.ym}</td><td dir="ltr">${_m(m.deposits)}</td><td dir="ltr">${_m(m.paidPurchases + m.paidSubs + m.paidOps)}</td><td dir="ltr">${_m(m.drawings)}</td><td dir="ltr">${_m(m.settlements)}</td><td dir="ltr" style="font-weight:900">${_m(m.netInjected)}</td><td dir="ltr">${_m(m.ownerBalance)}</td></tr>`).join('')}
             </table>
-            <div style="font-size:10.5px;color:#64748b;margin-top:4px;line-height:1.7">الاشتراكات (انستغرام · Claude …) والمصاريف المدفوعة من جيبك محسوبة هون حتى لو ما إلها فاتورة شراء · تسوية المستحقّات = لمّا ترجّع الشركة لك مبلغاً دفعته قبل.</div>
+            <div style="font-size:10.5px;color:#64748b;margin-top:4px;line-height:1.7">الاشتراكات (انستغرام · Claude …) والمصاريف المدفوعة من جيبك محسوبة هون حتى لو ما إلها فاتورة شراء · «دفعته من جيبك» = كلّ دفعة اخترت إلها «ضخّ منّي»؛ والإيداع = مال حطّيته بالصندوق بلا دفعة محدّدة · تسوية المستحقّات = لمّا ترجّع الشركة لك مبلغاً دفعته قبل.</div>
           </div>`; })()}
         <div style="font-size:10.5px;color:#64748b;margin-top:6px;line-height:1.7">النموّ الحقيقي = ربح الشغل بلا ما يدخل فيه ضخّ المالك · الإيداعات والسحوبات المفصّلة والودائع والجمعية بالمراحل الجاية (F3–F4).</div>
       </div>`; })()}
+
+    <!-- (ACC-D05) الاشتراكات: بتتعبّى بعد الرسم من gmt-subs.js -->
+    <div data-acc-subs></div>
 
     <!-- الربح — على الفواتير معروفة الكلفة فقط -->
     <div style="background:${LP.profit >= 0 ? 'linear-gradient(135deg,#15803d,#166534)' : 'linear-gradient(135deg,#b91c1c,#7f1d1d)'};border-radius:16px;padding:18px;margin-bottom:16px;color:#fff;">
@@ -7576,7 +7667,7 @@ function renderAccounting() {
         <div class="acc-card-val" style="color:#dc2626;">${totalUnpaidInvoices.toFixed(2)}$</div>
       </div>
 
-      /* (ADM-X03) title بطاقة الشحن نصّي بلا إيموجي. */
+      <!-- (ADM-X03) title بطاقة الشحن نصّي بلا إيموجي -->
       <div class="acc-card" data-acc-ship-pending role="button" tabindex="0" onclick="location.href='orders.html?stmt=1'" style="border-right:4px solid #D5001C;cursor:pointer" title="التفصيل بتبويب الديون — «أوردرات بانتظار التحصيل» (A1213 ب٦: مكان وحيد للتفصيل)">
         <div class="acc-card-lbl">🚚 معلّق عند شركات الشحن ←</div>
         <div class="acc-card-val" style="color:#D5001C;">${totalShippingPending.toFixed(2)}$</div>
@@ -7669,6 +7760,7 @@ function renderAccounting() {
       📌 الأرقام أعلاه تقديرية بناءً على البيانات المسجَّلة في النظام — راجع التفاصيل دورياً
     </div>
   `;
+  try { if (window.GMTSubs) GMTSubs.paintCard(document.querySelector('[data-acc-subs]')); } catch (_) {}   /* (ACC-D05) */
 }
 
 /* (seq A1228) التكاليف الباقية على فاتورة = نفس حساب نافذة «💳 الدفعات» (حالة كلّ تكلفة · الصينية: ناقص ما غطّته دفعة المورّد) */

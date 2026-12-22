@@ -234,12 +234,12 @@
   }
   /* حساب المالك بالشهر: دفعه من جيبه للمشروع (مشتريات/جمارك) · مسحوباته · الصافي (ضخّ − سحب) */
   function ownerAccount(ctx) {
-    var M = {}, T = { funded: 0, drawings: 0, unknown: 0 };
+    var M = {}, T = { funded: 0, drawings: 0, unknown: 0, settlements: 0 };
     /* (A1200) ضخّ/سحب المالك المسجّل صراحةً (gmt_fin_moves) */
     (ctx.finMoves || []).forEach(function (f) {
       if (!f || f.voided || (f.kind !== 'owner_in' && f.kind !== 'owner_out')) return;
       var ym = String(f.at || f.created_at || '').slice(0, 7) || '—', m = M[ym] || (M[ym] = { ym: ym, funded: 0, drawings: 0, unknown: 0 }), a = num(f.amount);
-      if (f.kind === 'owner_in') { m.funded += a; T.funded += a; } else { m.drawings += a; T.drawings += a; }
+      if (f.kind === 'owner_in') { m.funded += a; T.funded += a; } else { m.drawings += a; T.drawings += a; if (classify(f).nature === 'owner_settlement') T.settlements += a; }   /* settlements = جزء من السحوبات (للعرض) */
     });
     var srcOf = sourcesOf(ctx.expenses);
     ledgerAll(ctx.expenses).forEach(function (e) {
@@ -252,7 +252,7 @@
     });
     var months = Object.keys(M).sort().reverse().map(function (k) { var x = M[k]; return { ym: x.ym, funded: r2(x.funded), drawings: r2(x.drawings), unknown: r2(x.unknown), net: r2(x.funded - x.drawings) }; })
       .filter(function (x) { return x.funded || x.drawings || x.unknown; });
-    return { months: months, funded: r2(T.funded), drawings: r2(T.drawings), unknown: r2(T.unknown), net: r2(T.funded - T.drawings) };
+    return { months: months, funded: r2(T.funded), drawings: r2(T.drawings), unknown: r2(T.unknown), settlements: r2(T.settlements), net: r2(T.funded - T.drawings) };
   }
 
   /* ═════════ (ACC-D01 م١+م٢ · المالك س1178/س1179 «المحاسبة تعرف كلّ شي») تصنيف الحركة + «حساب المالك والنموّ» ═════════
