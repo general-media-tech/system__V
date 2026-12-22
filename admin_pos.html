@@ -1852,6 +1852,25 @@ function invoiceTableRowHtml(inv) {
 }
 
 
+/* (ACC-D07 · seq A1212 «كل فاتوره ممكن ربطها في اوردر … لحاله يتعبى الاوردر») زرّ «أوردر شحن» من فاتورة المبيع وفاتورة النقل.
+   بيفتح نفس «أوردر جديد من مستند» بالأوردرات (?fromdoc=) · وإذا المستند إله أوردر أصلاً ⇐ منفتحه بدل ما نعمل واحد تاني */
+function admOrderFromDocBtn(kind, id, ref) {
+  return `<button type="button" data-order-from="${kind}" data-id="${escH(String(id))}" data-ref="${escH(String(ref || ''))}" onclick="admOrderFromDoc(this)"
+      style="width:100%;background:#fff;color:#0f1219;border:1.5px solid #0f1219;border-radius:10px;padding:11px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:800;cursor:pointer;margin-bottom:12px;">📦 أوردر شحن من هالفاتورة</button>`;
+}
+async function admOrderFromDoc(btn) {
+  if (btn.disabled) return; btn.disabled = true;
+  const kind = btn.dataset.orderFrom, id = btn.dataset.id, ref = btn.dataset.ref;
+  try {
+    const cond = kind === 'sale' ? `or=(invoice_id.eq.${encodeURIComponent(id)},linked_invoice_id.eq.${encodeURIComponent(id)})` : `transfer_invoice_no=eq.${encodeURIComponent(ref)}`;
+    const r = await sb('GET', `/rest/v1/gmt_orders?select=id,serial_code,order_number&${cond}&is_deleted=not.is.true&order=id.desc&limit=1`);
+    const o = Array.isArray(r) ? r[0] : null;
+    if (!o) { location.href = 'orders.html?fromdoc=' + kind + ':' + encodeURIComponent(id); return; }
+    if (await GMTAsk.confirm('هالفاتورة إلها أوردر أصلاً: #' + (o.serial_code || o.order_number || o.id) + '\nبدّك تفتحه؟', { title: 'أوردر موجود', okText: 'افتح الأوردر', cancelText: 'رجوع' })) location.href = 'orders.html?order=' + encodeURIComponent(o.id);
+  } catch (e) { showToast('ما قدرنا نتأكّد إذا إلها أوردر: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
+  btn.disabled = false;
+}
+window.admOrderFromDoc = admOrderFromDoc;
 async function openInvoiceDetail(invId) {
   const inv = allInvoices.find(i=>String(i.id) === String(invId));
   if (!inv) return;
@@ -1897,9 +1916,10 @@ async function openInvoiceDetail(invId) {
       </div>`:''}
       ${inv.order_id?`<div style="background:#f4f5f7;border:1.5px solid #e5e7eb;border-radius:10px;padding:10px;grid-column:span 2;">
         <div style="font-size:10px;font-weight:700;color:#334155;">📦 مرتبطة بأوردر شحن</div>
-        <div style="font-size:13px;font-weight:800;color:#0f172a;">#${escH(inv.order_serial||inv.order_id)}</div>
+        <div style="font-size:13px;font-weight:800;color:#0f172a;">#${escH(inv.order_serial||inv.order_id)} <a data-order-open href="orders.html?order=${encodeURIComponent(inv.order_id)}" style="font-size:12px;color:#D5001C;margin-inline-start:8px">افتحه ←</a></div>
       </div>`:''}
     </div>
+    ${!inv.order_id && !inv.is_refund && Number(inv.total) > 0 ? admOrderFromDocBtn('sale', inv.id, inv.inv_number) : ''}
 
     <div style="background:var(--surface2);border-radius:10px;padding:12px;margin-bottom:14px;">
       ${itemsHtml}
@@ -8063,6 +8083,7 @@ async function openStockTransferDetailAdmin(id) {
              padding:11px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:800;cursor:pointer;margin-bottom:8px;">
       🖨️ طباعة فاتورة النقل
     </button>
+    ${t.status !== 'cancelled' ? admOrderFromDocBtn('transfer', t.id, t.transfer_number) : ''}
     ${failedItems.length ? `
       <div style="background:#fef3c7;border:1.5px solid #fbbf24;border-radius:10px;padding:10px;margin-bottom:10px;font-size:11px;font-weight:800;color:#92400e;">
         ⚠️ ${failedItems.length} صنف فشل خصمه (مخزون غير كافٍ) — كميته في الفاتورة أصبحت صفراً تلقائياً
@@ -8282,16 +8303,16 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b343"></script>
+<script src="gmt-pwa.js?v=20261215b346"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b343"></script>
+<script src="gmt-whatsnew.js?v=20261215b346"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
-<script src="gmt-intro.js?v=20261215b343"></script>
+<script src="gmt-intro.js?v=20261215b346"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
      فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.
      وكشفه قياسُ التخطيط: زرّا 🧠 و🎓 متداخلان في سبع صفحات. -->

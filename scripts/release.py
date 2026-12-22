@@ -17,7 +17,7 @@ LIVE = 'claude/tender-tesla-1x135d'   # ⚠️ هذا الفرع هو اللي �
 PEER = 'claude/wonderful-noether-fxb1fi'
 GATES = ['syntax', 't_owner_patterns', 't_assets_versions', 't_tool_charter', 't_wn_try', 't_probe_marker']
 SW_MIN = 20000
-TRAILER = ('\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n'
+TRAILER = os.environ.get('GMT_TRAILER') or ('\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n'
            'Claude-Session: https://claude.ai/code/session_01XEjHNW9dqo1zWS8cEcUN7i')
 
 

@@ -310,6 +310,36 @@
         }
         return '';
     }
+    /* (seq 2270) من رموز القارئ الأصلي: الأقرب لوسط الصورة (لصقة فيها باركودين · علبة عليها EAN وS/N) */
+    var WEAK = /^(itf|codabar|upc_e|code_39)$/;
+    function pickCenter(list, w, h) {
+        var best = null, bd = 1e12;
+        (list || []).forEach(function (r) {
+            var t = String(r && r.rawValue || '').trim(); if (t.length < 3) return;
+            var b = r.boundingBox || { x: w / 2, y: h / 2, width: 0, height: 0 }, dx = b.x + b.width / 2 - w / 2, dy = b.y + b.height / 2 - h / 2, d = dx * dx + dy * dy;
+            if (d < bd) { bd = d; best = { code: t, weak: WEAK.test(String(r.format || '')) }; }
+        });
+        return best;
+    }
+    /* (seq 2270) خطوة واحدة من المسح الحيّ: قصّة من وسط الإطار بعرض (ضيّق/واسع) ودوران ⇒ خطّ مسحٍ واحد. الدورة: عرضي · بالطول · ميل خفيف وكبير */
+    var LIVE = [[0.55, 0], [0.86, 0], [0.55, 90], [0.86, 90], [0.55, 8], [0.55, 98], [0.55, -8], [0.55, 82], [0.55, 20], [0.55, 110], [0.55, -20], [0.55, 70], [0.55, 35], [0.55, 125], [0.55, -35], [0.55, 55]];
+    function liveCrop(src, W, H, frac, deg) {
+        var side = Math.min(W * frac, Math.max(W, H) * frac), w = Math.min(W, Math.max(side, Math.min(W, H) * frac)), h = Math.min(H, Math.max(H * frac, 1)), k = Math.min(1.6, 1000 / Math.max(w, h));
+        var q = deg % 180 === 0 ? 0 : (deg === 90 ? 90 : deg), r = q * Math.PI / 180, cw = w * k, ch = h * k;
+        var ow = q === 90 ? ch : cw, oh = q === 90 ? cw : ch, c = mkCanvas(ow, oh), g = c.getContext('2d', { willReadFrequently: true });
+        g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high';
+        g.translate(c.width / 2, c.height / 2); if (r) g.rotate(r);
+        g.drawImage(src, (W - w) / 2, (H - h) / 2, w, h, -cw / 2, -ch / 2, cw, ch); return c;
+    }
+    function liveStep(src, W, H, n, ZX) {
+        var st = LIVE[n % LIVE.length], c = liveCrop(src, W, H, st[0], st[1]);
+        var t = scanLines(c, { ms: 160, max: 1000, angles: [0] });
+        if (t || !ZX) return t;
+        try {   /* بلا قارئ أصلي (آيفون/سفاري): EAN وQR بكلّ الاتجاهات كمان */
+            var mf = new ZX.MultiFormatReader(), bm = new ZX.BinaryBitmap(new ZX.HybridBinarizer(new ZX.HTMLCanvasElementLuminanceSource(c)));
+            var res = mf.decode(bm); return String(res && (res.getText ? res.getText() : res.text) || '').trim();
+        } catch (e) { return ''; }
+    }
     /* فكٌّ عميق للصورة الكاملة: يتوقّف عند أوّل نتيجة · opts.timeout (مللي) · opts.onProgress(نصّ) */
     async function decodeDeep(source, opts) {
         opts = opts || {};
@@ -627,6 +657,26 @@
                 };
             }
         }
+        /* (seq 2270) القارئ الأصلي للجهاز (BarcodeDetector) على الفيديو — أقرب رمز لوسط الشاشة · نوع ضعيف التحقّق ⇒ لازم ينقرا مرّتين */
+        function liveNative(my) {
+            var st = { ok: false }, bd = getBD(), fails = 0, prev = '';
+            if (!bd) return st;
+            st.ok = true;
+            (async function loop() {
+                while (!done && my === gen) {
+                    if (!busy && !liveLabelBusy && vid.readyState >= 2 && vid.videoWidth) {
+                        try {
+                            var hit = pickCenter(await bd.detect(vid), vid.videoWidth, vid.videoHeight); fails = 0;
+                            if (done || my !== gen) return;
+                            if (hit && (!hit.weak || hit.code === prev)) deliverLive(hit.code);
+                            prev = hit ? hit.code : '';
+                        } catch (e) { if (++fails >= 6) { st.ok = false; return; } }   /* الخدمة غير متوفّرة عالجهاز ⇒ الطريق التاني يسرّع لحاله */
+                    }
+                    await new Promise(function (r) { setTimeout(r, 90); });
+                }
+            })();
+            return st;
+        }
         /* يشغّل الكاميرا (deviceId اختياري) ثمّ يبدأ الفكّ الحيّ على المجرى نفسه */
         async function startCam(deviceId) {
             var my = ++gen;
@@ -665,21 +715,24 @@
             reader = new ZXm.BrowserMultiFormatReader();
             var p = reader.decodeFromStream ? reader.decodeFromStream(s, vid, onRes) : reader.decodeFromVideoDevice(null, 'gmt-scan-video', onRes);
             Promise.resolve(p).then(function (c) { if (c && c.stop && my === gen && !controls) controls = c; }).catch(function () {});
-            /* (TASK-A0589 · المالك seq A1142) بجانب ZXing: كلّ ~١.٢ث خطّ مسحٍ متوسَّط على إطار الفيديو — يقرأ ملصقاتنا بلا هامش أبيض
-               وعلى خلفيةٍ داكنة وبميلٍ حتّى ±8° (حيث يفشل ZXing الحيّ) */
+            /* (seq 2270 «كاميرا النظام ما عم تقرا باركود · جربت اقرئه بغير برنامج انقرا» — لصقات ٤٠×٣٠) السبب المقيس: القارئ الحيّ كان ZXing بلا
+               تلميحات (يفشل بأغلب الوضعيات على خلفية غامقة) + خطّ مسح كلّ ١.٢ث بميل ±٨° فقط (الملصق بالطول ما بينقرا أبداً)، والقارئ الأصلي للجهاز
+               (نفسه اللي بالتطبيقات التانية) كان مستعمَل للصور الثابتة بس.
+               ⇒ ① القارئ الأصلي على الفيديو مباشرةً  ② خطّ المسح على قصّة الوسط بكلّ الاتجاهات، خطوة صغيرة كلّ مرّة (بلا تجميد). */
+            var nat = liveNative(my), n = 0;
             (function slLoop() {
                 if (done || my !== gen) return;
                 setTimeout(function () {
                     if (done || my !== gen) return;
                     try {
-                        if (vid.readyState >= 2 && vid.videoWidth) {
-                            var fc = mkCanvas(vid.videoWidth, vid.videoHeight); fc.getContext('2d').drawImage(vid, 0, 0);
-                            var c2 = scanLines(fc, { ms: 700, max: 1000, angles: [0, -4, 4, -8, 8] });
-                            if (c2 && !done && my === gen) { deliverLive(c2); return; }
+                        if (!busy && !liveLabelBusy && vid.readyState >= 2 && vid.videoWidth) {
+                            var c2 = liveStep(vid, vid.videoWidth, vid.videoHeight, n++, nat.ok ? null : ZXm);
+                            if (c2 && !done && my === gen) deliverLive(c2);
+                            if (done || my !== gen) return;
                         }
                     } catch (e) {}
                     slLoop();
-                }, 1200);
+                }, nat.ok ? 700 : 140);
             })();
         }
         function cycle() {
@@ -955,5 +1008,5 @@
         inp.click();
     }
 
-    global.GMTScan = { still: still, decodeDeep: decodeDeep, scanLines: scanLines, readDigits: readDigits, readLabelText: readLabelText, matchDigits: matchDigits, camera: camera, listen: listen, attach: attach, photo: photo, decodeFile: decodeFile, serialPhoto: serialPhoto, serialFromSource: serialFromSource, serialChoose: serialChoose, serialCandidates: serialCandidates };
+    global.GMTScan = { still: still, decodeDeep: decodeDeep, scanLines: scanLines, liveStep: liveStep, pickCenter: pickCenter, readDigits: readDigits, readLabelText: readLabelText, matchDigits: matchDigits, camera: camera, listen: listen, attach: attach, photo: photo, decodeFile: decodeFile, serialPhoto: serialPhoto, serialFromSource: serialFromSource, serialChoose: serialChoose, serialCandidates: serialCandidates };
 }(typeof window !== 'undefined' ? window : this));

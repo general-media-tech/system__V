@@ -6028,7 +6028,7 @@ function bcPhomemo() {
   if (withBc.length < items.length) showToast('⚠️ ' + (items.length - withBc.length) + ' منتج بلا باركود تُخطّي', 'inf');
   const go = () => { closeBarcodeModal(); window.GMTPhomemo.open(withBc); };
   if (window.GMTPhomemo) return go();
-  const s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b337'; s.onload = go; s.onerror = () => showToast('تعذّر تحميل الطابعة', 'err'); document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b342'; s.onload = go; s.onerror = () => showToast('تعذّر تحميل الطابعة', 'err'); document.head.appendChild(s);
 }
 window.bcPhomemo = bcPhomemo;
 function bcSelSummary() {
@@ -10828,6 +10828,8 @@ function closeProductDetail() {
 // BARCODE SCANNER
 // ══════════════════════════════════════════════
 async function openScanner() {
+  /* (seq 2270 «كاميرا النظام ما عم تقرا باركود») كانت هون نسخة ماسح قديمة لحالها (بلا تركيز ولا دقّة عالية ولا القارئ الأصلي للجهاز) ⇒ الماسح المشترك نفسه اللي بكلّ النظام */
+  if (window.GMTScan && GMTScan.camera && window.GMTCamera && GMTCamera.supported()) { GMTScan.camera(code => handleBarcode(code), { title: '📷 امسح باركود المنتج' }); return; }
   document.getElementById('scanner-overlay').classList.add('open');
   scanActive = true;
 
@@ -10889,7 +10891,7 @@ function closeScanner() {
 }
 
 function handleBarcode(code) {
-  const p = allProducts.find(x => (x.barcode||'').trim() === code.trim());
+  const p = allProducts.find(x => (x.barcode||'').trim() === code.trim()) || allProducts.find(x => String(x.maker_barcode||'').trim() && String(x.maker_barcode).trim() === code.trim());   /* باركود الشركة عالعلبة (INV-F40) */
   if (p) {
     closeScanner();
     setTimeout(() => openProductDetail(p.id), 200);
@@ -12982,16 +12984,16 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b343"></script>
+<script src="gmt-pwa.js?v=20261215b346"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b343"></script>
+<script src="gmt-whatsnew.js?v=20261215b346"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
-<script src="gmt-intro.js?v=20261215b343"></script>
+<script src="gmt-intro.js?v=20261215b346"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
 <script>
 /* POS-D09r/s/t/w + POS-D06b — واجهات القراءة/المسح؛ الكتابات الحساسة تفوّض للمسارات القائمة. */
