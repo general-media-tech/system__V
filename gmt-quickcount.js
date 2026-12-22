@@ -60,6 +60,7 @@
       '<div class="msg" data-q="msg"></div><div class="last" data-q="last" style="display:none"></div>' +
       '<div class="tot"><span data-q="t-lines">0 صنف</span><span data-q="t-qty">0 قطعة</span></div>' +
       '<div class="row"><button data-act="undo">تراجع عن آخر مسحة</button><button data-act="save">حفظ باسم</button><button data-act="clear">تفريغ</button></div>' +
+      '<div class="row"><button type="button" data-act="cust_list">📋 سجلّ الودائع — شو برّا ومع مين</button></div>' +
       '<div class="row"><button data-act="export" class="pri">تصدير إكسل</button><button data-act="import">استيراد ملف</button><button data-act="submit" class="red" style="display:none">إرسال للإدارة للمراجعة</button></div>' +
       (isAdm() ? '<div class="row" data-q="adm"><a href="inventory.html?basket=1" style="text-decoration:none"><button style="width:100%">قارن مع المخزون (إدارة)</button></a><a href="inventory.html?transfer=1&basket=1" style="text-decoration:none"><button style="width:100%">حوّل لفاتورة نقل</button></a><a href="pos.html?go=basket" style="text-decoration:none"><button style="width:100%">أضف لسلّة البيع</button></a></div>' : '') +
       '<input type="file" data-q="file" accept=".xlsx,.xls,.csv" style="display:none">' +
@@ -112,6 +113,7 @@
     }
     function scan(code, qty) {
       code = String(code || '').trim(); if (!code) return;
+      if (/^CUS-\d{1,8}$/i.test(code)) { S.last = ''; needCustody().then(function () { return g.GMTCustody.openDoc(code); }).catch(function (e) { say('تعذّر: ' + esc(e.message), 'bad'); }); return; }   /* (seq 2298) رقم فاتورة وديعة ⇐ بتنفتح */
       if (!B.meta().by && opts.who) B.setMeta({ by: opts.who() });
       var r = B.add(code, qty || 1, 'scan');
       if (r && r.unknown) r = B.addUnknown(code, qty || 1);
@@ -142,8 +144,8 @@
         transfer: adm ? '<a href="inventory.html?transfer=1&basket=1" style="text-decoration:none"><button type="button" style="width:100%">🔁 حوّل لفاتورة نقل</button></a>' : '',
         sale: adm ? '<a href="pos.html?go=basket" style="text-decoration:none"><button type="button" style="width:100%">🧾 حوّل لفاتورة مبيع</button></a>' : '',
         cust_m: '<button type="button" data-act="cust_m" class="pri">🔧 سلّم للصيانة (بتطلع من المخزون لحدّ ما ترجع)</button>',
-        cust_c: '<button type="button" data-act="cust_c" class="pri">🤝 سلّم أمانة عند حدا</button>',
-        cust_list: '<button type="button" data-act="cust_list">📋 العهدات المفتوحة</button>',
+        cust_c: '<button type="button" data-act="cust_c" class="pri">🤝 اعمل فاتورة وديعة (مع عقد أو بلا)</button>',
+        cust_list: '<button type="button" data-act="cust_list">📋 سجلّ الودائع</button>',
         short_loss: '<button type="button" data-act="short_loss" class="red">📉 عجز بالمخزون — أرسلها للمراجعة (الكمّية = الناقصة)</button>',
         short_buy: adm ? '<button type="button" data-act="short_buy" class="pri">🛒 لازم نشتريها — أضفها لخطّة شراء «نواقص الجرد السريع»</button>' : '',
         ret: adm ? '<a href="pos.html?go=basket&as=return" style="text-decoration:none"><button type="button" style="width:100%">↩️ مرتجع على فاتورة المبيع</button></a>' : ''
@@ -157,7 +159,7 @@
     }
 
     /* ── أحداث ── */
-    $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (!B.meta().purpose) { say('اختار شو بدّك تعمل أوّلاً', 'warn'); paintPick(); return; } scan(this.value); this.value = ''; } });
+    $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (/^CUS-\d{1,8}$/i.test(this.value.trim())) { scan(this.value); this.value = ''; return; } if (!B.meta().purpose) { say('اختار شو بدّك تعمل أوّلاً', 'warn'); paintPick(); return; } scan(this.value); this.value = ''; } });
     el.addEventListener('keydown', function (e) {
       var t = e.target; if (e.key !== 'Enter' || !t || t.getAttribute('data-f') !== 'qty') return;
       e.preventDefault(); var row = t.closest('[data-pid]'), pid = row && row.getAttribute('data-pid'), v = String(t.value || '').trim(), cam = t._fromCam;
@@ -203,7 +205,7 @@
     /* (INV-F36e · المالك seq 2089/2090) صيانة · أمانة ⇒ عهدة (القطع بتطلع من مخزون الفرع لحدّ ما ترجع/تنباع) */
     function needCustody() {
       if (g.GMTCustody) return Promise.resolve();
-      return new Promise(function (res, rej) { var sc = doc.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b358'; sc.onload = function () { res(); }; sc.onerror = function () { rej(new Error('تعذّر تحميل «العهدة»')); }; doc.head.appendChild(sc); });
+      return new Promise(function (res, rej) { var sc = doc.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b360'; sc.onload = function () { res(); }; sc.onerror = function () { rej(new Error('تعذّر تحميل «العهدة»')); }; doc.head.appendChild(sc); });
     }
     async function custody(act) {
       try {
