@@ -341,4 +341,10 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
     try { dec.decode(fs.readFileSync(path.join(ROOT, f))); } catch (_) { if (fs.existsSync(path.join(ROOT, f))) badF.push(f); } }
   ok(badF.length === 0, 'P67: ملفّات بـUTF-8 غير صالح (إيموجي surrogate؟): ' + badF.slice(0, 4).join(' · ')); }
 
+/* ── P68 (٢٢ ك١ · t_all_buttons): كلّ عنصر بـpages ببطاقات «شو الجديد» = اسم صفحة واحدة موجودة (بلا فاصلة) — كان ٢٢ بطاقة بـ'a.html,b.html' كعنصر واحد ⇒ رابط مكسور */
+{ const wn = fs.readFileSync(path.join(ROOT, 'gmt-whatsnew.js'), 'utf8'); const bad = [];
+  for (const m of wn.matchAll(/pages:\s*\[([^\]]*)\]/g)) for (const x of m[1].matchAll(/'([^']*)'|"([^"]*)"/g)) { const v = x[1] || x[2] || '';
+    if (/,/.test(v) || !/\.html$/.test(v) || !fs.existsSync(path.join(ROOT, v))) bad.push(v.slice(0, 40)); }
+  ok(bad.length === 0, 'P68: عناصر pages ببطاقات «شو الجديد» لازم صفحة واحدة موجودة: ' + bad.slice(0, 3).join(' · ')); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

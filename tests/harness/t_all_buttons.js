@@ -25,6 +25,8 @@ let crit = 0; const dead = [];
           const code = e.getAttribute('onclick') || '';
           for (const m of code.matchAll(/(?:^|[;\s{(!&|?:,])(?:return\s+|await\s+)?([A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*)*\s*\(/g)) {
             const n = m[1]; if (BUILT.test(n)) continue;
+            /* (٢٢ ك١) تحميل كسول محروس: onclick بيفحص `window.X` أو `typeof X` ويحمّل السكربت لو غايب ⇒ مو دالّة غير معرّفة */
+            if (new RegExp('window\\.' + n + '\\b|typeof\\s+' + n + '\\b').test(code)) continue;
             if (/^\s*\([^)]*\)\s*\{/.test(code.slice(m.index + m[0].length - 1))) continue;
             let ok = false; try { ok = typeof window[n] !== 'undefined' || typeof eval(n) !== 'undefined'; } catch (_) { ok = false; }
             if (!ok) badFn.push((e.textContent || e.title || e.id || e.tagName).trim().slice(0, 30) + ' ⇒ ' + n + '()');
