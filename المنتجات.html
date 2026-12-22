@@ -97,12 +97,23 @@ body{padding-bottom:64px}
         '<div class="b"><b>' + esc(p.name) + '</b><span class="pr" dir="ltr">$' + (Number(p.price) || 0) + '</span> · <span class="st" style="color:' + (t ? '#047857' : '#b91c1c') + '">' + (t ? 'متوفّر ' + t : 'غير متوفّر') + '</span></div></div>';
     }).join('') : '<div class="empty">لا نتائج</div>';
   }
+  /* (INV-F40a) تطابق دقيق مع باركود المنتج أو باركود الشركة المصنّعة — قراءة فقط. */
+  function barcodeNorm(v) { return String(v == null ? '' : v).trim().replace(/\s+/g, '').toUpperCase(); }
+  function exactBarcodeHits(code) {
+    var q = barcodeNorm(code); if (!q) return [];
+    return all.filter(function (p) { return barcodeNorm(p.barcode) === q || barcodeNorm(p.maker_barcode) === q; });
+  }
+  function acceptScannedCode(code) {
+    $('q').value = String(code || ''); paint();
+    var hit = exactBarcodeHits(code); if (hit.length === 1) show(hit[0]);
+  }
   function show(p) {
     var specs = p.specs && typeof p.specs === 'object' ? Object.keys(p.specs).filter(function (k) { return k.indexOf('__') !== 0; }).map(function (k) { return '<tr><td>' + esc(k) + '</td><td>' + esc(p.specs[k]) + '</td></tr>'; }).join('') : '';
     var per = brs.map(function (b) { var v = Number(p[b.key_name]) || 0; return '<tr><td>' + esc(b.display_name) + '</td><td style="color:' + (v ? '#047857' : '#b91c1c') + ';font-weight:800">' + v + '</td></tr>'; }).join('');
     var ov = document.createElement('div'); ov.className = 'ov';
     ov.innerHTML = '<div class="md">' + (p.image_url ? '<img src="' + esc(p.image_url) + '" style="width:100%;max-height:300px;object-fit:contain;border-radius:14px;background:#f8fafc" onerror="this.remove()">' : '') +
       '<h2 style="margin:10px 0 2px;font-size:18px">' + esc(p.name) + '</h2><div class="st" dir="ltr">' + esc([p.brand, p.barcode].filter(Boolean).join(' · ')) + '</div>' +
+      (p.maker_barcode ? '<div data-maker-barcode style="margin-top:5px;font-size:12px;color:#475569"><b>باركود الشركة:</b> <span dir="ltr">' + esc(p.maker_barcode) + '</span></div>' : '') +
       '<div style="font-size:22px;font-weight:900;color:var(--red);margin:6px 0" dir="ltr">$' + (Number(p.price) || 0) + '</div>' +
       '<div data-plan-badge="' + esc(p.id) + '" style="margin:0 0 6px"></div>' +
       (p.specs && p.specs.__desc ? '<p style="margin:6px 0;color:#334155">' + esc(p.specs.__desc) + '</p>' : '') +
@@ -123,7 +134,7 @@ body{padding-bottom:64px}
   /* مسحٌ بالكاميرا حيث يدعمه المتصفّح (BarcodeDetector) — وإلا قارئ الباركود يكتب في خانة البحث مباشرةً */
   async function scan() {
     /* (seq A1357 · صيد النمط) الماسح المشترك: معاينة + «📸 صوّر الباركود»/«🖼️ من الصور» إن لم تُقرأ الكاميرا الحيّة */
-    if (window.GMTScan && GMTScan.camera) { GMTScan.camera(function (code) { $('q').value = code; paint(); var hit = all.filter(function (p) { return String(p.barcode) === String(code); }); if (hit.length === 1) show(hit[0]); }, { title: '📷 امسح باركود المنتج' }); return; }
+    if (window.GMTScan && GMTScan.camera) { GMTScan.camera(function (code) { acceptScannedCode(code); }, { title: '📷 امسح باركود المنتج' }); return; }
     if (!('BarcodeDetector' in window)) { $('q').focus(); alert('هذا المتصفّح لا يدعم المسح بالكاميرا — استعمل قارئ الباركود أو اكتب الرقم.'); return; }
     var ov = document.createElement('div'); ov.className = 'ov'; ov.innerHTML = '<div class="md" style="text-align:center"><video id="cam" playsinline style="width:100%;border-radius:14px;background:#000"></video><button data-x style="margin-top:10px;border:0;background:#0f1219;color:#fff;border-radius:12px;padding:10px 18px;font:inherit;font-weight:800">إغلاق</button></div>';
     document.body.appendChild(ov);
@@ -135,12 +146,12 @@ body{padding-bottom:64px}
       var det = new BarcodeDetector();
       (async function loop() {
         if (!document.body.contains(ov)) return;
-        try { var c = await det.detect(v); if (c && c[0]) { $('q').value = c[0].rawValue; stop(); paint(); var hit = all.filter(function (p) { return String(p.barcode) === c[0].rawValue; }); if (hit.length === 1) show(hit[0]); return; } } catch (_) {}
+        try { var c = await det.detect(v); if (c && c[0]) { stop(); acceptScannedCode(c[0].rawValue); return; } } catch (_) {}
         requestAnimationFrame(loop);
       })();
     } catch (e) { stop(); alert('تعذّر فتح الكاميرا'); }
   }
-  $('q').addEventListener('input', function () { paint(); var v = $('q').value.trim(); if (/^\d{6,}$/.test(v)) { var hit = all.filter(function (p) { return String(p.barcode) === v; }); if (hit.length === 1) show(hit[0]); } });
+  $('q').addEventListener('input', function () { paint(); var v = $('q').value.trim(); if (/^[A-Za-z0-9-]{6,}$/.test(v)) { var hit = exactBarcodeHits(v); if (hit.length === 1) show(hit[0]); } });
   $('chips').addEventListener('click', function (e) { var c = e.target.closest('[data-g]'); if (!c) return; grp = c.getAttribute('data-g'); [].forEach.call($('chips').children, function (x) { x.classList.toggle('on', x === c); }); paint(); });
   $('grid').addEventListener('click', function (e) { var c = e.target.closest('[data-i]'); if (c) show(all[+c.getAttribute('data-i')]); });
   $('scan').onclick = scan; $('cat').onclick = catalog;
@@ -158,8 +169,8 @@ body{padding-bottom:64px}
      (الصفحات الخمس الأحدث بناءً)، فلا زرّ تحديث ولا رجوع ولا جرس — وقرارك ت٥: «زرّ التحديث في كل شاشة». -->
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b369" defer></script>
-<script src="gmt-pwa.js?v=20261215b369"></script>
-<script src="gmt-whatsnew.js?v=20261215b369"></script>
+<script src="gmt-pwa.js?v=20261215b370"></script>
+<script src="gmt-whatsnew.js?v=20261215b370"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

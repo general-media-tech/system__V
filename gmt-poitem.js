@@ -144,6 +144,10 @@
       var docs = (o.invId != null && g.GMTPoDocs && typeof g.GMTPoDocs.list === 'function') ? (await g.GMTPoDocs.list({ invoice_id: o.invId }).catch(function () { return []; })) : [];
       docs = docs.filter(function (d) { return !d.voided; });
       var line = o.line || null, A = analyze(p || {}, line, pur, { invId: o.invId, at: o.at, supplier: o.supplier });
+      /* (INV-F39c) أرقام السطر مأخوذة من snapshot الفاتورة، لا من سجلّ الأجهزة. */
+      var lineSerials = line && Array.isArray(line.serials) ? line.serials : [];
+      var serialCodes = lineSerials.map(function (x) { return String((x && x.code) || x || ''); }).filter(Boolean);
+      var serialHtml = serialCodes.length ? '<div data-pi-serials><b>الأرقام التسلسلية:</b> <span dir="ltr">' + serialCodes.slice(0, 10).map(esc).join(' · ') + '</span>' + (serialCodes.length > 10 ? ' · +' + (serialCodes.length - 10) : '') + '</div>' : '';
       var stock = cols.filter(function (c) { return c.include_in_total; }).map(function (c) { return { n: c.display_name || c.key_name, q: Number(p && p[c.key_name]) || 0 }; }).filter(function (x) { return x.q; });
       var total = stock.reduce(function (s, x) { return s + x.q; }, 0), specs = obj(p && p.specs);
       var sec = function (title, html, openIt) { return '<div data-pi-sec style="cursor:pointer;font-weight:900;font-size:13.5px;margin-top:10px;padding:7px 0;border-top:1px solid #eef1f5"><i style="font-style:normal">' + (openIt ? '▾' : '▸') + '</i> ' + title + '</div><div style="font-size:12.5px;line-height:1.9;' + (openIt ? '' : 'display:none') + '">' + html + '</div>'; };
@@ -172,7 +176,7 @@
         })() +
         (A.alerts.some(function (a) { return SHOWN(a.k); }) ? '<div data-pi-alerts style="margin-top:10px">' + A.alerts.filter(function (a) { return SHOWN(a.k); }).map(function (a) { return '<div data-pi-alert="' + a.k + '" style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:6px 10px;margin-top:5px;font-size:12.5px"><b>' + esc(a.t) + '</b><div style="color:#475569">↳ ' + esc(a.fix) + '</div></div>'; }).join('') + '</div>' : '') +
         (line ? sec('🧾 تفاصيل هالشراء' + (o.invNumber ? ' — ' + esc(o.invNumber) : ''),
-          kv('الكمّية', esc(line.qty)) + kv('سعر الشراء', lu ? lu.toFixed(2) + '$' : '—') + kv('المجموع', lu && line.qty ? (lu * Number(line.qty)).toFixed(2) + '$' : '') + kv('الاسم بالفاتورة', esc(line.name || '')) + kv('ملاحظة', esc(line.notes || '')), false) : '') +
+          kv('الكمّية', esc(line.qty)) + kv('سعر الشراء', lu ? lu.toFixed(2) + '$' : '—') + kv('المجموع', lu && line.qty ? (lu * Number(line.qty)).toFixed(2) + '$' : '') + kv('الاسم بالفاتورة', esc(line.name || '')) + serialHtml + kv('ملاحظة', esc(line.notes || '')), false) : '') +
         (line && line.alloc ? sec('🛃 الجمارك والشحن بهالفاتورة',
           kv('البند الجمركي', esc((line.alloc.codes || []).join(' · ') || '—')) + kv('الكرتونة', esc((line.alloc.ctn || []).join(' · '))) + kv('الوزن', line.alloc.kg ? esc(line.alloc.kg) + ' كغ' + (Number(line.qty) ? ' (' + r2(line.alloc.kg / Number(line.qty) * 1000) / 1000 + ' للقطعة)' : '') : '') +
           kv('حصّته من الجمارك', line.alloc.customs != null ? Number(line.alloc.customs).toFixed(2) + '$' : '') + kv('حصّته من الشحن', line.alloc.ship != null ? Number(line.alloc.ship).toFixed(2) + '$' : ''), false) : '') +
