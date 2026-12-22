@@ -639,9 +639,22 @@
       idle.push(rd.animate([{ opacity: 1 }, { opacity: .25 }, { opacity: 1 }], { duration: 1200, iterations: Infinity, easing: 'ease-in-out' }));
       try { if (o.onEnd) o.onEnd(); } catch (_) {}
     }, END);
+    var t0 = Date.now(), TAPS = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
     /* الصوت: بيشتغل لحاله إذا المتصفّح سمح — وإلّا الانترو صامت بلا أيّ زرّ */
-    try { if (o.sound !== false && localStorage.getItem('gmt_sound') !== 'off') { var t0 = Date.now(); snd = new Audio('sounds/gmt-intro.mp3'); snd.addEventListener('playing', function () { var g = (Date.now() - t0) / 1000; if (g > .25 && g < 5) snd.currentTime = g; }, { once: true }); var pr = snd.play(); if (pr && pr.catch) pr.catch(function () { snd = null; }); } } catch (_) {}
-    return { root: root, stop: function () { alive = false; timers.forEach(clearTimeout); idle.forEach(function (a) { try { a.cancel(); } catch (_) {} }); window.removeEventListener('resize', fit); try { if (snd) snd.pause(); } catch (_) {} } };
+    try { if (o.sound !== false && localStorage.getItem('gmt_sound') !== 'off') { snd = new Audio('sounds/gmt-intro.mp3'); snd.preload = 'auto'; snd.addEventListener('playing', function () { var g = (Date.now() - t0) / 1000; if (g > .25 && g < 5) snd.currentTime = g; }, { once: true }); var pr = snd.play(); if (pr && pr.catch) pr.catch(tapSound); } } catch (_) {}
+    /* (seq 2279 «صوت الانترو اختفى») المتصفّح بيمنع الصوت قبل أوّل لمسة بعد فتح الصفحة/التحديث ⇐ كان الصوت بينلغى نهائياً.
+       هلّق أوّل لمسة/كبسة والانترو شغّال بتكمّل الصوت من نفس اللحظة (بلا أيّ زرّ) */
+    function tapSound() {
+      if (!alive || !snd) return;
+      TAPS.forEach(function (n) { window.addEventListener(n, onTap, true); });
+    }
+    function tapOff() { TAPS.forEach(function (n) { window.removeEventListener(n, onTap, true); }); }
+    function onTap() {
+      var g = (Date.now() - t0) / 1000; if (!alive || !snd || g > 5) { tapOff(); return; }
+      try { snd.currentTime = g; } catch (_) {}
+      try { var q = snd.play(); if (q && q.then) q.then(tapOff, function () {}); else tapOff(); } catch (_) {}
+    }
+    return { root: root, stop: function () { alive = false; tapOff(); timers.forEach(clearTimeout); idle.forEach(function (a) { try { a.cancel(); } catch (_) {} }); window.removeEventListener('resize', fit); try { if (snd) snd.pause(); } catch (_) {} } };
   }
   window.GMTCine = { play: play, END: END };
 })();
