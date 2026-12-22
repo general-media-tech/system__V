@@ -40,7 +40,7 @@
   function myBranch() { try { if (g.branch && g.branch.key) return g.branch.key; var u = JSON.parse(localStorage.getItem('gmt_session') || localStorage.getItem('gmt_user') || 'null'); return (u && (u.branch_key || u.branch)) || ''; } catch (_) { return ''; } }
   function need() {
     if (g.GMTStock) return Promise.resolve();
-    return new Promise(function (res, rej) { var s = doc.createElement('script'); s.src = 'gmt-stock.js?v=20261215b373'; s.onload = function () { res(); }; s.onerror = function () { rej(new Error('تعذّر تحميل مكوّن المخزون')); }; doc.head.appendChild(s); });
+    return new Promise(function (res, rej) { var s = doc.createElement('script'); s.src = 'gmt-stock.js?v=20261215b374'; s.onload = function () { res(); }; s.onerror = function () { rej(new Error('تعذّر تحميل مكوّن المخزون')); }; doc.head.appendChild(s); });
   }
   /* حركة مخزون بمرجع العهدة: نقل صادر/وارد ⇒ «حركة المنتج» والموازنة بيعرفوها */
   async function mv(dir, pid, br, q, ref) {
@@ -186,7 +186,7 @@
     if (rec.kind === 'maintenance') f.push({ k: 'cost', label: 'كلفة الصيانة (فاضي = بلا كلفة)', type: 'number', placeholder: '0', attrs: { 'data-fx-usd-hint': '#gcu-cur' } },
       { k: 'currency', label: 'العملة', options: [{ v: 'usd', t: 'دولار $' }, { v: 'syp', t: 'ليرة سورية S.P' }], attrs: { id: 'gcu-cur' } },
       { k: 'paid', label: 'الكلفة', options: [{ v: '0', t: '⏳ لسّا ما اندفعت' }, { v: '1', t: '✅ اندفعت هلّق' }] });
-    var v = await g.GMTAsk.form('كم قطعة رجعت من «' + rec.holder_name + '»؟' + ((rec.items || []).some(function (x) { return !x.held && left(x) > 0; }) ? ' بترجع عمخزون الفرع.' : ' هي أصلاً من عدد الفرع، فالمخزون ما بيتغيّر.'), { title: '↩️ رجوع — ' + rec.no, okText: 'سجّل الرجوع', fields: f,
+    var v = await g.GMTAsk.form('كم قطعة رجعت من «' + rec.holder_name + '»؟' + ((rec.items || []).some(function (x) { return !x.held && left(x) > 0; }) ? ' بترجع عمخزون الفرع.' : ' بترجع على ' + brn(rec.branch_key) + ' وبتبطّل مجمّدة (العدد ما بيتغيّر لأنّها محسوبة عليها من الأوّل).'), { title: '↩️ رجوع — ' + rec.no, okText: 'سجّل الرجوع', fields: f,
       submit: function (x) { if (!Object.keys(qtyMap(x, rec)).length && !(Number(x.cost) > 0)) return { error: 'اكتب كمّية', field: f[0].k }; return true; } });
     if (!v) return;
     var r = await giveBack(rec, qtyMap(v, rec), Number(v.cost) > 0 ? { amount: Number(v.cost), currency: v.currency, paid: v.paid === '1' } : null);
@@ -304,22 +304,22 @@
   function nameKey(n) { return String(n || '').trim().replace(/\s+/g, ' ').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); }
   function r2(n) { return Math.round(n * 100) / 100; }
   function outOf(rows, costOf, branch, pid) {
-    var O = { qty: 0, value: 0, noCost: 0, heldQty: 0, addQty: 0, addValue: 0, addNoCost: 0, late: 0, recs: 0, people: [], branches: {}, prods: {} }, by = {};
+    var O = { qty: 0, value: 0, noCost: 0, heldQty: 0, heldValue: 0, addQty: 0, addValue: 0, addNoCost: 0, late: 0, recs: 0, people: [], branches: {}, prods: {} }, by = {};
     (rows || []).forEach(function (r) {
       if (!r || r.status !== 'open' || (branch && r.branch_key !== branch)) return;
       var its = (r.items || []).filter(function (x) { return left(x) > 0 && (!pid || String(x.pid) === String(pid)); }); if (!its.length) return;
       var k = nameKey(r.holder_name), P = by[k] || (by[k] = { name: String(r.holder_name || '').trim(), phone: r.holder_phone || '', qty: 0, value: 0, late: false, since: givenOf(r), items: [], lines: [], kinds: {} });
-      var B = O.branches[r.branch_key] || (O.branches[r.branch_key] = { key: r.branch_key, qty: 0, value: 0 });
+      var B = O.branches[r.branch_key] || (O.branches[r.branch_key] = { key: r.branch_key, qty: 0, value: 0, held: 0, heldValue: 0, prods: {} });   /* (seq 2327) held = 🧊 مجمّد: محسوب على الفرع بس برّاه ومو للبيع */
       O.recs++; if (isLate(r)) { O.late++; P.late = true; } if (givenOf(r) < P.since) P.since = givenOf(r); P.kinds[kindOf(r)] = 1;
       its.forEach(function (x) {
         var q = left(x), id = String(x.pid), c = Number(costOf ? costOf(id) : 0) || 0, G = O.prods[id] || (O.prods[id] = { qty: 0, by: {} });
         O.qty += q; P.qty += q; B.qty += q; G.qty += q; G.by[P.name] = (G.by[P.name] || 0) + q;
         if (c > 0) { O.value += q * c; P.value += q * c; B.value += q * c; } else O.noCost += q;
-        if (x.held) O.heldQty += q; else { O.addQty += q; if (c > 0) O.addValue += q * c; else O.addNoCost += q; }
+        if (x.held) { O.heldQty += q; B.held += q; B.prods[id] = (B.prods[id] || 0) + q; if (c > 0) { O.heldValue += q * c; B.heldValue += q * c; } } else { O.addQty += q; if (c > 0) O.addValue += q * c; else O.addNoCost += q; }
         P.items.push((x.name || x.barcode || '') + ' × ' + q); P.lines.push({ pid: id, name: x.name || x.barcode || '', qty: q, branch: r.branch_key, kind: kindOf(r), due: dueOf(r), late: isLate(r), no: noOf(r) });
       });
     });
-    O.value = r2(O.value); O.addValue = r2(O.addValue); Object.keys(O.branches).forEach(function (k) { O.branches[k].value = r2(O.branches[k].value); });
+    O.value = r2(O.value); O.heldValue = r2(O.heldValue); O.addValue = r2(O.addValue); Object.keys(O.branches).forEach(function (k) { O.branches[k].value = r2(O.branches[k].value); O.branches[k].heldValue = r2(O.branches[k].heldValue); });
     O.people = Object.keys(by).map(function (k) { by[k].value = r2(by[k].value); return by[k]; }).sort(function (a, b) { return (b.late - a.late) || b.qty - a.qty; });
     return O;
   }
@@ -347,14 +347,15 @@
     var el = HOST.el, adm = isAdm(), O = LAST = compute();
     var brs = Object.keys(O.branches).map(function (k) { return O.branches[k]; }).sort(function (a, b) { return b.qty - a.qty; });
     el.innerHTML = '<div data-out-card style="' + CARD + '"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
-      (O.qty ? '<button type="button" data-cust-who="" data-cust-br="" title="اضغط لتشوف مع مين" style="' + BTN + 'flex:1 1 170px;text-align:right;border-color:#a5f3fc;background:#ecfeff;font-size:14px">🤝 عند ناس: <span data-out-qty>' + O.qty + '</span> قطعة <span style="color:#0e7490;font-size:12px">— مع مين؟</span></button>' : '<b style="flex:1 1 150px;font-size:14px">🤝 عند ناس</b>') +
+      (O.qty ? '<button type="button" data-cust-who="" data-cust-br="" title="اضغط لتشوف مع مين" style="' + BTN + 'flex:1 1 170px;text-align:right;border-color:#a5f3fc;background:#ecfeff;font-size:14px">' + (O.heldQty === O.qty ? '🧊 مجمّد عند ناس' : '🤝 عند ناس') + ': <span data-out-qty>' + O.qty + '</span> قطعة <span style="color:#0e7490;font-size:12px">— مع مين؟</span></button>' : '<b style="flex:1 1 150px;font-size:14px">🤝 عند ناس</b>') +
       (O.late ? '<span data-out-late style="background:#fee2e2;color:#991b1b;border-radius:99px;padding:3px 9px;font-size:11.5px;font-weight:900">⏰ ' + O.late + ' فات موعدها</span>' : '') +
       '<button type="button" data-out-new style="' + BTN + 'background:#0f1219;color:#fff">➕ سلّم معدّات لحدا</button><button type="button" data-out-log style="' + BTN + '">📋 السجلّ</button></div>' +
       (O.qty && adm ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + brs.map(function (b) { return '<button type="button" data-cust-who="" data-cust-br="' + esc(b.key) + '" data-out-br="' + esc(b.key) + '" style="border:1.5px solid #e2e8f0;background:#fff;border-radius:999px;padding:6px 12px;min-height:36px;font-family:inherit;font-size:12.5px;font-weight:800;color:#334155;cursor:pointer">من ' + esc(brn(b.key)) + ': <b>' + b.qty + '</b></button>'; }).join('') + '</div>' : '') +
-      '<div style="font-size:12px;color:#64748b;font-weight:700;line-height:1.8;margin-top:6px">' + (O.qty ? 'مع ' + (O.people.length === 1 ? 'شخص واحد' : O.people.length === 2 ? 'شخصين' : O.people.length + ' أشخاص') + (adm ? ' · قيمتها بالكلفة <b data-out-value dir="ltr" style="color:#0f172a">' + O.value.toFixed(2) + '$</b>' + (O.noCost ? ' (+ ' + O.noCost + ' قطعة بلا كلفة)' : '') : '') + (O.heldQty ? ' · <span data-out-held>' + (O.heldQty === O.qty ? 'كلّها' : O.heldQty + ' منها') + ' محسوبة بعدد الفرع بس مو موجودة فيه فعلياً</span>.' : ' · مو من المتاح للبيع، بس لسّا إلنا.') : 'ما في شي برّا هلّق. المعدّات يلي بتعطيها لحدا بتطلع من المتاح للبيع وبتضلّ محسوبة هون.') + '</div></div>';
+      '<div style="font-size:12px;color:#64748b;font-weight:700;line-height:1.8;margin-top:6px">' + (O.qty ? 'مع ' + (O.people.length === 1 ? 'شخص واحد' : O.people.length === 2 ? 'شخصين' : O.people.length + ' أشخاص') + (adm ? ' · قيمتها بالكلفة <b data-out-value dir="ltr" style="color:#0f172a">' + O.value.toFixed(2) + '$</b>' + (O.noCost ? ' (+ ' + O.noCost + ' قطعة بلا كلفة)' : '') : '') + (O.heldQty ? ' · <span data-out-held>' + (O.heldQty === O.qty ? 'كلّها' : O.heldQty + ' منها') + ' مجمّدة: محسوبة على ' + esc(brs.filter(function (b) { return b.held; }).map(function (b) { return brn(b.key); }).join(' و')) + ' بس برّاها ومو للبيع، ولمّا ترجع بترجع لعندها</span>.' : ' · مو من المتاح للبيع، بس لسّا إلنا.') : 'ما في شي برّا هلّق. المعدّات يلي بتعطيها لحدا بتطلع من المتاح للبيع وبتضلّ محسوبة هون.') + '</div></div>';
     return O;
   }
   /* عدد يلي برّا لكلّ فرع: { haleb: 3 } — لبطاقات الفروع (GMTDist) */
+  function heldByBranch() { var O = ROWS ? compute() : null, m = {}; if (O) Object.keys(O.branches).forEach(function (k) { if (O.branches[k].held) m[k] = O.branches[k].held; }); return m; }
   function outByBranch() { var O = ROWS ? compute() : null, m = {}; if (O) Object.keys(O.branches).forEach(function (k) { m[k] = O.branches[k].qty; }); return m; }
   /* شارة سطر المنتج: 🤝 3 — الضغط بيفتح «مع مين» لهالمنتج */
   function badge(pid, branch) {
@@ -452,5 +453,5 @@
     return W;
   }
 
-  g.GMTCustody = { openDoc: openDoc, isNo: isNo, hasCon: hasCon, _docHTML: docHTML, _contractHTML: contractHTML, paintOut: paintOut, outByBranch: outByBranch, badge: badge, prodHTML: prodHTML, openWho: openWho, outOf: outOf, mountOut: mountOut, handOut: handOut, heldQty: heldQty, lateCount: lateCount, kindOf: kindOf, dueOf: dueOf, givenOf: givenOf, isLate: isLate, KIND: KIND, create: create, giveBack: giveBack, sold: sold, list: list, summary: summary, summaryHTML: summaryHTML, fromBasket: fromBasket, openPanel: openPanel, _left: left };
+  g.GMTCustody = { openDoc: openDoc, isNo: isNo, hasCon: hasCon, _docHTML: docHTML, _contractHTML: contractHTML, paintOut: paintOut, outByBranch: outByBranch, heldByBranch: heldByBranch, badge: badge, prodHTML: prodHTML, openWho: openWho, outOf: outOf, mountOut: mountOut, handOut: handOut, heldQty: heldQty, lateCount: lateCount, kindOf: kindOf, dueOf: dueOf, givenOf: givenOf, isLate: isLate, KIND: KIND, create: create, giveBack: giveBack, sold: sold, list: list, summary: summary, summaryHTML: summaryHTML, fromBasket: fromBasket, openPanel: openPanel, _left: left };
 })(window);
