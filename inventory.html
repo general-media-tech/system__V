@@ -13955,11 +13955,19 @@ async function stFillCore(t, it, o){
   o=o||{};
   const v=stView(it,t);
   if(v.open<=0) return {ok:true,noop:true,v};
-  const have=await GMTStock.readQty(v.product_id, t.from_branch);
+  /* (INV-F02) بند وقف على انقطاع نت: ممكن خصمه مكتوب بالسجلّ والبند ما انكتب ⇐ منكمّل من المكتوب، ما منخصم مرّتين */
+  let done0=0;
+  if(/انقطع/.test(String(it.failed_reason||'')) && GMTStock.outExtra){
+    const ex=await GMTStock.outExtra(t, await stFetchItems([t.id]), v.product_id);
+    if(!ex.ok) throw new Error('ما قدرنا نقرا سجلّ الحركة لنتأكّد إذا البند انخصم من قبل — جرّب كمان مرّة');
+    done0=Math.min(v.open, ex.extra);
+  }
+  const have=done0 || await GMTStock.readQty(v.product_id, t.from_branch);
   const take=Math.min(v.open, have);
   if(take<=0) throw new Error('لا مخزون متاح في المصدر لهذا الصنف — ارفع المصدر أو اختر «لم تُنقل»');
   if(!stHasCols(it) && take<v.open) throw new Error('هذه فاتورة قديمة بلا أعمدة «المطلوب»: النقل الجزئي غير ممكن — ارفع المصدر أو شغّل SQL الأعمدة (يظهر في أعلى الشاشة)');
-  const mv=await GMTStock.move('deduct', v.product_id, t.from_branch, take);
+  const _mc=(src)=>({ src, ref:String(t.id), doc:String(t.id) });   /* كلّ حركة بتحمل رقم الفاتورة (INV-F01) */
+  const mv=done0 ? {ok:true, path:'ledger'} : await GMTStock.move('deduct', v.product_id, t.from_branch, take, _mc('transfer_out'));
   if(!mv.ok) throw new Error('تعذّر الخصم من المصدر: '+(mv.error||'غير معروف'));
   const newMoved = (v.legacy ? 0 : v.moved) + take;
   const newOpen = Math.max(0, v.req - newMoved - v.waived);
@@ -13970,17 +13978,18 @@ async function stFillCore(t, it, o){
     await stPatchItem(it.id, Number(it.qty)||0, body);
   }catch(pe){
     /* الخصم تمّ والكتابة فشلت ⇒ نُعيد الكمية للمصدر كي لا تضيع، ونُبلغ */
-    let back=false; try{ const bk=await GMTStock.move('add', v.product_id, t.from_branch, take); back=bk.ok; }catch(_){}
+    let back=false; try{ const bk=await GMTStock.move('add', v.product_id, t.from_branch, take, _mc('transfer_in')); back=bk.ok; }catch(_){}
     throw new Error((pe.message||pe)+(back?' — أُعيدت الكمية للمصدر':' — ⛔ تعذّرت إعادة الكمية للمصدر، راجع المخزون يدوياً'));
   }
   /* فاتورة مستلمة سابقاً: الكمية الجديدة تُضاف للوجهة الآن (وإلا بقيت في الطريق إلى الأبد) */
   let warn=null;
   if(t.status==='received' || (window.GMTStock && GMTStock.itemReceived && GMTStock.itemReceived(it))){   // البند (أو الفاتورة) استُلم سابقاً: الإضافة للوجهة مباشرةً
-    const ad=await GMTStock.move('add', v.product_id, t.to_branch, take);
+    const ad=await GMTStock.move('add', v.product_id, t.to_branch, take, _mc('transfer_in'));
+    if(!ad.ok && ad.unknown) throw new Error(ad.error);   /* (INV-F02) ما منعرف إذا وصلت ⇐ ممنوع نرجّعها للمصدر */
     if(!ad.ok){
       /* الإلغاء يُفحَص هو الآخر: لا نقول «أُلغيت الحركة» وهي لم تُلغَ */
       let undone=false;
-      try{ const bk=await GMTStock.move('add', v.product_id, t.from_branch, take); await stPatchItem(it.id, newMoved, { qty:v.moved }); undone=bk.ok; }catch(_){}
+      try{ const bk=await GMTStock.move('add', v.product_id, t.from_branch, take, _mc('transfer_in')); await stPatchItem(it.id, newMoved, { qty:v.moved }); undone=bk.ok; }catch(_){}
       throw new Error('تعذّرت إضافة الكمية للفرع المستقبِل: '+(ad.error||'')+(undone?' — أُلغيت الحركة':' — ⛔ تعذّر إلغاء الحركة كاملاً، راجع الفاتورة والمخزون يدوياً'));
     }
   }else{
@@ -14018,7 +14027,7 @@ async function stFill(itemId, transferId, mode, opts){
     let raised=0;
     if(mode==='raise'){
       const have=await GMTStock.readQty(v.product_id, t.from_branch);
-      if(have<v.open){
+      if(have<v.open && !(/انقطع/.test(String(it.failed_reason||'')) && GMTStock.outExtra && (await GMTStock.outExtra(t, await stFetchItems([t.id]), v.product_id)).extra>=v.open)){   /* (INV-F02) انخصم أصلاً ⇐ ما في داعي نرفع */
         if(!(await GMTRole.requireAdmin('رفع مخزون الفرع المصدر لإكمال فاتورة نقل'))) return {ok:false,cancelled:true};
         const why=await GMTAsk.prompt('رفع مخزون «'+v.name+'» في المصدر من '+have+' إلى '+v.open+' (+'+(v.open-have)+')\n\nاكتب السبب (إجباري — يُسجَّل باسمك):',{title:'رفع مخزون المصدر',okText:'ارفع وأضِف',suggest:INV_REASONS.transfer});
         if(why===null) return {ok:false,cancelled:true};
@@ -14062,20 +14071,24 @@ async function stUnstick(transferId){
     if(t.status==='reopening'){
       const rm=await sbFetch('GET','/rest/v1/stock_moves?ref_id=eq.'+encodeURIComponent('REOPEN:'+transferId)+'&select=item_id,item_name,delta,branch_key&limit=2000');
       if(rm.error){ showToast('⛔ تعذّر قراءة سجلّ حركة الفكّ — ما تغيّر شي ('+rm.error+')','error'); return; }
-      const net={}; stRows(rm).forEach(m=>{ if(m.branch_key!==t.from_branch) return; const k=m.item_id; net[k]=net[k]||{q:0,n:m.item_name||''}; net[k].q+=Number(m.delta)||0; });
-      _restored=Object.keys(net).filter(k=>net[k].q>0).map(k=>({pid:k,q:net[k].q,n:net[k].n}));
+      const _plan=GMTStock.unstickPlan ? await GMTStock.unstickPlan(t, await stFetchItems([transferId])) : null;   /* (INV-F02) الفواتير المرقّمة بالسجلّ: المصدر بيرجع مطابق لبنودها (تعديل انقطع بنصّه) */
+      const net={}; if(!_plan) stRows(rm).forEach(m=>{ if(m.branch_key!==t.from_branch) return; const k=m.item_id; net[k]=net[k]||{q:0,n:m.item_name||''}; net[k].q+=Number(m.delta)||0; });
+      _restored=_plan ? _plan.map(x=>({pid:x.pid,q:x.qty,n:x.name||x.pid,kind:x.kind,branch:x.branch})) : Object.keys(net).filter(k=>net[k].q>0).map(k=>({pid:k,q:net[k].q,n:net[k].n,kind:'deduct',branch:t.from_branch}));
     }
     const why=await GMTAsk.prompt('فكّ الفاتورة «'+(t.transfer_number||t.id)+'» العالقة على «'+(t.status==='receiving'?'قيد الاستلام':'قيد التعديل')+'» وإعادتها إلى «'+(hasFail?'تحتاج تسوية':'معلّقة (بانتظار الاستلام)')+'».\n\nتأكّد أنّ لا أحد يستلمها أو يعدّلها الآن. ما استُلم سابقاً موسومٌ ولا يُضاف مرّتين.\nاكتب السبب (إجباري):',{title:'فكّ فاتورة عالقة',okText:'فكّ',suggest:INV_REASONS.unstick});
     if(why===null) return;
     if(!String(why).trim()){ showToast('السبب إجباري','error'); return; }
     if(_restored.length){
-      if(!await GMTAsk.confirm('قبل الفكّ: '+_restored.length+' صنف كان رجع لمخزون المصدر قبل ما تعلق الفاتورة ('+_restored.slice(0,5).map(x=>x.n+' ×'+x.q).join('، ')+(_restored.length>5?'…':'')+').\n\nرح ينخصموا من المصدر من جديد لحتى ما ينحسبوا مرّتين.')) return;
+      const _all1=_restored.every(x=>x.kind==='deduct'&&x.branch===t.from_branch), _ls=_restored.slice(0,5).map(x=>x.n+' ×'+x.q+(_all1?'':(x.kind==='add'?' (رجوع لـ':' (خصم من ')+(columns.find(c=>c.key===x.branch)?.displayName||x.branch)+')')).join('، ')+(_restored.length>5?'…':'');
+      if(!await GMTAsk.confirm(_all1 ? 'قبل الفكّ: '+_restored.length+' صنف كان رجع لمخزون المصدر قبل ما تعلق الفاتورة ('+_ls+').\n\nرح ينخصموا من المصدر من جديد لحتى ما ينحسبوا مرّتين.'
+        : 'قبل الفكّ: '+_restored.length+' حركة وقفت بنصّ التعديل ('+_ls+').\n\nرح تتصحّح لحتى المخزون يطابق بنود الفاتورة.')) return;
       const back=[];
       for(const x of _restored){
         try{ window.GMTStockCtx && GMTStockCtx('transfer_reopen', 'REOPEN:'+transferId); }catch(_){}
-        const mv=await GMTStock.move('deduct', x.pid, t.from_branch, x.q);
-        if(!mv.ok){ for(const b of back){ try{ window.GMTStockCtx && GMTStockCtx('transfer_reopen', 'REOPEN:'+transferId); await GMTStock.move('add', b.pid, t.from_branch, b.q); }catch(_){} }
-          showToast('⛔ تعذّر خصم «'+x.n+'» من المصدر ('+(mv.error||'')+') — رجعنا كلّ شي، والفاتورة ضلّت عالقة','error'); return; }
+        const mv=await GMTStock.move(x.kind, x.pid, x.branch, x.q);
+        if(!mv.ok && mv.unknown){ showToast('⚠️ '+mv.error,'error'); return; }   /* السجلّ بيعرف شو انكتب ⇐ إعادة «فكّ العالقة» بتكمّل الباقي بس */
+        if(!mv.ok){ for(const b of back){ try{ window.GMTStockCtx && GMTStockCtx('transfer_reopen', 'REOPEN:'+transferId); await GMTStock.move(b.kind==='add'?'deduct':'add', b.pid, b.branch, b.q); }catch(_){} }
+          showToast('⛔ تعذّر '+(x.kind==='add'?'إرجاع':'خصم')+' «'+x.n+'» '+(x.kind==='add'?'':'من المصدر ')+'('+(mv.error||'')+') — رجعنا كلّ شي، والفاتورة ضلّت عالقة','error'); return; }
         back.push(x);
       }
     }
@@ -15199,6 +15212,7 @@ async function _saveStockTransferInner() {
     const _usedFallback = _ct.usedFallback, _raisedTotal = _ct.raisedTotal;
     if (_ct.failWhy.length) (window.__stFailWhy = window.__stFailWhy || []).push(..._ct.failWhy);
     if (_ct.markFail.length) (window.__stMarkFail = window.__stMarkFail || []).push(..._ct.markFail);
+    if (_ct.interrupted || (_ct.unknown || []).length) setTimeout(() => GMTAsk.alert('📶 انقطع النت وعم تنحفظ الفاتورة #' + transfer.transfer_number + '.\n\n' + (_ct.moved.length ? 'انخصم أكيد: ' + _ct.moved.length + ' صنف.\n' : '') + 'ما تأكّد: ' + _ct.failedItems.length + ' صنف — ضلّوا «ناقصين» بالفاتورة.\n\n⛔ لا تعمل الفاتورة من جديد. لمّا يرجع النت النظام بيتأكّد لحاله وبتلاقي اللي ما انخصم بـ«تسوية معلّقة» — اكبس «أعِد المحاولة»: كلّ بند بيتأكّد من سجلّ الحركة قبل ما ينخصم، فما بينحسب مرّتين.', { title: 'الحفظ وقف بالنصّ' }), 600);   /* (INV-F02) */
     if (_ct.transitFail.length) (window.__stTransitFail = window.__stTransitFail || []).push(..._ct.transitFail);
     for (const m of _ct.moved) {
       const idx = allProducts.findIndex(p => String(p.id) === String(m.id));
@@ -15674,16 +15688,25 @@ async function stConfirmReceived(transferId, signatureBlob) {
       return;
     }
 
-    await sbFetch('PATCH', `/rest/v1/branch_stock_transfers?id=eq.${transferId}`, Object.assign({
+    const _fin = Object.assign({
       status: 'received', received_at: new Date().toISOString(),
       received_by: receivedBy, signature_url: signatureUrl
-    }, _splitOk ? { note: (t.note ? t.note + ' | ' : '') + 'فُصل ' + _hard.length + ' بند إلى ' + _split.number + ': ' + _hard.map(f => f.name).join('، ') } : {}));
+    }, _splitOk ? { note: (t.note ? t.note + ' | ' : '') + 'فُصل ' + _hard.length + ' بند إلى ' + _split.number + ': ' + _hard.map(f => f.name).join('، ') } : {});
+    /* (INV-F02) الختم كان ينبعت مرّة وحدة وما ينفحص: انقطع النت ⇐ «✅ تم الاستلام» والفاتورة عالقة «قيد الاستلام» */
+    let _finR = null;
+    for (let k = 0; k < 3; k++) { if (k) await new Promise(r => setTimeout(r, 1200 * k)); _finR = await sbFetch('PATCH', `/rest/v1/branch_stock_transfers?id=eq.${transferId}`, _fin); if (!_finR.error) break; }
+    if (_finR.error) {
+      hideLoading(); await release(); claimed = false;
+      await GMTAsk.alert('البضاعة دخلت على مخزون ' + (t.to_branch_name || t.to_branch) + '، بس ما قدرنا نسكّر الفاتورة (' + _finR.error + ').\n\nلمّا يرجع النت اكبس «تأكيد الاستلام» كمان مرّة — اللي دخل ما بينحسب مرّتين.', { title: 'الفاتورة لسّا مفتوحة' });
+      try { await loadProducts(); await loadStockTransfers(); } catch (_) {}
+      return;
+    }
     claimed = false;
 
     await sendStockTransferTG(`✅ تم استلام النقل #${t.transfer_number}\n📥 ${t.to_branch_name}\n👤 ${receivedBy}`);
 
     hideLoading();
-    const extra = (R.waiting.length ? ' · ' + R.waiting.length + ' بند بانتظار التسوية' : '') +
+    const extra = (R.waiting.length ? ' · ' + R.waiting.length + ' بند بانتظار التسوية' : '') + ((R.already || []).length ? ' · ' + R.already.length + ' كان واصل من قبل وما انحسب مرّتين' : '') +
                   (R.skipped.filter(x => /سابقاً/.test(x.why)).length ? ' · تُخطّي ما استُلم سابقاً' : '');
     showToast('✅ تم تأكيد الاستلام' + extra, 'success');
     if (_splitOk) await GMTAsk.alert('📦 تعذّرت إضافة ' + _hard.length + ' بند:\n• ' + _hard.map(f => f.name + ' — ' + f.why).join('\n• ') +

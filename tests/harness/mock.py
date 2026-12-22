@@ -83,6 +83,17 @@ def match(row, k, expr):
             return str(a) == str(b)
         return sub(want, v)
     return True
+# (INV-F02) كمشغّل القاعدة gmt_products_stock_log (اختياري: OPTS stock_log) — كلّ تغيير كمّية بفرع ⇐ سطر stock_moves من ترويسات x-gmt-*
+def _stock_log(headers, before, row):
+    if not OPTS.get('stock_log'): return
+    h = lambda k: unquote(headers.get(k) or '')
+    src, ref, page = h('x-gmt-src'), h('x-gmt-ref'), h('x-gmt-page')
+    for c in tbl('inv_columns'):
+        k = c.get('key_name'); o, n = float(before.get(k) or 0), float(row.get(k) or 0)
+        if c.get('col_type') != 'number' or o == n: continue
+        rsn = src if src in ('sale','return','purchase','transfer_in','transfer_out','adjust_up','adjust_down','damage','admin_invoice','store_order','correction') else ('adjust_up' if n > o else 'adjust_down')
+        tbl('stock_moves').append({'id': next(SEQ), 'created_at': __import__('datetime').datetime.utcnow().isoformat() + '+00:00', 'branch_key': k, 'item_id': str(row['id']), 'item_name': row.get('name'),
+            'delta': n - o, 'qty_before': o, 'qty_after': n, 'reason': rsn, 'ref_type': src or 'products_update', 'ref_id': ref or None, 'user_name': h('x-gmt-actor') or None, 'actor': 'anon', 'note': page or None})
 # (TASK-A0595 · د١) كمشغّلَي القاعدة trg_products_transit_guard + trg_import_log_transit_sync: عمودا الصين/ألمانيا = فواتير الشراء المفتوحة
 def _transit_open(pid, col):
     tot = 0
@@ -510,7 +521,7 @@ class H(BaseHTTPRequestHandler):
                 self.rfile.read(int(self.headers.get('Content-Length') or 0))
                 return self.reply(400, {'code': 'PGRST102', 'details': None, 'hint': None, 'message': 'Content-Type not acceptable: ' + (ct or '(none)')})
         path, q, body = self.parse()
-        if path == '/__reset': DB.clear(); OPTS.pop('max_rows', None); return self.reply(200, {})
+        if path == '/__reset': DB.clear(); OPTS.pop('max_rows', None); OPTS.pop('stock_log', None); return self.reply(200, {})
         if path == '/__opts': OPTS.update(body or {}); return self.reply(200, OPTS)
         if path == '/__dump': return self.reply(200, DB)
         m = re.match(r'^/rest/v1/rpc/(\w+)$', path)
@@ -609,7 +620,7 @@ class H(BaseHTTPRequestHandler):
                 delta = qty if fn=='add_branch_stock' else -abs(qty)
                 # (TASK-0149) كالقاعدة الآن: الخصم فوق الرصيد يُرفض (false) ولا يتغيّر شيء · الإضافة بفرقٍ سالب تتوقّف عند الصفر
                 if fn=='deduct_branch_stock' and cur + delta < 0: return self.reply(200, False)
-                r[br] = max(0, cur + delta)
+                _b4 = dict(r); r[br] = max(0, cur + delta); _stock_log(self.headers, _b4, r)
                 if br in ('china', 'germany'): _transit_fix({str(pid)})
                 return self.reply(200, r[br])
             if fn in ('gmt_eu_apply_split', 'gmt_eu_undo_split'):   # كالقاعدة: يختم/يمسح split_applied_at
@@ -752,9 +763,11 @@ class H(BaseHTTPRequestHandler):
             if t in OPTS.get('touch_updated', []) and not (body or {}).get('updated_at'):   # (SH-F12) كتريغر القاعدة: كلّ تعديل بيجدّد updated_at
                 body = dict(body or {}); body['updated_at'] = __import__('datetime').datetime.utcnow().isoformat() + '+00:00'
             for r in rows:
+                _b4 = dict(r) if t == 'products' else None
                 if t == 'gmt_eu_parcels':
                     _o = r.get('status'); b2 = dict(body or {}); b2.pop('eur_total', None); b2.pop('stage_dates', None); r.update(b2); _eu_fix(r, _o)
                 else: r.update(body or {})
+                if _b4 is not None: _stock_log(self.headers, _b4, r)
             if t == 'products' and any(k in (body or {}) for k in ('china', 'germany')): _transit_fix({str(x.get('id')) for x in rows})
             if t == 'import_log': _transit_fix(_old_ids | _snap_ids(rows))
             return self.mut_reply(rows)
