@@ -3707,7 +3707,7 @@ function _buildOfferProducts(offers, freshProds) {
           const realProd = prodById[oi.id];
           if (!realProd) return 0;
           const need = Number(oi.qty) || 1;
-          const have = Number(realProd[branch.key]) || 0;
+          const have = posAvail(realProd) || 0;
           return Math.floor(have / need);
         });
         availQty = Math.min(...quantities);
@@ -8118,7 +8118,7 @@ function renderProds() {
   if (q && activeStock === 'mybranch') list = list.filter(p => (Number(p[branch.key]) || 0) > 0).concat(list.filter(p => !((Number(p[branch.key]) || 0) > 0)));   // (TASK-B0374) المتوفّر عندك أوّلاً
   const _tok = (renderProds._tok = (renderProds._tok || 0) + 1);
   const _cards = list.map(p => {
-    const qty      = Number(p[branch.key]) || 0;
+    const qty      = posAvail(p) || 0;   /* 🧊 المجمّد عند ناس مو للبيع */
     const isEmpty  = qty === 0;   // غير متوفر في هذا الفرع
     const lowThreshold = Number(p.min_stock) || 5; // حد التنبيه المخصص للمنتج
     const isLow    = qty > 0 && qty <= lowThreshold;
@@ -8137,7 +8137,7 @@ function renderProds() {
       : `<span class="prod-stock-badge ${qcls}">${qty}</span>`;
 
     const held = posHeldOf(p.id);   /* (A1943) محسوبة بالفرع بس هي عند حدا */
-    const heldTag = held ? `<div data-pos-held="${escH(p.id)}" title="${escH(held.who.join(' · '))}" style="font-size:11px;font-weight:900;color:#0e7490;line-height:1.4;">🤝 ${held.n} عند ناس</div>` : '';
+    const heldTag = held ? `<div data-pos-held="${escH(p.id)}" title="${escH(held.who.join(' · '))}" style="font-size:11px;font-weight:900;color:#0e7490;line-height:1.4;">🧊 ${held.n} مجمّد عند ناس</div>` : '';
     // زر + للإضافة السريعة (فقط للمتوفرة)
     const decBtn = (!isExternal && inCart && !p._is_offer) ? `
       <button class="prod-quick-dec" onclick="event.stopPropagation();decProd('${p.id}')" aria-label="إنقاص قطعة"
@@ -8241,7 +8241,7 @@ var _gmtM_SH_D04w_1 = GMTModal.open({ bare: true, id: 'gmt-offer-choice' });
 }
 function offerAddSplit(p, items) {
   for (const x of items) {
-    const have = Number(x.prod[branch.key]) || 0, need = (Number(x.oi.qty) || 1) + (cart[x.prod.id] ? cart[x.prod.id].qty : 0);
+    const have = posAvail(x.prod) || 0, need = (Number(x.oi.qty) || 1) + (cart[x.prod.id] ? cart[x.prod.id].qty : 0);
     if (have < need) { showToast(`«${x.prod.name}» غير متوفّر بالكمية — مخزون فرعك ${have}`, 'err'); return; }
   }
   const total = Number(p.price) || 0;
@@ -8300,14 +8300,14 @@ function toggleProd(id) {
     return;
   }
 
-  const qty = Number(p[branch.key]) || 0;
-  if (qty === 0) { showToast('هذا المنتج غير موجود في مخزون فرعك — معاينة فقط', 'err'); return; }
+  const qty = posAvail(p) || 0;
+  if (qty === 0) { showToast(posFrozenMsg(p) || 'هذا المنتج غير موجود في مخزون فرعك — معاينة فقط', 'err'); return; }
 
   /* (2026-10-05 ف) طلبك: «بدي أضيف من منتج أكثر من قطعة، ما بعرف كيف إلا بعد شاشة المراجعة».
      كانت «+» تُبدِّل: ضغطةٌ تضيف وضغطةٌ تحذف. صارت كنموذجك: كل ضغطة = قطعةٌ إضافيّة (حتى مخزون الفرع)،
      و«−» على البطاقة وفي السلّة تُنقص. */
   if (cart[id]) {
-    if (cart[id].qty >= qty) { showToast(`الحد الأقصى ${qty} — مخزون فرعك`, 'err'); return; }
+    if (cart[id].qty >= qty) { showToast(posFrozenMsg(p) || `الحد الأقصى ${qty} — مخزون فرعك`, 'err'); return; }
     cart[id].qty++;
     navigator.vibrate?.(10);
     _lowStockNotice(p, qty - cart[id].qty);
@@ -8398,11 +8398,11 @@ function addToCartFromDetail(id) {
   const p = allProducts.find(x => String(x.id) === String(id));
   if (!p) return;
   if (p._is_offer && !cart[id]) { toggleProd(id); return; }   /* العرض/الباقة: سطرٌ واحد موسوم كعرض (كالضغطة على الكرت) */
-  const qty = Number(p[branch.key]) || 0;
-  if (qty === 0) { showToast('المخزون فارغ', 'err'); return; }
+  const qty = posAvail(p) || 0;
+  if (qty === 0) { showToast(posFrozenMsg(p) || 'المخزون فارغ', 'err'); return; }
   if (cart[id]) {
-    const max = Number(p[branch.key]) || 0;
-    if (cart[id].qty >= max) { showToast(`الحد الأقصى ${max}`, 'inf'); return; }
+    const max = posAvail(p) || 0;
+    if (cart[id].qty >= max) { showToast(posFrozenMsg(p) || `الحد الأقصى ${max}`, 'inf'); return; }
     cart[id].qty++;
   } else {
     cart[id] = { prod: p, qty: 1, price: Number(p.price) || 0, _seq: ++_cartSeq };
@@ -8472,9 +8472,13 @@ function computeOrderLinkedTotal() {
 }
 
 /* (A1941/A1943 «بيعطينا إشعار إنه هي خارج المخزون معلّق أو مودع») القطع المودعة بتضلّ من عدد الفرع ⇐ نقطة البيع بتبيّنها وبتنبّه إذا البيع أكتر من الموجود فعلياً.
-   تنبيه بس — ما بيمنع البيع. */
+   (POS-F28 · seq 2327 «هذول المودعات … مجمّدات يعني إنهم خارج حلب») المتاح للبيع = عدد الفرع − المجمّد عند ناس؛ ما بينباعوا إلا من «الودائع ⇐ انباعت». */
 let _posHeld = {}, _posHeldWarned = {};
 function posHeldOf(id) { const h = _posHeld[String(id)]; return h && h.n > 0 ? h : null; }
+/* المتاح للبيع فعلاً — كلّ إضافة/تعديل كمّية/حفظ لازم يمرّ من هون (الجرد والحركات بيضلّوا على عدد الفرع الكامل) */
+function posAvail(p) { const n = Number(p && branch ? p[branch.key] : NaN), h = p && posHeldOf(p.id); return h && isFinite(n) ? Math.max(0, n - h.n) : n; }
+function posAvailMax(p) { return posHeldOf(p.id) ? Math.max(1, posAvail(p)) : (Number(p[branch.key]) || 999); }
+function posFrozenMsg(p) { const h = posHeldOf(p.id); return h ? '🧊 «' + p.name + '»: مجمّد عند ناس ' + h.n + ' (' + h.who.join(' · ') + ') — الباقي للبيع ' + (posAvail(p) || 0) + '. إذا انباعت إله سجّلها من «الودائع ⇐ انباعت»' : ''; }
 async function posLoadHeld() {
   try {
     if (!branch || !branch.key) return;
@@ -8491,7 +8495,7 @@ function posHeldCheck() {
     const here = Math.max(0, (Number(c.prod[branch.key]) || 0) - h.n), over = c.qty > here;
     if (!over) { delete _posHeldWarned[id]; return; }
     if (_posHeldWarned[id]) return; _posHeldWarned[id] = 1;
-    showToast('🤝 «' + c.prod.name + '»: الموجود فعلياً ' + here + '، و' + h.n + ' عند ' + h.who.join(' · '), 'err');
+    showToast(posFrozenMsg(c.prod), 'err');
   });
 }
 function updateFab() {
@@ -8588,7 +8592,7 @@ function renderCart() {
       </div>
       <div class="pt-q">
         <span class="pt-mini">الكمية</span>
-        <input class="num-input" type="number" min="1" max="${Number(item.prod[branch.key])||999}" value="${item.qty}"
+        <input class="num-input" type="number" min="1" max="${posAvailMax(item.prod)}" value="${item.qty}"
           oninput="updQtyCart('${item.prod.id}',this.value)">
       </div>
       <div class="pt-p">
@@ -8694,7 +8698,8 @@ function updPriceCart(id, v) {
 
 function updQtyCart(id, v) {
   if (!cart[id]) return;
-  const max = Number(cart[id].prod[branch.key]) || 999;
+  const max = posAvailMax(cart[id].prod);
+  if ((parseInt(v) || 1) > max && posHeldOf(id)) showToast(posFrozenMsg(cart[id].prod), 'err');
   cart[id].qty = Math.max(1, Math.min(max, parseInt(v) || 1));
   /* (TASK-B0537) الكمية نقصت تحت عدد الأرقام المُدخلة ⇒ تُقصّ الزائدة (الأحدث) · الشريحة تتحدّث */
   if ((cart[id].serials || []).length > cart[id].qty) cart[id].serials = cart[id].serials.slice(0, cart[id].qty);
@@ -9742,7 +9747,7 @@ function gmtFillCartFromOrder(o) {
   GMTOrderToInvoice.open({
     order: o,
     catalog: allProducts,
-    stockOf: function (p) { return Number(p[branch.key]) || 0; },
+    stockOf: function (p) { return posAvail(p) || 0; },
     priceOf: function (p) { return Number(p.price) || 0; },
     onEmpty: function () { showToast('ℹ️ هذا الأوردر بلا قائمة قطع — أدخل القطع يدوياً', 'inf'); },
     onSkip:  function () {
@@ -9779,8 +9784,8 @@ function posFillFromQuote(q) {
   items.forEach(x => {
     const p = x.pid != null && allProducts.find(y => String(y.id) === String(x.pid));
     if (!p) { skipped.push(x.name || '—'); return; }
-    const stock = Number(p[branch.key]) || 0, want = Math.max(1, Number(x.qty) || 1), qty = Math.min(want, stock);
-    if (qty <= 0) { skipped.push(p.name + ' (ما في مخزون)'); return; }
+    const stock = posAvail(p) || 0, want = Math.max(1, Number(x.qty) || 1), qty = Math.min(want, stock);
+    if (qty <= 0) { skipped.push(p.name + (posHeldOf(p.id) ? ' (🧊 مجمّد عند ناس)' : ' (ما في مخزون)')); return; }
     if (qty < want) capped.push(p.name + ' ' + qty + '/' + want);
     const price = Number(x.price) > 0 ? Number(x.price) : (Number(p.price) || 0);
     if (cart[p.id]) cart[p.id].qty = Math.min(stock, cart[p.id].qty + qty);
@@ -10037,9 +10042,9 @@ async function _saveAndFinishInner() {
       showToast(`⚠ ${item.prod.name}: الكمّية غير صالحة (${item.qty})`, 'err');
       return;
     }
-    const _avail = Number(item.prod && branch ? item.prod[branch.key] : NaN);
+    const _avail = posAvail(item.prod);
     if (!_itOffer && isFinite(_avail) && _q > _avail) {
-      showToast(`⚠ ${item.prod.name}: الكمّية (${_q}) أكبر من المخزون (${_avail})`, 'err');
+      showToast(posFrozenMsg(item.prod) || `⚠ ${item.prod.name}: الكمّية (${_q}) أكبر من المخزون (${_avail})`, 'err');
       return;
     }
     if (!isFinite(Number(item.price)) || item.price <= 0) {
@@ -10151,7 +10156,7 @@ async function _saveAndFinishInner() {
               (offerItem.prod._offer_items||[]).forEach(oi => {
                 const need = (Number(oi.qty)||1) * offerItem.qty;
                 const real = compById[oi.id];
-                const have = real ? (Number(real[branch.key])||0) : 0;
+                const have = real ? (posAvail(real)||0) : 0;
                 if (have < need) shortages.push(`${real?.name || oi.id} (متوفر ${have}، مطلوب ${need})`);
               });
             });
@@ -13073,14 +13078,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b379"></script>
+<script src="gmt-pwa.js?v=20261215b380"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b379"></script>
+<script src="gmt-whatsnew.js?v=20261215b380"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
