@@ -3975,8 +3975,8 @@ var _gmtM_SH_D04o_1 = GMTModal.open({ bare: true, dismissible: false, id: 'settl
           </div>
         </div>
       </div>`;
-    if (!ov.parentNode) 
-    try { wireSent(ov); } catch (_) {}
+    /* (SH-F24 · 22 ك1) كان فوقها «if (!ov.parentNode)» معلّق من تحويل النوافذ ⇒ «✅ استلمت» و«✗ ما وصل» بلا أيّ أثر */
+    try { wireSent(ov); } catch (e) { console.warn('[التسويات] أزرار التحويلات', e); }
     try { ov.querySelectorAll('[data-rev]').forEach((b) => { b.onclick = () => reverseMove(b.dataset.rev); }); } catch (_) {}
 
     document.getElementById('st-branch').onchange = (e) => { S.branchKey = e.target.value; S.cashier = ''; render(); };

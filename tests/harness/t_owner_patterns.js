@@ -357,4 +357,9 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
     .filter(f => /\son[a-z]+=\\?["'][^"'\n]*_gmtM_\w+\./.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
   ok(bad.length === 0, 'P70: onclick بينادي متغيّر نافذة محلّي (زرّ ميّت): ' + bad.join(' · ')); }
 
+/* ── P71 (٢٢ ك١ · SH-F24): «if (!ov.parentNode)» معلّق بآخر السطر (انحذف appendChild وضلّ شرطه) ⇒ السطر اللي بعده ما بيتنفّذ أبداً — هيك ماتوا «✅ استلمت» و«✗ ما وصل» ── */
+{ const cp = require('child_process'); const bad = cp.execSync('git -c core.quotepath=off ls-files "*.html" "*.js"', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(f => f && !/^(tests|docs|tools|lib)\//.test(f) && fs.existsSync(path.join(ROOT, f)))
+    .filter(f => /if ?\(!?\w+\.(parentNode|isConnected)\) *\n/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+  ok(bad.length === 0, 'P71: شرط parentNode معلّق بآخر السطر (بيبلع السطر اللي بعده): ' + bad.join(' · ')); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

@@ -92,6 +92,10 @@
 
   function open(o) {
     o = o || {}; css();
+    /* (SH-F23 · 22 ك1) نفس النافذة (نفس id) مفتوحة أصلاً ⇒ الجديدة بتاخد محلّها. كانت تتكدّس فوقها: لوحة «الحساب والتسويات» بتنرسم من جديد بعد كلّ
+       دفع/عكس/تغيير موظّف ⇒ لمّا تسكّرها بتطلع تحتها نسخة بأرقام قديمة. مكان التمرير والتركيز بينتقلوا للجديدة. */
+    var old = o.id ? stack.filter(function (z) { return z.el.id === o.id; })[0] : null, keep = null;
+    if (old) { keep = { ov: old.el.scrollTop, box: old.box.scrollTop, body: old.body.scrollTop, prev: old._prev }; old.close('replaced'); }
     var ov = doc.createElement('div'); ov.className = 'gmt-modal-ov' + (o.size === 'full' ? ' gmt-modal-full' : '') + (o.bare ? ' gmt-modal-bare' : '');
     ov.setAttribute('data-gmt-modal', 'static'); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
     ov.id = o.id || ('gmt-modal-' + (++seq));
@@ -131,8 +135,10 @@
     ov.addEventListener('click', function (e) { if (e.target === ov && ov.__down) back('backdrop'); });
     ov.addEventListener('keydown', function (e) { if (e.key === 'Escape' && top() === m) { e.stopPropagation(); back('esc'); } });
     putFooter(foot, o.footer, m);
-    m._prev = doc.activeElement; beforeOpen(ov); stack.push(m); doc.body.appendChild(ov); sync();
+    m._prev = keep ? keep.prev : doc.activeElement; beforeOpen(ov); stack.push(m); doc.body.appendChild(ov); sync();
+    if (keep) setTimeout(function () { ov.scrollTop = keep.ov; box.scrollTop = keep.box; body.scrollTop = keep.body; }, 0);
     setTimeout(function () {
+      if (keep) return;   /* إعادة رسم ⇒ ما منسحب المستخدم لأوّل خانة */
       try { var f = body.querySelector('[autofocus],input:not([type=hidden]),textarea,select') || foot.querySelector('.primary') || x; if (f && f.focus) f.focus(); } catch (_) {}
     }, 30);
     return m;
