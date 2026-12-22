@@ -1295,19 +1295,36 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     try { pb = (await q('MAIN', 'gmt_playbook?select=key,title,say,tool,steps,rules')) || []; } catch (_) {}
     SHARED = { a: Array.isArray(a) ? a : [], pb: Array.isArray(pb) ? pb : [] }; SHARED_AT = Date.now(); return SHARED;
   }
+  /* جذر تقريبي للكلمة العامّية: بلا ال/ب/عـ/لـ وحروف المضارعة والضمائر والحروف الليّنة («بصفّر · تصفير · صفّرلي» ⇐ «صفر») */
+  var PB_HOW = /(^| )(كيف|كيفيه|شلون|ليش|لي|شو (?:ب?[اتني]?عمل|ب?ساوي|ب?سوي|لازم)|طريقه|من وين|علمني)( |$)/;
+  var PB_STOP = {}; 'كيف كيفيه شلون ليش شو من وين بدي بدنا لازم فيني فيي ممكن كل كلها كلهن هاد هاي هي هو هدول هذا هذه على عن في مع الى او ولا لا ما مو اذا لما بعد قبل صار صاير طالع عندي عندنا عنا انا انت نحن نظام بالنظام اعمل بعمل نعمل تعمل عمل ساوي بساوي اساوي سوي بسوي اسوي طريقه وحده واحد لسا هلق تبع تبعي يعني كذا فقط علمني'.split(' ').forEach(function (w) { PB_STOP[w] = 1; });
+  function pbStem(w) {
+    var t = w.replace(/[ًٌٍَُِّْـ]/g, ''), p;
+    do { p = t; t = t.replace(/^(?:وال|عال|بال|فال|كال|لل|ال)(?=.{3})/, '').replace(/^[وبلعفتني](?=.{3})/, '').replace(/^ا(?=.{3})/, ''); } while (t !== p);
+    t = t.replace(/(?:لي|ني|نا|ها|هم|هن|ات|ين|ون|وا|ت|ه|ي)$/, function (m, i) { return i >= 3 ? '' : m; });
+    var k = t.charAt(0) + t.slice(1).replace(/[اويهىءئؤ]/g, ''); return k.length > 1 ? k : t;
+  }
+  function pbWords(n) { var o = [], seen = {}; n.replace(/[ًٌٍَُِّْـ]/g, '').replace(/[^0-9a-z\u0621-\u064a]+/g, ' ').split(' ').forEach(function (w) { if (w.length < 3 || PB_STOP[w]) return; var s = pbStem(w); if (!seen[s]) { seen[s] = 1; o.push(s); } }); return o; }
   function sharedFind(question, S) {
     var k = kbNorm(question); if (!k || !S) return null;
     var hit = S.a.find(function (x) { return x.q_norm === k; });
     if (hit) return { src: 'shared', strong: true, html: fmt(hit.answer) + '<br><span style="font-size:11px;color:#526077">✍️ علّمها الأدمن — بلا استهلاك</span>' };
-    var words = k.split(' ').filter(function (w) { return w.length > 2; });
-    var best = null, bs = 0;
+    /* (BRAIN-D01) السؤال بالعامّي ما بيطابق عبارة الدرس حرفياً («كيف بصفّر» ↔ «تصفير») ⇒ المطابقة على جذور الكلمات:
+       bs=1 (أكيد) = جملة الدرس كاملة جوّا السؤال، أو سؤال «كيف/ليش» كلّ كلماته المفيدة (٢ وفوق) بنفس الدرس · غير هيك تلميح بعد الأجوبة المحلّية */
+    var words = pbWords(k), how = PB_HOW.test(k), best = null, bs = 0, bt = 0;
     S.pb.forEach(function (p) {
-      var says = (Array.isArray(p.say) ? p.say : []).concat(p.title ? [p.title] : []);
+      var says = (Array.isArray(p.say) ? p.say : []).concat(p.title ? [p.title] : []), all = {}, sc = 0, tie = 0;
       says.forEach(function (ph) {
-        var n = kbNorm(ph); if (!n) return;
-        var sc = k.indexOf(n) >= 0 || n.indexOf(k) >= 0 ? 1 : (function () { var pw = n.split(' ').filter(function (w) { return w.length > 2; }); if (!pw.length || !words.length) return 0; var m = pw.filter(function (w) { return words.indexOf(w) >= 0; }).length; return m / Math.max(pw.length, words.length); })();
-        if (sc > bs) { bs = sc; best = p; }
+        var n = kbNorm(ph).replace(/[«»"()]/g, '').trim(), pw = pbWords(n); if (!pw.length) return;
+        pw.forEach(function (w) { all[w] = 1; });
+        var m = pw.filter(function (w) { return words.indexOf(w) >= 0; }).length, x = m / Math.max(pw.length, words.length, 1);
+        if (pw.length > 1 && (' ' + k + ' ').indexOf(' ' + n + ' ') >= 0) x = 1;
+        if (pw.length < 2 && x < 1) x = 0;
+        sc = Math.max(sc, x >= 1 && !how && words.length < 2 ? 0.7 : x); if (m > 1) tie = Math.max(tie, m > 2 ? 0.5 : 0, m / Math.max(pw.length, words.length, 1));
       });
+      if (how && words.length > 1 && tie >= 0.5) {   /* ونصّ عبارة وحدة عالأقلّ (أو ٣ كلمات منها) — لأن كلمتين موزّعتين بدرس طويل ما بيكفّوا */
+         var c = words.filter(function (w) { return all[w]; }).length / words.length; sc = Math.max(sc, c >= 1 ? 1 : c >= 0.6 && words.length > 2 ? 0.6 : 0); }
+      if (sc > bs || (sc === bs && sc && tie > bt)) { bs = sc; bt = tie; best = p; }
     });
     if (!best || bs < 0.6) return null;
     var html = '<b>📘 ' + esc(best.title || '') + '</b>' + (best.steps ? '<br>' + fmt(best.steps) : '') + (best.rules ? '<br><span style="font-size:12px;color:#475569">⚖️ ' + fmt(best.rules) + '</span>' : '') +

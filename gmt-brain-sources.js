@@ -322,19 +322,22 @@
   }
   function plist(a, h, c) { return a.slice(0, 6).map(function (r) { return '• ' + h(cleanName(r.title)) + ' — ' + (PST[r.status] || h(r.status)) + (c.admin ? ' · ' + h(String(r.bought_at || '').slice(0, 10)) + (r.tracking ? '' : ' · <i>بلا رقم تتبّع</i>') : ''); }).join('<br>') + (a.length > 6 ? '<br>… و' + (a.length - 6) + ' كمان' : ''); }
 
+  /* الاسم بالقاعدة ممكن ينكتب ة/ه · أ/ا · ى/ي — «_» بـilike = أيّ حرف واحد */
+  function like(w) { return encodeURIComponent(String(w).replace(/[%_\\]/g, '').replace(/[اأإآهةيىئ]/g, '_')); }
   /* ══ الأوردرات ══ */
   var OST = { pending: 'قيد التجهيز', prepared: 'محضّرة', shipped: 'بالطريق', delivered: 'بانتظار التحصيل', completed: 'تم التحصيل', returned: 'مرتجع' };
   async function order(slots, c) {
     var h = c.h, enc = encodeURIComponent, no = String(slots.orderNo || '').trim(), who = String(slots.customer || '').trim();
     if (!who && !no) return null;
+    var near = false;
     var SEL = 'gmt_orders?select=name,phone,status,shipping_company,tracking_number,created_at,branch,order_number,is_deleted&', END = '&order=created_at.desc&limit=20', rows = null;
     var clean = function (x) { return x.replace(/[*(),."\\]/g, ' ').trim(); };
     if (!no && /^\+?\d[\d\s-]{3,}$/.test(norm(who))) no = norm(who);
     no = clean(norm(no)).replace(/\s+/g, no && /[a-z]/i.test(no) ? '-' : ''); who = clean(who);
     if (no) rows = await c.q('MAIN', SEL + 'or=(phone.ilike.*' + enc(no) + '*,tracking_number.ilike.*' + enc(no) + '*,order_number.ilike.*' + enc(no) + '*)' + END);
     else {
-      rows = await c.q('MAIN', SEL + 'name=ilike.*' + who.split(/\s+/).map(enc).join('*') + '*' + END);
-      if (Array.isArray(rows) && !rows.length && /\s/.test(who)) rows = await c.q('MAIN', SEL + 'name=ilike.*' + enc(who.split(/\s+/).sort(function (a, b) { return b.length - a.length; })[0]) + '*' + END);
+      rows = await c.q('MAIN', SEL + 'name=ilike.*' + who.split(/\s+/).map(like).join('*') + '*' + END);
+      if (Array.isArray(rows) && !rows.length && /\s/.test(who)) { near = true; rows = await c.q('MAIN', SEL + 'name=ilike.*' + like(who.split(/\s+/).sort(function (a, b) { return b.length - a.length; })[0]) + '*' + END); }
     }
     if (!Array.isArray(rows)) return null;
     rows = rows.filter(function (o) { return o.is_deleted !== true; });
@@ -342,8 +345,8 @@
     if (!c.admin) { var cols = await getCols(c), me = cols.all.filter(function (b) { return b.key_name === c.branchKey; })[0]; mine = me ? me.display_name : ''; rows = rows.filter(function (o) { return o.branch && (o.branch === mine || o.branch === c.branchKey); }); }
     if (!rows.length) return { html: '📦 ما لقيت أوردر باسم/رقم «' + h(no || who) + '»' + (c.admin ? '' : ' بفرعك') + '. جرّب رقم الهاتف أو رقم التتبّع.' + foot('من الأوردرات مباشرةً'), rows: [], facts: { found: 0 }, empty: true };
     var top = rows.slice(0, 4);
-    return { rows: top, empty: false, facts: { found: rows.length, orders: top.map(function (o) { return { status: OST[o.status] || o.status, company: o.shipping_company || null }; }) },
-      html: top.map(function (o) { return '<b>' + h(o.name) + '</b> · ' + h(OST[o.status] || o.status || '—') + (o.shipping_company ? ' · ' + h(o.shipping_company) : '') + (o.tracking_number ? ' · رقم التتبّع <b dir="ltr">' + h(o.tracking_number) + '</b>' : '') + ' · ' + new Date(o.created_at).toLocaleDateString('ar-SY'); }).join('<br>') + (rows.length > 4 ? '<br>… و' + (rows.length - 4) + ' كمان' : '') + foot('من الأوردرات مباشرةً') };
+    return { rows: top, empty: false, facts: { found: rows.length, near: near, orders: top.map(function (o) { return { status: OST[o.status] || o.status, company: o.shipping_company || null }; }) },
+      html: (near ? '🔎 ما في أوردر باسم «' + h(who) + '» بالكامل — أقرب الأسماء:<br>' : '') + top.map(function (o) { return '<b>' + h(o.name) + '</b> · ' + h(OST[o.status] || o.status || '—') + (o.shipping_company ? ' · ' + h(o.shipping_company) : '') + (o.tracking_number ? ' · رقم التتبّع <b dir="ltr">' + h(o.tracking_number) + '</b>' : '') + ' · ' + new Date(o.created_at).toLocaleDateString('ar-SY'); }).join('<br>') + (rows.length > 4 ? '<br>… و' + (rows.length - 4) + ' كمان' : '') + foot('من الأوردرات مباشرةً') };
   }
 
   /* ══ مبيعات اليوم ══ */
@@ -389,7 +392,7 @@
     }
     /* ② مورّد بهالاسم: منتجاته اللي تحت الحدّ الأدنى */
     if (c.admin) {
-      var hist = await c.q('MAIN', 'v_product_purchase_history?select=product_id,supplier&supplier=ilike.*' + encodeURIComponent(who.replace(/[*(),"]/g, ' ').trim()) + '*&limit=5000');
+      var hist = await c.q('MAIN', 'v_product_purchase_history?select=product_id,supplier&supplier=ilike.*' + who.replace(/[*(),"]/g, ' ').trim().split(/\s+/).map(like).join('*') + '*&limit=5000');
       var ids = {}; (Array.isArray(hist) ? hist : []).forEach(function (r) { if (r.product_id) ids[r.product_id] = 1; });
       if (Object.keys(ids).length) {
         var rows = await c.q('MAIN', 'products?select=*&min_stock=gt.0&limit=3000'), low = lowOf((Array.isArray(rows) ? rows : []).filter(function (p) { return ids[p.id]; }), cols.all.filter(function (b) { return b.is_branch === true || b.is_branch === 'true'; }));
