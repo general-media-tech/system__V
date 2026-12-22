@@ -268,7 +268,7 @@
     if (_tsplLoading) return _tsplLoading;
     _tsplLoading = new Promise(function (resolve, reject) {
       if (!doc || !doc.createElement || !doc.head) { _tsplLoading = null; reject(new Error('تعذّر تحميل gmt-print-tspl.js')); return; }
-      var sc = doc.createElement('script'); sc.src = 'gmt-print-tspl.js?v=20261215b340';
+      var sc = doc.createElement('script'); sc.src = 'gmt-print-tspl.js?v=20261215b341';
       sc.onload = function () { if (global.GMTPrintTspl) resolve(global.GMTPrintTspl); else { _tsplLoading = null; reject(new Error('لم يُنشأ GMTPrintTspl')); } };
       sc.onerror = function () { _tsplLoading = null; reject(new Error('تعذّر تحميل gmt-print-tspl.js')); };
       doc.head.appendChild(sc);
