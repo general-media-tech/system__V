@@ -1109,23 +1109,25 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
         }
       } catch (_) {}
     }
-    if (/^(كيف|شلون|وين بلاقي|من وين|كيفية|شو بعمل|شو أعمل|شو اعمل)/.test(qn.trim()) || /كيف (اعمل|أعمل|بعمل|بسجّل|بسجل|بطبع|بغيّر)/.test(qn)) {
+    if (/^(كيف|شلون|وين بلاقي|من وين|كيفية|شو بعمل|شو أعمل|شو اعمل)/.test(qn.trim()) || /كيف (اعمل|أعمل|بعمل|بسجّل|بسجل|بطبع|بغيّر)/.test(qn) || /^(ليش|شو بي)/.test(qn.trim()) && /صندوق/.test(qn)) {
       for (var fi = 0; fi < FAQ.length; fi++) if (FAQ[fi][0].test(qn)) return FAQ[fi][1] + '<br><span style="font-size:11px;color:#526077">⚡ من دليل النظام — بلا استهلاك رصيد</span>';
     }
     /* (TASK-B0546 · seq B1077 «وين بحس بعمل عرض سعر» ⇒ «ما لقيت هالمعلومة») سؤال «وين/كيف أعمل…» ⇒ أدوات النظام من سجلّها فوراً */
-    if ((/(^|\s)(وين|فين|منين|كيف|شلون|باي صفحه|بأي صفحة|من وين)(\s|$)/.test(qn) || /^(بدي|بدّي|بدنا|بدو)\s+(اعمل|أعمل|نعمل|افتح|أفتح|سجل|سجّل|انشئ|أنشئ|ضيف|اطبع|أطبع|شوف|اشوف)(\s|$)/.test(qn.trim())) && !/وين وصل|شو صار/.test(qn) && global.GMTTools && GMTTools.match) {   /* (B0553) «بدي أعمل…» = طلب صفحة كمان */
+    if ((/(^|\s)(وين|فين|منين|كيف|شلون|باي صفحه|بأي صفحة|من وين)(\s|$)/.test(qn) || /^(بدي|بدّي|بدنا|بدو)\s+(اعمل|أعمل|نعمل|افتح|أفتح|سجل|سجّل|انشئ|أنشئ|ضيف|اطبع|أطبع|شوف|اشوف)(\s|$)/.test(qn.trim())) && !/وين (?:وصل|صار)|شو صار/.test(qn) && global.GMTTools && GMTTools.match) {   /* (B0553) «بدي أعمل…» = طلب صفحة كمان */
       var rl = 'staff'; try { rl = global.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin() ? 'admin' : 'staff'; } catch (_) {}
       var tl = GMTTools.match(qn, rl).slice(0, 3);
       if (tl.length) return '📍 ' + (tl.length > 1 ? 'لقيتلك هالأدوات:' : 'من هون:') + '<br>' + tl.map(function (x) {
         return '• <a href="' + h(x.f) + '" style="font-weight:900">' + h(x.t) + '</a> — ' + h(x.d || '');
       }).join('<br>') + '<br><span style="font-size:11px;color:#526077">⚡ من سجلّ أدوات النظام — بلا استهلاك رصيد · وزرّ 🔎 فوق بيلاقي أيّ أداة أو إعداد</span>';
     }
-    if (/(وين وصل|شو صار ب|حالة|تتبع|تتبّع).*(اوردر|أوردر|طلب|شحن)|(اوردر|أوردر) (فلان|الزبون)/.test(qn)) {
-      var ws = (searchTerm(qn) || []).filter(function (t) { return !/^(وصل|حالة|تتبع|تتبّع|اوردر|أوردر|طلب|شحنة|الزبون)$/.test(t); });
+    if (/(وين وصل|وين صار|شو صار ب|حالة|تتبع|تتبّع).*(اوردر|أوردر|طلب|شحن)|(اوردر|أوردر) (فلان|الزبون)/.test(qn)) {
+      var ws = (searchTerm(qn) || []).filter(function (t) { return !/^(وصل|صار|حالة|تتبع|تتبّع|ب?اوردر|ب?أوردر|ب?طلب|شحنة|الزبون)$/.test(t); });
       var key = ws.sort(function (x, y) { return y.length - x.length; })[0];
+      /* الاسم كامل متل ما انكتب بعد «أوردر/طلب» — searchTerm بيقصّ الأسماء المركّبة («ابو محمد» ⇐ «ابو») */
+      var who = ((qn.match(/(?:اوردر|أوردر|طلبي[ةه]|طلب)\s+(?:ال?زبون\s+|تبع\s+|باسم\s+)*([^؟?!.,،]+)/) || [])[1] || '').replace(/\s+(?:هلق|هلأ|اليوم|لو سمحت)\s*$/, '').trim();
       if (key && SR) {
-        var ordR = await SR.answer({ intent: 'order', customer: /^\d{4,}$/.test(key) ? null : ws.slice().sort(function (x, y) { return qn.indexOf(x) - qn.indexOf(y); }).join(' '), orderNo: /^\d{4,}$/.test(key) ? key : null }, srcCtx());
-        if (ordR && !ordR.empty) return ordR.html;
+        var ordR = await SR.answer({ intent: 'order', customer: /^\d{4,}$/.test(key) ? null : who || ws.slice().sort(function (x, y) { return qn.indexOf(x) - qn.indexOf(y); }).join(' '), orderNo: /^\d{4,}$/.test(key) ? key : null }, srcCtx());
+        if (ordR && (!ordR.empty || /(اوردر|أوردر|طلب)(\s|$)/.test(qn))) return ordR.html;   /* ما في أوردر بهالاسم ⇒ بيقولها بدل ما يروح للذكاء */
       }
     }
     /* (seq A1762 «كم عندنا dji mini 4k ؟» ⇐ «ما لقيت هالمعلومة بالسياق») «عندنا/عندك/عندكن/متوفّر/في عنا» ما كانت محسوبة سؤال مخزون
