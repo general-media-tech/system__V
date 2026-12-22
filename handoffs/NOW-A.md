@@ -352,3 +352,7 @@
 - PRT-F20 ✅ (labels ⇒ Phomemo بـgrp لكلّ كرتونة) · PRT-F19 ✅ دراسة الورق · PRT-F26 ◐ (عدد الملصقات بالرول ❓ قراءة رول المالك).
 - INV-F39d ◐ `_registerSerials` بـpurchase.html بعد الترحيل الكامل (`t_serial_recv_hook` ٥ ✔) · INV-F40 ◐ حقل `maker_barcode` بتعديل المنتج.
 - التالي: INV-F39a/b واجهة إدخال الأرقام بسطر الشراء (GMTSerialEntry) · F40 المسح n من m · F41 كلفة/كفالة تلقائية (DDL/RLS بموافقة) · PRT-F18 شريط الطابعة بكل مكان · إشعار تغيّر اليورو (DDL).
+
+## تحديث ٢٢ ك١ (seq 2242) — منشور b331
+- INV-F39a/b ✅ `gmt-serial-entry.js` + زرّ «🔢 أرقام» بسطر الشراء (`openSerials`, `_serNeedOf`) · `t_serial_entry` ١٦ ✔ · الأرقام بـ`items_snapshot[].serials` ⇒ `_registerSerials` عند الترحيل الكامل.
+- التالي: F39c عرضها بتفاصيل السطر/الطباعة · F40 مسح n من m · F41 كلفة/كفالة (DDL بموافقة) · PRT-F18 · إشعار اليورو (DDL).
