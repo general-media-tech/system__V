@@ -29,7 +29,8 @@
       return products.filter(p => {
         const b = normBarcode(p && p.barcode);
         const alt = Array.isArray(p && p.barcodes) ? p.barcodes.map(normBarcode) : [];
-        return (b && b === key) || alt.includes(key);
+        const mk = normBarcode(p && p.maker_barcode);   /* (INV-F40a) باركود الشركة المصنِّعة (تطابق تامّ) */
+        return (b && b === key) || alt.includes(key) || (mk && mk === key);
       });
     }
     function addLine(data) {
