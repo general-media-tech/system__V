@@ -61,6 +61,15 @@ def main():
             for i, s in enumerate(v['next'][:4], 1):
                 print(f"          {i}. {s[:140]}")
 
+    # (seq 2301) بصمة الجلسات: مين ماسك أيّ قسم + الطلبات المحوّلة — قبل ما تلمس أيّ ملفّ
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import cc_claim
+        print()
+        cc_claim.show(cc_claim.load(), cc_claim.me())
+    except Exception as e:
+        print('(ما قدرت اقرا بصمة الجلسات: %s)' % str(e)[:80])
+
     # (seq A1754 · CC-W7) أوّل كلّ دور: أسئلة عمّال Claude العادي الناطرة + رفعات ما انسحبت
     try:
         import urllib.request

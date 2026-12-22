@@ -1,6 +1,8 @@
 /* ═════════════════════════════════════════════════════════════════
    gmt-custody.js — GMTCustody «العهدة»: قطع رايحة صيانة · بضاعة أمانة عند حدا (INV-F36e · المالك seq 2089/2090)
-   • تسليم (من سلّة الجهاز/سلّة المسح): القطع بتطلع من مخزون الفرع بـ«نقل صادر» مرجعه رقم العهدة (CUS-0001) + صفّ gmt_custody مفتوح.
+   • (A1941 · المالك «الودائع ما تنقصها من المخزون أبداً») الوديعة والإعارة: بنودها held:true ⇐ بتضلّ من عدد الفرع بلا أيّ حركة مخزون، والجرد بيعرض إشعار «عند ناس».
+     الصيانة بس بتطلع من المخزون. والبند القديم بلا held كان انخصم ⇐ برجوعه بينضاف.
+   • تسليم صيانة (من سلّة الجهاز/سلّة المسح): القطع بتطلع من مخزون الفرع بـ«نقل صادر» مرجعه رقم العهدة (CUS-0001) + صفّ gmt_custody مفتوح.
    • رجوع (كلّه أو جزء): «نقل وارد» للفرع · الصيانة: كلفة ⇐ مصروف صيانة على الفرع (✅ اندفع / ⏳ لسّا).
    • الأمانة انباعت وسلّم: القطع بترجع عالفرع وبتنفتح نقطة البيع بفاتورة مبيع باسمه معبّاية (المالك: «فاتورة مبيع لمّا يسلّم»).
    • كلّ حركة بـ log · ما في حذف · الإغلاق لحاله لمّا كلّ شي يرجع/ينباع.
@@ -48,6 +50,14 @@
   function left(it) { return (Number(it.qty) || 0) - (Number(it.back) || 0) - (Number(it.sold) || 0); }
   function ev(act, txt) { return { at: new Date().toISOString(), by: who() || null, act: act, txt: txt }; }
 
+  /* الوديعة ما بتنقص المخزون ⇐ منتأكّد إنّ الموجود ناقص اللي برّا أصلاً بيكفّي (ما تنعطى نفس القطعة لتنين) */
+  function heldQty(rows, pid, br) { return (rows || []).reduce(function (t, r) { return !r || r.status !== 'open' || (br && r.branch_key !== br) ? t : t + (r.items || []).reduce(function (n, x) { return n + (x.held && String(x.pid) === String(pid) ? Math.max(0, left(x)) : 0); }, 0); }, 0); }
+  async function canHold(it, br, rows) {
+    try {
+      await need(); var free = (await g.GMTStock.readQty(it.pid, br)) - heldQty(rows, it.pid, br);
+      return free >= Number(it.qty) ? { ok: true } : { ok: false, error: 'الموجود بالفرع ' + Math.max(0, free) + ' بس' };
+    } catch (e) { return { ok: false, error: e.message }; }
+  }
   async function create(o) {
     var items = (o.items || []).filter(function (i) { return i.pid && !i.unknown && Number(i.qty) > 0; });
     if (!items.length) throw new Error('ما في قطع معروفة');
@@ -55,12 +65,13 @@
     var rec = ((await rest('POST', 'gmt_custody', { kind: o.kind === 'loan' ? 'consign' : o.kind, holder_name: String(o.holder_name).trim(), holder_phone: o.holder_phone || null, branch_key: o.branch_key, items: [], note: o.note || null, created_by: who() || null, log: [Object.assign(ev('open', 'فتح'), o.kind === 'loan' ? { purpose: 'loan' } : {}, o.due ? { due: o.due } : {}, o.contract ? { contract: true } : {}, Number(o.value) > 0 ? { value: Number(o.value) } : {})] })) || [])[0];
     if (!rec) throw new Error('تعذّر الحفظ');
     var done = [], bad = [];
+    var held = o.kind !== 'maintenance', outNow = held && !o.before ? await list('&status=eq.open&branch_key=eq.' + encodeURIComponent(o.branch_key)) : [];
     for (var i = 0; i < items.length; i++) {
-      var it = items[i], r = await mv('deduct', it.pid, o.branch_key, Number(it.qty), rec.no).catch(function (e) { return { ok: false, error: e.message }; });
-      if (r && r.ok !== false) done.push({ pid: String(it.pid), barcode: it.barcode || '', name: it.name || '', qty: Number(it.qty), back: 0, sold: 0 });
+      var it = items[i], r = held ? (o.before ? { ok: true } : await canHold(it, o.branch_key, outNow)) : await mv('deduct', it.pid, o.branch_key, Number(it.qty), rec.no).catch(function (e) { return { ok: false, error: e.message }; });
+      if (r && r.ok !== false) done.push(Object.assign({ pid: String(it.pid), barcode: it.barcode || '', name: it.name || '', qty: Number(it.qty), back: 0, sold: 0 }, held ? { held: true } : {}));
       else bad.push((it.name || it.barcode) + ': ' + ((r && r.error) || 'فشل'));
     }
-    var log = rec.log.concat([ev('out', done.length + ' صنف · ' + done.reduce(function (t, x) { return t + x.qty; }, 0) + ' قطعة طلعت' + (bad.length ? ' · ' + bad.length + ' ما طلع' : ''))]);
+    var log = rec.log.concat([ev('out', done.length + ' صنف · ' + done.reduce(function (t, x) { return t + x.qty; }, 0) + ' قطعة ' + (held ? 'معه — بلا خصم من المخزون' + (o.before ? ' (طالعة من قبل)' : '') : 'طلعت') + (bad.length ? ' · ' + bad.length + ' ما طلع' : ''))]);
     var up = ((await rest('PATCH', 'gmt_custody?id=eq.' + rec.id, { items: done, log: log, status: done.length ? 'open' : 'closed', closed_at: done.length ? null : new Date().toISOString() })) || [])[0] || rec;
     return { rec: up, bad: bad };
   }
@@ -69,7 +80,7 @@
     var items = (rec.items || []).map(function (x) { return Object.assign({}, x); }), n = 0, bad = [];
     for (var i = 0; i < items.length; i++) {
       var it = items[i], q = Math.min(Number(map[it.pid]) || 0, left(it)); if (q <= 0) continue;
-      var r = await mv('add', it.pid, rec.branch_key, q, noOf(rec)).catch(function (e) { return { ok: false, error: e.message }; });
+      var r = it.held ? { ok: true } : await mv('add', it.pid, rec.branch_key, q, noOf(rec)).catch(function (e) { return { ok: false, error: e.message }; });
       if (r && r.ok !== false) { it.back = (Number(it.back) || 0) + q; n += q; } else bad.push(it.name + ': ' + ((r && r.error) || 'فشل'));
     }
     var log = (rec.log || []).concat(n ? [ev('back', n + ' قطعة رجعت')] : []);
@@ -85,12 +96,12 @@
     return { rec: up, n: n, bad: bad };
   }
 
-  /* الأمانة انباعت وسلّم: بترجع عالفرع ⇐ فاتورة مبيع عادية باسمه بنقطة البيع (بتخصم من جديد) */
+  /* الأمانة انباعت وسلّم: (held ما انخصمت أصلاً · القديمة بترجع عالفرع) ⇐ فاتورة مبيع عادية باسمه بنقطة البيع هي اللي بتخصم */
   async function sold(rec, map) {
     var items = (rec.items || []).map(function (x) { return Object.assign({}, x); }), sale = [], bad = [];
     for (var i = 0; i < items.length; i++) {
       var it = items[i], q = Math.min(Number(map[it.pid]) || 0, left(it)); if (q <= 0) continue;
-      var r = await mv('add', it.pid, rec.branch_key, q, noOf(rec)).catch(function (e) { return { ok: false, error: e.message }; });
+      var r = it.held ? { ok: true } : await mv('add', it.pid, rec.branch_key, q, noOf(rec)).catch(function (e) { return { ok: false, error: e.message }; });
       if (r && r.ok !== false) { it.sold = (Number(it.sold) || 0) + q; sale.push({ pid: it.pid, qty: q }); } else bad.push(it.name + ': ' + ((r && r.error) || 'فشل'));
     }
     if (!sale.length) return { rec: rec, sale: sale, bad: bad };
@@ -124,15 +135,15 @@
     if (kind !== 'maintenance') {
       fields.push({ k: 'as', label: 'لشو؟', options: [{ v: 'consign', t: '🤝 وديعة عنده — ممكن تنباع' }, { v: 'loan', t: '🎥 إعارة (تصوير/استعمال) — بترجع' }] });
       fields.push({ k: 'due', label: 'إيمتى بترجع؟ (اختياري — بيذكّرك إذا تأخّر)', type: 'date' });
-      if (isAdm()) fields.push({ k: 'contract', label: 'العقد', options: CON_OPTS }, { k: 'value', label: 'قيمتها المتّفق عليها إذا ضاعت $ (اختياري — بتنكتب بالعقد)', type: 'number', dir: 'ltr' });
+      if (isAdm()) fields.push({ k: 'before', label: 'إيمتى طلعت؟', options: [{ v: '0', t: 'هلّق' }, { v: '1', t: 'من قبل — سجّلها حتى لو المخزون ما بيكفّي' }] }, { k: 'contract', label: 'العقد', options: CON_OPTS }, { k: 'value', label: 'قيمتها المتّفق عليها إذا ضاعت $ (اختياري — بتنكتب بالعقد)', type: 'number', dir: 'ltr' });
     }
     var n = B.items().filter(function (i) { return !i.unknown; }).length;
-    var v = await g.GMTAsk.form(K[0] + ' ' + n + ' صنف · ' + B.count() + ' قطعة بتطلع من مخزون الفرع لحدّ ما ترجع' + (kind === 'consign' ? ' أو تنباع' : '') + '.', { title: K[0] + ' تسليم ' + K[1], okText: 'سلّم وطلّعها من المخزون', fields: fields,
+    var v = await g.GMTAsk.form(K[0] + ' ' + n + ' صنف · ' + B.count() + ' قطعة ' + (kind === 'maintenance' ? 'بتطلع من مخزون الفرع لحدّ ما ترجع.' : 'بتنسجّل عنده وبتضلّ من عدد الفرع — بيبيّن عليها «عند ناس».'), { title: K[0] + ' تسليم ' + K[1], okText: kind === 'maintenance' ? 'سلّم وطلّعها من المخزون' : 'سلّم وسجّلها عنده', fields: fields,
       submit: function (x) { if (!String(x.holder_name || '').trim()) return { error: 'اكتب ' + K[2], field: 'holder_name' }; if (!(x.branch_key || br)) return { error: 'ما عرفت الفرع', field: 'holder_name' }; return true; } });
     if (!v) return null;
     if (v.as === 'loan') kind = 'loan';
-    var res = await create({ due: v.due || '', contract: v.contract === '1', value: v.value, kind: kind, holder_name: v.holder_name, holder_phone: v.holder_phone, branch_key: v.branch_key || br, note: v.note, items: B.items() });
-    toast(K[0] + ' ' + res.rec.no + ': طلعت ' + (res.rec.items || []).length + ' صنف' + (res.bad.length ? ' · ' + res.bad.length + ' ما طلع' : ''), res.bad.length ? 'warning' : 'ok');
+    var res = await create({ before: v.before === '1', due: v.due || '', contract: v.contract === '1', value: v.value, kind: kind, holder_name: v.holder_name, holder_phone: v.holder_phone, branch_key: v.branch_key || br, note: v.note, items: B.items() });
+    toast(K[0] + ' ' + res.rec.no + ': انسجّل ' + (res.rec.items || []).length + ' صنف' + (res.bad.length ? ' · ' + res.bad.length + ' ما طلع' : ''), res.bad.length ? 'warning' : 'ok');
     if ((res.rec.items || []).length && !res.bad.length) { try { B.clear(); } catch (_) {} }
     if ((res.rec.items || []).length) setTimeout(function () { openDoc(res.rec); }, 60);   /* بعد التسليم: الفاتورة والعقد جاهزين للطباعة */
     return res;
@@ -171,7 +182,7 @@
     if (rec.kind === 'maintenance') f.push({ k: 'cost', label: 'كلفة الصيانة (فاضي = بلا كلفة)', type: 'number', placeholder: '0', attrs: { 'data-fx-usd-hint': '#gcu-cur' } },
       { k: 'currency', label: 'العملة', options: [{ v: 'usd', t: 'دولار $' }, { v: 'syp', t: 'ليرة سورية S.P' }], attrs: { id: 'gcu-cur' } },
       { k: 'paid', label: 'الكلفة', options: [{ v: '0', t: '⏳ لسّا ما اندفعت' }, { v: '1', t: '✅ اندفعت هلّق' }] });
-    var v = await g.GMTAsk.form('كم قطعة رجعت من «' + rec.holder_name + '»؟ بترجع عمخزون الفرع.', { title: '↩️ رجوع — ' + rec.no, okText: 'سجّل الرجوع', fields: f,
+    var v = await g.GMTAsk.form('كم قطعة رجعت من «' + rec.holder_name + '»؟' + ((rec.items || []).some(function (x) { return !x.held && left(x) > 0; }) ? ' بترجع عمخزون الفرع.' : ' هي أصلاً من عدد الفرع، فالمخزون ما بيتغيّر.'), { title: '↩️ رجوع — ' + rec.no, okText: 'سجّل الرجوع', fields: f,
       submit: function (x) { if (!Object.keys(qtyMap(x, rec)).length && !(Number(x.cost) > 0)) return { error: 'اكتب كمّية', field: f[0].k }; return true; } });
     if (!v) return;
     var r = await giveBack(rec, qtyMap(v, rec), Number(v.cost) > 0 ? { amount: Number(v.cost), currency: v.currency, paid: v.paid === '1' } : null);
@@ -179,7 +190,7 @@
     refresh();
   }
   async function onSold(rec) {
-    var v = await g.GMTAsk.form('شو انباع عند «' + rec.holder_name + '» وسلّم حقّه؟ القطع بترجع عالفرع وبتنفتح فاتورة مبيع باسمه — كمّلها بنقطة البيع.', { title: '💵 انباعت — ' + rec.no, okText: 'افتح فاتورة المبيع', fields: qtyFields(rec),
+    var v = await g.GMTAsk.form('شو انباع عند «' + rec.holder_name + '» وسلّم حقّه؟ بتنفتح فاتورة مبيع باسمه — كمّلها بنقطة البيع.', { title: '💵 انباعت — ' + rec.no, okText: 'افتح فاتورة المبيع', fields: qtyFields(rec),
       submit: function (x) { return Object.keys(qtyMap(x, rec)).length ? true : { error: 'اكتب كمّية', field: qtyFields(rec)[0].k }; } });
     if (!v) return;
     var r = await sold(rec, qtyMap(v, rec));
@@ -271,18 +282,18 @@
   async function contractHTML(r) {
     g.GMTContracts = g.GMTContracts || { _l: [], register: function (t) { this._l.push(t); }, get types() { return this._l; } };
     var T = function () { return (g.GMTContracts.types || []).filter(function (t) { return t.id === 'custody'; })[0]; };
-    await lib('js/contracts/custody.js?v=20261215b362', function () { return !!T(); });
+    await lib('js/contracts/custody.js?v=20261215b363', function () { return !!T(); });
     var d = Object.assign(conData(r), { __no: conEv(r).no, __date: String(r.created_at || '').slice(0, 10), __barcode: await bar(r.no), __user: who() });
     return ['company', 'client'].map(function (c) { return T().render(d, c, { esc: esc }); }).join('');
   }
   async function printContract(r, win) { return out(win, 'عقد ' + r.no, await contractHTML(r)); }
 
   /* ═════════ (ACC-D06 · seq 2293 «اعمل خانة «عند ناس» بالجرد») كلّ القطع يلي برّا: العدد · القيمة بالكلفة · مع مين · المتأخّر ═════════
-     المصدر الوحيد لرقم «عند ناس» بالجرد والموازنة والميزانية. القطع مو من «المتاح للبيع» (طلعت من الفرع) بس لسّا إلنا. */
+     المصدر الوحيد لرقم «عند ناس» بالجرد والموازنة والميزانية. القطع مو من «المتاح للبيع» بس لسّا إلنا. held = لسّا من عدد الفرع ⇐ add* هو اللي بينجمع فوق قيمة المخزون (بلا عدّ مرّتين). */
   function nameKey(n) { return String(n || '').trim().replace(/\s+/g, ' ').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); }
   function r2(n) { return Math.round(n * 100) / 100; }
   function outOf(rows, costOf, branch, pid) {
-    var O = { qty: 0, value: 0, noCost: 0, late: 0, recs: 0, people: [], branches: {}, prods: {} }, by = {};
+    var O = { qty: 0, value: 0, noCost: 0, heldQty: 0, addQty: 0, addValue: 0, addNoCost: 0, late: 0, recs: 0, people: [], branches: {}, prods: {} }, by = {};
     (rows || []).forEach(function (r) {
       if (!r || r.status !== 'open' || (branch && r.branch_key !== branch)) return;
       var its = (r.items || []).filter(function (x) { return left(x) > 0 && (!pid || String(x.pid) === String(pid)); }); if (!its.length) return;
@@ -293,10 +304,11 @@
         var q = left(x), id = String(x.pid), c = Number(costOf ? costOf(id) : 0) || 0, G = O.prods[id] || (O.prods[id] = { qty: 0, by: {} });
         O.qty += q; P.qty += q; B.qty += q; G.qty += q; G.by[P.name] = (G.by[P.name] || 0) + q;
         if (c > 0) { O.value += q * c; P.value += q * c; B.value += q * c; } else O.noCost += q;
+        if (x.held) O.heldQty += q; else { O.addQty += q; if (c > 0) O.addValue += q * c; else O.addNoCost += q; }
         P.items.push((x.name || x.barcode || '') + ' × ' + q); P.lines.push({ pid: id, name: x.name || x.barcode || '', qty: q, branch: r.branch_key, kind: kindOf(r), due: dueOf(r), late: isLate(r), no: noOf(r) });
       });
     });
-    O.value = r2(O.value); Object.keys(O.branches).forEach(function (k) { O.branches[k].value = r2(O.branches[k].value); });
+    O.value = r2(O.value); O.addValue = r2(O.addValue); Object.keys(O.branches).forEach(function (k) { O.branches[k].value = r2(O.branches[k].value); });
     O.people = Object.keys(by).map(function (k) { by[k].value = r2(by[k].value); return by[k]; }).sort(function (a, b) { return (b.late - a.late) || b.qty - a.qty; });
     return O;
   }
@@ -328,7 +340,7 @@
       (O.late ? '<span data-out-late style="background:#fee2e2;color:#991b1b;border-radius:99px;padding:3px 9px;font-size:11.5px;font-weight:900">⏰ ' + O.late + ' فات موعدها</span>' : '') +
       '<button type="button" data-out-new style="' + BTN + 'background:#0f1219;color:#fff">➕ سلّم معدّات لحدا</button><button type="button" data-out-log style="' + BTN + '">📋 السجلّ</button></div>' +
       (O.qty && adm ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + brs.map(function (b) { return '<button type="button" data-cust-who="" data-cust-br="' + esc(b.key) + '" data-out-br="' + esc(b.key) + '" style="border:1.5px solid #e2e8f0;background:#fff;border-radius:999px;padding:6px 12px;min-height:36px;font-family:inherit;font-size:12.5px;font-weight:800;color:#334155;cursor:pointer">من ' + esc(brn(b.key)) + ': <b>' + b.qty + '</b></button>'; }).join('') + '</div>' : '') +
-      '<div style="font-size:12px;color:#64748b;font-weight:700;line-height:1.8;margin-top:6px">' + (O.qty ? 'مع ' + (O.people.length === 1 ? 'شخص واحد' : O.people.length === 2 ? 'شخصين' : O.people.length + ' أشخاص') + (adm ? ' · قيمتها بالكلفة <b data-out-value dir="ltr" style="color:#0f172a">' + O.value.toFixed(2) + '$</b>' + (O.noCost ? ' (+ ' + O.noCost + ' قطعة بلا كلفة)' : '') : '') + ' · مو من المتاح للبيع، بس لسّا إلنا.' : 'ما في شي برّا هلّق. المعدّات يلي بتعطيها لحدا بتطلع من المتاح للبيع وبتضلّ محسوبة هون.') + '</div></div>';
+      '<div style="font-size:12px;color:#64748b;font-weight:700;line-height:1.8;margin-top:6px">' + (O.qty ? 'مع ' + (O.people.length === 1 ? 'شخص واحد' : O.people.length === 2 ? 'شخصين' : O.people.length + ' أشخاص') + (adm ? ' · قيمتها بالكلفة <b data-out-value dir="ltr" style="color:#0f172a">' + O.value.toFixed(2) + '$</b>' + (O.noCost ? ' (+ ' + O.noCost + ' قطعة بلا كلفة)' : '') : '') + (O.heldQty ? ' · <span data-out-held>' + (O.heldQty === O.qty ? 'كلّها' : O.heldQty + ' منها') + ' محسوبة بعدد الفرع بس مو موجودة فيه فعلياً</span>.' : ' · مو من المتاح للبيع، بس لسّا إلنا.') : 'ما في شي برّا هلّق. المعدّات يلي بتعطيها لحدا بتطلع من المتاح للبيع وبتضلّ محسوبة هون.') + '</div></div>';
     return O;
   }
   /* عدد يلي برّا لكلّ فرع: { haleb: 3 } — لبطاقات الفروع (GMTDist) */
@@ -376,7 +388,7 @@
     var adm = isAdm(), brs = []; try { brs = (g.GMTBranch && g.GMTBranch.list) ? g.GMTBranch.list('local') : []; } catch (_) {}
     var S = { br: myBranch() || (brs[0] && brs[0].key) || '', items: [], busy: false }, IN = 'width:100%;box-sizing:border-box;border:1.5px solid #d9dee7;border-radius:10px;padding:10px;font-family:inherit;font-size:14px;font-weight:700;background:#fff;color:#0f172a', LB = 'display:block;font-size:12px;font-weight:900;color:#475569;margin:10px 0 4px';
     if (adm && brs.length && !brs.some(function (b) { return b.key === S.br; })) S.br = brs[0].key;
-    var qtyAt = function (p) { return Math.max(0, Number(p[S.br] != null ? p[S.br] : (p.quantities || p.qty || {})[S.br]) || 0); };
+    var qtyAt = function (p) { return Math.max(0, (Number(p[S.br] != null ? p[S.br] : (p.quantities || p.qty || {})[S.br]) || 0) - heldQty(ROWS, p.id, S.br)); };
     var W = g.GMTModal.open({ id: 'gmt-handout', title: '➕ فاتورة جديدة: وديعة أو إعارة', size: 'md', body: '<div data-ho>' +
       '<label style="' + LB + '">لشو؟</label><select data-ho-kind style="' + IN + '"><option value="loan">🎥 إعارة (تصوير/استعمال) — بترجع</option><option value="consign">🤝 وديعة عنده — ممكن تنباع</option><option value="maintenance">🔧 صيانة</option></select>' +
       (adm && brs.length ? '<label style="' + LB + '">من أيّ فرع طالعة؟</label><select data-ho-br style="' + IN + '">' + brs.map(function (b) { return '<option value="' + esc(b.key) + '"' + (b.key === S.br ? ' selected' : '') + '>' + esc(b.name) + '</option>'; }).join('') + '</select>' : '') +
@@ -386,7 +398,7 @@
       '<label style="' + LB + '">إيمتى بيرجّعها؟ (اختياري — بيذكّرك إذا تأخّر)</label><input data-ho-due type="date" min="' + today() + '" style="' + IN + '">' +
       (adm ? '<label style="' + LB + '">العقد</label><select data-ho-con style="' + IN + '">' + CON_OPTS.map(function (x) { return '<option value="' + x.v + '">' + x.t + '</option>'; }).join('') + '</select><div data-ho-valw style="display:none"><label style="' + LB + '">قيمتها المتّفق عليها إذا ضاعت $ (اختياري — بتنكتب بالعقد)</label><input data-ho-val type="number" inputmode="decimal" min="0" dir="ltr" style="' + IN + '"></div>' : '') +
       '<label style="' + LB + '">ملاحظة (اختياري)</label><input data-ho-note maxlength="200" style="' + IN + '"><div data-ho-err style="color:#b91c1c;font-weight:800;font-size:12.5px;min-height:20px;margin-top:8px"></div>' +
-      '<button type="button" data-ho-save style="' + BTN + 'width:100%;background:#D5001C;border-color:#D5001C;color:#fff;font-size:14.5px;padding:12px">سلّم — وبتطلع من المتاح للبيع</button></div>' });
+      '<button type="button" data-ho-save style="' + BTN + 'width:100%;background:#D5001C;border-color:#D5001C;color:#fff;font-size:14.5px;padding:12px">سلّم وسجّلها عنده</button></div>' });
     var q = function (s) { return W.body.querySelector(s); }, err = function (t) { q('[data-ho-err]').textContent = t || ''; };
     var norm = function (s) { return String(s || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); };
     var find = function () {
@@ -409,10 +421,10 @@
         var r = await create({ kind: kind, holder_name: nm, holder_phone: q('[data-ho-phone]').value.trim(), branch_key: S.br, note: q('[data-ho-note]').value.trim(), due: q('[data-ho-due]').value || '', items: S.items, contract: !!(q('[data-ho-con]') && q('[data-ho-con]').value === '1'), value: q('[data-ho-con]') && q('[data-ho-con]').value === '1' ? q('[data-ho-val]').value : 0 });
         try { g.GMTAudit && GMTAudit.log({ action: 'custody_out', entity: 'gmt_custody', entityId: r.rec.id, entityName: nm, newValue: (r.rec.items || []).map(function (x) { return x.name + ' × ' + x.qty; }).join('، ') }); } catch (_) {}
         DIRTY = true; W.close(); toast(r.bad.length ? 'انسجّل ' + r.rec.no + ' بس في قطع ما طلعت: ' + r.bad.join(' · ') : '✅ ' + r.rec.no + ' — انسجّلت على ' + nm, r.bad.length ? 'warning' : 'ok'); changed(); if ((r.rec.items || []).length) openDoc(r.rec);
-      } catch (er) { S.busy = false; b.disabled = false; b.textContent = 'سلّم — وبتطلع من المتاح للبيع'; err('ما انحفظ: ' + er.message); }
+      } catch (er) { S.busy = false; b.disabled = false; b.textContent = 'سلّم وسجّلها عنده'; err('ما انحفظ: ' + er.message); }
     });
     return W;
   }
 
-  g.GMTCustody = { openDoc: openDoc, isNo: isNo, hasCon: hasCon, _docHTML: docHTML, _contractHTML: contractHTML, paintOut: paintOut, outByBranch: outByBranch, badge: badge, prodHTML: prodHTML, openWho: openWho, outOf: outOf, mountOut: mountOut, handOut: handOut, lateCount: lateCount, kindOf: kindOf, dueOf: dueOf, isLate: isLate, KIND: KIND, create: create, giveBack: giveBack, sold: sold, list: list, summary: summary, summaryHTML: summaryHTML, fromBasket: fromBasket, openPanel: openPanel, _left: left };
+  g.GMTCustody = { openDoc: openDoc, isNo: isNo, hasCon: hasCon, _docHTML: docHTML, _contractHTML: contractHTML, paintOut: paintOut, outByBranch: outByBranch, badge: badge, prodHTML: prodHTML, openWho: openWho, outOf: outOf, mountOut: mountOut, handOut: handOut, heldQty: heldQty, lateCount: lateCount, kindOf: kindOf, dueOf: dueOf, isLate: isLate, KIND: KIND, create: create, giveBack: giveBack, sold: sold, list: list, summary: summary, summaryHTML: summaryHTML, fromBasket: fromBasket, openPanel: openPanel, _left: left };
 })(window);

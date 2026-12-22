@@ -57,11 +57,11 @@
          · «📸 صوّر الباركود» / «🖼️ من الصور»: صورة كاملة الدقّة ⇒ فكٌّ عميق (BarcodeDetector + ZXing على الصورة وشبكة قصاصات
            متراكبة ومكبَّرة ومحسَّنة ومدارة) ⇒ وإن لم يُقرأ شيء ⇒ قراءة الأرقام المطبوعة تحت الباركود (Tesseract أرقام فقط) ومطابقتها
            مع باركودات المنتجات الموجودة. */
-    var CAM_KEY = 'gmt_scan_cam';
+    var CAM_KEY = 'gmt_scan_cam', CAM_AUTO = 'gmt_scan_cam_auto';   /* AUTO: العدسة اللي اخترناها لحالنا أوّل مرّة ⇒ المرّة الجاية فتحة وحدة مباشرة (seq 2300) */
     function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
     function tick() { return new Promise(function (r) { setTimeout(r, 0); }); }
-    function mkCanvas(w, h) { var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+    function mkCanvas(w, h) { if (typeof document === 'undefined') return new OffscreenCanvas(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
 
     /* تقييم العدسة من اسمها: الخلفيّة الرئيسيّة أعلى · الأماميّة آخراً · فائقة الاتّساع/المقرِّبة/الماكرو/العمق تُؤخَّر (تغبّش عن قرب) */
     function camScore(label) {
@@ -340,6 +340,46 @@
             var res = mf.decode(bm); return String(res && (res.getText ? res.getText() : res.text) || '').trim();
         } catch (e) { return ''; }
     }
+    /* ══ (seq 2300 «فتح الكاميرا بطيء وبطيئة بالحركة») القياس: القراءة الحيّة (ZXing على الإطار الكامل + خطّ المسح) كانت على خيط الواجهة
+       نفسه ⇒ ٤ إطارات بالثانية وتجميد ~٠٫٦ث. ⇒ صارت بعامل خلفيّ (نفس هالملفّ بـWorker): الصورة بتضلّ سلسة والقراءة ماشية ورا.
+       ما في عامل/OffscreenCanvas (أجهزة قديمة) ⇒ على الواجهة بس بفواصل أوسع. ══ */
+    var SELF = (function () { try { return (document.currentScript && document.currentScript.src) || ''; } catch (e) { return ''; } }());
+    var _lw = null, _lwBad = false, _lwCb = {}, _lwId = 0;
+    function lwFail() { _lwBad = true; try { _lw && _lw.terminate(); } catch (e) {} _lw = null; var c = _lwCb; _lwCb = {}; Object.keys(c).forEach(function (k) { c[k](null); }); }
+    function liveWorker() {
+        if (_lw || _lwBad) return _lw;
+        if (!SELF || !global.Worker || !global.OffscreenCanvas || !global.createImageBitmap) { _lwBad = true; return null; }
+        try {
+            _lw = new Worker(SELF);
+            _lw.onmessage = function (e) { var d = e.data || {}, f = _lwCb[d.id]; delete _lwCb[d.id]; if (d.bad) { if (f) f(null); lwFail(); return; } if (f) f(String(d.t || '')); };
+            _lw.onerror = lwFail;
+        } catch (e) { _lwBad = true; _lw = null; }
+        return _lw;
+    }
+    /* ⇒ نصّ (فاضي = ما في) · null = العامل مو متاح (استعمل الواجهة) */
+    function liveStepAsync(vid, n, zx) {
+        var w = liveWorker(); if (!w) return Promise.resolve(null);
+        return createImageBitmap(vid).then(function (bmp) {
+            return new Promise(function (ok) {
+                var id = ++_lwId, to = setTimeout(function () { if (_lwCb[id]) lwFail(); }, 12000);
+                _lwCb[id] = function (t) { clearTimeout(to); ok(t); };
+                if (!_lw) { clearTimeout(to); delete _lwCb[id]; bmp.close(); return ok(null); }
+                _lw.postMessage({ id: id, bmp: bmp, n: n, zx: !!zx }, [bmp]);
+            });
+        }, function () { return ''; });
+    }
+    if (typeof document === 'undefined' && typeof global.importScripts === 'function') {   /* نحن جوّا العامل */
+        global.onmessage = function (e) {
+            var d = e.data || {}, b = d.bmp, t = '';
+            try {
+                if (d.zx && !global.ZXing) global.importScripts('lib/zxing.min.js?v=20261003');
+                t = liveStep(b, b.width, b.height, d.n, d.zx ? global.ZXing : null);
+                global.postMessage({ id: d.id, t: t });
+            } catch (x) { global.postMessage({ id: d.id, bad: String((x && x.message) || x) }); }
+            try { b.close(); } catch (_) {}
+        };
+        return;
+    }
     /* فكٌّ عميق للصورة الكاملة: يتوقّف عند أوّل نتيجة · opts.timeout (مللي) · opts.onProgress(نصّ) */
     async function decodeDeep(source, opts) {
         opts = opts || {};
@@ -573,15 +613,12 @@
               'جارٍ تشغيل الكاميرا…</div>';
         document.body.appendChild(ui);
 
-        var controls = null, reader = null, done = false, last = { code: '', at: 0 }, nRead = 0;
-        var stream = null, track = null, devices = [], devIdx = -1, gen = 0, busy = false, ZXm = null;
+        var done = false, last = { code: '', at: 0 }, nRead = 0;
+        var stream = null, track = null, devices = [], devIdx = -1, gen = 0, busy = false;
         var liveLabelBusy = false, liveLast = { code: '', at: 0 }; // OCR واحد لكلّ قراءة حيّة؛ يمنع تكرار نفس الملصق أثناء المعالجة.
         var msg = ui.querySelector('[data-msg]'), vid = ui.querySelector('video');
         function say(t, color) { msg.style.color = color || '#9ca3af'; msg.textContent = t; }
         function stopStream() {
-            try { if (controls && controls.stop) controls.stop(); } catch (e) {}
-            controls = null;
-            try { if (reader && reader.reset) reader.reset(); } catch (e) {}
             try { if (stream) GMTCamera.stop(stream); } catch (e) {}
             /* ⚠️ إطفاء المسارات باليد أيضاً: بعض إصدارات ZXing تترك ضوء الكاميرا
                مشتعلاً بعد الإغلاق، فيظنّ الموظّف أنّنا نصوّره. */
@@ -646,7 +683,8 @@
             zr.style.display = 'none';
             if (!track || !track.getCapabilities) return;
             var caps = {}; try { caps = track.getCapabilities() || {}; } catch (e) {}
-            try { if (caps.focusMode && caps.focusMode.indexOf('continuous') >= 0) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {}); } catch (e) {}
+            var fm = ''; try { fm = (track.getSettings() || {}).focusMode || ''; } catch (e) {}
+            try { if (fm !== 'continuous' && caps.focusMode && caps.focusMode.indexOf('continuous') >= 0) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {}); } catch (e) {}
             if (caps.zoom && caps.zoom.max > caps.zoom.min) {
                 zs.min = caps.zoom.min; zs.max = caps.zoom.max; zs.step = caps.zoom.step || 0.1;
                 var cur = 1; try { cur = (track.getSettings() || {}).zoom || caps.zoom.min; } catch (e) {}
@@ -662,6 +700,7 @@
             var st = { ok: false }, bd = getBD(), fails = 0, prev = '';
             if (!bd) return st;
             st.ok = true;
+            try { if (global.BarcodeDetector.getSupportedFormats) global.BarcodeDetector.getSupportedFormats().then(function (f) { if (!f || !f.length) st.ok = false; }).catch(function () {}); } catch (e) {}
             (async function loop() {
                 while (!done && my === gen) {
                     if (!busy && !liveLabelBusy && vid.readyState >= 2 && vid.videoWidth) {
@@ -677,62 +716,68 @@
             })();
             return st;
         }
-        /* يشغّل الكاميرا (deviceId اختياري) ثمّ يبدأ الفكّ الحيّ على المجرى نفسه */
+        /* يشغّل الكاميرا (deviceId اختياري) ثمّ يبدأ الفكّ الحيّ على المجرى نفسه.
+           (seq 2300) كانت: تحميل مكتبة ٢٩٠ك.ب أوّلاً ⇐ فتح كاميرا ⇐ فتح كاميرا تانية (العدسة الصح) ⇐ بعدها الصورة، بكلّ مرّة.
+           هلّق: العدسة المحفوظة تنفتح مباشرة · الصورة تظهر فور ما يوصل المجرى · تبديل العدسة (إذا لزم) مرّة وحدة وبتنحفظ */
+        function listCams() { return navigator.mediaDevices.enumerateDevices().then(function (a) { return a.filter(function (d) { return d.kind === 'videoinput'; }); }).catch(function () { return []; }); }
+        function idOf(s) { try { return (s.getVideoTracks()[0].getSettings() || {}).deviceId || ''; } catch (e) { return ''; } }
+        async function show(s) { stream = s; track = s.getVideoTracks()[0] || null; vid.srcObject = s; try { await vid.play(); } catch (e) {} }
         async function startCam(deviceId) {
-            var my = ++gen;
+            var my = ++gen, direct = deviceId || null;
             stopStream();
-            var s = await getStream(deviceId, lost);
-            if (done || my !== gen) { try { GMTCamera.stop(s); } catch (e) {} return; }
-            /* بعد منح الإذن تظهر أسماء العدسات ⇒ اختر الرئيسيّة الخلفيّة (أو المحفوظة) */
-            if (!devices.length) {
-                try {
-                    var all = await navigator.mediaDevices.enumerateDevices();
-                    devices = rankCams(all.filter(function (d) { return d.kind === 'videoinput'; }));
-                } catch (e) { devices = []; }
-                var cur = null; try { cur = (s.getVideoTracks()[0].getSettings() || {}).deviceId; } catch (e) {}
-                var saved = lsGet(CAM_KEY), want = null;
-                for (var i = 0; i < devices.length; i++) if (saved && devices[i].deviceId === saved) want = devices[i];
-                if (!want && !deviceId && devices.length) want = devices[0];
-                if (want && want.deviceId && want.deviceId !== cur && !deviceId) {
-                    try { var s2 = await getStream(want.deviceId, lost); try { GMTCamera.stop(s); } catch (e) {} s = s2; } catch (e) {}
-                    if (done || my !== gen) { try { GMTCamera.stop(s); } catch (e) {} return; }
-                }
-                try { var ct = (s.getVideoTracks()[0].getSettings() || {}).deviceId; devIdx = Math.max(0, devices.map(function (d) { return d.deviceId; }).indexOf(ct)); } catch (e) { devIdx = 0; }
+            var saved = lsGet(CAM_KEY);
+            if (!direct && !devices.length) {
+                var known = saved || lsGet(CAM_AUTO);
+                if (known && (await listCams()).some(function (d) { return d.deviceId === known; })) direct = known;
+                if (done || my !== gen) return;
             }
-            stream = s; track = s.getVideoTracks()[0] || null;
-            vid.srcObject = s;
-            try { await vid.play(); } catch (e) {}
+            var s = await getStream(direct, lost);
+            if (done || my !== gen) { try { GMTCamera.stop(s); } catch (e) {} return; }
+            await show(s);
             if (done || my !== gen) return;   /* (LNS-D02) انسكّر/انطفى وهو عم يشغّل الفيديو */
-            applyFeatures();
             say('ابحث عن الخطوط… باركود صغير؟ اضغط «📸 صوّر الباركود»');
+            /* بعد منح الإذن تظهر أسماء العدسات ⇒ الرئيسيّة الخلفيّة (أو المحفوظة) — إلّا إذا فتحناها مباشرة */
+            if (!devices.length) {
+                devices = rankCams(await listCams());
+                if (done || my !== gen) return;
+                var cur = idOf(s), curD = devices.filter(function (d) { return d.deviceId === cur; })[0], want = null;
+                if (!deviceId && !(direct && direct === cur)) {
+                    want = devices.filter(function (d) { return saved && d.deviceId === saved; })[0] || devices[0] || null;
+                    /* نفس الجودة ⇒ لا داعي لفتحة تانية · أندرويد «camera2 N» أسماؤه متشابهة ⇒ الرئيسيّة هي الأولى */
+                    if (want && curD && want.deviceId !== saved && camScore(curD.label) >= camScore(want.label) && !/camera2? ?\d/i.test(curD.label)) want = null;
+                }
+                if (want && want.deviceId && want.deviceId !== cur) {
+                    say('أبدّل للعدسة الأوضح…');
+                    try { GMTCamera.stop(s); } catch (e) {}   /* أوّلاً نطفي: أغلب الأجهزة ما بتفتح عدستين سوا */
+                    var s2 = null; try { s2 = await getStream(want.deviceId, lost); } catch (e) { s2 = await getStream(null, lost); }
+                    if (done || my !== gen) { try { GMTCamera.stop(s2); } catch (e) {} return; }
+                    await show(s2); if (done || my !== gen) return;
+                    say('ابحث عن الخطوط… باركود صغير؟ اضغط «📸 صوّر الباركود»');
+                    cur = idOf(s2);
+                }
+                devIdx = Math.max(0, devices.map(function (d) { return d.deviceId; }).indexOf(cur));
+                if (cur && devices[devIdx] && devices[devIdx].deviceId === cur && camScore(devices[devIdx].label) >= 0) lsSet(CAM_AUTO, cur);
+            }
+            applyFeatures();
             try { GMTCamera.set('scanning', 'scan'); } catch (e) {}
-            var onRes = function (result, err, ctl) {
-                if (ctl && !controls && my === gen) controls = ctl;
-                if (done || my !== gen || !result) return;
-                var code = String(result.getText ? result.getText() : result.text || '').trim();
-                if (code) deliverLive(code);
-            };
-            reader = new ZXm.BrowserMultiFormatReader();
-            var p = reader.decodeFromStream ? reader.decodeFromStream(s, vid, onRes) : reader.decodeFromVideoDevice(null, 'gmt-scan-video', onRes);
-            Promise.resolve(p).then(function (c) { if (c && c.stop && my === gen && !controls) controls = c; }).catch(function () {});
-            /* (seq 2270 «كاميرا النظام ما عم تقرا باركود · جربت اقرئه بغير برنامج انقرا» — لصقات ٤٠×٣٠) السبب المقيس: القارئ الحيّ كان ZXing بلا
-               تلميحات (يفشل بأغلب الوضعيات على خلفية غامقة) + خطّ مسح كلّ ١.٢ث بميل ±٨° فقط (الملصق بالطول ما بينقرا أبداً)، والقارئ الأصلي للجهاز
-               (نفسه اللي بالتطبيقات التانية) كان مستعمَل للصور الثابتة بس.
-               ⇒ ① القارئ الأصلي على الفيديو مباشرةً  ② خطّ المسح على قصّة الوسط بكلّ الاتجاهات، خطوة صغيرة كلّ مرّة (بلا تجميد). */
+            /* (seq 2270 «كاميرا النظام ما عم تقرا باركود») ① القارئ الأصلي على الفيديو مباشرةً ② خطّ المسح على قصّة الوسط بكلّ الاتجاهات،
+               خطوة كلّ مرّة — ومعه ZXing لمّا ما في قارئ أصلي (آيفون). (seq 2300) الخطوة صارت بالعامل الخلفيّ. */
             var nat = liveNative(my), n = 0;
             (function slLoop() {
                 if (done || my !== gen) return;
-                setTimeout(function () {
+                setTimeout(async function () {
                     if (done || my !== gen) return;
                     try {
                         if (!busy && !liveLabelBusy && vid.readyState >= 2 && vid.videoWidth) {
-                            var c2 = liveStep(vid, vid.videoWidth, vid.videoHeight, n++, nat.ok ? null : ZXm);
-                            if (c2 && !done && my === gen) deliverLive(c2);
+                            var zx = !nat.ok, c2 = await liveStepAsync(vid, n, zx);
+                            if (c2 === null && !done && my === gen && !busy) { var Z = zx ? await loadZXing().catch(function () { return null; }) : null; if (!done && my === gen) c2 = liveStep(vid, vid.videoWidth, vid.videoHeight, n, Z); }
+                            n++;
+                            if (c2 && !done && my === gen && !busy) deliverLive(c2);
                             if (done || my !== gen) return;
                         }
                     } catch (e) {}
                     slLoop();
-                }, nat.ok ? 700 : 140);
+                }, nat.ok ? 700 : (_lwBad ? 350 : 60));
             })();
         }
         function cycle() {
@@ -781,10 +826,7 @@
             toCanvas(f).then(function (c) { return analyze(c, 'من الصور'); }).catch(function () { say('تعذّرت قراءة الصورة', '#fca5a5'); });
         });
 
-        loadZXing().then(function (ZX) {
-            ZXm = ZX;
-            return startCam(null);
-        }).catch(function (e) {
+        startCam(null).catch(function (e) {
             if (done) return;
             /* الكاميرا الحيّة فشلت ⇒ لا نغلق فوراً: ما زال «🖼️ من الصور» ممكناً (لا سكانر عندنا) */
             say(((e && e.message) || 'تعذّر تشغيل الكاميرا') + ' — يمكنك استعمال «🖼️ من الصور»', '#fca5a5');

@@ -15,7 +15,7 @@ window.GMT_INTERNAL = 1;</script>
 <script src="gmt-labels.js?v=20261215b326"></script>
 <script src="gmt-suggest.js?v=20261222b1"></script>
 <script src="gmt-sticker.js?v=20261215b313" defer></script>
-<script src="gmt-scan.js?v=20261215b355" defer></script><!-- (PRT-D02) العدسة -->
+<script src="gmt-scan.js?v=20261215b363" defer></script><!-- (PRT-D02) العدسة -->
 <script src="gmt-lens.js?v=20261212a91" defer></script>
 <style>
   :root{ --gmt-red:#D5001C; --gmt-ink:#111; --gmt-muted:#5b6472; --gmt-line:#e5e7eb; }
@@ -99,7 +99,7 @@ window.GMT_INTERNAL = 1;</script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-ask.js?v=20261215b342" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b362" defer></script>
+  <script src="gmt-notify.js?v=20261215b363" defer></script>
   <script src="gmt-staff.js?v=20261215b323"></script>
 
 <header>
@@ -147,6 +147,9 @@ window.GMT_INTERNAL = 1;</script>
       <label class="muted"><input type="checkbox" id="showQr" onchange="render()"> QR (رابط المتجر أو الباركود)</label>
       <button class="btn-s" onclick="render()">🔄 تحديث المعاينة</button>
       <button class="btn-p" onclick="printNow()">🖨️ طباعة</button>
+      <!-- (PRT-F18 · PRT-F28) نفس المحدَّد وأعداده على طابعة الملصقات + مهامّها وسجلّها -->
+      <button class="btn-p" id="lb-thermal" type="button" onclick="lbThermal()" title="طابعة الملصقات Phomemo بالبلوتوث">🏷️ طابعة الملصقات</button>
+      <button class="btn-g" id="lb-jobs" type="button" onclick="lbJobs()" title="الطابعات · الرولات · المهامّ والسجلّ">📋 مهامّ الطباعة</button>
     </div>
     <div class="muted" style="margin-top:8px;">💡 المنتج بلا باركود يُطبع باسمه وسعره فقط، ويُعلَّم لك بقائمة تحت المعاينة.</div>
   </div>
@@ -251,7 +254,16 @@ function selectAllShown(){ shown().forEach(p => sel[p.id] = sel[p.id]||1); rende
 function clearSel(){ sel = {}; renderTable(); render(); }
 
 /* (TASK-0326 · المالك seq 524) الافتراضي: ورقة A4 كاملة بلا هوامش — ملصق رفيع طويل بالاسم والشريط فقط (gmt-labels.js) */
-function _thinItems(){ return Object.keys(sel).map(id => { const p = products.find(x => String(x.id) === String(id)); return p ? { name: p.name, barcode: p.barcode || '', qty: sel[id] || 1 } : null; }).filter(Boolean); }
+function _thinItems(){ return Object.keys(sel).map(id => { const p = products.find(x => String(x.id) === String(id)); return p ? { name: p.name, barcode: p.barcode || '', qty: sel[id] || 1, data: { price: p.price ? '$' + Number(p.price).toFixed(2) : '', model: p.short || '' } } : null; }).filter(Boolean); }
+/* (PRT-F18 · PRT-F28) الطباعة الحرارية من هالصفحة — تحميل كسول لنفس المحرّك المستعمل بالجرد ونقطة البيع */
+function _lbLoad(list){ return list.reduce((p, f) => p.then(() => f[1]() ? null : new Promise((ok, bad) => { const s = document.createElement('script'); s.src = f[0]; s.onload = ok; s.onerror = () => bad(new Error('تعذّر تحميل ' + f[0].split('?')[0])); document.head.appendChild(s); })), Promise.resolve()); }
+const _LB_PRINT = [['gmt-modal.js?v=20261215b331', () => !!window.GMTModal], ['gmt-print.js?v=20261215b363', () => !!window.GMTPrint], ['gmt-print-ui.js?v=20261215b363', () => !!(window.GMTPrint && GMTPrint.openSettings)], ['gmt-phomemo.js?v=20261215b363', () => !!window.GMTPhomemo]];
+function lbThermal(){
+  const items = _thinItems(); if (!items.length) { alertBox('اختر منتجات أولاً'); return; }
+  const bc = items.filter(i => String(i.barcode || '').trim()); if (!bc.length) { alertBox('المنتجات المختارة بلا باركود'); return; }
+  _lbLoad(_LB_PRINT).then(() => GMTPhomemo.open(bc)).catch(e => alertBox(e.message));
+}
+function lbJobs(){ _lbLoad(_LB_PRINT).then(() => GMTPrint.openSettings('tasks')).catch(e => alertBox(e.message)); }
 function printNow(){
   try { if (window.GMTSound && GMTSound.cue) GMTSound.cue('labelPrint'); } catch (_) {}   /* (OWN-12#13) صوت طباعة الملصقات */
   if (document.getElementById('size').value === 'thin') {
@@ -330,7 +342,7 @@ document.getElementById('q').addEventListener('input', renderTable);
 load();
 </script>
   <script src="gmt-guide-labels.js?v=20261003"></script>
-<script src="gmt-pwa.js?v=20261215b362"></script>
+<script src="gmt-pwa.js?v=20261215b365"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
@@ -338,7 +350,7 @@ load();
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b362"></script>
+<script src="gmt-whatsnew.js?v=20261215b365"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
