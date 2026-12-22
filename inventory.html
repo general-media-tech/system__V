@@ -9939,7 +9939,10 @@ async function renderQRToCanvas(canvas, value) {
 function loadQRLib(cb) { cb(); }
 
 function printPriceCards() {
-  const content = document.getElementById('price-cards-content').innerHTML;
+  /* (PRT-D01) innerHTML لا ينقل رسمة canvas ⇒ كان QR البطاقات يُطبع فاضي — نبدّله بصورة */
+  const src = document.getElementById('price-cards-content'), cp = src.cloneNode(true), cvs = src.querySelectorAll('canvas');
+  cp.querySelectorAll('canvas').forEach((c, i) => { const im = document.createElement('img'); im.src = cvs[i].toDataURL('image/png'); im.className = c.className; im.setAttribute('style', c.getAttribute('style') || ''); im.width = cvs[i].width; im.height = cvs[i].height; im.alt = 'QR'; c.replaceWith(im); });
+  const content = cp.innerHTML;
   invSnd('labelPrint');
   GMTPrintOpen(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>بطاقات السعر</title></head><body>${content}</body></html>`, { say: m => showToast(m, 'error') });   /* (PRT-D01d) كانت ترمي خطأ إذا انمنعت النافذة */
 }
