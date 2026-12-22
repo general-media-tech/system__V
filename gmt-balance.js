@@ -100,7 +100,7 @@
       /* (ACC-D06) «عند ناس»: للعلم بس — انحسبت أصلاً «نقل صادر» فما بتدخل بالمعادلة */
       try {
         S.cus = (await rest('GET', 'gmt_custody?select=*&status=eq.open&limit=5000')) || [];
-        if (S.cus.length && !global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b363'; s.onload = ok; s.onerror = function () { no(new Error('custody')); }; document.head.appendChild(s); });
+        if (S.cus.length && !global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b366'; s.onload = ok; s.onerror = function () { no(new Error('custody')); }; document.head.appendChild(s); });
       } catch (_) { S.cus = null; }
       say(''); if (S.tab === 'loss' || S.tab === 'unsrc') await loadMoves(S.tab === 'loss' ? 'loss' : 'unsourced'); paint();
       loadMoves('loss').then(function () { counts(); }).catch(function () {}); loadMoves('unsourced').then(function () { counts(); }).catch(function () {});
