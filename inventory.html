@@ -1561,6 +1561,7 @@ body.inv-storeonly #table-wrap, body.inv-storeonly #list-view, body.inv-storeonl
 
   /* قائمة "المزيد" — Slide up sheet */
   #more-sheet {
+    max-height: calc(100dvh - 124px); overflow-y: auto; overscroll-behavior: contain; /* صارت ٢٩ زرّ ⇒ أوّل سطرين كانوا فوق الشاشة وما بينكبسوا */
     position: fixed;
     bottom: 64px; left: 0; right: 0;
     background: var(--surface);
