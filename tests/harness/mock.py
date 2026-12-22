@@ -736,6 +736,7 @@ class H(BaseHTTPRequestHandler):
                 if t in OPTS.get('pk_unique', []) and r.get('id') is not None and any(str(x.get('id')) == str(r['id']) for x in tbl(t)):   # (SH-F12) كالقاعدة: المفتاح الأساسي فريد
                     return self.reply(409, {'code': '23505', 'message': 'duplicate key value violates unique constraint "%s_pkey"' % t})
                 if 'id' not in r: r['id'] = str(uuid.uuid4()) if t == 'products' else next(SEQ)
+                if t == 'gmt_custody' and not r.get('no'): r['no'] = 'CUS-%04d' % (len(tbl('gmt_custody')) + 1)   # كالقاعدة: gmt_custody_no_seq
                 if t in ('gmt_deposits', 'gmt_deposit_events'): r.setdefault('created_at', _dep_now)   # (ACC-D03) كالقاعدة: default now() — نفس اللحظة لكلّ صفوف الطلب
                 r.setdefault('created_at','2026-10-07T00:00:00Z')
                 if t in ('gmt_buy_plans', 'gmt_buy_plan_items'): r.setdefault('voided', False)   # كالقاعدة الحيّة: voided NOT NULL default false
