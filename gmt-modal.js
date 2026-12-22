@@ -63,7 +63,32 @@
     } else put(host, f);
   }
   function top() { return stack[stack.length - 1] || null; }
-  function sync() { try { doc.body.classList.toggle('gmt-modal-open', stack.length > 0); } catch (_) {} }
+  function sync() { try { doc.body.classList.toggle('gmt-modal-open', stack.length > 0); } catch (_) {} if (stack.length) watch(); else unwatch(); }
+
+  /* (SH-D04 · 22 ك1) «آخر نافذة انفتحت = فوق»: نوافذ الصفحات القديمة طبقتها 130–9700 ⇒ لو انفتحت **من جوّا** GMTModal (99000) كانت تطلع وراها.
+     طول ما في GMTModal مفتوحة منراقب: نافذة ([data-gmt-modal] أو .modal-overlay) ظهرت بعدها ⇒ طبقتها فوق، وGMTModal تالية فوقها كمان.
+     اللي كانت مفتوحة قبل (تحتها) ما بتنلمس · عند إغلاق الكلّ أو إخفاء النافذة بترجع طبقتها الأصلية · GMTAsk والرسائل أعلى دايماً. */
+  var SEL = '[data-gmt-modal],.modal-overlay', BASE = 99000, zTop = BASE, raised = [], under = [], mo = null;
+  function shown(el) { var c = g.getComputedStyle(el); return c.display !== 'none' && c.visibility !== 'hidden' && c.position === 'fixed'; }
+  function isRaised(el) { return raised.some(function (r) { return r.el === el; }); }
+  function lower(r) { if (r.v) r.el.style.setProperty('z-index', r.v, r.p); else r.el.style.removeProperty('z-index'); }
+  function check(el) {
+    if (!el || el.nodeType !== 1 || !el.matches(SEL) || el.classList.contains('gmt-modal-ov')) return;
+    if (!shown(el)) { under = under.filter(function (x) { return x !== el; }); raised = raised.filter(function (r) { if (r.el !== el) return true; lower(r); return false; }); return; }
+    if (under.indexOf(el) >= 0 || isRaised(el) || (parseInt(g.getComputedStyle(el).zIndex, 10) || 0) > zTop || zTop > BASE + 700) return;
+    raised.push({ el: el, v: el.style.getPropertyValue('z-index'), p: el.style.getPropertyPriority('z-index') });
+    el.style.setProperty('z-index', String(++zTop), 'important');
+  }
+  function beforeOpen(ov) {   /* اللي ظاهر هلّق بيضلّ تحت النافذة الجديدة */
+    try { [].forEach.call(doc.querySelectorAll(SEL), function (el) { if (!el.classList.contains('gmt-modal-ov') && !isRaised(el) && under.indexOf(el) < 0 && shown(el)) under.push(el); }); } catch (_) {}
+    if (zTop > BASE) ov.style.zIndex = String(++zTop);
+  }
+  function watch() {
+    if (mo || !g.MutationObserver) return;
+    mo = new g.MutationObserver(function (ms) { try { ms.forEach(function (x) { if (x.type === 'childList') [].forEach.call(x.addedNodes, check); else check(x.target); }); } catch (_) {} });
+    mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+  }
+  function unwatch() { if (mo) { mo.disconnect(); mo = null; } raised.forEach(lower); raised = []; under = []; zTop = BASE; }
 
   function open(o) {
     o = o || {}; css();
@@ -100,7 +125,7 @@
     ov.addEventListener('click', function (e) { if (e.target === ov && ov.__down) back('backdrop'); });
     ov.addEventListener('keydown', function (e) { if (e.key === 'Escape' && top() === m) { e.stopPropagation(); back('esc'); } });
     putFooter(foot, o.footer, m);
-    m._prev = doc.activeElement; stack.push(m); doc.body.appendChild(ov); sync();
+    m._prev = doc.activeElement; beforeOpen(ov); stack.push(m); doc.body.appendChild(ov); sync();
     setTimeout(function () {
       try { var f = body.querySelector('[autofocus],input:not([type=hidden]),textarea,select') || foot.querySelector('.primary') || x; if (f && f.focus) f.focus(); } catch (_) {}
     }, 30);
