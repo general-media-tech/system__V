@@ -44,4 +44,16 @@ ok(L.fundSource(exp[0]) === 'cash' && L.fundSource(exp[2]) === 'cash', 'الإع
   ok(R.lines.branchIn === 100, 'درعا: الإدارة تستلم المحوَّل (remit) فقط = 100 — السحب/comm_box/الملغاة ما بتدخل');
   ok(R.lines.commPaid === 0, 'درعا: عمولات مدفوعة من الدرج بنفس التسوية ما بتنطرح من صندوق الإدارة');
 })();
+/* (POS-S01b · باقي القبول) عكوس الأنواع الجديدة · alias بلا تسوية بالقائمة · pending قديم بلا kind = واصل */
+(function () {
+  const cash = (T, CM) => L.centralCash({ invoices: [], transfers: T, comm: CM || [], expenses: [], isMgmt: (k) => k === 'hq', opening: 0 }, null);
+  const x = (id, type, amount, o) => Object.assign({ id, branch_key: 'daraa', type, amount, status: 'received', created_at: '2026-12-01T10:00:00Z' }, o || {});
+  let R = cash([x('a', 'remit', 50), x('b', 'reversal', 50, { kind: 'reversal:a' })]);
+  ok(R.lines.branchIn === 0 && R.total === 0, 'عكس ترحيل (زرّ ↩️ عكس) ⇒ صندوق الإدارة بيرجع صفر');
+  R = cash([x('a', 'drawing', 50), x('b', 'comm_box', 5), x('c', 'kasr', 3), x('d', 'emp_debt', 2)].concat(['a', 'b', 'c', 'd'].map((k) => x('r' + k, 'reversal', 9, { reversed_of: k }))));
+  ok(R.total === 0 && R.lines.branchIn === 0, 'drawing/comm_box/kasr/emp_debt وعكوسها ⇒ ولا أثر على صندوق الإدارة');
+  R = cash([x('b', 'comm_box', 10, { kind: 'commission', settlement_id: 7 })], [{ id: 1, amount: 10, paid: true, settlement_id: 7, paid_at: '2026-12-01T12:00:00Z' }, { id: 2, amount: 4, paid: true, settlement_id: 8, paid_at: '2026-12-01T12:00:00Z' }]);
+  ok(R.lines.commPaid === 4 && R.total === -4, 'عمولة من الدرج ما بتنطرح · واللي دفعتها الإدارة من جيبها (تسوية تانية) بتنطرح 4');
+  ok(cash([x('a', 'remit', 30, { status: 'pending' })]).lines.branchIn === 30, 'صفّ قديم pending بلا kind = واصل (30)');
+})();
 console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
