@@ -1410,6 +1410,7 @@ function renderOverview() {
   const totalTransf   = (window.GMTCash && GMTCash.outSum) ? GMTCash.outSum(trans) : trans.filter(t => t.type !== 'expense').reduce((s,t) => s+(Number(t.amount)||0), 0);
   // (2026-08-26) الصندوق موحّد عبر GMTCash — يُصحّح إضافة المصاريف واحتساب total بدل المقبوض
   const pending       = window.GMTCash ? GMTCash.expected(invs, trans).expected : Math.max(0, totalSales - totalTransf);
+  const _over = activeBranch !== 'all' && window.GMTSettlements && GMTSettlements.acctOf ? GMTSettlements.acctOf(activeBranch).over : 0;   /* (ADMIN-F07) صفر هون ممكن يخبّي إنّه حوّل أكتر من صندوقه */
   const totalComm     = comms.filter(c=>!c.paid).reduce((s,c)=>s+(Number(c.amount)||0), 0);
   /* (ORD-F31 · المالك B1930 «مبلغ مجمَّد») عرض بس: فواتير «آجل (شحن)» اللي لسّا ما انقبضت — موجودة وبانتظار الاستلام/الترحيل، ما دخلت الصندوق */
   const _fz = invs.filter(i => /آجل/.test(String(i.sale_type||'')) && /شحن/.test(String(i.sale_type||'')) && !(Number(i.total) < 0))
@@ -1482,22 +1483,24 @@ function renderOverview() {
         <div class="sub">${invs.length} فاتورة</div>
       </div>
       ${frozenCard}
-      <div class="ov-card warn">
+      <div class="ov-card warn" data-acct-open="${escH(activeBranch)}" role="button" tabindex="0" style="cursor:pointer">
         <div class="val">${pending.toFixed(2)}$</div>
         <div class="lbl">غير مُرحَّل</div>
-        <div class="sub">بحوزة الفروع</div>
+        <div class="sub">${_over > 0.005 ? 'حوّل زيادة ' + _over.toFixed(2) + '$ · ' : 'بحوزة الفروع · '}من وين؟ ←</div>
       </div>
       <div class="ov-card ok">
         <div class="val">${totalTransf.toFixed(2)}$</div>
         <div class="lbl">مُرحَّل للإدارة</div>
         <div class="sub">${trans.length} عملية</div>
       </div>
-      <div class="ov-card purple">
+      <div class="ov-card purple" data-acct-open="${escH(activeBranch)}" role="button" tabindex="0" style="cursor:pointer">
         <div class="val">${totalComm.toFixed(2)}$</div>
         <div class="lbl">عمولات مستحقة</div>
-        <div class="sub">غير مدفوعة</div>
+        <div class="sub">غير مدفوعة · من وين؟ ←</div>
       </div>
     </div>
+
+    ${window.GMTSettlements && GMTSettlements.acctSection ? GMTSettlements.acctSection(branches.filter(b => !isExcludedBranch(b.key_name)).map(b => b.key_name), activeBranch) : ''}
 
     ${branches.length ? `
     <div class="sec-head"><div class="sec-title">📊 ملخص الفروع</div></div>
