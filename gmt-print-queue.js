@@ -38,7 +38,7 @@
 
   /* ── الإنشاء ── */
   function add(spec) {
-    spec = spec || {}; var A = P.active(), w = who(), items = (spec.items || []).map(function (i) { return { grp: i.grp, data: i.data || undefined, name: i.name || '', barcode: String(i.barcode || '').trim(), qty: Math.max(0, Math.round(Number(i.qty) || 0)) }; }).filter(function (i) { return i.qty > 0 && i.barcode; });
+    spec = spec || {}; var A = P.active(), w = who(), items = (spec.items || []).map(function (i) { return { grp: i.grp, gl: i.gl || undefined, data: i.data || undefined, name: i.name || '', barcode: String(i.barcode || '').trim(), qty: Math.max(0, Math.round(Number(i.qty) || 0)) }; }).filter(function (i) { return i.qty > 0 && i.barcode; });
     var j = { id: spec.id || ('pj_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), kind: spec.kind || 'label', title: spec.title || titleOf(items), ref: spec.ref || '', by: w.by, br: w.br, at: now(), st: 'queued', sig: sigOf({ kind: spec.kind || 'label', items: items, cfg: spec.cfg }),
       items: items, cfg: spec.cfg ? { w: spec.cfg.w, h: spec.cfg.h, dens: spec.cfg.dens, speed: spec.cfg.speed, name: spec.cfg.name, code: spec.cfg.code, strip: !!spec.cfg.strip, two: !!spec.cfg.two && !spec.cfg.strip, sep: spec.cfg.sep !== false && !spec.cfg.strip, gapMm: spec.cfg.gapMm, maxMm: spec.cfg.maxMm, paper: spec.cfg.paper, offX: spec.cfg.offX, offY: spec.cfg.offY, tpl: spec.cfg.tpl || '', tplV: spec.cfg.tplV || 0, tplN: spec.cfg.tplN || '' } : null,
       total: flat(items).length, sent: 0, tries: 0, err: '', pid: A.printer && A.printer.id || '', pn: A.printer && A.printer.name || '', mid: A.media && A.media.id || '', mn: A.media ? A.media.w + '×' + A.media.h : '', reprintOf: spec.reprintOf || '' };
