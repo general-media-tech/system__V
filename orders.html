@@ -148,7 +148,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-render.js?v=20261025t" defer></script><!-- (TASK-0105) المُصيِّر الداخلي لصورة/PDF الأوردر (بلا خدمة خارجية) -->
   <script src="gmt-orders-lock.js?v=20261024e" defer></script><!-- (TASK-0105) شارة «قفل الأوردرات» في الترويسة + أزرار رسالة الحجب -->
   <script src="gmt-notify.js?v=20261206a51" defer></script>
-  <script src="gmt-push.js?v=20261122t" defer></script>
+  <script src="gmt-push.js?v=20261215b317" defer></script>
   <script src="gmt-inbox.js?v=20261127b45" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261209b105"></script>
@@ -174,7 +174,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-invoice-tpl.js?v=20261213a114" defer></script>
 <script src="gmt-suggest.js?v=20261212a94"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-staff.js?v=20261215b317"></script>
+  <script src="gmt-staff.js?v=20261215b321"></script>
 
 
 <!-- ════════ HEADER ════════ -->
@@ -6821,19 +6821,29 @@ window.gmtDeleteNote = async function () {
     const o = orders.find(x => x.id == id);
     if (!o) return;
     if (!o.notes) { showToast('لا توجد ملاحظة لحذفها', 'inf'); return; }
-    if (!await GMTAsk.confirm('حذف الملاحظة؟ (نسخته بتضلّ بسلّة المحذوفات)')) return;
-    try {
+    /* SH-F08: حذف ملاحظة قابل للعكس (نخزّن النصّ القديم) ⇒ فوراً + «↶ تراجع»؛ بدون المكوّن ⇒ التأكيد القديم */
+    const U = window.GMTUndoCore, old = o.notes;
+    const paint = (txt) => {
+        const notesEl = document.getElementById('fud-notes'), notesBlock = document.getElementById('fud-notes-block');
+        if (notesEl) notesEl.textContent = txt || '';
+        if (notesBlock) notesBlock.classList.toggle('hidden', !txt);
+    };
+    const patch = async (val) => {
         const r = await fetch(`${SUPA_URL}/rest/v1/${TABLE}?id=eq.${id}`, {
             method: 'PATCH',
             headers: { ...SB_HEADERS, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-            body: JSON.stringify({ notes: null })
+            body: JSON.stringify({ notes: val })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
-        o.notes = null;
-        const notesEl    = document.getElementById('fud-notes');
-        const notesBlock = document.getElementById('fud-notes-block');
-        if (notesEl) notesEl.textContent = '';
-        if (notesBlock) notesBlock.classList.add('hidden');
+        o.notes = val; paint(val);
+    };
+    try {
+        if (U && U.act) {
+            await U.act('order-note', { label: 'حذف ملاحظة الأوردر', run: () => patch(null), undo: () => patch(old) }, { seconds: 10 });
+            return;
+        }
+        if (!await GMTAsk.confirm('حذف الملاحظة؟')) return;
+        await patch(null);
         showToast('🗑 تم حذف الملاحظة', 'ok');
     } catch(e) {
         showToast('❌ فشل الحذف: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
@@ -12800,7 +12810,7 @@ window.draftOrderFromForm = draftOrderFromForm;
    عن قصد لا يمرّ بـGMTFx: المبلغ بالدولار كما بالورقة المطبوعة (PRT-F23 بانتظار قرار المالك). */
 /* تحميل كسول لمحرّك الطباعة + تجهيز بيانات الملصق (مشترك بين الفردي والجماعي) */
 const slipLoad = async () => {
-    const ld = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src + '?v=20261215b317'; sc.onload = res; sc.onerror = () => rej(new Error('تعذّر تحميل ' + src)); document.head.appendChild(sc); });
+    const ld = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src + '?v=20261215b321'; sc.onload = res; sc.onerror = () => rej(new Error('تعذّر تحميل ' + src)); document.head.appendChild(sc); });
     await ld('lib/JsBarcode.all.min.js', () => !!window.JsBarcode).catch(() => {});
     await ld('gmt-phomemo.js', () => !!window.GMTPhomemo); await ld('gmt-print.js', () => !!window.GMTPrint); await ld('gmt-print-tpl.js', () => !!window.GMTTpl);
     GMTPrint.ensureDefaults();
@@ -12955,14 +12965,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b318"></script>
+<script src="gmt-pwa.js?v=20261215b322"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b318"></script>
+<script src="gmt-whatsnew.js?v=20261215b322"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b313"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
