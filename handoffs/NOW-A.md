@@ -347,3 +347,8 @@
 - `tools/ext-tracking` + `gmt-track-ext.zip` + `gmt-euparcels.js` (PUR-F47): الجسر `postMessage` بنفس الأصل؛ الشارة عرض فقط. **غير مجرَّب فعلياً على 4tracking** — اطلب من المالك نتيجة أوّل تجربة (لقطة) لضبط المستخرِج `track.js`.
 - حدّ كروم: ما في تثبيت بلا خطوة يدوية (تنزيل zip + chrome://extensions).
 - اختبارات: `t_print_units` 14 · `t_eu_live` 8 · `t_phomemo` 10 · `t_order_slip` 8 · `t_order_slip_btn` 5.
+
+## تحديث ٢٢ ك١ (seq 2242) — منشور b326 + b328
+- PRT-F20 ✅ (labels ⇒ Phomemo بـgrp لكلّ كرتونة) · PRT-F19 ✅ دراسة الورق · PRT-F26 ◐ (عدد الملصقات بالرول ❓ قراءة رول المالك).
+- INV-F39d ◐ `_registerSerials` بـpurchase.html بعد الترحيل الكامل (`t_serial_recv_hook` ٥ ✔) · INV-F40 ◐ حقل `maker_barcode` بتعديل المنتج.
+- التالي: INV-F39a/b واجهة إدخال الأرقام بسطر الشراء (GMTSerialEntry) · F40 المسح n من m · F41 كلفة/كفالة تلقائية (DDL/RLS بموافقة) · PRT-F18 شريط الطابعة بكل مكان · إشعار تغيّر اليورو (DDL).
