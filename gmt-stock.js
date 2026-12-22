@@ -58,16 +58,25 @@
   var MISSING_RE = /PGRST202|PGRST203|Could not find the function|could not choose the best candidate|does not exist|42883|42725/i;   /* (2026-10-06) +PGRST203: نسختان من الدالّة في القاعدة (integer وnumeric) ⇒ كل نداءٍ يُرفض */
 
   /* ── نداءُ الدالّة الذرّية ──────────────────────────────────────────────── */
-  async function rpc(name, body) {
+  /* (INV-F02 · A1940) رقم عمليّة لكلّ حركة (x-gmt-op): القاعدة بترفض نفس الرقم مرّتين على نفس المنتج والفرع (GMT_DUP_OP) بلا ما تغيّر الكمّية.
+     ⇐ إذا ضاع الردّ (نت ضعيف) منعيد المحاولة بنفس الرقم بأمان، وجهازين عم يستلموا نفس الفاتورة ما بيضيفوا البند مرّتين. */
+  var DUP_RE = /GMT_DUP_OP/;
+  function newOp() {
+    try { if (global.crypto && crypto.randomUUID) return 'm:' + crypto.randomUUID(); } catch (_) {}
+    return 'm:' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 8);
+  }
+  function opHdr(op, extra) { return Object.assign({}, extra || {}, op ? { 'x-gmt-op': encodeURIComponent(op) } : {}); }
+
+  async function rpc(name, body, op) {
     var c = creds();
     if (!c.url) return { ok: false, missing: false, error: 'لا مفاتيح قاعدة' };
     var r;
     try {
       r = await fetch(c.url + '/rest/v1/rpc/' + name, {
-        method: 'POST', headers: headers(), body: JSON.stringify(body)
+        method: 'POST', headers: headers(opHdr(op)), body: JSON.stringify(body)
       });
     } catch (e) {
-      return { ok: false, missing: false, error: (e && e.message) || 'تعذّر الاتصال' };
+      return { ok: false, missing: false, net: true, error: (e && e.message) || 'تعذّر الاتصال' };
     }
     /* ⚠️ `res.ok` قبل قراءة الجسم — قاعدةٌ مسجّلة عندنا */
     if (r.ok) {
@@ -78,6 +87,7 @@
       return { ok: true, missing: false, value: body };
     }
     var t = await r.text().catch(function () { return ''; });
+    if (DUP_RE.test(t)) return { ok: true, missing: false, dup: true };
     return { ok: false, missing: MISSING_RE.test(t) || r.status === 404, error: 'HTTP ' + r.status + ' ' + t.slice(0, 160) };
   }
 
@@ -98,15 +108,16 @@
   }
 
   /* ── كتابةُ كميّةٍ مع **قراءةٍ تحقّقية** بعدها ─────────────────────────── */
-  async function writeQty(productId, branchKey, newQty) {
+  async function writeQty(productId, branchKey, newQty, op) {
     var c = creds();
     var patch = {};
     patch[branchKey] = newQty;
     var r = await fetch(c.url + '/rest/v1/products?id=eq.' + encodeURIComponent(productId), {
-      method: 'PATCH', headers: headers({ Prefer: 'return=minimal' }), body: JSON.stringify(patch)
+      method: 'PATCH', headers: headers(opHdr(op, { Prefer: 'return=minimal' })), body: JSON.stringify(patch)
     });
     if (!r.ok && r.status !== 204) {
       var t = await r.text().catch(function () { return ''; });
+      if (DUP_RE.test(t)) return 'dup';
       throw new Error('كتابة المخزون: HTTP ' + r.status + ' ' + t.slice(0, 120));
     }
     /* القراءةُ الثانية — بلاها لا نعرف إن كُتبت فعلاً (RLS قد تبتلع الكتابة) */
@@ -120,12 +131,12 @@
 
   /* ── (INV-F13) كتابة شرطيّة: PATCH products?id=eq.X&<فرع>=eq.<قبل> ⇐ صف واحد = تمّ · صفر = تغيّر من جهاز تاني ──
      ذرّية بالقاعدة (WHERE) — ومُشغّل سجلّ المخزون بيكتب الحركة متل أيّ تعديل (المصدر من FLOW) */
-  async function casQty(productId, branchKey, before, after) {
+  async function casQty(productId, branchKey, before, after, op) {
     var c = creds(), patch = {}; patch[branchKey] = after;
     try { if (FLOW && global.GMTStockCtx) GMTStockCtx(typeof FLOW.src === 'object' ? FLOW.src[after > before ? 'add' : 'deduct'] : FLOW.src, FLOW.ref); } catch (_) {}
     try {
       var r = await fetch(c.url + '/rest/v1/products?id=eq.' + encodeURIComponent(productId) + '&' + branchKey + '=eq.' + encodeURIComponent(before) + '&select=id,' + branchKey,
-        { method: 'PATCH', headers: headers({ Prefer: 'return=representation' }), body: JSON.stringify(patch) });
+        { method: 'PATCH', headers: headers(opHdr(op, { Prefer: 'return=representation' })), body: JSON.stringify(patch) });
       try { global.__gmtStockCtx = null; } catch (_) {}
       if (!r.ok) return { ok: false };                       /* صلاحيّة/عطل ⇐ المسار القديم (الدالّة) */
       var rows = await r.json().catch(function () { return null; });
@@ -141,16 +152,24 @@
 
   /* ── الحركةُ الواحدة: خصمٌ أو إضافة ───────────────────────────────────── */
   var FLOW = null;   /* (INV-F01) سياق العمليّة الجارية: { src, ref } */
-  async function move(kind, productId, branchKey, qty) {
+  async function move(kind, productId, branchKey, qty, op) {
     qty = Number(qty) || 0;
     if (!productId || !branchKey || qty <= 0) return { ok: false, error: 'مُدخَلٌ ناقص' };
 
     var fn = (kind === 'deduct') ? 'deduct_branch_stock' : 'add_branch_stock';
     /* (INV-F01 · seq A1233) مصدر الحركة بسجلّ المخزون: نقل طالع/داخل · إعادة إنشاء — بيتمسح بعد الطلب */
     try { if (FLOW && global.GMTStockCtx) GMTStockCtx(typeof FLOW.src === 'object' ? FLOW.src[kind] : FLOW.src, FLOW.ref); } catch (_) {}
-    var res = await rpc(fn, { p_product_id: productId, p_branch_key: branchKey, p_qty: qty });
+    op = op || newOp();
+    var args = { p_product_id: productId, p_branch_key: branchKey, p_qty: qty }, again = false;
+    var res = await rpc(fn, args, op);
+    if (res.net) {   /* الردّ ضاع: ممكن تكون انكتبت ⇐ نفس الحركة بنفس الرقم، وإن كانت مكتوبة القاعدة بتقول «موجودة» */
+      await new Promise(function (z) { setTimeout(z, 2200); });
+      try { if (FLOW && global.GMTStockCtx) GMTStockCtx(typeof FLOW.src === 'object' ? FLOW.src[kind] : FLOW.src, FLOW.ref); } catch (_) {}
+      again = true; res = await rpc(fn, args, op);
+    }
     try { global.__gmtStockCtx = null; } catch (_) {}
-    if (res.ok) { rpcMissing = false; return { ok: true, path: 'rpc' }; }
+    if (res.net) return { ok: false, net: true, error: res.error, path: 'rpc' };   /* ما منكتب بمسار تاني وحالة الأولى مو معروفة */
+    if (res.ok) { rpcMissing = false; return { ok: true, path: 'rpc', dup: !!(res.dup && !again) }; }
     if (res.refused) { rpcMissing = false; return { ok: false, refused: true, error: res.error, path: 'rpc' }; }
     /* (2026-10-06 · صورتك «تعذّر خصم ٣٧ صنف») — كل عطلٍ في الدالّة نفسها (نسخةٌ قديمة · نسختان متضاربتان ·
        صلاحيّة) كان يُسقط البند كلّه بصمت. الآن: نحاول المسار الاحتياطيّ المُتحقَّق، ونُرجع **السبب الحقيقي**
@@ -161,7 +180,7 @@
         var next0 = (kind === 'deduct') ? (cur0 - qty) : (cur0 + qty);
         /* (INV-F13) متل الدالّة بالقاعدة: الرصيد ما بيكفّي ⇐ رفض، مو قصّ عند الصفر (كان النقل يضيف للوجهة الكمّية كاملة والمصدر ما نقص غير الموجود ⇐ بضاعة من لا شي) */
         if (next0 < 0) return { ok: false, refused: true, error: 'الرصيد غير كافٍ (الموجود ' + cur0 + ' والمطلوب ' + qty + ')', path: 'fallback' };
-        await writeQty(productId, branchKey, next0);
+        if (await writeQty(productId, branchKey, next0, op) === 'dup') return { ok: true, path: 'fallback', dup: true };
         usedFallback = true;
         return { ok: true, path: 'fallback', before: cur0, after: next0, rpcError: res.error };
       } catch (e0) {
@@ -175,7 +194,7 @@
       var cur = await readQty(productId, branchKey);
       var next = (kind === 'deduct') ? (cur - qty) : (cur + qty);
       if (next < 0) return { ok: false, refused: true, error: 'الرصيد غير كافٍ (الموجود ' + cur + ' والمطلوب ' + qty + ')', path: 'fallback' };   /* (INV-F13) لا قصّ صامت */
-      await writeQty(productId, branchKey, next);
+      if (await writeQty(productId, branchKey, next, op) === 'dup') return { ok: true, path: 'fallback', dup: true };
       usedFallback = true;
       return { ok: true, path: 'fallback', before: cur, after: next };
     } catch (e) {
@@ -361,9 +380,10 @@
          بند ناقصٌ جزئياً (qty > 0 وdeduction_failed) يُستلم منه ما نُقل فعلاً فقط، والباقي يُضاف عند تسويته. */
       if (it.deduction_failed && q <= 0) { res.waiting.push({ name: nm, why: 'لم يُخصم من المصدر — بانتظار التسوية' }); continue; }
       if (q <= 0 || !it.product_id) { res.skipped.push({ name: nm, why: 'كميّة صفر' }); continue; }
-      var mv = await move('add', it.product_id, to, q);
+      var mv = await move('add', it.product_id, to, q, 'RCV:' + it.id);   /* رقم ثابت للبند ⇐ بينضاف مرّة وحدة مهما انعاد الاستلام */
       /* (TASK-0150) id البند + هل السبب انقطاع اتصال (net) — لفصل البنود المتعذّرة فعلاً إلى فاتورةٍ جديدة، لا ما فشل لانقطاعٍ عابر */
       if (!mv.ok) { var _why = friendly(mv.error); res.failed.push({ name: nm, why: _why, id: it.id, net: _why === 'انقطع الاتصال' }); continue; }
+      if (mv.dup) { try { await markReceived(it.id); } catch (_) {} res.skipped.push({ name: nm, why: 'استُلم سابقاً' }); continue; }   /* جهاز تاني سبق */
       try { await decTransit(it.product_id, to, q); } catch (_) {}
       var mk = false; try { mk = await markReceived(it.id); } catch (_) {}
       if (!mk) res.unmarked.push(nm);
@@ -495,9 +515,9 @@
       try { if (typeof opts.onProgress === 'function') opts.onProgress(i + 1, n, x.l.name || ''); } catch (_) {}
       if (!other) {
         /* (INV-F13 · جهازين/كبستين) كتابة شرطيّة: «إذا لسّا ${before} ⇐ صير ${after}» — إذا تغيّر من جهاز تاني ما بنضيف الفرق فوقه */
-        var cs = await casQty(x.pid, br.key, x.before, x.after);
+        var opk = newOp(), cs = await casQty(x.pid, br.key, x.before, x.after, opk);
         if (cs.conflict) why = 'الكمّية تغيّرت من جهاز تاني (كانت ' + x.before + ' وصارت ' + cs.now + ') — ما انطبّق شي، أعد الجرد';
-        else if (!cs.ok) { var r1 = await move(x.d > 0 ? 'add' : 'deduct', x.pid, br.key, qty); if (!r1.ok) why = r1.error || 'تعذّر'; }
+        else if (!cs.ok) { var r1 = await move(x.d > 0 ? 'add' : 'deduct', x.pid, br.key, qty, opk); if (!r1.ok) why = r1.error || 'تعذّر'; }
       } else if (x.d > 0) {                                  // الزيادة تُخصم من الفرع المختار ثمّ تُضاف للنقطة
         /* رصيد الفرع الآخر يُفحص أوّلاً: المسار الاحتياطي يقصّ الخصم عند الصفر (لا سالب) فيبدو ناجحاً وتُخلق بضاعةٌ من لا شيء */
         var av = null; try { av = await readQty(x.pid, other.key); } catch (_) {}
