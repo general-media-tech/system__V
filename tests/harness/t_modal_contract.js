@@ -33,15 +33,15 @@ const load = async pg => { await pg.evaluate(() => new Promise((ok, bad) => { if
         a.el._gmtClose();                                                                            /* رجوع الهاتف */
         const afterBack = GMTModal.count();
         const st = GMTModal.open({ title: 'ج', body: 'x', dismissible: false });
-        st.el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); st.el._gmtClose();
-        const sticky = GMTModal.count(); st.close();
+        st.el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); st.el._gmtClose('back');
+        const sticky = GMTModal.count(); st.el._gmtClose(); const prog = GMTModal.count();   /* (SH-F21) النداء من الكود بيسكّر */
         let steps = 0; const nb = GMTModal.open({ title: 'خطوات', body: 'x', onBack: () => { steps++; return steps < 2 ? undefined : false; } });
         nb.el._gmtClose(); const c1 = GMTModal.count(); nb.el._gmtClose(); const c2 = GMTModal.count();
         const x = GMTModal.open({ title: '<b>عنوان</b>', body: 'x' }); const esc = x.head.querySelector('.gmt-modal-title').innerHTML.indexOf('<b>') < 0; x.close();
-        return { stacked, afterEsc, afterBack, log, sticky, c1, c2, esc, bodyClassOff: !document.body.classList.contains('gmt-modal-open') };
+        return { stacked, afterEsc, afterBack, log, sticky, prog, c1, c2, esc, bodyClassOff: !document.body.classList.contains('gmt-modal-open') };
       });
       ok(r2.stacked === 2 && r2.afterEsc === 1 && r2.afterBack === 0, 'تكديس + Esc يغلق الأعلى + رجوع الهاتف يغلق الباقي: ' + JSON.stringify(r2.log));
-      ok(r2.sticky === 1, 'dismissible:false ⇒ لا Esc ولا رجوع');
+      ok(r2.sticky === 1 && r2.prog === 0, 'dismissible:false ⇒ Esc ما بيسكّرها، والإغلاق من الكود بيسكّرها');
       ok(r2.c1 === 1 && r2.c2 === 0, 'onBack: أوّل رجوع يبقى (خطوة) والتاني يغلق');
       ok(r2.esc && r2.bodyClassOff, 'العنوان نصّ مهرَّب + تمرير الخلفية رجع');
       const r3 = await pg.evaluate(async () => {

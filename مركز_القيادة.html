@@ -160,10 +160,12 @@ textarea{width:100%;min-height:140px}
     a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
+  /* المتصفّح منع النسخ ⇒ نافذة فيها النصّ لينتسخ باليد (بدل prompt الأصلية) */
+  function byHand(text) { var t = document.createElement('textarea'); t.value = text; t.readOnly = true; t.style.cssText = 'width:100%;height:40vh;font:13px monospace'; if (window.GMTModal) { GMTModal.open({ title: 'انسخ النصّ', body: t }); t.select(); } else { document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (_) {} t.remove(); } }
   function copy(text, btn) {
     var done = function () { if (btn) { var o = btn.textContent; btn.textContent = '✓ انتسخ'; setTimeout(function () { btn.textContent = o; }, 1400); } };
-    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { prompt('انسخ:', text); });
-    else { prompt('انسخ:', text); }
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { byHand(text); });
+    else byHand(text);
   }
 
   /* ── التحميل: فشل التحميل (null) غير «فاضي» ([]) — رسالة واضحة + إعادة المحاولة */

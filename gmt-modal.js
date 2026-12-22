@@ -116,10 +116,16 @@
     m.setFooter = function (f) { putFooter(foot, f, m); };
     /* رجوع/Esc: onBack أوّلاً (نافذة بخطوات) وإلا إغلاق — dismissible:false ⇒ لا Esc ولا خلفية ولا رجوع */
     function back(reason) {
-      if (typeof o.onBack === 'function') { var r; try { r = o.onBack(m); } catch (_) {} if (r !== false) return; }
+      if (typeof o.onBack === 'function' && !m._asked) { var r; try { r = o.onBack(m); } catch (_) {} if (r !== false) return; }
+      m._asked = false;
       if (o.dismissible !== false) m.close(reason);
     }
-    ov._gmtClose = function () { back('back'); };
+    /* (SH-F21) زرّ رجوع الهاتف بيبعت 'back' (gmt-back.js) ⇒ dismissible:false بترفض · النداء من الكود (بعد الحفظ · استبدال نافذة قديمة) ⇒ بيسكّر فعلاً —
+       كان يرفض الاتنين فتضلّ «إغلاق اليوم» مفتوحة بعد التأكيد والنوافذ تتكدّس فوق بعضها */
+    ov._gmtClose = function (why) { if (o.dismissible === false && why !== 'back') m.close('api'); else back('back'); };
+    ov.__gmtM = m;
+    /* رجوع الهاتف بنافذة فيها خطوات: true ⇒ ضلّت مفتوحة وgmt-back بيرجّع خطوة التاريخ (بلاها الرجوع التاني كان يطلّع من الصفحة) */
+    ov._gmtBack = function () { if (typeof o.onBack !== 'function') return false; var r; try { r = o.onBack(m); } catch (_) {} if (r !== false) return true; m._asked = true; return false; };
     x.addEventListener('click', function () { m.close('x'); });
     ov.addEventListener('mousedown', function (e) { if (e.target === ov) ov.__down = true; else ov.__down = false; });
     ov.addEventListener('click', function (e) { if (e.target === ov && ov.__down) back('backdrop'); });
@@ -136,6 +142,8 @@
     closeAll: function () { stack.slice().reverse().forEach(function (m) { m.close('all'); }); },
     count: function () { return stack.length; },
     top: top,
+    /* (SH-F21) النافذة اللي فيها العنصر — لأزرار onclick بالنصّ: `onclick="GMTModal.of(this).close()"`. متغيّر محلّي (_gmtM_…) بـonclick ما بينشاف ⇒ زرّ ميّت */
+    of: function (el) { var o = el && el.closest && el.closest('.gmt-modal-ov'); return (o && o.__gmtM) || { close: function () {} }; },
   };
   try { css(); } catch (_) {}   /* (PUR-F48) الطبقات و.gmt-modal-bg لازم يكونوا جاهزين قبل أوّل نافذة */
 })(typeof window !== 'undefined' ? window : this);

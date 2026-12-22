@@ -1267,7 +1267,7 @@ window.GMT_FEATURES = [
   <script src="gmt-gallery.js?v=20261127b45" defer></script>
   <script src="gmt-specs.js?v=20261103a" defer></script><!-- (TASK-0236) جدول المواصفات في تفاصيل المنتج -->
   <script src="gmt-ask.js?v=20261215b342" defer></script>
-  <script src="gmt-modal.js?v=20261222b346" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
+  <script src="gmt-modal.js?v=20261222b351" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
   <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custsrc.js?v=20261213a111"></script><!-- (POS-D09b) قاموس مصادر الزبائن -->
@@ -11045,7 +11045,7 @@ var _gmtM_SH_D04w_5 = GMTModal.open({ bare: true, dismissible: false, id: 'daily
       <div style="background:#0f766e;color:#fff;padding:16px 18px;border-radius:18px 18px 0 0;display:flex;justify-content:space-between;align-items:center;">
         <div><div style="font-size:16px;font-weight:900;">تقفيل اليوم</div>
              <div style="font-size:11px;opacity:.85;">${_dcData.branchName||_dcData.branchKey} · ${_dcDateLabel()}</div></div>
-        <button onclick="_gmtM_SH_D04w_5.close()" title="إغلاق" aria-label="إغلاق" style="background:rgba(255,255,255,.2);border:none;color:#fff;width:30px;height:30px;border-radius:9px;font-size:18px;cursor:pointer;">×</button>
+        <button onclick="GMTModal.of(this).close()" title="إغلاق" aria-label="إغلاق" style="background:rgba(255,255,255,.2);border:none;color:#fff;width:30px;height:30px;border-radius:9px;font-size:18px;cursor:pointer;">×</button>
       </div>
       <div style="padding:16px 18px;">
         <div style="font-size:11px;font-weight:800;color:#526077;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">ملخّص اليوم</div>
@@ -11086,7 +11086,7 @@ var _gmtM_SH_D04w_5 = GMTModal.open({ bare: true, dismissible: false, id: 'daily
         <textarea id="dc-note" rows="2" placeholder="ملاحظة (اختياري)…" style="width:100%;padding:10px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;font-family:inherit;resize:none;margin-bottom:12px;"></textarea>
         <div style="display:flex;gap:8px;">
           <button id="dc-save" onclick="saveDailyClose()" style="flex:1;background:#0f766e;color:#fff;border:none;border-radius:12px;padding:13px;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;">حفظ التقفيل وطباعته</button>
-          <button onclick="_gmtM_SH_D04w_5.close()" style="background:#f1f5f9;border:1.5px solid #e2e8f0;border-radius:12px;padding:13px 16px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;color:#475569;">إلغاء</button>
+          <button onclick="GMTModal.of(this).close()" style="background:#f1f5f9;border:1.5px solid #e2e8f0;border-radius:12px;padding:13px 16px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;color:#475569;">إلغاء</button>
         </div>
       </div>
     </div>`;

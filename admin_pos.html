@@ -550,7 +550,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-ledger.js?v=20261215b342"></script>
   <script src="gmt-debts.js?v=20261206a50"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
-  <script src="gmt-modal.js?v=20261222b346"></script> <!-- (SH-D04f/g/h) -->
+  <script src="gmt-modal.js?v=20261222b351"></script> <!-- (SH-D04f/g/h) -->
   <script src="gmt-deposits.js?v=20261215b342"></script><!-- (ACC-D03) ودائع بربح شهري + مستحقّات قريبة -->
   <script src="gmt-popay.js?v=20261206a50"></script>
   <script src="gmt-subs.js?v=20261215b342"></script><!-- (ACC-D05) الاشتراكات والمصاريف المتكرّرة -->
@@ -3255,7 +3255,7 @@ var _gmtM_SH_D04r_2 = GMTModal.open({ bare: true, id: '_t9_ov' });
                       font-family:inherit;font-size:12.5px;box-sizing:border-box">
         <div id="_t9_prog" style="font-size:12px;font-weight:800;margin-top:9px;color:#374151"></div>
         <div style="display:flex;gap:8px;margin-top:10px">
-          <button onclick="_gmtM_SH_D04r_2.close()"
+          <button onclick="GMTModal.of(this).close()"
                   style="flex:1;padding:11px;border:none;border-radius:10px;background:#f3f4f6;
                          font-weight:900;font-family:inherit;cursor:pointer">تراجع</button>
           <button id="_t9_go" onclick="_t9_apply()"
