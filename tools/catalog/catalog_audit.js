@@ -30,6 +30,29 @@ if (require.main === module) (async () => {
     if (!r.ok) throw new Error('products HTTP ' + r.status);
     const j = await r.json(); rows = rows.concat(j); if (j.length < 1000) break;
   }
+  /* ⑦ (TASK-0385 · B1321/B1322 · المالك seq 2310) ناقص المتجر حيّاً — قاعدة المتجر نفسها: gmtIncomplete تُقرأ من store.html وقت التشغيل
+     (لو تغيّرت القاعدة بالمتجر بيتغيّر التقرير معها) · قبلها نفس _invOverlay: سعر الجرد للقائمة بلا خيارات · المخفي عن الزبون = GMT_GATE_HIDE */
+  let store = { ok: false, rows: [], hideKeys: [] };
+  try {
+    const src = fs.readFileSync(path.join(root, 'store.html'), 'utf8');
+    const fnSrc = (src.match(/function gmtIncomplete\(p\)\{[\s\S]*?\n\}/) || [])[0];
+    const hideSrc = (src.match(/const GMT_GATE_HIDE = (\[[^\]]*\]);/) || [])[1];
+    if (!fnSrc || !hideSrc) throw new Error('ما لقيت gmtIncomplete/GMT_GATE_HIDE بـstore.html');
+    const gmtIncomplete = vm.runInNewContext('(' + fnSrc.replace(/^function gmtIncomplete/, 'function') + ')');
+    const hideKeys = JSON.parse(hideSrc.replace(/'/g, '"'));
+    const S = GMT_DB.STORE, HS = { apikey: S.key, Authorization: 'Bearer ' + S.key };
+    const rs = await realFetch(S.url + '/rest/v1/gmt_store?id=eq.1&select=products', { headers: HS });
+    if (!rs.ok) throw new Error('المتجر HTTP ' + rs.status);
+    let sp = ((await rs.json())[0] || {}).products; if (typeof sp === 'string') sp = JSON.parse(sp);
+    const invPrice = new Map(rows.map(p => [String(p.id), Number(p.price) || 0]));
+    const out = [];
+    (Array.isArray(sp) ? sp : []).forEach(l => {
+      if (!l) return; const x = Object.assign({}, l);
+      if (x.inv_id != null && !(Array.isArray(x.options) && x.options.length) && invPrice.get(String(x.inv_id)) > 0) x.price = invPrice.get(String(x.inv_id));
+      const m = gmtIncomplete(x); if (m.length) out.push({ name: x.name || x.id, miss: m, hidden: m.some(k => hideKeys.includes(k)) });
+    });
+    store = { ok: true, rows: out, hideKeys, total: Array.isArray(sp) ? sp.length : 0 };
+  } catch (e) { store = { ok: false, err: e.message, rows: [], hideKeys: [] }; }
   const alts = p => String(p.alt_names || '').split(/[،,]/).map(s => s.trim()).filter(s => s.length >= 4);
   const noAr = rows.filter(p => !AR.test(p.name || '') && !AR.test(p.alt_names || ''));
   const nameOnlyLatin = rows.filter(p => !AR.test(p.name || '') && AR.test(p.alt_names || ''));
@@ -46,7 +69,7 @@ if (require.main === module) (async () => {
   const noPrice = rows.filter(p => num(p.price) <= 0), belowCost = rows.filter(p => num(p.cost_price) > 0 && num(p.price) > 0 && num(p.price) < num(p.cost_price)), noCost = rows.filter(p => num(p.cost_price) <= 0);
   const foreign = rows.filter(p => p.store_url && !/^https:\/\/general-media-tech\.github\.io\/system__V\/store\.html/.test(p.store_url));
   const rep = { at: new Date().toISOString(), products: rows.length, noArabic: noAr.length, latinNameArabicAltOnly: nameOnlyLatin.length,
-    altCollisions: coll.length, missing: Object.fromEntries(Object.entries(miss).map(([k, v]) => [k, v.length])), foreignStoreUrl: foreign.length, price: { noPrice: noPrice.length, belowCost: belowCost.length, noCost: noCost.length } };
+    altCollisions: coll.length, missing: Object.fromEntries(Object.entries(miss).map(([k, v]) => [k, v.length])), foreignStoreUrl: foreign.length, store: store.ok ? { listings: store.total, incomplete: store.rows.length, hiddenFromCustomers: store.rows.filter(r => r.hidden).length, priceOnly: store.rows.filter(r => r.miss.length === 1 && r.miss[0] === 'سعر').length } : { error: store.err }, price: { noPrice: noPrice.length, belowCost: belowCost.length, noCost: noCost.length } };
   if (args.includes('--json')) { console.log(JSON.stringify(rep, null, 1)); return; }
   const L = [];
   L.push('# تقرير اكتمال الكتالوج — ' + rep.at.slice(0, 10), '', '> مولَّد بـ`tools/catalog/catalog_audit.js` (قراءة فقط) · ' + rows.length + ' منتج', '',
@@ -61,6 +84,12 @@ if (require.main === module) (async () => {
     '| # | الاسم الحالي | المجموعة | الاسم المقترح |', '|---|---|---|---|',
     ...nameOnlyLatin.map((p, i) => '| ' + (i + 1) + ' | ' + p.name + ' | ' + (p.group_name || '—') + ' | ' + (typeOf(p) ? typeOf(p) + ' ' + p.name : p.name + ' — ❓ عرّفه') + ' |'), '');
   L.push('## ② عبارات بديلة مشتركة بين مجموعات (راجع: وصف عامّ مقبول ولّا اسم غلط؟)', '', ...coll.map(x => '- «' + x.ph + '» ⇐ ' + x.ps.map(p => p.name + ' [' + (p.group_name || '—') + ']').join(' · ')), '');
+  if (store.ok) {
+    const grp = {}; store.rows.forEach(r => { const k = r.miss.join(' + '); (grp[k] = grp[k] || []).push(r); });
+    L.push('## ⑦ ناقص المتجر (حيّ — بقاعدة المتجر نفسها `gmtIncomplete` بعد سعر الجرد · بدل اللقطة اليدوية)', '',
+      '> ' + store.total + ' قائمة · ناقص **' + store.rows.length + '** · **مخفي عن الزبون ' + store.rows.filter(r => r.hidden).length + '** (ناقص ' + store.hideKeys.join(' أو ') + ') · الباقي ظاهر «السعر عند الطلب».', '',
+      ...Object.keys(grp).sort((a, b) => grp[b].length - grp[a].length).flatMap(k => ['### ناقص: ' + k + ' (' + grp[k].length + ')' + (grp[k][0].hidden ? ' — 🚫 مخفي عن الزبون' : ''), '', ...grp[k].map(r => '- ' + r.name), '']));
+  } else L.push('## ⑦ ناقص المتجر', '', '- ⚠️ تعذّر: ' + store.err, '');
   L.push('## ④ رابط متجر غريب', '', ...(foreign.length ? foreign.map(p => '- ' + p.name + ' — ' + p.store_url) : ['- لا شي ✅']), '');
   L.push('## ⑤ الأسعار والكلفة (CAT-F07a — قراءة فقط · ما في تعديل)', '',
     '| الشذوذ | العدد |', '|---|---|', '| ⑤أ سعر بيع ≤ ٠ | **' + noPrice.length + '** |', '| ⑤ب سعر البيع < الكلفة | ' + belowCost.length + ' |', '| ⑤ج كلفة ≤ ٠ | ' + noCost.length + ' |', '');
