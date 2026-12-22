@@ -45,10 +45,11 @@ const A = 'TESTSN0001', B = 'TESTSN0002', L = 'TESTSN0003', X = 'TESTSN0004', N 
   const r3 = await sell([[LENS.id, 1, ['TESTSN0006']]], 'زبون تاني', '0999000222'); ok(r3.saved && /ما انعملت كفالة/.test(r3.box) && /البيع محفوظ/.test(r3.box) && r3.man === '', 'فشل الكفالة ⇒ البيع محفوظ والتنبيه واضح');
   await pg.unroute('**/rest/v1/warranties*');
   const r4 = await sell([[BAG.id, 1, []]], 'زبون تالت', '0999000333'); ok(r4.saved && !r4.box && r4.man === '', 'بيع بلا كاميرا ⇒ البطاقة فارغة (لا بقايا البيع السابق)');
-  // (seq 2289) المنتج مفعَّل عليه طلب الرقم: لا حفظ بلا رقم · رقم عدسة قصير يُعتمد بتأكيد · باركود المنتج مرفوض · ثمّ الكفالة لحالها
+  // (seq 2289) المنتج مفعَّل عليه طلب الرقم: الرقم اختياري (seq 2296) · رقم عدسة قصير يُعتمد بتأكيد · باركود المنتج مرفوض · ثمّ الكفالة لحالها
   const [LQ] = await H.call('/rest/v1/products', [{ name: 'عدسة برقم إلزامي', barcode: '2696502061489', price: 90, wholesale_price: 80, cost_price: 60, daraa: 5, category: 'العدسات › عدسات كانون', group_name: 'عدسات', serial_req: 'both' }]);
   await pg.evaluate(id => fetch(CONFIG.SUPABASE_URL + '/rest/v1/products?id=eq.' + id + '&select=*', { headers: sbHeaders() }).then(r => r.json()).then(a => { allProducts.push(a[0]); }), LQ.id);
-  const r5 = await sell([[LQ.id, 1, []]], 'زبون رابع', '0999000444'); ok(!r5.saved && await pg.evaluate(() => !!document.getElementById('pos-serial-ov')), 'بلا رقم ⇒ ما بينحفظ وبتفتح نافذة الأرقام');
+  const r5 = await sell([[LQ.id, 1, []]], 'زبون رابع', '0999000444'); ok(r5.saved && !D.warranties.some(w => w.customer_phone === '0999000444'), 'بلا رقم ⇒ البيع بينحفظ عادي وبلا كفالة تلقائية');
+  await pg.evaluate(id => { newInvoice(); addToCartFromDetail(id); goTo('v-checkout'); saleType = 'نقدي'; document.getElementById('custName').value = 'زبون خامس'; document.getElementById('custPhone').value = '0999000666'; }, LQ.id); await pg.waitForTimeout(500);
   const q5 = await pg.evaluate(async id => { let asked = 0; const c0 = GMTAsk.confirm; GMTAsk.confirm = async () => { asked++; return window.__yes; }; window.__yes = false; const o = [];
     o.push(await posSerialAccept(id, '2696502061489'), asked); o.push(await posSerialAccept(id, '4051234'), asked); window.__yes = true; o.push(await posSerialAccept(id, '4051234'), asked); GMTAsk.confirm = c0; return o; }, LQ.id);
   ok(!q5[0].ok && q5[1] === 0, 'باركود المنتج مو رقم قطعة ⇒ مرفوض بلا سؤال'); ok(!q5[2].ok && q5[3] === 1 && q5[4].ok && q5[4].code === '4051234', 'رقم من ٧ خانات ⇒ يُسأل، ويُعتمد بالموافقة بس');

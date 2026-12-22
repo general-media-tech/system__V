@@ -12,9 +12,10 @@ const A = '490154203237518', B = '353456789012348', OLD = '356938035643809';   /
   pg.on('dialog', d => d.accept());
   await pg.evaluate(pid => { newInvoice(); addToCartFromDetail(pid); cart[pid].qty = 2; saleType = 'نقدي'; const n = document.getElementById('custName'); if (n) n.value = 'زبون IMEI'; renderCart(); }, P.id);
   ok(await pg.evaluate(pid => /0\/2/.test((document.querySelector('[data-serial-chip="' + pid + '"]') || {}).innerText || ''), P.id), 'شريحة «🔢 IMEI 0/2» على سطر المنتج بالسلّة');
-  await pg.evaluate(() => saveAndFinish()); await pg.waitForTimeout(1200); await closeDialogs(pg);
+  /* (seq 2296) الرقم صار اختياري ⇒ النافذة تنفتح من زرّ السطر، لا من منع الحفظ */
+  await pg.evaluate(() => posSerialOpen(Object.keys(cart)[0])); await pg.waitForTimeout(500);
   let D = await H.call('/__dump', undefined, 'GET');
-  ok(!(D.invoices || []).some(i => i.customer_name === 'زبون IMEI') && await pg.evaluate(() => !!document.getElementById('pos-serial-ov')), 'لا حفظ والأرقام ناقصة ⇒ تنفتح نافذة الأرقام');
+  ok(!(D.invoices || []).some(i => i.customer_name === 'زبون IMEI') && await pg.evaluate(() => !!document.getElementById('pos-serial-ov')), 'زرّ الأرقام يفتح النافذة (قبل الحفظ)');
   const res = await pg.evaluate(async ([pid, A, B, OLD]) => {
     const r = [];
     r.push(await posSerialAccept(pid, 'IMEI: 49-015420-323751-8'));
