@@ -42,6 +42,12 @@ const iso = m => new Date(Date.UTC(2026, 11, 1, 10, m)).toISOString();
     if (x && (Math.abs(sum(x.why) - x.diff) > 1e-6 || x.why.some(w => w.t === 'unknown'))) bad++;
   }
   ok(bad === 0, 'مجموع الأسباب = الفرق بلا «ما لقينا تفسير» بـ300 حالة عشوائيّة (المخالف ' + bad + ')');
+  { const it = (id, q, nm) => ({ id, qty: q, name: nm || id });
+    const L = [{ id: 1, inv_number: 'EU-1', inv_type: 'germany', status: 'transit', created_at: iso(1), items_snapshot: [it('a', 5), it('b', 2), it('zz', 1)], transfer_moved: {} },
+      { id: 2, inv_number: 'EU-1b', inv_type: 'germany', status: 'arrived', transferred: true, parent_po: 'EU-1', created_at: iso(2), items_snapshot: JSON.stringify([it('a', 3), it('c', 4)]) },
+      { id: 3, inv_number: 'EU-2', inv_type: 'germany', status: 'transit', created_at: iso(3), items_snapshot: [it('a', 1)] }, { id: 4, inv_number: 'EU-9', inv_type: 'germany', status: 'cancelled', items_snapshot: [it('a', 50)] }];
+    const t = GMTStockProof.transit(L, [{ id: 'a', germany: 6 }, { id: 'b', germany: 9 }, { id: 'c', germany: 0 }]), e = t.find(q => q.num === 'EU-1'), v = k => e.rows.find(q => q.name === k);
+    ok(t.length === 2 && v('a').left === 2 && v('a').v === 'ok' && v('b').v === 'col' && v('zz').v === 'link' && v('c').v === 'extra' && e.bad === 3, 'بضاعة الطريق: باقي · عمود غلط · غير مربوط · وصل بالجزئيّة ومو بالأمّ (INV-F15b)'); }
   ok(!/method\s*:\s*['"](POST|PATCH|DELETE|PUT)/.test(fs.readFileSync(path.join(__dirname, '../../gmt-stockproof.js'), 'utf8')), 'الملفّ ما فيه ولا كتابة عالقاعدة');
 
   /* ═ ب) الشاشة ═ */
@@ -52,6 +58,8 @@ const iso = m => new Date(Date.UTC(2026, 11, 1, 10, m)).toISOString();
   await H.call('/__opts', { stock_log: false });
   await H.call('/rest/v1/products?id=eq.' + String(P[2].id), { daraa: Number(P[2].daraa || 0) + 3 }, 'PATCH');   /* بلا سجلّ */
   await H.call('/rest/v1/stock_moves', [{ item_id: String(P[2].id), branch_key: 'daraa', delta: 1, qty_before: Number(P[2].daraa || 0) - 1, qty_after: Number(P[2].daraa || 0), reason: 'purchase', ref_type: 'purchase', ref_id: 'PO-1', created_at: iso(1) }]);
+  await H.call('/rest/v1/import_log', [{ inv_number: 'EU-T1', inv_type: 'germany', status: 'transit', supplier: 'مورّد تجربة', items_snapshot: [{ id: id0, name: P[0].name, qty: 4 }, { id: id1, name: P[1].name, qty: 2 }] }]);
+  await H.call('/rest/v1/products?id=eq.' + id0, { germany: 4 }, 'PATCH');
   const before = JSON.stringify((await H.call('/__dump', undefined, 'GET')).products.map(p => [p.haleb, p.daraa]));
   for (const [w, h] of [[390, 844], [1366, 800]]) {
     const { browser, pg, errs } = await H.open('inventory.html', { init: H.ADMIN_INIT, w, h, mobile: w < 700, wait: 5000 });
@@ -71,6 +79,8 @@ const iso = m => new Date(Date.UTC(2026, 11, 1, 10, m)).toISOString();
     await pg.click('#gmt-sproof [data-sp-mv]'); await pg.waitForSelector('#movement-modal [data-pm-row]', { timeout: 10000 });
     ok(await pg.evaluate(() => { const m = document.getElementById('movement-modal'), s = document.getElementById('gmt-sproof'); const r = m.getBoundingClientRect(), e = document.elementFromPoint(r.width / 2, r.height / 2); return !!s && m.contains(e); }), w + ': «حركته» بتفتح فوق التقرير');
     await pg.keyboard.press('Escape'); await pg.waitForTimeout(150); ok(await pg.evaluate(() => !document.getElementById('movement-modal') && !!document.getElementById('gmt-sproof')), w + ': Esc بيسكّر الحركة بس');
+    await pg.fill('#gmt-sproof [data-sp-q]', ''); await pg.click('#gmt-sproof [data-sp-tab="road"]'); await pg.waitForSelector('#gmt-sproof [data-sp-po]', { timeout: 10000 });
+    ok(await pg.evaluate(() => { const b = document.querySelector('#gmt-sproof .sp-box'); return document.querySelectorAll('#gmt-sproof [data-sp-v="col"]').length === 1 && b.scrollWidth <= b.clientWidth; }), w + ': تبويب «بضاعة الطريق» بالحكم لكلّ بند'); await pg.screenshot({ path: (process.env.SHOT_DIR || require('os').tmpdir()) + '/sproof_road_' + w + '.png' });
     await pg.click('#gmt-sproof [data-sp-x]'); ok(await pg.evaluate(() => !document.getElementById('gmt-sproof')), w + ': رجوع بيسكّر');
     ok(!writes.length, w + ': ولا كتابة: ' + writes.length); const e = errs.filter(q => !/404|Failed to load/.test(q)); ok(!e.length, w + ': بلا أخطاء ' + e.slice(0, 2).join(' | '));
     if (w === 390) {   /* نصّ البيانات ما وصل ⇐ خطأ صريح، مو تقرير كاذب */

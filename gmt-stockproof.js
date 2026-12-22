@@ -142,6 +142,43 @@
       sales: S[0].map(function (i) { var v = inv[String(i.invoice_id)] || {}; return Object.assign({}, i, { branch_key: i.branch_key || v.branch_key, inv_number: v.inv_number, refund: v.is_refund === true || v.sale_type === 'مرتجع' }); }) };
   }
 
+  /* ══ 🚢 بضاعة الطريق (INV-F15b بالشاشة) ══ كلّ فاتورة شراء مفتوحة بنداً بنداً: انطلب · وصل بالجزئيّات · باقي · وعمود «بالطريق» = مجموع الباقي بكلّ الفواتير المفتوحة؟
+     (أداة السطر tools/audit/po_transit_report.js لفاتورة وحدة — هون كلّ المفتوحة بلا أوامر) */
+  function arr(v) { if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { v = []; } } return Array.isArray(v) ? v : []; }
+  function transit(logs, products) {
+    var P = {}, BC = {}, open = {}, sumK = {}; (products || []).forEach(function (p) { P[String(p.id)] = p; if (p.barcode) BC[String(p.barcode).trim()] = p; });
+    var live = (logs || []).filter(function (l) { return /^(china|germany)$/.test(l.inv_type || '') && !/^(arrived|cancelled)$/.test(l.status || ''); });
+    function prod(i) { return i.id ? P[String(i.id)] : BC[String(i.barcode || '').trim()]; }
+    function kids(l) { return (logs || []).filter(function (c) { return c.parent_po && c.parent_po === l.inv_number && (c.status === 'arrived' || c.transferred === true); }); }
+    live.forEach(function (l) { arr(l.items_snapshot).forEach(function (i) { var p = prod(i); if (!p) return; var k = p.id + '|' + l.inv_type; sumK[k] = (sumK[k] || 0) + Math.max(0, n(i.qty) - n((l.transfer_moved || {})[String(i.id)])); }); });
+    return live.map(function (l) {
+      var got = {}, extra = [], mine = {}, rows = [];
+      arr(l.items_snapshot).forEach(function (i) { var p = prod(i); mine[p ? p.id : 'x' + (i.barcode || i.name)] = 1; });
+      kids(l).forEach(function (c) { arr(c.items_snapshot).forEach(function (i) { var p = prod(i), k = p ? p.id : 'x' + (i.barcode || i.name); if (mine[k]) got[k] = (got[k] || 0) + n(i.qty); else extra.push({ name: i.name || (p && p.name) || '—', qty: 0, got: n(i.qty), left: 0, col: null, v: 'extra', num: c.inv_number }); }); });
+      arr(l.items_snapshot).forEach(function (i) {
+        var p = prod(i), k = p ? p.id : 'x' + (i.barcode || i.name), g = Math.min(n(i.qty), got[k] || 0); got[k] = (got[k] || 0) - g;
+        var col = p ? n(p[l.inv_type]) : null, all = p ? sumK[p.id + '|' + l.inv_type] || 0 : null;
+        rows.push({ p: p, name: (p && p.name) || i.name || '—', qty: n(i.qty), got: g, left: n(i.qty) - g, col: col, all: all, v: !p ? 'link' : col !== all ? 'col' : g >= n(i.qty) ? 'done' : 'ok' });
+      });
+      rows = rows.concat(extra);
+      return { num: l.inv_number, sup: l.supplier || '', type: l.inv_type, at: l.created_at, id: l.id, rows: rows, bad: rows.filter(function (r) { return r.v === 'link' || r.v === 'col' || r.v === 'extra'; }).length,
+        qty: rows.reduce(function (t, r) { return t + r.qty; }, 0), got: rows.reduce(function (t, r) { return t + r.got; }, 0), left: rows.reduce(function (t, r) { return t + r.left; }, 0) };
+    }).sort(function (a, b) { return b.bad - a.bad || ms(a.at) - ms(b.at); });
+  }
+  var TV = { ok: ['بالطريق', '#0369a1'], done: ['وصل كامل', '#15803d'], link: ['غير مربوط بمنتج بالجرد', '#b91c1c'], col: ['', '#b91c1c'], extra: ['وصل بالجزئيّة ومو بالفاتورة الأمّ', '#b45309'] };
+  async function loadTransit() {
+    var R = await Promise.all([all('import_log?inv_type=in.(china,germany)&select=id,inv_number,inv_type,status,supplier,created_at,parent_po,transferred,transfer_moved,items_snapshot&order=id.asc'), all('products?select=id,name,barcode,china,germany&order=id.asc')]);
+    return transit(R[0], R[1]);
+  }
+  function transitHtml() {
+    var q = S.q.trim().toLowerCase();
+    return S.tr.map(function (l, i) {
+      var rs = l.rows.filter(function (r) { return !q || (r.name + ' ' + l.num).toLowerCase().indexOf(q) >= 0; }); if (!rs.length) return '';
+      return '<details data-sp-po="' + esc(l.num) + '"' + (q || (i === 0 && l.bad) ? ' open' : '') + ' class="sp-po"><summary><b>' + esc(l.num) + '</b> <small>' + (l.type === 'china' ? 'الصين' : 'ألمانيا') + (l.sup ? ' · ' + esc(l.sup) : '') + ' · ' + esc(dt(l.at).split(' ')[0]) + '</small><div style="font-size:12.5px;font-weight:800">انطلب ' + l.qty + ' · وصل ' + l.got + ' · باقي ' + l.left + (l.bad ? ' · <span style="color:#b91c1c">' + l.bad + ' بدّه نظرة</span>' : ' · <span style="color:#15803d">مطابق</span>') + '</div></summary>' +
+        '<div style="overflow-x:auto"><table><tr><th>المنتج</th><th>انطلب</th><th>وصل</th><th>باقي</th><th>الحكم</th></tr>' + rs.map(function (r) { return '<tr data-sp-v="' + r.v + '"><td>' + esc(r.name) + '</td><td>' + r.qty + '</td><td>' + r.got + '</td><td>' + r.left + '</td><td style="color:' + TV[r.v][1] + ';font-weight:800">' + (r.v === 'col' ? 'عمود الطريق ' + r.col + ' والفواتير المفتوحة ' + r.all : TV[r.v][0] + (r.num ? ' (' + esc(r.num) + ')' : '')) + '</td></tr>'; }).join('') + '</table></div><a href="purchase.html?open=' + encodeURIComponent(l.id) + '">فتح الفاتورة بالمشتريات ←</a></details>';
+    }).join('') || '<div class="sp-em">' + (q ? 'ما في نتيجة' : 'ما في بضاعة بالطريق هلّق.') + '</div>';
+  }
+
   /* ══ النافذة ══ */
   var S = null, STEP = 60;
   var CSS = '#gmt-sproof{position:fixed;inset:0;z-index:9500;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;font-family:inherit;color:#0f172a}' +
@@ -156,6 +193,7 @@
     '#gmt-sproof small{color:#64748b;font-weight:700;font-size:11.5px}#gmt-sproof .sp-d{font-size:18px;font-weight:900;text-align:center;min-width:52px}' +
     '#gmt-sproof ul{grid-column:1/-1;margin:0;padding:7px 10px;list-style:none;background:#fff7ed;border-radius:9px;font-size:12px;line-height:1.8}#gmt-sproof .sp-row.old ul{background:#f8fafc}#gmt-sproof li b{display:inline-block;min-width:38px}' +
     '#gmt-sproof .sp-em{text-align:center;padding:28px 12px;color:#64748b;font-weight:800;line-height:1.9}' +
+    '#gmt-sproof .sp-po{border:1px solid #e2e8f0;border-radius:12px;padding:9px;margin-bottom:7px}#gmt-sproof .sp-po summary{cursor:pointer;line-height:1.8}#gmt-sproof table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}#gmt-sproof th,#gmt-sproof td{padding:5px;border-bottom:1px solid #f1f5f9;text-align:right}#gmt-sproof .sp-po a{font-size:12px;font-weight:800;color:#0369a1}' +
     '@media(max-width:600px){#gmt-sproof{padding:0}#gmt-sproof .sp-box{max-height:100vh;height:100%;border-radius:0}}';
   function close() { var e = doc.getElementById('gmt-sproof'); if (e) e.remove(); doc.removeEventListener('keydown', onKey, true); S = null; }
   function onKey(e) { if (e.key === 'Escape' && doc.getElementById('gmt-sproof') && !doc.getElementById('movement-modal')) { e.stopPropagation(); close(); } }
@@ -174,15 +212,21 @@
   function paint() {
     var root = doc.getElementById('gmt-sproof'); if (!root || !S || !S.res) return;
     var R = S.res, rows = shown(); S.view = rows;
-    root.querySelector('[data-sp-bar]').innerHTML = [['diff', 'مختلفة', R.diff], ['old', 'رصيد قديم بلا جرد', R.old]].map(function (t) { return '<button type="button" data-sp-tab="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '" aria-pressed="' + (S.tab === t[0]) + '">' + t[1] + ' (' + t[2] + ')</button>'; }).join('') +
-      '<span style="width:100%;height:0"></span>' + [{ key: '', name: 'كلّ الفروع' }].concat(S.o.branches).map(function (b) { var c = R.rows.filter(function (r) { return r.st === S.tab && (!b.key || r.b === b.key); }).length; return '<button type="button" data-sp-br="' + esc(b.key) + '" class="' + (S.b === b.key ? 'on' : '') + '" aria-pressed="' + (S.b === b.key) + '">' + esc(b.name || b.key) + ' ' + c + '</button>'; }).join('');
+    root.querySelector('[data-sp-bar]').innerHTML = [['diff', 'مختلفة', R.diff], ['old', 'رصيد قديم بلا جرد', R.old], ['road', '🚢 بضاعة الطريق', S.tr ? S.tr.length : '…']].map(function (t) { return '<button type="button" data-sp-tab="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '" aria-pressed="' + (S.tab === t[0]) + '">' + t[1] + ' (' + t[2] + ')</button>'; }).join('') +
+      (S.tab === 'road' ? '' : '<span style="width:100%;height:0"></span>') + (S.tab === 'road' ? [] : [{ key: '', name: 'كلّ الفروع' }].concat(S.o.branches)).map(function (b) { var c = R.rows.filter(function (r) { return r.st === S.tab && (!b.key || r.b === b.key); }).length; return '<button type="button" data-sp-br="' + esc(b.key) + '" class="' + (S.b === b.key ? 'on' : '') + '" aria-pressed="' + (S.b === b.key) + '">' + esc(b.name || b.key) + ' ' + c + '</button>'; }).join('');
+    if (S.tab === 'road') {
+      root.querySelector('[data-sp-note]').innerHTML = 'كلّ فاتورة شراء مفتوحة: شو انطلب، شو وصل بالجزئيّات، وشو باقي — وإذا عمود «بالطريق» بيطابق الفواتير. قراءة بس.';
+      root.querySelector('[data-sp-bd]').innerHTML = S.trErr ? '<div class="sp-em" style="color:#b91c1c">ما قدرنا نقرا فواتير الشراء: ' + esc(S.trErr) + '<br><button type="button" data-sp-tab="road">↻ جرّب كمان مرّة</button></div>' : S.tr ? transitHtml() : '<div class="sp-em">⏳ عم نقرا فواتير الشراء…</div>';
+      return;
+    }
     root.querySelector('[data-sp-note]').innerHTML = S.tab === 'diff' ? '<b>' + rows.length + '</b> رقم مخزون ما بيطابق مجموع مستنداته · ' + R.ok + ' مطابق تماماً. تحت كلّ واحد السبب ومين. هالشاشة قراءة بس — التصحيح من «مطابقة الجرد».' : '<b>' + rows.length + '</b> رقم أساسه قديم من قبل السجلّ — أوّل جرد بيثبّته.';
     root.querySelector('[data-sp-bd]').innerHTML = rows.slice(0, S.max).map(rowHtml).join('') + (rows.length > S.max ? '<button type="button" data-sp-more style="width:100%">اعرض ' + Math.min(STEP, rows.length - S.max) + ' كمان (باقي ' + (rows.length - S.max) + ')</button>' : '') ||
       '<div class="sp-em">' + (S.q ? 'ما في نتيجة لـ«' + esc(S.q) + '»' : S.tab === 'diff' ? '✅ كلّ أرقام المخزون بتطابق مستنداتها.' : '✅ ما في رصيد قديم بلا جرد.') + '</div>';
   }
   function csv() {
     var q = function (s) { return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; }, L = [['المنتج', 'الباركود', 'الفرع', 'بالنظام', 'المستندات', 'الفرق', 'الأسباب'].join(',')];
-    shown().forEach(function (r) { L.push([q(r.p.name), q(r.p.barcode), q(r.bn), r.cur, r.exp, r.diff, q(r.st === 'old' ? 'رصيد قديم بلا جرد' : r.why.map(function (w) { return sg(w.d) + ' ' + w.txt; }).join(' | '))].join(',')); });
+    if (S.tab === 'road') { L = ['الفاتورة,المنتج,انطلب,وصل,باقي,الحكم']; (S.tr || []).forEach(function (l) { l.rows.forEach(function (r) { L.push([q(l.num), q(r.name), r.qty, r.got, r.left, q(r.v === 'col' ? 'عمود الطريق ' + r.col + ' والفواتير ' + r.all : TV[r.v][0])].join(',')); }); }); }
+    else shown().forEach(function (r) { L.push([q(r.p.name), q(r.p.barcode), q(r.bn), r.cur, r.exp, r.diff, q(r.st === 'old' ? 'رصيد قديم بلا جرد' : r.why.map(function (w) { return sg(w.d) + ' ' + w.txt; }).join(' | '))].join(',')); });
     var txt = '\ufeff' + L.join('\n'), root = doc.getElementById('gmt-sproof'); if (root) root._lastCsv = txt;
     var a = doc.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = 'المخزون_مقابل_المستندات.csv'; doc.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   }
@@ -211,11 +255,15 @@
       if (!S.res) return;
       if (t.hasAttribute('data-sp-csv')) return csv();
       if (t.hasAttribute('data-sp-more')) { S.max += STEP; return paint(); }
-      if (t.hasAttribute('data-sp-tab')) { S.tab = t.getAttribute('data-sp-tab'); S.max = STEP; return paint(); }
+      if (t.hasAttribute('data-sp-tab')) {
+        S.tab = t.getAttribute('data-sp-tab'); S.max = STEP; S.trErr = '';
+        if (S.tab === 'road' && !S.tr) { var me = S; loadTransit().then(function (r) { me.tr = r; }).catch(function (e2) { me.trErr = global.GMTApiErr ? GMTApiErr.say(e2) : e2.message; }).then(function () { if (S === me) paint(); }); }
+        return paint();
+      }
       if (t.hasAttribute('data-sp-br')) { S.b = t.getAttribute('data-sp-br'); S.max = STEP; return paint(); }
       if (t.hasAttribute('data-sp-mv')) { var r = S.view[Number(t.getAttribute('data-sp-mv'))]; if (r && global.GMTProdMoves) GMTProdMoves.open(String(r.p.id), { barcode: r.p.barcode || '', name: r.p.name || '' }); }
     });
     return run();
   }
-  global.GMTStockProof = { build: build, load: load, open: open, close: close };
+  global.GMTStockProof = { build: build, transit: transit, load: load, open: open, close: close };
 })(window);
