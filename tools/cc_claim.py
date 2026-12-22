@@ -38,6 +38,15 @@ SECS = {
 }
 
 
+NAMES = {'session_01VfvQpuPZfT3rRP1BF1wKFd': 'فرز الخطط حسب الفئات', 'session_01VfvQpsrHCqrmf41YKF6gBH': 'DHL / DPD والمكوّنات المشتركة',
+         'session_01VfvQprENS7i34kXnHnpyrQ': 'المشتريات الأوروبية والمحاسبة', 'session_01MWfC494J8Ayokvio9Ve6C9': 'ملف المشروع الكامل',
+         'session_01XEjHNW9dqo1zWS8cEcUN7i': 'الجلسة B', 'session_012mdFKnq9gfSyCSqidCKEzV': 'الجلسة C'}
+
+
+def nm(s):
+    return (NAMES.get(s, 'جلسة') + ' (' + s + ')') if s else ''
+
+
 def now():
     return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
@@ -105,7 +114,7 @@ def show(claims, mine=''):
     print('🔖 مين ماسك شو هلّق (%d قسم محجوز):' % len(act))
     for c, v in sorted(act.items(), key=lambda x: x[1].get('since', '')):
         h = ago_h(v.get('seen'))
-        print('  %s %s %s — %s\n      %s · من %s · آخر بصمة قبل %s%s' % ('🟢' if h < STALE_H else '😴', c, SECS.get(c, (c,))[0], v.get('what', '')[:150], 'أنا' if v.get('session') == mine else v.get('session', ''), dur(ago_h(v.get('since'))), dur(h), '' if h < STALE_H else ' (ساكتة)'))
+        print('  %s %s %s — %s\n      %s · من %s · آخر بصمة قبل %s%s' % ('🟢' if h < STALE_H else '😴', c, SECS.get(c, (c,))[0], v.get('what', '')[:150], 'أنا' if v.get('session') == mine else nm(v.get('session', '')), dur(ago_h(v.get('since'))), dur(h), '' if h < STALE_H else ' (ساكتة)'))
     for c, v in claims.items():
         for a in v.get('inbox') or []:
             if not a.get('got'):
@@ -145,20 +154,20 @@ def main():
             if cmd in ('beat', 'done', 'got') and (v.get('session') != mine or (cmd != 'got' and v.get('status') != 'active')):
                 print('❌ %s مو محجوز إلك' % code); bad = 1; break
             if cmd == 'take' and held and not (force and ago_h(v.get('seen')) >= STALE_H):
-                print('⛔ %s محجوز: %s — %s (آخر بصمة قبل %s)\n   ⇐ لا تلمسه. حوّل الطلب: cc_claim.py ask %s "…" وبعدها send_message لـ%s' % (code, v['session'], v.get('what', ''), dur(ago_h(v.get('seen'))), code, v['session'])); bad = 1; break
+                print('⛔ %s محجوز: %s — %s (آخر بصمة قبل %s)\n   ⇐ لا تلمسه. حوّل الطلب: cc_claim.py ask %s "…" وبعدها send_message لـ%s' % (code, nm(v['session']), v.get('what', ''), dur(ago_h(v.get('seen'))), code, v['session'])); bad = 1; break
             t = now()
             if cmd == 'take':
                 if held:
                     v['log'] = ([{'session': v['session'], 'what': v.get('what', ''), 'from': v.get('since'), 'to': v.get('seen'), 'end': 'سكتت وانتقلت لغيرها'}] + (v.get('log') or []))[:8]
                 if held or v.get('status') != 'active':
                     v['since'] = t
-                v.update(session=mine, what=text, seen=t, status='active')
+                v.update(session=mine, name=NAMES.get(mine, ''), what=text, seen=t, status='active')
             elif cmd == 'beat':
                 v['seen'] = t
                 if text:
                     v['what'] = text
             elif cmd == 'done':
-                v['log'] = ([{'session': mine, 'what': text, 'from': v.get('since'), 'to': t}] + (v.get('log') or []))[:8]
+                v['log'] = ([{'session': mine, 'name': NAMES.get(mine, ''), 'what': text, 'from': v.get('since'), 'to': t}] + (v.get('log') or []))[:8]
                 v.update(status='free', seen=t)
             elif cmd == 'ask':
                 v['inbox'] = ([{'from': mine, 'text': text, 'at': t}] + (v.get('inbox') or []))[:20]
