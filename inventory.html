@@ -614,7 +614,7 @@ body {
 body.inv-list #table-wrap, body.inv-list #cards-view { display: none !important; }
 body.inv-list #list-view { display: block; }
 #list-grid { background: var(--surface, #fff); }
-.sl-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border);
+.sl-row { content-visibility: auto; contain-intrinsic-size: auto 78px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border);
   background: #fff; cursor: pointer; -webkit-user-select: none; user-select: none; transition: background .15s; }
 .sl-row:hover { background: #fafbfc; }
 .sl-img { width: 84px; height: 84px; flex: 0 0 84px; border-radius: 14px; background: #f5f6fa; border: 1px solid var(--border);
@@ -2307,7 +2307,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
-  <script src="gmt-core.js?v=20261215b797"></script>
+  <script src="gmt-core.js?v=20261215b828"></script>
   <script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-packages.js?v=20261215b391" defer></script>
@@ -2346,7 +2346,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-labels.js?v=20261215b785"></script>
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
-<script src="gmt-staff.js?v=20261215b785"></script>
+<script src="gmt-staff.js?v=20261215b827"></script>
 <script src="gmt-prodmoves.js?v=20261215b785"></script>
 <script src="gmt-photoboard.js?v=20261215b391"></script><!-- (INV-D05) لوحة التصوير -->
 <script src="gmt-stockproof.js?v=20261215b785" defer></script><!-- (INV-F03) المخزون مقابل المستندات -->
@@ -6557,11 +6557,39 @@ function renderCards() {
   }
 }
 
+/* (CRIT-F06 · seq 2495) رسم القائمة: كانت كلّ رسمة ترمي ٧٠٠ سطر وتبنيهم من جديد (٣ مرّات بفتح الصفحة، ثانيتين تعليق كلّ مرّة على الهاتف).
+   نفس المنتجات بنفس الترتيب ⇒ بيتبدّل بس السطر اللي تغيّر · أوّل فتحة ⇒ أوّل ٦٠ فوراً والباقي بوقت فراغ المتصفّح · غير هيك ⇒ متل قبل */
+function invListPaint(grid, ids, rows) {
+  const tok = grid._tok = (grid._tok || 0) + 1, P = grid._p;
+  const same = !!P && P.ids.length > 0 && grid.children.length === P.ids.length && P.ids.length <= ids.length && P.ids.every((x, i) => x === ids[i]) && (P.partial || P.ids.length === ids.length);
+  let n;
+  if (same) {
+    n = P.ids.length; const ch = []; for (let i = 0; i < n; i++) if (P.rows[i] !== rows[i]) ch.push(i);
+    if (ch.length > 200) grid.innerHTML = rows.slice(0, n).join('');
+    else ch.map(i => [grid.children[i], rows[i]]).forEach(([el, h]) => { el.outerHTML = h; });
+  } else {
+    n = !P && !grid.firstElementChild && rows.length > 120 ? 60 : rows.length;
+    grid.innerHTML = rows.slice(0, n).join('');
+  }
+  grid._p = { ids: ids.slice(0, n), rows: rows.slice(0, n), partial: n < ids.length };
+  if (n >= ids.length) return;
+  const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 400 }) : f => setTimeout(f, 30);
+  const more = () => {
+    if (grid._tok !== tok || !grid._p.partial) return;
+    const a = grid._p.ids.length, b = Math.min(ids.length, a + 120);
+    grid.insertAdjacentHTML('beforeend', rows.slice(a, b).join(''));
+    grid._p = { ids: ids.slice(0, b), rows: rows.slice(0, b), partial: b < ids.length };
+    if (b < ids.length) idle(more); else if (typeof gmtResolveVisibleImages === 'function') gmtResolveVisibleImages();
+  };
+  idle(more);
+}
 /* (٨ ت) القائمة المبسّطة — متى تُعرض؟ الموبايل دائماً (إلّا وضع التعديل الخلويّ)، والكمبيوتر إن اختيرت.
    والعدد: إن اخترتَ فرعاً فهو عددُ ذلك الفرع واسمُه، وإلّا فالإجمالي. */
+const _invNarrow = window.matchMedia ? window.matchMedia('(max-width: 768px)') : null;
 function invUseList() {
   if (editModeActive) return false;
-  if (window.innerWidth <= 768) return true;
+  /* (CRIT-F06) innerWidth جوّا الرسم بيجبر المتصفّح يحسب ترتيب الصفحة كلّها كلّ مرّة ⇒ السؤال نفسه بـmatchMedia بلا حساب */
+  if (_invNarrow ? _invNarrow.matches : window.innerWidth <= 768) return true;
   return currentView === 'list';
 }
 function renderList() {
@@ -6574,12 +6602,13 @@ function renderList() {
   if (!on || !grid) return;
   const paged = getPagedProducts();
   const empty = document.getElementById('empty-state-list');
-  if (!paged.length) { grid.innerHTML = ''; if (empty) empty.style.display = 'block'; return; }
+  if (!paged.length) { grid._tok = (grid._tok || 0) + 1; grid._p = null; grid.innerHTML = ''; if (empty) empty.style.display = 'block'; return; }
   if (empty) empty.style.display = 'none';
   const bkey = (typeof currentBranchFilter !== 'undefined' && currentBranchFilter) ? currentBranchFilter : '';
   const bcol = bkey ? columns.find(c => c.key === bkey) : null;
   const lbl = bkey ? (bcol ? bcol.displayName : bkey) : 'الإجمالي';
-  grid.innerHTML = paged.map(p => {
+  const _adm = (() => { try { return !!(window.GMTRole && GMTRole.isAdmin()); } catch (_) { return false; } })();
+  const _rows = paged.map(p => {
     const n = bkey ? (Number(p[bkey]) || 0) : getTotal(p);
     const cls = n === 0 ? 'zero' : n <= 2 ? 'low' : 'good';
     const img = p.image_url
@@ -6588,7 +6617,6 @@ function renderList() {
     /* (seq A1174) «يطلع لي مع السعر … بدلاً من رقم الباركود … السعر · التكلفة الحقيقية · سعر الجملة — بالبطاقة فوراً»:
        الباركود يُشال من البطاقة (بيضلّ بالتفاصيل والبحث) · الكلفة الواصلة (cost_price) والجملة للأدمن فقط */
     const sub = [p.group_name].filter(Boolean).map(escHtml).join(' · ');
-    const _adm = (() => { try { return !!(window.GMTRole && GMTRole.isAdmin()); } catch (_) { return false; } })();
     const _w = Number(p.wholesale_price) || 0, _c = Number(p.cost_price) || 0;
     const extra = _adm ? `<span class="sl-xp">${_w > 0 ? 'جملة $' + formatNum(_w) : ''}${_w > 0 && _c > 0 ? ' · ' : ''}${_c > 0 ? 'كلفة $' + formatNum(_c) : '<span style="color:#b91c1c">بلا كلفة</span>'}</span>` : '';
     return `<div class="sl-row" data-id="${p.id}" data-longpress="openDetailModal('${p.id}')" onclick="openDetailModal('${p.id}')" title="اضغط أو اضغط طويلاً: التفاصيل">
@@ -6597,7 +6625,8 @@ function renderList() {
         <div class="sl-price" dir="ltr">${invPriceTxt(p)}${extra}</div>${invOutBadge(p.id, bkey)}</div>
       <div class="sl-qty ${cls}"><b>${n}</b><span>${escHtml(lbl)}</span></div>
     </div>`;
-  }).join('');
+  });
+  invListPaint(grid, paged.map(p => String(p.id)), _rows);
 }
 window.renderList = renderList;
 /* الموبايل ⇄ الكمبيوتر عند تدوير الشاشة */
@@ -10175,8 +10204,10 @@ function genBarcode() {
   document.getElementById('f-barcode').value = generateBarcode();
 }
 
+/* (CRIT-F06) toLocaleString بيبني منسّق جديد كلّ مرّة ⇒ ٣ نداءات × ٧٠٠ منتج = تعليق. نفس النتيجة بمنسّق واحد */
+const _numFmt = new Intl.NumberFormat('en-US');
 function formatNum(n) {
-  return Number(n).toLocaleString('en-US');
+  return _numFmt.format(Number(n));
 }
 
 function escHtml(str) { /* (٨ ث) نسخةٌ واحدة: GMTUtil.esc — كانت تطبع «null» و«undefined» */ return GMTUtil.esc(str); }
@@ -16814,13 +16845,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b823"></script>
+<script src="gmt-pwa.js?v=20261215b828"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b797"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b823"></script>
+<script src="gmt-whatsnew.js?v=20261215b828"></script>
 <script src="gmt-store-sync.js?v=20261215b785" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-fields.js?v=20261215b391"></script>
