@@ -59,10 +59,10 @@ async function sell(pg, { lines, name, phone, type, partial, coupon, price }) {
   ok(inv && !inv.review_status && !inv.discount_amount, 'لا مراجعة ولا «خصم فاتورة» (السعر عُدّل على البند)');
   let its = D.invoice_items.filter(x => x.invoice_id === inv.id);
   const iR = its.find(x => x.product_id === R50.id) || {}, iL = its.find(x => x.product_id === LENS.id) || {};
-  ok(iR.qty === 2 && near(iR.unit_price, 700) && near(iR.commission, 50) && near(iR.cost_price, 550), 'بند R50: 2 × 700 · عمولة القطعة (700−600)×50% = 50 · الكلفة 550');
-  ok(iL.qty === 1 && near(iL.unit_price, 180) && near(iL.commission, 10), 'بند العدسة: 180 · عمولتها (180−160)×50% = 10');
+  ok(iR.qty === 2 && near(iR.unit_price, 700) && near(iR.commission, 65) && near(iR.cost_price, 550), 'بند R50: 2 × 700 · عمولة القطعة (700−600)×65% = 65 · الكلفة 550');
+  ok(iL.qty === 1 && near(iL.unit_price, 180) && near(iL.commission, 13), 'بند العدسة: 180 · عمولتها (180−160)×65% = 13');
   let cms = D.invoice_commissions.filter(c => c.invoice_id === inv.id);
-  ok(cms.length === 2 && near(cms.reduce((s, c) => s + Number(c.amount), 0), 110) && cms.every(c => c.cashier_name === 'سامر' && !c.awaiting_collection), 'العمولات: 100 + 10 = 110 لسامر · مستحقّة (نقدي)');
+  ok(cms.length === 2 && near(cms.reduce((s, c) => s + Number(c.amount), 0), 143) && cms.every(c => c.cashier_name === 'سامر' && !c.awaiting_collection), 'العمولات: 130 + 13 = 143 لسامر · مستحقّة (نقدي)');
   const profit = its.reduce((s, x) => s + (Number(x.unit_price) - Number(x.cost_price)) * x.qty, 0);
   ok(near(profit, 340), 'الربح من البنود: (700−550)×2 + (180−140) = 340 → ' + profit);
   ok(await stock(R50.id) === 3 && await stock(LENS.id) === 3, 'المخزون: R50 5⇐3 · العدسة 4⇐3');
@@ -103,7 +103,7 @@ async function sell(pg, { lines, name, phone, type, partial, coupon, price }) {
   D = await dump(); inv = D.invoices.find(i => i.customer_name === 'زبون الكوبون');
   ok(inv && near(inv.total, 180) && near(inv.discount_amount, 20) && inv.coupon_code === 'GMT10', 'كوبون 10%: 200 ⇐ 180 · خصم 20 · الكود محفوظ: ' + (inv && [inv.total, inv.discount_amount, inv.coupon_code].join(' · ')));
   cms = D.invoice_commissions.filter(c => inv && c.invoice_id === inv.id);
-  ok(cms.length === 1 && near(cms[0].amount, 10), 'العمولة على ما دفعه الزبون: (180−160)×50% = 10 → ' + (cms[0] && cms[0].amount));
+  ok(cms.length === 1 && near(cms[0].amount, 13), 'العمولة على ما دفعه الزبون: (180−160)×65% = 13 → ' + (cms[0] && cms[0].amount));
   ok((D.gmt_coupons.find(c => c.code === 'GMT10') || {}).is_used === true, 'الكوبون صار مستعملاً');
   r = await sell(pg, { lines: [[BATT.id, 1]], name: 'زبون الكوبون 2', coupon: 'GMT10' });
   inv = (await invOf('زبون الكوبون 2'))[0];
@@ -115,7 +115,7 @@ async function sell(pg, { lines, name, phone, type, partial, coupon, price }) {
   D = await dump(); inv = D.invoices.find(i => i.customer_name === 'زبون تحت الجملة');
   cms = D.invoice_commissions.filter(c => inv && c.invoice_id === inv.id);
   ok(inv && near(inv.total, 150) && inv.review_status === 'pending', 'تحت الجملة: محفوظة · «قيد المراجعة»');
-  ok(cms.length === 1 && near(cms[0].amount, -5) && /دون سعر الجملة/.test(cms[0].note || ''), 'عمولة سالبة (150−160)×50% = −5 مع ملاحظة: ' + (cms[0] && cms[0].amount));
+  ok(cms.length === 1 && near(cms[0].amount, -6.5) && /دون سعر الجملة/.test(cms[0].note || ''), 'عمولة سالبة (150−160)×65% = −6.5 مع ملاحظة: ' + (cms[0] && cms[0].amount));
   const s0 = await stock(LENS.id);
   r = await sell(pg, { lines: [[LENS.id, 1]], price: [[LENS.id, 130]], name: 'زبون تحت الكلفة' });
   const low = await invOf('زبون تحت الكلفة'); const lowIt = low[0] ? (await dump()).invoice_items.filter(x => x.invoice_id === low[0].id) : [];
@@ -134,7 +134,7 @@ async function sell(pg, { lines, name, phone, type, partial, coupon, price }) {
   D = await dump(); inv = D.invoices.find(i => i.customer_name === 'زبون آجل');
   ok(inv && inv.sale_type === 'آجل (شحن)' && inv.payment_status === 'partial' && near(inv.paid_amount, 200) && near(inv.remaining_amount, 500), 'آجل: جزئي · مقبوض 200 · متبقٍّ 500: ' + (inv && [inv.payment_status, inv.paid_amount, inv.remaining_amount].join(' · ')));
   cms = D.invoice_commissions.filter(c => inv && c.invoice_id === inv.id);
-  ok(cms.length === 1 && cms[0].awaiting_collection === true && near(cms[0].amount, 50), 'عمولة الآجل 50 «بانتظار التحصيل»');
+  ok(cms.length === 1 && cms[0].awaiting_collection === true && near(cms[0].amount, 65), 'عمولة الآجل 65 «بانتظار التحصيل»');
   ok(await stock(R50.id) === 2, 'المخزون خُصم في الآجل أيضاً: R50 ⇐ 2');
 
   /* ⑥ فاتورة تدريب ⇒ لا مخزون ولا عمولة */
@@ -177,7 +177,7 @@ async function sell(pg, { lines, name, phone, type, partial, coupon, price }) {
   ok(rinv && near(rinv.total, -700) && rinv.sale_type === 'مرتجع' && near(rinv.paid_amount, -700), 'فاتورة مرتجع −700 (نقداً للزبون): ' + (rinv && rinv.inv_number + ' · ' + rinv.total));
   ok(await stock(R50.id) === sR + 1, 'المخزون عاد: R50 ' + sR + ' ⇐ ' + await stock(R50.id));
   const rev = D.invoice_commissions.filter(c => c.invoice_id === inv1.id && Number(c.amount) < 0);
-  ok(rev.length === 1 && near(rev[0].amount, -50), 'عكس عمولة القطعة المرتجعة: −50 → ' + (rev[0] && rev[0].amount));
+  ok(rev.length === 1 && near(rev[0].amount, -65), 'عكس عمولة القطعة المرتجعة: −65 → ' + (rev[0] && rev[0].amount));
   const wAfter = (D.warranties || []).find(x => x.invoice_no === String(inv1.inv_number));
   ok(wAfter && (wAfter.status === 'cancelled' || /ملغ|cancel/i.test(String(wAfter.status) + String(wAfter.cancel_reason || ''))), 'كفالة القطعة المرتجعة أُلغيت: ' + (wAfter && wAfter.status + ' · ' + (wAfter.cancel_reason || '')));
   /* إرجاعٌ ثانٍ للقطعة نفسها يُقصّ بما بيع فعلاً */
