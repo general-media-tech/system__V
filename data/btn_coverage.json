@@ -1,9 +1,9 @@
 {
  "summary": {
-  "buttons": 1376,
-  "covered": 531,
+  "buttons": 1378,
+  "covered": 533,
   "uncovered": 845,
-  "pct": 38.6
+  "pct": 38.7
  },
  "pages": {
   "admin_pos.html": {
@@ -72,7 +72,7 @@
   },
   "inventory.html": {
    "buttons": 254,
-   "covered": 107
+   "covered": 108
   },
   "labels.html": {
    "buttons": 7,
@@ -155,8 +155,8 @@
    "covered": 10
   },
   "العروض_والتسعير.html": {
-   "buttons": 5,
-   "covered": 2
+   "buttons": 7,
+   "covered": 3
   },
   "المنتجات.html": {
    "buttons": 4,
