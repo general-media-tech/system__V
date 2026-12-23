@@ -12,7 +12,7 @@ const GUEST = `try{ if(!sessionStorage.__g){sessionStorage.__g=1; localStorage.r
   /* ── المتجر ── */
   const st = await H.open('store.html', { init: GUEST, w: 390, h: 844, mobile: true, wait: 5000 });
   const sp = st.pg;
-  const big = await sp.evaluate(() => { const b = document.querySelector('[data-store-cur="syp"]'); const r = b && b.getBoundingClientRect(); return r ? { h: Math.round(r.height), vis: r.width > 0 } : null; });
+  const big = await sp.evaluate(() => { const b = [...document.querySelectorAll('[data-store-cur="syp"]')].find(x => x.offsetParent !== null); /* b432: في نسخة لهيدر الكمبيوتر مخفية بالموبايل */ const r = b && b.getBoundingClientRect(); return r ? { h: Math.round(r.height), vis: r.width > 0 } : null; });
   ok(big && big.vis && big.h >= 40, 'المتجر: زرّ العملة ظاهر وكبير (ارتفاع ≥ 40): ' + JSON.stringify(big));
   const usdTxt = await sp.evaluate(() => (document.body.innerText.match(/.{0,12}100\.99.{0,12}/g) || []).slice(0, 3));
   ok(usdTxt.some(t => /\$\s?100\.99|100\.99\s?\$/.test(t)), 'المتجر بالدولار: بيعرض $100.99 (السنت للعرض بس · seq 2077) ' + JSON.stringify(usdTxt));
