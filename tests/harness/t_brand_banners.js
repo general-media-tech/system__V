@@ -1,4 +1,4 @@
-// (STO-F85 · seq 2467–2471) بنرات الماركات: القديم المدموج ما بينعرض · الشعارات بتتبدّل · الكبسة بتفتح منتجات الماركة · نفسها بالموقع
+// (STO-F90 · seq 2467–2471) بنرات الماركات: القديم المدموج ما بينعرض · الشعارات بتتبدّل · الكبسة بتفتح منتجات الماركة · نفسها بالموقع
 const H = require('./h.js'), fs = require('fs'), path = require('path'); let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const OLD = 'https://general-media-tech.github.io/system__V/img/p/s/1000571728_1776016874032.jpg';
 const st = { categories: [{ id: 'c1', name: 'قسم', order: 0, banners: [{ image: OLD, link: '' }] }], banners: [{ id: 'b1', image: OLD, link: '', title: '' }], offers: [], branches: [], packages: [],
