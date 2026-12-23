@@ -2979,6 +2979,8 @@ function _srHit(q,prod){
     const S=window.GMTSuggest, base={ name:prod.name||'', short:prod.short_name||'', barcode:prod.barcode||'', group_name:_srCats(prod), alt_names:prod.alt_names||'', brand:prod.brand||'', compat:prod.compat||'' };
     const lc=q.toLowerCase();
     if(String(prod.name||'').toLowerCase().includes(lc)) return { hit:true };
+    /* (STO-F90) البحث باسم ماركة ⇐ كلّ منتجاتها ولو الاسم بالموديل بس (YUANMAN ⇐ YM-600SS) */
+    { const B=window.GMTBrands&&GMTBrands.list.find(b=>b.n.toLowerCase()===lc.trim()); if(B&&GMTBrands.has(B,prod)) return { hit:true }; }
     if(S&&S.hitsProduct&&S.hitsProduct(q,base)) {
         /* منتجٌ بخيارات: الخيار الذي يطابق أدقّ يُختار عند الفتح */
         const v=_srVariant(q,prod,base); return { hit:true, variant:v };
