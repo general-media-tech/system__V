@@ -495,7 +495,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
   <script src="gmt-brand.js?v=20261029z4"></script>
 <!-- (2026-10-04 ي) حارسُ الصلاحيات: الأداة تُفتح للأدمن ولمن مُنح صلاحيتها بالاسم -->
-<script src="gmt-tools.js?v=20261221a1"></script>
+<script src="gmt-tools.js?v=20261215b405"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261209b105"></script>
 </head>
@@ -533,10 +533,10 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-longpress.js?v=20261004" defer></script>
   <script src="gmt-ask.js?v=20261215b342" defer></script>
   <script src="gmt-undo.js?v=20261220a2" defer></script>
-  <script src="gmt-stock.js?v=20261215b374" defer></script>
+  <script src="gmt-stock.js?v=20261215b405" defer></script>
   <script src="gmt-reconcile.js?v=20261215b391" defer></script><!-- (TASK-A0574) مراجعة جرود نقاط البيع -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b369" defer></script>
+  <script src="gmt-notify.js?v=20261215b403" defer></script>
   <script src="gmt-inbox.js?v=20261127b45" defer></script>
   <script src="gmt-custsrc.js?v=20261213a111"></script><!-- (POS-D09e) تسميات مصادر العملاء -->
   <script src="gmt-vcf.js?v=20261213a111"></script><!-- (POS-D09e) وحدة vCard المشتركة -->
@@ -550,7 +550,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-ledger.js?v=20261215b342"></script>
-  <script src="gmt-debts.js?v=20261215b404"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
+  <script src="gmt-debts.js?v=20261215b405"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
   <script src="gmt-modal.js?v=20261222b351"></script> <!-- (SH-D04f/g/h) -->
   <script src="gmt-deposits.js?v=20261215b395"></script><!-- (ACC-D03) ودائع بربح شهري + مستحقّات قريبة -->
   <script src="gmt-popay.js?v=20261206a50"></script>
@@ -558,8 +558,8 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
   <script src="gmt-carrierstmt.js?v=20261215b395" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261202b59"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
-  <script src="gmt-books.js?v=20261215b369"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
-  <script src="gmt-staff.js?v=20261215b399"></script>
+  <script src="gmt-books.js?v=20261215b403"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
+  <script src="gmt-staff.js?v=20261215b405"></script>
   <script src="gmt-podocs.js?v=20261212a97b"></script><!-- (POS-S01f) إيصال «📤 بعت للإدارة» من التخزين الخاصّ -->
   <script src="gmt-custledger.js?v=20261215b337"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
@@ -7440,6 +7440,17 @@ async function buildStatement(ym, bk, seller, cust, preWin) {
     const rows = await sb('GET', `/rest/v1/invoice_items?invoice_id=in.(${part})&select=*`);
     (Array.isArray(rows) ? rows : []).forEach(r => { (items[r.invoice_id] = items[r.invoice_id] || []).push(r); });
   }
+  /* (POS-S01k · ④.٨) ربح الفاتورة للأدمن بس — نفس قاعدة invProfit/invCost (لقطة يوم البيع ⇐ الكلفة الحالية ⇐ غير معروفة = برّا الربح وبتنعدّ).
+     مخفي بالورقة افتراضياً (الكشف بينعطى للموظّف — A1806 «لا تنعرض للأرباح») وبيبيّن بزرّ فوقها ما بينطبع */
+  const f2 = n => (Number(n) || 0).toFixed(2);
+  const _pfOn = !!(window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin());
+  if (_pfOn) { if (!_costReady) await loadCostData(); invs.forEach(i => { if (items[i.id]) _itemsByInv[String(i.id)] = items[i.id]; }); }
+  const PF = { sum: 0, known: 0, no: 0, noSales: 0, cur: 0 };
+  const pfCell = (inv, its) => { if (!_pfOn) return '';
+    const p = _costReady ? invProfit(inv) : null;
+    if (p === null) { PF.no++; PF.noSales += Number(inv.total) || 0; return '<td class="n pf">⚠️ بلا كلفة</td>'; }
+    const cur = its.some(x => !(Number(x.cost_price) > 0)); PF.sum += p; PF.known++; if (cur) PF.cur++;
+    return `<td class="n pf">${f2(p)}${cur ? '<br><small>كلفة حالية</small>' : ''}</td>`; };
   const commOf = id => Number((invComm(id) || {}).amount) || 0;
   /* (٨ ث — تدقيق المطابقة) «فيه كل قطعة **وعمولتها**»: نقطة البيع تكتب صفّ عمولةٍ لكل بند ومُلاحظته تبدأ باسم المنتج —
      فنطابق كلّ قطعةٍ بصفّها. ما لا يطابق (تعديلٌ يدويّ مثلاً) يبقى على سطر الفاتورة. */
@@ -7456,7 +7467,6 @@ async function buildStatement(ym, bk, seller, cust, preWin) {
   const T = { sales: 0, ret: 0, comm: 0, exp: 0, cap: 0, dr: 0, tr: 0, col: 0, pcs: 0, due: 0, expBox: 0, po: 0 };
   const _cap = e => /^رأسمالي/.test(String(e.kind || '')) || /النوع:\s*رأسمالي/.test(String(e.note || ''));
   const _dr = e => !!(window.GMTLedger && GMTLedger.isDrawing && GMTLedger.isDrawing(e));   /* (TASK-0204) مسحوبات المدير خارج المصروفات */
-  const f2 = n => (Number(n) || 0).toFixed(2);
   let rowsHtml = '';
   invs.forEach(inv => {
     const r = isRet(inv), its = items[inv.id] || [], c = commOf(inv.id);
@@ -7470,11 +7480,11 @@ async function buildStatement(ym, bk, seller, cust, preWin) {
       const nm = String(it.product_name || '').trim();
       const k = nm ? cr.findIndex(x => { const n = String(x.note || '').trim(); return n === nm || n.startsWith(nm + ' ·'); }) : -1;
       const ic = k >= 0 ? (Number(cr.splice(k, 1)[0].amount) || 0) : null;
-      return `<tr class="it"><td></td><td></td><td colspan="2">• ${escH(nm || '—')}</td><td class="n">${q}</td><td class="n">${f2(pr)}</td><td class="n">${f2(q * pr)}</td><td class="n">${ic === null ? '' : f2(ic)}</td></tr>`;
+      return `<tr class="it"><td></td><td></td><td colspan="2">• ${escH(nm || '—')}</td><td class="n">${q}</td><td class="n">${f2(pr)}</td><td class="n">${f2(q * pr)}</td><td class="n">${ic === null ? '' : f2(ic)}</td>${_pfOn ? '<td class="pf"></td>' : ''}</tr>`;
     }).join('');
     const rest = cr.reduce((s, x) => s + (Number(x.amount) || 0), 0);
     rowsHtml += `<tr class="${r ? 'ret' : 'inv'}"><td>${new Date(inv.created_at).toLocaleDateString('en-GB')}</td><td>${escH(inv.inv_number || inv.id)}${r ? ' <b>مرتجع</b>' : ''}</td>` +
-      `<td>${escH(inv.customer_name || '—')}</td><td>${escH(inv.cashier_name || '—')}</td><td></td><td></td><td class="n">${f2(inv.total)}</td><td class="n">${c ? f2(c) + (its.length && Math.abs(rest) > 0.004 && Math.abs(rest - c) > 0.004 ? '<br><small>منها على الفاتورة ' + f2(rest) + '</small>' : '') : '—'}</td></tr>` + itHtml;
+      `<td>${escH(inv.customer_name || '—')}</td><td>${escH(inv.cashier_name || '—')}</td><td></td><td></td><td class="n">${f2(inv.total)}</td><td class="n">${c ? f2(c) + (its.length && Math.abs(rest) > 0.004 && Math.abs(rest - c) > 0.004 ? '<br><small>منها على الفاتورة ' + f2(rest) + '</small>' : '') : '—'}</td>${pfCell(inv, its)}</tr>` + itHtml;
   });
   exps.forEach(e => { if (_cap(e)) T.cap += usd(e); else if (_dr(e)) T.dr += usd(e); else T.exp += usd(e); if (_fromBox(e)) T.expBox += usd(e); });
   poRows.forEach(e => { T.po += usd(e); if (_fromBox(e)) T.expBox += usd(e); });
@@ -7490,6 +7500,17 @@ async function buildStatement(ym, bk, seller, cust, preWin) {
   if (window.GMTCash && GMTCash.outSum) T.tr = GMTCash.outSum(trs);   /* (POS-S01b) العكوس والمرفوض */
   const bName = bk ? ((branches.find(b => b.key_name === bk) || {}).display_name || bk) : 'كل الفروع';
   const net = T.sales - T.ret - T.comm - T.exp;
+  /* (POS-S01k) الصندوق أوّل/آخر الشهر + القفل + «تعديل خلفي» + تصحيحات أشهر سابقة — كلّها من GMTSettlements (نفس لقطة القفل ونفس «كشفي») */
+  let boxRows = '', closeHtml = '';
+  if (bk && !seller && !cq && window.GMTSettlements && GMTSettlements.closeDrift) {
+    const _to = ym + '-' + String(new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate()).padStart(2, '0');
+    const P = GMTSettlements.periodSummary(bk, ym + '-01', _to), PV = GMTSettlements.statementMonth(GMTSettlements.statementRows(bk, ''), ym).prevFix;
+    boxRows = `<tr><td>الصندوق أوّل الشهر</td><td class="n">$${f2(P.opening)}</td></tr><tr class="net"><td>الصندوق آخر الشهر${P.closing < -0.004 ? ' (الإدارة عليها للنقطة)' : ''}</td><td class="n">$${f2(P.closing)}</td></tr>${PV.n ? `<tr><td>± تصحيحات أشهر سابقة (${PV.n})</td><td class="n">$${f2(PV.sum)}</td></tr>` : ''}`;
+    let cl = []; try { cl = await sb('GET', `/rest/v1/gmt_settlements?branch_key=eq.${encodeURIComponent(bk)}&kind=eq.month_close&period_from=eq.${ym}-01&limit=1`); } catch (_) { closeHtml = '<div class="np" style="margin-top:8px;font-size:12px;color:#92400e">تعذّر التحقّق من قفل الشهر.</div>'; }
+    if (Array.isArray(cl) && cl[0]) closeHtml = `<div style="margin-top:8px;font-size:12px;font-weight:800;color:#9a3412">🔒 شهر مقفول — ${escH(cl[0].settlement_no || '')} · ${escH(String(cl[0].created_at || '').slice(0, 10))}</div>` + (_pfOn ? `<div class="np">${GMTSettlements.driftHtml(GMTSettlements.closeDrift(bk, cl[0]))}</div>` : '');
+  }
+  const pfBar = !_pfOn ? '' : `<div class="np" style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><button type="button" id="pf-btn" onclick="document.body.classList.toggle('pf-on')" style="background:#0f1219;color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:900;cursor:pointer">💰 أظهر / أخفِ الربح (للإدارة بس)</button><button type="button" onclick="window.print()" style="background:#eef3fa;color:#0f1219;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:900;cursor:pointer">🖨️ طباعة</button></div>`;
+  const pfBox = !_pfOn ? '' : `<div id="pf-sum" class="pfb" style="margin-top:12px;border:2px solid #0f1219;border-radius:8px;padding:10px 12px;font-size:13px;font-weight:800;line-height:1.9">💰 ربح الفواتير: <b dir="ltr">$${f2(PF.sum)}</b> من ${PF.known} فاتورة (المبيع − الكلفة − العمولة · قبل المصاريف)${PF.no ? `<br>⚠️ <b>${PF.no}</b> فاتورة بلا كلفة (مجموعها <b dir="ltr">$${f2(PF.noSales)}</b>) — ما دخلت بالربح` : '<br>✅ كلّ الفواتير كلفتها معروفة'}${PF.cur ? `<br><small>${PF.cur} فاتورة انحسبت على الكلفة الحالية (ما كان في لقطة كلفة يوم البيع)</small>` : ''}</div>`;
   const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>كشف حساب ${escH(bName)} ${ym}</title>
 <style>@page{size:A4;margin:10mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Cairo,Tahoma,Arial,sans-serif;color:#1e293b;margin:0}
 .h{display:flex;justify-content:space-between;align-items:center;background:#eef3fa;border-bottom:2px solid #0f1219;border-radius:6px;padding:10px 14px}
@@ -7498,18 +7519,19 @@ async function buildStatement(ym, bk, seller, cust, preWin) {
 table{width:100%;border-collapse:collapse;font-size:11.5px}th{background:#dfe8f6;color:#0f1219;padding:6px 4px;border:1px solid #c9d3ea}td{padding:4px;border:1px solid #e3e9f3}
 td.n{text-align:left;direction:ltr}tr.inv td{background:#f7f9fd;font-weight:700}tr.ret td{background:#fff1f2;font-weight:700;color:#b91c1c}tr.it td{color:#475569}
 .s{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px}.s table td{font-size:12.5px}.net td{background:#e6edf8;color:#0f1219;font-weight:900;font-size:14px}
-.f{margin-top:10px;font-size:10.5px;color:#526077;text-align:center}</style></head><body>
-<div class="h"><div><b>كشف حساب شهري</b><small>مجموعة ميديا تيك التجارية</small></div>
+.f{margin-top:10px;font-size:10.5px;color:#526077;text-align:center}.pf,.pfb{display:none}body.pf-on .pf{display:table-cell}body.pf-on .pfb{display:block}@media print{.np{display:none!important}}</style></head><body>
+${pfBar}<div class="h"><div><b>كشف حساب شهري</b><small>مجموعة ميديا تيك التجارية</small></div>
 <div style="text-align:left"><b style="font-size:15px">${escH(bName)}</b><small>${ym}${seller ? ' · البائع: ' + escH(seller) : ''}${cust ? ' · الزبون: ' + escH(cust) : ''}</small></div></div>
 <div class="k"><div><span>المبيعات</span><b>$${f2(T.sales)}</b></div><div><span>المرتجعات</span><b>$${f2(T.ret)}</b></div><div><span>العمولات</span><b>$${f2(T.comm)}</b></div><div><span>القطع المباعة</span><b>${T.pcs}</b></div></div>
-<table><thead><tr><th style="width:11%">التاريخ</th><th style="width:15%">الفاتورة</th><th>الزبون / القطعة</th><th style="width:12%">البائع</th><th style="width:6%">العدد</th><th style="width:10%">الإفرادي</th><th style="width:11%">الإجمالي</th><th style="width:10%">العمولة</th></tr></thead>
-<tbody>${rowsHtml || '<tr><td colspan="8" style="text-align:center;padding:14px">لا حركة في هذا الشهر</td></tr>'}</tbody></table>
+<table><thead><tr><th style="width:11%">التاريخ</th><th style="width:15%">الفاتورة</th><th>الزبون / القطعة</th><th style="width:12%">البائع</th><th style="width:6%">العدد</th><th style="width:10%">الإفرادي</th><th style="width:11%">الإجمالي</th><th style="width:10%">العمولة</th>${_pfOn ? '<th class="pf" style="width:10%">الربح</th>' : ''}</tr></thead>
+<tbody>${rowsHtml || '<tr><td colspan="9" style="text-align:center;padding:14px">لا حركة في هذا الشهر</td></tr>'}</tbody></table>
 <div class="s"><table><tbody>
 <tr><td>المبيعات</td><td class="n">$${f2(T.sales)}</td></tr><tr><td>− المرتجعات</td><td class="n">$${f2(T.ret)}</td></tr>
 <tr><td>− العمولات</td><td class="n">$${f2(T.comm)}</td></tr><tr><td>− المصاريف المعتمدة</td><td class="n">$${f2(T.exp)}</td></tr>
 <tr class="net"><td>الصافي</td><td class="n">$${f2(net)}</td></tr>${T.cap ? `<tr><td>مشتريات رأسماليّة (أصول — خارج الصافي)</td><td class="n">$${f2(T.cap)}</td></tr>` : ''}${T.dr ? `<tr><td>المسحوبات الشخصية للمدير (حسابٌ مستقلّ — خارج الصافي)</td><td class="n">$${f2(T.dr)}</td></tr>` : ''}</tbody></table>
 <table><tbody>${bk ? `<tr><td>المُرحَّل للإدارة</td><td class="n">$${f2(T.tr)}</td></tr><tr><td>تحصيلات الشحن</td><td class="n">$${f2(T.col)}</td></tr>` : '<tr><td colspan="2">الترحيلات تظهر عند اختيار فرعٍ واحد</td></tr>'}
-<tr><td>عدد الفواتير</td><td class="n">${invs.filter(i => !isRet(i)).length}</td></tr><tr><td>عدد المرتجعات</td><td class="n">${invs.filter(isRet).length}</td></tr></tbody></table></div>
+<tr><td>عدد الفواتير</td><td class="n">${invs.filter(i => !isRet(i)).length}</td></tr><tr><td>عدد المرتجعات</td><td class="n">${invs.filter(isRet).length}</td></tr>${boxRows}</tbody></table></div>
+${closeHtml}${pfBox}
 ${expHtml}${poHtml}
 <table style="margin-top:12px"><thead><tr><th colspan="2">${seller ? 'ما له (البائع)' : 'ما له'}</th><th colspan="2">${seller ? '' : 'ما عليه'}</th></tr></thead><tbody>
 <tr><td>عمولات معتمدة لم تُصرف</td><td class="n">$${f2(T.due)}</td>${seller ? '<td colspan="2"></td>' : `<td>${bk ? 'صافي نقد الشهر للإدارة' : 'صافي نقد الشهر'}<br><small>المبيعات − المرتجعات − مصاريف دُفعت من الصندوق${bk ? ' − ما رُحِّل' : ''}</small></td><td class="n">$${f2(T.sales - T.ret - T.expBox - (bk ? T.tr : 0))}</td>`}</tr>
@@ -8394,22 +8416,14 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<<<<<<< HEAD
-<script src="gmt-pwa.js?v=20261215b404"></script>
-=======
-<script src="gmt-pwa.js?v=20261215b403"></script>
->>>>>>> origin/claude/tender-tesla-1x135d
+<script src="gmt-pwa.js?v=20261215b405"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261212a95"></script>
+<script src="gmt-brain.js?v=20261215b346"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<<<<<<< HEAD
-<script src="gmt-whatsnew.js?v=20261215b404"></script>
-=======
-<script src="gmt-whatsnew.js?v=20261215b403"></script>
->>>>>>> origin/claude/tender-tesla-1x135d
+<script src="gmt-whatsnew.js?v=20261215b405"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
