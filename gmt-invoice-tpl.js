@@ -54,6 +54,9 @@
     return html.indexOf('</body>') !== -1 && html.indexOf('.invoice') !== -1 ? html.replace('</body>', FIT_JS + '</body>') : html;
   }
 
+  /* (STO-F42) الخانات المكتوبة باليد بتنحطّ نصّ */
+  function plain(d) { ['invoice_number', 'branch_name', 'customer_name', 'customer_phone', 'customer_address', 'notes', 'username', 'username_cashier', 'salesman_name'].forEach(function (k) { d[k] = esc(d[k]); }); return d; }
+
   /* صفوف الجدول بالدولار — نفس شكل buildRowsB (ستّة صفوف على الأقل) */
   function rows(items, fmt) {
     fmt = fmt || function (v) { return v.toFixed(2); };
@@ -144,6 +147,7 @@
       subtotal: usd(sub), tax_rate: '0', tax: usd(0), grand_total: usd(total), salesman_name: 'المتجر الإلكتروني',
       ITEMS_ROWS: ''
     };
+    plain(data);
     var tpl = B.replace('{{ITEMS_ROWS}}', rows(items))
                .replace('<title>فاتورة مبيع - خيار B</title>', '<title>فاتورة طلب متجر ' + esc(order.ref || '') + '</title>')
                .replace('<div class="t">فاتورة مبيع</div><div class="s">مبيع : ', '<div class="t">فاتورة طلب</div><div class="s">المصدر : ');
@@ -178,6 +182,7 @@
       management_phone: MGMT_PHONE, print_date: dateStr + ' ' + timeStr,
       subtotal: money(sub), tax_rate: '0', tax: money(0), grand_total: money(total), salesman_name: q.user || '—', ITEMS_ROWS: ''
     };
+    plain(data);
     var tpl = B.replace('{{ITEMS_ROWS}}', rows(items, fmt))
       .replace('<title>فاتورة مبيع - خيار B</title>', '<title>عرض سعر ' + esc(q.ref || '') + '</title>')
       .replace('<div class="t">فاتورة مبيع</div><div class="s">مبيع : ', '<div class="t">عرض سعر</div><div class="s">صالح حتى : ')
