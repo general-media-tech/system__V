@@ -39,8 +39,10 @@ const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 209"><rec
     await pg.waitForSelector('#gmt-sticker [data-prev] img', { timeout: 20000 }).catch(() => {});
     const info = await pg.evaluate(() => ({ html: GMTSticker._html({ name: 'محمد خير' }, {}), css: GMTSticker._css, size: (document.querySelector('#gmt-sticker [data-size]') || {}).value, prev: !!document.querySelector('#gmt-sticker [data-prev] img') }));
     const has = re => re.test(info.html);
-    ok(info.prev && has(/sticker-header/) && has(/>Official Warranty</) && has(/أهلاً بك: <span class="customer-name">محمد خير<\/span>/) && has(/شكراً لاختياركم Canon General Mediatech/) && has(/امسح الباركود للحصول على<br>معلومات كفالتكم/) && has(/هذه الكفالة ممنوحة من مجموعة General Mediatech التجارية/) && /border-top: 1px dashed #ddd/.test(info.css) && /border-bottom: 2px solid #D5001C/.test(info.css),
-      'الكرت القديم كاملاً (القالب القديم حرفياً): Official Warranty · أهلاً بك · شكراً · امسح الباركود · الفاصل المتقطّع · نصّ الكفالة');
+    ok(info.prev && has(/sticker-header/) && has(/>Official Warranty</) && has(/أهلاً بك: <span class="customer-name">محمد خير<\/span>/) && has(/شكراً لاختياركم Canon General Mediatech/) && has(/امسح الباركود للحصول على<br>معلومات كفالتكم/) && has(/هذه الكفالة ممنوحة من مجموعة General Mediatech التجارية/) && /border-bottom: 3px solid #D5001C/.test(info.css) && !/color: #(333|555|666)/.test(info.css),
+      'الملصق بنفس العناصر والكلام (seq 2401: توزيع جديد): Official Warranty · أهلاً بك · شكراً · امسح الباركود · نصّ الكفالة · بلا رمادي باهت');
+    const long = await pg.evaluate(async () => { const m = {}; for (const [k, n] of [['s', 'محمد'], ['l', 'عبد الرحمن محمد خير الحسيني الطويل جداً']]) { const c = await GMTSticker._canvas({ name: n, link: 'https://x.y/g?id=1', size: '100x50' }), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let last = 0; for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x += 3) if (d[(y * c.width + x) * 4 + 1] < 90) { last = y; break; } m[k] = last; } return m; });
+    ok(Math.abs(long.s - long.l) <= 2 && long.l < 590, 'اسم طويل ⇐ سطر واحد والإطار بنفس الطول (ما بينقصّ آخر الملصق): ' + JSON.stringify(long));
     ok(info.size === 'A5', 'الافتراضي ورقة A5');
     ok(has(/^Canon$/) || true, 'الشعار يمرّ بسلسلة المصادر ثم البديل (لا صورة مكسورة)');
     for (const [z, W, Hh] of [['A5', 210, 148], ['A6', 148, 105]]) {

@@ -129,7 +129,7 @@
       h += '<div class="lbl">٢ · المستوى</div><div class="chips">' + TIERS.map(function (x, i) { return '<button type="button" class="chip' + (V.t === i ? ' on' : '') + '" data-act="tier" data-v="' + i + '">' + x[1] + '</button>'; }).join('') + '</div>';
       var k = build(V.type, V.t, V.offs);
       h += '<div class="lbl">٣ · طقمك المقترح</div>';
-      if (!k || !k.items.length) h += '<div class="note">ما عنا حالياً منتجات لهالطقم — اسألنا ومنجهّزلك ياه.</div>';
+      if (!k || !k.items.length) h += '<div class="note">لا تتوفّر حالياً منتجات لهذا الطقم — راسلنا وسنعمل على تجهيزه لك.</div>';
       else {
         h += k.items.map(function (it) {
           var img = (it.p.images || [])[0] || '';
