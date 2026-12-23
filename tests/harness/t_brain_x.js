@@ -36,6 +36,8 @@ const SRC = fs.readFileSync(path.join(__dirname, '../../gmt-brain.js'), 'utf8');
   a = await ask('زبون بدو اضاءة بحدود 120 دولار'); ok(/LED Panel 300/.test(a) && !/ما لقيت شي/.test(a), 'الترشيح العادي متل ما كان');
   ok(/ما عندنا أصلاً صنف/.test(await ask('زبون بدو مايك بحدود 5 دولار')), 'نوع ما عنّا منه');
   a = await ask('شو أرخص سعر دفعناه بـ zork 360'); ok(/550\.00/.test(a) && !/440\.00/.test(a) && /1 قطعة/.test(a), 'منتج من طردين = قطعة وحدة بسعرها الكامل: ' + a.replace(/<[^>]+>/g, ' ').slice(0, 90));
+  /* (BRAIN-F28) من سجلّ الأسئلة الفاشلة */
+  for (const [q, re] of [['مين انت', /عقل نظام GMT/], ['شو بتعرف تعمل', /فيك تسألني/], ['كيف بضيف منتج جديد', /منتج جديد/], ['كيف بغير سعر منتج', /تعديل المنتج/], ['شو الديون يلي إلنا', /tab=debts/], ['كيف بستلم بضاعة من أوروبا', /استلمتها/]]) { a = await ask(q); ok(re.test(a) && !/tools\/|SQL/.test(a), q); }
   await o.pg.evaluate(() => GMTBrain.open()); await o.pg.waitForTimeout(700);
   const clicked = await o.pg.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /تقرير الأسئلة الفاشلة/.test(x.textContent)); if (b) b.click(); return !!b; }); await o.pg.waitForTimeout(1500);
   const t = await o.pg.evaluate(() => document.body.innerText); ok(clicked && /3×/.test(t) && /2 صيغة/.test(t) && /الأكثر فشلاً/.test(t) && /سؤال للذكاء 777/.test(t) && !/سؤال محلّي جاوبه|سؤال معلّم/.test(t), 'تقرير الأسئلة الفاشلة مجمَّع');
@@ -44,6 +46,7 @@ const SRC = fs.readFileSync(path.join(__dirname, '../../gmt-brain.js'), 'utf8');
   a = await ask('وين وصل طرد 99999990003'); ok(/ما لقيت رقم التتبّع/.test(a) && !/purchase\.html/.test(a), 'الموظّف: بلا رابط إدارة');
   ok(!/زبون حلب/.test(await ask('حالة شحنة 99999990002')), 'الموظّف ما بيشوف أوردر فرع تاني');
   a = await ask('زبون بدو اضاءة بحدود 5 دولار'); ok(/زبون طلب شي ما عنّا/.test(a) && !/طلبات_غير_متوفرة/.test(a), 'الموظّف: وين يسجّل الطلب');
+  for (const [q, re] of [['كيف بعمل أوردر جديد', /إضافة طلب جديد/], ['كيف بشحن أوردر', /إرسال للشحن/], ['كيف بطبع فاتورة', /طباعة فاتورة/], ['الصندوق ناقص شو بعمل', /مصروف دفعته/], ['نسيت كلمة السر', /بتغيّرها الإدارة/], ['شو الديون يلي إلنا', /🔒/]]) { a = await ask(q); ok(re.test(a) && !/href="admin_pos/.test(a), 'موظّف: ' + q); }
   await o.pg.evaluate(() => GMTBrain.open()); await o.pg.waitForTimeout(700); ok(!/تقرير الأسئلة الفاشلة/.test(await o.pg.evaluate(() => document.body.innerText)), 'التقرير للإدارة بس'); await o.browser.close();
   console.log(fails ? 'FAIL ' + fails : 'ALL PASS'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
