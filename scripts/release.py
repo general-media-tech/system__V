@@ -134,13 +134,16 @@ def markers():
     return [x for x in r.stdout.split('\n') if x]
 
 
+BTN_IDX = 'gmt-btnindex.js'
+
+
 def cc_conflicts():
     """جلستين نشروا سوا ⇒ التعارض بملفّات مولّدة (ناخد الحيّ ومنولّدها من جديد) أو بأرقام ?v= بس (ناخد الأعلى). أيّ تعارض حقيقي ⇒ منوقف."""
     fs = [x for x in sh('git', '-c', 'core.quotepath=off', 'diff', '--name-only', '--diff-filter=U', check=False).stdout.split('\n') if x]
     if not fs: return False
     done = {}
     for f in fs:
-        if f.startswith(CC_GEN): continue
+        if f.startswith(CC_GEN) or f == BTN_IDX: continue
         try: t, left = token_hunks(open(os.path.join(ROOT, f), encoding='utf-8', newline='').read())
         except Exception: return False
         if left or '<<<<<<< ' in t: print('   ✘ تعارض حقيقي: ' + f); return False
@@ -148,6 +151,7 @@ def cc_conflicts():
     for f in fs:
         if f in done: open(os.path.join(ROOT, f), 'w', encoding='utf-8', newline='').write(done[f])
         else: sh('git', 'checkout', '--theirs', '--', f)
+    if BTN_IDX in fs: sh('python3', 'tools/gen_btn_index.py')   # فهرس الأزرار مولّد ⇒ بينولد من الصفحات المدموجة
     cc_build(); sh('git', 'add', '-A'); return True
 
 

@@ -9,7 +9,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await H.call('/rest/v1/gmt_eu_parcels', [{ id: 'b1', title: 'قطعة للاستلام', tracking: '53349169402891', carrier: 'hermes', status: 'pickup', eur_price: 94, bought_at: '2026-12-15', invoice_id: 981, stage_dates: {}, created_at: now, updated_at: now }]);
   const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 390, h: 900, mobile: true, wait: 4500 });
   try {
-    await pg.click('#btn-eu-parcels'); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
+    await pg.evaluate(() => openEuParcels()); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
     ok(await pg.evaluate(() => !!window.GMTEurUsd), 'الوحدة محمّلة');
     ok(await pg.evaluate(() => { const E = GMTEurUsd; return E.ceil5(1.17) === 1.2 && E.ceil5(1.2) === 1.2 && E.ceil5(1.201) === 1.25 && E.ceil5(1.15) === 1.15 && E.ceil5(1.1700001) === 1.2 && E.ceil5(0.999) === 1; }), 'الجبر للأعلى لأقرب ٠٫٠٥ (١٫١٧⇐١٫٢٠ · ١٫٢٠ تبقى)');
     ok(await pg.evaluate(() => GMTEurUsd.parseNum('١٫١٧') === 1.17 && GMTEurUsd.parseNum('1,17') === 1.17), 'أرقام عربية وفاصلة');

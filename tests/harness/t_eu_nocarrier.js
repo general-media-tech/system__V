@@ -12,7 +12,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     { id: 'n2', title: 'هيرميس معروفة', tracking: '53353169400672', carrier: 'hermes', status: 'transit', eur_price: 37, bought_at: '2026-12-18', invoice_id: 981, stage_dates: {}, created_at: now, updated_at: now }]);
   const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 390, h: 900, mobile: true, wait: 4500 });
   try {
-    await pg.click('#btn-eu-parcels'); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(700);
+    await pg.evaluate(() => openEuParcels()); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(700);
     ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card="n1"]'); return !!c && !!c.querySelector('[data-eu-nocarrier]') && !c.querySelector('[data-eu-track]'); }), 'رقم بلا شركة: تنبيه «غير محدّدة» وما في زرّ تتبّع');
     ok(await pg.evaluate(() => { const b = document.querySelector('[data-eu-card="n1"] [data-eu-setcarr="dhl"]'); return !!b && /DHL/.test(b.innerText) && !document.querySelector('[data-eu-card="n1"] .u-btn--primary[data-eu-setcarr]'); }), 'رقم غير معروف الشكل: كلّ الشركات أزرار عادية (بلا اقتراح رئيسي)');
     ok(await pg.evaluate(() => !document.querySelector('[data-eu-card="n2"] [data-eu-nocarrier]')), 'الشحنة المعروفة شركتها: بلا تنبيه');
