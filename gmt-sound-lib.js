@@ -14,15 +14,15 @@
     whoosh: 'swishes/swish-1', rollover: 'ui51/rollover1', switch: 'ui51/switch1', chip: 'casino/chip-lay-1', card: 'casino/card-place-1', dice: 'casino/dice-throw-1' };
   function isOn() { try { var v = localStorage.getItem('gmt_sound'); if (v === 'on') return true; if (v === 'off') return false; } catch (_) {} try { return !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return true; } }
   function vol() { try { var v = parseFloat(localStorage.getItem('gmt_pro_vol')); if (v >= 0 && v <= 1) return v; } catch (_) {} return 1; }
-  /* محرّك الأصوات (gmt-sound.js revive) بيسكّر السياق العالق وبيعمل جديد ⇒ ما منحتفظ بنسخة قديمة: منسأله كلّ مرّة،
-     والسياق المسكّر بينرمى (كانت أصوات المكتبة بتسكت لحتى تتحدّث الصفحة + خطأ «AudioContext is closed.») */
-  function hush(p) { try { if (p && p.catch) p.catch(function () {}); } catch (_) {} }
+/* (🐞 23 ك1 «AudioContext is closed» بالمتجر) المحرّك بيبدّل سياقه بعد مكالمة/نوم الجوّال ⇐ كنّا ماسكين القديم المسكّر فالصوت بيختفي لحدّ تحديث الصفحة.
+     السياق الحيّ من المحرّك كلّ مرّة · ومسكّر ⇐ واحد جديد · ورفض resume ما بيطلع خطأ بالسجلّ */
   function ac() {
-    if (global.GMTSound && global.GMTSound.context) { try { var g = global.GMTSound.context(); if (g) ctx = g; } catch (_) {} }
-    if (ctx && ctx.state === 'closed') ctx = null;
-    if (!ctx) { var C = global.AudioContext || global.webkitAudioContext; if (!C) return null; try { ctx = new C(); } catch (_) { return null; } }
-    if (ctx.state === 'suspended') try { hush(ctx.resume()); } catch (_) {}
-    return ctx; }
+    var m = null; try { m = global.GMTSound && global.GMTSound.context ? global.GMTSound.context() : null; } catch (_) {}
+    if (m && m.state !== 'closed') ctx = m;
+    if (!ctx || ctx.state === 'closed') { var C = global.AudioContext || global.webkitAudioContext; if (!C) return null; try { ctx = new C(); } catch (_) { return null; } }
+    if (ctx.state === 'suspended') try { var p = ctx.resume(); if (p && p.catch) p.catch(function () {}); } catch (_) {}
+    return ctx;
+  }
   function load() {
     if (cat) return Promise.resolve(cat);
     return catP || (catP = fetch(BASE + 'catalog.json').then(function (r) { return r.json(); }).then(function (j) { cat = j; return j; }).catch(function () { catP = null; return { items: [], packs: {} }; }));
@@ -41,7 +41,7 @@
     var key = resolve(id); if (bufs[key]) return Promise.resolve(bufs[key]); if (loading[key]) return loading[key];
     var a = ac(); if (!a) return Promise.reject(new Error('no-audio'));
     return loading[key] = bytes(fileOf(id))
-      .then(function (ab) { return new Promise(function (res, rej) { hush(a.decodeAudioData(ab, res, rej)); }); })
+      .then(function (ab) { return new Promise(function (res, rej) { a.decodeAudioData(ab, res, rej); }); })
       .then(function (b) { bufs[key] = b; delete loading[key]; return b; }, function (e) { delete loading[key]; throw e; });
   }
   function play(id, o) {

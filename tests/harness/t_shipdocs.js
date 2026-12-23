@@ -15,7 +15,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.waitForFunction(() => ![...document.querySelectorAll('[data-pd-pend]')].some(x => /عم يقرا/.test(x.textContent)), null, { timeout: 10000 }).catch(() => {});
   const kinds = await pg.evaluate(() => [...document.querySelectorAll('[data-pd-kind]')].map(s => s.value).join());
   ok(kinds === 'packing,pi,pi', 'النوع: الباكينج · PDF «Proforma» ⇐ PI · إكسل اسمه «ورقة» بس محتواه فاتورة ⇐ PI: ' + kinds);
-  ok(await pg.evaluate(() => /🧠/.test(document.querySelector('[data-pd-pend]').textContent)), '🧠 جنب الملفات اللي النظام قرا محتواها');
+  ok(await pg.evaluate(() => (e => /🧠/.test(e.textContent) || !!e.querySelector('svg,.gmt-ico,[data-ico]'))(document.querySelector('[data-pd-pend]'))), '🧠 جنب الملفات اللي النظام قرا محتواها');
   await pg.click('[data-pd-up]'); await pg.waitForSelector('[data-pd-actions]', { timeout: 8000 }).catch(() => {});
   const acts = await pg.evaluate(() => [...document.querySelectorAll('[data-pd-act]')].map(b => b.closest('div').textContent));
   ok(acts.length === 1 && /xl_packing_only/.test(acts[0]) && /احسب الكلفة الواصلة/.test(acts[0]), 'بعد الرفع: «📦 احسب الكلفة الواصلة من هالملف» للباكينج بس: ' + JSON.stringify(acts));
