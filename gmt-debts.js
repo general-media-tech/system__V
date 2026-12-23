@@ -532,7 +532,7 @@
   function jamLib() {
     if (global.GMTJamiya) return Promise.resolve(global.GMTJamiya);
     return _jmP || (_jmP = new Promise(function (res, rej) {
-      var sc = doc.createElement('script'); sc.src = 'gmt-jamiya.js?v=20261215b533'; sc.onload = function () { global.GMTJamiya ? res(global.GMTJamiya) : rej(new Error('ملفّ ناقص')); };
+      var sc = doc.createElement('script'); sc.src = 'gmt-jamiya.js?v=20261215b538'; sc.onload = function () { global.GMTJamiya ? res(global.GMTJamiya) : rej(new Error('ملفّ ناقص')); };
       sc.onerror = function () { _jmP = null; sc.remove(); rej(new Error('ملفّ الجمعية ما وصل — تأكّد من النت')); }; doc.head.appendChild(sc);
     }));
   }
