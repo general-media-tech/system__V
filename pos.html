@@ -1822,7 +1822,7 @@ window.GMT_FEATURES = [
       <div class="search-row">
         <div class="search-wrap">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          <input type="text" id="searchInput" placeholder="ابحث بالاسم أو الباركود..." autocomplete="off" oninput="renderProds()" onkeydown="posSearchEnter(event)">
+          <input type="text" id="searchInput" placeholder="ابحث بالاسم أو الباركود..." autocomplete="off" oninput="posSearchTyping()" onfocus="posWarmSearch()" onkeydown="posSearchEnter(event)">
         </div>
         <!-- (TASK-A0579 · المالك seq 977 «العدسة … تتعرّف على المنتج وتكون موجودة في كلّ مكان») -->
         <button class="btn-scan" data-hint="🔍 العدسة: صوّر المنتج أو علبته ⇐ بيتعرّف عليه بالصورة (للموجود بالفروع بس)." data-pos-camera onclick="posOpenLens()" title="عدسة GMT — صوّر المنتج" aria-label="عدسة GMT — صوّر المنتج" style="font-size:20px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
@@ -5416,7 +5416,8 @@ function posTime(x) { if (!x) return ''; const t = new Date(x); return isNaN(t) 
 let historyQ = '';
 const _histMoreBtn = () => '<button type="button" onclick="loadInvoiceHistory(true)" style="display:block;width:100%;margin:10px 0;padding:11px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;font-family:inherit;font-weight:800;font-size:13px;cursor:pointer;">تحميل فواتير أقدم</button>';
 function _histNorm(x) { return String(x || '').toLowerCase().replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim(); }
-function setInvHistSearch(v) { historyQ = _histNorm(v); renderInvoiceHistory(); }
+let _histT = null;
+function setInvHistSearch(v) { historyQ = _histNorm(v); clearTimeout(_histT); if (allHistoryInvoices.length < 60) renderInvoiceHistory(); else _histT = setTimeout(renderInvoiceHistory, 140); }
 async function _histLeft(page) {
   if (!window.GMTSettlements || !GMTSettlements.statementCore) return;
   const r = await sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/branch_transfers?branch_key=eq.' + encodeURIComponent(branch.key) + '&select=*&order=created_at.asc', { headers: sbHeaders() }, 8000);
@@ -5453,7 +5454,7 @@ function renderInvoiceHistory() {
       <div style="font-size:11px;opacity:0.9;">اضغط "تنفيذ" على الفاتورة بعد طباعتها وتسليمها للعميل.</div>
     </div>`;
   }
-  listEl.innerHTML = customerFilterBanner + pendingBanner + list.map(inv => {
+  const cardOf = inv => {
     const isRefund      = (inv.sale_type || '').includes('مرتجع') || Number(inv.total) < 0;
     const total         = Number(inv.total || 0);
     const dateStr       = posTime(inv.created_at);
@@ -5511,8 +5512,22 @@ function renderInvoiceHistory() {
           <span style="background:#dcfce7;color:#15803d;font-size:10px;font-weight:800;padding:3px 8px;border-radius:5px;">✓ نُفّذت${inv.admin_exec_by ? ' · ' + escH(inv.admin_exec_by) : ''}</span>
         </div>` : '')}
     </div>`;
-  }).join('');
-  if (_histHasMore) listEl.insertAdjacentHTML('beforeend', _histMoreBtn());
+  };
+  /* (POS-F30g) كانت ٤٠٠ فاتورة بتنرسم سوا، ومع كلّ حرف بالبحث ⇐ وقفة على الموبايل الضعيف. هلّق ٣٠، والباقي بيلحق مع النزول */
+  const STEP = 30, tok = (renderInvoiceHistory._tok = (renderInvoiceHistory._tok || 0) + 1); let at = Math.min(STEP, list.length);
+  listEl.innerHTML = customerFilterBanner + pendingBanner + list.slice(0, at).map(cardOf).join('');
+  if (renderInvoiceHistory._io) { renderInvoiceHistory._io.disconnect(); renderInvoiceHistory._io = null; }
+  const tail = () => { if (_histHasMore) listEl.insertAdjacentHTML('beforeend', _histMoreBtn()); };
+  if (at >= list.length) { tail(); return; }
+  if (!('IntersectionObserver' in window)) { listEl.insertAdjacentHTML('beforeend', list.slice(at).map(cardOf).join('')); tail(); return; }
+  const end = document.createElement('div'); end.setAttribute('data-hist-end', ''); end.style.cssText = 'height:40px'; listEl.appendChild(end);
+  const io = renderInvoiceHistory._io = new IntersectionObserver(es => {
+    if (renderInvoiceHistory._tok !== tok) { io.disconnect(); return; }
+    if (!es.some(e => e.isIntersecting)) return;
+    end.insertAdjacentHTML('beforebegin', list.slice(at, at + STEP).map(cardOf).join('')); at += STEP;
+    io.unobserve(end); if (at >= list.length) { io.disconnect(); end.remove(); tail(); } else io.observe(end);   /* إعادة المراقبة ⇐ بيكمّل إذا لسّا ظاهر */
+  }, { rootMargin: '900px 0px' });
+  io.observe(end);
 }
 
 // تنفيذ فاتورة أنشأتها الإدارة: تسجيل التنفيذ + طباعة الفاتورة
@@ -8614,6 +8629,22 @@ function setStockFilter(el) {
 // ══════════════════════════════════════════════
 // RENDER PRODUCTS
 // ══════════════════════════════════════════════
+/* (POS-F30g · CRIT-F06 · seq 2495) البحث على موبايل ضعيف: أوّل حرف كان يوقّف الشاشة (تحضير كلمات كلّ المنتجات سوا) وكلّ حرف يعيد رسم القائمة.
+   ① كلمات المنتجات بتتحضّر على دفعات قصيرة والشاشة فاضية ② الرسم بيستنّى لتوقف الكتابة لحظة */
+const _srchDone = new WeakSet(); let _srchWarm = false, _srchT = null;
+function posWarmSearch() {
+  if (_srchWarm || !window.GMTSuggest || !GMTSuggest.hitsProduct || !Array.isArray(allProducts)) return; _srchWarm = true;
+  const L = allProducts.filter(p => p && !_srchDone.has(p)); let i = 0;
+  const idle = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 60);
+  (function go() {
+    const t = performance.now();
+    while (i < L.length && performance.now() - t < 7) { const p = L[i++]; try { GMTSuggest.hitsProduct('تحضير', p); } catch (_) {} _srchDone.add(p); }
+    if (i < L.length) idle(go); else _srchWarm = false;
+  })();
+}
+document.addEventListener('gmt:pos-ready', () => setTimeout(posWarmSearch, 1500));
+function posSearchTyping() { clearTimeout(_srchT); if (allProducts.length < 150) { renderProds(); return; } _srchT = setTimeout(renderProds, 120); }
+window.posSearchTyping = posSearchTyping; window.posWarmSearch = posWarmSearch;
 function renderProds() {
   const q = (document.getElementById('searchInput').value || '').toLowerCase();
   let list = allProducts.filter(p => {
