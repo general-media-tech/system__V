@@ -160,23 +160,71 @@
         } catch (e) {}
         return (_zxHints = h);
     }
-    async function decodeCanvasOnce(canvas, ZX) {
-        var bd = getBD();
+    /* ═══ (PUR-F60 · صور المالك لملصق هرمس) على الملصق مربّع QR مشفّر جنب الباركود: كان ينأخد هو (كلام مخربط) ويضيع الباركود.
+       ① رمز فيه محارف تحكّم = مو باركود، بأيّ مسح · ② وضع «رقم تتبّع» (opts.track): الباركود الخطّي أوّلاً، وما بينقبل إلّا شي بيشبه رقم شحنة. */
+    function junk(t) { return /[\u0000-\u001c\u001e\u001f\u007f-\u009f\ufffd]/.test(String(t || '')); }
+    /* هرمس ١٤ خانة: آخر خانة رقم تحقّق (أوزان ٣·١) ⇒ قراءة غلط بخانة بتنكشف */
+    function hermesOk(d) { d = String(d || ''); if (!/^\d{14}$/.test(d)) return false; for (var i = 0, n = 0; i < 13; i++) n += Number(d[i]) * (i % 2 ? 1 : 3); return (10 - n % 10) % 10 === Number(d[13]); }
+    function trackLike(t) {
+        t = String(t || '').trim(); if (!t || junk(t) || /[^\x20-\x7e]/.test(t)) return false;
+        var d = (t.match(/\d{11,}/g) || []).sort(function (a, b) { return b.length - a.length; })[0] || '';
+        if (d.length === 14 && t.length === 14) return hermesOk(d) || !/^5/.test(d);
+        return !!d || /^1Z[0-9A-Z]{16}$/i.test(t);
+    }
+    /* نصّ الملصق ⇐ رقم الشحنة: رقم من شحناتنا المفتوحة أوّلاً، وإلّا رقم هرمس صحيح التحقّق. رقم الطلب ورقم المحلّ والتاريخ ما بينقبلوا */
+    function trackFromText(text, known) {
+        var kn = {}, runs = [], hit = '';
+        (known || []).forEach(function (k) { k = String(k).replace(/\D/g, ''); if (k.length >= 11) kn[k] = 1; });
+        String(text || '').split(/\n| · /).forEach(function (l) {
+            var c = l.replace(/[Oo](?=\d)|(\d)[Oo]/g, function (m, a) { return (a || '') + '0'; }).replace(/(\d)[ .](?=\d)/g, '$1');
+            (c.match(/\d{11,}/g) || []).concat(l.match(/\d{11,}/g) || []).forEach(function (x) { runs.push(x); });
+        });
+        Object.keys(kn).some(function (k) { return runs.some(function (x) { return x.indexOf(k) >= 0; }) && (hit = k); });
+        if (hit) return hit;
+        return runs.filter(function (x) { return /^5/.test(x) && hermesOk(x); })[0] || '';
+    }
+    async function readTrack(src, opts) {
+        opts = opts || {}; var w; try { w = await getLabelOCR(); } catch (e) { return null; }
+        var base = fitCanvas(src, opts.live ? 1500 : 2000), kn = knownList(opts);
+        var P = [function () { return base; }, function () { return enhanceCanvas(base, 'sharp'); }];
+        var turn = function (deg) { return function () { return rotateCanvas(enhanceCanvas(base, 'sharp'), deg); }; };
+        if (!opts.live) P.push(turn(-90), turn(90), turn(180), turn(-10), turn(10));
+        else P = [P[(opts.n || 0) % 2]];
+        for (var i = 0; i < P.length; i++) {
+            if (opts.onProgress) { try { opts.onProgress('أقرأ رقم الشحنة المكتوب… ' + (i + 1) + '/' + P.length); } catch (e) {} }
+            await tick();
+            try { var r = await w.recognize(P[i]()), c = trackFromText(r && r.data && r.data.text, kn); if (c) return { code: c, via: 'track-text' }; } catch (e) {}
+        }
+        return null;
+    }
+    var _zx1 = null;
+    function zxHints1(ZX) {
+        if (_zx1) return _zx1; var h = new Map(), F = ZX.BarcodeFormat;
+        h.set(ZX.DecodeHintType.POSSIBLE_FORMATS, [F.CODE_128, F.ITF, F.CODE_39, F.EAN_13, F.EAN_8, F.UPC_A].filter(function (x) { return x != null; })); h.set(ZX.DecodeHintType.TRY_HARDER, true);
+        return (_zx1 = h);
+    }
+    function zxTry(canvas, ZX, hints, good) {
+        var mf = new ZX.MultiFormatReader(); try { mf.setHints(hints); } catch (e) {}
+        for (var i = 0; i < 2; i++) {
+            try {
+                var src = new ZX.HTMLCanvasElementLuminanceSource(canvas), bin = i ? new ZX.GlobalHistogramBinarizer(src) : new ZX.HybridBinarizer(src);
+                var res = mf.decodeWithState ? mf.decodeWithState(new ZX.BinaryBitmap(bin)) : mf.decode(new ZX.BinaryBitmap(bin), hints), tx = String(res && (res.getText ? res.getText() : res.text) || '').trim();
+                if (good(tx)) return tx;
+            } catch (e) {}
+        }
+        return '';
+    }
+    async function decodeCanvasOnce(canvas, ZX, opts) {
+        var bd = getBD(), track = !!(opts && opts.track), good = function (t) { return t.length >= 4 && !junk(t) && (!track || trackLike(t)); };
         if (bd) {
-            try { var r = await bd.detect(canvas); if (r && r.length) { var t = String(r[0].rawValue || '').trim(); if (t.length >= 4) return t; } } catch (e) {}
+            try { var r = await bd.detect(canvas); for (var b = 0; b < (r || []).length; b++) { var t = String(r[b].rawValue || '').trim(); if (good(t)) return t; } } catch (e) {}
         }
         if (ZX) {
-            var hints = zxHints(ZX), mf = new ZX.MultiFormatReader(); try { mf.setHints(hints); } catch (e) {}
-            var kinds = ['Hybrid', 'Global'];
-            for (var i = 0; i < kinds.length; i++) {
-                try {
-                    var src = new ZX.HTMLCanvasElementLuminanceSource(canvas);
-                    var bin = kinds[i] === 'Hybrid' ? new ZX.HybridBinarizer(src) : new ZX.GlobalHistogramBinarizer(src);
-                    var res = mf.decodeWithState ? mf.decodeWithState(new ZX.BinaryBitmap(bin)) : mf.decode(new ZX.BinaryBitmap(bin), hints);
-                    var tx = String(res && (res.getText ? res.getText() : res.text) || '').trim();
-                    if (tx.length >= 4) return tx;
-                } catch (e) {}
-            }
+            if (track) { var one = zxTry(canvas, ZX, zxHints1(ZX), good); if (one) return one; }
+            var any = zxTry(canvas, ZX, zxHints(ZX), function (t) { return t.length >= 4; });
+            if (any && good(any)) return any;
+            if (any && !track) return zxTry(canvas, ZX, zxHints1(ZX), good);   /* لقينا مربّع مشفّر ⇒ منرجع للباركود الخطّي */
+            return '';
         }
         return '';
     }
@@ -312,12 +360,12 @@
     }
     /* (seq 2270) من رموز القارئ الأصلي: الأقرب لوسط الصورة (لصقة فيها باركودين · علبة عليها EAN وS/N) */
     var WEAK = /^(itf|codabar|upc_e|code_39)$/;
-    function pickCenter(list, w, h) {
+    function pickCenter(list, w, h, track) {
         var best = null, bd = 1e12;
         (list || []).forEach(function (r) {
-            var t = String(r && r.rawValue || '').trim(); if (t.length < 3) return;
+            var t = String(r && r.rawValue || '').trim(); if (t.length < 3 || junk(t) || (track && !trackLike(t))) return;
             var b = r.boundingBox || { x: w / 2, y: h / 2, width: 0, height: 0 }, dx = b.x + b.width / 2 - w / 2, dy = b.y + b.height / 2 - h / 2, d = dx * dx + dy * dy;
-            if (d < bd) { bd = d; best = { code: t, weak: WEAK.test(String(r.format || '')) }; }
+            if (d < bd) { bd = d; best = { code: t, weak: WEAK.test(String(r.format || '')) && !(track && hermesOk(t)) }; }
         });
         return best;
     }
@@ -331,13 +379,14 @@
         g.translate(c.width / 2, c.height / 2); if (r) g.rotate(r);
         g.drawImage(src, (W - w) / 2, (H - h) / 2, w, h, -cw / 2, -ch / 2, cw, ch); return c;
     }
-    function liveStep(src, W, H, n, ZX) {
+    function liveStep(src, W, H, n, ZX, track) {
         var st = LIVE[n % LIVE.length], c = liveCrop(src, W, H, st[0], st[1]);
         var t = scanLines(c, { ms: 160, max: 1000, angles: [0] });
         if (t || !ZX) return t;
+        if (track) { t = zxTry(c, ZX, zxHints1(ZX), trackLike); if (t) return t; }
         try {   /* بلا قارئ أصلي (آيفون/سفاري): EAN وQR بكلّ الاتجاهات كمان */
             var mf = new ZX.MultiFormatReader(), bm = new ZX.BinaryBitmap(new ZX.HybridBinarizer(new ZX.HTMLCanvasElementLuminanceSource(c)));
-            var res = mf.decode(bm); return String(res && (res.getText ? res.getText() : res.text) || '').trim();
+            var res = mf.decode(bm), tx = String(res && (res.getText ? res.getText() : res.text) || '').trim(); return !junk(tx) ? tx : zxTry(c, ZX, zxHints1(ZX), function (x) { return x.length >= 4 && !junk(x); });
         } catch (e) { return ''; }
     }
     /* ══ (seq 2300 «فتح الكاميرا بطيء وبطيئة بالحركة») القياس: القراءة الحيّة (ZXing على الإطار الكامل + خطّ المسح) كانت على خيط الواجهة
@@ -357,14 +406,14 @@
         return _lw;
     }
     /* ⇒ نصّ (فاضي = ما في) · null = العامل مو متاح (استعمل الواجهة) */
-    function liveStepAsync(vid, n, zx) {
+    function liveStepAsync(vid, n, zx, track) {
         var w = liveWorker(); if (!w) return Promise.resolve(null);
         return createImageBitmap(vid).then(function (bmp) {
             return new Promise(function (ok) {
                 var id = ++_lwId, to = setTimeout(function () { if (_lwCb[id]) lwFail(); }, 12000);
                 _lwCb[id] = function (t) { clearTimeout(to); ok(t); };
                 if (!_lw) { clearTimeout(to); delete _lwCb[id]; bmp.close(); return ok(null); }
-                _lw.postMessage({ id: id, bmp: bmp, n: n, zx: !!zx }, [bmp]);
+                _lw.postMessage({ id: id, bmp: bmp, n: n, zx: !!zx, track: !!track }, [bmp]);
             });
         }, function () { return ''; });
     }
@@ -373,7 +422,7 @@
             var d = e.data || {}, b = d.bmp, t = '';
             try {
                 if (d.zx && !global.ZXing) global.importScripts('lib/zxing.min.js?v=20261003');
-                t = liveStep(b, b.width, b.height, d.n, d.zx ? global.ZXing : null);
+                t = liveStep(b, b.width, b.height, d.n, d.zx ? global.ZXing : null, d.track);
                 global.postMessage({ id: d.id, t: t });
             } catch (x) { global.postMessage({ id: d.id, bad: String((x && x.message) || x) }); }
             try { b.close(); } catch (_) {}
@@ -391,10 +440,15 @@
             if (opts.onProgress) { try { opts.onProgress('أحلّل الصورة… ' + Math.round(i * 100 / steps.length) + '٪'); } catch (e) {} }
             await tick();
             var c; try { c = steps[i].fn(); } catch (e) { continue; }
-            var code = await decodeCanvasOnce(c, ZX);
+            var code = await decodeCanvasOnce(c, ZX, opts);
             if (code) return { code: code, via: steps[i].label };
-            if (i === 0) { await tick(); var sl0 = ''; try { sl0 = scanLines(src, { ms: 3000 }); } catch (e) {} if (sl0) return { code: sl0, via: 'scanline' }; }
+            if (opts.track) {   /* الصورة بالعرض: نفس الصورة مدوّرة ٩٠° فوراً */
+                if (i === 0) { await tick(); code = await decodeCanvasOnce(rotateCanvas(fitCanvas(src, 2200), 90), ZX, opts); if (code) return { code: code, via: 'full-r90' }; }
+                continue;
+            }
+            if (i === 0 && !opts.track) { await tick(); var sl0 = ''; try { sl0 = scanLines(src, { ms: 3000 }); } catch (e) {} if (sl0) return { code: sl0, via: 'scanline' }; }
         }
+        if (opts.track) return null;
         try { var rg = locateBars(src, false); if (rg) { var sl1 = scanLines(cropScale(src, rg.x, rg.y, rg.w, rg.h, 1, 0), { ms: 3000 }); if (sl1) return { code: sl1, via: 'scanline-loc' }; } } catch (e) {}
         try { var sl = scanLines(src, { ms: 4000, max: 1800 }); if (sl) return { code: sl, via: 'scanline' }; } catch (e) {}
         return null;
@@ -559,6 +613,9 @@
     /* واجهة موحّدة لصورة كاملة: باركود ثمّ أرقام */
     async function still(source, opts) {
         var c = (source && source.getContext) ? source : await toCanvas(source);
+        if (opts && opts.track) {   /* رقم تتبّع: باركود (سريع) ⇐ الرقم المكتوب ⇐ باركود على مهل */
+            return (await decodeDeep(c, { track: true, timeout: 3500, onProgress: opts.onProgress })) || (await readTrack(c, opts)) || (await decodeDeep(c, { track: true, timeout: 15000, onProgress: opts.onProgress }));
+        }
         var r = await decodeDeep(c, opts);
         if (r) return r;
         return readDigits(c, opts);
@@ -641,13 +698,14 @@
             code = curCode(code);
             try { if (global.GMTCamera) GMTCamera.set('found', how); } catch (e) {}
             if (opts.continuous) {
-                var t = Date.now(); if (how === 'camera' && code === last.code && t - last.at < 2500) return;
+                var t = Date.now(); if (how === 'camera' && code === last.code && t - last.at < (opts.track ? 20000 : 2500)) return;
                 last = { code: code, at: t };
                 if (meta && meta.labelText && typeof opts.onLabel === 'function') { try { opts.onLabel(meta.labelText, code, how); } catch (_) {} }
                 nRead++;
                 try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
                 try { if (global.GMTSound) GMTSound.play('scan'); } catch (e) {}
                 var r = onCode ? onCode(code, how, meta || null) : null;
+                if (r && r.close) { close(); return; }   /* (PUR-F62) الصفحة لقت المطلوب ⇒ الكاميرا بتسكّر لحالها، بلا مسحة تانية */
                 if (meta && meta.labelText && opts.showLabelText !== false) say('✓ ' + code + ' · الملصق: ' + meta.labelText.text + ' · ' + nRead + ' مسحة', '#86efac');
                 else say('✓ ' + (typeof r === 'string' && r ? r : code) + ' · ' + nRead + ' مسحة — امسح التالية أو ✕ للإغلاق', '#86efac');
                 return;
@@ -706,7 +764,7 @@
                 while (!done && my === gen) {
                     if (!busy && !liveLabelBusy && vid.readyState >= 2 && vid.videoWidth) {
                         try {
-                            var hit = pickCenter(await bd.detect(vid), vid.videoWidth, vid.videoHeight); fails = 0;
+                            var hit = pickCenter(await bd.detect(vid), vid.videoWidth, vid.videoHeight, opts.track); fails = 0;
                             if (done || my !== gen) return;
                             if (hit && (!hit.weak || hit.code === prev)) deliverLive(hit.code);
                             prev = hit ? hit.code : '';
@@ -732,6 +790,7 @@
                 if (known && (await listCams()).some(function (d) { return d.deviceId === known; })) direct = known;
                 if (done || my !== gen) return;
             }
+            lsSet('gmt_cam_at', String(Date.now()));   /* (PUR-F62) الكاميرا شغّالة ⇒ لا انترو ولا تحديث تلقائي بنصّ المسح */
             var s = await getStream(direct, lost);
             if (done || my !== gen) { try { GMTCamera.stop(s); } catch (e) {} return; }
             await show(s);
@@ -764,21 +823,36 @@
             /* (seq 2270 «كاميرا النظام ما عم تقرا باركود») ① القارئ الأصلي على الفيديو مباشرةً ② خطّ المسح على قصّة الوسط بكلّ الاتجاهات،
                خطوة كلّ مرّة — ومعه ZXing لمّا ما في قارئ أصلي (آيفون). (seq 2300) الخطوة صارت بالعامل الخلفيّ. */
             var nat = liveNative(my), n = 0;
+            /* وضع التتبّع: الرقم المكتوب بينقرا كمان من الصورة الحيّة (ملصق بلا باركود) — بعامل خلفيّ، كلّ ~ثانية */
+            if (opts.track) (function txLoop(k) {
+                setTimeout(async function () {
+                    if (done || my !== gen) return;
+                    try {
+                        if (!busy && vid.readyState >= 2 && vid.videoWidth && Date.now() - last.at > 1500) {
+                            var fc = mkCanvas(vid.videoWidth, vid.videoHeight); fc.getContext('2d').drawImage(vid, 0, 0, fc.width, fc.height);
+                            var tr = await readTrack(fc, { known: opts.known, live: true, n: k });
+                            if (tr && !done && my === gen && !busy) deliver(tr.code, 'camera');
+                        }
+                    } catch (e) {}
+                    txLoop(k + 1);
+                }, 900);
+            })(0);
             (function slLoop() {
                 if (done || my !== gen) return;
                 setTimeout(async function () {
                     if (done || my !== gen) return;
                     try {
                         if (!busy && !liveLabelBusy && vid.readyState >= 2 && vid.videoWidth) {
-                            var zx = !nat.ok, c2 = await liveStepAsync(vid, n, zx);
-                            if (c2 === null && !done && my === gen && !busy) { var Z = zx ? await loadZXing().catch(function () { return null; }) : null; if (!done && my === gen) c2 = liveStep(vid, vid.videoWidth, vid.videoHeight, n, Z); }
+                            var zx = !nat.ok || !!opts.track, c2 = await liveStepAsync(vid, n, zx, opts.track);
+                            if (c2 === null && !done && my === gen && !busy) { var Z = zx ? await loadZXing().catch(function () { return null; }) : null; if (!done && my === gen) c2 = liveStep(vid, vid.videoWidth, vid.videoHeight, n, Z, opts.track); }
                             n++;
+                            if (c2 && opts.track && !trackLike(c2)) c2 = '';
                             if (c2 && !done && my === gen && !busy) deliverLive(c2);
                             if (done || my !== gen) return;
                         }
                     } catch (e) {}
                     slLoop();
-                }, nat.ok ? 700 : (_lwBad ? 350 : 60));
+                }, nat.ok ? (opts.track && !_lwBad ? 200 : 700) : (_lwBad ? 350 : 60));
             })();
         }
         function cycle() {
@@ -791,7 +865,7 @@
         }
         /* صورة كاملة الدقّة: ImageCapture.takePhoto إن وُجد وإلّا إطار الفيديو بدقّته الأصليّة */
         async function grabStill() {
-            if (track && global.ImageCapture) {
+            if (track && global.ImageCapture && !opts.track) {   /* رقم التتبّع: إطار الفيديو بيكفي — صورة ١٢ ميغا كانت بتخنق ذاكرة الموبايل */
                 /* takePhoto بيعلق ببعض الموبايلات بلا ردّ ولا خطأ ⇒ مهلة، وبعدها إطار الفيديو */
                 try {
                     var blob = await Promise.race([new global.ImageCapture(track).takePhoto(), new Promise(function (ok) { setTimeout(function () { ok(null); }, 4000); })]);
@@ -810,14 +884,14 @@
             var r = null, labelText = null;
             try {
                 var progress = function (t) { if (!done) say('⏳ ' + t, '#fde68a'); };
-                var both = await Promise.all([still(canvas, { known: opts.known, onProgress: progress }), (typeof opts.onLabel !== 'function' ? Promise.resolve(null) : readLabelText(canvas, { onProgress: progress, timeout: opts.labelTimeout || 12000 }).catch(function () { return null; }))]);
+                var both = await Promise.all([still(canvas, { known: opts.known, onProgress: progress, track: opts.track }), (typeof opts.onLabel !== 'function' ? Promise.resolve(null) : readLabelText(canvas, { onProgress: progress, timeout: opts.labelTimeout || 12000 }).catch(function () { return null; }))]);
                 r = both[0]; labelText = both[1];
             } catch (e) { r = null; }
             busy = false;
             if (done) return;
             img.style.display = 'none';
             if (r && r.code) { deliver(r.code, label === 'من الصور' ? 'photo' : 'camera-photo', { labelText: labelText }); return; }
-            say('لم أجد باركوداً ولا رقماً يطابق منتجاً — قرّب أو صوّر أوضح وبإضاءة جيّدة ثمّ أعد المحاولة', '#fca5a5');
+            say(opts.track ? 'ما قريت رقم الشحنة — قرّب على الباركود أو على سطر «Sendungs-ID» وصوّر مرّة تانية' : 'لم أجد باركوداً ولا رقماً يطابق منتجاً — قرّب أو صوّر أوضح وبإضاءة جيّدة ثمّ أعد المحاولة', '#fca5a5');
         }
         ui.querySelector('[data-cyc]').addEventListener('click', cycle);
         var shooting = false, shotBtn = ui.querySelector('[data-shot]');   /* (بلاغ «زرّ بلا أثر: صوّر الباركود») الردّ فوري قبل ما تخلص الكاميرا */
@@ -828,7 +902,7 @@
             grabStill().then(function (c) { if (done) return; return analyze(c, 'تصوير'); }).catch(function (e) { if (!done) say((e && e.message) || 'تعذّر التصوير', '#fca5a5'); }).then(back, back);
         });
         var fileIn = ui.querySelector('[data-file]');
-        ui.querySelector('[data-pick]').addEventListener('click', function () { if (!busy) { fileIn.value = ''; fileIn.click(); } });
+        ui.querySelector('[data-pick]').addEventListener('click', function () { if (!busy) { lsSet('gmt_cam_at', String(Date.now())); fileIn.value = ''; fileIn.click(); } });
         fileIn.addEventListener('change', function () {
             var f = fileIn.files && fileIn.files[0]; if (!f) return;
             toCanvas(f).then(function (c) { return analyze(c, 'من الصور'); }).catch(function () { say('تعذّرت قراءة الصورة', '#fca5a5'); });
@@ -1125,5 +1199,5 @@
         inp.click();
     }
 
-    global.GMTScan = { still: still, decodeDeep: decodeDeep, scanLines: scanLines, liveStep: liveStep, pickCenter: pickCenter, readDigits: readDigits, readLabelText: readLabelText, matchDigits: matchDigits, camera: camera, listen: listen, attach: attach, photo: photo, decodeFile: decodeFile, serialPhoto: serialPhoto, serialFromSource: serialFromSource, serialChoose: serialChoose, serialCandidates: serialCandidates };
+    global.GMTScan = { trackLike: trackLike, trackFromText: trackFromText, hermesOk: hermesOk, junk: junk, still: still, decodeDeep: decodeDeep, scanLines: scanLines, liveStep: liveStep, pickCenter: pickCenter, readDigits: readDigits, readLabelText: readLabelText, matchDigits: matchDigits, camera: camera, listen: listen, attach: attach, photo: photo, decodeFile: decodeFile, serialPhoto: serialPhoto, serialFromSource: serialFromSource, serialChoose: serialChoose, serialCandidates: serialCandidates };
 }(typeof window !== 'undefined' ? window : this));

@@ -19,7 +19,7 @@ const ID = 'b4f4770e-3c77-42dc-952f-f6cefe5e0129', ROOT = path.join(__dirname, '
   ok(st.open === ID, '② الرابط فتح الباقة نفسها: ' + st.open);
   await pg.waitForTimeout(3500);   // p/index.json بيتحمّل بعد ٣ث
   const url = await pg.evaluate(() => new Promise(res => { navigator.share = d => { res(d.url); return Promise.resolve(); }; window.sharePackage(); setTimeout(() => res('none'), 1500); }));
-  ok(/\/p\/k_b4f4770e-3c77-42dc-952f-f6cefe5e0129\.html$/.test(url), '③ «شارك» ⇐ رابط صفحة الباقة بصورتها: ' + url);
+  ok(/\/p\/k_b4f4770e-3c77-42dc-952f-f6cefe5e0129\.html(\?s=1)?$/.test(url), '③ «شارك» ⇐ رابط صفحة الباقة بصورتها: ' + url);
   const core = await pg.evaluate(id => new Promise(res => { setTimeout(() => { try { res(GMTUtil.sharePageUrl('store.html#package=' + id)); } catch (e) { res('err ' + e.message); } }, 4500); }), ID);
   ok(/\/p\/k_b4f4770e/.test(core), '④ gmt-core: #package= ⇐ صفحة الباقة: ' + core);
   ok(!errs.filter(real).length, 'بلا أخطاء صفحة: ' + errs.filter(real).slice(0, 2).join(' | '));

@@ -28,17 +28,17 @@ const meta = (h, k) => (new RegExp('<meta (?:property|name)="' + k + '" content=
   /* ٢) المتجر: زرّ «مشاركة» ⇐ p/… */
   await H.seed();
   const sid = idx[0];
-  let { browser, pg, errs } = await H.open('p/' + sid.replace(/[^A-Za-z0-9_-]/g, '_') + '.html', { init: H.STAFF_INIT, w: 390, h: 800, wait: 2500 });
+  let { browser, pg, errs } = await H.open('p/' + sid.replace(/[^A-Za-z0-9_-]/g, '_') + '.html?s=1', { init: H.STAFF_INIT, w: 390, h: 800, wait: 2500 });
   ok(/store\.html$/.test(new URL(pg.url()).pathname) && decodeURIComponent(new URL(pg.url()).hash) === '#product=' + sid, 'فتح p/… ⇐ بيحوّل فوراً للمتجر على المنتج: ' + pg.url().replace(/^.*\//, ''));
   await pg.waitForTimeout(3500);
   const u = await pg.evaluate(s => [gmtProductShareUrl(s), gmtProductShareUrl('مو_موجود_99')], sid);
-  ok(/\/p\/[A-Za-z0-9_-]+\.html$/.test(u[0]) && /store\.html#product=/.test(u[1]), 'المتجر: منتج إله صفحة ⇐ p/… · منتج جديد بلا صفحة ⇐ الرابط القديم: ' + JSON.stringify(u.map(x => x.replace(/^.*\//, ''))));
+  ok(/\/p\/[A-Za-z0-9_-]+\.html\?s=1$/.test(u[0]) && /store\.html#product=/.test(u[1]), 'المتجر: منتج إله صفحة ⇐ p/… · منتج جديد بلا صفحة ⇐ الرابط القديم: ' + JSON.stringify(u.map(x => x.replace(/^.*\//, ''))));
   await browser.close();
 
   /* ٣) نقطة البيع/الجرد: «مشاركة رابط المتجر» */
   ({ browser, pg, errs } = await H.open('inventory.html', { init: H.ADMIN_INIT, w: 390, h: 800, wait: 5000 }));
   const got = await pg.evaluate(async s => { window.__u = []; navigator.share = async o => { window.__u.push(o.url); }; await GMTUtil.shareStore('store.html#product=' + encodeURIComponent(s), 'x'); await GMTUtil.shareStore('store.html#product=new_1', 'y'); return window.__u; }, sid);
-  ok(/\/p\/[A-Za-z0-9_-]+\.html$/.test(got[0] || '') && /store\.html#product=new_1$/.test(got[1] || ''), 'الجرد/نقطة البيع: المشاركة للزبون ⇐ p/… (والجديد بالرابط القديم): ' + JSON.stringify(got.map(x => String(x).replace(/^.*\//, ''))));
+  ok(/\/p\/[A-Za-z0-9_-]+\.html\?s=1$/.test(got[0] || '') && /store\.html#product=new_1$/.test(got[1] || ''), 'الجرد/نقطة البيع: المشاركة للزبون ⇐ p/… (والجديد بالرابط القديم): ' + JSON.stringify(got.map(x => String(x).replace(/^.*\//, ''))));
   ok(await pg.evaluate(() => /\?direct=1#product=s9$/.test(GMTUtil.storeLink('store.html#product=s9'))), '«عرض بالمتجر» للموظّف ما تغيّر (direct=1)');
   await browser.close();
   console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

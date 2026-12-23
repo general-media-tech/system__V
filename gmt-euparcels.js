@@ -789,7 +789,7 @@
       GMTUI.cover(v, 'z-index:9600;background:#f1f5f9;overflow:auto;box-sizing:border-box');
       v.dir = 'rtl';
       v.innerHTML = '<div style="max-width:620px;margin:0 auto;padding:12px;box-sizing:border-box"><div class="u-head" style="align-items:center"><span class="u-head__name">📷 امسح واستلم</span><button type="button" data-sc-x class="u-btn u-btn--second u-btn--sm" style="margin-inline-start:auto">✕ إغلاق</button></div>' +
-        '<div style="font-size:12.5px;font-weight:700;color:#475569;margin-bottom:8px">امسح رقم التتبّع عن كلّ إشعار ورا بعض، وبالآخر أكّد مرّة وحدة.</div>' +
+        '<div style="font-size:12.5px;font-weight:700;color:#475569;margin-bottom:8px">قرّب الكاميرا على الباركود أو الرقم — بيقرا لحاله، وبعدها أكّد فوراً.</div>' +
         '<button type="button" data-sc-cam class="u-btn u-btn--primary" style="width:100%;margin-bottom:8px">📷 افتح الكاميرا</button>' +
         '<div style="display:flex;gap:6px;margin-bottom:10px"><input data-sc-in dir="ltr" autocomplete="off" placeholder="أو اكتب الرقم / القارئ اللاسلكي" class="u-field" style="flex:1;min-width:0"><button type="button" data-sc-add class="u-btn u-btn--second">أضف</button></div>' +
         '<div data-sc-list></div><div data-sc-left></div></div>';
@@ -858,7 +858,13 @@
         var dl = t.closest('[data-sc-del]'); if (dl) { if (!busy) { S.splice(Number(dl.getAttribute('data-sc-del')), 1); paintScan(); } return; }
         if (t.closest('[data-sc-cam]')) {
           if (!(g.GMTScan && GMTScan.camera)) { toast('الماسح لسّا عم يتحمّل — جرّب بعد ثانية', 'err'); return; }
-          GMTScan.camera(function (c) { return take(c); }, { continuous: true, title: '📷 امسح رقم التتبّع عن الإشعار', showLabelText: false, known: function () { return LIST.filter(isOpen).map(function (s) { return String(s.tracking || '').replace(/\s+/g, ''); }).filter(Boolean); } });
+          GMTScan.camera(function (c) {
+            var n0 = S.length, m = take(c), x = S[0];
+            if (S.length > n0 && x.ids.length === 1) {   /* مسحة وحدة ⇒ الكاميرا بتسكّر وزرّ التأكيد قدّامك */
+              var cb = v.querySelector('[data-sc-cam]'); if (cb) { cb.textContent = '📷 امسح قطعة تانية'; cb.className = 'u-btn u-btn--second'; } v.scrollTop = 0; toast('✓ ' + m, 'ok'); return { close: true };
+            }
+            return m;
+          }, { continuous: true, track: true, title: '📷 امسح الباركود أو الرقم المكتوب (Sendungs-ID)', showLabelText: false, known: function () { return LIST.filter(isOpen).map(function (s) { return String(s.tracking || '').replace(/\s+/g, ''); }).filter(Boolean); } });
           return;
         }
         var o1 = t.closest('[data-sc-one]'); if (o1 || t.closest('[data-sc-ok]')) {
@@ -875,6 +881,7 @@
         }
       });
       paintScan();
+      if (g.GMTScan && GMTScan.camera && !(g.matchMedia && matchMedia('(pointer:fine)').matches)) v.querySelector('[data-sc-cam]').click();   /* عالموبايل: الكاميرا بتفتح لحالها */
       if (g.matchMedia && matchMedia('(pointer:fine)').matches) inp.focus();
     }
     w.addEventListener('click', async function (e) {
