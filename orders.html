@@ -97,7 +97,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <link rel="apple-touch-icon" href="gmt-icon-192.png"><!-- 🐞 جامع الأخطاء (2026-07-10) --><!-- 🎨 نوافذ بهويتنا + روابط مضبوطة + إصلاح المشاركة --><!-- 🔍 المفتّش: تقرير التجربة -->
   <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) html2canvas (198ك) كانت تُحمَّل في كل فتحة
        وهي لا تلزم إلّا عند مشاركة ورقةٍ كصورة ⇒ صارت عند الطلب. -->
-  <script src="gmt-lazylib.js?v=20261215b399" defer></script><!-- 🎓 الوضع التدريبي: افتح بـ ?training=1 -->
+  <script src="gmt-lazylib.js?v=20261215b405" defer></script><!-- 🎓 الوضع التدريبي: افتح بـ ?training=1 -->
   <!-- 🎨 الهوية البصرية الموحّدة (2026-07-12) — مصدر الحقيقة الوحيد للألوان والخط -->
   <link rel="stylesheet" href="gmt-theme.css?v=20261007z5">
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
@@ -160,7 +160,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-trackfix.js?v=20261214ord46"></script>
 <script src="gmt-mufti-bank.js?v=20261127b45"></script>
 <script src="gmt-mufti-live.js?v=20261207a64" defer></script><!-- (TASK-0223) قراءة المفتي الحيّة + الشريط والمستطيل — مشتركة مع موقع التتبّع -->
-<script src="gmt-mufti-review.js?v=20261220a1" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
+<script src="gmt-mufti-review.js?v=20261215b403" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
 <script src="gmt-print-open.js?v=20261215b337" defer></script><!-- (PRT-D01d) -->
 <script src="gmt-carrierstmt.js?v=20261215b395" defer></script>
 <script src="gmt-podocs.js?v=20261212a97b" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
@@ -174,7 +174,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-docscan.js?v=20261128a2" defer></script><!-- (19 ت1) الماسح الضوئي الداخلي لإشعارات الشحن -->
 <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custsync.js?v=20261213a114"></script><!-- (TASK-B0511) سجلّ الزبون الواحد: الناقص يُحفظ والمختلف يُسأل عنه -->
-<script src="gmt-invoice-tpl.js?v=20261213a114" defer></script>
+<script src="gmt-invoice-tpl.js?v=20261215b405" defer></script>
 <script src="gmt-suggest.js?v=20261215b391"></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
@@ -8901,7 +8901,7 @@ function pickProd(btn, jsonName) {
 window.prodSuggest = prodSuggest; window.hideProdSug = hideProdSug; window.pickProd = pickProd;
 /* (LNS-D01 · «العدسة بكلّ مكان» A977 · A1137 · B1290) العدسة بتتحمّل لمّا تنطلب بس (الصفحة ما بتتقل) */
 function gmtLensOpen(opts){ const go=()=>{ try{ GMTLens.open(opts); }catch(e){ (window.showToast||window.toast||alert)('تعذّر فتح العدسة: '+(e.message||e),'err'); } };
-  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b399'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
+  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b405'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
 window.gmtLensOpen=gmtLensOpen;
 async function orderRowLens(btn) {
     const row = btn.closest('.item-row'), inp = row && row.querySelector('[data-field="name"]'); if (!inp) return;
@@ -13072,14 +13072,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b399"></script>
+<script src="gmt-pwa.js?v=20261215b404"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b399"></script>
+<script src="gmt-whatsnew.js?v=20261215b404"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
