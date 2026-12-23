@@ -7,7 +7,7 @@
   'use strict';
 
   const head = (d, esc) => `<div class="c-head">
-    <div class="logo">General Media Tech<small>جنرال ميديا تك — ملحق تدريب</small></div>
+    <div class="logo">General Media Tech<small>جنرال ميديا تيك — ملحق تدريب</small></div>
     <div class="meta">رقم المستند: <b style="color:#C00012;">${esc(d.__no)}</b><br>تاريخ التحرير: ${esc(d.__date)}${d.__barcode ? `<img src="${d.__barcode}" alt="barcode">` : ''}</div>
   </div>`;
   const foot = (d, esc) => `<div class="c-foot">
@@ -43,7 +43,7 @@
       { id: 'client', label: 'نسخة الموظف', on: true },
     ],
     fields: [
-      { key: 'companyName', label: 'الاسم القانوني للشركة', def: 'شركة جنرال ميديا تك General Media Tech', req: true },
+      { key: 'companyName', label: 'الاسم القانوني للشركة', def: 'شركة جنرال ميديا تيك General Media Tech', req: true },
       { key: 'companyRep', label: 'ممثل الشركة الموقِّع', def: '' },
       { key: 'employeeName', label: 'اسم الموظف الثلاثي', req: true },
       { key: 'employeeId', label: 'الرقم الوطني', ltr: true },
