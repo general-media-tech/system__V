@@ -2157,6 +2157,7 @@ async function saveInstantPurchase(){
   }
   if(!insCart.length){toast('أضف منتجات أولاً','err');return;}
   if(!(await purConfirmZero(insCart))) return;   /* (TASK-A0549) بندٌ بسعر شراء 0 ⇒ تأكيد */
+  if(!(await purConfirmPriceOrder(insCart))) return;   /* (C2514) الحدّ الأدنى/الجملة > المبيع ⇒ تأكيد */
   /* (PUR-F08) «المصاريف الإضافية» كانت بتضيع إذا ما انضغط «توزيع» ⇒ التوزيع تلقائي عند الحفظ (من السعر الأصلي — ما بيتضاعف) */
   { const _ex=parseFloat((document.getElementById('ins-expenses')||{}).value)||0;
     if(_ex>0&&insCart.length){ insCart.forEach(c=>{ if(c.origUnitPrice==null) c.origUnitPrice=c.unitPrice; });
@@ -4783,7 +4784,8 @@ async function saveInvEdits(){
     /* (PUR-F09) لا فاتورة فاضية — على ما كُتب الآن (حذف كلّ السطور أو كلّ الكمّيات 0) */
     if(purNoItems(d_items_ref.map((it,i)=>({qty:(_v[i]&&_v[i].q!=null)?_v[i].q:it.qty}))))return;
     const _peek=d_items_ref.map((it,i)=>Object.assign({},it,{ qty:(_v[i]&&_v[i].q!=null)?_v[i].q:it.qty, unitPrice:(_v[i]&&_v[i].unit>0)?_v[i].unit:it.unitPrice }));
-    if(!(await purConfirmZero(_peek))) return;   /* (TASK-A0549) بندٌ بسعر شراء 0 ⇒ تأكيد — على ما كتبته الآن (seq B1030) */
+    if(!(await purConfirmZero(_peek))) return;
+    if(!(await purConfirmPriceOrder(d_items_ref.map((it,i)=>({name:it.name,product:it.product,qty:_peek[i].qty,unitPrice:_peek[i].unitPrice,minPrice:(_v[i]&&_v[i].min>0)?_v[i].min:it.minPrice,wholePrice:(_v[i]&&_v[i].whole>0)?_v[i].whole:it.wholePrice,salePrice:(_v[i]&&_v[i].sale>0)?_v[i].sale:it.salePrice}))))) return;   /* (C2514) */   /* (TASK-A0549) بندٌ بسعر شراء 0 ⇒ تأكيد — على ما كتبته الآن (seq B1030) */
   }
   // ── 1. اقرأ كل القيم من صفحة الفاتورة ──
   const getF=f=>{
@@ -5285,6 +5287,7 @@ async function saveShipment(){
   if(_saveLock){toast('⏳ انتظر 30 ثانية بين كل حفظ','err');return;}
   if(gmtBlockIfUploading())return;   /* (2026-07-24) لا حفظ قبل انتهاء رفع الصورة */
   if(!(await purConfirmZero(cart))) return;   /* (TASK-A0549) بندٌ بسعر شراء 0 ⇒ تأكيد */
+  if(!(await purConfirmPriceOrder(cart))) return;   /* (C2514) */
   btnLoad('جارٍ الحفظ...');
   const src=invType===BR_DE?BR_DE:BR_CN;
   try{
@@ -5971,6 +5974,24 @@ try{const _rv=new URLSearchParams(location.search).get('recv');if(_rv){const _t=
 /* ?open=<id> — فتح فاتورةٍ بمعرّفها (من أداة التسويات) لا برقمها الذي قد يتكرّر */
 try{const _o=new URLSearchParams(location.search).get('open');if(_o){const _t=setInterval(()=>{if(ships&&ships.length){clearInterval(_t);if(!purOpenById(_o)) toast('لم تُوجد الفاتورة #'+_o,'err'); else if(new URLSearchParams(location.search).get('ctn')) setTimeout(()=>openCarton(new URLSearchParams(location.search).get('ctn')),500); else if(new URLSearchParams(location.search).get('fill')==='1') setTimeout(()=>{ try{ if(!invEditMode) toggleInvEdit(); purFillZeroPrices(true); }catch(_){} },700);   /* (seq B1031) «فتح وتعبئة» من أداة التسويات */}},400);setTimeout(()=>clearInterval(_t),20000);}}catch(_){}
 /* قبل الحفظ: بندٌ بكمية وبسعر شراء 0 ⇒ تأكيد (لا منع — قد يكون هديةً فعلاً) */
+/* (C2514 · تدقيق الأسعار) «الحدّ الأدنى» 1775 بدل 177.5 (Rf 50) و4430 (Neo 2) انكتبوا من فاتورة شراء بلا أيّ تنبيه ⇒ نقطة البيع
+   بتعتبر سعر المبيع تحت الحدّ. الترتيب الصحيح: الحدّ الأدنى ≤ الجملة ≤ المبيع (والمبيع ≥ الشراء). بند بيكسره ⇐ تأكيد قبل الحفظ. */
+function _purPriceOrderIssues(list){
+  const N=v=>{const x=_pgNum(v);return x>0?x:0;}, out=[];
+  (list||[]).forEach(c=>{ if(!c||!(_pgNum(c.qty)>0)) return;
+    const sale=N(c.salePrice!=null?c.salePrice:c.sale_price), min=N(c.minPrice!=null?c.minPrice:c.min_price), whole=N(c.wholePrice!=null?c.wholePrice:c.whole_price), buy=N(c.unitPrice!=null?c.unitPrice:c.unit_price);
+    const nm=(c.product&&c.product.name)||c.name||'بند', w=[];
+    if(sale&&min&&min>sale) w.push('الحدّ الأدنى '+min+' > المبيع '+sale);
+    if(sale&&whole&&whole>sale) w.push('الجملة '+whole+' > المبيع '+sale);
+    if(sale&&buy&&buy>sale) w.push('الشراء '+buy+' > المبيع '+sale);
+    if(w.length) out.push('• '+nm+': '+w.join(' · '));
+  });
+  return out;
+}
+async function purConfirmPriceOrder(list){
+  const z=_purPriceOrderIssues(list); if(!z.length) return true;
+  return await GMTAsk.confirm('⚠️ '+z.length+' بند أسعاره بالترتيب الغلط (غلطة كتابة؟ مثلاً 1775 بدل 177.5):\n'+z.slice(0,8).join('\n')+(z.length>8?'\n… و'+(z.length-8)+' غيرها':'')+'\n\nالصحيح: الحدّ الأدنى ≤ الجملة ≤ المبيع. «تأكيد» = احفظ متل ما هي · «إلغاء» = ارجع صحّحها');
+}
 async function purConfirmZero(list){
   const z=(list||[]).filter(c=>c&&_pgNum(c.qty)>0&&_pgNum(c.unitPrice)<=0);
   if(!z.length) return true;
