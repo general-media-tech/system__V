@@ -19,7 +19,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'بلا تمرير أفقي بـ390');
   await pg.click('[data-acct="haleb"] [data-acct-open]'); await pg.waitForSelector('#gmt-acct-stmt [data-stmt]', { timeout: 8000 });
   let s = await pg.evaluate(() => document.querySelector('#gmt-acct-stmt [data-stmt]').innerText.replace(/\s+/g, ' '));
-  ok(/كشف حساب حلب/.test(s) && /باقي عليه إلك \$480\.00/.test(s), 'زرّ الكشف بيفتح كشف نقطة البيع نفسه بنفس الصافي');
+  ok(/كشف حساب حلب/.test(s) && /إلك عند النقطة \$480\.00/.test(s), 'زرّ الكشف بيفتح كشف نقطة البيع نفسه بنفس الصافي');
   await pg.click('#gmt-acct-stmt #stmt-x'); await pg.waitForTimeout(500);
   ok(!(await pg.$('#gmt-acct-stmt')) && !(await pg.$('#settl-ov')), '«رجوع» بيسكّره وما بيفتح لوحة تانية');
   await pg.evaluate(() => { activeBranch = 'daraa'; renderOverview(); }); await pg.waitForTimeout(300);

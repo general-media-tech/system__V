@@ -36,13 +36,13 @@ const SHOT = process.env.SHOT_DIR;
   await pg.click('#bs-pending-why'); await pg.waitForSelector('[data-cash-stmt]', { timeout: 15000 }).catch(() => {});
   ok(await vis('#bp-cash [data-cash-stmt]') && !(await vis('#bp-overview')), '② (F25) كبسة على رقم الصندوق ⇐ تبويب «الصندوق»');
   const bal = await txt('[data-cash-bal]'), hero = await txt('[data-cash-hero]');
-  ok(bal === '$6' && /الإدارة لها معك/.test(hero), '② الرقم الكبير أوّلاً: «الإدارة لها معك $6» — ' + hero.slice(0, 90));
+  ok(bal === '$6' && /كاش الإدارة الموجود معك/.test(hero) && !/−/.test(hero), '② الرقم الكبير أوّلاً: «الإدارة لها معك $6» — ' + hero.slice(0, 90));
   ok((await txt('[data-cash-in]')).includes('$278') && (await txt('[data-cash-out]')).includes('$272'), '② دخل 278 (بلا الـ40 اللي راحت لحساب الشركة ولا الـ256 المعكوسة) · طلع 272');
-  ok(/278.*272.*= \$6/.test(await txt('[data-cash-eq]')), '② المعادلة: ' + await txt('[data-cash-eq]'));
+  ok(/278.*272.*معك بالصندوق \$6/.test(await txt('[data-cash-eq]')), '② المعادلة: ' + await txt('[data-cash-eq]'));
   ok(await pg.evaluate(() => document.querySelector('[data-cash-stmt]').dataset.cashKey) === await pg.evaluate(() => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 7)), '② الفترة الافتراضية هالشهر');
   const rows = () => pg.evaluate(() => [...document.querySelectorAll('[data-cash-row]')].map((e) => [e.dataset.dir, e.innerText.replace(/\s+/g, ' ').trim()]));
   let R = await rows();
-  ok(R.length === 4 && /وصلت/.test(R[0][1]) && /−\$250.*الرصيد \$6/.test(R[0][1]) && /أخدت عمولتك/.test(R[1][1]) && /الرصيد \$256/.test(R[1][1]) && /#000002/.test(R[2][1]) && /\+\$250.*\$278/.test(R[2][1]) && /\+\$28.*الرصيد \$28/.test(R[3][1]), '② الأحدث أوّلاً، جملة وحدة ومبلغ ورصيد بعد كلّ حركة: ' + JSON.stringify(R));
+  ok(R.length === 4 && /وصلت/.test(R[0][1]) && /−\$250.*معك بالصندوق \$6/.test(R[0][1]) && /أخدت عمولتك/.test(R[1][1]) && /معك بالصندوق \$256/.test(R[1][1]) && /#000002/.test(R[2][1]) && /\+\$250.*\$278/.test(R[2][1]) && /\+\$28.*معك بالصندوق \$28/.test(R[3][1]), '② الأحدث أوّلاً، جملة وحدة ومبلغ ورصيد بعد كلّ حركة: ' + JSON.stringify(R));
   ok(R[0][0] === 'out' && R[3][0] === 'in', '② دخل/طلع مميّزين');
   if (SHOT) await pg.screenshot({ path: SHOT + '/cash390.png', fullPage: true });
   // ③ تفاصيل بالنقر
