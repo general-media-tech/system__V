@@ -14,7 +14,8 @@
 ## مو خطأ بالنظام (الاختبار قديم أو الجهاز مضغوط)
 t_transfer_print_prices · t_b0394_props · t_brain_advise2 · t_cc_claims · t_branch_registry · t_img_distribute · t_inv_batch_a · t_lens_ocr_fallback · t_p0_comm_dedup · t_packages (تصلّحوا) · t_admin_lazy_tabs (نجح لحاله)
 
-## باقي
-- t_btn_misc_v · t_btn_morning_u · t_all_buttons · t_pos_receive: وقفوا بحدّ الوقت ⇒ ينعادوا بمهلة أطول.
-- t_copy_caps (نسخ jsbarcode ٨ > ٦) ⇒ لجلسة الطباعة · t_btn_coverage_guard (أزرار جديدة بلا تغطية) · t_no_native_dialogs (احتياط بسطر تاني، مو خطأ) · t_bar (سكربت فحص بلا نتيجة).
-- باقي الاختبارات من 427 لـ820.
+## باقي (الفحص الشامل خلص: 1029 اختبار)
+- ✅ انحلّ بعدها: عرض السعر S.P (b407) · عمولة الموظّف بتضلّ معلّقة بصمت إذا النت قطع وقت تحصيل الدين (`t_custledger_comm`).
+- 📨 PUR (محجوز لـA): gmt-poreceive.js كلفة المنتج وسجلّ stock_receipts بـcatch فاضية بعد الاستلام — انبعت بـcc_claim ask.
+- اختبارات قديمة، مو أخطاء: t_tpl_canon (بصمة قالب قديم) · t_tools_status (الكفالات انتقلت للقاعدة الرئيسية) · t_scan_hidden (دوالّ بتتحمّل عند أوّل كبسة) · t_store_fast_home/t_ocr_speed (سرعة، الجهاز كان مضغوط) · t_bar.
+- صيانة: t_wn_entry_points (بطاقة 1096 بلا go) · t_wn_recent (254 بطاقة جديدة > 200) · t_btn_coverage_guard · t_copy_caps.
