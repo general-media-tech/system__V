@@ -68,13 +68,18 @@
   function host() { return g.GMTBuyHost || null; }
   function prods() { var h = host(); return (h && h.prods && h.prods()) || []; }
   function cols() { var h = host(); return (h && h.cols && h.cols()) || []; }
+  /* (PUR-D21b) قياس حيّ: «150w» و«60*90cm» كانوا ينحسبوا رمز موديل ⇒ YM-800BI 150W انربط بـSY-1280 150W غلط. القدرة والمقاس مو موديل. */
+  var UNIT = /^(\d+(\.\d+)?(w|mm|cm|m|mah|wh|v|k|kg|g|ml|l|pcs|pc|in|inch)|\d+[*x×]\d+\w*)$/;
   function codes(s) {   /* رموز الموديل: حرف + رقم · ≥٤ (EW-63C ⇐ ew63c · LP-E6 ⇐ lpe6) */
     var out = []; String(s || '').toLowerCase().replace(/[()（）,،/+]/g, ' ').split(/\s+/).forEach(function (t) {
-      t = t.replace(/[-_.]/g, ''); if (t.length >= 4 && /[a-z]/.test(t) && /\d/.test(t) && out.indexOf(t) < 0) out.push(t);
+      t = t.replace(/[-_.]/g, ''); if (t.length >= 4 && /[a-z]/.test(t) && /\d/.test(t) && !UNIT.test(t) && out.indexOf(t) < 0) out.push(t);
     }); return out;
   }
   var CATS = [['hood', 'هود'], ['case', 'كفر', 'silicon', 'سيليكون', 'feathery'], ['charger', 'شاحن'], ['battery', 'بطاري'], ['cap', 'غطاء'], ['stand', 'ستاند', 'حامل'], ['softbox', 'سوفت'], ['bag', 'شنط']];
   function catOf(s) { s = N(s); var c = null; CATS.some(function (k) { if (k.some(function (w) { return s.indexOf(w) >= 0; })) { c = k; return true; } }); return c; }
+  /* (PUR-D21b) كوبي ≠ أصلي: «بطارية كوبي ون E6» ما بتنربط لحالها بـ«LP-E6 بطارية أصلية» (أنماط تصحيحات المالك: الكوبي والأصلي منتجين) */
+  var COPY = /كوبي|copy|تقليد|غير [اأ]صلي|non[- ]?original/i, ORIG = /[اأ]صلي|original|genuine/i;
+  function gradeOk(item, name) { var a = String((item.spec || '') + ' ' + (item.name || '')), b = String(name || ''); return !((COPY.test(a) && ORIG.test(b) && !COPY.test(b)) || (COPY.test(b) && ORIG.test(a) && !COPY.test(a))); }
   function catOk(item, name) { var c = catOf((item.spec || '') + ' ' + (item.name || '')); if (!c) return true; var n = N(name); return c.some(function (w) { return n.indexOf(w) >= 0; }); }
   function tokSet(s) { var o = {}; codes(s).forEach(function (t) { o[t] = 1; }); return o; }
   var _pIdx = null, _pLen = -1;
@@ -90,7 +95,7 @@
     if (it.product_id && ix.byId[it.product_id]) return { p: ix.byId[it.product_id], auto: false };
     var hit = null, many = false;
     codes((it.spec || '') + ' ' + (it.name || '')).forEach(function (t) {
-      (ix.byTok[t] || []).forEach(function (p) { if (!catOk(it, p.name)) return; if (hit && hit !== p) many = true; hit = hit || p; });
+      (ix.byTok[t] || []).forEach(function (p) { if (!catOk(it, p.name) || !gradeOk(it, p.name)) return; if (hit && hit !== p) many = true; hit = hit || p; });
     });
     return hit && !many ? { p: hit, auto: true } : null;
   }
@@ -343,6 +348,7 @@
       '<div class="bp-kp"><div>البنود<b>' + c.n + '</b></div><div>القطع<b>' + fq(c.pcs) + '</b></div><div>تقدير بسعر المورّد<b>' + money(c.val) + '</b></div><div>اشتريناها<b>' + bought + ' / ' + c.n + '</b></div></div>' +
       '<div class="bp-sum" data-tt-sum>' + sumBar(TT, pl, bnums) + '</div>' +
       '<div class="bp-tools"><button class="btn p" type="button" data-a="add">➕ بند</button><button class="btn" type="button" data-a="inv">📦 من الجرد</button><button class="btn" type="button" data-a="paste">📋 لصق قائمة / إكسل</button>' +
+        (function () { var u = all.filter(function (x) { return !x.product_id; }), au = u.filter(function (x) { var m = prodOf(x); return m && m.auto; }).length; return u.length ? '<button class="btn" type="button" data-a="autolink" title="البنود بلا منتج ما إلها دراسة مخزون">🔗 ربط البنود بالجرد (' + au + ' مقترح · ' + u.length + ' بلا منتج)</button>' : ''; })() +
       '<button class="btn" type="button" data-a="impq">📥 رجّع عرض المورّد</button><span style="flex:1"></span>' +
       '<button class="btn k" type="button" data-a="xl">⬇️ Excel</button><button class="btn" type="button" data-a="pdf">🖨️ PDF</button><button class="btn" type="button" data-a="send">📤 ابعت للمورّد</button><button class="btn" type="button" data-a="copy">نسخ نصّ</button></div>' +
       '<div class="bp-tools"><input class="in" id="bp-iq" type="search" style="flex:1;min-width:170px" placeholder="🔎 دوّر بالبنود" value="' + esc(S.iq) + '">' +
@@ -440,6 +446,7 @@
       if (a === 'menu' && x) return itemMenu(x);
       if (a === 'add') return addManual();
       if (a === 'inv') return pickProducts(function (p) { return addFromProduct(p); });
+      if (a === 'autolink') return autoLink();
       if (a === 'paste') return pasteList();
       if (a === 'impq') return importQuote();
       if (a === 'xl') return exportXlsx(exportSet());
@@ -523,6 +530,25 @@
     w.querySelector('[data-gmt-close]').onclick = close;
     w.addEventListener('click', function (e) { if (e.target === w) close(); });
     document.body.appendChild(w); return { el: w, close: close };
+  }
+  /* (PUR-D21b · قياس 23 ك1: ٦ من ١٢١ بند مربوطين) الربط التلقائي بالموديل كان «≈» بس ومو محفوظ ⇒ مراجعة وتثبيت دفعة وحدة.
+     ما في ربط بلا كبسة: كلّ اقتراح بمربّع، والغلط بتشيل علامته. اللي بلا اقتراح ⇐ «اربطه» يدوي من ⋯ البند. */
+  function autoLink() {
+    var u = itemsOf(S.cur).filter(function (x) { return !x.product_id; }), L = u.map(function (x) { var m = prodOf(x); return m && m.auto ? { x: x, p: m.p } : null; }).filter(Boolean);
+    var none = u.length - L.length;
+    var sh = sheet('🔗 ربط البنود بمنتجات الجرد', !L.length ? '<div class="em">ما في اقتراحات — ' + none + ' بند بلا منتج: اربطهم من ⋯ كلّ بند</div>' :
+      '<div class="sub" style="margin-bottom:8px">اقتراح بالموديل لـ' + L.length + ' بند — شيل العلامة عن الغلط ثمّ ثبّت' + (none ? ' · ' + none + ' بند بلا اقتراح (من ⋯ البند)' : '') + '</div>' +
+      L.map(function (r, i) { return '<label class="bp-pr" data-al="' + i + '" style="gap:8px;align-items:center"><input type="checkbox" checked data-alc="' + i + '"><div style="flex:1;min-width:0"><b style="font-size:13px">' + esc(r.x.name) + '</b><div style="font-size:12px;color:#475569">⇐ ' + esc(r.p.name) + '</div></div></label>'; }).join('') +
+      '<button class="btn p" type="button" data-alok style="width:100%;margin-top:10px">✅ ثبّت الربط</button>');
+    var ok = sh.el.querySelector('[data-alok]'); if (!ok) return sh;
+    ok.onclick = async function () {
+      var pick = L.filter(function (r, i) { var c = sh.el.querySelector('[data-alc="' + i + '"]'); return c && c.checked; }); if (!pick.length) { sh.close(); return; }
+      ok.disabled = true; var n = 0, bad = 0;
+      for (var i = 0; i < pick.length; i++) { try { await patch(pick[i].x, { product_id: pick[i].p.id, image_url: pick[i].x.image_url || pick[i].p.image_url || null }, true); n++; } catch (_) { bad++; } }
+      sh.close(); try { await loadSales(pick.map(function (r) { return r.p.id; })); } catch (_) {}
+      paintPlan(); toast('🔗 انربط ' + n + ' بند بالجرد' + (bad ? ' · ⚠️ ' + bad + ' ما زبط' : ''));
+    };
+    return sh;
   }
   function pickProducts(onPick, title) {
     var sh = sheet(title || '📦 ضيف من الجرد', '<input class="in" id="bp-pq" type="search" placeholder="🔎 اسم · باركود · موديل" style="width:100%;margin-bottom:8px"><div id="bp-pl"></div>');
