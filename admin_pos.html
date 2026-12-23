@@ -8220,10 +8220,25 @@ window.openStockTransferDetailAdmin = openStockTransferDetailAdmin;
 let __cancelTrBusy = false;
 async function cancelStockTransferAdmin(id) {
   if (__cancelTrBusy) return;
-  if (!await GMTAsk.confirm('هل أنت متأكد من إلغاء فاتورة النقل؟ ستُعاد الكميات **المنقولة فعلاً** إلى الفرع المُصدِّر.')) return;
   const t = allStockTransfersAdmin.find(x => String(x.id) === String(id));
   if (!t) return;
+  /* تسوية من الجرد (rebuild/count): ما في فرع انخصم منه ⇒ ما في شي يرجع. كان بيحاول يزيد على «rebuild» فالقاعدة ترفض والإلغاء يفشل دايماً */
+  const pseudo = /^(rebuild|count)$/.test(String(t.from_branch || ''));
+  if (!await GMTAsk.confirm(pseudo ? 'تلغي فاتورة التسوية ' + (t.transfer_number || '') + '؟ المخزون بيضلّ متل ما هو هلّق.' : 'هل أنت متأكد من إلغاء فاتورة النقل؟ ستُعاد الكميات **المنقولة فعلاً** إلى الفرع المُصدِّر.')) return;
   __cancelTrBusy = true;
+  /* (٢٣ ك١ · صارت مع PO-2026-0064) بضاعة مشتراة انضمّت لهالتسوية (gmt-poreceive · purchase): فاتورتها «مستلمة» والقطع بتدخل المخزون بس مع التسوية
+     ⇒ إلغاء التسوية كان يضيّعها بلا خبر. منسأل قبل ما نلغي */
+  let poAsk = null;
+  try {
+    const po = (await sb('GET', `/rest/v1/stock_transfer_items?transfer_id=eq.${id}&notes=ilike.*${encodeURIComponent('ضُمّ للتسوية')}*&select=id,product_id,product_name,qty,notes`) || []).filter(x => Number(x.qty) > 0);
+    if (po.length) {
+      const refs = [...new Set(po.map(x => (String(x.notes).match(/[A-Z]{2,4}-\d{4}-\d+/) || [''])[0]).filter(Boolean))].join(' · '), n = po.reduce((q, x) => q + Number(x.qty), 0), to = t.to_branch_name || t.to_branch;
+      const k = await GMTAsk.choose('بهالتسوية ' + n + ' قطعة مشتراة ومستلمة' + (refs ? ' من ' + refs : '') + ' وما دخلت المخزون لسّا:\n' + po.slice(0, 8).map(x => '• ' + x.product_name + ' × ' + x.qty).join('\n') + (po.length > 8 ? '\n… و' + (po.length - 8) + ' غيرهم' : '') + '\n\nإذا لغيت التسوية، شو نعمل فيهم؟',
+        { title: '📦 فيها بضاعة مستلمة', cancelText: 'رجوع — لا تلغي', choices: [{ k: 'add', t: 'زيدهم على مخزون ' + to, pri: 1 }, { k: 'count', t: 'لا — رح ينعدّوا بالجردة' }] });
+      if (!k) { __cancelTrBusy = false; return; }
+      poAsk = { k, po, to, refs, n };
+    }
+  } catch (e) { __cancelTrBusy = false; showToast('ما قدرنا نقرا بنود الفاتورة — ما انلغى شي: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); return; }
   /* (11 ت١ · T-09) الإلغاء كان بلا قفل ولا شرط حالة ⇒ ضغطتان (أو واجهة متقادمة بعد استلام الفرع) تُعيدان الكمية مرّتين فيتضخّم مخزون المصدر،
      ويُعاد ما **لم يُخصم أصلاً** (بند فاشل كميّته المطلوبة) فيتضخّم أيضاً. الآن: قفل ذرّي بحالة انتقالية، وإعادة **المنقول فعلاً** فقط عبر الوحدة
      المتحقَّقة، وتراجع كامل عند أول فشل بحيث لا تبقى فاتورة نصف مُعادة. */
@@ -8239,6 +8254,7 @@ async function cancelStockTransferAdmin(id) {
     const items = await sb('GET', `/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=*`);
     const noteNames = (String(t.note || '').match(/تعذّر خصم\s*\d+\s*صنف\s*:\s*(.+)$/) || [, ''])[1].split(/[،,]\s*/).map(x => x.trim()).filter(Boolean);
     const movedOf = (it) => {
+      if (pseudo) return 0;
       const noReq = (it.requested_qty == null || it.requested_qty === '');
       if (noReq && noteNames.indexOf(String(it.product_name || '').trim()) >= 0) return 0;      // فاشل قديم: لم يُخصم منه شيء
       return Number(it.qty) || 0;
@@ -8284,13 +8300,24 @@ async function cancelStockTransferAdmin(id) {
       renderStockTransfersAdmin(); return;
     }
     try { await GMTAudit?.log?.({ action: 'transfer_cancel', entity: 'branch_stock_transfers', entityId: String(id), entityName: t.transfer_number, reason: 'إلغاء إداري — أُعيد ' + done.length + ' صنف للمصدر' }); } catch (_) {}
-    await sb('POST', '/rest/v1/branch_notifications', {
+    if (poAsk) {
+      const bad = [];
+      if (poAsk.k === 'add') for (const x of poAsk.po) {   /* رقم عمليّة ثابت لكلّ سطر ⇒ إعادة المحاولة ما بتزيد مرّتين */
+        let mv; try { mv = await GMTStock.move('add', x.product_id, t.to_branch, Number(x.qty), 'SETCXL:' + x.id); } catch (e) { mv = { ok: false, error: e.message }; }
+        if (!(mv && mv.ok)) bad.push(x.product_name + ' × ' + x.qty);
+      }
+      try { await GMTAudit?.log?.({ action: 'settle_cancel_purchase', entity: 'branch_stock_transfers', entityId: String(id), entityName: t.transfer_number, reason: poAsk.k === 'add' ? 'بضاعة ' + poAsk.refs + ' زادت على ' + poAsk.to : 'بضاعة ' + poAsk.refs + ' ناطرة الجردة — ما دخلت المخزون',
+        newValue: JSON.stringify(poAsk.po.map(x => [x.product_id, x.product_name, Number(x.qty)])).slice(0, 4000) + (bad.length ? ' · ما زبط: ' + bad.join('، ') : '') }); } catch (_) {}
+      if (bad.length) await GMTAsk.alert('التسوية انلغت، بس هدول ما زادوا على مخزون ' + poAsk.to + ':\n• ' + bad.join('\n• ') + '\n\nزيدهم من الجرد.', { title: '⚠️ بضاعة ما دخلت المخزون' });
+      else if (poAsk.k === 'add') showToast('📦 ' + poAsk.n + ' قطعة زادت على مخزون ' + poAsk.to, 'ok');
+    }
+    if (!pseudo) await sb('POST', '/rest/v1/branch_notifications', {
       branch_key: t.from_branch, type: 'transfer_cancelled', ref_id: id,
       message: `❌ تم إلغاء فاتورة النقل #${t.transfer_number} وإعادة الكمية لفرعك`
     });
     sendTelegram(`❌ <b>تم إلغاء فاتورة نقل مخزون</b>\n#${t.transfer_number}\n📤 ${t.from_branch_name} → 📥 ${t.to_branch_name}\nبواسطة الأدمن`);
     closeModal();
-    showToast('تم إلغاء الفاتورة وإعادة الكمية المنقولة', 'ok');
+    showToast(pseudo ? 'انلغت التسوية' : 'تم إلغاء الفاتورة وإعادة الكمية المنقولة', 'ok');
     renderStockTransfersAdmin();
   } catch (e) {
     await undoClaim();
