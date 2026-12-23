@@ -29,7 +29,7 @@
       note: '٢٠٣ نقطة/إنش (٨ نقاط/مم) والبروتوكول مثبتان بالاختبار على البايتات. عرض الرول ٢٠–٥٠مم والطباعة الفعلية ٤٨مم (مواصفات المصنّع — لم تُختبر على الجهاز). القصّ الآلي واكتشاف الرول: غير مدعومين/غير مثبتين.' },
     /* (PRT-F30 · طابعة المالك) QUIN M102 (عائلة Q485 · تطبيق Print Master): نفس أوامر M110/M120، وبتعطي «إذن» لكلّ دفعة على FF03 */
     'quin-m102': { name: 'QUIN M102', protocol: 'phomemo', conns: ['bluetooth'], dpi: 203, maxW: 50, printW: 48, autoCut: false, mediaDetect: false,
-      prefixes: ['M102', 'Q485'], paperTypes: ['die-cut', 'gap', 'blackmark', 'continuous', 'thermal'],
+      prefixes: ['M102', 'Q485'], paperTypes: ['die-cut', 'gap', 'blackmark', 'continuous', 'thermal'], defMedia: [40, 30, 'die-cut'],   /* (C2351) رول المالك الدائم للباركودات: White-4030 مقطّع 40×30 */
       verified: { dpi: true, protocol: false, gapCmd: false, maxW: false, autoCut: false, mediaDetect: false },
       note: '٢٠٣ نقطة/إنش (من شاشة الطابعة). أوامرها من عائلة M110، والإرسال بينظّم حاله حسب إذن الطابعة. جرّب «دفعة مرقّمة» من 🧪 اختبارات للتأكّد على ورقك.' },
     'system': { name: 'طابعة النظام (ويندوز · أندرويد · A4)', protocol: 'system', conns: ['system'], dpi: null, maxW: null, autoCut: false, mediaDetect: false,
@@ -110,28 +110,59 @@
     return C;
   }
   function emit() { try { global.dispatchEvent(new CustomEvent('gmt-print-changed')); } catch (_) {} }
+  function store() { try { global.localStorage.setItem(LS, JSON.stringify(C)); } catch (_) {} }
   function save(noSync) {
-    C.at = now();
-    try { global.localStorage.setItem(LS, JSON.stringify(C)); } catch (_) {}
-    emit(); if (!noSync) sync(); return C;
+    C.at = now(); if (!noSync) meta({ dirty: 1 });
+    store(); emit(); if (!noSync) sync(); return C;
   }
-  /* مزامنة gmt_settings(print_config): آخر كتابة تغلب (at) — لا تُرفع إلا الطابعات/الرولات/الإعدادات (بلا أيّ سرّ) */
+  /* مزامنة gmt_settings(print_config) — لا تُرفع إلا الطابعات/الرولات/الإعدادات (بلا أيّ سرّ).
+     (PRT-F46) كان «آخر كتابة تغلب»: جهاز جديد بيعمل طابعة افتراضية قبل ما يقرا المحفوظ وبيكتب فوقه ⇒ ضاع ضبط مكان الطباعة وتكرّرت «Phomemo M110».
+     هلّق: كلّ جهاز بيتذكّر آخر نسخة شافها (seen) وإذا عنده تعديل ما انرفع (dirty)، وقبل أيّ كتابة بيقرا المحفوظ وبيدمج بنداً بنداً (الأحدث بيغلب، والمحذوف gone ما بيرجع). */
+  var META = LS + '_sync', chain = Promise.resolve();
+  function meta(patch) { var m = {}; try { m = JSON.parse(global.localStorage.getItem(META) || '{}') || {}; } catch (_) {} if (patch) { Object.assign(m, patch); try { global.localStorage.setItem(META, JSON.stringify(m)); } catch (_) {} } return m; }
+  function autoPrinter(p, cfg) { return (p.auto || (p.model === 'phomemo-m110' && p.name === 'Phomemo M110')) && !p.device && !p.detected && !Object.keys(cfg.profiles || {}).some(function (k) { return k.indexOf(p.id + '|') === 0; }); }
+  function bare(m) { var c = clone(m); delete c.at; return JSON.stringify(c); }
+  function merge(L, R) {
+    var out = clone(R), gone = Object.assign({}, R.gone || {}, L.gone || {}), fresh = {}; emptyCfg().media.forEach(function (m) { fresh[m.id] = bare(m); });
+    out.profiles = out.profiles || {}; out.media = out.media || []; out.def = out.def || { printer: '', media: '' };
+    var join = function (a, b, skip) { b.forEach(function (x) { var i = -1; a.forEach(function (y, k) { if (y.id === x.id) i = k; }); if (i < 0) { if (!skip(x, false)) a.push(clone(x)); } else if (!skip(x, true) && String(x.at || '') > String(a[i].at || '')) a[i] = clone(x); }); return a.filter(function (x) { return !gone[x.id]; }); };
+    out.printers = join(out.printers, L.printers || [], function (p, both) { return !both && R.printers.length > 0 && autoPrinter(p, L); });
+    out.media = join(out.media, L.media || [], function (m) { return fresh[m.id] === bare(m); });
+    Object.keys(L.profiles || {}).forEach(function (k) { var a = out.profiles[k], b = L.profiles[k]; if (!a || String(b.at || '') >= String(a.at || '')) out.profiles[k] = clone(b); });
+    Object.keys(out.profiles).forEach(function (k) { if (gone[k.split('|')[0]] || gone[k.split('|')[1]]) delete out.profiles[k]; });
+    var has = function (l, id) { return !!id && l.some(function (x) { return x.id === id; }); }, d = L.def || {};
+    if (has(out.printers, d.printer)) out.def.printer = d.printer; if (has(out.media, d.media) && d.media) out.def.media = d.media;
+    if (!has(out.printers, out.def.printer)) out.def.printer = out.printers[0] ? out.printers[0].id : ''; if (out.def.media && !has(out.media, out.def.media)) out.def.media = out.media[0] ? out.media[0].id : '';
+    if (Object.keys(gone).length) out.gone = gone;
+    return out;
+  }
+  function remote(d) {   /* ⇒ الإعدادات المحفوظة · null = ما في محفوظ · وبيرمي إذا القراءة فشلت (ما منكتب عالعمياني) */
+    return global.fetch(d.url + '/rest/v1/gmt_settings?key=eq.' + KEY + '&select=value', { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (rows) { var v = rows && rows[0] && rows[0].value; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { v = null; } } return v && v.printers ? v : null; });
+  }
+  /* بياخد المحفوظ: ما عندي تعديل ⇒ بدّله كلّه · عندي ⇒ دمج. بيرجّع true إذا تغيّر شي */
+  function take(v) {
+    if (!v) return false; var m = meta(); load(); if (m.seen && v.at === m.seen) return false;
+    var mine = m.dirty || (!m.seen && C.at && String(C.at) > String(v.at || ''));
+    C = mine ? merge(C, v) : clone(v); if (!C.profiles) C.profiles = {}; if (!C.def) C.def = { printer: '', media: '' }; meta(mine && !m.dirty && JSON.stringify(C) !== JSON.stringify(v) ? { seen: v.at || '', dirty: 1 } : { seen: v.at || '' }); store(); emit(); return true;
+  }
   function dbInfo() { var d = global.GMT_DB && global.GMT_DB.MAIN; return d && d.url ? d : null; }
   function sync() {
     var d = dbInfo(); if (!d) return Promise.resolve({ ok: false, why: 'لا اتصال بالقاعدة' });
     var H = { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' };
-    return global.fetch(d.url + '/rest/v1/gmt_settings?on_conflict=key', { method: 'POST', headers: H, body: JSON.stringify({ key: KEY, value: JSON.stringify(load()) }) })
-      .then(function (r) { return { ok: r.ok, why: r.ok ? '' : 'HTTP ' + r.status }; }).catch(function (e) { return { ok: false, why: e && e.message }; });
+    var go = function () {
+      return remote(d).then(function (v) {
+        take(v); C.at = now(); store(); var at = C.at;
+        return global.fetch(d.url + '/rest/v1/gmt_settings?on_conflict=key', { method: 'POST', headers: H, body: JSON.stringify({ key: KEY, value: JSON.stringify(C) }) })
+          .then(function (r) { if (r.ok) meta(C.at === at ? { seen: at, dirty: 0 } : { seen: at }); return { ok: r.ok, why: r.ok ? '' : 'HTTP ' + r.status }; });
+      }).catch(function (e) { return { ok: false, why: e && e.message }; });
+    };
+    return (chain = chain.then(go, go));   /* حفظين ورا بعض ⇒ واحد ورا التاني */
   }
   function pull() {
     var d = dbInfo(); if (!d) return Promise.resolve(false);
-    return global.fetch(d.url + '/rest/v1/gmt_settings?key=eq.' + KEY + '&select=value', { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } })
-      .then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
-        if (!rows || !rows[0] || !rows[0].value) return false;
-        var v = rows[0].value; try { if (typeof v === 'string') v = JSON.parse(v); } catch (_) { return false; }
-        if (!v || !v.printers || (load().at && v.at && v.at <= load().at)) return false;
-        C = v; if (!C.profiles) C.profiles = {}; if (!C.def) C.def = { printer: '', media: '' }; save(true); return true;
-      }).catch(function () { return false; });
+    var go = function () { return remote(d).then(take).catch(function () { return false; }); };
+    return (chain = chain.then(go, go)).then(function (ch) { if (meta().dirty) sync(); return ch; });   /* تعديل ما انرفع (كان النت مقطوع) ⇒ بيرتفع هلّق */
   }
 
   /* — طابعات — */
@@ -143,9 +174,16 @@
   function printers() { return load().printers; }
   function getPrinter(id) { return printers().filter(function (p) { return p.id === id; })[0] || null; }
   function addPrinter(o) { var p = newPrinter(o); load().printers.push(p); if (!C.def.printer) C.def.printer = p.id; save(); return p; }
-  function updatePrinter(id, patch) { var p = getPrinter(id); if (!p) return null; Object.keys(patch || {}).forEach(function (k) { if (k !== 'id') p[k] = patch[k]; }); p.at = now(); save(); return p; }
+<<<<<<< HEAD
+  function updatePrinter(id, patch) { var p = getPrinter(id); if (!p) return null; Object.keys(patch || {}).forEach(function (k) { if (k !== 'id') p[k] = patch[k]; }); delete p.auto; p.at = now(); save(); return p; }
+=======
+  function updatePrinter(id, patch) { var p = getPrinter(id); if (!p) return null; var was = p.model; Object.keys(patch || {}).forEach(function (k) { if (k !== 'id') p[k] = patch[k]; }); p.at = now(); save();
+    /* (C2351) أوّل ما تتعرّف الطابعة على موديلها ⇒ رولها المعروف يصير الافتراضي (مرّة وحدة — بعدها اختيار المالك بيضلّ) */
+    var dm = patch && patch.model && patch.model !== was && MODELS[patch.model] && MODELS[patch.model].defMedia; if (dm && C.def.printer === p.id) mediaForSize(dm[0], dm[1], dm[2]);
+    return p; }
+>>>>>>> origin/claude/tender-tesla-1x135d
   function removePrinter(id) {
-    load().printers = C.printers.filter(function (p) { return p.id !== id; });
+    load().printers = C.printers.filter(function (p) { return p.id !== id; }); (C.gone = C.gone || {})[id] = now();
     Object.keys(C.profiles).forEach(function (k) { if (k.indexOf(id + '|') === 0) delete C.profiles[k]; });   /* إعدادات الطابعة المحذوفة فقط — لا تمسّ غيرها */
     if (C.def.printer === id) C.def.printer = C.printers[0] ? C.printers[0].id : ''; save(); return true;
   }
@@ -161,7 +199,7 @@
   }
   function copyMedia(id, name) { var m = getMedia(id); if (!m) return null; var c = clone(m); c.id = uid('m'); c.name = name || (m.name + ' (نسخة)'); c.at = now(); load().media.push(c); save(); return c; }
   function removeMedia(id) {
-    load().media = C.media.filter(function (m) { return m.id !== id; });
+    load().media = C.media.filter(function (m) { return m.id !== id; }); (C.gone = C.gone || {})[id] = now();
     Object.keys(C.profiles).forEach(function (k) { if (k.slice(-(id.length + 1)) === '|' + id) delete C.profiles[k]; });
     if (C.def.media === id) C.def.media = C.media[0] ? C.media[0].id : ''; save(); return true;
   }
@@ -175,10 +213,10 @@
     var n = Object.assign({}, cur, patch || {});
     n.speed = Math.max(1, Math.min(5, Math.round(num(n.speed, 5)))); n.dens = Math.max(1, Math.min(15, Math.round(num(n.dens, 12))));
     n.copies = Math.max(1, Math.min(500, Math.round(num(n.copies, 1)))); n.offX = Math.max(-10, Math.min(10, num(n.offX, 0))); n.offY = Math.max(-10, Math.min(10, num(n.offY, 0))); n.head = n.head ? 1 : 0; n.headX = Math.max(-10, Math.min(10, num(n.headX, 0))); n.headY = Math.max(-10, Math.min(10, num(n.headY, 0)));
-    C.profiles[k] = n; save(); return settingsFor(pid, mid);
+    n.at = now(); C.profiles[k] = n; save(); return settingsFor(pid, mid);
   }
   /* أوّل استعمال: طابعة Phomemo افتراضية (الوحيدة المثبَتة) كي لا ينكسر المسار القائم — تُعدَّل/تُعرَّف من ⚙️ */
-  function ensureDefaults() { load(); if (!C.printers.length) { var p = newPrinter({ model: 'phomemo-m110', name: 'Phomemo M110' }); C.printers.push(p); C.def.printer = p.id; save(true); } return active(); }
+  function ensureDefaults() { load(); if (!C.printers.length) { var p = newPrinter({ model: 'phomemo-m110', name: 'Phomemo M110' }); p.auto = 1; C.printers.push(p); C.def.printer = p.id; save(true); } return active(); }
   function mediaForSize(w, h, type) {   /* رول بنفس المقاس (أو يُنشأ) ويُعتمد افتراضياً */
     var m = mediaList().filter(function (x) { return Math.abs(x.w - w) < .01 && Math.abs(x.h - h) < .01 && (!type || x.type === type); })[0];
     if (!m) m = addMedia({ name: w + '×' + h + ' مم', type: type || 'die-cut', w: w, h: h });
@@ -204,6 +242,17 @@
   }
 
   /* ══ ٤) التحقّق قبل الإرسال ══ */
+  /* (PRT-F44 · C2356) هل الشغلة بتناسب الورق المركّب؟ — الطابعة ما بتبلّغ قياس الرول، فالمرجع «الرول الحالي» بالإعدادات (بيتعبّى تلقائياً للموديل المعروف)
+     المقطّع: لازم القياس يطابق (±1مم) — أصغر ⇒ فراغ/انزياح، أكبر ⇒ بيقطع الفاصل · المتّصل: العرض بس · بالطول (portrait قالب أطول من عرض الرول) مقبول إذا انقلب */
+  var KIND_AR = { barcode: 'الباركود', order: 'ملصق الأوردر', shipment: 'ملصق الشحنة', warranty: 'الكفالة', price: 'بطاقة السعر', box: 'لصقة الكرتونة' };
+  function paperFit(m, w, h, tpl) {
+    if (!m || !(w > 0) || !(h > 0)) return { ok: true };
+    var T = MEDIA_TYPES[m.type] || {}, nm = (tpl && (KIND_AR[tpl.kind] || tpl.name)) || 'هالشغلة', need = w + '×' + h + 'مم', have = m.w + '×' + (T.continuous ? '∞' : m.h) + 'مم ' + (T.continuous ? 'متّصل' : 'مقطّع');
+    var fit = function (a, b) { return T.continuous ? a <= m.w + .01 : (Math.abs(a - m.w) <= 1 && Math.abs(b - m.h) <= 1); };
+    if (m.type === 'a4' || fit(w, h) || fit(h, w)) return { ok: true, have: have, need: need };
+    var why = T.continuous ? 'أعرض من الرول' : (w * h < m.w * m.h ? 'أصغر من اللصقة ⇒ رح يطلع مزاح وبفراغ' : 'أكبر من اللصقة ⇒ رح يقطع الفاصل');
+    return { ok: false, have: have, need: need, msg: '🧻 الورق المركّب ' + have + ' ما بينفع لـ' + nm + ' (' + need + ' — ' + why + '). بدّل الورق ثمّ اختر رولاً بقياسه من ⚙️ إعدادات الطباعة، أو اختر قالباً بقياس الورق الموجود.' };
+  }
   function validate(job) {
     var er = [], wr = [], A = active();
     var p = job && job.printerId ? getPrinter(job.printerId) : A.printer, m = job && job.mediaId ? getMedia(job.mediaId) : A.media;
@@ -227,6 +276,7 @@
       if (job && job.labelW && job.labelH) {
         var fits = m.type === 'continuous' || m.type === 'thermal' ? (job.labelW <= m.w + 0.01) : (job.labelW <= m.w + 0.01 && job.labelH <= m.h + 0.01);   /* المتّصل: الطول حرّ */
         if (!fits) er.push('التصميم ' + job.labelW + '×' + job.labelH + 'مم أكبر من الوسيط ' + m.w + '×' + (m.type === 'continuous' || m.type === 'thermal' ? '∞' : m.h) + 'مم');
+        else if (!(m.type === 'continuous' || m.type === 'thermal') && m.type !== 'a4') { var pf = paperFit(m, job.labelW, job.labelH, { kind: job.kind }); if (!pf.ok) wr.push(pf.msg); }   /* (PRT-F44) أصغر من اللصقة ⇒ تنبيه */
       }
       if (job && job.copies != null && !(job.copies >= 1)) er.push('عدد النسخ غير صالح');
     }
@@ -450,7 +500,7 @@
     printers: printers, getPrinter: getPrinter, addPrinter: addPrinter, updatePrinter: updatePrinter, removePrinter: removePrinter, setDefaultPrinter: setDefaultPrinter,
     media: mediaList, getMedia: getMedia, addMedia: addMedia, updateMedia: updateMedia, copyMedia: copyMedia, removeMedia: removeMedia, setDefaultMedia: setDefaultMedia, printArea: printArea,
     ensureDefaults: ensureDefaults, mediaForSize: mediaForSize, settingsFor: settingsFor, setSettings: setSettings, active: active, platform: platform, connectionsFor: connectionsFor,
-    paperOf: paperOf, validate: validate, log: log, getLog: getLog, isJob: isJob, JOB_KIND: JOB_KIND, clearLog: clearLog, identify: identify, modelFromName: modelFromName,
+    paperOf: paperOf, validate: validate, paperFit: paperFit, log: log, getLog: getLog, isJob: isJob, JOB_KIND: JOB_KIND, clearLog: clearLog, identify: identify, modelFromName: modelFromName,
     testCanvas: testCanvas, runTest: runTest, printCanvas: printCanvas, continuousLength: continuousLength, stripCanvas: stripCanvas, stripsFor: stripsFor, drivers: drivers, newMedia: newMedia
   };
   try { pull(); } catch (_) {}
@@ -458,7 +508,7 @@
   try {
     if (!global.GMTPrint.queue && doc && doc.head) {
       var me = doc.currentScript && doc.currentScript.src || '', at = me.indexOf('gmt-print.js'), qs = doc.createElement('script');
-      qs.src = (at > 0 ? me.slice(0, at) : '') + 'gmt-print-queue.js?v=20261215b399'; doc.head.appendChild(qs);
+      qs.src = (at > 0 ? me.slice(0, at) : '') + 'gmt-print-queue.js?v=20261215b404'; doc.head.appendChild(qs);
     }
   } catch (_) {}
 })(window);

@@ -110,7 +110,7 @@
     var rows = [];
     try {
       for (var off = 0; ; off += 100) {
-        var r = await rest('GET', 'import_log?select=inv_number,inv_type,inv_date,status,items_snapshot,created_at&order=created_at.desc&limit=100&offset=' + off);
+        var r = await rest('GET', 'import_log?select=id,inv_number,inv_type,inv_date,supplier,status,items_snapshot,created_at&order=created_at.desc&limit=100&offset=' + off);
         rows = rows.concat(r || []); if (!r || r.length < 100 || off > 3000) break;
       }
     } catch (_) { rows = []; }
@@ -120,7 +120,7 @@
       var its = v.items_snapshot; if (typeof its === 'string') { try { its = JSON.parse(its); } catch (_) { its = []; } }
       (its || []).forEach(function (x) {
         if (!x || !num(x.qty)) return;
-        out.push({ no: v.inv_number, type: v.inv_type, date: v.inv_date || String(v.created_at || '').slice(0, 10), qty: num(x.qty), name: x.name || '', bc: String(x.barcode || '').toLowerCase(), pid: x.id, tok: tokSet(x.name) });
+        out.push({ no: v.inv_number, type: v.inv_type, date: v.inv_date || String(v.created_at || '').slice(0, 10), qty: num(x.qty), name: x.name || '', bc: String(x.barcode || '').toLowerCase(), pid: x.id, tok: tokSet(x.name), inv: v.id, settle: /تسوية/.test((v.supplier || '') + ' ' + (v.inv_number || '')), unit: num(x.orig_unit_price) > 0 ? num(x.orig_unit_price) : num(x.unit_price) });
       });
     });
     S.buys = out; return out;
@@ -133,6 +133,13 @@
       if (m && !m.auto) return false;
       return cs.some(function (t) { return b.tok[t]; }) && catOk(it, b.name);
     });
+  }
+  /* (PUR-F51) تغيّر سعر الشراء: بس من سطور منتج واحد (المربوط، أو كلّ السطور لنفس المنتج) — ما منخلط سعر قطعتين */
+  function trendOf(it, b) {
+    if (!g.GMTBuyTrend) return null; b = b || boughtOf(it); var m = prodOf(it), pid = m && m.p.id, bc = m && String(m.p.barcode || '').toLowerCase(), one = pid || (b[0] && b[0].pid);
+    var L = b.filter(function (y) { return !y.settle && y.unit > 0 && one && (y.pid === one || (bc && y.bc === bc)); });
+    if (!pid && b.some(function (y) { return y.pid !== one; })) return null;
+    return GMTBuyTrend.calc(L.map(function (y) { return { unit: y.unit, qty: y.qty, at: y.date, inv: y.no, invId: y.inv != null ? y.inv : y.no }; }));
   }
   function dateAr(d) { try { return new Date(d + 'T12:00:00').toLocaleDateString('ar-SY', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) { return d; } }
   async function loadSales(ids) {
@@ -280,6 +287,7 @@
       info.push('<span style="color:#94a3b8">' + (s.auto ? '≈ ' : '🔗 ') + esc(String(s.p.name).slice(0, 40)) + '</span>');
     }
     if (b.length) info.push('<span class="ok">🧾 اشترينا ' + b.slice(0, 2).map(function (y) { return fq(y.qty) + ' · ' + dateAr(y.date) + ' (' + esc(y.no) + ')'; }).join(' · ') + (b.length > 2 ? ' +' + (b.length - 2) : '') + '</span>');
+    var tr = b.length ? trendOf(x, b) : null; if (tr) info.push(GMTBuyTrend.line(tr));
     var img = x.image_url ? '<img loading="lazy" alt="" data-a="img" src="' + esc(x.image_url) + '" onerror="this.outerHTML=\'<div class=ph data-a=img>بلا صورة</div>\'">' : '<div class="ph" data-a="img">📷 صورة</div>';
     return '<div class="bp-r' + (x.status === 'bought' ? ' dn' : x.status === 'dropped' ? ' dr' : '') + '" data-grid-row data-it="' + esc(x.id) + '">' +
       '<input type="checkbox" class="ck"' + (S.sel[x.id] ? ' checked' : '') + ' aria-label="تحديد">' + img +
@@ -767,5 +775,5 @@
   }
 
   try { if (g.GMTOpLog) { GMTOpLog.before(TI, function (id) { var x = itemById(String(id)); return x ? JSON.parse(JSON.stringify(x)) : null; }); if (GMTOpLog.labels && GMTOpLog.labels.tables) { GMTOpLog.labels.tables[TI] = 'بنود خطط الشراء'; GMTOpLog.labels.tables[TP] = 'خطط الشراء'; } } } catch (_) {}
-  g.GMTBuyPlans = { mount: mount, reload: reload, open: openPlan, badgeFor: badgeFor, addMany: addMany, _S: S, _parseLines: parseLines, _codes: codes, _prodOf: prodOf, _setQty: setQty, _boughtOf: boughtOf, _loadBuys: loadBuys, _build: buildXlsx, _applyQuote: applyQuote };
+  g.GMTBuyPlans = { mount: mount, reload: reload, open: openPlan, badgeFor: badgeFor, addMany: addMany, _S: S, _parseLines: parseLines, _codes: codes, _prodOf: prodOf, _setQty: setQty, _boughtOf: boughtOf, _loadBuys: loadBuys, _trendOf: trendOf, _build: buildXlsx, _applyQuote: applyQuote };
 })(window);
