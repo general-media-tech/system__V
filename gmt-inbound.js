@@ -444,7 +444,8 @@ var _gmtM_SH_D04i_10 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-
     var r = await fetch(M.url + '/storage/v1/object/po-docs/' + path, { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'false' }, body: file });
     if (!r.ok) throw new Error('رفع الصورة HTTP ' + r.status);
     var who = ''; try { who = (g.GMTRole && GMTRole.name && GMTRole.name()) || localStorage.getItem('gmt_operator_name') || ''; } catch (_) {}
-    await fetch(M.url + '/rest/v1/gmt_po_docs', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }, hdr(M)), body: JSON.stringify({ invoice_id: invId, kind: 'receipt', name: String(file.name || 'إيصال الشحن').slice(0, 200), path: path, size: file.size || null, mime: file.type || null, note: note || null, uploaded_by: who || null }) });
+    var d = await fetch(M.url + '/rest/v1/gmt_po_docs', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }, hdr(M)), body: JSON.stringify({ invoice_id: invId, kind: 'receipt', name: String(file.name || 'إيصال الشحن').slice(0, 200), path: path, size: file.size || null, mime: file.type || null, note: note || null, uploaded_by: who || null }) });
+    if (!d.ok) throw new Error('حفظ الصورة HTTP ' + d.status);
   }
   /* ربط إيصال شحن بفاتورة شراء: الشركة + الرقم (+ الصورة بمستندات الفاتورة — الدلو الخاصّ) */
   async function attach(invId, v) {

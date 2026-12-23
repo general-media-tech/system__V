@@ -5146,11 +5146,16 @@ async function gmtRevertExpiredPrices() {
     if (!r.ok) return;
     const due = await r.json(); let n = 0;
     for (const c of due) {
+      /* السعر الحالي من القاعدة نفسها (مو من القائمة اللي ممكن لسّا ما تحمّلت) — وما بينختم الصفّ إلا إذا رجع السعر فعلاً */
+      const cr = await fetch(`${url}/rest/v1/products?id=eq.${encodeURIComponent(c.product_id)}&select=id,price`, { headers: H });
+      if (!cr.ok) continue;
+      const cur = (await cr.json())[0];
       const p = (allProducts || []).find(x => String(x.id) === String(c.product_id));
-      const still = p && Math.abs(Number(p.price) - Number(c.new_price)) < 0.005;
+      const still = !!cur && Math.abs(Number(cur.price) - Number(c.new_price)) < 0.005;
       if (still) {
         const pr = await fetch(`${url}/rest/v1/products?id=eq.${encodeURIComponent(c.product_id)}`, { method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, H), body: JSON.stringify({ price: c.old_price }) });
-        if (pr.ok) { p.price = c.old_price; n++; }
+        if (!pr.ok) continue;   /* ما رجع السعر ⇐ بينعاد بالفتحة الجاية */
+        if (p) p.price = c.old_price; n++;
       }
       await fetch(`${url}/rest/v1/gmt_price_changes?id=eq.${c.id}`, { method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, H), body: JSON.stringify({ reverted_at: new Date().toISOString(), reverted_note: still ? 'عاد تلقائياً' : 'غُيّر يدوياً قبل الموعد — لم يُلمَس' }) });
     }
@@ -7591,7 +7596,7 @@ async function syncPriceToStore(invProd) {
     if (!changed) return;
 
     // حفظ التحديث
-    await fetch(`${STORE_SB_URL}/rest/v1/${STORE_SB_TABLE}?id=eq.1`, {
+    const w = await fetch(`${STORE_SB_URL}/rest/v1/${STORE_SB_TABLE}?id=eq.1`, {
       method: 'PATCH',
       headers: {
         'apikey': STORE_SB_KEY, 'Authorization': 'Bearer ' + STORE_SB_KEY,
@@ -7600,6 +7605,7 @@ async function syncPriceToStore(invProd) {
       body: JSON.stringify({ products: updated })
     });
 
+    if (!w.ok) { showToast('⚠️ انحفظ السعر بالجرد، بس ما وصل للمتجر — جرّب احفظ المنتج مرّة تانية', 'warning'); return; }
     showToast('🔄 تم تحديث السعر في المتجر تلقائياً', 'success');
   } catch(e) {
     console.warn('[syncPriceToStore] failed silently:', e.message);

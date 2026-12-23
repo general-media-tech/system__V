@@ -11469,16 +11469,19 @@ async function unlinkOrderFromInvoice(orderId) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
 
         // تنظيف الفاتورة القديمة كمان — كانت تضل تحمل order_id لأوردر لم يعد مرتبطاً بيها فعلياً
+        let invLeft = false;
         if (o.invoice_id) {
             try {
-                await fetch(`${SUPA_URL}/rest/v1/invoices?id=eq.${o.invoice_id}`, {
+                const ir = await fetch(`${SUPA_URL}/rest/v1/invoices?id=eq.${o.invoice_id}`, {
                     method: 'PATCH',
                     headers: { ...SB_HEADERS, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
                     body: JSON.stringify({ order_id: null, order_serial: null })
                 });
-            } catch(e) { console.warn('تعذّر تنظيف ارتباط الفاتورة القديمة:', e.message); }
+                if (!ir.ok) invLeft = true;
+            } catch(e) { invLeft = true; console.warn('تعذّر تنظيف ارتباط الفاتورة القديمة:', e.message); }
         }
-
+        if (invLeft) showToast('⚠️ انفكّ الأوردر، بس الفاتورة القديمة لسّا مكتوب عليها رقمه — افتح الفاتورة وتأكّد', 'err');
+        else
         showToast('✅ تم فك الارتباط — الأوردر أصبح قابلاً للتعديل والربط بفاتورة جديدة', 'ok');
         loadOrders();
     } catch (e) {

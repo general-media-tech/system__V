@@ -8489,15 +8489,17 @@ var _gmtM_SH_D04r_6 = GMTModal.open({ bare: true, dismissible: false, id: 'bn-ov
     ).join('') || '<div style="color:#5b6472;font-size:12px;">لا فروع بعد — تُنشأ من نظام الجرد.</div>';
     document.getElementById('bn-save').onclick = async () => {
       const inputs = Array.from(document.querySelectorAll('#bn-list [data-bk]'));
-      let n = 0;
+      let n = 0; const bad = [];
       for (const inp of inputs) {
         const orig = (rows.find(r => r.key_name === inp.dataset.bk) || {}).display_name || '';
         const v = inp.value.trim();
         if (v && v !== orig) {
-          await fetch(SB_URL + '/rest/v1/inv_columns?key_name=eq.' + encodeURIComponent(inp.dataset.bk), { method:'PATCH', headers:H, body: JSON.stringify({ display_name: v }) });
-          n++;
+          let sv = null;
+          try { sv = await fetch(SB_URL + '/rest/v1/inv_columns?key_name=eq.' + encodeURIComponent(inp.dataset.bk), { method:'PATCH', headers:H, body: JSON.stringify({ display_name: v }) }); } catch (_) {}
+          if (sv && sv.ok) { n++; const rw = rows.find(r => r.key_name === inp.dataset.bk); if (rw) rw.display_name = v; } else bad.push(v);
         }
       }
+      if (bad.length) { showToast('❌ ما انحفظ: ' + bad.join('، ') + (n ? ' — والباقي ('+n+') انحفظ' : '') + '. جرّب مرّة تانية.', 'err'); return; }
       /* (ADM-X02) الإشعار غير الحاجب ثمّ إغلاق اللوحة كما كان. */
       showToast(n ? ('تمّ تحديث '+n+' — يظهر بكل الواجهات والفواتير') : 'ما في تغييرات');
       _gmtM_SH_D04r_6.close();
