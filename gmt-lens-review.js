@@ -21,7 +21,7 @@
   function who() { try { return (g.GMTRole && GMTRole.name && GMTRole.name()) || 'الأدمن'; } catch (_) { return 'الأدمن'; } }
   function needLocal() {
     if (g.GMTLensLocal) return Promise.resolve(true);
-    return new Promise(function (res) { var s = doc.createElement('script'); s.src = 'gmt-lens-local.js?v=20261201b49'; s.onload = function () { res(!!g.GMTLensLocal); }; s.onerror = function () { res(false); }; doc.head.appendChild(s); });
+    return new Promise(function (res) { var s = doc.createElement('script'); s.src = 'gmt-lens-local.js?v=20261215b1038'; s.onload = function () { res(!!g.GMTLensLocal); }; s.onerror = function () { res(false); }; doc.head.appendChild(s); });
   }
   function arr(x) { if (typeof x === 'string') { try { x = JSON.parse(x); } catch (_) { x = []; } } return Array.isArray(x) ? x : []; }
   function revOf(r) { var v = r && r.review; if (!v) return null; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { v = v === 'ok' ? { ok: true } : null; } } return v; }
