@@ -2334,7 +2334,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-auth.js?v=20261209b105"></script>
   <script src="gmt-scan.js?v=20261215b386"></script>
   <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
-  <script src="gmt-custody.js?v=20261215b377" defer></script><!-- (ACC-D06) «عند ناس» -->
+  <script src="gmt-custody.js?v=20261215b402" defer></script><!-- (ACC-D06) «عند ناس» -->
   <script src="gmt-dist.js?v=20261215b391"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
   <script src="gmt-longpress.js?v=20261004" defer></script>
 <script src="gmt-enrich.js?v=20261127b45"></script>
@@ -7594,7 +7594,7 @@ function invPhomemo(id) {
   var p = (allProducts || []).find(function (x) { return String(x.id) === String(id); }); if (!p || !p.barcode) return;
   var go = function () { var o = document.getElementById('bc-overlay'); if (o) { if (o._gmtClose) o._gmtClose(); else o.remove(); } GMTPhomemo.open([{ name: p.name || '', barcode: p.barcode, qty: 1, data: { price: p.price ? '$' + Number(p.price).toFixed(2) : '', model: p.short || '' } }]); };
   if (window.GMTPhomemo) return go();
-  var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b399'; s.onload = go; s.onerror = function () { showToast('تعذّر تحميل الطابعة', 'error'); }; document.head.appendChild(s);
+  var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b402'; s.onload = go; s.onerror = function () { showToast('تعذّر تحميل الطابعة', 'error'); }; document.head.appendChild(s);
 }
 window.invPhomemo = invPhomemo;
 async function openBarcodeFor(id) {

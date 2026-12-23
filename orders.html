@@ -12016,7 +12016,7 @@ const sheetAmount = (o, cur) => cur === 'syp' && window.GMTFx && GMTFx.money ? s
     : '$' + collectOf(o).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /* سعر الصرف الحالي قبل ما ينكتب المبلغ (GMTFx.ready وعدٌ لا دالّة) */
 /* محرّك الطباعة (فيه «المنطقة بس») لازم يكون جاهز قبل رسم الورقة */
-let _prnP = null; const prnLoad = () => window.GMTPrint ? Promise.resolve() : (_prnP = _prnP || new Promise(r => { const s = document.createElement('script'); s.src = 'gmt-print.js?v=20261215b399'; s.onload = r; s.onerror = () => { _prnP = null; r(); }; document.head.appendChild(s); }));
+let _prnP = null; const prnLoad = () => window.GMTPrint ? Promise.resolve() : (_prnP = _prnP || new Promise(r => { const s = document.createElement('script'); s.src = 'gmt-print.js?v=20261215b402'; s.onload = r; s.onerror = () => { _prnP = null; r(); }; document.head.appendChild(s); }));
 setTimeout(prnLoad, 6000);
 const sheetRate = async () => { await prnLoad(); try { if (window.GMTFx) await Promise.race([GMTFx.ready, new Promise(r => setTimeout(r, 4000))]); } catch (_) {} };
 const curOpts = '<option value="syp">المبلغ بالليرة</option><option value="usd">المبلغ بالدولار</option>';
@@ -12849,7 +12849,7 @@ window.draftOrderFromForm = draftOrderFromForm;
 const slipLoad = async () => {
     const ld = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('تعذّر تحميل ' + src)); document.head.appendChild(sc); });
     await ld('lib/JsBarcode.all.min.js?v=20261215b295', () => !!window.JsBarcode).catch(() => {});
-    await ld('gmt-phomemo.js?v=20261215b399', () => !!window.GMTPhomemo); await ld('gmt-print.js?v=20261215b399', () => !!window.GMTPrint); await ld('gmt-print-tpl.js?v=20261215b399', () => !!window.GMTTpl);
+    await ld('gmt-phomemo.js?v=20261215b402', () => !!window.GMTPhomemo); await ld('gmt-print.js?v=20261215b402', () => !!window.GMTPrint); await ld('gmt-print-tpl.js?v=20261215b399', () => !!window.GMTTpl);
     GMTPrint.ensureDefaults();
 };
 /* (seq 2285) الملصقات بالليرة دائماً مهما كانت عملة الشاشة — إلّا إذا اختار الموظّف $ من نافذة الطباعة لهالمرّة. (seq 2229) بالليرة ممكن ست خانات وأكثر فيُصغَّر الخطّ تلقائياً ليتّسع */
