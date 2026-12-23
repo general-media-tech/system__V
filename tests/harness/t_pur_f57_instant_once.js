@@ -1,11 +1,11 @@
-// (PUR-F55) الشراء الفوري مع تعارض أسعار: الكمّية بتدخل المخزون مرّة وحدة مهما كان القرار · (PUR-F52b) منتج بسطرين ⇐ الكلفة وسطي مرجَّح
+// (PUR-F57) الشراء الفوري مع تعارض أسعار: الكمّية بتدخل المخزون مرّة وحدة مهما كان القرار · (PUR-F52b) منتج بسطرين ⇐ الكلفة وسطي مرجَّح
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   await H.seed();
   const mk = (n, b) => ({ name: n, barcode: b, price: 50, wholesale_price: 40, net_cost: 30, cost_price: 10, haleb: 2 });
-  const P = await H.call('/rest/v1/products', [mk('قرار الفاتورة', 'F55-1'), mk('إبقاء القديم', 'F55-2'), mk('بلا قرار', 'F55-3'), mk('سطرين', 'F55-4'), mk('عند المورّد', 'F55-5')]);
+  const P = await H.call('/rest/v1/products', [mk('قرار الفاتورة', 'F57-1'), mk('إبقاء القديم', 'F57-2'), mk('بلا قرار', 'F57-3'), mk('سطرين', 'F57-4'), mk('عند المورّد', 'F57-5')]);
   const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 390, h: 844, mobile: true, wait: 6000 });
   await pg.evaluate(() => { GMTAsk.confirm = async () => true; window.GMT_BOX = null; window.alert = () => {}; });
   const row = async id => (await H.call('/__dump', undefined, 'GET')).products.find(x => x.id === id);
@@ -13,7 +13,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await pg.evaluate(async ([a, lines, recv]) => {
       openInstantModal(); await new Promise(r => setTimeout(r, 300)); insCart = [];
       insAddToCart(a.id); const base = insCart[0]; insCart = lines.map(l => Object.assign({}, base, { qty: l[0], unitPrice: l[1] }));
-      document.getElementById('ins-supplier').value = 'مورّد F55'; document.getElementById('ins-branch').value = 'haleb';
+      document.getElementById('ins-supplier').value = 'مورّد F57'; document.getElementById('ins-branch').value = 'haleb';
       const r = document.getElementById('ins-receive'); if (r) r.value = recv || 'now'; _saveLock = false; return saveInstantPurchase();
     }, [a, lines, recv]);
     await sleep(1500);
