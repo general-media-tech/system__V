@@ -14075,8 +14075,8 @@ async function stUnstick(transferId){
         try{ window.GMTStockCtx && GMTStockCtx('transfer_reopen', 'REOPEN:'+transferId); }catch(_){}
         const mv=await GMTStock.move(x.kind, x.pid, x.branch, x.q);
         if(!mv.ok && mv.unknown){ showToast('⚠️ '+mv.error,'error'); return; }   /* السجلّ بيعرف شو انكتب ⇐ إعادة «فكّ العالقة» بتكمّل الباقي بس */
-        if(!mv.ok){ for(const b of back){ try{ window.GMTStockCtx && GMTStockCtx('transfer_reopen', 'REOPEN:'+transferId); await GMTStock.move(b.kind==='add'?'deduct':'add', b.pid, b.branch, b.q); }catch(_){} }
-          showToast('⛔ تعذّر '+(x.kind==='add'?'إرجاع':'خصم')+' «'+x.n+'» '+(x.kind==='add'?'':'من المصدر ')+'('+(mv.error||'')+') — رجعنا كلّ شي، والفاتورة ضلّت عالقة','error'); return; }
+        if(!mv.ok){ const _stk=[]; for(const b of back){ let u=false; try{ window.GMTStockCtx && GMTStockCtx('transfer_reopen', 'REOPEN:'+transferId); const m=await GMTStock.move(b.kind==='add'?'deduct':'add', b.pid, b.branch, b.q); u=!!(m&&m.ok); }catch(_){} if(!u) _stk.push('«'+b.n+'» ×'+b.q); }
+          showToast('⛔ تعذّر '+(x.kind==='add'?'إرجاع':'خصم')+' «'+x.n+'» '+(x.kind==='add'?'':'من المصدر ')+'('+(mv.error||'')+') — '+(_stk.length?'وما قدرنا نرجّع: '+_stk.join('، ')+'. اكبس «فكّ العالقة» مرّة تانية ليكمّلوا':'رجعنا كلّ شي')+'، والفاتورة ضلّت عالقة','error'); return; }
         back.push(x);
       }
     }
@@ -16845,13 +16845,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b927"></script>
+<script src="gmt-pwa.js?v=20261215b928"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b797"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b927"></script>
+<script src="gmt-whatsnew.js?v=20261215b928"></script>
 <script src="gmt-store-sync.js?v=20261215b785" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-fields.js?v=20261215b391"></script>
