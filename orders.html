@@ -4498,6 +4498,12 @@ document.getElementById('formEdit').onsubmit = async (e) => {
             if (w) _secWarn.push(w);
         }
 
+        /* (CRIT-D07) «تم التحصيل» من نافذة التعديل = نفس زرّ «تم التحصيل»: المبلغ بيدخل الصندوق (كان يكتمل الأوردر والصندوق ناقص بصمت) */
+        if (data.status === 'completed' && _prevOrder.status && _prevOrder.status !== 'completed') {
+            const _oc = orders.find(o => o.id == id);
+            if (_oc) addCollectionToBranchCashbox(_oc).catch(() => {});
+        }
+
         if (_phoneChanged && _wasNotified) {
             const reset = { notified_new_at: null, notified_ship_at: null, notified_arrival_at: null };
             try {
@@ -6665,7 +6671,7 @@ function paintKinds(groups, late, now) {
     const isRet = x => x.o.status === 'returned' || returnActive(x.o), L = (late || []).slice().sort((a, b) => b.days - a.days);
     let S = []; try { S = I && I.stuck ? I.stuck(now) : []; } catch (_) {}
     const card = x => cardHTML(x.o), by = k => S.filter(x => x.k === k).sort((a, b) => b.days - a.days).map(x => x.html(lateStripHTML));
-    const custL = L.filter(x => !isRet(x)), G = [['cust', '👥 أوردرات الزبائن', custL.map(card)], ['ret', '↩️ مرتجعات', L.filter(isRet).map(card)], ['res', '🔖 حجوزات', stuckReservations(now).map(x => x.html)],
+    const custL = L.filter(x => !isRet(x)), G = [['coll', '💰 تحصيل ما دخل الصندوق', collMissCards()], ['cust', '👥 أوردرات الزبائن', custL.map(card)], ['ret', '↩️ مرتجعات', L.filter(isRet).map(card)], ['res', '🔖 حجوزات', stuckReservations(now).map(x => x.html)],
         ['trf', '🔁 نقل بين الفروع', by('trf')], ['in', '📨 جاي من أشخاص', by('in')], ['po', '📦 مشترياتنا الجاية', by('po')]].filter(g => g[2].length);
     const nStuck = G.reduce((t, g) => t + g[2].length, 0), kind = kindNow();
     const custN = ['confirm', 'pending', 'prepared', 'frozen', 'shipped', 'arrived', 'got', 'delivered'].reduce((t, k) => t + groups[k].length, 0);
@@ -7220,6 +7226,7 @@ async function addCollectionToBranchCashbox(o) {
         : `تحصيل شحن — أوردر ${o.serial_code || '#' + o.id} · أوردر يدويّ بلا فاتورة ⇒ صندوق الإدارة`)
         + _detail;
 
+    collPend(o.id, 1);   /* (CRIT-D07) قبل الإرسال ⇒ نت مقطوع أو صفحة تسكّرت بالنص ما بيضيّع المبلغ */
     try {
         /* ══════════════════════════════════════════════════════════════════
            🔴 كتابة متدرّجة (2026-10-03 · الصورة ٣٨: «تعذّر إضافة التحصيل
@@ -7279,12 +7286,14 @@ async function addCollectionToBranchCashbox(o) {
                 console.warn('[GMT] أعمدة غير موجودة في branch_transfers — كتابة مخفَّفة:', dropped);
                 r = await post(slim);
                 if (r.ok) {
+                    collPend(o.id, 0);
                     showToast(`💰 دخل صندوق ${resolvedName}: $${amount.toFixed(2)} — ` +
                               'سُجِّل بأعمدةٍ مخفَّفة (شغّل ملفّات SQL لاستعادة التفاصيل)', 'ok');
                     return;
                 }
             }
         }
+        if (r.ok || r.status === 409) collPend(o.id, 0);
         if (r.ok) {
             showToast(`💰 دخل صندوق ${resolvedName}: $${amount.toFixed(2)}` +   /* (٨ ت) كانت تذكر فرع الأوردر وإن ذهب المال للإدارة */
                       (_prepaid > 0.004 ? ` (الباقي — $${_prepaid.toFixed(2)} مدفوعة مسبقاً)` : ''), 'ok');
@@ -7296,12 +7305,65 @@ async function addCollectionToBranchCashbox(o) {
             // (2026-08-26) [P14] كان الفشل صامتاً تماماً ⇒ المبلغ لا يدخل الصندوق بلا أن يدري أحد.
             const txt = await r.text().catch(() => '');
             console.warn('[GMT] فشل إضافة التحصيل للصندوق:', r.status, txt);
-            showToast(`⚠️ تعذّر إضافة التحصيل لصندوق ${resolvedName} — راجع المحاسبة`, 'err');
+            showToast(`⚠️ الأوردر انحفظ، بس $${amount.toFixed(2)} ما دخلت صندوق ${resolvedName} — منجرّب لحالنا كلّ شوي، وبتضلّ مكتوبة بـ«بدّو تدخّل»`, 'err');
         }
     } catch(e) {
+        /* (CRIT-D07) كان الانقطاع هون صامت: الأوردر «تم التحصيل» والصندوق ناقص ولا حدا بيعرف */
         console.warn('addCollectionToBranchCashbox error:', e.message);
+        showToast(`📶 النت انقطع: الأوردر انحفظ، و$${amount.toFixed(2)} لسّا ما دخلت صندوق ${resolvedName} — بتنبعت لحالها أوّل ما يرجع النت`, 'err');
     }
 }
+/* ══ (CRIT-D07) تحصيل ناطر: رقم الأوردر بينكتب عالجهاز قبل الإرسال وبينشال لمّا يوصل. الإعادة آمنة: القاعدة بتقبل تحصيل واحد لكلّ أوردر (409 ⇐ واصل من قبل).
+   وبلا هالجهاز: collMissLoad بيقارن المكتمل مع الصندوق ويعرض الناقص بـ«بدّو تدخّل». الأوردرات قبل ٥ ت١ (قبل ما يصير التسجيل تلقائي) ما بتنلمس (seq 2505). */
+const COLL_PEND = 'gmt_coll_pending_v1', COLL_FROM = '2026-10-05';
+let _collMiss = [], _collBusy = false, _collMissAt = 0;
+function collPendAll() { try { return JSON.parse(localStorage.getItem(COLL_PEND) || '{}') || {}; } catch (_) { return {}; } }
+function collPend(id, on) {
+    if (id == null) return;
+    try { const m = collPendAll(); if (on) m[id] = m[id] || Date.now(); else delete m[id]; localStorage.setItem(COLL_PEND, JSON.stringify(m)); } catch (_) {}
+    if (!on) _collMiss = _collMiss.filter(x => String(x) !== String(id));
+}
+async function collFlush() {
+    const ids = Object.keys(collPendAll()).filter(x => /^[0-9]+$/.test(x));
+    if (!ids.length || _collBusy || navigator.onLine === false) return;
+    _collBusy = true;
+    try {
+        const r = await fetch(`${SUPA_URL}/rest/v1/${TABLE}?id=in.(${ids.join(',')})&select=*`, { headers: SB_HEADERS });
+        if (!r.ok) return;
+        const rows = await r.json();
+        for (const id of ids) {
+            const o = rows.find(x => String(x.id) === id);
+            if (!o || o.is_deleted || o.status === 'returned') { collPend(id, 0); continue; }
+            if (o.status === 'completed') await addCollectionToBranchCashbox(o);   /* لسّا مو «تم التحصيل» ⇐ الحالة نفسها ناطرة النت: مننطر */
+        }
+    } catch (_) {} finally { _collBusy = false; }
+}
+async function collMissLoad() {
+    if (Date.now() - _collMissAt < 300000) return;
+    _collMissAt = Date.now();
+    const L = orders.filter(o => o && o.status === 'completed' && !o.is_deleted && String(o.created_at || '') >= COLL_FROM && collectOf(o) > 0 && !isBranchTransferOrder(o)).slice(0, 300);
+    if (!L.length) return;
+    try {
+        const r = await fetch(`${SUPA_URL}/rest/v1/branch_transfers?type=eq.collection&order_id=in.(${L.map(o => o.id).join(',')})&select=order_id`, { headers: SB_HEADERS });
+        if (!r.ok) return;
+        const has = new Set((await r.json()).map(x => String(x.order_id))), was = _collMiss.length;
+        _collMiss = L.filter(o => !has.has(String(o.id))).map(o => o.id);
+        if (_collMiss.length || was) render();
+    } catch (_) {}
+}
+function collMissCards() {
+    return _collMiss.map(id => orders.find(o => o.id == id)).filter(o => o && o.status === 'completed').map(o => '<div class="order-card card-shadow relative" data-coll-miss="' + escH(o.id) + '">' + lateStripHTML(0, 'مكتوب «تم التحصيل» و' + fxM(collectOf(o)) + ' ما دخلت الصندوق', 'اكبس «سجّلها بالصندوق»') +
+        '<h4 class="font-black text-gray-800 text-sm">' + escH(o.name || '') + '</h4><p class="text-[11px] text-gray-500 font-bold mb-3">' + escH(o.serial_code || '#' + o.id) + (o.branch ? ' · ' + escH(o.branch) : '') + '</p><button type="button" onclick="collFix(this,' + Number(o.id) + ')" class="w-full bg-dark text-white py-3 rounded-xl text-xs font-black">سجّلها بالصندوق</button></div>');
+}
+window.collFix = async (b, id) => {
+    const o = orders.find(x => x.id == id);
+    if (!o || b.disabled) return;
+    b.disabled = true; b.textContent = '⏳ لحظة…';
+    await addCollectionToBranchCashbox(o);
+    b.disabled = false; render();
+};
+window.addEventListener('online', () => setTimeout(collFlush, 1500));
+window.addEventListener('load', () => { setTimeout(collFlush, 5000); setTimeout(collMissLoad, 9000); setInterval(collFlush, 60000); });
 
 async function sendTelegram(msg) {
     /* (٨ ث) نسخةٌ واحدة: GMTUtil.tg — كانت هذه بلا مهلة، فشبكةٌ بطيئة تُعلّق ما بعدها. نصٌّ عاديّ كما كانت. */
