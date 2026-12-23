@@ -169,7 +169,8 @@
   var ST = { q: '', dir: 'all', status: 'open', view: 'debts', src: 'all' };
   var CTX = null;   /* { debts: () => allManualDebts, invoiceDebts: () => [صفوف فواتير], openInvoice(row), rerender: fn, customers: () => [] } */
   function invRows() { try { return (CTX && CTX.invoiceDebts ? CTX.invoiceDebts() : []) || []; } catch (_) { return []; } }
-  function allRows() { return (CTX.debts() || []).filter(function (d) { return d && !d.voided; }).concat(invRows()); }
+  function isJam(d) { return !!d && String(d.person_name || '').trim().indexOf('جمعية:') === 0; }   /* (ACC-D04c) الجمعية بقسمها — مو دين عادي */
+  function allRows() { return (CTX.debts() || []).filter(function (d) { return d && !d.voided && !isJam(d); }).concat(invRows()); }
 
   function debtCard(d) {
     var D = DIR[d.direction] || DIR.owed_to_me, rem = remainOf(d), od = overdue(d);
@@ -261,7 +262,9 @@
         '<select data-gd-status><option value="open">المفتوحة</option><option value="late">المتأخّرة</option><option value="paid">المسدَّدة</option><option value="all">الكلّ</option></select>' +
         '<button class="gd-btn" data-gd-view aria-pressed="' + (ST.view === 'persons') + '">' + (ST.view === 'persons' ? '📋 الديون' : '👥 الأشخاص') + '</button>' +
         '<button class="gd-btn" data-gd-print>🖨️ طباعة</button><button class="gd-btn" data-gd-csv>⬇️ Excel</button>' + (isAdm() ? '<button class="gd-btn" data-gd-cupanel title="ودائع · إعارة · صيانة — نفس السجلّ اللي بالجرد">🎒 أغراضنا عند ناس</button>' : '') +
-      '</div><div data-gd-list>' + body + '</div>';
+      '<button class="gd-btn" data-gd-jnew title="جمعية: أقساط بتدفعها وقبضة بتستلمها — مو ربح ولا مصروف">🤝 جمعية جديدة</button>' +
+      '</div><div data-gd-jam></div><div data-gd-list>' + body + '</div>';
+    jamRender(el.querySelector('[data-gd-jam]'));
     el.querySelector('[data-gd-dir]').value = ST.dir; el.querySelector('[data-gd-status]').value = ST.status; el.querySelector('[data-gd-src]').value = ST.src;
     if (!el.__gdWired) { wire(el); el.__gdWired = 1; }
   }
@@ -277,6 +280,8 @@
     el.addEventListener('click', function (e) { onAction(e, function () { renderSection(el); }); });
   }
   async function onAction(e, after) {
+    var j = e.target.closest('[data-gd-jnew],[data-gd-jpay],[data-gd-jgot],[data-gd-jsched]');
+    if (j) { e.preventDefault(); try { if (await jamAction(j)) { enrich(CTX.debts(), EVENTS); after(); if (CTX.rerender) CTX.rerender(); } } catch (err) { GMTAsk.alert('تعذّر: ' + (global.GMTApiErr ? GMTApiErr.say(err) : (err && err.message) || err)); } return; }
     var t = e.target.closest('[data-gd-pay],[data-gd-edit],[data-gd-log],[data-gd-void],[data-gd-person],[data-gd-view],[data-gd-print],[data-gd-csv],[data-gd-rev],[data-gd-inv],[data-gd-doc],[data-gd-cupanel]');
     if (!t) return;
     e.preventDefault();
@@ -512,6 +517,101 @@
   }
   function isAdm() { try { return !!(global.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()); } catch (_) { return false; } }
   var _cuP = null;
+  /* ── 🤝 الجمعية (ACC-D04c · الدراسة docs/studies/ACC-D04.md · المالك س1179 · C2428/C2430/C2431) ──
+     الجمعية = صفّ بـgmt_manual_debts (person_name «جمعية: …» · amount 0 · note {"jam":…}) + أحداث:
+     create = قسط دفعته (مصاري طلعت) · payment = القبضة (مصاري دخلت). الحساب كلّه بـgmt-jamiya.js (دالّة وحدة). */
+  var _jmP = null;
+  function jamLib() {
+    if (global.GMTJamiya) return Promise.resolve(global.GMTJamiya);
+    return _jmP || (_jmP = new Promise(function (res, rej) {
+      var sc = doc.createElement('script'); sc.src = 'gmt-jamiya.js?v=20261215b523'; sc.onload = function () { global.GMTJamiya ? res(global.GMTJamiya) : rej(new Error('ملفّ ناقص')); };
+      sc.onerror = function () { _jmP = null; sc.remove(); rej(new Error('ملفّ الجمعية ما وصل — تأكّد من النت')); }; doc.head.appendChild(sc);
+    }));
+  }
+  function jams() { return (CTX && CTX.debts() || []).filter(function (d) { return d && !d.voided && isJam(d); }); }
+  function evsOf(d) { return EVENTS.filter(function (e) { return String(e.debt_id) === String(d.id); }); }
+  var ST_AR = { paid: '✅', late: '⏰ متأخّر', due: '📌 هالشهر', next: '' };
+  function jamRender(box) {
+    if (!box) return; var L = jams(); if (!L.length) { box.innerHTML = ''; return; }
+    jamLib().then(function (J) {
+      box.innerHTML = L.map(function (d) {
+        var S = J.summary(d, evsOf(d)); if (!S) return '';
+        var nm = esc(String(d.person_name).replace(/^جمعية:\s*/, ''));
+        var pos = S.net >= 0 ? '<b style="color:#15803d">إلي عندهم ' + money(S.net) + '</b>' : '<b style="color:#b91c1c">إلهم عندي ' + money(-S.net) + '</b>';
+        return '<div class="gd-card" style="border-color:#c7d2fe;background:#eef2ff"><div class="gd-row"><div>' +
+          '<div style="font-size:13.5px;font-weight:900">🤝 جمعية ' + nm + '</div>' +
+          '<div style="font-size:11px;color:#475569;font-weight:700">' + S.members + ' مشترك · القسط ' + money(S.installment) + ' كلّ ' + S.day + ' بالشهر · دوري ' + (S.schedule.filter(function (x) { return x.payout; })[0] || {}).n + ' (' + S.payoutMonth + ')' + (S.payoutTaken ? ' · ✅ قبضت ' + money(S.received) : '') + '</div>' +
+          '<div style="font-size:11.5px;font-weight:800;margin-top:3px">دفعت ' + money(S.paid) + ' · قبضت ' + money(S.received) + ' · ' + pos + '</div>' +
+          (S.overdue > 0.005 ? '<div style="font-size:11.5px;font-weight:900;color:#c2410c">⏰ متأخّر ' + money(S.overdue) + '</div>' : '') +
+          (S.remainingToPay > 0.005 ? '<div style="font-size:11px;color:#334155;font-weight:700">باقي عليّ ' + money(S.remainingToPay) + (S.nextDue ? ' · القسط الجاي ' + S.nextDue : '') + '</div>' : '<div style="font-size:11px;color:#15803d;font-weight:800">✅ خلصت الأقساط</div>') +
+          '<div style="font-size:10.5px;color:#64748b;font-weight:700">ℹ️ القبضة مو ربح والقسط مو مصروف — الصافي بس بيدخل المركز المالي</div>' +
+          '</div><div style="display:flex;flex-direction:column;gap:5px">' +
+          (S.remainingToPay > 0.005 ? '<button class="gd-btn" data-gd-jpay="' + esc(d.id) + '">💵 قسط</button>' : '') +
+          (S.payoutTaken ? '' : '<button class="gd-btn" data-gd-jgot="' + esc(d.id) + '">🎉 قبضت</button>') +
+          '<button class="gd-btn" data-gd-jsched="' + esc(d.id) + '">📋 الجدول</button></div></div></div>';
+      }).join('');
+    }).catch(function (e) { box.innerHTML = '<div style="color:#b91c1c;font-size:12px;font-weight:800;padding:6px">⚠️ ' + esc(e.message) + '</div>'; });
+  }
+  var CASH_OPT = [{ v: 'admin', t: 'صندوق الإدارة' }, { v: '', t: 'شخصي/حساب تاني (ما بيمسّ الصندوق)' }];
+  async function jamAction(t) {
+    var J = await jamLib();
+    if (t.hasAttribute('data-gd-jnew')) {
+      var ym = today().slice(0, 7);
+      var v = await GMTAsk.form('🤝 جمعية جديدة — الأقساط اللي بتدفعها مصاري إلك عندهم، والقبضة مصاري بتستردّها/بتستلفها. ولا شي منها ربح أو مصروف.', {
+        title: '🤝 جمعية جديدة', okText: 'سجّل الجمعية',
+        fields: [{ k: 'name', label: 'اسمها (مثلاً: الشباب · السوق)', value: '' },
+                 { k: 'members', label: 'عدد المشتركين', type: 'number', value: '10', dir: 'ltr' },
+                 { k: 'share', label: 'القسط $', type: 'number', value: '50', dir: 'ltr' },
+                 { k: 'day', label: 'يوم الدفع بالشهر', type: 'number', value: '25', dir: 'ltr' },
+                 { k: 'start', label: 'أوّل قسط بأيّ شهر (سنة-شهر)', value: ym, dir: 'ltr', placeholder: '2026-09' },
+                 { k: 'turn', label: 'دوري رقم كم', type: 'number', value: '1', dir: 'ltr' },
+                 { k: 'past', label: 'الأقساط اللي دفعتها لهلّق (بتنسجّل هلّق بتواريخها)', type: 'number', value: '0', dir: 'ltr' },
+                 { k: 'got', label: 'قبضت؟', options: [{ v: '', t: 'لسّا' }, { v: '1', t: 'إي — قبضت القبضة' }], value: '' },
+                 { k: 'cash', label: 'الأقساط والقبضة من/إلى', options: CASH_OPT, value: '' }],
+        submit: function (x) {
+          if (!String(x.name || '').trim()) return { error: 'اكتب اسم الجمعية', field: 'name' };
+          var n = parseInt(x.members, 10), c = parseFloat(x.share), dd = parseInt(x.day, 10), k = parseInt(x.turn, 10), p = parseInt(x.past, 10) || 0;
+          if (!(n >= 2)) return { error: 'المشتركين لازم ٢ أو أكتر', field: 'members' };
+          if (!(c > 0)) return { error: 'اكتب القسط', field: 'share' };
+          if (!(dd >= 1 && dd <= 28)) return { error: 'اليوم بين ١ و٢٨', field: 'day' };
+          if (!/^\d{4}-\d{2}$/.test(String(x.start || '').trim())) return { error: 'اكتب الشهر هيك: 2026-09', field: 'start' };
+          if (!(k >= 1 && k <= n)) return { error: 'دورك بين ١ و' + n, field: 'turn' };
+          if (p < 0 || p > n) return { error: 'الأقساط المدفوعة بين ٠ و' + n, field: 'past' };
+          return { result: x };
+        } });
+      var x = v && (v.result || v); if (!x) return false;
+      var meta = { jam: { members: parseInt(x.members, 10), share: r2(parseFloat(x.share)), cur: 'USD', start: String(x.start).trim(), day: parseInt(x.day, 10), my_turn: parseInt(x.turn, 10), shares: 1 } };
+      var row = { direction: 'owed_to_me', person_name: 'جمعية: ' + String(x.name).trim(), amount: 0, note: 'جمعية ' + JSON.stringify(meta), cash_box: x.cash || null, settled: false, created_by: who(), created_at: new Date().toISOString(), due_date: null };   /* بلا due_date: وإلّا تنبيه «ديون متأخّرة» (gmt-notify) بيعدّها دين متأخّر */
+      var payDay = J._addMonths(meta.jam.start, meta.jam.my_turn - 1) + '-' + String(meta.jam.day).padStart(2, '0');
+      var rec = rows(await global.sb('POST', '/rest/v1/gmt_manual_debts', row, { Prefer: 'return=representation' }))[0];
+      if (!rec || !rec.id) throw new Error('القاعدة ما رجّعت الجمعية المحفوظة');
+      CTX.debts().unshift(rec);
+      var past = parseInt(x.past, 10) || 0;
+      for (var i = 0; i < past; i++) await addEvent(rec, 'create', { amount: meta.jam.share, cash_box: x.cash || null, at: (function (a) { return a <= today() ? a : today(); })(J._addMonths(meta.jam.start, i) + '-' + String(meta.jam.day).padStart(2, '0')), note: 'قسط ' + (i + 1) + ' (تسجيل الموجود)' });
+      if (x.got) await addEvent(rec, 'payment', { amount: r2(meta.jam.share * meta.jam.members), cash_box: x.cash || null, at: payDay <= today() ? payDay : today(), note: 'القبضة (تسجيل الموجود)' });
+      audit('jamiya_create', rec, { newValue: meta.jam.members + ' × ' + money(meta.jam.share) + ' · دوري ' + meta.jam.my_turn + ' · ' + past + ' قسط مدفوع' + (x.got ? ' · قبضت' : '') });
+      toast('✅ انسجّلت الجمعية', 'ok'); return true;
+    }
+    var d = find(t.getAttribute('data-gd-jpay') || t.getAttribute('data-gd-jgot') || t.getAttribute('data-gd-jsched')); if (!d) return false;
+    var S = J.summary(d, evsOf(d));
+    if (t.hasAttribute('data-gd-jsched')) {
+      overlay('📋 جدول ' + esc(d.person_name), '<table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr style="background:#f1f5f9"><th>#</th><th>الاستحقاق</th><th>القسط</th><th>المدفوع</th><th>الحالة</th></tr>' +
+        S.schedule.map(function (r) { return '<tr style="border-bottom:1px solid #e2e8f0' + (r.payout ? ';background:#fef9c3' : '') + '"><td>' + r.n + '</td><td dir="ltr">' + r.dueOn + '</td><td>' + money(r.amount) + '</td><td>' + money(r.paid) + '</td><td>' + (ST_AR[r.state] || '') + (r.payout ? ' 🎉 دوري — القبضة ' + money(S.payoutAmount) : '') + '</td></tr>'; }).join('') + '</table>');
+      return false;
+    }
+    var got = t.hasAttribute('data-gd-jgot');
+    var amt = got ? S.payoutAmount : (S.overdue > 0.005 ? Math.min(S.overdue + S.dueNow, S.remainingToPay) : Math.min(S.installment, S.remainingToPay));
+    var w = await GMTAsk.form(got ? '🎉 قبضت جمعية ' + d.person_name.replace(/^جمعية:\s*/, '') + ' — مو ربح: بعدها بيصير عليك ' + money(S.remainingToPay) + ' أقساط' : '💵 قسط جمعية ' + d.person_name.replace(/^جمعية:\s*/, '') + (S.overdue > 0.005 ? '\n⏰ متأخّر ' + money(S.overdue) : ''), {
+      title: got ? '🎉 القبضة' : '💵 قسط', okText: 'سجّل',
+      fields: [{ k: 'amount', label: 'المبلغ $', type: 'number', value: r2(amt).toFixed(2), dir: 'ltr' },
+               { k: 'cash', label: got ? 'دخلت على' : 'طلعت من', options: CASH_OPT, value: d.cash_box || '' },
+               { k: 'at', label: 'التاريخ', type: 'date', value: today() }],
+      submit: function (y) { var a = parseFloat(y.amount); if (!(a > 0)) return { error: 'اكتب مبلغ أكبر من صفر', field: 'amount' }; if (!got && a > S.remainingToPay + 0.005) return { error: 'أكبر من الباقي (' + money(S.remainingToPay) + ')', field: 'amount' }; return { result: y }; } });
+    var y = w && (w.result || w); if (!y) return false;
+    await addEvent(d, got ? 'payment' : 'create', { amount: r2(parseFloat(y.amount)), cash_box: y.cash || null, at: y.at || today(), note: got ? 'القبضة' : 'قسط' });
+    audit(got ? 'jamiya_payout' : 'jamiya_installment', d, { newValue: money(parseFloat(y.amount)) });
+    toast('✅ ' + (got ? 'انسجّلت القبضة ' : 'انسجّل القسط ') + money(parseFloat(y.amount)), 'ok'); return true;
+  }
   function custodyLib() {
     if (global.GMTCustody) return Promise.resolve(global.GMTCustody);
     return _cuP || (_cuP = new Promise(function (res, rej) {
