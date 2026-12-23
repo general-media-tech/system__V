@@ -5,6 +5,7 @@
    • يدعم الكتابة واللصق متعدد الأسطر وماسح USB والكاميرا عند توفرها.
    • title · note · okText (اختياري) نصوص النافذة · first رقم أوّل · z طبقة · onMaker(code,msg) لو انمسح باركود الشركة بدل رقم القطعة
    • (INV-F41a · seq 2176) `money:true` (أدمن) + `unitCost` ⇒ خانتا «كلفتها» و«تاريخ شرائها» لكلّ رقم (اختياريّتان)؛ بلا money تبقى القيم المحفوظة كما هي ولا تُعرض.
+   • auto:true ⇒ أوّل ما تكتمل الكمّية بينحفظ لحاله (مسحة وحدة عند الاستلام · seq 2518)
    • لا يقبل مرشحاً غامضاً دون اختيار صريح، ولا يقبل تكراراً أو تجاوزاً للكمية.
    ═════════════════════════════════════════════════════════════════ */
 (function (g) {
@@ -24,6 +25,7 @@
   function own(out, x) {
     if (x && Number(x.cost) > 0) out.cost = Number(x.cost);
     if (x && typeof x === 'object' && x.at) out.at = String(x.at).slice(0, 10);
+    if (x && typeof x === 'object' && x.parcel) out.parcel = String(x.parcel);   /* (PUR · seq 2518) من أيّ شحنة أوروبية إجت القطعة */
     return out;
   }
   function open(o) {
@@ -44,6 +46,7 @@
       if (!code) return null;
       return own({ code: norm(S, code), kind: x && x.kind === 'imei' ? 'imei' : 'serial' }, x);
     }).filter(function (x) { return x && x.code; });
+    var start = list.length;
 
     var old = doc.getElementById('gmt-serial-entry');
     if (old && typeof old._gmtSerialClose === 'function') old._gmtSerialClose(true);
@@ -113,6 +116,11 @@
           if (!(await g.GMTAsk.confirm('«' + r.model[0] + '» شكله رمز موديل مو رقم قطعة.\nمتأكّد إنّه الرقم المكتوب على القطعة نفسها؟', { title: '🔢 تأكيد الرقم', okText: 'إي، رقم القطعة' }))) { msg('أُلغي', '#64748b'); return; }
           candidates = [{ code: r.model[0], kind: 'serial', sure: true }];
         }
+        /* سيريال قصير كلّه أرقام (فلاشات Canon: ٥–٧ خانات) ⇒ بسؤال، ما منقبله لحاله */
+        if (!candidates.length && !(r.candidates || []).length && need !== 'imei' && /^\d{5,7}$/.test(String(raw).trim()) && g.GMTAsk && g.GMTAsk.confirm) {
+          if (!(await g.GMTAsk.confirm('«' + String(raw).trim() + '» رقم قصير.\nمتأكّد إنّه السيريال المكتوب على القطعة نفسها؟', { title: '🔢 تأكيد الرقم' }))) { msg('أُلغي', '#64748b'); return; }
+          candidates = [{ code: String(raw).trim(), kind: 'serial', sure: true }];
+        }
         if (!candidates.length) {
           msg('⛔ ' + ((r.candidates || []).length ? 'القراءة لا تحوي ' + (need === 'imei' ? 'IMEI صالحاً' : 'رقماً تسلسلياً مناسباً') : 'ما لقيت رقم بالقراءة'));
           return;
@@ -155,6 +163,7 @@
       } finally {
         busy = false; paint();
       }
+      if (o.auto && !closed && qty && list.length >= qty && list.length > start) { var okb = $('[data-se-ok]'); if (okb) okb.click(); }
     }
     function queueLine(raw) { queue = queue.then(function () { return take(raw); }).catch(function (e) { msg('⛔ ' + ((e && e.message) || e)); }); return queue; }
     function close(fromPop) {
@@ -201,7 +210,11 @@
       var d = e.target.closest && e.target.closest('[data-se-del]');
       if (d) { list.splice(Number(d.dataset.seDel), 1); paint(); return; }
       if (e.target.closest && e.target.closest('[data-se-cam]')) {
-        if (cameraAvailable && g.GMTScan && g.GMTScan.camera) g.GMTScan.camera(function (code) { queueLine(code); }, { continuous: true, title: 'امسح أرقام القطع' });
+        if (cameraAvailable && g.GMTScan && g.GMTScan.camera) g.GMTScan.camera(function (code) {
+          queueLine(code); if (!o.auto || !qty || list.length + 1 < qty) return;
+          var r = S.parse(code);   /* آخر رقم ⇒ الكاميرا بتسكّر وبينحفظ · باركود الشركة ⇒ بتضلّ مفتوحة */
+          return (r.candidates || []).some(function (x) { return !need || S.fits(x, need); }) ? { close: true } : 'ℹ️ هاد مو رقم القطعة — امسح S/N أو IMEI';
+        }, { continuous: true, title: 'امسح أرقام القطع' });
         return;
       }
       if (e.target.closest && e.target.closest('[data-se-photo]')) {
