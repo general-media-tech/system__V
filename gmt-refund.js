@@ -113,7 +113,10 @@
     for (var k = 0; k < refunded.length; k++) {
       var it = refunded[k], pid = it.product_id || null;   /* (Q4 · TASK-B0575) .id = رقم بند invoice_items مش منتج */
       if (!pid) { issues.push('«' + (it.product_name || 'بند') + '» بلا منتج معروف — المخزون ما رجع، رجّعه يدوياً'); continue; }
+      /* (POS-F39) الحركة بتحمل رقم سطر فاتورة المرتجع ⇐ «حركة المنتج» بتعرف من وين رجعت · وبينشال السياق فوراً */
+      var cx = null; try { if (global.GMTStockCtx) { global.GMTStockCtx('return', rinv.id); cx = global.__gmtStockCtx; } } catch (_) {}
       var st = await addStock(o, pid, stockBk, it.refundQty);
+      if (cx && global.__gmtStockCtx === cx) global.__gmtStockCtx = null;
       if (!st.ok) issues.push('تعذّر إعادة المخزون لـ«' + (it.product_name || pid) + '»' + (st.error ? ' (' + String(st.error).slice(0, 60) + ')' : ''));
     }
     /* ⑤ دين الأصل — تحديثٌ مشروط بالقيمة المقروءة */
