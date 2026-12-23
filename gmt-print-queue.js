@@ -115,6 +115,8 @@
       return !q || [j.title, j.ref, j.by, j.pn, j.err, j.id].concat((j.items || []).map(function (i) { return i.name + ' ' + i.barcode + ' ' + (i.grp == null ? '' : i.grp); })).join(' ').toLowerCase().indexOf(q) >= 0;
     });
   }
+  /* نفس الدفعة وقفت بنصّها (انقطاع/تحديث صفحة) بآخر ٢٤ ساعة ⇒ منعرض «كمّل» بدل ما تنطبع من الأوّل */
+  function unfinished(spec) { recover(); var s = sigOf({ kind: spec.kind || 'label', items: spec.items, cfg: spec.cfg }), t = Date.now(); return all().filter(function (j) { return j.sig === s && j.sent > 0 && j.sent < j.total && ['printing', 'paused', 'failed', 'interrupted'].indexOf(j.st) >= 0 && t - Date.parse(j.end || j.at) < 864e5; })[0] || null; }
   /* تشغيل بعد إغلاق/انقطاع: مهمّة «عم تنبعت» بلا نبض ⇒ «انقطعت» — لا تُستأنف وحدها (ممكن ملصق طلع وما عرفنا) */
   function recover() { var L = all(), ch = 0; L.forEach(function (j) { if (j.st === 'printing' && !live[j.id] && Date.now() - (j.beat || 0) >= BEAT) { j.st = 'interrupted'; j.end = now(); j.err = 'التطبيق سكّر أو انقطع أثناء الطباعة — انبعت ' + j.sent + ' من ' + j.total; ch++; } }); if (ch) store(L); return ch; }
 
@@ -193,5 +195,5 @@
   }
 
   recover();
-  P.queue = { seq: seq, seqUsed: seqUsed, scan: scan, parseRows: parseRows, toCsv: toCsv, ST: ST, add: add, run: run, pause: pause, back: back, cancel: cancel, remove: remove, confirm: confirm, reprint: reprint, record: record, list: list, get: get, recentSame: recentSame, recover: recover, roll: roll, titleOf: titleOf, readable: readable, checkItems: checkItems, _flat: flat };
+  P.queue = { seq: seq, seqUsed: seqUsed, scan: scan, parseRows: parseRows, toCsv: toCsv, ST: ST, add: add, run: run, pause: pause, back: back, cancel: cancel, remove: remove, confirm: confirm, reprint: reprint, record: record, list: list, get: get, recentSame: recentSame, unfinished: unfinished, recover: recover, roll: roll, titleOf: titleOf, readable: readable, checkItems: checkItems, _flat: flat };
 })(typeof window !== 'undefined' ? window : globalThis);
