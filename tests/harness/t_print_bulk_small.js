@@ -26,6 +26,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await set([3, 1, 5]); const go = () => pg.evaluate(() => document.querySelector('#gmt-pm [data-go]').textContent);
     const w = await pg.evaluate(() => { const b = document.querySelector('#gmt-pm [data-body]'); return b.scrollWidth - b.clientWidth; });
     ok(names.length === 3 && /9 ملصق/.test(await go()) && w <= 1, '② عدد لكلّ منتج ٣ · ١ · ٥ ⇒ «اطبع (9 ملصق)» وبلا شي برّا شاشة الهاتف: ' + await go());
+    ok(await pg.evaluate(() => { document.querySelector('#gmt-pm [data-body]').scrollTop = 0; const i = [...document.querySelectorAll('#gmt-pm [data-uq]')].pop().getBoundingClientRect(), f = document.querySelector('#gmt-pm [data-go]').getBoundingClientRect(); return i.bottom < f.top; }), '② خانات العدد بتنشاف أوّل ما تفتح على الهاتف بلا تمرير');
+    if (process.env.SHOT) await sleep(5500);
     if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT });
     await pg.click('#gmt-pm [data-go]'); await pg.waitForFunction(() => window.__s.out.length >= 9 && !GMTPhomemo._S.busy, null, { timeout: 40000 }).catch(() => {});
     const runs = await pg.evaluate(() => { const r = []; __s.out.forEach((h, i) => { if (i && h === __s.out[i - 1]) r[r.length - 1]++; else r.push(1); }); return r; });
