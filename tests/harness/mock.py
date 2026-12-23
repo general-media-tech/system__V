@@ -13,6 +13,7 @@ try:
     DB_CHECKS = __import__('json').load(open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'db_checks.json'), encoding='utf-8')).get('checks', {})
 except Exception:
     DB_CHECKS = {}
+CALLS = []
 OPTS = {'unique_invoices': True, 'drop_reply': [], 'fail_post': [], 'block_delete': [], 'unique_order_invoice': True, 'old_rpc_false': False, 'reject_cols': [], 'rls_block': [], 'no_pos_fn': False, 'sov': '2003', 'pos_protected': True, 'pos_locked': False, 'pur_guard': False, 'transit_trigger': False, 'touch_updated': [], 'pk_unique': [], 'unique_cols': {}}
 def tbl(t): return DB.setdefault(t, [])
 def _eu_fix(r, old_status=None):   # gmt_eu_parcels: eur_total مولَّد · trigger يختم stage_dates عند تغيّر الحالة
@@ -667,6 +668,22 @@ class H(BaseHTTPRequestHandler):
             if fn in ('gmt_stock_snapshot','gmt_stock_snapshot_void','gmt_stock_balance','gmt_stock_moves_list','gmt_stock_loss_classify','gmt_stock_pending_transfers','gmt_stock_close','gmt_stocktake_post') and not OPTS.get('no_bal_fn'):
                 try: return self.reply(200, self.bal_rpc(fn, body or {}))
                 except ValueError as e: return self.reply(400, {'code': 'P0001', 'message': str(e)})
+            if fn == 'gmt_box_commit' and OPTS.get('box_fn'):   # (CRIT-F04) مختصر tools/sql/CRIT_F04_box_commit.sql — المنطق الكامل مفحوص بـt_box_commit_sql.py
+                p = (body or {}).get('p') or {}; bk = p.get('branch_key'); CALLS.append(p)
+                old = [r for r in tbl('gmt_settlements') if (r.get('snapshot') or {}).get('op') == p.get('op')]
+                if old: return self.reply(200, {'ok': True, 'dup': True, 'settlement_id': old[0]['id'], 'settlement_no': old[0]['settlement_no'], 'moves': [t for t in tbl('branch_transfers') if t.get('settlement_id') == old[0]['id']]})
+                cur = [t for t in tbl('branch_transfers') if t.get('branch_key') == bk and t.get('status') != 'cancelled']
+                if len(cur) != p['seen']['n'] or abs(sum(float(t.get('amount') or 0) for t in cur) - p['seen']['sum']) > .005: return self.reply(400, {'code': 'P0001', 'message': 'GMT: تغيّر الصندوق من جهاز تاني — راجع المعاينة من جديد'})
+                sid = next(SEQ); no = 'GMT-S-%05d' % sid; mv = []
+                tbl('gmt_settlements').append(dict(p['settlement'], id=sid, settlement_no=no, branch_key=bk, snapshot=dict(p['settlement'].get('snapshot') or {}, op=p['op'])))
+                for c in tbl('invoice_commissions'):
+                    if c['id'] in (p.get('approve') or []): c['approved'] = True
+                    if p.get('split') and c['id'] == p['split']['id']: c['amount'] = p['split']['pay']
+                    if c['id'] in [x['id'] for x in p.get('stamp') or []]: c.update(paid=True, settlement_id=sid, paid_from=p.get('paid_from') or None)
+                for k, x in enumerate(p.get('moves') or []):
+                    t = dict(x, id=next(SEQ), branch_key=bk, status='received', settlement_id=sid, transfer_number='WD-%s-%d' % (no, k + 1), created_at='2026-12-23T10:00:00+00:00'); tbl('branch_transfers').append(t); mv.append(t)
+                if OPTS.pop('box_lose_reply', 0): return self.reply(503, {'message': 'HTTP 503'})
+                return self.reply(200, {'ok': True, 'dup': False, 'settlement_id': sid, 'settlement_no': no, 'moves': mv, 'rest_id': next(SEQ) if p.get('split') else None})
             if fn == 'gmt_product_relink' and not OPTS.get('no_relink_fn'):   # (INV-F04 · A1427) كالقاعدة tools/sql/a1427_product_relink.sql
                 b = body or {}; f, to = str(b.get('p_from') or ''), str(b.get('p_to') or '')
                 if not f or not to or f == to: return self.reply(400, {'code': 'P0001', 'message': 'رقم المنتج القديم والجديد لازم يكونوا مختلفين'})

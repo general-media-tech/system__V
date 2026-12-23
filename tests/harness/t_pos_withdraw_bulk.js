@@ -4,7 +4,7 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ✔ ' + m); } else { fail++; console.log('  ✘ ' + m); } };
 const BK = 'daraa';
 async function scenario(label, setup, act) {
-  await H.seed();
+  await H.seed(); await H.call('/__opts', { box_fn: !process.env.BOX_OLD, box_lose_reply: label === 'lost' ? 1 : 0 });
   await H.call('/rest/v1/invoices', [{ id: 9101, inv_number: 'T-1', branch_key: BK, branch_name: 'درعا', total: 300, paid_amount: 300, remaining_amount: 0, payment_status: 'paid', customer_name: 'زبون', created_at: '2026-12-10T10:00:00Z' }]);
   await H.call('/rest/v1/invoice_commissions', [
     { id: 8101, invoice_id: 9101, branch_key: BK, amount: 15, approved: true, paid: false, cashier_name: 'سمر', created_at: '2026-12-10T10:00:00Z' },
@@ -74,6 +74,23 @@ const go = async (pg) => { await pg.click('#wd-go'); await pg.waitForTimeout(250
   // ضغطتين = مجموعة وحدة
   R = await scenario('double', null, async (pg) => { await pg.evaluate(() => { const b = document.getElementById('wd-go'); b.click(); b.click(); }); await pg.waitForTimeout(2500); return {}; });
   ok(R.st.length === 1 && R.trs.length === 1, 'ضغطتين ⇒ تسوية وحدة وحركة وحدة');
+  // (CRIT-F04) الردّ ضاع بعد ما انكتب ⇒ نفس رقم العمليّة ⇒ ما انكتب مرّتين
+  if (!process.env.BOX_OLD) {
+    R = await scenario('lost', null, async (pg) => { await pg.click('#wd-go'); await pg.waitForTimeout(4500); return { msg: await pg.evaluate(() => (document.querySelector('.gmtask-bd') || {}).textContent || '') }; });
+    ok(R.st.length === 1 && R.trs.length === 1 && /ما انكتب مرّتين/.test(R.r.msg), 'ضاع ردّ القاعدة ⇒ تسوية وحدة وحركة وحدة: ' + R.r.msg.slice(0, 80));
+    ok(R.st[0] && R.st[0].snapshot && /^box-/.test(R.st[0].snapshot.op) && R.st[0].snapshot.plan, 'الحفظ بعمليّة وحدة ومعه رقمها والمعاينة');
+    // تسوية جزئية 17 من 20: تقسيم + من الصندوق
+    R = await scenario('debt', null, async (pg) => {
+      await pg.evaluate(() => { document.getElementById('st-dlg')?._gmtClose(); GMTSettlements.doSettle ? GMTSettlements.doSettle() : [...document.querySelectorAll('button')].find(b => /تسوية الفترة/.test(b.textContent)).click(); });
+      await pg.waitForSelector('#st-go', { timeout: 5000 }); const btns = await pg.evaluate(() => [...document.querySelectorAll('#st-dlg button')].map(b => b.id + '|' + (b.dataset.src || '') + '|' + b.textContent.trim().slice(0, 30)));
+      await pg.evaluate(() => { const b = [...document.querySelectorAll('#st-dlg button')].find(x => /صندوق/.test(x.textContent)); if (b) b.click(); });
+      await pg.fill('#st-pay', '10'); await pg.dispatchEvent('#st-pay', 'input'); await pg.click('#st-go'); await pg.waitForTimeout(2500);
+      return { btns, msg: await pg.evaluate(() => (document.querySelector('.gmtask-bd') || {}).textContent || '') };
+    });
+    ok(R.st.length === 1 && R.st[0].kind === 'settlement' && Number(R.st[0].paid_amount) === 10 && /اعتُمدت التسوية/.test(R.r.msg), 'تسوية 10 من 15 بعمليّة وحدة: ' + R.r.msg.slice(0, 60) + ' ' + JSON.stringify(R.r.btns));
+    ok(R.trs.length === 1 && R.trs[0].type === 'comm_box' && Number(R.trs[0].amount) === 10 && Number(R.st[0].cash_after) === 290, 'انقبضت من الصندوق: حركة 10 والصندوق بعدها 290');
+    ok(R.cm[8101].paid === true && Number(R.cm[8101].amount) === 10, 'العمولة انقسمت: 10 مدفوعة');
+  }
   ok(!R.errs.length, 'بلا أخطاء JS: ' + R.errs.slice(0, 2).join(' | '));
   console.log(fail ? 'FAIL ' + fail + ' / ' + (pass + fail) : 'ALL PASS (' + pass + ')');
   process.exit(fail ? 1 : 0);
