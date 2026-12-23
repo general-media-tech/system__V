@@ -30,9 +30,10 @@ const dump = () => H.call('/__dump', undefined, 'GET');
   const [m1, m2] = await H.call('/rest/v1/stock_moves', [
     { item_name: 'عدسة', delta: -3, ref_type: 'transfer_out', ref_id: 'TRF-TEST1', branch: 'daraa' },
     { item_name: 'بطارية', delta: -2, ref_type: 'transfer_out', ref_id: 'TRF-TEST1', branch: 'daraa' }]);
+  await pg.evaluate(p => { window.__mp = p; }, process.env.MOCK_PORT || 8197);   /* كان المنفذ مكتوب بإيد ⇐ بيفشل على غير 8197 */
   await pg.evaluate(async M => {
     window.__rows = [];
-    const sbT = async (m, path, body) => { try { const r = await fetch(M + path, { method: m, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); const t = await r.text(); return { data: t ? JSON.parse(t) : null }; } catch (e) { return { error: e.message }; } };
+    const sbT = async (m, path, body) => { try { const r = await fetch('http://127.0.0.1:' + window.__mp + path, { method: m, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); const t = await r.text(); return { data: t ? JSON.parse(t) : null }; } catch (e) { return { error: e.message }; } };
     window.__sbT = sbT;
     GMTReconcile._offerLoss({ operator: 'اختبار' }, sbT, 'TRF-TEST1', { qty: 5, usd: 0, over: true }, (a, r) => window.__rows.push([a, r]));
   }, H.M);
