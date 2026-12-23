@@ -10,7 +10,7 @@ const ok = R.ok;
   await pg.waitForFunction(() => !!window.GMTStock && !!window.GMTStockCtx, null, { timeout: 20000 });
   /* يلتقط ترويسات كلّ نداءات add/deduct */
   const seen = [];
-  await pg.route(/\/rest\/v1\/rpc\/(add|deduct)_branch_stock/, r => { const q = r.request(); let b = {}; try { b = JSON.parse(q.postData() || '{}'); } catch (_) {} seen.push({ fn: q.url().split('/rpc/')[1], br: b.p_branch_key, qty: b.p_qty, src: q.headers()['x-gmt-src'], ref: q.headers()['x-gmt-ref'] ? decodeURIComponent(q.headers()['x-gmt-ref']) : '' }); r.fallback(); });
+  await pg.route(/\/rest\/v1\/rpc\/(add|deduct)_branch_stock/, r => { const q = r.request(); let b = {}; try { b = JSON.parse(q.postData() || '{}'); } catch (_) {} if (b.p_branch_key !== '__probe__') seen.push({ fn: q.url().split('/rpc/')[1], br: b.p_branch_key, qty: b.p_qty, src: q.headers()['x-gmt-src'], ref: q.headers()['x-gmt-ref'] ? decodeURIComponent(q.headers()['x-gmt-ref']) : '' }); r.fallback(); });
   /* (INV-F13) إعادة الإنشاء المحلّية صارت كتابة شرطيّة (PATCH products?id=eq.X&<فرع>=eq.<قبل>) — نلتقطها كحركة كمان */
   await pg.route(/\/rest\/v1\/products\?id=eq\.[^&]+&[a-z_]+=eq\./, r => { const q = r.request(); if (q.method() !== 'PATCH') return r.fallback(); seen.push({ fn: 'cas', src: q.headers()['x-gmt-src'], ref: q.headers()['x-gmt-ref'] ? decodeURIComponent(q.headers()['x-gmt-ref']) : '' }); r.fallback(); });
   const mark = () => seen.length;
@@ -69,11 +69,15 @@ const ok = R.ok;
   ok(u9.ok === false && !(await dump()).products.some(p => String(p.id) === '00000000-0000-0000-0000-00000000dead'), 'إضافة لمنتجٍ غير موجود ⇒ فشل ولا ينشأ صفّ وهميّ', u9);
   // ⑩ تراجع النقل عند فشل الإضافة في الوجهة: المصدر يعود
   await H.call('/rest/v1/products?id=eq.' + P[10].id, { haleb: 10, daraa: 2 }, 'PATCH');
-  const cut = r => { const q = r.request(); const pd = q.postData() || ''; const isAddDaraa = /add_branch_stock/.test(q.url()) && /"p_branch_key":"daraa"/.test(pd); const isPatchDaraa = q.method() === 'PATCH' && /\/rest\/v1\/products\?/.test(q.url()) && /"daraa"/.test(pd); if (isAddDaraa || isPatchDaraa) return r.abort('connectionreset'); return r.fallback(); };
+  let cutNet = false;   /* رفض صريح ⇒ تراجع · نت مقطوع (INV-F02) ⇒ «ما منعرف» وبلا تراجع، حتى ما تصير القطع بالفرعين */
+  const cut = r => { const q = r.request(); const pd = q.postData() || ''; const isAddDaraa = /add_branch_stock/.test(q.url()) && /"p_branch_key":"daraa"/.test(pd); const isPatchDaraa = q.method() === 'PATCH' && /\/rest\/v1\/products\?/.test(q.url()) && /"daraa"/.test(pd); if (isAddDaraa || isPatchDaraa) return cutNet ? r.abort('connectionreset') : r.fulfill({ status: 400, contentType: 'application/json', body: '{"message":"rejected"}' }); return r.fallback(); };
   await pg.route(/\/rest\/v1\/(rpc\/add_branch_stock|products\?)/, cut);
   const t10 = await pg.evaluate(id => GMTStock.transfer({ productId: id, fromBranch: 'haleb', toBranch: 'daraa', qty: 4, productName: 'x', ref: 'TRF-T-ROLL' }), P[10].id);
+  const row10 = await prodRow(P[10].id); cutNet = true;
+  const t10b = await pg.evaluate(id => GMTStock.transfer({ productId: id, fromBranch: 'haleb', toBranch: 'daraa', qty: 4, productName: 'x', ref: 'TRF-T-CUT' }), P[10].id);
   await pg.unroute(/\/rest\/v1\/(rpc\/add_branch_stock|products\?)/, cut);
-  const row10 = await prodRow(P[10].id);
+  const row10b = await prodRow(P[10].id); await H.call('/rest/v1/products?id=eq.' + P[10].id, { haleb: 10, daraa: 2 }, 'PATCH');
+  ok(t10b.ok === false && t10b.unknown && !t10b.rolledBack && row10b.haleb === 6 && row10b.daraa === 2, 'النت انقطع وقت الإضافة ⇒ «ما منعرف» وبلا تراجع تلقائي', { t10b, row: [row10b.haleb, row10b.daraa] });
   ok(t10.ok === false && t10.rolledBack && row10.haleb === 10 && row10.daraa === 2, 'فشل الإضافة للوجهة ⇒ تراجع: المصدر يعود 10 والوجهة 2 (لا ضياع قطع بين فرعين)', { t10, row: [row10.haleb, row10.daraa] });
   // ⑪ rebuild بمُدخَلات فاسدة
   const nTr = (await transfers()).length;

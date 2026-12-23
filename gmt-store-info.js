@@ -43,18 +43,18 @@
   function btn(txt, primary, fn) { var b = el('button', 'flex:1;min-width:130px;border-radius:12px;padding:11px;font:800 13.5px inherit;font-family:inherit;cursor:pointer;' + (primary ? 'border:0;background:#D5001C;color:#fff' : 'border:1.5px solid #111;background:#fff;color:#111'), txt); b.type = 'button'; b.onclick = fn; return b; }
   function fees() {
     var F = g.storeOrderFee; if (typeof F !== 'function') return [];
-    return ['رسم الطلب ' + money(F(100)) + ' — نفس الرقم اللي بتشوفه بالسلّة قبل ما تأكّد.',
-      'للطلب اللي قيمته أقل من ' + money(20) + ' الرسم ' + money(F(19)),
-      'وللطلب اللي قيمته أكثر من ' + money(500) + ' الرسم ' + money(F(501))];
+    return ['رسم الطلب ' + money(F(100)) + ' — وهو المبلغ الظاهر في السلّة قبل تأكيد الطلب.',
+      'للطلبات التي تقلّ قيمتها عن ' + money(20) + '، الرسم ' + money(F(19)),
+      'للطلبات التي تزيد قيمتها على ' + money(500) + '، الرسم ' + money(F(501))];
   }
   function content(k, o, m) {
     var b = el('div', 'padding:2px 2px 12px');
     if (k === 'delivery') {
-      b.appendChild(list(fees().concat(['التوصيل عبر مكاتب شركات الشحن بمحافظتك، أو الاستلام من فروعنا. بتختار المكان وقت الطلب.',
-        'الدفع عند الاستلام، أو بالتنسيق على واتساب، أو شام كاش.'], lines(o.delivery))));
+      b.appendChild(list(fees().concat(['يتمّ التوصيل عبر مكاتب شركات الشحن في محافظتك، أو الاستلام من فروعنا، ويُحدَّد المكان عند تقديم الطلب.',
+        'طرق الدفع: عند الاستلام، أو عبر شام كاش، أو بالتنسيق معنا على واتساب.'], lines(o.delivery))));
       var t = el('a', 'display:inline-block;margin-top:10px;font-size:13px;font-weight:800;color:#D5001C', 'تتبّع طلبك'); t.href = 'track_order.html'; b.appendChild(t);
     } else if (k === 'warranty') {
-      b.appendChild(el('p', 'margin:0 0 8px;font-size:13.5px;line-height:1.8;color:#374151', 'نوع كفالتك ومدّتها مكتوبين على بطاقة الكفالة. الشروط حسب النوع:'));
+      b.appendChild(el('p', 'margin:0 0 8px;font-size:13.5px;line-height:1.8;color:#374151', 'يُحدَّد نوع الكفالة ومدّتها في بطاقة الكفالة، وتُطبَّق الشروط بحسب النوع:'));
       WARRANTY.forEach(function (w) { b.appendChild(el('div', 'margin:10px 0 4px;font-weight:900;font-size:14px;direction:ltr;text-align:right', w[0])); b.appendChild(list(w[1])); });
     } else if (k === 'returns') b.appendChild(list(lines(o.returns)));
     else {
@@ -82,7 +82,7 @@
         var c = el('i', 'margin-inline-start:auto;font-size:14px;color:#6b7280'); c.className = 'ph ph-caret-down';
         s.appendChild(i); s.appendChild(el('span', '', TITLES[k])); s.appendChild(c); d.appendChild(s); d.appendChild(content(k, o, m)); body.appendChild(d);
       });
-    }).catch(function (e) { if (g.showToast) g.showToast('ما قدرت أفتح الصفحة — جرّب كمان مرّة', 'error'); }).then(function () { _opening = false; });
+    }).catch(function (e) { if (g.showToast) g.showToast('تعذّر فتح الصفحة — يُرجى المحاولة مرّة أخرى', 'error'); }).then(function () { _opening = false; });
   }
   function fromHash() { var h = /^#info(?:=(\w+))?$/.exec(g.location.hash || ''); if (h) { try { g.history.replaceState(null, '', g.location.pathname + g.location.search); } catch (_) {} open(h[1]); } }
   g.GMTStoreInfo = { open: open, WARRANTY: WARRANTY };
