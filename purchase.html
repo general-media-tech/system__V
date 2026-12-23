@@ -6078,6 +6078,8 @@ function _bcItems(){
   const all=live.map(it=>{ const r=it._raw||{}, o={barcode:it.product?.barcode||it.barcode||'',name:it.name||it.product?.name||'',qty:Number(it.qty)||1,group:hasCtn?(_ctn(it)||'خارج الباكينج ليست'):''};
     const bc=String(o.barcode).trim(), p=byId[String(r.id||it.id||(it.product&&it.product.id)||'')];
     if(bc&&prods.length&&!byBc[bc]){ if(p&&p.barcode){ o.old=bc; o.oldName=o.name; o.barcode=p.barcode; o.name=p.name||o.name; } else o.unknown=true; }
+    /* (PRT-F48 · A/F) قالب الملصق بيقرا {price}/{model} ⇐ سعر **البيع** وموديل منتج النظام (مو سعر الشراء بالفاتورة) */
+    { const sp=byBc[String(o.barcode).trim()]||p; if(sp) o.data={price:Number(sp.price)>0?'$'+Number(sp.price).toFixed(2):'',model:sp.short||''}; }
     if(r.ctn!=null) o.ctn=r.ctn;
     if(r.ctn!=null&&_iid) o.gl=new URL('purchase.html?open='+encodeURIComponent(_iid)+'&ctn='+encodeURIComponent(r.ctn),location.href).href;
     return o; });
@@ -6115,7 +6117,7 @@ async function printBarcodesRoll(ctn){
   if(!d_items_ref.length){toast('لا توجد منتجات','err');return;}
   const B=_bcItems(); if(typeof ctn==='number'||typeof ctn==='string'){ const f=x=>x.ctn!=null&&String(x.ctn)===String(ctn); ['items','old','unknown','noBc'].forEach(k=>{B[k]=B[k].filter(f);}); }
   if(!(await _bcConfirm(B))) return;
-  const items=B.items.filter(x=>String(x.barcode).trim()).map(x=>{const o={name:x.name,barcode:x.barcode,qty:x.qty};if(x.group)o.grp=x.group;if(x.gl)o.gl=x.gl;return o;});
+  const items=B.items.filter(x=>String(x.barcode).trim()).map(x=>{const o={name:x.name,barcode:x.barcode,qty:x.qty};if(x.data)o.data=x.data;if(x.group)o.grp=x.group;if(x.gl)o.gl=x.gl;return o;});
   if(!items.length){toast('لا توجد باركودات','err');return;}
   _bcAssetsToast(B.assets);
   const go=()=>{ GMTPhomemo.open(items);
@@ -6315,7 +6317,7 @@ function prepReport(){
   let sheetJs='null', rollJs='null';
   try{
     const B=_bcItems(), _hc=B.hasCtn, lbl=B.items.filter(x=>x.barcode&&!/كرتونة\s+(شحن\s+)?فارغة|كراتين/.test(x.name));
-    if(lbl.length) rollJs=JSON.stringify(lbl.map(x=>x.group?{name:x.name,barcode:x.barcode,qty:x.qty,grp:x.group,gl:x.gl}:{name:x.name,barcode:x.barcode,qty:x.qty})).replace(/</g,'\\u003c');
+    if(lbl.length) rollJs=JSON.stringify(lbl.map(x=>Object.assign(x.group?{name:x.name,barcode:x.barcode,qty:x.qty,grp:x.group,gl:x.gl}:{name:x.name,barcode:x.barcode,qty:x.qty},x.data?{data:x.data}:{}))).replace(/</g,'\\u003c');
     if(window.GMTLabels&&lbl.length){
       const base=(location.href||'').replace(/[^/]*([?#].*)?$/,'');
       sheetJs=JSON.stringify(GMTLabels.sheetHtml(GMTLabels.expand(lbl),{base,title:'باركودات — GMT'+(_hc?' · حسب الكراتين':'')})).replace(/<\//g,'<\\/');
