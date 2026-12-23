@@ -6644,17 +6644,14 @@ function previewShipImageCamera(input) {
 
 // ══ Follow-Up Badge ══
 function updateFollowUpBadge() {
-    const deliveredCount = orders.filter(o => o.status === 'delivered').length;
-    // احسب الطلبات المتأخرة (shipped/delivered منذ أكثر من يومين)
+    /* ناطرة تحصيل + بالطريق من أكتر من يومين — كلّ أوردر مرّة وحدة (كان المتأخّر بالتحصيل ينعدّ مرّتين) */
     const now = Date.now();
-    const lateCount = orders.filter(o => {
-        if (!['shipped','delivered'].includes(o.status)) return false;
-        const ref = o.shipped_at || o.created_at;
-        if (!ref) return false;
-        return (now - new Date(ref).getTime()) / 86400000 > 2;
+    const count = orders.filter(o => {
+        if (o.is_deleted) return false;
+        if (o.status === 'delivered') return true;
+        const ref = o.status === 'shipped' && (o.shipped_at || o.created_at);
+        return !!ref && (now - new Date(ref).getTime()) / 86400000 > 2;
     }).length;
-    const total = Math.max(deliveredCount, lateCount) || (deliveredCount + lateCount > 0 ? deliveredCount + lateCount : 0);
-    const count = deliveredCount + (lateCount > 0 ? lateCount : 0);
     const badge = document.getElementById('followup-badge');
     if (!badge) return;
     if (count > 0) { badge.textContent = count; badge.classList.remove('hidden'); }
