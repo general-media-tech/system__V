@@ -1,9 +1,9 @@
 {
  "summary": {
-  "buttons": 1376,
-  "covered": 531,
-  "uncovered": 845,
-  "pct": 38.6
+  "buttons": 1378,
+  "covered": 535,
+  "uncovered": 843,
+  "pct": 38.8
  },
  "pages": {
   "admin_pos.html": {
@@ -20,7 +20,7 @@
   },
   "admin_store.html": {
    "buttons": 49,
-   "covered": 20
+   "covered": 21
   },
   "backup.html": {
    "buttons": 6,
@@ -72,7 +72,7 @@
   },
   "inventory.html": {
    "buttons": 254,
-   "covered": 107
+   "covered": 108
   },
   "labels.html": {
    "buttons": 7,
@@ -108,7 +108,7 @@
   },
   "quote.html": {
    "buttons": 23,
-   "covered": 10
+   "covered": 11
   },
   "sales_log.html": {
    "buttons": 7,
@@ -155,8 +155,8 @@
    "covered": 10
   },
   "العروض_والتسعير.html": {
-   "buttons": 5,
-   "covered": 2
+   "buttons": 7,
+   "covered": 3
   },
   "المنتجات.html": {
    "buttons": 4,

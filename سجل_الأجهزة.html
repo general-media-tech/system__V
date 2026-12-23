@@ -54,6 +54,12 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /* (INV-F41a · seq 2176) رأس مال القطعة نفسها — للأدمن بس. `avg` بحدث الشراء = متوسط سطر الفاتورة (ما انكتبت كلفتها لحالها) */
+  function costLine(s) {
+    if (!(window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin())) return '';
+    var c = Number(s.purchase_cost), ev = (s.history || []).filter(function (h) { return h && h.ev === 'purchase_received'; }).pop();
+    return '<span data-cost>💰 رأس مالها: ' + (c > 0 ? '<b dir="ltr">$' + c.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</b>' + (ev && ev.avg ? ' (متوسط الفاتورة)' : '') : 'مو مسجّل') + '</span><br>';
+  }
   function dt(v) { return v ? new Date(v).toLocaleString('ar-SY') : '—'; }
   async function get(db, path) {
     var r = await fetch(db.url + '/rest/v1/' + path, { headers: { apikey: db.key, Authorization: 'Bearer ' + db.key }, cache: 'no-store' });
@@ -120,8 +126,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
           '📦 <b>' + esc(s.product_name || '—') + '</b>' + (s.product_id ? ' <a href="inventory.html?pid=' + encodeURIComponent(s.product_id) + '&view=mov" target="_blank" rel="noopener">📜</a>' : '') + '<br>' +
           (s.sale_inv_number ? '🧾 فاتورة البيع: <b dir="ltr">' + esc(s.sale_inv_number) + '</b> · ' + dt(s.sold_at) + '<br>' : '') +
           (s.customer_name || s.customer_phone ? '👤 ' + esc(s.customer_name || '') + ' <span dir="ltr">' + esc(s.customer_phone || '') + '</span><br>' : '') +
-          (s.branch_key ? '🏪 ' + esc(s.branch_key) + '<br>' : '') + (s.purchase_ref ? '🛒 شراء: ' + esc(s.purchase_ref) + '<br>' : '') +
-          '</div>' + ((s.history || []).length ? '<div class="tl">' + s.history.map(function (h) { return '<div>' + dt(h.at) + ' · ' + esc({ sold: 'بِيع', in_stock: 'دخل المخزون', returned: 'أُرجع', transfer: 'نُقل', warranty: '🛡️ كفالة' }[h.ev] || h.ev) + (h.ref ? ' · ' + esc(h.ref) : '') + (h.by ? ' · ' + esc(h.by) : '') + '</div>'; }).join('') + '</div>' : '') + '</div>';
+          (s.branch_key ? '🏪 ' + esc(s.branch_key) + '<br>' : '') + (s.purchase_ref ? '🛒 شراء: ' + esc(s.purchase_ref) + (s.purchased_at ? ' · ' + new Date(s.purchased_at).toLocaleDateString('ar-SY') : '') + '<br>' : '') + costLine(s) +
+          '</div>' + ((s.history || []).length ? '<div class="tl">' + s.history.map(function (h) { return '<div>' + dt(h.at) + ' · ' + esc({ purchase_received: 'وصل من الشراء', sold: 'بِيع', in_stock: 'دخل المخزون', returned: 'أُرجع', transfer: 'نُقل', warranty: '🛡️ كفالة' }[h.ev] || h.ev) + (h.ref ? ' · ' + esc(h.ref) : '') + (h.by ? ' · ' + esc(h.by) : '') + '</div>'; }).join('') + '</div>' : '') + '</div>';
       });
       if (II.length && !S.length) piece += '<div class="card o"><div class="hd">بنود فواتير تحمل الرقم ' + esc(code) + '</div><div class="kv">' + II.map(function (x) { return '🧾 ' + esc(x.product_name) + ' · ' + dt(x.created_at); }).join('<br>') + '</div></div>';
       if (WW.length) {
@@ -156,8 +162,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b369" defer></script>
-<script src="gmt-pwa.js?v=20261215b389"></script>
-<script src="gmt-whatsnew.js?v=20261215b389"></script>
+<script src="gmt-pwa.js?v=20261215b394"></script>
+<script src="gmt-whatsnew.js?v=20261215b394"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

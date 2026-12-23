@@ -38,6 +38,7 @@ body{margin:0;background:#f7f8fa;color:var(--tx);font:15px/1.7 Cairo,'Segoe UI',
 .ls{margin:8px 0 10px;max-height:260px;overflow:auto}
 .li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--ln);font-size:13.5px}
 .li b{font-weight:800}.li span{white-space:nowrap;color:var(--mu)}
+.li button.ed{border:1px solid var(--ln);background:#fff;border-radius:9px;padding:3px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}.li small{display:block;color:var(--mu);font-weight:700}.li small.bad{color:#b45309}
 .err{color:#b91c1c;font-size:12.5px;font-weight:700}
 #gate{max-width:420px;margin:12vh auto;text-align:center}
 </style>
@@ -56,7 +57,9 @@ body{margin:0;background:#f7f8fa;color:var(--tx);font:15px/1.7 Cairo,'Segoe UI',
         <h2><i data-ic="tag"></i>العروض الفعّالة</h2>
         <div class="n" id="n-off">—</div><div class="mu">عرض مفرد أو باقة — تظهر في نقطة البيع والمتجر</div>
         <div class="ls" id="l-off"></div>
-        <a class="btn p" href="inventory.html">إنشاء عرض ← الجرد ⇠ جماعي ⇠ عرض</a>
+        <!-- (CAT-D03) عرض مؤقّت (منتج أو أكتر · سعر قديم وجديد · بيخلص لحاله) من هون مباشرةً — نفس محرّر الباقات GMTPackages -->
+        <button class="btn p" id="new-off" type="button">عرض أو باقة جديدة</button>
+        <a class="btn" href="inventory.html">إنشاء عرض ← الجرد ⇠ جماعي ⇠ عرض</a>
       </div>
       <div class="card">
         <h2><i data-ic="clock"></i>التسعير المؤقّت</h2>
@@ -92,11 +95,24 @@ body{margin:0;background:#f7f8fa;color:var(--tx);font:15px/1.7 Cairo,'Segoe UI',
     $(lId).innerHTML = rows.length ? rows.slice(0, 40).map(line).join('') : '<div class="mu">' + emptyMsg + '</div>';
   }
   function fail(nId, lId, e, hint) { $(nId).textContent = '—'; $(lId).innerHTML = '<div class="err">تعذّرت القراءة: ' + esc(e.message || e) + (hint ? ' — ' + hint : '') + '</div>'; }
+  var OFF = {};
   function load() {
     var now = new Date().toISOString();
-    get('gmt_offers?is_active=eq.true&select=id,name,offer_price,original_price,offer_type,ends_at&order=created_at.desc')
-      .then(function (r) { r = (r || []).filter(function (o) { return !o.ends_at || o.ends_at > now; });
-        fill('n-off', 'l-off', r, function (o) { return '<div class="li"><b>' + esc(o.name || '—') + (o.offer_type === 'bundle' ? ' · باقة' : '') + '</b><span>$' + f2(o.offer_price) + (o.ends_at ? ' · حتى ' + day(o.ends_at) : '') + '</span></div>'; }, 'لا عروض فعّالة'); })
+    var PK = window.GMTPackages;
+    get('gmt_offers?is_active=eq.true&select=*&order=created_at.desc')
+      .then(async function (r) {
+        var on = (r || []).filter(function (o) { return !(PK ? PK.isEnded(o) : o.ends_at && o.ends_at <= now); }), by = {};
+        OFF = {}; on.forEach(function (o) { OFF[o.id] = o; });
+        /* المخزون: كم مرّة فيك تبيع العرض اليوم (أقلّ قطعة) — تنبيه بس، ما بيوقف العرض */
+        try {
+          var ids = {}; if (PK) on.forEach(function (o) { PK.parseItems(o).forEach(function (x) { ids[x.id] = 1; }); if (o.product_id) ids[o.product_id] = 1; });
+          var L = Object.keys(ids); for (var i = 0; i < L.length; i += 80) (await get('products?id=in.(' + L.slice(i, i + 80).map(encodeURIComponent).join(',') + ')&select=id,name,price,' + PK.stockKeys().join(','))).forEach(function (p) { by[String(p.id)] = p; });
+        } catch (_) { by = null; }
+        fill('n-off', 'l-off', on, function (o) {
+          var its = PK ? (o.offer_type === 'bundle' ? PK.parseItems(o) : o.product_id ? [{ id: String(o.product_id), qty: 1 }] : []) : [], av = by && its.length ? PK.availOf(its, by) : null;
+          var was = PK && o.offer_type === 'bundle' ? PK.wasOf(o, PK.liveItems(its, by || {})) : Number(o.original_price) || 0;
+          var st = by && its.some(function (x) { return !by[x.id]; }) ? 'في قطعة مو موجودة بالجرد' : av === 0 ? 'في قطعة خلصانة من المخزون' : av != null ? 'بيكفّي ' + av + ' مرّة' : '';
+          return '<div class="li"><b>' + esc(o.name || '—') + (o.offer_type === 'bundle' ? ' · باقة' : '') + (o.ends_at ? '<small>' + esc(PK ? PK.endsLabel(o.ends_at) : 'حتى ' + day(o.ends_at)) + '</small>' : '<small>بلا نهاية</small>') + (st ? '<small class="' + (av > 0 ? '' : 'bad') + '">' + st + '</small>' : '') + '</b><span>' + (was > Number(o.offer_price) ? '<s>$' + f2(was) + '</s> ' : '') + '$' + f2(o.offer_price) + (o.offer_type === 'bundle' && PK ? ' <button type="button" class="ed" data-ed="' + esc(o.id) + '">تعديل</button>' : '') + '</span></div>'; }, 'لا عروض فعّالة'); })
       .catch(function (e) { fail('n-off', 'l-off', e); });
     get('gmt_price_changes?reverted_at=is.null&select=product_name,old_price,new_price,ends_at&order=ends_at.asc')
       .then(function (r) { fill('n-pr', 'l-pr', r || [], function (p) { return '<div class="li"><b>' + esc(p.product_name || '—') + '</b><span>$' + f2(p.new_price) + ' ← $' + f2(p.old_price) + ' · ' + day(p.ends_at) + '</span></div>'; }, 'لا تسعير مؤقّت الآن'); })
@@ -117,18 +133,23 @@ body{margin:0;background:#f7f8fa;color:var(--tx);font:15px/1.7 Cairo,'Segoe UI',
     if (ok) { try { sessionStorage.setItem('gmt_sov_ok', '1'); } catch (_) {} show(); }
   }
   $('open').addEventListener('click', gate);
+  $('new-off').addEventListener('click', function () { if (window.GMTPackages) GMTPackages.open({ onSaved: load }); else $('l-off').innerHTML = '<div class="err">ما تحمّل محرّر العروض — حدّث الصفحة</div>'; });
+  $('l-off').addEventListener('click', function (e) { var b = e.target.closest('[data-ed]'), o = b && OFF[b.getAttribute('data-ed')]; if (o && window.GMTPackages) GMTPackages.open({ offer: o, onSaved: load }); });
   $('rf').addEventListener('click', function () { if (!$('app').hidden) load(); });
   function boot() { var ok = false; try { ok = sessionStorage.getItem('gmt_sov_ok') === '1' || sessionStorage.getItem('gmt_admin_mode') === '1'; } catch (_) {} if (ok) show(); else $('gate').hidden = false; }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 </script>
+<script src="gmt-suggest.js?v=20261215b391"></script>
+<script src="gmt-similar.js?v=20261215b391"></script>
+<script src="gmt-packages.js?v=20261215b391"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- (١١ ت١ ٢٠٢٦ — ملاحظات) الشريط العلويّ الموحَّد: تحديث · إشعارات · ما الجديد · الرئيسية. كانت هذه الصفحة الداخلية خارجه
      (الصفحات الخمس الأحدث بناءً)، فلا زرّ تحديث ولا رجوع ولا جرس — وقرارك ت٥: «زرّ التحديث في كل شاشة». -->
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b369" defer></script>
-<script src="gmt-pwa.js?v=20261215b389"></script>
-<script src="gmt-whatsnew.js?v=20261215b389"></script>
+<script src="gmt-pwa.js?v=20261215b394"></script>
+<script src="gmt-whatsnew.js?v=20261215b394"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

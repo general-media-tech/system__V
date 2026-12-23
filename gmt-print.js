@@ -29,7 +29,7 @@
       note: '٢٠٣ نقطة/إنش (٨ نقاط/مم) والبروتوكول مثبتان بالاختبار على البايتات. عرض الرول ٢٠–٥٠مم والطباعة الفعلية ٤٨مم (مواصفات المصنّع — لم تُختبر على الجهاز). القصّ الآلي واكتشاف الرول: غير مدعومين/غير مثبتين.' },
     /* (PRT-F30 · طابعة المالك) QUIN M102 (عائلة Q485 · تطبيق Print Master): نفس أوامر M110/M120، وبتعطي «إذن» لكلّ دفعة على FF03 */
     'quin-m102': { name: 'QUIN M102', protocol: 'phomemo', conns: ['bluetooth'], dpi: 203, maxW: 50, printW: 48, autoCut: false, mediaDetect: false,
-      prefixes: ['M102', 'Q485'], paperTypes: ['die-cut', 'gap'], defMedia: [40, 30, 'die-cut'],   /* (C2351) رول المالك الدائم للباركودات: White-4030 مقطّع 40×30 */
+      prefixes: ['M102', 'Q485'], paperTypes: ['die-cut', 'gap', 'blackmark', 'continuous', 'thermal'], defMedia: [40, 30, 'die-cut'],   /* (C2351) رول المالك الدائم للباركودات: White-4030 مقطّع 40×30 */
       verified: { dpi: true, protocol: false, gapCmd: false, maxW: false, autoCut: false, mediaDetect: false },
       note: '٢٠٣ نقطة/إنش (من شاشة الطابعة). أوامرها من عائلة M110، والإرسال بينظّم حاله حسب إذن الطابعة. جرّب «دفعة مرقّمة» من 🧪 اختبارات للتأكّد على ورقك.' },
     'system': { name: 'طابعة النظام (ويندوز · أندرويد · A4)', protocol: 'system', conns: ['system'], dpi: null, maxW: null, autoCut: false, mediaDetect: false,
@@ -60,8 +60,8 @@
   var words = function (x) { return String(x).trim().split(/\s+/).filter(Boolean); }, setOf = function (x) { var o = {}; words(x).forEach(function (w) { o[w] = 1; }); return o; };
   var PREP = setOf('خلف جانب جنب بجانب مقابل قرب أمام امام فوق تحت غرب شرق شرقي غربي شمال جنوب منتصف قبل بعد عند');
   var CUT = Object.assign(setOf('شارع ش بناء بناية طابق ط رقم مبنى ساحة هاتف موبايل فندق مول مفرق دخلة صيدلية كازية مدرسة جامع طريق أول اول'), PREP);
-  var NOISE = setOf('شركة شركه شحن الشحن مع فرع حصرا حصراً غالبا غالباً او أو توصيل الى إلى العنوان عنوان مدينة محافظة');
-  var CARR = setOf('المفتي مفتي القدموس قدموس القدوس قدوس مسارات الرافدين الرافظين هافال سات شوفير الأهلية الاهلية');
+  var NOISE = setOf('شركة شركه شحن الشحن للمنزل للبيت مع فرع حصرا حصراً غالبا غالباً او أو توصيل الى إلى العنوان عنوان مدينة محافظة');
+  var CARR = setOf('المفتي مفتي القدموس قدموس القدوس قدوس مسارات الرافدين الرافظين هافال سات شوفير الأهلية الاهلية بابل');
   var GOVS = [['ريف دمشق'], ['دير الزور', 'ديرالزور', 'دير الزور'], ['دمشق', 'الشام'], ['حلب'], ['حمص'], ['حماة', 'حماه'], ['اللاذقية', 'لاذقية', 'اللاذقيه', 'لاذقيه'], ['طرطوس'], ['إدلب', 'ادلب', 'أدلب'], ['درعا'], ['السويداء', 'سويداء', 'السويدا'], ['القنيطرة', 'قنيطرة'], ['الرقة', 'رقة', 'الرقه'], ['الحسكة', 'حسكة', 'الحسكه']];
   function findGov(w) {   /* أوّل محافظة بترتيب النصّ */
     for (var i = 0; i < w.length; i++) for (var g = 0; g < GOVS.length; g++) for (var k = 0; k < GOVS[g].length; k++) { var p = GOVS[g][k].split(' '); if (w.slice(i, i + p.length).join(' ') === p.join(' ')) return { name: GOVS[g][0], at: i, n: p.length }; }
@@ -69,17 +69,18 @@
   }
   function shortArea(addr) {
     var t = String(addr || '').replace(/☎.*$/, '').replace(/(?:\+?[\d٠-٩][\d٠-٩\s-]{6,})/g, ' ').split('·')[0].replace(/[().\[\]«»"]/g, ' ').replace(/\s+/g, ' ').trim(), last = '', gov = '';
-    var seg = t.split(/\s*[—–|،,\/\n]\s*|\s*-\s+|\s+-\s*/).map(function (x) { return words(x.replace(/[0-9٠-٩+]+/g, ' ')).filter(function (w) { if (CARR[w]) last = w; return !CARR[w] && !NOISE[w]; }); });
+    var seg = t.split(/\s*[—–|،,\/\n]\s*|\s*-\s+|\s+-\s*/).map(function (x) { return words(x.replace(/[0-9٠-٩+]{4,}|\+/g, ' ')).filter(function (w) { if (CARR[w]) last = w; return !CARR[w] && !NOISE[w]; }); });
     for (var i = 0; i < seg.length && !gov; i++) { var g = findGov(seg[i]); if (g) { gov = g.name; seg[i] = seg[i].slice(0, g.at).concat(seg[i].slice(g.at + g.n)); } }
     var area = function (w) {
       w = w.slice(); while (w.length > 1 && PREP[w[0]]) w.shift(); if (w.length === 1 && CUT[w[0]]) return '';
       var n = w.length; for (var k = 1; k < w.length; k++) if (CUT[w[k]] || w[k] === w[0]) { n = k; break; }
-      return w.slice(0, Math.min(n, 3)).join(' ');
+      n = Math.min(n, 3); if (w[n] && /^[0-9٠-٩]{1,3}$/.test(w[n]) && !CUT[w[n]]) n++;   /* «وحدة 18» · «المزة 86»: الرقم من اسم المنطقة */
+      w = w.slice(0, n); return w.every(function (x) { return /^[0-9٠-٩]+$/.test(x); }) ? '' : w.join(' ');
     };
     if (gov) {   /* «حلب فندق كذا» = تفصيل لا منطقة، أمّا «حلب — شارع كذا» فاسم فرع */
       var f = seg.filter(function (x) { return x.length; }), a = f.length ? area(f[0]) : '';
       if (a && seg.length < 2 && CUT[f[0][0]] && !PREP[f[0][0]] && !/^(ساحة|مول)$/.test(f[0][0])) a = '';
-      return a && (findGov(words(a)) || {}).name !== gov ? gov + ' — ' + a : gov;
+      var fg = a && findGov(words(a)); return a && !(fg && fg.name === gov && fg.n === words(a).length) ? gov + ' — ' + a : gov;   /* «حلب — حلب الجديدة» منطقة، «حلب — حلب» لأ */
     }
     var L = seg.filter(function (x) { return x.length; }), one = L.length ? area(L[0]) : ''; if (!one) return last;
     var two = L.length > 1 && !CUT[L[1][0]] ? area(L[1]) : ''; return two && two !== one ? one + ' — ' + two : one;
@@ -170,13 +171,13 @@
   function setDefaultMedia(id) { if (getMedia(id)) { load().def.media = id; save(); } return C.def.media; }
 
   /* — إعدادات (طابعة × رول): كلّ زوج مستقلّ ولا تتداخل — */
-  var PROF_DEF = { speed: 5, dens: 12, orient: 'portrait', offX: 0, offY: 0, feed: 0, feedAfter: 0, copies: 1, dpi: 0, scale: 100 };
+  var PROF_DEF = { speed: 5, dens: 12, orient: 'portrait', offX: 0, offY: 0, head: 0, headX: 0, headY: 0, feed: 0, feedAfter: 0, copies: 1, dpi: 0, scale: 100 };
   function settingsFor(pid, mid) { return Object.assign({}, PROF_DEF, (load().profiles[pid + '|' + mid]) || {}); }
   function setSettings(pid, mid, patch) {
     var k = pid + '|' + mid, cur = load().profiles[k] || {};
     var n = Object.assign({}, cur, patch || {});
     n.speed = Math.max(1, Math.min(5, Math.round(num(n.speed, 5)))); n.dens = Math.max(1, Math.min(15, Math.round(num(n.dens, 12))));
-    n.copies = Math.max(1, Math.min(500, Math.round(num(n.copies, 1)))); n.offX = Math.max(-10, Math.min(10, num(n.offX, 0))); n.offY = Math.max(-10, Math.min(10, num(n.offY, 0)));
+    n.copies = Math.max(1, Math.min(500, Math.round(num(n.copies, 1)))); n.offX = Math.max(-10, Math.min(10, num(n.offX, 0))); n.offY = Math.max(-10, Math.min(10, num(n.offY, 0))); n.head = n.head ? 1 : 0; n.headX = Math.max(-10, Math.min(10, num(n.headX, 0))); n.headY = Math.max(-10, Math.min(10, num(n.headY, 0)));
     C.profiles[k] = n; save(); return settingsFor(pid, mid);
   }
   /* أوّل استعمال: طابعة Phomemo افتراضية (الوحيدة المثبَتة) كي لا ينكسر المسار القائم — تُعدَّل/تُعرَّف من ⚙️ */
@@ -206,7 +207,7 @@
   }
 
   /* ══ ٤) التحقّق قبل الإرسال ══ */
-  /* (PRT-F41 · C2356) هل الشغلة بتناسب الورق المركّب؟ — الطابعة ما بتبلّغ قياس الرول، فالمرجع «الرول الحالي» بالإعدادات (بيتعبّى تلقائياً للموديل المعروف)
+  /* (PRT-F43 · C2356) هل الشغلة بتناسب الورق المركّب؟ — الطابعة ما بتبلّغ قياس الرول، فالمرجع «الرول الحالي» بالإعدادات (بيتعبّى تلقائياً للموديل المعروف)
      المقطّع: لازم القياس يطابق (±1مم) — أصغر ⇒ فراغ/انزياح، أكبر ⇒ بيقطع الفاصل · المتّصل: العرض بس · بالطول (portrait قالب أطول من عرض الرول) مقبول إذا انقلب */
   var KIND_AR = { barcode: 'الباركود', order: 'ملصق الأوردر', shipment: 'ملصق الشحنة', warranty: 'الكفالة', price: 'بطاقة السعر', box: 'لصقة الكرتونة' };
   function paperFit(m, w, h, tpl) {
@@ -240,7 +241,7 @@
       if (job && job.labelW && job.labelH) {
         var fits = m.type === 'continuous' || m.type === 'thermal' ? (job.labelW <= m.w + 0.01) : (job.labelW <= m.w + 0.01 && job.labelH <= m.h + 0.01);   /* المتّصل: الطول حرّ */
         if (!fits) er.push('التصميم ' + job.labelW + '×' + job.labelH + 'مم أكبر من الوسيط ' + m.w + '×' + (m.type === 'continuous' || m.type === 'thermal' ? '∞' : m.h) + 'مم');
-        else if (!(m.type === 'continuous' || m.type === 'thermal') && m.type !== 'a4') { var pf = paperFit(m, job.labelW, job.labelH, { kind: job.kind }); if (!pf.ok) wr.push(pf.msg); }   /* (PRT-F41) أصغر من اللصقة ⇒ تنبيه */
+        else if (!(m.type === 'continuous' || m.type === 'thermal') && m.type !== 'a4') { var pf = paperFit(m, job.labelW, job.labelH, { kind: job.kind }); if (!pf.ok) wr.push(pf.msg); }   /* (PRT-F43) أصغر من اللصقة ⇒ تنبيه */
       }
       if (job && job.copies != null && !(job.copies >= 1)) er.push('عدد النسخ غير صالح');
     }
@@ -472,7 +473,7 @@
   try {
     if (!global.GMTPrint.queue && doc && doc.head) {
       var me = doc.currentScript && doc.currentScript.src || '', at = me.indexOf('gmt-print.js'), qs = doc.createElement('script');
-      qs.src = (at > 0 ? me.slice(0, at) : '') + 'gmt-print-queue.js?v=20261215b389'; doc.head.appendChild(qs);
+      qs.src = (at > 0 ? me.slice(0, at) : '') + 'gmt-print-queue.js?v=20261215b391'; doc.head.appendChild(qs);
     }
   } catch (_) {}
 })(window);

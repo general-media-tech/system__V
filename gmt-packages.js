@@ -37,6 +37,40 @@
       cats: (function () { var c = Array.isArray(t.cats) ? t.cats.map(String) : []; if (t.own !== false && c.indexOf(PKG_CAT) === -1) c.unshift(PKG_CAT); return c; })(), own: false };
   }
 
+  /* (CAT-F01) سعر القطعة جوّا الباقة = سعرها اليوم بالجرد. المحفوظ بالباقة (0 أو قديم) بس احتياط إذا المنتج مو معروف أو بلا سعر.
+     كلّ شاشة بتعرض أو بتجمع أسعار القطع بتمرّ من هون — سعر الباقة نفسه وبياناتها ما بيتغيّروا. */
+  function itemPrice(stored, live) { var n = Number(live); return isFinite(n) && n > 0 ? r2(n) : (Number(stored) || 0); }
+  function liveItems(items, byId) {
+    var get = byId && typeof byId.get === 'function' ? function (k) { return byId.get(k); } : function (k) { return byId && byId[k]; };
+    return (items || []).map(function (x) {
+      var q = get(String(x.id)); if (!q) return x;
+      var y = Object.assign({}, x, { price: itemPrice(x.price, q.price) });
+      if (!y.image_url && q.image_url) y.image_url = q.image_url; if (!y.name && q.name) y.name = q.name;
+      return y;
+    });
+  }
+  function sumOf(items) { return r2((items || []).reduce(function (s, x) { return s + (Number(x.price) || 0) * (Number(x.qty) || 1); }, 0)); }
+  /* «قبل العرض»: رقم كتبه المدير (targets.was) ⇐ وإلا مجموع أسعار القطع اليوم إذا كلّها معروفة ⇐ وإلا المحفوظ */
+  function wasOf(o, items) {
+    var w = Number(rawTargets(o).was); if (isFinite(w) && w > 0) return r2(w);
+    var sum = sumOf(items); return sum > 0 && items.every(function (x) { return Number(x.price) > 0; }) ? sum : (Number(o && o.original_price) || sum);
+  }
+  /* (CAT-D03) كم باقة بتطلع من المخزون الموجود (الفروع المحلّية بلا العبور): أقلّ قطعة ÷ كمّيتها · null = مو معروف */
+  function stockKeys() { try { if (g.GMTBranch && g.GMTBranch.keys) return g.GMTBranch.keys('local'); } catch (_) {} return ['daraa', 'haleb', 'fakhouri']; }
+  function stockOf(p) { return p ? stockKeys().reduce(function (s, k) { return s + (Number(p[k]) || 0); }, 0) : null; }
+  function availOf(items, byId) {
+    var m = null; for (var i = 0; i < (items || []).length; i++) { var q = byId[String(items[i].id)]; if (!q) return null; var n = Math.max(0, Math.floor(stockOf(q) / (Number(items[i].qty) || 1))); m = m == null ? n : Math.min(m, n); }
+    return m;
+  }
+  /* وقت الانتهاء: «ينتهي بعد 5 ساعات» لآخر 3 أيام · وإلا التاريخ والساعة */
+  function isEnded(o, now) { return !!(o && o.ends_at) && new Date(o.ends_at).getTime() <= (now || Date.now()); }
+  function endsLabel(ends, now) {
+    if (!ends) return ''; var ms = new Date(ends).getTime() - (now || Date.now()); if (!isFinite(ms)) return ''; if (ms <= 0) return 'انتهى';
+    var h = Math.floor(ms / 36e5), m = Math.max(1, Math.round(ms / 6e4));
+    if (h < 1) return 'باقي ' + m + ' دقيقة'; if (h < 72) return 'باقي ' + h + ' ساعة';
+    var d = new Date(ends), z = function (n) { return (n < 10 ? '0' : '') + n; }; return 'حتى ' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' الساعة ' + z(d.getHours()) + ':' + z(d.getMinutes());
+  }
+
   /* السعر: مجموع أسعار المكوّنات × كمّياتها ⇐ «سعر خاص» أو «خصم %» أو «خصم $» */
   function compute(items, mode, value) {
     var sum = r2((items || []).reduce(function (s, x) { return s + (Number(x.price) || 0) * (Number(x.qty) || 1); }, 0));
@@ -84,13 +118,13 @@
     return 1;
   }
   async function forStore() {
-    var now = new Date().toISOString(), snap = null, all;
+    var snap = null, all;
     /* (seq B1625 · B1616 «تتوقف قاعدة ما يفشل المشروع كلّه») القاعدة الرئيسية ما ردّت ⇐ نسخة الباقات العامّة بالموقع نفسه p/packages.json
        (بتنعمل من القاعدة: نفس الحقول اللي بيعرضها المتجر بس) ⇐ الزبون الجديد بيشوف الباقة ومكوّناتها حتى لو القاعدة واقفة */
     try { all = await fetchAll({ active: true }); }
     catch (e) { snap = await loadSnap(); if (!snap) throw e; all = snap.offers || []; }
     forStore.snapAt = snap ? (Date.parse(snap.made || '') || 1) : 0;   /* (STO-F63) >0 ⇒ هالقائمة من النسخة الاحتياطية مو من القاعدة */
-    var rows = all.filter(function (o) { return targetsOf(o).store && !(o.ends_at && o.ends_at < now); });
+    var rows = all.filter(function (o) { return targetsOf(o).store && !isEnded(o); });
     /* (seq 515) «يضغط على عرض المنتجات وياخذها لصفحة كل منتج» ⇒ رابط كلّ مكوّن في المتجر (store_url «#product=») */
     var sid = {}, inv = {};
     try {
@@ -109,13 +143,12 @@
         if (o.image_url && imgs.indexOf(o.image_url) === -1) imgs.unshift(o.image_url);
         var own = imgs.slice();   /* (seq 713) صور الباقة نفسها بترتيب المدير (بوستر المالك ⇐ صورة الشبكة) — بلا صور القطع */
         items.forEach(function (x) { if (x.image_url && imgs.indexOf(x.image_url) === -1) imgs.push(x.image_url); });
-        var sum = r2(items.reduce(function (s, x) { return s + x.price * x.qty; }, 0)), t = targetsOf(o);
-        items.forEach(function (x) { var q = inv[x.id]; if (sid[x.id]) x.sid = sid[x.id]; if (q) { if (!(x.price > 0)) x.price = Number(q.price) || 0; if (!x.image_url && q.image_url) x.image_url = q.image_url; if (!x.name) x.name = q.name || ''; } });
-        sum = r2(items.reduce(function (s, x) { return s + x.price * x.qty; }, 0));
+        var t = targetsOf(o);
+        items = liveItems(items, inv); items.forEach(function (x) { if (sid[x.id]) x.sid = sid[x.id]; });
         return { id: String(o.id), name: o.name, description: o.description || '', images: imgs.slice(0, 16), ownImgs: own.slice(0, 8), items: items, video_url: o.reel_url || '',   /* (seq B703) فيديو الباقة داخل المتجر */
           price: Number(o.offer_price) || 0,
           /* «قبل الخصم» = مجموع أسعار منتجاتها الحالية إن عُرفت كلّها، وإلّا الرقم المحفوظ */
-          original: items.every(function (x) { return x.price > 0; }) && sum > 0 ? sum : (Number(o.original_price) || sum),
+          original: wasOf(o, items), wasSet: Number(rawTargets(o).was) > 0,
           ends_at: o.ends_at || null, cats: t.cats, own: t.own, rank: rankOf(o) };
       }).filter(function (p) { return p.items.length && p.price > 0; })
       .map(function (p, i) { p._i = i; p._k = kindOf(p); return p; }).sort(function (a, b) { return (a._k - b._k) || (a.rank - b.rank) || (a._i - b._i); });   /* (seq 2105) بكجات الإضاءة دوماً قبل بكجات الكاميرات · ثمّ الـrank · ثابت: نفس الـrank ⇐ الأحدث أوّل */
@@ -127,7 +160,7 @@
     if (_prods) return _prods;
     var d = db(), all = [];
     for (var off = 0; off < 20000; off += 1000) {
-      var r = await fetch(d.url + '/rest/v1/products?select=id,name,price,image_url,net_cost,cost_price,wholesale_price,barcode&order=name.asc&limit=1000&offset=' + off, { headers: H() });
+      var r = await fetch(d.url + '/rest/v1/products?select=id,name,price,image_url,net_cost,cost_price,wholesale_price,barcode,' + stockKeys().join(',') + '&order=name.asc&limit=1000&offset=' + off, { headers: H() });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       var rows = await r.json(); all = all.concat(rows || []); if (!rows || rows.length < 1000) break;
     }
@@ -165,7 +198,7 @@
     '#gmt-pkg .imgs{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}#gmt-pkg .imgs img{width:58px;height:58px;object-fit:contain;border-radius:10px;border:3px solid transparent;background:#f8fafc;cursor:pointer}#gmt-pkg .imgs img.on{border-color:#D5001C}' +
     '#gmt-pkg .pimgs{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}#gmt-pkg .pim{position:relative;width:86px;border:2px solid #e2e8f0;border-radius:12px;background:#f8fafc;padding:3px}#gmt-pkg .pim.first{border-color:#D5001C}#gmt-pkg .pim img{width:100%;height:76px;object-fit:contain;display:block;border-radius:8px}' +
     '#gmt-pkg .pim .tg{position:absolute;top:4px;right:4px;background:#D5001C;color:#fff;font-size:10px;font-weight:900;border-radius:6px;padding:0 5px}#gmt-pkg .pim .bt{display:flex;justify-content:space-between;margin-top:3px}#gmt-pkg .pim .bt button{border:0;background:#fff;border-radius:6px;width:20px;height:20px;font-size:11px;cursor:pointer;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.12)}' +
-    '#gmt-pkg .addimg{display:flex;gap:6px;margin-top:6px}#gmt-pkg .addimg input{flex:1}#gmt-pkg .addimg button,#gmt-pkg .upl{border:1.5px solid #e2e8f0;background:#fff;border-radius:10px;padding:0 12px;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}' +
+    '#gmt-pkg .addimg{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}#gmt-pkg .addimg input[type=url]{flex:1 1 170px;min-width:0;width:auto}#gmt-pkg .addimg label{position:relative;min-height:38px}#gmt-pkg .addimg button,#gmt-pkg .upl{border:1.5px solid #e2e8f0;background:#fff;border-radius:10px;padding:0 12px;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}' +
     '#gmt-pkg .cats{display:flex;gap:6px;flex-wrap:wrap}#gmt-pkg .cats button{border:1.5px solid #e2e8f0;background:#fff;border-radius:999px;padding:6px 11px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}#gmt-pkg .cats button.on{border-color:#D5001C;background:#fef2f2;color:#D5001C}' +
     '#gmt-pkg .chk{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;font-weight:800}#gmt-pkg .err{min-height:1.2em;color:#b91c1c;font-size:13px;font-weight:800;margin-top:8px}' +
     '#gmt-pkg .go{width:100%;margin-top:6px;background:#D5001C;color:#fff;border:0;border-radius:14px;padding:13px;font:inherit;font-size:15px;font-weight:900;cursor:pointer}#gmt-pkg .go:disabled{opacity:.6}';
@@ -173,7 +206,7 @@
   function open(opts) {
     opts = opts || {};
     var o = opts.offer || null, t = targetsOf(o || { targets: { pos: true, store: true } });
-    var S = { items: o ? parseItems(o) : [], mode: o ? (t.mode || 'price') : 'percent', value: o ? (t.value != null ? t.value : o.offer_price) : 10,
+    var S = { items: o ? parseItems(o) : [], mode: o ? (t.mode || 'price') : 'percent', value: o ? (t.mode === 'price' && Number(o.offer_price) > 0 ? Number(o.offer_price) : t.value != null ? t.value : o.offer_price) : 10, was: Number(rawTargets(o).was) || null, okd: '',
       cover: (o && o.image_url) || '', images: (function () { var a = []; try { a = Array.isArray(o && o.images) ? o.images.slice() : (o && typeof o.images === 'string' ? JSON.parse(o.images) : []); } catch (_) { a = []; } if (o && o.image_url && a.indexOf(o.image_url) === -1) a.unshift(o.image_url); return a.filter(Boolean).map(String); })(), pos: o ? t.pos : true, store: o ? t.store : true, cats: t.cats.slice(), own: o ? t.own : true, CATS: null };
     if (!doc.getElementById('gmt-pkg-css')) { var st = doc.createElement('style'); st.id = 'gmt-pkg-css'; st.textContent = CSS; doc.head.appendChild(st); }
     var old = doc.getElementById('gmt-pkg'); if (old) old.remove();
@@ -185,16 +218,18 @@
       '<label class="l">منتجات الباقة * <small style="color:#64748b">(ابحث بالاسم أو الباركود)</small></label><input type="text" data-q placeholder="🔍 ابحث عن منتج لإضافته…"><div class="res" data-res></div><div data-items></div>' +
       '<label class="l">السعر</label><div class="seg"><button type="button" data-m="price">💲 سعر خاص</button><button type="button" data-m="percent">٪ خصم نسبة</button><button type="button" data-m="amount">➖ خصم مبلغ</button></div>' +
       '<input type="number" data-v step="0.01" min="0" style="margin-top:6px;font-size:18px;font-weight:900;text-align:center">' +
-      '<div class="sum"><div>مجموع أسعارها<b data-s1>0</b></div><div class="p">سعر الباقة<b data-s2>0</b></div><div>توفير الزبون<b data-s3>0</b></div></div><div class="warn" data-warn></div>' +
+      '<label class="l">السعر قبل العرض (اختياري) <small style="color:#64748b">فاضي = مجموع أسعار القطع</small></label><input type="number" data-was step="0.01" min="0" value="' + (S.was || '') + '">' +
+      '<div class="sum"><div><span data-s1l>مجموع أسعارها</span><b data-s1>0</b></div><div class="p">سعر الباقة<b data-s2>0</b></div><div>توفير الزبون<b data-s3>0</b></div></div><div class="warn" data-warn></div><div class="warn" data-live style="color:#1d4ed8"></div>' +
       '<label class="l">تظهر في</label><div class="chk"><label><input type="checkbox" data-pos> نقاط البيع</label><label><input type="checkbox" data-store> المتجر الإلكتروني</label></div>' +
       '<div data-catsbox><label class="l">أقسامها في المتجر <small style="color:#64748b">(كالمنتج: «باقات وعروض» وأيّ قسمٍ آخر — مثلاً «الكاميرات»)</small></label><div class="cats" data-cats><span style="font-size:12px;color:#94a3b8">جارٍ تحميل أقسام المتجر…</span></div></div>' +
       /* (المالك seq B690) «الباقات ممكن أنا أتحكّم في تعديل الصور … المصمّمة هي الواجهة ثمّ صورة عدد القطع ثمّ بوستر كلّ منتج — وفيني أعدّل فيهم» */
       '<label class="l">صور الباقة <small style="color:#64748b">(الأولى هي الواجهة · رتّبها بالأسهم · ⭐ تجعلها الواجهة)</small></label><div class="pimgs" data-pimgs></div>' +
       '<div style="font-size:11.5px;color:#64748b;font-weight:800;margin-top:8px">أضف من صور منتجاتها:</div><div class="imgs" data-imgs></div>' +
       '<div class="addimg"><input type="url" data-cover placeholder="أو الصق رابط صورة https://…"><button type="button" data-addurl>➕ إضافة</button><label class="upl" style="display:flex;align-items:center">📤 رفع<input type="file" accept="image/*" data-upload multiple style="display:none"></label></div>' +
-      '<button type="button" class="upl" data-gengrid style="margin-top:8px;padding:9px 12px;width:100%;border-color:#D5001C;color:#D5001C">🧩 توليد صورة المنتجات تلقائياً (كلّ منتج في مربّع أبيض + السعر)</button>' +
+      '<button type="button" class="upl" data-gengrid style="margin-top:8px;white-space:normal;padding:9px 12px;width:100%;border-color:#D5001C;color:#D5001C">🧩 توليد صورة المنتجات تلقائياً (كلّ منتج في مربّع أبيض + السعر)</button>' +
       '<label class="l">الوصف (اختياري)</label><textarea data-desc rows="2">' + esc(o ? (o.description || '') : '') + '</textarea>' +
-      '<label class="l">تنتهي في (اختياري)</label><input type="datetime-local" data-ends value="' + endsVal + '">' +
+      '<label class="l">تنتهي في (اختياري) <small style="color:#64748b">بتختفي لحالها بهالوقت من المتجر ونقطة البيع</small></label><input type="datetime-local" data-ends value="' + endsVal + '">' +
+      '<div class="chk" style="gap:6px;margin-top:6px">' + [24, 48, 72].map(function (h) { return '<button type="button" class="x" data-hrs="' + h + '">' + h + ' ساعة من هلّق</button>'; }).join('') + '<button type="button" class="x" data-hrs="0">بلا نهاية</button></div>' +
       (o ? '<label class="l"><input type="checkbox" data-active ' + (o.is_active !== false ? 'checked' : '') + '> فعّالة</label>' : '') +
       '<div class="err" data-err></div><button type="button" class="go" data-save>💾 حفظ الباقة</button></div>';
     w.setAttribute('data-gmt-modal', '');   /* زرّ رجوع الهاتف بيسكّرها (الملحق «ح» ١ · seq B1117) */
@@ -219,22 +254,46 @@
       $('[data-catsbox]').style.display = $('[data-store]').checked ? '' : 'none';
     }
     $('[data-store]').addEventListener('change', paintCats);
-    products().then(function (a) { PR = a; S.items.forEach(function (x) { var p = PR.find(function (y) { return String(y.id) === x.id; }); if (p) { x.cost = Number(p.cost_price) || 0;   /* (د١) الكلفة الواصلة لا الحدّ الأدنى */ if (!x.image_url) x.image_url = p.image_url || ''; } }); paint(); }).catch(function (e) { $('[data-err]').textContent = 'تعذّر تحميل المنتجات: ' + e.message; });
+    if (!g.GMTSimilar && !doc.querySelector('script[src*="gmt-similar.js"]')) { var sc = doc.createElement('script'); sc.src = 'gmt-similar.js?v=20261215b391'; sc.onload = function () { if (w.isConnected) paint(); }; doc.head.appendChild(sc); }
+    var BY = null;
+    products().then(function (a) {
+      PR = a; BY = {}; a.forEach(function (p) { BY[String(p.id)] = p; });
+      var s0 = sumOf(S.items), p0 = o ? Number(o.offer_price) || 0 : 0;
+      S.items = liveItems(S.items, BY);
+      S.items.forEach(function (x) { var p = BY[x.id]; if (p) x.cost = Number(p.cost_price) || 0; /* (د١) الكلفة الواصلة لا الحدّ الأدنى */ });
+      var s1 = sumOf(S.items);
+      if (o && Math.abs(s1 - s0) > 0.004) {
+        /* أسعار القطع تغيّرت ⇐ سعر الباقة بيضلّ متل ما هو (خصم النسبة/المبلغ بينقلب «سعر خاص» بنفس السعر) */
+        if (!S.touched && S.mode !== 'price' && p0 > 0 && Math.abs(compute(S.items, S.mode, S.value).price - p0) > 0.004) { S.mode = 'price'; S.value = p0; }
+        $('[data-live]').textContent = 'أسعار القطع تحدّثت من الجرد: كانت $' + s0.toFixed(2) + ' وصارت $' + s1.toFixed(2) + ' — سعر الباقة ما تغيّر';
+      }
+      paint();
+    }).catch(function (e) { $('[data-err]').textContent = 'تعذّر تحميل المنتجات: ' + e.message; });
     (opts.preselect || []).forEach(function (p) { if (!S.items.some(function (x) { return x.id === String(p.id); })) S.items.push({ id: String(p.id), name: p.name, qty: Math.max(1, Number(p.qty) || 1), price: Number(p.price) || 0, image_url: p.image_url || '', cost: Number(p.cost_price) || 0 }); });
     if (!S.images.length && S.items[0] && S.items[0].image_url) S.images.push(S.items[0].image_url);
+    function stk(x) { var q = BY && stockOf(BY[x.id]); return q == null ? '' : ' · <span style="color:' + (q < x.qty ? '#b91c1c' : '#047857') + '">' + (q > 0 ? 'بالمخزون ' + q : 'مو موجود بالمخزون') + '</span>'; }
+    /* (CAT-F01) بند اسمه مو متل المنتج المربوط فيه، أو منتجه انحذف ⇐ منعلّمه */
+    function oddOf(x) {
+      if (!BY) return null; var p = BY[x.id];
+      if (!p) return { gone: true, t: 'المنتج مو موجود بالجرد' };
+      return g.GMTSimilar && !GMTSimilar.sameThing(x.name, p) ? { p: p, t: 'مربوط بمنتج تاني: «' + p.name + '»' } : null;
+    }
     function paint() {
       var box = $('[data-items]');
       box.innerHTML = S.items.length ? S.items.map(function (x, i) {
-        return '<div class="it"><img alt="" src="' + esc(x.image_url || '') + '" onerror="this.style.visibility=\'hidden\'"><div class="nm" title="' + esc(x.name) + '">' + esc(x.name) + '<div style="font-size:11px;color:#64748b;font-weight:700">$' + r2(x.price).toFixed(2) + ' للقطعة</div></div>' +
+        return '<div class="it"><img alt="" src="' + esc(x.image_url || '') + '" onerror="this.style.visibility=\'hidden\'"><div class="nm" title="' + esc(x.name) + '">' + esc(x.name) + '<div style="font-size:11px;color:#64748b;font-weight:700;white-space:normal">$' + r2(x.price).toFixed(2) + ' للقطعة' + stk(x) + '</div>' + (function (b) { return b ? '<div data-odd="' + i + '" style="white-space:normal;font-size:11.5px;color:#b91c1c;font-weight:800">⚠️ ' + esc(b.t) + (b.p ? ' <button type="button" class="x" data-fixn="' + i + '" style="padding:2px 8px;font-size:11.5px">صلّح الاسم</button>' : '') + '</div>' : ''; })(oddOf(x)) + '</div>' +
           '<div class="st"><button type="button" data-dec="' + i + '">−</button><b>' + x.qty + '</b><button type="button" data-inc="' + i + '">+</button></div><button type="button" class="x" data-del="' + i + '" title="إزالة">✕</button></div>';
       }).join('') : '<div style="font-size:12.5px;color:#94a3b8;padding:8px 2px">لم تُضَف منتجات بعد</div>';
       [].forEach.call(w.querySelectorAll('[data-m]'), function (b) { b.classList.toggle('on', b.getAttribute('data-m') === S.mode); });
       var v = $('[data-v]'); if (doc.activeElement !== v) v.value = S.value == null ? '' : S.value;
       v.placeholder = S.mode === 'percent' ? 'نسبة الخصم %' : S.mode === 'amount' ? 'مبلغ الخصم $' : 'سعر الباقة $';
       var c = compute(S.items, S.mode, S.value);
+      if (S.was > 0) { c.sum = r2(S.was); c.save = r2(Math.max(0, c.sum - c.price)); c.pct = c.sum > 0 ? Math.round(c.save / c.sum * 100) : 0; }
+      $('[data-s1l]').textContent = S.was > 0 ? 'قبل العرض' : 'مجموع أسعارها';
       $('[data-s1]').textContent = '$' + c.sum.toFixed(2); $('[data-s2]').textContent = '$' + c.price.toFixed(2); $('[data-s3]').textContent = '$' + c.save.toFixed(2) + (c.pct ? ' · ' + c.pct + '%' : '');
       var cost = r2(S.items.reduce(function (s, x) { return s + (Number(x.cost) || 0) * x.qty; }, 0));
-      $('[data-warn]').textContent = (cost > 0 && c.price > 0 && c.price < cost) ? '⚠️ سعر الباقة ($' + c.price.toFixed(2) + ') أقلّ من كلفة منتجاتها ($' + cost.toFixed(2) + ')' : (S.mode === 'price' && c.price > c.sum && c.sum > 0 ? '⚠️ سعر الباقة أعلى من مجموع أسعار منتجاتها' : '');
+      $('[data-warn]').textContent = (cost > 0 && c.price > 0 && c.price < cost) ? '⚠️ سعر الباقة ($' + c.price.toFixed(2) + ') أقلّ من كلفة منتجاتها ($' + cost.toFixed(2) + ')' : (S.mode === 'price' && c.price > c.sum && c.sum > 0 ? (S.was > 0 ? '⚠️ سعر الباقة أعلى من السعر قبل العرض' : '⚠️ سعر الباقة أعلى من مجموع أسعار منتجاتها') : '');
+      var av = BY && S.items.length ? availOf(S.items, BY) : null; if (av === 0) $('[data-warn]').textContent += ($('[data-warn]').textContent ? ' · ' : '') + '⚠️ في قطعة ما بتكفّي لباقة وحدة بالمخزون';
       paintImgs();
     }
     function paintImgs() {
@@ -248,12 +307,13 @@
     function search(q) {
       q = String(q || '').trim().toLowerCase(); var res = $('[data-res]');
       if (!q) { res.innerHTML = ''; return; }
-      var hits = PR.filter(function (p) { return (p.name || '').toLowerCase().indexOf(q) !== -1 || String(p.barcode || '').toLowerCase() === q; }).slice(0, 30);
+      var G = window.GMTSuggest, hits = G && G.search ? G.search(q, PR, 30) : PR.filter(function (p) { return (p.name || '').toLowerCase().indexOf(q) !== -1 || String(p.barcode || '').toLowerCase() === q; }).slice(0, 30);
       res.innerHTML = hits.length ? hits.map(function (p) { return '<div class="ri" data-add="' + esc(p.id) + '"><img alt="" src="' + esc(p.image_url || '') + '" onerror="this.style.visibility=\'hidden\'"><span style="flex:1">' + esc(p.name) + '</span><b style="color:#D5001C">$' + r2(p.price).toFixed(2) + '</b></div>'; }).join('')
         : '<div class="ri" style="cursor:default;color:#94a3b8">لا نتائج</div>';
     }
     $('[data-q]').addEventListener('input', function (e) { search(e.target.value); });
-    $('[data-v]').addEventListener('input', function (e) { S.value = e.target.value === '' ? null : Number(e.target.value); paint(); });
+    $('[data-v]').addEventListener('input', function (e) { S.value = e.target.value === '' ? null : Number(e.target.value); S.touched = true; paint(); });
+    $('[data-was]').addEventListener('input', function (e) { S.was = Number(e.target.value) > 0 ? Number(e.target.value) : null; paint(); });
     /* (المالك seq B692) «الأداة فقط تعمل هيك صورة نفس هذه الترتيبة — كلّ منتج على خلفية بيضاء في مربّع — أمّا الصورة الأساسية فأنا بصمّمها وبرفعها»
        ⇒ صورة المنتجات تُرسم في المتصفّح (ترويسة + شعار + مربّعات بيضاء بالاسم والكمّية + شريط السعر) وتُرفع وتوضع بعد الواجهة */
     function loadImg(u) { return new Promise(function (res) { if (!u) return res(null); var im = new Image(); im.crossOrigin = 'anonymous'; im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = u; }); }
@@ -287,7 +347,9 @@
       if ((el = e.target.closest('[data-inc]'))) { S.items[+el.getAttribute('data-inc')].qty++; paint(); return; }
       if ((el = e.target.closest('[data-dec]'))) { var it = S.items[+el.getAttribute('data-dec')]; if (it.qty > 1) it.qty--; paint(); return; }
       if ((el = e.target.closest('[data-del]'))) { S.items.splice(+el.getAttribute('data-del'), 1); paint(); return; }
-      if ((el = e.target.closest('[data-m]'))) { var nm = el.getAttribute('data-m'); if (nm !== S.mode) { var cc = compute(S.items, S.mode, S.value); S.mode = nm; S.value = nm === 'price' ? cc.price : nm === 'percent' ? cc.pct : cc.save; } paint(); return; }
+      if ((el = e.target.closest('[data-fixn]'))) { var fx = S.items[+el.getAttribute('data-fixn')], fp = fx && BY && BY[fx.id]; if (fp) { fx.name = fp.name; fx.image_url = fp.image_url || fx.image_url; paint(); } return; }
+      if ((el = e.target.closest('[data-hrs]'))) { var hh = +el.getAttribute('data-hrs'), dt = new Date(Date.now() + hh * 36e5); $('[data-ends]').value = hh ? new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ''; return; }
+      if ((el = e.target.closest('[data-m]'))) { S.touched = true; var nm = el.getAttribute('data-m'); if (nm !== S.mode) { var cc = compute(S.items, S.mode, S.value); S.mode = nm; S.value = nm === 'price' ? cc.price : nm === 'percent' ? cc.pct : cc.save; } paint(); return; }
       if ((el = e.target.closest('[data-cat]'))) { var ck = el.getAttribute('data-cat'), ix = S.cats.indexOf(ck); if (ix === -1) S.cats.push(ck); else S.cats.splice(ix, 1); paintCats(); return; }
       if ((el = e.target.closest('[data-img]'))) { addImg(el.getAttribute('data-img')); return; }
       if (e.target.closest('[data-gengrid]')) { genGrid(); return; }
@@ -322,6 +384,10 @@
       if (!(c.price > 0)) { err.textContent = 'سعر الباقة يجب أن يكون أكبر من صفر'; return; }
       var pos = $('[data-pos]').checked, sto = $('[data-store]').checked;
       if (!pos && !sto) { err.textContent = 'اختر أين تظهر: نقاط البيع أو المتجر'; return; }
+      /* (CAT-F01 · CAT-D03) تحذير مرّة وحدة قبل الحفظ: بند مو لمنتجه · وقت نهاية خالص — كبسة «حفظ» تانية بتأكّد */
+      var soft = S.items.map(function (x) { var b = oddOf(x); return b ? '«' + x.name + '» ' + b.t : ''; }).filter(Boolean), actv = !$('[data-active]') || $('[data-active]').checked;
+      if ($('[data-ends]').value && actv && new Date($('[data-ends]').value).getTime() <= Date.now()) soft.push('وقت النهاية خالص — ما رح تطلع لحدا');
+      if (soft.length && S.okd !== soft.join('|')) { S.okd = soft.join('|'); err.textContent = '⚠️ ' + soft.join(' · ') + ' — صلّحها، أو اكبس حفظ مرّة تانية إذا متأكّد'; return; }
       if (sto && S.items.length && !S.images.some(isGridUrl)) { await genGrid(); err.textContent = ''; }   // (seq 714) كلّ باقة في المتجر لها صورة الشبكة
       if (sto && !S.cats.length) { err.textContent = 'اختر قسماً واحداً على الأقلّ في المتجر («باقات وعروض» أو غيره)'; return; }
       var endsRaw = $('[data-ends]').value, act = $('[data-active]');
@@ -329,16 +395,16 @@
       var images = S.images.filter(function (u, i, a) { return u && a.indexOf(u) === i; }).slice(0, 16);
       var rec = {
         name: name, description: $('[data-desc]').value.trim() || null, image_url: images[0] || null, images: images,
-        offer_type: 'bundle', offer_price: c.price, original_price: c.sum, product_id: null,
+        offer_type: 'bundle', offer_price: c.price, original_price: S.was > 0 ? r2(S.was) : c.sum, product_id: null,
         products: JSON.stringify(S.items.map(function (x) { return { id: x.id, name: x.name, qty: x.qty, price: r2(x.price), image_url: x.image_url || '' }; })),
         /* (seq A1431) الحفظ كان يبني targets من الصفر ⇒ كان يضيّع الحقول التانية (ig رابط إنستغرام · rank ترتيب المتجر · note) ⇐ دمج */
-        targets: Object.assign({}, rawTargets(o), { pos: pos, store: sto, mode: S.mode, value: S.value == null ? null : Number(S.value), cats: S.cats.slice(), own: false }),
+        targets: Object.assign({}, rawTargets(o), { pos: pos, store: sto, mode: S.mode, value: S.value == null ? null : Number(S.value), cats: S.cats.slice(), own: false, was: S.was > 0 ? r2(S.was) : null }),
         ends_at: endsRaw ? new Date(endsRaw).toISOString() : null, is_active: act ? act.checked : true
       };
       btn.disabled = true; btn.textContent = 'جارٍ الحفظ…';
       try {
         var row = await save(rec, o && o.id);
-        try { if (g.GMTAudit && GMTAudit.log) GMTAudit.log({ action: o ? 'package_edit' : 'package_create', entity: 'gmt_offers', entityId: String(row.id), entityName: name, reason: S.items.length + ' منتجات · $' + c.price.toFixed(2) }); } catch (_) {}
+        try { if (g.GMTAudit && GMTAudit.log) GMTAudit.log({ action: o ? 'package_edit' : 'package_create', entity: 'gmt_offers', entityId: String(row.id), entityName: name, reason: S.items.length + ' منتجات · $' + c.price.toFixed(2) + (rec.ends_at ? ' · ينتهي ' + rec.ends_at.slice(0, 16) : '') + (S.okd ? ' · انحفظت مع تحذير: ' + S.okd.slice(0, 160) : '') }); } catch (_) {}
         w.remove();
         if (typeof opts.onSaved === 'function') opts.onSaved(row);
       } catch (e) { err.textContent = 'تعذّر الحفظ: ' + (e && e.message || e); btn.disabled = false; btn.textContent = '💾 حفظ الباقة'; }
@@ -430,5 +496,5 @@
     x.direction = 'ltr'; x.fillStyle = '#fff'; x.font = '900 70px ' + F; x.fillText(pt, M + 30 + pw / 2, Yp + 112);
     return await new Promise(function (res) { cv.toBlob(res, 'image/jpeg', 0.9); });
   }
-  g.GMTPackages = { PKG_CAT: PKG_CAT, open: open, compute: compute, expand: expand, parseItems: parseItems, targetsOf: targetsOf, fetchAll: fetchAll, forStore: forStore, save: save, drawGrid: drawGrid, gridNames: gridNames, _resetCache: function () { _prods = null; } };
+  g.GMTPackages = { PKG_CAT: PKG_CAT, open: open, compute: compute, expand: expand, parseItems: parseItems, itemPrice: itemPrice, liveItems: liveItems, sumOf: sumOf, wasOf: wasOf, availOf: availOf, stockOf: stockOf, stockKeys: stockKeys, isEnded: isEnded, endsLabel: endsLabel, targetsOf: targetsOf, fetchAll: fetchAll, forStore: forStore, save: save, drawGrid: drawGrid, gridNames: gridNames, _resetCache: function () { _prods = null; } };
 })(window);

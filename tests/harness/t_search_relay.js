@@ -49,7 +49,7 @@ const INIT = `try { localStorage.setItem('gmt_brain_endpoint', 'https://ysawzwtm
     await pg.click('#gmt-enrich-q [data-img-store-picked]');
     await pg.waitForFunction(() => __store.length > 0, null, { timeout: 5000 }).catch(() => {});
     const st = await pg.evaluate(() => ({ s: __store.slice(), msg: (document.querySelector('#gmt-enrich-q [data-img-msg]') || {}).innerText || '' }));
-    ok(n === '6' && st.s[0] && st.s[0].length === 6 && st.s[0][0] === 'https://img.example/full0.png' && /أُضيفت 6/.test(st.msg), W + ': ٦ صور معلَّمة ⇒ أُضيفت معاً للمتجر (بالرابط الكامل لا المصغّرة): ' + st.msg);
+    ok(n === '6' && st.s[0] && st.s[0].length === 6 && st.s[0].every(u => u === 'https://x/y.png' || /img\.example\/full\d+\.png$/.test(u)) && !st.s[0].some(u => /\/t\d+\.png$/.test(u)) && /أُضيفت 6/.test(st.msg), W + ': ٦ صور معلَّمة ⇒ أُضيفت معاً للمتجر (من مخزننا أو بالرابط الكامل، مو المصغّرة): ' + st.msg);
     // ٣) «بحث أعمق» ⇒ استعلامٌ آخر (مواصفات · خلفية بيضاء) وصفحةٌ أخرى ⇒ نتيجةٌ مختلفة
     seen.length = 0;
     await pg.evaluate(() => { const b = document.querySelector('#gmt-enrich-q [data-q-card]'); const d = b.querySelector('details'); if (d) d.open = true; const x = b.querySelector('[data-act="deep"]'); if (x) x.click(); });

@@ -1,4 +1,4 @@
-/* PRT-F41 (C2356): النظام بيقول إذا الورق المركّب بينفع للشغلة أو لازم تبديل — node tests/harness/t_paper_fit.js */
+/* PRT-F43 (C2356): النظام بيقول إذا الورق المركّب بينفع للشغلة أو لازم تبديل — node tests/harness/t_paper_fit.js */
 var path = require('path'), fs = require('fs'), vm = require('vm'), st = {};
 global.window = global; global.localStorage = { getItem: k => st[k] || null, setItem: (k, v) => st[k] = String(v), removeItem: k => delete st[k] };
 global.document = { createElement: () => ({ getContext: () => ({}) }), addEventListener() {}, querySelector: () => null }; global.navigator = {}; global.addEventListener = () => {};

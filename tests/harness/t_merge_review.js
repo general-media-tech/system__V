@@ -155,6 +155,30 @@ const real = (errs) => errs.filter(e => !/status of (400|401|404|406)|Failed to 
     ok(!real(errs).length, 'لا أخطاء JS ' + real(errs).slice(0, 2).join(' / '));
     await browser.close();
   }
+  // (CAT-D01 + CAT-F07) كلمات الإصدار كلّها · التحذير بدل الاقتراح · صور المكرّر بتنتقل للباقي
+  await H.seed();
+  {
+    const [KP, DP, A1, A2] = await H.call('/rest/v1/products', [
+      { name: 'سوفت بوكس 90', barcode: 'PH1', haleb: 3, image_url: 'img/logo.png', images: ['img/logo.png', 'img/a.png'] },
+      { name: 'سوفت بوكس 90 دائري', barcode: 'PH2', haleb: 0, image_url: 'img/b.png', images: ['img/b.png', 'img/a.png'] },
+      { name: 'هولدر رقبة ماكس', barcode: 'PH3', haleb: 0 }, { name: 'هولدر رقبة', barcode: 'PH4', haleb: 0 }]);
+    await H.call('/rest/v1/gmt_merge_review', [
+      { kind: 'merge', prio: 1, status: 'pending', title: 'صور', subject_id: DP.id, cands: [{ id: KP.id }] },
+      { kind: 'merge', prio: 2, status: 'pending', title: 'ماكس', subject_id: A1.id, cands: [{ id: A2.id }] }]);
+    const { browser, pg, errs } = await H.open('home.html', { w: 390, h: 844, wait: 4500 });
+    await pg.waitForSelector('.mr-ov [data-mr="merge"]', { timeout: 10000 }).catch(() => {});
+    const V = await pg.evaluate(() => { const D = (a, b) => GMTSimilar.diff(a, b).join('|'); return [D('DJI Mic', 'DJI Mic Mini'), D('Pocket 4', 'Pocket 4 برو'), D('R6 II', 'Canon R6 Mark II'), D('RS 4', 'RS4 Max'), D('5D mark 4', '5D iv'), D('بروجكتور 1080p', 'بروجكتور 1080'), D('هيد لايت 100', 'هيد 100'), D('YM600 بلس', 'YM600+')]; });
+    ok(JSON.stringify(V) === JSON.stringify(['mini', 'برو', '', 'max', '', '', '', '']), 'كلمات الإصدار: ميني/برو/ماكس مختلف · II = Mark II · بروجكتور و1080p و«لايت» مو إصدار: ' + JSON.stringify(V));
+    ok(await pg.evaluate(() => !document.querySelector('.mr-ov .mr-vd') && !!document.querySelector('.mr-ov .mr-yes:not(.mr-soft)')), 'بلا فرق إصدار ⇐ الاقتراح الأخضر متل ما كان');
+    await pg.click('.mr-ov [data-mr="merge"]'); await pg.waitForTimeout(2000);
+    let d = await H.call('/__dump', undefined, 'GET'); const k = d.products.find(p => p.id === KP.id);
+    ok(!d.products.some(p => p.id === DP.id) && JSON.stringify(k.images) === JSON.stringify(['img/logo.png', 'img/a.png', 'img/b.png']) && k.image_url === 'img/logo.png', 'الدمج: صور المكرّر انضافت بعد صور الباقي بلا تكرار، والأساسية ما تغيّرت: ' + JSON.stringify(k.images));
+    await pg.waitForSelector('.mr-ov .mr-vd', { timeout: 6000 }).catch(() => {});
+    const w = await pg.evaluate(() => ({ t: (document.querySelector('.mr-ov .mr-vd') || {}).textContent || '', soft: !!document.querySelector('.mr-ov .mr-soft'), green: /نعم هو نفسه/.test((document.querySelector('.mr-ov') || {}).innerText) }));
+    ok(/إصدارين مختلفين: max/.test(w.t) && w.soft && !w.green, '«ماكس» مقابل بلا ماكس ⇐ تحذير وزرّ محايد بدل «نعم هو نفسه»: ' + w.t);
+    ok(!real(errs).length, 'لا أخطاء JS ' + real(errs).slice(0, 2).join(' / '));
+    await browser.close();
+  }
   // (المالك seq 276) «منتجات دمجناها لساتهم يطلعوا في المتجر كمنتج مختلف» ⇒ بعد الدمج قائمةٌ واحدة في المتجر بصور الاثنين
   await H.seed();
   {

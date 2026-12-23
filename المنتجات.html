@@ -10,13 +10,15 @@
 <script src="gmt-config.js?v=20261209b106"></script>
 <script src="gmt-core.js?v=20261214a122"></script>
 <script src="gmt-print-open.js?v=20261215b337"></script>
-<script src="gmt-suggest.js?v=20261222b1"></script>
+<script src="gmt-suggest.js?v=20261215b391"></script>
 <script src="gmt-scan.js?v=20261215b386" defer></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
-<script src="gmt-lens.js?v=20261215b386" defer></script>
+<script src="gmt-lens.js?v=20261215b391" defer></script>
 <script src="gmt-compat-kb.js?v=20261208a79"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-tools.js?v=20261221a1"></script>
+<script src="gmt-fields.js?v=20261215b391"></script>
+<script src="gmt-catalog-care.js?v=20261215b391"></script>
 <script src="gmt-planbadge.js?v=20261207a68"></script><!-- (PUR-F21 دَين ①) -->
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261209b105"></script>
@@ -56,13 +58,14 @@ body{padding-bottom:64px}
 <body>
 <div class="tb"><a href="home.html">→</a><label class="srch">🔎<input id="q" placeholder="اسم · باركود · اسم بديل" autocomplete="off" inputmode="search"></label><button class="ib" id="scan" title="مسح الباركود بالكاميرا">📷</button><button class="ib" id="lens" title="عدسة GMT — صوّر المنتج أو علبته">🔍</button></div>
 <div class="chips" id="chips"></div>
+<div id="care" hidden></div><!-- (CAT-F07 · F04 · D01 · D02) نواقص الكتالوج — gmt-catalog-care.js -->
 <div class="grid" id="grid"><div class="empty">جارٍ التحميل…</div></div>
 <div class="foot" data-keep-fab="1" data-bar="1"><span id="cnt">—</span><button id="cat">🖨 كتالوج النتائج</button></div>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var all = [], brs = [], grp = '';
+  var all = [], brs = [], grp = '', care = null, careT = '';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function nz(s) { return String(s || '').toLowerCase().replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); }
   function D() { return (window.GMT_DB && GMT_DB.MAIN) || null; }
@@ -78,24 +81,26 @@ body{padding-bottom:64px}
     var gs = []; all.forEach(function (p) { if (p.group_name && gs.indexOf(p.group_name) < 0) gs.push(p.group_name); });
     $('chips').innerHTML = '<button class="chip on" data-g="">الكل</button>' + gs.map(function (g) { return '<button class="chip" data-g="' + esc(g) + '">' + esc(g) + '</button>'; }).join('');
     paint();
+    if (window.GMTCare) GMTCare.mount($('care'), { list: function () { return all; }, get: get, stock: total, repaint: paint, onFilter: function (f, t) { care = f; careT = t; paint(); } });
   }
   function filtered() {
-    var q = nz($('q').value.trim());
+    var q = nz($('q').value.trim()), hit = q && window.GMTSuggest && GMTSuggest.filter ? new Set(GMTSuggest.filter($('q').value, all)) : null;   /* (CAT-F02) الاسم أوّلاً ثمّ المجموعة احتياط */
     return all.filter(function (p) {
+      if (care && !care(p)) return false;
       if (grp && p.group_name !== grp) return false;
       if (!q) return true;
       /* (٨ ت) البحث المشترك: كل كلمة بأيّ ترتيب + الماركة والمجموعة والتصنيف + «جودوكس»/«100 وات» */
-      if (window.GMTSuggest && GMTSuggest.hitsProduct) return GMTSuggest.hitsProduct($('q').value, p);
+      if (hit) return hit.has(p);
       return nz([p.name, p.short, p.barcode, p.alt_names, p.brand, p.search_terms, p.group_name, p.category, p.maker_barcode].join(' ')).indexOf(q) >= 0;
     });
   }
   function paint() {
     var list = filtered();
-    $('cnt').textContent = list.length + ' منتج';
+    $('cnt').textContent = list.length + ' منتج' + (care ? ' · ' + careT : '');
     $('grid').innerHTML = list.length ? list.slice(0, 400).map(function (p, i) {
       var t = total(p);
       return '<div class="card" data-i="' + all.indexOf(p) + '">' + (p.image_url ? '<img loading="lazy" src="' + esc(p.image_url) + '" alt="" onerror="this.outerHTML=\'<div class=ph></div>\'">' : '<div class="ph"></div>') +
-        '<div class="b"><b>' + esc(p.name) + '</b><span class="pr" dir="ltr">$' + (Number(p.price) || 0) + '</span> · <span class="st" style="color:' + (t ? '#047857' : '#b91c1c') + '">' + (t ? 'متوفّر ' + t : 'غير متوفّر') + '</span></div></div>';
+        '<div class="b"><b>' + esc(p.name) + '</b><span class="pr" dir="ltr">$' + (Number(p.price) || 0) + '</span> · <span class="st" style="color:' + (t ? '#047857' : '#b91c1c') + '">' + (t ? 'متوفّر ' + t : 'غير متوفّر') + '</span>' + (window.GMTCare ? GMTCare.line(p) : '') + '</div></div>';
     }).join('') : '<div class="empty">لا نتائج</div>';
   }
   /* (INV-F40a) تطابق دقيق مع باركود المنتج أو باركود الشركة المصنّعة — قراءة فقط. */
@@ -161,6 +166,7 @@ body{padding-bottom:64px}
   load();
 })();
 </script>
+<script src="gmt-auth.js?v=20261209b105"></script>
 <script src="gmt-ask.js?v=20261215b342"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
@@ -170,8 +176,8 @@ body{padding-bottom:64px}
      (الصفحات الخمس الأحدث بناءً)، فلا زرّ تحديث ولا رجوع ولا جرس — وقرارك ت٥: «زرّ التحديث في كل شاشة». -->
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b369" defer></script>
-<script src="gmt-pwa.js?v=20261215b389"></script>
-<script src="gmt-whatsnew.js?v=20261215b389"></script>
+<script src="gmt-pwa.js?v=20261215b394"></script>
+<script src="gmt-whatsnew.js?v=20261215b394"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>
