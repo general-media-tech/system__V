@@ -137,7 +137,7 @@
        «صحيح/خطأ» ورمز جلسةٍ موقَّعاً (١٢ ساعة) للأدمن الداخل — والجدول يمنع قراءتها وكتابتها بالمفتاح العامّ. الصيغ كما كانت ⇒ لا كلمة ولا جهاز تغيّر. */
     var TOK = 'gmt_adm_tok';
     function token() { try { return sessionStorage.getItem(TOK) || ''; } catch (e) { return ''; } }
-    function setSess(t) { try { if (t) sessionStorage.setItem('gmt_adm_sess', t); else sessionStorage.removeItem('gmt_adm_sess'); } catch (e) {} }   /* (TASK-B0523) جلسة الخادم للأدمن */
+    function setSess(t) { try { if (t) { sessionStorage.setItem('gmt_adm_sess', t); sessionStorage.setItem('gmt_adm_at', String(Date.now())); } else { sessionStorage.removeItem('gmt_adm_sess'); sessionStorage.removeItem('gmt_adm_at'); } } catch (e) {} }   /* (TASK-B0523) جلسة الخادم للأدمن */
     function setToken(t) { try { if (t) sessionStorage.setItem(TOK, t); else sessionStorage.removeItem(TOK); } catch (e) {} }
     async function srv(body) {
         var d = db(); if (!d) throw new Error('إعدادات القاعدة غير متاحة');
@@ -461,6 +461,26 @@
         })().finally(function () { delete _restoring[rk]; });
         return _restoring[rk];
     }
+    /* (CRIT-F02) رمز الإدارة عمره ١٢ ساعة، وتبويب الإدارة بيضلّ مفتوح أيّام ⇒ كان يبطل والشاشة لسّا «أدمن».
+       إذا الجهاز متذكّر نفس الحساب منجدّده بصمت قبل ما يخلص. ما بيفتح إدارة لحدا مو داخل أصلاً، وما بيستبدل حساب بحساب. */
+    var RENEW_MS = 10 * 3600e3, _rnAt = 0;
+    async function renewSession() {
+        var me = '', at = 0, has = '';
+        try { if (!global.GMTRole || !GMTRole.isAdmin()) return false; me = normName(GMTRole.name()); has = sessionStorage.getItem('gmt_adm_sess') || ''; at = +sessionStorage.getItem('gmt_adm_at') || 0; } catch (e) { return false; }
+        if (!me || (has && at && Date.now() - at < RENEW_MS) || Date.now() - _rnAt < 600e3) return false;
+        var loc = devLocal(me); if (!loc) return false;
+        _rnAt = Date.now();
+        try {
+            var r = await srv({ a: 'dev_restore', id: loc.id, t: loc.t, k: loc.k });
+            if (!r.valid || !GMTRole.isAdmin() || normName(GMTRole.name()) !== normName(r.name)) return false;
+            setToken(r.token); setSess(r.sess); return true;
+        } catch (e) { return false; }
+    }
+    try {
+        global.addEventListener('load', function () { setTimeout(renewSession, 6000); });
+        global.document.addEventListener('visibilitychange', function () { if (!global.document.hidden) renewSession(); });
+        setInterval(renewSession, 900e3);
+    } catch (e) {}
     /* «خروج» من الجهاز: يُمحى التذكّر محلّياً ومن القاعدة (فلا يصلح الرمز إن نُسخ). k بلاه ⇒ كلّ الحسابات */
     async function forgetDevice(k) {
         var all = devAll(), gone = all.filter(function (x) { return k == null || x.k === k; });

@@ -69,6 +69,27 @@ def retoken(text, names, new):
 
 
 HUNK = re.compile(r'<<<<<<< [^\n]*\n(.*?)=======\r?\n(.*?)>>>>>>> [^\n]*\n', re.S)
+# (CRIT-F06 · المالك seq 2495 «حل مشكلة البطء») كانت كلّ نشرة ترفع ?v= لكلّ ملفّ واقف على النسخة الحالية (٧٦ ملفّ · ~١٫٥ م.ب مضغوطة) ولو ما تغيّر
+# ⇒ كلّ جهاز ينزّلهم من جديد بعد كلّ نشرة. هلّق: بس اللي تغيّر محتواه + هالاتنين (رقمهم = رقم النشرة: الانترو والتحديث بيقروه).
+ALWAYS = ('gmt-pwa.js', 'gmt-whatsnew.js')
+
+
+def retoken_all(texts, changed, old, new):
+    """{ملفّ: نصّه الجديد} لكلّ ملفّ لازم ينكتب. ملفّ JS تغيّر رقم جوّاه ⇒ محتواه تغيّر ⇒ رقمه هو كمان بيرتفع (لحتى ما يضلّ شي جديد)."""
+    cur = dict(texts); names = set(changed) | set(ALWAYS); todo = sorted(names)
+    if 'sw.js' in cur: cur['sw.js'] = bump(cur['sw.js'], old, new)
+    while todo:
+        nxt = []
+        for f, t in cur.items():
+            if f in PROTECTED or f == 'sw.js': continue
+            t2 = retoken(t, [x for x in todo if x + '?v=' in t], new)
+            if t2 != t:
+                cur[f] = t2
+                if f.endswith('.js') and f not in names: names.add(f); nxt.append(f)
+        todo = nxt
+    return {f: t for f, t in cur.items() if t != texts[f]}
+
+
 VTOK = re.compile(r'\?v=[0-9a-z]+')
 
 
@@ -104,6 +125,8 @@ def self_test():
     ok &= retoken('gmt-a.js?v=1b2 x-gmt-a.js?v=1 gmt-ab.js?v=1', ['gmt-a.js'], '9b9') == 'gmt-a.js?v=9b9 x-gmt-a.js?v=1 gmt-ab.js?v=1'
     hk = '<<<<<<< H\n%s\n=======\n%s\n>>>>>>> x\n'
     ok &= token_hunks(hk % ('a.js?v=1b10', 'a.js?v=1b12')) == ('a.js?v=1b12\n', 0) and token_hunks(hk % ('let a=1', 'let a=2'))[1] == 1
+    _rt = retoken_all({'sw.js': "V='9b1'", 'p.html': 'gmt-a.js?v=9b1 gmt-b.js?v=9b1 gmt-c.js?v=9b1 gmt-pwa.js?v=9b1', 'gmt-b.js': 'x gmt-a.js?v=9b1', 'gmt-c.js': 'y', 'gmt-core.js': 'gmt-a.js?v=1'}, ['gmt-a.js'], '9b1', '9b2')
+    ok &= _rt == {'sw.js': "V='9b2'", 'p.html': 'gmt-a.js?v=9b2 gmt-b.js?v=9b2 gmt-c.js?v=9b1 gmt-pwa.js?v=9b2', 'gmt-b.js': 'x gmt-a.js?v=9b2'}
     ok &= bump('a?v=20261215b162 b', '20261215b162', '20261215b163') == 'a?v=20261215b163 b'
     print('SELF-TEST', 'PASS' if ok else 'FAIL'); return 0 if ok else 1
 
@@ -204,12 +227,26 @@ def cc_progress(build, title):
     except Exception as e: print('   ⚠ لوحة «مين ماسك شو» ما تحدّثت:', e)
 
 
+def live_smoke(build, limit=600):
+    """(seq 2520) المتجر ضلّ ساعات بلا منتجات والفحوص المحلّية ناجحة ⇒ لمّا تبيّن النسخة بالموقع منفتحه كزبون. ما بيرجّع النشر — بيصرّخ بس."""
+    t0 = time.time(); print('٥) بستنّى b%d تبيّن بالموقع لافتحه كزبون…' % build, flush=True)
+    while time.time() - t0 < limit:
+        if (site_build() or 0) >= build: break
+        time.sleep(15)
+    else: print('   ⚠ النسخة ما بيّنت بالموقع خلال %d دقايق — شوف بناء Pages' % (limit // 60)); return
+    try: r = subprocess.run(['node', 'tools/live_smoke.js'], cwd=ROOT, text=True, capture_output=True, timeout=240)
+    except Exception as e: print('   ⚠ فحص الموقع الحيّ ما كمّل:', e); return
+    print('\n'.join('   ' + l for l in (r.stdout or r.stderr or '').strip().split('\n')[-10:]))
+    if r.returncode != 0: print('🛑🛑 الموقع الحيّ فيه صفحة فاضية بعد b%d — افحص فوراً' % build)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--title'); ap.add_argument('--body', default=''); ap.add_argument('--pages', nargs='*', default=[])
     ap.add_argument('--tag', default='تحسين'); ap.add_argument('--who', default='الجلسة A'); ap.add_argument('--why', default='طلب المالك')
     ap.add_argument('--live', default=LIVE); ap.add_argument('--dry-run', action='store_true'); ap.add_argument('--self-test', action='store_true')
     ap.add_argument('--no-push', action='store_true')
+    ap.add_argument('--no-smoke', action='store_true', help='بلا فتح الموقع الحيّ كزبون بعد النشر')
     a = ap.parse_args()
     if a.self_test: sys.exit(self_test())
     if not a.title: sys.exit('✘ --title مطلوب (بطاقة «شو الجديد»)')
@@ -256,7 +293,10 @@ def main():
     br = sh('git', 'rev-parse', '--abbrev-ref', 'HEAD').stdout.strip()
     if br and br != 'HEAD': sh('git', 'push', '-q', 'origin', br, check=False)
     print('✅ نُشرت b%d' % build)
-    if a.live == LIVE: cc_progress(build, a.title)
+    if a.live == LIVE:
+        cc_progress(build, a.title)
+        lock.close()   # النشر خلص ⇒ النشرة الجاية بتقدر تبلّش والفحص شغّال
+        if not a.no_smoke: live_smoke(build)
 
 
 def gates(names):
@@ -279,19 +319,21 @@ def prepare(a, dry):
     sw, wn = open(sw_p, encoding='utf-8').read(), open(wn_p, encoding='utf-8').read()
     if len(sw.encode('utf-8')) < SW_MIN or not cur_version(sw): sys.exit('✘ sw.js غير سليم (%d بايت) — استرجعه من الفرع الحيّ قبل النشر' % len(sw.encode('utf-8')))
     L = lane(); ver, n0 = cur_version(sw); build = next_build(sw, wn, L[1]); old, new = '%sb%d' % (ver, n0), '%sb%d' % (ver, build)
+    # (CRIT-F06) «شو الجديد» بيكبر ~٣٠ بند باليوم ⇒ لمّا يعدّي ٦٠٠ ك.ب بينتقل الأقدم من ٩ أيّام لـgmt-whatsnew-old.js لحاله
+    if not dry and len(wn.encode('utf-8')) > 600 * 1024:
+        subprocess.run(['python3', 'tools/wn_split.py'], cwd=ROOT, check=True); wn = open(wn_p, encoding='utf-8').read()
     vnum = max([int(x) for x in re.findall(r'\{ v: (\d+),', wn)] or [0]) + 1
     print('٢) النسخة: %s ⇐ %s · بطاقة v=%d' % (old, new, vnum))
     if dry: print('٣) [dry-run] ما بيكتب. البوّابات بتتشغّل على الشجرة الحالية:'); return build
-    ch = [f for f in sh('git', '-c', 'core.quotepath=off', 'diff', '--name-only', 'origin/%s...HEAD' % a.live, '--', '*.js').stdout.split('\n') if f and not f.startswith('tests/')]
+    ch = [f for f in sh('git', '-c', 'core.quotepath=off', 'diff', '--name-only', 'origin/%s...HEAD' % a.live, '--', '*.js', '*.css').stdout.split('\n') if f and not f.startswith('tests/')]
     files = [f for f in sh('git', '-c', 'core.quotepath=off', 'ls-files', '*.html', '*.js').stdout.split('\n') if f and f not in ('gmt-whatsnew.js',) and not f.startswith(('tests/', 'node_modules/'))]
-    n = 0
+    texts = {}
     for f in files:
-        p = os.path.join(ROOT, f)
-        try: t = open(p, encoding='utf-8', newline='').read()
-        except Exception: continue
-        t2 = bump(t, old, new) if old in t else t
-        if ch and f not in PROTECTED and f != 'sw.js': t2 = retoken(t2, ch, new)
-        if t2 != t: open(p, 'w', encoding='utf-8', newline='').write(t2); n += 1
+        try: texts[f] = open(os.path.join(ROOT, f), encoding='utf-8', newline='').read()
+        except Exception: pass
+    new_t = retoken_all(texts, ch, old, new)
+    for f, t in new_t.items(): open(os.path.join(ROOT, f), 'w', encoding='utf-8', newline='').write(t)
+    n = len(new_t)
     print('٣) رفع الإصدار بـ%d ملفّ' % n)
     card = make_card(build, ver, vnum, a.title, a.body, a.pages, a.tag, a.who, a.why, datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'))
     m = re.search(r'    /\* دفعة gmt-v\d{8}b\d+', wn)

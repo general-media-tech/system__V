@@ -21,6 +21,8 @@ const SHOT = process.env.SHOT_DIR;
   await H.call('/rest/v1/invoice_commissions', [{ id: 801, invoice_id: U(1), branch_key: BK, cashier_name: 'سامر', amount: 22, approved: true, approved_at: ago(85), paid: true, paid_at: ago(70), settlement_id: 2, created_at: ago(90) }]);
   const [P] = await H.call('/rest/v1/products', [{ name: 'هود', barcode: 'BP1', price: 28, wholesale_price: 20, daraa: 4 }]);
   await H.call('/rest/v1/invoice_items', [{ invoice_id: U(1), product_id: P.id, product_name: 'هود', qty: 1, unit_price: 28 }]);
+  /* (POS-F42) البضاعة من سجلّ المخزون الحقيقي */
+  await H.call('/rest/v1/stock_moves', [{ branch_key: BK, item_id: String(P.id), delta: 5, reason: 'purchase', ref_type: 'purchase', created_at: ago(100) }, { branch_key: BK, item_id: String(P.id), delta: -1, reason: 'sale', ref_type: 'sale', created_at: ago(90) }]);
   await H.call('/rest/v1/stock_receipts', [{ import_id: 'IMP-1', product_id: P.id, branch_key: BK, qty: 5, kind: 'import', created_at: ago(100) }]);
   const { browser, pg, errs } = await H.open('pos.html', { init: H.STAFF_INIT, w: 390, h: 844, mobile: true, wait: 7000 });
   const txt = (s) => pg.evaluate((q) => { const e = document.querySelector(q); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; }, s);
@@ -70,7 +72,7 @@ const SHOT = process.env.SHOT_DIR;
   // ⑧ البضاعة
   await pg.click('#bp-tabs [data-bp="goods"]'); await pg.waitForSelector('#mv-body .mv-doc', { timeout: 15000 }).catch(() => {}); await pg.waitForSelector('[data-bp-goods]', { timeout: 15000 }).catch(() => {});
   const g = await txt('[data-bp-goods]');
-  ok(/داخل 5 قطع/.test(g) && /طالع قطعة وحدة/.test(g) && /هلّق 4 قطع/.test(g) && /أوّل الشهر ولا قطعة/.test(g) && await vis('#bp-goods #mv-body .mv-doc'), '⑧ البضاعة: +5 استلام −1 مبيع = 4 + سجلّ الحركة جوّا التبويب: ' + g.slice(0, 120));
+  ok(/داخل 5 قطع/.test(g) && /طالع قطعة وحدة/.test(g) && /هلّق 28 قطعة/.test(g) && /أوّل الشهر 24 قطعة/.test(g) && await vis('#bp-goods #mv-body .mv-doc'), '⑧ البضاعة: 24 + 5 استلام − 1 مبيع = 28 (المخزون الحقيقي بالفرع) + سجلّ الحركة جوّا التبويب: ' + g.slice(0, 120));
   if (SHOT) await pg.screenshot({ path: SHOT + '/goods390.png', fullPage: true });
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), '⑧ بلا تمرير أفقي على 390');
   // ⑨ رجوع + تذكّر التبويب + المداخل

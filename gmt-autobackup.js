@@ -42,11 +42,12 @@
      XHR: قراءة خلفية بتنعاد لحالها ⇒ مو «خطأ حرج أثناء العمل» (gmt-core بيراقب fetch). */
   var PK = { gmt_settings: 'key', gmt_fiscal_years: 'year' }, STEP = { gmt_trash: 100, products: 250, import_log: 50 }, WAIT = [1500, 6000];
   function sess() { try { var a = sessionStorage.getItem('gmt_adm_sess'); if (a) return a; var u = JSON.parse(localStorage.getItem('gmt_session') || 'null'), m = JSON.parse(localStorage.getItem('gmt_sess_tok_v1') || '{}') || {}; return (u && u.id && m[u.id]) || ''; } catch (_) { return ''; } }
+  var gotBytes = 0;
   function read(D, path) {
     return new Promise(function (res) {
       var x = new XMLHttpRequest(); x.open('GET', D.url + '/rest/v1/' + path); x.timeout = 30000;
       x.setRequestHeader('apikey', D.key); x.setRequestHeader('Authorization', 'Bearer ' + D.key); var t = sess(); if (t) x.setRequestHeader('x-gmt-session', t);
-      x.onload = function () { var j = null; try { j = JSON.parse(x.responseText); } catch (_) {} res({ status: x.status, rows: x.status < 300 && Array.isArray(j) ? j : null }); };
+      x.onload = function () { var j = null; gotBytes += (x.responseText || '').length; try { j = JSON.parse(x.responseText); } catch (_) {} res({ status: x.status, rows: x.status < 300 && Array.isArray(j) ? j : null }); };
       x.onerror = x.ontimeout = function () { res({ status: 0, rows: null }); }; x.send();
     });
   }
@@ -69,7 +70,7 @@
   }
   async function snapshot(manual) {
     var D = db(); if (!D) throw new Error('إعدادات القاعدة غير محمّلة');
-    var tables = {}, counts = {}, errs = [];
+    var tables = {}, counts = {}, errs = []; gotBytes = 0;
     for (var i = 0; i < TABLES.length; i++) {
       try { var rows = await fetchAll(D, TABLES[i][0], TABLES[i][1]); tables[TABLES[i][0]] = rows; counts[TABLES[i][0]] = rows.length; }
       catch (e) { errs.push(TABLES[i][0] + ': ' + (e && e.message)); }
@@ -78,19 +79,27 @@
       try { var ro = await fetchAll(D, OPTIONAL[j][0], OPTIONAL[j][1], true); if (ro === null) break; tables[OPTIONAL[j][0]] = ro; counts[OPTIONAL[j][0]] = ro.length; }
       catch (e) { errs.push(OPTIONAL[j][0] + ': ' + (e && e.message)); }
     }
-    var snap = { id: new Date().toISOString(), manual: !!manual, tables: tables, counts: counts, errors: errs, bytes: JSON.stringify(tables).length };
+    /* (CRIT-F06) كان JSON.stringify لكلّ الجداول (~٨ م.ب) دفعة وحدة بس ليعرف الحجم ⇒ تعليق. الحجم من طول النصّ اللي وصل أصلاً */
+    var snap = { id: new Date().toISOString(), manual: !!manual, tables: tables, counts: counts, errors: errs, bytes: gotBytes };
     await tx('readwrite', function (s) { return s.put(snap); });
-    var all = await list();
-    for (var k = KEEP; k < all.length; k++) await tx('readwrite', function (s) { return s.delete(all[k].id); });
+    /* (CRIT-F06) كان يقرا آخر ٧ نسخ كاملة (~٥٠ م.ب بالذاكرة) بس ليحذف الأقدم ⇒ المفاتيح بس */
+    var all = (await tx('readonly', function (s) { return s.getAllKeys(); }) || []).sort().reverse();
+    for (var k = KEEP; k < all.length; k++) await tx('readwrite', function (s) { return s.delete(all[k]); });
     try { localStorage.setItem(LS, String(Date.now() - (errs.length ? EVERY - 3600 * 1000 : 0)));   /* ناقصة ⇐ بتنعاد بعد ساعة */ } catch (_) {}
     return snap;
   }
   function due() { try { return Date.now() - Number(localStorage.getItem(LS) || 0) > EVERY; } catch (_) { return true; } }
   function auto() {
     if (!isAdmin() || !due() || !db()) return;
-    var run = function () { snapshot(false).then(function (s) { try { console.info('[GMT] نسخةٌ احتياطيّة تلقائيّة على هذا الجهاز:', s.counts); } catch (_) {} }).catch(function (e) { try { console.warn('[GMT] تعذّرت النسخة التلقائيّة:', e && e.message); } catch (_) {} }); };
+    var run = function () {
+      /* (CRIT-F06 · seq 2495) ~٨ م.ب قراءة: صفحة وحدة بس بتاخدها (كانت كلّ صفحة مفتوحة تسحبها سوا) · ومو على نت ضعيف أو توفير بيانات (بتستنّى فتحة تانية، ليومين بالأكتر) */
+      if (!due()) return;
+      var c = global.navigator && navigator.connection, last = 0; try { last = Number(localStorage.getItem(LS) || 0); } catch (_) {}
+      if (c && (c.saveData || /2g/.test(c.effectiveType || '')) && last && Date.now() - last < 2 * EVERY) return;
+      try { localStorage.setItem(LS, String(Date.now() - EVERY + 20 * 60 * 1000)); } catch (_) {}   /* حجز ٢٠ دقيقة: إذا تسكّرت الصفحة بالنص بترجع تنعمل */
+      snapshot(false).then(function (s) { try { console.info('[GMT] نسخةٌ احتياطيّة تلقائيّة على هذا الجهاز:', s.counts); } catch (_) {} }).catch(function (e) { try { console.warn('[GMT] تعذّرت النسخة التلقائيّة:', e && e.message); } catch (_) {} }); };
     /* (٨ ج) requestIdleCallback(fn, 2000) يرمي TypeError («not of type IdleRequestOptions») — الوسيط الثاني كائنٌ {timeout} لا رقم */
-    setTimeout(function () { if (global.requestIdleCallback) { try { global.requestIdleCallback(run, { timeout: 2000 }); } catch (_) { setTimeout(run, 2000); } } else setTimeout(run, 2000); }, 15000);
+    setTimeout(function () { if (global.requestIdleCallback) { try { global.requestIdleCallback(run, { timeout: 2000 }); } catch (_) { setTimeout(run, 2000); } } else setTimeout(run, 2000); }, 45000);   /* كانت ١٥ث ⇒ بتزاحم فتح الصفحة */
   }
   global.GMTAutoBackup = { _wait: WAIT, snapshot: snapshot, list: list, remove: function (id) { return tx('readwrite', function (s) { return s.delete(id); }); }, due: due };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto); else auto();

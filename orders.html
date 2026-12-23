@@ -98,16 +98,32 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <link rel="apple-touch-icon" href="gmt-icon-192.png"><!-- 🐞 جامع الأخطاء (2026-07-10) --><!-- 🎨 نوافذ بهويتنا + روابط مضبوطة + إصلاح المشاركة --><!-- 🔍 المفتّش: تقرير التجربة -->
   <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) html2canvas (198ك) كانت تُحمَّل في كل فتحة
        وهي لا تلزم إلّا عند مشاركة ورقةٍ كصورة ⇒ صارت عند الطلب. -->
-  <script src="gmt-lazylib.js?v=20261215b776" defer></script><!-- 🎓 الوضع التدريبي: افتح بـ ?training=1 -->
+  <script src="gmt-lazylib.js?v=20261215b785" defer></script><!-- 🎓 الوضع التدريبي: افتح بـ ?training=1 -->
   <!-- 🎨 الهوية البصرية الموحّدة (2026-07-12) — مصدر الحقيقة الوحيد للألوان والخط -->
   <link rel="stylesheet" href="gmt-theme.css?v=20261007z5">
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
   <link rel="stylesheet" href="gmt-layout.css?v=20261215b159"><!-- (SH-D09 · ORD-D08b) مكوّن تخطيط اللابتوب -->
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="gmt-tools.js?v=20261215b776"></script>
+<script src="gmt-tools.js?v=20261215b785"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b776"></script>
+<script src="gmt-account.js?v=20261215b878"></script>
+<style>/* (CRIT-D03) ترتيب الشاشة عالموبايل: رصّ بس — ولا زرّ انشال ولا انخفى */
+@media (max-width:640px){
+  .ord-top{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ord-top>*{margin:0!important;min-width:0}
+  .ord-top>#stats-detail{grid-column:1/-1}
+  .ord-top>div:first-of-type,.ord-top>button{padding:10px 12px!important;border-radius:16px}
+  .ord-top #grandTotal{font-size:19px;line-height:1.3}
+  .ord-top>button>span{display:none}
+  main{margin-top:0!important}
+  #appContent>:not([hidden])~:not([hidden]){margin-top:12px}
+  .ord-flt{flex-wrap:nowrap!important;overflow-x:auto;margin-inline:-16px;padding-inline:16px;scroll-snap-type:x proximity}
+  .ord-flt>*{flex:0 0 auto!important;scroll-snap-align:start}
+  .ord-flt>select{min-width:0!important;max-width:46vw}
+  #ord-tools>.ord-now{order:3}#ord-tools>.ord-more{order:4}#ord-tools>[data-rcpt-batch]{order:2}#ord-tools>.bg-red.col-span-2{order:1}
+}
+</style>
 <style>/* (TASK-B0509) على الهاتف: الأدوات الأقلّ استعمالاً خلف «المزيد من الأدوات» */@media (max-width:1023px){#ord-tools:not(.ord-open) .ord-x{display:none!important}}/* (seq B1047 «زرّ المزيد من الأدوات على الكمبيوتر ما عم يغيّر شي») lg:hidden غير موجود في CSS المبنيّ ⇒ الزرّ ظهر على الكمبيوتر بلا عمل (الأدوات كلّها ظاهرة هناك) */@media (min-width:1024px){#ord-more-btn{display:none!important}}/* صيد النمط: أصنافٌ مستعملة هنا وغير موجودة في lib/tailwind.css المبنيّ ⇒ النوافذ لا تأخذ عرضها المقصود على الكمبيوتر */@media (min-width:640px){.sm\:max-w-md{max-width:28rem}.sm\:rounded-3xl{border-radius:1.5rem}.sm\:w-\[420px\]{width:420px}.sm\:w-\[460px\]{width:460px}}@media (min-width:768px){.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (min-width:1024px){.lg\:hidden{display:none!important}}</style>
 </head>
 <body class="pb-28">
@@ -134,9 +150,9 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
-  <script src="gmt-core.js?v=20261215b776"></script>
+  <script src="gmt-core.js?v=20261215b828"></script>
   <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه الأوردرات -->
-<script src="gmt-fx.js?v=20261220b3"></script><script src="gmt-ordcur.js?v=20261215b343"></script><script src="gmt-prepaid.js?v=20261215b776"></script><!-- (ACC-D14) سعر الصرف المركزي -->
+<script src="gmt-fx.js?v=20261220b3"></script><script src="gmt-ordcur.js?v=20261215b343"></script><script src="gmt-prepaid.js?v=20261215b785"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
 <script src="gmt-bidi.js?v=20261007z"></script>
@@ -146,40 +162,40 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-ask.js?v=20261215b342" defer></script>
   <script src="gmt-modal.js?v=20261222b351" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
   <script src="gmt-undo.js?v=20261220a2" defer></script>
-  <script src="gmt-stock.js?v=20261215b776" defer></script>
+  <script src="gmt-stock.js?v=20261215b785" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-render.js?v=20261025t" defer></script><!-- (TASK-0105) المُصيِّر الداخلي لصورة/PDF الأوردر (بلا خدمة خارجية) -->
   <script src="gmt-orders-lock.js?v=20261024e" defer></script><!-- (TASK-0105) شارة «قفل الأوردرات» في الترويسة + أزرار رسالة الحجب -->
-  <script src="gmt-notify.js?v=20261215b776" defer></script>
-  <script src="gmt-push.js?v=20261215b776" defer></script>
+  <script src="gmt-notify.js?v=20261215b785" defer></script>
+  <script src="gmt-push.js?v=20261215b785" defer></script>
   <script src="gmt-inbox.js?v=20261127b45" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
-  <script src="gmt-auth.js?v=20261209b105"></script>
+  <script src="gmt-auth.js?v=20261215b878"></script>
 <script src="gmt-shipping-offices.js?v=20261215b353"></script>
 <script src="gmt-carrier-profile.js?v=20261220a1"></script>
 <script src="gmt-satlabel.js?v=20261213ord04"></script>
 <script src="gmt-trackfix.js?v=20261214ord46"></script>
 <script src="gmt-mufti-bank.js?v=20261127b45"></script>
 <script src="gmt-mufti-live.js?v=20261207a64" defer></script><!-- (TASK-0223) قراءة المفتي الحيّة + الشريط والمستطيل — مشتركة مع موقع التتبّع -->
-<script src="gmt-mufti-review.js?v=20261215b776" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
+<script src="gmt-mufti-review.js?v=20261215b785" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
 <script src="gmt-print-open.js?v=20261215b337" defer></script><!-- (PRT-D01d) -->
 <script src="gmt-carrierstmt.js?v=20261215b395" defer></script>
 <script src="gmt-podocs.js?v=20261212a97b" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
-<script src="gmt-labels.js?v=20261215b776" defer></script><script src="gmt-poreceive.js?v=20261215b776" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
-<script src="gmt-inbound.js?v=20261215b776" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
-<script src="gmt-serial.js?v=20261215b776" defer></script>
-<script src="gmt-refund.js?v=20261206a53" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
+<script src="gmt-labels.js?v=20261215b785" defer></script><script src="gmt-poreceive.js?v=20261215b785" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
+<script src="gmt-inbound.js?v=20261215b785" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
+<script src="gmt-serial.js?v=20261215b878" defer></script>
+<script src="gmt-refund.js?v=20261215b857" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
 <script src="gmt-receipt.js?v=20261208a84" defer></script>
 <script src="gmt-receipt-shape.js?v=20261221a1" defer></script>
 <script src="gmt-docscan.js?v=20261128a2" defer></script><!-- (19 ت1) الماسح الضوئي الداخلي لإشعارات الشحن -->
 <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custsync.js?v=20261213a114"></script><!-- (TASK-B0511) سجلّ الزبون الواحد: الناقص يُحفظ والمختلف يُسأل عنه -->
-<script src="gmt-invoice-tpl.js?v=20261215b776" defer></script>
+<script src="gmt-invoice-tpl.js?v=20261215b785" defer></script>
 <script src="gmt-suggest.js?v=20261215b391"></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-staff.js?v=20261215b776"></script>
+  <script src="gmt-staff.js?v=20261215b857"></script>
 
 
 <!-- ════════ HEADER ════════ -->
@@ -282,7 +298,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             <!-- (المالك seq 884 «زرّ تتبّع شحنات المفتي ما عاد له داعي — استبدله بتحديث فوري الآن لكلّ الشركات») يفحص المفتي وسات وبابل
                  ويُعيد الفرز فوراً. الفحص يحدث وحده عند الفتح وكلّ ٤ ساعات؛ هذا للتحديث الآن. -->
             <button type="button" onclick="carrierCheckNow(true)" data-carrier-now data-hint="يفحص حالة شحنات المفتي وسات وبابل من مواقعهم الآن ويُعيد فرز «📍 تم الوصول» — يحدث وحده عند الفتح وكلّ ٤ ساعات"
-                    class="col-span-2 text-center bg-red-600 text-white px-4 py-2.5 rounded-xl font-black text-xs flex items-center justify-center gap-2 shadow-sm">
+                    class="ord-now col-span-1 lg:col-span-2 text-center bg-red-600 text-white px-2 py-2.5 rounded-xl font-black text-xs flex items-center justify-center gap-2 shadow-sm">
                 ⟳ تحديث فوري الآن <span data-carrier-last class="text-[10px] font-bold text-red-100"></span>
             </button>
             <!-- (TASK-A0539 · seq 916 · TASK-A0542 · seq 927 «وين برفع الإيصالات أو بصوّرهم؟») زرّان واضحان: الكاميرا أو المعرض مباشرةً -->
@@ -295,7 +311,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             <button type="button" onclick="window.GMTUndo && GMTUndo.panel()" data-hint="تراجع وإعادة لتعديلات الأوردرات (Ctrl+Z · Ctrl+Y) — يعيد القيم فعلاً في القاعدة"
                     class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">↶ تراجع</button>
             <button type="button" id="ord-more-btn" aria-expanded="false" aria-controls="ord-tools" onclick="var o=document.getElementById('ord-tools').classList.toggle('ord-open');this.setAttribute('aria-expanded',o);this.firstElementChild.textContent=o?'إخفاء الأدوات':'المزيد من الأدوات';"
-                    class="lg:hidden col-span-2 text-center bg-gray-50 border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2"><span>المزيد من الأدوات</span> ⋯</button>
+                    class="ord-more lg:hidden col-span-1 text-center bg-gray-50 border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2"><span>المزيد من الأدوات</span> ⋯</button>
             <button onclick="document.getElementById('addModal').classList.remove('hidden'); initAddModal();" class="bg-red text-white px-4 py-2.5 rounded-xl font-black text-xs shadow-md flex items-center justify-center gap-2 col-span-2 lg:col-span-1">
                 <i data-lucide="plus-circle" class="w-4 h-4"></i> إضافة طلب
             </button>
@@ -307,7 +323,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <main class="p-4 max-w-5xl mx-auto space-y-6 mt-4">
 
     <!-- إحصائيات -->
-    <section class="space-y-3">
+    <!-- (CRIT-D03 · seq 2405 «ازدحام الوظائف في شاشة واحدة») الموبايل: أوّل أوردر كان ينزل بعد شاشة ونص ⇒ نفس الأزرار كلّها، بس مرصوصة أحسن -->
+    <section class="space-y-3 ord-top">
         <div onclick="toggleStats()" data-hint="إظهار أو إخفاء شريط الإحصاء العلوي." class="bg-white p-5 rounded-2xl card-shadow border-r-4 border-red flex justify-between items-center cursor-pointer active:scale-98 transition-transform">
             <div>
                 <p class="text-[10px] font-bold text-gray-400">المجموع الكلي</p>
@@ -397,7 +414,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
         <!-- (seq 892) «المطلوب منك الآن» — كلّ ما ينتظرك بالأحمر، والضغط يأخذك إليه -->
         <div id="action-bar" class="hidden rounded-2xl border-2 border-red-200 bg-red-50 px-3 py-2.5" data-action-bar></div>
         <!-- فلتر سريع: شركة الشحن + الفرع -->
-        <div class="flex gap-2 flex-wrap">
+        <div class="flex gap-2 flex-wrap ord-flt no-scrollbar" role="group" aria-label="فلاتر الأوردرات">
             <select id="filter-company" onchange="render()" class="flex-1 min-w-[140px] px-3 py-2.5 bg-white rounded-xl text-xs font-bold border border-gray-200 text-gray-600">
                 <option value="">🚚 كل الشركات</option>
                 <option value="المفتي">المفتي</option>
@@ -1028,6 +1045,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                 <span id="fud-price" class="text-2xl font-black text-white"></span>
                 <span class="badge-delivered status-badge text-[10px]">بانتظار التحصيل</span>
             </div>
+            <div id="fud-nums" class="hidden"></div>
         </div>
         <div class="p-6 space-y-4">
             <div class="bg-gray-50 rounded-2xl p-4 space-y-3">
@@ -4460,6 +4478,11 @@ document.getElementById('formEdit').onsubmit = async (e) => {
         const _lockMsg = await ordersLockBlock(_prevOrder, data.status);
         if (_lockMsg) { btn.disabled = false; btn.textContent = 'حفظ التعديلات'; ordersLockShow(_lockMsg, _prevOrder); return; }
     }
+    /* (CRIT-D04) الأوردر مقبوض والمبلغ بالصندوق: ترجيع حالته أو تغيير المطلوب من هون ما بيحرّك الصندوق ⇒ منقول هالشي قبل الحفظ (تنبيه مو منع) */
+    if (_prevOrder.status === 'completed' && (data.status !== 'completed' || Math.abs(_coll - collectOf(_prevOrder)) > 0.009)) {
+        const _in = await collInBox(id);
+        if (_in > 0 && !(await GMTAsk.confirm('هالأوردر مقبوض، و' + fxM(_in) + ' مسجّلة بالصندوق.\nالتعديل بيغيّر الأوردر بس — المبلغ بيضلّ بالصندوق متل ما هو. إذا البضاعة رجعت استعمل «مرتجع».\nتكمّل التعديل؟', { title: '💰 المبلغ مقبوض', okText: 'كمّل التعديل' }))) { btn.disabled = false; btn.textContent = 'حفظ التعديلات'; return; }
+    }
     const _oldPhone  = String(_prevOrder.phone || '').replace(/[^0-9]/g, '');
     const _newPhone  = String(data.phone || '').replace(/[^0-9]/g, '');
     const _phoneChanged = !!_oldPhone && !!_newPhone && _oldPhone !== _newPhone;
@@ -4495,6 +4518,12 @@ document.getElementById('formEdit').onsubmit = async (e) => {
         if ((data.status === 'delivered' || data.status === 'completed') && ['pending', 'prepared', 'shipped'].indexOf(_prevOrder.status) !== -1) {
             const w = deliveredSaveWarn(await saveDeliveredAt(id));
             if (w) _secWarn.push(w);
+        }
+
+        /* (CRIT-D07) «تم التحصيل» من نافذة التعديل = نفس زرّ «تم التحصيل»: المبلغ بيدخل الصندوق (كان يكتمل الأوردر والصندوق ناقص بصمت) */
+        if (data.status === 'completed' && _prevOrder.status && _prevOrder.status !== 'completed') {
+            const _oc = orders.find(o => o.id == id);
+            if (_oc) addCollectionToBranchCashbox(_oc).catch(() => {});
         }
 
         if (_phoneChanged && _wasNotified) {
@@ -6664,7 +6693,7 @@ function paintKinds(groups, late, now) {
     const isRet = x => x.o.status === 'returned' || returnActive(x.o), L = (late || []).slice().sort((a, b) => b.days - a.days);
     let S = []; try { S = I && I.stuck ? I.stuck(now) : []; } catch (_) {}
     const card = x => cardHTML(x.o), by = k => S.filter(x => x.k === k).sort((a, b) => b.days - a.days).map(x => x.html(lateStripHTML));
-    const custL = L.filter(x => !isRet(x)), G = [['cust', '👥 أوردرات الزبائن', custL.map(card)], ['ret', '↩️ مرتجعات', L.filter(isRet).map(card)], ['res', '🔖 حجوزات', stuckReservations(now).map(x => x.html)],
+    const custL = L.filter(x => !isRet(x)), G = [['coll', '💰 تحصيل ما دخل الصندوق', collMissCards()], ['cust', '👥 أوردرات الزبائن', custL.map(card)], ['ret', '↩️ مرتجعات', L.filter(isRet).map(card)], ['res', '🔖 حجوزات', stuckReservations(now).map(x => x.html)],
         ['trf', '🔁 نقل بين الفروع', by('trf')], ['in', '📨 جاي من أشخاص', by('in')], ['po', '📦 مشترياتنا الجاية', by('po')]].filter(g => g[2].length);
     const nStuck = G.reduce((t, g) => t + g[2].length, 0), kind = kindNow();
     const custN = ['confirm', 'pending', 'prepared', 'frozen', 'shipped', 'arrived', 'got', 'delivered'].reduce((t, k) => t + groups[k].length, 0);
@@ -6819,8 +6848,9 @@ window.openFollowUpDetail = (id) => {
     window._currentFudOrderId = id;  // لتتبع الأوردر الحالي في الـ detail view
 
     document.getElementById('fud-name').textContent  = o.name || '';
-    document.getElementById('fud-price').textContent = fxM(orderValue(o)) +
-        (collectOf(o) < orderValue(o) - 0.004 ? ' · للتحصيل $' + collectOf(o).toLocaleString() : '');   // (TASK-0166)
+    const _n3 = threeNumsHTML(o), _n3El = document.getElementById('fud-nums');   /* (ORD-F52 م٣) مدفوع جزء ⇒ التلات أرقام سوا بدل سطر واحد */
+    document.getElementById('fud-price').textContent = fxM(_n3 ? collectOf(o) : orderValue(o));
+    if (_n3El) { _n3El.innerHTML = _n3; _n3El.classList.toggle('hidden', !_n3); }
     document.getElementById('fud-phone').textContent = o.phone || '—';
     document.getElementById('fud-addr').textContent  = o.address || '—';
     document.getElementById('fud-notes').textContent = o.notes || '';
@@ -7218,6 +7248,7 @@ async function addCollectionToBranchCashbox(o) {
         : `تحصيل شحن — أوردر ${o.serial_code || '#' + o.id} · أوردر يدويّ بلا فاتورة ⇒ صندوق الإدارة`)
         + _detail;
 
+    collPend(o.id, 1);   /* (CRIT-D07) قبل الإرسال ⇒ نت مقطوع أو صفحة تسكّرت بالنص ما بيضيّع المبلغ */
     try {
         /* ══════════════════════════════════════════════════════════════════
            🔴 كتابة متدرّجة (2026-10-03 · الصورة ٣٨: «تعذّر إضافة التحصيل
@@ -7277,12 +7308,14 @@ async function addCollectionToBranchCashbox(o) {
                 console.warn('[GMT] أعمدة غير موجودة في branch_transfers — كتابة مخفَّفة:', dropped);
                 r = await post(slim);
                 if (r.ok) {
+                    collPend(o.id, 0);
                     showToast(`💰 دخل صندوق ${resolvedName}: $${amount.toFixed(2)} — ` +
                               'سُجِّل بأعمدةٍ مخفَّفة (شغّل ملفّات SQL لاستعادة التفاصيل)', 'ok');
                     return;
                 }
             }
         }
+        if (r.ok || r.status === 409) collPend(o.id, 0);
         if (r.ok) {
             showToast(`💰 دخل صندوق ${resolvedName}: $${amount.toFixed(2)}` +   /* (٨ ت) كانت تذكر فرع الأوردر وإن ذهب المال للإدارة */
                       (_prepaid > 0.004 ? ` (الباقي — $${_prepaid.toFixed(2)} مدفوعة مسبقاً)` : ''), 'ok');
@@ -7294,12 +7327,74 @@ async function addCollectionToBranchCashbox(o) {
             // (2026-08-26) [P14] كان الفشل صامتاً تماماً ⇒ المبلغ لا يدخل الصندوق بلا أن يدري أحد.
             const txt = await r.text().catch(() => '');
             console.warn('[GMT] فشل إضافة التحصيل للصندوق:', r.status, txt);
-            showToast(`⚠️ تعذّر إضافة التحصيل لصندوق ${resolvedName} — راجع المحاسبة`, 'err');
+            showToast(`⚠️ الأوردر انحفظ، بس $${amount.toFixed(2)} ما دخلت صندوق ${resolvedName} — منجرّب لحالنا كلّ شوي، وبتضلّ مكتوبة بـ«بدّو تدخّل»`, 'err');
         }
     } catch(e) {
+        /* (CRIT-D07) كان الانقطاع هون صامت: الأوردر «تم التحصيل» والصندوق ناقص ولا حدا بيعرف */
         console.warn('addCollectionToBranchCashbox error:', e.message);
+        showToast(`📶 النت انقطع: الأوردر انحفظ، و$${amount.toFixed(2)} لسّا ما دخلت صندوق ${resolvedName} — بتنبعت لحالها أوّل ما يرجع النت`, 'err');
     }
 }
+/* ══ (CRIT-D07) تحصيل ناطر: رقم الأوردر بينكتب عالجهاز قبل الإرسال وبينشال لمّا يوصل. الإعادة آمنة: القاعدة بتقبل تحصيل واحد لكلّ أوردر (409 ⇐ واصل من قبل).
+   وبلا هالجهاز: collMissLoad بيقارن المكتمل مع الصندوق ويعرض الناقص بـ«بدّو تدخّل». الأوردرات قبل ٥ ت١ (قبل ما يصير التسجيل تلقائي) ما بتنلمس (seq 2505). */
+const COLL_PEND = 'gmt_coll_pending_v1', COLL_FROM = '2026-10-05';
+let _collMiss = [], _collBusy = false, _collMissAt = 0;
+function collPendAll() { try { return JSON.parse(localStorage.getItem(COLL_PEND) || '{}') || {}; } catch (_) { return {}; } }
+function collPend(id, on) {
+    if (id == null) return;
+    try { const m = collPendAll(); if (on) m[id] = m[id] || Date.now(); else delete m[id]; localStorage.setItem(COLL_PEND, JSON.stringify(m)); } catch (_) {}
+    if (!on) _collMiss = _collMiss.filter(x => String(x) !== String(id));
+}
+async function collFlush() {
+    const ids = Object.keys(collPendAll()).filter(x => /^[0-9]+$/.test(x));
+    if (!ids.length || _collBusy || navigator.onLine === false) return;
+    _collBusy = true;
+    try {
+        const r = await fetch(`${SUPA_URL}/rest/v1/${TABLE}?id=in.(${ids.join(',')})&select=*`, { headers: SB_HEADERS });
+        if (!r.ok) return;
+        const rows = await r.json();
+        for (const id of ids) {
+            const o = rows.find(x => String(x.id) === id);
+            if (!o || o.is_deleted || o.status === 'returned') { collPend(id, 0); continue; }
+            if (o.status === 'completed') await addCollectionToBranchCashbox(o);   /* لسّا مو «تم التحصيل» ⇐ الحالة نفسها ناطرة النت: مننطر */
+        }
+    } catch (_) {} finally { _collBusy = false; }
+}
+/* المبلغ المسجَّل بالصندوق عن هالأوردر (بلا المعكوس) — ٠ إذا ما في أو ما قدرنا نقرا */
+async function collInBox(id) {
+    try {
+        const r = await fetch(`${SUPA_URL}/rest/v1/branch_transfers?type=eq.collection&order_id=eq.${encodeURIComponent(id)}&select=id,amount&limit=1`, { headers: SB_HEADERS }), c = r.ok ? (await r.json())[0] : null;
+        if (!c) return 0;
+        const v = await fetch(`${SUPA_URL}/rest/v1/branch_transfers?reversed_of=eq.${encodeURIComponent(c.id)}&select=id&limit=1`, { headers: SB_HEADERS });
+        return v.ok && (await v.json()).length ? 0 : Number(c.amount) || 0;
+    } catch (_) { return 0; }
+}
+async function collMissLoad() {
+    if (Date.now() - _collMissAt < 300000) return;
+    _collMissAt = Date.now();
+    const L = orders.filter(o => o && o.status === 'completed' && !o.is_deleted && String(o.created_at || '') >= COLL_FROM && collectOf(o) > 0 && !isBranchTransferOrder(o)).slice(0, 300);
+    if (!L.length) return;
+    try {
+        const r = await fetch(`${SUPA_URL}/rest/v1/branch_transfers?type=eq.collection&order_id=in.(${L.map(o => o.id).join(',')})&select=order_id`, { headers: SB_HEADERS });
+        if (!r.ok) return;
+        const has = new Set((await r.json()).map(x => String(x.order_id))), was = _collMiss.length;
+        _collMiss = L.filter(o => !has.has(String(o.id))).map(o => o.id);
+        if (_collMiss.length || was) render();
+    } catch (_) {}
+}
+function collMissCards() {
+    return _collMiss.map(id => orders.find(o => o.id == id)).filter(o => o && o.status === 'completed').map(o => '<div class="order-card card-shadow relative" data-coll-miss="' + escH(o.id) + '">' + lateStripHTML(0, 'مكتوب «تم التحصيل» و' + fxM(collectOf(o)) + ' ما دخلت الصندوق', 'اكبس «سجّلها بالصندوق»') +
+        '<h4 class="font-black text-gray-800 text-sm">' + escH(o.name || '') + '</h4><p class="text-[11px] text-gray-500 font-bold mb-3">' + escH(o.serial_code || '#' + o.id) + (o.branch ? ' · ' + escH(o.branch) : '') + '</p><button type="button" onclick="collFix(this,' + Number(o.id) + ')" class="w-full bg-dark text-white py-3 rounded-xl text-xs font-black">سجّلها بالصندوق</button></div>');
+}
+window.collFix = async (b, id) => {
+    const o = orders.find(x => x.id == id);
+    if (!o || b.disabled) return;
+    b.disabled = true; b.textContent = '⏳ لحظة…';
+    await addCollectionToBranchCashbox(o);
+    b.disabled = false; render();
+};
+window.addEventListener('online', () => setTimeout(collFlush, 1500));
+window.addEventListener('load', () => { setTimeout(collFlush, 5000); setTimeout(collMissLoad, 9000); setInterval(collFlush, 60000); });
 
 async function sendTelegram(msg) {
     /* (٨ ث) نسخةٌ واحدة: GMTUtil.tg — كانت هذه بلا مهلة، فشبكةٌ بطيئة تُعلّق ما بعدها. نصٌّ عاديّ كما كانت. */
@@ -8416,6 +8511,31 @@ async function storeStockResolve(line) {
     try { const r = await fetch(`${SUPA_URL}/rest/v1/products?${q}&select=id&limit=2`, { headers: SB_HEADERS }); const j = r.ok ? await r.json() : []; return (Array.isArray(j) && j.length === 1) ? String(j[0].id) : ''; } catch (_) { return ''; }
 }
 async function deductStoreOrderStock(o) {
+    const r = await _deductStoreOrderStock(o);
+    /* (CRIT-D07) النت انقطع قبل الحجز ⇒ كان الأوردر يطلع مشحون والمخزون ما نقص وبلا أيّ كلمة. منكتبه عالجهاز ومنجرّب لحالنا (الحجز بالقاعدة بيمنع خصم مرّتين) */
+    if (r && r.error) stkPend(o.id, 1); else if (r) stkPend(o.id, 0);
+    return r;
+}
+const STK_PEND = 'gmt_stock_pending_v1'; let _stkBusy = false;
+function stkPend(id, on) { try { const m = lsMap(STK_PEND); if (on) m[id] = m[id] || Date.now(); else { if (!(id in m)) return; delete m[id]; } localStorage.setItem(STK_PEND, JSON.stringify(m)); } catch (_) {} }
+async function stkFlush() {
+    const ids = Object.keys(lsMap(STK_PEND)).filter(x => /^[0-9]+$/.test(x));
+    if (!ids.length || _stkBusy || navigator.onLine === false) return;
+    _stkBusy = true;
+    try {
+        const r = await fetch(`${SUPA_URL}/rest/v1/${TABLE}?id=in.(${ids.join(',')})&select=*`, { headers: SB_HEADERS });
+        if (!r.ok) return;
+        const rows = await r.json();
+        for (const id of ids) {
+            const o = rows.find(x => String(x.id) === id);
+            if (!o || o.is_deleted || o.status === 'returned') { stkPend(id, 0); continue; }
+            if (SHIPPED_OR_LATER.indexOf(o.status) !== -1) { const d = await deductStoreOrderStock(o); if (d && d.rec) storeStockToast(d); }
+        }
+    } catch (_) {} finally { _stkBusy = false; }
+}
+window.addEventListener('online', () => setTimeout(stkFlush, 2500));
+window.addEventListener('load', () => { setTimeout(stkFlush, 7000); setInterval(stkFlush, 60000); });
+async function _deductStoreOrderStock(o) {
     if (!storeStockNeeded(o) || !window.GMTStock) return { skipped: true };
     const branch = storeStockBranch(o), by = (typeof getOperatorName === 'function' && getOperatorName()) || '';
     /* حجزٌ شرطيّ: يفوز جهازٌ واحد */
@@ -8469,6 +8589,7 @@ async function _restoreStoreOrderStockRun(o, d) {
     return { rec: rec };
 }
 function storeStockToast(r) {
+    if (r && r.error) { showToast('📶 الأوردر انشحن، بس المخزون ما نقص لسّا (' + (/fetch|network|حجز/i.test(r.error) ? 'النت انقطع' : r.error) + ') — منجرّب لحالنا أوّل ما يرجع النت', 'err'); return; }
     if (!r || r.skipped || !r.rec) return;
     const bad = (r.rec.lines || []).filter(l => !l.ok);
     if (!bad.length) showToast('📦 خُصم المخزون من «' + r.rec.branch + '» (' + r.rec.lines.length + ' بند)', 'ok');
@@ -9017,7 +9138,7 @@ function pickProd(btn, jsonName) {
 window.prodSuggest = prodSuggest; window.hideProdSug = hideProdSug; window.pickProd = pickProd;
 /* (LNS-D01 · «العدسة بكلّ مكان» A977 · A1137 · B1290) العدسة بتتحمّل لمّا تنطلب بس (الصفحة ما بتتقل) */
 function gmtLensOpen(opts){ const go=()=>{ try{ GMTLens.open(opts); }catch(e){ (window.showToast||window.toast||alert)('تعذّر فتح العدسة: '+(e.message||e),'err'); } };
-  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b776'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
+  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b785'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
 window.gmtLensOpen=gmtLensOpen;
 async function orderRowLens(btn) {
     const row = btn.closest('.item-row'), inp = row && row.querySelector('[data-field="name"]'); if (!inp) return;
@@ -9466,6 +9587,16 @@ function prepaidOf(o) { return Math.max(0, (Number(o && o.price) || 0) - collect
      يظهر في الملخّص الشهري (مبيعات الشحن) وحده. */
 function orderValue(o) { return Math.max(Number(o && o.price) || 0, collectOf(o)); }
 function orderDue(o) { return o && o.status === 'completed' ? 0 : collectOf(o); }
+/* (ORD-F52 م٣ · seq 2418) تفاصيل الأوردر: قيمة الفاتورة · مدفوع قبل · باقي للتحصيل — سوا، ومجموعهم بيطابق. بس لمّا في جزء مدفوع أو أجور فوق القيمة.
+   المدفوع قبل المسجَّل بصندوق الإدارة (gmt-prepaid.js) بيبيّن وين وصل. عرض بس — نفس collectOf/prepaidOf */
+function threeNumsHTML(o) {
+    const v = Number(o && o.price) || 0, c = collectOf(o), pre = prepaidOf(o), ex = Math.round((c - v) * 100) / 100;
+    if (!(pre > 0.004) && !(ex > 0.004)) return '';
+    const T = (k, l, n, x) => `<div data-n3="${k}" style="flex:1 1 0;min-width:0;background:rgba(255,255,255,${k === 'due' ? '.22' : '.1'});border-radius:12px;padding:7px 9px"><span style="display:block;font-size:11px;font-weight:800;color:rgba(255,255,255,.85)">${l}</span><b dir="ltr" style="display:block;text-align:right;font-size:16px;font-weight:900;color:#fff">${n}</b>${x ? `<span style="display:block;font-size:10.5px;font-weight:700;color:rgba(255,255,255,.8)">${x}</span>` : ''}</div>`;
+    return '<div style="display:flex;gap:7px;margin-top:10px">' + T('val', 'قيمة الفاتورة', fxM(v)) +
+        (pre > 0.004 ? T('pre', 'مدفوع قبل', '− ' + fxM(pre)) : T('ex', 'أجور زيادة', '+ ' + fxM(ex))) + T('due', 'باقي للتحصيل', fxM(c), c > 0 ? '' : 'مدفوع كلّه') + '</div>';
+}
+window.threeNumsHTML = threeNumsHTML;
 /* سطر «للتحصيل $X» الصغير تحت القيمة — حين يكون المراد تحصيله أقلّ من قيمة الأوردر فقط */
 function dueLineHTML(o) {
     const v = orderValue(o), c = collectOf(o);
@@ -12137,7 +12268,7 @@ const sheetAmount = (o, cur) => cur === 'syp' && window.GMTFx && GMTFx.money ? s
     : '$' + collectOf(o).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /* سعر الصرف الحالي قبل ما ينكتب المبلغ (GMTFx.ready وعدٌ لا دالّة) */
 /* محرّك الطباعة (فيه «المنطقة بس») لازم يكون جاهز قبل رسم الورقة */
-let _prnP = null; const prnLoad = () => window.GMTPrint ? Promise.resolve() : (_prnP = _prnP || new Promise(r => { const s = document.createElement('script'); s.src = 'gmt-print.js?v=20261215b776'; s.onload = r; s.onerror = () => { _prnP = null; r(); }; document.head.appendChild(s); }));
+let _prnP = null; const prnLoad = () => window.GMTPrint ? Promise.resolve() : (_prnP = _prnP || new Promise(r => { const s = document.createElement('script'); s.src = 'gmt-print.js?v=20261215b785'; s.onload = r; s.onerror = () => { _prnP = null; r(); }; document.head.appendChild(s); }));
 setTimeout(prnLoad, 6000);
 const sheetRate = async () => { await prnLoad(); try { if (window.GMTFx) await Promise.race([GMTFx.ready, new Promise(r => setTimeout(r, 4000))]); } catch (_) {} };
 const curOpts = '<option value="syp">المبلغ بالليرة</option><option value="usd">المبلغ بالدولار</option>';
@@ -12970,7 +13101,7 @@ window.draftOrderFromForm = draftOrderFromForm;
 const slipLoad = async () => {
     const ld = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('تعذّر تحميل ' + src)); document.head.appendChild(sc); });
     await ld('lib/JsBarcode.all.min.js?v=20261215b295', () => !!window.JsBarcode).catch(() => {});
-    await ld('gmt-phomemo.js?v=20261215b776', () => !!window.GMTPhomemo); await ld('gmt-print.js?v=20261215b776', () => !!window.GMTPrint); await ld('gmt-print-tpl.js?v=20261215b399', () => !!window.GMTTpl);
+    await ld('gmt-phomemo.js?v=20261215b785', () => !!window.GMTPhomemo); await ld('gmt-print.js?v=20261215b785', () => !!window.GMTPrint); await ld('gmt-print-tpl.js?v=20261215b399', () => !!window.GMTTpl);
     GMTPrint.ensureDefaults();
 };
 /* (seq 2285) الملصقات بالليرة دائماً مهما كانت عملة الشاشة — إلّا إذا اختار الموظّف $ من نافذة الطباعة لهالمرّة. (seq 2229) بالليرة ممكن ست خانات وأكثر فيُصغَّر الخطّ تلقائياً ليتّسع */
@@ -13193,17 +13324,17 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b776"></script>
+<script src="gmt-pwa.js?v=20261215b898"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b346"></script>
+<script src="gmt-brain.js?v=20261215b797"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b776"></script>
+<script src="gmt-whatsnew.js?v=20261215b898"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
-<script src="gmt-intro.js?v=20261215b776"></script>
-<script src="gmt-fitrow.js?v=20261215b776"></script>
+<script src="gmt-intro.js?v=20261215b785"></script>
+<script src="gmt-fitrow.js?v=20261215b785"></script>
 <script>/* GMT_EMOJI_ATTRIBUTE_GUARD — تنظيف السمات النصية التي لا يحوّلها gmt-icons تلقائياً. */
 (function(){var RX=/[\u{1F300}-\u{1FAFF}\u2600-\u2604\u2607-\u262F\u2638-\u27BF\u2B50\u2B55\u2B06\u2B07\u23F0\u23F3\u231A\u231B\u2139][\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]*/gu, A=['title','placeholder','aria-label','alt'];function clean(e){if(!e||e.nodeType!==1||e.closest&&e.closest('[data-keep-emoji]'))return;A.forEach(function(k){if(e.hasAttribute(k)){var v=e.getAttribute(k),n=v.replace(RX,'').replace(/\s{2,}/g,' ').trim();if(n!==v)e.setAttribute(k,n);}});}function boot(){clean(document.body);document.querySelectorAll('*').forEach(clean);try{new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes')clean(m.target);else m.addedNodes.forEach(function(n){if(n.nodeType===1){clean(n);n.querySelectorAll&&n.querySelectorAll('*').forEach(clean);}});});}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:A});}catch(_){}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();})();
 </script>

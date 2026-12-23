@@ -9,20 +9,20 @@
 <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
 <script>window.GMT_INTERNAL = 1;</script>
 <script src="gmt-config.js?v=20261209b106"></script>
-<script src="gmt-core.js?v=20261215b776"></script>
+<script src="gmt-core.js?v=20261215b828"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
-<script src="gmt-auth.js?v=20261209b105"></script>
-<script src="gmt-tools.js?v=20261215b776"></script>
+<script src="gmt-auth.js?v=20261215b878"></script>
+<script src="gmt-tools.js?v=20261215b785"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b776"></script>
+<script src="gmt-account.js?v=20261215b878"></script>
 <script src="gmt-ask.js?v=20261215b342"></script>
 <script src="gmt-oplog.js?v=20261215b337"></script>
-<script src="gmt-serial.js?v=20261215b776"></script>
-<script src="gmt-scan.js?v=20261215b776"></script>
+<script src="gmt-serial.js?v=20261215b878"></script>
+<script src="gmt-scan.js?v=20261215b785"></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
-<script src="gmt-serial-entry.js?v=20261215b776"></script>
-<script src="gmt-serial-receive.js?v=20261215b776"></script>
-<script src="gmt-serial-stock.js?v=20261215b776"></script><!-- (INV-F40c/F41a) أجهزة بلا أرقام · النواقص · كلفة القطعة -->
+<script src="gmt-serial-entry.js?v=20261215b833"></script>
+<script src="gmt-serial-receive.js?v=20261215b785"></script>
+<script src="gmt-serial-stock.js?v=20261215b878"></script><!-- (INV-F40c/F41a) أجهزة بلا أرقام · النواقص · كلفة القطعة -->
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
 <!-- ══ TASK-B0538 · المالك seq B1038 §٩: «لكل جهاز سجل تسلسلي مستقل … ويجب أن نستطيع البحث عن أي جهاز باستخدام رقمه والوصول إلى تاريخه الكامل».
@@ -115,6 +115,9 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
         /* (INV-F40) مو رقم جهاز ⇒ يمكن باركودنا أو باركود الشركة ⇒ كلّ قطع المنتج وأرقامها */
         var FP = GS ? await GS.findProducts(raw).catch(function () { return []; }) : [];
         if (FP.length) { FP.forEach(function (p) { prods.push(p.id); html += '<div class="kv" style="font-weight:800;margin-bottom:6px">📦 هاد باركود منتج — قطعه وأرقامها:</div><div data-prod-card="' + esc(p.id) + '"></div>'; }); continue; }
+        /* (PUR-F72) الرقم مكتوب بفاتورة شراء ولسّا ما دخل المخزون (متل قطعة انمسحت بـ«شحناتي بأوروبا») */
+        var PB = GS && GS.inPurchase ? await GS.inPurchase(code).catch(function () { return []; }) : [];
+        if (PB.length) { html += PB.map(function (x) { return '<div class="card o" data-in-pur><div class="hd"><span dir="ltr">' + esc(code) + '</span> · ' + (x.status === 'arrived' ? '📦 فاتورته واصلة ولسّا ما تسجّل بالمخزون' : '🚚 بالطريق') + '</div><div class="kv">📦 <b>' + esc(x.name || '—') + '</b><br>🛒 فاتورة الشراء: <a href="purchase.html?open=' + encodeURIComponent(x.id) + '" target="_blank" rel="noopener"><b dir="ltr">' + esc(x.ref) + '</b></a>' + (x.at ? ' · انشرت <span dir="ltr">' + esc(x.at) + '</span>' : '') + '</div></div>'; }).join(''); continue; }
         html += '<div class="card r"><div class="hd" dir="ltr" style="text-align:right">' + esc(code) + '</div><div class="kv">' + missingMessage + '</div>' + (GS ? '<button class="btn k" data-reg="' + esc(code) + '" style="margin-top:6px">➕ سجّله لجهاز بالمخزون</button>' : '') + '</div>';
         continue;
       }
@@ -189,9 +192,9 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 </script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-notify.js?v=20261215b776" defer></script>
-<script src="gmt-pwa.js?v=20261215b776"></script>
-<script src="gmt-whatsnew.js?v=20261215b776"></script>
+<script src="gmt-notify.js?v=20261215b785" defer></script>
+<script src="gmt-pwa.js?v=20261215b898"></script>
+<script src="gmt-whatsnew.js?v=20261215b898"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>
