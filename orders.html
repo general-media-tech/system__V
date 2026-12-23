@@ -6428,7 +6428,8 @@ function lateItemsFor(o, now) {
                     o,
                     days: Math.floor(age / 86400000),
                     type: o.status,
-                    reason: _retA ? 'مرتجع لم يُؤكَّد استلامه' : (REASON[o.status] || 'حالة غير مكتملة')
+                    reason: _retA ? 'مرتجع لم يُؤكَّد استلامه' : (REASON[o.status] || 'حالة غير مكتملة'),
+                    todo: o.status === 'delivered' && !_retA ? (orderDue(o) > 0 ? 'حصّل المصاري من ' + (o.shipping_company ? '«' + o.shipping_company + '»' : 'شركة الشحن') + ' وسكّر الأوردر' : 'مدفوع من قبل — سكّر الأوردر') : ''
                 });
             }
         }
