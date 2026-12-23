@@ -118,6 +118,20 @@ def cc_build():
     except Exception as e: print('   ⚠ مركز القيادة ما تولّد:', e)
 
 
+def one_at_a_time():
+    """(b404 · ٢٣ ك١) نشرتين سوا بنفس المجلّد ⇒ وحدة عملت commit لتعارض التانية ونزل عالحيّ بعلامات «<<<<<<<»."""
+    import fcntl
+    f = open(os.path.join(sh('git', 'rev-parse', '--absolute-git-dir').stdout.strip(), 'gmt-release.lock'), 'w')
+    try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError: sys.exit('✘ في نشرة تانية شغّالة بنفس المجلّد — استنّاها تخلص')
+    return f
+
+
+def markers():
+    r = sh('git', '-c', 'core.quotepath=off', 'grep', '-lE', '^(<<<<<<<|>>>>>>>) ', '--', '*.js', '*.html', '*.json', '*.py', '*.css', '*.md', check=False)
+    return [x for x in r.stdout.split('\n') if x]
+
+
 def cc_conflicts():
     """جلستين نشروا سوا ⇒ التعارض بملفّات مولّدة (ناخد الحيّ ومنولّدها من جديد) أو بأرقام ?v= بس (ناخد الأعلى). أيّ تعارض حقيقي ⇒ منوقف."""
     fs = [x for x in sh('git', '-c', 'core.quotepath=off', 'diff', '--name-only', '--diff-filter=U', check=False).stdout.split('\n') if x]
@@ -144,12 +158,6 @@ def merge_live(live):
             if not cc_conflicts(): return (r.stdout or '') + (r.stderr or '') or 'تعارض'
             sh('git', 'commit', '-q', '--no-edit')
     return ''
-
-
-def markers():
-    """علامات تعارض بأيّ ملفّ (b404 نزل فيهن على الحيّ) ⇒ ممنوع النشر"""
-    r = sh('git', 'grep', '-lE', '^(<<<<<<<|>>>>>>>) ', '--', '*.html', '*.js', '*.json', '*.py', check=False)
-    return [x for x in r.stdout.split('\n') if x and not x.startswith('tests/')]
 
 
 def site_build():
@@ -193,6 +201,7 @@ def main():
     if a.self_test: sys.exit(self_test())
     if not a.title: sys.exit('✘ --title مطلوب (بطاقة «شو الجديد»)')
 
+    lock = one_at_a_time()   # بيضلّ ممسوك لآخر التشغيل
     st = sh('git', 'status', '--porcelain').stdout
     if re.search(r'^(UU|AA|DU|UD)', st, re.M): sys.exit('✘ في تعارض دمج غير محلول')
     if a.dry_run: prepare(a, True); gates(GATES); print('✅ dry-run نظيف — جاهز للنشر الفعلي'); return
