@@ -94,7 +94,7 @@ window.GMT_INTERNAL = 1;</script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-notify.js?v=20261215b369" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
-  <script src="gmt-staff.js?v=20261215b323"></script>
+  <script src="gmt-staff.js?v=20261215b399"></script>
 
 <header>
   <h1>📚 مركز معرفة GMT</h1>
@@ -453,7 +453,7 @@ window.GMT_INTERNAL = 1;</script>
   function journeyPaint(){
     var out=document.getElementById('jr-out'), q=JR.q.trim().toLowerCase(), hit=function(s){return !q||String(s).toLowerCase().indexOf(q)>=0;}, h='';
     if(JR.view==='log'){
-      var rows=(JR.log||[]).filter(function(x){return hit(x.d+' '+x.s+' '+x.t);}).slice().reverse(), last='';
+      var rows=(JR.log||[]).filter(function(x){return hit(x.d+' '+x.s+' '+x.t);}).slice().reverse().sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0;}), last='';   /* الجلسات بتكتب مرّة فوق ومرّة تحت ⇒ منرتّب بالتاريخ مو بمكان السطر */
       rows.forEach(function(x){ if(x.d!==last){h+='<div class="jr-day">'+jEsc(x.d)+'</div>';last=x.d;} h+='<div class="jr-it" data-jr-row><span class="jr-tag">'+jEsc(x.s)+'</span>'+jMd(x.t)+'</div>'; });
     } else if(JR.view==='tasks'){
       (JR.tasks||[]).filter(function(x){return hit(x.id+' '+x.t+' '+x.st+' '+(x.ev||''));}).forEach(function(x){
@@ -598,14 +598,14 @@ window.GMT_INTERNAL = 1;</script>
     '<div class="row" style="margin-top:10px;color:#334155">للسجل الكامل: ملف سجل_التعديلات.md بالتوثيق.</div>';
 })();
 </script>
-<script src="gmt-pwa.js?v=20261215b396"></script>
+<script src="gmt-pwa.js?v=20261215b401"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b396"></script>
+<script src="gmt-whatsnew.js?v=20261215b401"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

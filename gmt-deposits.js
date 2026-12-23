@@ -638,9 +638,8 @@
 
   /* ── طباعة وتصدير ── */
   function printWin(title, html) {
-    var w = g.open('', '_blank'); if (!w) { toast('المتصفّح منع نافذة الطباعة', 'err'); return; }
-    w.document.write('<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>body{font-family:Cairo,Tahoma,sans-serif;padding:16px}table{border-collapse:collapse;width:100%;font-size:12px}td,th{border:1px solid #cbd5e1;padding:5px;text-align:right}th{background:#f1f5f9}h2{margin:0 0 6px}.x{text-decoration:line-through;color:#94a3b8}</style></head><body><h2>' + esc(title) + '</h2><div style="font-size:11px;color:#64748b;margin-bottom:10px">' + fmtD(today()) + '</div>' + html + '<script>setTimeout(function(){print()},300)<\/script></body></html>');
-    w.document.close();
+    if (!g.GMTPrintOpen) { toast('مكوّن الطباعة ما انحمّل — حدّث الصفحة', 'err'); return; }
+    g.GMTPrintOpen('<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>body{font-family:Cairo,Tahoma,sans-serif;padding:16px}table{border-collapse:collapse;width:100%;font-size:12px}td,th{border:1px solid #cbd5e1;padding:5px;text-align:right}th{background:#f1f5f9}h2{margin:0 0 6px}.x{text-decoration:line-through;color:#94a3b8}</style></head><body><h2>' + esc(title) + '</h2><div style="font-size:11px;color:#64748b;margin-bottom:10px">' + fmtD(today()) + '</div>' + html + '</body></html>', { say: function (m) { toast(m, 'err'); } });   /* (PRT-D01d) */
   }
   function statementHTML(S) {
     return '<p><b>إله معنا: ' + bd(S.total) + '</b> = الأصل ' + bd(S.principal) + ' (بيربح ' + pct(S.rate) + ' بالشهر) + أرباح متراكمة ' + bd(S.profit) + ' (ما بتربح)</p><table><tr><th>التاريخ</th><th>الحركة</th><th>الأصل</th><th>الأرباح</th><th>تفصيل</th></tr>' +

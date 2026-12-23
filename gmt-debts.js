@@ -510,10 +510,9 @@
       list.map(function (d) { return '<tr><td>' + fmtD(d.created_at) + '</td><td>' + esc(d.person_name) + '</td><td>' + (SRC[d.src || 'manual'].t) + (d.ref ? ' ' + esc(d.ref) : '') + '</td><td>' + (DIR[d.direction] || DIR.owed_to_me).t + '</td><td>' + money(d.amount) + '</td><td>' + money(d._paid || 0) + '</td><td><b>' + money(remainOf(d)) + '</b></td><td>' + fmtD(d.due_date) + '</td><td>' + esc(d.note || '') + '</td></tr>'; }).join('') + '</tbody></table>';
   }
   function printWin(title, html) {
-    var w = global.open('', '_blank'); if (!w) { toast('المتصفّح منع نافذة الطباعة', 'err'); return; }
-    w.document.write('<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>body{font-family:Cairo,Tahoma,sans-serif;padding:16px}th{background:#f1f5f9}h2{margin:0 0 6px}</style></head><body>' +
-      '<h2>' + esc(title) + '</h2><div style="font-size:11px;color:#64748b;margin-bottom:10px">' + new Date().toLocaleString('ar-SY') + '</div>' + html + '<script>setTimeout(function(){print()},300)<\/script></body></html>');
-    w.document.close();
+    if (!global.GMTPrintOpen) { toast('مكوّن الطباعة ما انحمّل — حدّث الصفحة', 'err'); return; }
+    global.GMTPrintOpen('<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>body{font-family:Cairo,Tahoma,sans-serif;padding:16px}th{background:#f1f5f9}h2{margin:0 0 6px}</style></head><body>' +
+      '<h2>' + esc(title) + '</h2><div style="font-size:11px;color:#64748b;margin-bottom:10px">' + new Date().toLocaleString('ar-SY') + '</div>' + html + '</body></html>', { say: function (m) { toast(m, 'err'); } });   /* (PRT-D01d) */
   }
   /* (ACC-F03 «فواتير الدين») سند لكلّ دين: الأصل · الدفعات (بلا المعكوسة) · الباقي · التوقيع — نفس شكل العقود (css/style.css) */
   function docHTML(d, evs) {
