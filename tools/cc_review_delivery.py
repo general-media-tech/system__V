@@ -65,6 +65,11 @@ def main():
         import zipfile
         tmpd = tempfile.mkdtemp(prefix='cc_zip_')
         with zipfile.ZipFile(a.zip) as z:
+            for i in z.infolist():   # (SH-F26) ZIP بلا علامة UTF-8 ⇒ الأسماء العربية بتنقرا cp437 مشوّهة وبتطلع «ملفّ جديد»/«ناقص»
+                if not i.flag_bits & 0x800:
+                    try: i.filename = i.filename.encode('cp437').decode('utf-8')
+                    except (UnicodeEncodeError, UnicodeDecodeError): pass
+            z.NameToInfo = {i.filename: i for i in z.filelist}
             nl = [x for x in z.namelist() if not x.endswith('/')]
             roots = {x.split('/')[0] for x in nl}
             strip = len(roots) == 1 and all('/' in x for x in nl)

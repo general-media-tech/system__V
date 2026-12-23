@@ -4796,7 +4796,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     let f = document.getElementById('gmt-stmt-frame'); if (f) f.remove();
     f = document.createElement('iframe'); f.id = 'gmt-stmt-frame'; f.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px'; document.body.appendChild(f);
     f.contentDocument.open(); f.contentDocument.write(doc); f.contentDocument.close();
-    setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (_) {} }, 300);
+    window.GMTPrintWhenReady(f.contentWindow, () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (_) {} });   /* (PRT-D01d) كانت مهلة ٣٠٠ms ثابتة */
   }
   function statement() {
     const b = (window.branches || []).find((x) => x.key_name === S.branchKey) || {};

@@ -1,6 +1,6 @@
 // (PRT-D01d · المالك «كمل الطباعة كل بنودها») كشف شركات الشحن · الديون · الودائع: كانت بتطبع بمهلة ثابتة، وكشف الشحن يسكت إذا المتصفّح منع النافذة
 const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
-const REAL = H.ADMIN_INIT.replace(/window\.print=\(\)=>\{\};\s*window\.open=\(\)=>null;/, '') + `;window.print=function(){var t=window.opener||window;(t.__printed=t.__printed||[]).push({title:document.title,text:(document.body.innerText||'').slice(0,3000)});};`;
+const REAL = H.ADMIN_INIT.replace(/window\.print=\(\)=>\{\};\s*window\.open=\(\)=>null;/, '') + `;window.print=function(){var t=window.opener||(window.parent!==window?window.parent:window);(t.__printed=t.__printed||[]).push({title:document.title,text:(document.body.innerText||'').slice(0,3000)});};`;
 const click = (pg, sel) => pg.evaluate(async s => { window.__printed = []; for (let i = 0; i < 30 && !document.querySelector(s); i++) await new Promise(r => setTimeout(r, 200)); const b = document.querySelector(s); if (b) b.click(); for (let i = 0; i < 40 && !(window.__printed || []).length; i++) await new Promise(r => setTimeout(r, 200)); await new Promise(r => setTimeout(r, 700)); return { b: !!b, p: window.__printed }; }, sel);
 const blocked = (pg, sel) => pg.evaluate(async s => { const o = window.open, t = window.showToast, a = window.GMTAsk && GMTAsk.alert; let m = ''; window.open = () => null; window.showToast = x => { m += x; }; if (a) GMTAsk.alert = async x => { m += x; }; let e = ''; try { document.querySelector(s).click(); await new Promise(r => setTimeout(r, 300)); } catch (x) { e = String(x); } window.open = o; window.showToast = t; if (a) GMTAsk.alert = a; const dom = [...document.body.children].map(x => x.innerText || '').join(' '); return { m: /المنبثقة/.test(m) || /منع نافذة الطباعة/.test(dom), e }; }, sel);
 const js = e => e.filter(x => !/Failed to load resource|favicon|status of|vibrate/.test(x));
@@ -21,6 +21,8 @@ const js = e => e.filter(x => !/Failed to load resource|favicon|status of|vibrat
       r = await click(A.pg, sel); ok(r.b && r.p.length === 1 && title.test(r.p[0].title) && txt.test(r.p[0].text), tab + ': طباعة وحدة بالبيانات ' + JSON.stringify(r).slice(0, 160));
       b = await blocked(A.pg, sel); ok(b.m && !b.e, tab + ' والنافذة ممنوعة ⇒ رسالة ' + JSON.stringify(b));
     }
+    await A.pg.evaluate(() => GMTSettlements.openStatement('haleb'));
+    r = await click(A.pg, '#stmt-print'); ok(r.b && r.p.length === 1 && /كشف حساب/.test(r.p[0].title) && r.p[0].text.length > 40, 'كشف حساب الفرع: بينطر الصفحة وبيطبع مرّة وحدة ' + JSON.stringify(r).slice(0, 160));
     const e = js(O.errs.concat(A.errs)); ok(!e.length, 'بلا أخطاء JS ' + e.slice(0, 2));
   } finally { await Promise.all([O.browser.close(), A.browser.close()]); }
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
