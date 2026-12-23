@@ -256,7 +256,7 @@
       E.t(box(345, 588, 877, 690, { name: 'شركة الشحن', text: '{{custom1}}', size: 2.4, weight: 800, align: 'center' })), bar('فاصل المبلغ', 988, 576, 700),
       E.t(box(1160, 534, 1659, 606, { name: 'عنوان المبلغ', text: 'مبلغ التحصيل', size: 2.35, weight: 800, align: 'center' })),
       E.t(box(1012, 604, 1716, 711, { name: 'المبلغ', text: '{{amount}}', size: 4.45, weight: 800, rtl: 'ltr', pill: { min: M(499), pad: M(42), h: M(99), r: M(26), cx: X(1409) } })),
-      E.t(box(560, 722, 1210, 790, { name: 'التذييل', text: 'مجموعة ميديتك التجارية', size: 2.15, weight: 800, align: 'center' }))]);
+      E.t(box(560, 722, 1210, 790, { name: 'التذييل', text: 'مجموعة ميديا تيك التجارية', size: 2.15, weight: 800, align: 'center' }))]);
     t.turn = 90; t.headW = 48; return t;
   }
   var SYS = [
