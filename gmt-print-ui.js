@@ -98,7 +98,7 @@
     }
     function openDsg(id) {
       var base = '', ld = function (src, ok) { if (ok()) return Promise.resolve(); return new Promise(function (res, rej) { var s = doc.createElement('script'); s.src = base + src; s.onload = res; s.onerror = function () { rej(new Error('تعذّر تحميل المحرّر')); }; doc.head.appendChild(s); }); };
-      ld('gmt-print-tpl.js?v=20261215b399', function () { return !!global.GMTTpl; }).then(function () { return ld('gmt-print-designer.js?v=20261215b774', function () { return !!(global.GMTTpl && global.GMTTpl.openDesigner); }); }).then(function () { root._gmtClose(); global.GMTTpl.openDesigner(id); }).catch(function (e) { st = { t: '❌ ' + e.message, bad: 1 }; draw(); });
+      ld('gmt-print-tpl.js?v=20261215b399', function () { return !!global.GMTTpl; }).then(function () { return ld('gmt-print-designer.js?v=20261215b776', function () { return !!(global.GMTTpl && global.GMTTpl.openDesigner); }); }).then(function () { root._gmtClose(); global.GMTTpl.openDesigner(id); }).catch(function (e) { st = { t: '❌ ' + e.message, bad: 1 }; draw(); });
     }
     function vLog() {
       var L = P.getLog(), pn = function (id) { var p = P.getPrinter(id); return p ? p.name : '—'; };
@@ -148,7 +148,7 @@
       var ask = function (t) { return global.GMTAsk && global.GMTAsk.confirm ? global.GMTAsk.confirm(t, { title: '🖨️ طباعة' }) : Promise.resolve(global.confirm(t)); }, prompt_ = function (t, v) { return global.GMTAsk && global.GMTAsk.prompt ? global.GMTAsk.prompt(t, { value: v }) : Promise.resolve(global.prompt(t, v)); };
       var qi = bd.querySelector('[data-tq]'); if (qi) qi.onchange = function () { JF.q = qi.value; draw(); };
       var a = bd.querySelector('[data-jst]'); if (a) a.onchange = function () { JF.st = a.value; draw(); }; var d = bd.querySelector('[data-jd]'); if (d) d.onchange = function () { JF.days = +d.value; draw(); };
-      var pm = function () { return global.GMTPhomemo ? Promise.resolve() : new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b774'; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل محرّك الطابعة')); }; doc.head.appendChild(s); }); };
+      var pm = function () { return global.GMTPhomemo ? Promise.resolve() : new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b776'; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل محرّك الطابعة')); }; doc.head.appendChild(s); }); };
       var jsb = function () { return global.JsBarcode ? Promise.resolve() : new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'lib/JsBarcode.all.min.js?v=20261003'; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل راسم الباركود')); }; doc.head.appendChild(s); }); };
       var go = async function (id) { await pm(); await jsb(); var jc = (Q.get(id) || {}).cfg || {}, pr = Q.run(id, { max: jc.rollN || 0, onProgress: function (i, t) { msg('🖨️ ' + i + ' / ' + t); } }); setTimeout(function () { if (cur === 'tasks' && root.isConnected) draw(); }, 60); say(await pr); };
       var vi = bd.querySelector('[data-vfi]'); if (vi) { var hit = function (code) { code = String(code || '').trim(); if (!code || !vf) return; vf.code = code; vf.r = Q.scan(vf.id, code); draw(); }; vi.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); hit(vi.value); } }; try { if (global.GMTScan && global.GMTScan.camera) { var cb = doc.createElement('button'); cb.className = 'b'; cb.type = 'button'; cb.textContent = '📷 كاميرا'; cb.onclick = function () { global.GMTScan.camera(hit); }; vi.parentNode.appendChild(cb); } } catch (_) {} vi.focus(); }
@@ -255,7 +255,7 @@
       bd.querySelectorAll('[data-a="jall"],[data-a="jme"]').forEach(function (b) { b.onclick = function () { jf.all = b.getAttribute('data-a') === 'jall'; draw(); if (jf.all) loadAll(); }; });
       bd.querySelectorAll('[data-a="grp"]').forEach(function (b) { b.onclick = function () {
         var go = function () { root._gmtClose(); global.GMTPrintGroups.open(); }; if (global.GMTPrintGroups) return go();
-        var s = doc.createElement('script'); s.src = BASE + 'gmt-print-groups.js?v=20261215b774'; s.onload = go; s.onerror = function () { msg('❌ تعذّر تحميل المجموعات — تأكّد من الإنترنت وأعد المحاولة', true); }; doc.head.appendChild(s);
+        var s = doc.createElement('script'); s.src = BASE + 'gmt-print-groups.js?v=20261215b776'; s.onload = go; s.onerror = function () { msg('❌ تعذّر تحميل المجموعات — تأكّد من الإنترنت وأعد المحاولة', true); }; doc.head.appendChild(s);
       }; });
       bd.querySelectorAll('[data-a="clr"]').forEach(function (b) { b.onclick = function () { if (global.confirm('مسح السجلّ التقني؟ يُمسح معه «📒 سجلّ الطباعة» على هذا الجهاز.')) { P.clearLog(); draw(); } }; });
       bd.querySelectorAll('[data-test]').forEach(function (b) { b.onclick = async function () {
