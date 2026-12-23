@@ -3436,6 +3436,7 @@ const _mvArw = (inn, off) => '<svg class="mv-arw" width="18" height="18" viewBox
 const _mvNo = s => { s = String(s || ''); const m = /#0*(\d+)\s*$/.exec(s); return m ? '#' + m[1] : s; };
 function _mvTitle(d) {
   const no = d.no ? ' — ' : '';
+  if (d.man) return 'تعديل يدوي بلا مستند: ' + (d.sign > 0 ? 'زيادة' : 'نقص');
   return d.k === 'sale' ? 'بعت' + no + (d.no ? 'فاتورة ' + _mvNo(d.no) : '') : d.k === 'ref' ? 'زبون رجّع' + no + (d.no ? 'فاتورة ' + _mvNo(d.no) : '') :
     d.k === 'in' ? (d.pend ? 'جاية من ' : 'استلمت من ') + (d.other || 'فرع تاني') + no + d.no : d.k === 'out' ? 'بعتت لـ' + (d.other || 'فرع تاني') + no + d.no :
     d.k === 'adj_in' ? 'تصحيح جرد: زيادة' + no + d.no : d.k === 'adj_out' ? 'تصحيح جرد: نقص' + no + d.no : 'استلمت مشتريات' + no + d.no;
@@ -3446,10 +3447,11 @@ async function _mvGet(path) { try { const r = await sbFetch(CONFIG.SUPABASE_URL 
 async function _mvIn(table, key, ids, sel) { const out = []; ids = [...new Set((ids || []).map(x => String(x == null ? '' : x).trim()))].filter(x => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x) || /^\d+$/.test(x));   /* (A1833) معرّف فارغ/مو صالح ⇐ HTTP 400 */ for (let i = 0; i < ids.length; i += 80) out.push(...await _mvGet(table + '?' + key + '=in.(' + ids.slice(i, i + 80).join(',') + ')&select=' + sel)); return out; }
 async function _movesLoad() {
   const K = encodeURIComponent(branch.key), docs = [];
-  const [trs, rcs, invs] = await Promise.all([
+  const [trs, rcs, invs, man] = await Promise.all([
     _mvGet('branch_stock_transfers?or=(from_branch.eq.' + K + ',to_branch.eq.' + K + ')&select=id,transfer_number,from_branch,from_branch_name,to_branch,to_branch_name,status,created_at,received_at,received_by,created_by,title,note&order=created_at.desc&limit=200'),
     _mvGet('stock_receipts?branch_key=eq.' + K + '&select=id,import_id,product_id,qty,kind,note,created_by,created_at&order=created_at.desc&limit=300'),
-    _mvGet('invoices?branch_key=eq.' + K + '&select=id,inv_number,created_at,sale_type,is_refund,customer_name,cashier_name,total&order=created_at.desc&limit=200')]);
+    _mvGet('invoices?branch_key=eq.' + K + '&select=id,inv_number,created_at,sale_type,is_refund,customer_name,cashier_name,total&order=created_at.desc&limit=200'),
+    _mvGet('stock_moves?branch_key=eq.' + K + '&ref_type=eq.products_update&ref_id=is.null&select=item_id,item_name,barcode,delta,user_name,created_at&order=created_at.desc&limit=500')]);
   const tIt = trs.length ? await _mvIn('stock_transfer_items', 'transfer_id', trs.map(t => t.id), 'transfer_id,product_id,product_name,barcode,qty,requested_qty,deduction_failed') : [];
   const iIt = invs.length ? await _mvIn('invoice_items', 'invoice_id', invs.map(i => i.id), 'invoice_id,product_id,product_name,qty') : [];
   const pName = id => { const p = (allProducts || []).find(x => String(x.id) === String(id)); return p ? p.name : ''; };
@@ -3471,6 +3473,15 @@ async function _movesLoad() {
     const ref = v.is_refund || v.sale_type === 'مرتجع' || Number(v.total) < 0;
     docs.push({ k: ref ? 'ref' : 'sale', at: v.created_at, no: v.inv_number || '', who: v.cashier_name || '', other: v.customer_name || '', note: v.sale_type || '', sign: ref ? 1 : -1,
       items: iIt.filter(x => x.invoice_id === v.id).map(x => ({ n: x.product_name || pName(x.product_id), b: pBc(x.product_id), q: Math.abs(Number(x.qty) || 0) })) }); });
+  /* (POS-F42 · seq 2514) كمّية تغيّرت من غير فاتورة ولا نقل ولا جرد: كانت ما بتبيّن بالسجلّ أبداً ⇐ العدد يتغيّر و«ما حدا عمل شي» */
+  /* حركة إلها فاتورة نقل/تسوية بنفس القطعة والعدد (قبل ما تنكتب المراجع) ⇐ مو «بلا مستند» وما بتنعدّ مرّتين */
+  const cov = []; trs.forEach(t => { if (t.status === 'cancelled') return; const inn = t.to_branch === branch.key; tIt.forEach(x => { if (x.transfer_id === t.id) cov.push({ p: String(x.product_id), q: (inn ? 1 : -1) * (Number(x.qty) || 0), at: [t.created_at, t.received_at].filter(Boolean).map(v => +new Date(v)) }); }); });
+  const mg = {}; (Array.isArray(man) ? man : []).forEach(m => { const q = Number(m.delta) || 0; if (!q) return;
+    const ci = cov.findIndex(c => c.p === String(m.item_id) && c.q === q && c.at.some(v => Math.abs(v - +new Date(m.created_at)) < 864e5)); if (ci >= 0) { cov.splice(ci, 1); return; }
+    const key = String(m.created_at || '').slice(0, 13) + (q > 0 ? '+' : '-') + (m.user_name || '');
+    const g = mg[key] = mg[key] || { k: q > 0 ? 'adj_in' : 'adj_out', man: true, at: m.created_at, no: '', who: m.user_name || '', other: '', note: '', sign: q > 0 ? 1 : -1, items: [] };
+    g.items.push({ n: m.item_name || pName(m.item_id), b: m.barcode || pBc(m.item_id), q: Math.abs(q) }); });
+  Object.values(mg).forEach(g => docs.push(g));
   docs.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
   _moves = docs; return docs;
 }
