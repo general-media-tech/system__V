@@ -1486,7 +1486,7 @@ async function loadStorageImages(){
 async function deleteImg(name,btn){ if(!await GMTAsk.confirm('حذف "'+name+'"؟'))return; btn.disabled=true; const {error}=await _sb.storage.from(CONFIG.STORAGE_BUCKET).remove([name]); if(!error){btn.closest('.relative')?.remove();showToast('تم الحذف ✓');}else{showToast('فشل: '+(window.GMTApiErr ? GMTApiErr.say(error) : error.message),'error');btn.disabled=false;} }
 /* (STO-D17 · س1470) رابط بيفتح المتجر على هالقسم مباشرة، والزبون بيقدر يكمّل تصفّح */
 function catLink(id){ const b=((window.GMT_LINKS&&GMT_LINKS.base)||new URL('.',location.href).href).replace(/\/?$/,'/'); return b+'store.html#cat='+encodeURIComponent(id); }
-function copyCatLink(id){ const u=catLink(id); navigator.clipboard.writeText(u).then(()=>showToast('انتسخ رابط القسم ✓')).catch(()=>{ prompt('انسخ الرابط:',u); }); }
+function copyCatLink(id){ const u=catLink(id); navigator.clipboard.writeText(u).then(()=>showToast('انتسخ رابط القسم ✓')).catch(()=>{ GMTAsk.prompt('انسخ الرابط:', { value: u }); }); }
 function copyImgUrl(url){ navigator.clipboard.writeText(url).then(()=>{ const t=document.getElementById('copied-toast'); document.getElementById('copied-url').textContent=url; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),3000); }).catch(()=>showToast('تم النسخ ✓')); }
 window.loadStorageImages=loadStorageImages; window.deleteImg=deleteImg; window.copyImgUrl=copyImgUrl;
 
