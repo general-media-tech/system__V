@@ -6843,7 +6843,7 @@ function scRenderList() {
   const _uk = Object.keys(_scUnk || {});
   const _ukHtml = _uk.length ? '<div data-sc-unknown style="border:1.5px dashed #f59e0b;background:#fffbeb;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:12px"><b>❓ باركود مو معروف (' + _uk.length + ') — بيروح للأدمن مع التقرير:</b>' +
     _uk.map(c => '<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0"><span dir="ltr">' + escH(c) + ' × ' + _scUnk[c] + '</span><button type="button" data-sc-unk-del="' + escH(c) + '" onclick="scUnkDel(this.dataset.scUnkDel)" style="border:1px solid #e2e8f0;background:#fff;border-radius:7px;padding:2px 8px;font:700 11px Cairo,sans-serif;cursor:pointer">↩️ شيل</button></div>').join('') + '</div>' : '';
-  el.innerHTML = _ukHtml + list.slice(0, _lim).map(p => {
+  const _rows = list.slice(0, _lim), _cards = _rows.map(p => {
     const sys = Number(p[branch.key]) || 0;
     const counted = _scCounts[p.id];
     const hasCount = counted !== undefined;
@@ -6871,7 +6871,14 @@ function scRenderList() {
       <button type="button" data-sc-yes="${escH(String(p.id))}" onclick="scYes('${escH(String(p.id))}')" title="العدد الحقيقيّ = المسجّل (${sys})"
         style="flex-shrink:0;padding:8px 9px;border-radius:8px;border:1.5px solid ${hasCount&&diff===0?'#15803d':'#a7f3d0'};background:${hasCount&&diff===0?'#15803d':'#ecfdf5'};color:${hasCount&&diff===0?'#fff':'#047857'};font-family:'Cairo',sans-serif;font-size:12px;font-weight:900;cursor:pointer">✅ نعم ${sys}</button>
     </div>`;
-  }).join('') + _foot;
+  });
+  /* (POS-F30g) كلّ عدد كان يعيد رسم المية سطر ⇐ وقفة على الموبايل الضعيف. هلّق بيتبدّل السطر اللي تغيّر بس (نفس طريقة بطاقات المنتجات) */
+  let rowsEl = el.querySelector(':scope > [data-sc-rows]');
+  if (!rowsEl) { el.innerHTML = '<div data-sc-uk></div><div data-sc-rows></div><div data-sc-foot></div>'; rowsEl = el.querySelector(':scope > [data-sc-rows]'); rowsEl._posIds = []; rowsEl._posCards = []; }
+  const _ids = _rows.map(p => String(p.id));
+  _patchProdGrid(rowsEl, _ids, _cards, _cards.length); rowsEl._posIds = _ids; rowsEl._posCards = _cards;
+  rowsEl.querySelectorAll('input[data-sc-id]').forEach(i => { const c = _scCounts[i.dataset.scId], v = c === undefined ? '' : String(c); if (i.value !== v) i.value = v; });
+  el.querySelector(':scope > [data-sc-uk]').innerHTML = _ukHtml; el.querySelector(':scope > [data-sc-foot]').innerHTML = _foot;
 }
 
 /* (POS-F11 · المالك س1137 «حط زر لحث عن اعداد. او اسال العقل» · س1044 «منتجات موجودة بس أرقامها صفر») 🔎 وين أعداده؟
@@ -10902,8 +10909,9 @@ async function _saveAndFinishInner() {
         sale_price      : i.price,
         wholesale_price : ws,
         /* (POS-S01i · A1147 «الكلفة = cost_price … net_cost هو الحدّ الأدنى للبيع») كانت اللقطة net_cost ⇒ ربح غلط */
-        purchase_price  : (Number(i.prod.cost_price) || 0) || nc || ws,
-        cost_price      : (Number(i.prod.cost_price) || 0) || nc,
+        /* 🐞 (POS-F45 · C2540) الكلفة مو معروفة ⇐ بتنحفظ فاضية، مو «الحدّ الأدنى» ولا سعر الجملة: كان رقم مخترع والربح يطلع غلط */
+        purchase_price  : Number(i.prod.cost_price) || null,
+        cost_price      : Number(i.prod.cost_price) || null,
         commission      : parseFloat(commUnit.toFixed(4)),
         total           : round2(i.price * i.qty),
         /* (TASK-B0537) أرقام القطع على البند نفسه ⇒ تظهر في الفاتورة وتمرّ للكفالة (sbPostAdaptive يُسقطها إن لم يوجد العمود) */
@@ -13879,14 +13887,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b932"></script>
+<script src="gmt-pwa.js?v=20261215b937"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b932"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b932"></script>
+<script src="gmt-whatsnew.js?v=20261215b937"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>

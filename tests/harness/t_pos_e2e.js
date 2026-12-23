@@ -39,10 +39,10 @@ async function sell(pg, { lines, name, phone, type, partial, coupon, price }) {
 (async () => {
   await H.seed();
   const [R50, LENS, BATT, BOX] = await H.call('/rest/v1/products', [
-    { name: 'كاميرا Canon EOS R50', barcode: 'R50A', price: 700, wholesale_price: 600, net_cost: 550, daraa: 5, haleb: 2 },
-    { name: 'عدسة Canon RF 50mm f/1.8', barcode: 'RF50', price: 200, wholesale_price: 160, net_cost: 140, daraa: 4 },
-    { name: 'بطارية LP-E17', barcode: 'LPE17', price: 30, net_cost: 15, daraa: 10 },
-    { name: 'صندوق إضاءة', barcode: 'BOX1', price: 90, wholesale_price: 70, net_cost: 60, daraa: 1 }]);
+    { name: 'كاميرا Canon EOS R50', barcode: 'R50A', price: 700, wholesale_price: 600, net_cost: 580, cost_price: 550, daraa: 5, haleb: 2 },
+    { name: 'عدسة Canon RF 50mm f/1.8', barcode: 'RF50', price: 200, wholesale_price: 160, net_cost: 145, cost_price: 140, daraa: 4 },
+    { name: 'بطارية LP-E17', barcode: 'LPE17', price: 30, net_cost: 18, cost_price: 15, daraa: 10 },
+    { name: 'صندوق إضاءة', barcode: 'BOX1', price: 90, wholesale_price: 70, net_cost: 65, cost_price: 60, daraa: 1 }]);
   await H.call('/rest/v1/gmt_coupons', { code: 'GMT10', discount_type: 'percent', discount_value: 10, is_used: false });
   const { browser, ctx, pg, errs } = await H.open('pos.html', { init: H.STAFF_INIT + ';window.open=function(u){(window.__opened=window.__opened||[]).push(String(u));return {closed:false,focus(){}};};', w: W, mobile: MOB, wait: 7000 });
   const stock = async id => Number(((await dump()).products.find(p => String(p.id) === String(id)) || {}).daraa);
