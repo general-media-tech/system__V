@@ -16,9 +16,9 @@ const js = errs => errs.filter(e => !/Failed to load resource|favicon|vibrate/.t
   const files = fs.readdirSync(path.join(__dirname, '../..')).filter(f => /\.(js|html)$/.test(f)).concat('js/app.js');
   const stray = files.filter(f => !ENGINES.includes(f) && (R(f).match(/(?<![A-Za-z_$])JsBarcode\s*\(/g) || []).length > (RAW[f] || 0));
   ok(!stray.length, '① ما في JsBarcode( خام برّا المكوّن والنوافذ المكتوبة: ' + (stray.join(' · ') || 'نظيف'));
-  const SITES = ['gmt-suppliers.js', 'gmt-balance.js', 'gmt-custledger.js', 'gmt-buyplans.js', 'المنتجات.html', 'ما_يجب_شراؤه.html', 'inventory.html'];
+  const SITES = ['gmt-suppliers.js', 'gmt-balance.js', 'gmt-custledger.js', 'gmt-buyplans.js', 'gmt-debts.js', 'gmt-deposits.js', 'gmt-carrierstmt.js', 'المنتجات.html', 'ما_يجب_شراؤه.html', 'inventory.html'];
   ok(SITES.every(f => /GMTPrintOpen\(/.test(R(f))) && !SITES.some(f => /<script>(setTimeout\(function\(\)\{)?print\(\)/.test(R(f))), '① المواقع المنقولة بلا سكربت طباعة بمهلة ثابتة');
-  const users = files.filter(f => /\.html$/.test(f) && /src="gmt-(suppliers|balance|custledger|buyplans|reconcile)\.js/.test(R(f)));
+  const users = files.filter(f => /\.html$/.test(f) && /src="gmt-(suppliers|balance|custledger|buyplans|reconcile|debts|deposits|carrierstmt)\.js/.test(R(f)));
   ok(users.length >= 6 && users.every(f => /src="gmt-print-open\.js\?v=/.test(R(f))), '① كلّ صفحة بتحمّل وحدة منقولة بتحمّل gmt-print-open.js: ' + users.length);
 
   await H.seed();
