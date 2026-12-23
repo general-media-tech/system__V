@@ -55,7 +55,19 @@
           .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0));
   }
 
-  function prodKey(s) {
+  /* (STO-F93) نفس النصّ ⇐ نفس المفتاح دائماً، فلا يُحسب من جديد مع كلّ حرف يكتبه الزبون (كان بحث المتجر يعيد حساب كلّ المنتجات بكلّ حرف ⇒ تجميد ثوانٍ على الموبايل) */
+  function _memo(fn) {
+      let m = new Map();
+      return function (s) {
+          const k = String(s == null ? '' : s); let v = m.get(k);
+          if (v === undefined) { v = fn(k); if (m.size > 8000) m = new Map(); m.set(k, v); }
+          return v;
+      };
+  }
+  const _pkMemo = _memo(_prodKey), _arMemo = _memo(_arNRaw);
+  function prodKey(s) { return _pkMemo(s || ''); }
+  function _arN(s) { return _arMemo(s); }
+  function _prodKey(s) {
       /* (2026-09-26) «r6ii» و«r6 mark ii» و«R6 2» يجب أن تقود للمنتج نفسه.
          نفصل الأرقام الرومانية الملتصقة برمز الموديل قبل التطبيع:
          r6ii ⇒ «r6 ii» ⇒ «r6 2» — وهي حالة كتبها المالك صراحةً في المواصفات. */
@@ -549,7 +561,7 @@
      أو التصنيف أو الماركة أو الأسماء البديلة، بعد التطبيع والنقحرة نفسها التي يستعملها المطابِق
      («جودوكس» = Godox · «100 وات» = 100W · «دي جي اي» = DJI). مصدرٌ واحد للجرد ونقطة البيع وإدارة المنتجات.
      ═════════════════════════════════════════════════════════════════ */
-  function _arN(s) {
+  function _arNRaw(s) {
       return eastDigits(String(s == null ? '' : s)).replace(/[ً-ْـ]/g, '')
           .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ء/g, '').toLowerCase()   // (TASK-0185) «غطاء» = «غطا»
           .replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();
