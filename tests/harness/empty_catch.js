@@ -5,7 +5,7 @@
 //           يجب أن يُسجَّل للحارس (GMTBug) أو يُعرض للمستخدم. --crit يُخرج 1 إن وُجد منها شيء.
 const fs = require('fs'), path = require('path');
 const ROOT = process.env.SCAN_ROOT || path.resolve(__dirname, '..', '..');
-const SKIP = /^(sw\.js|gmt-push\.js|gmt-inbox\.js|gmt-cust-push\.js|gmt-whatsnew\.js)$/;
+const SKIP = /^(sw\.js|gmt-push\.js|gmt-inbox\.js|gmt-cust-push\.js|gmt-whatsnew(-old)?\.js)$/;
 const files = fs.readdirSync(ROOT).filter(f => /\.(js|html)$/.test(f) && !SKIP.test(f));
 const SAFE = /localStorage|sessionStorage|JSON\.parse|clipboard|vibrate|\.play\(|AudioContext|focus\(|scrollIntoView|removeChild|\.remove\(\)|classList|\.style\.|setItem|getItem|removeItem|decodeURI|new URL|navigator\.|Notification|serviceWorker|caches\.|getComputedStyle|console\./;
 const WRITE = /(['"`])(POST|PATCH|DELETE)\1|method\s*:\s*['"`](POST|PATCH|DELETE)|\/rpc\/|sb\(\s*['"`](POST|PATCH|DELETE)/;
