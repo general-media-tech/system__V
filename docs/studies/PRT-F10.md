@@ -49,6 +49,7 @@
 - القبول: `node tests/harness/t_warranty_label_btn.js` ✔ (كفالة اصطناعية ⇒ الزرّ الجديد ⇒ `printCanvas` مرّة بالبيانات الصحيحة · الزرّ القديم يفتح `GMTSticker` كما كان · كفالة بلا رقم ⇒ معطَّل) · `node tests/harness/syntax.js` · `node tests/harness/t_tool_charter.js` · `node tests/harness/t_print_engine.js` ما ينكسر (اختبارات المتصفّح: كتابتها شرطك وتشغيلها عند الجلسة — لا تدّعي نجاحها)
 - المزالق: اسم الكائن `GMTTpl` (مو GMTPrintTpl) · `renderTemplate` غير متزامنة (`await`) · الصفحة بها زرّ قديم — الزرّان لازم يتعايشوا.
 ### PRT-F10c
+- منجز: ✅ ٢٣ ك١ — «🏷️ اطبع ملصق» ببطاقة الجهاز (`gmt-device-label.js` · سجلّ الأجهزة + بطاقة ماسح الأدمن): معاينة على مقاس الرول · باركود، أو QR إذا الرقم طويل · نسخ (`t_device_label` ٩)
 - العنوان: 🧠 ملء الملصق من `gmt_serials`/`warranties` مباشرة من بطاقة الجهاز
 - الوضع الحالي: `gmt_serials` فاضي وأعمدة F38 ما بتنكتب.
 - الحجم: و

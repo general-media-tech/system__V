@@ -410,13 +410,13 @@ window.GMT_PUBLIC = 1;</script>
 <body class="bg-white font-sans text-dark pb-24 antialiased selection:bg-primary selection:text-white">
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261215b432"></script>
+  <script src="gmt-core.js?v=20261215b486"></script>
   <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه إشعارات المتجر -->
   <script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-packages.js?v=20261215b391"></script>
-  <script src="gmt-store-sync.js?v=20261122n" defer></script>
-  <script src="gmt-invoice-tpl.js?v=20261215b432"></script>
+  <script src="gmt-store-sync.js?v=20261215b486" defer></script>
+  <script src="gmt-invoice-tpl.js?v=20261215b486"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261221a1" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
@@ -436,11 +436,11 @@ window.GMT_PUBLIC = 1;</script>
   <script>window.GMT_COMPAT_NOLOAD = true;</script>
   <script src="gmt-compat-kb.js?v=20261208a79"></script>
   <script src="gmt-kit.js?v=20261212a90"></script>
-  <script src="gmt-lists.js?v=20261220a1"></script>   <!-- «📋 قوائمي»: قوائم تجميع المشتريات + مشاركتها برابط #list= -->
-  <script src="gmt-camfinder.js?v=20261116e"></script>
-  <script src="gmt-studio.js?v=20261220a1"></script>   <!-- (TASK-A0522 · المالك seq 744) «🎬 جهّز استوديوك» -->   <!-- (TASK-A0518 · المالك seq 744–745) «🎯 إكسسوارات كاميرتك» -->   <!-- (TASK-A0509) «كمّل طقمك»: ربط كلّ منتج بما يلزمه فعلاً -->   <!-- (seq 221) البحث بالتوافق في المتجر: «هود 18-55» · «غطاء عدسة 85» -->
+  <script src="gmt-lists.js?v=20261215b486"></script>   <!-- «📋 قوائمي»: قوائم تجميع المشتريات + مشاركتها برابط #list= -->
+  <script src="gmt-camfinder.js?v=20261215b486"></script>
+  <script src="gmt-studio.js?v=20261215b486"></script>   <!-- (TASK-A0522 · المالك seq 744) «🎬 جهّز استوديوك» -->   <!-- (TASK-A0518 · المالك seq 744–745) «🎯 إكسسوارات كاميرتك» -->   <!-- (TASK-A0509) «كمّل طقمك»: ربط كلّ منتج بما يلزمه فعلاً -->   <!-- (seq 221) البحث بالتوافق في المتجر: «هود 18-55» · «غطاء عدسة 85» -->
   <script src="gmt-shipping-offices.js?v=20261215b353" defer></script>   <!-- (TASK-0361 · seq 637) بنك مكاتب شركات الشحن في اختيار مكان الوصول -->
-  <script src="gmt-shop-assistant.js?v=20261220a1"></script>
+  <script src="gmt-shop-assistant.js?v=20261215b486"></script>
   <script>
     /* رابط الوسيط العامّ — انشر gmt-shop أوّلاً ثمّ ضع رابطه هنا.
        (ملفّ _edge_function_gmt-shop.ts وSQL 38 على قاعدة المتجر) */
@@ -659,7 +659,7 @@ window.GMT_PUBLIC = 1;</script>
         </button>
     </div>
     <!-- (TASK-A0518 · المالك seq 744) اعثر على إكسسوارات كاميرتك -->
-    <button type="button" id="camfinder-btn" onclick="window.GMTCamFinder&&GMTCamFinder.open()" style="margin-top:8px;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid #fecaca;background:#fff5f5;color:#b91c1c;border-radius:12px;padding:8px 10px;font:800 13px Cairo,sans-serif;cursor:pointer">🎯 إكسسوارات كاميرتك — اختر كاميرتك وشوف شو بيركب عليها</button>
+    <button type="button" id="camfinder-btn" onclick="window.GMTCamFinder&&GMTCamFinder.open()" style="margin-top:8px;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid #fecaca;background:#fff5f5;color:#b91c1c;border-radius:12px;padding:8px 10px;font:800 13px Cairo,sans-serif;cursor:pointer">🎯 إكسسوارات كاميرتك — اختر كاميرتك لعرض الملحقات المتوافقة معها</button>
     <button type="button" id="studio-btn" onclick="window.GMTStudio&&GMTStudio.open()" style="margin-top:6px;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid #e5e7eb;background:#fff;color:#111;border-radius:12px;padding:8px 10px;font:800 13px Cairo,sans-serif;cursor:pointer">🎬 جهّز استوديوك — بودكاست · تصوير منتجات · أشخاص · موبايل</button>
 </div>
 
@@ -833,12 +833,12 @@ async function validateStoreCoupon() {
     const cp = (res && res.ok) ? res : null;
     if (!cp && res && res.why === 'used')    { _storeCoupon=null; st.style.color='#dc2626'; st.textContent='❌ كوبون مستخدَم مسبقاً'; return; }
     if (!cp && res && res.why === 'expired') { _storeCoupon=null; st.style.color='#dc2626'; st.textContent='❌ انتهت صلاحية الكوبون'; return; }
-    if (!cp && res && res.why === 'full')    { _storeCoupon=null; st.style.color='#dc2626'; st.textContent='❌ خلصت استعمالات هالكود'; return; }   // (B1324) كود حملة
-    if (!cp && res && res.why === 'stopped') { _storeCoupon=null; st.style.color='#dc2626'; st.textContent='❌ هالكود موقوف'; return; }
+    if (!cp && res && res.why === 'full')    { _storeCoupon=null; st.style.color='#dc2626'; st.textContent='❌ استُنفدت مرّات استخدام هذا الكود'; return; }   // (B1324) كود حملة
+    if (!cp && res && res.why === 'stopped') { _storeCoupon=null; st.style.color='#dc2626'; st.textContent='❌ هذا الكود موقوف'; return; }
     if (!cp)          { _storeCoupon=null; st.style.color='#dc2626'; st.textContent='❌ الكوبون غير موجود'; return; }
     const _cats = Array.isArray(cp.cats) ? cp.cats.filter(Boolean) : [];
     const subtotal = cp.scope ? storeWelcomeBase(cp) : _cats.length ? storeCatsBase(_cats) : store.cart.reduce((s,i)=>s+(parseFloat(i.price)||0)*(i.qty||1),0);   // (B1300 · B1324) كوبون بنطاق/أقسام ⇐ الحدّ الأدنى على المشمول بس
-    if (_cats.length && !(subtotal > 0)) { _storeCoupon=null; st.style.color='#b45309'; st.textContent='⚠️ هالكود على: ' + _cats.join('، ') + ' — ضيف منتج منهم للسلّة'; return; }
+    if (_cats.length && !(subtotal > 0)) { _storeCoupon=null; st.style.color='#b45309'; st.textContent='⚠️ يسري هذا الكود على: ' + _cats.join('، ') + ' — يُرجى إضافة منتج منها إلى السلّة'; return; }
     if (cp.min_purchase && subtotal < Number(cp.min_purchase)) {
       _storeCoupon=null; st.style.color='#b45309';
       st.textContent=`⚠️ الحد الأدنى للشراء ${sm(Number(cp.min_purchase))}`; return;
@@ -967,8 +967,8 @@ function _storeTierBar() {
   if (!ti || (!ti.cur && !ti.next)) { el.style.display = 'none'; return; }
   const goal = ti.next ? ti.next.min : ti.cur.min, pct = Math.max(4, Math.min(100, Math.round(ti.base / goal * 100)));
   const scope = ti.scope === 'acc' ? ' (على الإكسسوارات)' : '';
-  const txt = ti.next ? (ti.cur ? `وفّرت ${sm(ti.cur.off)} — ضيف <b>${sm(ti.need)}</b> وخذ <b>${sm(ti.next.off)}</b> خصم${scope}`
-                                    : `ضيف <b>${sm(ti.need)}</b> وخذ <b>${sm(ti.next.off)}</b> خصم${scope}`)
+  const txt = ti.next ? (ti.cur ? `وفّرت ${sm(ti.cur.off)} — أضف <b>${sm(ti.need)}</b> وخذ <b>${sm(ti.next.off)}</b> خصم${scope}`
+                                    : `أضف <b>${sm(ti.need)}</b> وخذ <b>${sm(ti.next.off)}</b> خصم${scope}`)
                        : `وصلت لأعلى درجة — خصم <b>${sm(ti.cur.off)}</b>${scope}`;
   el.style.display = 'block';
   el.innerHTML = `<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><i class="ph ph-trend-up" style="color:#D5001C;font-size:15px"></i><span>${ti.title ? '<b>' + escHtml(ti.title) + '</b> · ' : ''}${txt}</span></div>
@@ -981,7 +981,7 @@ function storeCouponNote() {
   if (!cart.length) return '';
   const offers = cart.filter(storeItemOnOffer).length;
   if (!offers) return '';
-  if (offers === cart.length) return 'الكوبون لا يُجمع مع العروض — وكل منتجات سلّتك بسعر عرض.';
+  if (offers === cart.length) return 'الكوبون لا يُجمع مع العروض — وجميع منتجات سلّتك مشمولة بأسعار العروض.';
   return 'الكوبون لا يُجمع مع العروض — طُبِّق على المنتجات غير المعروضة فقط.';
 }
 
@@ -1486,7 +1486,7 @@ function _endlessEnd(){
     const end = document.createElement('div'); end.id = 'store-end';
     end.style.cssText = 'margin:34px 16px 30px;padding:22px 16px;border-radius:20px;background:linear-gradient(160deg,#fff 0%,#fff5f5 100%);border:1px solid #fde2e4;text-align:center;font-family:Cairo,sans-serif';
     end.innerHTML = '<div style="font-size:30px;line-height:1">🏁</div><div style="font-weight:900;font-size:16px;color:#111;margin-top:8px">وصلت لنهاية المتجر</div>'
-      + '<div style="font-size:12.5px;color:#6b7280;font-weight:600;margin-top:4px">شفت كلّ أقسامنا · ما لقيت اللي بدّك ياه؟ اسألنا وبنأمّنه لك</div>'
+      + '<div style="font-size:12.5px;color:#6b7280;font-weight:600;margin-top:4px">اطّلعت على جميع أقسامنا · لم تجد ما تبحث عنه؟ راسلنا وسنعمل على تأمينه لك</div>'
       + '<div style="display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap">'
       + '<button type="button" data-end-top style="border:0;background:#111;color:#fff;border-radius:12px;padding:10px 16px;font:800 13px Cairo,sans-serif;cursor:pointer">↑ للأعلى</button>'
       + '<button type="button" data-end-wa style="border:0;background:#16a34a;color:#fff;border-radius:12px;padding:10px 16px;font:800 13px Cairo,sans-serif;cursor:pointer">💬 اسألنا على واتساب</button></div>';
@@ -1697,7 +1697,7 @@ async function _adminFullEdit(prod) {
     if (!D || !invId) { showToast('هذا المنتج غير مربوط بالجرد — يُفتح في أدمن المتجر', 'error'); return toAdmin(); }
     const H = { apikey: D.key, Authorization: 'Bearer ' + D.key };
     try {
-        if (!window.GMTProductEdit) await _loadScript('gmt-product-edit.js?v=20261215b432');
+        if (!window.GMTProductEdit) await _loadScript('gmt-product-edit.js?v=20261215b486');
         /* (المالك seq 580) «أحياناً يكتب تعذّر التعديل لما أفتح تعديل منتج» — طلبٌ واحد بلا إعادة على شبكة ضعيفة ⇒ يفشل.
            الآن: مهلة 12ث ومحاولتان إضافيتان، وقائمة المجموعات/الأصناف (للاقتراحات فقط) لا تُوقف فتح التعديل أبداً. */
         const _get = async (url, tries) => {
@@ -1895,7 +1895,7 @@ function renderCartItems() {
         if(couponDisc > 0.004 && store.cart.length && _od.by === 'tier'){
             couponRow.style.display='flex';
             if(couponAmt) couponAmt.textContent = `− ${sm(couponDisc)}`;
-            if(couponLbl) couponLbl.textContent = '🪜 خصم الدرجات' + (_storeCoupon ? ' — أكبر من الكوبون، والكوبون بيضلّ إلك لطلب تاني' : '');
+            if(couponLbl) couponLbl.textContent = '🪜 خصم الدرجات' + (_storeCoupon ? ' — وهو أعلى من قيمة الكوبون، ويبقى الكوبون صالحاً لطلب آخر' : '');
         } else if(couponDisc > 0.004 && store.cart.length){
             couponRow.style.display='flex';
             if(couponAmt) couponAmt.textContent = `− ${sm(couponDisc)}`;
@@ -1982,7 +1982,7 @@ async function submitOrder(name, phone, address, notes, payment) {
     if (_storeCoupon && !_storeCoupon._welcome) {
         const rr = await _storeMainRpc('gmt_coupon_redeem', { p_code: _storeCoupon.code, p_ref: orderId, p_phone: phone, p_discount: storeCouponDiscount(subtotal) });
         if (rr && rr.ok === false) {
-            const _why = { phone_used: 'هالكود انستعمل قبل لهالرقم', full: 'خلصت استعمالات هالكود', stopped: 'هالكود موقوف', expired: 'انتهت صلاحية الكوبون', phone: 'رقم الهاتف ناقص', not_yours: 'هذا الكوبون مخصّص لصاحب الحساب — اكتب رقم الهاتف المسجّل في حسابك' }[rr.why] || 'الكوبون انستعمل قبل';
+            const _why = { phone_used: 'سبق استخدام هذا الكود بهذا الرقم', full: 'استُنفدت مرّات استخدام هذا الكود', stopped: 'هذا الكود موقوف', expired: 'انتهت صلاحية الكوبون', phone: 'رقم الهاتف ناقص', not_yours: 'هذا الكوبون مخصّص لصاحب الحساب — اكتب رقم الهاتف المسجّل في حسابك' }[rr.why] || 'سبق استخدام هذا الكوبون';
             try { const sc = JSON.parse(localStorage.getItem('gmt_store_wcoupon') || 'null'); if (sc && sc.code === _storeCoupon.code) localStorage.removeItem('gmt_store_wcoupon'); } catch(_){}
             _storeCoupon = null; const ci = document.getElementById('store-coupon-code'); if (ci) ci.value = '';
             const cs = document.getElementById('store-coupon-status'); if (cs) { cs.style.display='block'; cs.style.color='#dc2626'; cs.textContent='❌ ' + _why; }
@@ -2026,7 +2026,7 @@ async function submitOrder(name, phone, address, notes, payment) {
         if (!reached) {
             /* (seq B1624 · B1616 «الاوردرات لازم تضلّ شغّالة») القاعدة الرئيسية واقفة ⇒ كان الطلب «تعذّر» والزبون بيضيع.
                الآن: نسخة كاملة بصندوق صادر على الجهاز (بتنبعت لحالها أوّل ما ترجع القاعدة) + الزبون بيكمّل الطلب نفسه بالواتساب */
-            if (!navigator.onLine) { showToast('ما في إنترنت — تأكّد من الاتصال وأعد المحاولة','error'); return; }
+            if (!navigator.onLine) { showToast('لا يوجد اتصال بالإنترنت — يُرجى التحقّق من الاتصال وإعادة المحاولة','error'); return; }
             _orderOutboxPush(orderData, msg);
             const cartSnapshot=[...store.cart];
             const waText=_waText('أودّ تأكيد طلبي (الدفع عند الاستلام)');
@@ -2092,7 +2092,7 @@ function showInvoice({orderId,name,phone,address,notes,payment,items,subtotal,to
                     <i class="ph ph-download-simple"></i> تحميل الفاتورة
                 </button>
                 <a href="track_order.html?o=${encodeURIComponent(orderId||'')}" target="_blank" style="flex:1;background:#111;color:white;border:none;border-radius:10px;padding:13px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Tajawal',sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;">
-                    <i class="ph ph-map-pin"></i> تابع طلبك من هون
+                    <i class="ph ph-map-pin"></i> متابعة الطلب
                 </a>
                 <button onclick="closeInvoice()" style="width:48px;height:48px;background:#f5f5f5;border:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
                     <i class="ph ph-x" style="font-size:18px;color:#555;"></i>
@@ -2176,7 +2176,7 @@ function showInvoice({orderId,name,phone,address,notes,payment,items,subtotal,to
         <!-- 🔧 (2026-08-26) كان يشير إلى مستودع قديم (Tracking_system) بلا رقم الطلب ⇒ الزبون
              يصل صفحة قديمة ويبحث يدوياً. الآن: صفحة التتبّع في هذا النظام + رقم الطلب يُبحث تلقائياً. -->
         <a href="track_order.html?o=${encodeURIComponent(orderId||'')}" target="_blank" style="flex:1;background:#111;color:white;border:none;border-radius:10px;padding:13px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Tajawal',sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;">
-            <i class="ph ph-map-pin"></i> تابع طلبك من هون
+            <i class="ph ph-map-pin"></i> متابعة الطلب
         </a>
         <button onclick="closeInvoice()" style="width:48px;height:48px;background:#f5f5f5;border:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
             <i class="ph ph-x" style="font-size:18px;color:#555;"></i>
@@ -2870,7 +2870,7 @@ window.closeSearch=closeSearch;
     rec.lang='ar-SY'; rec.interimResults=true; rec.maxAlternatives=1;
     const inp=document.getElementById('search-input'); b.classList.add('text-red-500','animate-pulse');
     rec.onresult=e=>{ const t=[...e.results].map(r=>r[0].transcript).join(' ').trim(); if(t){ inp.value=t; window.performSearch(t); } };
-    rec.onerror=e=>{ if(e&&e.error==='not-allowed') showToast('اسمح باستخدام الميكروفون للبحث بالصوت','error'); else if(e&&e.error!=='no-speech'&&e.error!=='aborted') showToast('تعذّر التعرّف على الصوت — جرّب مرّة أخرى','error'); };
+    rec.onerror=e=>{ if(e&&e.error==='not-allowed') showToast('اسمح باستخدام الميكروفون للبحث بالصوت','error'); else if(e&&e.error!=='no-speech'&&e.error!=='aborted') showToast('تعذّر التعرّف على الصوت — يُرجى المحاولة مرّة أخرى','error'); };
     rec.onend=()=>{ rec=null; b.classList.remove('text-red-500','animate-pulse'); };
     try{ rec.start(); }catch(_){ rec=null; b.classList.remove('text-red-500','animate-pulse'); }
   };
@@ -4278,7 +4278,7 @@ function _pkgExpire(){
     const L = store.packages || [], live = L.filter(p => !GMTPackages.isEnded(p)), gone = live.length !== L.length;
     store.packages = live; clearTimeout(_pkgExpT);
     const next = Math.min(...live.filter(p => p.ends_at).map(p => new Date(p.ends_at).getTime()));
-    if (isFinite(next)) _pkgExpT = setTimeout(() => { _pkgExpire(); renderPackages(); if (window._pkgOpenId && !(store.packages || []).some(p => p.id === window._pkgOpenId)) { const m = document.getElementById('package-modal'); if (m && m.classList.contains('active')) { try { closeModal('package-modal'); } catch (_) {} showToast('خلص هالعرض', 'error'); } window._pkgOpenId = null; } }, Math.min(Math.max(500, next - Date.now() + 300), 6 * 36e5));
+    if (isFinite(next)) _pkgExpT = setTimeout(() => { _pkgExpire(); renderPackages(); if (window._pkgOpenId && !(store.packages || []).some(p => p.id === window._pkgOpenId)) { const m = document.getElementById('package-modal'); if (m && m.classList.contains('active')) { try { closeModal('package-modal'); } catch (_) {} showToast('انتهى هذا العرض', 'error'); } window._pkgOpenId = null; } }, Math.min(Math.max(500, next - Date.now() + 300), 6 * 36e5));
     return gone;
 }
 /* (seq 516) «قسم الباقات كثير سيء وكبير … إيموجي بدل الإشارة … لا يعرض كل المنتجات ولا السعر قبل الخصم ولا الخصم ولا المجموع
@@ -4369,7 +4369,7 @@ function renderPackages(){
 }
 function addPackageToCart(id){
     const p = (store.packages || []).find(x => x.id === String(id)); if (!p) return;
-    if (window.GMTPackages && GMTPackages.isEnded && GMTPackages.isEnded(p)) { _pkgExpire(); renderPackages(); showToast('خلص هالعرض', 'error'); return; }
+    if (window.GMTPackages && GMTPackages.isEnded && GMTPackages.isEnded(p)) { _pkgExpire(); renderPackages(); showToast('انتهى هذا العرض', 'error'); return; }
     const cid = 'pkg_' + p.id, ex = store.cart.find(i => i._cartId === cid);
     if (ex) ex.qty = (ex.qty || 1) + 1;
     else store.cart.push({ _cartId: cid, id: cid, name: p.name, is_package: true, price: p.price, original_price: p.original, qty: 1,
@@ -4648,7 +4648,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261103a"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b432"></script>
+<script src="gmt-pwa.js?v=20261215b486"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
@@ -4693,9 +4693,9 @@ window.gmtNoResultHelp=function(box,q){
  list.forEach(p=>{const b=document.createElement('button');b.type='button';b.className='gmt-sug';b.textContent=p.name+(+p.price>0?' — '+smU(+p.price,p.inv_id||p.id):'');b.style.cssText='display:block;width:100%;text-align:right;border:1px solid #eee;border-radius:12px;background:#fff;color:#111;padding:10px;margin:4px 0;font:inherit';b.onclick=()=>openProductModal(p.id);d.append(b)});
  box.append(d)};
 </script>
-<script src="gmt-store-cat.js?v=20261215b432"></script>   <!-- (STO-F40 · F41 · D17) صفحة القسم + رأس الكمبيوتر -->
-<script src="gmt-store-onboard.js?v=20261215b432"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
-<script src="gmt-store-info.js?v=20261222a1"></script>   <!-- (seq A1727 · STO-F61) «التوصيل والكفالة والتواصل» -->
+<script src="gmt-store-cat.js?v=20261215b486"></script>   <!-- (STO-F40 · F41 · D17) صفحة القسم + رأس الكمبيوتر -->
+<script src="gmt-store-onboard.js?v=20261215b486"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
+<script src="gmt-store-info.js?v=20261215b486"></script>   <!-- (seq A1727 · STO-F61) «التوصيل والكفالة والتواصل» -->
 <script src="gmt-store-ref.js?v=20261220a1"></script>   <!-- (seq B1326 · STO-D04/D06) «رشّح لصديق» -->
 <script src="gmt-store-account.js?v=20261220a7"></script>   <!-- (seq B1328 · STO-D10/D12) «حسابي» + «شارك ستوري» -->
 <script src="gmt-warmup.js?v=20261122w"></script>

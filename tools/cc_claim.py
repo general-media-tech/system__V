@@ -34,6 +34,7 @@ SECS = {
     'CAT': ('المنتجات والكتالوج', 'المنتجات.html'), 'WAREH': ('المستودع', 'مستودع.html gmt-scanrecv.js'),
     'HOME': ('الرئيسية ولوحة المالك', 'home.html gmt-intro.js'), 'NOTIF': ('الإشعارات والتيليغرام والتقارير', 'weekly_report.html مركز_الإشعارات.html'),
     'QRP': ('مساعد المبيعات', 'ردود_سريعة.html'), 'BRAIN': ('العقل', 'gmt-brain.js gmt-brainbank.js'), 'WEB': ('الموقع الرسمي', 'site.html admin_site.html'),
+    'CRIT': ('النقد والأخطاء', ''), 'LEG': ('القانون والعقود', ''),
     'REQ': ('مركز القيادة وطلبات المالك', 'مركز_القيادة.html tools/cc_build.py'),
 }
 
