@@ -14,7 +14,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     o.br = GMTFields.branches().length;
     const real = GMTRole.isAdmin; GMTRole.isAdmin = () => false; o.emp = GMTFields.cost({ cost_price: 12 }); o.empAt = GMTFields.costAt({ cost_price: 5 }, {}); GMTRole.isAdmin = real; return o; });
   ok(F.admin === true, 'أدمن (H.ADMIN_INIT)');
-  ok(F.c1 === 12.35 && F.c2 === 7 && F.c3 === 0 && F.c4 === 0, 'cost: cost_price أوّلاً ثمّ net_cost ثمّ 0: ' + [F.c1, F.c2, F.c3, F.c4]);
+  ok(F.c1 === 12.35 && F.c2 === 0 && F.c3 === 0 && F.c4 === 0, 'cost: cost_price أو 0 — net_cost (الحدّ الأدنى للبيع) مو كلفة: ' + [F.c1, F.c2, F.c3, F.c4]);
   ok(F.at1 === 5 && F.at2 === 12, 'costAt: كلفة يوم البيع أوّلاً وإلّا الحاليّة: ' + [F.at1, F.at2]);
   ok(F.s1 === 3 && F.s2 === 0 && F.s3 === 0, 'stock: نصّ ⇒ رقم · ناقص ⇒ 0 · غير رقم ⇒ 0');
   ok(F.keys > 0 && F.tot === F.exp, 'total = مجموع الفروع (' + F.keys + ' فرع): ' + F.tot);

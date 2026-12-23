@@ -18,6 +18,13 @@
   function isCode(t) { return /[a-z]/.test(t) && /\d/.test(t) || /^\d{2,4}$/.test(t); }
   /* علامات الجيل والنسخة: تفرّق منتجين بالرمز نفسه (24-105 STM ≠ 24-105 L USM · R6 ≠ R6 II) */
   var VAR = { stm: 1, usm: 1, l: 1, is: 1, ii: 1, iii: 1, iv: 1, '2': 1, '3': 1, mark: 1, mk: 1, nh: 1, n: 1, pro: 1, dn: 1, dg: 1, art: 1, macro: 1 };
+  /* (CAT-D01) كلمات الإصدار: موجودة بواحد ومو بالتاني ⇒ منتجين مختلفين — الدرجة ما بتوصل «قوي» مهما تشابه الاسم */
+  var ED = { pro: 1, 'برو': 1, max: 1, 'ماكس': 1, plus: 1, 'بلس': 1, mini: 1, 'ميني': 1, ultra: 1, lite: 1, air: 1, combo: 1, compo: 1, 'كومبو': 1, mark: 1, mk: 1, ii: 1, iii: 1, iv: 1 };
+  function edDiff(a, b) {
+    if (global.GMTSimilar) return GMTSimilar.diff(a.name, b.name).length > 0;
+    var x = norm(a.name).split(/\s+/), y = norm(b.name).split(/\s+/);
+    return x.some(function (k) { return ED[k] && y.indexOf(k) < 0; }) || y.some(function (k) { return ED[k] && x.indexOf(k) < 0; });
+  }
   /* كل نصوص المنتج التي يُعرف بها (الاسم · المختصر · البديلة · كلمات البحث · الماركة والموديل والإنجليزي من المواصفات) */
   function textOf(p) {
     if (!p) return '';
@@ -43,6 +50,7 @@
     if (codeA && !codeHit) s *= 0.55;
     var miss = 0; Object.keys(A).forEach(function (k) { if (A[k] === 2 && VAR[k] && !B[k]) miss++; }); Object.keys(B).forEach(function (k) { if (B[k] === 2 && VAR[k] && !A[k]) miss++; });
     if (miss) s *= Math.pow(0.85, Math.min(miss, 3));      // جيلٌ/نسخةٌ مختلفة ⇒ أبعد                     // للمصدر رمز موديل ولا يحمله المرشّح ⇒ غالباً منتجٌ آخر (هود EW-73D ≠ EW-83M)
+    if (s > 0.7 && edDiff(a, b)) s = 0.7;
     var bc1 = String(a.barcode || '').trim(), bc2 = String(b.barcode || '').trim();
     if (bc1 && bc1 === bc2) s = Math.max(s, 0.99);
     return Math.min(1, s);
@@ -289,6 +297,9 @@
       else if (ctx.img >= 0.88) { s += 0.12; why.push('صورة ' + Math.round(ctx.img * 100) + '%'); }
       else if (ctx.img >= 0.8) s += 0.04;
     }
+    /* (CAT-F08 · A1779) الجديد والأوبن بوكس منتجين ⇐ ما بينربطوا ببعض تلقائياً */
+    var G = global.GMTSuggest, o1 = G && G.cond ? G.cond(src) === 'open' : false, o2 = G && G.cond ? G.cond(item) === 'open' : false;
+    if (o1 !== o2) { s = Math.min(s * 0.6, 0.55); why.unshift(o1 ? 'وحدة أوبن بوكس والتانية جديدة' : 'وحدة جديدة والتانية أوبن بوكس'); }
     if (bDiff) { s *= 0.35; why.unshift('ماركة مختلفة'); }               // في الآخر: لا تعوّضها المجموعة ولا السعر
     if (c < 0) why.unshift('موديلٌ مختلف');
     return { score: Math.min(1, s), text: t, code: c, why: why };

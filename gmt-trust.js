@@ -198,7 +198,8 @@
   function prods() { var p = S.o.products; return (typeof p === 'function' ? p() : p) || []; }
   function byId(id) { return prods().find(function (p) { return String(p.id) === String(id); }); }
   function brName(k) { var b = (S.o.branches || []).find(function (x) { return x.key === k; }); return b ? (b.name || b.key) : k; }
-  function match(p) { if (!S.q) return true; return ((p.name || '') + ' ' + (p.barcode || '')).toLowerCase().indexOf(S.q) >= 0; }
+  function match(p) { if (!S.q) return true; if (global.GMTSuggest && GMTSuggest.hitsProduct) return GMTSuggest.hitsProduct(S.q, p);   /* (CAT-F02) البحث المشترك */
+    return ((p.name || '') + ' ' + (p.barcode || '')).toLowerCase().indexOf(S.q) >= 0; }
   function img(p) { return p.image_url ? '<img loading="lazy" src="' + esc(p.image_url) + '" alt="">' : '<div class="ph"></div>'; }
   function cur() {
     var root = doc.getElementById('gmt-trust'); if (!root) return [];

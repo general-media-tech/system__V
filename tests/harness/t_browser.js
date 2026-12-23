@@ -7,7 +7,7 @@ const W = Number(process.env.W || 1366);
 (async () => {
   await H.seed();
   const prods = await H.call('/rest/v1/products', [
-    { name: 'أ — كاميرا متصفّح', barcode: 'BR1', price: 700, wholesale_price: 600, net_cost: 550, daraa: 3, haleb: 1, group_name: 'زمتصفح', category: 'كاميرات', brand: 'Canon', alt_names: 'R50', image_url: 'https://x.example/a.jpg', images: ['https://x.example/a.jpg', 'https://x.example/a2.jpg'], store_url: '#product=s_a', specs: { 'الدقة': '24MP', __desc: 'كاميرا خفيفة' } },
+    { name: 'أ — كاميرا متصفّح', barcode: 'BR1', price: 700, wholesale_price: 600, net_cost: 550, cost_price: 500, daraa: 3, haleb: 1, group_name: 'زمتصفح', category: 'كاميرات', brand: 'Canon', alt_names: 'R50', image_url: 'https://x.example/a.jpg', images: ['https://x.example/a.jpg', 'https://x.example/a2.jpg'], store_url: '#product=s_a', specs: { 'الدقة': '24MP', __desc: 'كاميرا خفيفة' } },
     { name: 'ب — عدسة متصفّح', barcode: 'BR2', price: 200, daraa: 2, group_name: 'زمتصفح' },
     { name: 'ج — بطارية متصفّح', barcode: 'BR3', price: 30, daraa: 5, group_name: 'زمتصفح', store_url: '#product=s_c' }]);
   await H.call('/rest/v1/gmt_store', [{ id: 1, categories: [{ id: 'c1', name: 'كاميرات' }], products: [{ id: 's_a', name: 'أ — كاميرا متصفّح', price: 700, category_ids: ['c1'], images: ['https://x.example/a.jpg'] }, { id: 's_c', name: 'ج — بطارية متصفّح', price: 30, category_ids: ['c1'], images: [] }], banners: [] }]);

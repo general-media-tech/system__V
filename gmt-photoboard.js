@@ -109,8 +109,8 @@
     });
   }
   function filtered(all) {
-    var q = String(S.q || '').trim().toLowerCase();
-    return all.filter(function (r) {
+    var q = String(S.q || '').trim().toLowerCase(), G = global.GMTSuggest, src = q && G && G.filter ? G.filter(S.q, all, function (r) { return r.p; }) : all;   /* (CAT-F02) البحث المشترك */
+    return src.filter(function (r) {
       if (S.only) return String(r.p.id) === String(S.only);
       if (S.st === 'arrived') { if (!(r.inv && r.st !== 'done')) return false; }
       else if (S.st && r.st !== S.st) return false;
@@ -118,7 +118,7 @@
       if (S.cat && catOf(r.p) !== S.cat) return false;
       if (S.brand && String(r.p.brand || '').trim() !== S.brand) return false;
       if (S.inv && r.inv !== S.inv) return false;
-      if (q && (String(r.p.name || '') + ' ' + (r.p.barcode || '') + ' ' + (r.p.brand || '') + ' ' + (r.p.alt_names || '')).toLowerCase().indexOf(q) < 0) return false;
+      if (q && src === all && (String(r.p.name || '') + ' ' + (r.p.barcode || '') + ' ' + (r.p.brand || '') + ' ' + (r.p.alt_names || '')).toLowerCase().indexOf(q) < 0) return false;
       return true;
     }).sort(function (a, b) { return (!!b.inv - !!a.inv) || (b.q - a.q) || String(a.p.name || '').localeCompare(String(b.p.name || ''), 'ar'); });
   }

@@ -128,16 +128,18 @@
     }
     function mpass(x) {
       if (S.b && x.branch_key !== S.b) return false;
-      if (S.q) { var t = (String(x.item_name || '') + ' ' + String(x.item_id || '') + ' ' + String(x.ref_label || '') + ' ' + String(x.user_name || '')).toLowerCase(); if (t.indexOf(S.q.toLowerCase()) < 0) return false; }
+      if (S.q && !txtHit(String(x.item_name || '') + ' ' + String(x.item_id || '') + ' ' + String(x.ref_label || '') + ' ' + String(x.user_name || ''))) return false;
       return true;
     }
     function when(t) { return esc(String(t || '').slice(0, 16).replace('T', ' ')); }
     function src(x) { return x.kind === 'settle' ? '🧾 تسوية ' + esc(x.ref_label || '') : '✏️ تعديل يدوي' + (x.user_name ? ' — ' + esc(x.user_name) : ''); }
     function moved(x) { return n(x.purchase) || n(x.transfer_in) || n(x.transfer_out) || n(x.sales) || n(x.returns) || n(x.settle_up) || n(x.settle_down) || n(x.manual) || n(x.gap); }
+    /* (CAT-F02) البحث المشترك باسم المنتج/القسم — بلا الوحدة: النصّ الخام */
+    function txtHit(t) { return global.GMTSuggest && GMTSuggest.hits ? GMTSuggest.hits(S.q, t) : t.toLowerCase().indexOf(S.q.toLowerCase()) >= 0; }
     function pass(x) {
       if (S.b && x.branch_key !== S.b) return false;
       var f = S.f; if (f === 'moved' && !moved(x)) return false; if (f === 'short' && !(n(x.settle_down) < 0)) return false; if (f === 'over' && !(n(x.settle_up) > 0)) return false; if (f === 'gap' && !n(x.gap)) return false;
-      if (S.q) { var t = (String(x.product_name || '') + ' ' + String(x.product_id || '')).toLowerCase(); if (t.indexOf(S.q.toLowerCase()) < 0) return false; }
+      if (S.q && !txtHit(String(x.product_name || '') + ' ' + String(x.product_id || ''))) return false;
       return true;
     }
     function sum(rows, k) { return rows.reduce(function (s, x) { return s + n(x[k]); }, 0); }
@@ -194,7 +196,7 @@
         '<small>' + esc(O.people.slice(0, 4).map(function (p) { return p.name + ' ' + p.qty; }).join(' · ')) + '</small></div>';
     }
     function catsHtml(all) {
-      var g = {}; all.filter(function (x) { return !S.q || String(x.category).toLowerCase().indexOf(S.q.toLowerCase()) >= 0 || String(x.product_name).toLowerCase().indexOf(S.q.toLowerCase()) >= 0; })
+      var g = {}; all.filter(function (x) { return !S.q || txtHit(String(x.category || '') + ' ' + String(x.product_name || '')); })
         .forEach(function (x) { var k = x.branch_key + '\u0001' + x.category; (g[k] = g[k] || []).push(x); });
       var ks = Object.keys(g).sort(function (a, b) { return val(g[a], 'settle_down') - val(g[b], 'settle_down') || a.localeCompare(b, 'ar'); });
       return '<div class="ex">لكلّ قسم بكلّ فرع: قيمة البداية والمتوقَّع بالكلفة، والعجز والزيادة من فواتير التسوية. الأكبر عجزاً فوق.</div><div class="tw"><table data-bal-cats><tr><th>الفرع</th><th>القسم</th><th>منتجات</th><th>قيمة البداية</th><th>قيمة المتوقَّع</th><th>🔻 عجز (قطعة)</th><th>قيمة العجز</th><th>🔺 زيادة (قطعة)</th><th>قيمة الزيادة</th><th>± تعديل يدوي</th></tr>' +

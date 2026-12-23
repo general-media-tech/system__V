@@ -40,6 +40,8 @@
       /* (٨ ت — تدقيق المطابقة) طلبك: «اكتب جودوكس أو دي جي اي … أو ابحث هيد لايت 100 وات فيعرف أنّه هيد وأنّه 100 واطيّة» */
       'جودوكس':'godox','غودوكس':'godox','جودو':'godox','غودو':'godox','نانلايت':'nanlite','نان لايت':'nanlite',
       'هيد':'head','لايت':'light','تيوب':'tube','بانل':'panel','بانيل':'panel',
+      /* (CAT-F02) أسماء الدرونات بالعربي: «نيو 2 كومبو» كان ما يلاقي «Neo 2 — Fly More Combo» */
+      'نيو':'neo','كومبو':'combo','كمبو':'combo','افاتا':'avata','فلاي':'fly','اوسمو':'osmo','بوكيت':'pocket','الترا':'ultra',
       'وات':'w','واط':'w','واطي':'w','واطيه':'w','فولت':'v','ملم':'mm','مم':'mm'
   };
   const AR_NUM = { 'واحد':'1','اثنين':'2','تنين':'2','ثلاثة':'3','ثلاثه':'3','اربعة':'4','اربعه':'4' };
@@ -350,7 +352,9 @@
     if (!catalog || !catalog.length) return [];
     /* عدّة قراءات: الأصل + ترجمة أسماء الحروف («ار بي» ⇒ rp). نُنقّط كلّاً منها
        ونأخذ الأقوى — أفضل من تخمين قراءة واحدة والوقوع على منتج مختلف. */
-    const reads = letterReadings(query).map(function (r) {
+    /* (CAT-F08 · A1779) «كانون 50 اوبن بوكس» / «50 stm new»: كلمة الحالة مو جزء من الاسم ⇐ بتنشال من المطابقة وبتفرز بين النسختين */
+    const cq = condText(query), qBase = cq ? (condStrip(query) || query) : query, qTy = typeHead(qBase);
+    const reads = letterReadings(qBase).map(function (r) {
         return { q: prodKey(r), qt: prodTokens(r), flat: prodFlat(r) };
     }).filter(function (r) { return r.q && r.qt.length; });
     if (!reads.length) return [];
@@ -369,7 +373,7 @@
     const out = [];
     for (let i = 0; i < catalog.length; i++) {
       const p = catalog[i];
-      const pk = p.k || prodKey(p.name);
+      const pk = (cq && condText(p.name)) ? prodKey(condStrip(p.name)) : (p.k || prodKey(p.name));
       let r = null;
       for (let j = 0; j < reads.length; j++) {
         const rd = reads[j];
@@ -388,6 +392,12 @@
           }
         }
       }
+      if (r && cq) {
+        const pc = condOf(p);
+        if (cq === 'open' ? pc !== 'open' : pc === 'open') r = { sc: Math.min(r.sc, 0.70) * 0.9, why: pc === 'open' ? 'هي نسخة أوبن بوكس — والمطلوب جديد' : 'هي النسخة الجديدة — والمطلوب أوبن بوكس' };
+      }
+      /* (CAT-F03) نوع مختلف عن المطلوب («ترايبود» ⇐ «حقيبة ترايبود») ⇐ بينزل شوي تحت أصحاب النوع نفسه، وما بيتساوى معهن */
+      if (r && qTy && r.sc < 0.97) { const pt = typeHead(p.name); if (pt && typeRank(qTy, pt) === 0) r = { sc: r.sc - 0.05, why: r.why }; }
       if (r && r.sc >= min) out.push({ name: p.name, score: r.sc, product: p, why: r.why, _k: pk });
     }
     /* ══ الترتيب: الدرجة أوّلاً، ثمّ **الأقرب طولاً** ══════════════════════════
@@ -415,6 +425,13 @@
         && (out[0].score - out[1].score) <= 0.02) {
       for (let i = 0; i < out.length; i++)
         if ((out[0].score - out[i].score) <= 0.02) out[i].tie = true;
+    }
+    /* (CAT-F08 · A1779 «Canon 50 stm وnew منتجين: وحدة جديد ووحدة اوبن بوكس») الأوّل أوبن بوكس وإله أخ جديد بنفس الاسم،
+       والمكتوب ما حدّد الحالة ⇒ ولا واحد بينعتمد لحاله (حتى لو الاسم مطابق تماماً) */
+    if (!cq && out.length > 1 && condOf(out[0].product) === 'open') {
+      const bk = prodKey(condStrip(out[0].name));
+      for (let i = 1; i < out.length; i++)
+        if (condOf(out[i].product) !== 'open' && prodKey(condStrip(out[i].name)) === bk) { out[0].tie = out[i].tie = true; out[0].condPair = out[i].condPair = true; }
     }
     for (let i = 0; i < out.length; i++) delete out[i]._k;
     return out.slice(0, limit || 8);
@@ -594,7 +611,7 @@
   }
   function hitsOwnName(query, p) {
       if (!p || typeof p !== 'object') return hitsProduct(query, p);
-      const q2 = Object.assign({}, p, { group_name: '', category: '' });
+      const q2 = Object.assign({}, p, { group_name: '', category: '', _cond: condText(query) ? condOf(p) : '' });   /* (CAT-F08) الحالة بتنقرا قبل ما ينشال اسم المجموعة */
       return hitsProduct(query, q2);
   }
   /* (INV-F18) بحثٌ تقريبيّ احتياطيّ: «60ss» ⇐ «YM-600SS» — لا يعمل إلّا حين يعود البحث الصارم فارغاً */
@@ -639,10 +656,116 @@
           let tot = 0;
           for (let i = 0; i < qt.length; i++) { const d = _fzWord(qt[i], tk); if (d < 0) return; tot += d; }
           if (tot === 0) return;   // مطابقةٌ تامّة تخصّ البحث الصارم
-          out.push(Object.assign({}, p, { fuzzy: true, _fuzzyDist: tot }));
+          const cp = Object.assign({}, p, { fuzzy: true, _fuzzyDist: tot });
+          try { Object.defineProperty(cp, '_src', { value: p, enumerable: false }); } catch (_) {}   /* (CAT-F02) `filter` بترجّع السطر الأصلي نفسه */
+          out.push(cp);
       });
       out.sort(function (a, b) { return a._fuzzyDist - b._fuzzyDist; });
       return out.slice(0, 20);
+  }
+  /* ═════════════════════════════════════════════════════════════════
+     (CAT-F08 · A1779) حالة المنتج: 'open' (أوبن بوكس/مستعمل) · 'new' (مكتوب جديد) · '' (ما انكتب شي ⇐ جديد عادي)
+     ما في عمود «حالة» بجدول المنتجات ⇐ بتنقرا من الاسم ثمّ الوصف القصير ثمّ المجموعة/التصنيف («كاميرات جديد فقط» ·
+     «اوبن بوكس ومستعمل»). **الأسماء البديلة ما بتنحسب:** «Canon 60D — جديد» بديله «كانون 60D مستعملة» (كلمة بحث مو حالة).
+     ═════════════════════════════════════════════════════════════════ */
+  const _OPEN = /open[\s\-_]*[bp]ox|(?:^|[^a-z0-9])used(?!\s*(?:for|with|to|in|on|by|as)\b)(?=$|[^a-z0-9])|(?:^|[^\p{L}])(?:ال)?[اأ]وبن(?:[\s\-]*بوكس)?(?=$|[^\p{L}])|(?:^|[^\p{L}])(?:ال)?مستعمل[هة]?(?=$|[^\p{L}])/giu;
+  const _NEW = /(?:^|[^a-z0-9])(?:brand[\s\-]*)?new(?=$|[^a-z0-9])|(?:^|[^\p{L}])(?:ال)?جديد[هة]?(?=$|[^\p{L}])/giu;
+  function condText(t) {
+      t = String(t == null ? '' : t); if (!t) return '';
+      _OPEN.lastIndex = 0; _NEW.lastIndex = 0;
+      const o = _OPEN.test(t), n = _NEW.test(t);
+      return o === n ? '' : o ? 'open' : 'new';
+  }
+  function condOf(p) {
+      if (!p || typeof p !== 'object') return condText(p);
+      if (p._cond) return p._cond;
+      return condText(p.name) || condText(p.short || p.short_name) || condText(p.group_name) || condText(p.category) || '';
+  }
+  function condStrip(t) {
+      return String(t == null ? '' : t).replace(_OPEN, ' ').replace(_NEW, ' ').replace(/\s*[—–\-·|()]\s*(?=$)/g, ' ').replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  /* (CAT-F03 · س1170) اسم عربي أو تعريف استخدام (بالاسم أو المختصر أو الأسماء البديلة) — كلّ نموذج منتج بيسأل من هون.
+     القاعدة: منتج جديد ⇐ إلزامي · منتج موجود ⇐ بيمنع بس إذا عم تغيّر الاسم نفسه (تعديل سعر/صورة بيمشي مع تنبيه) */
+  function hasArabic(p) { return /[\u0600-\u06FF]/.test(typeof p === 'object' && p ? [p.name, p.alt_names].join(' ') : String(p == null ? '' : p)); }
+  const NEED_AR = 'اكتب اسم عربي أو تعريف استخدام (متل «هولدر موبايل» · «بطارية كاميرا») — حروف وأرقام بس ما بتبيّن شو هو المنتج وما بينلاقى بالبحث';
+  /* شارة صغيرة جنب الاسم بقوائم الاختيار — نصّ ثابت (ما فيه شي من البيانات) */
+  function condTag(p) {
+      return condOf(p) === 'open' ? ' <span data-cond="open" style="display:inline-block;background:#fef3c7;color:#92400e;border-radius:99px;padding:0 7px;font-size:10.5px;font-weight:800;white-space:nowrap">🔓 أوبن بوكس</span>' : '';
+  }
+
+  /* ═════════════════════════════════════════════════════════════════
+     (CAT-F03 · C1125) نوع المنتج = «رأس» اسمه: بالعربي أوّل كلمة نوع («حقيبة ترايبود» ⇐ حقيبة)،
+     وبالإنكليزي آخر كلمة نوع قبل for/with («tripod bag» ⇐ bag). العربي بيغلب إذا الاسم فيه اللغتين.
+     ═════════════════════════════════════════════════════════════════ */
+  const _TW = {};
+  [['tripod', 'ترايبود تريبود ترايبودات مونوبود tripod tripods monopod'], ['stand', 'ستاند ستاندات stand stands'], ['stick', 'عصا عصايه stick'],
+   ['holder', 'هولدر هولدرات حامل حوامل مسند قاعده holder holders mount bracket'], ['arm', 'ذراع اذرع arm'], ['bag', 'حقيبه حقائب حقايب شنته شنتا شنطه شنتايه جزدان حافظه جراب bag bags backpack case holster'],
+   ['battery', 'بطاريه بطاريات battery batteries'], ['charger', 'شاحن شواحن charger'], ['lens', 'عدسه عدسات lens lenses'], ['camera', 'كاميرا كاميرات كمرا camera'],
+   ['flash', 'فلاش فلاشات flash speedlite'], ['mic', 'مايك مايكات ميكروفون مايكروفون mic microphone'], ['head', 'راس هيد head'], ['light', 'اضاءه ضوء لايت بانل بانيل تيوب light panel tube'],
+   ['filter', 'فلتر فلاتر filter'], ['hood', 'هود هودات hood'], ['cap', 'غطاء غطا اغطيه cap'], ['cover', 'كفر كفرات جلده cover'], ['strap', 'حزام قشاط strap'],
+   ['adapter', 'محول ادابتر adapter adaptor'], ['cable', 'كبل كابل cable'], ['screen', 'لزقه لزقات'], ['drone', 'درون drone'], ['gimbal', 'جيمبال جيمبل gimbal'],
+   ['softbox', 'سوفت سوفتبوكس عاكس softbox reflector'], ['remote', 'ريموت ريمونت remote'], ['kit', 'طقم kit'], ['memory', 'ذاكره رام memory'], ['printer', 'طابعه printer']]
+      .forEach(function (x) { x[1].split(' ').forEach(function (w) { _TW[w] = x[0]; }); });
+  const _TCUT = { 'for': 1, 'with': 1, 'w': 1, 'مع': 1, 'ل': 1, 'لل': 1 };
+  function typeHead(t) {
+      const ws = String(t == null ? '' : t).toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+          .replace(/([a-z0-9])(?=[\u0600-\u06ff])/g, '$1 ').replace(/([\u0600-\u06ff])(?=[a-z0-9])/g, '$1 ').split(/[^\p{L}\p{N}]+/u);
+      let lat = '', cut = false;
+      for (let i = 0; i < ws.length; i++) {
+          const w = ws[i]; if (!w) continue;
+          const ar = /[\u0600-\u06ff]/.test(w), k = _TW[w] || (ar ? _TW[w.replace(/^ال/, '')] : '');
+          if (ar) { if (k && !(i && _TCUT[ws[i - 1]])) return k; }   /* «Canon 250D مع عدسة 18-55» كاميرا مو عدسة */
+          else if (_TCUT[w]) cut = true;
+          else if (k && !cut) lat = k;
+      }
+      return lat;
+  }
+  /* قرب النوعين: ٢ نفسه · ١ جار (ترايبود/ستاند/عصا · إضاءة/رأس) · ٠ غيره */
+  const _TNEAR = { tripod: { stand: 1, stick: 1 }, stand: { tripod: 1 }, stick: { tripod: 1, stand: 1 }, light: { head: 1, softbox: 0 }, head: { light: 1 }, cap: { cover: 1 }, cover: { cap: 1 }, camera: { drone: 0 } };
+  function typeRank(a, b) { return a === b ? 2 : (_TNEAR[a] && _TNEAR[a][b]) ? 1 : 0; }
+  function _typesIn(t) {
+      const o = {}; String(t || '').replace(/ة/g, 'ه').replace(/[أإآ]/g, 'ا').toLowerCase().split(/[^\p{L}\p{N}]+/u).forEach(function (w) { const k = _TW[w] || _TW[w.replace(/^و?ال/, '')] || _TW[w.replace(/^و/, '')]; if (k) o[k] = 1; });
+      return o;
+  }
+  /* درجة الترتيب: الباركود ⇐ الاسم نفسه ⇐ **النوع** ⇐ قدّيه الاسم بيشبه المكتوب ⇐ الأسماء البديلة ⇐ الباقي (مجموعة/توافق) */
+  function rankScore(q, p) {
+      const raw = String(q == null ? '' : q).trim(); if (!raw || !p) return 0;
+      if (String(p.barcode || '') === raw || (p.maker_barcode && String(p.maker_barcode) === raw)) return 1000;
+      const cq = condText(raw), b = cq ? (condStrip(raw) || raw) : raw;
+      const n = prodKey(condStrip(p.name || '')), k = prodKey(b), f = k.replace(/ /g, ''), nf = n.replace(/ /g, ''), ws = k.split(' ').filter(Boolean);
+      const al = String(p.alt_names || '').split(/[،,·|\n]+/).map(prodKey), alAll = ' ' + al.join(' ') + ' ';
+      const inN = function (w) { return /^\d+$/.test(w) ? new RegExp('(^|\\D)' + w + '(\\D|$)').test(n) : n.indexOf(w) >= 0; };   /* «50» مو جوّا «250» */
+      let v = !f ? 10 : nf === f ? 330 : nf.indexOf(f) === 0 ? 115 : nf.indexOf(f) >= 0 ? 100
+          : ws.every(inN) ? 70 : al.indexOf(k) >= 0 ? 55 : alAll.indexOf(k) >= 0 ? 45 : ws.every(function (w) { return alAll.indexOf(w) >= 0; }) ? 30 : 10;
+      const qt = typeHead(b);
+      if (qt) {
+          const pt = typeHead(p.name);
+          if (pt) { const r = typeRank(qt, pt); v += r === 2 ? 200 : r === 1 ? 60 : 0; }
+          else if (_typesIn(p.group_name)[qt] || _typesIn(p.category)[qt]) v += 120;   /* «L12D» بمجموعة الترايبودات */
+      }
+      if (condOf(p) === 'open') v -= cq === 'open' ? 0 : 3;   /* بلا كلمة حالة ⇐ الجديد أوّلاً */
+      return v;
+  }
+  function rankProducts(q, list) {
+      return (Array.isArray(list) ? list : []).map(function (p, i) { return { p: p, i: i, s: rankScore(q, p) }; })
+          .sort(function (a, b) { return b.s - a.s || a.i - b.i; }).map(function (x) { return x.p; });
+  }
+  /* (CAT-F02) `filter` — البحث الواحد لكلّ الصفحات بدل `includes`: نفس filterProducts، مع:
+     · الترتيب الأصلي للقائمة محفوظ · السطر الراجع هو **الأصلي نفسه** (حتى بالتقريبي) · وما كان `includes` يلاقيه بالاسم ما بيضيع («50 m» وإنت لسّا عم تكتب)
+     · get(row) اختيارية: كيف نطلّع {name, barcode, alt_names…} من سطر شكله غير (سطر تسوية · منتج متجر) */
+  function filterRows(query, list, get) {
+      list = Array.isArray(list) ? list : [];
+      const q = String(query == null ? '' : query).trim(); if (!q) return list.slice();
+      const ms = get ? list.map(function (r) { return get(r) || {}; }) : list;
+      const hit = new Set(filterProducts(q, ms).map(function (x) { return x && x._src || x; }));
+      const raw = _arN(q), lit = raw.length >= 2 && !_qKind(q) && !condText(q);
+      return list.filter(function (r, i) { const m = ms[i]; return hit.has(m) || (lit && m && _arN(m.name).indexOf(raw) >= 0); });
+  }
+  /* `search` — لقوائم الاختيار القصيرة (أوّل ٨): فلترة ثمّ ترتيب بالأقرب، والنوع بيغلب الإكسسوار */
+  function searchProducts(query, list, limit, get) {
+      const r = filterRows(query, list, get);
+      const o = String(query == null ? '' : query).trim() ? (get ? r.map(function (x, i) { return { x: x, i: i, s: rankScore(query, get(x) || {}) }; }).sort(function (a, b) { return b.s - a.s || a.i - b.i; }).map(function (z) { return z.x; }) : rankProducts(query, r)) : r;
+      return limit ? o.slice(0, limit) : o;
   }
   function filterProducts(query, list) {
       list = Array.isArray(list) ? list : [];
@@ -655,10 +778,20 @@
       const nq = _catNorm(q);
       return all.filter(function (p) { return own.indexOf(p) >= 0 || _catNorm(p.group_name) === nq || _catNorm(p.category) === nq; });
   }
+  /* (CAT-F08) البحث بكلمة الحالة: «80d اوبن بوكس» ⇐ نسخة الأوبن بوكس وحدها · «80d new» ⇐ بلا نسخة الأوبن بوكس */
   function hitsProduct(query, p) {
       const q = String(query == null ? '' : query).trim();
       if (!q) return true;
       if (!p || typeof p !== 'object') return hits(q, p);
+      const cq = condText(q);
+      if (cq) {
+          const pc = condOf(p), rest = condStrip(q);
+          if (cq === 'open' ? pc === 'open' : pc !== 'open') { if (rest ? _hitsCore(rest, p) : cq === 'open') return true; }
+          else if (pc) return false;
+      }
+      return _hitsCore(q, p);
+  }
+  function _hitsCore(q, p) {
       /* (TASK-0187 · المالك seq 121 «ينضاف للدليل مباشرة والبحث بيستعمله») وما أضافه العقل لدليل التوافقيات من الإنترنت (gmt-compat-kb.js) */
       const kb = global.GMTCompatKB && GMTCompatKB.fitsFor ? GMTCompatKB.fitsFor(p) : '';
       const txt = productText(p), ctx = [p.compat ? (Array.isArray(p.compat) ? p.compat.join(' ') : String(p.compat)) : '', kb].filter(Boolean).join(' ');
@@ -734,7 +867,10 @@
   global.GMTSuggest = {
     codeNear: codeNear,
     hits     : hits,
-    hitsProduct: hitsProduct, filterProducts: filterProducts, fuzzyProducts: fuzzyProducts, _lev: _lev, _fzTokens: _fzTokens, hitsOwnName: hitsOwnName,
+    hitsProduct: hitsProduct, filterProducts: filterProducts,
+    filter: filterRows, search: searchProducts, rank: rankProducts, rankScore: rankScore,   /* (CAT-F02 · CAT-F03) */
+    hasArabic: hasArabic, NEED_AR: NEED_AR, typeOf: typeHead, cond: condOf, condStrip: condStrip, condTag: condTag,   /* (CAT-F03 · CAT-F08) */
+    fuzzyProducts: fuzzyProducts, _lev: _lev, _fzTokens: _fzTokens, hitsOwnName: hitsOwnName,
     ocrReading: ocrReading,
     compatSay: compatSay,
     qty      : qtyOf,

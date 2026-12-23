@@ -19,7 +19,7 @@
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-fixed-errors.js?v=20261208b101"></script>
 <script src="gmt-syserr.js?v=20261208b101"></script>
-<script src="gmt-cc-ext.js?v=20261215b389"></script>
+<script src="gmt-cc-ext.js?v=20261215b393"></script>
 <script src="gmt-cc-chat.js?v=20261208b103"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- (seq B1587 · وثائق «PROJECT JOURNEY & COMMAND CENTER» B1563–B1586) مركز قيادة المشروع — م١:
@@ -372,7 +372,8 @@ textarea{width:100%;min-height:140px}
       return '<div style="margin:4px 0"><div>' + lbl + ': <b>' + mb(v) + 'MB</b> · ' + p + '% من حدّ المجّاني (' + mb(free) + 'MB) · ' + (Math.round(v / pro * 1000) / 10) + '% من Pro</div>' +
         '<div style="height:8px;border-radius:6px;background:#eee;overflow:hidden"><div style="height:8px;width:' + p + '%;background:' + col + '"></div></div></div>';
     };
-    fetch(M.url + '/rest/v1/rpc/gmt_usage', { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json' }, body: '{}' })
+    /* (seq 2337) قراءة بس ⇒ GET: كـPOST كان انقطاع النت ينحسب «خطأ حرج» */
+    fetch(M.url + '/rest/v1/rpc/gmt_usage', { headers: { apikey: M.key, Authorization: 'Bearer ' + M.key } })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (u) {
         var fb = u.files_bytes || 0, db = u.db_bytes || 0, warn = fb > 0.7 * 1073741824 || db > 0.7 * 524288000;
@@ -902,7 +903,7 @@ textarea{width:100%;min-height:140px}
 </script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b389"></script>
+<script src="gmt-pwa.js?v=20261215b393"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

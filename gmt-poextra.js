@@ -115,7 +115,7 @@
   function suggest(q) {
     var s = String(q || '').trim().toLowerCase(), box = document.querySelector('[data-xr-sug]'); if (!box) return;
     if (s.length < 2) { box.innerHTML = ''; return; }
-    var L = []; try { L = (prods || []).filter(function (p) { return p && ((p.name || '').toLowerCase().indexOf(s) >= 0 || String(p.barcode || '').indexOf(s) >= 0 || String(p.alt_names || '').toLowerCase().indexOf(s) >= 0); }).slice(0, 8); } catch (_) {}
+    var L = []; try { L = g.GMTSuggest && GMTSuggest.search ? GMTSuggest.search(q, prods || [], 8) : (prods || []).filter(function (p) { return p && ((p.name || '').toLowerCase().indexOf(s) >= 0 || String(p.barcode || '').indexOf(s) >= 0 || String(p.alt_names || '').toLowerCase().indexOf(s) >= 0); }).slice(0, 8); } catch (_) {}
     S.sugs = L;
     box.innerHTML = L.map(function (p, k) { return '<button type="button" data-xr-pick="' + k + '" style="display:block;width:100%;text-align:start;border:0;border-bottom:1px solid #f1f5f9;background:#fff;padding:7px 9px;font:inherit;font-size:12.5px;cursor:pointer;word-break:break-word">' + esc(p.name) + ' <span dir="ltr" style="color:#64748b">' + esc(p.barcode || '') + '</span></button>'; }).join('') || '<div style="padding:7px 9px;font-size:12px;color:#64748b">ما لقيت — عرّفه منتج جديد ⬇️</div>';
   }
