@@ -306,6 +306,8 @@ self.addEventListener('fetch', (e) => {
       } catch (err) {
         const hit = await offlineFallback(c, req);
         if (hit) return hit;
+        /* صوت/صورة/كود بلا نت ⇒ فشل شبكة عادي، مو صفحة HTML (كانت تنحسب خطأ حرج 503 — 22 ك1) */
+        if (req.mode !== 'navigate' && !/^(document|iframe|frame)$/.test(req.destination || '')) return Response.error();
         /* لا نصل هنا إلا لصفحةٍ لم تُفتح قطّ ولا قشرةَ تطبيقٍ مخزَّنة */
         return new Response(
           '<!DOCTYPE html><html dir="rtl"><meta charset="utf-8">' +

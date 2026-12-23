@@ -1637,7 +1637,7 @@ window.GMT_FEATURES = [
       <div class="search-row">
         <div class="search-wrap">
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          <input type="text" id="searchInput" placeholder="ابحث بالاسم أو الباركود..." autocomplete="off" oninput="renderProds()">
+          <input type="text" id="searchInput" placeholder="ابحث بالاسم أو الباركود..." autocomplete="off" oninput="renderProds()" onkeydown="posSearchEnter(event)">
         </div>
         <!-- (TASK-A0579 · المالك seq 977 «العدسة … تتعرّف على المنتج وتكون موجودة في كلّ مكان») -->
         <button class="btn-scan" data-hint="🔍 العدسة: صوّر المنتج أو علبته ⇐ بيتعرّف عليه بالصورة (للموجود بالفروع بس)." data-pos-camera onclick="posOpenLens()" title="عدسة GMT — صوّر المنتج" aria-label="عدسة GMT — صوّر المنتج" style="font-size:20px">🔍</button>
@@ -11160,9 +11160,34 @@ function handleBarcode(code) {
     closeScanner();
     setTimeout(() => openProductDetail(p.id), 200);
   } else {
-    showToast(`باركود غير معروف: ${code}`, 'err');
-    setTimeout(() => { scanActive = true; }, 1200);
+    posSerialScan(code).then(hit => { if (hit) return closeScanner(); showToast(`باركود غير معروف: ${code}`, 'err'); setTimeout(() => { scanActive = true; }, 1200); });
   }
+}
+/* (INV-F40 · PRT-F10c) مسح ملصق الجهاز نفسه (IMEI / S-N) بالكاميرا أو بالماسح ⇒ المنتج للسلّة ومعه رقمه. true = الرقم معروف عنّا (انضاف أو انقال ليش لأ) */
+async function posSerialScan(raw) {
+  const code = window.GMTSerial ? GMTSerial.norm(raw) : ''; if (!/^(?=.*\d)[A-Z0-9-]{5,40}$/.test(code)) return false;
+  let x = null;
+  try {
+    const r = await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/gmt_serials?code=eq.${encodeURIComponent(code)}&status=neq.void&select=code,kind,status,product_id,product_name,branch_key,sale_inv_number&limit=1`, { headers: sbHeaders() }, 6000);
+    if (r.ok) x = (await r.json())[0];
+  } catch (_) {}
+  if (!x) return false;
+  const p = allProducts.find(q => String(q.id) === String(x.product_id)), name = (p && p.name) || x.product_name || 'الجهاز';
+  if (x.status === 'sold') { showToast(`${name} — هالرقم مبيع${x.sale_inv_number ? ' بالفاتورة ' + x.sale_inv_number : ''}`, 'err'); return true; }
+  if (!p) { showToast(`${name} — مو ظاهر بنقطة البيع`, 'err'); return true; }
+  if (x.branch_key && branch && branch.key && x.branch_key !== branch.key) { showToast(`${name} — هالقطعة مسجَّلة بفرع تاني`, 'err'); return true; }
+  if (Object.values(cart).flatMap(posSerialUnits).some(u => (u.serials || []).some(z => z.code === x.code))) { showToast(`${name} — هالقطعة بالسلّة`, 'inf'); return true; }
+  const it0 = cart[p.id], room = it0 && (it0.serials || []).length < (Number(it0.qty) || 0), q0 = it0 ? it0.qty : 0;   /* بالسلّة قطعة بلا رقم ⇒ الرقم إلها، مو قطعة زيادة */
+  if (!room) { addToCartFromDetail(p.id); if (!cart[p.id] || cart[p.id].qty <= q0) return true; }   /* المخزون/المجمّد منع ⇒ سببه انقال */
+  const it = cart[p.id]; it.serials = (it.serials || []).concat([{ code: x.code, kind: x.kind === 'imei' ? 'imei' : 'serial' }]);
+  try { renderCart(); liveUpdateInvoice(); } catch (_) {}
+  showToast(`✓ ${p.name} — برقمه ${x.code}`, 'ok'); return true;
+}
+/* الماسح بيكتب بخانة البحث وبيضغط Enter: ولا منتج طابق ⇒ يمكن رقم جهاز */
+async function posSearchEnter(e) {
+  if (e.key !== 'Enter') return; const inp = e.target, v = inp.value.trim(); if (v.length < 5) return;
+  const q = v.toLowerCase(); if (allProducts.some(p => [p.barcode, p.maker_barcode, p.name, p.alt_names].some(t => String(t || '').toLowerCase().includes(q)))) return;
+  e.preventDefault(); if (await posSerialScan(v) && inp.value.trim() === v) { inp.value = ''; renderProds(); }
 }
 
 function manualBarcodeSearch() {
