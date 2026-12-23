@@ -43,6 +43,13 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   if (process.env.SHOT_DIR) await pg.locator('[data-coll-miss]').first().screenshot({ path: process.env.SHOT_DIR + '/miss.png' });
   await pg.evaluate(() => document.querySelector('[data-coll-miss] button').click()); await pg.waitForTimeout(900);
   ok((await rows(2)).length === 1 && await pg.evaluate(() => !document.querySelector('[data-coll-miss]')), '⑧ «سجّلها بالصندوق» ⇒ دخلت والبطاقة راحت');
+  /* تعديل أوردر مقبوض ⇒ تنبيه إنّ المبلغ بيضلّ بالصندوق */
+  const edit = async (i, f) => { await pg.evaluate(id => openEditModal(id), O[i].id); await pg.waitForTimeout(400); await pg.evaluate(f); await pg.evaluate(() => { window.__q = ''; window.__c0 = window.__c0 || GMTAsk.confirm; GMTAsk.confirm = async m => { window.__q = m; return false; }; document.getElementById('formEdit').requestSubmit(); }); await pg.waitForTimeout(1500);
+    const r = await pg.evaluate(id => ({ q: __q, s: orders.find(o => o.id == id).status }), O[i].id); await pg.evaluate(() => { GMTAsk.confirm = __c0; closeModal('editModal'); }); return r; };
+  let q = await edit(0, () => { document.getElementById('edit-status').value = 'delivered'; });
+  ok(/61/.test(q.q) && /بيضلّ بالصندوق/.test(q.q) && q.s === 'completed', 'مقبوض ورجّعناه «بانتظار التحصيل» ⇒ بيسأل، و«لا» ما بتغيّر شي');
+  q = await edit(0, () => { document.getElementById('edit-notes').value = 'ملاحظة'; }); ok(!q.q, 'تعديل ملاحظة ⇒ بلا سؤال');
+
   /* خصم المخزون وقت الشحن */
   const P = (await H.call('/rest/v1/products?select=*&limit=1', undefined, 'GET'))[0];
   const S = await H.call('/rest/v1/gmt_orders', [Object.assign(mk(6, 40, 'shipped'), { source: 'store', items_json: [{ product_id: P.id, name: P.name, qty: 2 }], prepared_branch: 'haleb' })]);
