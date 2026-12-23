@@ -43,7 +43,7 @@
   'use strict';
   if (global.GMTLazyLib) return;
 
-  var V = '?v=20261215b395';
+  var V = '?v=20261215b399';
 
   /* السجلّ: الاسم ⇒ { src, probe } — و`probe` كيف نعرف أنّها حُمِّلت فعلاً */
   var REG = {

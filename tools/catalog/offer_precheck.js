@@ -1,0 +1,44 @@
+#!/usr/bin/env node
+/* (CAT-D03a) فحص جاهزية عرض — قراءة فقط. لا ينشئ عرضاً ولا يغيّر سعراً أو مخزوناً.
+   التشغيل: node tools/catalog/offer_precheck.js --products "اسم أو باركود,اسم ثانٍ" --price 799 --regular 860 --hours 72 [--from fixture.json] [--md report.md]
+   كلفة الشراء داخل التقرير الداخلي فقط. تُحسب الكميات من فروع المخزون المحلية المحتسبة، ويُستبعد العبور (ألمانيا/الصين).
+*/
+'use strict';
+const fs=require('fs'),path=require('path'),vm=require('vm');
+const ROOT=path.join(__dirname,'..','..');
+const TRANSIT_KEYS=['germany','deutschland','de','المانيا','ألمانيا','china','zhongguo','cn','الصين'];
+function isTransit(value){const v=String(value==null?'':value).toLowerCase().trim();if(!v)return false;const tokens=v.split(/[^a-z0-9\u0600-\u06FF]+/).filter(Boolean);return TRANSIT_KEYS.some(k=>k.length<=2?tokens.includes(k):v.includes(k));}
+function norm(v){return String(v==null?'':v).normalize('NFD').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').toLowerCase().trim();}
+function isTrue(v){return v===true||v===1||v==='true'||v==='1';}
+function branchKeys(branches){return (Array.isArray(branches)?branches:[]).filter(b=>b&&isTrue(b.is_branch)&&isTrue(b.include_in_total)&&!isTransit(b.key_name||b.k)&&!isTransit(b.display_name||b.ar)).map(b=>String(b.key_name||b.k||'').trim()).filter(Boolean);}
+function inventoryTotal(product,branches){return branchKeys(branches).reduce((sum,key)=>sum+(Number((product||{})[key])||0),0);}
+function findMatches(query,products){const q=norm(query);if(!q)return[];return (Array.isArray(products)?products:[]).filter(p=>{p=p||{};return norm(p.name).includes(q)||norm(p.barcode).includes(q);});}
+function resolveProducts(queries,products){const resolved=[],problems=[];for(const query of queries){const matches=findMatches(query,products);if(matches.length===1)resolved.push({query,product:matches[0]});else if(matches.length>1)problems.push({query,kind:'ambiguous',candidates:matches.map(p=>({id:p.id,name:p.name,barcode:p.barcode||''}))});else problems.push({query,kind:'not_found',candidates:[]});}return {resolved,problems};}
+function formatDamascus(date){return new Intl.DateTimeFormat('ar-SY',{timeZone:'Asia/Damascus',dateStyle:'full',timeStyle:'long'}).format(date);}
+function buildReport(data,opts){
+ opts=opts||{};const products=Array.isArray(data.products)?data.products:(Array.isArray(data)?data:[]),branches=data.branches||opts.branches||[];
+ const queries=(opts.products||[]).map(x=>String(x).trim()).filter(Boolean);const price=Number(opts.price),regular=Number(opts.regular),hours=Number(opts.hours);
+ const resolution=resolveProducts(queries,products);const now=opts.now instanceof Date?opts.now:new Date(opts.now==null?Date.now():opts.now);
+ const end=Number.isFinite(hours)&&hours>0?new Date(now.getTime()+hours*3600000):null;
+ if(resolution.problems.length)return {status:'blocked',judgement:'❌ لا',reason:'تطابق غير محسوم؛ أوقف الفحص قبل التخمين.',problems:resolution.problems,rows:[],price,regular,hours,expires_at:end&&end.toISOString(),expires_damascus:end&&formatDamascus(end),warnings:[]};
+ const rows=resolution.resolved.map(({query,product})=>({query,id:product.id,name:product.name,barcode:product.barcode||'',stock:inventoryTotal(product,branches),current_price:Number(product.price)||0,cost:product.cost_price==null||product.cost_price===''?null:Number(product.cost_price)}));
+ const warnings=[];const regularSum=rows.reduce((s,x)=>s+x.current_price,0);const allCostsKnown=rows.every(x=>Number.isFinite(x.cost)&&x.cost>0);const costSum=allCostsKnown?rows.reduce((s,x)=>s+x.cost,0):null;
+ if(Number.isFinite(regular)&&Math.abs(regularSum-regular)>0)warnings.push('مجموع الأسعار الحالية '+regularSum+'$ يختلف عن السعر العادي المدخل '+regular+'$ (الفرق '+(regularSum-regular)+'$؛ راجع الفرق قبل النشر).');
+ if(!Number.isFinite(price)||price<0)warnings.push('سعر العرض غير صالح.');
+ if(!Number.isFinite(regular)||regular<=0)warnings.push('السعر العادي غير صالح.');
+ if(!(Number.isFinite(hours)&&hours>0))warnings.push('المدّة بالساعات يجب أن تكون أكبر من صفر.');
+ if(rows.some(x=>x.stock<1))warnings.push('❌ منتج نافد: يجب توفر مخزون محلي لا يقلّ عن 1 لكل منتج.');
+ if(Number.isFinite(price)&&Number.isFinite(regular)&&price>=regular)warnings.push('❌ سعر العرض يجب أن يكون أقلّ من السعر العادي.');
+ if(costSum!=null&&Number.isFinite(price)&&price<costSum)warnings.push('⚠️ سعر العرض تحت مجموع الكلفة ('+costSum+'$) — تنبيه فقط وليس منعاً.');
+ if(costSum==null)warnings.push('⚠️ الكلفة غير مكتملة لمنتج واحد أو أكثر؛ لا يمكن إثبات هامش الربح.');
+ const fatal=rows.some(x=>x.stock<1)||!Number.isFinite(price)||price<0||!Number.isFinite(regular)||regular<=0||!Number.isFinite(hours)||hours<=0||(Number.isFinite(price)&&Number.isFinite(regular)&&price>=regular);
+ const judgement=fatal?'❌ لا':warnings.length?'⚠️ بتحفّظات':'✅ جاهز';
+ return {status:fatal?'not_ready':warnings.length?'warning':'ready',judgement,reason:'فحص تمهيدي فقط؛ لا ينشر العرض.',rows,regular_sum:regularSum,regular_input:regular,offer_price:price,total_cost_internal:costSum,all_costs_known:allCostsKnown,hours,expires_at:end&&end.toISOString(),expires_damascus:end&&formatDamascus(end),warnings,branches_used:branchKeys(branches)};
+}
+function renderMarkdown(r){const L=['# فحص جاهزية العرض — تقرير داخلي فقط','','> قراءة فقط. لا يتم إنشاء عرض أو تعديل سعر أو مخزون.',''];if(r.problems){L.push('## ⛔ توقّف: التطابق غير محسوم','');r.problems.forEach(p=>{L.push('- '+p.query+' — '+(p.kind==='ambiguous'?'تطابق متعدد؛ المرشّحون:':'لم يُعثر على منتج.') );p.candidates.forEach(c=>L.push('  - '+c.name+' ['+(c.barcode||'بلا باركود')+']'));});L.push('');return L.join('\n');}
+ L.push('| المنتج | الباركود | المخزون المحلي | السعر الحالي |','|---|---|---:|---:|',...r.rows.map(x=>'| '+x.name+' | '+x.barcode+' | '+x.stock+' | '+x.current_price+'$ |'),'','- مجموع الأسعار الحالية: '+r.regular_sum+'$ · السعر العادي المدخل: '+r.regular_input+'$','- سعر العرض المقترح: '+r.offer_price+'$ · المدة: '+r.hours+' ساعة','- الانتهاء بتوقيت دمشق (Asia/Damascus): '+(r.expires_damascus||'غير محسوب'),'','## الكلفة — داخلي فقط','',r.total_cost_internal==null?'- غير مكتملة؛ لا يمكن حساب مجموع موثوق.':'- مجموع الكلفة للمنتجات: '+r.total_cost_internal+'$','', '## الملاحظات','',...(r.warnings.length?r.warnings.map(x=>'- '+x):['- لا توجد ملاحظات.']),'','**الحكم: '+r.judgement+'**','','> هذا الفحص لا ينشر العرض. قرار السعر/النشر وإرفاق الفيديو يبقى للمالك.','');return L.join('\n');}
+function parseArgs(argv){const out={products:[],price:NaN,regular:NaN,hours:NaN,from:'',md:''};for(let i=0;i<argv.length;i++){const k=argv[i];if(['--products','--price','--regular','--hours','--from','--md'].includes(k)){if(argv[i+1]==null)throw new Error('القيمة مفقودة بعد '+k);const v=argv[++i];if(k==='--products')out.products=v.split(',').map(x=>x.trim()).filter(Boolean);else if(k==='--from'||k==='--md')out[k.slice(2)]=v;else out[k.slice(2)]=Number(v);}}if(!out.products.length)throw new Error('استخدم --products "اسم أو باركود,..."');return out;}
+async function fetchLiveData(){global.window=globalThis;globalThis.location={href:'https://general-media-tech.github.io/system__V/'};globalThis.document=globalThis.document||{readyState:'complete',addEventListener(){}};globalThis.localStorage=globalThis.localStorage||{getItem(){return null;},setItem(){}};vm.runInThisContext(fs.readFileSync(path.join(ROOT,'gmt-config.js'),'utf8'),{filename:'gmt-config.js'});const M=GMT_DB.MAIN,H={apikey:M.key,Authorization:'Bearer '+M.key};const br=await fetch(M.url+'/rest/v1/inv_columns?select=key_name,display_name,is_branch,include_in_total,sort_order&order=sort_order.asc',{headers:H});if(!br.ok)throw new Error('inv_columns HTTP '+br.status);const branches=await br.json();const keys=branchKeys(branches);const select=['id','name','barcode','price','cost_price'].concat(keys).join(',');let all=[];for(let off=0;;off+=1000){const u=M.url+'/rest/v1/products?select='+encodeURIComponent(select)+'&order=name.asc&limit=1000&offset='+off;const r=await fetch(u,{headers:H});if(!r.ok)throw new Error('products HTTP '+r.status);const batch=await r.json();all=all.concat(batch);if(batch.length<1000)break;}return {products:all,branches};}
+async function main(argv,deps){const a=parseArgs(argv);let data;if(a.from)data=JSON.parse(fs.readFileSync(a.from,'utf8'));else data=deps&&deps.data?deps.data:await fetchLiveData();const report=buildReport(data,a);const md=renderMarkdown(report);if(a.md)fs.writeFileSync(a.md,md,'utf8');else process.stdout.write(md);if(a.md)process.stdout.write(JSON.stringify({judgement:report.judgement,status:report.status})+'\n');return report;}
+if(require.main===module)main(process.argv.slice(2)).catch(e=>{console.error('ERR',e.message);process.exit(1);});
+module.exports={TRANSIT_KEYS,isTransit,norm,isTrue,branchKeys,inventoryTotal,findMatches,resolveProducts,formatDamascus,buildReport,renderMarkdown,parseArgs,main};

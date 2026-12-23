@@ -1,0 +1,36 @@
+{
+  "products": [
+    {
+      "id": "ih-1",
+      "name": "صورة PNG مربّعة",
+      "group_name": "ستاندات وترايبود",
+      "image_url": "fixture://square-png"
+    },
+    {
+      "id": "ih-2",
+      "name": "صورة PNG بوستر",
+      "group_name": "ستاندات وترايبود",
+      "image_url": "fixture://wide-png"
+    },
+    {
+      "id": "ih-3",
+      "name": "صورة JPEG مربّعة",
+      "group_name": "حوامل تصوير منتجات",
+      "images": [
+        "fixture://square-jpeg"
+      ]
+    },
+    {
+      "id": "ih-4",
+      "name": "ملف غير صورة",
+      "group_name": "حوامل تصوير منتجات",
+      "image_url": "fixture://not-image"
+    }
+  ],
+  "image_bytes": {
+    "fixture://square-png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC",
+    "fixture://wide-png": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAABCAIAAAB2XpiaAAAAC0lEQVR4nGNgQAIAAA0AATBGj/4AAAAASUVORK5CYII=",
+    "fixture://square-jpeg": "/9j/wAARCAABAAEDAREAAhEAAxEA/9k=",
+    "fixture://not-image": "cGxhaW4gdGV4dCBub3QgYW4gaW1hZ2U="
+  }
+}

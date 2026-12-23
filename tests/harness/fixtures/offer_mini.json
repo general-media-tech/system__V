@@ -1,0 +1,72 @@
+{
+  "branches": [
+    {
+      "key_name": "haleb",
+      "display_name": "حلب",
+      "is_branch": true,
+      "include_in_total": true
+    },
+    {
+      "key_name": "daraa",
+      "display_name": "درعا",
+      "is_branch": true,
+      "include_in_total": true
+    },
+    {
+      "key_name": "germany",
+      "display_name": "ألمانيا",
+      "is_branch": true,
+      "include_in_total": true
+    },
+    {
+      "key_name": "china",
+      "display_name": "الصين",
+      "is_branch": true,
+      "include_in_total": true
+    },
+    {
+      "key_name": "inactive",
+      "display_name": "موقوف",
+      "is_branch": false,
+      "include_in_total": true
+    }
+  ],
+  "products": [
+    {
+      "id": "op-1",
+      "name": "كاميرا تجريبية Alpha",
+      "barcode": "TEST-A001",
+      "price": 500,
+      "cost_price": 300,
+      "haleb": 2,
+      "daraa": 0,
+      "germany": 10,
+      "china": 10,
+      "inactive": 50
+    },
+    {
+      "id": "op-2",
+      "name": "كاميرا تجريبية Alpha Open Box",
+      "barcode": "TEST-A002",
+      "price": 240,
+      "cost_price": 210,
+      "haleb": 0,
+      "daraa": 0,
+      "germany": 10,
+      "china": 10,
+      "inactive": 50
+    },
+    {
+      "id": "op-3",
+      "name": "عدسة تجريبية Beta",
+      "barcode": "TEST-B003",
+      "price": 360,
+      "cost_price": 350,
+      "haleb": 1,
+      "daraa": 0,
+      "germany": 10,
+      "china": 10,
+      "inactive": 0
+    }
+  ]
+}
