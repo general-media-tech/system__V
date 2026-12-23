@@ -7,7 +7,7 @@ const INIT = H.ADMIN_INIT.replace("localStorage.setItem('gmt_whatsnew_seen','999
 (async () => {
   await H.seed();
   // ٠) حارسٌ ثابت: كل بندٍ من v73 فصاعداً له صفحات (أو go) ⇒ له نقطة — بندٌ بلا صفحات = لكل الصفحات بلا مكانٍ يُشار إليه
-  const src = require('fs').readFileSync(require('path').join(__dirname, '../../gmt-whatsnew.js'), 'utf8');
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../../gmt-whatsnew.js'), 'utf8') + '\n' + require('fs').readFileSync(require('path').join(__dirname, '../../gmt-whatsnew-old.js'), 'utf8');
   const ents = src.split(/\n    \{ v: /).slice(1).map(e => ({ v: +e.split(',')[0], pages: /pages: \[\s*'/.test(e), go: /go: \[/.test(e) }));
   const expectV = ents.filter(e => e.v >= 57).map(e => e.v);   // TRY_FROM
   for (const W of [390, 1366]) {

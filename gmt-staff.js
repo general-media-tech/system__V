@@ -5053,6 +5053,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     if (x.cat === 'collection') return /تحصيل شحن/.test(x.note || '') ? 'تحصّل ثمن أوردر شحن' : 'قبض دين من زبون';
     if (x.cat === 'expense') return x.eff < 0 ? 'مصروف من الصندوق' : 'رجع مصروف للصندوق';
     if (x.cat === 'drawing') return 'المالك سحب لحاله (شخصي)';
+    if (/^فرق افتتاحي/.test(x.note || '')) return 'فرق افتتاحي — جرد بداية السنة';   /* (ACC-F21) */
     return x.k === 'kasr' ? 'فرق صغير بالصندوق (كسر)' : x.k === 'emp_debt' ? 'من جيب الموظّف' : 'حركة تانية';
   }
   function cashMore(x, self) {

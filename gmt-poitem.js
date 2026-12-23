@@ -252,6 +252,12 @@
     if (t.duty && paid && Math.abs(t.duty - paid) / Math.max(t.duty, paid) > 0.02) out.push('الرسوم المصرّح بها بالبيان ' + r2(t.duty) + ' ≠ الجمارك المسجّلة على الفاتورة ' + paid + ' (فرق ' + r2(paid - t.duty) + ')');
     if (t.noHs) out.push(t.noHs + ' كرتونة بلا بند جمركي');
     var unmatched = (d.cartons || []).filter(function (c) { return !(c.items || []).length; }).length; if (unmatched) out.push(unmatched + ' كرتونة ما انربطت بأيّ بند بالفاتورة');
+    /* (PUR-D05 · C2511) بالعكس: بند بالفاتورة ما إلو ولا كرتونة بالبيان ⇒ يا ما انصرّح فيه يا ما انربط (الأصول خارج الحساب) */
+    if ((d.cartons || []).length) {
+      var inDecl = {}; d.cartons.forEach(function (c) { (c.items || []).forEach(function (id) { inDecl[String(id)] = 1; }); });
+      var miss = arr(inv.items_snapshot).filter(function (it) { return it && it.id != null && !it.asset && it.kind !== 'asset' && !inDecl[String(it.id)]; });
+      if (miss.length) out.push(miss.length + ' بند بالفاتورة مو مذكور بأيّ كرتونة بالبيان: ' + miss.slice(0, 3).map(function (it) { return it.name || it.barcode || it.id; }).join(' · ') + (miss.length > 3 ? ' …' : ''));
+    }
     return out;
   }
   function openDecl(inv) {
