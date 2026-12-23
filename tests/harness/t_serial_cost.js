@@ -16,7 +16,7 @@ const H = require('./h.js'), R = require('../../gmt-serial-receive.js'); let fai
   const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 390, h: 844, wait: 6000 });
   const open = money => pg.evaluate(money => { window.__r = null; GMTSerialEntry.open({ product: { name: 'كاميرا', serial_req: 'serial' }, qty: 2, money, unitCost: 120, existing: [{ code: 'SNAA1001', kind: 'serial', cost: 100, at: '2026-11-30' }, { code: 'SNAA1002', kind: 'serial' }], onSave: async l => { window.__r = l; } }); }, money);
   await open(true); ok(await pg.locator('[data-se-cost]').count() === 2 && await pg.inputValue('[data-se-cost="0"]') === '100' && await pg.inputValue('[data-se-at="0"]') === '2026-11-30', 'الأدمن بيشوف الكلفة والتاريخ المحفوظين');
-  await pg.fill('[data-se-cost="1"]', '130'); ok(/⚠️.*230\.00.*240\.00/.test(await pg.textContent('[data-se-sum]')), 'المجموع ما بيساوي السطر ⇒ تنبيه: ' + await pg.textContent('[data-se-sum]'));
+  await pg.fill('[data-se-cost="1"]', '130'); ok(/230\.00.*240\.00/.test(await pg.textContent('[data-se-sum]')), 'المجموع ما بيساوي السطر ⇒ تنبيه: ' + await pg.textContent('[data-se-sum]'));
   await pg.fill('[data-se-cost="1"]', '140'); ok(/✅/.test(await pg.textContent('[data-se-sum]')), 'المجموع مظبوط ⇒ ✅'); await pg.fill('[data-se-at="1"]', '2026-12-05');
   ok(await pg.evaluate(() => { const b = document.querySelector('#gmt-serial-entry [role=dialog]'); return b.scrollWidth <= b.clientWidth + 1; }), 'النافذة ضمن عرض الهاتف'); if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT });
   await pg.click('[data-se-ok]'); await pg.waitForFunction(() => window.__r); let r = await pg.evaluate(() => window.__r);

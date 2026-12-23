@@ -64,7 +64,7 @@ const plain = (h) => h.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style
   ok(M.wd === -120 && !M.afix && M.aclose === 50 && M.prev.n === 1 && M.prev.sum === 120 && M.bclose === 170, '④ كشف الشهر المقفول ما تغيّر (السحب بفئته) والعكس بيبان بالشهر الجديد: ' + JSON.stringify(M));
   // ⑤ تعديل خلفي حقيقي ⇒ الشارة بكلّ الأماكن
   await pg.evaluate((x) => { allInvoices.push(x); }, inv(9310, 'A-9', 25, d('15')));
-  h = await sheet(pg, PM); t = plain(h); ok(/تعديل خلفي بعد القفل/.test(t) && /المبيعات: كان \$170\.00 وصار \$195\.00/.test(t), '⑤ فاتورة انزادت بتاريخ شهر مقفول ⇐ «⚠️ تعديل خلفي» بالأرقام: ' + (/⚠️ في تعديل.{0,160}/.exec(t) || [''])[0]);
+  h = await sheet(pg, PM); t = plain(h); ok(/تعديل خلفي بعد القفل/.test(t) && /المبيع النقدي: كان \$170\.00 وصار \$195\.00/.test(t), '⑤ فاتورة انزادت بتاريخ شهر مقفول ⇐ «⚠️ تعديل خلفي» بالأرقام: ' + (/⚠️ في تعديل.{0,160}/.exec(t) || [''])[0]);
   await pg.evaluate((bk) => GMTSettlements.open(bk), BK); await pg.waitForTimeout(1500);
   ok(await pg.evaluate(() => /تعديل خلفي/.test((document.getElementById('st-history') || {}).innerText || '')), '⑤ والشارة على سطر القفل بسجلّ التسويات');
   await pg.evaluate(() => GMTSettlements.statement()); await pg.waitForTimeout(900);

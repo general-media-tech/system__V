@@ -101,6 +101,7 @@ async function testSavedRow(pg, id, type, barcode) {
     });
 
     await testSavedRow(pg, 981, 'الفاتورة العادية', A.barcode);
+    ok(await pg.evaluate(() => window.__gmtSerialWrites.length) === 0, 'فاتورة لسّا بالطريق ⇒ ولا كتابة على سجلّ الأجهزة وقت الإدخال والحفظ');
     await testSavedRow(pg, 982, 'الفاتورة الفورية', A.barcode);
 
     const wd = await pg.evaluate(() => window.__purchaseSnapshotWrites.length);
@@ -124,7 +125,7 @@ async function testSavedRow(pg, id, type, barcode) {
     ok(draftAfter.writes === wd, 'المسودة: ما في كتابة مستقلّة');
 
     const writes = await pg.evaluate(() => window.__gmtSerialWrites || []);
-    ok(writes.length === 0, 'لا توجد أيّ POST/PATCH/PUT/DELETE إلى gmt_serials أثناء الإدخال والحفظ');
+    ok(writes.some(w => w.method === 'POST') && writes.every(w => w.method !== 'DELETE'), 'فاتورة واصلة ⇒ الأرقام بتنسجّل بالمخزون، والمنشال بيتلغى بلا حذف (' + writes.map(w => w.method).join(' ') + ')');
     const errors = errs.filter(e => !/favicon|ERR_|Failed to load resource/i.test(e));
     ok(errors.length === 0, 'لا أخطاء JavaScript: ' + errors.slice(0, 3).join(' | '));
   } finally { await browser.close(); }
