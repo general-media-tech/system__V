@@ -4454,6 +4454,20 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
       _ltOn = true;
     }
   } catch (_) {}
+  /* (CRIT-F06 · seq 2495) مين جمّد الصفحة؟ متصفّحات كروم الجديدة بتعطي اسم الملفّ والدالّة لكلّ إطار طويل ⇒ بينكتب بالبلاغ بدل «عملية ثقيلة» بس */
+  const _laf = [];
+  try {
+    if (window.PerformanceObserver && (PerformanceObserver.supportedEntryTypes || []).indexOf('long-animation-frame') >= 0) {
+      new PerformanceObserver(list => {
+        list.getEntries().forEach(e => { if (e.duration < 500) return;
+          const k = (e.scripts || []).slice().sort((a, b) => b.duration - a.duration)[0];
+          _laf.push({ s: e.startTime, d: e.duration, w: k ? String(k.sourceURL || '').split('/').pop().split('?')[0] + (k.sourceFunctionName ? ' · ' + k.sourceFunctionName : '') + ' ' + Math.round(k.duration) + 'م.ث' : '' }); });
+        if (_laf.length > 40) _laf.splice(0, _laf.length - 40);
+      }).observe({ type: 'long-animation-frame', buffered: true });
+    }
+  } catch (_) {}
+  function freezeWho(from, to) { let b = null; for (const x of _laf) if (x.w && x.s < to && x.s + x.d > from && (!b || x.d > b.d)) b = x; return b ? ' · السبب: ' + b.w : ''; }
+  window.__gmtFreezeWho = freezeWho;
   /* هل كانت الفجوة [from, to] عملاً ثقيلاً في هذه الصفحة؟ (null = لا نعرف ⇒ نُبلّغ كما كان) */
   function freezeBusy(from, to) {
     if (!_ltOn) return null;
@@ -4476,7 +4490,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
         setTimeout(() => {
           if (!window.__gmtFreezeCheck(from, t)) return;   /* (TASK-A0552) توقّف رسمٍ من الجهاز لا من كودنا */
           const b = freezeBusy(from, t);
-          add('warn', 'تجميد', `تجمّدت الواجهة ${(gap / 1000).toFixed(1)} ثانية`, b == null ? 'عملية ثقيلة أو حلقة لا تنتهي.' : `عملية ثقيلة في هذه الصفحة (${(b / 1000).toFixed(1)}ث من مهامّ طويلة).`);
+          add('warn', 'تجميد', `تجمّدت الواجهة ${(gap / 1000).toFixed(1)} ثانية`, b == null ? 'عملية ثقيلة أو حلقة لا تنتهي.' : `عملية ثقيلة في هذه الصفحة (${(b / 1000).toFixed(1)}ث من مهامّ طويلة)${freezeWho(from, t)}.`);
         }, 200);
       }
       hiddenSince = false;
@@ -4818,7 +4832,9 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     /* (٧ ط) لا ندخل القوائم الكبيرة: قياسُ كل بطاقةٍ فيها يُجبر المتصفّح على رسمها واحدةً واحدة
        (١٠ ثوانٍ متجمّدة مع ٢٠٠٠ منتج) — والطفح الأفقي يظهر في الكتل الخارجية أصلاً */
     var _NOT = ':not(#prodsGrid *):not(#cards-grid *):not(#table-body *):not([data-skip-fit] *)';
-    document.querySelectorAll(['div', 'section', 'table', 'form'].map(function (t) { return t + _NOT; }).join(',')).forEach(function (el) {
+    var _t0 = performance.now();
+    [].some.call(document.querySelectorAll(['div', 'section', 'table', 'form'].map(function (t) { return t + _NOT; }).join(',')), function (el) {
+      if (performance.now() - _t0 > 60) return true;   /* (CRIT-F06) فحص شكلي ⇒ ما بيوقّف الصفحة أكتر من ٦٠ م.ث */
       var r = el.getBoundingClientRect();
       if (r.width > vw + 60) overflow++;
       if (r.left < -120 || r.right > vw + 160) offscreen++;
@@ -5020,6 +5036,8 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
   function boot() {
     fab();
     // فحص تلقائي فور الفتح (بعد أن تستقر الصفحة) — (٧ ط) في وقت فراغ المتصفّح لا وسط عمل المستخدم
+    /* (CRIT-F06 · seq 2495) بالمتجر وصفحات الزبون كان يقيس كلّ بلوك بالصفحة ⇒ ثانية تعليق عند كلّ زبون بلا فايدة (نتيجته زرّ داخلي). اليدوي (GMTMaster.check) شغّال كما هو */
+    if (window.GMT_PUBLIC === true || window.GMT_PUBLIC === 1) return;
     setTimeout(function () { (window.requestIdleCallback || function (f) { return setTimeout(f, 1); })(function () {
       var r = runCheck();
       // نبّه فقط لو في فشل
