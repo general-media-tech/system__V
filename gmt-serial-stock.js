@@ -20,7 +20,7 @@
   if (g.GMTSerialStock) return;
   var doc = g.document, TRANSIT = { germany: 1, china: 1 };
   var KINDS = ['كرتونة', 'جلدة فيو فايندر', 'مراوح', 'شاحن', 'كيبل', 'بطارية', 'وصلات', 'حقيبة', 'ستاند/قطع'];   /* نفس MISS_KINDS بفاتورة الشراء */
-  var DEPS = [['GMTSerial', 'gmt-serial.js?v=20261215b754'], ['GMTSerialEntry', 'gmt-serial-entry.js?v=20261215b754'], ['GMTSerialReceive', 'gmt-serial-receive.js?v=20261215b754'], ['GMTAsk', 'gmt-ask.js?v=20261220a2']];
+  var DEPS = [['GMTSerial', 'gmt-serial.js?v=20261215b756'], ['GMTSerialEntry', 'gmt-serial-entry.js?v=20261215b756'], ['GMTSerialReceive', 'gmt-serial-receive.js?v=20261215b756'], ['GMTAsk', 'gmt-ask.js?v=20261220a2']];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function say(t, k) { var f = g.toast || g.showToast; if (f) return f(t, k || 'ok'); try { var d = doc.createElement('div'); d.textContent = t; d.setAttribute('role', 'status'); d.style.cssText = 'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);max-width:92vw;z-index:2147483000;background:' + (k === 'err' ? '#b91c1c' : '#0f1219') + ';color:#fff;border-radius:12px;padding:10px 16px;font:800 13px/1.6 inherit;font-family:inherit'; doc.body.appendChild(d); setTimeout(function () { d.remove(); }, 3800); } catch (_) {} }
   function admin() { try { return !!(g.GMTRole && g.GMTRole.isAdmin && g.GMTRole.isAdmin()); } catch (_) { return false; } }
@@ -299,7 +299,7 @@
     root.addEventListener('click', async function (e) {
       var t = e.target.closest('[data-act]'); if (!t) return; var act = t.dataset.act;
       try {
-        if (act === 'label') { await load1(['GMTDeviceLabel', 'gmt-device-label.js?v=20261215b754']); return g.GMTDeviceLabel.open(s); }   /* (PRT-F10c) */
+        if (act === 'label') { await load1(['GMTDeviceLabel', 'gmt-device-label.js?v=20261215b756']); return g.GMTDeviceLabel.open(s); }   /* (PRT-F10c) */
         if (act === 'miss') return missFor(s, done);
         if (act === 'branch') {
           var bs = (await branches()).filter(function (b) { return b.key !== s.branch_key; }), k = await g.GMTAsk.choose('وين القطعة هلّق؟ (بيتغيّر مكان الرقم بس — كمّيات المخزون بتتغيّر من فاتورة النقل)', { title: '🏪 فرع الجهاز', choices: bs.map(function (b) { return { k: b.key, t: b.name }; }) });
