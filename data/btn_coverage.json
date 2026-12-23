@@ -1,8 +1,8 @@
 {
  "summary": {
-  "buttons": 1427,
-  "covered": 573,
-  "uncovered": 854,
+  "buttons": 1433,
+  "covered": 576,
+  "uncovered": 857,
   "pct": 40.2
  },
  "pages": {
@@ -95,8 +95,8 @@
    "covered": 0
   },
   "pos.html": {
-   "buttons": 193,
-   "covered": 80
+   "buttons": 195,
+   "covered": 81
   },
   "preview_ui2.html": {
    "buttons": 4,
@@ -147,7 +147,7 @@
    "covered": 2
   },
   "إدارة_الإشعارات.html": {
-   "buttons": 13,
+   "buttons": 14,
    "covered": 6
   },
   "الأمان_والمستخدمون.html": {
@@ -211,8 +211,8 @@
    "covered": 4
   },
   "مركز_الإشعارات.html": {
-   "buttons": 18,
-   "covered": 12
+   "buttons": 21,
+   "covered": 14
   },
   "مركز_القيادة.html": {
    "buttons": 24,

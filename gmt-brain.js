@@ -166,7 +166,14 @@
   /* (TASK-B0552 · المالك seq B1086 «ادرس العقل: رسالته جامدة بلا خيارات ولا شغل وبعيدة» — صورة: «إضاءة حوالي 50 واط … ميزانيتي أقل من 100$»
      ⇒ اقترح 100$ و110$ ولا اعتبار للواط). الجذر: كلّ رقم بـ$ كان «حوالي» (±30%) · الواط ما بينقرا. الآن: ميزانية «أقل من/تحت/حدّ أقصى» = سقف ما بينتجاوز ·
      «بين X و Y» · «حوالي X» = مجال · الواط لحاله (±40% «أقلّ أو أكتر شوي») — ورقم الواط ما بيختلط بالسعر. */
-  function latinNum(s) { return String(s || '').replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 0x660; }).replace(/٫/g, '.'); }
+  /* (BRAIN-X02) الأرقام العربية ٠-٩ والفارسية ۰-۹ والعريضة ⇐ لاتينية · توحيد الحروف · شيل «ال» — دالّة وحدة لكلّ العقل */
+  function normDigits(s) {
+    return String(s == null ? '' : s).replace(/[\u0660-\u0669]/g, function (c) { return c.charCodeAt(0) - 0x660; }).replace(/[\u06F0-\u06F9]/g, function (c) { return c.charCodeAt(0) - 0x6F0; })
+      .replace(/[\uFF10-\uFF19]/g, function (c) { return c.charCodeAt(0) - 0xFF10; }).replace(/\u066B/g, '.').replace(/\u066C/g, '');
+  }
+  function latinNum(s) { return normDigits(s); }
+  function normAr(s) { return normDigits(s).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); }
+  function stripAl(w) { w = String(w || '').replace(/[\u064B-\u065F\u0670\u0640]/g, ''); var m = /^(?:[بوفلك])?ال(?=[\u0600-\u06FF]{3,}$)/.exec(w); return m ? w.slice(m[0].length) : w; }
   function parseNeed(qs) {
     var t = latinNum(qs), need = { budget: null, watt: null };
     var NUM = '(\\d+(?:\\.\\d+)?)', CUR = '\\s*(?:\\$|دولار|دولر|usd)?';
@@ -194,7 +201,7 @@
   }
   function loadBank() {
     if (global.GMT_BRAIN_BANK) return Promise.resolve(global.GMT_BRAIN_BANK);
-    return new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brainbank.js?v=20261215b369'; sc.onload = function () { res(global.GMT_BRAIN_BANK || []); }; sc.onerror = function () { res([]); }; document.head.appendChild(sc); });
+    return new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brainbank.js?v=20261215b992'; sc.onload = function () { res(global.GMT_BRAIN_BANK || []); }; sc.onerror = function () { res([]); }; document.head.appendChild(sc); });
   }
   /* (BRAIN-D06) مصادر الجواب من البيانات الحيّة: مخزون · عالطريق · سعر · أوردر · مبيعات · نواقص · أفريج — تحميل كسول لأوّل سؤال */
   var SRC_P = null;
@@ -289,7 +296,13 @@
     var esc2 = function (x) { return h(x); };
     var top = rows.slice(0, 5);
     var html = '<div data-ga-adv>' + '<div style="font-size:12.5px;color:#475569;margin-bottom:6px">🧩 فهمت: ' + esc2(und.join(' · ') || 'ترشيح') + ' — <span style="opacity:.75">إذا غلط صحّحلي بجملة</span></div>';
-    if (!top.length) return html + '<b>ما لقيت شي ضمن هالشروط.</b><div style="margin-top:6px">' + chips(qs, true) + '</div></div>';
+    if (!top.length) {
+      html += '<b>ما لقيت شي ضمن هالشروط.</b>';
+      if (adv.near && adv.near.length) html += '<div style="font-size:12.5px;margin-top:6px">أقرب خيارات من نفس النوع (خارج الميزانية):</div>' + adv.near.map(function (n) { return '<div style="margin-top:4px">• <b>' + esc2(n.name) + '</b> — <b dir="ltr">$' + n.price + '</b> · ' + (n.stock > 0 ? 'متوفّر ' + n.stock : 'مو متوفّر هلّق') + ' ' + btn('open', '🔎 فتح', { id: n.id }) + '</div>'; }).join('');
+      else if (adv.groupEmpty) html += '<div style="font-size:12.5px;margin-top:6px">ما عندنا أصلاً صنف بهالنوع بالجرد هلّق.</div>';
+      html += '<div style="font-size:12px;color:#475569;margin-top:6px">📝 إذا الزبون طلب شي ما عندنا: ' + (isAdm() ? 'سجّله بـ<a href="طلبات_غير_متوفرة.html" style="font-weight:900">طلبات غير متوفّرة</a> (بيظهر الأكثر طلباً أوّلاً).' : 'سجّله من نقطة البيع ☰ ⇐ «زبون طلب شي ما عنّا».') + '</div>';
+      return html + '<div style="margin-top:6px">' + chips(qs, true) + '</div></div>';
+    }
     if (adv.relaxed) html += '<div style="font-size:12px;color:#b45309;margin-bottom:4px">ℹ️ ضمن المجال الضيّق ما في كفاية — وسّعتلك شوي.</div>';
     html += top.map(function (r, i) {
       return '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:8px 10px;margin:6px 0;background:#fff">' +
@@ -352,7 +365,11 @@
         _d: B && B.mode === 'around' ? Math.abs((Number(p.price) || 0) - B.target) : (Number(p.price) || 0) };   /* سقف/مجال ⇒ الأرخص · «حوالي» ⇒ الأقرب للرقم */
     }).sort(function (a, b) { return ((b.stock > 0) - (a.stock > 0)) || (b._w - a._w) || (a._wd - b._wd) || (b.features.length - a.features.length) || (a._d - b._d); }).slice(0, 12);
     out.forEach(function (x) { delete x._d; delete x._w; delete x._wd; });
-    return { price: B ? { target: B.target != null ? B.target : null, from: B.min != null ? B.min : null, to: B.max != null ? B.max : null, mode: B.mode } : null, watt: W, groups: groups.map(String), rows: out, relaxed: relaxed, need: need };
+    /* (BRAIN-X06 · س1077) ما في ضمن الشروط ⇒ أقرب خيارين من نفس النوع (خارج الميزانية) */
+    var near = [], ref = B ? (B.target != null ? B.target : (B.max != null ? B.max : B.min)) : null;
+    if (!out.length && inGroup.length && ref != null) near = inGroup.slice().sort(function (a, b) { return Math.abs((Number(a.price) || 0) - ref) - Math.abs((Number(b.price) || 0) - ref); }).slice(0, 2).map(function (p) {
+      return { id: p.id, name: p.name, price: Number(p.price) || 0, stock: keys.reduce(function (s, k) { return s + (Number(p[k]) || 0); }, 0) }; });
+    return { price: B ? { target: B.target != null ? B.target : null, from: B.min != null ? B.min : null, to: B.max != null ? B.max : null, mode: B.mode } : null, watt: W, groups: groups.map(String), rows: out, relaxed: relaxed, need: need, near: near, groupEmpty: !inGroup.length };
   }
   async function collectLiveData(question) {
     var out = {}, qs = String(question);
@@ -958,6 +975,9 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
       '<br><span style="font-size:11px;color:#526077">⚡ من دليل النظام — بلا استهلاك رصيد</span>';
   }
   var FAQ = [
+    /* (BRAIN-X04) شحناتي بأوروبا + الإشعارات */
+    [/(قطعة|شحنة|شحنات|طرد|طرود|تتبع|تتبّع|اشتريت|شراء).*(اوروبا|أوروبا|اوربا|أوربا)|(اوروبا|أوروبا|اوربا|أوربا).*(قطعة|شحنة|شحنات|طرد|طرود|تتبع|تتبّع)/, 'شحناتي بأوروبا (للإدارة): «المشتريات» ⇠ زرّ «📦 شحناتي بأوروبا» — أو افتحها مباشرةً: <a href="purchase.html?eu=1" style="font-weight:900">شحناتي بأوروبا</a>. لقطعة جديدة: «＋ قطعة جديدة» ⇠ الصق رسالة الشراء أو اكتب: اسم القطعة + كلفتها + رقم التتبّع. والبحث بالاسم أو رقم التتبّع أو البائع.'],
+    [/(اشعار|إشعار|تنبيه)/, 'إعدادات الإشعارات لكلّ جهاز: <a href="مركز_الإشعارات.html" style="font-weight:900">مركز الإشعارات</a> ⇠ زرّ «⚙️ الإعدادات» — فيها كلّ مجموعة لحالها (الأوردرات · النقل · المخزون · المبيعات · المالية…) وبتطفّي أيّ وحدة ما بدّك ياها. وقواعد «مين بيوصله شو» للإدارة بـ<a href="إدارة_الإشعارات.html" style="font-weight:900">إدارة الإشعارات</a>.'],
     [/مرتجع|ارجاع|إرجاع|رجّع|رجع الزبون/, 'المرتجع: نقطة البيع ⇠ «الفواتير» ⇠ افتح الفاتورة ⇠ «↩︎ مرتجع» — كلّياً أو جزئياً، فيعود المخزون وتنعكس العمولة. وإن كانت مربوطة بأوردر: من الأوردرات اضغط 🔗 على الأوردر ⇠ «مرتجع» أو «مرتجع + فكّ».'],
     [/دفعة|دفعات|مدفوعات|تسديد|سدّد|سدد/, 'تسجيل دفعة على دين: الإدارة ⇠ «الديون» ⇠ افتح الدين ⇠ «💵 دفعة» (جزئية أو كاملة) ⇠ المبلغ — وتنحسب بكشف حساب الشخص. وللدفعة عند البيع: نقطة البيع ⇠ طريقة الدفع.'],
     [/مصروف|مصاريف/, 'تسجيل مصروف: نقطة البيع ⇠ «تسجيل مصروف» (بجانب تقفيل اليوم) ⇠ البند والمبلغ والعملة والنوع ⇠ «إرسال للموافقة». لا يُخصم من الصندوق حتى توافق الإدارة من «أدمن نقاط البيع ⇠ المصاريف».'],
@@ -1104,7 +1124,7 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     var enc = encodeURIComponent(key);
     var rows = await q('MAIN', 'products?select=name,alt_names,invoice_names,group_name,category&or=(name.ilike.*' + enc + '*,alt_names.ilike.*' + enc + '*,group_name.ilike.*' + enc + '*,category.ilike.*' + enc + '*)&limit=80');
     if (!Array.isArray(rows)) return [];
-    var nz = function (x) { return String(x || '').toLowerCase().replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); };
+    var nz = normAr;
     rows = rows.filter(function (p) { var hay = nz(p.name) + ' ' + nz(p.alt_names) + ' ' + nz(typeof p.invoice_names === 'string' ? p.invoice_names : JSON.stringify(p.invoice_names || '')) + ' ' + nz(p.group_name) + ' ' + nz(p.category); return terms.every(function (t) { return hay.indexOf(nz(t)) >= 0; }); });
     var tk = {}; rows.forEach(function (p) { modelTokens((p.name || '') + ' ' + (p.alt_names || '') + ' ' + (p.invoice_names || '')).forEach(function (m) { tk[m] = 1; }); });
     return Object.keys(tk);
@@ -1119,6 +1139,55 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     var toks = await purchProductTokens(terms);
     if (!toks.length) return [];
     return all.filter(function (r) { var n = nzt(r.title).replace(/[^a-z0-9\u0600-\u06ff]+/g, ' '); return toks.some(function (m) { return n.indexOf(m) >= 0; }); });
+  }
+  /* (BRAIN-X01) «وين وصل الطرد 9999…» ⇐ طرد أوروبا أو أوردر برقم التتبّع — بلا سعر ولا هاتف، والموظّف أوردرات فرعه بس */
+  function isPhone(t) { return /^0?9\d{8}$/.test(t) || /^(00)?9639\d{8}$/.test(t); }
+  function trackToken(qn) {
+    var m = latinNum(String(qn || '')).replace(/(\d)[\s-]+(?=\d)/g, '$1').match(/\b(?:JJD\d{10,22}|1Z[0-9A-Z]{16}|\d{10,22}|[A-Z]{2}\d{9,12}[A-Z]{2})\b/i);
+    return !m || isPhone(m[0]) ? '' : m[0].toUpperCase();
+  }
+  function trackIntent(qn) {
+    var t = latinNum(qn);
+    return !!trackToken(t) && /(تتبع|تتبّع|طرد|شحنة|شحنه|tracking|وين\s+(?:وصل|صار|وصلت)|شو\s+صار)/i.test(t) && !/كفال|ضمان|باركود/.test(t) && !/^\s*(?:طيب[\s.،]+)?(كيف|شلون|ليش|ليه)(\s|$)/.test(t);
+  }
+  async function trackAnswer(qn) {
+    var tk = trackToken(qn); if (!tk) return null;
+    var adm = isAdm(), me = adm ? null : await myBranch(), enc = encodeURIComponent(tk);
+    var R2 = await Promise.all([q('MAIN', 'gmt_eu_parcels?select=title,tracking,carrier,status,status_note,stage_dates,bought_at&tracking=ilike.*' + enc + '*&order=bought_at.desc&limit=5'),
+      q('MAIN', 'gmt_orders?select=name,status,shipping_company,tracking_number,created_at,branch,prepared_branch&tracking_number=ilike.*' + enc + '*&order=created_at.desc&limit=5')]), eu = R2[0], od = R2[1];
+    if (!Array.isArray(eu) || !Array.isArray(od)) return null;
+    if (!adm) od = od.filter(function (o) { return me && [me.key, me.name].indexOf(o.prepared_branch || o.branch) >= 0; });
+    var ST = { bought: 'اشتريناها', shipped: 'انبعتت', transit: 'بالطريق', pickup: 'بنقطة الاستلام', delivered: 'سلّمتها الشركة', arrived: 'وصلت', problem: '⚠️ مشكلة', cancelled: 'ملغاة' };
+    var OS = { pending: 'معلّق', prepared: 'مجهّز', shipped: 'بالطريق', delivered: 'وصل', completed: 'مكتمل', returned: 'مرتجع', cancelled: 'ملغى' };
+    var CR = { hermes: 'Hermes', dhl: 'DHL', dpd: 'DPD', gls: 'GLS', ups: 'UPS', post: 'البريد', other: 'شركة أخرى' }, SM = '<br><span style="font-size:11px;color:#526077">';
+    var L = eu.map(function (r) {
+      var sd = r.stage_dates; try { if (typeof sd === 'string') sd = JSON.parse(sd); } catch (_) { sd = null; }
+      var stage = sd && typeof sd === 'object' ? sd[r.status] : '';
+      return '📦 <b>' + h(r.title) + '</b> — ' + (CR[r.carrier] || '') + ' · <b>' + (ST[r.status] || h(r.status)) + '</b>' + (stage ? ' (من ' + h(stage) + ')' : '') + ' · رقم التتبّع <b dir="ltr">' + h(r.tracking) + '</b>' + (r.status_note ? SM + h(r.status_note) + '</span>' : '');
+    }).concat(od.map(function (o) { return '🛒 أوردر <b>' + h(o.name) + '</b> · ' + h(OS[o.status] || o.status || '—') + (o.shipping_company ? ' · ' + h(o.shipping_company) : '') + ' · رقم التتبّع <b dir="ltr">' + h(o.tracking_number) + '</b>'; }));
+    if (L.length) return L.join('<br>') + SM + '⚡ من «شحناتي بأوروبا» والأوردرات مباشرةً — بلا استهلاك رصيد</span>';
+    if (/[اأ]وردر|طلبي/.test(qn)) return null;   /* رقم أوردر مو رقم تتبّع ⇐ مساره القديم */
+    return '🔎 ما لقيت رقم التتبّع <b dir="ltr">' + h(tk) + '</b> لا بشحناتي بأوروبا ولا بالأوردرات' + (adm ? '' : ' تبع فرعك') + ' — تأكّد من الرقم' + (adm ? '، أو دوّر عليه: <a href="purchase.html?eu=1" style="font-weight:900">شحناتي بأوروبا</a> · <a href="orders.html" style="font-weight:900">الأوردرات</a>.' : ' أو اسأل الإدارة.') + SM + '⚡ بحث فوري — بلا استهلاك رصيد</span>';
+  }
+  /* (BRAIN-X03) «كفالة السيريال SN123 سارية؟» ⇐ جدول الكفالات قراءة بس — بلا اسم الزبون ولا هاتفه */
+  function warrantyToken(qn) {
+    var W = latinNum(String(qn || '')).replace(/[؟?!,،:؛()«»"]/g, ' ').split(/\s+/);
+    for (var i = 0; i < W.length; i++) { var w = W[i]; if (/^[A-Za-z0-9][A-Za-z0-9\-\/]{3,39}$/.test(w) && /\d/.test(w) && (/[A-Za-z]/.test(w) || w.replace(/\D/g, '').length >= 6) && !isPhone(w) && !/^\d{4}-\d{2}-\d{2}$/.test(w)) return w; }
+    return '';
+  }
+  function warrantyIntent(qn) { return /(كفال|ضمان|warranty)/i.test(qn) && !!warrantyToken(qn) && !/^\s*(?:طيب[\s.،]+)?(كيف|شلون|ليش|ليه|وين)(\s|$)/.test(String(qn || '').trim()); }
+  async function warrantyAnswer(qn) {
+    var tk = warrantyToken(qn); if (!tk) return null; var enc = encodeURIComponent('*' + tk + '*'), adm = isAdm(), SM = '<br><span style="font-size:11px;color:#526077">';
+    var rows = await q('MAIN', 'warranties?select=short_id,product_name,serial_no,invoice_no,status,activation_status,expiry_date&or=(serial_no.ilike.' + enc + ',short_id.ilike.' + enc + ',invoice_no.ilike.' + enc + ')&limit=5');
+    if (!Array.isArray(rows)) return null;
+    var ex = rows.filter(function (r) { return [r.serial_no, r.short_id, r.invoice_no].some(function (v) { return String(v || '').toLowerCase() === tk.toLowerCase(); }); }); if (ex.length) rows = ex;
+    if (!rows.length) return tk.length < 6 ? null : '🛡️ ما لقيت كفالة بالرقم <b dir="ltr">' + h(tk) + '</b> — تأكّد من السيريال أو رقم الكفالة أو رقم الفاتورة' + (adm ? '، أو دوّر بـ<a href="سجل_الأجهزة.html" style="font-weight:900">سجلّ الأجهزة</a>.' : '، أو افتح الفاتورة ⇠ «🛡 كفالة».') + SM + '⚡ بحث فوري — بلا استهلاك رصيد</span>';
+    var ymd = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }, now = new Date(), today = ymd(now), soon = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 30));
+    return rows.slice(0, 3).map(function (r) {
+      var exp = String(r.expiry_date || '').slice(0, 10), red = function (t) { return '<b style="color:#b91c1c">' + t + '</b>'; };
+      var lb = r.status === 'cancelled' ? red('ملغاة') : exp && exp < today ? red('منتهية') : '<b style="color:#15803d">سارية</b>' + (exp && exp <= soon ? ' ⚠️ قريبة الانتهاء' : '');
+      return '🛡️ <b>' + h(r.product_name || '—') + '</b> · ' + lb + (exp ? ' · ينتهي <b dir="ltr">' + h(exp) + '</b>' : ' · بلا تاريخ انتهاء') + ' · ' + (r.activation_status === 'activated' ? 'مفعّلة' : 'بانتظار التفعيل') + SM + 'رقم الكفالة <span dir="ltr">' + h(r.short_id || '—') + '</span> · السيريال <span dir="ltr">' + h(r.serial_no || '—') + '</span></span>';
+    }).join('<br>') + SM + '⚡ من جدول الكفالات (قراءة) — بلا استهلاك رصيد</span>';
   }
   async function purchLive() {   /* قائمة الشحنات الحيّة للعقل الخارجي (compact) */
     var all = await q('MAIN', 'gmt_eu_parcels?select=title,status,tracking,bought_at&status=neq.cancelled&order=bought_at.desc&limit=80');
@@ -1383,6 +1452,8 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     return (L.length ? '📬 وصل ' + h(P.t) + ':<br>' + L.slice(0, 10).join('<br>') + (L.length > 10 ? '<br>… و' + (L.length - 10) + ' كمان' : '') : '📬 ما في شحنة مسجّلة إنها وصلت ' + h(P.t) + '.') + '<br><span style="font-size:11px;color:#526077">⚡ من المشتريات و«شحناتي بأوروبا» — بلا استهلاك رصيد</span>';
   }
   async function bizAnswer(qn) {
+    if (trackIntent(qn)) { var tka = await trackAnswer(qn); if (tka) return tka; }
+    if (warrantyIntent(qn)) { var wa = await warrantyAnswer(qn); if (wa) return wa; }
     var n = kbNorm(latinNum(qn)), adm = isAdm(); if (n.length > 120 || /^(كيف|شلون|وين|ليش|اكتب)( |$)/.test(n)) return null;
     var profit = /(^| )(ال|ب|و)?(ربح|ربحنا|ربحت|ارباح|ارباحنا|مربح|خسرنا|خساره|خسائر)( |$)/.test(n);
     if (!adm && (profit || /سعر ال?جمله|بال?جمله|صندوق الاداره|راس المال|رواتب|مصاريف الشركه|ديون الشركه|دين المورد|ديون المورد/.test(n)))
@@ -1406,7 +1477,7 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
       '<br><span style="font-size:11px;color:#526077">⚡ من الفواتير والأوردرات مباشرةً — ' + (me ? '' : 'نفس رقم <a href="sales_log.html">سجل المبيعات</a> · ') + 'بلا استهلاك رصيد</span>';
   }
   async function localAnswer(question) {
-    var qn = String(question || '');
+    var qn = normDigits(String(question || ''));   /* (BRAIN-X02) */
     qn = tidyQ(qn);
     try { var sm = smallAnswer(qn); if (sm) return sm; } catch (_) {}
     try { var bz = await bizAnswer(qn); if (bz) return bz; } catch (_) {}
@@ -1493,11 +1564,12 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     if (!isStock && !isPrice) return null;    /* من هون: احتياط إذا ملفّ المصادر ما تحمّل */
     /* searchTerm يعيد مصفوفة كلمات — نبحث بأطولها، ثمّ نُبقي ما يحوي كلّ الكلمات */
     var terms = (searchTerm(qs0) || []).filter(function (t) { return !/^(قدي?ش|سعر|سعره|بكم|بقديش|متوفر|متوفّر|موجود|بقي|باقي|مخزون|كمية|عدد|عندنا|عنا|عندك|عندكن|عندكم|منه|منها|في|كم|شو|قطعة|قطع|قطعه|بالاجمال|بالإجمال|بالمجموع|طيب|طب)$/.test(t); });
+    terms = terms.map(stripAl).filter(Boolean);
     if (!terms.length) return null;
     var t0 = terms.slice().sort(function (x, y) { return y.length - x.length; })[0];
     var rows = await q('MAIN', 'products?select=*&name=ilike.*' + encodeURIComponent(t0.replace(/([A-Za-z])(\d)/g, '$1*$2').replace(/(\d)([A-Za-z])/g, '$1*$2')) + '*&limit=300');
     if (!Array.isArray(rows)) return null;
-    var nz = function (s) { return String(s || '').toLowerCase().replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); };
+    var nz = normAr;
     rows = rows.filter(function (p) { var n = nz(p.name) + ' ' + nz(p.barcode); return terms.every(function (t) { return n.indexOf(nz(t)) >= 0; }); });
     /* (B1977 · «Avata2» ⇐ منتجاتنا «DJI Avata 2 …» بمسافة) حرف+رقم ملتصقين ⇒ نجرّب بمسافة، وبعدها الحروف لحالها */
     if (!rows.length && terms.length === 1 && /^([A-Za-z]{3,})(\d{1,3})$/.test(terms[0])) {
@@ -1629,6 +1701,24 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
       if ((b = t.closest('[data-bl-skip]'))) { var r3 = row(b.getAttribute('data-bl-skip')); if (r3) await mark(r3, 'ignored'); }
     });
     paint();
+  }
+  /* (BRAIN-X05) تقرير الأسئلة الفاشلة: نفس السؤال بصيغ مختلفة = سطر واحد بعدده — قراءة بس */
+  function blGroup(rows) {
+    var G = {}; (rows || []).forEach(function (r) {
+      var k = kbNorm(r.q).trim(); if (!k) return; var g = G[k] = G[k] || { k: k, q: r.q, n: 0, src: {}, last: '', _p: {} };
+      g.n++; g.src[r.src] = (g.src[r.src] || 0) + 1; g._p[r.page || ''] = 1; if (String(r.created_at || '') > g.last) { g.last = String(r.created_at || ''); g.q = r.q; }
+    });
+    return Object.keys(G).map(function (k) { var g = G[k]; g.pages = Object.keys(g._p).length; delete g._p; g.type = blType(g.q); return g; }).sort(function (a, b) { return b.n - a.n || (a.last < b.last ? 1 : -1); });
+  }
+  async function blReport() {
+    var d = db('MAIN'); if (!d) return '<i>ما في اتصال بالقاعدة هلّق.</i>';
+    var r = await fetch(d.url + '/rest/v1/gmt_brain_log?select=id,q,src,page,created_at&src=in.(nf,err,llm)&reviewed=is.null&order=id.desc&limit=500', { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } });
+    if (!r.ok) throw new Error('السجلّ ما انقرأ'); var rows = await r.json(); if (!rows.length) return '✅ ما في أسئلة فاشلة معلّقة.';
+    var G = blGroup(rows), T = {}, lbl = function (t) { var x = BL_TYPES.filter(function (b) { return b[0] === t; })[0]; return x ? x[1] : t; }; G.forEach(function (g) { T[g.type] = (T[g.type] || 0) + g.n; });
+    var K = Object.keys(T).sort(function (a, b) { return T[b] - T[a]; });
+    return '📊 <b>' + rows.length + ' سؤال فاشل بـ' + G.length + ' صيغة</b> (آخر ٥٠٠ سجلّ غير مراجَع)<br>' + K.map(function (t) { return h(lbl(t)) + ' ' + T[t]; }).join(' · ') + '<br><b>الأكثر فشلاً:</b> ' + h(lbl(K[0])) + '<br>' +
+      G.slice(0, 15).map(function (g) { return '<b>' + g.n + '×</b> «' + h(String(g.q).slice(0, 90)) + '» <span style="font-size:11px;color:#64748b">' + h(lbl(g.type)) + ' · آخر مرّة ' + h(g.last.slice(0, 10)) + '</span>'; }).join('<br>') +
+      '<br><span style="font-size:11px;color:#526077">لتعليم العقل جواب: «📜 أسئلة ما عرف يجاوبها» ⇠ ✍️ علّمه — القائمة هون للقراءة بس.</span>';
   }
   async function askJSON(question, system, o) {   /* o: { mode, onFail } — mode بتتجاهله نسخة الدالّة القديمة */
     var url = endpoint(); if (!url) throw new Error('رابط عقل النظام غير مضبوط');
@@ -1960,12 +2050,13 @@ var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
       ['🔎 منتج من علي بابا', '__ALIBABA__'],
       ['📚 ما تعلّمه العقل', '__KB__'],
       ['📜 أسئلة ما عرف يجاوبها', '__BRAINLOG__'],
+      ['📊 تقرير الأسئلة الفاشلة', '__BRAINREP__'],
       /* (ش) البند ٢١٣: كليشة البوست الدائمة — بصياغة العقل */
       ['📣 بوست عرض', 'اكتب بوست عرض لإنستغرام وفيسبوك لمنتج (اكتب اسمه وسعره بدل هالجملة). ابدأ دائماً بـ«احصل من مجموعة ميديا تيك التجارية على العرض…» واختم بـ«الحساب الرسمي بوكالة كانون — ميديا تيك». قصير، ٤–٦ أسطر، بلا مبالغة ولا وعود غير صحيحة، مع ٣ هاشتاغات.'],
     ];
     var chipBox = p.querySelector('#gb-chips');
     var _admChip = false; try { _admChip = !!(global.GMTRole && GMTRole.isAdmin()); } catch (_) {}
-    chips = chips.filter(function (c) { return (c[1] !== '__AUTOTEST__' || (_admChip && global.GMTAutoTest && typeof GMTAutoTest.run === 'function')) && (c[1] !== '__SELFTEST__' || _admChip) && (c[1] !== '__BRAINLOG__' || _admChip); });
+    chips = chips.filter(function (c) { return (c[1] !== '__AUTOTEST__' || (_admChip && global.GMTAutoTest && typeof GMTAutoTest.run === 'function')) && (c[1] !== '__SELFTEST__' || _admChip) && (c[1] !== '__BRAINLOG__' || _admChip) && (c[1] !== '__BRAINREP__' || _admChip); });
     /* (BRAIN-F23) الموظّف: أزرار شغله بس */
     if (!isAdm()) chips = [['📦 كم باقي من منتج؟'], ['🚚 وين وصل أوردر؟'], ['🛍️ رشّحلي لزبون'], ['🧾 صندوقي وعمولتي', 'كم معي بالصندوق وكم عمولتي'], ['📈 مبيعات فرعي', 'مبيعات الشهر'], ['🖼️ تحليل الشاشة'], ['📘 كيف أستعمل هالصفحة؟'], ['📣 بوست عرض'], ['📚 ما تعلّمه العقل']]
       .map(function (w) { return w[1] ? w : chips.filter(function (c) { return c[0] === w[0]; })[0]; }).filter(Boolean);
@@ -1988,6 +2079,7 @@ var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
       if (q === '__ALIBABA__') { productImportDialog(null); return; }
       if (q === '__KB__') { kbPanel(); return; }
       if (q === '__BRAINLOG__') { brainLogPanel(); return; }
+      if (q === '__BRAINREP__') { add('me', '📊 تقرير الأسئلة الفاشلة'); var rp = add('bot', '<span style="opacity:.5">عم أجمّع السجلّ…</span>'); try { rp.querySelector('div').innerHTML = await blReport(); } catch (e) { rp.querySelector('div').innerHTML = 'تعذّر: ' + h(e.message); } log.scrollTop = log.scrollHeight; return; }
       if (q === '__SELFTEST__') {
         add('me', '🎯 علامة العقل');
         var st0 = add('bot', '<span style="opacity:.5">عم جرّب بنك الأسئلة…</span>');
