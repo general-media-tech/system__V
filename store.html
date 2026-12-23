@@ -1181,7 +1181,7 @@ async function insertOrderToSupabase(orderData) {
 const _OB_LS = 'gmt_store_outbox';
 function _orderOutbox() { try { const a = JSON.parse(localStorage.getItem(_OB_LS) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } }
 function _orderOutboxSave(a) { try { localStorage.setItem(_OB_LS, JSON.stringify(a.slice(-20))); } catch (_) {} }
-function _orderOutboxPush(orderData, msg) { const a = _orderOutbox().filter(x => x && x.o && x.o.id !== orderData.id); a.push({ o: orderData, m: msg || '', at: Date.now(), tg: false }); _orderOutboxSave(a); }
+function _orderOutboxPush(orderData, msg, tg) { const a = _orderOutbox().filter(x => x && x.o && x.o.id !== orderData.id); a.push({ o: orderData, m: msg || '', at: Date.now(), tg: !!tg }); _orderOutboxSave(a); }
 let _obBusy = false;
 async function _orderOutboxFlush() {
     if (_obBusy || !navigator.onLine) return; const a = _orderOutbox(); if (!a.length) return; _obBusy = true;
@@ -1190,7 +1190,7 @@ async function _orderOutboxFlush() {
         for (const x of a) {
             if (!x || !x.o) continue;
             if (Date.now() - (x.at || 0) > 30 * 864e5) continue;   // أقدم من شهر ⇒ انتهى
-            const r = await insertOrderToSupabase(x.o).catch(() => 'fail');
+            const r = await _within(insertOrderToSupabase(x.o), 30000, 'fail');
             if (r === 'ok' || r === 'dup') { if (!x.tg && x.m) { await sendTG(x.m + '\n\n⏳ (وصل متأخّر — كانت القاعدة واقفة · الزبون أكّد بالواتساب)').catch(() => false); } }
             else keep.push(x);
         }
@@ -2055,9 +2055,23 @@ function sypCartSub() { return (store.cart || []).reduce((t, i) => t + ((window.
 function smSub(usd) { return storeCur() === 'syp' ? LTR(sypCartSub().toLocaleString('en-US') + ' S.P') : sm(usd); }
 function smTot(usd, disc, fee) { if (storeCur() !== 'syp') return sm(usd); const r = storeRate(); return LTR(Math.max(0, sypCartSub() - Math.round((Number(disc) || 0) * r) + Math.round((Number(fee) || 0) * r)).toLocaleString('en-US') + ' S.P'); }
 
+/* (CRIT-D07 · seq 2406) نت ضعيف: ولا خطوة بتعلّق الزبون — كلّ انتظار إله مهلة */
+window.__ORDER_MS = 20000;
+const _within = (p, ms, d) => Promise.race([Promise.resolve(p).catch(() => d), new Promise(r => setTimeout(() => r(d), ms))]);
+/* رقم الطلب ثابت لنفس السلّة ونفس الرقم (ساعتين) لحتى ينجح ⇒ إعادة المحاولة بعد تعليق أو تحديث الصفحة ما بتعمل طلب تاني (الرقم فريد بالقاعدة) */
+const _OP_LS = 'gmt_store_pending';
+function _orderPending(phone) {
+    const sig = String(phone) + '|' + JSON.stringify((store.cart || []).map(i => [i.id, i.offer_id, i.qty, i.price, (i.selectedVariants || []).map(v => v && (v.barcode || v.value || v.name))]));
+    try { const x = JSON.parse(localStorage.getItem(_OP_LS) || 'null'); if (x && x.sig === sig && Date.now() - x.at < 2 * 36e5) return x; } catch (_) {}
+    const n = { sig, id: 'ORD-' + Date.now(), at: Date.now(), cp: '' }; _orderPendingSave(n); return n;
+}
+function _orderPendingSave(x) { try { x ? localStorage.setItem(_OP_LS, JSON.stringify(x)) : localStorage.removeItem(_OP_LS); } catch (_) {} }
+/* الزبون حدّث الصفحة أو سكّرها والطلب عم ينبعت: الإرسال بينقطع ⇒ نسخة بصندوق الصادر، والسلّة بتضلّ — إذا أكّد مرّة تانية بيروح نفس الرقم */
+let _pageLeaving = false; ['pagehide', 'beforeunload'].forEach(e => window.addEventListener(e, () => { _pageLeaving = true; setTimeout(() => { _pageLeaving = false; }, 3000); })); window.addEventListener('pageshow', () => { _pageLeaving = false; });
 let _orderSubmitting = false;   // 🔒 (2026-08-26) قفل إعادة الدخول — يمنع الطلب المزدوج من الضغط المكرّر
 async function submitOrder(name, phone, address, notes, payment) {
     if (!store.cart.length) return showToast('السلة فارغة','error');
+    if (!navigator.onLine) return showToast('لا يوجد اتصال بالإنترنت — يُرجى التحقّق من الاتصال وإعادة المحاولة','error');   /* قبل ختم الكوبون */
     if (_orderSubmitting) return;                       // ضغطة مكرّرة أثناء المعالجة ⇒ تُتجاهَل
     _orderSubmitting = true;
     const _btn = document.getElementById('checkout-btn');
@@ -2067,7 +2081,7 @@ async function submitOrder(name, phone, address, notes, payment) {
     try {
     /* (TASK-0321) باقة في السلّة من زيارةٍ سابقة: تُطابَق مع الحالية — انتهت ⇒ تُزال · تغيّر سعرها ⇒ يُحدَّث ويراجعه الزبون قبل الإرسال */
     if (store.cart.some(i => Array.isArray(i.package_items))) {
-        await loadPackages(true);
+        await _within(loadPackages(true), 8000);
         let changed = '';
         store.cart = store.cart.filter(i => {
             if (!Array.isArray(i.package_items)) return true;
@@ -2079,14 +2093,15 @@ async function submitOrder(name, phone, address, notes, payment) {
         if (changed) { updateCartBadge(); renderCartItems(); showToast(changed + ' — راجع السلّة ثمّ أكّد الطلب', 'error'); return; }
     }
     const subtotal = store.cart.reduce((s,i)=>s+(parseFloat(i.price)||0)*(i.qty||1),0);
-    const orderId = 'ORD-' + Date.now();
+    const _pend = _orderPending(phone), orderId = _pend.id;
     /* (seq B1298 · TASK-B0613 · STO-F01) الكوبون بينختم بالقاعدة **لحظة الإرسال** (كان ما بينختم أبداً من المتجر ⇒ نفس الكوبون لطلبات كتير)
        · ما في كوبون ⇐ هديّة الترحيب (أوّل طلب لهالرقم) بتنطبق تلقائياً إذا مفعّلة */
-    try { await storeLoadTiers(); } catch (_) {}
+    await _within(storeLoadTiers(), 5000);
     const _od0 = storeOrderDiscount(subtotal);   /* (B1325) الدرجة أكبر ⇐ الكوبون ما بينختم وبيضلّ للزبون */
     if (_storeCoupon && _od0.by === 'tier') { _storeCoupon = null; }
-    if (_storeCoupon && !_storeCoupon._welcome) {
-        const rr = await _storeMainRpc('gmt_coupon_redeem', { p_code: _storeCoupon.code, p_ref: orderId, p_phone: phone, p_discount: storeCouponDiscount(subtotal) });
+    if (_storeCoupon && !_storeCoupon._welcome && _pend.cp !== _storeCoupon.code) {   /* انختم لنفس هالطلب بمحاولة قبل ⇐ ما بينطلب مرّتين */
+        const rr = await _within(_storeMainRpc('gmt_coupon_redeem', { p_code: _storeCoupon.code, p_ref: orderId, p_phone: phone, p_discount: storeCouponDiscount(subtotal) }), 10000, null);
+        if (rr && rr.ok) { _pend.cp = _storeCoupon.code; _orderPendingSave(_pend); }
         if (rr && rr.ok === false) {
             const _why = { phone_used: 'سبق استخدام هذا الكود بهذا الرقم', full: 'استُنفدت مرّات استخدام هذا الكود', stopped: 'هذا الكود موقوف', expired: 'انتهت صلاحية الكوبون', phone: 'رقم الهاتف ناقص', not_yours: 'هذا الكوبون مخصّص لصاحب الحساب — اكتب رقم الهاتف المسجّل في حسابك' }[rr.why] || 'سبق استخدام هذا الكوبون';
             try { const sc = JSON.parse(localStorage.getItem('gmt_store_wcoupon') || 'null'); if (sc && sc.code === _storeCoupon.code) localStorage.removeItem('gmt_store_wcoupon'); } catch(_){}
@@ -2125,41 +2140,44 @@ async function submitOrder(name, phone, address, notes, payment) {
     };
     if(payment==='cod') {
         /* (17 ت1) النسختان معاً لا بالتتابع — كانت النسخة الاحتياطيّة تؤخّر الحفظ الأساسي إن أبطأ الوسيط */
-        const [localOk, supaRes] = await Promise.all([insertOrder(orderData),            // نسخة jsonbin عبر الوسيط (احتياط)
-                                                      insertOrderToSupabase(orderData)]); // النظام الأساسي (كاشير): ok | dup | fail
-        await sendTG(msg);
+        /* (CRIT-D07) التلاتة سوا وكلّ وحدة بمهلتها — رسالة تيليغرام معلّقة ما بتأخّر تأكيد الزبون */
+        const [localOk, supaRes, tgOk] = await Promise.all([_within(insertOrder(orderData), 8000, false),            // نسخة jsonbin عبر الوسيط (احتياط)
+                                                      _within(insertOrderToSupabase(orderData), window.__ORDER_MS, 'fail'), // النظام الأساسي (كاشير): ok | dup | fail
+                                                      _within(sendTG(msg), 3000, false)]);
+        if (_pageLeaving && supaRes === 'fail') { _orderOutboxPush(orderData, msg, tgOk); return; }
         const reached = supaRes==='ok' || supaRes==='dup' || localOk;   // وصل مخزناً واحداً على الأقل
         if (!reached) {
             /* (seq B1624 · B1616 «الاوردرات لازم تضلّ شغّالة») القاعدة الرئيسية واقفة ⇒ كان الطلب «تعذّر» والزبون بيضيع.
                الآن: نسخة كاملة بصندوق صادر على الجهاز (بتنبعت لحالها أوّل ما ترجع القاعدة) + الزبون بيكمّل الطلب نفسه بالواتساب */
             if (!navigator.onLine) { showToast('لا يوجد اتصال بالإنترنت — يُرجى التحقّق من الاتصال وإعادة المحاولة','error'); return; }
-            _orderOutboxPush(orderData, msg);
+            _orderOutboxPush(orderData, msg, tgOk);
             const cartSnapshot=[...store.cart];
             const waText=_waText('أودّ تأكيد طلبي (الدفع عند الاستلام)');
             gmtStoreTrack('order');
-            store.cart=[]; _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
+            store.cart=[]; _orderPendingSave(null); _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
             showToast('تمّ حفظ طلبك ✓ — أكّده برسالة واتساب','success');
             setTimeout(()=>GMTOpenExt(`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`),900);
             setTimeout(()=>showInvoice({orderId,name,phone,address,notes,payment,items:cartSnapshot,subtotal,total}),1400);
             return;
         }
+        if (supaRes === 'fail') _orderOutboxPush(orderData, msg, tgOk);   /* وصل الاحتياط بس ⇐ لازم يدخل النظام كمان لمّا ترجع القاعدة */
         const cartSnapshot=[...store.cart];
         gmtStoreTrack('order'); if (_storeCoupon && _storeCoupon.kind === 'campaign') gmtStoreTrack('coupon');   /* (B1324) قياس الحملة */
         try { window.GMTStoreRef && GMTStoreRef.claim(phone, orderId); } catch(_){}   /* (seq B1326) جاي من رابط ترشيح ⇐ ترشيح «بالانتظار» */
-        store.cart=[]; _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
+        store.cart=[]; _orderPendingSave(null); _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
         showToast((supaRes==='ok'||supaRes==='dup') ? 'تم إرسال طلبك بنجاح! ✓' : 'تم استلام طلبك ✓','success');
         // Show invoice for COD
         setTimeout(()=>showInvoice({orderId,name,phone,address,notes,payment,items:cartSnapshot,subtotal,total}),600);
     } else {
         // واتساب/شام كاش: رسالة واتساب هي القناة الفعلية للتاجر، فلا يضيع الطلب حتى لو تعذّر حفظه بالقاعدة.
-        await sendTG(msg);
-        const supaRes = await insertOrderToSupabase(orderData);
+        const [tgOk, supaRes] = await Promise.all([_within(sendTG(msg), 3000, false), _within(insertOrderToSupabase(orderData), window.__ORDER_MS, 'fail')]);
+        if (_pageLeaving && supaRes === 'fail') { _orderOutboxPush(orderData, msg, tgOk); return; }
         if (supaRes==='fail') console.warn('[GMT] لم يُحفظ الطلب في القاعدة؛ يعتمد على رسالة واتساب:', orderId);
         const waText=_waText(payment==='shamcash'?'أود إكمال الدفع عبر شام كاش':'اكمال الطلب عبر واتساب');
-        if (supaRes==='fail') _orderOutboxPush(orderData, msg);   /* (B1624) يتسجّل بالنظام لحاله لمّا ترجع القاعدة */
+        if (supaRes==='fail') _orderOutboxPush(orderData, msg, tgOk);   /* (B1624) يتسجّل بالنظام لحاله لمّا ترجع القاعدة */
         gmtStoreTrack('order'); if (_storeCoupon && _storeCoupon.kind === 'campaign') gmtStoreTrack('coupon');   /* (B1324) قياس الحملة */
         try { window.GMTStoreRef && GMTStoreRef.claim(phone, orderId); } catch(_){}   /* (seq B1326) جاي من رابط ترشيح ⇐ ترشيح «بالانتظار» */
-        store.cart=[]; _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
+        store.cart=[]; _orderPendingSave(null); _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
         showToast('جاري تحويلك إلى واتساب...','success');
         setTimeout(()=>GMTOpenExt(`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`),1000);   /* (TASK-A0555) بعد الحفظ بلا لمسة ⇒ تُمنع النافذة غالباً ⇒ الصفحة نفسها */
     }
@@ -4812,7 +4830,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261215b785"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b863"></script>
+<script src="gmt-pwa.js?v=20261215b872"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){

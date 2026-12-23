@@ -43,6 +43,7 @@ const type = async (pg, v) => { await pg.fill('#gmt-serial-entry [data-se-in]', 
         await type(pg, 'SSN12345678'); await pg.click('#gmt-serial-entry [data-se-ok]'); await sleep(1800);
         const g = (await dump()).gmt_serials.filter(x => ['063031001611', 'SSN12345678'].includes(x.code));
         ok(g.length === 2 && g.every(x => x.status === 'in_stock' && x.branch_key === 'haleb' && String(x.product_id) === String(A.id) && x.purchase_cost == null && x.history[0].ev === 'registered'), 'انحفظوا بفرعهم بلا كلفة مخترعة');
+        ok(/من أيّ فاتورة شراء هالـ2 قطع/.test(await T(pg, '.gmtask-bx')), 'بعد التسجيل ⇒ سؤال واحد «من أيّ فاتورة»'); await pg.evaluate(() => [...document.querySelectorAll('.gmtask-b')].find(b => /بعدين/.test(b.textContent)).click()); await sleep(500);
         ok(/3 من 6/.test(await T(pg, '[data-gss-sum]')) && !(await pg.$('[data-gss-add="' + A.id + '|haleb"]')), 'القائمة تحدّثت: ٣ من ٦ وحلب اكتملت');
         // تفعيل طلب الرقم للدرون
         await pg.click('[data-gss-enable="' + B.id + '"]'); await sleep(300); await pg.evaluate(() => [...document.querySelectorAll('.gmtask-b')].find(b => /S\/N/.test(b.textContent)).click()); await sleep(800);
