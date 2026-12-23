@@ -1686,9 +1686,11 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
 
     // ③ سلامة المخزون: كميات سالبة؟
     try {
-      var neg = await q('products?select=name,quantity&quantity=lt.0&limit=20');
+      /* (٢٣ ك١) كان يطلب products.quantity وهي مو موجودة ⇒ خطأ مبلوع والفحص ما اشتغل ولا مرّة. الكمّيات بأعمدة الفروع */
+      var _bk = ((await q('inv_columns?include_in_total=is.true&select=key_name')) || []).map(function (c) { return c.key_name; }).filter(function (k) { return /^[a-z_0-9]+$/.test(k || ''); });
+      var neg = _bk.length ? await q('products?select=name&or=(' + _bk.map(function (k) { return k + '.lt.0'; }).join(',') + ')&limit=20') : null;
       if (neg && neg.length) fail('سلامة المخزون', neg.length + ' منتج بكمية سالبة!', 'خطأ منطقي — الكمية لا يجب أن تقل عن صفر. المنتجات: ' + neg.slice(0, 3).map(function (n) { return n.name; }).join('، '), 'راجع خصم المخزون (POS-ATOMIC).');
-      else ok('سلامة المخزون', 'لا كميات سالبة ✓', 'الجرد');
+      else if (neg) ok('سلامة المخزون', 'لا كميات سالبة ✓', 'الجرد');
     } catch (e) { /* اختياري */ }
 
     // ④ تكرار: باركود مكرّر؟
@@ -4764,7 +4766,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
   }
   /* فترة واحدة من نتيجة statementCore: افتتاح · فئات · إقفال (للصندوق وللعمولات).
      (B1900) الفترة: أسبوع التحاسب «W:YYYY-MM-DD» (من الخميس للأربعاء) أو شهر «YYYY-MM» — الافتتاح = الرصيد الجاري قبل بداية الفترة */
-  const today10 = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today10 = () => (window.GMTClock ? GMTClock.today() : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10));   /* 🐞 (POS-F46) كان على ساعة الجهاز ⇒ «هالأسبوع» بيبيّن الأسبوع الماضي أوّل ساعات الخميس */
   const weekOf = (day) => { const d = new Date(String(day).slice(0, 10) + 'T00:00:00Z'); if (isNaN(d)) return ''; d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() - 4 + 7) % 7)); return 'W:' + d.toISOString().slice(0, 10); };
   /* يوم دمشق (مو قصّ UTC): بيع الساعة ١ بالليل بيطلع بيومه */
   const damDay = (x) => { const t = new Date(x); return isNaN(t) ? String(x || '').slice(0, 10) : new Date(t.getTime() + DAM_MS).toISOString().slice(0, 10); };
