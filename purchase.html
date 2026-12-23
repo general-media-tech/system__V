@@ -220,7 +220,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-ledger.js?v=20261215b342"></script>
   <script src="gmt-modal.js?v=20261222b351"></script> <!-- (SH-D04f/g/h) -->
-  <script src="gmt-poitem.js?v=20261215b371"></script><!-- (TASK-B0555 · A988) بند الفاتورة ⇐ ملفّ المنتج -->
+  <script src="gmt-buytrend.js?v=20261215b402"></script><!-- (PUR-F51) تغيّر أسعار الشراء -->
+  <script src="gmt-poitem.js?v=20261215b402"></script><!-- (TASK-B0555 · A988) بند الفاتورة ⇐ ملفّ المنتج -->
   <script src="gmt-scan.js?v=20261215b386" defer></script>
   <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
   <script src="gmt-scanrecv.js?v=20261215b386"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
@@ -948,7 +949,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   </div>
   <div class="space-y-3">
     <div><label class="block text-[10px] font-bold text-gray-500 mb-1">اسم المنتج *</label>
-      <input type="text" id="np-name" class="w-full p-2.5 bg-gray-50 rounded-xl outline-none text-sm font-bold border border-gray-200"></div>
+      <input type="text" id="np-name" autocomplete="off" class="w-full p-2.5 bg-gray-50 rounded-xl outline-none text-sm font-bold border border-gray-200">
+      <div id="np-sugg" class="hidden mt-1 border border-gray-200 rounded-xl overflow-y-auto" style="max-height:230px"></div></div>
     <div><label class="block text-[10px] font-bold text-gray-500 mb-1" for="np-alt">اسمه بالعربي / أسماء أخرى (إلزامي إذا الاسم فوق بلا عربي)</label>
       <input type="text" id="np-alt" placeholder="مثلاً: هولدر موبايل، حامل جوال" class="w-full p-2.5 bg-gray-50 rounded-xl outline-none text-sm font-bold border border-gray-200"></div>
     <div class="grid grid-cols-2 gap-3">
@@ -2083,6 +2085,8 @@ function purProdSearch(q,list){
   if(window.GMTSuggest&&GMTSuggest.search) return GMTSuggest.search(q,list||[],8);
   const ql=String(q||'').toLowerCase(); return (list||[]).filter(p=>((p.name||'')+' '+(p.short||'')+' '+(p.barcode||'')).toLowerCase().includes(ql)).slice(0,8);
 }
+/* (PUR-F51) سطر «آخر شراء ▲▼ · أوطى · أعلى · وسطي» جنب كلّ منتج بالبحث */
+function purBuyLine(p){ if(!window.GMTBuyTrend||!p) return ''; const t=GMTBuyTrend.calc(GMTBuyTrend.fromPurchases(p.id,ships||[])); return t?`<div class="text-[10px] font-bold text-gray-500">${GMTBuyTrend.line(t)}</div>`:''; }
 function purCondTag(p){ return window.GMTSuggest&&GMTSuggest.condTag?GMTSuggest.condTag(p):''; }
 function doInsAC(q){
   const list=document.getElementById('ins-ac-list');
@@ -2092,7 +2096,7 @@ function doInsAC(q){
   let html=matched.map(p=>{
     const hn=eh(p.name||'').replace(new RegExp(er(q),'gi'),m=>`<b style="color:var(--gmt-red)">${m}</b>`);
     const img=p.image_url?`<img class="ac-thumb" src="${eh(p.image_url)}" data-orig-src="${eh(p.image_url)}" onerror="this.outerHTML='<div class=ac-thumb-ph>📦</div>'">`:`<div class="ac-thumb-ph">📦</div>`;
-    return `<div class="ac-item" onclick="insAddToCart('${p.id}')">${img}<div><div class="text-xs font-bold text-gray-800">${hn}${purCondTag(p)}</div><div class="text-[10px] text-gray-400">${p.barcode||''}</div></div></div>`;
+    return `<div class="ac-item" onclick="insAddToCart('${p.id}')">${img}<div><div class="text-xs font-bold text-gray-800">${hn}${purCondTag(p)}</div><div class="text-[10px] text-gray-400">${p.barcode||''}</div>${purBuyLine(p)}</div></div>`;
   }).join('');
   html+=`<div class="ac-new" onclick="openNpModalForInstant('${eh(q)}')"><i data-lucide="plus" style="width:13px;height:13px;flex-shrink:0"></i> تعريف منتج جديد: "<b>${eh(q)}</b>"</div>`;
   list.innerHTML=html;list.style.display='block';lucide.createIcons();
@@ -2787,7 +2791,7 @@ function doAC(q){
   let html=matched.map(p=>{
     const hn=eh(p.name||'').replace(new RegExp(er(q),'gi'),m=>`<b style="color:var(--gmt-red)">${m}</b>`);
     const img=p.image_url?`<img class="ac-thumb" src="${eh(p.image_url)}" data-orig-src="${eh(p.image_url)}" onerror="this.outerHTML='<div class=ac-thumb-ph>📦</div>'">`:`<div class="ac-thumb-ph">📦</div>`;
-    return `<div class="ac-item" onclick="addToCart('${p.id}')">${img}<div><div class="text-xs font-bold text-gray-800">${hn}${purCondTag(p)}</div><div class="text-[10px] text-gray-400">${p.barcode||''}</div></div></div>`;
+    return `<div class="ac-item" onclick="addToCart('${p.id}')">${img}<div><div class="text-xs font-bold text-gray-800">${hn}${purCondTag(p)}</div><div class="text-[10px] text-gray-400">${p.barcode||''}</div>${purBuyLine(p)}</div></div>`;
   }).join('');
   html+=`<div class="ac-new" onclick="openNpModal('${eh(q)}')"><i data-lucide="plus" style="width:13px;height:13px;flex-shrink:0"></i> تعريف منتج جديد: "<b>${eh(q)}</b>"</div>`;
   list.innerHTML=html;list.style.display='block';lucide.createIcons();
@@ -2817,8 +2821,12 @@ function _lastBuy(pid, cur, exceptId){
   if(pid==null) return null; cur=cur||'USD';
   const rows=(ships||[]).slice().sort((a,b)=>String(b.inv_date||b.created_at||'').localeCompare(String(a.inv_date||a.created_at||'')));
   for(const s of rows){ if((s.currency||'USD')!==cur || (exceptId!=null && String(s.id)===String(exceptId)) || /cancel/i.test(s.status||'')) continue;
+    /* (PUR-F51) نفس المنتج بأكتر من سطر بأسعار متفاوتة بنفس الفاتورة ⇐ الوسطي (مرجَّح بالكمّية) مو أوّل سطر */
+    let _q=0,_s=0;
     for(const i of (s.items_snapshot||[])){ if(!i||String(i.id)!==String(pid)) continue;
       const u=Number(i.orig_unit_price)>0?Number(i.orig_unit_price):Number(i.unit_price);
+      if(u>0){ const n=Number(i.qty)>0?Number(i.qty):1; _q+=n; _s+=n*u; } }
+    { const u=_q?Math.round(_s/_q*10000)/10000:0;
       if(u>0) return { unit:u, inv:s.inv_number||'', sup:s.supplier||'', date:String(s.inv_date||s.created_at||'').slice(0,10) }; } }
   const p=(prods||[]).find(x=>String(x.id)===String(pid));
   if(cur==='USD' && p && Number(p.cost_price)>0) return { unit:Number(p.cost_price), inv:'', sup:'', date:'', fromStock:true };
@@ -2927,14 +2935,29 @@ function _npReviewNote(d){
   },1200);
 }
 /* (CAT-D02) زرّ «حفظ وإضافة للفاتورة»: قبل تعريف منتج جديد — شكله موجود؟ «هاد هو» ⇐ بينضاف الموجود لنفس المكان */
+function npUseExisting(p){
+  const inv=_npFromInvView, ins=_npForInstant, xr=window.__xrNewProdCb; closeNpModal();
+  if(inv) invAddExisting(p.id); else if(ins) insAddToCart(p.id); else if(typeof xr==='function') xr(p); else addToCart(p.id);
+  toast('أُضيف الموجود «'+p.name+'» — ما انعمل منتج جديد','ok');
+}
+/* (PUR-F53 · المالك seq 2337 «لما بدي اضيف منتج يدويا … يعرض لي ايضا منتجات ممكن ان احطها اختارها») وقت كتابة الاسم ⇐ الموجود عنّا بصورته وباركوده وآخر سعر شراء */
+let _npSt=0;
+function npSuggest(q){
+  const box=document.getElementById('np-sugg'); if(!box) return;
+  const L=String(q||'').trim().length<2?[]:purProdSearch(q.trim(),(prods||[]).filter(p=>p&&!p._pending)).slice(0,6);
+  if(!L.length){ box.classList.add('hidden'); box.innerHTML=''; return; }
+  box.innerHTML='<div class="text-[11px] font-black text-gray-500 px-2 py-1 bg-gray-50">موجود عنّا؟ اختاره بدل ما ينعمل منتج مكرّر</div>'+L.map(p=>`<div class="ac-item" role="button" tabindex="0" data-np-use="${eh(String(p.id))}">${p.image_url?`<img class="ac-thumb" src="${eh(p.image_url)}" data-orig-src="${eh(p.image_url)}" onerror="this.outerHTML='<div class=ac-thumb-ph>📦</div>'">`:'<div class="ac-thumb-ph">📦</div>'}<div><div class="text-xs font-bold text-gray-800">${eh(p.name||'')}${purCondTag(p)}</div><div class="text-[10px] text-gray-400">${eh(p.barcode||'')}</div>${purBuyLine(p)}</div></div>`).join('');
+  box.classList.remove('hidden'); if(typeof gmtResolveImgs==='function') gmtResolveImgs('#np-sugg');
+}
+document.getElementById('np-name').addEventListener('input',function(){ clearTimeout(_npSt); _npSt=setTimeout(()=>npSuggest(this.value),150); });
+document.getElementById('np-sugg').addEventListener('click',e=>{ const b=e.target.closest('[data-np-use]'); if(!b) return; const p=prods.find(x=>String(x.id)===b.dataset.npUse); if(p) npUseExisting(p); });
+document.getElementById('np-sugg').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.matches('[data-np-use]')){ e.preventDefault(); e.target.click(); } });
 async function npSaveChecked(){
   const name=document.getElementById('np-name').value.trim();
   if(name&&window.GMTSimilar){
     const r=await GMTSimilar.askNew(name,prods,{barcode:document.getElementById('np-bar').value.trim()});
     if(r.use){
-      const inv=_npFromInvView, ins=_npForInstant, xr=window.__xrNewProdCb, p=r.use; closeNpModal();
-      if(inv) invAddExisting(p.id); else if(ins) insAddToCart(p.id); else if(typeof xr==='function') xr(p); else addToCart(p.id);
-      toast('أُضيف الموجود «'+p.name+'» — ما انعمل منتج جديد','ok'); return;
+      npUseExisting(r.use); return;
     }
     if(!r.go) return;
   }
@@ -2958,7 +2981,7 @@ function _openNpModal(text){
   lucide.createIcons();
   setTimeout(()=>document.getElementById('np-name').focus(),100);
 }
-function closeNpModal(){window.__xrNewProdCb=null;document.getElementById('npModal').classList.add('hidden');document.getElementById('npModal').style.zIndex='';_npFromInvView=false;_npForInstant=false;}async function uploadProdImg(inp){
+function closeNpModal(){clearTimeout(_npSt);npSuggest('');window.__xrNewProdCb=null;document.getElementById('npModal').classList.add('hidden');document.getElementById('npModal').style.zIndex='';_npFromInvView=false;_npForInstant=false;}async function uploadProdImg(inp){
   const file=inp.files[0];if(!file)return;
   if(file.size>5*1024*1024){toast('الصورة أكبر من 5MB','err');return;}
   const prev=document.getElementById('np-prev'),ph=document.getElementById('np-ph');
@@ -5141,13 +5164,15 @@ async function _pushShipPrices(cart){
 function computeLandedCosts(cartArr){
   const exp=_expensesTotal();
   const base=cartArr.reduce((s,c)=>s+((Number(c.qty)||0)*(Number(c.unitPrice)||0)),0);
-  const out={};
+  const out={}, _w={};   /* (PUR-F52 · المالك seq 2337 «اذا في كميه … بتاخذ سعر متوسط») نفس المنتج بأكتر من سطر ⇐ الوسطي المرجَّح، مو آخر سطر (متل حفظ الفاتورة المفتوحة والاستلام) */
   cartArr.forEach(c=>{
     const q=Number(c.qty)||0, u=Number(c.unitPrice)||0;
-    if(q<=0){ out[c.product.id]=u; return; }
+    if(q<=0){ if(!_w[c.product.id]) out[c.product.id]=u; return; }
     const lineVal=q*u;
     const share = (exp>0 && base>0) ? (exp*(lineVal/base)) : 0;   // حصة السطر من المصاريف
-    out[c.product.id] = +(u + (share/q)).toFixed(4);              // تكلفة الوحدة الواصلة
+    if(!(u>0)) { if(out[c.product.id]===undefined) out[c.product.id]=0; return; }   /* هدية بسعر 0 ما بتنزّل الوسطي */
+    const w=_w[c.product.id]||(_w[c.product.id]={q:0,v:0}); w.q+=q; w.v+=lineVal+share;
+    out[c.product.id] = +(w.v/w.q).toFixed(4);              // تكلفة الوحدة الواصلة
   });
   return out;
 }
@@ -6766,7 +6791,7 @@ function invAddExisting(id){
   if(dup){ dup.qty=(Number(dup.qty)||0)+1; toast('➕ زيدت كمية "'+p.name+'"','ok'); }
   else{
     d_items_ref.push({ product:p, name:p.name, image_url:p.image_url||'', barcode:p.barcode||'',
-      id:p.id, qty:1, unitPrice:Number(p.cost_price)||0, minPrice:Number(p.net_cost)||0,
+      id:p.id, qty:1, unitPrice:(_lastBuy(p.id,'USD',(_invOpenRow()||{}).id)||{}).unit||0 /* (PUR-F53) سعر المورّد بآخر شراء، مو الكلفة الواصلة (فيها الشحن أصلاً) */, minPrice:Number(p.net_cost)||0,
       wholePrice:Number(p.wholesale_price)||0, salePrice:Number(p.price)||0, notes:'', isNew:false });
     toast('✅ أُضيف "'+p.name+'" — اضغط «حفظ سحابياً» للتثبيت','ok');
   }
@@ -6783,7 +6808,7 @@ function invDoAC(q){
   let html=matched.map(p=>{
     const hn=eh(p.name||'').replace(new RegExp(er(q),'gi'),m=>`<b style="color:var(--gmt-red)">${m}</b>`);
     const img=p.image_url?`<img class="ac-thumb" src="${eh(p.image_url)}" data-orig-src="${eh(p.image_url)}" onerror="this.outerHTML='<div class=ac-thumb-ph>📦</div>'">`:`<div class="ac-thumb-ph">📦</div>`;
-    return `<div class="ac-item" onclick="invAddExisting('${p.id}')">${img}<div><div class="text-xs font-bold text-gray-800">${hn}${purCondTag(p)}</div><div class="text-[10px] text-gray-400">${p.barcode||''}</div></div></div>`;
+    return `<div class="ac-item" onclick="invAddExisting('${p.id}')">${img}<div><div class="text-xs font-bold text-gray-800">${hn}${purCondTag(p)}</div><div class="text-[10px] text-gray-400">${p.barcode||''}</div>${purBuyLine(p)}</div></div>`;
   }).join('');
   html+=`<div class="ac-new" onclick="addProductFromInv('${eh(q)}')"><i data-lucide="plus" style="width:13px;height:13px;flex-shrink:0"></i> تعريف منتج جديد: "<b>${eh(q)}</b>"</div>`;
   list.innerHTML=html; list.style.display='block';
@@ -7946,13 +7971,13 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b400"></script>
+<script src="gmt-pwa.js?v=20261215b402"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b400"></script>
+<script src="gmt-whatsnew.js?v=20261215b402"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

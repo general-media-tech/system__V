@@ -75,6 +75,12 @@
       var t = document.createElement('div'); t.innerHTML = g.cardHTML(o);
       var all = [].slice.call(t.querySelectorAll('button[onclick]'));
       var out = KEEP.map(function (re) { return all.filter(function (b) { return re.test((b.getAttribute('onclick') || '').trim()); })[0]; }).filter(Boolean);
+      /* (ORD-F50 خفّف أزرار البطاقة: الزايد — ومنه 🏢 فرع الشركة — بينزل لـ⋮ ⇒ كان يختفي من هون. زرّ مطلوب بمراجعة المفتي (seq 150/170) ⇒ منبنيه إذا البطاقة ما عرضته) */
+      if (typeof g.contactShipOffice === 'function' && (o.status === 'shipped' || o.status === 'delivered') && !out.some(function (b) { return /^contactShipOffice\(/.test(b.getAttribute('onclick') || ''); })) {
+        var so = document.createElement('button'); so.type = 'button'; so.setAttribute('onclick', 'contactShipOffice(' + JSON.stringify(o.id) + ')'); so.title = 'فرع شركة الشحن'; so.textContent = '🏢';
+        so.setAttribute('data-hint', 'مراسلة فرع شركة الشحن بخصوص هذه الشحنة — رسالة جاهزة على واتساب بزنس'); so.className = 'w-10 h-10 bg-white border border-gray-200 rounded-xl flex items-center justify-center text-gray-600 hover:text-red-600';
+        var at = -1; out.forEach(function (b, i) { if (/requestConfirm/.test(b.getAttribute('onclick'))) at = i; }); if (at >= 0) out.splice(at, 0, so); else out.push(so);
+      }
       /* المرتجعة: لا «تأكيد الاستلام» ولا «تبليغ الوصول» — لا استلام ولا وصول؛ يبقى «مراسلة فرع الشركة» لمتابعة المرتجع */
       if (opt && opt.ret) out = out.filter(function (b) { return /^contactShipOffice\(/.test(b.getAttribute('onclick') || ''); });
       /* (TASK-0240 · seq 164 · 183) المرتجعة عند المفتي ⇒ «↩️ سجّله مرتجعاً» (السبب · التكاليف · من دفعها · مرتجع الفاتورة) */

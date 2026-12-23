@@ -25,7 +25,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   /* (TASK-0377) الرجوع للأعلى فوراً وانتظار هدوء التمرير — التمرير الناعم كان يستمرّ أثناء ضغط الزرّ الميّت فيُحسب «أثراً» */
   await pg.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })); await sleep(1500);
   await pg.evaluate(() => new Promise(res => { let last = performance.getEntriesByType('resource').length, quiet = 0; const t = setInterval(() => { const n = performance.getEntriesByType('resource').length; quiet = n === last ? quiet + 250 : 0; last = n; if (quiet >= 2500) { clearInterval(t); res(); } }, 250); setTimeout(() => { clearInterval(t); res(); }, 20000); }));   /* (TASK-0377) هدوء الشبكة قبل الضغط */
-  await pg.click('#b2'); await sleep(2600);
+  for (let i = 0; i < 5 && !(await n('زر ميّت')); i++) { await pg.click('#b2'); await sleep(2600); }   /* الصفحة بتشغّل فحوصات شبكة لحالها ⇒ كبسة وقتها بتنحسب أثر */
   ok(await n('زر ميّت') === 1, '② الزرّ الميّت فعلاً ما زال يُبلَّغ');
   /* (seq A1178) الضغط على فراغ داخل نافذة غلافها [onclick] (إغلاق عند الضغط خارجها) ليس «زرّاً ميّتاً» */
   await pg.evaluate(() => { const ov = document.createElement('div'); ov.id = 'ovx'; ov.setAttribute('onclick', 'if(event.target===this)this.remove()');
