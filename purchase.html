@@ -399,13 +399,11 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
       <button id="tab-btn-log" onclick="switchTab('log')" class="tab-btn flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap">
         <i data-lucide="book-open" class="w-3.5 h-3.5"></i> سجل
       </button>
-      <button id="btn-pcenter" onclick="openPCenter()" title="🧭 وين صارت؟ كلّ شي جاي لعنا بمكان واحد: الفوري · الصين · أوروبا · قطع أوروبا · الوارد — مع الكشف والسجل والمرتجعات" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-rose-700">🧭 وين صارت</button>
+      <button id="btn-pcenter" onclick="openPCenter()" title="🧭 وين صارت؟ كلّ شي بمكان واحد بـ٣ تبويبات: جاي لعنا (الفوري · الصين · أوروبا · الوارد) · 🚢 الشحنات (شحنة لعدّة فواتير · التتبّع · الاستلام) · 📦 قطع أوروبا (التتبّع · السعر باليورو · فاتورة التجميع)" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-rose-700">🧭 وين صارت</button>
       <button id="btn-po-aging" onclick="openPoAging()" title="📒 الآجلة: كلّ فاتورة باقي عليها للمورّد — المستحقّة أوّلاً" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-amber-700">📒 الآجلة</button>
       <button id="btn-po-suppliers" onclick="openSuppliers()" title="🏭 الموردون: ملفّ لكلّ مورّد · فواتيره · دفعاته · كشف حسابه" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-slate-700">🏭 الموردون</button>
       <button id="btn-po-reports" onclick="openPoReports()" title="📈 تقارير المشتريات: الصرف بالشهر · نسبة التكاليف · الموردون · المنتجات · ارتفاع الأسعار" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-indigo-700">📈 التقارير</button>
-      <button id="btn-po-ships" onclick="openPoShip()" title="🚢 الشحنات: شحنة وحدة لعدّة فواتير · التتبّع · موعد الوصول · المتأخّرة · الاستلام" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-sky-700">🚢 الشحنات</button>
       <button id="btn-po-boxes" onclick="GMTSpareBoxes&&GMTSpareBoxes.open()" title="📦 مخزون الكراتين الاحتياطي (أدمن): كراتين فارغة نستفيد منها + مكان تخزينها" data-admin-only style="display:none" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-sky-700">📦 كراتين</button>
-      <button id="btn-eu-parcels" onclick="openEuParcels()" title="كلّ قطعة اشتريتها بأوروبا: رقم التتبّع · الحالة · السعر باليورو · فاتورة التجميع" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-sky-700">📦 شحناتي بأوروبا</button>
     </div>
 
     <div id="tab-transit" class="tab-panel">
@@ -1350,10 +1348,23 @@ window.openSuppliers=openSuppliers;
 /* (TASK-B0558 · A1004 P6) تقارير المشتريات — من الفواتير نفسها · ?reports=1 */
 async function openPoReports(){ if(!window.GMTPoReports){toast('وحدة التقارير غير محمّلة','err');return;} try{if(window.GMTSuppliers&&!GMTSuppliers.loaded())await GMTSuppliers.load();}catch(_){} GMTPoReports.open(()=>ships||[]); }
 window.openPoReports=openPoReports;
-function openPCenter(){ if(!window.GMTPCenter){toast('وحدة «وين صارت» غير محمّلة — حدّث الصفحة','err');return;} GMTPCenter.open({onOpenInv:id=>openInvFromList(id), onEu:()=>openEuParcels()}); } window.openPCenter=openPCenter;
-function openEuParcels(){ if(!window.GMTEuParcels){toast('وحدة شحنات أوروبا غير محمّلة','err');return;} GMTEuParcels.open({invoices:()=>ships||[], onOpenInv:id=>openInvFromList(id)}); } window.openEuParcels=openEuParcels;
+/* (PUR-F27 · seq 2419 «موافق على الزر الواحد») «وين صارت؟» = زرّ واحد بـ٣ تبويبات فوق النوافذ نفسها — كلّ نافذة بتضلّ بأداتها وميزاتها · ?pc=1 · ?ships=1 · ?eu=1 بيفتحوا تبويبهم */
+const _PC_TABS=[['pc','🧭 جاي لعنا','[data-pcenter]'],['ships','🚢 الشحنات','[data-poship]'],['eu','📦 قطع أوروبا','[data-euparcels]']];
+function _pcTabs(on){
+  _PC_TABS.forEach(t=>{ if(t[0]!==on) document.querySelectorAll(t[2]).forEach(x=>{ if(x._gmtClose) x._gmtClose(); else x.remove(); }); });
+  const w=document.querySelector(_PC_TABS.find(t=>t[0]===on)[2]); if(!w||w.querySelector('[data-pc-switch]')) return;
+  const bar=document.createElement('div'); bar.setAttribute('data-pc-switch',on); bar.setAttribute('role','tablist'); bar.dir='rtl';
+  bar.style.cssText='display:flex;gap:4px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:4px;margin:0 auto 8px;width:100%;box-sizing:border-box';
+  bar.innerHTML=_PC_TABS.map(t=>'<button type="button" role="tab" data-pc-go="'+t[0]+'" aria-selected="'+(t[0]===on)+'" style="flex:1 1 0;min-width:0;min-height:40px;border:0;border-radius:10px;padding:6px 4px;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer;white-space:nowrap;background:'+(t[0]===on?'#0f172a;color:#fff':'transparent;color:#334155')+'">'+t[1]+'</button>').join('');
+  bar.addEventListener('click',e=>{ const b=e.target.closest('[data-pc-go]'); if(!b) return; e.stopPropagation(); const k=b.getAttribute('data-pc-go'); if(k!==on) ({pc:openPCenter,ships:()=>openPoShip(),eu:openEuParcels})[k](); });
+  if(on==='pc'){ const x=w.querySelector('[data-pc-box]'); x.parentNode.insertBefore(bar,x); }
+  else if(on==='ships'){ const x=w.querySelector('.gmt-modal-body')||w; bar.style.maxWidth='820px'; x.insertBefore(bar,x.firstChild); w.style.alignItems='flex-start'; }
+  else { const x=w.firstElementChild, c=document.createElement('div'); c.style.cssText='width:100%;max-width:760px;min-width:0'; w.insertBefore(c,x); c.appendChild(bar); c.appendChild(x); }
+}
+function openPCenter(){ if(!window.GMTPCenter){toast('وحدة «وين صارت» غير محمّلة — حدّث الصفحة','err');return;} GMTPCenter.open({onOpenInv:id=>openInvFromList(id), onEu:()=>openEuParcels()}); _pcTabs('pc'); } window.openPCenter=openPCenter;
+function openEuParcels(){ if(!window.GMTEuParcels){toast('وحدة شحنات أوروبا غير محمّلة','err');return;} GMTEuParcels.open({invoices:()=>ships||[], onOpenInv:id=>openInvFromList(id)}); _pcTabs('eu'); } window.openEuParcels=openEuParcels;
 /* (TASK-B0559 · A1004 P6 م٢) شحنات المشتريات N↔N — الوصول بيفتح الاستلام بالمسح لكلّ فاتورة · ?ships=1 */
-function openPoShip(focus){ if(!window.GMTPoShip){toast('وحدة الشحنات غير محمّلة','err');return;} GMTPoShip.open(()=>ships||[],{focus,onOpenInv:id=>openInvFromList(id),onRecv:id=>{const _s=(ships||[]).find(x=>String(x.id)===String(id));return (_s&&_s.inv_type==='instant')?receivePendingInstant(id):markArrived(id);},   /* (A1211) فوري بالشحنة ⇒ «📦 استلمت» */onChange:()=>{try{render();}catch(_){}},onStage:poShipStagePay}); }
+function openPoShip(focus){ if(!window.GMTPoShip){toast('وحدة الشحنات غير محمّلة','err');return;} GMTPoShip.open(()=>ships||[],{focus,onOpenInv:id=>openInvFromList(id),onRecv:id=>{const _s=(ships||[]).find(x=>String(x.id)===String(id));return (_s&&_s.inv_type==='instant')?receivePendingInstant(id):markArrived(id);},   /* (A1211) فوري بالشحنة ⇒ «📦 استلمت» */onChange:()=>{try{render();}catch(_){}},onStage:poShipStagePay}); _pcTabs('ships'); }
 /* (PUR-D12 · seq A1336) المرحلة بتعني دفع (P5 — ما في تعليم صامت: نافذة الدفع بتنفتح وبتقدر تأجّل):
    «بمستودع الشاحن/تحمّلت» ⇐ الفاتورة لازم تكون «جاهزة للإرسال» = مدفوعة للمورّد · «دخلت مستودعنا» ⇐ دفعنا الشحن والجمارك (لكيو كارجو) */
 async function poShipStagePay(k,shp){

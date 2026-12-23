@@ -14,7 +14,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     { id: 'b5', title: 'قطعة مشكلة', tracking: '9988776655', carrier: 'dpd', status: 'problem', eur_price: 20, bought_at: '2026-12-11', invoice_id: 981, stage_dates: {}, created_at: now, updated_at: now }]);
   const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 390, h: 900, mobile: true, wait: 5000 });
   try {
-    await pg.click('#btn-eu-parcels'); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(600);
+    await pg.evaluate(() => openEuParcels()); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(600);
     const pillOf = id => pg.evaluate(id => { const p = document.querySelector('[data-eu-card="' + id + '"] [data-eu-pill]'); return p ? { cls: p.className, txt: p.innerText, ico: !!p.querySelector('.gmt-ei svg') } : null; }, id);
     // الحالة: صنف دلالي + أيقونة/شكل ونصّ (لا باللون وحده)
     const p1 = await pillOf('b1'), p4 = await pillOf('b4'), p5 = await pillOf('b5'), p2 = await pillOf('b2');
