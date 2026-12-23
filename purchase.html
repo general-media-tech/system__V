@@ -7406,9 +7406,15 @@ async function importInvJSON(inp){
     // المنتج موجود  → حدّث الكميات والأسعار
     // المنتج محذوف → أنشئه من جديد بكل بياناته ثم أضف الكمية
     // الفرع الصحيح: لفواتير الاستيراد ألمانيا/الصين، ولفواتير الفورية الفرع المحفوظ فعلياً (source_branch)
+    /* (PUR-F58 · C2543) فاتورة جديدة مستعادة: ① الفوري «لسّا ما استلمت» (transit) كانت كمّيتها تنضاف للمخزون كأنها وصلت
+       ② الكمّية كانت تنكتب رقم مطلق (قراءة ثمّ كتابة) بلا سطر بدفتر الاستلام ③ الفرع الافتراضي «homs» (فرع مسكّر).
+       هلّق: بتنضاف بس إذا الفاتورة واصلة · ذرّياً (add_branch_stock) · بسطر بدفتر الاستلام · والفرع من الفاتورة نفسها وإلّا ما بتنضاف. */
     const src = data.inv_type==='instant'
-      ? (data.source_branch || 'homs')
+      ? (data.dest_branch || data.source_branch || '')
       : (data.inv_type==='china' ? 'china' : 'germany');
+    const _addQty = _replaceId==null && !!src && !(data.inv_type==='instant' && (data.status||'transit')!=='arrived');
+    const _rstRcpt = [];
+    if(_replaceId==null && data.inv_type==='instant' && !src) toast('⚠ الفاتورة بلا فرع — انستعادت بلا ما تنضاف كمّياتها للمخزون','err');
     let invOk=0, created=0;
     const updatedSnapshot=[...items]; // نسخة للتحديث بـ ids الجديدة
     const _avgR=_purAvgUnit(items,i=>i&&i.id,i=>i.qty,i=>i.unit_price);
@@ -7427,8 +7433,9 @@ async function importInvJSON(inp){
 
         if(existingProd){
           // ── موجود: حدّث الكمية والأسعار ──
-          const newQty=(Number(existingProd[src])||0)+Number(item.qty||0);
-          const upd=_replaceId!=null?{}:{[src]:newQty};   /* استبدال فاتورة موجودة ⇒ كمياتها محسوبة أصلاً */
+          const upd={};   /* الكمّية ذرّياً تحت (PUR-F58) — استبدال فاتورة موجودة ⇒ كمياتها محسوبة أصلاً */
+          if(_addQty && Number(item.qty)>0){ await sb('POST','/rest/v1/rpc/add_branch_stock',{p_product_id:productId,p_branch_key:src,p_qty:Number(item.qty)});
+            if(data.inv_type==='instant') _rstRcpt.push({product_id:String(productId),branch_key:src,qty:Number(item.qty)}); }
           if(item.sale_price>0)upd.price=item.sale_price;
           if(item.whole_price>0)upd.wholesale_price=item.whole_price;
           if(item.min_price>0)upd.net_cost=item.min_price;
@@ -7455,7 +7462,7 @@ async function importInvJSON(inp){
           // تصفير كل الفروع
           getAllBranchKeys().forEach(k=>{if(newProd[k]===undefined)newProd[k]=0;});
           // ضع الكمية في الفرع الصحيح
-          newProd[src]=_replaceId!=null?0:Number(item.qty||0);
+          if(src) newProd[src]=_addQty?Number(item.qty||0):0;
 
           const res=await sb('POST','/rest/v1/products',newProd);
           const savedProd=Array.isArray(res)?res[0]:res;
@@ -7465,12 +7472,17 @@ async function importInvJSON(inp){
             updatedSnapshot[i]={...item,id:savedProd.id};
             // أضفه للـ cache المحلي
             prods.push({...newProd,id:savedProd.id});
+            if(_addQty&&data.inv_type==='instant'&&Number(item.qty)>0) _rstRcpt.push({product_id:String(savedProd.id),branch_key:src,qty:Number(item.qty)});
             created++;invOk++;
           }
         }
       }catch(e){console.warn('restore item error:',e);}
     }
 
+    if(_rstRcpt.length && saved?.id){
+      try{ await sb('POST','/rest/v1/stock_receipts',_rstRcpt.map(r=>({...r,import_id:saved.id,kind:'restore',note:'استعادة نسخة '+(data.inv_number||''),created_by:'purchases'})),{Prefer:'return=minimal'}); }
+      catch(re){ _rcptFail('استعادة '+(data.inv_number||''),_rstRcpt.map(r=>r.product_id),re); }
+    }
     // حدّث الـ snapshot في الفاتورة بـ ids المنتجات الجديدة إن وُجدت
     if(created>0 && saved?.id){
       const updEntry={items_snapshot:updatedSnapshot};
@@ -8165,13 +8177,13 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b902"></script>
+<script src="gmt-pwa.js?v=20261215b913"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b797"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b902"></script>
+<script src="gmt-whatsnew.js?v=20261215b913"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
