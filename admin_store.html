@@ -935,7 +935,7 @@ window.GMT_INTERNAL = 1;</script>
         <div class="flex flex-col gap-3">
             <input type="text"   id="prod-name"       placeholder="اسم المنتج الكامل *">
             <input type="text"   id="prod-short-name" placeholder="الاسم المختصر (على البطاقة) — اختياري">
-            <input type="number" id="prod-price"      placeholder="السعر الأساسي *" min="0" step="0.01">
+            <input type="number" id="prod-price"      placeholder="السعر * (نفسه بالجرد ونقطة البيع)" title="السعر واحد: أيّ تغيير هون بينكتب بالجرد" min="0" step="0.01">
 
             <!-- [3] Multi-category selection -->
             <div>
@@ -1353,7 +1353,8 @@ async function loadAllData(){
     try {
         const rec=await fetchStore();
         adminData.categories    = Array.isArray(rec.categories)    ? rec.categories    : [];
-        adminData.products      = Array.isArray(rec.products)       ? rec.products      : [];
+        /* (seq 2408) السعر واحد ومكانه الجرد ⇒ اللي بينعرض ويتعدّل هون هو سعر الجرد نفسه */
+        adminData.products      = Array.isArray(rec.products) ? (window.GMTStoreSync && GMTStoreSync.withInvPrices ? await GMTStoreSync.withInvPrices(rec.products) : rec.products) : [];
         _snapProds(adminData.products);   // (TASK-0162) أساس الدمج عند الحفظ
         adminData.banners       = Array.isArray(rec.banners)        ? rec.banners       : [];
         adminData.offers        = Array.isArray(rec.offers)         ? rec.offers        : [];
@@ -2707,7 +2708,7 @@ function _veBuildProductForm(prod) {
         <input id="ve-prod-short" class="ve-input" value="${prod.short_name||''}">
     </div>
     <div class="ve-field">
-        <label class="ve-label">السعر $</label>
+        <label class="ve-label">السعر $ (نفسه بالجرد)</label>
         <input id="ve-prod-price" class="ve-input" type="number" min="0" step="0.01" value="${prod.price||0}">
     </div>
     <div class="ve-field">

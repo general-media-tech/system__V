@@ -4119,17 +4119,19 @@ function _gmtVisible(rec){
    الكمّية = مجموع أعمدة الفروع (inv_columns · include_in_total · عدا ألمانيا/الصين) كقاعدة الجسر. القائمة بخيارات: كمّيتها مجموع خياراتها بالجرد، وسعرها ما بينلمس.
    خريطة الجرد تُحفظ على الجهاز (١٠ دقائق) فالعرض فوريّ، وتُجدَّد في الخلفية ثمّ يُعاد الرسم إن تغيّر شيء. فشل القراءة ⇒ قيم المتجر كما هي. */
 const _INV_LS = 'gmt_store_inv_v1';
-let _invMap = null;
+let _invMap = null, _invMiss = false;   /* _invMiss: انرسم قبل ما تتحمّل وحدة السعر ⇒ بينعاد الرسم */
 try { const c = JSON.parse(localStorage.getItem(_INV_LS) || 'null'); if (c && c.m && Date.now() - c.at < 6 * 3600e3) _invMap = c.m; } catch (_) {}
 function _invOverlay(prods){
     if (!_invMap) return prods;
     return prods.map(p => {
-        /* القائمة بخيارات (بطارية · طقم · مقاس …): سعرها «ابتداءً من» ما بينلمس.
+        /* القائمة بخيارات (بطارية · طقم · مقاس …): سعرها «ابتداءً من» = أقلّ خيار بسعر الجرد.
            (STO-F64) كمّيتها = مجموع منتجات الجرد المربوطة بخياراتها (كلّ منتج مرّة) — كانت تضلّ على رقم المتجر القديم ⇒ Canon 250D «نافد» وهو موجود */
         if (p && Array.isArray(p.options) && p.options.length) {
             const linked = [...new Set(p.options.flatMap(o => (o && Array.isArray(o.values)) ? o.values : []).map(v => v && v.inv_id != null ? String(v.inv_id) : '').filter(id => id && _invMap[id]))];
             if (!linked.length && p.inv_id != null && _invMap[String(p.inv_id)]) linked.push(String(p.inv_id));
-            return linked.length ? Object.assign({}, p, { stock: linked.reduce((n, id) => n + (Number(_invMap[id].q) || 0), 0) }) : p;
+            /* (seq 2408) وسعر كلّ خيار كمان من الجرد (GMTStoreSync.invPriced) — ما في سعر خاصّ بالمتجر */
+            const S = window.GMTStoreSync, x = S && S.invPriced ? S.invPriced(p, id => _invMap[id] ? _invMap[id].p : undefined) : (_invMiss = true, p);
+            return linked.length ? Object.assign({}, x, { stock: linked.reduce((n, id) => n + (Number(_invMap[id].q) || 0), 0) }) : x;
         }
         const iv = p && p.inv_id != null ? _invMap[String(p.inv_id)] : null; if (!iv) return p;
         const x = Object.assign({}, p);
@@ -4159,7 +4161,7 @@ async function _invRefresh(){
         }
         const changed = JSON.stringify(m) !== JSON.stringify(_invMap || {});
         _invMap = m; try { localStorage.setItem(_INV_LS, JSON.stringify({ at: Date.now(), m })); } catch (_) {}
-        if (changed && _lastRec) { _applyRecord(_lastRec, true); try { renderAll(); _refreshOpenModal && _refreshOpenModal(); } catch (_) {} }
+        if ((changed || _invMiss) && _lastRec) { _invMiss = false; _applyRecord(_lastRec, true); try { renderAll(); _refreshOpenModal && _refreshOpenModal(); } catch (_) {} }
     })().catch(() => {}).finally(() => { _invLoading = null; });
     return _invLoading;
 }

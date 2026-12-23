@@ -10842,11 +10842,12 @@ async function simLinkDirect(invP, sid) {
   if (!sp0) throw new Error('منتج المتجر لم يعد موجوداً');
   let price = Number(invP.price) || 0;
   const sPrice = Number(sp0.price) || 0;
-  if (Math.abs(price - sPrice) > 0.01) {
-    const k = await GMTAsk.choose('السعر مختلف — أيّ سعرٍ يُعتمد في الجهتين؟', { title: '💲 السعر الموحّد', cancelText: 'إلغاء',
-      choices: [{ k: 'inv', t: 'سعر الجرد $' + price, pri: 1 }, { k: 'store', t: 'سعر المتجر $' + sPrice }] });
+  /* (seq 2408 «السعر واحد») سعر الجرد هو السعر. بس إذا المنتج بلا سعر بالجرد منسأل: ناخد السعر المكتوب بالقائمة ولا يضلّ بلا سعر */
+  if (!(price > 0) && sPrice > 0) {
+    const k = await GMTAsk.choose('هالمنتج بلا سعر بالجرد، والقائمة مكتوب فيها $' + sPrice + '. نعتمده سعر المنتج؟', { title: '💲 سعر المنتج', cancelText: 'إلغاء',
+      choices: [{ k: 'take', t: 'اعتمد $' + sPrice, pri: 1 }, { k: 'none', t: 'خلّيه بلا سعر' }] });
     if (!k) return false;
-    if (k === 'store') price = sPrice;
+    if (k === 'take') price = sPrice;
   }
   const barcode = String(invP.barcode || sp0.barcode || '').trim();
   for (let i = 0; i < 3; i++) {
