@@ -38,8 +38,8 @@ const ITEMS = [{ grp: 'كرتونة 1', name: '700D', barcode: '6290000000011', 
   ok(await pg.evaluate(() => { const r = document.querySelector('#gmt-prs [data-box]'); return r.getBoundingClientRect().right <= innerWidth + 1 && r.getBoundingClientRect().left >= -1 && document.querySelector('#gmt-prs [data-bd]').scrollWidth <= document.querySelector('#gmt-prs [data-bd]').clientWidth + 1; }), '⑥ لا خروج عن الشاشة بعرض ٣٩٠');
   if (SHOT) await pg.screenshot({ path: SHOT + '/log390.png' });
   ok(!(await pg.$('#gmt-prs [data-a="jall"]')), '⑦ موظّف: لا زرّ لباقي الأجهزة');
-  await pg.evaluate(() => { window.GMTRole = { isAdmin: () => true, name: () => 'فاحص' }; window.GMTOpLog.open = async (o) => { window.__open = o; }; document.querySelector('#gmt-prs [data-t="jobs"]').click(); });
-  await pg.click('#gmt-prs [data-a="jall"]'); ok(await pg.evaluate(() => !!window.__open), '⑦ الأدمن: يفتح سجلّ العمليات الموجود');
+  await pg.evaluate(() => { window.GMTRole = { isAdmin: () => true, name: () => 'فاحص' }; window.GMT_DB = { MAIN: { url: location.origin + '/no-db', key: 'x' } }; document.querySelector('#gmt-prs [data-t="jobs"]').click(); });
+  await pg.click('#gmt-prs [data-a="jall"]'); ok(await pg.waitForFunction(() => /ما انحمّل السجلّ المشترك/.test(document.querySelector('#gmt-prs [data-jl]').innerText), null, { timeout: 6000 }).then(() => true, () => false), '⑦ الأدمن بلا قاعدة ⇒ رسالة واضحة، مو قائمة فاضية'); await pg.click('#gmt-prs [data-a="jme"]'); ok(await pg.evaluate(() => /على هذا الجهاز/.test(document.querySelector('#gmt-prs [data-jn]').innerText)), '⑦ «هذا الجهاز» بيرجع لسجلّه');
   await pg.keyboard.press('Escape'); await pg.waitForTimeout(200); ok(!(await pg.$('#gmt-prs')), '⑧ Esc يغلق النافذة حتى بعد تبديل التبويب');
   ok(!errs.length, 'لا أخطاء JS: ' + JSON.stringify(errs.slice(0, 2)));
   // ⑨ المسار الحقيقي: gmt-oplog.js ⇒ gmt_audit (القاعدة الوهمية)
@@ -48,7 +48,12 @@ const ITEMS = [{ grp: 'كرتونة 1', name: '700D', barcode: '6290000000011', 
   await o.pg.evaluate(async () => { GMTPrint.ensureDefaults(); const A = GMTPrint.active(); GMTPrint.log({ op: 'print-labels', printerId: A.printer.id, mediaId: A.media && A.media.id, ok: true, count: 5, ref: '6290000000011', title: '700D' }); await GMTOpLog.flush(); });
   const rows = (await H.call('/rest/v1/gmt_audit?select=*', undefined, 'GET')).filter(r => r.action === 'print_job'); ok(rows.length === 1 && /الأدمن/.test(rows[0].actor) && /"العدد":5/.test(rows[0].new_value), '⑨ وصل سطر واحد لـgmt_audit باسم الفاعل والعدد');
   await o.pg.evaluate(() => GMTPrint.openSettings('jobs')); if (SHOT) await o.pg.screenshot({ path: SHOT + '/log1366.png' });
-  await o.pg.click('#gmt-prs [data-a="jall"]'); await o.pg.waitForFunction(() => document.querySelectorAll('#gmt-oplog-ov .ol-row').length > 0, null, { timeout: 8000 }).catch(() => {});
-  const ol = await o.pg.evaluate(() => Array.from(document.querySelectorAll('#gmt-oplog-ov .ol-row')).map(x => x.innerText)); ok(ol.length === 1 && /طباعة/.test(ol[0]) && /700D/.test(ol[0]), '⑨ الأدمن يراها بسجلّ العمليات مفلترة: ' + (ol[0] || '').replace(/\n/g, ' ').slice(0, 110));
+  await o.pg.click('#gmt-prs [data-a="jall"]'); await o.pg.waitForSelector('#gmt-prs [data-jl] [data-job]', { timeout: 8000 }).catch(() => {});
+  /* طباعة من جهاز تاني: موجودة بالقاعدة بس */
+  await H.call('/rest/v1/gmt_audit', [{ at: '2099-01-01T00:00:00Z', actor: 'سامر', action: 'print_job', entity: 'print', entity_id: '316', entity_name: 'ملصق أوردر', new_value: JSON.stringify({ 'النتيجة': 'فشلت', 'العدد': 1, 'الطابعة': 'M102', 'الرول': '40×30 مم' }), reason: 'خلص الورق', meta: { op: 'order-slip', job: 'j2', ok: false, count: 1 } }]);
+  await o.pg.click('#gmt-prs [data-a="jall"]'); await o.pg.waitForFunction(() => document.querySelectorAll('#gmt-prs [data-jl] [data-job]').length === 2, null, { timeout: 8000 }).catch(() => {});
+  const ol = await o.pg.evaluate(() => ({ n: document.querySelector('#gmt-prs [data-jn]').innerText, c: [...document.querySelectorAll('#gmt-prs [data-jl] [data-job]')].map(x => x.innerText.replace(/\s+/g, ' ')) }));
+  ok(/كلّ الأجهزة/.test(ol.n) && ol.c.length === 2 && /فشلت/.test(ol.c[0]) && /سامر/.test(ol.c[0]) && /M102/.test(ol.c[0]) && /316/.test(ol.c[0]) && /خلص الورق/.test(ol.c[0]) && /700D/.test(ol.c[1]) && /5 ملصق/.test(ol.c[1]), '⑨ «كلّ الأجهزة»: طباعة الجهاز التاني وطباعتنا بنفس المكان: ' + JSON.stringify(ol).slice(0, 330));
+  await o.pg.fill('#gmt-prs [data-jq]', 'سامر'); ok(await o.pg.evaluate(() => document.querySelectorAll('#gmt-prs [data-jl] [data-job]').length) === 1, '⑨ البحث شغّال على سجلّ كلّ الأجهزة');
   await o.browser.close(); await b.close(); console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
