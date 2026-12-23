@@ -4044,7 +4044,8 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
 
   /* ─────────── تسجيل خطأ ─────────── */
   function add(sev, type, msg, detail, url) {
-    const key = type + '|' + String(msg).slice(0, 60);
+    /* (seq 2477) عنوان السيرفر لحاله ~٦٠ حرف ⇒ طلبات مختلفة كانت تنعدّ «نفس الطلب ٣ مرّات» وتطلع إنذار: منشيله من المفتاح */
+    const key = type + '|' + String(msg).replace(/https?:\/\/[^\/\s]+/, '').slice(0, 60);
     const dup = errors.find((e) => e._k === key && Date.now() - e.ts < 60000);
     if (dup) {
       dup.count = (dup.count || 1) + 1; persist(); paint();
@@ -4371,7 +4372,9 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
       /* (seq B1261 · سجلّ الأخطاء: المشتريات ٨٢٥ «Failed to fetch» بـ٦٨ دفعة × ~١٢) — كلّ دفعة = تحميل الصفحة انقطع كلّه (طلعت من الصفحة/حدّثتها/
          الموبايل وقّف التبويب أو النت فصل) ⇐ كلّ طلب قراءة كان سطر لحاله. القراءة بتنعاد ولا بيضيع شي ⇒
          ① أثناء مغادرة الصفحة أو والتبويب بالخلفية ⇐ ما بينسجّل · ② الباقي ⇐ سطر واحد لكلّ دفعة (٤ ث) بعدد الطلبات. الكتابة بتضلّ حرجة ولحالها. */
-      if (!isWrite) {
+      /* (seq 2477) دوالّ القاعدة بتنطلب POST بس في منها بتقرا وبس (STABLE بالقاعدة) ⇒ متل GET: انقطاع النت فيها تحذير، مو «خطأ حرج» عالهاتف */
+      const _readRpc = /\/rest\/v1\/rpc\/(?:gmt_welcome_info|gmt_usage|gmt_tracking_health|gmt_track_order|gmt_server_now|gmt_stock_balance|gmt_stock_moves_list|gmt_stock_pending_transfers|gmt_customer_coupons|gmt_notify_stats|gmt_cc_deliveries_status|gmt_cc_links_status|gmt_warranty_signature)(?:\?|$)/.test(url);
+      if (!isWrite || _readRpc) {
         if (window.__gmtLeaving || document.hidden) throw err;
         const B = window.__gmtNetBurst || (window.__gmtNetBurst = { list: [], t: 0 });
         B.list.push(method + ' ' + redact(url));
