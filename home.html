@@ -656,7 +656,10 @@ a.btn{text-decoration:none}
     }).join('') + '</div>';
   }
   /* بعد دخول موظّف (دخول · حساب جديد · تبديل): نقطةُ بيعه مباشرةً — إلّا إن كان الانترو ينتظر (أوّل مرّة على الجهاز) فيمرّ على الرئيسيّة كما كان */
+  /* (ADMIN-F04e) إجا من بوّابة صفحة موظّفين (رابط أوردر من إشعار متلاً) ⇐ بعد الدخول منرجّعه لنفس الرابط */
+  function goBackTo() { var u = ''; try { u = window.GMTPerm && GMTPerm.returnTo ? GMTPerm.returnTo() : ''; } catch (_) {} if (u) location.replace(u); return !!u; }
   function afterLogin(isStaff) {
+    if (goBackTo()) return;
     if (isStaff) {
       var I = window.GMTIntro, why = null;
       try { why = I && I.why ? I.why() : null; } catch (_) {}
@@ -1040,6 +1043,7 @@ a.btn{text-decoration:none}
     return imgP;
   }
   function enter() {
+    if (goBackTo()) return;
     st.scr = 'home'; st.ferr = ''; st.pick = null;
     st.role = roleNow();
     var I = window.GMTIntro, why = null;
