@@ -858,7 +858,7 @@
         var dl = t.closest('[data-sc-del]'); if (dl) { if (!busy) { S.splice(Number(dl.getAttribute('data-sc-del')), 1); paintScan(); } return; }
         if (t.closest('[data-sc-cam]')) {
           if (!(g.GMTScan && GMTScan.camera)) { toast('الماسح لسّا عم يتحمّل — جرّب بعد ثانية', 'err'); return; }
-          GMTScan.camera(function (c) { return take(c); }, { continuous: true, title: '📷 امسح رقم التتبّع عن الإشعار', showLabelText: false, known: function () { return LIST.filter(isOpen).map(function (s) { return String(s.tracking || '').replace(/\s+/g, ''); }).filter(Boolean); } });
+          GMTScan.camera(function (c) { return take(c); }, { continuous: true, track: true, title: '📷 امسح الباركود أو الرقم المكتوب (Sendungs-ID)', showLabelText: false, known: function () { return LIST.filter(isOpen).map(function (s) { return String(s.tracking || '').replace(/\s+/g, ''); }).filter(Boolean); } });
           return;
         }
         var o1 = t.closest('[data-sc-one]'); if (o1 || t.closest('[data-sc-ok]')) {
