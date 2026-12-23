@@ -1378,13 +1378,38 @@ function _getProductCategories(prod) {
 function _secAll(id, n) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sec-all'; b.dataset.n = n; b.setAttribute('aria-label', 'عرض كل منتجات القسم'); b.onclick = () => GMTCat.go(id); return b; }
 /* (STO-F73) رئيسية أقصر: أوّل ٣ أقسام فرعية من كلّ قسم رئيسي مرسومة، والباقي بزرّ «عرض باقي أقسام …» (بينرسم وقت الضغط بس) · وكلّ صفّ أوّل ١٢ منتج + بطاقة «عرض الكل».
    ولا قسم بيختفي: أيقونته بشريط الفروع، وصفحته، وزرّه، ومكرَّره تحت كلّهم موجودين. */
-const HOME_KIDS = 3, HOME_ROW = 12; const _homeOpen = new Set();
+/* (CRIT-F06 · seq 2495 «حل مشكلة البطء والتعليق بالصفحات») الشغل الطويل بينقسم على دفعات ~١٠ ملّي حتى تضلّ الصفحة عم تستجيب:
+   أوّل كم صفّ فوراً والباقي بعدهم بلحظة (مكان الصفّ محجوز بـcontain-intrinsic-size ⇐ ما بيقفز شي). رسم جديد ⇐ دفعات الرسم القديم بتنلغى */
+let _slQ = [], _slOn = false;
+function _slice(fn, kind) { fn.k = kind || ''; _slQ.push(fn); if (!_slOn) { _slOn = true; setTimeout(_sliceRun, 0); } }
+function _sliceRun() {
+    const t = performance.now();
+    while (_slQ.length && performance.now() - t < 10) { try { _slQ.shift()(); } catch (e) { console.warn('[GMT] دفعة رسم:', e && e.message); } }
+    if (_slQ.length) setTimeout(_sliceRun, 0); else _slOn = false;
+}
+let _curL = null, _curM = null;   /* نسخة المنتج الحالية — الصفوف المؤجَّلة والمكرَّرة ما بتاخد سعر/كمّية قديمة */
+function _cur(p) { if (_curL !== store.products) { _curL = store.products; _curM = new Map(_curL.map(x => [String(x.id), x])); } return _curM.get(String(p.id)) || p; }
+/* تحديث الجرد غيّر سعر/كمّية بس ⇐ بتتبدّل بطاقات هالمنتجات لحالها بدل إعادة رسم الرئيسية كلّها · غير هيك (منتج انضاف/اختفى) ⇐ false */
+function _patchCards(before) {
+    const now = store.products, sg = p => JSON.stringify([+p.price || 0, +p.stock || 0, p.options || 0]);
+    if (before.length !== now.length || before.some((p, i) => p.id !== now[i].id)) return false;
+    const ch = new Set(); now.forEach((p, i) => { if (sg(p) !== sg(before[i])) ch.add(String(p.id)); });
+    if (!ch.size) return true;
+    [...document.querySelectorAll('.pc .quick-cart-btn')].filter(b => ch.has(String(b.dataset.prodId))).forEach(b => _slice(() => {
+        const old = b.closest('.pc'); if (!old || !old.isConnected) return;
+        const n = _buildProductCard(_cur({ id: b.dataset.prodId })), a = old.querySelector('.pc-img > img'), c = n.querySelector('.pc-img > img');
+        n.classList.remove('fade-in-up'); if (a && c && a.dataset.orig === c.dataset.orig) c.replaceWith(a); old.replaceWith(n);   /* نفس عنصر الصورة ⇐ بلا رمشة */
+    }, 'row'));
+    return true;
+}
+const HOME_SYNC = 3, HOME_KIDS = 3, HOME_ROW = 12; const _homeOpen = new Set();
 function _homeRow(row, cat, prods) {
     const cut = prods.length > HOME_ROW + 2 ? HOME_ROW : prods.length;
-    prods.slice(0, cut).forEach(p => row.appendChild(_buildProductCard(p)));
+    prods.slice(0, cut).forEach(p => row.appendChild(_buildProductCard(_cur(p))));
     if (cut < prods.length) { const b = document.createElement('button'); b.type = 'button'; b.className = 'row-all'; b.innerHTML = `<b>+${prods.length - cut}</b><span>عرض الكل</span>`; b.setAttribute('aria-label', 'عرض كل منتجات ' + cat.name); b.onclick = () => GMTCat.go(cat.id); row.appendChild(b); }
 }
 function renderProducts() {
+    _slQ = _slQ.filter(f => f.k !== 'row'); let _nRow = 0;
     const container = document.querySelector('[data-container="products-area"]');
     const frag = document.createDocumentFragment();
     const _shown = new Set();            // ما رُسم فعلاً — لالتقاط ما لا قسم له
@@ -1461,7 +1486,7 @@ function renderProducts() {
                 frag.appendChild(L.btn); }
             section.hidden = true; L.list.push({ sec: section, row, cat, prods });
             L.btn.textContent = `عرض باقي أقسام ${L.name} (${L.list.length})`;
-        } else _homeRow(row, cat, prods);
+        } else if (_nRow++ < HOME_SYNC) _homeRow(row, cat, prods); else _slice(() => _homeRow(row, cat, prods), 'row');
         frag.appendChild(section);
         _blocks.push({ cat: cat, prods: prods });
         prods.forEach(function (x) { _shown.add(x.id); });
@@ -2779,7 +2804,7 @@ function createModals(){
     wrap.appendChild(prod);
 
     // ── Sidebar ──
-    const sb=document.createElement('div'); sb.id='app-sidebar'; sb.style.cssText='position:fixed;inset:0;z-index:200;pointer-events:none;display:none;'; sb.setAttribute('data-gmt-modal','static'); sb._gmtClose=()=>closeSidebar();   /* (SH-D18) رجوع الهاتف بيسكّر القائمة ومو المتجر */
+    const sb=document.createElement('div'); sb.id='app-sidebar'; sb.style.cssText='position:fixed;inset:0;z-index:200;pointer-events:none;display:none;'; sb._gmtClose=()=>closeSidebar();   /* (SH-D18) رجوع الهاتف بيسكّر القائمة ومو المتجر */
     sb.innerHTML=`<div id="sidebar-overlay" onclick="closeSidebar()" style="position:absolute;inset:0;background:rgba(0,0,0,0);transition:background 0.3s;pointer-events:none;"></div>
     <div id="sidebar-panel" style="position:absolute;top:0;right:0;bottom:0;width:72%;max-width:300px;background:#fff;transform:translateX(100%);transition:transform 0.35s cubic-bezier(0.32,0.72,0,1);display:flex;flex-direction:column;overflow:hidden;box-shadow:-4px 0 24px rgba(0,0,0,0.08);">
         <div style="padding:20px 20px 16px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;justify-content:space-between;">
@@ -2813,6 +2838,7 @@ function createModals(){
         </div>
     </div>`;
     document.body.appendChild(sb);
+    setTimeout(()=>sb.setAttribute('data-gmt-modal','static'),0);   /* (CRIT-F06) بعد الإضافة: gmt-back كان يعدّها نافذة مفتوحة وهي مخفية (جهاز بطيء) ⇐ أوّل رجوع بيضيع والمنتج بيضلّ مفتوح */
 }
 
 // ══════════════════════════════════════════════
@@ -4031,7 +4057,7 @@ function _tryCloseIntro(){
 }
 function _doCloseIntro(){
     const vh=window.innerHeight||800;
-    const imgs=Array.from(document.querySelectorAll('img:not(#intro-screen img)')).filter(img=>{ const r=img.getBoundingClientRect(); return r.width>0 && r.top<vh; });
+    const imgs=[]; for(const img of document.images){ if(img.closest('#intro-screen'))continue; const r=img.getBoundingClientRect(); if(r.width>0&&r.top<vh)imgs.push(img); else if(r.top>vh*3)break; }   /* (CRIT-F06) الصور بترتيب الصفحة ⇐ منوقف تحت الشاشة بدل ما نقيس كلّها */
     const pending=imgs.filter(img=>!img.complete||img.naturalWidth===0);
     if(!pending.length){_closeIntro();return;}
     let resolved=0;
@@ -4266,7 +4292,8 @@ async function _invRefresh(){
         }
         const changed = JSON.stringify(m) !== JSON.stringify(_invMap || {});
         _invMap = m; try { localStorage.setItem(_INV_LS, JSON.stringify({ at: Date.now(), m })); } catch (_) {}
-        if ((changed || _invMiss) && _lastRec) { _invMiss = false; _applyRecord(_lastRec, true); try { renderAll(); _refreshOpenModal && _refreshOpenModal(); } catch (_) {} }
+        if ((changed || _invMiss) && _lastRec) { _invMiss = false; const _b4 = store.products || []; _applyRecord(_lastRec, true);
+            try { if (_b4.length && _patchCards(_b4)) { loadPackages(); renderScene(); setTimeout(_gmtIncompleteNote, 0); } else renderAll(); _refreshOpenModal && _refreshOpenModal(); } catch (_) {} }
     })().catch(() => {}).finally(() => { _invLoading = null; });
     return _invLoading;
 }
@@ -4703,9 +4730,10 @@ function openChooser(){
 let _scene = null, _sceneP = null, _sceneSig = '';
 function renderScene(){
     const host = document.getElementById('scene-slot'), W = document.getElementById('work-slot'); if (!host || !window.GMTScene) return;
-    if (W && !W.childElementCount && window.GMTStudio && (store.products || []).length) {
-        const T = GMTStudio.TYPES, ks = Object.keys(T).filter(k => { const b = GMTStudio.build(k, 1); return b && b.items.length > 1; });
-        if (ks.length > 1) { W.innerHTML = '<h3 class="font-medium text-[18px] mb-3">تجهيزات حسب عملك</h3><div class="work-row">' + ks.map(k => `<button type="button" data-work="${k}"><i class="ph ph-${({ podcast: 'microphone', products: 'package', portrait: 'user', mobile: 'device-mobile', stream: 'game-controller', teach: 'graduation-cap' })[k] || 'camera'} text-primary"></i><span>${escHtml(T[k].name)}</span></button>`).join('') + '</div><button type="button" id="choose-btn"><i class="ph ph-compass"></i>لا تعرف ماذا تختار؟ نساعدك على اختيار الكاميرا أو العدسة</button>'; W.onclick = e => { if (e.target.closest('#choose-btn')) return openChooser(); const b = e.target.closest('[data-work]'); if (b) GMTStudio.open({ type: b.dataset.work }); }; W.hidden = false; }
+    if (W && !W.dataset.on && window.GMTStudio && (store.products || []).length) {
+        W.dataset.on = '1'; const T = GMTStudio.TYPES, ks = [];
+        Object.keys(T).forEach(k => _slice(() => { const b = GMTStudio.build(k, 1); if (b && b.items.length > 1) ks.push(k); }));
+        _slice(() => { if (ks.length < 2) { delete W.dataset.on; return; } { W.innerHTML = '<h3 class="font-medium text-[18px] mb-3">تجهيزات حسب عملك</h3><div class="work-row">' + ks.map(k => `<button type="button" data-work="${k}"><i class="ph ph-${({ podcast: 'microphone', products: 'package', portrait: 'user', mobile: 'device-mobile', stream: 'game-controller', teach: 'graduation-cap' })[k] || 'camera'} text-primary"></i><span>${escHtml(T[k].name)}</span></button>`).join('') + '</div><button type="button" id="choose-btn"><i class="ph ph-compass"></i>لا تعرف ماذا تختار؟ نساعدك على اختيار الكاميرا أو العدسة</button>'; W.onclick = e => { if (e.target.closest('#choose-btn')) return openChooser(); const b = e.target.closest('[data-work]'); if (b) GMTStudio.open({ type: b.dataset.work }); }; W.hidden = false; } });
     }
     if (!_scene) { if (!_sceneP) _sceneP = GMTScene.load().then(v => { _scene = v; renderScene(); }).catch(() => { _sceneP = null; }); return; }
     const sig = JSON.stringify([_scene.points.map(x => { const p = store.products.find(q => String(q.id) === x.id); return p ? [p.price, p.stock, p.name] : 0; }), storeCur()]); if (sig === _sceneSig) return; _sceneSig = sig;
@@ -4782,7 +4810,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261215b785"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b803"></script>
+<script src="gmt-pwa.js?v=20261215b813"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
