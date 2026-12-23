@@ -15,6 +15,8 @@ const H = require('./h.js'); let f = 0, p = 0; const ok = (c, m) => { console.lo
   await tap('[data-name]'); const n = await box(); ok(n.t === 'عادي (اسم + باركود + رقم)' && JSON.stringify(n.rows) !== JSON.stringify(a.rows), '② الاسم بيبيّن عـ40×20 لمّا ينكبس');
   const R = await pg.evaluate(() => { const r = GMTPhomemo.render({ name: 'فلتر حماية UV 58mm للعدسات الكبيرة', barcode: '2696502061489' }, { w: 40, h: 20, name: true, code: true }); return { b: r.boxes, w: r.warnings }; });
   ok(R.b.n && R.b.n.h >= 36 && !R.w.length && R.b.n.y + R.b.n.h <= R.b.b.y + 2, '② اسم طويل ⇒ سطرين مقروئين فوق الباركود: ' + JSON.stringify(R.b.n));
+  const thin = await pg.evaluate(() => [30, 40].map(w => GMTPhomemo.render({ name: 'x', barcode: '2696502061489' }, { w: w, h: 20, name: true, code: true }).warnings.join()));
+  ok(/خطوطه رفيعة/.test(thin[0]) && !thin[1], '② عرض 30 مم ⇒ تنبيه إنّ الكاميرا ما بتقراه، و40 بلا تنبيه');
   await tap('[data-code]'); const k = await box(); ok(k.t === 'عادي (اسم + باركود)' && JSON.stringify(k.rows) !== JSON.stringify(n.rows), '③ الرقم بينشال'); await tap('[data-code]');
   // ④ المحرّر
   await tap('[data-edt]'); await tap('[data-el="n"]'); await tap('[data-mv="0,-1"]'); let c = await cfg(); ok(c.lays && c.lays['40x20'] && c.lays['40x20'].n.y === -0.5, '④ سهم فوق ⇒ الاسم طلع نصّ ميلّي ومحفوظ للمقاس');
