@@ -125,7 +125,7 @@
         await api('POST', 'gmt_serials', list.map(function (x) { return { code: x.code, kind: x.kind, product_id: p.id, product_name: p.name, status: 'in_stock', branch_key: branch, created_by: by, history: [{ at: now, ev: 'registered', by: by, ref: bn }] }; }));
         audit({ action: 'serial_add', entityId: p.id, entityName: p.name, newValue: list.length + ' رقم · ' + bn });
         say('🔢 تسجّل ' + list.length + ' رقم — ' + (reg.length + list.length) + ' من ' + m); if (o.onDone) try { o.onDone(list); } catch (_) {}
-        if (admin()) setTimeout(function () { linkBatch(p, list.map(function (x) { return x.code; })).then(function (n) { if (n && o.onDone) o.onDone(list); }).catch(function (e) { say('الأرقام محفوظة، بس ما انربطت بالفاتورة: ' + e.message, 'err'); }); }, 350);   /* (PUR-F71) */
+        if (admin()) setTimeout(function () { linkBatch(p, list.map(function (x) { return x.code; })).then(function (n) { if (n && o.onDone) o.onDone(list); }).catch(function (e) { say('الأرقام محفوظة، بس ما انربطت بالفاتورة: ' + e.message, 'err'); }); }, 350);   /* (PUR-F72) */
       }
     });
   }
@@ -354,7 +354,7 @@
     var k = await pickInv('من أيّ فاتورة هالقطعة؟', { title: '🧾 فاتورة الشراء', choices: L.slice(0, 8).map(function (x, i) { return { k: String(i), t: invTxt(x), pri: i === 0 ? 1 : 0 }; }) });
     if (k == null) return false; await linkTo(s, L[Number(k)]); say('🧾 انربطت بـ' + (L[Number(k)].inv.inv_number || '')); return true;
   }
-  /* (PUR-F71 · seq 2537 «عندي أكتر من فلاش … السيريال نمبر يتبع لفاتورة الشراء») بعد تسجيل الأرقام: سؤال واحد «من أيّ فاتورة هالقطع؟»
+  /* (PUR-F72 · seq 2537 «عندي أكتر من فلاش … السيريال نمبر يتبع لفاتورة الشراء») بعد تسجيل الأرقام: سؤال واحد «من أيّ فاتورة هالقطع؟»
      بيربط كلّ الأرقام سوا، أو كلّ قطعة بفاتورتها. ما منخمّن أبداً، وما بتنربط بفاتورة أكتر من كمّيتها. بيرجّع كم رقم انربط. */
   async function linkBatch(p, codes) {
     var q = codes.map(function (c) { return '"' + String(c).replace(/["\\]/g, '') + '"'; }).join(','), done = 0, pid = String(p.id);
