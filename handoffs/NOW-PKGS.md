@@ -52,3 +52,5 @@
 - إعادة دخول ٤ كاشيرات + ساعة هدوء لقفل القاعدة (CRIT-F02، عند H).
 
 **اختبارات بتفشل من قبل على الحيّ (مو منّي):** t_orders_chunks · t_orders_amounts · t_orders_poll · t_orders_perf · t_rcpt_batch · t_store_intro (الأخيرين توقيت).
+- ✅ seq 2533: صور NiceFoto لسوفت بوكس 65/90 (الجرد + المتجر، بيانات بلا نشر). صفحتا `p/p_1795380913329|30.html` بدهن `node tools/make_share_pages.js` بعد تجدّد home.json (مع بند Q81 فوق).
+- ✅ b776 (WEB-D05) بيّنت بالموقع.
