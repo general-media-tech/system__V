@@ -569,6 +569,7 @@
         var m = JSON.parse(localStorage.getItem('gmt_sess_tok_v1') || '{}') || {}; return !m[s.id];
       } catch (_) { return false; }
     },
+    askSession: function () { return askSession(true); },
     grants: grants, grantsCached: grantsCached, setGrants: setGrants, b64: b64, updateSelf: updateSelf,
     isPending: function () { return isPending(); }, checkApproval: function () { return checkApproval(); },
     approveUser: function (id) { return approveUser(id); }, pendingUsers: function () { return pendingUsers(); }
@@ -894,6 +895,57 @@
     setInterval(pendingBanner, 3000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootApproval); else bootApproval();
+
+  /* ═══ (CRIT-F02 م٢ · موافقة المالك) كلمة السرّ مرّة وحدة ⇒ دخول محميّ للموظّف ═══
+     بنفس الصفحة، بلا خروج من الحساب · «بعدين» بتأجّل ٤ ساعات · ما بيوقف أيّ شغل. الدخول المنتهي بيتجدّد بنفس النافذة. */
+  var ASK_LATER = 'gmt_sess_later_v1';
+  function askSession(force) {
+    var s = session(); if (!s || !s.id || document.getElementById('gmt-sess-ask')) return false;
+    if (!force) { try { if (Date.now() - (+localStorage.getItem(ASK_LATER) || 0) < 4 * 3600e3) return false; } catch (_) {} }
+    var o = document.createElement('div'); o.id = 'gmt-sess-ask'; o.dir = 'rtl'; o.setAttribute('data-gmt-modal', '');
+    var css = 'z-index:9700;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
+    if (global.GMTUI && GMTUI.cover) GMTUI.cover(o, css); else return false;
+    o.innerHTML = '<form style="background:#fff;border-radius:18px;padding:20px;max-width:380px;width:100%;box-sizing:border-box;font-family:inherit"><div style="font-weight:900;font-size:18px;margin-bottom:6px">🔐 كلمة سرّك مرّة وحدة</div>' +
+      '<div style="font-size:14px;line-height:1.7;color:#475569;margin-bottom:12px">أهلاً <b data-n></b>. اكتب كلمة سرّ حسابك لنحمي بيانات الشغل على هالجهاز. ما رح نسألك مرّة تانية لثلاث أشهر.</div>' +
+      '<input type="password" data-pw autocomplete="current-password" class="u-field" placeholder="كلمة السرّ" style="width:100%;box-sizing:border-box;font-size:16px;min-height:46px">' +
+      '<div data-er role="alert" style="color:#b91c1c;font-size:13px;font-weight:700;min-height:22px;padding:6px 2px"></div>' +
+      '<button type="submit" data-ok class="u-btn u-btn--primary" style="width:100%">تأكيد</button><button type="button" data-later class="u-btn u-btn--second" style="width:100%;margin-top:8px">بعدين</button>' +
+      '<div style="font-size:12px;color:#64748b;margin-top:10px">نسيتها؟ اطلب من الإدارة كلمة جديدة.</div></form>';
+    o.querySelector('[data-n]').textContent = s.display_name || s.username || '';
+    var pw = o.querySelector('[data-pw]'), er = o.querySelector('[data-er]'), ok = o.querySelector('[data-ok]');
+    function later() { try { localStorage.setItem(ASK_LATER, String(Date.now())); } catch (_) {} o.remove(); }
+    o._gmtClose = later; o.querySelector('[data-later]').onclick = later;
+    o.querySelector('form').onsubmit = async function (e) {
+      e.preventDefault(); if (ok.disabled) return; if (!pw.value) { er.textContent = 'اكتب كلمة السرّ'; return; }
+      ok.disabled = true; ok.textContent = '⏳ لحظة…'; er.textContent = '';
+      try {
+        if (!await GMTPw.check({ id: s.id }, pw.value)) er.textContent = 'كلمة السرّ غلط';
+        else if (global.GMTAccount.needsServerSession()) er.textContent = 'ما زبط هلّق — جرّب بعد شوي';
+        else { try { localStorage.removeItem(ASK_LATER); var n = document.getElementById('sess-note'); if (n) n.remove(); } catch (_) {} o.remove(); if (global.GMTUI && GMTUI.toast) GMTUI.toast('✅ تمام، حسابك صار محميّ', 'ok'); return; }
+      } catch (x) { er.textContent = 'النت ضعيف — جرّب مرّة تانية'; }
+      ok.disabled = false; ok.textContent = 'تأكيد';
+    };
+    document.body.appendChild(o); setTimeout(function () { try { pw.focus(); } catch (_) {} }, 60);
+    return true;
+  }
+  async function sessBoot() {
+    try {
+      if (global.top !== global.self || publicPage() || /[?&]training=1/.test(location.search)) return;
+      if (/^(localhost|127\.)/.test(location.hostname) && !global.GMT_SESS_ASK) return;   /* الفحوص الآليّة */
+      if (!/^(home|index|pos|orders|inventory|purchase|sales_log)\.html$/.test(currentFile())) return;
+      var s = session(); if (!s || !s.id || isAdmin()) return;
+      if (!global.GMTAccount.needsServerSession()) {   /* معه دخول ⇒ مرّة باليوم منتأكّد إنّه لسّا شغّال */
+        var k = 'gmt_sess_chk_v1', d = new Date().toISOString().slice(0, 10) + s.id; if (localStorage.getItem(k) === d) return;
+        var good = await rest('POST', '/rest/v1/rpc/gmt_session_ok', {}); if (good === true) { localStorage.setItem(k, d); return; }
+        if (good !== false) return; sessTokSet(s.id, null);
+      }
+      (function wait(n) {   /* ما منقاطع نافذة مفتوحة ولا بيعة عم تنكتب */
+        var a = document.activeElement, busy = [].some.call(document.querySelectorAll('[data-gmt-modal],#gmt-intro,#gmt-scan-ui'), function (x) { return x.getClientRects().length > 0; }) || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value);
+        if (!busy) { askSession(false); return; } if (n < 40) setTimeout(function () { wait(n + 1); }, 5000);
+      })(0);
+    } catch (_) {}
+  }
+  global.addEventListener('load', function () { setTimeout(sessBoot, 3500); });
 
   /* (١١ ت١) سجل العمليات: يُحمَّل على كل صفحةٍ داخليّة (ما عدا أدوات الفحص — تُنشئ بياناتٍ تجريبيّةً وتحذفها) */
   function loadOpLog() {

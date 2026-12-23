@@ -1391,6 +1391,7 @@ let _curL = null, _curM = null;   /* نسخة المنتج الحالية — ا
 function _cur(p) { if (_curL !== store.products) { _curL = store.products; _curM = new Map(_curL.map(x => [String(x.id), x])); } return _curM.get(String(p.id)) || p; }
 /* تحديث الجرد غيّر سعر/كمّية بس ⇐ بتتبدّل بطاقات هالمنتجات لحالها بدل إعادة رسم الرئيسية كلّها · غير هيك (منتج انضاف/اختفى) ⇐ false */
 function _patchCards(before) {
+    if (!document.querySelector('[data-category-section] .pc .quick-cart-btn')) return false;   /* (seq 2520) ما في ولا بطاقة مرسومة ⇐ لازم رسم كامل (كانت الواجهة تضلّ بلا منتجات) */
     const now = store.products, sg = p => JSON.stringify([+p.price || 0, +p.stock || 0, p.options || 0]);
     if (before.length !== now.length || before.some((p, i) => p.id !== now[i].id)) return false;
     const ch = new Set(); now.forEach((p, i) => { if (sg(p) !== sg(before[i])) ch.add(String(p.id)); });
@@ -4174,13 +4175,14 @@ async function initStore(){
     try { rec = await fullP; } catch (_) {}
     fullDone = true;
     const y = window.scrollY;
+    const _ids = () => (store.products || []).map(p => p.id).join(), _lightIds = _ids();
     if (rec) { _applyRecord(rec); _homeSelfHeal(rec); }
     else if (!lightShown) _applyMock();
     store.__light = false;                     // الكامل وصل ⇒ هو المرجع · أو فشل ⇒ الخفيفة هي ما لدينا (لا انتظار بلا نهاية عند فتح منتج)
     /* (TASK-A0558 · سجلّ الأخطاء: «تجمّدت الواجهة 3.7ث — مهامّ طويلة» في المتجر) الرسم الكامل الثاني (~1.3ث على هاتفٍ متوسّط) كان يتكرّر
        ولو بُنيت الخفيفة من **النسخة نفسها** — والبطاقات منها متطابقة (homeBuild يحذف ما لا تعرضه البطاقة فقط). ⇒ يُتخطّى إلّا إن
        اختلفت النسخة أو اختار الزبون كاميرته (شارة «✓ يناسب كاميرتك» تحتاج التوافقات الكاملة). النافذة المفتوحة تُحدَّث كما كانت. */
-    const _sameCards = !!(rec && lightShown && lightSrc && lightSrc === rec.updated_at && !(window.GMTCamFinder && GMTCamFinder.mine && GMTCamFinder.mine()));
+    const _sameCards = !!(rec && lightShown && lightSrc && lightSrc === rec.updated_at && _lightIds && _lightIds === _ids()   /* (seq 2520) الخفيفة بلا مواصفات ⇐ البوّابة بتخفي منتجاتها: القائمة اختلفت ⇒ رسم */ && !(window.GMTCamFinder && GMTCamFinder.mine && GMTCamFinder.mine()));
     window.__gmtFullRerender = !_sameCards && !!(rec || !lightShown);
     if (_sameCards) _refreshOpenModal();
     else if (rec || !lightShown) { renderAll(); if (lightShown) { window.scrollTo(0, y); _refreshOpenModal(); } }
@@ -4810,7 +4812,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261215b785"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b828"></script>
+<script src="gmt-pwa.js?v=20261215b853"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
