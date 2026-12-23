@@ -73,11 +73,21 @@
     if (m.model) out.push({ label: 'الموديل', value: m.model });
     return out.concat(rows(sp));
   }
+  /* (STO-F84) الزبون ما بيشوف ملاحظات المراجعة («يحتاج مراجعة» · «تعارض بين المصادر» · «من الصورة»): بتضلّ بالجرد للموظّف.
+     ملاحظة بين قوسين ⇒ بتنشال هي بس · ملاحظة عن المصدر بعد «—» ⇒ بتنشال هي بس · القيمة نفسها مشكوك فيها ⇒ السطر كلّه ما بينعرض */
+  var TASH = /[\u064B-\u0652\u0670]/g, DOUBT = /يحتاج (مراجعه|مراجعة|تحديد|تاكيد|تأكيد|تدقيق)|تعارض|متعارض|لم تذكر|لم يذكر|لم تدقق|^\s*غير محدد/, SRC = /(^|[\s(])من (الصورة|العلبة|المتجر)(?=$|[\s)،—])|مصادر|المتاجر تذكر|غير مذكور|حسب CIPA/;
+  function isNote(t) { t = String(t).replace(TASH, ''); return DOUBT.test(t) || SRC.test(t); }
+  function pubText(v) {
+    var s = String(v == null ? '' : v).replace(/\s*\([^()]*\)/g, function (m) { return isNote(m) ? '' : m; });
+    if (DOUBT.test(s.replace(TASH, ''))) return '';
+    return s.split(' — ').filter(function (x) { return !isNote(x); }).join(' — ').replace(/\s{2,}/g, ' ').trim();
+  }
+  function forPublic(list) { return (Array.isArray(list) ? list : []).map(function (r) { if (!r) return null; var l = pubText(r.label), v = pubText(r.value == null ? r.v : r.value); return l && v ? Object.assign({}, r, { label: l, value: v }) : null; }).filter(Boolean); }
   /* جدولٌ بسيط بخطوطٍ فاتحة — يرث خطّ الصفحة ولونها ويصلح للهاتف (يلتفّ النصّ ولا يتجاوز العرض) */
   /* opts.marks === false ⇒ بلا «≈» (المتجر) */
   function tableHTML(sp, opts) {
     opts = opts || {};
-    var list = forView(sp), marks = opts.marks !== false;
+    var marks = opts.marks !== false, list = marks ? forView(sp) : forPublic(forView(sp));
     var compat = String(opts.compat || '').trim();
     if (!list.length && !compat) return '';
     var html = '<table class="gmt-specs" style="width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed">' +
@@ -193,5 +203,5 @@
     }
     throw new Error('الكتالوج يتغيّر من جهةٍ أخرى أو الكتابة مرفوضة');
   }
-  global.GMTSpecs = { rows: rows, meta: meta, forStore: forStore, forView: forView, clean: clean, tableHTML: tableHTML, pushToStore: pushToStore, addImageToStore: addImageToStore, _findStore: findStore, _optOf: optOf, linkOf: linkOf, withOpt: withOpt, sure: sure, mergeDesc: mergeDesc, storeFields: storeFields };
+  global.GMTSpecs = { rows: rows, meta: meta, forStore: forStore, forView: forView, forPublic: forPublic, clean: clean, tableHTML: tableHTML, pushToStore: pushToStore, addImageToStore: addImageToStore, _findStore: findStore, _optOf: optOf, linkOf: linkOf, withOpt: withOpt, sure: sure, mergeDesc: mergeDesc, storeFields: storeFields };
 })(typeof window !== 'undefined' ? window : this);

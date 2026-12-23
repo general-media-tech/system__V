@@ -344,6 +344,7 @@ window.GMT_PUBLIC = 1;</script>
     .scb-t{font-size:13.5px;font-weight:800;color:#0f1219}.scb-g{display:inline-flex;border:2px solid #0f1219;border-radius:999px;overflow:hidden;background:#fff}
     .scb-g button{border:0;padding:0 16px;min-height:40px;font:900 14px Cairo,sans-serif;cursor:pointer}
     .work-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.work-row button{display:flex;align-items:center;gap:10px;min-height:56px;border:1px solid #e6e8eb;border-radius:14px;background:#fff;padding:8px 14px;font-size:22px;cursor:pointer;text-align:right}.work-row span{font:700 13.5px/1.4 Cairo,sans-serif;color:#111}@media(min-width:1024px){.work-row{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    #choose-btn{width:100%;min-height:52px;margin-top:10px;border:0;border-radius:14px;background:#111;color:#fff;font:800 14px Cairo,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 14px;cursor:pointer}#choose-btn i{font-size:20px}
     /* (STO-F70) القلب · (STO-F71) سطر التوصيل والدفع والكفالة · (STO-F68) حالة التوفّر */
     .gmt-heart{position:absolute;top:8px;right:8px;z-index:3;width:36px;height:36px;border:0;border-radius:12px;background:rgba(255,255,255,.92);color:#374151;font-size:19px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
     .gmt-heart.on{color:#D5001C}.gmt-heart.inline{position:static;box-shadow:none;background:#f5f6f8;width:40px;height:40px;flex-shrink:0}
@@ -736,7 +737,9 @@ const CONFIG = {
 
 // M-2 (2026-07-17): دالة تنظيف ضد XSS — تُطبَّق على كل ما يُعرض من مدخلات (اسم منتج، بحث الزبون)
 /* (TASK-B0396 · seq B694 «كمل كلشي» · اقتراحات المتجر ٣) «قارن مع»: منتجات من نفس القسم لها مواصفات مشتركة ⇒ جدول جنباً إلى جنب، المختلف مُعلَّم */
-const _specMap=p=>{ const m=new Map(); (Array.isArray(p&&p.specs)?p.specs:[]).forEach(r=>{ if(r&&r.label&&String(r.value||'').trim()) m.set(String(r.label).trim(),String(r.value).trim()); }); return m; };
+/* (STO-F84) مواصفات الزبون بلا ملاحظات المراجعة الداخلية */
+const _pubSpecs=l=>window.GMTSpecs&&GMTSpecs.forPublic?GMTSpecs.forPublic(l):(Array.isArray(l)?l:[]);
+const _specMap=p=>{ const m=new Map(); _pubSpecs(p&&p.specs).forEach(r=>{ if(r&&r.label&&String(r.value||'').trim()) m.set(String(r.label).trim(),String(r.value).trim()); }); return m; };
 function gmtCompareCandidates(prod,max){
   const a=_specMap(prod); if(a.size<2) return [];
   const cats=new Set((prod.category_ids||[prod.category_id]).filter(Boolean).map(String)), price=parseFloat(prod.price||0)||0;
@@ -3596,7 +3599,7 @@ function _gmtProdData(){
     const prod = (store.products || []).find(p => String(p.id) === String(_pmId)) || {};
     const t = el => ((el && el.innerText) || '').replace(/\s+\n/g, '\n').trim();
     const specs = Array.isArray(prod.specs) && prod.specs.length
-        ? prod.specs.map(x => x && [(x.label || x.k || ''), (x.value == null ? (x.v == null ? '' : x.v) : x.value)].map(v => String(v).trim()).filter(Boolean).join(': ')).filter(Boolean)
+        ? _pubSpecs(prod.specs).map(x => x && [(x.label || x.k || ''), (x.value == null ? (x.v == null ? '' : x.v) : x.value)].map(v => String(v).trim()).filter(Boolean).join(': ')).filter(Boolean)
         : [...document.querySelectorAll('#product-modal-specs [data-specs-body] tr')].map(r => [...r.children].map(c => c.innerText.trim()).filter(Boolean).join(': ')).filter(Boolean);
     const page = window.location.origin + window.location.pathname + '#product=' + encodeURIComponent(_pmId || '');
     return { prod, name: prod.name || t(document.getElementById('product-modal-name')), price: Number(prod.price) || 0,
@@ -4637,13 +4640,24 @@ function _pmRepaintPrice(){ try { const el = document.getElementById('product-mo
 document.addEventListener('gmt-fx-disp', function () { paintStoreCur(); _pmRepaintPrice(); try { renderProducts(); } catch (_) {} try { renderCartItems(); } catch (_) {} try { renderOffers(); } catch (_) {} try { renderPackages(); } catch (_) {} try { const pm = document.getElementById('package-modal'); if (pm && pm.classList.contains('active') && window._pkgOpenId) openPackageDetail(window._pkgOpenId); } catch (_) {} /* (seq 2101) نافذة الباقة المفتوحة بتتبدّل كمان */ });
 document.addEventListener('gmt-fx-change', function () { if (storeCur() === 'syp') { try { renderProducts(); renderCartItems(); } catch (_) {} } });
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintStoreCur); else setTimeout(paintStoreCur, 0);
+/* (STO-F80 · seq 1730-٩) «ساعدني على الاختيار» — الملفّ بيتحمّل عند أوّل ضغطة بس */
+function _lazyJs(src, ok){ return ok() ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('net')); document.head.appendChild(s); }); }
+let _chP = null;
+function openChooser(){
+    if (_chP) return _chP;
+    return _chP = _lazyJs('gmt-modal.js?v=20261222b351', () => !!window.GMTModal).then(() => _lazyJs('gmt-chooser.js?v=20261223a', () => !!window.GMTChooser)).then(() => GMTChooser.open({
+        products: () => store.products, state: p => gmtStockState(p), open: id => openProductModal(id), price: p => smU(p.price, p.inv_id || p.id), money: v => storeCur() === 'syp' ? sm(v) : CONFIG.CURRENCY + v,
+        isCamera: p => (p.category_ids && p.category_ids.length ? p.category_ids : [p.category_id]).some(id => /^كاميرات/.test(((window._catPath ? _catPath(id) : ['', ''])[1] || '').trim())),
+        whatsapp: t => (window.GMTOpenExt || window.open)('https://wa.me/' + CONFIG.WHATSAPP_NUMBER + '?text=' + encodeURIComponent(t)) }))
+        .catch(e => { showToast('تعذّر فتح المساعد. تحقّق من الاتصال وحاول مجدّداً', 'error'); console.warn(e); }).finally(() => { _chP = null; });
+}
 /* (STO-F76 · F77 · seq 2432) الصورة بتنقرا مرّة، والنقاط بتنرسم من جديد مع كلّ تحديث للمنتجات */
 let _scene = null, _sceneP = null, _sceneSig = '';
 function renderScene(){
     const host = document.getElementById('scene-slot'), W = document.getElementById('work-slot'); if (!host || !window.GMTScene) return;
     if (W && !W.childElementCount && window.GMTStudio && (store.products || []).length) {
         const T = GMTStudio.TYPES, ks = Object.keys(T).filter(k => { const b = GMTStudio.build(k, 1); return b && b.items.length > 1; });
-        if (ks.length > 1) { W.innerHTML = '<h3 class="font-medium text-[18px] mb-3">تجهيزات حسب عملك</h3><div class="work-row">' + ks.map(k => `<button type="button" data-work="${k}"><i class="ph ph-${({ podcast: 'microphone', products: 'package', portrait: 'user', mobile: 'device-mobile' })[k] || 'camera'} text-primary"></i><span>${escHtml(T[k].name)}</span></button>`).join('') + '</div>'; W.onclick = e => { const b = e.target.closest('[data-work]'); if (b) GMTStudio.open({ type: b.dataset.work }); }; W.hidden = false; }
+        if (ks.length > 1) { W.innerHTML = '<h3 class="font-medium text-[18px] mb-3">تجهيزات حسب عملك</h3><div class="work-row">' + ks.map(k => `<button type="button" data-work="${k}"><i class="ph ph-${({ podcast: 'microphone', products: 'package', portrait: 'user', mobile: 'device-mobile' })[k] || 'camera'} text-primary"></i><span>${escHtml(T[k].name)}</span></button>`).join('') + '</div><button type="button" id="choose-btn"><i class="ph ph-compass"></i>لا تعرف ماذا تختار؟ نساعدك على اختيار الكاميرا أو العدسة</button>'; W.onclick = e => { if (e.target.closest('#choose-btn')) return openChooser(); const b = e.target.closest('[data-work]'); if (b) GMTStudio.open({ type: b.dataset.work }); }; W.hidden = false; }
     }
     if (!_scene) { if (!_sceneP) _sceneP = GMTScene.load().then(v => { _scene = v; renderScene(); }).catch(() => { _sceneP = null; }); return; }
     const sig = JSON.stringify([_scene.points.map(x => { const p = store.products.find(q => String(q.id) === x.id); return p ? [p.price, p.stock, p.name] : 0; }), storeCur()]); if (sig === _sceneSig) return; _sceneSig = sig;
@@ -4718,7 +4732,7 @@ document.addEventListener('DOMContentLoaded', initStore);
 /* م12: القدوم من نقطة البيع بـ ?skip_intro=1 يفتح المتجر فوراً بلا انترو */
 try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document.getElementById('intro-screen')?.remove(); } catch(_) {}
 </script>
-<script src="gmt-specs.js?v=20261103a"></script>
+<script src="gmt-specs.js?v=20261223b"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-pwa.js?v=20261215b635"></script>
 <script>
