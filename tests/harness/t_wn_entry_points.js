@@ -3,8 +3,8 @@ const fs = require('fs'), path = require('path');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ✔ ' + m); } else { fail++; console.log('  ✘ ' + m); } };
 const root = path.join(__dirname, '..', '..');
-const src = fs.readFileSync(path.join(root, 'gmt-whatsnew.js'), 'utf8');
-const files = fs.readdirSync(root).filter(f => /\.(html|js)$/.test(f) && f !== 'gmt-whatsnew.js');
+const src = fs.readFileSync(path.join(root, 'gmt-whatsnew.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'gmt-whatsnew-old.js'), 'utf8');
+const files = fs.readdirSync(root).filter(f => /\.(html|js)$/.test(f) && !/^gmt-whatsnew(-old)?\.js$/.test(f));
 const corpus = {}; files.forEach(f => corpus[f] = fs.readFileSync(path.join(root, f), 'utf8'));
 // نقسم على {v: N,
 const parts = src.split(/\{\s*v:\s*(\d+)\s*,/).slice(1);

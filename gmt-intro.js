@@ -101,6 +101,8 @@
        الآن: الانترو **في الرئيسيّة وحدها**، ومرّةً على الجهاز (وبعد التثبيت) — لا عند كل تحديث ولا في الأدوات.
        وما تغيّر في النظام يُقرأ من «ما الجديد». */
     if (!/(^|\/)(home|index)\.html$/.test(location.pathname) && !/\/$/.test(location.pathname)) return null;
+    /* (PUR-F62 «كلّ ما عم بصوّر انترو جديد كأنّه حدّث») رجعة للتطبيق بنصّ المسح/التصوير (الموبايل بيقتل الصفحة وقت الكاميرا) ⇒ بلا انترو */
+    try { var cam = +localStorage.getItem('gmt_cam_at') || 0; if (seen && cam && Math.abs(Date.now() - cam) < 600000) { sessionStorage.setItem('gmt_intro_sess', '1'); return null; } } catch (_) {}
     /* (A1863) الفيديو انعرض كاملاً بشاشة التحديث نفسها ⇒ لا نعيده بعد فتح النسخة */
     try { if (sessionStorage.getItem('gmt_upd_vid') === '1' && buildId()) { sessionStorage.removeItem('gmt_upd_vid'); markSeen(); return null; } } catch (_) {}
     if (!seen) return 'أوّل تشغيلٍ على هذا الجهاز';

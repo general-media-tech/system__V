@@ -430,7 +430,8 @@
     finally { try { window.__gmtLeaving = was; } catch (_) {} }
   }
   function recentAuto() { try { var t = +sessionStorage.getItem('gmt_auto_apply_at') || 0; return t && Date.now() - t < UT().cycle; } catch (_) { return false; } }
-  function safeNow() { return autoOn() && !userAsked && !reloaded && !recentAuto() && !busyLayer() && !typing() && !dirtyGuard(); }
+  function camRecent() { try { var t = +localStorage.getItem('gmt_cam_at') || 0; return t > 0 && Math.abs(Date.now() - t) < 600000; } catch (_) { return false; } }   /* (PUR-F62) عم يمسح/يصوّر هلّق */
+  function safeNow() { return autoOn() && !camRecent() && !userAsked && !reloaded && !recentAuto() && !busyLayer() && !typing() && !dirtyGuard(); }
   function waitActive(w, cb) {
     if (!w || w.state === 'activated' || AUTO.ctl) { cb(); return; }
     var done = false, go = function () { if (!done) { done = true; cb(); } };

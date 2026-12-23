@@ -652,7 +652,7 @@ def parse_archive():
 
 # ─────────────────────────── ٤) الإصدارات (شو الجديد)
 def parse_releases():
-    s = read(P('gmt-whatsnew.js'))
+    s = read(P('gmt-whatsnew.js')) + '\n' + (read(P('gmt-whatsnew-old.js')) if os.path.exists(P('gmt-whatsnew-old.js')) else '')   # (CRIT-F06) القديم بملفّ لحاله
     out = []
     batches = [(m.start(), m.group(1)) for m in re.finditer(r'دفعة\s+(gmt-v\w+)', s)]
     for m in re.finditer(r"\{\s*v:\s*(\d+),\s*tag:\s*'([^']*)',\s*at:\s*'([^']+)',\s*t:\s*'((?:[^'\\]|\\.)*)'", s):

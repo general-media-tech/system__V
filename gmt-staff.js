@@ -4979,8 +4979,10 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
         ${isNow ? '' : `<div data-stmt-pnet style="${card}background:#f8fafc;text-align:center;font-weight:900;">آخر ${per}: ${pnT} <span dir="ltr">${F(pn)}</span></div>`}
         <div data-stmt-comm style="${card}">
           <div style="${head}">${self ? 'عمولتي' : 'عمولة الموظّف'}</div>
+          ${/* (POS-F41 · seq 2513) المقبوض أخضر والناطر سحب بنفسجي — مربّعين */ ''}<div data-stmt-commsq style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 8px;">${[['wait', M.cclose < -0.004 ? (self ? 'عليك (بيعة رجعت)' : 'عليه (بيعة رجعت)') : isNow ? 'ناطرة سحب' : 'كانت ناطرة سحب', M.cclose, '#6d28d9', '#f5f3ff', '#7c3aed'], ['got', (self ? 'قبضت' : 'قبض') + ' بهالفترة', M.cout, '#047857', '#ecfdf5', '#6ee7b7']].map((x) => `<div data-sq="${x[0]}" style="border:2px solid ${x[5]};background:${x[4]};color:${x[3]};border-radius:12px;padding:8px 10px;"><div style="font-size:12px;font-weight:800;">${x[1]}</div><b dir="ltr" style="display:block;text-align:right;font-size:18px;">${F(x[2])}</b></div>`).join('')}</div>
           ${line('باقي من قبل', owedW(M.copen), 'color:#475569;')}${line(`<span>${arw(true, 14)} ${self ? 'استحقّيت' : 'استحقّ'}</span>`, b(F(M.cin), IN_C))}${line(`<span>${arw(false, 14)} ${self ? 'قبضت' : 'قبض'}</span>`, b(F(M.cout), M.cout > 0.004 ? OUT_C : MUT))}
           ${line('باقي ' + (self ? 'لك' : 'له'), owedW(M.cclose), 'border-top:2px dashed #cbd5e1;font-size:15px;font-weight:900;')}
+          ${!P && typeof window.posCommBox === 'function' ? '<button type="button" data-stmt-commbox style="width:100%;min-height:42px;margin-top:6px;border:1.5px solid #7c3aed;background:#fff;color:#6d28d9;border-radius:10px;font:inherit;font-weight:900;cursor:pointer;">فاتورة فاتورة: شو انقبض وشو ناطر</button>' : ''}
         </div>
         ${pendL.length ? `<div data-stmt-pend style="${card}border:1.5px dashed #f59e0b;background:#fffbeb;"><div style="${head}color:#b45309;">معلّق (لسّا ما انحسب)</div>${pendL.map((x) => line(esc(x.t) + ' · ' + d10(x.at), b(F(x.v)))).join('')}</div>` : ''}
         <div style="font-size:14px;font-weight:900;margin:14px 0 6px;display:flex;justify-content:space-between;align-items:center;"><span>الحركات${P ? '' : ' — الأحدث أوّلاً'}${fil ? ' · ' + FLOW_L[fil] : ''}</span>${fil ? '<a href="#" data-stmt-cat="" style="font-size:12px;color:#0369a1;">عرض الكلّ</a>' : ''}</div>
@@ -4988,7 +4990,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
         ${M.goods && M.goods.has ? `<details data-stmt-goods${P || opt.goodsOpen ? ' open' : ''} style="${card}"><summary style="cursor:pointer;min-height:32px;font-weight:900;">البضاعة: كانت ${M.goods.openQ} قطعة وصارت ${M.goods.closeQ} <small style="font-weight:700;color:#64748b;">(القيمة بسعر الجملة)</small></summary>
           ${(() => { const G = M.goods, q = (v) => (v > 0 ? '+' : '') + v, ln = (lbl, qq, vv) => `<div style="display:flex;justify-content:space-between;padding:2px 4px;"><span>${lbl}</span><span dir="ltr"><b>${q(qq)}</b> قطعة · ${money(vv)}</span></div>`;
             return `<div style="display:flex;justify-content:space-between;padding:2px 4px;color:#475569;"><span>افتتاح</span><span dir="ltr"><b>${G.openQ}</b> قطعة · ${money(G.openV)}</span></div>` +
-              ln('➕ استلام / تحويل واصل', G.k.in[0], G.k.in[1]) + ln('➖ مبيع', G.k.sale[0], G.k.sale[1]) + ln('➕ مرتجع', G.k.ref[0], G.k.ref[1]) + ln('➖ تحويل صادر', G.k.out[0], G.k.out[1]) +
+              ln('➕ استلام / تحويل واصل', G.k.in[0], G.k.in[1]) + ln('➖ مبيع', G.k.sale[0], G.k.sale[1]) + ln('➕ مرتجع', G.k.ref[0], G.k.ref[1]) + ln('➖ تحويل صادر', G.k.out[0], G.k.out[1]) + (G.k.fix && (G.k.fix[0] || G.k.fix[1]) ? ln('جرد وتصحيح', G.k.fix[0], G.k.fix[1]) : '') +
               `<div style="border-top:2px dashed #bae6fd;margin-top:4px;padding:5px 4px 0;display:flex;justify-content:space-between;font-weight:900;"><span>= إقفال</span><span dir="ltr">${G.closeQ} قطعة · ${money(G.closeV)}</span></div>
               <div style="font-size:10.5px;color:#64748b;">القيمة بسعر الجملة الحالي للمنتج · عرض بس — ما بيدخل بحساب الصندوق ولا العمولات</div>
               <details style="margin-top:4px;"><summary style="cursor:pointer;color:#0369a1;">تفاصيل الحركات (${G.rows.length})</summary><table style="width:100%;border-collapse:collapse;font-size:11px;">${G.rows.map((x) => `<tr><td style="padding:3px 4px;border-bottom:1px solid #e0f2fe;">${esc(x.t)}</td><td style="padding:3px 4px;border-bottom:1px solid #e0f2fe;">${d10(x.at)}</td><td dir="ltr" style="padding:3px 4px;border-bottom:1px solid #e0f2fe;">${q(x.q)}</td><td dir="ltr" style="padding:3px 4px;border-bottom:1px solid #e0f2fe;">${money(x.v)}</td></tr>`).join('')}</table></details>`; })()}</details>` : ''}
@@ -5020,6 +5022,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
       q('[data-stmt-goods]').forEach((x) => { x.ontoggle = () => { opt.goodsOpen = x.open; }; });
       q('[data-stmt-cat]').forEach((x) => { x.onclick = (e) => { e.preventDefault(); const k = x.getAttribute('data-stmt-cat'); opt.cat = opt.cat === k ? '' : k; paint(); }; });
       q('[data-stmt-fix]').forEach((x) => { x.onclick = (e) => { e.preventDefault(); opt.fix = !opt.fix; paint(); }; });
+      q("[data-stmt-commbox]").forEach((x) => { x.onclick = () => window.posCommBox(); });
       const pr = host.querySelector('#stmt-print'); if (pr) pr.onclick = () => statementPrint(statementHtml(R, title, Object.assign({}, opt, { print: true })));
       const sg = host.querySelector('#stmt-sign'); if (sg) sg.onclick = async () => {
         const M = statementMonth(R, opt.month || thisMonth()), G = M.goods || {};
@@ -5053,6 +5056,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     if (x.cat === 'collection') return /تحصيل شحن/.test(x.note || '') ? 'تحصّل ثمن أوردر شحن' : 'قبض دين من زبون';
     if (x.cat === 'expense') return x.eff < 0 ? 'مصروف من الصندوق' : 'رجع مصروف للصندوق';
     if (x.cat === 'drawing') return 'المالك سحب لحاله (شخصي)';
+    if (/^فرق افتتاحي/.test(x.note || '')) return 'فرق افتتاحي — جرد بداية السنة';   /* (ACC-F21) */
     return x.k === 'kasr' ? 'فرق صغير بالصندوق (كسر)' : x.k === 'emp_debt' ? 'من جيب الموظّف' : 'حركة تانية';
   }
   function cashMore(x, self) {

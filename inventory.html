@@ -22,8 +22,8 @@ window.GMT_OPLOG_SKIP = ['products'];</script>
      مخنوق ×20): أوّل رسم 5144ms · حجبٌ 7945ms · أسوأ مهمّة 2298ms.
      صارت تُحمَّل عند أوّل استعمالٍ فعلي عبر `GMTLazyLib.need(...)`.
      ══════════════════════════════════════════════════════════════════════ -->
-<script src="gmt-lazylib.js?v=20261215b757" defer></script>
-<script src="gmt-scanbasket.js?v=20261215b757" defer></script>
+<script src="gmt-lazylib.js?v=20261215b785" defer></script>
+<script src="gmt-scanbasket.js?v=20261215b785" defer></script>
 <script src="gmt-basketfile.js?v=20261215b357" defer></script>
 <script src="gmt-basketrecv.js?v=20261220a1" defer></script>
 <script src="lib/supabase.min.js?v=20261003"></script>
@@ -614,7 +614,7 @@ body {
 body.inv-list #table-wrap, body.inv-list #cards-view { display: none !important; }
 body.inv-list #list-view { display: block; }
 #list-grid { background: var(--surface, #fff); }
-.sl-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border);
+.sl-row { content-visibility: auto; contain-intrinsic-size: auto 78px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border);
   background: #fff; cursor: pointer; -webkit-user-select: none; user-select: none; transition: background .15s; }
 .sl-row:hover { background: #fafbfc; }
 .sl-img { width: 84px; height: 84px; flex: 0 0 84px; border-radius: 14px; background: #f5f6fa; border: 1px solid var(--border);
@@ -2242,10 +2242,10 @@ tr.inv-grp-sep span,.inv-grp-sep-card span{display:inline-block;font-size:12px;f
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="gmt-tools.js?v=20261215b757"></script>
+<script src="gmt-tools.js?v=20261215b785"></script>
 <script src="gmt-planbadge.js?v=20261207a68"></script><!-- (PUR-F21 دَين ①) «🛒 بخطّة شراء» -->
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b757"></script>
+<script src="gmt-account.js?v=20261215b785"></script>
 <style id="gmt-cv-grid">
 /* (٧ ط · «تعليق وتقطيع») البطاقات والصفوف خارج الشاشة لا تُرسم حتى تقترب */
 #cards-grid > *{content-visibility:auto;contain-intrinsic-size:auto 260px}
@@ -2307,14 +2307,14 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
-  <script src="gmt-core.js?v=20261215b757"></script>
+  <script src="gmt-core.js?v=20261215b828"></script>
   <script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-packages.js?v=20261215b391" defer></script>
   <script src="gmt-browser.js?v=20261215b391" defer></script>
-  <script src="gmt-reconcile.js?v=20261215b757" defer></script>
-  <script src="gmt-balance.js?v=20261215b757" defer></script>
-  <script src="gmt-lens.js?v=20261215b757" defer></script>
+  <script src="gmt-reconcile.js?v=20261215b785" defer></script>
+  <script src="gmt-balance.js?v=20261215b785" defer></script>
+  <script src="gmt-lens.js?v=20261215b785" defer></script>
   <script src="gmt-suggest.js?v=20261215b391"></script>
   <script src="gmt-buyfrom.js?v=20261212a94" defer></script><!-- (INV-F33 · A1735) من وين اشتريناه -->
   <script src="gmt-match.js?v=20261215b391"></script>
@@ -2328,30 +2328,30 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-modal.js?v=20261222b351" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
   <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-oplog.js?v=20261215b337" defer></script>
-  <script src="gmt-stock.js?v=20261215b757" defer></script>
+  <script src="gmt-stock.js?v=20261215b785" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b757" defer></script>
+  <script src="gmt-notify.js?v=20261215b785" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261209b105"></script>
-  <script src="gmt-scan.js?v=20261215b757"></script>
+  <script src="gmt-scan.js?v=20261215b785"></script>
   <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
-  <script src="gmt-custody.js?v=20261215b757" defer></script><!-- (ACC-D06) «عند ناس» -->
+  <script src="gmt-custody.js?v=20261215b785" defer></script><!-- (ACC-D06) «عند ناس» -->
   <script src="gmt-dist.js?v=20261215b391"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
   <script src="gmt-longpress.js?v=20261004" defer></script>
 <script src="gmt-enrich.js?v=20261127b45"></script>
-<script src="gmt-specs.js?v=20261215b757"></script>
+<script src="gmt-specs.js?v=20261215b785"></script>
 <script src="gmt-gallery.js?v=20261127b45" defer></script>
-<script src="gmt-product-edit.js?v=20261215b757" defer></script>
+<script src="gmt-product-edit.js?v=20261215b785" defer></script>
 <script src="gmt-enrich-queue.js?v=20261215b391"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-labels.js?v=20261215b757"></script>
+  <script src="gmt-labels.js?v=20261215b785"></script>
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
-<script src="gmt-staff.js?v=20261215b757"></script>
-<script src="gmt-prodmoves.js?v=20261215b757"></script>
+<script src="gmt-staff.js?v=20261215b827"></script>
+<script src="gmt-prodmoves.js?v=20261215b785"></script>
 <script src="gmt-photoboard.js?v=20261215b391"></script><!-- (INV-D05) لوحة التصوير -->
-<script src="gmt-stockproof.js?v=20261215b757" defer></script><!-- (INV-F03) المخزون مقابل المستندات -->
+<script src="gmt-stockproof.js?v=20261215b785" defer></script><!-- (INV-F03) المخزون مقابل المستندات -->
 <script src="gmt-trust.js?v=20261215b391"></script><!-- (INV-D06 ⑧②) ثقة الرقم + العدّ الدوّار -->
-<script src="gmt-spare-boxes.js?v=20261215b757" defer></script><!-- مخزون الكراتين الفارغة (أدمن) -->
+<script src="gmt-spare-boxes.js?v=20261215b785" defer></script><!-- مخزون الكراتين الفارغة (أدمن) -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
      index.html**. أي: كلفةٌ بلا مقابل. (تأكّدتُ: لا نداءَ له في هذا الملفّ.) -->
@@ -6557,11 +6557,39 @@ function renderCards() {
   }
 }
 
+/* (CRIT-F06 · seq 2495) رسم القائمة: كانت كلّ رسمة ترمي ٧٠٠ سطر وتبنيهم من جديد (٣ مرّات بفتح الصفحة، ثانيتين تعليق كلّ مرّة على الهاتف).
+   نفس المنتجات بنفس الترتيب ⇒ بيتبدّل بس السطر اللي تغيّر · أوّل فتحة ⇒ أوّل ٦٠ فوراً والباقي بوقت فراغ المتصفّح · غير هيك ⇒ متل قبل */
+function invListPaint(grid, ids, rows) {
+  const tok = grid._tok = (grid._tok || 0) + 1, P = grid._p;
+  const same = !!P && P.ids.length > 0 && grid.children.length === P.ids.length && P.ids.length <= ids.length && P.ids.every((x, i) => x === ids[i]) && (P.partial || P.ids.length === ids.length);
+  let n;
+  if (same) {
+    n = P.ids.length; const ch = []; for (let i = 0; i < n; i++) if (P.rows[i] !== rows[i]) ch.push(i);
+    if (ch.length > 200) grid.innerHTML = rows.slice(0, n).join('');
+    else ch.map(i => [grid.children[i], rows[i]]).forEach(([el, h]) => { el.outerHTML = h; });
+  } else {
+    n = !P && !grid.firstElementChild && rows.length > 120 ? 60 : rows.length;
+    grid.innerHTML = rows.slice(0, n).join('');
+  }
+  grid._p = { ids: ids.slice(0, n), rows: rows.slice(0, n), partial: n < ids.length };
+  if (n >= ids.length) return;
+  const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 400 }) : f => setTimeout(f, 30);
+  const more = () => {
+    if (grid._tok !== tok || !grid._p.partial) return;
+    const a = grid._p.ids.length, b = Math.min(ids.length, a + 120);
+    grid.insertAdjacentHTML('beforeend', rows.slice(a, b).join(''));
+    grid._p = { ids: ids.slice(0, b), rows: rows.slice(0, b), partial: b < ids.length };
+    if (b < ids.length) idle(more); else if (typeof gmtResolveVisibleImages === 'function') gmtResolveVisibleImages();
+  };
+  idle(more);
+}
 /* (٨ ت) القائمة المبسّطة — متى تُعرض؟ الموبايل دائماً (إلّا وضع التعديل الخلويّ)، والكمبيوتر إن اختيرت.
    والعدد: إن اخترتَ فرعاً فهو عددُ ذلك الفرع واسمُه، وإلّا فالإجمالي. */
+const _invNarrow = window.matchMedia ? window.matchMedia('(max-width: 768px)') : null;
 function invUseList() {
   if (editModeActive) return false;
-  if (window.innerWidth <= 768) return true;
+  /* (CRIT-F06) innerWidth جوّا الرسم بيجبر المتصفّح يحسب ترتيب الصفحة كلّها كلّ مرّة ⇒ السؤال نفسه بـmatchMedia بلا حساب */
+  if (_invNarrow ? _invNarrow.matches : window.innerWidth <= 768) return true;
   return currentView === 'list';
 }
 function renderList() {
@@ -6574,12 +6602,13 @@ function renderList() {
   if (!on || !grid) return;
   const paged = getPagedProducts();
   const empty = document.getElementById('empty-state-list');
-  if (!paged.length) { grid.innerHTML = ''; if (empty) empty.style.display = 'block'; return; }
+  if (!paged.length) { grid._tok = (grid._tok || 0) + 1; grid._p = null; grid.innerHTML = ''; if (empty) empty.style.display = 'block'; return; }
   if (empty) empty.style.display = 'none';
   const bkey = (typeof currentBranchFilter !== 'undefined' && currentBranchFilter) ? currentBranchFilter : '';
   const bcol = bkey ? columns.find(c => c.key === bkey) : null;
   const lbl = bkey ? (bcol ? bcol.displayName : bkey) : 'الإجمالي';
-  grid.innerHTML = paged.map(p => {
+  const _adm = (() => { try { return !!(window.GMTRole && GMTRole.isAdmin()); } catch (_) { return false; } })();
+  const _rows = paged.map(p => {
     const n = bkey ? (Number(p[bkey]) || 0) : getTotal(p);
     const cls = n === 0 ? 'zero' : n <= 2 ? 'low' : 'good';
     const img = p.image_url
@@ -6588,7 +6617,6 @@ function renderList() {
     /* (seq A1174) «يطلع لي مع السعر … بدلاً من رقم الباركود … السعر · التكلفة الحقيقية · سعر الجملة — بالبطاقة فوراً»:
        الباركود يُشال من البطاقة (بيضلّ بالتفاصيل والبحث) · الكلفة الواصلة (cost_price) والجملة للأدمن فقط */
     const sub = [p.group_name].filter(Boolean).map(escHtml).join(' · ');
-    const _adm = (() => { try { return !!(window.GMTRole && GMTRole.isAdmin()); } catch (_) { return false; } })();
     const _w = Number(p.wholesale_price) || 0, _c = Number(p.cost_price) || 0;
     const extra = _adm ? `<span class="sl-xp">${_w > 0 ? 'جملة $' + formatNum(_w) : ''}${_w > 0 && _c > 0 ? ' · ' : ''}${_c > 0 ? 'كلفة $' + formatNum(_c) : '<span style="color:#b91c1c">بلا كلفة</span>'}</span>` : '';
     return `<div class="sl-row" data-id="${p.id}" data-longpress="openDetailModal('${p.id}')" onclick="openDetailModal('${p.id}')" title="اضغط أو اضغط طويلاً: التفاصيل">
@@ -6597,7 +6625,8 @@ function renderList() {
         <div class="sl-price" dir="ltr">${invPriceTxt(p)}${extra}</div>${invOutBadge(p.id, bkey)}</div>
       <div class="sl-qty ${cls}"><b>${n}</b><span>${escHtml(lbl)}</span></div>
     </div>`;
-  }).join('');
+  });
+  invListPaint(grid, paged.map(p => String(p.id)), _rows);
 }
 window.renderList = renderList;
 /* الموبايل ⇄ الكمبيوتر عند تدوير الشاشة */
@@ -7606,7 +7635,7 @@ function invPhomemo(id) {
   var p = (allProducts || []).find(function (x) { return String(x.id) === String(id); }); if (!p || !p.barcode) return;
   var go = function () { var o = document.getElementById('bc-overlay'); if (o) { if (o._gmtClose) o._gmtClose(); else o.remove(); } GMTPhomemo.open([{ name: p.name || '', barcode: p.barcode, qty: 1, data: { price: p.price ? '$' + Number(p.price).toFixed(2) : '', model: p.short || '' } }]); };
   if (window.GMTPhomemo) return go();
-  var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b757'; s.onload = go; s.onerror = function () { showToast('تعذّر تحميل الطابعة', 'error'); }; document.head.appendChild(s);
+  var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b785'; s.onload = go; s.onerror = function () { showToast('تعذّر تحميل الطابعة', 'error'); }; document.head.appendChild(s);
 }
 window.invPhomemo = invPhomemo;
 async function openBarcodeFor(id) {
@@ -10175,8 +10204,10 @@ function genBarcode() {
   document.getElementById('f-barcode').value = generateBarcode();
 }
 
+/* (CRIT-F06) toLocaleString بيبني منسّق جديد كلّ مرّة ⇒ ٣ نداءات × ٧٠٠ منتج = تعليق. نفس النتيجة بمنسّق واحد */
+const _numFmt = new Intl.NumberFormat('en-US');
 function formatNum(n) {
-  return Number(n).toLocaleString('en-US');
+  return _numFmt.format(Number(n));
 }
 
 function escHtml(str) { /* (٨ ث) نسخةٌ واحدة: GMTUtil.esc — كانت تطبع «null» و«undefined» */ return GMTUtil.esc(str); }
@@ -16814,24 +16845,24 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b757"></script>
+<script src="gmt-pwa.js?v=20261215b828"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b346"></script>
+<script src="gmt-brain.js?v=20261215b797"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b757"></script>
-<script src="gmt-store-sync.js?v=20261215b757" defer></script>
+<script src="gmt-whatsnew.js?v=20261215b828"></script>
+<script src="gmt-store-sync.js?v=20261215b785" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-fields.js?v=20261215b391"></script>
 <script src="gmt-merge-review.js?v=20261215b391" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
-<script src="gmt-intro.js?v=20261215b348"></script>
+<script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
      فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.
      وكشفه قياسُ التخطيط: زرّا 🧠 و🎓 متداخلان في سبع صفحات. -->
 <script src="gmt-nofab.js?v=20261029z4"></script>
-<script src="gmt-fitrow.js?v=20261215b757"></script>
+<script src="gmt-fitrow.js?v=20261215b785"></script>
 <!-- (١١ ت١) لوحة تسوية النقل على مستوى الصفحة: كانت داخل #st-products-section (display:none حتى تبدأ فاتورة)
      فيعمل زرّ «تسوية معلّقة» ويجلب البيانات ولا يظهر شيء — لا شيء يُرى لأنّ الأب مخفيّ. -->
 <div id="st-settle-ov" data-gmt-modal="static" style="display:none;position:fixed;inset:0;z-index:99997;background:rgba(15,23,42,.9);align-items:center;justify-content:center;padding:14px">
