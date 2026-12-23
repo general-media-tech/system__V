@@ -1566,6 +1566,7 @@ async function _waitForGMTCache(maxMs){
     /* (B1544 «ليش فارغة؟») فشل التحميل كان بيبيّن أصفار كأنّو ما في شي ⇐ هلّق: تنبيه واضح + إعادة تلقائية، وما منمسح آخر نسخة */
     if(!Array.isArray(s)){ purLoadFail(); if(!Array.isArray(ships)) ships=[]; }
     else { ships=s; purLoadOk(); }
+    if(window.GMTBuyTrend) GMTBuyTrend.loadParcels(p=>sb('GET','/rest/v1/'+p));   /* (PUR-F51) بالخلفية */
     window._shipsLoaded=true;   /* (TASK-0338) لبوت المسودة: يتحقّق أن فاتورة المسودة ما زالت موجودة */
     allBranches=Array.isArray(cols)?cols:[];
     try{initPayerUI();}catch(_){} loadPoRows().then(()=>{try{render();}catch(_){}});
