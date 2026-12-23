@@ -507,7 +507,7 @@
   try {
     if (!global.GMTPrint.queue && doc && doc.head) {
       var me = doc.currentScript && doc.currentScript.src || '', at = me.indexOf('gmt-print.js'), qs = doc.createElement('script');
-      qs.src = (at > 0 ? me.slice(0, at) : '') + 'gmt-print-queue.js?v=20261215b528'; doc.head.appendChild(qs);
+      qs.src = (at > 0 ? me.slice(0, at) : '') + 'gmt-print-queue.js?v=20261215b625'; doc.head.appendChild(qs);
     }
   } catch (_) {}
 })(window);

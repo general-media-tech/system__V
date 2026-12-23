@@ -1,9 +1,9 @@
 {
  "summary": {
-  "buttons": 1400,
-  "covered": 555,
-  "uncovered": 845,
-  "pct": 39.6
+  "buttons": 1403,
+  "covered": 557,
+  "uncovered": 846,
+  "pct": 39.7
  },
  "pages": {
   "admin_pos.html": {
@@ -95,16 +95,16 @@
    "covered": 0
   },
   "pos.html": {
-   "buttons": 176,
-   "covered": 71
+   "buttons": 177,
+   "covered": 72
   },
   "preview_ui2.html": {
    "buttons": 4,
    "covered": 1
   },
   "purchase.html": {
-   "buttons": 96,
-   "covered": 32
+   "buttons": 98,
+   "covered": 33
   },
   "quote.html": {
    "buttons": 23,

@@ -25,6 +25,21 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✔', m); } else { fails+
   ok(Array.isArray(back) && back.length === 2, 'التراجع رجّعهم: ' + JSON.stringify(back).slice(0, 120));
   const gone = await pg.evaluate(() => !document.getElementById('bulk-undo-bar'));
   ok(gone, 'الشريط اختفى بعد التراجع');
+  /* (INV-F49) منتج بيفشل رجوعه ⇐ بيضلّ بالسلّة وبينذكر اسمه، والتاني بيتعلّم «رجع» */
+  const f = await pg.evaluate(async (ids) => {
+    const rows = allProducts.filter(p => ids.map(String).includes(String(p.id))).map(p => ({ id: p.id, name: p.name }));
+    const real = window.fetch, patched = [], toasts = [], rt = window.showToast; let n = 0;
+    window.showToast = (m, k) => { toasts.push([m, k]); return rt(m, k); };
+    window.fetch = async (u, o) => { const m = (o && o.method) || 'GET', s = String(u);
+      if (m === 'POST' && /\/products$/.test(s)) return (++n === 1) ? new Response(JSON.stringify({ message: 'رفض تجريبي' }), { status: 400 }) : new Response('', { status: 201 });
+      if (m === 'PATCH' && /gmt_trash/.test(s)) { patched.push(s); return new Response(null, { status: 204 }); }
+      return real(u, o); };
+    _bulkUndoRows = rows; await bulkUndoDelete(); window.fetch = real; window.showToast = rt;
+    return { rows, patched, toasts };
+  }, ids);
+  const t = (f.toasts.find(x => /رجع/.test(x[0])) || ['', ''])
+  ok(f.rows.length === 2 && f.patched.length === 1 && f.patched[0].includes(String(f.rows[1].id)) && !f.patched[0].includes(String(f.rows[0].id)), 'اللي ما رجع بيضلّ بالسلّة: ' + (f.patched[0] || '').split('row_id=')[1]);
+  ok(t[0].includes(f.rows[0].name) && /رفض تجريبي/.test(t[0]) && t[1] === 'warning', 'الرسالة بتسمّي اللي ما رجع والسبب: ' + t[0]);
   ok(!errs.filter(e => !/favicon|Failed to load resource/.test(e)).length, 'لا أخطاء JS: ' + JSON.stringify(errs.slice(0, 3)));
   await browser.close();
   console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

@@ -198,7 +198,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-config.js?v=20261209b106"></script>
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261215b528"></script>
+  <script src="gmt-core.js?v=20261215b625"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261221a1" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
@@ -207,7 +207,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-endpoint.js?v=20261124b3"></script>
 <script src="gmt-shipping-offices.js?v=20261215b353"></script>
 <script src="gmt-mufti-live.js?v=20261207a64"></script><!-- (TASK-0223) حالة شحنة المفتي الحيّة -->
-  <script src="gmt-staff.js?v=20261215b528"></script>
+  <script src="gmt-staff.js?v=20261215b625"></script>
 
 
     <!-- المرحلة 1: شاشة الترحيب -->
@@ -240,7 +240,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
         <div class="absolute bottom-0 left-0 w-24 h-24 bg-[#D5001C]/20 rounded-full -ml-12 -mb-12"></div>
         
         <div class="bg-white inline-flex p-2.5 rounded-[1.2rem] mb-4 relative z-10 shadow-lg">
-            <img src="logo.jpg" alt="GMT Logo" class="h-14 w-auto mx-auto rounded-lg object-contain" onerror="this.onerror=null;this.src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 56'%3E%3Crect width='120' height='56' rx='8' fill='%23D5001C'/%3E%3Ctext x='60' y='37' font-family='Arial,Helvetica,sans-serif' font-size='26' font-weight='bold' fill='%23fff' text-anchor='middle'%3EGMT%3C/text%3E%3C/svg%3E"">
+            <img src="logo.jpg" alt="GMT Logo" class="h-14 w-auto mx-auto rounded-lg object-contain" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 56%22%3E%3Crect width=%22120%22 height=%2256%22 rx=%228%22 fill=%22%23D5001C%22/%3E%3Ctext x=%2260%22 y=%2237%22 font-family=%22Arial,Helvetica,sans-serif%22 font-size=%2226%22 font-weight=%22bold%22 fill=%22%23fff%22 text-anchor=%22middle%22%3EGMT%3C/text%3E%3C/svg%3E'">
         </div>
         
         <h1 class="text-2xl font-black text-white relative z-10 tracking-tight text-center">نظام التتبع الذكي</h1>
@@ -580,6 +580,13 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
            الكلّ يُعلَن فشلاً في الاتصال لا «طلبٌ غير موجود».
            ═══════════════════════════════════════════════════════════════════ */
         async function lookupOrder(input) {
+            /* (CRIT-F02) دالّة التتبّع بالقاعدة بترجّع معلومات العرض بس. مو موجودة بعد ⇒ القراءة الحالية متل ما هي */
+            if (!window.__trkNoRpc) {
+                const rr = await fetch(`${SUPA_URL}/rest/v1/rpc/gmt_track_order`, { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p: String(input) }) });
+                if (rr.ok) { const v = await rr.json(); return v && typeof v === 'object' && !Array.isArray(v) && v.status ? v : null; }
+                if (rr.status !== 404) { const er = new Error('HTTP ' + rr.status); er.status = rr.status; throw er; }
+                window.__trkNoRpc = 1;
+            }
             const e = encodeURIComponent(input);
             const fields = ['tracking_number', 'phone', 'order_number', 'serial_code'];
             if (/^\d+$/.test(input)) fields.push('id');   /* TRK-1 · id رقميّ فقط */
@@ -758,6 +765,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
         function showReceipt() {
             const src = window._trkReceipt; if (!src) return;
             const w = document.createElement('div');
+            w.setAttribute('data-gmt-modal', ''); w._gmtClose = () => w.remove();   /* (SH-D18) رجوع الهاتف بيسكّر الصورة */
             w.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px';
             w.onclick = () => w.remove();
             const img = document.createElement('img');
@@ -784,8 +792,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             resultCard.classList.remove('hidden');
             if (!update) resultCard.classList.add('smooth-appear');
 
-            document.getElementById('res-name').innerText = o.name;
-            document.getElementById('res-price').innerText = "$" + (Number(o.price)||0).toLocaleString();
+            document.getElementById('res-name').innerText = o.name || '—';
+            document.getElementById('res-price').innerText = o.price == null ? '—' : "$" + (Number(o.price)||0).toLocaleString();
             document.getElementById('res-product').innerText = parseProducts(o);
             try { renderProductImgs(o); } catch (_) {}
             // tracking_number هو الاسم الجديد في Supabase
@@ -927,10 +935,10 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
         }
     </script>
 <script src="gmt-cust-push.js?v=20261202b82"></script><!-- (TASK-B0424 · المرحلة ٦) إشعارات الزبون لطلبه -->
-<script src="gmt-pwa.js?v=20261215b528"></script>
+<script src="gmt-pwa.js?v=20261215b625"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
-<script src="gmt-fitrow.js?v=20261007z5"></script>
+<script src="gmt-fitrow.js?v=20261215b625"></script>
 <!-- 🔴 (٧ ي-٣ · فحص_الأزرار_الميتة) كان وسمُ gmt-fitrow يبتلع افتتاح السكربت التالي: سكربتٌ له src
      يُهمَل ما بداخله ⇒ الدالّة لا تُعرَّف والزرّ ميّت أمام الزبون. -->
 <script>

@@ -145,12 +145,13 @@
         sale: adm ? '<a href="pos.html?go=basket" style="text-decoration:none"><button type="button" style="width:100%">🧾 حوّل لفاتورة مبيع</button></a>' : '',
         cust_m: '<button type="button" data-act="cust_m" class="pri">🔧 سلّم للصيانة (بتطلع من المخزون لحدّ ما ترجع)</button>',
         cust_c: '<button type="button" data-act="cust_c" class="pri">🤝 اعمل فاتورة وديعة (مع عقد أو بلا)</button>',
+        boxes: adm ? '<button type="button" data-act="boxes">📦 عدّ الكراتين الفارغة لهالفرع</button>' : '',
         cust_list: '<button type="button" data-act="cust_list">📋 سجلّ الودائع</button>',
         short_loss: '<button type="button" data-act="short_loss" class="red">📉 عجز بالمخزون — أرسلها للمراجعة (الكمّية = الناقصة)</button>',
         short_buy: adm ? '<button type="button" data-act="short_buy" class="pri">🛒 لازم نشتريها — أضفها لخطّة شراء «نواقص الجرد السريع»</button>' : '',
         ret: adm ? '<a href="pos.html?go=basket&as=return" style="text-decoration:none"><button type="button" style="width:100%">↩️ مرتجع على فاتورة المبيع</button></a>' : ''
       };
-      var ORD = { count: ['count', 'submit', 'export', 'save'], transfer: ['transfer', 'export', 'save'], sale: ['sale', 'export', 'save'], 'return': ['ret', 'export', 'save'], maintenance: ['cust_m', 'export', 'save', 'cust_list'], shortage: ['short_loss', 'short_buy', 'export', 'save'], deposit: ['cust_c', 'export', 'save', 'cust_list'] }[m.purpose] || ['export', 'save', 'submit'];
+      var ORD = { count: ['count', 'submit', 'boxes', 'export', 'save'], transfer: ['transfer', 'export', 'save'], sale: ['sale', 'export', 'save'], 'return': ['ret', 'export', 'save'], maintenance: ['cust_m', 'export', 'save', 'cust_list'], shortage: ['short_loss', 'short_buy', 'export', 'save'], deposit: ['cust_c', 'export', 'save', 'cust_list'] }[m.purpose] || ['export', 'save', 'submit'];
       var rest = ['export', 'save', 'submit', 'count', 'transfer', 'sale'].filter(function (k) { return ORD.indexOf(k) < 0; });
       if (m.purpose !== 'count') rest = rest.filter(function (k) { return k !== 'submit'; });
       box.innerHTML = '<div style="font-weight:900;margin-bottom:6px">' + (m.purpose ? 'الغرض: ' + esc(F.PURPOSES[m.purpose]) + ' · ' : '') + B.items().length + ' صنف — شو بدّك تعمل فيها؟</div>' +
@@ -198,6 +199,7 @@
       else if (act === 'submit') await doSubmit(b);
       else if (act === 'short_loss') await doSubmit(b, 'shortage');
       else if (act === 'short_buy') await doShortBuy(b);
+      else if (act === 'boxes') await countBoxes();
       else if (/^cust_/.test(act || '')) await custody(act);
     });
     $('file').addEventListener('change', async function () { var f = this.files && this.files[0]; this.value = ''; if (f) await doImport(f); });
@@ -205,7 +207,14 @@
     /* (INV-F36e · المالك seq 2089/2090) صيانة · أمانة ⇒ عهدة (القطع بتطلع من مخزون الفرع لحدّ ما ترجع/تنباع) */
     function needCustody() {
       if (g.GMTCustody) return Promise.resolve();
-      return new Promise(function (res, rej) { var sc = doc.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b528'; sc.onload = function () { res(); }; sc.onerror = function () { rej(new Error('تعذّر تحميل «العهدة»')); }; doc.head.appendChild(sc); });
+      return new Promise(function (res, rej) { var sc = doc.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b625'; sc.onload = function () { res(); }; sc.onerror = function () { rej(new Error('تعذّر تحميل «العهدة»')); }; doc.head.appendChild(sc); });
+    }
+    /* (seq 2439/2445) عدّ الكراتين الفارغة لنفس الفرع (أدمن) — مو بضاعة، ما بتدخل بالجرد نفسه */
+    async function countBoxes() {
+      try {
+        if (!g.GMTSpareBoxes) await new Promise(function (res, rej) { var sc = doc.createElement('script'); sc.src = 'gmt-spare-boxes.js?v=20261215b625'; sc.onload = function () { res(); }; sc.onerror = function () { rej(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; doc.head.appendChild(sc); });
+        await g.GMTSpareBoxes.open({ count: S.branch || true });
+      } catch (e) { say('تعذّر: ' + esc(e.message), 'bad'); }
     }
     async function custody(act) {
       try {
@@ -319,7 +328,7 @@
     function openMoves(pid, bc, nm) {
       var go = function () { g.GMTProdMoves.open(pid, { barcode: bc || '', name: nm || '' }); if (!doc.getElementById('gmt-mm-z')) { var st = doc.createElement('style'); st.id = 'gmt-mm-z'; st.textContent = '#movement-modal{z-index:100000 !important}'; doc.head.appendChild(st); } };
       if (g.GMTProdMoves) return go();
-      var sc = doc.createElement('script'); sc.src = 'gmt-prodmoves.js?v=20261215b528'; sc.onload = go; sc.onerror = function () { toast('تعذّر تحميل «حركة المنتج»', 'error'); }; doc.head.appendChild(sc);
+      var sc = doc.createElement('script'); sc.src = 'gmt-prodmoves.js?v=20261215b625'; sc.onload = go; sc.onerror = function () { toast('تعذّر تحميل «حركة المنتج»', 'error'); }; doc.head.appendChild(sc);
     }
     function openCard(it) {
       if (!isAdm()) return;

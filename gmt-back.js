@@ -15,20 +15,28 @@
   function isModal(n) { return n && n.nodeType === 1 && n.hasAttribute && n.hasAttribute('data-gmt-modal'); }
   function isStatic(el) { return el.getAttribute && el.getAttribute('data-gmt-modal') === 'static'; }
   function shown(el) { try { return el.isConnected && getComputedStyle(el).display !== 'none'; } catch (_) { return false; } }
-  function alive(el) { return doc.body.contains(el) && (!isStatic(el) || shown(el)); }
+  function alive(el) { if (el === PG) return PG.on; return doc.body.contains(el) && (!isStatic(el) || shown(el)); }
   /* (ORD-D10 · t_rcpt_batch) خطوات التاريخ = النوافذ المفتوحة + «owe» (خطوات نوافذ انسكّرت لسّا ما انشالت).
      history.back() بطيء (غير متزامن) وpushState فوري ⇒ نافذة بتنسكّر وتانية بتنفتح وراها كان الرجوع بيشيل خطوة الجديدة ⇒ رجوع تاني
      بيطلّع من الصفحة. هلّق: النافذة الجديدة بتاخد خطوة مسكّرة لسّا موجودة، والباقي بينشال دفعة وحدة (history.go(-n)) بعد لحظة،
      وأيّ pushState وقت الرجوع الجاري بيستنّى لحتى يخلص */
   var owe = 0, owT = null, moving = false, queued = 0;
-  function pushState() { try { history.pushState({ gmtModal: stack.length }, ''); } catch (_) {} }
+  /* (seq 2443/2444 «كل ما عم اكبس زر عم بخرجني من نقطة البيع») الصفحة مفتوحة «طبقة» جوّا الرئيسية (gmt-layers): سجلّ الرجوع مشترك بين الإطارين،
+     وكلّ واحد كان يعدّ لحاله ⇒ history.go(-n) من جوّا بيشيل خطوة الرئيسية فبتتسكّر الطبقة كلّها. هلّق: جوّا الطبقة ما منلمس التاريخ أبداً —
+     الرئيسية بتمسك خطوة وحدة وبتسأل GMTBack.back() أوّل ما يصير رجوع */
+  function emb() { try { return g.parent !== g && !!g.parent.GMTLayers && !!g.frameElement && !!g.frameElement.closest('#gmt-lb'); } catch (_) { return false; } }
+  /* شاشات جوّا الصفحة (مو نوافذ): الصفحة بتنادي GMTBack.page(true/false) لمّا تترك/ترجع لشاشتها الأساسية، وبتعرّف gmtPageBack() = خطوة لورا */
+  var PG = { on: false, busy: false, _gmtBack: function () { PG.busy = true; try { if (typeof g.gmtPageBack === 'function') g.gmtPageBack(); else PG.on = false; } catch (_) { PG.on = false; } PG.busy = false; return PG.on; } };
+  function page(on) { on = !!on; if (on === PG.on && (on === (stack.indexOf(PG) >= 0))) return; PG.on = on; if (PG.busy) return; if (on) push(PG); else gone(PG); }
+  function pushState() { if (emb()) return; try { history.pushState({ gmtModal: stack.length }, ''); } catch (_) {} }
   function push(el) { if (stack.indexOf(el) >= 0) return; el.__gmtBackClosing = false; stack.push(el);
     if (owe > 0) { owe--; return; } if (moving) { queued++; return; } pushState(); }
-  function flush() { owT = null; var n = owe; owe = 0; if (!n) return; moving = true; silent++; try { history.go(-n); } catch (_) { silent--; moving = false; } }
+  function flush() { owT = null; var n = owe; owe = 0; if (!n || emb()) return; moving = true; silent++; try { history.go(-n); } catch (_) { silent--; moving = false; } }
   function owed() { owe++; if (!owT) owT = setTimeout(flush, 150); }
   /* نافذة انسكّرت من جوّا (✕) ⇒ نشيل خطوتها من التاريخ بلا ما نسكّر شي تاني */
   function gone(el) { var i = stack.indexOf(el); if (i < 0) return; stack.splice(i, 1); owed(); }
   function closeEl(el) {
+    if (el === PG) return;
     el.__gmtBackClosing = true;
     try { if (typeof el._gmtClose === 'function') { el._gmtClose('back'); if (!alive(el)) return; } } catch (_) {}
     var x = el.querySelector(CLOSE); if (x) { try { x.click(); } catch (_) {} if (!alive(el)) return; }
@@ -38,7 +46,16 @@
     if (doc.body.contains(el) && !isStatic(el)) el.remove();
   }
   /* بمرحلة الالتقاط ⇒ قبل مستمعي الصفحة (طبقات الرئيسيّة · gmt-layers) — وإذا الحدث إلنا بنوقفه عنهم */
+  /* رجوع واحد جوّا الصفحة: true = انسكّر/رجع شي · false = ما في شي مفتوح (الرئيسية بتطلع من الطبقة) */
+  function back() {
+    while (stack.length && !alive(stack[stack.length - 1])) stack.pop();
+    var el = stack[stack.length - 1]; if (!el) return false;
+    if (typeof el._gmtBack === 'function' && el._gmtBack() === true) return true;
+    var i = stack.indexOf(el); if (i >= 0) stack.splice(i, 1);
+    closeEl(el); return true;
+  }
   g.addEventListener('popstate', function (e) {
+    if (emb()) return;
     if (silent > 0) { silent--; moving = false; while (queued > 0) { queued--; pushState(); } e.stopImmediatePropagation(); return; }
     while (stack.length && !alive(stack[stack.length - 1])) { stack.pop(); owe++; }   /* خطوتها لسّا بالتاريخ */
     var el = stack[stack.length - 1];
@@ -79,5 +96,5 @@
     }).observe(doc.body, { attributes: true, subtree: true, attributeFilter: ['class', 'style', 'hidden'] });
   }
   watchStatic();
-  g.GMTBack = { _stack: stack, CLOSE: CLOSE, isStatic: isStatic, _state: function () { return { owe: owe, moving: moving, queued: queued, silent: silent }; } };
+  g.GMTBack = { back: back, page: page, _stack: stack, CLOSE: CLOSE, isStatic: isStatic, _state: function () { return { owe: owe, moving: moving, queued: queued, silent: silent }; } };
 })(typeof window !== 'undefined' ? window : globalThis);

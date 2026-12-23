@@ -4829,6 +4829,8 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
   }
   /* يركّب الكشف بحاوية ويربط: الشهر · فلتر الفئة · إظهار التصحيحات · الطباعة · الرجوع */
   function statementMount(host, R, title, opt, onClose) {
+    /* (seq 2441 «شو هالتخبيص») بعد الترحيل لـGMTModal صار w.firstChild = غلاف النافذة الشفّاف ⇒ الرسم فوقه بيمحي البطاقة البيضا والمنتجات بتطلع من ورا. منرسم جوّا البطاقة */
+    if (host && host.classList && host.classList.contains('gmt-modal-box')) host = host.querySelector('.gmt-modal-body > *') || host;
     opt = Object.assign({}, opt || {});
     const paint = () => {
       host.innerHTML = statementHtml(R, title, opt);

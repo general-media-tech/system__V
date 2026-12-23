@@ -22,6 +22,7 @@ const iso = d => new Date(Date.now() - d * 3600e3).toISOString();
   await H.call('/rest/v1/invoice_items', [{ invoice_id: I[0].id, product_id: A.id, product_name: 'هود ET-86', qty: 1, unit_price: 25 }, { invoice_id: I[1].id, product_id: A.id, product_name: 'هود ET-86', qty: -1, unit_price: 25 }]);
   const o = await H.open('pos.html', { init: H.STAFF_INIT, w: 390, mobile: true, wait: 7000 }); const pg = o.pg;
   ok(await pg.evaluate(() => !!document.getElementById('moves-btn')), 'زرّ «📒 سجل الحركة» في رأس نقطة البيع');
+  if (!(await pg.isVisible('#moves-btn'))) { await pg.click('#hdr-more-btn'); await pg.waitForTimeout(250); }   /* البانر الجانبي */
   await pg.click('#moves-btn'); await sleep(2500);
   const st = () => pg.evaluate(() => ({ docs: [...document.querySelectorAll('#mv-body .mv-doc summary b')].map(b => b.textContent.trim()), sum: document.getElementById('mv-sum').innerText.replace(/\s+/g, ' ') }));
   let s = await st();

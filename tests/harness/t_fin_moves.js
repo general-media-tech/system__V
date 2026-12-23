@@ -17,6 +17,15 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     ok(/حساب المالك/.test(a.txt) && /500\.00/.test(a.txt), W + ': حساب المالك بيبيّن الضخّ');
     const ev = await H.call('/rest/v1/gmt_fin_moves', undefined, 'GET');
     ok(Array.isArray(ev) && ev.length === 1 && ev[0].kind === 'owner_in' && Number(ev[0].amount) === 500, W + ': انكتب بـgmt_fin_moves');
+    if (W > 500) {   /* (ACC-D04d) الجمعية بسطرين لحالها، والدين العادي بسطره — والمجموع ما تغيّر */
+      const j = await pg.evaluate(() => {
+        const E = GMTDebts.events, at = new Date().toISOString().slice(0, 10), ev = (id, person_name, direction, kind, amount) => ({ id, debt_id: id, person_name, direction, kind, amount, cash_box: 'admin', at, created_at: at + 'T10:00:00Z' });
+        GMTDebts.events = () => [ev(1, 'جمعية: تجربة', 'owed_to_me', 'create', 40), ev(2, 'أبو علي', 'owed_to_me', 'create', 25)];
+        switchTab('accounting'); const d = document.querySelector('[data-book-balance]'); if (d) d.open = true; const t = document.getElementById('app-content').innerText; GMTDebts.events = E; return t; });
+      const g = k => ((j.match(new RegExp(k + '[^\\d]*([\\d.,]+)')) || [])[1] || '');
+      ok(g('أقساط دفعتها').startsWith('40') && g('ديون طلعت من الصندوق \\(سلّفت / سدّدت\\)').startsWith('25'), W + ': قسط الجمعية 40 بسطره والدين 25 بسطره: ' + g('أقساط دفعتها') + ' · ' + g('ديون طلعت من الصندوق \\(سلّفت / سدّدت\\)'));
+      await pg.evaluate(() => switchTab('accounting'));
+    }
     // «دين/سلفة استلمتها نقداً» ⇐ نافذة الدين مع «دخل للصندوق»
     await pg.click('[data-fin-in]'); await pg.waitForSelector('.gmtask-ov select', { timeout: 5000 });
     await pg.selectOption('.gmtask-ov select', 'loan'); ins = await pg.$$('.gmtask-ov .gmtask-in'); await ins[1].fill('300');
