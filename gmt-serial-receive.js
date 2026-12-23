@@ -22,8 +22,8 @@
   var KINDS = { imei: 1, serial: 1 };
   function r4(x) { return Math.round(Number(x) * 10000) / 10000; }
   function pidOk(id) { return id != null && id !== '' && !(Number(id) < 0); }   /* UUID ⇒ NaN ⇒ صالح · رقم سالب = منتج جديد لسّا ما انحفظ */
-  /* تاريخ الشراء الفعلي: تاريخ شراء القطعة نفسها (من الطرد) ⇐ تاريخ الفاتورة ⇐ وصولها ⇐ اليوم */
-  function dayOf(inv, ln) { var c = [ln && ln.bought_at, inv && inv.inv_date, inv && inv.arrived_at]; for (var i = 0; i < c.length; i++) { if (!c[i]) continue; var d = new Date(c[i]); if (!isNaN(d.getTime())) return d.toISOString(); } return new Date().toISOString(); }
+  /* تاريخ الشراء الفعلي: المكتوب للقطعة نفسها ⇐ تاريخ شرائها من الطرد ⇐ تاريخ الفاتورة ⇐ وصولها ⇐ اليوم */
+  function dayOf(inv, ln, own) { var c = [own, ln && ln.bought_at, inv && inv.inv_date, inv && inv.arrived_at]; for (var i = 0; i < c.length; i++) { if (!c[i]) continue; var d = new Date(c[i]); if (!isNaN(d.getTime())) return d.toISOString(); } return new Date().toISOString(); }
   function jp(v, d) { if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { return d; } } return v == null ? d : v; }
   function num(x) { return Number(x) || 0; }
   function origOf(l) { return num(l && l.orig_unit_price != null ? l.orig_unit_price : l && l.unit_price); }
@@ -38,6 +38,8 @@
     var base = items.reduce(function (t, x) { return t + num(x && x.qty) * origOf(x); }, 0);
     return o > 0 ? r4(o * (costs > 0 && base > 0 ? 1 + costs / base : 1)) : null;
   }
+  /* حاسبة كلفة السطر لبنود معيّنة (نفس unitCost) */
+  function landedOf(inv, items) { var I = Object.assign({}, inv, { items_snapshot: (items || []).map(function (x) { return Object.assign({}, x, { unit_price: x.unit_price != null ? x.unit_price : x.unitPrice }); }) }); return function (l) { return unitCost(I, Object.assign({}, l, { unit_price: l.unit_price != null ? l.unit_price : l.unitPrice })); }; }
   /* نواقص السطر على القطعة: بتنتقل بس إذا أكيدة (نقص عدده ≥ كمّية السطر ⇒ كلّ قطعة ناقصها) — غير هيك بنتركها للمستلم يحدّد أيّ قطعة */
   function missOf(ln) {
     var q = num(ln && ln.qty), all = [], open = [];
@@ -57,18 +59,21 @@
       if (!pidOk(ln.id)) { list.forEach(function (s) { skipped.push({ code: codeOf(s), why: 'pending_product' }); }); return; }
       if (only) { if (!only[pid]) return; var pick = only[pid].map(String); list = list.filter(function (s) { return pick.indexOf(codeOf(s)) >= 0; }); if (!list.length) return; }
       else if (moved && !(Number(moved[pid]) >= (needOf[pid] || qty) && qty > 0)) { list.forEach(function (s) { skipped.push({ code: codeOf(s), why: 'partial' }); }); return; }
-      var cost = o.costOf ? Number(o.costOf(ln)) : Number(ln.unit_price), ms = missOf(ln); if (ms.open.length) open.push({ name: ln.name || '', missing: ms.open });
+      var cost = o.costOf ? Number(o.costOf(ln)) : Number(ln.unit_price), share = Math.max(0, cost - (inv && inv.inv_type === 'instant' ? cost : origOf(ln))) || 0, ms = missOf(ln); if (ms.open.length) open.push({ name: ln.name || '', missing: ms.open });
       list.forEach(function (s, i) {
         var code = codeOf(s); if (!code) return;
         if (i >= qty) { skipped.push({ code: code, why: 'over_qty' }); return; }
         if (seen[code]) { skipped.push({ code: code, why: 'dup_in_batch' }); return; }
         seen[code] = 1;
         var kind = s && typeof s === 'object' && KINDS[s.kind] ? s.kind : 'serial';
+        /* (INV-F41a · seq 2176) الرقم إلو كلفته الأصلية لو انكتبت (+ حصّته من المصاريف) · غير هيك متوسط السطر ومعلَّم avg حتى الشاشة تقول «متوسط» مو «فعلي» */
+        var own = s && typeof s === 'object' && Number(s.cost) > 0 ? Number(s.cost) : 0, unit = own ? own + share : cost;
+        var ev = { at: new Date().toISOString(), ev: 'purchase_received', by: by, ref: inv.inv_number || null }; if (!own && qty > 1) ev.avg = true;
         rows.push({
           code: code, kind: kind, product_id: ln.id, product_name: ln.name || null, status: 'in_stock', branch_key: (o.destOf && o.destOf(pid)) || inv.dest_branch || null,
           purchase_ref: inv.inv_number || null, purchase_invoice_id: inv.id != null ? Number(inv.id) : null,
-          purchase_cost: isFinite(cost) && cost > 0 ? r4(cost) : null, purchased_at: dayOf(inv, ln), missing: ms.all, created_by: by,
-          history: [{ at: new Date().toISOString(), ev: 'purchase_received', by: by, ref: inv.inv_number || null }]
+          purchase_cost: isFinite(unit) && unit > 0 ? r4(unit) : null, purchased_at: dayOf(inv, ln, s && typeof s === 'object' ? s.at : null), missing: ms.all, created_by: by,
+          history: [ev]
         });
       });
     });
@@ -141,6 +146,14 @@
       out.inserted += res.inserted || 0; out.same += res.same || 0; out.attached += res.attached || 0; out.conflicts = out.conflicts.concat(res.conflicts || []); if (res.error) out.error = res.error;
       if (res.inserted || res.attached) audit({ action: 'serials_received', entityId: inv.id, entityName: by[pid][0].product_name || inv.inv_number, newValue: (res.inserted || 0) + ' رقم جديد' + (res.attached ? ' · ' + res.attached + ' انربط' : '') + ' · ' + (inv.inv_number || '') });
     }
+    /* كلفة/تاريخ قطعة تعدّلوا بالفاتورة بعد ما تسجّلت ⇒ سجلّها بيلحقهم (الأرقام المتغيّرة بس — تعديل البطاقة اليدوي ما بينكبس) */
+    var rc = (o.recost || []).map(String), want = {}; plan.rows.forEach(function (r) { if (rc.indexOf(r.code) >= 0) want[r.code] = r; });
+    if (rc.length) try {
+      var ex = await getMany(Object.keys(want));
+      for (var i = 0; i < ex.length; i++) { var e = ex[i], w = want[e.code]; if (!w || String(e.purchase_invoice_id) !== String(inv.id)) continue;
+        var h = jp(e.history, []); await rest('PATCH', 'gmt_serials?id=eq.' + encodeURIComponent(e.id), { purchase_cost: w.purchase_cost, purchased_at: w.purchased_at, history: (Array.isArray(h) ? h : []).concat([Object.assign({}, w.history[0], { ev: 'cost', ref: 'تعديل كلفة القطعة بفاتورة الشراء' })]) }); out.recosted = (out.recosted || 0) + 1; }
+      if (out.recosted) audit({ action: 'serial_cost', entityId: inv.id, entityName: inv.inv_number, newValue: out.recosted + ' رقم' });
+    } catch (e2) { out.error = String(e2 && e2.message || e2); }
     return out;
   }
   /* رقم انشال من سطر فاتورة واصلة ⇒ سجلّه بيصير «ملغى» (بلا حذف) — بس إذا لسّا بالمخزون ومن نفس الفاتورة */
@@ -165,7 +178,7 @@
     return { text: a.join(' — '), bad: bad };
   }
 
-  var api = { rowsFor: rowsFor, classify: classify, register: register, unitCost: unitCost, dayOf: dayOf, boughtDates: boughtDates, missOf: missOf, forInvoice: forInvoice, voidRemoved: voidRemoved, sayOf: sayOf, getMany: getMany };
+  var api = { rowsFor: rowsFor, classify: classify, register: register, unitCost: unitCost, landedOf: landedOf, dayOf: dayOf, boughtDates: boughtDates, missOf: missOf, forInvoice: forInvoice, voidRemoved: voidRemoved, sayOf: sayOf, getMany: getMany };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') g.GMTSerialReceive = api;
 })(typeof window !== 'undefined' ? window : globalThis);

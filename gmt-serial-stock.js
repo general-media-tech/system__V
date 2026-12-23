@@ -277,6 +277,7 @@
     return { cost: a[0].purchase_cost == null ? null : Number(a[0].purchase_cost), at: a[0].purchased_at, inv: a[0].purchase_invoice_id, ref: a[0].purchase_ref, avg: Number(a[1].cost_price) > 0 ? Number(a[1].cost_price) : null, sold: avgOf(a[2]) };
   }
   /* متوسط الكلفة الفعلية لقطع — القطع بلا كلفة معروفة ما بتدخل بالحساب (ومنقول كم وحدة ناقصة) */
+  function isAvg(s) { var e = hist(s).filter(function (h) { return h && (h.ev === 'purchase_received' || h.ev === 'cost'); }).pop(); return !!(e && e.avg); }   /* انكتبت من متوسط سطر الفاتورة مو كلفتها الخاصّة */
   function avgOf(rows) { var v = (rows || []).map(function (r) { return r.purchase_cost; }).filter(function (c) { return c != null && Number(c) > 0; }).map(Number); return { n: v.length, all: (rows || []).length, avg: v.length ? Math.round(v.reduce(function (a, b) { return a + b; }, 0) / v.length * 10000) / 10000 : null }; }
   function diffTxt(real, avg) { var d = Math.round((real - avg) * 100) / 100; return Math.abs(d) < 0.01 ? 'متل المتوسط' : d > 0 ? 'أغلى من المتوسط بـ' + money(d) : 'أرخص من المتوسط بـ' + money(-d); }
   async function mountCard(el, s, o) {
@@ -286,13 +287,15 @@
       var ms = fmtMissing(s.missing), h = '<div class="gss-r"><span class="g">🧩 النواقص: ' + (ms ? '<span class="gss-p y" data-gss-missing>' + esc(ms) + '</span>' : '<span class="gss-p o" data-gss-missing>كاملة</span>') + '</span>' + (live && mine ? '<button type="button" class="gss-b" data-act="miss">🧩 شو ناقصها</button>' : '') + (live && A ? '<button type="button" class="gss-b" data-act="branch">🏪 غيّر الفرع</button><button type="button" class="gss-b" data-act="void" style="color:#b91c1c">🚫 الغِ الرقم</button>' : '') + '</div>';
       if (A) {
         var c = null; try { c = await costInfo(s); } catch (_) {}
-        h += '<div class="gss-r" data-gss-cost><span class="g">' + (!c ? 'تعذّر قراءة الكلفة' : '💰 الكلفة الفعلية: <b>' + (c.cost == null ? 'غير معروفة' : money(c.cost)) + '</b> · 📅 تاريخ الشراء: <b>' + (c.at ? '<span dir="ltr">' + esc(day(c.at)) + '</span>' : 'غير معروف') + '</b>' + (c.ref ? ' · 🧾 ' + (c.inv != null ? '<a href="purchase.html?open=' + encodeURIComponent(c.inv) + '" target="_blank" rel="noopener">' + esc(c.ref) + '</a>' : esc(c.ref)) : '') +
+        h += '<div class="gss-r" data-gss-cost><span class="g">' + (!c ? 'تعذّر قراءة الكلفة' : '💰 رأس مالها: ' + (c.cost == null ? '<b>مو مسجّل</b>' : '<b dir="ltr">$' + (Math.round(c.cost * 100) / 100).toFixed(2) + '</b>' + (isAvg(s) ? ' (متوسط الفاتورة)' : '')) + ' · 📅 تاريخ الشراء: <b>' + (c.at ? '<span dir="ltr">' + esc(day(c.at)) + '</span>' : 'غير معروف') + '</b>' + (c.ref ? ' · 🧾 ' + (c.inv != null ? '<a href="purchase.html?open=' + encodeURIComponent(c.inv) + '" target="_blank" rel="noopener">' + esc(c.ref) + '</a>' : esc(c.ref)) : '') +
           (c.avg != null ? '<div class="gss-m" data-gss-avg>متوسط كلفة المنتج: ' + money(c.avg) + (c.cost != null ? ' — هالقطعة ' + diffTxt(c.cost, c.avg) : '') + '</div>' : '') +
           (c.sold.all > 1 && c.sold.avg != null ? '<div class="gss-m" data-gss-sold-avg>متوسط كلفة قطع هالمنتج بنفس فاتورة البيع: ' + money(c.sold.avg) + ' (' + c.sold.n + ' من ' + c.sold.all + ')</div>' : '')) + '</span>' +
           (s.status !== 'void' && c ? (c.inv == null && s.product_id ? '<button type="button" class="gss-b" data-act="link">🧾 اربطها بفاتورة شرائها</button>' : '') + '<button type="button" class="gss-b" data-act="cost">✏️ الكلفة والتاريخ</button>' : '') + '</div><div class="gss-m">🔒 الكلفة ظاهرة للأدمن بس — وتعديلها هون ما بيغيّر كلفة المنتج ولا الربح.</div>';
         root.__c = c;
       }
       root.innerHTML = h;
+      /* سطر «رأس مالها» المختصر بالصفحة ⇒ هالبطاقة بتعرضه مع الزيادة، فما بينكتب مرّتين */
+      var dev = el.closest && el.closest('[data-dev]'), dup = A && root.__c && dev && dev.querySelector('[data-cost]'); if (dup) { if (dup.nextSibling && dup.nextSibling.nodeName === 'BR') dup.nextSibling.remove(); dup.remove(); }
     }
     var done = async function () { await paint(); if (o.onChange) try { o.onChange(s); } catch (_) {} };
     root.addEventListener('click', async function (e) {
