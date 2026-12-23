@@ -37,7 +37,7 @@ const SRC = fs.readFileSync(path.join(__dirname, '../../gmt-brain.js'), 'utf8');
   ok(/ما عندنا أصلاً صنف/.test(await ask('زبون بدو مايك بحدود 5 دولار')), 'نوع ما عنّا منه');
   a = await ask('شو أرخص سعر دفعناه بـ zork 360'); ok(/550\.00/.test(a) && !/440\.00/.test(a) && /1 قطعة/.test(a), 'منتج من طردين = قطعة وحدة بسعرها الكامل: ' + a.replace(/<[^>]+>/g, ' ').slice(0, 90));
   /* (BRAIN-F28) من سجلّ الأسئلة الفاشلة */
-  for (const [q, re] of [['مين انت', /عقل نظام GMT/], ['شو بتعرف تعمل', /فيك تسألني/], ['كيف بضيف منتج جديد', /منتج جديد/], ['كيف بغير سعر منتج', /تعديل المنتج/], ['شو الديون يلي إلنا', /tab=debts/], ['كيف بستلم بضاعة من أوروبا', /استلمتها/]]) { a = await ask(q); ok(re.test(a) && !/tools\/|SQL/.test(a), q); }
+  for (const [q, re] of [['مين انت', /عقل نظام GMT/], ['شو بتعرف تعمل', /فيك تسألني/], ['عم اسالك الك', /تفضّل/], ['كيف بضيف منتج جديد', /منتج جديد/], ['كيف بغير سعر منتج', /تعديل المنتج/], ['شو الديون يلي إلنا', /tab=debts/], ['كيف بستلم بضاعة من أوروبا', /استلمتها/]]) { a = await ask(q); ok(re.test(a) && !/tools\/|SQL/.test(a), q); }
   await o.pg.evaluate(() => GMTBrain.open()); await o.pg.waitForTimeout(700);
   const clicked = await o.pg.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /تقرير الأسئلة الفاشلة/.test(x.textContent)); if (b) b.click(); return !!b; }); await o.pg.waitForTimeout(1500);
   const t = await o.pg.evaluate(() => document.body.innerText); ok(clicked && /3×/.test(t) && /2 صيغة/.test(t) && /الأكثر فشلاً/.test(t) && /سؤال للذكاء 777/.test(t) && !/سؤال محلّي جاوبه|سؤال معلّم/.test(t), 'تقرير الأسئلة الفاشلة مجمَّع');
