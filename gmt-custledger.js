@@ -91,6 +91,15 @@
   function who() { try { return (global.GMTRole && GMTRole.name && GMTRole.name()) || localStorage.getItem('gmt_operator_name') || 'الأدمن'; } catch (_) { return 'الأدمن'; } }
 
   /* ── (TASK-B0543) توزيع السند على الفواتير المفتوحة — الأقدم أوّلاً، بقفلٍ تفاؤليّ على remaining_amount (نفس applyInvoiceCollection) ── */
+  /* الدين انسدّ ⇒ عمولة الموظّف بتصير مستحقّة. كانت بـcatch فاضية: النت يقطع لحظة ⇒ العمولة بتضلّ «بانتظار التحصيل» وما حدا بيعرف (نفس تنبيه admin_pos releaseCommOnCollect).
+     إعادة المحاولة آمنة: الشرط awaiting_collection=true ⇒ ما بتنكتب مرّتين */
+  async function freeComm(id, no) {
+    for (var t = 0; t < 3; t++) {
+      try { await rest('PATCH', 'invoice_commissions?invoice_id=eq.' + encodeURIComponent(id) + '&awaiting_collection=eq.true', { awaiting_collection: false }, 'return=minimal'); return true; }
+      catch (e) { if (t === 2) { console.warn('[comm]', e && e.message); if (global.GMTAsk && GMTAsk.alert) GMTAsk.alert('⚠️ الفاتورة ' + (no || '') + ' انسدّت، بس عمولة الموظّف ما تحرّرت (النت قطع).\nحرّرها يدوياً من إدارة نقطة البيع ← العمولات.', { title: 'عمولة ما تحرّرت' }); } else await new Promise(function (r) { setTimeout(r, 700 * (t + 1)); }); }
+    }
+    return false;
+  }
   async function collectOne(id, amount) {
     for (var t = 0; t < 3; t++) {
       var f = ((await rest('GET', 'invoices?id=eq.' + encodeURIComponent(id) + '&select=id,inv_number,total,paid_amount,remaining_amount')) || [])[0];
@@ -102,7 +111,7 @@
       var body = { payment_status: newRem <= 0.004 ? 'paid' : 'partial', paid_amount: n2((Number(f.paid_amount) || 0) + take), remaining_amount: newRem };
       var up = await rest('PATCH', 'invoices?id=eq.' + encodeURIComponent(id) + '&' + (hasRem ? 'remaining_amount=eq.' + f.remaining_amount : 'remaining_amount=is.null'), body, 'return=representation');
       if (up && up.length === 1) {
-        if (newRem <= 0.004) { try { await rest('PATCH', 'invoice_commissions?invoice_id=eq.' + encodeURIComponent(id) + '&awaiting_collection=eq.true', { awaiting_collection: false }, 'return=minimal'); } catch (_) {} }
+        if (newRem <= 0.004) await freeComm(id, f.inv_number);
         return take;
       }
     }
