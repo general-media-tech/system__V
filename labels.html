@@ -258,7 +258,7 @@ function clearSel(){ sel = {}; renderTable(); render(); }
 function _thinItems(){ return Object.keys(sel).map(id => { const p = products.find(x => String(x.id) === String(id)); return p ? { name: p.name, barcode: p.barcode || '', qty: sel[id] || 1, data: { price: p.price ? '$' + Number(p.price).toFixed(2) : '', model: p.short || '' } } : null; }).filter(Boolean); }
 /* (PRT-F18 · PRT-F28) الطباعة الحرارية من هالصفحة — تحميل كسول لنفس المحرّك المستعمل بالجرد ونقطة البيع */
 function _lbLoad(list){ return list.reduce((p, f) => p.then(() => f[1]() ? null : new Promise((ok, bad) => { const s = document.createElement('script'); s.src = f[0]; s.onload = ok; s.onerror = () => bad(new Error('تعذّر تحميل ' + f[0].split('?')[0])); document.head.appendChild(s); })), Promise.resolve()); }
-const _LB_PRINT = [['gmt-modal.js?v=20261215b331', () => !!window.GMTModal], ['gmt-print.js?v=20261215b397', () => !!window.GMTPrint], ['gmt-print-ui.js?v=20261215b373', () => !!(window.GMTPrint && GMTPrint.openSettings)], ['gmt-phomemo.js?v=20261215b397', () => !!window.GMTPhomemo]];
+const _LB_PRINT = [['gmt-modal.js?v=20261215b331', () => !!window.GMTModal], ['gmt-print.js?v=20261215b398', () => !!window.GMTPrint], ['gmt-print-ui.js?v=20261215b373', () => !!(window.GMTPrint && GMTPrint.openSettings)], ['gmt-phomemo.js?v=20261215b398', () => !!window.GMTPhomemo]];
 function lbThermal(){
   const items = _thinItems(); if (!items.length) { alertBox('اختر منتجات أولاً'); return; }
   const bc = items.filter(i => String(i.barcode || '').trim()); if (!bc.length) { alertBox('المنتجات المختارة بلا باركود'); return; }
@@ -343,7 +343,7 @@ document.getElementById('q').addEventListener('input', renderTable);
 load();
 </script>
   <script src="gmt-guide-labels.js?v=20261003"></script>
-<script src="gmt-pwa.js?v=20261215b397"></script>
+<script src="gmt-pwa.js?v=20261215b398"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
@@ -351,7 +351,7 @@ load();
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b397"></script>
+<script src="gmt-whatsnew.js?v=20261215b398"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
