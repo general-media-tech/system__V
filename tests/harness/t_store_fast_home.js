@@ -9,23 +9,24 @@ const light = { categories: cats, banners: [], offers: [], branches: [], __light
 (async () => {
   await H.seed();
   await H.call('/rest/v1/gmt_store', [{ id: 1, updated_at: '2026-11-01T10:00:00Z', categories: cats, banners: [], offers: [], branches: [], products: full }]);
-  /* ① الخفيفة موجودة + الكامل يتأخّر ٦ ث */
+  /* ① الخفيفة موجودة + الكامل يتأخّر ١١ ث (أطول من فيديو الانترو ٥٫٤ث — seq 2232) */
   let o = await H.open('logo.jpg', { w: 390, h: 844, mobile: true, wait: 0 });      // صفحة محايدة أوّلاً: لا كتالوج محفوظ (زائرٌ جديد فعلاً)
   await o.ctx.route(/\/storage\/v1\/object\/public\/products-images\/store\/home\.json/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(light) }));
-  await o.ctx.route(/\/rest\/v1\/gmt_store\?/, async r => { await new Promise(z => setTimeout(z, 6000)); return r.fallback(); });
+  await o.ctx.route(/\/rest\/v1\/gmt_store\?/, async r => { await new Promise(z => setTimeout(z, 11000)); return r.fallback(); });
   await o.pg.goto(H.BASE + 'store.html', { waitUntil: 'domcontentloaded' });
   const t0 = Date.now();
+  await o.pg.waitForFunction(() => document.querySelectorAll('[data-category-section]').length === 2, null, { timeout: 15000 }); const tHome = Date.now() - t0;   // الواجهة مرسومة تحت الفيديو
   await o.pg.waitForFunction(() => !document.getElementById('intro-screen') || getComputedStyle(document.getElementById('intro-screen')).visibility === 'hidden', null, { timeout: 15000 });
   const tIntro = Date.now() - t0;
   const a = await o.pg.evaluate(() => ({ light: !!store.__light, cards: [...document.querySelectorAll('h4')].filter(h => /^منتج \d/.test(h.textContent.trim())).length, secs: document.querySelectorAll('[data-category-section]').length }));
-  ok(tIntro < 4000 && a.light && a.cards >= 8 && a.secs === 2, `الانترو أُغلق بعد ${tIntro} مللي على واجهةٍ مرسومة (منتجات ${a.cards} · أقسام ${a.secs}) قبل وصول الكتالوج الكامل`);
+  ok(tIntro < 8000 && tHome < 4000 && a.light && a.cards >= 8 && a.secs === 2, `الواجهة انرسمت بعد ${tHome} مللي والانترو أُغلق بعد ${tIntro} مللي على واجهةٍ مرسومة (منتجات ${a.cards} · أقسام ${a.secs}) قبل وصول الكتالوج الكامل`);
   /* (TASK-0293) فتح منتج والكامل لم يصل ⇒ يُفتح فوراً (الاسم/السعر) · والمواصفات تكتمل حين يصل الكامل بلا إغلاق */
   const t1 = Date.now();
   await o.pg.evaluate(() => openProductModal('s_3'));
   await o.pg.waitForFunction(() => { const m = document.getElementById('product-modal'); return m && !m.classList.contains('hidden') && /منتج 3/.test((document.getElementById('product-modal-name') || {}).textContent || ''); }, null, { timeout: 12000 });
   const opened = Date.now() - t1, b0 = await o.pg.evaluate(() => ({ light: !!store.__light, spec: /103 غ/.test(document.getElementById('product-modal').innerText) }));
   ok(opened < 1500 && b0.light && !b0.spec, `المنتج فُتح فوراً من الخفيفة (${opened} مللي) قبل وصول التفاصيل`);
-  await o.pg.waitForFunction(() => /103 غ/.test(document.getElementById('product-modal').innerText), null, { timeout: 12000 });
+  await o.pg.waitForFunction(() => /103 غ/.test(document.getElementById('product-modal').innerText), null, { timeout: 16000 });
   const b = await o.pg.evaluate(() => ({ light: !!store.__light, open: !document.getElementById('product-modal').classList.contains('hidden'), n: store.products.length }));
   ok(!b.light && b.open && b.n === 8, 'وصل الكامل ⇒ مواصفات المنتج (103 غ) ظهرت في النافذة نفسها وهي مفتوحة');
   const real = o.errs.filter(e => !/status of (400|401|404|406)|Failed to load resource|favicon/.test(e));
