@@ -167,14 +167,5 @@
   }
   function close(keep) { var m = document.getElementById('gst'); if (m) m.classList.remove('on'); if (!keep) document.body.style.overflow = ''; }
 
-  /* (STO-F77 · seq 2432) «تسوّق حسب مجال عملك» بالرئيسية: نفس الأنواع بكبسة */
-  function strip() {
-    var h = document.getElementById('studio-strip'); if (!h || h.firstChild) return;
-    h.innerHTML = '<h3 class="font-medium text-[18px] px-4 mb-3">تسوّق حسب مجال عملك</h3><div class="flex overflow-x-auto hide-scrollbar gap-3 px-4 pb-2">' + Object.keys(TYPES).map(function (k) {
-      return '<button type="button" data-studio-type="' + k + '" style="flex:0 0 auto;display:flex;align-items:center;gap:8px;border:1.5px solid #e5e7eb;background:#fff;border-radius:14px;padding:10px 14px;min-height:48px;font:700 13.5px Cairo,sans-serif;color:#111;cursor:pointer;white-space:nowrap"><span aria-hidden="true" style="font-size:20px">' + TYPES[k].icon + '</span>' + esc(TYPES[k].name) + '</button>'; }).join('') + '</div>';
-    h.addEventListener('click', function (e) { var b = e.target.closest('[data-studio-type]'); if (b) open({ type: b.getAttribute('data-studio-type') }); });
-  }
-  if (typeof document !== 'undefined' && document.addEventListener) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', strip); else strip(); }
-
   g.GMTStudio = { open: open, close: close, build: build, candidates: candidates, TYPES: TYPES };
 })(typeof window !== 'undefined' ? window : globalThis);

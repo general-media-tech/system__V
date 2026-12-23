@@ -19,8 +19,6 @@ const V = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build
   ok(a.late === 0 && a.chips === 5, 'المخفي ما انرسمت بطاقاته، وكلّ الفروع بالشريط (' + a.chips + ')');
   ok(a.row1 === 12 && /8/.test(a.all1 || '') && /عرض الكل/.test(a.all1 || ''), 'صفّ طويل ⇐ ١٢ + «عرض الكل»: ' + (a.all1 || '').replace(/\n/g, ' '));
   ok(a.btns > 0 && !a.noName && !a.noAlt && a.h1 === 1, 'كلّ أزرار السلّة والصور إلها اسم، وعنوان رئيسي واحد ' + JSON.stringify([a.btns, a.noName, a.noAlt, a.h1]));
-  const sp = await o.pg.evaluate(async () => { const B = [...document.querySelectorAll('#studio-strip [data-studio-type]')]; const r = { n: B.length, k: Object.keys(GMTStudio.TYPES).length }; B.find(x => x.dataset.studioType === 'stream').click(); r.on = document.getElementById('gst').classList.contains('on') && /ألعاب وبثّ مباشر/.test((document.querySelector('#gst .ty.on') || {}).textContent || ''); GMTStudio.close(); return r; });
-  ok(sp.n === 6 && sp.k === 6 && sp.on, '«تسوّق حسب مجال عملك»: ٦ مجالات، والكبسة بتفتح طقمه ' + JSON.stringify(sp));
   await o.pg.click('[data-kids-more]'); const b = await info();
   ok(b.vis.length === 5 && !b.more && b.late === 8, 'الزرّ بيفتح الباقي ببطاقاتهم: ' + b.vis.length + ' · ' + b.late);
   await o.pg.evaluate(() => renderProducts()); const c = await info(); ok(c.vis.length === 5 && !c.more, 'بعد إعادة الرسم بيضلّوا مفتوحين');

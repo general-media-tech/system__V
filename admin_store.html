@@ -635,7 +635,8 @@ window.GMT_INTERNAL = 1;</script>
   <script src="gmt-staff.js?v=20261215b635"></script>
   <script src="gmt-store-sync.js?v=20261215b635" defer></script>
   <script src="gmt-logpanel.js?v=20261223a" defer></script>
-  <script src="gmt-store-log.js?v=20261223a" defer></script>
+  <script src="gmt-store-log.js?v=20261223b" defer></script>
+  <script src="gmt-scene.js?v=20261215b625" defer></script>
 
 
 <!-- LOGIN -->
@@ -711,6 +712,8 @@ window.GMT_INTERNAL = 1;</script>
             </div>
             <p class="text-xs text-gray-400 mb-4">البانرات تظهر في الأعلى فقط كسلايدر واحد. البانرات الترويجية ألغيت.</p>
             <div id="banners-list" class="flex flex-col gap-3"></div>
+            <!-- (STO-F76 · seq 2432) صورة الاستوديو التفاعلية -->
+            <details id="scene-box" class="mt-6 border border-gray-200 rounded-[12px] p-4" ontoggle="if(this.open)sceneEditor()"><summary class="font-bold text-base cursor-pointer">📍 صورة الاستوديو التفاعلية</summary><p class="text-xs text-gray-400 my-2">الزبون بيأشّر على أيّ قطعة بالصورة وبيطلعله منتجها وسعره.</p><div id="scene-editor"></div></details>
         </div>
 
         <!-- ══ [2+3+4+5] CATALOG TAB ═════════════════════ -->
@@ -1278,6 +1281,10 @@ async function _branchesSave(list){
     if(!r.ok) throw new Error('HTTP '+r.status+' '+(await r.text().catch(()=>'')).slice(0,120));
     const back=await r.json().catch(()=>[]); if(!Array.isArray(back)||!back.length) throw new Error('لم يُحفظ (لا صفّ بعد الكتابة)');
 }
+/* (STO-F76) محرّر صورة الاستوديو — كلّ حفظ بيتسجّل بسجلّ المتجر ومنه «رجّع» */
+let _sceneE=null, _sceneNow=null;
+async function _sceneWrite(v){ await GMTScene.save(v); _sceneNow=v; _slog('store_scene',v); }
+function sceneEditor(){ if(_sceneE||!window.GMTScene) return; _sceneE=GMTScene.edit(document.getElementById('scene-editor'),{products:()=>adminData.products,upload:uploadOne,save:_sceneWrite,loaded:v=>{ _sceneNow=v; if(window.GMTStoreLog) GMTStoreLog.snap('store_scene',v); }}).then(e=>{ if(!e) _sceneE=null; return e; }); }
 /* (STO-F61) نصوص صفحة معلومات المتجر: gmt_settings · key=store_info */
 let _siLoaded=false, _siNow=null;
 function _siFill(v){ _siNow={returns:v.returns||'',delivery:v.delivery||''}; document.getElementById('si-returns').value=_siNow.returns; document.getElementById('si-delivery').value=_siNow.delivery; }
@@ -1362,8 +1369,8 @@ async function loadAllData(){
         if (window.GMTStoreLog) {
             ['products','categories','banners','branches'].forEach(f => GMTStoreLog.snap(f, adminData[f]));
             GMTStoreLog.host({
-                get: async f => { if (f === 'store_info') return _siNow || {}; if (f === 'branches') return (await _branchesLoad()) || adminData.branches; const l = (await fetchStore())[f] || []; if (f === 'products') _snapProds(l); return l; },
-                set: async (f, v) => { if (f === 'store_info') { await _siWrite(v); _siFill(v); return; } await updateField(f, v); if (f !== 'products') adminData[f] = v; renderAllTabs(); showToast('رجع متل ما كان ✓'); } });
+                get: async f => { if (f === 'store_scene') return GMTScene.load(); if (f === 'store_info') return _siNow || {}; if (f === 'branches') return (await _branchesLoad()) || adminData.branches; const l = (await fetchStore())[f] || []; if (f === 'products') _snapProds(l); return l; },
+                set: async (f, v) => { if (f === 'store_scene') { await _sceneWrite(v); if (_sceneE) (await _sceneE)?.fill(v); return; } if (f === 'store_info') { await _siWrite(v); _siFill(v); return; } await updateField(f, v); if (f !== 'products') adminData[f] = v; renderAllTabs(); showToast('رجع متل ما كان ✓'); } });
         }
         showToast(`${adminData.categories.length} قسم · ${adminData.products.length} منتج · ${adminData.branches.length} فرع`);
         renderAllTabs();
