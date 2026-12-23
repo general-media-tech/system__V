@@ -104,6 +104,7 @@
     var f = doc.createElement('iframe');
     f.setAttribute('title', x.t);
     f.setAttribute('allow', 'camera; microphone; clipboard-read; clipboard-write; fullscreen; geolocation');
+    x.n = 0;
     f.src = x.url;
     f.addEventListener('load', function () { onLoad(x, f); });
     host.querySelector('#gmt-lb').appendChild(f);
@@ -180,6 +181,9 @@
     if (nu && fileOf(nu) !== x.f) {
       if (/^(home|index)\.html$/.test(fileOf(nu))) { try { w.location.replace(x.url); } catch (_) {} home(); return; }   /* صفحةٌ حوّلت إطارها للرئيسيّة ⇒ لا رئيسيّة داخل طبقة */
     }
+    /* الأداة انتقلت لصفحة تانية جوّا إطارها (اختيار النقطة ⇒ نقطة البيع) ⇒ خطوتها صارت فوق خطوتنا والرجوع كان يرجّعها للصفحة القديمة بدل ما يسألنا ⇒ خطوتنا بترجع الأخيرة */
+    x.n = (x.n || 0) + 1;
+    try { var nt = (w.performance.getEntriesByType('navigation')[0] || {}).type; if (x.n > 1 && active === x.f && nt !== 'reload') guard(); } catch (_) {}
     if (nu) x.url = nu;
     dirty[x.f] = false; paint(); save();
     try {
@@ -223,7 +227,14 @@
   }, false);   /* فقاعة لا التقاط: الرئيسيّة تسجّل الاستعمال (GMTHome.use) والقفل قبلنا */
 
   /* زرّ الرجوع في الهاتف ⇒ الرئيسيّة والطبقات باقية */
-  addEventListener('popstate', function () { if (active) home(true); });
+  function guard() { try { history.pushState({ gmtLayer: active }, ''); } catch (_) {} }
+  addEventListener('popstate', function () {
+    if (!active) return;
+    /* (seq 2443/2444) الرجوع إلها أوّلاً: نافذة أو شاشة مفتوحة جوّا الأداة ⇒ بتتسكّر هي وبس، والأداة بتضلّ مفتوحة */
+    var x = find(active), used = false;
+    try { var w = x && x.el && x.el.contentWindow; used = !!(w && w.GMTBack && w.GMTBack.back && w.GMTBack.back()); } catch (_) {}
+    if (used) guard(); else home(true);
+  });
   /* الرجوع من الخلفية ⇒ الرئيسيّة (طلبه: «اطلع واعيفه بالخلفية وارجع ادخل عليه يتم بالرئيسية») */
   var hiddenAt = 0;
   doc.addEventListener('visibilitychange', function () {

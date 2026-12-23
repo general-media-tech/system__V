@@ -65,7 +65,7 @@
       '<input type="search" data-q placeholder="بحث: اسم · باركود"><div class="chips" data-f>' +
       '<button type="button" data-k="moved" class="on">فيه حركة</button><button type="button" data-k="short">🔻 عجز</button><button type="button" data-k="over">🔺 زيادة</button><button type="button" data-k="gap">⚠️ فرق بالسجلّ</button><button type="button" data-k="all">الكلّ</button></div>' +
       '<label class="sub" title="فارغ = لهلّق · تاريخ = ورقة لحدّ هاليوم (شهريّة)">حتى <input type="date" data-to></label><button type="button" data-void hidden>🚫 إلغاء اللقطة…</button></div>' +
-      '<div class="tabs" data-t><button type="button" data-tab="sheet" class="on">📋 الورقة</button><button type="button" data-tab="cats">🗂️ الأقسام</button><button type="button" data-tab="loss">🔻 العجز وأسبابه <span data-nl></span></button><button type="button" data-tab="unsrc">❔ بلا مستند <span data-nu></span></button><button type="button" data-tab="pend">🚚 نقل معلّق <span data-np></span></button><button type="button" data-tab="arch">🗄️ الإقفالات <span data-na></span></button></div>' +
+      '<div class="tabs" data-t><button type="button" data-tab="sheet" class="on">📋 الورقة</button><button type="button" data-tab="cats">🗂️ الأقسام</button><button type="button" data-tab="loss">🔻 العجز وأسبابه <span data-nl></span></button><button type="button" data-tab="unsrc">❔ بلا مستند <span data-nu></span></button><button type="button" data-tab="pend">🚚 نقل معلّق <span data-np></span></button><button type="button" data-tab="arch">🗄️ الإقفالات <span data-na></span></button><button type="button" data-tab="boxes">📦 كراتين</button></div>' +
       '<div class="msg" data-msg></div><div class="body" data-body><div class="em">⏳ جارٍ التحميل…</div></div>';
     doc.body.appendChild(root);
     var $ = function (s) { return root.querySelector(s); };
@@ -93,7 +93,7 @@
       try {
         S.cus = (await rest('GET', 'gmt_custody?select=*&status=eq.open&limit=5000')) || []; S.cusCost = {};
         S.fz = null; if (!S.cus.length) return;
-        if (!global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b576'; s.onload = ok; s.onerror = function () { no(new Error('custody')); }; document.head.appendChild(s); });
+        if (!global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b625'; s.onload = ok; s.onerror = function () { no(new Error('custody')); }; document.head.appendChild(s); });
         var ids = {}; S.cus.forEach(function (r) { (r.items || []).forEach(function (x) { ids[String(x.pid)] = 1; }); });
         ((await rest('GET', 'products?select=id,cost_price&id=in.(' + Object.keys(ids).map(encodeURIComponent).join(',') + ')')) || []).forEach(function (p) { S.cusCost[String(p.id)] = n(p.cost_price); });
       } catch (_) { S.cus = null; }
@@ -147,10 +147,20 @@
     function val(rows, k) { return rows.reduce(function (s, x) { return s + n(x[k]) * n(x.cost_price); }, 0); }
     var COLS = [['opening', 'البداية'], ['purchase', '+ شراء'], ['transfer_in', '+ نقل وارد'], ['transfer_out', '− نقل صادر'], ['sales', '− مبيعات'], ['returns', '± مرتجع/كفالة'], ['settle_down', '🔻 عجز الجرد'], ['settle_up', '🔺 زيادة الجرد'], ['manual', '± تعديل'], ['expected', '= المتوقَّع'], ['current_qty', 'الحالي'], ['gap', '⚠️ فرق السجلّ']];
     function cell(k, v) { if (v == null && (k === 'current_qty' || k === 'gap')) return '<td class="sub">—</td>'; v = n(v); var c = k === 'gap' && v ? 'bad' : (k === 'settle_down' || k === 'transfer_out' || k === 'sales') && v < 0 ? 'm' : (k === 'settle_up' || k === 'purchase' || k === 'transfer_in') && v > 0 ? 'pl' : ''; return '<td class="' + c + '">' + (k === 'opening' || k === 'expected' || k === 'current_qty' ? fmt(v) : (v ? sg(v) : '·')) + '</td>'; }
+    /* (seq 2439/2445) 📦 الكراتين الفارغة لكلّ فرع — عرض وعدّ بس (gmt-spare-boxes.js)، ما بتدخل بأيّ رقم هون */
+    function needBoxes() {
+      if (global.GMTSpareBoxes) return Promise.resolve();
+      return new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-spare-boxes.js?v=20261215b625'; s.onload = function () { ok(); }; s.onerror = function () { no(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; doc.head.appendChild(s); });
+    }
+    function boxesTab() {
+      var el = doc.createElement('div'); $('[data-body]').replaceChildren(el); el.innerHTML = '<div class="em">⏳ جارٍ التحميل…</div>';
+      needBoxes().then(function () { return global.GMTSpareBoxes.mountBalance(el, { branch: S.b, alive: function () { return el.isConnected; } }); }).catch(function (e) { el.innerHTML = '<div class="em">⚠️ ' + esc(e.message) + '</div>'; });
+    }
     function paint() {
       var det = S.snap;
       $('[data-void]').hidden = !det || !!det.voided_at || !!S.closedFrom[det.id] || S.closings.some(function (c) { return String(c.to_snapshot) === String(det.id) && S.closedFrom[det.id]; });
       $('[data-close]').hidden = !det || !!det.voided_at || !!S.closedFrom[det.id] || !!S.to;
+      if (S.tab === 'boxes') { $('[data-f]').style.display = 'none'; boxesTab(); return; }
       if (!det && S.tab === 'arch') { $('[data-body]').innerHTML = archHtml(); return; }
       if (!det) {
         $('[data-body]').innerHTML = '<div class="em">ما في لقطة مخزون لسّا.<br>بعد ما تخلص تسويات الفروع (حمص · درعا · حلب) خذ <b>«🟢 لقطة افتتاحي»</b> — هيّ نقطة البداية (طلبك: «فواتير التسوية هي الإدخالات الحاليّة»).<br>من بعدها كلّ شراء ونقل وبيع وجرد بينحسب لحالو، وآخر السنة <b>«🔴 لقطة ختامي»</b> بتطلّع العجز والزيادة.<br><br><button type="button" class="g" data-snap2>📸 خذ لقطة هلّق…</button></div>';
@@ -268,16 +278,24 @@
       var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
       return '﻿' + [H].concat(rows.map(function (x) { return [x.product_name, x.product_id, brName(x.branch_key)].concat(COLS.map(function (c) { return n(x[c[0]]); })).concat([n(x.cost_price), Math.round(-n(x.settle_down) * n(x.cost_price) * 100) / 100]); })).map(function (r) { return r.map(q).join(','); }).join('\n');
     }
-    $('[data-csv]').onclick = function () {
+    $('[data-csv]').onclick = async function () {
+      if (S.tab === 'boxes') {
+        try {
+          await needBoxes(); if (global.GMTRole && GMTRole.isAdmin && !GMTRole.isAdmin()) { say('🔒 للأدمن بس'); return; }
+          var R = await global.GMTSpareBoxes.balanceRows(S.b), bt = '\ufeff' + R.map(function (r) { return r.map(function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n'); root._lastCsv = bt;
+          dl('الكراتين-الفارغة.csv', bt, 'text/csv;charset=utf-8'); say('⬇️ انحفظ ملف Excel (' + (R.length - 1) + ' سطر)');
+        } catch (e) { say('⚠️ ما طلع الملف: ' + ((e && e.message) || e)); }
+        return;
+      }
       if (!S.snap) { say('ما في لقطة'); return; }
       var t = csv(); root._lastCsv = t;
       try { var a = doc.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/csv;charset=utf-8' })); a.download = 'الموازنة-' + ({ sheet: '', cats: 'الأقسام-', loss: 'العجز-', unsrc: 'بلا-مستند-' })[S.tab] + String(S.snap.label).replace(/[\\/:*?"<>|]/g, '_') + '.csv'; doc.body.appendChild(a); a.click(); a.remove(); } catch (_) {}
       say('⬇️ انحفظ ملف Excel (' + (t.split('\n').length - 1) + ' سطر)');
     };
     $('[data-print]').onclick = function () {
-      if (!S.snap) return;
+      if (!S.snap && S.tab !== 'boxes') return;
       var body = $('[data-body]').innerHTML;
-      global.GMTPrintOpen('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>الموازنة — ' + esc(S.snap.label) + '</title><style>body{font-family:Cairo,Tahoma,sans-serif;margin:12px;color:#111}table{border-collapse:collapse;width:100%;font-size:10.5px;margin-bottom:12px}th,td{border:1px solid #ccc;padding:3px 5px;text-align:center}td.nm{text-align:right}.cards{display:flex;gap:8px;flex-wrap:wrap}.cd{border:1px solid #ccc;border-radius:8px;padding:6px 10px}.cd small{display:block;color:#555}.m,.bad{color:#b91c1c;font-weight:800}.pl{color:#1d4ed8}.ex{font-size:11px;margin:8px 0}button,input,select{display:none}@media print{tr{page-break-inside:avoid}}</style></head><body><h2>📊 الموازنة — ' + esc(S.snap.label) + (S.b ? ' · ' + esc(brName(S.b)) : '') + '</h2><div>' + new Date().toLocaleString('ar-SY') + '</div>' + body + '</body></html>', { say: function (m) { say('⚠️ ' + m); } });   /* (PRT-D01d) */
+      global.GMTPrintOpen('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>الموازنة — ' + esc(S.tab === 'boxes' ? 'الكراتين الفارغة' : S.snap.label) + '</title><style>body{font-family:Cairo,Tahoma,sans-serif;margin:12px;color:#111}table{border-collapse:collapse;width:100%;font-size:10.5px;margin-bottom:12px}th,td{border:1px solid #ccc;padding:3px 5px;text-align:center}td.nm{text-align:right}.cards{display:flex;gap:8px;flex-wrap:wrap}.cd{border:1px solid #ccc;border-radius:8px;padding:6px 10px}.cd small{display:block;color:#555}.m,.bad{color:#b91c1c;font-weight:800}.pl{color:#1d4ed8}.ex{font-size:11px;margin:8px 0}button,input,select{display:none}@media print{tr{page-break-inside:avoid}}</style></head><body><h2>📊 الموازنة — ' + esc(S.tab === 'boxes' ? 'الكراتين الفارغة' : S.snap.label) + (S.b ? ' · ' + esc(brName(S.b)) : '') + '</h2><div>' + new Date().toLocaleString('ar-SY') + '</div>' + body + '</body></html>', { say: function (m) { say('⚠️ ' + m); } });   /* (PRT-D01d) */
     };
     $('[data-snap]').onclick = guard(async function () {
       if (global.GMTRole && GMTRole.isAdmin && !GMTRole.isAdmin()) { say('🔒 للأدمن بس'); return; }
