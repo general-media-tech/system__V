@@ -150,7 +150,7 @@
     /* (seq 2439/2445) 📦 الكراتين الفارغة لكلّ فرع — عرض وعدّ بس (gmt-spare-boxes.js)، ما بتدخل بأيّ رقم هون */
     function needBoxes() {
       if (global.GMTSpareBoxes) return Promise.resolve();
-      return new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-spare-boxes.js?v=20261215b785'; s.onload = function () { ok(); }; s.onerror = function () { no(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; doc.head.appendChild(s); });
+      return new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-spare-boxes.js?v=20261215b857'; s.onload = function () { ok(); }; s.onerror = function () { no(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; doc.head.appendChild(s); });
     }
     function boxesTab() {
       var el = doc.createElement('div'); $('[data-body]').replaceChildren(el); el.innerHTML = '<div class="em">⏳ جارٍ التحميل…</div>';

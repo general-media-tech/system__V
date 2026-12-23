@@ -61,11 +61,15 @@ async function makeOrderInvoice(inv, orderId, adminComm) {
   await makeOrderInvoice(inv, 9004, 4);
   const r4 = await pg.evaluate(async id => {
     if (!window.GMTRefund) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'gmt-refund.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    window.__mv = []; const f0 = window.fetch; window.fetch = function (u, i) { if (/add_branch_stock/.test(String(u))) __mv.push([(window.__gmtStockCtx || {}).src, (window.__gmtStockCtx || {}).ref]); return f0.apply(this, arguments); };
     const x = await GMTRefund.full({ url: CONFIG.SUPABASE_URL, headers: () => sbHeaders(), invoiceId: id, orderLinked: true });
+    window.fetch = f0; window.__mvEnd = window.__gmtStockCtx || null;
     return { ok: !!(x && (x.ok || x.refund || x.done)), issues: (x && x.issues) || [], raw: Object.keys(x || {}) };
   }, inv.id);
   cm = await commOf(inv.id); rev = cm.filter(c => c.created_by === 'auto_refund_reversal');
   ok(rev.length === 1 && near(rev[0].amount, -4), '④ مرتجع من الأوردرات لفاتورة أوردر بعمولة 4$ ⇒ صفّ −4 (' + (rev[0] && rev[0].amount) + ' · ' + JSON.stringify(r4).slice(0, 120) + ')');
+  const mvc = await pg.evaluate(() => [__mv, __mvEnd]), rfi = (await refundsOf(inv.id))[0];
+  ok(mvc[0].length === 1 && mvc[0][0][0] === 'return' && rfi && mvc[0][0][1] === String(rfi.id) && !mvc[1], '④ حركة المخزون بتحمل رقم فاتورة المرتجع، والسياق بينشال بعدها: ' + JSON.stringify(mvc));
 
   // ⑤ بلا تراجع: فاتورة عادية (بلا أوردر) بعمولتها التلقائية ⇐ مرتجع كامل ⇐ الصافي 0
   inv = await sale(pg, P.id, 'زبون عادي', 1);
