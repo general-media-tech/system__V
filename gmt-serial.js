@@ -78,6 +78,8 @@
   }
   /* ما يحتاجه المنتج: من إعداده (products.serial_req) — لا افتراض بالتصنيف (المالك: «لا تفترض … اجعل الإدارة قادرة على التحكم») */
   function need(p) { var v = String((p && p.serial_req) || '').trim(); return /^(serial|imei|both)$/.test(v) ? v : ''; }
+  /* جهاز حسب تصنيفه (كاميرا · درون) — للاقتراح بس: الأدمن بيفعّل «الرقم عند البيع» بإيده (ما بنفترض) */
+  function isDevice(p) { return /^\s*(الكاميرات|الدرونات\s*›\s*درونات)/.test(String((p && p.category) || '')); }
   /* هل يناسب الرقمُ ما يحتاجه المنتج؟ (IMEI لمنتجٍ يطلب IMEI · رقم تسلسلي لمنتجٍ يطلبه · «both» يقبل الاثنين) */
   function fits(c, req) { return !req || req === 'both' || c.kind === req; }
 
@@ -103,7 +105,7 @@
   /* أرقام بند فاتورة (invoice_items.serials — jsonb أو نصّ) */
   function codesOf(item) { var v = item && item.serials; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { v = []; } } return (Array.isArray(v) ? v : []).map(function (x) { return x && (x.code || x); }).filter(Boolean); }
 
-  var api = { eanOk: eanOk, parse: parse, luhn: luhn, norm: norm, need: need, fits: fits, markReturned: markReturned, codesOf: codesOf };
+  var api = { eanOk: eanOk, parse: parse, luhn: luhn, norm: norm, need: need, isDevice: isDevice, fits: fits, markReturned: markReturned, codesOf: codesOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') global.GMTSerial = api;
 })(typeof window !== 'undefined' ? window : globalThis);

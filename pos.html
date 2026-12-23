@@ -280,6 +280,18 @@ input, textarea, select { font-size: 16px; }
 }
 /* (B1896) شاشة الإحصائيات لحالها: لمّا تنفتح ما في منتجات ولا «التالي» تحتها — قوائم بالسحب لجنب */
 body.pos-stats-on .view, body.pos-stats-on .bottom-bar { display: none !important; }
+#bp-hdr { display:flex; align-items:center; gap:12px; padding:10px 12px 4px; }
+#bp-back { border:1.5px solid var(--border); background:var(--surface2); border-radius:10px; padding:7px 12px; font-family:'Cairo',sans-serif; font-size:12.5px; font-weight:800; cursor:pointer; color:var(--text); }
+#bp-title { font-size:16px; font-weight:900; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#bp-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; padding:8px 12px; position:sticky; top:56px; background:var(--white); z-index:5; border-bottom:1px solid var(--border); }
+#bp-tabs button { border:0; background:var(--surface2); border-radius:12px; padding:10px 4px; font-family:'Cairo',sans-serif; font-size:12.5px; font-weight:900; cursor:pointer; color:var(--text2); }
+#bp-tabs button.on { background:var(--red); color:#fff; }
+.bp-pane { display:none; }
+.bp-pane.on { display:block; }
+#bp-cash, #bp-goods { max-width:760px; margin:0 auto; padding:12px 12px 90px; }
+#mv-ov.mv-inline { position:static; background:none; padding:0; z-index:auto; }
+#mv-ov.mv-inline .mv-box { max-width:none; max-height:none; border:1px solid var(--border); }
+#mv-ov.mv-inline .mv-hd [aria-label="إغلاق"] { display:none; }
 #bs-tabs { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding:10px 12px 6px; position:sticky; top:0; background:var(--white); z-index:2; }
 #bs-tabs button { flex:0 0 auto; border:1.5px solid var(--border); background:var(--surface2); border-radius:99px; padding:6px 13px; font-family:'Cairo',sans-serif; font-size:12px; font-weight:900; cursor:pointer; color:var(--text2); }
 #bs-tabs button.on { background:#1a1a1a; border-color:#1a1a1a; color:#fff; }
@@ -1221,11 +1233,13 @@ window.GMT_FEATURES = [
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
   <script src="gmt-brand.js?v=20261029z4"></script>
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="gmt-tools.js?v=20261221a1"></script>
+<script src="gmt-tools.js?v=20261215b406"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261209b105"></script>
 <style id="gmt-cv-grid">
 /* (٧ ط · «تعليق وتقطيع») المتصفّح يتخطّى رسم البطاقات خارج الشاشة — ٢٠٠٠ منتج لا تُرسم كلّها مع كل حرف بحث */
+/* (موبايل) عنوان المعاينة كان بينزل ٥ أسطر وبياكل الشاشة وهي مثبّتة فوق ⇐ سطرين بس */
+@media (max-width:480px){#print-action-bar > div:not([style*="100%"]) > div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 #prodsGrid > *{content-visibility:auto;contain-intrinsic-size:auto 240px}
 </style>
 </head>
@@ -1256,10 +1270,10 @@ window.GMT_FEATURES = [
   <script src="gmt-core.js?v=20261214a122"></script>
 <script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
-  <script src="gmt-prodmoves.js?v=20261212a99" defer></script>
+  <script src="gmt-prodmoves.js?v=20261215b406" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
   <script src="gmt-invoice-tpl.js?v=20261213a114"></script>
-<script src="gmt-invoice-profile.js?v=20261213a112"></script><!-- (POS-D09k) تنقية ملف الفاتورة -->
+<script src="gmt-invoice-profile.js?v=20261215b406"></script><!-- (POS-D09k) تنقية ملف الفاتورة -->
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261221a1" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
@@ -1274,13 +1288,13 @@ window.GMT_FEATURES = [
 <script src="gmt-custsync.js?v=20261213a114"></script><!-- (TASK-B0511) سجلّ الزبون الواحد -->
 <script src="gmt-vcf.js?v=20261213a111"></script><!-- (POS-D09e) جهات الاتصال المشتركة -->
 <script src="gmt-mycust.js?v=20261213a111"></script><!-- (POS-D09f) زبائني -->
-  <script src="gmt-stock.js?v=20261215b374" defer></script>
+  <script src="gmt-stock.js?v=20261215b406" defer></script>
 <script src="gmt-transfer-print.js?v=20261213a114" defer></script>
 <script src="gmt-signpad.js?v=20261124b1" defer></script><!-- (TASK-0237) تأكيد وتوقيع فواتير النقل والتسوية والجرد -->
 <script src="gmt-scan.js?v=20261215b386" defer></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b369" defer></script>
+  <script src="gmt-notify.js?v=20261215b403" defer></script>
   <script src="gmt-push.js?v=20261215b391" defer></script>
   <script src="gmt-inbox.js?v=20261127b45" defer></script>
   <script src="gmt-auth.js?v=20261209b105"></script>
@@ -1297,14 +1311,14 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261215b399" defer></script>
   <script src="gmt-labels.js?v=20261215b326"></script>
-<script src="gmt-staff.js?v=20261215b399"></script>
-<script src="gmt-lazylib.js?v=20261215b399" defer></script>
+<script src="gmt-staff.js?v=20261215b406"></script>
+<script src="gmt-lazylib.js?v=20261215b406" defer></script>
 <script src="gmt-scanbasket.js?v=20261219a1" defer></script>
 <script src="gmt-basketfile.js?v=20261215b357" defer></script>
 <script src="gmt-basketrecv.js?v=20261220a1" defer></script>
 <script src="gmt-print-open.js?v=20261215b337"></script><script src="gmt-custledger.js?v=20261215b337"></script>
 <script src="gmt-quotes.js?v=20261207a56"></script>
-<script src="gmt-serial.js?v=20261125b16"></script>
+<script src="gmt-serial.js?v=20261215b406"></script>
 <script src="gmt-warranty-auto.js?v=20261215b344" defer></script>
 <script src="gmt-adminscan.js?v=20261222b1"></script><!-- (POS-D09q) نواة الماسح الموحد -->
 <script src="gmt-exchange.js?v=20261207a63"></script><!-- (POS-D01 · seq A1390) 🔁 الاستبدال: مرتجع + بيع بالفرق -->
@@ -1442,13 +1456,14 @@ window.GMT_FEATURES = [
         <div class="hdr-stat-val" id="hs-items">0</div>
         <div class="hdr-stat-lbl">صنف</div>
       </div>
-      <button class="hdr-btn" id="moves-btn" onclick="openMovesLog()" title="سجل الحركة: كل ما دخل فرعك وخرج منه — نقل · تسوية · استلام مشتريات · مبيعات · مرتجعات">📒 سجل الحركة</button>
+      <button class="hdr-btn" id="gmt-branch-btn" style="flex-shrink:0" onclick="openBranchPage('overview')" title="فرعي: الأرقام · الصندوق حركة بحركة · البضاعة" data-hint="صفحة فرعك كاملة: نظرة عامة · الصندوق (كلّ حركة ورصيدها) · البضاعة">📊 فرعي</button>
+      <button class="hdr-btn" id="moves-btn" onclick="openMovesLog()" title="سجل الحركة: كل ما دخل فرعك وخرج منه — نقل · تسوية · استلام مشتريات · مبيعات · مرتجعات"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>📒 سجل الحركة</span></button>
       <button class="hdr-btn" id="pos-refund-entry" onclick="openPosRefundFinder()" title="إنشاء مرتجع لبيع من هذه النقطة"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg><span>مرتجع</span></button>
       <button class="hdr-btn" onclick="openInvoiceHistory()">
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
         الفواتير
       </button>
-      <button class="hdr-btn" onclick="openGuaranteeSystem()">
+      <button class="hdr-btn" onclick="openGuaranteeSystem()" title="إنشاء كفالة" aria-label="إنشاء كفالة">
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         <span>إنشاء كفالة</span>
       </button>
@@ -1521,7 +1536,7 @@ window.GMT_FEATURES = [
           <button class="hdr-more-item" id="gmt-adminscan-menu" style="display:none" data-hint="امسح منتجات وأجهزة متعددة ثم اختر إجراءً؛ لا يغيّر المخزون مباشرة." onclick="closeHdrMoreMenu();openAdminScanner()">📡 ماسح الأدمن</button>
           <button class="hdr-more-item" id="gmt-scantransfer-menu" style="display:none" data-hint="انقل منتجات بين فرعين بقراءة الباركود ثم أنشئ فاتورة النقل عبر المسار المعتمد." onclick="closeHdrMoreMenu();openScanTransfer()">🔁 نقل بالمسح</button>
           <!-- (A1842 · بلاغ المالك 14 ك1) «سجلّ حركة الصندوق مو ظاهر ولا اله أثر ولا في هيك زرّ — عرفته من شو الجديد» ⇐ كان جوّا «إحصائيات الفرع» المخفيّة؛ هلّق مدخلان مباشران -->
-          <button class="hdr-more-item" id="gmt-cashlog-menu" data-hint="سجلّ كلّ حركات صندوقك: بعت للإدارة · عمولات · تصحيحات · وبالطريق." onclick="closeHdrMoreMenu();openSendRemit('log')">
+          <button class="hdr-more-item" id="gmt-cashlog-menu" data-hint="كلّ حركات صندوقك: شو دخل وشو طلع والرصيد بعد كلّ حركة." onclick="closeHdrMoreMenu();openBranchPage('cash')">
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"/></svg>
             🧾 سجلّ حركات صندوقي
           </button>
@@ -1545,7 +1560,20 @@ window.GMT_FEATURES = [
   </header>
 
   <!-- ══ BRANCH STATS BAR ══ -->
-  <div id="branch-stats-bar">
+  <!-- (POS-S01n) «📊 فرعي»: صفحة كاملة بـ٣ تبويبات — نظرة عامة (الأرقام + القوائم) · الصندوق (كشف الحركة) · البضاعة (سجل الحركة) -->
+  <div id="branch-stats-bar" data-gmt-modal="static">
+    <div id="bp-hdr">
+      <button type="button" id="bp-back" onclick="closeBranchStats()" aria-label="رجوع">→ رجوع</button>
+      <b id="bp-title">📊 فرعي</b>
+    </div>
+    <div id="bp-tabs" role="tablist">
+      <button type="button" role="tab" data-bp="overview" onclick="setBranchTab('overview')">📊 نظرة عامة</button>
+      <button type="button" role="tab" data-bp="cash" onclick="setBranchTab('cash')">💵 الصندوق</button>
+      <button type="button" role="tab" data-bp="goods" onclick="setBranchTab('goods')">📦 البضاعة</button>
+    </div>
+    <div id="bp-cash" class="bp-pane"></div>
+    <div id="bp-goods" class="bp-pane"><div id="bp-goods-sum"></div><div id="bp-goods-log"></div></div>
+    <div id="bp-overview" class="bp-pane">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;border-bottom:1px solid var(--border);">
       <div style="padding:12px 14px;border-left:1px solid var(--border);">
         <div style="font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">إجمالي المبيعات</div>
@@ -1553,8 +1581,9 @@ window.GMT_FEATURES = [
         <div style="font-size:10px;color:var(--text3);font-weight:600;" id="bs-inv-count">— فاتورة</div>
         <div id="bs-frozen" style="display:none;font-size:10.5px;font-weight:800;color:#D5001C;margin-top:3px;" title="مبلغ موجود بفواتير آجلة (شحن) وبانتظار الاستلام/التحصيل — ما دخل الصندوق بعد"></div>
       </div>
-      <div style="padding:12px 14px;">
-        <div style="font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">في الصندوق (غير مرحّل)</div>
+      <!-- (POS-F25 · «لمّا بيكبس بيعرف ليش الستّة من وين إجت») الرقم بينكبس ⇐ كشف الصندوق حركة بحركة -->
+      <div id="bs-pending-why" role="button" tabindex="0" onclick="setBranchTab('cash')" onkeydown="if(event.key==='Enter')setBranchTab('cash')" title="من وين إجا هالرقم؟" style="padding:12px 14px;cursor:pointer;">
+        <div style="font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">في الصندوق (غير مرحّل) <span style="color:#1d4ed8;white-space:nowrap;">· من وين؟ ‹</span></div>
         <div style="font-size:20px;font-weight:900;color:var(--warning);" id="bs-pending">—</div>
         <div style="font-size:10px;color:var(--text3);font-weight:600;" id="bs-transferred-sub">مرحّل: — $</div>
       </div>
@@ -1596,6 +1625,7 @@ window.GMT_FEATURES = [
         تقفيل اليوم
       </button>
       <button onclick="closeBranchStats()" style="background:var(--surface2);border:1.5px solid var(--border);border-radius:10px;padding:9px 14px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;cursor:pointer;color:var(--text2);">إغلاق</button>
+    </div>
     </div>
   </div>
 
@@ -1972,13 +2002,13 @@ window.GMT_FEATURES = [
           </div>
           <div>
             <label class="u-label" for="inv-cust-phone">رقم الموبايل</label>
-            <input id="inv-cust-phone" class="u-field" type="tel" placeholder="09XXXXXXXX" dir="ltr" oninput="liveUpdateInvoice()" onchange="liveUpdateInvoice()">
+            <input id="inv-cust-phone" class="u-field" type="tel" placeholder="09XXXXXXXX" dir="ltr" oninput="liveUpdateInvoice()" onchange="validatePhoneField(this);liveUpdateInvoice()">
           </div>
           <!-- (TASK-B0533 · seq B1045) العميل الدائم بالدين: رصيده وحدّه حين يُكتب رقمه -->
           <div id="inv-cust-acct" style="grid-column:1/-1;display:none;font-size:12px;font-weight:800;border-radius:10px;padding:6px 10px;"></div>
           <div>
             <label class="u-label" for="inv-sale-type">نوع البيع</label>
-            <select id="inv-sale-type" class="u-field u-select" onchange="saleType=this.value;liveUpdateInvoice()">
+            <select id="inv-sale-type" class="u-field u-select" onchange="setSaleType(this.value,document.querySelector('.sale-type-btn[data-type=&quot;'+this.value+'&quot;]'));liveUpdateInvoice()">
               <option value="نقدي">نقدي</option>
               <option value="آجل (شحن)">آجل (شحن)</option>
             </select>
@@ -2070,8 +2100,8 @@ window.GMT_FEATURES = [
         <div style="display:flex;gap:6px;align-items:center;">
           <input type="number" id="haleb-manual-discount" class="u-field" placeholder="مبلغ الخصم $" min="0" step="0.01"
             style="flex:1;"
-            oninput="updateFab(); if(typeof syncCartTotal==='function') syncCartTotal();">
-          <button onclick="document.getElementById('haleb-manual-discount').value='';updateFab();"
+            oninput="updateFab(); if(typeof syncCartTotal==='function') syncCartTotal(); posRepaintTotals();">
+          <button onclick="document.getElementById('haleb-manual-discount').value='';updateFab();posRepaintTotals();"
             class="u-btn u-btn--ghost" style="flex:0 0 auto;">مسح</button>
         </div>
       </div>
@@ -3280,13 +3310,18 @@ function _movesExport() {
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   showToast('⬇️ صُدِّر ' + (L.length - 1) + ' بنداً', 'ok');
 }
+/* (POS-S01n) «📒 سجل الحركة» صار تبويب «📦 البضاعة» بصفحة «فرعي» — نفس العناصر والمنطق، بس جوّا الصفحة بدل نافذة فوقها */
 async function openMovesLog() {
+  if (!branch || !branch.key) return;
+  return openBranchPage('goods');
+}
+async function _mountMovesLog() {
   if (!branch || !branch.key) return;
   let ov = document.getElementById('mv-ov');
   if (!ov) {
-    ov = document.createElement('div'); ov.id = 'mv-ov';
-    ov.innerHTML = '<style>#mv-ov{position:fixed;inset:0;z-index:99993;background:rgba(15,23,42,.88);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl}' +
-      '#mv-ov .mv-box{background:#fff;border-radius:14px;max-width:760px;width:100%;max-height:92vh;display:flex;flex-direction:column;overflow:hidden}' +
+    ov = document.createElement('div'); ov.id = 'mv-ov'; ov.className = 'mv-inline';
+    ov.innerHTML = '<style>#mv-ov{display:flex;align-items:center;justify-content:center;direction:rtl}' +
+      '#mv-ov .mv-box{background:#fff;border-radius:14px;width:100%;display:flex;flex-direction:column;overflow:hidden}' +
       '#mv-ov .mv-hd{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #e2e8f0}' +
       '#mv-ov .mv-tools{padding:10px 12px;border-bottom:1px solid #eef1f5;display:flex;flex-direction:column;gap:8px}' +
       '#mv-ov .mv-chips{display:flex;gap:6px;overflow-x:auto}#mv-ov .mv-chips button{flex:0 0 auto;border:1px solid #d6dbe2;background:#fff;border-radius:999px;padding:5px 11px;font:700 12px inherit;cursor:pointer}' +
@@ -3301,11 +3336,10 @@ async function openMovesLog() {
       '<div class="mv-box"><div class="mv-hd"><b style="font-size:15px">📒 سجل الحركة — <span id="mv-br"></span></b><button title="إغلاق" aria-label="إغلاق" onclick="document.getElementById(\'mv-ov\').style.display=\'none\'" style="background:none;border:none;font-size:22px;cursor:pointer;color:#526077">×</button></div>' +
       '<div class="mv-tools"><div class="mv-chips">' + [['all', 'الكل'], ['in', 'داخل'], ['out', 'خارج'], ['trf', 'نقل'], ['adj', 'تسوية'], ['buy', 'مشتريات'], ['sale', 'مبيعات ومرتجعات']].map(([k, l]) => '<button data-f="' + k + '"' + (k === 'all' ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
       '<input id="mv-q" placeholder="ابحث باسم منتج أو باركود ⇒ حركاته وحدها" autocomplete="off"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="mv-sum" id="mv-sum"></div><button type="button" id="mv-xls" style="border:1px solid #15803d;color:#15803d;background:#fff;border-radius:10px;padding:5px 11px;font:800 12px inherit;cursor:pointer;white-space:nowrap">⬇️ إكسل</button></div></div><div id="mv-body"></div></div>';
-    document.body.appendChild(ov);
+    document.getElementById('bp-goods-log').appendChild(ov);
     ov.querySelector('.mv-chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; _movesF = b.dataset.f; ov.querySelectorAll('.mv-chips button').forEach(x => x.classList.toggle('on', x === b)); _movesRender(); };
     ov.querySelector('#mv-q').oninput = () => _movesRender();
     ov.querySelector('#mv-xls').onclick = _movesExport;
-    ov.addEventListener('click', e => { if (e.target === ov) ov.style.display = 'none'; });
     document.getElementById('mv-body').addEventListener('click', e => {
       const b = e.target.closest('[data-mv-print]'); if (!b) return;
       e.preventDefault(); e.stopPropagation();
@@ -3929,7 +3963,14 @@ async function _loadProductsFromServer(isFirst = false) {
   }
 }
 
+/* ترتيب واحد دايماً (عروض · مجموعة · اسم): الفتح السريع من ذاكرة الجهاز كان يطلّع المنتجات بترتيب عشوائي (بالمعرّف) غير ترتيب السيرفر ⇐ كلّ فتحة القطعة بمحلّ تاني */
+const _prodCollator = new Intl.Collator('ar', { numeric: true });
+function _sortProducts(list) {
+  const rank = p => p._is_offer ? 0 : p.group_name ? 1 : 2;
+  return list.sort((a, b) => rank(a) - rank(b) || (a._is_offer ? 0 : _prodCollator.compare(a.group_name || '', b.group_name || '') || _prodCollator.compare(a.name || '', b.name || '')));
+}
 function _finalizeProductsUI() {
+  _sortProducts(allProducts);
   document.getElementById('hs-items').textContent = allProducts.filter(p=>!p._is_offer).length;
   const groupSet = new Set();
   allProducts.forEach(p => { if (p.group_name) groupSet.add(p.group_name); try { (window.GMTProdGroup ? GMTProdGroup.extras(p) : []).forEach(g => groupSet.add(g)); } catch (_) {} });
@@ -3984,8 +4025,9 @@ async function _backgroundSync() {
     if (_allMax && new Date(lastSync).getTime() > new Date(_allMax).getTime()) _since = new Date(new Date(_allMax).getTime() - 864e5).toISOString();
     const changed = stockData.filter(s => (s.updated_at && new Date(s.updated_at).getTime() > new Date(_since).getTime()) || !_have.has(String(s.id)));
     const _srvMax = _allMax && new Date(_allMax).getTime() >= new Date(_since).getTime() ? _allMax : _since;
+    const _byId = new Map(allProducts.map(p => [String(p.id), p]));   /* (تجميد) كان بحث بكلّ المنتجات لكلّ منتج = نصف مليون مقارنة كلّ ٩٠ث */
     stockData.forEach(s => {
-      const local = allProducts.find(p => String(p.id) === String(s.id));
+      const local = _byId.get(String(s.id));
       if (!local) return;
       allBranchKeys.forEach(k => { if (s[k] !== undefined) local[k] = s[k]; });
     });
@@ -4007,20 +4049,19 @@ async function _backgroundSync() {
       })();
       if (updR.ok) {
         const updProds = await updR.json();
+        /* الأسعار والكمّيات أوّلاً: كانت بتستنّى تنزيل صورة كلّ منتج وحدة وحدة ⇐ سعر معدَّل ما بيوصل للكاشير إلا بعد دقايق عالنت الضعيف */
+        const _noImg = [];
+        const _pos = new Map(allProducts.map((p, i) => [String(p.id), i]));
         for (const up of updProds) {
-          if (up.image_url && !(await getImageBlob(up.image_url))) {
-            try {
-              const ir = await fetch(up.image_url, { mode:'cors' });
-              if (ir.ok) await saveImageBlob(up.image_url, await ir.blob());
-            } catch(e) {}
-          }
-          const blob = await getImageBlob(up.image_url);
-          if (blob) up._blob_src = URL.createObjectURL(blob);
-          const idx = allProducts.findIndex(p => String(p.id) === String(up.id));
-          if (idx >= 0) allProducts[idx] = { ...allProducts[idx], ...up };
-          else allProducts.push(up);
+          const blob = up.image_url ? await getImageBlob(up.image_url) : null;
+          if (blob) { if (!_posImgUrl.has(up.image_url)) _posImgUrl.set(up.image_url, URL.createObjectURL(blob)); up._blob_src = _posImgUrl.get(up.image_url); }
+          else if (up.image_url) _noImg.push(up.image_url);
+          const idx = _pos.has(String(up.id)) ? _pos.get(String(up.id)) : -1;
+          if (idx >= 0) { const prev = allProducts[idx]; allProducts[idx] = { ...prev, ...up }; if (!blob && prev.image_url !== up.image_url) delete allProducts[idx]._blob_src; }
+          else { _pos.set(String(up.id), allProducts.length); allProducts.push(up); }
           updateProductOffline(up);
         }
+        _saveNewImages(_noImg);
         try { _finalizeProductsUI(); } catch (_) { renderProds(); }   // التصنيفات والمجموعات الجديدة تظهر في الأزرار أيضاً
         showToast('🔄 تم تحديث البيانات من السيرفر', 'inf');
       }
@@ -4028,6 +4069,17 @@ async function _backgroundSync() {
     await setMeta('last_products_sync', _srvMax || new Date().toISOString());
     return { ok: true, changed: changed.length };   /* (TASK-A0571) */
   } catch(e) { console.warn('backgroundSync:', e.message); return { ok: false }; }
+}
+
+/* صور المنتجات الجديدة/المعدّلة للشغل بلا نت — بالخلفية، بلا ما توقّف تحديث الأسعار */
+let _saveImgRun = null;
+function _saveNewImages(urls) {
+  if (!urls.length || _saveImgRun) return;   /* اللي بيضلّ بيتنزّل بالمزامنة الجاية أو لمّا يظهر عالشاشة */
+  _saveImgRun = (async () => {
+    for (const u of [...new Set(urls)]) {
+      try { const ir = await fetch(u, { mode: 'cors' }); if (ir.ok) await saveImageBlob(u, await ir.blob()); } catch (_) {}
+    }
+  })().finally(() => { _saveImgRun = null; });
 }
 
 async function forceRefreshCache() {
@@ -4656,7 +4708,11 @@ function buildHistoricalInvoiceData(invoiceRow, itemsRows) {
   try {
     var _savedProfile = _invoiceProfileFromRow(invoiceRow);
     /* (A1841) جدول الفواتير ما فيه لقطة ملفّ ⇒ إعادة الطباعة بتاخد ملفّ الفرع الحالي (وإلّا ضلّ «درعا» للأبد) */
-    if (!_savedProfile.center_name && !_savedProfile.username_seller && !_savedProfile.header_extra && !_savedProfile.footer_extra) _savedProfile = _invoiceProfileCurrent();
+    /* (POS-D09p) النسخة اللي كانت سارية يوم البيع من سجلّ الملفّ · فاتورة أقدم من أوّل نسخة ⇐ الحالي */
+    if (GMTInvoiceProfile.isEmpty(_savedProfile)) {
+      var _atSale = GMTInvoiceProfile.at(_invoiceProfileHist(), invoiceRow.created_at);
+      if (_atSale) _savedProfile = _atSale; else _savedProfile = _invoiceProfileCurrent();
+    }
     var _baseCenter = data.center_name || '';
     var _pd = GMTInvoiceProfile.toData(_savedProfile, { center_name: _baseCenter, username_seller: data.username, header_html: '', footer_html: '' });
     data.center_name = _pd.center_name;
@@ -4675,9 +4731,11 @@ function buildHistoricalInvoiceData(invoiceRow, itemsRows) {
 async function printHistoricalInvoice(invoiceRow, format) {
   /* (٨ ث — تدقيق المطابقة) النافذة كانت تُفتح **بعد** جلب البنود ⇒ المتصفّح يعدّها نافذةً منبثقة بلا ضغطة ويمنعها
      («السماح بالنوافذ المنبثقة مطلوب»). الآن تُفتح فوراً عند الضغط، وتُملأ حين تجهز — كقالب فاتورة النقل. */
-  const _w = window.open('', '_blank', format === 'thermal' ? 'width=300,height=700,toolbar=no,menubar=no,location=no' : '');
-  if (!_w) { showToast('⚠️ السماح بالنوافذ المنبثقة مطلوب', 'err'); return; }
-  try { _w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>جارٍ التجهيز…</title></head><body style="font-family:Tahoma,Arial,sans-serif;display:grid;place-items:center;height:90vh;color:#526077">جارٍ تجهيز الفاتورة…</body></html>'); } catch (_) {}
+  /* (B1860 «زر الطباعة مو شغال») b127 صلّح طباعة الفاتورة المفتوحة بس؛ السجلّ ضلّ بنافذة منبثقة ⇐ بالموبايل/التطبيق المثبَّت بتنمنع وما بيصير شي.
+     هلّق نفس طريق _posPrintHtml: كمبيوتر ⇐ نافذة · موبايل أو ممنوعة ⇐ إطار مخفي */
+  let _w = null;
+  if (!_posPrintInFrame()) { window.__gmtExtOpen = 1; try { _w = window.open('', '_blank', format === 'thermal' ? 'width=300,height=700,toolbar=no,menubar=no,location=no' : ''); } catch (_) {} finally { window.__gmtExtOpen = 0; } }
+  if (_w) try { _w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>جارٍ التجهيز…</title></head><body style="font-family:Tahoma,Arial,sans-serif;display:grid;place-items:center;height:90vh;color:#526077">جارٍ تجهيز الفاتورة…</body></html>'); } catch (_) {}
   try {
     showToast('⏳ جارٍ تجهيز الطباعة...', 'inf');
     let itemsRows = [];
@@ -4713,6 +4771,7 @@ async function printHistoricalInvoice(invoiceRow, format) {
       let finalHtml = fillTpl(tpl, data);
       finalHtml = finalHtml.replace('@page {', '@page { size: 70mm auto !important; margin: 0 !important; -webkit-print-color-adjust: exact !important;');
       const win = _w;
+      if (!win) { _posPrintHtml(finalHtml); return; }
       if (win.closed) return;
       win.document.open(); win.document.write(finalHtml);
       win.document.close();
@@ -4723,6 +4782,7 @@ async function printHistoricalInvoice(invoiceRow, format) {
       const tpl = _tplB().replace('{{ITEMS_ROWS}}', itemsHtml);
       const finalHtml = _a4Finish(fillTpl(tpl, data));
       const win = _w;
+      if (!win) { _posPrintHtml(finalHtml); return; }
       if (win.closed) return;
       win.document.open(); win.document.write(finalHtml);
       win.document.close();
@@ -4763,6 +4823,7 @@ function exportPNG(mode, sendToTelegram=false) {
     + finalHtml.replace(/<html[^>]*>|<\/html>|<body[^>]*>|<\/body>|<!DOCTYPE[^>]*>/gi,'')
     + '<script>'
     + 'window.onload=function(){'
+    + '  if(typeof html2canvas!=="function")return;'   /* بلا نت والمكتبة مو بالذاكرة ⇐ بلا خطأ (المهلة بتنظّف الإطار) */
     + '  var el=document.querySelector("' + (mode==='thermal'?'body':'.page') + '")||document.body;'
     + '  html2canvas(el,{scale:2,useCORS:true,allowTaint:true,width:' + captureWidth + (mode==='thermal'?',windowWidth:264':',windowWidth:794') + '}).then(function(canvas){'
     + '    var msg={type:"png_ready",dataUrl:canvas.toDataURL("image/png"),filename:"invoice_' + String(invNum) + '_' + mode + '.png",sendToTelegram:' + sendToTelegram + '};'
@@ -4953,6 +5014,10 @@ function _invoiceProfileCurrent() {
   if (!key) return {};
   try { return GMTInvoiceProfile.sanitize(window.__gmtInvoiceProfile || JSON.parse(localStorage.getItem(key) || '{}')); } catch (_) { return {}; }
 }
+/* (POS-D09p) سجلّ نسخ الملفّ (history): بينقرأ من السيرفر مع الملفّ وبينحفظ محلياً للطباعة بلا نت */
+function _invoiceProfileHistKey() { var k = _invoiceProfileOwner(); return k ? 'gmt_invoice_profile_hist_' + k : null; }
+function _invoiceProfileHist() { var k = _invoiceProfileHistKey(); try { return (k && JSON.parse(localStorage.getItem(k) || 'null')) || {}; } catch (_) { return {}; } }
+function _invoiceProfileKeepHist(v) { var k = _invoiceProfileHistKey(); if (!k) return; try { localStorage.setItem(k, JSON.stringify(v || {})); } catch (_) {} }
 function _invoiceProfileSnapshot() {
   try { return GMTInvoiceProfile.sanitize(_invoiceProfileCurrent()); } catch (_) { return null; }
 }
@@ -4991,6 +5056,7 @@ async function _loadInvoiceProfileFromServer() {
         var value = rows[0].value;
         if (typeof value === 'string') { try { value = JSON.parse(value); } catch (_) { value = {}; } }
         var clean = GMTInvoiceProfile.sanitize(value || {});
+        _invoiceProfileKeepHist(value);
         try { localStorage.setItem(localKey, JSON.stringify(clean)); } catch (_) {}
         if (currentUser) {
           if (clean.center_name) currentUser.center_name = clean.center_name; else delete currentUser.center_name;
@@ -5048,9 +5114,11 @@ var _gmtM_SH_D04u_7 = GMTModal.open({ bare: true, id: 'gmt-invoice-profile-modal
     var p = read(), localKey = _invoiceProfileLocalKey(), remoteOK = false, remoteError = '';
     try {
       if (!window.GMTAccount || typeof GMTAccount.saveProfile !== 'function') throw new Error('خدمة حفظ الملف الشخصي غير متاحة');
-      var result = await GMTAccount.saveProfile(owner, p);
+      var _hist = GMTInvoiceProfile.pushHistory(_invoiceProfileHist(), p, _srvIso());   /* (POS-D09p) */
+      var result = await GMTAccount.saveProfile(owner, Object.assign({}, p, { history: _hist }));
       if (result === false || (result && result.ok === false)) throw new Error((result && result.error) || 'لم يؤكد الخادم الحفظ');
       remoteOK = true;
+      _invoiceProfileKeepHist(Object.assign({}, p, { history: _hist, updated_at: _srvIso() }));
     } catch (e) { remoteError = (e && e.message) || String(e); }
     try {
       localStorage.setItem(localKey, JSON.stringify(p));
@@ -5441,7 +5509,7 @@ async function _posUploadCashReceipt(file) {
 /* (B1880) الأدمن ما كان يلاقي «تسجيل السحب» ⇐ زرّ ظاهر بنقطة البيع للأدمن بس */
 function openAdminWithdraw() {
   if (!branch || !branch.key) { showToast('اختر الفرع أوّلاً', 'err'); return; }
-  window.open('admin_pos.html?tab=transfers&withdraw=' + encodeURIComponent(branch.key), '_blank');
+  GMTOpenExt('admin_pos.html?tab=transfers&withdraw=' + encodeURIComponent(branch.key));
 }
 /* (B1885 · POS-F27 م٢) «📜 كشفي» — نفس دالّة كشف الأدمن (GMTSettlements.statementCore/statementHtml) ⇐ الرقمين متطابقين بالمكانين */
 async function openMyStatement() {
@@ -5481,6 +5549,7 @@ var _gmtM_SH_D04v_3 = GMTModal.open({ bare: true, id: 'gmt-send-remit' });
     '<div style="font-size:17px;font-weight:900;color:#0f172a">📤 صندوقي — بعت للإدارة · ' + escH(branch.name || branch.key) + '</div>' +
     '<div style="font-size:12.5px;color:#526077;margin-top:2px">بيطلع من صندوقك فوراً وبيضلّ <b>⏳ بالطريق</b> لحتى تأكّد الإدارة إنّه وصل.</div>' +
     '<div id="sr-box" style="margin-top:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:800;color:#0f172a">…</div>' +
+    '<button type="button" id="sr-open-stmt" style="width:100%;margin-top:6px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:12px;padding:9px;font:inherit;font-size:13px;font-weight:900;cursor:pointer">📒 من وين إجا هالرقم؟ — كلّ حركات صندوقي</button>' +
     '<label style="' + lab + '">المبلغ اللي بعته $</label><input id="sr-amount" type="number" min="0" step="0.01" inputmode="decimal" style="' + inp + ';font-size:18px;font-weight:900;text-align:center">' +
     '<label style="' + lab + '">الطريقة</label><select id="sr-method" style="' + inp + '"><option>شام كاش</option><option>حوالة</option><option>كاش لشخص</option></select>' +
     '<label style="' + lab + '">📷 صورة التحويل (إجباريّة)</label><button id="sr-photo" type="button" style="' + inp + ';cursor:pointer;font-weight:800;color:#0369a1">📷 صوّر أو اختار صورة التحويل</button>' +
@@ -5490,12 +5559,13 @@ var _gmtM_SH_D04v_3 = GMTModal.open({ bare: true, id: 'gmt-send-remit' });
     '<div style="display:flex;gap:8px;margin-top:6px"><button id="sr-save" style="flex:1;background:#0f766e;color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:900;cursor:pointer">📤 سجّل إنّي بعت</button>' +
     '<button id="sr-x" style="background:#f1f5f9;color:#334155;border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:800;cursor:pointer">إغلاق</button></div>' +
     '<div style="margin-top:16px;font-size:13px;font-weight:900;color:#0f172a">⏳ بالطريق — ناطرة تأكيد الإدارة</div><div id="sr-list" style="margin-top:6px;font-size:12.5px;color:#526077">…</div>' +
-    '<div style="margin-top:16px;font-size:13px;font-weight:900;color:#0f172a">🧾 سجلّ حركات صندوقي</div><div id="sr-log" style="margin-top:6px;font-size:12.5px;color:#334155;max-height:260px;overflow:auto">…</div>' +
+    '<div style="margin-top:16px;font-size:13px;font-weight:900;color:#0f172a">🔔 إشعارات الإدارة</div><div id="sr-log" style="margin-top:6px;font-size:12.5px;color:#334155;max-height:260px;overflow:auto">…</div>' +
   '</div>';
   
   const $ = (id) => w.querySelector('#' + id);
   let file = null;
   $('sr-x').onclick = () => _gmtM_SH_D04v_3.close();
+  $('sr-open-stmt').onclick = () => { _gmtM_SH_D04v_3.close(); openBranchPage('cash'); };
   w.addEventListener('click', (e) => { if (e.target === w) _gmtM_SH_D04v_3.close(); });
   $('sr-photo').onclick = async () => {
     const f = await _posPickPhoto(); if (!f) return;
@@ -5627,8 +5697,9 @@ function getPrinterProfile() { try { return localStorage.getItem('gmt_printer_pr
 function setPrinterProfile(v) { try { localStorage.setItem('gmt_printer_profile', v); } catch (_) {} showToast('🖨 حُفظت طابعة هذا الجهاز', 'ok'); }
 /* (B1860 «الطباعه ايضا مو شغال زر الطباعه») على أندرويد/التطبيق المثبّت النافذة المنبثقة بتنحجب أو print() فيها ما بيشتغل
    ⇒ إطار مخفي بنفس الصفحة. على الكمبيوتر بتضلّ النافذة (المعاينة أوضح) ولو انحجبت بنرجع للإطار. */
+function _posPrintInFrame() { return /Android|iPhone|iPad/i.test(navigator.userAgent || '') || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches); }
 function _posPrintHtml(html, feat) {
-  var mobile = /Android|iPhone|iPad/i.test(navigator.userAgent || '') || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  var mobile = _posPrintInFrame();
   /* (A1863 · بلاغ «popup_blocked» فارغ من الأدمن عمرو/حلب) المنع هنا مُعالَج بالبديل (الإطار المخفيّ أدناه) ⇒ لا يُسجَّل خطأً حرجاً كاذباً */
   var win = null;
   if (!mobile) { window.__gmtExtOpen = 1; try { win = window.open('', '_blank', feat || undefined); } catch (_) {} finally { window.__gmtExtOpen = 0; } }
@@ -5657,7 +5728,7 @@ document.addEventListener('DOMContentLoaded', () => { const sel = document.getEl
 /* (INV-F36e) مدخل «📋 سجلّ الودائع» من قائمة الترويسة: تحميل كسول لـgmt-custody.js */
 window.posOpenCustody = function () {
   if (window.GMTCustody) return GMTCustody.openPanel();
-  var sc = document.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b377';
+  var sc = document.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b406';
   sc.onload = function () { window.GMTCustody && GMTCustody.openPanel(); };
   document.head.appendChild(sc);
 };
@@ -5891,6 +5962,8 @@ async function openInvDetailModal(invId) {
             </div>
           </div>`;
         }).join('');
+        /* (INV-F41b) أدمن: متوسط الكلفة الفعلية للقطع المباعة بأرقامها مقابل كلفة الفاتورة — عرض فقط */
+        if (window.GMTRole && GMTRole.isAdmin() && window.withSerialStock && window.GMTSerial && items.some(i => GMTSerial.codesOf(i).length)) { const cx = document.createElement('div'); itemsEl.after(cx); withSerialStock(S => S.saleCost(cx, items)); }
         const dbComm = comms.length>0 ? Number(comms[0].amount||totalComm) : totalComm;
         // تحديث isApproved من البيانات الطازجة المجلوبة الآن (الأدق زمنياً)
         const freshApproved = comms.length>0 ? !!comms[0].approved : isApproved;
@@ -5927,7 +6000,7 @@ async function openInvDetailModal(invId) {
          <button onclick="closeInvDetailModal()" style="flex:1;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;padding:10px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;cursor:pointer;">إغلاق</button>`
       : `<button onclick="closeInvDetailModal()" style="flex:1;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;padding:10px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;cursor:pointer;">إغلاق</button>`);
   }
-  document.getElementById('inv-detail-modal').style.display = 'block';
+  document.getElementById('inv-detail-modal').style.display = 'block'; window.__posOpenInv = inv.id;
 }
 
 function printInvoiceFromDetail(invId, format) {
@@ -6893,6 +6966,7 @@ function scStopScan() {
 }
 
 function closeInvDetailModal() {
+  window.__posOpenInv = null;
   document.getElementById('inv-detail-modal').style.display = 'none';
 }
 
@@ -7141,7 +7215,7 @@ async function validateCoupon() {
   if (!statusEl) return;
   if (!code) {
     _activeCoupon = null;
-    statusEl.style.display = 'none';
+    statusEl.style.display = 'none'; posRepaintTotals();
     return;
   }
   statusEl.style.display = 'block';
@@ -7183,7 +7257,12 @@ async function validateCoupon() {
   } catch(e) {
     _activeCoupon=null; statusEl.style.color='#dc2626';
     statusEl.textContent='⚠️ تعذّر التحقق — ' + e.message;
-  }
+  } finally { posRepaintTotals(); }
+}
+/* الكوبون/الخصم كان ينحفظ على الفاتورة بس «الإجمالي» والورقة بشاشة المعاينة بيضلّوا القديم (معروض 100 والمحفوظ 90) ⇐ الكاشير بياخد من الزبون
+   الرقم الغلط. عرض بس — الحساب نفسه من computeOrderLinkedTotal متل الحفظ. */
+function posRepaintTotals() {
+  try { if (!document.getElementById('v-print').classList.contains('active') || isSaved) return; syncCartTotal(); liveUpdateInvoice(); } catch (_) {}
 }
 
 /* قفلٌ ذرّي للأوردر المختار **قبل** إنشاء الفاتورة (O1): كاشيران اختارا الأوردر نفسه قبل قفله فتُنشأ فاتورتان وتُخصم البضاعة مرّتين
@@ -7371,8 +7450,11 @@ async function openRefundView(invoice, items) {
   goTo('v-refund');
 }
 
-function closeRefundView() {
-  goTo('v-products');
+/* (B1860 «عملت مرتجع عم يطالعني فورا لبره») المرتجع بينفتح من سجلّ الفواتير ⇐ الإلغاء/الرجوع/بعد التأكيد بيرجع للسجلّ بنفس المكان، مو لشاشة المنتجات */
+function closeRefundView(done) {
+  if (!allHistoryInvoices.length) { goTo('v-products'); return; }
+  goTo('v-invoices');
+  if (done) loadInvoiceHistory().catch(() => {});
 }
 
 function setRefundType(type) {
@@ -7833,7 +7915,7 @@ ${refundItemsText}
     ).catch(() => {});
 
     /* (B1860 «عملت مرتجع عم يطالعني فورا لبره») كان بعد ١٫٥ ث بيرجع للمنتجات لحاله بلا ما تشوف شو صار ⇐ هلّق نافذة نتيجة بتضلّ لحتى تكبس */
-    closeRefundView(); renderProds();
+    closeRefundView(true); renderProds();
     if (!window.__refundFromExchange) _showRefundDone(window.__lastRefund || {}, totalRefund);
 
   } catch(e) {
@@ -7853,7 +7935,10 @@ var _gmtM_SH_D04v_7 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-r
     _gmtM_SH_D04v_7.body.innerHTML = '<div style="background:#fff;border-radius:18px;max-width:380px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);text-align:center">'
       + '<div style="font-size:34px">↩️</div><div style="font-size:16px;font-weight:900;margin:4px 0">انعمل المرتجع</div>'
       + '<div style="font-size:13px;font-weight:700;color:#475569;line-height:1.9">' + (r.refundNo ? 'فاتورة المرتجع: <b>#' + escH(r.refundNo) + '</b><br>' : '') + (r.origNo ? 'من الفاتورة: <b>#' + escH(r.origNo) + '</b><br>' : '')
-      + 'المبلغ المرجَّع: <b dir="ltr">$' + (Number(amt) || 0).toFixed(2) + '</b>' + (r.syp ? '<br>💱 بالليرة: <b>' + Number(r.syp).toLocaleString('en-US') + ' ل.س</b> (بسعر فاتورته)' : '') + '</div>'
+      + 'المبلغ المرجَّع: <b dir="ltr">$' + (Number(amt) || 0).toFixed(2) + '</b>'
+      /* مرتجع فاتورة عليها دين: كان مكتوب المبلغ كلّه بس ⇐ الكاشير بيرجّع 90 والزبون دافع 30 (الأرقام نفسها المحفوظة بالمرتجع) */
+      + (Number(r.debt) > 0.004 ? '<br>انلغى من دينه: <b dir="ltr">$' + Number(r.debt).toFixed(2) + '</b><br>💵 رجّع للزبون نقداً: <b dir="ltr" data-rd-cash>$' + (Number(r.credit) || 0).toFixed(2) + '</b>' : '')
+      + (r.syp ? '<br>💱 بالليرة: <b>' + Number(r.syp).toLocaleString('en-US') + ' ل.س</b> (بسعر فاتورته)' : '') + '</div>'
       + '<div style="display:flex;gap:8px;margin-top:14px"><button type="button" data-rd="hist" style="flex:1;background:#0f172a;color:#fff;border:none;border-radius:12px;padding:11px;font:inherit;font-weight:900;cursor:pointer">📜 سجلّ الفواتير</button>'
       + '<button type="button" data-rd="ok" style="flex:1;background:#f1f5f9;color:#0f172a;border:none;border-radius:12px;padding:11px;font:inherit;font-weight:900;cursor:pointer">تمام</button></div></div>';
     w.addEventListener('click', (e) => { const b = e.target.closest('[data-rd]'); if (!b) return; _gmtM_SH_D04v_7.close(); if (b.dataset.rd === 'hist') { try { openInvoiceHistory(); } catch (_) {} } });
@@ -7869,7 +7954,7 @@ async function startExchange() {
   try { await confirmRefund(); } finally { window.__refundFromExchange = false; }
   const r = window.__lastRefund;
   if (!r || r.at < t0) return;                                   /* الإرجاع ما تمّ ⇐ ولا شي */
-  try { if (Object.keys(cart || {}).length && typeof newInvoice === 'function') newInvoice(); } catch (_) {}
+  try { if (Object.keys(cart || {}).length && typeof newInvoice === 'function') newInvoice(); else goTo('v-products'); } catch (_) {}
   GMTExchange.begin(r);
 }
 window.startExchange = startExchange;
@@ -7878,7 +7963,7 @@ window.startExchange = startExchange;
 // ══════════════════════════════════════════════
 const GUARANTEE_URL = 'guarantee.html';   // (٦) صفحة الكفالة ضمن النظام نفسه — لا مستودعٌ قديم
 function openGuaranteeSystem() {
-  window.open(GUARANTEE_URL, '_blank');
+  GMTOpenExt(GUARANTEE_URL);   /* (سجلّ الأخطاء: popup_blocked · «زر بلا أثر») النافذة ممنوعة ⇐ بيفتح بنفس الصفحة، والسلّة بترجع لحالها */
 }
 // ══════════════════════════════════════════════
 // قائمة "المزيد" بالهيدر
@@ -7926,11 +8011,39 @@ function _guardStaleSaved() {
     try { showToast('بدأت فاتورة جديدة — الفاتورة السابقة محفوظة', 'info'); } catch (_) {}
   } catch (_) {}
 }
+const _VIEW_KEEP_Y = new Set(['v-products', 'v-invoices']), _viewY = {};
+/* مكانك بين المنتجات = البطاقة اللي قدّامك مو رقم بيكسل (البطاقات البعيدة ارتفاعها تقديري — content-visibility) */
+function _prodAnchor() {
+  const g = document.getElementById('prodsGrid'); if (!g || !g._posIds || (window.scrollY || 0) < 80) return null;
+  for (let i = 0; i < g.children.length; i++) { const b = g.children[i].getBoundingClientRect(); if (b.height && b.bottom > 140) return { id: g._posIds[i], top: Math.round(b.top) }; }
+  return null;
+}
+function _prodRestore(a, tries) {
+  const g = document.getElementById('prodsGrid'); if (!a || !g || !g._posIds) return;
+  const el = g.children[g._posIds.indexOf(a.id)];
+  if (!el) { if ((tries || 0) < 20) setTimeout(() => _prodRestore(a, (tries || 0) + 1), 100); return; }   /* لسّا ما انرسمت دفعتها */
+  _scrollStable(el, a.top);
+}
+/* البطاقات بتاخد ارتفاعها الحقيقي لمّا تقرب ⇐ منصحّح لحتى تثبت · أوّل لمسة من المستخدم بتوقّف */
+let _scrollRun = 0;
+function _scrollStable(el, top) {
+  const run = ++_scrollRun; let k = 0, still = 0, stop = false; const off = () => { stop = true; };
+  ['touchstart', 'wheel', 'mousedown'].forEach(e => window.addEventListener(e, off, { once: true, passive: true }));
+  (function fix() {
+    if (stop || run !== _scrollRun || !el.isConnected) return;
+    const d = el.getBoundingClientRect().top - top, end = d > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+    if (Math.abs(d) > 1 && !end) { still = 0; window.scrollBy({ top: d, behavior: 'instant' }); } else still++;
+    if (still < 5 && ++k < 60) requestAnimationFrame(fix);
+  })();
+}
 function goTo(viewId) {
   if (viewId === 'v-cart' || viewId === 'v-checkout' || viewId === 'v-print') _guardStaleSaved();
+  /* (B1860) الرجوع للمنتجات أو للسجلّ بيرجّعك لنفس السطر اللي كنت عنده — كان يرجّعك لأوّل القائمة كلّ مرّة */
+  { const _from = document.querySelector('.view.active'); if (_from && _VIEW_KEEP_Y.has(_from.id)) _viewY[_from.id] = _from.id === 'v-products' ? _prodAnchor() : (window.scrollY || 0); }
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById(viewId).classList.add('active');
-  window.scrollTo(0, 0);
+  window.scrollTo(0, viewId === 'v-invoices' ? (_viewY[viewId] || 0) : 0);
+  if (viewId === 'v-products') _prodRestore(_viewY[viewId]);
   if (viewId === 'v-cart')     renderCart();
   if (viewId === 'v-checkout') { renderCheckout(); updateCurrencyUI(); }
   if (viewId === 'v-print')    { renderPrint(); setTimeout(scaleA4Invoice, 100); }
@@ -7945,6 +8058,7 @@ function newInvoice() {
   _saleRef = null;                     // (TASK-0010) بيعٌ جديد ⇒ هويّةٌ جديدة
   _actingComm = false; _actingCommEdited = false;   // (TASK-0145) كل فاتورة أدمن تبدأ «بدون عمولة»
   window.__saleSnap = null;
+  _viewY['v-products'] = null;   /* فاتورة جديدة بتبدأ من أوّل القائمة */
   try { localStorage.removeItem('gmt_pos_resume'); } catch (_) {}   /* (B1860) فاتورة جديدة ⇐ ما في شي نرجّعه */
   { const _md = document.getElementById('haleb-manual-discount'); if (_md) _md.value = ''; }   // الخصم اليدوي لا يبقى للفاتورة التالية (M2)
   saleType = 'نقدي';
@@ -8102,6 +8216,7 @@ function renderProds() {
 
   const g = document.getElementById('prodsGrid');
   if (!list.length) {
+    g._posView = null; renderProds._tok = (renderProds._tok || 0) + 1;   /* دفعة رسم قديمة ما بتلحق بشاشة «لا نتائج» */
     const qq = (document.getElementById('searchInput').value || '').trim();
     /* (المالك seq 217) بحث التوافق المفهوم يقول ما يركب ولو لم يوجد: «بطارية Canon EOS 700D ⇐ LP-E8 — لا يوجد منه» */
     const _say = qq && window.GMTSuggest && GMTSuggest.compatSay ? GMTSuggest.compatSay(qq) : '';
@@ -8200,8 +8315,15 @@ function renderProds() {
     </div>`;
   });
   const FIRST = 90, STEP = 240;
-  g.innerHTML = _cards.slice(0, FIRST).join('');
-  let _at = FIRST;
+  /* (B1860 «كل ما احدد منتج طيّرني لبرا» · سجلّ التجميد) كلّ «+» ومزامنة (٩٠ث) كانت تمسح الشبكة وترسمها من أوّل: القائمة بتنكمش لـ٩٠ بطاقة
+     ⇐ الشاشة بتنطّ لمحلّ تاني، والصور كلّها بتنفكّ من جديد. نفس الفلتر ⇐ منبدّل البطاقات اللي تغيّرت بس، والباقي بيضلّ بمكانه. */
+  const _ids = list.map(p => String(p.id));
+  const _view = JSON.stringify([branch.key, activeStock, activeTopCat, activeCat, q]);
+  const _keep = g._posView === _view && g._posIds && g.children.length && g.children.length <= g._posIds.length;
+  const _at0 = _keep ? _patchProdGrid(g, _ids, _cards, Math.max(FIRST, g.children.length)) : 0;
+  if (!_keep) g.innerHTML = _cards.slice(0, FIRST).join('');
+  g._posView = _view; g._posIds = _ids; g._posCards = _cards;
+  let _at = _keep ? _at0 : FIRST;
   (function more() {
     if (_at >= _cards.length || renderProds._tok !== _tok) return;
     setTimeout(() => {
@@ -8210,6 +8332,25 @@ function renderProds() {
       _at += STEP; more();
     }, 0);
   })();
+}
+
+/* بيطابق البطاقات المرسومة مع القائمة الجديدة بالمعرّف: المتغيّرة بتنبدّل · اللي راحت بتنشال · الجديدة بتنحطّ بمكانها. بيرجّع كم بطاقة صار مرسوم. */
+function _patchProdGrid(g, ids, cards, limit) {
+  const kids = [...g.children], old = new Map();
+  const n = Math.min(limit, ids.length), want = new Set(ids.slice(0, n));
+  const make = html => { const t = document.createElement('template'); t.innerHTML = html; return t.content.firstElementChild; };
+  kids.forEach((el, i) => {
+    const id = g._posIds[i];
+    if (want.has(id) && !old.has(id)) old.set(id, { el, html: g._posCards[i] }); else el.remove();
+  });
+  let cur = g.firstElementChild;
+  for (let i = 0; i < n; i++) {
+    const had = old.get(ids[i]); let el = had && had.el;
+    if (el && had.html !== cards[i]) { const fresh = make(cards[i]); if (el === cur) cur = fresh; el.replaceWith(fresh); el = fresh; }
+    if (!el) el = make(cards[i]);
+    if (el === cur) cur = cur.nextElementSibling; else g.insertBefore(el, cur);
+  }
+  return n;
 }
 
 // ══════════════════════════════════════════════
@@ -8363,19 +8504,24 @@ function _afterAddMaybeReturn() {
     var _goTo = window.goTo;
     window.goTo = function (id) {
       if (id === 'v-products' || id === 'v-cart') {
+        var was = sp.classList.contains('on'), from = document.querySelector('.view.active');
+        if (!was && from && from.id === 'v-invoices') _viewY[from.id] = window.scrollY || 0;
         document.querySelectorAll('.view').forEach(function (v) { v.classList.remove('active'); });
         vp.classList.add('active'); vc.classList.add('active'); sp.classList.add('on');
         try { renderCart(); } catch (_) {}
-        if (id === 'v-cart' && innerWidth <= 1024) vc.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        else if (id === 'v-products') window.scrollTo(0, 0);
+        /* (B1860 «شاشة تعديل السعر ما لقيتها») النزول الناعم كان يوقف بنصّ المنتجات (ارتفاع البطاقات تقديري) ⇐ «تعديل الأسعار» ما بيبيّن السلّة */
+        if (id === 'v-cart' && innerWidth <= 1024) { var hd = document.querySelector('#main-app .header') || document.querySelector('.header'); _scrollStable(vc, Math.max(0, hd ? Math.min(hd.offsetHeight, 160) : 56)); }
+        else if (id === 'v-products') { window.scrollTo(0, 0); if (!was) _prodRestore(_viewY['v-products']); }   /* (B1860) راجع من الدفع/المعاينة/السجلّ ⇐ لنفس المنتج */
         return;
       }
-      sp.classList.remove('on');
+      if (sp.classList.contains('on')) _viewY['v-products'] = _prodAnchor();   /* قبل ما تتغيّر الصفحة وتنقصّ */
+      sp.classList.remove('on'); vc.classList.remove('active'); vp.classList.remove('active');
       return _goTo(id);
     };
     try { goTo = window.goTo; } catch (_) {}
     /* (٦ ج) الإجمالي يظهر في زرّ «التالي» نفسه */
     var _paintCta = function () { try { var t = Object.values(cart).reduce(function (s, it) { return s + (Number(it.price) || 0) * (Number(it.qty) || 0); }, 0); var el = document.getElementById('ctaTotal'); if (el) el.textContent = t > 0 ? (invoiceCurrency === 'syp' ? '· ' + posSypTotal(Object.values(cart), t).toLocaleString('en-US') + ' S.P' : '· $' + t.toFixed(2)) : ''; } catch (_) {} };
+    window._posPaintCta = _paintCta;   /* تعديل السعر بالسلّة كمان بيحدّث رقم «التالي» (كان يضلّ 100 والسلّة 95) */
     var _fab = window.updateFab;
     if (typeof _fab === 'function') {
       window.updateFab = function () { var r = _fab.apply(this, arguments); if (sp.classList.contains('on')) { try { renderCart(); } catch (_) {} } _paintCta(); return r; };
@@ -8763,6 +8909,7 @@ function syncCartTotal() {
   const items = Object.values(cart);
   const sub = document.getElementById('cartSubTitle');
   if (sub) sub.textContent = `${items.length} منتجات · $${t.toFixed(2)}`;
+  try { if (window._posPaintCta) window._posPaintCta(); } catch (_) {}
 }
 
 function removeProd(id) {
@@ -9257,7 +9404,8 @@ function renderLiveA4() {
        وتنسيقٌ عامّ للجداول يكسر نقطة البيع كلّها) ⇒ تُرسم الفاتورة داخل
        **Shadow DOM**: تنسيقُها معها حرفاً، معزولٌ عن الصفحة — فالمعاينة = ما يُطبع.
        ══════════════════════════════════════════════════════════════════════ */
-    const css  = ((full.match(/<style[^>]*>([\s\S]*?)<\/style>/i) || [])[1] || '')
+    /* كلّ وسوم <style> بالقالب مو أوّل واحد: من لمّا انضاف وسم الخطوط (gmt-print-fonts) بأوّل القالب، المعاينة صارت بلا تنسيق — شعار عملاق ونصّ معفوس */
+    const css  = [...full.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1]).join('\n')
       .replace(/@page\s*\{[^}]*\}/g, '')
       .replace(/html\s*,\s*body\s*\{/g, ':host{display:block;direction:rtl;');
     const body = ((full.match(/<body[^>]*>([\s\S]*)<\/body>/i) || [])[1] || full);
@@ -9606,7 +9754,7 @@ function previewExistingOrder(id) {
 }
 window.previewExistingOrder = previewExistingOrder;
 
-function selectExistingOrder(id) {
+function selectExistingOrder(id, opt) {
   const o = _lastOrderSearchResults.find(x => String(x.id) === String(id));
   if (!o) return;
   _selectedOrder = o;
@@ -9708,7 +9856,7 @@ function selectExistingOrder(id) {
     }
   } catch (e) {}
 
-  gmtFillCartFromOrder(o);   // POS-7: تعبئة القطع تلقائياً
+  if (!(opt && opt.noFill)) gmtFillCartFromOrder(o);   // POS-7: تعبئة القطع تلقائياً (noFill: رجوع مسوّدة قطعها بالسلّة أصلاً)
   updateRemainingDisplay();
   if (typeof syncCartTotal === 'function') syncCartTotal();
 }
@@ -9997,6 +10145,13 @@ function offerComponents(item) {
 
 async function saveAndFinish() {
   if (__saveAndFinishBusy) { try { showToast('⏳ الحفظ جارٍ — لحظة', 'info'); } catch (_) {} return; }
+  /* (B1860 «ما سيف الرقم») الرقم إلزامي للآجل بشاشة الدفع، بس من المعاينة كان بينمسح أو بينقلب النوع «آجل» وتنحفظ فاتورة دين بلا رقم */
+  if (!isSaved && saleType === 'آجل (شحن)' && !document.getElementById('custPhone')?.value.trim()) {
+    showToast('رقم الهاتف مطلوب للبيع الآجل', 'err');
+    const _pf = document.getElementById(document.getElementById('v-print').classList.contains('active') ? 'inv-cust-phone' : 'custPhone');
+    if (_pf) { _pf.classList.add('has-error'); try { _pf.scrollIntoView({ block: 'center' }); _pf.focus({ preventScroll: true }); } catch (_) {} }
+    return;
+  }
   __saveAndFinishBusy = true;
   try { return await _saveAndFinishInner.apply(this, arguments); }
   finally { __saveAndFinishBusy = false; }
@@ -10244,9 +10399,8 @@ async function _saveAndFinishInner() {
       syp_total       : invoiceCurrency === 'syp' ? posSypTotal(Object.values(cart), grandTotal) : null,
       cashier_name    : currentUser?.display_name || null,
       user_id         : currentUser?.id || null,
-      /* (POS-D09m/n) لقطة الملف عند البيع لإعادة الطباعة كما كانت، والحقول الاختيارية تُسقطها sbPostAdaptive إذا لم تكن موجودة. */
-      center_name     : (_invoiceProfileSnapshot() && _invoiceProfileSnapshot().center_name) || null,
-      print_profile   : _invoiceProfileSnapshot(),
+      /* (POS-D09p) لقطة ملفّ الفاتورة بسجلّ الملفّ نفسه (history) — ما في عمود center_name/print_profile بالقاعدة: كانت أوّل فاتورة
+         كلّ يوم تنرفض مرّتين 400 وتنعاد ⇒ بطء + إنذار «ازدواج كتابة» */
       client_ref      : _saleRef,          // (TASK-0010) هويّة عملية البيع — فريدة في القاعدة
     };
     if (_extColsMissing) { delete _invPayload.prepaid_channel; delete _invPayload.paid_external; }
@@ -11262,19 +11416,67 @@ function printDailyClose(p) {
     </table><hr>
     <div class="sub">${p.closed_by ? 'أغلقه: ' + p.closed_by + ' · ' : ''}${new Date().toLocaleString('ar-EG')}</div>
     </body></html>`;
-  const win = window.open('', '_blank', 'width=300,height=600');
-  if (!win) { showToast('⚠️ فعّل النوافذ المنبثقة للطباعة', 'err'); return; }
-  win.document.write(html); win.document.close();
-  GMTPrintWhenReady(win, () => { try { win.focus(); win.print(); } catch(e){} });   /* (PRT-F01) */
+  _posPrintHtml(html, 'width=300,height=600');   /* نافذة، وإذا ممنوعة/موبايل ⇐ إطار مخفي */
 }
 
-async function openBranchStats() {
+/* ══ (POS-S01n) «📊 فرعي» — صفحة وحدة بـ٣ تبويبات. القاعدة: ولا رقم بينحسب هون — كلّه من statementCore/GMTCash (نفس «كشفي») ══ */
+const _bpOpen = () => getComputedStyle(document.getElementById('branch-stats-bar')).display !== 'none';
+let _bpTab = '';
+async function openBranchPage(tab) {
+  if (!branch || !branch.key) { showToast('اختر الفرع أوّلاً', 'err'); return; }
+  let t = tab; if (!t) { try { t = sessionStorage.getItem('gmt_bp_tab'); } catch (_) {} }
   const bar = document.getElementById('branch-stats-bar');
+  bar._gmtClose = closeBranchStats;
+  bar.style.display = 'block'; document.body.classList.add('pos-stats-on'); try { window.scrollTo(0, 0); } catch (_) {}
+  document.getElementById('bp-title').textContent = '📊 فرعي — ' + (branch.name || branch.key);
+  await setBranchTab(t);
+}
+async function setBranchTab(t) {
+  t = /^(cash|goods)$/.test(t) ? t : 'overview'; _bpTab = t;
+  try { sessionStorage.setItem('gmt_bp_tab', t); } catch (_) {}
+  document.querySelectorAll('#bp-tabs [data-bp]').forEach(b => { const on = b.dataset.bp === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+  document.querySelectorAll('#branch-stats-bar > .bp-pane').forEach(p => p.classList.toggle('on', p.id === 'bp-' + t));
+  try { window.scrollTo(0, 0); } catch (_) {}
+  if (t === 'cash') return _bpCash();
+  if (t === 'goods') return _bpGoods();
+  return loadBranchStats();
+}
+window.openBranchPage = openBranchPage; window.setBranchTab = setBranchTab;
+const _bpWait = '<div style="padding:30px;text-align:center;font-weight:800;color:var(--text3)">⏳ عم نجيب الحركات…</div>';
+const _bpFail = (e, again) => '<div style="padding:24px;text-align:center;font-weight:800;color:#b91c1c">تعذّرت القراءة: ' + escH((e && e.message) || String(e)) + '<br><button type="button" onclick="' + again + '" style="margin-top:10px;background:#f1f5f9;border:0;border-radius:12px;padding:10px 18px;font:inherit;font-weight:900;cursor:pointer;color:#0f172a">🔄 جرّب مرّة تانية</button></div>';
+async function _bpCash() {
+  const host = document.getElementById('bp-cash'), bk = branch.key;
+  if (!window.GMTSettlements || !GMTSettlements.cashMount) { host.innerHTML = _bpFail('حدّث الصفحة — الكشف ما تحمّل', 'location.reload()'); return; }
+  if (!host.querySelector('[data-cash-stmt]') || host.dataset.bk !== bk) host.innerHTML = _bpWait;
+  try {
+    const { R, admin } = await _stmtFetch();
+    if (bk !== branch.key) return;
+    host.dataset.bk = bk;
+    GMTSettlements.cashMount(host, R, { self: !admin, period: 'month', onFull: openMyStatement, onRefresh: _bpCash });
+  } catch (e) { host.innerHTML = _bpFail(e, 'setBranchTab(\'cash\')'); }
+}
+/* ملخّص البضاعة = نفس بطاقة 📦 بـ«كشفي» (M.goods) لهالشهر · تحته سجلّ الحركة بفلاتره وبحثه وطباعته */
+async function _bpGoods() {
+  const sum = document.getElementById('bp-goods-sum'); sum.innerHTML = _bpWait;
+  const log = _mountMovesLog();
+  try {
+    const { R, goodsErr } = await _stmtFetch();
+    if (goodsErr) throw goodsErr;
+    const ym = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 7), G = GMTSettlements.statementMonth(R, ym).goods;
+    const line = (l, q, c) => '<div style="background:' + c[1] + ';color:' + c[0] + ';border-radius:12px;padding:9px;text-align:center"><div style="font-size:11.5px;font-weight:800">' + l + '</div><div style="font-size:18px;font-weight:900" dir="ltr">' + (q > 0 ? '+' : '') + q + '</div></div>';
+    const g = ['#047857', '#ecfdf5'], r = ['#b91c1c', '#fef2f2'];
+    sum.innerHTML = '<div data-bp-goods style="border:1.5px solid #bae6fd;background:#f0f9ff;border-radius:16px;padding:12px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px"><b style="font-size:14px;color:#0369a1">📦 حركة البضاعة — هالشهر</b><small style="color:#64748b;font-weight:700">بالقطع</small></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + line('↓ استلام وتحويل واصل', G.k.in[0], g) + line('↓ مرتجع من زبون', G.k.ref[0], g) + line('↑ مبيع', G.k.sale[0], r) + line('↑ تحويل صادر', G.k.out[0], r) + '</div>' +
+      '<div data-bp-goods-eq style="margin-top:9px;font-size:12px;font-weight:800;color:#475569;text-align:center">أوّل الشهر <b dir="ltr">' + G.openQ + '</b> ⇐ هلّق <b dir="ltr">' + G.closeQ + '</b> قطعة · قيمتها بالجملة <b dir="ltr">' + (window.GMTFx && GMTFx.money ? GMTFx.money(G.closeV) : G.closeV.toFixed(2) + ' $') + '</b><div style="font-size:10.5px;color:#64748b;font-weight:700">من الحركات المسجّلة بس (نفس «كشفي») — العدد الفعلي من «جرد المخزون»</div></div></div>';
+  } catch (e) { sum.innerHTML = _bpFail(e, 'setBranchTab(\'goods\')'); }
+  await log;
+}
+document.addEventListener('gmt-fx-disp', () => { if (_bpTab === 'goods' && _bpOpen()) _bpGoods(); });
+async function openBranchStats() {
   /* (٧ ط) كان يقرأ style.display ('' في البداية لأنّ الإخفاء من CSS) فيظنّه مفتوحاً ويُغلقه
      ⇒ الضغطة الأولى على «إحصائيات الفرع» لا تفعل شيئاً. الحالة الحقيقيّة من المتصفّح نفسه. */
-  if (getComputedStyle(bar).display !== 'none') { closeBranchStats(); return; }
-  bar.style.display = 'block'; document.body.classList.add('pos-stats-on'); try { window.scrollTo(0, 0); } catch (_) {}
-  await loadBranchStats();
+  if (_bpOpen() && _bpTab === 'overview') { closeBranchStats(); return; }
+  await openBranchPage('overview');
 }
 
 function closeBranchStats() {
@@ -11316,23 +11518,25 @@ async function _stmtGoods(bk, inv, get) {
 }
 async function _stmtFetch() {
   const bk = encodeURIComponent(branch.key), H = sbHeaders(), base = CONFIG.SUPABASE_URL + '/rest/v1/';
-  const get = (q) => sbFetchTimeout(base + q, { headers: H }, 10000).then(r => r.ok ? r.json() : []).catch(() => []);
+  /* (POS-S01m) كلّ الصفوف صفحة صفحة (الخادم بيقصّ على ١٠٠٠) · وفشل القراءة = رسالة، مو كشف بصفر */
+  const one = async (q) => { const r = await sbFetchTimeout(base + q, { headers: H }, 10000); if (!r.ok) throw new Error('الخادم ردّ ' + r.status); return r.json(); };
+  const get = (q) => window.GMTFetchAll ? GMTFetchAll(one, q) : one(q);
   const [inv, cm, tr] = await Promise.all([
-    get('invoices?branch_key=eq.' + bk + '&select=*&order=created_at.asc&limit=2000'),
-    get('invoice_commissions?branch_key=eq.' + bk + '&select=*&limit=2000'),
-    get('branch_transfers?branch_key=eq.' + bk + '&select=*&limit=2000')]);
+    get('invoices?branch_key=eq.' + bk + '&select=*&order=created_at.asc'),
+    get('invoice_commissions?branch_key=eq.' + bk + '&select=*'),
+    get('branch_transfers?branch_key=eq.' + bk + '&select=*')]);
   const admin = !!(currentUser && currentUser.acting_admin) || (window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin());
   const me = admin ? '' : (currentUser && (currentUser.display_name || currentUser.username)) || '';
   const mine = me && (cm || []).some(c => (c.cashier_name || '') === me) ? me : '';
   /* (POS-F27 م٥) حركة البضاعة بالقطع + قيمتها بسعر الجملة (عرض بس) */
-  let goods = []; try { goods = await _stmtGoods(bk, inv, get); } catch (_) { goods = []; }
-  return { R: GMTSettlements.statementCore({ invoices: inv, comms: cm, transfers: tr, cashier: mine, goods }), admin, mine };
+  let goods = [], goodsErr = null; try { goods = await _stmtGoods(bk, inv, get); } catch (e) { goods = []; goodsErr = e; }
+  return { R: GMTSettlements.statementCore({ invoices: inv, comms: cm, transfers: tr, cashier: mine, goods }), admin, mine, goodsErr };
 }
 let _bsPane = 0;
 async function _paintStatsLists() {
   const bar = document.getElementById('branch-stats-bar'); if (!bar || !window.GMTSettlements || !GMTSettlements.statementMonth) return;
   let box = document.getElementById('bs-lists');
-  if (!box) { box = document.createElement('div'); box.id = 'bs-lists'; bar.appendChild(box); }
+  if (!box) { box = document.createElement('div'); box.id = 'bs-lists'; document.getElementById('bp-overview').appendChild(box); }
   box.innerHTML = '<div style="padding:16px;text-align:center;font-weight:800;color:var(--text3)">⏳ عم نجيب حركات هالأسبوع…</div>';
   const { R, admin } = await _stmtFetch();
   /* (B1900) فترة التحاسب = الأسبوع (خميس ← أربعاء) */
@@ -11412,7 +11616,10 @@ async function loadBranchStats() {
     } catch (_) {}
     { const _bp = document.getElementById('bs-pending'); _bp.textContent = pending.toFixed(2) + ' $'; _bp.style.color = pending < -0.005 ? '#D5001C' : '';
       _bp.title = pending < -0.005 ? 'بالسالب: الإدارة سحبت أكتر من الموجود — دين على الإدارة للنقطة، بيتسكّر من المبيع الجاي' : ''; }
-    document.getElementById('bs-transferred-sub').textContent = (pending < -0.005 ? 'بالسالب = دين على الإدارة للنقطة · ' : '') + 'مرحّل: ' + ((_cxB && _cxB.transferred != null) ? _cxB.transferred : totalTransferred).toFixed(2) + ' $';
+    /* (POS-S01n) «مرحّل» كان من _cxB.transferred: بيعدّ عمولة الموظّف من الدرج والسحب المعكوس كأنّهم راحوا للإدارة (528 بدل 250) ⇐ هلّق نفس رقم «📤 للإدارة» بالكشف */
+    const _wd = (window.GMTSettlements && GMTSettlements.statementMonth) ? GMTSettlements.statementMonth(GMTSettlements.statementCore({ transfers: trData }), 'ALL').cats.wd : null;
+    const _sentAdm = (window.GMTSettlements && GMTSettlements.statementMonth) ? (_wd ? -_wd.sum : 0) : totalTransferred;
+    document.getElementById('bs-transferred-sub').textContent = (pending < -0.005 ? 'بالسالب = دين على الإدارة للنقطة · ' : '') + 'مرحّل للإدارة: ' + _sentAdm.toFixed(2) + ' $';
     document.getElementById('bs-comm-total').textContent      = commTotal.toFixed(2) + ' $';
     document.getElementById('bs-comm-unpaid-sub').textContent = 'غير مقبوضة: ' + commUnpaid.toFixed(2) + ' $';
     document.getElementById('bs-comm-paid').textContent       = commPaid.toFixed(2) + ' $';
@@ -11421,7 +11628,7 @@ async function loadBranchStats() {
     if (dueDue) dueDue.textContent = commUnpaid.toFixed(2) + ' $';
     const expEl = document.getElementById('bs-expenses');
     if (expEl) expEl.textContent = '—';
-    _paintStatsLists().catch(() => {});
+    _paintStatsLists().catch((e) => { const b = document.getElementById('bs-lists'); if (b) b.innerHTML = _bpFail(e, 'setBranchTab(\'overview\')'); });
   } catch(e) {
     showToast('خطأ في تحميل الإحصائيات', 'err');
   }
@@ -12044,32 +12251,67 @@ async function doLogin() {
 
 /* (B1860/B1869) «لما اطلع من التطبيق (واتساب/دفع) بيرجعني للواجهة الرئيسية مو محل ما كنت» — لقطة السلّة والشاشة عند الخروج وترجع عند إعادة الفتح (ساعتين) */
 function _posResumeKey() { try { return 'gmt_pos_resume'; } catch (_) { return 'gmt_pos_resume'; } }
+/* حقول الفاتورة اللي لازم ترجع مع السلّة: كانت ترجع السلّة والاسم والرقم بس ⇐ الدفعة والكوبون والملاحظة والخصم والعملة بتضيع،
+   و«آجل» بترجع والزرّ المضوّي «نقدي» ⇐ فاتورة دين بدون ما ينتبه */
+const _POS_DRAFT_FIELDS = ['custPhone', 'custName', 'custNotes', 'partialPaymentAmount', 'prepaidWhere', 'prepaidWhereOther', 'couponCode', 'haleb-manual-discount', 'actingCommAmt'];
 function _posSaveResume() {
   try {
     if (!branch || !currentUser) return;
-    const v = (document.querySelector('.view.active:not(#v-products)') || document.querySelector('.view.active') || {}).id || 'v-products';
+    let v = (document.querySelector('.view.active:not(#v-products)') || document.querySelector('.view.active') || {}).id || 'v-products';
+    /* الموبايل: السلّة تحت المنتجات بنفس الصفحة ⇐ «مكانك» السلّة بس إذا كانت هي اللي قدّامك */
+    { const sp = document.getElementById('pos-split'), vc = document.getElementById('v-cart'); if (v === 'v-cart' && sp && sp.classList.contains('on') && vc.getBoundingClientRect().top > innerHeight * 0.6) v = 'v-products'; }
+    const base = { at: Date.now(), branch: branch.key, user: currentUser.username || currentUser.id || '', view: v };
     const items = Object.keys(cart || {}).length;
-    if (!items || isSaved) { localStorage.removeItem(_posResumeKey()); return; }
-    const ph = document.getElementById('custPhone'), nm = document.getElementById('custName');
-    localStorage.setItem(_posResumeKey(), JSON.stringify({ at: Date.now(), branch: branch.key, user: currentUser.username || currentUser.id || '', view: v, invNum: invNum, cart: cart,
-      phone: ph ? ph.value : '', name: nm ? nm.value : '', saleType: saleType }));
+    if (!items || isSaved) {
+      /* ما في سلّة مفتوحة: كان بسجلّ الفواتير أو على شاشة «تمّ الحفظ» وطلع للواتساب ⇐ بيرجع لنفس الفاتورة/الشاشة */
+      const open = (document.getElementById('inv-detail-modal') || {}).style, dv = window.__posOpenInv;
+      const inv = isSaved && v !== 'v-invoices' && v !== 'v-refund' ? { no: invNum } : (dv && open && open.display !== 'none' ? { id: dv } : null);
+      if (v === 'v-invoices' || v === 'v-refund' || (isSaved && (v === 'v-success' || v === 'v-print'))) localStorage.setItem(_posResumeKey(), JSON.stringify(Object.assign(base, { noCart: true, inv: inv, y: window.scrollY || 0 })));
+      else localStorage.removeItem(_posResumeKey());
+      return;
+    }
+    const f = {}; _POS_DRAFT_FIELDS.forEach(id => { const e = document.getElementById(id); if (e && e.value) f[id] = e.value; });
+    localStorage.setItem(_posResumeKey(), JSON.stringify(Object.assign(base, { invNum: invNum, cart: cart, f: f, at0: v === 'v-products' ? _prodAnchor() : null, phone: f.custPhone || '', name: f.custName || '', saleType: saleType,
+      ref: _saleRef, cur: invoiceCurrency, rate: exchangeRate, ship: _cashShip, om: _orderMode, order: _selectedOrder, left: _o2iLeft, comm: _actingComm, commEd: _actingCommEdited })));
   } catch (_) {}
 }
 function _posTryResume() {
   try {
     const r = JSON.parse(localStorage.getItem(_posResumeKey()) || 'null');
     if (!r || !branch || r.branch !== branch.key || r.user !== (currentUser.username || currentUser.id || '') || Date.now() - (r.at || 0) > 2 * 3600000) return false;
-    if (Object.keys(cart || {}).length || !r.cart || !Object.keys(r.cart).length) return false;
-    cart = r.cart; if (r.invNum) invNum = r.invNum; if (r.saleType) saleType = r.saleType;
-    const ph = document.getElementById('custPhone'), nm = document.getElementById('custName');
-    if (ph && r.phone) { ph.value = r.phone; try { validatePhoneField(ph); } catch (_) {} }
-    if (nm && r.name) nm.value = r.name;
-    try { updateFab(); } catch (_) {}
-    const v = (r.view === 'v-print' || r.view === 'v-success' || !document.getElementById(r.view)) ? 'v-cart' : r.view;
-    goTo(v);
+    if (Object.keys(cart || {}).length) return false;
+    if (r.noCart) {
+      localStorage.removeItem(_posResumeKey());
+      if (Date.now() - (r.at || 0) > 10 * 60000) return false;
+      openInvoiceHistory().then(() => {
+        const hit = r.inv && allHistoryInvoices.find(i => r.inv.id ? String(i.id) === String(r.inv.id) : String(i.inv_number) === String(r.inv.no));
+        if (hit) openInvDetailModal(hit.id); else if (r.y) window.scrollTo(0, r.y);
+      }).catch(() => {});
+      return true;
+    }
+    if (!r.cart || !Object.keys(r.cart).length) return false;
+    cart = r.cart; if (r.invNum) invNum = r.invNum;
+    /* المنتج نفسه من القائمة الحيّة (مخزون اليوم وصورته) — السعر اللي حطّه الكاشير بيضلّ */
+    Object.values(cart).forEach(it => { const p = it && it.prod && allProducts.find(x => String(x.id) === String(it.prod.id)); if (p) it.prod = p; else if (it && it.prod) delete it.prod._blob_src; if (it && Number(it._seq) > _cartSeq) _cartSeq = Number(it._seq); });
+    if (r.ref) _saleRef = r.ref;   /* نفس هويّة البيع ⇐ إذا الصفحة انقتلت وهي عم تحفظ، «حفظ» مرّة تانية ما بيعمل فاتورة تانية */
+    if (r.saleType) { _cashShip = !!r.ship && r.saleType === 'نقدي'; setSaleType(r.saleType, document.querySelector('.sale-type-btn[data-type="' + r.saleType + '"]')); }
+    const f = r.f || { custPhone: r.phone, custName: r.name };
+    const put = () => _POS_DRAFT_FIELDS.forEach(id => { const e = document.getElementById(id); if (e && f[id]) e.value = f[id]; });
+    if (r.om && _orderMode !== r.om) { setOrderMode(r.om); clearTimeout(_orderSearchTimer); }
+    put();
+    if (r.om === 'existing' && r.order) { _lastOrderSearchResults = [r.order]; selectExistingOrder(r.order.id, { noFill: true }); _o2iLeft = Number(r.left) || 0; put(); }
+    if (r.cur) { invoiceCurrency = r.cur === 'syp' ? 'syp' : 'usd'; if (Number(r.rate) > 0) exchangeRate = Number(r.rate); try { updateCurrencyUI(); paintPosCur(); } catch (_) {} }
+    _actingComm = !!r.comm; _actingCommEdited = !!r.commEd;
+    const ph = document.getElementById('custPhone'); if (ph && ph.value) { try { validatePhoneField(ph); } catch (_) {} }
+    try { onPrepaidWhereChange(); updateRemainingDisplay(); } catch (_) {}
+    try { updateFab(); renderProds(); } catch (_) {}
+    const v = (r.view === 'v-success' || r.view === 'v-refund' || !document.getElementById(r.view)) ? 'v-cart' : r.view;
+    try { renderCheckout(); } catch (_) {}   /* خانة خصم الأدمن وعمولته بينرسموا منها */
+    goTo(v); if (v === 'v-products') _prodRestore(r.at0);
+    if (f.couponCode) validateCoupon().then(() => { if (v === 'v-print' && document.getElementById('v-print').classList.contains('active')) renderPrint(); }).catch(() => {});
     try { showToast('رجعناك لمكانك — السلّة محفوظة (' + Object.keys(cart).length + ' صنف)', 'info'); } catch (_) {}
     return true;
-  } catch (_) { return false; }
+  } catch (e) { console.warn('[GMT] رجوع السلّة:', e); return false; }
 }
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') _posSaveResume(); });
 window.addEventListener('pagehide', _posSaveResume);
@@ -12391,8 +12633,15 @@ function startNotifPolling() {
   setTimeout(checkNewNotifications, 1500);   /* (TASK-A0569) نقطة البدء من الخادم فوراً — لا تُبتلع موافقةٌ في أوّل ٣٠ث */
 }
 
+let _notifBusy = false, _notifSlowUntil = 0;
 async function checkNewNotifications() {
   if (!branch?.key || !currentUser) return;
+  /* (سجلّ الأخطاء: ٢٣ إنذار «الطلب استغرق … ثانية» من هالسؤال كلّ ٣٠ث) ما منسأل والشاشة مخفيّة، ولا فوق سؤال ما خلص، وإذا النت بطيء منريّحه دقيقتين */
+  if (_notifBusy || document.visibilityState !== 'visible' || navigator.onLine === false || Date.now() < _notifSlowUntil) return;
+  _notifBusy = true; const _t0 = Date.now();
+  try { await _checkNewNotificationsRun(); } finally { _notifBusy = false; if (Date.now() - _t0 > 4000) _notifSlowUntil = Date.now() + 120000; }
+}
+async function _checkNewNotificationsRun() {
   /* (TASK-A0569 · المالك seq 966) كانت نقطة البدء ساعةَ الجهاز (new Date) تُقارَن بوقت الخادم:
      ساعة الجهاز متقدّمة ⇒ موافقةٌ تضيع بلا إشعار · متأخّرة ⇒ تتكرّر · وموافقةٌ بين القراءة وضبط الوقت تضيع.
      الآن: نقطة البدء من الخادم نفسه (آخر approved_at موجود عند الفتح — بلا إشعار) ثمّ أكبر approved_at وصل. */
@@ -13067,7 +13316,7 @@ async function openWarrantyForInvoice(){
     branch:  window.__lastInvBranch || '',
     cashier: window.__lastInvCashier || '',
     items:   encodeURIComponent(JSON.stringify(it.slice(0, 12))) });
-  window.open(u + (u.includes('?') ? '&' : '?') + q.toString(), '_blank');
+  GMTOpenExt(u + (u.includes('?') ? '&' : '?') + q.toString());
 }
 </script>
 <!-- Service Worker: أُزيل عمداً (2026-08-04). النظام يعتمد network-first + gmt-updater.js
@@ -13079,18 +13328,23 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b403"></script>
+<script src="gmt-pwa.js?v=20261215b406"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261212a95"></script>
+<script src="gmt-brain.js?v=20261215b346"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b403"></script>
+<script src="gmt-whatsnew.js?v=20261215b406"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
 <script>
+/* (INV-F40c · F41a/b) أداة أرقام المخزون (كلفة القطعة · إضافة رقم) بتتحمّل عند أوّل استعمال */
+window.withSerialStock = async function (fn) {
+  try { await GMTLazyLib.need('serialstock'); } catch (_) { return; }   /* الرسالة من GMTLazyLib */
+  try { const r = fn(window.GMTSerialStock); if (r && r.then) await r; } catch (e) { showToast(e.message, 'err'); }
+};
 /* (SH-D13) كود «مرتجع · ماسح الأدمن · نقل بالمسح» في pos-scantools.js ويُحمَّل عند أوّل فتح — stubs بنفس الأسماء العامّة (onclick بالـHTML) */
 ['openPosRefundFinder', 'openAdminScanner', 'openScanTransfer'].forEach(function (n) {
   var stub = window[n] = async function () {

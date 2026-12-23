@@ -118,8 +118,18 @@
     try { g.GMTAudit && GMTAudit.log({ action: 'instant_received', entity: 'import_log', entityId: String(s.id), entityName: s.inv_number, newValue: how === 'settle' ? '⇒ ' + st.transfer_number : '⇒ مخزون ' + bn + (opt.from ? ' (' + opt.from + ')' : '') }); } catch (_) {}
     var F = null;
     if (fee.fee > 0 || r2(s.ship_fee_usd) > 0) { try { F = await setFee(lk[0], fee.fee, fee.state); if (F && F.skipped) F = null; } catch (e) { F = { error: (e && e.message) || String(e) }; } }
+    /* (INV-F39d) أرقام الأجهزة المكتوبة بسطور الفاتورة ⇒ سجلّ الأجهزة — بعد أجرة الشحن (كلفة القطعة النهائية) */
+    var SR = null;
+    if (added > 0 && L.some(function (i) { return (i.serials || []).length; })) {
+      try {
+        if (!g.GMTSerialReceive) await new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-serial-receive.js?v=20261215b406'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+        SR = g.GMTSerialReceive ? await GMTSerialReceive.forInvoice((F && F.row) || lk[0] || s, { by: 'purchases', destOf: function () { return br; } }) : { error: 'وحدة الأرقام ما انحمّلت' };
+        var sm = g.GMTSerialReceive ? GMTSerialReceive.sayOf(SR) : { text: '⚠️ ' + SR.error, bad: true };
+        if (sm.text) { if (sm.bad && g.GMTAsk) await GMTAsk.alert(sm.text, { title: '🔢 أرقام الأجهزة' }); else (g.toast || g.showToast || function () {})(sm.text, 'ok'); }
+      } catch (e) { console.warn('[serials-recv]', e && e.message); }
+    }
     if (how === 'now' && added > 0 && !opt.noLabels) { try { await offerLabels(s, L); } catch (_) {} }
-    return { ok: true, how: how, added: added, total: L.length, settlement: how === 'settle' ? st : null, row: (F && F.row) || lk[0], fee: F, feeText: feeText(fee.fee, F) };
+    return { ok: true, how: how, added: added, total: L.length, settlement: how === 'settle' ? st : null, row: (F && F.row) || lk[0], fee: F, serials: SR, feeText: feeText(fee.fee, F) };
   }
   /* (ORD-F35 · seq A1409 «لما اكبس تنزل للمخزون … وطباعة باركودات») بعد «📦 استلمت» ⇐ «🏷️ اطبع باركوداتها» (نفس ورقة باركودات المشتريات · الأصل للمحل بلا باركود)
      (بالتسوية الباركودات بتنطبع من التسوية نفسها — A1199) */

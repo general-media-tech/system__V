@@ -59,7 +59,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const mem = D.gmt_packing_memory || [];
   ok(mem.length >= 4 && mem.some(m => /softbox/.test(m.desc_norm) && (m.product_ids || []).map(String).includes(String(P[0].id))), '⑥ (seq A1022) تعلّم: الوصف ⇒ المنتج محفوظ في ذاكرة المطابقة (' + mem.length + ')');
   ok(r.items_snapshot.slice(0, 4).map(x => x.ctn).join(',') === '1,2,3,3' && r.items_snapshot[0].ctn_of === 3, '⑤ (seq A1021) الفاتورة مرتّبة بالكراتين وكلّ بندٍ برقم كرتونته: ' + r.items_snapshot.map(x => x.ctn || '—').join(','));
-  const lbl = await pg.evaluate(() => { let got = null; const o = window.GMTLabels; window.GMTLabels = { openSheet: (items, opt) => { got = items.map(x => (x.group || x.grp || '') + ':' + x.name); return true; } }; try { printBarcodes(); } catch (_) {} window.GMTLabels = o; return got; });
+  const lbl = await pg.evaluate(async () => { let got = null; const o = window.GMTLabels; window._bcConfirm = async () => true; window.GMTLabels = { openSheet: (items, opt) => { got = items.map(x => (x.group || x.grp || '') + ':' + x.name); return true; } }; try { await printBarcodes(); } catch (_) {} window.GMTLabels = o; return got; });
   ok(lbl && lbl.length === 4 && /كرتونة 1/.test(lbl[0]) && /كرتونة 3/.test(lbl[3]), '⑤ الباركودات مجموعات بالكراتين بالترتيب: ' + JSON.stringify(lbl));
   const real = errs.filter(x => !/status of (400|401|404|406|409|503)|Failed to load resource/.test(x));
   ok(!real.length, 'لا أخطاء JS: ' + JSON.stringify(real.slice(0, 2)));

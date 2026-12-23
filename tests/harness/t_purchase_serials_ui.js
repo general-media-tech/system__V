@@ -6,8 +6,9 @@ const fs = require('fs');
 let fails = 0, pass = 0;
 const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); c ? pass++ : fails++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const serials = ['SN:POA12345', 'SN:POA12346', 'SN:POA12347'];
-async function addThree(pg) {
+/* كلّ فاتورة أرقامها إلها — نفس الرقم بفاتورتين مرفوض */
+async function addThree(pg, k = 'A') {
+  const serials = [5, 6, 7].map(n => `SN:PO${k}1234${n}`);
   for (const raw of serials) {
     await pg.evaluate(raw => {
       const input = document.querySelector('#gmt-serial-entry [data-se-in]');
@@ -19,6 +20,7 @@ async function addThree(pg) {
   await sleep(600);
 }
 async function testSavedRow(pg, id, type, barcode) {
+  const K = id === 981 ? 'A' : 'B';
   const baselineWrites = await pg.evaluate(() => (window.__purchaseSnapshotWrites || []).length);
   await pg.evaluate(id => openInvFromList(String(id)), id);
   await sleep(400);
@@ -31,7 +33,7 @@ async function testSavedRow(pg, id, type, barcode) {
   ok(r.warnings.length === 1 && /باقي 3 بلا رقم/.test(r.warnings[0]), `${type}: تحذير ناعم عند نقص الأرقام لا يمنع الحفظ`);
   await pg.evaluate(() => document.querySelector('[data-ser-open]').click());
   await sleep(250);
-  await addThree(pg);
+  await addThree(pg, K);
   const w1 = await pg.evaluate(() => (window.__purchaseSnapshotWrites || []).length);
   ok(w1 === baselineWrites + 1, `${type}: فاتورة محفوظة ⇒ الأرقام بتنحفظ فوراً بكتابة وحدة (بلا كبسة تانية)`);
   const snap = (await H.call(`/rest/v1/import_log?id=eq.${id}&select=items_snapshot`, undefined, 'GET'))[0].items_snapshot;
@@ -44,7 +46,7 @@ async function testSavedRow(pg, id, type, barcode) {
     line: document.querySelector('[data-inv-serials]') && document.querySelector('[data-inv-serials]').textContent,
     serialLines: document.querySelectorAll('[data-inv-serials]').length
   }));
-  ok(/3\/3/.test(r.button || '') && /POA12345/.test(r.line || ''), `${type}: إعادة فتح الفاتورة تحتفظ بالأرقام وتعرض 3/3`);
+  ok(/3\/3/.test(r.button || '') && new RegExp('PO' + K + '12345').test(r.line || ''), `${type}: إعادة فتح الفاتورة تحتفظ بالأرقام وتعرض 3/3`);
   // مسح كلّ الأرقام ⇒ ما بترجع القديمة، والبند التاني ما بينزاد عليه حقل
   await pg.evaluate(() => document.querySelector('[data-ser-open]').click()); await sleep(250);
   await pg.evaluate(() => { let d; while ((d = document.querySelector('#gmt-serial-entry [data-se-del]'))) d.click(); document.querySelector('#gmt-serial-entry [data-se-ok]').click(); }); await sleep(600);
@@ -54,7 +56,7 @@ async function testSavedRow(pg, id, type, barcode) {
   ok(s2.length === 2 && !('serials' in s2.find(x => x.barcode !== barcode)), `${type}: البند بلا أرقام بيضلّ متل ما هو`);
   // وضع التعديل ⇒ بالسطر بس، وبتنحفظ مع «حفظ التعديلات»
   await pg.evaluate(() => { if (!invEditMode) toggleInvEdit(); document.querySelector('[data-ser-open]').click(); }); await sleep(250);
-  const w2 = await pg.evaluate(() => window.__purchaseSnapshotWrites.length); await addThree(pg);
+  const w2 = await pg.evaluate(() => window.__purchaseSnapshotWrites.length); await addThree(pg, K);
   ok(await pg.evaluate(() => window.__purchaseSnapshotWrites.length) === w2, `${type}: وضع التعديل ⇒ ولا كتابة قبل «حفظ التعديلات»`);
   await pg.evaluate(() => document.getElementById('inv-save-btn').click()); await sleep(900);
   const s3 = (await H.call(`/rest/v1/import_log?id=eq.${id}&select=items_snapshot`, undefined, 'GET'))[0].items_snapshot;
@@ -99,6 +101,7 @@ async function testSavedRow(pg, id, type, barcode) {
     });
 
     await testSavedRow(pg, 981, 'الفاتورة العادية', A.barcode);
+    ok(await pg.evaluate(() => window.__gmtSerialWrites.length) === 0, 'فاتورة لسّا بالطريق ⇒ ولا كتابة على سجلّ الأجهزة وقت الإدخال والحفظ');
     await testSavedRow(pg, 982, 'الفاتورة الفورية', A.barcode);
 
     const wd = await pg.evaluate(() => window.__purchaseSnapshotWrites.length);
@@ -112,7 +115,7 @@ async function testSavedRow(pg, id, type, barcode) {
     ok(/0\/3/.test(draft.button), 'المسودة: يظهر عدّاد السيريالات قبل الإدخال');
     await pg.evaluate(() => document.querySelector('[data-ser-open]').click());
     await sleep(250);
-    await addThree(pg);
+    await addThree(pg, 'C');
     const draftAfter = await pg.evaluate(() => ({
       cartCount: cart[0].serials?.length || 0,
       snapshotCount: getInvData(null).items[0].serials.length,
@@ -122,7 +125,7 @@ async function testSavedRow(pg, id, type, barcode) {
     ok(draftAfter.writes === wd, 'المسودة: ما في كتابة مستقلّة');
 
     const writes = await pg.evaluate(() => window.__gmtSerialWrites || []);
-    ok(writes.length === 0, 'لا توجد أيّ POST/PATCH/PUT/DELETE إلى gmt_serials أثناء الإدخال والحفظ');
+    ok(writes.some(w => w.method === 'POST') && writes.every(w => w.method !== 'DELETE'), 'فاتورة واصلة ⇒ الأرقام بتنسجّل بالمخزون، والمنشال بيتلغى بلا حذف (' + writes.map(w => w.method).join(' ') + ')');
     const errors = errs.filter(e => !/favicon|ERR_|Failed to load resource/i.test(e));
     ok(errors.length === 0, 'لا أخطاء JavaScript: ' + errors.slice(0, 3).join(' | '));
   } finally { await browser.close(); }
