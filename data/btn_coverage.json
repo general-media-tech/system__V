@@ -1,9 +1,9 @@
 {
  "summary": {
   "buttons": 1399,
-  "covered": 552,
-  "uncovered": 847,
-  "pct": 39.5
+  "covered": 555,
+  "uncovered": 844,
+  "pct": 39.7
  },
  "pages": {
   "admin_pos.html": {
@@ -27,8 +27,8 @@
    "covered": 1
   },
   "bridge.html": {
-   "buttons": 23,
-   "covered": 8
+   "buttons": 22,
+   "covered": 9
   },
   "center.html": {
    "buttons": 38,
@@ -207,8 +207,8 @@
    "covered": 11
   },
   "مراجعة_الأسعار_والمشتريات.html": {
-   "buttons": 6,
-   "covered": 2
+   "buttons": 7,
+   "covered": 4
   },
   "مركز_الإشعارات.html": {
    "buttons": 18,

@@ -9,23 +9,23 @@
 <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
 <script>window.GMT_INTERNAL = 1;</script>
 <script src="gmt-config.js?v=20261209b106"></script>
-<script src="gmt-core.js?v=20261215b494"></script>
+<script src="gmt-core.js?v=20261215b502"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261209b105"></script>
-<script src="gmt-tools.js?v=20261215b494"></script>
+<script src="gmt-tools.js?v=20261215b502"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b494"></script>
+<script src="gmt-account.js?v=20261215b502"></script>
 <script src="gmt-suggest.js?v=20261215b391"></script><!-- (CAT-F02) البحث المشترك -->
 <script src="gmt-ask.js?v=20261215b342"></script>
 <script src="gmt-oplog.js?v=20261215b337"></script>
-<script src="gmt-store-sync.js?v=20261215b494"></script>
+<script src="gmt-store-sync.js?v=20261215b502"></script>
 <script src="gmt-pricereview.js?v=20261125b9"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
 <!-- ══ TASK-B0536 · المالك seq B1040: «راجع كل شيء مسعر · في اشياء سعرها في المتجر غير الجرد وما هي موجوده في الفواتير الشراء
      يعني ما في سعر مبيع … ايضا في اشياء مشتريه ومثلا معاد موجود منها فلازم نحن نعرف وين راح ت ممكن تكون موجوده في درعا ونحن
      ما لنا خبر … الهدف انه بواحد واحد 2027 نسيطر على المخزون وما بيصير شيء يضيع عندنا».
-     تبويبان: ① الأسعار (المتجر ≠ الجرد ⇐ يُوحَّد على الجرد · بلا مبيع · بلا كلفة · بخسارة · تحت الحدّ الأدنى · مشطوب منتهٍ)
+     تبويبان: ① الأسعار (✋ مقترحة ناطرة موافقة المالك · بلا مبيع · بلا كلفة · بخسارة · تحت الحدّ الأدنى · مشطوب منتهٍ)
      ② وين راح المشترى (المُشترى − المبيع − الموجود بكلّ الفروع والطريق = الفجوة · مصنّفة: فاقد · ربما بأوردر · قبل تسجيل المبيعات · زيادة).
      الحساب في gmt-pricereview.js (يُختبر بلا متصفّح). ══ -->
 <style>
@@ -55,12 +55,13 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
 .det{background:#fafafa;border-radius:12px;padding:8px 12px;margin-top:6px;font-size:12.5px;line-height:1.9}
 .em{text-align:center;color:var(--mu);padding:26px 8px}.warn{padding:10px 14px;border-radius:14px;background:#fffbeb;border:1px solid #fde68a;color:#78350f;font-weight:700;font-size:12.5px;line-height:1.8;margin-bottom:10px}
 @media(min-width:1100px){.wrap{max-width:1400px;padding:20px 24px}#pr-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}#pr-list>.card{margin:0}}
+.prop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #e5e7eb}.prop .pn{flex:1 1 200px;min-width:0}.prop .pa{display:flex;gap:6px;flex-wrap:wrap}.prop .pa input{width:96px;min-height:44px;border:1.5px solid #cbd5e1;border-radius:10px;padding:0 8px;font:inherit;font-weight:800;text-align:center}.prop .pa button{min-height:44px}.prop>[data-prop-bat]{flex-basis:100%;margin:0}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top"><a class="btn" href="home.html">→ الرئيسيّة</a><h1>مراجعة الأسعار والمشتريات</h1><button class="btn" id="rl">فحصٌ جديد</button></div>
-  <p class="sub">كلّ ما هو مسعَّر: المتجر مقابل الجرد · بلا مبيع · بلا كلفة · بخسارة — و«وين راح المشترى»: كلّ قطعة اشتريناها، كم بِيع منها، كم موجود بكلّ فرع، والفرق.</p>
+  <p class="sub">كلّ ما هو مسعَّر: أسعار ناطرة موافقتك · بلا مبيع · بلا كلفة · بخسارة — و«وين راح المشترى»: كلّ قطعة اشتريناها، كم بِيع منها، كم موجود بكلّ فرع، والفرق.</p>
   <div class="tabs"><button class="btn on" data-tab="pr">💲 الأسعار</button><button class="btn" data-tab="tr">🧭 وين راح المشترى</button></div>
   <div id="pane-pr"><div class="sum" id="pr-sum"></div><div id="pr-list"><div class="em">جارٍ الفحص…</div></div></div>
   <div id="pane-tr" style="display:none"><div class="warn" id="tr-note"></div><div class="sum" id="tr-sum"></div><input id="tr-q" class="btn" style="width:100%;font-weight:600;margin-bottom:8px" placeholder="ابحث باسم المنتج…"><div id="tr-list"></div></div>
@@ -103,7 +104,8 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
     var rbBy = {}; rb.forEach(function (t) { rbBy[t.id] = t; });
     var invBy = {}, salesStart = null; res[6].forEach(function (i) { invBy[i.id] = i; if (!salesStart || i.created_at < salesStart) salesStart = i.created_at; });
     var orderTexts = res[7].map(function (o) { var t = String(o.product || ''); try { var it = typeof o.items_json === 'string' ? JSON.parse(o.items_json) : o.items_json; if (Array.isArray(it)) t += ' ' + it.map(function (x) { return x && x.name; }).join(' '); } catch (_) {} return t; });
-    D = { products: res[0], store: res[1], changes: res[2], local: local, transit: transit, salesStart: salesStart };
+    var props = await readProps().catch(function () { return { items: [] }; });
+    D = { props: props, products: res[0], store: res[1], changes: res[2], local: local, transit: transit, salesStart: salesStart };
     PR = GMTPriceReview.pricing(res[0], res[1], res[2], { local: local });
     TR = GMTPriceReview.trace({ salesStart: salesStart, products: res[0], purchases: res[3],
       rebuilds: rbItems.map(function (x) { var t = rbBy[x.transfer_id] || {}; return { product_id: x.product_id, qty: x.qty, transfer_number: t.transfer_number, at: t.received_at }; }),
@@ -120,8 +122,46 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
   var pLink = function (id, v) { return '<a href="inventory.html?pid=' + encodeURIComponent(id) + '&view=' + (v || 'edit') + '" target="_blank" rel="noopener">' + (v === 'mov' ? '📜' : '✏️') + '</a>'; };
   /* (seq B1114 «خلّيها متل الجسر مع مكان كتابة السعر») كلّ صفّ: خانة سعر + ✓ ⇒ بينكتب بالجرد وبالمتجر سوا */
   function priceCell(id, val, chips) {
-    return '<td><div class="pe"><input type="number" step="0.01" min="0" data-pin="' + esc(id) + '" value="' + (val ? f2(val) : '') + '" placeholder="السعر" inputmode="decimal"><button class="btn k" data-pset="' + esc(id) + '" title="اعتمد هالسعر بالجرد والمتجر">✓</button></div>' +
+    return '<td><div class="pe"><input type="number" step="0.01" min="0" data-pin="' + esc(id) + '" value="' + (val ? f2(val) : '') + '" placeholder="السعر" inputmode="decimal"><button class="btn k" data-pset="' + esc(id) + '" title="اعتمد هالسعر">✓</button></div>' +
       (chips && chips.length ? '<div class="chips">' + chips.map(function (c) { return '<button class="chip" data-pfill="' + esc(id) + '" data-v="' + f2(c[1]) + '">' + c[0] + ' ' + f2(c[1]) + '</button>'; }).join('') + '</div>' : '') + '</td>';
+  }
+  /* ══ (seq 2408 «حطهم للمراجعة داخل النظام») أسعار مقترحة ناطرة موافقة المالك — gmt_settings.price_review = { items:[{ id, name, old, new, extra, note, status }] }
+     ما بينكتب سعر إلّا بضغطة «اعتمد» (وبالرقم يلي بالخانة) · «خلّيه متل ما هو» بيسكّر الاقتراح بلا ما يلمس السعر */
+  var PROP_KEY = 'price_review';
+  function openProps() { return ((D && D.props && D.props.items) || []).filter(function (x) { return x && x.status === 'pending'; }); }
+  async function readProps() {
+    var a = await get(GMT_DB.MAIN, 'gmt_settings?key=eq.' + PROP_KEY + '&select=key,value'); var v = {};
+    try { v = JSON.parse((a[0] && a[0].value) || '{}') || {}; } catch (_) {} if (!Array.isArray(v.items)) v.items = []; return v;
+  }
+  function withBat(x, price) { return Number(x.extra) > 0 && price > 0 ? 'مع بطارية وشاحن: <b>' + f2(Math.round((price + Number(x.extra)) * 100) / 100) + '</b>' : ''; }
+  function proposals() {
+    var L = openProps(); if (!L.length) return '';
+    return card('r', '✋ أسعار ناطرة موافقتك', L.length, 'السعر بينكتب بس لمّا تكبس «اعتمد». فيك تغيّر الرقم قبلها. السعر واحد: بيتغيّر بالجرد ونقطة البيع والمتجر سوا.',
+      L.map(function (x) {
+        var cur = (D.products.filter(function (p) { return String(p.id) === String(x.id); })[0] || {}).price;
+        return '<div class="prop" data-prop="' + esc(x.id) + '"><div class="pn"><b>' + esc(x.name) + '</b> ' + pLink(x.id) + '<div class="ex">السعر هلق <b>' + f2(cur) + '</b>' + (x.note ? ' · ' + esc(x.note) : '') + '</div></div>' +
+          '<div class="pa"><input type="number" step="0.01" min="0" inputmode="decimal" data-prop-in aria-label="السعر الجديد" value="' + f2(x.new) + '"><button class="btn k" data-prop-ok>اعتمد</button><button class="btn" data-prop-skip>خلّيه متل ما هو</button></div>' +
+          '<div class="ex" data-prop-bat>' + withBat(x, Number(x.new)) + '</div></div>';
+      }).join(''));
+  }
+  async function decide(b) {
+    var box = b.closest('[data-prop]'), id = box.getAttribute('data-prop'), ok = b.hasAttribute('data-prop-ok'), price = Math.round(Number(box.querySelector('[data-prop-in]').value) * 100) / 100;
+    if (ok && !(price > 0)) { GMTAsk.alert('اكتب سعر أكبر من صفر'); return; }
+    var btns = [].slice.call(box.querySelectorAll('button')); btns.forEach(function (x) { x.disabled = true; });
+    try {
+      if (ok && !(await setPrice(id, price, null))) return;
+      var v = await readProps(), it = v.items.filter(function (x) { return String(x.id) === id && x.status === 'pending'; })[0];
+      if (it) {
+        it.status = ok ? 'approved' : 'kept'; it.final = ok ? price : null; it.decided_at = new Date().toISOString();
+        var M = GMT_DB.MAIN, r = await fetch(M.url + '/rest/v1/gmt_settings?key=eq.' + PROP_KEY, { method: 'PATCH', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ value: JSON.stringify(v), updated_at: new Date().toISOString() }) });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+      }
+      if (!ok) { try { window.GMTAudit && GMTAudit.log({ action: 'price_proposal_kept', entity: 'products', entityId: id }); } catch (_) {} }
+      D.props = v; if (ok) D.products.forEach(function (p) { if (String(p.id) === id) p.price = price; });
+      box.innerHTML = '<div class="pn"><b>' + esc((it && it.name) || '') + '</b><div class="ex">' + (ok ? '✅ صار سعره ' + f2(price) + ' بكلّ مكان' : '✅ ضلّ متل ما هو') + '</div></div>'; box.removeAttribute('data-prop');
+      var pill = document.querySelector('#pr-sum .pill'); if (pill) pill.textContent = 'أسعار ناطرة موافقتك: ' + openProps().length;
+    } catch (e) { GMTAsk.alert('تعذّر الحفظ: ' + e.message); }
+    finally { btns.forEach(function (x) { x.disabled = false; }); }
   }
   async function setPrice(id, price, btn) {
     if (!(price > 0)) { GMTAsk.alert('اكتب سعر أكبر من صفر'); return; }
@@ -132,16 +172,16 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
       if (!r.ok) throw new Error('HTTP ' + r.status);
       if (window.GMTStoreSync) { GMTStoreSync.queuePrice(id, price); await GMTStoreSync.flushPrices(); }
       try { window.GMTAudit && GMTAudit.log({ action: 'price_set_review', entity: 'products', entityId: String(id), newValue: String(price) }); } catch (_) {}
-      var tr = btn && btn.closest('tr'); if (tr) { tr.classList.add('ok-row'); var c = tr.querySelector('td:last-child'); if (c) c.insertAdjacentHTML('beforeend', '<div style="font-size:11px;color:#15803d;font-weight:800">✅ صار ' + f2(price) + ' بالجرد والمتجر</div>'); }
+      var tr = btn && btn.closest('tr'); if (tr) { tr.classList.add('ok-row'); var c = tr.querySelector('td:last-child'); if (c) c.insertAdjacentHTML('beforeend', '<div style="font-size:11px;color:#15803d;font-weight:800">✅ صار ' + f2(price) + ' بكلّ مكان</div>'); }
+      return true;
     } catch (e) { GMTAsk.alert('تعذّر الحفظ: ' + e.message); }
     finally { btn && (btn.disabled = false); }
   }
   function renderPr() {
-    var p = PR, diffs = p.storeDiff.concat(p.optDiff);
-    $('pr-sum').innerHTML = [['r', 'المتجر ≠ الجرد', diffs.length], ['o', 'بلا سعر مبيع', p.noSale.length], ['o', 'لها مخزون بلا كلفة', p.noCost.length], ['r', 'بخسارة', p.loss.length], ['o', 'تحت الحدّ الأدنى', p.belowMin.length], ['b', 'منتج متجر بلا جرد', p.storeOrphan.length]].map(function (x) { return '<span class="pill ' + x[0] + '">' + x[1] + ': ' + x[2] + '</span>'; }).join('');
+    var p = PR, wait = openProps();
+    $('pr-sum').innerHTML = [['r', 'أسعار ناطرة موافقتك', wait.length], ['o', 'بلا سعر مبيع', p.noSale.length], ['o', 'لها مخزون بلا كلفة', p.noCost.length], ['r', 'بخسارة', p.loss.length], ['o', 'تحت الحدّ الأدنى', p.belowMin.length], ['b', 'منتج متجر بلا جرد', p.storeOrphan.length]].map(function (x) { return '<span class="pill ' + x[0] + '">' + x[1] + ': ' + x[2] + '</span>'; }).join('');
     $('pr-list').innerHTML =
-      card('r', '💲 سعر المتجر مختلف عن الجرد', diffs.length, 'اكتب السعر اللي بدّك ياه بالخانة (أو اضغط «المتجر»/«الجرد» ليتعبّى) ⇐ ✓ أو Enter ⇒ بينكتب <b>بالجرد والمتجر سوا</b>. أو دفعة وحدة:' + (diffs.length ? ' <button class="btn r" data-sync-all>⇐ وحّد الكلّ على الجرد (' + diffs.length + ')</button>' : ''),
-        tbl(['المنتج', 'المتجر', 'الجرد', 'السعر الجديد'], diffs.map(function (d) { return '<tr data-diff="' + esc(d.inv_id) + '"><td>' + esc(d.name) + '</td><td class="n">' + f2(d.store) + '</td><td class="n">' + f2(d.inv) + '</td>' + priceCell(d.inv_id, d.inv, [['المتجر', d.store], ['الجرد', d.inv]]) + '</tr>'; }))) +
+      proposals() +
       card('o', '🏷️ بلا سعر مبيع', p.noSale.length, 'منتجات سعر مبيعها 0 — ما له مخزون منها أوّلاً (لا يجوز أن يُباع بلا سعر). ✏️ يفتح التعديل الكامل.',
         tbl(['المنتج', 'المخزون', 'اكتب السعر', ''], p.noSale.map(function (d) { return '<tr><td>' + esc(d.name) + '</td><td class="n">' + d.stock + '</td>' + priceCell(d.id, 0) + '<td>' + pLink(d.id) + '</td></tr>'; }))) +
       card('o', '🧾 لها مخزون بلا كلفة (سعر شراء)', p.noCost.length, 'لا يُحسب ربحها ولا قيمة مخزونها — تُعبّأ من فاتورة شرائها («عبّئ الأسعار الناقصة») أو من التعديل الكامل.',
@@ -155,15 +195,6 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
       card('', '✂️ أسعار مشطوبة (عرض مؤقّت) منتهية أو مخالفة', p.strike.length, 'تغيير سعرٍ مؤقّت انتهى ولم يُرجَع، أو سعر الجرد غير سعر العرض.',
         tbl(['المنتج', 'القديم', 'العرض', 'الجرد'], p.strike.map(function (d) { return '<tr><td>' + esc(d.name) + (d.expired ? ' · <b>منتهٍ</b>' : '') + '</td><td class="n">' + f2(d.old) + '</td><td class="n">' + f2(d.now) + '</td><td class="n">' + (d.inv == null ? '—' : f2(d.inv)) + '</td></tr>'; })));
   }
-  async function syncPrices(list) {
-    if (!window.GMTStoreSync) { GMTAsk.alert('مزامنة المتجر غير محمّلة'); return; }
-    if (!(await GMTAsk.confirm('يُكتب سعر الجرد في المتجر لـ ' + list.length + ' بنداً (القائمة وخياراتها). متابعة؟', { title: 'توحيد الأسعار على الجرد' }))) return;
-    list.forEach(function (d) { GMTStoreSync.queuePrice(d.id, d.price); });
-    var r = await GMTStoreSync.flushPrices();
-    await GMTAsk.alert('✅ وُحِّدت الأسعار' + (r && r.changed === false ? ' (لا تغيير لازم)' : '') + ' — أُعيد الفحص.');
-    await run();
-  }
-
   /* ── ② وين راح المشترى ── */
   var KIND = { lost: ['r', '🔴 فاقد — اشتُري بعد بدء تسجيل المبيعات ولا أثر له'], orders: ['o', '🟠 ربما بأوردر (اسمه بأوردرات نصّية)'], before: ['b', '🔵 قبل تسجيل المبيعات'], surplus: ['g', '🟢 زيادة عن المُشترى'] };
   function renderTr() {
@@ -199,12 +230,12 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
     else if (b.dataset.kind) { trKind = b.dataset.kind; renderTr(); }
     else if (b.hasAttribute('data-pfill')) { var inp = document.querySelector('[data-pin="' + b.getAttribute('data-pfill') + '"]'); if (inp) { inp.value = b.getAttribute('data-v'); inp.focus(); } }
     else if (b.hasAttribute('data-pset')) { var inp2 = b.closest('.pe').querySelector('[data-pin]'); setPrice(b.getAttribute('data-pset'), Number(inp2 && inp2.value), b); }
-    else if (b.hasAttribute('data-sync')) syncPrices([{ id: b.getAttribute('data-sync'), price: Number(b.getAttribute('data-price')) }]);
-    else if (b.hasAttribute('data-sync-all')) { var seen = {}; syncPrices(PR.storeDiff.concat(PR.optDiff).filter(function (d) { if (seen[d.inv_id]) return false; seen[d.inv_id] = 1; return true; }).map(function (d) { return { id: d.inv_id, price: d.inv }; })); }
+    else if (b.hasAttribute('data-prop-ok') || b.hasAttribute('data-prop-skip')) decide(b);
     else if (b.id === 'rl') run();
   });
   $('tr-q').addEventListener('input', paintTr);
   document.addEventListener('keydown', function (e) { var i = e.target.closest && e.target.closest('[data-pin]'); if (i && e.key === 'Enter') { e.preventDefault(); var b = i.closest('.pe').querySelector('[data-pset]'); setPrice(i.getAttribute('data-pin'), Number(i.value), b); } });   /* (B1114) Enter = اعتمد */
+  document.addEventListener('input', function (e) { var i = e.target.closest && e.target.closest('[data-prop-in]'); if (!i) return; var bx = i.closest('[data-prop]'), x = openProps().filter(function (y) { return String(y.id) === bx.getAttribute('data-prop'); })[0]; if (x) bx.querySelector('[data-prop-bat]').innerHTML = withBat(x, Number(i.value)); });
   if (/[?&]tab=tr/.test(location.search)) setTimeout(function () { document.querySelector('[data-tab="tr"]').click(); }, 0);
   window.GMTPriceReviewPage = { run: run, data: function () { return { D: D, PR: PR, TR: TR }; } };
   run();
@@ -212,9 +243,9 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
 </script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-notify.js?v=20261215b403" defer></script>
-<script src="gmt-pwa.js?v=20261215b494"></script>
-<script src="gmt-whatsnew.js?v=20261215b494"></script>
+<script src="gmt-notify.js?v=20261215b502" defer></script>
+<script src="gmt-pwa.js?v=20261215b502"></script>
+<script src="gmt-whatsnew.js?v=20261215b502"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

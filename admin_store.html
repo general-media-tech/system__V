@@ -596,9 +596,9 @@ window.GMT_INTERNAL = 1;</script>
   <link rel="manifest" href="manifest.json">
   <script src="gmt-brand.js?v=20261029z4"></script>
 <!-- (2026-10-04 ي) حارسُ الصلاحيات: الأداة تُفتح للأدمن ولمن مُنح صلاحيتها بالاسم -->
-<script src="gmt-tools.js?v=20261215b494"></script>
+<script src="gmt-tools.js?v=20261215b502"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b494"></script>
+<script src="gmt-account.js?v=20261215b502"></script>
 </head>
 <body class="bg-[#F8F8F8] font-sans text-dark antialiased">
 <!-- (TASK-A0573 · المالك seq 970–971 · امتداد A0571) أوّل فتح على جهازٍ جديد: سكربتاتٌ متزامنة قبل أيّ عنصر ⇒ شاشة بيضاء ٧–١١ث على إنترنت ١م.ب/ث.
@@ -621,7 +621,7 @@ window.GMT_INTERNAL = 1;</script>
 
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261215b494"></script>
+  <script src="gmt-core.js?v=20261215b502"></script>
   <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261221a1" defer></script>
@@ -630,10 +630,10 @@ window.GMT_INTERNAL = 1;</script>
   <script src="gmt-modal.js?v=20261222b351" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
   <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b403" defer></script>
+  <script src="gmt-notify.js?v=20261215b502" defer></script>
   <script src="gmt-auth.js?v=20261209b105"></script>
-  <script src="gmt-staff.js?v=20261215b494"></script>
-  <script src="gmt-store-sync.js?v=20261215b494" defer></script>
+  <script src="gmt-staff.js?v=20261215b502"></script>
+  <script src="gmt-store-sync.js?v=20261215b502" defer></script>
   <script src="gmt-logpanel.js?v=20261223a" defer></script>
   <script src="gmt-store-log.js?v=20261223a" defer></script>
 
@@ -935,7 +935,7 @@ window.GMT_INTERNAL = 1;</script>
         <div class="flex flex-col gap-3">
             <input type="text"   id="prod-name"       placeholder="اسم المنتج الكامل *">
             <input type="text"   id="prod-short-name" placeholder="الاسم المختصر (على البطاقة) — اختياري">
-            <input type="number" id="prod-price"      placeholder="السعر الأساسي *" min="0" step="0.01">
+            <input type="number" id="prod-price"      placeholder="السعر * (نفسه بالجرد ونقطة البيع)" title="السعر واحد: أيّ تغيير هون بينكتب بالجرد" min="0" step="0.01">
 
             <!-- [3] Multi-category selection -->
             <div>
@@ -1353,7 +1353,8 @@ async function loadAllData(){
     try {
         const rec=await fetchStore();
         adminData.categories    = Array.isArray(rec.categories)    ? rec.categories    : [];
-        adminData.products      = Array.isArray(rec.products)       ? rec.products      : [];
+        /* (seq 2408) السعر واحد ومكانه الجرد ⇒ اللي بينعرض ويتعدّل هون هو سعر الجرد نفسه */
+        adminData.products      = Array.isArray(rec.products) ? (window.GMTStoreSync && GMTStoreSync.withInvPrices ? await GMTStoreSync.withInvPrices(rec.products) : rec.products) : [];
         _snapProds(adminData.products);   // (TASK-0162) أساس الدمج عند الحفظ
         adminData.banners       = Array.isArray(rec.banners)        ? rec.banners       : [];
         adminData.offers        = Array.isArray(rec.offers)         ? rec.offers        : [];
@@ -2707,7 +2708,7 @@ function _veBuildProductForm(prod) {
         <input id="ve-prod-short" class="ve-input" value="${prod.short_name||''}">
     </div>
     <div class="ve-field">
-        <label class="ve-label">السعر $</label>
+        <label class="ve-label">السعر $ (نفسه بالجرد)</label>
         <input id="ve-prod-price" class="ve-input" type="number" min="0" step="0.01" value="${prod.price||0}">
     </div>
     <div class="ve-field">
@@ -3754,7 +3755,7 @@ window.renderBranchesAdmin=renderBranchesAdmin;
 // ═ أداة العروض الموحّدة: تبويب العروض هنا صار واجهة للأداة المشتركة (نفسها في أدمن نقاط البيع) ═
 renderOffersAdmin = function(){ GMTOffersTool.mount('gmt-offers-mount-store'); };
 </script><!-- 🎓 النظام التعليمي (يستبدل gmt-tour) -->
-<script src="gmt-pwa.js?v=20261215b494"></script>
+<script src="gmt-pwa.js?v=20261215b502"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
@@ -3762,7 +3763,7 @@ renderOffersAdmin = function(){ GMTOffersTool.mount('gmt-offers-mount-store'); }
 <script src="gmt-brain.js?v=20261215b346"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b494"></script>
+<script src="gmt-whatsnew.js?v=20261215b502"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
