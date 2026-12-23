@@ -14,7 +14,7 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var usd = function (v) { return '$' + Math.abs(r2(v)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
   var b = function (v, c) { return '<b dir="ltr"' + (c ? ' style="color:' + c + '"' : '') + '>' + usd(v) + '</b>'; };
-  var today = function () { return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  var today = function () { return typeof GMTClock !== 'undefined' && GMTClock.today ? GMTClock.today() : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
   var openNow = function () { return (CTX.now ? CTX.now() : today()) >= START; };
   /* المعدود بالدولار: الليرة ÷ سعر الدولار. السعر بالليرة الجديدة؛ القديمة ÷ ١٠٠ */
   function counted(x) { if (!x || ((x.usd === '' || x.usd == null) && (x.syp === '' || x.syp == null))) return null;
