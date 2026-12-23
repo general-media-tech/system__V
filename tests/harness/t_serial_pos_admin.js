@@ -30,7 +30,7 @@ const T = (pg, q) => pg.evaluate(q => { const e = document.querySelector(q); ret
         ok(g.status === 'in_stock' && g.branch_key === 'haleb' && String(g.product_id) === String(A.id), 'انحفظ بفرع نقطة البيع'); ok(/2 مسجَّلة من 3/.test(await T(pg, '[data-ser-n]')), 'العدّاد تحدّث فوراً ٢ من ٣');
       }
       await pg.click('[data-ser-list]'); await sleep(300); await pg.click('[data-ser-code="PSA0001X1"]'); await pg.waitForSelector('#gmt-adminscan-serial-card [data-gss-cost]', { timeout: 8000 });
-      const t = await T(pg, '#gmt-adminscan-serial-card'); ok(/121\.50\$/.test(t) && /2026-12-01/.test(t) && /EU-PS-1/.test(t) && /أغلى من المتوسط بـ3\.50\$/.test(t), W + ': بطاقة الجهاز — الكلفة الفعلية وتاريخ الشراء والفرق عن المتوسط');
+      const t = await T(pg, '#gmt-adminscan-serial-card'); ok(/\$121\.50/.test(t) && /2026-12-01/.test(t) && /EU-PS-1/.test(t) && /أغلى من المتوسط بـ3\.50\$/.test(t), W + ': بطاقة الجهاز — الكلفة الفعلية وتاريخ الشراء والفرق عن المتوسط');
       await pg.screenshot({ path: OUT + '/pos_card_' + W + '.png' }); await pg.click('#gmt-adminscan-serial-card [data-close]');
       await pg.evaluate(() => { const r = document.getElementById('gmt-admin-scanner'); r && (r._gmtModal ? r._gmtModal.close() : r.remove()); }); await pg.evaluate(inv); await pg.waitForSelector('[data-gss-sale]', { timeout: 8000 });
       const s = await T(pg, '[data-gss-sale]'); ok(/متوسط الكلفة الفعلية: 120\.00\$/.test(s) && /كلفة الفاتورة: 118\.00\$/.test(s) && /2 من 2/.test(s) && /110\.00\$/.test(s), W + ': فاتورة البيع — المتوسط ١٢٠ مقابل ١١٨ وكلفة كلّ رقم: ' + s.slice(0, 150));

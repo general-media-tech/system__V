@@ -4710,7 +4710,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
   /* ══ (POS-S01k · ④.٨) كاشف «تعديل خلفي بعد القفل» ══
      اللقطة المحفوظة وقت القفل (gmt_settlements.snapshot.summary — أو أعمدة الصفّ للأقفال القديمة) مقابل نفس الدالّة periodSummary هلّق.
      كاشف مو مانع · قراءة بس. الجزء المقسوم من عمولة (auto_split) بيرجع لفاتورته ⇐ الدفع الجزئي بعد القفل مو «تعديل خلفي». */
-  const DRIFT = { opening: 'الصندوق أوّل الفترة', sales: 'المبيعات', invoices: 'عدد الفواتير', commissions: 'العمولات', commBox: 'عمولة من الصندوق', sent: 'المحوَّل للإدارة', expenses: 'المصاريف', other: 'كسور وتحصيل', reversals: 'التصحيحات', closing: 'الصندوق آخر الفترة' };
+  const DRIFT = { opening: 'رصيد الافتتاح', sales: 'المبيع النقدي', invoices: 'عدد الفواتير', commissions: 'العمولات', commBox: 'عمولة من الصندوق', sent: 'المحوَّل للإدارة', expenses: 'المصاريف', other: 'كسور وتحصيل', reversals: 'التصحيحات', closing: 'رصيد الإقفال' };
   function closeDrift(branchKey, row) {
     if (!row || !row.period_from || !row.period_to) return null;
     let sn = row.snapshot; if (typeof sn === 'string') { try { sn = JSON.parse(sn); } catch (_) { sn = null; } }

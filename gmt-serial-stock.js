@@ -294,8 +294,6 @@
         root.__c = c;
       }
       root.innerHTML = h;
-      /* سطر «رأس مالها» المختصر بالصفحة ⇒ هالبطاقة بتعرضه مع الزيادة، فما بينكتب مرّتين */
-      var dev = el.closest && el.closest('[data-dev]'), dup = A && root.__c && dev && dev.querySelector('[data-cost]'); if (dup) { if (dup.nextSibling && dup.nextSibling.nodeName === 'BR') dup.nextSibling.remove(); dup.remove(); }
     }
     var done = async function () { await paint(); if (o.onChange) try { o.onChange(s); } catch (_) {} };
     root.addEventListener('click', async function (e) {
