@@ -31,7 +31,7 @@ const run = (as, ...a) => new Promise(r => execFile('python3', [path.join(ROOT, 
   const b = await chromium.launch(), pg = await b.newPage({ viewport: { width: 390, height: 800 } }), errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.route(/supabase\.co/, r => /cc_claim/.test(r.request().url()) ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(Object.values(T)) }) : r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '[]' }));
   await pg.addInitScript(() => { try { sessionStorage.setItem('gmt_admin_mode', '1'); } catch (_) {} });
-  await pg.goto((process.env.BASE || 'http://127.0.0.1:8765') + '/' + encodeURIComponent('مركز_القيادة.html'));
+  await pg.goto((process.env.BASE || 'http://127.0.0.1:' + (process.env.BASE_PORT || 8765)) + '/' + encodeURIComponent('مركز_القيادة.html'));
   await pg.waitForSelector('#cc-claims [data-claim]', { timeout: 20000 });
   const t = await pg.locator('#cc-claims').innerText();
   ok(/العدسة/.test(t) && t.includes('تسريع الكاميرا') && t.includes('فرز الخطط') && t.includes('استلمت الجرد'), '(٤) القسم · الجلسة · شو عم تعمل');

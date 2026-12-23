@@ -53,6 +53,35 @@
     return '';
   }
   /* كتابةٌ مشروطة على الكتالوج الطازج (updated_at) — كالجسر: mut(products) ⇒ مصفوفةٌ جديدة أو null (لا كتابة) */
+  /* (CAT-F03a) فحصٌ صافٍ لتعارض الأسماء البديلة عبر المجموعات — لا يغيّر بيانات المنتج. */
+  function aliasConflicts(inv, others) {
+    if (!inv || typeof inv !== 'object') return [];
+    function parts(value) {
+      return String(value || '').split(/\s*[,،·|\n]+\s*/).map(function (x) { return x.trim(); }).filter(function (x) { return key(x).length >= 4; });
+    }
+    function key(value) {
+      return String(value || '').trim().toLowerCase().normalize('NFD').replace(/[\u064B-\u065F\u0670]/g, '');
+    }
+    var group = String(inv.group_name || '').trim(), groupKey = key(group);
+    if (!groupKey) return [];
+    var own = parts(inv.alt_names), rows = Array.isArray(others) ? others : [], out = [];
+    own.forEach(function (phrase) {
+      if (out.length >= 5) return;
+      var wanted = key(phrase); if (!wanted) return;
+      var found = [], seen = {};
+      rows.forEach(function (other) {
+        if (!other || typeof other !== 'object' || String(other.id) === String(inv.id)) return;
+        var otherGroup = String(other.group_name || '').trim(), otherGroupKey = key(otherGroup);
+        if (!otherGroupKey || otherGroupKey === groupKey) return;
+        if (!parts(other.alt_names).some(function (x) { return key(x) === wanted; })) return;
+        var idKey = String(other.id);
+        if (seen[idKey]) return; seen[idKey] = true;
+        if (found.length < 5) found.push({ id: other.id, name: other.name || '', group_name: other.group_name || '' });
+      });
+      if (found.length) out.push({ phrase: phrase, products: found });
+    });
+    return out.slice(0, 5);
+  }
   /* (TASK-0383 · المالك seq C1314 — بعد دمج #28 جهازٌ بكاش قديم أعاد قائمة متجر «ترايبود3366_s» لمنتجٍ انحذف من الجرد)
      كلّ inv_id جديد أو متغيّر بالكتالوج يُتأكَّد وجوده بالجرد قبل الكتابة — منتجٌ محذوف ⇒ لا قائمة يتيمة. */
   function invIdsOf(arr) {
@@ -937,6 +966,23 @@
       /* (CAT-F03) وكمان إذا عم تشيل الاسم العربي اللي كان موجود */
       if (_noAr && ('name' in patch || ('alt_names' in patch && _ar.test(String(p.name || '') + String(p.alt_names || ''))))) { say('❌ أضف اسماً عربياً أو تعريف استخدام (مثلاً «هولدر موبايل» · «حامل كاميرا») بالاسم أو بالأسماء الأخرى — الاسم بحروف وأرقام بس ما بيبيّن شو هو', true); return; }
       var _arWarn = _noAr ? ' · ⚠️ المنتج بلا اسم عربي — أضف تعريف استخدام بالأسماء الأخرى' : '';
+      /* (CAT-F03a) تنبيه فقط عند تغيير الأسماء البديلة؛ خيار الحفظ يبقى متاحاً ولا تُجرى كتابة قبل القرار. */
+      if ('alt_names' in patch && global.GMTAsk && typeof global.GMTAsk.confirm === 'function') {
+        var _aliasRows = typeof ctx.invList === 'function' ? (ctx.invList() || []) : [];
+        var _aliasHits = aliasConflicts(Object.assign({}, inv, { id: p.id }), _aliasRows);   /* collect() بلا id ⇒ بدونه المنتج بيتعارض مع حاله إذا تغيّرت مجموعته بنفس الحفظة */
+        if (_aliasHits.length) {
+          var _aliasMessage = _aliasHits.map(function (hit) {
+            return 'العبارة «' + hit.phrase + '» موجودة كمان عند: ' + hit.products.map(function (item) { return (item.name || 'منتج بلا اسم') + ' (مجموعة ' + item.group_name + ')'; }).join(' · ');
+          }).join('\n');
+          _aliasMessage += '\nهيك البحث بيخلط بين المجموعتين. تحفظ بكلّ الأحوال؟';
+          var _aliasOK = await global.GMTAsk.confirm(_aliasMessage, { title: 'أسماء بديلة مشتركة', icon: 'ask', okText: 'احفظ', cancelText: 'ارجع أعدّل' });
+          if (!_aliasOK) {
+            if (b) { b.disabled = false; b.textContent = '💾 احفظ'; }
+            say('رجعت لتعديل الأسماء البديلة');
+            return;
+          }
+        }
+      }
       /* (TASK-0298 · المالك seq 315) منتجٌ من عائلة (قيمة في خيارات قائمة: فلتر 58mm من «فلتر UV») ⇒ سعره ومواصفاته لقيمته لا للعائلة كلّها */
       var fam = !!(sp && global.GMTStoreSync && GMTStoreSync.famIds && String(sp.inv_id || '') !== String(p.id) && GMTStoreSync.famIds(sp).indexOf(String(p.id)) !== -1);
       /* (seq 223) والخيار المربوط بالباركود وحده (لا inv_id) ⇐ قيمته عبر GMTSpecs · واسم الخيار كما يراه الزبون */
@@ -998,5 +1044,5 @@
     if (ctx.prefill) { fillFromAuto(ctx.prefill); if (autoB) autoB.textContent = '🔄 إعادة البحث التلقائي'; }   // (TASK-0256) من أداة التجهيز: ما جهّزه العقل
     return root;
   }
-  global.GMTProductEdit = { open: open, guessBrand: guessBrand };
+  global.GMTProductEdit = { open: open, guessBrand: guessBrand, aliasConflicts: aliasConflicts };
 })(typeof window !== 'undefined' ? window : this);

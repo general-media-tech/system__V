@@ -634,6 +634,8 @@ window.GMT_INTERNAL = 1;</script>
   <script src="gmt-auth.js?v=20261209b105"></script>
   <script src="gmt-staff.js?v=20261222b1"></script>
   <script src="gmt-store-sync.js?v=20261122n" defer></script>
+  <script src="gmt-logpanel.js?v=20261223a" defer></script>
+  <script src="gmt-store-log.js?v=20261223a" defer></script>
 
 
 <!-- LOGIN -->
@@ -691,6 +693,9 @@ window.GMT_INTERNAL = 1;</script>
         </button>
         <button onclick="openVisualEditor()" class="tab-btn text-sm font-medium px-4 py-2 rounded-t-[10px] transition-colors whitespace-nowrap text-gray-500" data-tab="preview">
             <i class="ph ph-eye ml-1"></i>معاينة المتجر
+        </button>
+        <button onclick="GMTStoreLog.open()" class="text-sm font-medium px-4 py-2 rounded-t-[10px] transition-colors whitespace-nowrap text-gray-500" data-store-log>
+            <i class="ph ph-clock-counter-clockwise ml-1"></i>سجلّ التعديلات
         </button>
     </div>
 
@@ -1274,12 +1279,19 @@ async function _branchesSave(list){
     const back=await r.json().catch(()=>[]); if(!Array.isArray(back)||!back.length) throw new Error('لم يُحفظ (لا صفّ بعد الكتابة)');
 }
 /* (STO-F61) نصوص صفحة معلومات المتجر: gmt_settings · key=store_info */
-let _siLoaded=false;
+let _siLoaded=false, _siNow=null;
+function _siFill(v){ _siNow={returns:v.returns||'',delivery:v.delivery||''}; document.getElementById('si-returns').value=_siNow.returns; document.getElementById('si-delivery').value=_siNow.delivery; }
+async function _siWrite(v){
+    const D=_brDB(); if(!D) throw new Error('إعداد القاعدة الرئيسية غير متاح');
+    const r=await fetch(D.url+'/rest/v1/gmt_settings?on_conflict=key',{method:'POST',headers:{...D.H,Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({key:'store_info',value:JSON.stringify(v),updated_at:new Date().toISOString()})});
+    if(!r.ok) throw new Error('HTTP '+r.status); const back=await r.json().catch(()=>[]); if(!Array.isArray(back)||!back.length) throw new Error('لم يُحفظ');
+    _siNow={...v}; _slog('store_info',v);
+}
 async function loadStoreInfo(){
     const D=_brDB(), m=document.getElementById('si-msg'); if(!D||_siLoaded) return;
     try{ const r=await fetch(D.url+'/rest/v1/gmt_settings?key=eq.store_info&select=value',{headers:D.H}); if(!r.ok) throw new Error('HTTP '+r.status);
          const rows=await r.json(); let v={}; try{ v=JSON.parse((rows[0]&&rows[0].value)||'{}')||{}; }catch(_){}
-         document.getElementById('si-returns').value=v.returns||''; document.getElementById('si-delivery').value=v.delivery||''; _siLoaded=true; m.textContent=''; }
+         _siFill(v); if(window.GMTStoreLog) GMTStoreLog.snap('store_info',_siNow); _siLoaded=true; m.textContent=''; }
     catch(e){ m.textContent='⚠️ ما قدرت أقرا النصوص الحالية — حدّث الصفحة قبل ما تحفظ'; }
 }
 async function saveStoreInfo(){
@@ -1287,14 +1299,15 @@ async function saveStoreInfo(){
     if(!D||!_siLoaded){ m.textContent='⚠️ النصوص الحالية لسّا ما انقرت — حدّث الصفحة وجرّب'; return; }   /* حتى ما نمسح نصّاً محفوظاً */
     b.disabled=true;
     try{ const v={returns:document.getElementById('si-returns').value.trim(),delivery:document.getElementById('si-delivery').value.trim()};
-         const r=await fetch(D.url+'/rest/v1/gmt_settings?on_conflict=key',{method:'POST',headers:{...D.H,Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({key:'store_info',value:JSON.stringify(v),updated_at:new Date().toISOString()})});
-         if(!r.ok) throw new Error('HTTP '+r.status); const back=await r.json().catch(()=>[]); if(!Array.isArray(back)||!back.length) throw new Error('لم يُحفظ');
+         await _siWrite(v);
          m.textContent='✅ انحفظ'+(v.returns?' — قسم الإرجاع ظاهر للزبون':' — قسم الإرجاع مخفي'); }
     catch(e){ m.textContent='❌ ما انحفظ: '+(window.GMTApiErr?GMTApiErr.say(e):e.message); }
     b.disabled=false;
 }
+/* (STO-F04) كلّ حفظ ناجح بيترك سطر بـgmt_audit (مين · إيمتى · من ⇐ إلى) — gmt-store-log.js */
+function _slog(field,mine,saved){ try{ if(window.GMTStoreLog) GMTStoreLog.wrote(field,mine,saved); }catch(_){} }
 async function updateField(field,value){
-    if (field === 'branches') return _branchesSave(value);
+    if (field === 'branches') { await _branchesSave(value); _slog('branches', value); return; }
     /* (TASK-B0525 · تنبيه الحارس «نموذج بيانات المتجر: آخر كتابة تفوز») الكتابة مشروطة بأنّ الكتالوج لم يتغيّر منذ قرأناه (updated_at):
        تغيّر بين القراءة والكتابة ⇒ يُعاد الدمج على النسخة الأحدث (حتى ٣ مرّات) — لا تُمحى تعديلات جهازٍ آخر */
     if (field === 'products') {
@@ -1307,11 +1320,12 @@ async function updateField(field,value){
             if (Array.isArray(data) && data.length) { value = merged; adminData.products = merged; break; }
             if (i === 2) throw new Error('الكتالوج يتغيّر الآن من جهازٍ آخر — أعد الحفظ بعد لحظة');
         }
-        _familyImagesToInv(value); _listingFieldsToInv(value); _snapProds(value);
+        _familyImagesToInv(value); _listingFieldsToInv(value); _snapProds(value); _slog('products', local, value);
         try { if (window.GMTStoreSync && GMTStoreSync.homePublish) GMTStoreSync.homePublish(); } catch (_) {}
         return;
     }
     const {error}=await _sb.from(CONFIG.TABLE_STORE).update({[field]:value}).eq('id',1); if(error)throw error;
+    _slog(field, value);
     if (field === 'products') { _familyImagesToInv(value); _listingFieldsToInv(value); _snapProds(value); }
     /* (TASK-0300) أيّ حفظٍ هنا ⇒ نسخة واجهة المتجر الخفيفة تُعاد (عميل supabase هنا لا يمرّ باعتراض fetch) */
     try { if (window.GMTStoreSync && GMTStoreSync.homePublish) GMTStoreSync.homePublish(); } catch (_) {}
@@ -1344,6 +1358,12 @@ async function loadAllData(){
         adminData.banners       = Array.isArray(rec.banners)        ? rec.banners       : [];
         adminData.offers        = Array.isArray(rec.offers)         ? rec.offers        : [];
         adminData.branches      = (await _branchesLoad()) || (Array.isArray(rec.branches) ? rec.branches : []);
+        if (window.GMTStoreLog) {
+            ['products','categories','banners','branches'].forEach(f => GMTStoreLog.snap(f, adminData[f]));
+            GMTStoreLog.host({
+                get: async f => { if (f === 'store_info') return _siNow || {}; if (f === 'branches') return (await _branchesLoad()) || adminData.branches; const l = (await fetchStore())[f] || []; if (f === 'products') _snapProds(l); return l; },
+                set: async (f, v) => { if (f === 'store_info') { await _siWrite(v); _siFill(v); return; } await updateField(f, v); if (f !== 'products') adminData[f] = v; renderAllTabs(); showToast('رجع متل ما كان ✓'); } });
+        }
         showToast(`${adminData.categories.length} قسم · ${adminData.products.length} منتج · ${adminData.branches.length} فرع`);
         renderAllTabs();
         /* (٨ ث — تدقيق المطابقة) القادم من قلم المعاينة: ?edit=prod:<id> | offer:<id> | branch:<id> ⇒ يُفتح محرّره مباشرةً */
@@ -3730,7 +3750,7 @@ window.renderBranchesAdmin=renderBranchesAdmin;
 // ═ أداة العروض الموحّدة: تبويب العروض هنا صار واجهة للأداة المشتركة (نفسها في أدمن نقاط البيع) ═
 renderOffersAdmin = function(){ GMTOffersTool.mount('gmt-offers-mount-store'); };
 </script><!-- 🎓 النظام التعليمي (يستبدل gmt-tour) -->
-<script src="gmt-pwa.js?v=20261215b393"></script>
+<script src="gmt-pwa.js?v=20261215b396"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
@@ -3738,7 +3758,7 @@ renderOffersAdmin = function(){ GMTOffersTool.mount('gmt-offers-mount-store'); }
 <script src="gmt-brain.js?v=20261215b346"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b393"></script>
+<script src="gmt-whatsnew.js?v=20261215b396"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

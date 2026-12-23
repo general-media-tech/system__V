@@ -1,0 +1,60 @@
+{
+  "products": [
+    {
+      "id": "brand-1",
+      "name": "عينة Canon X",
+      "group_name": "كاميرات",
+      "brand": "",
+      "specs": {}
+    },
+    {
+      "id": "brand-2",
+      "name": "عينة Sony Y",
+      "group_name": "عدسات",
+      "brand": "",
+      "specs": {}
+    },
+    {
+      "id": "brand-3",
+      "name": "عينة Godox Z",
+      "group_name": "إضاءة",
+      "brand": "",
+      "specs": {}
+    },
+    {
+      "id": "brand-4",
+      "name": "عينة كانون A",
+      "group_name": "كاميرات",
+      "brand": "",
+      "specs": {}
+    },
+    {
+      "id": "brand-5",
+      "name": "عينة مملوكة مسبقاً",
+      "group_name": "إكسسوارات",
+      "brand": "Nikon",
+      "specs": {}
+    },
+    {
+      "id": "brand-6",
+      "name": "عينة بلا أيّ دليل 1",
+      "group_name": "متفرقات",
+      "brand": "",
+      "specs": {}
+    },
+    {
+      "id": "brand-7",
+      "name": "عينة بلا أيّ دليل 2",
+      "group_name": "متفرقات",
+      "brand": "",
+      "specs": {}
+    },
+    {
+      "id": "brand-8",
+      "name": "عينة K&F Concept Filter",
+      "group_name": "فلاتر",
+      "brand": "",
+      "specs": {}
+    }
+  ]
+}

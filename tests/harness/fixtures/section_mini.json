@@ -1,0 +1,76 @@
+{
+  "products": [
+    {
+      "id": "sec-g1",
+      "name": "عينة مجموعة 1",
+      "alt_names": "",
+      "group_name": "ستاندات وترايبود"
+    },
+    {
+      "id": "sec-g2",
+      "name": "عينة مجموعة 2",
+      "alt_names": "",
+      "group_name": "مايك وتوابعه"
+    },
+    {
+      "id": "sec-g3",
+      "name": "عينة مجموعة 3",
+      "alt_names": "",
+      "group_name": "بطاريات وشواحن"
+    },
+    {
+      "id": "sec-g4",
+      "name": "عينة مجموعة 4",
+      "alt_names": "",
+      "group_name": "كفرات"
+    },
+    {
+      "id": "sec-g5",
+      "name": "عينة مجموعة 5",
+      "alt_names": "",
+      "group_name": "فلاتر"
+    },
+    {
+      "id": "sec-g6",
+      "name": "عينة مجموعة 6",
+      "alt_names": "",
+      "group_name": "هودات"
+    },
+    {
+      "id": "sec-g7",
+      "name": "عينة مجموعة 7",
+      "alt_names": "",
+      "group_name": "حقائب"
+    },
+    {
+      "id": "sec-g8",
+      "name": "عينة مجموعة 8",
+      "alt_names": "",
+      "group_name": "كروت ذاكرة وملحقاتها ووصلات"
+    },
+    {
+      "id": "sec-g9",
+      "name": "عينة مجموعة 9",
+      "alt_names": "",
+      "group_name": "ملحقات واكسسوار درون"
+    },
+    {
+      "id": "sec-1",
+      "name": "Tripod stand حامل ثلاثي",
+      "alt_names": "ستاند تصوير",
+      "group_name": "متفرقات"
+    },
+    {
+      "id": "sec-2",
+      "name": "ميكروفون Lavalier مع Stand",
+      "alt_names": "مايك لاسلكي",
+      "group_name": "لوازم أخرى"
+    },
+    {
+      "id": "sec-3",
+      "name": "قطعة مجهولة 12345",
+      "alt_names": "غير معروف",
+      "group_name": ""
+    }
+  ]
+}
