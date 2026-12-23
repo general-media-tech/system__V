@@ -2346,7 +2346,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-labels.js?v=20261215b785"></script>
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
-<script src="gmt-staff.js?v=20261215b1008"></script>
+<script src="gmt-staff.js?v=20261215b1028"></script>
 <script src="gmt-prodmoves.js?v=20261215b785"></script>
 <script src="gmt-photoboard.js?v=20261215b391"></script><!-- (INV-D05) لوحة التصوير -->
 <script src="gmt-stockproof.js?v=20261215b785" defer></script><!-- (INV-F03) المخزون مقابل المستندات -->
@@ -16467,7 +16467,7 @@ window.handleJsonFile = function(input) {
 // النظامان مفتوحين بتبويبين من نفس المتصفح) — وليست ضرورية للتشغيل
 // الأساسي لكنها تسرّع ظهور التحديثات دون انتظار إعادة تحميل يدوية.
 window.addEventListener('message', async function(e) {
-  if (!e.data || e.data.source !== 'gmt_purchases') return;
+  if (e.origin !== location.origin || !e.data || e.data.source !== 'gmt_purchases') return;   // من نفس الموقع بس
 
   if (e.data.type === 'products_sync') {
     // منتجات جديدة من فاتورة مشتريات — تُضاف للجرد بدون كميات
@@ -16484,7 +16484,7 @@ window.addEventListener('message', async function(e) {
           price: Number(p.price) || 0,
           image_url: p.image_url || '',
           short: p.short || '',
-          group: p.group || '',
+          group_name: p.group || '',
           created_at: new Date().toISOString()
         }]);
       }
@@ -16853,13 +16853,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1008"></script>
+<script src="gmt-pwa.js?v=20261215b1028"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1008"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1008"></script>
+<script src="gmt-whatsnew.js?v=20261215b1028"></script>
 <script src="gmt-store-sync.js?v=20261215b785" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-fields.js?v=20261215b391"></script>

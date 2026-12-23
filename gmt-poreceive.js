@@ -36,7 +36,7 @@
       return Object.assign({}, i, { orig_unit_price: o, unit_price: u, total: +(q * u).toFixed(4) });
     });
   }
-  function isSettle(x) { return /تسوية/.test(String((x && x.supplier) || '') + ' ' + String((x && x.inv_number) || '') + ' ' + String((x && x.notes) || '')); }
+  function isSettle(x) { return /تسوية/.test(String((x && x.supplier) || '') + ' ' + String((x && x.inv_number) || '') + ' ' + String((x && (x.shipping_notes || x.notes)) || '')); }
   async function askFee(s, opt0) {
     if (!g.GMTAsk || !GMTAsk.form) return { fee: 0 };
     var cur0 = r2(s.ship_fee_usd), edit = opt0 && opt0.edit;
@@ -74,12 +74,15 @@
     var by = {}; items1.forEach(function (i) { if (!i.id || !(origOf(i) > 0) || !(Number(i.qty) > 0)) return; var k = String(i.id), b = by[k] || (by[k] = { q: 0, w: 0 }); b.q += Number(i.qty); b.w += Number(i.qty) * i.unit_price; });
     var ids = Object.keys(by), prices = 0, kept = [], costBad = [];
     if (ids.length && !isSettle(cur)) {
-      var d = String(cur.inv_date || '').slice(0, 10), newer = [];
-      if (d) { try { newer = (await req('GET', 'import_log?inv_date=gt.' + d + '&select=id,inv_number,supplier,notes,status,items_snapshot&limit=1000')) || []; } catch (_) { newer = []; } }
+      var d = String(cur.inv_date || '').slice(0, 10), newer = [], readBad = false;
+      /* (PUR-F76 · A2) كان بيطلب عمود notes اللي مو موجود ⇒ 400 والـcatch بيبلعها ⇒ حماية B1238 ما اشتغلت أبداً (فاتورة قديمة بتكتب كلفتها فوق الأحدث).
+         هلّق shipping_notes · والقراءة إذا فشلت ⇐ ما منكتب الكلفة (منبلّغ) بدل ما نفترض «ما في أحدث». */
+      if (d) { try { newer = await req('GET', 'import_log?inv_date=gt.' + d + '&select=id,inv_number,supplier,shipping_notes,status,items_snapshot&limit=1000'); if (!Array.isArray(newer)) { newer = []; readBad = true; } } catch (_) { newer = []; readBad = true; } }
       newer = newer.filter(function (x) { return String(x.id) !== String(cur.id) && !/cancel|ملغ/i.test(String(x.status || '')) && !isSettle(x); });
       for (var n = 0; n < ids.length; n++) {
         var pid = ids[n], nw = newer.find(function (x) { return raw(x).some(function (i) { return i && String(i.id) === pid && origOf(i) > 0; }); });
         if (nw) { kept.push(nw.inv_number || ('#' + nw.id)); continue; }
+        if (readBad) { costBad.push((items1.find(function (i) { return String(i.id) === pid; }) || {}).name || pid); continue; }
         if (await sure(function () { return req('PATCH', 'products?id=eq.' + encodeURIComponent(pid), { cost_price: +(by[pid].w / by[pid].q).toFixed(4) }, 'return=minimal'); })) prices++;
         else costBad.push((items1.find(function (i) { return String(i.id) === pid; }) || {}).name || pid);
       }
