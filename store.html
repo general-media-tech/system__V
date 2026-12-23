@@ -410,13 +410,13 @@ window.GMT_PUBLIC = 1;</script>
 <body class="bg-white font-sans text-dark pb-24 antialiased selection:bg-primary selection:text-white">
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261215b447"></script>
+  <script src="gmt-core.js?v=20261215b455"></script>
   <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه إشعارات المتجر -->
   <script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-packages.js?v=20261215b391"></script>
-  <script src="gmt-store-sync.js?v=20261215b447" defer></script>
-  <script src="gmt-invoice-tpl.js?v=20261215b447"></script>
+  <script src="gmt-store-sync.js?v=20261215b455" defer></script>
+  <script src="gmt-invoice-tpl.js?v=20261215b455"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261221a1" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
@@ -1697,7 +1697,7 @@ async function _adminFullEdit(prod) {
     if (!D || !invId) { showToast('هذا المنتج غير مربوط بالجرد — يُفتح في أدمن المتجر', 'error'); return toAdmin(); }
     const H = { apikey: D.key, Authorization: 'Bearer ' + D.key };
     try {
-        if (!window.GMTProductEdit) await _loadScript('gmt-product-edit.js?v=20261215b447');
+        if (!window.GMTProductEdit) await _loadScript('gmt-product-edit.js?v=20261215b455');
         /* (المالك seq 580) «أحياناً يكتب تعذّر التعديل لما أفتح تعديل منتج» — طلبٌ واحد بلا إعادة على شبكة ضعيفة ⇒ يفشل.
            الآن: مهلة 12ث ومحاولتان إضافيتان، وقائمة المجموعات/الأصناف (للاقتراحات فقط) لا تُوقف فتح التعديل أبداً. */
         const _get = async (url, tries) => {
@@ -4648,7 +4648,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261103a"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b447"></script>
+<script src="gmt-pwa.js?v=20261215b455"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
@@ -4693,8 +4693,8 @@ window.gmtNoResultHelp=function(box,q){
  list.forEach(p=>{const b=document.createElement('button');b.type='button';b.className='gmt-sug';b.textContent=p.name+(+p.price>0?' — '+smU(+p.price,p.inv_id||p.id):'');b.style.cssText='display:block;width:100%;text-align:right;border:1px solid #eee;border-radius:12px;background:#fff;color:#111;padding:10px;margin:4px 0;font:inherit';b.onclick=()=>openProductModal(p.id);d.append(b)});
  box.append(d)};
 </script>
-<script src="gmt-store-cat.js?v=20261215b447"></script>   <!-- (STO-F40 · F41 · D17) صفحة القسم + رأس الكمبيوتر -->
-<script src="gmt-store-onboard.js?v=20261215b447"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
+<script src="gmt-store-cat.js?v=20261215b455"></script>   <!-- (STO-F40 · F41 · D17) صفحة القسم + رأس الكمبيوتر -->
+<script src="gmt-store-onboard.js?v=20261215b455"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
 <script src="gmt-store-info.js?v=20261222a1"></script>   <!-- (seq A1727 · STO-F61) «التوصيل والكفالة والتواصل» -->
 <script src="gmt-store-ref.js?v=20261220a1"></script>   <!-- (seq B1326 · STO-D04/D06) «رشّح لصديق» -->
 <script src="gmt-store-account.js?v=20261220a7"></script>   <!-- (seq B1328 · STO-D10/D12) «حسابي» + «شارك ستوري» -->
