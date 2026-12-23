@@ -19,7 +19,7 @@ let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
         case 'gmt_cc_accounts_list': return J(DB.accs.map(a => Object.assign({ open_pkgs: DB.links.filter(l => l.account_id === a.id).length }, a)));
         case 'gmt_cc_account_put': { const id = DB.accs.length + 1; DB.accs.push({ id, kind: b.p_kind, label: b.p_label, hint: b.p_hint, limited_until: null }); return J(id); }
         case 'gmt_cc_account_limit': { const a = DB.accs.find(x => x.id === b.p_id); if (a) a.limited_until = b.p_until; return J(null); }
-        case 'gmt_cc_link_put': { const token = ('abcdef0123456789').repeat(2).slice(0, 22) + String(DB.links.length).padStart(2, '0'); DB.files = b.p_files; DB.links.unshift({ token, package: b.p_package, tool: b.p_tool, account_id: b.p_account, kind: b.p_kind }); return J(token); }
+        case 'gmt_cc_link_put': { const token = ('abcdef0123456789').repeat(2).slice(0, 22) + String(DB.links.length).padStart(2, '0'); DB.files = b.p_files; DB.sig = !!(o && o.signal); DB.links.unshift({ token, package: b.p_package, tool: b.p_tool, account_id: b.p_account, kind: b.p_kind }); return J(token); }
         case 'gmt_cc_links_status': return J(DB.links);
         case 'gmt_cc_question_put': { const id = DB.qs.length + 1; DB.qs.unshift({ id, package: b.p_package, account_id: b.p_account, body: b.p_body, created_at: new Date().toISOString() }); return J(id); }
         case 'gmt_cc_questions_status': return J(DB.qs);
@@ -53,6 +53,7 @@ let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const start = await pg.evaluate(() => (window.__w7.files || {})['00_ابدأ_هون.md'] || '');
   ok(/الحساب المسؤول عن هالحزمة:\*\* Claude · حساب الشركة ١/.test(start), 'الخطّة المخرجة (00_ابدأ_هون) فيها اسم الحساب');
   ok(await pg.evaluate(() => Object.keys(window.__w7.files || {}).some(k => /manifest\.json$/.test(k))), 'ملفّات الحزمة انرفعت للرابط (فيها manifest)');
+  ok(await pg.evaluate(() => window.__w7.sig === true), '(seq 2365) رفع الحزمة بمهلته الخاصّة (signal) ⇐ gmt-core ما بيقطعه بعد ٢٠ث');
   /* ④ البطاقة */
   await sim(); await pg.waitForTimeout(800);
   const card = await pg.evaluate(c => { const r = document.querySelector('#ccs .ccs-row[data-code="' + c + '"]'); return { acc: ((r.querySelector('[data-w7acc]') || {}).textContent || ''), again: !!r.querySelector('[data-w7again]:not([data-w7resume])'), resume: !!r.querySelector('[data-w7resume]') }; }, row);
