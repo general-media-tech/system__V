@@ -183,9 +183,13 @@
     return (fontP = Promise.race([Promise.all([one('Cairo-var-arabic.woff2', 'U+0600-06FF,U+0750-077F,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE80-FEFC'), one('Cairo-var-latin.woff2', 'U+0000-00FF,U+2000-200B,U+2012-2044,U+20AC')]), new Promise(function (ok) { setTimeout(ok, 4000); })]));
   }
   /* (المالك seq 2260) قالب عريض أطول من راس الطابعة (tpl.turn = 90): يُصمَّم ويُعاين أفقياً ويُطبع مدوّراً على طول الرول، بمنتصف عرض الرول الفعلي (seq 2262: رول المالك ≈٣٨مم) */
-  function printSize(tpl, media) { return tpl.turn ? { w: Math.max(Math.min(num(tpl.headW, 48), media && media.w > 0 ? media.w : 48), tpl.h), h: tpl.w } : { w: tpl.w, h: tpl.h }; }
+  function small(tpl, media) { return !!(tpl.turn && media && media.type === 'die-cut' && media.w > 0 && media.w <= 50.01 && (media.h < tpl.w - .01 || media.w < tpl.h - .01)); }
+  function printSize(tpl, media) { if (small(tpl, media)) return { w: media.w, h: media.h }; return tpl.turn ? { w: Math.max(Math.min(num(tpl.headW, 48), media && media.w > 0 ? media.w : 48), tpl.h), h: tpl.w } : { w: tpl.w, h: tpl.h }; }
   function toPrint(cv, tpl, d, media) {
-    if (!tpl.turn) return cv; d = d || 8; var o = doc.createElement('canvas'); o.width = Math.floor(printSize(tpl, media).w * d / 8 + .01) * 8; o.height = cv.width; var g = o.getContext('2d');
+    if (!tpl.turn) return cv; d = d || 8;
+    /* (seq 2229 «ياخذ حجم الرول») رول مقطّع أصغر من القالب ⇒ منصغّر الملصق ليدخل كلّه باللصقة، بالاتّجاه اللي بيطلع فيه أكبر */
+    if (small(tpl, media)) { var P = printSize(tpl, media), W = Math.floor(P.w * d / 8 + .01) * 8, Hh = Math.floor(P.h * d), m = d, a = Math.min((W - m) / cv.width, (Hh - m) / cv.height), b = Math.min((W - m) / cv.height, (Hh - m) / cv.width), k = Math.max(a, b), q = doc.createElement('canvas'), c = q.getContext('2d'); q.width = W; q.height = Hh; c.fillStyle = '#fff'; c.fillRect(0, 0, W, Hh); c.imageSmoothingQuality = 'high'; c.translate(W / 2, Hh / 2); if (b > a) c.rotate(Math.PI / 2); c.scale(k, k); c.drawImage(cv, -cv.width / 2, -cv.height / 2); return q; }
+    var o = doc.createElement('canvas'); o.width = Math.floor(printSize(tpl, media).w * d / 8 + .01) * 8; o.height = cv.width; var g = o.getContext('2d');
     g.fillStyle = '#fff'; g.fillRect(0, 0, o.width, o.height); g.imageSmoothingEnabled = false; g.translate(Math.round((o.width - cv.height) / 2) + cv.height, 0); g.rotate(Math.PI / 2); g.drawImage(cv, 0, 0); return o;
   }
   /* (PRT-F35 · PROMPT 5-1) صورة منتج بتدرّجاتها على طابعة أبيض/أسود (Floyd–Steinberg). اختياري — الشعارات بتضلّ حدّيّة نضيفة. light: −٥٠ أغمق … +٥٠ أفتح */
@@ -345,7 +349,7 @@
   function images() { return load().imgs; }
 
   global.GMTTpl = { qr: async function (t) { return (await zxing()) ? qrMatrix(t) : null; }, VARS: VARS, LOGOS: LOGOS, KINDS: KINDS, FORMATS: FORMATS, SYS: SYS, E: E, uid: uid, sampleData: sampleData, fill: fill, renderTemplate: renderTemplate, printSize: printSize, toPrint: toPrint, printKind: printKind, checkAgainstMedia: checkAgainstMedia, resizeTemplate: resizeTemplate,
-    list: list, get: get, newTpl: newTpl, save: saveTpl, duplicate: duplicate, remove: remove, setDefault: setDefault, defaultFor: defaultFor, restore: restore, exportTpl: exportTpl, importTpl: importTpl,
+    list: list, get: get, newTpl: newTpl, save: saveTpl, duplicate: duplicate, remove: remove, setDefault: setDefault, defaultFor: defaultFor, chosen: function (kind) { var i = load().def[kind]; return i && get(i) ? i : ''; }, restore: restore, exportTpl: exportTpl, importTpl: importTpl,
     saveDraft: saveDraft, getDraft: getDraft, clearDraft: clearDraft, addImage: addImage, images: images, sync: sync, pull: pull, validBarcode: validBarcode, setBase: function (b) { BASE = b || ''; }, clone: clone };
   load(); try { pull(); } catch (_) {}
 })(window);
