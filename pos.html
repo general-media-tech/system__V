@@ -1492,9 +1492,9 @@ window.GMT_FEATURES = [
 <script src="gmt-scan.js?v=20261215b785" defer></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b785" defer></script>
-  <script src="gmt-push.js?v=20261215b785" defer></script>
-  <script src="gmt-inbox.js?v=20261127b45" defer></script>
+  <script src="gmt-notify.js?v=20261215b977" defer></script>
+  <script src="gmt-push.js?v=20261215b977" defer></script>
+  <script src="gmt-inbox.js?v=20261215b977" defer></script>
   <script src="gmt-auth.js?v=20261215b938"></script>
   <!-- 📦 ترحيل منتجات الأوردر إلى الفاتورة (2026-09-27 · طلب المالك).
        gmt-suggest.js مطلوب قبله: المطابقة المتسامحة تعيش فيه، وهو نفسه
@@ -1794,6 +1794,7 @@ window.GMT_FEATURES = [
       <button type="button" class="ov-c cb-ov" data-comm-ov="wait" onclick="posCommBox()"><small>عمولتك — ناطرة سحب</small><b id="bs-comm-due">—</b><i id="bs-comm-unpaid-sub">كبسة ⇐ فاتورة فاتورة</i></button>
       <button type="button" class="ov-c cb-ov" data-comm-ov="got" onclick="posCommBox()"><small>عمولة قبضتها</small><b id="bs-comm-paid">—</b><i>من أصل <span id="bs-comm-total">—</span></i></button>
       <div class="ov-c"><small>مصاريف</small><b id="bs-expenses">—</b><i>&nbsp;</i></div>
+      <button type="button" class="ov-c cb-ov" id="bs-year-btn" onclick="posYear()" data-hint="كلّ شهر لحاله: شو دخل صندوقك وشو طلع وشو بقي، ومجموع السنة — مع طباعة ومشاركة."><small>موازنة السنة</small><b>كلّ شهر لحاله</b><i>كبسة ⇐ الأشهر والمجموع</i></button>
     </div>
     <div class="ov-acts">
       <button onclick="openSalesReport()" style="flex:1;background:var(--red);color:white;border:none;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;">
@@ -12016,6 +12017,55 @@ async function posCommBox() {
   } catch (e) { paint('<div style="padding:20px;text-align:center;color:#b91c1c;font-weight:800">تعذّرت القراءة: ' + escH((e && e.message) || String(e)) + '</div>'); }
 }
 window.posCommBox = posCommBox;
+/* ══ (POS-S01j · المالك A1805 «سجل كل شهر وموازنة في آخر السنة» · A1806 بلا أرباح) ══
+   ١٢ شهر من statementMonth نفسها (نفس أرقام «كشفي») — ولا رقم بينحسب هون غير الجمع. أوّل الشهر + دخل − طلع (± تصحيح) = آخره. عرض وطباعة بس */
+function posYearRows(R, year) {
+  const n2 = v => Math.round((Number(v) || 0) * 100) / 100, now = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 7), rows = [];
+  const first = [...(R.B || []), ...(R.C || [])].map(x => new Date(new Date(x.at).getTime() + 3 * 36e5)).filter(d => !isNaN(d)).map(d => d.toISOString().slice(0, 7)).sort()[0] || now;
+  for (let m = 1; m <= 12; m++) {
+    const k = year + '-' + String(m).padStart(2, '0'); if (k > now || k < first) continue;
+    const M = GMTSettlements.statementMonth(R, k), c = x => n2((M.cats[x] || {}).sum);
+    rows.push({ k, open: n2(M.open), inn: n2(M.inSum), out: n2(M.outSum), fix: n2(M.close - M.open - M.inSum + M.outSum), close: n2(M.close), sale: c('sale'), refund: c('refund'), col: c('collection'), comm: c('comm'), exp: c('expense'), wd: c('wd'), other: n2(c('drawing') + c('other')), n: M.sold.n, earned: n2(M.cin), got: n2(M.cout), left: n2(M.cclose) });
+  }
+  const T = {}; ['inn', 'out', 'fix', 'sale', 'refund', 'col', 'comm', 'exp', 'wd', 'other', 'n', 'earned', 'got'].forEach(k => { T[k] = n2(rows.reduce((t, x) => t + x[k], 0)); });
+  T.open = rows.length ? rows[0].open : 0; T.close = rows.length ? rows[rows.length - 1].close : 0; T.left = rows.length ? rows[rows.length - 1].left : 0;
+  return { year, rows, T, ok: Math.abs(n2(T.open + T.inn - T.out + T.fix) - T.close) < 0.011 };
+}
+async function posYear() {
+  if (!branch || !branch.key) { showToast('اختر الفرع أوّلاً', 'err'); return; }
+  const old = document.getElementById('pos-year'); if (old && old._gmtClose) old._gmtClose();
+  const M = GMTModal.open({ bare: true, id: 'pos-year' }), w = M.el; w.id = 'pos-year'; w.setAttribute('data-gmt-modal', ''); w.setAttribute('data-keep-fab', '1');
+  const nm = branch.name || branch.key, $m = v => Math.abs(Number(v) || 0).toFixed(2) + ' $';
+  const bal = v => v < -0.005 ? 'إلك عند الإدارة ' + $m(v) : $m(v), mon = k => GMTSettlements.monthName(k);
+  const paint = h => { M.body.innerHTML = '<div class="cb-box"><div class="cb-top"><span>موازنة السنة — ' + escH(nm) + '</span><button type="button" class="cb-x" data-gmt-close aria-label="إغلاق">×</button></div>' + h + '</div>'; M.body.querySelector('[data-gmt-close]').onclick = () => M.close(); };
+  paint('<div style="padding:26px;text-align:center;font-weight:800">عم نجيب الحركات…</div>');
+  try {
+    const { R } = await _stmtFetch({ noGoods: true });
+    const years = [...new Set((R.months || []).map(k => k.slice(0, 4)).concat(new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 4)))].sort().reverse(); let y = years[0];
+    const parts = x => [['مبيعات', x.sale], ['مرتجعات', x.refund], ['تحصيل شحن وديون', x.col], ['عمولة من الصندوق', x.comm], ['مصاريف', x.exp], ['سلّم للإدارة', x.wd], ['حركات تانية', x.other]].filter(p => Math.abs(p[1]) > 0.004);
+    const line = (l, v, c, st) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 2px;' + (st || '') + '"><span>' + l + '</span><b dir="auto" style="color:' + c + '">' + v + '</b></div>';
+    const box = (x, t, open) => '<details data-yr="' + (x.k || 'all') + '"' + (open ? ' open' : '') + ' style="border:1.5px solid ' + (x.k ? '#e2e8f0' : '#0f172a') + ';border-radius:14px;margin-bottom:8px;background:#fff"><summary style="cursor:pointer;padding:11px 12px;min-height:44px;font-weight:900;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:space-between"><span>' + t + '</span><span style="display:inline-flex;gap:12px;font-size:13px"><span style="color:#047857;display:inline-flex;align-items:center;gap:3px">' + _mvArw(true) + '<bdi dir="ltr" data-in>' + $m(x.inn) + '</bdi></span><span style="color:#b91c1c;display:inline-flex;align-items:center;gap:3px">' + _mvArw(false) + '<bdi dir="ltr" data-out>' + $m(x.out) + '</bdi></span></span></summary>' +
+      '<div style="padding:0 12px 11px;font-size:13px;font-weight:700">' + line(x.k ? 'أوّل الشهر كان معك' : 'أوّل السنة كان معك', bal(x.open), '#334155', 'border-top:1px solid #eef2f7;padding-top:8px') + parts(x).map(p => line(p[0], $m(p[1]), p[1] > 0 ? '#047857' : '#b91c1c')).join('') + (Math.abs(x.fix) > 0.004 ? line('تصحيح عن فترة سابقة', $m(x.fix), x.fix > 0 ? '#047857' : '#b91c1c') : '') +
+      line(x.k ? 'آخر الشهر بقي بالصندوق' : 'بقي بالصندوق', bal(x.close), '#0f172a', 'border-top:2px dashed #cbd5e1;font-weight:900') + line('العمولة: استحقّ ' + $m(x.earned) + ' · قبض ' + $m(x.got), 'باقي ' + $m(x.left), '#6d28d9') + '</div></details>';
+    const draw = () => {
+      const Y = posYearRows(R, y);
+      const text = 'موازنة سنة ' + y + ' — ' + nm + '\n' + Y.rows.map(x => mon(x.k) + ': دخل ' + $m(x.inn) + ' · طلع ' + $m(x.out) + ' · بقي ' + bal(x.close)).join('\n') + '\nالمجموع: دخل ' + $m(Y.T.inn) + ' · طلع ' + $m(Y.T.out) + ' · بقي ' + bal(Y.T.close) + '\nالعمولة: استحقّ ' + $m(Y.T.earned) + ' · قبض ' + $m(Y.T.got) + ' · باقي ' + $m(Y.T.left);
+      paint((years.length > 1 ? '<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">' + years.map(v => '<button type="button" data-yy="' + v + '" aria-pressed="' + (v === y) + '" style="min-height:40px;padding:6px 18px;border-radius:99px;border:1.5px solid ' + (v === y ? '#0f172a' : '#e2e8f0') + ';background:' + (v === y ? '#0f172a' : '#fff') + ';color:' + (v === y ? '#fff' : '#334155') + ';font:inherit;font-weight:900;cursor:pointer">' + v + '</button>').join('') + '</div>' : '') +
+        (Y.ok ? '' : '<div data-yr-bad style="color:#b91c1c;font-weight:900;margin-bottom:8px">في فرق بالجمع — خبّر الإدارة</div>') + (Y.rows.length ? box(Y.T, 'مجموع ' + y, true) + Y.rows.slice().reverse().map(x => box(x, escH(mon(x.k)))).join('') : '<div style="padding:18px;text-align:center;font-weight:800;color:#64748b">ما في حركات بهالسنة</div>') +
+        '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn btn-primary" style="flex:1" data-yr-print>طباعة</button><button type="button" class="btn btn-ghost" style="flex:1" data-yr-share>شارك</button></div>');
+      M.body.querySelectorAll('[data-yy]').forEach(b => { b.onclick = () => { y = b.dataset.yy; draw(); }; });
+      M.body.querySelector('[data-yr-share]').onclick = async () => { try { if (navigator.share) { await navigator.share({ title: 'موازنة السنة', text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } GMTOpenExt('https://wa.me/?text=' + encodeURIComponent(text)); };
+      M.body.querySelector('[data-yr-print]').onclick = () => _posPrintHtml(posYearPaper(Y, nm, mon, $m, v => v < -0.005 ? 'للنقطة عند الإدارة ' + $m(v) : $m(v)));
+    };
+    draw();
+  } catch (e) { paint('<div style="padding:20px;text-align:center;color:#b91c1c;font-weight:800">تعذّرت القراءة: ' + escH((e && e.message) || String(e)) + '</div>'); }
+}
+function posYearPaper(Y, nm, mon, $m, bal) {
+  const td = v => '<td dir="auto">' + v + '</td>', row = (t, x, b) => '<tr' + (b ? ' class="t"' : '') + '><td>' + t + '</td>' + [bal(x.open), $m(x.sale), $m(x.refund), $m(x.col), $m(x.comm), $m(x.exp), $m(x.wd), bal(x.close), $m(x.earned), $m(x.got)].map(td).join('') + '</tr>';
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>موازنة ' + Y.year + ' — ' + escH(nm) + '</title><style>@page{size:A4 landscape;margin:10mm}body{font-family:Cairo,Tahoma,sans-serif;color:#0f172a}h1{font-size:18px;margin:0 0 10px}table{width:100%;border-collapse:collapse;font-size:11.5px}th,td{border:1px solid #cbd5e1;padding:6px 5px;text-align:center}th{background:#f1f5f9}.t td{font-weight:900;border-top:2px solid #0f172a}.s{display:flex;gap:60px;margin-top:44px}.s div{flex:1;border-top:1.5px solid #0f172a;padding-top:6px;text-align:center;font-weight:800}</style></head><body><h1>موازنة سنة ' + Y.year + ' — ' + escH(nm) + '</h1><table><thead><tr><th>الشهر</th><th>أوّل الشهر</th><th>مبيعات</th><th>مرتجعات</th><th>تحصيل</th><th>عمولة من الصندوق</th><th>مصاريف</th><th>للإدارة</th><th>آخر الشهر</th><th>عمولة مستحقّة</th><th>عمولة مقبوضة</th></tr></thead><tbody>' +
+    Y.rows.map(x => row(escH(mon(x.k)), x)).join('') + row('مجموع ' + Y.year, Y.T, true) + '</tbody></table>' + (Y.rows.some(x => Math.abs(x.fix) > 0.004 || Math.abs(x.other) > 0.004) ? '<p style="font-size:11px">في تصحيحات أو حركات تانية داخلة بـ«آخر الشهر» — تفصيلها بالكشف الشهري.</p>' : '') + '<div class="s"><div>توقيع الموظّف</div><div>توقيع الإدارة</div></div></body></html>';
+}
+window.posYear = posYear;
 const _ORD_ST = { pending: 'بالتجهيز', prepared: 'جاهز للشحن', shipped: 'بالطريق', delivered: 'ناطر تحصيل', returned: 'مرتجع راجع' };
 function posOrderLine(o, now) {
   const L = o.carrier_live || {}, live = o.status === 'shipped' ? L.cls : '';
@@ -13887,14 +13937,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b953"></script>
+<script src="gmt-pwa.js?v=20261215b998"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b942"></script>
+<script src="gmt-brain.js?v=20261215b992"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b953"></script>
+<script src="gmt-whatsnew.js?v=20261215b998"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>

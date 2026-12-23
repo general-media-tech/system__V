@@ -17,8 +17,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
       ok(v.first > 0 && v.first < 960 && v.nowT === v.moreT, w + ': أوّل أوردر أعلى (' + v.first + ' بدل ~1120)');
       const n = await pg.evaluate(() => { const g = () => [...document.querySelectorAll('#ord-tools .ord-x')].filter(e => e.getClientRects().length).length, a = g(); document.getElementById('ord-more-btn').click(); return [a, g()]; });
       ok(n[0] === 0 && n[1] >= 12, w + ': «المزيد من الأدوات» بيفتح كلّ الأدوات (' + n[1] + ')');
-      await pg.evaluate(() => { const s = document.getElementById('filter-transfer'); s.scrollIntoView({ inline: 'center', block: 'center' }); }); await pg.waitForTimeout(200);
-      ok(await pg.evaluate(() => { const r = document.getElementById('filter-transfer').getBoundingClientRect(); return r.left >= -2 && r.right <= innerWidth + 2; }), w + ': فلتر الحوالة بيوصله السحب');
+      ok(await pg.evaluate(() => ['company', 'branch', 'sendbranch', 'transfer'].every(k => { const r = document.getElementById('filter-' + k).getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.width > 120; })), w + ': الفلاتر الأربعة ظاهرين سوا بلا سحب');
       await pg.evaluate(() => toggleStats()); await pg.waitForTimeout(250);
       ok(await pg.evaluate(() => document.getElementById('stats-detail').getBoundingClientRect().width > innerWidth * .8 && document.documentElement.scrollWidth <= innerWidth + 1), w + ': تفاصيل المجموع بعرض الشاشة');
     }

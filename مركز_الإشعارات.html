@@ -17,11 +17,11 @@
 <script src="gmt-account.js?v=20261215b938"></script>
 <script src="gmt-ask.js?v=20261215b342"></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
-<script src="gmt-push.js?v=20261215b785" defer></script>
-<script src="gmt-inbox.js?v=20261127b45"></script>
+<script src="gmt-push.js?v=20261215b977" defer></script>
+<script src="gmt-inbox.js?v=20261215b977"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b953"></script>
-<script src="gmt-whatsnew.js?v=20261215b953"></script>
+<script src="gmt-pwa.js?v=20261215b998"></script>
+<script src="gmt-whatsnew.js?v=20261215b998"></script>
 <script src="gmt-refresh.js?v=20261124b2" defer></script>
 <!-- (TASK-B0424 · المالك seq 803 «مركز الإشعارات: سجلٌّ كامل · بحث · تصفية · أرشفة · تحديد الكل كمقروء») — صندوق كل مستخدم وحده. -->
 <style>
@@ -41,6 +41,9 @@ body{margin:0;background:#f7f7f8;color:var(--ink);font:15px/1.7 Cairo,'Segoe UI'
 .list{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
 .it{display:flex;gap:12px;padding:13px 14px;border-bottom:1px solid var(--line);align-items:flex-start}
 .it:last-child{border-bottom:0}
+.dh{padding:6px 14px;background:#f3f4f6;color:var(--mu);font-size:12.5px;font-weight:800;border-bottom:1px solid var(--line)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#cnt{margin:0 4px 6px;font-size:12.5px}
 .it.unread{background:#fff7f8}
 .dot{width:9px;height:9px;border-radius:50%;margin-top:9px;flex:none;background:transparent}
 .it.unread .dot{background:var(--red)}
@@ -84,10 +87,10 @@ body{margin:0;background:#f7f7f8;color:var(--ink);font:15px/1.7 Cairo,'Segoe UI'
   <div id="gate" hidden></div>
   <div id="main" hidden>
     <div class="tabs" role="tablist">
-      <button class="tab on" data-box="inbox" type="button">الكل</button>
-      <button class="tab" data-box="unread" type="button">غير المقروء <span id="n-unread"></span></button>
-      <button class="tab" data-box="snoozed" type="button">المؤجّل</button>
-      <button class="tab" data-box="archive" type="button">الأرشيف</button>
+      <button class="tab on" data-box="inbox" type="button" role="tab" aria-selected="true">الكل</button>
+      <button class="tab" data-box="unread" type="button" role="tab" aria-selected="false">غير المقروء <span id="n-unread"></span></button>
+      <button class="tab" data-box="snoozed" type="button" role="tab" aria-selected="false">المؤجّل</button>
+      <button class="tab" data-box="archive" type="button" role="tab" aria-selected="false">الأرشيف</button>
     </div>
     <!-- (NOTIF-F01c) لا تظهر لوحة قنوات تيليغرام إلا للأدمن -->
     <section id="tg-channels" class="tg-panel" data-admin="📣 قنوات تيليغرام" hidden aria-labelledby="tg-title">
@@ -101,7 +104,14 @@ body{margin:0;background:#f7f7f8;color:var(--ink);font:15px/1.7 Cairo,'Segoe UI'
       <select id="kind" aria-label="النوع"><option value="">كل الأنواع</option></select>
       <button class="btn" id="b-all" type="button">✓ تحديد الكل كمقروء</button>
     </div>
-    <div id="list" class="list"><div class="empty">جارٍ التحميل…</div></div>
+    <!-- (NOTIF-X01 · seq 803) الأهمّية: فلتر على المحمَّل بس — بلا طلب شبكة -->
+    <div class="chips" id="prs" role="group" aria-label="الأهمّية">
+      <button class="tab on" data-p="0" type="button" aria-pressed="true">كلّ الأهمّيات</button>
+      <button class="tab" data-p="2" type="button" aria-pressed="false">مهم فأعلى</button>
+      <button class="tab" data-p="3" type="button" aria-pressed="false">حرج فقط</button>
+    </div>
+    <div id="cnt" class="meta" role="status" aria-live="polite"></div>
+    <div id="list" class="list" aria-label="قائمة الإشعارات"><div class="empty">جارٍ التحميل…</div></div>
     <button class="btn more" id="b-more" type="button" hidden>المزيد</button>
   </div>
 </div>
@@ -116,7 +126,14 @@ body{margin:0;background:#f7f7f8;color:var(--ink);font:15px/1.7 Cairo,'Segoe UI'
     carrier_arrived: 'وصلت لشركة الشحن', carrier_got: 'استلمتها شركة الشحن', carrier_returned: 'مرتجع شركة الشحن', po_arrived: 'شحنة مشتريات', sales_weekly: 'تقرير المبيعات الأسبوعي',
     error_new: 'خطأ جديد بالنظام', error_reopened: 'خطأ عاد للظهور', order_stuck: 'أوردرات عالقة' };  /* (NOTIF-F02) كلّ نوع بقيد gmt_push_queue له تسمية */
   var $ = function (id) { return document.getElementById(id); };
-  var box = 'inbox', items = [], more = null, busy = false, qT = null;
+  var box = 'inbox', items = [], more = null, busy = false, qT = null, pmin = 0;
+  /* (NOTIF-X01) اليوم بتوقيت دمشق */
+  function dayKey(iso) { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso)); } catch (_) { return String(iso).slice(0, 10); } }
+  function today() { try { if (window.GMTClock && GMTClock.today) return GMTClock.today(); } catch (_) {} return dayKey(new Date()); }
+  function dayName(k) {
+    var t = today(); if (k === t) return 'اليوم'; if (k === dayKey(new Date(new Date(t + 'T12:00:00+03:00') - 864e5))) return 'أمس';
+    try { return new Date(k + 'T12:00:00+03:00').toLocaleDateString('ar-SY-u-nu-latn', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'Asia/Damascus' }); } catch (_) { return k; }
+  }
   var TG_CHANNELS = [
     { key: 'admin', label: 'الأدمن' },
     { key: 'orders', label: 'الأوردرات' },
@@ -256,15 +273,18 @@ body{margin:0;background:#f7f7f8;color:var(--ink);font:15px/1.7 Cairo,'Segoe UI'
   }
   function row(x) {
     var pr = x.p >= 3 ? '<span class="pr p3">حرج</span>' : x.p === 2 ? '<span class="pr p2">مهم</span>' : '';
-    var a = box === 'archive' ? '<button class="ib" data-a="unarchive" title="إرجاع من الأرشيف">↩️</button>'
-      : '<button class="ib" data-a="' + (x.read ? 'unread' : 'read') + '" title="' + (x.read ? 'علّمه غير مقروء' : 'علّمه مقروءاً') + '">' + (x.read ? '●' : '✓') + '</button>' +
-        '<button class="ib" data-a="snooze" title="أجّله ساعتين">⏰</button><button class="ib" data-a="archive" title="أرشفة">🗄️</button>';
+    var a = box === 'archive' ? '<button class="ib" data-a="unarchive" title="إرجاع من الأرشيف" aria-label="إرجاع من الأرشيف">↩️</button>'
+      : '<button class="ib" data-a="' + (x.read ? 'unread' : 'read') + '" title="' + (x.read ? 'علّمه غير مقروء' : 'علّمه مقروءاً') + '" aria-label="' + (x.read ? 'علّمه غير مقروء' : 'علّمه مقروءاً') + '">' + (x.read ? '●' : '✓') + '</button>' +
+        '<button class="ib" data-a="snooze" title="أجّله ساعتين" aria-label="أجّله ساعتين">⏰</button><button class="ib" data-a="archive" title="أرشفة" aria-label="أرشفة">🗄️</button>';
     return '<div class="it' + (x.read ? '' : ' unread') + '" data-id="' + x.id + '"><span class="dot"></span><div class="bd" data-go="1"><b>' + esc(x.t) + '</b><p>' + esc(x.b) + '</p>' +
       '<div class="meta">' + pr + '<span>' + esc(KINDS[x.k] || x.k) + '</span><span>·</span><span>' + ago(x.at) + '</span>' + (x.br ? '<span>· ' + esc(x.br) + '</span>' : '') + (x.done ? '<span>· تمّ الإجراء</span>' : '') + '</div></div>' +
       '<div class="acts">' + a + '</div></div>';
   }
   function render() {
-    $('list').innerHTML = items.length ? items.map(row).join('') : '<div class="empty">' + (box === 'archive' ? 'الأرشيف فارغ' : box === 'snoozed' ? 'لا إشعارات مؤجّلة' : 'لا إشعارات هنا — كلّ شيء تحت السيطرة ✓') + '</div>';
+    var shown = pmin ? items.filter(function (x) { return (Number(x.p) || 1) >= pmin; }) : items, last = '';
+    $('cnt').textContent = items.length ? (pmin ? shown.length + ' من ' + items.length + ' إشعار (حسب الأهمّية)' : items.length + ' إشعار') + (more ? ' — وفي أقدم' : '') : '';
+    if (items.length && !shown.length) { $('list').innerHTML = '<div class="empty">ما في إشعارات بهالأهمّية ضمن المحمَّل' + (more ? ' — اضغط «المزيد»' : '') + '</div>'; $('b-more').hidden = !more; return; }
+    $('list').innerHTML = shown.length ? shown.map(function (x) { var k = dayKey(x.at), h = k !== last ? '<div class="dh" role="heading" aria-level="3" data-day="' + esc(k) + '">' + esc(dayName(k)) + '</div>' : ''; last = k; return h + row(x); }).join('') : '<div class="empty">' + (box === 'archive' ? 'الأرشيف فارغ' : box === 'snoozed' ? 'لا إشعارات مؤجّلة' : 'لا إشعارات هنا — كلّ شيء تحت السيطرة ✓') + '</div>';
     $('b-more').hidden = !more;
   }
   async function load(append) {
@@ -278,8 +298,12 @@ body{margin:0;background:#f7f7f8;color:var(--ink);font:15px/1.7 Cairo,'Segoe UI'
 
   document.querySelector('.tabs').addEventListener('click', function (e) {
     var t = e.target.closest('.tab'); if (!t) return;
-    [].forEach.call(document.querySelectorAll('.tab'), function (x) { x.classList.toggle('on', x === t); });
+    [].forEach.call(document.querySelectorAll('.tabs .tab'), function (x) { x.classList.toggle('on', x === t); x.setAttribute('aria-selected', String(x === t)); });
     box = t.getAttribute('data-box'); $('b-all').hidden = box === 'archive'; load();
+  });
+  $('prs').addEventListener('click', function (e) {
+    var t = e.target.closest('[data-p]'); if (!t) return; pmin = Number(t.getAttribute('data-p')) || 0;
+    [].forEach.call($('prs').children, function (x) { x.classList.toggle('on', x === t); x.setAttribute('aria-pressed', String(x === t)); }); render();
   });
   $('list').addEventListener('click', async function (e) {
     var it = e.target.closest('.it'); if (!it) return; var id = Number(it.getAttribute('data-id')), x = items.filter(function (y) { return y.id === id; })[0]; if (!x) return;

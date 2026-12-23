@@ -17,10 +17,10 @@
 <script src="gmt-ask.js?v=20261215b342"></script>
 <script src="gmt-oplog.js?v=20261215b337"></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
-<script src="gmt-inbox.js?v=20261127b45" defer></script>
+<script src="gmt-inbox.js?v=20261215b977" defer></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b953"></script>
-<script src="gmt-whatsnew.js?v=20261215b953"></script>
+<script src="gmt-pwa.js?v=20261215b998"></script>
+<script src="gmt-whatsnew.js?v=20261215b998"></script>
 <script src="gmt-refresh.js?v=20261124b2" defer></script>
 <!-- (TASK-B0424 · المرحلة ٤ · المالك seq 803 §١١ و§١٣) لوحة إدارة الإشعارات: الإحصائيات · قواعد الإرسال لكل نوع (بلا كود) · مجموعات المستلمين. للإدارة وحدها. -->
 <style>
@@ -112,7 +112,7 @@ select{border:1px solid var(--line);border-radius:10px;padding:5px 8px;font:inhe
         <div class="mu" style="font-size:12px">مرّة وحدة لكلّ سلّة · ما بيتكرّر قبل ٣ أيام · إذا طلب من الكاشير أو واتساب ما بيوصله · بلا خصم (حتى ما يتعلّم الزبون يترك السلّة ليستنّى كوبون).</div>
         <div class="mu" id="mk-ch-msg"></div>
       </div>
-      <div class="card"><b>سجلّ الحملات</b><div id="mk-list"></div></div>
+      <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>سجلّ الحملات</b><button class="btn" id="mk-csv" type="button" hidden>تنزيل CSV</button></div><div id="mk-list" style="overflow-x:auto"></div></div>
     </section>
     <section id="t-groups" hidden>
       <p class="mu">اختر أعضاء كلّ مجموعة من الحسابات الموجودة، ثمّ اربط المجموعة بالأنواع من «قواعد الإرسال».</p>
@@ -246,17 +246,27 @@ select{border:1px solid var(--line);border-radius:10px;padding:5px 8px;font:inhe
   var ST = { draft: 'مسودّة', scheduled: '⏳ مجدولة', sending: 'تُرسل…', sent: '✅ أُرسلت', cancelled: 'ملغاة', expired: 'انتهت صلاحيتها' };
   function mk(b) { b.token = localStorage.getItem('gmt_inbox_token') || ''; return fetch(D.url + '/functions/v1/marketing', { method: 'POST', headers: H, body: JSON.stringify(b) }).then(function (r) { return r.json(); }).catch(function () { return { ok: false, msg: 'تعذّر الاتصال' }; }); }
   $('mk-topics').innerHTML = Object.keys(MK_T).map(function (k) { return '<label><input type="checkbox" value="' + k + '">' + MK_T[k] + '</label>'; }).join('') + '<span class="mu">(بلا اختيار = كل المشتركين)</span>';
+  /* (NOTIF-X06 · seq 803) نسبة الضغط + تنزيل: على اللي رجع من الخادم بس · حقل ناقص ⇐ «—» مو صفر */
+  var CAMPS = [];
+  function statsOf(c) { var s = c && c.stats; if (typeof s === 'string') { try { s = JSON.parse(s); } catch (_) { s = {}; } } s = (s && typeof s === 'object') ? s : {}; var p = s.push; if (typeof p === 'string') { try { p = JSON.parse(p); } catch (_) { p = {}; } } return { push: (p && typeof p === 'object') ? p : {}, telegram: s.telegram }; }
+  function ctrOf(c) { var p = statsOf(c).push; return c.status === 'sent' && Number(p.sent) > 0 ? ((Number(c.clicks) || 0) / Number(p.sent) * 100).toFixed(1) + '%' : '—'; }
+  function campCsv() {
+    var q = function (v) { v = v == null ? '' : String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    return '\uFEFF' + [['العنوان', 'الحالة', 'الموعد', 'القنوات', 'مستهدَف', 'وصل', 'فشل', 'ضغطات', 'نسبة الضغط']].concat(CAMPS.map(function (c) { var p = statsOf(c).push; return [c.title, ST[c.status] || c.status, c.scheduled_at, (c.channels || []).join('+'), p.targets, p.sent, p.failed, c.clicks, ctrOf(c)]; })).map(function (r) { return r.map(q).join(','); }).join('\r\n');
+  }
+  $('mk-csv').onclick = function () { var a = document.createElement('a'), d = ''; try { d = GMTClock.today(); } catch (_) { d = new Date().toISOString().slice(0, 10); } a.href = URL.createObjectURL(new Blob([campCsv()], { type: 'text/csv;charset=utf-8' })); a.download = 'campaigns-' + d + '.csv'; document.body.appendChild(a); a.click(); a.remove(); };
   async function loadCamps() {
     var r = await mk({ action: 'camp_list' });
     if (!r.ok) { $('mk-list').innerHTML = '<p class="mu">' + esc(r.msg || 'تعذّر التحميل') + ' — <a href="مركز_الإشعارات.html">مركز الإشعارات</a></p>'; return; }
     $('mk-subs').textContent = 'المشتركون: ' + r.subscribers + ' · ' + Object.keys(r.byTopic || {}).map(function (k) { return MK_T[k] + ' ' + r.byTopic[k]; }).join(' · ') + (r.bot ? '' : ' · ⚠️ لا بوت تيليغرام');
     $('mk-channel').value = r.channel || ''; $('mk-auto').checked = !!r.auto;
-    $('mk-list').innerHTML = (r.items || []).length ? '<table><tr><th>الحملة</th><th>الحالة</th><th>وصلت</th><th>ضغطات</th><th></th></tr>' + r.items.map(function (c) {
-      var p = (c.stats && c.stats.push) || {}, tgs = c.stats && c.stats.telegram;
+    $('mk-list').innerHTML = (r.items || []).length ? '<table><tr><th>الحملة</th><th>الحالة</th><th>وصلت</th><th>ضغطات</th><th>نسبة الضغط</th><th></th></tr>' + r.items.map(function (c) {
+      var p = statsOf(c).push, tgs = statsOf(c).telegram;
       return '<tr><td><b>' + esc(c.title) + '</b><div class="mu">' + esc(c.body || '').slice(0, 80) + '</div><div class="mu">' + (c.topics || []).map(function (t) { return MK_T[t] || t; }).join('، ') + ' · ' + (c.channels || []).join(' + ') + ' · ' + new Date(c.scheduled_at).toLocaleString('ar-SY-u-nu-latn') + (c.source === 'auto' ? ' · تلقائية' : '') + '</div></td>' +
-        '<td>' + (ST[c.status] || c.status) + (tgs ? '<div class="mu">تيليغرام: ' + (tgs.ok ? '✓' : '✗ ' + esc(tgs.why || '')) + '</div>' : '') + '</td><td>' + (p.sent != null ? p.sent + '/' + (p.targets || 0) : '—') + (p.failed ? ' <span class="mu">(' + p.failed + ' فشل)</span>' : '') + '</td><td>' + (c.clicks || 0) + '</td>' +
+        '<td>' + (ST[c.status] || c.status) + (tgs ? '<div class="mu">تيليغرام: ' + (tgs.ok ? '✓' : '✗ ' + esc(tgs.why || '')) + '</div>' : '') + '</td><td>' + (p.sent != null ? p.sent + '/' + (p.targets || 0) : '—') + (p.failed ? ' <span class="mu">(' + p.failed + ' فشل)</span>' : '') + '</td><td>' + (c.clicks || 0) + '</td><td data-ctr>' + ctrOf(c) + '</td>' +
         '<td>' + (c.status === 'scheduled' || c.status === 'draft' ? '<button class="btn" type="button" data-cancel="' + c.id + '">إلغاء</button>' : '') + '</td></tr>';
-    }).join('') + '</table>' : '<p class="mu">لا حملات بعد.</p>';
+    }).join('') + '</table><div class="mu" id="mk-note">الفتح والشراء غير مقيسَين بعد — المقيس: المستهدَف · الوصول · الفشل · الضغط.</div>' : '<p class="mu">لا حملات بعد.</p>';
+    CAMPS = r.items || []; $('mk-csv').hidden = !CAMPS.length;
   }
   async function saveCamp(status) {
     var chans = []; if ($('mk-ch-push').checked) chans.push('push'); if ($('mk-ch-tg').checked) chans.push('telegram');

@@ -120,14 +120,18 @@
     var r = await withToken({ action: 'list', box: 'inbox', limit: 30 });
     var it = r && r.ok && (r.items || []).filter(function (x) { return x.id === id; })[0]; if (!it) return;
     shownPopup = id; ls('gmt_inbox_popup_seen', String(id)); css();
-    var bg = doc.createElement('div'); bg.className = 'gmt-pop-bg'; bg.id = 'gmt-pop-bg'; bg.setAttribute('role', 'alertdialog');
+    var bg = doc.createElement('div'); bg.className = 'gmt-pop-bg'; bg.id = 'gmt-pop-bg'; bg.setAttribute('role', 'alertdialog'); bg.setAttribute('aria-modal', 'true'); bg.setAttribute('aria-labelledby', 'gmt-pop-t');
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-    bg.innerHTML = '<div class="gmt-pop"><b>' + esc(it.t) + '</b><p>' + esc(it.b) + '</p><div class="row"><button class="go" type="button">افتح الآن</button><button class="later" type="button">لاحقاً</button></div></div>';
+    bg.innerHTML = '<div class="gmt-pop"><b id="gmt-pop-t">' + esc(it.t) + '</b><p>' + esc(it.b) + '</p><div class="row"><button class="go" type="button">افتح الآن</button><button class="later" type="button" data-gmt-close>لاحقاً</button></div></div>';
     bg.setAttribute('data-gmt-modal', '');   /* زرّ رجوع الهاتف بيسكّرها (الملحق «ح» ١ · seq B1117) */
     doc.body.appendChild(bg);
+    /* 🐞 (NOTIF-X07) رجوع الهاتف كان يمسحها بلا تأجيل ⇐ الإشعار الحرج يختفي وما بيرجع. هلّق الرجوع وEsc = «لاحقاً» (٣٠ دقيقة) */
+    var onKey = function (e) { if (!bg.isConnected) { doc.removeEventListener('keydown', onKey, true); return; } if (e.key === 'Escape') { e.stopPropagation(); bg.querySelector('.later').click(); } };
+    doc.addEventListener('keydown', onKey, true);
+    try { bg.querySelector('.go').focus(); } catch (_) {}
     try { global.GMTSound && GMTSound.cue && GMTSound.cue('notify'); } catch (_) {}
-    bg.querySelector('.go').onclick = function () { withToken({ action: 'act', ids: [id] }).then(function () { location.href = it.u || 'مركز_الإشعارات.html'; }); };
-    bg.querySelector('.later').onclick = function () { bg.remove(); withToken({ action: 'snooze', ids: [id], minutes: 30 }).then(function () { shownPopup = 0; ls('gmt_inbox_popup_seen', null); }); };
+    bg.querySelector('.go').onclick = function () { doc.removeEventListener('keydown', onKey, true); withToken({ action: 'act', ids: [id] }).then(function () { location.href = it.u || 'مركز_الإشعارات.html'; }); };
+    bg.querySelector('.later').onclick = function () { if (!bg.isConnected) return; doc.removeEventListener('keydown', onKey, true); bg.remove(); withToken({ action: 'snooze', ids: [id], minutes: 30 }).then(function () { shownPopup = 0; ls('gmt_inbox_popup_seen', null); }); };
   }
   function start() {
     if (PUBLIC || timer) return;

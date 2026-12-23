@@ -6,8 +6,20 @@
 window.GMT_PUBLIC = 1;</script>
 
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Canon General Media Tech - البحث عن الكفالة</title>
+<!-- (WEB-X06) -->
+<meta name="description" content="تحقّق من كفالة منتجك لدى جنرال ميديا تيك، الوكيل المعتمد لمنتجات Canon في سوريا: أدخل رقم الكفالة أو رقم الفاتورة لمعرفة حالة الكفالة.">
+<link rel="canonical" href="https://general-media-tech.github.io/system__V/search.html">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="General Media Tech">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:title" content="Canon General Media Tech - البحث عن الكفالة">
+<meta property="og:description" content="تحقّق من كفالة منتجك لدى جنرال ميديا تيك، الوكيل المعتمد لمنتجات Canon في سوريا: أدخل رقم الكفالة أو رقم الفاتورة لمعرفة حالة الكفالة.">
+<meta property="og:url" content="https://general-media-tech.github.io/system__V/search.html">
+<meta property="og:image" content="https://general-media-tech.github.io/system__V/gmt-icon-512.png">
+<meta name="twitter:card" content="summary">
     
     <link rel="stylesheet" href="lib/tailwind.css?v=20261007z5">
     <link rel="stylesheet" href="lib/fa/all.min.css?v=20261003">
@@ -99,7 +111,7 @@ window.GMT_PUBLIC = 1;</script>
 
     <!-- Search Box -->
     <div class="w-full max-w-md bg-white rounded-[2rem] p-6 shadow-xl shadow-gray-200/50 border border-white relative">
-        <label class="block text-[10px] font-black text-gray-400 mb-2 px-1 uppercase tracking-widest text-center">
+        <label for="searchInput" class="block text-[10px] font-black text-gray-400 mb-2 px-1 uppercase tracking-widest text-center">
             أدخل رقم الكفالة أو رقم الفاتورة
         </label>
         <div class="flex gap-2">
@@ -112,7 +124,7 @@ window.GMT_PUBLIC = 1;</script>
             >
             <button
                 onclick="searchWarranty()"
-                id="searchBtn"
+                id="searchBtn" type="button" aria-label="بحث عن الكفالة"
                 class="bg-canon-gradient text-white w-16 rounded-2xl flex items-center justify-center hover:shadow-lg hover:shadow-red-500/30 active:scale-95 transition-all shrink-0"
             >
                 <i class="fas fa-search text-lg"></i>
@@ -133,11 +145,11 @@ window.GMT_PUBLIC = 1;</script>
     </div>
 
     <!-- Warranty Types Modal -->
-    <div id="warrantyTypesModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background:rgba(0,0,0,0.6)">
+    <div id="warrantyTypesModal" role="dialog" aria-modal="true" aria-labelledby="warrantyTypesTitle" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background:rgba(0,0,0,0.6)">
         <div class="bg-white rounded-[2rem] w-full max-w-md max-h-[85vh] overflow-y-auto p-6 shadow-2xl">
             <div class="flex items-center justify-between mb-6">
-                <h2 class="text-xl font-black text-gray-900">أنواع الكفالات</h2>
-                <button onclick="closeWarrantyModal()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors">
+                <h2 id="warrantyTypesTitle" class="text-xl font-black text-gray-900">أنواع الكفالات</h2>
+                <button type="button" aria-label="إغلاق" onclick="closeWarrantyModal()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors">
                     <i class="fas fa-times text-gray-600"></i>
                 </button>
             </div>
@@ -405,7 +417,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 })();
 </script>
-<script src="gmt-pwa.js?v=20261215b953"></script>
+<script src="gmt-pwa.js?v=20261215b998"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>

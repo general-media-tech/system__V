@@ -536,8 +536,8 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-stock.js?v=20261215b785" defer></script>
   <script src="gmt-reconcile.js?v=20261215b785" defer></script><!-- (TASK-A0574) مراجعة جرود نقاط البيع -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b785" defer></script>
-  <script src="gmt-inbox.js?v=20261127b45" defer></script>
+  <script src="gmt-notify.js?v=20261215b977" defer></script>
+  <script src="gmt-inbox.js?v=20261215b977" defer></script>
   <script src="gmt-custsrc.js?v=20261213a111"></script><!-- (POS-D09e) تسميات مصادر العملاء -->
   <script src="gmt-vcf.js?v=20261213a111"></script><!-- (POS-D09e) وحدة vCard المشتركة -->
   <script src="gmt-auth.js?v=20261215b938"></script>
@@ -722,7 +722,13 @@ async function _sbAll(path) {
   if (strict === path) return _sbAllRaw(path);
   try { return await _sbAllRaw(strict); } catch (e) { return _sbAllRaw(path); }
 }
+/* (ACC-F22 · المالك seq 2553 «كلّ شيء قديم راح نسكّر عليه») آخر سنة مقفولة — بلا ما ننطر فتح السجلّ المالي. ما انقرت ⇒ متل قبل (بيبيّن كلّ شي) */
+async function loadClosedYear() {
+  try { const r = await sb('GET', '/rest/v1/gmt_fiscal_years?select=year&order=year.desc&limit=1'), a = Array.isArray(r?.data) ? r.data : (Array.isArray(r) ? r : []); window.GMT_CLOSED_THROUGH = Math.max(Number(window.GMT_CLOSED_THROUGH) || 0, Number(a[0] && a[0].year) || 0); } catch (_) {}
+}
+function _inClosedYear(inv) { const y = new Date(inv && inv.created_at || 0).getFullYear(); return !!window.GMT_CLOSED_THROUGH && y > 2000 && y <= window.GMT_CLOSED_THROUGH; }
 async function loadCostData() {
+  await loadClosedYear();
   try {
     const prods = await _sbAll('/rest/v1/products?select=id,name,net_cost,cost_price');
     _costById = {}; _costByName = {};
@@ -1898,7 +1904,7 @@ function invoiceCardHtml(inv) {
   // نحاول نحسب الهامش من allComm أو نعتمد total
   const rc = estimateProfitClass(inv, comm);
   const borderColor = clrMap[rc] || '#e5e7eb';
-  const profitLabel = labelMap[rc] || '';
+  const profitLabel = rc === 'rc-na' && _inClosedYear(inv) ? '' : (labelMap[rc] || '');   /* سنة مقفولة ⇒ بلا تنبيه «كلفة ناقصة» */
 
   // حالة العمولة
   const commColor = comm ? (comm.approved ? '#15803d' : '#b45309') : '#5b6472';
@@ -2814,7 +2820,7 @@ function _cv3_refreshStats() {
   const sales=_cv3_all.reduce((s,i)=>s+_cv3_invActual(i),0);
   const tcomm=_cv3_all.reduce((s,i)=>s+_cv3_invComm(i),0);
   const pcomm=_cv3_all.filter(i=>_cv3_invComm(i)>0).reduce((s,i)=>s+_cv3_invComm(i),0);
-  const _prs=_cv3_all.map(_cv3_invProfit), profit=_prs.reduce((s,p)=>s+(p||0),0), _naN=_prs.filter(p=>p==null).length;
+  const _prs=_cv3_all.map(_cv3_invProfit), profit=_prs.reduce((s,p)=>s+(p||0),0), _naN=_prs.filter((p,i)=>p==null && !_inClosedYear(_cv3_all[i])).length;
   const set=(id,v)=>{const el=_cv3_$(id);if(el)el.textContent=v;};
   set('cv3-s-count',  _cv3_all.length);
   set('cv3-s-sales',  _cv3_fmtUSD(sales));
@@ -8523,14 +8529,14 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b953"></script>
+<script src="gmt-pwa.js?v=20261215b998"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b942"></script>
+<script src="gmt-brain.js?v=20261215b992"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b953"></script>
+<script src="gmt-whatsnew.js?v=20261215b998"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

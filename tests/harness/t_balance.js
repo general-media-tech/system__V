@@ -42,7 +42,9 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   await pg.click('#gmt-bal [data-f] [data-k="short"]'); await pg.waitForTimeout(200);
   ok(await pg.evaluate(() => document.querySelectorAll('#gmt-bal [data-bal-rows] tr').length) === 2, 'فلتر «🔻 عجز» ⇐ سطر واحد');
   await pg.click('#gmt-bal [data-f] [data-k="all"]'); await pg.fill('#gmt-bal [data-q]', 'تجربة 11'); await pg.waitForTimeout(200);
-  ok(await pg.evaluate(() => document.querySelectorAll('#gmt-bal [data-bal-rows] tr').length) === 3, 'البحث بالاسم ⇐ منتج 11 بفرعيه');
+  /* البحث بالاسم أو المعرّف: معرّف المنتج بالمحاكاة ممكن يحوي 11 صدفة ⇒ المتوقَّع بينحسب من البيانات */
+  const h11 = prods.filter(p => /11/.test(p.name + ' ' + p.id)).length * 2, g11 = await pg.evaluate(() => [...document.querySelectorAll('#gmt-bal [data-bal-rows] tr')].slice(1).map(r => r.cells[0].textContent));
+  ok(g11.length === h11 && g11.filter(x => /تجربة 11/.test(x)).length === 2, 'البحث بالاسم ⇐ منتج 11 بفرعيه');
   await pg.fill('#gmt-bal [data-q]', '');
   await pg.click('#gmt-bal [data-csv]'); await pg.waitForTimeout(200);
   const csv = await pg.evaluate(() => document.getElementById('gmt-bal')._lastCsv || '');

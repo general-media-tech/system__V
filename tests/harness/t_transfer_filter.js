@@ -41,7 +41,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     ok(nophone, W + ': فرعٌ بلا هاتف ⇐ تنبيهٌ صريح بلا مراسلة');
     await pg.keyboard.press('Escape').catch(() => {}); await pg.evaluate(() => document.querySelectorAll('.gmtask-ov, #gmtask-ov, [data-gmtask]').forEach(x => x.remove()));
     // نافذة التعديل: فروع القدموس والمحفوظ مختار
-    const ed = await pg.evaluate(id => { openEditModal(id); const s = document.getElementById('edit-ship-from'); return { shown: !document.getElementById('edit-sender-wrap').classList.contains('hidden'), v: s.value, co: s.getAttribute('data-co') }; }, oQ.id);
+    const ed = await pg.evaluate(async id => { await openEditModal(id); const s = document.getElementById('edit-ship-from'); return { shown: !document.getElementById('edit-sender-wrap').classList.contains('hidden'), v: s.value, co: s.getAttribute('data-co') }; }, oQ.id);
     ok(ed.shown && ed.v === 'حلب|الفرقان' && ed.co === 'القدموس', W + ': تعديل أوردر القدموس ⇐ فرعه المُرسِل من بنك القدموس: ' + JSON.stringify(ed));
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), W + ': لا تمرير أفقي');
     const real = errs.filter(e => !/status of (400|503)/.test(e)); ok(!real.length, W + ': لا أخطاء JS ' + real.slice(0, 2).join(' / '));
