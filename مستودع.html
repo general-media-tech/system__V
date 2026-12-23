@@ -12,7 +12,7 @@
 <script src="gmt-core.js?v=20261214a122"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261209b105"></script>
-<script src="gmt-tools.js?v=20261215b407"></script>
+<script src="gmt-tools.js?v=20261215b412"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261209b105"></script>
 <script src="gmt-ask.js?v=20261215b342"></script>
@@ -53,7 +53,7 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:16px/1.6 'Segoe UI',Tahoma
   <div class="cards">
     <a class="card on" data-card="recv" href="#recv"><span class="ic">📥</span><b>استلام البضائع</b><span>امسح أيّ قطعة ⇐ بتنفتح فاتورتها وبتستلم قطعة قطعة</span></a>
     <a class="card" data-card="quick" href="#quick"><span class="ic">⚡</span><b>جرد سريع</b><span>امسح وسجّل العدد والملاحظة · احفظ باسم وكمّل بعدين · تصدير إكسل</span></a>
-    <a class="card" data-card="custody" href="#" onclick="event.preventDefault();(function(){if(window.GMTCustody)return GMTCustody.openPanel();var sc=document.createElement('script');sc.src='gmt-custody.js?v=20261215b407';sc.onload=function(){GMTCustody.openPanel()};document.head.appendChild(sc)})()"><span class="ic">📋</span><b>سجلّ الودائع</b><span>بضاعة عند حدا · إعارة · صيانة — الفاتورة والعقد والرجوع</span></a>
+    <a class="card" data-card="custody" href="#" onclick="event.preventDefault();(function(){if(window.GMTCustody)return GMTCustody.openPanel();var sc=document.createElement('script');sc.src='gmt-custody.js?v=20261215b412';sc.onload=function(){GMTCustody.openPanel()};document.head.appendChild(sc)})()"><span class="ic">📋</span><b>سجلّ الودائع</b><span>بضاعة عند حدا · إعارة · صيانة — الفاتورة والعقد والرجوع</span></a>
     <a class="card" data-card="count" href="pos.html?go=count"><span class="ic">🧮</span><b>الجرد</b><span>مطابقة الموجود مع النظام بالمسح</span></a>
     <a class="card" data-card="move" href="pos.html?go=incoming"><span class="ic">🔁</span><b>نقل البضائع</b><span>استلام النقل الوارد بين الفروع</span></a>
     <a class="card" data-card="labels" href="pos.html?go=barcodes"><span class="ic">🏷️</span><b>طباعة الملصقات</b><span>باركود المنتج · العدد · طابعة الملصقات</span></a>
@@ -131,12 +131,12 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:16px/1.6 'Segoe UI',Tahoma
   window.GMTWarehouse = { find: find, reload: loadOpen, open: function () { return OPEN; } };
 })();
 </script>
-<script src="gmt-lazylib.js?v=20261215b408"></script>
+<script src="gmt-lazylib.js?v=20261215b413"></script>
 <script src="gmt-scanbasket.js?v=20261219a1"></script>
 <script src="gmt-basketfile.js?v=20261215b357"></script>
 <script src="gmt-basketstore.js?v=20261219a1"></script>
 <script src="gmt-basketrecv.js?v=20261220a1"></script>
-<script src="gmt-quickcount.js?v=20261215b407"></script>
+<script src="gmt-quickcount.js?v=20261215b412"></script>
 <script>
 (function () {
   var panels = { recv: document.getElementById('recv'), quick: document.getElementById('quick') }, mounted = false;
@@ -152,8 +152,8 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:16px/1.6 'Segoe UI',Tahoma
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b403" defer></script>
-<script src="gmt-pwa.js?v=20261215b407"></script>
-<script src="gmt-whatsnew.js?v=20261215b407"></script>
+<script src="gmt-pwa.js?v=20261215b412"></script>
+<script src="gmt-whatsnew.js?v=20261215b412"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

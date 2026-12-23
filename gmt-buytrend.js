@@ -17,13 +17,27 @@
   function arr(v) { if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { return []; } } return Array.isArray(v) ? v : []; }
   function skip(s) { return !s || /cancel|void|ملغ/i.test(String(s.status || '')) || /return|مرتجع/i.test(String(s.inv_type || '')) || /تسوية/.test(String(s.supplier || '') + ' ' + String(s.inv_number || '')); }
   function unitOf(it) { var o = Number(it && it.orig_unit_price); return o > 0 ? o : Number(it && it.unit_price) || 0; }
+  /* سطر مدموج من قطع أوروبا (eur.from_parcels · «متوسط الكلفة») ⇐ سعر كلّ قطعة لحالها. مجموع القطع = مجموع السطر دايماً
+     (إذا انشال من القطعة إكسسوار، الفرق بيتوزّع بالنسبة). ما لقينا كلّ القطع أو عددها غير الكمّية ⇐ منترك السطر متل ما هو. */
+  var PAR = {};
+  function setParcels(rows) { (rows || []).forEach(function (r) { if (r && r.id && Number(r.eur_total) > 0) PAR[String(r.id)] = Number(r.eur_total); }); }
+  function split(it, u) {
+    var L = it.eur && Array.isArray(it.eur.from_parcels) ? it.eur.from_parcels.map(String) : [], q = Number(it.qty) || 0;
+    if (L.length < 2 || L.length !== q || !L.every(function (k) { return PAR[k] > 0; })) return null;
+    var s = L.reduce(function (a, k) { return a + PAR[k]; }, 0), T = u * q;
+    return L.map(function (k) { return PAR[k] * T / s; });
+  }
+  var _load = null;
+  /* get(path) ⇒ Promise<rows> — مرّة وحدة بالصفحة؛ إذا فشلت بيضلّ السعر الوسطي */
+  function loadParcels(get) { if (!_load) _load = Promise.resolve().then(function () { return get('gmt_eu_parcels?select=id,eur_total&eur_total=gt.0&limit=1000'); }).then(function (r) { setParcels(Array.isArray(r) ? r : []); }).catch(function () { _load = null; }); return _load; }
   function fromPurchases(pid, purchases, opt) {
     opt = opt || {}; var out = []; if (pid == null || pid === '') return out;
     (purchases || []).forEach(function (s) {
       if (skip(s) || (opt.exceptId != null && String(s.id) === String(opt.exceptId)) || (opt.cur && (s.currency || 'USD') !== opt.cur)) return;
       arr(s.items_snapshot).forEach(function (it) {
         if (!it || String(it.id || '') !== String(pid)) return; var u = unitOf(it); if (!(u > 0)) return;
-        out.push({ unit: u, qty: Number(it.qty) || 1, at: String(s.inv_date || s.created_at || '').slice(0, 10), inv: s.inv_number || ('#' + s.id), invId: s.id != null ? s.id : s.inv_number, name: String(it.name || '') });
+        var parts = split(it, u);
+        (parts || [u]).forEach(function (pu) { out.push({ unit: pu, qty: parts ? 1 : Number(it.qty) || 1, at: String(s.inv_date || s.created_at || '').slice(0, 10), inv: s.inv_number || ('#' + s.id), invId: s.id != null ? s.id : s.inv_number, name: String(it.name || '') }); });
       });
     });
     return out;
@@ -59,5 +73,5 @@
     if (da.length || db.length) return da.some(function (w) { return db.indexOf(w) >= 0; });
     var hit = A.filter(function (w) { return B.indexOf(w) >= 0; }).length; return hit / Math.min(A.length, B.length) >= 0.6;
   }
-  g.GMTBuyTrend = { fromPurchases: fromPurchases, calc: calc, line: line, sameItem: sameItem };
+  g.GMTBuyTrend = { fromPurchases: fromPurchases, split: split, setParcels: setParcels, loadParcels: loadParcels, calc: calc, line: line, sameItem: sameItem };
 })(typeof window !== 'undefined' ? window : globalThis);
