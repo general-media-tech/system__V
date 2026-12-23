@@ -1483,6 +1483,9 @@ async function loadStorageImages(){
     } catch(e){ grid.innerHTML=`<div class="text-center text-red-700 py-8 col-span-3 text-sm">تعذّرت قراءة الصور المخزّنة — تحقّق من الاتصال ومن أنّ مشروع المتجر في Supabase يعمل، ثمّ اضغط «تحديث».<div class="text-[11px] text-gray-500 mt-1" dir="auto">${String(e&&e.message||e).replace(/[<>&]/g,'')}</div></div>`; }
 }
 async function deleteImg(name,btn){ if(!await GMTAsk.confirm('حذف "'+name+'"؟'))return; btn.disabled=true; const {error}=await _sb.storage.from(CONFIG.STORAGE_BUCKET).remove([name]); if(!error){btn.closest('.relative')?.remove();showToast('تم الحذف ✓');}else{showToast('فشل: '+(window.GMTApiErr ? GMTApiErr.say(error) : error.message),'error');btn.disabled=false;} }
+/* (STO-D17 · س1470) رابط بيفتح المتجر على هالقسم مباشرة، والزبون بيقدر يكمّل تصفّح */
+function catLink(id){ const b=((window.GMT_LINKS&&GMT_LINKS.base)||new URL('.',location.href).href).replace(/\/?$/,'/'); return b+'store.html#cat='+encodeURIComponent(id); }
+function copyCatLink(id){ const u=catLink(id); navigator.clipboard.writeText(u).then(()=>showToast('انتسخ رابط القسم ✓')).catch(()=>{ prompt('انسخ الرابط:',u); }); }
 function copyImgUrl(url){ navigator.clipboard.writeText(url).then(()=>{ const t=document.getElementById('copied-toast'); document.getElementById('copied-url').textContent=url; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),3000); }).catch(()=>showToast('تم النسخ ✓')); }
 window.loadStorageImages=loadStorageImages; window.deleteImg=deleteImg; window.copyImgUrl=copyImgUrl;
 
@@ -1744,6 +1747,7 @@ function renderCatalogAdmin(){
             </div>
             <div class="flex items-center gap-1.5">
                 <button onclick="openProdModal(null,'${cat.id}')" class="w-7 h-7 bg-primary/10 text-primary rounded-[8px] flex items-center justify-center hover:bg-primary/20" title="إضافة منتج"><i class="ph ph-plus text-sm"></i></button>
+                <button type="button" data-cat-link="${cat.id}" onclick="copyCatLink('${cat.id}')" class="w-7 h-7 bg-light text-gray-600 rounded-[8px] flex items-center justify-center" title="نسخ رابط القسم" aria-label="نسخ رابط القسم"><i class="ph ph-link text-sm"></i></button>
                 <button onclick="openCatModal('${cat.id}')" class="w-7 h-7 bg-blue-50 text-blue-500 rounded-[8px] flex items-center justify-center hover:bg-blue-100"><i class="ph ph-pencil-simple text-sm"></i></button>
                 <button onclick="confirmDelete('cat','${cat.id}')" class="w-7 h-7 bg-red-50 text-red-500 rounded-[8px] flex items-center justify-center hover:bg-red-100"><i class="ph ph-trash text-sm"></i></button>
                 <button onclick="toggleCatCollapse('${cat.id}',this)" class="w-7 h-7 bg-light text-gray-400 rounded-[8px] flex items-center justify-center">
