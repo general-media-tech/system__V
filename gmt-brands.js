@@ -9,7 +9,7 @@
     ['canon', 'Canon', /canon|كانون/i], ['dji', 'DJI', /\bdji\b|دي جي ?آ?اي/i], ['godox', 'Godox', /godox|جودوكس|غودوكس/i], ['sigma', 'SIGMA', /sigma|سيغما|سيجما/i],
     ['neewer', 'NEEWER', /neewer|نيوير/i], ['yongnuo', 'YONGNUO', /yongnuo|yonu?gnuo|\byongo\b|يونغ/i], ['lensgo', 'LENSGO', /lensgo/i], ['mamen', 'MAMEN', /mamen/i],
     ['ulanzi', 'Ulanzi', /ulanzi|يولانزي/i], ['hollyland', 'Hollyland', /hollyland|هوليلاند/i], ['telesin', 'Telesin', /telesin/i], ['sandisk', 'SanDisk', /sandisk|سان ?ديسك/i],
-    ['yuanman', 'YUANMAN', /yuanman|\bym[- ]?s?\d{2,4}|وايمن/i], ['tokqi', 'TOKQI', /tokqi/i], ['zsyb', 'ZSYB', /zsyb/i], ['amaran', 'amaran', /amaran|أماران|امران/i], ['kf', 'K&F CONCEPT', /k ?& ?f\b/i], ['triopo', 'TRIOPO', /triopo/i]
+    ['yuanman', 'YUANMAN', /yuanman|\bym[- ]?s?\d{2,4}|وايمن/i], ['plokama', 'PLOKAMA', /plokama|بلوكاما/i], ['tokqi', 'TOKQI', /tokqi/i], ['zsyb', 'ZSYB', /zsyb/i], ['amaran', 'amaran', /amaran|أماران|امران/i], ['kf', 'K&F CONCEPT', /k ?& ?f\b/i], ['triopo', 'TRIOPO', /triopo/i]
   ].map(function (x) { return { k: x[0], n: x[1], re: x[2], logo: 'img/brands/' + x[0] + '.svg' + (x[0] === 'sigma' ? '?v=2' : '') }; });
   /* بنرات الشعارات القديمة (المدموج مع اسمنا · كانون وسيغما بدقّة ضعيفة) — ما بتنعرض ولو رجعت من نسخة محفوظة */
   var OLD = /1000571728_|1000576972_|1000554967_|Logo__2__1779359037369/;
