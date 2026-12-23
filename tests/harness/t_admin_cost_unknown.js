@@ -22,6 +22,11 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     ok(/ربح ممتاز/.test(r.c2) && !/ناقصة/.test(r.c2), w + ': كلفة المنتج معروفة (30) ⇒ الربح متل قبل');
     ok(r.v[0] === null && r.v[1] === 70 && r.v[2] === 30 && JSON.stringify(r.v) === JSON.stringify(r.p), w + ': العمولات = نفس ربح الفاتورة ' + JSON.stringify(r.v));
     ok(/كلفة ناقصة/.test(r.txt) && /فاتورة كلفتها ناقصة/.test(r.na), w + ': الشاشة بتقولها والمجموع بيذكر المستثنى: ' + r.na);
+    /* (ACC-F22 · seq 2553) سنة الفاتورة مقفولة ⇒ بلا تنبيه، والأرقام نفسها */
+    await H.call('/rest/v1/gmt_fiscal_years', [{ year: new Date().getFullYear(), snapshot: {} }]);
+    const z = await pg.evaluate(async () => { await loadCostData(); const i = allInvoices.find(i => i.inv_number === 'C-1'), d = document.createElement('div'); d.innerHTML = invoiceCardHtml(i); _cv3_refreshStats(); return { y: window.GMT_CLOSED_THROUGH, c: d.textContent, na: (document.getElementById('cv3-s-na') || {}).textContent, p: _cv3_invProfit(_cv3_all.find(x => x.inv_number === 'C-2')) }; });
+    ok(z.y === new Date().getFullYear() && !/كلفة ناقصة/.test(z.c) && !z.na && z.p === 70, w + ': بعد إقفال السنة ⇒ بلا تنبيه والربح نفسه ' + JSON.stringify({ y: z.y, na: z.na, p: z.p }));
+    await H.call('/rest/v1/gmt_fiscal_years?year=gt.0', undefined, 'DELETE').catch(() => {});
     const js = errs.filter(e => !/Failed to load|favicon|status of/.test(e)); ok(!js.length, w + ': بلا أخطاء ' + js.slice(0, 1)); await browser.close();
   }
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
