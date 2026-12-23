@@ -67,7 +67,7 @@ const get = async (path) => H.call('/rest/v1/' + path, undefined, 'GET');
   ok(C[0].items[0].sold === 2 && C[0].status === 'open' && q(P[0]) === 5, 'انباعت 2: المخزون متل ما هو (5) لتنخصم بالفاتورة · العهدة مفتوحة للقطعة التانية');
   ok(cs.q === 2 && cs.name === 'أبو خالد', 'نقطة البيع: السلّة فيها القطعتين باسم «أبو خالد» ' + JSON.stringify(cs));
   // مدخل قائمة الترويسة «📋 العهدات المفتوحة»
-  await pg.evaluate(() => { document.querySelectorAll('[data-gmt-modal]').forEach(m => m.remove()); window.GMTCustody = window.GMTCustody; posOpenCustody(); });
+  await pg.evaluate(() => { document.querySelectorAll('[data-gmt-modal]:not(#hdr-more-menu)').forEach(m => m.remove()); window.GMTCustody = window.GMTCustody;   /* القائمة صارت بانر جانبي بيتسكّر بالرجوع */ posOpenCustody(); });
   const ent = await pg.waitForFunction(() => document.querySelector('[data-custody-panel] [data-cu-sold]'), null, { timeout: 8000 }).then(() => true).catch(() => false);
   ok(ent && await pg.evaluate(() => !!document.querySelector('[data-pos-custody]')), 'نقطة البيع: زرّ «📋 العهدات المفتوحة» بالقائمة بيفتح اللوحة');
   // بطاقة المنتج: «🤝 أمانة عند» للقطعة الباقية

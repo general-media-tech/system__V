@@ -1325,7 +1325,21 @@ body.pos-side-open{overflow:hidden}
 .ph-num small{display:block;font-size:12.5px;font-weight:700;color:#5b6472}
 .ph-num b{display:block;font-size:23px;font-weight:900;line-height:1.5;text-align:right;white-space:nowrap}
 .ph-num i{display:block;font-style:normal;font-size:11.5px;font-weight:600;color:#5b6472;line-height:1.5}
-.ph-num[data-ph="comm"] b{color:var(--pf-green)}
+.ph-num[data-comm-st="wait"]{background:#f5f3ff;border:2px solid #7c3aed}.ph-num[data-comm-st="wait"] b{color:#6d28d9}
+.ph-num[data-comm-st="got"]{background:#ecfdf5;border-color:#6ee7b7}.ph-num[data-comm-st="got"] b{color:#047857}
+.cb-ov{font-family:'Cairo',sans-serif;text-align:start;cursor:pointer}.cb-ov[data-comm-ov="wait"]{background:#f5f3ff;border:2px solid #7c3aed}.cb-ov[data-comm-ov="wait"] b[id]{color:#6d28d9!important}
+.cb-ov[data-comm-ov="got"]{background:#ecfdf5;border:2px solid #6ee7b7}.cb-ov[data-comm-ov="got"] b[id]{color:#047857!important}
+.cb-box{background:#fff;border-radius:18px;max-width:560px;width:100%;max-height:88vh;overflow:auto;padding:16px;direction:rtl;font-family:'Cairo',sans-serif;color:#0f172a}
+.cb-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:17px;font-weight:900}
+.cb-x{min-width:44px;min-height:44px;border:0;border-radius:12px;background:#f1f5f9;font:inherit;font-size:20px;cursor:pointer;color:#334155}
+.cb-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cb-t{border-radius:14px;padding:12px;text-align:start;font:inherit;cursor:pointer;color:var(--c);background:var(--bg);border:2px solid var(--bd)}
+.cb-t small{display:block;font-size:12.5px;font-weight:800}.cb-t b{display:block;font-size:21px;font-weight:900;text-align:right}.cb-t i{font-style:normal;font-size:11.5px;font-weight:700}
+.cb-t[aria-pressed="true"]{outline:3px solid var(--c);outline-offset:1px}
+.cb-r{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #eef2f7;font-weight:800;font-size:13.5px}
+.cb-r>s{flex:none;width:18px;height:18px;border-radius:5px;background:var(--fill);border:2px solid var(--c);text-decoration:none}
+.cb-r>span{flex:1;min-width:0;overflow-wrap:anywhere}.cb-r small{display:block;font-size:11.5px;font-weight:700;color:var(--c)}.cb-r b{white-space:nowrap;font-size:15px}
+.cb-n{font-size:12.5px;font-weight:700;color:#475569;line-height:1.8;background:#f8fafc;border-radius:12px;padding:10px 12px;margin-top:12px}
 .ph-h{font-size:14px;font-weight:900;margin:22px 0 8px;color:var(--text)}
 .ph-alert{width:100%;margin-top:12px;min-height:50px;border:1px solid var(--pf-softline);background:var(--pf-soft);color:var(--pf-red);border-radius:14px;font:900 14px 'Cairo',sans-serif;cursor:pointer;padding:8px 14px;text-align:start}
 .ph-ord{width:100%;display:flex;justify-content:space-between;gap:10px;background:#fff;border:1px solid var(--pf-line);border-radius:14px;padding:10px 14px;margin-bottom:8px;font-family:'Cairo',sans-serif;text-align:start;cursor:pointer;color:var(--text)}
@@ -1487,7 +1501,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261215b785" defer></script>
   <script src="gmt-labels.js?v=20261215b785"></script>
-<script src="gmt-staff.js?v=20261215b785"></script>
+<script src="gmt-staff.js?v=20261215b827"></script>
 <script src="gmt-lazylib.js?v=20261215b785" defer></script>
 <script src="gmt-scanbasket.js?v=20261215b785" defer></script>
 <script src="gmt-basketfile.js?v=20261215b357" defer></script>
@@ -1768,8 +1782,8 @@ window.GMT_FEATURES = [
       <!-- (POS-F25 · «لمّا بيكبس بيعرف ليش الستّة من وين إجت») الرقم بينكبس ⇐ كشف الصندوق حركة بحركة -->
       <div class="ov-c" id="bs-pending-why" role="button" tabindex="0" onclick="setBranchTab('cash')" onkeydown="if(event.key==='Enter')setBranchTab('cash')" title="من وين إجا هالرقم؟"><small>بالصندوق هلّق</small><b id="bs-pending">—</b><i id="bs-transferred-sub">مرحّل: — $</i></div>
       <div class="ov-c"><small>كلّ مبيعاتك</small><b id="bs-total-sales">—</b><i id="bs-inv-count">— فاتورة</i><i id="bs-frozen" style="display:none;color:#b45309;font-weight:800" title="مبلغ موجود بفواتير آجلة (شحن) وبانتظار الاستلام/التحصيل — ما دخل الصندوق بعد"></i></div>
-      <div class="ov-c"><small>عمولتك الباقية</small><b id="bs-comm-due" class="ok">—</b><i id="bs-comm-unpaid-sub">غير مقبوضة: — $</i></div>
-      <div class="ov-c"><small>عمولة قبضتها</small><b id="bs-comm-paid">—</b><i>من أصل <span id="bs-comm-total">—</span></i></div>
+      <button type="button" class="ov-c cb-ov" data-comm-ov="wait" onclick="posCommBox()"><small>عمولتك — ناطرة سحب</small><b id="bs-comm-due">—</b><i id="bs-comm-unpaid-sub">كبسة ⇐ فاتورة فاتورة</i></button>
+      <button type="button" class="ov-c cb-ov" data-comm-ov="got" onclick="posCommBox()"><small>عمولة قبضتها</small><b id="bs-comm-paid">—</b><i>من أصل <span id="bs-comm-total">—</span></i></button>
       <div class="ov-c"><small>مصاريف</small><b id="bs-expenses">—</b><i>&nbsp;</i></div>
     </div>
     <div class="ov-acts">
@@ -3422,6 +3436,7 @@ const _mvArw = (inn, off) => '<svg class="mv-arw" width="18" height="18" viewBox
 const _mvNo = s => { s = String(s || ''); const m = /#0*(\d+)\s*$/.exec(s); return m ? '#' + m[1] : s; };
 function _mvTitle(d) {
   const no = d.no ? ' — ' : '';
+  if (d.man) return 'تعديل يدوي بلا مستند: ' + (d.sign > 0 ? 'زيادة' : 'نقص');
   return d.k === 'sale' ? 'بعت' + no + (d.no ? 'فاتورة ' + _mvNo(d.no) : '') : d.k === 'ref' ? 'زبون رجّع' + no + (d.no ? 'فاتورة ' + _mvNo(d.no) : '') :
     d.k === 'in' ? (d.pend ? 'جاية من ' : 'استلمت من ') + (d.other || 'فرع تاني') + no + d.no : d.k === 'out' ? 'بعتت لـ' + (d.other || 'فرع تاني') + no + d.no :
     d.k === 'adj_in' ? 'تصحيح جرد: زيادة' + no + d.no : d.k === 'adj_out' ? 'تصحيح جرد: نقص' + no + d.no : 'استلمت مشتريات' + no + d.no;
@@ -3432,10 +3447,11 @@ async function _mvGet(path) { try { const r = await sbFetch(CONFIG.SUPABASE_URL 
 async function _mvIn(table, key, ids, sel) { const out = []; ids = [...new Set((ids || []).map(x => String(x == null ? '' : x).trim()))].filter(x => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x) || /^\d+$/.test(x));   /* (A1833) معرّف فارغ/مو صالح ⇐ HTTP 400 */ for (let i = 0; i < ids.length; i += 80) out.push(...await _mvGet(table + '?' + key + '=in.(' + ids.slice(i, i + 80).join(',') + ')&select=' + sel)); return out; }
 async function _movesLoad() {
   const K = encodeURIComponent(branch.key), docs = [];
-  const [trs, rcs, invs] = await Promise.all([
+  const [trs, rcs, invs, man] = await Promise.all([
     _mvGet('branch_stock_transfers?or=(from_branch.eq.' + K + ',to_branch.eq.' + K + ')&select=id,transfer_number,from_branch,from_branch_name,to_branch,to_branch_name,status,created_at,received_at,received_by,created_by,title,note&order=created_at.desc&limit=200'),
     _mvGet('stock_receipts?branch_key=eq.' + K + '&select=id,import_id,product_id,qty,kind,note,created_by,created_at&order=created_at.desc&limit=300'),
-    _mvGet('invoices?branch_key=eq.' + K + '&select=id,inv_number,created_at,sale_type,is_refund,customer_name,cashier_name,total&order=created_at.desc&limit=200')]);
+    _mvGet('invoices?branch_key=eq.' + K + '&select=id,inv_number,created_at,sale_type,is_refund,customer_name,cashier_name,total&order=created_at.desc&limit=200'),
+    _mvGet('stock_moves?branch_key=eq.' + K + '&ref_type=eq.products_update&ref_id=is.null&select=item_id,item_name,barcode,delta,user_name,created_at&order=created_at.desc&limit=500')]);
   const tIt = trs.length ? await _mvIn('stock_transfer_items', 'transfer_id', trs.map(t => t.id), 'transfer_id,product_id,product_name,barcode,qty,requested_qty,deduction_failed') : [];
   const iIt = invs.length ? await _mvIn('invoice_items', 'invoice_id', invs.map(i => i.id), 'invoice_id,product_id,product_name,qty') : [];
   const pName = id => { const p = (allProducts || []).find(x => String(x.id) === String(id)); return p ? p.name : ''; };
@@ -3457,6 +3473,15 @@ async function _movesLoad() {
     const ref = v.is_refund || v.sale_type === 'مرتجع' || Number(v.total) < 0;
     docs.push({ k: ref ? 'ref' : 'sale', at: v.created_at, no: v.inv_number || '', who: v.cashier_name || '', other: v.customer_name || '', note: v.sale_type || '', sign: ref ? 1 : -1,
       items: iIt.filter(x => x.invoice_id === v.id).map(x => ({ n: x.product_name || pName(x.product_id), b: pBc(x.product_id), q: Math.abs(Number(x.qty) || 0) })) }); });
+  /* (POS-F42 · seq 2514) كمّية تغيّرت من غير فاتورة ولا نقل ولا جرد: كانت ما بتبيّن بالسجلّ أبداً ⇐ العدد يتغيّر و«ما حدا عمل شي» */
+  /* حركة إلها فاتورة نقل/تسوية بنفس القطعة والعدد (قبل ما تنكتب المراجع) ⇐ مو «بلا مستند» وما بتنعدّ مرّتين */
+  const cov = []; trs.forEach(t => { if (t.status === 'cancelled') return; const inn = t.to_branch === branch.key; tIt.forEach(x => { if (x.transfer_id === t.id) cov.push({ p: String(x.product_id), q: (inn ? 1 : -1) * (Number(x.qty) || 0), at: [t.created_at, t.received_at].filter(Boolean).map(v => +new Date(v)) }); }); });
+  const mg = {}; (Array.isArray(man) ? man : []).forEach(m => { const q = Number(m.delta) || 0; if (!q) return;
+    const ci = cov.findIndex(c => c.p === String(m.item_id) && c.q === q && c.at.some(v => Math.abs(v - +new Date(m.created_at)) < 864e5)); if (ci >= 0) { cov.splice(ci, 1); return; }
+    const key = String(m.created_at || '').slice(0, 13) + (q > 0 ? '+' : '-') + (m.user_name || '');
+    const g = mg[key] = mg[key] || { k: q > 0 ? 'adj_in' : 'adj_out', man: true, at: m.created_at, no: '', who: m.user_name || '', other: '', note: '', sign: q > 0 ? 1 : -1, items: [] };
+    g.items.push({ n: m.item_name || pName(m.item_id), b: m.barcode || pBc(m.item_id), q: Math.abs(q) }); });
+  Object.values(mg).forEach(g => docs.push(g));
   docs.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
   _moves = docs; return docs;
 }
@@ -11831,7 +11856,7 @@ async function _bpGoods() {
       '<div class="gd-two">' + side(true, K.in[0] + K.ref[0], part('recv', 'استلمت', K.in[0]) + part('ref', 'رجّعها زبون', K.ref[0])) + side(false, K.sale[0] + K.out[0], part('sold', 'بعت', K.sale[0]) + part('sent', 'بعتت لفرع تاني', K.out[0])) + '</div>' +
       (fix ? '<div class="gd-note">تصحيح جرد: <bdi dir="ltr">' + (fix > 0 ? '+' : '−') + Math.abs(fix) + '</bdi></div>' : '') +
       '<div class="gd-bar now" data-bp-goods-eq><span>هلّق</span><span>' + pc(G.closeQ) + '</span></div>' +
-      '<div class="gd-note">من الحركات المسجّلة. العدد الفعلي من «جرد المخزون».</div></div>';
+      '<div class="gd-note">هاد عدد القطع المسجّل بمخزون فرعك هلّق.</div></div>';
     sum.querySelectorAll('[data-gd-f]').forEach(b => { b.onclick = () => { _movesF = b.dataset.gdF; document.querySelectorAll('#mv-ov .mv-chips button').forEach(x => x.classList.remove('on')); _movesRender(); const o = document.getElementById('mv-ov'); if (o) o.scrollIntoView({ block: 'start' }); }; });
   } catch (e) { sum.innerHTML = _bpFail(e, 'setBranchTab(\'goods\')'); }
   await log;
@@ -11844,6 +11869,48 @@ function posMyNumbers(R) {
   return { box: R.box, sent: wd(M.cats.wd), sentAll: Math.abs(R.B.filter(x => x.cat === 'wd').reduce((s, x) => s + x.eff, 0)), way: R.B.filter(x => x.sent && x.status === 'pending').reduce((s, x) => s + Math.abs(x.eff), 0),
     owed: R.owed, wait: (R.pend || []).filter(x => /عمولة/.test(x.t)).reduce((s, x) => s + (Number(x.v) || 0), 0) };
 }
+/* ══ (POS-F41 · المالك seq 2513 «العمولة لازم تتلوّن … شو العمولات اللي سحبها أو ما سحبها بانتظار سحب، لازم يكون كلّها مربّع») ══
+   كلّ فاتورة بمربّع لونها حسب وضعها. مجموع «ناطرة سحب» = نفس رقم «باقي لك» بالكشف (نفس الصفوف) */
+const _CB = { wait: ['ناطرة سحب', '#6d28d9', '#f5f3ff', '#7c3aed', '#7c3aed'], got: ['قبضتها', '#047857', '#ecfdf5', '#6ee7b7', '#10b981'],
+  cust: ['ناطرة الزبون يدفع', '#b45309', '#fffbeb', '#fbbf24', '#fff'], ask: ['ناطرة موافقة الإدارة', '#475569', '#f8fafc', '#cbd5e1', '#fff'], back: ['رجعت البيعة', '#64748b', '#f8fafc', '#cbd5e1', '#e2e8f0'] };
+function posCommGroups(comms, invs, trs) {
+  const no = {}, box = {}, by = {}; (invs || []).forEach(i => { no[String(i.id)] = i; });
+  (trs || []).forEach(t => { if (t.settlement_id != null && t.status !== 'cancelled' && window.GMTCash && GMTCash.kindOf(t) === 'comm_box') box[String(t.settlement_id)] = 1; });
+  (comms || []).filter(c => !c.zeroed).forEach(c => {
+    const st = c.awaiting_collection ? 'cust' : !c.approved ? 'ask' : c.paid ? 'got' : 'wait', k = c.invoice_id + '|' + st;
+    const g = by[k] = by[k] || { st, sum: 0, n: 0, inv: no[String(c.invoice_id)] || null, at: '', from: '' };
+    g.sum = Math.round((g.sum + (Number(c.amount) || 0)) * 100) / 100; g.n++;
+    const at = String((st === 'got' && c.paid_at) || c.created_at || ''); if (at > g.at) g.at = at;
+    if (st === 'got') g.from = c.paid_from === 'branch_box' || box[String(c.settlement_id)] ? 'من الصندوق' : 'من الإدارة'; });
+  const L = Object.values(by); L.forEach(g => { if (Math.abs(g.sum) < 0.005) g.st = 'back'; });
+  const sum = {}; L.forEach(g => { const x = sum[g.st] = sum[g.st] || { v: 0, n: 0 }; x.v = Math.round((x.v + g.sum) * 100) / 100; x.n++; });
+  return { L: L.sort((a, b) => b.at.localeCompare(a.at)), sum };
+}
+async function posCommBox() {
+  if (!branch || !branch.key) { showToast('اختر الفرع أوّلاً', 'err'); return; }
+  const old = document.getElementById('pos-comm-box'); if (old && old._gmtClose) old._gmtClose();
+  const M = GMTModal.open({ bare: true, id: 'pos-comm-box' }), w = M.el; w.id = 'pos-comm-box'; w.setAttribute('data-gmt-modal', ''); w.setAttribute('data-keep-fab', '1');
+  const head = '<div class="cb-top"><span>عمولتك</span><button type="button" class="cb-x" data-gmt-close aria-label="إغلاق">×</button></div>';
+  const paint = h => { M.body.innerHTML = '<div class="cb-box">' + head + h + '</div>'; M.body.querySelector('[data-gmt-close]').onclick = () => M.close(); };
+  paint('<div style="padding:26px;text-align:center;font-weight:800">عم نجيب العمولات…</div>');
+  try {
+    const D = await _stmtFetch(), G = posCommGroups(D.comms, D.invs, D.trs), $m = v => (Math.round(v * 100) / 100).toFixed(2) + ' $'; let f = '';
+    const css = k => { const c = _CB[k]; return '--c:' + c[1] + ';--bg:' + c[2] + ';--bd:' + c[3] + ';--fill:' + c[4]; };
+    const draw = () => {
+      const X = G.L.filter(g => !f || g.st === f);
+      paint('<div class="cb-g">' + ['wait', 'got', 'cust', 'ask'].map(k => { const x = G.sum[k] || { v: 0, n: 0 }; if (!x.n && k !== 'wait' && k !== 'got') return '';
+        return '<button type="button" class="cb-t" data-cb="' + k + '" aria-pressed="' + (f === k) + '" style="' + css(k) + '"><small>' + _CB[k][0] + '</small><b dir="ltr">' + $m(x.v) + '</b><i>' + (x.n ? (x.n === 1 ? 'فاتورة وحدة' : x.n === 2 ? 'فاتورتين' : x.n + (x.n <= 10 ? ' فواتير' : ' فاتورة')) : 'ما في شي') + '</i></button>'; }).join('') + '</div>' +
+        '<div style="margin-top:12px">' + (X.length ? X.map(g => '<div class="cb-r" data-cb-row="' + g.st + '" style="' + css(g.st) + '"><s></s><span>' + (g.inv ? 'فاتورة ' + escH(_mvNo(g.inv.inv_number)) : 'عمولة بلا فاتورة') + (g.inv && g.inv.customer_name ? ' · ' + escH(g.inv.customer_name) : '') +
+          '<small>' + _CB[g.st][0] + (g.from ? ' ' + g.from : '') + ' · ' + escH(new Date(g.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'numeric' })) + '</small></span><b dir="ltr">' + $m(g.sum) + '</b></div>').join('') : '<div style="padding:18px;text-align:center;font-weight:800;color:#64748b">ما في عمولات هون</div>') + '</div>' +
+        '<div class="cb-n">لمّا تقبض عمولتك من الصندوق: بتنزل من «معك بالصندوق»، وبتنكتب بكشفك «أخدت عمولتك من الصندوق»، ومربّعها هون بيصير أخضر.</div>' +
+        '<button type="button" class="btn btn-primary" style="width:100%;margin-top:10px" data-cb-stmt>افتح كشفي</button>');
+      M.body.querySelectorAll('[data-cb]').forEach(b => { b.onclick = () => { f = f === b.dataset.cb ? '' : b.dataset.cb; draw(); }; });
+      M.body.querySelector('[data-cb-stmt]').onclick = () => { M.close(); openMyStatement(); };
+    };
+    draw();
+  } catch (e) { paint('<div style="padding:20px;text-align:center;color:#b91c1c;font-weight:800">تعذّرت القراءة: ' + escH((e && e.message) || String(e)) + '</div>'); }
+}
+window.posCommBox = posCommBox;
 const _ORD_ST = { pending: 'بالتجهيز', prepared: 'جاهز للشحن', shipped: 'بالطريق', delivered: 'ناطر تحصيل', returned: 'مرتجع راجع' };
 function posOrderLine(o, now) {
   const L = o.carrier_live || {}, live = o.status === 'shipped' ? L.cls : '';
@@ -11875,7 +11942,7 @@ async function _bpHome() {
     document.getElementById('ph-nums').innerHTML =
       '<button type="button" class="ph-num" data-ph="box" onclick="setBranchTab(\'cash\')"><small>' + (neg ? 'إلك عند الإدارة' : 'معك بالصندوق') + '</small><b dir="ltr">' + $m(Math.abs(n.box)) + '</b><i>كبسة ⇐ من وين إجا</i></button>' +
       '<button type="button" class="ph-num" data-ph="sent" onclick="openMyStatement()"><small>سلّمت هالشهر</small><b dir="ltr">' + $m(n.sent) + '</b><i>' + (n.way > 0.005 ? $m(n.way) + ' لسّا ما تأكّد وصولها' : 'من الأوّل ' + $m(n.sentAll)) + '</i></button>' +
-      '<button type="button" class="ph-num" data-ph="comm" onclick="openMyStatement()"><small>عمولتك الباقية</small><b dir="ltr">' + $m(n.owed) + '</b><i>' + (n.wait > 0.005 ? '+ ' + $m(n.wait) + ' بانتظار التحصيل' : 'كبسة ⇐ كشفك') + '</i></button>';
+      '<button type="button" class="ph-num" data-ph="comm" data-comm-st="' + (n.owed > 0.005 ? 'wait' : 'got') + '" onclick="posCommBox()"><small>عمولتك — ناطرة سحب</small><b dir="ltr">' + $m(n.owed) + '</b><i>' + (n.wait > 0.005 ? '+ ' + $m(n.wait) + ' ناطرة الزبون يدفع' : n.owed > 0.005 ? 'كبسة ⇐ فاتورة فاتورة' : 'قبضت كلّ عمولاتك') + '</i></button>';
   }).catch(e => { if (same()) document.getElementById('ph-nums').innerHTML = '<div style="grid-column:1/-1">' + _bpFail(e, "setBranchTab('home')") + '</div>'; });
   const todo = loadIncomingTransfers().then(L => { if (!same()) return; const n = (L || []).length; document.getElementById('ph-todo').innerHTML = (posBoxesDue() ? '<button type="button" class="ph-alert" id="ph-boxes" onclick="posCountBoxes().then(o => { if (o) setBranchTab(\'home\'); })">ضلّ عدّ الكراتين الفارغة بعد الجرد ‹</button>' : '') + (n ? '<button type="button" class="ph-alert" onclick="closeBranchStats();openIncomingTransfers()">🚚 ' + (n === 1 ? 'بضاعة وصلتك وناطرة تأكيد استلامك' : n + ' شحنات بضاعة ناطرة تأكيد استلامك') + ' ‹</button>' : ''); }).catch(() => {});
   const ords = _posMyOrders().then(L => { if (!same()) return; const now = Date.now(), X = L.map(o => Object.assign({ o }, posOrderLine(o, now))).sort((a, b) => b.hot - a.hot || b.d - a.d);
@@ -11906,29 +11973,31 @@ window.GMTStmtSign = async function (r) {
   try { window.GMTAudit && GMTAudit.log({ action: 'stmt_sign', entity: 'gmt_statement_signs', entityName: r.name, reason: ok ? 'وقّع' : 'فشل' }); } catch (_) {}
   return ok;
 };
+/* 🐞 (POS-F42 · المالك seq 2514 «في أخطاء بالبضاعة وبكشفي») كانت من المستندات (نقل + شراء − مبيع) بلا رصيد بداية ولا جرد ⇐ حلب 2441 والموجود 17.
+   هلّق: «هلّق» = المخزون الحقيقي بالفرع · الحركات من سجلّ المخزون نفسه (stock_moves) · رصيد البداية = الحقيقي − الحركات ⇐ المعادلة بتطابق دايماً */
 async function _stmtGoods(bk, inv, get) {
-  const K = branch.key, ws = {}; (allProducts || []).forEach(p => { ws[String(p.id)] = Number(p.wholesale_price) || 0; });
+  const K = branch.key, col = encodeURIComponent(K);
+  const [prods, mvs, trs] = await Promise.all([
+    get('products?select=id,wholesale_price,' + col + '&order=id.asc'),
+    get('stock_moves?branch_key=eq.' + bk + '&select=id,item_id,delta,reason,ref_type,ref_id,created_at&order=id.asc'),
+    get('branch_stock_transfers?or=(from_branch.eq.' + bk + ',to_branch.eq.' + bk + ')&select=id,transfer_number,from_branch,to_branch&order=id.asc')]);
+  const ws = {}, H = {}; let nowQ = 0, nowV = 0, sumQ = 0, sumV = 0;
   const val = (pid, q) => Math.round(q * (ws[String(pid)] || 0) * 100) / 100;
-  const [rcs, trs] = await Promise.all([
-    get('stock_receipts?branch_key=eq.' + bk + '&select=product_id,qty,kind,created_at&order=created_at.asc&limit=3000'),
-    get('branch_stock_transfers?or=(from_branch.eq.' + bk + ',to_branch.eq.' + bk + ')&status=neq.cancelled&select=id,transfer_number,from_branch,to_branch,status,created_at,received_at&limit=1000')]);
-  const real = (trs || []).filter(t => !_ADJ.test((t.from_branch === K ? t.to_branch : t.from_branch) || ''));
-  const [tIt, iIt] = await Promise.all([
-    real.length ? _mvIn('stock_transfer_items', 'transfer_id', real.map(t => t.id), 'transfer_id,product_id,qty') : [],
-    inv.length ? _mvIn('invoice_items', 'invoice_id', inv.map(i => i.id), 'invoice_id,product_id,qty') : []]);
-  const G = [];
-  (rcs || []).forEach(r => { const q = Number(r.qty) || 0; if (!q || _ADJ.test(r.kind || '')) return; G.push({ at: String(r.created_at || ''), k: 'in', t: '📥 استلام' + (r.kind ? ' (' + r.kind + ')' : ''), q, v: val(r.product_id, q) }); });
-  const tById = {}; real.forEach(t => { tById[String(t.id)] = t; });
-  (tIt || []).forEach(it => { const t = tById[String(it.transfer_id)]; if (!t) return; const q = Number(it.qty) || 0; if (!q) return;
-    const inc = t.to_branch === K; if (inc && !(t.received_at || t.status === 'received')) return;
-    G.push({ at: String((inc && t.received_at) || t.created_at || ''), k: inc ? 'in' : 'out', t: (inc ? '🚚 تحويل واصل ' : '🚚 تحويل صادر ') + (t.transfer_number || ''), q: inc ? q : -q, v: val(it.product_id, inc ? q : -q) }); });
-  const iById = {}; inv.forEach(i => { iById[String(i.id)] = i; });
-  (iIt || []).forEach(it => { const i = iById[String(it.invoice_id)]; if (!i || String(i.customer_name || '').startsWith('[تدريب]')) return; const q0 = Math.abs(Number(it.qty) || 0); if (!q0) return;
-    const ref = Number(i.total) < 0 || i.is_refund || String(i.sale_type || '').includes('مرتجع'), q = ref ? q0 : -q0;
-    G.push({ at: String(i.created_at || ''), k: ref ? 'ref' : 'sale', t: (ref ? '↩️ مرتجع ' : '🧾 مبيع ') + String(i.inv_number || ''), q, v: val(it.product_id, q) }); });
+  (prods || []).forEach(p => { ws[String(p.id)] = Number(p.wholesale_price) || 0; const q = Number(p[K]) || 0; if (q) { nowQ += q; nowV += val(p.id, q); } });
+  (trs || []).forEach(t => { H[String(t.id)] = t; if (t.transfer_number) H[t.transfer_number] = t; });
+  const T = { sale: '🧾 مبيع', ref: '↩️ مرتجع', in: '📥 استلام', out: '🚚 تحويل صادر', fix: '🧮 جرد وتصحيح' };
+  const G = (mvs || []).map(m => {
+    const q = Number(m.delta) || 0, h = H[String(m.ref_id || '').replace(/^(EDIT|REOPEN):/, '')], rs = m.reason || '';
+    const adj = /^(rebuild|count)$/.test(m.ref_type || '') || (h && _ADJ.test((h.from_branch === K ? h.to_branch : h.from_branch) || ''));
+    const k = adj ? 'fix' : /^(sale|store_order|admin_invoice)$/.test(rs) ? 'sale' : rs === 'return' ? 'ref' : rs === 'purchase' || rs === 'transfer_in' ? 'in' : rs === 'transfer_out' ? 'out' : h ? (h.to_branch === K ? 'in' : 'out') : 'fix';
+    const v = val(m.item_id, q); sumQ += q; sumV += v;
+    return { at: String(m.created_at || ''), k, t: T[k] + (h && h.transfer_number ? ' ' + h.transfer_number : ''), q, v };
+  }).filter(x => x.q);
+  const q0 = nowQ - sumQ, v0 = Math.round((nowV - sumV) * 100) / 100;
+  if (q0 || v0) G.unshift({ at: '2026-01-01T00:00:00Z', k: 'fix', t: '🧮 رصيد البداية (قبل تسجيل الحركات)', q: q0, v: v0 });
   return G;
 }
-async function _stmtFetch() {
+async function _stmtFetch(o) {
   const bk = encodeURIComponent(branch.key), H = sbHeaders(), base = CONFIG.SUPABASE_URL + '/rest/v1/';
   /* (POS-S01m) كلّ الصفوف صفحة صفحة (الخادم بيقصّ على ١٠٠٠) · وفشل القراءة = رسالة، مو كشف بصفر */
   const one = async (q) => { const r = await sbFetchTimeout(base + q, { headers: H }, 10000); if (!r.ok) throw new Error('الخادم ردّ ' + r.status); return r.json(); };
@@ -11939,10 +12008,13 @@ async function _stmtFetch() {
     get('branch_transfers?branch_key=eq.' + bk + '&select=*')]);
   const admin = !!(currentUser && currentUser.acting_admin) || (window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin());
   const me = admin ? '' : (currentUser && (currentUser.display_name || currentUser.username)) || '';
-  const mine = me && (cm || []).some(c => (c.cashier_name || '') === me) ? me : '';
+  /* 🐞 (POS-F42 · seq 2512/2514) نقطة فيها موظّف واحد: عمولة فاتورة عملها الأدمن بالنقطة إله كمان — كانت تنشال من كشفه (22) والصندوق ناقص منه 32 */
+  const boss = n => !n || /^(الأدمن|الادمن|الإدارة|الادارة|admin)/i.test(n);
+  const others = (cm || []).some(c => { const n = String(c.cashier_name || '').trim(); return !boss(n) && n !== me; });
+  const mine = me && others && (cm || []).some(c => (c.cashier_name || '') === me) ? me : '';
   /* (POS-F27 م٥) حركة البضاعة بالقطع + قيمتها بسعر الجملة (عرض بس) */
-  let goods = [], goodsErr = null; try { goods = await _stmtGoods(bk, inv, get); } catch (e) { goods = []; goodsErr = e; }
-  return { R: GMTSettlements.statementCore({ invoices: inv, comms: cm, transfers: tr, cashier: mine, goods }), admin, mine, goodsErr };
+  let goods = [], goodsErr = null; if (!(o && o.noGoods)) try { goods = await _stmtGoods(bk, inv, get); } catch (e) { goods = []; goodsErr = e; }
+  return { R: GMTSettlements.statementCore({ invoices: inv, comms: cm, transfers: tr, cashier: mine, goods }), admin, mine, goodsErr, comms: (cm || []).filter(c => !mine || (c.cashier_name || '') === mine), invs: inv || [], trs: tr || [] };
 }
 let _bsPane = 0;
 async function _paintStatsLists() {
@@ -11983,31 +12055,17 @@ window._paintStatsLists = _paintStatsLists;
 async function loadBranchStats() {
   if (!branch?.key) return;
   try {
-    const h = sbHeaders();
-    const rInv       = await fetchBranchInvoices(`${CONFIG.SUPABASE_URL}/rest/v1`, h, 'total,paid_amount,customer_name,sale_type');
-    const invDataRaw = rInv.ok ? await rInv.json() : [];
+    /* 🐞 (POS-F42 · seq 2514 «كلّ شي بالنظرة العامّة فيه غلط») كانت تعدّ لحالها: أوردر شحن انقبض بيضلّ «مجمّد» · العمولة الناطرة موافقة/زبون محسوبة «غير مقبوضة» ·
+       وفشل القراءة بيطلع صفر. هلّق كلّ الأرقام من نفس قراءة «كشفي» (_stmtFetch) */
+    const bk0 = branch.key, D = await _stmtFetch({ noGoods: true }); if (!branch || branch.key !== bk0) return;
+    const R0 = D.R, trData = D.trs, invDataRaw = D.invs, CG = posCommGroups(D.comms, D.invs, D.trs).sum;
     // استثناء فواتير التدريب — ما إلها أثر مالي حقيقي وما لازم تدخل أي إحصائية
     const invData     = invDataRaw.filter(r => !String(r.customer_name||'').startsWith('[تدريب]'));
     const totalSales  = invData.reduce((s,r) => s+(Number(r.total)||0), 0);
     // عدد فواتير البيع الحقيقية فقط — المرتجعات (سالبة أو sale_type فيها "مرتجع") ما تُحسب كفاتورة بيع
     const salesCount  = invData.filter(r => !(String(r.sale_type||'').includes('مرتجع') || Number(r.total) < 0)).length;
-
-    const rTr    = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/branch_transfers?branch_key=eq.${branch.key}&select=id,amount,type,kind,status,reversed_of`, {headers:h});   /* (B1885) kind/status/id لازمين لـGMTCash (عمولة الدرج · المرفوض · العكس) */
-    const trData = rTr.ok ? await rTr.json() : [];
-    // استثناء حركات المصاريف (type=expense، قيمتها سالبة) من حساب المُرحّل — وإلا المصروف
-    // بينقّص "المُرحّل" فيزيد "المتبقي" المعروض بشكل خاطئ (يوهم بوجود فلوس أكثر بالصندوق).
-    // نفس المنطق المطبّق بشاشة المحاسبة بالأدمن تماماً.
     const totalTransferred = (window.GMTCash && GMTCash.outSum) ? GMTCash.outSum(trData) : trData.filter(r => r.type !== 'expense').reduce((s,r) => s+(Number(r.amount)||0), 0);
-
-    const rPaid    = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/invoice_commissions?branch_key=eq.${branch.key}&paid=eq.true&select=amount`, {headers:h});
-    const paidData = rPaid.ok ? await rPaid.json() : [];
-    const commPaid = paidData.reduce((s,r) => s+(Number(r.amount)||0), 0);
-
-    const rUnpaid    = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/invoice_commissions?branch_key=eq.${branch.key}&paid=eq.false&select=amount`, {headers:h});
-    const unpaidData = rUnpaid.ok ? await rUnpaid.json() : [];
-    const commUnpaid = unpaidData.reduce((s,r) => s+(Number(r.amount)||0), 0);
-
-    const commTotal = commPaid + commUnpaid;
+    const cv = k => (CG[k] || { v: 0 }).v, commPaid = cv('got'), commUnpaid = cv('wait'), commHold = cv('cust') + cv('ask'), commTotal = commPaid + commUnpaid + commHold;
     // (2026-08-26) رقم الصندوق موحّد عبر GMTCash: المقبوض فعلياً − المُرحّل − مصاريف الصندوق
     //   (يُصحّح تجاهُل المصاريف واحتساب total بدل المقبوض). «إجمالي المبيعات» يبقى Σ total أعلاه.
     /* (B1885 «هون مو ظاهر السالب») كان .expected (مقصوص على الصفر) ⇐ الصندوق −16 بيطلع 0 · هلّق .balance بإشارته */
@@ -12020,10 +12078,9 @@ async function loadBranchStats() {
     document.getElementById('bs-inv-count').textContent       = salesCount + ' فاتورة';
     /* (ORD-F31 · المالك B1930 «حطّوا إنّو مبلغ مجمَّد: موجود وبانتظار الاستلام أو الترحيل») عرض بس: فواتير «آجل (شحن)» اللي لسّا ما انقبضت — ما بتدخل الصندوق قبل التحصيل */
     try {
-      const _fz = invData.filter(r => /آجل/.test(String(r.sale_type || '')) && /شحن/.test(String(r.sale_type || '')) && !(Number(r.total) < 0));
-      const _fzAmt = _fz.reduce((x, r) => x + Math.max(0, (Number(r.total) || 0) - (Number(r.paid_amount) || 0) - (Number(r.paid_external) || 0)), 0);
+      const _fz = (R0.sales || []).filter(x => x.ship && x.rem > 0.004), _fzAmt = _fz.reduce((t, x) => t + x.rem, 0);   /* بعد طرح اللي انقبض من الأوردر */
       const _fe = document.getElementById('bs-frozen');
-      if (_fe) { const _n = _fz.filter(r => ((Number(r.total) || 0) - (Number(r.paid_amount) || 0) - (Number(r.paid_external) || 0)) > 0.004).length;
+      if (_fe) { const _n = _fz.length;
         if (_fzAmt > 0.004) { _fe.style.display = ''; _fe.textContent = '🧊 مجمَّد ' + _fzAmt.toFixed(2) + ' $ · ' + _n + ' بانتظار الاستلام'; } else { _fe.style.display = 'none'; _fe.textContent = ''; } }
     } catch (_) {}
     { const _bp = document.getElementById('bs-pending'); _bp.textContent = pending.toFixed(2) + ' $'; _bp.style.color = pending < -0.005 ? '#D5001C' : '';
@@ -12033,13 +12090,13 @@ async function loadBranchStats() {
     const _sentAdm = (window.GMTSettlements && GMTSettlements.statementMonth) ? (_wd ? -_wd.sum : 0) : totalTransferred;
     document.getElementById('bs-transferred-sub').textContent = (pending < -0.005 ? 'بالسالب = دين على الإدارة للنقطة · ' : '') + 'مرحّل للإدارة: ' + _sentAdm.toFixed(2) + ' $';
     document.getElementById('bs-comm-total').textContent      = commTotal.toFixed(2) + ' $';
-    document.getElementById('bs-comm-unpaid-sub').textContent = 'غير مقبوضة: ' + commUnpaid.toFixed(2) + ' $';
+    document.getElementById('bs-comm-unpaid-sub').textContent = commHold > 0.004 ? '+ ' + commHold.toFixed(2) + ' $ لسّا ما استحقّت' : commUnpaid > 0.004 ? 'كبسة ⇐ فاتورة فاتورة' : 'ما في شي ناطر';
     document.getElementById('bs-comm-paid').textContent       = commPaid.toFixed(2) + ' $';
     // العمولات المستحقة = العمولات غير المقبوضة
     const dueDue = document.getElementById('bs-comm-due');
     if (dueDue) dueDue.textContent = commUnpaid.toFixed(2) + ' $';
     const expEl = document.getElementById('bs-expenses');
-    if (expEl) expEl.textContent = '—';
+    if (expEl) expEl.textContent = Math.abs(R0.B.filter(x => x.cat === 'expense').reduce((t, x) => t + x.eff, 0)).toFixed(2) + ' $';   /* 🐞 كانت «—» دايماً */
     _paintStatsLists().catch((e) => { const b = document.getElementById('bs-lists'); if (b) b.innerHTML = _bpFail(e, 'setBranchTab(\'overview\')'); });
   } catch(e) {
     showToast('خطأ في تحميل الإحصائيات', 'err');
@@ -13725,14 +13782,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b823"></script>
+<script src="gmt-pwa.js?v=20261215b827"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b797"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b823"></script>
+<script src="gmt-whatsnew.js?v=20261215b827"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>
