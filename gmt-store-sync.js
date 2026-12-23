@@ -135,6 +135,11 @@
     if (n) audit({ action: 'family_images', field: 'images', entity: 'products', entity_id: String(newSp.id), entity_name: newSp.name || '', new_value: String(n), reason: 'المالك seq 315: صور العائلة (ترتيب/إضافة/حذف) تصل لكل منتجاتها في الجرد' });
     return n;
   }
+  /* (seq 528 · 2391) خيار «مع بطاريتين وشاحن» مربوط بنفس منتج الجرد وإله ملحقات (with): سعره = سعر الجرد + الملحقات.
+     قبل: كان بينكتب سعره هو على الجرد مع كلّ حفظ (اللوح لحاله صار بسعر اللوح مع بطارياته)، وتعديل سعر الجرد كان يلغي فرق الملحقات */
+  const isBundle = v => !!(v && Array.isArray(v.with) && v.with.length);
+  const bundleExtra = v => isBundle(v) ? v.with.reduce((t, x) => t + (Number(x && x.price) || 0) * (Number(x && x.qty) || 1), 0) : 0;
+  const priceFor = (v, inv) => Number(inv) > 0 ? Math.round((Number(inv) + bundleExtra(v)) * 100) / 100 : (Number(inv) || 0);
   /* سعر منتجٍ من العائلة ⇒ سعر قيمته في القائمة · الخيار يغيّر السعر عند الاختيار (affectsPrice) · سعر القائمة الظاهر = أقلّ سعرٍ موجب («يبدأ من») ·
      ومواصفاته (إن أُعطيت) تصير مواصفات قيمته لا مواصفات العائلة كلّها */
   async function setValueFields(invId, f) {
@@ -147,7 +152,7 @@
         const values = (o.values || []).map(v => {
           if (!v || String(v.inv_id || '') !== String(invId)) return v;
           const nv = Object.assign({}, v);
-          if (f.price != null && Number(v.price || 0) !== Number(f.price)) { nv.price = Number(f.price) || 0; changed = true; }
+          if (f.price != null && Number(v.price || 0) !== priceFor(v, f.price)) { nv.price = priceFor(v, f.price); changed = true; }
           if (Array.isArray(f.specs) && f.specs.length && JSON.stringify(v.specs || []) !== JSON.stringify(f.specs)) { nv.specs = f.specs; changed = true; }
           if (f.compat && v.compat !== f.compat) { nv.compat = f.compat; changed = true; }
           return nv;
@@ -281,7 +286,7 @@
             const options = (next.options || []).map(o => {
               const values = (o.values || []).map(v => {
                 if (!v || !batch.has(String(v.inv_id || ''))) return v;
-                const np = batch.get(String(v.inv_id)); if (Number(v.price || 0) === np) return v;
+                const np = priceFor(v, batch.get(String(v.inv_id))); if (Number(v.price || 0) === np) return v;
                 fc = true; return Object.assign({}, v, { price: np });
               });
               return fc && !o.affectsPrice ? Object.assign({}, o, { values, affectsPrice: true }) : Object.assign({}, o, { values });
@@ -390,9 +395,9 @@
       if (!sp) return; const o = oldBy.get(String(sp.id)); if (!o) return;
       if (famIds(sp).length) {
         (sp.options || []).forEach(op => (op && op.values || []).forEach(v => {
-          if (!v || !v.inv_id || v.price == null) return;
+          if (!v || !v.inv_id || v.price == null || isBundle(v)) return;
           const ov = ((o.options || []).find(x => x && x.name === op.name) || {}).values || [];
-          const old = ov.find(x => x && String(x.inv_id || '') === String(v.inv_id));
+          const same = ov.filter(x => x && !isBundle(x) && String(x.inv_id || '') === String(v.inv_id)), old = same.find(x => x.name === v.name) || same[0];
           if (old && Number(old.price || 0) !== Number(v.price || 0) && Number(v.price) > 0) add(v.inv_id, 'price', Number(v.price));
         }));
         return;
