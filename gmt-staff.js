@@ -3771,7 +3771,7 @@ var _gmtM_SH_D04n_5 = GMTModal.open({ bare: true, dismissible: false, id: 'intg-
   /* ══ حساب الوضع المالي للفرع (المصدر الوحيد للحقيقة) ══ */
   function compute(branchKey, cashier, from, to) {
     const invs = (window.allInvoices || []).filter((i) => i.branch_key === branchKey);
-    const comms = (window.allComm || []).filter((c) => c.branch_key === branchKey);
+    const comms = (window.allComm || []).filter((c) => c.branch_key === branchKey && !c.zeroed);   /* (POS-F30) المصفّرة ما بتنعدّ عليك ولا بتنصرف — متل الكشف */
     const trans = (window.allTransfers || []).filter((t) => t.branch_key === branchKey);
 
     const inRange = (d) => { const x = String(d || '').slice(0, 10); return x >= from && x <= to; };
