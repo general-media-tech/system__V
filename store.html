@@ -341,6 +341,7 @@ window.GMT_PUBLIC = 1;</script>
     #store-cur-bar{position:sticky;top:var(--hd-h,69px);z-index:39;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:6px 14px;background:#fff;border-bottom:1px solid #e5e7eb}
     .scb-t{font-size:13.5px;font-weight:800;color:#0f1219}.scb-g{display:inline-flex;border:2px solid #0f1219;border-radius:999px;overflow:hidden;background:#fff}
     .scb-g button{border:0;padding:0 16px;min-height:40px;font:900 14px Cairo,sans-serif;cursor:pointer}
+    .work-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.work-row button{display:flex;align-items:center;gap:10px;min-height:56px;border:1px solid #e6e8eb;border-radius:14px;background:#fff;padding:8px 14px;font-size:22px;cursor:pointer;text-align:right}.work-row span{font:700 13.5px/1.4 Cairo,sans-serif;color:#111}@media(min-width:1024px){.work-row{grid-template-columns:repeat(4,minmax(0,1fr))}}
     /* (STO-F70) القلب · (STO-F71) سطر التوصيل والدفع والكفالة · (STO-F68) حالة التوفّر */
     .gmt-heart{position:absolute;top:8px;right:8px;z-index:3;width:36px;height:36px;border:0;border-radius:12px;background:rgba(255,255,255,.92);color:#374151;font-size:19px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
     .gmt-heart.on{color:#D5001C}.gmt-heart.inline{position:static;box-shadow:none;background:#f5f6f8;width:40px;height:40px;flex-shrink:0}
@@ -451,7 +452,8 @@ window.GMT_PUBLIC = 1;</script>
   <script src="gmt-kit.js?v=20261212a90"></script>
   <script src="gmt-lists.js?v=20261215b528"></script>   <!-- «📋 قوائمي»: قوائم تجميع المشتريات + مشاركتها برابط #list= -->
   <script src="gmt-camfinder.js?v=20261215b528"></script>
-  <script src="gmt-studio.js?v=20261215b528"></script>   <!-- (TASK-A0522 · المالك seq 744) «🎬 جهّز استوديوك» -->   <!-- (TASK-A0518 · المالك seq 744–745) «🎯 إكسسوارات كاميرتك» -->   <!-- (TASK-A0509) «كمّل طقمك»: ربط كلّ منتج بما يلزمه فعلاً -->   <!-- (seq 221) البحث بالتوافق في المتجر: «هود 18-55» · «غطاء عدسة 85» -->
+  <script src="gmt-studio.js?v=20261215b528"></script>   <!-- (TASK-A0522 · المالك seq 744) «🎬 جهّز استوديوك» -->
+  <script src="gmt-scene.js?v=20261215b528"></script>   <!-- (TASK-A0518 · المالك seq 744–745) «🎯 إكسسوارات كاميرتك» -->   <!-- (TASK-A0509) «كمّل طقمك»: ربط كلّ منتج بما يلزمه فعلاً -->   <!-- (seq 221) البحث بالتوافق في المتجر: «هود 18-55» · «غطاء عدسة 85» -->
   <script src="gmt-shipping-offices.js?v=20261215b353" defer></script>   <!-- (TASK-0361 · seq 637) بنك مكاتب شركات الشحن في اختيار مكان الوصول -->
   <script src="gmt-shop-assistant.js?v=20261215b528"></script>
   <script>
@@ -607,6 +609,10 @@ window.GMT_PUBLIC = 1;</script>
     </section>
     <!-- (٧ ي-٤) دعوة الإشعارات — بطاقةٌ في مكانها من الصفحة (طلبك ١٢ تموز: «أي شخص يدخل يُدعى») لا نافذةٌ عائمة تظهر وحدها -->
     <section class="px-4" id="notif-slot"></section>
+
+    <!-- (STO-F77) تجهيزات حسب العمل — نفس أنواع «جهّز استوديوك» · (STO-F76) صورة الاستوديو التفاعلية (gmt_settings · store_scene) -->
+    <section class="px-4 mt-6" id="scene-slot" hidden></section>
+    <section class="px-4 mt-6" id="work-slot" hidden></section>
 
     <!-- (TASK-0321) الباقات — تُملأ من جدول العروض (منتجات بسعرٍ خاص) -->
     <div data-container="packages-area"></div>
@@ -4629,6 +4635,21 @@ function _pmRepaintPrice(){ try { const el = document.getElementById('product-mo
 document.addEventListener('gmt-fx-disp', function () { paintStoreCur(); _pmRepaintPrice(); try { renderProducts(); } catch (_) {} try { renderCartItems(); } catch (_) {} try { renderOffers(); } catch (_) {} try { renderPackages(); } catch (_) {} try { const pm = document.getElementById('package-modal'); if (pm && pm.classList.contains('active') && window._pkgOpenId) openPackageDetail(window._pkgOpenId); } catch (_) {} /* (seq 2101) نافذة الباقة المفتوحة بتتبدّل كمان */ });
 document.addEventListener('gmt-fx-change', function () { if (storeCur() === 'syp') { try { renderProducts(); renderCartItems(); } catch (_) {} } });
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintStoreCur); else setTimeout(paintStoreCur, 0);
+/* (STO-F76 · F77 · seq 2432) الصورة بتنقرا مرّة، والنقاط بتنرسم من جديد مع كلّ تحديث للمنتجات */
+let _scene = null, _sceneP = null, _sceneSig = '';
+function renderScene(){
+    const host = document.getElementById('scene-slot'), W = document.getElementById('work-slot'); if (!host || !window.GMTScene) return;
+    if (W && !W.childElementCount && window.GMTStudio && (store.products || []).length) {
+        const T = GMTStudio.TYPES, ks = Object.keys(T).filter(k => { const b = GMTStudio.build(k, 1); return b && b.items.length > 1; });
+        if (ks.length > 1) { W.innerHTML = '<h3 class="font-medium text-[18px] mb-3">تجهيزات حسب عملك</h3><div class="work-row">' + ks.map(k => `<button type="button" data-work="${k}">${T[k].icon}<span>${escHtml(T[k].name)}</span></button>`).join('') + '</div>'; W.onclick = e => { const b = e.target.closest('[data-work]'); if (b) GMTStudio.open({ type: b.dataset.work }); }; W.hidden = false; }
+    }
+    if (!_scene) { if (!_sceneP) _sceneP = GMTScene.load().then(v => { _scene = v; renderScene(); }).catch(() => { _sceneP = null; }); return; }
+    const sig = JSON.stringify([_scene.points.map(x => { const p = store.products.find(q => String(q.id) === x.id); return p ? [p.price, p.stock, p.name] : 0; }), storeCur()]); if (sig === _sceneSig) return; _sceneSig = sig;
+    GMTScene.view(host, _scene, { products: store.products, open: id => openProductModal(id), add: p => _quickAddToCart(p), state: p => gmtStockState(p),
+        sum: ps => storeCur() === 'syp' ? LTR(ps.reduce((t, p) => t + sypBase(p.price, p.inv_id || p.id), 0).toLocaleString('en-US') + ' S.P') : sm(ps.reduce((t, p) => t + (parseFloat(p.price) || 0), 0)),
+        addAll: items => { const r = GMTLists.addToCart(items); showToast(r.added ? 'أُضيفت ' + r.added + ' منتجات للسلة ✓' : 'تعذّرت الإضافة', r.added ? 'success' : 'error'); _refreshAllCartBtns && _refreshAllCartBtns(); } });
+}
+document.addEventListener('gmt-fx-disp', () => { try { renderScene(); } catch (_) {} });
 function renderAll(){
     setTimeout(_gmtIncompleteNote, 0);
     if(!_poTried){ _poTried=true; loadPriceOffers().then(n=>{ if(n) try{ renderProducts(); }catch(_){} }); }
@@ -4636,6 +4657,7 @@ function renderAll(){
     renderCategories();
     renderProducts();
     loadPackages();
+    renderScene();
     // Offers are NOT shown on homepage — only via the Offers button
     /* 🔧 (2026-08-26) روابط المنتج المباشرة كانت **ميتة**: زر «مشاركة المنتج» يولّد
        store.html#product=… لكن `_applyDeepLink` (التي تقرأ الرابط عند الفتح) لم تُنادَ أبداً
