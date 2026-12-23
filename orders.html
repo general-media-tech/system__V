@@ -370,6 +370,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
     <div id="appContent" class="hidden space-y-6">
         <!-- (ORD-F16 · seq B1265) 📥 مشترياتنا الجاية — «الشحنات اللي لازم نحن نستلمها» -->
         <div id="inbound-strip" style="display:none"></div>
+        <!-- (ORD-F52 · المالك seq 2426 «بلّش بفرز الأوردرات حسب النوع · والأهمّ عندي شاشة بتعرضلي اللي طوّل وبدّو تدخّل») النوع أوّلاً، والمرحلة تحته -->
+        <div id="ord-kinds" role="group" aria-label="نوع الأوردرات" class="mb-3" style="display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(80px,22%),1fr))"></div>
         <!-- تبويبات -->
         <div class="flex overflow-x-auto gap-2 pb-2 -mx-4 px-4 no-scrollbar snap-x">
             <button onclick="switchTab('all')"       id="tab-all"       class="snap-start shrink-0 px-5 py-2.5 rounded-xl text-sm font-black bg-dark text-white shadow-md">الكل</button>
@@ -435,6 +437,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 
 
         <!-- ✅ قسم بانتظار التأكيد (TASK-B0416): أوردر المتجر الجديد قبل «قيد التجهيز» — يُراسَل الزبون بفاتورته ويؤكّد -->
+        <!-- (ORD-F52) 🚨 اللي طوّل وبدّو تدخّل — من كلّ الأنواع، بنفس بطاقته وأزراره -->
+        <section id="section-stuck" class="hidden"><div id="stuck-head"></div><div id="list-stuck"></div></section>
         <section id="section-confirm">
             <div class="flex items-center gap-2 mb-4 px-1">
                 <span class="text-lg leading-none">✅</span>
@@ -2133,7 +2137,7 @@ function render() {
     const lateList  = document.getElementById('late-list');
     if (lateOrders.length > 0 && lateList) {
         /* ORD-6: يعرض كل الحالات غير المكتملة + سبب الدخول للمتابعة */
-        const ICON = { pending:'⏳', prepared:'📦', shipped:'🚚', delivered:'💵', returned:'↩️', frozen:'❄️', stale:'🔎' };
+        const ICON = { cret:'↩️', got:'✅', notify:'📣', wait:'📍', confirm:'🏪', pending:'⏳', prepared:'📦', shipped:'🚚', delivered:'💵', returned:'↩️', frozen:'❄️', stale:'🔎' };
         const COL  = { pending:'text-gray-600', prepared:'text-blue-600', shipped:'text-yellow-700', delivered:'text-red', returned:'text-orange-700', frozen:'text-sky-700', stale:'text-red' };
         lateOrders.sort((a,b)=>b.days-a.days);
         lateList.innerHTML = lateOrders.map(({o, days, type, reason}) => `
@@ -2176,6 +2180,8 @@ function render() {
             : 'snap-start shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold bg-white text-gray-500 border border-gray-200';
     });
 
+    try { paintKinds(groups, lateOrders, now); } catch (e) { console.warn('[kinds]', e); }
+
     // قوائم الطلبات
     /* (TASK-0231 · المالك seq 160) «النظام بلش يعلق … خاصه نظام الاوردرات … كثير تعليق ودروبات»: كان كل رسمٍ يبني **كل** البطاقات دفعةً واحدة
        (٣٠٠ أوردر ≈ ١٠٦ آلاف عنصر) فتتجمّد الصفحة حتى ثانية مع كل حرفٍ في البحث. الآن أوّل CARD_CHUNK بطاقة فوراً والباقي يُضاف
@@ -2185,7 +2191,7 @@ function render() {
         const sec = document.getElementById('section-' + st);
         if (!sec) return;
         /* (المالك seq 884 · 892 «فراغات … الأوردرات بعيدة عن بعضها») في «الكل» القسم الفارغ لا يُعرض — كانت كتلة «لا توجد طلبات» لكلّ قسمٍ فارغ تدفع الأوردرات للأسفل */
-        const show = (currentTab === 'all' || currentTab === st || (currentTab === 'inbound' && st === 'returned' && ['all', 'ret'].indexOf(window.__inSub || 'all') !== -1)) && !(currentTab === 'all' && !(groups[st] || []).length);   /* (ORD-F18 · B1269) المرتجعات كمان تحت «📥 لازم نستلمها» */
+        const show = !(custOnly && currentTab === 'all' && st === 'returned') && (currentTab === 'all' || currentTab === st || (currentTab === 'inbound' && st === 'returned' && ['all', 'ret'].indexOf(window.__inSub || 'all') !== -1)) && !(currentTab === 'all' && !(groups[st] || []).length);   /* (ORD-F18 · B1269) المرتجعات كمان تحت «📥 لازم نستلمها» */
         sec.classList.toggle('hidden', !show);
         if (show && st === 'arrived') {   /* (TASK-A0527) ثلاثة أقسام + مجموع الحوالات */
             let tot = 0;
@@ -2491,6 +2497,7 @@ function cardHTML(o) {
             : `<button onclick="openEditModal(${o.id})" class="absolute top-4 left-4 text-gray-200 hover:text-orange-400 transition-colors z-10">
             <i data-lucide="edit" class="w-4 h-4"></i>
         </button>`}
+        ${lateStripOf(o)}
         ${_frz ? frozenBannerHTML(o) : ''}
         ${_cnf ? confirmBannerHTML(o) : ''}
         ${getOrderSerial(o) ? `<div class="mb-2" dir="ltr"><span class="inline-block bg-gray-100 text-gray-600 font-black font-mono text-xs px-3 py-1 rounded-lg tracking-wider">${escH(getOrderSerial(o))}</span></div>` : ''}
@@ -6386,8 +6393,17 @@ function lateItemsFor(o, now) {
         if (_fAge > 5 * 86400000) out.push({ o, days: Math.floor(_fAge / 86400000), type: 'frozen', reason: 'مجمَّد بانتظار الدفعة/البيانات' });
         return out;
     }
-    if (needsConfirm(o)) return out;
+    const DAY = 86400000, since = x => x ? Math.max(0, Math.floor((now - new Date(x).getTime()) / DAY)) : 0;
+    if (needsConfirm(o)) { const d = since(o.created_at); if (d >= 2) out.push({ o, days: d, type: 'confirm', reason: 'زبون المتجر ما تأكّد طلبه', todo: 'راسله واكسب تأكيده، أو ألغِ الطلب' }); return out; }
     const _retA = o.status !== 'returned' && returnActive(o);
+    /* (ORD-F52) شركة الشحن حكت شي وناطر إيدك: رجّعتها · سلّمتها · وصلت وما تبلّغ · وصلت والزبون ما راح */
+    if (o.status === 'shipped' && !_retA) {
+        const L = carrierOf(o) || {}, d = since(L.changed_at || o.notified_arrival_at || o.shipped_at), st = arrivalStageOf(o);
+        if (carrierReturned(o)) { out.push({ o, days: d, type: 'cret', reason: 'شركة الشحن رجّعتها ولسّا ما انعمل مرتجع', todo: 'أنشئ مرتجعاً واستلم القطعة' }); return out; }
+        if (st === 'got') { if (d >= 1) out.push({ o, days: d, type: 'got', reason: 'الشركة سلّمتها للزبون ولسّا ما تأكّد الاستلام', todo: 'كبس «تأكيد الاستلام» لتنتقل للتحصيل' }); return out; }
+        if (st === 'notify') { if (d >= 1) out.push({ o, days: d, type: 'notify', reason: 'وصلت مدينة الزبون وما تبلّغ', todo: 'بلّغ الزبون إنها وصلت' }); return out; }
+        if (st === 'wait') { if (d >= 3) out.push({ o, days: d, type: 'wait', reason: 'وصلت والزبون ما راح يستلمها', todo: 'اتّصل بالزبون قبل ما ترجّعها الشركة' }); return out; }
+    }
     const LATE_DELIVERED = 3 * 86400000;
         const LATE_ANY = 5 * 86400000;
         const REASON = {
@@ -6563,7 +6579,69 @@ window.openCarrierRemits = async (company0) => {
 
 function toggleStats() { document.getElementById('stats-detail').classList.toggle('hidden'); }
 
-function switchTab(t) { currentTab = t; render(); }
+function switchTab(t) { if (t === 'all') custOnly = false; else if (kindNow() !== 'all') custOnly = true; currentTab = t; render(); }
+/* ══ (ORD-F52 · المالك seq 2426) النوع قبل المرحلة + شاشة «بدّو تدخّل» ══
+   ما في تخزين جديد ولا منطق تاني: الأنواع = نفس الأقسام الموجودة · «طوّل» = lateItemsFor (الأوردرات) + GMTInbound.stuck (الجاي لعنّا) + الحجوزات. */
+let custOnly = false, _resLoaded = false;
+const KIND_IN = { po: 'po', trf: 'trf', in: 'in' };
+function kindNow() {
+    if (currentTab === 'stuck') return 'stuck';
+    if (currentTab === 'returned') return 'ret';
+    if (currentTab === 'inbound') { const s = window.__inSub || 'all'; return s === 'ret' ? 'ret' : KIND_IN[s] || 'inall'; }
+    return custOnly ? 'cust' : 'all';
+}
+window.setOrdKind = k => {
+    if (k === 'res') { openReservationsPanel(); return; }
+    custOnly = k === 'cust';
+    if (KIND_IN[k]) { window.__inSub = k; window.__inStage = 'all'; }
+    currentTab = k === 'stuck' ? 'stuck' : k === 'ret' ? 'returned' : KIND_IN[k] ? 'inbound' : 'all';
+    render();
+};
+function lateStripHTML(days, reason, todo) {
+    return '<div data-late-strip class="mb-2 rounded-xl border border-red-200 bg-red-50 px-2.5 py-1.5" style="margin-inline-end:26px"><p class="text-[12px] font-black text-red-700">⏰ ' + (days > 0 ? 'واقف من ' + (days === 1 ? 'يوم' : days === 2 ? 'يومين' : days <= 10 ? days + ' أيام' : days + ' يوم') : 'اليوم') + ' — ' + escH(reason) + '</p>' +
+        (todo ? '<p class="text-[11.5px] font-bold text-gray-700">👈 ' + escH(todo) + '</p>' : '') + '</div>';
+}
+function lateStripOf(o) { try { const x = lateItemsFor(o, Date.now())[0]; return x ? lateStripHTML(x.days, x.reason, x.todo || yearEndTodo(o)) : ''; } catch (_) { return ''; } }
+/* الحجوزات اللي طوّلت: وصلت وما انستلمت ٣ أيام · أو عربون عنّا من ١٤ يوم والقطعة ما وصلت */
+function stuckReservations(now) {
+    return (reservations || []).map(x => { const ar = x.status === 'arrived', d = Math.floor((now - new Date((ar && (x.notified_arrival_at || x.updated_at)) || x.created_at).getTime()) / 86400000);
+        if (!((ar && d >= 3) || (x.status === 'reserved' && d >= 14))) return null;
+        return { days: d, html: '<div class="order-card card-shadow relative" data-stuck-res="' + escH(x.id) + '">' + lateStripHTML(d, ar ? 'القطعة وصلت والزبون ما استلمها' : 'محجوزة بعربون والقطعة ما وصلت', ar ? 'اتّصل بالزبون يستلمها ويدفع الباقي' : 'شوف إيمت بتوصل القطعة وخبّر الزبون') +
+            '<h4 class="font-black text-gray-800 text-sm">' + escH(x.name || x.customer_name || '') + '</h4><p class="text-[11px] text-gray-500 font-bold mb-3">' + escH(x.item || x.product_name || '') + '</p><button type="button" onclick="openReservationsPanel()" class="w-full bg-dark text-white py-3 rounded-xl text-xs font-black">🔖 افتح الحجوزات</button></div>' }; }).filter(Boolean).sort((a, b) => b.days - a.days);
+}
+function paintKinds(groups, late, now) {
+    if (!_resLoaded) { _resLoaded = true; setTimeout(() => sbGetReservations().then(r => { reservations = r || []; renderSoon(); }).catch(() => {}), 1500); }
+    const I = window.GMTInbound, inb = k => { try { return I ? (k === 'po' ? I.rows() : k === 'trf' ? I.transfers() : I.free()).length : 0; } catch (_) { return 0; } };
+    const isRet = x => x.o.status === 'returned' || returnActive(x.o), L = (late || []).slice().sort((a, b) => b.days - a.days);
+    let S = []; try { S = I && I.stuck ? I.stuck(now) : []; } catch (_) {}
+    const card = x => cardHTML(x.o), by = k => S.filter(x => x.k === k).sort((a, b) => b.days - a.days).map(x => x.html(lateStripHTML));
+    const custL = L.filter(x => !isRet(x)), G = [['cust', '👥 أوردرات الزبائن', custL.map(card)], ['ret', '↩️ مرتجعات', L.filter(isRet).map(card)], ['res', '🔖 حجوزات', stuckReservations(now).map(x => x.html)],
+        ['trf', '🔁 نقل بين الفروع', by('trf')], ['in', '📨 جاي من أشخاص', by('in')], ['po', '📦 مشترياتنا الجاية', by('po')]].filter(g => g[2].length);
+    const nStuck = G.reduce((t, g) => t + g[2].length, 0), kind = kindNow();
+    const custN = ['confirm', 'pending', 'prepared', 'frozen', 'shipped', 'arrived', 'got', 'delivered'].reduce((t, k) => t + groups[k].length, 0);
+    const resN = (reservations || []).filter(x => x.status === 'reserved' || x.status === 'arrived').length;
+    const T = [['stuck', '🚨', 'بدّو تدخّل', nStuck], ['all', '📋', 'الكلّ', null], ['cust', '👥', 'زبائن', custN], ['ret', '↩️', 'مرتجعات', groups.returned.length], ['po', '📦', 'مشترياتنا', inb('po')], ['trf', '🔁', 'نقل', inb('trf')], ['in', '📨', 'من أشخاص', inb('in')], ['res', '🔖', 'حجوزات', resN]];
+    const box = document.getElementById('ord-kinds');
+    if (box) box.innerHTML = T.map(([k, ic, lb, n]) => { const on = kind === k, hot = k === 'stuck' && n > 0;
+        return '<button type="button" id="' + (k === 'stuck' ? 'tab-stuck' : 'kind-' + k) + '" data-ord-kind="' + k + '" aria-pressed="' + on + '" onclick="setOrdKind(\'' + k + '\')" class="min-w-0 rounded-2xl border-2 px-1 py-2 text-center transition-colors ' + (on ? (hot ? 'bg-red-600 border-red-600 text-white' : 'bg-dark border-dark text-white') : hot ? 'bg-red-50 border-red-300 text-red-700' : 'bg-white border-gray-200 text-gray-700') + '"' + (n === 0 && !on ? ' style="opacity:.55"' : '') + '>' +
+            '<span class="block text-lg font-black leading-tight">' + (n === null ? ic : n) + '</span><span class="block text-[11px] font-black leading-snug">' + lb + '</span></button>'; }).join('');
+    /* المراحل: للكلّ متل ما كانت · للزبائن مراحلهم بس · لباقي الأنواع إلهم مراحلهم جوّا */
+    const row = document.getElementById('tab-all'); if (row && row.parentElement) row.parentElement.style.display = kind === 'all' || kind === 'cust' ? '' : 'none';
+    ['inbound', 'returned'].forEach(k => { const b = document.getElementById('tab-' + k); if (b) b.style.display = kind === 'cust' ? 'none' : ''; });
+    ['confirm', 'pending', 'prepared', 'frozen', 'shipped', 'arrived', 'got', 'delivered'].forEach(k => { const b = document.getElementById('tab-' + k); if (b) b.style.opacity = !groups[k].length && currentTab !== k ? '.5' : ''; });
+    /* شاشة «بدّو تدخّل» ⇒ القائمة فوراً: الفلاتر ما بتأثّر عليها، و«المطلوب منك» نفسه جوّاها بالأسماء */
+    { const F = document.getElementById('filter-company'), fw = F && F.parentElement, ab = document.getElementById('action-bar'); [fw, ab].forEach(e => { if (e) e.style.display = kind === 'stuck' ? 'none' : ''; }); }
+    const on = currentTab === 'stuck', sec = document.getElementById('section-stuck'), list = document.getElementById('list-stuck'); if (!sec || !list) return;
+    sec.classList.toggle('hidden', !on);
+    if (!on) { list.innerHTML = ''; return; }
+    document.querySelectorAll('[id^="section-"] [id^="list-"]').forEach(e => { if (e !== list) e.innerHTML = ''; });   /* نفس البطاقة مرّة وحدة بالصفحة ⇒ أزرارها بتشتغل عليها */
+    const money = custL.reduce((t, x) => t + orderDue(x.o), 0);
+    document.getElementById('stuck-head').innerHTML = '<div class="mb-3"><h3 class="text-lg font-black text-red-700">🚨 طوّل وبدّو تدخّل (' + nStuck + ')</h3>' +
+        (money > 0 ? '<p class="text-[13px] font-black text-gray-700">💵 ' + fxM(money) + ' واقفة بأوردرات الزبائن</p>' : '') +
+        '<details class="text-[12px] font-bold text-gray-600 mt-1"><summary class="cursor-pointer">إيمت منحسب إنّه طوّل؟</summary><p class="mt-1 leading-relaxed">رجّعتها شركة الشحن: فوراً · وصلت وما تبلّغ الزبون أو سلّمتها الشركة وما تأكّدت: يوم · طلب متجر ما تأكّد: يومين · وصلت والزبون ما استلم، أو ناطرة تحصيل: ٣ أيام · بالتجهيز أو بالطريق أو مجمّدة: ٥ أيام · التتبّع ما تحرّك: يومين · جاي لعنّا بلا رقم تتبّع: ٥ أيام · حجز ما وصل: ١٤ يوم. البحث والفلاتر ما بيأثّروا هون.</p></details></div>';
+    list.innerHTML = G.length ? G.map(g => '<div data-stuck-group="' + g[0] + '" class="mb-5"><h4 class="text-sm font-black text-gray-800 mb-2">' + g[1] + ' (' + g[2].length + ')</h4><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 items-start">' + g[2].join('') + '</div></div>').join('')
+        : '<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-center font-black text-emerald-700">✅ ما في شي واقف — كلّه ماشي</div>';
+}
 /* (seq B1272) ضغط مربّع المرحلة/الفرع فوق ⇐ متل الجرد */
 document.addEventListener('click', e => {
     const st = e.target.closest && e.target.closest('[data-stat-tab]');
@@ -6644,14 +6722,9 @@ function previewShipImageCamera(input) {
 
 // ══ Follow-Up Badge ══
 function updateFollowUpBadge() {
-    /* ناطرة تحصيل + بالطريق من أكتر من يومين — كلّ أوردر مرّة وحدة (كان المتأخّر بالتحصيل ينعدّ مرّتين) */
+    /* نفس اللي بيبيّن بالنافذة: ناطرة تحصيل + اللي طوّل — كلّ أوردر مرّة وحدة */
     const now = Date.now();
-    const count = orders.filter(o => {
-        if (o.is_deleted) return false;
-        if (o.status === 'delivered') return true;
-        const ref = o.status === 'shipped' && (o.shipped_at || o.created_at);
-        return !!ref && (now - new Date(ref).getTime()) / 86400000 > 2;
-    }).length;
+    const count = orders.filter(o => !o.is_deleted && (o.status === 'delivered' || lateItemsFor(o, now).length)).length;
     const badge = document.getElementById('followup-badge');
     if (!badge) return;
     if (count > 0) { badge.textContent = count; badge.classList.remove('hidden'); }
