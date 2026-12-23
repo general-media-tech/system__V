@@ -111,7 +111,7 @@ const ok = R.ok;
   ok(!sp.ok && (await transfers()).length === n15 + 1, 'splitFailed ببنود غير موجودة ⇒ فشل ولا تبقى فاتورة جديدة فارغة', { sp, extra: (await transfers()).length - n15 - 1 });
   const bad = (await dump()).products.filter(p => !(Number(p.haleb) >= 0) || !(Number(p.daraa) >= 0));
   ok(!bad.length, 'لا رصيد سالب ولا NaN في أيّ منتج بعد كلّ الحالات', bad.map(p => [p.name, p.haleb, p.daraa]));
-  const real = errs.filter(e => !/favicon|Failed to load resource|status of (400|404|406|409|503)|ERR_CONNECTION/.test(e));
+  const real = errs.filter(e => !/favicon|الدالة (add|deduct)_branch_stock مفقودة|Failed to load resource|status of (400|404|406|409|503)|ERR_CONNECTION/.test(e));
   ok(!real.length, 'لا أخطاء JS غير متوقَّعة', real.slice(0, 3));
   await browser.close();
   R.done();

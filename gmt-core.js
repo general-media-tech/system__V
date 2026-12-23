@@ -4451,7 +4451,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
   try {
     if (window.PerformanceObserver && (PerformanceObserver.supportedEntryTypes || []).indexOf('longtask') >= 0) {
       new PerformanceObserver(list => {
-        list.getEntries().forEach(e => { _lt.push({ s: e.startTime, d: e.duration }); });
+        list.getEntries().forEach(e => { _lt.push({ s: e.startTime, d: e.duration, o: e.name === 'self' }); });
         if (_lt.length > 200) _lt.splice(0, _lt.length - 200);
       }).observe({ type: 'longtask', buffered: true });
       _ltOn = true;
@@ -4470,6 +4470,8 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     }
   } catch (_) {}
   function freezeWho(from, to) { let b = null; for (const x of _laf) if (x.w && x.s < to && x.s + x.d > from && (!b || x.d > b.d)) b = x; return b ? ' · السبب: ' + b.w : ''; }
+  /* المهمّة الطويلة من هالصفحة نفسها (مو من صفحة تانية على نفس المعالج)؟ */
+  function freezeOwn(from, to) { return _lt.some(x => x.o && x.d > 500 && x.s < to && x.s + x.d > from); }
   window.__gmtFreezeWho = freezeWho;
   /* هل كانت الفجوة [from, to] عملاً ثقيلاً في هذه الصفحة؟ (null = لا نعرف ⇒ نُبلّغ كما كان) */
   function freezeBusy(from, to) {
@@ -4490,11 +4492,19 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
       if (gap > 3000 && gap < 60000 && document.visibilityState === 'visible' && !hiddenSince) {
         const from = last;
         /* المهمّة الطويلة تُسجَّل بعد انتهائها ⇒ نحكم بعد لحظة */
+        /* (SH-F47) صفحات النظام المفتوحة سوا بتشتغل على نفس المعالج ⇒ صفحة وحدة ثقيلة بتجمّد الكلّ، وكانت كلّ صفحة تسجّل التجميد نفسه (×٣–٤).
+           هلّق: الصفحة اللي عندها المسبّب بتسجّل أوّل، والباقي بيستنّوا لحظة وبيشوفوا إذا انكتب ⇒ بلاغ واحد باسم الصفحة الصح */
+        const endAt = Math.round(performance.timeOrigin + t);
         setTimeout(() => {
           if (!window.__gmtFreezeCheck(from, t)) return;   /* (TASK-A0552) توقّف رسمٍ من الجهاز لا من كودنا */
+          try {
+            const k = 'gmt_freeze_last', p = JSON.parse(localStorage.getItem(k) || 'null');
+            if (p && Math.abs(p.at - endAt) < 4000 && Math.abs(p.gap - gap) < 1500) return;
+            localStorage.setItem(k, JSON.stringify({ at: endAt, gap: Math.round(gap) }));
+          } catch (_) {}
           const b = freezeBusy(from, t);
           add('warn', 'تجميد', `تجمّدت الواجهة ${(gap / 1000).toFixed(1)} ثانية`, b == null ? 'عملية ثقيلة أو حلقة لا تنتهي.' : `عملية ثقيلة في هذه الصفحة (${(b / 1000).toFixed(1)}ث من مهامّ طويلة)${freezeWho(from, t)}.`);
-        }, 200);
+        }, freezeOwn(from, t) ? 250 : 1500);
       }
       hiddenSince = false;
       last = t;
