@@ -7,7 +7,7 @@ const near = (a, b) => Math.abs(Number(a) - Number(b)) < 0.006;
 const round = x => Math.round(x * 100) / 100;
 const W = Number(process.env.W || 390), MOB = W < 700;
 const closeDialogs = async pg => { for (let i = 0; i < 5 && await pg.evaluate(() => !!document.querySelector('.gmtask-ov')); i++) { await pg.click('.gmtask-ov .gmtask-b.pri').catch(() => pg.keyboard.press('Escape')); await pg.waitForTimeout(300); }
-  await pg.evaluate(() => { const d = document.getElementById('gmt-refund-done'); if (d && window.GMTModal) GMTModal.of(d).close(); }); };   /* نافذة «تمّ الإرجاع» */
+};
 /* (POS-F24b) نافذة المرتجع ما بتتسكّر لحالها ⇐ منكبس «تمام» */
 const refundDone = async pg => { const b = await pg.waitForSelector('#gmt-refund-done [data-rd="ok"]', { timeout: 6000 }).catch(() => null); if (!b) return false; await b.click(); await pg.waitForTimeout(600); return (await view(pg)) === 'v-invoices'; };
 const view = pg => pg.evaluate(() => (document.querySelector('.view.active') || {}).id || '');
