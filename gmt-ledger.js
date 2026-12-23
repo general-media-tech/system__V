@@ -139,13 +139,21 @@
   /* الفرق بين المطلوب والمسجَّل — لإظهار «N فاتورة تحتاج ربطاً» دون كتابة.
      transfers (اختياريّ): صفوف branch_transfers — يُكتشف بها صفّ دفتر لفرعٍ بلا حركة درج (فشلٌ جزئيّ سابق).
      وتُكتشف الصفوف **اليتيمة**: وسوم PO لفاتورةٍ لم تعد موجودة ومجموعها غير صفر (بقيت بعد حذفٍ فشل عكسُه). */
-  function drift(purchases, expenses, transfers) {
+  /* (ACC-F22 · المالك seq 2553 «كلّ شيء قديم راح نسكّر عليه … ونبدا من سنة جديدة») closedThrough = آخر سنة مقفولة (gmt_fiscal_years):
+     فاتورة تاريخها بسنة مقفولة ما بتطلع «تحتاج ربط» — فرقها انسكّر باللقطة. بلا closedThrough ⇐ متل قبل. */
+  function closedYear(p, closedThrough) {
+    var y = parseInt(String((p && (p.inv_date || p.created_at)) || '').slice(0, 4), 10);
+    return !!closedThrough && y > 0 && y <= Number(closedThrough);
+  }
+  function drift(purchases, expenses, transfers, opts) {
     var out = [], known = {};
+    var closedThrough = (opts && opts.closedThrough) || (typeof window !== 'undefined' && window.GMT_CLOSED_THROUGH) || 0;
     var haveT = Array.isArray(transfers), tagged = {};
     if (haveT) transfers.forEach(function (t) { var m = TAG_RE.exec(String((t && t.note) || '')); if (m) tagged[m[0]] = 1; });
     (purchases || []).forEach(function (p) {
       if (!p || p.id == null) return;
       known[String(p.id)] = 1;
+      if (closedYear(p, closedThrough)) return;
       var rows = ledgerRows(expenses, p.id), d = desired(p);
       var dg = r2(d.g - sumRows(rows, 'g')), dc = r2(d.c - sumRows(rows, 'c'));
       var miss = haveT ? rows.filter(function (e) {
@@ -693,7 +701,7 @@
   window.GMTLedger = { boxUI: boxUI, boxSides: boxSides, boxDays: boxDays, boxLow: boxLow, boxDaysUI: boxDaysUI, drawerDraws: drawerDraws,
     centralCash: centralCash, profit: profit, supplierPayable: supplierPayable,
     syncPurchase: syncPurchase, reversePurchase: reversePurchase, drift: drift, fundSource: fundSource, sourcesOf: sourcesOf, liveCash: liveCash, costKeys: costKeys, costStatusOf: costStatusOf, paidCosts: paidCosts, ownerAccount: ownerAccount, classify: classify, ownerGrowth: ownerGrowth, natureOf: natureOf, pocketLink: pocketLink, detUuid: detUuid, finCfg: finCfg, payerOf: payerOf,
-    desired: desired, paidGoods: paidGoods, isArchival: isArchival, costsTotal: costsTotal, supplierDue: supplierDue, shipWithInvoice: shipWithInvoice, isChina: isChina, coveredByInvoice: coveredByInvoice, costsDue: costsDue, ledgerRows: ledgerRows, poInfo: poInfo,
+    desired: desired, closedYear: closedYear, paidGoods: paidGoods, isArchival: isArchival, costsTotal: costsTotal, supplierDue: supplierDue, shipWithInvoice: shipWithInvoice, isChina: isChina, coveredByInvoice: coveredByInvoice, costsDue: costsDue, ledgerRows: ledgerRows, poInfo: poInfo,
     expClass: expClass, isDrawing: isDrawing, isCapital: isCapital, cashSource: cashSource, usd: usd, inRange: inRange, localYMD: localYMD
   };
 })();
