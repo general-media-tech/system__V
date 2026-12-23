@@ -112,7 +112,8 @@
       $('[data-np]').textContent = S.pend.length ? '(' + S.pend.length + ')' : '';
       await loadCus();
       say(''); if (S.tab === 'loss' || S.tab === 'unsrc') await loadMoves(S.tab === 'loss' ? 'loss' : 'unsourced'); paint();
-      loadMoves('loss').then(function () { counts(); }).catch(function () {}); loadMoves('unsourced').then(function () { counts(); }).catch(function () {});
+      var bad = function (e) { say('⚠️ ما انقرت حركات النقص والحركات بلا مصدر — العدّاد مو كامل: ' + (e && e.message || e)); };   /* (SH-F29) كانت بتسكت والعدّاد يضلّ فاضي كأنّه صفر */
+      loadMoves('loss').then(function () { counts(); }).catch(bad); loadMoves('unsourced').then(function () { counts(); }).catch(bad);
     }
     function pto() { return S.to ? S.to + 'T23:59:59' : null; }
     async function loadMoves(kind, force) {
