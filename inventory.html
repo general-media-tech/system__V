@@ -16467,7 +16467,7 @@ window.handleJsonFile = function(input) {
 // النظامان مفتوحين بتبويبين من نفس المتصفح) — وليست ضرورية للتشغيل
 // الأساسي لكنها تسرّع ظهور التحديثات دون انتظار إعادة تحميل يدوية.
 window.addEventListener('message', async function(e) {
-  if (!e.data || e.data.source !== 'gmt_purchases') return;
+  if (e.origin !== location.origin || !e.data || e.data.source !== 'gmt_purchases') return;   // من نفس الموقع بس
 
   if (e.data.type === 'products_sync') {
     // منتجات جديدة من فاتورة مشتريات — تُضاف للجرد بدون كميات
@@ -16484,7 +16484,7 @@ window.addEventListener('message', async function(e) {
           price: Number(p.price) || 0,
           image_url: p.image_url || '',
           short: p.short || '',
-          group: p.group || '',
+          group_name: p.group || '',
           created_at: new Date().toISOString()
         }]);
       }
