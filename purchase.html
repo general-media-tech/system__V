@@ -2203,7 +2203,7 @@ async function saveInstantPurchase(){
       }catch(e){console.warn(e);}
     }
 
-    /* pricesOnly: بعد قرار الأسعار — الكمّيات دخلت بأوّل مرّة، وتكرارها كان يزيد المخزون مرّتين (PUR-F55) */
+    /* pricesOnly: بعد قرار الأسعار — الكمّيات دخلت بأوّل مرّة، وتكرارها كان يزيد المخزون مرّتين (PUR-F57) */
     const doInstantInventory=async(resolvedConflicts,pricesOnly)=>{
       const _instSent=new Set();
       for(const {item,p,payload,branch} of instPayloads){
