@@ -1845,6 +1845,10 @@ function renderInvList() {
 // M-1 (2026-07-17): تصنيف اللون بربح الشركة الحقيقي، لا بالفرضية القديمة.
 // ربح الشركة = (سعر البيع − سعر الشراء) − العمولة — لكل قطعة، مجموعةً على الفاتورة.
 // إن توفّرت تفاصيل القطع (items) نحسب بدقة؛ وإلا نرجع للتقدير القديم كحلّ أخير.
+/* (POS-F45) كلفة بند: المحفوظة لحظة البيع ⇐ وإلّا كلفة المنتج الحاليّة (نفس قاعدة invCost · ACC-D14) ⇐ وإلّا 0 = «كلفة ناقصة» */
+function _itCost(it) {
+  return +it.cost_price || +it.purchasePrice || +it.purchase_price || _costById[String(it.product_id)] || _costByName[String(it.product_name || it.name || '').trim()] || 0;
+}
 function estimateProfitClass(inv, comm) {
   const total = Number(inv.total) || 0;
   if (total <= 0) return 'rc-g';
@@ -1853,9 +1857,10 @@ function estimateProfitClass(inv, comm) {
   const items = inv.items || [];
   if (items.length) {
     let profit = 0;
+    if (items.some(it => !_itCost(it))) return 'rc-na';   /* (POS-F45) كلفة قطعة مو معروفة ⇒ ما في لون ربح، بدل ما تنحسب صفر ويطلع «ممتاز» */
     items.forEach((it) => {
       const actual   = +it.actualPrice   || +it.actual_price   || 0;
-      const purchase = +it.purchasePrice || +it.purchase_price || +it.cost_price || 0;
+      const purchase = _itCost(it);
       const c        = +it.commission    || 0;
       const qty      = +it.qty           || 1;
       profit += (actual - purchase - c) * qty;
@@ -1870,7 +1875,7 @@ function estimateProfitClass(inv, comm) {
 
   /* (٨ ث) الربح الحقيقيّ من كلفة القطع في الجرد — وإلّا لا شارة (كان التخمين «العمولة × ٢» يقول «ربح جيد» لفاتورةٍ خاسرة) */
   const _pr = (typeof invProfit === 'function') ? invProfit(inv) : null;
-  if (_pr == null) return '';
+  if (_pr == null) return (_costReady && (_itemsByInv[String(inv.id)] || []).length) ? 'rc-na' : '';
   const margin = _pr;
   const marginRatio = margin / total;
   if (margin <= 0)        return 'rc-r';
@@ -1889,7 +1894,7 @@ function invoiceCardHtml(inv) {
 
   // لون البطاقة من نظام العمولات (5 ألوان)
   const clrMap = {'rc-r':'#dc2626','rc-o':'#b45309','rc-y':'#a16207','rc-g':'#15803d','rc-dg':'#047857'};
-  const labelMap = {'rc-r':'🔴 خسارة','rc-o':'🟠 تحت الجملة','rc-y':'🟡 هامش ضعيف','rc-g':'🟢 ربح جيد','rc-dg':'💚 ربح ممتاز'};
+  const labelMap = {'rc-na':'كلفة ناقصة','rc-r':'🔴 خسارة','rc-o':'🟠 تحت الجملة','rc-y':'🟡 هامش ضعيف','rc-g':'🟢 ربح جيد','rc-dg':'💚 ربح ممتاز'};
   // نحاول نحسب الهامش من allComm أو نعتمد total
   const rc = estimateProfitClass(inv, comm);
   const borderColor = clrMap[rc] || '#e5e7eb';
@@ -1910,7 +1915,7 @@ function invoiceCardHtml(inv) {
         <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;flex-wrap:wrap;">
           <span class="inv-num">#${inv.inv_number}</span>
           <span style="font-size:10px;color:var(--text3);">· ${b?.icon||'🏪'} ${escH(b?.display_name||inv.branch_name||inv.branch_key||'')}</span>
-          ${profitLabel ? `<span style="font-size:9px;font-weight:800;padding:1px 6px;border-radius:5px;background:${commBg};color:${borderColor};">${profitLabel}</span>` : ''}
+          ${profitLabel ? `<span style="font-size:9px;font-weight:800;padding:1px 6px;border-radius:5px;background:${rc === 'rc-na' ? '#f1f5f9' : commBg};color:${rc === 'rc-na' ? '#475569' : borderColor};">${profitLabel}</span>` : ''}
         </div>
         <div style="font-size:11px;color:var(--text3);font-weight:700;">${dateStr} · ${timeStr}</div>
         ${inv.customer_name ? `<div style="font-size:12px;font-weight:800;color:var(--text);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">👤 ${escH(inv.customer_name)}</div>` : ''}
@@ -2559,11 +2564,13 @@ const _cv3_pct = (a,b) => (Number(b) > 0) ? '(' + (a/b*100).toFixed(1) + '%)' : 
 function _cv3_itemProfit(it) {
   // صافي الربح = سعر المبيع الفعلي - سعر الشراء - العمولة
   const actual   = +it.actualPrice   || +it.actual_price   || 0;
-  const purchase = +it.purchasePrice || +it.purchase_price || +it.cost_price || 0;
+  const purchase = _itCost(it);
+  if (!purchase) return null;   /* (POS-F45) كلفة ناقصة ⇒ الربح مو معروف */
   const comm     = +it.commission    || 0;
   const qty      = +it.qty           || 1;
   return (actual - purchase - comm) * qty;
 }
+const _cv3_prTxt = p => p == null ? 'كلفة ناقصة' : _cv3_fmtUSD(p), _cv3_prClr = p => p == null ? '#64748b' : p >= 0 ? '#15803d' : '#dc2626';
 function _cv3_invComm(inv) {
   return (inv.items||[]).reduce((s,it) => s + (+it.commission||0) * (+it.qty||1), 0);
 }
@@ -2571,7 +2578,8 @@ function _cv3_invActual(inv) {
   return (inv.items||[]).reduce((s,it) => s + (+it.actualPrice||+it.actual_price||0) * (+it.qty||1), 0);
 }
 function _cv3_invProfit(inv) {
-  return (inv.items||[]).reduce((s,it) => s + _cv3_itemProfit(it), 0);
+  const ps = (inv.items||[]).map(_cv3_itemProfit);
+  return ps.length && ps.every(p => p != null) ? ps.reduce((s,p) => s + p, 0) : null;   /* بند واحد بلا كلفة ⇒ ربح الفاتورة مو معروف */
 }
 function _cv3_invWholesale(inv) {
   return (inv.items||[]).reduce((s,it) => s + (+it.wholesalePrice||+it.wholesale_price||0) * (+it.qty||1), 0);
@@ -2615,14 +2623,14 @@ function _cv3_renderTable() {
         const qty=it.qty||1;
         const sale=+it.actualPrice||+it.actual_price||0;
         const ws=+it.wholesalePrice||+it.wholesale_price||0;
-        const pur=+it.purchasePrice||+it.purchase_price||+it.cost_price||0;
+        const pur=_itCost(it);
         const cm=+it.commission||0;
         return `<div style="padding:6px 0;border-bottom:1px solid #f0f0f0;font-size:11px;">
           <div style="font-weight:800;color:${ic};margin-bottom:3px;">${_cv3_esc(nm)} × ${qty}</div>
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2px;text-align:center;">
             <div><div style="color:#5b6472;font-size:9px;">بيع</div><div style="font-weight:800;">${_cv3_f2(sale)}</div></div>
             <div><div style="color:#5b6472;font-size:9px;">جملة</div><div style="font-weight:800;color:#334155;">${_cv3_f2(ws)}</div></div>
-            <div><div style="color:#5b6472;font-size:9px;">شراء</div><div style="font-weight:800;color:#D5001C;">${_cv3_f2(pur)}</div></div>
+            <div><div style="color:#5b6472;font-size:9px;">شراء</div><div style="font-weight:800;color:#D5001C;">${pur ? _cv3_f2(pur) : 'ناقصة'}</div></div>
             <div><div style="color:#5b6472;font-size:9px;">عمولة</div><div style="font-weight:800;color:#b45309;">${_cv3_f2(cm)}</div></div>
           </div>
         </div>`;
@@ -2648,7 +2656,7 @@ function _cv3_renderTable() {
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;">
             <div style="background:#f0fdf4;border-radius:8px;padding:8px;text-align:center;">
               <div style="font-size:10px;color:#5b6472;font-weight:700;">صافي الربح</div>
-              <div style="font-size:15px;font-weight:900;color:${profit>=0?'#15803d':'#dc2626'};">${_cv3_fmtUSD(profit)}</div>
+              <div style="font-size:15px;font-weight:900;color:${_cv3_prClr(profit)};">${_cv3_prTxt(profit)}</div>
             </div>
             <div style="background:#fffbeb;border-radius:8px;padding:8px;text-align:center;">
               <div style="font-size:10px;color:#5b6472;font-weight:700;">إجمالي العمولة</div>
@@ -2678,7 +2686,7 @@ function _cv3_renderTable() {
       <td style="font-size:11px;white-space:nowrap;">${_cv3_esc(inv.date||'--')}<br><span style="color:#5b6472;font-size:10px;">${_cv3_esc(inv.time||'--')}</span></td>
       <td style="font-weight:700;">${_cv3_fmtUSD(total)}</td>
       <td><div style="font-weight:700;">${_cv3_fmtUSD(comm)}</div><div style="font-size:10px;color:#5b6472;">${_cv3_pct(comm,total)}</div></td>
-      <td style="font-weight:800;color:${profit>=0?'#15803d':'#dc2626'};">${_cv3_fmtUSD(profit)}</td>
+      <td style="font-weight:800;color:${_cv3_prClr(profit)};">${_cv3_prTxt(profit)}</td>
       <td>${badge}</td>
       <td><button class="dots-btn" onclick="event.stopPropagation()">···</button></td>
     </tr>`;
@@ -2748,7 +2756,7 @@ function _cv3_renderProds() {
       <td>${it.qty||0}</td>
       <td>${_cv3_f2(it.salePrice||it.sale_price)}</td>
       <td>${_cv3_f2(it.wholesalePrice||it.wholesale_price)}</td>
-      <td>${_cv3_f2(it.purchasePrice||it.purchase_price)}</td>
+      <td>${_itCost(it) ? _cv3_f2(_itCost(it)) : 'ناقصة'}</td>
       <td>
         <div style="display:flex;flex-direction:column;align-items:center;gap:1px;">
           <input class="comm-inp" type="number" value="${cv}" min="0" step="0.01"
@@ -2756,7 +2764,7 @@ function _cv3_renderProds() {
           <span class="comm-pct" id="cv3-cpct-${i}">(${cpct})</span>
         </div>
       </td>
-      <td class="${pr>=0?'profit-g':'profit-r'}" id="cv3-pp-${i}" style="color:${pr>=0?'#15803d':'#dc2626'};font-weight:800;">${_cv3_fmtUSD(pr)}</td>
+      <td class="${pr==null?'':pr>=0?'profit-g':'profit-r'}" id="cv3-pp-${i}" style="color:${_cv3_prClr(pr)};font-weight:800;">${_cv3_prTxt(pr)}</td>
     </tr>`;
   }).join('');
 }
@@ -2766,7 +2774,7 @@ function _cv3_onProdComm(i, val) {
   const it = _cv3_sel.items[i]; if (!it) return;
   it.commission = parseFloat(val)||0;
   const pr=_cv3_itemProfit(it);
-  const pp=_cv3_$('cv3-pp-'+i); if(pp){pp.textContent=_cv3_fmtUSD(pr);pp.style.color=pr>=0?'#15803d':'#dc2626';}
+  const pp=_cv3_$('cv3-pp-'+i); if(pp){pp.textContent=_cv3_prTxt(pr);pp.style.color=_cv3_prClr(pr);}
   const cp=_cv3_$('cv3-cpct-'+i); if(cp)cp.textContent=(+it.actualPrice>0)?'('+(it.commission/+it.actualPrice*100).toFixed(0)+'%)':'(—)';  /* [OWN-SAFE-RATIO] */
   _cv3_refreshSummary(); _cv3_refreshStats();
 }
@@ -2779,7 +2787,7 @@ function _cv3_onTotalCommInput(val) {
     it.commission=total*((+it.qty||1)/tqty)/(+it.qty||1);
     const inp=document.querySelector(`.comm-inp[data-i="${i}"]`); if(inp)inp.value=_cv3_f2(it.commission);
     const pr=_cv3_itemProfit(it);
-    const pp=_cv3_$('cv3-pp-'+i); if(pp){pp.textContent=_cv3_fmtUSD(pr);pp.style.color=pr>=0?'#15803d':'#dc2626';}
+    const pp=_cv3_$('cv3-pp-'+i); if(pp){pp.textContent=_cv3_prTxt(pr);pp.style.color=_cv3_prClr(pr);}
     const cp=_cv3_$('cv3-cpct-'+i); if(cp)cp.textContent=(+it.actualPrice>0)?'('+(it.commission/+it.actualPrice*100).toFixed(0)+'%)':'(—)';  /* [OWN-SAFE-RATIO] النسخة الثانية */
   });
   _cv3_refreshSummary(true); _cv3_refreshStats();
@@ -2798,21 +2806,22 @@ function _cv3_refreshSummary(skipTc) {
   const tc=_cv3_$('cv3-tc-input'); if(tc&&!skipTc&&document.activeElement!==tc)tc.value=_cv3_f2(comm);
   set('cv3-bc-comm',   _cv3_fmtUSD(comm));
   set('cv3-bc-cpct',   _cv3_pct(comm,total));
-  const bcp=_cv3_$('cv3-bc-profit'); if(bcp){bcp.textContent=_cv3_fmtUSD(profit);bcp.style.color=profit>=0?'#15803d':'#dc2626';}
-  set('cv3-bc-ppct',   _cv3_pct(profit,total));
+  const bcp=_cv3_$('cv3-bc-profit'); if(bcp){bcp.textContent=_cv3_prTxt(profit);bcp.style.color=_cv3_prClr(profit);}
+  set('cv3-bc-ppct',   profit==null ? '(—)' : _cv3_pct(profit,total));
 }
 
 function _cv3_refreshStats() {
   const sales=_cv3_all.reduce((s,i)=>s+_cv3_invActual(i),0);
   const tcomm=_cv3_all.reduce((s,i)=>s+_cv3_invComm(i),0);
   const pcomm=_cv3_all.filter(i=>_cv3_invComm(i)>0).reduce((s,i)=>s+_cv3_invComm(i),0);
-  const profit=_cv3_all.reduce((s,i)=>s+_cv3_invProfit(i),0);
+  const _prs=_cv3_all.map(_cv3_invProfit), profit=_prs.reduce((s,p)=>s+(p||0),0), _naN=_prs.filter(p=>p==null).length;
   const set=(id,v)=>{const el=_cv3_$(id);if(el)el.textContent=v;};
   set('cv3-s-count',  _cv3_all.length);
   set('cv3-s-sales',  _cv3_fmtUSD(sales));
   set('cv3-s-tcomm',  _cv3_fmtUSD(tcomm));
   set('cv3-s-pcomm',  _cv3_fmtUSD(pcomm));
   set('cv3-s-profit', _cv3_fmtUSD(profit));
+  set('cv3-s-na', _naN ? 'ما انحسبت ' + _naN + ' فاتورة كلفتها ناقصة' : '');
 }
 
 function _cv3_applyFilters() {
@@ -2988,17 +2997,18 @@ async function renderCommissions() {
   }
 
   // ─── Load items ───
+  if (!_costReady) await loadCostData();   /* (POS-F45) كلفة المنتج الحاليّة للبنود القديمة بلا كلفة محفوظة */
   let rawItems = [];
   try {
     rawItems = await _sbAll(
-      '/rest/v1/invoice_items?select=id,invoice_id,product_name,qty,purchase_price,wholesale_price,sale_price,actual_price,commission&order=invoice_id.asc'
+      '/rest/v1/invoice_items?select=id,invoice_id,product_id,product_name,qty,unit_price,purchase_price,cost_price,wholesale_price,sale_price,actual_price,commission&order=invoice_id.asc'
     );
     if (!Array.isArray(rawItems)) rawItems = [];
   } catch(e) {
     try {
       rawItems = await _sbAll('/rest/v1/invoice_items?select=id,invoice_id,product_name,qty,unit_price,commission');
       if(!Array.isArray(rawItems)) rawItems=[];
-      rawItems = rawItems.map(it=>({...it, purchase_price:it.unit_price||0, wholesale_price:0, sale_price:it.unit_price||0, actual_price:it.unit_price||0}));
+      rawItems = rawItems.map(it=>({...it, purchase_price:0, wholesale_price:0, sale_price:it.unit_price||0, actual_price:it.unit_price||0}));
     } catch(_) { rawItems=[]; }
   }
 
@@ -3014,13 +3024,13 @@ async function renderCommissions() {
   for (const it of rawItems) {
     if (!itemMap.has(it.invoice_id)) itemMap.set(it.invoice_id, []);
     itemMap.get(it.invoice_id).push({
-      id: it.id, invoice_id: it.invoice_id,
+      id: it.id, invoice_id: it.invoice_id, product_id: it.product_id || null,
       name: it.product_name||'--',
       qty:            +it.qty||1,
-      purchasePrice:  +it.purchase_price||0,
+      purchasePrice:  +it.cost_price||+it.purchase_price||0,   /* A1147: الكلفة = cost_price */
       wholesalePrice: +it.wholesale_price||0,
       salePrice:      +it.sale_price||0,
-      actualPrice:    +it.actual_price||0,
+      actualPrice:    +it.actual_price||+it.unit_price||0,
       commission:     +it.commission||0,
     });
   }
@@ -3082,7 +3092,7 @@ async function renderCommissions() {
         <div class="scard-icon si-teal">
           <svg viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2.2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
         </div>
-        <div><div class="scard-lbl">صافي الربح من الفواتير</div><div class="scard-val" id="cv3-s-profit">$ 0.00</div><div class="scard-sub">عن الشهر الحالي</div></div>
+        <div><div class="scard-lbl">صافي الربح من الفواتير</div><div class="scard-val" id="cv3-s-profit">$ 0.00</div><div id="cv3-s-na" style="font-size:11px;font-weight:800;color:#b45309"></div><div class="scard-sub">عن الشهر الحالي</div></div>
       </div>
       <div class="scard">
         <div class="scard-icon si-gray">
