@@ -1,19 +1,20 @@
-# وقفة بطلب المالك (22 ك١) — فرع `claude/harness-fixes-2212` · **غير منشور**
-- **جاهز ومختبَر:** home.html نافذة كلمة السرّ عند تبديل الحساب (`t_users_s_accounts` ✔) · pos.html كمّية سالبة بلا انهيار (`t_adv_pos_limits` ✔) · gmt-cc-ext/gmt-push تكرار وهمي (`t_dup_reads` ✔) · ~20 اختبار بيمشي من أيّ مجلّد/منفذ وبلا بطاقة «شو الجديد» فوقه · PB-2327.
-- **للنشر:** دمج الحيّ ⇐ `python3 tools/gen_btn_index.py` ⇐ `scripts/release.py` (pos.html home.html مركز_القيادة.html).
-- **الفحص الشامل انوقف عند 223/1019.** فشل بدّه فرز (جزء منه ضغط جهاز):
-  - FAIL t_admin_page rc=1 |   name: 'TimeoutError'
-  - FAIL t_adv_pos_limits rc=2 | page.evaluate: TypeError: Cannot read properties of undefined (reading 'length')
-  - FAIL t_acting_admin rc=124 | 
-  - FAIL t_b0394_props rc=1 |   ✘ ١٠ «⬇️ إكسل» ينزّل ملفّاً بالعربية (BOM) فيه الحركات: moves_daraa_2026-12-22.csv · "﻿التا
-  - FAIL t_all_buttons rc=124 | ⚠️ ردود_سريعة.html لم تُفتح: Error: page.waitForTimeout: Target page, context or browser has been closed
-  - FAIL t_bar rc=1 |   name: 'TimeoutError'
-  - FAIL t_brain_advise2 rc=1 |   ✘ سبب الاختيار لكلّ منتج (60 واط ✓ · القوّة مو مذكورة): فهمت: النوع: إضاءة · ~50 و
-  - FAIL t_branch_registry rc=1 | Error: ENOENT: no such file or directory, open 'bridge.html'
-  - FAIL t_btn_coverage_guard rc=1 |   ✘ الوضع الحالي لا يزيد الأزرار غير المغطّاة
-  - FAIL t_btnindex_diff rc=1 |   ✘ ⑤ فهرس البحث gmt-btnindex.js محدّث (1385 / 1375) — إذا لأ: python3 tools/gen_btn_index.py
-  - FAIL t_cc_claims rc=1 |   name: 'Error'
-  - FAIL t_btn_misc_v rc=124 | 
-  - FAIL t_btn_morning_u rc=124 | 
-  - FAIL t_copy_caps rc=1 |   ✘ ① jsbarcode: 8 ≤ سقف 6 ⇐ في نسخة جديدة خارج المكوّن (PRT-D01 (GMTBarcodeSvg.draw)): gmt-phomemo.js 2 · gmt-p
-- يستاهل نظرة: `t_b0394_props` ⑩ إكسل حركات النقل طلع بعناوين بس · `t_copy_caps` jsbarcode 8>6 وprint 37>36 (الطباعة) · `t_cc_claims` منفذ 8765 مكتوب باليد · `t_branch_registry` مسار نسبي.
+# NOW — الفحص الشامل لاختبارات النظام (جلسة session_01VfvQprENS7i34kXnHnpyrQ)
+
+**فرع:** `claude/harness-fixes-2212` · **منشور:** b388 · b390 · b395 · b401
+
+## أخطاء حقيقية انحلّت (23 ك1)
+| الخطأ | السبب | النشرة |
+|---|---|---|
+| إنذار «حرج» كاذب gmt_usage | قراءة بـPOST ⇒ انقطاع النت بينحسب كتابة ضاعت | b390 |
+| تحويل الحزمة لرابط بينقطع (٥ مرّات) | مهلة gmt-core ٢٠ ث لحزمة ٤–٦MB ⇒ مهلة خاصّة ٣ دقايق | b395 |
+| زرّ 🏢 فرع الشركة اختفى من مراجعة المفتي | ORD-F50 بينزّل الزايد لـ⋮ والمراجعة بتنسخ من البطاقة | b401 |
+| رحلة العمل (center.html) بتعرض يوم قديم بالأوّل | عكس ترتيب الأسطر بدل الفرز بالتاريخ | b401 |
+| كاشف «زرّ بلا أثر» أعمى + «خطأ حرج» من ملفّ صوت | صوت الكبسة fetch ⇒ بينحسب أثر شبكة؛ صار XHR بـgmt-sound-lib | b401 |
+
+## مو خطأ بالنظام (الاختبار قديم أو الجهاز مضغوط)
+t_transfer_print_prices · t_b0394_props · t_brain_advise2 · t_cc_claims · t_branch_registry · t_img_distribute · t_inv_batch_a · t_lens_ocr_fallback · t_p0_comm_dedup · t_packages (تصلّحوا) · t_admin_lazy_tabs (نجح لحاله)
+
+## باقي
+- t_btn_misc_v · t_btn_morning_u · t_all_buttons · t_pos_receive: وقفوا بحدّ الوقت ⇒ ينعادوا بمهلة أطول.
+- t_copy_caps (نسخ jsbarcode ٨ > ٦) ⇒ لجلسة الطباعة · t_btn_coverage_guard (أزرار جديدة بلا تغطية) · t_no_native_dialogs (احتياط بسطر تاني، مو خطأ) · t_bar (سكربت فحص بلا نتيجة).
+- باقي الاختبارات من 427 لـ820.
