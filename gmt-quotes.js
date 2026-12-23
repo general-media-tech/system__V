@@ -73,7 +73,7 @@
   function due(rows) { var t = today(); return (rows || []).filter(function (r) { return (r.status === 'open' || r.status === 'sent') && r.follow_up_at && String(r.follow_up_at).slice(0, 10) <= t; }); }
   /* (POS-D04 · seq A1380) لوحة «المطلوب منك»: العرض المفتوح اللي خلصت صلاحيته (تاريخه + valid_days < اليوم) · ونسبة التحويل لفاتورة بفترة */
   function isOpen(r) { return r && (r.status === 'open' || r.status === 'sent'); }
-  function endsOn(r) { var d = new Date(r.created_at || Date.now()); d.setDate(d.getDate() + (Number(r.valid_days) || 7)); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
+  function endsOn(r) { return new Date(new Date(r.created_at || Date.now()).getTime() + 3 * 36e5 + (Number(r.valid_days) || 7) * 864e5).toISOString().slice(0, 10); }   /* يوم دمشق (+٣) متل today() */
   function expired(rows) { var t = today(); return (rows || []).filter(function (r) { return isOpen(r) && endsOn(r) < t; }); }
   function daysSince(iso) { var a = new Date(String(iso).slice(0, 10) + 'T00:00:00'), b = new Date(today() + 'T00:00:00'); return Math.max(0, Math.round((b - a) / 864e5)); }
   function stats(rows, days) {
