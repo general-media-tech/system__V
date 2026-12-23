@@ -68,11 +68,11 @@ const D0 = t => { const d = new Date(); d.setUTCDate(d.getUTCDate() - ((d.getUTC
     const r = await pg.evaluate(() => { const e = document.querySelector('#gmt-mystmt [data-stmt]'); return e ? { t: e.innerText.replace(/\s+/g, ' '), net: (e.querySelector('[data-stmt-net]') || {}).innerText || '' } : null; });
     const eq = await pg.evaluate(() => { const e = document.querySelector('#gmt-mystmt [data-stmt]'); const sel = e && e.querySelector('[data-stmt-mon]');
       return e ? { sel: sel ? sel.value : '', eq: (e.querySelector('[data-stmt-eq]') || {}).innerText || '', pnet: (e.querySelector('[data-stmt-pnet]') || {}).innerText || '' } : null; });
-    ok(vis && r && /مبيع T-1/.test(r.t) && /120\.00/.test(r.net), '⑧ «📜 كشفي» بنقطة البيع: مبيع T-1 + صافي 120: ' + (r ? r.net.slice(0, 120) : 'لا نافذة'));
-    ok(eq && /^W:/.test(eq.sel) && /دخل كمبيع/.test(eq.eq) && /130\.00/.test(eq.eq) && /لازم تحوّل للإدارة/.test(eq.pnet) && /120\.00/.test(eq.pnet), '⑨ B1897/B1900: الافتراضي أسبوع التحاسب · «➕ دخل كمبيع 130» · الصافي = صندوق − عمولة باقية ⇐ «لازم تحوّل 120»: ' + JSON.stringify(eq).slice(0, 220));
+    ok(vis && r && /فاتورة T-1/.test(r.t) && /120\.00/.test(r.net), '⑧ «📜 كشفي» بنقطة البيع: مبيع T-1 + صافي 120: ' + (r ? r.net.slice(0, 120) : 'لا نافذة'));
+    ok(eq && /^W:/.test(eq.sel) && /مبيعات/.test(eq.eq) && /130\.00/.test(eq.eq) && /لازم تحوّل للإدارة/.test(eq.pnet) && /120\.00/.test(eq.pnet), '⑨ B1897/B1900: الافتراضي أسبوع التحاسب · «➕ دخل كمبيع 130» · الصافي = صندوق − عمولة باقية ⇐ «لازم تحوّل 120»: ' + JSON.stringify(eq).slice(0, 220));
     await pg.evaluate(() => { const s = document.querySelector('#gmt-mystmt [data-stmt-mon]'); const o = [...s.options].find(o => /^W:/.test(o.value) && o.value < s.value); if (o) { s.value = o.value; s.dispatchEvent(new Event('change')); } });
     const old = await pg.evaluate(() => (document.querySelector('#gmt-mystmt [data-stmt]') || {}).innerText || '');
-    ok(/ما في حركات/.test(old) || !/مبيع T-1/.test(old), '⑨ أسبوع سابق: حركات هالأسبوع ما بتطلع فيه');
+    ok(/ما في حركات/.test(old) || !/فاتورة T-1/.test(old), '⑨ أسبوع سابق: حركات هالأسبوع ما بتطلع فيه');
     await pg.evaluate(() => document.getElementById('gmt-mystmt')?.remove());
     // ⑩ B1896: شاشة الإحصائيات لحالها (بلا منتجات تحتها) + قوائم بالسحب لجنب
     await pg.evaluate(() => openBranchStats()); await pg.waitForSelector('#bs-tabs button', { timeout: 10000 }).catch(() => {});

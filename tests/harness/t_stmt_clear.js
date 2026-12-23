@@ -1,0 +1,37 @@
+// (المالك seq 2457) «كشفي» واضح من الطرفين: الجواب أوّلاً · نفس الأرقام للأدمن وللموظّف · الورقة فيها كلّ الأسطر (كانت المبيع/السحب/العمولة بتختفي)
+const H = require('./h.js');
+let fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) fails++; };
+const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+(async () => {
+  await H.seed(); const BK = 'daraa';
+  const inv = (id, no, total, at) => ({ id, inv_number: no, branch_key: BK, total, paid_amount: total, remaining_amount: 0, payment_status: 'paid', customer_name: 'زبون', cashier_name: 'سامر', sale_type: total < 0 ? 'مرتجع' : 'نقدي', created_at: at });
+  await H.call('/rest/v1/invoices', [inv(9401, 'S-0', 80, ago(24 * 20)), inv(9402, 'S-1', 200, ago(5)), inv(9403, 'S-2', 60, ago(4)), inv(9404, 'S-3', -20, ago(3))]);
+  await H.call('/rest/v1/invoice_commissions', [{ id: 8401, invoice_id: 9402, branch_key: BK, cashier_name: 'سامر', amount: 25, approved: true, approved_at: ago(5), paid: false, created_at: ago(5) }]);
+  await H.call('/rest/v1/branch_transfers', [{ id: 'cccccc01-0000-4000-8000-000000000001', branch_key: BK, type: 'remit', kind: 'withdraw', status: 'received', amount: 150, created_at: ago(2), transfer_date: ago(2).slice(0, 10) }]);
+  const read = (pg, sel) => pg.evaluate((q) => { const e = document.querySelector(q + ' [data-stmt]'); if (!e) return null; const g = (x) => ((e.querySelector(x) || {}).innerText || '').replace(/\s+/g, ' '); const nums = (t) => (t.match(/[+−-]?\$[\d,.]+/g) || []);
+    const w = document.documentElement; return { net: g('[data-stmt-net]'), eq: g('[data-stmt-eq]'), comm: g('[data-stmt-comm]'), all: nums(g('[data-stmt-net]') + g('[data-stmt-eq]') + g('[data-stmt-comm]') + g('table')).join(' '), over: e.scrollWidth > e.clientWidth + 1 || w.scrollWidth > innerWidth + 1, top: e.querySelector('[data-stmt-net]').getBoundingClientRect().top }; }, sel);
+  const month = (pg, sel) => pg.evaluate((q) => { const k = [...document.querySelectorAll(q + ' [data-stmt-per]')].pop(); k.click(); }, sel);
+  const print = (pg, sel) => pg.evaluate(async (q) => { window.GMTPrintWhenReady = () => {}; document.querySelector(q + ' #stmt-print').click(); const d = document.getElementById('gmt-stmt-frame').contentDocument; return { t: d.body.innerText.replace(/\s+/g, ' '), btn: d.querySelectorAll('button,select').length, html: d.documentElement.outerHTML }; }, sel);
+  // الموظّف
+  let o = await H.open('pos.html', { init: H.STAFF_INIT + ";try{localStorage.setItem('gmt_whatsnew_seen','999999')}catch(e){}", w: 390, h: 844, mobile: true, wait: 6500 });
+  await o.pg.evaluate(() => { try { branch = { key: 'daraa', name: 'درعا' }; } catch (_) {} openMyStatement(); }); await o.pg.waitForSelector('#gmt-mystmt [data-stmt-net]', { timeout: 12000 });
+  await month(o.pg, '#gmt-mystmt'); const a = await read(o.pg, '#gmt-mystmt');
+  if (process.env.SHOT) await o.pg.screenshot({ path: process.env.SHOT + '-pos.png' });
+  ok(/لازم تسلّم الإدارة/.test(a.net) && /145\.00/.test(a.net) && /170\.00/.test(a.net) && /25\.00/.test(a.net), 'الموظّف: معك 170 − عمولتك 25 ⇒ «لازم تسلّم 145» أوّل شي: ' + a.net);
+  ok(/مبيعات/.test(a.eq) && /سلّمت للإدارة/.test(a.eq) && /−\$150\.00/.test(a.eq) && /−\$20\.00/.test(a.eq), 'الصندوق: كان + دخل − طلع = صار بأسماء واضحة: ' + a.eq.slice(0, 200));
+  ok(!a.over && a.top < 200, 'بلا تمرير عرضي والجواب فوق');
+  const pr = await print(o.pg, '#gmt-mystmt');
+  ok(!pr.btn && /مبيعات/.test(pr.t) && /سلّمت للإدارة/.test(pr.t) && /مرتجعات/.test(pr.t) && /توقيع الموظّف/.test(pr.t), 'الورقة: أسطر المبيع والسحب والمرتجع موجودة وبلا أزرار');
+  if (process.env.SHOT) { const p2 = await o.pg.context().newPage(); await p2.setViewportSize({ width: 794, height: 1123 }); await p2.setContent(pr.html); await p2.screenshot({ path: process.env.SHOT + '-print.png' }); await p2.close(); }
+  await o.pg.evaluate(() => document.querySelector('#gmt-mystmt [data-stmt-cat="wd"]').click());
+  ok(await o.pg.evaluate(() => { const r = [...document.querySelectorAll('#gmt-mystmt tr[data-cat]')]; return r.length === 1 && r[0].dataset.cat === 'wd'; }), 'الكبسة على سطر بتفلتر الحركات');
+  const real = o.errs.filter(e => !/status of|Failed to load|favicon/.test(e)); ok(!real.length, 'بلا أخطاء JS ' + real.slice(0, 2).join('|')); await o.browser.close();
+  // الأدمن — نفس الأرقام
+  o = await H.open('admin_pos.html', { init: H.ADMIN_INIT + ';window.GMTSandbox={active:true};', w: 390, h: 844, wait: 6000 });
+  await o.pg.waitForFunction(() => window.allInvoices && window.allInvoices.length && window.GMTSettlements, null, { timeout: 20000 });
+  await o.pg.evaluate(() => GMTSettlements.openStatement('daraa')); await o.pg.waitForSelector('#gmt-acct-stmt [data-stmt-net]', { timeout: 8000 });
+  await month(o.pg, '#gmt-acct-stmt'); const c = await read(o.pg, '#gmt-acct-stmt');
+  if (process.env.SHOT) await o.pg.screenshot({ path: process.env.SHOT + '-admin.png' });
+  ok(/باقي عليه إلك/.test(c.net) && a.all === c.all, 'الأدمن والموظّف: كلّ الأرقام متطابقة' + (a.all === c.all ? '' : ' ⇐ ' + a.all + ' ≠ ' + c.all));
+  await o.browser.close(); console.log(fails ? `FAIL ${fails}` : 'ALL PASS'); process.exit(fails ? 1 : 0);
+})().catch(e => { console.log('✘ ' + e.message); process.exit(1); });
