@@ -5903,6 +5903,11 @@ async function delShip(id){
   const s=ships.find(x=>String(x.id)===String(id));if(!s)return;
   /* (VER-2#REQ-0139) «لا تُحذف فاتورة مُرحَّلة» — الكميات دخلت المخزون؛ الحذف يترك مخزوناً بلا فاتورة. فكّ الختم (بسببٍ مسجَّل) أوّلاً. */
   if(s.transferred){toast('🔒 الفاتورة مُرحَّلة للمخزون — لا تُحذف. فُكّ الختم أولاً (بسببٍ مسجَّل) ثمّ احذفها.','err');return;}
+  /* (C2514 · تدقيق المشتريات) الشراء الفوري «استلمتها هلّق» بيدخل المخزون بلا ما ينعلّم transferred (٥٧ فاتورة بالقاعدة) ⇒ كان الحذف مسموح
+     وبيترك بضاعة بالمخزون بلا فاتورة. المصدر: دفتر الاستلام (stock_receipts) أو كمّيات مرحّلة جزئياً (transfer_moved). */
+  { const _mv=s.transfer_moved&&typeof s.transfer_moved==='object'&&Object.values(s.transfer_moved).some(v=>Number(v)>0);
+    let _rc=false; try{ const r=await sb('GET',`/rest/v1/stock_receipts?import_id=eq.${encodeURIComponent(s.id)}&select=id&limit=1`); _rc=Array.isArray(r)&&r.length>0; }catch(_){ _rc=(s.inv_type==='instant'&&s.status==='arrived'); }
+    if(_mv||_rc){toast('🔒 بضاعة هالفاتورة دخلت المخزون (دفتر الاستلام) — لا تُحذف، وإلّا بتضلّ البضاعة بلا فاتورة. صحّح البنود أو اعمل مرتجع للمورّد.','err');return;} }
   if(!await GMTAsk.confirm('حذف هذه الفاتورة؟ (نسخته بتضلّ بسلّة المحذوفات)\n\nسيتم تنزيل نسخة احتياطية JSON تلقائياً قبل الحذف.'))return;
   try{
     // نسخة احتياطية تلقائية
@@ -8126,13 +8131,13 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b848"></script>
+<script src="gmt-pwa.js?v=20261215b853"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b797"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b848"></script>
+<script src="gmt-whatsnew.js?v=20261215b853"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
