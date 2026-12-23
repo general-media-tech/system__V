@@ -4247,8 +4247,23 @@ async function dlTemplate(){   /* async: ينتظر تحميل XLSX عند ال�
 const hiddenCols=new Set();
 /* (seq 2451) صور الطباعة والتصدير: رابط كامل (النافذة الجديدة والملفّ المنزّل ما بيحلّوا المسار النسبي) · النسخة الخفيفة أوّلاً وعند تعذّرها الأصل */
 function _expImgAbs(u){u=String(u||'').trim();if(!u)return'';if(/^data:/i.test(u))return u;try{const x=new URL(u,location.href);return /^https?:$/.test(x.protocol)?x.href:'';}catch(e){return'';}}
-function _expImgTag(u,px){const o=_expImgAbs(u);if(!o)return'';const t=o.replace(/\/img\/p\/([^?#]+)\.(jpe?g|png|webp|gif)(?=$|[?#])/i,'/img/t/$1.webp');
-  return `<img src="${eh(t)}" ${t!==o?`data-o="${eh(o)}" onerror="if(this.dataset.o){this.src=this.dataset.o;this.dataset.o=''}"`:''} loading="eager" alt="" style="width:${px}px;height:${px}px;object-fit:contain;border-radius:4px;display:block;margin:auto;">`;}
+/* (seq 2451/2453 · PUR-F59) كلّ صورة بالطباعة والتصدير ⇒ نسخة صغيرة مضمَّنة (JPEG). الشاشة بتبدّل src لـblob: بالحجم الكامل
+   ⇒ ما كانت تتبدّل للنسخة الخفيفة: ٩٩ صورة ≈ ٤٩١MB والموبايل بيطلّع صفحات PDF فاضية. الأولويّة: img/t ثمّ الأصل ثمّ صورة الشاشة. '' = ما في صورة. */
+const _SMALL_RX=/\/img\/p\/([^?#]+)\.(jpe?g|png|webp|gif)(?=$|[?#])/i;
+function _smallImg(orig,cur,memo){
+  orig=_expImgAbs(orig);cur=String(cur||'');const key=orig||cur;if(!key)return Promise.resolve('');
+  if(memo.has(key))return memo.get(key);
+  const load=u=>new Promise(r=>{const im=new Image();let d=false;const end=v=>{if(!d){d=true;clearTimeout(t);r(v);}};const t=setTimeout(()=>end(null),12000);
+    if(!/^(blob|data):/.test(u))im.crossOrigin='anonymous';im.onload=()=>end(im);im.onerror=()=>end(null);im.src=u;});
+  const small=im=>{try{const k=Math.min(1,200/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85);}catch(_){return '';}};
+  const pr=(async()=>{for(const u of [_SMALL_RX.test(orig)?orig.replace(_SMALL_RX,'/img/t/$1.webp'):'',orig,/^blob:/.test(cur)?cur:'']){if(!u)continue;const im=await load(u);if(im&&im.naturalWidth){const x=small(im);if(x)return x;}}return '';})();
+  memo.set(key,pr);return pr;
+}
+async function _smallAll(list,fn){const Q=list.slice(),memo=new Map(),work=async()=>{while(Q.length)await fn(Q.shift(),memo);};await Promise.all(Array.from({length:6},work));}
+/* نسخة الطباعة: كلّ صورها (حتى اللي ما وصلها التمرير) بتصير صغيرة ومضمَّنة؛ وإن تعذّر التصغير ⇒ رابطها الأصلي */
+function _printImgs(root){return _smallAll([...root.querySelectorAll('img[data-orig-src]')],async(im,memo)=>{const o=_expImgAbs(im.getAttribute('data-orig-src')),x=await _smallImg(o,im.getAttribute('src'),memo);
+  im.removeAttribute('loading');im.removeAttribute('data-orig-src');im.style.opacity='';im.style.visibility='';if(x||o)im.setAttribute('src',x||o);});}
 function toggleCol(cls,hide){
   if(hide)hiddenCols.add(cls);else hiddenCols.delete(cls);
   document.querySelectorAll(`#invPage .${cls}`).forEach(el=>{el.style.display=hide?'none':'';});
@@ -5139,16 +5154,16 @@ window.toggleOrigPrice = function(){
   }
 };
 
-function doPrint(){
+async function doPrint(){
   const invEl=document.getElementById('invPage');if(!invEl){toast('لا يوجد محتوى للطباعة','err');return;}
   const clone=invEl.cloneNode(true);
   hiddenCols.forEach(cls=>{clone.querySelectorAll('.'+cls).forEach(el=>{el.style.display='none';});});
-  /* (seq 2451) الصورة اللي ما وصلها التمرير بتكون لسّا مكان فاضي ⇐ بالطباعة بترجع صورتها الحقيقية */
-  clone.querySelectorAll('img[data-orig-src]').forEach(im=>{const u=_expImgAbs(im.getAttribute('data-orig-src'));if(u)im.setAttribute('src',u);im.removeAttribute('data-orig-src');im.removeAttribute('loading');im.style.opacity='';im.style.visibility='';});
   clone.querySelectorAll('.editable').forEach(el=>{el.style.background='transparent';el.style.border='none';el.removeAttribute('contenteditable');});
   clone.querySelectorAll('[id^="inv-img-"]').forEach(el=>{el.style.background='#f3f4f6';el.style.border='none';el.style.cursor='default';el.removeAttribute('onclick');el.innerHTML='<div style="font-size:18px;text-align:center;">📦</div>';});
   clone.querySelectorAll('[title="تغيير الصورة"],[title="تغيير"]').forEach(el=>el.remove());
   clone.querySelectorAll('td[onclick]').forEach(el=>el.removeAttribute('onclick'));
+  toast('⏳ عم جهّز صور الطباعة…','ok');
+  await _printImgs(clone);
   const invHTML=clone.innerHTML;
   const docHTML=`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>فاتورة GMT</title><style>.no-print{display:none!important}/* أزرار الشاشة ما بتنطبع */@page{margin:8mm 6mm;size:A4 portrait;}*{margin:0;padding:0;box-sizing:border-box;}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important;box-sizing:border-box;}body{font-family:Arial,Tahoma,sans-serif;font-size:12px;font-weight:700;color:#111;direction:rtl;background:#fff;margin:0;padding:0;}table{border-collapse:collapse;width:100%;}img{max-width:100%;display:block;}.INV-WRAP{width:100%;margin:0;padding:4mm 0;}table{page-break-inside:auto;}tr{page-break-inside:avoid;page-break-after:auto;}thead{display:table-header-group;}[style*="background:#dbe4f7"]{background:#dbe4f7!important;-webkit-print-color-adjust:exact!important;}[style*="background:#1f348f"]{background:#1f348f!important;-webkit-print-color-adjust:exact!important;}[style*="color:#1f348f"]{color:#1f348f!important;}[style*="color:#D5001C"]{color:#D5001C!important;}[style*="color:#047857"]{color:#047857!important;}[style*="color:#dc2626"]{color:#dc2626!important;}[style*="color:#fff"]{color:#fff!important;}</style></head><body><div class="INV-WRAP">${invHTML}</div>
 </body></html>`;
@@ -6408,28 +6423,9 @@ async function exportInvHTML(){
       }))
     :(fromList?.items_snapshot||[]).map(i=>({...i,unit_price:i.unit_price||0}));
 
-  // تحويل الصور إلى base64
-  async function toBase64(url){
-    if(!url)return'';
-    if(url.startsWith('data:'))return url;
-    try{
-      const r=await fetch(url);
-      if(!r.ok)return'';
-      const blob=await r.blob();
-      return new Promise(res=>{
-        const rd=new FileReader();
-        rd.onload=e=>res(e.target.result);
-        rd.onerror=()=>res('');
-        rd.readAsDataURL(blob);
-      });
-    }catch(e){return'';}
-  }
-
-  // تحويل كل الصور
-  const itemsWithB64=await Promise.all(items.map(async i=>({
-    ...i,
-    image_b64:H('col-img')?'':(await toBase64(i.image_url)||_expImgAbs(i.image_url))
-  })));
+  /* صور صغيرة مضمَّنة (الخانة ٤٤px) — كانت بالحجم الكامل فيصير الملفّ عشرات الميغا والموبايل ما بيقدر يفتحه أو يطبعه */
+  const itemsWithB64=items.map(i=>({...i,image_b64:''}));
+  if(!H('col-img'))await _smallAll(itemsWithB64,async(it,memo)=>{it.image_b64=await _smallImg(it.image_url,'',memo)||_expImgAbs(it.image_url);});
 
   const ct=parseFloat(getF('ct'))||fromList?.cost_transport||0;
   const cs=parseFloat(getF('cs'))||fromList?.cost_shipping||0;
@@ -6609,7 +6605,7 @@ ${viewOnly?'':_invBackupScript(backupData)}</body>
 }
 
 // ── PRICE LIST PRINT ─────────────────────────────────────
-function printPriceList(){
+async function printPriceList(){
   if(!d_items_ref.length){toast('لا توجد منتجات','err');return;}
   const showImg=document.getElementById('pl-img')?.checked;
   const showMin=document.getElementById('pl-min')?.checked;
@@ -6623,9 +6619,16 @@ function printPriceList(){
   /* (seq 2451) النشرة للبيع: بلا أصول المحلّ (رفوف/عِدّة) وبلا البنود الصفرية */
   const plItems=d_items_ref.filter(i=>!(i.asset||(i._raw&&i._raw.asset))&&(Number(i.qty)||0)>0);
   if(!plItems.length){toast('لا توجد منتجات للنشرة','err');return;}
+  /* النافذة بتنفتح مع الكبسة فوراً (المتصفّح بيمنعها بعد الانتظار) وبتنكتب لمّا تجهز الصور */
+  const w=window.open('','_blank','width=900,height=700');
+  if(!w){toast('السماح بالنوافذ المنبثقة مطلوب','err');return;}
+  try{w.document.write('<!DOCTYPE html><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><p dir="rtl" style="font:700 15px Tahoma,Arial,sans-serif;text-align:center;padding:30vh 16px">⏳ جارٍ تجهيز النشرة…</p>');w.document.close();}catch(_){}
+  const imgs=new Map();
+  if(showImg)await _smallAll(plItems,async(it,memo)=>{const u=it.product?.image_url||it.image_url;if(u)imgs.set(it,await _smallImg(u,'',memo));});
+  if(w.closed)return;
   const rows=plItems.map((item,i)=>{
     const imgEl=showImg?(item.product?.image_url||item.image_url
-      ?_expImgTag(item.product?.image_url||item.image_url,38)
+      ?`<img src="${eh(imgs.get(item)||_expImgAbs(item.product?.image_url||item.image_url))}" alt="" style="width:38px;height:38px;object-fit:contain;border-radius:4px;display:block;margin:auto;">`
       :'<div style="width:38px;height:38px;background:#f3f4f6;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;">📦</div>'):'';
     const cells=[
       `<td style="border:1px solid #ddd;padding:5px 4px;text-align:center;font-size:11px;">${i+1}</td>`,
@@ -6683,9 +6686,7 @@ tr{break-inside:avoid;}thead{display:table-header-group;}
 <scr`+`ipt>function go(b){var t=b.textContent,n=0;(function w(){var L=[].slice.call(document.images),k=L.filter(function(i){return !i.complete;}).length;if(!k||n++>60){b.textContent=t;window.print();return;}b.textContent='⏳ تحميل الصور '+(L.length-k)+' / '+L.length;setTimeout(w,250);})();}</scr`+`ipt>
 </body></html>`;
 
-  const w=window.open('','_blank','width=900,height=700');
-  if(w){w.document.write(html);w.document.close();}
-  else toast('السماح بالنوافذ المنبثقة مطلوب','err');
+  w.document.open();w.document.write(html);w.document.close();
 }
 
 // ── SAVE INVOICE CLOUD (من المعاينة) ─────────────────────
