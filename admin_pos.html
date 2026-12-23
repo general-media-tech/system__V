@@ -1014,11 +1014,26 @@ function isOpenDebt(r) {
   if (rem != null && rem !== '') return Number(rem) > 0.004;
   return String(r.payment_status || '') !== 'paid';
 }
+/* 🐞 (CRIT-D06d) أوردر الشحن المرتبط بفاتورة لمّا ينقبض بيدخل الصندوق (type='collection') بلا ما يعدّل الفاتورة ⇒ كانت تضلّ «غير محصّلة» و«مجمّدة» هون
+   ومحصّلة بنقطة البيع. نفس قاعدة «كشفي» (statementCore.colBy): المتبقّي − التحصيل المربوط برقمها. عرض بس — الفاتورة بالقاعدة ما بتتغيّر. */
+function invColBy(trs) {
+  const rev = {}, m = {}, ref = t => String(t.reversed_of || (t.type === 'reversal' ? (/^reversal:(.+)$/.exec(String(t.kind || '')) || [])[1] : '') || '');
+  (trs || []).forEach(t => { const x = t.status !== 'cancelled' && ref(t); if (x) rev[x] = 1; });
+  (trs || []).forEach(t => { if (t.type !== 'collection' || t.status === 'cancelled' || ref(t) || rev[String(t.id)]) return;
+    const k = String(t.invoice_id || (/invoice_id=([\w-]+)/.exec(String(t.note || '')) || [])[1] || ''); if (k) m[k] = Math.round(((m[k] || 0) + Math.abs(Number(t.amount) || 0)) * 100) / 100; });
+  return m;
+}
+function lessCollected(rows, by) {
+  return rows.map(r => { const c = by[String(r.id)]; if (!c) return r;
+    const rem = r.remaining_amount != null && r.remaining_amount !== '' ? Number(r.remaining_amount) : Math.max(0, (Number(r.total) || 0) - (Number(r.paid_amount) || 0));
+    return Object.assign({}, r, { remaining_amount: Math.max(0, Math.round((rem - c) * 100) / 100) }); });
+}
 async function loadDebts() {
   try {
+    const _trs = (allTransfers || []).length ? allTransfers : await _sbAll('/rest/v1/branch_transfers?or=(type.eq.collection,type.eq.reversal)&select=id,type,kind,status,amount,note,invoice_id,reversed_of').catch(() => []);
     // نجرّب مع sale_type أولاً
     const rows = await _sbAll('/rest/v1/invoices?sale_type=eq.آجل (شحن)&order=created_at.desc&select=id,inv_number,branch_key,branch_name,total,customer_name,customer_phone,created_at,payment_status,paid_amount,remaining_amount');
-    allDebts = (Array.isArray(rows) ? rows : []).filter(isOpenDebt);
+    allDebts = lessCollected(Array.isArray(rows) ? rows : [], invColBy(_trs)).filter(isOpenDebt);
   } catch(e) {
     // إذا فشل (العمود غير موجود) نجلب الكل ونصفّي محلياً
     try {
@@ -1500,8 +1515,9 @@ function renderOverview() {
   const _over = activeBranch !== 'all' && window.GMTSettlements && GMTSettlements.acctOf ? GMTSettlements.acctOf(activeBranch).over : 0;   /* (ADMIN-F07) صفر هون ممكن يخبّي إنّه حوّل أكتر من صندوقه */
   const totalComm     = comms.filter(c=>!c.paid).reduce((s,c)=>s+(Number(c.amount)||0), 0);
   /* (ORD-F31 · المالك B1930 «مبلغ مجمَّد») عرض بس: فواتير «آجل (شحن)» اللي لسّا ما انقبضت — موجودة وبانتظار الاستلام/الترحيل، ما دخلت الصندوق */
+  const _cb = invColBy(trans);   /* المقبوض عن طريق الأوردر مو مجمّد */
   const _fz = invs.filter(i => /آجل/.test(String(i.sale_type||'')) && /شحن/.test(String(i.sale_type||'')) && !(Number(i.total) < 0))
-                  .map(i => (Number(i.total)||0) - (Number(i.paid_amount)||0) - (Number(i.paid_external)||0)).filter(v => v > 0.004);
+                  .map(i => (Number(i.total)||0) - (Number(i.paid_amount)||0) - (Number(i.paid_external)||0) - (_cb[String(i.id)] || 0)).filter(v => v > 0.004);
   const frozenCard = _fz.length ? `<div id="ov-frozen" class="ov-card" style="border-color:#c4b5fd;background:#f5f3ff;" title="مبلغ بفواتير آجلة (شحن) وبانتظار الاستلام/التحصيل — ما دخل الصندوق بعد"><div class="val" style="color:#6d28d9;">${_fz.reduce((x,v)=>x+v,0).toFixed(2)}$</div><div class="lbl">🧊 مجمَّد</div><div class="sub">${_fz.length} فاتورة بانتظار الاستلام</div></div>` : '';
 
   /* Per-branch breakdown
@@ -8477,14 +8493,14 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b843"></script>
+<script src="gmt-pwa.js?v=20261215b848"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b797"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b843"></script>
+<script src="gmt-whatsnew.js?v=20261215b848"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
