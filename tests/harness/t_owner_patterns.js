@@ -362,4 +362,8 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
     .filter(f => /if ?\(!?\w+\.(parentNode|isConnected)\) *\n/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
   ok(bad.length === 0, 'P71: شرط parentNode معلّق بآخر السطر (بيبلع السطر اللي بعده): ' + bad.join(' · ')); }
 
+/* ── P72 (٢٣ ك١ · b404): نزل عالحيّ ملفّات فيها علامات تعارض دمج ⇒ كلّ الصفحات كانت بتوقف لو الموقع أخدها ── */
+{ const cp = require('child_process'); const r = cp.spawnSync('git', ['-c', 'core.quotepath=off', 'grep', '-lE', '^(<<<<<<<|>>>>>>>) ', '--', '*.js', '*.html', '*.json', '*.py', '*.css', '*.md'], { cwd: ROOT, encoding: 'utf8' });
+  ok(!r.stdout.trim(), 'P72: علامات تعارض دمج بالملفّات: ' + r.stdout.trim().split('\n').slice(0, 6).join(' · ')); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
