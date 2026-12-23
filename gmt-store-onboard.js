@@ -25,7 +25,13 @@
   var UA = nav.userAgent || '';
   function isIOS() { return /iP(hone|ad|od)/.test(UA) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1); }
   function isAndroid() { return /Android/i.test(UA); }
-  function inApp() { return /Instagram|FBAN|FBAV|FB_IAB|FBIOS|TikTok|musical_ly|Snapchat|Line\/|Twitter/i.test(UA); }
+  /* (STO-F30) المتصفّح جوّا تطبيق (واتساب · تيليغرام · جيميل · جوجل · أيّ WebView) ما بيثبّت ⇒ «افتح بكروم/سفاري». كروم وسامسونغ وإيدج وفايرفوكس وسفاري العاديين ما بينمسكوا */
+  function inApp(ua) {
+    ua = ua || UA;
+    if (/Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|TikTok|musical_ly|Snapchat|Line\/|Twitter|WhatsApp|Telegram|GSA\/|GmailApp/i.test(ua)) return true;
+    if (/Android/i.test(ua)) return /; wv\)/.test(ua) || (/Version\/\d+\.\d+/.test(ua) && /Chrome\//.test(ua) && !/SamsungBrowser|EdgA|OPR|MiuiBrowser/.test(ua));
+    return /iP(hone|ad|od)/.test(ua) && /Mobile\//.test(ua) && !/Safari\//.test(ua) && !(nav.standalone);
+  }
   function standalone() { return !!nav.standalone || !!(global.matchMedia && global.matchMedia('(display-mode: standalone)').matches); }
   function pushSupported() { return 'serviceWorker' in nav && 'PushManager' in global && 'Notification' in global; }
 

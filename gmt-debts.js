@@ -260,7 +260,7 @@
         '<select data-gd-src><option value="all">كلّ المصادر</option><option value="manual">✍️ ديون يدوية (' + bySrc('manual').length + ')</option><option value="sale">🧾 فواتير بيع بالدين (' + bySrc('sale').length + ')</option><option value="purchase">🛒 فواتير شراء مو مدفوعة (' + bySrc('purchase').length + ')</option><option value="order">📦 أوردرات بانتظار التحصيل (' + bySrc('order').length + ')</option></select>' +
         '<select data-gd-status><option value="open">المفتوحة</option><option value="late">المتأخّرة</option><option value="paid">المسدَّدة</option><option value="all">الكلّ</option></select>' +
         '<button class="gd-btn" data-gd-view aria-pressed="' + (ST.view === 'persons') + '">' + (ST.view === 'persons' ? '📋 الديون' : '👥 الأشخاص') + '</button>' +
-        '<button class="gd-btn" data-gd-print>🖨️ طباعة</button><button class="gd-btn" data-gd-csv>⬇️ Excel</button>' +
+        '<button class="gd-btn" data-gd-print>🖨️ طباعة</button><button class="gd-btn" data-gd-csv>⬇️ Excel</button>' + (isAdm() ? '<button class="gd-btn" data-gd-cupanel title="ودائع · إعارة · صيانة — نفس السجلّ اللي بالجرد">🎒 أغراضنا عند ناس</button>' : '') +
       '</div><div data-gd-list>' + body + '</div>';
     el.querySelector('[data-gd-dir]').value = ST.dir; el.querySelector('[data-gd-status]').value = ST.status; el.querySelector('[data-gd-src]').value = ST.src;
     if (!el.__gdWired) { wire(el); el.__gdWired = 1; }
@@ -277,13 +277,14 @@
     el.addEventListener('click', function (e) { onAction(e, function () { renderSection(el); }); });
   }
   async function onAction(e, after) {
-    var t = e.target.closest('[data-gd-pay],[data-gd-edit],[data-gd-log],[data-gd-void],[data-gd-person],[data-gd-view],[data-gd-print],[data-gd-csv],[data-gd-rev],[data-gd-inv],[data-gd-doc]');
+    var t = e.target.closest('[data-gd-pay],[data-gd-edit],[data-gd-log],[data-gd-void],[data-gd-person],[data-gd-view],[data-gd-print],[data-gd-csv],[data-gd-rev],[data-gd-inv],[data-gd-doc],[data-gd-cupanel]');
     if (!t) return;
     e.preventDefault();
     var get = function (a) { return t.getAttribute(a); };
     try {
       if (t.hasAttribute('data-gd-view')) { ST.view = ST.view === 'persons' ? 'debts' : 'persons'; after(); return; }
       if (t.hasAttribute('data-gd-print')) { printList(filtered(allRows())); return; }
+      if (t.hasAttribute('data-gd-cupanel')) { openCustody(); return; }
       if (t.hasAttribute('data-gd-csv')) { csvList(filtered(allRows())); return; }
       if (t.hasAttribute('data-gd-inv')) { var r = invRows().find(function (x) { return String(x.id) === get('data-gd-inv'); }); if (r && CTX.openInvoice) CTX.openInvoice(r); return; }
       if (t.hasAttribute('data-gd-doc')) { printDoc(find(get('data-gd-doc'))); return; }
@@ -482,20 +483,76 @@
     evs.sort(function (a, b) { return newest(a.e, b.e); });
     return { ds: ds, p: p, evs: evs };
   }
+  /* ── (ADMIN-D01b) ربط العُهد بالشخص — قراءة بس، ما بيندمج شي بالقاعدة ── */
+  function phoneKey(p) {
+    if (global.GMTCustCache && GMTCustCache._phoneKey) return GMTCustCache._phoneKey(p);
+    var d = String(p == null ? '' : p).replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/\D/g, '').replace(/^(00963|963|0)/, '');
+    return d.length >= 7 ? d : '';
+  }
+  /* الهاتف أوّلاً · الاسم المطابق حرفياً بس لمّا الهاتف ناقص بجهة · أيّ شكّ ⇐ «احتمال يكون هو» (maybe) بلا دمج
+     rows = كلّ الديون (لنعرف إذا نفس الرقم لشخصين) · cust = صفوف gmt_custody */
+  function custodyMatch(person, rows, cust) {
+    var key = person && person.key, own = {}, share = {}, out = { sure: [], maybe: [] };
+    (rows || []).forEach(function (d) { var k = d && !d.voided && phoneKey(d.phone); if (!k) return; if (normName(d.person_name) === key) own[k] = 1; else (share[k] = share[k] || {})[normName(d.person_name)] = 1; });
+    if (person && phoneKey(person.phone)) own[phoneKey(person.phone)] = 1;
+    var L = (cust || []).filter(function (c) { return c && c.status !== 'closed'; }), nOwn = Object.keys(own).length;
+    var sameNamePhones = {}; L.forEach(function (c) { var p = phoneKey(c.holder_phone); if (p && normName(c.holder_name) === key) sameNamePhones[p] = 1; });
+    var nHold = Object.keys(sameNamePhones).length;
+    L.forEach(function (c) {
+      var p = phoneKey(c.holder_phone), same = !!key && normName(c.holder_name) === key;
+      if (p && own[p]) {
+        if (!same && share[p]) out.maybe.push({ rec: c, why: 'نفس الرقم مسجّل لأكتر من شخص' }); else out.sure.push({ rec: c, why: 'نفس الهاتف' });
+      } else if (same) {
+        if (p && nOwn) out.maybe.push({ rec: c, why: 'نفس الاسم بس رقم تاني' });
+        else if (p ? nHold > 1 : (nOwn > 1 || nHold > 1)) out.maybe.push({ rec: c, why: 'نفس الاسم مسجّل بأكتر من رقم' });
+        else out.sure.push({ rec: c, why: 'نفس الاسم' });
+      }
+    });
+    return out;
+  }
+  function isAdm() { try { return !!(global.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()); } catch (_) { return false; } }
+  var _cuP = null;
+  function custodyLib() {
+    if (global.GMTCustody) return Promise.resolve(global.GMTCustody);
+    return _cuP || (_cuP = new Promise(function (res, rej) {
+      var sc = doc.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b432'; sc.onload = function () { global.GMTCustody ? res(global.GMTCustody) : rej(new Error('ملفّ ناقص')); };
+      sc.onerror = function () { _cuP = null; sc.remove(); rej(new Error('ما وصل الملفّ — تأكّد من النت وجرّب مرّة تانية')); }; doc.head.appendChild(sc);
+    }));
+  }
+  /* لوحة الودائع/الإعارة/الصيانة نفسها (gmt-custody.js) — ما في لوحة تانية */
+  function openCustody() { custodyLib().then(function (C) { C.openPanel(); }).catch(function (e) { toast(e.message, 'err'); }); }
+  function fillCustody(ov, X) {
+    var el = ov.querySelector('[data-gd-custody]'); if (!el) return;
+    el.innerHTML = '<div style="font-size:12px;color:#64748b;font-weight:700;margin-bottom:8px">🎒 معه من أغراضنا: جارٍ التحميل…</div>';
+    custodyLib().then(function (C) { return C.list('&status=eq.open').then(function (rows) {
+      if (!el.isConnected) return;
+      var R = custodyMatch(X.p, allRows(), rows), left = function (r) { return (r.items || []).filter(function (x) { return C._left(x) > 0; }); };
+      var line = function (m) {
+        var r = m.rec, K = C.KIND[C.kindOf(r)] || ['📦', r.kind], due = C.dueOf(r);
+        return '<div class="gd-ev" data-gd-cu-row="' + esc(r.id) + '" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:180px;overflow-wrap:anywhere"><b>' + K[0] + ' ' + esc(K[1]) + '</b> · ' + left(r).map(function (x) { return esc(x.name || x.barcode) + ' × <b>' + C._left(x) + '</b>'; }).join(' · ') +
+          '<div style="color:#64748b">من ' + fmtD(C.givenOf(r) || r.created_at) + (due ? ' · الرجوع ' + fmtD(due) + (C.isLate(r) ? ' <b style="color:#b91c1c">فات موعدها</b>' : '') : '') + ' · <span dir="ltr">' + esc(r.no || '') + '</span>' + (normName(r.holder_name) !== X.p.key ? ' · مسجّلة باسم «' + esc(r.holder_name) + '»' : '') + (m.maybe ? ' · <b style="color:#b45309">' + esc(m.why) + '</b>' : '') + '</div></div>' + (r.no ? '<button class="gd-btn" data-gd-cu="' + esc(r.no) + '">فتح</button>' : '') + '</div>';
+      };
+      if (!R.sure.length && !R.maybe.length) { el.innerHTML = ''; return; }
+      var pcs = R.sure.reduce(function (t, m) { return t + left(m.rec).reduce(function (a, x) { return a + C._left(x); }, 0); }, 0);
+      el.innerHTML = '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:9px 12px;margin-bottom:10px;background:#fcfcfd">' + (R.sure.length ? '<div style="font-size:13px;font-weight:900" data-gd-cu-n="' + pcs + '">🎒 معه من أغراضنا — العدد ' + pcs + '</div>' + R.sure.map(line).join('') : '') +
+        (R.maybe.length ? '<div data-gd-cu-maybe style="margin-top:8px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:7px 10px"><div style="font-size:12px;font-weight:900;color:#92400e">❓ احتمال يكون هو — مو محسوبة عليه</div>' + R.maybe.map(function (m) { return line({ rec: m.rec, why: m.why, maybe: 1 }); }).join('') + '</div>' : '') + '</div>';
+    }); }).catch(function (e) { if (el.isConnected) el.innerHTML = '<div style="font-size:12px;color:#b91c1c;font-weight:700;margin-bottom:8px">🎒 أغراضنا اللي معه ما تحمّلت: ' + esc(e && e.message || e) + '</div>'; });
+  }
   function openPerson(key) {
     var X = personData(key);
     var ov = overlay('👤 ' + esc(X.p.name) + ' — كشف حساب',
       '<div class="gd-k"><div style="background:#fef2f2;border-color:#fecaca"><span>💰 إلي عنده</span><b style="color:#b91c1c">' + money(X.p.owedMe) + '</b></div>' +
         '<div><span>💸 إلو عندي</span><b>' + money(X.p.iOwe) + '</b></div>' +
         '<div><span>الصافي</span><b style="color:' + (X.p.net >= 0 ? '#b91c1c' : '#334155') + '">' + (Math.abs(X.p.net) < 0.005 ? 'خالص ✅' : (X.p.net > 0 ? 'إلي ' : 'إلو ') + money(Math.abs(X.p.net))) + '</b></div></div>' +
-      '<div class="gd-bar"><button class="gd-btn" data-gd-new-for style="background:#0f172a;color:#fff">➕ دين جديد لإلو</button><button class="gd-btn" data-gd-pprint>🖨️ طباعة الكشف</button></div>' +
+      '<div class="gd-bar"><button class="gd-btn" data-gd-new-for style="background:#0f172a;color:#fff">➕ دين جديد لإلو</button><button class="gd-btn" data-gd-pprint>🖨️ طباعة الكشف</button></div>' + (isAdm() ? '<div data-gd-custody></div>' : '') +
       '<div style="font-size:13px;font-weight:900;margin:4px 0 6px">الديون والفواتير (' + X.ds.length + ') — الأحدث فوق</div>' + X.ds.map(debtCard).join('') +
       '<div style="font-size:13px;font-weight:900;margin:12px 0 6px">📜 كلّ الحركات — الأحدث فوق</div>' +
       (X.evs.length ? X.evs.map(function (x) { return evLine(x.e, x.d); }).join('') : '<div style="color:#64748b;font-size:12px">ما في حركات مسجّلة بعد</div>'));
-    ov.setAttribute('data-gd-open', 'person:' + key);
+    X.p.key = key; ov.setAttribute('data-gd-open', 'person:' + key); fillCustody(ov, X);
     ov.addEventListener('click', function (e) {
       if (e.target.closest('[data-gd-new-for]')) { openNew({ person_name: X.p.name }); return; }
       if (e.target.closest('[data-gd-pprint]')) { printPerson(X); return; }
+      var cu = e.target.closest('[data-gd-cu]'); if (cu) { custodyLib().then(function (C) { return C.openDoc(cu.getAttribute('data-gd-cu')); }).catch(function (x) { toast(x.message, 'err'); }); return; }
       if (e.target.closest('[data-gd-person]')) { e.preventDefault(); return; }
       onAction(e, function () {});
     });
@@ -587,7 +644,7 @@
              amount: due, remaining: due, _paid: 0, created_at: o.shipped_at || o.created_at, ref: ref, ref_q: o.serial_code || o.order_number || String(o.id),
              note: (o.name ? 'الزبون: ' + o.name : '') + (o.status === 'delivered' ? ' · ✅ وصل للزبون' : ' · 🚚 بالطريق') + (o.transfer_state === 'asked' ? ' · 📨 انطلبت الحوالة' : '') };
   }
-  global.GMTDebts = { _docHTML: docHTML, normName: normName, summarize: summarize, enrich: enrich, persons: persons, cashMoves: cashMoves, isOpen: isOpen, remainOf: remainOf, overdue: overdue,
+  global.GMTDebts = { custodyMatch: custodyMatch, _docHTML: docHTML, normName: normName, summarize: summarize, enrich: enrich, persons: persons, cashMoves: cashMoves, isOpen: isOpen, remainOf: remainOf, overdue: overdue,
     loadEvents: loadEvents, events: function () { return EVENTS; }, setEvents: function (e) { EVENTS = e || []; },
     init: function (ctx) { CTX = ctx; }, setFilter: function (f) { f = f || {}; ['q', 'dir', 'status', 'view', 'src'].forEach(function (k) { if (f[k] != null) ST[k] = f[k]; }); if (f.src) { ST.view = 'debts'; ST.dir = 'all'; } }, fromSale: fromSale, fromPurchase: fromPurchase, forwarderRow: forwarderRow, FORWARDER: FORWARDER, fromOrder: fromOrder, openOrders: openOrders, orderDue: orderDue, SRC: SRC, renderSection: renderSection, openNew: openNew, openPerson: openPerson, openLog: openLog, pay: pay, edit: edit, DIR: DIR };
 })(typeof window !== 'undefined' ? window : globalThis);

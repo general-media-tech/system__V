@@ -108,6 +108,7 @@
   async function loadBuys() {
     if (S.buys) return S.buys;
     var rows = [];
+    if (g.GMTBuyTrend) await GMTBuyTrend.loadParcels(function (p) { return rest('GET', p); });
     try {
       for (var off = 0; ; off += 100) {
         var r = await rest('GET', 'import_log?select=id,inv_number,inv_type,inv_date,supplier,status,items_snapshot,created_at&order=created_at.desc&limit=100&offset=' + off);
@@ -120,7 +121,8 @@
       var its = v.items_snapshot; if (typeof its === 'string') { try { its = JSON.parse(its); } catch (_) { its = []; } }
       (its || []).forEach(function (x) {
         if (!x || !num(x.qty)) return;
-        out.push({ no: v.inv_number, type: v.inv_type, date: v.inv_date || String(v.created_at || '').slice(0, 10), qty: num(x.qty), name: x.name || '', bc: String(x.barcode || '').toLowerCase(), pid: x.id, tok: tokSet(x.name), inv: v.id, settle: /تسوية/.test((v.supplier || '') + ' ' + (v.inv_number || '')), unit: num(x.orig_unit_price) > 0 ? num(x.orig_unit_price) : num(x.unit_price) });
+        var _u = num(x.orig_unit_price) > 0 ? num(x.orig_unit_price) : num(x.unit_price);
+        out.push({ no: v.inv_number, type: v.inv_type, date: v.inv_date || String(v.created_at || '').slice(0, 10), qty: num(x.qty), name: x.name || '', bc: String(x.barcode || '').toLowerCase(), pid: x.id, tok: tokSet(x.name), inv: v.id, settle: /تسوية/.test((v.supplier || '') + ' ' + (v.inv_number || '')), unit: _u, parts: g.GMTBuyTrend ? GMTBuyTrend.split(x, _u) : null });
       });
     });
     S.buys = out; return out;
@@ -139,7 +141,8 @@
     if (!g.GMTBuyTrend) return null; b = b || boughtOf(it); var m = prodOf(it), pid = m && m.p.id, bc = m && String(m.p.barcode || '').toLowerCase(), one = pid || (b[0] && b[0].pid);
     var L = b.filter(function (y) { return !y.settle && y.unit > 0 && one && (y.pid === one || (bc && y.bc === bc)); });
     if (!pid && b.some(function (y) { return y.pid !== one; })) return null;
-    return GMTBuyTrend.calc(L.map(function (y) { return { unit: y.unit, qty: y.qty, at: y.date, inv: y.no, invId: y.inv != null ? y.inv : y.no }; }));
+    var R = []; L.forEach(function (y) { (y.parts || [y.unit]).forEach(function (u) { R.push({ unit: u, qty: y.parts ? 1 : y.qty, at: y.date, inv: y.no, invId: y.inv != null ? y.inv : y.no }); }); });
+    return GMTBuyTrend.calc(R);
   }
   function dateAr(d) { try { return new Date(d + 'T12:00:00').toLocaleDateString('ar-SY', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) { return d; } }
   async function loadSales(ids) {

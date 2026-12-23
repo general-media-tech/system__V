@@ -4265,15 +4265,19 @@ var _gmtM_SH_D04o_1 = GMTModal.open({ bare: true, dismissible: false, id: 'settl
     return L[branchKey];
   }
   function ymd(d) { return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+  /* سوريا +٣ ثابتة (من ٢٠٢٢) — القيم بالقاعدة UTC. أوّل لحظة من يوم دمشق بنفس صيغة created_at (والتاريخ بلا ساعة بيتقارن صح كمان) */
+  const DAM_MS = 3 * 3600000;
+  const addDay = (day, n) => { const d = new Date(String(day).slice(0, 10) + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const damStart = (day) => addDay(day, -1) + 'T21:00:00';
   function periodSummary(branchKey, from, to) {
     const C = window.GMTCash; if (!C) throw new Error('GMTCash مو محمّل');
-    const end = to + 'T99';   /* شامل آخر يوم */
+    const C0 = damStart(from), end = damStart(addDay(to, 1));   /* (المالك seq 2384 «مع الجديد») اليوم بيبدأ ١٢ نصّ الليل بتوقيت دمشق ⇒ بيعة ١٢–٣ لليوم الجديد · end = أوّل لحظة من اليوم اللي بعد آخر يوم */
     const w = (x) => String((x && (x.transfer_date || x.created_at || x.date)) || '');
-    const inP = (x) => { const v = w(x); return v >= from && v < end; };
+    const inP = (x) => { const v = w(x); return v >= C0 && v < end; };
     const invs = (window.allInvoices || []).filter((i) => i.branch_key === branchKey);
     const trs = (window.allTransfers || []).filter((t) => t.branch_key === branchKey);
     const pi = invs.filter(inP), pt = trs.filter(inP);
-    const r = C.expected(pi, pt), opening = C.asOf(invs, trs, from).balance, closing = C.asOf(invs, trs, end).balance;
+    const r = C.expected(pi, pt), opening = C.asOf(invs, trs, C0).balance, closing = C.asOf(invs, trs, end).balance;
     const neg = (k) => r2(-(r.byType[k] || 0));
     const comms = (window.allComm || []).filter((c) => c.branch_key === branchKey && !c.zeroed && inP(c));
     return {
@@ -4667,7 +4671,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     /* مرفوضة/«ما وصلت»: ولا أثر على الرصيد — للشفافية بس (بتنشاف مع التصحيحات) */
     const V = trans.filter((t) => t.status === 'cancelled').map((t) => ({ id: 't' + t.id, src: 'tr', cat: 'void', base: CAT[t.type] || 'other', k: t.type, sent: t.kind === 'pos_sent', status: 'cancelled', method: t.method || '', by: t.sent_by || '', at: String(t.created_at || t.transfer_date || ''), note: cleanNote(t.note), eff: 0, amount: r2(t.amount) }));
     const X = window.GMTCash ? GMTCash.expected(invs, trans) : null;   /* كاشف التطابق: نفس رقم «بصندوقك الآن» بكلّ الشاشات */
-    const months = [...new Set(B.map((x) => x.at.slice(0, 7)).concat(C.map((x) => x.at.slice(0, 7))).filter(Boolean))].sort().reverse();
+    const months = [...new Set(B.map((x) => damDay(x.at).slice(0, 7)).concat(C.map((x) => damDay(x.at).slice(0, 7))).filter(Boolean))].sort().reverse();
     return { C, B, V, expected: X ? r2(X.balance) : null, inTransit: X ? r2(X.inTransit) : 0, pend, months, owed: rc, box: rb, net: r2(rb - rc), cashier, branchKey: D.branchKey || '', G: (D.goods || []).slice().sort((x, y) => String(x.at).localeCompare(String(y.at))) };
   }
   /* فترة واحدة من نتيجة statementCore: افتتاح · فئات · إقفال (للصندوق وللعمولات).
@@ -4675,13 +4679,13 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
   const today10 = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const weekOf = (day) => { const d = new Date(String(day).slice(0, 10) + 'T00:00:00Z'); if (isNaN(d)) return ''; d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() - 4 + 7) % 7)); return 'W:' + d.toISOString().slice(0, 10); };
   /* يوم دمشق (مو قصّ UTC): بيع الساعة ١ بالليل بيطلع بيومه */
-  const damDay = (x) => { const t = new Date(x); return isNaN(t) ? String(x || '').slice(0, 10) : t.toLocaleDateString('en-CA', { timeZone: 'Asia/Damascus' }); };
+  const damDay = (x) => { const t = new Date(x); return isNaN(t) ? String(x || '').slice(0, 10) : new Date(t.getTime() + DAM_MS).toISOString().slice(0, 10); };
   const perRange = (k) => { k = String(k || ''); if (k === 'ALL') return ['', '9999'];
     if (k.startsWith('D:')) return [k.slice(2), k.slice(2) + '~'];
     if (k.startsWith('W:')) { const f = k.slice(2), d = new Date(f + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 7); return [f, d.toISOString().slice(0, 10)]; }
     const [y, m] = k.split('-').map(Number); return [k + '-01', (m === 12 ? (y + 1) + '-01' : y + '-' + String(m + 1).padStart(2, '0')) + '-01']; };
   function statementMonth(R, key) {
-    const [f, t] = perRange(key), d = String(key).startsWith('D:') ? (x) => damDay(x.at) : (x) => String(x.at || '').slice(0, 10);
+    const [f, t] = perRange(key), d = (x) => damDay(x.at);   /* اليوم والأسبوع والشهر بنفس اليوم (دمشق) */
     const inM = (x) => d(x) >= f && d(x) < t, before = (x) => d(x) < f;
     const lastBal = (arr) => { let v = 0; arr.forEach((x) => { if (before(x)) v = x.bal; }); return v; };
     /* (POS-S01k) الحركة وعكسها بنفس الفترة = «تصحيح» مخفي · العكس بفترة تانية ⇒ الأصل بيضلّ بفئته (الشهر المقفول ما بيتغيّر) والعكس بيبان «تصحيح عن فترة سابقة» */
@@ -4719,7 +4723,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     const from = String(row.period_from).slice(0, 10), to = String(row.period_to).slice(0, 10);
     const now = periodSummary(branchKey, from, to);
     const all = (window.allComm || []).filter((c) => c.branch_key === branchKey && !c.zeroed);
-    const inP = (c) => { const v = String(c.created_at || ''); return v >= from && v < to + 'T99'; };
+    const inP = (c) => { const v = String(c.created_at || ''); return v >= damStart(from) && v < damStart(addDay(to, 1)); };
     const ids = new Set(all.filter(inP).map((c) => String(c.id))); let extra = 0, again = true;
     while (again) { again = false; all.forEach((c) => { if (ids.has(String(c.id))) return; const m = /^split:([^:]+):/.exec(String(c.origin_key || '')); if (m && ids.has(m[1])) { ids.add(String(c.id)); extra += Number(c.amount) || 0; again = true; } }); }
     now.commissions = r2(now.commissions + extra);
@@ -4750,7 +4754,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     const fil = opt.cat || '', showFix = !!opt.fix;
     const rows = M.B.filter((x) => (showFix || x.cat !== 'fix' || x.loose) && (!fil || x.cat === fil));
     const fixIn = M.cats.fix ? { n: M.cats.fix.n - M.prevFix.n, sum: r2(M.cats.fix.sum - M.prevFix.sum) } : { n: 0, sum: 0 };
-    const days = [...new Set(R.B.map((x) => x.at.slice(0, 10)).concat(R.C.map((x) => x.at.slice(0, 10))).filter(Boolean))];
+    const days = [...new Set(R.B.map((x) => damDay(x.at)).concat(R.C.map((x) => damDay(x.at))).filter(Boolean))];
     const prevW = (() => { const d = new Date(thisMonth().slice(2) + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 7); return 'W:' + d.toISOString().slice(0, 10); })();
     const weeks = [...new Set([thisMonth(), prevW].concat(days.map(weekOf)).filter(Boolean))].sort().reverse().slice(0, 12);
     const mons = [...new Set([today10().slice(0, 7)].concat(R.months || []))].sort().reverse();

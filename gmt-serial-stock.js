@@ -20,7 +20,7 @@
   if (g.GMTSerialStock) return;
   var doc = g.document, TRANSIT = { germany: 1, china: 1 };
   var KINDS = ['كرتونة', 'جلدة فيو فايندر', 'مراوح', 'شاحن', 'كيبل', 'بطارية', 'وصلات', 'حقيبة', 'ستاند/قطع'];   /* نفس MISS_KINDS بفاتورة الشراء */
-  var DEPS = [['GMTSerial', 'gmt-serial.js?v=20261215b406'], ['GMTSerialEntry', 'gmt-serial-entry.js?v=20261215b406'], ['GMTSerialReceive', 'gmt-serial-receive.js?v=20261215b406'], ['GMTAsk', 'gmt-ask.js?v=20261220a2']];
+  var DEPS = [['GMTSerial', 'gmt-serial.js?v=20261215b486'], ['GMTSerialEntry', 'gmt-serial-entry.js?v=20261215b486'], ['GMTSerialReceive', 'gmt-serial-receive.js?v=20261215b486'], ['GMTAsk', 'gmt-ask.js?v=20261220a2']];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function say(t, k) { var f = g.toast || g.showToast; if (f) return f(t, k || 'ok'); try { var d = doc.createElement('div'); d.textContent = t; d.setAttribute('role', 'status'); d.style.cssText = 'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);max-width:92vw;z-index:2147483000;background:' + (k === 'err' ? '#b91c1c' : '#0f1219') + ';color:#fff;border-radius:12px;padding:10px 16px;font:800 13px/1.6 inherit;font-family:inherit'; doc.body.appendChild(d); setTimeout(function () { d.remove(); }, 3800); } catch (_) {} }
   function admin() { try { return !!(g.GMTRole && g.GMTRole.isAdmin && g.GMTRole.isAdmin()); } catch (_) { return false; } }
@@ -128,13 +128,13 @@
     });
   }
 
-  /* ── تفعيل «البيع بيطلب الرقم» (أدمن) — قرار صريح مو افتراض ── */
+  /* ── تفعيل زرّ الرقم بنقطة البيع (أدمن) — اختياري دايماً: المالك seq 2296 + 2384 «مافي شي ممنوع» ── */
   async function enable(items) {
     if (!admin() || !items.length) return false;
-    var k = await g.GMTAsk.choose((items.length === 1 ? '«' + items[0].name + '»' : items.length + ' منتج') + ': من هلّق نقطة البيع ما بتحفظ فاتورة هالجهاز إلّا بعد إدخال رقم كلّ قطعة (بيروح للفاتورة والكفالة).\nشو نوع الرقم؟', { title: '🔔 البيع يطلب الرقم', choices: [{ k: 'serial', t: 'رقم تسلسلي S/N (كاميرات · درونات)', pri: 1 }, { k: 'imei', t: 'IMEI (هواتف)' }, { k: 'both', t: 'أيّ واحد منهم' }] });
+    var k = await g.GMTAsk.choose((items.length === 1 ? '«' + items[0].name + '»' : items.length + ' منتج') + ': نقطة البيع بتعرض زرّ «🔢 الرقم» لهالجهاز، والرقم بيروح للفاتورة والكفالة. اختياري — البيع بيمشي بلاه.\nشو نوع الرقم؟', { title: '🔔 زرّ الرقم عند البيع', choices: [{ k: 'serial', t: 'رقم تسلسلي S/N (كاميرات · درونات)', pri: 1 }, { k: 'imei', t: 'IMEI (هواتف)' }, { k: 'both', t: 'أيّ واحد منهم' }] });
     if (!k) return false;
     for (var i = 0; i < items.length; i++) { await api('PATCH', 'products?id=eq.' + encodeURIComponent(items[i].id), { serial_req: k }); audit({ action: 'product_edit', entity: 'products', entityId: items[i].id, entityName: items[i].name, field: 'serial_req', oldValue: items[i].serial_req || '', newValue: k }); items[i].serial_req = k; }
-    say('🔔 انفعّل طلب الرقم لـ' + items.length + ' منتج'); return true;
+    say('🔔 طلع زرّ الرقم لـ' + items.length + ' منتج'); return true;
   }
 
   /* ── الستايل ── */
@@ -158,7 +158,7 @@
     var p = x.p;
     return '<div class="gss-c" data-gss-prod="' + esc(p.id) + '"><div class="gss-h">' + (p.image_url ? '<img loading="lazy" alt="" src="' + esc(p.image_url) + '" onerror="this.style.visibility=\'hidden\'">' : '<i>📷</i>') + '<div class="gss-n">' + esc(p.name) + '<div class="gss-m" dir="ltr" style="text-align:right">' + esc(p.barcode || '') + '</div></div></div>' +
       x.rows.map(function (r) { return rowHtml(x, r, openKey); }).join('') +
-      (!x.need ? '<div class="gss-r"><span class="g gss-m">🔕 البيع ما بيطلب رقم هالجهاز — إذا انباع بيضلّ رقمه «بالمخزون»</span>' + (admin() ? '<button type="button" class="gss-b" data-gss-enable="' + esc(p.id) + '">🔔 خلّي البيع يطلبه</button>' : '') + '</div>' : '') + '</div>';
+      (!x.need ? '<div class="gss-r"><span class="g gss-m">🔕 ما في زرّ رقم لهالجهاز بنقطة البيع — إذا انباع بيضلّ رقمه «بالمخزون»</span>' + (admin() ? '<button type="button" class="gss-b" data-gss-enable="' + esc(p.id) + '">🔔 اعرض الزرّ</button>' : '') + '</div>' : '') + '</div>';
   }
 
   /* ── «أجهزة بالمخزون بلا أرقام» ── */
@@ -177,7 +177,7 @@
         '<div class="gss-sum" data-gss-sum>🔢 مسجَّل <b>' + t.n + '</b> من <b>' + t.m + '</b> جهاز بالمخزون<br>' + (t.l ? '⏳ الباقي ' + t.l + ' قطعة بلا رقم بـ' + t.p + ' منتج' : t.m ? '✅ كلّ الأجهزة إلها أرقام' : 'ما في أجهزة بالمخزون هون') + '</div>' +
         '<div class="gss-bar"><input type="search" data-gss-q placeholder="ابحث باسم المنتج أو باركوده" value="' + esc(f.q) + '">' + (admin() ? '<select data-gss-b aria-label="الفرع"><option value="">كلّ الفروع</option>' + D.branches.map(function (b) { return '<option value="' + esc(b.key) + '"' + (f.b === b.key ? ' selected' : '') + '>' + esc(b.name) + '</option>'; }).join('') + '</select>' : '') +
         '<button type="button" class="gss-b' + (f.all ? '' : ' on') + '" data-gss-all="0">الناقصة بس</button><button type="button" class="gss-b' + (f.all ? ' on' : '') + '" data-gss-all="1">كلّ الأجهزة</button></div>' +
-        (admin() && off.length > 1 ? '<div class="gss-c gss-m">🔕 ' + off.length + ' جهاز البيع ما بيطلب رقمه. <button type="button" class="gss-b" data-gss-enable-all>🔔 فعّلهم كلّهم (' + off.length + ')</button></div>' : '') + '<div data-gss-items></div><div class="gss-m" style="text-align:center;padding:6px">البضاعة اللي بالطريق أرقامها بتنكتب بفاتورة الشراء (زرّ «🔢 أرقام» جنب البند) وبتنسجّل لمّا توصل.</div>';
+        (admin() && off.length > 1 ? '<div class="gss-c gss-m">🔕 ' + off.length + ' جهاز بلا زرّ رقم بنقطة البيع. <button type="button" class="gss-b" data-gss-enable-all>🔔 فعّلهم كلّهم (' + off.length + ')</button></div>' : '') + '<div data-gss-items></div><div class="gss-m" style="text-align:center;padding:6px">البضاعة اللي بالطريق أرقامها بتنكتب بفاتورة الشراء (زرّ «🔢 أرقام» جنب البند) وبتنسجّل لمّا توصل.</div>';
       items();
     }
     function items() { var V = view(); root.querySelector('[data-gss-items]').innerHTML = V.length ? V.map(function (x) { return prodHtml(x, openKey); }).join('') : empty(f.q ? 'ما في جهاز بهالاسم' : f.all ? 'ما في أجهزة بالمخزون' : '✅ ما في أجهزة بلا أرقام هون'); }
@@ -284,7 +284,7 @@
     o = o || {}; css(); await deps(); if (!s || !s.id) return;
     var live = s.status === 'in_stock' || s.status === 'returned', mine = canBranch(s.branch_key), A = admin(); el.innerHTML = '<div class="gss" data-gss-card></div>'; var root = el.firstChild;
     async function paint() {
-      var ms = fmtMissing(s.missing), h = '<div class="gss-r"><span class="g">🧩 النواقص: ' + (ms ? '<span class="gss-p y" data-gss-missing>' + esc(ms) + '</span>' : '<span class="gss-p o" data-gss-missing>كاملة</span>') + '</span>' + (live && mine ? '<button type="button" class="gss-b" data-act="miss">🧩 شو ناقصها</button>' : '') + (live && A ? '<button type="button" class="gss-b" data-act="branch">🏪 غيّر الفرع</button><button type="button" class="gss-b" data-act="void" style="color:#b91c1c">🚫 الغِ الرقم</button>' : '') + '</div>';
+      var ms = fmtMissing(s.missing), h = '<div class="gss-r"><span class="g">🧩 النواقص: ' + (ms ? '<span class="gss-p y" data-gss-missing>' + esc(ms) + '</span>' : '<span class="gss-p o" data-gss-missing>كاملة</span>') + '</span>' + (s.status !== 'void' ? '<button type="button" class="gss-b" data-act="label">🏷️ اطبع ملصق</button>' : '') + (live && mine ? '<button type="button" class="gss-b" data-act="miss">🧩 شو ناقصها</button>' : '') + (live && A ? '<button type="button" class="gss-b" data-act="branch">🏪 غيّر الفرع</button><button type="button" class="gss-b" data-act="void" style="color:#b91c1c">🚫 الغِ الرقم</button>' : '') + '</div>';
       if (A) {
         var c = null; try { c = await costInfo(s); } catch (_) {}
         h += '<div class="gss-r" data-gss-cost><span class="g">' + (!c ? 'تعذّر قراءة الكلفة' : '💰 رأس مالها: ' + (c.cost == null ? '<b>مو مسجّل</b>' : '<b dir="ltr">$' + (Math.round(c.cost * 100) / 100).toFixed(2) + '</b>' + (isAvg(s) ? ' (متوسط الفاتورة)' : '')) + ' · 📅 تاريخ الشراء: <b>' + (c.at ? '<span dir="ltr">' + esc(day(c.at)) + '</span>' : 'غير معروف') + '</b>' + (c.ref ? ' · 🧾 ' + (c.inv != null ? '<a href="purchase.html?open=' + encodeURIComponent(c.inv) + '" target="_blank" rel="noopener">' + esc(c.ref) + '</a>' : esc(c.ref)) : '') +
@@ -299,6 +299,7 @@
     root.addEventListener('click', async function (e) {
       var t = e.target.closest('[data-act]'); if (!t) return; var act = t.dataset.act;
       try {
+        if (act === 'label') { await load1(['GMTDeviceLabel', 'gmt-device-label.js?v=20261215b486']); return g.GMTDeviceLabel.open(s); }   /* (PRT-F10c) */
         if (act === 'miss') return missFor(s, done);
         if (act === 'branch') {
           var bs = (await branches()).filter(function (b) { return b.key !== s.branch_key; }), k = await g.GMTAsk.choose('وين القطعة هلّق؟ (بيتغيّر مكان الرقم بس — كمّيات المخزون بتتغيّر من فاتورة النقل)', { title: '🏪 فرع الجهاز', choices: bs.map(function (b) { return { k: b.key, t: b.name }; }) });

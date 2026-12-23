@@ -1,8 +1,8 @@
 {
  "summary": {
-  "buttons": 1396,
+  "buttons": 1399,
   "covered": 552,
-  "uncovered": 844,
+  "uncovered": 847,
   "pct": 39.5
  },
  "pages": {
@@ -19,7 +19,7 @@
    "covered": 11
   },
   "admin_store.html": {
-   "buttons": 50,
+   "buttons": 51,
    "covered": 21
   },
   "backup.html": {
@@ -71,7 +71,7 @@
    "covered": 21
   },
   "inventory.html": {
-   "buttons": 259,
+   "buttons": 260,
    "covered": 109
   },
   "labels.html": {
@@ -95,7 +95,7 @@
    "covered": 0
   },
   "pos.html": {
-   "buttons": 173,
+   "buttons": 174,
    "covered": 71
   },
   "preview_ui2.html": {

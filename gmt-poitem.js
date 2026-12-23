@@ -146,6 +146,7 @@
       /* (PUR-R13b) مستندات فاتورة البند الحالي فقط؛ لا نعتمد على وجود ربط المنتج. */
       var docs = (o.invId != null && g.GMTPoDocs && typeof g.GMTPoDocs.list === 'function') ? (await g.GMTPoDocs.list({ invoice_id: o.invId }).catch(function () { return []; })) : [];
       docs = docs.filter(function (d) { return !d.voided; });
+      if (g.GMTBuyTrend && pid) await GMTBuyTrend.loadParcels(get);   /* (PUR-F51) سعر كلّ قطعة من قطع أوروبا المدموجة */
       var line = o.line || null, A = analyze(p || {}, line, pur, { invId: o.invId, at: o.at, supplier: o.supplier });
       /* (INV-F39c) أرقام السطر مأخوذة من snapshot الفاتورة، لا من سجلّ الأجهزة. */
       var lineSerials = line && Array.isArray(line.serials) ? line.serials : [];
@@ -173,7 +174,7 @@
           if (prev && lu && mixed) { L.push('↔️ آخر فاتورة (' + esc(prev.inv) + ') فيها <b>' + prevLines.length + ' سطور</b> لهالمنتج بأسعار مختلفة: ' + prevLines.map(function (h) { return '<b>' + h.unit.toFixed(2) + '$</b>' + (h.name ? ' «' + esc(h.name) + '»' : ''); }).join(' · ') + ' — <span style="color:#b45309">يمكن منتجين مختلفين انربطوا بنفس المنتج ⇐ راجع الربط</span>'); prev = null; }
           if (prev && lu) { var d = r2(lu - prev.unit); L.push('↔️ آخر مرّة اشتريته بـ<b>' + prev.unit.toFixed(2) + '$</b> (' + esc(prev.inv) + ') ⇐ ' + (Math.abs(d) < 0.01 ? 'نفس السعر' : d > 0 ? '<b style="color:#b91c1c">أغلى بـ' + d.toFixed(2) + '$</b>' : '<b style="color:#15803d">أرخص بـ' + (-d).toFixed(2) + '$</b>')); }
           if (best && A.suppliers.length > 1) L.push('🏆 أرخص سعر أخدته: <b>' + best.best.toFixed(2) + '$</b> من ' + esc(best.name));
-          if (g.GMTBuyTrend) { var T = GMTBuyTrend.calc(H.filter(function (h) { return !/تسوية/.test(h.supplier + ' ' + h.inv); }).map(function (h) { return { unit: h.unit, qty: h.qty, at: h.at, inv: h.inv, invId: h.invId }; })); if (T && (T.n > 1 || T.varied)) L.push(GMTBuyTrend.line(T)); }   /* (PUR-F51) */
+          if (g.GMTBuyTrend) { var T = GMTBuyTrend.calc(GMTBuyTrend.fromPurchases(pid, pur)); if (T && (T.n > 1 || T.varied)) L.push(GMTBuyTrend.line(T)); }   /* (PUR-F51) */
           if (H.length) L.push('🛒 اشتريته <b>' + H.length + '</b> مرّة' + (A.suppliers && A.suppliers.length > 1 ? ' من ' + A.suppliers.length + ' موردين' : ''));
           if (p) L.push('📦 بالمحلّ هلّق: <b>' + total + '</b> قطعة' + (Number(p.price) > 0 ? ' · بيتباع بـ<b>' + Number(p.price) + '$</b>' : ' · <b style="color:#b91c1c">بلا سعر مبيع</b>'));
           return L.length ? '<div data-pi-summary style="margin-top:10px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:8px 12px;font-size:13px;line-height:2">' + L.join('<br>') + '<div style="font-size:11px;color:#94a3b8;line-height:1.5;margin-top:2px">التفاصيل تحت — اضغط أيّ عنوان لتفتحه</div></div>' : '';

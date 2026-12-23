@@ -9,14 +9,22 @@
 الخطوات: ١) دمج الفرع الحيّ (توقّف عند التعارض) ٢) رقم النسخة الجاية = أعلى رقم بـsw.js + بطاقات «شو الجديد» + ١
 ٣) رفع VERSION بـsw.js و?v= بكلّ html/js ٤) بطاقة «شو الجديد» ٥) حارس sw.js (لا يقلّ عن 20000 بايت · فيه VERSION — لأنّه انقصّ لصفر مرّتين)
 ٦) البوّابات: syntax · t_owner_patterns · t_assets_versions · t_tool_charter · t_wn_try · t_probe_marker ٧) commit + دمج أخير + push للفرعين.
-فشل أيّ بوّابة ⇒ توقّف بلا commit/push (والتعديلات تبقى بالشجرة لتصلحها)."""
-import argparse, os, re, subprocess, sys, datetime
+فشل أيّ بوّابة ⇒ توقّف بلا commit/push (والتعديلات تبقى بالشجرة لتصلحها).
+
+(seq 2379) رقم فريد لكلّ جلسة + نشر فوق بعض بلا تدخّل: آخر خانة بالرقم = الجلسة (tools/cc_claim.py LANES: A⇐1 · B⇐2 · C⇐3 …) ⇒ جلستين ما بياخدوا نفس الرقم.
+ما في داعي تفحص آخر نشرة ولا تغيّر ?v= بإيدك: السكربت بيعدّل توكنات ملفّات gmt-*.js اللي غيّرتها، وإذا سبقتك جلسة بيدمجها وبياخد رقمك الجاي وبيعيد الرفع لحاله،
+وبيستنّى الموقع يخلص بناء النشرة اللي قبلك (كلّ رفع بيلغي البناء الشغّال ⇒ المالك ما بيشوف ولا وحدة)."""
+import argparse, os, re, subprocess, sys, datetime, time, urllib.request
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 LIVE = 'claude/tender-tesla-1x135d'   # ⚠️ هذا الفرع هو اللي ينشره GitHub Pages (scripts/gov.conf)
 PEER = 'claude/wonderful-noether-fxb1fi'
 GATES = ['syntax', 't_owner_patterns', 't_assets_versions', 't_tool_charter', 't_wn_try', 't_probe_marker']
+FAST = ['syntax']
 SW_MIN = 20000
+SITE = 'https://general-media-tech.github.io/system__V/'
+BUILD_WAIT = 270   # بناء الموقع ~١٦٥ ثانية
+PROTECTED = ('gmt-core.js', 'gmt-config.js')
 TRAILER = os.environ.get('GMT_TRAILER') or ('\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n'
            'Claude-Session: https://claude.ai/code/session_01XEjHNW9dqo1zWS8cEcUN7i')
 
@@ -33,36 +41,43 @@ def cur_version(sw_text):
     return (m.group(1), int(m.group(2))) if m else None
 
 
-def next_build(sw_text, wn_text):
-    """أعلى رقم بين sw.js وتعليقات «دفعة gmt-v…bNNN» بشو الجديد (حتى ما نتصادم مع جلسة تانية) + ١"""
+def lane():
+    try:
+        sys.path.insert(0, os.path.join(ROOT, 'tools')); import cc_claim
+        return cc_claim.lane()
+    except Exception: return ('؟', 0)
+
+
+def next_build(sw_text, wn_text, last=None):
+    """أعلى رقم بين sw.js وتعليقات «دفعة gmt-v…bNNN» بشو الجديد + ١ · ومع last: أوّل رقم بعده آخر خانته last (رقم الجلسة الفريد)"""
     v = cur_version(sw_text)
     nums = [int(x) for x in re.findall(r'دفعة gmt-v\d{8}b(\d+)', wn_text)]
-    return max([v[1] if v else 0] + nums) + 1
+    n = max([v[1] if v else 0] + nums) + 1
+    return n if last is None else n + (last - n) % 10
 
 
 def bump(text, old, new):
     return text.replace(old, new)
 
 
-def retag(texts, changed, new):
-    """(٢٢ ك١) كلّ ملفّ js تغيّر محتواه ⇒ رقم ?v= تبعه بيترفع وين ما انذكر — بلاه المتصفّح بيضلّ لحدّ ١٠ دقايق على النسخة القديمة مع صفحة جديدة.
-    texts: {مسار: نصّ} بتتعدّل بمكانها · ملفّ js انرفع فيه رقم = تغيّر هو كمان (سلسلة التحميل الكسول). بترجع الملفّات اللي انكتب فيها."""
-    todo, done, wrote = list(changed), set(), set()
-    while todo:
-        j = todo.pop()
-        if j in done or not j.endswith('.js'): continue
-        done.add(j)
-        rx = re.compile(r'(?<![\w./-])((?:\./)?' + re.escape(j) + r'\?v=)[\w.]+')
-        for f, t in texts.items():
-            t2 = rx.sub(lambda m: m.group(1) + new, t)
-            if t2 != t:
-                texts[f] = t2; wrote.add(f)
-                if f.endswith('.js') and f not in done: todo.append(f)
-        lz = texts.get('gmt-lazylib.js')
-        if lz and ("src: '" + j + "'") in lz:      # رقم موحَّد لملفّات التحميل عند الحاجة
-            t2 = re.sub(r"var V = '\?v=[\w.]+'", "var V = '?v=" + new + "'", lz)
-            if t2 != lz: texts['gmt-lazylib.js'] = t2; wrote.add('gmt-lazylib.js'); todo.append('gmt-lazylib.js')
-    return wrote
+def retoken(text, names, new):
+    """?v= لكلّ ملفّ تغيّر ⇒ النسخة الجديدة (بدل ما كلّ جلسة تعدّلها بإيدها)"""
+    for f in names: text = re.sub(r'(?<![\w-])' + re.escape(f) + r'\?v=[0-9a-z]+', f + '?v=' + new, text)
+    return text
+
+
+HUNK = re.compile(r'<<<<<<< [^\n]*\n(.*?)=======\r?\n(.*?)>>>>>>> [^\n]*\n', re.S)
+VTOK = re.compile(r'\?v=[0-9a-z]+')
+
+
+def token_hunks(text):
+    """تعارض الفرق فيه بس أرقام ?v= ⇒ الأعلى. بيرجّع (النصّ، كم تعارض حقيقي ضلّ)"""
+    left = [0]
+    def one(m):
+        a, b = m.group(1), m.group(2)
+        if VTOK.sub('', a) == VTOK.sub('', b): return ''.join(max(x, y) for x, y in zip(a.splitlines(True), b.splitlines(True)))
+        left[0] += 1; return m.group(0)
+    return HUNK.sub(one, text), left[0]
 
 
 def make_card(build, ver, vnum, title, body, pages, tag, who, why, at):
@@ -83,11 +98,11 @@ def self_test():
     ok &= next_build(sw, '') == 163
     c = make_card(163, '20261215', 861, "عنوان 'اختبار'", 'سطر ١\nسطر ٢', ['orders.html'], 'جديد', 'الجلسة A', 'طلب', '2026-12-16T00:00:00Z')
     ok &= "\\'اختبار\\'" in c and 'سطر ١\\nسطر ٢' in c and 'gmt-v20261215b163' in c
+    ok &= next_build(sw, wn, 1) == 171 and next_build(sw, wn, 6) == 166 and next_build(sw, wn, 0) == 170
+    ok &= retoken('gmt-a.js?v=1b2 x-gmt-a.js?v=1 gmt-ab.js?v=1', ['gmt-a.js'], '9b9') == 'gmt-a.js?v=9b9 x-gmt-a.js?v=1 gmt-ab.js?v=1'
+    hk = '<<<<<<< H\n%s\n=======\n%s\n>>>>>>> x\n'
+    ok &= token_hunks(hk % ('a.js?v=1b10', 'a.js?v=1b12')) == ('a.js?v=1b12\n', 0) and token_hunks(hk % ('let a=1', 'let a=2'))[1] == 1
     ok &= bump('a?v=20261215b162 b', '20261215b162', '20261215b163') == 'a?v=20261215b163 b'
-    T = {'a.html': '<script src="gmt-x.js?v=1"></script><script src="gmt-xy.js?v=1"></script><script src="gmt-lazylib.js?v=1">', 'gmt-y.js': "s.src='gmt-x.js?v=1'", 'b.html': 'gmt-y.js?v=1', 'gmt-lazylib.js': "var V = '?v=1'; z: { src: 'lz.js' }"}
-    w = retag(T, ['gmt-x.js', 'lz.js', 'old.html'], 'N')
-    ok &= 'gmt-x.js?v=N' in T['a.html'] and 'gmt-xy.js?v=1' in T['a.html'] and T['b.html'] == 'gmt-y.js?v=N'
-    ok &= "'?v=N'" in T['gmt-lazylib.js'] and 'gmt-lazylib.js?v=N' in T['a.html'] and w == {'a.html', 'b.html', 'gmt-y.js', 'gmt-lazylib.js'}
     print('SELF-TEST', 'PASS' if ok else 'FAIL'); return 0 if ok else 1
 
 
@@ -118,11 +133,57 @@ def markers():
 
 
 def cc_conflicts():
-    """جلستين نشروا سوا ⇒ التعارض بملفّات مولّدة بس: ناخد الحيّ ومنولّدها من جديد. أيّ ملفّ تاني ⇒ منوقف متل قبل."""
+    """جلستين نشروا سوا ⇒ التعارض بملفّات مولّدة (ناخد الحيّ ومنولّدها من جديد) أو بأرقام ?v= بس (ناخد الأعلى). أيّ تعارض حقيقي ⇒ منوقف."""
     fs = [x for x in sh('git', '-c', 'core.quotepath=off', 'diff', '--name-only', '--diff-filter=U', check=False).stdout.split('\n') if x]
-    if not fs or not all(f.startswith(CC_GEN) for f in fs): return False
-    for f in fs: sh('git', 'checkout', '--theirs', '--', f)
+    if not fs: return False
+    done = {}
+    for f in fs:
+        if f.startswith(CC_GEN): continue
+        try: t, left = token_hunks(open(os.path.join(ROOT, f), encoding='utf-8', newline='').read())
+        except Exception: return False
+        if left or '<<<<<<< ' in t: print('   ✘ تعارض حقيقي: ' + f); return False
+        done[f] = t
+    for f in fs:
+        if f in done: open(os.path.join(ROOT, f), 'w', encoding='utf-8', newline='').write(done[f])
+        else: sh('git', 'checkout', '--theirs', '--', f)
     cc_build(); sh('git', 'add', '-A'); return True
+
+
+def merge_live(live):
+    """دمج الحيّ وفرع B — بيرجّع نصّ الخطأ أو '' """
+    sh('git', 'fetch', '-q', 'origin', live); sh('git', 'fetch', '-q', 'origin', PEER, check=False)
+    for b in (live, PEER):
+        r = sh('git', 'merge', '-q', '--no-edit', 'origin/' + b, check=False)
+        if r.returncode != 0:
+            if not cc_conflicts(): return (r.stdout or '') + (r.stderr or '') or 'تعارض'
+            sh('git', 'commit', '-q', '--no-edit')
+    return ''
+
+
+def no_lost(live):
+    """(SH-F28 · seq 2402 «ما نضيع مميزات») دوالّ/عناصر/أزرار/ملفّات منشورة ورح تختفي ⇒ ما بندفع إلا إذا مكتوبة «يشيل: …» برسالة الـcommit."""
+    r = subprocess.run(['python3', 'tools/lost_features.py', 'origin/' + live, 'HEAD'], cwd=ROOT, text=True, capture_output=True)
+    print('   ' + ('✔ ما ضاع شي من المنشور' if r.returncode == 0 else '✘ في شي منشور رح يضيع'), flush=True)
+    if r.returncode: sys.exit('✘ ما دفعت — النشرة بتشيل شي منشور:\n' + ((r.stdout or '') + (r.stderr or ''))[-1800:])
+
+
+def site_build():
+    try:
+        q = urllib.request.Request(SITE + 'sw.js?z=%d' % time.time(), headers={'Cache-Control': 'no-cache'})
+        v = cur_version(urllib.request.urlopen(q, timeout=10).read().decode('utf-8')); return v[1] if v else None
+    except Exception: return None
+
+
+def wait_site(live, cap=BUILD_WAIT):
+    """في نشرة لسّا عم تنبني؟ استنّاها (cap ثانية من وقتها) — رفع جديد بيلغيها."""
+    said = False
+    while True:
+        sh('git', 'fetch', '-q', 'origin', live)
+        n = cur_version(sh('git', 'show', 'origin/%s:sw.js' % live).stdout); s0 = site_build()
+        age = time.time() - int(sh('git', 'log', '-1', '--format=%ct', 'origin/' + live).stdout.strip() or 0)
+        if not n or s0 is None or s0 == n[1] or age > cap: return
+        if not said: print('   ⏳ الموقع لسّا على b%d وعم يبني b%d — بستنّى' % (s0, n[1]), flush=True); said = True
+        time.sleep(8)
 
 
 def cc_progress(build, title):
@@ -150,82 +211,86 @@ def main():
     lock = one_at_a_time()   # بيضلّ ممسوك لآخر التشغيل
     st = sh('git', 'status', '--porcelain').stdout
     if re.search(r'^(UU|AA|DU|UD)', st, re.M): sys.exit('✘ في تعارض دمج غير محلول')
-    print('١) دمج الفرع الحيّ…')
-    sh('git', 'fetch', '-q', 'origin', a.live); sh('git', 'fetch', '-q', 'origin', PEER, check=False)
-    if not a.dry_run:
-        r = sh('git', 'merge', '-q', '--no-edit', 'origin/' + a.live, check=False)
-        if r.returncode == 0: r = sh('git', 'merge', '-q', '--no-edit', 'origin/' + PEER, check=False)
-        if r.returncode != 0: sys.exit('✘ تعارض بالدمج — حلّه ثمّ أعد التشغيل\n' + (r.stdout or '')[-400:])
-    sw_p, wn_p = os.path.join(ROOT, 'sw.js'), os.path.join(ROOT, 'gmt-whatsnew.js')
-    sw, wn = open(sw_p, encoding='utf-8').read(), open(wn_p, encoding='utf-8').read()
-    if len(sw.encode('utf-8')) < SW_MIN or not cur_version(sw): sys.exit('✘ sw.js غير سليم (%d بايت) — استرجعه من الفرع الحيّ قبل النشر' % len(sw.encode('utf-8')))
-    if not a.dry_run: subprocess.run(['python3', 'tools/gen_btn_index.py'], cwd=ROOT, capture_output=True, timeout=60)   # فهرس البحث 🔎 يعرف الأزرار الجديدة
-    ver, n0 = cur_version(sw); build = next_build(sw, wn); old, new = '%sb%d' % (ver, n0), '%sb%d' % (ver, build)
-    vnum = max([int(x) for x in re.findall(r'\{ v: (\d+),', wn)] or [0]) + 1
-    print('٢) النسخة: %s ⇐ %s · بطاقة v=%d' % (old, new, vnum))
-    if a.dry_run:
-        print('٣) [dry-run] ما بيكتب. البوّابات بتتشغّل على الشجرة الحالية:');
-    else:
-        files = [f for f in sh('git', '-c', 'core.quotepath=off', 'ls-files', '*.html', '*.js').stdout.split('\n') if f and f not in ('gmt-whatsnew.js',) and not f.startswith(('tests/', 'node_modules/'))]
-        n = 0
-        for f in files:
-            p = os.path.join(ROOT, f)
-            try: t = open(p, encoding='utf-8').read()
-            except Exception: continue
-            if old in t: open(p, 'w', encoding='utf-8').write(bump(t, old, new)); n += 1
-        print('٣) رفع الإصدار بـ%d ملفّ' % n)
-        base = sh('git', 'log', '-1', '--format=%H', 'origin/' + a.live, '--', 'sw.js').stdout.strip()
-        ch = [f for f in sh('git', '-c', 'core.quotepath=off', 'diff', '--name-only', base, '--', '*.js').stdout.split('\n') if f in set(files) and f != 'sw.js'] if base else []
-        # الملفّات اللي تغيّر فيها رقم النسخة بس (خطوة ٣ فوق) مو «متغيّرة»
-        ch = [f for f in ch if re.sub(r'\?v=[\w.]+', '', sh('git', 'show', base + ':' + f, check=False).stdout or '') != re.sub(r'\?v=[\w.]+', '', open(os.path.join(ROOT, f), encoding='utf-8').read())]
-        tx = {}
-        for f in files:
-            if f == 'sw.js': continue
-            try: tx[f] = open(os.path.join(ROOT, f), encoding='utf-8').read()
-            except Exception: pass
-        for f in retag(tx, ch, new): open(os.path.join(ROOT, f), 'w', encoding='utf-8').write(tx[f])
-        print('   ↑ رقم جديد لـ%d ملفّ js تغيّر: %s' % (len(ch), ' '.join(ch)[:300]))
-        card = make_card(build, ver, vnum, a.title, a.body, a.pages, a.tag, a.who, a.why, datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'))
-        m = re.search(r'    /\* دفعة gmt-v\d{8}b\d+', wn)
-        if not m: sys.exit('✘ ما لقيت موقع إدراج البطاقة بـgmt-whatsnew.js')
-        open(wn_p, 'w', encoding='utf-8').write(wn[:m.start()] + card + wn[m.start():])
-        sw2 = open(sw_p, encoding='utf-8').read()
-        if len(sw2.encode('utf-8')) < SW_MIN or new not in sw2: sys.exit('✘ sw.js بعد الرفع غير سليم — أوقفت')
-        subprocess.run(['node', '--check', 'gmt-whatsnew.js'], cwd=ROOT, check=True)
-    print('٤) البوّابات…')
-    for g in GATES:
-        r = subprocess.run(['node', 'tests/harness/%s.js' % g], cwd=ROOT, text=True, capture_output=True, timeout=600)
-        out = (r.stdout or '') + (r.stderr or '')
-        good = r.returncode == 0 and not re.search(r'✘|^FAIL|errors: [1-9]', out, re.M)
-        print('   %s %s' % ('✔' if good else '✘', g))
-        if not good: sys.exit('✘ بوّابة فاشلة: %s\n%s' % (g, out[-600:]))
-    if a.dry_run: print('✅ dry-run نظيف — جاهز للنشر الفعلي'); return
-    sh('git', 'ls-files', '-m', 'tests/harness/wnt_*', check=False)
-    for f in [x for x in sh('git', '-c', 'core.quotepath=off', 'ls-files', '-m').stdout.split('\n') if 'wnt_' in x]: sh('git', 'checkout', '--', f, check=False)
-    # (SH-D03) قياس تغطية الأزرار بيتجدّد مع كلّ نشر — بطاقة «صحّة النظام» بالتقرير الأسبوعي بتقراه (فشله ما بيوقف النشر)
-    try: subprocess.run(['python3', 'tools/btn_coverage.py', '--json', 'data/btn_coverage.json'], cwd=ROOT, capture_output=True, timeout=60)
-    except Exception as e: print('   ⚠ قياس الأزرار ما انعمل:', e)
-    cc_build()
-    if markers(): sys.exit('✘ علامات تعارض بالملفّات: ' + ' · '.join(markers()[:8]))
-    sh('git', 'add', '-A'); sh('git', 'commit', '-q', '-m', 'b%d: %s%s' % (build, a.title, TRAILER))
-    sh('git', 'fetch', '-q', 'origin', a.live); sh('git', 'fetch', '-q', 'origin', PEER, check=False)
-    r = sh('git', 'merge', '-q', '--no-edit', 'origin/' + a.live, check=False)
-    if r.returncode == 0: r = sh('git', 'merge', '-q', '--no-edit', 'origin/' + PEER, check=False)
-    if r.returncode != 0 and cc_conflicts(): r = sh('git', 'commit', '-q', '--no-edit', check=False)
-    if r.returncode != 0: sys.exit('✘ تعارض بالدمج الأخير (غالباً بطاقة/نسخة جلسة تانية) — حلّه وأعد التشغيل بنسخة أعلى')
-    sw3 = open(sw_p, encoding='utf-8').read()
-    if len(sw3.encode('utf-8')) < SW_MIN: sys.exit('✘ sw.js صار صغير بعد الدمج الأخير — ما دفعت')
-    # البوّابات اشتغلت قبل الدمج الأخير ⇒ الشجرة اللي رح تنزل فعلاً لازم تنفحص كمان
-    if markers(): sys.exit('✘ علامات تعارض بعد الدمج الأخير — ما دفعت: ' + ' · '.join(markers()[:8]))
-    r = subprocess.run(['node', 'tests/harness/syntax.js'], cwd=ROOT, capture_output=True, text=True)
-    if r.returncode != 0: sys.exit('✘ خطأ كود بعد الدمج الأخير — ما دفعت\n' + r.stdout[-400:])
-    if a.no_push: print('✅ تمّ commit محلياً (بلا push)'); return
-    sh('git', 'push', '-q', 'origin', 'HEAD:' + a.live)
+    if a.dry_run: prepare(a, True); gates(GATES); print('✅ dry-run نظيف — جاهز للنشر الفعلي'); return
+    L = lane(); print('🔤 جلسة %s — أرقامها بتخلص بـ%d' % L)
+    if st.strip(): sh('git', 'add', '-A'); sh('git', 'commit', '-q', '-m', 'تجهيز: %s%s' % (a.title, TRAILER))
+    for turn in range(1, 9):
+        print('١) دمج الفرع الحيّ… (محاولة %d)' % turn, flush=True)
+        e = merge_live(a.live)
+        if e: sys.exit('✘ تعارض بالدمج — حلّه ثمّ أعد التشغيل\n' + e[-400:])
+        base = sh('git', 'rev-parse', 'HEAD').stdout.strip(); tip = sh('git', 'rev-parse', 'origin/' + a.live).stdout.strip()
+        build = prepare(a, False)
+        gates(GATES if turn == 1 else FAST)   # الشجرتين انفحصوا كلّ وحدة لحالها ⇒ بعد السبق بيكفّي السريع
+        for f in [x for x in sh('git', '-c', 'core.quotepath=off', 'ls-files', '-m').stdout.split('\n') if 'wnt_' in x]: sh('git', 'checkout', '--', f, check=False)
+        # (SH-D03) قياس تغطية الأزرار بيتجدّد مع كلّ نشر — بطاقة «صحّة النظام» بالتقرير الأسبوعي بتقراه (فشله ما بيوقف النشر)
+        try: subprocess.run(['python3', 'tools/btn_coverage.py', '--json', 'data/btn_coverage.json'], cwd=ROOT, capture_output=True, timeout=60)
+        except Exception as x: print('   ⚠ قياس الأزرار ما انعمل:', x)
+        cc_build()
+        sh('git', 'add', '-A'); sh('git', 'commit', '-q', '-m', 'b%d: %s%s' % (build, a.title, TRAILER))
+        bad = markers()
+        if bad: sys.exit('✘ علامات تعارض بـ' + ' · '.join(bad[:5]) + ' — ما دفعت')
+        if len(open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read().encode('utf-8')) < SW_MIN: sys.exit('✘ sw.js صار صغير بعد الدمج الأخير — ما دفعت')
+        no_lost(a.live)
+        if a.no_push: print('✅ تمّ commit محلياً (بلا push)'); return
+        if a.live == LIVE and turn < 6: wait_site(a.live)
+        sh('git', 'fetch', '-q', 'origin', a.live)
+        moved = sh('git', 'rev-parse', 'origin/' + a.live).stdout.strip() != tip
+        if not moved:
+            p = sh('git', 'push', '-q', 'origin', 'HEAD:' + a.live, check=False)
+            if p.returncode == 0: break
+            if not re.search(r'reject|lock ref|non-fast|fetch first', p.stderr or ''): sys.exit('✘ الرفع فشل\n' + (p.stderr or '')[-600:])
+        print('   ↻ سبقتني جلسة تانية ⇒ بدمجها وباخد رقمي الجاي', flush=True)
+        sh('git', 'reset', '-q', '--hard', base)   # base = كلّ شغلك مدموج مع الحيّ، بلا نسخة النشر المؤقّتة
+    else: sys.exit('✘ ٨ محاولات والفرع عم يتحرّك — أعد التشغيل بعد شوي')
     sh('git', 'push', '-q', 'origin', 'HEAD:' + PEER, check=False)   # فرع الجلسة B الموازي (مو منشور — Pages من LIVE بس)
     br = sh('git', 'rev-parse', '--abbrev-ref', 'HEAD').stdout.strip()
     if br and br != 'HEAD': sh('git', 'push', '-q', 'origin', br, check=False)
     print('✅ نُشرت b%d' % build)
     if a.live == LIVE: cc_progress(build, a.title)
+
+
+def gates(names):
+    print('٤) البوّابات…')
+    # (C2375) b404 اندفع وفيه علامات تعارض دمج بـ89 ملف ⇒ الموقع كلّه وقع — ممنوع ننشر وفي علامة وحدة
+    mk = subprocess.run(['git', '-c', 'core.quotepath=off', 'grep', '-l', '-E', '^(<<<<<<< |>>>>>>> )', '--', '.'], cwd=ROOT, text=True, capture_output=True).stdout.split()
+    if mk: sys.exit('✘ علامات تعارض دمج بـ%d ملف (أوّلها %s) — حلّها قبل النشر' % (len(mk), mk[0]))
+    print('   ✔ بلا علامات تعارض')
+    for g in names:
+        r = subprocess.run(['node', 'tests/harness/%s.js' % g], cwd=ROOT, text=True, capture_output=True, timeout=600)
+        out = (r.stdout or '') + (r.stderr or '')
+        good = r.returncode == 0 and not re.search(r'✘|^FAIL|errors: [1-9]', out, re.M)
+        print('   %s %s' % ('✔' if good else '✘', g), flush=True)
+        if not good: sys.exit('✘ بوّابة فاشلة: %s\n%s' % (g, out[-600:]))
+
+
+def prepare(a, dry):
+    """رقم الجلسة الجاي + VERSION + التوكنات + بطاقة «شو الجديد» — بيرجّع الرقم"""
+    sw_p, wn_p = os.path.join(ROOT, 'sw.js'), os.path.join(ROOT, 'gmt-whatsnew.js')
+    sw, wn = open(sw_p, encoding='utf-8').read(), open(wn_p, encoding='utf-8').read()
+    if len(sw.encode('utf-8')) < SW_MIN or not cur_version(sw): sys.exit('✘ sw.js غير سليم (%d بايت) — استرجعه من الفرع الحيّ قبل النشر' % len(sw.encode('utf-8')))
+    L = lane(); ver, n0 = cur_version(sw); build = next_build(sw, wn, L[1]); old, new = '%sb%d' % (ver, n0), '%sb%d' % (ver, build)
+    vnum = max([int(x) for x in re.findall(r'\{ v: (\d+),', wn)] or [0]) + 1
+    print('٢) النسخة: %s ⇐ %s · بطاقة v=%d' % (old, new, vnum))
+    if dry: print('٣) [dry-run] ما بيكتب. البوّابات بتتشغّل على الشجرة الحالية:'); return build
+    ch = [f for f in sh('git', '-c', 'core.quotepath=off', 'diff', '--name-only', 'origin/%s...HEAD' % a.live, '--', '*.js').stdout.split('\n') if f and not f.startswith('tests/')]
+    files = [f for f in sh('git', '-c', 'core.quotepath=off', 'ls-files', '*.html', '*.js').stdout.split('\n') if f and f not in ('gmt-whatsnew.js',) and not f.startswith(('tests/', 'node_modules/'))]
+    n = 0
+    for f in files:
+        p = os.path.join(ROOT, f)
+        try: t = open(p, encoding='utf-8', newline='').read()
+        except Exception: continue
+        t2 = bump(t, old, new) if old in t else t
+        if ch and f not in PROTECTED and f != 'sw.js': t2 = retoken(t2, ch, new)
+        if t2 != t: open(p, 'w', encoding='utf-8', newline='').write(t2); n += 1
+    print('٣) رفع الإصدار بـ%d ملفّ' % n)
+    card = make_card(build, ver, vnum, a.title, a.body, a.pages, a.tag, a.who, a.why, datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'))
+    m = re.search(r'    /\* دفعة gmt-v\d{8}b\d+', wn)
+    if not m: sys.exit('✘ ما لقيت موقع إدراج البطاقة بـgmt-whatsnew.js')
+    open(wn_p, 'w', encoding='utf-8').write(wn[:m.start()] + card + wn[m.start():])
+    sw2 = open(sw_p, encoding='utf-8').read()
+    if len(sw2.encode('utf-8')) < SW_MIN or new not in sw2: sys.exit('✘ sw.js بعد الرفع غير سليم — أوقفت')
+    subprocess.run(['node', '--check', 'gmt-whatsnew.js'], cwd=ROOT, check=True)
+    return build
 
 
 if __name__ == '__main__':

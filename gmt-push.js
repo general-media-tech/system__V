@@ -14,7 +14,7 @@
   var KINDS = [['orders', '🛒 الأوردرات (جديد · تأكيد · شحن · وصول · تحصيل · مرتجع · حجز · محادثة)'], ['transfer', '📦 فواتير النقل (واردة · استُلمت · متأخّرة)'], ['offer', '🎁 العروض والباقات'], ['price', '💲 تغيير الأسعار'],
     ['stock', '📥 المخزون (بضاعة واصلة · جرد · منتج جديد)'], ['sales', '🧾 المبيعات والمرتجعات (للأدمن)'], ['money', '💵 المالية (مصاريف · تحويل نقدي · إقفال يومي · عمولات)'], ['store', '⭐ المتجر (تقييمات · توظيف · كفالات)'], ['version', '🔄 تحديثات النظام']];
   var CUE = { order: 'order', order_new: 'order', order_confirmed: 'success', order_shipped: 'truck', order_delivered: 'notify', order_completed: 'cash', order_returned: 'warn',
-    transfer: 'truck', transfer_received: 'success', transfer_aging: 'warn', stock_in: 'truck', stock_count: 'notify', product_new: 'notify',
+    transfer: 'truck', transfer_received: 'success', transfer_aging: 'warn', stock_in: 'truck', stock_count: 'notify', stock_deficit: 'warn', product_new: 'notify',
     offer: 'notify', price: 'notify', version: 'update', expense: 'notify', expense_approved: 'success', cash_transfer: 'cash', daily_close: 'notify', settlement: 'notify',
     sale: 'cash', refund: 'warn', chat: 'notify', review: 'notify', reservation: 'order', job: 'notify', warranty_on: 'success', test: 'success',
     stock_low: 'warn', stock_out: 'warn', order_late: 'warn', sales_low: 'warn', escalate: 'warn',

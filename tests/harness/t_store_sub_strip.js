@@ -25,11 +25,11 @@ const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen
   ok(r.imgs.length === 2 && r.icon, '③ الصورة المصغّرة لكلّ فرعي، وأيقونة لمن لا صورة له');
   ok(!r.q, '④ قسم بفرعي واحد ⇒ لا شريط (لا فائدة منه)');
   await o.pg.click('[data-sub-go="P4"]'); await o.pg.waitForTimeout(1200);
-  const pos = await o.pg.evaluate(() => { const s = document.querySelector('section[data-category-section="P4"]'); const hh = document.querySelector('header').offsetHeight; return { top: Math.round(s.getBoundingClientRect().top), hh }; });
-  ok(pos.top >= pos.hh - 2 && pos.top <= pos.hh + 30, '⑤ الضغط يقفز لقسمه أسفل الترويسة مباشرة ' + JSON.stringify(pos));
+  const pos = await o.pg.evaluate(() => ({ h: location.hash, t: (document.querySelector('#cat-page h1') || {}).innerText, y: scrollY, n: document.querySelectorAll('#cat-page .pc').length }));
+  ok(pos.h === '#cat=P4' && pos.t && pos.y === 0 && pos.n > 0, '⑤ (STO-F41 · س1728) الضغط يفتح صفحة القسم الفرعي ' + JSON.stringify(pos));
   const real = o.errs.filter(e => !/status of (400|401|404|406)|Failed to load resource|favicon|AudioContext/.test(e));
   ok(!real.length, 'لا أخطاء JS ' + real.slice(0, 2).join(' / '));
-  await o.pg.evaluate(() => window.scrollTo(0, document.querySelector('[data-sub-strip="P"]').getBoundingClientRect().top + pageYOffset - 140)); await o.pg.waitForTimeout(800);
+  await o.pg.evaluate(() => { GMTCat.home(true); window.scrollTo(0, document.querySelector('[data-sub-strip="P"]').getBoundingClientRect().top + pageYOffset - 140); }); await o.pg.waitForTimeout(800);
   await o.pg.screenshot({ path: '/tmp/claude-0/-home-user/c15c36cd-5ab9-561f-b25b-b44644a4d063/scratchpad/substrip.jpg', type: 'jpeg', quality: 70 });
   await o.browser.close();
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`);

@@ -34,17 +34,28 @@ SECS = {
     'CAT': ('المنتجات والكتالوج', 'المنتجات.html'), 'WAREH': ('المستودع', 'مستودع.html gmt-scanrecv.js'),
     'HOME': ('الرئيسية ولوحة المالك', 'home.html gmt-intro.js'), 'NOTIF': ('الإشعارات والتيليغرام والتقارير', 'weekly_report.html مركز_الإشعارات.html'),
     'QRP': ('مساعد المبيعات', 'ردود_سريعة.html'), 'BRAIN': ('العقل', 'gmt-brain.js gmt-brainbank.js'), 'WEB': ('الموقع الرسمي', 'site.html admin_site.html'),
+    'CRIT': ('النقد والأخطاء', ''), 'LEG': ('القانون والعقود', ''),
     'REQ': ('مركز القيادة وطلبات المالك', 'مركز_القيادة.html tools/cc_build.py'),
 }
 
 
 NAMES = {'session_01VfvQpuPZfT3rRP1BF1wKFd': 'فرز الخطط حسب الفئات', 'session_01VfvQpsrHCqrmf41YKF6gBH': 'DHL / DPD والمكوّنات المشتركة',
          'session_01VfvQprENS7i34kXnHnpyrQ': 'المشتريات الأوروبية والمحاسبة', 'session_01MWfC494J8Ayokvio9Ve6C9': 'ملف المشروع الكامل',
-         'session_01XEjHNW9dqo1zWS8cEcUN7i': 'الجلسة B', 'session_012mdFKnq9gfSyCSqidCKEzV': 'الجلسة A2', 'session_012mdFKkM4fy6ac1SEVVfNqp': 'الجلسة C (الكتالوج)'}
+         'session_01XEjHNW9dqo1zWS8cEcUN7i': 'الجلسة B', 'session_012mdFKnq9gfSyCSqidCKEzV': 'الجلسة A2', 'session_012mdFKkM4fy6ac1SEVVfNqp': 'الجلسة C (الكتالوج)', 'session_012mdFKn7NURZY9BHk6naZi3': 'نقطة البيع والجرد'}
+
+# (seq 2379 «كل جلسه يكون لها اسم او حرف … تبدا في رقمها الفريد») حرف + آخر خانة برقم النشر: A بتنشر b411 · b421 …، B بتنشر b412 · b422 …
+# جلسة جديدة: ضيفي سطر هون بحرف ورقم فاضي (٩)؛ غير المسجَّلة بتاخد ٠.
+LANES = {'session_01VfvQpuPZfT3rRP1BF1wKFd': ('A', 1), 'session_01XEjHNW9dqo1zWS8cEcUN7i': ('B', 2), 'session_012mdFKkM4fy6ac1SEVVfNqp': ('C', 3),
+         'session_01MWfC494J8Ayokvio9Ve6C9': ('D', 4), 'session_01VfvQprENS7i34kXnHnpyrQ': ('E', 5), 'session_01VfvQpsrHCqrmf41YKF6gBH': ('F', 6),
+         'session_012mdFKn7NURZY9BHk6naZi3': ('G', 7), 'session_012mdFKnq9gfSyCSqidCKEzV': ('H', 8)}
+
+
+def lane(s=None):
+    return LANES.get(s if s is not None else me(), ('؟', 0))
 
 
 def nm(s):
-    return (NAMES.get(s, 'جلسة') + ' (' + s + ')') if s else ''
+    return (lane(s)[0] + ' · ' + NAMES.get(s, 'جلسة') + ' (' + s + ')') if s else ''
 
 
 def now():

@@ -5426,7 +5426,9 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     try {
       var L = window.__gmtCashLocks && row && window.__gmtCashLocks[row.branch_key];
       if (!L || !L.length) return null;
-      var m = String(row.transfer_date || row.created_at || '').slice(0, 7);
+      var v = String(row.transfer_date || row.created_at || ''), t = /T\d/.test(v) ? new Date(v) : null;   /* الشهر بيوم دمشق (+٣ ثابتة) — seq 2384 */
+      if (t && !isNaN(t)) v = new Date(t.getTime() + 10800000).toISOString();
+      var m = v.slice(0, 7);
       return m && L.indexOf(m) >= 0 ? m : null;
     } catch (_) { return null; }
   }
