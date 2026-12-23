@@ -4192,9 +4192,11 @@ async function collectDebtInvoice(invId, mode, remaining, commAmount) {
   const label = mode === 'full_with_comm' ? 'تحصيل كامل + العمولة كدين علي' : 'تحصيل مع اقتطاع العمولة';
   if (!await GMTAsk.confirm(`${label}\nالمبلغ: ${remaining.toFixed(2)}$${commAmount>0?` (عمولة: ${commAmount.toFixed(2)}$)`:''}`)) return;
   __collectBusy = true;
+  let _got = false;   /* (CRIT-D07) المبلغ تحصّل فعلاً ⇒ خطأ بعده يعني «العمولة ما انسجّلت»، مو «التحصيل فشل» */
   try {
     // المتبقّي الفعلي من القاعدة (لا من نسخة الشاشة) — وبلا ضياع دفعة جهازٍ آخر
     const res = await applyInvoiceCollection(invId, remaining);
+    _got = true;
     if (res.complete) await releaseCommOnCollect(invId);   // م6-ب: تحرير عمولة الآجل عند التحصيل الكامل
 
     if (mode === 'full_with_comm' && commAmount > 0) {
@@ -4223,7 +4225,12 @@ async function collectDebtInvoice(invId, mode, remaining, commAmount) {
     showToast('✅ تم التحصيل', 'ok');
     closeModal();
     renderDebts();
-  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
+  } catch(e) {
+    const _w = window.GMTApiErr ? GMTApiErr.say(e) : e.message;
+    if (_got) { allDebts = allDebts.filter(d => String(d.id) !== String(invId)); try { closeModal(); renderDebts(); } catch (_) {}
+      GMTAsk.alert('المبلغ ' + remaining.toFixed(2) + '$ تحصّل وانحفظ ✅\nبس العمولة (' + (Number(commAmount) || 0).toFixed(2) + '$) ما انسجّلت: ' + _w + '\n\nما تعيد التحصيل — ' + (mode === 'full_with_comm' ? 'سجّل العمولة دين عليك من «الديون».' : 'اصرف العمولة من «العمولات».'), { title: '⚠️ العمولة ناقصة', icon: 'danger' });
+    } else showToast('خطأ: ' + _w, 'err');
+  }
   finally { __collectBusy = false; }
 }
 
@@ -4381,7 +4388,7 @@ async function approveAllPendingExpenses() {
   const src = await GMTAsk.choose(`الموافقة على ${list.length} مصروف (≈ ${tot.toFixed(2)}$) دفعةً واحدة.\nكلٌّ بسعر صرفه المسجّل. من أين دُفعت؟`, {
     title: 'مراجعة المصاريف', choices: [{ k: 'box', t: 'من صناديق الفروع — تُخصم', pri: 1 }, { k: 'admin', t: 'أنا دفعتها — لا تُخصم' }] });
   if (!src) return;
-  let ok = 0;
+  let ok = 0; const noBox = [];
   for (const e of list) {
     try {
       const body = { approved: true, approved_at: new Date().toISOString() };
@@ -4390,12 +4397,13 @@ async function approveAllPendingExpenses() {
       const r = Array.isArray(u?.data) ? u.data : (Array.isArray(u) ? u : []);
       if (!r.length) continue;
       e.approved = true; e.approved_at = body.approved_at; if (body.note) e.note = body.note;
-      if (e.branch_key && src === 'box') await deductExpenseFromBranchCashbox(e.branch_key, Number(e.amount), e.currency, e.exchange_rate, e.title);
+      if (e.branch_key && src === 'box' && !(await deductExpenseFromBranchCashbox(e.branch_key, Number(e.amount), e.currency, e.exchange_rate, e.title))) noBox.push(e);
       await assetFromExpense(e);                                // (TASK-0210)
       ok++;
     } catch (_) {}
   }
-  showToast(`✅ اعتُمد ${ok} من ${list.length}` + (src === 'box' ? ' — وخُصمت من صناديق فروعها' : ' — دفعتَها أنت'), ok === list.length ? 'ok' : 'err');
+  showToast(`✅ اعتُمد ${ok} من ${list.length}` + (src === 'box' ? (noBox.length ? ' — وما انخصم من الصندوق: ' + noBox.length : ' — وخُصمت من صناديق فروعها') : ' — دفعتَها أنت'), ok === list.length && !noBox.length ? 'ok' : 'err');
+  expBoxFail(noBox);
   renderExpenses();
 }
 window.approveAllPendingExpenses = approveAllPendingExpenses;
@@ -4643,7 +4651,7 @@ async function saveExpense(isGeneral) {
 
     // إذا فرع ومُعتمد فوراً — ينقص من صندوق الفرع
     if (!isGeneral && branchKey && autoApprove) {
-      await deductExpenseFromBranchCashbox(branchKey, amount, currency, exchangeRate, title);
+      if (!(await deductExpenseFromBranchCashbox(branchKey, amount, currency, exchangeRate, title))) setTimeout(() => expBoxFail([{ title, amount, currency, branch_key: branchKey }]), 400);
     }
 
     showToast(isDrawing ? '✅ سُجّلت في المسحوبات الشخصية للمدير' : _asset ? '✅ حُفظ المصروف وسُجّل في سجلّ الأصول' : '✅ تم حفظ المصروف', 'ok');
@@ -4692,12 +4700,14 @@ async function approveExpense(id) {
 
     if (_src === 'admin') e.note = _body.note;
     if (_body.exchange_rate) e.exchange_rate = _body.exchange_rate;
+    let _boxOk = true;
     if (e.branch_key && _src === 'box') {
-      await deductExpenseFromBranchCashbox(e.branch_key, Number(e.amount), e.currency, _rate || e.exchange_rate, e.title);
+      _boxOk = await deductExpenseFromBranchCashbox(e.branch_key, Number(e.amount), e.currency, _rate || e.exchange_rate, e.title);
     }
     const _asA = await assetFromExpense(e);                     // (TASK-0210)
     if (_asA) showToast('🏢 سُجّل «' + (e.title || '') + '» في سجلّ الأصول', 'ok');
-    showToast(_src === 'admin' ? '✅ تمت الموافقة — دفعتَها أنت، والصندوق لم يُمسّ' : '✅ تمت الموافقة — خُصمت من صندوق الفرع', 'ok');
+    if (!_boxOk) setTimeout(() => expBoxFail([e]), 400);
+    else showToast(_src === 'admin' ? '✅ تمت الموافقة — دفعتَها أنت، والصندوق لم يُمسّ' : '✅ تمت الموافقة — خُصمت من صندوق الفرع', 'ok');
     renderExpenses();
   } catch(err) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err'); }
 }
@@ -4725,9 +4735,11 @@ async function deleteExpense(id) {
   if (reason === null) return;
   if (!reason.trim()) { showToast('سبب الإبطال إجباري', 'err'); return; }
   try {
-    await sb('PATCH', `/rest/v1/gmt_expenses?id=eq.${id}`,
+    /* (CRIT-D07) شرط «لسّا مو مبطَل»: جهازين (أو ضغطتين) كانوا يرجّعوا المبلغ للصندوق مرّتين */
+    const _vd = await sb('PATCH', `/rest/v1/gmt_expenses?id=eq.${id}&voided=not.is.true`,
       { voided:true, voided_at:new Date().toISOString(), voided_by:'admin', void_reason:reason.trim() },
-      { Prefer:'return=minimal' });
+      { Prefer:'return=representation' });
+    if (!(Array.isArray(_vd?.data) ? _vd.data : (Array.isArray(_vd) ? _vd : [])).length) { showToast('هالمصروف مبطَل من قبل (جهاز تاني) — ما انعمل شي زيادة', 'err'); try { await loadExpenses(); } catch (_) {} return; }
     allExpenses = allExpenses.filter(x => x.id !== id);
     /* 🔴 (مراجعة ACCT-7) مصروفٌ معتمد دُفع من درج فرعٍ خُصم من صندوقه بحركة type='expense' — إبطاله بلا عكس تلك الحركة يُبقي الدرج ناقصاً للأبد
        بينما يُمحى المصروف من الربح. نعكسها بحركةٍ موجبة (استرداد) بنفس القيمة. */
@@ -4761,6 +4773,13 @@ async function deleteExpense(id) {
 }
 
 // خصم المصروف من صندوق الفرع — يستخدم نفس جدول branch_transfers المستخدم في الترحيلات والتحصيل
+/* مصاريف انعتمدت وما انخصمت: نافذة بتضلّ لحتى تقراها، باسم المصروف والمبلغ والفرع */
+function expBoxFail(L) {
+  if (!L.length) return;
+  const nm = k => (branches.find(x => x.key_name === k) || {}).display_name || k;
+  const txt = L.map(e => '• «' + (e.title || '—') + '» — ' + Number(e.amount) + (e.currency === 'usd' ? '$' : ' ل.س') + ' من صندوق ' + nm(e.branch_key)).join('\n');
+  try { GMTAsk.alert((L.length === 1 ? 'المصروف انعتمد بس ما انخصم من الصندوق:' : L.length + ' مصاريف انعتمدوا بس ما انخصموا من الصندوق:') + '\n\n' + txt + '\n\nافتح حركات الصندوق وتأكّد إنّها مو موجودة، وبعدها سجّلها بإيدك.', { title: '⚠️ الصندوق ما نقص', icon: 'danger' }); } catch (_) { showToast('⚠️ ما انخصم من الصندوق:\n' + txt, 'err'); }
+}
 async function deductExpenseFromBranchCashbox(branchKey, amount, currency, exchangeRate, title) {
   try {
     const usdAmount = currency === 'usd' ? amount : amount / (Number(exchangeRate)|| (window.GMT_DEFAULT_RATE||140));
@@ -4792,7 +4811,7 @@ async function deductExpenseFromBranchCashbox(branchKey, amount, currency, excha
         GMTBug.log('error','فشل خصم مصروف من الصندوق: '+msg,{type:'cashbox_deduct_fail',branchKey,amount});
       }
     } catch(_) {}
-    try { showToast('⚠️ اعتُمد المصروف لكن لم يُخصم من الصندوق — سجّله يدوياً','err'); } catch(_) {}
+    /* (CRIT-D07) كان تنبيه صغير بتغطّيه رسالة «✅ خُصمت» اللي بعده ⇒ المنادي هلّق بيشوف النتيجة وبيقول الحقيقة (expBoxFail) */
     return false;
   }
 }
@@ -8317,14 +8336,15 @@ async function cancelStockTransferAdmin(id) {
         else { await sb('POST', '/rest/v1/rpc/add_branch_stock', { p_product_id: it.product_id, p_branch_key: t.from_branch, p_qty: q }); ok = true; }
       } catch (e) { err = (e && e.message) || String(e); }
       if (!ok) { restoreFails.push({ name: it.product_name, err }); break; }
-      done.push({ pid: it.product_id, q });
+      done.push({ pid: it.product_id, q, n: it.product_name });
     }
     if (restoreFails.length) {
-      for (const d of done) { try { if (window.GMTStock && GMTStock.move) await GMTStock.move('deduct', d.pid, t.from_branch, d.q); } catch (_) {} }   // تراجع عمّا أُعيد
+      const stuck = [];   /* (CRIT-D07) التراجع نفسه ممكن يفشل ⇒ ما منقول «لم يتغيّر شيء» */
+      for (const d of done) { let u = false; try { const m = await GMTStock.move('deduct', d.pid, t.from_branch, d.q); u = !!(m && m.ok); } catch (_) {} if (!u) stuck.push('«' + d.n + '» ×' + d.q); }   // تراجع عمّا أُعيد
       await undoClaim(); claimed = false;
       try { if (window.GMTWarden && GMTWarden.flag) GMTWarden.flag({ kind:'financial', severity:'critical', feature:'ADMIN-TRANSFER', rule:'OWN-STOCK-TRUTH',
-        title:'تعذّر إلغاء فاتورة نقل', what:'الفاتورة ' + id + ': ' + restoreFails[0].name + ' — ' + restoreFails[0].err, how:'فشلت إعادة الكمية للمصدر', why:'تراجع كامل؛ الفاتورة كما كانت.' }); } catch (_) {}
-      await GMTAsk.alert('تعذّرت إعادة «' + restoreFails[0].name + '» إلى فرع ' + (t.from_branch_name || t.from_branch) + ' (' + (restoreFails[0].err || '') + ').\n\nلم يتغيّر شيء: عادت الفاتورة كما كانت وأُلغيت أيّ إعادة جزئية. عالج السبب ثم أعد المحاولة.', { title: 'تعذّر الإلغاء' });
+        title:'تعذّر إلغاء فاتورة نقل', what:'الفاتورة ' + id + ': ' + restoreFails[0].name + ' — ' + restoreFails[0].err, how:'فشلت إعادة الكمية للمصدر', why: stuck.length ? 'التراجع ما كمل: ' + stuck.join('، ') : 'تراجع كامل؛ الفاتورة كما كانت.' }); } catch (_) {}
+      await GMTAsk.alert('تعذّرت إعادة «' + restoreFails[0].name + '» إلى فرع ' + (t.from_branch_name || t.from_branch) + ' (' + (restoreFails[0].err || '') + ').\n\n' + (stuck.length ? '⚠️ الفاتورة رجعت متل ما كانت، بس هدول رجعوا لمخزون ' + (t.from_branch_name || t.from_branch) + ' وما قدرنا نرجّع ننقصهم: ' + stuck.join('، ') + '. تأكّد من كمّيتهم بالجرد قبل ما تعيد المحاولة.' : 'لم يتغيّر شيء: عادت الفاتورة كما كانت وأُلغيت أيّ إعادة جزئية. عالج السبب ثم أعد المحاولة.'), { title: 'تعذّر الإلغاء' });
       renderStockTransfersAdmin();
       return;
     }
