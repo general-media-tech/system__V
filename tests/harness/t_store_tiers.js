@@ -1,6 +1,6 @@
 // (seq B1325 · STO-D05) «اشتري بـX خذ Y» بدرجات + شريط تقدّم بالسلّة — للكلّ
 // ① الإدارة: الكوبونات ⇐ «🪜 عرض الدرجات» ⇐ تحقّق (الأعلى أكبر) ⇐ gmt_settings.store_tiers + سجلّ
-// ② المتجر: «ضيف X وخذ Y» · وصلت ⇐ الخصم بالمجموع والأوردر · البند اللي عليه عرض ما بينحسب (ق١٦)
+// ② المتجر: «أضف X وخذ Y» · وصلت ⇐ الخصم بالمجموع والأوردر · البند اللي عليه عرض ما بينحسب (ق١٦)
 // ③ ما بينجمع مع كوبون: الأكبر — والكوبون الأصغر ما بينختم (بيضلّ للزبون) · الكوبون الأكبر بيغلب
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
@@ -39,17 +39,17 @@ const real = e => !/favicon|404|Failed to load resource|net::/i.test(e);
   const row = () => pg.evaluate(() => { const r = document.getElementById('cart-coupon-display'); return r && r.style.display !== 'none' ? r.innerText.replace(/\s+/g, ' ') : ''; });
   await cart([BAG(1)]);
   let b = await bar();
-  ok(/عروض الشتاء/.test(b) && /ضيف 10\.00/.test(b) && /وخذ 5\.00/.test(b), 'سلّة 40$ ⇐ «ضيف 10$ وخذ 5$ خصم»: ' + b);
+  ok(/عروض الشتاء/.test(b) && /أضف 10\.00/.test(b) && /وخذ 5\.00/.test(b), 'سلّة 40$ ⇐ «أضف 10$ وخذ 5$ خصم»: ' + b);
   ok(!(await row()), 'لسّا ما في خصم');
   await cart([BAG(2)]);
   b = await bar();
-  ok(/وفّرت 5\.00/.test(b) && /ضيف 20\.00/.test(b) && /12\.00/.test(b) && /− 5\.00/.test(await row()) && /الدرجات/.test(await row()), 'سلّة 80$ ⇐ «وفّرت 5$ — ضيف 20$ وخذ 12$» + سطر «🪜 خصم الدرجات −5»: ' + b);
+  ok(/وفّرت 5\.00/.test(b) && /أضف 20\.00/.test(b) && /12\.00/.test(b) && /− 5\.00/.test(await row()) && /الدرجات/.test(await row()), 'سلّة 80$ ⇐ «وفّرت 5$ — أضف 20$ وخذ 12$» + سطر «🪜 خصم الدرجات −5»: ' + b);
   await cart([BAG(2), { id: 'o1', name: 'عرض', price: 30, old_price: 50, qty: 1, category_ids: ['c2'] }]);
-  ok(/ضيف 20\.00/.test(await bar()), 'بند عليه عرض (30$) ما بيتحسب بالدرجات (ق١٦) ⇐ لسّا «ضيف 20$»');
+  ok(/أضف 20\.00/.test(await bar()), 'بند عليه عرض (30$) ما بيتحسب بالدرجات (ق١٦) ⇐ لسّا «أضف 20$»');
   await cart([BAG(3)]);
   ok(/أعلى درجة/.test(await bar()) && /− 12\.00/.test(await row()), 'سلّة 120$ ⇐ «وصلت لأعلى درجة — 12$»');
   await pg.evaluate(() => { document.getElementById('store-coupon-code').value = 'SAVE3'; return validateStoreCoupon(); }); await pg.waitForTimeout(500);
-  ok(/− 12\.00/.test(await row()) && /الكوبون بيضلّ إلك/.test(await row()), 'كوبون 3$ مع درجة 12$ ⇐ الأكبر (12$) والكوبون «بيضلّ إلك لطلب تاني»: ' + await row());
+  ok(/− 12\.00/.test(await row()) && /ويبقى الكوبون صالحاً/.test(await row()), 'كوبون 3$ مع درجة 12$ ⇐ الأكبر (12$) والكوبون «بيضلّ إلك لطلب تاني»: ' + await row());
   await pg.evaluate(() => submitOrder('زبون', '0933000111', 'دمشق', '', 'cod')); await pg.waitForTimeout(1500);
   db = await H.call('/__dump');
   let o = (db.gmt_orders || []).slice(-1)[0] || {};
