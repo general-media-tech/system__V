@@ -1,0 +1,45 @@
+// (ACC-D09) سجلّ المبيعات: ربح كلّ زبون · شو اشترى · مين اشترى المنتج · اليوم بتوقيت المحلّ
+process.env.TZ = 'Asia/Damascus';
+const H = require('./h.js'); let fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) fails++; };
+const W = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  const { prods } = await H.seed(); const [A, B] = prods;
+  await H.call('/rest/v1/products?id=eq.' + A.id, { price: 100, cost_price: 60 }, 'PATCH');
+  await H.call('/rest/v1/products?id=eq.' + B.id, { price: 50, cost_price: 0, net_cost: 0 }, 'PATCH');
+  await H.call('/rest/v1/inv_columns', [{ key_name: 'haleb', display_name: 'حلب', is_branch: true, include_in_total: true, show_table: true, sort_order: 2 }]);
+  const n = new Date(), at = (d, h, m) => new Date(n.getFullYear(), n.getMonth(), d, h, m || 0).toISOString();
+  const inv = (id, total, x) => Object.assign({ id, inv_number: id, branch_key: 'haleb', branch_name: 'حلب', total, sale_type: 'نقدي', customer_name: 'سامر', customer_phone: '0944 111 222', created_at: at(2, 12) }, x || {});
+  const it = (i, p, qty, total, cost) => ({ invoice_id: i, product_id: p.id, product_name: p.name, qty, unit_price: total / qty, total, cost_price: cost });
+  await H.call('/rest/v1/invoices', [inv('i1', 180), inv('i2', -90, { sale_type: 'مرتجع' }), inv('i3', 100, { customer_name: 'سامر', customer_phone: '' }), inv('i4', 50, { customer_name: 'ليلى', customer_phone: '0933000999', created_at: at(3, 1, 30) }), inv('i5', 40, { customer_name: '', customer_phone: '' })]);
+  await H.call('/rest/v1/invoice_items', [it('i1', A, 2, 200, 60), it('i2', A, 1, 90, 60), it('i3', A, 1, 100, 60), it('i4', B, 1, 50, 0), it('i5', A, 1, 40, 60)]);
+  await H.call('/rest/v1/gmt_orders', [{ id: 901, status: 'completed', price: 150, branch: 'حلب', name: 'سامر العلي', phone: '+963944111222', created_at: at(4, 12), shipped_at: at(4, 12), is_deleted: false, items_json: JSON.stringify([{ pid: A.id, name: A.name, qty: 1 }, { pid: B.id, name: B.name, qty: 1 }]) }]);
+  const o = await H.open('sales_log.html', { w: 390, h: 844, wait: 4500 }), pg = o.pg;
+  await pg.click('.tab[data-t="customers"]'); await W(300);
+  const R = await pg.evaluate(() => window.__salesCust().map(r => ({ name: r.name, rev: +r.revenue.toFixed(2), p: r.profit == null ? null : +r.profit.toFixed(2), qty: r.qty, last: r.last, tel: r.tel })));
+  const s = R.find(r => r.name === 'سامر'), l = R.find(r => r.name === 'ليلى'), z = R.find(r => /بلا اسم/.test(r.name));
+  /* سامر: 180(خصم 20) − 90 + 100(بلا رقم) + أوردر 150 = 340 · الكلفة 120 − 60 + 60 + 60 = 180 على 290 معروف ⇒ 110 */
+  ok(R.length === 3 && s && s.rev === 340 && s.p === 110, 'نفس الزبون من الفاتورة والأوردر والمرتجع واسم بلا رقم = صفّ واحد: ' + JSON.stringify(R));
+  ok(l && l.p === null && z && z.p === -20, 'بلا كلفة ⇐ بلا ربح مخترَع · والخسارة بتبيّن');
+  const tot = await pg.evaluate(() => document.querySelector('#kpis').innerText.replace(/\s+/g, ' '));
+  ok(/\$430\.00/.test(tot) && R.reduce((a, r) => a + r.rev, 0) === 430 && /\$90\.00/.test(tot) && R.reduce((a, r) => a + (r.p || 0), 0) === 90, 'مجموع الزبائن = مجموع السجلّ (430 · ربح 90)');
+  let v = await pg.evaluate(() => ({ t: document.querySelector('#view').innerText, part: (document.querySelector('[data-part]') || {}).innerText, over: document.documentElement.scrollWidth <= innerWidth + 1, csv: !!document.querySelector('[data-glt-csv]') }));
+  ok(/بلا \$50\.00 كلفتها مو معروفة/.test(v.part || '') && v.over && v.csv, 'القطع بلا كلفة منقولة · بلا تمرير · تصدير: ' + v.part);
+  if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '-cust.png' });
+  await pg.fill('#q', '0944111'); await W(200); ok(await pg.evaluate(() => document.querySelectorAll('#view tbody tr').length) === 1, 'البحث برقم الهاتف'); await pg.fill('#q', ''); await W(200);
+  await pg.evaluate(() => [...document.querySelectorAll('[data-drill="c"]')].find(b => b.textContent === 'سامر').click()); await W(200);
+  v = await pg.evaluate(() => ({ h: document.querySelector('[data-drill-head]').innerText, t: document.querySelector('#view tbody').innerText, n: document.querySelectorAll('#view tbody tr').length, csv: !!document.querySelector('[data-glt-csv]') }));
+  ok(/شو اشترى/.test(v.h) && /0944 111 222/.test(v.h) && v.n === 2 && v.t.includes(A.name) && v.t.includes(B.name), 'كبسة على الزبون ⇐ شو اشترى');
+  if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '-drill.png' });
+  await pg.evaluate(n => [...document.querySelectorAll('[data-drill="p"]')].find(b => b.textContent === n).click(), B.name); await W(200);
+  v = await pg.evaluate(() => ({ h: document.querySelector('[data-drill-head]').innerText, t: document.querySelector('#view tbody').innerText }));
+  ok(/مين اشتراه/.test(v.h) && /سامر/.test(v.t) && /ليلى/.test(v.t), 'كبسة على المنتج ⇐ مين اشتراه');
+  await pg.click('[data-drill-back]'); await W(200); ok(await pg.evaluate(() => !document.querySelector('[data-drill-head]') && document.querySelectorAll('[data-drill="c"]').length === 2), 'رجوع ⇐ كلّ الزبائن (بلا اسم ما بينكبس)');
+  await pg.click('.tab[data-t="days"]'); await W(200);
+  const p2 = x => String(x).padStart(2, '0'), day = d => p2(d) + '/' + p2(n.getMonth() + 1) + '/' + n.getFullYear();
+  v = await pg.evaluate(() => [...document.querySelectorAll('#view tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ')));
+  ok(v.length === 3 && v[1].includes(day(3)) && /\$50\.00/.test(v[1]), 'بيعة ١:٣٠ بالليل على يومها: ' + v.join(' | '));
+  await pg.click('#view th[data-k="revenue"]'); await W(200);
+  ok(await pg.evaluate(() => /▾/.test(document.querySelector('#view th[data-k="revenue"]').innerText) && /230\.00/.test(document.querySelector('#view tbody tr').innerText)), 'الترتيب حسب المبيعات بتبويب الأيام صار يشتغل');
+  const real = o.errs.filter(e => !/status of|Failed to load|favicon/.test(e)); ok(!real.length && !/NaN|undefined/.test(await pg.evaluate(() => document.body.innerText)), 'بلا أخطاء ' + real.slice(0, 2).join('|'));
+  await o.browser.close(); console.log(fails ? 'FAIL ' + fails : 'ALL PASS'); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
