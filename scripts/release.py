@@ -243,6 +243,10 @@ def main():
 
 def gates(names):
     print('٤) البوّابات…')
+    # (C2375) b404 اندفع وفيه علامات تعارض دمج بـ89 ملف ⇒ الموقع كلّه وقع — ممنوع ننشر وفي علامة وحدة
+    mk = subprocess.run(['git', '-c', 'core.quotepath=off', 'grep', '-l', '-E', '^(<<<<<<< |>>>>>>> )', '--', '.'], cwd=ROOT, text=True, capture_output=True).stdout.split()
+    if mk: sys.exit('✘ علامات تعارض دمج بـ%d ملف (أوّلها %s) — حلّها قبل النشر' % (len(mk), mk[0]))
+    print('   ✔ بلا علامات تعارض')
     for g in names:
         r = subprocess.run(['node', 'tests/harness/%s.js' % g], cwd=ROOT, text=True, capture_output=True, timeout=600)
         out = (r.stdout or '') + (r.stderr or '')
