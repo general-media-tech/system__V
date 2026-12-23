@@ -12077,7 +12077,7 @@ async function bulkUndoDelete(){
   const {url,key}=getMainSBConfig(); if(!url||!key) return;
   const H={apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'};
   showLoading('↺ جارٍ إرجاع '+rows.length+' منتج…');
-  /* (INV-F43 · SH-F29) بالسلّة بينعلّم «رجع» بس اللي رجع فعلاً — قبل كان الكلّ بينعلّم، فاللي ما رجع كان بيختفي من السلّة كمان */
+  /* (INV-F49 · SH-F29) بالسلّة بينعلّم «رجع» بس اللي رجع فعلاً — قبل كان الكلّ بينعلّم، فاللي ما رجع كان بيختفي من السلّة كمان */
   const back=[], bad=[]; let trashErr=''; const why=async x=>{ let t=''; try{ t=(await x.json()).message||''; }catch(_){} return t||('HTTP '+x.status); };
   try{
     for(const r of rows){ try{ const x=await fetch(url+'/rest/v1/products',{method:'POST',headers:Object.assign({Prefer:'return=minimal'},H),body:JSON.stringify(r)}); if(x.ok) back.push(r); else bad.push({r,m:await why(x)}); }catch(e){ bad.push({r,m:(e&&e.message)||'انقطع الاتصال'}); } }

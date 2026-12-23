@@ -9524,7 +9524,8 @@ async function createOrderDebt(o, amount, by) {
         const r = await fetch(`${SUPA_URL}/rest/v1/gmt_manual_debts`, { method: 'POST', headers: H, body: JSON.stringify(row) });
         const j = r.ok ? await r.json() : null; const d = Array.isArray(j) ? j[0] : null;
         if (!d || !d.id) throw new Error('HTTP ' + r.status);
-        try { await fetch(`${SUPA_URL}/rest/v1/gmt_debt_events`, { method: 'POST', headers: H, body: JSON.stringify({ debt_id: d.id, direction: 'owed_to_me', person_name: row.person_name, kind: 'create', amount: amount, cash_box: null, ref_event: null, at: today, note: row.note, before: null, after: null, created_by: by || null, created_at: at }) }); } catch (_) {}
+        try { const ev = await fetch(`${SUPA_URL}/rest/v1/gmt_debt_events`, { method: 'POST', headers: H, body: JSON.stringify({ debt_id: d.id, direction: 'owed_to_me', person_name: row.person_name, kind: 'create', amount: amount, cash_box: null, ref_event: null, at: today, note: row.note, before: null, after: null, created_by: by || null, created_at: at }) }); if (!ev.ok) throw new Error('HTTP ' + ev.status); }
+        catch (e) { const m = 'الدين على ' + row.person_name + ' انحفظ، بس حركته ما انكتبت بسجلّ الديون — السبب: ' + ((e && e.message) || e); try { if (window.GMTBug && GMTBug.log) GMTBug.log('error', m, { type: 'money_write' }); } catch (_) {} if (typeof showToast === 'function') showToast('⚠️ ' + m, 'warning'); }   /* (SH-F29) */
         const lk = { doc_type: 'debt', doc_id: String(d.id), doc_ref: 'دين ' + row.person_name };
         const pr = await orderPatchChecked(o.id, lk); if (pr.ok) Object.assign(o, lk);
         try { window.GMTAudit && GMTAudit.log({ action: 'order_debt', entity: 'gmt_orders', entityId: String(o.id), entityName: o.name || '', newValue: 'دين إلي عنده ' + amount + '$ ⇐ ' + row.person_name + ' (' + ref + ')' }); } catch (_) {}

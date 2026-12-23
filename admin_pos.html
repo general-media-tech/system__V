@@ -7718,8 +7718,10 @@ function renderAccounting() {
         ${_row('المسحوبات الشخصية للمدير', LC.lines.drawingsCentral, '−')}
         ${_row('دفعات فواتير الشراء (من الصندوق)', LC.lines.purchasesPaid, '−')}
         ${_row('جمارك وشحن مدفوعة', LC.lines.importPaid, '−')}
-        ${LC.lines.debtIn ? _row('ديون رجعت للصندوق / استلفتها نقداً', LC.lines.debtIn, '+') : ''}
-        ${LC.lines.debtOut ? _row('ديون طلعت من الصندوق (سلّفت / سدّدت)', LC.lines.debtOut, '−') : ''}
+        ${_row('ديون رجعت للصندوق / استلفتها نقداً', (LC.lines.debtIn || 0) - (LC.lines.jamIn || 0), '+')}
+        ${_row('🤝 جمعية: قبضت دورك', LC.lines.jamIn || 0, '+')}
+        ${_row('ديون طلعت من الصندوق (سلّفت / سدّدت)', (LC.lines.debtOut || 0) - (LC.lines.jamOut || 0), '−')}
+        ${_row('🤝 جمعية: أقساط دفعتها', LC.lines.jamOut || 0, '−')}<!-- (ACC-D04d) كانت مدموجة بالديون — المجموع نفسه -->
         ${LC.lines.ownerIn ? _row('💼 ضخّ المالك للصندوق', LC.lines.ownerIn, '+') : ''}
         ${LC.lines.ownerOut ? _row('💼 سحب المالك من الصندوق', LC.lines.ownerOut, '−') : ''}
         ${LC.lines.otherIn ? _row('➕ مال دخل من مصدر تاني', LC.lines.otherIn, '+') : ''}

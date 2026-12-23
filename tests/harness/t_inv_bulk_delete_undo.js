@@ -25,7 +25,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ✔', m); } else { fails+
   ok(Array.isArray(back) && back.length === 2, 'التراجع رجّعهم: ' + JSON.stringify(back).slice(0, 120));
   const gone = await pg.evaluate(() => !document.getElementById('bulk-undo-bar'));
   ok(gone, 'الشريط اختفى بعد التراجع');
-  /* (INV-F43) منتج بيفشل رجوعه ⇐ بيضلّ بالسلّة وبينذكر اسمه، والتاني بيتعلّم «رجع» */
+  /* (INV-F49) منتج بيفشل رجوعه ⇐ بيضلّ بالسلّة وبينذكر اسمه، والتاني بيتعلّم «رجع» */
   const f = await pg.evaluate(async (ids) => {
     const rows = allProducts.filter(p => ids.map(String).includes(String(p.id))).map(p => ({ id: p.id, name: p.name }));
     const real = window.fetch, patched = [], toasts = [], rt = window.showToast; let n = 0;
