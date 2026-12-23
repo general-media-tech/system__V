@@ -804,8 +804,9 @@ async function sb(method, path, body=null, extraHeaders={}) {
 // LOGIN
 // ══════════════════════════════════════════
 async function doLogin() {
-  const pwd = document.getElementById('pwd-input').value.trim();
-  if (!pwd) return;
+  const _pi = document.getElementById('pwd-input'), _pe = document.getElementById('login-err'), pwd = _pi.value.trim();
+  if (!pwd) { _pe.textContent = 'اكتب كلمة السرّ أوّل'; _pe.style.display = 'block'; _pi.focus(); return; }   /* كان يسكت والزرّ يبيّن ميّت */
+  _pe.style.display = 'none';
   const btn = document.querySelector('.login-btn');
   btn.textContent = '...'; btn.disabled = true;
   try {
@@ -831,7 +832,7 @@ async function doLogin() {
       document.getElementById('login-screen').style.display = 'none';
       await bootApp();
     } else {
-      document.getElementById('login-err').style.display = 'block';
+      _pe.textContent = 'كلمة السر غير صحيحة'; _pe.style.display = 'block';
     }
   } catch(e) { showToast('خطأ في الاتصال: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
   btn.textContent = 'دخول'; btn.disabled = false;
