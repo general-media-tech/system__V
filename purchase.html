@@ -224,7 +224,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-poitem.js?v=20261215b803"></script><!-- (TASK-B0555 · A988) بند الفاتورة ⇐ ملفّ المنتج -->
   <script src="gmt-scan.js?v=20261215b785" defer></script>
   <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
-  <script src="gmt-scanrecv.js?v=20261215b861"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
+  <script src="gmt-scanrecv.js?v=20261215b1032"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
   <script src="gmt-back.js?v=20261215b828"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
   <script src="gmt-suppliers.js?v=20261215b337"></script><!-- (TASK-B0548 · A1004 P3) الموردون -->
@@ -240,7 +240,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-serial-entry.js?v=20261215b833" defer></script><!-- إدخال أرقام الأجهزة بسطر الشراء (INV-F39a/b) -->
   <script src="gmt-serial-receive.js?v=20261215b785"></script><!-- تسجيل أرقام الأجهزة بالاستلام (INV-F39d) -->
   <script src="gmt-undo.js?v=20261220a2"></script>
-  <script src="gmt-suggest.js?v=20261215b391"></script><!-- (CAT-F02) البحث المشترك -->
+  <script src="gmt-suggest.js?v=20261215b1032"></script><!-- (CAT-F02) البحث المشترك -->
   <script src="gmt-poextra.js?v=20261215b391"></script><!-- (PUR-R14 · B1676/B1680) ➕ استلمت زيادة بالفاتورة -->
   <script src="gmt-podocs.js?v=20261212a97b"></script>
   <script src="gmt-poreceive.js?v=20261215b1023"></script><!-- (ORD-F21) «📦 استلمت» نسخة وحدة مع الأوردرات -->
@@ -256,7 +256,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-ask.js?v=20261215b342" defer></script>
   <script src="gmt-stock.js?v=20261215b785" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b977" defer></script>
+  <script src="gmt-notify.js?v=20261215b1032" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261215b938"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
@@ -2893,7 +2893,7 @@ function addToCart(id){
 function rmCart(i){cart.splice(i,1);renderCart();updateSum();}
 /* (LNS-D01 · «العدسة بكلّ مكان» A977 · A1137 · B1290) العدسة بتتحمّل لمّا تنطلب بس (الصفحة ما بتتقل) */
 function gmtLensOpen(opts){ const go=()=>{ try{ GMTLens.open(opts); }catch(e){ (window.showToast||window.toast||alert)('تعذّر فتح العدسة: '+(e.message||e),'err'); } };
-  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b785'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
+  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b1032'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
 window.gmtLensOpen=gmtLensOpen;
 function purLens(where){
   gmtLensOpen({ products:()=>prods||[], isAdmin:!!(window.GMTRole&&GMTRole.isAdmin&&GMTRole.isAdmin()), by:(window.GMTRole&&GMTRole.name&&GMTRole.name())||'',
@@ -8177,13 +8177,13 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1028"></script>
+<script src="gmt-pwa.js?v=20261215b1032"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1008"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1028"></script>
+<script src="gmt-whatsnew.js?v=20261215b1032"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
