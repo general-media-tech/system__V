@@ -27,6 +27,15 @@ const INIT = `try{localStorage.setItem('gmt_intro_seen_build','x');localStorage.
   const o3 = await H.open('store.html#info=returns', { init: INIT, w: 1366, h: 800, wait: 4500 }); s = await state(o3.pg);
   ok(s && s.keys === 'delivery,warranty,returns,contact' && s.open === 'returns' && /شرط أول تجريبي/.test(s.txt), '③ قسم الإرجاع ظهر، والرابط المباشر بيفتح عليه');
   ok(s && !s.html && !(await o3.pg.evaluate(() => window.__x)) && !s.over, '③ النصّ بينعرض كنصّ (ما بينفّذ HTML)');
+  // ④ (STO-F82) الجدول من نفس الخانة + «لماذا تشتري منّا»
+  await H.call('/rest/v1/gmt_settings?key=eq.store_info', { value: JSON.stringify({ returns: 'الحالة | المدّة | أجور الشحن\nمعيب | 48 ساعة | علينا\nغيّرت رأيك <b>x</b> | 3 أيام | على الزبون\nشرط عادي تحت الجدول' }) }, 'PATCH');
+  const o4 = await H.open('store.html', { init: INIT, w: 390, h: 844, mobile: true, wait: 4500 }), q = o4.pg;
+  const w = await q.evaluate(() => { const s = document.getElementById('why-slot'); return { n: [...s.querySelectorAll('[data-why]')].map(b => b.dataset.why).join(), h: s.hidden, t: s.innerText, over: document.documentElement.scrollWidth - innerWidth, a: [...s.querySelectorAll('button')].every(b => b.offsetHeight >= 44) }; });
+  ok(!w.h && w.n === 'warranty,search.html,delivery,returns' && /وكيل Canon في سوريا/.test(w.t) && w.over <= 0 && w.a, '④ «لماذا تشتري منّا» ٤ بطاقات بلا سحب جانبي: ' + w.n);
+  await q.evaluate(() => document.querySelector('[data-why=returns]').click()); await q.waitForTimeout(1300);
+  const rt = await q.evaluate(() => { const d = document.querySelector('#gmt-store-info [data-info=returns]'); return { open: d.open, tr: d.querySelectorAll('tr').length, th: d.querySelectorAll('tr:first-child th').length, li: [...d.querySelectorAll('li')].map(x => x.innerText).join(), b: d.querySelectorAll('td b,th b').length, over: document.documentElement.scrollWidth - innerWidth }; });
+  ok(rt.open && rt.tr === 3 && rt.th === 3 && rt.li === 'شرط عادي تحت الجدول' && !rt.b && rt.over <= 0, '④ البطاقة بتفتح الإرجاع: جدول ٣ أعمدة والشرط العادي تحته ' + JSON.stringify(rt));
+  o3.errs.push(...o4.errs); await o4.browser.close();
   const er = o.errs.concat(o3.errs).filter(e => !/favicon|status of|Failed to load|AudioContext/.test(e)); ok(!er.length, 'لا أخطاء JS ' + er.slice(0, 2).join(' / '));
   await o3.browser.close();
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
