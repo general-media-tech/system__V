@@ -200,14 +200,33 @@
   var SRC_P = null;
   function loadSources() {
     if (global.GMTBrainSources) return Promise.resolve(global.GMTBrainSources);
-    if (!SRC_P) SRC_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-sources.js?v=20261215b365'; sc.onload = function () { res(global.GMTBrainSources || null); }; sc.onerror = function () { SRC_P = null; res(null); }; document.head.appendChild(sc); });
+    if (!SRC_P) SRC_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-sources.js?v=20261215b942'; sc.onload = function () { res(global.GMTBrainSources || null); }; sc.onerror = function () { SRC_P = null; res(null); }; document.head.appendChild(sc); });
     return SRC_P;
   }
   function noCost(x) {
     if (Array.isArray(x)) return x.map(noCost);
     if (!x || typeof x !== 'object') return x;
-    var o = {}; Object.keys(x).forEach(function (k) { if (!/^(cost|net_cost|landed|buy_|unit_cost|orig_unit|cost_)/.test(k)) o[k] = noCost(x[k]); }); return o;
+    var o = {}; Object.keys(x).forEach(function (k) { if (!/(cost|landed|wholesale|purchase|profit|margin|orig_unit|^buy_|supplier)/i.test(k)) o[k] = noCost(x[k]); }); return o;
   }
+  /* ═══ (BRAIN-F23 · seq 2457 «داخل نقطة البيع وصول إلى العقل») جواب الموظّف: شغل النقطة وفرعه بس ═══
+     كلّ شي رايح للموظّف (جواب أو سياق للذكاء) بيمرق من هون. الأدمن ما بيتغيّر عليه شي. */
+  var STAFF_LESSONS = { 'PB-06': 1, 'PB-07': 1, 'PB-08': 1, 'PB-24': 1 };   /* العدسة · طباعة باركود · ملصق سات · رابط مشاركة */
+  var STAFF_NOTE = 'السائل موظّف نقطة بيع: جاوبه عن المنتجات وأسعار المبيع والتوفّر والأوردرات وطريقة الشغل بنقطة البيع. أسعار الشراء والجملة والأرباح وحسابات باقي الفروع للإدارة: إذا سأل عنها قلّه «هاد السؤال للإدارة».';
+  function staffCtx(ctx) { ['rules', 'warden', 'money', 'errors', 'updates', 'newFeatures'].forEach(function (k) { delete ctx[k]; }); ctx.asker = STAFF_NOTE; return ctx; }
+  async function myBranch() {
+    var bk = srcCtx().branchKey; if (!bk) return null;
+    var cols = await q('MAIN', 'inv_columns?select=key_name,display_name&is_branch=eq.true'), b = (Array.isArray(cols) ? cols : []).filter(function (x) { return x.key_name === bk; })[0];
+    return { key: bk, name: (b && b.display_name) || bk };
+  }
+  async function staffLive(L) {
+    if (!L) return L; L = noCost(L); delete L.updates; delete L.monthMoney;
+    var me = await myBranch(), mine = function (v) { return !!me && !!v && (v === me.key || v === me.name); };
+    if (L.recentCloses) { L.recentCloses = L.recentCloses.filter(function (x) { return mine(x.branch_name); }); if (!L.recentCloses.length) delete L.recentCloses; }
+    if (L.orders) { L.orders = L.orders.filter(function (o) { return mine(o.branch) || mine(o.prepared_branch); }); if (!L.orders.length) delete L.orders; }
+    if (L.euParcels) L.euParcels = L.euParcels.map(function (x) { return { t: x.t, s: x.s }; });
+    return L;
+  }
+  function staffPages() { var P = {}; try { GMTTools.all.forEach(function (x) { if (x.a === 'staff') P[String(x.f).split('?')[0]] = 1; }); } catch (_) {} return P; }
   function srcCtx() {
     var ad = false, bk = ''; try { ad = !!(global.GMTRole && GMTRole.isAdmin()); } catch (_) {}
     try { bk = (JSON.parse(localStorage.getItem('gmt_session') || 'null') || {}).branch_key || ''; } catch (_) {}
@@ -257,7 +276,7 @@
     R.score = R.total ? Math.round(R.pass * 100 / R.total) : 0;
     return R;
   }
-  function isAdvise(qs) { return /رشح|رشّح|اقترح|زبون بدو|زبون بيدور|بدو|بدي|شو عندنا|شو في عندي|شو الخيارات|بديل|مناسب|ميزاني|وات|واط|w\b|انش|إنش|mm|ملم|ميجا|ma?h\b|بطارية|عدسة|اضاءة|إضاءة|اضائة|حامل|مايك|ترايبود/i.test(String(qs || '')); }
+  function isAdvise(qs) { if (/ضمان|كفال/.test(qs)) return false; return /رشح|رشّح|اقترح|زبون بدو|زبون بيدور|بدو|بدي|شو عندنا|شو في عندي|شو الخيارات|بديل|مناسب|ميزاني|وات|واط|w\b|انش|إنش|mm|ملم|ميجا|ma?h\b|بطارية|عدسة|اضاءة|إضاءة|اضائة|حامل|مايك|ترايبود/i.test(String(qs || '')); }
   /* ── (TASK-B0552 · B1086 «ما فيها خيارات ولا شغل») جواب الترشيح الفوري: «فهمت: …» + بطاقات بسبب الاختيار + أزرار شغل ──
      📋 رسالة للزبون · 🧾 عرض سعر · 🔎 فتح المنتج · فلاتر «أرخص · أقوى · بس المتوفّر» · 🧠 العقل بالتفصيل — بلا رصيد */
   function adviseHTML(qs, adv) {
@@ -384,7 +403,7 @@
         var o = await q('MAIN', 'gmt_orders?or=(name.ilike.*' + encodeURIComponent(terms[j]) +
           '*,serial_code.ilike.*' + encodeURIComponent(terms[j]) +
           '*,tracking_number.ilike.*' + encodeURIComponent(terms[j]) +
-          '*)&select=id,serial_code,name,status,price,shipping_company,tracking_number,address,created_at&limit=8');
+          '*)&select=id,serial_code,name,status,price,shipping_company,tracking_number,address,created_at,branch,prepared_branch&limit=' + (isAdm() ? 8 : 40));
         if (o && o.length) out.orders = o;
       }
     }
@@ -904,7 +923,10 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
   function endpoint() {
     try { if (global.GMTEndpoint && GMTEndpoint.get) { var u = GMTEndpoint.get('brain'); if (u) return u; } } catch (_) {}
     /* (17 ت1) رابطٌ محفوظ على الجهاز لا يُقبل إلا إن كان دالّة مشروعنا — لا يُحوَّل العقل لخادمٍ غريب */
-    try { var v = localStorage.getItem(CFG_KEY) || ''; return /^https:\/\/ysawzwtmodkqqbqoiojj\.(?:supabase\.co\/functions\/v1|functions\.supabase\.co)\/gmt-brain\/?$/i.test(v) ? v : ''; } catch (_) { return ''; }
+    try { var v = localStorage.getItem(CFG_KEY) || ''; if (/^https:\/\/ysawzwtmodkqqbqoiojj\.(?:supabase\.co\/functions\/v1|functions\.supabase\.co)\/gmt-brain\/?$/i.test(v)) return v; } catch (_) {}
+    /* (BRAIN-F23) صفحة بلا gmt-endpoint.js (نقطة البيع) كانت تقول «العقل مو مفعّل» ⇒ نفس الرابط الثابت من GMTEndpoint.pinned */
+    var m = /^https:\/\/([a-z0-9]+)\.supabase\.co/i.exec((global.GMT_DB && GMT_DB.MAIN && GMT_DB.MAIN.url) || '');
+    return 'https://' + (m ? m[1].toLowerCase() : 'ysawzwtmodkqqbqoiojj') + '.supabase.co/functions/v1/gmt-brain';
   }
 
   /* ═══ (2026-10-05 ص) البند ١٤٠: «ذكاءٌ محلّي للأسئلة البسيطة بلا استهلاك كريدت».
@@ -1067,7 +1089,7 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     var by = {}; rows.forEach(function (r) { by[r.status] = (by[r.status] || 0) + 1; });
     var trk = {}; rows.forEach(function (r) { if (r.tracking) trk[r.tracking] = 1; });
     var parts = Object.keys(by).map(function (k) { return (ST[k] || k) + ' ' + by[k]; });
-    var list = rows.slice(0, 6).map(function (r) { return '• ' + h(r.title) + ' — ' + (ST[r.status] || r.status) + ' · ' + h(String(r.bought_at || '').slice(0, 10)) + (r.tracking ? '' : ' · <i>بلا رقم تتبّع</i>'); }).join('<br>');
+    var list = rows.slice(0, 6).map(function (r) { return '• ' + h(r.title) + ' — ' + (ST[r.status] || r.status) + (isAdm() ? ' · ' + h(String(r.bought_at || '').slice(0, 10)) + (r.tracking ? '' : ' · <i>بلا رقم تتبّع</i>') : ''); }).join('<br>');
     return '🛒 <b>' + rows.length + ' قطعة</b> ' + (wantRoad ? '<b>على الطريق</b> (لسا ما وصلت) ' : '') + 'بالشحنات الأوروبية تخصّ «' + h(terms.join(' ')) + '»' + (rows.length ? ' (' + parts.join(' · ') + ')' : '') + (wantRoad && all.length !== rows.length ? ' — ومجموع ما اشتريته منه ' + all.length + ' (منها ' + (all.length - rows.length) + ' وصلت)' : '') +
       (Object.keys(trk).length < rows.length ? ' <span style="font-size:11px;color:#92400e">— ملاحظة: ' + Object.keys(trk).length + ' أرقام تتبّع مختلفة فقط (ممكن طردان بنفس الرقم)</span>' : '') +
       '<br>' + (list || '<i>ما في شي على الطريق حالياً</i>') + (rows.length > 6 ? '<br>… و' + (rows.length - 6) + ' كمان' : '') +
@@ -1202,9 +1224,104 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     }));
     return out.join('<br><br>') + '<br><span style="font-size:11px;color:#526077">⚡ نفس حسبة «📜 كشفي» بنقطة البيع — بلا استهلاك رصيد' + (one ? ' · الكشف الكامل: ' + (adm ? '<a href="admin_pos.html">لوحة الإدارة</a> ← الصندوق والتسويات' : 'زرّ «📜 كشفي»') : ' · اكتب اسم الفرع لتشوف التفصيل') + '</span>';
   }
+  /* ═══ (BRAIN-F23) سؤال مبيعات بفترة (مبارح · أسبوع · شهر · سنة) وأسئلة الأرباح — كان «مبيعات الشهر» يعطي مبيعات اليوم و«قديش ربحنا» يدوّر على منتج اسمه «ربحنا».
+     المبيعات بنفس قاعدة sales_log.html: فواتير النقطة (والمرتجع بينطرح) + الأوردرات المشحونة اللي مو مربوطة بفاتورة · بتوقيت الجهاز ═══ */
+  function periodOf(n, now) {
+    var d = new Date(now || Date.now()), y = d.getFullYear(), m = d.getMonth(), day = d.getDate(), D = function (a, b, c1) { return new Date(a, b, c1); };
+    if (/مبارح|البارحه|امس( |$)/.test(n)) return { t: 'مبارح', a: D(y, m, day - 1), b: D(y, m, day) };
+    if (/(شهر|اسبوع|سنه|جمعه) (الماضي|الماضيه|الفايت|الفايته|اللي فات|اللي راح)/.test(n) || /(الشهر|الاسبوع|السنه) (الماضي|الماضيه|الفايت|الفايته)/.test(n)) {
+      if (/شهر/.test(n)) return { t: 'الشهر الماضي', a: D(y, m - 1, 1), b: D(y, m, 1) };
+      if (/سنه/.test(n)) return { t: 'السنة الماضية', a: D(y - 1, 0, 1), b: D(y, 0, 1) };
+      var w1 = D(y, m, day - (d.getDay() + 1) % 7); return { t: 'الأسبوع الماضي', a: D(w1.getFullYear(), w1.getMonth(), w1.getDate() - 7), b: w1 };
+    }
+    if (/(^| )(هال|ال|ب|بال|بهال)?شهر( |$)/.test(n)) return { t: 'هالشهر', a: D(y, m, 1), b: null };
+    if (/(^| )(هال|ال|ب|بال|بهال)?(اسبوع|جمعه)( |$)/.test(n)) return { t: 'هالأسبوع', a: D(y, m, day - (d.getDay() + 1) % 7), b: null };
+    if (/(^| )(هال|ال|ب|بال|بهال)?سنه( |$)/.test(n)) return { t: 'هالسنة', a: D(y, 0, 1), b: null };
+    return null;
+  }
+  var BIZ_W = /^(كم|قدي?ش|اديش|شو|هي|هو|كل|كله|كلها|كلنا|ال?مجموع|ال?اجمالي|كان|كانت|من|ب|في|و|عنا|عندنا|لحد|هلق|لهلق|هلا|طيب|و?(ال)?(مبيعات|مبيعاتنا|مبيعاتي|مبيوع|ربح|ارباح|خساره|خسائر)|بعنا|بعت|ربحنا|ربحت|ارباحنا|مربح|خسرنا|ا?مبارح|البارحه|امس|اليوم|(هال|بال|بهال|ال|ب)?(شهر|اسبوع|جمعه|سنه)|ال(ماضي|ماضيه|فايت|فايته)|اللي|فات|راح|فرعي|بفرعي|محلي|بمحلي)$/;
+  /* الخادم بيقصّ كلّ ردّ على ١٠٠٠ صف ⇒ صفحات (وإلّا مجموع السنة بينقص بلا ما حدا ينتبه) */
+  async function qAll(path) {
+    var out = [];
+    for (var f = 0; f < 30000; f += 1000) { var r = await q('MAIN', path + '&limit=1000&offset=' + f); if (!Array.isArray(r)) return null; out = out.concat(r); if (r.length < 1000) return out; }
+    return null;
+  }
+  async function periodOrders(P, me) {
+    var ord = await qAll('gmt_orders?select=id,price,status,branch,prepared_branch,created_at,shipped_at,invoice_id,linked_invoice_id,is_deleted,items_json,product,qty&status=in.(shipped,delivered,completed)&order=id.desc');
+    if (!Array.isArray(ord)) return null;
+    return ord.filter(function (o) { var w = new Date(o.shipped_at || o.created_at); return !o.is_deleted && w >= P.a && (!P.b || w < P.b) && !(o.invoice_id || o.linked_invoice_id) && (!me || [me.key, me.name].indexOf(o.prepared_branch || o.branch) >= 0); });
+  }
+  async function periodSales(P, me) {
+    var lt = P.b ? '&created_at=lt.' + encodeURIComponent(P.b.toISOString()) : '', a = P.a.toISOString();
+    var inv = await qAll('invoices?select=id,total,customer_name&created_at=gte.' + encodeURIComponent(a) + lt + (me ? '&branch_key=eq.' + encodeURIComponent(me.key) : '') + '&order=id.asc');
+    var ord = await periodOrders(P, me);
+    if (!Array.isArray(inv) || !Array.isArray(ord)) return null;
+    inv = inv.filter(function (r) { return !String(r.customer_name || '').startsWith('[تدريب]'); });
+    var sum = function (L, k) { return L.reduce(function (s, r) { return s + (Number(r[k]) || 0); }, 0); };
+    return { total: Math.round((sum(inv, 'total') + sum(ord, 'price')) * 100) / 100, inv: inv.length, ord: ord.length };
+  }
+  /* «كم بعنا فلاش 430 هالشهر» / «كم انباع من نيو 2» ⇐ عدد القطع من بنود الفواتير + الأوردرات (كان يعطي مجموع مبيعات اليوم). بلا فترة = هالشهر */
+  async function soldAnswer(qn, n) {
+    var S = await loadSources(); if (!S || !S.fromQuestion || !S.searchProducts) return null;
+    var cut = n.split(' ').filter(function (w) { return !/^(ا?مبارح|البارحه|امس|اليوم|(هال|بال|بهال|ال|ب)?(شهر|اسبوع|جمعه|سنه)|ال(ماضي|ماضيه|فايت|فايته)|فات|راح|بعنا|بعت|انباع|انباعت|انباعو|و?(ال)?مبيعات|مبيوع|زبون|مين|لمين)$/.test(w); }).join(' ');
+    if (/(^| )(زبون|زباين|مين|لمين|فرع|حلب|درعا|حمص|دمشق|موظف|نقطه)( |$)/.test(n)) return null;
+    var sl = S.fromQuestion('كم عنا ' + cut); if (!sl || sl.branch || !(sl.terms.length || sl.kind)) return null;
+    var L = await S.searchProducts(sl, srcCtx()); if (!Array.isArray(L) || !L.length || L.length > 60) return null;
+    var P = periodOf(n) || (/اليوم/.test(n) ? { t: 'اليوم', a: new Date(new Date().setHours(0, 0, 0, 0)), b: null } : periodOf('هالشهر'));
+    var me = null; if (!isAdm()) { me = await myBranch(); if (!me) return null; }
+    var ids = {}, names = {}; L.forEach(function (p) { ids[p.id] = p.name; names[String(p.name).trim()] = p.name; });
+    var rng = '&created_at=gte.' + encodeURIComponent(P.a.toISOString()) + (P.b ? '&created_at=lt.' + encodeURIComponent(P.b.toISOString()) : '');
+    var inv = await qAll('invoices?select=id,customer_name' + rng + (me ? '&branch_key=eq.' + encodeURIComponent(me.key) : '') + '&order=id.asc'); if (!Array.isArray(inv)) return null;
+    inv = inv.filter(function (r) { return !String(r.customer_name || '').startsWith('[تدريب]'); }).map(function (r) { return r.id; });
+    /* بند مكتوب باليد بلا ربط بمنتج («Dji neo»، «600d») ⇐ بينطبّق بنفس مطابقة الأسماء بدل ما يضيع من العدد */
+    var hand = function (nm) { nm = String(nm || '').trim(); return nm && S._pick && S._pick([{ id: 0, name: nm }], sl).length ? nm : ''; };
+    var got = {}, tot = 0, put = function (nm, k) { got[nm] = (got[nm] || 0) + k; tot += k; };
+    for (var i = 0; i < inv.length; i += 150) {
+      var it = await qAll('invoice_items?select=product_id,product_name,qty&invoice_id=in.(' + inv.slice(i, i + 150).join(',') + ')&order=id.asc'); if (!Array.isArray(it)) return null;
+      it.forEach(function (x) { var nm = ids[x.product_id] || names[String(x.product_name || '').trim()] || (x.product_id ? '' : hand(x.product_name)); if (nm) put(nm, Number(x.qty) || 0); });
+    }
+    var od = await periodOrders(P, me); if (!od) return null;
+    od.forEach(function (o) {
+      var a = []; try { a = typeof o.items_json === 'string' ? JSON.parse(o.items_json || '[]') : (o.items_json || []); } catch (_) {}
+      if (!Array.isArray(a) || !a.length) a = [{ name: o.product, qty: o.qty }];
+      a.forEach(function (x) { var nm = ids[x.id || x.product_id] || names[String(x.name || '').trim()] || (x.id || x.product_id ? '' : hand(x.name)); if (nm) put(nm, Math.abs(Number(x.qty) || 1)); });
+    });
+    var top = Object.keys(got).sort(function (a, b) { return got[b] - got[a]; });
+    return (me ? 'انباع بفرعك ' : 'انباع بكلّ الفروع ') + h(P.t) + ': <b>' + tot + ' قطعة</b>' + (top.length ? '' : ' من ' + h(L[0].name) + (L.length > 1 ? ' وأشباهه' : '')) +
+      top.slice(0, 8).map(function (k) { return '<br>• ' + h(k) + ' — <b>' + got[k] + '</b>'; }).join('') + (top.length > 8 ? '<br>… و' + (top.length - 8) + ' غيرهم' : '') +
+      '<br><span style="font-size:11px;color:#526077">⚡ من بنود الفواتير والأوردرات مباشرةً — بلا استهلاك رصيد</span>';
+  }
+  /* «شو الأوردرات المعلقة عندي» · «كم أوردر بالطريق» ⇐ قائمة (كان يدوّر على زبون اسمه «معلقه») */
+  async function ordersList(n) {
+    if (!/(^| )(ال)?(اوردرات|اوردراتي|طلبيات|طلبيه|اوردر)( |$)/.test(n)) return null;
+    var G = /(^| )(ال)?(معلق|معلقه|معلقين|جديد|جديده|ناطر|ناطره)( |$)|قيد التجهيز|ما انشحن/.test(n) ? ['المعلقة', ['pending', 'prepared']] : /بالطريق|عالطريق|مشحون/.test(n) ? ['اللي بالطريق', ['shipped']] : /مرتجع/.test(n) ? ['المرتجعة', ['returned']] : /(تحصيل|ما تحصل)/.test(n) ? ['اللي ناطرة التحصيل', ['delivered']] : null;
+    if (!G || !n.split(' ').every(function (w) { return BIZ_W.test(w) || /^(ال)?(اوردرات|اوردراتي|طلبيات|طلبيه|اوردر|معلق|معلقه|معلقين|جديد|جديده|ناطر|ناطره|تجهيز|تحصيل|مشحون|مشحونه|مرتجع|مرتجعه|مرتجعات)$|^(قيد|بالطريق|عالطريق|عندي|معي|في|ما|انشحن|انشحنت|تحصلت|لسا|لسه|اللي|بانتظار)$/.test(w); })) return null;
+    var me = null; if (!isAdm()) { me = await myBranch(); if (!me) return null; }
+    var L = await qAll('gmt_orders?select=id,name,status,branch,prepared_branch,created_at,is_deleted&status=in.(' + G[1].join(',') + ')&order=created_at.desc'); if (!L) return null;
+    L = L.filter(function (o) { return !o.is_deleted && (!me || [me.key, me.name].indexOf(o.prepared_branch || o.branch) >= 0); });
+    return '📦 الأوردرات ' + G[0] + (me ? ' بفرعك' : '') + ': <b>' + L.length + '</b>' + L.slice(0, 10).map(function (o) { return '<br>• <b>' + h(o.name || '—') + '</b>' + (me ? '' : ' · ' + h(o.branch || '—')) + ' · ' + new Date(o.created_at).toLocaleDateString('en-GB'); }).join('') + (L.length > 10 ? '<br>… و' + (L.length - 10) + ' غيرهم' : '') +
+      '<br><a href="orders.html" style="font-weight:900">فتح الأوردرات</a><br><span style="font-size:11px;color:#526077">⚡ من الأوردرات مباشرةً — بلا استهلاك رصيد</span>';
+  }
+  async function bizAnswer(qn) {
+    var n = kbNorm(latinNum(qn)), adm = isAdm(); if (n.length > 120 || /^(كيف|شلون|وين|ليش|اكتب)( |$)/.test(n)) return null;
+    var profit = /(^| )(ال|ب|و)?(ربح|ربحنا|ربحت|ارباح|ارباحنا|مربح|خسرنا|خساره|خسائر)( |$)/.test(n);
+    if (!adm && (profit || /سعر ال?جمله|بال?جمله|صندوق الاداره|راس المال|رواتب|مصاريف الشركه|ديون الشركه|دين المورد|ديون المورد/.test(n)))
+      return '🔒 هاد السؤال للإدارة. بقدر أجاوبك عن سعر المبيع، والمتوفّر بالفروع، ومبيعات فرعك، وصندوقك وعمولتك.';
+    if (/اوردر|طلبي/.test(n)) return ordersList(n);
+    var sale = /(^| )(ال|و)?(مبيعات|مبيعاتنا|مبيعاتي|مبيوع|بعنا|بعت|انباع|انباعت|انباعو)( |$)/.test(n); if (!sale && !profit) return null;
+    var rest = n.split(' ').filter(function (w) { return !BIZ_W.test(w); });
+    if (rest.length) return (sale && !profit) ? await soldAnswer(qn, n) : null;
+    var P = periodOf(n); if (!P) { if (!profit || /اليوم/.test(n)) return null; P = periodOf('هالشهر'); }
+    var me = null; if (!adm) { me = await myBranch(); if (!me) return '🔒 ما قدرت أعرف فرعك — ادخل بحسابك وارجع اسألني.'; }
+    var S = await periodSales(P, me); if (!S) return null;
+    return (me ? 'مبيعات فرعك ' : 'مبيعات كلّ الفروع ') + h(P.t) + ': <b dir="ltr">$' + S.total.toFixed(2) + '</b> · ' + S.inv + ' فاتورة · ' + S.ord + ' أوردر' +
+      (profit ? '<br>📈 الربح (بعد كلفة كلّ قطعة): <a href="sales_log.html" style="font-weight:900">سجل المبيعات والأرباح</a> ⇐ «مقارنة الشهور»' : '') +
+      '<br><span style="font-size:11px;color:#526077">⚡ من الفواتير والأوردرات مباشرةً — ' + (me ? '' : 'نفس رقم <a href="sales_log.html">سجل المبيعات</a> · ') + 'بلا استهلاك رصيد</span>';
+  }
   async function localAnswer(question) {
     var qn = String(question || '');
     qn = tidyQ(qn);
+    try { var bz = await bizAnswer(qn); if (bz) return bz; } catch (_) {}
     /* (BRAIN-F21/F22) أسعار الشراء وحساب الفرع/العمولات ⇐ قبل «كم … بالمشتريات» (عدد) وقبل العقل الخارجي */
     if (buyPriceIntent(qn)) { try { var ba = await buyAnswer(qn); if (ba) return ba; } catch (e1) { try { console.warn('[GMTBrain] buy', e1); } catch (_) {} } }
     if (qn.length <= 200) { try { var ac = /عمول|حساب|صندوق|كشف|بذم|إله|اله|إلي|الي|عليه|معه|مرح|حو[ّ]?ل/.test(qn) ? await acctAnswer(qn) : null; if (ac) return ac; } catch (_) {} }
@@ -1228,6 +1345,8 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     var SR = await loadSources(), sl = SR ? SR.fromQuestion(qn) : null, srcMiss = false;
     if (sl && !(sl.bare && /واط|وات|ميجا|انش|إنش/.test(qn))) {
       var ra = await SR.answer(sl, srcCtx());
+      /* بطارية/شاحن/كفر لموديل ما اسمه مكتوب عليها ⇐ من عمود التوافق قبل «ما في» */
+      if (ra && ra.empty && sl.kind && sl.kind !== 'camera' && /\d/.test(sl.product || '')) { try { var cm0 = await compatAnswer('شو بيركب على ' + sl.product + ' ' + ((SR.KINDS || {})[sl.kind] || '')); var lb = (/«([^»]*)»/.exec(cm0 || '') || [])[1] || ''; if (cm0 && /\$|متوفّر/.test(cm0) && (sl.product.match(/\d+/g) || []).every(function (d) { return new RegExp('(^|\\D)' + d + '(\\D|$)').test(lb); })) return cm0;   /* «neo 2» مو «neo» */ } catch (_) {} }
       if (ra && ra.html && (!ra.empty || ra.need || ra.facts.found === 0 && !sl.bare && /[a-z0-9]/i.test(sl.product || '') || sl.intent === 'shortage' || sl.intent === 'average')) return ra.html;
       srcMiss = !!(ra && ra.empty);
     }
@@ -1329,11 +1448,12 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
      والسؤال نفسه إن تكرّر يُجاب من السجلّ فوراً بلا رصيد (أسئلة البيانات الحيّة مستثناة — قد تتغيّر). ═══ */
   var KB_KEY = 'gmt_brain_kb_v1';
   function kbNorm(q) { return String(q || '').toLowerCase().replace(/[؟?!.,،]/g, ' ').replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim(); }
-  function kbAll() { try { return JSON.parse(localStorage.getItem(KB_KEY) || '[]'); } catch (_) { return []; } }
+  function kbRaw() { try { return JSON.parse(localStorage.getItem(KB_KEY) || '[]'); } catch (_) { return []; } }
+  function kbAll() { var L = kbRaw(); return isAdm() ? L : L.filter(function (x) { return x.r === 'staff'; }); }   /* الجهاز المشترك: جواب محفوظ من حساب الإدارة ما بيطلع للموظّف */
   function kbSave(q, a) {
     if (!q || !a || /(اليوم|الآن|هلق|هلّق|كم باقي|سعر|وين وصل|بعنا)/.test(q)) return;   // البيانات الحيّة لا تُخزَّن
-    var all = kbAll().filter(function (x) { return x.k !== kbNorm(q); });
-    all.push({ k: kbNorm(q), q: String(q).slice(0, 300), a: String(a).slice(0, 4000), at: Date.now() });
+    var rl = isAdm() ? 'admin' : 'staff', all = kbRaw().filter(function (x) { return x.k !== kbNorm(q) || (x.r || 'admin') !== rl; });
+    all.push({ k: kbNorm(q), q: String(q).slice(0, 300), a: String(a).slice(0, 4000), at: Date.now(), r: isAdm() ? 'admin' : 'staff' });
     try { localStorage.setItem(KB_KEY, JSON.stringify(all.slice(-300))); } catch (_) {}
   }
   function kbFind(q) { var k = kbNorm(q); var hit = kbAll().filter(function (x) { return x.k === k; })[0]; return hit || null; }
@@ -1354,7 +1474,7 @@ var _gmtM_SH_D04m_2 = GMTModal.open({ bare: true });
     
     w.addEventListener('click', function (e) {
       if (e.target === w || e.target.closest('[data-x]')) _gmtM_SH_D04m_2.close();
-      else if (e.target.closest('[data-clear]')) { try { localStorage.removeItem(KB_KEY); } catch (_) {} _gmtM_SH_D04m_2.close(); }
+      else if (e.target.closest('[data-clear]')) { try { if (isAdm()) localStorage.removeItem(KB_KEY); else localStorage.setItem(KB_KEY, JSON.stringify(kbRaw().filter(function (x) { return x.r !== 'staff'; }))); } catch (_) {} _gmtM_SH_D04m_2.close(); }
     });
   }
 
@@ -1424,7 +1544,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
   }
   async function askJSON(question, system, o) {   /* o: { mode, onFail } — mode بتتجاهله نسخة الدالّة القديمة */
     var url = endpoint(); if (!url) throw new Error('رابط عقل النظام غير مضبوط');
-    var body = { question: String(question || '').slice(0, 6000), system: String(system || '').slice(0, 4000), context: {} }; if (o && o.mode) body.mode = o.mode;
+    var body = { question: String(question || '').slice(0, 6000), system: String(system || '').slice(0, 4000), context: {} }; if (o && o.mode) body.mode = o.mode; body = withBranch(body);
     var j; try { j = await postJSON(url, body); } catch (e) { if (o && o.onFail) o.onFail(); throw e; }
     if (!j && o && o.onFail) o.onFail();
     return j ? looseJSON(j.answer || j.reply || j.text || '') : null;
@@ -1453,12 +1573,14 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
   function pbWords(n) { var o = [], seen = {}; n.replace(/[ًٌٍَُِّْـ]/g, '').replace(/[^0-9a-z\u0621-\u064a]+/g, ' ').split(' ').forEach(function (w) { if (w.length < 3 || PB_STOP[w]) return; var s = pbStem(w); if (!seen[s]) { seen[s] = 1; o.push(s); } }); return o; }
   function sharedFind(question, S) {
     var k = kbNorm(question); if (!k || !S) return null;
-    var hit = S.a.find(function (x) { return x.q_norm === k; });
+    var stf = !isAdm(), hit = S.a.find(function (x) { return x.q_norm === k; });
+    if (hit && stf && /(شراء|كلفة|كلفه|جملة|ربح|أرباح|مورّد|مورد|صندوق الإدارة)/.test(hit.q + ' ' + hit.answer)) hit = null;
     if (hit) return { src: 'shared', strong: true, html: fmt(hit.answer) + '<br><span style="font-size:11px;color:#526077">✍️ علّمها الأدمن — بلا استهلاك</span>' };
     /* (BRAIN-D01) السؤال بالعامّي ما بيطابق عبارة الدرس حرفياً («كيف بصفّر» ↔ «تصفير») ⇒ المطابقة على جذور الكلمات:
        bs=1 (أكيد) = جملة الدرس كاملة جوّا السؤال، أو سؤال «كيف/ليش» كلّ كلماته المفيدة (٢ وفوق) بنفس الدرس · غير هيك تلميح بعد الأجوبة المحلّية */
     var words = pbWords(k), how = PB_HOW.test(k), best = null, bs = 0, bt = 0;
     S.pb.forEach(function (p) {
+      if (stf && !STAFF_LESSONS[p.key]) return;
       var says = (Array.isArray(p.say) ? p.say : []).concat(p.title ? [p.title] : []), all = {}, sc = 0, tie = 0;
       says.forEach(function (ph) {
         var n = kbNorm(ph).replace(/[«»"()]/g, '').trim(), pw = pbWords(n); if (!pw.length) return;
@@ -1491,6 +1613,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
   }
   function isErrQuestion(question) { return /اخطاء مرصوده|الاخطاء الحاليه|فسرلي الاخطاء|في اخطاء|اخطاء النظام|شو الاخطاء|اخر الاخطاء|خطا حرج|الاخطاء الحرجه/.test(kbNorm(question)); }
   async function sysErrorsAnswer() {
+    if (!isAdm()) return '🛠️ الأخطاء بتتسجّل لحالها وبتوصل للإدارة. حدّث الصفحة وجرّب مرّة تانية، وإذا ضلّت المشكلة خبّر الإدارة شو كنت عم تعمل وقتها.';
     await ensureSysErr();
     var G = global.GMTSysErr ? await GMTSysErr.load(7) : null;
     if (!G) return '⚠️ ما قدرت اقرا سجلّ أخطاء النظام هلّق (انقطاع؟) — هاد مو معناه ما في أخطاء. جرّب كمان شوي أو افتح «مركز القيادة ⇐ الأخطاء».';
@@ -1537,6 +1660,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     var hits = [];
     var add = function (sc, bonus, html) { if (sc >= 0.5) hits.push({ s: sc + bonus, html: html }); };
     var BI = global.GMT_BTN_INDEX || [];
+    if (!isAdm()) { var SP = staffPages(); BI = BI.filter(function (b) { return SP[b[0]]; }); C = null; }   /* الموظّف: أزرار صفحاته بس */
     if (kind === 'btn' || kind === 'how') BI.forEach(function (b) { add(ccScore(words, b[1] + ' ' + (b[2] || '')), kind === 'btn' ? 0.3 : 0.1, '🔘 زرّ «' + esc(b[1]) + '» بصفحة <b>' + esc(String(b[0]).replace(/\.html$/, '').replace(/_/g, ' ')) + '</b>' + (b[2] ? ' — ' + esc(b[2]) : '')); });
     if (C) {
       (C.releases || []).forEach(function (r, i) { add(ccScore(words, r[3]), (kind === 'news' ? 0.3 : 0) + (kind === 'err' && /اصلاح|إصلاح/.test(r[2]) ? 0.25 : 0) + (0.15 - i / 2000), '🆕 تحديث ' + esc(r[1]) + ' (' + esc(r[2]) + '): ' + esc(r[3])); });
@@ -1547,7 +1671,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     if (!hits.length) return null;
     hits.sort(function (a, b) { return b.s - a.s; });
     return { kind: kind, strong: hits[0].s >= 1, html: '<span style="font-size:11.5px;color:#526077">🗂️ فرزته: ' + KIND_L[kind] + '</span><br>' + hits.slice(0, 3).map(function (h) { return h.html; }).join('<br>') +
-      '<br><span style="font-size:11px;color:#526077">🧭 من مركز القيادة (آخر مزامنة ' + esc(String((C && C.generated_at) || '').slice(0, 10)) + ') — بلا استهلاك رصيد</span>' };
+      '<br><span style="font-size:11px;color:#526077">🧭 من ' + (C ? 'مركز القيادة (آخر مزامنة ' + esc(String(C.generated_at || '').slice(0, 10)) + ')' : 'فهرس الأزرار') + ' — بلا استهلاك رصيد</span>' };
   }
   /* ══ (BRAIN-D06 · seq 2204) الموزّع: gmt-brain-router.js بيفهم السؤال ⇐ gmt-brain-sources.js بيجاوب بالأرقام ══ */
   var RT_P = null;
@@ -1565,7 +1689,10 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     if (st && srcCtx().role === 'admin') m += '\n(للأدمن: رمز ' + st + ')';
     var er = new Error(m); er.busy = true; er.status = st; return er;
   }
+  /* (BRAIN-F24 · seq 2546) مفتاح ذكاء لكلّ نقطة: كلّ طلب معه فرع الحساب ⇒ الوسيط بيختار مفتاحها (النسخة القديمة من الوسيط بتتجاهله) */
+  function withBranch(body) { try { var bk = srcCtx().branchKey; if (bk && !body.branch) return Object.assign({ branch: bk }, body); } catch (_) {} return body; }
   async function postBrain(url, body) {
+    body = withBranch(body);
     var opt = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, r = null;
     for (var i = 0; i < 2; i++) {
       if (i) await new Promise(function (ok) { setTimeout(ok, 1500); });
@@ -1594,6 +1721,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
       try { LAST_SRC = 'local'; return asHtml(await sysErrorsAnswer()); } catch (_) {}
     }
     if (!/^__LLM__/.test(question)) {
+      try { var bz = await bizAnswer(question); if (bz) { LAST_SRC = 'local'; histAdd(question, bz, null); return asHtml(bz); } } catch (_) {}
       /* اللي علّمه الأدمن أو مطابق حرفياً بدليل العمليات ⇐ قبل الأجوبة العامّة (الأحدث والأدقّ بيغلب) */
       var sh = null; try { sh = sharedFind(question, await sharedLoad()); } catch (_) {}
       if (sh && sh.strong) { LAST_SRC = 'shared'; return asHtml(sh.html); }
@@ -1621,15 +1749,14 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     var url = endpoint();
     if (!url) throw new Error('not-configured');
     try { var pb = global.GMTEndpoint && GMTEndpoint.problem && GMTEndpoint.problem(url); if (pb) { var e0 = new Error('رابط الوسيط المضبوط لا يصلح: ' + pb + '. صحّحه من «أدخل رابط الوسيط».'); e0.fixEndpoint = true; throw e0; } } catch (e1) { if (e1 && e1.fixEndpoint) throw e1; }
-    var ctx = collectContext();
+    var ctx = collectContext(), staffQ = srcCtx().role !== 'admin'; if (staffQ) staffCtx(ctx);
     // أرفق البيانات الحيّة المتعلّقة بالسؤال — كي يجيب من بياناتك لا من معرفته
     try { ctx.liveData = await collectLiveData(question); } catch (e) { ctx.liveData = { error: 'تعذّر جلب البيانات الحيّة' }; }
-    /* الكلفة للإدارة بس: بتنشال من البيانات اللي بتروح للذكاء مع سؤال الموظّف (متل باقي أجوبة العقل) */
-    if (srcCtx().role !== 'admin') ctx.liveData = noCost(ctx.liveData);
     /* (19 ك1) سؤال مشتريات/شحنات ما لقى له جواب محلّي ⇒ الذكاء الاصطناعي يشوف قائمة الشحنات الأوروبية الحيّة بدل «ما لقيت بالسياق» */
     try { if (purchIntent(question)) { var pl = await purchLive(); if (pl) { ctx.liveData = ctx.liveData || {}; ctx.liveData.euParcels = pl; ctx.liveData.euParcelsNote = 'قائمة الشحنات الأوروبية الحيّة (t=الاسم · s=الحالة: bought اشتريت · shipped انبعتت · transit بالطريق · pickup بنقطة الاستلام · delivered سلّمتها الشركة · arrived وصلت · trk=عندها رقم تتبّع). عدّ منها وطابق المنتج بالاسم/الموديل/التصنيف حتى لو الكتابة بالعربي أو الأرقام عربية.'; } } } catch (_) {}
+    if (staffQ) ctx.liveData = await staffLive(ctx.liveData);
     /* (TASK-B0546) صفحات النظام المتعلّقة بالسؤال — كي يعرف «وين» كلّ شي بدل «ما لقيت بالسياق» */
-    try { if (global.GMTTools) { var pm = (GMTTools.match ? GMTTools.match(question, 'admin') : []).slice(0, 8); ctx.systemPages = (pm.length ? pm : GMTTools.all.filter(function (x) { return !x.p; })).slice(0, 40).map(function (x) { return x.t + ' ⇐ ' + x.f + ' — ' + (x.d || ''); }); } } catch (_) {}
+    try { if (global.GMTTools) { var pm = (GMTTools.match ? GMTTools.match(question, staffQ ? 'staff' : 'admin') : []).slice(0, 8); ctx.systemPages = (pm.length ? pm : GMTTools.all.filter(function (x) { return !x.p && (!staffQ || x.a === 'staff'); })).slice(0, 40).map(function (x) { return x.t + ' ⇐ ' + x.f + ' — ' + (x.d || ''); }); } } catch (_) {}
     /* (BRAIN-D06) بوست/ردّ عن منتجنا ⇐ اسمه وسعره الحقيقيين من الجرد مع الطلب */
     var isPost = !!(slots && slots.intent === 'post'), post = null;
     if (isPost && slots.product) try { post = global.GMTBrainSources && GMTBrainSources.searchProducts ? await GMTBrainSources.searchProducts(slots, srcCtx()) : null; } catch (_) {}
@@ -1708,7 +1835,8 @@ var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
 
     var ctx = collectContext();
     var nErr = (ctx.errors || []).length;
-    add('bot', '<b>أهلاً 👋</b><br>أنا عقل النظام. بقدر:<br>' +
+    if (!isAdm()) add('bot', '<b>أهلاً 👋</b><br>اسألني وأنا بجاوبك من النظام:<br>• كم باقي من أيّ منتج وبأيّ فرع<br>• سعر المبيع، وشو بيركب على كاميرا الزبون<br>• وين وصل أوردر من فرعك<br>• كم معك بالصندوق وكم عمولتك<br>• كيف بتعمل أيّ شي بنقطة البيع');
+    else add('bot', '<b>أهلاً 👋</b><br>أنا عقل النظام. بقدر:<br>' +
       '• أفسّرلك أي خطأ — شو يعني وهل هو خطير وشو تأثيره<br>' +
       '• أشرحلك أي خطوة بالنظام (مفيد للموظف الجديد)<br>' +
       '• أقترح تطويرات<br><br>' +
@@ -1749,6 +1877,9 @@ var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
     var chipBox = p.querySelector('#gb-chips');
     var _admChip = false; try { _admChip = !!(global.GMTRole && GMTRole.isAdmin()); } catch (_) {}
     chips = chips.filter(function (c) { return (c[1] !== '__AUTOTEST__' || (_admChip && global.GMTAutoTest && typeof GMTAutoTest.run === 'function')) && (c[1] !== '__SELFTEST__' || _admChip) && (c[1] !== '__BRAINLOG__' || _admChip); });
+    /* (BRAIN-F23) الموظّف: أزرار شغله بس */
+    if (!isAdm()) chips = [['📦 كم باقي من منتج؟'], ['🚚 وين وصل أوردر؟'], ['🛍️ رشّحلي لزبون'], ['🧾 صندوقي وعمولتي', 'كم معي بالصندوق وكم عمولتي'], ['📈 مبيعات فرعي', 'مبيعات الشهر'], ['🖼️ تحليل الشاشة'], ['📘 كيف أستعمل هالصفحة؟'], ['📣 بوست عرض'], ['📚 ما تعلّمه العقل']]
+      .map(function (w) { return w[1] ? w : chips.filter(function (c) { return c[0] === w[0]; })[0]; }).filter(Boolean);
     chips.forEach(function (c) {
       var b = document.createElement('button');
       b.textContent = c[0];

@@ -26,7 +26,8 @@
     'بوكيت': 'pocket', 'بوكت': 'pocket', 'افاتا': 'avata', 'أفاتا': 'avata', 'اڤاتا': 'avata', 'فلب': 'flip', 'فليب': 'flip', 'اوسمو': 'osmo', 'أوسمو': 'osmo', 'اوزمو': 'osmo', 'أوزمو': 'osmo',
     'ماجيك': 'mavic', 'مافيك': 'mavic', 'مافك': 'mavic', 'برو': 'pro', 'الترا': 'ultra', 'بلس': 'plus', 'ماكس': 'max', 'اكشن': 'action', 'أكشن': 'action', 'رونين': 'ronin',
     'كانون': 'canon', 'سوني': 'sony', 'نيكون': 'nikon', 'سيغما': 'sigma', 'سيجما': 'sigma', 'تامرون': 'tamron', 'جودكس': 'godox', 'غودوكس': 'godox', 'جودوكس': 'godox',
-    'يونغنو': 'yongnuo', 'يونجنو': 'yongnuo', 'بويا': 'boya', 'رود': 'rode', 'هوليلاند': 'hollyland', 'انستا': 'insta', 'جوبرو': 'gopro', 'ديجي': 'dji', 'دجي': 'dji'
+    'يونغنو': 'yongnuo', 'يونجنو': 'yongnuo', 'بويا': 'boya', 'رود': 'rode', 'هوليلاند': 'hollyland', 'انستا': 'insta', 'جوبرو': 'gopro', 'ديجي': 'dji', 'دجي': 'dji',
+    'وايرلس': 'wireless', 'وايرليس': 'wireless', 'لاسلكي': 'wireless', 'لاسلكية': 'wireless', 'لاسلكيه': 'wireless'
   };
 
   /* ── التطبيع ── */
@@ -88,8 +89,8 @@
   ('كم قديش قدي اديش يوجد بيوجد توجد عدد عددها عددن كميه الكميه كميات شو ايش هل في فيه في منه منها منو من مع على عال عن الى لل ل ب و يا او ولا سواء اذا لو انا انت انتو نحنا هو هي هاد هاي هيه هنن هالمنتج هذا هذه عنا عندنا عندما عندي عندك عندكن عندكم لنا معنا الكن ' +
    'باقي بقي ضايل ضل موجود موجوده موجودين متوفر متوفره متوفرين مخزون مخزن مستودع محل محلات جرد فرع فروع الفرع قطعه قطع حبه حبات وحده وحدات نوع انواع موديل منتج منتجات منتجاتنا بضاعه شي اشي ' +
    'طريق عالطريق بالطريق جاي جايي جايه جايين جاييه جايينا جاينا جايتنا ناطرين منتظرين ناطر وصل وصلت وصلو وصلوا واصل واصله وصلنا لسا لسه ما ماوصل لساته مشتريات مشترى شحنات شحنه شحن اشترينا اشتريت شرينا شريت مشتري اوروبا اوروبيه اوروبي ' +
-   'سعر سعرو سعره سعرها اسعار بكم بقديش حق حقه حقها ثمن بيطلع كلفه كلفته كلفتها كلفنا تكلفه افريج الافريج افرج افريدج افيريج متوسط وسطي معدل average avg price stock تبعنا تبع تبعت تبعيت تبعون تبعات ' +
-   'بدي بدنا بدك اعرف تعرف تعرفلي تعرفو بتعرف شوف شوفلي اعطيني عطيني قلي قللي قول خبرني فيك فيني ممكن لوسمحت سمحت طلبت سالتك قصدي قصدك بس فقط طيب طب تمام اوكي ok okay يلا ايوا ايوه اي نعم بعدين ثم حاليا يعني هلق هلا اليوم حاليا الان كلها كلهم كلن كلو كل اجمالي اجمالا بالاجمال مجموع بالمجموع المجموع تماما ' +
+   'جمله الجمله بالجمله سعر سعرو سعره سعرها اسعار بكم بقديش حق حقه حقها ثمن بيطلع كلفه كلفته كلفتها كلفنا تكلفه افريج الافريج افرج افريدج افيريج متوسط وسطي معدل average avg price stock تبعنا تبع تبعت تبعيت تبعون تبعات ' +
+   'بدي بدنا بدك اعرف تعرف تعرفلي تعرفو بتعرف شوف شوفلي اعطيني عطيني قلي قللي قول خبرني فيك فيني ممكن لوسمحت سمحت طلبت سالتك قصدي قصدك بس فقط طيب طب تمام اوكي ok okay يلا ايوا ايوه اي نعم بعدين ثم حاليا يعني هلق هلا اليوم حاليا الان كلها كلهم كلن كلو كل اجمالي اجمالا بالاجمال مجموع بالمجموع المجموع تماما ارخص الارخص اغلي الاغلي رخيص رخيصه منيح منيحه مبتدي مبتدئ مبتدئين المبتدئين للمبتدئين ' +
    'وين وينا وينن باي اي اين كان كانت صار صارت حاله الحاله لحد لازم رح عم بيركب يركب بتركب ركب بيناسب مناسب مناسبه متوافق بالله والله يسلمو شكرا مرحبا اهلا اهلين سلام معلم استاذ please').split(' ').forEach(function (w) { w = norm(w); if (w) STOP[w] = 1; });
   /* فروعنا + مواقع العبور — بتنقرا من جدول الأعمدة وقت الجواب؛ هون بس لنشيلها من اسم المنتج */
   var BRANCH_W = ['حلب', 'درعا', 'حمص', 'سرمدا', 'فاخوري', 'كوراني', 'هاني', 'رييسي', 'رئيسي', 'صين', 'المانيا', 'دمشق', 'شام', 'ادلب', 'اعظميه', 'سبيل'];
@@ -153,6 +154,8 @@
   }
   var isModel = function (t) { return /[a-z0-9]/.test(t); };
 
+  /* اسم سلسلة لازم يكون بالاسم نفسه — «اوزمو 360» كان يطلّع Insta360 لأنّ مجموعتها «اوزمو ورونين» وفيها 360 */
+  var LINE_W = ['osmo', 'ronin', 'mavic', 'avata', 'pocket', 'neo', 'action'];
   function pickProducts(all, slots) {
     var terms = normTerms(slots), kind = (slots && slots.kind) || null, L = [];
     if (!terms.length && !kind) return L;
@@ -164,12 +167,18 @@
       else {
         alt = String(p.alt_names || '').split(/[،,\n·|]+/).map(hayRuns);                    /* كلّ اسم بديل لحاله: ما منخلط رقم من اسم مع كلمة من اسم تاني */
         if (alt.some(function (a) { return hasAll(a, terms) && adjacent(a, terms); })) tier = 1;
-        else { var mix = nm.concat(['¦'], hayRuns([p.brand, p.group_name, p.category].filter(Boolean).join(' '))); if (terms.some(function (t) { return findTerm(nm, t) >= 0; }) && terms.filter(isModel).every(function (t) { return findTerm(nm, t) >= 0 || !/\d/.test(t); }) && hasAll(mix, terms)) tier = 2; }
+        else { var mix = nm.concat(['¦'], hayRuns([p.brand, p.group_name, p.category].filter(Boolean).join(' '))); if (terms.some(function (t) { return findTerm(nm, t) >= 0; }) && terms.filter(isModel).every(function (t) { return findTerm(nm, t) >= 0 || !/\d/.test(t); }) && !terms.some(function (t) { return LINE_W.indexOf(t) >= 0 && findTerm(nm, t) < 0; }) && hasAll(mix, terms)) tier = 2; }
       }
       if (tier < 0) return;
       L.push({ p: p, tier: tier, k: productKind(p), adj: tier !== 0 || adjacent(nm, terms) });
     });
     if (L.some(function (x) { return x.tier === 0 && x.adj; })) L = L.filter(function (x) { return x.adj !== false; });
+    /* «50mm» = عدسة 50 نفسها، مو زوم آخره 50 («17-50mm») — إلا إذا ما في غيره */
+    var foc = terms.filter(function (t) { return /^\d{2,3}mm$/.test(t); });
+    if (foc.length === 1 && !terms.some(function (t) { return /^\d+$/.test(t); })) {
+      var zoom = new RegExp('\\d\\s*[-–—]\\s*' + parseInt(foc[0], 10) + '(?!\\d)'), FL = L.filter(function (x) { return !zoom.test(String(x.p.name)); });
+      if (FL.length) L = FL;
+    }
     if (kind) {
       var K = L.filter(function (x) { return x.k === kind; });
       if (!K.length && kind === 'lens') K = L.filter(function (x) { return x.k === 'camera' && /عدس|lens/.test(norm(x.p.name)); });   /* «250d مع عدسة» */
@@ -241,7 +250,7 @@
     var cols = await getCols(c), all = await getProducts(c, cols); if (!all) return null;
     var L = pickProducts(all, slots), near = false, note = '';
     if (!L.length && slots.kind && terms.length) {                                         /* النوع المطلوب مو موجود بس الموديل إلو ملحقات ⇒ منقولها بصراحة */
-      var oth = pickProducts(all, { terms: slots.terms, product: slots.product });
+      var oth = pickProducts(all, { terms: slots.terms, product: slots.product }).filter(function (x) { return x.tier === 0; });   /* بالاسم نفسه بس — «كاميرا سوني» كانت تطلّع بطارية إضاءة */
       if (oth.length) { var o1 = rowsOf(oth, cols); return { html: '❌ ما في <b>' + h(KIND_AR[slots.kind] || slots.kind) + '</b> بهالاسم ' + label({ terms: slots.terms, product: slots.product }, h) + ' بقائمتنا.<br>الموجود بنفس الموديل: ' + o1.slice(0, 5).map(function (r) { return h(r.name) + ' (' + r.total + ')'; }).join(' · ') + foot('من الجرد مباشرةً'), rows: [], facts: { product: label(slots, String), found: 0 }, empty: true }; }
     }
     if (!L.length && !(terms.length === 1 && /^\d+$/.test(terms[0]))) {                     /* غلطة حرف («60ss») ⇒ أقرب اسم — ومنقول إنّه تقريبي */
@@ -262,9 +271,13 @@
     var main = R.filter(function (r) { return MAIN[r.kind] || r.kind == null; }), acc = [];
     if (!slots.kind && main.length && main.length < R.length) { acc = R.filter(function (r) { return main.indexOf(r) < 0; }); R = main; }
     var tot = R.reduce(function (s, r) { return s + r.total; }, 0), way = R.reduce(function (s, r) { return s + r.onWay; }, 0), inB = bw ? R.reduce(function (s, r) { return s + r.here; }, 0) : null;
+    if (slots.sort) {
+      var P1 = R.filter(function (r) { return r.price > 0 && (bw ? r.here : r.total) > 0; }).sort(function (a, b) { return slots.sort === 'asc' ? a.price - b.price : b.price - a.price; });
+      if (P1.length) { R = P1.slice(0, 5); way = 0; note += (slots.sort === 'asc' ? '⬇️ الأرخص' : '⬆️ الأغلى') + ' من المتوفّر:<br>'; tot = R.reduce(function (s, r) { return s + r.total; }, 0); }
+    }
     var max = 6, more = R.length > max ? R.length - max : 0, html = note;
     if (near) html += '🔎 ما لقيت ' + label(slots, h) + ' بالاسم نفسه — أقرب شي:<br>';
-    if (R.length > 1 && !near) html += '📦 <b>' + label(slots, h) + '</b>: ' + (bw ? 'بـ' + h(bw.display_name) + ' <b>' + inB + '</b> · ' : '') + 'بالمخزون <b>' + tot + '</b>' + (way || both ? ' · عالطريق <b>' + way + '</b>' : '') + ' (' + R.length + ' موديل)<br><br>';
+    if (R.length > 1 && !near && !slots.sort) html += '📦 <b>' + label(slots, h) + '</b>: ' + (bw ? 'بـ' + h(bw.display_name) + ' <b>' + inB + '</b> · ' : '') + 'بالمخزون <b>' + tot + '</b>' + (way || both ? ' · عالطريق <b>' + way + '</b>' : '') + ' (' + R.length + ' موديل)<br><br>';
     html += R.slice(0, max).map(function (r) {
       var o = '<b>' + h(r.name) + '</b>';
       if (price || slots.showPrice !== false) o += r.price > 0 ? ' — السعر <b dir="ltr">$' + r.price + '</b>' + (c.admin && r.wholesale > 0 ? ' · الجملة $' + r.wholesale : '') : ' — <span style="color:#92400e">بلا سعر</span>';
@@ -474,7 +487,12 @@
     if (road && (has || /جايينا|جاينا|عالطريق|علي الطريق|بالطريق|في الطريق/.test(n))) return S('inbound', { status: 'on_way' });
     if (BUY.test(n) && has && !store) return S('inbound', { status: /(?:^|\s)(?:وصل|وصلت|وصلو|واصل)(?:\s|$)/.test(n) ? 'arrived' : 'any' });
     if (!has) return null;
+    /* «شو أرخص مايك عنا» · «أغلى كاميرا» ⇐ مرتّبة بالسعر من المتوفّر (سعر المبيع بس — «أرخص سعر دفعناه» إله جوابه) */
+    var srt = /(?:^|\s)(?:ال)?ارخص(?:\s|$)/.test(n) ? 'asc' : /(?:^|\s)(?:ال)?اغلي(?:\s|$)/.test(n) ? 'desc' : '';
+    if (srt && kind && !/دفع|شرا|اشتر|مورد/.test(n)) return S('price', { sort: srt });
+    if (/(?:^|\s)(?:شحن|توصيل) (?:ع|علي|ل|لل)/.test(n)) return null;                        /* «بكم شحن على حمص» أجرة شحن مو منتج */
     if (PRICE.test(n)) return S('price');
+    if (/^(?:في|فيه|عندك|عندكم|عندكن)\s/.test(n) && model) return S('stock');                 /* «في بطارية 80d» كانت تطلّع ترشيح بطارية إضاءة */
     if (COUNT.test(n) || store) return S('stock');
     if (HAVE.test(n) && model) return S('stock');
     if (n.split(' ').length <= 5 && (model || kind) && !/^(?:شو|هل|بدي|بدنا|بدو|لا|نعم|اي)(?:\s|$)/.test(n) && !/[؟?]\s*$/.test(String(q).replace(/^\S+\s*[؟?]$/, ''))) return S('stock', { confidence: 0.6, bare: true });

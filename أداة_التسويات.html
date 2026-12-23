@@ -11,10 +11,10 @@
 <script src="gmt-config.js?v=20261209b106"></script>
 <script src="gmt-core.js?v=20261215b828"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
-<script src="gmt-auth.js?v=20261215b878"></script>
+<script src="gmt-auth.js?v=20261215b938"></script>
 <script src="gmt-tools.js?v=20261215b785"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b918"></script>
+<script src="gmt-account.js?v=20261215b938"></script>
 <script src="gmt-suggest.js?v=20261215b391"></script><!-- (CAT-F02) البحث المشترك -->
 <script src="gmt-fields.js?v=20261215b391"></script>
 <script src="gmt-ask.js?v=20261215b342"></script>
@@ -373,6 +373,38 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     r.lines = o.slice(0, 10).map(function (x) { return esc(x.name || '#' + x.id) + ' — ' + esc(ST[x.status] || x.status) + (x.price ? ' · ' + esc(x.price) + '$' : ''); });
     return r;
   }
+  /* (CRIT-D07 · تدقيق C2514) انباعت بالفاتورة وما نقصت من المخزون (أو نقصت قطعة تانية بدالها). قراءة بس — ما بيصلّح شي لحاله.
+     الحركة بتنطابق برقم الفاتورة إذا مكتوب، وإلّا بنفس القطعة والفرع من ساعة قبل البيعة لـ٣٦ ساعة بعدها (بيع بلا نت بينبعت بعدين)، وكلّ حركة بتنحسب مرّة وحدة. */
+  var MOVES_FROM = '2026-12-12T00:00:00Z';   /* من وقت ما صار البيع ينكتب بسجلّ الكمّيات */
+  async function soldNoMove() {
+    var r = { id: 'nm', title: 'انباعت وما نقصت من المخزون', what: 'قطعة مكتوبة بفاتورة بيع، وسجلّ الكمّيات ما فيه إنّها نقصت من الفرع وقت البيعة.',
+      impact: 'المخزون بيضلّ زايد قطعة، أو بينقص صنف تاني بدالها — فبيطلع فرق وقت الجرد.',
+      fix: 'افتح المنتج بالجرد وشوف «حركة المنتج»: إذا الكمّية غلط عدّلها، وإذا انباع صنف وانخصم غيره رجّع الغلط ونقّص الصحّ.',
+      actions: [['افتح الجرد', 'inventory.html', 1]], lines: [], count: 0 };
+    var from = new Date(Math.max(Date.parse(MOVES_FROM), Date.now() - 60 * 864e5)).toISOString(), I, T = [], M;
+    try {
+      I = (await get('invoices?total=gt.0&created_at=gte.' + from + '&select=id,inv_number,branch_key,branch_name,created_at,notes&order=created_at.asc', 500)).filter(function (v) { return !/عهد/.test(v.notes || ''); });
+      for (var i = 0; i < I.length; i += 60) T = T.concat(await get('invoice_items?invoice_id=in.(' + I.slice(i, i + 60).map(function (v) { return v.id; }).join(',') + ')&select=id,invoice_id,product_id,product_name,qty,branch_key&order=id.asc', 1000));
+      M = await get('stock_moves?created_at=gte.' + new Date(Date.parse(from) - 36e5).toISOString() + '&or=(ref_type.is.null,ref_type.in.(sale,products_update))&select=id,item_id,item_name,branch_key,delta,ref_type,ref_id,created_at&order=id.asc', 1000);
+      await stockData();
+    } catch (e) { r.err = e; return r; }
+    M.forEach(function (m) { m.left = Math.max(0, -(Number(m.delta) || 0)); m.t = Date.parse(m.created_at); });
+    /* الكمّية انضبطت بالإيد بعد البيعة (عدّ أو تصليح) ⇒ المخزون ماشي على العدد الجديد، ما في فرق ناطر */
+    function fixed(x, v) { return M.some(function (m) { return m.ref_type === 'products_update' && String(m.item_id) === String(x.product_id) && m.branch_key === x.bk && m.t > v.t && m.t < v.t + 36 * 36e5; }); }
+    var byI = {}; I.forEach(function (v) { byI[v.id] = v; v.t = Date.parse(v.created_at); });
+    function eat(x, v, ok) { M.forEach(function (m) { if (x.need > 0 && m.left > 0 && String(m.item_id) === String(x.product_id) && m.branch_key === x.bk && ok(m)) { var q = Math.min(x.need, m.left); x.need -= q; m.left -= q; } }); }
+    T = T.filter(function (x) { return x.product_id && byI[x.invoice_id] && Number(x.qty) > 0; });
+    T.forEach(function (x) { var v = byI[x.invoice_id]; x.need = Number(x.qty); x.bk = x.branch_key || v.branch_key; eat(x, v, function (m) { return m.ref_id != null && String(m.ref_id) === String(v.id); }); });
+    T.forEach(function (x) { var v = byI[x.invoice_id]; eat(x, v, function (m) { return !m.ref_id && m.t > v.t - 36e5 && m.t < v.t + 36 * 36e5; }); });
+    var bad = T.filter(function (x) { return x.need > 0 && !fixed(x, byI[x.invoice_id]); });
+    r.count = bad.length;
+    r.lines = bad.slice(-10).reverse().map(function (x) {
+      var v = byI[x.invoice_id], swap = M.filter(function (m) { return m.left > 0 && m.ref_type === 'sale' && m.branch_key === x.bk && Math.abs(m.t - v.t) < 6e5; })[0];
+      var nm = swap && (swap.item_name || ((prods || []).find(function (p) { return String(p.id) === String(swap.item_id); }) || {}).name);
+      return '#' + esc(v.inv_number || v.id) + ' — ' + esc(x.product_name) + ' ×' + esc(x.need) + ' · ' + esc(v.branch_name || x.bk) + (nm ? ' · ⚠️ يمكن نقصت بدالها: «' + esc(nm) + '»' : '');
+    });
+    return r;
+  }
   async function expenses() {
     var r = { id: 'ex', title: 'مصاريف بانتظار موافقتك', what: 'مصاريف سجّلها الفروع ولم تُعتمد بعد.', impact: 'لا تدخل في الصندوق ولا الأرباح حتى تُعتمد، فتبدو الأرباح أعلى من حقيقتها.',
       fix: 'راجعها من «أدمن النقاط ← المصاريف»: اعتمدها (من الصندوق أو «أنا دفعتها») أو ارفضها. يمكنك «موافقة على الكل» للمعلّقة.', actions: [['افتح المصاريف', 'admin_pos.html?tab=expenses', 1]], lines: [], count: 0 };
@@ -403,8 +435,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   async function run() {
     if (!db()) { $('list').innerHTML = '<div class="warn">إعدادات القاعدة غير محمّلة.</div>'; return; }
     inv = null; prods = null; $('list').innerHTML = '<div class="em">جارٍ الفحص…</div>'; $('sum').innerHTML = '';
-    var SEV = { tr: 'r', sh: 'o', se: 'r', pg: 'o', np: 'o', du: 'o', su: 'o', or: 'o', ub: 'o', ex: 'o' };
-    var jobs = [transfers, shortages, sealed, purGaps, noPrice, minOdd, dups, surplus, orphans, unbilled, expenses];
+    var SEV = { tr: 'r', sh: 'o', se: 'r', pg: 'o', np: 'o', du: 'o', su: 'o', or: 'o', ub: 'o', nm: 'o', ex: 'o' };
+    var jobs = [transfers, shortages, sealed, purGaps, noPrice, minOdd, dups, surplus, orphans, unbilled, soldNoMove, expenses];
     rep = []; var my = ++runNo;
     for (var i = 0; i < jobs.length; i++) {            // بالتتابع: الفواتير والمنتجات تُجلب مرّةً وتُشارَك
       var r; try { r = await jobs[i](); } catch (e) { r = { id: 'x' + i, title: 'حالة', err: e, count: 0, lines: [], actions: [] }; }
@@ -427,8 +459,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b785" defer></script>
-<script src="gmt-pwa.js?v=20261215b918"></script>
-<script src="gmt-whatsnew.js?v=20261215b918"></script>
+<script src="gmt-pwa.js?v=20261215b948"></script>
+<script src="gmt-whatsnew.js?v=20261215b948"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

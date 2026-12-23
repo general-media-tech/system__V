@@ -39,8 +39,8 @@ const closeDialogs = async pg => { for (let i = 0; i < 5 && await pg.evaluate(()
   await closeDialogs(pg);
   let D = await dump(); const inv = (D.invoices || []).find(x => x.customer_name === 'زبون المفتاح');
   let rows = (D.invoice_commissions || []).filter(c => inv && String(c.invoice_id) === String(inv.id));
-  ok(inv && rows.length === 1 && Number(rows[0].amount) === 20 && rows[0].origin_key === 'sale:' + inv.id + ':0' && !/تعذّر تسجيل عمولة/.test(String(inv.notes || inv.review_note || '') + JSON.stringify(inv)),
-    '① الردّ ضاع ⇐ عمولة وحدة (20$) بمفتاحها وبلا «تعذّر»: ' + JSON.stringify({ n: rows.length, k: rows[0] && rows[0].origin_key }));
+  ok(inv && rows.length === 1 && Number(rows[0].amount) === 26 && rows[0].origin_key === 'sale:' + inv.id + ':0' && !/تعذّر تسجيل عمولة/.test(String(inv.notes || inv.review_note || '') + JSON.stringify(inv)),
+    '① الردّ ضاع ⇐ عمولة وحدة (40 × 65% = 26$) بمفتاحها وبلا «تعذّر»: ' + JSON.stringify({ n: rows.length, k: rows[0] && rows[0].origin_key }));
 
   /* ② نفس السطور مرّة تانية */
   const r2 = await pg.evaluate(async id => postCommOnce([{ invoice_id: id, branch_key: 'daraa', amount: 20, created_by: 'auto', origin_key: 'sale:' + id + ':0' }], ['invoice_id', 'amount']), inv.id);
