@@ -245,7 +245,7 @@
       k: 'معاينة شاشات تصميم' },
 
     /* (٨ ث — تدقيق المطابقة) أُخرجت من السجلّ: «معاينة_فاتورة.html» جزءٌ خام تبنيه أداة المعاينة (ليس صفحة)،
-       و«plan.html» خطّة آب القديمة، و«guard_bots_19.html» نسخةٌ مكرّرة من بوتات الحماية. الملفّات باقية للمرجع. */
+       و«plan.html» خطّة آب القديمة، و«guard_bots_19.html» نسخةٌ مكرّرة من بوتات الحماية. الملفّات باقية للمرجع (نوعها بـPAGE_KIND). */
 
     /* ── واجهات الزبون ── */
     { f: 'store.html', t: 'المتجر الإلكتروني', d: 'التسوّق والطلب', ic: 'bag', g: 'public', a: 'public',
@@ -259,6 +259,27 @@
     { f: 'hiring.html', t: 'بوابة التوظيف', d: 'التقديم على وظيفة', ic: 'briefcase', g: 'public', a: 'public',
       k: 'توظيف تقديم وظيفة' }
   ];
+
+  /* ═══ (ADMIN-F04e · المالك seq 637 «نفصل المتجر او صفحات الزبون … عن صفحات التطبيق اللي للموظفين») صفحة زبون ولا موظّفين؟ ═══
+     **القائمة الوحيدة** برّا gmt-core: صفحات الزبون = السجلّ (a:'public') + CUSTOMER_FACE + 'customer' هون. منها بيقرا الحارس (gmt-account)
+     والفحص t_customer_staff_split (وبيتأكّد إنّ قائمتي gmt-core وgmt-brain ما بتناقضها) — صفحة جديدة بالجذر لازم تكون بالسجلّ أو هون، وإلّا الفحص بيفشل.
+       customer = بتنفتح لأيّ حدا · gate = فيها دخولها لحالها · staff = بدها دخول · admin = للإدارة (أو منح) */
+  var PAGE_KIND = {
+    'home.html': 'gate', 'index.html': 'gate', 'pos.html': 'gate',
+    'ابق_على_اطلاع.html': 'customer',
+    'plan.html': 'staff', 'guard_bots_19.html': 'staff', 'دراسة_الرئيسية.html': 'staff', 'معاينة_فاتورة.html': 'staff'
+  };
+  /* صفحة موظّفين إلها وجه للزبون بالرابط: شهادة كفالته برقمها (QR القديم والجديد) · أماكن الاستلام من صفحة التتبّع */
+  var CUSTOMER_FACE = { 'guarantee.html': /[?&]w=[^&#]/, 'أماكن_الوصول.html': /[?&]public=1/ };
+  function pageKind(f, search) {
+    f = String(f || 'index.html');
+    if (CUSTOMER_FACE[f] && CUSTOMER_FACE[f].test(String(search || ''))) return 'customer';
+    if (PAGE_KIND[f]) return PAGE_KIND[f];
+    var hits = TOOLS.filter(function (x) { return x.f === f; });
+    if (!hits.length) return null;                                        /* مو معروفة ⇒ ما منحكم عليها (الفحص بيمسكها) */
+    if (hits.some(function (x) { return x.a === 'public'; })) return 'customer';
+    return hits.every(function (x) { return x.a === 'admin'; }) ? 'admin' : 'staff';
+  }
 
   /* الوصولُ السريع الافتراضيّ لكلّ دور — يبدأ منه المستخدم، ثمّ يثبّت ما
      يريد بضغطةٍ طويلة (هاتف) أو كبسةٍ يمنى (كمبيوتر). */
@@ -294,6 +315,8 @@
     quickDefault: QUICK_DEFAULT,
     mobileNav: MOBILE_NAV,
     visible: visible,
+    pageKind: pageKind,
+    isCustomerPage: function (f, search) { return pageKind(f, search) === 'customer'; },
     /* الأدواتُ التي يراها هذا الدور، بترتيب المجموعات */
     forRole: function (role) {
       return TOOLS.filter(function (x) { return visible(x, role) && !x.p; });
