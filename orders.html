@@ -12015,7 +12015,7 @@ const sheetAmount = (o, cur) => cur === 'syp' && window.GMTFx && GMTFx.money ? s
     : '$' + collectOf(o).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /* سعر الصرف الحالي قبل ما ينكتب المبلغ (GMTFx.ready وعدٌ لا دالّة) */
 /* محرّك الطباعة (فيه «المنطقة بس») لازم يكون جاهز قبل رسم الورقة */
-let _prnP = null; const prnLoad = () => window.GMTPrint ? Promise.resolve() : (_prnP = _prnP || new Promise(r => { const s = document.createElement('script'); s.src = 'gmt-print.js?v=20261215b393'; s.onload = r; s.onerror = () => { _prnP = null; r(); }; document.head.appendChild(s); }));
+let _prnP = null; const prnLoad = () => window.GMTPrint ? Promise.resolve() : (_prnP = _prnP || new Promise(r => { const s = document.createElement('script'); s.src = 'gmt-print.js?v=20261215b394'; s.onload = r; s.onerror = () => { _prnP = null; r(); }; document.head.appendChild(s); }));
 setTimeout(prnLoad, 6000);
 const sheetRate = async () => { await prnLoad(); try { if (window.GMTFx) await Promise.race([GMTFx.ready, new Promise(r => setTimeout(r, 4000))]); } catch (_) {} };
 const curOpts = '<option value="syp">المبلغ بالليرة</option><option value="usd">المبلغ بالدولار</option>';
@@ -13071,14 +13071,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b393"></script>
+<script src="gmt-pwa.js?v=20261215b394"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b393"></script>
+<script src="gmt-whatsnew.js?v=20261215b394"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
