@@ -579,6 +579,7 @@
   function currentFile() {
     var p = '';
     try { p = decodeURIComponent(location.pathname.split('/').pop() || ''); } catch (_) { p = location.pathname.split('/').pop() || ''; }
+    if (p && p.indexOf('.') < 0) p += '.html';           // (ADMIN-F04e) الرابط بلا «.html» = نفس الصفحة
     return p || 'index.html';
   }
   function adminOnly(f) {
@@ -607,6 +608,26 @@
     return g.filter(function (x) { return String(x).indexOf(f + '?tab=') === 0; }).map(function (x) { return String(x).slice(f.length + 5).split('&')[0]; });
   }
 
+  /* (ADMIN-F04e · المالك seq 637) زائر (لا موظّف ولا أدمن) على صفحة موظّفين ⇒ بوّابة الدخول نفسها. القائمة بـGMTTools.pageKind.
+     «داخل» = نفس تعريف الرئيسية (roleNow): جلسة فيها رقم أو اسم مستخدم. */
+  function visitor() { var s = session(); return !isAdmin() && !(s && (s.id != null || s.username)); }
+  function needsLogin(f) {
+    var T = global.GMTTools, k = T && T.pageKind ? T.pageKind(f, location.search) : null;
+    return (k === 'staff' || k === 'admin') && visitor();
+  }
+  /* وين كان رايح قبل الدخول (نفس التبويب، ربع ساعة) — الرئيسية بترجّعه لهون بعد ما يدخل · ملفّ من عنّا بس */
+  var BACK_KEY = 'gmt_after_login', LAND = { f: currentFile(), q: location.search + location.hash };   /* من لحظة الفتح: الصفحة ورا البوّابة ممكن تنضّف الرابط (?tab=…) قبل الضغط */
+  function rememberBack() { try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ f: LAND.f, q: LAND.q, at: Date.now() })); } catch (_) {} }
+  /* دخل أدمن من البوّابة نفسها ⇒ منعيد فتح الرابط الأصلي كامل */
+  function reopen() { try { history.replaceState(null, '', location.pathname + LAND.q); } catch (_) {} location.reload(); }
+  function returnTo() {
+    var b = null;
+    try { b = JSON.parse(sessionStorage.getItem(BACK_KEY) || 'null'); sessionStorage.removeItem(BACK_KEY); } catch (_) {}
+    if (!b || !(Date.now() - b.at < 9e5) || visitor()) return '';
+    var k = global.GMTTools && GMTTools.pageKind ? GMTTools.pageKind(b.f, '') : null;
+    return k === 'staff' || k === 'admin' ? encodeURIComponent(b.f) + (/^[?#]/.test(b.q || '') ? b.q : '') : '';
+  }
+
   /* ── الحارس: يُحمَّل في رأس كل صفحةٍ إداريّة ── */
   var LOCK_ID = 'gmt-lock';
   function lockCss() {
@@ -627,6 +648,7 @@
       '#' + LOCK_ID + ' button,#' + LOCK_ID + ' a{display:block;width:100%;padding:12px;border-radius:12px;font:inherit;font-weight:800;' +
       'text-decoration:none;cursor:pointer;border:1px solid rgba(15,18,25,.1);background:#fff;color:#0f1219}' +
       '#' + LOCK_ID + ' .p{background:#D5001C;border-color:#D5001C;color:#fff}' +
+      '#' + LOCK_ID + ' .g{margin-top:6px;font-size:13px;color:#4b5563}#' + LOCK_ID + ' .g a{display:inline;width:auto;padding:4px 2px;border:0;background:none;color:#D5001C}' +
       '#' + LOCK_ID + ' .m{margin-top:10px;font-size:12.5px;color:#b91c1c;min-height:1em}';
     (document.head || document.documentElement).appendChild(st);
   }
@@ -649,7 +671,9 @@
       ok = await GMTAuth.ask('sovereign', '🔒 فتح «' + toolTitle(currentFile()) + '» — للإدارة');
       if (ok) { try { if (global.GMTRole && GMTRole.grant) GMTRole.grant(); else sessionStorage.setItem('gmt_admin_mode', '1'); } catch (_) {} }
     }
-    if (ok) unlock(); else msg.textContent = 'لم يُفتح — الدخول للأدمن وحده';
+    /* صفحة موظّفين بلّشت «بلا دخول» ⇒ منعيد فتحها لتشتغل بصلاحيّاته */
+    if (ok && !adminOnly(currentFile()) && isAdmin()) reopen();
+    else if (ok) unlock(); else msg.textContent = 'لم يُفتح — الدخول للأدمن وحده';
   }
   function unlock() {
     document.documentElement.classList.remove('gmt-locked');
@@ -657,22 +681,35 @@
   }
   function showLock() {
     if (document.getElementById(LOCK_ID) || !document.body) return;
-    var f = currentFile(), s = session();
+    var f = currentFile(), s = session(), staffPage = !adminOnly(f), guest = visitor();
     var box = document.createElement('div'); box.id = LOCK_ID; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
     box.innerHTML = '<div class="b"><div class="i"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>' +
-      '<h1>«' + toolTitle(f).replace(/[<>&]/g, '') + '» تحتاج صلاحية</h1>' +
-      '<p>' + (s ? 'هذه الأداة للإدارة. اطلب من المدير أن يمنحك الوصول إليها من «الأمان والمستخدمون ⇠ الصلاحيات»، أو ادخل بوضع الإدارة.'
+      '<h1>«' + toolTitle(f).replace(/[<>&]/g, '') + '» ' + (staffPage ? 'للموظّفين' : 'تحتاج صلاحية') + '</h1>' +
+      '<p>' + (staffPage ? 'سجّل دخولك بحسابك وبترجع لهون لحالك.' : s ? 'هذه الأداة للإدارة. اطلب من المدير أن يمنحك الوصول إليها من «الأمان والمستخدمون ⇠ الصلاحيات»، أو ادخل بوضع الإدارة.'
                  : 'سجّل دخولك أوّلاً من الواجهة الرئيسيّة. هذه الأداة للإدارة أو لمن مُنح صلاحيتها.') + '</p>' +
-      '<div class="a"><button class="p" type="button" data-lk="admin">دخول الإدارة</button><a href="home.html">رجوع للرئيسيّة</a></div><div class="m" aria-live="polite"></div></div>';
+      '<div class="a">' + (staffPage ? '<button class="p" type="button" data-lk="login">تسجيل الدخول</button><button type="button" data-lk="admin">دخول الإدارة</button>'
+                                     : '<button class="p" type="button" data-lk="admin">دخول الإدارة</button><a href="home.html">رجوع للرئيسيّة</a>') + '</div><div class="m" aria-live="polite"></div>' +
+      (guest ? '<div class="g">زبون؟ <a data-gwn-off href="store.html">المتجر</a> · <a data-gwn-off href="track_order.html">تتبّع الشحنة</a> · <a data-gwn-off href="search.html">الكفالة</a></div>' : '') + '</div>';
     document.body.appendChild(box);
+    var lb = box.querySelector('[data-lk="login"]'); if (lb) lb.addEventListener('click', function () { rememberBack(); location.href = 'home.html'; });
     box.querySelector('[data-lk="admin"]').addEventListener('click', function () { adminUnlock(box.querySelector('.m')); });
+  }
+  /* (ADMIN-F04e) صفحة بتعيد بناء جسمها بعد التحميل كانت تمحي بطاقة الدخول ⇒ شاشة بيضا بلا مخرج — منرجّعها ما دام القفل قائم */
+  function keepLock() {
+    var on = function () {
+      if (!global.MutationObserver) return;
+      var mo = new MutationObserver(function () { if (!document.documentElement.classList.contains('gmt-locked')) mo.disconnect(); else if (!document.getElementById(LOCK_ID)) showLock(); });
+      mo.observe(document.documentElement, { childList: true }); mo.observe(document.body, { childList: true });
+    };
+    if (document.body) on(); else document.addEventListener('DOMContentLoaded', on);
   }
   function guard() {
     var f = currentFile();
-    if (!adminOnly(f) || can(f)) return;
+    if (!needsLogin(f) && (!adminOnly(f) || can(f))) return;
     lockCss();
     document.documentElement.classList.add('gmt-locked');
     if (document.body) showLock(); else document.addEventListener('DOMContentLoaded', showLock);
+    keepLock();
     /* (١٨ ت١) أدمنٌ مُذكَّر على هذا الجهاز وهو آخر من اختير ⇒ نفتح وضع الإدارة من التذكّر بدل شاشة القفل
        (فتح أداةٍ إداريّة برابطٍ مباشر في جلسةٍ جديدة) — الفحص في القاعدة كالدخول تماماً. */
     var _ra = activeAdmin();
@@ -680,7 +717,7 @@
       var tryRem = function () {
         ensureAuth().then(function (okA) {
           if (!okA || !global.GMTAuth || !GMTAuth.admin || !GMTAuth.admin.restoreDevice) return;
-          GMTAuth.admin.restoreDevice(_ra.k).then(function (r) { if (r && r.ok && can(f)) unlock(); }, function () {});
+          GMTAuth.admin.restoreDevice(_ra.k).then(function (r) { if (!(r && r.ok && can(f))) return; if (!adminOnly(f) && isAdmin()) reopen(); else unlock(); }, function () {});
         });
       };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tryRem); else tryRem();
@@ -875,6 +912,6 @@
      (زرّ «الرئيسية» من نقطة البيع مثلاً) لا فتحُ تطبيقٍ جديد — فلا يرتدّ المستخدم إلى نقطته كلّما أراد الرئيسيّة. */
   try { if (!/^(home|index)\.html$/i.test(currentFile())) sessionStorage.setItem('gmt_tab_seen', '1'); } catch (_) {}
 
-  global.GMTPerm = { can: can, adminOnly: adminOnly, guard: guard, unlock: unlock, file: currentFile, tabGrants: tabGrants };
+  global.GMTPerm = { needsLogin: needsLogin, returnTo: returnTo, can: can, adminOnly: adminOnly, guard: guard, unlock: unlock, file: currentFile, tabGrants: tabGrants };
   if (!global.GMT_NO_GUARD) guard();
 })(window);

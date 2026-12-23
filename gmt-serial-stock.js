@@ -20,7 +20,7 @@
   if (g.GMTSerialStock) return;
   var doc = g.document, TRANSIT = { germany: 1, china: 1 };
   var KINDS = ['كرتونة', 'جلدة فيو فايندر', 'مراوح', 'شاحن', 'كيبل', 'بطارية', 'وصلات', 'حقيبة', 'ستاند/قطع'];   /* نفس MISS_KINDS بفاتورة الشراء */
-  var DEPS = [['GMTSerial', 'gmt-serial.js?v=20261215b442'], ['GMTSerialEntry', 'gmt-serial-entry.js?v=20261215b442'], ['GMTSerialReceive', 'gmt-serial-receive.js?v=20261215b442'], ['GMTAsk', 'gmt-ask.js?v=20261220a2']];
+  var DEPS = [['GMTSerial', 'gmt-serial.js?v=20261215b477'], ['GMTSerialEntry', 'gmt-serial-entry.js?v=20261215b477'], ['GMTSerialReceive', 'gmt-serial-receive.js?v=20261215b477'], ['GMTAsk', 'gmt-ask.js?v=20261220a2']];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function say(t, k) { var f = g.toast || g.showToast; if (f) return f(t, k || 'ok'); try { var d = doc.createElement('div'); d.textContent = t; d.setAttribute('role', 'status'); d.style.cssText = 'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);max-width:92vw;z-index:2147483000;background:' + (k === 'err' ? '#b91c1c' : '#0f1219') + ';color:#fff;border-radius:12px;padding:10px 16px;font:800 13px/1.6 inherit;font-family:inherit'; doc.body.appendChild(d); setTimeout(function () { d.remove(); }, 3800); } catch (_) {} }
   function admin() { try { return !!(g.GMTRole && g.GMTRole.isAdmin && g.GMTRole.isAdmin()); } catch (_) { return false; } }
@@ -284,7 +284,7 @@
     o = o || {}; css(); await deps(); if (!s || !s.id) return;
     var live = s.status === 'in_stock' || s.status === 'returned', mine = canBranch(s.branch_key), A = admin(); el.innerHTML = '<div class="gss" data-gss-card></div>'; var root = el.firstChild;
     async function paint() {
-      var ms = fmtMissing(s.missing), h = '<div class="gss-r"><span class="g">🧩 النواقص: ' + (ms ? '<span class="gss-p y" data-gss-missing>' + esc(ms) + '</span>' : '<span class="gss-p o" data-gss-missing>كاملة</span>') + '</span>' + (live && mine ? '<button type="button" class="gss-b" data-act="miss">🧩 شو ناقصها</button>' : '') + (live && A ? '<button type="button" class="gss-b" data-act="branch">🏪 غيّر الفرع</button><button type="button" class="gss-b" data-act="void" style="color:#b91c1c">🚫 الغِ الرقم</button>' : '') + '</div>';
+      var ms = fmtMissing(s.missing), h = '<div class="gss-r"><span class="g">🧩 النواقص: ' + (ms ? '<span class="gss-p y" data-gss-missing>' + esc(ms) + '</span>' : '<span class="gss-p o" data-gss-missing>كاملة</span>') + '</span>' + (s.status !== 'void' ? '<button type="button" class="gss-b" data-act="label">🏷️ اطبع ملصق</button>' : '') + (live && mine ? '<button type="button" class="gss-b" data-act="miss">🧩 شو ناقصها</button>' : '') + (live && A ? '<button type="button" class="gss-b" data-act="branch">🏪 غيّر الفرع</button><button type="button" class="gss-b" data-act="void" style="color:#b91c1c">🚫 الغِ الرقم</button>' : '') + '</div>';
       if (A) {
         var c = null; try { c = await costInfo(s); } catch (_) {}
         h += '<div class="gss-r" data-gss-cost><span class="g">' + (!c ? 'تعذّر قراءة الكلفة' : '💰 رأس مالها: ' + (c.cost == null ? '<b>مو مسجّل</b>' : '<b dir="ltr">$' + (Math.round(c.cost * 100) / 100).toFixed(2) + '</b>' + (isAvg(s) ? ' (متوسط الفاتورة)' : '')) + ' · 📅 تاريخ الشراء: <b>' + (c.at ? '<span dir="ltr">' + esc(day(c.at)) + '</span>' : 'غير معروف') + '</b>' + (c.ref ? ' · 🧾 ' + (c.inv != null ? '<a href="purchase.html?open=' + encodeURIComponent(c.inv) + '" target="_blank" rel="noopener">' + esc(c.ref) + '</a>' : esc(c.ref)) : '') +
@@ -299,6 +299,7 @@
     root.addEventListener('click', async function (e) {
       var t = e.target.closest('[data-act]'); if (!t) return; var act = t.dataset.act;
       try {
+        if (act === 'label') { await load1(['GMTDeviceLabel', 'gmt-device-label.js?v=20261215b477']); return g.GMTDeviceLabel.open(s); }   /* (PRT-F10c) */
         if (act === 'miss') return missFor(s, done);
         if (act === 'branch') {
           var bs = (await branches()).filter(function (b) { return b.key !== s.branch_key; }), k = await g.GMTAsk.choose('وين القطعة هلّق؟ (بيتغيّر مكان الرقم بس — كمّيات المخزون بتتغيّر من فاتورة النقل)', { title: '🏪 فرع الجهاز', choices: bs.map(function (b) { return { k: b.key, t: b.name }; }) });
