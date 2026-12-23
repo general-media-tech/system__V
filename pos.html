@@ -5995,12 +5995,27 @@ async function openInvDetailModal(invId) {
     actEl.style.flexWrap = 'wrap';
     /* (TASK-0261 · seq 189) «انشاء المرتجع للفاتوره بالاوردر من الاوردرات فقط» — لا زرّ «مرتجع شحن» هنا */
     actEl.innerHTML = printRow + (!isRefund
-      ? `<button onclick="warrantyFromHistory('${escH(String(inv.id))}')" style="flex:1;background:#fff;border:1.5px solid var(--border);border-radius:8px;padding:10px;color:var(--text);font-family:'Cairo',sans-serif;font-size:13px;font-weight:800;cursor:pointer;">🛡 كفالة</button>
+      ? `<button type="button" data-order-from="sale" data-id="${escH(String(inv.id))}" onclick="posOrderFromInv(this)" style="flex:1 0 100%;background:#fff;border:1.5px solid #0f1219;border-radius:8px;padding:10px;color:#0f1219;font-family:'Cairo',sans-serif;font-size:13px;font-weight:800;cursor:pointer;">📦 أوردر شحن من هالفاتورة</button>
+         <button onclick="warrantyFromHistory('${escH(String(inv.id))}')" style="flex:1;background:#fff;border:1.5px solid var(--border);border-radius:8px;padding:10px;color:var(--text);font-family:'Cairo',sans-serif;font-size:13px;font-weight:800;cursor:pointer;">🛡 كفالة</button>
          <button onclick="startRefundFromHistory('${escH(String(inv.id))}')" style="flex:1;background:linear-gradient(135deg,#dc2626,#b91c1c);border:none;border-radius:8px;padding:10px;color:white;font-family:'Cairo',sans-serif;font-size:13px;font-weight:800;cursor:pointer;">↩ مرتجع</button>
          <button onclick="closeInvDetailModal()" style="flex:1;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;padding:10px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;cursor:pointer;">إغلاق</button>`
       : `<button onclick="closeInvDetailModal()" style="flex:1;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;padding:10px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;cursor:pointer;">إغلاق</button>`);
   }
   document.getElementById('inv-detail-modal').style.display = 'block'; window.__posOpenInv = inv.id;
+}
+
+/* (ACC-D07 · seq A1212) نفس زرّ صفحة الإدارة: أوردر جديد معبّى من الفاتورة (?fromdoc=) · وإذا إلها أوردر أصلاً ⇐ منفتحه بدل واحد تاني */
+async function posOrderFromInv(btn) {
+  if (btn.disabled) return; btn.disabled = true;
+  try {
+    const id = encodeURIComponent(btn.dataset.id);
+    const r = await sbFetch(CONFIG.SUPABASE_URL + `/rest/v1/gmt_orders?select=id,serial_code,order_number&or=(invoice_id.eq.${id},linked_invoice_id.eq.${id})&is_deleted=not.is.true&order=id.desc&limit=1`, { headers: sbHeaders() });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const o = (await r.json())[0];
+    if (!o) { location.href = 'orders.html?fromdoc=sale:' + id; return; }
+    if (await GMTAsk.confirm('هالفاتورة إلها أوردر أصلاً: #' + (o.serial_code || o.order_number || o.id) + '\nبدّك تفتحه؟', { title: 'أوردر موجود', okText: 'افتح الأوردر', cancelText: 'رجوع' })) { location.href = 'orders.html?order=' + encodeURIComponent(o.id); return; }
+  } catch (e) { showToast('ما قدرنا نتأكّد إذا إلها أوردر: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
+  btn.disabled = false;
 }
 
 function printInvoiceFromDetail(invId, format) {
