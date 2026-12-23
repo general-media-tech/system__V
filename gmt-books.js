@@ -189,7 +189,7 @@
     }
     var custody = { value: 0, qty: 0, noCost: 0 };
     if (got[4].length) {
-      if (!g.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b455'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل «عند ناس»')); }; document.head.appendChild(s); });
+      if (!g.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b458'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل «عند ناس»')); }; document.head.appendChild(s); });
       var cp = {}; (await req('GET', 'products?select=id,cost_price&limit=20000') || []).forEach(function (p) { cp[String(p.id)] = num(p.cost_price); });
       var O = g.GMTCustody.outOf(got[4], function (id) { return cp[id] || 0; }); custody = { value: O.addValue, qty: O.addQty, noCost: O.addNoCost, frozenQty: O.heldQty, frozenValue: O.heldValue };   /* (A1941) الودائع held محسوبة أصلاً بمخزون الفرع */
     }
