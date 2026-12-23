@@ -27,8 +27,9 @@ const GUEST = `try{ if(!sessionStorage.__g){sessionStorage.__g=1; localStorage.c
   ok(bar.vis, 'شريط العملة ظاهر بأعلى المتجر بلا تمرير');
   ok(/عملة عرض الأسعار/.test(bar.txt) && /دولار/.test(bar.txt) && /ليرة/.test(bar.txt), 'فيه كلمات واضحة «اختر عملة عرض الأسعار · دولار · ليرة»: ' + bar.txt);
   ok(bar.h.length === 2 && bar.h.every(h => h >= 40), 'الزرّان كبار (ارتفاع ≥ 40): ' + bar.h.join(','));
-  const fl = await pg.evaluate(() => document.getElementById('store-cur').innerText.replace(/\s+/g, ' '));
-  ok(/دولار/.test(fl) && /ليرة/.test(fl), 'الزرّ العائم كمان بكلمات: ' + fl);
+  /* (STO-F69 · seq 2432) الزرّ العائم انشال ⇒ الشريط نفسه بيضلّ ظاهر مع النزول */
+  const fl = await pg.evaluate(async () => { scrollTo(0, 900); await new Promise(z => setTimeout(z, 300)); const r = document.getElementById('store-cur-bar').getBoundingClientRect(), h = document.querySelector('body>header').getBoundingClientRect(), y = scrollY; scrollTo(0, 0); return { y, top: Math.round(r.top), hd: Math.round(h.bottom), fl: !!document.getElementById('store-cur') }; });
+  ok(!fl.fl && (fl.y < 60 || Math.abs(fl.top - fl.hd) <= 2), 'العملة بمكان واحد وبتضلّ تحت الهيدر مع النزول: ' + JSON.stringify(fl));
 
   console.log('— ② بالليرة');
   await pg.evaluate(() => { const b = document.querySelector('#store-cur-bar [data-store-cur="syp"]'); b.click(); }); await pg.waitForTimeout(800);
