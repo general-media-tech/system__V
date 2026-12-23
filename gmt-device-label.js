@@ -14,7 +14,7 @@
   async function deps() {
     await ld('gmt-phomemo.js?v=20261215b467', function () { return !!g.GMTPhomemo; });
     await ld('gmt-print.js?v=20261215b467', function () { return !!g.GMTPrint; });
-    await ld('gmt-print-ui.js?v=20261215b517', function () { return !!(g.GMTPrint && g.GMTPrint.bar); });
+    await ld('gmt-print-ui.js?v=20261215b523', function () { return !!(g.GMTPrint && g.GMTPrint.bar); });
     await ld('gmt-print-tpl.js?v=20261215b467', function () { return !!g.GMTTpl; });
     g.GMTPrint.ensureDefaults();
   }
