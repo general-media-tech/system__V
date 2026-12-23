@@ -64,6 +64,9 @@
   }
   /* (B1096) التنبيهات الظاهرة: بلا تكرار لـ«بالمختصر» (أغلى من آخر مرّة · مورّد أرخص) ولا لسطر «اكتمال الملفّ» */
   function SHOWN(k) { return k !== 'incomplete' && k !== 'pricier' && k !== 'cheaper'; }
+  /* (PUR-F51) سطور نفس الفاتورة: كلّها نفس القطعة؟ ⇐ سطر واحد بالسعر الوسطي */
+  function sameAll(L) { return !!g.GMTBuyTrend && L.every(function (h) { return GMTBuyTrend.sameItem(L[0].name, h.name); }); }
+  function avgOf(L) { var q = 0, s = 0; L.forEach(function (h) { var n = Number(h.qty) || 1; q += n; s += n * h.unit; }); return Object.assign({}, L[0], { qty: q, unit: r2(s / q) }); }
   function canonSup(inv) { try { if (g.GMTSuppliers && GMTSuppliers.canon) return GMTSuppliers.canon(inv); } catch (_) {} return String((inv && inv.supplier) || '').trim(); }   /* (B1097) مورّد واحد بأكتر من اسم */
   function analyze(p, line, purchases, opt) {
     opt = opt || {}; p = p || {};
@@ -86,7 +89,7 @@
       if (!p.id) alerts.push({ k: 'unlinked', t: '🔗 البند مو مربوط بمنتج بالجرد', fix: 'اربطه من «تدقيق الفواتير والجرد» أو عدّل الفاتورة واختر المنتج' });
       if (!(lu > 0) && !/هدية|كومبو|مجان/i.test(String(line.notes || ''))) alerts.push({ k: 'zero', t: '0️⃣ سعر الشراء 0', fix: 'اكتب سعر الشراء الحقيقي — أو اكتب «هدية» بملاحظة البند' });
       var prev = history.filter(function (h) { return String(h.invId) !== String(opt.invId) && h.unit > 0 && (!opt.at || h.at <= opt.at); })[0];
-      if (prev) { var _pl = history.filter(function (h) { return String(h.invId) === String(prev.invId) && h.unit > 0; }); if (_pl.length > 1 && _pl.some(function (h) { return Math.abs(h.unit - _pl[0].unit) > 0.01; })) prev = null; }   /* (B1244) سطور مختلطة ⇐ بلا مقارنة */
+      if (prev) { var _pl = history.filter(function (h) { return String(h.invId) === String(prev.invId) && h.unit > 0; }); if (_pl.length > 1 && _pl.some(function (h) { return Math.abs(h.unit - _pl[0].unit) > 0.01; })) prev = sameAll(_pl) ? avgOf(_pl) : null; }   /* (B1244) سطور لمنتجين مختلفين ⇐ بلا مقارنة · (PUR-F51) نفس القطعة بأسعار متفاوتة ⇐ المقارنة بالوسطي */
       if (prev && lu > 0 && lu > prev.unit * 1.05) alerts.push({ k: 'pricier', t: '📈 السعر أعلى من آخر شراء (' + prev.unit + ' بـ' + prev.inv + ' ⇐ ' + r2(lu) + ')', fix: 'تأكّد من السعر مع المورّد — أو هيك صار السعر فعلاً' });
     }
     /* (TASK-B0556 · A988 §6) «بند جمركي يحتاج مراجعة»: مختلف عن آخر شراء · ووزن القطعة بعيد عن آخر مرّة (>25%) */
@@ -167,9 +170,11 @@
              CN-0001 «T602» 9.95 و«BD-600X» 11.37) ⇐ ما منقارن برقم واحد غلط — منعرض السطرين ومنقول إنّهم يمكن منتجين */
           var prevLines = prev ? H.filter(function (h) { return String(h.invId) === String(prev.invId) && h.unit > 0; }) : [];
           var mixed = prevLines.length > 1 && prevLines.some(function (h) { return Math.abs(h.unit - prevLines[0].unit) > 0.01; });
+          if (prev && lu && mixed && sameAll(prevLines)) { L.push('🧮 آخر فاتورة (' + esc(prev.inv) + ') فيها نفس القطعة بأسعار متفاوتة: ' + prevLines.map(function (h) { return '<b dir="ltr">' + h.unit.toFixed(2) + '$</b>' + (h.qty > 1 ? ' ×' + h.qty : ''); }).join(' · ') + ' ⇐ المقارنة بالوسطي'); prev = avgOf(prevLines); mixed = false; }
           if (prev && lu && mixed) { L.push('↔️ آخر فاتورة (' + esc(prev.inv) + ') فيها <b>' + prevLines.length + ' سطور</b> لهالمنتج بأسعار مختلفة: ' + prevLines.map(function (h) { return '<b>' + h.unit.toFixed(2) + '$</b>' + (h.name ? ' «' + esc(h.name) + '»' : ''); }).join(' · ') + ' — <span style="color:#b45309">يمكن منتجين مختلفين انربطوا بنفس المنتج ⇐ راجع الربط</span>'); prev = null; }
           if (prev && lu) { var d = r2(lu - prev.unit); L.push('↔️ آخر مرّة اشتريته بـ<b>' + prev.unit.toFixed(2) + '$</b> (' + esc(prev.inv) + ') ⇐ ' + (Math.abs(d) < 0.01 ? 'نفس السعر' : d > 0 ? '<b style="color:#b91c1c">أغلى بـ' + d.toFixed(2) + '$</b>' : '<b style="color:#15803d">أرخص بـ' + (-d).toFixed(2) + '$</b>')); }
           if (best && A.suppliers.length > 1) L.push('🏆 أرخص سعر أخدته: <b>' + best.best.toFixed(2) + '$</b> من ' + esc(best.name));
+          if (g.GMTBuyTrend) { var T = GMTBuyTrend.calc(H.filter(function (h) { return !/تسوية/.test(h.supplier + ' ' + h.inv); }).map(function (h) { return { unit: h.unit, qty: h.qty, at: h.at, inv: h.inv, invId: h.invId }; })); if (T && (T.n > 1 || T.varied)) L.push(GMTBuyTrend.line(T)); }   /* (PUR-F51) */
           if (H.length) L.push('🛒 اشتريته <b>' + H.length + '</b> مرّة' + (A.suppliers && A.suppliers.length > 1 ? ' من ' + A.suppliers.length + ' موردين' : ''));
           if (p) L.push('📦 بالمحلّ هلّق: <b>' + total + '</b> قطعة' + (Number(p.price) > 0 ? ' · بيتباع بـ<b>' + Number(p.price) + '$</b>' : ' · <b style="color:#b91c1c">بلا سعر مبيع</b>'));
           return L.length ? '<div data-pi-summary style="margin-top:10px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:8px 12px;font-size:13px;line-height:2">' + L.join('<br>') + '<div style="font-size:11px;color:#94a3b8;line-height:1.5;margin-top:2px">التفاصيل تحت — اضغط أيّ عنوان لتفتحه</div></div>' : '';
