@@ -219,5 +219,16 @@
   };
   global.GMTBarcodeSvg = { draw: barcodeDraw };
 
-  global.GMTLabels = { openSheet, sheetHtml, expand, LAYOUTS };
+  /* (PRT-F45 · المالك seq 2368) «لما بحدّد أكثر من منتج أو منتج وبدّي منه عدد يتوافق مع الطابعة الصغيرة»: مدخل واحد لكلّ طباعة جماعيّة ⇒ نافذة الطابعة الصغيرة دغري
+     (العدد بيتغيّر لكلّ منتج) وفيها زرّ «ورقة A4». جهاز بلا بلوتوث ويب (آيفون) ⇒ الورقة متل قبل. بيرجّع متل openSheet: true/false/null */
+  function small() { return !!(global.navigator && navigator.bluetooth && global.GMTModal); }
+  function print(items, opts) {
+    var L = (items || []).filter(function (x) { return x && String(x.barcode || '').trim(); }), sheet = function (l) { return global.GMTLabels.openSheet(l || items, opts); };
+    if (!small()) return sheet(); if (!L.length) return false;
+    var go = function () { global.GMTPhomemo.open(L, { onSheet: sheet }); };
+    if (global.GMTPhomemo) { go(); return true; }
+    var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b396'; s.onload = go; s.onerror = function () { sheet(); }; document.head.appendChild(s); return true;
+  }
+
+  global.GMTLabels = { openSheet, print, small, sheetHtml, expand, LAYOUTS };
 })(typeof window !== 'undefined' ? window : globalThis);
