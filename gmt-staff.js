@@ -303,6 +303,8 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
   try { document.addEventListener('scroll', function () { _dcScroll++; }, { capture: true, passive: true }); } catch (_) {}
   window.addEventListener('beforeunload', function () { _dcAway++; });
   document.addEventListener('visibilitychange', function () { if (document.hidden) _dcAway++; });
+  /* (23 ك1 «صوّر الباركود» بلاغ كاذب) فتح الكاميرا/اختيار ملفّ أثر برّا الصفحة: input مخفي type=file بينكبس من الكود */
+  try { var _fc = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type === 'file') _dcAway++; return _fc.apply(this, arguments); }; } catch (_) {}
 
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button,[role=button],a[onclick],[onclick]');
@@ -4084,7 +4086,8 @@ var _gmtM_SH_D04o_1 = GMTModal.open({ bare: true, dismissible: false, id: 'settl
           note: ((SRC === 'box' ? 'العمولة انقبضت من صندوق النقطة' : 'العمولة اندفعت من جيب الإدارة') + (note ? ' · ' + note : '')), created_by: 'admin',
         });
         if (SRC === 'box') {
-          try { await window.sb('PATCH', `/rest/v1/gmt_settlements?id=eq.${rec.id}`, { cash_after: r2(d.cashBox - pay) }, { Prefer: 'return=minimal' }); } catch (_) {}
+          try { await window.sb('PATCH', `/rest/v1/gmt_settlements?id=eq.${rec.id}`, { cash_after: r2(d.cashBox - pay) }, { Prefer: 'return=minimal' }); }
+          catch (e) { const m = 'التسوية ' + rec.settlement_no + ' انحفظت، بس «الصندوق بعدها» ما تحدّث — السبب: ' + (window.GMTApiErr ? GMTApiErr.say(e) : (e && e.message || e)); try { if (window.GMTBug && GMTBug.log) GMTBug.log('error', m, { type: 'money_write' }); } catch (_) {} if (typeof window.showToast === 'function') window.showToast('⚠️ ' + m, 'err'); }   /* (SH-F29) كانت بتسكت */
           const t = await cashPost({ branch_key: S.branchKey, type: 'comm_box', kind: 'commission', status: 'received', amount: r2(pay),
             note: 'عمولة الموظّف انقبضت من الصندوق — ' + rec.settlement_no + (note ? ' · ' + note : ''), transfer_date: today(), confirmed_by: 'admin', settlement_id: rec.id,
             transfer_number: 'ST-' + rec.settlement_no + '-COMM' });
@@ -4521,7 +4524,8 @@ var _gmtM_SH_D04o_1 = GMTModal.open({ bare: true, dismissible: false, id: 'settl
           await put(x);
           if (aprIds.length) {
             await stampRows(aprIds, rec.id);
-            try { await window.sb('PATCH', `/rest/v1/invoice_commissions?id=in.(${aprIds.join(',')})`, { paid_from: 'branch_box' }, { Prefer: 'return=minimal' }); } catch (_) { /* العمود اختياري */ }
+            try { await window.sb('PATCH', `/rest/v1/invoice_commissions?id=in.(${aprIds.join(',')})`, { paid_from: 'branch_box' }, { Prefer: 'return=minimal' }); }
+            catch (e) { const m = 'العمولة انصرفت، بس ما انكتب إنها من صندوق النقطة — السبب: ' + (window.GMTApiErr ? GMTApiErr.say(e) : (e && e.message || e)); try { if (window.GMTBug && GMTBug.log) GMTBug.log('error', m, { type: 'money_write' }); } catch (_) {} if (typeof window.showToast === 'function') window.showToast('⚠️ ' + m, 'err'); }   /* (SH-F29) */
             (window.allComm || []).forEach((c) => { if (aprIds.map(String).includes(String(c.id))) { c.paid = true; c.settlement_id = rec.id; c.paid_from = 'branch_box'; } });
           }
         }
