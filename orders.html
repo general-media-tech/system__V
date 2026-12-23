@@ -2518,7 +2518,7 @@ function cardHTML(o) {
         <div class="text-[11px] text-gray-500 mb-4 pt-3 border-t border-gray-50 space-y-1">
             <div class="font-bold">${buildProductLine(o)}</div>
             <p>📍 ${escH(o.address||'')}</p>
-            ${o.branch ? `<p>🏭 شُحن من: <span style="font-weight:900">${escH(o.branch)}</span>${o.shipping_company ? ` — <span class="text-orange-500">${escH(o.shipping_company)}</span>` : ''}</p>` : ''}
+            ${o.branch ? `<p>🏭 شُحن من: <span style="font-weight:900">${escH(o.branch)}</span>${orderCo(o) ? ` — <span class="text-orange-500">${escH(orderCo(o))}</span>` : ''}</p>` : orderCo(o) ? `<p>🚚 الشحن: <span class="text-orange-500">${escH(orderCo(o))}</span></p>` : ''}
             ${senderInfoHTML(o)}
             ${transferInvoiceOf(o) ? `<p data-transfer-link>🔗 فاتورة نقل: <span class="font-black text-gray-700" dir="ltr">#${escH(transferInvoiceOf(o))}</span></p>` : ''}
             ${o.tracking_number ? `<p class="${c.text} font-black">${isDriverCo(o.shipping_company) ? '📞 الشوفير ' : '🔖 '}${escH(o.tracking_number)}</p>` : ''}
@@ -2989,6 +2989,10 @@ function gmtInferCompany(addr) {
 /* أوّل جزء من العنوان بلا «مدينة/ناحية/قرية…» — «مدينة معبدا» كانت ما بتلاقي ولا مكتب و«معبدا» بتلاقي */
 function gmtRegionWord(s) { return String(s || '').trim().split(/[—\-·,،.]/)[0].trim().replace(/^(مدينة|مدينه|محافظة|محافظه|منطقة|منطقه|ناحية|ناحيه|قرية|قريه|بلدة|بلده)\s+/, '').trim(); }
 window.gmtInferCompany = gmtInferCompany;
+/* (seq 2290) شركة الأوردر للبطاقة والملصق والورقة: المحفوظة، أو المكتوبة أوّل العنوان «القدموس — الحريقة» (أوردرات المتجر كانت تنحفظ بلا شركة) */
+function orderCo(o) { const c = String((o && o.shipping_company) || '').trim(); if (c) return c; const m = String((o && o.address) || '').match(/^(?:[^—]*?\s-\s+)?(?:شركة\s+)?(المفتي|القدموس|مسارات|بابل|الرافدين|هافال|الأهلية|سات)\s+—/); return m ? m[1] : ''; }
+/* (seq 2228 «وقت الطباعة ياخذ فقط اسم المنطقة») لمكتب شحن ⇒ المحافظة والمنطقة بس. توصيل للبيت أو بلا شركة ⇒ العنوان كامل لأنّ المندوب بيحتاجه */
+function orderArea(o) { const a = String((o && o.address) || '').trim(); return a && orderCo(o) && window.GMTPrint && GMTPrint.shortArea && !/توصيل للمنزل|للبيت/.test(a) ? GMTPrint.shortArea(a) || a : a; }
 function expandOfficeAddress(addr) {
     const s = String(addr || '').trim();
     if (!s || !window.GMTOffices) return s;
@@ -10284,9 +10288,9 @@ function buildShippingLabelImageLegacy(o) {
         // عمود يمين
         drawLabel('اسم الزبون', o.name || '—', W-40, 140);
         drawLabel('رقم الهاتف', o.phone || '—', W-40, 210);
-        drawLabel('عنوان التسليم', o.address || '—', W-40, 280);
+        drawLabel('عنوان التسليم', orderArea(o) || '—', W-40, 280);
         drawLabel('فرع الشحن', o.branch || '—', W-40, 350);
-        if (o.shipping_company) drawLabel('شركة الشحن', o.shipping_company, W-40, 420);
+        if (orderCo(o)) drawLabel('شركة الشحن', orderCo(o), W-40, 420);
 
         // خط فاصل عمودي
         ctx.strokeStyle = '#F1F3F7';
@@ -12010,7 +12014,10 @@ function brandLogoTag(style) {
 const sheetAmount = (o, cur) => cur === 'syp' && window.GMTFx && GMTFx.money ? slipAmount(o, 'syp')
     : '$' + collectOf(o).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /* سعر الصرف الحالي قبل ما ينكتب المبلغ (GMTFx.ready وعدٌ لا دالّة) */
-const sheetRate = async () => { try { if (window.GMTFx) await Promise.race([GMTFx.ready, new Promise(r => setTimeout(r, 4000))]); } catch (_) {} };
+/* محرّك الطباعة (فيه «المنطقة بس») لازم يكون جاهز قبل رسم الورقة */
+let _prnP = null; const prnLoad = () => window.GMTPrint ? Promise.resolve() : (_prnP = _prnP || new Promise(r => { const s = document.createElement('script'); s.src = 'gmt-print.js?v=20261215b392'; s.onload = r; s.onerror = () => { _prnP = null; r(); }; document.head.appendChild(s); }));
+setTimeout(prnLoad, 6000);
+const sheetRate = async () => { await prnLoad(); try { if (window.GMTFx) await Promise.race([GMTFx.ready, new Promise(r => setTimeout(r, 4000))]); } catch (_) {} };
 const curOpts = '<option value="syp">المبلغ بالليرة</option><option value="usd">المبلغ بالدولار</option>';
 /* نافذة صغيرة قبل طباعة/مشاركة ورقة أوردر واحد: العملة (ليرة تلقائياً) والمبلغ كما سينطبع */
 async function askSheetCur(o, label) {
@@ -12404,11 +12411,11 @@ function buildOrderSheetHTML(o, withPrint, cur) {
              مستويات الضغط: من يقرأ الملصق على الطرد يحتاجهما قبل كل شيء. */
           cell(ico.user,  'اسم الزبون',    escH(o.name || '—'), 'keep') +
           cell(ico.phone, 'رقم الهاتف',    '<span class="ltr">' + escH(o.phone || '—') + '</span>', 'keep') +
-          cell(ico.pin,   'عنوان التسليم', escH(o.address || '—')) +
+          cell(ico.pin,   'عنوان التسليم', escH(orderArea(o) || '—')) +
           cell(ico.bldg,  'فرع الإرسال',   escH(o.branch || '—')) +
           cell(ico.cal,   'تاريخ الطلب',   escH(dateStr)) +
           /* بدل «حالة الطلب» — بطلب المالك */
-          cell(ico.truck, 'شركة الشحن',    escH(o.shipping_company || '—')) +
+          cell(ico.truck, 'شركة الشحن',    escH(orderCo(o) || '—')) +
           (o.tracking_number
             ? cell(ico.box, 'رقم التتبع', '<span class="ltr">' + escH(o.tracking_number) + '</span>', 'full')
             : '') +
@@ -12542,13 +12549,14 @@ window.openBulkPrint = () => {
       '<div class="bg-white rounded-2xl w-full max-w-md max-h-[88vh] flex flex-col shadow-2xl overflow-hidden" onclick="event.stopPropagation()">' +
         '<div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">' +
           '<div><h3 class="text-sm font-black text-gray-800">🖨️ طباعة الأوردرات غير المشحونة</h3>' +
-          '<p class="text-[10px] text-gray-400 font-bold mt-0.5">' + list.length + ' طلب · أربعة بكل ورقة A4</p></div>' +
+          '<p class="text-[10px] text-gray-400 font-bold mt-0.5">' + list.length + ' طلب</p></div>' +
           '<button onclick="document.getElementById(\'bulkPrint\').remove()" class="w-8 h-8 rounded-xl bg-gray-100 text-gray-500 font-black">✕</button>' +
         '</div>' +
         '<div class="px-4 py-2 border-b border-gray-100 flex gap-2">' +
           '<button onclick="bulkPrintToggle(true)" class="flex-1 text-[11px] font-black text-gray-600 bg-gray-50 border border-gray-200 rounded-lg py-2">تحديد الكل</button>' +
           '<button onclick="bulkPrintToggle(false)" class="flex-1 text-[11px] font-black text-gray-600 bg-gray-50 border border-gray-200 rounded-lg py-2">إلغاء الكل</button>' +
           '<select id="bp-cur" aria-label="عملة المبلغ على الورقة" class="flex-1 text-[11px] font-black text-gray-600 bg-white border border-gray-200 rounded-lg px-2 py-2">' + curOpts + '</select>' +
+          '<select id="bp-size" aria-label="حجم كلّ أوردر على ورقة A4" class="flex-1 text-[11px] font-black text-gray-600 bg-white border border-gray-200 rounded-lg px-2 py-2"><option value="4">4 بالورقة</option><option value="2">A5 (2 بالورقة)</option></select>' +
         '</div>' +
         '<div class="overflow-auto flex-1">' + rows + '</div>' +
         /* (TASK-0167 · المالك seq 80/86 «ممكن ينطبع PDF وممكن يتشارك فوراً — مشاركة PDF للأوردرات للطباعة الجماعية») */
@@ -12586,6 +12594,7 @@ window.doBulkPrint = async () => {
        كان يُنزع <head> من كل فاتورة ⇒ **تضيع أنماطها** فتطبع بشكل مختلف عن زر الطباعة.
        الآن: كل فاتورة تُوضع **كما تخرج حرفياً** داخل إطار مستقل (srcdoc) بأنماطها كاملة،
        ويُضبط الإطار على نصف الورقة فقط — بلا أي تعديل على محتواها. */
+    var per = +(document.getElementById('bp-size') || {}).value === 2 ? 2 : 4;   /* (seq 2229) A5 = أوردرين بالورقة */
     var frames = picked.map(function (o, i) {
         var doc = buildOrderSheetHTML(o, false, cur);
         return '<div class="half"><iframe class="sheet" id="bpf' + i + '" srcdoc="' +
@@ -12596,9 +12605,9 @@ window.doBulkPrint = async () => {
       '@page{size:A4 portrait;margin:0;}' +
       'html,body{margin:0;padding:0;background:#fff;}' +
       '*{-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
-      '.sheets{display:grid;grid-template-columns:105mm 105mm;grid-auto-rows:148.5mm;width:210mm;}' +
+      '.sheets{display:grid;grid-template-columns:' + (per === 2 ? '210mm' : '105mm 105mm') + ';grid-auto-rows:148.5mm;width:210mm;}' +
       '.half{overflow:hidden;position:relative;border:1px dashed #d1d5db;page-break-inside:avoid;break-inside:avoid;}' +
-      '.half:nth-child(4n){page-break-after:always;break-after:page;}' +
+      '.half:nth-child(' + per + 'n){page-break-after:always;break-after:page;}' +
       '.half:last-child{page-break-after:auto;break-after:auto;}' +
       '.sheet{width:210mm;border:0;display:block;transform-origin:top right;}';
     var html = '<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8">' +
@@ -12618,7 +12627,7 @@ window.doBulkPrint = async () => {
     setTimeout(function () {
         try {
             var w = iframe.contentWindow, d = w.document;
-            var CELL_W_MM = 105, CELL_H_MM = 148.5, MM = 96 / 25.4;   // خانة A6 (ربع A4)
+            var CELL_W_MM = per === 2 ? 210 : 105, CELL_H_MM = 148.5, MM = 96 / 25.4;   // خانة A6 (ربع A4)
             d.querySelectorAll('iframe.sheet').forEach(function (fr) {
                 try {
                     var fd = fr.contentDocument;
@@ -12649,12 +12658,12 @@ window.doBulkPdf = async () => {
     try {
         await sheetRate();
         if (!window.GMTRender || !GMTRender.pdfFromPages) throw new Error('المُصيِّر لم يُحمَّل — حدّث الصفحة');
-        var PW = 1240, PH = Math.round(1240 * 297 / 210), CW = PW / 2, CH = PH / 2, pages = [];
+        var per = +(document.getElementById('bp-size') || {}).value === 2 ? 2 : 4, PW = 1240, PH = Math.round(1240 * 297 / 210), CW = per === 2 ? PW : PW / 2, CH = PH / 2, pages = [];
         for (var i = 0; i < picked.length; i++) {
             if (btn) btn.textContent = '⏳ ' + (i + 1) + ' / ' + picked.length;
-            if (i % 4 === 0) { var pg = document.createElement('canvas'); pg.width = PW; pg.height = PH; var cx = pg.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, PW, PH); pages.push(pg); }
+            if (i % per === 0) { var pg = document.createElement('canvas'); pg.width = PW; pg.height = PH; var cx = pg.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, PW, PH); pages.push(pg); }
             var sc = await GMTRender.toCanvas(buildOrderSheetHTML(picked[i], false, cur), { width: SHEET_BASE_W, scale: 2 });
-            var q = i % 4, col = q % 2, row = Math.floor(q / 2), k = Math.min(CW / sc.width, CH / sc.height);
+            var q = i % per, col = per === 2 ? 1 : q % 2, row = per === 2 ? q : Math.floor(q / 2), k = Math.min(CW / sc.width, CH / sc.height);
             var w = sc.width * k, h = sc.height * k, x = (col === 0 ? CW : 0) + (CW - w) / 2, y = row * CH;   // RTL: الأوّل يميناً
             var c = pages[pages.length - 1].getContext('2d');
             c.imageSmoothingQuality = 'high'; c.drawImage(sc, x, y, w, h);
@@ -12845,7 +12854,7 @@ const slipLoad = async () => {
 /* (seq 2285) الملصقات بالليرة دائماً مهما كانت عملة الشاشة — إلّا إذا اختار الموظّف $ من نافذة الطباعة لهالمرّة. (seq 2229) بالليرة ممكن ست خانات وأكثر فيُصغَّر الخطّ تلقائياً ليتّسع */
 const slipAmount = (o, cur) => { const v = collectOf(o); if (window.GMTOrdCur) return GMTOrdCur.txt(o, v, cur || 'syp');   /* (ORD-F51) أوردر انكتب بالليرة ⇒ بيضلّ مبلغه ثابت */
   let s = (window.GMTFx && GMTFx.money) ? GMTFx.money(v, { cur: cur || 'syp' }) : '$' + (Math.round(v * 100) / 100).toLocaleString('en-US'); return String(s).replace(/[\u2066\u2067\u2068\u2069]/g, ''); };
-const slipData = (o, cur) => ({ order: o.serial_code || ('#' + o.id), receiver: o.name || '', phone: o.phone || '', address: GMTPrint.shortArea(o.address).replace(' — ', ' - '), custom1: o.shipping_company || '—', amount: slipAmount(o, cur) });   /* المنطقة فقط (seq 2228) — شركة الشحن بشارتها فوق */
+const slipData = (o, cur) => ({ order: o.serial_code || ('#' + o.id), receiver: o.name || '', phone: o.phone || '', address: GMTPrint.shortArea(o.address).replace(' — ', ' - '), custom1: orderCo(o) || '—', amount: slipAmount(o, cur) });   /* المنطقة فقط (seq 2228) — شركة الشحن بشارتها فوق */
 const slipTpl = () => GMTTpl.defaultFor('order') || GMTTpl.get('sys_orderslip');
 /* قالب «بالطول» (t.turn · seq 2262): الأساس رول متّصل — الملصقات ورا بعض بطول الرول ومكان قصّ بينها — أو رول مقطّع إن اختاره الموظّف (يُحفظ على الجهاز).
    نفضّل رول المستخدم الحالي إن اتّسع للملصق، ولا نغيّر روله الافتراضي. */
@@ -12853,6 +12862,7 @@ const slipRoll = (v) => { try { if (v) localStorage.setItem('gmt_slip_roll', v);
 const slipIsCont = (m) => !!(m && (GMTPrint.MEDIA_TYPES[m.type] || {}).continuous);
 const slipTurnMedia = (t) => {
     const fit = m => m && m.type !== 'a4' && t.h <= m.w + .01 && m.w <= 50.01 && (slipIsCont(m) || t.w <= m.h + .01), a = GMTPrint.active().media, want = slipRoll() || (fit(a) && !slipIsCont(a) ? 'cut' : 'cont'), ok = m => fit(m) && slipIsCont(m) === (want === 'cont');
+    if (want === 'cut' && a && a.type === 'die-cut' && a.w <= 50.01) return a;   /* (seq 2229) الرول المقطّع اللي جوّا الطابعة هو الأساس — الملصق بيصغر ليدخل فيه */
     return ok(a) ? a : (GMTPrint.media().filter(ok)[0] || GMTPrint.addMedia(want === 'cont' ? { name: 'رول متّصل 40 مم', type: 'continuous', w: 40, h: 80 } : { name: '40×80 مم', type: 'die-cut', w: 40, h: 80 }));
 };
 const slipMedia = (t) => t.turn ? slipTurnMedia(t) : GMTPrint.media().filter(m => Math.abs(m.w - t.w) < .01 && Math.abs(m.h - t.h) < .01 && m.type === 'die-cut')[0] || GMTPrint.mediaForSize(t.w, t.h);   /* لا نغيّر رول المستخدم الافتراضي إن وُجد رول بنفس المقاس */
@@ -12885,10 +12895,10 @@ window.__GMTShipmentQueue = runShipmentQueue;
 async function sendShipmentLabel(o) {
     if (!shipmentCanPrint(o)) throw new Error('هذا الأوردر ملغى أو مقفول — لم يُرسل ملصقه');
     await slipLoad();
-    const tpl = GMTTpl.get('sys_shipment'); if (!tpl || tpl.kind !== 'shipment') throw new Error('قالب sys_shipment غير موجود');
+    const dt = GMTTpl.defaultFor('shipment'), tpl = dt && dt.kind === 'shipment' && Math.abs(dt.w - 100) < .01 && Math.abs(dt.h - 150) < .01 ? dt : GMTTpl.get('sys_shipment'); if (!tpl || tpl.kind !== 'shipment') throw new Error('قالب sys_shipment غير موجود');
     const labelOrder = (typeof getOrderSerial === 'function' && getOrderSerial(o)) || o.serial_code || o.order_number || ('#' + o.id);
     const media = GMTPrint.media().filter(m => Math.abs(m.w - 100) < .01 && Math.abs(m.h - 150) < .01 && m.type === 'die-cut')[0] || GMTPrint.addMedia({ name: '100×150 مم (ملصق شحنة)', type: 'die-cut', w: 100, h: 150, gap: 3 });
-    const data = { order: labelOrder, tracking: o.tracking_number || labelOrder, sender: o.branch || '', branch: o.branch || '', receiver: o.name || '', phone: o.phone || '', city: '', address: o.address || '', carrier: o.shipping_company || '', amount: '\u2066' + slipAmount(o) + '\u2069' };
+    const data = { order: labelOrder, tracking: o.tracking_number || labelOrder, sender: o.branch || '', branch: o.branch || '', receiver: o.name || '', phone: o.phone || '', city: '', address: orderArea(o), carrier: orderCo(o), amount: '\u2066' + slipAmount(o) + '\u2069' };
     const pr = shipPrinter(); if (!pr) throw new Error('عرّف طابعة ملصقات عريضة (100 مم وفوق) من ⚙️ إعدادات الطباعة');
     const rendered = await GMTTpl.renderTemplate(tpl, data, { dpm: 8 });
     if (rendered.errors.length) throw new Error(rendered.errors.join(' · '));
@@ -13061,14 +13071,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b391"></script>
+<script src="gmt-pwa.js?v=20261215b392"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b391"></script>
+<script src="gmt-whatsnew.js?v=20261215b392"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <script src="gmt-fitrow.js?v=20261007z5"></script>
