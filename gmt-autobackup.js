@@ -13,7 +13,7 @@
   var since = function (d) { return new Date(Date.now() - d * 864e5).toISOString(); };
   var TABLES = [
     ['products', ''], ['inv_columns', ''], ['gmt_customers', ''], ['gmt_settings', ''], ['gmt_offers', ''], ['gmt_coupons', ''],
-    ['gmt_expenses', '&created_at=gte.' + since(180)], ['invoices', '&created_at=gte.' + since(90)],
+    ['gmt_expenses', '&created_at=gte.' + since(180)], ['invoices', '&created_at=gte.' + since(90)], ['invoice_items', ''],   /* (seq 2477) كانت الفواتير تنسخ بلا بنودها */
     ['gmt_orders', '&created_at=gte.' + since(150)], ['branch_stock_transfers', '&created_at=gte.' + since(150)],
     ['branch_transfers', '&created_at=gte.' + since(120)],
     /* (VER-3#REQ-0326) توحيد القائمة مع backup.html: السجل وسلة المحذوفات والإقفال اليومي */
@@ -36,14 +36,34 @@
   }
   function tx(mode, fn) { return idb().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction(ST, mode); var s = t.objectStore(ST); var out = fn(s); t.oncomplete = function () { res(out && out.result !== undefined ? out.result : out); }; t.onerror = function () { rej(t.error); }; }); }); }
   function list() { return idb().then(function (d) { return new Promise(function (res) { var r = d.transaction(ST).objectStore(ST).getAll(); r.onsuccess = function () { res((r.result || []).sort(function (a, b) { return a.id < b.id ? 1 : -1; })); }; r.onerror = function () { res([]); }; }); }); }
+  /* (seq 2477 «خطأ حرج … gmt_trash … statement timeout») القاعدة بتقطع القراءة بعد ٣ ثواني إذا كانت مضغوطة لحظتها.
+     كانت النسخة الخلفية تطلّع إنذار حرج للمالك من أوّل تعثّر، والجدول ينقص من النسخة ٢٤ ساعة. هلّق: صفحات أصغر · ترتيب ثابت بالمفتاح
+     (بلا ترتيب ممكن سطر ينتقل من صفحة لصفحة ويضيع) · ٣ محاولات · والفشل النهائي بينكتب بالنسخة نفسها وبتنعاد بعد ساعة.
+     XHR: قراءة خلفية بتنعاد لحالها ⇒ مو «خطأ حرج أثناء العمل» (gmt-core بيراقب fetch). */
+  var PK = { gmt_settings: 'key', gmt_fiscal_years: 'year' }, STEP = { gmt_trash: 100, products: 250, import_log: 50 }, WAIT = [1500, 6000];
+  function sess() { try { var a = sessionStorage.getItem('gmt_adm_sess'); if (a) return a; var u = JSON.parse(localStorage.getItem('gmt_session') || 'null'), m = JSON.parse(localStorage.getItem('gmt_sess_tok_v1') || '{}') || {}; return (u && u.id && m[u.id]) || ''; } catch (_) { return ''; } }
+  function read(D, path) {
+    return new Promise(function (res) {
+      var x = new XMLHttpRequest(); x.open('GET', D.url + '/rest/v1/' + path); x.timeout = 30000;
+      x.setRequestHeader('apikey', D.key); x.setRequestHeader('Authorization', 'Bearer ' + D.key); var t = sess(); if (t) x.setRequestHeader('x-gmt-session', t);
+      x.onload = function () { var j = null; try { j = JSON.parse(x.responseText); } catch (_) {} res({ status: x.status, rows: x.status < 300 && Array.isArray(j) ? j : null }); };
+      x.onerror = x.ontimeout = function () { res({ status: 0, rows: null }); }; x.send();
+    });
+  }
+  var pause = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); };
   async function fetchAll(D, t, q, optional) {
-    var out = [], from = 0, step = 1000;
+    var out = [], from = 0, step = STEP[t] || 500;
     for (;;) {
-      var r = await fetch(D.url + '/rest/v1/' + t + '?select=*' + q + '&limit=' + step + '&offset=' + from, { headers: { apikey: D.key, Authorization: 'Bearer ' + D.key }, gmtMaybeMissing: !!optional });
+      var path = t + '?select=*' + q + '&order=' + (PK[t] || 'id') + '.asc&limit=' + step + '&offset=' + from, r;
+      for (var k = 0; ; k++) {
+        r = await read(D, path);
+        if (r.rows || (r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429) || k >= WAIT.length) break;
+        await pause(WAIT[k]);
+      }
       if (optional && r.status === 404) return null;
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      var rows = await r.json(); out = out.concat(rows);
-      if (rows.length < step || out.length > 60000) break; from += step;
+      if (!r.rows) throw new Error('HTTP ' + r.status);
+      out = out.concat(r.rows);
+      if (r.rows.length < step || out.length > 60000) break; from += step;
     }
     return out;
   }
@@ -62,7 +82,7 @@
     await tx('readwrite', function (s) { return s.put(snap); });
     var all = await list();
     for (var k = KEEP; k < all.length; k++) await tx('readwrite', function (s) { return s.delete(all[k].id); });
-    try { localStorage.setItem(LS, String(Date.now())); } catch (_) {}
+    try { localStorage.setItem(LS, String(Date.now() - (errs.length ? EVERY - 3600 * 1000 : 0)));   /* ناقصة ⇐ بتنعاد بعد ساعة */ } catch (_) {}
     return snap;
   }
   function due() { try { return Date.now() - Number(localStorage.getItem(LS) || 0) > EVERY; } catch (_) { return true; } }
@@ -72,6 +92,6 @@
     /* (٨ ج) requestIdleCallback(fn, 2000) يرمي TypeError («not of type IdleRequestOptions») — الوسيط الثاني كائنٌ {timeout} لا رقم */
     setTimeout(function () { if (global.requestIdleCallback) { try { global.requestIdleCallback(run, { timeout: 2000 }); } catch (_) { setTimeout(run, 2000); } } else setTimeout(run, 2000); }, 15000);
   }
-  global.GMTAutoBackup = { snapshot: snapshot, list: list, remove: function (id) { return tx('readwrite', function (s) { return s.delete(id); }); }, due: due };
+  global.GMTAutoBackup = { _wait: WAIT, snapshot: snapshot, list: list, remove: function (id) { return tx('readwrite', function (s) { return s.delete(id); }); }, due: due };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto); else auto();
 })(window);

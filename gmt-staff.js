@@ -4705,7 +4705,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     const comms = (D.comms || []).filter((c) => byC(c) && !c.zeroed);
     const C = [], pend = [];
     comms.forEach((c) => {
-      if (c.approved && c.awaiting_collection) pend.push({ at: String(c.created_at || ''), t: '⏳ عمولة فاتورة ' + invShort(invNo[String(c.invoice_id)]) + ' بانتظار التحصيل', v: Number(c.amount) || 0 });
+      if (c.approved && c.awaiting_collection) pend.push({ at: String(c.created_at || ''), t: '⏳ عمولة فاتورة ' + invShort(invNo[String(c.invoice_id)]) + ' بانتظار التحصيل', v: Number(c.amount) || 0, inv: String(c.invoice_id) });
       if (!c.approved || c.awaiting_collection) return;
       C.push({ at: String(c.approved_at || c.created_at || ''), t: 'عمولة فاتورة ' + invShort(invNo[String(c.invoice_id)]) + (Number(c.amount) < 0 ? ' (مرتجع)' : ''), plus: Number(c.amount) || 0, minus: 0 });
     });
@@ -4737,13 +4737,21 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
       B.push(row);
       if (t.status === 'pending' && t.kind === 'pos_sent') pend.push({ at: row.at, t: '🚚 ' + row.t, v: row.eff });
     });
+    /* (المالك seq 2481 «وين المحصل والغير محصل») كلّ فاتورة بيع: قدّيش تحصّل منها وقدّيش لسّا. تحصيل أوردر الشحن بيدخل الصندوق بلا ما يعدّل الفاتورة
+       (remaining_amount بيضلّ كامل) ⇒ منطرح التحصيل المربوط برقمها، وإلّا فاتورة مقبوضة بتطلع «غير محصّلة». عرض بس. */
+    const colBy = {}; trans.forEach((t) => { if (t.status === 'cancelled' || isFix(t) || (window.GMTCash ? GMTCash.kindOf(t) : t.type) !== 'collection') return;
+      const k = String(t.invoice_id || (/invoice_id=([\w-]+)/.exec(String(t.note || '')) || [])[1] || ''); if (k) colBy[k] = r2((colBy[k] || 0) + Math.abs(Number(t.amount) || 0)); });
+    const sales = invs.filter((i) => Number(i.total) > 0 && !i.is_refund && !String(i.sale_type || '').includes('مرتجع') && !String(i.customer_name || '').startsWith('[تدريب]')).map((i) => {
+      const tot = r2(i.total), has = i.remaining_amount != null && i.remaining_amount !== '', paid = /^(paid|مدفوعة)$/.test(String(i.payment_status || ''));
+      const rem = Math.min(tot, Math.max(0, r2((has ? Number(i.remaining_amount) || 0 : paid ? 0 : tot - (Number(i.paid_amount) || 0)) - (colBy[String(i.id)] || 0))));
+      return { id: String(i.id), at: String(i.created_at || ''), no: invShort(i.inv_number), name: i.customer_name || '', ship: /شحن/.test(String(i.sale_type || '')), tot, rem, got: r2(tot - rem) }; });
     B.sort((a, b) => a.at.localeCompare(b.at));
     let rb = 0; B.forEach((x) => { rb = r2(rb + x.eff); x.bal = rb; });
     /* مرفوضة/«ما وصلت»: ولا أثر على الرصيد — للشفافية بس (بتنشاف مع التصحيحات) */
     const V = trans.filter((t) => t.status === 'cancelled').map((t) => ({ id: 't' + t.id, src: 'tr', cat: 'void', base: CAT[t.type] || 'other', k: t.type, sent: t.kind === 'pos_sent', status: 'cancelled', method: t.method || '', by: t.sent_by || '', at: String(t.created_at || t.transfer_date || ''), note: cleanNote(t.note), eff: 0, amount: r2(t.amount) }));
     const X = window.GMTCash ? GMTCash.expected(invs, trans) : null;   /* كاشف التطابق: نفس رقم «بصندوقك الآن» بكلّ الشاشات */
     const months = [...new Set(B.map((x) => damDay(x.at).slice(0, 7)).concat(C.map((x) => damDay(x.at).slice(0, 7))).filter(Boolean))].sort().reverse();
-    return { C, B, V, expected: X ? r2(X.balance) : null, inTransit: X ? r2(X.inTransit) : 0, pend, months, owed: rc, box: rb, net: r2(rb - rc), cashier, branchKey: D.branchKey || '', G: (D.goods || []).slice().sort((x, y) => String(x.at).localeCompare(String(y.at))) };
+    return { C, B, V, sales, expected: X ? r2(X.balance) : null, inTransit: X ? r2(X.inTransit) : 0, pend, months, owed: rc, box: rb, net: r2(rb - rc), cashier, branchKey: D.branchKey || '', G: (D.goods || []).slice().sort((x, y) => String(x.at).localeCompare(String(y.at))) };
   }
   /* فترة واحدة من نتيجة statementCore: افتتاح · فئات · إقفال (للصندوق وللعمولات).
      (B1900) الفترة: أسبوع التحاسب «W:YYYY-MM-DD» (من الخميس للأربعاء) أو شهر «YYYY-MM» — الافتتاح = الرصيد الجاري قبل بداية الفترة */
@@ -4775,7 +4783,8 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     const Gs = R.G || [], gk = { in: [0, 0], sale: [0, 0], ref: [0, 0], out: [0, 0] }; let gOpenQ = 0, gOpenV = 0, gCloseQ = 0, gCloseV = 0;
     Gs.forEach((x) => { const dd = d(x); if (dd >= t) return; gCloseQ += x.q; gCloseV += x.v; if (dd < f) { gOpenQ += x.q; gOpenV += x.v; } else { const g = gk[x.k] || (gk[x.k] = [0, 0]); g[0] += x.q; g[1] += x.v; } });
     const goods = { rows: Gs.filter((x) => d(x) >= f && d(x) < t), k: gk, openQ: gOpenQ, openV: r2(gOpenV), closeQ: gCloseQ, closeV: r2(gCloseV), has: Gs.length > 0 };
-    return { ym: key, from: f, to: t, goods, B, C, V: (R.V || []).filter(inM), prevFix, inSum, outSum, open, close, cats, copen, cin, cout, cclose: r2(copen + cin - cout), net: r2(close - r2(copen + cin - cout)), pend };
+    const sl = (R.sales || []).filter(inM), sold = { n: sl.length, tot: r2(sl.reduce((a, x) => a + x.tot, 0)), got: r2(sl.reduce((a, x) => a + x.got, 0)), rem: r2(sl.reduce((a, x) => a + x.rem, 0)), remN: sl.filter((x) => x.rem > 0.004).length };
+    return { ym: key, from: f, to: t, goods, sold, B, C, V: (R.V || []).filter(inM), prevFix, inSum, outSum, open, close, cats, copen, cin, cout, cclose: r2(copen + cin - cout), net: r2(close - r2(copen + cin - cout)), pend };
   }
   const MONTHS_AR = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
   const dm = (x) => x.slice(8, 10) + '/' + x.slice(5, 7);
@@ -4854,11 +4863,11 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
       </div>`;
   }
   /* كان ⇐ [داخل | طالع] ⇐ صار. كلّ فئة بتنحسب بجهتها من نفس صفوف الفترة، فمجموع الأسطر = رقم المربّع بالزبط */
-  const FLOW_L = { sale: 'مبيعات', collection: 'ديون قبضتها', refund: 'مرتجعات', comm: 'عمولة من الصندوق', wd: 'للإدارة', expense: 'مصاريف', drawing: 'سحب المالك الشخصي', other: 'فروقات' };
+  const FLOW_L = { sale: 'مبيعات', collection: 'تحصيل شحن وديون', refund: 'مرتجعات', comm: 'عمولة من الصندوق', wd: 'للإدارة', expense: 'مصاريف', drawing: 'سحب المالك الشخصي', other: 'فروقات' };
   function flowUI(M, self, F, fil, A, isNow, per) {
     const side = (inn) => { const g = {}; M.B.forEach((x) => { if (x.cat === 'fix' || (inn ? x.eff <= 0 : x.eff >= 0)) return; const c = g[x.cat] = g[x.cat] || { n: 0, v: 0, w: 0 }; c.n++; c.v = r2(c.v + Math.abs(x.eff)); if (x.sent && x.status === 'pending') c.w = r2(c.w + Math.abs(x.eff)); });
       const c = inn ? IN_C : OUT_C, sum = inn ? M.inSum : M.outSum;
-      const L = Object.keys(FLOW_L).filter((k) => g[k]).map((k) => { const lbl = k === 'collection' && self !== true ? 'ديون قبضها' : FLOW_L[k];
+      const L = Object.keys(FLOW_L).filter((k) => g[k]).map((k) => { const lbl = FLOW_L[k];
         const body = `<span style="display:block;font-size:12px;font-weight:800;color:#334155;line-height:1.5;">${lbl} <small style="color:${MUT};">(${g[k].n})</small></span><b dir="ltr" style="font-size:14px;color:${c};">${F(g[k].v)}</b>${g[k].w > 0.004 ? `<small style="display:block;color:#b45309;font-weight:800;">منها بالطريق <span dir="ltr">${F(g[k].w)}</span></small>` : ''}`;
         const st = `display:block;width:100%;box-sizing:border-box;text-align:right;border-radius:10px;padding:6px 9px;margin-top:6px;background:#fff;border:1.5px solid ${fil === k ? c : 'transparent'};font:inherit;`;
         return A ? `<button type="button" data-${A}-cat="${k}" aria-pressed="${fil === k}" style="${st}cursor:pointer;min-height:44px;">${body}</button>` : `<div style="${st}">${body}</div>`; }).join('');
@@ -4869,6 +4878,21 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start;">${side(true)}${side(false)}</div>
         ${Math.abs(fixSum) > 0.004 ? `<div style="font-size:12px;color:${MUT};text-align:center;">تصحيح حركات غلط <b dir="ltr">${flowTot(fixSum, F)}</b></div>` : ''}
         ${bar(isNow ? 'هلّق' : 'آخر ' + (per || 'الفترة'), M.close, true)}</div>`;
+  }
+  /* (seq 2481) شو تحصّل من مبيعات الفترة وشو لسّا ⇐ وتحته كلّ فاتورة لسّا ما انقبضت (من كلّ الفترات) ومن كم يوم */
+  function collectUI(R, M, self, F, per) {
+    const S = M.sold, open = (R.sales || []).filter((x) => x.rem > 0.004).sort((a, b) => a.at.localeCompare(b.at)), all = r2(open.reduce((t, x) => t + x.rem, 0));
+    if (!S || (!S.n && !open.length)) return '';
+    const pct = S.tot > 0.004 ? Math.round(S.got / S.tot * 100) : 100, W = '#b45309', me = self === true;
+    const box = (l, v, n, c, bg) => `<div style="background:${bg};border-radius:12px;padding:9px;text-align:center;min-width:0;"><div style="font-size:13px;font-weight:900;color:${c};">${l}</div><div style="font-size:18px;font-weight:900;color:${c};" dir="ltr">${F(v)}</div><small style="color:${MUT};font-weight:800;">${n === 1 ? 'فاتورة وحدة' : n === 2 ? 'فاتورتين' : n + (n >= 3 && n <= 10 ? ' فواتير' : ' فاتورة')}</small></div>`;
+    const wait = {}; (R.pend || []).forEach((x) => { if (x.inv) wait[x.inv] = r2((wait[x.inv] || 0) + x.v); });
+    const age = (x) => { const n = Math.floor((Date.now() - new Date(x.at)) / 864e5); return n <= 0 ? 'اليوم' : n === 1 ? 'من مبارح' : n === 2 ? 'من يومين' : 'من ' + n + (n <= 10 ? ' أيام' : ' يوم'); };
+    return `<div data-collect style="border:1.5px solid #e2e8f0;border-radius:14px;padding:10px 12px;background:#fff;margin-top:10px;">
+        <div style="display:flex;justify-content:space-between;gap:8px;font-weight:900;margin-bottom:6px;"><span style="font-size:14px;">شو تحصّل وشو لسّا</span><small style="color:${MUT};font-weight:800;">مبيعات ${per || 'كلّ الفترات'} <b dir="ltr">${F(S.tot)}</b></small></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${box('محصّل', S.got, S.n - S.remN, IN_C, IN_BG)}${box('غير محصّل', S.rem, S.remN, S.rem > 0.004 ? W : MUT, S.rem > 0.004 ? '#fffbeb' : '#f8fafc')}</div>
+        <div role="img" aria-label="تحصّل ${pct}%" style="height:8px;border-radius:99px;background:${S.rem > 0.004 ? '#fde68a' : '#e2e8f0'};margin:8px 0;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${IN_C};"></div></div>
+        ${open.length ? `<div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:900;color:${W};padding:2px 0;"><span>لسّا عند الزباين (كلّ الفترات)</span><b dir="ltr">${F(all)}</b></div>${open.slice(0, 40).map((x) => `<div data-collect-row style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #eef2f7;padding:7px 0;"><span style="min-width:0;overflow-wrap:anywhere;font-size:12.5px;font-weight:800;">${esc(x.name || 'زبون')} — فاتورة <span dir="ltr">${esc(x.no)}</span><small style="display:block;color:${MUT};font-weight:700;">${x.ship ? 'شحن، بينقبض عند التسليم' : 'دين على الزبون'} · ${age(x)}${x.got > 0.004 ? ' · دفع منها <span dir="ltr">' + F(x.got) + '</span>' : ''}${wait[x.id] ? ' · ' + (me ? 'عمولتك عليها' : 'عمولتها') + ' <span dir="ltr">' + F(wait[x.id]) + '</span> بتنفتح لمّا تتحصّل' : ''}</small></span><b dir="ltr" style="color:${W};font-size:14px;">${F(x.rem)}</b></div>`).join('')}${open.length > 40 ? `<small style="color:${MUT};">و${open.length - 40} فاتورة تانية</small>` : ''}` : `<div style="font-size:12.5px;font-weight:800;color:${IN_C};text-align:center;">كلّ الفواتير مقبوضة — ما في شي عند الزباين</div>`}
+      </div>`;
   }
   const perWord = (k) => k === 'ALL' ? '' : k.startsWith('W:') ? 'الأسبوع' : k.startsWith('D:') ? 'اليوم' : 'الشهر';
   const dirDot = (x) => { const off = x.cat === 'void', gray = off || x.cat === 'fix', inn = x.eff > 0; return `<span style="flex:0 0 34px;width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;background:${gray ? '#f1f5f9' : inn ? IN_BG : OUT_BG};">${off ? '<b style="color:#64748b">✕</b>' : arw(inn, 18, gray ? '#64748b' : '')}</span>`; };
@@ -4894,6 +4918,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     const rowHtml = rows.map((x) => { const dd = damDay(x.at); let h = ''; if (dd !== day) { day = dd; h = `<tr data-stmt-day><td colspan="3" style="padding:7px 10px;background:#f1f5f9;font-size:12px;font-weight:900;color:#334155;">${dayName(dd)}</td></tr>`; }
       const c = x.cat === 'fix' ? '#64748b' : x.eff > 0 ? IN_C : OUT_C, td = 'padding:8px 4px;border-bottom:1px solid #eef2f7;vertical-align:middle;';
       return h + `<tr data-cat="${x.cat}"><td style="${td}width:36px;">${dirDot(x)}</td><td style="${td}overflow-wrap:anywhere;">${esc(cashSay(x, self))}${x.note ? `<div style="font-size:11.5px;color:#64748b;font-weight:600;">${esc(x.note)}</div>` : ''}</td><td style="${td}text-align:left;"><b dir="ltr" style="font-size:15px;color:${c};">${flowTot(x.eff, F)}</b><div style="font-size:11.5px;color:#64748b;">${balTxt(x.bal, mode, F)}</div></td></tr>`; }).join('');
+    const openInv = new Set((R.sales || []).filter((x) => x.rem > 0.004).map((x) => x.id)), pendL = M.pend.filter((x) => !(x.inv && openInv.has(x.inv)));   /* عمولة الفاتورة المفتوحة مكتوبة جنب فاتورتها */
     const card = 'border:1.5px solid #e2e8f0;border-radius:14px;padding:10px 12px;background:#fff;margin-top:10px;', head = 'font-size:14px;font-weight:900;margin-bottom:2px;';
     const pn = r2(M.net), pnT = P ? (pn > 0.004 ? 'كان على النقطة تسلّم للإدارة' : pn < -0.004 ? 'كان للنقطة عند الإدارة' : 'خالصين') : pn > 0.004 ? (self ? 'كان عليك تسلّم للإدارة' : 'كان إلك عند النقطة') : pn < -0.004 ? (self ? 'كان إلك عند الإدارة' : 'كان للنقطة عندك') : 'كنتوا خالصين';
     return noEmo(`
@@ -4909,13 +4934,14 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
           ${fixIn.n > 0 ? `<div style="font-size:12px;color:#64748b;padding:6px 4px;">${fixIn.n} حركة غلط وانعكست${P ? '' : ` · <a href="#" data-stmt-fix style="color:#0369a1;">${showFix ? 'إخفاء' : 'إظهار'}</a>`}</div>` : ''}
           ${Math.abs(gap) > 0.009 ? `<div style="color:#b91c1c;font-weight:900;padding:4px;">فرق غير مفسَّر ${b(F(gap))} — خبّر الإدارة</div>` : ''}
         </div>
+        ${collectUI(R, M, mode, F, per)}
         ${isNow ? '' : `<div data-stmt-pnet style="${card}background:#f8fafc;text-align:center;font-weight:900;">آخر ${per}: ${pnT} <span dir="ltr">${F(pn)}</span></div>`}
         <div data-stmt-comm style="${card}">
           <div style="${head}">${self ? 'عمولتي' : 'عمولة الموظّف'}</div>
           ${line('باقي من قبل', owedW(M.copen), 'color:#475569;')}${line(`<span>${arw(true, 14)} ${self ? 'استحقّيت' : 'استحقّ'}</span>`, b(F(M.cin), IN_C))}${line(`<span>${arw(false, 14)} ${self ? 'قبضت' : 'قبض'}</span>`, b(F(M.cout), M.cout > 0.004 ? OUT_C : MUT))}
           ${line('باقي ' + (self ? 'لك' : 'له'), owedW(M.cclose), 'border-top:2px dashed #cbd5e1;font-size:15px;font-weight:900;')}
         </div>
-        ${M.pend.length ? `<div data-stmt-pend style="${card}border:1.5px dashed #f59e0b;background:#fffbeb;"><div style="${head}color:#b45309;">معلّق (لسّا ما انحسب)</div>${M.pend.map((x) => line(esc(x.t) + ' · ' + d10(x.at), b(F(x.v)))).join('')}</div>` : ''}
+        ${pendL.length ? `<div data-stmt-pend style="${card}border:1.5px dashed #f59e0b;background:#fffbeb;"><div style="${head}color:#b45309;">معلّق (لسّا ما انحسب)</div>${pendL.map((x) => line(esc(x.t) + ' · ' + d10(x.at), b(F(x.v)))).join('')}</div>` : ''}
         <div style="font-size:14px;font-weight:900;margin:14px 0 6px;display:flex;justify-content:space-between;align-items:center;"><span>الحركات${P ? '' : ' — الأحدث أوّلاً'}${fil ? ' · ' + FLOW_L[fil] : ''}</span>${fil ? '<a href="#" data-stmt-cat="" style="font-size:12px;color:#0369a1;">عرض الكلّ</a>' : ''}</div>
         <table data-gmt-noprint style="width:100%;border-collapse:collapse;">${rowHtml || '<tr><td colspan="3" style="padding:14px;text-align:center;color:#64748b;">ما في حركات</td></tr>'}</table>
         ${M.goods && M.goods.has ? `<details data-stmt-goods${P || opt.goodsOpen ? ' open' : ''} style="${card}"><summary style="cursor:pointer;min-height:32px;font-weight:900;">البضاعة: كانت ${M.goods.openQ} قطعة وصارت ${M.goods.closeQ} <small style="font-weight:700;color:#64748b;">(القيمة بسعر الجملة)</small></summary>
@@ -4982,7 +5008,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     if (x.cat === 'fix') return x.base === 'fix' ? (x.loose ? 'تصحيح حركة من فترة سابقة' : 'تصحيح — رجع مبلغ حركة غلط') : 'حركة غلط انعكست';
     if (x.cat === 'wd') return x.sent ? (self ? 'بعتّ للإدارة' : 'بعت للإدارة') + (x.status === 'pending' ? ' — بالطريق' : ' — وصلت') : 'الإدارة سحبت من الصندوق';
     if (x.cat === 'comm') return self ? 'أخدت عمولتك من الصندوق' : 'أخد عمولته من الصندوق';
-    if (x.cat === 'collection') return 'قبض دين من زبون';
+    if (x.cat === 'collection') return /تحصيل شحن/.test(x.note || '') ? 'تحصّل ثمن أوردر شحن' : 'قبض دين من زبون';
     if (x.cat === 'expense') return x.eff < 0 ? 'مصروف من الصندوق' : 'رجع مصروف للصندوق';
     if (x.cat === 'drawing') return 'المالك سحب لحاله (شخصي)';
     return x.k === 'kasr' ? 'فرق صغير بالصندوق (كسر)' : x.k === 'emp_debt' ? 'من جيب الموظّف' : 'حركة تانية';
@@ -5022,6 +5048,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
       <div style="display:flex;gap:6px;margin:12px 0 10px;">${chip('today', 'اليوم')}${chip('month', 'هالشهر')}${self ? '' : chip('last', 'الشهر الماضي')}${chip('all', 'الكلّ')}</div>
       ${flowUI(M, self, F, fil, 'cash', P !== 'last', perWord(key))}
       ${prevFixLine(M, (v) => flowTot(v, F))}
+      ${collectUI(R, M, self, F, perWord(key))}
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font-size:14px;font-weight:900;"><span>الحركات — الأحدث أوّلاً${fil ? ' · ' + FLOW_L[fil] : ''}</span>${fil ? '<button type="button" data-cash-cat="" style="min-height:36px;background:#f1f5f9;border:0;border-radius:99px;padding:5px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;">عرض الكلّ</button>' : ''}</div>
       <div data-cash-list>${rows || '<div style="padding:26px;text-align:center;color:#64748b;">ما في حركات بهالفترة</div>'}</div>
       ${show.length > lim ? `<button type="button" data-cash-morebtn style="width:100%;margin-top:8px;background:#f1f5f9;border:0;border-radius:12px;padding:11px;font:inherit;font-weight:900;cursor:pointer;">عرض المزيد (${show.length - lim})</button>` : ''}
