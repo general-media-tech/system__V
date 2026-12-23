@@ -24,7 +24,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     items_snapshot: [{ id: null, name: 'Canon 700D', qty: 1, unit_price: 130.83, unlinked: true, eur: { rate: 1.1, price: 110, protection: 5.45, eu_shipping: 5.9, discount: -2.41, total: 118.94 } }] }]);
   const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 1366, h: 900, mobile: false, wait: 6000 });
   ok(await pg.evaluate(() => EU_ok = !!window.GMTEuParcels && GMTEuParcels.carrierOf('53338169402024') === 'hermes'), 'الوحدة محمّلة بالصفحة');
-  await pg.click('#btn-eu-parcels'); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 });
+  await pg.evaluate(() => openEuParcels()); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 });
   ok(await pg.evaluate(() => document.querySelector('[data-euparcels]').hasAttribute('data-gmt-modal')), 'النافذة ظاهرة + data-gmt-modal');
   await pg.click('[data-eu-new]'); await sleep(200);
   ok(await pg.evaluate(() => document.querySelector('[data-ef="invoice_id"]').value === '981'), 'الفاتورة الافتراضية = أحدث تجميع ألماني');
@@ -68,7 +68,7 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   /* التتبّع التلقائي (البوت) */
   await H.call('/rest/v1/gmt_eu_parcels', [{ id: 'auto-1', title: 'قطعة تلقائية', status: 'transit', carrier: 'dhl', tracking: '00340434161094042557', eur_price: 7, eur_total: 7, created_at: '2026-12-02T00:00:00Z', auto_status: 'بالطريق', auto_code: 'InTransit', auto_event: { code: 'InTransit', event: 'Sendung in Zustellung', place: 'Leipzig', event_at: new Date().toISOString() }, auto_checked_at: new Date(Date.now() - 180000).toISOString() }]);
   await H.call('/rest/v1/gmt_settings', [{ key: 'eu_track_last', value: JSON.stringify({ at: new Date().toISOString(), err: 'no_key' }) }]);
-  await pg.click('[data-eu-x]'); await pg.click('#btn-eu-parcels'); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
+  await pg.click('[data-eu-x]'); await pg.evaluate(() => openEuParcels()); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
   ok(await pg.evaluate(() => { const a = document.querySelector('[data-eu-auto]'); const o = a && a.querySelector('[data-eu-orig]'); return !!a && /طالع للتوصيل اليوم/.test(a.innerText) && /Leipzig/.test(a.innerText) && !!o && /Sendung in Zustellung/.test(o.textContent) && !/Sendung in Zustellung/.test(a.innerText); }), '(B1518) سطر التتبّع التلقائي بالعربي + الأصل الألماني مطويّ');
   ok(await pg.evaluate(() => { const b = document.querySelector('[data-eu-bot]'); return !!b && /PKGE_KEY/.test(b.innerText) && !!b.querySelector('[data-eu-sync]'); }), 'شريط البوت: بانتظار مفتاح PKGE + زر تحديث');
   await pg.click('[data-eu-sync]'); await sleep(800);
@@ -79,7 +79,7 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   await H.call('/rest/v1/gmt_eu_parcels', [
     { id: 'sp-1', title: 'باقة كاميرا + عدسة', status: 'transit', carrier: 'dhl', eur_price: 300, invoice_id: 981, items: [{ qty: 1, name: 'باقة', product_id: 'combo-9' }], created_at: '2026-12-03T00:00:00Z' },
     { id: 'sp-2', title: 'باقة كاميرا + عدسة (2)', status: 'transit', carrier: 'dhl', eur_price: 200, invoice_id: 981, items: [{ qty: 1, name: 'باقة', product_id: 'combo-9' }], created_at: '2026-12-04T00:00:00Z' }]);
-  await pg.click('[data-eu-x]'); await pg.click('#btn-eu-parcels'); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
+  await pg.click('[data-eu-x]'); await pg.evaluate(() => openEuParcels()); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
   const card = id => `[data-eu-card="${id}"]`;
   await pg.click(card('sp-1') + ' [data-eu-more]'); await sleep(150);
   await pg.click(card('sp-1') + ' [data-eu-split]'); await sleep(300);
@@ -133,7 +133,7 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
     auto_code: 'AvailableForPickup', auto_status: 'جاهزة بنقطة الاستلام', auto_event: { code: 'AvailableForPickup', event: 'Die Sendung liegt im Hermes PaketShop Kiosk Mitte, Hauptstr. 1, 10115 Berlin max. 7 Werktage zur Abholung bereit.', event_at: new Date().toISOString() },
     auto_hist: [{ code: 'AvailableForPickup', status: 'جاهزة بنقطة الاستلام', event: 'Die Sendung liegt im Hermes PaketShop Kiosk Mitte, Hauptstr. 1, 10115 Berlin max. 7 Werktage zur Abholung bereit.', at: new Date().toISOString() }, { code: 'InTransit', status: 'بالطريق', event: 'Die Sendung wurde von Hermes aus dem PaketShop abgeholt.', at: new Date().toISOString() }] }]);
   await pg.setViewportSize({ width: 1366, height: 900 });
-  await pg.click('[data-eu-x]'); await pg.click('#btn-eu-parcels'); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
+  await pg.click('[data-eu-x]'); await pg.evaluate(() => openEuParcels()); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
   ok(await pg.evaluate(() => { const g = document.querySelector('[data-eu-group]'); return !!g && g.getAttribute('data-eu-group') === 'act' && !!g.querySelector('[data-eu-card="pk-1"]') && !!document.querySelector('[data-eu-group="way"]'); }), '(B1518) المجموعات: «لازم تتصرّف» فوق (نقطة الاستلام) ثمّ «بالطريق»');
   ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card="pk-1"]'), b = c.querySelector('[data-eu-pickup]'); return !!b && /روح استلمه قبل/.test(b.innerText) && /باقي [78] أيام/.test(b.innerText) && /Kiosk Mitte/.test(b.innerText) && /maps/.test(b.querySelector('[data-eu-map]').href) && !!c.querySelector('[data-eu-got]') && !!c.querySelector('[data-eu-steps]'); }), '(B1518) صندوق الاستلام: المحلّ + آخر يوم + خريطة + «استلمتها» + شريط المراحل');
   ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card="pk-1"]').innerText; return !/B1470|seq/.test(c) && !/تلقائي: جاهزة/.test(c); }), '(B1518) بلا مراجع داخلية (seq) ولا تكرار «تلقائي:»');

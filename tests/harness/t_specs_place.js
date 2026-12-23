@@ -36,7 +36,8 @@ const SPECS = { 'الأبعاد': '15×17 سم', 'النوع': 'سوفت بوك�
 
     // ٣) المتجر: صفحة المنتج تعرض «المواصفات»
     o = await H.open('store.html', Object.assign({ wait: 5000, init: '' }, size));
-    const sv = await o.pg.evaluate(id => { openProductModal(id); const el = document.getElementById('product-modal-specs'); return { shown: el && !el.classList.contains('hidden'), t: el ? el.innerText : '', over: document.documentElement.scrollWidth > innerWidth + 1 }; }, np.id);
+    await o.pg.evaluate(id => openProductModal(id), np.id); await o.pg.waitForTimeout(600);   /* النافذة بتنفتح بإطار بعده */
+    const sv = await o.pg.evaluate(() => { const el = document.getElementById('product-modal-specs'); return { shown: el && !el.classList.contains('hidden'), t: el ? el.innerText : '', over: document.documentElement.scrollWidth > innerWidth + 1 }; });
     ok(sv.shown && /الأبعاد/.test(sv.t) && /Godox/.test(sv.t) && /متوافق مع/.test(sv.t), W + ': المتجر ⇐ صفحة المنتج فيها جدول المواصفات: ' + sv.t.replace(/\s+/g, ' ').slice(0, 80));
     ok(!sv.over, W + ': لا تمرير أفقي في صفحة المنتج بالمتجر');
     if (mob) await o.pg.screenshot({ path: '/tmp/gmt-out/specs_store_' + W + '.png' });
