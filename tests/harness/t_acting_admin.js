@@ -33,11 +33,11 @@ const closeDialogs = async pg => { for (let i = 0; i < 4 && await pg.evaluate(()
     await Promise.all([pg.waitForURL(/pos\.html\?acting=1/, { timeout: 15000 }), pg.click('#app-content button[onclick="adminEnterPos(\'daraa\')"]')]);
     await pg.waitForTimeout(6000);
     const st = await pg.evaluate(() => ({ acting: !!(currentUser && currentUser.acting_admin), name: currentUser && currentUser.display_name, br: branch && branch.key,
-      bar: (() => { const b = document.getElementById('acting-bar'); return b && getComputedStyle(b).display !== 'none' ? b.innerText : ''; })(),
+      bar: document.getElementById('acting-bar') ? 'موجود' : '', side: document.getElementById('acting-side').style.display === 'grid' ? document.getElementById('acting-side').textContent : '',
       picker: getComputedStyle(document.getElementById('picker-screen')).display }));
     ok(st.acting && st.br === 'daraa' && st.picker === 'none', 'فُتحت نقطة البيع نفسها على «درعا» كأدمن، بلا شاشة اختيار: ' + JSON.stringify({ br: st.br, picker: st.picker }));
     ok(st.name === 'الأدمن ' + ADMIN_NAME, 'الكاشير الظاهر «الأدمن ' + ADMIN_NAME + '»: ' + st.name);
-    ok(/أنت داخلٌ كأدمن/.test(st.bar) && st.bar.includes(ADMIN_NAME) && st.bar.includes('درعا') && /خروج للإدارة/.test(st.bar), 'الشريط الثابت يذكّر بالدخول كأدمن وفيه زرّ الخروج: ' + st.bar.replace(/\s+/g, ' ').slice(0, 90));
+    ok(!st.bar && st.side.includes('خروج للإدارة') && st.side.includes('تبديل النقطة'), '(seq 2442) بلا شريط أسود، والزرّين بالقائمة ☰: ' + st.side.replace(/\s+/g, ' '));
     ok((await dump()).gmt_audit.some(a => a.action === 'admin_enter_pos' && a.entity_id === 'daraa'), 'سجلّ التدقيق: دخول الأدمن إلى النقطة');
 
     // ٣) البيع
@@ -69,7 +69,7 @@ const closeDialogs = async pg => { for (let i = 0; i < 4 && await pg.evaluate(()
     await pg.evaluate(() => { try { closeInvDetailModal(); } catch (_) {} }); await closeDialogs(pg);
 
     // ٥) الخروج
-    await Promise.all([pg.waitForURL(/admin_pos\.html/, { timeout: 15000 }), pg.click('#acting-bar button:has-text("خروج للإدارة")')]);
+    await Promise.all([pg.waitForURL(/admin_pos\.html/, { timeout: 15000 }), pg.evaluate(() => { document.getElementById('hdr-more-btn').click(); setTimeout(() => [...document.querySelectorAll('#acting-side button')].find(b => /خروج/.test(b.textContent)).click(), 300); })]);
     await pg.waitForTimeout(5000);
     ok(await pg.evaluate(() => sessionStorage.getItem('gmt_acting')) === null, 'الخروج يعيد للإدارة ويمسح جلسة الدخول');
     ok((await dump()).gmt_audit.some(a => a.action === 'admin_exit_pos'), 'سجلّ التدقيق: خروج الأدمن');
@@ -98,7 +98,7 @@ const closeDialogs = async pg => { for (let i = 0; i < 4 && await pg.evaluate(()
     // ٧) مفتاح gmt_acting لدى موظّف بلا صلاحية أدمن ⇒ يُتجاهل ويُمسح
     const FAKE = H.STAFF_INIT + `try{sessionStorage.setItem('gmt_acting', JSON.stringify({branch_key:'haleb',branch_name:'حلب',admin:'مزوّر',at:Date.now()}))}catch(e){}`;
     const o3 = await H.open('pos.html?acting=1', { init: FAKE, w, mobile: mob, wait: 7000 });
-    const st3 = await o3.pg.evaluate(() => ({ acting: !!(currentUser && currentUser.acting_admin), br: branch && branch.key, name: currentUser && currentUser.display_name, bar: getComputedStyle(document.getElementById('acting-bar')).display }));
+    const st3 = await o3.pg.evaluate(() => ({ acting: !!(currentUser && currentUser.acting_admin), br: branch && branch.key, name: currentUser && currentUser.display_name, bar: document.getElementById('acting-side').style.display }));
     ok(!st3.acting && st3.br === 'daraa' && st3.name === 'سامر' && st3.bar === 'none', 'gmt_acting بلا صلاحية أدمن ⇒ يُتجاهل: الموظّف في نقطته وباسمه، بلا شريط: ' + JSON.stringify(st3));
     await o3.browser.close();
 
@@ -120,7 +120,7 @@ const closeDialogs = async pg => { for (let i = 0; i < 4 && await pg.evaluate(()
     await Promise.all([A.pg.waitForURL(/pos\.html\?acting=1/, { timeout: 15000 }), A.pg.evaluate(() => { const b = [...document.querySelectorAll('#branches-grid .branch-btn')].find(x => /درعا/.test(x.innerText)); b.click(); })]);
     await A.pg.waitForTimeout(6000);
     let st = await A.pg.evaluate(() => ({ acting: !!(currentUser && currentUser.acting_admin), br: branch && branch.key, role: currentUser && currentUser.role, login: getComputedStyle(document.getElementById('login-screen')).display,
-      below: gmtCanSellBelowCost(), bar: document.getElementById('acting-bar').innerText }));
+      below: gmtCanSellBelowCost(), bar: document.getElementById('acting-side').textContent }));
     ok(st.acting && st.br === 'daraa' && st.login === 'none', 'اختار «درعا» ⇒ دخلها كأدمن مباشرةً بلا اسم مستخدم ولا كلمة سرّ');
     ok(st.role === 'admin' && st.below === true, 'وله صلاحية الأدمن: البيع تحت التكلفة مسموح (gmtCanSellBelowCost)');
     ok(/تبديل النقطة/.test(st.bar) && /خروج للإدارة/.test(st.bar), 'الشريط: «🔄 تبديل النقطة» و«خروج للإدارة»');
@@ -150,7 +150,7 @@ const closeDialogs = async pg => { for (let i = 0; i < 4 && await pg.evaluate(()
     ok(iv.id && !(d.invoice_commissions || []).some(c => String(c.invoice_id) === String(iv.id)), '«بدون عمولة» ⇒ بلا عمولة');
     // التبديل بين النقاط
     await A.pg.evaluate(() => { newInvoice(); });
-    await A.pg.click('#acting-bar button:has-text("تبديل النقطة")'); await A.pg.waitForTimeout(1500);
+    await A.pg.evaluate(() => [...document.querySelectorAll('#acting-side button')].find(b => /تبديل/.test(b.textContent)).click()); await A.pg.waitForTimeout(1500);
     ok(await A.pg.evaluate(() => getComputedStyle(document.getElementById('picker-screen')).display) !== 'none', '«تبديل النقطة» ⇒ قائمة النقاط');
     await Promise.all([A.pg.waitForNavigation({ timeout: 15000 }), A.pg.evaluate(() => { const b = [...document.querySelectorAll('#branches-grid .branch-btn')].find(x => /اللاذقية/.test(x.innerText)); b.click(); })]);
     await A.pg.waitForTimeout(6000);
