@@ -378,7 +378,8 @@
     k = k || sbKey(); if (!k || !pid || !names || !names.length) return;
     try {
       var g = await fetch(sbBase() + '/rest/v1/products?id=eq.' + encodeURIComponent(pid) + '&select=alt_names', { headers: { apikey: k, Authorization: 'Bearer ' + k } });
-      var cur = g.ok ? ((await g.json())[0] || {}).alt_names : null;
+      if (!g.ok) return;   /* ما قدرنا نقرا الأسماء القديمة ⇐ ما منكتب فوقها */
+      var cur = ((await g.json())[0] || {}).alt_names;
       var have = String(cur || '').split(/[،,]\s*/).map(function (x) { return x.trim(); }).filter(Boolean), low = have.map(function (x) { return x.toLowerCase(); }), add = names.filter(function (n) { return low.indexOf(n.trim().toLowerCase()) < 0; });
       if (add.length) await fetch(sbBase() + '/rest/v1/products?id=eq.' + encodeURIComponent(pid), { method: 'PATCH', headers: { apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ alt_names: have.concat(add).join('، ') }) });
     } catch (_) {}

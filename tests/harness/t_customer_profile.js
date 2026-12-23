@@ -35,6 +35,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await browser.close();
   // الأوردرات: ?order=<id>&do=print ⇒ الأوردر في تبويبه مُبرَزاً وورقته للطباعة
   const O = await H.open('orders.html?order=' + o1.id + '&do=print', { w: 390, h: 844, mobile: true, wait: 0, init: H.ADMIN_INIT + ';window.__printed=0;' });
+  /* الورقة بتسأل بأيّ عملة تطبع المبلغ (قرار المالك) ⇒ منجاوب ومنكمّل */
+  await O.pg.waitForSelector('#sc-go', { timeout: 20000 }).then(() => O.pg.click('#sc-go')).catch(() => {});
   await O.pg.waitForFunction(() => typeof currentTab !== 'undefined' && currentTab === 'completed' && document.getElementById('__print_iframe__'), null, { timeout: 15000 }).catch(() => {});
   const v = await O.pg.evaluate(id => ({ tab: currentTab, card: !!document.getElementById('card-' + id), iframe: !!document.getElementById('__print_iframe__'), url: location.search }), o1.id);
   ok(v.tab === 'completed' && v.card && v.iframe && v.url === '', 'الأوردرات ?order=…&do=print ⇒ تبويبه (تم التحصيل) والبطاقة مُبرَزة وورقة الأوردر للطباعة: ' + JSON.stringify(v));

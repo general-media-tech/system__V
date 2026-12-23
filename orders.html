@@ -182,7 +182,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-carrierstmt.js?v=20261215b395" defer></script>
 <script src="gmt-podocs.js?v=20261212a97b" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
 <script src="gmt-labels.js?v=20261215b785" defer></script><script src="gmt-poreceive.js?v=20261215b1023" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
-<script src="gmt-inbound.js?v=20261215b785" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
+<script src="gmt-inbound.js?v=20261215b1038" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
 <script src="gmt-serial.js?v=20261215b878" defer></script>
 <script src="gmt-refund.js?v=20261215b857" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
@@ -9138,7 +9138,7 @@ function pickProd(btn, jsonName) {
 window.prodSuggest = prodSuggest; window.hideProdSug = hideProdSug; window.pickProd = pickProd;
 /* (LNS-D01 · «العدسة بكلّ مكان» A977 · A1137 · B1290) العدسة بتتحمّل لمّا تنطلب بس (الصفحة ما بتتقل) */
 function gmtLensOpen(opts){ const go=()=>{ try{ GMTLens.open(opts); }catch(e){ (window.showToast||window.toast||alert)('تعذّر فتح العدسة: '+(e.message||e),'err'); } };
-  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b1032'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
+  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b1038'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
 window.gmtLensOpen=gmtLensOpen;
 async function orderRowLens(btn) {
     const row = btn.closest('.item-row'), inp = row && row.querySelector('[data-field="name"]'); if (!inp) return;
@@ -11469,16 +11469,19 @@ async function unlinkOrderFromInvoice(orderId) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
 
         // تنظيف الفاتورة القديمة كمان — كانت تضل تحمل order_id لأوردر لم يعد مرتبطاً بيها فعلياً
+        let invLeft = false;
         if (o.invoice_id) {
             try {
-                await fetch(`${SUPA_URL}/rest/v1/invoices?id=eq.${o.invoice_id}`, {
+                const ir = await fetch(`${SUPA_URL}/rest/v1/invoices?id=eq.${o.invoice_id}`, {
                     method: 'PATCH',
                     headers: { ...SB_HEADERS, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
                     body: JSON.stringify({ order_id: null, order_serial: null })
                 });
-            } catch(e) { console.warn('تعذّر تنظيف ارتباط الفاتورة القديمة:', e.message); }
+                if (!ir.ok) invLeft = true;
+            } catch(e) { invLeft = true; console.warn('تعذّر تنظيف ارتباط الفاتورة القديمة:', e.message); }
         }
-
+        if (invLeft) showToast('⚠️ انفكّ الأوردر، بس الفاتورة القديمة لسّا مكتوب عليها رقمه — افتح الفاتورة وتأكّد', 'err');
+        else
         showToast('✅ تم فك الارتباط — الأوردر أصبح قابلاً للتعديل والربط بفاتورة جديدة', 'ok');
         loadOrders();
     } catch (e) {
@@ -13324,14 +13327,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1032"></script>
+<script src="gmt-pwa.js?v=20261215b1038"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1008"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1032"></script>
+<script src="gmt-whatsnew.js?v=20261215b1038"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>

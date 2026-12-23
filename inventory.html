@@ -2314,7 +2314,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-browser.js?v=20261215b391" defer></script>
   <script src="gmt-reconcile.js?v=20261215b785" defer></script>
   <script src="gmt-balance.js?v=20261215b987" defer></script>
-  <script src="gmt-lens.js?v=20261215b1032" defer></script>
+  <script src="gmt-lens.js?v=20261215b1038" defer></script>
   <script src="gmt-suggest.js?v=20261215b1032"></script>
   <script src="gmt-buyfrom.js?v=20261212a94" defer></script><!-- (INV-F33 · A1735) من وين اشتريناه -->
   <script src="gmt-match.js?v=20261215b391"></script>
@@ -5146,11 +5146,16 @@ async function gmtRevertExpiredPrices() {
     if (!r.ok) return;
     const due = await r.json(); let n = 0;
     for (const c of due) {
+      /* السعر الحالي من القاعدة نفسها (مو من القائمة اللي ممكن لسّا ما تحمّلت) — وما بينختم الصفّ إلا إذا رجع السعر فعلاً */
+      const cr = await fetch(`${url}/rest/v1/products?id=eq.${encodeURIComponent(c.product_id)}&select=id,price`, { headers: H });
+      if (!cr.ok) continue;
+      const cur = (await cr.json())[0];
       const p = (allProducts || []).find(x => String(x.id) === String(c.product_id));
-      const still = p && Math.abs(Number(p.price) - Number(c.new_price)) < 0.005;
+      const still = !!cur && Math.abs(Number(cur.price) - Number(c.new_price)) < 0.005;
       if (still) {
         const pr = await fetch(`${url}/rest/v1/products?id=eq.${encodeURIComponent(c.product_id)}`, { method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, H), body: JSON.stringify({ price: c.old_price }) });
-        if (pr.ok) { p.price = c.old_price; n++; }
+        if (!pr.ok) continue;   /* ما رجع السعر ⇐ بينعاد بالفتحة الجاية */
+        if (p) p.price = c.old_price; n++;
       }
       await fetch(`${url}/rest/v1/gmt_price_changes?id=eq.${c.id}`, { method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, H), body: JSON.stringify({ reverted_at: new Date().toISOString(), reverted_note: still ? 'عاد تلقائياً' : 'غُيّر يدوياً قبل الموعد — لم يُلمَس' }) });
     }
@@ -7591,7 +7596,7 @@ async function syncPriceToStore(invProd) {
     if (!changed) return;
 
     // حفظ التحديث
-    await fetch(`${STORE_SB_URL}/rest/v1/${STORE_SB_TABLE}?id=eq.1`, {
+    const w = await fetch(`${STORE_SB_URL}/rest/v1/${STORE_SB_TABLE}?id=eq.1`, {
       method: 'PATCH',
       headers: {
         'apikey': STORE_SB_KEY, 'Authorization': 'Bearer ' + STORE_SB_KEY,
@@ -7600,6 +7605,7 @@ async function syncPriceToStore(invProd) {
       body: JSON.stringify({ products: updated })
     });
 
+    if (!w.ok) { showToast('⚠️ انحفظ السعر بالجرد، بس ما وصل للمتجر — جرّب احفظ المنتج مرّة تانية', 'warning'); return; }
     showToast('🔄 تم تحديث السعر في المتجر تلقائياً', 'success');
   } catch(e) {
     console.warn('[syncPriceToStore] failed silently:', e.message);
@@ -16853,13 +16859,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1032"></script>
+<script src="gmt-pwa.js?v=20261215b1038"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1008"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1032"></script>
+<script src="gmt-whatsnew.js?v=20261215b1038"></script>
 <script src="gmt-store-sync.js?v=20261215b785" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-fields.js?v=20261215b391"></script>
