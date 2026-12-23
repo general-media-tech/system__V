@@ -207,12 +207,12 @@
     /* (INV-F36e · المالك seq 2089/2090) صيانة · أمانة ⇒ عهدة (القطع بتطلع من مخزون الفرع لحدّ ما ترجع/تنباع) */
     function needCustody() {
       if (g.GMTCustody) return Promise.resolve();
-      return new Promise(function (res, rej) { var sc = doc.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b635'; sc.onload = function () { res(); }; sc.onerror = function () { rej(new Error('تعذّر تحميل «العهدة»')); }; doc.head.appendChild(sc); });
+      return new Promise(function (res, rej) { var sc = doc.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b636'; sc.onload = function () { res(); }; sc.onerror = function () { rej(new Error('تعذّر تحميل «العهدة»')); }; doc.head.appendChild(sc); });
     }
     /* (seq 2439/2445) عدّ الكراتين الفارغة لنفس الفرع (أدمن) — مو بضاعة، ما بتدخل بالجرد نفسه */
     async function countBoxes() {
       try {
-        if (!g.GMTSpareBoxes) await new Promise(function (res, rej) { var sc = doc.createElement('script'); sc.src = 'gmt-spare-boxes.js?v=20261215b635'; sc.onload = function () { res(); }; sc.onerror = function () { rej(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; doc.head.appendChild(sc); });
+        if (!g.GMTSpareBoxes) await new Promise(function (res, rej) { var sc = doc.createElement('script'); sc.src = 'gmt-spare-boxes.js?v=20261215b636'; sc.onload = function () { res(); }; sc.onerror = function () { rej(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; doc.head.appendChild(sc); });
         await g.GMTSpareBoxes.open({ count: S.branch || true });
       } catch (e) { say('تعذّر: ' + esc(e.message), 'bad'); }
     }
@@ -328,7 +328,7 @@
     function openMoves(pid, bc, nm) {
       var go = function () { g.GMTProdMoves.open(pid, { barcode: bc || '', name: nm || '' }); if (!doc.getElementById('gmt-mm-z')) { var st = doc.createElement('style'); st.id = 'gmt-mm-z'; st.textContent = '#movement-modal{z-index:100000 !important}'; doc.head.appendChild(st); } };
       if (g.GMTProdMoves) return go();
-      var sc = doc.createElement('script'); sc.src = 'gmt-prodmoves.js?v=20261215b635'; sc.onload = go; sc.onerror = function () { toast('تعذّر تحميل «حركة المنتج»', 'error'); }; doc.head.appendChild(sc);
+      var sc = doc.createElement('script'); sc.src = 'gmt-prodmoves.js?v=20261215b636'; sc.onload = go; sc.onerror = function () { toast('تعذّر تحميل «حركة المنتج»', 'error'); }; doc.head.appendChild(sc);
     }
     function openCard(it) {
       if (!isAdm()) return;

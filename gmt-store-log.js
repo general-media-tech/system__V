@@ -10,14 +10,14 @@
 (function (g) {
   'use strict';
   if (g.GMTStoreLog) return;
-  var KIND = { products: 'منتج', categories: 'قسم', banners: 'بانر', branches: 'فرع', store_info: 'نصوص المتجر' };
+  var KIND = { products: 'منتج', categories: 'قسم', banners: 'بانر', branches: 'فرع', store_info: 'نصوص المتجر', store_scene: 'صورة الاستوديو' }, ONE = { store_info: 1, store_scene: 1 };   /* ONE: قيمة وحدة مو قائمة */
   var F = { name: 'الاسم', short_name: 'الاسم القصير', title: 'العنوان', subtitle: 'العنوان الفرعي', price: 'السعر', old_price: 'السعر القديم', images: 'الصور', image: 'الصورة', order: 'الترتيب', category_orders: 'الترتيب بالقسم',
     category_id: 'القسم', category_ids: 'الأقسام', description: 'الوصف', specs: 'المواصفات', compat: 'التوافق', options: 'الخيارات', stock: 'المخزون', incoming: 'القادم', barcode: 'الباركود', alt_names: 'أسماء البحث', link: 'الرابط', icon: 'الأيقونة',
-    province: 'المحافظة', address: 'العنوان', phone: 'الرقم', returns: 'نصّ الإرجاع', delivery: 'نصّ التوصيل', hidden: 'الإخفاء', inv_id: 'ربط الجرد' };
+    province: 'المحافظة', address: 'العنوان', phone: 'الرقم', returns: 'نصّ الإرجاع', delivery: 'نصّ التوصيل', hidden: 'الإخفاء', points: 'النقاط', img: 'الصورة', on: 'الظهور', ratio: 'القياس', inv_id: 'ربط الجرد' };
   var MAX = 30000, base = {}, H = null;
   function j(v) { return v === undefined ? undefined : JSON.stringify(v); }
   function nameOf(x) { return String((x && (x.name || x.title)) || '').trim(); }
-  function asList(field, v) { return field === 'store_info' ? [Object.assign({ id: 'store_info' }, v || {})] : (Array.isArray(v) ? v : []); }
+  function asList(field, v) { return ONE[field] ? [Object.assign({ id: field }, v || {})] : (Array.isArray(v) ? v : []); }
   function snap(field, v) { var m = {}; asList(field, v).forEach(function (x) { if (x) m[String(x.id)] = JSON.stringify(x); }); base[field] = m; }
 
   function diff(field, v) {
@@ -80,7 +80,7 @@
     var q = 'رجّع ' + (its.length === 1 ? '«' + (its[0].name || KIND[field]) + '»' : hit + ' ' + (KIND[field] || '')) + ' متل ما كان؟' + (its.length === 1 ? '\n' + side(its[0].after) + '\n⇐ ' + side(its[0].before) : '') +
       (later.length ? '\n⚠️ تغيّر بعدها كمان: ' + later.slice(0, 5).join('، ') + ' — الرجوع بيلغي هالتعديل الأحدث.' : '') + (gone ? '\n' + gone + ' انحذف وما بيرجع من هون.' : '');
     if (!await GMTAsk.confirm(q, { title: 'رجوع عن تعديل', okText: 'رجّع' })) return false;
-    var v = list; if (field === 'store_info') { v = Object.assign({}, list[0]); delete v.id; }
+    var v = list; if (ONE[field]) { v = Object.assign({}, list[0]); delete v.id; }
     snap(field, cur0); await H.set(field, v); return true;
   }
 
