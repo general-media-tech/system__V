@@ -6,7 +6,7 @@ const GUEST = `try{ localStorage.setItem('gmt_notif_prompted','1'); }catch(e){}`
 async function seed() {
   await H.seed();
   const T = (t, r) => H.call('/rest/v1/' + t, r);
-  await T('site_settings', [{ key: 'copyright_ar', value: '© 2026 مجموعة ميديا تيك التجارية. جميع الحقوق محفوظة.', is_active: true }, { key: 'topbar_highlight_ar', value: 'كانون', is_active: true }]);
+  await T('site_settings', [{ key: 'copyright_ar', value: '© 2024 مجموعة ميديا تيك التجارية. جميع الحقوق محفوظة.', is_active: true }, { key: 'topbar_highlight_ar', value: 'كانون', is_active: true }]);
   await T('nav_items', [{ label_ar: 'الرئيسية', url: '#top', is_home: true, sort_order: 1, is_active: true }, { label_ar: 'المنتجات', url: 'store.html', sort_order: 2, is_active: true }, { label_ar: 'خدماتنا', url: '#svc-sec', sort_order: 3, is_active: true }, { label_ar: 'بلا رابط', url: '#', sort_order: 4, is_active: true }]);
   await T('hero_slides', [
     { title_ar: 'التصوير، الإبداع، الاحتراف', subtitle_ar: 'هذا هو عالم Canon', description_ar: 'اكتشف أحدث كاميرات وعدسات كانون الأصلية\nمع ضمان الوكيل الرسمي في سوريا', btn1_label_ar: 'اكتشف المزيد', btn1_url: 'store.html', btn2_label_ar: 'تصفح المنتجات', btn2_url: 'store.html', bg_color: 'light', sort_order: 1, is_active: true },
@@ -16,7 +16,8 @@ async function seed() {
   await T('quick_links', Array.from({ length: 8 }, (_, i) => ({ title_ar: 'رابط ' + (i + 1), description_ar: 'وصف قصير للرابط رقم ' + (i + 1), icon_name: ['store', 'orders', 'warranty', 'shipping', 'location', 'support', 'coupon', 'faq'][i], url: i % 3 ? 'store.html' : '', sort_order: i + 1, is_active: true })));
   await T('why_us_features', [['وكيل رسمي Canon', 'truck'], ['ضمان محلي معتمد', 'shield'], ['منتجات أصلية 100%', 'check-circle'], ['دعم فني متخصص', 'headphones'], ['شحن سريع وآمن', 'fast-delivery']].map((x, i) => ({ title_ar: x[0], description_ar: 'وصف ' + x[0], icon_name: x[1], sort_order: i + 1, is_active: true })));
   await T('banners', [{ slot: 'top', image_url: PNG, alt_text: 'بانر', display_secs: 4, sort_order: 1, is_active: true }]);
-  await T('news_cards', [{ title_ar: 'خصومات تصل حتى 30%', description_ar: 'على مجموعة مختارة من العدسات الأصلية بكفالة الوكيل لفترة محدودة', tag_ar: 'عرض خاص', tag_color: '#D5001C', link_url: 'store.html', published_at: '2026-10-05', image_url: PNG, sort_order: 1, is_active: true }, { title_ar: 'خبر بلا رابط ولا صورة', description_ar: 'نصّ تجريبي', tag_ar: 'خبر', tag_color: 'javascript:x', link_url: '', published_at: '2026-10-01', sort_order: 2, is_active: true }]);
+  await T('news_cards', [{ title_ar: 'خصومات تصل حتى 30%', description_ar: 'على مجموعة مختارة من العدسات الأصلية بكفالة الوكيل لفترة محدودة', tag_ar: 'عرض خاص', tag_color: '#D5001C', link_url: 'store.html', published_at: new Date(Date.now() - 20 * 864e5).toISOString().slice(0, 10), image_url: PNG, sort_order: 1, is_active: true }, { title_ar: 'خبر بلا رابط ولا صورة', description_ar: 'نصّ تجريبي', tag_ar: 'خبر', tag_color: 'javascript:x', link_url: '', published_at: new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), sort_order: 2, is_active: true },
+    /* (WEB-F21) خبر عمره أكتر من سنة ⇒ ما بيظهر */ { title_ar: 'خبر عتيق', description_ar: 'من زمان', tag_ar: 'خبر', link_url: '', published_at: '2024-05-25', sort_order: 3, is_active: true }]);
   await T('footer_links', [{ label_ar: 'Instagram', url: 'https://instagram.com/x', icon_name: 'instagram', link_type: 'social', sort_order: 1, is_active: true }, { label_ar: 'Facebook', url: '#', icon_name: 'facebook', link_type: 'social', sort_order: 2, is_active: true }]);
   await T('agents', [{ name: 'وكيل اللاذقية', city: 'اللاذقية', phone: '0944123456', is_active: true, sort_order: 1 }]);
   /* (TASK-A0544) مصدر فروع الموقع الوحيد: gmt_settings · store_branches (كان احتياطاً من gmt_store.branches — عمودٌ غير موجود في القاعدة الحيّة) */
@@ -39,6 +40,7 @@ async function seed() {
   ok(!m.hscroll, 'لا تمرير أفقي على الكمبيوتر');
   ok(m.nav.includes('الأخبار') && m.nav.includes('الفروع والوكلاء') && m.nav.includes('المنتجات'), 'القائمة: عناصر القاعدة + «الأخبار» + «الفروع والوكلاء»: ' + m.nav.join(' | '));
   ok(m.slides === 3 && m.dots === 3, 'الهيرو ٣ شرائح بنقاط');
+  ok(await pg.evaluate(() => document.getElementById('ft-copy').textContent.includes('© ' + new Date().getFullYear()) && !/عتيق/.test(document.getElementById('news-scroll').textContent)), '(WEB-F21) الخبر القديم مخفي وسنة الحقوق حالية');
   ok(m.svc === 7 && m.svcKey === 2 && m.ql === 8 && m.why === 5 && m.news === 2, 'الخدمات ٧ (المتجر والتتبّع بارزان) · روابط ٨ · لماذا ٥ · أخبار ٢');
   ok(/wa\.me\/963939773715/.test(m.contactHref || '') && m.contactVis, '«تواصل معنا» يفتح واتساب الرقم المضبوط: ' + m.contactHref);
   ok(m.nl === 'block' || m.nl === 'grid', 'قسم الاشتراك ظاهر (كان مخفياً دائماً)');

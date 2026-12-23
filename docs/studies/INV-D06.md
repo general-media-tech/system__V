@@ -97,6 +97,7 @@
 - للجلسة: SQL على القاعدة الحيّة (`gmt_push_on_settlement`) + أثر إزعاج ⇒ موافقة. البديل بلا DB: نافذة d + إشعار التسوية العامّ القائم.
 
 ### INV-D06g
+- منجز: ✅ 23 ك1 — كلّ المراحل ما عدا ③ (قرار المالك): `t_inv_deficit_reason` · `t_inv_cycle_count` · `t_tool_charter` · `syntax` · `scan_hidden` · `t_owner_patterns` خضرا على b576
 - العنوان: فحص شامل وتوثيق
 - للجلسة: لا
 - الملفّات: `docs/سجل_الاختبارات.md`

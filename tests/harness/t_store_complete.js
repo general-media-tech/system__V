@@ -15,13 +15,13 @@ const store = { categories: cats, banners: [], offers: [], branches: [], product
   const o = await H.open('logo.jpg', { init: VISITOR, w: 412, h: 860, mobile: true, wait: 0 }); const pg = o.pg;
   await o.ctx.route(/\/storage\/v1\/object\/public\/products-images\/store\/home\.json/, r => r.fulfill({ status: 404, body: '' }));
   await pg.goto(H.BASE + 'store.html', { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(6500);
-  const st = () => pg.evaluate(() => { const w = document.getElementById('pm-complete'); return { shown: !w.classList.contains('hidden'), ids: [...w.querySelectorAll('.pmc')].map(b => b.dataset.id), on: [...w.querySelectorAll('.pmc.on')].map(b => b.dataset.id), btn: document.getElementById('pmc-add').textContent, dis: document.getElementById('pmc-add').disabled }; });
+  const st = () => pg.evaluate(() => { const w = document.getElementById('pm-complete'); return { shown: !w.classList.contains('hidden'), ids: [...w.querySelectorAll('.pmc')].map(b => b.dataset.id), on: [...w.querySelectorAll('.pmc.on')].map(b => b.dataset.id), btn: ((document.getElementById('pmc-tot') || {}).textContent || '') + ' | ' + document.getElementById('pmc-add').textContent, dis: document.getElementById('pmc-add').disabled }; });
   await pg.evaluate(() => openProductModal('cam')); await pg.waitForTimeout(1200); let s = await st();
   ok(s.shown && s.ids[0] === 'bat' && !s.ids.includes('bat2'), 'كاميرا R50 ⇒ أوّل اقتراح البطارية التي يذكر توافقُها R50 (لا بطارية كاميرا أخرى): ' + s.ids.join(' · '));
   ok(['sd', 'bag', 'pl26'].every(x => s.ids.includes(x)) && !s.ids.includes('big') && !s.ids.includes('noprice') && !s.ids.includes('head') && !s.ids.includes('misc'), '(seq B677) ثمّ ما يلزم الكاميرا: الحقيبة · لوح الإضاءة الصغير Pl26 (لا اللوح الكبير) · الذاكرة — بلا منتج بلا سعر ولا ما لا يخصّها');
   ok(s.dis && s.on.length === 0 && /اختر/.test(s.btn), 'لا شيء مختار مسبقاً — الزبون يختار');
   await pg.click('.pmc[data-id="bat"]'); await pg.click('.pmc[data-id="sd"]'); s = await st();
-  ok(s.on.join() === 'bat,sd' && !s.dis && /مع 2 قطع/.test(s.btn) && /\+\$47\.00|\+\$46\.98/.test(s.btn), 'اختيار قطعتين ⇒ الزرّ يذكر العدد والمجموع: ' + s.btn);
+  ok(s.on.join() === 'bat,sd' && !s.dis && /الملحقات \(2\)/.test(s.btn) && /\$47\.00|\$46\.98/.test(s.btn) && /المجموع/.test(s.btn), 'اختيار قطعتين ⇒ الزرّ يذكر العدد والمجموع: ' + s.btn);
   await pg.click('#pmc-add'); await pg.waitForTimeout(1200);
   const cart = await pg.evaluate(() => store.cart.map(i => [i.id, i.qty]));
   ok(cart.length === 3 && ['cam', 'bat', 'sd'].every(id => cart.some(c => c[0] === id && c[1] === 1)), 'ضغطة واحدة ⇒ المنتج وما اختاره في السلّة: ' + JSON.stringify(cart));
