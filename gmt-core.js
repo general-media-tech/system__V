@@ -207,7 +207,7 @@
       /* (seq B1625) رابط الباقة #package=<id> ⇐ صفحة p/k_<id>.html بصورة الباقة (كان بيطلع شعار المتجر بالإنستغرام) */
       var x = new URL(url, g.location.href), m = /^#(product|package)=([^&]+)/.exec(x.hash), id = m ? (m[1] === 'package' ? 'k_' : '') + decodeURIComponent(m[2]) : '';
       if (!id || !/\/store\.html$/i.test(x.pathname) || !_shareIds || !_shareIds[id]) return url;
-      return new URL('p/' + id.replace(/[^A-Za-z0-9_-]/g, '_') + '.html', x.href).href;
+      return new URL('p/' + id.replace(/[^A-Za-z0-9_-]/g, '_') + '.html?s=1', x.href).href;   /* (STO-F72) ?s=1 ⇐ فتح المتجر فوراً */
     } catch (_) { return url; }
   }
   function shareStore(u, name) {
