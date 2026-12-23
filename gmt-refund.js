@@ -90,7 +90,14 @@
     var origRaw = items.reduce(function (s, i) { return s + Number(i.unit_price || i.price || 0) * (Number(i.qty) || 0); }, 0);
     var ratio = (origRaw > 0 && isFinite(Number(inv.total))) ? Math.max(0, Math.min(1, Number(inv.total) / origRaw)) : 1;
     var raw = refunded.reduce(function (s, i) { return s + Number(i.unit_price || i.price || 0) * i.refundQty; }, 0);
-    var total = r2(raw * ratio), debtRem = Math.max(0, Number(inv.remaining_amount) || 0), paidNow = invCash(inv);
+    var total = r2(raw * ratio), remRaw = Math.max(0, Number(inv.remaining_amount) || 0), colPaid = 0;
+    /* 🐞 (POS-F44) أوردر انقبض ثمنه (تحصيل) والفاتورة لسّا «غير مدفوعة» ⇐ رجوعه = مصاري بترجع من الصندوق، مو إلغاء دين */
+    if (remRaw > 0.004) {
+      var cl = await getJ(o, '/rest/v1/branch_transfers?type=eq.collection&status=neq.cancelled&invoice_id=eq.' + encodeURIComponent(inv.id) + '&select=id,amount,reversed_of') || [];
+      if (cl.length) { var rv = await getJ(o, '/rest/v1/branch_transfers?type=eq.reversal&status=neq.cancelled&select=kind,reversed_of') || [], off = {}; rv.forEach(function (t) { off[String(t.reversed_of || String(t.kind || '').replace(/^reversal:/, ''))] = 1; });
+        cl.forEach(function (t) { if (!t.reversed_of && !off[String(t.id)]) colPaid = r2(colPaid + Math.abs(Number(t.amount) || 0)); }); }
+    }
+    var debtRem = r2(Math.max(0, remRaw - colPaid)), paidNow = invCash(inv) + colPaid;
     var debtCancelled = r2(Math.min(debtRem, total)), cashBack = r2(Math.max(0, total - debtCancelled));
     var reason = o.reason || 'مرتجع شحن';
     /* ③ فاتورة الإرجاع — لا شيء قبلها */
@@ -113,7 +120,10 @@
     for (var k = 0; k < refunded.length; k++) {
       var it = refunded[k], pid = it.product_id || null;   /* (Q4 · TASK-B0575) .id = رقم بند invoice_items مش منتج */
       if (!pid) { issues.push('«' + (it.product_name || 'بند') + '» بلا منتج معروف — المخزون ما رجع، رجّعه يدوياً'); continue; }
+      /* (POS-F39) الحركة بتحمل رقم سطر فاتورة المرتجع ⇐ «حركة المنتج» بتعرف من وين رجعت · وبينشال السياق فوراً */
+      var cx = null; try { if (global.GMTStockCtx) { global.GMTStockCtx('return', rinv.id); cx = global.__gmtStockCtx; } } catch (_) {}
       var st = await addStock(o, pid, stockBk, it.refundQty);
+      if (cx && global.__gmtStockCtx === cx) global.__gmtStockCtx = null;
       if (!st.ok) issues.push('تعذّر إعادة المخزون لـ«' + (it.product_name || pid) + '»' + (st.error ? ' (' + String(st.error).slice(0, 60) + ')' : ''));
     }
     /* ⑤ دين الأصل — تحديثٌ مشروط بالقيمة المقروءة */
@@ -121,7 +131,7 @@
       var okD = false;
       for (var t = 0; t < 3 && !okD; t++) {
         try {
-          var cur = t === 0 ? debtRem : Math.max(0, Number(((await getJ(o, '/rest/v1/invoices?id=eq.' + encodeURIComponent(inv.id) + '&select=remaining_amount'))[0] || {}).remaining_amount) || 0);
+          var cur = t === 0 ? remRaw : Math.max(0, Number(((await getJ(o, '/rest/v1/invoices?id=eq.' + encodeURIComponent(inv.id) + '&select=remaining_amount'))[0] || {}).remaining_amount) || 0);
           var next = r2(Math.max(0, cur - Math.min(cur, debtCancelled)));
           var pr = await fetch(o.url + '/rest/v1/invoices?id=eq.' + encodeURIComponent(inv.id) + '&remaining_amount=eq.' + cur, { method: 'PATCH', headers: H(o, { 'Content-Type': 'application/json', Prefer: 'return=representation' }),
             body: JSON.stringify({ remaining_amount: next, payment_status: next <= 0.004 ? 'paid' : (paidNow > 0.004 ? 'partial' : 'unpaid') }) });

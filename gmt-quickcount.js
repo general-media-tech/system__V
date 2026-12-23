@@ -212,7 +212,7 @@
     /* (seq 2439/2445) عدّ الكراتين الفارغة لنفس الفرع (أدمن) — مو بضاعة، ما بتدخل بالجرد نفسه */
     async function countBoxes() {
       try {
-        if (!g.GMTSpareBoxes) await new Promise(function (res, rej) { var sc = doc.createElement('script'); sc.src = 'gmt-spare-boxes.js?v=20261215b785'; sc.onload = function () { res(); }; sc.onerror = function () { rej(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; doc.head.appendChild(sc); });
+        if (!g.GMTSpareBoxes) await new Promise(function (res, rej) { var sc = doc.createElement('script'); sc.src = 'gmt-spare-boxes.js?v=20261215b857'; sc.onload = function () { res(); }; sc.onerror = function () { rej(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; doc.head.appendChild(sc); });
         await g.GMTSpareBoxes.open({ count: S.branch || true, staff: true });
       } catch (e) { say('تعذّر: ' + esc(e.message), 'bad'); }
     }
