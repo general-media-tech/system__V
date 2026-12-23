@@ -1,9 +1,9 @@
 {
  "summary": {
-  "buttons": 1422,
-  "covered": 567,
-  "uncovered": 855,
-  "pct": 39.9
+  "buttons": 1427,
+  "covered": 573,
+  "uncovered": 854,
+  "pct": 40.2
  },
  "pages": {
   "admin_pos.html": {
@@ -83,8 +83,8 @@
    "covered": 3
   },
   "orders.html": {
-   "buttons": 187,
-   "covered": 65
+   "buttons": 188,
+   "covered": 66
   },
   "passwords.html": {
    "buttons": 6,
@@ -95,24 +95,24 @@
    "covered": 0
   },
   "pos.html": {
-   "buttons": 192,
-   "covered": 78
+   "buttons": 193,
+   "covered": 80
   },
   "preview_ui2.html": {
    "buttons": 4,
    "covered": 1
   },
   "purchase.html": {
-   "buttons": 99,
-   "covered": 34
+   "buttons": 100,
+   "covered": 35
   },
   "quote.html": {
    "buttons": 23,
    "covered": 11
   },
   "sales_log.html": {
-   "buttons": 7,
-   "covered": 3
+   "buttons": 9,
+   "covered": 5
   },
   "scanner.html": {
    "buttons": 14,

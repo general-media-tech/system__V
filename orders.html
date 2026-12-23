@@ -108,6 +108,22 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-tools.js?v=20261215b785"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261215b878"></script>
+<style>/* (CRIT-D03) ترتيب الشاشة عالموبايل: رصّ بس — ولا زرّ انشال ولا انخفى */
+@media (max-width:640px){
+  .ord-top{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ord-top>*{margin:0!important;min-width:0}
+  .ord-top>#stats-detail{grid-column:1/-1}
+  .ord-top>div:first-of-type,.ord-top>button{padding:10px 12px!important;border-radius:16px}
+  .ord-top #grandTotal{font-size:19px;line-height:1.3}
+  .ord-top>button>span{display:none}
+  main{margin-top:0!important}
+  #appContent>:not([hidden])~:not([hidden]){margin-top:12px}
+  .ord-flt{flex-wrap:nowrap!important;overflow-x:auto;margin-inline:-16px;padding-inline:16px;scroll-snap-type:x proximity}
+  .ord-flt>*{flex:0 0 auto!important;scroll-snap-align:start}
+  .ord-flt>select{min-width:0!important;max-width:46vw}
+  #ord-tools>.ord-now{order:3}#ord-tools>.ord-more{order:4}#ord-tools>[data-rcpt-batch]{order:2}#ord-tools>.bg-red.col-span-2{order:1}
+}
+</style>
 <style>/* (TASK-B0509) على الهاتف: الأدوات الأقلّ استعمالاً خلف «المزيد من الأدوات» */@media (max-width:1023px){#ord-tools:not(.ord-open) .ord-x{display:none!important}}/* (seq B1047 «زرّ المزيد من الأدوات على الكمبيوتر ما عم يغيّر شي») lg:hidden غير موجود في CSS المبنيّ ⇒ الزرّ ظهر على الكمبيوتر بلا عمل (الأدوات كلّها ظاهرة هناك) */@media (min-width:1024px){#ord-more-btn{display:none!important}}/* صيد النمط: أصنافٌ مستعملة هنا وغير موجودة في lib/tailwind.css المبنيّ ⇒ النوافذ لا تأخذ عرضها المقصود على الكمبيوتر */@media (min-width:640px){.sm\:max-w-md{max-width:28rem}.sm\:rounded-3xl{border-radius:1.5rem}.sm\:w-\[420px\]{width:420px}.sm\:w-\[460px\]{width:460px}}@media (min-width:768px){.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (min-width:1024px){.lg\:hidden{display:none!important}}</style>
 </head>
 <body class="pb-28">
@@ -282,7 +298,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             <!-- (المالك seq 884 «زرّ تتبّع شحنات المفتي ما عاد له داعي — استبدله بتحديث فوري الآن لكلّ الشركات») يفحص المفتي وسات وبابل
                  ويُعيد الفرز فوراً. الفحص يحدث وحده عند الفتح وكلّ ٤ ساعات؛ هذا للتحديث الآن. -->
             <button type="button" onclick="carrierCheckNow(true)" data-carrier-now data-hint="يفحص حالة شحنات المفتي وسات وبابل من مواقعهم الآن ويُعيد فرز «📍 تم الوصول» — يحدث وحده عند الفتح وكلّ ٤ ساعات"
-                    class="col-span-2 text-center bg-red-600 text-white px-4 py-2.5 rounded-xl font-black text-xs flex items-center justify-center gap-2 shadow-sm">
+                    class="ord-now col-span-1 lg:col-span-2 text-center bg-red-600 text-white px-2 py-2.5 rounded-xl font-black text-xs flex items-center justify-center gap-2 shadow-sm">
                 ⟳ تحديث فوري الآن <span data-carrier-last class="text-[10px] font-bold text-red-100"></span>
             </button>
             <!-- (TASK-A0539 · seq 916 · TASK-A0542 · seq 927 «وين برفع الإيصالات أو بصوّرهم؟») زرّان واضحان: الكاميرا أو المعرض مباشرةً -->
@@ -295,7 +311,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             <button type="button" onclick="window.GMTUndo && GMTUndo.panel()" data-hint="تراجع وإعادة لتعديلات الأوردرات (Ctrl+Z · Ctrl+Y) — يعيد القيم فعلاً في القاعدة"
                     class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">↶ تراجع</button>
             <button type="button" id="ord-more-btn" aria-expanded="false" aria-controls="ord-tools" onclick="var o=document.getElementById('ord-tools').classList.toggle('ord-open');this.setAttribute('aria-expanded',o);this.firstElementChild.textContent=o?'إخفاء الأدوات':'المزيد من الأدوات';"
-                    class="lg:hidden col-span-2 text-center bg-gray-50 border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2"><span>المزيد من الأدوات</span> ⋯</button>
+                    class="ord-more lg:hidden col-span-1 text-center bg-gray-50 border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2"><span>المزيد من الأدوات</span> ⋯</button>
             <button onclick="document.getElementById('addModal').classList.remove('hidden'); initAddModal();" class="bg-red text-white px-4 py-2.5 rounded-xl font-black text-xs shadow-md flex items-center justify-center gap-2 col-span-2 lg:col-span-1">
                 <i data-lucide="plus-circle" class="w-4 h-4"></i> إضافة طلب
             </button>
@@ -307,7 +323,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <main class="p-4 max-w-5xl mx-auto space-y-6 mt-4">
 
     <!-- إحصائيات -->
-    <section class="space-y-3">
+    <!-- (CRIT-D03 · seq 2405 «ازدحام الوظائف في شاشة واحدة») الموبايل: أوّل أوردر كان ينزل بعد شاشة ونص ⇒ نفس الأزرار كلّها، بس مرصوصة أحسن -->
+    <section class="space-y-3 ord-top">
         <div onclick="toggleStats()" data-hint="إظهار أو إخفاء شريط الإحصاء العلوي." class="bg-white p-5 rounded-2xl card-shadow border-r-4 border-red flex justify-between items-center cursor-pointer active:scale-98 transition-transform">
             <div>
                 <p class="text-[10px] font-bold text-gray-400">المجموع الكلي</p>
@@ -397,7 +414,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
         <!-- (seq 892) «المطلوب منك الآن» — كلّ ما ينتظرك بالأحمر، والضغط يأخذك إليه -->
         <div id="action-bar" class="hidden rounded-2xl border-2 border-red-200 bg-red-50 px-3 py-2.5" data-action-bar></div>
         <!-- فلتر سريع: شركة الشحن + الفرع -->
-        <div class="flex gap-2 flex-wrap">
+        <div class="flex gap-2 flex-wrap ord-flt no-scrollbar" role="group" aria-label="فلاتر الأوردرات">
             <select id="filter-company" onchange="render()" class="flex-1 min-w-[140px] px-3 py-2.5 bg-white rounded-xl text-xs font-bold border border-gray-200 text-gray-600">
                 <option value="">🚚 كل الشركات</option>
                 <option value="المفتي">المفتي</option>
@@ -4461,6 +4478,11 @@ document.getElementById('formEdit').onsubmit = async (e) => {
         const _lockMsg = await ordersLockBlock(_prevOrder, data.status);
         if (_lockMsg) { btn.disabled = false; btn.textContent = 'حفظ التعديلات'; ordersLockShow(_lockMsg, _prevOrder); return; }
     }
+    /* (CRIT-D04) الأوردر مقبوض والمبلغ بالصندوق: ترجيع حالته أو تغيير المطلوب من هون ما بيحرّك الصندوق ⇒ منقول هالشي قبل الحفظ (تنبيه مو منع) */
+    if (_prevOrder.status === 'completed' && (data.status !== 'completed' || Math.abs(_coll - collectOf(_prevOrder)) > 0.009)) {
+        const _in = await collInBox(id);
+        if (_in > 0 && !(await GMTAsk.confirm('هالأوردر مقبوض، و' + fxM(_in) + ' مسجّلة بالصندوق.\nالتعديل بيغيّر الأوردر بس — المبلغ بيضلّ بالصندوق متل ما هو. إذا البضاعة رجعت استعمل «مرتجع».\nتكمّل التعديل؟', { title: '💰 المبلغ مقبوض', okText: 'كمّل التعديل' }))) { btn.disabled = false; btn.textContent = 'حفظ التعديلات'; return; }
+    }
     const _oldPhone  = String(_prevOrder.phone || '').replace(/[^0-9]/g, '');
     const _newPhone  = String(data.phone || '').replace(/[^0-9]/g, '');
     const _phoneChanged = !!_oldPhone && !!_newPhone && _oldPhone !== _newPhone;
@@ -7337,6 +7359,15 @@ async function collFlush() {
             if (o.status === 'completed') await addCollectionToBranchCashbox(o);   /* لسّا مو «تم التحصيل» ⇐ الحالة نفسها ناطرة النت: مننطر */
         }
     } catch (_) {} finally { _collBusy = false; }
+}
+/* المبلغ المسجَّل بالصندوق عن هالأوردر (بلا المعكوس) — ٠ إذا ما في أو ما قدرنا نقرا */
+async function collInBox(id) {
+    try {
+        const r = await fetch(`${SUPA_URL}/rest/v1/branch_transfers?type=eq.collection&order_id=eq.${encodeURIComponent(id)}&select=id,amount&limit=1`, { headers: SB_HEADERS }), c = r.ok ? (await r.json())[0] : null;
+        if (!c) return 0;
+        const v = await fetch(`${SUPA_URL}/rest/v1/branch_transfers?reversed_of=eq.${encodeURIComponent(c.id)}&select=id&limit=1`, { headers: SB_HEADERS });
+        return v.ok && (await v.json()).length ? 0 : Number(c.amount) || 0;
+    } catch (_) { return 0; }
 }
 async function collMissLoad() {
     if (Date.now() - _collMissAt < 300000) return;
@@ -13293,14 +13324,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b893"></script>
+<script src="gmt-pwa.js?v=20261215b906"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b797"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b893"></script>
+<script src="gmt-whatsnew.js?v=20261215b906"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>
