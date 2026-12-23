@@ -17,8 +17,8 @@ const by = n => H.call('/rest/v1/products?name=eq.' + encodeURIComponent(n) + '&
   await pg.evaluate(async () => { document.getElementById('f-alt-names').value = 'هولدر موبايل'; await saveProduct(); }); await sleep(1500);
   ok((await by('ABC-55')).length === 1, 'مع اسم عربي بالبديلة ⇒ انحفظ');
   /* ② منتج قديم بلا عربي: السعر بيتعدّل */
-  await pg.evaluate(async id => { window.__t.length = 0; closeModal('product-modal'); await openProductModal(id); document.getElementById('f-price').value = '77'; await saveProduct(); }, P.id); await sleep(3000);
-  ok(Number((await by('XYZ-900'))[0].price) === 77 && /بلا اسم عربي/.test(await toasts()), 'منتج قديم بلا عربي ⇒ السعر انحفظ مع تنبيه (ما في منع)');
+  await pg.evaluate(async id => { window.__t.length = 0; closeModal('product-modal'); await openProductModal(id); document.getElementById('f-price').value = '97'; await saveProduct(); }, P.id); await sleep(3000);   /* فوق سعر الجملة (٨٠) — تحته بيطلع سؤال «تأكّد من السعر» */
+  ok(Number((await by('XYZ-900'))[0].price) === 97 && /بلا اسم عربي/.test(await toasts()), 'منتج قديم بلا عربي ⇒ السعر انحفظ مع تنبيه (ما في منع)');
   /* ③ زرّ الحالة بصفحة المنتج */
   await pg.evaluate(() => { document.querySelectorAll('.modal-overlay').forEach(x => x.style.display = 'none'); }); await pg.evaluate(id => invOpenFullEdit(id), prods[1].id); await pg.waitForSelector('#gmt-pe [data-pe-cond]', { timeout: 9000 }).catch(() => {});
   const c = await pg.evaluate(() => { const n = document.querySelector('#gmt-pe [data-f="name"]'), b = document.querySelector('#gmt-pe [data-pe-cond]'), nt = document.querySelector('#gmt-pe [data-pe-condnote]'), a = nt.innerText; b.click(); const x = n.value; b.click(); return { a, x, y: n.value }; });

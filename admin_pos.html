@@ -536,7 +536,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-stock.js?v=20261215b785" defer></script>
   <script src="gmt-reconcile.js?v=20261215b785" defer></script><!-- (TASK-A0574) مراجعة جرود نقاط البيع -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b977" defer></script>
+  <script src="gmt-notify.js?v=20261215b1032" defer></script>
   <script src="gmt-inbox.js?v=20261215b977" defer></script>
   <script src="gmt-custsrc.js?v=20261213a111"></script><!-- (POS-D09e) تسميات مصادر العملاء -->
   <script src="gmt-vcf.js?v=20261213a111"></script><!-- (POS-D09e) وحدة vCard المشتركة -->
@@ -545,13 +545,13 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
        gmt-suggest.js مطلوب قبله: المطابقة المتسامحة تعيش فيه، وهو نفسه
        الذي تستعمله صفحة الأوردرات — فما يُطابَق هناك يُطابَق هنا. -->
   <script src="gmt-transfer-print.js?v=20261213a114"></script>
-  <script src="gmt-suggest.js?v=20261215b391"></script>
+  <script src="gmt-suggest.js?v=20261215b1032"></script>
   <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-ledger.js?v=20261215b953"></script>
-  <script src="gmt-boxcount.js?v=20261215b785"></script>
-  <script src="gmt-debts.js?v=20261215b785"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
+  <script src="gmt-boxcount.js?v=20261215b1032"></script>
+  <script src="gmt-debts.js?v=20261215b1032"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
   <script src="gmt-modal.js?v=20261222b351"></script> <!-- (SH-D04f/g/h) -->
 <script src="gmt-commbox.js?v=20261215b838"></script>
   <script src="gmt-deposits.js?v=20261215b395"></script><!-- (ACC-D03) ودائع بربح شهري + مستحقّات قريبة -->
@@ -8489,15 +8489,17 @@ var _gmtM_SH_D04r_6 = GMTModal.open({ bare: true, dismissible: false, id: 'bn-ov
     ).join('') || '<div style="color:#5b6472;font-size:12px;">لا فروع بعد — تُنشأ من نظام الجرد.</div>';
     document.getElementById('bn-save').onclick = async () => {
       const inputs = Array.from(document.querySelectorAll('#bn-list [data-bk]'));
-      let n = 0;
+      let n = 0; const bad = [];
       for (const inp of inputs) {
         const orig = (rows.find(r => r.key_name === inp.dataset.bk) || {}).display_name || '';
         const v = inp.value.trim();
         if (v && v !== orig) {
-          await fetch(SB_URL + '/rest/v1/inv_columns?key_name=eq.' + encodeURIComponent(inp.dataset.bk), { method:'PATCH', headers:H, body: JSON.stringify({ display_name: v }) });
-          n++;
+          let sv = null;
+          try { sv = await fetch(SB_URL + '/rest/v1/inv_columns?key_name=eq.' + encodeURIComponent(inp.dataset.bk), { method:'PATCH', headers:H, body: JSON.stringify({ display_name: v }) }); } catch (_) {}
+          if (sv && sv.ok) { n++; const rw = rows.find(r => r.key_name === inp.dataset.bk); if (rw) rw.display_name = v; } else bad.push(v);
         }
       }
+      if (bad.length) { showToast('❌ ما انحفظ: ' + bad.join('، ') + (n ? ' — والباقي ('+n+') انحفظ' : '') + '. جرّب مرّة تانية.', 'err'); return; }
       /* (ADM-X02) الإشعار غير الحاجب ثمّ إغلاق اللوحة كما كان. */
       showToast(n ? ('تمّ تحديث '+n+' — يظهر بكل الواجهات والفواتير') : 'ما في تغييرات');
       _gmtM_SH_D04r_6.close();
@@ -8529,14 +8531,14 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1028"></script>
+<script src="gmt-pwa.js?v=20261215b1038"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1008"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b1028"></script>
+<script src="gmt-whatsnew.js?v=20261215b1038"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
