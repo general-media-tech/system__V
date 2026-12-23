@@ -8,7 +8,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await H.call('/rest/v1/gmt_eu_parcels', [{ id: 'l1', title: 'فلاش', tracking: '358110318601', carrier: 'dhl', status: 'transit', eur_price: 38, bought_at: '2026-12-16', invoice_id: 982, stage_dates: {}, created_at: now }, { id: 'l2', title: 'هيرميس', tracking: '53353169400672', carrier: 'hermes', status: 'transit', eur_price: 37, bought_at: '2026-12-18', invoice_id: 982, stage_dates: {}, created_at: now }]);
   const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 390, h: 900, mobile: true, wait: 4500 });
   try {
-    await pg.evaluate(() => { const o = document.getElementById('gmt-wn-ov'); if (o) o.remove(); }); await pg.click('#btn-eu-parcels'); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(700);
+    await pg.evaluate(() => { const o = document.getElementById('gmt-wn-ov'); if (o) o.remove(); }); await pg.evaluate(() => openEuParcels()); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(700);
     ok(await pg.evaluate(() => !!document.querySelector('[data-eu-live-go]') && !!document.querySelector('a[data-eu-ext][href="gmt-track-ext.zip"]')), 'زرّ «🔄 تحديث حيّ» + «🧩 تثبيت الإضافة» (رابط الـzip) ظاهران');
     await pg.click('[data-eu-live-go]'); await sleep(300);
     ok(await pg.evaluate(() => !document.querySelector('.eu-live')), 'بلا إضافة: ما في شارات + تنبيه بالتثبيت (لا يتظاهر بتحديث)');

@@ -91,7 +91,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   /* شحناتي بأوروبا: «✏️ وين بعدّل؟» + «＋ عرّف منتج جديد» جوّا التفكيك */
   await pg.evaluate(() => { try { closeModal && closeModal(); } catch (_) {} document.getElementById('addModal') && document.getElementById('addModal').classList.add('hidden'); });
   await H.call('/rest/v1/gmt_eu_parcels', [{ title: 'كاميرا مع بطارية', eur_price: 100, status: 'transit', invoice_id: IV.id, items: [{ product_id: CAM.id, name: CAM.name }] }]);
-  await pg.evaluate(() => document.getElementById('btn-eu-parcels').click()); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
+  await pg.evaluate(() => openEuParcels()); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
   ok(await pg.evaluate(() => { const w = document.querySelector('[data-eu-where]'); return !!w && /استلمت زيادة/.test(w.textContent) && /عرّف منتج جديد/.test(w.textContent); }), '«✏️ وين بعدّل أو بضيف منتجات مع الشحنة؟» بأعلى شحناتي بأوروبا');
   await pg.evaluate(() => { const c = document.querySelector('[data-eu-card] [data-eu-more]'); if (c) c.click(); }); await sleep(200);
   await pg.evaluate(() => document.querySelector('[data-eu-split]').click()); await sleep(500);
