@@ -274,6 +274,11 @@ def main():
         if bad: sys.exit('✘ علامات تعارض بـ' + ' · '.join(bad[:5]) + ' — ما دفعت')
         if len(open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read().encode('utf-8')) < SW_MIN: sys.exit('✘ sw.js صار صغير بعد الدمج الأخير — ما دفعت')
         no_lost(a.live)
+        # (٢٣ ك١) عمود مو موجود بالقاعدة = خطأ مبلوع وحماية ما بتشتغل ⇒ تنبيه (ما بيوقف النشر — القاعدة ممكن تكون مضغوطة)
+        try:
+            cc = subprocess.run(['node', 'tools/check_columns.js'], cwd=ROOT, capture_output=True, text=True, timeout=60)
+            if cc.returncode: print('   ⚠️ ' + '\n   ⚠️ '.join([l for l in cc.stdout.strip().split('\n') if '✘' in l][:6]), flush=True)
+        except Exception as x: print('   ⚠ فحص الأعمدة ما كمّل:', x)
         if a.no_push: print('✅ تمّ commit محلياً (بلا push)'); return
         if a.live == LIVE and turn < 6: wait_site(a.live)
         sh('git', 'fetch', '-q', 'origin', ref(a.live))
