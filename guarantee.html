@@ -1391,6 +1391,9 @@ window.GMT_INTERNAL = 1;</script>
             }
         }
 
+        /* اليوم بنفس توقيت الساعة اللي جنبه — كان بتوقيت غرينتش، فكفالة بعد نصّ الليل كانت تنكتب بتاريخ مبارح */
+        const localDay = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
         // First-visit timestamp: captured once per browser (localStorage) so it survives the multi-step flow.
         function getOrSetFirstVisit() {
             const key = `firstVisit_${currentShortId}`;
@@ -1398,7 +1401,7 @@ window.GMT_INTERNAL = 1;</script>
             try { stored = localStorage.getItem(key); } catch (e) { /* storage may be unavailable */ }
             if (stored) return JSON.parse(stored);
             const now = new Date();
-            const value = { date: now.toISOString().split('T')[0], time: now.toTimeString().split(' ')[0] };
+            const value = { date: localDay(now), time: now.toTimeString().split(' ')[0] };
             try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore */ }
             return value;
         }
@@ -1426,7 +1429,7 @@ window.GMT_INTERNAL = 1;</script>
 
                 const activationPayload = {
                     activation_status: 'activated',
-                    activation_date: now.toISOString().split('T')[0],
+                    activation_date: localDay(now),
                     activation_time: now.toTimeString().split(' ')[0],
                     customer_typed_name: document.getElementById('sigFullName').value.trim() || null,
                     signature_base64: signatureBase64,

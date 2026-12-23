@@ -16770,7 +16770,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
       A.step=2; showStep();
       var tq=picked.reduce(function(s,p){return s+totalStock(p);},0), tc=picked.reduce(function(s,p){return s+cost(p)*totalStock(p);},0);
       document.getElementById('ath-sel-sum').textContent = picked.length+' منتجاً · '+tq+' قطعة · كلفة تقديرية $'+tc.toFixed(2);
-      var d=document.getElementById('ath-date'); if(d && !d.value) d.value=new Date().toISOString().slice(0,10);
+      var d=document.getElementById('ath-date'); if(d && !d.value) d.value=window.GMTClock?GMTClock.today():new Date().toISOString().slice(0,10);
       paintMode(); return;
     }
     var snaps = picked.map(snapOf), moved = {};
