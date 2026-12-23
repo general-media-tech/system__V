@@ -35,7 +35,7 @@ const setCart = (pg, offerId, normalId, coupon) => pg.evaluate(([o, n, cp]) => {
   ok(inv && near(inv.total, 145), '② الفاتورة المحفوظة 145 (' + (inv && inv.total) + (inv ? '' : ' · ' + toasts.slice(-3).join(' | ')) + ')');
   ok(inv && String(inv.coupon_code || '').toUpperCase() === 'TEN' && near(inv.discount_amount, 5), '② الكوبون مكتوب على الفاتورة بخصم 5 (' + (inv && inv.coupon_code) + ' · ' + (inv && inv.discount_amount) + ')');
   const d2 = await dump(); const cm2 = (d2.invoice_commissions || []).filter(x => String(x.invoice_id) === String(inv.id)).map(x => Number(x.amount)).sort((a, b) => a - b);
-  ok(cm2.length === 2 && near(cm2[0], 7.5) && near(cm2[1], 20), '② العمولة: بند العرض على سعره كاملاً (20) والعادي على سعره بعد الكوبون (7.5) ⇒ ' + cm2.join(' · '));
+  ok(cm2.length === 2 && near(cm2[0], 9.75) && near(cm2[1], 26.25), '② العمولة: بند العرض على سعره كاملاً (26) والعادي على سعره بعد الكوبون (9.75) والمجموع مجبور 36 ⇒ ' + cm2.join(' · '));
 
   // ③ سلّة كلّها عروض ⇒ خصم 0 مع رسالة، ولا يُكتب الكوبون (لا يُستهلك)
   ct = await setCart(pg, PO.id, null, pct);
