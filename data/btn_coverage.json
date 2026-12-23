@@ -1,7 +1,7 @@
 {
  "summary": {
-  "buttons": 1418,
-  "covered": 564,
+  "buttons": 1419,
+  "covered": 565,
   "uncovered": 854,
   "pct": 39.8
  },
@@ -103,8 +103,8 @@
    "covered": 1
   },
   "purchase.html": {
-   "buttons": 98,
-   "covered": 33
+   "buttons": 99,
+   "covered": 34
   },
   "quote.html": {
    "buttons": 23,
