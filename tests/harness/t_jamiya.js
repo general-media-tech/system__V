@@ -1,0 +1,26 @@
+// (ACC-D04b) الجمعية: حسابات صافية — node tests/harness/t_jamiya.js
+require('../../gmt-jamiya.js'); const J = globalThis.GMTJamiya;
+let ok = 0, bad = 0; const t = (n, c) => { if (c) { ok++; console.log('  ✔', n); } else { bad++; console.log('  ✘', n); } };
+const D = (o, x) => Object.assign({ id: 'd1', person_name: 'جمعية: السوق', direction: 'owed_to_me', note: 'جمعية السوق ' + JSON.stringify({ jam: Object.assign({ members: 10, share: 100, cur: 'USD', start: '2026-01', my_turn: 3 }, o) }) }, x || {});
+const E = (id, kind, amount, x) => Object.assign({ id, debt_id: 'd1', kind, amount }, x || {});
+let s = J.summary(D(), [E(1,'create',100), E(2,'create',100)], '2026-03-15');
+t('قسطين مدفوعين: المدفوع ٢٠٠ والصافي ٢٠٠ (إلي عندهم)', s.paid === 200 && s.net === 200 && s.received === 0);
+t('القسط الثالث مستحقّ هالشهر ومو متأخّر', s.dueNow === 100 && s.overdue === 0);
+t('شهر القبضة = الثالث (2026-03) والمبلغ ١٠٠٠', s.payoutMonth === '2026-03' && s.payoutAmount === 1000);
+s = J.summary(D(), [E(1,'create',100), E(2,'create',100), E(3,'create',100), E(4,'payment',1000)], '2026-03-20');
+t('بعد القبضة: الصافي −٧٠٠ (إلهم عندي) وباقي عليّ ٧٠٠', s.net === -700 && s.remainingToPay === 700 && s.payoutTaken);
+s = J.summary(D(), [E(1,'create',100), E(2,'create',50)], '2026-04-02');
+t('قسط جزئي: المتأخّر ١٥٠ (نصّ الثاني + الثالث) والرابع مستحقّ', s.overdue === 150 && s.dueNow === 100);
+s = J.summary(D(), [E(1,'create',200)], '2026-02-10');
+t('قسطين بدفعة وحدة بيغطّوا الأقدم أوّل', s.schedule[0].state === 'paid' && s.schedule[1].state === 'paid' && s.schedule[2].state === 'next');
+s = J.summary(D(), [E(1,'create',100), E(2,'create',100), E(3,'reverse',0,{ref_event:2})], '2026-02-10');
+t('حدث معكوس ما بينحسب', s.paid === 100);
+s = J.summary(D({ my_turn: 1 }), [E(1,'create',100), E(2,'payment',1000)], '2026-01-05');
+t('دوري أوّل واحد: الصافي سالب من أوّل يوم (طبيعي)', s.net === -900);
+s = J.summary(D({ shares: 2 }), [], '2026-01-05');
+t('سهمين: القسط ٢٠٠ والقبضة ٢٠٠٠', s.installment === 200 && s.payoutAmount === 2000);
+t('الشهر بيعبر السنة صح', J._addMonths('2026-11', 3) === '2027-02');
+t('دين عادي مو جمعية', !J.isJamiya({ person_name: 'أبو أحمد' }) && J.summary({ id: 'x', note: 'عادي' }, []) === null);
+s = J.summary(D(), Array.from({ length: 10 }, (_, i) => E(i + 1, 'create', 100)).concat([E(99, 'payment', 1000)]), '2026-12-01');
+t('خلصت: كلّ الأقساط والقبضة ⇒ الصافي صفر', s.done && s.net === 0);
+console.log(bad ? `✘ ${bad} فشل` : `ALL PASS (${ok})`); process.exit(bad ? 1 : 0);
