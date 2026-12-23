@@ -7,8 +7,20 @@ window.GMT_PUBLIC = 1;</script>
 <script src="gmt-road.js?v=20261110c"></script><script src="gmt-launch.js?v=20261119f"></script>
 
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GMT | تتبع الشحنة</title>
+<!-- (WEB-X02) -->
+<meta name="description" content="تتبّع شحنتك لدى جنرال ميديا تيك: أدخل رقم الشحنة أو رقم الجوال لمعرفة حالة طلبك ومكان وصوله.">
+<link rel="canonical" href="https://general-media-tech.github.io/system__V/track_order.html">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="General Media Tech">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:title" content="GMT | تتبع الشحنة">
+<meta property="og:description" content="تتبّع شحنتك لدى جنرال ميديا تيك: أدخل رقم الشحنة أو رقم الجوال لمعرفة حالة طلبك ومكان وصوله.">
+<meta property="og:url" content="https://general-media-tech.github.io/system__V/track_order.html">
+<meta property="og:image" content="https://general-media-tech.github.io/system__V/gmt-icon-512.png">
+<meta name="twitter:card" content="summary">
     
     <link rel="icon" type="image/jpeg" href="logo.jpg">
     <meta name="theme-color" content="#111111">
@@ -250,10 +262,10 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 
     <!-- صندوق البحث -->
     <div class="w-full max-w-md bg-white rounded-[2rem] p-6 shadow-xl shadow-gray-200/50 border border-white relative">
-        <label class="block text-[10px] font-black text-gray-400 mb-2 px-1 uppercase tracking-widest text-center">أدخل رقم الشحنة أو الجوال</label>
+        <label for="searchInput" class="block text-[10px] font-black text-gray-400 mb-2 px-1 uppercase tracking-widest text-center">أدخل رقم الشحنة أو الجوال</label>
         <div class="flex gap-2">
             <input type="text" id="searchInput" placeholder="مثال: 100234..." class="flex-1 bg-gray-50 p-4 rounded-2xl text-sm font-bold border border-gray-100 text-center text-gray-800 transition-all focus:bg-white focus:ring-4 focus:ring-red-50">
-            <button onclick="searchOrder()" id="searchBtn" class="bg-gmt-gradient text-white w-16 rounded-2xl flex items-center justify-center hover:shadow-lg hover:shadow-red-500/30 active:scale-95 transition-all shrink-0">
+            <button onclick="searchOrder()" id="searchBtn" type="button" aria-label="بحث عن الشحنة" class="bg-gmt-gradient text-white w-16 rounded-2xl flex items-center justify-center hover:shadow-lg hover:shadow-red-500/30 active:scale-95 transition-all shrink-0">
                 <i data-lucide="search" class="w-6 h-6"></i>
             </button>
         </div>
@@ -935,7 +947,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
         }
     </script>
 <script src="gmt-cust-push.js?v=20261202b82"></script><!-- (TASK-B0424 · المرحلة ٦) إشعارات الزبون لطلبه -->
-<script src="gmt-pwa.js?v=20261215b987"></script>
+<script src="gmt-pwa.js?v=20261215b1003"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>

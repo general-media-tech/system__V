@@ -103,7 +103,7 @@ check('⑪ _priceSeed reads the minimum sale price from products.net_cost', () =
 check('⑪ saving the invoice writes minPrice to net_cost, not cost_price', () => {
   const save = section('if(item.minPrice>0)payload.net_cost=item.minPrice;', 'instPayloads.push');
   assert.match(save, /payload\.net_cost=item\.minPrice/);
-  assert.match(save, /payload\.cost_price=item\.unitPrice/);
+  assert.match(save, /payload\.cost_price=(?:_avgIns\([^)]*\)\|\|)?item\.unitPrice/);   /* (PUR-F52b) أكتر من سطر لنفس المنتج ⇐ الوسطي، وإلّا سعر السطر */
 });
 check('⑪ persisted invoice line keeps the minimum sale price in min_price', () => {
   assert.match(source, /min_price:c\.minPrice/);
