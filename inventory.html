@@ -3403,7 +3403,8 @@ function pm2Sync(){
       const chip=(t,val,base)=>{ if(!(val>0)||!(base>0)) return ''; const d=val-base, pc=Math.round(d/base*100);
         return `<span class="${d>0?'ok':'bad'}">${t}: ${d>=0?'+':''}${d.toFixed(2)}$ (${pc}%)</span>`; };
       m.innerHTML = (chip('ربح المستهلك على التكلفة',price,cost) + chip('ربح الجملة على التكلفة',ws,cost) +
-        (price>0&&ws>0&&ws>price?'<span class="bad">الجملة أعلى من سعر المستهلك</span>':'')) ||
+        (price>0&&ws>0&&ws>price?'<span class="bad">الجملة أعلى من سعر المستهلك</span>':'') +
+        (price>0&&v('f-net-cost')>price?'<span class="bad">أدنى سعر بيع أعلى من سعر المستهلك</span>':'')) ||
         '<span>الهامش يظهر هنا حين تُعرف التكلفة (من فاتورة الشراء)</span>';
     }
     const t=document.getElementById('pm2-thumb'), pv=document.getElementById('img-preview');
@@ -7350,6 +7351,13 @@ async function saveProduct() {
       if (!_ex0 || String(_ex0.name || '').trim() !== name) { showToast(GMTSuggest.NEED_AR + ' (بالاسم أو بـ«الأسماء البديلة»)', 'error'); if (_altF) _altF.focus(); return; }
       setTimeout(() => showToast('⚠️ هالمنتج بلا اسم عربي — ضيف تعريف بـ«الأسماء البديلة»', 'warning'), 1500);
     }
+  }
+  /* (٢٣ ك١ · أدنى سعر 4430$ لمنتج سعره 498$) رقم زايد بالكتابة كان ينحفظ بلا كلمة ⇒ سؤال قبل الحفظ، بس إذا غيّرت الأسعار هلّق */
+  { const num = i => Number((document.getElementById(i) || {}).value) || 0, exP = editingProductId ? allProducts.find(p => String(p.id) === String(editingProductId)) : null;
+    const sale = num('f-price'), low = num('f-net-cost'), ws = num('f-wholesale-price');
+    const ch = !exP || sale !== (Number(exP.price) || 0) || low !== (Number(exP.net_cost) || 0) || ws !== (Number(exP.wholesale_price) || 0);
+    const bad = !ch || !sale ? [] : [low > sale ? ['f-net-cost', 'أدنى سعر بيع ($' + low + ') أعلى من سعر المبيع ($' + sale + ')'] : null, ws > sale ? ['f-wholesale-price', 'سعر الجملة ($' + ws + ') أعلى من سعر المبيع ($' + sale + ')'] : null].filter(Boolean);
+    if (bad.length && !(await GMTAsk.confirm(bad.map(x => '• ' + x[1]).join('\n') + '\n\nيمكن في رقم زايد بالكتابة. أحفظه هيك؟', { title: 'تأكّد من السعر', okText: 'احفظ هيك', cancelText: 'رجوع أصلّحه' }))) { const f = document.getElementById(bad[0][0]); if (f) { f.focus(); try { f.select(); } catch (_) {} } return; }
   }
 
   showLoading('جارٍ الحفظ...');
