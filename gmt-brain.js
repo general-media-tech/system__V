@@ -200,7 +200,7 @@
   var SRC_P = null;
   function loadSources() {
     if (global.GMTBrainSources) return Promise.resolve(global.GMTBrainSources);
-    if (!SRC_P) SRC_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-sources.js?v=20261215b365'; sc.onload = function () { res(global.GMTBrainSources || null); }; sc.onerror = function () { SRC_P = null; res(null); }; document.head.appendChild(sc); });
+    if (!SRC_P) SRC_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-sources.js?v=20261223f23'; sc.onload = function () { res(global.GMTBrainSources || null); }; sc.onerror = function () { SRC_P = null; res(null); }; document.head.appendChild(sc); });
     return SRC_P;
   }
   function noCost(x) {
@@ -1240,31 +1240,69 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     return null;
   }
   var BIZ_W = /^(كم|قدي?ش|اديش|شو|هي|هو|كل|كله|كلها|كلنا|ال?مجموع|ال?اجمالي|كان|كانت|من|ب|في|و|عنا|عندنا|لحد|هلق|لهلق|هلا|طيب|و?(ال)?(مبيعات|مبيعاتنا|مبيعاتي|مبيوع|ربح|ارباح|خساره|خسائر)|بعنا|بعت|ربحنا|ربحت|ارباحنا|مربح|خسرنا|ا?مبارح|البارحه|امس|اليوم|(هال|بال|بهال|ال|ب)?(شهر|اسبوع|جمعه|سنه)|ال(ماضي|ماضيه|فايت|فايته)|اللي|فات|راح|فرعي|بفرعي|محلي|بمحلي)$/;
+  /* الخادم بيقصّ كلّ ردّ على ١٠٠٠ صف ⇒ صفحات (وإلّا مجموع السنة بينقص بلا ما حدا ينتبه) */
+  async function qAll(path) {
+    var out = [];
+    for (var f = 0; f < 30000; f += 1000) { var r = await q('MAIN', path + '&limit=1000&offset=' + f); if (!Array.isArray(r)) return null; out = out.concat(r); if (r.length < 1000) return out; }
+    return null;
+  }
+  async function periodOrders(P, me) {
+    var ord = await qAll('gmt_orders?select=id,price,status,branch,prepared_branch,created_at,shipped_at,invoice_id,linked_invoice_id,is_deleted,items_json,product,qty&status=in.(shipped,delivered,completed)&order=id.desc');
+    if (!Array.isArray(ord)) return null;
+    return ord.filter(function (o) { var w = new Date(o.shipped_at || o.created_at); return !o.is_deleted && w >= P.a && (!P.b || w < P.b) && !(o.invoice_id || o.linked_invoice_id) && (!me || [me.key, me.name].indexOf(o.prepared_branch || o.branch) >= 0); });
+  }
   async function periodSales(P, me) {
     var lt = P.b ? '&created_at=lt.' + encodeURIComponent(P.b.toISOString()) : '', a = P.a.toISOString();
-    var inv = await q('MAIN', 'invoices?select=id,total,customer_name&created_at=gte.' + encodeURIComponent(a) + lt + (me ? '&branch_key=eq.' + encodeURIComponent(me.key) : '') + '&limit=20000');
-    var ord = await q('MAIN', 'gmt_orders?select=id,price,status,branch,prepared_branch,created_at,shipped_at,invoice_id,linked_invoice_id,is_deleted&status=in.(shipped,delivered,completed)&limit=20000');
+    var inv = await qAll('invoices?select=id,total,customer_name&created_at=gte.' + encodeURIComponent(a) + lt + (me ? '&branch_key=eq.' + encodeURIComponent(me.key) : '') + '&order=id.asc');
+    var ord = await periodOrders(P, me);
     if (!Array.isArray(inv) || !Array.isArray(ord)) return null;
     inv = inv.filter(function (r) { return !String(r.customer_name || '').startsWith('[تدريب]'); });
-    ord = ord.filter(function (o) { var w = new Date(o.shipped_at || o.created_at); return !o.is_deleted && w >= P.a && (!P.b || w < P.b) && !(o.invoice_id || o.linked_invoice_id) && (!me || [me.key, me.name].indexOf(o.prepared_branch || o.branch) >= 0); });
     var sum = function (L, k) { return L.reduce(function (s, r) { return s + (Number(r[k]) || 0); }, 0); };
     return { total: Math.round((sum(inv, 'total') + sum(ord, 'price')) * 100) / 100, inv: inv.length, ord: ord.length };
+  }
+  /* «كم بعنا فلاش 430 هالشهر» / «كم انباع من نيو 2» ⇐ عدد القطع من بنود الفواتير + الأوردرات (كان يعطي مجموع مبيعات اليوم). بلا فترة = هالشهر */
+  async function soldAnswer(qn, n) {
+    var S = await loadSources(); if (!S || !S.fromQuestion || !S.searchProducts) return null;
+    var cut = n.split(' ').filter(function (w) { return !/^(ا?مبارح|البارحه|امس|اليوم|(هال|بال|بهال|ال|ب)?(شهر|اسبوع|جمعه|سنه)|ال(ماضي|ماضيه|فايت|فايته)|فات|راح|بعنا|بعت|انباع|انباعت|انباعو|و?(ال)?مبيعات|مبيوع|زبون|مين|لمين)$/.test(w); }).join(' ');
+    if (/(^| )(زبون|زباين|مين|لمين|فرع|حلب|درعا|حمص|دمشق|موظف|نقطه)( |$)/.test(n)) return null;
+    var sl = S.fromQuestion('كم عنا ' + cut); if (!sl || sl.branch || !(sl.terms.length || sl.kind)) return null;
+    var L = await S.searchProducts(sl, srcCtx()); if (!Array.isArray(L) || !L.length || L.length > 60) return null;
+    var P = periodOf(n) || (/اليوم/.test(n) ? { t: 'اليوم', a: new Date(new Date().setHours(0, 0, 0, 0)), b: null } : periodOf('هالشهر'));
+    var me = null; if (!isAdm()) { me = await myBranch(); if (!me) return null; }
+    var ids = {}, names = {}; L.forEach(function (p) { ids[p.id] = p.name; names[String(p.name).trim()] = p.name; });
+    var rng = '&created_at=gte.' + encodeURIComponent(P.a.toISOString()) + (P.b ? '&created_at=lt.' + encodeURIComponent(P.b.toISOString()) : '');
+    var inv = await qAll('invoices?select=id,customer_name' + rng + (me ? '&branch_key=eq.' + encodeURIComponent(me.key) : '') + '&order=id.asc'); if (!Array.isArray(inv)) return null;
+    inv = inv.filter(function (r) { return !String(r.customer_name || '').startsWith('[تدريب]'); }).map(function (r) { return r.id; });
+    var got = {}, tot = 0, put = function (nm, k) { got[nm] = (got[nm] || 0) + k; tot += k; };
+    for (var i = 0; i < inv.length; i += 150) {
+      var it = await qAll('invoice_items?select=product_id,product_name,qty&invoice_id=in.(' + inv.slice(i, i + 150).join(',') + ')&order=id.asc'); if (!Array.isArray(it)) return null;
+      it.forEach(function (x) { var nm = ids[x.product_id] || names[String(x.product_name || '').trim()]; if (nm) put(nm, Number(x.qty) || 0); });
+    }
+    var od = await periodOrders(P, me); if (!od) return null;
+    od.forEach(function (o) {
+      var a = []; try { a = typeof o.items_json === 'string' ? JSON.parse(o.items_json || '[]') : (o.items_json || []); } catch (_) {}
+      if (!Array.isArray(a) || !a.length) a = [{ name: o.product, qty: o.qty }];
+      a.forEach(function (x) { var nm = ids[x.id || x.product_id] || names[String(x.name || '').trim()]; if (nm) put(nm, Math.abs(Number(x.qty) || 1)); });
+    });
+    var top = Object.keys(got).sort(function (a, b) { return got[b] - got[a]; });
+    return (me ? 'انباع بفرعك ' : 'انباع بكلّ الفروع ') + h(P.t) + ': <b>' + tot + ' قطعة</b>' + (top.length ? '' : ' من ' + h(L[0].name) + (L.length > 1 ? ' وأشباهه' : '')) +
+      top.slice(0, 8).map(function (k) { return '<br>• ' + h(k) + ' — <b>' + got[k] + '</b>'; }).join('') + (top.length > 8 ? '<br>… و' + (top.length - 8) + ' غيرهم' : '') +
+      '<br><span style="font-size:11px;color:#526077">⚡ من بنود الفواتير والأوردرات مباشرةً — بلا استهلاك رصيد</span>';
   }
   async function bizAnswer(qn) {
     var n = kbNorm(latinNum(qn)), adm = isAdm(); if (n.length > 120 || /^(كيف|شلون|وين|ليش|اكتب)( |$)/.test(n)) return null;
     var profit = /(^| )(ال|ب|و)?(ربح|ربحنا|ربحت|ارباح|ارباحنا|مربح|خسرنا|خساره|خسائر)( |$)/.test(n);
     if (!adm && (profit || /سعر ال?جمله|بال?جمله|صندوق الاداره|راس المال|رواتب|مصاريف الشركه|ديون الشركه|دين المورد|ديون المورد/.test(n)))
       return '🔒 هاد السؤال للإدارة. بقدر أجاوبك عن سعر المبيع، والمتوفّر بالفروع، ومبيعات فرعك، وصندوقك وعمولتك.';
-    var sale = /(^| )(ال|و)?(مبيعات|مبيعاتنا|مبيعاتي|مبيوع|بعنا|بعت)( |$)/.test(n); if (!sale && !profit) return null;
-    if (/[a-z0-9]{2,}/i.test(n)) return null;   /* سؤال عن منتج معيّن ⇐ مو مجموع */
-    /* كلّ كلمات السؤال معروفة؟ «كم بعنا فلاشات هالشهر» أو «مبيعات حلب» مو مجموع عام ⇐ الطريق القديم */
-    if (!n.split(' ').every(function (w) { return BIZ_W.test(w); })) return null;
+    var sale = /(^| )(ال|و)?(مبيعات|مبيعاتنا|مبيعاتي|مبيوع|بعنا|بعت|انباع|انباعت|انباعو)( |$)/.test(n); if (!sale && !profit) return null;
+    var rest = n.split(' ').filter(function (w) { return !BIZ_W.test(w); });
+    if (rest.length) return (sale && !profit) ? await soldAnswer(qn, n) : null;
     var P = periodOf(n); if (!P) { if (!profit || /اليوم/.test(n)) return null; P = periodOf('هالشهر'); }
     var me = null; if (!adm) { me = await myBranch(); if (!me) return '🔒 ما قدرت أعرف فرعك — ادخل بحسابك وارجع اسألني.'; }
     var S = await periodSales(P, me); if (!S) return null;
     return (me ? 'مبيعات فرعك ' : 'مبيعات كلّ الفروع ') + h(P.t) + ': <b dir="ltr">$' + S.total.toFixed(2) + '</b> · ' + S.inv + ' فاتورة · ' + S.ord + ' أوردر' +
       (profit ? '<br>📈 الربح (بعد كلفة كلّ قطعة): <a href="sales_log.html" style="font-weight:900">سجل المبيعات والأرباح</a> ⇐ «مقارنة الشهور»' : '') +
-      '<br><span style="font-size:11px;color:#526077">⚡ من الفواتير والأوردرات مباشرةً — نفس رقم <a href="sales_log.html">سجل المبيعات</a> · بلا استهلاك رصيد</span>';
+      '<br><span style="font-size:11px;color:#526077">⚡ من الفواتير والأوردرات مباشرةً — ' + (me ? '' : 'نفس رقم <a href="sales_log.html">سجل المبيعات</a> · ') + 'بلا استهلاك رصيد</span>';
   }
   async function localAnswer(question) {
     var qn = String(question || '');
