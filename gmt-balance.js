@@ -93,7 +93,7 @@
       try {
         S.cus = (await rest('GET', 'gmt_custody?select=*&status=eq.open&limit=5000')) || []; S.cusCost = {};
         S.fz = null; if (!S.cus.length) return;
-        if (!global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b515'; s.onload = ok; s.onerror = function () { no(new Error('custody')); }; document.head.appendChild(s); });
+        if (!global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b517'; s.onload = ok; s.onerror = function () { no(new Error('custody')); }; document.head.appendChild(s); });
         var ids = {}; S.cus.forEach(function (r) { (r.items || []).forEach(function (x) { ids[String(x.pid)] = 1; }); });
         ((await rest('GET', 'products?select=id,cost_price&id=in.(' + Object.keys(ids).map(encodeURIComponent).join(',') + ')')) || []).forEach(function (p) { S.cusCost[String(p.id)] = n(p.cost_price); });
       } catch (_) { S.cus = null; }
@@ -112,7 +112,8 @@
       $('[data-np]').textContent = S.pend.length ? '(' + S.pend.length + ')' : '';
       await loadCus();
       say(''); if (S.tab === 'loss' || S.tab === 'unsrc') await loadMoves(S.tab === 'loss' ? 'loss' : 'unsourced'); paint();
-      loadMoves('loss').then(function () { counts(); }).catch(function () {}); loadMoves('unsourced').then(function () { counts(); }).catch(function () {});
+      var bad = function (e) { say('⚠️ ما انقرت حركات النقص والحركات بلا مصدر — العدّاد مو كامل: ' + (e && e.message || e)); };   /* (SH-F29) كانت بتسكت والعدّاد يضلّ فاضي كأنّه صفر */
+      loadMoves('loss').then(function () { counts(); }).catch(bad); loadMoves('unsourced').then(function () { counts(); }).catch(bad);
     }
     function pto() { return S.to ? S.to + 'T23:59:59' : null; }
     async function loadMoves(kind, force) {
