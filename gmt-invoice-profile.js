@@ -49,7 +49,29 @@
     out.footer_html = p.footer_extra ? htmlLines(p.footer_extra) : (base.footer_html !== undefined ? base.footer_html : '');
     return out;
   }
-  var api = { sanitize: sanitize, toData: toData, escape: esc, limits: LIMITS };
+  /* (POS-D09p) لقطة الملفّ بلا عمود: كلّ حفظ بيضيف سطر لـhistory (آخر ٥٠) ⇐ إعادة طباعة فاتورة قديمة بتاخد النسخة اللي كانت سارية
+     يوم البيع. فاتورة أقدم من أوّل نسخة معروفة ⇐ null (المنادي بيستعمل الملفّ الحالي — A1841). */
+  var HISTORY_MAX = 50, FIELDS = ['center_name', 'username_seller', 'header_extra', 'footer_extra'];
+  function isEmpty(profile) { var p = sanitize(profile); return !FIELDS.some(function (k) { return p[k]; }); }
+  function historyOf(value) {
+    var h = value && Array.isArray(value.history) ? value.history : [];
+    return h.filter(function (x) { return x && isFinite(Date.parse(x.from)); })
+      .sort(function (a, b) { return Date.parse(a.from) - Date.parse(b.from); });
+  }
+  function pushHistory(prev, next, nowISO) {
+    var h = historyOf(prev), n = sanitize(next);
+    /* الملفّ كان محفوظاً قبل ما ينعمل السجلّ ⇐ نسخته القديمة بتدخل بتاريخ حفظها حتى ما تضيع */
+    if (!h.length && !isEmpty(prev) && isFinite(Date.parse(prev.updated_at))) h.push(Object.assign({ from: prev.updated_at }, sanitize(prev)));
+    var last = h.length ? sanitize(h[h.length - 1]) : null;
+    if (!last || FIELDS.some(function (k) { return last[k] !== n[k]; })) h.push(Object.assign({ from: nowISO }, n));
+    return h.slice(-HISTORY_MAX);
+  }
+  function at(value, whenISO) {
+    var t = Date.parse(whenISO), hit = null; if (!isFinite(t)) return null;
+    historyOf(value).forEach(function (x) { if (Date.parse(x.from) <= t) hit = x; });
+    return hit ? sanitize(hit) : null;
+  }
+  var api = { sanitize: sanitize, toData: toData, escape: esc, limits: LIMITS, isEmpty: isEmpty, pushHistory: pushHistory, at: at };
   global.GMTInvoiceProfile = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this));

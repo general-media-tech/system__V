@@ -43,7 +43,7 @@
   'use strict';
   if (global.GMTLazyLib) return;
 
-  var V = '?v=20261215b405';
+  var V = '?v=20261215b408';
 
   /* السجلّ: الاسم ⇒ { src, probe } — و`probe` كيف نعرف أنّها حُمِّلت فعلاً */
   var REG = {
@@ -56,6 +56,8 @@
     receipt: { src: 'gmt-receipt.js', probe: function () { return !!global.GMTReceipt; }, label: 'قارئ رقم الإيصال' },
     /* (SH-D13b) نوافذ الجرد النادرة — تُحمَّل عند أوّل فتح */
     posscantools: { src: 'pos-scantools.js', probe: function () { return !!global.GMTPosScanTools; }, label: 'نوافذ المسح والمرتجع بنقطة البيع' },
+    /* (INV-F40c · F41a/b) أجهزة بلا أرقام · كلفة القطعة · النواقص */
+    serialstock: { src: 'gmt-serial-stock.js', probe: function () { return !!global.GMTSerialStock; }, label: 'أداة أرقام الأجهزة' },
     invbulkimg: { src: 'inv-bulkimg.js', probe: function () { return !!global.GMTInvBulkImg; }, label: 'رفع صور عدّة منتجات' },
     invaddcol: { src: 'inv-addcol.js', probe: function () { return !!global.GMTInvAddCol; }, label: 'إضافة/تعديل عمود' },
     invcombinedlabel: { src: 'inv-combinedlabel.js', probe: function () { return !!global.GMTInvCombinedLabel; }, label: 'الملصق المدمج' }
