@@ -246,7 +246,11 @@ def main():
             if p.returncode == 0: break
             if not re.search(r'reject|lock ref|non-fast|fetch first', p.stderr or ''): sys.exit('✘ الرفع فشل\n' + (p.stderr or '')[-600:])
         print('   ↻ سبقتني جلسة تانية ⇒ بدمجها وباخد رقمي الجاي', flush=True)
+        # (G · 23 ك1) تعديل انكتب بالشجرة والنشر شغّال كان ينمسح هون بصمت (ضاعت شاشة الدفع من b677) ⇒ منحفظه ومنرجّعه
+        dirty = bool(sh('git', 'status', '--porcelain', '--untracked-files=no').stdout.strip())
+        if dirty: sh('git', 'stash', 'push', '-q', '-m', 'release-guard')
         sh('git', 'reset', '-q', '--hard', base)   # base = كلّ شغلك مدموج مع الحيّ، بلا نسخة النشر المؤقّتة
+        if dirty and sh('git', 'stash', 'pop', '-q', check=False).returncode != 0: print('   ⚠️ تعديلاتك غير المحفوظة صارت بـ«git stash» (release-guard) — رجّعها بإيدك')
     else: sys.exit('✘ ٨ محاولات والفرع عم يتحرّك — أعد التشغيل بعد شوي')
     sh('git', 'push', '-q', 'origin', 'HEAD:' + PEER, check=False)   # فرع الجلسة B الموازي (مو منشور — Pages من LIVE بس)
     br = sh('git', 'rev-parse', '--abbrev-ref', 'HEAD').stdout.strip()
