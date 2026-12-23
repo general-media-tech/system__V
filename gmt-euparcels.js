@@ -818,6 +818,7 @@
       } catch (err) { say('تعذّر القراءة: ' + emsg(err)); return null; }
       if (!h) { say(v && !serOpen(v) ? 'الفاتورة مختومة أو واصلة — سجّل الرقم من «سجلّ الأجهزة»' : 'اربط القطعة بمنتج أوّلاً (✏️ تعديل)'); return null; }
       if (quiet && h.mine.length >= h.qty) return null;
+      var box = '';
       var E = g.GMTSerialEntry.open({
         product: p, name: (p && p.name) || h.line.name || s.title, qty: h.qty, existing: h.mine, z: 99500, auto: !h.mine.length, title: '🔢 سيريال القطعة', okText: '💾 سجّل الرقم',
         note: 'امسح S/N أو IMEI عن العلبة أو القطعة — بينحفظ لحاله. ما في رقم؟ سكّرها، الاستلام مسجَّل.',
@@ -832,14 +833,28 @@
         },
         /* باركود الشركة على العلبة: بيكشف الموديل الغلط (430EX بدل 430EX II) */
         onMaker: async function (code, msg) {
-          var cur = String((p && p.maker_barcode) || '').trim(); if (!cur) return;
+          box = code; var cur = String((p && p.maker_barcode) || '').trim();
+          /* (PUR-F75 · C2559) «ماسح يمسح الباركود ويمسح السيريال ويمسح كل شي لما بستلم»: منتج بلا باركود شركة ⇐ أوّل علبة بتعلّمه.
+             السطر المدموج من كذا طرد (درون + ريموت) ⇐ كلّ علبة إلها باركودها ⇒ بينحفظ مع رقم القطعة (box) مو عالمنتج. */
+          if (!cur && p && p.id && !h.many) {
+            try {
+              var dup = ((await req('GET', 'products?maker_barcode=eq.' + encodeURIComponent(code) + '&id=neq.' + encodeURIComponent(p.id) + '&select=name&limit=1')) || [])[0];
+              if (dup) { msg('⚠️ باركود العلبة ' + code + ' مسجَّل لـ«' + (dup.name || '') + '» — تأكّد إنّها نفس القطعة', '#b45309'); return; }
+              var w = await req('PATCH', 'products?id=eq.' + encodeURIComponent(p.id) + '&or=(maker_barcode.is.null,maker_barcode.eq.)', { maker_barcode: code });
+              if (w && w.length) { p.maker_barcode = code; audit({ action: 'product_maker_barcode', entity: 'products', entityId: String(p.id), entityName: p.name, field: 'باركود الشركة', oldValue: '', newValue: code }); msg('✅ انحفظ باركود العلبة للمنتج — هلّق امسح رقم القطعة (S/N أو IMEI)', '#15803d'); }
+            } catch (_) {}
+            return;
+          }
+          if (!cur) { msg('✅ انقرا باركود العلبة ' + code + ' — بينحفظ مع رقم القطعة · هلّق امسح S/N أو IMEI', '#15803d'); return; }
           if (cur === code) msg('✅ العلبة مطابقة للمنتج — هلّق امسح رقم القطعة (S/N أو IMEI)', '#15803d');
           else msg('⚠️ باركود العلبة ' + code + ' مو لهالمنتج — ممكن موديل تاني، تأكّد قبل ما تكمّل', '#b45309');
         },
         onSave: async function (list) {
           var f = await fresh(), k = serOpen(f) && serSpot(f, s); if (!k) throw new Error('الفاتورة تغيّرت — سكّر وجرّب من جديد');
-          var day = s.bought_at ? String(s.bought_at).slice(0, 10) : '', mine = list.map(function (x) { var o = Object.assign({}, x, { parcel: String(s.id) }); if (day && !o.at) o.at = day; return o; });
-          var next = k.rest.concat(mine); if (next.length > num(k.line.qty)) throw new Error('الأرقام صارت أكتر من كمّية السطر (' + k.line.qty + ')');
+          var day = s.bought_at ? String(s.bought_at).slice(0, 10) : '', mine = list.map(function (x) { var o = Object.assign({}, x, { parcel: String(s.id) }); if (day && !o.at) o.at = day; if (box && !o.box) o.box = box; return o; });
+          /* (PUR-F75) السطر المدموج (درون + ريموت = قطعة وحدة) ⇒ كلّ طرد إلو رقمه: الحدّ كمّية الطرد نفسه، مو كمّية السطر */
+          var next = k.rest.concat(mine);
+          if (k.many ? mine.length > k.qty : next.length > num(k.line.qty)) throw new Error('الأرقام صارت أكتر من كمّية ' + (k.many ? 'الطرد (' + k.qty + ')' : 'السطر (' + k.line.qty + ')'));
           var snap = (typeof f.items_snapshot === 'string' ? JSON.parse(f.items_snapshot) : f.items_snapshot).slice(); snap[k.i] = Object.assign({}, snap[k.i], { serials: next });
           var at = new Date().toISOString(), r = await req('PATCH', P + '&updated_at=' + (f.updated_at ? 'eq.' + encodeURIComponent(f.updated_at) : 'is.null'), { items_snapshot: snap, updated_at: at });
           if (!r || !r.length) throw new Error('الفاتورة انعدّلت هلّق من مكان تاني — اكبس حفظ مرّة تانية');
