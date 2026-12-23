@@ -400,6 +400,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
         <i data-lucide="book-open" class="w-3.5 h-3.5"></i> سجل
       </button>
       <button id="btn-pcenter" onclick="openPCenter()" title="🧭 وين صارت؟ كلّ شي بمكان واحد بـ٣ تبويبات: جاي لعنا (الفوري · الصين · أوروبا · الوارد) · 🚢 الشحنات (شحنة لعدّة فواتير · التتبّع · الاستلام) · 📦 قطع أوروبا (التتبّع · السعر باليورو · فاتورة التجميع)" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-rose-700">🧭 وين صارت</button>
+      <button id="btn-eu-parcels" onclick="openEuParcels()" title="كلّ قطعة اشتريتها بأوروبا: رقم التتبّع · الحالة · السعر باليورو · فاتورة التجميع" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-sky-700">📦 شحناتي بأوروبا</button>
       <button id="btn-po-aging" onclick="openPoAging()" title="📒 الآجلة: كلّ فاتورة باقي عليها للمورّد — المستحقّة أوّلاً" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-amber-700">📒 الآجلة</button>
       <button id="btn-po-suppliers" onclick="openSuppliers()" title="🏭 الموردون: ملفّ لكلّ مورّد · فواتيره · دفعاته · كشف حسابه" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-slate-700">🏭 الموردون</button>
       <button id="btn-po-reports" onclick="openPoReports()" title="📈 تقارير المشتريات: الصرف بالشهر · نسبة التكاليف · الموردون · المنتجات · ارتفاع الأسعار" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-indigo-700">📈 التقارير</button>
@@ -4534,7 +4535,7 @@ async function packApply(){
   }catch(_){}
   /* (TASK-B0556 · A1004 P5) البيان الجمركي كما بملف المخلّص يُحفظ على الفاتورة (كيان منفصل: المصرّح به ≠ الكلفة) */
   try{ const _id=(window._invOpen||{}).id; if(_id!=null&&GMTPacking.declOf){ const decl=GMTPacking.declOf(_PK.P,_PK.map,_PK.items,_PK.file);
-    sb('PATCH','/rest/v1/import_log?id=eq.'+encodeURIComponent(_id),{customs_decl:decl},{Prefer:'return=minimal'}).then(()=>{const k=(ships||[]).findIndex(x=>String(x.id)===String(_id));if(k>=0)ships[k].customs_decl=decl;}).catch(()=>{}); } }catch(_){}
+    sb('PATCH','/rest/v1/import_log?id=eq.'+encodeURIComponent(_id),{customs_decl:decl},{Prefer:'return=minimal'}).then(()=>{const k=(ships||[]).findIndex(x=>String(x.id)===String(_id));if(k>=0)ships[k].customs_decl=decl;}).catch(e=>{ const m='الفاتورة انحفظت، بس بيانها الجمركي (الكراتين · الوزن · الرسوم) ما انحفظ — السبب: '+(window.GMTApiErr?GMTApiErr.say(e):(e&&e.message||e)); try{ if(window.GMTBug&&GMTBug.log) GMTBug.log('error',m,{type:'save'}); }catch(_){} toast('⚠️ '+m,'err'); }); }   /* (SH-F29) كانت بتسكت */ }catch(_){}
   /* (PUR-F23 · seq B1463 «الباكنجست تقول اوبريشن … موجود بعد انا هون وانت منظم الفاتوره على اساسه فليش مو مربوط معها؟») الملفّ اللي انبنت منه الفاتورة بينربط فيها بنفس الخطوة */
   try{ _pkAttachFile((window._invOpen||{}).id,_PK.fileObj,_PK.fromDoc); }catch(_){}
   if(!invEditMode) toggleInvEdit();
