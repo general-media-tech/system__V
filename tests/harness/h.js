@@ -55,6 +55,8 @@ async function open(url, { init = ADMIN_INIT, w = 390, h = 800, wait = 4000, mob
   await ctx.route(/^https:\/\/(?!127)/, r => { const u = r.request().url(); if (/supabase|telegram|fonts\./.test(u)) return r.fallback(); r.fulfill({ status: 404, body: '' }); });
   /* (seq B1321) بوّابة اكتمال المتجر (منتج بلا صور/سعر/مواصفات ما بيبيّن للزبون) — مسكّرة افتراضياً بالاختبارات لأنّ تجهيزاتها مبسّطة · gate:true ⇐ مفعّلة */
   await ctx.addInitScript(init);
+  /* نافذة «شو الجديد» بتطلع لأيّ جهاز جديد وبتغطّي اللي تحتها ⇒ مسكّرة بالاختبارات ما عدا اختباراتها هي */
+  if (!/t_(wn_|whatsnew|pwa|hints|intro)/.test(process.argv[1] || '')) await ctx.addInitScript("try{ if(!localStorage.getItem('gmt_whatsnew_seen')) localStorage.setItem('gmt_whatsnew_seen','999999'); }catch(_){}");
   await ctx.addInitScript("window.GMT_WN_TRY_DAYS = window.GMT_WN_TRY_DAYS || 99999;");   // (B1983) نافذة النقطة الحمرا (٢١ يوم بالإنتاج) مفتوحة بالاختبارات القديمة — t_wn_recent بيفحص الافتراضي
   if (!gate) await ctx.addInitScript("try{localStorage.setItem('gmt_store_gate_off','1')}catch(_){}");   // بعد init (بعض التجهيزات بتعمل localStorage.clear)
   /* (seq 563) انترو التتبّع ينتظر لمسة الزبون في كلّ فتح — الاختبارات القديمة تتخطّاها (notap) · t_intro_gate يختبر اللمسة */

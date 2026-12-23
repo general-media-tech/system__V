@@ -15,6 +15,7 @@ const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++
   ]);
   const o = await H.open('pos.html', { init: H.STAFF_INIT, w: 390, mobile: true, wait: 7000 });
   const pg = o.pg;
+  if (!(await pg.isVisible('#moves-btn'))) { await pg.click('#hdr-more-btn'); await pg.waitForTimeout(250); }   /* البانر الجانبي */
   await pg.click('#moves-btn');
   await pg.waitForTimeout(1200);
   const state = await pg.evaluate(() => ({

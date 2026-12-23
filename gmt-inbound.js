@@ -1028,6 +1028,19 @@ var _gmtM_SH_D04i_10 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-
   }
   /* (ORD-F37 · seq A1413 «لازم يطلع لي وصلت اولا في الاعلى») الأقسام التلاتة (مشتريات · نقل · من أشخاص) بتترتّب حسب الأهمّ:
      سلّمتها الشركة (أكّد) ⇐ وصلت (روح استلمها) ⇐ بالطريق ⇐ بانتظار الشحن — جوّا كلّ قسم كمان الواصلة فوق */
+  /* (ORD-F52 · seq 2426) الجاي لعنّا اللي طوّل: سلّمتها الشركة/وصلت وما استلمناها يوم · التتبّع واقف يومين · بلا رقم تتبّع ٥ أيام — نفس البطاقة وأزرارها، وفوقها ليش واقفة */
+  function stuckOne(k, x, L, bucket, from, paint) {
+    var now = Date.now(), days = function (t) { return t ? Math.max(0, Math.floor((now - new Date(t).getTime()) / 864e5)) : 0; }, d, why, todo, st = stageOf(L);
+    if (bucket === 'arr') { d = days(L && L.changed_at); if (d < 1) return null; why = st === 'got' ? 'الشركة بتقول سلّمتها ولسّا ما تأكّد استلامنا' : 'وصلت ولسّا ما استلمناها'; todo = st === 'got' ? 'تأكّد إنها عندك واكبس استلمت' : 'روح استلمها من المكتب'; }
+    else if (bucket === 'road') { d = staleL(L, 'road'); if (!d) return null; why = 'التتبّع ما تحرّك'; todo = 'اسأل مكتب الشحن عنها'; }
+    else { d = days(from); if (d < 5) return null; why = k === 'trf' ? 'نقل ما انستلم وما إله رقم شحنة' : 'ما انحطّ رقم تتبّع'; todo = k === 'trf' ? 'إذا وصلت البضاعة أكّدوا استلامها بنقطة البيع، وإلّا حطّ رقم الشحنة' : 'اسأل المورّد: انشحنت؟ وحطّ رقم التتبّع، أو استلمها إذا وصلت'; }
+    return { k: k, id: x.id, days: d, reason: why, html: function (strip) { return '<div data-stuck-in="' + esc(k + ':' + x.id) + '">' + strip(d, why, todo) + paint(x) + '</div>'; } };
+  }
+  function stuck() {
+    return ROWS.map(function (x) { return stuckOne('po', x, liveOf(x), bucketOf(x), x.created_at, cardHTML); })
+      .concat(TRF.map(function (x) { return stuckOne('trf', x, trfLive(x), trfBucket(x), x.sent_at || x.created_at, trfCardHTML); }))
+      .concat(FREE.map(function (x) { return stuckOne('in', x, freeLive(x), freeBucket(x), x.created_at, freeCardHTML); })).filter(Boolean);
+  }
   function urg(st, hasN) { return st === 'got' ? 4 : st === 'branch' ? 3 : hasN ? 1 : 0; }
   function orderSections(fb) {
     var S = [{ id: 'section-inbound', u: 0 }, { id: 'section-intrf', u: 0 }, { id: 'section-infree', u: 0 }];
@@ -1207,6 +1220,6 @@ var _gmtM_SH_D04i_12 = GMTModal.open({ bare: true, id: 'gmt-inbound' });
     return fresh.length;
   }
   async function boot() { var el = doc.getElementById('inbound-strip'); if (!el) return; try { await load(); strip(el); try { render(); } catch (_) {} await liveAll(); strip(el); try { render(); } catch (_) {} notifyNew(); } catch (_) {} }
-  g.GMTInbound = { loadDone: loadDone, done: function () { return DONE; }, histSteps: histSteps, ui: UI, viewRcpt: viewRcpt, rcptPo: rcptPo, us4: function () { return US4; }, saveUs4: saveUs4, addFree: addFree, editFree: editFree, lookupSender: lookupSender, branchOfText: branchOfText, recvFree: recvFree, free: function () { return FREE; }, freeBucket: freeBucket, REASONS: REASONS, load: load, open: open, strip: strip, lines: lines, renderCards: renderCards, renderHead: renderHead, transfers: function () { return TRF; }, shipments: function () { return SHP; }, trfBucket: trfBucket, attachTrf: attachTrf, linkTrf: linkTrf, cardHTML: cardHTML, bucketOf: bucketOf, contactOffice: contactOffice, recvPurchase: recvPurchase, refresh: refresh, providerOf: providerOf, stageOf: stageOf, summary: summary, rows: function () { return ROWS; }, boot: boot, feeTrf: feeTrf, feeFree: feeFree, branchMsgText: branchMsgText, branchMessageText: branchMsgText, branchMsg: branchMsg, contactLog: contactLog, rcptLineHTML: rcptLineHTML, poStale: poStale, trStale: trStale, notifyNew: notifyNew, byTracking: byTracking, pendingShip: pendingShip, attach: attach, linkFile: linkFile, linkFromBatch: linkFromBatch, _setLive: function (k, v) { LIVE[k] = v; } };
+  g.GMTInbound = { stuck: stuck, loadDone: loadDone, done: function () { return DONE; }, histSteps: histSteps, ui: UI, viewRcpt: viewRcpt, rcptPo: rcptPo, us4: function () { return US4; }, saveUs4: saveUs4, addFree: addFree, editFree: editFree, lookupSender: lookupSender, branchOfText: branchOfText, recvFree: recvFree, free: function () { return FREE; }, freeBucket: freeBucket, REASONS: REASONS, load: load, open: open, strip: strip, lines: lines, renderCards: renderCards, renderHead: renderHead, transfers: function () { return TRF; }, shipments: function () { return SHP; }, trfBucket: trfBucket, attachTrf: attachTrf, linkTrf: linkTrf, cardHTML: cardHTML, bucketOf: bucketOf, contactOffice: contactOffice, recvPurchase: recvPurchase, refresh: refresh, providerOf: providerOf, stageOf: stageOf, summary: summary, rows: function () { return ROWS; }, boot: boot, feeTrf: feeTrf, feeFree: feeFree, branchMsgText: branchMsgText, branchMessageText: branchMsgText, branchMsg: branchMsg, contactLog: contactLog, rcptLineHTML: rcptLineHTML, poStale: poStale, trStale: trStale, notifyNew: notifyNew, byTracking: byTracking, pendingShip: pendingShip, attach: attach, linkFile: linkFile, linkFromBatch: linkFromBatch, _setLive: function (k, v) { LIVE[k] = v; } };
   if (doc.readyState === 'complete') setTimeout(boot, 1500); else g.addEventListener('load', function () { setTimeout(boot, 1500); });
 })(typeof window !== 'undefined' ? window : globalThis);

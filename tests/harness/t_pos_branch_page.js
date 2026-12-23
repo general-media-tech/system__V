@@ -26,6 +26,7 @@ const SHOT = process.env.SHOT_DIR;
   const txt = (s) => pg.evaluate((q) => { const e = document.querySelector(q); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; }, s);
   const vis = (s) => pg.evaluate((q) => { const e = document.querySelector(q); return !!e && e.getClientRects().length > 0; }, s);
   // ① المدخل ⇐ نظرة عامة
+  if (!(await pg.isVisible('#gmt-branch-btn'))) { await pg.click('#hdr-more-btn'); await pg.waitForTimeout(250); }   /* البانر الجانبي */
   await pg.click('#gmt-branch-btn'); await pg.waitForSelector('#bs-tabs button', { timeout: 15000 }).catch(() => {});
   ok(await vis('#bp-overview') && !(await vis('#bp-cash')) && !(await vis('#v-products')), '① زرّ «📊 فرعي» بالترويسة ⇐ صفحة كاملة على «نظرة عامة»');
   const over = await txt('#bs-pending'); ok(/^6(\.00)?\b/.test(over), '① «في الصندوق» = 6: ' + over);
