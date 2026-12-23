@@ -3857,6 +3857,29 @@ var _gmtM_SH_D04n_5 = GMTModal.open({ bare: true, dismissible: false, id: 'intg-
     return r;
   }
 
+  /* (CRIT-F04 · seq 2450) السحب/التسوية بعمليّة وحدة بالقاعدة gmt_box_commit: «كلّه أو ولا شي»، ورقم العمليّة op بيمنع التكرار.
+     النت قطع ⇐ منعيد نفس الرقم مرّة. الدالّة مو موجودة ⇐ null والكتابة بالطريقة القديمة. */
+  const newOp = () => 'box-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  async function boxCommit(p) {
+    for (let k = 0; ; k++) {
+      try {
+        const res = await window.sb('POST', '/rest/v1/rpc/gmt_box_commit', { p });
+        const o = Array.isArray(res) ? res[0] : res;
+        if (!o || !o.ok) throw new Error('القاعدة ما أكّدت التسجيل — افتح سجلّ التسويات قبل ما تعيد');
+        return o;
+      } catch (e) {
+        const m = String((e && e.message) || e);
+        if (/PGRST202|Could not find the function|HTTP 404/i.test(m)) return null;
+        if (/GMT: /.test(m)) throw new Error(m.split('GMT: ')[1] + ' (ما انكتب شي)');
+        if (k === 0 && /fetch|network|timeout|abort|HTTP 5\d\d/i.test(m)) { await new Promise((ok) => setTimeout(ok, 1200)); continue; }
+        throw e;
+      }
+    }
+  }
+  const boxSeen = (rows) => { const a = (rows || []).filter((t) => t.status !== 'cancelled'); return { n: a.length, sum: r2(a.reduce((t, x) => t + (Number(x.amount) || 0), 0)) }; };
+  const boxMerge = (moves) => { const ids = new Set((moves || []).map((m) => String(m.id))); window.allTransfers = (window.allTransfers || []).filter((t) => !ids.has(String(t.id))).concat(moves || []); };
+  const markPaid = (ids, sid, from) => { const S1 = new Set(ids.map(String)); (window.allComm || []).forEach((c) => { if (S1.has(String(c.id))) { c.approved = true; c.paid = true; c.settlement_id = sid; if (from) c.paid_from = from; } }); };
+
   /* ══ الواجهة ══ */
   function open(branchKey) {
     S.branchKey = branchKey || (window.branches || [])[0]?.key_name;
@@ -4061,6 +4084,7 @@ var _gmtM_SH_D04o_1 = GMTModal.open({ bare: true, dismissible: false, id: 'settl
       if (!SRC) { await say('اختار أوّل: العمولة قبضها الموظّف من صندوق النقطة ولّا دفعتله من جيبك؟'); return; }
       if (S.busy) return; S.busy = true;
       const btn = document.getElementById('st-go'); btn.disabled = true; btn.textContent = 'جارٍ الاعتماد…';
+      const OP = btn.dataset.op || (btn.dataset.op = newOp());
       try {
         const raw = String(document.getElementById('st-pay').value).trim();
         const pay = r2(Number(raw));
@@ -4077,6 +4101,32 @@ var _gmtM_SH_D04o_1 = GMTModal.open({ bare: true, dismissible: false, id: 'settl
         }
         const plan = planPay(d.periodComms, pay);
         const stampedCount = plan.stamp.length + (plan.split ? 1 : 0);
+        const doneSettle = async (no) => {
+          (function (old) { if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); } })(document.getElementById('st-dlg'));
+          await say('✅ اعتُمدت التسوية ' + no + '\nالمدفوع: ' + money(pay) + (d.owed - pay > 0.01 ? '\nالباقي بذمتك له: ' + money(r2(d.owed - pay)) + ' (يظهر بالتسوية القادمة)' : '\nخالص بالكامل ✓'));
+          render();
+        };
+        const nowTr = await window.sb('GET', `/rest/v1/branch_transfers?branch_key=eq.${encodeURIComponent(S.branchKey)}&select=id,amount,status`);
+        const amt = new Map(d.periodComms.map((c) => [String(c.id), r2(c.amount)]));
+        const one = Array.isArray(nowTr) ? await boxCommit({
+          op: OP, branch_key: S.branchKey, branch_name: ((window.branches || []).find((x) => x.key_name === S.branchKey) || {}).display_name || S.branchKey,
+          seen: boxSeen(nowTr), allow_over: true,
+          settlement: { cashier_name: S.cashier || null, kind: 'settlement', period_from: S.from || null, period_to: S.to || null, comm_total: d.periodOwed, paid_amount: pay, withdraw_amount: 0,
+            cash_before: d.cashBox, cash_after: SRC === 'box' ? r2(d.cashBox - pay) : d.cashBox, owed_after: Math.max(0, r2(d.owed - pay)), invoice_count: stampedCount,
+            note: ((SRC === 'box' ? 'العمولة انقبضت من صندوق النقطة' : 'العمولة اندفعت من جيب الإدارة') + (note ? ' · ' + note : '')), created_by: 'admin' },
+          split: plan.split ? { id: plan.split.row.id, pay: plan.split.payPart, rest: plan.split.rest } : null,
+          stamp: plan.stamp.map((id) => ({ id, amount: amt.get(String(id)) })).concat(plan.split ? [{ id: plan.split.row.id, amount: plan.split.payPart }] : []),
+          paid_from: SRC === 'box' ? 'branch_box' : '',
+          moves: SRC === 'box' ? [{ type: 'comm_box', kind: 'commission', amount: r2(pay), note: 'عمولة الموظّف انقبضت من الصندوق' + (note ? ' · ' + note : '') }] : [],
+        }) : null;
+        if (one) {
+          if (plan.split) {
+            const o = plan.split.row; o.amount = plan.split.payPart;
+            if (one.rest_id) (window.allComm = window.allComm || []).push(Object.assign({}, o, { id: one.rest_id, amount: plan.split.rest, paid: false, approved: true, settlement_id: null, created_by: 'auto_split' }));
+          }
+          markPaid(plan.stamp.concat(plan.split ? [plan.split.row.id] : []), one.settlement_id, SRC === 'box' ? 'branch_box' : '');
+          boxMerge(one.moves); await doneSettle(one.settlement_no); return;
+        }
         const rec = await nextNo({
           branch_key: S.branchKey, cashier_name: S.cashier || null, kind: 'settlement',
           period_from: S.from, period_to: S.to,
@@ -4120,9 +4170,7 @@ var _gmtM_SH_D04o_1 = GMTModal.open({ bare: true, dismissible: false, id: 'settl
           (window.allComm = window.allComm || []).push(restRow);
         }
         (window.allComm || []).forEach((c) => { if (stampIds.map(String).includes(String(c.id))) { c.paid = true; c.settlement_id = rec.id; } });
-        (function (old) { if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); } })(document.getElementById('st-dlg')); 
-        await say('✅ اعتُمدت التسوية ' + rec.settlement_no + '\nالمدفوع: ' + money(pay) + (d.owed - pay > 0.01 ? '\nالباقي بذمتك له: ' + money(r2(d.owed - pay)) + ' (يظهر بالتسوية القادمة)' : '\nخالص بالكامل ✓'));
-        render();
+        await doneSettle(rec.settlement_no);
       } catch (e) { await say('تعذّرت التسوية: ' + e.message); }
       finally { S.busy = false; }
     };
@@ -4467,6 +4515,7 @@ var _gmtM_SH_D04o_1 = GMTModal.open({ bare: true, dismissible: false, id: 'settl
       if (P.caseId === 'none') { $('st-dlg')?._gmtClose(); return; }
       S.busy = true;
       const btn = $('wd-go'); btn.disabled = true; btn.textContent = 'جارٍ التسجيل…';
+      const OP = btn.dataset.op || (btn.dataset.op = newOp());
       const done = [];
       try {
         /* (ج) أدمنين بنفس الوقت: إعادة قراءة حركات الصندوق من الخادم قبل الكتابة */
@@ -4483,6 +4532,33 @@ var _gmtM_SH_D04o_1 = GMTModal.open({ bare: true, dismissible: false, id: 'settl
         }
         const method = $('wd-method').value.trim(), note = $('wd-note').value.trim();
         const tag = (t) => t + (method ? ' · ' + method : '') + (note ? ' · ' + note : '');
+        const KN = { comm_box: 'عمولة الموظّف اندفعت من الصندوق', remit: 'سحب للصندوق الرئيسي', drawing: 'مسحوبات شخصية من الصندوق' };
+        const box1 = P.rows.some((x) => x.type === 'comm_box');
+        const rank = { comm_box: 0, remit: 1, drawing: 1, emp_debt: 2 };
+        const doneWd = async (no, dup) => {
+          try { window.GMTAudit && GMTAudit.log && GMTAudit.log({ action: 'pos_withdraw', target: S.branchKey, detail: no + ' · ' + P.caseId + ' · ' + money(W.received) }); } catch (_) {}
+          $('st-dlg')?._gmtClose();
+          await say(dup ? '✅ هالسحب كان انسجّل من أوّل مرّة برقم ' + no + ' — ما انكتب مرّتين' : '✅ انسجّل ' + no + '\n' + (CASE[P.caseId] || '') + '\nالواصل: ' + money(W.received) + '\nالصندوق بعدها: ' + money(P.after.balance) + '\nعمولاته بذمّتك: ' + money(P.after.owed));
+          render();
+        };
+        const aprNow = P.approvePending ? cp.penRows : [];
+        const stampNow = box1 ? cp.aprRows.concat(aprNow) : [];
+        const one = Array.isArray(fresh) ? await boxCommit({
+          op: OP, branch_key: S.branchKey, branch_name: b.display_name || S.branchKey, seen: boxSeen(fresh), allow_over: P.after.balance < 0,
+          settlement: { cashier_name: S.cashier || null, kind: 'withdraw_bulk', period_from: S.from || null, period_to: S.to || null, comm_total: P.netComm, paid_amount: P.stampComm ? P.netComm : 0,
+            withdraw_amount: r2(W.received), cash_before: box.balance, cash_after: P.after.balance, owed_after: P.after.owed, invoice_count: 0, note: tag(CASE[P.caseId] || P.caseId), created_by: 'admin',
+            snapshot: { plan: P, box: box, comm: { approved: cp.approved, pending: cp.pending, held: cp.held, negative: cp.negative }, input: { commMode: W.commMode, approveAll: W.approveAll, dest: W.dest, pocket: W.employeePocket } } },
+          approve: aprNow.map((c) => c.id), stamp: stampNow.map((c) => ({ id: c.id, amount: r2(c.amount) })), paid_from: box1 ? 'branch_box' : '',
+          moves: P.rows.slice().sort((x, y) => (rank[x.type] || 0) - (rank[y.type] || 0)).map((x) => ({ type: x.type, kind: x.kind || 'withdraw', amount: r2(x.amount), method: method || null, note: tag(KN[x.type] || 'الموظّف دفع الزيادة من جيبه') })),
+          sent_id: SENT ? SENT.id : null,
+          sent_note: SENT && Math.abs(r2(W.received) - r2(SENT.amount)) > 0.009 ? ' (الموظّف كتب ' + money(SENT.amount) + ')' : '',
+        }) : null;
+        if (one) {
+          aprNow.forEach((c) => { c.approved = true; c.approved_at = new Date().toISOString(); });
+          if (stampNow.length) markPaid(stampNow.map((c) => c.id), one.settlement_id, 'branch_box');
+          if (SENT && !(one.moves || []).some((m) => String(m.id) === String(SENT.id))) SENT.status = 'cancelled';
+          boxMerge(one.moves); await doneWd(one.settlement_no, one.dup); return;
+        }
         /* ① التسوية بالرقم الرسمي */
         const rec = await nextNo({
           branch_key: S.branchKey, cashier_name: S.cashier || null, kind: 'withdraw_bulk',
@@ -4536,10 +4612,7 @@ var _gmtM_SH_D04o_1 = GMTModal.open({ bare: true, dismissible: false, id: 'settl
           await window.sb('PATCH', `/rest/v1/branch_transfers?id=eq.${encodeURIComponent(SENT.id)}&status=eq.pending`, { status: 'cancelled', note: (SENT.note ? SENT.note + ' · ' : '') + '✗ ما وصل شي — ' + rec.settlement_no }, { Prefer: 'return=minimal' });
           SENT.status = 'cancelled';
         }
-        try { window.GMTAudit && GMTAudit.log && GMTAudit.log({ action: 'pos_withdraw', target: S.branchKey, detail: rec.settlement_no + ' · ' + P.caseId + ' · ' + money(W.received) }); } catch (_) {}
-        $('st-dlg')?._gmtClose();
-        await say('✅ انسجّل ' + rec.settlement_no + '\n' + (CASE[P.caseId] || '') + '\nالواصل: ' + money(W.received) + '\nالصندوق بعدها: ' + money(P.after.balance) + '\nعمولاته بذمّتك: ' + money(P.after.owed));
-        render();
+        await doneWd(rec.settlement_no);
       } catch (e) {
         await say('تعذّر تكملة السحب' + (done.length ? ' (التسوية ' + done.join(' · ') + ' انسجّلت — راجعها قبل ما تعيد)' : '') + ':\n' + ((e && e.message) || e));
         btn.disabled = false; btn.textContent = '✅ سجّل السحب';

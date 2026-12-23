@@ -532,7 +532,7 @@
   function jamLib() {
     if (global.GMTJamiya) return Promise.resolve(global.GMTJamiya);
     return _jmP || (_jmP = new Promise(function (res, rej) {
-      var sc = doc.createElement('script'); sc.src = 'gmt-jamiya.js?v=20261215b686'; sc.onload = function () { global.GMTJamiya ? res(global.GMTJamiya) : rej(new Error('ملفّ ناقص')); };
+      var sc = doc.createElement('script'); sc.src = 'gmt-jamiya.js?v=20261215b694'; sc.onload = function () { global.GMTJamiya ? res(global.GMTJamiya) : rej(new Error('ملفّ ناقص')); };
       sc.onerror = function () { _jmP = null; sc.remove(); rej(new Error('ملفّ الجمعية ما وصل — تأكّد من النت')); }; doc.head.appendChild(sc);
     }));
   }
@@ -623,7 +623,7 @@
   function custodyLib() {
     if (global.GMTCustody) return Promise.resolve(global.GMTCustody);
     return _cuP || (_cuP = new Promise(function (res, rej) {
-      var sc = doc.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b686'; sc.onload = function () { global.GMTCustody ? res(global.GMTCustody) : rej(new Error('ملفّ ناقص')); };
+      var sc = doc.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b694'; sc.onload = function () { global.GMTCustody ? res(global.GMTCustody) : rej(new Error('ملفّ ناقص')); };
       sc.onerror = function () { _cuP = null; sc.remove(); rej(new Error('ما وصل الملفّ — تأكّد من النت وجرّب مرّة تانية')); }; doc.head.appendChild(sc);
     }));
   }
