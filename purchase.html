@@ -1230,6 +1230,9 @@ let currentInvModal='import'; // 'import' or 'instant'
    {id, kind:'import'|'instant'} من القائمة · {draft:true, kind} مسودة لم تُحفظ بعد. كلّ حفظٍ يقرأ منها وحدها. */
 window._invOpen = null;
 window._shipById=function(id){ return (ships||[]).find(x=>String(x.id)===String(id))||null; };
+/* (C2540 · تدقيق) شحنة «بالطريق» عدّت موعد وصولها (EU-2026-0001: الموعد 15 ك1 وما في ولا تنبيه) ⇐ شارة حمرا بعدد الأيّام */
+function _etaDaysLate(s,today){ if(!s||s.status!=='transit'||!s.eta_date) return 0; const t=today||new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10); const e=String(s.eta_date).slice(0,10); if(!(e<t)) return 0; return Math.round((Date.parse(t)-Date.parse(e))/864e5); }
+function _etaLate(s){ const n=_etaDaysLate(s); return n>0?'<div data-eta-late class="text-[10px] font-black mt-1" style="color:#b91c1c">⏰ متأخّرة '+n+' يوم عن موعد الوصول</div>':''; }
 function _invOpenRow(){ const O=window._invOpen; if(!O||O.id==null) return null; return (ships||[]).find(x=>String(x.id)===String(O.id))||null; }
 
 // ── API ──────────────────────────────────────────────────
@@ -1778,7 +1781,7 @@ const purStageHTML=(s)=>{
           <div class="flex items-center gap-2 mb-1"><span>${flag}</span>
             <h4 class="font-black text-gray-800 text-sm${arrived?' line-through':''}">${eh(s.inv_number||'—')}</h4>${s.sealed_at&&!s.transferred?'<span data-seal-badge class="bg-slate-900 text-white text-[10px] font-black px-2 py-0.5 rounded-full" title="مختومة — جاهزة للشحن">🔒 جاهزة للشحن</span>':''}</div>
           ${s.supplier?`<p class="text-[11px] text-gray-500 font-bold">🏭 ${eh(s.supplier)}</p>`:''}
-          <div class="text-[10px] font-bold text-gray-400 mt-1">📅 ${fd(s.inv_date)}${s.eta_date?' · وصول: '+fd(s.eta_date):''}</div>
+          <div class="text-[10px] font-bold text-gray-400 mt-1">📅 ${fd(s.inv_date)}${s.eta_date?' · وصول: '+fd(s.eta_date):''}</div>${_etaLate(s)}
           ${arrived?`<p class="text-[10px] text-emerald-600 font-bold mt-1">✅ وصل${s.arrived_at?' — '+fd(s.arrived_at):''}</p>`:''}
           ${purStageHTML(s)}${purHandoverBtn(s)}
           ${purGapChips(s)}
@@ -8162,13 +8165,13 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b878"></script>
+<script src="gmt-pwa.js?v=20261215b893"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b797"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b878"></script>
+<script src="gmt-whatsnew.js?v=20261215b893"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
