@@ -12,9 +12,9 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ld(src, ok) { return ok() ? Promise.resolve() : new Promise(function (res, rej) { var s = doc.createElement('script'); s.src = src; s.onload = function () { res(); }; s.onerror = function () { rej(new Error('تعذّر تحميل أداة الطباعة — تأكّد من الإنترنت')); }; doc.head.appendChild(s); }); }
   async function deps() {
-    await ld('gmt-phomemo.js?v=20261215b716', function () { return !!g.GMTPhomemo; });
-    await ld('gmt-print.js?v=20261215b716', function () { return !!g.GMTPrint; });
-    await ld('gmt-print-ui.js?v=20261215b716', function () { return !!(g.GMTPrint && g.GMTPrint.bar); });
+    await ld('gmt-phomemo.js?v=20261215b725', function () { return !!g.GMTPhomemo; });
+    await ld('gmt-print.js?v=20261215b725', function () { return !!g.GMTPrint; });
+    await ld('gmt-print-ui.js?v=20261215b725', function () { return !!(g.GMTPrint && g.GMTPrint.bar); });
     await ld('gmt-print-tpl.js?v=20261215b467', function () { return !!g.GMTTpl; });
     g.GMTPrint.ensureDefaults();
   }
