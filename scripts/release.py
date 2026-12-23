@@ -19,8 +19,8 @@ import argparse, os, re, subprocess, sys, datetime, time, urllib.request
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 LIVE = 'claude/tender-tesla-1x135d'   # ⚠️ هذا الفرع هو اللي ينشره GitHub Pages (scripts/gov.conf)
 PEER = 'claude/wonderful-noether-fxb1fi'
-GATES = ['syntax', 't_owner_patterns', 't_assets_versions', 't_tool_charter', 't_wn_try', 't_probe_marker']
-FAST = ['syntax']
+GATES = ['syntax', 't_owner_patterns', 't_assets_versions', 't_tool_charter', 't_wn_try', 't_probe_marker', 't_handlers_exist']
+FAST = ['syntax', 't_handlers_exist']
 SW_MIN = 20000
 SITE = 'https://general-media-tech.github.io/system__V/'
 # (C · 23 ك1) نسخة بفرع واحد ما بتحدّث origin/<الفرع> بـ«fetch origin X» ⇒ كان يدمج نسخة قديمة من الحيّ والدفع ينرفض ٨ مرّات «سبقتني»
