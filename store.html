@@ -1005,7 +1005,7 @@ async function insertOrderToSupabase(orderData) {
             price:           parseFloat(orderData.price) || 0,
             status:          'pending',
             branch:          orderData.branch || 'المتجر الإلكتروني',
-            shipping_company:'',
+            shipping_company:orderData.shipping_company || '',
             notes:           (orderData.notes || '') + (orderData.coupon ? ((orderData.notes ? '\n' : '') + (/^W-/.test(orderData.coupon.code || '') ? '🎁 هديّة الترحيب ' : '🎟️ كوبون ') + orderData.coupon.code + ' − ' + orderData.coupon.discount + '$') : '')
                              + (orderData.tier ? (((orderData.notes || orderData.coupon) ? '\n' : '') + '🪜 خصم الدرجات (فوق ' + orderData.tier.min + '$) − ' + orderData.tier.off + '$') : ''),   // (seq B1298 · B1325) الكوبون/الدرجة بيبيّنوا للموظّف بالأوردر
             items_json:      JSON.stringify(itemsForJson),
@@ -1877,7 +1877,7 @@ async function submitOrder(name, phone, address, notes, payment) {
         if (item.selectedVariants?.length) { const vs=item.selectedVariants.map(v=>(v.name||v.value||'')+(v.barcode?' ‹'+v.barcode+'›':'')).filter(Boolean).join(', '); if(vs) line+=` (${vs})`; }
         return line;
     }).join(' + ');
-    const orderData = {id:orderId,name,phone,address,product:productLines,price:total.toFixed(2),subtotal:subtotal.toFixed(2),delivery:DELIVERY_FEE.toFixed(2),branch:'المتجر الإلكتروني',notes:notes||'',status:'pending',payment,items:[...store.cart],coupon:couponInfo,tier:tierInfo};
+    const orderData = {id:orderId,name,phone,address,product:productLines,price:total.toFixed(2),subtotal:subtotal.toFixed(2),delivery:DELIVERY_FEE.toFixed(2),branch:'المتجر الإلكتروني',shipping_company:_shipCo(address),notes:notes||'',status:'pending',payment,items:[...store.cart],coupon:couponInfo,tier:tierInfo};
     /* (17 ت1) ما يكتبه الزبون يُهرَّب قبل وضعه في رسالة HTML — كان يستطيع حقن رابطٍ في قناة الطلبات */
     const _e = (window.GMTUtil && GMTUtil.esc) ? GMTUtil.esc : (x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
     let msg = `🛍️ <b>طلب جديد! ${_e(orderId)}</b>\n👤 ${_e(name)}\n📱 ${_e(phone)}\n📍 ${_e(address)}\n━━━━━━━━\n`;
@@ -3618,6 +3618,8 @@ function _shipOffices(gov) {
     const cities = (_GOV_CITIES[gov] || [gov]).map(n);
     return G.all().filter(o => cities.indexOf(n(o.city)) >= 0);
 }
+/* (seq 2290) شركة الشحن اللي اختار الزبون مكتبها ⇒ بتنحفظ مع الأوردر */
+function _shipCo(address) { const s = document.getElementById('cust-branch-select')?.selectedOptions?.[0]; return s && s.dataset.co && s.value && String(address || '').endsWith(s.value) ? s.dataset.co : ''; }
 function _shipVal(o) { return o.company + ' — ' + (o.city !== document.getElementById('cust-gov')?.value ? o.city + ' — ' : '') + o.name; }
 function _shipOpt(o, sel, main) {
     const e = (window.GMTUtil && GMTUtil.esc) ? GMTUtil.esc : (x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
@@ -4495,7 +4497,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261103a"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b391"></script>
+<script src="gmt-pwa.js?v=20261215b392"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){

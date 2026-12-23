@@ -73,7 +73,7 @@ const STUB = (name) => {
   // فشل اتّصال
   await pg.evaluate(() => { Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: async () => { const e = new Error('x'); e.name = 'NotFoundError'; throw e; } }, configurable: true }); GMTPhomemo.disconnect(); GMTPhomemo._S.dev = null; });
   const R6 = await pg.evaluate(async (ids) => await GMTPrint.runTest('connect', ids[0], ids[2]), R1.ids);
-  ok(!R6.ok && /لم تُختر طابعة/.test(R6.error), '④ فشل الاتّصال يشرح السبب لا رسالة عامّة: ' + R6.error);
+  ok(!R6.ok && /ما انختارت طابعة/.test(R6.error), '④ فشل الاتّصال يشرح السبب لا رسالة عامّة: ' + R6.error);
   await pg.evaluate(STUB, 'M110-1234');
 
   // ⑦ الرول المتّصل
