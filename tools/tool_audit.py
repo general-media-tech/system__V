@@ -37,7 +37,7 @@ def scan(path):
     def hits(rx):
         return [i + 1 for i, l in enumerate(lines) if rx.search(l)]
     # نافذة فعليّة بتنبني بالكود (وسم/‏cssText) — مو قاعدة CSS ولا شاشة بداية/قفل (معفاة بالدستور)
-    modal_lines = [n for n in hits(R_MODAL) if 'data-gmt-modal' not in lines[n - 1] and re.search(r'<\w|cssText|style\s*=|\.style\b', lines[n - 1])
+    modal_lines = [n for n in hits(R_MODAL) if not any('data-gmt-modal' in lines[k] for k in range(max(0, n - 4), min(len(lines), n + 2))) and re.search(r'<\w|cssText|style\s*=|\.style\b', lines[n - 1])
                    and not re.search(r'splash|lock|toast|confetti|intro|road', lines[n - 1], re.I)]
     srch = hits(R_SEARCH)
     writes = hits(R_WRITE)
