@@ -1,6 +1,6 @@
 // INV-F06: سجلّ الفروع الواحد (GMTBranch.keys/list/names) + هجرة القوائم الخامّة
 const H = require('./h.js');
-const fs = require('fs');
+const fs = require('fs'); process.chdir(require('path').join(__dirname, '../..'));
 let fails = 0;
 const real = e => e.filter(x => !/Failed to load resource/.test(x));
 const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) fails++; };
