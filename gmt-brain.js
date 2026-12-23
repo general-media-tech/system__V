@@ -1961,10 +1961,12 @@ var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
       try { last = Number(localStorage.getItem(RPT_KEY)) || 0; } catch (_) {}
       if (Date.now() - last < 86400000) return;
       setTimeout(function () {
+        /* (CRIT-F06 · seq 2495) بيقرا الجرد والمتجر كاملين (~٣ م.ب) ⇒ صفحة وحدة بس باليوم، ومو أوّل ما تفتح: الحجز قبل القراءة مو بعدها */
+        try { if (Date.now() - (Number(localStorage.getItem(RPT_KEY)) || 0) < 86400000) return; localStorage.setItem(RPT_KEY, String(Date.now() - 86400000 + 1200000)); } catch (_) {}
         healthReport(false).then(function () {
           try { localStorage.setItem(RPT_KEY, String(Date.now())); } catch (_) {}
         }).catch(function () {});
-      }, 12000);   // بعد استقرار الصفحة وانتهاء الفحص الذاتي
+      }, 40000);   // بعد استقرار الصفحة وانتهاء الفحص الذاتي
     }
     if (document.readyState === 'complete') go(); else addEventListener('load', go);
   })();

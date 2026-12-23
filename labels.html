@@ -12,12 +12,12 @@ window.GMT_INTERNAL = 1;</script>
 <link rel="stylesheet" href="gmt-theme.css?v=20261007z5">
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
 <script src="lib/JsBarcode.all.min.js?v=20261003"></script>
-<script src="gmt-labels.js?v=20261215b774"></script>
+<script src="gmt-labels.js?v=20261215b785"></script>
 <script src="gmt-suggest.js?v=20261215b391"></script>
-<script src="gmt-sticker.js?v=20261215b774" defer></script>
-<script src="gmt-scan.js?v=20261215b774" defer></script>
+<script src="gmt-sticker.js?v=20261215b785" defer></script>
+<script src="gmt-scan.js?v=20261215b785" defer></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script><!-- (PRT-D02) العدسة -->
-<script src="gmt-lens.js?v=20261215b774" defer></script>
+<script src="gmt-lens.js?v=20261215b785" defer></script>
 <style>
   :root{ --gmt-red:#D5001C; --gmt-ink:#111; --gmt-muted:#5b6472; --gmt-line:#e5e7eb; }
   *{box-sizing:border-box;margin:0;padding:0;}
@@ -69,9 +69,9 @@ window.GMT_INTERNAL = 1;</script>
 </style>
   <script src="gmt-brand.js?v=20261029z4"></script>
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="gmt-tools.js?v=20261215b774"></script>
+<script src="gmt-tools.js?v=20261215b785"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b774"></script>
+<script src="gmt-account.js?v=20261215b785"></script>
 </head>
 <body>
 <!-- (TASK-A0573 · المالك seq 970–971 · امتداد A0571) أوّل فتح على جهازٍ جديد: سكربتاتٌ متزامنة قبل أيّ عنصر ⇒ شاشة بيضاء ٧–١١ث على إنترنت ١م.ب/ث.
@@ -94,14 +94,14 @@ window.GMT_INTERNAL = 1;</script>
 
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261215b774"></script>
+  <script src="gmt-core.js?v=20261215b788"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261221a1" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-ask.js?v=20261215b342" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b774" defer></script>
-  <script src="gmt-staff.js?v=20261215b774"></script>
+  <script src="gmt-notify.js?v=20261215b785" defer></script>
+  <script src="gmt-staff.js?v=20261215b785"></script>
 
 <header>
   <div>
@@ -258,7 +258,7 @@ function clearSel(){ sel = {}; renderTable(); render(); }
 function _thinItems(){ return Object.keys(sel).map(id => { const p = products.find(x => String(x.id) === String(id)); return p ? { name: p.name, barcode: p.barcode || '', qty: sel[id] || 1, data: { price: p.price ? '$' + Number(p.price).toFixed(2) : '', model: p.short || '' } } : null; }).filter(Boolean); }
 /* (PRT-F18 · PRT-F28) الطباعة الحرارية من هالصفحة — تحميل كسول لنفس المحرّك المستعمل بالجرد ونقطة البيع */
 function _lbLoad(list){ return list.reduce((p, f) => p.then(() => f[1]() ? null : new Promise((ok, bad) => { const s = document.createElement('script'); s.src = f[0]; s.onload = ok; s.onerror = () => bad(new Error('تعذّر تحميل ' + f[0].split('?')[0])); document.head.appendChild(s); })), Promise.resolve()); }
-const _LB_PRINT = [['gmt-modal.js?v=20261215b331', () => !!window.GMTModal], ['gmt-print.js?v=20261215b774', () => !!window.GMTPrint], ['gmt-print-ui.js?v=20261215b774', () => !!(window.GMTPrint && GMTPrint.openSettings)], ['gmt-phomemo.js?v=20261215b774', () => !!window.GMTPhomemo]];
+const _LB_PRINT = [['gmt-modal.js?v=20261215b331', () => !!window.GMTModal], ['gmt-print.js?v=20261215b785', () => !!window.GMTPrint], ['gmt-print-ui.js?v=20261215b785', () => !!(window.GMTPrint && GMTPrint.openSettings)], ['gmt-phomemo.js?v=20261215b785', () => !!window.GMTPhomemo]];
 function lbThermal(){
   const items = _thinItems(); if (!items.length) { alertBox('اختر منتجات أولاً'); return; }
   const bc = items.filter(i => String(i.barcode || '').trim()); if (!bc.length) { alertBox('المنتجات المختارة بلا باركود'); return; }
@@ -343,21 +343,21 @@ document.getElementById('q').addEventListener('input', renderTable);
 load();
 </script>
   <script src="gmt-guide-labels.js?v=20261003"></script>
-<script src="gmt-pwa.js?v=20261215b774"></script>
+<script src="gmt-pwa.js?v=20261215b788"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b346"></script>
+<script src="gmt-brain.js?v=20261215b788"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b774"></script>
+<script src="gmt-whatsnew.js?v=20261215b788"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
-<script src="gmt-intro.js?v=20261215b774"></script>
+<script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
      فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.
      وكشفه قياسُ التخطيط: زرّا 🧠 و🎓 متداخلان في سبع صفحات. -->
 <script src="gmt-nofab.js?v=20261029z4"></script>
-<script src="gmt-fitrow.js?v=20261215b774"></script>
+<script src="gmt-fitrow.js?v=20261215b785"></script>
 </body>
 </html>

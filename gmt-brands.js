@@ -27,10 +27,11 @@
   /* محتوى بنر وحدة: زرّ إذا إلها منتجات، وإلا الشعار لحاله. الصورة بتتحمّل بـload() وقت دورها */
   function el(s, onPick) { css(); var click = s.n > 0 && onPick, e = document.createElement(click ? 'button' : 'div'); e.className = 'gbr'; e.dataset.brand = s.brand.k;
     if (click) { e.type = 'button'; e.setAttribute('aria-label', 'عرض منتجات ' + s.brand.n); e.addEventListener('click', function () { onPick(s.brand, s.n); }); }
-    var i = document.createElement('img'); i.alt = s.brand.n; i.decoding = 'async'; i.dataset.src = s.brand.logo; e.appendChild(i);
+    e.dataset.logo = s.brand.logo; e.dataset.name = s.brand.n;
     if (click) { var t = document.createElement('span'); t.textContent = 'تصفّح منتجات ' + s.brand.n; e.appendChild(t); }
     return e; }
-  function load(e) { var i = e && e.querySelector && e.querySelector('.gbr img[data-src],img[data-src]'); if (i) { i.src = i.dataset.src; i.removeAttribute('data-src'); } }
+  /* الصورة بتنخلق وقت الدور (مو <img> بلا مصدر ناطر) · e = البنر نفسه أو الشريحة اللي فيها */
+  function load(e) { var b = e && (e.dataset && e.dataset.logo ? e : e.querySelector && e.querySelector('.gbr[data-logo]')); if (!b) return; var i = document.createElement('img'); i.alt = b.dataset.name; i.decoding = 'async'; i.src = b.dataset.logo; b.removeAttribute('data-logo'); b.insertBefore(i, b.firstChild); }
   function mount(box, o) { o = o || {}; css(); box.classList.add('gbr-box'); box.innerHTML = ''; var S = o.slides || slides(o.products), R = box._gbrO = box._gbrO || rotate(L), E = R.map(function (b) { return S.filter(function (x) { return x.brand === b; })[0]; }).filter(Boolean).map(function (s) { return el(s, o.onPick); }), at = -1;
     E.forEach(function (e) { box.appendChild(e); });
     function go(i) { if (E[at]) E[at].classList.remove('on'); at = box._gbrI = i % E.length; E[at].classList.add('on'); load(E[at]); load(E[(at + 1) % E.length]); }
