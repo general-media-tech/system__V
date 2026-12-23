@@ -1322,6 +1322,12 @@ body.pos-side-open{overflow:hidden}
 .ph-tool svg{width:22px;height:22px;color:var(--pf-red)}
 .ph-tool:hover{border-color:var(--pf-softline);background:#fffafa}
 @media (max-width:600px){.ph-num{padding:11px 9px;border-radius:14px}.ph-num b{font-size:17px}.ph-num small{font-size:11.5px}.ph-num i{font-size:10.5px}#bp-tabs button{font-size:12px}}
+/* (POS-F29 م٢) الدفع على الكمبيوتر: نوع البيع والعملة عمود · الزبون جنبهم ⇒ كلّه بشاشة وحدة بلا نزول */
+@media (min-width:1025px){
+  #v-checkout > .container{max-width:1080px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+  #v-checkout > .container > .card{margin-bottom:0!important}
+  #v-checkout > .container > .card:last-child{grid-column:2;grid-row:1/span 5}
+}
 @media (min-width:700px){.bottom-bar{flex-wrap:nowrap}.bottom-bar .btn-ghost{flex:0 0 auto}}
 /* السلّة: أسطر بلا صناديق */
 #cartCommBox{flex-direction:column}
