@@ -135,7 +135,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-sync.js?v=20261205a48"></script>
   <script src="gmt-core.js?v=20261215b515"></script>
   <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه الأوردرات -->
-<script src="gmt-fx.js?v=20261220b3"></script><script src="gmt-ordcur.js?v=20261215b343"></script><!-- (ACC-D14) سعر الصرف المركزي -->
+<script src="gmt-fx.js?v=20261220b3"></script><script src="gmt-ordcur.js?v=20261215b343"></script><script src="gmt-prepaid.js?v=20261215b503"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
 <script src="gmt-bidi.js?v=20261007z"></script>
@@ -2513,7 +2513,7 @@ function cardHTML(o) {
                 <h4 class="font-black text-gray-800 text-sm flex items-center gap-1.5 flex-wrap">${escH(o.name)}${notifyDots(o)}</h4>
                 <p class="text-[10px] text-gray-400 font-bold">${escH(o.phone||'')}</p>
             </div>
-            ${orderAmountHTML(o, c.text)}
+            <div class="shrink-0 text-left">${orderAmountHTML(o, c.text)}${window.GMTPrepaid ? GMTPrepaid.chip(o) : ''}</div>
         </div>
         ${orderNotesLineHTML(o)}
         <div class="text-[11px] text-gray-500 mb-4 pt-3 border-t border-gray-50 space-y-1">
@@ -4253,7 +4253,7 @@ const _formAddSubmit = async (e) => {
             try { window.notifyOrderFrozen(savedOrder.id); } catch (err) { console.warn('[GMT] تبليغ التجميد:', err && err.message); }
         } else notifyOrderReceived(savedOrder).catch(err => {
             console.warn('[GMT] تبليغ استلام الطلب:', err && err.message);
-        });
+        }).then(() => window.GMTPrepaid && GMTPrepaid.after(orders.find(x => x.id == savedOrder.id) || savedOrder, PREPAID_DEP));   // (CRIT-D06ج) بعد التبليغ ⇐ ما بيوقف عليه
     } catch(err) {
         showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err');
     } finally {
@@ -4508,6 +4508,7 @@ document.getElementById('formEdit').onsubmit = async (e) => {
                 if (_old && _r && _r.ok && !_r.replaced) showToast('✏️ أُرسلت النسخة المعدَّلة لتيليغرام — ' + tgReplaceWhy(_r.why) + '، فبقيت القديمة.', 'inf');
             } catch (e) { console.warn('[tg] إشعار التعديل:', e.message); }
         })();
+        if (window.GMTPrepaid) GMTPrepaid.after(orders.find(o => o.id == id), PREPAID_DEP);   // (CRIT-D06ج)
     } catch(err) {
         showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err');
     } finally {
@@ -5981,6 +5982,7 @@ window.executeDeleteWithReason = async () => {
         showToast('🗑 تم حذف الطلب', 'ok');
         if (deletedOrder) {
             await sendDeleteAlert(deletedOrder, reason);
+            if (window.GMTPrepaid) await GMTPrepaid.back(deletedOrder, PREPAID_DEP);
         }
     } catch(err) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err'); }
     pendingAction = { id:null, type:null };
@@ -6139,7 +6141,7 @@ function statusAr(s) {
 function orderNotesLineHTML(o) {
     const raw = String((o && o.notes) || '');
     if (!raw.trim()) return '';
-    const txt = raw.split('\n').map(l => l.trim()).filter(l => l && !/^تم إنشاء هذا الأوردر بواسطة/.test(l) && !/^أجور شحن/.test(l) && l.indexOf('عنوانٌ لهذه المرّة فقط') < 0).join('\n');
+    const txt = raw.split('\n').map(l => l.trim()).filter(l => l && !/^تم إنشاء هذا الأوردر بواسطة/.test(l) && !/^أجور شحن/.test(l) && !/^💵 الدفع المسبق [\d.]+\$: /.test(l) && l.indexOf('عنوانٌ لهذه المرّة فقط') < 0).join('\n');
     if (!txt) return '';
     return `<p data-order-note class="mb-3 text-[12px] font-black text-yellow-900 bg-yellow-50 border border-yellow-200 rounded-xl px-3 py-2" style="white-space:pre-line" title="ملاحظةٌ داخلية — لا تُطبع على الفاتورة">📝 ملاحظة: ${GMTUtil.esc(txt)}</p>`;
 }
@@ -9366,6 +9368,9 @@ function orderAmountHTML(o, cls) {
     return `<span class="${cls} font-black text-lg" data-amt-card="full">${f(p)}</span>`;
 }
 window.orderAmountHTML = orderAmountHTML;
+/* (CRIT-D06ج · seq 2429) الدفع المسبق: وين وصل؟ ⇐ حركة بصندوق الإدارة — المنطق كلّه بـgmt-prepaid.js */
+const PREPAID_DEP = { patch: (id, d) => orderPatchChecked(id, d), find: id => orders.find(x => x.id == id), render: () => render() };
+if (window.GMTPrepaid) GMTPrepaid.init(PREPAID_DEP);
 
 /* (TASK-0152 · seq 57 «ممنوع أي قيمة تكون صفر — لازم الشيء يلي صفر ندخل كلمة سرّ وندخل السبب … إذا حطّينا صفر في عندي خيارين: يا إمّا
    كمالة أوردر يا إمّا اندفع شام كاش، أو شيء آخر») — قيمة الطلب أو المراد تحصيله = ٠ ⇒ سببٌ + كلمة سرّ الأدمن (يُسجَّل اسمه)، وإلّا لا حفظ.
@@ -11653,6 +11658,7 @@ window.returnReceive = async (id) => {
         if ((info.refund_issues || []).length) lines.push('', '⚠️ يحتاج مراجعة:\n• ' + info.refund_issues.join('\n• '));
         await GMTAsk.alert(lines.join('\n'), { title: '✅ تأكيد الاستلام' });
     } else showToast(msg + ' — بلا فاتورة مرتبطة', 'ok');
+    if (window.GMTPrepaid) await GMTPrepaid.back(o, PREPAID_DEP);
     /* (ORD-D03 · دراسة SAT «صورة الحالة عند الاستلام») — اختياري · بتنحفظ بمجموعة الإدارة بتيليغرام (فيها ملصق الزبون ⇐ مو بتخزين عامّ) */
     const ph = await GMTAsk.choose('صوّر البضاعة المرتجعة؟ (بتنحفظ مع المرتجع — مفيدة إذا تالفة أو ناقصة)', { title: '📷 صورة المرتجع', cancelText: 'بلا صورة',
         choices: [{ k: 'go', t: '📷 صوّر هلّق', pri: f.condition !== 'سليمة' ? 1 : 0 }] });
@@ -12059,7 +12065,7 @@ function buildOrderSheetHTML(o, withPrint, cur) {
        كل سطرٍ يكتبه النظام وحده لا يُطبع على الكليشيه: «تم إنشاء هذا الأوردر بواسطة» · أجور الشحن (مضافة على التحصيل أو ضمن الإجمالي) ·
        سبب القيمة الصفرية ومن أذن بها (TASK-0152) · «منقول من الحجوزات | عربون مدفوع». تبقى محفوظةً في الأوردر (البطاقة والقاعدة)،
        وما كتبتَه أنت في الملاحظات يُطبع كما هو. */
-    const INTERNAL_NOTE_RE = /^\s*(?:💱 بالليرة على سعر |أجور شحن (?:مضافة على التحصيل|ضمن الإجمالي)\s*:|تم إنشاء هذا الأوردر بواسطة\s*:|💲 .*— السبب:)/;
+    const INTERNAL_NOTE_RE = /^\s*(?:💱 بالليرة على سعر |💵 الدفع المسبق [\d.]+\$: |أجور شحن (?:مضافة على التحصيل|ضمن الإجمالي)\s*:|تم إنشاء هذا الأوردر بواسطة\s*:|💲 .*— السبب:)/;
     const INTERNAL_SEG_RE = /^\s*(?:منقول من الحجوزات|عربون مدفوع\s*:.*)\s*$/;
     const notes = String(o.notes || '').split('\n')
                     .filter(l => !INTERNAL_NOTE_RE.test(l))
