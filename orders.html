@@ -97,7 +97,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <link rel="apple-touch-icon" href="gmt-icon-192.png"><!-- 🐞 جامع الأخطاء (2026-07-10) --><!-- 🎨 نوافذ بهويتنا + روابط مضبوطة + إصلاح المشاركة --><!-- 🔍 المفتّش: تقرير التجربة -->
   <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) html2canvas (198ك) كانت تُحمَّل في كل فتحة
        وهي لا تلزم إلّا عند مشاركة ورقةٍ كصورة ⇒ صارت عند الطلب. -->
-  <script src="gmt-lazylib.js?v=20261215b391" defer></script><!-- 🎓 الوضع التدريبي: افتح بـ ?training=1 -->
+  <script src="gmt-lazylib.js?v=20261215b395" defer></script><!-- 🎓 الوضع التدريبي: افتح بـ ?training=1 -->
   <!-- 🎨 الهوية البصرية الموحّدة (2026-07-12) — مصدر الحقيقة الوحيد للألوان والخط -->
   <link rel="stylesheet" href="gmt-theme.css?v=20261007z5">
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
@@ -8901,7 +8901,7 @@ function pickProd(btn, jsonName) {
 window.prodSuggest = prodSuggest; window.hideProdSug = hideProdSug; window.pickProd = pickProd;
 /* (LNS-D01 · «العدسة بكلّ مكان» A977 · A1137 · B1290) العدسة بتتحمّل لمّا تنطلب بس (الصفحة ما بتتقل) */
 function gmtLensOpen(opts){ const go=()=>{ try{ GMTLens.open(opts); }catch(e){ (window.showToast||window.toast||alert)('تعذّر فتح العدسة: '+(e.message||e),'err'); } };
-  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b391'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
+  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b395'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
 window.gmtLensOpen=gmtLensOpen;
 async function orderRowLens(btn) {
     const row = btn.closest('.item-row'), inp = row && row.querySelector('[data-field="name"]'); if (!inp) return;
