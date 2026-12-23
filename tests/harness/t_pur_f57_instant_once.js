@@ -17,12 +17,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       const r = document.getElementById('ins-receive'); if (r) r.value = recv || 'now'; _saveLock = false; return saveInstantPurchase();
     }, [a, lines, recv]);
     await sleep(1500);
-    const open = await pg.evaluate(() => document.getElementById('conflictModal').classList.contains('open'));
+    const open = await pg.evaluate(() => { const m = document.getElementById('conflictModal'), q = m.querySelector('button'), b = q && q.getBoundingClientRect(); if (!m.classList.contains('open')) return false; const e = b && document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return getComputedStyle(m).display === 'block' && !!e && m.contains(e); });
+    if (open && process.env.SHOT) await pg.screenshot({ path: process.env.SHOT });
     if (decide) { await pg.evaluate(f => window[f](), decide); await sleep(1200); }
     return { open, r: await row(a.id) };
   };
   let x = await buy(P[0], [[4, 25]], 'applyAllFromInv');
-  ok(x.open, 'طلعت نافذة تعارض الأسعار'); ok(Number(x.r.haleb) === 6, 'سعر الفاتورة ⇐ 2+4 = 6 مو 10: ' + x.r.haleb); ok(Number(x.r.cost_price) === 25, 'الكلفة 25: ' + x.r.cost_price);
+  ok(x.open, 'طلعت نافذة تعارض الأسعار (باينة فعلاً وبتنضغط)'); ok(Number(x.r.haleb) === 6, 'سعر الفاتورة ⇐ 2+4 = 6 مو 10: ' + x.r.haleb); ok(Number(x.r.cost_price) === 25, 'الكلفة 25: ' + x.r.cost_price);
   x = await buy(P[1], [[4, 25]], 'skipAllConflicts');
   ok(Number(x.r.haleb) === 6, 'إبقاء القديم ⇐ الكمّية 6: ' + x.r.haleb); ok(Number(x.r.cost_price) === 10, 'والكلفة ضلّت 10: ' + x.r.cost_price);
   x = await buy(P[2], [[4, 25]], 'applyConflictDecisions');
