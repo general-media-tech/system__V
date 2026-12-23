@@ -23,6 +23,8 @@ GATES = ['syntax', 't_owner_patterns', 't_assets_versions', 't_tool_charter', 't
 FAST = ['syntax']
 SW_MIN = 20000
 SITE = 'https://general-media-tech.github.io/system__V/'
+# (C · 23 ك1) نسخة بفرع واحد ما بتحدّث origin/<الفرع> بـ«fetch origin X» ⇒ كان يدمج نسخة قديمة من الحيّ والدفع ينرفض ٨ مرّات «سبقتني»
+def ref(b): return '+refs/heads/%s:refs/remotes/origin/%s' % (b, b)
 BUILD_WAIT = 270   # بناء الموقع ~١٦٥ ثانية
 PROTECTED = ('gmt-core.js', 'gmt-config.js')
 TRAILER = os.environ.get('GMT_TRAILER') or ('\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n'
@@ -151,7 +153,7 @@ def cc_conflicts():
 
 def merge_live(live):
     """دمج الحيّ وفرع B — بيرجّع نصّ الخطأ أو '' """
-    sh('git', 'fetch', '-q', 'origin', live); sh('git', 'fetch', '-q', 'origin', PEER, check=False)
+    sh('git', 'fetch', '-q', 'origin', ref(live)); sh('git', 'fetch', '-q', 'origin', ref(PEER), check=False)
     for b in (live, PEER):
         r = sh('git', 'merge', '-q', '--no-edit', 'origin/' + b, check=False)
         if r.returncode != 0:
@@ -178,7 +180,7 @@ def wait_site(live, cap=BUILD_WAIT):
     """في نشرة لسّا عم تنبني؟ استنّاها (cap ثانية من وقتها) — رفع جديد بيلغيها."""
     said = False
     while True:
-        sh('git', 'fetch', '-q', 'origin', live)
+        sh('git', 'fetch', '-q', 'origin', ref(live))
         n = cur_version(sh('git', 'show', 'origin/%s:sw.js' % live).stdout); s0 = site_build()
         age = time.time() - int(sh('git', 'log', '-1', '--format=%ct', 'origin/' + live).stdout.strip() or 0)
         if not n or s0 is None or s0 == n[1] or age > cap: return
@@ -233,7 +235,7 @@ def main():
         no_lost(a.live)
         if a.no_push: print('✅ تمّ commit محلياً (بلا push)'); return
         if a.live == LIVE and turn < 6: wait_site(a.live)
-        sh('git', 'fetch', '-q', 'origin', a.live)
+        sh('git', 'fetch', '-q', 'origin', ref(a.live))
         moved = sh('git', 'rev-parse', 'origin/' + a.live).stdout.strip() != tip
         if not moved:
             p = sh('git', 'push', '-q', 'origin', 'HEAD:' + a.live, check=False)
