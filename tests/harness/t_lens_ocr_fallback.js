@@ -28,7 +28,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     await o.pg.waitForFunction(() => { const r = document.getElementById('gmt-lens'); return r && r.hasAttribute('data-ready'); }, null, { timeout: 90000 });
     await o.pg.setInputFiles('#gmt-lens [data-file]', path.join(__dirname, 'fixtures', file));
     await o.pg.waitForFunction(() => /اختر المنتج|لا تطابق/.test((document.querySelector('#gmt-lens [data-st]') || {}).innerText || ''), null, { timeout: 120000 }).catch(() => {});
-    return o.pg.evaluate(() => ({ read: document.querySelector('#gmt-lens [data-read]').innerText, items: [...document.querySelectorAll('#gmt-lens [data-res] .it .nm')].map(x => x.innerText.replace(/^🎯 /, '')), st: document.querySelector('#gmt-lens [data-st]').innerText, ready: document.getElementById('gmt-lens').getAttribute('data-ready') }));
+    return o.pg.evaluate(() => ({ read: document.querySelector('#gmt-lens [data-read]').innerText, items: [...document.querySelectorAll('#gmt-lens [data-res] .it .nm')].map(x => x.innerText.replace(/^\s*(🎯)?\s*/, '')), st: document.querySelector('#gmt-lens [data-st]').innerText, ready: document.getElementById('gmt-lens').getAttribute('data-ready') }));
   };
   // ① العين معطّلة (كما على هاتف المالك)
   let o = await H.open('pos.html', { init: H.STAFF_INIT, w: 390, mobile: true, wait: 7000 });

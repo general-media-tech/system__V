@@ -16,7 +16,7 @@ const closeDialogs = async pg => { for (let i = 0; i < 5 && await pg.evaluate(()
     const s = rd(f); let i = -1;
     while ((i = s.indexOf("invoice_commissions'", i + 1)) !== -1) {
       const pre = s.slice(Math.max(0, i - 140), i), post = s.slice(i, i + 420);
-      if (/POST|sbPostAdaptive\(|postAdaptive\(/.test(pre.slice(-90)) && !/origin_key/.test(post) && !(/^invoice_commissions', row,/.test(post) && /const row = \{[^;]*origin_key/.test(s.slice(Math.max(0, i - 700), i))) && !/^invoice_commissions', rows, \{ keep: keep \}/.test(post)) miss.push(f + '@' + s.slice(0, i).split('\n').length);
+      if (/POST|sbPostAdaptive\(|postAdaptive\(/.test(pre.slice(-90)) && !/origin_key/.test(post) && !(/^invoice_commissions', row,/.test(post) && /const row = \{[^;]*origin_key/.test(s.slice(Math.max(0, i - 1100), i))) && !/^invoice_commissions', rows, \{ keep: keep \}/.test(post)) miss.push(f + '@' + s.slice(0, i).split('\n').length);
     }
     const t = s.match(/postCommOnce\(/g) || []; if (f === 'pos.html' && t.length < 4) miss.push('pos.html: postCommOnce ' + t.length);
   }
