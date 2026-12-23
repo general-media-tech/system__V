@@ -23,4 +23,8 @@ t('الشهر بيعبر السنة صح', J._addMonths('2026-11', 3) === '2027-
 t('دين عادي مو جمعية', !J.isJamiya({ person_name: 'أبو أحمد' }) && J.summary({ id: 'x', note: 'عادي' }, []) === null);
 s = J.summary(D(), Array.from({ length: 10 }, (_, i) => E(i + 1, 'create', 100)).concat([E(99, 'payment', 1000)]), '2026-12-01');
 t('خلصت: كلّ الأقساط والقبضة ⇒ الصافي صفر', s.done && s.net === 0);
+s = J.summary(D({ share: 50, day: 25, start: '2026-12' }), [], '2026-12-23');
+t('قسط ٥٠$ يوم ٢٥: قبل ٢٥ ك١ مستحقّ مو متأخّر', s.installment === 50 && s.dueNow === 50 && s.overdue === 0 && s.nextDue === '2026-12-25');
+s = J.summary(D({ share: 50, day: 25, start: '2026-12' }), [], '2026-12-26');
+t('بعد يوم ٢٥ بلا دفع ⇒ متأخّر ٥٠', s.overdue === 50);
 console.log(bad ? `✘ ${bad} فشل` : `ALL PASS (${ok})`); process.exit(bad ? 1 : 0);
