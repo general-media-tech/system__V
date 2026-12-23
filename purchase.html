@@ -1827,10 +1827,10 @@ const purStageHTML=(s)=>{
           <i data-lucide="package" class="w-3.5 h-3.5 text-gray-400"></i>
           ${items.length} صنف · ${items.reduce((a,i)=>a+Number(i.qty||0),0)} وحدة
         </div>
-        ${(()=>{const u=items.filter(i=>i&&(i.unlinked||!i.id)).length;return u?`<div data-unlinked-count="${u}" style="color:#b91c1c;font-weight:900;margin-top:4px;">🔴 ${u} بند غير مربوط بمنتج — للمراجعة</div>`:'';})()}
+        ${(()=>{const u=_purUnlinked(items).length;return u?`<div data-unlinked-count="${u}" style="color:#b91c1c;font-weight:900;margin-top:4px;">🔴 ${u} بند غير مربوط بمنتج — للمراجعة</div>`:'';})()}
       </div>
       ${poPayLine(s)}
-      ${items.length?`<div class="flex flex-wrap gap-1">${items.slice(0,4).map(i=>`<span class="${(i&&(i.unlinked||!i.id))?'bg-red-100 text-red-700':'bg-yellow-50 text-yellow-700'} px-2 py-0.5 rounded-full text-[10px] font-bold">${eh(i.name||'')} ×${i.qty}</span>`).join('')}${items.length>4?`<span class="bg-gray-100 text-gray-400 px-2 py-0.5 rounded-full text-[10px] font-bold">+${items.length-4}</span>`:''}</div>`:''}
+      ${items.length?`<div class="flex flex-wrap gap-1">${items.slice(0,4).map(i=>`<span class="${_purUnlinked([i]).length?'bg-red-100 text-red-700':'bg-yellow-50 text-yellow-700'} px-2 py-0.5 rounded-full text-[10px] font-bold">${eh(i.name||'')} ×${i.qty}</span>`).join('')}${items.length>4?`<span class="bg-gray-100 text-gray-400 px-2 py-0.5 rounded-full text-[10px] font-bold">+${items.length-4}</span>`:''}</div>`:''}
     </div>`;
   };
 
@@ -2455,10 +2455,10 @@ function buildInstantInv(d){
         <div data-uid="${uid}_t" style="color:#D5001C;font-size:10px;font-weight:700;margin-top:1px;border-top:1px solid #ffd6da;min-height:13px;">${tot}</div>
       </td>`;
     };
-    return `<tr${item.unlinked?' data-unlinked="1" style="background:#fee2e2;color:#b91c1c;"':''}>
+    return `<tr${item.unlinked&&!_purNonStock(item)?' data-unlinked="1" style="background:#fee2e2;color:#b91c1c;"':''}>
       <td style="border:2px solid #222;text-align:center;padding:3px 2px;font-size:11px;vertical-align:middle;">${idx+1}</td>
       <td class="col-img" style="border:2px solid #222;text-align:center;padding:2px 1px;vertical-align:middle;">${imgEl}</td>
-      <td style="border:2px solid #222;padding:3px 5px;font-size:${fs};text-align:right;vertical-align:middle;">${eh(item.name||'')}${item.unlinked?'<div style="font-size:10px;font-weight:900;color:#b91c1c;">🔴 غير مربوط بمنتج — للمراجعة</div>':(item.deleted?'<div style="font-size:10px;font-weight:800;color:#6b7280;">🗑️ حُذف من الجرد</div>':'')}${_serialsMarkup(item,idx)}${actEl?'<div class="no-print" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px">'+actEl+'</div>':''}</td>
+      <td style="border:2px solid #222;padding:3px 5px;font-size:${fs};text-align:right;vertical-align:middle;">${eh(item.name||'')}${_purNonStock(item)?'<div style="font-size:10px;font-weight:800;color:#475569;">'+(_purNonStock(item)==='asset'?'🏪 أصل للمحل — ما بيدخل الجرد':'📦 كرتونة فارغة — ما بتدخل الجرد')+'</div>':item.unlinked?'<div style="font-size:10px;font-weight:900;color:#b91c1c;">🔴 غير مربوط بمنتج — للمراجعة</div>':(item.deleted?'<div style="font-size:10px;font-weight:800;color:#6b7280;">🗑️ حُذف من الجرد</div>':'')}${_serialsMarkup(item,idx)}${actEl?'<div class="no-print" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px">'+actEl+'</div>':''}</td>
       <td class="col-qty" style="border:2px solid #222;text-align:center;padding:3px 2px;font-size:12px;vertical-align:middle;">
         <div contenteditable="true" class="editable" style="display:block;min-width:24px;">${item.qty!=null&&item.qty!==''?item.qty:''}</div>
       </td>
@@ -5383,6 +5383,13 @@ function _destBranchKeys(){
   const base=live.length?live:getAllBranchKeys();
   return base.filter(k=>k!=='germany'&&k!=='china');
 }
+/* (PUR-F55) بنود بالفاتورة ما بتدخل الجرد أصلاً ⇒ ما بتوقف الاستلام ولا بينعمل إلها منتج: «أصل للمحل» (seq 556/561) · «كرتونة فارغة» مو للبيع (مخزون الكراتين) */
+function _purNonStock(it){
+  if(!it) return ''; const r=it._raw||it;
+  if(it.asset===true||r.asset===true||r.asset==='true') return 'asset';
+  return ((it.unlinked||!(it.id||(it.product&&it.product.id)))&&/كرتونة\s+(شحن\s+)?فارغة|كراتين|كرتونتين/.test(it.name||''))?'box':'';
+}
+const _purUnlinked=l=>(l||[]).filter(i=>i&&(i.unlinked||!i.id)&&!_purNonStock(i));
 function _movedMap(s){
   const m=s.transfer_moved;
   if(!m) return {};
@@ -5400,10 +5407,10 @@ async function markArrived(id){
     return;
   }
   const src=s.source_branch||(s.inv_type==='germany'?BR_DE:BR_CN);
-  const items=s.items_snapshot||[];
-  if(!items.length){ alert('⛔ لا توجد قطع بهذه الفاتورة.'); return; }
+  const items=(s.items_snapshot||[]).filter(it=>!_purNonStock(it)), _ns=(s.items_snapshot||[]).length-items.length;   /* (PUR-F55) الأصول والكراتين الفارغة برّا الترحيل */
+  if(!items.length&&!_ns){ alert('⛔ لا توجد قطع بهذه الفاتورة.'); return; }
   // 🔗 (المالك ٢١ ك١ seq 2174: «بكلّ فاتورة شراء بعد ما نستلم المنتج لازم ينربط بمنتج عنّا — ما بصير يكون بس موجود بالفاتورة وما له ملفّ») قفل الاستلام: أيّ بند بلا منتج بالكتالوج ⇒ ما بتنستلم الفاتورة قبل ربطه.
-  { const _un=items.filter(it=>it&&(it.unlinked||!it.id));
+  { const _un=_purUnlinked(items);
     if(_un.length){
       const _names=_un.slice(0,8).map(it=>'• '+String(it.name||'(بلا اسم)').slice(0,60)+' ×'+(Number(it.qty)||1)).join('\n');
       alert('⛔ ما بتنستلم الفاتورة ('+s.inv_number+') — '+_un.length+' بند غير مربوط بمنتج بالكتالوج:\n\n'+_names+(_un.length>8?'\n… و'+(_un.length-8)+' بند كمان':'')+'\n\nافتح الفاتورة (✏️ تعديل) واربط كلّ بند بمنتج موجود أو أنشئ له منتجاً، وبعدين استلمها.');
@@ -5416,7 +5423,7 @@ async function markArrived(id){
   //    تلقائياً (بكميات صفرية) ثم يكمل الترحيل — فلا شيء يضيع ولا تتكرّر القطع.
   if (window.GMTIntegrity && typeof GMTIntegrity.guardTransfer === 'function') {
     try {
-      const _go = await GMTIntegrity.guardTransfer(s);
+      const _go = await GMTIntegrity.guardTransfer(Object.assign({},s,{items_snapshot:items}));   // (PUR-F55) بلا الأصول — وإلّا بيرجّعها منتجات للجرد
       if (_go === false) return;   // المستخدم اختار التوقّف
     } catch (e) { console.warn('guardTransfer:', e); }
   }
@@ -5442,7 +5449,7 @@ async function markArrived(id){
       }catch (_e) { window.gmtSwallow && gmtSwallow('وسم الشحنة «تمّ الترحيل» بعد نقل الكميات', _e, true); }
     }
     await _registerSerials(s,items,moved);   /* (INV-F39d) لو انقطع النت بين الترحيل وتسجيل الأرقام ⇒ بتنسجّل هون (بلا تكرار) */
-    alert(`✅ الفاتورة (${s.inv_number}) مُرحّلة بالكامل مسبقاً (حسب سجل الاستلام).\n\nصحّحتُ حالتها إلى «واصلة». لن يُضاف مخزونها ثانيةً — تفادياً للمضاعفة.`);
+    alert(!items.length?`✅ الفاتورة (${s.inv_number}) صارت «واصلة» — كلّ بنودها أصول للمحل أو كراتين فارغة، ما بيدخل منها شي للجرد.`:`✅ الفاتورة (${s.inv_number}) مُرحّلة بالكامل مسبقاً (حسب سجل الاستلام).\n\nصحّحتُ حالتها إلى «واصلة». لن يُضاف مخزونها ثانيةً — تفادياً للمضاعفة.`);
     /* 🔴 (2026-10-03) كان هنا `renderShips()` — **ولا وجود لها في المشروع كلّه**.
        والحراسة بـ`typeof` حوّلت العطل إلى صمت: نُصحِّح حالة الفاتورة إلى «واصلة»
        في القاعدة، ونُخبر المالك بذلك في الرسالة، **ثمّ لا نُعيد رسم الشاشة** —
@@ -5582,6 +5589,8 @@ var _gmtM_SH_D04q_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-a
         </select>
         <button type="button" id="arr-apply-all" class="bg-gray-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg">طبّق على الكل</button>
       </div>
+      ${(()=>{ const n=(s.items_snapshot||[]).filter(_purNonStock); if(!n.length) return ''; const L=k=>n.filter(i=>_purNonStock(i)===k).map(i=>eh(i.name||'')+' ×'+(Number(i.qty)||0)).join(' · '), a=L('asset'), b=L('box');
+        return `<div data-arr-nonstock style="background:#f1f5f9;border-radius:12px;padding:9px 11px;margin-bottom:10px;font-size:11.5px;font-weight:700;color:#334155;line-height:1.8">${a?`<div>🏪 أصول للمحل، ما بتدخل الجرد: ${a}</div>`:''}${b?`<div>📦 كراتين فارغة، ما بتدخل الجرد (إلها «مخزون الكراتين الاحتياطي»): ${b}</div>`:''}</div>`; })()}
       <div class="overflow-auto border rounded-xl">
       <table class="w-full text-right">
         <thead class="bg-gray-100 text-[11px] font-black">
@@ -5660,7 +5669,7 @@ async function _arrSerCheck(plan,items,moved){
   return true;
 }
 async function executeArrival(s, src, plan){
-  const items=s.items_snapshot||[];
+  const items=(s.items_snapshot||[]).filter(it=>!_purNonStock(it));
   const moved=_movedMap(s);
   const okList=[], failedItems=[];
   toast('⏳ جارٍ الترحيل…','ok');
@@ -7469,7 +7478,7 @@ function renderLog(){
         <td style="padding:8px 12px;color:#374151;">${branchName}</td>
         <td style="padding:8px 12px;color:#5b6472;">${s.supplier||'—'}</td>
         <td style="padding:8px 12px;color:#5b6472;">${s.inv_date||'—'}</td>
-        <td style="padding:8px 12px;text-align:center;color:#374151;">${(s.items_snapshot||[]).length}${(()=>{const u=(s.items_snapshot||[]).filter(it=>it&&(it.unlinked||!it.id)).length;return u?`<div style="font-size:10px;font-weight:900;color:#b91c1c;">🔴 ${u} غير مربوط</div>`:'';})()}</td>
+        <td style="padding:8px 12px;text-align:center;color:#374151;">${(s.items_snapshot||[]).length}${(()=>{const u=_purUnlinked(s.items_snapshot).length;return u?`<div style="font-size:10px;font-weight:900;color:#b91c1c;">🔴 ${u} غير مربوط</div>`:'';})()}</td>
         <td style="padding:8px 12px;color:#047857;font-weight:900;">$${Number(s.total_amount||0).toFixed(2)}</td>
         <td style="padding:8px 12px;text-align:center;">
           <button onclick="openInvFromList('${s.id}')" style="background:#fef3c7;color:#92400e;border:none;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:900;cursor:pointer;font-family:inherit;">عرض</button>

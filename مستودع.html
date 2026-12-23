@@ -88,7 +88,8 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:16px/1.6 'Segoe UI',Tahoma
   }
   /* الباقي من كلّ بند (المطلوب − المرحَّل) — بلا أسعار (الموظّف ما بيحتاجها) */
   function left(inv) { var mv = inv.transfer_moved || {}; if (typeof mv === 'string') { try { mv = JSON.parse(mv); } catch (_) { mv = {}; } }
-    return arr(inv.items_snapshot).map(function (it) { return { it: it, rem: Math.max(0, (Number(it.qty) || 0) - (Number(mv[it.id]) || 0)) }; }).filter(function (x) { return x.rem > 0; }); }
+    /* (PUR-F55) أصول المحل والكراتين الفارغة ما بتنستلم للجرد */
+    return arr(inv.items_snapshot).filter(function (it) { return it && !(it.asset === true || (!it.id && /كرتونة\s+(شحن\s+)?فارغة|كراتين|كرتونتين/.test(it.name || ''))); }).map(function (it) { return { it: it, rem: Math.max(0, (Number(it.qty) || 0) - (Number(mv[it.id]) || 0)) }; }).filter(function (x) { return x.rem > 0; }); }
   var OPEN = [];
   /* (seq B1082) الاستلام بيفتح شاشة المشتريات المقفولة للموظّف ⇒ بدل شاشة قفل: كلمة واضحة شو بيلزمه (المنحة بيعطيها المدير بس) */
   function canRecv() { try { return !window.GMTPerm || !GMTPerm.can || GMTPerm.can('purchase.html'); } catch (_) { return true; } }
