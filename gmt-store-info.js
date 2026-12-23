@@ -40,6 +40,37 @@
   }
   function lines(t) { return String(t || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean); }
   function list(items) { var u = el('ul', 'margin:0;padding-inline-start:18px;list-style:disc;font-size:13.5px;line-height:1.9;color:#374151'); items.forEach(function (t) { u.appendChild(el('li', '', t)); }); return u; }
+  /* (STO-F82 · المالك seq 2480 «موافق على النصوص») نصّ الإرجاع من الإدارة: سطر فيه «|» = صفّ جدول (أوّل صفّ عناوين)، والباقي شروط تحته */
+  function table(rows) {
+    var t = el('table', 'width:100%;border-collapse:collapse;font-size:13px;line-height:1.7;margin-bottom:12px;table-layout:fixed'); t.setAttribute('data-returns-table', '');
+    rows.forEach(function (r, i) { var tr = el('tr', i ? '' : 'background:#f6f7f8'); r.forEach(function (c, j) { var h = !i || !j, d = el(h ? 'th' : 'td', 'text-align:right;vertical-align:top;padding:9px 8px;border-bottom:1px solid #e6e8eb;overflow-wrap:anywhere;font-weight:' + (h ? 700 : 400) + (j ? '' : ';width:44%'), c); if (h) d.scope = i ? 'row' : 'col'; tr.appendChild(d); }); t.appendChild(tr); });
+    return t;
+  }
+  function returnsBox(b, txt) {
+    var L = lines(txt), T = L.filter(function (x) { return x.indexOf('|') > 0; }).map(function (x) { return x.split('|').map(function (c) { return c.trim(); }); }), P = L.filter(function (x) { return x.indexOf('|') <= 0; });
+    if (T.length > 1) b.appendChild(table(T)); else P = L;
+    if (P.length) b.appendChild(list(P));
+  }
+  /* «لماذا تشتري منّا» بالرئيسية — كلّ بطاقة بتفتح تفاصيلها · بطاقة الإرجاع بتظهر بس إذا نصّ الإرجاع موجود بالإدارة */
+  var WHY = [
+    ['ph-seal-check', 'وكيل Canon في سوريا', 'منتجات Canon الأصلية بكفالة الوكيل.', 'warranty'],
+    ['ph-shield-check', 'كفالة تتحقّق منها بنفسك', 'امسح الباركود أو قرّب هاتفك من البطاقة، وتظهر حالة كفالتك.', 'search.html'],
+    ['ph-truck', 'توصيل إلى محافظتك', 'عبر مكاتب شركات الشحن، أو استلام من الفرع.', 'delivery'],
+    ['ph-arrow-u-up-left', 'إرجاع واضح الشروط', 'ثلاثة أيام من تاريخ الاستلام، وإن وصل المنتج معيباً فأجور الشحن علينا.', 'returns']
+  ];
+  function why(host) {
+    if (!host) return Promise.resolve();
+    return owner().then(function (o) {
+      host.textContent = ''; var css = el('style'); css.textContent = '.why-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.why-row button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:right;border:1px solid #e6e8eb;border-radius:14px;background:#fff;padding:14px;cursor:pointer;font-family:inherit}.why-row i{font-size:24px;color:#D5001C}.why-row b{display:block;margin:6px 0 3px;font-size:14px;line-height:1.5;color:#111}.why-row span{display:block;font-size:12.5px;line-height:1.7;color:#4b5563}@media(min-width:1024px){.why-row{grid-template-columns:repeat(4,minmax(0,1fr))}}'; host.appendChild(css);
+      var h = el('h3', '', 'لماذا تشتري منّا'); h.className = 'font-medium text-[18px] mb-3'; host.appendChild(h); var row = el('div'); row.className = 'why-row';
+      WHY.forEach(function (w) {
+        if (w[3] === 'returns' && !lines(o.returns).length) return;
+        var b = el('button'), i = el('i'); b.type = 'button'; b.setAttribute('data-why', w[3]); i.className = 'ph ' + w[0]; i.setAttribute('aria-hidden', 'true'); b.appendChild(i); b.appendChild(el('b', '', w[1])); b.appendChild(el('span', '', w[2]));
+        b.onclick = function () { if (/\.html$/.test(w[3])) g.location.href = w[3]; else open(w[3]); }; row.appendChild(b);
+      });
+      host.appendChild(row); host.hidden = false;
+    });
+  }
   function btn(txt, primary, fn) { var b = el('button', 'flex:1;min-width:130px;border-radius:12px;padding:11px;font:800 13.5px inherit;font-family:inherit;cursor:pointer;' + (primary ? 'border:0;background:#D5001C;color:#fff' : 'border:1.5px solid #111;background:#fff;color:#111'), txt); b.type = 'button'; b.onclick = fn; return b; }
   function fees() {
     var F = g.storeOrderFee; if (typeof F !== 'function') return [];
@@ -56,7 +87,7 @@
     } else if (k === 'warranty') {
       b.appendChild(el('p', 'margin:0 0 8px;font-size:13.5px;line-height:1.8;color:#374151', 'يُحدَّد نوع الكفالة ومدّتها في بطاقة الكفالة، وتُطبَّق الشروط بحسب النوع:'));
       WARRANTY.forEach(function (w) { b.appendChild(el('div', 'margin:10px 0 4px;font-weight:900;font-size:14px;direction:ltr;text-align:right', w[0])); b.appendChild(list(w[1])); });
-    } else if (k === 'returns') b.appendChild(list(lines(o.returns)));
+    } else if (k === 'returns') returnsBox(b, o.returns);
     else {
       var r = el('div', 'display:flex;flex-wrap:wrap;gap:8px');
       r.appendChild(btn('واتساب', true, function () { var n = ''; try { n = CONFIG.WHATSAPP_NUMBER; } catch (_) {} if (n) (g.GMTOpenExt || g.open)('https://wa.me/' + n + '?text=' + encodeURIComponent('مرحباً، عندي استفسار')); }));
@@ -85,7 +116,9 @@
     }).catch(function (e) { if (g.showToast) g.showToast('تعذّر فتح الصفحة — يُرجى المحاولة مرّة أخرى', 'error'); }).then(function () { _opening = false; });
   }
   function fromHash() { var h = /^#info(?:=(\w+))?$/.exec(g.location.hash || ''); if (h) { try { g.history.replaceState(null, '', g.location.pathname + g.location.search); } catch (_) {} open(h[1]); } }
-  g.GMTStoreInfo = { open: open, WARRANTY: WARRANTY };
+  g.GMTStoreInfo = { open: open, why: why, WARRANTY: WARRANTY };
+  function mount() { why(doc.getElementById('why-slot')); }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', mount); else mount();
   g.addEventListener('hashchange', fromHash);
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', function () { setTimeout(fromHash, 400); }); else setTimeout(fromHash, 400);
 })(window);
