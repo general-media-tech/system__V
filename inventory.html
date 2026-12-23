@@ -2242,7 +2242,7 @@ tr.inv-grp-sep span,.inv-grp-sep-card span{display:inline-block;font-size:12px;f
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="gmt-tools.js?v=20261215b785"></script>
+<script src="gmt-tools.js?v=20261215b1058"></script>
 <script src="gmt-planbadge.js?v=20261207a68"></script><!-- (PUR-F21 دَين ①) «🛒 بخطّة شراء» -->
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261215b938"></script>
@@ -16770,7 +16770,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
       A.step=2; showStep();
       var tq=picked.reduce(function(s,p){return s+totalStock(p);},0), tc=picked.reduce(function(s,p){return s+cost(p)*totalStock(p);},0);
       document.getElementById('ath-sel-sum').textContent = picked.length+' منتجاً · '+tq+' قطعة · كلفة تقديرية $'+tc.toFixed(2);
-      var d=document.getElementById('ath-date'); if(d && !d.value) d.value=new Date().toISOString().slice(0,10);
+      var d=document.getElementById('ath-date'); if(d && !d.value) d.value=window.GMTClock?GMTClock.today():new Date().toISOString().slice(0,10);
       paintMode(); return;
     }
     var snaps = picked.map(snapOf), moved = {};
@@ -16859,13 +16859,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1053"></script>
+<script src="gmt-pwa.js?v=20261215b1058"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1008"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1053"></script>
+<script src="gmt-whatsnew.js?v=20261215b1058"></script>
 <script src="gmt-store-sync.js?v=20261215b785" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-fields.js?v=20261215b391"></script>
