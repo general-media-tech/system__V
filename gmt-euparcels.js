@@ -275,6 +275,30 @@
     return '<div data-eu-steps style="display:flex;gap:3px;margin-top:10px">' + STEPS.map(function (x, k) { return '<span title="' + esc(x[1]) + '" style="flex:1;height:4px;border-radius:99px;background:' + (k <= i ? c : '#e5e7eb') + '"></span>'; }).join('') + '</div>';
   }
   function cell(k, v, o) { o = o || {}; return '<div style="padding:10px 14px;' + (o.span ? 'grid-column:1/-1;' : '') + (o.top ? 'border-top:1px solid var(--u-border,#e5e7eb);' : '') + (o.sep ? 'border-inline-start:1px solid var(--u-border,#e5e7eb);' : '') + 'min-width:0"><div class="u-info__k">' + k + '</div><div class="u-info__v" style="' + (o.vs || '') + '">' + v + '</div></div>'; }
+  /* ═══ (PUR-F70 · seq 2518) سيريال/IMEI القطعة عند الاستلام — بينكتب بسطرها بفاتورة التجميع (serials)، ومن هناك بيوصل لسجلّ الأجهزة لمّا توصل الفاتورة.
+     السطر المدموج (٥ فلاشات) بيجمع كذا شحنة ⇒ الرقم معه parcel حتى نعرف أيّ شحنة إلها. الكراتين الفاضية وغير المربوط بمنتج ⇒ بلا زرّ */
+  function serSpot(v, s) {
+    var L = v && v.items_snapshot; if (typeof L === 'string') { try { L = JSON.parse(L); } catch (_) { L = null; } }
+    if (!Array.isArray(L) || !s) return null;
+    var id = String(s.id), pid = String((arr(s.items)[0] || {}).product_id || ''), hit = [];
+    L.forEach(function (x, i) {
+      var e = x && x.eur; if (!e || e.carved_from || e.from_combo || x.id == null || x.id === '' || Number(x.id) < 0 || /كرتون/.test(String(x.name || ''))) return;
+      var one = String(e.from_parcel || '') === id, many = arr(e.from_parcels).some(function (q) { return String(q && typeof q === 'object' ? q.id : q) === id; });
+      if (one || many) hit.push({ i: i, line: x, many: !one, pid: String(x.id) });
+    });
+    if (!hit.length) return null;
+    var h = hit.filter(function (x) { return x.pid === pid; })[0] || hit[0], all = arr(h.line.serials);
+    h.mine = h.many ? all.filter(function (x) { return x && String(x.parcel || '') === id; }) : all;
+    h.rest = h.many ? all.filter(function (x) { return !(x && String(x.parcel || '') === id); }) : [];
+    h.qty = h.many ? Math.max(1, Math.floor(num((arr(s.items)[0] || {}).qty)) || 1) : Math.max(1, Math.floor(num(h.line.qty)) || 1);
+    return h;
+  }
+  function serCode(x) { return String(x && typeof x === 'object' ? x.code || '' : x || ''); }
+  function serOpen(v) { return !!v && v.status !== 'arrived' && v.status !== 'cancelled' && !v.transferred && !v.sealed_at; }
+  function serBtn(s, inv) {
+    if (s.status !== 'arrived' || !isAdm() || !serOpen(inv)) return ''; var h = serSpot(inv, s); if (!h) return '';
+    return '<button data-eu-ser="' + esc(s.id) + '" class="u-btn u-btn--second u-btn--sm">🔢 ' + (h.mine.length ? '<span dir="ltr">' + esc(h.mine.map(serCode).join(' · ')) + '</span>' + (h.mine.length < h.qty ? ' (' + h.mine.length + '/' + h.qty + ')' : '') : 'امسح السيريال') + '</button>';
+  }
   function card(s, invById, more) {
     var c = STATUS[s.status] || STATUS.bought, pl = PILL[s.status] || PILL.bought, d = daysSince(s.bought_at), late = ['bought', 'shipped', 'transit'].indexOf(s.status) >= 0 && d != null && d > 10, inv = s.invoice_id != null ? invById[String(s.invoice_id)] : null;
     var url = trackUrl(s.carrier, s.tracking, s.track_url), tot = num(s.eur_total != null ? s.eur_total : eurTotal(s)), sNote = cleanTxt(s.status_note), nNote = cleanTxt(s.note);
@@ -311,7 +335,7 @@
       /* الأزرار: الإجراء الأساسيّ أحمر ممتلئ (وحده) · الباقي إطار/شفّاف */
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px;align-items:center">' +
       (s.status === 'pickup' || s.status === 'delivered' ? '<button data-eu-got="' + esc(s.id) + '" class="u-btn u-btn--primary">' + (s.status === 'delivered' ? '✅ صارت بإيدي' : '✅ استلمتها') + '</button>' : '') +
-      (s.status === 'arrived' && !arr(s.photos).length ? '<button data-eu-photos="' + esc(s.id) + '" class="u-btn u-btn--primary">📷 صوّرها</button>' : '') +
+      (s.status === 'arrived' && !arr(s.photos).length ? '<button data-eu-photos="' + esc(s.id) + '" class="u-btn u-btn--primary">📷 صوّرها</button>' : '') + serBtn(s, inv) +
       '<button data-eu-edit="' + esc(s.id) + '" class="u-btn u-btn--second u-btn--sm">✏️ تعديل</button>' + applyBits(s) +
       (s.invoice_id != null ? '<a href="#" data-eu-inv="' + esc(s.invoice_id) + '" class="u-pill u-pill--quiet" style="text-decoration:none">🧾 ' + esc(inv ? (inv.inv_number || '#' + inv.id) : '#' + s.invoice_id) + '</a>' + (inv && inv.sealed_at && !inv.transferred ? '<span data-eu-sealed class="u-pill" title="مختومة «جاهزة للشحن» — التعديل مقفول لحدّ فتح الختم" style="background:#0f172a;color:#fff;font-weight:900">🔒 جاهزة للشحن</span>' : '') : '') +
       '<button data-eu-more="' + esc(s.id) + '" aria-expanded="' + (more ? 'true' : 'false') + '" class="u-btn u-btn--ghost u-btn--sm" style="margin-inline-start:auto">' + (more ? '▴ أقلّ' : '⋯ المزيد') + '</button></div>' +
@@ -781,6 +805,53 @@
       audit({ action: 'eu_parcel_status', entity: 'gmt_eu_parcels', entityId: String(s.id), entityName: s.title, field: 'الحالة', oldValue: stName(s.status), newValue: stName(k) + (patch.cancel_reason ? ' — ' + patch.cancel_reason : '') });
       return r;
     }
+    /* يفتح نافذة الرقم لشحنة مستلمة. quiet = فتح تلقائي بعد «استلمتها» ⇒ بلا رسائل إذا القطعة ما إلها رقم */
+    async function openSer(s, quiet) {
+      var say = function (m) { if (!quiet) toast(m, 'err'); };
+      if (!s || !isAdm() || s.invoice_id == null) { say('القطعة مو مربوطة بفاتورة'); return null; }
+      if (!g.GMTSerialEntry || !g.GMTSerial) { say('وحدة الأرقام لسّا عم تتحمّل — جرّب بعد ثانية'); return null; }
+      var P = 'import_log?id=eq.' + encodeURIComponent(s.invoice_id), v, p = null, h;
+      var fresh = async function () { return ((await req('GET', P + '&select=id,inv_number,status,transferred,sealed_at,updated_at,items_snapshot')) || [])[0]; };
+      try {
+        v = await fresh(); h = serOpen(v) && serSpot(v, s);
+        if (h) p = ((await req('GET', 'products?id=eq.' + encodeURIComponent(h.pid) + '&select=id,name,serial_req,maker_barcode')) || [])[0] || null;
+      } catch (err) { say('تعذّر القراءة: ' + emsg(err)); return null; }
+      if (!h) { say(v && !serOpen(v) ? 'الفاتورة مختومة أو واصلة — سجّل الرقم من «سجلّ الأجهزة»' : 'اربط القطعة بمنتج أوّلاً (✏️ تعديل)'); return null; }
+      if (quiet && h.mine.length >= h.qty) return null;
+      var E = g.GMTSerialEntry.open({
+        product: p, name: (p && p.name) || h.line.name || s.title, qty: h.qty, existing: h.mine, z: 99500, auto: !h.mine.length, title: '🔢 سيريال القطعة', okText: '💾 سجّل الرقم',
+        note: 'امسح S/N أو IMEI عن العلبة أو القطعة — بينحفظ لحاله. ما في رقم؟ سكّرها، الاستلام مسجَّل.',
+        check: async function (code) {
+          try {
+            var r = ((await req('GET', 'gmt_serials?code=eq.' + encodeURIComponent(code) + '&status=neq.void&select=product_name,status&limit=1')) || [])[0];
+            if (r) return { ok: false, why: 'مسجَّل من قبل: ' + (r.product_name || '') + (r.status === 'sold' ? ' (مبيع)' : '') };
+            var I = (await req('GET', 'import_log?items_snapshot=cs.' + encodeURIComponent(JSON.stringify([{ serials: [{ code: code }] }])) + '&select=id,inv_number&limit=1')) || [];
+            if (!I.length) return { ok: true };
+            return h.mine.some(function (x) { return serCode(x) === code; }) ? { ok: true } : { ok: false, why: 'موجود بفاتورة ' + (I[0].inv_number || '#' + I[0].id) + ' — كلّ قطعة إلها رقمها' };
+          } catch (_) { return { ok: false, why: 'تعذّر التحقّق من تكرار الرقم — افحص النت وجرّب' }; }
+        },
+        /* باركود الشركة على العلبة: بيكشف الموديل الغلط (430EX بدل 430EX II) */
+        onMaker: async function (code, msg) {
+          var cur = String((p && p.maker_barcode) || '').trim(); if (!cur) return;
+          if (cur === code) msg('✅ العلبة مطابقة للمنتج — هلّق امسح رقم القطعة (S/N أو IMEI)', '#15803d');
+          else msg('⚠️ باركود العلبة ' + code + ' مو لهالمنتج — ممكن موديل تاني، تأكّد قبل ما تكمّل', '#b45309');
+        },
+        onSave: async function (list) {
+          var f = await fresh(), k = serOpen(f) && serSpot(f, s); if (!k) throw new Error('الفاتورة تغيّرت — سكّر وجرّب من جديد');
+          var day = s.bought_at ? String(s.bought_at).slice(0, 10) : '', mine = list.map(function (x) { var o = Object.assign({}, x, { parcel: String(s.id) }); if (day && !o.at) o.at = day; return o; });
+          var next = k.rest.concat(mine); if (next.length > num(k.line.qty)) throw new Error('الأرقام صارت أكتر من كمّية السطر (' + k.line.qty + ')');
+          var snap = (typeof f.items_snapshot === 'string' ? JSON.parse(f.items_snapshot) : f.items_snapshot).slice(); snap[k.i] = Object.assign({}, snap[k.i], { serials: next });
+          var at = new Date().toISOString(), r = await req('PATCH', P + '&updated_at=' + (f.updated_at ? 'eq.' + encodeURIComponent(f.updated_at) : 'is.null'), { items_snapshot: snap, updated_at: at });
+          if (!r || !r.length) throw new Error('الفاتورة انعدّلت هلّق من مكان تاني — اكبس حفظ مرّة تانية');
+          var mem = inv().find(function (x) { return String(x.id) === String(f.id); }); if (mem) { mem.items_snapshot = snap; mem.updated_at = r[0].updated_at || at; }
+          audit({ action: 'eu_parcel_serial', entity: 'gmt_eu_parcels', entityId: String(s.id), entityName: s.title, field: 'السيريال', oldValue: k.mine.map(serCode).join(' · '), newValue: list.map(serCode).join(' · ') });
+          toast(list.length ? '✅ انحفظ الرقم ' + list.map(serCode).join(' · ') : 'انشال الرقم', 'ok'); paintList(); if (typeof serDone === 'function') serDone();
+        }
+      });
+      if (E && !h.mine.length && g.GMTScan && GMTScan.camera && !(g.matchMedia && matchMedia('(pointer:fine)').matches)) { var cb = document.querySelector('#gmt-serial-entry [data-se-cam]'); if (cb) cb.click(); }   /* عالموبايل: الكاميرا بتفتح لحالها */
+      return E;
+    }
+    var serDone = null;
     /* ═══ (PUR-F60 · seq 2483) «بمسح رقم التتبّع عن الإشعار وبأكّد الاستلام» — كذا إشعار ورا بعض (كاميرا · قارئ لاسلكي · كتابة) ⇐ كلّ رقم قطعته ⇐ تأكيد واحد.
        ما بتنكتب ولا حالة قبل كبسة التأكيد، والكتابة من patchStatus نفسها. */
     function scanReceive() {
@@ -793,7 +864,7 @@
         '<button type="button" data-sc-cam class="u-btn u-btn--primary" style="width:100%;margin-bottom:8px">📷 افتح الكاميرا</button>' +
         '<div style="display:flex;gap:6px;margin-bottom:10px"><input data-sc-in dir="ltr" autocomplete="off" placeholder="أو اكتب الرقم / القارئ اللاسلكي" class="u-field" style="flex:1;min-width:0"><button type="button" data-sc-add class="u-btn u-btn--second">أضف</button></div>' +
         '<div data-sc-list></div><div data-sc-left></div></div>';
-      document.body.appendChild(v);
+      document.body.appendChild(v); serDone = function () { if (v.isConnected) paintScan(); };
       var row = function (id) { return parcelById(id); };
       function pend() { return S.filter(function (x) { return x.ids.length === 1 && row(x.ids[0]) && isOpen(row(x.ids[0])); }); }
       function pick(s) { var ph = arr(s.photos).filter(function (p) { return p && validUrl(p.url); })[0]; return ph ? '<img src="' + esc(ph.url) + '" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:10px;flex:none">' : '<span style="width:52px;height:52px;border-radius:10px;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none">📦</span>'; }
@@ -803,7 +874,7 @@
           var M = x.ids.map(row).filter(Boolean), s = M[0], one = M.length === 1, col, msg, act = '';
           if (!M.length) { col = '#dc2626'; msg = 'ما في قطعة بهالرقم'; act = noTr.length ? '<select data-sc-link="' + i + '" class="u-field" style="margin-top:6px"><option value="">اربطه بقطعة لسّا بلا رقم…</option>' + noTr.map(function (q) { return '<option value="' + esc(q.id) + '">' + esc(q.title) + '</option>'; }).join('') + '</select>' : ''; }
           else if (!one) { col = '#dc2626'; msg = 'هالرقم على ' + M.length + ' قطع — صحّح الرقم أوّلاً: ' + M.map(function (q) { return esc(q.title); }).join(' · '); }
-          else if (x.done) { col = '#15803d'; msg = '✅ تأكّد استلامها هلّق'; }
+          else if (x.done) { col = '#15803d'; msg = '✅ تأكّد استلامها هلّق'; act = '<div style="margin-top:6px">' + serBtn(s, inv().find(function (q) { return String(q.id) === String(s.invoice_id); })) + '</div>'; }
           else if (s.status === 'arrived') { col = '#64748b'; msg = 'مستلمة من قبل'; }
           else { col = '#1d4ed8'; msg = 'جاهزة للتأكيد · ' + esc(stName(s.status)); if (P.length > 1) act = '<button type="button" data-sc-one="' + esc(s.id) + '"' + (busy ? ' disabled' : '') + ' class="u-btn u-btn--second u-btn--sm" style="margin-top:6px">✅ أكّد هي بس</button>'; }
           return '<div data-sc-row="' + esc(x.code) + '" class="u-card u-card--tight" style="margin-bottom:8px;border-inline-start:5px solid ' + col + '"><div style="display:flex;gap:10px;align-items:center">' + (one ? pick(s) : '') +
@@ -854,6 +925,7 @@
       v.addEventListener('click', async function (e) {
         var t = e.target; if (!t.closest) return; e.stopPropagation();
         if (t.closest('[data-sc-x]')) { shut(); return; }
+        var sr = t.closest('[data-eu-ser]'); if (sr) { openSer(row(sr.getAttribute('data-eu-ser'))); return; }
         if (t.closest('[data-sc-add]')) { fromInput(); return; }
         var dl = t.closest('[data-sc-del]'); if (dl) { if (!busy) { S.splice(Number(dl.getAttribute('data-sc-del')), 1); paintScan(); } return; }
         if (t.closest('[data-sc-cam]')) {
@@ -877,6 +949,7 @@
           }
           try { await loadAll(); } catch (_) {}
           busy = false; paintScan(); paintList();
+          if (ok === 1 && P.length === 1) openSer(row(P[0].ids[0]), true);
           if (ok) toast('✅ تأكّد استلام ' + ok + (ok < P.length ? ' من ' + P.length + ' — الباقي لسّا بالقائمة' : ''), ok < P.length ? 'err' : 'ok');
         }
       });
@@ -923,8 +996,9 @@
       if (t.closest('[data-eu-showdone]')) { st.showDone = true; paintList(); return; }
       var hb = t.closest('[data-eu-hist-btn]'); if (hb) { var hid = hb.getAttribute('data-eu-hist-btn'); st.hist = st.hist === hid ? null : hid; paintBoxes(); return; }
       if (t.closest('[data-eu-retry]')) { t.closest('[data-eu-retry]').disabled = true; await loadAll(); paintList(); if (LOADERR) toast('لسّا الاتصال مقطوع — جرّب بعد شوي', 'err'); return; }
+      var sr = t.closest('[data-eu-ser]'); if (sr) { openSer(parcelById(sr.getAttribute('data-eu-ser'))); return; }
       var gt = t.closest('[data-eu-got]'); if (gt) { var gs = parcelById(gt.getAttribute('data-eu-got')); if (!gs) return; var d3 = dupTrack(gs.tracking, gs.id); if (d3) { toast('⛔ ما بنأكّد الوصول: رقم هالقطعة نفسه على «' + String(d3.title || '').slice(0, 40) + '» — صحّح الرقم أولاً (ممكن تختلط الشحنتين)', 'err'); return; } gt.disabled = true;
-        try { var gr = await patchStatus(gs, 'arrived'); if (gr) { await loadAll(); toast('✅ تمام — صارت «وصلتني». صوّرها بـ«📷 صوّرها»', 'ok'); } paintList(); } catch (err) { toast('تعذّر: ' + emsg(err), 'err'); paintList(); } return; }
+        try { var gr = await patchStatus(gs, 'arrived'); if (gr) { await loadAll(); toast('✅ تمام — صارت «وصلتني». صوّرها بـ«📷 صوّرها»', 'ok'); } paintList(); if (gr) openSer(parcelById(gs.id), true); } catch (err) { toast('تعذّر: ' + emsg(err), 'err'); paintList(); } return; }
       if (t.closest('[data-eu-live-go]')) {
         if (!LIVE.ready) { toast('الإضافة غير مثبّتة — اضغط «🧩 تثبيت الإضافة» (كمبيوتر كروم/إيدج)', 'err'); return; }
         var nl = LIST.filter(function (x) { return isOpen(x) && x.tracking; }).map(function (x) { return String(x.tracking).replace(/\s+/g, ''); }); nl = nl.filter(function (x, i) { return nl.indexOf(x) === i; }).slice(0, 10);
@@ -1044,6 +1118,6 @@
     loadAll().then(function () { if (document.body.contains(w)) paintList(); }); loadBot();
     return w;
   }
-  g.GMTEuParcels = { matchTrack: matchTrack, _fromLink: fromLink, _trackUrl: trackUrl, _stallWhy: stallWhy, STATUS: STATUS, CARRIERS: CARRIERS, carrierOf: carrierOf, hint: hint, trackUrl: trackUrl, eurTotal: eurTotal, summary: summary, arEvent: arEvent, pickupInfo: pickupInfo, addWorkdays: addWorkdays, cleanTxt: cleanTxt, stageOf: stageOf, ago: ago, loadAll: loadAll, open: open };
+  g.GMTEuParcels = { serSpot: serSpot, matchTrack: matchTrack, _fromLink: fromLink, _trackUrl: trackUrl, _stallWhy: stallWhy, STATUS: STATUS, CARRIERS: CARRIERS, carrierOf: carrierOf, hint: hint, trackUrl: trackUrl, eurTotal: eurTotal, summary: summary, arEvent: arEvent, pickupInfo: pickupInfo, addWorkdays: addWorkdays, cleanTxt: cleanTxt, stageOf: stageOf, ago: ago, loadAll: loadAll, open: open };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTEuParcels;
 })(typeof window !== 'undefined' ? window : globalThis);
