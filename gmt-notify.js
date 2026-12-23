@@ -490,7 +490,7 @@
       '.gn-dot{position:absolute;top:-2px;left:-2px;min-width:16px;height:16px;border-radius:99px;',
       'background:#D5001C;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;',
       'justify-content:center;padding:0 4px;border:1.5px solid #fff}'
-    ].join('');
+    , '.gn-ts{flex:0 0 auto;white-space:nowrap;align-self:center;font-size:11.5px;color:#5b6472;text-align:center}'].join('');
     var st = document.createElement('style');
     st.id = 'gmtnotify-style'; st.textContent = css;
     (document.head || document.documentElement).appendChild(st);
@@ -503,34 +503,42 @@
   }
 
   async function open() {
+    if (document.querySelector('.gn-ov')) return;   /* (NOTIF-X03) كبستين ⇒ نافذة وحدة */
     style();
     var ov = document.createElement('div');
     ov.className = 'gn-ov';
+    ov.setAttribute('data-gmt-modal', ''); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'gn-title');   /* رجوع الهاتف بيسكّرها هي بس */
     ov.innerHTML =
       '<div class="gn-bx">' +
-        '<div class="gn-hd"><h3>📋 ينتظرك — ما يحتاج تدخّلك</h3>' +
+        '<div class="gn-hd"><h3 id="gn-title">📋 ينتظرك — ما يحتاج تدخّلك</h3>' +
         '<p>كلُّ ما يحتاج تدخّلاً الآن، من كل أدوات النظام في مكانٍ واحد.</p></div>' +
         '<div class="gn-bd" id="gn-body"><div style="padding:22px;text-align:center;color:#5b6472;font-size:13px">جارٍ السؤال…</div></div>' +
         '<div class="gn-ft">' +
           '<button class="gn-b pri" id="gn-refresh">تحديث</button>' +
-          '<button class="gn-b sec" id="gn-close">إغلاق</button>' +
+          '<span class="gn-ts" id="gn-ts" aria-live="polite"></span>' +
+          '<button class="gn-b sec" id="gn-close" data-gmt-close>إغلاق</button>' +
         '</div>' +
       '</div>';
     document.body.appendChild(ov);
     requestAnimationFrame(function () { ov.classList.add('in'); });
 
+    var closed = false;
     function close() {
-      ov.classList.remove('in');
+      if (closed) return; closed = true; document.removeEventListener('keydown', onKey, true);
+      ov.classList.remove('in'); ov.removeAttribute('data-gmt-modal');
       try { localStorage.setItem(LAST_SEEN_KEY, String(Date.now())); } catch (e) {}
       setTimeout(function () { try { ov.remove(); } catch (e) {} }, 180);
       paintBadge(0);
     }
+    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+    document.addEventListener('keydown', onKey, true); ov._gmtClose = close;
     ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
     ov.querySelector('#gn-close').onclick = close;
     ov.querySelector('#gn-refresh').onclick = function () { fill(); };
 
     async function fill() {
-      var body = ov.querySelector('#gn-body');
+      var body = ov.querySelector('#gn-body'), rb = ov.querySelector('#gn-refresh'); rb.disabled = true;
+      try {
       body.innerHTML = '<div style="padding:22px;text-align:center;color:#5b6472;font-size:13px">جارٍ السؤال…</div>';
       var rows = await collect();
       var html = '';
@@ -552,7 +560,10 @@
                'border-radius:13px;color:#166534;font-size:13.5px;font-weight:800;margin-bottom:9px">' +
                '✅ لا شيء ينتظر تدخّلك الآن</div>' + html;
       }
+      if (!ov.isConnected) return;
       body.innerHTML = html;
+      ov.querySelector('#gn-ts').textContent = 'آخر تحديث ' + (window.GMTClock && GMTClock.now ? GMTClock.now() : new Date()).toLocaleTimeString('ar-SY-u-nu-latn', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Damascus' });
+      } finally { rb.disabled = false; }
     }
     fill();
   }

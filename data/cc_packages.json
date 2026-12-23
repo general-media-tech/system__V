@@ -3173,6 +3173,13 @@
    "note": "المالك seq 2554: الجلسة G كمّلتها (t_pos_year · t_pos_comm_box) — لا تعيدوها برّا",
    "at": "2026-12-23T20:35:36+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0061-B-NOTIF-NEXT-e05d17382",
+   "state": "dropped",
+   "note": "انعملت عنّا بالجلسة G (seq 2554)",
+   "at": "2026-12-23T20:43:55+00:00",
+   "session": ""
   }
  ]
 }

@@ -13,6 +13,10 @@
   /* (TASK-B0423 · seq 802) مجموعات التفضيلات — مفتاحٌ لكلّ مجموعة يُطفئ كلّ أنواعها (الخادم يقرأ prefs[group]) */
   var KINDS = [['orders', '🛒 الأوردرات (جديد · تأكيد · شحن · وصول · تحصيل · مرتجع · حجز · محادثة)'], ['transfer', '📦 فواتير النقل (واردة · استُلمت · متأخّرة)'], ['offer', '🎁 العروض والباقات'], ['price', '💲 تغيير الأسعار'],
     ['stock', '📥 المخزون (بضاعة واصلة · جرد · منتج جديد)'], ['sales', '🧾 المبيعات والمرتجعات (للأدمن)'], ['money', '💵 المالية (مصاريف · تحويل نقدي · إقفال يومي · عمولات)'], ['store', '⭐ المتجر (تقييمات · توظيف · كفالات)'], ['version', '🔄 تحديثات النظام']];
+  /* (NOTIF-X02) أنواع كانت بلا مفتاح ⇐ ما حدا بيقدر يسكّتها. المفاتيح اللي بتنبعت = أسماء الأنواع نفسها (الخادم wants بيفهمها). أخطاء النظام ما إلها مفتاح عمداً */
+  var PSEUDO = [['ship', '🚚 الشحن والمشتريات الواصلة (وصلت لشركة الشحن · استلمتها · مرتجع · شحنة مشتريات)', ['carrier_arrived', 'carrier_got', 'carrier_returned', 'po_arrived']],
+    ['reports', '📊 التقارير الدوريّة (تقرير المبيعات الأسبوعي · أوردرات عالقة)', ['sales_weekly', 'order_stuck']],
+    ['deficit', '⚠️ نقص بالجرد (عجز ٣ قطع أو أكتر · أو قطعة غالية)', ['stock_deficit']]];
   var CUE = { order: 'order', order_new: 'order', order_confirmed: 'success', order_shipped: 'truck', order_delivered: 'notify', order_completed: 'cash', order_returned: 'warn',
     transfer: 'truck', transfer_received: 'success', transfer_aging: 'warn', stock_in: 'truck', stock_count: 'notify', stock_deficit: 'warn', product_new: 'notify',
     offer: 'notify', price: 'notify', version: 'update', expense: 'notify', expense_approved: 'success', cash_transfer: 'cash', daily_close: 'notify', settlement: 'notify',
@@ -88,8 +92,9 @@
     lsSet('gmt_push_on', ''); return { ok: true };
   }
   async function currentSub() { var reg = await getReg(), sub = await reg.pushManager.getSubscription(); if (!sub) return null; var j = sub.toJSON(); return { endpoint: j.endpoint, auth: j.keys.auth }; }
-  async function setPref(kind, on) {
-    var p = prefsOf(); p[kind] = !!on; lsSet('gmt_push_prefs', JSON.stringify(p));
+  async function setPref(kind, on) { var m = {}; m[kind] = !!on; return setPrefs(m); }
+  async function setPrefs(map) {   /* كم مفتاح سوا = طلب واحد */
+    var p = prefsOf(); Object.keys(map || {}).forEach(function (k) { p[k] = !!map[k]; }); lsSet('gmt_push_prefs', JSON.stringify(p));
     try { var s = await currentSub(); if (s) await call({ action: 'prefs', at: Date.now(), endpoint: s.endpoint, auth: s.auth, prefs: p }); } catch (_) {}
   }
   async function feed() { var s = await currentSub(); if (!s) return { ok: false, items: [] }; return call({ action: 'feed', endpoint: s.endpoint, auth: s.auth }); }
@@ -123,34 +128,42 @@
     '#gmt-push-ov .bx{width:100%;max-width:420px;max-height:90vh;overflow:auto;background:#fff;border-radius:20px;padding:16px;box-sizing:border-box}' +
     '#gmt-push-ov h3{margin:0 0 8px;font-size:17px}#gmt-push-ov p{margin:6px 0;font-size:13px;color:#4b5563;line-height:1.7}' +
     '#gmt-push-ov .go{width:100%;margin-top:8px;background:#D5001C;color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;font-size:14px;cursor:pointer}#gmt-push-ov .go.sec{background:#f1f5f9;color:#0f172a}' +
-    '#gmt-push-ov label.tg{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid #f1f5f9;font-size:13.5px;font-weight:700}#gmt-push-ov label.tg input{width:18px;height:18px;accent-color:#D5001C}' +
+    '#gmt-push-ov label.tg{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid #f1f5f9;font-size:13.5px;font-weight:700}#gmt-push-ov label.tg input{flex:0 0 18px;width:18px;height:18px;accent-color:#D5001C}' +
     '#gmt-push-ov .msg{min-height:1.2em;font-size:12.5px;font-weight:800;color:#b91c1c;margin-top:6px}#gmt-push-ov .msg.ok{color:#067647}';
   function ensureCss() { if (!doc.getElementById('gmt-push-css')) { var s = doc.createElement('style'); s.id = 'gmt-push-css'; s.textContent = CSS; doc.head.appendChild(s); } }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   async function openPanel(topics) {
     if (PUBLIC) return; ensureCss();
-    var old = doc.getElementById('gmt-push-ov'); if (old) old.remove();
+    var old = doc.getElementById('gmt-push-ov'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
     var ov = doc.createElement('div'); ov.id = 'gmt-push-ov'; ov.setAttribute('data-nosound', ''); ov.setAttribute('data-gmt-modal', '');   /* رجوع الهاتف بيسكّرها (seq 2444) */
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'gmt-push-h');
+    var onKey = function (e) { if (e.key === 'Escape') { e.stopPropagation(); closeOv(); } }, closeOv = function () { doc.removeEventListener('keydown', onKey, true); ov.remove(); };
+    doc.addEventListener('keydown', onKey, true); ov._gmtClose = closeOv;
     async function paint() {
-      var st = await status(), h = '<div class="bx"><h3>🔔 الإشعارات</h3>';
+      var st = await status(), h = '<div class="bx"><h3 id="gmt-push-h">🔔 الإشعارات</h3>';
       if (st === 'unsupported') h += '<p>جهازك أو متصفّحك لا يدعم الإشعارات — استعمل Chrome على أندرويد أو الكمبيوتر.</p>';
       else if (st === 'ios-install') h += '<p>على آيفون تعمل الإشعارات فقط للتطبيق المثبَّت:</p><p>١) زرّ المشاركة ⇐ ٢) «أضف إلى الشاشة الرئيسية» ⇐ ٣) افتح GMT من الأيقونة ثمّ اضغط «فعّل الإشعارات». (يتطلّب iOS 16.4 أو أحدث)</p>';
       else if (st === 'denied') h += '<p>الإذن مرفوض من المتصفّح. افتح إعدادات الموقع ⇐ الإشعارات ⇐ «سماح» ثمّ أعد فتح هذه النافذة.</p>';
       else if (st === 'off') h += '<p>فعّل الإشعارات لتصلك الأوردرات والعروض وتغيّر الأسعار وفواتير النقل <b>حتى والتطبيق مغلق</b>.</p><button class="go" data-en>🔔 فعّل الإشعارات</button>';
-      else { var p = prefsOf(); h += '<p>✅ مفعَّلة على هذا الجهاز. اختر ما يصلك:</p>' + KINDS.map(function (k) { return '<label class="tg"><input type="checkbox" data-k="' + k[0] + '"' + (p[k[0]] === false ? '' : ' checked') + '>' + esc(k[1]) + '</label>'; }).join('') + '<button class="go sec" data-test>أرسل إشعار تجربة</button><button class="go sec" data-off>أوقف الإشعارات على هذا الجهاز</button><h3 style="margin-top:14px">🕘 آخر الإشعارات</h3><div data-feed style="font-size:13px;color:#6b7280">جارٍ التحميل…</div>'; }
+      else { var p = prefsOf(); h += '<p>✅ مفعَّلة على هذا الجهاز. اختر ما يصلك:</p>' + KINDS.map(function (k) { return '<label class="tg"><input type="checkbox" data-k="' + k[0] + '"' + (p[k[0]] === false ? '' : ' checked') + '>' + esc(k[1]) + '</label>'; }).join('') +
+        PSEUDO.map(function (g) { return '<label class="tg"><input type="checkbox" data-kg="' + g[0] + '"' + (g[2].some(function (x) { return p[x] === false; }) ? '' : ' checked') + '>' + esc(g[1]) + '</label>'; }).join('') +
+        (Object.keys(p).some(function (x) { return p[x] === false; }) ? '<button class="go sec" data-all-on>فعّل كلّ الأنواع</button>' : '') +
+        '<p data-quiet>🌙 من الساعة 11 مساءً إلى 8 صباحاً بيوصلك المستعجل بس: أوردر جديد · تأكيد الزبون · فاتورة نقل · محادثة زبون. الباقي بيوصل الصبح.</p>' + '<button class="go sec" data-test>أرسل إشعار تجربة</button><button class="go sec" data-off>أوقف الإشعارات على هذا الجهاز</button><h3 style="margin-top:14px">🕘 آخر الإشعارات</h3><div data-feed style="font-size:13px;color:#6b7280">جارٍ التحميل…</div>'; }
       h += '<div class="msg" data-msg></div><button class="go sec" data-close>إغلاق</button></div>'; ov.innerHTML = h;
       var $ = function (q) { return ov.querySelector(q); }, say = function (t, ok) { var m = $('[data-msg]'); if (m) { m.textContent = t; m.className = 'msg' + (ok ? ' ok' : ''); } };
-      $('[data-close]').onclick = function () { ov.remove(); };
+      $('[data-close]').onclick = closeOv;
       if ($('[data-en]')) $('[data-en]').onclick = async function () { say('جارٍ التفعيل…', true); var r = await enable(topics || ['pos']); if (r.ok) { try { global.GMTSound && GMTSound.play('success'); } catch (_) {} paint(); } else say(r.msg); };
       if ($('[data-test]')) $('[data-test]').onclick = async function () { say('جارٍ الإرسال…', true); var r = await test(); say(r.ok ? 'أُرسل إشعار التجربة — انتظر ثوانٍ' : (r.msg || 'تعذّر الإرسال'), r.ok); };
       if ($('[data-off]')) $('[data-off]').onclick = async function () { await disable(); paint(); };
       ov.querySelectorAll('input[data-k]').forEach(function (i) { i.onchange = function () { setPref(i.getAttribute('data-k'), i.checked); }; });
+      ov.querySelectorAll('input[data-kg]').forEach(function (i) { i.onchange = async function () { var g = PSEUDO.filter(function (x) { return x[0] === i.getAttribute('data-kg'); })[0], m = {}; g[2].forEach(function (k) { m[k] = i.checked; }); await setPrefs(m); paint(); }; });
+      if ($('[data-all-on]')) $('[data-all-on]').onclick = async function () { var m = {}, p = prefsOf(); KINDS.forEach(function (k) { m[k[0]] = true; }); PSEUDO.forEach(function (g) { g[2].forEach(function (k) { m[k] = true; }); }); Object.keys(p).forEach(function (k) { m[k] = true; }); await setPrefs(m); paint(); };
       var fd = $('[data-feed]'); if (fd) feed().then(function (r) {
         var it = (r && r.items) || []; if (!it.length) { fd.textContent = 'لا إشعارات خلال الأيّام السبعة الماضية.'; return; }
         fd.innerHTML = it.map(function (x) { return '<a href="' + esc(x.u || '#') + '" style="display:block;padding:9px 4px;border-bottom:1px solid #f1f5f9;text-decoration:none;color:#111"><div style="font-weight:800;font-size:13px">' + esc(x.t) + '</div><div style="font-size:12px;color:#4b5563">' + esc(x.b) + '</div><div style="font-size:10.5px;color:#9ca3af">' + esc(ago(x.at)) + '</div></a>'; }).join('');
       });
     }
-    ov.addEventListener('click', function (e) { if (e.target === ov) ov.remove(); });
+    ov.addEventListener('click', function (e) { if (e.target === ov) closeOv(); });
     doc.body.appendChild(ov); await paint();
   }
   /* السطر التعريفي: مرّةً كلّ 7 أيّام إن كانت الحالة off/ios-install — شريطٌ علويّ لا عائم */
@@ -206,5 +219,5 @@
     doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'visible') { try { navigator.serviceWorker.ready.then(function (r) { r.active && r.active.postMessage({ type: 'gmt-badge-clear' }); }); } catch (_) {} } });
     if (doc.readyState === 'complete') setTimeout(resync, 3000); else global.addEventListener('load', function () { setTimeout(resync, 3000); });
   }
-  global.GMTPush = { feed: feed, status: status, enable: enable, disable: disable, setPref: setPref, test: test, resync: resync, openPanel: openPanel, mountCTA: mountCTA, KINDS: KINDS };
+  global.GMTPush = { feed: feed, status: status, enable: enable, disable: disable, setPref: setPref, setPrefs: setPrefs, test: test, resync: resync, openPanel: openPanel, mountCTA: mountCTA, KINDS: KINDS };
 })(window);
