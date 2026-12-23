@@ -3,6 +3,7 @@ const H = require('./h.js');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ✔ ' + m); } else { fail++; console.log('  ✘ ' + m); } };
 const BK = 'daraa';
+const AT = (m) => new Date(Date.now() - m * 60000).toISOString();   /* تاريخ نسبي: الاختبار بيفحص «هالأسبوع» — 14/12 الثابت طلع من الأسبوع وصار يفشل على الأساس */
 async function seed() {
   await H.seed();
   await H.call('/rest/v1/invoices', [{ id: 9201, inv_number: 'T-1', branch_key: BK, branch_name: 'درعا', total: 130, paid_amount: 130, remaining_amount: 0, payment_status: 'paid', customer_name: 'زبون', sale_type: 'cash', created_at: D0('10:00:00') }]);
