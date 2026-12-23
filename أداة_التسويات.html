@@ -9,18 +9,18 @@
 <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
 <script>window.GMT_INTERNAL = 1;</script>
 <script src="gmt-config.js?v=20261209b106"></script>
-<script src="gmt-core.js?v=20261215b571"></script>
+<script src="gmt-core.js?v=20261215b576"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261209b105"></script>
-<script src="gmt-tools.js?v=20261215b571"></script>
+<script src="gmt-tools.js?v=20261215b576"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b571"></script>
+<script src="gmt-account.js?v=20261215b576"></script>
 <script src="gmt-suggest.js?v=20261215b391"></script><!-- (CAT-F02) البحث المشترك -->
 <script src="gmt-fields.js?v=20261215b391"></script>
 <script src="gmt-ask.js?v=20261215b342"></script>
 <script src="gmt-oplog.js?v=20261215b337"></script>
 <script src="gmt-print-open.js?v=20261215b337"></script>
-<script src="gmt-balance.js?v=20261215b571"></script>
+<script src="gmt-balance.js?v=20261215b576"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
 <!-- ══ (١١ ت١ — Notes ٩ ت١ ٦:٣٦ ص) «اجمع كل شيء يحتاج إلى تسوية: فواتير النقل · البيع · الشراء · أيّ فاتورة · حتى هذه الأغلاط (لوحة التدقيق) — في أداة واحدة
@@ -309,7 +309,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     if (!Array.isArray(back) || !back.length) { bt.disabled = false; bt.textContent = 'حفظ'; await GMTAsk.alert('هالرقم تغيّر من مكان تاني — اضغط «فحصٌ جديد» لتشوف الجديد.', { title: 'ما كتبنا فوقه' }); return; }
     p[col] = v;
     var who = ''; try { who = (GMTRole.name && GMTRole.name()) || 'admin'; } catch (_) {}
-    wr('POST', 'gmt_audit', { at: new Date().toISOString(), actor: who, page: 'أداة_التسويات.html', action: 'missing_fill', entity: 'products', entity_id: id, entity_name: p.name, field: col, old_value: old == null ? null : String(old), new_value: String(v), reason: 'أداة التسويات', sovereign: false }, 'return=minimal').catch(function () {});
+    wr('POST', 'gmt_audit', { at: new Date().toISOString(), actor: who, page: 'أداة_التسويات.html', action: 'missing_fill', entity: 'products', entity_id: id, entity_name: p.name, field: col, old_value: old == null ? null : String(old), new_value: String(v), reason: 'أداة التسويات', sovereign: false }, 'return=minimal').catch(function (e) { var m = 'الرقم انحفظ لـ«' + p.name + '»، بس سجلّ «مين غيّر» ما انكتب — ' + (e && e.message || e); try { if (window.GMTBug && GMTBug.log) GMTBug.log('error', m, { type: 'audit_write' }); } catch (_) {} GMTAsk.alert(m, { title: 'تنبيه' }); });   /* (SH-F29) */
     /* البطاقتين بينحسبوا من جديد من نفس البيانات ⇐ السطر المكتمل بيطلع وبيضلّ اللي لسّا ناقص */
     for (var i = 0; i < rep.length; i++) if (rep[i].id === 'np' || rep[i].id === 'mp') { var sev = rep[i].sev; rep[i] = await (rep[i].id === 'np' ? noPrice : minOdd)(); rep[i].sev = sev; repaint(i); }
     head();
@@ -426,9 +426,9 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 </script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-notify.js?v=20261215b571" defer></script>
-<script src="gmt-pwa.js?v=20261215b571"></script>
-<script src="gmt-whatsnew.js?v=20261215b571"></script>
+<script src="gmt-notify.js?v=20261215b576" defer></script>
+<script src="gmt-pwa.js?v=20261215b576"></script>
+<script src="gmt-whatsnew.js?v=20261215b576"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>
