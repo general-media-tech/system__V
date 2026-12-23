@@ -179,6 +179,8 @@
       req('GET', 'gmt_custody?select=*&status=eq.open&limit=5000')]);
     var names = ['دفعات المورّدين', 'سندات القبض', 'إقفالات السنوات', 'أعمدة المخزون', 'القطع يلي عند ناس'];
     got.forEach(function (rows, i) { if (!Array.isArray(rows)) throw new Error('مصدر ' + names[i] + ' لم يُرجع قائمة صالحة'); });
+    /* (ACC-F22 · seq 2553) آخر سنة مقفولة ⇐ GMTLedger.drift ما بيعرض فروقات فواتيرها (انسكّرت باللقطة) */
+    try { window.GMT_CLOSED_THROUGH = got[2].reduce(function (m, r) { return Math.max(m, Number(r && r.year) || 0); }, 0) || 0; } catch (_) {}
     var cols = got[3].filter(function (c) { return c && c.include_in_total; }).map(function (c) { return c.key_name; }).filter(function (k) { return /^[a-z0-9_]+$/i.test(k); });
     var stock = { value: 0, units: 0, noCost: 0 }, stockReady = cols.length > 0;
     if (stockReady) {
