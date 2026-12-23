@@ -79,7 +79,11 @@
   /* ما يحتاجه المنتج: من إعداده (products.serial_req) — لا افتراض بالتصنيف (المالك: «لا تفترض … اجعل الإدارة قادرة على التحكم») */
   function need(p) { var v = String((p && p.serial_req) || '').trim(); return /^(serial|imei|both)$/.test(v) ? v : ''; }
   /* جهاز حسب تصنيفه (كاميرا · درون) — للاقتراح بس: الأدمن بيفعّل «الرقم عند البيع» بإيده (ما بنفترض) */
-  function isDevice(p) { return /^\s*(الكاميرات|الدرونات\s*›\s*درونات)/.test(String((p && p.category) || '')); }
+  function isDevice(p) {
+    var c = String((p && p.category) || ''), n = String((p && p.name) || '');
+    /* (PUR-F71 · seq 2537) والفلاشات نفسها — بلا إكسسواراتها اللي بنفس التصنيف */
+    return /^\s*(الكاميرات|الدرونات\s*›\s*درونات)/.test(c) || (/فلاشات/.test(c) && !/سوفت|softbox|diffuser|دفيوزر|ستاند|stand|براكيت|bracket|تريغر|trigger|مُ?طلِ?ق|غطاء|LED/i.test(n));
+  }
   /* هل يناسب الرقمُ ما يحتاجه المنتج؟ (IMEI لمنتجٍ يطلب IMEI · رقم تسلسلي لمنتجٍ يطلبه · «both» يقبل الاثنين) */
   function fits(c, req) { return !req || req === 'both' || c.kind === req; }
 
