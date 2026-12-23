@@ -6,7 +6,7 @@ const st = { categories: [{ id: 'c1', name: 'قسم', order: 0, banners: [{ imag
 const V = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
 (async () => {
   const B = (() => { const g = {}; new Function('window', 'globalThis', fs.readFileSync(path.join(__dirname, '../../gmt-brands.js'), 'utf8'))(g, g); return g.GMTBrands; })();
-  const miss = B.list.filter(b => { const f = path.join(__dirname, '../..', b.logo); return !fs.existsSync(f) || !/<svg/.test(fs.readFileSync(f, 'utf8')) || /<script/i.test(fs.readFileSync(f, 'utf8')); });
+  const miss = B.list.filter(b => { const f = path.join(__dirname, '../..', b.logo.split('?')[0]); return !fs.existsSync(f) || !/<svg/.test(fs.readFileSync(f, 'utf8')) || /<script/i.test(fs.readFileSync(f, 'utf8')); });
   ok(B.list.length >= 17 && !miss.length, 'كلّ ماركة إلها شعار SVG سليم (' + B.list.length + ') ' + miss.map(x => x.k));
   await H.seed(); await H.call('/rest/v1/gmt_store', [{ id: 1, updated_at: '2026-11-14T10:00:00Z', ...st }]); const home = r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(st) });
   const o = await H.open('logo.jpg', { init: V, w: 390, h: 844, mobile: true, wait: 0 }); await o.ctx.route(/home\.json/, home);
