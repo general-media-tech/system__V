@@ -69,7 +69,7 @@
     try { g.GMTAudit && await GMTAudit.log({ action: 'quote_update', entity: 'gmt_quotes', entityId: String(ref), entityName: String(ref), newValue: 'تحديث حالة/موعد عرض السعر', sovereign: false }); } catch (_) {} /* (SH-D16e) */
     return result;
   }
-  function today() { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
+  function today() { if (typeof GMTClock !== 'undefined' && GMTClock.today) return GMTClock.today(); var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
   function due(rows) { var t = today(); return (rows || []).filter(function (r) { return (r.status === 'open' || r.status === 'sent') && r.follow_up_at && String(r.follow_up_at).slice(0, 10) <= t; }); }
   /* (POS-D04 · seq A1380) لوحة «المطلوب منك»: العرض المفتوح اللي خلصت صلاحيته (تاريخه + valid_days < اليوم) · ونسبة التحويل لفاتورة بفترة */
   function isOpen(r) { return r && (r.status === 'open' || r.status === 'sent'); }

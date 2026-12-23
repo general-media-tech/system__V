@@ -457,7 +457,7 @@ window.GMT_PUBLIC = 1;</script>
        المساعد لا يُظهر زرّه إطلاقاً إن لم يُضبط الوسيط — زرّ محادثة لا يردّ
        أسوأ من لا زرّ.
        ══════════════════════════════════════════════════════════════════════ -->
-  <script src="gmt-suggest.js?v=20261215b391"></script>
+  <script src="gmt-suggest.js?v=20261215b1032"></script>
   <script>window.GMT_COMPAT_NOLOAD = true;</script>
   <script src="gmt-compat-kb.js?v=20261208a79"></script>
   <script src="gmt-kit.js?v=20261215b785"></script>
@@ -681,7 +681,7 @@ window.GMT_PUBLIC = 1;</script>
         <i class="ph ph-magnifying-glass text-gray-400 text-lg flex-shrink-0"></i>
         <input id="search-input" type="text" placeholder="ابحث عن منتج..."
             class="flex-1 bg-transparent outline-none text-sm font-sans text-dark placeholder-gray-400"
-            oninput="performSearch(this.value)">
+            oninput="_srType(this.value)">
         <button id="search-mic" type="button" onclick="storeVoiceSearch()" class="hidden text-gray-400 hover:text-primary flex-shrink-0" title="بحث بالصوت" aria-label="بحث بالصوت">
             <i class="ph ph-microphone text-lg"></i>
         </button>
@@ -3023,8 +3023,20 @@ window.closeSearch=closeSearch;
    («غطاء متعدّد الأقطار» ⇐ خيار 58مم) فيُفتح المنتج والخيار مختار */
 function _srCats(p){ const ids=p.category_ids||(p.category_id?[p.category_id]:[]); return ids.map(id=>(store.categories.find(c=>String(c.id)===String(id))||{}).name||'').join(' '); }
 function _srSpecs(sp){ return Array.isArray(sp)?sp.map(r=>r&&(r.value||r.v||'')).join(' '):''; }
+/* (STO-F93) نفس كائن البحث لنفس المنتج ما دامت بياناته كما هي ⇐ gmt-suggest يستعمل نصّه المحضَّر بدل تحضيره مع كلّ حرف */
+var _srC=new WeakMap();
+function _srBase(prod){
+    const b={ name:prod.name||'', short:prod.short_name||'', barcode:prod.barcode||'', group_name:_srCats(prod), alt_names:prod.alt_names||'', brand:prod.brand||'', compat:prod.compat||'' };
+    const sig=JSON.stringify(b), c=_srC.get(prod); if(c&&c.sig===sig) return c.b;
+    _srC.set(prod,{ sig, b, pv:new Map() }); return b;
+}
+function _srPv(prod,base,nm,o){
+    const c=_srC.get(prod), k=nm+'\u0001'+(o.compat||'')+'\u0001'+(o.barcode||''), old=c&&c.pv.get(k); if(old) return old;
+    const pv=Object.assign({},base,{ name:(prod.name||'')+' '+nm, compat:o.compat||'', barcode:o.barcode||base.barcode });
+    if(c) c.pv.set(k,pv); return pv;
+}
 function _srHit(q,prod){
-    const S=window.GMTSuggest, base={ name:prod.name||'', short:prod.short_name||'', barcode:prod.barcode||'', group_name:_srCats(prod), alt_names:prod.alt_names||'', brand:prod.brand||'', compat:prod.compat||'' };
+    const S=window.GMTSuggest, base=_srBase(prod);
     const lc=q.toLowerCase();
     if(String(prod.name||'').toLowerCase().includes(lc)) return { hit:true };
     /* (STO-F90) البحث باسم ماركة ⇐ كلّ منتجاتها ولو الاسم بالموديل بس (YUANMAN ⇐ YM-600SS) */
@@ -3041,13 +3053,24 @@ function _srVariant(q,prod,base){
     const KB=window.GMTCompatKB, it=KB&&KB.resolve?KB.resolve(q):null;
     for(const opt of prod.options){ for(const v of (opt.values||[])){
         const nm=typeof v==='string'?v:(v&&v.name)||''; if(!nm)continue; const o=typeof v==='object'?v:{};
-        const pv=Object.assign({},base,{ name:(prod.name||'')+' '+nm, compat:o.compat||'', barcode:o.barcode||base.barcode });
+        const pv=_srPv(prod,base,nm,o);
         if(it&&KB.intentHit&&KB.intentHit(pv,it)) return nm;
         if(!it&&S.hitsProduct(q,pv)&&!S.hitsProduct(q,base)) return nm;
     } }
     return null;
 }
+/* (STO-F93) أثناء الكتابة: البحث بعد توقّف قصير (مو مع كلّ حرف) · المسح فوري */
+var _srT=0;
+function _srType(v){ clearTimeout(_srT); if(!String(v).trim()){ window.performSearch(''); return; } _srT=setTimeout(()=>window.performSearch(v),160); }
+/* تحضير نصّ المنتجات بقطع صغيرة أوّل ما ينفتح البحث ⇐ أوّل حرف ما بيوقّف الصفحة */
+function _srWarm(){
+    const S=window.GMTSuggest, L=(store.products||[]).filter(p=>!_srC.has(p)); if(_srWarm.on||!S||!S.hitsProduct||!L.length) return;
+    _srWarm.on=true; let i=0;
+    (function step(){ const t=performance.now(); try{ while(i<L.length&&performance.now()-t<12) S.hitsProduct('canon',_srBase(L[i++])); }catch(_){ i=L.length; } if(i<L.length) setTimeout(step,16); else _srWarm.on=false; })();
+}
+document.getElementById('search-input').addEventListener('focus',_srWarm);
 window.performSearch=function(query){
+    clearTimeout(_srT);
     const q=query.trim();
     const area=document.querySelector('[data-container="products-area"]');
     if(!q){showAllProducts();return;}
@@ -3068,7 +3091,7 @@ document.getElementById('main-content').classList.add('gmt-searching'); /* (STO-
         let v=nz(nm).startsWith(qn)?120:nz(nm).includes(qn)?100:ws.every(w=>nm.includes(w))?70:nz(sh).includes(qn)?60:nz(al).includes(qn)?45:ws.every(w=>al.includes(w))?30:10;
         const G=window.GMTSuggest; if(G&&G.rankScore) v=Math.max(G.rankScore(q,p),nz(sh).includes(qn)?60:0);   /* (CAT-F03) الترتيب المشترك: النوع بيغلب («ترايبود» ⇐ الترايبودات قبل حقيبة الترايبود) */
         if((+p.stock||0)>0||p.incoming) v+=3; return v; };
-      const idx=new Map(matched.map((p,i)=>[p.id,i])); matched.sort((a,b)=>(sc(b)-sc(a))||(idx.get(a.id)-idx.get(b.id))); }
+      const idx=new Map(matched.map((p,i)=>[p.id,i])), sv=new Map(matched.map(p=>[p.id,sc(p)])); matched.sort((a,b)=>(sv.get(b.id)-sv.get(a.id))||(idx.get(a.id)-idx.get(b.id))); }
     const cats=[...new Set(all.flatMap(catIds).map(String))].map(id=>store.categories.find(c=>String(c.id)===id)).filter(Boolean);
     const brands=[...new Set(all.map(brandOf).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
     const sel='height:34px;border:1.5px solid #e5e7eb;border-radius:10px;padding:0 8px;font:700 12px Cairo,sans-serif;background:#fff;max-width:46vw';
@@ -3106,6 +3129,7 @@ document.getElementById('main-content').classList.add('gmt-searching'); /* (STO-
    لقسم #offers-section (وهو غير موجود بالصفحة أصلاً) — وكانت تُلغى بصمت بالنسخة
    الثانية المعرَّفة لاحقاً بنفس الاسم. فخّ صيانة: أي تعديل عليها لا يظهر له أثر. */
 function showAllProducts(){
+    clearTimeout(_srT);
     document.getElementById('main-content').classList.remove('gmt-searching'); /* (STO-F32) */
     document.querySelector('[data-container="products-area"]').querySelectorAll('section[data-category-section]').forEach(s=>s.style.display='');
     const t=document.getElementById('search-results-section'); if(t)t.remove();
@@ -4833,7 +4857,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261215b785"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b1023"></script>
+<script src="gmt-pwa.js?v=20261215b1032"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
