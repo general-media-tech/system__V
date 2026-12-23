@@ -6,7 +6,7 @@
    او في الاسامي الاخرى او في تصنيف او كل شيء كل شيء كل شيء عنه حتى الاسعار».
    صفحةٌ واحدة (ملء الشاشة) بأقسام:
      ① الجرد: الاسم · المختصر · الباركود · المجموعة · التصنيف · الماركة · الأسماء الأخرى (تُضاف لكلمات البحث)
-     ② الأسعار: البيع · الجملة · الحدّ الأدنى (والتكلفة للقراءة — تكتبها فواتير الشراء) · وسعر المتجر (أو «مثل سعر البيع»)
+     ② الأسعار: البيع · الجملة · الحدّ الأدنى (والتكلفة للقراءة — تكتبها فواتير الشراء) · السعر واحد، والمتجر بيقراه من هون (seq 2408)
      ③ جدول المواصفات: صفوفٌ تُعدَّل وتُضاف وتُحذف · الوصف · الموديل · التوافق
      ④ المتجر (إن كان مربوطاً): الاسم فيه · أقسامه · وصفه · صوره (ترتيب · حذف · إضافة · «صورة الجرد»)
    «💾 احفظ» يكتب ما تغيّر فقط: الجرد عبر دالّة الصفحة (saveInv) ثمّ منتج المتجر المربوط بكتابةٍ مشروطة واحدة (GMTSpecs.pushToStore).
@@ -559,8 +559,9 @@
         '<div class="pe-linked" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:8px 10px;margin-bottom:10px;font-size:12.5px;font-weight:800;color:#166534">' +
           '<span style="flex:1;min-width:160px">🔗 مربوط بـ «' + esc(sp.name) + '» في المتجر</span><button type="button" data-pe-unlink style="background:#fff;color:#b91c1c;border:1.5px solid #fecaca;border-radius:10px;padding:6px 12px;font:inherit;font-weight:900;cursor:pointer">🔓 فكّ الارتباط</button></div>') +
         optsHTML(sp) +
-        '<div class="pe-2"><label>الاسم في المتجر<input data-s="name" value="' + esc(sp.name) + '"></label><label>السعر في المتجر $<input data-s="price" type="number" step="0.01" min="0" inputmode="decimal" value="' + esc(sp.price) + '"></label></div>' +
-        '<label style="display:flex;align-items:center;font-weight:700"><input type="checkbox" data-s-same> السعر في المتجر = سعر البيع في الجرد</label>' +
+        '<div class="pe-2"><label>الاسم في المتجر<input data-s="name" value="' + esc(sp.name) + '"></label></div>' +
+        /* (seq 2408 «ما عاد في شي اسمه سعر المتجر … السعر واحد») المتجر بيقرا سعر البيع اللي فوق — ما في خانة تانية */
+        '<div data-s-oneprice style="font-size:12px;font-weight:800;color:#166534">💲 السعر واحد: سعر البيع اللي فوق هو نفسه يلي بيشوفه الزبون.</div>' +
         '<div style="font-size:12px;font-weight:800;color:#374151;margin:8px 0 6px">أقسامه في المتجر</div><div class="pe-cats">' +
           cats.map(function (c) { return '<label><input type="checkbox" data-scat="' + esc(c.id) + '"' + (S.cats.indexOf(String(c.id)) !== -1 ? ' checked' : '') + '>' + esc(c.name) + '</label>'; }).join('') + '</div>' +
         '<label style="margin-top:10px">الوصف في المتجر<textarea data-s="description" rows="3">' + esc(sp.description) + '</textarea></label>' +
@@ -579,10 +580,6 @@
       };
       $('[data-pe-addimg]').onclick = function () { var i = $('[data-pe-newimg]'), u = realImg(i.value); if (isHttp(u) && S.imgs.indexOf(u) === -1) { i.value = ''; addFromLink(u); } };
       wireOptAdd(sp, prods);
-      var same = $('[data-s-same]'), spr = $('[data-s="price"]');
-      same.checked = num(sp.price) === num(p.price) || !(num(sp.price) > 0);   /* (المالك seq 580) سعر المتجر 0 ⇒ يتبع سعر الجرد (كان يبقى 0 فيظهر «السعر عند الطلب») */
-      var sync = function () { if (same.checked) { spr.value = $('[data-f="price"]').value; spr.disabled = true; } else spr.disabled = false; };
-      same.onchange = sync; $('[data-f="price"]').addEventListener('input', sync); sync();
     }, function (e) { $('[data-pe-store]').innerHTML = '<h3>🛒 المتجر</h3><p class="pe-note" style="color:#b91c1c">تعذّرت قراءة المتجر: ' + esc(e && e.message || e) + '</p>'; }); }
     loadStore();
     /* ══ (المالك seq 223) «ممكن أنا من داخل المتجر أو من داخل إدارة المنتجات أو من داخل الجرد أعطي أكثر من خيار — بس لازم يكونوا فقط في المتجر
@@ -998,7 +995,7 @@
       if (sp) {
         var g = function (k) { var e = $('[data-s="' + k + '"]'); return e ? e.value.trim() : ''; };
         var cats = [].map.call(root.querySelectorAll('[data-scat]:checked'), function (x) { return x.getAttribute('data-scat'); });
-        var sPrice = $('[data-s-same]') && $('[data-s-same]').checked ? inv.price : num(g('price'));
+        var sPrice = inv.price;
         var want = { name: g('name') || sp.name, price: sPrice, description: g('description'), images: S.imgs.slice(), video_url: g('video_url') };
         if (cats.length) { want.category_ids = cats; want.category_id = cats[0]; }
         if (S.hidden.length || (Array.isArray(sp.images_hidden) && sp.images_hidden.length)) want.images_hidden = S.hidden.slice();   // (TASK-0262) المخفيّة من المتجر

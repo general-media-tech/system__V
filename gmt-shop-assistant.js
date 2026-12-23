@@ -243,7 +243,7 @@
       '<div style="padding:0 12px 9px;background:#fff">' +
         '<button id="gmt-sa-human" style="background:none;border:0;color:#5b6472;font-size:11px;' +
           'font-weight:700;cursor:pointer;font-family:inherit;text-decoration:underline">' +
-          'بدّي أحكي مع موظّف</button>' +
+          'التحدّث مع موظّف</button>' +
       '</div>';
     document.body.appendChild(panel);
     listEl = panel.querySelector('#gmt-sa-list');
@@ -287,7 +287,7 @@
     try {
       const d = await ask(q, hist);
       if (wait) wait.remove();
-      const a = String(d.answer || 'ما فهمت تماماً. فيك توضّح أكثر؟');
+      const a = String(d.answer || 'لم يتّضح لي الطلب تماماً. هل يمكنك التوضيح أكثر؟');
       bubble('them', a);
       hist.push({ q: q, a: a });
       saveHist(hist);
@@ -298,7 +298,7 @@
       }
     } catch (e) {
       if (wait) wait.remove();
-      bubble('them', 'ما قدرت أجاوب هلق. جرّب بعد شوي أو اضغط «بدّي أحكي مع موظّف».');
+      bubble('them', 'تعذّرت الإجابة حالياً. يُرجى المحاولة بعد قليل، أو اضغط «التحدّث مع موظّف».');
     }
     busy = false;
   }
@@ -306,12 +306,12 @@
   /* يطلب موظّفاً حقيقياً — بالنموذج إن لم يكن معنا رقمه */
   async function requestHuman(reason, auto) {
     if (!panel) return;
-    if (!auto) bubble('me', 'بدّي أحكي مع موظّف');
+    if (!auto) bubble('me', 'التحدّث مع موظّف');
     const box = document.createElement('div');
     box.style.cssText = 'background:#fff;border:1px solid #E9ECF1;border-radius:13px;padding:11px;margin-bottom:8px';
     box.innerHTML =
       '<div style="font-size:12.5px;font-weight:800;color:#111827;margin-bottom:7px">' +
-        'اكتب رقمك وبنتواصل معك:</div>' +
+        'اكتب رقمك وسنتواصل معك:</div>' +
       '<input id="gmt-sa-phone" type="tel" inputmode="tel" placeholder="09XXXXXXXX" ' +
         'style="width:100%;border:1px solid #E4E6EE;border-radius:9px;padding:8px 10px;' +
         'font-family:inherit;font-size:13px;font-weight:700;outline:none;margin-bottom:7px">' +
@@ -341,7 +341,7 @@
         status: 'new'
       });
       msg.style.color = '#047857';
-      msg.textContent = '✅ وصلنا — بنتواصل معك';
+      msg.textContent = '✅ وصلنا طلبك — سنتواصل معك';
       phone.disabled = true;
     };
   }

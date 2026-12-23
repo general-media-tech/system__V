@@ -115,28 +115,32 @@
              "unicode-range:U+0020-007E,U+00A0-00FF,U+0102,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+2215}";
   }
   
+  /* (WAR-F04 · المالك seq 2401 «الخط والتوزيع هون لسه سيئه») نفس العناصر والكلام: الإطار بيعبّي الملصق · أسود صريح بدل الرمادي (بيبهت بالحراري) · QR أكبر · الاسم الطويل بيصغر لسطر واحد (fitName) */
   var OLD_CSS =
     "body { font-family: 'Cairo', sans-serif; background: white; margin: 0; padding: 0; }" +
-    ".sticker-wrapper { background: white; width: 600px; max-width: 600px; border: 1px solid #000; border-radius: 12px; padding: 20px; box-shadow: none; box-sizing: border-box; }" +
-    ".sticker-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #D5001C; padding-bottom: 10px; margin-bottom: 15px; }" +
-    ".sticker-header img { max-width: 130px; height: auto; }" +
-    ".sticker-body { display: flex; justify-content: space-between; align-items: center; gap: 20px; }" +
-    ".text-section { flex: 1; }" +
-    ".welcome-text { font-size: 18px; color: #333; margin: 0 0 5px 0; }" +
-    ".customer-name { color: #D5001C; font-weight: bold; }" +
-    ".thanks-text { font-size: 14px; color: #666; margin: 0 0 15px 0; }" +
-    ".main-scan-text { font-size: 20px; font-weight: bold; color: #000; margin: 0; line-height: 1.4; }" +
-    ".qr-section { flex-shrink: 0; background: #fff; padding: 5px; border: 1px solid #eee; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }" +
-    ".qr-section img { width: 120px; height: 120px; display: block; }" +
-    ".sticker-footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 20px; padding-top: 15px; border-top: 1px dashed #ddd; }" +
-    ".footer-text { font-size: 11px; color: #555; line-height: 1.5; }" +
-    ".footer-logo { max-width: 90px; height: auto; }";
+    ".sticker-wrapper { background: white; width: 600px; max-width: 600px; min-height: 288px; border: 2px solid #000; border-radius: 14px; padding: 13px 20px 11px; box-shadow: none; box-sizing: border-box; color: #000; display: flex; flex-direction: column; }" +
+    ".sticker-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #D5001C; padding-bottom: 9px; }" +
+    ".sticker-header img { width: 162px; height: auto; }" +
+    ".sticker-title { font-weight: 800; color: #000; font-size: 20px; }" +
+    ".sticker-body { display: flex; flex: 1; justify-content: space-between; align-items: center; gap: 22px; padding: 9px 0; }" +
+    ".text-section { flex: 1; min-width: 0; }" +
+    ".welcome-text { font-size: 19px; font-weight: 600; color: #000; margin: 0; line-height: 1.4; white-space: nowrap; }" +
+    ".customer-name { color: #D5001C; font-weight: 900; font-size: 25px; }" +
+    ".thanks-text { font-size: 14.5px; font-weight: 600; color: #000; margin: 1px 0 8px 0; line-height: 1.5; }" +
+    ".main-scan-text { font-size: 22.5px; font-weight: 900; color: #000; margin: 0; line-height: 1.38; }" +
+    ".qr-section { flex-shrink: 0; background: #fff; }" +
+    ".qr-section img { width: 142px; height: 142px; display: block; }" +
+    ".sticker-footer { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding-top: 7px; border-top: 1.5px solid #000; }" +
+    ".footer-text { font-size: 12.2px; font-weight: 600; color: #000; line-height: 1.5; }" +
+    ".footer-text strong { font-size: 12.8px; font-weight: 800; }" +
+    ".footer-logo { width: 96px; height: auto; flex-shrink: 0; }";
+  function fitName(el) { var w = el.querySelector('.welcome-text'), n = el.querySelector('.customer-name'), z = 25; if (!w || !n) return; while (w.scrollWidth > w.clientWidth + 1 && z > 11) { z -= 0.5; n.style.fontSize = z + 'px'; } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function oldHTML(o, as) {
     return '<div class="sticker-wrapper">' +
       '<div class="sticker-header">' +
         (as.canon ? '<img src="' + as.canon + '" alt="Canon Logo">' : '<b style="color:#D5001C;font-size:20px">Canon</b>') +
-        '<div style="font-weight: bold; color: #333; font-size: 16px;">Official Warranty</div>' +
+        '<div class="sticker-title">Official Warranty</div>' +
       '</div>' +
       '<div class="sticker-body">' +
         '<div class="text-section">' +
@@ -144,7 +148,7 @@
           '<p class="thanks-text">شكراً لاختياركم Canon General Mediatech</p>' +
           '<h2 class="main-scan-text">امسح الباركود للحصول على<br>معلومات كفالتكم</h2>' +
         '</div>' +
-        '<div class="qr-section">' + (as.qr ? '<img src="' + as.qr + '" alt="Warranty QR Code">' : '<div style="width:120px;height:120px"></div>') + '</div>' +
+        '<div class="qr-section">' + (as.qr ? '<img src="' + as.qr + '" alt="Warranty QR Code">' : '<div style="width:142px;height:142px"></div>') + '</div>' +
       '</div>' +
       '<div class="sticker-footer">' +
         '<div class="footer-text"><strong>هذه الكفالة ممنوحة من مجموعة General Mediatech التجارية</strong><br>الكفالة الالكترونية تعتبر وثيقة ضمان رسمية محفوظة على سيرفرات الشركة</div>' +
@@ -183,10 +187,11 @@
     var ready = Promise.all([].map.call(d.images, function (im) { return im.complete ? 0 : new Promise(function (ok) { im.onload = im.onerror = ok; }); }));
     /* (PRT-F03) fonts.ready وحدها قد تُحَلّ قبل أن يبدأ التخطيط بطلب الملفّ ⇒ نطلب الوجهين العربيّ واللاتينيّ بوزنَي الملصق (٤٠٠/٧٠٠) صراحةً ثم fonts.ready؛ المهلة ٢٫٥ث كما كانت */
     var fnt = (d.fonts && d.fonts.ready) ? Promise.race([
-      Promise.all(['400', '700'].reduce(function (a, w) { return a.concat([d.fonts.load ? d.fonts.load(w + ' 16px Cairo', '\u0627').catch(function () {}) : 0, d.fonts.load ? d.fonts.load(w + ' 16px Cairo', 'A').catch(function () {}) : 0]); }, [])).then(function () { return d.fonts.ready; }),
+      Promise.all(['400', '600', '700', '900'].reduce(function (a, w) { return a.concat([d.fonts.load ? d.fonts.load(w + ' 16px Cairo', '\u0627').catch(function () {}) : 0, d.fonts.load ? d.fonts.load(w + ' 16px Cairo', 'A').catch(function () {}) : 0]); }, [])).then(function () { return d.fonts.ready; }),
       new Promise(function (ok) { setTimeout(ok, 2500); })]) : Promise.resolve();
     return Promise.all([ready, fnt, h2c()]).then(function (r) {
       if (!r[2]) throw new Error('مكتبة الرسم لم تُحمَّل');
+      fitName(el);
       var bw = el.offsetWidth || 600, bh = el.offsetHeight || 320, k = Math.min((W - 2 * m) / bw, (H - 2 * m) / bh);
       return global.html2canvas(el, { scale: Math.max(1, k), backgroundColor: '#ffffff', logging: false, useCORS: true }).then(function (shot) {
         var c = document.createElement('canvas'); c.width = W; c.height = H;

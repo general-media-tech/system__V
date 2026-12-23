@@ -307,6 +307,22 @@
       run: function () { return countOf('products', 'price=eq.0&or=(china.gt.0,germany.gt.0,homs.gt.0,daraa.gt.0,haleb.gt.0,kurani.gt.0,sarmada.gt.0,fakhouri.gt.0,hny_sbyl.gt.0)'); },
       tone: 'warn'
     },
+    /* (STO · seq 2408 «حطهم للمراجعة داخل النظام») أسعار مقترحة ناطرة ضغطة المالك — gmt_settings.price_review */
+    {
+      id: 'price_proposals',
+      admin: true,
+      title: 'أسعار ناطرة موافقتك',
+      why: 'أسعار مقترحة لمنتجات سعرها غلط — ولا واحد بيتغيّر قبل ما تكبس «اعتمد».',
+      go: { label: 'مراجعة الأسعار', href: 'مراجعة_الأسعار_والمشتريات.html' },
+      run: function () {
+        var d = db(); if (!d) return { err: 'لا مفاتيح قاعدة في هذه الصفحة' };
+        return fetch(d.url + '/rest/v1/gmt_settings?key=eq.price_review&select=value', { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } })
+          .then(function (r) { return r.ok ? r.json() : []; })
+          .then(function (a) { var v = {}; try { v = JSON.parse((a[0] && a[0].value) || '{}') || {}; } catch (_) {} return { n: (v.items || []).filter(function (x) { return x && x.status === 'pending'; }).length }; })
+          .catch(function (e) { return { err: String(e && e.message || e) }; });
+      },
+      tone: 'warn'
+    },
     {
       id: 'debts_overdue',
       admin: true,
@@ -380,7 +396,7 @@
           var r = await fetch(d.url + '/rest/v1/gmt_custody?select=id&status=eq.open&limit=1', { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } });
           if (!r.ok) return { err: 'HTTP ' + r.status };
           if (!(await r.json()).length) return { n: 0 };
-          if (!global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b477'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل «عند ناس»')); }; document.head.appendChild(s); });
+          if (!global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b503'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل «عند ناس»')); }; document.head.appendChild(s); });
           return { n: await global.GMTCustody.lateCount() };
         } catch (e) { return { err: (e && e.message) || 'تعذّر الاتصال' }; }
       },

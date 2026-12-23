@@ -792,7 +792,11 @@
         /* صورة كاملة الدقّة: ImageCapture.takePhoto إن وُجد وإلّا إطار الفيديو بدقّته الأصليّة */
         async function grabStill() {
             if (track && global.ImageCapture) {
-                try { var blob = await new global.ImageCapture(track).takePhoto(); if (blob && blob.size) return await toCanvas(blob); } catch (e) {}
+                /* takePhoto بيعلق ببعض الموبايلات بلا ردّ ولا خطأ ⇒ مهلة، وبعدها إطار الفيديو */
+                try {
+                    var blob = await Promise.race([new global.ImageCapture(track).takePhoto(), new Promise(function (ok) { setTimeout(function () { ok(null); }, 4000); })]);
+                    if (blob && blob.size) return await toCanvas(blob);
+                } catch (e) {}
             }
             var w = vid.videoWidth, h = vid.videoHeight; if (!w || !h) throw new Error('الكاميرا لم تبدأ بعد');
             var c = mkCanvas(w, h); c.getContext('2d').drawImage(vid, 0, 0, w, h); return c;
@@ -816,9 +820,12 @@
             say('لم أجد باركوداً ولا رقماً يطابق منتجاً — قرّب أو صوّر أوضح وبإضاءة جيّدة ثمّ أعد المحاولة', '#fca5a5');
         }
         ui.querySelector('[data-cyc]').addEventListener('click', cycle);
-        ui.querySelector('[data-shot]').addEventListener('click', function () {
-            if (busy) return;
-            grabStill().then(function (c) { return analyze(c, 'تصوير'); }).catch(function (e) { say((e && e.message) || 'تعذّر التصوير', '#fca5a5'); });
+        var shooting = false, shotBtn = ui.querySelector('[data-shot]');   /* (بلاغ «زرّ بلا أثر: صوّر الباركود») الردّ فوري قبل ما تخلص الكاميرا */
+        shotBtn.addEventListener('click', function () {
+            if (busy || shooting) { say('⏳ لحظة — عم اقرأ الصورة…', '#fde68a'); return; }
+            shooting = true; shotBtn.disabled = true; shotBtn.style.opacity = '.6'; shotBtn.textContent = '⏳ عم صوّر…'; say('⏳ عم صوّر — ثبّت الموبايل…', '#fde68a');
+            var back = function () { shooting = false; shotBtn.disabled = false; shotBtn.style.opacity = ''; shotBtn.textContent = '📸 صوّر الباركود'; };
+            grabStill().then(function (c) { if (done) return; return analyze(c, 'تصوير'); }).catch(function (e) { if (!done) say((e && e.message) || 'تعذّر التصوير', '#fca5a5'); }).then(back, back);
         });
         var fileIn = ui.querySelector('[data-file]');
         ui.querySelector('[data-pick]').addEventListener('click', function () { if (!busy) { fileIn.value = ''; fileIn.click(); } });
