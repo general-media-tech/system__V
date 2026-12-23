@@ -341,7 +341,7 @@
           if (r.status === 404) { try { sessionStorage.setItem('gmt_no_deposits', '1'); } catch (_) {} return { n: 0 }; }
           if (!r.ok) return { err: 'HTTP ' + r.status };
           if (!(await r.json()).length) return { n: 0 };
-          if (!global.GMTDeposits) await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'gmt-deposits.js?v=20261215b342'; s.onload = res; s.onerror = function () { rej(new Error('تعذّر تحميل وحدة الودائع')); }; document.head.appendChild(s); });
+          if (!global.GMTDeposits) await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'gmt-deposits.js?v=20261215b395'; s.onload = res; s.onerror = function () { rej(new Error('تعذّر تحميل وحدة الودائع')); }; document.head.appendChild(s); });
           return await global.GMTDeposits.dueCount();
         } catch (e) { return { err: (e && e.message) || 'تعذّر الاتصال' }; }
       },
