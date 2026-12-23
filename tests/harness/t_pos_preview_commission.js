@@ -6,7 +6,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const o = await H.open('pos.html', { w: 1366, h: 900, mobile: false, wait: 3500 });
   const r = await o.pg.evaluate(() => {
     cart = {};
-    cart.a = { prod: { id: 'a', name: 'أ', wholesale_price: 80 }, price: 100, qty: 2 };   // (100-80)*0.5*2 = 20
+    cart.a = { prod: { id: 'a', name: 'أ', wholesale_price: 80 }, price: 100, qty: 2 };   // (100-80)*0.65*2 = 26
     cart.b = { prod: { id: 'b', name: 'ب', wholesale_price: 0 }, price: 50, qty: 1 };     // بلا جملة ⇒ 0
     liveUpdateInvoice();
     const amt = document.getElementById('pCommission').textContent, det = document.getElementById('pCommissionDetail').textContent;
@@ -16,7 +16,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   });
   ok(r.amt === r.expect && Number(r.amt) > 0, 'المبلغ المتوقَّع يظهر ويطابق commissionLine: ' + r.amt + ' = ' + r.expect);
   ok(r.det.includes(r.rate + '٪'), 'نسبة العمولة تظهر: ' + r.det);
-  ok(r.after === '10.00', 'يتحدّث عند تغيير السعر (90 ⇒ 10.00): ' + r.after);
+  ok(r.after === '13.00', 'يتحدّث عند تغيير السعر (90 ⇒ 13.00): ' + r.after);
   const real = o.errs.filter(e => !/status of (400|401|404|406)|Failed to load resource|vibrate|AudioContext/.test(e));
   ok(!real.length, 'لا أخطاء JS ' + real.slice(0, 2).join(' / '));
   await o.browser.close();

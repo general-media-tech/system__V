@@ -130,7 +130,7 @@ const closeDialogs = async pg => { for (let i = 0; i < 4 && await pg.evaluate(()
     const cb = await A.pg.evaluate(() => ({ vis: getComputedStyle(document.getElementById('actingCommBox')).display !== 'none', on: document.querySelector('#actingCommBtns .active').innerText.trim() }));
     ok(cb.vis && cb.on === 'بدون عمولة', 'في «إتمام الطلب» بطاقة العمولة للأدمن — الافتراض «بدون عمولة»');
     await A.pg.click('#actingCommBtns [data-acomm="on"]'); await A.pg.waitForTimeout(300);
-    const auto = await A.pg.evaluate(() => ({ v: document.getElementById('actingCommAmt').value, exp: commissionLine(120, 90, 1).toFixed(2), hint: document.getElementById('actingCommHint').innerText }));
+    const auto = await A.pg.evaluate(() => ({ v: document.getElementById('actingCommAmt').value, exp: commissionSum([{ p: 120, ws: 90, q: 1 }]).toFixed(2), hint: document.getElementById('actingCommHint').innerText }));
     ok(auto.v === auto.exp && /بلا مراجعة الإدارة/.test(auto.hint), '«مع عمولة» ⇒ مبلغٌ مقترَح تلقائياً (' + auto.v + ') كعمولة الموظّف');
     await A.pg.fill('#actingCommAmt', '7.5');
     await A.pg.evaluate(() => saveAndFinish()); await A.pg.waitForTimeout(2500); await closeDialogs(A.pg);

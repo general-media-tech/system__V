@@ -5798,12 +5798,13 @@ async function _aiCreateInvoiceInner() {
     if (withCommission && invId) {
       try {
         /* (11 ت١ · D2) كان amount:0 دائماً («سجلّ فارغ») — الآن عمولة محسوبة بنفس صيغة نقطة البيع: (سعر البيع الفعلي بعد الخصم − الجملة) × النسبة × الكمية */
-        let _rate = 0.5;
+        let _rate = 0.65;
         try { const rr = await sb('GET', '/rest/v1/gmt_settings?key=eq.commission_rate&select=value'); const v = parseFloat(((Array.isArray(rr?.data) ? rr.data : rr)[0] || {}).value); if (isFinite(v) && v >= 0 && v <= 1) _rate = v; } catch (_) {}
         let _wsMap = {};
         try { const pr = await sb('GET', `/rest/v1/products?id=in.(${_aiCart.map(it => it.id).join(',')})&select=id,wholesale_price`); (Array.isArray(pr?.data) ? pr.data : pr).forEach(r => { _wsMap[String(r.id)] = Number(r.wholesale_price) || 0; }); } catch (_) {}
         const _ratio = subtotal > 0 ? Math.max(0, Math.min(1, total / subtotal)) : 1;
-        const _cAmt = Math.round(_aiCart.reduce((t, it) => { const ws = _wsMap[String(it.id)] || 0; return ws > 0 ? t + (it.price * _ratio - ws) * _rate * it.qty : t; }, 0) * 100) / 100;
+        let _cAmt = Math.round(_aiCart.reduce((t, it) => { const ws = _wsMap[String(it.id)] || 0; return ws > 0 ? t + (it.price * _ratio - ws) * _rate * it.qty : t; }, 0) * 100) / 100;
+        if (_cAmt > 0) _cAmt = Math.ceil(_cAmt - 0.001);   /* (seq 2457) مجبورة لفوق متل نقطة البيع */
         await sb('POST', '/rest/v1/invoice_commissions', {
           origin_key: 'sale_admin:' + invId,   /* (P0-أ · A1376) */
           invoice_id: invId, branch_key: branchKey, amount: _cAmt, approved: false, paid: false, created_at: now,

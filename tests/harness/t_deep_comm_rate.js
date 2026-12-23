@@ -18,7 +18,7 @@ async function run(rate) {
   ok(a.has, 'full متاحة');
   ok(a.amounts[1] === 24 && a.amounts[2] === -24, 'نسبة 0.3 ⇒ عمولة (100−60)×0.3×2 = 24 ثمّ عكسها: ' + JSON.stringify(a.amounts));
   const b = await run(null);
-  ok(b.amounts[1] === 40 && b.amounts[2] === -40, 'بلا إعداد ⇒ الافتراضي 0.5 ⇒ 40: ' + JSON.stringify(b.amounts));
+  ok(b.amounts[1] === 52 && b.amounts[2] === -52, 'بلا إعداد ⇒ الافتراضي 0.65 ⇒ 52: ' + JSON.stringify(b.amounts));
   console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')');
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
