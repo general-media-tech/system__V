@@ -46,15 +46,45 @@
       '<div style="display:flex;gap:6px"><input data-sr-in placeholder="امسح الباركود هون (السكانر بيكتب لحاله) أو اكتبه وEnter" autocomplete="off" style="flex:1;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px 11px;font:inherit;font-size:14px;direction:ltr;text-align:right">' +
       '<button type="button" data-sr-cam style="border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:0 12px;font:inherit;font-size:16px;cursor:pointer" title="كاميرا">📷</button><button type="button" data-sr-undo style="border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:0 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer" title="تراجع عن آخر مسحة">↶</button></div>' +
       '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><label style="display:flex;gap:5px;align-items:center;font-size:12px;font-weight:800;color:#334155;cursor:pointer"><input type="checkbox" data-sr-blind> 🙈 عدّ أعمى (كمّية الفاتورة مخفيّة لحدّ ما تخلّص)</label><button type="button" data-sr-lens style="border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:4px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer" title="صوّر القطعة ⇐ بتطلع من أصناف هالفاتورة ⇐ اكتب العدد ⇐ اللي بعدها">🔍 صوّر القطع بالعدسة</button><button type="button" data-sr-reveal style="display:none;border:0;background:#0f1219;color:#fff;border-radius:10px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer">👁️ خلّصت العدّ — قارن مع الفاتورة</button></div>' +
-      '<div data-sr-q></div><div data-sr-last style="min-height:1.6em;margin-top:6px;font-size:13px;font-weight:900"></div><div data-sr-sum style="font-size:12.5px;font-weight:800;color:#334155"></div><div data-sr-unk style="font-size:12px;color:#b91c1c;font-weight:700;margin-top:4px"></div></div>';
+      '<div data-sr-draft></div><div data-sr-q></div><div data-sr-last style="min-height:1.6em;margin-top:6px;font-size:13px;font-weight:900"></div><div data-sr-sum style="font-size:12.5px;font-weight:800;color:#334155"></div><div data-sr-unk style="font-size:12px;color:#b91c1c;font-weight:700;margin-top:4px"></div></div>';
     scroll.parentNode.insertBefore(host, scroll);
     var idx = index(items, o.extraBarcodes), counts = {}, need = {}, names = {}, unknown = [], hist = [], on = false, confirmSeq = 0, blind = false, revealed = false; /* (SH-D16c) لا ينطبق: hist سجلّ مسح لحظيّ append-only بلا timestamp؛ ترتيبه هو تسلسل المسح لا قائمة سجلات تاريخية */
     var blindPref = function () { try { return localStorage.getItem('gmt_blind_recv') !== '0'; } catch (_) { return true; } };
     var bx = host.querySelector('[data-sr-blind]'); blind = o.blind != null ? !!o.blind : blindPref(); bx.checked = blind;
     bx.addEventListener('change', function () { blind = bx.checked; revealed = false; try { localStorage.setItem('gmt_blind_recv', blind ? '1' : '0'); } catch (_) {} paint(); });
     items.forEach(function (it) { var pid = String(it.id), r = o.remainOf ? o.remainOf(pid) : (Number(it.qty) || 0); if (r > 0) { need[pid] = r; counts[pid] = 0; names[pid] = it.name || pid; } });
+    /* (seq 2532) مسودّة العدّ على الجهاز: مكالمة أو تحديث بنصّ مئات القطع ما بيضيّع شي. المتبقّي تغيّر (انترحّل جزء) ⇐ المسودّة القديمة ما بترجع، حتى ما تنعدّ القطع مرّتين */
+    var DK = o.label ? 'gmt_recv_draft:' + o.label : '', needSig = JSON.stringify(need), restoring = false;
+    function save() {
+      if (!DK || !on || restoring) return;
+      var c = {}, d = {}; Object.keys(counts).forEach(function (k) { if (counts[k] > 0) c[k] = counts[k]; });
+      body.querySelectorAll('tr[data-pid]').forEach(function (tr) { var x = tr.querySelector('[data-dest]'); if (x) d[tr.dataset.pid] = x.value; });
+      try { localStorage.setItem(DK, JSON.stringify({ sig: needSig, c: c, u: unknown, h: hist.slice(-60), d: d, rev: revealed, at: Date.now() })); delete host.dataset.nosave; }
+      catch (_) { if (!host.dataset.nosave) { host.dataset.nosave = '1'; host.querySelector('[data-sr-draft]').innerHTML = '<div style="background:#fef2f2;color:#991b1b;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:12.5px;font-weight:900">⚠️ الهاتف ما عم يحفظ العدّ (الذاكرة ممتلئة). لا تسكّر الصفحة قبل الترحيل.</div>'; } }
+    }
+    function scanned() { return Object.keys(counts).reduce(function (a, k) { return a + counts[k]; }, 0) + unknown.length; }
+    function resetCount() { on = true; revealed = false; delete host.dataset.ack; confirmSeq++; delete host.dataset.confirming; Object.keys(counts).forEach(function (k) { counts[k] = 0; }); unknown = []; hist = []; host.querySelector('[data-sr-draft]').innerHTML = ''; host.querySelector('[data-sr-box]').style.display = ''; paint(); host.querySelector('[data-sr-in]').focus(); }
+    function askReset() {
+      if (!scanned()) return resetCount();
+      if (!g.GMTAsk || typeof GMTAsk.confirm !== 'function') { host.querySelector('[data-sr-last]').textContent = 'في عدّ شغّال — كمّل عليه.'; return; }
+      GMTAsk.confirm('معدود لهلّق ' + scanned() + ' قطعة. بدّك تمحيهم وتبلّش العدّ من الصفر؟', { title: 'الاستلام بالمسح' }).then(function (y) { if (y) resetCount(); });
+    }
+    function restore() {
+      if (!DK) return; var j = null; try { j = JSON.parse(localStorage.getItem(DK) || 'null'); } catch (_) {}
+      if (!j || !j.c) return;
+      if (j.sig !== needSig || !(Date.now() - j.at < 7 * 864e5)) { try { localStorage.removeItem(DK); } catch (_) {} return; }
+      restoring = true;
+      Object.keys(j.c).forEach(function (k) { if (need[k] != null) counts[k] = Math.max(0, Math.floor(Number(j.c[k]) || 0)); });
+      unknown = Array.isArray(j.u) ? j.u.map(String) : []; hist = Array.isArray(j.h) ? j.h : []; revealed = !!j.rev;
+      if (!scanned()) { restoring = false; return; }
+      Object.keys(j.d || {}).forEach(function (k) { var tr = row(k), x = tr && tr.querySelector('[data-dest]'); if (x && !x.disabled && [].some.call(x.options, function (q) { return q.value === j.d[k]; })) x.value = j.d[k]; });
+      on = true; host.querySelector('[data-sr-box]').style.display = ''; paint(); restoring = false;
+      var m = Math.round((Date.now() - j.at) / 60000), ago = m < 1 ? 'هلّق' : m < 60 ? 'قبل ' + m + ' دقيقة' : m < 1440 ? 'قبل ' + Math.round(m / 60) + ' ساعة' : 'قبل ' + Math.round(m / 1440) + ' يوم';
+      host.querySelector('[data-sr-draft]').innerHTML = '<div style="background:#ecfdf5;color:#065f46;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:12.5px;font-weight:900;line-height:1.8">↩️ رجّعنا عدّك: ' + scanned() + ' قطعة (آخر مسحة ' + ago + '). كمّل من محلّ ما وقفت. <button type="button" data-sr-zero style="border:1px solid #065f46;background:#fff;color:#065f46;border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;cursor:pointer">ابدأ من الصفر</button></div>';
+    }
     function row(pid) { return body.querySelector('tr[data-pid="' + (g.CSS && CSS.escape ? CSS.escape(pid) : pid) + '"]'); }
-    function paint() {
+    function paint() { try { paint0(); } finally { save(); } }
+    function paint0() {
       Object.keys(need).forEach(function (pid) {
         var tr = row(pid); if (!tr) return; var inp = tr.querySelector('[data-mv]'), c = counts[pid], n = need[pid];
         if (inp) inp.value = Math.min(c, n);   /* الترحيل ما بيتجاوز المطلوب — الزيادة بتنذكر لتسوّيها */
@@ -185,9 +215,9 @@
     }
     host.addEventListener('click', function (e) {
       if (e.target.closest('[data-sr-start]')) {
-        on = true; delete host.dataset.ack; confirmSeq++; delete host.dataset.confirming; Object.keys(counts).forEach(function (k) { counts[k] = 0; }); unknown = []; hist = [];
-        host.querySelector('[data-sr-box]').style.display = ''; paint(); host.querySelector('[data-sr-in]').focus(); return;
+        askReset(); return;
       }
+      if (e.target.closest('[data-sr-zero]')) { askReset(); return; }
       if (e.target.closest('[data-sr-reveal]')) { reveal(); return; }
       if (e.target.closest('[data-sr-lens]')) {
         lens();
@@ -226,6 +256,9 @@
         });
       }
     }, true);
+    ov.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('[data-dest]')) save(); });
+    ov.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#arr-apply-all')) setTimeout(save, 0); });
+    restore();
     return { scan: scan, countPid: countPid, reveal: reveal, counts: counts, need: need, unknown: unknown, summary: function () { return summary(counts, need); } };
   }
   g.GMTScanRecv = { index: index, match: match, summary: summary, attach: attach, normCode: normCode };
