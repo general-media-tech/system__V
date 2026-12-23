@@ -467,7 +467,7 @@
     async function renewSession() {
         var me = '', at = 0, has = '';
         try { if (!global.GMTRole || !GMTRole.isAdmin()) return false; me = normName(GMTRole.name()); has = sessionStorage.getItem('gmt_adm_sess') || ''; at = +sessionStorage.getItem('gmt_adm_at') || 0; } catch (e) { return false; }
-        if (!me || (has && at && Date.now() - at < RENEW_MS) || Date.now() - _rnAt < 600e3) return false;
+        if (!me || (global.navigator && navigator.onLine === false) || (has && at && Date.now() - at < RENEW_MS) || Date.now() - _rnAt < 600e3) return false;
         var loc = devLocal(me); if (!loc) return false;
         _rnAt = Date.now();
         try {
