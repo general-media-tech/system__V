@@ -1,4 +1,4 @@
-// (STO-F80 · seq 1730-٩) «ساعدني على الاختيار»: الأسباب من مواصفات المنتج بس · الميزانية · العدسة حسب الكاميرا + (STO-F84) ملاحظات المراجعة ما بتبيّن للزبون
+// (STO-F80 · seq 1730-٩) «ساعدني على الاختيار»: الأسباب من مواصفات المنتج بس · الميزانية · العدسة حسب الكاميرا + (STO-F85) ملاحظات المراجعة ما بتبيّن للزبون
 const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const G = "try{localStorage.setItem('gmt_intro_seen_build','x');localStorage.setItem('gmt_intro_vid_ts',String(Date.now()));}catch(e){}";
 (async () => {
@@ -19,7 +19,7 @@ const G = "try{localStorage.setItem('gmt_intro_seen_build','x');localStorage.set
   await hit('camera'); await hit('video'); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#gch button')].every(b => b.offsetHeight >= 40)), 'أزرار كبيرة وبلا سحب جانبي');
   await p.evaluate(() => document.querySelector('[data-ch-open="b"]').click()); await p.waitForTimeout(900); ok(/250D/.test(await p.evaluate(() => document.getElementById('product-modal-name').innerText)), '«عرض المنتج» بيفتحه');
   await p.evaluate(() => openProductModal('c')); await p.waitForTimeout(700); const s = await p.evaluate(() => ({ t: document.querySelector('#product-modal-specs').innerText.replace(/\s+/g, ' '), g: _gmtProdData().specs.join(' ') }));
-  ok(!/يحتاج|المصادر|تُدقَّق|تعارض|غير محد/.test(s.t + s.g) && /50mm f\/1\.4/.test(s.t) && /ضمن العلبة/.test(s.t), '(F84) المواصفات بلا ملاحظات داخلية: ' + s.t.slice(0, 120));
+  ok(!/يحتاج|المصادر|تُدقَّق|تعارض|غير محد/.test(s.t + s.g) && /50mm f\/1\.4/.test(s.t) && /ضمن العلبة/.test(s.t), '(F85) المواصفات بلا ملاحظات داخلية: ' + s.t.slice(0, 120));
   ok(!o.errs.filter(e => !/status of|Failed to load|favicon/.test(e)).length, 'بلا أخطاء JS ' + o.errs.slice(0, 2)); await o.browser.close();
   console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('✘', e.message.slice(0, 500)); process.exit(1); });
