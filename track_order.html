@@ -580,6 +580,13 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
            الكلّ يُعلَن فشلاً في الاتصال لا «طلبٌ غير موجود».
            ═══════════════════════════════════════════════════════════════════ */
         async function lookupOrder(input) {
+            /* (CRIT-F02) دالّة التتبّع بالقاعدة بترجّع معلومات العرض بس. مو موجودة بعد ⇒ القراءة الحالية متل ما هي */
+            if (!window.__trkNoRpc) {
+                const rr = await fetch(`${SUPA_URL}/rest/v1/rpc/gmt_track_order`, { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p: String(input) }) });
+                if (rr.ok) { const v = await rr.json(); return v && typeof v === 'object' && !Array.isArray(v) && v.status ? v : null; }
+                if (rr.status !== 404) { const er = new Error('HTTP ' + rr.status); er.status = rr.status; throw er; }
+                window.__trkNoRpc = 1;
+            }
             const e = encodeURIComponent(input);
             const fields = ['tracking_number', 'phone', 'order_number', 'serial_code'];
             if (/^\d+$/.test(input)) fields.push('id');   /* TRK-1 · id رقميّ فقط */
@@ -784,8 +791,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             resultCard.classList.remove('hidden');
             if (!update) resultCard.classList.add('smooth-appear');
 
-            document.getElementById('res-name').innerText = o.name;
-            document.getElementById('res-price').innerText = "$" + (Number(o.price)||0).toLocaleString();
+            document.getElementById('res-name').innerText = o.name || '—';
+            document.getElementById('res-price').innerText = o.price == null ? '—' : "$" + (Number(o.price)||0).toLocaleString();
             document.getElementById('res-product').innerText = parseProducts(o);
             try { renderProductImgs(o); } catch (_) {}
             // tracking_number هو الاسم الجديد في Supabase
