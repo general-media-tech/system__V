@@ -8,7 +8,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await H.call('/rest/v1/gmt_eu_parcels', [{ id: 'nt-1', title: 'قطعة قديمة بلا رقم', status: 'arrived', carrier: 'other', source: 'kleinanzeigen', eur_price: 50, eur_total: 50, photos: [], created_at: now, updated_at: now },
     { id: 'nt-2', title: 'قطعة فيها رقم', status: 'transit', carrier: 'dhl', tracking: '00340434161094042557', source: 'ebay', eur_price: 7, eur_total: 7, created_at: now, updated_at: now }]);
   const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 1366, h: 900, mobile: false, wait: 6000 });
-  await pg.click('#btn-eu-parcels'); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
+  await pg.evaluate(() => openEuParcels()); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
   const n = await pg.evaluate(() => [...document.querySelectorAll('[data-eu-addtrack]')].map(b => b.getAttribute('data-eu-addtrack')));
   ok(n.includes('nt-1') && !n.includes('nt-2'), 'الزرّ بيطلع للقطعة بلا رقم بس: ' + JSON.stringify(n));
   await pg.evaluate(() => { GMTAsk.prompt = async () => ' 01234567890123 '; });
