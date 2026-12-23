@@ -1688,6 +1688,7 @@ window.GMT_FEATURES = [
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
             جرد المخزون
           </button>
+          <button class="hdr-more-item" id="pos-boxes-btn" onclick="closeHdrMoreMenu();posCountBoxes()" data-hint="عدّ الكراتين الفارغة وصناديق العرض اللي بفرعك. مو بضاعة وما بتغيّر المخزون."><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg> عدّ الكراتين الفارغة</button>
           <button class="hdr-more-item" data-pos-custody onclick="closeHdrMoreMenu();posOpenCustody()" data-hint="سجلّ الودائع: قطع رايحة صيانة · بضاعة أمانة عند حدا — رجّعها أو سجّل مبيعها">📋 سجلّ الودائع</button>
           <button class="hdr-more-item" onclick="closeHdrMoreMenu();openBranchStats()">
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
@@ -6924,6 +6925,36 @@ function scResume(id) {
   showToast('↩️ ' + (back.length ? back.length + ' بنداً طلبت الإدارة إعادة عدّها — ' : '') + 'أعد العدّ ثمّ «📤 إرسال للإدارة»', 'inf');
 }
 window.scResume = scResume;
+/* ══ (PUR-F43/F56 · المالك seq 2476 «بعد ما يسجّل كلّ شي عنده يسجّل كلّ الكراتين اللي عنده» · 2494) عدّ الكراتين الفارغة وصناديق العرض بعد الجرد ══
+   نفس شاشة الجرد (gmt-spare-boxes.js — عدّ بس، بلا حذف ولا قائمة الأدمن): لكلّ فرع عدده، وبتسأل «هي نفسها؟» إذا مسجّلة بمكان تاني. مو بضاعة: ما بتلمس المخزون. */
+const _boxDueKey = () => 'gmt_boxes_due_' + ((branch && branch.key) || '');
+function posBoxesDue() { try { return !!localStorage.getItem(_boxDueKey()); } catch (_) { return false; } }
+async function posCountBoxes() {
+  if (!branch || !branch.key) return false;
+  const bk = branch.key, t0 = new Date(Date.now() - 2000).toISOString(), had = window.sb, R = window.GMTRole, nm0 = R && R.name;
+  try {
+    if (!window.GMTSpareBoxes) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'gmt-spare-boxes.js?v=20261215b751'; s.onload = res; s.onerror = () => rej(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); document.head.appendChild(s); });
+    /* الشاشة بتحكي مع القاعدة عن طريق sb(طريقة، مسار، بيانات) — sbFetch هون إلها شكل تاني ⇒ وصلة لحدّ ما تتسكّر */
+    window.sb = async (m, path, body, h) => {
+      const r = await sbFetchTimeout(CONFIG.SUPABASE_URL + path, { method: m, headers: Object.assign({}, sbHeaders(), { 'Content-Type': 'application/json' }, h || {}), body: body ? JSON.stringify(body) : undefined }, 12000), x = await r.text();
+      if (!r.ok) throw new Error('HTTP ' + r.status); return x ? JSON.parse(x) : null; };
+    /* سجلّ العدّ بيكتب اسم اللي عدّ فعلاً (كان بيطلع «الأدمن» لموظّف النقطة) */
+    if (R) try { R.name = () => (nm0 && nm0.call(R)) || (currentUser && (currentUser.display_name || currentUser.username)) || ''; } catch (_) {}
+    await new Promise(res => { let n = 0; GMTSpareBoxes.open({ count: bk, staff: true, onClose: res }).then(() => { const iv = setInterval(() => { if (!document.getElementById('gmt-spare-boxes') || ++n > 7200) { clearInterval(iv); res(); } }, 500); }, res); });
+    const C = await GMTSpareBoxes.loadCounts().catch(() => []), ok = C.some(c => c && c.branch === bk && String(c.at) >= t0);
+    if (ok) { try { localStorage.removeItem(_boxDueKey()); } catch (_) {} }
+    return ok;
+  } catch (e) { showToast((e && e.message) || 'تعذّر فتح عدّ الكراتين', 'err'); return false; }
+  finally { if (R) try { R.name = nm0; } catch (_) {} if (had === undefined) { try { delete window.sb; } catch (_) { window.sb = undefined; } } else window.sb = had; }
+}
+/* بعد جرد كامل (نصّ الأصناف الموجودة وطالع) — مو بعد كلّ عدّ قطعة */
+async function _scAskBoxes(counted, stocked) {
+  if (!(stocked > 0) || counted < stocked / 2) return;
+  try { localStorage.setItem(_boxDueKey(), new Date().toISOString()); } catch (_) {}
+  const y = await GMTAsk.confirm('خلص جرد البضاعة. ضلّ الكراتين الفارغة وصناديق العرض اللي عندك: كم وحدة من كلّ نوع؟\n\nهي مو بضاعة، وما بتغيّر المخزون.', { title: 'عدّ الكراتين', okText: 'عدّهن هلّق', cancelText: 'بعدين' });
+  if (y) await posCountBoxes(); else showToast('بتلاقيها بـ«صفحتي» لمّا تفضى', 'inf');
+}
+window.posCountBoxes = posCountBoxes;
 async function scFinishAndReport() {
   /* (INV-F13) كبستين على «إنهاء» كانت تكتب تقريرين */
   if (scFinishAndReport._busy) return;
@@ -6941,6 +6972,7 @@ async function _scFinishAndReport() {
   if (!countedItems.length && !_unkList.length) { showToast('لم تجرد أي منتج بعد', 'err'); return; }
 
   const uncounted = all.length - countedItems.length;
+  const _stk = all.filter(p => (Number(p[branch.key]) || 0) > 0), _stkN = _stk.length, _stkC = _stk.filter(p => _scCounts[p.id] !== undefined).length;
   const diffs = countedItems
     .map(p => ({ p, sys: Number(p[branch.key])||0, actual: Number(_scCounts[p.id]), diff: Number(_scCounts[p.id]) - (Number(p[branch.key])||0) }))
     .filter(x => x.diff !== 0);
@@ -7020,6 +7052,7 @@ async function _scFinishAndReport() {
   showToast('📤 أُرسل الجرد للإدارة' + (newId ? ' (#' + newId + ')' : '') + ' — بانتظار المراجعة · المخزون لم يتغيّر', 'ok');
   try { _scReturnedNotice(); } catch (_) {}
   closeStockCount();
+  setTimeout(() => { _scAskBoxes(_stkC, _stkN).catch(() => {}); }, 400);
 }
 
 /* ══ (TASK-0158 = TASK-0013 · المالك seq 60 + seq 68) فاتورة إعادة إنشاء — من «جرد المخزون» نفسه، للأدمن ══════════════════
@@ -11819,7 +11852,7 @@ async function _bpHome() {
       '<button type="button" class="ph-num" data-ph="sent" onclick="openMyStatement()"><small>سلّمت هالشهر</small><b dir="ltr">' + $m(n.sent) + '</b><i>' + (n.way > 0.005 ? $m(n.way) + ' لسّا ما تأكّد وصولها' : 'من الأوّل ' + $m(n.sentAll)) + '</i></button>' +
       '<button type="button" class="ph-num" data-ph="comm" onclick="openMyStatement()"><small>عمولتك الباقية</small><b dir="ltr">' + $m(n.owed) + '</b><i>' + (n.wait > 0.005 ? '+ ' + $m(n.wait) + ' بانتظار التحصيل' : 'كبسة ⇐ كشفك') + '</i></button>';
   }).catch(e => { if (same()) document.getElementById('ph-nums').innerHTML = '<div style="grid-column:1/-1">' + _bpFail(e, "setBranchTab('home')") + '</div>'; });
-  const todo = loadIncomingTransfers().then(L => { if (!same()) return; const n = (L || []).length; document.getElementById('ph-todo').innerHTML = n ? '<button type="button" class="ph-alert" onclick="closeBranchStats();openIncomingTransfers()">🚚 ' + (n === 1 ? 'بضاعة وصلتك وناطرة تأكيد استلامك' : n + ' شحنات بضاعة ناطرة تأكيد استلامك') + ' ‹</button>' : ''; }).catch(() => {});
+  const todo = loadIncomingTransfers().then(L => { if (!same()) return; const n = (L || []).length; document.getElementById('ph-todo').innerHTML = (posBoxesDue() ? '<button type="button" class="ph-alert" id="ph-boxes" onclick="posCountBoxes().then(o => { if (o) setBranchTab(\'home\'); })">ضلّ عدّ الكراتين الفارغة بعد الجرد ‹</button>' : '') + (n ? '<button type="button" class="ph-alert" onclick="closeBranchStats();openIncomingTransfers()">🚚 ' + (n === 1 ? 'بضاعة وصلتك وناطرة تأكيد استلامك' : n + ' شحنات بضاعة ناطرة تأكيد استلامك') + ' ‹</button>' : ''); }).catch(() => {});
   const ords = _posMyOrders().then(L => { if (!same()) return; const now = Date.now(), X = L.map(o => Object.assign({ o }, posOrderLine(o, now))).sort((a, b) => b.hot - a.hot || b.d - a.d);
     document.getElementById('ph-orders').innerHTML = X.length ? X.slice(0, 8).map(x => '<button type="button" class="ph-ord' + (x.hot ? ' hot' : '') + '" data-ph-ord="' + escH(x.o.id) + '"><span><b>' + escH(x.o.name || '') + '</b><small>' + escH(String(x.o.product || '').slice(0, 60)) + '</small></span><span class="ph-st"><b>' + escH(x.st) + '</b><small>' + (x.d ? 'من ' + (x.d === 1 ? 'يوم' : x.d === 2 ? 'يومين' : x.d <= 10 ? x.d + ' أيام' : x.d + ' يوم') : 'اليوم') + '</small></span></button>').join('') + (X.length > 8 ? '<button type="button" class="ph-more" onclick="GMTOpenExt(\'orders.html\')">كلّ الأوردرات (' + X.length + ')</button>' : '') : '<p class="ph-empty">✅ ما في أوردر معلّق لفرعك</p>';
     document.querySelectorAll('[data-ph-ord]').forEach(b => { b.onclick = () => GMTOpenExt('orders.html?order=' + encodeURIComponent(b.dataset.phOrd)); });
