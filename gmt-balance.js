@@ -93,7 +93,7 @@
       try {
         S.cus = (await rest('GET', 'gmt_custody?select=*&status=eq.open&limit=5000')) || []; S.cusCost = {};
         S.fz = null; if (!S.cus.length) return;
-        if (!global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b595'; s.onload = ok; s.onerror = function () { no(new Error('custody')); }; document.head.appendChild(s); });
+        if (!global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b601'; s.onload = ok; s.onerror = function () { no(new Error('custody')); }; document.head.appendChild(s); });
         var ids = {}; S.cus.forEach(function (r) { (r.items || []).forEach(function (x) { ids[String(x.pid)] = 1; }); });
         ((await rest('GET', 'products?select=id,cost_price&id=in.(' + Object.keys(ids).map(encodeURIComponent).join(',') + ')')) || []).forEach(function (p) { S.cusCost[String(p.id)] = n(p.cost_price); });
       } catch (_) { S.cus = null; }
@@ -150,7 +150,7 @@
     /* (seq 2439/2445) 📦 الكراتين الفارغة لكلّ فرع — عرض وعدّ بس (gmt-spare-boxes.js)، ما بتدخل بأيّ رقم هون */
     function needBoxes() {
       if (global.GMTSpareBoxes) return Promise.resolve();
-      return new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-spare-boxes.js?v=20261215b358'; s.onload = function () { ok(); }; s.onerror = function () { no(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; doc.head.appendChild(s); });
+      return new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-spare-boxes.js?v=20261215b601'; s.onload = function () { ok(); }; s.onerror = function () { no(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; doc.head.appendChild(s); });
     }
     function boxesTab() {
       var el = doc.createElement('div'); $('[data-body]').replaceChildren(el); el.innerHTML = '<div class="em">⏳ جارٍ التحميل…</div>';
