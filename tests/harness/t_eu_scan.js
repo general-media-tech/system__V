@@ -21,12 +21,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.evaluate(() => openEuParcels()); await pg.waitForSelector('[data-eu-card]', { timeout: 8000 });
   ok(await pg.evaluate(() => document.querySelector('[data-eu-bans] [data-eu-ban]').getAttribute('data-eu-f') === 'pickup'), 'أوّل بنر = بانتظار الاستلام');
   ok(await pg.evaluate(() => [...document.querySelectorAll('[data-eu-group="act"] [data-eu-card]')].map(x => x.getAttribute('data-eu-card')).join() === 'p6,p1,p2'), 'أوّل القطع = بانتظار الاستلام ثمّ واصلة');
-  await pg.click('[data-eu-scan]'); await pg.waitForSelector('[data-eu-scanbox]');
-  /* الكاميرا: نستبدلها ونسلّم رموز متتالية */
+    /* الكاميرا: نستبدلها ونسلّم رموز متتالية */
   await pg.evaluate(() => { window.GMTScan = Object.assign({}, window.GMTScan, { camera: (cb, o) => { window.__cam = { o, r: ['53338169400001', '%0050953' + '53338169400002' + '101276', '53338169400001', '88888888888888'].map(c => cb(c)) }; } }); });
-  await pg.click('[data-sc-cam]'); await sleep(200);
+  await pg.click('[data-eu-scan]'); await pg.waitForSelector('[data-eu-scanbox]'); if (!await pg.evaluate(() => !!window.__cam)) await pg.click('[data-sc-cam]'); await sleep(200);
   const cam = await pg.evaluate(() => ({ c: __cam.o.continuous, r: __cam.r, rows: document.querySelectorAll('[data-sc-row]').length, n: document.querySelector('[data-sc-ok]').innerText, left: document.querySelector('[data-sc-left]').innerText }));
-  ok(cam.c === true && cam.rows === 3 && /عدسة أولى/.test(cam.r[0]) && /فلاش/.test(cam.r[1]) && /ممسوح/.test(cam.r[2]) && /ما في قطعة/.test(cam.r[3]), 'مسح متتالي: قطعتين + مكرّر ما انضاف + غريب منبَّه ' + JSON.stringify(cam.r));
+  ok(cam.c === true && cam.rows === 3 && cam.r[0].close === true && cam.r[1].close === true && /ممسوح/.test(cam.r[2]) && /ما في قطعة/.test(cam.r[3]), 'مسح متتالي: قطعتين + مكرّر ما انضاف + غريب منبَّه ' + JSON.stringify(cam.r));
   ok(/2/.test(cam.n) && /ما انمسحت/.test(cam.left) && !/عدسة أولى/.test(cam.left), 'زرّ واحد للاثنين + «لسّا ناطرين» بيعدّ الباقي');
   /* قارئ لاسلكي برّا الخانة + كتابة */
   await pg.evaluate(() => document.activeElement && document.activeElement.blur());
@@ -36,6 +35,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   let d = await H.call('/__dump', undefined, 'GET'); const st = () => d.gmt_eu_parcels.reduce((o, x) => (o[x.id] = x, o), {});
   ok(st().p1.status === 'pickup', 'قبل التأكيد ما انكتب شي');
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= 392), 'ما في عرض زايد عالهاتف');
+  ok(await pg.evaluate(() => { localStorage.setItem('gmt_cam_at', String(Date.now())); return /تانية/.test(document.querySelector('[data-sc-cam]').innerText); }), 'بعد المسحة: التأكيد قدّامك و«امسح قطعة تانية» للّي بدّو');
   await pg.screenshot({ path: process.env.SHOT || require('os').tmpdir() + '/eu_scan.png' });
   await pg.selectOption('[data-sc-link]', 'p5'); await sleep(900);
   d = await H.call('/__dump', undefined, 'GET'); ok(st().p5.tracking === '88888888888888' && st().p5.status === 'bought', 'الرقم الغريب انربط بالقطعة اللي بلا رقم');
