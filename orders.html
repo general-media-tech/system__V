@@ -1028,6 +1028,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                 <span id="fud-price" class="text-2xl font-black text-white"></span>
                 <span class="badge-delivered status-badge text-[10px]">بانتظار التحصيل</span>
             </div>
+            <div id="fud-nums" class="hidden"></div>
         </div>
         <div class="p-6 space-y-4">
             <div class="bg-gray-50 rounded-2xl p-4 space-y-3">
@@ -6819,8 +6820,9 @@ window.openFollowUpDetail = (id) => {
     window._currentFudOrderId = id;  // لتتبع الأوردر الحالي في الـ detail view
 
     document.getElementById('fud-name').textContent  = o.name || '';
-    document.getElementById('fud-price').textContent = fxM(orderValue(o)) +
-        (collectOf(o) < orderValue(o) - 0.004 ? ' · للتحصيل $' + collectOf(o).toLocaleString() : '');   // (TASK-0166)
+    const _n3 = threeNumsHTML(o), _n3El = document.getElementById('fud-nums');   /* (ORD-F52 م٣) مدفوع جزء ⇒ التلات أرقام سوا بدل سطر واحد */
+    document.getElementById('fud-price').textContent = fxM(_n3 ? collectOf(o) : orderValue(o));
+    if (_n3El) { _n3El.innerHTML = _n3; _n3El.classList.toggle('hidden', !_n3); }
     document.getElementById('fud-phone').textContent = o.phone || '—';
     document.getElementById('fud-addr').textContent  = o.address || '—';
     document.getElementById('fud-notes').textContent = o.notes || '';
@@ -9466,6 +9468,16 @@ function prepaidOf(o) { return Math.max(0, (Number(o && o.price) || 0) - collect
      يظهر في الملخّص الشهري (مبيعات الشحن) وحده. */
 function orderValue(o) { return Math.max(Number(o && o.price) || 0, collectOf(o)); }
 function orderDue(o) { return o && o.status === 'completed' ? 0 : collectOf(o); }
+/* (ORD-F52 م٣ · seq 2418) تفاصيل الأوردر: قيمة الفاتورة · مدفوع قبل · باقي للتحصيل — سوا، ومجموعهم بيطابق. بس لمّا في جزء مدفوع أو أجور فوق القيمة.
+   المدفوع قبل المسجَّل بصندوق الإدارة (gmt-prepaid.js) بيبيّن وين وصل. عرض بس — نفس collectOf/prepaidOf */
+function threeNumsHTML(o) {
+    const v = Number(o && o.price) || 0, c = collectOf(o), pre = prepaidOf(o), ex = Math.round((c - v) * 100) / 100;
+    if (!(pre > 0.004) && !(ex > 0.004)) return '';
+    const T = (k, l, n, x) => `<div data-n3="${k}" style="flex:1 1 0;min-width:0;background:rgba(255,255,255,${k === 'due' ? '.22' : '.1'});border-radius:12px;padding:7px 9px"><span style="display:block;font-size:11px;font-weight:800;color:rgba(255,255,255,.85)">${l}</span><b dir="ltr" style="display:block;text-align:right;font-size:16px;font-weight:900;color:#fff">${n}</b>${x ? `<span style="display:block;font-size:10.5px;font-weight:700;color:rgba(255,255,255,.8)">${x}</span>` : ''}</div>`;
+    return '<div style="display:flex;gap:7px;margin-top:10px">' + T('val', 'قيمة الفاتورة', fxM(v)) +
+        (pre > 0.004 ? T('pre', 'مدفوع قبل', '− ' + fxM(pre)) : T('ex', 'أجور زيادة', '+ ' + fxM(ex))) + T('due', 'باقي للتحصيل', fxM(c), c > 0 ? '' : 'مدفوع كلّه') + '</div>';
+}
+window.threeNumsHTML = threeNumsHTML;
 /* سطر «للتحصيل $X» الصغير تحت القيمة — حين يكون المراد تحصيله أقلّ من قيمة الأوردر فقط */
 function dueLineHTML(o) {
     const v = orderValue(o), c = collectOf(o);
