@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOC = os.path.join(ROOT, 'docs', 'الخطط', 'فرز_البرومبتات.md')
 PLAN = os.path.join(ROOT, 'docs', 'الخطط', 'حسب_الأداة.md')
 TOOLS = ['SH', 'INV', 'PUR', 'ADJ', 'BAL', 'ORD', 'POS', 'ADMIN', 'SALES', 'WAR', 'STO', 'ACC', 'PRT', 'LNS', 'CAT',
-         'WAREH', 'HOME', 'NOTIF', 'QRP', 'BRAIN', 'WEB', 'REQ']
+         'WAREH', 'HOME', 'NOTIF', 'QRP', 'BRAIN', 'WEB', 'REQ', 'CRIT', 'LEG']
 SESSION = {t: 'A' for t in ('INV', 'ADJ', 'BAL', 'ORD', 'POS', 'ADMIN', 'SALES', 'ACC', 'LNS', 'SH')}
 PH = re.compile(r'(?:\+?963|0)?9\d{8}|\+?\d[\d\s-]{9,}\d')
 PR = {'P0': 0, 'P1': 1, 'P2': 2, 'P3': 3, 'P4': 4}

@@ -160,6 +160,13 @@ def merge_live(live):
     return ''
 
 
+def no_lost(live):
+    """(SH-F28 · seq 2402 «ما نضيع مميزات») دوالّ/عناصر/أزرار/ملفّات منشورة ورح تختفي ⇒ ما بندفع إلا إذا مكتوبة «يشيل: …» برسالة الـcommit."""
+    r = subprocess.run(['python3', 'tools/lost_features.py', 'origin/' + live, 'HEAD'], cwd=ROOT, text=True, capture_output=True)
+    print('   ' + ('✔ ما ضاع شي من المنشور' if r.returncode == 0 else '✘ في شي منشور رح يضيع'), flush=True)
+    if r.returncode: sys.exit('✘ ما دفعت — النشرة بتشيل شي منشور:\n' + ((r.stdout or '') + (r.stderr or ''))[-1800:])
+
+
 def site_build():
     try:
         q = urllib.request.Request(SITE + 'sw.js?z=%d' % time.time(), headers={'Cache-Control': 'no-cache'})
@@ -223,6 +230,7 @@ def main():
         bad = markers()
         if bad: sys.exit('✘ علامات تعارض بـ' + ' · '.join(bad[:5]) + ' — ما دفعت')
         if len(open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read().encode('utf-8')) < SW_MIN: sys.exit('✘ sw.js صار صغير بعد الدمج الأخير — ما دفعت')
+        no_lost(a.live)
         if a.no_push: print('✅ تمّ commit محلياً (بلا push)'); return
         if a.live == LIVE and turn < 6: wait_site(a.live)
         sh('git', 'fetch', '-q', 'origin', a.live)
