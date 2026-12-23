@@ -104,12 +104,14 @@
   /* (PRT-F33 · seq 2270 «الوحدة فيها باركودين بدون أسامي تحت بعض») باركودين على لصقة وحدة وعلامتين قصّ صغار عالأطراف بالنصّ */
   function renderPair(a, b, c) {   /* المسافة بين الباركودين c.pairMm (مم) · خطّ القصّ بنصّها · الاسم والرقم حسب الاختيار (A1951) */
     if (c.pairMm == null) c = Object.assign({}, c, { name: false });   /* مهمّة محفوظة قبل A1951 ⇒ بتطلع متل ما كانت: بلا أسماء */
-    var gap = Math.max(0, Math.min(c.h / 2, c.pairMm == null ? 2 : +c.pairMm)), W = Math.round(c.w * DPM / 8) * 8, H = Math.round(c.h * DPM), hh = Math.floor((H - gap * DPM) / 2);
+    var gap = Math.max(0, Math.min(c.h / 2, c.pairMm == null ? 2 : +c.pairMm)), g0 = gap, W, H, hh;
+    if (c.name && c.code) gap = Math.min(gap, Math.max(0, c.h - 18));   /* اسم + باركود + رقم بدّهن ٩مم لكلّ نصّ، وإلّا آخر سطر بيطلع عالحافّة وبينقصّ */
+    W = Math.round(c.w * DPM / 8) * 8; H = Math.round(c.h * DPM); hh = Math.floor((H - gap * DPM) / 2);
     var hc = Object.assign({}, c, { h: hh / DPM, tight: true, offX: 0, offY: 0 }), x = render(a, hc), y = render(b, hc); if (!x.ok) return x; if (!y.ok) return y;
     var cv = doc.createElement('canvas'), g; cv.width = W; cv.height = H; g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
     if (c.offX || c.offY) g.translate(Math.round((c.offX || 0) * DPM), Math.round((c.offY || 0) * DPM));
     g.drawImage(x.canvas, 0, 0); g.drawImage(y.canvas, 0, H - hh); g.fillStyle = '#000'; if (c.cut !== false) { g.fillRect(0, H / 2 - 1, 14, 2); g.fillRect(W - 14, H / 2 - 1, 14, 2); }
-    return { ok: true, canvas: cv, boxes: x.boxes, warnings: x.warnings.concat(y.warnings.filter(function (w) { return x.warnings.indexOf(w) < 0; })) };
+    return { ok: true, canvas: cv, boxes: x.boxes, warnings: (gap < g0 ? ['صغّرنا المسافة بين الباركودين لـ' + gap + ' مم ليساع الاسم والرقم'] : []).concat(x.warnings, y.warnings.filter(function (w) { return x.warnings.indexOf(w) < 0; })) };
   }
   /* الشاشة بتنطفي ⇒ الهاتف بيوقّف الصفحة والطباعة بتنقطع بنصّ الدفعة ⇒ منخلّيها شاعلة طول الطباعة */
   async function awake(fn) {
@@ -267,7 +269,7 @@
     for (var i = 0; i < strips.length; i++) {
       if (c.shouldStop && c.shouldStop()) return done;
       if (!S.ch || !(S.dev && S.dev.gatt.connected)) ch = await connect();
-      await sendJob(ch, jobOf(strips[i].canvas, c)); done += strips[i].count; if (onProgress) onProgress(done, list.length);
+      await sendJob(ch, jobOf(strips[i].canvas, c)); done += strips[i].count; if (c.phys) c.phys.n += strips[i].count; if (onProgress) onProgress(done, list.length);
     }
     return list.length;
   }
@@ -308,7 +310,7 @@
     var old = doc.getElementById('gmt-pm'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
     S.base = opts.base || '';
     var c = cfg(), list = (items || []).map(function (x) { return { kind: x.kind || x.tpl || opts.kind || undefined, grp: x.grp, gl: x.gl || undefined, data: x.data || null, name: x.name || '', barcode: String(x.barcode || '').trim(), qty: Math.max(0, Math.round(Number(x.qty != null ? x.qty : 1))) }; }).filter(function (x) { return x.barcode; });
-var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
+var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm', onBack: function () { if (!S.job) return false; if (root && root._busyMsg) root._busyMsg(); return true; } });   /* دفعة ماشية ⇒ الخلفية وزرّ الرجوع ما بيسكّروا */
     var root = _gmtM_SH_D04j_8.el; root.id = 'gmt-pm'; root.setAttribute('dir', 'rtl'); root.setAttribute('data-gmt-modal', '');
     /* GMTModal supplies the overlay wrapper. */   /* (TASK-A0590 · المالك seq A1131/A1137) لا إطارات خارجة على الهاتف */
     var single = list.length === 1;
@@ -532,13 +534,21 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
       var mb = box.querySelector('[data-more]'); if (mb) mb.onclick = function () { U.shown += 60; drawRoll(); };
     }
     root._gmtClose = function () { if (root.parentNode) _gmtM_SH_D04j_8.close(); };
-    $('[data-x]').onclick = function () { root._gmtClose(); };
-    root.addEventListener('click', function (e) { if (e.target === root) root._gmtClose(); });
+    /* الطباعة ماشية ⇒ كبسة برّا النافذة أو ✕ ما بتسكّرها (كانت تكمّل لحالها بلا زرّ إيقاف). وإذا انفتحت نافذة جديدة والدفعة ماشية بتلاقي العدّاد و⏸ — watchJob */
+    root._busyMsg = function () { st('🖨️ الطباعة ماشية — كبوس ⏸ إذا بدّك توقّفها، وبعدها سكّر', true); };
+    var shut = function () { if (S.job) return root._busyMsg(); root._gmtClose(); };
+    $('[data-x]').onclick = shut;
+    root.addEventListener('click', function (e) { if (e.target === root) shut(); });
+    function watchJob() {
+      var id = S.job, Q = global.GMTPrint && global.GMTPrint.queue; if (!id || !Q || !Q.get(id)) return; var box = $('[data-job]'), b = $('[data-go]'); b.disabled = true;
+      box.innerHTML = '<button data-ps style="' + JB + '">⏸ إيقاف</button>'; box.querySelector('[data-ps]').onclick = function () { Q.pause(id); };
+      (function tick() { if (!root.isConnected) return; var j = Q.get(id) || {}; if (S.job === id) { st('🖨️ ' + (j.sent || 0) + ' / ' + (j.total || 0) + ' — دفعة ماشية'); return setTimeout(tick, 700); } box.innerHTML = ''; b.disabled = false; st(j.sent >= j.total ? '✅ انبعت ' + j.sent + ' ملصقاً للطابعة — تأكّد من الورق' : '⏸ وقفت على ' + j.sent + ' من ' + j.total + ' — كبوس اطبع لتكمّل من محلّها'); goLabel(); })();
+    }
     var ask = function (t) { return global.GMTAsk && global.GMTAsk.confirm ? global.GMTAsk.confirm(t, { title: '🖨️ طباعة' }) : Promise.resolve(global.confirm(t)); };
     /* تشغيل مهمّة من الطابور داخل النافذة: زرّ ⏸ أثناء الإرسال · وعند الانقطاع «▶ كمّل الباقي» من نفس المكان */
     async function runJob(id, prog, done) {
       var Q = global.GMTPrint.queue, box = $('[data-job]'); box.innerHTML = '<button data-ps style="' + JB + '">⏸ إيقاف</button>'; box.querySelector('[data-ps]').onclick = function () { Q.pause(id); st('⏸ بيوقف بعد هالملصق…'); };
-      var r = await Q.run(id, { onProgress: prog, max: c.rollN || 0 }), jj = r.job || {}; box.innerHTML = '';
+      var r; S.job = id; try { r = await Q.run(id, { onProgress: prog, max: c.rollN || 0 }); } finally { S.job = null; } var jj = r.job || {}; box.innerHTML = '';
       if (r.ok) { if (done) done(); return r; }
       st((r.stopped === 'roll' ? '🎞️ بدّل الرول وكمّل' : r.stopped ? '⏸ وقّفت' : '❌ ' + (/GATT|disconnect|NetworkError/i.test(r.error || '') ? 'انقطع الاتّصال بالطابعة' : r.error || 'توقّفت')) + ' — انبعت ' + (jj.sent || 0) + ' من ' + (jj.total || 0), !r.stopped);
       if (jj.total > jj.sent) {
@@ -577,8 +587,14 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
         var Q = pe && pe.queue, n, stepMark = function () { if (stepU) markPrinted(stepU.key); else if (allU().length > 1 || opts.group) selUnits().forEach(function (u) { markPrinted(u.key); }); };
         var p0 = 0, i0 = 0, prog = function (i, t) { var now = Date.now(); if (!p0 || i < i0) { p0 = now; i0 = i; } var m = i - i0 >= 5 ? Math.ceil((now - p0) / (i - i0) * (t - i) / 60000) : 0; st('🖨️ ' + i + ' / ' + t + (m > 1 ? ' · باقي حوالي ' + m + (m < 11 ? ' دقايق' : ' دقيقة') : '') + (t > 30 ? ' — خلّي الصفحة مفتوحة' : '')); };
         if (Q) {
-          var spec = { kind: 'label', items: toPrint, cfg: c, title: stepU ? stepU.label : Q.titleOf(toPrint) }, dup = Q.recentSame(spec);
+          var spec = { kind: 'label', items: toPrint, cfg: c, title: stepU ? stepU.label : Q.titleOf(toPrint) }, dup = Q.recentSame(spec), uf = Q.unfinished ? Q.unfinished(spec) : null;
+          if (uf && uf.st === 'printing') { st('⏳ نفس الدفعة كانت عم تنبعت (' + uf.sent + ' من ' + uf.total + ') — استنّى 15 ثانية وكبوس اطبع لتكمّل من محلّها', true); S.busy = false; goLabel(); return; }
+          if (uf && await ask('هالدفعة وقفت على ' + uf.sent + ' من ' + uf.total + '. تكمّل من محلّها؟\nإذا لأ بتنطبع من الأوّل.')) { var ru = await runJob(uf.id, prog, stepMark); if (ru.ok) { st('✅ انبعت ' + ru.job.sent + ' ملصقاً للطابعة — تأكّد من الورق'); renderUnits(); drawRoll(); } S.busy = false; goLabel(); return; }
+          if (uf) Q.cancel(uf.id);
           if (dup && !(await ask('نفس الدفعة انبعتت للطابعة قبل شوي (' + dup.total + ' ملصق). تطبعها مرّة تانية؟'))) { st('ما انطبع شي — نفس الدفعة كانت منبعتة', true); S.busy = false; goLabel(); return; }
+          /* صنف ما بينرسم باركوده كان يوقّف الدفعة كلّها عنده، و«كمّل» يوقف بنفس المحلّ */
+          var seenB = {}, noDraw = []; for (var q0 = 0; q0 < toPrint.length; q0++) { var b0 = toPrint[q0]; if (!(b0.barcode in seenB)) { var r0 = null; try { r0 = await renderAny(b0, c); } catch (e0) { r0 = { ok: false }; } seenB[b0.barcode] = !!(r0 && r0.ok); if (!seenB[b0.barcode]) noDraw.push(b0); } }
+          if (noDraw.length) { if (noDraw.length >= Object.keys(seenB).length || !(await ask('⚠ ' + noDraw.length + ' صنف ما بينطبع باركوده:\n' + noDraw.slice(0, 6).map(function (x) { return '• ' + (x.name || '') + ' — ' + (x.barcode || 'بلا باركود'); }).join('\n') + '\n\nتطبع الباقي بلاهم؟'))) { st('ما انطبع شي — صلّح الباركود وجرّب', true); S.busy = false; goLabel(); return; } toPrint = toPrint.filter(function (x) { return seenB[x.barcode]; }); spec.items = toPrint; }
           if (Q.checkItems) { st('🔍 عم أفحص قراءة الباركودات…'); var ck = null; try { ck = await Q.checkItems(toPrint, c); } catch (_) {} if (ck && ck.bad.length && !(await ask('⚠ ' + ck.bad.length + ' من ' + ck.checked + ' ملصق فيه مشكلة على مقاس ' + c.w + '×' + c.h + ':\n' + ck.bad.slice(0, 5).map(function (x) { return '• ' + (x.name || x.barcode) + ' — ' + x.why; }).join('\n') + '\n\nتطبع هيك؟'))) { st('ما انطبع شي — كبّر المقاس أو كمّل الناقص وجرّب', true); S.busy = false; goLabel(); return; } st('📶 الاتّصال بالطابعة…'); }
           var jb = Q.add(spec), r = await runJob(jb.id, prog, stepMark);
           if (!r.ok) { S.busy = false; goLabel(); return; }
@@ -592,7 +608,7 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
     };
     var ready = function () { if (global.JsBarcode) { prev(); root._plan = refreshPlan; refreshPlan(); } else setTimeout(ready, 150); };
     if (!global.JsBarcode && opts.base !== false) { var s = doc.createElement('script'); s.src = (opts.base || '') + 'lib/JsBarcode.all.min.js?v=20261003'; doc.head.appendChild(s); }
-    ready();
+    ready(); watchJob();
     return root;
   }
   /* (PRT-F07 · P1) طباعة صورة جاهزة (اختبارات/معايرة/قوالب) + معلومات الجهاز المتّصل + قطع الاتّصال */

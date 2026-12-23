@@ -7930,7 +7930,7 @@ window.contactShipOffice = (id) => {
    ─────────────────────────────────────────────────────────────────────
    طلبك: «في نظام الأوردرات يتحدّد **فقط في شركة المفتي** الفرع المُرسِل، وهو يكون تلقائياً **حلب السريان** إذا لم نحدّد
    أو نغيّر. وزر مراسلة الفرع المستلم بعد تأكيد استلام الزبون… مراسلة **ليس الفرع المستلم وإنما الفرع المُرسِل** للتأكد من
-   حوالتها، وبتنبعث: مرحباً معكم أ.محمد من القسم المالي لمجموعة ميديا تك التجارية، حابين نتأكد عن حوالة الإيصال هذا مبعوث
+   حوالتها، وبتنبعث: مرحباً معكم أ.محمد من القسم المالي لمجموعة ميديا تيك التجارية، حابين نتأكد عن حوالة الإيصال هذا مبعوث
    بتاريخ [تاريخ الشحن] والوجهة [..] واسم المستلم [..] والحوالة [..] — كليشة».
    ورجوع «التحقق من الشحنة» بالأعلى للمفتي فقط وبزرٍّ مستقلٍّ عن أزرار الشحنات.
 
@@ -8577,7 +8577,7 @@ function buildSendingBranchText(o) {
     const d = shipDateText(o);
     const amt = collectOf(o);
     /* (وثيقة الطلبات §٥ · «الرسالة التي نرسلها إلى شركة الشحن نذكر فيها رقم التتبّع وتاريخ الشحن وتاريخ استلام الزبون») */
-    return 'مرحباً، معكم أ. محمد من القسم المالي لمجموعة ميديا تك التجارية.\n' +
+    return 'مرحباً، معكم أ. محمد من القسم المالي لمجموعة ميديا تيك التجارية.\n' +
         'حابّين نتأكد عن حوالة الإيصال هذا:\n' +
         '📅 مبعوث بتاريخ: ' + d + '\n' +
         '📬 تاريخ استلام الزبون: ' + receiptDateText(o) + '\n' +
@@ -8589,7 +8589,7 @@ function buildSendingBranchText(o) {
 }
 /* (seq A1163) كليشة «تعديل» للفرع المُرسِل — نفس بيانات الشحنة + المطلوب بكلام المالك */
 function buildSenderEditText(o, ask) {
-    return 'مرحباً، معكم أ. محمد من مجموعة ميديا تك التجارية.\n' +
+    return 'مرحباً، معكم أ. محمد من مجموعة ميديا تيك التجارية.\n' +
         'بخصوص هذه الشحنة، بدنا تعديل:\n' +
         '🔖 رقم التتبّع: ' + (o.tracking_number || '—') + '\n' +
         '📅 مبعوثة بتاريخ: ' + shipDateText(o) + '\n' +
@@ -12846,9 +12846,9 @@ window.draftOrderFromForm = draftOrderFromForm;
    المبلغ بالليرة تلقائياً مع خيار الدولار — مثل الورقة الكبيرة (PRT-F23). */
 /* تحميل كسول لمحرّك الطباعة + تجهيز بيانات الملصق (مشترك بين الفردي والجماعي) */
 const slipLoad = async () => {
-    const ld = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src + '?v=20261215b342'; sc.onload = res; sc.onerror = () => rej(new Error('تعذّر تحميل ' + src)); document.head.appendChild(sc); });
-    await ld('lib/JsBarcode.all.min.js', () => !!window.JsBarcode).catch(() => {});
-    await ld('gmt-phomemo.js', () => !!window.GMTPhomemo); await ld('gmt-print.js', () => !!window.GMTPrint); await ld('gmt-print-tpl.js', () => !!window.GMTTpl);
+    const ld = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('تعذّر تحميل ' + src)); document.head.appendChild(sc); });
+    await ld('lib/JsBarcode.all.min.js?v=20261215b295', () => !!window.JsBarcode).catch(() => {});
+    await ld('gmt-phomemo.js?v=20261215b393', () => !!window.GMTPhomemo); await ld('gmt-print.js?v=20261215b393', () => !!window.GMTPrint); await ld('gmt-print-tpl.js?v=20261215b393', () => !!window.GMTTpl);
     GMTPrint.ensureDefaults();
 };
 /* (seq 2285) الملصقات بالليرة دائماً مهما كانت عملة الشاشة — إلّا إذا اختار الموظّف $ من نافذة الطباعة لهالمرّة. (seq 2229) بالليرة ممكن ست خانات وأكثر فيُصغَّر الخطّ تلقائياً ليتّسع */
