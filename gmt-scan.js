@@ -705,6 +705,7 @@
                 try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
                 try { if (global.GMTSound) GMTSound.play('scan'); } catch (e) {}
                 var r = onCode ? onCode(code, how, meta || null) : null;
+                if (r && r.close) { close(); return; }   /* (PUR-F62) الصفحة لقت المطلوب ⇒ الكاميرا بتسكّر لحالها، بلا مسحة تانية */
                 if (meta && meta.labelText && opts.showLabelText !== false) say('✓ ' + code + ' · الملصق: ' + meta.labelText.text + ' · ' + nRead + ' مسحة', '#86efac');
                 else say('✓ ' + (typeof r === 'string' && r ? r : code) + ' · ' + nRead + ' مسحة — امسح التالية أو ✕ للإغلاق', '#86efac');
                 return;
@@ -789,6 +790,7 @@
                 if (known && (await listCams()).some(function (d) { return d.deviceId === known; })) direct = known;
                 if (done || my !== gen) return;
             }
+            lsSet('gmt_cam_at', String(Date.now()));   /* (PUR-F62) الكاميرا شغّالة ⇒ لا انترو ولا تحديث تلقائي بنصّ المسح */
             var s = await getStream(direct, lost);
             if (done || my !== gen) { try { GMTCamera.stop(s); } catch (e) {} return; }
             await show(s);
@@ -841,7 +843,7 @@
                     if (done || my !== gen) return;
                     try {
                         if (!busy && !liveLabelBusy && vid.readyState >= 2 && vid.videoWidth) {
-                            var zx = !nat.ok, c2 = await liveStepAsync(vid, n, zx, opts.track);
+                            var zx = !nat.ok || !!opts.track, c2 = await liveStepAsync(vid, n, zx, opts.track);
                             if (c2 === null && !done && my === gen && !busy) { var Z = zx ? await loadZXing().catch(function () { return null; }) : null; if (!done && my === gen) c2 = liveStep(vid, vid.videoWidth, vid.videoHeight, n, Z, opts.track); }
                             n++;
                             if (c2 && opts.track && !trackLike(c2)) c2 = '';
@@ -850,7 +852,7 @@
                         }
                     } catch (e) {}
                     slLoop();
-                }, nat.ok ? 700 : (_lwBad ? 350 : 60));
+                }, nat.ok ? (opts.track && !_lwBad ? 200 : 700) : (_lwBad ? 350 : 60));
             })();
         }
         function cycle() {
@@ -863,7 +865,7 @@
         }
         /* صورة كاملة الدقّة: ImageCapture.takePhoto إن وُجد وإلّا إطار الفيديو بدقّته الأصليّة */
         async function grabStill() {
-            if (track && global.ImageCapture) {
+            if (track && global.ImageCapture && !opts.track) {   /* رقم التتبّع: إطار الفيديو بيكفي — صورة ١٢ ميغا كانت بتخنق ذاكرة الموبايل */
                 /* takePhoto بيعلق ببعض الموبايلات بلا ردّ ولا خطأ ⇒ مهلة، وبعدها إطار الفيديو */
                 try {
                     var blob = await Promise.race([new global.ImageCapture(track).takePhoto(), new Promise(function (ok) { setTimeout(function () { ok(null); }, 4000); })]);
@@ -900,7 +902,7 @@
             grabStill().then(function (c) { if (done) return; return analyze(c, 'تصوير'); }).catch(function (e) { if (!done) say((e && e.message) || 'تعذّر التصوير', '#fca5a5'); }).then(back, back);
         });
         var fileIn = ui.querySelector('[data-file]');
-        ui.querySelector('[data-pick]').addEventListener('click', function () { if (!busy) { fileIn.value = ''; fileIn.click(); } });
+        ui.querySelector('[data-pick]').addEventListener('click', function () { if (!busy) { lsSet('gmt_cam_at', String(Date.now())); fileIn.value = ''; fileIn.click(); } });
         fileIn.addEventListener('change', function () {
             var f = fileIn.files && fileIn.files[0]; if (!f) return;
             toCanvas(f).then(function (c) { return analyze(c, 'من الصور'); }).catch(function () { say('تعذّرت قراءة الصورة', '#fca5a5'); });

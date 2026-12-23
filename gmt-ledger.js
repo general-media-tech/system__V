@@ -454,6 +454,54 @@
     var c = finCfg(), R = centralCash(ctx, { from: c.cashFrom });
     return { cash: r2(num(c.cashOpening) + R.total), from: c.cashFrom, opening: r2(num(c.cashOpening)), lines: R.lines };
   }
+  /* ══ (ACC-F01 · المالك seq 2487 «لازم تفسّرها رياضياً» · 2472/2473 داخل أخضر وطالع أحمر، بلا إيموجي وبلا سالب مبهم) صندوق الإدارة مفسَّر ══
+     عرض بس: كلّ رقم من سطور centralCash نفسها. IN/OUT لازم يغطّوا كلّ حدود معادلة total — والمجموع بينفحص، وإن اختلف ما منعرض شرح غلط. */
+  var BOX_IN = { opening: 'رصيد افتتاحي', collections: 'تحصيل أوردرات الشحن', branchIn: 'وصل من الفروع', salesCash: 'مبيعات حلب', ownerIn: 'حطّيت من جيبك', otherIn: 'دفع مسبق ومال تاني', debtIn: 'ديون رجعت أو استلفتها' };
+  var BOX_OUT = { purchasesPaid: 'دفعات فواتير الشراء', importPaid: 'جمارك وشحن', expCentral: 'مصاريف', drawerExp: 'مصاريف من صندوق حلب', commPaid: 'عمولات دفعتها', capitalCentral: 'أصول ومعدّات', drawingsCentral: 'سحوباتك الشخصية', ownerOut: 'سحبت لإلك', debtOut: 'سلّفت أو سدّدت دين', otherOut: 'مال تاني طلع' };
+  function boxSides(L) {
+    var side = function (D) { return Object.keys(D).map(function (k) { return { k: k, label: D[k], v: r2(L[k] || 0) }; }).filter(function (x) { return Math.abs(x.v) > 0.004; }); };
+    var i = side(BOX_IN), o = side(BOX_OUT), sum = function (a) { return r2(a.reduce(function (t, x) { return t + x.v; }, 0)); };
+    return { in: i, out: o, inSum: sum(i), outSum: sum(o) };
+  }
+  var IC = '#047857', OC = '#b91c1c', mny = function (v) { return '$' + Math.abs(r2(v)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var bx = function (v, c) { return '<b dir="ltr"' + (c ? ' style="color:' + c + '"' : '') + '>' + mny(v) + '</b>'; };
+  var arrow = function (inn) { return '<svg data-arw="' + (inn ? 'in' : 'out') + '" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="' + (inn ? IC : OC) + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="' + (inn ? 'M12 4v15M5 12l7 7 7-7' : 'M12 20V5M5 12l7-7 7 7') + '"/></svg>'; };
+  var balWord = function (v) { return v > 0.004 ? 'موجود ' + bx(v) : v < -0.004 ? 'ناقص تسجيل ' + bx(v) : 'صفر'; };
+  function boxUI(B, D) {
+    if (!B || !B.lines) return '';
+    var S = boxSides(B.lines), neg = B.cash < -0.004, ok = Math.abs(r2(B.opening + S.inSum - S.outSum) - B.cash) < 0.01, c = neg ? OC : IC;
+    var col = function (inn) { var L = inn ? S.in : S.out, k = inn ? IC : OC;
+      return '<div data-box-' + (inn ? 'in' : 'out') + ' style="background:' + (inn ? '#ecfdf5' : '#fef2f2') + ';border-radius:14px;padding:10px;min-width:0;"><div style="display:flex;align-items:center;justify-content:center;gap:5px;font-size:14px;font-weight:900;color:' + k + ';">' + arrow(inn) + (inn ? 'داخل' : 'طالع') + '</div><div dir="ltr" style="text-align:center;font-size:19px;font-weight:900;color:' + k + ';">' + mny(inn ? S.inSum : S.outSum) + '</div>' +
+        L.map(function (x) { return '<div style="background:#fff;border-radius:10px;padding:6px 9px;margin-top:6px;"><span style="display:block;font-size:12px;font-weight:800;color:#334155;line-height:1.5;">' + x.label + '</span><b dir="ltr" style="font-size:14px;color:' + k + ';">' + (x.v < 0 ? '−' : '') + mny(x.v) + '</b></div>'; }).join('') + '</div>'; };
+    var bar = function (l, r, big) { return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:' + (big ? '#0f172a' : '#f1f5f9') + ';color:' + (big ? '#fff' : '#334155') + ';border-radius:12px;padding:10px 12px;font-size:' + (big ? 14 : 12.5) + 'px;font-weight:900;"><span>' + l + '</span><span>' + r + '</span></div>'; };
+    return '<section data-box-card style="background:#fff;border:1.5px solid #e2e8f0;border-radius:18px;padding:12px;margin-bottom:12px;color:#0f172a;">' +
+      '<div style="background:' + (neg ? '#fef2f2' : '#ecfdf5') + ';border:2px solid ' + c + '33;border-radius:16px;padding:12px;text-align:center;"><div style="font-size:14px;font-weight:900;color:' + c + ';">' + (neg ? 'صندوق الإدارة: مسجَّل إنّه طلع أكتر من اللي دخل' : 'الكاش بصندوق الإدارة هلّق') + '</div><div data-live-cash data-cash="' + B.cash + '" dir="ltr" style="font-size:34px;font-weight:900;line-height:1.3;color:' + c + ';">' + mny(B.cash) + '</div>' +
+        (neg ? '<div data-box-why style="font-size:12.5px;font-weight:800;color:#7f1d1d;line-height:1.8;">الصندوق ما بيصير تحت الصفر بالواقع. يعني ' + bx(B.cash) + ' يا إمّا دخلوا وما تسجّلوا، يا إمّا دفعتهم من جيبك وانكتبوا «من الصندوق».</div>' : '') + '</div>' +
+      (ok ? '<div data-box-eq style="display:grid;gap:8px;margin-top:10px;">' + bar('جرد ' + String(B.from).split('-').reverse().join('/'), balWord(B.opening)) + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start;">' + col(true) + col(false) + '</div>' + bar('هلّق', balWord(B.cash), true) + '</div>' : '') + lowNote(D) + '</section>';
+  }
+  /* الصندوق ما بينزل تحت الصفر بالواقع: أدنى رصيد سالب = أقلّ مبلغ أكيد اندفع من برّاه (أو دخل وما تسجّل)، حتى لو الرقم رجع موجب بعدها */
+  function boxLow(D) { if (!D || !D.ok) return null; var m = null; D.days.forEach(function (x) { if (x.bal < -0.004 && (!m || x.bal < m.bal)) m = x; }); return m; }
+  function lowNote(D) { var m = boxLow(D); if (!m || D.cash < -0.004) return '';
+    return '<div data-box-low style="background:#fffbeb;border-radius:12px;padding:9px 11px;margin-top:10px;font-size:12.5px;font-weight:800;color:#78350f;line-height:1.8;">بـ' + m.d.split('-').reverse().join('/') + ' كان الصندوق ناقص ' + bx(m.bal) + '. الكاش ما بينزل تحت الصفر، يعني هالمبلغ دفعته من برّا الصندوق أو دخل وما تسجّل. إذا دفعته من جيبك، الموجود معك فعلاً ' + bx(D.cash - m.bal) + '.</div>'; }
+  /* يوم بيوم: نفس centralCash على كلّ يوم إلو حركة ⇒ كان + دخل − طلع = صار. ok=false إذا المجموع ما طابق الكاش الفعلي (ما منعرض شرح ناقص) */
+  function boxDays(ctx) {
+    var B = liveCash(ctx), seen = {}, out = [], bal = B.opening;
+    [ctx.invoices, ctx.transfers, ctx.comm, ctx.expenses, ctx.finMoves, ctx.debtEvents].forEach(function (L) { (L || []).forEach(function (x) { if (!x) return;
+      ['at', 'created_at', 'paid_at', 'approved_at', 'transfer_date', 'received_at'].forEach(function (f) { if (x[f]) { var d = localYMD(String(x[f])); if (d && d >= B.from) seen[d] = 1; } }); }); });
+    Object.keys(seen).sort().forEach(function (d) { var S = boxSides(centralCash(ctx, { from: d, to: d }).lines); if (!S.in.length && !S.out.length) return;
+      var was = bal; bal = r2(bal + S.inSum - S.outSum); out.push({ d: d, was: was, S: S, bal: bal }); });
+    return { days: out, opening: B.opening, cash: B.cash, ok: Math.abs(bal - B.cash) < 0.01 };
+  }
+  function boxDaysUI(ctx) {
+    var R = boxDays(ctx); if (!R.ok) return '<div style="padding:10px;font-size:12.5px;font-weight:800;color:#92400e;">في حركة تاريخها مو واضح، فما فيني فصّل الأيام بالزبط. المجموع فوق صحيح.</div>';
+    if (!R.days.length) return '<div style="padding:10px;color:#64748b;font-size:12.5px;">ما في حركات بعد الجرد.</div>';
+    var n = function (v) { return v < -0.004 ? '<span style="color:' + OC + ';">ناقص ' + bx(v) + '</span>' : bx(v); };
+    return R.days.slice().reverse().map(function (x) {
+      var parts = x.S.in.map(function (y) { return [1, y]; }).concat(x.S.out.map(function (y) { return [0, y]; }));
+      return '<div data-box-day="' + x.d + '" style="border-top:1px solid #eef2f7;padding:9px 0;"><div style="font-size:12px;font-weight:900;color:#475569;">' + x.d.split('-').reverse().join('/') + '</div>' +
+        parts.map(function (q) { var y = q[1], inn = q[0] ? y.v >= 0 : y.v < 0; return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:800;padding:2px 0;"><span>' + y.label + '</span><b dir="ltr" style="color:' + (inn ? IC : OC) + ';">' + (inn ? '+' : '−') + mny(y.v) + '</b></div>'; }).join('') +
+        '<div style="font-size:12.5px;font-weight:900;margin-top:3px;color:#334155;">' + n(x.was) + (x.S.inSum ? ' + ' + bx(x.S.inSum, IC) : '') + (x.S.outSum ? ' − ' + bx(x.S.outSum, OC) : '') + ' = ' + n(x.bal) + '</div>' + (x.bal < -0.004 && x.bal < Math.min(x.was, 0) ? '<div data-box-short style="background:#fffbeb;border-radius:10px;padding:7px 9px;margin-top:4px;font-size:12px;font-weight:800;color:#92400e;line-height:1.8;">طلع أكتر من الموجود بـ' + bx(r2(Math.min(x.was, 0) - x.bal)) + '. غالباً اندفعوا من جيبك وانكتبوا «من الصندوق».</div>' : '') + '</div>'; }).join('');
+  }
   /* كل المصاريف مع إسقاط التكرار في صفوف الدفتر (سباق مزامنتين) */
   function ledgerAll(expenses) {
     var seen = {}, out = [];
@@ -642,7 +690,7 @@
     return syncPurchase(api, Object.assign({}, p, { cash_payment: 0, costs_paid: false, cost_status: null }), Object.assign({ reduceReason: 'حذف الفاتورة' }, opts || {}, { allowReduce: true }));   /* حذف فاتورة = عكس صريح */
   }
 
-  window.GMTLedger = { drawerDraws: drawerDraws,
+  window.GMTLedger = { boxUI: boxUI, boxSides: boxSides, boxDays: boxDays, boxLow: boxLow, boxDaysUI: boxDaysUI, drawerDraws: drawerDraws,
     centralCash: centralCash, profit: profit, supplierPayable: supplierPayable,
     syncPurchase: syncPurchase, reversePurchase: reversePurchase, drift: drift, fundSource: fundSource, sourcesOf: sourcesOf, liveCash: liveCash, costKeys: costKeys, costStatusOf: costStatusOf, paidCosts: paidCosts, ownerAccount: ownerAccount, classify: classify, ownerGrowth: ownerGrowth, natureOf: natureOf, pocketLink: pocketLink, detUuid: detUuid, finCfg: finCfg, payerOf: payerOf,
     desired: desired, paidGoods: paidGoods, isArchival: isArchival, costsTotal: costsTotal, supplierDue: supplierDue, shipWithInvoice: shipWithInvoice, isChina: isChina, coveredByInvoice: coveredByInvoice, costsDue: costsDue, ledgerRows: ledgerRows, poInfo: poInfo,
