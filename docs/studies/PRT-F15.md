@@ -35,6 +35,7 @@
 - ممنوع: تعديل `sw.js`/`gmt-core.js`/`gmt-config.js` · أيّ اتصال بطابعة حقيقية (الاختبارات بطابعة وهمية `GMTPrint` drivers mock) · تفاصيل أمنية · كسر طباعة A4/الشريط الحالية · تغيير نصوص عربية بلا سبب · `navigator.usb`/`navigator.serial` (مرحلة b) · DOM
 - القبول: `node tests/harness/t_print_tspl.js` ✔ (Node نقيّ — **بيشتغل عندك**: رأس TSPL صحيح نصّاً · `BITMAP` بعرض بايتات صحيح (٨ بكسل/بايت) · INVERT صحيح · ESC/POS يبدأ `1D 76 30` · صورة فاضية ⇒ خطأ واضح) · `syntax.js`
 - المزالق: TSPL BITMAP: ١=أبيض/٠=أسود بالـmode 0 (تحقّق بالتوثيق) · عرض الصورة لازم مضاعف ٨ ⇒ padding · بايت CRLF بعد كلّ أمر نصّي.
+- منجز: ✅ 0072 — `gmt-print-tspl.js` · `t_print_tspl`
 ### PRT-F15b
 - العنوان: درايفر `usb`/`serial` بـ`GMTPrint.drivers` + موديلات Xprinter · TSC · Zebra · Munbyn (بـnavigator مزيَّف بالاختبار)
 - الوضع الحالي: `drivers` (`gmt-print.js:205`) فيه phomemo وsystem فقط؛ `gmt-print-ui.js:44` يعرض حالة USB.
@@ -46,6 +47,7 @@
 - ممنوع: تعديل `sw.js`/`gmt-core.js`/`gmt-config.js` · أيّ اتصال بطابعة حقيقية (الاختبارات بطابعة وهمية `GMTPrint` drivers mock) · تفاصيل أمنية · كسر طباعة A4/الشريط الحالية · تغيير نصوص عربية بلا سبب · طباعة على جهاز حقيقي
 - القبول: `node tests/harness/t_print_usb_driver.js` ✔ (متصفّح + `navigator.usb` وهمي: الربط يسجّل الجهاز · `printCanvas` يرسل بايتات TSPL مطابقة للذهبية · بلا WebUSB ⇒ الزرّ مخفي) · `t_print_engine.js` ما انكسر · `node tests/harness/syntax.js` · `node tests/harness/t_tool_charter.js` · `node tests/harness/t_print_engine.js` ما ينكسر (اختبارات المتصفّح: كتابتها شرطك وتشغيلها عند الجلسة — لا تدّعي نجاحها)
 - المزالق: WebUSB يحتاج HTTPS + gesture ⇒ بالاختبار مزيَّف · لا تحذف driver phomemo.
+- منجز: ✅ 0072 — USB/Serial بالمحرّك · `t_print_usb_driver` (وهمي)
 ### PRT-F15c
 - العنوان: 🧠 تجربة طابعة USB حقيقية + قرار الموديل/الوصل (PRT-F17 §٨-١/٢)
 - الوضع الحالي: لا شي.
