@@ -148,7 +148,7 @@
       var ask = function (t) { return global.GMTAsk && global.GMTAsk.confirm ? global.GMTAsk.confirm(t, { title: '🖨️ طباعة' }) : Promise.resolve(global.confirm(t)); }, prompt_ = function (t, v) { return global.GMTAsk && global.GMTAsk.prompt ? global.GMTAsk.prompt(t, { value: v }) : Promise.resolve(global.prompt(t, v)); };
       var qi = bd.querySelector('[data-tq]'); if (qi) qi.onchange = function () { JF.q = qi.value; draw(); };
       var a = bd.querySelector('[data-jst]'); if (a) a.onchange = function () { JF.st = a.value; draw(); }; var d = bd.querySelector('[data-jd]'); if (d) d.onchange = function () { JF.days = +d.value; draw(); };
-      var pm = function () { return global.GMTPhomemo ? Promise.resolve() : new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b486'; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل محرّك الطابعة')); }; doc.head.appendChild(s); }); };
+      var pm = function () { return global.GMTPhomemo ? Promise.resolve() : new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b511'; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل محرّك الطابعة')); }; doc.head.appendChild(s); }); };
       var jsb = function () { return global.JsBarcode ? Promise.resolve() : new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'lib/JsBarcode.all.min.js?v=20261003'; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل راسم الباركود')); }; doc.head.appendChild(s); }); };
       var go = async function (id) { await pm(); await jsb(); var jc = (Q.get(id) || {}).cfg || {}, pr = Q.run(id, { max: jc.rollN || 0, onProgress: function (i, t) { msg('🖨️ ' + i + ' / ' + t); } }); setTimeout(function () { if (cur === 'tasks' && root.isConnected) draw(); }, 60); say(await pr); };
       var vi = bd.querySelector('[data-vfi]'); if (vi) { var hit = function (code) { code = String(code || '').trim(); if (!code || !vf) return; vf.code = code; vf.r = Q.scan(vf.id, code); draw(); }; vi.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); hit(vi.value); } }; try { if (global.GMTScan && global.GMTScan.camera) { var cb = doc.createElement('button'); cb.className = 'b'; cb.type = 'button'; cb.textContent = '📷 كاميرا'; cb.onclick = function () { global.GMTScan.camera(hit); }; vi.parentNode.appendChild(cb); } } catch (_) {} vi.focus(); }
@@ -193,17 +193,33 @@
     }
     /* (PRT-F12) 📒 من طبع · ماذا · كم · أيّ طابعة ورول · متى · النتيجة — عمليات هذا الجهاز، الأحدث أوّلاً */
     function jobRows() {
-      var all = P.getLog().filter(P.isJob), q = jf.q.trim().toLowerCase();
+      if (jf.all && !ALLJ.rows) return '<div class="nt">' + (ALLJ.err ? '<span class="bad">❌ ' + esc(ALLJ.err) + '</span>' : '⏳ جارٍ التحميل…') + '</div>';
+      var all = jf.all ? ALLJ.rows : P.getLog().filter(P.isJob), q = jf.q.trim().toLowerCase();
       var L = all.filter(function (e) { return (!jf.r || (jf.r === 'ok') === !!e.ok) && (!q || [e.who, P.JOB_KIND[e.op], e.title, e.group, e.ref, e.printer, e.media, e.result, e.reason].join(' ').toLowerCase().indexOf(q) >= 0); });
-      return '<div class="nt" data-jn>' + L.length + ' من ' + all.length + ' عملية على هذا الجهاز</div>' + (L.slice(0, 150).map(function (e) {
+      return '<div class="nt" data-jn>' + L.length + ' من ' + all.length + (jf.all ? ' عملية على كلّ الأجهزة' + (all.length >= 500 ? ' (آخر ٥٠٠)' : '') : ' عملية على هذا الجهاز') + '</div>' + (L.slice(0, 150).map(function (e) {
         var pr = e.printer || (P.getPrinter(e.printerId) || {}).name || '—';
         return '<div class="card" data-job><div class="row" style="margin:0"><b class="' + (e.ok ? 'good' : 'bad') + '">' + (e.ok ? '✔ أُرسلت' : '✘ فشلت') + '</b><b style="flex:1;min-width:120px;overflow-wrap:anywhere">' + esc(P.JOB_KIND[e.op]) + (e.group || e.title ? ' — ' + esc(e.group || e.title) : '') + '</b><span class="tag">' + (e.count == null ? '—' : esc(e.count) + ' ملصق') + '</span></div>' +
-          '<div class="nt" style="color:#334155">👤 ' + esc(e.who || 'غير معروف') + ' · 🖨️ ' + esc(pr) + ' · 🎞️ ' + esc(e.media || '—') + (e.ref ? ' · مرجع ' + esc(e.ref) : '') + '<br>🕒 ' + esc(new Date(e.at).toLocaleString('ar-SY', { dateStyle: 'medium', timeStyle: 'short' })) + (e.ok ? '' : '<br><span class="bad">' + esc(e.reason || '') + (e.result ? ' ⇒ ' + esc(e.result) : '') + '</span>') + '</div></div>'; }).join('') || '<div class="nt">' + (all.length ? 'لا نتائج لهذا الفلتر.' : 'لا عمليات طباعة على هذا الجهاز بعد.') + '</div>');
+          '<div class="nt" style="color:#334155">👤 ' + esc(e.who || 'غير معروف') + ' · 🖨️ ' + esc(pr) + ' · 🎞️ ' + esc(e.media || '—') + (e.ref ? ' · مرجع ' + esc(e.ref) : '') + '<br>🕒 ' + esc(new Date(e.at).toLocaleString('ar-SY', { dateStyle: 'medium', timeStyle: 'short' })) + (e.ok ? '' : '<br><span class="bad">' + esc(e.reason || '') + (e.result ? ' ⇒ ' + esc(e.result) : '') + '</span>') + '</div></div>'; }).join('') || '<div class="nt">' + (all.length ? 'لا نتائج لهذا الفلتر.' : (jf.all ? 'لا عمليات طباعة بعد.' : 'لا عمليات طباعة على هذا الجهاز بعد.')) + '</div>');
+    }
+    /* (PRT-F48 · المالك seq 2414) سجلّ طباعة مشترك: كلّ طباعة بتنكتب أصلاً بـgmt_audit (P.log ⇐ GMTOpLog) ⇒ قراءة بس وبنفس البطاقات — للأدمن */
+    var ALLJ = { rows: null, err: '' };
+    function isAdm() { try { return !!(global.GMTRole && global.GMTRole.isAdmin && global.GMTRole.isAdmin() && global.GMT_DB && global.GMT_DB.MAIN); } catch (_) { return false; } }
+    async function loadAll() {
+      ALLJ = { rows: null, err: '' }; var D = global.GMT_DB.MAIN, me = ALLJ, show = function () { var el = $('[data-jl]'); if (el && jf.all && me === ALLJ) el.innerHTML = jobRows(); }; show();
+      try {
+        var r = await fetch(D.url + '/rest/v1/gmt_audit?select=at,actor,entity_id,entity_name,new_value,reason,meta&action=eq.print_job&order=at.desc&limit=500', { headers: { apikey: D.key, Authorization: 'Bearer ' + D.key } });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        me.rows = (await r.json()).map(function (x) {
+          var v = x.new_value, m = x.meta || {}, nm = String(x.entity_name || ''), k = P.JOB_KIND[m.op] || ''; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { v = {}; } } v = v || {};
+          return { at: x.at, op: P.JOB_KIND[m.op] ? m.op : 'print', ok: m.ok !== false, count: m.count, who: x.actor, title: k && nm.indexOf(k) === 0 ? nm.slice(k.length).replace(/^ — /, '') : nm, ref: x.entity_id && x.entity_id !== m.job ? x.entity_id : '', printer: v['الطابعة'], media: v['الرول'], reason: x.reason || '' };
+        });
+      } catch (e) { me.err = 'ما انحمّل السجلّ المشترك — تأكّد من النت وجرّب مرّة تانية'; }
+      show();
     }
     function vJobs() {
-      var adm = false; try { adm = !!(global.GMTRole && global.GMTRole.isAdmin && global.GMTRole.isAdmin() && global.GMTOpLog && global.GMTOpLog.open); } catch (_) {}
+      var adm = isAdm(), tb = function (on, a, t) { return '<button class="b' + (on ? ' p' : '') + '" data-a="' + a + '" aria-pressed="' + on + '">' + t + '</button>'; }; if (!adm) jf.all = false;
       return '<div class="row"><input data-jq type="search" placeholder="بحث: موظّف · منتج · طابعة…" aria-label="بحث بسجلّ الطباعة" value="' + esc(jf.q) + '" style="flex:1 1 150px"><select data-jr aria-label="النتيجة">' + [['', 'كلّ النتائج'], ['ok', '✔ أُرسلت'], ['bad', '✘ فشلت']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === jf.r ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
-        (adm ? '<div class="row"><button class="b" data-a="jall">🌐 طباعة باقي الأجهزة (سجلّ العمليات)</button></div>' : '') + '<div class="nt">«أُرسلت» = وصلت للطابعة؛ الطابعة لا تؤكّد خروج الورق.</div><div data-jl>' + jobRows() + '</div>';
+        (adm ? '<div class="row">' + tb(!jf.all, 'jme', '📱 هذا الجهاز') + tb(!!jf.all, 'jall', '🌐 كلّ الأجهزة') + '</div>' : '') + '<div class="nt">«أُرسلت» = وصلت للطابعة؛ الطابعة لا تؤكّد خروج الورق.</div><div data-jl>' + jobRows() + '</div>';
     }
     function vGroups() { return '<div class="nt" style="margin-bottom:8px">مجموعات ملصقات محفوظة بالاسم على هذا الجهاز (مثل كراتين فاتورة)، وطابور يطبعها ورا بعض ويتوقّف بين كلّ مجموعتين.</div><div class="row"><button class="b p" data-a="grp">🗂️ فتح المجموعات والطابور</button></div><div data-msg class="nt"></div>'; }
     function draw() {
@@ -236,10 +252,7 @@
       bd.querySelectorAll('[data-dsg]').forEach(function (b) { b.onclick = function () { openDsg(b.getAttribute('data-dsg')); }; });
       var jq = bd.querySelector('[data-jq]'), jr = bd.querySelector('[data-jr]'), jp = function () { jf.q = jq.value; jf.r = jr.value; bd.querySelector('[data-jl]').innerHTML = jobRows(); };
       if (jq) { jq.oninput = jp; jr.onchange = jp; }
-      bd.querySelectorAll('[data-a="jall"]').forEach(function (b) { b.onclick = async function () {
-        if (global.GMTOpLog.labels && global.GMTOpLog.labels.actions) global.GMTOpLog.labels.actions.print_job = 'طباعة';
-        await global.GMTOpLog.open({ cat: 'system' }); var i = doc.querySelector('#gmt-oplog-ov .ol-q'); if (i) { i.value = 'طباعة'; i.dispatchEvent(new Event('input', { bubbles: true })); }
-      }; });
+      bd.querySelectorAll('[data-a="jall"],[data-a="jme"]').forEach(function (b) { b.onclick = function () { jf.all = b.getAttribute('data-a') === 'jall'; draw(); if (jf.all) loadAll(); }; });
       bd.querySelectorAll('[data-a="grp"]').forEach(function (b) { b.onclick = function () {
         var go = function () { root._gmtClose(); global.GMTPrintGroups.open(); }; if (global.GMTPrintGroups) return go();
         var s = doc.createElement('script'); s.src = BASE + 'gmt-print-groups.js?v=20261215b337'; s.onload = go; s.onerror = function () { msg('❌ تعذّر تحميل المجموعات — تأكّد من الإنترنت وأعد المحاولة', true); }; doc.head.appendChild(s);

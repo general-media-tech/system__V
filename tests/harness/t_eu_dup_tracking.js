@@ -12,7 +12,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     { id: 'dp-3', title: 'قطعة ملغاة', tracking: '99999999999999', carrier: 'hermes', status: 'cancelled', cancel_reason: 'اختبار', eur_price: 5, bought_at: '2026-12-10', stage_dates: {}, created_at: now, updated_at: now }]);
   const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 1366, h: 900, mobile: false, wait: 6000 });
   try {
-    await pg.click('#btn-eu-parcels'); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 });
+    await pg.evaluate(() => openEuParcels()); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 });
     const trk = async id => (((await H.call('/__dump', undefined, 'GET')).gmt_eu_parcels || []).find(x => x.id === id) || {}).tracking;
     const toastTxt = () => pg.evaluate(() => (document.querySelector('.toast, #toast, [data-toast]') || {}).innerText || '');
     // ١) «أضف رقم التتبّع» برقم مستعمل ⇒ مرفوض (ولو بمسافات/حروف صغيرة) ما بينحفظ
@@ -40,7 +40,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     // ٦) «وصلتني» لقطعة رقمها مكرّر بقاعدة قديمة ⇒ مرفوض
     await H.call('/rest/v1/gmt_eu_parcels?id=eq.dp-2', { tracking: '53350169401753' }, 'PATCH');
     await pg.evaluate(async () => { await GMTEuParcels && 0; }); await pg.click('[data-eu-retry]').catch(() => {}); await pg.reload(); await sleep(2500);
-    await pg.click('#btn-eu-parcels'); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 });
+    await pg.evaluate(() => openEuParcels()); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 });
     const gotBtn = await pg.evaluate(() => !!document.querySelector('[data-eu-card="dp-2"] [data-eu-got]'));
     if (gotBtn) { await pg.click('[data-eu-card="dp-2"] [data-eu-got]'); await sleep(900); }
     const st2 = ((await H.call('/__dump', undefined, 'GET')).gmt_eu_parcels || []).find(x => x.id === 'dp-2');

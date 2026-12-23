@@ -140,6 +140,42 @@
   const isBundle = v => !!(v && Array.isArray(v.with) && v.with.length);
   const bundleExtra = v => isBundle(v) ? v.with.reduce((t, x) => t + (Number(x && x.price) || 0) * (Number(x && x.qty) || 1), 0) : 0;
   const priceFor = (v, inv) => Number(inv) > 0 ? Math.round((Number(inv) + bundleExtra(v)) * 100) / 100 : (Number(inv) || 0);
+  /* ══ (seq 2408 «ما عاد في شي اسمه سعر المتجر … السعر واحد ومكان تخزينه 1») السعر = products.price بالجرد، نقطة.
+     اللي محفوظ بسجلّ المتجر نسخة عرض بس: كلّ قارئ (المتجر · إدارته · النسخة الخفيفة) بيمرّ من invPriced، وكلّ كاتب بيكتب على الجرد.
+     PRICE_HOLD: أسعار جرد غلط ناطرة موافقة المالك بصفحة المراجعة ⇒ الزبون بيضلّ يشوف نفس سعر اليوم. بينفكّ لحاله أوّل ما يتغيّر سعر الجرد. */
+  const PRICE_HOLD = { '71fac2f7-24d0-4583-ab3e-d7e220ec4332': 38.6, 'e68f08a2-bedb-4974-99af-143d4260b6f5': 42.4, 'edfcc489-deb6-4baf-85dc-201980d6ab91': 47.4,
+    '2b13b65a-4583-4222-865a-66d5b9474812': 82.4, 'bda2e9ed-21d8-4c4c-9a0a-715e09d99539': 52.4, 'f404a1ab-ed82-491b-89c0-6e2c0ba72f1b': 27.4, '9e425322-84c3-40da-8a91-2f4d6fe7dd20': 97.4,
+    'e1988ef0-9438-4405-8ba3-05b231d481c1': 57.4, '4ba108cd-fa76-4375-8891-84f5dab389c1': 77.4, '7675176d-4f67-4676-bc3a-7deaa559949e': 31.4, '65758a26-b1d1-428c-94ef-2cafed778e72': 0 };
+  const invHeld = (id, price) => Object.prototype.hasOwnProperty.call(PRICE_HOLD, String(id)) && PRICE_HOLD[String(id)] === (Number(price) || 0);
+  /* priceOf(id) ⇒ سعر الجرد (أو undefined إذا ما انقرا ⇒ بتضلّ النسخة) */
+  function invPriced(p, priceOf) {
+    if (!p || typeof p !== 'object') return p;
+    const at = id => { if (id == null || id === '') return undefined; const x = priceOf(String(id)); return x == null || invHeld(id, x) ? undefined : Number(x) || 0; };
+    if (famIds(p).length) {
+      let hit = false;
+      const options = (p.options || []).map(o => {
+        if (!o || !Array.isArray(o.values)) return o;
+        let ch = false;
+        const values = o.values.map(v => { const x = v && typeof v === 'object' ? at(v.inv_id) : undefined; if (x === undefined) return v; const np = priceFor(v, x); if (Number(v.price || 0) === np) return v; ch = true; return Object.assign({}, v, { price: np }); });
+        if (!ch) return o; hit = true; return Object.assign({}, o, { values, affectsPrice: true });
+      });
+      if (!hit) return p;
+      const ps = []; options.forEach(o => { if (o && o.affectsPrice) (o.values || []).forEach(v => { const x = Number(v && v.price || 0); if (x > 0) ps.push(x); }); });
+      return Object.assign({}, p, { options, price: ps.length ? Math.min.apply(null, ps) : 0 });
+    }
+    const x = at(p.inv_id); return x === undefined || Number(p.price || 0) === x ? p : Object.assign({}, p, { price: x });
+  }
+  async function invPriceMap() {
+    const d = M(), m = {}; if (!d) return m;
+    for (let off = 0; off < 20000; off += 1000) {
+      const r = await fetch(d.url + '/rest/v1/products?select=id,price&order=id.asc&limit=1000&offset=' + off, { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } });
+      if (!r.ok) throw new Error('الجرد HTTP ' + r.status);
+      const a = await r.json(); (a || []).forEach(x => { m[String(x.id)] = Number(x.price) || 0; }); if (!a || a.length < 1000) break;
+    }
+    return m;
+  }
+  /* فشلت القراءة ⇒ القائمة كما هي (نسخة العرض) — ما منوقّف متجر ولا حفظ */
+  async function withInvPrices(list) { try { const m = await invPriceMap(); return (list || []).map(p => invPriced(p, id => m[id])); } catch (_) { return list || []; } }
   /* سعر منتجٍ من العائلة ⇒ سعر قيمته في القائمة · الخيار يغيّر السعر عند الاختيار (affectsPrice) · سعر القائمة الظاهر = أقلّ سعرٍ موجب («يبدأ من») ·
      ومواصفاته (إن أُعطيت) تصير مواصفات قيمته لا مواصفات العائلة كلّها */
   async function setValueFields(invId, f) {
@@ -188,7 +224,7 @@
   }
   async function homeUpload(rec) {
     const d = M(); if (!d || !rec || !Array.isArray(rec.products) || !rec.products.length) return false;
-    const body = JSON.stringify(homeBuild(rec));
+    const body = JSON.stringify(homeBuild(Object.assign({}, rec, { products: await withInvPrices(rec.products) })));
     const w = await fetch(d.url + '/storage/v1/object/products-images/' + HOME_PATH, { method: 'POST',
       headers: { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json', 'x-upsert': 'true', 'cache-control': 'max-age=60' }, body });
     return w.ok;
@@ -419,5 +455,5 @@
     return n;
   }
 
-  global.GMTStoreSync = { removeFor, mergeInto, sidOf, famIds, familyOf, imgsAfter, listingImagesToInv, setValueFields, homeBuild, homeUrl, homePublish, homeRefreshIfStale, queuePrice, queueName, flushPrices, refreshIncoming, listingToInv };
+  global.GMTStoreSync = { removeFor, mergeInto, sidOf, famIds, familyOf, imgsAfter, listingImagesToInv, setValueFields, invPriced, withInvPrices, homeBuild, homeUrl, homePublish, homeRefreshIfStale, queuePrice, queueName, flushPrices, refreshIncoming, listingToInv };
 })(window);
