@@ -1,8 +1,8 @@
 {
  "summary": {
-  "buttons": 1397,
+  "buttons": 1398,
   "covered": 552,
-  "uncovered": 845,
+  "uncovered": 846,
   "pct": 39.5
  },
  "pages": {
@@ -19,7 +19,7 @@
    "covered": 11
   },
   "admin_store.html": {
-   "buttons": 50,
+   "buttons": 51,
    "covered": 21
   },
   "backup.html": {
