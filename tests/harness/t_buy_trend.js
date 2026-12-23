@@ -16,18 +16,25 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(T.calc(T.fromPurchases('f', [inv(1, 'A', '2026-01-01', [{ id: 'f', qty: 2, unit_price: 12, orig_unit_price: 10 }])])).last === 10, 'سعر المورّد مو الواصل');
   ok(T.sameItem('Canon Speedlite 430EX II — جديد (٥ قطع)', 'Canon Speedlite 430EX II (فلاش جديد)'), 'نفس الفلاش'); ok(!T.sameItem('T602', 'BD-600X'), 'T602 غير BD-600X');
   ok(!/<img/.test(T.line(T.calc([{ unit: 1, qty: 1, at: '2026-01-01', inv: '"><img src=x>' }]))), 'اسم الفاتورة مهروب');
+  /* سطر أوروبا المدموج: ٣ قطع ⇐ سعر كلّ قطعة، والمجموع ثابت */
+  const mg = [inv(9, 'EU-M', '2026-12-04', [{ id: 'k', qty: 3, unit_price: 40, eur: { merged: true, from_parcels: ['p1', 'p2', 'p3'] } }])];
+  const b0 = T.calc(T.fromPurchases('k', mg)); T.setParcels([{ id: 'p1', eur_total: 30 }, { id: 'p2', eur_total: 40 }]); const b1 = T.calc(T.fromPurchases('k', mg));
+  T.setParcels([{ id: 'p3', eur_total: 50 }]); const b2 = T.calc(T.fromPurchases('k', mg));
+  ok(!b0.varied && !b1.varied && b1.last === 40, 'قطعة ناقصة من السجلّ ⇐ بيضلّ الوسطي، ما منخمّن'); ok(b2.low === 30 && b2.high === 50 && b2.avg === 40 && b2.qty === 3, 'المدموج: أوطى 30 · أعلى 50 · الوسطي والمجموع ما تغيّروا');
   /* المشتريات */
   await H.seed();
   const fl = (await H.call('/rest/v1/products', { name: 'فلاش سبيدلايت تجريبي ZQ77', barcode: 'ZQ77BAR', price: 90, cost_price: 55, haleb: 1 }))[0];
   await H.call('/rest/v1/import_log', { inv_number: 'EU-T-1', inv_type: 'germany', inv_date: '2026-11-22', status: 'arrived', currency: 'USD', items_snapshot: [{ id: fl.id, name: fl.name, qty: 1, unit_price: 76, orig_unit_price: 76 }] });
   await H.call('/rest/v1/import_log', { inv_number: 'EU-T-2', inv_type: 'germany', inv_date: '2026-12-04', status: 'arrived', currency: 'USD', items_snapshot: [{ id: fl.id, name: fl.name, qty: 1, unit_price: 40 }, { id: fl.id, name: fl.name, qty: 1, unit_price: 44 }] });
+  await H.call('/rest/v1/gmt_eu_parcels', [{ id: 'pp1', title: 'a', eur_price: 30 }, { id: 'pp2', title: 'b', eur_price: 50 }]);
+  await H.call('/rest/v1/import_log', { inv_number: 'EU-T-3', inv_type: 'germany', inv_date: '2026-12-05', status: 'arrived', currency: 'USD', items_snapshot: [{ id: 'mm', name: 'مدموج', qty: 2, unit_price: 44, eur: { merged: true, from_parcels: ['pp1', 'pp2'] } }] });
   const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, wait: 4500, w: 1366, h: 900, mobile: false });
 /* فحص «هل الدالّة موجودة» عند فتح الصفحة (__probe__ بمعرّف وهمي) بيرجّع 400 من القاعدة الوهمية — مو خطأ */
   let probe = 0; pg.on('response', r => { if (r.status() === 400 && /__probe__/.test(r.request().postData() || '')) probe++; });
   try {
     const r = await pg.evaluate(async id => {
       const z = ms => new Promise(r => setTimeout(r, ms)), o = {}, n0 = prods.length;
-      doAC('ZQ77'); o.ac = document.getElementById('ac-list').textContent;
+      o.mg = GMTBuyTrend.calc(GMTBuyTrend.fromPurchases('mm', ships)); doAC('ZQ77'); o.ac = document.getElementById('ac-list').textContent;
       openNpModal(''); const f = document.getElementById('np-name'); f.value = 'سبيدلايت تجريبي'; f.dispatchEvent(new Event('input', { bubbles: true })); await z(400);
       const b = document.querySelector('#np-sugg [data-np-use="' + id + '"]'); o.sugg = b ? b.textContent : ''; if (b) b.click(); await z(200);
       o.closed = document.getElementById('npModal').classList.contains('hidden'); o.cart = cart.filter(c => String(c.product.id) === String(id)).length; o.price = (cart.find(c => String(c.product.id) === String(id)) || {}).unitPrice; o.same = prods.length === n0;
@@ -40,6 +47,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     ok(r.closed && r.cart === 1 && r.same, 'اختيار الاقتراح ⇐ بينضاف الموجود بلا منتج مكرّر'); ok(r.price === 42, 'سعر الشراء معبّأ بوسطي آخر فاتورة 42 (' + r.price + ')'); ok(r.none && r.cleared, 'بلا نتائج/بعد التسكير ⇐ القائمة فاضية');
     ok(/بأسعار متفاوتة/.test(r.pi) && /42\.00\$/.test(r.pi) && !/منتجين مختلفين/.test(r.pi), 'بند الفاتورة: نفس القطعة بأسعار متفاوتة ⇐ مقارنة بالوسطي'); let k = probe; const E = errs.filter(e => !(k > 0 && /status of 400/.test(e) && k--)); ok(!E.length, 'بلا أخطاء صفحة ' + E.slice(0, 2).join('|'));
     ok(Math.abs(r.land.a - 41.4214) < 0.001 && r.land.b === 10, 'الكلفة: نفس المنتج بأسعار متفاوتة ⇐ الوسطي 41.42 مو آخر سطر (' + r.land.a + ')');
+    ok(r.mg && r.mg.low === 33 && r.mg.high === 55, 'الصفحة بتحمّل أسعار قطع أوروبا وبتبيّن كلّ قطعة');
     if (fails) console.log(JSON.stringify(r).slice(0, 1500));
   } finally { await browser.close(); }
   console.log(fails ? '✘ ' + fails + ' فشل' : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

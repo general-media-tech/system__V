@@ -176,7 +176,7 @@
   function addPrinter(o) { var p = newPrinter(o); load().printers.push(p); if (!C.def.printer) C.def.printer = p.id; save(); return p; }
   function updatePrinter(id, patch) { var p = getPrinter(id); if (!p) return null; var was = p.model; Object.keys(patch || {}).forEach(function (k) { if (k !== 'id') p[k] = patch[k]; }); delete p.auto; p.at = now(); save();
     /* (C2351) أوّل ما تتعرّف الطابعة على موديلها ⇒ رولها المعروف يصير الافتراضي (مرّة وحدة — بعدها اختيار المالك بيضلّ) */
-    var dm = patch && patch.model && patch.model !== was && MODELS[patch.model] && MODELS[patch.model].defMedia; if (dm && C.def.printer === p.id) mediaForSize(dm[0], dm[1], dm[2]);
+    var dm = patch && patch.model && patch.model !== was && MODELS[patch.model] && MODELS[patch.model].defMedia; if (dm && C.def.printer === p.id) { p.defMediaDone = true; mediaForSize(dm[0], dm[1], dm[2]); }
     return p; }
   function removePrinter(id) {
     load().printers = C.printers.filter(function (p) { return p.id !== id; }); (C.gone = C.gone || {})[id] = now();
@@ -212,7 +212,10 @@
     n.at = now(); C.profiles[k] = n; save(); return settingsFor(pid, mid);
   }
   /* أوّل استعمال: طابعة Phomemo افتراضية (الوحيدة المثبَتة) كي لا ينكسر المسار القائم — تُعدَّل/تُعرَّف من ⚙️ */
-  function ensureDefaults() { load(); if (!C.printers.length) { var p = newPrinter({ model: 'phomemo-m110', name: 'Phomemo M110' }); p.auto = 1; C.printers.push(p); C.def.printer = p.id; save(true); } return active(); }
+  function ensureDefaults() { load(); if (!C.printers.length) { var p = newPrinter({ model: 'phomemo-m110', name: 'Phomemo M110' }); p.auto = 1; C.printers.push(p); C.def.printer = p.id; save(true); }
+    /* (PRT-F44) طابعة انعرفت M102 قبل b403 ⇒ رولها المعروف بيصير الافتراضي مرّة وحدة كمان (بعدها اختيار المالك بيضلّ) */
+    var ap = getPrinter(C.def.printer), dm = ap && !ap.defMediaDone && MODELS[ap.model] && MODELS[ap.model].defMedia; if (dm) { ap.defMediaDone = true; save(); mediaForSize(dm[0], dm[1], dm[2]); }
+    return active(); }
   function mediaForSize(w, h, type) {   /* رول بنفس المقاس (أو يُنشأ) ويُعتمد افتراضياً */
     var m = mediaList().filter(function (x) { return Math.abs(x.w - w) < .01 && Math.abs(x.h - h) < .01 && (!type || x.type === type); })[0];
     if (!m) m = addMedia({ name: w + '×' + h + ' مم', type: type || 'die-cut', w: w, h: h });
@@ -504,7 +507,7 @@
   try {
     if (!global.GMTPrint.queue && doc && doc.head) {
       var me = doc.currentScript && doc.currentScript.src || '', at = me.indexOf('gmt-print.js'), qs = doc.createElement('script');
-      qs.src = (at > 0 ? me.slice(0, at) : '') + 'gmt-print-queue.js?v=20261215b407'; doc.head.appendChild(qs);
+      qs.src = (at > 0 ? me.slice(0, at) : '') + 'gmt-print-queue.js?v=20261215b412'; doc.head.appendChild(qs);
     }
   } catch (_) {}
 })(window);
