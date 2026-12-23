@@ -24,7 +24,7 @@
     return new Promise(function (res) { var s = doc.createElement('script'); s.src = src; s.onload = function () { res(!!global[name]); }; s.onerror = function () { res(false); }; doc.head.appendChild(s); });
   }
   function curCode(c) { return global.GMTOldCodes ? String(global.GMTOldCodes.to(c)) : String(c); }   /* (A1948) ملصق قديم ⇒ الباركود الحاليّ */
-  function loadScan() { return loadOnce('GMTScan', 'gmt-scan.js?v=20261215b523').then(function () { return global.GMTScan || null; }); }   /* (seq A1357) القارئ العميق للصورة */
+  function loadScan() { return loadOnce('GMTScan', 'gmt-scan.js?v=20261215b528').then(function () { return global.GMTScan || null; }); }   /* (seq A1357) القارئ العميق للصورة */
   function needMatch() { return loadOnce('GMTMatch', 'gmt-match.js?v=20261215b391'); }
   function needLocal() { loadOnce('GMTSuggest', 'gmt-suggest.js?v=20261215b391'); return loadOnce('GMTLensLocal', 'gmt-lens-local.js?v=20261201b49'); }   /* البحث بخوارزمية النظام نفسها (seq A1009) */
   function fileToCanvas(file) {
