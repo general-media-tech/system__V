@@ -77,7 +77,7 @@
 
   function head(d, esc, pageTitle) {
     return `<div class="c-head">
-      <div class="logo">General Media Tech<small>جنرال ميديا تك — الوكيل المعتمد · نظام الكفالة والعقود</small></div>
+      <div class="logo">General Media Tech<small>جنرال ميديا تيك — الوكيل المعتمد · نظام الكفالة والعقود</small></div>
       <div class="meta">رقم العقد: <b style="color:#C00012;">${esc(d.__no)}</b><br>تاريخ التحرير: ${esc(d.__date)}${d.__barcode ? `<img src="${d.__barcode}" alt="barcode">` : ''}</div>
     </div>${pageTitle ? `<div class="c-title">${pageTitle}</div>` : ''}`;
   }
@@ -121,7 +121,7 @@
       { id: 'client', label: 'نسخة الزبون — الصفحتان ١ و٤ مطابقتان للأصل + إطار NFC', on: true },
     ],
     fields: [
-      { key: 'companyName', label: 'الاسم القانوني للشركة', def: 'شركة جنرال ميديا تك General Media Tech', req: true },
+      { key: 'companyName', label: 'الاسم القانوني للشركة', def: 'شركة جنرال ميديا تيك General Media Tech', req: true },
       { key: 'companyAddress', label: 'عنوان الشركة/المركز', def: 'الجمهورية العربية السورية', req: true },
       { key: 'customerName', label: 'اسم المشتري الثلاثي', req: true },
       { key: 'customerPhone', label: 'هاتف المشتري', ltr: true },
