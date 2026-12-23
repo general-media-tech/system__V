@@ -5676,8 +5676,8 @@ var _gmtM_SH_D04q_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-a
         </select>
         <button type="button" id="arr-apply-all" class="bg-gray-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg">طبّق على الكل</button>
       </div>
-      ${(()=>{ const n=(s.items_snapshot||[]).filter(_purNonStock); if(!n.length) return ''; const L=k=>n.filter(i=>_purNonStock(i)===k).map(i=>eh(i.name||'')+' ×'+(Number(i.qty)||0)).join(' · '), a=L('asset'), b=L('box');
-        return `<div data-arr-nonstock style="background:#f1f5f9;border-radius:12px;padding:9px 11px;margin-bottom:10px;font-size:11.5px;font-weight:700;color:#334155;line-height:1.8">${a?`<div>🏪 أصول للمحل، ما بتدخل الجرد: ${a}</div>`:''}${b?`<div>📦 كراتين فارغة، ما بتدخل الجرد (إلها «مخزون الكراتين الاحتياطي»): ${b}</div>`:''}</div>`; })()}
+      ${(()=>{ const n=(s.items_snapshot||[]).filter(_purNonStock); if(!n.length) return ''; const _dn=(window.GMTSpareBoxes&&GMTSpareBoxes._lines?GMTSpareBoxes._lines(s):[]).map(x=>x.name), _bx=i=>_purNonStock(i)==='box'||_dn.indexOf(String(i.name||'').trim().slice(0,80))>=0, L=k=>n.filter(i=>(k==='box')===_bx(i)).map(i=>eh(i.name||'')+' ×'+(Number(i.qty)||0)).join(' · '), a=L('asset'), b=L('box');
+        return `<div data-arr-nonstock style="background:#f1f5f9;border-radius:12px;padding:9px 11px;margin-bottom:10px;font-size:11.5px;font-weight:700;color:#334155;line-height:1.8">${a?`<div>🏪 أصول للمحل، ما بتدخل الجرد: ${a}</div>`:''}${b?`<div>📦 مو للبيع، بتنضاف لمستودع الكراتين بعد الترحيل: ${b}</div>`:''}</div>`; })()}
       <div class="overflow-auto border rounded-xl">
       <table class="w-full text-right">
         <thead class="bg-gray-100 text-[11px] font-black">
@@ -5697,7 +5697,7 @@ var _gmtM_SH_D04q_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-a
   
   ov.querySelector('#arr-cancel').onclick=()=>_gmtM_SH_D04q_3.close();
   /* (TASK-B0549 · A1004 P4 «الموظّف يمسح كلّ قطعة ⇐ مطابقة الفاتورة ⇐ صحّ/نقص/زيادة») المسح بيعبّي «ينقل الآن» — والترحيل نفسه ما تغيّر */
-  try{ if(window.GMTScanRecv) window._arrScan=GMTScanRecv.attach(ov, items, { extraBarcodes: pid=>(window._arrProdBar||{})[pid]||[], remainOf: pid=>{ const it=items.find(x=>String(x.id)===String(pid)); return Math.max(0,(Number(it&&it.qty)||0)-Number(moved[pid]||0)); } }); }catch(e){ console.warn('[scanrecv]',e&&e.message); }
+  try{ if(window.GMTScanRecv) window._arrScan=GMTScanRecv.attach(ov, items, { label:s.inv_number||'', productOf: pid=>(prods||[]).find(p=>String(p.id)===pid)||null, extraBarcodes: pid=>(window._arrProdBar||{})[pid]||[], remainOf: pid=>{ const it=items.find(x=>String(x.id)===String(pid)); return Math.max(0,(Number(it&&it.qty)||0)-Number(moved[pid]||0)); } }); }catch(e){ console.warn('[scanrecv]',e&&e.message); }
   ov.querySelector('#arr-apply-all').onclick=()=>{
     const v=ov.querySelector('#arr-all-dest').value;
     ov.querySelectorAll('[data-dest]').forEach(sel=>{ if(!sel.disabled) sel.value=v; });
@@ -5847,6 +5847,8 @@ async function executeArrival(s, src, plan){
     });
   }
 
+  /* (seq 2476) صناديق/حوامل العرض والكراتين الفارغة بالفاتورة ⇐ مستودع الكراتين (بسؤال، مرّة وحدة) */
+  if(okList.length&&window.GMTSpareBoxes&&GMTSpareBoxes.arrive){ const _bd={}; plan.forEach(r=>{ if(r._ok) _bd[r.dest]=(_bd[r.dest]||0)+r.mv; }); const _to=Object.keys(_bd).sort((a,b)=>_bd[b]-_bd[a])[0]; GMTSpareBoxes.arrive(s,_to).catch(e=>toast('⚠️ الكراتين ما انضافت لمستودعها: '+((e&&e.message)||e)+' — ضيفها من «📦 كراتين»','err')); }
   const movedQty=okList.reduce((a,b)=>a+b.qty,0);
   if(complete && !failedItems.length){
     toast(`✅ وصلت الفاتورة بالكامل — ${movedQty} قطعة`,'ok');
