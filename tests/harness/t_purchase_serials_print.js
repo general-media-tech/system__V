@@ -24,7 +24,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       return { text: line && line.textContent, html: line && line.innerHTML, rows: rows.length,
         noSerialText: rows[1] && rows[1].querySelector('[data-inv-serials]') && getComputedStyle(rows[1].querySelector('[data-inv-serials]')).display };
     });
-    ok(/PRINT-SN-01/.test(r.text || '') && /PRINT-SN-10/.test(r.text || '') && /\+2/.test(r.text || ''), 'صفّ الفاتورة يعرض أول ١٠ أرقام ثم +2');
+    ok(/PRINT-SN-01/.test(r.text || '') && /PRINT-SN-10/.test(r.text || '') && /PRINT-SN-12/.test(r.text || ''), 'صفّ الفاتورة يعرض كلّ الأرقام الـ١٢ (المستلم بيطابقها — seq 2175)');
     ok(r.rows === 2 && r.noSerialText === 'none', 'البند القديم بلا أرقام يبقى بلا نصّ مرئي أو تغيير');
     ok(!/<script|onerror|onload/i.test(r.html || ''), 'ترميز النص يمنع حقن HTML من الأرقام');
 
@@ -33,7 +33,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       const el = document.querySelector('[data-pi-serials]');
       return { text: el && el.textContent, html: el && el.innerHTML };
     });
-    ok(/PRINT-SN-01/.test(r.text || '') && /PRINT-SN-10/.test(r.text || '') && /\+2/.test(r.text || ''), 'نافذة تفاصيل بند الشراء تعرض أول ١٠ أرقام ثم +2');
+    ok(/PRINT-SN-01/.test(r.text || '') && /PRINT-SN-10/.test(r.text || '') && /PRINT-SN-12/.test(r.text || ''), 'نافذة تفاصيل بند الشراء تعرض كلّ الأرقام الـ١٢ (المستلم بيطابقها — seq 2175)');
     ok(!/<script|onerror|onload/i.test(r.html || ''), 'نافذة التفاصيل تهرّب الأرقام قبل الحقن');
 
     await pg.evaluate(() => { const m = document.querySelector('#gmt-poitem, [data-poitem-modal]'); if (m) { const c = m.querySelector('[data-close], [data-pi-close]'); if (c) c.click(); } });
@@ -44,7 +44,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       const line = doc && doc.querySelector('[data-inv-serials]');
       return { text: line && line.textContent, count: doc && doc.querySelectorAll('[data-inv-serials]').length };
     });
-    ok(/PRINT-SN-01/.test(r.text || '') && /PRINT-SN-10/.test(r.text || '') && /\+2/.test(r.text || ''), 'الطباعة تحتوي على سطر الأرقام أسفل اسم المنتج');
+    ok(/PRINT-SN-01/.test(r.text || '') && /PRINT-SN-10/.test(r.text || '') && /PRINT-SN-12/.test(r.text || ''), 'الطباعة تحتوي على سطر الأرقام أسفل اسم المنتج');
     ok(r.count === 2, 'الطباعة تحافظ على صفّ المنتج القديم الخالي من الأرقام دون إضافة أرقام إليه');
     ok(errs.filter(e => !/favicon|ERR_|Failed to load resource/i.test(e)).length === 0, 'لا أخطاء JavaScript: ' + errs.slice(0, 2).join(' | '));
   } finally { await browser.close(); }

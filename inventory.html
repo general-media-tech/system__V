@@ -1561,6 +1561,7 @@ body.inv-storeonly #table-wrap, body.inv-storeonly #list-view, body.inv-storeonl
 
   /* قائمة "المزيد" — Slide up sheet */
   #more-sheet {
+    max-height: calc(100dvh - 124px); overflow-y: auto; overscroll-behavior: contain; /* صارت ٢٩ زرّ ⇒ أوّل سطرين كانوا فوق الشاشة وما بينكبسوا */
     position: fixed;
     bottom: 64px; left: 0; right: 0;
     background: var(--surface);
@@ -2241,7 +2242,7 @@ tr.inv-grp-sep span,.inv-grp-sep-card span{display:inline-block;font-size:12px;f
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="gmt-tools.js?v=20261221a1"></script>
+<script src="gmt-tools.js?v=20261222b1"></script>
 <script src="gmt-planbadge.js?v=20261207a68"></script><!-- (PUR-F21 دَين ①) «🛒 بخطّة شراء» -->
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261209b105"></script>
@@ -2345,7 +2346,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-labels.js?v=20261215b326"></script>
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
-<script src="gmt-staff.js?v=20261215b323"></script>
+<script src="gmt-staff.js?v=20261222b1"></script>
 <script src="gmt-prodmoves.js?v=20261212a99"></script>
 <script src="gmt-photoboard.js?v=20261215b391"></script><!-- (INV-D05) لوحة التصوير -->
 <script src="gmt-trust.js?v=20261215b391"></script><!-- (INV-D06 ⑧②) ثقة الرقم + العدّ الدوّار -->
@@ -2652,6 +2653,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
     <button class="btn btn-ghost btn-sm" data-admin="متشابهات المتجر والجرد" onclick="invOpenCheck('similar')" title="تحليلٌ كامل: منتجات المتجر غير المربوطة ⇐ أقرب منتجات الجرد (النوع · الموديل · المجموعة · الصور) ثمّ اربطهما">🔗 متشابهات المتجر والجرد</button>
     <button class="btn btn-ghost btn-sm" data-admin="فحص المنتجات" onclick="invOpenCheck('one_img')" title="فحص المنتجات: صورة واحدة · بلا مجموعة/تصنيف/مواصفات/سعر/ربط">🧪 فحص المنتجات</button>
     <button class="btn btn-ghost btn-sm" data-admin="منتجات بخيارات" onclick="invOpenCheck('variants')" title="منتجات الجرد التي هي خيارات لمنتجٍ واحد (سنجل/كومبو · لون · مقاس · قطر) ⇒ منتجٌ واحد في المتجر بخيارات (seq 221)">🧩 منتجات بخيارات</button>
+    <button class="btn btn-ghost btn-sm" data-admin="أرقام الأجهزة" onclick="window.location.href='سجل_الأجهزة.html?tab=need'" title="أجهزة بالمخزون بلا أرقام (كاميرات · درونات): n مسجَّل من m لكلّ فرع + إضافة الرقم بالماسح أو الكاميرا (INV-F40c)">🔢 أجهزة بلا أرقام</button>
 
     <button class="btn btn-ghost btn-sm" onclick="gmtInvUndoPanel()" title="تراجع (Ctrl+Z) وسجلّ الحذف والتعديل والنقل">
       <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
@@ -3163,6 +3165,9 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
     </button>
     <button class="more-action-btn" data-admin="منتجات بخيارات" onclick="closeMoreSheet(); invOpenCheck('variants');">
       <div class="more-action-icon">🧩</div><span class="more-action-label">منتجات بخيارات</span>
+    </button>
+    <button class="more-action-btn" data-admin="أرقام الأجهزة" onclick="window.location.href='سجل_الأجهزة.html?tab=need'">
+      <div class="more-action-icon">🔢</div><span class="more-action-label">أجهزة بلا أرقام</span>
     </button>
 
     <button class="more-action-btn" onclick="closeMoreSheet(); gmtInvUndoPanel();">
@@ -16734,7 +16739,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <script src="gmt-pwa.js?v=20261215b392"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261212a95"></script>
+<script src="gmt-brain.js?v=20261215b346"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-whatsnew.js?v=20261215b392"></script>
