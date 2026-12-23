@@ -29,7 +29,7 @@
       note: '٢٠٣ نقطة/إنش (٨ نقاط/مم) والبروتوكول مثبتان بالاختبار على البايتات. عرض الرول ٢٠–٥٠مم والطباعة الفعلية ٤٨مم (مواصفات المصنّع — لم تُختبر على الجهاز). القصّ الآلي واكتشاف الرول: غير مدعومين/غير مثبتين.' },
     /* (PRT-F30 · طابعة المالك) QUIN M102 (عائلة Q485 · تطبيق Print Master): نفس أوامر M110/M120، وبتعطي «إذن» لكلّ دفعة على FF03 */
     'quin-m102': { name: 'QUIN M102', protocol: 'phomemo', conns: ['bluetooth'], dpi: 203, maxW: 50, printW: 48, autoCut: false, mediaDetect: false,
-      prefixes: ['M102', 'Q485'], paperTypes: ['die-cut', 'gap', 'blackmark', 'continuous', 'thermal'],
+      prefixes: ['M102', 'Q485'], paperTypes: ['die-cut', 'gap', 'blackmark', 'continuous', 'thermal'], defMedia: [40, 30, 'die-cut'],   /* (C2351) رول المالك الدائم للباركودات: White-4030 مقطّع 40×30 */
       verified: { dpi: true, protocol: false, gapCmd: false, maxW: false, autoCut: false, mediaDetect: false },
       note: '٢٠٣ نقطة/إنش (من شاشة الطابعة). أوامرها من عائلة M110، والإرسال بينظّم حاله حسب إذن الطابعة. جرّب «دفعة مرقّمة» من 🧪 اختبارات للتأكّد على ورقك.' },
     'system': { name: 'طابعة النظام (ويندوز · أندرويد · A4)', protocol: 'system', conns: ['system'], dpi: null, maxW: null, autoCut: false, mediaDetect: false,
@@ -174,7 +174,14 @@
   function printers() { return load().printers; }
   function getPrinter(id) { return printers().filter(function (p) { return p.id === id; })[0] || null; }
   function addPrinter(o) { var p = newPrinter(o); load().printers.push(p); if (!C.def.printer) C.def.printer = p.id; save(); return p; }
+<<<<<<< HEAD
   function updatePrinter(id, patch) { var p = getPrinter(id); if (!p) return null; Object.keys(patch || {}).forEach(function (k) { if (k !== 'id') p[k] = patch[k]; }); delete p.auto; p.at = now(); save(); return p; }
+=======
+  function updatePrinter(id, patch) { var p = getPrinter(id); if (!p) return null; var was = p.model; Object.keys(patch || {}).forEach(function (k) { if (k !== 'id') p[k] = patch[k]; }); p.at = now(); save();
+    /* (C2351) أوّل ما تتعرّف الطابعة على موديلها ⇒ رولها المعروف يصير الافتراضي (مرّة وحدة — بعدها اختيار المالك بيضلّ) */
+    var dm = patch && patch.model && patch.model !== was && MODELS[patch.model] && MODELS[patch.model].defMedia; if (dm && C.def.printer === p.id) mediaForSize(dm[0], dm[1], dm[2]);
+    return p; }
+>>>>>>> origin/claude/tender-tesla-1x135d
   function removePrinter(id) {
     load().printers = C.printers.filter(function (p) { return p.id !== id; }); (C.gone = C.gone || {})[id] = now();
     Object.keys(C.profiles).forEach(function (k) { if (k.indexOf(id + '|') === 0) delete C.profiles[k]; });   /* إعدادات الطابعة المحذوفة فقط — لا تمسّ غيرها */
@@ -235,6 +242,17 @@
   }
 
   /* ══ ٤) التحقّق قبل الإرسال ══ */
+  /* (PRT-F44 · C2356) هل الشغلة بتناسب الورق المركّب؟ — الطابعة ما بتبلّغ قياس الرول، فالمرجع «الرول الحالي» بالإعدادات (بيتعبّى تلقائياً للموديل المعروف)
+     المقطّع: لازم القياس يطابق (±1مم) — أصغر ⇒ فراغ/انزياح، أكبر ⇒ بيقطع الفاصل · المتّصل: العرض بس · بالطول (portrait قالب أطول من عرض الرول) مقبول إذا انقلب */
+  var KIND_AR = { barcode: 'الباركود', order: 'ملصق الأوردر', shipment: 'ملصق الشحنة', warranty: 'الكفالة', price: 'بطاقة السعر', box: 'لصقة الكرتونة' };
+  function paperFit(m, w, h, tpl) {
+    if (!m || !(w > 0) || !(h > 0)) return { ok: true };
+    var T = MEDIA_TYPES[m.type] || {}, nm = (tpl && (KIND_AR[tpl.kind] || tpl.name)) || 'هالشغلة', need = w + '×' + h + 'مم', have = m.w + '×' + (T.continuous ? '∞' : m.h) + 'مم ' + (T.continuous ? 'متّصل' : 'مقطّع');
+    var fit = function (a, b) { return T.continuous ? a <= m.w + .01 : (Math.abs(a - m.w) <= 1 && Math.abs(b - m.h) <= 1); };
+    if (m.type === 'a4' || fit(w, h) || fit(h, w)) return { ok: true, have: have, need: need };
+    var why = T.continuous ? 'أعرض من الرول' : (w * h < m.w * m.h ? 'أصغر من اللصقة ⇒ رح يطلع مزاح وبفراغ' : 'أكبر من اللصقة ⇒ رح يقطع الفاصل');
+    return { ok: false, have: have, need: need, msg: '🧻 الورق المركّب ' + have + ' ما بينفع لـ' + nm + ' (' + need + ' — ' + why + '). بدّل الورق ثمّ اختر رولاً بقياسه من ⚙️ إعدادات الطباعة، أو اختر قالباً بقياس الورق الموجود.' };
+  }
   function validate(job) {
     var er = [], wr = [], A = active();
     var p = job && job.printerId ? getPrinter(job.printerId) : A.printer, m = job && job.mediaId ? getMedia(job.mediaId) : A.media;
@@ -258,6 +276,7 @@
       if (job && job.labelW && job.labelH) {
         var fits = m.type === 'continuous' || m.type === 'thermal' ? (job.labelW <= m.w + 0.01) : (job.labelW <= m.w + 0.01 && job.labelH <= m.h + 0.01);   /* المتّصل: الطول حرّ */
         if (!fits) er.push('التصميم ' + job.labelW + '×' + job.labelH + 'مم أكبر من الوسيط ' + m.w + '×' + (m.type === 'continuous' || m.type === 'thermal' ? '∞' : m.h) + 'مم');
+        else if (!(m.type === 'continuous' || m.type === 'thermal') && m.type !== 'a4') { var pf = paperFit(m, job.labelW, job.labelH, { kind: job.kind }); if (!pf.ok) wr.push(pf.msg); }   /* (PRT-F44) أصغر من اللصقة ⇒ تنبيه */
       }
       if (job && job.copies != null && !(job.copies >= 1)) er.push('عدد النسخ غير صالح');
     }
@@ -481,7 +500,7 @@
     printers: printers, getPrinter: getPrinter, addPrinter: addPrinter, updatePrinter: updatePrinter, removePrinter: removePrinter, setDefaultPrinter: setDefaultPrinter,
     media: mediaList, getMedia: getMedia, addMedia: addMedia, updateMedia: updateMedia, copyMedia: copyMedia, removeMedia: removeMedia, setDefaultMedia: setDefaultMedia, printArea: printArea,
     ensureDefaults: ensureDefaults, mediaForSize: mediaForSize, settingsFor: settingsFor, setSettings: setSettings, active: active, platform: platform, connectionsFor: connectionsFor,
-    paperOf: paperOf, validate: validate, log: log, getLog: getLog, isJob: isJob, JOB_KIND: JOB_KIND, clearLog: clearLog, identify: identify, modelFromName: modelFromName,
+    paperOf: paperOf, validate: validate, paperFit: paperFit, log: log, getLog: getLog, isJob: isJob, JOB_KIND: JOB_KIND, clearLog: clearLog, identify: identify, modelFromName: modelFromName,
     testCanvas: testCanvas, runTest: runTest, printCanvas: printCanvas, continuousLength: continuousLength, stripCanvas: stripCanvas, stripsFor: stripsFor, drivers: drivers, newMedia: newMedia
   };
   try { pull(); } catch (_) {}
