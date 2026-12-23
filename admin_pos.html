@@ -1554,6 +1554,7 @@ function renderOverview() {
 
   document.getElementById('app-content').innerHTML = `
     ${branchFilterHtml()}
+    ${window.GMTSettlements && GMTSettlements.boardSection ? GMTSettlements.boardSection(branches.filter(b => !isExcludedBranch(b.key_name)).map(b => b.key_name), activeBranch) : ''}<!-- (ADMIN-F09) -->
     ${expHtml}
     <div id="cv3-t9-bar"></div>
     ${reviewHtml}
