@@ -212,7 +212,7 @@
     var its = g.GMTBasket.items().filter(function (i) { return i.barcode && !i.unknown; });
     if (!its.length) { toast('ما في باركودات بالسلّة للطباعة'); return; }
     var rows = its.map(function (i) { return { name: i.name || i.barcode, barcode: i.barcode, qty: Number(i.qty) || 1 }; });
-    function go() { try { g.GMTLabels.openSheet(rows, { title: 'سلّة المسح' }); } catch (e) { toast('تعذّر فتح ورقة الملصقات'); } }
+    function go() { try { (g.GMTLabels.print || g.GMTLabels.openSheet)(rows, { title: 'سلّة المسح' }); } catch (e) { toast('تعذّر فتح ورقة الملصقات'); } }
     if (g.GMTLabels && g.GMTLabels.openSheet) return go();
     var sc = doc.createElement('script'); sc.src = 'gmt-labels.js?v=' + (g.GMT_VER || '20261215b206'); sc.onload = go; sc.onerror = function () { toast('تعذّر تحميل أداة الملصقات'); }; doc.head.appendChild(sc);
   }

@@ -3453,7 +3453,7 @@ async function printIncomingLabels(id) {
   const list = items.map(i => { const p = (allProducts || []).find(x => String(x.id) === String(i.product_id)); return { name: i.product_name || (p && p.name) || '', barcode: i.barcode || (p && p.barcode) || '', qty: Math.max(0, Number(i.qty) || 0) }; }).filter(x => x.barcode && x.qty > 0);
   if (!list.length) { showToast('لا بنود بباركود في هذه الفاتورة', 'err'); return; }
   const t = (_incomingTransfers || []).find(x => String(x.id) === String(id)) || {};
-  const ok = window.GMTLabels && GMTLabels.openSheet(list, { title: 'ملصقات باركود — ' + (t.transfer_number || '') + (t.title ? ' · ' + t.title : '') });
+  const ok = window.GMTLabels && (GMTLabels.print || GMTLabels.openSheet)(list, { title: 'ملصقات باركود — ' + (t.transfer_number || '') + (t.title ? ' · ' + t.title : '') });
   if (!ok) showToast('تعذّر فتح ورقة الملصقات', 'err');
 }
 window.printIncomingLabels = printIncomingLabels;

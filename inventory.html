@@ -11997,9 +11997,19 @@ function bulkBuildBarcodeModal(t) {
   const wb=t.filter(p=>(p.barcode||'').trim());
   return `${bulkTargetsPreview(t)}
     <div style="background:#F5F6FA;border:1.5px solid #E4E6EE;border-radius:11px;padding:10px 13px;margin-bottom:14px;font-size:12px;font-weight:700;"><span style="color:var(--red);">${wb.length}</span> منتج لديهم باركود من أصل ${t.length}</div>
+    <button onclick="bulkPrintLabels()" ${wb.length?'':'disabled'} style="width:100%;padding:14px;margin-bottom:8px;background:#0f766e;color:white;border:none;border-radius:13px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:800;cursor:pointer;">🖨️ اطبع باركوداتهم على الطابعة الصغيرة (${wb.length})</button>
     <button onclick="bulkDoGenBarcodes()" style="width:100%;padding:14px;background:#111;color:white;border:none;border-radius:13px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:800;cursor:pointer;">🎲 توليد باركود للمنتجات بدونه (${t.length-wb.length})</button>`;
 }
 
+/* (PRT-F45 · المالك seq 2368) المنتجات المحدَّدة ⇒ الطابعة الصغيرة، والعدد لكلّ منتج بيتحدّد بنافذتها (يبدأ بواحد) */
+function bulkPrintLabels() {
+  const t=bulkGetSelectedProducts(), wb=t.filter(p=>(p.barcode||'').trim());
+  if(!wb.length){ showToast('المنتجات المحدّدة بلا باركود — ولّدلها باركود أوّلاً','warning'); return; }
+  bulkCloseModal();
+  if(wb.length<t.length) showToast('⚠️ '+(t.length-wb.length)+' منتج بلا باركود ما بينطبع','warning');
+  if(GMTLabels.print(wb.map(p=>({name:p.name||'',barcode:p.barcode,qty:1,data:{price:p.price?'$'+Number(p.price).toFixed(2):'',model:p.short||''}})),{title:'ملصقات — المحدَّد'})===null) showToast('اسمح بالنوافذ المنبثقة للطباعة','warning');
+}
+window.bulkPrintLabels=bulkPrintLabels;
 async function bulkDoGenBarcodes() {
   const targets=bulkGetSelectedProducts().filter(p=>!(p.barcode||'').trim());
   if(!targets.length){showToast('كل المنتجات المحددة لديهم باركود','info');return;}
@@ -15926,10 +15936,10 @@ function stMlPrint(){
   const L=(stML.last&&stML.last.rows)||[]; if(!L.length){showToast('حدّد فاتورة أو ضيف قطعة قبل الطباعة','warning');return;}
   const nums=[...stML.ids].map(id=>{const t=(allStockTransfers||[]).find(x=>String(x.id)===String(id));return t&&t.transfer_number||('#'+id);});
   const extraN=stML.extra.reduce((a,x)=>a+(Number(x.qty)||0),0), total=stML.last.total;
-  const r=GMTLabels.openSheet(L.map(x=>({name:x.name,barcode:x.barcode,qty:x.qty})),{title:'ملصقات — '+nums.join('، ')+(extraN?' + قطع إضافية':'')});
+  const r=(GMTLabels.print||GMTLabels.openSheet)(L.map(x=>({name:x.name,barcode:x.barcode,qty:x.qty})),{title:'ملصقات — '+nums.join('، ')+(extraN?' + قطع إضافية':'')});
   if(r===null){showToast('اسمح بالنوافذ المنبثقة للطباعة','warning');return;}
   try{window.GMTAudit&&GMTAudit.log({action:'labels_print',entity:'branch_stock_transfers',entityId:[...stML.ids].join(','),entityName:nums.join('، '),reason:'طُبعت باركودات الفواتير '+(nums.join('، ')||'—')+(extraN?' + '+extraN+' قطعة إضافية':'')+' — '+total+' ملصق'});}catch(_){}
-  showToast('🖨️ انفتحت ورقة '+total+' ملصق','success');
+  if(!(GMTLabels.small&&GMTLabels.small())) showToast('🖨️ انفتحت ورقة '+total+' ملصق','success');
 }
 window.stMlAddExtra=stMlAddExtra; window.stMlPreview=stMlPreview; window.stMlPrint=stMlPrint;
 
@@ -15937,6 +15947,13 @@ async function printTransferLabels(transferId){
   if(!transferId) return;
   const t = allStockTransfers.find(x=>String(x.id) === String(transferId)) || stCurrentDetail;
   if(!t) return;
+  /* (PRT-F45) الطابعة الصغيرة دغري — والورقة زرّ جوّا النافذة */
+  if (window.GMTLabels && GMTLabels.small && GMTLabels.small()) {
+    showLoading('جارٍ تجهيز الملصقات…'); let g; try { g = await stLabelItemsFor([transferId]); } finally { hideLoading(); }
+    if (g.noBc.length) showToast('⚠️ ' + g.noBc.length + ' بند بلا باركود ما بينطبع: ' + g.noBc.slice(0, 3).map(r => r.name).join('، ') + (g.noBc.length > 3 ? '…' : ''), 'warning');
+    if (!g.items.length) { showToast('ما في باركودات بهالفاتورة', 'warning'); return; }
+    GMTLabels.print(g.items.map(r => ({ name: r.name, barcode: r.barcode, qty: r.qty })), { title: 'ملصقات — ' + (t.transfer_number || '') }); return;
+  }
   const win = window.open('', '_blank', 'width=850,height=1100');
   if(!win){ showToast('السماح بالنوافذ المنبثقة مطلوب للطباعة','warning'); return; }
   win.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>جارٍ التجهيز…</title></head><body style="font-family:Arial;display:flex;align-items:center;justify-content:center;height:100vh;color:#5b6472">جارٍ تجهيز الملصقات…</body></html>');
