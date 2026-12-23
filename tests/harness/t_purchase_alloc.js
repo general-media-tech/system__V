@@ -22,7 +22,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(shown[2] && shown[2].v === '10.80' && /جمارك فقط/.test(shown[2].t), 'الأصل عليه جمارك فقط: ' + (shown[2] && shown[2].v + ' · ' + shown[2].t));
   ok(/جمارك 0\.40 \+ شحن 0\.60/.test(shown[0].t), 'التفصيل في تلميح الخانة: ' + shown[0].t);
   /* الباركود: الأصل لا يُطبع */
-  const lbl = await pg.evaluate(() => { let got = null; const o = window.GMTLabels; window.GMTLabels = { openSheet: (items) => { got = items; return true; } }; printBarcodes(); window.GMTLabels = o; return got; });
+  const lbl = await pg.evaluate(async () => { let got = null; const o = window.GMTLabels; window.GMTLabels = { openSheet: (items) => { got = items; return true; } }; await printBarcodes(); window.GMTLabels = o; return got; });
   ok(lbl && lbl.length === 2 && !lbl.some(x => /أصل/.test(x.name)), 'ورقة الباركود بلا الأصل: ' + (lbl && lbl.map(x => x.name).join('، ')));
   /* الحفظ يكتب سعر الشراء الحقيقيّ للمنتج */
   await pg.evaluate(() => toggleInvEdit()); await pg.waitForTimeout(300);
