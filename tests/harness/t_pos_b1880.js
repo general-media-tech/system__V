@@ -14,7 +14,7 @@ async function openPage(q) {
   await r.pg.waitForFunction(() => window.branches && window.branches.length && window.allInvoices && window.allInvoices.length, null, { timeout: 20000 }).catch(() => {});
   return r;
 }
-async function settle(src) {
+async function settle(src, breakPatch) {
   await seed();
   const { browser, pg, errs } = await openPage();
   await pg.evaluate((bk) => { GMTSettlements.open(bk); }, BK);
@@ -22,11 +22,13 @@ async function settle(src) {
   await pg.evaluate(() => { const S = window.GMTSettlements; S.doSettle(); });
   await pg.waitForSelector('#st-go', { timeout: 8000 });
   if (src) await pg.click('.st-src[data-st-src="' + src + '"]');
+  if (breakPatch) await pg.evaluate(() => { window.__toasts = []; const t = window.showToast; window.showToast = function (m) { window.__toasts.push(String(m)); return t && t.apply(this, arguments); }; const o = window.sb; window.sb = function (m, u, b) { if (m === 'PATCH' && /gmt_settlements/.test(u) && b && 'cash_after' in b) return Promise.reject(new Error('انقطع النت')); return o.apply(this, arguments); }; });
   await pg.click('#st-go'); await pg.waitForTimeout(2500);
   const msg = await pg.evaluate(() => (document.querySelector('.gmtask-bd') || {}).textContent || '');
+  const toasts = await pg.evaluate(() => window.__toasts || []);
   const d = await H.call('/__dump', undefined, 'GET');
   await browser.close();
-  return { msg, trs: (d.branch_transfers || []).filter(t => t.branch_key === BK), st: (d.gmt_settlements || []).filter(t => t.branch_key === BK), cm: (d.invoice_commissions || []).find(c => c.id === 8201) || {}, errs: errs.filter(e => !/404|400|Failed|favicon|ERR_/.test(e)) };
+  return { msg, toasts, trs: (d.branch_transfers || []).filter(t => t.branch_key === BK), st: (d.gmt_settlements || []).filter(t => t.branch_key === BK), cm: (d.invoice_commissions || []).find(c => c.id === 8201) || {}, errs: errs.filter(e => !/404|400|Failed|favicon|ERR_/.test(e)) };
 }
 /* أوّل يوم بأسبوع التحاسب الحالي (الخميس) — كان تاريخ ثابت 14/12 فالاختبار «كبر» وطلع من الأسبوع */
 const D0 = t => { const d = new Date(); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() - 4 + 7) % 7)); return d.toISOString().slice(0, 11) + t + 'Z'; };
@@ -36,6 +38,8 @@ const D0 = t => { const d = new Date(); d.setUTCDate(d.getUTCDate() - ((d.getUTC
   R = await settle('box');
   ok(R.st.length === 1 && R.trs.length === 1 && R.trs[0].type === 'comm_box' && Number(R.trs[0].amount) === 10, '② «من الصندوق» ⇒ حركة comm_box 10: ' + JSON.stringify(R.trs.map(t => [t.type, t.amount])));
   ok(R.cm.paid === true && Number(R.st[0].cash_after) === Number(R.st[0].cash_before) - 10, '② العمولة انختمت والصندوق بعدها نقص 10');
+  R = await settle('box', true);
+  ok(R.st.length === 1 && R.toasts.some(t => /ما تحدّث/.test(t) && /السبب/.test(t)), '② (SH-F29) تحديث «الصندوق بعدها» فشل ⇒ تنبيه بالسبب (كان بيسكت): ' + JSON.stringify(R.toasts.slice(-2)));
   R = await settle('pocket');
   ok(R.st.length === 1 && !R.trs.length && R.cm.paid === true, '③ «من جيبي» ⇒ ختم بلا حركة صندوق');
   ok(!R.errs.length, 'بلا أخطاء JS: ' + R.errs.slice(0, 2).join(' | '));
