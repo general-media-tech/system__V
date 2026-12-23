@@ -707,9 +707,15 @@
   /* ───── (seq A1752/A1754 · CC-W7) رابط بدل ZIP + الحسابات + أسئلة العامل ⇐ جواب/رابط جديد ───── */
   var W7 = { accs: [], links: {}, qs: [], at: 0 }, FN = 'https://ysawzwtmodkqqbqoiojj.supabase.co/functions/v1/cc-pkg?t=';
   function w7M() { var M = global.GMT_DB && global.GMT_DB.MAIN; if (!M || !M.url) M = global.SB && global.KEY ? { url: global.SB, key: global.KEY } : null; return M; }
-  function rpc(fn, body) {
+  /* ms = مهلة خاصّة: gmt-core بيقطع أيّ طلب بلا signal بعد ٢٠ث، ورفع حزمة ٤–٦MB من الموبايل بدّو أكتر (gmt_cc_link_put فشلت ٥ مرّات · seq 2365) */
+  function rpc(fn, body, ms) {
     var M = w7M(); if (!M) return Promise.reject(new Error('إعدادات القاعدة مو محمّلة'));
-    return fetch(M.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}), gmtMaybeMissing: true })
+    var ctl = ms && global.AbortController ? new AbortController() : null, tm = ctl && setTimeout(function () { ctl.abort(); }, ms);
+    var p = rpcGo(M, fn, body, ctl && ctl.signal);
+    return !ctl ? p : p.then(function (v) { clearTimeout(tm); return v; }, function (e) { clearTimeout(tm); throw ctl.signal.aborted ? new Error('الرفع أخد أكتر من ' + Math.round(ms / 60000) + ' دقايق وانقطع — النت بطيء، جرّب مرّة تانية') : e; });
+  }
+  function rpcGo(M, fn, body, sig) {
+    return fetch(M.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}), gmtMaybeMissing: true, signal: sig || undefined })
       .then(function (r) { return r.ok ? r.text().then(function (t) { try { return t ? JSON.parse(t) : null; } catch (_) { return t; } }) : r.text().then(function (t) { throw new Error(t.slice(0, 160)); }); });
   }
   function linkUrl(tok) { var M = w7M(); return (M && M.url && /supabase\.co/.test(M.url) ? M.url + '/functions/v1/cc-pkg?t=' : FN) + tok; }
@@ -782,7 +788,7 @@
     zz.forEach(function (path, f) { if (!f.dir && !/\.(png|jpe?g|gif|webp|ico|woff2?|ttf|zip|pdf)$/i.test(path)) jobs.push(f.async('string').then(function (t) { files[path] = t; })); });
     return Promise.all(jobs).then(function () { return blob.arrayBuffer(); }).then(function (buf) {
       var u8 = new Uint8Array(buf), bin = '', CH = 0x8000; for (var i = 0; i < u8.length; i += CH) bin += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
-      return rpc('gmt_cc_link_put', { p_package: pk.id, p_tool: pk.tool, p_account: accId || null, p_files: files, p_zip_b64: btoa(bin), p_zip_name: nm.replace(/[^A-Za-z0-9._-]/g, '_'), p_kind: 'pkg', p_note: null, p_question: null });
+      return rpc('gmt_cc_link_put', { p_package: pk.id, p_tool: pk.tool, p_account: accId || null, p_files: files, p_zip_b64: btoa(bin), p_zip_name: nm.replace(/[^A-Za-z0-9._-]/g, '_'), p_kind: 'pkg', p_note: null, p_question: null }, 180000);
     }).then(function (tok) { tok = String(tok || '').replace(/[^a-f0-9]/g, ''); if (tok.length < 16) throw new Error('ما رجع رمز الرابط'); W7.links[pk.id] = { token: tok, package: pk.id, account_id: accId }; return tok; });
   }
   function w7Panel(el) {
