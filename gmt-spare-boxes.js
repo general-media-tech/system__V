@@ -85,7 +85,7 @@
   var STOP = { 'كرتونه': 1, 'كراتين': 1, 'علبه': 1, 'فارغه': 1, 'فاضيه': 1, 'شحن': 1, 'dji': 1, 'canon': 1, 'كانون': 1, 'ال': 1, 'تبع': 1 };
   function toks(n) {
     return String(n || '').toLowerCase().replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
-      .replace(/نيو/g, 'neo').replace(/ميني/g, 'mini').replace(/اير/g, 'air').replace(/بوكيت|بوكت/g, 'pocket').replace(/([a-z])\s*(\d)/g, '$1 $2').replace(/(\d)\s*([a-z])/g, '$1 $2').split(/[^a-z0-9\u0600-\u06ff]+/).filter(function (t) { return t && !STOP[t]; });
+      .replace(/(^|[^\u0600-\u06ff])(?:ال)?(?:يو|او|يا|ا)?ل[او]?نزي(?=$|[^\u0600-\u06ff])/g, '$1ulanzi').replace(/نيو/g, 'neo').replace(/ميني/g, 'mini').replace(/اير/g, 'air').replace(/بوكيت|بوكت/g, 'pocket').replace(/([a-z])\s*(\d)/g, '$1 $2').replace(/(\d)\s*([a-z])/g, '$1 $2').split(/[^a-z0-9\u0600-\u06ff]+/).filter(function (t) { return t && !STOP[t]; });
   }
   function alike(a, b) { a = toks(a); b = toks(b); if (!a.length || !b.length) return false; var s = a.length <= b.length ? a : b, l = s === a ? b : a; return s.every(function (t) { return l.indexOf(t) >= 0; }); }
   /* وصلت فاتورة شراء ⇐ صناديق/حوامل العرض والكراتين الفارغة يلي فيها بتدخل مستودع الكراتين (مرّة وحدة لكلّ فاتورة) */
@@ -170,7 +170,7 @@
           '<datalist id="sb-names">' + Object.keys(names).map(function (k) { return '<option value="' + eh(k) + '">'; }).join('') + '</datalist>' +
           '<button data-sb-xadd style="width:100%;height:42px;border-radius:12px;border:1.5px dashed #0f172a;background:#fff;font-size:12.5px;font-weight:900">➕ كرتونة مو بالقائمة</button>' +
           (away.length ? '<div data-sb-away style="font-size:12px;font-weight:700;color:#334155;margin:10px 2px;line-height:1.9;background:#eff6ff;border-radius:12px;padding:8px 10px"><b>📍 مسجّلة بأماكن تانية، لا تضيفها مرّة تانية:</b>' + away.map(function (b) { return '<div>' + eh(b.name) + ' ×' + b.qty + ' — <b>' + eh(brName(b.branch)) + '</b>' + (b.place ? ' (' + eh(b.place) + ')' : '') + '</div>'; }).join('') + '</div>' : '') +
-          (lost.length ? '<p data-sb-lost style="font-size:12px;font-weight:800;color:#b45309;margin:10px 2px;line-height:1.7">⚠️ في كراتين مسجّلة بلا فرع: ' + lost.map(function (b) { return eh(b.name) + ' ×' + b.qty; }).join(' · ') + '. إذا هي بهالفرع، حدّد فرعها من القائمة أوّلاً حتى ما تنحسب مرّتين.</p>' : '')) + '</div>' +
+          (lost.length ? '<p data-sb-lost style="font-size:12px;font-weight:800;color:#b45309;margin:10px 2px;line-height:1.7">⚠️ في كراتين مسجّلة بلا فرع: ' + lost.map(function (b) { return eh(b.name) + ' ×' + b.qty; }).join(' · ') + (staff ? '. إذا هي عندك لا تضيفها من جديد: خبّر الإدارة لتكتبها على فرعك.</p>' : '. إذا هي بهالفرع، حدّد فرعها من القائمة أوّلاً حتى ما تنحسب مرّتين.</p>') : '')) + '</div>' +
         '<div style="padding:10px 12px;border-top:1px solid #f1f5f9"><button data-sb-csave' + (cb ? '' : ' disabled') + ' style="border:0;width:100%;background:#D5001C;color:#fff;border-radius:12px;padding:12px;font-size:13px;font-weight:900' + (cb ? '' : ';opacity:.45') + '">✅ احفظ عدّ ' + (cb ? eh(brName(cb)) : 'الفرع') + '</button></div></div>';
     }
     async function doCount() {
