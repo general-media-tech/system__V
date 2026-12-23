@@ -73,7 +73,7 @@
     var rem = [], add = [];
     ms.forEach(function (m) {
       [].forEach.call(m.removedNodes || [], function (n) { if (isModal(n) && !n.__gmtBackClosing && stack.indexOf(n) >= 0 && !n.isConnected) rem.push(n); });
-      [].forEach.call(m.addedNodes || [], function (n) { if (isModal(n) && n.isConnected && stack.indexOf(n) < 0) add.push(n); });
+      [].forEach.call(m.addedNodes || [], function (n) { if (isModal(n) && n.isConnected && stack.indexOf(n) < 0 && (!isStatic(n) || shown(n))) add.push(n); });   /* (B · CRIT-F06) نافذة ثابتة انضافت مخفيّة كانت تنحسب مفتوحة ⇒ أوّل رجوع بيضيع. بتندخل لمّا تظهر (watchStatic) */
     });
     while (rem.length && add.length) { var o = rem.shift(), nw = add.shift(), i = stack.indexOf(o); if (i >= 0) { nw.__gmtBackClosing = false; stack[i] = nw; } else push(nw); }
     rem.forEach(gone); add.forEach(push);
