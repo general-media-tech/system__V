@@ -27,6 +27,8 @@ window.GMT_PUBLIC = 1;</script>
     <style>
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        /* (A1958 · تجميد الموبايل) صفّ برّا الشاشة ما بينرسم لحتى يقرب — ٩٠٤ بطاقات كانت ترسم دفعة وحدة */
+        .hide-scrollbar.overflow-x-auto.gap-4.px-4 { content-visibility: auto; contain-intrinsic-size: auto 290px; }
         .img-blend { mix-blend-mode: multiply; }
 
         /* ── modal slide-in from right ── */
