@@ -8,6 +8,7 @@
      GMTSerialStock.mountMissing(el, { onOpen })   فلتر «ناقصها شي»
      GMTSerialStock.mountProduct(el, product)      قطع منتج واحد وأرقامها (بعد مسح باركودنا أو باركود الشركة)
      GMTSerialStock.mountCard(el, serialRow, { onChange })  نواقص الجهاز + كلفته الفعلية وتاريخ شرائه (الكلفة للأدمن بس)
+     GMTSerialStock.linkBatch(product, codes) · inPurchase(code)   ربط دفعة أرقام بفاتورة شرائها · رقم بفاتورة لسّا ما وصلت (أدمن)
      GMTSerialStock.saleCost(el, invoiceItems)     (أدمن) متوسط كلفة القطع المباعة مقابل الكلفة المسجّلة بالفاتورة — عرض فقط
    القواعد:
      • ما بيلمس كمّيات المخزون ولا كلفة المنتج ولا الربح — سجلّ gmt_serials بس (وpurchase_cost تبع القطعة).
@@ -20,7 +21,7 @@
   if (g.GMTSerialStock) return;
   var doc = g.document, TRANSIT = { germany: 1, china: 1 };
   var KINDS = ['كرتونة', 'جلدة فيو فايندر', 'مراوح', 'شاحن', 'كيبل', 'بطارية', 'وصلات', 'حقيبة', 'ستاند/قطع'];   /* نفس MISS_KINDS بفاتورة الشراء */
-  var DEPS = [['GMTSerial', 'gmt-serial.js?v=20261215b785'], ['GMTSerialEntry', 'gmt-serial-entry.js?v=20261215b833'], ['GMTSerialReceive', 'gmt-serial-receive.js?v=20261215b785'], ['GMTAsk', 'gmt-ask.js?v=20261220a2']];
+  var DEPS = [['GMTSerial', 'gmt-serial.js?v=20261215b878'], ['GMTSerialEntry', 'gmt-serial-entry.js?v=20261215b833'], ['GMTSerialReceive', 'gmt-serial-receive.js?v=20261215b785'], ['GMTAsk', 'gmt-ask.js?v=20261220a2']];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function say(t, k) { var f = g.toast || g.showToast; if (f) return f(t, k || 'ok'); try { var d = doc.createElement('div'); d.textContent = t; d.setAttribute('role', 'status'); d.style.cssText = 'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);max-width:92vw;z-index:2147483000;background:' + (k === 'err' ? '#b91c1c' : '#0f1219') + ';color:#fff;border-radius:12px;padding:10px 16px;font:800 13px/1.6 inherit;font-family:inherit'; doc.body.appendChild(d); setTimeout(function () { d.remove(); }, 3800); } catch (_) {} }
   function admin() { try { return !!(g.GMTRole && g.GMTRole.isAdmin && g.GMTRole.isAdmin()); } catch (_) { return false; } }
@@ -59,7 +60,7 @@
   function fmtMissing(v) { return parseMissing(v).map(function (x) { return x.k + (x.n > 1 ? ' ×' + x.n : ''); }).join(' · '); }
 
   /* ── البيانات ── */
-  var SCOLS = 'id,code,kind,product_id,product_name,status,branch_key,missing,notes';
+  var SCOLS = 'id,code,kind,product_id,product_name,status,branch_key,missing,notes,purchase_ref';
   async function branches() {
     var r = (await api('GET', 'inv_columns?select=key_name,display_name,is_branch,sort_order&order=sort_order.asc').catch(function () { return []; })) || [];
     return r.filter(function (c) { return c.key_name && !TRANSIT[c.key_name]; }).map(function (c) { return { key: c.key_name, name: c.display_name || c.key_name }; });
@@ -124,6 +125,7 @@
         await api('POST', 'gmt_serials', list.map(function (x) { return { code: x.code, kind: x.kind, product_id: p.id, product_name: p.name, status: 'in_stock', branch_key: branch, created_by: by, history: [{ at: now, ev: 'registered', by: by, ref: bn }] }; }));
         audit({ action: 'serial_add', entityId: p.id, entityName: p.name, newValue: list.length + ' رقم · ' + bn });
         say('🔢 تسجّل ' + list.length + ' رقم — ' + (reg.length + list.length) + ' من ' + m); if (o.onDone) try { o.onDone(list); } catch (_) {}
+        if (admin()) setTimeout(function () { linkBatch(p, list.map(function (x) { return x.code; })).then(function (n) { if (n && o.onDone) o.onDone(list); }).catch(function (e) { say('الأرقام محفوظة، بس ما انربطت بالفاتورة: ' + e.message, 'err'); }); }, 350);   /* (PUR-F72) */
       }
     });
   }
@@ -148,7 +150,7 @@
   }
   function empty(t) { return '<div class="gss-c" style="text-align:center;color:#64748b;font-weight:800;padding:22px 10px">' + t + '</div>'; }
   function devLink(code) { return 'سجل_الأجهزة.html?q=' + encodeURIComponent(code); }
-  function listHtml(list) { return '<div class="gss-l">' + list.map(function (s) { var ms = fmtMissing(s.missing); return '<a data-gwn-off data-gss-dev="' + esc(s.code) + '" href="' + devLink(s.code) + '"><span dir="ltr">' + esc(s.code) + '</span><span style="font-size:11px">' + (s.status === 'returned' ? '<span class="gss-p y">مرتجع</span> ' : '') + (ms ? '<span class="gss-p y">🧩 ناقصها: ' + esc(ms) + '</span>' : '') + '</span></a>'; }).join('') + '</div>'; }
+  function listHtml(list) { return '<div class="gss-l">' + list.map(function (s) { var ms = fmtMissing(s.missing); return '<a data-gwn-off data-gss-dev="' + esc(s.code) + '" href="' + devLink(s.code) + '"><span dir="ltr">' + esc(s.code) + '</span><span style="font-size:11px">' + (s.status === 'returned' ? '<span class="gss-p y">مرتجع</span> ' : '') + (ms ? '<span class="gss-p y">🧩 ناقصها: ' + esc(ms) + '</span> ' : '') + (admin() ? (s.purchase_ref ? '<span class="gss-p o" data-gss-ref>🧾 ' + esc(s.purchase_ref) + '</span>' : '<span class="gss-p w" data-gss-ref>بلا فاتورة شراء</span>') : '') + '</span></a>'; }).join('') + '</div>'; }
   function rowHtml(x, r, openKey) {
     var k = x.p.id + '|' + r.branch, st = r.n > r.m ? '<span class="gss-p y">⚠️ أرقام أكتر من الرصيد</span>' : r.left ? '<span class="gss-p w">الباقي ' + r.left + ' بلا رقم</span>' : '<span class="gss-p o">✅ مكتملة</span>';
     return '<div class="gss-r" data-gss-row="' + esc(k) + '"><span class="g">🏪 ' + esc(r.name) + ': <b data-gss-n>' + r.n + ' من ' + r.m + '</b> ' + st + '</span>' +
@@ -277,7 +279,7 @@
     return { cost: a[0].purchase_cost == null ? null : Number(a[0].purchase_cost), at: a[0].purchased_at, inv: a[0].purchase_invoice_id, ref: a[0].purchase_ref, avg: Number(a[1].cost_price) > 0 ? Number(a[1].cost_price) : null, sold: avgOf(a[2]) };
   }
   /* متوسط الكلفة الفعلية لقطع — القطع بلا كلفة معروفة ما بتدخل بالحساب (ومنقول كم وحدة ناقصة) */
-  function isAvg(s) { var e = hist(s).filter(function (h) { return h && (h.ev === 'purchase_received' || h.ev === 'cost'); }).pop(); return !!(e && e.avg); }   /* انكتبت من متوسط سطر الفاتورة مو كلفتها الخاصّة */
+  function isAvg(s) { var e = hist(s).filter(function (h) { return h && (h.ev === 'purchase_received' || h.ev === 'purchase_linked' || h.ev === 'cost'); }).pop(); return !!(e && e.avg); }   /* انكتبت من متوسط سطر الفاتورة مو كلفتها الخاصّة */
   function avgOf(rows) { var v = (rows || []).map(function (r) { return r.purchase_cost; }).filter(function (c) { return c != null && Number(c) > 0; }).map(Number); return { n: v.length, all: (rows || []).length, avg: v.length ? Math.round(v.reduce(function (a, b) { return a + b; }, 0) / v.length * 10000) / 10000 : null }; }
   function diffTxt(real, avg) { var d = Math.round((real - avg) * 100) / 100; return Math.abs(d) < 0.01 ? 'متل المتوسط' : d > 0 ? 'أغلى من المتوسط بـ' + money(d) : 'أرخص من المتوسط بـ' + money(-d); }
   async function mountCard(el, s, o) {
@@ -321,15 +323,64 @@
     await paint();
   }
   /* ربط قطعة (أثر رجعي) بفاتورة شرائها ⇒ كلفتها الواصلة وتاريخها من الفاتورة نفسها */
-  async function linkInvoice(s) {
-    var R = g.GMTSerialReceive, pid = String(s.product_id), rows = (await api('GET', 'import_log?select=*&status=eq.arrived&order=inv_date.desc.nullslast,created_at.desc&limit=300')) || [], used = {};
-    ((await api('GET', 'gmt_serials?product_id=eq.' + encodeURIComponent(pid) + '&status=neq.void&purchase_invoice_id=not.is.null&select=purchase_invoice_id')) || []).forEach(function (x) { used[x.purchase_invoice_id] = (used[x.purchase_invoice_id] || 0) + 1; });
-    var L = []; rows.forEach(function (inv) { var it = inv.items_snapshot; if (typeof it === 'string') { try { it = JSON.parse(it); } catch (_) { it = []; } } var ls = (Array.isArray(it) ? it : []).filter(function (l) { return l && String(l.id) === pid && Number(l.qty) > 0; }), q = ls.reduce(function (a, l) { return a + Number(l.qty); }, 0); if (ls.length && (used[inv.id] || 0) < q) ls.forEach(function (l) { L.push({ inv: inv, line: l, q: q, u: used[inv.id] || 0, cost: R.unitCost(inv, l) }); }); });
-    if (!L.length) { await g.GMTAsk.alert('ما لقينا فاتورة شراء واصلة فيها هالمنتج ولسّا إلها مكان. اكتب الكلفة والتاريخ بـ«✏️ الكلفة والتاريخ».', { title: '🧾 فاتورة الشراء' }); return false; }
-    var k = await g.GMTAsk.choose('من أيّ فاتورة هالقطعة؟', { title: '🧾 فاتورة الشراء', choices: L.slice(0, 8).map(function (x, i) { return { k: String(i), t: (x.inv.inv_number || '#' + x.inv.id) + ' · ' + (day(x.inv.inv_date || x.inv.created_at) || '—') + ' · ' + (x.cost ? money(x.cost) : 'بلا كلفة') + ' · مربوط ' + x.u + '/' + x.q, pri: i === 0 ? 1 : 0 }; }) });
-    if (k == null) return false; var x = L[Number(k)], line = Object.assign({}, x.line); await R.boughtDates([line]);
+  /* فواتير الشراء الواصلة اللي فيها هالمنتج ولسّا إلها مكان لأرقام (left) — سطر الفاتورة بيحدّد الكلفة */
+  async function invoicesFor(pid) {
+    var R = g.GMTSerialReceive, L = [], used = {}, a = await Promise.all([
+      api('GET', 'import_log?select=*&status=eq.arrived&items_snapshot=cs.' + encodeURIComponent(JSON.stringify([{ id: pid }])) + '&order=inv_date.desc.nullslast,created_at.desc&limit=300'),
+      api('GET', 'gmt_serials?product_id=eq.' + encodeURIComponent(pid) + '&status=neq.void&purchase_invoice_id=not.is.null&select=purchase_invoice_id')]);
+    (a[1] || []).forEach(function (x) { used[x.purchase_invoice_id] = (used[x.purchase_invoice_id] || 0) + 1; });
+    (a[0] || []).forEach(function (inv) {
+      var ls = (Array.isArray(inv.items_snapshot) ? inv.items_snapshot : []).filter(function (l) { return l && String(l.id) === pid && Number(l.qty) > 0; }), q = ls.reduce(function (n, l) { return n + Number(l.qty); }, 0), u = used[inv.id] || 0;
+      if (u < q) ls.forEach(function (l) { L.push({ inv: inv, line: l, q: q, u: u, left: q - u, cost: R.unitCost(inv, l) }); });
+    });
+    return L;
+  }
+  /* فواتير تحت بعض — سطر لكلّ فاتورة بدل أزرار مزنوقة جنب بعض على الموبايل */
+  function pickInv(msg, o) {
+    var p = g.GMTAsk.choose(msg, o), b = [].slice.call(doc.querySelectorAll('.gmtask-ov .gmtask-b')).pop(), r = b && b.parentNode;
+    if (r) { r.style.cssText += ';display:flex;flex-direction:column;align-items:stretch'; [].forEach.call(r.children, function (x) { x.style.cssText += ';width:100%;flex:none'; }); }
+    return p;
+  }
+  function invTxt(x) { return (x.inv.inv_number || '#' + x.inv.id) + ' · ' + (day(x.inv.inv_date || x.inv.created_at) || '—') + ' · ' + (x.cost ? money(x.cost) : 'بلا كلفة') + ' · مربوط ' + x.u + '/' + x.q; }
+  async function linkTo(s, x) {
+    var R = g.GMTSerialReceive, line = Object.assign({}, x.line); await R.boughtDates([line]);
     var p = { purchase_invoice_id: x.inv.id, purchase_ref: x.inv.inv_number || null, purchased_at: R.dayOf(x.inv, line) }; if (x.cost) p.purchase_cost = x.cost;
-    await patchDev(s, p, { ev: 'purchase_linked', ref: x.inv.inv_number || '' }, { action: 'serial_link', field: 'purchase_invoice_id', newValue: x.inv.inv_number || x.inv.id }); delete s.purchase_cost; say('🧾 انربطت بـ' + (x.inv.inv_number || '')); return true;
+    var ev = { ev: 'purchase_linked', ref: x.inv.inv_number || '' }; if (Number(x.line.qty) > 1) ev.avg = true;
+    await patchDev(s, p, ev, { action: 'serial_link', field: 'purchase_invoice_id', newValue: x.inv.inv_number || x.inv.id }); delete s.purchase_cost;
+  }
+  async function linkInvoice(s) {
+    var L = await invoicesFor(String(s.product_id));
+    if (!L.length) { await g.GMTAsk.alert('ما لقينا فاتورة شراء واصلة فيها هالمنتج ولسّا إلها مكان. اكتب الكلفة والتاريخ بـ«✏️ الكلفة والتاريخ».', { title: '🧾 فاتورة الشراء' }); return false; }
+    var k = await pickInv('من أيّ فاتورة هالقطعة؟', { title: '🧾 فاتورة الشراء', choices: L.slice(0, 8).map(function (x, i) { return { k: String(i), t: invTxt(x), pri: i === 0 ? 1 : 0 }; }) });
+    if (k == null) return false; await linkTo(s, L[Number(k)]); say('🧾 انربطت بـ' + (L[Number(k)].inv.inv_number || '')); return true;
+  }
+  /* (PUR-F72 · seq 2537 «عندي أكتر من فلاش … السيريال نمبر يتبع لفاتورة الشراء») بعد تسجيل الأرقام: سؤال واحد «من أيّ فاتورة هالقطع؟»
+     بيربط كلّ الأرقام سوا، أو كلّ قطعة بفاتورتها. ما منخمّن أبداً، وما بتنربط بفاتورة أكتر من كمّيتها. بيرجّع كم رقم انربط. */
+  async function linkBatch(p, codes) {
+    var q = codes.map(function (c) { return '"' + String(c).replace(/["\\]/g, '') + '"'; }).join(','), done = 0, pid = String(p.id);
+    var S = (await api('GET', 'gmt_serials?code=in.(' + encodeURIComponent(q) + ')&status=eq.in_stock&purchase_invoice_id=is.null&select=' + SCOLS)) || [], L = S.length ? await invoicesFor(pid) : [];
+    if (!L.length) return 0;
+    var ask = function (msg, list, extra) { return pickInv(msg, { title: '🧾 فاتورة الشراء', cancelText: 'بعدين', choices: list.slice(0, 8).map(function (x, i) { return { k: String(i), t: invTxt(x), pri: i === 0 ? 1 : 0 }; }).concat(extra || []) }); };
+    if (S.length > 1) {
+      var F = L.filter(function (x) { return x.left >= S.length; });
+      if (F.length) {
+        var k = await ask('«' + p.name + '»: من أيّ فاتورة شراء هالـ' + S.length + ' قطع؟', F, [{ k: 'each', t: '🔢 كلّ قطعة من فاتورة' }]);
+        if (k == null) return 0;
+        if (k !== 'each') { for (var i = 0; i < S.length; i++) { await linkTo(S[i], F[Number(k)]); done++; } say('🧾 انربط ' + done + ' رقم بـ' + (F[Number(k)].inv.inv_number || '')); return done; }
+      }
+    }
+    for (var n = 0; n < S.length; n++) {
+      if (n) L = await invoicesFor(pid); if (!L.length) break;
+      var c = await ask('«' + p.name + '»\nالقطعة ' + S[n].code + (S.length > 1 ? ' (' + (n + 1) + ' من ' + S.length + ')' : '') + ': من أيّ فاتورة شراء؟', L);
+      if (c == null) break; await linkTo(S[n], L[Number(c)]); done++;
+    }
+    if (done) say('🧾 انربط ' + done + ' من ' + S.length + ' بفواتير الشراء'); return done;
+  }
+  /* رقم مكتوب بفاتورة شراء ولسّا ما دخل سجلّ الأجهزة (بالطريق أو ما استُلم) — للأدمن بس */
+  async function inPurchase(code) {
+    if (!admin()) return [];
+    var r = (await api('GET', 'import_log?items_snapshot=cs.' + encodeURIComponent(JSON.stringify([{ serials: [{ code: code }] }])) + '&select=id,inv_number,inv_date,status,items_snapshot&limit=5')) || [];
+    return r.map(function (v) { var l = (Array.isArray(v.items_snapshot) ? v.items_snapshot : []).filter(function (x) { return x && (x.serials || []).some(function (y) { return String(y && y.code || y) === code; }); })[0] || {}, y = (l.serials || []).filter(function (z) { return String(z && z.code || z) === code; })[0] || {}; return { id: v.id, ref: v.inv_number || '#' + v.id, status: v.status, name: l.name || '', at: day(y.at || l.bought_at || v.inv_date) }; });
   }
 
   /* ── (INV-F41b) فاتورة البيع عند الأدمن: متوسط الكلفة الفعلية لقطع كلّ سطر مقابل الكلفة المسجّلة بالفاتورة — عرض فقط ── */
@@ -342,5 +393,5 @@
     el.innerHTML = '<div class="gss gss-c no-print" data-gss-sale><b style="font-size:12.5px">🔒 كلفة القطع بأرقامها (للأدمن — عرض فقط)</b>' + L + '</div>';
   }
 
-  g.GMTSerialStock = { addFor: addFor, mountNeed: mountNeed, mountMissing: mountMissing, mountProduct: mountProduct, mountCard: mountCard, saleCost: saleCost, findProducts: findProducts, coverage: coverage, parseMissing: parseMissing, fmtMissing: fmtMissing, avgOf: avgOf, editMissing: editMissing, admin: admin, canBranch: canBranch, ready: deps };
+  g.GMTSerialStock = { addFor: addFor, mountNeed: mountNeed, mountMissing: mountMissing, mountProduct: mountProduct, mountCard: mountCard, saleCost: saleCost, linkBatch: linkBatch, inPurchase: inPurchase, findProducts: findProducts, coverage: coverage, parseMissing: parseMissing, fmtMissing: fmtMissing, avgOf: avgOf, editMissing: editMissing, admin: admin, canBranch: canBranch, ready: deps };
 })(typeof window !== 'undefined' ? window : globalThis);
