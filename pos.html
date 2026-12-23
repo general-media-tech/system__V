@@ -1145,11 +1145,13 @@ body.pos-stats-on .view, body.pos-stats-on .bottom-bar { display: none !importan
 
 /* (2026-10-04 م) صورة ٤: «صورة المنتج مع اسمه داخلين مع الكمية — هذا غلط، خصّص له مكان» */
 .pt-mini{display:none}
+.pt-foot{grid-column:1/-1}.pt-sum{font-size:13px;font-weight:700;color:#334155}.pt-sum:empty{display:none}.pr2 .pt-sum b{color:#0f172a;font-weight:900}
+.pr2 .pt-qs .num-input{-moz-appearance:textfield}.pr2 .pt-qs .num-input::-webkit-inner-spin-button{display:none}
 .pt-step{display:flex;align-items:center;gap:4px}
 .pt-step .num-input{flex:1;min-width:0;text-align:center}
 .pt-sb{display:none;width:30px;height:34px;border-radius:9px;border:1px solid var(--border,#e5e7eb);background:var(--surface,#fff);font-size:17px;font-weight:900;color:var(--text,#0f172a);cursor:pointer;flex:0 0 auto}
 @media (max-width:640px){
-  .ptable-row.pr2{grid-template-columns:96px 1fr !important;grid-template-areas:"prod prod" "qty price" "hint hint";row-gap:10px;position:relative;padding-top:12px}
+  .ptable-row.pr2{grid-template-columns:124px 1fr !important;grid-template-areas:"prod prod" "qty price" "hint hint";row-gap:10px;position:relative;padding-top:12px}
   .pr2 .pt-product{grid-area:prod;display:flex;align-items:center;gap:12px;padding-inline-end:38px}
   .pr2 .pt-product .pt-icon{width:60px;height:60px;min-width:60px;border-radius:12px;overflow:hidden}
   .pr2 .pt-product .pt-name{font-size:14px;font-weight:800;line-height:1.5;white-space:normal}
@@ -1160,7 +1162,10 @@ body.pos-stats-on .view, body.pos-stats-on .bottom-bar { display: none !importan
   .pr2 .pt-mini{display:block;font-size:11px;font-weight:800;color:var(--text3,#526077)}
   .pr2 .pt-mini.ws{color:#1D4ED8}.pr2 .pt-mini.cost{color:var(--danger,#dc2626)}
   .pr2 .pt-sb{display:grid;place-items:center}
-  .pr2 [id^="cart-hint-"]{grid-area:hint}
+  .pr2 .pt-foot{grid-area:hint}
+  .pr2 .pt-qs .pt-sb{background:#0f172a;color:#fff;border-color:#0f172a;width:36px;height:40px}.pr2 .pt-step .num-input{height:40px!important}.pr2 .pt-p .pt-sb{height:40px}
+  .ptable-row.pr2{align-items:start!important;column-gap:16px!important}
+  .pr2 .pt-p{flex-flow:row wrap!important;gap:4px 14px!important}.pr2 .pt-p .pt-step,.pr2 .pt-plbl{flex:1 0 100%}
   .ptable-head{display:none!important}
 }
 
@@ -1180,7 +1185,7 @@ body.pos-stats-on .view, body.pos-stats-on .bottom-bar { display: none !importan
 /* (ف) السلّة الجانبيّة على الكمبيوتر ضيّقة (٤٠٠px) ⇒ نفس صفّ الهاتف المرتّب: الصورة والاسم فوق،
    والكمية بجانب السعر بـ±، والجملة فوقه والكلفة تحته */
 #pos-split.on .ptable-head{display:none!important}
-#pos-split.on .ptable-row.pr2{grid-template-columns:96px 1fr !important;grid-template-areas:"prod prod" "qty price" "hint hint";row-gap:10px;position:relative;padding-top:12px}
+#pos-split.on .ptable-row.pr2{grid-template-columns:124px 1fr !important;grid-template-areas:"prod prod" "qty price" "hint hint";row-gap:10px;position:relative;padding-top:12px}
 #pos-split.on .pr2 .pt-product{grid-area:prod;display:flex;align-items:center;gap:12px;padding-inline-end:38px}
 #pos-split.on .pr2 .pt-product .pt-icon{width:56px;height:56px;min-width:56px;border-radius:12px;overflow:hidden}
 #pos-split.on .pr2 .pt-product .pt-name{font-size:14px;font-weight:800;line-height:1.5;white-space:normal}
@@ -1191,7 +1196,8 @@ body.pos-stats-on .view, body.pos-stats-on .bottom-bar { display: none !importan
 #pos-split.on .pr2 .pt-mini{display:block;font-size:11px;font-weight:800;color:var(--text3,#526077)}
 #pos-split.on .pr2 .pt-mini.ws{color:#1D4ED8}#pos-split.on .pr2 .pt-mini.cost{color:var(--danger,#dc2626)}
 #pos-split.on .pr2 .pt-sb{display:grid;place-items:center}
-#pos-split.on .pr2 [id^="cart-hint-"]{grid-area:hint}
+#pos-split.on .pr2 .pt-foot{grid-area:hint}
+#pos-split.on .pr2 .pt-qs .pt-sb{background:#0f172a;color:#fff;border-color:#0f172a}
 
 /* ══ (2026-10-06 ج · دراسة نقطة البيع) ══ */
 .ph-cam{display:flex;flex-direction:column;align-items:center;gap:4px;color:#5b6472}
@@ -1367,12 +1373,14 @@ body.pos-side-open{overflow:hidden}
   #pos-split.on > #v-cart .page-hdr{position:sticky;top:0;z-index:6;padding-block:10px}
   #pos-split.on > #v-cart .container{padding:0 0 14px}
   #pos-split.on > #v-cart .container > .card{border:0;border-radius:0;box-shadow:none}
-  #pos-split.on .ptable-row.pr2{grid-template-columns:78px 1fr!important;grid-template-areas:"prod prod" "qty price" "hint hint";gap:8px 10px;padding:14px 16px 12px;align-items:start}
+  #pos-split.on .ptable-row.pr2{grid-template-columns:118px 1fr!important;grid-template-areas:"prod prod" "qty price" "hint hint";gap:4px 10px;padding:11px 16px 8px;align-items:start}
   #pos-split.on .pr2 .pt-product{gap:10px;padding-inline-end:36px;min-height:40px}
   #pos-split.on .pr2 .pt-product .pt-icon{width:40px;height:40px;min-width:40px;border-radius:10px}
   #pos-split.on .pr2 .pt-product .pt-name{font-size:13.5px;line-height:1.45}
   #pos-split.on .pr2 .pt-q{gap:3px}
-  #pos-split.on .pr2 .pt-q .pt-mini{order:2;text-align:center;font-weight:700}
+  #pos-split.on .pr2 .pt-q .pt-mini{font-weight:700}
+  #pos-split.on .pr2 .pt-qs .pt-sb{background:#0f172a;color:#fff;width:32px}
+  #pos-split.on .pr2 .pt-plbl{flex:1 0 100%;order:-2}
   #pos-split.on .pr2 .pt-p{flex-flow:row wrap;gap:3px 14px;justify-content:flex-start}
   #pos-split.on .pr2 .pt-p .pt-step{order:-1;flex:1 0 100%}
   #pos-split.on .pr2 .pt-mini{color:#5b6472;font-weight:700}
@@ -2925,7 +2933,10 @@ function showToast(msg, type = 'inf') {
   const t = document.createElement('div');
   t.className = 'toast ' + type;
   t.textContent = msg;
-  document.getElementById('toast-wrap').appendChild(t);
+  const tw = document.getElementById('toast-wrap');
+  /* (POS-F30g) أكتر من إشعارين فوق بعض كانوا يغطّوا الشاشة لمّا تنضاف قطع ورا بعض ⇐ الأقدم بيروح (الأخطاء آخر شي) */
+  { const L = [...tw.children].filter(x => x.classList.contains('toast')); while (L.length > 1) { const i = Math.max(0, L.findIndex(x => !x.classList.contains('err'))); L[i].remove(); L.splice(i, 1); } }
+  tw.appendChild(t);
   setTimeout(() => {
     t.style.transition = 'opacity .3s, transform .3s';
     t.style.opacity = '0'; t.style.transform = 'translateY(8px)';
@@ -5629,18 +5640,18 @@ var _gmtM_SH_D04v_1 = GMTModal.open({ bare: true, id: 'gmt-exp-req' });
   _gmtM_SH_D04v_1.body.innerHTML = '<div style="width:100%;max-width:460px;max-height:92vh;overflow:auto;background:#fff;border-radius:22px;padding:18px;box-shadow:0 30px 80px rgba(15,18,25,.25)">' +
     '<div style="font-size:17px;font-weight:900;color:#0f172a">تسجيل مصروف · فرع ' + escH(branch.name || branch.key) + '</div>' +
     '<div style="font-size:12.5px;color:#526077;margin-top:2px">يُرسَل للإدارة ويبقى <b>بانتظار الموافقة</b> — لا يُخصم من الصندوق قبلها.</div>' +
-    '<label style="' + lab + '">البند (على ماذا صُرف؟)</label><input id="ex-title" style="' + inp + '" maxlength="80" placeholder="مثال: أجرة نقل · قرطاسية">' +
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
-      '<div><label style="' + lab + '">المبلغ</label><input id="ex-amount" type="number" min="0" step="0.01" inputmode="decimal" data-fx-usd-hint="#ex-cur" data-fx-rate-from="#ex-rate" style="' + inp + '"></div>' +
-      '<div><label style="' + lab + '">العملة</label><select id="ex-cur" style="' + inp + '"><option value="syp" selected>ليرة سورية</option><option value="usd">دولار $</option></select></div>' +
+    '<label style="' + lab + '">على شو انصرف؟</label><input id="ex-title" style="' + inp + '" maxlength="80" placeholder="مثال: أجرة نقل · قرطاسية"><div id="ex-prev" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>' +
+    '<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:10px">' +
+      '<div><label style="' + lab + '">المبلغ</label><input id="ex-amount" type="number" min="0" step="0.01" inputmode="decimal" data-fx-usd-hint="#ex-cur" data-fx-rate-from="#ex-rate" style="' + inp + ';font-size:18px;font-weight:900;text-align:center"></div>' +
+      '<div><label style="' + lab + '">العملة</label><select id="ex-cur" style="' + inp + ';min-height:49px"><option value="syp" selected>ليرة سورية</option><option value="usd">دولار $</option></select></div>' +
     '</div>' +
-    '<div id="ex-rate-wrap"><label style="' + lab + '">سعر الصرف</label><input id="ex-rate" type="number" min="1" value="' + rate + '" style="' + inp + '"></div>' +
-    '<label style="' + lab + '">نوع المصروف</label><select id="ex-kind" style="' + inp + '">' + EXP_KINDS.map(k => '<option>' + k + '</option>').join('') + '</select>' +
+    '<div style="display:flex;gap:10px"><div id="ex-rate-wrap" style="flex:1;min-width:0"><label style="' + lab + '">سعر الصرف</label><input id="ex-rate" type="number" min="1" value="' + rate + '" style="' + inp + '"></div>' +
+    '<div style="flex:1.4;min-width:0"><label style="' + lab + '">نوع المصروف</label><select id="ex-kind" style="' + inp + ';min-height:43px">' + EXP_KINDS.map(k => '<option>' + k + '</option>').join('') + '</select></div></div>' +
     '<label style="' + lab + '">ملاحظة (اختياري)</label><textarea id="ex-note" rows="2" style="' + inp + ';resize:vertical"></textarea>' +
     '<div id="ex-err" style="min-height:1.2em;margin-top:8px;color:#b91c1c;font-size:13px;font-weight:800"></div>' +
     '<div style="display:flex;gap:8px;margin-top:6px"><button id="ex-save" style="flex:1;background:#D5001C;color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:900;cursor:pointer">إرسال للموافقة</button>' +
     '<button id="ex-x" style="background:#f1f5f9;color:#334155;border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:800;cursor:pointer">إغلاق</button></div>' +
-    '<div style="margin-top:16px;font-size:13px;font-weight:900;color:#0f172a">بانتظار الموافقة في فرعك</div><div id="ex-list" style="margin-top:6px;font-size:12.5px;color:#526077">…</div>' +
+    '<div style="margin-top:16px;font-size:13px;font-weight:900;color:#0f172a">مصاريف فرعك — شو صار فيها</div><div id="ex-list" style="margin-top:6px;font-size:12.5px;color:#526077">…</div>' +
   '</div>';
   
   const $ = (id) => w.querySelector('#' + id);
@@ -5650,13 +5661,20 @@ var _gmtM_SH_D04v_1 = GMTModal.open({ bare: true, id: 'gmt-exp-req' });
   async function list() {
     try {
       const r = await sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/gmt_expenses?branch_key=eq.' + encodeURIComponent(branch.key) +
-                 '&approved=is.false&select=*&order=created_at.desc&limit=15', { headers: sbHeaders() }, 8000);
-      const rows = r.ok ? (await r.json()).filter(x => !x.voided) : [];
+                 '&select=*&order=created_at.desc&limit=60', { headers: sbHeaders() }, 8000);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      /* (POS-F30e) كان بيعرض الناطر بس ⇐ الموظّف ما بيعرف إذا انوافق على مصروفه أو انرفض. قيود الشراء [PO:…] مو مصاريف الموظّف */
+      const all = (await r.json()).filter(x => !/\[PO:/.test(x.note || '') && !/خسائر|تالف/.test([x.category, x.kind, x.title].join(' ')) && (x.requested_by || /سجّله:/.test(x.note || ''))),   /* اللي سجّلته النقطة بس: خسارة التالف مكتوبة بسعر الشراء، ومصاريف الإدارة مو للموظّف */
+         wait = all.filter(x => !x.approved && !x.voided), rows = wait.concat(all.filter(x => x.approved || x.voided).slice(0, 10));
+      const st = x => x.voided ? ['ملغي' + (x.void_reason ? ' — ' + x.void_reason : ''), '#b91c1c', '#fef2f2', '#fecaca'] : x.approved ? [/لم تُخصم من الصندوق/.test(x.note || '') ? 'الإدارة دفعته — ما نقص صندوقك' : 'الإدارة وافقت — انخصم من صندوقك', '#047857', '#ecfdf5', '#a7f3d0'] : ['ناطر موافقة', '#b45309', '#fffbeb', '#fde68a'];
+      const tt = [...new Set(all.filter(x => !x.voided).map(x => String(x.title || '').trim()).filter(t => t && t.length <= 40))].slice(0, 5);
+      $('ex-prev').innerHTML = tt.map(t => '<button type="button" data-ex-t="' + escH(t) + '" style="min-height:36px;border:1px solid #e2e8f0;background:#f8fafc;color:#334155;border-radius:99px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer">' + escH(t) + '</button>').join('');
+      $('ex-prev').querySelectorAll('[data-ex-t]').forEach(b => { b.onclick = () => { $('ex-title').value = b.dataset.exT; $('ex-amount').focus(); }; });
       $('ex-list').innerHTML = rows.length ? rows.map(x =>
-        '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #eef2f7;border-radius:10px;margin-bottom:6px">' +
-        '<span><b style="color:#0f172a">' + escH(x.title || '') + '</b><br><small>' + escH(x.kind || '') + ' · ' + new Date(x.created_at).toLocaleDateString('ar-SY') + '</small></span>' +
-        '<span style="font-weight:900;color:#b45309;white-space:nowrap" dir="ltr">' + Number(x.amount || 0).toLocaleString('en-US') + ' ' + (x.currency === 'syp' ? 'ل.س' : '$') + '</span></div>').join('')
-        : 'لا مصروف معلّق.';
+        '<div data-ex-st="' + (x.voided ? 'void' : x.approved ? 'ok' : 'wait') + '" style="display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid ' + st(x)[3] + ';background:' + st(x)[2] + ';border-radius:10px;margin-bottom:6px">' +
+        '<span style="min-width:0;overflow-wrap:anywhere"><b style="color:#0f172a">' + escH(x.title || '') + '</b><br><small><b style="color:' + st(x)[1] + '">' + escH(st(x)[0]) + '</b> · ' + escH(x.kind || '') + ' · ' + posTime(x.created_at).slice(0, 10) + '</small></span>' +
+        '<span style="font-weight:900;color:' + st(x)[1] + ';white-space:nowrap" dir="ltr">' + Number(x.amount || 0).toLocaleString('en-US') + ' ' + (x.currency === 'syp' ? 'ل.س' : '$') + '</span></div>').join('')
+        : 'ما في مصاريف مسجّلة.';
     } catch (_) { $('ex-list').textContent = 'تعذّرت القراءة الآن.'; }
   }
   $('ex-save').onclick = async () => {
@@ -5864,7 +5882,7 @@ var _gmtM_SH_D04v_3 = GMTModal.open({ bare: true, id: 'gmt-send-remit' });
     } catch (_) { $('sr-box').textContent = 'تعذّرت القراءة الآن.'; }
     try {
       const ev = await _posCashFeed();
-      $('sr-log').innerHTML = ev.length ? ev.slice(0, 40).map(e => '<div style="display:flex;gap:8px;padding:7px 2px;border-bottom:1px solid #f1f5f9"><span>' + e.i + '</span><span style="flex:1">' + e.x + '<br><small style="color:#94a3b8">' + escH(e.at.slice(0, 16).replace('T', ' ')) + '</small></span></div>').join('') : 'ولا حركة بعد.';
+      $('sr-log').innerHTML = ev.length ? ev.slice(0, 40).map(e => '<div style="display:flex;gap:8px;padding:7px 2px;border-bottom:1px solid #f1f5f9"><span>' + e.i + '</span><span style="flex:1">' + e.x + '<br><small style="color:#94a3b8">' + escH(posTime(e.at)) + '</small></span></div>').join('') : 'ولا حركة بعد.';
       _cashMarkSeen(ev);
     } catch (_) { $('sr-log').textContent = 'تعذّرت قراءة السجلّ.'; }
   }
@@ -8666,7 +8684,7 @@ function renderProds() {
     const decBtn = (!isExternal && inCart && !p._is_offer) ? `
       <button class="prod-quick-dec" onclick="event.stopPropagation();decProd('${p.id}')" aria-label="إنقاص قطعة"
 >−</button>
-      <span style="position:absolute;top:4px;left:4px;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--red);color:#fff;
+      <span data-card-qty="${escH(p.id)}" style="position:absolute;top:4px;left:4px;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--red);color:#fff;
           font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;z-index:2;">×${inCart.qty}</span>` : '';
     const addBtn = decBtn + (!isExternal ? `
       <button title="إضافة للفاتورة" aria-label="إضافة للفاتورة" class="prod-quick-add" onclick="event.stopPropagation();toggleProd('${p.id}')">
@@ -9080,6 +9098,17 @@ function clearCart() {
 
 /* (2026-10-04 م) وثيقة التصميم · صورة ٤: «سعر البيع ينحطّ بالفراغ، وفوقه سعر الجملة والكلفة تحته،
    وهو بيحسن يختار يعلّي وينزّل أو يكتبه». زرّان ±١$ حول الحقل — والحارسُ نفسه يُطبَّق عبر updPriceCart. */
+/* (POS-F30b · seq 2447 «تحسين شاشة البيع والسلة») أزرار + − كانت حوالين السعر بس، والكمية بلا أزرار ⇐ الموظّف بيكبس + ليزيد قطعة فبيزيد السعر */
+function _cartSum(it) { return it.qty > 1 ? '<bdi dir="ltr">' + it.qty + ' × $' + (Number(it.price) || 0).toFixed(2) + '</bdi> = <b dir="ltr">$' + (it.price * it.qty).toFixed(2) + '</b>' : ''; }
+function cartQtyShow(id) { const i = document.getElementById('cart-qinput-' + id); if (i && cart[id]) i.value = cart[id].qty; }
+function stepQtyCart(id, dir) {
+  if (!cart[id]) return;
+  const want = cart[id].qty + dir, max = posAvailMax(cart[id].prod);
+  if (want < 1) { showToast('لتشيل القطعة كلّها اكبس على السلّة الحمرا جنب اسمها', 'info'); return; }
+  if (want > max) { showToast(posHeldOf(id) ? posFrozenMsg(cart[id].prod) : 'الموجود بفرعك ' + _pcs(max) + ' بس', 'err'); return; }
+  updQtyCart(id, want); cartQtyShow(id);
+}
+window.stepQtyCart = stepQtyCart; window.cartQtyShow = cartQtyShow;
 function stepPriceCart(id, dir) {
   const inp = document.getElementById('cart-pinput-' + id);
   if (!inp) return;
@@ -9139,11 +9168,15 @@ function renderCart() {
       </div>
       <div class="pt-q">
         <span class="pt-mini">الكمية</span>
-        <input class="num-input" type="number" min="1" max="${posAvailMax(item.prod)}" value="${item.qty}"
-          oninput="updQtyCart('${item.prod.id}',this.value)">
+        <div class="pt-step pt-qs">
+          <button type="button" class="pt-sb" aria-label="نقّص قطعة" onclick="stepQtyCart('${item.prod.id}',-1)">−</button>
+        <input class="num-input" type="number" min="1" max="${posAvailMax(item.prod)}" value="${item.qty}" id="cart-qinput-${item.prod.id}" aria-label="الكمية"
+          onfocus="this.select()" oninput="updQtyCart('${item.prod.id}',this.value)" onchange="cartQtyShow('${item.prod.id}')">
+          <button type="button" class="pt-sb" aria-label="زيد قطعة" onclick="stepQtyCart('${item.prod.id}',1)">+</button>
+        </div>
       </div>
       <div class="pt-p">
-        <span class="pt-mini ws">جملة ${wholesale > 0 ? '$'+wholesale.toFixed(2) : '—'}</span>
+        <span class="pt-mini pt-plbl">سعر القطعة $</span>
         <div class="pt-step">
           <button type="button" class="pt-sb" aria-label="خفض السعر" onclick="stepPriceCart('${item.prod.id}',-1)">−</button>
         <input class="num-input ${inputCls}" type="number" min="0.01" step="0.01" value="${price}"
@@ -9152,6 +9185,7 @@ function renderCart() {
           oninput="updPriceCart('${item.prod.id}',this.value)">
           <button type="button" class="pt-sb" aria-label="رفع السعر" onclick="stepPriceCart('${item.prod.id}',1)">+</button>
         </div>
+        <span class="pt-mini ws">جملة ${wholesale > 0 ? '$'+wholesale.toFixed(2) : '—'}</span>
         <span class="pt-mini cost">كلفة ${netCost > 0 ? '$'+netCost.toFixed(2) : '—'}</span>
       </div>
       <div class="pt-total pt-ws" style="font-size:11px;color:${wholesale>0?'#1D4ED8':'var(--text3)'};">
@@ -9165,6 +9199,7 @@ function renderCart() {
           <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
         </button>
       </div>
+      <div class="pt-foot"><div class="pt-sum" id="cart-ptotal-${item.prod.id}">${_cartSum(item)}</div>
       <div id="cart-hint-${item.prod.id}" style="grid-column:1/-1;">
       ${blockedByNetCost ? `
         <div class="pt-ws-hint" style="background:#fef2f2;border-color:#fca5a5;color:#991b1b;font-weight:900;">
@@ -9181,7 +9216,7 @@ function renderCart() {
         </div>` : ''}
       ${!blockedByNetCost && !warnNoCommission && comm > 0 ? `
         <div class="pt-ws-hint ${margin >= 5 ? 'profit-good' : 'profit-weak'}">عمولتك: $${(comm * item.qty).toFixed(2)}</div>` : ''}
-      </div>
+      </div></div>
     </div>`;
   }).join('');
 
@@ -9214,7 +9249,7 @@ function updPriceCart(id, v) {
   cart[id].price = raw;
   // تحديث إجمالي السطر مباشرة (بدون إعادة رسم الجدول لمنع تحرك المؤشر)
   const totalEl = document.getElementById('cart-ptotal-' + id);
-  if (totalEl) totalEl.textContent = '$ ' + (raw * cart[id].qty).toFixed(2);
+  if (totalEl) totalEl.innerHTML = _cartSum(cart[id]);
   // تحديث التحذيرات مباشرة
   const hintEl = document.getElementById('cart-hint-' + id);
   if (hintEl) {
@@ -9254,7 +9289,11 @@ function updQtyCart(id, v) {
   { const chs = [...document.querySelectorAll('[data-serial-chip]')].filter(c => { const k = c.getAttribute('data-serial-chip'); return k === String(id) || k.startsWith(id + '|'); });
     if (chs.length) { const w = document.createElement('span'); w.innerHTML = posSerialChip(cart[id]); chs.slice(1).forEach(c => c.remove()); chs[0].replaceWith(...w.children); } }
   const el = document.getElementById('cart-ptotal-' + id);
-  if (el) el.textContent = '$ ' + (cart[id].price * cart[id].qty).toFixed(2);
+  if (el) el.innerHTML = _cartSum(cart[id]);
+  { const cq = document.querySelector('[data-card-qty="' + CSS.escape(String(id)) + '"]'); if (cq) cq.textContent = '×' + cart[id].qty; }   /* شارة العدد على بطاقة المنتج */
+  /* 🐞 (POS-F30b) العمولة تحت القطعة كانت تضلّ على العدد القديم لمّا تتغيّر الكمية */
+  { const hp = document.querySelector('#cart-hint-' + CSS.escape(String(id)) + ' .profit-good, #cart-hint-' + CSS.escape(String(id)) + ' .profit-weak'), ws = Number(cart[id].prod.wholesale_price) || 0;
+    if (hp && ws > 0) hp.textContent = 'عمولتك: $' + (Math.max(0, cart[id].price - ws) * commissionRate() * cart[id].qty).toFixed(2); }
   syncCartTotal();
   updateFab();
 }
@@ -13809,14 +13848,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b878"></script>
+<script src="gmt-pwa.js?v=20261215b887"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b797"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b878"></script>
+<script src="gmt-whatsnew.js?v=20261215b887"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>
