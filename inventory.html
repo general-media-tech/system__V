@@ -12076,15 +12076,20 @@ async function bulkUndoDelete(){
   if(!rows||!rows.length) return;
   const {url,key}=getMainSBConfig(); if(!url||!key) return;
   const H={apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'};
-  showLoading('↺ جارٍ إرجاع '+rows.length+' منتج…'); let ok=0;
+  showLoading('↺ جارٍ إرجاع '+rows.length+' منتج…');
+  /* (INV-F43 · SH-F29) بالسلّة بينعلّم «رجع» بس اللي رجع فعلاً — قبل كان الكلّ بينعلّم، فاللي ما رجع كان بيختفي من السلّة كمان */
+  const back=[], bad=[]; let trashErr=''; const why=async x=>{ let t=''; try{ t=(await x.json()).message||''; }catch(_){} return t||('HTTP '+x.status); };
   try{
-    for(const r of rows){ try{ const x=await fetch(url+'/rest/v1/products',{method:'POST',headers:Object.assign({Prefer:'return=minimal'},H),body:JSON.stringify(r)}); if(x.ok) ok++; }catch(_){} }
-    const ids=rows.map(r=>encodeURIComponent(String(r.id))).join(',');
-    try{ await fetch(url+'/rest/v1/gmt_trash?tbl=eq.products&restored_at=is.null&row_id=in.('+ids+')',{method:'PATCH',headers:Object.assign({Prefer:'return=minimal'},H),body:JSON.stringify({restored_at:new Date().toISOString()})}); }catch(_){}
+    for(const r of rows){ try{ const x=await fetch(url+'/rest/v1/products',{method:'POST',headers:Object.assign({Prefer:'return=minimal'},H),body:JSON.stringify(r)}); if(x.ok) back.push(r); else bad.push({r,m:await why(x)}); }catch(e){ bad.push({r,m:(e&&e.message)||'انقطع الاتصال'}); } }
+    if(back.length){ const ids=back.map(r=>encodeURIComponent(String(r.id))).join(',');
+      try{ const x=await fetch(url+'/rest/v1/gmt_trash?tbl=eq.products&restored_at=is.null&row_id=in.('+ids+')',{method:'PATCH',headers:Object.assign({Prefer:'return=minimal'},H),body:JSON.stringify({restored_at:new Date().toISOString()})}); if(!x.ok) trashErr=await why(x); }catch(e){ trashErr=(e&&e.message)||'انقطع الاتصال'; } }
   } finally { hideLoading(); }
   try{ if(typeof loadProducts==='function') await loadProducts(); if(typeof renderAll==='function') renderAll(); }catch(_){}
   try{ if(typeof allProducts!=='undefined' && allProducts.length) bulkAllProducts=JSON.parse(JSON.stringify(allProducts)); else await bulkLoad(); bulkUpdateStats(); bulkRenderList(); }catch(_){}
-  showToast(ok===rows.length?'↺ رجعوا '+ok+' منتج كما كانوا':'⚠️ رجع '+ok+' من '+rows.length+' — الباقي من سلّة المحذوفات', ok===rows.length?'success':'warning');
+  const ok=back.length;
+  showToast(!bad.length?'↺ رجعوا '+ok+' منتج كما كانوا':'⚠️ رجع '+ok+' من '+rows.length+' — ما رجع: '+bad.slice(0,3).map(b=>'«'+(b.r.name||b.r.id)+'» ('+b.m+')').join('، ')+(bad.length>3?' و'+(bad.length-3)+' غيرهم':'')+' — ضلّوا بسلّة المحذوفات', !bad.length?'success':'warning');
+  if(trashErr) showToast('⚠️ المنتجات رجعت، بس السلّة ما تحدّثت ('+trashErr+') — لا ترجّعهم منها مرّة تانية','warning');
+  try{ if((bad.length||trashErr) && window.GMTBug && GMTBug.log) GMTBug.log('error','تراجع الحذف الجماعي: ما رجع '+bad.length+' من '+rows.length+(bad[0]?' — '+bad[0].m:'')+(trashErr?' · السلّة: '+trashErr:''),{type:'stock_write'}); }catch(_){}
 }
 window.bulkUndoDelete = bulkUndoDelete;
 

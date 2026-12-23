@@ -309,7 +309,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     if (!Array.isArray(back) || !back.length) { bt.disabled = false; bt.textContent = 'حفظ'; await GMTAsk.alert('هالرقم تغيّر من مكان تاني — اضغط «فحصٌ جديد» لتشوف الجديد.', { title: 'ما كتبنا فوقه' }); return; }
     p[col] = v;
     var who = ''; try { who = (GMTRole.name && GMTRole.name()) || 'admin'; } catch (_) {}
-    wr('POST', 'gmt_audit', { at: new Date().toISOString(), actor: who, page: 'أداة_التسويات.html', action: 'missing_fill', entity: 'products', entity_id: id, entity_name: p.name, field: col, old_value: old == null ? null : String(old), new_value: String(v), reason: 'أداة التسويات', sovereign: false }, 'return=minimal').catch(function () {});
+    wr('POST', 'gmt_audit', { at: new Date().toISOString(), actor: who, page: 'أداة_التسويات.html', action: 'missing_fill', entity: 'products', entity_id: id, entity_name: p.name, field: col, old_value: old == null ? null : String(old), new_value: String(v), reason: 'أداة التسويات', sovereign: false }, 'return=minimal').catch(function (e) { var m = 'الرقم انحفظ لـ«' + p.name + '»، بس سجلّ «مين غيّر» ما انكتب — ' + (e && e.message || e); try { if (window.GMTBug && GMTBug.log) GMTBug.log('error', m, { type: 'audit_write' }); } catch (_) {} GMTAsk.alert(m, { title: 'تنبيه' }); });   /* (SH-F29) */
     /* البطاقتين بينحسبوا من جديد من نفس البيانات ⇐ السطر المكتمل بيطلع وبيضلّ اللي لسّا ناقص */
     for (var i = 0; i < rep.length; i++) if (rep[i].id === 'np' || rep[i].id === 'mp') { var sev = rep[i].sev; rep[i] = await (rep[i].id === 'np' ? noPrice : minOdd)(); rep[i].sev = sev; repaint(i); }
     head();
