@@ -1,5 +1,5 @@
 // (CAT-D04 · D05 · F05) «وزّع الصور والروابط»: لصق روابط ⇐ تنزيل لحاله ⇐ قصّ ⇐ المنتج ⇐ أوّل صورة بالجرد وآخر صورة بالمتجر ⇐ تراجع
-const H = require('./h.js'), fs = require('fs'), path = require('path');
+const H = require('./h.js'), fs = require('fs'), path = require('path');process.chdir(path.join(__dirname, '../..'));
 let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const row = id => H.call('/rest/v1/products?id=eq.' + id + '&select=*', undefined, 'GET').then(r => r[0]);
 const store = () => H.call('/rest/v1/gmt_store?id=eq.1&select=*', undefined, 'GET').then(r => r[0]);
