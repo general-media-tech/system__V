@@ -110,8 +110,10 @@
   }
   function desk() {
     var mq = g.matchMedia('(min-width:1024px)'), sb = $('search-bar'), slot = $('dh-search'), mark = d.createComment('search-bar'), H = $('desk-head'); if (!sb || !slot || !H) return;
-    sb.parentNode.insertBefore(mark, sb);
-    var place = function () { var foc = sb.contains(d.activeElement) && d.activeElement; if (mq.matches) slot.appendChild(sb); else mark.parentNode.insertBefore(sb, mark); if (foc) foc.focus(); };
+    /* خانة البحث وزرّا «تحديث/الرئيسية» (التطبيق والموظّف) هنّ نفسهم — بينتقلوا للرأس على الكمبيوتر وبيرجعوا مكانهم بالموبايل */
+    var mv = [[sb, slot, mark]]; ['store-app-refresh', 'store-app-home'].forEach(function (id) { if ($(id) && $('dh-app')) mv.push([$(id), $('dh-app'), d.createComment(id)]); });
+    mv.forEach(function (m) { m[0].parentNode.insertBefore(m[2], m[0]); });
+    var place = function () { var foc = sb.contains(d.activeElement) && d.activeElement; mv.forEach(function (m) { if (mq.matches) m[1].appendChild(m[0]); else m[2].parentNode.insertBefore(m[0], m[2]); }); if (foc) foc.focus(); };
     place(); if (mq.addEventListener) mq.addEventListener('change', place); else mq.addListener(place);
     var tap = function (a) { return function () { var x = d.querySelector('[data-action="' + a + '"]'); if (x) x.click(); }; };
     H.addEventListener('click', function (e) {

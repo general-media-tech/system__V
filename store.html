@@ -351,8 +351,9 @@ window.GMT_PUBLIC = 1;</script>
       #dh-search #search-input:placeholder-shown~button[onclick^="closeSearch"]{display:none}
       #dh-search #camfinder-btn,#dh-search #studio-btn{display:none!important}
       .dh-acts{display:flex;align-items:center;gap:4px;flex:none}
-      .dh-acts>button,.dh-staff{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:58px;height:56px;padding:0 6px;background:none;border:0;border-radius:10px;font:500 12px/1 Tajawal,Cairo,sans-serif;color:#333;cursor:pointer;text-decoration:none}
-      .dh-acts>button:hover,.dh-staff:hover{background:#f4f5f7;color:#D5001C}.dh-acts i{font-size:24px}
+      .dh-acts>button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:58px;height:56px;padding:0 6px;background:none;border:0;border-radius:10px;font:500 12px/1 Tajawal,Cairo,sans-serif;color:#333;cursor:pointer}
+      #dh-app{display:flex;gap:6px}#dh-app>i:not([hidden]){display:grid;place-items:center;width:44px;height:48px}
+      .dh-acts>button:hover,#dh-app>i:hover{background:#f4f5f7;color:#D5001C}.dh-acts i{font-size:24px}
       .dh-badge{position:absolute;top:2px;inset-inline-start:8px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#D5001C;color:#fff;font:700 11px/18px Tajawal,sans-serif;text-align:center}.dh-badge[hidden]{display:none}
       .dh-cur{display:inline-flex;border:1px solid #111;border-radius:10px;overflow:hidden;margin-inline-end:8px}.dh-cur button{border:0;height:38px;padding:0 11px;font:700 13px Tajawal,Cairo,sans-serif;cursor:pointer;white-space:nowrap}
       .dh-nav{border-top:1px solid #eef0f3}.dh-nav .dh-in{display:flex;align-items:center;gap:6px;height:46px}
@@ -399,6 +400,7 @@ window.GMT_PUBLIC = 1;</script>
       #cart-items{grid-column:2;grid-row:2;background:#fafbfc;border-right:1px solid #eceef1;min-height:0}#cart-items>*{background:#fff!important;flex:none}
       #co-sum{grid-column:2;grid-row:3;padding:14px 20px 20px;background:#fafbfc;border-right:1px solid #eceef1;border-top:1px solid #eceef1;max-height:52vh;overflow-y:auto}
     }
+    @media (min-width:1024px) and (max-width:1279.98px){.dh-logo span{display:none}.dh-top{gap:14px}.dh-acts{gap:0}.dh-acts>button{min-width:46px;padding:0 3px;font-size:11px}}
     @media (min-width:1024px){ #main-content{--gc:4} [data-container] section>.overflow-x-auto>:nth-child(n+9){display:none!important} #cat-page.cp-side .cp-grid{grid-template-columns:repeat(4,minmax(0,1fr))} #cat-page:not(.cp-side) .cp-grid{grid-template-columns:repeat(5,minmax(0,1fr))} }
     @media (min-width:1280px){ #main-content{--gc:5} [data-container] section>.overflow-x-auto>:nth-child(n+9){display:flex!important} [data-container] section>.overflow-x-auto>:nth-child(n+11){display:none!important} }
     @media (min-width:1560px){ #main-content{--gc:6} [data-container] section>.overflow-x-auto>:nth-child(n+11){display:flex!important} [data-container] section>.overflow-x-auto>:nth-child(n+13){display:none!important} #cat-page.cp-side .cp-grid{grid-template-columns:repeat(5,minmax(0,1fr))} #cat-page:not(.cp-side) .cp-grid{grid-template-columns:repeat(6,minmax(0,1fr))} }
@@ -489,7 +491,7 @@ window.GMT_PUBLIC = 1;</script>
     <div id="dh-search"></div>
     <div class="dh-acts">
       <span class="dh-cur" role="group" aria-label="عملة عرض الأسعار"><button type="button" data-store-cur="usd">دولار $</button><button type="button" data-store-cur="syp">ليرة S.P</button></span>
-      <a class="dh-staff" data-staff-home href="home.html" style="display:none"><i class="ph ph-house"></i>النظام</a>
+      <span id="dh-app"></span>
       <button type="button" data-dh="offers"><i class="ph ph-seal-percent"></i>العروض</button>
       <button type="button" data-dh="comments"><i class="ph ph-star"></i>التقييمات</button>
       <button type="button" data-dh="whatsapp"><i class="ph ph-whatsapp-logo"></i>واتساب</button>
