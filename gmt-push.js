@@ -130,7 +130,7 @@
   async function openPanel(topics) {
     if (PUBLIC) return; ensureCss();
     var old = doc.getElementById('gmt-push-ov'); if (old) old.remove();
-    var ov = doc.createElement('div'); ov.id = 'gmt-push-ov'; ov.setAttribute('data-nosound', '');
+    var ov = doc.createElement('div'); ov.id = 'gmt-push-ov'; ov.setAttribute('data-nosound', ''); ov.setAttribute('data-gmt-modal', '');   /* رجوع الهاتف بيسكّرها (seq 2444) */
     async function paint() {
       var st = await status(), h = '<div class="bx"><h3>🔔 الإشعارات</h3>';
       if (st === 'unsupported') h += '<p>جهازك أو متصفّحك لا يدعم الإشعارات — استعمل Chrome على أندرويد أو الكمبيوتر.</p>';
