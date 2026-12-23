@@ -20,10 +20,10 @@ const dir = path.join(__dirname, '../../img/p'); const pics = fs.readdirSync(dir
       window.__f = []; const o = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { window.__f.push(b); return o(b); }; HTMLAnchorElement.prototype.click = function () {}; });
     await pg.evaluate(() => openInvFromList('984')); await sleep(900);
     // ① النشرة
-    const plh = await pg.evaluate(() => { let t = ''; window.open = () => ({ document: { write: x => { t += x; }, close() {} } }); printPriceList(); return t; });
+const plh = await pg.evaluate(async () => { let t = ''; window.open = () => ({ closed: false, document: { open() { t = ''; }, write: x => { t += x; }, close() {} } }); await printPriceList(); return t; });
     const w = await pg.context().newPage(); await w.setViewportSize({ width: 390, height: 844 }); await w.setContent(plh); await sleep(1200);
     let r = await w.evaluate(() => ({ imgs: [...document.images].map(i => [i.naturalWidth, i.src.slice(0, 5)]), vp: !!document.querySelector('meta[name=viewport]'), t: document.body.textContent, rows: document.querySelectorAll('tbody tr').length, b: document.querySelectorAll('tbody b').length }));
-    ok(r.imgs.length === 2 && r.imgs.every(x => x[0] > 20 && x[1] !== 'data:'), 'النشرة: الصور ظاهرة فعلاً ' + JSON.stringify(r.imgs));
+    ok(r.imgs.length === 2 && r.imgs.every(x => x[0] > 20 && x[1] === 'data:' && Math.max(x[0], 0) <= 200), 'النشرة: الصور ظاهرة فعلاً ' + JSON.stringify(r.imgs));
     ok(r.vp, 'النشرة: بعرض الهاتف (viewport)');
     ok(r.rows === 2 && !/رفّ محلّ|بند صفري/.test(r.t), 'النشرة: بلا أصول المحلّ والبنود الصفرية');
     ok(!r.b && !/43\.21/.test(r.t), 'النشرة: الأسماء مهرّبة وبلا كلفة');
@@ -31,8 +31,9 @@ const dir = path.join(__dirname, '../../img/p'); const pics = fs.readdirSync(dir
     await w.close();
     // ② الطباعة
     await pg.evaluate(() => doPrint()); await sleep(300);
-    r = await pg.evaluate(() => [...document.getElementById('inv-print-iframe').contentDocument.images].map(i => i.getAttribute('src')).filter(s => /img\/p\//.test(s)).length);
-    ok(r >= 2, 'طباعة الفاتورة: روابط الصور الحقيقية ' + r);
+    r = await pg.evaluate(async () => { const L = [...document.getElementById('inv-print-iframe').contentDocument.images]; await Promise.all(L.map(i => i.decode().catch(() => {})));
+      return { n: L.length, big: L.filter(i => i.closest('#inv-items-tbl') && /^(blob|http)/.test(i.src) && i.naturalWidth > 220).length, small: L.filter(i => /^data:image\/jpeg/.test(i.src) && i.naturalWidth > 20 && i.naturalWidth <= 200).length }; });
+    ok(r.small === 2 && !r.big, 'طباعة الفاتورة: كلّ الصور موجودة وبنسخ صغيرة (سبب صفحات الموبايل الفاضية · seq 2453) ' + JSON.stringify(r));
     // ③ HTML
     const html = async () => { await pg.evaluate(() => { window.__f = []; return exportInvHTML(); }); await sleep(200); return pg.evaluate(() => window.__f[window.__f.length - 1].text()); };
     let h = await html();
