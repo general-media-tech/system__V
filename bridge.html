@@ -148,9 +148,9 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
   <script src="gmt-brand.js?v=20261029z4"></script>
 <!-- (2026-10-04 ي) حارسُ الصلاحيات: الأداة تُفتح للأدمن ولمن مُنح صلاحيتها بالاسم -->
-<script src="gmt-tools.js?v=20261215b494"></script>
+<script src="gmt-tools.js?v=20261215b502"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b494"></script>
+<script src="gmt-account.js?v=20261215b502"></script>
 </head>
 <body>
 <!-- (TASK-A0573 · المالك seq 970–971 · امتداد A0571) أوّل فتح على جهازٍ جديد: سكربتاتٌ متزامنة قبل أيّ عنصر ⇒ شاشة بيضاء ٧–١١ث على إنترنت ١م.ب/ث.
@@ -173,21 +173,21 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261215b494"></script>
+  <script src="gmt-core.js?v=20261215b502"></script>
   <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261221a1" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-ask.js?v=20261215b342" defer></script>
   <script src="gmt-undo.js?v=20261220a2" defer></script>
-  <script src="gmt-stock.js?v=20261215b494" defer></script>
+  <script src="gmt-stock.js?v=20261215b502" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b403" defer></script>
+  <script src="gmt-notify.js?v=20261215b502" defer></script>
   <script src="gmt-suggest.js?v=20261215b391"></script>
   <script src="gmt-match.js?v=20261215b391"></script>
   <script src="gmt-enrich.js?v=20261127b45"></script>
   <script src="gmt-specs.js?v=20261103a"></script>
-  <script src="gmt-staff.js?v=20261215b494"></script>
+  <script src="gmt-staff.js?v=20261215b502"></script>
 
 
 <!-- ══ LOADING ══ -->
@@ -352,14 +352,14 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
       <!-- اختلاف السعر -->
       <div id="ml-price-section" class="hidden" style="margin-top:12px;">
         <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:12px;">
-          <div style="font-size:12px;font-weight:700;color:var(--warn);margin-bottom:10px;">⚡ اختلاف في السعر — اختر السعر الذي تريد تطبيقه على الاثنين</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <button id="ml-btn-inv" onclick="mlChoosePrice('inv')" style="background:#fff;border:2px solid var(--border);border-radius:10px;padding:12px;cursor:pointer;text-align:center;font-family:'Cairo',sans-serif;transition:.15s;">
-              <div style="font-size:10px;color:var(--text3);margin-bottom:4px;font-weight:600;">سعر الجرد</div>
+          <div style="font-size:12px;font-weight:700;color:var(--warn);margin-bottom:10px;">💲 السعر واحد ومكانه الجرد — والمتجر بيقرا منه</div>
+          <div>
+            <button id="ml-btn-inv" onclick="mlChoosePrice('inv')" style="background:#fff;border:2px solid var(--border);border-radius:10px;padding:12px;cursor:pointer;text-align:center;font-family:'Cairo',sans-serif;transition:.15s;width:100%;">
+              <div style="font-size:10px;color:var(--text3);margin-bottom:4px;font-weight:600;">سعر المنتج</div>
               <div id="ml-inv-price" style="font-size:20px;font-weight:900;color:var(--red);">—</div>
-              <div style="font-size:10px;color:var(--text3);margin-top:4px;">يُطبَّق على المتجر</div>
+              <div style="font-size:10px;color:var(--text3);margin-top:4px;">هو نفسه يلي بيشوفه الزبون</div>
             </button>
-            <button id="ml-btn-store" onclick="mlChoosePrice('store')" style="background:#fff;border:2px solid var(--border);border-radius:10px;padding:12px;cursor:pointer;text-align:center;font-family:'Cairo',sans-serif;transition:.15s;">
+            <button id="ml-btn-store" hidden onclick="mlChoosePrice('store')" style="background:#fff;border:2px solid var(--border);border-radius:10px;padding:12px;cursor:pointer;text-align:center;font-family:'Cairo',sans-serif;transition:.15s;">
               <div style="font-size:10px;color:var(--text3);margin-bottom:4px;font-weight:600;">سعر المتجر</div>
               <div id="ml-store-price" style="font-size:20px;font-weight:900;color:var(--blue);">—</div>
               <div style="font-size:10px;color:var(--text3);margin-top:4px;">يُطبَّق على الجرد</div>
@@ -370,7 +370,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
             <span style="font-size:12px;font-weight:800;color:var(--text2);white-space:nowrap;">✏️ سعر جديد $</span>
             <input id="ml-custom-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="اكتبه هنا" oninput="mlCustomPrice()" style="flex:1;min-width:0;border:1px solid var(--border);border-radius:8px;padding:8px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:800;">
           </div>
-          <div style="font-size:10px;color:var(--text3);margin-top:4px;text-align:center;">السعر الجديد يُطبَّق على الجرد والمتجر معاً</div>
+          <div style="font-size:10px;color:var(--text3);margin-top:4px;text-align:center;">بدّك تغيّره؟ اكتب الجديد — بينكتب بالجرد وبيبيّن بكلّ مكان</div>
           <div id="ml-price-chosen" style="display:none;margin-top:8px;text-align:center;font-size:12px;font-weight:700;color:var(--green);">✅ تم الاختيار</div>
         </div>
       </div>
@@ -425,19 +425,17 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
     <div class="modal-body">
       <div id="ms-info"></div>
       <div class="price-compare">
-        <div class="price-box"><div class="src">سعر الجرد</div><div class="val" id="ms-inv-price" style="color:var(--red);">—</div></div>
-        <div style="font-size:20px;color:var(--text3);">↔</div>
-        <div class="price-box"><div class="src">سعر المتجر</div><div class="val" id="ms-store-price" style="color:var(--blue);">—</div></div>
+        <div class="price-box"><div class="src">سعر المنتج</div><div class="val" id="ms-inv-price" style="color:var(--red);">—</div></div>
+        <div class="price-box"><div class="src">الظاهر بالقائمة (قديم)</div><div class="val" id="ms-store-price" style="color:var(--blue);">—</div></div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
-        <button class="btn btn-red btn-sm" onclick="msSyncPrice('inv')" id="ms-btn-inv">اعتمد سعر الجرد</button>
-        <button class="btn btn-blue btn-sm" onclick="msSyncPrice('store')" id="ms-btn-store">اعتمد سعر المتجر</button>
+        <button class="btn btn-red btn-sm" onclick="msSyncPrice('inv')" id="ms-btn-inv">حدّث القائمة على سعر المنتج</button>
       </div>
       <!-- (TASK-0199) أو سعرٌ جديد يُكتب ⇒ للجرد والمتجر معاً -->
       <div style="display:flex;gap:6px;align-items:center;margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 10px;">
         <span style="font-size:12px;font-weight:800;color:var(--text2);white-space:nowrap;">✏️ سعر جديد $</span>
         <input id="ms-custom-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="اكتبه" style="flex:1;min-width:0;border:1px solid var(--border);border-radius:8px;padding:8px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:800;">
-        <button class="btn btn-green btn-sm" onclick="msSyncPrice('custom')" id="ms-btn-custom">اعتمده للاثنين</button>
+        <button class="btn btn-green btn-sm" onclick="msSyncPrice('custom')" id="ms-btn-custom">اعتمده</button>
       </div>
     </div>
     <div class="modal-foot">
@@ -1018,7 +1016,7 @@ function renderTab1(q){
         ${linked && !match && optMatch(p)?(o=>`<div style="margin-top:4px;font-size:11px;color:var(--green);">🧩 خيار «<strong>${esc(o.v.name||'')}</strong>»${o.type?' ('+esc(o.type)+')':''} في منتج المتجر «<strong>${esc(o.sp.name||'')}</strong>»</div>`)(optMatch(p)):''}
         ${linked && match?`<div style="margin-top:4px;font-size:11px;color:var(--green);display:flex;align-items:center;gap:4px;">
           ✅ مرتبط: <strong>${esc(match.name||match.short_name||'—')}</strong>
-          ${match.price!=p.price?`<span style="color:var(--warn);font-size:10px;">(سعر المتجر: $${fmt(match.price)})</span>`:''}
+          ${match.price!=p.price?`<span style="color:var(--warn);font-size:10px;">(القائمة لسّا على $${fmt(match.price)})</span>`:''}
         </div>`:''}
         ${!p.barcode?`<div style="margin-top:4px;font-size:10px;color:var(--text3);">لا يمكن الربط بدون باركود — أضف باركود أولاً</div>`:''}
       </div>
@@ -1392,13 +1390,9 @@ function mlSelect(itemId, itemPrice){
 
   if(priceDiff){
     ps.classList.remove('hidden');
-    mlPriceChoice = null;
-    document.getElementById('ml-price-chosen').style.display = 'none';
-    ['ml-btn-inv','ml-btn-store'].forEach(id=>{
-      document.getElementById(id).style.borderColor = 'var(--border)';
-      document.getElementById(id).style.background  = '#fff';
-    });
-    document.getElementById('ml-save-btn').disabled = true;
+    /* (seq 2408 «السعر واحد») سعر الجرد هو السعر بلا سؤال · المنتج بلا سعر بالجرد ⇒ منعبّي خانة «سعر جديد» بالمكتوب بالقائمة ليراجعه */
+    if (invPrice > 0) mlChoosePrice('inv');
+    else { document.getElementById('ml-custom-price').value = storePrice; mlCustomPrice(); }
   } else {
     // نفس السعر — نعرض القسم معلوماتياً لكن نفعّل الحفظ مباشرة
     ps.classList.remove('hidden');
@@ -1430,7 +1424,7 @@ function mlCustomPrice(){
   ['ml-btn-inv','ml-btn-store'].forEach(id => { const b = document.getElementById(id); b.style.borderColor = 'var(--border)'; b.style.background = '#fff'; });
   box.style.borderColor = 'var(--green)'; box.style.background = '#f0fdf4';
   const c = document.getElementById('ml-price-chosen'); c.style.display = 'block'; c.style.color = 'var(--green)';
-  c.textContent = '✅ سيُطبَّق السعر الجديد $' + mlCustom.toFixed(2) + ' على الجرد والمتجر';
+  c.textContent = '✅ سيُطبَّق السعر الجديد $' + mlCustom.toFixed(2) + ' على الجرد — والمتجر بياخده منه';
   document.getElementById('ml-save-btn').disabled = false;
 }
 window.mlCustomPrice = mlCustomPrice;
@@ -1446,7 +1440,7 @@ function mlChoosePrice(choice){
   btnStore.style.background  = choice==='store' ? '#eff6ff'     : '#fff';
   document.getElementById('ml-price-chosen').style.display = 'block';
   document.getElementById('ml-price-chosen').textContent =
-    choice==='inv' ? '✅ سيُطبَّق سعر الجرد على المتجر' : '✅ سيُطبَّق سعر المتجر على الجرد';
+    '✅ سعر الجرد هو السعر — والمتجر بياخده منه';
   document.getElementById('ml-save-btn').disabled = false;
 }
 window.mlChoosePrice=mlChoosePrice;
@@ -1771,7 +1765,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 </script><!-- 🎓 النظام التعليمي (يستبدل gmt-tour) -->
   <script src="gmt-guide-bridge.js?v=20261003"></script>
-<script src="gmt-pwa.js?v=20261215b494"></script>
+<script src="gmt-pwa.js?v=20261215b502"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
@@ -1779,7 +1773,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 <script src="gmt-brain.js?v=20261215b346"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b494"></script>
+<script src="gmt-whatsnew.js?v=20261215b502"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

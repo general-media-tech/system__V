@@ -28,7 +28,7 @@ const inv = id => H.call('/rest/v1/products?id=eq.' + id + '&select=*', undefine
       document.querySelector('#gmt-pe [data-pe-addrow]').click(); const rs = document.querySelectorAll('#gmt-pe .pe-row'); rs[1].querySelector('[data-rk]').value = 'الوزن'; rs[1].querySelector('[data-rv]').value = '160 غ';
       s('[data-f="compat"]', 'EOS R'); s('[data-s="name"]', 'Canon EF 50mm f/1.8 STM');
       document.querySelector('#gmt-pe [data-scat="c2"]').checked = true;
-      const same = document.querySelector('#gmt-pe [data-s-same]'); same.checked = true; same.dispatchEvent(new Event('change'));
+      /* (seq 2408) ما في خانة «سعر المتجر» — سعر البيع هو السعر */
     });
     await pg.click('#gmt-pe [data-pe-save]'); await pg.waitForFunction(() => /حُفظ|❌/.test((document.querySelector('#gmt-pe [data-pe-msg]') || {}).textContent || ''), null, { timeout: 15000 }).catch(() => {});
     const msg = await pg.evaluate(() => document.querySelector('#gmt-pe [data-pe-msg]').textContent);
