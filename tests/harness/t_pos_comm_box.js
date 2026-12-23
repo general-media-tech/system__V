@@ -2,7 +2,9 @@
 // (POS-F41 · seq 2513) مربّع العمولات: ناطرة سحب / قبضتها / ناطرة الزبون / ناطرة موافقة — ومجموع «ناطرة سحب» = نفس رقم الكشف
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
-const ago = d => new Date(Date.now() - d * 864e5).toISOString(), SHOT = process.env.SHOT;
+/* أوّل أسبوع التحاسب (خميس) بتوقيت دمشق — التواريخ بتضلّ جوّاه أيّ يوم وساعة انشغّل الفحص */
+const W0 = (() => { const d = new Date(Date.now() + 3 * 36e5); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() - 4 + 7) % 7)) - 3 * 36e5; })();
+const ago = d => new Date(Date.now() - W0 > 4 * 864e5 ? Date.now() - d * 864e5 : W0 + (Date.now() - W0) / (1 + d)).toISOString(), SHOT = process.env.SHOT;
 (async () => {
   await H.seed(); const B = 'daraa', ME = 'كاشير درعا';
   const P = await H.call('/rest/v1/products', [{ name: 'أ', barcode: 'CB1', price: 100, wholesale_price: 80, daraa: 12 }, { name: 'ب', barcode: 'CB2', price: 50, wholesale_price: 40, daraa: 3 }]);

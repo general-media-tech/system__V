@@ -4766,7 +4766,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
   }
   /* فترة واحدة من نتيجة statementCore: افتتاح · فئات · إقفال (للصندوق وللعمولات).
      (B1900) الفترة: أسبوع التحاسب «W:YYYY-MM-DD» (من الخميس للأربعاء) أو شهر «YYYY-MM» — الافتتاح = الرصيد الجاري قبل بداية الفترة */
-  const today10 = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today10 = () => (window.GMTClock ? GMTClock.today() : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10));   /* 🐞 (POS-F46) كان على ساعة الجهاز ⇒ «هالأسبوع» بيبيّن الأسبوع الماضي أوّل ساعات الخميس */
   const weekOf = (day) => { const d = new Date(String(day).slice(0, 10) + 'T00:00:00Z'); if (isNaN(d)) return ''; d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() - 4 + 7) % 7)); return 'W:' + d.toISOString().slice(0, 10); };
   /* يوم دمشق (مو قصّ UTC): بيع الساعة ١ بالليل بيطلع بيومه */
   const damDay = (x) => { const t = new Date(x); return isNaN(t) ? String(x || '').slice(0, 10) : new Date(t.getTime() + DAM_MS).toISOString().slice(0, 10); };

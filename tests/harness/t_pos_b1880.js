@@ -31,7 +31,9 @@ async function settle(src, breakPatch) {
   return { msg, toasts, trs: (d.branch_transfers || []).filter(t => t.branch_key === BK), st: (d.gmt_settlements || []).filter(t => t.branch_key === BK), cm: (d.invoice_commissions || []).find(c => c.id === 8201) || {}, errs: errs.filter(e => !/404|400|Failed|favicon|ERR_/.test(e)) };
 }
 /* أوّل يوم بأسبوع التحاسب الحالي (الخميس) — كان تاريخ ثابت 14/12 فالاختبار «كبر» وطلع من الأسبوع */
-const D0 = t => { const d = new Date(); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() - 4 + 7) % 7)); return d.toISOString().slice(0, 11) + t + 'Z'; };
+/* أوّل أسبوع التحاسب (خميس) بتوقيت دمشق — التواريخ بتضلّ جوّاه أيّ يوم وساعة انشغّل الفحص */
+const W0 = (() => { const d = new Date(Date.now() + 3 * 36e5); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() - 4 + 7) % 7)) - 3 * 36e5; })();
+const D0 = t => { const k = t.split(':').reduce((a, x) => a * 60 + Number(x), 0) * 1000, n = Date.now() - W0; return new Date(W0 + (k < n ? k : n * k / 864e5)).toISOString(); };
 (async () => {
   let R = await settle(null);
   ok(/اختار أوّل/.test(R.msg) && !R.st.length && !R.cm.paid, '① بلا اختيار المصدر ⇒ ولا كتابة وسؤال «من وين انقبضت»');
