@@ -206,7 +206,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             </div>
         </div>
         <div class="w-full lg:flex-1 lg:max-w-sm">
-            <input type="text" id="searchInput" oninput="renderSoon()" placeholder="بحث سريع..." class="w-full px-4 py-2.5 bg-gray-50 rounded-xl text-sm font-bold border border-gray-200 transition-all text-center">
+            <input type="text" id="searchInput" oninput="renderSoon()" placeholder="بحث: اسم · هاتف · رقم أوردر · تتبّع..." class="w-full px-4 py-2.5 bg-gray-50 rounded-xl text-sm font-bold border border-gray-200 transition-all text-center">
         </div>
         <!-- (TASK-B0509 · تقرير الواجهة) على الهاتف كانت ١٣ أداةً قبل أوّل أوردر ⇒ الظاهر: متابعة · الحجوزات · إضافة طلب،
              والباقي خلف «المزيد» (صنف ord-x). على الكمبيوتر كلّها ظاهرة كما كانت. لا زرّ حُذف. -->
@@ -2006,6 +2006,20 @@ function paintUncollected() {
     el.textContent = '📦 غير محصّل (' + n + '): $' + (Math.round(usd * 100) / 100).toLocaleString('en-US') + ' ≈ ' + Math.round(usd * r).toLocaleString('en-US') + ' S.P';
 }
 document.addEventListener('gmt-fx-change', function () { try { paintUncollected(); } catch (_) {} });
+/* (CRIT-D02 · المالك seq 2405) بحث واحد: الاسم · الهاتف · المنتج + رقم الأوردر (243 أو #243) · التتبّع · الفاتورة · شركة الشحن · التاريخ (16/12) · الأرقام العربية */
+function ordHit(o, q) {
+    const lat = v => String(v == null ? '' : v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).toLowerCase().trim();
+    q = lat(q); if (!q) return true;
+    const ser = lat(o.serial_code), num = ((/#0*(\d+)$/.exec(ser) || [])[1]) || '';
+    if (q[0] === '#') { const n = q.slice(1).replace(/^0+/, ''); return !!n && (num === n || String(o.id) === n); }
+    if ([o.name, o.product, o.shipping_company, o.invoice_number, o.tracking_number].some(v => lat(v).includes(q))) return true;
+    if (lat(o.phone).includes(q) || ser.includes(q)) return true;
+    const dq = q.replace(/[\s\-()+]/g, ''); if (/^\d{4,}$/.test(dq) && lat(o.phone).replace(/\D/g, '').includes(dq.replace(/^(?:00963|963|0)(?=9)/, ''))) return true;
+    const dm = /^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{4}))?$/.exec(q);
+    if (dm && o.created_at) { const d = new Date(o.created_at); return d.getDate() === +dm[1] && d.getMonth() + 1 === +dm[2] && (!dm[3] || d.getFullYear() === +dm[3]); }
+    return false;
+}
+window.ordHit = ordHit;
 function render() {
     try { paintUncollected(); } catch (_) {}
     const q          = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
@@ -2027,7 +2041,7 @@ function render() {
     const lateOrders = [];
 
     orders.forEach(o => {
-        const matchQ  = !q || (o.name||'').toLowerCase().includes(q) || (o.phone||'').includes(q) || (o.product||'').toLowerCase().includes(q);
+        const matchQ  = !q || ordHit(o, q);
         const matchC  = !fCompany || (o.shipping_company||'') === fCompany;
         const matchB  = !fBranch  || (o.branch||'') === fBranch;
         const matchS  = !fSend    || senderFilterKey(o) === fSend;
@@ -4284,7 +4298,7 @@ window.openSelectEditModal = () => {
 
 window.renderSelectEditList = () => {
     const q = (document.getElementById('searchEditInput').value||'').toLowerCase();
-    const filtered = orders.filter(o => !q || (o.name||'').toLowerCase().includes(q) || (o.phone||'').includes(q));
+    const filtered = orders.filter(o => !q || ordHit(o, q));
     document.getElementById('selectEditList').innerHTML = filtered.length
         ? filtered.map(o => `
             <div onclick="openEditModal(${o.id})" class="bg-white p-4 rounded-xl cursor-pointer border border-gray-100 shadow-sm hover:border-red hover:shadow-md transition-all flex justify-between items-center group">
@@ -6114,7 +6128,7 @@ function exportCSV(monthKey) {
               return !isNaN(d) && (d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0')) === monthKey; })
         : orders;
     if (!rows.length) { showToast('لا توجد طلبات في هذه الفترة', 'err'); return; }
-    let csv = '\uFEFFالمعرف,اسم الزبون,الهاتف,العنوان,المنتج,الكمية,المبلغ,الفرع,شركة الشحن,الحالة,رقم التتبع,وقت الشحن,ملاحظات\n';
+    let csv = '\uFEFFالمعرف,اسم الزبون,الهاتف,العنوان,المنتج,الكمية,المبلغ,الفرع,شركة الشحن,الحالة,رقم التتبع,وقت الشحن,ملاحظات,رقم الأوردر,المدفوع مسبقاً,المطلوب تحصيله\n';
     rows.forEach(o => {
         csv += [
             o.id,
@@ -6130,6 +6144,7 @@ function exportCSV(monthKey) {
             `"${o.tracking_number||''}"`,
             `"${o.shipped_at ? new Date(o.shipped_at).toLocaleString('en-GB') : ''}"`,
             `"${(o.notes||'').replace(/"/g,'""')}"`,
+            `"${o.serial_code||''}"`, window.GMTPrepaid ? GMTPrepaid.amount(o) : prepaidOf(o), collectOf(o),
         ].join(',') + '\n';
     });
     const a = Object.assign(document.createElement('a'), {
@@ -6193,11 +6208,15 @@ function buildMonthlyReport() {
             pending: 0, pendingAmt: 0, prepared: 0, preparedAmt: 0,
             shipped: 0, shippedAmt: 0, delivered: 0, deliveredAmt: 0,
             completed: 0, completedAmt: 0,
+            prepaid: 0, collected: 0, back: 0, backAmt: 0,
         });
         const m = map.get(key);
         /* (TASK-0166 · seq 82) مبيعات الشحن للشهر = قيمة كل أوردر كاملة (والمحصَّل مسبقاً منها) · مبالغ الحالات الجارية = ما بقي للتحصيل */
         const v = orderValue(o), s = o.status;
-        m.count++; m.total += v;
+        m.count++;
+        /* (CRIT-D01 · seq 2405) أرقام مستقلّة: مبيعات · مدفوع مسبقاً · تحصّل · باقي. المرتجع (قائم أو خالص) مو مبيعات — كان ينحسب «محصَّل» */
+        if (s === 'returned' || ((typeof returnActive === 'function') && returnActive(o))) { m.back++; m.backAmt += v; }
+        else { m.total += v; m.prepaid += window.GMTPrepaid ? GMTPrepaid.amount(o) : prepaidOf(o); if (s === 'completed') m.collected += collectOf(o); }
         /* (ORD-F01 · seq 1047 «المرتجع ما نزل من المجموع») المرتجع القائم ما بيدخل مبلغ «بالطريق/بانتظار التحصيل» بالشهر */
         const _retA = s !== 'returned' && (typeof returnActive === 'function') && returnActive(o);
         if (m[s] !== undefined) { m[s]++; if (!_retA) m[s + 'Amt'] += (s === 'completed' ? v : orderDue(o)); }
@@ -6212,7 +6231,7 @@ function monthRowHTML(m, hero) {
     const f = n => fxM(n);   /* (seq 2097) عرض بعملة الزرّ */
     const openC = m.pending + m.prepared + m.shipped + m.delivered;
     const openA = m.pendingAmt + m.preparedAmt + m.shippedAmt + m.deliveredAmt;
-    const got   = Math.max(0, m.total - openA);                     // (TASK-0166) المحصَّل = المكتمل + المدفوع مسبقاً من الجاري
+    const got   = m.prepaid + m.collected, rest = Math.max(0, m.total - got - openA);   // rest = كمالة · خصم · دين (مو مال وصل ولا مال ناطر)
     const pct   = m.total > 0 ? Math.round(got / m.total * 100) : 0;
     const chip  = (ic, n, lbl, cls) => n ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg ${cls} text-[10px] font-black">${ic} ${n} <span class="font-bold opacity-70">${lbl}</span></span>` : '';
     return `
@@ -6228,10 +6247,15 @@ function monthRowHTML(m, hero) {
           <div class="h-full bg-emerald-500 rounded-full transition-all" style="width:${pct}%"></div>
         </div>
         <div class="flex justify-between text-[10px] font-black mb-2.5">
-          <span class="text-emerald-600">محصَّل ${f(got)} · ${m.completed} مكتمل</span>
+          <span class="text-emerald-600">وصلنا ${f(got)} · ${m.completed} مكتمل</span>
           <span class="text-gray-400">${pct}%</span>
-          <span class="text-orange-500">باقٍ ${f(openA)} · ${openC} طلب</span>
         </div>
+        <div class="grid grid-cols-3 gap-1.5 mb-2.5 text-center" data-mo-nums>
+          <div class="bg-sky-50 rounded-xl py-1.5"><p class="text-[9px] font-bold text-sky-700">مدفوع مسبقاً</p><p class="text-[12px] font-black text-sky-800" data-n="pre">${f(m.prepaid)}</p></div>
+          <div class="bg-emerald-50 rounded-xl py-1.5"><p class="text-[9px] font-bold text-emerald-700">تحصّل بالاستلام</p><p class="text-[12px] font-black text-emerald-800" data-n="col">${f(m.collected)}</p></div>
+          <div class="bg-orange-50 rounded-xl py-1.5"><p class="text-[9px] font-bold text-orange-700">باقي للتحصيل (${openC})</p><p class="text-[12px] font-black text-orange-700" data-n="due">${f(openA)}</p></div>
+        </div>
+        ${m.back || rest > 0.5 ? `<p class="text-[10px] font-bold text-gray-500 mb-2.5" data-mo-out>${[m.back ? `↩️ مرتجع ${m.back} بقيمة ${f(m.backAmt)} (برّا المبيعات)` : '', rest > 0.5 ? `كمالة أو خصم أو دين ${f(rest)}` : ''].filter(Boolean).join(' · ')}</p>` : ''}
         <button onclick="event.stopPropagation();exportCSV('${m.key}')"
                 class="w-full mb-2.5 py-2 rounded-xl bg-emerald-600 text-white text-[11px] font-black active:scale-98 transition-transform">
           ⬇️ تصدير ${m.label} · ${m.count} طلب
@@ -6264,7 +6288,7 @@ window.openMonthlyReport = () => {
     const past = rows.filter(x => x.key !== curKey);
     const g = rows.reduce((a, m) => ({
         count: a.count + m.count, total: a.total + m.total,
-        done: a.done + m.completedAmt,
+        done: a.done + m.prepaid + m.collected,
         open: a.open + m.pendingAmt + m.preparedAmt + m.shippedAmt + m.deliveredAmt,
     }), { count: 0, total: 0, done: 0, open: 0 });
 
@@ -6283,10 +6307,10 @@ window.openMonthlyReport = () => {
         </div>
         <div class="px-4 py-3 bg-white border-b border-gray-100 grid grid-cols-2 gap-2 shrink-0">
           <div class="bg-emerald-50 rounded-xl p-3 border-r-4 border-emerald-400">
-            <p class="text-[9px] text-emerald-700 font-bold">إجمالي المحصَّل</p>
+            <p class="text-[9px] text-emerald-700 font-bold">وصلنا (مسبق + بالاستلام)</p>
             <p class="text-base font-black text-emerald-600">${f(g.done)}</p></div>
           <div class="bg-orange-50 rounded-xl p-3 border-r-4 border-orange-400">
-            <p class="text-[9px] text-orange-700 font-bold">قيد التنفيذ</p>
+            <p class="text-[9px] text-orange-700 font-bold">باقي للتحصيل</p>
             <p class="text-base font-black text-orange-500">${f(g.open)}</p></div>
         </div>
         <div class="overflow-auto flex-1 p-4">
