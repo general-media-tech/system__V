@@ -120,7 +120,7 @@
   /* (PRT-F29) الملصق إمّا العادي (render) أو قالب محفوظ (c.tpl = رقم القالب · c.tplV = نسخته ⇒ إعادة الطباعة بتطلع متل الأصل) */
   function tplLib() {
     if (global.GMTTpl) return Promise.resolve(global.GMTTpl);
-    return new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = (S.base || '') + 'gmt-print-tpl.js?v=20261215b392'; s.onload = function () { var T = global.GMTTpl, done = function () { ok(T); }; if (!T.pull) return done(); Promise.race([T.pull(), new Promise(function (r) { setTimeout(r, 2500); })]).then(done, done); }; s.onerror = function () { bad(new Error('تعذّر تحميل القوالب')); }; doc.head.appendChild(s); });
+    return new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = (S.base || '') + 'gmt-print-tpl.js?v=20261215b393'; s.onload = function () { var T = global.GMTTpl, done = function () { ok(T); }; if (!T.pull) return done(); Promise.race([T.pull(), new Promise(function (r) { setTimeout(r, 2500); })]).then(done, done); }; s.onerror = function () { bad(new Error('تعذّر تحميل القوالب')); }; doc.head.appendChild(s); });
   }
   function tplData(it) { return Object.assign({ name: it.name || '', barcode: it.barcode || '', carton: it.grp == null ? '' : String(it.grp), qty: 1 }, it.data || {}); }
   async function renderAny(it, c) {
@@ -376,7 +376,7 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm' });
     }
     (function loadEngine() {
       if (PE()) return engineReady();
-      var b = opts.base || '', a = doc.createElement('script'); a.src = b + 'gmt-print.js?v=20261215b392'; a.onload = function () { var u = doc.createElement('script'); u.src = b + 'gmt-print-ui.js?v=20261215b373'; u.onload = engineReady; doc.head.appendChild(u); }; doc.head.appendChild(a);
+      var b = opts.base || '', a = doc.createElement('script'); a.src = b + 'gmt-print.js?v=20261215b393'; a.onload = function () { var u = doc.createElement('script'); u.src = b + 'gmt-print-ui.js?v=20261215b373'; u.onload = engineReady; doc.head.appendChild(u); }; doc.head.appendChild(a);
     })();
     function numIn(q, lo, hi, d) { var v = $(q).value; return v === '' || !isFinite(+v) ? d : Math.max(lo, Math.min(hi, +v)); }
     function readCfg() {

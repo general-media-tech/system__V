@@ -288,7 +288,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
       if (!['done', 'cancelled'].includes(o.it.status) && !(o.t === t.code && o.it.delegable)) bad.push(it.id + '⇐' + d); });
     const m = it.id.match(/^(.+\d)([a-z])$/); if (m) Object.keys(idx).filter(k => new RegExp('^' + m[1] + '[a-z]$').test(k) && k < it.id).forEach(k => { const o = idx[k];
       if (!['done', 'cancelled'].includes(o.it.status) && !(o.t === t.code && o.it.delegable) && !o.it.side_stage) bad.push(it.id + '⇐' + k); }); }));   /* (A1824) side_stage = مرحلة جانبيّة «مو شرط» */
-  ok(!bad.length && /تخطّاه، اكتبه بـREPORT\.md «⛔ موقوف/.test(x), 'P55: ولا بند لـClaude العادي ناطر بند مو خالص + العامل بيتخطّى الناقص بلا سؤال: ' + (bad.join(' · ') || 'تمام')); }
+  ok(!bad.length && /لا تسأل ولا تخمّن: اعمل منه كلّ اللي ما بيعتمد على الناقص، واكتبه بـREPORT\.md «تنفيذ جزئي: ناقص <شو بالضبط>» وكمّل الباقي/.test(x) /* seq 2337 «واللي ما بتحسن تنفذه كليا اكتب تنفيذ جزئي» بدل «تخطّاه ⛔ موقوف» */, 'P55: ولا بند لـClaude العادي ناطر بند مو خالص + الناقص «تنفيذ جزئي» بلا سؤال ولا وقوف: ' + (bad.join(' · ') || 'تمام')); }
 /* ── P56 (A1766 · تسليم GMT-DLV-0034): «tests/harness/h.js غير موجود … لا يمكن تشغيل harness» ⇐ حزمة فيها اختبار بدون محرّك الاختبارات = العامل ما بيقدر يتحقّق */
 { const x = fs.readFileSync(path.join(ROOT, 'gmt-cc-ext.js'), 'utf8');
   ok(/tests\\\/harness\\\/t_/.test(x) && x.includes("'tests/harness/h.js', 'tests/harness/mock.py'"), 'P56: أيّ حزمة فيها اختبار ⇐ h.js وmock.py معها للقراءة'); }
