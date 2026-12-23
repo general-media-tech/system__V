@@ -131,7 +131,7 @@
     var SR = null;
     if (added > 0 && L.some(function (i) { return (i.serials || []).length; })) {
       try {
-        if (!g.GMTSerialReceive) await new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-serial-receive.js?v=20261215b635'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+        if (!g.GMTSerialReceive) await new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-serial-receive.js?v=20261215b636'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
         SR = g.GMTSerialReceive ? await GMTSerialReceive.forInvoice((F && F.row) || lk[0] || s, { by: 'purchases', destOf: function () { return br; } }) : { error: 'وحدة الأرقام ما انحمّلت' };
         var sm = g.GMTSerialReceive ? GMTSerialReceive.sayOf(SR) : { text: '⚠️ ' + SR.error, bad: true };
         if (sm.text) { if (sm.bad && g.GMTAsk) await GMTAsk.alert(sm.text, { title: '🔢 أرقام الأجهزة' }); else (g.toast || g.showToast || function () {})(sm.text, 'ok'); }
@@ -148,7 +148,7 @@
     var n = it.reduce(function (a, x) { return a + x.qty; }, 0);
     var k = await GMTAsk.choose('✅ ' + (s.inv_number || '') + ' نزلت عالمخزون — ' + it.length + ' صنف · ' + n + ' قطعة.\nبدّك تطبع باركوداتها هلّق؟', { title: '🏷️ باركودات', choices: [{ k: 'print', t: '🏷️ اطبع ' + n + ' باركود', pri: 1 }, { k: 'later', t: 'بعدين' }] });
     if (k !== 'print') return;
-    if (!g.GMTLabels) await new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-labels.js?v=20261215b635'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+    if (!g.GMTLabels) await new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-labels.js?v=20261215b636'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
     var ok = g.GMTLabels && GMTLabels.openSheet(it, { title: 'باركودات ' + (s.inv_number || '') + ' — GMT' });
     if (ok === null) { try { g.showToast ? showToast('افتح السماح بالنوافذ المنبثقة لتنطبع الباركودات', 'err') : alert('افتح السماح بالنوافذ المنبثقة'); } catch (_) {} }
   }

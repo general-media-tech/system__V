@@ -17,7 +17,7 @@
   function cats(p) { return (p.category_ids && p.category_ids.length ? p.category_ids : [p.category_id]).map(catPath); }
   function inCat(p, top, sub) { return cats(p).some(function (c) { return (!top || top.test(c[0] || '')) && (!sub || sub.test(c[1] || '')); }); }
   function price(p) { return parseFloat(p && p.price || 0) || 0; }
-  var STAND = function (n) { return /ستاند|stand/i.test(n) && !/ring|رينغ|حلق|selfie|سيلفي|عصا|^\s*q\d|مايك|mic/i.test(n); };
+  var STAND = function (n) { return /ستاند|stand/i.test(n) && !/ring|رينغ|حلق|selfie|سيلفي|عصا|^\s*q\d|مايك|mic|حقيبة|شنطة|\bbag\b/i.test(n); };
 
   /* الخانة: [المعرّف · الاسم للزبون · مرشِّح · الكمّية لكلّ مستوى [اقتصادي، متوسّط، احترافي] (0 = لا تُضاف في هذا المستوى)] */
   var TYPES = {
@@ -48,6 +48,20 @@
       ['mic', 'مايك لاسلكي', function (p) { return inCat(p, /المايكات/, /لاسلكية/); }, [1, 1, 1]],
       ['pocket', 'إضاءة كفّ', function (p) { return inCat(p, /إضاءة صنّاع المحتوى/, /كفّ وجيب/); }, [1, 1, 2]],
       ['live', 'إضاءة بثّ', function (p) { return inCat(p, /الإضاءة حسب الاستخدام/, /بثّ مباشر/); }, [0, 0, 1]]
+    ] },
+    /* (STO-F77 · seq 2432 «تسوّق حسب مهنتك») نفس الخانات والقواعد — بلا قائمة منتجات تانية */
+    stream: { name: 'ألعاب وبثّ مباشر', icon: '🎮', slots: [
+      ['mic', 'مايك', function (p) { return inCat(p, /المايكات/, /سلكية وبودكاست|^سلكية/); }, [1, 1, 1]],
+      ['micstand', 'ستاند مايك', function (p) { return inCat(p, /المايكات/, /ستاندات/) && /ستاند مايك|microphone stand|NB-35/i.test(p.name || ''); }, [1, 1, 1]],
+      ['live', 'إضاءة بثّ', function (p) { return inCat(p, /الإضاءة حسب الاستخدام/, /بثّ مباشر/); }, [1, 1, 2]],
+      ['card', 'كرت صوت', function (p) { return /كرت صوت|sound card/i.test(p.name || ''); }, [0, 1, 1]],
+      ['rgb', 'إضاءة خلفية ملوّنة', function (p) { return inCat(p, /إضاءة صنّاع المحتوى/, /تيوب وعصا/); }, [0, 1, 2]]
+    ] },
+    teach: { name: 'تعليم عن بُعد', icon: '🎓', slots: [
+      ['mic', 'مايك لاسلكي', function (p) { return inCat(p, /المايكات/, /لاسلكية/); }, [1, 1, 1]],
+      ['live', 'إضاءة وجه', function (p) { return inCat(p, /الإضاءة حسب الاستخدام/, /بثّ مباشر/); }, [1, 1, 2]],
+      ['tripod', 'ترايبود', function (p) { return inCat(p, /ترايبود وجيمبال/, /^ترايبود$/); }, [1, 1, 1]],
+      ['card', 'كرت صوت', function (p) { return /كرت صوت|sound card/i.test(p.name || ''); }, [0, 0, 1]]
     ] }
   };
   var TIERS = [['eco', 'اقتصادي'], ['mid', 'متوسّط'], ['pro', 'احترافي']];
