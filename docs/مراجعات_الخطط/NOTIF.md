@@ -1,9 +1,9 @@
-# مراجعة خطّة الإشعارات والتيليغرام والتقارير (`NOTIF`) — 0b221d896 2026-12-23
+# مراجعة خطّة الإشعارات والتيليغرام والتقارير (`NOTIF`) — 6e2d79383 2026-12-23
 
 > (seq B1684) كلّ بند قدّام طلب المالك الحرفي — مهما مين اشتغله. **الحكم** بيتعبّى بعد التجربة الفعلية (مو من التقرير).
 
 
-> **الختم (٢٣ ك١ 2026 · seq 2555):** 11 بند إله فحص ناجح · 5 منشور بلا فحص خاصّ فيه · 3 ناطر قرار أو وقته. انشغّلت كلّ فحوص نقطة البيع والموازنة والإشعارات (109 اختبار) وكلّها ناجحة.
+> **الختم (٢٣ ك١ 2026 · seq 2555):** 11 بند إله فحص ناجح · 5 منشور بلا فحص خاصّ فيه · 3 ناطر قرار أو وقته. انشغّلت كلّ فحوص نقطة البيع والموازنة والإشعارات (111 اختبار) وكلّها ناجحة.
 
 | البند | الحالة | مين اشتغله | طلب المالك (seq · أوّله) | الحكم |
 |---|---|---|---|---|
@@ -28,5 +28,5 @@
 | NOTIF-X07 | 📦 حزمة جاهزة | — · Claude العادي GMT-PKG-0061-B-NOTIF-NEXT-e0 (dropped) | — | ✅ انعمل عنّا ضمن NOTIF-F06 |
 
 ## الفحص
-- الكود: `node tests/harness/syntax.js` · `node tests/harness/t_notify_kinds.js` · `node tests/harness/t_dup_reads.js` · `node tests/harness/t_tool_charter.js` · `node tests/harness/t_assets_versions.js` · `node tests/harness/t_btn_admin_sovereign_t.js` · `node tests/harness/t_inbox_center.js` · `node tests/harness/t_notify_all_kinds.js` · `node tests/harness/t_notify_center_view.js`
+- الكود: `node tests/harness/syntax.js` · `node tests/harness/t_notify_kinds.js` · `node tests/harness/t_dup_reads.js` · `node tests/harness/t_tool_charter.js` · `node tests/harness/t_assets_versions.js` · `node tests/harness/t_brain_x.js` · `node tests/harness/t_btn_admin_sovereign_t.js` · `node tests/harness/t_inbox_center.js` · `node tests/harness/t_notify_all_kinds.js`
 - البنية بمتصفّح حقيقي: `node tests/harness/plan_browser.js مركز_الإشعارات.html`
