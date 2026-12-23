@@ -17,6 +17,9 @@ async function run(mode, code) {
   ok(/لم نجد شحنة/.test(c.t) && c.seen.table === 0, 'رقم غير موجود ⇒ «لم نجد شحنةً»');
   ok(/تعذّر/.test(d.t) && !/لم نجد شحنة/.test(d.t), 'خطأ بالخادم ⇒ «تعذّر» مو «لم نجد»');
   ok(!/undefined|NaN/.test(i.t) && !/زبون التتبّع/.test(i.t) && /القدموس/.test(i.t), 'رقم داخلي ⇒ الحالة والشركة بس، بلا اسم وبلا «undefined»');
+  { const { browser, pg } = await H.open('track_order.html', { init: GUEST, w: 390, h: 844, wait: 1500 });
+    const z = await pg.evaluate(async () => { window._trkReceipt = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; showReceipt(); const q = () => !!document.querySelector('img[alt="إيصال الشحن"]'); const was = q(); await new Promise(r => setTimeout(r, 500)); history.back(); await new Promise(r => setTimeout(r, 700)); return { was, now: q(), page: /track_order/.test(location.href) }; });
+    await browser.close(); ok(z.was && !z.now && z.page, 'رجوع الهاتف بيسكّر صورة الإيصال والصفحة بتضلّ ' + JSON.stringify(z)); }
   const e = [a, b, c, d, i].flatMap(x => x.e); ok(!e.length, 'بلا أخطاء JS ' + e.slice(0, 2));
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('✘ ' + e.message); process.exit(1); });

@@ -98,7 +98,11 @@ var _gmtM_SH_D04i_9 = GMTModal.open({ bare: true, id: 'gmt-rc-loss' });
           closeW();
         } catch (e) { msg.textContent = '❌ تعذّر الحفظ: ' + (e && e.message || e) + ' — التسوية تبقى مطبَّقة، صنّفها لاحقاً من الموازنة'; }
       };
-    } catch (_) { /* النافذة اختيارية — ما بتكسر الاعتماد */ }
+    } catch (e) {   /* النافذة اختيارية — ما بتكسر الاعتماد، بس ما بتسكت (SH-F29) */
+      var em = 'العجز انطبّق، بس نافذة «شو السبب؟» ما فتحت (' + (e && e.message || e) + ') — صنّفه من الموازنة ← العجز';
+      try { if (window.GMTBug && GMTBug.log) GMTBug.log('error', em, { type: 'stock_write' }); } catch (_) {}
+      try { if (typeof window.showToast === 'function') window.showToast('⚠️ ' + em, 'warning'); } catch (_) {}
+    }
   }
 
   async function open(ctx) {
