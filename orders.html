@@ -118,9 +118,9 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   .ord-top>button>span{display:none}
   main{margin-top:0!important}
   #appContent>:not([hidden])~:not([hidden]){margin-top:12px}
-  .ord-flt{flex-wrap:nowrap!important;overflow-x:auto;margin-inline:-16px;padding-inline:16px;scroll-snap-type:x proximity}
-  .ord-flt>*{flex:0 0 auto!important;scroll-snap-align:start}
-  .ord-flt>select{min-width:0!important;max-width:46vw}
+  .ord-flt{display:grid!important;grid-template-columns:1fr 1fr;gap:6px!important}   /* الأربعة ظاهرين سوا بلا سحب */
+  .ord-flt>select{min-width:0!important;width:100%;padding-block:7px!important}
+  .ord-flt>#clear-filters-btn{grid-column:1/-1}
   #ord-tools>.ord-now{order:3}#ord-tools>.ord-more{order:4}#ord-tools>[data-rcpt-batch]{order:2}#ord-tools>.bg-red.col-span-2{order:1}
 }
 </style>
@@ -13324,14 +13324,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b962"></script>
+<script src="gmt-pwa.js?v=20261215b968"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b962"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b962"></script>
+<script src="gmt-whatsnew.js?v=20261215b968"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>
