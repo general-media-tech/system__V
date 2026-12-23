@@ -87,6 +87,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 .ord-mini .om-c{color:#D5001C;font-weight:900}.ord-mini .om-c i{background:#D5001C}
 .ord-money{align-items:flex-end}.ord-money>b{font-size:11px;line-height:1;padding-bottom:2px}   /* (ORD-D01) حال المال */
 .ord-money .om-c{color:#047857}.ord-money .om-c i{background:#059669}.ord-money[data-money-state="3"] .om-c{color:#111}.ord-money[data-money-state="3"] .om-c i{background:#111}
+    html.ord-staff [data-adm-only] { display: none !important; }   /* (ORD-F53) */
 </style>
   <!-- ═══ PWA خفيفة (أُضيفت 2026-07-10 — م14): أيقونة + ملء شاشة + كاش الملفات ═══ -->
   <link rel="manifest" href="manifest.json">
@@ -273,7 +274,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                 <i data-lucide="clock" class="w-4 h-4 text-amber-500"></i> متابعة
                 <span id="followup-badge" class="hidden absolute -top-1.5 -right-1.5 bg-amber-500 text-white text-[9px] font-black rounded-full w-4 h-4 flex items-center justify-center"></span>
             </button>
-            <button onclick="openSelectEditModal()" class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
+            <button onclick="openSelectEditModal()" data-adm-only class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
                 <i data-lucide="edit" class="w-4 h-4 text-orange-500"></i> تعديل
             </button>
             <!-- (TASK-0217 · المالك seq 147) «أداة جديدة مثل مراجعة الشحنات … تتحقق من جميع شحنات المفتي مرّة واحدة»
@@ -1780,7 +1781,22 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     _ouApply(z && !e.shiftKey ? 'undo' : 'redo').then(r => showToast(r.msg, 'ok'), err => showToast('تعذّر: ' + err.message, 'err'));
 });
+/* ══ (ORD-F53 · المالك seq 2457 «عطيه لنقطة البيع وصول إلى الأوردرات طبعاً بدون التعديل فقط إضافة أو شحن أو تحصيل») ══
+   الموظّف: يضيف · يشحن · يرفق الإيصال ورقم التتبّع · يبلّغ · يستلم · يحصّل · يعبّي خانة فاضية.
+   الأدمن بس: تغيير بيانات أوردر محفوظ (الاسم · الهاتف · العنوان · المنتجات · الكمّية · السعر · الكوبون) والحذف.
+   الأزرار بتنخفى (html.ord-staff)، ومكان الكتابة بيرفض كمان — فأيّ طريق تاني بيوقف هون. */
+const ORD_FIX = ['name', 'phone', 'address', 'product', 'qty', 'price', 'coupon', 'items', 'items_json'];
+function ordStaff() { try { return !(window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()); } catch (_) { return true; } }
+async function ordAdmin(what) { if (!ordStaff()) return true; return !!(window.GMTRole && GMTRole.requireAdmin && await GMTRole.requireAdmin(what)); }
+function ordStaffPaint() { document.documentElement.classList.toggle('ord-staff', ordStaff()); }
+ordStaffPaint(); document.addEventListener('DOMContentLoaded', ordStaffPaint); setInterval(ordStaffPaint, 1500);
+function ordFixed(id, data) {
+    if (!data || !ordStaff()) return []; const o = orders.find(x => String(x.id) === String(id)); if (!o) return [];
+    const has = v => !(v == null || v === '' || v === '[]' || (Array.isArray(v) && !v.length) || (typeof v === 'number' && !v));
+    return ORD_FIX.filter(k => k in data && has(o[k]) && !_ouSame(o[k], data[k]));
+}
 async function sbUpdate(id, data, opt) {
+    { const f = ordFixed(id, data); if (f.length) throw new Error('تعديل ' + f.map(k => OU_LBL[k] || k).join('، ') + ' للأدمن بس'); }
     _ouRecord(id, data);
     return _sbUpdateRaw(id, data, opt);
 }
@@ -1797,6 +1813,7 @@ async function _sbUpdateRaw(id, data, opt) {
 }
 
 async function sbDelete(id) {
+    if (ordStaff()) throw new Error('حذف الأوردر للأدمن بس');
     const api = _ordersSync();
     if (api) return api.remove(id);
     const r = await fetch(`${SUPA_URL}/rest/v1/${TABLE}?id=eq.${id}`, {
@@ -1880,6 +1897,8 @@ async function loadBranchesFromDB() {
 
     const filterSel = document.getElementById('filter-branch');
     if (filterSel) {
+      /* (ORD-F53) الموظّف بيفتح على أوردرات فرعه (وبيقدر يختار «كل الفروع») */
+      if (!window._ordBrDef && ordStaff() && !filterSel.value) { window._ordBrDef = 1; let S = null; try { S = JSON.parse(localStorage.getItem('gmt_session') || 'null'); } catch (_) {} const c = S && S.branch_key && cols.find(x => String(x.key_name || x.key || x.branch_key) === String(S.branch_key)); if (c) { filterSel.innerHTML = `<option value="${escHtmlOrders(c.display_name)}" selected></option>`; setTimeout(() => { try { render(); } catch (_) {} }, 0); } }
       const _cur = filterSel.value;   /* (INV-F17-٢) الفرع المختار قبل ما توصل القائمة ما بيضيع */
       filterSel.innerHTML = '<option value="">🏭 كل الفروع</option>' +
         cols.map(c => `<option value="${escHtmlOrders(c.display_name)}">${escHtmlOrders(c.display_name)}</option>`).join('');
@@ -2395,7 +2414,7 @@ function trackBtnHTML(o) {
        ══════════════════════════════════════════════════════════════════════ */
     if (!o.tracking_number) {
         if (SHIPPED_OR_LATER.indexOf(o.status) === -1) return '';   // لم تُشحن بعد ⇒ لا زر
-        return `<button onclick="openEditModal(${o.id})" data-hint="الشحنة في الطريق بلا رقم تتبّع — أضِف الرقم من «تعديل» ليعمل التتبّع."
+        return `<button onclick="ordStaff() ? openReceiptAttach(${o.id}) : openEditModal(${o.id})" data-need-trk data-hint="الشحنة في الطريق بلا رقم تتبّع — أضِف الرقم ليعمل التتبّع."
                 class="w-10 h-10 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-center text-amber-600 hover:bg-amber-100 transition-colors shrink-0"
                 title="شُحنت بلا رقم تتبّع — اضغط لإضافته">
             <i data-lucide="search-x" class="w-4 h-4"></i>
@@ -2508,7 +2527,7 @@ function cardHTML(o) {
     <div class="order-card card-shadow relative${isLinked ? ' linked-invoice' : ''}" id="card-${o.id}" data-status="${escH(o.status || 'pending')}">
         ${o.is_locked
             ? `<button onclick="openLinkedActions(${o.id})" class="absolute top-4 left-4 text-green-500 hover:text-red-600 transition-colors z-10" title="مرتبطة بفاتورة — مرتجع أو فكّ الارتباط"><i data-lucide="link" class="w-4 h-4"></i></button>`
-            : `<button onclick="openEditModal(${o.id})" class="absolute top-4 left-4 text-gray-200 hover:text-orange-400 transition-colors z-10">
+            : `<button onclick="openEditModal(${o.id})" data-adm-only class="absolute top-4 left-4 text-gray-200 hover:text-orange-400 transition-colors z-10">
             <i data-lucide="edit" class="w-4 h-4"></i>
         </button>`}
         ${lateStripOf(o)}
@@ -4290,7 +4309,8 @@ document.getElementById('formAdd').onsubmit = async (e) => {
 };
 
 // ══ Edit Order ══
-window.openSelectEditModal = () => {
+window.openSelectEditModal = async () => {
+    if (!(await ordAdmin('تعديل الأوردرات'))) return;
     document.getElementById('searchEditInput').value = '';
     renderSelectEditList();
     document.getElementById('selectEditModal').classList.remove('hidden');
@@ -4325,6 +4345,7 @@ window.openEditModal = async (id) => {
       openLinkedActions(o.id);
       return;
     }
+    if (!(await ordAdmin('تعديل الأوردر'))) return;
     closeModal('selectEditModal');
     document.getElementById('edit-id').value      = o.id;
     document.getElementById('edit-name').value    = o.name || '';
@@ -5905,7 +5926,8 @@ function _ordAdmOk(msg, opts) {
     try { if (window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()) return Promise.resolve(true); } catch (_) {}
     return GMTAsk.confirm(msg, opts);
 }
-window.requestConfirm = (id, type) => {
+window.requestConfirm = async (id, type) => {
+    if ((type === 'delete' || type === 'force_delete') && !(await ordAdmin('حذف الأوردر'))) return;
     pendingAction = { id, type };
     // حذف → نعرض modal سبب الحذف
     if (type === 'delete' || type === 'force_delete') {
@@ -7186,13 +7208,10 @@ async function addCollectionToBranchCashbox(o) {
     /* «شحن من <المركز>» — طلبُ المالك الحرفيّ في الوثيقة: المرتبط بفاتورة
        يُكتب في صندوق الفرع مع ذكر المركز الذي شحن منه (فوتو آرت · دبي موبايل…) */
     let _center = (o.branch || '').trim();
-    /* (٨ ت — تدقيق المطابقة) «شحن من» = اسم **المركز** (فوتو آرت · دبي موبايل…) لا اسم الفرع: نقرؤه من الفاتورة
-       المرتبطة إن حُفظ فيها؛ وإلّا يبقى اسم الفرع كما كان. */
-    if (o.invoice_id) {
-        try {
-            const _ri = await fetch(`${SUPA_URL}/rest/v1/invoices?id=eq.${encodeURIComponent(o.invoice_id)}&select=center_name`, { headers: SB_HEADERS });
-            if (_ri.ok) { const _iv = (await _ri.json())[0]; if (_iv && String(_iv.center_name || '').trim()) _center = String(_iv.center_name).trim(); }
-        } catch (_) {}
+    /* 🐞 (seq 2458) كان يقرا invoices.center_name — عمود مو موجود ⇒ خطأ 400 مع كلّ تحصيل، والاسم دايماً اسم الفرع أصلاً. فاضي ⇐ فرع الفاتورة */
+    if (!_center && o.invoice_id) {
+        try { const _ri = await fetch(`${SUPA_URL}/rest/v1/invoices?id=eq.${encodeURIComponent(o.invoice_id)}&select=branch_name`, { headers: SB_HEADERS });
+            if (_ri.ok) _center = String((((await _ri.json())[0]) || {}).branch_name || '').trim(); } catch (_) {}
     }
     const ref = (o.invoice_number
         ? `تحصيل شحن — فاتورة #${o.invoice_number}` + (_center ? ` · شحن من ${_center}` : '')
@@ -11584,7 +11603,7 @@ function returnActionBtn(o, c) {
     const wrap = (main, alts) => `<div class="flex-1 flex flex-col gap-1.5" data-ret-actions>${main}${alts.length ? '<div class="flex gap-1.5">' + alts.join('') + '</div>' : ''}</div>`;
     const resend = `<button onclick="returnResend(${o.id})" data-ret-resend class="${sub}">🔁 أعِد إرسالها للزبون</button>`;
     if (returnClosed(o)) return wrap(`<button onclick="returnReopen(${o.id})" data-ret-reopen class="w-full bg-gray-100 text-gray-700 py-3 rounded-xl text-xs font-black">↺ إعادة فتح المرتجع</button>`,
-        [`<button onclick="requestConfirm(${o.id},'delete')" data-ret-delete class="flex-1 bg-white border border-red-200 text-red-700 hover:bg-red-50 py-2 rounded-lg text-[11px] font-black">🗑 حذف الأوردر (للسلّة)</button>`]);
+        [`<button onclick="requestConfirm(${o.id},'delete')" data-ret-delete data-adm-only class="flex-1 bg-white border border-red-200 text-red-700 hover:bg-red-50 py-2 rounded-lg text-[11px] font-black">🗑 حذف الأوردر (للسلّة)</button>`]);
     if (st === 'transit') return wrap(`<button onclick="returnArrived(${o.id})" data-ret-arrived class="${cls}">📍 وصل لمكتب الشحن</button>`,
         [`<button onclick="returnReceive(${o.id})" data-ret-receive class="${sub}">✅ استلمناه مباشرة</button>`, o.status !== 'returned' ? resend : '',
          o.status !== 'returned' ? `<button onclick="returnCancel(${o.id})" data-ret-cancel class="${sub}">✕ ليس مرتجعاً</button>` : ''].filter(Boolean));
