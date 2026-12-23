@@ -316,8 +316,12 @@
     if (rendered.errors.length) return { ok: false, errors: rendered.errors, warnings: rendered.warnings, canvas: rendered.canvas, render: rendered, template: tpl, preview: true };
     var P = global.GMTPrint; if (!P || typeof P.printCanvas !== 'function') throw new Error('محرّك GMTPrint غير محمّل');
     var A = P.active(), printerId = opts.printerId || (A.printer && A.printer.id), mediaId = opts.mediaId || '';
-    if (!mediaId) { var same = P.media().filter(function (m) { return Math.abs(m.w - tpl.w) < .01 && Math.abs(m.h - tpl.h) < .01; })[0];
-      mediaId = same ? same.id : P.addMedia({ name: tpl.w + '×' + tpl.h + ' مم (' + kind + ')', type: 'die-cut', w: tpl.w, h: tpl.h }).id; }
+    /* (PRT-F41 · C2356) الورق المركّب بالطابعة هو المرجع — كان يُفترض رول بقياس القالب (أو يُخترع) فينطبع الأوردر/الكفالة على رول الباركود ومزاح */
+    if (!mediaId) { var have = A.media, fitHave = have && P.paperFit ? P.paperFit(have, tpl.w, tpl.h, tpl) : null;
+      if (have && fitHave && !fitHave.ok) return { ok: false, needPaper: fitHave, errors: [fitHave.msg], warnings: [], canvas: rendered.canvas, render: rendered, template: tpl, preview: true };
+      if (have) mediaId = have.id;
+      else { var same = P.media().filter(function (m) { return Math.abs(m.w - tpl.w) < .01 && Math.abs(m.h - tpl.h) < .01; })[0];
+        mediaId = same ? same.id : P.addMedia({ name: tpl.w + '×' + tpl.h + ' مم (' + kind + ')', type: 'die-cut', w: tpl.w, h: tpl.h }).id; } }
     var me = P.media().filter(function (m) { return m.id === mediaId; })[0] || null, sz = printSize(tpl, me), out = toPrint(rendered.canvas, tpl, opts.dpm || 8, me);   /* قالب «بالطول» يُدوَّر على عرض الرول */
     var valid = P.validate({ printerId: printerId, mediaId: mediaId, labelW: sz.w, labelH: sz.h });
     if (!valid.ok) return { ok: false, errors: valid.errors, warnings: valid.warnings, canvas: rendered.canvas, render: rendered, template: tpl, preview: true };
