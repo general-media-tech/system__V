@@ -1,6 +1,6 @@
 # الجلسة G (012mdFKn7) — نقطة البيع · ٢٣ ك١
-- منشور: b797 · b827 (العمولة بمربّعات · البضاعة من المخزون الحقيقي) · b857 (POS-F30f سجلّ الفواتير · POS-F44 أوردر مقبوض ما بينحسب دين · POS-F39 مرتجع الأوردر بفاتورته · PUR-F56 يولانزي).
-- الفرع: `claude/wonderful-noether-fxb1fi` (مدموج بالحيّ).
-- فحوص جديدة: `t_pos_money_match` (٢٤ نوع حركة ⇐ نفس الرقم بكلّ الشاشات) · `t_pos_collected` · `t_pos_inv_list` · `t_spare_alike` · `tools/live_smoke.js` (بعد كلّ نشرة).
-- باقي بلا قرار: ربط `live_smoke.js` بآخر `release.py` (`ask SH`) · POS-F30b السلّة · POS-F30e المصاريف والتسليمات · POS-F30g حركة الموبايل · الديون/المجمّد بـadmin_pos (عند A2).
+- منشور: b797 · b827 · b857 · b887 (POS-F30b السلّة · POS-F30e المصاريف · POS-F30g الإشعارات).
+- الفرع: `claude/wonderful-noether-fxb1fi` (مدموج بالحيّ). ما في شغل معلّق.
+- فحوص: `t_pos_cart_exp` · `t_pos_money_match` · `t_pos_collected` · `t_pos_inv_list` · `tools/live_smoke.js` (بعد كلّ نشرة).
+- باقي بلا قرار: ربط `live_smoke.js` بآخر `release.py` (`ask SH`) · باقي POS-F30g (سرعة نقطة البيع على موبايل ضعيف، مع CRIT-F06 عند A2).
 - ناطر المالك (ما بينسأل هلّق): فرع كراتين Ulanzi بلا مكان · تصحيح بيانات درعا ②③④.
