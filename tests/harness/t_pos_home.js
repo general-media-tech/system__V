@@ -22,6 +22,12 @@ const ago = d => new Date(Date.now() - d * 864e5 - 6e5).toISOString();
     ok(await pg.evaluate(() => window.__sc === 1), T + 'كبسة الأداة بتفتحها فعلاً');
     await pg.evaluate(() => openBranchPage('home')); await pg.waitForTimeout(400); await pg.evaluate(() => document.querySelector('.ph-hi .btn').click()); await pg.waitForTimeout(200);
     ok(await pg.evaluate(() => document.getElementById('v-products').getClientRects().length > 0), T + '«ابدأ البيع» ⇐ المنتجات فوراً');
+    /* طلب زبون لشي ما عنّا: من «لا توجد نتائج» بكلمة البحث ⇒ بينحفظ باسم الفرع */
+    await pg.evaluate(() => { const s = document.getElementById('searchInput'); s.value = 'عدسة سوني 85'; renderProds(); }); await pg.waitForTimeout(200); await pg.click('#pos-unmet-go'); await pg.waitForSelector('#um-t', { timeout: 5000 });
+    ok(await pg.evaluate(() => document.getElementById('um-t').value === 'عدسة سوني 85'), T + '«لا توجد نتائج» ⇐ تسجيل الطلب وكلمة البحث جاهزة');
+    await pg.evaluate(() => { window.__um = null; const o = GMTOpLog.log; GMTOpLog.log = x => { if (x.action === 'unmet_demand') window.__um = x; return o.call(GMTOpLog, x); }; [...document.querySelectorAll('button')].find(b => /سجّل الطلب/.test(b.textContent)).click(); }); await pg.waitForTimeout(400);
+    ok(await pg.evaluate(() => window.__um && window.__um.entityName === 'عدسة سوني 85' && window.__um.newValue.branch === branch.key), T + 'وصل للإدارة باسم الصنف والفرع');
+    await pg.evaluate(() => { const m = document.getElementById('gmt-unmet'); if (m && m._gmtClose) m._gmtClose(); const s = document.getElementById('searchInput'); s.value = ''; renderProds(); });
     await pg.evaluate(() => openInvoiceProfile()); await pg.waitForTimeout(1800);
     const v = await pg.evaluate(() => { const fr = document.querySelector('[data-preview]').getBoundingClientRect(), w = document.querySelector('[data-pv-wrap]').getBoundingClientRect(), c = document.querySelector('#gmt-invoice-profile-modal section').getBoundingClientRect(); return { full: fr.width <= w.width + 1 && fr.left >= w.left - 1, h: Math.round(fr.height), mid: Math.abs((c.left + c.right) / 2 - innerWidth / 2) < 12, me: /سامر/.test(document.querySelector('[data-preview]').contentDocument.body.innerText) }; });
     ok(v.full && v.mid, T + 'معاينة الفاتورة كاملة مو مقصوصة، والنافذة بالنصّ ' + JSON.stringify(v)); ok(v.me, T + 'اسم المستخدم بيبيّن على الفاتورة');
