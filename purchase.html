@@ -2124,6 +2124,14 @@ function doInsAC(q){
 // ── SAVE INSTANT PURCHASE ────────────────────────────────
 /* (PUR-F09) لا فاتورة فاضية */
 function purNoItems(list){ const e=!(list||[]).some(c=>(Number(c&&c.qty)||0)>0); if(e) toast('⛔ ما في ولا بند بالفاتورة — ضيف منتج قبل الحفظ','err'); return e; }
+/* (C2514 · تدقيق المشتريات) سطر «دفتر الاستلام» (stock_receipts) كان يفشل بصمت (console.warn بس) ⇒ الكمّية بتدخل المخزون بلا مستند
+   (EU-2026-0009: ٥ أصناف مرحّلة بلا سطر استلام). هلّق: تنبيه ظاهر للمستعمل + سطر بسجلّ التدقيق لحتى ينعاد تسجيله. */
+function _rcptFail(where,names,err){
+  const n=(names||[]).filter(Boolean), msg=(err&&err.message)||String(err||'');
+  try{ console.warn('[دفتر الاستلام]',where,n,msg); }catch(_){}
+  try{ toast('⚠ الكمّية دخلت المخزون بس سطر «دفتر الاستلام» ما انكتب ('+where+'): '+n.slice(0,3).join('، ')+(n.length>3?' +'+(n.length-3):'')+' — خبّر الإدارة','err'); }catch(_){}
+  try{ window.GMTAudit&&GMTAudit.log({action:'stock_receipt_failed',entity:'stock_receipts',entityName:where,newValue:n.join(' · ')+' — '+msg.slice(0,200)}); }catch(_){}
+}
 async function saveInstantPurchase(){
   /* (PUR-F09) لا فاتورة فاضية */
   if(purNoItems(insCart))return;
@@ -2323,7 +2331,7 @@ async function saveInstantPurchase(){
     }
     if(instantRcpt.length){
       try{ await sb('POST','/rest/v1/stock_receipts',instantRcpt.map(r=>({...r,import_id:saved&&saved.id!=null?saved.id:null,kind:'instant',note:'شراء فوري '+num+' ← '+(entry.supplier||'مورّد'),created_by:'purchases'})),{Prefer:'return=minimal'}); }
-      catch(re){ console.warn('[دفتر الاستلام · فوري]',re&&re.message); }
+      catch(re){ _rcptFail('فوري '+num, instantRcpt.map(r=>{const c=insCart.find(x=>String(x.product&&x.product.id)===r.product_id);return (c&&c.product&&c.product.name)||r.product_id;}), re); }
     }
     /* (A1203) «🤝 دين من شخص» ⇐ دين «إلو عندي» + دخل للصندوق بنفس المبلغ المدفوع */
     try{const _py=purchasePayer();const _cp=Number(entry.cash_payment)||0;
@@ -5817,7 +5825,7 @@ async function executeArrival(s, src, plan){
           import_id:s.id, product_id:row.pid, branch_key:row.dest, qty:row.mv,
           kind:'transfer_arrive', note:`ترحيل ${s.inv_number} ← ${_brLabel(src)}`+(shortfall>0?` · تسوية عبور +${shortfall} (لم يكن مسجّلاً)`:''), created_by:'purchases'
         },{Prefer:'return=minimal'});
-      }catch(re){ console.warn('[دفتر الاستلام]',it.name,re.message); }
+      }catch(re){ _rcptFail('ترحيل '+s.inv_number,[it.name],re); }
     }catch(e){ failedItems.push({name:it.name,reason:e.message}); }
   }
 
