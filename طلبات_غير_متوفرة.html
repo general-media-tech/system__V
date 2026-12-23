@@ -52,7 +52,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 <body>
 <div class="wrap">
   <div class="top"><a class="btn" href="home.html">→ الرئيسيّة</a><h1><span class="hic" data-icon="bag" data-icon-size="20" aria-hidden="true"></span>ما يطلبه الزبائن ولا نملكه</h1></div>
-  <p class="sub">الأصناف التي طلبها زبائنكم ولم نجد لها مطابقاً ولا شبيهاً (أو نفدت). تُسجَّل تلقائياً من «تحليل الشاشة» في عقل النظام. الأكثر طلباً أولاً — لتقرّروا ما تتسوّقونه.</p>
+  <p class="sub">الأصناف التي طلبها زبائنكم ولم نجد لها مطابقاً ولا شبيهاً (أو نفدت). تُسجَّل تلقائياً من «تحليل الشاشة»، ومن نقاط البيع حين يطلب زبون ما ليس عندنا. الأكثر طلباً أولاً — لتقرّروا ما تتسوّقونه.</p>
   <div class="card">
     <div class="ctl">
       <input class="in" id="q" type="search" placeholder="بحث في الأصناف">
@@ -94,11 +94,12 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     S.ev.forEach(function (e) {
       var nv = {}; try { nv = e.new_value ? JSON.parse(e.new_value) : {}; } catch (_) {}
       var k = nv.k || e.entity_id || normKey(e.entity_name); if (!k) return;
-      var it = map[k] || (map[k] = { k: k, term: e.entity_name || k, n: 0, none: 0, out: 0, last: e.at, first: e.at, actors: {}, ex: [], resolvedAt: null, terms: {} });
+      var it = map[k] || (map[k] = { k: k, term: e.entity_name || k, n: 0, none: 0, out: 0, last: e.at, first: e.at, actors: {}, ex: [], resolvedAt: null, terms: {}, qty: 0, br: {} });
       if (e.action === 'unmet_resolved') { if (!it.resolvedAt && !it.seenDemand) it.resolvedAt = e.at; return; }
       it.seenDemand = true;
       if (it.resolvedAt && e.at <= it.resolvedAt) return;      // ما قبل المعالجة لا يُعدّ
-      it.n++; if (e.field === 'out') it.out++; else it.none++;
+      it.n++; it.qty += Math.max(1, Number(nv.qty) || 1); if (nv.branch_name || nv.branch) { var bn = nv.branch_name || nv.branch; it.br[bn] = (it.br[bn] || 0) + 1; }   /* (CRIT-F05) الكمية ومين من النقاط طلب */
+      if (e.field === 'out') it.out++; else it.none++;
       it.first = e.at; it.actors[e.actor || '—'] = 1; it.terms[e.entity_name] = (it.terms[e.entity_name] || 0) + 1;
       if (nv.msg && it.ex.length < 3 && it.ex.indexOf(nv.msg) < 0) it.ex.push(nv.msg);
     });
@@ -121,7 +122,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
         if ((inter >= 2 && inter === small) || inter / union >= 0.6) host = o;
       }
       if (!host) { out.push(it); return; }
-      host.n += it.n; host.none += it.none; host.out += it.out; host.keys = host.keys.concat(it.keys);
+      host.n += it.n; host.none += it.none; host.out += it.out; host.keys = host.keys.concat(it.keys); host.qty += it.qty;
+      Object.keys(it.br).forEach(function (b) { host.br[b] = (host.br[b] || 0) + it.br[b]; });
       if (new Date(it.last) > new Date(host.last)) host.last = it.last; if (new Date(it.first) < new Date(host.first)) host.first = it.first;
       Object.keys(it.actors).forEach(function (a) { host.actors[a] = 1; });
       it.ex.forEach(function (m) { if (host.ex.length < 3 && host.ex.indexOf(m) < 0) host.ex.push(m); });
@@ -155,7 +157,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
       var res = S.f.res;
       return '<div class="it' + (res ? ' res' : '') + '" data-k="' + esc(it.k) + '"><div class="cnt">' + (res ? '✓' : it.n) + '</div><div><div class="tm">' + esc(it.term) + '</div>' +
         '<div class="mt">' + (it.none ? '<span class="ch n">لا نملكه ' + it.none + '</span>' : '') + (it.out ? '<span class="ch o">نفد عندنا ' + it.out + '</span>' : '') +
-        (res ? '<span class="ch r">عولج ' + fd(it.resolvedAt) + '</span>' : 'آخر طلب ' + fd(it.last) + ' · أوّل طلب ' + fd(it.first)) + ' · بواسطة ' + esc(Object.keys(it.actors).slice(0, 3).join('، ')) + '</div>' +
+        (res ? '<span class="ch r">عولج ' + fd(it.resolvedAt) + '</span>' : 'آخر طلب ' + fd(it.last) + ' · أوّل طلب ' + fd(it.first)) + ' · بواسطة ' + esc(Object.keys(it.actors).slice(0, 3).join('، ')) +
+        (!res && it.qty > it.n ? ' · المطلوب ' + it.qty + ' قطعة' : '') + (!res && Object.keys(it.br).length ? ' · ' + Object.keys(it.br).map(function (b) { return esc(b) + ' ' + it.br[b]; }).join(' · ') : '') + '</div>' +
         (it.ex.length && !res ? '<div class="ex">' + it.ex.map(function (m) { return '«' + esc(m) + '»'; }).join('<br>') + '</div>' : '') + '</div>' +
         '<div class="act">' + (res ? '' : '<button class="btn" data-done><i data-icon="check" data-icon-size="16"></i>تمّ توفيره / عولج</button>') + '</div></div>';
     }).join('');
@@ -187,6 +190,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     var t = $('add-t').value.trim();
     if (t.length < 2) { var el = $('add-t'); el.focus(); el.placeholder = 'اكتب اسم المنتج الذي طلبه الزبون أوّلاً'; el.style.boxShadow = '0 0 0 2px #D5001C'; setTimeout(function () { el.style.boxShadow = ''; }, 1600); return; }   /* (TASK-B0513 · فحص الأدوات) كان الزرّ بحقلٍ فارغ لا يفعل شيئاً */
     var k = normKey(t).split(' ').filter(Boolean).join(' '); if (!k) return;
+    if (window.GMTUnmet && window.GMTModal) { GMTUnmet.open({ term: t, onSaved: function () { $('add-t').value = ''; setTimeout(load, 400); } }); return; }   /* (CRIT-F05) كمية وملاحظة بنفس نافذة نقطة البيع */
     logEv('unmet_demand', t, k, { kind: 'none', src: 'manual', msg: 'سُجّل يدوياً' });
     $('add-t').value = ''; try { await GMTOpLog.flush(); } catch (_) {} load();
   });
@@ -201,6 +205,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 </script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
+<script src="gmt-modal.js?v=20261222b351" defer></script>
+<script src="gmt-unmet.js?v=20261215b625" defer></script>
 <script src="gmt-notify.js?v=20261215b625" defer></script>
 <script src="gmt-pwa.js?v=20261215b625"></script>
 <script src="gmt-whatsnew.js?v=20261215b625"></script>
