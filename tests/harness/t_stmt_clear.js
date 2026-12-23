@@ -17,12 +17,22 @@ const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString();
   await o.pg.evaluate(() => { try { branch = { key: 'daraa', name: 'درعا' }; } catch (_) {} openMyStatement(); }); await o.pg.waitForSelector('#gmt-mystmt [data-stmt-net]', { timeout: 12000 });
   await month(o.pg, '#gmt-mystmt'); const a = await read(o.pg, '#gmt-mystmt');
   if (process.env.SHOT) await o.pg.screenshot({ path: process.env.SHOT + '-pos.png' });
-  ok(/لازم تسلّم الإدارة/.test(a.net) && /145\.00/.test(a.net) && /170\.00/.test(a.net) && /25\.00/.test(a.net), 'الموظّف: معك 170 − عمولتك 25 ⇒ «لازم تسلّم 145» أوّل شي: ' + a.net);
-  ok(/مبيعات/.test(a.eq) && /سلّمت للإدارة/.test(a.eq) && /−\$150\.00/.test(a.eq) && /−\$20\.00/.test(a.eq), 'الصندوق: كان + دخل − طلع = صار بأسماء واضحة: ' + a.eq.slice(0, 200));
+  ok(/عليك تسلّم للإدارة/.test(a.net) && /145\.00/.test(a.net) && /170\.00/.test(a.net) && /25\.00/.test(a.net), 'الموظّف: معك 170 − عمولتك 25 ⇒ «عليك تسلّم 145» أوّل شي: ' + a.net);
+  ok(/داخل \$340\.00 مبيعات/.test(a.eq) && /طالع \$170\.00/.test(a.eq) && /للإدارة \(1\) \$150\.00/.test(a.eq) && /هلّق معك بالصندوق \$170\.00/.test(a.eq), 'داخل 340 أخضر · طالع 170 أحمر · هلّق معك 170: ' + a.eq.slice(0, 200));
   ok(!a.over && a.top < 200, 'بلا تمرير عرضي والجواب فوق');
   const pr = await print(o.pg, '#gmt-mystmt');
-  ok(!pr.btn && /مبيعات/.test(pr.t) && /سلّمت للإدارة/.test(pr.t) && /مرتجعات/.test(pr.t) && /توقيع الموظّف/.test(pr.t), 'الورقة: أسطر المبيع والسحب والمرتجع موجودة وبلا أزرار');
+  ok(!pr.btn && /مبيعات/.test(pr.t) && /للإدارة \(1\)/.test(pr.t) && /مرتجعات/.test(pr.t) && /توقيع الموظّف/.test(pr.t) && /على النقطة تسلّم للإدارة \$145\.00/.test(pr.t) && !/أنت|معك|عندك|إلك/.test(pr.t), 'الورقة: كلام محايد للطرفين · أسطر المبيع والسحب والمرتجع موجودة وبلا أزرار');
   if (process.env.SHOT) { const p2 = await o.pg.context().newPage(); await p2.setViewportSize({ width: 794, height: 1123 }); await p2.setContent(pr.html); await p2.screenshot({ path: process.env.SHOT + '-print.png' }); await p2.close(); }
+  await o.pg.waitForTimeout(500);   /* الشريط التلقائي بيتركّب بعد ~١٢٠ms */
+  const vis = await o.pg.evaluate(() => { const e = document.querySelector('#gmt-mystmt [data-stmt]'); return { emo: (e.innerText.match(/\p{Extended_Pictographic}/gu) || []).join(''), arw: [e.querySelectorAll('[data-cash-in] [data-arw="in"]').length, e.querySelectorAll('[data-cash-out] [data-arw="out"]').length], col: ['in', 'out'].map(k => getComputedStyle(e.querySelector('[data-cash-' + k + ']')).backgroundColor).join('|') }; });
+  ok(!vis.emo && vis.arw.join() === '1,1' && vis.col === 'rgb(236, 253, 245)|rgb(254, 242, 242)', 'بلا إيموجي (seq 2473) · أسهم داخل/طالع · أخضر/أحمر ' + JSON.stringify(vis));
+  /* الصندوق بالسالب ⇒ كلام مو إشارة ناقص */
+  const neg = await o.pg.evaluate(() => { const G = GMTSettlements, t = new Date().toISOString(), inv = [{ id: 1, inv_number: 'N-1', branch_key: 'daraa', total: 100, paid_amount: 100, payment_status: 'paid', sale_type: 'نقدي', created_at: t }], tr = [{ id: 'dddddd01-0000-4000-8000-000000000001', branch_key: 'daraa', type: 'remit', kind: 'withdraw', status: 'received', amount: 130, created_at: t }];
+    const R = G.statementCore({ invoices: inv, transfers: tr, comms: [{ id: 1, invoice_id: 1, amount: 25, approved: true, approved_at: t, created_at: t }] }), h = document.createElement('div'); document.body.appendChild(h); h.id = 'neg'; h.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#fff;overflow:auto;padding:10px';
+    const out = {}; G.statementMount(h, R, 'مثال', { self: true }); out.me = h.innerText.replace(/\s+/g, ' '); out.box = R.box; return out; });
+  ok(neg.box === -30 && /إلك عند الإدارة \$55\.00/.test(neg.me) && /الإدارة سحبت من الصندوق أكتر من اللي كان فيه إلك \$30\.00/.test(neg.me) && /هلّق إلك عند الإدارة \$30\.00/.test(neg.me) && !/−\$30|-30|−\$55/.test(neg.me), 'السالب صار كلام: «سحبت أكتر من اللي كان فيه — إلك 30» + عمولة 25 = «إلك عند الإدارة 55»: ' + neg.me.slice(0, 260));
+  if (process.env.SHOT) await o.pg.screenshot({ path: process.env.SHOT + '-neg.png' });
+  await o.pg.evaluate(() => document.getElementById('neg').remove());
   await o.pg.evaluate(() => document.querySelector('#gmt-mystmt [data-stmt-cat="wd"]').click());
   ok(await o.pg.evaluate(() => { const r = [...document.querySelectorAll('#gmt-mystmt tr[data-cat]')]; return r.length === 1 && r[0].dataset.cat === 'wd'; }), 'الكبسة على سطر بتفلتر الحركات');
   const real = o.errs.filter(e => !/status of|Failed to load|favicon/.test(e)); ok(!real.length, 'بلا أخطاء JS ' + real.slice(0, 2).join('|')); await o.browser.close();
@@ -32,6 +42,6 @@ const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString();
   await o.pg.evaluate(() => GMTSettlements.openStatement('daraa')); await o.pg.waitForSelector('#gmt-acct-stmt [data-stmt-net]', { timeout: 8000 });
   await month(o.pg, '#gmt-acct-stmt'); const c = await read(o.pg, '#gmt-acct-stmt');
   if (process.env.SHOT) await o.pg.screenshot({ path: process.env.SHOT + '-admin.png' });
-  ok(/باقي عليه إلك/.test(c.net) && a.all === c.all, 'الأدمن والموظّف: كلّ الأرقام متطابقة' + (a.all === c.all ? '' : ' ⇐ ' + a.all + ' ≠ ' + c.all));
+  ok(/إلك عند النقطة/.test(c.net) && a.all === c.all, 'الأدمن والموظّف: كلّ الأرقام متطابقة' + (a.all === c.all ? '' : ' ⇐ ' + a.all + ' ≠ ' + c.all));
   await o.browser.close(); console.log(fails ? `FAIL ${fails}` : 'ALL PASS'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('✘ ' + e.message); process.exit(1); });

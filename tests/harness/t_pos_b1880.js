@@ -53,7 +53,7 @@ const D0 = t => { const d = new Date(); d.setUTCDate(d.getUTCDate() - ((d.getUTC
   ok(/10\.00/.test(net) && /120\.00/.test(net) && /باقي عليه إلك/.test(net), '⑥ كشف الحساب: مستحق 10 · صندوق 130 ⇒ باقي عليه 120: ' + net.slice(0, 160));
   await o.pg.evaluate(() => { GMTSettlements.statement(); }); await o.pg.waitForTimeout(400);
   const st = await o.pg.evaluate(() => { const e = document.querySelector('[data-stmt]'); return e ? { rows: e.querySelectorAll('tr').length, net: (e.querySelector('[data-stmt-net]') || {}).innerText || '' } : null; });
-  ok(st && st.rows >= 2 && /120\.00/.test(st.net) && /باقي عليه إلك/.test(st.net), '⑦ الكشف التفصيلي: عمولة + مبيعات + صافي 120 عليه: ' + JSON.stringify(st).slice(0, 160));
+  ok(st && st.rows >= 2 && /120\.00/.test(st.net) && /إلك عند النقطة/.test(st.net), '⑦ الكشف التفصيلي: عمولة + مبيعات + صافي 120 عليه: ' + JSON.stringify(st).slice(0, 160));
   await o.pg.evaluate(() => document.getElementById('st-dlg')?.remove());
   await o.pg.evaluate(() => { try { switchTab('transfers'); } catch (_) {} }); await o.pg.waitForTimeout(800);
   const vis = await o.pg.evaluate((bk) => { const b = document.querySelector('[data-quick-withdraw="' + bk + '"]'); return !!b && b.offsetParent !== null; }, BK);
@@ -69,7 +69,7 @@ const D0 = t => { const d = new Date(); d.setUTCDate(d.getUTCDate() - ((d.getUTC
     const eq = await pg.evaluate(() => { const e = document.querySelector('#gmt-mystmt [data-stmt]'); const sel = e && e.querySelector('[data-stmt-mon]');
       return e ? { sel: sel ? sel.value : '', eq: (e.querySelector('[data-stmt-eq]') || {}).innerText || '', pnet: (e.querySelector('[data-stmt-pnet]') || {}).innerText || '' } : null; });
     ok(vis && r && /فاتورة T-1/.test(r.t) && /120\.00/.test(r.net), '⑧ «📜 كشفي» بنقطة البيع: مبيع T-1 + صافي 120: ' + (r ? r.net.slice(0, 120) : 'لا نافذة'));
-    ok(eq && /^W:/.test(eq.sel) && /مبيعات/.test(eq.eq) && /130\.00/.test(eq.eq) && /لازم تحوّل للإدارة/.test(eq.pnet) && /120\.00/.test(eq.pnet), '⑨ B1897/B1900: الافتراضي أسبوع التحاسب · «➕ دخل كمبيع 130» · الصافي = صندوق − عمولة باقية ⇐ «لازم تحوّل 120»: ' + JSON.stringify(eq).slice(0, 220));
+    ok(eq && /^W:/.test(eq.sel) && /مبيعات/.test(eq.eq) && /130\.00/.test(eq.eq) && /عليك تسلّم للإدارة/.test(r.net) && /120\.00/.test(r.net), '⑨ B1897/B1900: الافتراضي أسبوع التحاسب · «➕ دخل كمبيع 130» · الصافي = صندوق − عمولة باقية ⇐ «لازم تحوّل 120»: ' + JSON.stringify(eq).slice(0, 220));
     await pg.evaluate(() => { const s = document.querySelector('#gmt-mystmt [data-stmt-mon]'); const o = [...s.options].find(o => /^W:/.test(o.value) && o.value < s.value); if (o) { s.value = o.value; s.dispatchEvent(new Event('change')); } });
     const old = await pg.evaluate(() => (document.querySelector('#gmt-mystmt [data-stmt]') || {}).innerText || '');
     ok(/ما في حركات/.test(old) || !/فاتورة T-1/.test(old), '⑨ أسبوع سابق: حركات هالأسبوع ما بتطلع فيه');
