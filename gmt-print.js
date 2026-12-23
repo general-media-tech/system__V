@@ -207,7 +207,7 @@
   }
 
   /* ══ ٤) التحقّق قبل الإرسال ══ */
-  /* (PRT-F43 · C2356) هل الشغلة بتناسب الورق المركّب؟ — الطابعة ما بتبلّغ قياس الرول، فالمرجع «الرول الحالي» بالإعدادات (بيتعبّى تلقائياً للموديل المعروف)
+  /* (PRT-F44 · C2356) هل الشغلة بتناسب الورق المركّب؟ — الطابعة ما بتبلّغ قياس الرول، فالمرجع «الرول الحالي» بالإعدادات (بيتعبّى تلقائياً للموديل المعروف)
      المقطّع: لازم القياس يطابق (±1مم) — أصغر ⇒ فراغ/انزياح، أكبر ⇒ بيقطع الفاصل · المتّصل: العرض بس · بالطول (portrait قالب أطول من عرض الرول) مقبول إذا انقلب */
   var KIND_AR = { barcode: 'الباركود', order: 'ملصق الأوردر', shipment: 'ملصق الشحنة', warranty: 'الكفالة', price: 'بطاقة السعر', box: 'لصقة الكرتونة' };
   function paperFit(m, w, h, tpl) {
@@ -241,7 +241,7 @@
       if (job && job.labelW && job.labelH) {
         var fits = m.type === 'continuous' || m.type === 'thermal' ? (job.labelW <= m.w + 0.01) : (job.labelW <= m.w + 0.01 && job.labelH <= m.h + 0.01);   /* المتّصل: الطول حرّ */
         if (!fits) er.push('التصميم ' + job.labelW + '×' + job.labelH + 'مم أكبر من الوسيط ' + m.w + '×' + (m.type === 'continuous' || m.type === 'thermal' ? '∞' : m.h) + 'مم');
-        else if (!(m.type === 'continuous' || m.type === 'thermal') && m.type !== 'a4') { var pf = paperFit(m, job.labelW, job.labelH, { kind: job.kind }); if (!pf.ok) wr.push(pf.msg); }   /* (PRT-F43) أصغر من اللصقة ⇒ تنبيه */
+        else if (!(m.type === 'continuous' || m.type === 'thermal') && m.type !== 'a4') { var pf = paperFit(m, job.labelW, job.labelH, { kind: job.kind }); if (!pf.ok) wr.push(pf.msg); }   /* (PRT-F44) أصغر من اللصقة ⇒ تنبيه */
       }
       if (job && job.copies != null && !(job.copies >= 1)) er.push('عدد النسخ غير صالح');
     }
