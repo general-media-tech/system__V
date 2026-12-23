@@ -17,6 +17,9 @@ window.GMT_PUBLIC = 1;</script>
 <meta property="og:url" content="https://general-media-tech.github.io/system__V/store.html">
 <meta property="og:image" content="https://general-media-tech.github.io/system__V/gmt-icon-512.png">
 <meta name="twitter:card" content="summary">
+<!-- (WEB-X03) -->
+<link rel="canonical" href="https://general-media-tech.github.io/system__V/store.html">
+<meta name="robots" content="index,follow,max-image-preview:large">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
@@ -1951,7 +1954,7 @@ function renderCartItems() {
         d.className = 'flex justify-between items-center bg-light p-3 rounded-[12px]';
         d.innerHTML = `<div class="flex gap-3 items-center flex-1 min-w-0">
             <div class="w-10 h-10 bg-white rounded-[8px] flex items-center justify-center flex-shrink-0 overflow-hidden">
-                ${item.images?.[0]?`<img ${gmtThumbAttrs(item.images[0])} class="w-full h-full object-contain img-blend">`:`<i class="ph ph-image text-gray-300"></i>`}
+                ${item.images?.[0]?`<img alt="" ${gmtThumbAttrs(item.images[0])} class="w-full h-full object-contain img-blend">`:`<i class="ph ph-image text-gray-300"></i>`}
             </div>
             <div class="flex flex-col min-w-0">
                 <span class="text-sm font-medium line-clamp-1">${escHtml(item.name)}</span>
@@ -2234,7 +2237,7 @@ function showInvoice({orderId,name,phone,address,notes,payment,items,subtotal,to
         const vs = item.selectedVariants?.map(v=>(v.name||v.value||'')+(v.barcode?' ‹'+v.barcode+'›':'')).filter(Boolean).join(', ')||'';
         return `<div style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #f5f5f5;">
             <div style="width:48px;height:48px;border-radius:10px;overflow:hidden;background:#f5f5f5;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
-                ${item.images?.[0]?`<img ${gmtThumbAttrs(item.images[0])} style="width:100%;height:100%;object-fit:cover;">`:'<i class="ph ph-image" style="color:#5b6472;font-size:18px;"></i>'}
+                ${item.images?.[0]?`<img alt="" ${gmtThumbAttrs(item.images[0])} style="width:100%;height:100%;object-fit:cover;">`:'<i class="ph ph-image" style="color:#5b6472;font-size:18px;"></i>'}
             </div>
             <div style="flex:1;min-width:0;">
                 <div style="font-size:13px;font-weight:600;color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(item.name)}</div>
@@ -2419,7 +2422,7 @@ function renderOffers(){
         
         card.innerHTML = `
         <div style="position:relative;">
-            ${offer.images?.[0]||offer.image ? `<img src="${escHtml(safeImg(offer.images?.[0]||offer.image))}" loading="lazy" decoding="async" style="width:100%;height:180px;object-fit:cover;display:block;">` : 
+            ${offer.images?.[0]||offer.image ? `<img alt="${escHtml(offer.title||'عرض مميز')}" src="${escHtml(safeImg(offer.images?.[0]||offer.image))}" loading="lazy" decoding="async" style="width:100%;height:180px;object-fit:cover;display:block;">` : 
               '<div style="width:100%;height:180px;background:linear-gradient(135deg,#D5001C,#ff4d6d);display:flex;align-items:center;justify-content:center;"><i class="ph ph-tag" style="font-size:48px;color:rgba(255,255,255,0.5);"></i></div>'}
             <div class="offer-badge">${isExpired?'انتهى':daysLeft!==null&&daysLeft<=3?`آخر ${daysLeft} أيام`:'عرض خاص'}</div>
         </div>
@@ -2451,7 +2454,7 @@ function openOfferDetail(offer){
     let slidesHTML = '';
     let dotsHTML = '';
     if(images.length) {
-        slidesHTML = images.map((img,i)=>`<div style="flex:0 0 100%;width:100%;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;"><img src="${escHtml(safeImg(img))}"${i?' loading="lazy"':''} decoding="async" style="width:100%;height:100%;object-fit:cover;"></div>`).join('');
+        slidesHTML = images.map((img,i)=>`<div style="flex:0 0 100%;width:100%;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;"><img alt="${escHtml(offer.title||'عرض مميز')}" src="${escHtml(safeImg(img))}"${i?' loading="lazy"':''} decoding="async" style="width:100%;height:100%;object-fit:cover;"></div>`).join('');
         if(images.length>1) dotsHTML = images.map((_,i)=>`<div onclick="_offerGoTo(${i})" style="width:${i===0?'18':'6'}px;height:6px;border-radius:9999px;background:${i===0?'#D5001C':'#d1d5db'};transition:all 0.3s;cursor:pointer;" class="offer-dot"></div>`).join('');
     }
     
@@ -3087,7 +3090,7 @@ document.getElementById('main-content').classList.add('gmt-searching'); /* (STO-
         const imgUrl=prod.images?.[0]||'', h=hits.get(prod.id), open=()=>openProductModal(prod.id,h&&h.variant?{variant:h.variant}:null);
         const card=document.createElement('div'); card.className='min-w-0 bg-white rounded-[12px] shadow-soft p-3 flex flex-col'; card.style.cursor='pointer';
         card.dataset.srId=prod.id; if(h&&h.variant)card.dataset.srVariant=h.variant;
-        card.innerHTML=`<div class="h-28 rounded-[8px] mb-3 flex items-center justify-center p-2 overflow-hidden">${imgUrl?`<img ${gmtThumbAttrs(imgUrl)} class="h-full w-auto object-contain img-blend">`:`<i class="ph ph-image text-4xl text-gray-300"></i>`}</div><h4 class="text-[13px] font-medium text-dark leading-tight mb-3 line-clamp-2 flex-1">${escHtml(prod.name)}</h4>${h&&h.variant?`<div style="font-size:11px;font-weight:800;color:#047857;margin:-8px 0 6px">🎯 ${escHtml(h.variant)}</div>`:''}<div class="flex justify-between items-center">${parseFloat(prod.price||0)>0?`<span class="text-primary font-bold text-base" dir="ltr">${smP(parseFloat(prod.price||0), prod.inv_id||prod.id)}</span>`:`<span style="font-size:12px;font-weight:800;color:#5b6472">السعر عند الطلب</span>`}<button class="sr-open w-8 h-8 rounded-[8px] bg-light flex items-center justify-center text-gray-700 hover:bg-primary hover:text-white transition-colors"><i class="ph ph-eye text-[18px]"></i></button></div>`;
+        card.innerHTML=`<div class="h-28 rounded-[8px] mb-3 flex items-center justify-center p-2 overflow-hidden">${imgUrl?`<img alt="" ${gmtThumbAttrs(imgUrl)} class="h-full w-auto object-contain img-blend">`:`<i class="ph ph-image text-4xl text-gray-300"></i>`}</div><h4 class="text-[13px] font-medium text-dark leading-tight mb-3 line-clamp-2 flex-1">${escHtml(prod.name)}</h4>${h&&h.variant?`<div style="font-size:11px;font-weight:800;color:#047857;margin:-8px 0 6px">🎯 ${escHtml(h.variant)}</div>`:''}<div class="flex justify-between items-center">${parseFloat(prod.price||0)>0?`<span class="text-primary font-bold text-base" dir="ltr">${smP(parseFloat(prod.price||0), prod.inv_id||prod.id)}</span>`:`<span style="font-size:12px;font-weight:800;color:#5b6472">السعر عند الطلب</span>`}<button class="sr-open w-8 h-8 rounded-[8px] bg-light flex items-center justify-center text-gray-700 hover:bg-primary hover:text-white transition-colors"><i class="ph ph-eye text-[18px]"></i></button></div>`;
         card.addEventListener('click',e=>{if(e.target.closest('.sr-open'))return;open();});
         card.querySelector('.sr-open').addEventListener('click',e=>{e.stopPropagation();open();});
         row.appendChild(card);
@@ -3369,7 +3372,7 @@ function _renderSimilarProducts(prod){
         const card = document.createElement('div');
         card.style.cssText='min-width:130px;width:130px;border-radius:14px;overflow:hidden;background:white;flex-shrink:0;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,0.10);';
         card.innerHTML=`<div style="height:110px;background:#f5f5f5;overflow:hidden;">
-            ${imgUrl?`<img ${gmtThumbAttrs(imgUrl)} style="width:100%;height:100%;object-fit:cover;">`:'<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"><i class="ph ph-image" style="color:#5b6472;font-size:28px;"></i></div>'}
+            ${imgUrl?`<img alt="" ${gmtThumbAttrs(imgUrl)} style="width:100%;height:100%;object-fit:cover;">`:'<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"><i class="ph ph-image" style="color:#5b6472;font-size:28px;"></i></div>'}
         </div>
         <div style="padding:8px;">
             <div style="font-size:11.5px;font-weight:600;color:#111;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${escHtml(sp.name)}</div>
@@ -4022,7 +4025,7 @@ function openOffersModal(){
             card.onclick = () => { closeModal('offers-modal'); setTimeout(()=>openOfferDetail(offer),200); };
             card.innerHTML = `
             <div style="position:relative;">
-                ${offer.images?.[0]||offer.image ? `<img src="${escHtml(safeImg(offer.images?.[0]||offer.image))}" loading="lazy" decoding="async" style="width:100%;height:180px;object-fit:cover;display:block;">` : 
+                ${offer.images?.[0]||offer.image ? `<img alt="${escHtml(offer.title||'عرض مميز')}" src="${escHtml(safeImg(offer.images?.[0]||offer.image))}" loading="lazy" decoding="async" style="width:100%;height:180px;object-fit:cover;display:block;">` : 
                   '<div style="width:100%;height:180px;background:linear-gradient(135deg,#D5001C,#ff4d6d);display:flex;align-items:center;justify-content:center;"><i class="ph ph-tag" style="font-size:48px;color:rgba(255,255,255,0.5);"></i></div>'}
                 <div class="offer-badge">${isExpired?'انتهى':daysLeft!==null&&daysLeft<=3?`آخر ${daysLeft} أيام`:'عرض خاص'}</div>
             </div>

@@ -48,6 +48,8 @@ img{display:block;max-width:100%}
 .ic{width:1.25em;height:1.25em;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 20px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* (WEB-X01) رابط «تخطّي» بيبيّن لمّا توصله لوحة المفاتيح */
+.sr:focus{position:fixed;top:8px;inset-inline-start:8px;z-index:1000;width:auto;height:auto;clip:auto;overflow:visible;padding:10px 16px;background:#fff;color:#111;border:2px solid #D5001C;border-radius:10px;font-weight:800;text-decoration:none}
 :focus-visible{outline:3px solid rgba(213,0,28,.45);outline-offset:2px;border-radius:8px}
 
 /* ═ الرأس (زجاج، كالنموذج) ═ */
@@ -304,7 +306,8 @@ a.nc:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(15,18,25,.1)}
   <div class="menu" id="mob-menu"></div>
 </header>
 
-<main id="main">
+<main id="main" tabindex="-1">
+<h1 class="sr">General Media Tech — الوكيل المعتمد لمنتجات Canon في سوريا</h1>
 <div class="wrap">
 
   <!-- (WEB-D05) البحث بمنتجات المتجر من أعلى الموقع -->
@@ -383,7 +386,7 @@ a.nc:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(15,18,25,.1)}
   <!-- الفروع والوكلاء -->
   <section class="sec rev" id="branches">
     <div class="sh"><h2>فروعنا ووكلاؤنا</h2></div>
-    <div class="tabs" id="bt-tabs"></div>
+    <div class="tabs" id="bt-tabs" role="group" aria-label="نوع القائمة"></div>
     <div id="bt-body"><div class="sk" style="min-height:90px"></div></div>
   </section>
 
@@ -534,6 +537,7 @@ window.addEventListener('load', function () { if (!window.GMTSiteStore) return; 
   }
 
   /* ── الهيرو ── */
+  var RM = false; try { RM = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) {}   /* (WEB-X01) «تقليل الحركة» ⇒ بلا تدوير لحاله */
   var hIdx = 0, hTimer = null, hPause = false;
   function renderHero(slides) {
     var sec = $('hero');
@@ -561,7 +565,7 @@ window.addEventListener('load', function () { if (!window.GMTSiteStore) return; 
     sec.classList.toggle('multi', slides.length > 1);
     startHero();
   }
-  function startHero() { clearInterval(hTimer); if (document.querySelectorAll('.slide').length > 1) hTimer = setInterval(function () { if (!hPause && !document.hidden) hGo(1); }, 6500); }
+  function startHero() { clearInterval(hTimer); if (RM) return; if (document.querySelectorAll('.slide').length > 1) hTimer = setInterval(function () { if (!hPause && !document.hidden) hGo(1); }, 6500); }
   window.hSet = function (i) {
     var sl = document.querySelectorAll('.slide'), dt = document.querySelectorAll('.h-dot');
     if (!sl.length) { clearInterval(hTimer); return; }
@@ -575,6 +579,7 @@ window.addEventListener('load', function () { if (!window.GMTSiteStore) return; 
   (function () {      /* سحبٌ بالإصبع + إيقاف عند التأشير */
     var h = $('hero'), x0 = null;
     h.addEventListener('pointerenter', function () { hPause = true; }); h.addEventListener('pointerleave', function () { hPause = false; });
+    h.addEventListener('focusin', function () { hPause = true; }); h.addEventListener('focusout', function () { hPause = false; });
     h.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
     h.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) window.hGo(dx < 0 ? 1 : -1); }, { passive: true });
   })();
@@ -635,7 +640,7 @@ window.addEventListener('load', function () { if (!window.GMTSiteStore) return; 
     dots.innerHTML = banners.length < 2 ? '' : banners.map(function (_, i) { return '<i class="' + (i === 0 ? 'on' : '') + '" data-i="' + i + '"></i>'; }).join('');
     function set(i) { imgs[idx].classList.add('hide'); var d = dots.children; if (d[idx]) d[idx].classList.remove('on'); idx = (i + imgs.length) % imgs.length; imgs[idx].classList.remove('hide'); if (d[idx]) d[idx].classList.add('on'); }
     dots.onclick = function (e) { var t = e.target.closest('i'); if (t) set(+t.getAttribute('data-i')); };
-    if (imgs.length > 1) bnTimers[slot] = setInterval(function () { if (!document.hidden) set(idx + 1); }, (banners[0].display_secs || 4) * 1000);
+    if (imgs.length > 1 && !RM) bnTimers[slot] = setInterval(function () { if (!document.hidden) set(idx + 1); }, (banners[0].display_secs || 4) * 1000);
   }
 
   /* ── الأخبار ── */
@@ -698,7 +703,7 @@ window.addEventListener('load', function () { if (!window.GMTSiteStore) return; 
     var tabs = $('bt-tabs'), body = $('bt-body'), B = BR.branches || [], A = BR.agents || [];
     var have = [B.length ? 'b' : '', A.length ? 'a' : ''].filter(Boolean);
     if (have.length && have.indexOf(BR.tab) < 0) BR.tab = have[0];
-    tabs.innerHTML = have.length > 1 ? '<button type="button" class="tb' + (BR.tab === 'b' ? ' on' : '') + '" data-t="b">الفروع (' + B.length + ')</button><button type="button" class="tb' + (BR.tab === 'a' ? ' on' : '') + '" data-t="a">الوكلاء (' + A.length + ')</button>' : '';
+    tabs.innerHTML = have.length > 1 ? '<button type="button" class="tb' + (BR.tab === 'b' ? ' on' : '') + '" data-t="b" aria-pressed="' + (BR.tab === 'b') + '">الفروع (' + B.length + ')</button><button type="button" class="tb' + (BR.tab === 'a' ? ' on' : '') + '" data-t="a" aria-pressed="' + (BR.tab === 'a') + '">الوكلاء (' + A.length + ')</button>' : '';
     if (!have.length) {
       var n = contactNum();
       body.innerHTML = '<div class="empty">للاستفسار عن أقرب فرعٍ أو وكيلٍ إليك راسلنا على واتساب.' + (n ? '<div style="margin-top:12px"><a class="btn wa" href="' + esc(waLink('مرحباً، أين أقرب فرع أو وكيل إليّ؟', n)) + '" target="_blank" rel="noopener"><svg class="ic"><use href="#ui-wa"/></svg>راسلنا على واتساب</a></div>' : '') + '</div>';
