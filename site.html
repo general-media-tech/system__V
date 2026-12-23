@@ -244,6 +244,7 @@ a.nc:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(15,18,25,.1)}
 @media(max-width:380px){.pill a{padding:7px 7px;min-width:50px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}.rev{opacity:1;transform:none}}
 .sk{border-radius:var(--r2);background:linear-gradient(90deg,#eef0f3 25%,#f6f7f9 50%,#eef0f3 75%);background-size:200% 100%;animation:skl 1.2s linear infinite;min-height:110px}@keyframes skl{to{background-position:-200% 0}}
+  .no-news #news-sec,.no-news a[href="#news-sec"]{display:none!important}
 </style>
 </head>
 <body id="top">
@@ -470,8 +471,10 @@ window.addEventListener('load', function () { if (!window.GMTSiteStore) return; 
     if (opts.active !== false) p.set('is_active', 'eq.true');
     var r = await fetch(SUPA_URL + '/rest/v1/' + table + '?' + p, { headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY } });
     if (!r.ok) throw new Error(r.status);
-    return r.json();
+    return JSON.parse(oneName(await r.text()));
   }
+  /* (WEB-F21 «توحيد الاسم») نصوص قاعدة الموقع كاتبة الاسم بصيغتين ⇒ صيغة وحدة بكلّ الصفحة، وتصحيح «سريع وأمن» */
+  function oneName(t) { return String(t || '').replace(/ميديا ?تك(?![\u0600-\u06ff])/g, 'ميديا تيك').replace(/سريع وأمن(?![\u0600-\u06ff])/g, 'سريع وآمن'); }
   async function nonEmpty(table, opts, fb) {          /* فشل أو فراغ ⇒ الاحتياطيّ (روابطه حقيقية) */
     try { var rows = await sbFetch(table, opts); return (Array.isArray(rows) && rows.length) ? rows : fb; } catch (_) { return fb; }
   }
@@ -640,6 +643,8 @@ window.addEventListener('load', function () { if (!window.GMTSiteStore) return; 
   function freshNews(n) { var t = Date.parse((n && n.published_at) || ''); return isNaN(t) || Date.now() - t < 365 * 864e5; }
   function renderNews(items) {
     var box = $('news-scroll'); items = (items || []).filter(freshNews);
+    /* (seq 2465) ولا خبر جديد ⇐ القسم وروابطه بينخفوا لحالهم بدل «لا توجد أخبار»، وبيرجعوا مع أوّل خبر */
+    document.documentElement.classList.toggle('no-news', !items.length);
     if (!items || !items.length) {
       box.className = ''; box.innerHTML = '<div class="empty">لا توجد أخبار أو عروض منشورة حالياً. تابعنا على وسائل التواصل أو في المتجر الإلكتروني ليصلك كل جديد.</div>'; return;
     }

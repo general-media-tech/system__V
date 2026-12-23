@@ -461,7 +461,22 @@
     });
   }
   /* خروجٌ صريح: لا جلسة محفوظة بعده (يبقى الاسم في القائمة ويُطلب سرّه). للأدمن يُمحى رمز الجهاز من القاعدة أيضاً. */
+  /* (CRIT-D05 · seq 2405 «تقليل البيانات الشخصية المحفوظة محلياً») «خروج» ⇒ أسماء الزبائن وأرقامهم وعناوينهم ما بتضلّ عالجهاز.
+     نسخ للعرض بس، بترجع لحالها مع أوّل دخول. اللي لسّا ما انبعت (طابور بلا نت · تحصيل ناطر · مسودّات) ما بينلمس. تبديل الحساب بضغطة مو خروج. */
+  function forgetPeople() {
+    try { ['gmt_orders_snapshot', 'gmt_custcache_warm_at'].forEach(function (k) { localStorage.removeItem(k); }); } catch (_) {}
+    return new Promise(function (done) {
+      var t = setTimeout(done, 1500), end = function () { clearTimeout(t); done(); };
+      try {
+        var rq = global.indexedDB.open('gmt_custcache', 1);
+        rq.onupgradeneeded = function () { rq.result.createObjectStore('c', { keyPath: 'k' }); };
+        rq.onerror = rq.onblocked = end;
+        rq.onsuccess = function () { try { var x = rq.result.transaction('c', 'readwrite'); x.objectStore('c').clear(); x.oncomplete = x.onerror = x.onabort = function () { try { rq.result.close(); } catch (_) {} end(); }; } catch (_) { end(); } };
+      } catch (_) { end(); }
+    });
+  }
   async function loggedOut(kind, idOrName) {
+    var wiped = forgetPeople();
     var k = kind === 'admin' ? 'admin:' + admNorm(idOrName) : 'staff:' + idOrName;
     var a = acctsRead();
     a.forEach(function (x) { if (acctKey(x) === k) { delete x.rem; delete x.sess; } });
@@ -469,6 +484,7 @@
     if (activeKey() === k) setActive('');
     if (kind === 'admin') { try { await GMTAuth.admin.forgetDevice(admNorm(idOrName)); } catch (_) {} }
     else sessTokSet(idOrName, '');                        /* (TASK-B0523) خروجٌ من الحساب ⇒ رمز جلسته يُمحى من الجهاز */
+    try { await wiped; } catch (_) {}
   }
   /* إزالة الحساب من الجهاز كلّياً (الحساب نفسه في القاعدة لا يُلمس) */
   async function forgetAcct(key) {
