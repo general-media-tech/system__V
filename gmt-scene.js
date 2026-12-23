@@ -61,7 +61,7 @@
       if (pr > 0) { var a = el('button', 'gsc-1', mustPick(p) ? 'اختر النوع' : opt.state && opt.state(p) === 'order' ? 'اطلبه' : 'إضافة للسلة'); a.setAttribute('data-scene-add', p.id); a.onclick = function () { if (mustPick(p)) opt.open(p.id); else opt.add(p); }; b.appendChild(a); }
       var m = el('button', 'gsc-2', 'التفاصيل'); m.onclick = function () { opt.open(p.id); }; b.appendChild(m); t.appendChild(b); card.appendChild(th); card.appendChild(t); card.hidden = false; count.textContent = (cur + 1) + ' من ' + pts.length;
       card.style.left = card.style.top = '';
-      if (!wide() && card.scrollIntoView) { card.style.scrollMarginBottom = '90px'; card.scrollIntoView({ block: 'nearest' }); }
+      if (!wide() && card.scrollIntoView) { card.style.scrollMarginBottom = '150px'; card.scrollIntoView({ block: 'nearest' }); }
       if (wide()) { var W = im.clientWidth, H = im.clientHeight, x = pt.x / 100 * W, y = pt.y / 100 * H, cw = 320, ch = card.offsetHeight; card.style.left = Math.max(8, x + 30 + cw < W ? x + 30 : x - 30 - cw) + 'px'; card.style.top = im.offsetTop + Math.min(Math.max(8, y - ch / 2), H - ch - 8) + 'px'; }
     }
     pts.forEach(function (pt, i) {
