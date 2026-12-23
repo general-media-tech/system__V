@@ -550,6 +550,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-ledger.js?v=20261215b774"></script>
+  <script src="gmt-boxcount.js?v=20261215b774"></script>
   <script src="gmt-debts.js?v=20261215b774"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
   <script src="gmt-modal.js?v=20261222b351"></script> <!-- (SH-D04f/g/h) -->
   <script src="gmt-deposits.js?v=20261215b395"></script><!-- (ACC-D03) ودائع بربح شهري + مستحقّات قريبة -->
@@ -7299,6 +7300,24 @@ async function accEditFinCfg() {
   try { renderAccounting(); } catch (_) {}
 }
 window.accEditFinCfg = accEditFinCfg;
+/* (ACC-F21 · seq 2505) «جرد الصناديق» — كلّ الصناديق، دولار وليرة، ورصيد بداية جديد */
+async function _saveFinCfg(patch) {
+  const cfg = Object.assign({}, window.GMT_FIN || {}, patch), val = JSON.stringify(cfg);
+  await sb('POST', '/rest/v1/gmt_settings?on_conflict=key', { key: 'fin_cfg', value: val }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
+  window.GMT_FIN = cfg;
+}
+function accBoxCount(o) {
+  o = o || {}; const mg = (window.GMTBranch && GMTBranch.findMgmt ? GMTBranch.findMgmt(branches) : null) || { key: 'haleb' };
+  return GMTBoxCount.open({ sb, now: o.now, toast: showToast, rate: () => Number(window.GMTFx && GMTFx.rate()) || 0, post: adminCashPost,
+    boxes: () => [{ key: '_main', mg: true, name: 'صندوق الإدارة (حلب)', reg: () => GMTLedger.liveCash(accLctx()).cash }]
+      .concat(branches.filter(b => !isExcludedBranch(b.key_name) && b.key_name !== mg.key).map(b => ({ key: b.key_name, name: b.display_name || b.key_name, reg: () => GMTSettlements.statementRows(b.key_name, '').box }))),
+    /* خانة الجرد = «أوّل اليوم» ⇒ منطرح حركات نفس اليوم اللي صارت قبل العدّ، فبيطلع الرصيد هلّق = المعدود بالزبط */
+    setMain: async (at, c) => { const f = GMTLedger.finCfg(), prev = { cashFrom: f.cashFrom, cashOpening: f.cashOpening }, day = GMTLedger.centralCash(Object.assign(accLctx(), { opening: 0 }), { from: at }).total; await _saveFinCfg({ cashFrom: at, cashOpening: Math.round((c - day) * 100) / 100 }); return prev; },
+    restoreMain: async (prev) => { if (prev && prev.cashFrom) await _saveFinCfg({ cashFrom: prev.cashFrom, cashOpening: prev.cashOpening }); },
+    refresh: async () => { if (await loadInvoices() !== true || await loadTransfers() === false) throw new Error('تعذّر تحديث الأرقام من القاعدة، جرّب مرّة تانية'); try { renderAccounting(); } catch (_) {} },   /* رقم قديم أو ناقص ⇒ ما منعتمد */
+    audit: (action, k, note) => { try { window.GMTAudit && GMTAudit.log({ action, entity: 'box_count', entityId: k, reason: note }); } catch (_) {} } });
+}
+window.accBoxCount = accBoxCount;
 async function accEditOpening() {
   const v = await GMTAsk.prompt('الرصيد الافتتاحيّ للصندوق المركزي بالدولار — ما كان معك قبل أوّل حركةٍ في النظام (أو رأس المال الذي وضعتَه):', { title: 'رصيد افتتاحيّ', value: String(accOpeningBalance || 0), inputType: 'number', dir: 'ltr' });
   if (v === null) return;
@@ -7710,7 +7729,7 @@ function renderAccounting() {
     ${(() => { const B = gmtRefreshBox(); return B ? GMTLedger.boxUI(B, GMTLedger.boxDays(accLctx())) + `<details data-box-days ontoggle="if(this.open)this.lastElementChild.innerHTML=GMTLedger.boxDaysUI(accLctx())" style="background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;padding:10px 12px;margin-bottom:12px;"><summary style="cursor:pointer;min-height:32px;font-size:14px;font-weight:900;">الحساب يوم بيوم <small style="color:#475569;font-weight:800;">كيف طلع رقم الصندوق</small></summary><div></div></details>`
       : `<div style="font-size:13px;font-weight:900;margin-bottom:10px;">صندوق الإدارة المركزي — رصيد متراكم${_firstDate ? ' منذ ' + _firstDate : ''}: <span dir="ltr">${_m(LC.total)}</span></div>`; })()}
     <div style="background:#fff;border:1.5px solid #e2e8f0;border-radius:16px;padding:12px 14px;margin-bottom:16px;color:#0f172a;">
-      <div style="margin:10px 0 2px;display:flex;gap:6px;flex-wrap:wrap"><button onclick="accFinMove('in')" data-fin-in style="background:#047857;color:#fff;border:0;border-radius:8px;padding:9px 12px;min-height:40px;font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer">دخل مال للصندوق</button><button onclick="accFinMove('out')" data-fin-out style="background:#f1f5f9;border:1px solid #e2e8f0;color:#0f172a;border-radius:8px;padding:9px 12px;min-height:40px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer">طلع مال</button><button onclick="accEditOpening()" style="background:#f1f5f9;border:1px solid #e2e8f0;color:#0f172a;border-radius:8px;padding:9px 12px;min-height:40px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer">رصيد افتتاحيّ</button>${allFinMoves.filter(f => !f.voided).length ? `<button onclick="accFinMovesList()" style="background:#f1f5f9;border:1px solid #e2e8f0;color:#0f172a;border-radius:8px;padding:9px 12px;min-height:40px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer">حركات الصندوق (${allFinMoves.filter(f => !f.voided).length})</button>` : ''}</div>
+      <div style="margin:10px 0 2px;display:flex;gap:6px;flex-wrap:wrap"><button onclick="accFinMove('in')" data-fin-in style="background:#047857;color:#fff;border:0;border-radius:8px;padding:9px 12px;min-height:40px;font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer">دخل مال للصندوق</button><button onclick="accFinMove('out')" data-fin-out style="background:#f1f5f9;border:1px solid #e2e8f0;color:#0f172a;border-radius:8px;padding:9px 12px;min-height:40px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer">طلع مال</button><button onclick="accBoxCount()" data-box-count style="background:#0f172a;border:1px solid #0f172a;color:#fff;border-radius:8px;padding:9px 12px;min-height:40px;font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer">جرد الصناديق</button><button onclick="accEditOpening()" style="background:#f1f5f9;border:1px solid #e2e8f0;color:#0f172a;border-radius:8px;padding:9px 12px;min-height:40px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer">رصيد افتتاحيّ</button>${allFinMoves.filter(f => !f.voided).length ? `<button onclick="accFinMovesList()" style="background:#f1f5f9;border:1px solid #e2e8f0;color:#0f172a;border-radius:8px;padding:9px 12px;min-height:40px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer">حركات الصندوق (${allFinMoves.filter(f => !f.voided).length})</button>` : ''}</div>
       <details data-book-balance style="margin-top:10px;font-size:11px;font-weight:700;line-height:1.9;">
         <summary style="cursor:pointer;opacity:.9;font-weight:800">الرصيد الدفتري المتراكم (للموازنة القديمة): <span dir="ltr">${_m(LC.total)}</span></summary>
         ${_row('رصيد افتتاحيّ', LC.lines.opening, '+', true)}
