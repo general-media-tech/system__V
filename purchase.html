@@ -224,7 +224,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-poitem.js?v=20261215b803"></script><!-- (TASK-B0555 · A988) بند الفاتورة ⇐ ملفّ المنتج -->
   <script src="gmt-scan.js?v=20261215b785" defer></script>
   <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
-  <script src="gmt-scanrecv.js?v=20261215b785"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
+  <script src="gmt-scanrecv.js?v=20261215b861"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
   <script src="gmt-back.js?v=20261215b828"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
   <script src="gmt-suppliers.js?v=20261215b337"></script><!-- (TASK-B0548 · A1004 P3) الموردون -->
@@ -236,7 +236,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-eurusd.js?v=20261221a1"></script><!-- (PUR-F39) سعر الدولار مقابل اليورو — يدوي -->
   <script src="gmt-euparcels.js?v=20261215b833"></script><!-- شحناتي بأوروبا -->
   <script src="gmt-spare-boxes.js?v=20261215b857" defer></script><!-- مخزون الكراتين الاحتياطي (أدمن) -->
-  <script src="gmt-serial.js?v=20261215b785" defer></script>
+  <script src="gmt-serial.js?v=20261215b872" defer></script>
   <script src="gmt-serial-entry.js?v=20261215b833" defer></script><!-- إدخال أرقام الأجهزة بسطر الشراء (INV-F39a/b) -->
   <script src="gmt-serial-receive.js?v=20261215b785"></script><!-- تسجيل أرقام الأجهزة بالاستلام (INV-F39d) -->
   <script src="gmt-undo.js?v=20261220a2"></script>
@@ -1051,6 +1051,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
       <button onclick="printBarcodes()" title="ورقة ملصقات على طابعة الورق"
         class="bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-lg font-black text-xs flex items-center gap-1.5">
         <i data-lucide="scan-barcode" class="w-4 h-4"></i> باركودات ورقة
+      </button>
+      <button id="btn-po-short" onclick="openShortageReport()" title="فاتورة عجز للمورّد: شو انطلب · شو وصل · شو ناقص (كمّيات + قطع ناقصة مسجّلة) وقيمته — للنسخ أو الطباعة"
+        class="bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-lg font-black text-xs flex items-center gap-1.5">
+        <i data-lucide="package-x" class="w-4 h-4"></i> فاتورة عجز
       </button>
       <button id="btn-po-compare" onclick="openPoCompare()" title="الصق رسالة المورّد (اسم × كمّية بكلّ سطر) ⇐ بيقارنها ببنود هالفاتورة: شو ناقص · شو زايد · شو ما انسجّل — بلا ما يغيّر شي"
         class="bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-lg font-black text-xs flex items-center gap-1.5">
@@ -6324,6 +6328,33 @@ async function sealCompile(){
     toast('🔒 انختمت — جاهزة للشحن','ok'); prepReport();
   }catch(e){toast('خطأ: '+(window.GMTApiErr?GMTApiErr.say(e):e.message),'err');}
 }
+/* (PUR-D07 · «فاتورة عجز إذا وصل ناقص») قراءة فقط: المطلوب (البند) ⇄ الواصل (دفتر الترحيل transfer_moved · الفوري الواصل = كامل)
+   + القطع الناقصة المسجّلة (missing[] · PUR-F44) ⇐ جدول + قيمة العجز بسعر الشراء + نصّ رسمي للمورّد (فصحى · 6ع⁵). ما بتكتب شي. */
+function _shortRows(row,items){
+  const mv=(row&&row.transfer_moved&&typeof row.transfer_moved==='object')?row.transfer_moved:{};
+  const allIn=row&&(row.transferred||(row.inv_type==='instant'&&row.status==='arrived'));
+  return (items||[]).filter(it=>!(it._raw||{}).asset&&(Number(it.qty)||0)>0).map(it=>{
+    const q=Number(it.qty)||0, got=allIn?q:Math.min(q,Math.max(0,Number(mv[String(it.id)])||0)), miss=missFmt((it._raw||{}).missing);
+    return {name:it.name||'',barcode:it.barcode||'',q,got,short:q-got,unit:Number(it.unitPrice)||0,miss};
+  }).filter(r=>r.short>0||r.miss.length);
+}
+function openShortageReport(){
+  const row=_invOpenRow(); if(!row){toast('افتح فاتورة أوّل','err');return;}
+  if(!window.GMTModal){toast('النافذة غير محمّلة','err');return;}
+  const R=_shortRows(row,d_items_ref), e=_pcEsc, f2=n=>(Math.round(n*100)/100).toFixed(2);
+  const val=R.reduce((a,r)=>a+r.short*r.unit,0), pcs=R.reduce((a,r)=>a+r.short,0);
+  const head='<div style="font-size:13px;color:#475569;margin-bottom:8px">فاتورة <b>'+e(row.inv_number||'')+'</b> · '+e(row.supplier||'')+(row.inv_date?' · '+e(row.inv_date):'')+'</div>';
+  if(!R.length){ GMTModal.open({title:'📦 فاتورة عجز',size:'md',id:'po-short',body:head+'<div data-short-ok style="font-weight:900;color:#047857">✅ ما في عجز: كلّ البنود وصلت كاملة وما في قطع ناقصة مسجّلة.</div>'+((row.transferred||row.inv_type==='instant')?'':'<div style="font-size:12px;color:#92400e;margin-top:6px">الفاتورة لسّا ما انرحّلت — العجز بيبيّن بعد الترحيل.</div>'),footer:[{text:'إغلاق',kind:'ghost'}]}); return; }
+  const tbl='<table data-short-tbl style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:#f1f5f9"><th style="padding:6px;text-align:right">البند</th><th>المطلوب</th><th>الواصل</th><th>الناقص</th><th>سعر الوحدة</th><th>قيمة العجز</th><th style="text-align:right">قطع ناقصة</th></tr></thead><tbody>'
+   +R.map(r=>'<tr style="border-top:1px solid #e2e8f0"><td style="padding:6px">'+e(r.name)+(r.barcode?'<div style="font-size:11px;color:#64748b">'+e(r.barcode)+'</div>':'')+'</td><td style="text-align:center">'+r.q+'</td><td style="text-align:center">'+r.got+'</td><td style="text-align:center;font-weight:900;color:'+(r.short?'#b91c1c':'#64748b')+'">'+r.short+'</td><td style="text-align:center">'+f2(r.unit)+'</td><td style="text-align:center;font-weight:900">'+f2(r.short*r.unit)+'</td><td style="font-size:12px">'+e(r.miss.join('، '))+'</td></tr>').join('')
+   +'</tbody></table>';
+  const sum='<div data-short-sum style="margin-top:10px;font-weight:900;color:#b91c1c">⚠ الناقص: '+pcs+' قطعة · قيمة العجز '+f2(val)+'$'+(R.some(r=>r.miss.length)?' · + قطع ناقصة من '+R.filter(r=>r.miss.length).length+' بند':'')+'</div>';
+  const txt='السادة '+(row.supplier||'')+' المحترمون،\nتحية طيبة وبعد،\nنفيدكم بأنّ الشحنة الخاصّة بالفاتورة رقم '+(row.supplier_inv||row.inv_number||'')+(row.inv_date?' بتاريخ '+row.inv_date:'')+' وصلت ناقصة على النحو الآتي:\n'
+   +R.map((r,i)=>(i+1)+'. '+r.name+(r.short?': المطلوب '+r.q+'، الواصل '+r.got+'، الناقص '+r.short+' (قيمته '+f2(r.short*r.unit)+'$)':'')+(r.miss.length?(r.short?'، ':': ')+'ينقصه: '+r.miss.join('، '):'')).join('\n')
+   +'\nإجمالي قيمة العجز: '+f2(val)+'$.\nنرجو التكرّم بإرسال النواقص أو إصدار إشعار دائن بقيمتها.\nمع خالص الشكر والتقدير،\nمجموعة ميديا تيك التجارية';
+  GMTModal.open({title:'📦 فاتورة عجز — '+(row.inv_number||''),size:'lg',id:'po-short',body:head+tbl+sum+'<textarea data-short-txt readonly dir="rtl" style="width:100%;min-height:150px;margin-top:10px;border:1px solid #cbd5e1;border-radius:10px;padding:8px;font-size:13px;box-sizing:border-box">'+e(txt)+'</textarea>',
+    footer:[{text:'📋 انسخ الرسالة للمورّد',kind:'primary',keepOpen:true,onClick:async()=>{ try{ await navigator.clipboard.writeText(txt); toast('✅ انسخت الرسالة','ok'); }catch(_){ const t=document.querySelector('[data-short-txt]'); if(t){t.select();document.execCommand&&document.execCommand('copy');} toast('✅ انسخت','ok'); } }},{text:'إغلاق',kind:'ghost'}]});
+}
 /* (PUR-D08b · C) «🔍 قارن رسالتي»: رسالة المورّد ⇄ بنود الفاتورة المفتوحة — GMTPoCompare (نقيّة) · قراءة فقط: ما بتكتب بالقاعدة ولا بتغيّر الفاتورة */
 function _pcEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function _pcRender(R){
@@ -8131,13 +8162,13 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b857"></script>
+<script src="gmt-pwa.js?v=20261215b872"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b797"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b857"></script>
+<script src="gmt-whatsnew.js?v=20261215b872"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

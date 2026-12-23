@@ -43,6 +43,16 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   if (process.env.SHOT_DIR) await pg.locator('[data-coll-miss]').first().screenshot({ path: process.env.SHOT_DIR + '/miss.png' });
   await pg.evaluate(() => document.querySelector('[data-coll-miss] button').click()); await pg.waitForTimeout(900);
   ok((await rows(2)).length === 1 && await pg.evaluate(() => !document.querySelector('[data-coll-miss]')), '⑧ «سجّلها بالصندوق» ⇒ دخلت والبطاقة راحت');
+  /* خصم المخزون وقت الشحن */
+  const P = (await H.call('/rest/v1/products?select=*&limit=1', undefined, 'GET'))[0];
+  const S = await H.call('/rest/v1/gmt_orders', [Object.assign(mk(6, 40, 'shipped'), { source: 'store', items_json: [{ product_id: P.id, name: P.name, qty: 2 }], prepared_branch: 'haleb' })]);
+  const st = async () => Number((await H.call('/rest/v1/products?id=eq.' + P.id + '&select=haleb', undefined, 'GET'))[0].haleb) || 0, b0 = await st();
+  let cut2 = true; await pg.route(/gmt_orders\?.*stock_deducted=is\.null/, r => cut2 ? r.abort('internetdisconnected') : r.fallback());
+  const row = (await H.call('/rest/v1/gmt_orders?id=eq.' + S[0].id + '&select=*', undefined, 'GET'))[0];
+  const e1 = await pg.evaluate(async o => { __t = []; const need = storeStockNeeded(o); storeStockToast(await deductStoreOrderStock(o)); return { need, t: __t.join('|'), p: Object.keys(lsMap(STK_PEND)) }; }, row);
+  ok(e1.need && /المخزون ما نقص/.test(e1.t) && e1.p.length === 1 && await st() === b0, '⑨ النت انقطع وقت الخصم ⇒ تنبيه وانتظار: ' + e1.t);
+  cut2 = false; await pg.evaluate(async () => { await stkFlush(); await stkFlush(); });
+  ok(await st() === b0 - 2 && await pg.evaluate(() => !Object.keys(lsMap(STK_PEND)).length), '⑩ رجع النت ⇒ نقص ٢ مرّة وحدة: ' + b0 + ' ⇐ ' + await st());
   const js = errs.filter(e => !/Failed to load|favicon|status of|ERR_INTERNET/.test(e)); ok(!js.length, 'بلا أخطاء: ' + js.slice(0, 2));
   await browser.close(); console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

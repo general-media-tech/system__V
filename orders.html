@@ -167,7 +167,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-podocs.js?v=20261212a97b" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
 <script src="gmt-labels.js?v=20261215b785" defer></script><script src="gmt-poreceive.js?v=20261215b785" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
 <script src="gmt-inbound.js?v=20261215b785" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
-<script src="gmt-serial.js?v=20261215b785" defer></script>
+<script src="gmt-serial.js?v=20261215b872" defer></script>
 <script src="gmt-refund.js?v=20261215b857" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
 <script src="gmt-receipt.js?v=20261208a84" defer></script>
@@ -8480,6 +8480,31 @@ async function storeStockResolve(line) {
     try { const r = await fetch(`${SUPA_URL}/rest/v1/products?${q}&select=id&limit=2`, { headers: SB_HEADERS }); const j = r.ok ? await r.json() : []; return (Array.isArray(j) && j.length === 1) ? String(j[0].id) : ''; } catch (_) { return ''; }
 }
 async function deductStoreOrderStock(o) {
+    const r = await _deductStoreOrderStock(o);
+    /* (CRIT-D07) النت انقطع قبل الحجز ⇒ كان الأوردر يطلع مشحون والمخزون ما نقص وبلا أيّ كلمة. منكتبه عالجهاز ومنجرّب لحالنا (الحجز بالقاعدة بيمنع خصم مرّتين) */
+    if (r && r.error) stkPend(o.id, 1); else if (r) stkPend(o.id, 0);
+    return r;
+}
+const STK_PEND = 'gmt_stock_pending_v1'; let _stkBusy = false;
+function stkPend(id, on) { try { const m = lsMap(STK_PEND); if (on) m[id] = m[id] || Date.now(); else { if (!(id in m)) return; delete m[id]; } localStorage.setItem(STK_PEND, JSON.stringify(m)); } catch (_) {} }
+async function stkFlush() {
+    const ids = Object.keys(lsMap(STK_PEND)).filter(x => /^[0-9]+$/.test(x));
+    if (!ids.length || _stkBusy || navigator.onLine === false) return;
+    _stkBusy = true;
+    try {
+        const r = await fetch(`${SUPA_URL}/rest/v1/${TABLE}?id=in.(${ids.join(',')})&select=*`, { headers: SB_HEADERS });
+        if (!r.ok) return;
+        const rows = await r.json();
+        for (const id of ids) {
+            const o = rows.find(x => String(x.id) === id);
+            if (!o || o.is_deleted || o.status === 'returned') { stkPend(id, 0); continue; }
+            if (SHIPPED_OR_LATER.indexOf(o.status) !== -1) { const d = await deductStoreOrderStock(o); if (d && d.rec) storeStockToast(d); }
+        }
+    } catch (_) {} finally { _stkBusy = false; }
+}
+window.addEventListener('online', () => setTimeout(stkFlush, 2500));
+window.addEventListener('load', () => { setTimeout(stkFlush, 7000); setInterval(stkFlush, 60000); });
+async function _deductStoreOrderStock(o) {
     if (!storeStockNeeded(o) || !window.GMTStock) return { skipped: true };
     const branch = storeStockBranch(o), by = (typeof getOperatorName === 'function' && getOperatorName()) || '';
     /* حجزٌ شرطيّ: يفوز جهازٌ واحد */
@@ -8533,6 +8558,7 @@ async function _restoreStoreOrderStockRun(o, d) {
     return { rec: rec };
 }
 function storeStockToast(r) {
+    if (r && r.error) { showToast('📶 الأوردر انشحن، بس المخزون ما نقص لسّا (' + (/fetch|network|حجز/i.test(r.error) ? 'النت انقطع' : r.error) + ') — منجرّب لحالنا أوّل ما يرجع النت', 'err'); return; }
     if (!r || r.skipped || !r.rec) return;
     const bad = (r.rec.lines || []).filter(l => !l.ok);
     if (!bad.length) showToast('📦 خُصم المخزون من «' + r.rec.branch + '» (' + r.rec.lines.length + ' بند)', 'ok');
@@ -13267,14 +13293,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b857"></script>
+<script src="gmt-pwa.js?v=20261215b872"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b797"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b857"></script>
+<script src="gmt-whatsnew.js?v=20261215b872"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>
