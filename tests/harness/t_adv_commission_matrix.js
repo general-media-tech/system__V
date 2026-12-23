@@ -44,22 +44,22 @@ const sum = rows => Math.round(rows.reduce((t, r) => t + Number(r.amount || 0), 
 
   // ③ عمولة طبيعية · ⑱ تتغيّر مع الكمية
   let r = await one('ع طبيعية', { lines: [[A.id, 1]] });
-  ok(r.inv && near(sum(r.rows), 20), '③ عمولة طبيعية: (200−160)×50% = 20 ⇒ ' + sum(r.rows));
+  ok(r.inv && near(sum(r.rows), 26), '③ عمولة طبيعية: (200−160)×65% = 26 ⇒ ' + sum(r.rows));
   r = await one('ع كمية', { lines: [[A.id, 3]] });
-  ok(r.inv && near(sum(r.rows), 60), '⑱ الكمية ×3 ⇒ العمولة 60 ⇒ ' + sum(r.rows));
-  // ⑨⑩ عشرية ودقّة كبيرة: 3 × (33.33−20) × 50% = 19.995 ⇒ تُقرَّب لسنتين ولا كسور عائمة
+  ok(r.inv && near(sum(r.rows), 78), '⑱ الكمية ×3 ⇒ العمولة 78 ⇒ ' + sum(r.rows));
+  // ⑨⑩ عشرية ودقّة كبيرة: 3 × (33.33−20) × 65% = 25.99 ⇒ مجبورة لفوق 26 (seq 2457)
   r = await one('ع كسور', { lines: [[B.id, 3]] });
-  ok(r.inv && Math.abs(sum(r.rows) - 19.995) <= 0.0051 && r.rows.every(x => Math.abs(x.amount * 100 - Math.round(x.amount * 100)) < 1e-6), '⑨⑩ عمولة عشرية تُخزَّن بسنتين بلا كسور عائمة: ' + JSON.stringify(r.rows.map(x => x.amount)));
+  ok(r.inv && near(sum(r.rows), 26) && r.rows.every(x => Math.abs(x.amount * 100 - Math.round(x.amount * 100)) < 1e-6), '⑨⑩ عمولة عشرية بتنجبر لفوق (25.99 ⇒ 26): ' + JSON.stringify(r.rows.map(x => x.amount)));
   // ① عمولة صفرية: منتج بلا سعر جملة
   r = await one('ع صفر', { lines: [[Z.id, 2]] });
   ok(r.inv && near(sum(r.rows), 0), '① منتج بلا سعر جملة ⇒ لا عمولة (لا صفّ أو صفر): ' + sum(r.rows) + ' · صفوف ' + r.rows.length);
-  // ⑲ بعد الخصم: كوبون 10% ⇒ السعر الفعلي 180 ⇒ (180−160)×50% = 10
+  // ⑲ بعد الخصم: كوبون 10% ⇒ السعر الفعلي 180 ⇒ (180−160)×65% = 13
   r = await one('ع خصم', { lines: [[A.id, 1]], coupon: 'TEN' });
-  ok(r.inv && near(r.inv.total, 180) && near(sum(r.rows), 10), '⑲ العمولة على ما دفعه الزبون بعد الخصم (180) = 10 لا 20 ⇒ ' + sum(r.rows) + ' · إجمالي ' + (r.inv && r.inv.total));
+  ok(r.inv && near(r.inv.total, 180) && near(sum(r.rows), 13), '⑲ العمولة على ما دفعه الزبون بعد الخصم (180) = 13 لا 26 ⇒ ' + sum(r.rows) + ' · إجمالي ' + (r.inv && r.inv.total));
   // ㉑ آجل بدفعة جزئية: العمولة كاملة مسجَّلة ومعلّقة الدفع (لا تُصرف) — تحصيلها لاحقاً لا يضاعفها
   r = await one('ع آجل', { lines: [[A.id, 1]], type: 'آجل (شحن)', phone: '0944000111', partial: 50 });
-  ok(r.inv && near(sum(r.rows), 20) && r.rows.every(x => x.paid !== true), '㉑ فاتورة آجل بدفعة جزئية: عمولة 20 مسجَّلة وغير مصروفة: ' + JSON.stringify(r.rows.map(x => [x.amount, x.paid])));
-  // ⑰ السعر المعدَّل يدوياً: 170 (فوق الجملة) ⇒ (170−160)×50% = 5
+  ok(r.inv && near(sum(r.rows), 26) && r.rows.every(x => x.paid !== true), '㉑ فاتورة آجل بدفعة جزئية: عمولة 26 مسجَّلة وغير مصروفة: ' + JSON.stringify(r.rows.map(x => [x.amount, x.paid])));
+  // ⑰ السعر المعدَّل يدوياً: 170 (فوق الجملة) ⇒ (170−160)×65% = 6.5 ⇒ 7
   r = await one('ع سعر معدّل', { lines: [[A.id, 1]], pre: null });
   const N = 'ع سعر يدوي';
   await pg.evaluate(() => { newInvoice(); goTo('v-products'); }); await pg.waitForTimeout(300);
@@ -68,7 +68,7 @@ const sum = rows => Math.round(rows.reduce((t, r) => t + Number(r.amount || 0), 
   await pg.evaluate(() => { if (validateCheckout()) { goTo('v-print'); renderPrint(); } }); await pg.waitForTimeout(300); await pg.click('#btn-save-invoice');
   for (let i = 0; i < 24 && (await view(pg)) !== 'v-success'; i++) { await pg.waitForTimeout(250); if (i === 12) await closeDialogs(pg); } await closeDialogs(pg);
   let iv = (await invOf(N))[0];
-  ok(iv && near(iv.total, 170) && near(sum(await comm(iv.id)), 5), '⑰ سعر عُدِّل يدوياً إلى 170 ⇒ العمولة 5 ⇒ ' + (iv ? sum(await comm(iv.id)) : 'لم تُحفظ'));
+  ok(iv && near(iv.total, 170) && near(sum(await comm(iv.id)), 7), '⑰ سعر عُدِّل يدوياً إلى 170 ⇒ العمولة 6.5 مجبورة 7 ⇒ ' + (iv ? sum(await comm(iv.id)) : 'لم تُحفظ'));
   // ㉔ استرداد كامل ⇒ صافي عمولة الفاتورة صفر · ㉕ لا يُعكس مرّتين
   iv = (await invOf('ع كمية'))[0];
   await openRefund(pg, iv.id); await pg.evaluate(() => setRefundType('full')); await pg.waitForTimeout(300);
@@ -82,13 +82,13 @@ const sum = rows => Math.round(rows.reduce((t, r) => t + Number(r.amount || 0), 
   await browser.close(); ({ browser, pg, errs } = await H.open('pos.html', { init: H.STAFF_INIT, w: 390, mobile: true, wait: 7000 }));
   r = await one('ع نسبة جديدة', { lines: [[A.id, 1]] });
   const after = sum(await comm((await invOf('ع طبيعية'))[0].id));
-  ok(near(before, 20) && near(after, 20), '§8.4 تغيير نسبة العمولة إلى 20% ⇒ عمولة الفاتورة القديمة لم تتغيّر (20 ⇒ ' + after + ')');
+  ok(near(before, 26) && near(after, 26), '§8.4 تغيير نسبة العمولة إلى 20% ⇒ عمولة الفاتورة القديمة لم تتغيّر (26 ⇒ ' + after + ')');
   ok(r.inv && near(sum(r.rows), 8), '§8.4 الفاتورة الجديدة بالنسبة الجديدة: (200−160)×20% = 8 ⇒ ' + sum(r.rows));
-  // ㉙ إعدادات تالفة ⇒ ترجع 50%
+  // ㉙ إعدادات تالفة ⇒ ترجع 65%
   await H.call('/rest/v1/gmt_settings?key=eq.commission_rate', { value: 'abc' }, 'PATCH');
   await browser.close(); ({ browser, pg, errs } = await H.open('pos.html', { init: H.STAFF_INIT, w: 390, mobile: true, wait: 7000 }));
   r = await one('ع إعداد تالف', { lines: [[A.id, 1]] });
-  ok(r.inv && near(sum(r.rows), 20), '㉙ قيمة الإعداد «abc» ⇒ النسبة الافتراضية 50% ⇒ ' + sum(r.rows));
+  ok(r.inv && near(sum(r.rows), 26), '㉙ قيمة الإعداد «abc» ⇒ النسبة الافتراضية 65% ⇒ ' + sum(r.rows));
   const real = errs.filter(e => !/status of (400|401|404|406|409|503)|Failed to load resource/.test(e));
   ok(!real.length, 'لا أخطاء JS: ' + JSON.stringify(real.slice(0, 2)));
   await browser.close();
