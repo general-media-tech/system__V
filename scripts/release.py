@@ -66,6 +66,38 @@ def self_test():
     print('SELF-TEST', 'PASS' if ok else 'FAIL'); return 0 if ok else 1
 
 
+# (seq 2361 «كلشي بينشر يزانن مع مركز القيادة تقدمه») ثلاث خطوات — ولا وحدة بتوقف النشر إذا فشلت
+CC_GEN = ('data/cc_ws/', 'data/command_center', 'data/brain_digest.json', 'docs/studies/README.md')
+
+
+def cc_build():
+    """نسب الخطط والبنود والإصدارات بمركز القيادة بتتولّد من جديد وبتطلع مع نفس النشرة."""
+    try:
+        r = subprocess.run(['python3', 'tools/cc_build.py'], cwd=ROOT, capture_output=True, text=True, timeout=90)
+        print('   ✔ مركز القيادة تحدّث' if r.returncode == 0 else '   ⚠ مركز القيادة ما تولّد: ' + (r.stderr or r.stdout)[-160:])
+    except Exception as e: print('   ⚠ مركز القيادة ما تولّد:', e)
+
+
+def cc_conflicts():
+    """جلستين نشروا سوا ⇒ التعارض بملفّات مولّدة بس: ناخد الحيّ ومنولّدها من جديد. أيّ ملفّ تاني ⇒ منوقف متل قبل."""
+    fs = [x for x in sh('git', '-c', 'core.quotepath=off', 'diff', '--name-only', '--diff-filter=U', check=False).stdout.split('\n') if x]
+    if not fs or not all(f.startswith(CC_GEN) for f in fs): return False
+    for f in fs: sh('git', 'checkout', '--theirs', '--', f)
+    cc_build(); sh('git', 'add', '-A'); return True
+
+
+def cc_progress(build, title):
+    """سطر «مين ماسك شو» لكلّ قسم حاجزته هالجلسة ⇒ بيصير «انتشرت bNNN» فوراً."""
+    try:
+        sys.path.insert(0, os.path.join(ROOT, 'tools')); import cc_claim
+        mine = cc_claim.me()
+        for code, v in cc_claim.load().items():
+            if v.get('status') == 'active' and v.get('session') == mine:
+                r = subprocess.run(['python3', 'tools/cc_claim.py', 'beat', code, '✅ انتشرت b%d: %s' % (build, title)], cwd=ROOT, capture_output=True, text=True, timeout=30)
+                print('   ' + (r.stdout.strip().split('\n') or [''])[-1])
+    except Exception as e: print('   ⚠ لوحة «مين ماسك شو» ما تحدّثت:', e)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--title'); ap.add_argument('--body', default=''); ap.add_argument('--pages', nargs='*', default=[])
@@ -121,10 +153,12 @@ def main():
     # (SH-D03) قياس تغطية الأزرار بيتجدّد مع كلّ نشر — بطاقة «صحّة النظام» بالتقرير الأسبوعي بتقراه (فشله ما بيوقف النشر)
     try: subprocess.run(['python3', 'tools/btn_coverage.py', '--json', 'data/btn_coverage.json'], cwd=ROOT, capture_output=True, timeout=60)
     except Exception as e: print('   ⚠ قياس الأزرار ما انعمل:', e)
+    cc_build()
     sh('git', 'add', '-A'); sh('git', 'commit', '-q', '-m', 'b%d: %s%s' % (build, a.title, TRAILER))
     sh('git', 'fetch', '-q', 'origin', a.live); sh('git', 'fetch', '-q', 'origin', PEER, check=False)
     r = sh('git', 'merge', '-q', '--no-edit', 'origin/' + a.live, check=False)
     if r.returncode == 0: r = sh('git', 'merge', '-q', '--no-edit', 'origin/' + PEER, check=False)
+    if r.returncode != 0 and cc_conflicts(): r = sh('git', 'commit', '-q', '--no-edit', check=False)
     if r.returncode != 0: sys.exit('✘ تعارض بالدمج الأخير (غالباً بطاقة/نسخة جلسة تانية) — حلّه وأعد التشغيل بنسخة أعلى')
     sw3 = open(sw_p, encoding='utf-8').read()
     if len(sw3.encode('utf-8')) < SW_MIN: sys.exit('✘ sw.js صار صغير بعد الدمج الأخير — ما دفعت')
@@ -134,6 +168,7 @@ def main():
     br = sh('git', 'rev-parse', '--abbrev-ref', 'HEAD').stdout.strip()
     if br and br != 'HEAD': sh('git', 'push', '-q', 'origin', br, check=False)
     print('✅ نُشرت b%d' % build)
+    if a.live == LIVE: cc_progress(build, a.title)
 
 
 if __name__ == '__main__':
