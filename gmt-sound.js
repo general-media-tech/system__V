@@ -733,7 +733,7 @@
       if (st === 'running') { stuck = false; return; }
       if (st === 'closed' || (inGesture && stuck)) {
         /* سياقٌ لم يعد بعد لمسةٍ سابقة (سفاري بعد مكالمة) ⇒ سياقٌ جديد داخل اللمسة */
-        try { if (st !== 'closed') ctx.close(); } catch (_) {}
+        try { if (st !== 'closed') { var cp = ctx.close(); if (cp && cp.catch) cp.catch(function () {}); } } catch (_) {}
         ctx = null; master = null; stuck = false;
         var n = ensure(); if (n && n.state !== 'running') n.resume().catch(function () {});
         return;
